@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYMM Fizik — Koyu Gözlemevi Kokpiti</title>
+  <style>
+    @font-face { font-family: 'Outfit'; src: url('../vendor/fonts/Outfit-LatinExt.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: 'JetBrains Mono'; src: url('../vendor/fonts/JetBrainsMono-LatinExt.woff2') format('woff2'); font-display: swap; }
+    :root {
+      --bg-void: #06080C;
+      --bg-chassis: #0B0F16;
+      --bg-bay: #101620;
+      --bg-module: #141C28;
+      --bg-screen: #070B11;
+      --border-cnc: rgba(226, 232, 240, 0.09);
+      --border-bright: rgba(226, 232, 240, 0.20);
+      --ink-main: #F1F5F9;
+      --ink-sec: #B8C4D4;
+      --ink-dim: #7C8B9E;
+      --phosphor: #2DD4BF;
+      --phosphor-dim: rgba(45, 212, 191, 0.14);
+      --phosphor-line: rgba(45, 212, 191, 0.36);
+      --amber: #F59E0B;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --g9: #38BDF8;
+      --g10: #FBBF24;
+      --g11: #2DD4BF;
+      --g12: #A78BFA;
+      --sans: 'Outfit', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg-void); color: var(--ink-main);
+      font-family: var(--sans); -webkit-font-smoothing: antialiased; line-height: 1.48;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--phosphor); outline-offset: 2px; }
+
+    /* Ambient observatory horizon glow */
+    .sky-field {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 42% at 74% 0%, rgba(45, 212, 191, 0.10) 0%, transparent 62%),
+        radial-gradient(ellipse 46% 32% at 16% 6%, rgba(56, 189, 248, 0.06) 0%, transparent 58%);
+    }
+
+    /* Sticky Precision Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(6, 8, 12, 0.88);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-cnc);
+    }
+    .topbar-inner {
+      max-width: 1320px; margin: 0 auto; padding: 0 24px; height: 60px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16.5px; letter-spacing: -0.02em; white-space: nowrap; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 7px; background: var(--phosphor); color: #041513;
+      display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: 13px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-btn {
+      height: 34px; padding: 0 12px; border-radius: 6px; font-size: 13.5px; font-weight: 500;
+      color: var(--ink-sec); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+    }
+    .nav-btn:hover { background: var(--bg-module); color: var(--ink-main); }
+    .nav-btn.is-active { background: var(--phosphor-dim); color: var(--phosphor); font-weight: 600; }
+    .nav-pill-cnt { font-family: var(--mono); font-size: 11px; opacity: 0.78; }
+
+    .wrap { position: relative; z-index: 1; max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+
+    /* Hero Cockpit Deck */
+    .cockpit-hero { padding: 28px 0 22px; }
+    .hero-grid {
+      display: grid; grid-template-columns: minmax(320px, 0.88fr) minmax(0, 1.18fr);
+      gap: 22px; align-items: stretch;
+    }
+    .cockpit-lead {
+      background: linear-gradient(180deg, var(--bg-bay) 0%, var(--bg-chassis) 100%);
+      border: 1px solid var(--border-cnc); border-radius: 12px; padding: 26px 28px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+    }
+    .telemetry-tag {
+      display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+      padding: 4px 10px; border-radius: 4px; background: var(--bg-screen); border: 1px solid var(--border-cnc);
+      font-family: var(--mono); font-size: 11.5px; color: var(--phosphor); letter-spacing: 0.02em;
+    }
+    .led { width: 7px; height: 7px; border-radius: 50%; background: var(--phosphor); box-shadow: 0 0 8px var(--phosphor); }
+    .cockpit-lead h1 {
+      margin: 0; font-size: clamp(2.1rem, 3.6vw, 3.2rem); font-weight: 700;
+      line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance;
+    }
+    .cockpit-lead h1 span { color: var(--phosphor); }
+    .cockpit-sub { margin: 0; font-size: 14.5px; color: var(--ink-sec); max-width: 44ch; line-height: 1.56; }
+
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn-primary {
+      min-height: 44px; padding: 0 18px; border-radius: 7px;
+      background: var(--phosphor); color: #041513; font-size: 14px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 8px;
+      transition: transform 140ms var(--ease), background-color 140ms var(--ease);
+    }
+    .btn-primary:hover { background: #5EEAD4; transform: translateY(-1px); }
+    .btn-bay {
+      min-height: 44px; padding: 0 16px; border-radius: 7px;
+      background: var(--bg-module); border: 1px solid var(--border-bright);
+      color: var(--ink-main); font-size: 13.5px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-bay:hover { border-color: var(--phosphor-line); color: var(--phosphor); }
+
+    /* Quick Observatory Portals strip inside lead card */
+    .portal-strip {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      padding-top: 14px; border-top: 1px solid var(--border-cnc);
+    }
+    .portal-key {
+      padding: 9px 11px; border-radius: 6px; background: var(--bg-screen);
+      border: 1px solid var(--border-cnc); text-align: left;
+      display: flex; flex-direction: column; gap: 2px;
+      transition: border-color 140ms var(--ease);
+    }
+    .portal-key:hover { border-color: var(--phosphor-line); }
+    .portal-key span.pk-k { font-family: var(--mono); font-size: 10.5px; color: var(--amber); text-transform: uppercase; }
+    .portal-key strong { font-size: 13px; font-weight: 600; color: var(--ink-main); }
+
+    /* Ekin & FİZ Telemetry Bay */
+    .ef-bay {
+      background: linear-gradient(180deg, var(--bg-bay) 0%, var(--bg-chassis) 100%);
+      border: 1px solid var(--border-cnc); border-radius: 12px; overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+      display: flex; flex-direction: column;
+    }
+    .bay-head {
+      padding: 11px 16px; border-bottom: 1px solid var(--border-cnc); background: var(--bg-chassis);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .bay-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .bay-badge {
+      font-family: var(--mono); font-size: 11.5px; padding: 2px 9px; border-radius: 4px;
+      background: var(--bg-screen); border: 1px solid var(--border-cnc); color: var(--ink-sec);
+    }
+    .ef-body { display: grid; grid-template-columns: 238px minmax(0, 1fr); flex: 1; min-height: 274px; }
+    .ef-stage {
+      position: relative; overflow: hidden; border-right: 1px solid var(--border-cnc);
+      background: radial-gradient(circle at 50% 42%, rgba(45, 212, 191, 0.18) 0%, #070B11 74%);
+    }
+    canvas#bayScope { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.45; pointer-events: none; }
+    .ef-ekin-img {
+      position: absolute; left: -36px; bottom: 0; width: 266px; height: 260px;
+      object-fit: cover; object-position: 50% 1%;
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.55));
+      pointer-events: none; user-select: none;
+    }
+    .ef-fiz-wrap {
+      position: absolute; right: 6px; bottom: 8px; width: 92px; z-index: 2;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
+      transition: transform 220ms var(--ease);
+    }
+    .ef-stage:hover .ef-fiz-wrap { transform: translateY(-4px); }
+
+    .ef-console { padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .ef-readout {
+      background: var(--bg-screen); border: 1px solid var(--border-cnc); border-radius: 8px;
+      padding: 13px 15px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .ef-speaker { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--phosphor); }
+    .ef-msg { margin: 0; font-size: 13px; color: var(--ink-sec); line-height: 1.5; }
+    .ef-topics { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
+    .ef-topic-btn {
+      min-height: 28px; padding: 0 10px; border-radius: 5px;
+      background: var(--bg-module); border: 1px solid var(--border-cnc);
+      font-size: 12px; color: var(--ink-main);
+    }
+    .ef-topic-btn:hover { border-color: var(--phosphor-line); color: var(--phosphor); }
+
+    .ef-keys-lbl { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); margin-bottom: 6px; display: block; }
+    .ef-grade-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .grade-key {
+      min-height: 36px; border-radius: 6px; background: var(--bg-screen); border: 1px solid var(--border-cnc);
+      font-size: 12.5px; font-weight: 600; color: var(--ink-sec);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .grade-key:hover { border-color: var(--border-bright); color: var(--ink-main); }
+    .grade-key[aria-pressed="true"] { background: var(--phosphor-dim); border-color: var(--phosphor-line); color: var(--phosphor); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Instrument Control Bar (Search + Grade Switches) */
+    .control-bar {
+      position: sticky; top: 68px; z-index: 30; margin-bottom: 16px;
+      background: rgba(11, 15, 22, 0.92); backdrop-filter: blur(12px);
+      border: 1px solid var(--border-cnc); border-radius: 10px; padding: 9px 12px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .search-wrap { position: relative; flex: 1 1 260px; min-width: 0; }
+    .search-wrap input {
+      width: 100%; height: 40px; padding: 0 36px 0 14px; border-radius: 6px;
+      background: var(--bg-screen); border: 1px solid var(--border-cnc);
+      font-family: var(--sans); font-size: 14px; color: var(--ink-main);
+    }
+    .search-wrap input:focus { border-color: var(--phosphor); outline: none; }
+    .search-wrap kbd {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      padding: 2px 6px; border-radius: 4px; background: var(--bg-module); border: 1px solid var(--border-bright);
+      font-family: var(--mono); font-size: 11.5px; color: var(--ink-dim); pointer-events: none;
+    }
+    .fchips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fchip {
+      min-height: 38px; padding: 0 12px; border-radius: 6px;
+      background: var(--bg-screen); border: 1px solid var(--border-cnc);
+      font-size: 13px; font-weight: 600; color: var(--ink-sec);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .fchip .cnt { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+    .fchip[aria-pressed="true"] { background: var(--phosphor); color: #041513; border-color: var(--phosphor); }
+    .fchip[aria-pressed="true"] .cnt { color: #041513; opacity: 0.78; }
+
+    /* Unit Strip + Telemetry Counter */
+    .rack-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .unit-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .unit-pill {
+      min-height: 32px; padding: 0 11px; border-radius: 5px;
+      background: var(--bg-bay); border: 1px solid var(--border-cnc);
+      font-size: 12.5px; color: var(--ink-sec);
+    }
+    .unit-pill[aria-pressed="true"] { background: var(--phosphor-dim); border-color: var(--phosphor-line); color: var(--phosphor); font-weight: 600; }
+    .rack-status { font-family: var(--mono); font-size: 12px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+
+    /* Instrument Module Grid (131 Live Preview Cards) */
+    .rack-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-bottom: 72px;
+    }
+    .sim-module {
+      background: linear-gradient(180deg, var(--bg-module) 0%, var(--bg-bay) 100%);
+      border: 1px solid var(--border-cnc); border-radius: 10px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+      display: flex; flex-direction: column; overflow: hidden;
+      transition: transform 160ms var(--ease), border-color 160ms var(--ease);
+    }
+    .sim-module:hover { transform: translateY(-2px); border-color: var(--border-bright); }
+    .sim-module.is-featured { grid-column: span 2; border-color: var(--phosphor-line); }
+
+    .mod-top {
+      padding: 13px 15px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .mod-code-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mod-code-left { display: inline-flex; align-items: center; gap: 7px; }
+    .mod-code { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--ink-dim); }
+    .featured-tag {
+      padding: 2px 8px; border-radius: 4px; background: var(--amber-dim);
+      border: 1px solid rgba(245, 158, 11, 0.36); color: #FCD34D;
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+    }
+    .mod-star {
+      width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center;
+      color: var(--ink-dim); font-size: 14px;
+    }
+    .mod-star:hover { background: var(--bg-screen); color: var(--ink-main); }
+    .mod-star[aria-pressed="true"] { color: var(--amber); background: var(--amber-dim); }
+    .mod-title {
+      margin: 0; font-size: 15.5px; font-weight: 650; line-height: 1.28; color: var(--ink-main); text-align: left;
+    }
+    .sim-module.is-featured .mod-title { font-size: 19px; }
+
+    .mod-screen {
+      margin: 0 13px; aspect-ratio: 16 / 9; border-radius: 6px;
+      background: var(--bg-screen); border: 1px solid var(--border-cnc);
+      overflow: hidden; cursor: pointer; position: relative;
+    }
+    .sim-module.is-featured .mod-screen { aspect-ratio: 21 / 8; }
+    .mod-screen canvas { display: block; width: 100%; height: 100%; }
+
+    .mod-foot {
+      margin-top: auto; padding: 11px 15px 13px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .mod-unit {
+      font-size: 12px; color: var(--ink-sec); padding: 3px 9px; border-radius: 4px;
+      background: var(--bg-screen); border: 1px solid var(--border-cnc);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%;
+    }
+    .mod-open { font-size: 13px; font-weight: 650; color: var(--phosphor); white-space: nowrap; }
+
+    @media (max-width: 1024px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .rack-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 720px) {
+      .wrap { padding: 0 14px; }
+      .ef-body { grid-template-columns: 1fr; }
+      .ef-stage { min-height: 196px; border-right: 0; border-bottom: 1px solid var(--border-cnc); }
+      .ef-ekin-img { left: 50%; transform: translateX(-62%); width: 210px; height: 190px; }
+      .ef-fiz-wrap { right: auto; left: 50%; transform: translateX(18%); width: 76px; }
+      .ef-grade-keys { grid-template-columns: repeat(2, 1fr); }
+      .portal-strip { grid-template-columns: 1fr; }
+      .rack-grid { grid-template-columns: 1fr; }
+      .sim-module.is-featured { grid-column: span 1; }
+      .sim-module.is-featured .mod-screen { aspect-ratio: 16 / 9; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky-field" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand"><span class="brand-mark">FİZ</span><span>TYMM Fizik Gözlemevi</span></a>
+      <nav class="nav-links" aria-label="Ana gezinme">
+        <button type="button" class="nav-btn is-active" onclick="resetAll()">Deneyler <span class="nav-pill-cnt">131</span></button>
+        <button type="button" class="nav-btn" onclick="toast('3B Fizik Şehri açılıyor')">3B Fizik Şehri</button>
+        <button type="button" class="nav-btn" onclick="toast('Bilim Müzesi (49 Portre) açılıyor')">Bilim Müzesi <span class="nav-pill-cnt">49</span></button>
+        <button type="button" class="nav-btn" onclick="toast('Serbest Lab açılıyor')">Serbest Lab</button>
+        <button type="button" class="nav-btn" onclick="toast('Görevler açılıyor')">Görevler</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="top">
+    <section class="cockpit-hero" aria-label="Gözlemevi kontrol güvertesi">
+      <div class="hero-grid">
+        <div class="cockpit-lead">
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <span class="telemetry-tag"><span class="led"></span><span>GÖZLEMEVİ KOKPİTİ · 9–12. SINIF MEB</span></span>
+            <h1>Fiziği <span>deneyerek</span> keşfet ve ölç.</h1>
+            <p class="cockpit-sub">Parametreleri değiştir, canlı osiloskop ve düzenek ekranlarında sonucu anlık izle. Tüm 131 simülasyon tek kokpitte hazır.</p>
+            <div class="hero-actions">
+              <button type="button" class="btn-primary" onclick="toast('Günün Deneyi: FİZ.10.2.4 açılıyor')">▶ Günün Deneyini Başlat</button>
+              <a href="#rack" class="btn-bay">Tüm Düzenekler ↓</a>
+            </div>
+          </div>
+
+          <div class="portal-strip">
+            <button type="button" class="portal-key" onclick="toast('Bilim Müzesi · 49 Portre açılıyor')">
+              <span class="pk-k">Müze</span><strong>49 Bilim İnsanı</strong>
+            </button>
+            <button type="button" class="portal-key" onclick="toast('3B Fizik Şehri açılıyor')">
+              <span class="pk-k">Kampüs</span><strong>3B Fizik Şehri</strong>
+            </button>
+            <button type="button" class="portal-key" onclick="toast('Serbest Lab açılıyor')">
+              <span class="pk-k">Atölye</span><strong>Serbest Lab</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="ef-bay">
+          <div class="bay-head">
+            <div class="bay-title"><span class="led"></span><span>Ekin &amp; FİZ · Akıllı Deney Rehberi</span></div>
+            <span class="bay-badge" id="efBadge">9–12. Sınıf</span>
+          </div>
+          <div class="ef-body">
+            <div class="ef-stage">
+              <canvas id="bayScope"></canvas>
+              <img src="../assets/ekin_cutout.png" alt="Ekin — Fizik Rehberi" class="ef-ekin-img" />
+              <div class="ef-fiz-wrap" title="FİZ · Deney Robotu">
+                <svg viewBox="0 0 180 225" width="92" height="115" fill="none" role="img" aria-label="FİZ">
+                  <defs>
+                    <linearGradient id="fc" x1="40" y1="36" x2="144" y2="196" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff"/><stop offset="100%" stop-color="#DAD4C7"/></linearGradient>
+                    <linearGradient id="ft" x1="44" y1="34" x2="136" y2="72" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#149488"/><stop offset="100%" stop-color="#0A4F4A"/></linearGradient>
+                    <linearGradient id="fv" x1="46" y1="58" x2="134" y2="106" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#182538"/><stop offset="100%" stop-color="#070C14"/></linearGradient>
+                  </defs>
+                  <path d="M90 38 V21" stroke="#C6A25E" stroke-width="3.5" stroke-linecap="round"/>
+                  <circle cx="90" cy="15.5" r="6.5" fill="#F97316" stroke="#1C222B" stroke-width="1.6"/>
+                  <ellipse cx="90" cy="196" rx="30" ry="5.5" fill="#1E293B" stroke="#1C222B" stroke-width="1.6"/>
+                  <ellipse cx="90" cy="195.5" rx="21" ry="2.8" fill="#2DD4BF" fill-opacity="0.8"/>
+                  <path d="M46 126 C46 118,56 114,90 114 C124 114,134 118,134 126 L128 175 C126 184,112 189,90 189 C68 189,54 184,52 175 Z" fill="url(#fc)" stroke="#1C222B" stroke-width="2"/>
+                  <rect x="58" y="128" width="64" height="34" rx="9" fill="url(#fv)" stroke="#1C222B" stroke-width="1.6"/>
+                  <path d="M63 145 C68 135,74 135,79 145 C84 155,90 155,95 145 C100 135,106 135,111 145" stroke="#2DD4BF" stroke-width="2.2" stroke-linecap="round"/>
+                  <rect x="32" y="38" width="116" height="72" rx="32" fill="url(#fc)" stroke="#1C222B" stroke-width="2"/>
+                  <path d="M56 38 H124 C137 38,146 46,147 56 H33 C34 46,43 38,56 38 Z" fill="url(#ft)" stroke="#1C222B" stroke-width="1.8"/>
+                  <rect x="43" y="59" width="94" height="42" rx="18" fill="url(#fv)" stroke="#1C222B" stroke-width="1.8"/>
+                  <rect x="62" y="71" width="13" height="15" rx="6.5" fill="#2DD4BF"/>
+                  <rect x="105" y="71" width="13" height="15" rx="6.5" fill="#2DD4BF"/>
+                  <path d="M81 91 Q90 97 99 91" stroke="#5EEAD4" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+            <div class="ef-console">
+              <div class="ef-readout">
+                <span class="ef-speaker" id="efSpeaker">EKİN &amp; FİZ · GENEL REHBER</span>
+                <p class="ef-msg" id="efMsg">Merhaba! 9–12. sınıf MEB fizik kazanımlarının tamamı için 131 canlı 2B ve 3B düzenek hazır. Sınıfını seç, ünite ve ölçüm ipuçlarını hemen açayım.</p>
+                <div class="ef-topics" id="efTopics"></div>
+              </div>
+              <div>
+                <span class="ef-keys-lbl">HIZLI SINIF SEÇİMİ</span>
+                <div class="ef-grade-keys" role="group" aria-label="Ekin hızlı sınıf seçimi">
+                  <button type="button" class="grade-key" data-g="9" aria-pressed="false"><span class="dot" style="background:var(--g9)"></span>9. Sınıf</button>
+                  <button type="button" class="grade-key" data-g="10" aria-pressed="false"><span class="dot" style="background:var(--g10)"></span>10. Sınıf</button>
+                  <button type="button" class="grade-key" data-g="11" aria-pressed="false"><span class="dot" style="background:var(--g11)"></span>11. Sınıf</button>
+                  <button type="button" class="grade-key" data-g="12" aria-pressed="false"><span class="dot" style="background:var(--g12)"></span>12. Sınıf</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="control-bar" id="rack">
+      <div class="search-wrap">
+        <input id="searchInput" type="search" placeholder="Konu, kavram veya kazanım kodu ara (ör. sarkaç, ohm, FİZ.11)…" autocomplete="off" />
+        <kbd>/</kbd>
+      </div>
+      <div class="fchips" role="group" aria-label="Sınıf filtresi">
+        <button type="button" class="fchip" data-grade="all" aria-pressed="true">Tümü <span class="cnt">131</span></button>
+        <button type="button" class="fchip" data-grade="9" aria-pressed="false">9. Sınıf <span class="cnt">30</span></button>
+        <button type="button" class="fchip" data-grade="10" aria-pressed="false">10. Sınıf <span class="cnt">29</span></button>
+        <button type="button" class="fchip" data-grade="11" aria-pressed="false">11. Sınıf <span class="cnt">44</span></button>
+        <button type="button" class="fchip" data-grade="12" aria-pressed="false">12. Sınıf <span class="cnt">28</span></button>
+        <button type="button" class="fchip" data-grade="plan" aria-pressed="false">★ Ders Planım <span class="cnt" id="planCnt">0</span></button>
+      </div>
+    </div>
+
+    <div class="rack-meta">
+      <div class="unit-pills" id="unitPills"></div>
+      <div class="rack-status"><span id="countTxt">131 / 131</span> · <span id="toastTxt" style="color:var(--phosphor)"></span></div>
+    </div>
+
+    <div class="rack-grid" id="rackGrid"></div>
+  </main>
+
+  <script src="data.js"></script>
+  <script>
+    const sims = window.TYMM_SIMS || [];
+    const GRADE_COLORS = { 9: '#38BDF8', 10: '#FBBF24', 11: '#2DD4BF', 12: '#A78BFA' };
+    const TIPS = {
+      all: { spk: 'EKİN & FİZ · GENEL REHBER', badge: '9–12. Sınıf', msg: 'Merhaba! 9–12. sınıf MEB fizik kazanımlarının tamamı için 131 canlı 2B ve 3B düzenek hazır. Sınıfını seç, ünite ve ölçüm ipuçlarını hemen açayım.', topics: ['Kuvvet ve Hareket', 'Elektrik', 'Optik', 'Dalgalar'] },
+      9: { spk: 'EKİN & FİZ · 9. SINIF', badge: '9. Sınıf', msg: '9. sınıfta temel/türetilmiş nicelikler, hareket grafikleri, Pascal-Arşimet ilkeleri ve ısı-sıcaklık deneylerini canlı vektör ve grafiklerle inceleyebilirsin.', topics: ['Fizik Bilimi ve Kariyer Keşfi', 'Kuvvet ve Hareket', 'Akışkanlar', 'Enerji'] },
+      10: { spk: 'EKİN & FİZ · 10. SINIF', badge: '10. Sınıf', msg: '10. sınıfta mekanik enerji korunumu, Ohm yasası, elektrik devreleri ve yay-su-ses dalgalarını canlı osiloskop üzerinde ölçebilirsin.', topics: ['Kuvvet ve Hareket', 'Enerji', 'Elektrik', 'Dalgalar'] },
+      11: { spk: 'EKİN & FİZ · 11. SINIF', badge: '11. Sınıf', msg: '11. sınıfta atış hareketleri, itme-momentum çarpışmaları, manyetik alan çizgileri ve mercek-ayna optiği sahnede doğrudan sürüklenebilir.', topics: ['Kuvvet ve Hareket', 'Elektrik ve Manyetizma', 'Optik'] },
+      12: { spk: 'EKİN & FİZ · 12. SINIF', badge: '12. Sınıf', msg: '12. sınıfta çembersel hareket, basit harmonik salınım, dalga girişimi, fotoelektrik olay ve atom modellerini gerçek denklemlerle doğrulayabilirsin.', topics: ['Kuvvet ve Hareket', 'Enerji', 'Dalgalar', 'Madde ve Doğası'] }
+    };
+
+    let activeGrade = 'all', activeUnit = 'all', query = '';
+    const planSet = new Set(['FİZ.10.2.4', 'FİZ.11.2.4']);
+    const searchInput = document.getElementById('searchInput');
+    const unitPills = document.getElementById('unitPills');
+    const rackGrid = document.getElementById('rackGrid');
+    const countTxt = document.getElementById('countTxt');
+    const toastTxt = document.getElementById('toastTxt');
+    const planCnt = document.getElementById('planCnt');
+    planCnt.textContent = planSet.size;
+
+    function toast(m) { toastTxt.textContent = m; clearTimeout(toast._t); toast._t = setTimeout(() => { toastTxt.textContent = ''; }, 2400); }
+    function trNorm(s) { return (s || '').toLocaleLowerCase('tr-TR').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c'); }
+
+    function setGrade(g) {
+      activeGrade = g; activeUnit = 'all';
+      document.querySelectorAll('.fchip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.grade === g)));
+      document.querySelectorAll('.grade-key').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === g)));
+      const tip = TIPS[g] || TIPS.all;
+      document.getElementById('efSpeaker').textContent = tip.spk;
+      document.getElementById('efBadge').textContent = tip.badge;
+      document.getElementById('efMsg').textContent = tip.msg;
+      const tWrap = document.getElementById('efTopics');
+      tWrap.innerHTML = tip.topics.map(t => `<button type="button" class="ef-topic-btn" data-t="${t}">${t} →</button>`).join('');
+      tWrap.querySelectorAll('.ef-topic-btn').forEach(b => b.addEventListener('click', () => { activeUnit = b.dataset.t; renderUnits(); renderGrid(); document.getElementById('rack').scrollIntoView({ behavior: 'smooth' }); }));
+      renderUnits(); renderGrid();
+    }
+
+    window.resetAll = () => { query = ''; searchInput.value = ''; setGrade('all'); };
+
+    function renderUnits() {
+      if (activeGrade === 'plan') { unitPills.innerHTML = ''; return; }
+      const base = activeGrade === 'all' ? sims : sims.filter(s => String(s.g) === activeGrade);
+      const units = [...new Set(base.map(s => s.u))];
+      if (!units.includes(activeUnit)) activeUnit = 'all';
+      unitPills.innerHTML = `<button type="button" class="unit-pill" data-u="all" aria-pressed="${activeUnit === 'all'}">Tüm Üniteler</button>` +
+        units.map(u => `<button type="button" class="unit-pill" data-u="${u}" aria-pressed="${activeUnit === u}">${u}</button>`).join('');
+      unitPills.querySelectorAll('.unit-pill').forEach(b => b.addEventListener('click', () => { activeUnit = b.dataset.u; renderUnits(); renderGrid(); }));
+    }
+
+    /* Procedural Calibrated Physics Canvas2D Apparatus Previews */
+    function drawSimCanvas(canvas, sim, phase = 0) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth || 340, h = canvas.clientHeight || 190;
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = '#070B11'; ctx.fillRect(0, 0, w, h);
+
+      // Calibrated background grid
+      ctx.strokeStyle = 'rgba(226,232,240,0.05)'; ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      const accent = GRADE_COLORS[sim.g] || '#2DD4BF';
+      const u = sim.u || '';
+      const seed = (sim.c || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+
+      if (u.includes('Dalga') || u.includes('Optik')) {
+        // Wave / Optical Interference & Ray Diagram
+        if (u.includes('Optik')) {
+          ctx.strokeStyle = 'rgba(226,232,240,0.28)'; ctx.beginPath(); ctx.moveTo(16, h * 0.5); ctx.lineTo(w - 16, h * 0.5); ctx.stroke();
+          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(w * 0.5, h * 0.5, 10, h * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = accent; ctx.lineWidth = 1.8;
+          for (const dy of [-0.24, -0.12, 0.12, 0.24]) {
+            ctx.beginPath(); ctx.moveTo(24, h * (0.5 + dy)); ctx.lineTo(w * 0.5, h * (0.5 + dy)); ctx.lineTo(w - 24, h * (0.5 - dy * 0.6)); ctx.stroke();
+          }
+        } else {
+          ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.beginPath();
+          const freq = 0.04 + (seed % 5) * 0.012;
+          for (let x = 16; x < w - 16; x += 2) {
+            const y = h * 0.5 + Math.sin(x * freq + phase) * (h * 0.24) * Math.cos(x * 0.008);
+            if (x === 16) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(245,158,11,0.5)'; ctx.lineWidth = 1.2; ctx.beginPath();
+          for (let x = 16; x < w - 16; x += 2) {
+            const y = h * 0.5 - Math.sin(x * freq + phase) * (h * 0.18);
+            if (x === 16) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else if (u.includes('Elektrik')) {
+        // Magnetic Field / Circuit Scope
+        const cx = w * 0.5, cy = h * 0.5;
+        ctx.strokeStyle = 'rgba(45,212,191,0.35)'; ctx.lineWidth = 1.3;
+        for (let r = 24; r <= 78; r += 18) { ctx.beginPath(); ctx.ellipse(cx - 26, cy, r * 0.8, r * 0.52, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.ellipse(cx + 26, cy, r * 0.8, r * 0.52, 0, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.fillStyle = '#EF4444'; ctx.fillRect(cx - 32, cy - 12, 32, 24);
+        ctx.fillStyle = '#3B82F6'; ctx.fillRect(cx, cy - 12, 32, 24);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px JetBrains Mono'; ctx.fillText('N', cx - 20, cy + 4); ctx.fillText('S', cx + 12, cy + 4);
+      } else if (u.includes('Akışkan')) {
+        // Venturi / Fluid Flow Streamlines
+        ctx.strokeStyle = accent; ctx.lineWidth = 1.8;
+        for (let k = -2; k <= 2; k++) {
+          ctx.beginPath();
+          for (let x = 20; x <= w - 20; x += 4) {
+            const pinch = 1 - 0.52 * Math.exp(-Math.pow((x - w * 0.5) / 55, 2));
+            const y = h * 0.5 + k * 14 * pinch;
+            if (x === 20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else if (u.includes('Madde')) {
+        // Bohr Atom Orbitals
+        const cx = w * 0.5, cy = h * 0.5;
+        ctx.strokeStyle = 'rgba(167,139,250,0.45)'; ctx.lineWidth = 1.4;
+        for (const ang of [0.4, -0.4, 1.57]) { ctx.beginPath(); ctx.ellipse(cx, cy, 64, 24, ang, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(cx + Math.cos(phase) * 60, cy + Math.sin(phase) * 20, 4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Mechanics: Parabolic Trajectory + Force Vector / Pendulum
+        const ox = 36, oy = h - 28;
+        ctx.strokeStyle = 'rgba(226,232,240,0.22)'; ctx.beginPath(); ctx.moveTo(ox, 20); ctx.lineTo(ox, oy); ctx.lineTo(w - 24, oy); ctx.stroke();
+        ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath();
+        for (let t = 0; t <= 1; t += 0.02) {
+          const x = ox + t * (w - 84);
+          const y = oy - Math.sin(t * Math.PI) * (h - 72);
+          if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+        const pt = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(phase * 0.6 + seed));
+        const px = ox + pt * (w - 84), py = oy - Math.sin(pt * Math.PI) * (h - 72);
+        ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 28, py - 14); ctx.stroke();
+      }
+
+      // Live corner telemetry watermark
+      ctx.fillStyle = 'rgba(241,245,249,0.45)'; ctx.font = '10px JetBrains Mono';
+      ctx.fillText(sim.c, 10, 18);
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const c = e.target;
+        if (!c._drawn && c._sim) { drawSimCanvas(c, c._sim, 0.8); c._drawn = true; }
+      }
+    }, { rootMargin: '200px' });
+
+    let featuredCanvas = null;
+    function renderGrid() {
+      const nq = trNorm(query.trim());
+      const filtered = sims.filter(s => {
+        if (activeGrade === 'plan') { if (!planSet.has(s.c)) return false; }
+        else {
+          if (activeGrade !== 'all' && String(s.g) !== activeGrade) return false;
+          if (activeUnit !== 'all' && s.u !== activeUnit) return false;
+        }
+        if (nq && !trNorm(`${s.c} ${s.t} ${s.u}`).includes(nq)) return false;
+        return true;
+      });
+      countTxt.textContent = `${filtered.length} / ${sims.length} düzenek`;
+      observer.disconnect(); featuredCanvas = null;
+
+      if (!filtered.length) {
+        rackGrid.innerHTML = `<div style="grid-column:1/-1;padding:42px;text-align:center;border:1px dashed var(--border-bright);border-radius:10px;">Eşleşen düzenek bulunamadı. <button type="button" style="color:var(--phosphor);text-decoration:underline" onclick="resetAll()">Filtreleri sıfırla</button></div>`;
+        return;
+      }
+
+      const isUnfiltered = activeGrade === 'all' && activeUnit === 'all' && !nq;
+      const frag = document.createDocumentFragment();
+      filtered.forEach((s, idx) => {
+        const isFeat = isUnfiltered && idx === 0;
+        const inPlan = planSet.has(s.c);
+        const card = document.createElement('article');
+        card.className = `sim-module${isFeat ? ' is-featured' : ''}`;
+        card.innerHTML = `
+          <div class="mod-top">
+            <div class="mod-code-row">
+              <span class="mod-code-left">
+                <span class="dot" style="background:${GRADE_COLORS[s.g] || '#2DD4BF'}"></span>
+                <span class="mod-code">${s.c}</span>
+                ${isFeat ? '<span class="featured-tag">▶ ÖNE ÇIKAN DÜZENEK</span>' : ''}
+              </span>
+              <button type="button" class="mod-star" aria-pressed="${inPlan}" title="Ders Planına Ekle">★</button>
+            </div>
+            <button type="button" class="mod-title" onclick="toast('${s.c} — ${s.t.replace(/'/g, '')} açılıyor')">${s.t}</button>
+          </div>
+          <div class="mod-screen" onclick="toast('${s.c} — ${s.t.replace(/'/g, '')} açılıyor')"><canvas></canvas></div>
+          <div class="mod-foot">
+            <span class="mod-unit">${s.u}</span>
+            <button type="button" class="mod-open" onclick="toast('${s.c} — ${s.t.replace(/'/g, '')} açılıyor')">Aç →</button>
+          </div>
+        `;
+        card.querySelector('.mod-star').addEventListener('click', (e) => {
+          const btn = e.currentTarget;
+          if (planSet.has(s.c)) planSet.delete(s.c); else planSet.add(s.c);
+          btn.setAttribute('aria-pressed', String(planSet.has(s.c)));
+          planCnt.textContent = planSet.size;
+          if (activeGrade === 'plan') renderGrid();
+        });
+        const cv = card.querySelector('canvas');
+        cv._sim = s;
+        if (isFeat) { featuredCanvas = cv; drawSimCanvas(cv, s, 0); }
+        else observer.observe(cv);
+        frag.appendChild(card);
+      });
+      rackGrid.innerHTML = '';
+      rackGrid.appendChild(frag);
+    }
+
+    document.querySelectorAll('.fchip').forEach(b => b.addEventListener('click', () => setGrade(b.dataset.grade)));
+    document.querySelectorAll('.grade-key').forEach(b => b.addEventListener('click', () => setGrade(b.dataset.g)));
+    searchInput.addEventListener('input', () => { query = searchInput.value; renderGrid(); });
+    window.addEventListener('keydown', e => {
+      if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
+      else if (e.key === 'Escape' && document.activeElement === searchInput) { query = ''; searchInput.value = ''; searchInput.blur(); renderGrid(); }
+    });
+
+    /* Subtle live oscilloscope waveform behind Ekin & FİZ + animated featured card */
+    const bayScope = document.getElementById('bayScope');
+    const bCtx = bayScope.getContext('2d');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let tPhase = 0;
+    function tick() {
+      if (!document.hidden && !reduced) {
+        tPhase += 0.035;
+        const bw = bayScope.clientWidth || 238, bh = bayScope.clientHeight || 274;
+        if (bayScope.width !== bw || bayScope.height !== bh) { bayScope.width = bw; bayScope.height = bh; }
+        bCtx.clearRect(0, 0, bw, bh);
+        bCtx.strokeStyle = 'rgba(45, 212, 191, 0.45)'; bCtx.lineWidth = 1.5; bCtx.beginPath();
+        for (let x = 0; x <= bw; x += 3) {
+          const y = bh * 0.34 + Math.sin(x * 0.045 + tPhase) * 18 * Math.cos(x * 0.012 - tPhase * 0.4);
+          if (x === 0) bCtx.moveTo(x, y); else bCtx.lineTo(x, y);
+        }
+        bCtx.stroke();
+        if (featuredCanvas && featuredCanvas._sim) drawSimCanvas(featuredCanvas, featuredCanvas._sim, tPhase);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    setGrade('all');
+    if (!reduced) requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

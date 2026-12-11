@@ -1,0 +1,33 @@
+import { curriculumCodes, curriculumLabel, REVISED_SIM_CODES } from '../sims/index.js';
+
+const searchTextBySimulation = new WeakMap();
+
+function normalizeSearch(text) {
+  return text.normalize('NFKD').toLowerCase().replace(/\p{Mark}/gu, '').replaceAll('ı', 'i');
+}
+
+export function createCatalogueMatcher(query) {
+  const words = normalizeSearch(query).trim().split(/\s+/).filter(Boolean);
+  return (sim) => {
+    if (!words.length) return true;
+    if (!searchTextBySimulation.has(sim)) {
+      const formerCodes = [...REVISED_SIM_CODES].filter(([, code]) => code === sim.code).map(([former]) => former);
+      const searchFields = [sim.code, curriculumLabel(sim), ...curriculumCodes(sim), ...formerCodes, sim.title, sim.theme,
+        `${sim.grade}. sınıf`, sim.outcome, sim.skill];
+      searchTextBySimulation.set(sim, normalizeSearch(searchFields.join(' ')));
+    }
+    const searchText = searchTextBySimulation.get(sim);
+    return words.every((word) => searchText.includes(word));
+  };
+}
+
+export function catalogueViewLabel(sim) {
+  const views = [];
+  if (typeof sim.render2D === 'function') views.push('2B');
+  if (typeof sim.setup3D === 'function' || typeof sim.render3D === 'function') views.push('3B');
+  return views.join(' + ');
+}
+
+export function catalogueMetadata(sim) {
+  return [`${sim.grade}. sınıf`, sim.theme, catalogueViewLabel(sim)].filter(Boolean).join(' · ');
+}

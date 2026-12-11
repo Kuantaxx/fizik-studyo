@@ -1,0 +1,2407 @@
+/**
+ * TYMM Fizik Laboratuvarı v2 — 11. Sınıf Optik Simülasyonları
+ * FİZ.11.3.2, FİZ.11.3.4, FİZ.11.3.5, FİZ.11.3.9
+ */
+import { clamp, deg2rad, rad2deg, fmt, solveSnell, solveOptics } from '../../core/math.js';
+import { PALETTE } from '../../core/canvas2d.js';
+
+function imageDistancePlot(f, dObj, opt, color) {
+  const point = opt.atFocus ? null : { x: dObj, y: opt.dImg };
+  const gap = point ? Math.min(0.05, Math.abs(dObj - f) / 2) : 0.05;
+  return {
+    title: 'Görüntü – Cisim Uzaklığı',
+    xLabel: 'd_o (m)',
+    yLabel: 'd_i (m)',
+    xMin: 0.5,
+    xMax: 7,
+    yMin: Math.min(-8, Math.floor((point?.y ?? 0) * 1.1)),
+    yMax: Math.max(10, Math.ceil((point?.y ?? 0) * 1.1)),
+    color,
+    curveFn: (d) => Math.abs(d - f) < gap ? NaN : solveOptics(f, d).dImg,
+    point
+  };
+}
+
+function clipRaySegment(x0, y0, x1, y1, xMin, xMax, yMin, yMax) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  let t = 1.0;
+  if (dx > 1e-6 && x1 > xMax) t = Math.min(t, (xMax - x0) / dx);
+  if (dx < -1e-6 && x1 < xMin) t = Math.min(t, (xMin - x0) / dx);
+  if (dy > 1e-6 && y1 > yMax) t = Math.min(t, (yMax - y0) / dy);
+  if (dy < -1e-6 && y1 < yMin) t = Math.min(t, (yMin - y0) / dy);
+  t = Math.max(0, t);
+  return { x: x0 + dx * t, y: y0 + dy * t };
+}
+
+function projectBenchRay(ray, originX, originY, targetX, targetY) {
+  const end = clipRaySegment(originX, originY, targetX, targetY, -7, 7, 0.19, 4.22);
+  ray.set([originX, originY, 0], [end.x - originX, end.y - originY, 0]);
+}
+
+function drawImageOnBench(image, x, yAxis, height, real) {
+  const tip = yAxis + height;
+  image.visible = Math.abs(x) <= 7 && tip >= 0.19 && tip <= 4.22;
+  if (!image.visible) return;
+  image.scale.y = Math.abs(height);
+  image.position.set(x, yAxis + height / 2, 0);
+  image.material.color.setHex(real ? 0x10b981 : 0x8b5cf6);
+}
+
+function dashedBenchRays(vp, count) {
+  const THREE = vp.THREE;
+  const geometry = vp.track(new THREE.BufferGeometry());
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 6), 3));
+  geometry.setAttribute('lineDistance', new THREE.BufferAttribute(new Float32Array(count * 2), 1));
+  const material = vp.track(new THREE.LineDashedMaterial({
+    color: 0xa855f7, dashSize: 0.14, gapSize: 0.09, transparent: true, opacity: 0.9
+  }));
+  const line = new THREE.LineSegments(geometry, material);
+  line.renderOrder = 6;
+  line.frustumCulled = false;
+  return line;
+}
+
+function updateDashedRay(line, index, originY, end) {
+  const { position, lineDistance } = line.geometry.attributes;
+  const i = index * 2;
+  position.setXYZ(i, 0, originY, 0);
+  position.setXYZ(i + 1, end.x, end.y, 0);
+  lineDistance.setX(i + 1, Math.hypot(end.x, end.y - originY));
+  position.needsUpdate = true;
+  lineDistance.needsUpdate = true;
+}
+
+function updateVirtualRays(line, yAxis, tipY, xImage, yImage) {
+  const a = clipRaySegment(0, tipY, xImage, yImage, -7, 7, 0.19, 4.22);
+  const b = clipRaySegment(0, yAxis, xImage, yImage, -7, 7, 0.19, 4.22);
+  updateDashedRay(line, 0, tipY, a);
+  updateDashedRay(line, 1, yAxis, b);
+}
+
+function drawOpticalBenchMount(lab, wx, topY, benchY, opts = {}) {
+  const ctx = lab.ctx;
+  const pTop = lab.toScreen(wx, topY);
+  const pBot = lab.toScreen(wx, benchY);
+  const stemW = opts.stemW || 6;
+  const riderW = opts.riderW || 26;
+
+  ctx.save();
+  // Brushed stainless steel vertical post
+  const postGrad = ctx.createLinearGradient(pTop.x - stemW * 0.5, 0, pTop.x + stemW * 0.5, 0);
+  postGrad.addColorStop(0, '#334155');
+  postGrad.addColorStop(0.42, '#e2e8f0');
+  postGrad.addColorStop(1, '#1e293b');
+  ctx.fillStyle = postGrad;
+  ctx.fillRect(pTop.x - stemW * 0.5, pTop.y, stemW, Math.max(0, pBot.y - pTop.y - 6));
+
+  // Sliding anodized optical bench carrier block
+  const carGrad = ctx.createLinearGradient(0, pBot.y - 10, 0, pBot.y);
+  carGrad.addColorStop(0, '#475569');
+  carGrad.addColorStop(1, '#0f172a');
+  ctx.fillStyle = carGrad;
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(pBot.x - riderW * 0.5, pBot.y - 9, riderW, 9, [3, 3, 0, 0]);
+  ctx.fill();
+  ctx.stroke();
+
+  // Brass thumbscrew lock knob
+  ctx.fillStyle = '#eab308';
+  ctx.beginPath();
+  ctx.arc(pBot.x + riderW * 0.25, pBot.y - 4.5, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Photorealistic Glowing Laboratory Wax Candle (exact flame tip sits at (wx, hWorld))
+ * Supports upright real objects, inverted real projections, and ethereal dashed virtual images.
+ */
+function drawOpticalArrow(lab, wx, hWorld, opts = {}) {
+  const ctx = lab.ctx;
+  const pBase = lab.toScreen(wx, 0);
+  const pTip = lab.toScreen(wx, hWorld);
+  const color = opts.color || PALETTE.amber;
+  const dashed = Boolean(opts.dashed);
+  const totalPx = Math.abs(pTip.y - pBase.y);
+  if (totalPx < 4) return;
+
+  const dir = hWorld >= 0 ? -1 : 1; // screen Y direction from base (0) to tip (hWorld)
+  const flicker = dashed ? 0 : Math.sin((opts.time || 0) * 9.5 + wx * 3) * 1.1;
+
+  // Optional bench carrier stem underneath real objects
+  if (!dashed && opts.benchY !== undefined && hWorld > 0) {
+    drawOpticalBenchMount(lab, wx, 0, opts.benchY, { stemW: 4.5, riderW: 22 });
+  }
+
+  // Proportions scaled gracefully to total candle height
+  const waxH = totalPx * 0.68;
+  const flameH = totalPx * 0.30;
+  const waxW = clamp(totalPx * 0.19, 6, 15);
+  const flameW = clamp(waxW * 0.82, 4.5, 11);
+
+  const yWaxEnd = pBase.y + dir * waxH;
+  const yFlameBase = yWaxEnd + dir * Math.max(2, totalPx * 0.03);
+  const yFlameTip = pTip.y;
+  const yFlameMid = (yFlameBase + yFlameTip) * 0.52;
+
+  ctx.save();
+  if (dashed) {
+    ctx.globalAlpha = 0.68;
+  }
+
+  // 1. Volumetric warm flame halo
+  const haloR = clamp(flameH * 1.35, 10, 42);
+  const halo = ctx.createRadialGradient(pTip.x + flicker * 0.4, yFlameMid, 1, pTip.x, yFlameMid, haloR);
+  if (dashed) {
+    halo.addColorStop(0, 'rgba(167, 139, 250, 0.48)');
+    halo.addColorStop(0.55, 'rgba(139, 92, 246, 0.16)');
+    halo.addColorStop(1, 'rgba(139, 92, 246, 0)');
+  } else {
+    halo.addColorStop(0, 'rgba(254, 240, 138, 0.62)');
+    halo.addColorStop(0.45, 'rgba(251, 146, 60, 0.24)');
+    halo.addColorStop(1, 'rgba(251, 146, 60, 0)');
+  }
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(pTip.x, yFlameMid, haloR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Brass candle holder cup at y = 0
+  const cupW = waxW * 1.45;
+  const cupH = clamp(totalPx * 0.08, 3.5, 7);
+  const cupY = dir < 0 ? pBase.y - cupH : pBase.y;
+  const brassGrad = ctx.createLinearGradient(pBase.x - cupW * 0.5, 0, pBase.x + cupW * 0.5, 0);
+  brassGrad.addColorStop(0, dashed ? '#4c1d95' : '#78350f');
+  brassGrad.addColorStop(0.4, dashed ? '#a78bfa' : '#fde047');
+  brassGrad.addColorStop(1, dashed ? '#2e1065' : '#713f12');
+  ctx.fillStyle = brassGrad;
+  ctx.beginPath();
+  ctx.roundRect(pBase.x - cupW * 0.5, cupY, cupW, cupH, 2);
+  ctx.fill();
+
+  // 3. Cylindrical 3D-shaded ivory wax candle body
+  const waxTop = Math.min(pBase.y + dir * cupH * 0.8, yWaxEnd);
+  const waxRectH = Math.max(2, Math.abs(yWaxEnd - (pBase.y + dir * cupH * 0.8)));
+  const waxGrad = ctx.createLinearGradient(pBase.x - waxW * 0.5, 0, pBase.x + waxW * 0.5, 0);
+  if (dashed) {
+    waxGrad.addColorStop(0, 'rgba(139, 92, 246, 0.52)');
+    waxGrad.addColorStop(0.38, 'rgba(221, 214, 254, 0.72)');
+    waxGrad.addColorStop(1, 'rgba(91, 33, 182, 0.55)');
+  } else {
+    waxGrad.addColorStop(0, '#d6c3a5');
+    waxGrad.addColorStop(0.32, '#fffbeb');
+    waxGrad.addColorStop(0.72, '#fef3c7');
+    waxGrad.addColorStop(1, '#a89070');
+  }
+  ctx.fillStyle = waxGrad;
+  ctx.beginPath();
+  ctx.roundRect(pBase.x - waxW * 0.5, waxTop, waxW, waxRectH, 2.5);
+  ctx.fill();
+
+  ctx.strokeStyle = dashed ? PALETTE.violet : 'rgba(120, 53, 15, 0.45)';
+  ctx.lineWidth = dashed ? 1.4 : 1.0;
+  if (dashed) ctx.setLineDash([4, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 4. Braided wick
+  ctx.strokeStyle = dashed ? '#c4b5fd' : '#1e293b';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(pBase.x, yWaxEnd);
+  ctx.lineTo(pBase.x, yFlameBase + dir * 2);
+  ctx.stroke();
+
+  // 5. Realistic teardrop candle flame (exact apex at pTip.y!)
+  const fGrad = ctx.createLinearGradient(pTip.x, yFlameTip, pTip.x, yFlameBase);
+  if (dashed) {
+    fGrad.addColorStop(0, '#f5f3ff');
+    fGrad.addColorStop(0.45, '#c4b5fd');
+    fGrad.addColorStop(1, '#7c3aed');
+  } else {
+    fGrad.addColorStop(0, '#fef08a');
+    fGrad.addColorStop(0.42, '#f59e0b');
+    fGrad.addColorStop(0.85, '#ea580c');
+    fGrad.addColorStop(1, '#2563eb');
+  }
+  ctx.fillStyle = fGrad;
+  ctx.beginPath();
+  ctx.moveTo(pTip.x + flicker * 0.45, yFlameTip);
+  ctx.bezierCurveTo(
+    pTip.x + flameW * 0.95, yFlameMid - dir * flameH * 0.1,
+    pTip.x + flameW * 0.85, yFlameBase,
+    pTip.x, yFlameBase
+  );
+  ctx.bezierCurveTo(
+    pTip.x - flameW * 0.85, yFlameBase,
+    pTip.x - flameW * 0.95, yFlameMid - dir * flameH * 0.1,
+    pTip.x + flicker * 0.45, yFlameTip
+  );
+  ctx.closePath();
+  ctx.fill();
+
+  // Inner bright white-gold flame core
+  ctx.fillStyle = dashed ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 253, 235, 0.94)';
+  ctx.beginPath();
+  ctx.ellipse(pTip.x + flicker * 0.2, yFlameBase + dir * flameH * 0.36, flameW * 0.32, flameH * 0.26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  if (opts.label) {
+    const ly = hWorld >= 0 ? hWorld + 0.46 : hWorld - 0.50;
+    lab.queueLabel(opts.label, wx, ly, { color });
+  }
+}
+
+function drawOpticalGlassLens(lab, wx, wy, hWorld, type = 'convex') {
+  const ctx = lab.ctx;
+  const p = lab.toScreen(wx, wy);
+  const halfH = hWorld * 0.5 * lab.scale;
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+
+  const traceLens = () => {
+    ctx.beginPath();
+    if (type === 'convex') {
+      ctx.moveTo(0, -halfH);
+      ctx.quadraticCurveTo(25, 0, 0, halfH);
+      ctx.quadraticCurveTo(-25, 0, 0, -halfH);
+    } else {
+      ctx.moveTo(-14, -halfH);
+      ctx.lineTo(14, -halfH);
+      ctx.quadraticCurveTo(3.5, 0, 14, halfH);
+      ctx.lineTo(-14, halfH);
+      ctx.quadraticCurveTo(-3.5, 0, -14, -halfH);
+    }
+    ctx.closePath();
+  };
+
+  // Multi-stop borosilicate refractive glass gradient
+  const glassGrad = ctx.createLinearGradient(-20, -halfH, 20, halfH);
+  glassGrad.addColorStop(0, 'rgba(224, 242, 254, 0.62)');
+  glassGrad.addColorStop(0.28, 'rgba(56, 189, 248, 0.24)');
+  glassGrad.addColorStop(0.55, 'rgba(186, 230, 253, 0.34)');
+  glassGrad.addColorStop(0.82, 'rgba(14, 165, 233, 0.26)');
+  glassGrad.addColorStop(1, 'rgba(224, 242, 254, 0.55)');
+
+  traceLens();
+  ctx.fillStyle = glassGrad;
+  ctx.fill();
+
+  // Internal diagonal refractive caustic highlights clipped to lens shape
+  ctx.save();
+  traceLens();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-14, -halfH * 0.72);
+  ctx.lineTo(12, -halfH * 0.44);
+  ctx.moveTo(-12, halfH * 0.25);
+  ctx.lineTo(12, halfH * 0.52);
+  ctx.stroke();
+  ctx.restore();
+
+  // Crisp cyan glass border + bright Fresnel specular edge rim
+  traceLens();
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  if (type === 'convex') {
+    ctx.moveTo(-1, -halfH + 4);
+    ctx.quadraticCurveTo(-20, 0, -1, halfH - 4);
+  } else {
+    ctx.moveTo(-12.5, -halfH + 4);
+    ctx.quadraticCurveTo(-2.5, 0, -12.5, halfH - 4);
+  }
+  ctx.stroke();
+
+  // Anodized-aluminum lens holder collars at top & bottom tips
+  ctx.fillStyle = '#334155';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.2;
+  const collarW = type === 'convex' ? 14 : 32;
+  ctx.beginPath();
+  ctx.roundRect(-collarW * 0.5, -halfH - 5, collarW, 7, 2);
+  ctx.roundRect(-collarW * 0.5, halfH - 2, collarW, 7, 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawOpticalSilverMirror(lab, wx, wy, hWorld, type = 'mirror-concave') {
+  lab.drawPhotorealisticMirror(wx, wy, hWorld, type, { benchY: -3.0 });
+}
+
+function drawFocalPoint(lab, wx, label, color = PALETTE.cyan) {
+  const ctx = lab.ctx;
+  const p = lab.toScreen(wx, 0);
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
+  lab.queueLabel(label, wx, -0.48, { color });
+}
+
+function drawLaserAimCue(lab, wx, wy, angleRad, color) {
+  const ctx = lab.ctx;
+  const p = lab.toScreen(wx, wy);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(-angleRad);
+
+  // Translucent split rotation ring
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  ctx.arc(0, 0, 9.5, -Math.PI * 0.38, Math.PI * 0.38);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 9.5, Math.PI - Math.PI * 0.38, Math.PI + Math.PI * 0.38);
+  ctx.stroke();
+
+  // Tangent rotation arrowheads perpendicular to the beam
+  ctx.fillStyle = color;
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(0, s * 12.5);
+    ctx.lineTo(3.2, s * 8.2);
+    ctx.lineTo(-3.2, s * 8.2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Center target dot
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawStudentPin(lab, wx, label, found, color = PALETTE.amber) {
+  const ctx = lab.ctx;
+  const pAxis = lab.toScreen(wx, 0);
+  const pHead = lab.toScreen(wx, -0.78);
+  const activeCol = found ? PALETTE.emerald : color;
+
+  ctx.save();
+  // Vertical dashed stem from pinhead up to optical axis
+  ctx.strokeStyle = activeCol;
+  ctx.lineWidth = found ? 2.0 : 1.5;
+  ctx.setLineDash(found ? [] : [3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(pAxis.x, pAxis.y);
+  ctx.lineTo(pHead.x, pHead.y + 11);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Axis intersection ring
+  if (found) {
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+    ctx.beginPath();
+    ctx.arc(pAxis.x, pAxis.y, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = activeCol;
+  ctx.beginPath();
+  ctx.arc(pAxis.x, pAxis.y, found ? 4.8 : 3.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Tactile draggable badge pill below axis
+  const tagText = found ? `✓ ${label}` : `${label}?`;
+  ctx.font = '700 11.5px "Archivo", system-ui, sans-serif';
+  const tw = ctx.measureText(tagText).width;
+  const pw = Math.max(30, tw + 14);
+  const ph = 22;
+  ctx.fillStyle = found
+    ? (lab.isDark ? '#064e3b' : '#ecfdf5')
+    : (lab.isDark ? '#27272a' : '#fffbeb');
+  ctx.strokeStyle = activeCol;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(pHead.x - pw * 0.5, pHead.y - ph * 0.5, pw, ph, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = found
+    ? (lab.isDark ? '#6ee7b7' : '#047857')
+    : (lab.isDark ? '#fde68a' : '#92400e');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(tagText, pHead.x, pHead.y + 0.5);
+  ctx.restore();
+}
+
+export const GRADE11_OPTICS = [
+  /* =========================================================================
+   * FİZ.11.3.2 — Düzlem Aynada Yansıma Yasası, Normal ve Sanal Görüntü
+   * ========================================================================= */
+  {
+    code: 'FİZ.11.3.2',
+    grade: 11,
+    theme: 'Optik',
+    mode: '2d',
+    title: 'Düzlem Aynada Yansıma',
+    skill: 'FBAB9 • Geometrik Işın İzleme',
+    outcome: 'Düzlem aynada yansıma yasasını ve sanal görüntünün simetrik oluşumunu ışın diyagramıyla açıklar.',
+    context: 'Lazer kaynağıyla yansıma açısı ölçümü ve düzlem ayna arkasında eşit uzaklıkta düz sanal görüntü oluşumu.',
+    screens: [
+      {
+        id: 'reflection',
+        label: '1. Yansıma Yasası',
+        icon: '🔦',
+        kicker: 'IŞIN VE AÇI ANALİZİ',
+        desc: 'Gelme açısı ile yansıma açısının eşitliğini, normal doğrusunu ve lazer demetini ayna üzerinde bağımsız, berrak bir düzenekte inceleyin.'
+      },
+      {
+        id: 'image',
+        label: '2. Görüntü Oluşumu',
+        icon: '🕯️',
+        kicker: 'SİMETRİ VE SANAL GÖRÜNTÜ',
+        desc: 'Mum cismini hareket ettirerek ayna arkasındaki sanal görüntünün simetrisini, boy eşitliğini ve ışın uzantılarını keşfedin.'
+      },
+      {
+        id: 'combined',
+        label: '3. Birleşik Düzenek',
+        icon: '🔬',
+        kicker: 'TÜM DÜZENEK',
+        desc: 'Lazer yansıması ve mum görüntüsünü aynı optik bank üzerinde eş zamanlı gözlemleyin.'
+      }
+    ],
+    steps: [
+      'Tahmin Et: Düzlem aynaya doğru yaklaştığında görüntün ayna yüzeyinde mi kalır, yoksa arkada nasıl hareket eder ve boyu değişir mi?',
+      'Gözle: Gelme açısını, cisim uzaklığını ve cisim boyunu değiştirerek yansıma açısı ile uzantıların kesiştiği görüntü konumunu ölç.',
+      'Açıkla: Düzlem aynadaki görüntünün neden sanal, düz, eşit boylu ve aynaya göre simetrik olduğunu yansıma yasalarıyla açıkla.'
+    ],
+    misconception: 'Görüntünün ayna yüzeyinin üzerinde oluştuğu sanılır. Oysa sanal görüntü ayna yüzeyinde değil, aynanın arkasında cismin simetriğinde algılanır.',
+    boundary: 'Ayna ideal düzlem ve %100 yansıtıcı kabul edilir; geometrik optik yaklaşımı geçerlidir.',
+    legend: [
+      { screen: 'reflection', color: PALETTE.red, label: 'Lazer Işını' },
+      { screen: 'reflection', color: PALETTE.amber, label: 'Gelme Açısı' },
+      { screen: 'reflection', color: PALETTE.emerald, label: 'Yansıma Açısı' },
+      { screen: 'image', color: PALETTE.amber, label: 'Cisim' },
+      { screen: 'image', color: PALETTE.violet, label: 'Sanal Görüntü' },
+      { screen: 'image', color: PALETTE.cyan, label: 'Yansıyan Işınlar' }
+    ],
+    controls: [
+      { id: 'thetaI', screen: 'reflection', label: 'Gelme Açısı', min: 5, max: 75, step: 1, default: 35, unit: '°' },
+      { id: 'dObj', screen: 'image', label: 'Cisim Uzaklığı', min: 1.0, max: 4.5, step: 0.1, default: 2.8, unit: 'm' },
+      { id: 'hObj', screen: 'image', label: 'Cisim Boyu', min: 0.6, max: 2.2, step: 0.1, default: 1.5, unit: 'm' }
+    ],
+    presets: [
+      { screen: 'reflection', label: '45° Yansıma', values: { thetaI: 45 } },
+      { screen: 'reflection', label: '15° Dar Açı', values: { thetaI: 15 } },
+      { screen: 'reflection', label: '65° Geniş Açı', values: { thetaI: 65 } },
+      { screen: 'image', label: 'Yakın Cisim (1.4 m)', values: { dObj: 1.4, hObj: 1.4 } },
+      { screen: 'image', label: 'Orta Mesafe (2.8 m)', values: { dObj: 2.8, hObj: 1.5 } },
+      { screen: 'image', label: 'Uzak Cisim (4.0 m)', values: { dObj: 4.0, hObj: 1.8 } }
+    ],
+    probe: {
+      question: 'Düzlem aynaya 2.5 m uzaklıkta duran bir kişi aynaya 0.8 m yaklaşırsa, kendisi ile sanal görüntüsü arasındaki uzaklık kaç metre olur?',
+      options: ['1.7 m', '2.5 m', '3.4 m', '5.0 m'],
+      correct: 2,
+      explanation: 'Kişinin aynaya olan yeni uzaklığı 1.7 m olur. Görüntü de ayna arkasında 1.7 m uzakta olacağından aralarındaki toplam mesafe 3.4 m\'dir.'
+    },
+    init(st) {
+      const rad = deg2rad(st.thetaI || 35);
+      st.laserX = Number((-4.2 * Math.cos(rad)).toFixed(2));
+      st.laserY = Number((4.2 * Math.sin(rad)).toFixed(2));
+      st.laserAim = -rad;
+      st._lastThetaI = st.thetaI || 35;
+      st._laserMoved = false;
+    },
+    update() {},
+    render2D(lab, st) {
+      const ctx = lab.ctx;
+      const c = lab.colors;
+      const screen = st.activeScreen || 'reflection';
+      const showReflection = screen === 'reflection' || screen === 'combined';
+      const showImage = screen === 'image' || screen === 'combined';
+
+      // Lazily initialize movable + rotatable laser state
+      if (typeof st.laserX !== 'number' || typeof st.laserY !== 'number' || typeof st.laserAim !== 'number') {
+        const initRad = deg2rad(st.thetaI || 35);
+        st.laserX = Number((-4.2 * Math.cos(initRad)).toFixed(2));
+        st.laserY = Number((4.2 * Math.sin(initRad)).toFixed(2));
+        st.laserAim = -initRad;
+        st._lastThetaI = st.thetaI || 35;
+        st._laserMoved = false;
+      }
+
+      // Keep thetaI slider / presets synced with laserAim
+      const sliderTheta = st.thetaI ?? 35;
+      if (sliderTheta !== st._lastThetaI) {
+        const rad = deg2rad(sliderTheta);
+        if (!st._laserMoved) {
+          st.laserX = Number((-4.2 * Math.cos(rad)).toFixed(2));
+          st.laserY = Number((4.2 * Math.sin(rad)).toFixed(2));
+          st.laserAim = -rad;
+        } else {
+          const sign = st.laserAim > 0 ? 1 : -1;
+          st.laserAim = sign * rad;
+        }
+        st._lastThetaI = sliderTheta;
+      }
+
+      const beamHeight = Math.max(Math.abs(st.laserY), 4.2 * Math.sin(deg2rad(sliderTheta)));
+      lab.setView(0, 0.05, 12.0, 'm', showReflection ? Math.max(6.6, 2 * beamHeight + 0.7) : 6.6);
+
+      // Optical bench rail at bottom
+      lab.drawLabBench(-2.55, -5.8, 5.8, { thickness: 0.34, ticks: true });
+
+      // Optical axis / Normal at y = 0
+      const pNL = lab.toScreen(-5.8, 0);
+      const pNR = lab.toScreen(5.8, 0);
+      ctx.save();
+      ctx.strokeStyle = c.axis;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(pNL.x, pNL.y);
+      ctx.lineTo(pNR.x, pNR.y);
+      ctx.stroke();
+      ctx.restore();
+      lab.queueLabel('Normal', -4.8, 0.25, { color: c.textMuted });
+
+      // Photorealistic Vertical Plane Mirror at x = 0 with silvered glass & optical rail carrier
+      lab.drawPhotorealisticMirror(0, 0.24, 5.3, 'plane', { benchY: -2.55 });
+
+      // 1. REFLECTION SCREEN (Movable + Rotatable Laser, Exact Ray-Mirror Intersection & Angle Arcs)
+      if (showReflection) {
+        const sx = st.laserX;
+        const sy = st.laserY;
+        const aim = st.laserAim;
+        const dx = Math.cos(aim);
+        const dy = Math.sin(aim);
+        const mirrorYMin = 0.24 - 5.3 * 0.5;
+        const mirrorYMax = 0.24 + 5.3 * 0.5;
+        const tHit = dx > 1e-4 ? (0 - sx) / dx : -1;
+        const yHit = tHit > 0 ? sy + tHit * dy : NaN;
+        const hitsMirror = tHit > 0 && yHit >= mirrorYMin && yHit <= mirrorYMax;
+
+        if (hitsMirror) {
+          // Local normal dashed line at hit point (0, yHit) when displaced from y = 0
+          if (Math.abs(yHit) > 0.08) {
+            const pLocL = lab.toScreen(-4.8, yHit);
+            const pLocR = lab.toScreen(1.8, yHit);
+            ctx.save();
+            ctx.strokeStyle = c.axis;
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(pLocL.x, pLocL.y);
+            ctx.lineTo(pLocR.x, pLocR.y);
+            ctx.stroke();
+            ctx.restore();
+            lab.queueLabel('Normal', -4.2, yHit + 0.24, { color: c.textMuted });
+          }
+
+          // Incident & reflected laser rays obeying theta_r = theta_i
+          lab.drawLightRay(sx, sy, 0, yHit, { color: PALETTE.red, chevron: true });
+          const refEnd = clipRaySegment(0, yHit, -dx * 12, yHit + dy * 12, -5.8, 0, -2.5, 3.8);
+          lab.drawLightRay(0, yHit, refEnd.x, refEnd.y, { color: PALETTE.red, chevron: true });
+
+          // Angle arcs theta_i and theta_r at (0, yHit)
+          const incRad = Math.abs(aim);
+          const incDeg = Math.round(rad2deg(incRad));
+          if (incDeg >= 3) {
+            if (dy <= 0) {
+              lab.drawAngleArc(0, yHit, 1.2, Math.PI - incRad, Math.PI, `θ_i = ${incDeg}°`, PALETTE.amber);
+              lab.drawAngleArc(0, yHit, 1.2, Math.PI, Math.PI + incRad, `θ_r = ${incDeg}°`, PALETTE.emerald);
+            } else {
+              lab.drawAngleArc(0, yHit, 1.2, Math.PI, Math.PI + incRad, `θ_i = ${incDeg}°`, PALETTE.amber);
+              lab.drawAngleArc(0, yHit, 1.2, Math.PI - incRad, Math.PI, `θ_r = ${incDeg}°`, PALETTE.emerald);
+            }
+          }
+        } else {
+          // Aimed past mirror edge — let beam pass straight cleanly
+          const passEnd = clipRaySegment(sx, sy, sx + dx * 14, sy + dy * 14, -5.8, 5.8, -2.5, 3.8);
+          lab.drawLightRay(sx, sy, passEnd.x, passEnd.y, { color: PALETTE.red, chevron: true });
+        }
+
+        // Anodized laser diode emitter housing at (sx, sy) pointing along aim
+        lab.drawLaserHousing(sx, sy, aim, PALETTE.red);
+
+        // Second handle 1.4 world units ahead along the beam for smooth angle rotation
+        const aimDist = 1.4;
+        const ax = sx + aimDist * dx;
+        const ay = sy + aimDist * dy;
+        drawLaserAimCue(lab, ax, ay, aim, PALETTE.red);
+
+        // Drag handle 1: Move laser position in front of mirror
+        lab.registerHandle('laser_pos', sx, sy, (wx, wy) => {
+          st.laserX = Number(clamp(wx, -5.3, -0.7).toFixed(2));
+          st.laserY = Number(clamp(wy, -2.15, 3.0).toFixed(2));
+          st._laserMoved = true;
+          if (st.syncUI) st.syncUI();
+        }, { radius: 18, color: PALETTE.red, hint: 'Lazeri Taşı' });
+
+        // Drag handle 2: Rotate beam direction
+        lab.registerHandle('laser_aim', ax, ay, (wx, wy) => {
+          const nextAim = clamp(Math.atan2(wy - st.laserY, wx - st.laserX), -deg2rad(75), deg2rad(75));
+          st.laserAim = nextAim;
+          const deg = Math.round(clamp(Math.abs(rad2deg(nextAim)), 5, 75));
+          st.thetaI = deg;
+          st._lastThetaI = deg;
+          if (st.syncUI) st.syncUI();
+        }, { radius: 14, color: PALETTE.amber, hint: 'Açıyı Döndür' });
+      }
+
+      // 2. IMAGE FORMATION SCREEN (Glowing Candle, Virtual Candle, Clean Symmetric Rays)
+      if (showImage) {
+        const dObj = st.dObj || 2.8;
+        const hObj = st.hObj || 1.5;
+        const xObj = -dObj;
+        const xImg = dObj;
+
+        // Glowing wax candle object at -dObj and ethereal Virtual Image at +dObj
+        drawOpticalArrow(lab, xObj, hObj, { color: PALETTE.amber, label: 'Cisim', benchY: -2.55, time: st.t || 0 });
+        drawOpticalArrow(lab, xImg, hObj, { color: PALETTE.violet, dashed: true, label: 'Sanal Görüntü', time: st.t || 0 });
+
+        // Image-forming rays from object tip to mirror and virtual extensions to image tip
+        // Ray 1 hits the optical center. Its dashed extension points toward the image tip.
+        const midY = 0;
+        lab.drawLightRay(xObj, hObj, 0, midY, { color: PALETTE.cyan, chevron: true });
+        // Reflected ray symmetrical downwards
+        const slope = hObj / dObj;
+        lab.drawLightRay(0, midY, -dObj * 0.95, -slope * dObj * 0.95, { color: PALETTE.cyan, chevron: true });
+        lab.drawLightRay(0, midY, xImg, hObj, { color: PALETTE.violet, dashed: true });
+
+        // Ray 2 hits the upper half of the mirror
+        const midY2 = hObj * 0.5;
+        lab.drawLightRay(xObj, hObj, 0, midY2, { color: PALETTE.amber, chevron: true });
+        const slope2 = (hObj - midY2) / dObj;
+        lab.drawLightRay(0, midY2, -dObj * 0.95, midY2 - slope2 * dObj * 0.95, { color: PALETTE.amber, chevron: true });
+        lab.drawLightRay(0, midY2, xImg, hObj, { color: PALETTE.violet, dashed: true });
+
+        // Drag handle on object tip (adjusts object distance dObj and object height hObj)
+        lab.registerHandle('obj', xObj, hObj, (wx, wy) => {
+          st.dObj = Number(clamp(-wx, 1.0, 4.5).toFixed(1));
+          st.hObj = Number(clamp(wy, 0.6, 2.2).toFixed(1));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 16, color: PALETTE.amber, hint: 'Cisim' });
+
+      }
+    },
+    measure(st) {
+      const screen = st.activeScreen || 'reflection';
+      const thetaI = st.thetaI || 35;
+      const dObj = st.dObj || 2.8;
+      const hObj = st.hObj || 1.5;
+
+      if (screen === 'reflection') {
+        return {
+          metrics: [
+            { label: 'Gelme Açısı', value: fmt(thetaI, 0), unit: '°' },
+            { label: 'Yansıma Açısı', value: fmt(thetaI, 0), unit: '°' },
+            { label: 'Normal Açısı', value: '90', unit: '°' },
+            { label: 'Açı Durumu', value: 'Eşit Açılar', unit: '' }
+          ],
+          headers: ['θ_i (°)', 'θ_r (°)', 'Durum'],
+          row: [fmt(thetaI, 0), fmt(thetaI, 0), 'Eşit Açılar'],
+          plot: {
+            title: 'Yansıma – Gelme Açısı',
+            xLabel: 'θ_i (°)',
+            yLabel: 'θ_r (°)',
+            xMin: 0,
+            xMax: 80,
+            yMin: 0,
+            yMax: 80,
+            color: PALETTE.red,
+            curveFn: (ang) => ang,
+            point: { x: thetaI, y: thetaI }
+          }
+        };
+      } else if (screen === 'image') {
+        return {
+          metrics: [
+            { label: 'Cisim Uzaklığı', value: fmt(dObj, 2), unit: 'm' },
+            { label: 'Görüntü Uzaklığı', value: fmt(dObj, 2), unit: 'm' },
+            { label: 'Cisim / Görüntü', value: `${fmt(hObj, 2)} / ${fmt(hObj, 2)}`, unit: 'm' },
+            { label: 'Görüntü Niteliği', value: 'Sanal, Düz, 1×', unit: '' }
+          ],
+          headers: ['d_o (m)', 'd_i (m)', 'h_o (m)', 'h_i (m)', 'Büyütme'],
+          row: [fmt(dObj, 2), fmt(dObj, 2), fmt(hObj, 2), fmt(hObj, 2), '1.00× (Aynı Boy)'],
+          plot: {
+            title: 'Görüntü – Cisim Uzaklığı',
+            xLabel: 'd_o (m)',
+            yLabel: 'd_i (m)',
+            xMin: 0.5,
+            xMax: 5.0,
+            yMin: 0.5,
+            yMax: 5.0,
+            color: PALETTE.violet,
+            curveFn: (d) => d,
+            point: { x: dObj, y: dObj }
+          }
+        };
+      } else {
+        return {
+          metrics: [
+            { label: 'Gelme / Yansıma', value: `${fmt(thetaI, 0)}° / ${fmt(thetaI, 0)}°`, unit: '' },
+            { label: 'Cisim Uzaklığı', value: fmt(dObj, 2), unit: 'm' },
+            { label: 'Görüntü Uzaklığı', value: fmt(dObj, 2), unit: 'm' },
+            { label: 'Görüntü Niteliği', value: 'Sanal, Düz, 1×', unit: '' }
+          ],
+          headers: ['θ_i (°)', 'θ_r (°)', 'd_o (m)', 'd_i (m)', 'h_o (m)', 'h_i (m)'],
+          row: [fmt(thetaI, 0), fmt(thetaI, 0), fmt(dObj, 2), fmt(dObj, 2), fmt(hObj, 2), fmt(hObj, 2)],
+          plot: {
+            title: 'Yansıma – Gelme Açısı',
+            xLabel: 'θ_i (°)',
+            yLabel: 'θ_r (°)',
+            xMin: 0,
+            xMax: 80,
+            yMin: 0,
+            yMax: 80,
+            color: PALETTE.red,
+            curveFn: (ang) => ang,
+            point: { x: thetaI, y: thetaI }
+          }
+        };
+      }
+    }
+  },
+
+  /* =========================================================================
+   * FİZ.11.3.4 — Küresel Aynalarda (Çukur / Tümsek) Özel Işınlar ve Görüntü
+   * ========================================================================= */
+  {
+    code: 'FİZ.11.3.4',
+    grade: 11,
+    theme: 'Optik',
+    mode: '2d',
+    supports3D: true,
+    title: 'Küresel Aynalar: Keşif, Özel Işınlar ve Görüntü',
+    skill: 'FBAB9 • Optik Modelleme',
+    outcome: 'Çukur ve tümsek aynaların tepe noktası, odak noktası ve merkezini ışın gözlemleriyle belirler; özel ışınlar ve görüntü oluşumunu analiz eder.',
+    context: 'Lazer ışınıyla çukur ve tümsek aynanın temel noktalarını (T, F, M) keşfetme; teleskop, makyaj ve araç yan aynalarında görüntü deneyi.',
+    screens: [
+      {
+        id: 'rays',
+        label: '1. Nokta Keşfi ve Özel Işınlar',
+        icon: '🔦',
+        kicker: 'TYMM KEŞİF DÜZENEĞİ',
+        desc: 'Lazeri taşıyıp döndürerek tepe noktası (T), odak noktası (F) ve merkezi (M) kendiniz bulun; özel ışınları karmaşa olmadan tek tek inceleyin.'
+      },
+      {
+        id: 'image',
+        label: '2. Görüntü Oluşumu',
+        icon: '🕯️',
+        kicker: 'DENEY TASARIMI',
+        desc: 'Mumu merkez dışından odağa ve ayna önüne sürükleyerek gerçek-ters ve sanal-düz görüntü oluşumunu yalın ışınlarla gözlemleyin.'
+      },
+      {
+        id: 'combined',
+        label: '3. Serbest Lazer ve Görüntü',
+        icon: '🔬',
+        kicker: 'ETKİLEŞİMLİ DENEY',
+        desc: 'Cisim-görüntü düzeneği üzerinde taşınabilir ve döndürülebilir lazerle dilediğiniz ışının izlediği yolu test edin.'
+      }
+    ],
+    steps: [
+      'Tahmin Et: Çukur ayna her zaman büyük ve düz görüntü mü oluşturur? Cisim odağın dışından içine geçtiğinde görüntü nasıl değişir?',
+      'Gözle: Önce ışın çizimlerini incele; sonra çukur ve tümsek aynalarda cisim uzaklığını merkez ve odağa göre kaydırarak görüntü özelliklerini kaydet.',
+      'Açıkla: Çukur aynada gerçek–ters ile sanal–düz görüntü arasındaki geçiş sınırını ve tümsek aynanın daima nasıl görüntü verdiğini açıkla.'
+    ],
+    misconception: 'Çukur aynanın her zaman büyütülmüş ve düz görüntü verdiği sanılır. Oysa cisim odak dışındayken çukur ayna gerçek ve ters görüntü oluşturur.',
+    boundary: 'Paraksiyel (ince açıklık) yaklaşımı geçerlidir; küresel sapma ihmal edilir.',
+    legend: [
+      { screen: 'rays', color: PALETTE.emerald, label: 'Etkileşimli Lazer' },
+      { screen: 'rays', color: PALETTE.amber, label: 'Öğrenci İşaretçisi (T, F, M)' },
+      { screen: 'rays', color: PALETTE.red, label: 'Özel Işın' },
+      { screen: 'image', color: PALETTE.amber, label: 'Cisim' },
+      { screen: 'image', color: PALETTE.emerald, label: 'Gerçek Görüntü' },
+      { screen: 'image', color: PALETTE.violet, label: 'Sanal Görüntü' }
+    ],
+    controls: [
+      {
+        id: 'mirrorType',
+        label: 'Ayna Türü',
+        type: 'select',
+        default: 'concave',
+        options: [
+          { value: 'concave', label: 'Çukur Ayna' },
+          { value: 'convex', label: 'Tümsek Ayna' }
+        ]
+      },
+      {
+        id: 'pointMode',
+        screen: 'rays',
+        label: 'T, F, M Noktaları',
+        type: 'select',
+        default: 'discover',
+        options: [
+          { value: 'discover', label: 'Keşif (Öğrenci İşaretler)' },
+          { value: 'reveal', label: 'Rehber (Noktaları Göster)' }
+        ]
+      },
+      {
+        id: 'rayMode',
+        screen: 'rays',
+        label: 'Işın Seçimi',
+        type: 'select',
+        default: 'laser',
+        options: [
+          { value: 'laser', label: 'Yalnızca Etkileşimli Lazer' },
+          { value: 'parallel', label: '1. Paralel Işın' },
+          { value: 'focus', label: '2. Odak Işını' },
+          { value: 'center', label: '3. Merkez Işını' },
+          { value: 'vertex', label: '4. Tepe Noktası Işını' },
+          { value: 'all', label: 'Tüm Özel Işınlar' }
+        ]
+      },
+      { id: 'f', label: 'Odak Uzaklığı', min: 1.0, max: 3.0, step: 0.2, default: 2.0, unit: 'm' },
+      { id: 'rayH', screen: 'rays', label: 'Işın Yüksekliği', min: 0.6, max: 2.1, step: 0.1, default: 1.4, unit: 'm' },
+      {
+        id: 'imageRays',
+        screen: 'image',
+        label: 'Görüntü Işınları',
+        type: 'select',
+        default: 'two',
+        options: [
+          { value: 'two', label: '2 Temel Işın (Yalın)' },
+          { value: 'three', label: '3 Özel Işın' },
+          { value: 'laser', label: 'Lazer + 2 Temel Işın' }
+        ]
+      },
+      { id: 'dObj', screen: 'image', label: 'Cisim Uzaklığı', min: 0.6, max: 6.8, step: 0.2, default: 4.8, unit: 'm' },
+      { id: 'hObj', screen: 'image', label: 'Cisim Boyu', min: 0.5, max: 2.0, step: 0.1, default: 1.3, unit: 'm' }
+    ],
+    presets: [
+      { screen: 'rays', label: 'Çukur · Keşif', values: { mirrorType: 'concave', pointMode: 'discover', rayMode: 'laser', f: 2.0 } },
+      { screen: 'rays', label: 'Tümsek · Keşif', values: { mirrorType: 'convex', pointMode: 'discover', rayMode: 'laser', f: 2.2 } },
+      { screen: 'rays', label: 'Paralel Işın', values: { mirrorType: 'concave', pointMode: 'reveal', rayMode: 'parallel', f: 2.0, rayH: 1.4 } },
+      { screen: 'image', label: 'Çukur: Merkez Dışı', values: { mirrorType: 'concave', f: 2.0, dObj: 5.4, hObj: 1.3, imageRays: 'two' } },
+      { screen: 'image', label: 'Çukur: Odak–Merkez', values: { mirrorType: 'concave', f: 2.0, dObj: 3.0, hObj: 1.2, imageRays: 'two' } },
+      { screen: 'image', label: 'Çukur: Odak İçi', values: { mirrorType: 'concave', f: 2.2, dObj: 1.3, hObj: 1.1, imageRays: 'two' } },
+      { screen: 'image', label: 'Tümsek Ayna', values: { mirrorType: 'convex', f: 2.2, dObj: 3.6, hObj: 1.5, imageRays: 'two' } }
+    ],
+    probe: {
+      question: 'Odak uzaklığı belirli bir çukur aynanın önüne yerleştirilen cismin görüntüsünün SANAL ve DÜZ oluşması için cisim nereye konulmalıdır?',
+      options: [
+        'Merkez (M) dışına',
+        'Odak ile Merkez arasına',
+        'Odak ile Tepe noktası arasına',
+        'Tam Merkez noktasına'
+      ],
+      correct: 2,
+      explanation: 'Cisim odak ile tepe noktası arasındayken yansıyan ışınlar aynanın önünde kesişmez; ayna arkasındaki uzantıları kesişerek sanal, düz ve büyük görüntü oluşturur.'
+    },
+    init(st) {
+      st.laserX = -5.6;
+      st.laserY = 1.4;
+      st.laserAim = 0;
+      st.pinT = -1.1;
+      st.pinF = -3.3;
+      st.pinM = -5.4;
+    },
+    update() {},
+    render2D(lab, st) {
+      lab.setView(-0.8, 0, 14.5);
+      const ctx = lab.ctx;
+      const c = lab.colors;
+      const screen = st.activeScreen || 'rays';
+      const isRays = screen === 'rays';
+      const isImage = screen === 'image';
+      const isCombined = screen === 'combined';
+
+      const isConcave = st.mirrorType === 'concave';
+      const fEff = isConcave ? st.f : -st.f;
+      const dObj = st.dObj || 4.8;
+      const hObj = st.hObj || 1.3;
+      const opt = solveOptics(fEff, dObj, hObj);
+      const fx = isConcave ? -st.f : st.f;
+      const mx = fx * 2;
+      const discoverMode = isRays && (st.pointMode || 'discover') === 'discover';
+
+      // Graduated optical bench rail
+      lab.drawLabBench(-3.0, -7.8, 6.5, { thickness: 0.38, ticks: true });
+
+      // Optical axis
+      const pL = lab.toScreen(-7.8, 0);
+      const pR = lab.toScreen(6.5, 0);
+      ctx.save();
+      ctx.strokeStyle = c.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pL.x, pL.y);
+      ctx.lineTo(pR.x, pR.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Photorealistic silvered spherical mirror
+      lab.drawPhotorealisticMirror(0, 0, 5.5, isConcave ? 'concave' : 'convex', { benchY: -3.0 });
+
+      // Key optical points: Student Discovery Pins vs Revealed Guide Points
+      if (discoverMode) {
+        if (typeof st.pinT !== 'number') st.pinT = -1.1;
+        if (typeof st.pinF !== 'number') st.pinF = isConcave ? -3.3 : 1.0;
+        if (typeof st.pinM !== 'number') st.pinM = isConcave ? -5.4 : 3.2;
+
+        const tol = 0.24;
+        const foundT = Math.abs(st.pinT - 0) <= tol;
+        const foundF = Math.abs(st.pinF - fx) <= tol;
+        const foundM = Math.abs(st.pinM - mx) <= tol;
+
+        const dispT = foundT ? 0 : st.pinT;
+        const dispF = foundF ? fx : st.pinF;
+        const dispM = foundM ? mx : st.pinM;
+
+        drawStudentPin(lab, dispT, 'T', foundT, PALETTE.amber);
+        drawStudentPin(lab, dispF, 'F', foundF, PALETTE.cyan);
+        drawStudentPin(lab, dispM, 'M', foundM, PALETTE.blue);
+
+        lab.registerHandle('pin_T', dispT, -0.78, (wx) => {
+          const snapped = Math.abs(wx - 0) <= tol ? 0 : clamp(wx, -7.2, 5.8);
+          st.pinT = Number(snapped.toFixed(2));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 16, color: foundT ? PALETTE.emerald : PALETTE.amber, hint: 'Tepe Noktası (T)' });
+
+        lab.registerHandle('pin_F', dispF, -0.78, (wx) => {
+          const snapped = Math.abs(wx - fx) <= tol ? fx : clamp(wx, -7.2, 5.8);
+          st.pinF = Number(snapped.toFixed(2));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 16, color: foundF ? PALETTE.emerald : PALETTE.cyan, hint: 'Odak Noktası (F)' });
+
+        lab.registerHandle('pin_M', dispM, -0.78, (wx) => {
+          const snapped = Math.abs(wx - mx) <= tol ? mx : clamp(wx, -7.2, 5.8);
+          st.pinM = Number(snapped.toFixed(2));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 16, color: foundM ? PALETTE.emerald : PALETTE.blue, hint: 'Merkez (M)' });
+      } else {
+        drawFocalPoint(lab, 0, 'T', PALETTE.emerald);
+        drawFocalPoint(lab, fx, 'F', PALETTE.cyan);
+        drawFocalPoint(lab, mx, 'M', PALETTE.blue);
+
+        lab.registerHandle('focal_point', fx, 0, (wx) => {
+          const newF = clamp(Math.abs(wx), 1.0, 3.0);
+          st.f = Number(newF.toFixed(1));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 14, color: PALETTE.cyan, hint: 'F Odağı' });
+      }
+
+      // Helper: Interactive movable + rotatable laser pointer
+      const drawInteractiveMirrorLaser = () => {
+        if (typeof st.laserX !== 'number') st.laserX = -5.6;
+        if (typeof st.laserY !== 'number') st.laserY = 1.4;
+        if (typeof st.laserAim !== 'number') st.laserAim = 0;
+
+        const lsx = st.laserX;
+        const lsy = st.laserY;
+        const laim = st.laserAim;
+        const ldx = Math.cos(laim);
+        const ldy = Math.sin(laim);
+        const mirrorHalfH = 2.75;
+        const ltHit = ldx > 1e-4 ? (0 - lsx) / ldx : -1;
+        const lyHit = ltHit > 0 ? lsy + ltHit * ldy : NaN;
+        const lHitsMirror = ltHit > 0 && Math.abs(lyHit) <= mirrorHalfH;
+
+        if (lHitsMirror) {
+          // Exact paraxial spherical mirror reflection law (zero spherical aberration):
+          // Incident slope m1 = ldy / ldx (traveling +x toward mirror at x = 0)
+          // Reflected ray travels -x with slope m2 = -m1 + lyHit / fSigned
+          // -> Parallel (m1=0) crosses axis at x = -fSigned (exact F!)
+          // -> Through F (m1 = lyHit/fSigned) reflects parallel (m2 = 0!)
+          // -> Through M (m1 = lyHit/(2*fSigned)) reflects straight back onto itself (m2 = m1!)
+          // -> To Vertex T (lyHit=0) reflects symmetrically (m2 = -m1!)
+          const m1 = ldy / ldx;
+          const fSigned = isConcave ? st.f : -st.f;
+          const m2 = -m1 + lyHit / fSigned;
+          const rLen = Math.hypot(1, m2) || 1;
+          const rdx = -1 / rLen;
+          const rdy = -m2 / rLen;
+
+          // Show dashed local normal toward M only in Guide (reveal) mode so Discovery mode doesn't spoil M
+          if (!discoverMode) {
+            const nxRaw = isConcave ? -2 * st.f : 2 * st.f;
+            const nyRaw = -lyHit;
+            const nLen = Math.hypot(nxRaw, nyRaw) || 1;
+            const nEnd = clipRaySegment(0, lyHit, (nxRaw / nLen) * 4.2, lyHit + (nyRaw / nLen) * 4.2, -7.5, 6.0, -2.9, 3.4);
+            const pH = lab.toScreen(0, lyHit);
+            const pN = lab.toScreen(nEnd.x, nEnd.y);
+            ctx.save();
+            ctx.strokeStyle = c.axis;
+            ctx.lineWidth = 1.2;
+            ctx.globalAlpha = 0.55;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(pH.x, pH.y);
+            ctx.lineTo(pN.x, pN.y);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Incident laser ray
+          lab.drawLightRay(lsx, lsy, 0, lyHit, { color: PALETTE.emerald, chevron: true });
+
+          // Reflected laser ray
+          const refEnd = clipRaySegment(0, lyHit, rdx * 16, lyHit + rdy * 16, -7.8, 0, -2.9, 3.5);
+          lab.drawLightRay(0, lyHit, refEnd.x, refEnd.y, { color: PALETTE.emerald, chevron: true });
+
+          // Dashed virtual back-extension behind convex mirror (or diverging reflection)
+          if (!isConcave) {
+            const virtEnd = clipRaySegment(0, lyHit, -rdx * 10, lyHit - rdy * 10, 0, 6.2, -2.9, 3.5);
+            lab.drawLightRay(0, lyHit, virtEnd.x, virtEnd.y, { color: PALETTE.violet, dashed: true });
+          }
+        } else {
+          const passEnd = clipRaySegment(lsx, lsy, lsx + ldx * 16, lsy + ldy * 16, -7.8, 6.4, -2.9, 3.5);
+          lab.drawLightRay(lsx, lsy, passEnd.x, passEnd.y, { color: PALETTE.emerald, chevron: true });
+        }
+
+        lab.drawLaserHousing(lsx, lsy, laim, PALETTE.emerald);
+        const lAimDist = 1.4;
+        const lax = lsx + lAimDist * ldx;
+        const lay = lsy + lAimDist * ldy;
+        drawLaserAimCue(lab, lax, lay, laim, PALETTE.emerald);
+
+        lab.registerHandle('laser_pos', lsx, lsy, (wx, wy) => {
+          st.laserX = Number(clamp(wx, -7.2, -0.8).toFixed(2));
+          st.laserY = Number(clamp(wy, -2.4, 2.5).toFixed(2));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 18, color: PALETTE.emerald, hint: 'Lazeri Taşı' });
+
+        lab.registerHandle('laser_aim', lax, lay, (wx, wy) => {
+          const rawAngle = Math.atan2(wy - st.laserY, wx - st.laserX);
+          // Gentle magnetic snap to 0° (parallel to axis) within 2.5° so students can easily test parallel rays!
+          const snapped = Math.abs(rawAngle) < deg2rad(2.5) ? 0 : rawAngle;
+          st.laserAim = clamp(snapped, -deg2rad(70), deg2rad(70));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 14, color: PALETTE.amber, hint: 'Açıyı Döndür' });
+      };
+
+      // 1. SCREEN 1: DISCOVERY & SINGLE SPECIAL RAYS (ZERO SPAGHETTI!)
+      if (isRays) {
+        const rayMode = st.rayMode || 'laser';
+        const ySpan = st.rayH || 1.4;
+        const showSpecial = (k) => rayMode === k || rayMode === 'all';
+
+        if (rayMode === 'laser') {
+          drawInteractiveMirrorLaser();
+        }
+
+        // Special Ray 1: Parallel to optical axis (clean single ray or top/bottom pair)
+        if (showSpecial('parallel')) {
+          const heights = rayMode === 'parallel' ? [ySpan, -ySpan] : [ySpan];
+          heights.forEach((yh) => {
+            lab.drawLightRay(-7.2, yh, 0, yh, { color: PALETTE.red, chevron: true });
+            if (isConcave) {
+              const tEnd = 7.0 / Math.max(0.4, st.f);
+              lab.drawLightRay(0, yh, -st.f * tEnd, yh - yh * tEnd, { color: PALETTE.red, chevron: true });
+            } else {
+              const tEnd = 5.6 / Math.max(0.4, st.f);
+              lab.drawLightRay(0, yh, -st.f * tEnd, yh + yh * tEnd, { color: PALETTE.red, chevron: true });
+              lab.drawLightRay(0, yh, st.f, 0, { color: PALETTE.violet, dashed: true });
+            }
+          });
+          lab.registerHandle('ray_aperture', -5.2, ySpan, (wx, wy) => {
+            st.rayH = Number(clamp(Math.abs(wy), 0.6, 2.1).toFixed(2));
+            if (st.syncUI) st.syncUI();
+          }, { radius: 14, color: PALETTE.red, hint: 'Işın Yüksekliği' });
+        }
+
+        // Special Ray 2: Through / toward Focus F -> reflects parallel
+        if (showSpecial('focus')) {
+          const yHit = -1.2;
+          if (isConcave) {
+            const slope = yHit / st.f;
+            const sy = slope * (-6.4 + st.f);
+            lab.drawLightRay(-6.4, sy, 0, yHit, { color: PALETTE.emerald, chevron: true });
+            lab.drawLightRay(0, yHit, -7.2, yHit, { color: PALETTE.emerald, chevron: true });
+          } else {
+            const slope = -yHit / st.f;
+            const sy = yHit + slope * -6.4;
+            lab.drawLightRay(-6.4, sy, 0, yHit, { color: PALETTE.emerald, chevron: true });
+            lab.drawLightRay(0, yHit, st.f, 0, { color: PALETTE.violet, dashed: true });
+            lab.drawLightRay(0, yHit, -7.2, yHit, { color: PALETTE.emerald, chevron: true });
+          }
+        }
+
+        // Special Ray 3: Through / toward Center M -> reflects straight back onto itself
+        if (showSpecial('center')) {
+          const yHit = 1.1;
+          const slope = isConcave ? yHit / (2 * st.f) : -yHit / (2 * st.f);
+          const sy = yHit + slope * -6.4;
+          lab.drawLightRay(-6.4, sy, 0, yHit, { color: PALETTE.amber, chevron: true });
+          lab.drawLightRay(0, yHit, -6.4, sy, { color: PALETTE.amber, chevron: true });
+          if (!isConcave) {
+            lab.drawLightRay(0, yHit, 2 * st.f, 0, { color: PALETTE.violet, dashed: true });
+          }
+        }
+
+        // Special Ray 4: To Vertex T -> reflects symmetrically
+        if (showSpecial('vertex')) {
+          lab.drawLightRay(-6.0, 1.5, 0, 0, { color: PALETTE.cyan, chevron: true });
+          lab.drawLightRay(0, 0, -6.0, -1.5, { color: PALETTE.cyan, chevron: true });
+        }
+
+        if (discoverMode) {
+          const tol = 0.24;
+          const foundCount = (Math.abs(st.pinT - 0) <= tol ? 1 : 0)
+            + (Math.abs(st.pinF - fx) <= tol ? 1 : 0)
+            + (Math.abs(st.pinM - mx) <= tol ? 1 : 0);
+          lab.queueLabel(
+            foundCount === 3
+              ? 'Tebrikler! Tepe (T), Odak (F) ve Merkez (M) noktalarının tamamı bulundu'
+              : `Keşif Görevi: Lazerle ışın gönderip T?, F?, M? işaretçilerini doğru konuma sürükleyin (${foundCount}/3)`,
+            -0.6, 3.15, { color: foundCount === 3 ? PALETTE.emerald : PALETTE.amber, center: true, size: 12.5, bold: true }
+          );
+        }
+      }
+
+      // 2. IMAGE & COMBINED SCREENS (Clean Candle, Image & Selectable Principal Rays — Zero Clutter!)
+      if (isImage || isCombined) {
+        const xObj = -dObj;
+        const yObj = hObj;
+        drawOpticalArrow(lab, xObj, yObj, { color: PALETTE.amber, label: 'Cisim', benchY: -3.0, time: st.t || 0 });
+
+        const xImg = opt.atFocus ? null : -opt.dImg;
+        const yImg = opt.atFocus ? null : opt.hImg;
+        const imgRayChoice = isCombined ? 'two' : (st.imageRays || 'two');
+
+        // Ray 1: Parallel -> Focus
+        lab.drawLightRay(xObj, yObj, 0, yObj, { color: PALETTE.red });
+        if (isConcave) {
+          const tEnd = 7.4 / Math.max(0.5, st.f);
+          const r1End = clipRaySegment(0, yObj, -st.f * tEnd, yObj - yObj * tEnd, -7.8, 0, -2.95, 3.5);
+          lab.drawLightRay(0, yObj, r1End.x, r1End.y, { color: PALETTE.red });
+          if (!opt.atFocus && !opt.isReal) {
+            const vp = clipRaySegment(0, yObj, xImg, yImg, 0, 6.2, -2.95, 3.5);
+            lab.drawLightRay(0, yObj, vp.x, vp.y, { color: PALETTE.violet, dashed: true });
+          }
+        } else {
+          const tEnd = 5.5 / Math.max(0.5, st.f);
+          const r1End = clipRaySegment(0, yObj, -st.f * tEnd, yObj + yObj * tEnd, -7.8, 0, -2.95, 3.5);
+          lab.drawLightRay(0, yObj, r1End.x, r1End.y, { color: PALETTE.red });
+          lab.drawLightRay(0, yObj, st.f, 0, { color: PALETTE.violet, dashed: true });
+        }
+
+        // Ray 2: To Vertex (0, 0) -> reflects symmetrically
+        lab.drawLightRay(xObj, yObj, 0, 0, { color: PALETTE.cyan });
+        const slopeV = -yObj / dObj;
+        const r2End = clipRaySegment(0, 0, -6.8, -6.8 * -slopeV, -7.8, 0, -2.95, 3.5);
+        lab.drawLightRay(0, 0, r2End.x, r2End.y, { color: PALETTE.cyan });
+        if (!opt.atFocus && !opt.isReal) {
+          const vp = clipRaySegment(0, 0, xImg, yImg, 0, 6.2, -2.95, 3.5);
+          lab.drawLightRay(0, 0, vp.x, vp.y, { color: PALETTE.violet, dashed: true });
+        }
+
+        // Optional Ray 3: Through Focus -> reflects parallel (only when user chooses 3 rays)
+        if (imgRayChoice === 'three' && (Math.abs(dObj - st.f) > 0.18 || !isConcave)) {
+          const yHit3 = isConcave
+            ? yObj * (-st.f / (dObj - st.f))
+            : yObj * (st.f / (dObj + st.f));
+          if (Math.abs(yHit3) <= 3.1) {
+            lab.drawLightRay(xObj, yObj, 0, yHit3, { color: PALETTE.emerald });
+            lab.drawLightRay(0, yHit3, -7.2, yHit3, { color: PALETTE.emerald });
+            if (!opt.atFocus && !opt.isReal) {
+              lab.drawLightRay(0, yHit3, clamp(xImg, 0, 6.2), yHit3, { color: PALETTE.violet, dashed: true });
+            }
+          }
+        }
+
+        // Optional interactive laser (on Combined screen or when user picks 'laser' in Image screen)
+        if (isCombined || imgRayChoice === 'laser') {
+          drawInteractiveMirrorLaser();
+        }
+
+        // Image arrow
+        if (opt.atFocus) {
+          lab.queueLabel('Görüntü Sonsuzda', -3.5, 2.3, { color: PALETTE.violet, size: 13, bold: true });
+        } else if (xImg >= -7.4 && xImg <= 6 && Math.abs(yImg) <= 3.2) {
+          drawOpticalArrow(lab, xImg, yImg, {
+            color: opt.isReal ? PALETTE.emerald : PALETTE.violet,
+            dashed: !opt.isReal,
+            label: opt.isReal ? 'Gerçek Görüntü' : 'Sanal Görüntü'
+          });
+        }
+
+        lab.registerHandle('obj', xObj, yObj, (wx, wy) => {
+          st.dObj = Number(clamp(-wx, 0.6, 6.8).toFixed(2));
+          st.hObj = Number(clamp(wy, 0.5, 2.0).toFixed(2));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 16, color: PALETTE.amber, hint: 'Cisim' });
+
+        const desc = opt.atFocus
+          ? 'Cisim odakta: Görüntü sonsuzda oluşur'
+          : `${opt.isReal ? 'Gerçek' : 'Sanal'}, ${opt.isInverted ? 'Ters' : 'Düz'}, Büyütme: ${fmt(Math.abs(opt.magnification), 2)}×`;
+        lab.queueLabel(`Görüntü: ${desc}`, 0, 3.15, {
+          color: opt.isReal ? PALETTE.emerald : PALETTE.violet,
+          center: true,
+          size: 13,
+          bold: true
+        });
+      }
+    },
+    measure(st) {
+      const isConcave = st.mirrorType === 'concave';
+      const fEff = isConcave ? st.f : -st.f;
+      const dObj = st.dObj || 4.8;
+      const hObj = st.hObj || 1.3;
+      const opt = solveOptics(fEff, dObj, hObj);
+      const screen = st.activeScreen || 'rays';
+      const kind = opt.atFocus
+        ? 'Sonsuzda'
+        : `${opt.isReal ? 'Gerçek' : 'Sanal'}, ${opt.isInverted ? 'Ters' : 'Düz'}`;
+
+      if (screen === 'rays') {
+        const discoverMode = (st.pointMode || 'discover') === 'discover';
+        const fx = isConcave ? -st.f : st.f;
+        const tol = 0.24;
+        const foundCount = (Math.abs((st.pinT ?? -1.1) - 0) <= tol ? 1 : 0)
+          + (Math.abs((st.pinF ?? -3.3) - fx) <= tol ? 1 : 0)
+          + (Math.abs((st.pinM ?? -5.4) - 2 * fx) <= tol ? 1 : 0);
+
+        return {
+          metrics: discoverMode
+            ? [
+                { label: 'Ayna Türü', value: isConcave ? 'Çukur (Yakınsak)' : 'Tümsek (Iraksak)', unit: '' },
+                { label: 'Bulunan Noktalar', value: `${foundCount} / 3`, unit: '(T, F, M)' },
+                { label: 'Lazer Açısı', value: fmt(rad2deg(st.laserAim || 0), 1), unit: '°' },
+                { label: 'Lazer Yüksekliği', value: fmt(st.laserY ?? 1.4, 2), unit: 'm' }
+              ]
+            : [
+                { label: 'Ayna Türü', value: isConcave ? 'Çukur (Yakınsak)' : 'Tümsek (Iraksak)', unit: '' },
+                { label: 'Odak Uzaklığı', value: fmt(st.f, 2), unit: 'm' },
+                { label: 'Eğrilik Yarıçapı', value: fmt(st.f * 2, 2), unit: 'm' },
+                { label: 'Lazer Açısı', value: fmt(rad2deg(st.laserAim || 0), 1), unit: '°' }
+              ],
+          headers: ['Ayna', 'f (m)', 'R (m)', 'Yansıma Türü'],
+          row: [
+            isConcave ? 'Çukur' : 'Tümsek',
+            fmt(fEff, 1),
+            fmt(fEff * 2, 1),
+            isConcave ? 'Odakta Toplanır' : 'Sanal Odaktan Dağılır'
+          ],
+          plot: {
+            title: 'Eğrilik Yarıçapı – Odak Uzaklığı',
+            xLabel: 'f (m)',
+            yLabel: 'Yarıçap (m)',
+            xMin: 0.5,
+            xMax: 3.5,
+            yMin: 1.0,
+            yMax: 7.0,
+            color: PALETTE.cyan,
+            curveFn: (fVal) => 2 * fVal,
+            point: { x: st.f, y: st.f * 2 }
+          }
+        };
+      }
+
+      return {
+        metrics: [
+          { label: 'Odak / Yarıçap', value: `${fmt(st.f, 2)} / ${fmt(st.f * 2, 2)}`, unit: 'm' },
+          { label: 'Görüntü Uzaklığı', value: opt.atFocus ? '∞' : fmt(opt.dImg, 2), unit: opt.atFocus ? '' : 'm' },
+          { label: 'Görüntü Boyu', value: opt.atFocus ? '—' : fmt(Math.abs(opt.hImg), 2), unit: opt.atFocus ? '' : 'm' },
+          { label: 'Büyütme', value: opt.atFocus ? '—' : fmt(opt.magnification, 2), unit: opt.atFocus ? '' : '×' },
+          { label: 'Görüntü Türü', value: kind, unit: '' }
+        ],
+        headers: ['Ayna', 'f (m)', 'd_o (m)', 'd_i (m)', 'm', 'Özellik'],
+        row: [
+          isConcave ? 'Çukur' : 'Tümsek',
+          fmt(fEff, 1),
+          fmt(dObj, 2),
+          opt.atFocus ? '∞' : fmt(opt.dImg, 2),
+          opt.atFocus ? '—' : fmt(opt.magnification, 2),
+          kind
+        ],
+        plot: imageDistancePlot(fEff, dObj, opt, PALETTE.violet)
+      };
+    },
+    setup3D(vp) {
+      const THREE = vp.THREE;
+      if (!THREE) return {};
+      vp.setCamera([0, 3.8, 8.6], [-0.8, 1.0, 0]);
+      vp.makeStudioBench(11.4, 2.6, 0);
+      const rail = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(10.8, 0.1, 0.44)),
+        vp.pbr ? vp.pbr('darkSteel') : vp.track(new THREE.MeshStandardMaterial({ color: 0x1e293b }))
+      );
+      rail.position.set(-0.5, 0.05, 0);
+      const axis = new THREE.Mesh(
+        vp.track(new THREE.CylinderGeometry(0.015, 0.015, 11, 8)),
+        vp.track(new THREE.MeshBasicMaterial({ color: 0x64748b }))
+      );
+      axis.rotation.z = Math.PI / 2;
+      axis.position.y = 1.25;
+      const mPed = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.08, 0.12, 0.25, 16)), vp.pbr ? vp.pbr('brass') : axis.material);
+      mPed.position.set(0, 0.22, 0);
+      const mirror = new THREE.Mesh(
+        new THREE.BufferGeometry(),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.9, roughness: 0.12, side: THREE.DoubleSide }))
+      );
+      mirror.rotation.z = -Math.PI / 2;
+      mirror.position.y = 1.25;
+      const objBox = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(0.20, 1.0, 0.20)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 }))
+      );
+      const imgBox = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(0.20, 1.0, 0.20)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, transparent: true, opacity: 0.78 }))
+      );
+      const rayIn = vp.makeArrow3D(0xaf4b0c, 0.027, { overlay: true });
+      const rayOut = vp.makeArrow3D(0x11689b, 0.027, { overlay: true });
+      const rayVertexIn = vp.makeArrow3D(0x0284c7, 0.023, { overlay: true });
+      const rayVertexOut = vp.makeArrow3D(0x0ea5e9, 0.023, { overlay: true });
+      const rayVirtual = dashedBenchRays(vp, 2);
+      const parallelVirtual = dashedBenchRays(vp, 4);
+      const parallel = [1, 0.5, -0.5, -1].map(band => ({
+        band,
+        incident: vp.makeArrow3D(0xc96726, 0.022, { overlay: true }),
+        reflected: vp.makeArrow3D(0xc96726, 0.022, { overlay: true })
+      }));
+      // Grounded 4-beam collimator laser box on the left end of the optical rail
+      const laserBox = new THREE.Group();
+      const lbFoot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.70, 0.14, 0.62)), vp.pbr ? vp.pbr('castIron') : rail.material);
+      lbFoot.position.set(-5.45, 0.17, 0);
+      const lbPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.065, 0.085, 0.85, 14)), vp.pbr ? vp.pbr('darkSteel') : rail.material);
+      lbPost.position.set(-5.45, 0.58, 0);
+      const lbBody = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.62, 1.55, 0.44)), vp.pbr ? vp.pbr('castIron') : rail.material);
+      lbBody.position.set(-5.45, 1.25, 0);
+      const lbNozzleMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.65 }));
+      for (const b of [1, 0.5, -0.5, -1]) {
+        const nz = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 12)), lbNozzleMat);
+        nz.rotation.z = Math.PI / 2;
+        nz.position.set(-5.10, 1.25 + b * 0.62, 0);
+        laserBox.add(nz);
+      }
+      laserBox.add(lbFoot, lbPost, lbBody);
+      const focusPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.085, 16, 12)), vp.pbr ? vp.pbr('brass') : vp.track(new THREE.MeshBasicMaterial({ color: 0xd97706 })));
+      const centerPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.085, 16, 12)), vp.track(new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })));
+      if (typeof vp.registerDragHandle3D === 'function') {
+        vp.registerDragHandle3D(objBox, {
+          id: 'mirrorObjDist',
+          controlId: 'dObj',
+          label: 'Cisim Uzaklığı (d₀)',
+          unit: 'm',
+          axis: 'x',
+          min: 0.6,
+          max: 6.8,
+          step: 0.1,
+          onDrag: (pt) => clamp(Math.round(-pt.x * 10) / 10, 0.6, 6.8)
+        });
+      }
+      vp.simRoot.add(rail, axis, mPed, mirror, objBox, imgBox, rayVirtual, parallelVirtual, laserBox, focusPin, centerPin);
+      return { mirror, objBox, imgBox, rayIn, rayOut, rayVertexIn, rayVertexOut, rayVirtual, parallelVirtual, parallel, laserBox, focusPin, centerPin };
+    },
+    update3D(vp, ctx, st) {
+      if (!ctx || !ctx.mirror) return;
+      const axY = 1.25;
+      const isConcave = st.mirrorType === 'concave';
+      const fEff = isConcave ? st.f : -st.f;
+      if (ctx.lastFocus !== fEff) {
+        const radius = Math.abs(2 * fEff);
+        const profile = Array.from({ length: 17 }, (_, i) => {
+          const height = i * 1.14 / 16;
+          const sag = radius - Math.sqrt(radius ** 2 - height ** 2);
+          return new vp.THREE.Vector2(height, -Math.sign(fEff) * sag);
+        });
+        ctx.mirror.geometry.dispose();
+        ctx.mirror.geometry = new vp.THREE.LatheGeometry(profile, 64);
+        ctx.lastFocus = fEff;
+      }
+      ctx.focusPin.position.set(-fEff, axY, 0);
+      ctx.centerPin.position.set(-2 * fEff, axY, 0);
+      const screen = st.activeScreen || 'rays';
+      const showParallel = screen !== 'image';
+      const showImage = screen !== 'rays';
+      ctx.parallelVirtual.visible = showParallel && !isConcave;
+      if (ctx.laserBox) ctx.laserBox.visible = showParallel;
+      ctx.parallel.forEach(({ band, incident, reflected }, i) => {
+        if (!showParallel) {
+          incident.group.visible = false;
+          reflected.group.visible = false;
+          return;
+        }
+        const height = band * (st.rayH || 1.5) * 0.46;
+        const y = axY + height;
+        incident.set([-5.10, y, 0], [5.10, 0, 0]);
+        projectBenchRay(reflected, 0, y, -7, y - height * 7 / fEff);
+        if (!isConcave) updateDashedRay(ctx.parallelVirtual, i, y, { x: -fEff, y: axY });
+      });
+      ctx.objBox.visible = showImage;
+      ctx.imgBox.visible = false;
+      ctx.rayVirtual.visible = false;
+      if (!showImage) {
+        for (const ray of [ctx.rayIn, ctx.rayOut, ctx.rayVertexIn, ctx.rayVertexOut]) ray.group.visible = false;
+        return;
+      }
+      const dObj = st.dObj || 4.8;
+      const hObj = st.hObj || 1.3;
+      ctx.objBox.scale.y = hObj;
+      ctx.objBox.position.set(-dObj, axY + hObj * 0.5, 0);
+      const tipY = axY + hObj;
+      ctx.rayIn.set([-dObj, tipY, 0], [dObj, 0, 0]);
+      ctx.rayVertexIn.set([-dObj, tipY, 0], [dObj, axY - tipY, 0]);
+      projectBenchRay(ctx.rayOut, 0, tipY, -7, tipY - hObj * 7 / fEff);
+      projectBenchRay(ctx.rayVertexOut, 0, axY, -7, axY - hObj * 7 / dObj);
+      const opt = solveOptics(fEff, dObj, hObj);
+      ctx.rayVirtual.visible = !opt.atFocus && !opt.isReal;
+      if (!opt.atFocus) {
+        const xImg = -opt.dImg;
+        drawImageOnBench(ctx.imgBox, xImg, axY, opt.hImg, opt.isReal);
+        if (ctx.rayVirtual.visible) updateVirtualRays(ctx.rayVirtual, axY, tipY, xImg, axY + opt.hImg);
+      }
+    },
+    render3D(vp, stOrCtx, maybeSt) {
+      const st = maybeSt || stOrCtx;
+      if (!vp._ctx) vp._ctx = this.setup3D(vp, st);
+      this.update3D(vp, vp._ctx, st);
+    }
+  },
+
+  /* =========================================================================
+   * FİZ.11.3.5 — Snell Kırılma Yasası, Hartl Diski ve Tam Yansıma
+   * ========================================================================= */
+  {
+    code: 'FİZ.11.3.5',
+    grade: 11,
+    theme: 'Optik',
+    mode: '2d',
+    supports3D: true,
+    title: 'Snell Yasası ve Tam Yansıma',
+    skill: 'FBAB8 • Sınır Açısı Analizi',
+    outcome: 'Işığın farklı kırıcılık indisli ortamlardan geçişinde kırılma davranışını ve tam yansıma sınır açısını belirler.',
+    context: 'Hartl optik diski, fiber optik kablolar ve prizmalarda tam iç yansıma olayı.',
+    steps: [
+      'Tahmin Et: Işık kırılma indisi büyük ortamdan küçük ortama geçerken gelme açısı büyütülürse ışın her zaman ikinci ortama geçebilir mi?',
+      'Gözle: n₁ > n₂ ve n₁ < n₂ durumlarında gelme açısını artırarak kırılma açısını, sınır açısını ve tam yansıma anını belirle.',
+      'Açıkla: Tam yansımanın yalnızca hangi ortam geçişinde ve hangi açı koşulunda gerçekleştiğini Snell yasasıyla açıkla.'
+    ],
+    misconception: 'Büyük kırılma indisli ortamdan küçük indisli ortama geçişte gelme açısı sınır açısına eşitse kırılan ışın yüzey boyunca ilerler. Gelme açısı bu sınırı aşınca tam yansıma gerçekleşir.',
+    boundary: 'Tek renkli ışık kabul edilir; renk ayrışması ihmal edilmiştir.',
+    legend: [
+      { color: PALETTE.red, label: 'Gelen Işın' },
+      { color: PALETTE.emerald, label: 'Kırılan Işın' },
+      { color: PALETTE.amber, label: 'Yansıyan Işın' }
+    ],
+    controls: [
+      { id: 'thetaI', label: 'Gelme Açısı', min: 0, max: 85, step: 1, default: 35, unit: '°' },
+      { id: 'n1', label: '1. Ortam İndisi', min: 1.0, max: 2.0, step: 0.05, default: 1.0, unit: '' },
+      { id: 'n2', label: '2. Ortam İndisi', min: 1.0, max: 2.0, step: 0.05, default: 1.5, unit: '' }
+    ],
+    presets: [
+      { label: 'Hava → Cam', values: { thetaI: 40, n1: 1.0, n2: 1.5 } },
+      { label: 'Cam → Hava', values: { thetaI: 30, n1: 1.5, n2: 1.0 } },
+      { label: 'Tam Yansıma', values: { thetaI: 52, n1: 1.5, n2: 1.0 } },
+      { label: 'Su → Hava', values: { thetaI: 45, n1: 1.33, n2: 1.0 } }
+    ],
+    probe: {
+      question: 'Kırıcılık indisi n₁ = 1.50 olan cam ortamından hava ortamına (n₂ = 1.00) gönderilen bir ışık ışını hangi koşulda tam yansımaya uğrar?',
+      options: [
+        'Gelme açısı 0° olduğunda',
+        'Gelme açısı sınır açısı θ_s ≈ 41.8° değerini aştığında',
+        'Gelme açısı 41.8°\'den küçük olduğunda',
+        'Camdan havaya geçerken tam yansıma olmaz.'
+      ],
+      correct: 1,
+      explanation: 'Camdan havaya geçişte sınır açısı yaklaşık 41.8°\'dir. Gelme açısı bu değeri aştığında ışık ikinci ortama geçemez ve tam yansıma yapar.'
+    },
+    init() {},
+    update() {},
+    render2D(lab, st) {
+      lab.setView(0, 0, 11.5);
+      const ctx = lab.ctx;
+      const c = lab.colors;
+
+      const snell = solveSnell(st.n1, st.n2, st.thetaI);
+      const p0 = lab.toScreen(0, 0);
+
+      // Top medium (n1) and bottom medium (n2) tinted backdrops
+      const alpha1 = clamp((st.n1 - 1.0) * 0.24, 0, 0.28);
+      const alpha2 = clamp((st.n2 - 1.0) * 0.24, 0, 0.28);
+
+      ctx.save();
+      ctx.fillStyle = `rgba(56, 189, 248, ${alpha1})`;
+      ctx.fillRect(0, 0, lab.width, p0.y);
+      ctx.fillStyle = `rgba(14, 165, 233, ${alpha2})`;
+      ctx.fillRect(0, p0.y, lab.width, lab.height - p0.y);
+      ctx.restore();
+
+      // Grounded graduated optical bench rail & pedestal supporting the Hartl disk
+      lab.drawLabBench(-3.25, -5.8, 5.8, { thickness: 0.36, ticks: true });
+      drawOpticalBenchMount(lab, 0, -2.75, -3.25, { stemW: 10, riderW: 44 });
+
+      ctx.save();
+      // Interface horizontal line with specular refractive sheen
+      ctx.strokeStyle = c.metal;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, p0.y);
+      ctx.lineTo(lab.width, p0.y);
+      ctx.stroke();
+
+      // Graduated Hartl Protractor Disk centered at (0, 0) with metallic bezel
+      const diskR = 2.75 * lab.scale;
+      ctx.strokeStyle = lab.isDark ? 'rgba(203, 213, 225, 0.35)' : 'rgba(51, 65, 85, 0.35)';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.arc(p0.x, p0.y, diskR + 2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Realistic Borosilicate Glass Half-Cylinder / Prism Optic in the denser medium on the Hartl disk
+      const glassR = diskR * 0.84;
+      const topDenser = st.n1 > st.n2 + 0.02;
+      const botDenser = st.n2 > st.n1 + 0.02;
+      if (topDenser || botDenser) {
+        ctx.save();
+        ctx.beginPath();
+        if (botDenser) {
+          ctx.arc(p0.x, p0.y, glassR, 0, Math.PI, false);
+        } else {
+          ctx.arc(p0.x, p0.y, glassR, Math.PI, Math.PI * 2, false);
+        }
+        ctx.closePath();
+
+        const gGrad = ctx.createLinearGradient(
+          p0.x - glassR * 0.7,
+          botDenser ? p0.y : p0.y - glassR,
+          p0.x + glassR * 0.7,
+          botDenser ? p0.y + glassR : p0.y
+        );
+        gGrad.addColorStop(0, 'rgba(224, 242, 254, 0.34)');
+        gGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.16)');
+        gGrad.addColorStop(0.85, 'rgba(14, 165, 233, 0.28)');
+        gGrad.addColorStop(1, 'rgba(255, 255, 255, 0.32)');
+        ctx.fillStyle = gGrad;
+        ctx.fill();
+
+        // Crisp specular glass edge rim
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.82)';
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+
+        // Subtle internal glass caustic reflection arc
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        if (botDenser) {
+          ctx.arc(p0.x, p0.y, glassR * 0.86, Math.PI * 0.62, Math.PI * 0.85, false);
+        } else {
+          ctx.arc(p0.x, p0.y, glassR * 0.86, -Math.PI * 0.85, -Math.PI * 0.62, false);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = c.axis;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(p0.x, p0.y, diskR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let d = 0; d < 360; d += 15) {
+        const r = deg2rad(d);
+        const major = d % 30 === 0;
+        const rIn = diskR - (major ? 10 : 5);
+        ctx.beginPath();
+        ctx.moveTo(p0.x + Math.cos(r) * rIn, p0.y + Math.sin(r) * rIn);
+        ctx.lineTo(p0.x + Math.cos(r) * diskR, p0.y + Math.sin(r) * diskR);
+        ctx.stroke();
+      }
+
+      // Vertical Normal line
+      ctx.strokeStyle = c.axis;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y - diskR - 22);
+      ctx.lineTo(p0.x, p0.y + diskR + 22);
+      ctx.stroke();
+      ctx.restore();
+
+      // Critical angle dashed reference line when n1 > n2
+      if (snell.criticalDeg !== null) {
+        const cr = deg2rad(snell.criticalDeg);
+        lab.drawLightRay(-Math.sin(cr) * 2.9, Math.cos(cr) * 2.9, 0, 0, {
+          color: PALETTE.violet,
+          dashed: true
+        });
+        lab.queueLabel('θ_s', -Math.sin(cr) * 2.1, Math.cos(cr) * 2.1, { color: PALETTE.violet });
+      }
+
+      // Incident ray from top-left hitting (0, 0)
+      const radI = deg2rad(st.thetaI);
+      const rayL = 3.4;
+      const sx = -Math.sin(radI) * rayL;
+      const sy = Math.cos(radI) * rayL;
+      lab.drawLightRay(sx, sy, 0, 0, { color: PALETTE.red });
+
+      // Reflected ray to top-right
+      const rx = Math.sin(radI) * rayL;
+      const ry = Math.cos(radI) * rayL;
+      if (snell.isTIR) {
+        lab.drawLightRay(0, 0, rx, ry, { color: PALETTE.amber });
+        lab.queueLabel('TAM YANSIMA!', 2.3, -1.3, { color: PALETTE.amber });
+      } else {
+        // Weak partial reflection
+        lab.drawLightRay(0, 0, rx * 0.85, ry * 0.85, { color: PALETTE.amber, dashed: true });
+
+        // Crisp main refracted ray into bottom-right medium with directional arrowhead
+        const tx = Math.sin(snell.radR) * rayL;
+        const ty = -Math.cos(snell.radR) * rayL;
+        lab.drawLightRay(0, 0, tx, ty, { color: PALETTE.emerald });
+        if (snell.thetaRDeg > 3) {
+          lab.drawAngleArc(0, 0, 1.35, -Math.PI / 2, -Math.PI / 2 + snell.radR, 'θ₂', PALETTE.emerald);
+        }
+      }
+
+      if (st.thetaI > 3) {
+        lab.drawAngleArc(0, 0, 1.35, Math.PI / 2, Math.PI / 2 + radI, 'θ₁', PALETTE.red);
+      }
+
+      // Anodized laser diode emitter housing aimed at interface origin (0, 0)
+      lab.drawLaserHousing(sx, sy, Math.atan2(-sy, -sx), PALETTE.red);
+
+      // Interactive laser emitter drag handle to sweep theta1 directly on canvas
+      lab.registerHandle('laser_aim', sx, sy, (wx, wy) => {
+        const angle = Math.atan2(-wx, wy) * 180 / Math.PI;
+        st.thetaI = Math.round(clamp(angle, 0, 85));
+        if (st.syncUI) st.syncUI();
+      }, { radius: 18, color: PALETTE.red, hint: 'Açı Sürükle' });
+
+      lab.queueLabel(`n₁ = ${fmt(st.n1, 2)}`, -4.2, 2.2, { color: PALETTE.blue });
+      lab.queueLabel(`n₂ = ${fmt(st.n2, 2)}`, -4.2, -2.2, { color: PALETTE.cyan });
+    },
+    measure(st) {
+      const snell = solveSnell(st.n1, st.n2, st.thetaI);
+
+      return {
+        metrics: [
+          { label: 'Gelme Açısı', value: fmt(st.thetaI, 0), unit: '°' },
+          { label: 'Kırılma Açısı', value: snell.isTIR ? 'Tam Yansıma' : fmt(snell.thetaRDeg, 1), unit: snell.isTIR ? '' : '°' },
+          { label: 'Sınır Açısı', value: snell.criticalDeg !== null ? fmt(snell.criticalDeg, 1) : 'Yok', unit: snell.criticalDeg !== null ? '°' : '' },
+          { label: 'İndis Oranı', value: fmt(st.n1 / st.n2, 2), unit: '' }
+        ],
+        headers: ['n₁', 'n₂', 'θ₁ (°)', 'θ₂ (°)', 'θ_s (°)', 'Olay'],
+        row: [
+          fmt(st.n1, 2),
+          fmt(st.n2, 2),
+          fmt(st.thetaI, 0),
+          snell.isTIR ? '—' : fmt(snell.thetaRDeg, 1),
+          snell.criticalDeg !== null ? fmt(snell.criticalDeg, 1) : 'Yok',
+          snell.isTIR ? 'Tam Yansıma' : 'Kırılma'
+        ],
+        plot: {
+          title: 'Kırılma – Gelme Açısı',
+          xLabel: 'θ₁ (°)',
+          yLabel: 'θ₂ (°)',
+          xMin: 0,
+          xMax: 85,
+          yMin: 0,
+          yMax: 90,
+          color: PALETTE.emerald,
+          curveFn: (ang) => {
+            const r = solveSnell(st.n1, st.n2, ang);
+            return r.isTIR ? NaN : r.thetaRDeg;
+          },
+          point: snell.isTIR ? null : { x: st.thetaI, y: snell.thetaRDeg }
+        }
+      };
+    },
+    setup3D(vp) {
+      const THREE = vp.THREE;
+      if (!THREE) return {};
+      vp.setCamera([0.85, 3.15, 7.45], [0, 1.85, 0]);
+      if (typeof vp.makeStudioBench === 'function') vp.makeStudioBench(7.0, 3.2, 0);
+      const yMid = 1.95;
+      const plinth = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(6.6, 0.24, 3.35)),
+        vp.pbr('darkSteel')
+      );
+      plinth.position.y = 0.12;
+      const med1 = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(6.4, 1.7, 3.1)),
+        vp.track(new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, roughness: 0.15, depthWrite: false }))
+      );
+      med1.position.y = yMid + 0.85;
+      const med2 = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(6.4, 1.7, 3.1)),
+        vp.track(new THREE.MeshPhysicalMaterial({ color: 0x0284c7, transparent: true, opacity: 0.34, roughness: 0.10, depthWrite: false }))
+      );
+      med2.position.y = yMid - 0.85;
+      const housing = new THREE.LineSegments(vp.track(new THREE.EdgesGeometry(med2.geometry)),
+        vp.track(new THREE.LineBasicMaterial({ color: 0x285569, transparent: true, opacity: 0.70, depthWrite: false })));
+      housing.position.copy(med2.position);
+      housing.renderOrder = 20;
+      const normal = new THREE.Mesh(
+        vp.track(new THREE.CylinderGeometry(0.014, 0.014, 3.6, 8)),
+        vp.track(new THREE.MeshBasicMaterial({ color: 0x94a3b8 }))
+      );
+      normal.position.y = yMid;
+      const incRay = vp.makeArrow3D(0xbc2345, 0.031, { overlay: true });
+      const refRay = vp.makeArrow3D(0xa75b0b, 0.027, { overlay: true });
+      const trRay = vp.makeArrow3D(0x07694d, 0.031, { overlay: true });
+      const laserHead = new THREE.Group();
+      const brassMat = vp.pbr
+        ? vp.pbr('brass')
+        : vp.track(new THREE.MeshStandardMaterial({ color: 0xd4a348, metalness: 0.82, roughness: 0.25 }));
+      const gripMat = vp.pbr
+        ? vp.pbr('darkSteel')
+        : vp.track(new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 }));
+      const emitterMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.85, roughness: 0.2 }));
+      const laserBody = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.085, 0.095, 0.34, 18)), brassMat);
+      const laserGrip = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.102, 0.102, 0.08, 18)), gripMat);
+      laserGrip.position.y = 0.06;
+      const laserTip = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.052, 0.062, 0.04, 16)), emitterMat);
+      laserTip.position.y = -0.18;
+      laserHead.add(laserBody, laserGrip, laserTip);
+      if (typeof vp.registerDragHandle3D === 'function') {
+        vp.registerDragHandle3D(laserHead, {
+          id: 'snellLaserAngle',
+          controlId: 'thetaI',
+          label: 'Gelme Açısı (θ₁)',
+          unit: '°',
+          axis: 'xy',
+          min: 0,
+          max: 85,
+          step: 1,
+          onDrag: (pt) => clamp(Math.round(rad2deg(Math.atan2(-pt.x, Math.max(0.15, pt.y - yMid)))), 0, 85)
+        });
+      }
+      vp.simRoot.add(plinth, med1, med2, housing, normal, laserHead);
+      return { incRay, refRay, trRay, laserHead, yMid };
+    },
+    update3D(vp, ctx, st) {
+      if (!ctx || !ctx.incRay) return;
+      const snell = solveSnell(st.n1, st.n2, st.thetaI);
+      const t1 = deg2rad(st.thetaI);
+      const yMid = ctx.yMid ?? 1.95;
+      const L = 1.78;
+      const ix = -Math.sin(t1) * L;
+      const iy = Math.cos(t1) * L;
+      if (ctx.laserHead) {
+        ctx.laserHead.position.set(ix, yMid + iy, 0);
+        ctx.laserHead.rotation.z = t1;
+      }
+      ctx.incRay.set([ix, yMid + iy, 0], [-ix, -iy, 0]);
+      ctx.refRay.set([0, yMid, 0], [Math.sin(t1) * L, Math.cos(t1) * L, 0]);
+      if (snell.isTIR) {
+        ctx.trRay.set([0, yMid, 0], [0, 0, 0]);
+      } else {
+        const t2 = deg2rad(snell.thetaRDeg);
+        ctx.trRay.set([0, yMid, 0], [Math.sin(t2) * L, -Math.cos(t2) * L, 0]);
+      }
+    },
+    render3D(vp, st) {
+      if (!vp._ctx) vp._ctx = this.setup3D(vp, st);
+      this.update3D(vp, vp._ctx, st);
+    }
+  },
+
+  /* =========================================================================
+   * FİZ.11.3.9 — İnce ve Kalın Kenarlı Merceklerde Işın İzleme ve Görüntü
+   * ========================================================================= */
+  {
+    code: 'FİZ.11.3.9',
+    grade: 11,
+    theme: 'Optik',
+    mode: '2d',
+    supports3D: true,
+    title: 'Mercekler: Keşif, Özel Işınlar ve Görüntü',
+    skill: 'FBAB7 • Işın İzleme ve Deney Tasarımı',
+    outcome: 'İnce ve kalın kenarlı merceklerin optik merkezini ve odak noktasını ışın gözlemleriyle belirler; özel ışınlar ve görüntü oluşumunu deneyle analiz eder.',
+    context: 'Lazer ışınıyla merceğin optik merkezi (O) ve odak noktasını (F) keşfetme; fotoğraf makinesi objektifi, büyüteç ve miyop gözlüğü görüntü deneyi.',
+    screens: [
+      {
+        id: 'rays',
+        label: '1. Nokta Keşfi ve Özel Işınlar',
+        icon: '🔦',
+        kicker: 'TYMM KEŞİF DÜZENEĞİ',
+        desc: 'Lazeri taşıyıp döndürerek optik merkezi (O), odak noktasını (F) ve 2F noktasını kendiniz belirleyin; özel ışınları tek tek inceleyin.'
+      },
+      {
+        id: 'image',
+        label: '2. Görüntü ve Büyüteç',
+        icon: '🕯️',
+        kicker: 'DENEY TASARIMI',
+        desc: 'Mumu 2F dışından odağa ve odak içine (büyüteç) sürükleyerek gerçek ve sanal görüntü oluşumunu yalın ışınlarla inceleyin.'
+      },
+      {
+        id: 'combined',
+        label: '3. Serbest Lazer ve Görüntü',
+        icon: '🔬',
+        kicker: 'ETKİLEŞİMLİ DENEY',
+        desc: 'Cisim-görüntü düzeneği üzerinde taşınabilir ve döndürülebilir lazerle kırılma yolunu serbestçe test edin.'
+      }
+    ],
+    steps: [
+      'Tahmin Et: İnce ve kalın kenarlı merceklerde cisim odağa yaklaştırıldığında görüntü nasıl değişir? Hangi mercek perdeye gerçek görüntü düşürür?',
+      'Gözle: Özel ışınları kontrol et; ardından cisim uzaklığını 2F ve F noktalarına göre değiştirip görüntünün yönü, boyu ve türünü kaydet.',
+      'Açıkla: Yakınsak ve ıraksak merceklerin görüntü oluşumundaki farkları odak noktası ve kırılan ışın kesişimleriyle açıkla.'
+    ],
+    misconception: 'Merceğin yarısı kapatıldığında görüntünün de yarısının kaybolacağı sanılır. Oysa cismin her noktasından merceğin tüm yüzeyine ışın gittiğinden görüntü tam kalır, yalnızca parlaklığı azalır.',
+    boundary: 'İnce mercek ve paraksiyel yaklaşım geçerlidir; renk sapması ihmal edilir.',
+    legend: [
+      { screen: 'rays', color: PALETTE.orange, label: 'Etkileşimli Lazer' },
+      { screen: 'rays', color: PALETTE.amber, label: 'Öğrenci İşaretçisi (O, F, 2F)' },
+      { screen: 'rays', color: PALETTE.red, label: 'Özel Işın' },
+      { screen: 'image', color: PALETTE.amber, label: 'Cisim' },
+      { screen: 'image', color: PALETTE.emerald, label: 'Gerçek Görüntü' },
+      { screen: 'image', color: PALETTE.violet, label: 'Sanal Görüntü' }
+    ],
+    controls: [
+      {
+        id: 'lensType',
+        label: 'Mercek Türü',
+        type: 'select',
+        default: 'convex',
+        options: [
+          { value: 'convex', label: 'İnce Kenarlı (Yakınsak)' },
+          { value: 'concave', label: 'Kalın Kenarlı (Iraksak)' }
+        ]
+      },
+      {
+        id: 'pointMode',
+        screen: 'rays',
+        label: 'O, F, 2F Noktaları',
+        type: 'select',
+        default: 'discover',
+        options: [
+          { value: 'discover', label: 'Keşif (Öğrenci İşaretler)' },
+          { value: 'reveal', label: 'Rehber (Noktaları Göster)' }
+        ]
+      },
+      {
+        id: 'rayMode',
+        screen: 'rays',
+        label: 'Işın Seçimi',
+        type: 'select',
+        default: 'laser',
+        options: [
+          { value: 'laser', label: 'Yalnızca Etkileşimli Lazer' },
+          { value: 'parallel', label: '1. Paralel Işın' },
+          { value: 'center', label: '2. Optik Merkez Işını' },
+          { value: 'focus', label: '3. Odak Işını' },
+          { value: 'all', label: 'Tüm Özel Işınlar' }
+        ]
+      },
+      { id: 'f', label: 'Odak Uzaklığı', min: 1.0, max: 3.0, step: 0.2, default: 2.0, unit: 'm' },
+      { id: 'rayH', screen: 'rays', label: 'Işın Yüksekliği', min: 0.6, max: 2.1, step: 0.1, default: 1.4, unit: 'm' },
+      {
+        id: 'imageRays',
+        screen: 'image',
+        label: 'Görüntü Işınları',
+        type: 'select',
+        default: 'two',
+        options: [
+          { value: 'two', label: '2 Temel Işın (Yalın)' },
+          { value: 'three', label: '3 Özel Işın' },
+          { value: 'laser', label: 'Lazer + 2 Temel Işın' }
+        ]
+      },
+      { id: 'dObj', screen: 'image', label: 'Cisim Uzaklığı', min: 0.6, max: 6.5, step: 0.2, default: 4.4, unit: 'm' },
+      { id: 'hObj', screen: 'image', label: 'Cisim Boyu', min: 0.5, max: 2.0, step: 0.1, default: 1.3, unit: 'm' }
+    ],
+    presets: [
+      { screen: 'rays', label: 'İnce Kenarlı · Keşif', values: { lensType: 'convex', pointMode: 'discover', rayMode: 'laser', f: 2.0 } },
+      { screen: 'rays', label: 'Kalın Kenarlı · Keşif', values: { lensType: 'concave', pointMode: 'discover', rayMode: 'laser', f: 2.2 } },
+      { screen: 'rays', label: 'Paralel Işın', values: { lensType: 'convex', pointMode: 'reveal', rayMode: 'parallel', f: 2.0, rayH: 1.4 } },
+      { screen: 'image', label: 'Objektif (2F Dışı)', values: { lensType: 'convex', f: 2.0, dObj: 5.2, hObj: 1.3, imageRays: 'two' } },
+      { screen: 'image', label: 'Projektör (F–2F)', values: { lensType: 'convex', f: 2.0, dObj: 3.0, hObj: 1.1, imageRays: 'two' } },
+      { screen: 'image', label: 'Büyüteç (Odak İçi)', values: { lensType: 'convex', f: 2.2, dObj: 1.3, hObj: 1.0, imageRays: 'two' } },
+      { screen: 'image', label: 'Kalın Kenarlı', values: { lensType: 'concave', f: 2.2, dObj: 3.6, hObj: 1.5, imageRays: 'two' } }
+    ],
+    probe: {
+      question: 'Odak uzaklığı 20 cm olan ince kenarlı bir merceğin 30 cm uzağına konulan cismin görüntüsü merceğin diğer tarafında kaç cm uzakta oluşur?',
+      options: ['12 cm', '30 cm', '60 cm', '90 cm'],
+      correct: 2,
+      explanation: 'İnce kenarlı mercekte 20 cm odak uzaklığı için 30 cm uzağa konulan cismin görüntüsü merceğin diğer tarafında 60 cm uzakta, gerçek ve ters olarak oluşur.'
+    },
+    init(st) {
+      st.laserX = -5.6;
+      st.laserY = 1.4;
+      st.laserAim = 0;
+      st.pinO = -1.2;
+      st.pinF = 3.5;
+      st.pin2F = 5.4;
+    },
+    update() {},
+    render2D(lab, st) {
+      lab.setView(0, 0, 14.8);
+      const ctx = lab.ctx;
+      const c = lab.colors;
+      const screen = st.activeScreen || 'rays';
+      const isRays = screen === 'rays';
+      const isImage = screen === 'image';
+      const isCombined = screen === 'combined';
+
+      const isConvex = st.lensType === 'convex';
+      const fEff = isConvex ? st.f : -st.f;
+      const dObj = st.dObj || 4.4;
+      const hObj = st.hObj || 1.3;
+      const opt = solveOptics(fEff, dObj, hObj);
+      const targetFx = isConvex ? st.f : -st.f;
+      const target2Fx = targetFx * 2;
+      const discoverMode = isRays && (st.pointMode || 'discover') === 'discover';
+
+      // Graduated optical bench rail & precision sliding lens carrier
+      lab.drawLabBench(-3.0, -7.5, 7.5, { thickness: 0.38, ticks: true });
+      drawOpticalBenchMount(lab, 0, -2.72, -3.0, { stemW: 7, riderW: 30 });
+
+      // Optical axis
+      const pL = lab.toScreen(-7.5, 0);
+      const pR = lab.toScreen(7.5, 0);
+      ctx.save();
+      ctx.strokeStyle = c.axis;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pL.x, pL.y);
+      ctx.lineTo(pR.x, pR.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Photorealistic biconvex/biconcave glass lens
+      drawOpticalGlassLens(lab, 0, 0, 5.5, isConvex ? 'convex' : 'concave');
+
+      // Key optical points: Student Discovery Pins vs Revealed Guide Points
+      if (discoverMode) {
+        if (typeof st.pinO !== 'number') st.pinO = -1.2;
+        if (typeof st.pinF !== 'number') st.pinF = isConvex ? 3.5 : -3.4;
+        if (typeof st.pin2F !== 'number') st.pin2F = isConvex ? 5.4 : -5.4;
+
+        const tol = 0.24;
+        const foundO = Math.abs(st.pinO - 0) <= tol;
+        // Accept either +f or -f for F, and ±2f for 2F (since lenses have symmetric focal points on both sides!)
+        const foundF = Math.abs(Math.abs(st.pinF) - st.f) <= tol;
+        const found2F = Math.abs(Math.abs(st.pin2F) - 2 * st.f) <= tol;
+
+        const dispO = foundO ? 0 : st.pinO;
+        const dispF = foundF ? (st.pinF >= 0 ? st.f : -st.f) : st.pinF;
+        const disp2F = found2F ? (st.pin2F >= 0 ? 2 * st.f : -2 * st.f) : st.pin2F;
+
+        drawStudentPin(lab, dispO, 'O', foundO, PALETTE.amber);
+        drawStudentPin(lab, dispF, 'F', foundF, PALETTE.cyan);
+        drawStudentPin(lab, disp2F, '2F', found2F, PALETTE.blue);
+
+        lab.registerHandle('pin_O', dispO, -0.78, (wx) => {
+          const snapped = Math.abs(wx) <= tol ? 0 : clamp(wx, -7.0, 7.0);
+          st.pinO = Number(snapped.toFixed(2));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 16, color: foundO ? PALETTE.emerald : PALETTE.amber, hint: 'Optik Merkez (O)' });
+
+        lab.registerHandle('pin_F', dispF, -0.78, (wx) => {
+          const nearPos = Math.abs(wx - st.f) <= tol;
+          const nearNeg = Math.abs(wx + st.f) <= tol;
+          const snapped = nearPos ? st.f : (nearNeg ? -st.f : clamp(wx, -7.0, 7.0));
+          st.pinF = Number(snapped.toFixed(2));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 16, color: foundF ? PALETTE.emerald : PALETTE.cyan, hint: 'Odak Noktası (F)' });
+
+        lab.registerHandle('pin_2F', disp2F, -0.78, (wx) => {
+          const nearPos = Math.abs(wx - 2 * st.f) <= tol;
+          const nearNeg = Math.abs(wx + 2 * st.f) <= tol;
+          const snapped = nearPos ? 2 * st.f : (nearNeg ? -2 * st.f : clamp(wx, -7.0, 7.0));
+          st.pin2F = Number(snapped.toFixed(2));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 16, color: found2F ? PALETTE.emerald : PALETTE.blue, hint: '2F Noktası' });
+      } else {
+        drawFocalPoint(lab, 0, 'O', PALETTE.emerald);
+        drawFocalPoint(lab, -st.f, 'F', PALETTE.cyan);
+        drawFocalPoint(lab, st.f, "F'", PALETTE.cyan);
+        drawFocalPoint(lab, -2 * st.f, '2F', PALETTE.blue);
+        drawFocalPoint(lab, 2 * st.f, "2F'", PALETTE.blue);
+
+        lab.registerHandle('focal_point', -st.f, 0, (wx) => {
+          const newF = clamp(Math.abs(wx), 1.0, 3.0);
+          st.f = Number(newF.toFixed(1));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 14, color: PALETTE.cyan, hint: 'F Odağı' });
+      }
+
+      // Helper: Interactive movable + rotatable laser pointer on the left of the lens
+      const drawInteractiveLensLaser = () => {
+        if (typeof st.laserX !== 'number') st.laserX = -5.6;
+        if (typeof st.laserY !== 'number') st.laserY = 1.4;
+        if (typeof st.laserAim !== 'number') st.laserAim = 0;
+
+        const lsx = st.laserX;
+        const lsy = st.laserY;
+        const laim = st.laserAim;
+        const ldx = Math.cos(laim);
+        const ldy = Math.sin(laim);
+        const lensHalfH = 2.75;
+        const ltHit = ldx > 1e-4 ? (0 - lsx) / ldx : -1;
+        const lyHit = ltHit > 0 ? lsy + ltHit * ldy : NaN;
+        const lHitsLens = ltHit > 0 && Math.abs(lyHit) <= lensHalfH;
+
+        if (lHitsLens) {
+          lab.drawLightRay(lsx, lsy, 0, lyHit, { color: PALETTE.orange, chevron: true });
+          const m1 = ldy / ldx;
+          const fSigned = isConvex ? st.f : -st.f;
+          const m2 = m1 - lyHit / fSigned;
+          const outEnd = clipRaySegment(0, lyHit, 7.4, lyHit + m2 * 7.4, 0, 7.4, -2.9, 3.6);
+          lab.drawLightRay(0, lyHit, outEnd.x, outEnd.y, { color: PALETTE.orange, chevron: true });
+
+          if (!isConvex) {
+            const virtEnd = clipRaySegment(0, lyHit, -7.2, lyHit - m2 * 7.2, -7.2, 0, -2.9, 3.6);
+            lab.drawLightRay(0, lyHit, virtEnd.x, virtEnd.y, { color: PALETTE.violet, dashed: true });
+          }
+        } else {
+          const passEnd = clipRaySegment(lsx, lsy, lsx + ldx * 16, lsy + ldy * 16, -7.4, 7.4, -2.9, 3.6);
+          lab.drawLightRay(lsx, lsy, passEnd.x, passEnd.y, { color: PALETTE.orange, chevron: true });
+        }
+
+        lab.drawLaserHousing(lsx, lsy, laim, PALETTE.orange);
+        const lAimDist = 1.4;
+        const lax = lsx + lAimDist * ldx;
+        const lay = lsy + lAimDist * ldy;
+        drawLaserAimCue(lab, lax, lay, laim, PALETTE.orange);
+
+        lab.registerHandle('laser_pos', lsx, lsy, (wx, wy) => {
+          st.laserX = Number(clamp(wx, -6.9, -0.8).toFixed(2));
+          st.laserY = Number(clamp(wy, -2.4, 2.5).toFixed(2));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 18, color: PALETTE.orange, hint: 'Lazeri Taşı' });
+
+        lab.registerHandle('laser_aim', lax, lay, (wx, wy) => {
+          const rawAngle = Math.atan2(wy - st.laserY, wx - st.laserX);
+          const snapped = Math.abs(rawAngle) < deg2rad(2.5) ? 0 : rawAngle;
+          st.laserAim = clamp(snapped, -deg2rad(68), deg2rad(68));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 14, color: PALETTE.amber, hint: 'Açıyı Döndür' });
+      };
+
+      // 1. SCREEN 1: DISCOVERY & ONE-AT-A-TIME SPECIAL RAYS
+      if (isRays) {
+        const rayMode = st.rayMode || 'laser';
+        const ySpan = st.rayH || 1.4;
+        const showSpecial = (k) => rayMode === k || rayMode === 'all';
+
+        if (rayMode === 'laser') {
+          drawInteractiveLensLaser();
+        }
+
+        // Special Ray 1: Parallel to axis
+        if (showSpecial('parallel')) {
+          const heights = rayMode === 'parallel' ? [ySpan, -ySpan] : [ySpan];
+          heights.forEach((yh) => {
+            lab.drawLightRay(-7.2, yh, 0, yh, { color: PALETTE.red, chevron: true });
+            if (isConvex) {
+              const tEnd = 7.4 / Math.max(0.5, st.f);
+              lab.drawLightRay(0, yh, st.f * tEnd, yh - yh * tEnd, { color: PALETTE.red, chevron: true });
+            } else {
+              const tEnd = 7.2 / Math.max(0.5, st.f);
+              lab.drawLightRay(0, yh, st.f * tEnd, yh + yh * tEnd, { color: PALETTE.red, chevron: true });
+              lab.drawLightRay(0, yh, -st.f, 0, { color: PALETTE.violet, dashed: true });
+            }
+          });
+          lab.registerHandle('ray_aperture', -5.2, ySpan, (wx, wy) => {
+            st.rayH = Number(clamp(Math.abs(wy), 0.6, 2.1).toFixed(2));
+            if (st.syncUI) st.syncUI();
+          }, { radius: 14, color: PALETTE.red, hint: 'Işın Yüksekliği' });
+        }
+
+        // Special Ray 2: Through Optical Center O -> undeviated
+        if (showSpecial('center')) {
+          const slopeC = -1.6 / 5.5;
+          lab.drawLightRay(-5.5, 1.6, 5.5, 5.5 * slopeC, { color: PALETTE.cyan, chevron: true });
+        }
+
+        // Special Ray 3: Through / toward Focus -> refracts parallel
+        if (showSpecial('focus')) {
+          const yHit = -1.2;
+          if (isConvex) {
+            const slope = yHit / st.f;
+            const sy = slope * (-6.2 + st.f);
+            lab.drawLightRay(-6.2, sy, 0, yHit, { color: PALETTE.emerald, chevron: true });
+            lab.drawLightRay(0, yHit, 7.2, yHit, { color: PALETTE.emerald, chevron: true });
+          } else {
+            const slope = -yHit / st.f;
+            const sy = yHit + slope * -6.2;
+            lab.drawLightRay(-6.2, sy, 0, yHit, { color: PALETTE.emerald, chevron: true });
+            lab.drawLightRay(0, yHit, st.f, 0, { color: PALETTE.violet, dashed: true });
+            lab.drawLightRay(0, yHit, 7.2, yHit, { color: PALETTE.emerald, chevron: true });
+          }
+        }
+
+        if (discoverMode) {
+          const tol = 0.24;
+          const foundCount = (Math.abs(st.pinO) <= tol ? 1 : 0)
+            + (Math.abs(Math.abs(st.pinF) - st.f) <= tol ? 1 : 0)
+            + (Math.abs(Math.abs(st.pin2F) - 2 * st.f) <= tol ? 1 : 0);
+          lab.queueLabel(
+            foundCount === 3
+              ? 'Tebrikler! Optik Merkez (O), Odak (F) ve 2F noktalarının tamamı bulundu'
+              : `Keşif Görevi: Lazerle ışın gönderip O?, F?, 2F? işaretçilerini doğru konuma sürükleyin (${foundCount}/3)`,
+            0, 3.15, { color: foundCount === 3 ? PALETTE.emerald : PALETTE.amber, center: true, size: 12.5, bold: true }
+          );
+        }
+      }
+
+      // 2. IMAGE & COMBINED SCREENS (Clean Candle, Image & Selectable Principal Rays)
+      if (isImage || isCombined) {
+        const xObj = -dObj;
+        const yObj = hObj;
+        drawOpticalArrow(lab, xObj, yObj, { color: PALETTE.amber, label: 'Cisim', benchY: -3.0, time: st.t || 0 });
+
+        const xImg = opt.atFocus ? null : opt.dImg;
+        const yImg = opt.atFocus ? null : opt.hImg;
+        const imgRayChoice = isCombined ? 'two' : (st.imageRays || 'two');
+
+        // Ray 1: Parallel -> Focus
+        lab.drawLightRay(xObj, yObj, 0, yObj, { color: PALETTE.red });
+        if (isConvex) {
+          const tEnd = 7.4 / Math.max(0.5, st.f);
+          const r1End = clipRaySegment(0, yObj, st.f * tEnd, yObj - yObj * tEnd, 0, 7.4, -2.95, 3.5);
+          lab.drawLightRay(0, yObj, r1End.x, r1End.y, { color: PALETTE.red });
+          if (!opt.atFocus && !opt.isReal) {
+            const vp = clipRaySegment(0, yObj, xImg, yImg, -7.2, 0, -2.95, 3.5);
+            lab.drawLightRay(0, yObj, vp.x, vp.y, { color: PALETTE.violet, dashed: true });
+          }
+        } else {
+          const tEnd = 7.2 / Math.max(0.5, st.f);
+          const r1End = clipRaySegment(0, yObj, st.f * tEnd, yObj + yObj * tEnd, 0, 7.4, -2.95, 3.5);
+          lab.drawLightRay(0, yObj, r1End.x, r1End.y, { color: PALETTE.red });
+          lab.drawLightRay(0, yObj, -st.f, 0, { color: PALETTE.violet, dashed: true });
+        }
+
+        // Ray 2: Through optical center O -> straight undeviated
+        const slopeC = -yObj / dObj;
+        const r2End = clipRaySegment(xObj, yObj, 7.2, 7.2 * slopeC, -7.4, 7.4, -2.95, 3.5);
+        lab.drawLightRay(xObj, yObj, r2End.x, r2End.y, { color: PALETTE.cyan });
+        if (!opt.atFocus && !opt.isReal) {
+          const vp = clipRaySegment(0, 0, xImg, yImg, -7.2, 0, -2.95, 3.5);
+          lab.drawLightRay(0, 0, vp.x, vp.y, { color: PALETTE.violet, dashed: true });
+        }
+
+        // Optional Ray 3: Through Focus -> parallel (only when user picks 3 rays)
+        if (imgRayChoice === 'three' && (Math.abs(dObj - st.f) > 0.18 || !isConvex)) {
+          const yHit3 = isConvex
+            ? yObj * (-st.f / (dObj - st.f))
+            : yObj * (st.f / (dObj + st.f));
+          if (Math.abs(yHit3) <= 3.1) {
+            lab.drawLightRay(xObj, yObj, 0, yHit3, { color: PALETTE.emerald });
+            lab.drawLightRay(0, yHit3, 7.2, yHit3, { color: PALETTE.emerald });
+            if (!opt.atFocus && !opt.isReal) {
+              lab.drawLightRay(0, yHit3, clamp(xImg, -7.2, 0), yHit3, { color: PALETTE.violet, dashed: true });
+            }
+          }
+        }
+
+        // Optional interactive laser (Combined screen or when user picks 'laser')
+        if (isCombined || imgRayChoice === 'laser') {
+          drawInteractiveLensLaser();
+        }
+
+        // Image arrow
+        if (opt.atFocus) {
+          lab.queueLabel('Görüntü Sonsuzda', 3.2, 2.3, { color: PALETTE.violet, size: 13, bold: true });
+        } else if (Math.abs(xImg) <= 7.2 && Math.abs(yImg) <= 3.2) {
+          drawOpticalArrow(lab, xImg, yImg, {
+            color: opt.isReal ? PALETTE.emerald : PALETTE.violet,
+            dashed: !opt.isReal,
+            label: opt.isReal ? 'Gerçek Görüntü' : 'Sanal Görüntü'
+          });
+        } else {
+          lab.queueLabel('Görüntü sahne dışında', 3.2, 2.3, { color: PALETTE.violet, size: 12.5 });
+        }
+
+        lab.registerHandle('obj', xObj, yObj, (wx, wy) => {
+          st.dObj = Number(clamp(-wx, 0.6, 6.5).toFixed(2));
+          st.hObj = Number(clamp(wy, 0.5, 2.0).toFixed(2));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 16, color: PALETTE.amber, hint: 'Cisim' });
+
+        const desc = opt.atFocus
+          ? 'Cisim odakta: Görüntü sonsuzda oluşur'
+          : `${opt.isReal ? 'Gerçek' : 'Sanal'}, ${opt.isInverted ? 'Ters' : 'Düz'}, Büyütme: ${fmt(Math.abs(opt.magnification), 2)}×`;
+        lab.queueLabel(`Görüntü: ${desc}`, 0, 3.15, {
+          color: opt.isReal ? PALETTE.emerald : PALETTE.violet,
+          center: true,
+          size: 13,
+          bold: true
+        });
+      }
+    },
+    measure(st) {
+      const isConvex = st.lensType === 'convex';
+      const fEff = isConvex ? st.f : -st.f;
+      const dObj = st.dObj || 4.4;
+      const hObj = st.hObj || 1.3;
+      const opt = solveOptics(fEff, dObj, hObj);
+      const screen = st.activeScreen || 'rays';
+      const kind = opt.atFocus
+        ? 'Sonsuzda'
+        : `${opt.isReal ? 'Gerçek' : 'Sanal'}, ${opt.isInverted ? 'Ters' : 'Düz'}`;
+
+      if (screen === 'rays') {
+        const discoverMode = (st.pointMode || 'discover') === 'discover';
+        const tol = 0.24;
+        const foundCount = (Math.abs(st.pinO ?? -1.2) <= tol ? 1 : 0)
+          + (Math.abs(Math.abs(st.pinF ?? 3.5) - st.f) <= tol ? 1 : 0)
+          + (Math.abs(Math.abs(st.pin2F ?? 5.4) - 2 * st.f) <= tol ? 1 : 0);
+
+        return {
+          metrics: discoverMode
+            ? [
+                { label: 'Mercek Türü', value: isConvex ? 'İnce Kenarlı' : 'Kalın Kenarlı', unit: '' },
+                { label: 'Bulunan Noktalar', value: `${foundCount} / 3`, unit: '(O, F, 2F)' },
+                { label: 'Lazer Açısı', value: fmt(rad2deg(st.laserAim || 0), 1), unit: '°' },
+                { label: 'Lazer Yüksekliği', value: fmt(st.laserY ?? 1.4, 2), unit: 'm' }
+              ]
+            : [
+                { label: 'Mercek Türü', value: isConvex ? 'İnce Kenarlı' : 'Kalın Kenarlı', unit: '' },
+                { label: 'Odak Uzaklığı', value: fmt(st.f, 2), unit: 'm' },
+                { label: '2F Uzaklığı', value: fmt(st.f * 2, 2), unit: 'm' },
+                { label: 'Lazer Açısı', value: fmt(rad2deg(st.laserAim || 0), 1), unit: '°' }
+              ],
+          headers: ['Mercek', 'f (m)', '2F (m)', 'Kırılma Türü'],
+          row: [
+            isConvex ? 'İnce Kenarlı' : 'Kalın Kenarlı',
+            fmt(fEff, 1),
+            fmt(fEff * 2, 1),
+            isConvex ? 'Odakta Toplar' : 'Odaktan Dağıtır'
+          ],
+          plot: imageDistancePlot(fEff, dObj, opt, PALETTE.emerald)
+        };
+      }
+
+      return {
+        metrics: [
+          { label: 'Görüntü Uzaklığı', value: opt.atFocus ? '∞' : fmt(opt.dImg, 2), unit: opt.atFocus ? '' : 'm' },
+          { label: 'Görüntü Boyu', value: opt.atFocus ? '—' : fmt(Math.abs(opt.hImg), 2), unit: opt.atFocus ? '' : 'm' },
+          { label: 'Büyütme', value: opt.atFocus ? '—' : fmt(opt.magnification, 2), unit: opt.atFocus ? '' : '×' },
+          { label: 'Görüntü Türü', value: kind, unit: '' }
+        ],
+        headers: ['Mercek', 'f (m)', 'd_o (m)', 'd_i (m)', 'm', 'Özellik'],
+        row: [
+          isConvex ? 'İnce Kenarlı' : 'Kalın Kenarlı',
+          fmt(fEff, 1),
+          fmt(dObj, 2),
+          opt.atFocus ? '∞' : fmt(opt.dImg, 2),
+          opt.atFocus ? '—' : fmt(opt.magnification, 2),
+          kind
+        ],
+        plot: imageDistancePlot(fEff, dObj, opt, PALETTE.emerald)
+      };
+    },
+    setup3D(vp) {
+      const THREE = vp.THREE;
+      if (!THREE) return {};
+      vp.setCamera([0, 4.75, 12.6], [0, 1.66, 0]);
+      vp.makeStudioBench(14.8, 3.1, 0);
+      const mountMaterial = vp.pbr('darkSteel');
+      const rail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(14.25, 0.14, 0.83)), mountMaterial);
+      rail.position.y = 0.10;
+      const ruler = new THREE.Mesh(vp.track(new THREE.BoxGeometry(14.1, 0.025, 0.10)), vp.pbr('ruler'));
+      ruler.position.set(0, 0.183, 0.28);
+      const objectCarrier = new THREE.Group();
+      const carrierBase = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.58, 0.16, 0.71)), mountMaterial);
+      carrierBase.position.y = 0.25;
+      const objectPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.045, 0.065, 1.62, 14)), vp.pbr('steel'));
+      objectPost.position.y = 1.14;
+      objectCarrier.add(carrierBase, objectPost);
+      const axis = new THREE.Mesh(
+        vp.track(new THREE.CylinderGeometry(0.02, 0.02, 12, 8)),
+        vp.track(new THREE.MeshBasicMaterial({ color: 0x64748b }))
+      );
+      axis.rotation.z = Math.PI / 2;
+      axis.position.y = 1.95;
+      const stand = new THREE.Mesh(
+        vp.track(new THREE.CylinderGeometry(0.08, 0.14, 1.95, 16)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.35 }))
+      );
+      stand.position.set(0, 0.975, 0);
+      const convexLens = new THREE.Mesh(
+        vp.track(new THREE.SphereGeometry(1.45, 28, 22)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.08 }))
+      );
+      convexLens.scale.set(0.18, 1.0, 1.0);
+      convexLens.position.y = 1.95;
+      const concavePts = [];
+      for (const side of [-1, 1]) {
+        for (let i = 0; i <= 16; i++) {
+          const radialFraction = side < 0 ? i / 16 : 1 - i / 16;
+          concavePts.push(new THREE.Vector2(1.45 * radialFraction, side * (0.075 + 0.18 * radialFraction ** 2)));
+        }
+      }
+      const concaveLens = new THREE.Mesh(
+        vp.track(new THREE.LatheGeometry(concavePts, 28)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.08, side: THREE.DoubleSide }))
+      );
+      concaveLens.rotation.z = Math.PI / 2;
+      concaveLens.position.y = 1.95;
+      const objBox = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(0.22, 1.0, 0.22)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 }))
+      );
+      const imgBox = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(0.22, 1.0, 0.22)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, transparent: true, opacity: 0.78 }))
+      );
+      const rayIn = vp.makeArrow3D(0xb34b13, 0.029, { overlay: true });
+      const rayCenter = vp.makeArrow3D(0x136a9b, 0.026, { overlay: true });
+      const rayOut = vp.makeArrow3D(0xbc2446, 0.029, { overlay: true });
+      const rayVirtual = dashedBenchRays(vp, 2);
+      convexLens.renderOrder = 2;
+      concaveLens.renderOrder = 2;
+      if (typeof vp.registerDragHandle3D === 'function') {
+        vp.registerDragHandle3D(objBox, {
+          id: 'lensObjDist',
+          controlId: 'dObj',
+          label: 'Cisim Uzaklığı (d₀)',
+          unit: 'm',
+          axis: 'x',
+          min: 0.6,
+          max: 6.5,
+          step: 0.1,
+          onDrag: (pt) => clamp(Math.round(-pt.x * 10) / 10, 0.6, 6.5)
+        });
+      }
+      vp.simRoot.add(rail, ruler, objectCarrier, axis, stand, convexLens, concaveLens, objBox, imgBox, rayVirtual);
+      return { convexLens, concaveLens, objectCarrier, objBox, imgBox, rayIn, rayCenter, rayOut, rayVirtual };
+    },
+    update3D(vp, ctx, st) {
+      if (!ctx || !ctx.convexLens) return;
+      const axY = 1.95;
+      const isConvex = st.lensType === 'convex';
+      ctx.convexLens.visible = isConvex;
+      ctx.concaveLens.visible = !isConvex;
+      const fEff = isConvex ? st.f : -st.f;
+      const dObj = st.dObj || 4.4;
+      const hObj = st.hObj || 1.3;
+      ctx.objectCarrier.position.x = -dObj;
+      ctx.objBox.scale.y = hObj;
+      ctx.objBox.position.set(-dObj, axY + hObj * 0.5, 0);
+      const tipY = axY + hObj;
+      ctx.rayIn.set([-dObj, tipY, 0], [dObj, 0, 0]);
+      projectBenchRay(ctx.rayOut, 0, tipY, 7, tipY - hObj * 7 / fEff);
+      projectBenchRay(ctx.rayCenter, -dObj, tipY, 7, axY - hObj * 7 / dObj);
+      const opt = solveOptics(fEff, dObj, hObj);
+      ctx.imgBox.visible = false;
+      ctx.rayVirtual.visible = !opt.atFocus && !opt.isReal;
+      if (!opt.atFocus) {
+        drawImageOnBench(ctx.imgBox, opt.dImg, axY, opt.hImg, opt.isReal);
+        if (ctx.rayVirtual.visible) updateVirtualRays(ctx.rayVirtual, axY, tipY, opt.dImg, axY + opt.hImg);
+      }
+    },
+    render3D(vp, stOrCtx, maybeSt) {
+      const st = maybeSt || stOrCtx;
+      if (!vp._ctx) vp._ctx = this.setup3D(vp, st);
+      this.update3D(vp, vp._ctx, st);
+    }
+  }
+];

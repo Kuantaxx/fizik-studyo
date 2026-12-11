@@ -1,0 +1,24 @@
+/**
+ * 12. Sınıf TYMM Fizik Simülasyon Havuzu
+ */
+import { GRADE12_MECHANICS } from './mechanics.js';
+import { GRADE12_SHM } from './shm.js';
+import { GRADE12_WAVES_EM } from './waves_em.js';
+import { GRADE12_MODERN } from './modern.js';
+import { GRADE12_EXTRA_TYMM } from './extra_tymm.js';
+import { GRADE12_EXTRA_SIMS } from './extra_simulations.js';
+
+const TYMM_G12_EXTRA_OUTCOMES = {
+  'FİZ.12.4.8-radyoaktivite': 'FİZ.12.4.8'
+};
+
+export const GRADE12_SIMS = [
+  ...GRADE12_MECHANICS,
+  ...GRADE12_SHM,
+  ...GRADE12_WAVES_EM,
+  ...GRADE12_MODERN,
+  ...GRADE12_EXTRA_TYMM,
+  ...GRADE12_EXTRA_SIMS
+    .filter(sim => Object.hasOwn(TYMM_G12_EXTRA_OUTCOMES, sim.code))
+    .map(sim => ({ ...sim, outcomeCode: TYMM_G12_EXTRA_OUTCOMES[sim.code], supplementary: true }))
+];

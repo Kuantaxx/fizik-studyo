@@ -1,0 +1,884 @@
+[
+  {
+    "code": "FİZ.9.1.1",
+    "title": "Fizik Biliminin Doğası",
+    "slug": "fiz-9-1-1",
+    "file": "fiz-9-1-1.mp3",
+    "text": "Fizik Biliminin Doğası. Günlük yaşamdan farklı doğa ve teknoloji olaylarını inceleyerek fizik biliminin madde, enerji, uzay ve zaman arasındaki etkileşimleri incelediği tanımına ulaşır. Güneş paneli, gök gürültüsü ve sıcak hava balonu fizik ile teknoloji, meteoroloji ve kimya arasında nasıl bir bağ kurar? Deneyde şunu gözlemleyebilirsiniz: Güneş panelinden motora giden enerjinin dönüşümlerini sıralayın. Mühendislikte bu dönüşümlerin nasıl kullanılabileceğini düşünün."
+  },
+  {
+    "code": "FİZ.9.1.1-yontem",
+    "title": "Bilimsel Yöntem ve Kontrollü Deney",
+    "slug": "fiz-9-1-1-yontem",
+    "file": "fiz-9-1-1-yontem.mp3",
+    "text": "Bilimsel Yöntem ve Kontrollü Deney. Bir hipotezi test etmek için bağımsız, bağımlı ve sabit tutulan değişkenleri belirler; ölçme aracının duyarlılığının bağıl hataya etkisini analiz eder. Hipotez: \"Basit sarkacın salınım periyodu kütleye mi, ip boyuna mı, yoksa küçük başlangıç açısına mı bağlıdır?\" Değişkenleri tek tek değiştirip farklı kronometre duyarlılıklarıyla ölçüm yaparak bilimsel sonuca ulaşın. Deneyde şunu gözlemleyebilirsiniz: 1. İp boyunu (L = 1.0 m) sabit tutup kütleyi 0.2 kg ile 2.0 kg arasında değiştirin; periyodun değişmediğini gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.1.2",
+    "title": "Fiziğin Alt Dalları",
+    "slug": "fiz-9-1-2",
+    "file": "fiz-9-1-2.mp3",
+    "text": "Fiziğin Alt Dalları. Günlük yaşam ve teknolojideki gerçek sistemleri inceleyerek fiziğin 8 alt dalını (Mekanik, Termodinamik, Elektromanyetizma, Optik, Katıhal, Atom, Nükleer, Yüksek Enerji ve Plazma) niteliklerine göre sınıflandırır. Asma köprüden manyetik hızlı trene, fiber optik internetten uzay iyon motoruna kadar modern teknolojilerin çalışma düzeneklerini çalıştırıp hangi fizik alt dalına ait olduklarını keşfedin. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Cihaz seçiciden Manyetik Tren, Vakumlu Termos, Fiber Optik Hat ve Uzay İyon Motoru düzeneklerini sırayla çalıştırın."
+  },
+  {
+    "code": "FİZ.9.1.3",
+    "title": "Bilime Yön Verenler",
+    "slug": "fiz-9-1-3",
+    "file": "fiz-9-1-3.mp3",
+    "text": "Bilime Yön Verenler. Galileo, Cezerî, Newton ve İbnü’l-Heysem’in çalışmalarındaki farklı yöntemleri gözlemler ve bu çalışmaların bilime katkılarını kendi deneyimlerinden örneklerle değerlendirir. Galileo’nun eğik düzlem deneyini, Cezerî’nin su çarkını, Newton’un prizma tayfını ve İbnü’l-Heysem’in karanlık oda (camera obscura) deneyini etkileşimli olarak inceleyin. Deneyde şunu gözlemleyebilirsiniz: Galileo düzeneğinde eğimi değiştirip eşit sürelerde alınan yolların 1 : 3 : 5 : 7 oranında arttığını doğrulayın."
+  },
+  {
+    "code": "FİZ.9.1.4",
+    "title": "Bilim Araştırma Merkezleri",
+    "slug": "fiz-9-1-4",
+    "file": "fiz-9-1-4.mp3",
+    "text": "Bilim Araştırma Merkezleri. TÜBİTAK UZAY, CERN, ASELSAN, TENMAK ve TUA / NASA, ESA gibi ulusal ve uluslararası bilim araştırma merkezlerindeki fizik temelli görevleri ve kariyer alanlarını keşfeder. Beş farklı bilim merkezinin görev konsoluna geçin: Uydu yer taraması yapın, hızlandırıcı dedektöründe parçacık çarpıştırın, ASELSAN radarında hava hedeflerini izleyin, TENMAK laboratuvarında radyasyon dozunu yüzde 10 altına indirin veya TUA / NASA, ESA uzay görevinde kaçış hızına ulaşın. Deneyde şunu gözlemleyebilirsiniz: TÜBİTAK UZAY konsolunda yörünge yüksekliğini ayarlayarak hedef yörünge hızı ve periyot ( küçük eş"
+  },
+  {
+    "code": "FİZ.9.2.1",
+    "title": "Temel ve Türetilmiş Nicelikler",
+    "slug": "fiz-9-2-1",
+    "file": "fiz-9-2-1.mp3",
+    "text": "Temel ve Türetilmiş Nicelikler. SI birim sistemindeki 7 temel büyüklüğü ölçü aletleriyle eşleştirir; türetilmiş niceliklerin temel ölçümlerden nasıl ortaya çıktığını deneysel olarak sınıflandırır. Soldaki 7 SI temel büyüklüğünden (Kütle, Işık Şiddeti, Sıcaklık, Akım Şiddeti, Madde Miktarı, Uzunluk, Zaman) hangilerinin sağdaki dinamik deney tezgâhını beslediğini gözlemleyin. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Türetilmiş büyüklük seçiciden Kuvvet (N), Basınç (Pa), Enerji (J) ve Güç (W) düzeneklerini seçerek hangi temel ölçü aletlerinin devreye girdiğini izleyin."
+  },
+  {
+    "code": "FİZ.9.2.2",
+    "title": "Skaler ve Vektörel Büyüklükler",
+    "slug": "fiz-9-2-2",
+    "file": "fiz-9-2-2.mp3",
+    "text": "Skaler ve Vektörel Büyüklükler. Fiziksel nicelikleri skaler ve vektörel olarak sınıflandırır; skaler toplam ile vektörel bileşke arasındaki farkı karşılaştırır. İki kütleyi dijital teraziye koyduğumuzda yönün önemi yoktur (skaler toplama), ancak kuvvet masasında iki ipin arasındaki açı değiştiğinde bileşke kuvvet dramatik biçimde değişir (vektörel toplama). Deneyde şunu gözlemleyebilirsiniz: Sol paneldeki terazi üzerindeki m₁ ve m₂ kütlelerini değiştirerek toplam kütlenin daima doğrudan toplam olduğunu gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.2.3",
+    "title": "Aynı Doğrultulu Vektörler",
+    "slug": "fiz-9-2-3",
+    "file": "fiz-9-2-3.mp3",
+    "text": "Aynı Doğrultulu Vektörler. Aynı doğrultudaki vektörlerin bileşkesini, bir vektörün skalerle çarpımını ve sistemi dengeleyen dengeleyici kuvveti analiz eder. Sürtünmesiz doğrusal hava rayı üzerindeki dinamik arabaya uygulanan kuvvetlerin net hareket etkisini ve dengeleyici kuvvetin sistemi nasıl dengelediğini gözlemlemek. Deneyde şunu gözlemleyebilirsiniz: Skaler katsayı k’yi pozitiften negatife doğru kaydırarak k çarpı F₁ vektörünün büyüklüğünün ve yönünün nasıl değiştiğini inceleyin."
+  },
+  {
+    "code": "FİZ.9.2.4",
+    "title": "2B Vektör Toplama",
+    "slug": "fiz-9-2-4",
+    "file": "fiz-9-2-4.mp3",
+    "text": "2B Vektör Toplama. İki boyutlu kartezyen koordinat sisteminde vektörlerin bileşkesini uç uca ekleme, paralelkenar ve dik bileşenlere ayırma yöntemleriyle belirler. Bir halatla çekme deneyinde farklı doğrultulardaki iki kuvvetin birlikte etkisini geometrik yöntemlerle bulun. Deneyde şunu gözlemleyebilirsiniz: A ve B vektörlerinin uçlarındaki sürüklenebilir tutamaçları hareket ettirerek büyüklük ve açılarını değiştirin."
+  },
+  {
+    "code": "FİZ.9.2.5",
+    "title": "Doğadaki Dört Temel Kuvvet",
+    "slug": "fiz-9-2-5",
+    "file": "fiz-9-2-5.mp3",
+    "text": "Doğadaki Dört Temel Kuvvet. Dört temel etkileşimi etkili oldukları ölçeklere ve gözlenen olaylara göre karşılaştırır. Çekirdek, elektrik yükleri, beta bozunması ve Dünya, Ay örneklerini sırayla inceleyin. Deneyde şunu gözlemleyebilirsiniz: Her etkileşim için gösterilen olayı ve etki uzaklığı bilgisini kaydedin."
+  },
+  {
+    "code": "FİZ.9.2.6",
+    "title": "Yol, Yer Değiştirme ve Hız",
+    "slug": "fiz-9-2-6",
+    "file": "fiz-9-2-6.mp3",
+    "text": "Yol, Yer Değiştirme ve Hız. Konumu bir referans noktasına göre açıklar, alınan yolu yer değiştirmeden ve sürati hızdan ayırt eder. Hızın yönü değiştiğinde sürat sabit olsa bile ivme bulunduğunu gözlemler. Dairesel bir atletizm pistinde P₁ noktasından harekete başlayan bir aracın izlediği yay uzunluğu (alınan yol) ile başlangıç-bitiş arasındaki en kısa yönlü doğru (yer değiştirme) karşılaştırması. Deneyde şunu gözlemleyebilirsiniz: Pist üzerindeki aracı sürükleyerek veya açı sürgüsünü değiştirerek P₂ konumunu 90 derece, 180 derece ve 360 derece noktalarına taşıyın."
+  },
+  {
+    "code": "FİZ.9.2.7",
+    "title": "Hareket Türleri ve Yuvarlanma",
+    "slug": "fiz-9-2-7",
+    "file": "fiz-9-2-7.mp3",
+    "text": "Hareket Türleri ve Yuvarlanma. Öteleme, dönme ve titreşim hareketlerini karşılaştırır ve bir cismin birden fazla hareket türü yapabileceğini gözlemler. Rayda ilerleyen araba, salınan sarkaç ve yuvarlanan tekerlek aynı düzenekte üç hareket örneği sunar. Deneyde şunu gözlemleyebilirsiniz: Arabanın sabit doğrultuda nasıl ilerlediğini izleyin."
+  },
+  {
+    "code": "FİZ.9.3.1",
+    "title": "Katı Basıncı ve Zemin Çökmesi",
+    "slug": "fiz-9-3-1",
+    "file": "fiz-9-3-1.mp3",
+    "text": "Katı Basıncı ve Zemin Çökmesi. Katı bir cismin zemine uyguladığı basıncın dik kuvvet ile doğru, temas yüzey alanı ile ters orantılı olduğunu analiz eder. Kar ayakkabısının kara batmaması veya bıçağın keskin yüzeyinin küçük olması gibi günlük olayları sünger zemin üzerindeki çökme miktarını gözlemleyerek incelemek. Deneyde şunu gözlemleyebilirsiniz: Kütle değerini sabit tutup temas yüzey alanını yarıya indirin; basıncın ve sünger çökmesinin nasıl değiştiğini gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.3.2",
+    "title": "Sıvı Basıncı ve Bileşik Kaplar",
+    "slug": "fiz-9-3-2",
+    "file": "fiz-9-3-2.mp3",
+    "text": "Sıvı Basıncı ve Bileşik Kaplar. Durgun sıvılarda basıncın derinlik, sıvı özkütlesi ve yer çekimi ivmesi ile doğru orantılı olduğunu; kabın şekline bağlı olmadığını gösterir. Farklı geometrilerdeki 4 bileşik kap (geniş silindir, dar boru, eğik boru, konik huni) tabandan birleşiktir. Basınç sondasını yatayda hareket ettirerek aynı derinlikte basıncın değişmediğini keşfedin. Deneyde şunu gözlemleyebilirsiniz: Sıvı içindeki basınç sondasını yukarı-aşağı sürükleyerek derinlik arttıkça basıncın nasıl arttığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.3.2-uboru",
+    "title": "U-Borusu ve Sıvı Basıncı",
+    "slug": "fiz-9-3-2-uboru",
+    "file": "fiz-9-3-2-uboru.mp3",
+    "text": "U-Borusu ve Sıvı Basıncı. U-borusunda birbirine karışmayan iki sıvının denge koşulunu analiz eder; aynı sıvı içindeki yatay seviyelerde basıncın eşit, ayrım yüzeyinin üstündeki yatay seviyelerde ise basınçların farklı olduğunu kanıtlar. İki kollu cam U-borusunda yoğunlukları farklı iki sıvının denge yükseklikleri ve sürüklenebilir referans basınç seviyesi. Deneyde şunu gözlemleyebilirsiniz: Referans basınç çizgisini sıvıların ayrım yüzeyine (0 cm) getirip sol ve sağ koldaki basınçların eşit olduğunu gözlemle."
+  },
+  {
+    "code": "FİZ.9.3.3",
+    "title": "Pascal İlkesi ve Hidrolik",
+    "slug": "fiz-9-3-3",
+    "file": "fiz-9-3-3.mp3",
+    "text": "Pascal İlkesi ve Hidrolik. Kapalı bir kaptaki sıkıştırılamaz sıvıya uygulanan basıncın sıvının her noktasına aynen iletildiğini (Pascal İlkesi) ve hidrolik sistemlerde kuvvet kazancının işten kazanç sağlamadığını analiz eder. Oto servislerindeki hidrolik araç krikolarında küçük pistona uygulanan kuvvetin büyük pistonda nasıl katlanarak kaldırma kuvvetine dönüştüğünü inceleyin. Deneyde şunu gözlemleyebilirsiniz: Giriş kuvveti ve büyük piston alanını artırarak çıkış kuvvetinin nasıl büyüdüğünü gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.3.4",
+    "title": "Açık Hava Basıncı ve Barometre",
+    "slug": "fiz-9-3-4",
+    "file": "fiz-9-3-4.mp3",
+    "text": "Açık Hava Basıncı ve Barometre. Açık hava basıncının rakım arttıkça nasıl değiştiğini ve borunun eğimi değişse bile dikey sıvı yüksekliğinin neden sabit kaldığını gözlemler. Torricelli barometresinde sıvı sütununun yüksekliğini farklı rakım, eğim ve sıvılar için karşılaştırın. Deneyde şunu gözlemleyebilirsiniz: Boru eğim açısı teta ’yı 0 derece’den 45 derece’ye artırın; boru içindeki cıva uzunluğu L artarken dikey h yüksekliğinin değişmediğini gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.3.4-manometre",
+    "title": "Açık ve Kapalı Uçlu Manometre",
+    "slug": "fiz-9-3-4-manometre",
+    "file": "fiz-9-3-4-manometre.mp3",
+    "text": "Açık ve Kapalı Uçlu Manometre. Açık ve kapalı uçlu manometrelerin çalışma ilkelerini karşılaştırır; dış hava basıncı ve manometre sıvısının yoğunluğunun kollar arasındaki seviye farkına etkisini yorumlar. Kapalı kaptaki gaz basıncının cıvalı veya sulu, açık ve kapalı uçlu manometrelerle ölçülmesi. Deneyde şunu gözlemleyebilirsiniz: Açık uçlu modda gaz basıncını artırıp azaltarak sıvı sütunu seviye farkının işaretini ve büyüklüğünü incele."
+  },
+  {
+    "code": "FİZ.9.3.5",
+    "title": "Arşimet Kaldırma Kuvveti",
+    "slug": "fiz-9-3-5",
+    "file": "fiz-9-3-5.mp3",
+    "text": "Arşimet Kaldırma Kuvveti. Kaldırma kuvvetinin batan hacim ve sıvı özkütlesine bağlı olduğunu ve taşan sıvının ağırlığına eşit olduğunu doğrular. Bir cismin sıvıda yüzme, askıda kalma ve batma durumlarını özkütle karşılaştırmasıyla incelemek ve dinamometre gerilmesinin daldırma oranıyla nasıl değiştiğini gözlemlemek. Deneyde şunu gözlemleyebilirsiniz: Cisim özkütlesini sıvı özkütlesinden küçük, eşit ve büyük yaparak yüzme, askıda kalma ve batma durumlarını gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.3.5-tasirma",
+    "title": "Taşırma Kabı ve Kaldırma Kuvveti",
+    "slug": "fiz-9-3-5-tasirma",
+    "file": "fiz-9-3-5-tasirma.mp3",
+    "text": "Taşırma Kabı ve Kaldırma Kuvveti. Taşma seviyesine kadar dolu bir kaba bırakılan yüzen, askıda kalan ve batan cisimlerin kabın toplam ağırlığında oluşturduğu değişimi taşan sıvı ağırlığıyla ilişkilendirerek analiz eder. İki hassas dijital terazi üzerinde taşırma kabı ve toplama kabında ağırlık değişiminin ölçülmesi. Deneyde şunu gözlemleyebilirsiniz: Serbest bırakma modunda özkütlesi sıvıdan küçük (yüzen) bir cisim seçip 1. terazideki ağırlaşmanın sıfır olduğunu doğrula."
+  },
+  {
+    "code": "FİZ.9.3.6",
+    "title": "Kaldırma Kuvvetinin Kökeni",
+    "slug": "fiz-9-3-6",
+    "file": "fiz-9-3-6.mp3",
+    "text": "Kaldırma Kuvvetinin Kökeni. Sıvı içindeki bir cisme etki eden kaldırma kuvvetinin, alt ve üst yüzeylere etki eden hidrostatik basınç kuvvetlerinin farkından kaynaklandığını kanıtlar. Sıvı içine tamamen batırılmış bir dikdörtgen prizmanın yan yüzeylerindeki basınç kuvvetlerinin birbirini sıfırladığını, alt yüzeydeki daha büyük basıncın ise net yukarı yönlü kaldırma kuvveti oluşturduğunu gözlemleyin. Deneyde şunu gözlemleyebilirsiniz: Üst yüzey derinliği h_1’i artırdığınızda hem F_üst hem F_alt kuvvetlerinin aynı miktarda arttığını, ancak aralarındaki fark olan net kaldırma kuvvetinin değişmediğini gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.3.7",
+    "title": "Bernoulli ve Venturi Borusu",
+    "slug": "fiz-9-3-7",
+    "file": "fiz-9-3-7.mp3",
+    "text": "Bernoulli ve Venturi Borusu. Kesit alanı daralan akışkan borusunda akış hızının arttığını ve buna bağlı olarak statik basıncın düştüğünü analiz eder. Venturi akış ölçerde boru daraldığında çeper basıncının ve suyun süratinin nasıl değişeceğini tahmin edin, sonra ölçüm göstergelerini okuyun. Deneyde şunu gözlemleyebilirsiniz: Darboğaz çapı D₂’yi küçültün; kesit daraldıkça akışkan parçacıklarının hızlandığını ve orta manometre sütununun alçaldığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.3.7-kanat",
+    "title": "Bernoulli İlkesi: Kanat ve Çatı",
+    "slug": "fiz-9-3-7-kanat",
+    "file": "fiz-9-3-7-kanat.mp3",
+    "text": "Bernoulli İlkesi: Kanat ve Çatı. Akışkanın hızlandığı bölgelerde basıncın düştüğünü (Bernoulli ilkesi) uçak kanadında kaldırma kuvveti ve fırtınada çatıların uçması örnekleri üzerinden analiz eder. Kanat kesiti ve ev çatısı üzerinden geçen hava akım çizgilerinin sıkışması, basınç farkı ve net kaldırma kuvveti. Deneyde şunu gözlemleyebilirsiniz: Uçak kanadı sahnesinde üst yüzeyden geçen akım çizgilerinin sıkışarak hızlandığını ve düşük basınç bölgesi oluşturduğunu gözlemle."
+  },
+  {
+    "code": "FİZ.9.4.1",
+    "title": "İç Enerji, Isı ve Sıcaklık",
+    "slug": "fiz-9-4-1",
+    "file": "fiz-9-4-1.mp3",
+    "text": "İç Enerji, Isı ve Sıcaklık. Isı, sıcaklık ve iç enerji arasındaki ilişkiyi eşit miktarda ısı alan farklı numunelerin sıcaklık değişimlerinden çıkarır. Özdeş ısıtıcılarla eşit miktarda ısı verilen iki farklı kütleli/öz ısılı sıvı kabında moleküllerin ortalama titreşim hızını ve termometre okumalarını karşılaştırmak. Deneyde şunu gözlemleyebilirsiniz: A kabını 1.0 kg, B kabını 2.5 kg su seçip aktarılan ısıyı artırın; küçük kütleli A kabında sıcaklık artışının daha fazla olduğunu gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.4.2",
+    "title": "Öz Isı ve Isı Sığası",
+    "slug": "fiz-9-4-2",
+    "file": "fiz-9-4-2.mp3",
+    "text": "Öz Isı ve Isı Sığası. Öz ısının ayırt edici bir özellik, ısı sığasının ise kütleye bağlı olduğunu kavrar; eşit ısı alan farklı maddelerin sıcaklık artış hızlarını karşılaştırır. Eşit kütleli Su, Alüminyum, Demir ve Bakır numuneleri özdeş elektrikli ısıtıcılarla aynı süre ısıtıldığında, öz ısısı küçük olan metallerin sudan çok daha hızlı ısındığını canlı termometrelerle inceleyin. Deneyde şunu gözlemleyebilirsiniz: Isıtma süresini 0 s’den 120 s’ye artırarak Bakır ve Su arasındaki sıcaklık artış farkını gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.4.3",
+    "title": "Hâl Değişimi ve Isınma Eğrisi",
+    "slug": "fiz-9-4-3",
+    "file": "fiz-9-4-3.mp3",
+    "text": "Hâl Değişimi ve Isınma Eğrisi. Saf maddelerin hâl değişimi sırasında sıcaklığın sabit kaldığını gözlemler. Erime için gereken enerjiyi maddenin cinsine ve kütlesine göre karşılaştırır. 1 atm basınçta -20 santigrat derece sıcaklıktaki buza düzenli ısı vererek erime (0 santigrat derece) ve kaynama (100 santigrat derece) platolarında sıcaklığın neden sabit kaldığını ve faz oranlarını gözlemleyin. Deneyde şunu gözlemleyebilirsiniz: Verilen ısı Q’yu 0 kJ’den başlayarak artırın; 0 santigrat derece erime platosunda buzun eriyip suya dönüşürken sıcaklığın sabit kaldığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.9.4.4",
+    "title": "Isıl Denge ve Kalorimetre",
+    "slug": "fiz-9-4-4",
+    "file": "fiz-9-4-4.mp3",
+    "text": "Isıl Denge ve Kalorimetre. Farklı sıcaklıktaki iki madde ısıca yalıtılmış kalorimetre kabında bir araya getirildiğinde ısı akışının sıcaktan soğuğa doğru gerçekleştiğini ve denge sıcaklığına (T_d) ulaşıldığını analiz eder. Sıcak metal bloğu veya sıcak suyu soğuk su dolu yalıtımlı kalorimetre kabına bırakarak her iki maddenin sıcaklıklarının üstel olarak ortak bir ısıl denge sıcaklığında buluşmasını gözlemleyin. Deneyde şunu gözlemleyebilirsiniz: Sıcak cisim olarak Saf Su seçip her iki kütleyi eşitlediğinizde denge sıcaklığının başlangıç sıcaklıklarının tam ortasında oluştuğunu doğrulayın."
+  },
+  {
+    "code": "FİZ.9.4.4-buzsu",
+    "title": "Buz–Su Karışımında Isıl Denge",
+    "slug": "fiz-9-4-4-buzsu",
+    "file": "fiz-9-4-4-buzsu.mp3",
+    "text": "Buz, Su Karışımında Isıl Denge. Isıca yalıtılmış ortamda karıştırılan buz ve suyun ısıl dengeye ulaşma sürecini inceler; tamamen erime, 0 santigrat derece denge platosu ve tamamen donma durumlarını ayırt eder. Isıca yalıtılmış kalorimetre kabında farklı kütle ve sıcaklıklardaki buz, su karışımının ısıl denge analizi. Deneyde şunu gözlemleyebilirsiniz: Tam Erime önayarında buzun önce 0 santigrat derece sıcaklığa ulaştığını, erirken sıcaklığının sabit kaldığını ve ardından karışımın 0 santigrat derece üzerinde dengeye geldiğini izle."
+  },
+  {
+    "code": "FİZ.9.4.5",
+    "title": "Isı Aktarım Yolları",
+    "slug": "fiz-9-4-5",
+    "file": "fiz-9-4-5.mp3",
+    "text": "Isı Aktarım Yolları. Isı aktarımını, maddesel ortam ve madde hareketi gerektirip gerektirmediğine bakarak iletim, konveksiyon ve ışıma olarak sınıflandırır. Metal çubukta molekülden moleküle iletimle ısı geçişini, ısınan sıvıda konveksiyon akım halkalarını ve kızgın küreden boşluğa yayılan elektromanyetik ışıma gücünü tek laboratuvarda inceleyin. Deneyde şunu gözlemleyebilirsiniz: İletim sırasında metal çubuğun bütünü yer değiştiriyor mu? Konveksiyonda akışkanın hareketiyle karşılaştırın."
+  },
+  {
+    "code": "FİZ.9.4.6",
+    "title": "Katılarda Isı İletimi",
+    "slug": "fiz-9-4-6",
+    "file": "fiz-9-4-6.mp3",
+    "text": "Katılarda Isı İletimi. Katılarda ısı iletim hızını değiştiren koşulları gözlem verileriyle açıklar ve günlük yaşamdaki yalıtım seçimlerini değerlendirir. Binalarda ısı yalıtımı tasarımında yalıtım köpüğü, ahşap, tuğla, cam, beton ve çelik duvarların kışın ısı kaybını nasıl etkilediğini karşılaştırmak. Deneyde şunu gözlemleyebilirsiniz: Diğer koşullar sabitken çelik ve yalıtım köpüğünün ısı iletim hızlarını karşılaştırın."
+  },
+  {
+    "code": "FİZ.10.1.1",
+    "title": "Sabit Hızlı Doğrusal Hareket",
+    "slug": "fiz-10-1-1",
+    "file": "fiz-10-1-1.mp3",
+    "text": "Sabit Hızlı Doğrusal Hareket. Yatay doğrultuda sabit hızlı hareket eden cisimlerin konum-zaman ve hız-zaman ilişkilerini matematiksel model ve grafiklerle açıklar. Doğrusal bir test pistinde farklı ilk konumlardan ve farklı sabit hızlarla yola çıkan A ve B otonom araçlarının karşılaşma veya yakalama noktasını öngörmek. Deneyde şunu gözlemleyebilirsiniz: A ve B araçlarının hızlarını (v_A, v_B) ve B aracının başlangıç konumunu (x_B0) ayarlayın."
+  },
+  {
+    "code": "FİZ.10.1.2",
+    "title": "Sabit İvmeli Doğrusal Hareket",
+    "slug": "fiz-10-1-2",
+    "file": "fiz-10-1-2.mp3",
+    "text": "Sabit İvmeli Doğrusal Hareket. Sabit ivmeli doğrusal harekette konum-zaman, hız-zaman ve ivme-zaman denklemlerini ve grafiklerini ilişkilendirir. Bir elektrikli aracın kalkış ivmelenmesini veya frenleme sırasında yavaşlayıp durmasını eşit zaman aralıklı konum izleriyle incelemek. Deneyde şunu gözlemleyebilirsiniz: İlk hız 0 metre bölü saniye ve ivme 2 metre bölü saniye kare iken aracın 0.5 s aralıklı bıraktığı iz noktalarının arasının giderek açıldığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.10.1.3-fren",
+    "title": "Tepki Süresi ve Durma Mesafesi",
+    "slug": "fiz-10-1-3-fren",
+    "file": "fiz-10-1-3-fren.mp3",
+    "text": "Tepki Süresi ve Durma Mesafesi. Bir aracın tehlikeyi fark edip duruncaya kadar aldığı toplam yolun, sabit hızlı tepki aşaması ile düzgün yavaşlayan frenleme aşamasından oluştuğunu analiz eder; ilk sürat, tepki süresi ve yol koşulunun durma mesafesine etkisini değerlendirir. Kuru, ıslak ve buzlu yollarda aniden beliren engele karşı aracın tepki ve frenleme mesafelerinin incelenmesi. Deneyde şunu gözlemleyebilirsiniz: Kuru asfalt önayarında aracın önce sabit süratle tepki yolunu, ardından frenleyerek durma yolunu almasını izle."
+  },
+  {
+    "code": "FİZ.10.2.1",
+    "title": "Mekanik İş ve Net Kuvvet",
+    "slug": "fiz-10-2-1",
+    "file": "fiz-10-2-1.mp3",
+    "text": "Mekanik İş ve Net Kuvvet. Hareket doğrultusundaki kuvvet bileşeni ile yer değiştirme arasındaki ilişkiden mekanik işi ve net işin kinetik enerji değişimiyle ilişkisini deneysel olarak çıkarır. Yatayla teta açısı yapan bir halatla çekilen endüstriyel bir sandığın üzerindeki tüm kuvvetleri, Coulomb kuru sürtünmesini ve yapılan mekanik işi analiz etmek. Deneyde şunu gözlemleyebilirsiniz: Uygulanan kuvveti (F), çekme açısını ( teta ) ve sürtünme katsayısını ( mü ) ayarlayın."
+  },
+  {
+    "code": "FİZ.10.2.2",
+    "title": "Kule Vinçte İş ve Güç",
+    "slug": "fiz-10-2-2",
+    "file": "fiz-10-2-2.mp3",
+    "text": "Kule Vinçte İş ve Güç. Sabit hızla yük kaldıran bir kule vinçte yapılan mekanik işi, kazanılan potansiyel enerjiyi ve motor gücünü nicel olarak analiz eder. Bir şantiye kule vincinin farklı kütleli beton blokları belirli yüksekliğe sabit hızla kaldırma süresini ve güç gereksinimini belirlemek. Deneyde şunu gözlemleyebilirsiniz: Yük kütlesi (m), hedef yükseklik (h) ve vinç motor gücü (P) sürgülerini ayarlayın."
+  },
+  {
+    "code": "FİZ.10.2.3",
+    "title": "Enerji Dönüşüm Zinciri",
+    "slug": "fiz-10-2-3",
+    "file": "fiz-10-2-3.mp3",
+    "text": "Enerji Dönüşüm Zinciri. Enerjinin bir biçimden diğerine dönüşümünü (potansiyel, kinetik, elektrik, ışık ve ısı) kayıp enerjilerle birlikte enerji akış diyagramında açıklar. Hidroelektrik, rüzgar veya güneş kaynağından elde edilen enerjinin jeneratör üzerinden lamba ya da ısıtıcıya aktarılırken nasıl bölündüğünü izlemek. Deneyde şunu gözlemleyebilirsiniz: Enerji kaynağını (Hidroelektrik, Rüzgar, Güneş) ve çıkış cihazını (Işık Diyodu, Akkor Lamba, Isıtıcı) seçin."
+  },
+  {
+    "code": "FİZ.10.2.4",
+    "title": "Mekanik Enerjinin Korunumu",
+    "slug": "fiz-10-2-4",
+    "file": "fiz-10-2-4.mp3",
+    "text": "Mekanik Enerjinin Korunumu. Eğrisel rayda potansiyel ve kinetik enerji dönüşümünü, sürtünme varken de cisim ve rayın ısıl enerji artışını toplam enerjiyle ilişkilendirir. Parabolik bir kaykay/bilye rayında farklı sürtünme koşullarında mekanik enerjinin potansiyel, kinetik ve ısı enerjisi arasındaki anlık dağılımını gözlemlemek. Deneyde şunu gözlemleyebilirsiniz: Sürtünme katsayısı mü = 0 iken bilyenin karşı tarafta tam olarak başlangıç yüksekliği h_0 seviyesine çıktığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.10.2.5",
+    "title": "Enerji Kaynakları ve Verim",
+    "slug": "fiz-10-2-5",
+    "file": "fiz-10-2-5.mp3",
+    "text": "Enerji Kaynakları ve Verim. Güneş paneli, rüzgar türbini, hidroelektrik ve termik santralleri çıkış gücü, verim ve CO_2 emisyonu açısından karşılaştırır. Bir bölgenin elektrik ihtiyacını karşılamak için farklı yenilenebilir ve fosil yakıtlı santrallerin güç üretimini ve karbon ayak izini analiz etmek. Deneyde şunu gözlemleyebilirsiniz: Santral türünü seçin ve kaynak şiddeti (rüzgar hızı / ışınım / debi / yakıt akışı) sürgüsünü değiştirin."
+  },
+  {
+    "code": "FİZ.10.3.1",
+    "title": "Basit Devre ve Su Tesisatı",
+    "slug": "fiz-10-3-1",
+    "file": "fiz-10-3-1.mp3",
+    "text": "Basit Devre ve Su Tesisatı. Su tesisatıyla benzetim kurarak potansiyel farkı, akım şiddetini ve direnci tanımlar. Kapalı bir tesisatta pompa, elektrik devresindeki üretece karşılık gelir. Boru daralmasıyla elektriksel direncin, debiyle akım şiddetinin benzerliklerini inceleyin. Deneyde şunu gözlemleyebilirsiniz: Basınç ve potansiyel farkı ayarını artırın. Borudaki su debisiyle devredeki akımın nasıl değiştiğini kaydedin."
+  },
+  {
+    "code": "FİZ.10.3.2",
+    "title": "İletken ve İyonik Akım",
+    "slug": "fiz-10-3-2",
+    "file": "fiz-10-3-2.mp3",
+    "text": "İletken ve İyonik Akım. Metal iletkenlerde serbest elektronların sürüklenme hareketini ve elektrolit sıvılarda pozitif-negatif iyonların zıt yönlü hareketini elektrik akımıyla ilişkilendirir. Bakır bir tel içindeki elektron sürüklenme hızı (v_d) ile tuzlu su (NaCl) elektrolit kabındaki katyon ve anyon göçünü mikroskobik düzeyde karşılaştırmak. Deneyde şunu gözlemleyebilirsiniz: Ortam türünü \"Bakır İletken\" seçin; mavi serbest elektronların (-) kutuptan (+) kutba, geleneksel akım I yönünün ise (+) dan (-) ye olduğunu gözlemleyin."
+  },
+  {
+    "code": "FİZ.10.3.3",
+    "title": "Elektrik Akımı ve Ohm Yasası",
+    "slug": "fiz-10-3-3",
+    "file": "fiz-10-3-3.mp3",
+    "text": "Elektrik Akımı ve Ohm Yasası. Bir iletkenin uçları arasındaki potansiyel fark (V), üzerinden geçen akım şiddeti (I) ve direnç (R) arasındaki ilişkiyi deneysel verilerle açıklar. Bir doğru akım devresinde voltmetre ve ampermetre ölçümleriyle Ohm Yasası’nı doğrulamak ve yük taşıyıcılarının sürüklenme hızını gözlemlemek. Deneyde şunu gözlemleyebilirsiniz: Direnci sabit (ör. R = 10 ohm ) tutarak gerilimi (V) artırın ve ampermetre (A) okumasının doğrusal arttığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.10.3.3-direnc",
+    "title": "İletkenin Direnci ve Reosta",
+    "slug": "fiz-10-3-3-direnc",
+    "file": "fiz-10-3-3-direnc.mp3",
+    "text": "İletkenin Direnci ve Reosta. Bir iletkenin elektrik direncinin yapıldığı maddenin cinsine, uzunluğuna ve kesit alanına bağlı olduğunu deneysel olarak keşfeder; reosta sürgüsünün devre akımını ve lamba parlaklığını nasıl kontrol ettiğini açıklar. Farklı metal tellerden yapılmış sürgülü reosta ile devredeki akım şiddetinin ve lamba parlaklığının ayarlanması. Deneyde şunu gözlemleyebilirsiniz: Reosta sürgüsünü doğrudan sahne üzerinde sağa ve sola kaydırarak aktif tel uzunluğu değiştikçe ampermetreyi ve lamba parlaklığını izle."
+  },
+  {
+    "code": "FİZ.10.3.4",
+    "title": "Seri, Paralel ve Karışık Devre",
+    "slug": "fiz-10-3-4",
+    "file": "fiz-10-3-4.mp3",
+    "text": "Seri, Paralel ve Karışık Devre. Üç direncin seri, paralel ve karışık bağlanmasında eşdeğer direnci (R_eş), ana kol akımını ve her direnç üzerindeki gerilim-akım dağılımını hesaplar. Elektronik devrelerde gerilim bölücü (seri), akım bölücü (paralel) ve karma ağlarda her elemanın elektriksel yükünü belirlemek. Deneyde şunu gözlemleyebilirsiniz: Bağlantı türünü Seri, Paralel veya Karışık [R_1 + (R_2 , , R_3)] olarak seçin."
+  },
+  {
+    "code": "FİZ.10.3.4-lamba",
+    "title": "Lamba Parlaklığı ve Elektriksel Güç",
+    "slug": "fiz-10-3-4-lamba",
+    "file": "fiz-10-3-4-lamba.mp3",
+    "text": "Lamba Parlaklığı ve Elektriksel Güç. Seri, paralel ve karışık bağlı devrelerde özdeş lambaların parlaklıklarını elektriksel güç üzerinden karşılaştırır; anahtar açma-kapama ve kısa devre olaylarının devredeki lamba parlaklıklarına etkisini açıklar. Çok lambalı devrelerde parlaklık değişimleri, kısa devre etkisi ve elektriksel enerji tüketiminin izlenmesi. Deneyde şunu gözlemleyebilirsiniz: Seri ve Paralel bağlantı modları arasında geçiş yaparak aynı gerilimde lambaların parlaklık farkını karşılaştır."
+  },
+  {
+    "code": "FİZ.10.3.4-olcum",
+    "title": "Ampermetre ve Voltmetre Bağlantısı",
+    "slug": "fiz-10-3-4-olcum",
+    "file": "fiz-10-3-4-olcum.mp3",
+    "text": "Ampermetre ve Voltmetre Bağlantısı. Bir elektrik devresinde akım şiddetini ölçen ampermetrenin devreye seri, potansiyel farkı ölçen voltmetrenin devre elemanına paralel bağlanması gerektiğini iç dirençleri üzerinden açıklar; hatalı bağlantıların sonuçlarını analiz eder. İç direnci çok küçük olan ampermetre (R_A = 0.05 ohm ) ile iç direnci çok büyük olan voltmetrenin (R_V = 10 k ohm ) doğru ve hatalı bağlanma durumlarının canlı deney düzeneğinde karşılaştırılması. Deneyde şunu gözlemleyebilirsiniz: Doğru Bağlama modunda ampermetrenin ana kola seri, voltmetrenin lambaya paralel bağlandığını ve lambanın tam parlaklı"
+  },
+  {
+    "code": "FİZ.10.3.5",
+    "title": "Üreteçleri Seri ve Paralel Bağlama",
+    "slug": "fiz-10-3-5",
+    "file": "fiz-10-3-5.mp3",
+    "text": "Üreteçleri Seri ve Paralel Bağlama. Özdeş üreteçlerin bağlanma türüne göre devre gerilimini, ana kol akımını ve tükenme süresini karşılaştırır. İki özdeş pilin aynı yük direncini düz seri, ters seri ve paralel bağlantıda nasıl beslediğini karşılaştırın. Deneyde şunu gözlemleyebilirsiniz: Yük sabitken pilleri önce düz seri, sonra ters seri bağlayın. Her durumda devre gerilimini, ana kol akımını ve çalışma süresini kaydedin."
+  },
+  {
+    "code": "FİZ.10.3.6",
+    "title": "Aşırı Yük ve Sigorta Koruması",
+    "slug": "fiz-10-3-6",
+    "file": "fiz-10-3-6.mp3",
+    "text": "Aşırı Yük ve Sigorta Koruması. Ev içi elektrik tesisatında paralel prizlere bağlanan cihazların çektiği toplam akımı hesaplar; aşırı yük ve kısa devre durumunda sigortanın koruyucu işlevini açıklar. 220 V etkin gerilimli eğitim modelinde paralel yüklerin akımını ve bir aşırı akım kesicisinin davranışını incelemek. Deneyde şunu gözlemleyebilirsiniz: 16 A sigorta sınırında fırın (1500 W) ve ütü (1200 W) çalışırken toplam akımın güvenli bölgede kaldığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.10.3.7",
+    "title": "Topraklama ve Kaçak Akım Rölesi",
+    "slug": "fiz-10-3-7",
+    "file": "fiz-10-3-7.mp3",
+    "text": "Topraklama ve Kaçak Akım Rölesi. Metal gövdeli elektrikli cihazlarda yalıtım arızası sonucu oluşan faz kaçağında topraklama hattının ve 30 mA kaçak akım rölesinin insan hayatını nasıl koruduğunu açıklar. Çamaşır makinesi gibi metal gövdeli bir cihazda faz telinin gövdeye temas etmesi durumunda topraklama ve kaçak akım rölesinin vücut akımını güvenli seviyeye indirmesini incelemek. Deneyde şunu gözlemleyebilirsiniz: Önce \"Faz-Gövde Kaçağı\", \"Topraklama: Yok\" ve \"Kaçak Akım Rölesi: Yok\" durumunu seçerek cihaza dokunan kişiden geçen tehlikeli akımı (mA) görün."
+  },
+  {
+    "code": "FİZ.10.4.1",
+    "title": "Basit Sarkaç ve Yaylı Sistem",
+    "slug": "fiz-10-4-1",
+    "file": "fiz-10-4-1.mp3",
+    "text": "Basit Sarkaç ve Yaylı Sistem. Titreşim, periyot (T), frekans (f) ve genlik (A) kavramlarını basit sarkaç ve yay-kütle osilatörü üzerinde karşılaştırarak açıklar. Mekanik saat sarkacı ile süspansiyon yaylı kütlesinin periyodik hareketlerini yan yana eşzamanlı gözlemleyip aynı periyoda ayarlamak. Deneyde şunu gözlemleyebilirsiniz: Deneyi başlatın. Her iki cismin ilk konumuna aynı hareket yönüyle dönmesini bir tam salınım olarak sayın. Sayaçlar ilk tam salınımdan sonra periyodu gösterir."
+  },
+  {
+    "code": "FİZ.10.4.2",
+    "title": "Enine ve Boyuna Dalgalar",
+    "slug": "fiz-10-4-2",
+    "file": "fiz-10-4-2.mp3",
+    "text": "Enine ve Boyuna Dalgalar. Enine ve boyuna dalgalarda ortam taneciklerinin titreşim doğrultusu ile dalganın yayılma doğrultusunu ve dalga boyu-frekans-sürat ilişkisini açıklar. Bir ip dalgası (enine) ile sarmal yayda ilerleyen sıkışma-seyrelme dalgasını (boyuna) kıyaslayarak dalga boyu, frekans ve yayılma hızını ölçmek. Deneyde şunu gözlemleyebilirsiniz: Dalga türünü \"Enine İp Dalgası\" seçin; kırmızı referans taneciğin yalnızca yukarı-aşağı titreştiğini ve dalga ile ilerlemediğini gözlemleyin."
+  },
+  {
+    "code": "FİZ.10.4.3",
+    "title": "Dalgaların Sınıflandırılması",
+    "slug": "fiz-10-4-3",
+    "file": "fiz-10-4-3.mp3",
+    "text": "Dalgaların Sınıflandırılması. Enine, boyuna ve her iki titreşim bileşenini taşıyan dalgaları ayırt eder. Mekanik ve elektromanyetik dalgaları madde gereksinimine göre sınıflandırır. Aynı dalga boyu ( lambda ) ve frekansa (f) sahip bir enine dalga ile boyuna (sıkışma-seyrelme) dalgasında ortam taneciklerinin yerinde titreşerek enerji taşımasını gözlemlemek. Deneyde şunu gözlemleyebilirsiniz: Üstteki enine dalgada kırmızı işaretli taneciğin yukarı-aşağı (ilerlemeye dik), alttaki boyuna dalgada ise sağa-sola (ilerlemeye paralel) titreştiğini gözlemleyin."
+  },
+  {
+    "code": "FİZ.10.4.4",
+    "title": "Yay Dalgaları ve Yansıma",
+    "slug": "fiz-10-4-4",
+    "file": "fiz-10-4-4.mp3",
+    "text": "Yay Dalgaları ve Yansıma. Gerilmiş bir yayda atmanın yayılma süratini, sabit ve serbest uçtan yansıma kurallarını ve ince-kalın yay eklemindeki iletim-yansıma davranışını analiz eder. Germe kuvveti F ve birim uzunluk kütlesi mü olan yaylarda oluşturulan bir atmanın sabit duvar, serbest halka veya farklı kalınlıktaki ikinci yaya ulaştığında nasıl davrandığını incelemek. Deneyde şunu gözlemleyebilirsiniz: Önce \"Sabit Uç (Ters)\" seçerek baş yukarı gelen atmanın sabit duvardan baş aşağı (ters dönerek) yansıdığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.10.4.4-ortam",
+    "title": "Ses ve Işık Farklı Ortamlarda",
+    "slug": "fiz-10-4-4-ortam",
+    "file": "fiz-10-4-4-ortam.mp3",
+    "text": "Ses ve Işık Farklı Ortamlarda. Ses ve ışığın yayılma süratinin ortama göre nasıl değiştiğini eşit uzaklıktaki iki alıcı yardımıyla karşılaştırır. Aynı sinyali eşzamanlı olarak iki farklı ortamdan gönderip 10 m uzaklıktaki alıcılara geliş zamanlarını karşılaştırın. Deneyde şunu gözlemleyebilirsiniz: İki ortam seçin. Aynı dalganın hangi alıcıya önce ulaşacağını tahmin edin."
+  },
+  {
+    "code": "FİZ.10.4.4-girisim",
+    "title": "Yay Atmalarının Girişimi",
+    "slug": "fiz-10-4-4-girisim",
+    "file": "fiz-10-4-4-girisim.mp3",
+    "text": "Yay Atmalarının Girişimi. Zıt yönlerde ilerleyen iki yay atmasının karşılaştığında anlık genliklerinin üst üste binerek yapıcı veya yıkıcı girişim oluşturduğunu, karşılaşma sonrasında ise birbirlerini bozmadan yollarına devam ettiklerini açıklar. Gergin bir yay üzerinde karşılıklı ilerleyen iki atmanın çakışma anı ve parçacık hız vektörlerinin incelenmesi. Deneyde şunu gözlemleyebilirsiniz: Her iki atmayı Baş Yukarı seçerek orta noktada karşılaştıklarında bileşke genliğin anlık olarak güçlenmesini izle."
+  },
+  {
+    "code": "FİZ.10.4.5",
+    "title": "Su Dalgalarında Yansıma ve Kırılma",
+    "slug": "fiz-10-4-5",
+    "file": "fiz-10-4-5.mp3",
+    "text": "Su Dalgalarında Yansıma ve Kırılma. Su dalgalarında düz engelden yansıma ile farklı derinlikler arasında kırılmayı karşılaştırır. Dalga leğenine düz engel yerleştirerek yansımayı, derinlik farkı oluşturarak kırılmayı inceleyin. Deneyde şunu gözlemleyebilirsiniz: Düz engel seçeneğinde gelme açısını değiştirin ve yansıma açısını kaydedin."
+  },
+  {
+    "code": "FİZ.10.4.6",
+    "title": "Bina Rezonansı ve İzolatör",
+    "slug": "fiz-10-4-6",
+    "file": "fiz-10-4-6.mp3",
+    "text": "Bina Rezonansı ve İzolatör. Deprem dalgalarının frekansı ile yapıların doğal salınım frekansı çakıştığında oluşan rezonansı ve sismik taban izolatörlerinin sönümleyici etkisini analiz eder. Sismik sarsma tablası üzerine yerleştirilmiş kısa (2 kat), orta (5 kat) ve yüksek (9 kat) üç binanın zemin frekansına verdiği rezonans tepkisini ve taban izolatörünün koruyucu etkisini test etmek. Deneyde şunu gözlemleyebilirsiniz: Zemin frekansını (f_zemin) 0.5 Hz’den 4.0 Hz’ye doğru yavaşça tarayın."
+  },
+  {
+    "code": "FİZ.10.4.6-ses",
+    "title": "Ses Dalgaları ve Rezonans",
+    "slug": "fiz-10-4-6-ses",
+    "file": "fiz-10-4-6-ses.mp3",
+    "text": "Ses Dalgaları ve Rezonans. Sesin yüksekliğini frekansla, şiddetini genlikle, tınısını ise kaynağa özgü dalga biçimiyle ilişkilendirir; iki diyapazon arasındaki rezonans olayının frekans eşleşmesine bağlılığını analiz eder. Farklı müzik aletlerinin osiloskop dalga biçimlerinin karşılaştırılması ve iki diyapazon arasında rezonans deneyi. Deneyde şunu gözlemleyebilirsiniz: Osiloskop ve Tını modunda frekansı ve genliği değiştirerek dalga sıklığı (yükseklik) ile dalga yüksekliği (şiddet) arasındaki farkı gözlemle."
+  },
+  {
+    "code": "FİZ.10.4.7",
+    "title": "Deprem Dalgaları ve Sismograf",
+    "slug": "fiz-10-4-7",
+    "file": "fiz-10-4-7.mp3",
+    "text": "Deprem Dalgaları ve Sismograf. Deprem odağından (hiposantr) yayılan boyuna P ve enine S dalgalarının sürat farkını kullanarak sismograf kaydındaki delta t süresinden deprem uzaklığını hesaplar. Bir fay hattında meydana gelen kırılma sonrası hızlı P dalgası ile yıkıcı S dalgasının sismoloji istasyonuna varış zaman farkından odak uzaklığını belirlemek. Deneyde şunu gözlemleyebilirsiniz: Merkez üssü uzaklığı (d) ve odak derinliğini (h) ayarlayarak fay kırılmasını ve dairesel P/S dalga cephelerinin yayılımını izleyin."
+  },
+  {
+    "code": "FİZ.11.1.1",
+    "title": "Serbest Düşme",
+    "slug": "fiz-11-1-1",
+    "file": "fiz-11-1-1.mp3",
+    "text": "Serbest Düşme. Hava direncinin ihmal edildiği ortamda serbest düşen cismin hareketini yer çekimi ivmesi (g) ve fotokapı zaman ölçümleriyle analiz eder. Galileo’nun Pisa Kulesi deneyini modern lazer fotokapı sensörleriyle tekrarlayarak düşme yüksekliği ile geçen zamanın karesi arasındaki ilişkiyi ve yer çekimi ivmesini deneysel olarak keşfetmek. Deneyde şunu gözlemleyebilirsiniz: Bırakma yüksekliğini (H) ve iki lazer fotokapı sensörünün konumlarını (h_1, h_2) ayarlayın."
+  },
+  {
+    "code": "FİZ.11.1.1-vakum",
+    "title": "Vakumda Serbest Düşme",
+    "slug": "fiz-11-1-1-vakum",
+    "file": "fiz-11-1-1-vakum.mp3",
+    "text": "Vakumda Serbest Düşme. Hava direnci yokken farklı kütleli cisimlerin aynı yerçekimi ivmesiyle düştüğünü ve farklı gezegenlerde düşüş süresinin değiştiğini kavrar. Vakumlanmış cam tüpte tüy ile demir bilyenin serbest düşme karşılaştırması ve fotokapı zaman ölçümü. Deneyde şunu gözlemleyebilirsiniz: Tüp ortamını \"Hava Dolu\" seçerek demir bilyenin tüyden çok daha önce tabana ulaştığını gözlemle."
+  },
+  {
+    "code": "FİZ.11.1.2",
+    "title": "Yer Çekimi İvmesi Ölçümü",
+    "slug": "fiz-11-1-2",
+    "file": "fiz-11-1-2.mp3",
+    "text": "Yer Çekimi İvmesi Ölçümü. Serbest düşen cismin fotokapılardan geçiş sürelerini ölçerek yer çekimi ivmesini (g) h - t^2 grafiğinin eğiminden deneysel olarak tayin eder. Dikey bir deney kulesine yerleştirilen 4 lazer fotokapı sensörüyle düşme mesafesi ile zamanın karesi arasındaki doğrusal ilişkiyi kanıtlamak. Deneyde şunu gözlemleyebilirsiniz: Kule yüksekliğini (H) ve yer çekimi ortamını (g) seçerek metal kürenin serbest düşüşünü izleyin."
+  },
+  {
+    "code": "FİZ.11.1.2-düşey",
+    "title": "Düşey Atış",
+    "slug": "fiz-11-1-2-dusey",
+    "file": "fiz-11-1-2-dusey.mp3",
+    "text": "Düşey Atış. Yalnızca yer çekimi etkisinde düşey doğrultuda hareket eden cisimlerin ilk hızlarına göre konum ve hız değişimlerini karşılaştırır. Kulede ilk hızı yukarı yönlü, sıfır ve aşağı yönlü olan cisimlerin konum, hız ve ivmelerini gözlemleyin. Deneyde şunu gözlemleyebilirsiniz: Yukarı yönü pozitif kabul edin. İlk hız pozitifken tepe noktasında hız sıfır olmasına rağmen ivmenin aşağı yönlü kaldığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.11.1.3",
+    "title": "Yatay Atış (İki Boyutta Sabit İvmeli Hareket)",
+    "slug": "fiz-11-1-3",
+    "file": "fiz-11-1-3.mp3",
+    "text": "Yatay Atış (İki Boyutta Sabit İvmeli Hareket). Yalnızca yer çekimi etkisindeki hareketi yatayda sabit hızlı ve düşeyde sabit ivmeli hareketin bileşimi olarak modeller. Aynı yükseklikten biri yatay ilk hızla harekete başlayan (A), diğeri serbest bırakılan (B) iki kürenin düşey konumlarını ve yere ulaşma zamanlarını karşılaştırın. Deneyde şunu gözlemleyebilirsiniz: İlk yatay hızı (v_0x) değiştirerek A küresinin menzilinin (R) arttığını, ancak B küresiyle yere çarpma anının değişmediğini gözlemleyin."
+  },
+  {
+    "code": "FİZ.11.1.3-eğik",
+    "title": "Eğik Atış",
+    "slug": "fiz-11-1-3-egik",
+    "file": "fiz-11-1-3-egik.mp3",
+    "text": "Eğik Atış. Yalnızca yer çekimi etkisiyle gerçekleşen iki boyutlu hareketin yatay ve düşey bileşenlerini karşılaştırır. Balistik fırlatıcı, su fıskiyeleri ve spor toplarının havadaki parabolik yörüngesi. Deneyde şunu gözlemleyebilirsiniz: İlk hızı ve fırlatma açısını değiştirerek menzil ve maksimum yüksekliğin nasıl değiştiğini gözlemle."
+  },
+  {
+    "code": "FİZ.11.1.4",
+    "title": "Değiştirilmiş Atwood Düzeneği",
+    "slug": "fiz-11-1-4",
+    "file": "fiz-11-1-4.mp3",
+    "text": "Değiştirilmiş Atwood Düzeneği. Birbirine iple bağlı kütlelerden oluşan sistemde sürtünme, ivme ve ip gerilmesini Newton'un II. Yasası ile belirler. Yatay laboratuvar masası üzerindeki dinamik blok, sürtünmesiz makara ve asılı ağırlık düzeneği. Deneyde şunu gözlemleyebilirsiniz: Asılı kütleyi (m₂) yavaşça artırarak statik sürtünme eşiğinin aşıldığı anı yakala."
+  },
+  {
+    "code": "FİZ.11.1.5",
+    "title": "Eğik Düzlem ve Kuvvet Şeması",
+    "slug": "fiz-11-1-5",
+    "file": "fiz-11-1-5.mp3",
+    "text": "Eğik Düzlem ve Kuvvet Şeması. Eğik düzlem üzerindeki cismin ağırlığını bileşenlerine ayırarak normal kuvvet, sürtünme ve ivmeyi analiz eder. Rampa üzerindeki yük kasasının kayma eşiği ve serbest cisim diyagramı analizi. Deneyde şunu gözlemleyebilirsiniz: Eğim açısı α'yı yavaşça artırarak ağırlığın yüzeye paralel bileşeninin nasıl büyüdüğünü gözlemle."
+  },
+  {
+    "code": "FİZ.11.1.5-asansor",
+    "title": "Asansörde Dinamometre",
+    "slug": "fiz-11-1-5-asansor",
+    "file": "fiz-11-1-5-asansor.mp3",
+    "text": "Asansörde Dinamometre. İvmelenen bir asansör kabininde baskülün ve yaylı dinamometrenin gösterdiği görünür ağırlığın ivme yönüne ve büyüklüğüne göre nasıl değiştiğini analiz eder. Yukarı veya aşağı yönde hızlanan, yavaşlayan, sabit hızlı ve serbest düşen asansör kabininde ağırlık ölçümü. Deneyde şunu gözlemleyebilirsiniz: Önayarları kullanarak kabinin yukarı hızlandığı ve yukarı yavaşladığı durumlarda baskül ile dinamometre okumalarını karşılaştır."
+  },
+  {
+    "code": "FİZ.11.1.6",
+    "title": "Statik ve Kinetik Sürtünme",
+    "slug": "fiz-11-1-6",
+    "file": "fiz-11-1-6.mp3",
+    "text": "Statik ve Kinetik Sürtünme. Uygulanan kuvvet arttıkça statik sürtünme kuvvetinin eşik değere kadar arttığını, hareket başlayınca sabit kinetik sürtünmeye düştüğünü ve sürtünme kuvvetinin temas yüzey alanından bağımsız olduğunu analiz eder. Yatay düzlemde dinamometre ile çekilen kızağın harekete geçme eşiği, kayma sürtünmesi ve geniş/dar temas yüzeyi karşılaştırması. Deneyde şunu gözlemleyebilirsiniz: Uygulanan kuvveti (F) 0 N'dan başlayarak yavaşça artır ve statik eşik aşılmadıkça kızağın hareketsiz kalarak statik sürtünmenin uygulanan kuvvete eşit olduğunu gözlemle."
+  },
+  {
+    "code": "FİZ.11.1.8",
+    "title": "Limit Hız ve Hava Direnci",
+    "slug": "fiz-11-1-8",
+    "file": "fiz-11-1-8.mp3",
+    "text": "Limit Hız ve Hava Direnci. Hava direnci etkisinde düşen cismin hızı arttıkça sürüklenme kuvvetinin ağırlığa eşitlenip limit hıza ulaştığını analiz eder. Düşey rüzgar tünelinde paraşütçü veya aerodinamik kapsülün limit hız dengesi. Deneyde şunu gözlemleyebilirsiniz: Zaman ilerledikçe düşüş hızının arttığını, buna bağlı olarak yukarı yönlü hava direnci kuvvetinin hızla büyüyüp cismin ağırlığını dengelediğini gözlemle."
+  },
+  {
+    "code": "FİZ.11.1.9",
+    "title": "Çembersel Hareket ve İp Kopması",
+    "slug": "fiz-11-1-9",
+    "file": "fiz-11-1-9.mp3",
+    "text": "Çembersel Hareket ve İp Kopması. Döner tabladaki diskin ve eğimli virajdaki aracın yörüngelerini karşılaştırır. Hız vektörünün her iki yörüngeye de teğet olduğunu, ip koptuğunda diskin aynı doğrultuda hareket ettiğini açıklar. Yatay döner tabla üzerinde iple bağlı diskin çembersel hareketi ve ipin kesilmesi deneyi. Deneyde şunu gözlemleyebilirsiniz: Açısal hızı ve yarıçapı değiştirerek merkezcil kuvvetin nasıl arttığını gözlemle."
+  },
+  {
+    "code": "FİZ.11.1.11-konik",
+    "title": "Konik Sarkaç",
+    "slug": "fiz-11-1-11-konik",
+    "file": "fiz-11-1-11-konik.mp3",
+    "text": "Konik Sarkaç. Konik sarkaçta ip gerilmesinin düşey bileşeninin ağırlığı dengelediğini, yatay bileşeninin ise merkezcil kuvveti sağladığını analiz eder; açısal hız arttıkça koni açısının büyüdüğünü açıklar. Tavana asılı bir kütlenin yatay düzlemde çembersel yörünge çizerek koni oluşturması. Deneyde şunu gözlemleyebilirsiniz: Açısal hızı artırarak sarkaç ipinin düşeyle yaptığı açının nasıl büyüdüğünü gözlemle."
+  },
+  {
+    "code": "FİZ.11.1.11-silindir",
+    "title": "Döner Silindir",
+    "slug": "fiz-11-1-11-silindir",
+    "file": "fiz-11-1-11-silindir.mp3",
+    "text": "Döner Silindir. Döner silindirin iç duvarındaki cismin düşmemesi için merkeze yönelik normal kuvvetin oluşturduğu statik sürtünmenin ağırlığı dengelemesi gerektiğini açıklar. Tabanı açılan lunapark döner silindirinde (rotor) cismin duvarda kaymadan kalması. Deneyde şunu gözlemleyebilirsiniz: Açısal hızı kritik değerin üzerinde tutarak silindir duvarının uyguladığı normal kuvveti ve yukarı yönlü sürtünmeyi gözlemle."
+  },
+  {
+    "code": "FİZ.11.1.10",
+    "title": "Eğimli Viraj ve Merkezcil Kuvvet",
+    "slug": "fiz-11-1-10",
+    "file": "fiz-11-1-10.mp3",
+    "text": "Eğimli Viraj ve Merkezcil Kuvvet. Eğimli virajda merkezcil kuvvetin normal kuvvetin yatay bileşeni ve sürtünme kuvveti tarafından nasıl sağlandığını analiz eder. Eğimli bisiklet velodromu ve otoyol virajlarında sürtünmesiz ideal hız ile güvenli hız aralığı. Deneyde şunu gözlemleyebilirsiniz: Sürtünme katsayısını sıfır yapıp araç hızını ideal viraj hızına getirerek merkezcil kuvvetin yalnızca normal kuvvetin yatay bileşeni tarafından sağlandığını gözlemle."
+  },
+  {
+    "code": "FİZ.11.1.11-yatay",
+    "title": "Yatay Viraj",
+    "slug": "fiz-11-1-11-yatay",
+    "file": "fiz-11-1-11-yatay.mp3",
+    "text": "Yatay Viraj. Yatay düzlemdeki virajda aracın güvenle dönebilmesi için gerekli merkezcil kuvveti statik sürtünme kuvvetinin sağladığını analiz eder; yol koşulu, yarıçap ve sürat arasındaki ilişkiyi açıklar. Kuru, ıslak ve buzlu yatay virajda aracın savrulma sınırının belirlenmesi. Deneyde şunu gözlemleyebilirsiniz: Kuru asfalt önayarında aracın çembersel yörüngede kalmasını sağlayan merkezcil sürtünme kuvvetini gözlemle."
+  },
+  {
+    "code": "FİZ.11.2.1",
+    "title": "Coulomb Yasası ve Yükler",
+    "slug": "fiz-11-2-1",
+    "file": "fiz-11-2-1.mp3",
+    "text": "Coulomb Yasası ve Yükler. İki noktasal yük arasındaki elektrostatik kuvvetin yük büyüklükleri ve uzaklığın karesi ile ilişkisini belirler. Sürüklenebilir noktasal yükler arasındaki etki-tepki (Coulomb) kuvvet çifti. Deneyde şunu gözlemleyebilirsiniz: q₁ ve q₂ yüklerini ekranda sürükleyerek aralarındaki uzaklığı (d) iki katına çıkar ve kuvvetin 1/4 oranında azaldığını doğrula."
+  },
+  {
+    "code": "FİZ.11.2.2",
+    "title": "Bileşke Elektrik Alanı (2B)",
+    "slug": "fiz-11-2-2",
+    "file": "fiz-11-2-2.mp3",
+    "text": "Bileşke Elektrik Alanı (2B). Birden fazla noktasal yükün uzayda oluşturduğu bileşke elektrik alanı üst üste binme ilkesiyle belirler. Elektrik dipolü ve eş işaretli yük çiftinin 2B alan dağılımı ve sürüklenebilir ölçüm ucu. Deneyde şunu gözlemleyebilirsiniz: Sarı ölçüm ucunu (P) alan içinde sürükleyerek her bir yükün oluşturduğu elektrik alan bileşenlerinin vektörel olarak nasıl birleştiğini gözlemle."
+  },
+  {
+    "code": "FİZ.11.2.3",
+    "title": "Faraday Kafesi ve Zırhlama",
+    "slug": "fiz-11-2-3",
+    "file": "fiz-11-2-3.mp3",
+    "text": "Faraday Kafesi ve Zırhlama. Dış elektrik alan içine konulan kapalı iletken kabuğun serbest yüklerinin yeniden dağılarak iç bölgede elektrik alanı sıfırladığını açıklar. Kapalı metal muhafaza, hassas ölçüm cihazlarını dış elektrik alanlardan koruyabilir. MR odasının radyo frekansı zırhı ve uçak gövdesinin yıldırım koruması benzer bir iletken kabuk kullanır. Deneyde şunu gözlemleyebilirsiniz: Kafesli ve kafessiz ölçümleri aynı dış alanla kaydedin. Kapalı kafesin dış yüzeyindeki yük işaretlerinin alan yönüyle ilişkisini açıklayın."
+  },
+  {
+    "code": "FİZ.11.2.4",
+    "title": "Mıknatıs ve Manyetik Alan",
+    "slug": "fiz-11-2-4",
+    "file": "fiz-11-2-4.mp3",
+    "text": "Mıknatıs ve Manyetik Alan. İki çubuk mıknatıs arasındaki çekme-itme etkileşimini, manyetik alan çizgilerinin N'den S'ye yönelimini ve pusula sapmasını analiz eder. İki çubuk mıknatısın zıt (N-S) ve aynı (N-N) kutup yerleşimleri ile pusula matrisi. Deneyde şunu gözlemleyebilirsiniz: Kutup düzenini \"Zıt Kutuplar (Çekme)\" seçerek alan çizgilerinin bir mıknatısın N kutbundan diğerinin S kutbuna birleştiğini gözlemle."
+  },
+  {
+    "code": "FİZ.11.2.5",
+    "title": "Düz Telin Manyetik Alanı",
+    "slug": "fiz-11-2-5",
+    "file": "fiz-11-2-5.mp3",
+    "text": "Düz Telin Manyetik Alanı. Uzun düz telden geçen akımın oluşturduğu manyetik alanın yönünü ve büyüklüğünü etkileyen değişkenleri analiz eder. Sayfa düzlemine dik akım taşıyan bakır tel çevresindeki dairesel alan çizgileri ve pusula sapması. Deneyde şunu gözlemleyebilirsiniz: Pusula göstergesini tel etrafında farklı konumlara sürükleyerek iğnenin her noktada çembere teğet yöneldiğini gözlemle."
+  },
+  {
+    "code": "FİZ.11.2.6",
+    "title": "Akım Makarası Manyetik Alanı",
+    "slug": "fiz-11-2-6",
+    "file": "fiz-11-2-6.mp3",
+    "text": "Akım Makarası Manyetik Alanı. Üzerinden akım geçen bobinin (selenoid) merkez ekseninde oluşturduğu manyetik alanın yönünü ve büyüklüğünü akım, sarım sayısı ve makara uzunluğuna bağlı olarak deneyle inceler. Laboratuvar akım makarasının içinde oluşan düzgün manyetik alan çizgilerini ve akım yönüne göre kutup değişimini inceleyin. Deneyde şunu gözlemleyebilirsiniz: Akımı pozitif ve negatif değerlere kaydırarak iç manyetik alan yönünün ve N-S kutuplarının nasıl tersine döndüğünü gözlemleyin."
+  },
+  {
+    "code": "FİZ.11.2.7",
+    "title": "Elektromıknatısların Kullanım Alanları",
+    "slug": "fiz-11-2-7",
+    "file": "fiz-11-2-7.mp3",
+    "text": "Elektromıknatısların Kullanım Alanları. Elektromıknatısların kullanım alanlarına ilişkin kaynak bulur, bilgiyi doğrular ve kaydeder. Bir hurda vinci demir parçalarını tutar ve bırakır. Elektromekanik rölede ise bobin, yaylı bir hareketli parçayı çekerek başka bir devrenin kontağını kapatır. Deneyde şunu gözlemleyebilirsiniz: Vinç ile röle örneklerinden biri hakkında bir araştırma sorusu yazın. Kullanım amacını açıklayan bir ders kaynağı ve bir teknik kaynak seçin."
+  },
+  {
+    "code": "FİZ.11.2.8",
+    "title": "Akım Geçen Tele Manyetik Kuvvet",
+    "slug": "fiz-11-2-8",
+    "file": "fiz-11-2-8.mp3",
+    "text": "Akım Geçen Tele Manyetik Kuvvet. Düzgün manyetik alanda akım geçen düz iletken tele etki eden manyetik kuvvetin yönünü ve büyüklüğünü akım, manyetik alan, tel uzunluğu ve açıya bağlı olarak deneyle belirler. Mıknatıs kutupları arasına gerilen bakır iletken tel üzerinden akım geçirildiğinde telin yana sapmasını ve manyetik ray düzeneğindeki kuvveti inceleyin. Deneyde şunu gözlemleyebilirsiniz: Tel açısını 90 derece (manyetik alana dik) konumunda tutarak akım şiddetini, tel uzunluğunu ve manyetik alanı sırayla değiştirin; kuvvet göstergesini tabloya kaydedin."
+  },
+  {
+    "code": "FİZ.11.2.8-paralel",
+    "title": "Paralel Teller Arası Manyetik Kuvvet",
+    "slug": "fiz-11-2-8-paralel",
+    "file": "fiz-11-2-8-paralel.mp3",
+    "text": "Paralel Teller Arası Manyetik Kuvvet. Aynı yönlü akım taşıyan paralel tellerin birbirini çektiğini, zıt yönlü akım taşıyanların ise ittiğini ve kuvvetin akım şiddetleri ile tel uzaklığına bağlılığını analiz eder. Laboratuvar baralarına bağlı iki paralel iletken telin oluşturduğu manyetik alanlar ve karşılıklı etkileşimi. Deneyde şunu gözlemleyebilirsiniz: Aynı yönlü akım önayarında 1. telin 2. tel bölgesinde oluşturduğu manyetik alan yönünü ve tellerin içe doğru bükülmesini incele."
+  },
+  {
+    "code": "FİZ.11.2.9",
+    "title": "Manyetik Alanda Motor Torku",
+    "slug": "fiz-11-2-9",
+    "file": "fiz-11-2-9.mp3",
+    "text": "Manyetik Alanda Motor Torku. Düzgün manyetik alan içinde üzerinden akım geçen iletken çerçevenin kenarlarına etki eden zıt yönlü manyetik kuvvet çiftinin dönme etkisini ve komütatörün sürekli dönüşteki rolünü analiz eder. Elektrik motorlarında sabit mıknatıs kutupları arasına yerleştirilen akım taşıyan dikdörtgen çerçeve, karşılıklı kenarlara etki eden kuvvet çiftiyle döner ve yarım halka komütatör sayesinde aynı yönde dönmeyi sürdürür. Deneyde şunu gözlemleyebilirsiniz: Komütatörlü modda 3B sahneyi döndürerek çerçevenin iki yan kenarına etki eden zıt yönlü manyetik kuvvet çiftini ve sürekli dönme hareketini gözl"
+  },
+  {
+    "code": "FİZ.11.2.10",
+    "title": "Manyetik Akı ve Yüzey Açısı",
+    "slug": "fiz-11-2-10",
+    "file": "fiz-11-2-10.mp3",
+    "text": "Manyetik Akı ve Yüzey Açısı. Düzgün manyetik alan içindeki iletken çerçevenin yüzeyinden geçen manyetik alan çizgi sayısının alan büyüklüğü, manyetik alan şiddeti ve çerçeve açısına bağlılığını inceleyerek manyetik akı kavramını çıkarır. Mıknatıs kutupları arasına yerleştirilen tel çerçeveyi döndürerek yüzeyi delen manyetik alan çizgi sayısının ve Weber cinsinden akı ölçümünün nasıl değiştiğini keşfedin. Deneyde şunu gözlemleyebilirsiniz: Çerçeve tutamacını sürükleyerek normal vektörü manyetik alana paralel (0 derece), eğik (60 derece) ve dik (90 derece) konumlara getirin; çerçeve içinden geçen parlak alan çizgi "
+  },
+  {
+    "code": "FİZ.11.2.11",
+    "title": "Faraday ve Lenz İndüksiyonu",
+    "slug": "fiz-11-2-11",
+    "file": "fiz-11-2-11.mp3",
+    "text": "Faraday ve Lenz İndüksiyonu. Manyetik akı değişim hızının indüksiyon emk'sini oluşturduğunu ve Lenz Yasası gereği indüklenen akımın harekete karşı koyduğunu açıklar. Bobin içine yaklaşıp uzaklaşan mıknatısın galvanometre ibresini saptırması ve manyetik frenleme kuvveti. Deneyde şunu gözlemleyebilirsiniz: Mıknatıs hızını (v) pozitif yaparak mıknatısın bobine yaklaşırken oluşturduğu indüksiyon gerilimini (ε) ve ters yönlü F_Lenz kuvvetini gözlemle."
+  },
+  {
+    "code": "FİZ.11.2.11-ray",
+    "title": "Manyetik Alanda Kayan Çubuk",
+    "slug": "fiz-11-2-11-ray",
+    "file": "fiz-11-2-11-ray.mp3",
+    "text": "Manyetik Alanda Kayan Çubuk. Düzgün manyetik alanda raylar üzerinde kayan iletken çubukta oluşan indüksiyon gerilimini, lamba parlaklığını ve harekete karşı koyan Lenz frenleme kuvvetini analiz eder. U biçimli iletken raylar, akkor lamba ve düzgün manyetik alan içinde kayan iletken çubuk düzeneği. Deneyde şunu gözlemleyebilirsiniz: Sabit hız modunda çubuğun süratini ve manyetik alan şiddetini artırarak lamba parlaklığının ve indüksiyon geriliminin nasıl değiştiğini gözlemle."
+  },
+  {
+    "code": "FİZ.11.2.12",
+    "title": "Alternatör ve Sinüs Dalgası",
+    "slug": "fiz-11-2-12",
+    "file": "fiz-11-2-12.mp3",
+    "text": "Alternatör ve Sinüs Dalgası. Düzgün manyetik alanda sabit açısal hızla dönen bobinin sinüzoidal alternatif gerilim ürettiğini modeller. Santral alternatörlerinde mekanik dönme enerjisinin alternatif akıma dönüşümü. Deneyde şunu gözlemleyebilirsiniz: Bobin dönerken sağdaki sinüzoidal ε(t) dalgasının bobin açısıyla eşzamanlı olarak pozitif ve negatif tepe yaptığını gözlemle."
+  },
+  {
+    "code": "FİZ.11.2.13",
+    "title": "İdeal Transformatör",
+    "slug": "fiz-11-2-13",
+    "file": "fiz-11-2-13.mp3",
+    "text": "İdeal Transformatör. Giriş ve çıkış sargılarının sarım sayılarını değiştirerek gerilim ve akım ölçümlerini karşılaştırır. Gözlemlerinden transformatörlerin nerede ve neden kullanıldığını açıklar. Şehir şebekesinde gerilimi yükselten ve ev aletlerinde düşüren lamine demir çekirdekli transformatör. Deneyde şunu gözlemleyebilirsiniz: Giriş gerilimi ve yük direnci aynı kalsın. Çıkış sarım sayısını girişinkinden az, eşit ve çok olacak şekilde ayarlayın. Her durumda ölçüm alın."
+  },
+  {
+    "code": "FİZ.11.2.13-iletim",
+    "title": "Elektrik İletim Hattı ve Transformatör",
+    "slug": "fiz-11-2-13-iletim",
+    "file": "fiz-11-2-13-iletim.mp3",
+    "text": "Elektrik İletim Hattı ve Transformatör. Elektrik enerjisinin santralden şehirlere iletilirken yükseltici transformatörle gerilimin neden artırıldığını ve bu sayede hattaki akım ile ısı kaybının nasıl azaltıldığını analiz eder. Santral, yükseltici transformatör, yüksek gerilim direkleri, alçaltıcı transformatör ve şehir şebekesi hattı. Deneyde şunu gözlemleyebilirsiniz: Önce \"Düşük Gerilim\" önayarını seçerek iletim kablolarının aşırı ısındığını ve şehir ışıklarının sönük kaldığını gözlemle."
+  },
+  {
+    "code": "FİZ.11.3.1",
+    "title": "Işık Akısı ve Aydınlanma",
+    "slug": "fiz-11-3-1",
+    "file": "fiz-11-3-1.mp3",
+    "text": "Işık Akısı ve Aydınlanma. Noktasal ışık kaynağının toplam ışık akısı ve perde üzerindeki aydınlanma şiddeti arasındaki ilişkileri analiz eder. Optik ray üzerinde hareket ettirilen fotometre perdesiyle mesafe ve yüzey açısına bağlı lüks (lx) ölçümü. Deneyde şunu gözlemleyebilirsiniz: Perde uzaklığını (d) 1.0 m'den 2.0 m'ye çıkararak aydınlanma şiddetinin (E) 1/4 oranında azaldığını doğrula."
+  },
+  {
+    "code": "FİZ.11.3.2",
+    "title": "Düzlem Aynada Yansıma",
+    "slug": "fiz-11-3-2",
+    "file": "fiz-11-3-2.mp3",
+    "text": "Düzlem Aynada Yansıma. Düzlem aynada yansıma yasasını ve sanal görüntünün simetrik oluşumunu ışın diyagramıyla açıklar. Lazer kaynağıyla yansıma açısı ölçümü ve düzlem ayna arkasında eşit uzaklıkta düz sanal görüntü oluşumu. Deneyde şunu gözlemleyebilirsiniz: Ekran seçici üzerinden \"1. Yansıma Yasası\" veya \"2. Görüntü Oluşumu\" modlarından birini seçerek deneye başlayın."
+  },
+  {
+    "code": "FİZ.11.3.4",
+    "title": "Küresel Aynalar ve Görüntü",
+    "slug": "fiz-11-3-4",
+    "file": "fiz-11-3-4.mp3",
+    "text": "Küresel Aynalar ve Görüntü. Çukur ve tümsek aynaların tepe noktası, odak noktası ve merkezini ışın gözlemleriyle belirler; özel ışınlar ve görüntü oluşumunu analiz eder. Lazer ışınıyla çukur ve tümsek aynanın temel noktalarını (T, F, M) keşfetme; teleskop, makyaj ve araç yan aynalarında görüntü deneyi. Deneyde şunu gözlemleyebilirsiniz: \"1. Nokta Keşfi\" ekranında lazeri asal eksene paralel tutup yansıyan ışının (veya uzantısının) ekseni kestiği yere F? işaretçisini sürükleyin."
+  },
+  {
+    "code": "FİZ.11.3.5",
+    "title": "Snell Yasası ve Tam Yansıma",
+    "slug": "fiz-11-3-5",
+    "file": "fiz-11-3-5.mp3",
+    "text": "Snell Yasası ve Tam Yansıma. Işığın farklı kırıcılık indisli ortamlardan geçişinde kırılma davranışını ve tam yansıma sınır açısını belirler. Hartl optik diski, fiber optik kablolar ve prizmalarda tam iç yansıma olayı. Deneyde şunu gözlemleyebilirsiniz: Hava (1.00) → Cam (1.50) geçişinde ışının normale yaklaşarak kırıldığını gözlemle."
+  },
+  {
+    "code": "FİZ.11.3.6",
+    "title": "Görünür Derinlik ve Kırılma",
+    "slug": "fiz-11-3-6",
+    "file": "fiz-11-3-6.mp3",
+    "text": "Görünür Derinlik ve Kırılma. Görünür derinliğin cisim ortamı ile gözlemci ortamının kırılma indislerine nasıl bağlı olduğunu ışın diyagramıyla açıklar. Havuz tabanındaki madeni paranın veya su altındaki balığın olduğundan daha sığ görünmesi. Deneyde şunu gözlemleyebilirsiniz: Alt ortam su iken kırılan ışınları ve kesikli geriye uzantıları inceleyin. Bu uzantıların gösterdiği görüntü konumunu cismin gerçek konumuyla karşılaştırın."
+  },
+  {
+    "code": "FİZ.11.3.7",
+    "title": "Fiber Optik Kablo ve Tam Yansıma",
+    "slug": "fiz-11-3-7",
+    "file": "fiz-11-3-7.mp3",
+    "text": "Fiber Optik Kablo ve Tam Yansıma. Fiberin yapısını, tam yansımanın gerçekleşme koşullarını ve ışığın bu yolla nasıl yönlendirildiğini araştırır. Yüksek hızlı fiber optik internet kablolarında ve tıbbi endoskoplarda lazer sinyali iletimi. Deneyde şunu gözlemleyebilirsiniz: Tam yansıma ve sinyal kaçağı ön ayarlarını karşılaştırın. Hangi katmanların arasında kırılma veya tam yansıma oluştuğunu kaydedin."
+  },
+  {
+    "code": "FİZ.11.3.8",
+    "title": "Prizmalarda Işın Yolu ve Renkler",
+    "slug": "fiz-11-3-8",
+    "file": "fiz-11-3-8.mp3",
+    "text": "Prizmalarda Işın Yolu ve Renkler. Tek renkli ışının tek ve birleşik prizmalarda kırılma ve tam yansıma yolunu, beyaz ışığın ise cam prizmada renklere ayrılmasını ve ters ikinci prizma ile yeniden birleşmesini analiz eder. Tek veya birleşik cam prizmalarda ışın yolu izleme ile taç cam, flint cam ve elmas prizmalarda beyaz ışığın tayf renklerine ayrılması. Deneyde şunu gözlemleyebilirsiniz: Birinci ekranda tek, aynı yönlü ve ters yönlü iki prizma düzeneklerinde ışının kırılma ve tam yansıma yollarını karşılaştırın."
+  },
+  {
+    "code": "FİZ.11.3.9",
+    "title": "Mercekler ve Görüntü",
+    "slug": "fiz-11-3-9",
+    "file": "fiz-11-3-9.mp3",
+    "text": "Mercekler ve Görüntü. İnce ve kalın kenarlı merceklerin optik merkezini ve odak noktasını ışın gözlemleriyle belirler; özel ışınlar ve görüntü oluşumunu deneyle analiz eder. Lazer ışınıyla merceğin optik merkezi (O) ve odak noktasını (F) keşfetme; fotoğraf makinesi objektifi, büyüteç ve miyop gözlüğü görüntü deneyi. Deneyde şunu gözlemleyebilirsiniz: \"1. Nokta Keşfi\" ekranında lazeri merceğin ortasından kırılmadan geçecek şekilde hizalayıp optik merkez (O?) işaretçisini yerleştirin."
+  },
+  {
+    "code": "FİZ.11.3.10-goz",
+    "title": "Göz Kusurları ve Mercekler",
+    "slug": "fiz-11-3-10-goz",
+    "file": "fiz-11-3-10-goz.mp3",
+    "text": "Göz Kusurları ve Mercekler. Miyop ve hipermetrop göz kusurlarında ışınların retinaya göre nerede odaklandığını analiz eder; uygun kalın kenarlı veya ince kenarlı gözlük merceği seçerek görüntüyü retina üzerine odaklar. İnsan gözünün anatomik kesitinde kornea, göz merceği, retina ve düzeltici gözlük merceğinin ışın yolu. Deneyde şunu gözlemleyebilirsiniz: Miyop (Düzeltilmemiş) önayarında uzaktaki cisimden gelen ışınların retinanın önünde odaklandığını gözlemle."
+  },
+  {
+    "code": "FİZ.12.1.1",
+    "title": "Tork ve Dönme Dengesi",
+    "slug": "fiz-12-1-1",
+    "file": "fiz-12-1-1.mp3",
+    "text": "Tork ve Dönme Dengesi. Kuvvetin döndürme etkisini (tork) kuvvet kolu, kuvvet büyüklüğü ve açıya bağlı olarak analiz eder; dönme dengesi şartını doğrular. İnşaat vinçleri, terazi kolları ve İngiliz anahtarı gibi sistemlerde kuvvetin büyüklüğü kadar dönme eksenine dik uzaklığı ve uygulama açısı da dengeyi belirler. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Kırmızı kuvvet tutamacını kiriş üzerinde sürükleyerek moment kolu r₁ değerini değiştirin ve kuvvetin döndürme etkisini gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.1.2",
+    "title": "Statik Denge ve Kütle Merkezi",
+    "slug": "fiz-12-1-2",
+    "file": "fiz-12-1-2.mp3",
+    "text": "Statik Denge ve Kütle Merkezi. İki destekli kiriş üzerinde statik denge şartlarını uygular; destek tepkileri ile bileşik sistemin kütle merkezini analiz eder. Köprü ayakları, inşaat iskeleleri ve vinç platformlarında hareketli yüklerin konumu değiştikçe her iki desteğe düşen tepki kuvveti yeniden dağılır. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: m_1 ve m_2 bloklarını kiriş üzerinde sürükleyerek veya sürgülerle konumlarını değiştirin; x_KM kütle merkezi işaretinin kayışını gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.1.3",
+    "title": "İtme ve Çizgisel Momentum",
+    "slug": "fiz-12-1-3",
+    "file": "fiz-12-1-3.mp3",
+    "text": "İtme ve Çizgisel Momentum. 1B esnek ve esnek olmayan çarpışmalarda itme-momentum ilişkisini ve toplam çizgisel momentumun korunumunu doğrular. Sürtünmesiz hava rayında çarpışan iki araba, dış net kuvvet sıfır olduğundan çarpışma türü ne olursa olsun toplam momentumu korur. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Esneklik katsayısı e = 1 (Tam Esnek) iken çarpışmayı izleyin ve P_top vektörünün çarpışma öncesi ile sonrasında değişmediğini belirleyin."
+  },
+  {
+    "code": "FİZ.12.1.4",
+    "title": "İki Boyutta Çarpışma ve Patlama",
+    "slug": "fiz-12-1-4",
+    "file": "fiz-12-1-4.mp3",
+    "text": "İki Boyutta Çarpışma ve Patlama. İki boyutta esnek/esnek olmayan çarpışmalarda ve durgun cismin iç patlamasında çizgisel momentumun bileşenler bazında korunduğunu doğrular. Bilardo topları, atom altı parçacık saçılmaları ve roket kademelerinin ayrılması iki boyutta vektörel momentum korunumuna tabidir. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: 2B Esnek Çarpışma modunda çarpışma parametresi b’yi değiştirerek disklerin saçılma açılarını ve hız vektörlerini gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.1.5",
+    "title": "Eylemsizlik ve Yuvarlanma",
+    "slug": "fiz-12-1-5",
+    "file": "fiz-12-1-5.mp3",
+    "text": "Eylemsizlik ve Yuvarlanma. Kütle dağılımının eylemsizlik momentini nasıl belirlediğini ve kaymadan yuvarlanan cisimlerin eğik düzlemdeki ivmelerinin geometriye bağlılığını keşfeder. Aynı eğik düzlemden aynı anda bırakılan dolu küre, dolu silindir, içi boş küre ve ince halkanın bitiş çizgisine varış sıralaması kütle veya yarıçaptan bağımsız olarak yalnızca kütle dağılımı geometrisine bağlıdır. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Dört farklı geometrinin eğik düzlemde aynı anda kaymadan yuvarlanışını izleyin; dolu kürenin her zaman yarışı ilk sırada tamamladığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.1.6",
+    "title": "Açısal Momentumun Korunumu",
+    "slug": "fiz-12-1-6",
+    "file": "fiz-12-1-6.mp3",
+    "text": "Açısal Momentumun Korunumu. Kütlelerin dönme eksenine uzaklığını değiştirerek dönme hızının nasıl değiştiğini gözlemler. Buz patencisi kollarını gövdesine yaklaştırdığında daha hızlı döner. Döner platformda benzer gözlemi yapın. Deneyde şunu gözlemleyebilirsiniz: Platform çalışırken kütleleri eksenden uzağa, sonra eksene yakına alın."
+  },
+  {
+    "code": "FİZ.12.2.1",
+    "title": "Hooke Yasası ve Yay Sabiti",
+    "slug": "fiz-12-2-1",
+    "file": "fiz-12-2-1.mp3",
+    "text": "Hooke Yasası ve Yay Sabiti. Farklı yaylar için uygulanan kuvvet ve uzanım ölçümleri yapar; elde ettiği kuvvet-uzanım grafiklerini karşılaştırarak yay sabitini tanımlar. Laboratuvar askı düzeneğindeki üç farklı yayın ucuna aynı kütleleri asarak veya kütleyi aşağı çekerek uzanım farklarını gözlemleyin ve yayların sertliğini karşılaştırın. Deneyde şunu gözlemleyebilirsiniz: Yay A seçiliyken asılan kütleyi 0,5 kg, 1,5 kg ve 2,5 kg değerlerine getirip her ölçümde kuvvet ve uzanımı tabloya kaydedin."
+  },
+  {
+    "code": "FİZ.12.2.3",
+    "title": "Esneklik Potansiyel Enerjisi",
+    "slug": "fiz-12-2-3",
+    "file": "fiz-12-2-3.mp3",
+    "text": "Esneklik Potansiyel Enerjisi. Esneklik potansiyel enerjisinin F-x grafiğinin altındaki üçgen alanına eşit olduğunu ve fırlatma sırasında kinetik enerjiye dönüştüğünü doğrular. Yaylı fırlatıcılar, ok-yay mekanizmaları ve saat zemberekleri sıkışma/gerilme ile depolanan esneklik enerjisini kinetik enerjiye aktarır. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Sıkışma miktarını iki katına çıkararak (ör. 0,25 m → 0,50 m) yayda depolanan esneklik potansiyel enerjisinin nasıl değiştiğini gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.2.4",
+    "title": "Sürtünme İşi ve Isıl Kayıp",
+    "slug": "fiz-12-2-4",
+    "file": "fiz-12-2-4.mp3",
+    "text": "Sürtünme İşi ve Isıl Kayıp. Kinetik sürtünme kuvvetinin yaptığı negatif işin cismin başlangıç kinetik enerjisini ısıl enerjiye dönüştürdüğünü ve durma mesafesinin nelere bağlı olduğunu doğrular. Otomobil fren mesafesi hızın karesiyle orantılıdır; hız iki katına çıktığında fren mesafesi 4 katına çıkar ve fren balataları ısınır. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: İlk hızı v_0 = 6 metre bölü saniye’den 12 metre bölü saniye’ye çıkararak bloğun kayarak durma mesafesinin nasıl değiştiğini gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.2.5",
+    "title": "Mekanik Enerjinin Korunumu",
+    "slug": "fiz-12-2-5",
+    "file": "fiz-12-2-5.mp3",
+    "text": "Mekanik Enerjinin Korunumu. Sürtünmesiz ve sürtünmeli eğrisel yörünge boyunca potansiyel, kinetik ve ısıl enerji dönüşümlerini ölçerek mekanik enerjinin korunumunu analiz eder. Eğrisel bir kaykay pistinde veya sarkaç düzeneğinde serbest bırakılan cisim alçalırken hızlanır, yükselirken yavaşlar; sürtünme varsa mekanik enerjinin bir kısmı ısıya dönüşür. Deneyde şunu gözlemleyebilirsiniz: Sürtünmesiz Ray seçiliyken topu farklı yüksekliklerden bırakın; en alt noktada ve karşı uçta potansiyel, kinetik ve toplam mekanik enerji çubuklarını karşılaştırın."
+  },
+  {
+    "code": "FİZ.12.2.6",
+    "title": "Mekanik Sistemlerin Verimi",
+    "slug": "fiz-12-2-6",
+    "file": "fiz-12-2-6.mp3",
+    "text": "Mekanik Sistemlerin Verimi. Eğik düzlem ve palanga sistemlerinde mekanik avantajı ve enerji verimini sürtünme kayıplarına bağlı olarak analiz eder. Basit makineler kuvvetten kazanç sağlasa da yoldan kayıp verir; gerçek makinelerde sürtünme nedeniyle verim her zaman yüzde 100’ün altındadır. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Eğik Düzlem modunda sürtünme katsayısı mü = 0 iken verimin yüzde 100 olduğunu, sürtünme eklendikçe verimin nasıl düştüğünü gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.3.1",
+    "title": "Su Dalgalarında Kırınım",
+    "slug": "fiz-12-3-1",
+    "file": "fiz-12-3-1.mp3",
+    "text": "Su Dalgalarında Kırınım. Dalga leğeninde doğrusal su dalgalarının dar bir yarıktan geçerken bükülme (kırınım) koşulunu yarık genişliği ve dalga boyu ölçümlerine dayanarak geneller. Liman dalgakıranlarından geçen deniz dalgalarının açıklıktan sonra yanlara doğru dairesel biçimde yayılmasını ışıklı laboratuvar dalga leğeninde inceleyin. Deneyde şunu gözlemleyebilirsiniz: Ortam süratini (derinliği) 2,8 cm/s ve frekansı 2,0 Hz değerinde sabit tutup ( lambda = 1,4 cm) yarık genişliğini 3,4 cm’den 0,8 cm’ye daraltın; dalga cephelerinin bükülmesini gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.3.2",
+    "title": "Su Dalgalarında Girişim",
+    "slug": "fiz-12-3-2",
+    "file": "fiz-12-3-2.mp3",
+    "text": "Su Dalgalarında Girişim. Aynı fazlı iki özdeş noktasal su dalgası kaynağının oluşturduğu girişim deseninde dalga katarı ve düğüm çizgilerini analiz eder. Dalga leğeninde eş fazlı iki titreşim kaynağı, yapıcı girişimle maksimum genlikli katar çizgileri ve yıkıcı girişimle hareketsiz düğüm çizgileri oluşturur. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Ölçüm probu P noktasını dalga leğeni içinde sürükleyerek tepe-tepe (yapıcı) ve tepe-çukur (yıkıcı) karşılaşma bölgelerini gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.3.3",
+    "title": "Çift Yarıkta Girişim (Young)",
+    "slug": "fiz-12-3-3",
+    "file": "fiz-12-3-3.mp3",
+    "text": "Çift Yarıkta Girişim (Young). Tek renkli ışığın çift yarıktan geçerek oluşturduğu aydınlık ve karanlık girişim saçaklarını gözlemler; saçak aralığının dalga boyu, yarık aralığı ve ekran uzaklığıyla ilişkisini deneyle belirler. Thomas Young’ın çift yarık düzeneğinde aynı kaynaktan gelen ışık iki yarıktan çıkarak ekranda yapıcı ve yıkıcı girişim oluşturur; yarığı ve ekranı doğrudan sürükleyerek saçak aralığını inceleyin. Deneyde şunu gözlemleyebilirsiniz: Dalga boyunu 530 nm ve ekran uzaklığını 1,6 m değerinde tutarak yarık aralığını 0,14 mm’den 0,48 mm’ye büyütün; saçakların nasıl sıklaştığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.3.4",
+    "title": "Tek Yarıkta Işık Kırınımı",
+    "slug": "fiz-12-3-4",
+    "file": "fiz-12-3-4.mp3",
+    "text": "Tek Yarıkta Işık Kırınımı. Tek renkli ışığın dar bir yarıktan geçerken oluşturduğu kırınım desenini ve merkezî aydınlık saçak genişliğinin yarık genişliği, dalga boyu ve ekran uzaklığına bağlılığını deneyle belirler. Lazer ışığı mikrometrik tek yarıktan geçirildiğinde ekranda keskin bir gölge yerine merkezde en geniş ve en parlak ana saçak ile yanlarda azalan parlaklıkta kırınım saçakları oluşturur. Deneyde şunu gözlemleyebilirsiniz: Ekran uzaklığını ve dalga boyunu sabit tutun; yarık genişliğini küçülttükçe merkezî aydınlık saçağın nasıl değiştiğini gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.3.5",
+    "title": "Elektromanyetik Dalga Tayfı",
+    "slug": "fiz-12-3-5",
+    "file": "fiz-12-3-5.mp3",
+    "text": "Elektromanyetik Dalga Tayfı. Elektromanyetik tayftaki dalgaları dalga boyu, frekans, enerji ve kullanım alanlarına göre sınıflandırır; 3B modelde elektrik ve manyetik alanların yayılma yönüne dikliğini inceler. Radyo dalgalarından gama ışınlarına kadar tüm elektromanyetik dalgalar boşlukta aynı süratle yayılan dik elektrik ve manyetik alan salınımlarıdır; ancak dalga boyu, frekans ve foton enerjileri bakımından farklı tayf gruplarına ayrılırlar. Deneyde şunu gözlemleyebilirsiniz: Tayf Bandı seçicisinden Radyo Dalgalarından Gama Işınlarına doğru ilerleyerek dalga boyu, frekans ve foton enerjisi ölçümlerini karşıla"
+  },
+  {
+    "code": "FİZ.12.3.6",
+    "title": "Işık Renkleri ve Renk Ayrışması",
+    "slug": "fiz-12-3-6",
+    "file": "fiz-12-3-6.mp3",
+    "text": "Işık Renkleri ve Renk Ayrışması. Görünür ışık tayfını (380, 750 nm) frekans ve foton enerjisiyle ilişkilendirir; cam prizmada renk ayrışmasını ve toplamsal ana renk karışımını analiz eder. Beyaz ışık bir cam prizmadan geçtiğinde her dalga boyu farklı kırılma indisiyle karşılaştığı için mor en fazla, kırmızı en az saparak gökkuşağı tayfını oluşturur. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Prizmada Renk Ayrışması modunda seçili dalga boyunu lambda = 400 nm’den 700 nm’ye kaydırarak mor ışığın kırmızıya göre daha fazla kırıldığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.3.7",
+    "title": "Dalga Kullanan Cihazlar",
+    "slug": "fiz-12-3-7",
+    "file": "fiz-12-3-7.mp3",
+    "text": "Dalga Kullanan Cihazlar. Sağlık, denizcilik, astronomi ve güvenlikte kullanılan düzenekleri sinyal türüne, algılama biçimine ve iyonlaştırıcı etkisine göre karşılaştırır. Modern tıp ve mühendislik, elektromanyetik tayfın farklı bantlarını ve yüksek frekanslı ses dalgalarını kullanarak vücut içini veya uzak hedefleri tahribatsız görüntüler. Deneyde şunu gözlemleyebilirsiniz: a) Sonar, radar ve radyo teleskobunu seçin. Hangi cihazın sinyal gönderdiğini ve hangisinin yalnızca uzaydan gelen sinyali aldığını kaydedin."
+  },
+  {
+    "code": "FİZ.12.4.1",
+    "title": "Siyah Cisim Işıması ve Planck",
+    "slug": "fiz-12-4-1",
+    "file": "fiz-12-4-1.mp3",
+    "text": "Siyah Cisim Işıması ve Planck. Siyah cisim ışıması deney verilerini inceleyerek klasik kuramın morötesi bölgede neden başarısız olduğunu ve Planck’ın kesikli enerji kuantumu hipotezinin modern fiziği nasıl başlattığını açıklar. Isıtılmış bir oyuk fırın, akkor ampul filamanı veya yıldız yüzeyi sıcaklığı arttıkça rengini koyu kırmızıdan turuncuya, beyaza ve mavi-beyaza çevirir; klasik fizik bu tayfın kısa dalga boyu ucunu açıklayamamıştır. Deneyde şunu gözlemleyebilirsiniz: Model seçimini \"Planck ve Klasik\" konumunda tutarak sıcaklığı 2000 K’den 7000 K’ye çıkarın; siyah cisim fırınının rengini ve tayf tepesinin han"
+  },
+  {
+    "code": "FİZ.12.4.2",
+    "title": "Fotoelektrik Olayı Deneyi",
+    "slug": "fiz-12-4-2",
+    "file": "fiz-12-4-2.mp3",
+    "text": "Fotoelektrik Olayı Deneyi. Metal yüzeyden elektron sökülmesi için eşik dalga boyu/frekansını, maksimum kinetik enerjiyi ve kesme gerilimini deneysel olarak analiz eder. Güneş panelleri, fotoselli kapılar ve dijital kamera sensörleri ışığın tanecikli foton doğasına dayanan fotoelektrik olayla çalışır. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Sezyum metalinde dalga boyunu 650 nm’den 400 nm’ye düşürerek fotoelektronların hangi eşik değerinde katottan sökülmeye başladığını gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.4.3",
+    "title": "Fotoelektrik Uygulamaları",
+    "slug": "fiz-12-4-3",
+    "file": "fiz-12-4-3.mp3",
+    "text": "Fotoelektrik Uygulamaları. Fotosel kapı, fotovoltaik güneş paneli ve akıllı sokak aydınlatması düzeneklerini inceleyerek fotoelektrik etkinin günlük teknoloji uygulamalarındaki çalışma ilkelerini değerlendirir. Otomatik açılan alışveriş merkezi kapıları, çatılardaki güneş panelleri ve hava karardığında kendiliğinden yanan sokak lambaları ışık enerjisinin elektrik sinyaline dönüştürülmesine dayanır. Deneyde şunu gözlemleyebilirsiniz: Uygulama seçicisinden \"Fotosel Kapı\" modunu açın; sahnedeki kişi/engel tutamacını ışın yoluna sürükleyerek fotosel akımının kesilmesini ve kapı kanatlarının açılmasını gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.4.4",
+    "title": "Yarı İletkenler ve Işık Diyodu",
+    "slug": "fiz-12-4-4",
+    "file": "fiz-12-4-4.mp3",
+    "text": "Yarı İletkenler ve Işık Diyodu. LED’in elektrik devresindeki görevini gözlemleyerek yarı iletkenlerin aydınlatma, gösterge ve ekranlarda nasıl kullanıldığını açıklar. LED, ekran ve aydınlatmada ışık üretir. Diyotlar devrede akım yönünü denetlemek, transistörler ise sinyali anahtarlamak veya yükseltmek için kullanılabilir. Deneyde şunu gözlemleyebilirsiniz: Gerilimin işaretini değiştirin. Hangi bağlantıda LED’in ışık verdiğini ve ölçülen akımın nasıl değiştiğini kaydedin."
+  },
+  {
+    "code": "FİZ.12.4.5",
+    "title": "Süper İletkenlik ve Meissner",
+    "slug": "fiz-12-4-5",
+    "file": "fiz-12-4-5.mp3",
+    "text": "Süper İletkenlik ve Meissner. Süper iletken bir malzemenin kritik sıcaklık altında elektrik direncinin sıfıra düştüğünü ve manyetik alan çizgilerini dışlayarak (Meissner etkisi) mıknatısı havada tuttuğunu analiz eder. Bazı manyetik trenlerde, MR cihazlarında ve parçacık hızlandırıcılarında süper iletken mıknatıslar kullanılır. Bobinden sürekli akım geçerken ideal modelde elektriksel direnç kaybı yoktur. Soğutma sistemi enerji tüketir. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: YBCO (T_c = 92 K) seçiliyken sıcaklığı 120 K’den 77 K (sıvı azot sıcaklığı) altına indirin; direncin sıfırlanışını ve mıknatısın ha"
+  },
+  {
+    "code": "FİZ.12.4.6",
+    "title": "Standart Model ve Parçacıklar",
+    "slug": "fiz-12-4-6",
+    "file": "fiz-12-4-6.mp3",
+    "text": "Standart Model ve Parçacıklar. Standart Modeldeki temel parçacıkları (kuarklar, leptonlar, ayar bozonları ve Higgs) sınıflandırır; proton (uud) ve nötronun (udd) kuark yük toplamlarını doğrular. Evrendeki tüm görünür madde kuarklar ve leptonlardan oluşur; bu parçacıklar arasındaki temel etkileşimler foton, gluon, W± ve Z⁰ bozonları aracılığıyla taşınır. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Proton (uud) seçeneğinde iki yukarı (u: +2/3 e) ve bir aşağı (d: −1/3 e) kuarkın gluonlarla bağlanarak +1 e toplam yük oluşturduğunu gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.4.7",
+    "title": "Atomun Yapısı ve Temel Parçacıklar",
+    "slug": "fiz-12-4-7",
+    "file": "fiz-12-4-7.mp3",
+    "text": "Atomun Yapısı ve Temel Parçacıklar. Kuark, proton, nötron, elektron ve atom arasındaki ilişkileri bir model üzerinde açıklar. Hidrojen, helyum ve lityum modellerinde çekirdeği ve elektron bölgesini karşılaştırın. Nötr atomdan bir elektron ayrıldığında nelerin değiştiğini inceleyin. Deneyde şunu gözlemleyebilirsiniz: Nötr hidrojen, helyum ve lityumu sırayla seçip proton, nötron ve elektron sayılarını kaydedin."
+  },
+  {
+    "code": "FİZ.12.4.8",
+    "title": "Nükleer Fisyon ve Füzyon",
+    "slug": "fiz-12-4-8",
+    "file": "fiz-12-4-8.mp3",
+    "text": "Nükleer Fisyon ve Füzyon. U-235 çekirdek fisyonunda kontrol çubuklarının nötron çoğalma faktörüne etkisini ve D-T füzyonunda kütle açığından açığa çıkan enerjiyi karşılaştırır. Nükleer santraller U-235 fisyonunu k = 1 kritik dengede tutarak elektrik üretirken, Güneş, esas olarak proton-proton zinciriyle enerji yayar. Deneyin füzyon sahnesi ise laboratuvarda araştırılan döteryum-trityum tepkimesini gösterir. Deneyde şunu gözlemleyebilirsiniz: a) Gözlemleme: Fisyon modunda kontrol çubuğu daldırma oranını kritik önayara getirerek k_eff yaklaşık 1 rejimini (kararlı zincirleme reaksiyon) gözlemleyin."
+  },
+  {
+    "code": "FİZ.12.4.8-radyoaktivite",
+    "title": "Radyoaktif Bozunma ve Yarı Ömür",
+    "slug": "fiz-12-4-8-radyoaktivite",
+    "file": "fiz-12-4-8-radyoaktivite.mp3",
+    "text": "Radyoaktif Bozunma ve Yarı Ömür. Kararsız atom çekirdeklerinin rastgele (stokastik) bozunarak kararlı ürün çekirdeklere dönüşmesini, alfa-beta-gama ışımalarını ve yarı ömür kavramını üstel azalma eğrisi üzerinden analiz eder. 100 kararsız izotop çekirdeğinden oluşan örneğin zamanla alfa, beta veya gama ışıması yaparak bozunması. Deneyde şunu gözlemleyebilirsiniz: Karbon-14 önayarında 100 çekirdeğin zamanla rastgele bozunduğunu ve 1 yarı ömür sonunda yaklaşık yarısının kaldığını gözlemle."
+  }
+]

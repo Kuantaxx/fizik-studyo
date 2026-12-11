@@ -1,0 +1,15 @@
+node_modules/
+
+# macOS / iCloud artifacts
+.DS_Store
+.tmp.drive*
+._*
+
+# Sync-duplicated copies ("foo 2.js", "foo 2.png", ...)
+* 2.*
+
+# Agent tool caches and session state
+.agentsroom/sessions/
+.agentsroom/agent-mail/
+.agentsroom/*-cache.json
+.claude/settings.local.json

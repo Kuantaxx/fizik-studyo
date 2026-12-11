@@ -1,0 +1,1905 @@
+/**
+ * 12. Sınıf TYMM Fizik — Kuvvet, Hareket, Tork, Momentum ve Kütle Çekimi
+ * FİZ.12.1.1 (2B), FİZ.12.1.3 (2B), FİZ.12.1.6 (3B), FİZ.12.2.5 (2B)
+ */
+import { CONST, clamp, deg2rad, rad2deg, fmt, sci, rk4Step } from '../../core/math.js';
+import { PALETTE } from '../../core/canvas2d.js';
+import { addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
+
+const BEAM_HALF = 3.0; // m
+
+export const GRADE12_MECHANICS = [
+  // =========================================================================
+  // FİZ.12.1.1 — Tork ve Denge Laboratuvarı
+  // =========================================================================
+  {
+    code: 'FİZ.12.1.1',
+    grade: 12,
+    theme: 'Kuvvet ve Hareket',
+    mode: '2d',
+    title: 'Tork ve Dönme Dengesi',
+    skill: 'FBAB9 • Modelleme',
+    outcome: 'Kuvvetin döndürme etkisini (tork) kuvvet kolu, kuvvet büyüklüğü ve açıya bağlı olarak analiz eder; dönme dengesi şartını doğrular.',
+    context: 'İnşaat vinçleri, terazi kolları ve İngiliz anahtarı gibi sistemlerde kuvvetin büyüklüğü kadar dönme eksenine dik uzaklığı ve uygulama açısı da dengeyi belirler.',
+    steps: [
+      'Tahmin Et: Daha büyük bir kuvvet her zaman daha büyük tork mu üretir? Kuvveti dönme ekseninden geçecek açıyla uygularsan ne olur?',
+      'Gözle: Kuvvet kolu r₁, kuvvet F ve açı θ’yı değiştirerek torku ve karşı kütleyle (m₂, r₂) dönme dengesinin sağlandığı koşulu kaydet.',
+      'Açıkla: Torkun kuvvet, dik uzaklık ve açı sinüsüne bağlılığını saat yönü ve tersi tork eşitliğiyle açıkla.'
+    ],
+    misconception: 'Daha büyük kuvvet her zaman daha büyük tork üretmez; kuvvet dönme ekseninden geçiyorsa (θ = 0° veya 180°) tork sıfırdır.',
+    boundary: 'Kiriş homojen ve kütlesiz kabul edilmiştir; mesnet sürtünmesi ihmal edilmiştir. Kiriş eğimi ±22° mekanik durdurucularla sınırlıdır.',
+    legend: [
+      { color: PALETTE.red, label: 'Uygulanan Kuvvet' },
+      { color: PALETTE.emerald, label: 'Dik Bileşen' },
+      { color: PALETTE.orange, label: 'Karşı Ağırlık' },
+      { color: PALETTE.indigo, label: 'Kuvvet Kolu' }
+    ],
+    controls: [
+      { id: 'r1', label: 'Kuvvet Kolu (r₁)', min: 0.4, max: 3.0, step: 0.1, default: 2.0, unit: 'm' },
+      { id: 'F', label: 'Kuvvet (F)', min: 5, max: 80, step: 0.2, default: 30, unit: 'N' },
+      { id: 'theta', label: 'Kuvvet Açısı (θ)', min: 0, max: 180, step: 1, default: 90, unit: '°' },
+      { id: 'm2', label: 'Karşı Kütle (m₂)', min: 0.5, max: 10.0, step: 0.5, default: 3.0, unit: 'kg' },
+      { id: 'r2', label: 'Karşı Kol (r₂)', min: 0.5, max: 3.0, step: 0.1, default: 2.0, unit: 'm' }
+    ],
+    presets: [
+      { label: 'Tam Denge', values: { r1: 2.0, F: 29.4, theta: 90, m2: 3.0, r2: 2.0 } },
+      { label: 'Eğik Kuvvet (30°)', values: { r1: 2.4, F: 50, theta: 30, m2: 3.0, r2: 2.0 } },
+      { label: 'Sıfır Tork (0°)', values: { r1: 2.5, F: 60, theta: 0, m2: 2.0, r2: 1.5 } }
+    ],
+    probe: {
+      question: 'Dönme ekseninden r = 2 m uzaklıkta kirişe 30° açıyla 40 N kuvvet uygulanıyor. Bu kuvvetin oluşturduğu torkun büyüklüğü kaç N·m\'dir?',
+      options: ['20 N·m', '40 N·m', '69,3 N·m', '80 N·m'],
+      correct: 1,
+      explanation: 'Tork; kuvvetin dönme eksenine dik bileşeni ile moment kolunun çarpımıdır. 30° açıda dik bileşen 40 N’un yarısı (20 N) olduğundan 2 m kolda tork 40 N·m olur.'
+    },
+    init(state) {
+      state.phi = 0;
+      state.omega = 0;
+    },
+    update(state, dt) {
+      const tau1 = -state.r1 * state.F * Math.sin(deg2rad(state.theta));
+      const tau2 = state.r2 * state.m2 * CONST.g;
+      const tauNet = tau1 + tau2;
+      const I = 14.0;
+      const maxPhi = deg2rad(22);
+
+      // Small restoring torque near equilibrium for realistic lab beam feel
+      const alpha = (tauNet - 4.8 * state.omega - 10.0 * state.phi) / I;
+      state.omega += alpha * dt;
+      state.phi += state.omega * dt;
+
+      if (Math.abs(tauNet) < 0.35 && Math.abs(state.omega) < 0.05) {
+        state.phi *= 0.9;
+        state.omega *= 0.8;
+      }
+      if (state.phi > maxPhi) { state.phi = maxPhi; state.omega = Math.min(0, state.omega); }
+      if (state.phi < -maxPhi) { state.phi = -maxPhi; state.omega = Math.max(0, state.omega); }
+    },
+    render2D(lab, state) {
+      lab.setView(0, -0.2, 8.6);
+      const ctx = lab.ctx;
+      const c = lab.colors;
+
+      // Ground apparatus on photorealistic laboratory bench
+      lab.drawLabBench(-2.2, -5.5, 5.5, { thickness: 0.34, ticks: true });
+
+      // Mechanical ±22° safety stop bumpers on the bench
+      [-2.85, 2.85].forEach((sx) => {
+        const pTop = lab.toScreen(sx, -1.62);
+        const pBot = lab.toScreen(sx, -2.2);
+        ctx.save();
+        ctx.fillStyle = lab.isDark ? '#334155' : '#64748b';
+        ctx.fillRect(pTop.x - 5, pTop.y, 10, pBot.y - pTop.y);
+        // Rubber bumper cap
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(pTop.x - 8, pTop.y - 5, 16, 7, 3);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Triangular machined brass fulcrum pedestal with bolted steel base plate
+      const pTop = lab.toScreen(0, 0);
+      const pBL = lab.toScreen(-0.56, -2.2);
+      const pBR = lab.toScreen(0.56, -2.2);
+      ctx.save();
+      // Drop shadow behind pedestal
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(pTop.x + 5, pTop.y + 4);
+      ctx.lineTo(pBR.x + 6, pBR.y);
+      ctx.lineTo(pBL.x + 2, pBL.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Brushed brass triangular body
+      const brassGrad = ctx.createLinearGradient(pBL.x, pTop.y, pBR.x, pBL.y);
+      brassGrad.addColorStop(0, '#92400e');
+      brassGrad.addColorStop(0.28, '#d97706');
+      brassGrad.addColorStop(0.52, '#fde68a');
+      brassGrad.addColorStop(0.76, '#b45309');
+      brassGrad.addColorStop(1, '#78350f');
+      ctx.beginPath();
+      ctx.moveTo(pTop.x, pTop.y);
+      ctx.lineTo(pBR.x, pBR.y - 8);
+      ctx.lineTo(pBL.x, pBL.y - 8);
+      ctx.closePath();
+      ctx.fillStyle = brassGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      // Inner structural bevel ridge on fulcrum
+      ctx.strokeStyle = 'rgba(255, 251, 235, 0.42)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(pTop.x, pTop.y + 10);
+      ctx.lineTo(pTop.x, pBL.y - 14);
+      ctx.stroke();
+
+      // Machined cast-iron base flange with mounting bolts
+      const flangeW = (pBR.x - pBL.x) + 22;
+      const flangeGrad = ctx.createLinearGradient(0, pBL.y - 10, 0, pBL.y);
+      flangeGrad.addColorStop(0, '#64748b');
+      flangeGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = flangeGrad;
+      ctx.beginPath();
+      ctx.roundRect(pTop.x - flangeW * 0.5, pBL.y - 10, flangeW, 10, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      [-flangeW * 0.38, flangeW * 0.38].forEach((bx) => {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(pTop.x + bx, pBL.y - 5, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      const cosP = Math.cos(state.phi);
+      const sinP = Math.sin(state.phi);
+
+      // Horizontal reference dashed line
+      const refL = lab.toScreen(-3.35, 0);
+      const refR = lab.toScreen(3.35, 0);
+      ctx.save();
+      ctx.strokeStyle = c.axis;
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(refL.x, refL.y);
+      ctx.lineTo(refR.x, refR.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Rotating graduated oak/aluminum laboratory lever beam
+      ctx.save();
+      ctx.translate(pTop.x, pTop.y);
+      ctx.rotate(-state.phi);
+      const halfPx = BEAM_HALF * lab.scale;
+      const bh = 22;
+
+      // Beam drop shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      ctx.beginPath();
+      ctx.roundRect(-halfPx - 6, -bh / 2 + 4, (halfPx + 6) * 2, bh, 4);
+      ctx.fill();
+
+      // Main oak/warm-wood core with brushed aluminum rail top & bottom edges
+      const woodGrad = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2);
+      woodGrad.addColorStop(0, '#e2e8f0');
+      woodGrad.addColorStop(0.16, '#94a3b8');
+      woodGrad.addColorStop(0.20, '#d9b382');
+      woodGrad.addColorStop(0.50, '#c69963');
+      woodGrad.addColorStop(0.80, '#a67b48');
+      woodGrad.addColorStop(0.84, '#64748b');
+      woodGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = woodGrad;
+      ctx.beginPath();
+      ctx.roundRect(-halfPx - 6, -bh / 2, (halfPx + 6) * 2, bh, 4);
+      ctx.fill();
+
+      // Subtle wood grain streaks inside center strip
+      ctx.strokeStyle = 'rgba(92, 58, 28, 0.18)';
+      ctx.lineWidth = 1;
+      for (let gy = -bh * 0.22; gy <= bh * 0.22; gy += 3.5) {
+        ctx.beginPath();
+        ctx.moveTo(-halfPx, gy);
+        ctx.lineTo(halfPx, gy);
+        ctx.stroke();
+      }
+
+      // Machined aluminum end caps
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(-halfPx - 6, -bh / 2, 7, bh);
+      ctx.fillRect(halfPx - 1, -bh / 2, 7, bh);
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-halfPx - 6, -bh / 2, (halfPx + 6) * 2, bh, 4);
+      ctx.stroke();
+
+      // Graduated metric scale ticks every 0.25 m & numerals at integers
+      ctx.strokeStyle = '#1e293b';
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '700 8.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let d = -3.0; d <= 3.0 + 1e-6; d += 0.25) {
+        const tx = d * lab.scale;
+        const isInt = Math.abs(d - Math.round(d)) < 0.01;
+        const isHalf = Math.abs(d * 2 - Math.round(d * 2)) < 0.01;
+        const hTick = isInt ? 7 : (isHalf ? 5 : 3);
+        ctx.lineWidth = isInt ? 1.4 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(tx, -bh / 2 + 2);
+        ctx.lineTo(tx, -bh / 2 + 2 + hTick);
+        ctx.stroke();
+        if (isInt && Math.abs(d) >= 1) {
+          ctx.fillText(`${Math.abs(Math.round(d))}m`, tx, 3.5);
+        }
+      }
+
+      // Sliding brass collars at -r2 (counterweight) and +r1 (applied force)
+      const drawCollar = (distM, accentCol) => {
+        const cx = distM * lab.scale;
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = accentCol;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(cx - 6, -bh / 2 - 3, 12, bh + 6, 3);
+        ctx.fill();
+        ctx.stroke();
+        // Bottom shackle eyelet
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(cx, bh / 2 + 5, 4, 0, Math.PI * 2);
+        ctx.stroke();
+      };
+      drawCollar(-state.r2, PALETTE.orange);
+      drawCollar(state.r1, PALETTE.red);
+      ctx.restore();
+
+      // Precision brass bearing housing & pivot pin
+      ctx.save();
+      const pinGrad = ctx.createRadialGradient(pTop.x - 2, pTop.y - 2, 1, pTop.x, pTop.y, 10);
+      pinGrad.addColorStop(0, '#fef9c3');
+      pinGrad.addColorStop(0.5, '#f59e0b');
+      pinGrad.addColorStop(1, '#78350f');
+      ctx.fillStyle = pinGrad;
+      ctx.beginPath();
+      ctx.arc(pTop.x, pTop.y, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(pTop.x, pTop.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Left counterweight at -r2: hanging slotted brass weights on steel rod
+      const lx = -state.r2 * cosP;
+      const ly = -state.r2 * sinP;
+      const eyeletOff = (bh * 0.5 + 5) / lab.scale;
+      const hookTopX = lx + sinP * eyeletOff;
+      const hookTopY = ly - cosP * eyeletOff;
+      const discCount = clamp(Math.round(state.m2 * 0.7), 1, 6);
+      const discHWorld = 0.11;
+      const stackH = discCount * discHWorld;
+      const hookBottomY = Math.max(hookTopY - 0.30, -2.14 + stackH + 0.14);
+      const stackCenterY = hookBottomY - stackH * 0.5 - 0.08;
+
+      // Steel hanger rod connected directly to the rotated collar eyelet
+      lab.drawCord(hookTopX, hookTopY, lx, hookBottomY - stackH - 0.11, '#cbd5e1');
+
+      // Render stacked slotted brass weight discs
+      const baseW = 0.48 + clamp(state.m2 * 0.032, 0, 0.28);
+      ctx.save();
+      for (let i = 0; i < discCount; i++) {
+        const wy = hookBottomY - 0.08 - (i + 0.5) * discHWorld;
+        const pDisc = lab.toScreen(lx, wy);
+        const dw = baseW * lab.scale;
+        const dh = Math.max(7, discHWorld * lab.scale - 1.2);
+        const dGrad = ctx.createLinearGradient(pDisc.x - dw / 2, pDisc.y, pDisc.x + dw / 2, pDisc.y);
+        dGrad.addColorStop(0, '#78350f');
+        dGrad.addColorStop(0.25, '#d97706');
+        dGrad.addColorStop(0.5, '#fde68a');
+        dGrad.addColorStop(0.78, '#b45309');
+        dGrad.addColorStop(1, '#451a03');
+        ctx.fillStyle = dGrad;
+        ctx.beginPath();
+        ctx.roundRect(pDisc.x - dw / 2, pDisc.y - dh / 2, dw, dh, 2.5);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Central slot notch detail
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.fillRect(pDisc.x - 2.2, pDisc.y - dh / 2 + 1, 4.4, dh - 2);
+      }
+      // Bottom hanger pan plate
+      const pPan = lab.toScreen(lx, hookBottomY - 0.08 - stackH - 0.03);
+      const panW = (baseW + 0.08) * lab.scale;
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.roundRect(pPan.x - panW / 2, pPan.y - 2.5, panW, 5, 2);
+      ctx.fill();
+      ctx.restore();
+
+      lab.queueLabel(`${fmt(state.m2, 1)} kg`, lx - 0.52, stackCenterY, { color: PALETTE.amber });
+
+      const gForce = state.m2 * CONST.g;
+      const fScale = 0.028;
+      lab.drawVector(lx, hookBottomY - stackH - 0.14, 0, -clamp(gForce * fScale, 0.35, 1.55), {
+        color: PALETTE.orange,
+        label: 'G'
+      });
+
+      // Right force application point at +r1
+      const rx = state.r1 * cosP;
+      const ry = state.r1 * sinP;
+
+      // Moment arm r1 vector along beam
+      lab.drawVector(0, 0, rx, ry, { color: PALETTE.indigo, label: 'r₁', width: 2.5 });
+
+      // Applied force direction: angle theta clockwise below the beam (+x' axis)
+      const worldForceAngle = state.phi - deg2rad(state.theta);
+      const fLen = clamp(state.F * fScale, 0.45, 2.1);
+      const fx = Math.cos(worldForceAngle) * fLen;
+      const fy = Math.sin(worldForceAngle) * fLen;
+
+      // Perpendicular component F_perp (normal to beam, downward)
+      const fPerpMag = state.F * Math.sin(deg2rad(state.theta));
+      const fPerpLen = fLen * Math.sin(deg2rad(state.theta));
+      const perpAngle = state.phi - Math.PI / 2;
+      const fpx = Math.cos(perpAngle) * fPerpLen;
+      const fpy = Math.sin(perpAngle) * fPerpLen;
+
+      // Dashed projection line from F tip to F_perp tip
+      if (fPerpMag > 0.5 && Math.abs(Math.cos(deg2rad(state.theta))) > 0.05) {
+        const sTip = lab.toScreen(rx + fx, ry + fy);
+        const sPerp = lab.toScreen(rx + fpx, ry + fpy);
+        ctx.save();
+        ctx.strokeStyle = PALETTE.emerald;
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(sTip.x, sTip.y);
+        ctx.lineTo(sPerp.x, sPerp.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (fPerpLen > 0.12) {
+        lab.drawVector(rx, ry, fpx, fpy, { color: PALETTE.emerald, label: 'F_⊥' });
+      }
+      lab.drawVector(rx, ry, fx, fy, { color: PALETTE.red, label: 'F' });
+
+      // Perpendicular lever arm dashed extension (d_perp = r1 * sin(theta))
+      const sinTheta = Math.sin(deg2rad(state.theta));
+      const cosTheta = Math.cos(deg2rad(state.theta));
+      if (sinTheta > 0.08 && Math.abs(cosTheta) > 0.08) {
+        const ux = Math.cos(worldForceAngle);
+        const uy = Math.sin(worldForceAngle);
+        const sProj = -(rx * ux + ry * uy);
+        const qx = rx + sProj * ux;
+        const qy = ry + sProj * uy;
+        const pPivot = lab.toScreen(0, 0);
+        const pForce = lab.toScreen(rx, ry);
+        const pFoot = lab.toScreen(qx, qy);
+        ctx.save();
+        ctx.strokeStyle = c.axis;
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pForce.x, pForce.y);
+        ctx.lineTo(pFoot.x, pFoot.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = PALETTE.indigo;
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(pPivot.x, pPivot.y);
+        ctx.lineTo(pFoot.x, pFoot.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Right-angle corner mark at (qx, qy)
+        const dP = Math.hypot(pPivot.x - pFoot.x, pPivot.y - pFoot.y);
+        const dF = Math.hypot(pForce.x - pFoot.x, pForce.y - pFoot.y);
+        if (dP > 10 && dF > 10) {
+          const ax = (pPivot.x - pFoot.x) / dP * 7;
+          const ay = (pPivot.y - pFoot.y) / dP * 7;
+          const bx = (pForce.x - pFoot.x) / dF * 7;
+          const by = (pForce.y - pFoot.y) / dF * 7;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(pFoot.x + ax, pFoot.y + ay);
+          ctx.lineTo(pFoot.x + ax + bx, pFoot.y + ay + by);
+          ctx.lineTo(pFoot.x + bx, pFoot.y + by);
+          ctx.stroke();
+        }
+        ctx.restore();
+        const dPerpVal = state.r1 * sinTheta;
+        lab.queueLabel(`d_⊥=${fmt(dPerpVal, 2)} m`, qx * 0.52, qy * 0.52 - 0.22, { color: PALETTE.indigo, size: 10 });
+      }
+
+      // Angle arc theta
+      if (state.theta > 4 && state.theta < 176) {
+        lab.drawAngleArc(rx, ry, 0.48, worldForceAngle, state.phi, 'θ', PALETTE.amber);
+      }
+
+      // Draggable handle for r1 along beam
+      lab.registerHandle('r1_handle', rx, ry, (wx, wy) => {
+        const proj = wx * cosP + wy * sinP;
+        state.r1 = Math.round(clamp(proj, 0.4, 3.0) * 10) / 10;
+        if (state.syncUI) state.syncUI();
+      }, { color: PALETTE.red, radius: 13 });
+
+      // Equilibrium badge at top
+      const tauNet = state.r2 * state.m2 * CONST.g - state.r1 * state.F * Math.sin(deg2rad(state.theta));
+      const statusText = Math.abs(tauNet) < 0.6
+        ? 'DÖNME DENGESİ'
+        : (tauNet > 0 ? '↺ Saat Yönü Tersi (+τ)' : '↻ Saat Yönü (−τ)');
+      const statusColor = Math.abs(tauNet) < 0.6 ? PALETTE.emerald : PALETTE.amber;
+      lab.queueLabel(statusText, 0, 1.85, { color: statusColor });
+
+      // Bipolar analog net-torque gauge in upper-right corner
+      lab.drawAnalogGauge(3.25, 1.35, 0.62, tauNet, 120, 'Στ', 'N·m', PALETTE.indigo, true);
+    },
+    measure(state) {
+      const fPerp = state.F * Math.sin(deg2rad(state.theta));
+      const tau1 = -state.r1 * fPerp;
+      const tau2 = state.r2 * state.m2 * CONST.g;
+      const tauNet = tau1 + tau2;
+      const stateLabel = Math.abs(tauNet) < 0.6 ? 'Dengede' : (tauNet > 0 ? 'Saat Yönü Tersi' : 'Saat Yönü');
+      return {
+        metrics: [
+          { label: 'Dik Bileşen F_⊥', value: fmt(fPerp, 1), unit: 'N' },
+          { label: 'Kuvvet Torku τ₁', value: fmt(tau1, 1), unit: 'N·m' },
+          { label: 'Ağırlık Torku τ₂', value: fmt(tau2, 1), unit: 'N·m' },
+          { label: 'Net Tork Στ', value: fmt(tauNet, 1), unit: 'N·m' },
+          { label: 'Durum', value: stateLabel, unit: '' }
+        ],
+        headers: ['r₁ (m)', 'F (N)', 'θ (°)', 'F_⊥ (N)', '|τ₁| (N·m)', 'Στ (N·m)'],
+        row: [fmt(state.r1, 1), fmt(state.F, 1), fmt(state.theta, 0), fmt(fPerp, 1), fmt(Math.abs(tau1), 1), fmt(tauNet, 1)],
+        plot: {
+          title: 'Kuvvet Torku',
+          xLabel: 'θ (°)',
+          yLabel: 'Tork (N·m)',
+          xMin: 0,
+          xMax: 180,
+          yMin: 0,
+          yMax: Math.max(20, Math.ceil((state.r1 * state.F) / 20) * 20),
+          color: PALETTE.indigo,
+          curveFn: (deg) => state.r1 * state.F * Math.sin(deg2rad(deg)),
+          point: { x: state.theta, y: Math.abs(tau1) }
+        }
+      };
+    }
+  },
+
+  // =========================================================================
+  // FİZ.12.1.3 — İtme ve Çizgisel Momentumun Korunumu
+  // =========================================================================
+  {
+    code: 'FİZ.12.1.3',
+    grade: 12,
+    theme: 'Kuvvet ve Hareket',
+    mode: '2d',
+    title: 'İtme ve Çizgisel Momentum',
+    skill: 'FBAB8 • Analiz ve Çıkarım',
+    outcome: '1B esnek ve esnek olmayan çarpışmalarda itme-momentum ilişkisini ve toplam çizgisel momentumun korunumunu doğrular.',
+    context: 'Sürtünmesiz hava rayında çarpışan iki araba, dış net kuvvet sıfır olduğundan çarpışma türü ne olursa olsun toplam momentumu korur.',
+    steps: [
+      'Tahmin Et: Tam esnek olmayan çarpışmada kinetik enerji azalırken sistemin toplam çizgisel momentumu da azalır mı?',
+      'Gözle: Kütleleri, ilk hızları ve esneklik katsayısını (e = 1’den e = 0’a) değiştirerek çarpışma öncesi ve sonrası momentum ile kinetik enerjiyi kıyasla.',
+      'Açıkla: Dış net kuvvet sıfırken tüm çarpışma türlerinde momentumun neden korunduğunu, kinetik enerji farkının neye dönüştüğünü açıkla.'
+    ],
+    misconception: 'Esnek olmayan çarpışmalarda kinetik enerji korunmaz; ancak dış net kuvvet sıfırsa toplam çizgisel momentum HER ZAMAN korunur.',
+    boundary: 'Hava rayı sürtünmesiz ve çarpışma anlık kabul edilmiştir; dönme ve ses/ısı yayılımı enerji farkı ΔE_k içinde toplanmıştır.',
+    legend: [
+      { color: PALETTE.blue, label: '1. Araba (p₁)' },
+      { color: PALETTE.red, label: '2. Araba (p₂)' },
+      { color: PALETTE.emerald, label: 'Toplam Momentum' }
+    ],
+    controls: [
+      { id: 'm1', label: 'Kütle m₁', min: 0.5, max: 6.0, step: 0.5, default: 2.0, unit: 'kg' },
+      { id: 'v1i', label: 'İlk Hız v₁', min: -5.0, max: 6.0, step: 0.5, default: 4.0, unit: 'm/s' },
+      { id: 'm2', label: 'Kütle m₂', min: 0.5, max: 6.0, step: 0.5, default: 2.0, unit: 'kg' },
+      { id: 'v2i', label: 'İlk Hız v₂', min: -6.0, max: 5.0, step: 0.5, default: 0.0, unit: 'm/s' },
+      { id: 'e', label: 'Esneklik (e)', min: 0.0, max: 1.0, step: 0.1, default: 1.0, unit: '' }
+    ],
+    presets: [
+      { label: 'Tam Esnek', values: { m1: 2.0, v1i: 4.0, m2: 2.0, v2i: 0.0, e: 1.0 } },
+      { label: 'Esnek Olmayan', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.0 } },
+      { label: 'Karşıdan Çarpışma', values: { m1: 2.0, v1i: 3.5, m2: 4.0, v2i: -2.0, e: 1.0 } }
+    ],
+    probe: {
+      question: 'Sürtünmesiz yatay düzlemde 2 kg kütleli araba 6 m/s hızla durgun 4 kg kütleli arabaya çarpıp kenetleniyor (e = 0). Ortak hız kaç m/s olur?',
+      options: ['1 m/s', '2 m/s', '3 m/s', '4 m/s'],
+      correct: 1,
+      explanation: 'Çarpışma öncesinde toplam momentum 12 kg·m/s’dir; kenetlenme sonrası toplam kütle 6 kg olduğundan ortak hız 2 m/s olur.'
+    },
+    _resetCollision(state) {
+      state.x1 = -3.0;
+      state.x2 = 1.6;
+      state.v1 = state.v1i;
+      state.v2 = state.v2i;
+      state.collided = false;
+      state.finished = false;
+      state.flash = 0;
+      state.impulseJ = 0;
+      state.pauseTimer = 0;
+    },
+    init(state) {
+      this._resetCollision(state);
+    },
+    onControlChange(state) {
+      this._resetCollision(state);
+    },
+    update(state, dt) {
+      const w1 = 0.85 + state.m1 * 0.1;
+      const w2 = 0.85 + state.m2 * 0.1;
+      const minDist = (w1 + w2) * 0.5;
+
+      if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 2.5);
+
+      // Stop cleanly once either cart reaches the end of the track (no endless auto-loop)
+      if (state.x1 < -6.2 || state.x1 > 6.2 || state.x2 < -6.2 || state.x2 > 6.2) {
+        state.x1 = clamp(state.x1, -6.2, 6.2);
+        state.x2 = clamp(state.x2, -6.2, 6.2);
+        state.finished = true;
+        return;
+      }
+
+      const closingSpeed = state.v1 - state.v2;
+      const gap = state.x2 - state.x1 - minDist;
+      const contactTime = !state.collided && closingSpeed > 0 ? Math.max(0, gap / closingSpeed) : Infinity;
+      const before = Math.min(dt, contactTime);
+      state.x1 += state.v1 * before;
+      state.x2 += state.v2 * before;
+      if (contactTime > dt) return;
+
+      const { m1, m2, e } = state;
+      const impulse = (1 + e) * closingSpeed / (1 / m1 + 1 / m2);
+      state.v1 -= impulse / m1;
+      state.v2 += impulse / m2;
+      state.impulseJ = impulse;
+      state.collided = true;
+      state.flash = 1;
+      state.impactX = state.x1 + w1 * 0.5;
+      state.x1 += state.v1 * (dt - before);
+      state.x2 += state.v2 * (dt - before);
+    },
+    render2D(lab, state) {
+      lab.setView(0, 0.5, 13.4);
+      const ctx = lab.ctx;
+      const c = lab.colors;
+
+      // Heavy laboratory bench underneath
+      lab.drawLabBench(-1.25, -7.0, 7.0, { thickness: 0.38, ticks: false });
+
+      // Machined adjustable leveling legs supporting the air-track
+      [-4.6, 4.6].forEach((lx) => {
+        const t = lab.toScreen(lx, -0.5);
+        const b = lab.toScreen(lx, -1.25);
+        ctx.save();
+        const legGrad = ctx.createLinearGradient(t.x - 8, 0, t.x + 8, 0);
+        legGrad.addColorStop(0, '#334155');
+        legGrad.addColorStop(0.5, '#94a3b8');
+        legGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = legGrad;
+        ctx.fillRect(t.x - 6, t.y + 12, 12, b.y - t.y - 12);
+        // Rubber leveling foot
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(b.x - 14, b.y - 6, 28, 6, [3, 3, 0, 0]);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Anodized extruded aluminum air-track rail
+      const trL = lab.toScreen(-6.2, -0.5);
+      const trR = lab.toScreen(6.2, -0.5);
+      const railH = Math.max(16, 0.32 * lab.scale);
+      ctx.save();
+      const railGrad = ctx.createLinearGradient(0, trL.y, 0, trL.y + railH);
+      railGrad.addColorStop(0, '#e2e8f0');
+      railGrad.addColorStop(0.22, '#94a3b8');
+      railGrad.addColorStop(0.65, '#475569');
+      railGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = railGrad;
+      ctx.beginPath();
+      ctx.roundRect(trL.x, trL.y, trR.x - trL.x, railH, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Metric ruler ticks along air-track rail
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.lineWidth = 1;
+      for (let wx = -6.0; wx <= 6.0 + 1e-6; wx += 0.5) {
+        const tp = lab.toScreen(wx, -0.5);
+        const isMajor = Math.abs(wx - Math.round(wx)) < 0.01;
+        ctx.beginPath();
+        ctx.moveTo(tp.x, trL.y + 1);
+        ctx.lineTo(tp.x, trL.y + (isMajor ? 8 : 5));
+        ctx.stroke();
+      }
+
+      // Glowing cyan air-cushion micro-jets along the rail
+      for (let wx = -5.8; wx <= 5.8 + 1e-6; wx += 0.55) {
+        const hp = lab.toScreen(wx, -0.5);
+        ctx.fillStyle = PALETTE.cyan;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.arc(hp.x, trL.y + railH * 0.58, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        // Subtle upward air-jet micro-plume
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.25)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(hp.x, trL.y);
+        ctx.lineTo(hp.x, trL.y - 4);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // Rubber end-bumpers on air track
+      [-6.15, 6.15].forEach((bx) => {
+        const bp = lab.toScreen(bx, -0.5);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(bp.x - 5, bp.y - 16, 10, 18, 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      const w1 = 0.85 + state.m1 * 0.1;
+      const w2 = 0.85 + state.m2 * 0.1;
+
+      // Brushed-metal air-track glider renderer
+      const drawAirGlider = (wx, wWorld, accent, label, facingRight) => {
+        const p = lab.toScreen(wx, -0.5);
+        const pw = wWorld * lab.scale;
+        const ph = 0.62 * lab.scale;
+        const hoverPx = 4; // floating on air cushion!
+        const yBot = p.y - hoverPx;
+        const yTop = yBot - ph;
+
+        ctx.save();
+        // Glowing cyan air-cushion layer beneath glider
+        const airGrad = ctx.createLinearGradient(0, p.y - hoverPx - 2, 0, p.y + 2);
+        airGrad.addColorStop(0, 'rgba(34, 211, 238, 0.55)');
+        airGrad.addColorStop(1, 'rgba(34, 211, 238, 0.0)');
+        ctx.fillStyle = airGrad;
+        ctx.fillRect(p.x - pw * 0.46, p.y - hoverPx - 1, pw * 0.92, hoverPx + 2);
+
+        // Trapezoidal anodized brushed-metal glider chassis
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+        const bodyGrad = ctx.createLinearGradient(p.x - pw / 2, yTop, p.x + pw / 2, yBot);
+        bodyGrad.addColorStop(0, accent);
+        bodyGrad.addColorStop(0.45, lab._shadeColor(accent, -10));
+        bodyGrad.addColorStop(1, lab._shadeColor(accent, -34));
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.moveTo(p.x - pw * 0.5, yBot);
+        ctx.lineTo(p.x - pw * 0.42, yTop);
+        ctx.lineTo(p.x + pw * 0.42, yTop);
+        ctx.lineTo(p.x + pw * 0.5, yBot);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        // Brushed steel specular bevel along top edge
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.beginPath();
+        ctx.moveTo(p.x - pw * 0.41, yTop + 1);
+        ctx.lineTo(p.x + pw * 0.41, yTop + 1);
+        ctx.lineTo(p.x + pw * 0.43, yTop + ph * 0.22);
+        ctx.lineTo(p.x - pw * 0.43, yTop + ph * 0.22);
+        ctx.closePath();
+        ctx.fill();
+
+        // Chassis outline
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x - pw * 0.5, yBot);
+        ctx.lineTo(p.x - pw * 0.42, yTop);
+        ctx.lineTo(p.x + pw * 0.42, yTop);
+        ctx.lineTo(p.x + pw * 0.5, yBot);
+        ctx.closePath();
+        ctx.stroke();
+
+        // Top photogate fin flag
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(p.x - 2, yTop - 9, 4, 9);
+
+        // Front bumper (spring-steel loop when e >= 0.5, velcro/inelastic pad when e < 0.5)
+        const dir = facingRight ? 1 : -1;
+        const bx = p.x + dir * pw * 0.5;
+        const by = yBot - ph * 0.42;
+        if (state.e >= 0.5) {
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(bx + dir * 2, by, 6, facingRight ? -Math.PI * 0.5 : Math.PI * 0.5, facingRight ? Math.PI * 0.5 : Math.PI * 1.5);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(bx - (facingRight ? 0 : 4), by - 6, 4, 12);
+        }
+
+        // Etched mass label
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 11.5px "Outfit", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, p.x, yTop + ph * 0.56);
+        ctx.restore();
+      };
+
+      drawAirGlider(state.x1, w1, PALETTE.blue, `m₁=${fmt(state.m1, 1)}kg`, true);
+      drawAirGlider(state.x2, w2, PALETTE.red, `m₂=${fmt(state.m2, 1)}kg`, false);
+
+      // Moving Center-of-Mass (KM) crosshair marker traveling at constant v_cm
+      const mSum = state.m1 + state.m2;
+      const xCM = (state.m1 * state.x1 + state.m2 * state.x2) / mSum;
+      const vCM = (state.m1 * state.v1 + state.m2 * state.v2) / mSum;
+      const cmTop = lab.toScreen(xCM, 0.36);
+      const cmBot = lab.toScreen(xCM, -0.5);
+      ctx.save();
+      ctx.strokeStyle = PALETTE.amber;
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cmTop.x, cmTop.y);
+      ctx.lineTo(cmBot.x, cmBot.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const cmPt = lab.toScreen(xCM, -0.18);
+      ctx.fillStyle = PALETTE.amber;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(cmPt.x, cmPt.y, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cmPt.x - 4, cmPt.y); ctx.lineTo(cmPt.x + 4, cmPt.y);
+      ctx.moveTo(cmPt.x, cmPt.y - 4); ctx.lineTo(cmPt.x, cmPt.y + 4);
+      ctx.stroke();
+      ctx.restore();
+      lab.queueLabel(`KM (${fmt(vCM, 1)} m/s)`, xCM, 0.44, { color: PALETTE.amber, size: 9.5 });
+
+      // Multi-layered collision impact shockwave rings + radial burst
+      if (state.flash > 0.04) {
+        const ip = lab.toScreen(state.impactX || 0, -0.15);
+        const prog = 1 - state.flash;
+        ctx.save();
+        // Outer expanding shockwave ring
+        ctx.strokeStyle = PALETTE.amber;
+        ctx.globalAlpha = state.flash * 0.85;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(ip.x, ip.y, prog * 58 + 10, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Secondary inner cyan energy ring
+        ctx.strokeStyle = '#fef08a';
+        ctx.globalAlpha = state.flash * 0.95;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(ip.x, ip.y, prog * 34 + 5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Radial impact spark lines
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = state.flash * 0.75;
+        ctx.lineWidth = 1.6;
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI) / 4 + 0.2;
+          const r1 = 8 + prog * 18;
+          const r2 = 18 + prog * 44;
+          ctx.beginPath();
+          ctx.moveTo(ip.x + Math.cos(ang) * r1, ip.y + Math.sin(ang) * r1);
+          ctx.lineTo(ip.x + Math.cos(ang) * r2, ip.y + Math.sin(ang) * r2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Momentum vectors directly above gliders
+      const p1 = state.m1 * state.v1;
+      const p2 = state.m2 * state.v2;
+      const pTot = p1 + p2;
+      const pScale = 0.14;
+
+      if (Math.abs(p1) > 0.05) {
+        lab.drawVector(state.x1, 0.55, clamp(p1 * pScale, -2.6, 2.6), 0, {
+          color: PALETTE.blue,
+          label: 'p₁'
+        });
+      }
+      if (Math.abs(p2) > 0.05) {
+        lab.drawVector(state.x2, 0.55, clamp(p2 * pScale, -2.6, 2.6), 0, {
+          color: PALETTE.red,
+          label: 'p₂'
+        });
+      }
+
+      // Top Momentum Conservation Vector Panel (sleek dark instrument telemetry card with scale ticks)
+      const panelY = 2.25;
+      const originX = 0;
+      const pTL = lab.toScreen(-5.3, panelY + 0.98);
+      const pBR = lab.toScreen(5.3, panelY - 0.68);
+      ctx.save();
+      const panelGrad = ctx.createLinearGradient(pTL.x, pTL.y, pTL.x, pBR.y);
+      panelGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+      panelGrad.addColorStop(1, 'rgba(30, 41, 59, 0.88)');
+      ctx.fillStyle = panelGrad;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle momentum scale ticks & zero datum line
+      const zTop = lab.toScreen(0, panelY + 0.84);
+      const zBot = lab.toScreen(0, panelY - 0.54);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(zTop.x, zTop.y);
+      ctx.lineTo(zBot.x, zBot.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('MOMENTUM KORUNUMU (kg·m/s)', pTL.x + 12, pTL.y + 13);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#34d399';
+      ctx.fillText(`Σp = ${fmt(pTot, 1)} kg·m/s`, pBR.x - 12, pTL.y + 13);
+      ctx.restore();
+
+      const barScale = 0.13;
+      lab.drawVector(originX, panelY + 0.55, clamp(p1 * barScale, -4.5, 4.5), 0, { color: PALETTE.blue, label: 'p₁' });
+      lab.drawVector(originX, panelY + 0.15, clamp(p2 * barScale, -4.5, 4.5), 0, { color: PALETTE.red, label: 'p₂' });
+      lab.drawVector(originX, panelY - 0.30, clamp(pTot * barScale, -4.5, 4.5), 0, {
+        color: PALETTE.emerald,
+        label: 'P_top',
+        width: 3.6
+      });
+
+      const phaseLbl = state.collided ? 'Çarpışma Sonrası • Momentum Korundu' : 'Çarpışma Öncesi';
+      lab.queueLabel(phaseLbl, 0, 3.45, { color: state.collided ? PALETTE.emerald : c.textMuted });
+    },
+    measure(state) {
+      const m1 = state.m1, m2 = state.m2, e = state.e;
+      const p1 = m1 * state.v1;
+      const p2 = m2 * state.v2;
+      const pTot = p1 + p2;
+      const ekInit = 0.5 * m1 * state.v1i * state.v1i + 0.5 * m2 * state.v2i * state.v2i;
+      const ekNow = 0.5 * m1 * state.v1 * state.v1 + 0.5 * m2 * state.v2 * state.v2;
+
+      // Analytical post-collision KE as a function of e (only if carts actually approach and collide)
+      const ekPost = (eVal) => {
+        if (state.v1i <= state.v2i) return ekInit;
+        const dv = state.v1i - state.v2i;
+        const loss = 0.5 * ((m1 * m2) / (m1 + m2)) * (1 - eVal * eVal) * dv * dv;
+        return Math.max(0, ekInit - loss);
+      };
+
+      return {
+        metrics: [
+          { label: '1. Momentum', value: fmt(p1, 1), unit: 'kg·m/s' },
+          { label: '2. Momentum', value: fmt(p2, 1), unit: 'kg·m/s' },
+          { label: 'Toplam Momentum', value: fmt(pTot, 1), unit: 'kg·m/s' },
+          { label: 'İtme', value: fmt(Math.abs(state.impulseJ), 1), unit: 'N·s' },
+          { label: 'Kinetik Enerji', value: fmt(ekNow, 1), unit: 'J' }
+        ],
+        headers: ['e', 'v₁ (m/s)', 'v₂ (m/s)', 'P_top (kg·m/s)', '|J| (N·s)', 'E_k (J)'],
+        row: [fmt(e, 1), fmt(state.v1, 2), fmt(state.v2, 2), fmt(pTot, 2), fmt(Math.abs(state.impulseJ), 2), fmt(ekNow, 2)],
+        plot: {
+          title: 'Çarpışma Sonrası Enerji',
+          xLabel: 'Esneklik (e)',
+          yLabel: 'Kinetik enerji (J)',
+          xMin: 0,
+          xMax: 1,
+          yMin: 0,
+          yMax: Math.max(10, Math.ceil(ekInit / 10) * 10),
+          color: PALETTE.emerald,
+          curveFn: (ev) => ekPost(ev),
+          point: { x: e, y: ekPost(e) }
+        }
+      };
+    }
+  },
+
+  // =========================================================================
+  // FİZ.12.1.6 — 3B Açısal Momentumun Korunumu (3D WebGL)
+  // =========================================================================
+  {
+    code: 'FİZ.12.1.6',
+    grade: 12,
+    theme: 'Kuvvet ve Hareket',
+    mode: '3d',
+    title: 'Açısal Momentumun Korunumu',
+    skill: 'FBAB9 • Modelleme',
+    outcome: 'Kütlelerin dönme eksenine uzaklığını değiştirerek dönme hızının nasıl değiştiğini gözlemler.',
+    context: 'Buz patencisi kollarını gövdesine yaklaştırdığında daha hızlı döner. Döner platformda benzer gözlemi yapın.',
+    steps: [
+      'Tahmin Et: Serbest dönen platformda kütleler dönme eksenine yaklaştırıldığında platform yavaşlar mı, hızlanır mı?',
+      'Gözle: Başlangıç durumunu seçip yarıçap r ve kütle m’yi değiştirerek eylemsizlik momenti, açısal hız ve açısal momentumu karşılaştır.',
+      'Açıkla: Dış tork yokken açısal momentumun neden korunduğunu ve eylemsizlik momenti küçüldükçe açısal hızın neden arttığını açıkla.'
+    ],
+    misconception: 'Kütle eksene yaklaşınca platformun yavaşlayacağı sanılabilir. Dış döndürme etkisi olmadığı durumda daha hızlı döner.',
+    boundary: 'Yatak sürtünmesi ve hava direnci ihmal edilir. TYMM etkinliğinde dönüşleri gözlemle karşılaştırın. Sayısal eylemsizlik ve açısal momentum değerleri zenginleştirme için verilmiştir.',
+    legend: [
+      { color: PALETTE.indigo, label: 'Açısal Momentum (L)' },
+      { color: PALETTE.orange, label: 'Açısal Hız (ω)' },
+      { color: PALETTE.emerald, label: 'Teğetsel Hız (v)' }
+    ],
+    controls: [
+      { id: 'r', label: 'Yarıçap (r)', min: 0.35, max: 2.0, step: 0.05, default: 1.5, unit: 'm' },
+      { id: 'm', label: 'Kütle (m)', min: 0.5, max: 3.0, step: 0.1, default: 1.5, unit: 'kg' },
+      { id: 'L', label: 'Başlangıç durumu', type: 'select', default: 8, options: [
+        { value: 8, label: 'Normal dönüş' }, { value: 14, label: 'Daha hızlı dönüş' }
+      ] }
+    ],
+    presets: [
+      { label: 'Kollar Açık (Yavaş)', values: { r: 1.9, m: 1.5, L: 8.0 } },
+      { label: 'Kollar Kapalı (Hızlı)', values: { r: 0.45, m: 1.5, L: 8.0 } },
+      { label: 'Daha Hızlı Dönüş', values: { r: 1.0, m: 2.5, L: 14.0 } }
+    ],
+    probe: {
+      question: 'Bir buz patencisi kollarını gövdesine yaklaştırdığında dönüşü nasıl değişir?',
+      options: ['Hızlanır.', 'Yavaşlar.', 'Değişmez.', 'Durur.'],
+      correct: 0,
+      explanation: 'Kollar eksene yaklaşınca patenci daha hızlı döner.'
+    },
+    init(state) {
+      state.theta = 0;
+    },
+    update(state, dt) {
+      const I0 = 0.8;
+      const I = I0 + 2 * state.m * state.r * state.r;
+      const omega = state.L / I;
+      state.theta += omega * dt;
+    },
+    render2D(lab, state) {
+      lab.setView(0.4, 0, 10.6);
+      const ctx = lab.ctx;
+      const c = lab.colors;
+      const I0 = 0.8;
+      const I = I0 + 2 * state.m * state.r * state.r;
+      const omega = state.L / I;
+      const theta = state.theta || 0;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+
+      // Left-centered studio turntable assembly at (-1.55, 0)
+      const cx = -1.55;
+      const cy = 0;
+      const cp = lab.toScreen(cx, cy);
+      const R = 2.32 * lab.scale;
+
+      ctx.save();
+      // Subtle ambient drop shadow under turntable chassis
+      const shGrad = ctx.createRadialGradient(cp.x + 6, cp.y + 8, R * 0.72, cp.x + 6, cp.y + 8, R * 1.18);
+      shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.42)');
+      shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = shGrad;
+      ctx.beginPath();
+      ctx.arc(cp.x + 6, cp.y + 8, R * 1.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stationary graduated anodized outer azimuth bezel
+      const bezelGrad = ctx.createLinearGradient(cp.x - R, cp.y - R, cp.x + R, cp.y + R);
+      bezelGrad.addColorStop(0, '#64748b');
+      bezelGrad.addColorStop(0.45, '#334155');
+      bezelGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = bezelGrad;
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, R + 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Degree tick marks every 15 deg around stationary bezel
+      for (let deg = 0; deg < 360; deg += 15) {
+        const a = deg2rad(deg);
+        const major = deg % 45 === 0;
+        const r1 = R + 2;
+        const r2 = R + (major ? 10 : 6);
+        ctx.strokeStyle = major ? '#e2e8f0' : 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = major ? 1.5 : 1.0;
+        ctx.beginPath();
+        ctx.moveTo(cp.x + Math.cos(a) * r1, cp.y - Math.sin(a) * r1);
+        ctx.lineTo(cp.x + Math.cos(a) * r2, cp.y - Math.sin(a) * r2);
+        ctx.stroke();
+      }
+
+      // Rotating brushed-aluminum turntable platter
+      const discG = ctx.createRadialGradient(cp.x - R * 0.28, cp.y - R * 0.28, 8, cp.x, cp.y, R);
+      discG.addColorStop(0, lab.isDark ? '#475569' : '#cbd5e1');
+      discG.addColorStop(0.65, lab.isDark ? '#1e293b' : '#94a3b8');
+      discG.addColorStop(1, '#0f172a');
+      ctx.fillStyle = discG;
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = PALETTE.indigo;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Concentric calibrated radius rings (0.5 m, 1.0 m, 1.5 m, 2.0 m)
+      [0.5, 1.0, 1.5, 2.0].forEach((rm) => {
+        const rPx = rm * lab.scale;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y, rPx, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Active orbital sweep ring + speed-proportional motion blur arcs at current radius r
+      const rOrbPx = state.r * lab.scale;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, rOrbPx, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const trailSpan = clamp(omega * 0.14, 0.25, 1.45);
+      [-1, 1].forEach((side) => {
+        const baseA = side > 0 ? -theta : -theta + Math.PI;
+        ctx.strokeStyle = PALETTE.emerald;
+        ctx.globalAlpha = 0.48;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y, rOrbPx, baseA, baseA + trailSpan);
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+
+      // Rotating structural cross-spokes & machined twin guide rail
+      ctx.save();
+      ctx.translate(cp.x, cp.y);
+      ctx.rotate(-theta);
+      // Secondary perpendicular reference rib
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.fillRect(-5, -R * 0.94, 10, R * 1.88);
+      // Primary brushed-steel sliding guide track
+      const railG = ctx.createLinearGradient(0, -8, 0, 8);
+      railG.addColorStop(0, '#cbd5e1');
+      railG.addColorStop(0.5, '#64748b');
+      railG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = railG;
+      ctx.beginPath();
+      ctx.roundRect(-R * 0.94, -7, R * 1.88, 14, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      // Internal tension cable pulling masses symmetrically inward
+      ctx.strokeStyle = PALETTE.cyan;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-rOrbPx, 0);
+      ctx.lineTo(rOrbPx, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      // Central angular momentum hub (L vector pointing out of page ⊙)
+      const hubGrad = ctx.createRadialGradient(cp.x - 4, cp.y - 4, 2, cp.x, cp.y, 18);
+      hubGrad.addColorStop(0, '#a5b4fc');
+      hubGrad.addColorStop(0.55, PALETTE.indigo);
+      hubGrad.addColorStop(1, '#312e81');
+      ctx.fillStyle = hubGrad;
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      // Out-of-page vector dot ⊙
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Two symmetric machined brass sliding masses with tangential velocity vectors
+      [-1, 1].forEach((side) => {
+        const mx = cx + side * state.r * cosT;
+        const my = cy + side * state.r * sinT;
+        const mSp = lab.toScreen(mx, my);
+        const rad = (0.16 + state.m * 0.05) * lab.scale;
+        ctx.save();
+        // Glow halo
+        const mgGlow = ctx.createRadialGradient(mSp.x, mSp.y, rad * 0.3, mSp.x, mSp.y, rad * 1.45);
+        mgGlow.addColorStop(0, 'rgba(245, 158, 11, 0.45)');
+        mgGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = mgGlow;
+        ctx.beginPath();
+        ctx.arc(mSp.x, mSp.y, rad * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        const mg = ctx.createRadialGradient(mSp.x - rad * 0.3, mSp.y - rad * 0.3, 2, mSp.x, mSp.y, rad);
+        mg.addColorStop(0, '#fef9c3');
+        mg.addColorStop(0.35, '#f59e0b');
+        mg.addColorStop(0.8, '#b45309');
+        mg.addColorStop(1, '#451a03');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(mSp.x, mSp.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${fmt(state.m, 1)}`, mSp.x, mSp.y);
+        ctx.restore();
+
+        const vMag = clamp(omega * state.r * 0.22, 0.28, 1.35);
+        lab.drawVector(mx, my, -side * sinT * vMag, side * cosT * vMag, { color: PALETTE.emerald, label: side > 0 ? 'v' : '' });
+      });
+
+      // Direct drag handle on primary sliding mass to pull r inward/outward on 2D canvas
+      const h1x = cx + state.r * cosT;
+      const h1y = cy + state.r * sinT;
+      lab.registerHandle('ang_mom_r', h1x, h1y, (wx, wy) => {
+        const dist = Math.hypot(wx - cx, wy - cy);
+        state.r = clamp(Math.round(dist * 20) / 20, 0.35, 2.0);
+        if (state.syncUI) state.syncUI();
+      }, { radius: 20, color: PALETTE.amber, hint: 'Yarıçapı Çek (r)' });
+
+      // Right Studio Telemetry Cabinet: Analog Omega & Energy Gauges + Live I vs ω Comparison Panel
+      const pTL = lab.toScreen(1.55, 2.55);
+      const pBR = lab.toScreen(5.25, -2.55);
+      const pw = pBR.x - pTL.x;
+      const ph = pBR.y - pTL.y;
+      ctx.save();
+      ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.84)' : 'rgba(15, 23, 42, 0.90)';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(pTL.x, pTL.y, pw, ph, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 10.5px "Outfit", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Açısal Momentum Korunumu', pTL.x + pw * 0.5, pTL.y + 16);
+
+      const rows = [
+        { lbl: 'Eksene uzaklık', val: `${fmt(state.r, 2)} m`, frac: state.r / 2, col: PALETTE.cyan },
+        { lbl: 'Dönme hızı', val: `${fmt(omega, 2)} rad/s`, frac: clamp(omega / 18, 0.04, 1), col: PALETTE.orange }
+      ];
+      const bx0 = pTL.x + 14;
+      const bw = pw - 28;
+      rows.forEach((row, idx) => {
+        const ry = pTL.y + 34 + idx * 32;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 9.5px "Outfit", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(row.lbl, bx0, ry);
+        ctx.textAlign = 'right';
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = row.col;
+        ctx.fillText(row.val, bx0 + bw, ry);
+
+        // Bar track
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.beginPath();
+        ctx.roundRect(bx0, ry + 5, bw, 9, 4);
+        ctx.fill();
+        ctx.fillStyle = row.col;
+        ctx.beginPath();
+        ctx.roundRect(bx0, ry + 5, Math.max(6, bw * row.frac), 9, 4);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // Dual analog dials inside lower half of telemetry panel
+      lab.drawAnalogGauge(3.4, -1.45, 0.72, omega, Math.max(16, Math.ceil(omega * 1.25)), 'ω', 'rad/s', PALETTE.orange, false);
+
+      lab.queueLabel('Açısal momentum korunur', cx, 2.75, { color: PALETTE.indigo });
+      lab.queueLabel(`Eksene uzaklık: ${fmt(state.r, 2)} m`, cx, -2.75, { color: c.text });
+    },
+    setup3D(vp, state) {
+      const THREE = vp.THREE;
+      if (!THREE) return {};
+      vp.setCamera([4.6, 3.6, 5.2], [0, 0.9, 0]);
+
+      // Base pedestal
+      const baseMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.6 }));
+      const base = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.55, 0.72, 0.35, 32)), baseMat);
+      base.position.y = 0.175;
+      vp.simRoot.add(base);
+      const stationary = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(2.25, 2.38, 0.16, 64)), pbrMat(vp, 'castIron'));
+      stationary.position.y = 0.12;
+      stationary.receiveShadow = true;
+      vp.simRoot.add(stationary);
+      const brass = pbrMat(vp, 'brass');
+      const tickGeometry = vp.track(new THREE.BoxGeometry(0.085, 0.015, 0.025));
+      for (let i = 0; i < 36; i++) {
+        const angle = i * Math.PI / 18;
+        const tick = new THREE.Mesh(tickGeometry, brass);
+        tick.position.set(2.19 * Math.cos(angle), 0.207, 2.19 * Math.sin(angle));
+        tick.rotation.y = -angle;
+        tick.scale.x = i % 3 === 0 ? 1.65 : 0.7;
+        vp.simRoot.add(tick);
+      }
+
+      // Rotating assembly group
+      const rotor = new THREE.Group();
+      rotor.position.y = 0.45;
+      vp.simRoot.add(rotor);
+
+      // Metallic turntable disc
+      const discMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.55 }));
+      const disc = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(2.15, 2.15, 0.12, 48)), discMat);
+      disc.receiveShadow = true;
+      rotor.add(disc);
+
+      // Cross spokes on disc so rotation is unmistakably clear
+      const spokeMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }));
+      const bar1 = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.2, 0.05, 0.10)), spokeMat);
+      bar1.position.y = 0.08;
+      const bar2 = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.10, 0.05, 4.2)), spokeMat);
+      bar2.position.y = 0.08;
+      rotor.add(bar1, bar2);
+
+      // Horizontal steel guide rod for sliding masses
+      const rodMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.8 }));
+      const rod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.045, 0.045, 4.3, 18)), rodMat);
+      rod.rotation.z = Math.PI / 2;
+      rod.position.y = 0.32;
+      rotor.add(rod);
+      const stanchionGeometry = vp.track(new THREE.BoxGeometry(0.12, 0.27, 0.26));
+      for (const x of [-2.02, 2.02]) {
+        const post = new THREE.Mesh(stanchionGeometry, pbrMat(vp, 'darkSteel'));
+        post.position.set(x, 0.196, 0);
+        rotor.add(post);
+      }
+
+      // Two symmetric sliding spheres
+      const massMat = vp.track(new THREE.MeshStandardMaterial({
+        color: 0x06b6d4, roughness: 0.22, metalness: 0.25, emissive: 0x0891b2, emissiveIntensity: 0.18
+      }));
+      const sphereGeo = vp.track(new THREE.SphereGeometry(0.24, 28, 20));
+      const mass1 = new THREE.Mesh(sphereGeo, massMat);
+      const mass2 = new THREE.Mesh(sphereGeo, massMat);
+      mass1.position.set(state.r, 0.32, 0);
+      mass2.position.set(-state.r, 0.32, 0);
+      rotor.add(mass1, mass2);
+
+      // Dynamic radius indicator ring
+      const ringMat = vp.track(new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+      const ring = new THREE.Mesh(vp.track(new THREE.RingGeometry(0.97, 1.03, 64)), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.09;
+      rotor.add(ring);
+
+      // 3D Vector arrows
+      const arrowL = vp.makeArrow3D(0x6366f1, 0.055);      // Conserved L (vertical center)
+      const arrowOmega = vp.makeArrow3D(0xf97316, 0.036);  // Angular velocity omega (offset slightly)
+      const arrowV1 = vp.makeArrow3D(0x10b981, 0.032);     // Tangential velocity of mass 1
+      const arrowV2 = vp.makeArrow3D(0x10b981, 0.032);     // Tangential velocity of mass 2
+
+      const readout = addInstrumentDisplay(vp, vp.simRoot, [1.79, 1.18, -1.91], 1.68, 0.67);
+      return { rotor, mass1, mass2, ring, arrowL, arrowOmega, arrowV1, arrowV2, readout };
+    },
+    update3D(vp, ctx3D, state) {
+      if (!ctx3D || !ctx3D.rotor) return;
+      const I0 = 0.8;
+      const I = I0 + 2 * state.m * state.r * state.r;
+      const omega = state.L / I;
+
+      ctx3D.rotor.rotation.y = state.theta;
+
+      const scaleM = 0.72 + state.m * 0.18;
+      ctx3D.mass1.position.set(state.r, 0.32, 0);
+      ctx3D.mass2.position.set(-state.r, 0.32, 0);
+      ctx3D.mass1.scale.setScalar(scaleM);
+      ctx3D.mass2.scale.setScalar(scaleM);
+      ctx3D.ring.scale.setScalar(state.r);
+
+      // Constant L vector at center (+Y axis by right-hand rule for CCW rotation)
+      const lenL = clamp(state.L * 0.22, 0.5, 3.2);
+      ctx3D.arrowL.set([0, 0.52, 0], [0, lenL, 0]);
+
+      // Dynamic omega vector slightly offset so both L and omega are clearly visible
+      const lenW = clamp(omega * 0.32, 0.25, 3.4);
+      ctx3D.arrowOmega.set([0.24, 0.52, 0], [0, lenW, 0]);
+
+      // Tangential velocity vectors on masses (world coordinates)
+      const cosT = Math.cos(state.theta);
+      const sinT = Math.sin(state.theta);
+      // In Three.js Y-up, rotating (+x,0,0) by +theta around +Y gives (cosT, 0, -sinT)
+      // Velocity direction d/dtheta = (-sinT, 0, -cosT)
+      const vMag = clamp(omega * state.r * 0.28, 0.2, 2.2);
+      const x1 = state.r * cosT, z1 = -state.r * sinT;
+      const vx1 = -sinT * vMag, vz1 = -cosT * vMag;
+      ctx3D.arrowV1.set([x1, 0.77, z1], [vx1, 0, vz1]);
+      ctx3D.arrowV2.set([-x1, 0.77, -z1], [-vx1, 0, -vz1]);
+      const speed = fmt(omega, 2);
+      ctx3D.readout.paint(speed, g => {
+        g.font = '600 40px system-ui';
+        g.fillStyle = '#dbeafe';
+        g.fillText('Açısal momentum korunur', 25, 67, 460);
+        g.fillStyle = '#fdba74';
+        g.fillText(`Dönme hızı: ${speed} rad/s`, 25, 132, 460);
+      });
+    },
+    measure(state) {
+      const I0 = 0.8;
+      const I = I0 + 2 * state.m * state.r * state.r;
+      const omega = state.L / I;
+      const eRot = 0.5 * I * omega * omega;
+      return {
+        metrics: [
+          { label: 'Eksene uzaklık', value: fmt(state.r, 2), unit: 'm' },
+          { label: 'Eylemsizlik Momenti (I)', value: fmt(I, 2), unit: 'kg·m²' },
+          { label: 'Dönme hızı', value: fmt(omega, 2), unit: 'rad/s' },
+          { label: 'Dönme Kinetik Enerjisi', value: fmt(eRot, 1), unit: 'J' },
+          { label: 'Açısal momentum', value: 'Korunuyor' }
+        ],
+        headers: ['Eksene uzaklık (m)', 'Kütle (kg)', 'I (kg·m²)', 'Dönme hızı (rad/s)', 'E_dönme (J)'],
+        row: [fmt(state.r, 2), fmt(state.m, 1), fmt(I, 2), fmt(omega, 2), fmt(eRot, 1)],
+        plot: {
+          title: 'Açısal Hız – Yarıçap İlişkisi',
+          xLabel: 'Yarıçap r (m)',
+          yLabel: 'Açısal hız (rad/s)',
+          xMin: 0.35,
+          xMax: 2.0,
+          yMin: 0,
+          yMax: Math.ceil((state.L / (I0 + 2 * state.m * 0.35 * 0.35)) * 1.1),
+          color: PALETTE.orange,
+          curveFn: (rv) => state.L / (I0 + 2 * state.m * rv * rv),
+          point: { x: state.r, y: omega }
+        }
+      };
+    }
+  },
+
+  // =========================================================================
+  // FİZ.12.2.5 — Mekanik Enerjinin Dönüşümü ve Korunumu
+  // =========================================================================
+  {
+    code: 'FİZ.12.2.5',
+    grade: 12,
+    theme: 'Enerji',
+    mode: '2d',
+    supports3D: true,
+    title: 'Mekanik Enerjinin Korunumu (Yay ve Eğik Düzlem)',
+    skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
+    outcome: 'Sürtünmesiz ve sürtünmeli eğrisel yörünge boyunca potansiyel, kinetik ve ısıl enerji dönüşümlerini ölçerek mekanik enerjinin korunumunu analiz eder.',
+    context: 'Eğrisel bir kaykay pistinde veya sarkaç düzeneğinde serbest bırakılan cisim alçalırken hızlanır, yükselirken yavaşlar; sürtünme varsa mekanik enerjinin bir kısmı ısıya dönüşür.',
+    steps: [
+      'Tahmin Et: Cisim aşağı inip hızlandıkça toplam enerjisi artar mı? Sürtünme eklendiğinde kaybolan mekanik enerji nereye gider?',
+      'Gözle: İlk yükseklik, kütle ve sürtünmeyi değiştirerek hareket boyunca potansiyel, kinetik, ısı ve toplam enerji değerlerini takip et.',
+      'Açıkla: Mekanik enerjinin hangi koşulda korunduğunu ve sürtünmeli durumda toplam enerji dengesinin nasıl sağlandığını açıkla.'
+    ],
+    misconception: 'Cisim aşağı inip hızlandıkça toplam enerjisinin de arttığı ya da sürtünme olduğunda enerjinin tamamen yok olduğu sanılır; oysa enerji yalnızca potansiyel, kinetik ve ısıl biçimler arasında dönüşür.',
+    boundary: 'Parabolik ray profili ve noktasal kütle modeli RK4 sayısal integrasyonu ile çözülür; hava direnci ihmal edilip yalnızca yüzey sürtünmesi modellenmiştir.',
+    legend: [
+      { color: PALETTE.blue, label: 'Potansiyel Enerji' },
+      { color: PALETTE.emerald, label: 'Kinetik Enerji' },
+      { color: PALETTE.orange, label: 'Isıl Kayıp' },
+      { color: PALETTE.indigo, label: 'Mekanik Enerji' }
+    ],
+    controls: [
+      { id: 'h0', label: 'İlk Yükseklik', min: 0.5, max: 3.0, step: 0.1, default: 2.4, unit: 'm' },
+      { id: 'm', label: 'Kütle', min: 0.5, max: 5.0, step: 0.5, default: 2.0, unit: 'kg' },
+      {
+        id: 'surtunme',
+        type: 'select',
+        label: 'Sürtünme',
+        default: 'yok',
+        options: [
+          { value: 'yok', label: 'Sürtünmesiz Ray' },
+          { value: 'az', label: 'Düşük Sürtünme' },
+          { value: 'yuksek', label: 'Yüksek Sürtünme' }
+        ]
+      }
+    ],
+    presets: [
+      { label: 'Sürtünmesiz Korunum', values: { h0: 2.4, m: 2.0, surtunme: 'yok' } },
+      { label: 'Yüksekten Bırakma', values: { h0: 3.0, m: 3.0, surtunme: 'yok' } },
+      { label: 'Sürtünmeli Hareket', values: { h0: 2.6, m: 2.0, surtunme: 'yuksek' } }
+    ],
+    probe: {
+      question: 'Sürtünmesiz eğrisel rayda belirli bir yükseklikten ilk hızsız bırakılan bir cisim, karşı yamaçta durduğu anda hangi sonuca ulaşılır?',
+      options: [
+        'Bırakıldığı yükseklikten daha yukarı çıkar.',
+        'Bırakıldığı yükseklikle aynı seviyeye ulaşır; potansiyel ve kinetik enerji dönüşümü toplam mekanik enerjiyi korur.',
+        'Kütlesi büyükse daha yüksek bir noktaya çıkar.',
+        'En alt noktada mekanik enerjisi sıfırlanır.'
+      ],
+      correct: 1,
+      explanation: 'Sürtünme olmadığında tüm başlangıç potansiyel enerjisi en alt noktada kinetik enerjiye, karşı tarafta ise yeniden aynı yükseklikteki potansiyel enerjiye dönüşür.'
+    },
+    _trackA: 0.24,
+    _muFor(state) {
+      if (state.surtunme === 'az') return 0.08;
+      if (state.surtunme === 'yuksek') return 0.20;
+      return 0.0;
+    },
+    _resetTrack(state) {
+      const a = this._trackA;
+      const x0 = -Math.sqrt(Math.max(0.05, state.h0) / a);
+      state.y = [x0, 0];
+      state.trail = [{ x: x0, y: a * x0 * x0 }];
+      state.eInit = state.m * CONST.g * state.h0;
+      state.eThermal = 0;
+    },
+    init(state) {
+      this._resetTrack(state);
+    },
+    onControlChange(state) {
+      this._resetTrack(state);
+    },
+    update(state, dt) {
+      if (!Array.isArray(state.y)) this._resetTrack(state);
+      const a = this._trackA;
+      const mu = this._muFor(state);
+      const g = CONST.g;
+      const sub = 6;
+      const h = Math.min(dt, 0.04) / sub;
+
+      for (let i = 0; i < sub; i++) {
+        const [cx, cvx] = state.y;
+        const yp = 2 * a * cx;
+        const ypp = 2 * a;
+        const s = Math.sqrt(1 + yp * yp);
+        const vt = cvx * s;
+        const nMass = (g + cvx * cvx * ypp) / s;
+
+        if (Math.abs(vt) < 0.025 && Math.abs(g * yp / s) <= mu * Math.max(0, nMass) + 1e-4) {
+          state.y = [cx, 0];
+          break;
+        }
+
+        const deriv = ([px, pvx]) => {
+          const dyp = 2 * a * px;
+          const dypp = 2 * a;
+          const ds2 = 1 + dyp * dyp;
+          const ds = Math.sqrt(ds2);
+          const pvt = pvx * ds;
+          const fDir = Math.abs(pvt) < 1e-4 ? 0 : Math.sign(pvt);
+          const nTerm = Math.max(0, g + pvx * pvx * dypp);
+          const ax = (-g * dyp - pvx * pvx * dyp * dypp - fDir * mu * nTerm) / ds2;
+          return [pvx, ax];
+        };
+
+        const next = rk4Step(state.y, state.t, h, deriv);
+        // Prevent zero-crossing overshoot jitter when Coulomb friction stops the ball
+        if (mu > 0 && state.y[1] !== 0 && Math.sign(next[1]) !== Math.sign(state.y[1]) && Math.abs(next[1]) < 0.08) {
+          const nyp = 2 * a * next[0];
+          const ns = Math.sqrt(1 + nyp * nyp);
+          if (Math.abs(g * nyp / ns) <= mu * g / ns + 0.05) {
+            next[1] = 0;
+          }
+        }
+        state.y = next;
+      }
+
+      const [px, pvx] = state.y;
+      const py = a * px * px;
+      const yp = 2 * a * px;
+      const vt = pvx * Math.sqrt(1 + yp * yp);
+      const eMech = state.m * g * py + 0.5 * state.m * vt * vt;
+      const e0 = state.m * g * state.h0;
+      state.eInit = e0;
+      state.eThermal = mu === 0 ? 0 : clamp(Math.max(state.eThermal || 0, e0 - eMech), 0, e0);
+
+      state.trail.push({ x: px, y: py });
+      if (state.trail.length > 90) state.trail.shift();
+    },
+    render2D(lab, state) {
+      lab.setView(0.55, 1.55, 11.8);
+      const ctx = lab.ctx;
+      const c = lab.colors;
+      const a = this._trackA;
+
+      // Grounded laboratory benchtop
+      lab.drawLabBench(-0.32, -5.2, 6.2, { thickness: 0.32, ticks: false });
+
+      // Height elevation guide lines (0.5 m .. 3.0 m) across track bay
+      ctx.save();
+      ctx.strokeStyle = c.axis;
+      ctx.fillStyle = c.textMuted;
+      ctx.font = '600 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      for (let h = 0.5; h <= 3.05; h += 0.5) {
+        const pL = lab.toScreen(-3.8, h);
+        const pR = lab.toScreen(3.8, h);
+        ctx.globalAlpha = h % 1 === 0 ? 0.28 : 0.14;
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pL.x, pL.y);
+        ctx.lineTo(pR.x, pR.y);
+        ctx.stroke();
+        if (h % 1 === 0 || h === 0.5) {
+          ctx.globalAlpha = 0.72;
+          ctx.fillText(`${fmt(h, 1)} m`, pL.x - 6, pL.y + 3);
+        }
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Track support struts under both wings of the parabolic rail
+      ctx.save();
+      for (const sx of [-3.1, -1.9, 1.9, 3.1]) {
+        const sy = a * sx * sx;
+        const pTop = lab.toScreen(sx, sy);
+        const pBot = lab.toScreen(sx, -0.32);
+        const strutGrad = ctx.createLinearGradient(pTop.x - 4, 0, pTop.x + 4, 0);
+        strutGrad.addColorStop(0, '#334155');
+        strutGrad.addColorStop(0.45, '#94a3b8');
+        strutGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = strutGrad;
+        ctx.fillRect(pTop.x - 3.5, pTop.y, 7, pBot.y - pTop.y);
+      }
+      ctx.restore();
+
+      // Precision metallic U-shaped track rail
+      const xMaxTrack = 3.65;
+      ctx.save();
+      const traceTrack = () => {
+        ctx.beginPath();
+        const steps = 84;
+        for (let i = 0; i <= steps; i++) {
+          const tx = -xMaxTrack + (2 * xMaxTrack * i) / steps;
+          const ty = a * tx * tx;
+          const sp = lab.toScreen(tx, ty);
+          if (i === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
+        }
+      };
+
+      // Rail shadow/body
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = state.surtunme === 'yok' ? '#334155' : (state.surtunme === 'az' ? '#78350f' : '#9a3412');
+      ctx.lineWidth = 11;
+      traceTrack();
+      ctx.stroke();
+
+      // Specular rail crown
+      ctx.strokeStyle = state.surtunme === 'yok' ? '#94a3b8' : '#f59e0b';
+      ctx.lineWidth = 3.5;
+      traceTrack();
+      ctx.stroke();
+      ctx.restore();
+
+      // Starting height dashed reference line & draggable handle on left track
+      const x0 = -Math.sqrt(Math.max(0.05, state.h0) / a);
+      const pH0L = lab.toScreen(x0, state.h0);
+      const pH0R = lab.toScreen(-x0, state.h0);
+      ctx.save();
+      ctx.strokeStyle = PALETTE.blue;
+      ctx.globalAlpha = 0.45;
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pH0L.x, pH0L.y);
+      ctx.lineTo(pH0R.x, pH0R.y);
+      ctx.stroke();
+      ctx.restore();
+
+      lab.registerHandle('release_h0', x0, state.h0, (_wx, wy) => {
+        const nh = clamp(Math.round(wy * 10) / 10, 0.5, 3.0);
+        if (Math.abs(nh - state.h0) > 1e-4) {
+          state.h0 = nh;
+          this._resetTrack(state);
+          if (state.syncUI) state.syncUI();
+        }
+      }, { radius: 18, color: PALETTE.blue, hint: 'Bırakma Yüksekliği' });
+
+      // Tapered luminous trajectory trail
+      if (state.trail && state.trail.length > 2) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (let i = 1; i < state.trail.length; i++) {
+          const p1 = lab.toScreen(state.trail[i - 1].x, state.trail[i - 1].y + 0.14);
+          const p2 = lab.toScreen(state.trail[i].x, state.trail[i].y + 0.14);
+          const frac = i / state.trail.length;
+          ctx.strokeStyle = PALETTE.emerald;
+          ctx.globalAlpha = frac * 0.55;
+          ctx.lineWidth = 1.2 + frac * 3.0;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      const [px, pvx] = state.y;
+      const py = a * px * px;
+      const yp = 2 * a * px;
+      const tangent = Math.hypot(1, yp);
+      const vt = pvx * tangent;
+      const radius = 0.19 + state.m * 0.015;
+      const bodyX = px - radius * yp / tangent;
+      const bodyY = py + radius / tangent;
+      lab.drawMechanicsBody(bodyX, bodyY, radius, { color: PALETTE.amber });
+
+      // Tangential velocity vector
+      if (Math.abs(vt) > 0.15) {
+        const vScale = 0.22;
+        lab.drawVector(bodyX, bodyY, pvx * vScale, pvx * yp * vScale, {
+          color: PALETTE.emerald,
+          label: 'Hız'
+        });
+      }
+
+      // Studio Real-Time Energy Bar Meters Panel on the right (x: 3.9 .. 6.2)
+      const e0 = Math.max(1e-4, state.m * CONST.g * state.h0);
+      const ePot = clamp(state.m * CONST.g * py, 0, e0 * 1.05);
+      const eTherm = clamp(state.eThermal || 0, 0, e0);
+      const eKin = clamp(e0 - ePot - eTherm, 0, e0 * 1.05);
+      const eMech = ePot + eKin;
+
+      const rawTL = lab.toScreen(3.85, 3.35);
+      const rawBR = lab.toScreen(6.35, 0.10);
+      const pw = Math.max(132, rawBR.x - rawTL.x);
+      const ph = Math.max(120, rawBR.y - rawTL.y);
+      const panTL = {
+        x: Math.min(rawTL.x, Math.max(12, lab.width - pw - 12)),
+        y: rawTL.y
+      };
+
+      ctx.save();
+      ctx.fillStyle = lab.isDark ? 'rgba(13, 19, 32, 0.94)' : 'rgba(24, 34, 52, 0.94)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(panTL.x, panTL.y, pw, ph, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '500 10px "Outfit", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Enerji Dağılımı (J)', panTL.x + pw * 0.5, panTL.y + 16);
+
+      const bars = [
+        { lbl: 'Pot.', val: ePot, col: '#3b82f6' },
+        { lbl: 'Kin.', val: eKin, col: '#10b981' },
+        { lbl: 'Isı', val: eTherm, col: '#f97316' },
+        { lbl: 'Top.', val: eMech, col: '#6366f1' }
+      ];
+      const panBotY = panTL.y + ph;
+      const barBaseY = panBotY - 26;
+      const barMaxH = Math.max(40, ph - 58);
+      const slotW = (pw - 20) / bars.length;
+      const barW = Math.min(20, slotW * 0.56);
+
+      bars.forEach((b, idx) => {
+        const cx = panTL.x + 10 + slotW * (idx + 0.5);
+        const frac = clamp(b.val / e0, 0, 1);
+        const bh = Math.max(2, frac * barMaxH);
+
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.beginPath();
+        ctx.roundRect(cx - barW * 0.5, barBaseY - barMaxH, barW, barMaxH, 3);
+        ctx.fill();
+
+        ctx.fillStyle = b.col;
+        ctx.beginPath();
+        ctx.roundRect(cx - barW * 0.5, barBaseY - bh, barW, bh, 3);
+        ctx.fill();
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '500 9px "JetBrains Mono", monospace';
+        ctx.fillText(`${fmt(b.val, 0)}`, cx, barBaseY - bh - 6);
+        ctx.fillText(b.lbl, cx, panBotY - 10);
+      });
+      ctx.restore();
+
+      // Analog speedometer positioned cleanly in upper-left clear of track & height labels
+      lab.drawAnalogGauge(-4.52, 3.68, 0.62, Math.abs(vt), 8.0, 'Sürat', 'm/s', PALETTE.emerald, false);
+      lab.queueLabel(`h₀ = ${fmt(state.h0, 1)} m`, x0 + 0.62, state.h0 + 0.24, { color: PALETTE.blue });
+    },
+    setup3D(vp) {
+      const THREE = vp.THREE;
+      if (!THREE) return {};
+      vp.setCamera([0.4, 3.6, 7.6], [0, 1.4, 0]);
+
+      const bench = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(8.2, 0.22, 2.2)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 }))
+      );
+      bench.position.set(0, 0.05, 0);
+      vp.simRoot.add(bench);
+
+      const a = this._trackA;
+      const railMaterial = vp.track(new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.26, metalness: 0.82 }));
+      const supportMaterial = pbrMat(vp, 'darkSteel');
+      const trackY = x => 0.25 + a * x * x;
+      for (const z of [-0.16, 0.16]) {
+        const pts = Array.from({ length: 73 }, (_, i) => {
+          const x = (i - 36) * 0.1;
+          return new THREE.Vector3(x, trackY(x), z);
+        });
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const rail = new THREE.Mesh(vp.track(new THREE.TubeGeometry(curve,72,0.055,12,false)),railMaterial);
+        rail.castShadow = true;
+        vp.simRoot.add(rail);
+      }
+      const pedestalGeometry = vp.track(new THREE.BoxGeometry(0.35,0.10,0.86));
+      const postGeometry = vp.track(new THREE.CylinderGeometry(0.058,0.083,1,14));
+      const saddleGeometry = vp.track(new THREE.BoxGeometry(0.16,0.07,0.49));
+      for (const x of [-3.36,-2.45,-1.44,0,1.44,2.45,3.36]) {
+        const y = trackY(x);
+        const post = new THREE.Mesh(postGeometry,supportMaterial);
+        post.scale.y = Math.max(0.025,y-0.21);
+        post.position.set(x,(y+0.17)/2,0);
+        post.castShadow = true;
+        const saddle = new THREE.Mesh(saddleGeometry,supportMaterial);
+        saddle.position.set(x,y-0.064,0);
+        const pedestal = new THREE.Mesh(pedestalGeometry,supportMaterial);
+        pedestal.position.set(x,0.17,0);
+        vp.simRoot.add(post,saddle,pedestal);
+      }
+
+      const ball = new THREE.Mesh(
+        vp.track(new THREE.SphereGeometry(0.22, 24, 18)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.22 }))
+      );
+      vp.simRoot.add(ball);
+
+      // Orange thermal friction wake puffs trailing along the rail when friction is active
+      const wakeBeads = Array.from({ length: 5 }, (_, i) => {
+        const mat = vp.track(new THREE.MeshBasicMaterial({
+          color: 0xf97316, transparent: true, opacity: 0.7 - i * 0.12, depthWrite: false
+        }));
+        const bead = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.095 - i * 0.012, 12, 10)), mat);
+        bead.visible = false;
+        vp.simRoot.add(bead);
+        return bead;
+      });
+
+      const arrowV = vp.makeArrow3D(0x10b981, 0.032);
+      const meter = addInstrumentDisplay(vp,vp.simRoot,[0.25,2.52,-0.68],2.25,0.72);
+      const ctx3D = { ball, railMaterial, wakeBeads, arrowV, meter };
+      this._ctx3D = ctx3D;
+      return ctx3D;
+    },
+    update3D(vp, ctx3D, state) {
+      if (!ctx3D || !ctx3D.ball) return;
+      const a = this._trackA;
+      const [px, pvx] = Array.isArray(state.y) ? state.y : [0, 0];
+      const mScale = clamp(0.76 + (state.m || 2) * 0.08, 0.78, 1.25);
+      const rBall = 0.22 * mScale;
+      const py = 0.25 + a * px * px + rBall + 0.004;
+      ctx3D.ball.scale.setScalar(mScale);
+      ctx3D.ball.position.set(px, py, 0);
+
+      // Mirror rail friction finish visually
+      if (ctx3D.railMaterial) {
+        if (state.surtunme === 'yuksek') {
+          ctx3D.railMaterial.color.setHex(0xc2410c);
+          ctx3D.railMaterial.roughness = 0.88;
+          ctx3D.railMaterial.metalness = 0.15;
+        } else if (state.surtunme === 'az') {
+          ctx3D.railMaterial.color.setHex(0xd97706);
+          ctx3D.railMaterial.roughness = 0.58;
+          ctx3D.railMaterial.metalness = 0.45;
+        } else {
+          ctx3D.railMaterial.color.setHex(0x94a3b8);
+          ctx3D.railMaterial.roughness = 0.24;
+          ctx3D.railMaterial.metalness = 0.85;
+        }
+      }
+
+      // Orange friction wake along the rail opposite velocity
+      if (ctx3D.wakeBeads) {
+        const showWake = state.surtunme !== 'yok' && Math.abs(pvx) > 0.18;
+        const dir = pvx >= 0 ? -1 : 1;
+        const intensity = state.surtunme === 'yuksek' ? 1.0 : 0.6;
+        ctx3D.wakeBeads.forEach((bead, i) => {
+          bead.visible = showWake;
+          if (!showWake) return;
+          const wx = clamp(px + dir * (0.18 + i * 0.16), -3.55, 3.55);
+          const wy = 0.25 + a * wx * wx + 0.05;
+          bead.position.set(wx, wy, 0);
+          bead.material.opacity = clamp((0.72 - i * 0.12) * intensity * Math.min(1, Math.abs(pvx) / 3), 0.08, 0.82);
+        });
+      }
+
+      const yp = 2 * a * px;
+      ctx3D.arrowV.set([px, py + rBall + 0.05, 0], [pvx * 0.28, pvx * yp * 0.28, 0]);
+      const values=this.measure(state).metrics;
+      const energy=values.slice(0,3).map(item=>item.value);
+      ctx3D.meter.paint(energy.join('/'),g=>{
+        for (const [i, label] of ['Potansiyel','Kinetik','Isıl kayıp'].entries()) {
+          g.font='600 36px system-ui';
+          g.fillStyle=['#93c5fd','#86efac','#fdba74'][i];
+          g.fillText(`${label}  ${energy[i]} J`,24,52+i*47);
+        }
+      });
+    },
+    render3D(vp, ctxOrState, maybeState) {
+      const hasState = maybeState && typeof maybeState === 'object';
+      const ctx3D = hasState ? (ctxOrState?.ball ? ctxOrState : (maybeState?.ball ? maybeState : (this._ctx3D || vp?._ctx3D))) : (this._ctx3D || vp?._ctx3D);
+      const state = hasState ? (ctxOrState?.ball ? maybeState : ctxOrState) : ctxOrState;
+      if (!ctx3D || !state) return;
+      this.update3D(vp, ctx3D, state);
+    },
+    measure(state) {
+      const a = this._trackA;
+      const [px, pvx] = Array.isArray(state.y) ? state.y : [-Math.sqrt(state.h0 / a), 0];
+      const py = a * px * px;
+      const yp = 2 * a * px;
+      const vt = Math.abs(pvx * Math.sqrt(1 + yp * yp));
+      const e0 = state.m * CONST.g * state.h0;
+      const ePot = state.m * CONST.g * py;
+      const eTherm = state.surtunme === 'yok' ? 0 : clamp(state.eThermal || 0, 0, e0);
+      const eKin = clamp(e0 - ePot - eTherm, 0, e0);
+      const eMech = ePot + eKin;
+
+      return {
+        metrics: [
+          { label: 'Potansiyel Enerji', value: fmt(ePot, 1), unit: 'J' },
+          { label: 'Kinetik Enerji', value: fmt(eKin, 1), unit: 'J' },
+          { label: 'Isıl Kayıp', value: fmt(eTherm, 1), unit: 'J' },
+          { label: 'Mekanik Enerji', value: fmt(eMech, 1), unit: 'J' },
+          { label: 'Anlık Sürat', value: fmt(vt, 2), unit: 'm/s' }
+        ],
+        headers: ['Konum x (m)', 'Yükseklik (m)', 'Potansiyel (J)', 'Kinetik (J)', 'Isıl Kayıp (J)', 'Mekanik Enerji (J)'],
+        row: [fmt(px, 2), fmt(py, 2), fmt(ePot, 1), fmt(eKin, 1), fmt(eTherm, 1), fmt(eMech, 1)],
+        plot: {
+          title: 'Konum ve Enerji Dağılımı',
+          xLabel: 'Konum (m)',
+          yLabel: 'Enerji (J)',
+          xMin: -3.6,
+          xMax: 3.6,
+          yMin: 0,
+          yMax: Math.max(20, Math.ceil(e0 * 1.15)),
+          color: PALETTE.blue,
+          curveFn: (xv) => state.m * CONST.g * a * xv * xv,
+          primaryLabel: 'Potansiyel enerji',
+          secondaryLabel: 'Kinetik enerji',
+          secondaryFn: (xv) => Math.max(0, eMech - state.m * CONST.g * a * xv * xv),
+          secondaryColor: PALETTE.emerald,
+          point: { x: clamp(px, -3.6, 3.6), y: ePot }
+        }
+      };
+    }
+  }
+];

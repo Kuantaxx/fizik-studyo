@@ -1,0 +1,252 @@
+[
+  {
+    "id": "ibnul-heysem",
+    "name": "İbnü'l-Heysem (Alhazen)",
+    "text": "İbnü'l-Heysem. 965 ile 1040 yılları arasında yaşamış, Optik & Bilimsel Yöntem alanında öncü bir bilim insanıdır. Modern optiğin ve kontrollü deneysel bilimsel yöntemin kurucusu kabul edilir. Işığın gözden değil nesnelerden gelerek göze ulaştığını kanıtlamış, \"Kitabü’l-Menazır\" eserinde karanlık oda (kamera obskura), yansıma ve kırılma yasalarını deneylerle açıklamıştır. Ünlü sözü şöyledir: Gerçeği arayan kişi, okuduklarını körü körüne kabul etmez; deney ve akılla sınar."
+  },
+  {
+    "id": "el-cezeri",
+    "name": "El-Cezerî (İsmail Ebul-İz)",
+    "text": "El-Cezerî. 1136 ile 1206 yılları arasında yaşamış, Sibernetik, Mekanik & Robotik alanında öncü bir bilim insanıdır. Cizre’de yaşamış büyük mühendis, sibernetik ve robotik biliminin öncüsüdür. Su ve hidrostatik basınçla çalışan otomatik makineler, fil su saati, krank-biyel mekanizması ve şifreli kilitler tasarlamıştır. Ünlü sözü şöyledir: Uygulamaya dönüşmeyen her teknik bilim, doğru ile yanlış arasında kalır."
+  },
+  {
+    "id": "el-biruni",
+    "name": "El-Bîrûnî",
+    "text": "El-Bîrûnî. 973 ile 1048 yılları arasında yaşamış, Fizik, Özkütle & Astronomi alanında öncü bir bilim insanıdır. Kendi geliştirdiği piknometre benzeri ölçüm aletiyle 18’den fazla maddenin özkütlesini bugünkü değerlere şaşırtıcı yakınlıkta hesaplamıştır. Ayrıca bir dağın yüksekliğinden ufuk açısını ölçerek Dünya’nın yarıçapını yüzde 1’in altında hatayla bulmuştur. Ünlü sözü şöyledir: Bilgi, deney ve gözlemle doğrulanmadıkça kesinlik kazanmaz."
+  },
+  {
+    "id": "el-harizmi",
+    "name": "El-Hârizmî",
+    "text": "El-Hârizmî. 780 ile 850 yılları arasında yaşamış, Cebir, Algoritma & Astronomi alanında öncü bir bilim insanıdır. Harezm’de doğmuş, Bağdat Beytü’l-Hikme’de \"El-Kitâbü’l-Muhtasar fî Hisâbi’l-Cebr ve’l-Mukâbele\" eseriyle cebir bilimini bağımsız bir disiplin olarak kurmuştur. Adı modern bilgisayar biliminin temeli olan \"algoritma\" kavramına kaynaklık etmiştir. Ünlü sözü şöyledir: Sayıların düzeni, evrenin dilini anlamanın anahtarıdır."
+  },
+  {
+    "id": "ibn-sina",
+    "name": "İbn Sînâ (Avicenna)",
+    "text": "İbn Sînâ. 980 ile 1037 yılları arasında yaşamış, Doğa Felsefesi, Mekanik & Tıp alanında öncü bir bilim insanıdır. Yalnızca tıpta değil fizikte de öncü görüşler geliştirmiş; bir cisme verilen \"kasrî meyl\" (hareket eğilimi / momentum) kavramıyla Newton’un eylemsizlik yasasından yüzyıllar önce boşlukta hareketin süreceğini savunmuştur. Ünlü sözü şöyledir: Bilim ve sanat takdir edilmediği yerden göç eder."
+  },
+  {
+    "id": "farabi",
+    "name": "Fârâbî (Alfarabius)",
+    "text": "Fârâbî. 872 ile 950 yılları arasında yaşamış, Akustik, Ses Dalgaları & Fizik alanında öncü bir bilim insanıdır. Sesin fiziksel doğasını ve hava titreşimleriyle yayılmasını \"Kitabü’l-Mûsîka’l-Kebîr\" eserinde incelemiş, tel boyu ile frekans ilişkisini matematiksel olarak açıklamış ve boşluk (vakum) üzerine özgün fizik incelemeleri yapmıştır. Ünlü sözü şöyledir: Ses, havada titreşimle yayılan bir hareket dalgasıdır."
+  },
+  {
+    "id": "omer-hayyam",
+    "name": "Ömer Hayyâm",
+    "text": "Ömer Hayyâm. 1048 ile 1131 yılları arasında yaşamış, Astronomi, Matematik & Özkütle alanında öncü bir bilim insanıdır. İsfahan Rasathanesi’nde hazırladığı Celâlî Takvimi, Gregoryen takviminden bile daha hassas güneş yılı ölçümüne sahiptir. Ayrıca kübik denklemleri konik kesitlerle çözmüş ve altın-gümüş alaşımlarının özkütlesini hesaplamıştır. Ünlü sözü şöyledir: Evrenin ölçüsü, sabırla gözlemlenen gökyüzünde saklıdır."
+  },
+  {
+    "id": "ulug-bey",
+    "name": "Uluğ Bey",
+    "text": "Uluğ Bey. 1394 ile 1449 yılları arasında yaşamış, Astronomi & Matematik alanında öncü bir bilim insanıdır. Semerkant Rasathanesi’ni kurarak 40 metrelik dev mermer sekstant ile gök cisimlerini gözlemlemiştir. Hazırladığı \"Zîc-i Sultânî\" yıldız kataloğu yüzlerce yıl doğuda ve batıda temel başvuru kaynağı olmuştur. Ünlü sözü şöyledir: Bilim insanlarının bıraktığı miras, krallıkların sınırlarından daha kalıcıdır."
+  },
+  {
+    "id": "ali-kuscu",
+    "name": "Ali Kuşçu",
+    "text": "Ali Kuşçu. 1403 ile 1474 yılları arasında yaşamış, Astronomi, Fizik & Matematik alanında öncü bir bilim insanıdır. Uluğ Bey’in öğrencisi ve Fatih Sultan Mehmet’in davetiyle İstanbul’da ilk modern matematik-astronomi kürsüsünün kurucusudur. Ay’ın ilk haritasını çizmiş, İstanbul’un enlem-boylamını hesaplamış ve Ayasofya’da güneş saatleri tasarlamıştır. Ünlü sözü şöyledir: Gök cisimlerinin hareketi yalnızca gözlem ve matematikle anlaşılabilir."
+  },
+  {
+    "id": "takiyuddin",
+    "name": "Takiyüddîn er-Râsıd",
+    "text": "Takiyüddîn er-Râsıd. 1526 ile 1585 yılları arasında yaşamış, Optik, Saatçilik & Mühendislik alanında öncü bir bilim insanıdır. 1577’de İstanbul Rasathanesi’ni kurmuş, saniyeyi gösteren ilk mekanik gözlem saatlerinden birini yapmıştır. Buhar gücüyle dönen düzenekler, su pompaları ve ışığın kırılması üzerine özgün eserler yazmıştır. Ünlü sözü şöyledir: Dakikayı ve saniyeyi ölçemeyen gözlem, gökyüzünü tam okuyamaz."
+  },
+  {
+    "id": "hezarfen",
+    "name": "Hezârfen Ahmed Çelebi",
+    "text": "Hezârfen Ahmed Çelebi. 1609 ile 1640 yılları arasında yaşamış, Aerodinamik & Havacılık Öncüsü alanında öncü bir bilim insanıdır. 17. yüzyıl İstanbul’unda kuşların uçuş mekaniğini ve rüzgar akımlarını inceleyerek geliştirdiği kanat düzeneğiyle Galata Kulesi’nden lodos rüzgarıyla Boğaz’ı aşıp Üsküdar’a süzülmesiyle Türk havacılık tarihinin sembolü olmuştur. Ünlü sözü şöyledir: Rüzgarı ve kuşların kanat yapısını anlayan insan, gökyüzüne de süzülebilir."
+  },
+  {
+    "id": "cahit-arf",
+    "name": "Cahit Arf",
+    "text": "Cahit Arf. 1910 ile 1997 yılları arasında yaşamış, Matematik & Matematiksel Fizik alanında öncü bir bilim insanıdır. Cebir ve topoloji alanında kendi adıyla anılan \"Arf Değişmezi\", \"Arf Halkaları\" ve \"Hasse-Arf Teoremi\"ni geliştirmiştir. TÜBİTAK’ın kuruluşunda öncü rol oynayarak Türkiye’de temel bilim kültürünü güçlendirmiştir. Ünlü sözü şöyledir: Matematik esas olarak sabır olayıdır; belleyerek değil keşfederek anlamak gerekir."
+  },
+  {
+    "id": "feza-gursey",
+    "name": "Feza Gürsey",
+    "text": "Feza Gürsey. 1921 ile 1992 yılları arasında yaşamış, Kuramsal & Parçacık Fiziği alanında öncü bir bilim insanıdır. Kuantum alan kuramı, temel parçacık simetrileri ve kiral modeller alanındaki çalışmalarıyla dünya fiziğine yön vermiştir. Oppenheimer ve Wigner Madalyası gibi prestijli uluslararası ödüllere layık görülmüştür. Ünlü sözü şöyledir: Doğanın temel yasaları, derin matematiksel simetrilerde gizlidir."
+  },
+  {
+    "id": "aziz-sancar",
+    "name": "Aziz Sancar",
+    "text": "Aziz Sancar. 1946 ile günümüz yılları arasında yaşamış, Biyofizik & Moleküler Biyoloji alanında öncü bir bilim insanıdır. Mardin Savur’dan başlayarak hücrelerin morötesi ışıkla hasar gören DNA’yı moleküler düzeyde nasıl onardığını (nükleotid eksizyon onarımı) ve biyolojik saati aydınlatmış, 2015 Nobel Kimya Ödülü’nü kazanmıştır. Ünlü sözü şöyledir: Çoğu insan zekaya inanır, ben inanmıyorum; bizi birbirimizden ayıran emektir."
+  },
+  {
+    "id": "feryal-ozel",
+    "name": "Feryal Özel",
+    "text": "Feryal Özel. 1975 ile günümüz yılları arasında yaşamış, Astrofizik & Kara Delikler alanında öncü bir bilim insanıdır. Olay Ufku Teleskobu (Event Horizon Telescope) projesinin modelleme liderleri arasında yer alarak insanlık tarihindeki ilk kara delik fotoğrafının (M87* ve Sagittarius A*) elde edilmesine öncülük etmiştir. Ünlü sözü şöyledir: Bir kara deliğin gölgesini görmek, Einstein’ın kuramını evrenin en uç noktasında sınamaktır."
+  },
+  {
+    "id": "el-kindi",
+    "name": "El-Kindî",
+    "text": "El-Kindî. 801 ile 873 yılları arasında yaşamış, Geometrik Optik, Akustik & Kriptoloji alanında öncü bir bilim insanıdır. Bağdat Beytü’l-Hikme’nin ilk büyük bilginlerinden olup ışığın doğrusal yayılımı, yansıma ve perspektif üzerine \"De Aspectibus\" eserini yazmıştır. Ayrıca frekans analiziyle modern kriptolojinin temellerini atmıştır. Ünlü sözü şöyledir: Gerçek nereden gelirse gelsin onu takdir etmek ve edinmekten çekinmemeliyiz."
+  },
+  {
+    "id": "cabir-bin-hayyan",
+    "name": "Câbir bin Hayyân (Geber)",
+    "text": "Câbir bin Hayyân. 721 ile 815 yılları arasında yaşamış, Deneysel Kimya & Madde Fiziği alanında öncü bir bilim insanıdır. İlk sistematik kimya ve madde laboratuvarını kurarak damıtma imbiğini (alembik), kristallendirme ve buharlaştırma yöntemlerini geliştirmiştir. Maddelerin fiziksel hal değişimlerini deneysel olarak sınıflandırmıştır. Ünlü sözü şöyledir: Laboratuvarda deney yapmadan çalışan kimse, bilimde ustalaşamaz."
+  },
+  {
+    "id": "el-fergani",
+    "name": "El-Ferganî (Alfraganus)",
+    "text": "El-Ferganî. 805 ile 870 yılları arasında yaşamış, Astronomi & Akışkan Ölçümü alanında öncü bir bilim insanıdır. Türkistan’ın Fergana bölgesinden yetişen büyük astronomdur. Dünya’nın çevresini yüksek doğrulukla hesaplamış, Kahire’de Nil Nehri’nin su seviyesini ve basıncını hassas biçimde ölçen ünlü Nilometre’yi inşa etmiştir. Ünlü sözü şöyledir: Gökyüzünün hareketini ölçen matematik, yeryüzündeki suların akışını da düzenler."
+  },
+  {
+    "id": "el-battani",
+    "name": "El-Bettânî (Albategnius)",
+    "text": "El-Bettânî. 858 ile 929 yılları arasında yaşamış, Astronomi & Trigonometri alanında öncü bir bilim insanıdır. Harran’da doğmuş ve 40 yılı aşkın kesintisiz gökyüzü gözlemleriyle güneş yılını 365 gün 5 saat 46 dakika 24 saniye olarak hesaplamıştır. Sinüs ve tanjant fonksiyonlarını astronomiye sistematik olarak kazandırmıştır. Ünlü sözü şöyledir: Sabırlı ve kesintisiz gözlem, gök cisimlerinin en ince sapmalarını bile açığa çıkarır."
+  },
+  {
+    "id": "nasiruddin-tusi",
+    "name": "Nasîrüddîn Tûsî",
+    "text": "Nasîrüddîn Tûsî. 1201 ile 1274 yılları arasında yaşamış, Astronomi & Mekanik Geometri alanında öncü bir bilim insanıdır. Merâga Rasathanesi’ni kurarak dev gözlem aletleri geliştirmiştir. İki çemberin eşgüdümlü dönmesiyle doğrusal harmonik hareket üreten ünlü \"Tûsî Çifti\" mekanizması, hem Kopernik astronomisine hem makine mühendisliğine ilham vermiştir. Ünlü sözü şöyledir: İki dairesel hareketin uyumu, kusursuz bir doğrusal salınım doğurur."
+  },
+  {
+    "id": "ibn-rusd",
+    "name": "İbn Rüşd (Averroes)",
+    "text": "İbn Rüşd. 1126 ile 1198 yılları arasında yaşamış, Doğa Felsefesi & Astronomi alanında öncü bir bilim insanıdır. Endülüs’te yetişen büyük filozof ve doğa bilimcisi, gözün ışığı algılamasında retinanın temel rolünü vurgulamış, güneş lekelerini çıplak gözle gözlemlemiş ve hareket-kuvvet ilişkisi üzerine Avrupa Rönesansı’nı derinden etkileyen eserler yazmıştır. Ünlü sözü şöyledir: Akıl ve gözlem, doğadaki sebep-sonuç düzenini çözmenin temel aracıdır."
+  },
+  {
+    "id": "ibn-haldun",
+    "name": "İbn Haldûn",
+    "text": "İbn Haldûn. 1332 ile 1406 yılları arasında yaşamış, Bilim Metodolojisi & Doğa Yasaları alanında öncü bir bilim insanıdır. Ünlü \"Mukaddime\" eserinde bilimsel nedensellik, iklim ve coğrafyanın fiziksel etkileri, gözleme dayalı doğrulama ve bilimlerin sistematik sınıflandırılması üzerine çığır açan bir bilimsel düşünce yöntemi ortaya koymuştur. Ünlü sözü şöyledir: Olayları yüzeysel nakillerle değil, doğanın değişmez sebep-sonuç yasalarıyla sınamak gerekir."
+  },
+  {
+    "id": "piri-reis",
+    "name": "Pîrî Reis",
+    "text": "Pîrî Reis. 1465 ile 1553 yılları arasında yaşamış, Kartografya, Pusula & Denizcilik Fiziği alanında öncü bir bilim insanıdır. 1513 tarihli ünlü dünya haritası ve \"Kitâb-ı Bahriye\" eseriyle denizcilik astronomisi, manyetik pusula sapması, gelgitler ve okyanus akıntılarını büyük bir geometrik titizlikle haritalandırmıştır. Ünlü sözü şöyledir: Denizde yönünü bilmek, rüzgarı, akıntıyı ve pusulanın dilini birlikte okumaktır."
+  },
+  {
+    "id": "mimar-sinan",
+    "name": "Mimar Sinan",
+    "text": "Mimar Sinan. 1489 ile 1588 yılları arasında yaşamış, Yapı Statiği, Akustik & Mühendislik alanında öncü bir bilim insanıdır. Süleymaniye ve Selimiye başta olmak üzere yüzlerce anıtsal eserde kubbe gerilmelerini payandalara aktaran ileri statik dengeler, sismik temel sönümleyiciler ve kubbe içine gizlenmiş rezonans küpleriyle eşsiz akustik mühendisliği geliştirmiştir. Ünlü sözü şöyledir: Taşın dengesini ve sesin yankısını hesaplamadan yükselen kubbe ayakta kalamaz."
+  },
+  {
+    "id": "erdal-inonu",
+    "name": "Erdal İnönü",
+    "text": "Erdal İnönü. 1926 ile 2007 yılları arasında yaşamış, Kuramsal & Matematiksel Fizik alanında öncü bir bilim insanıdır. Nobel ödüllü fizikçi Eugene Wigner ile birlikte geliştirdiği \"İnönü-Wigner Grup Daralması\" yöntemi, göreli fizikten klasik fiziğe geçişi matematiksel olarak birleştirmiştir. 2004 Wigner Madalyası ile onurlandırılmıştır. Ünlü sözü şöyledir: Temel bilimlerde özgün düşünce üreten toplumlar, geleceğin teknolojisine yön verir."
+  },
+  {
+    "id": "arsimet",
+    "name": "Arşimet",
+    "text": "Arşimet. Milattan önce 287 ile 212 yılları arasında yaşamış, Hidrostatik & Mekanik alanında öncü bir bilim insanıdır. Sıvıların kaldırma kuvveti ilkesini, kaldıraçların denge yasasını ve su burgusunu keşfetmiştir. Matematiksel ispatı fiziksel deneyle birleştiren ilk büyük bilginlerden biridir. Ünlü sözü şöyledir: Bana bir dayanak noktası verin, Dünya’yı yerinden oynatayım."
+  },
+  {
+    "id": "galileo",
+    "name": "Galileo Galilei",
+    "text": "Galileo Galilei. 1564 ile 1642 yılları arasında yaşamış, Kinematik & Astronomi alanında öncü bir bilim insanıdır. Eğik düzlem deneyleriyle serbest düşme ve ivmeli hareket yasalarını ortaya koymuş, sarkacın eşzamanlılığını keşfetmiş ve teleskopla Jüpiter’in uydularını gözlemlemiştir. Ünlü sözü şöyledir: Doğa kitabı matematik dilinde yazılmıştır."
+  },
+  {
+    "id": "kepler",
+    "name": "Johannes Kepler",
+    "text": "Johannes Kepler. 1571 ile 1630 yılları arasında yaşamış, Gök Mekaniği & Optik alanında öncü bir bilim insanıdır. Gezegenlerin Güneş etrafında eliptik yörüngelerde hareket ettiğini açıklayan üç Kepler Yasası’nı keşfetmiş, ayrıca İbnü’l-Heysem’in optik mirasını geliştirerek gözün retina görüntüsünü açıklamıştır. Ünlü sözü şöyledir: Gezegenlerin yörüngeleri mükemmel elipsler üzerinde uyumla döner."
+  },
+  {
+    "id": "newton",
+    "name": "Isaac Newton",
+    "text": "Isaac Newton. 1643 ile 1727 yılları arasında yaşamış, Klasik Mekanik & Optik alanında öncü bir bilim insanıdır. Üç temel hareket yasası ve evrensel kütle çekim yasasıyla gök ve yer mekaniğini tek kuramda birleştirmiştir. Beyaz ışığın cam prizmada tayfa ayrıldığını göstermiş ve kalkülüsü geliştirmiştir. Ünlü sözü şöyledir: Daha uzağı görebildiysem, bunu benden önceki devlerin omuzlarında durmama borçluyum."
+  },
+  {
+    "id": "faraday",
+    "name": "Michael Faraday",
+    "text": "Michael Faraday. 1791 ile 1867 yılları arasında yaşamış, Elektromanyetizma alanında öncü bir bilim insanıdır. Değişen manyetik alanın elektrik akımı oluşturduğunu (elektromanyetik indüksiyon) keşfederek modern jeneratörlerin, transformatörlerin ve elektrik motorlarının temelini atmıştır. Ünlü sözü şöyledir: Doğa yasalarıyla tutarlı hiçbir şey gerçek olamayacak kadar harika değildir."
+  },
+  {
+    "id": "maxwell",
+    "name": "James Clerk Maxwell",
+    "text": "James Clerk Maxwell. 1831 ile 1879 yılları arasında yaşamış, Elektromanyetik Kuram alanında öncü bir bilim insanıdır. Elektrik, manyetizma ve ışığı dört ünlü denklemde birleştirerek ışığın bir elektromanyetik dalga olduğunu kanıtlamış; radyo, radar ve kablosuz iletişimin kuramsal temelini atmıştır. Ünlü sözü şöyledir: Işık, elektrik ve manyetik alanların uzayda yayılan en zarif dansıdır."
+  },
+  {
+    "id": "tesla",
+    "name": "Nikola Tesla",
+    "text": "Nikola Tesla. 1856 ile 1943 yılları arasında yaşamış, Alternatif Akım & Elektrik alanında öncü bir bilim insanıdır. Çok fazlı alternatif akım (AC) güç iletim sistemi, asenkron indüksiyon motoru ve yüksek frekanslı Tesla bobini icatlarıyla dünyayı modern elektrik çağına taşımıştır. Ünlü sözü şöyledir: Evrenin sırlarını bulmak istiyorsanız enerji, frekans ve titreşim açısından düşünün."
+  },
+  {
+    "id": "marie-curie",
+    "name": "Marie Curie",
+    "text": "Marie Curie. 1867 ile 1934 yılları arasında yaşamış, Nükleer Fizik & Radyoaktivite alanında öncü bir bilim insanıdır. Radyoaktivite kavramını tanımlamış, polonyum ve radyum elementlerini keşfetmiştir. Hem Fizik hem Kimya alanında iki farklı Nobel Ödülü kazanan ilk bilim insanıdır. Ünlü sözü şöyledir: Hayatta hiçbir şeyden korkulmaz, yalnızca anlamak gerekir."
+  },
+  {
+    "id": "max-planck",
+    "name": "Max Planck",
+    "text": "Max Planck. 1858 ile 1947 yılları arasında yaşamış, Kuantum Fiziği alanında öncü bir bilim insanıdır. Kara cisim ışımasını açıklamak için enerjinin kesikli paketler (kuanta) halinde taşındığını öne sürerek 20. yüzyıl kuantum fiziği devrimini başlatmış ve 1918 Nobel Fizik Ödülü’nü almıştır. Ünlü sözü şöyledir: Enerji kesintisiz değil, h çarpı f büyüklüğünde kesikli paketler halinde yayılır."
+  },
+  {
+    "id": "einstein",
+    "name": "Albert Einstein",
+    "text": "Albert Einstein. 1879 ile 1955 yılları arasında yaşamış, Modern Fizik & Görelilik alanında öncü bir bilim insanıdır. Fotoelektrik etkiyi ışık kuantumlarıyla (foton) açıklayarak Nobel Fizik Ödülü’nü almış; özel ve genel görelilik kuramlarıyla uzay, zaman, kütle ve enerji (E = mc kare) anlayışını kökten değiştirmiştir. Ünlü sözü şöyledir: Hayal gücü bilgiden daha önemlidir; çünkü bilgi sınırlıdır."
+  },
+  {
+    "id": "niels-bohr",
+    "name": "Niels Bohr",
+    "text": "Niels Bohr. 1885 ile 1962 yılları arasında yaşamış, Atom & Kuantum Fiziği alanında öncü bir bilim insanıdır. Hidrojen atomunun çizgi spektrumunu kuantumlu yörünge modeliyle açıklayarak modern atom yapısının ve kuantum mekaniğinin Kopenhag yorumunun temelini atmıştır. Ünlü sözü şöyledir: Elektronlar belirli enerji düzeyleri arasında sıçrarken ışık fotonları yayar."
+  },
+  {
+    "id": "lise-meitner",
+    "name": "Lise Meitner",
+    "text": "Lise Meitner. 1878 ile 1968 yılları arasında yaşamış, Nükleer Fizik alanında öncü bir bilim insanıdır. Uranyum çekirdeğinin nötron bombardımanıyla ikiye bölünmesi olan nükleer fisyon olayını ilk kez fiziksel ve matematiksel olarak açıklayarak atom enerjisi fiziğine çığır açan katkı sunmuştur. Ünlü sözü şöyledir: Bilim insanı gerçeğe ve insanlığa karşı sorumluluk taşır."
+  },
+  {
+    "id": "richard-feynman",
+    "name": "Richard Feynman",
+    "text": "Richard Feynman. 1918 ile 1988 yılları arasında yaşamış, Kuantum Elektrodinamiği (QED) alanında öncü bir bilim insanıdır. Parçacık etkileşimlerini görselleştiren Feynman diyagramlarını ve kuantum elektrodinamiğini geliştirerek 1965 Nobel Fizik Ödülü’nü kazanmış; efsanevi fizik dersleriyle nesillere ilham vermiştir. Ünlü sözü şöyledir: Bir şeyi gerçekten anlamanın en iyi yolu onu en yalın haliyle anlatabilmektir."
+  },
+  {
+    "id": "pascal",
+    "name": "Blaise Pascal",
+    "text": "Blaise Pascal. 1623 ile 1662 yılları arasında yaşamış, Akışkanlar Mekaniği & Basınç alanında öncü bir bilim insanıdır. Sıvı basıncının iletimini açıklayan Pascal Prensibi’ni keşfetmiş, açık hava basıncının yükseklikle azaldığını deneysel olarak kanıtlamış ve ilk mekanik hesap makinelerinden Pascaline’i icat etmiştir. Basınç birimi Pascal (Pa) onun adını taşır. Ünlü sözü şöyledir: Kapalı bir sıvıya uygulanan basınç, sıvının her noktasına aynen iletilir."
+  },
+  {
+    "id": "boyle",
+    "name": "Robert Boyle",
+    "text": "Robert Boyle. 1627 ile 1691 yılları arasında yaşamış, Gaz Fiziği & Vakum Deneyleri alanında öncü bir bilim insanıdır. Geliştirdiği vakum pompasıyla sesin boşlukta yayılmadığını ve tüyle taşın havasız ortamda aynı hızda düştüğünü göstermiş; gazların basınç-hacim ters orantısını (Boyle Yasası, P çarpı V = sabit) ortaya koymuştur. Ünlü sözü şöyledir: Sabit sıcaklıkta gazın basıncı ile hacminin çarpımı daima sabittir."
+  },
+  {
+    "id": "huygens",
+    "name": "Christiaan Huygens",
+    "text": "Christiaan Huygens. 1629 ile 1695 yılları arasında yaşamış, Dalga Optiği & Çembersel Hareket alanında öncü bir bilim insanıdır. Işığın dalga kuramını (Huygens İlkesi) formüle etmiş, sarkaçlı saati icat ederek zaman ölçümünde devrim yaratmış, merkezcil ivme formülünü türetmiş ve Satürn’ün halkaları ile Titan uydusunu keşfetmiştir. Ünlü sözü şöyledir: Bir dalga cephesindeki her nokta, yeni bir ikincil dalga kaynağı gibi davranır."
+  },
+  {
+    "id": "bernoulli",
+    "name": "Daniel Bernoulli",
+    "text": "Daniel Bernoulli. 1700 ile 1782 yılları arasında yaşamış, Hidrodinamik & Aerodinamik alanında öncü bir bilim insanıdır. \"Hydrodynamica\" eserinde enerjinin korunumunu akışkanlara uygulayarak Bernoulli İlkesi’ni keşfetmiştir. Uçak kanatlarının kaldırma kuvvetinden kan dolaşımına kadar modern akışkan fiziğinin temelini atmıştır. Ünlü sözü şöyledir: Akışkanın hızı arttığı yerde statik basıncı düşer."
+  },
+  {
+    "id": "coulomb",
+    "name": "Charles-Augustin de Coulomb",
+    "text": "Charles-Augustin de Coulomb. 1736 ile 1806 yılları arasında yaşamış, Elektrostatik & Sürtünme Mekaniği alanında öncü bir bilim insanıdır. Son derece hassas burulma terazisiyle elektrik yükleri arasındaki itme-çekme kuvvetini (Coulomb Yasası) ölçmüş, ayrıca statik ve kinetik sürtünme yasalarını formüle etmiştir. Elektrik yükü birimi Coulomb (C) onun adını taşır. Ünlü sözü şöyledir: Elektrik yükleri arasındaki kuvvet, yüklerin çarpımıyla doğru, aradaki uzaklığın karesiyle ters orantılıdır."
+  },
+  {
+    "id": "ampere",
+    "name": "André-Marie Ampère",
+    "text": "André-Marie Ampère. 1775 ile 1836 yılları arasında yaşamış, Elektrodinamik & Manyetizma alanında öncü bir bilim insanıdır. Elektrik akımı ile manyetik alan arasındaki nicel bağıntıyı (Ampère Yasası) keşfederek elektrodinamik bilimini kurmuş ve solenoid (bobin) yapısını tanımlamıştır. Elektrik akımı birimi Amper (A) onun adını taşır. Ünlü sözü şöyledir: Elektrik akımı taşıyan iki tel, aralarında görünmez manyetik kuvvetlerle etkileşir."
+  },
+  {
+    "id": "ohm",
+    "name": "Georg Simon Ohm",
+    "text": "Georg Simon Ohm. 1789 ile 1854 yılları arasında yaşamış, Elektrik Devreleri & İletkenlik alanında öncü bir bilim insanıdır. İletken tellerde gerilim, akım ve elektriksel direnç arasındaki temel ilişkiyi (V = I çarpı R) deneysel ve matematiksel olarak kanıtlayarak elektrik devre analizinin temel yasasını oluşturmuştur. Direnç birimi Ohm ( ohm ) onun adını taşır. Ünlü sözü şöyledir: Bir iletkenden geçen akım, uçları arasındaki gerilimle doğru, dirençle ters orantılıdır."
+  },
+  {
+    "id": "joule",
+    "name": "James Prescott Joule",
+    "text": "James Prescott Joule. 1818 ile 1889 yılları arasında yaşamış, Termodinamik & Enerjinin Korunumu alanında öncü bir bilim insanıdır. Ünlü çarklı kalorimetre deneyiyle mekanik işin ısıya dönüşüm eşdeğerini hassas biçimde ölçmüş, termodinamiğin birinci yasasının (enerjinin korunumu) kurulmasını sağlamıştır. Enerji birimi Joule (J) onun adını taşır. Ünlü sözü şöyledir: Mekanik iş, ısı ve elektrik enerjisi aynı büyük doğa niceliğinin farklı biçimleridir."
+  },
+  {
+    "id": "kelvin",
+    "name": "Lord Kelvin (William Thomson)",
+    "text": "Lord Kelvin. 1824 ile 1907 yılları arasında yaşamış, Termodinamik & Mutlak Sıcaklık alanında öncü bir bilim insanıdır. Maddenin ısıl hareketinin kuramsal alt sınırı olan mutlak sıfır noktasını (-273,15 santigrat derece) belirleyerek Kelvin sıcaklık ölçeğini oluşturmuş, termodinamiğin ikinci yasasını formüle etmiş ve ilk transatlantik telgraf kablosunun mühendisliğini yönetmiştir. Ünlü sözü şöyledir: Ölçebildiğiniz ve sayılarla ifade edebildiğiniz şeyi gerçekten biliyorsunuz demektir."
+  },
+  {
+    "id": "rontgen",
+    "name": "Wilhelm Conrad Röntgen",
+    "text": "Wilhelm Conrad Röntgen. 1845 ile 1923 yılları arasında yaşamış, X-Işınları & Tıbbi Fizik alanında öncü bir bilim insanıdır. 1895’te katot ışını tüpleriyle çalışırken insan vücudundan geçerek kemikleri görüntüleyebilen X-ışınlarını keşfetmiş, buluşunu insanlığın yararına ücretsiz sunmuş ve 1901’de tarihin ilk Nobel Fizik Ödülü’nü kazanmıştır. Ünlü sözü şöyledir: Keşfettiğim bu ışınlar insanlığın ortak malıdır; patentini almayacağım."
+  },
+  {
+    "id": "rutherford",
+    "name": "Ernest Rutherford",
+    "text": "Ernest Rutherford. 1871 ile 1937 yılları arasında yaşamış, Nükleer Fizik & Atom Yapısı alanında öncü bir bilim insanıdır. Ünlü altın levha alfa saçılma deneyiyle atomun büyük ölçüde boşluktan oluştuğunu ve merkezinde yoğun bir çekirdek barındırdığını kanıtlamış; protonu keşfederek modern nükleer fiziğin babası unvanını almıştır. Ünlü sözü şöyledir: Atomun neredeyse tüm kütlesi ve pozitif yükü, merkezdeki küçücük çekirdekte toplanmıştır."
+  },
+  {
+    "id": "hawking",
+    "name": "Stephen Hawking",
+    "text": "Stephen Hawking. 1942 ile 2018 yılları arasında yaşamış, Kozmoloji & Kara Delik Fiziği alanında öncü bir bilim insanıdır. Genel görelilik ile kuantum mekaniğini birleştirerek kara deliklerin tamamen karanlık olmadığını, kuantum etkileriyle parçacık yaydığını (Hawking Işıması) kuramsal olarak göstermiş ve \"Zamanın Kısa Tarihi\" ile bilimi milyonlara sevdirmiştir. Ünlü sözü şöyledir: Ayaklarınıza değil, yıldızlara bakın; gördüğünüz şeyin ne anlam taşıdığını merak edin."
+  }
+]

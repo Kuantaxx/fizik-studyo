@@ -1,0 +1,1181 @@
+/**
+ * 9. Sınıf Fizik — Müfredat Ek Simülasyonları (MEB TYMM)
+ * - FİZ.9.1.1-yontem: Bilimsel Yöntem, Kontrollü Deney ve Ölçme Duyarlılığı
+ * - FİZ.9.3.1-adezyon: Adezyon, Kohezyon, Yüzey Gerilimi ve Kılcallık
+ * - FİZ.9.4.2-genlesme: Katılarda Isıl Genleşme: Çubuk, Bimetal Şerit ve Halka–Küre
+ */
+import { CONST, clamp, lerp, deg2rad, fmt } from '../../core/math.js';
+import { PALETTE } from '../../core/canvas2d.js';
+
+const G = CONST.g || 9.81;
+
+/* ============================================================================
+ * Shared Helpers
+ * ============================================================================ */
+
+function drawBadgeBox(ctx, x, y, w, h, text, accent, isDark, passed = true) {
+  ctx.save();
+  ctx.fillStyle = passed
+    ? (isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.14)')
+    : (isDark ? 'rgba(245, 158, 11, 0.20)' : 'rgba(245, 158, 11, 0.15)');
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(x - w * 0.5, y - h * 0.5, w, h, 8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+  ctx.font = '700 11px "Outfit", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + 0.5);
+  ctx.restore();
+}
+
+const CAPILLARY_LIQUIDS = {
+  water: {
+    name: 'Saf Su',
+    rho: 1000,
+    gamma20: 0.0728,
+    dGammaDT: -0.000155,
+    thetaDeg: 0,
+    colorTop: '#38bdf8',
+    colorBot: '#0284c7',
+    meniscus: 'concave',
+    relation: 'Adezyon > Kohezyon (İçbükey • Yükselme)'
+  },
+  alcohol: {
+    name: 'Etil Alkol',
+    rho: 789,
+    gamma20: 0.0223,
+    dGammaDT: -0.000083,
+    thetaDeg: 0,
+    colorTop: '#a78bfa',
+    colorBot: '#6d28d9',
+    meniscus: 'concave',
+    relation: 'Adezyon > Kohezyon (İçbükey • Yükselme)'
+  },
+  mercury: {
+    name: 'Cıva (Hg)',
+    rho: 13546,
+    gamma20: 0.4865,
+    dGammaDT: -0.000205,
+    thetaDeg: 140,
+    colorTop: '#cbd5e1',
+    colorBot: '#64748b',
+    meniscus: 'convex',
+    relation: 'Kohezyon > Adezyon (Dışbükey • Alçalma)'
+  }
+};
+
+function evalCapillary(liquidKey, radiusMm, tempC) {
+  const liq = CAPILLARY_LIQUIDS[liquidKey] || CAPILLARY_LIQUIDS.water;
+  const T = clamp(Number(tempC) || 20, 10, 80);
+  const rMm = clamp(Number(radiusMm) || 0.5, 0.3, 1.5);
+  const gamma = Math.max(0.005, liq.gamma20 + liq.dGammaDT * (T - 20));
+  const cosTheta = Math.cos(deg2rad(liq.thetaDeg));
+  const h1_m = (2 * gamma * cosTheta) / (liq.rho * G * (rMm * 1e-3));
+  const h1_mm = h1_m * 1000;
+  return {
+    liq,
+    gamma,
+    cosTheta,
+    h1_mm,
+    h2_mm: h1_mm / 2,
+    h3_mm: h1_mm / 3
+  };
+}
+
+const EXPANSION_METALS = {
+  steel: { name: 'Çelik', alpha: 12e-6, colorA: '#94a3b8', colorB: '#475569' },
+  copper: { name: 'Bakır', alpha: 17e-6, colorA: '#fb923c', colorB: '#c2410c' },
+  aluminum: { name: 'Alüminyum', alpha: 23e-6, colorA: '#e2e8f0', colorB: '#94a3b8' }
+};
+
+export const GRADE9_CURRICULUM_ADDITIONS = [
+  /* =========================================================================
+   * 1. FİZ.9.1.1-yontem — Bilimsel Yöntem, Kontrollü Deney ve Ölçme Duyarlılığı
+   * ========================================================================= */
+  {
+    code: 'FİZ.9.1.1-yontem',
+    outcomeCode: 'FİZ.9.1.1',
+    supplementary: true,
+    grade: 9,
+    theme: 'Fizik Bilimi ve Kariyer Keşfi',
+    mode: '2d',
+    title: 'Bilimsel Yöntem, Kontrollü Deney ve Ölçme Duyarlılığı',
+    formula: 'T = 2π √(L / g)',
+    skill: 'FBAB5 • Kontrollü Deney ve Değişken Kontrolü',
+    outcome: 'Bir hipotezi test etmek için bağımsız, bağımlı ve sabit tutulan değişkenleri belirler; ölçme aracının duyarlılığının bağıl hataya etkisini analiz eder.',
+    context: 'Hipotez: "Basit sarkacın salınım periyodu kütleye mi, ip boyuna mı, yoksa küçük başlangıç açısına mı bağlıdır?" Değişkenleri tek tek değiştirip farklı kronometre duyarlılıklarıyla ölçüm yaparak bilimsel sonuca ulaşın.',
+    guide: [
+      '1. Tahmin et: Deneye başlamadan önce "Hipotezin" menüsünden sarkaç periyodunu etkilediğini düşündüğün değişkeni seç.',
+      '2. Gözle: İp boyunu (L = 1.0 m) sabit tutup en az 2 farklı kütle dene; ardından kütleyi sabit tutup ip boyunu 0.5 m’den 2.0 m’ye çıkararak kronometreyi karşılaştır.',
+      '3. Açıkla: En az 2 kütle ve 2 ip boyu denediğinde değerlendirme kilidi açılır; farklı kronometre duyarlılıklarının (±0.1 s → ±0.001 s) yuvarlama hatasını nasıl değiştirdiğini yorumla.'
+    ],
+    steps: [
+      'Tahmin Et: Ölçüm yapmadan önce periyodun kütleye, ip boyuna mı yoksa küçük açıya mı bağlı olduğuna dair hipotez seç.',
+      'Gözle (Kontrollü Deney): Tek seferde yalnızca bir değişkeni değiştirerek en az 2 farklı kütle ve 2 farklı ip boyuyla ölçüm al.',
+      'Açıkla: Kronometre duyarlılığını ±0.1 s, ±0.01 s ve ±0.001 s yapıp topladığın verilerle hipotezinin doğrulanıp doğrulanmadığını açıkla.'
+    ],
+    misconception: 'Ağır sarkaçların daha hızlı (daha kısa periyotla) salınacağı sanılır; oysa yerçekimi ivmesi tüm kütlelere aynı etkiyi yaptığı için basit sarkacın periyodu kütleden bağımsızdır.',
+    boundary: 'Ek (destekleyici) modül: Çekirdek MEB TYMM FİZ.9.1.1 kazanımına ek olarak kontrollü deney ve ölçme duyarlılığı pratiği sunar. Küçük açılar (θ ≤ 20°), sürtünmesiz ortam ve kütlesiz ip varsayılır; g = 9.81 m/s² alınır.',
+    sources: [
+      { label: 'MEB TYMM — 9. Sınıf Fizik 1. Ünite (FİZ.9.1.1)', url: 'https://tymm.meb.gov.tr/fizik-dersi/unite/43' }
+    ],
+    legend: [
+      { color: PALETTE.cyan, label: 'Bağımsız Değişken: İp Boyu (L)' },
+      { color: PALETTE.amber, label: 'Kontrol Değişkeni: Kütle (m)' },
+      { color: PALETTE.emerald, label: 'Bağımlı Değişken: Periyot (T)' }
+    ],
+    controls: [
+      {
+        id: 'hypothesis',
+        label: 'Hipotezin (Önce Tahmin Et)',
+        type: 'select',
+        default: 'none',
+        options: [
+          { value: 'none', label: 'Hipotez seç (tahmin et)...' },
+          { value: 'mass', label: 'Kütle arttıkça periyot değişir' },
+          { value: 'length', label: 'İp boyu arttıkça periyot artar' },
+          { value: 'angle', label: 'Küçük açı (≤ 20°) periyodu değiştirir' }
+        ]
+      },
+      { id: 'length', label: 'İp Boyu (L)', min: 0.4, max: 2.4, step: 0.1, default: 1.0, unit: 'm' },
+      { id: 'mass', label: 'Sarkaç Kütlesi (m)', min: 0.2, max: 2.0, step: 0.2, default: 1.0, unit: 'kg' },
+      { id: 'angle', label: 'Başlangıç Açısı (θ)', min: 5, max: 20, step: 1, default: 12, unit: '°' },
+      {
+        id: 'resolution',
+        label: 'Kronometre Duyarlılığı',
+        type: 'select',
+        default: 0.01,
+        options: [
+          { value: 0.1, label: '0.1 s (Kaba Kronometre)' },
+          { value: 0.01, label: '0.01 s (Standart Dijital)' },
+          { value: 0.001, label: '0.001 s (Hassas Fotokapı)' }
+        ]
+      }
+    ],
+    presets: [
+      { label: 'Kütle Testi A (0.4 kg)', values: { length: 1.0, mass: 0.4, angle: 12, resolution: 0.01 } },
+      { label: 'Kütle Testi B (1.8 kg)', values: { length: 1.0, mass: 1.8, angle: 12, resolution: 0.01 } },
+      { label: 'Baz İp Boyu (L = 0.5 m)', values: { length: 0.5, mass: 1.0, angle: 12, resolution: 0.001 } },
+      { label: '4× İp Boyu (L = 2.0 m)', values: { length: 2.0, mass: 1.0, angle: 12, resolution: 0.001 } },
+      { label: 'Kaba Ölçüm (0.1 s)', values: { length: 1.2, mass: 1.0, angle: 15, resolution: 0.1 } }
+    ],
+    probe: {
+      question: 'Bir öğrenci basit sarkacın periyodunun ip boyuna bağlılığını araştırırken hangi değişkeni bağımsız, hangisini sabit tutulan (kontrol) değişken seçmelidir?',
+      options: [
+        'Bağımsız: İp boyu, Sabit tutulan: Kütle ve başlangıç açısı',
+        'Bağımsız: Periyot, Sabit tutulan: İp boyu',
+        'Bağımsız: Kütle, Sabit tutulan: Periyot',
+        'Tüm değişkenler aynı anda değiştirilmelidir'
+      ],
+      correct: 0,
+      explanation: 'Kontrollü deneyde yalnızca etkisi araştırılan tek bir değişken (bağımsız değişken: ip boyu) değiştirilir; kütle ve başlangıç açısı sabit tutulur.'
+    },
+    init(st) {
+      st.phase = 0;
+      st.cycles = 0;
+      st.testedLengths = new Set([Number(st.length ?? 1.0).toFixed(1)]);
+      st.testedMasses = new Set([Number(st.mass ?? 1.0).toFixed(1)]);
+      st.testedAngles = new Set([Math.round(Number(st.angle ?? 12))]);
+    },
+    onControlChange(st, id) {
+      if (!(st.testedLengths instanceof Set)) st.testedLengths = new Set();
+      if (!(st.testedMasses instanceof Set)) st.testedMasses = new Set();
+      if (!(st.testedAngles instanceof Set)) st.testedAngles = new Set();
+      if (id === 'length') st.testedLengths.add(Number(st.length ?? 1.0).toFixed(1));
+      if (id === 'mass') st.testedMasses.add(Number(st.mass ?? 1.0).toFixed(1));
+      if (id === 'angle') st.testedAngles.add(Math.round(Number(st.angle ?? 12)));
+    },
+    update(st, dt) {
+      const L = clamp(Number(st.length) || 1.0, 0.4, 2.4);
+      const omega = Math.sqrt(G / L);
+      st.phase = (st.phase || 0) + omega * dt;
+      st.cycles = Math.floor(st.phase / (Math.PI * 2));
+    },
+    measure(st) {
+      const L = clamp(Number(st.length) || 1.0, 0.4, 2.4);
+      const m = clamp(Number(st.mass) || 1.0, 0.2, 2.0);
+      const ang = clamp(Number(st.angle) || 12, 5, 20);
+      const res = clamp(Number(st.resolution) || 0.01, 0.001, 0.1);
+      const decimals = res <= 0.001 ? 3 : (res <= 0.01 ? 2 : 1);
+      const tTrue = 2 * Math.PI * Math.sqrt(L / G);
+      const tMeas = Math.round(tTrue / res) * res;
+      const relErr = (Math.abs(tMeas - tTrue) / tTrue) * 100;
+      return {
+        metrics: [
+          { label: 'Ölçülen Periyot (T)', value: fmt(tMeas, decimals), unit: 's' },
+          { label: 'Gerçek Periyot', value: fmt(tTrue, 3), unit: 's' },
+          { label: 'Bağıl Ölçüm Hatası', value: fmt(relErr, 2), unit: '%' },
+          { label: 'Sabit Tutulanlar', value: `${fmt(m, 1)} kg · ${fmt(ang, 0)}°`, unit: '' }
+        ],
+        headers: ['İp Boyu L (m)', 'Kütle m (kg)', 'Açı θ (°)', 'Duyarlılık (s)', 'Ölçülen T (s)', 'Bağıl Hata (%)'],
+        row: [fmt(L, 1), fmt(m, 1), fmt(ang, 0), String(res), fmt(tMeas, decimals), fmt(relErr, 2)],
+        plot: {
+          title: 'Kontrollü Deney: İp Boyu – Periyot (T = 2π√(L/g))',
+          xLabel: 'İp Boyu L (m)',
+          yLabel: 'Periyot T (s)',
+          xMin: 0.4,
+          xMax: 2.4,
+          yMin: 1.0,
+          yMax: 3.4,
+          color: PALETTE.emerald,
+          curveFn: (lv) => 2 * Math.PI * Math.sqrt(lv / G),
+          point: { x: L, y: tTrue }
+        }
+      };
+    },
+    render2D(lab, st) {
+      lab.setView(0, 0.1, 16);
+      const ctx = lab.ctx;
+      const c = lab.colors;
+      const L = clamp(Number(st.length) || 1.0, 0.4, 2.4);
+      const m = clamp(Number(st.mass) || 1.0, 0.2, 2.0);
+      const theta0 = deg2rad(clamp(Number(st.angle) || 12, 5, 20));
+      const res = clamp(Number(st.resolution) || 0.01, 0.001, 0.1);
+      const decimals = res <= 0.001 ? 3 : (res <= 0.01 ? 2 : 1);
+      const tTrue = 2 * Math.PI * Math.sqrt(L / G);
+      const tMeas = Math.round(tTrue / res) * res;
+      const relErr = (Math.abs(tMeas - tTrue) / tTrue) * 100;
+      const theta = theta0 * Math.cos(st.phase || 0);
+
+      lab.drawLabBench(-3.2, -7.6, 7.6, { thickness: 0.42, ticks: true });
+
+      // Pendulum stand
+      const pivotX = -2.2;
+      const pivotY = 2.45;
+      const standX = -5.2;
+      lab.drawRetortStand(standX, -3.18, pivotY + 3.40, {
+        footWidth: 2.35,
+        footOffset: 0.45,
+        rodWidth: 0.18,
+        clamps: [{ y: pivotY + 0.06, toX: pivotX + 0.18 }]
+      });
+
+      const visL = lerp(1.65, 4.55, (L - 0.4) / 2.0);
+      const bobX = pivotX + visL * Math.sin(theta);
+      const bobY = pivotY - visL * Math.cos(theta);
+      const bobR = lerp(0.24, 0.48, (m - 0.2) / 1.8);
+
+      const pPivot = lab.toScreen(pivotX, pivotY);
+      const pBob = lab.toScreen(bobX, bobY);
+
+      ctx.save();
+      // Reference vertical dashed line & amplitude arc
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(71, 85, 105, 0.35)';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.4;
+      const pVertBot = lab.toScreen(pivotX, pivotY - visL - 0.35);
+      ctx.beginPath();
+      ctx.moveTo(pPivot.x, pPivot.y);
+      ctx.lineTo(pVertBot.x, pVertBot.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Engraved translucent laboratory protractor arc beneath pivot (-30°..+30°)
+      const protR = clamp(lab.scale * 0.72, 24, 44);
+      const maxSpanRad = (30 * Math.PI) / 180;
+      ctx.fillStyle = lab.isDark ? 'rgba(148, 163, 184, 0.09)' : 'rgba(15, 31, 35, 0.05)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.40)' : 'rgba(71, 85, 105, 0.36)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pPivot.x, pPivot.y);
+      ctx.arc(pPivot.x, pPivot.y, protR, Math.PI * 0.5 - maxSpanRad, Math.PI * 0.5 + maxSpanRad);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      for (let d = -30; d <= 30; d += 5) {
+        const ra = Math.PI * 0.5 + (d * Math.PI) / 180;
+        const tLen = d % 10 === 0 ? 5.5 : 3;
+        ctx.beginPath();
+        ctx.moveTo(pPivot.x + Math.cos(ra) * (protR - tLen), pPivot.y + Math.sin(ra) * (protR - tLen));
+        ctx.lineTo(pPivot.x + Math.cos(ra) * protR, pPivot.y + Math.sin(ra) * protR);
+        ctx.stroke();
+      }
+
+      // Oscillation sweep arc + subtle dashed symmetric turning-point ghost bobs
+      const rPxGhost = Math.max(4, bobR * lab.scale);
+      ctx.strokeStyle = lab.isDark ? 'rgba(56, 189, 248, 0.42)' : 'rgba(15, 107, 99, 0.38)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(pPivot.x, pPivot.y, Math.max(6, visL * lab.scale), Math.PI * 0.5 - theta0, Math.PI * 0.5 + theta0);
+      ctx.stroke();
+      ctx.strokeStyle = lab.isDark ? 'rgba(245, 158, 11, 0.24)' : 'rgba(180, 83, 9, 0.22)';
+      ctx.lineWidth = 1.15;
+      ctx.setLineDash([3, 3]);
+      for (const sgn of [-1, 1]) {
+        const pg = lab.toScreen(pivotX + visL * Math.sin(sgn * theta0), pivotY - visL * Math.cos(sgn * theta0));
+        ctx.beginPath();
+        ctx.arc(pg.x, pg.y, rPxGhost, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // String
+      ctx.strokeStyle = lab.isDark ? '#e2e8f0' : '#334155';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(pPivot.x, pPivot.y);
+      ctx.lineTo(pBob.x, pBob.y);
+      ctx.stroke();
+
+      // Machined pivot chuck pin
+      ctx.fillStyle = lab.isDark ? '#94a3b8' : '#334155';
+      ctx.beginPath();
+      ctx.roundRect(pPivot.x - 5.5, pPivot.y - 7, 11, 7.5, 2);
+      ctx.fill();
+      ctx.fillStyle = lab.isDark ? '#2dd4bf' : '#0f6b63';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(pPivot.x, pPivot.y, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Brass/amber pendulum bob (scaled with mass m)
+      const rPx = bobR * lab.scale;
+      const bobG = ctx.createRadialGradient(pBob.x - rPx * 0.3, pBob.y - rPx * 0.3, 2, pBob.x, pBob.y, rPx);
+      bobG.addColorStop(0, '#fde68a');
+      bobG.addColorStop(0.55, '#f59e0b');
+      bobG.addColorStop(1, '#92400e');
+      ctx.fillStyle = bobG;
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(pBob.x, pBob.y, rPx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const nM = st.testedMasses instanceof Set ? st.testedMasses.size : 1;
+      const nL = st.testedLengths instanceof Set ? st.testedLengths.size : 1;
+
+      // Benchtop Digital Chronometer Unit harmonized with okul-lab & midnight
+      const pChrono = lab.toScreen(3.9, 0.35);
+      const cw = 216;
+      const ch = 178;
+      const cx0 = pChrono.x - cw * 0.5;
+      const cy0 = pChrono.y - ch * 0.5;
+      // Top tactile start/stop and reset crown push-buttons
+      ctx.fillStyle = lab.isDark ? '#14b8a6' : '#0f6b63';
+      ctx.beginPath(); ctx.roundRect(cx0 + 28, cy0 - 7, 30, 8, [3, 3, 0, 0]); ctx.fill();
+      ctx.fillStyle = lab.isDark ? '#475569' : '#94a3b8';
+      ctx.beginPath(); ctx.roundRect(cx0 + cw - 58, cy0 - 7, 30, 8, [3, 3, 0, 0]); ctx.fill();
+      // Subtle elevation shadow + chassis
+      ctx.fillStyle = lab.isDark ? 'rgba(2, 6, 23, 0.38)' : 'rgba(15, 31, 35, 0.07)';
+      ctx.beginPath(); ctx.roundRect(cx0, cy0 + 3, cw, ch, 12); ctx.fill();
+      ctx.fillStyle = lab.isDark ? '#0f1928' : '#ffffff';
+      ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.16)' : '#c6d5d2';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 12); ctx.fill(); ctx.stroke();
+
+      // Header + subtle phase-synced active LED indicator
+      const ledOn = Math.cos(theta * 3) > 0;
+      ctx.fillStyle = ledOn ? (lab.isDark ? '#2dd4bf' : '#0f6b63') : (lab.isDark ? '#334155' : '#cbd5e1');
+      ctx.beginPath(); ctx.arc(cx0 + 18, cy0 + 16, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = lab.isDark ? '#94a3b8' : '#4c6268';
+      ctx.font = '700 9.5px "Outfit", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`DİJİTAL KRONOMETRE (±${res} s)`, pChrono.x + 4, cy0 + 19);
+
+      // Recessed LCD readout screen
+      ctx.fillStyle = lab.isDark ? '#062019' : '#ecfdf5';
+      ctx.strokeStyle = lab.isDark ? 'rgba(20, 184, 166, 0.55)' : '#86c5b8';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(cx0 + 16, cy0 + 30, cw - 32, 50, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = lab.isDark ? '#34d399' : '#0f5132';
+      ctx.font = '700 24px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(`${fmt(tMeas, decimals)} s`, pChrono.x, cy0 + 63);
+
+      ctx.fillStyle = c.text;
+      ctx.font = '600 11px "Outfit", system-ui, sans-serif';
+      ctx.fillText(`Gerçek T = ${fmt(tTrue, 3)} s`, pChrono.x, cy0 + 101);
+      ctx.fillStyle = relErr < 0.5 ? (lab.isDark ? '#34d399' : '#0f6b63') : PALETTE.amber;
+      ctx.fillText(`Bağıl Hata: %${fmt(relErr, 2)}`, pChrono.x, cy0 + 120);
+      ctx.fillStyle = lab.isDark ? '#94a3b8' : '#4c6268';
+      ctx.fillText(`Salınım Sayısı: ${st.cycles || 0}`, pChrono.x, cy0 + 139);
+
+      // Compact Kütle & Boy control-variable trial progress indicators
+      const pillY = cy0 + ch - 21;
+      const drawProgPill = (px, label, count) => {
+        const done = count >= 2;
+        ctx.fillStyle = done
+          ? (lab.isDark ? 'rgba(20, 184, 166, 0.16)' : 'rgba(15, 107, 99, 0.10)')
+          : (lab.isDark ? 'rgba(148, 163, 184, 0.10)' : '#f2f6f5');
+        ctx.strokeStyle = done
+          ? (lab.isDark ? 'rgba(45, 212, 191, 0.45)' : 'rgba(15, 107, 99, 0.35)')
+          : (lab.isDark ? 'rgba(148, 163, 184, 0.20)' : '#dce4e2');
+        ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.roundRect(px, pillY, 84, 15, 7.5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#334155';
+        ctx.font = '600 8.5px "JetBrains Mono", ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${label} ${Math.min(2, count)}/2`, px + 42, pillY + 10.5);
+      };
+      drawProgPill(cx0 + 18, 'Kütle', nM);
+      drawProgPill(cx0 + cw - 102, 'Boy', nL);
+      ctx.restore();
+
+      // Hypothesis evaluation badge at top (unlocks only after testing >=2 masses & >=2 lengths)
+      const pTop = lab.toScreen(0, 3.55);
+      const highPrec = res <= 0.01;
+      const hyp = st.hypothesis || 'none';
+      const unlocked = nM >= 2 && nL >= 2;
+      const precNote = highPrec ? '' : ` · ±0.1 s yuvarlama hatası: %${fmt(relErr, 2)}`;
+      let badgeText;
+      let badgeColor;
+      let badgeOk = false;
+      if (!unlocked) {
+        const hypHint = hyp === 'none' ? 'Hipotez seç · ' : '';
+        badgeText = `◎ ${hypHint}En az 2 farklı kütle (${nM}/2) ve 2 farklı ip boyu (${nL}/2) dene${precNote}`;
+        badgeColor = PALETTE.amber;
+      } else if (hyp === 'length') {
+        badgeText = `✓ Hipotez doğrulandı: L arttıkça T artar; kütle (m) periyodu değiştirmedi${precNote}`;
+        badgeColor = highPrec ? PALETTE.emerald : PALETTE.amber;
+        badgeOk = highPrec;
+      } else if (hyp === 'mass') {
+        badgeText = `✕ Hipotez çürütüldü: Farklı kütlelerde T sabit kaldı; değişen yalnız L oldu${precNote}`;
+        badgeColor = PALETTE.orange;
+      } else if (hyp === 'angle') {
+        badgeText = `✕ Hipotez çürütüldü (θ ≤ 20°): Küçük açıda T sabit; belirleyici değişken L${precNote}`;
+        badgeColor = PALETTE.orange;
+      } else {
+        badgeText = `◎ Deney verisi hazır (${nM} kütle, ${nL} ip boyu) — sonucu görmek için hipotez seç${precNote}`;
+        badgeColor = PALETTE.cyan;
+      }
+      drawBadgeBox(ctx, pTop.x, pTop.y, Math.min(490, Math.max(220, lab.width - 36)), 28, badgeText, badgeColor, lab.isDark, badgeOk);
+
+      lab.queueLabel(`L = ${fmt(L, 1)} m`, pivotX - 1.35, pivotY - visL * 0.5, { color: PALETTE.cyan });
+      lab.queueLabel(`m = ${fmt(m, 1)} kg`, bobX, bobY - bobR - 0.35, { color: PALETTE.amber });
+      lab.queueLabel(`θ₀ = ${fmt(st.angle, 0)}°`, pivotX + 0.85, pivotY - 0.55, { color: c.text });
+    }
+  },
+
+  /* =========================================================================
+   * 2. FİZ.9.3.1-adezyon — Adezyon, Kohezyon, Yüzey Gerilimi ve Kılcallık
+   * ========================================================================= */
+  {
+    code: 'FİZ.9.3.1-adezyon',
+    outcomeCode: 'FİZ.9.3.1',
+    supplementary: true,
+    grade: 9,
+    theme: 'Akışkanlar',
+    mode: '2d',
+    supports3D: false,
+    title: 'Adezyon, Kohezyon, Yüzey Gerilimi ve Kılcallık',
+    formula: 'h = (2 γ cosθ) / (ρ g r)',
+    skill: 'FBAB8 • Bilimsel Model ve Çıkarım Yapma',
+    outcome: 'Adezyon ve kohezyon kuvvetlerinin menisküs şekli ile kılcal borudaki yükselme/alçalma üzerindeki etkisini, boru yarıçapı ve sıcaklığa bağlı olarak analiz eder.',
+    context: 'Aynı cam kaba daldırılan r, 2r ve 3r yarıçaplı üç kılcal boruda Su, Etil Alkol ve Cıvanın davranışını karşılaştırın; sıcaklık artışının yüzey gerilimini nasıl düşürdüğünü keşfedin.',
+    guide: [
+      '1. Su seçiliyken üç borudaki yükseklikleri (h₁, h₂, h₃) karşılaştırın ve en ince boruda yükselmenin en fazla (h ∝ 1/r) olduğunu doğrulayın.',
+      '2. Sıvıyı Cıva yapın; Kohezyon > Adezyon olduğu için menisküsün dışbükey döndüğünü ve sıvının boruda alçaldığını (h < 0) gözlemleyin.',
+      '3. Sıcaklığı 20 °C’den 80 °C’ye çıkarın; yüzey gerilimi γ azaldığı için kılcal yükselmenin nasıl düştüğünü ölçün.'
+    ],
+    steps: [
+      'Su ve Cıva arasında geçiş yaparak içbükey/dışbükey menisküs ve yükselme/alçalma farkını karşılaştırın.',
+      'Referans yarıçapı (r) değiştirip üç boruda h₁ : h₂ : h₃ = 1 : 1/2 : 1/3 oranını doğrulayın.',
+      'Sıcaklığı artırarak yüzey geriliminin (γ) azalmasını ve kılcal yüksekliğin düşüşünü inceleyin.'
+    ],
+    misconception: 'Kılcal boruda her sıvının daima yükseleceği sanılır; oysa Cıva gibi kohezyonu camla yaptığı adezyondan büyük sıvılar boruda yükselmez, aksine alçalır.',
+    boundary: 'Boru yarıçapları milimetre düzeyindedir; cam-sıvı temas açısı sabit (Su/Alkol 0°, Cıva 140°) kabul edilir.',
+    legend: [
+      { color: PALETTE.cyan, label: 'Adezyon (Sıvı–Cam)' },
+      { color: PALETTE.amber, label: 'Kohezyon (Sıvı–Sıvı)' },
+      { color: PALETTE.emerald, label: 'Kılcal Yükseklik (h ∝ 1/r)' }
+    ],
+    controls: [
+      {
+        id: 'liquid',
+        label: 'Sıvı Türü',
+        type: 'select',
+        default: 'water',
+        options: [
+          { value: 'water', label: 'Saf Su (Adezyon > Kohezyon)' },
+          { value: 'alcohol', label: 'Etil Alkol (Düşük γ)' },
+          { value: 'mercury', label: 'Cıva (Kohezyon > Adezyon)' }
+        ]
+      },
+      { id: 'radiusMm', label: 'İnce Boru Yarıçapı (r)', min: 0.3, max: 1.5, step: 0.1, default: 0.5, unit: 'mm' },
+      { id: 'tempC', label: 'Sıvı Sıcaklığı (T)', min: 10, max: 80, step: 5, default: 20, unit: '°C' }
+    ],
+    presets: [
+      { label: 'Su (20 °C) — Yükselme', values: { liquid: 'water', radiusMm: 0.5, tempC: 20 } },
+      { label: 'Sıcak Su (75 °C) — Düşük γ', values: { liquid: 'water', radiusMm: 0.5, tempC: 75 } },
+      { label: 'Etil Alkol (20 °C)', values: { liquid: 'alcohol', radiusMm: 0.4, tempC: 20 } },
+      { label: 'Cıva — Kılcal Alçalma', values: { liquid: 'mercury', radiusMm: 0.4, tempC: 20 } }
+    ],
+    probe: {
+      question: 'Aynı sıcaklıktaki suya daldırılan r ve 2r yarıçaplı cam kılcal borulardaki yükselme miktarları oranı h₁ / h₂ kaçtır?',
+      options: ['1 / 2', '1', '2', '4'],
+      correct: 2,
+      explanation: 'Jurin yasasına göre h = (2γ cosθ)/(ρgr) olduğundan kılcal yükselme yarıçapla ters orantılıdır: yarıçap yarıya inerse yükselme 2 katına çıkar (h₁ / h₂ = 2).'
+    },
+    init(st) {
+      st.anim = 0;
+    },
+    update(st, dt) {
+      st.anim = (st.anim || 0) + dt;
+    },
+    measure(st) {
+      const rMm = clamp(Number(st.radiusMm) || 0.5, 0.3, 1.5);
+      const T = clamp(Number(st.tempC) || 20, 10, 80);
+      const res = evalCapillary(st.liquid, rMm, T);
+      const isMercury = st.liquid === 'mercury';
+      return {
+        metrics: [
+          { label: 'İnce Boru (r)', value: fmt(res.h1_mm, 1), unit: 'mm' },
+          { label: 'Orta / Geniş (2r, 3r)', value: `${fmt(res.h2_mm, 1)} / ${fmt(res.h3_mm, 1)}`, unit: 'mm' },
+          { label: 'Yüzey Gerilimi (γ)', value: fmt(res.gamma * 1000, 1), unit: 'mN/m' },
+          { label: 'Menisküs', value: isMercury ? 'Dışbükey (Alçalma)' : 'İçbükey (Yükselme)', unit: '' }
+        ],
+        headers: ['Sıvı', 'T (°C)', 'γ (mN/m)', 'r (mm)', 'h₁ (mm)', 'h₂ (mm)', 'h₃ (mm)'],
+        row: [res.liq.name, fmt(T, 0), fmt(res.gamma * 1000, 1), fmt(rMm, 1), fmt(res.h1_mm, 1), fmt(res.h2_mm, 1), fmt(res.h3_mm, 1)],
+        plot: {
+          title: `Jurin Yasası: Boru Yarıçapı – Yükseklik (${res.liq.name}, ${fmt(T, 0)} °C)`,
+          xLabel: 'Boru Yarıçapı r (mm)',
+          yLabel: 'Kılcal Yükseklik h (mm)',
+          xMin: 0.3,
+          xMax: 1.5,
+          yMin: isMercury ? -22 : 0,
+          yMax: isMercury ? 2 : 55,
+          color: isMercury ? PALETTE.amber : PALETTE.cyan,
+          curveFn: (rv) => evalCapillary(st.liquid, rv, T).h1_mm,
+          point: { x: rMm, y: res.h1_mm }
+        }
+      };
+    },
+    render2D(lab, st) {
+      lab.setView(0, 0.15, 16);
+      const ctx = lab.ctx;
+      const c = lab.colors;
+      const rMm = clamp(Number(st.radiusMm) || 0.5, 0.3, 1.5);
+      const T = clamp(Number(st.tempC) || 20, 10, 80);
+      const { liq, gamma, h1_mm, h2_mm, h3_mm } = evalCapillary(st.liquid, rMm, T);
+      const isMercury = st.liquid === 'mercury';
+
+      lab.drawLabBench(-3.2, -7.6, 7.6, { thickness: 0.42, ticks: true });
+
+      // Wide glass beaker containing reservoir liquid
+      const bkL = -5.6;
+      const bkR = 1.6;
+      const bkBot = -2.98;
+      const bkTop = 0.25;
+      const surfY = -0.95; // Reservoir liquid free surface in world units
+      const pBkTL = lab.toScreen(bkL, bkTop);
+      const pBkBR = lab.toScreen(bkR, bkBot);
+      const pSurfL = lab.toScreen(bkL + 0.08, surfY);
+      const pSurfR = lab.toScreen(bkR - 0.08, surfY);
+
+      ctx.save();
+      // Reservoir liquid fill
+      const liqG = ctx.createLinearGradient(0, pSurfL.y, 0, pBkBR.y);
+      liqG.addColorStop(0, liq.colorTop);
+      liqG.addColorStop(1, liq.colorBot);
+      ctx.fillStyle = liqG;
+      ctx.globalAlpha = isMercury ? 0.92 : 0.72;
+      ctx.fillRect(pSurfL.x, pSurfL.y, pSurfR.x - pSurfL.x, pBkBR.y - pSurfL.y - 3);
+      ctx.globalAlpha = 1;
+
+      // Three glass capillary tubes: r, 2r, 3r
+      const mmToWorld = 0.062; // 50 mm -> 3.1 world units
+      const tubes = [
+        { cx: -4.1, halfW: 0.16, hMm: h1_mm, tag: `r (${fmt(rMm, 1)} mm)` },
+        { cx: -2.0, halfW: 0.30, hMm: h2_mm, tag: `2r (${fmt(rMm * 2, 1)} mm)` },
+        { cx: 0.25, halfW: 0.44, hMm: h3_mm, tag: `3r (${fmt(rMm * 3, 1)} mm)` }
+      ];
+      const tubeTopY = 2.65;
+      const tubeBotY = -2.45;
+
+      tubes.forEach((tb) => {
+        const colTopY = clamp(surfY + tb.hMm * mmToWorld, tubeBotY + 0.15, tubeTopY - 0.12);
+        const pTL = lab.toScreen(tb.cx - tb.halfW, tubeTopY);
+        const pBR = lab.toScreen(tb.cx + tb.halfW, tubeBotY);
+        const pColTop = lab.toScreen(tb.cx, colTopY);
+        const tw = pBR.x - pTL.x;
+
+        // Clear background inside tube above liquid
+        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.78)' : 'rgba(248, 250, 252, 0.85)';
+        ctx.fillRect(pTL.x, pTL.y, tw, pColTop.y - pTL.y);
+
+        // Liquid column inside tube
+        ctx.fillStyle = liqG;
+        ctx.globalAlpha = isMercury ? 0.95 : 0.85;
+        ctx.beginPath();
+        const menDepth = Math.min(12, tw * 0.38);
+        if (isMercury) {
+          // Convex meniscus (curves UP in center)
+          ctx.moveTo(pTL.x, pColTop.y + menDepth * 0.5);
+          ctx.quadraticCurveTo(pTL.x + tw * 0.5, pColTop.y - menDepth, pTL.x + tw, pColTop.y + menDepth * 0.5);
+        } else {
+          // Concave meniscus (curves DOWN in center)
+          ctx.moveTo(pTL.x, pColTop.y - menDepth * 0.5);
+          ctx.quadraticCurveTo(pTL.x + tw * 0.5, pColTop.y + menDepth, pTL.x + tw, pColTop.y - menDepth * 0.5);
+        }
+        ctx.lineTo(pTL.x + tw, pBR.y);
+        ctx.lineTo(pTL.x, pBR.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Meniscus highlight curve
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        if (isMercury) {
+          ctx.moveTo(pTL.x + 1, pColTop.y + menDepth * 0.5);
+          ctx.quadraticCurveTo(pTL.x + tw * 0.5, pColTop.y - menDepth, pTL.x + tw - 1, pColTop.y + menDepth * 0.5);
+        } else {
+          ctx.moveTo(pTL.x + 1, pColTop.y - menDepth * 0.5);
+          ctx.quadraticCurveTo(pTL.x + tw * 0.5, pColTop.y + menDepth, pTL.x + tw - 1, pColTop.y - menDepth * 0.5);
+        }
+        ctx.stroke();
+
+        // Glass tube walls
+        ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.72)' : 'rgba(51, 65, 85, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(pTL.x, pTL.y);
+        ctx.lineTo(pTL.x, pBR.y);
+        ctx.moveTo(pBR.x, pTL.y);
+        ctx.lineTo(pBR.x, pBR.y);
+        ctx.stroke();
+
+        lab.queueLabel(`${fmt(tb.hMm, 1)} mm`, tb.cx, colTopY + (isMercury ? -0.35 : 0.35), {
+          color: isMercury ? PALETTE.amber : PALETTE.emerald
+        });
+        lab.queueLabel(tb.tag, tb.cx, tubeTopY + 0.32, { color: c.text });
+      });
+
+      // Outer beaker glass contour
+      ctx.strokeStyle = lab.isDark ? '#cbd5e1' : '#334155';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(pBkTL.x, pBkTL.y);
+      ctx.lineTo(pBkTL.x, pBkBR.y);
+      ctx.lineTo(pBkBR.x, pBkBR.y);
+      ctx.lineTo(pBkBR.x, pBkTL.y);
+      ctx.stroke();
+
+      // Reservoir reference dashed line (h = 0 mm)
+      ctx.strokeStyle = lab.isDark ? 'rgba(248, 250, 252, 0.45)' : 'rgba(15, 23, 42, 0.45)';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(pBkTL.x - 16, pSurfL.y);
+      ctx.lineTo(pBkBR.x + 14, pSurfR.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Magnifier Close-up Window on right showing Meniscus + Adhesion/Cohesion Vectors
+      const pMag = lab.toScreen(4.6, 0.55);
+      const magR = 1.85 * lab.scale;
+      ctx.fillStyle = lab.isDark ? '#0f172a' : '#f8fafc';
+      ctx.strokeStyle = isMercury ? PALETTE.amber : PALETTE.cyan;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(pMag.x, pMag.y, magR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pMag.x, pMag.y, magR - 2, 0, Math.PI * 2);
+      ctx.clip();
+      const mw = magR * 1.05;
+      // Glass walls inside magnifier
+      ctx.fillStyle = lab.isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.35)';
+      ctx.fillRect(pMag.x - magR, pMag.y - magR, magR - mw * 0.5, magR * 2);
+      ctx.fillRect(pMag.x + mw * 0.5, pMag.y - magR, magR - mw * 0.5, magR * 2);
+      // Liquid inside magnifier
+      ctx.fillStyle = liqG;
+      ctx.beginPath();
+      if (isMercury) {
+        ctx.moveTo(pMag.x - mw * 0.5, pMag.y + 18);
+        ctx.quadraticCurveTo(pMag.x, pMag.y - 24, pMag.x + mw * 0.5, pMag.y + 18);
+      } else {
+        ctx.moveTo(pMag.x - mw * 0.5, pMag.y - 18);
+        ctx.quadraticCurveTo(pMag.x, pMag.y + 24, pMag.x + mw * 0.5, pMag.y - 18);
+      }
+      ctx.lineTo(pMag.x + mw * 0.5, pMag.y + magR);
+      ctx.lineTo(pMag.x - mw * 0.5, pMag.y + magR);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Force vectors in magnifier (Adhesion toward glass wall, Cohesion toward liquid center)
+      const wallX = 4.6 - 0.92;
+      const wallY = 0.55 + (isMercury ? -0.25 : 0.25);
+      lab.drawVector(wallX, wallY, -0.82, 0.22, { color: PALETTE.cyan, label: 'F_A' });
+      lab.drawVector(wallX, wallY, isMercury ? 0.95 : 0.48, isMercury ? -0.72 : -0.38, { color: PALETTE.amber, label: 'F_K' });
+
+      ctx.restore();
+
+      const pTop = lab.toScreen(0, 3.65);
+      drawBadgeBox(
+        ctx,
+        pTop.x,
+        pTop.y,
+        460,
+        28,
+        `${liq.name} (${fmt(T, 0)} °C) • γ = ${fmt(gamma * 1000, 1)} mN/m • ${liq.relation}`,
+        isMercury ? PALETTE.amber : PALETTE.cyan,
+        lab.isDark,
+        !isMercury
+      );
+      lab.queueLabel('Menisküs Yakın Çekim', 4.6, 2.75, { color: isMercury ? PALETTE.amber : PALETTE.cyan });
+      lab.queueLabel(`Temas Açısı θ = ${liq.thetaDeg}°`, 4.6, -1.75, { color: c.text });
+      lab.queueLabel('h = 0 (Dış Yüzey)', -6.3, surfY, { color: c.text });
+    }
+  },
+
+  /* =========================================================================
+   * 3. FİZ.9.4.2-genlesme — Katılarda Isıl Genleşme: Çubuk, Bimetal ve Halka–Küre
+   * ========================================================================= */
+  {
+    code: 'FİZ.9.4.2-genlesme',
+    outcomeCode: 'FİZ.9.4.2',
+    supplementary: true,
+    grade: 9,
+    theme: 'Enerji',
+    mode: '2d',
+    supports3D: false,
+    title: 'Katılarda Isıl Genleşme: Çubuk, Bimetal ve Halka–Küre',
+    formula: 'ΔL = L₀ · α · ΔT',
+    skill: 'FBAB9 • Deneysel Veri ve Mühendislik Uygulaması',
+    outcome: 'Katı maddelerin sıcaklık değişimiyle boyca, yüzeyce ve hacimce genleşmesini malzeme cinsine (α) ve ilk boyuta (L₀) bağlı olarak inceler; bimetal termostat ve halka–küre deneylerini açıklar.',
+    context: 'Üç klasik ısıl genleşme deneyini tek laboratuvarda inceleyin: Boyca genleşme çubuğu, bimetal termostat şeridi ve Gravesande halka–küre düzeneği.',
+    guide: [
+      '1. Çubuk modunda Çelik, Bakır ve Alüminyum seçerek aynı ΔT altında en fazla uzayan metalin α’sı en büyük olan Alüminyum olduğunu görün.',
+      '2. Bimetal Termostat modunda sıcaklığı +80 °C üstüne çıkarın; şeridin α’sı küçük olan Çelik tarafına bükülerek devreyi nasıl kestiğini gözlemleyin.',
+      '3. Halka–Küre modunda küreyi ısıtarak çapının 50.00 mm halka açıklığını aştığı kritik sıcaklıkta halkadan geçemediğini doğrulayın.'
+    ],
+    steps: [
+      'Çubuk modunda farklı metallerin aynı ΔT için uzama miktarlarını (ΔL) karşılaştırın.',
+      'Bimetal şerit modunda termostatın devreyi kestiği eşik sıcaklığı (+80 °C) test edin.',
+      'Gravesande halka–küre deneyinde soğuk ve sıcak kürenin halkadan geçiş durumunu inceleyin.'
+    ],
+    misconception: 'Bimetal şerit ısıtıldığında genleşme katsayısı büyük olan metal tarafına büküleceği sanılır; oysa büyük α’lı metal daha çok uzadığı için şerit α’sı küçük olan metal tarafına doğru bükülür.',
+    boundary: 'Doğrusal genleşme katsayısı α verilen sıcaklık aralığında sabit kabul edilir; görsel uzamalar net gözlem için ölçeklendirilmiştir.',
+    legend: [
+      { color: PALETTE.orange, label: 'Isıtma / Genleşme (ΔT > 0)' },
+      { color: PALETTE.cyan, label: 'Soğutma / Büzülme (ΔT < 0)' },
+      { color: PALETTE.emerald, label: 'Termostat / Geçiş Durumu' }
+    ],
+    controls: [
+      {
+        id: 'mode',
+        label: 'Deney Düzeneği',
+        type: 'select',
+        default: 'rod',
+        options: [
+          { value: 'rod', label: 'Boyca Genleşme Çubuğu' },
+          { value: 'bimetal', label: 'Bimetal Termostat Şeridi' },
+          { value: 'ring', label: 'Gravesande Halka–Küre' }
+        ]
+      },
+      {
+        id: 'material',
+        label: 'Metal Malzeme',
+        type: 'select',
+        default: 'copper',
+        options: [
+          { value: 'steel', label: 'Çelik (α = 12×10⁻⁶ /°C)' },
+          { value: 'copper', label: 'Bakır (α = 17×10⁻⁶ /°C)' },
+          { value: 'aluminum', label: 'Alüminyum (α = 23×10⁻⁶ /°C)' }
+        ]
+      },
+      { id: 'deltaT', label: 'Sıcaklık Değişimi (ΔT)', min: -40, max: 200, step: 5, default: 100, unit: '°C' },
+      { id: 'L0', label: 'İlk Boy (L₀)', min: 0.5, max: 2.0, step: 0.1, default: 1.0, unit: 'm', visibleWhen: (st) => st.mode === 'rod' }
+    ],
+    presets: [
+      { label: 'Çubuk — Alüminyum (+150 °C)', values: { mode: 'rod', material: 'aluminum', deltaT: 150, L0: 1.5 } },
+      { label: 'Bimetal — Devre Kesildi (+120 °C)', values: { mode: 'bimetal', material: 'copper', deltaT: 120, L0: 1.0 } },
+      { label: 'Halka–Küre — Soğuk (Geçer)', values: { mode: 'ring', material: 'copper', deltaT: 0, L0: 1.0 } },
+      { label: 'Halka–Küre — Sıcak (Geçemez)', values: { mode: 'ring', material: 'copper', deltaT: 140, L0: 1.0 } }
+    ],
+    probe: {
+      question: 'Üstte Bakır (α = 17×10⁻⁶ /°C), altta Çelik (α = 12×10⁻⁶ /°C) bulunan bimetal şerit ısıtıldığında hangi yöne bükülür?',
+      options: [
+        'Yukarıya (Bakır tarafına)',
+        'Aşağıya (Çelik tarafına)',
+        'Bükülmez, yalnızca düz uzar',
+        'Önce yukarı sonra aşağı bükülür'
+      ],
+      correct: 1,
+      explanation: 'Bakırın genleşme katsayısı çelikten büyük olduğu için ısındığında bakır daha çok uzar ve şerit daha az uzayan çelik tarafına (aşağıya) doğru bükülür.'
+    },
+    init(st) {
+      st.phase = 0;
+    },
+    update(st, dt) {
+      st.phase = (st.phase || 0) + dt;
+    },
+    measure(st) {
+      const mode = st.mode || 'rod';
+      const mat = EXPANSION_METALS[st.material] || EXPANSION_METALS.copper;
+      const dT = clamp(Number(st.deltaT) ?? 100, -40, 200);
+      const L0 = clamp(Number(st.L0) || 1.0, 0.5, 2.0);
+
+      if (mode === 'rod') {
+        const dLMm = L0 * mat.alpha * dT * 1000;
+        return {
+          metrics: [
+            { label: 'Boy Değişimi (ΔL)', value: fmt(dLMm, 2), unit: 'mm' },
+            { label: 'Son Boy (L)', value: fmt(L0 * 1000 + dLMm, 2), unit: 'mm' },
+            { label: 'Genleşme Katsayısı (α)', value: fmt(mat.alpha * 1e6, 0), unit: '×10⁻⁶ /°C' },
+            { label: 'Durum', value: dT > 0 ? 'Genleşme' : (dT < 0 ? 'Büzülme' : 'Denge'), unit: '' }
+          ],
+          headers: ['Malzeme', 'L₀ (m)', 'ΔT (°C)', 'ΔL (mm)'],
+          row: [mat.name, fmt(L0, 1), fmt(dT, 0), fmt(dLMm, 2)],
+          plot: {
+            title: `Boyca Genleşme: ΔL = L₀·α·ΔT (${mat.name}, L₀=${fmt(L0, 1)} m)`,
+            xLabel: 'Sıcaklık Değişimi ΔT (°C)',
+            yLabel: 'Boy Değişimi ΔL (mm)',
+            xMin: -40,
+            xMax: 200,
+            yMin: -2.0,
+            yMax: 10.0,
+            color: PALETTE.orange,
+            curveFn: (tv) => L0 * mat.alpha * tv * 1000,
+            point: { x: dT, y: dLMm }
+          }
+        };
+      }
+
+      if (mode === 'bimetal') {
+        const topMat = st.material === 'steel' ? EXPANSION_METALS.aluminum : mat;
+        const botMat = EXPANSION_METALS.steel;
+        const dAlpha = topMat.alpha - botMat.alpha;
+        const deflectMm = dAlpha * dT * 1.4e4; // representative tip deflection in mm
+        const circuitOpen = deflectMm >= 6.0;
+        return {
+          metrics: [
+            { label: 'Üst / Alt Metal', value: `${topMat.name} / ${botMat.name}`, unit: '' },
+            { label: 'Uç Sapması', value: fmt(deflectMm, 2), unit: 'mm' },
+            { label: 'Bükülme Yönü', value: dT > 0 ? 'Çelik Tarafı (Aşağı)' : (dT < 0 ? 'Yukarı' : 'Düz'), unit: '' },
+            { label: 'Termostat Devresi', value: circuitOpen ? 'KESİLDİ (Açık)' : 'KAPALI (Isıtıyor)', unit: '' }
+          ],
+          headers: ['Çift', 'ΔT (°C)', 'Sapma (mm)', 'Devre'],
+          row: [`${topMat.name}/${botMat.name}`, fmt(dT, 0), fmt(deflectMm, 2), circuitOpen ? 'Açık' : 'Kapalı'],
+          plot: {
+            title: `Bimetal Sapma – Sıcaklık (${topMat.name} + ${botMat.name})`,
+            xLabel: 'Sıcaklık Değişimi ΔT (°C)',
+            yLabel: 'Uç Sapması (mm)',
+            xMin: -40,
+            xMax: 200,
+            yMin: -8,
+            yMax: 35,
+            color: PALETTE.amber,
+            curveFn: (tv) => dAlpha * tv * 1.4e4,
+            point: { x: dT, y: deflectMm }
+          }
+        };
+      }
+
+      // Gravesande Ring & Ball
+      const dRing = 50.00;
+      const d0 = 49.94;
+      const dBall = d0 * (1 + mat.alpha * dT);
+      const passes = dBall < dRing;
+      return {
+        metrics: [
+          { label: 'Küre Çapı (D)', value: fmt(dBall, 3), unit: 'mm' },
+          { label: 'Halka İç Çapı', value: fmt(dRing, 2), unit: 'mm' },
+          { label: 'Açıklık (D_h − D)', value: fmt(dRing - dBall, 3), unit: 'mm' },
+          { label: 'Geçiş Durumu', value: passes ? 'HALKADAN GEÇER' : 'GEÇEMEZ (Takılır)', unit: '' }
+        ],
+        headers: ['Malzeme', 'ΔT (°C)', 'Küre Çapı (mm)', 'Durum'],
+        row: [mat.name, fmt(dT, 0), fmt(dBall, 3), passes ? 'Geçer' : 'Geçemez'],
+        plot: {
+          title: `Gravesande Halka–Küre: Küre Çapı – ΔT (${mat.name})`,
+          xLabel: 'Sıcaklık Değişimi ΔT (°C)',
+          yLabel: 'Küre Çapı D (mm)',
+          xMin: -40,
+          xMax: 200,
+          yMin: 49.85,
+          yMax: 50.25,
+          color: passes ? PALETTE.emerald : PALETTE.red,
+          curveFn: (tv) => d0 * (1 + mat.alpha * tv),
+          point: { x: dT, y: dBall }
+        }
+      };
+    },
+    render2D(lab, st) {
+      lab.setView(0, 0.1, 16);
+      const ctx = lab.ctx;
+      const c = lab.colors;
+      const mode = st.mode || 'rod';
+      const mat = EXPANSION_METALS[st.material] || EXPANSION_METALS.copper;
+      const dT = clamp(Number(st.deltaT) ?? 100, -40, 200);
+      const L0 = clamp(Number(st.L0) || 1.0, 0.5, 2.0);
+      const t = st.phase || 0;
+
+      lab.drawLabBench(-3.1, -7.6, 7.6, { thickness: 0.42, ticks: true });
+
+      if (mode === 'rod') {
+        const dLMm = L0 * mat.alpha * dT * 1000;
+        const leftX = -5.6;
+        const rodY = 0.35;
+        const baseVisL = lerp(4.2, 7.4, (L0 - 0.5) / 1.5);
+        const visDelta = clamp(dLMm * 0.22, -0.6, 1.85);
+        const rightX = leftX + baseVisL + visDelta;
+
+        // Fixed anchor clamp on left
+        lab.drawBlock(leftX - 0.35, -1.25, 0.72, 3.7, { color: '#334155' });
+        lab.drawBlock(leftX - 0.35, -2.95, 1.4, 0.26, { color: '#1e293b' });
+
+        // Roller support near right end
+        const rolX = leftX + baseVisL - 0.4;
+        lab.drawBlock(rolX, -1.55, 0.35, 3.1, { color: '#475569' });
+
+        const pRL = lab.toScreen(leftX, rodY + 0.32);
+        const pRR = lab.toScreen(rightX, rodY - 0.32);
+        const pOrigR = lab.toScreen(leftX + baseVisL, rodY);
+
+        ctx.save();
+        // Metal rod with thermal tint
+        const rodG = ctx.createLinearGradient(0, pRL.y, 0, pRR.y);
+        rodG.addColorStop(0, dT > 40 ? '#fca5a5' : (dT < 0 ? '#bae6fd' : mat.colorA));
+        rodG.addColorStop(0.5, mat.colorA);
+        rodG.addColorStop(1, mat.colorB);
+        ctx.fillStyle = rodG;
+        ctx.strokeStyle = lab.isDark ? '#e2e8f0' : '#334155';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(pRL.x, pRL.y, pRR.x - pRL.x, pRR.y - pRL.y, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Original length reference dashed line
+        ctx.strokeStyle = PALETTE.cyan;
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(pOrigR.x, pRL.y - 18);
+        ctx.lineTo(pOrigR.x, pRR.y + 18);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Heater flames or ice blocks underneath rod
+        for (let i = 0; i < 4; i++) {
+          const fx = lerp(leftX + 0.9, leftX + baseVisL - 0.8, i / 3);
+          const pf = lab.toScreen(fx, rodY - 0.85);
+          if (dT > 0) {
+            const fh = 12 + (dT / 200) * 20 + Math.sin(t * 14 + i) * 3;
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.ellipse(pf.x, pf.y, 7, fh * 0.55, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.ellipse(pf.x, pf.y + 2, 3.5, fh * 0.3, 0, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (dT < 0) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(pf.x - 10, pf.y - 6, 20, 14);
+            ctx.strokeRect(pf.x - 10, pf.y - 6, 20, 14);
+          }
+        }
+        ctx.restore();
+
+        lab.drawAnalogGauge(5.35, 1.15, 1.12, Math.abs(dLMm), 10, 'Mikrometre', 'mm', dT >= 0 ? PALETTE.orange : PALETTE.cyan, false);
+        const pTop = lab.toScreen(0, 3.45);
+        drawBadgeBox(
+          ctx,
+          pTop.x,
+          pTop.y,
+          440,
+          28,
+          `${mat.name} (α=${fmt(mat.alpha * 1e6, 0)}×10⁻⁶) | L₀=${fmt(L0, 1)} m | ΔT=${fmt(dT, 0)} °C → ΔL = ${fmt(dLMm, 2)} mm`,
+          dT >= 0 ? PALETTE.orange : PALETTE.cyan,
+          lab.isDark,
+          true
+        );
+        lab.queueLabel('Sabit Mesnet', leftX - 0.35, 1.1, { color: c.text });
+        lab.queueLabel(`ΔL = ${fmt(dLMm, 2)} mm (Görsel 100×)`, rightX, rodY + 0.95, { color: dT >= 0 ? PALETTE.orange : PALETTE.cyan });
+      } else if (mode === 'bimetal') {
+        const topMat = st.material === 'steel' ? EXPANSION_METALS.aluminum : mat;
+        const botMat = EXPANSION_METALS.steel;
+        const dAlpha = topMat.alpha - botMat.alpha;
+        const deflectMm = dAlpha * dT * 1.4e4;
+        const bend = clamp((dAlpha * dT) * 1450, -0.85, 2.35);
+        const circuitOpen = deflectMm >= 6.0;
+
+        // Left mounting post
+        const anchorX = -5.2;
+        const anchorY = 0.65;
+        lab.drawBlock(anchorX - 0.3, -1.2, 0.65, 3.8, { color: '#334155' });
+
+        // Draw curved bimetal strip from anchorX to right
+        const segs = 28;
+        const stripLen = 6.8;
+        const tipX = anchorX + stripLen;
+        const tipY = anchorY - bend * 0.95;
+
+        ctx.save();
+        // Top metal layer (larger alpha)
+        ctx.strokeStyle = topMat.colorA;
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'butt';
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs;
+          const wx = anchorX + u * stripLen;
+          const wy = anchorY + 0.11 - bend * u * u * 0.95;
+          const p = lab.toScreen(wx, wy);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+
+        // Bottom metal layer (smaller alpha - steel)
+        ctx.strokeStyle = botMat.colorB;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs;
+          const wx = anchorX + u * stripLen;
+          const wy = anchorY - 0.11 - bend * u * u * 0.95;
+          const p = lab.toScreen(wx, wy);
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+
+        // Contact terminal at (tipX, anchorY + 0.15) — touches when dT < 80 °C
+        const contX = tipX + 0.05;
+        const contY = anchorY + 0.05;
+        const pCont = lab.toScreen(contX, contY);
+        ctx.fillStyle = circuitOpen ? '#64748b' : PALETTE.emerald;
+        ctx.beginPath();
+        ctx.arc(pCont.x, pCont.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Simple thermostat indicator circuit wire + bulb on right
+        const pBulb = lab.toScreen(4.6, 0.75);
+        const pRightWire = lab.toScreen(4.6, -2.0);
+        const pLeftWire = lab.toScreen(anchorX, -2.0);
+        const pAnch = lab.toScreen(anchorX, anchorY);
+        ctx.strokeStyle = circuitOpen ? '#64748b' : PALETTE.emerald;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(pCont.x, pCont.y);
+        ctx.lineTo(pBulb.x, pCont.y);
+        ctx.lineTo(pBulb.x, pRightWire.y);
+        ctx.lineTo(pLeftWire.x, pLeftWire.y);
+        ctx.lineTo(pAnch.x, pAnch.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Thermostat indicator bulb
+        lab.drawIncandescentBulb(4.6, 0.15, 0.65, circuitOpen ? 0.0 : 0.92);
+
+        const pTop = lab.toScreen(0, 3.45);
+        drawBadgeBox(
+          ctx,
+          pTop.x,
+          pTop.y,
+          465,
+          28,
+          circuitOpen
+            ? `✓ TERMOSTAT DEVREYİ KESTİ (ΔT=${fmt(dT, 0)} °C ≥ 80 °C) — Küçük α (${botMat.name}) tarafına büküldü`
+            : `◎ DEVRE KAPALI / ISITIYOR (ΔT=${fmt(dT, 0)} °C < 80 °C) — Devreyi kesmek için sıcaklığı artır`,
+          circuitOpen ? PALETTE.emerald : PALETTE.amber,
+          lab.isDark,
+          circuitOpen
+        );
+        lab.queueLabel(`Üst: ${topMat.name} (Büyük α)`, -1.8, anchorY + 0.95, { color: PALETTE.orange });
+        lab.queueLabel(`Alt: ${botMat.name} (Küçük α)`, -1.8, tipY - 0.85, { color: c.text });
+        lab.queueLabel(circuitOpen ? 'Isıtıcı Kapalı' : 'Isıtıcı Açık', 4.6, 1.35, { color: circuitOpen ? PALETTE.red : PALETTE.emerald });
+      } else {
+        // Gravesande Ring & Ball Experiment
+        const dRing = 50.00;
+        const d0 = 49.94;
+        const dBall = d0 * (1 + mat.alpha * dT);
+        const passes = dBall < dRing;
+
+        // Ring stand at y = 0.0
+        const standX = -3.8;
+        const ringCX = -0.6;
+        const ringY = -0.1;
+        const ringVisR = 1.15;
+        lab.drawBlock(standX, -1.5, 0.30, 3.2, { color: '#475569' });
+        lab.drawBlock(standX, -2.96, 1.6, 0.25, { color: '#334155' });
+        lab.drawBlock((standX + ringCX - ringVisR) * 0.5, ringY, Math.abs(ringCX - ringVisR - standX), 0.18, { color: '#64748b' });
+
+        // Ball visual radius scales slightly across 50.00 mm threshold
+        const ballVisR = ringVisR * (0.91 + clamp((dBall - 49.88) / 0.30, 0, 1) * 0.19);
+        // Animated drop test: if passes, ball smoothly oscillates through ring; if blocked, rests on top of ring!
+        const ballY = passes
+          ? ringY + Math.cos(t * 2.2) * 1.55
+          : ringY + ballVisR * 0.85 + Math.abs(Math.sin(t * 4.5)) * 0.14;
+
+        const pRing = lab.toScreen(ringCX, ringY);
+        const pBall = lab.toScreen(ringCX, ballY);
+        const rRingPx = ringVisR * lab.scale;
+        const rBallPx = ballVisR * lab.scale;
+
+        ctx.save();
+        // Back half of metallic ring
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.ellipse(pRing.x, pRing.y, rRingPx, rRingPx * 0.28, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+
+        // Chain holding the metal ball
+        const pTopHook = lab.toScreen(ringCX, 2.7);
+        ctx.strokeStyle = lab.isDark ? '#cbd5e1' : '#475569';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pTopHook.x, pTopHook.y);
+        ctx.lineTo(pBall.x, pBall.y - rBallPx);
+        ctx.stroke();
+
+        // Metal sphere
+        const spG = ctx.createRadialGradient(pBall.x - rBallPx * 0.3, pBall.y - rBallPx * 0.3, 3, pBall.x, pBall.y, rBallPx);
+        spG.addColorStop(0, dT > 40 ? '#fde68a' : '#f1f5f9');
+        spG.addColorStop(0.5, dT > 40 ? '#f97316' : mat.colorA);
+        spG.addColorStop(1, dT > 40 ? '#991b1b' : mat.colorB);
+        ctx.fillStyle = spG;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(pBall.x, pBall.y, rBallPx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Front half of metallic ring (gives 3D pass-through illusion!)
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.ellipse(pRing.x, pRing.y, rRingPx, rRingPx * 0.28, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.restore();
+
+        lab.drawThermometer(4.8, -2.5, 4.3, 20 + dT, -30, 230);
+        const pTop = lab.toScreen(0, 3.45);
+        drawBadgeBox(
+          ctx,
+          pTop.x,
+          pTop.y,
+          465,
+          28,
+          passes
+            ? `✓ KÜRE HALKADAN GEÇER: D = ${fmt(dBall, 3)} mm < D_halka = ${fmt(dRing, 2)} mm`
+            : `✗ GENLEŞTİ — HALKADAN GEÇEMEZ: D = ${fmt(dBall, 3)} mm ≥ ${fmt(dRing, 2)} mm`,
+          passes ? PALETTE.emerald : PALETTE.red,
+          lab.isDark,
+          passes
+        );
+        lab.queueLabel(`Halka İç Çapı: ${fmt(dRing, 2)} mm`, ringCX + 2.35, ringY, { color: c.text });
+        lab.queueLabel(`Küre: ${fmt(dBall, 3)} mm`, ringCX - 2.3, ballY, { color: passes ? PALETTE.emerald : PALETTE.orange });
+        lab.queueLabel(`T = ${fmt(20 + dT, 0)} °C`, 4.8, 2.3, { color: PALETTE.orange });
+      }
+    }
+  }
+];

@@ -1,0 +1,14 @@
+node_modules
+.git
+.github
+package.json
+package-lock.json
+tests
+scripts
+Fizik-Stüdyo.command
+vendor/app-bundle.js
+assets/audio/tr/manifest.json
+assets/audio/museum/manifest.json
+*.md
+.DS_Store
+* 2.*

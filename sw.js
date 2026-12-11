@@ -1,0 +1,254 @@
+// Keep the app shell, active modules and classroom assets ready for offline use.
+const scope = self.registration.scope;
+const cachePrefix = `tymm-fizik:${scope}:`;
+// Change this revision whenever a precached file changes.
+const cacheName = `${cachePrefix}9.46.0`;
+const OFFLINE_FILES = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './favicon.ico',
+  './css/studio.css',
+  './css/catalog.css',
+  './css/studio-responsive.css',
+  './css/studio-presentation.css',
+  './css/studio-experiment.css',
+  './css/home-tf7.css',
+  './css/home-city-webgl.css',
+  './css/workspace-tf7.css',
+  './css/sandbox.css',
+  './css/sandbox_circuit.css',
+  './vendor/three-lab-bundle.js',
+  './vendor/Three-LICENSE.txt',
+  './src/core/app.js',
+  './src/core/three_loader.js',
+  './src/core/home_tf7.js',
+  './src/core/home_city_webgl.js',
+  './src/core/city_webgl/shaders_env.js',
+  './src/core/city_webgl/arch_assets.js',
+  './src/core/city_webgl/living_metropolis.js',
+  './src/core/city_webgl/photoreal_upgrade.js',
+  './src/core/city_webgl/physics_landmarks.js',
+  './src/core/city_webgl/special_campuses.js',
+  './src/core/city_webgl/museum_interior_3d.js',
+  './src/core/city_webgl/portraits_loader.js',
+  './src/core/city_webgl/city_store.js',
+  './src/core/city_webgl/city_hud_shell.js',
+  './src/core/city_webgl/ultra_world_assets.js',
+  './src/core/city_webgl/urban_city.js',
+  './src/core/city_webgl/urban_destinations.js',
+  './src/core/city_webgl/postfx_and_glb.js',
+  './src/core/city_webgl/perf_optimizer.js',
+  './src/core/city_webgl/campus_icons.js',
+  './src/core/city_webgl/smartboard_and_touch.js',
+  './src/core/catalogue.js',
+  './src/core/design_tokens.js',
+  './src/core/engine3d.js',
+  './src/core/machine_pbr.js',
+  './src/core/canvas2d.js',
+  './src/core/math.js',
+  './src/core/oscilloscope.js',
+  './src/core/lab_tools.js',
+  './src/core/studio_features.js',
+  './src/core/sim_enhancements.js',
+  './src/core/advanced_features.js',
+  './src/core/extra_lab_tools.js',
+  './src/core/formula_and_sweep.js',
+  './src/core/stage_ux_tools.js',
+  './src/core/studio_power_tools.js',
+  './src/core/live_sensors.js',
+  './src/core/video_tracker.js',
+  './src/core/repair_challenges.js',
+  './src/core/turkish_narrator.js',
+  './src/core/ar_and_classroom.js',
+  './src/core/rigs3d_registry.js',
+  './src/core/rigs3d_helpers.js',
+  './src/core/rigs3d_g9.js',
+  './src/core/rigs3d_g10.js',
+  './src/core/rigs3d_g11.js',
+  './src/core/rigs3d_g12.js',
+  './src/core/rigs3d_supplementary.js',
+  './src/core/audio_fx.js',
+  './src/core/sandbox_lab.js',
+  './src/core/sandbox_3d.js',
+  './src/core/sandbox_3d_circuit_optics.js',
+  './src/core/sandbox_3d_classical.js',
+  './src/core/sandbox_3d_thermal.js',
+  './src/core/sandbox_apparatus.js',
+  './src/core/sandbox_experiments.js',
+  './src/core/sandbox_save.js',
+  './src/core/sandbox_heat.js',
+  './src/core/socratic_missions.js',
+  './src/core/companion_ekin_fiz.js',
+  './src/core/home_hero_sim.js',
+  './src/core/qr.js',
+  './src/sims/index.js',
+  './src/sims/grade9/index.js',
+  './src/sims/grade9/vectors_motion.js',
+  './src/sims/grade9/fluids.js',
+  './src/sims/grade9/heat_science.js',
+  './src/sims/grade9/extra_tymm.js',
+  './src/sims/grade9/fundamental_forces.js',
+  './src/sims/grade9/extra_simulations.js',
+  './src/sims/grade9/curriculum_additions.js',
+  './src/sims/grade10/index.js',
+  './src/sims/grade10/kinematics.js',
+  './src/sims/grade10/energy.js',
+  './src/sims/grade10/electricity.js',
+  './src/sims/grade10/waves.js',
+  './src/sims/grade10/wave_media.js',
+  './src/sims/grade10/extra_tymm.js',
+  './src/sims/grade10/extra_simulations.js',
+  './src/sims/grade10/curriculum_additions.js',
+  './src/sims/grade11/index.js',
+  './src/sims/grade11/projectiles.js',
+  './src/sims/grade11/dynamics.js',
+  './src/sims/grade11/circular_motion.js',
+  './src/sims/grade11/electromagnetism.js',
+  './src/sims/grade11/optics.js',
+  './src/sims/grade11/extra_tymm_a.js',
+  './src/sims/grade11/extra_tymm_b.js',
+  './src/sims/grade11/extra_simulations.js',
+  './src/sims/grade12/index.js',
+  './src/sims/grade12/mechanics.js',
+  './src/sims/grade12/shm.js',
+  './src/sims/grade12/waves_em.js',
+  './src/sims/grade12/modern.js',
+  './src/sims/grade12/atomic_structure.js',
+  './src/sims/grade12/extra_tymm.js',
+  './src/sims/grade12/extra_simulations.js',
+  './assets/icon_app.svg',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/icon-maskable-512.png',
+  './assets/apple-touch-icon.png',
+  './assets/og-preview.png',
+  './assets/scientists/licenses.html',
+  './assets/bench_oak.jpg',
+  './assets/brushed_steel.jpg',
+  './assets/rcd_human.svg',
+  './assets/rcd_human_shock.svg',
+  './assets/lab/graphite.webp',
+  './assets/lab/circuit-hardware.webp',
+  './assets/lab/optical-hardware.webp',
+  './vendor/fonts/Outfit-Latin.woff2',
+  './vendor/fonts/Outfit-LatinExt.woff2',
+  './vendor/fonts/Outfit-OFL.txt',
+  './vendor/fonts/JetBrainsMono-Latin.woff2',
+  './vendor/fonts/JetBrainsMono-LatinExt.woff2',
+  './vendor/fonts/JetBrainsMono-Greek.woff2',
+  './vendor/fonts/JetBrainsMono-OFL.txt',
+];
+
+const offlineURLs = new Set(OFFLINE_FILES.map((file) => new URL(file, scope).href));
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    const urls = [...offlineURLs];
+    const concurrency = 8;
+    for (let i = 0; i < urls.length; i += concurrency) {
+      const slice = urls.slice(i, i + concurrency);
+      await Promise.all(slice.map((url) => cache.add(new Request(url, { cache: 'reload' }))));
+    }
+    if (typeof self.skipWaiting === 'function') await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) =>
+      key !== cacheName && key.startsWith(cachePrefix)
+    ).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+async function audioResponse(request, key, cache) {
+  let fullResponse = await cache.match(key);
+  if (!fullResponse) {
+    // Download the complete recording once so subsequent playback and seeking
+    // also work offline. Browser media elements initially request a byte range.
+    fullResponse = await fetch(key);
+    if (fullResponse.status !== 200) return fullResponse;
+    try {
+      await cache.put(key, fullResponse.clone());
+    } catch (error) {
+      console.warn('[sw] Could not cache recording:', key, error);
+    }
+  }
+
+  const range = request.headers.get('Range')?.match(/^bytes=(\d*)-(\d*)$/i);
+  if (!range || (!range[1] && !range[2])) return fullResponse;
+
+  const bytes = await fullResponse.arrayBuffer();
+  const length = bytes.byteLength;
+  const start = range[1] ? Number(range[1]) : Math.max(0, length - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), length - 1) : length - 1;
+  if (start > end || start >= length) {
+    return new Response(null, {
+      status: 416,
+      headers: { 'Content-Range': `bytes */${length}` },
+    });
+  }
+
+  return new Response(bytes.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      'Accept-Ranges': 'bytes',
+      'Content-Range': `bytes ${start}-${end}/${length}`,
+      'Content-Length': String(end - start + 1),
+      'Content-Type': fullResponse.headers.get('Content-Type') ?? 'audio/mpeg',
+    },
+  });
+}
+
+const lazyPortraitPrefix = new URL('assets/scientists/portraits/', scope).href;
+const lazyEkinPrefix = new URL('assets/ekin_', scope).href;
+const lazyModelsPrefix = new URL('assets/models/', scope).href;
+const lazyDecodersPrefix = new URL('vendor/decoders/', scope).href;
+const lazyEsmPrefix = new URL('vendor/esm/', scope).href;
+const audioPrefix = new URL('assets/audio/', scope).href;
+
+async function cacheFirstAsset(request, key, cache) {
+  const cached = await cache.match(key);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response && response.status === 200) {
+    try {
+      await cache.put(key, response.clone());
+    } catch (error) {
+      console.warn('[sw] Could not cache city asset:', key, error);
+    }
+  }
+  return response;
+}
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  url.search = '';
+  url.hash = '';
+  const key = url.href;
+  const isAudioAsset = key.startsWith(audioPrefix) && url.pathname.endsWith('.mp3');
+  const isLazyCityAsset =
+    (key.startsWith(lazyPortraitPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||
+    (key.startsWith(lazyEkinPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||
+    (key.startsWith(lazyModelsPrefix) && /\.(glb|ktx2)$/i.test(url.pathname)) ||
+    (key.startsWith(lazyDecodersPrefix) && /\.(js|wasm)$/i.test(url.pathname)) ||
+    (key.startsWith(lazyEsmPrefix) && url.pathname.endsWith('.js'));
+  if (!offlineURLs.has(key) && !isAudioAsset && !isLazyCityAsset) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName);
+    try {
+      if (isAudioAsset) return await audioResponse(request, key, cache);
+      if (isLazyCityAsset) return await cacheFirstAsset(request, key, cache);
+      return (await cache.match(key)) || await fetch(request);
+    } catch {
+      return Response.error();
+    }
+  })());
+});

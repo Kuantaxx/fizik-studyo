@@ -1,0 +1,53 @@
+body.smartboard-mode { --topbar-h: 56px; }
+.presentation-actions[hidden] { display: none; }
+.presentation-actions { display: flex; gap: 6px; align-items: center; }
+.presentation-actions .t-btn { min-height: 44px; min-width: 44px; font-size: 14px; font-weight: 700; }
+body.smartboard-mode .telemetry-hud { transform: none; padding: 8px 12px; }
+body.smartboard-mode .telemetry-title { font-size: 16px; }
+body.smartboard-mode .metric-lbl { font-size: 14px; }
+body.smartboard-mode #telemetryHud .metric-val { font-size: 24px; }
+body.smartboard-mode .metric-unit { font-size: 15px; }
+body.smartboard-mode .legend-pill { font-size: 14px; }
+body.smartboard-mode .section-title { font-size: 16px; }
+body.smartboard-mode .graph-frame { min-height: 150px; }
+body.smartboard-mode :is(.view-mode-btn, .gmode-btn) { min-height: 40px; font-size: 14px; }
+body.smartboard-mode .split-view .split-pane-label { font-size: 14px; }
+body.smartboard-mode .stage-tool-rail .rail-btn { width: 44px; height: 44px; }
+body.smartboard-mode .transport-bar .t-btn { min-height: 44px; font-size: 14.5px; padding-inline: 16px; }
+body.smartboard-mode #controlCard label,
+body.smartboard-mode #controlCard .ctrl-label,
+body.smartboard-mode #controlCard .slider-label { font-size: 15px; }
+body.smartboard-mode #controlCard .slider-val,
+body.smartboard-mode #controlCard output { font-size: 15px; }
+body.smartboard-mode #controlCard input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8px; }
+body.smartboard-mode #controlCard input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+
+@media (min-width: 901px) {
+  body.smartboard-mode .stage-legend {
+    right: calc(var(--inspector-w) + 16px);
+    max-width: min(350px, calc((100vw - var(--inspector-w) - 80px) * .32));
+  }
+  body.smartboard-mode.inspector-closed .stage-legend { right: 16px; }
+}
+
+@media (max-width: 900px) {
+  body.smartboard-mode .topbar-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  body.smartboard-mode .presentation-actions { order: 4; justify-content: flex-end; }
+}
+@media (max-width: 650px) {
+  body.smartboard-mode {
+    --topbar-h: 142px;
+  }
+  body.smartboard-mode .app-topbar { grid-template-rows: 46px 92px; }
+  body.smartboard-mode .presentation-actions { width: 100%; }
+}
+@media (max-width: 650px) and (max-height: 520px) {
+  body.smartboard-mode { --topbar-h: 96px; }
+  body.smartboard-mode .app-topbar { display: grid; grid-template-rows: 44px 48px; }
+  body.smartboard-mode .presentation-actions { width: auto; }
+  body.smartboard-mode .presentation-actions .t-btn { padding-inline: 6px; }
+}

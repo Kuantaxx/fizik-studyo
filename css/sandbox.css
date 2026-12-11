@@ -1,0 +1,1161 @@
+/* Serbest Lab — Spatial Studio Workbench (Theme-Native, Stage-First Architecture) */
+#sandboxLabModal {
+  --sb-bg: var(--bg-canvas, #eef3f2);
+  --sb-surface: var(--bg-surface, #ffffff);
+  --sb-elevated: var(--bg-elevated, #f3f6f6);
+  --sb-hover: var(--bg-hover, #e6eceb);
+  --sb-glass: var(--bg-glass, rgba(255, 255, 255, 0.92));
+  --sb-border: var(--border-subtle, rgba(15, 23, 42, 0.10));
+  --sb-border-strong: var(--border-strong, rgba(15, 23, 42, 0.20));
+  --sb-ink: var(--text-primary, #111827);
+  --sb-secondary: var(--text-secondary, #334155);
+  --sb-muted: var(--text-muted, #64748b);
+  --sb-accent: var(--accent, #0f766e);
+  --sb-accent-fg: var(--accent-fg, #ffffff);
+  --sb-accent-soft: var(--accent-soft, rgba(15, 118, 110, 0.12));
+  --sb-danger: var(--danger, #dc2626);
+  --sb-danger-soft: var(--danger-soft, rgba(220, 38, 38, 0.11));
+  --sb-track: var(--slider-track, rgba(100, 116, 139, 0.28));
+  --sb-thumb: var(--thumb-bg, #ffffff);
+  --sb-gutter: clamp(12px, 1.25vw, 20px);
+  --sb-radius: var(--r-lg);
+  --sb-radius-sm: var(--control-radius);
+  --sb-font: var(--font-ui);
+  --sb-mono: var(--font-mono);
+  --sb-ease: var(--ease-out);
+
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: none;
+  color: var(--sb-ink);
+  font: 400 13.5px/1.42 var(--sb-font);
+}
+
+#sandboxLabModal.is-open { display: block; }
+#sandboxLabModal *, #sandboxLabModal *::before, #sandboxLabModal *::after { box-sizing: border-box; }
+#sandboxLabModal [hidden] { display: none !important; }
+
+#sandboxLabModal .sb-shell {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--sb-bg);
+  overflow: hidden;
+}
+
+/* ============================================================================
+ * 1. UNIFIED TOP STUDIO HEADER
+ * ========================================================================== */
+#sandboxLabModal .sb-header {
+  position: relative;
+  z-index: 10;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 8px var(--sb-gutter);
+  background: var(--sb-surface);
+  border-bottom: 1px solid var(--sb-border);
+}
+
+#sandboxLabModal .sb-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#sandboxLabModal .sb-badge {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: var(--sb-accent-fg);
+  background: var(--sb-accent);
+  border-radius: 8px;
+  flex: none;
+}
+
+#sandboxLabModal .sb-brand-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#sandboxLabModal .sb-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+#sandboxLabModal .sb-engine-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--sb-border-strong);
+  background: var(--sb-elevated);
+  color: var(--sb-secondary);
+  font: 500 11px/1.2 var(--sb-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* Bench Navigation Pill Rail */
+#sandboxLabModal .sb-bench-nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#sandboxLabModal .sb-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--sb-elevated);
+  border: 1px solid var(--sb-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#sandboxLabModal .sb-tabs::-webkit-scrollbar { display: none; }
+
+#sandboxLabModal .sb-tab {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sb-secondary);
+  font: 500 12.5px/1.2 var(--sb-font);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms var(--sb-ease), color 140ms var(--sb-ease), border-color 140ms var(--sb-ease);
+}
+
+#sandboxLabModal .sb-tab:hover {
+  color: var(--sb-ink);
+  background: var(--sb-hover);
+}
+
+#sandboxLabModal .sb-tab.is-active {
+  background: var(--sb-surface);
+  color: var(--sb-accent);
+  font-weight: 600;
+  border-color: var(--sb-border-strong);
+}
+
+#sandboxLabModal #sbBenchSelect { display: none; }
+
+/* Header Right Cluster */
+#sandboxLabModal .sb-header-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#sandboxLabModal .sb-preset {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#sandboxLabModal #sbPreset {
+  width: clamp(132px, 13vw, 196px);
+}
+
+/* Shared Interactive Controls */
+#sandboxLabModal :is(select, textarea, .sb-btn, .sb-more-toggle, .sb-close, .sb-files summary) {
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--sb-border-strong);
+  border-radius: var(--sb-radius-sm);
+  background: var(--sb-elevated);
+  color: var(--sb-ink);
+  font: 500 12.5px/1.2 var(--sb-font);
+  transition: background-color 140ms var(--sb-ease), border-color 140ms var(--sb-ease), color 140ms var(--sb-ease);
+}
+
+#sandboxLabModal :is(.sb-btn, .sb-more-toggle, .sb-close, .sb-files summary) {
+  cursor: pointer;
+  user-select: none;
+}
+
+#sandboxLabModal .sb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+#sandboxLabModal :is(.sb-btn, .sb-more-toggle, .sb-close, .sb-files summary):hover:not(:disabled) {
+  background: var(--sb-hover);
+  border-color: var(--sb-accent);
+}
+
+#sandboxLabModal .sb-btn.is-primary {
+  border-color: var(--sb-accent);
+  background: var(--sb-accent);
+  color: var(--sb-accent-fg);
+  font-weight: 600;
+}
+
+#sandboxLabModal .sb-btn.is-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+#sandboxLabModal .sb-btn-accent-soft {
+  background: var(--sb-accent-soft);
+  border-color: var(--sb-accent);
+  color: var(--sb-accent);
+  font-weight: 500;
+}
+
+#sandboxLabModal .sb-btn.is-danger {
+  color: var(--sb-danger);
+  border-color: var(--sb-border-strong);
+}
+
+#sandboxLabModal .sb-btn.is-danger:hover:not(:disabled) {
+  background: var(--sb-danger-soft);
+  border-color: var(--sb-danger);
+}
+
+#sandboxLabModal :is(.sb-btn.is-toggle-on, .sb-btn[aria-pressed="true"]:not(.is-primary)) {
+  background: var(--sb-accent-soft);
+  border-color: var(--sb-accent);
+  color: var(--sb-accent);
+  font-weight: 600;
+}
+
+#sandboxLabModal button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+#sandboxLabModal :is(button, select, textarea, summary, input, canvas, [tabindex]):focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+#sandboxLabModal .sb-files { position: relative; flex: none; }
+#sandboxLabModal :is(.sb-files summary, .sb-more-toggle) {
+  list-style: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+#sandboxLabModal .sb-files summary::-webkit-details-marker { display: none; }
+#sandboxLabModal .sb-files summary::after {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-inline-start: 7px;
+  border-right: 1.5px solid var(--sb-secondary);
+  border-bottom: 1.5px solid var(--sb-secondary);
+  transform: translateY(-1px) rotate(45deg);
+  content: "";
+}
+
+#sandboxLabModal .sb-close {
+  flex: none;
+  width: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+
+#sandboxLabModal :is(.sb-filemenu, .sb-more-menu) {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  padding: 6px;
+  border: 1px solid var(--sb-border-strong);
+  border-radius: var(--sb-radius);
+  background: var(--sb-surface);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.26);
+}
+
+#sandboxLabModal .sb-filemenu button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--sb-ink);
+  text-align: left;
+  font: 500 13px/1.3 var(--sb-font);
+  cursor: pointer;
+}
+#sandboxLabModal .sb-filemenu button:hover {
+  background: var(--sb-elevated);
+  color: var(--sb-accent);
+}
+
+/* ============================================================================
+ * 2. MAIN 3-ZONE SPATIAL BODY
+ * ========================================================================== */
+#sandboxLabModal .sb-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr) 326px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "stock workspace data";
+  gap: 10px;
+  padding: 10px var(--sb-gutter);
+  overflow: hidden;
+}
+
+#sandboxLabModal[data-panel="workspace"] .sb-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "workspace";
+}
+
+/* ============================================================================
+ * 3. LEFT EQUIPMENT RACK (#sbStock)
+ * ========================================================================== */
+#sandboxLabModal .sb-stock {
+  grid-area: stock;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--sb-border);
+  border-radius: var(--sb-radius);
+  background: var(--sb-surface);
+  overflow: hidden;
+}
+
+#sandboxLabModal .sb-side-heading {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--sb-border);
+}
+
+#sandboxLabModal .sb-side-heading h3 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--sb-secondary);
+}
+
+#sandboxLabModal .sb-tray-controls { display: flex; align-items: center; gap: 4px; }
+#sandboxLabModal .sb-tray-controls button {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+#sandboxLabModal .sb-palette {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+#sandboxLabModal .sb-palette > .sb-sec-title:first-child { display: none; }
+#sandboxLabModal .sb-sec-title {
+  color: var(--sb-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  margin-top: 4px;
+}
+
+#sandboxLabModal .sb-divider {
+  flex: none;
+  height: 1px;
+  width: 100%;
+  background: var(--sb-border);
+  margin: 4px 0;
+}
+
+#sandboxLabModal .sb-pal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+#sandboxLabModal .sb-palette .sb-apparatus-tool {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 8px;
+  padding: 8px;
+  min-height: 54px;
+  white-space: normal;
+  text-align: left;
+  background: var(--sb-elevated);
+  border-color: var(--sb-border);
+}
+
+#sandboxLabModal .sb-palette .sb-apparatus-tool:hover {
+  background: var(--sb-hover);
+  border-color: var(--sb-accent);
+}
+
+#sandboxLabModal .sb-tool-preview {
+  display: block;
+  width: 48px;
+  height: auto;
+  border-radius: 6px;
+  background: #1b2730;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#sandboxLabModal .sb-tool-copy { display: grid; gap: 2px; line-height: 1.25; }
+#sandboxLabModal .sb-tool-copy strong {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--sb-ink);
+  overflow-wrap: anywhere;
+}
+#sandboxLabModal .sb-tool-copy small {
+  font-size: 11px;
+  color: var(--sb-muted);
+  line-height: 1.25;
+}
+
+#sandboxLabModal .sb-palette .sb-btn:not(.sb-apparatus-tool) {
+  width: 100%;
+  min-height: 36px;
+  font-size: 12px;
+}
+
+#sandboxLabModal .sb-palette .sb-btn-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+#sandboxLabModal .sb-palette .sb-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+/* ============================================================================
+ * 4. CENTER WORKBENCH STAGE & TRANSPORT DOCK
+ * ========================================================================== */
+#sandboxLabModal .sb-workspace {
+  grid-area: workspace;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  gap: 8px;
+}
+
+#sandboxLabModal .sb-stage-heading {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--sb-border);
+  border-radius: var(--sb-radius);
+  background: var(--sb-surface);
+}
+
+#sandboxLabModal .sb-stage-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+#sandboxLabModal .sb-stage-heading h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--sb-ink);
+  white-space: nowrap;
+}
+
+#sandboxLabModal .sb-stage-heading p {
+  margin: 0;
+  color: var(--sb-muted);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#sandboxLabModal .sb-stage-telemetry {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#sandboxLabModal .sb-stage-readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: var(--sb-radius-sm);
+  background: var(--sb-elevated);
+  border: 1px solid var(--sb-border);
+  color: var(--sb-muted);
+  font-size: 12px;
+}
+
+#sandboxLabModal .sb-stage-readout b {
+  color: var(--sb-accent);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#sandboxLabModal .sb-record {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-color: var(--sb-accent);
+  background: var(--sb-accent-soft);
+  color: var(--sb-accent);
+  font-weight: 500;
+}
+
+#sandboxLabModal .sb-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 1px solid var(--sb-border-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bench-background);
+}
+
+#sandboxLabModal .sb-viewport {
+  position: relative;
+  flex: 1 1 0;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bench-background);
+}
+
+#sandboxLabModal .sb-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#sandboxLabModal :is(.sb-stage-readout b, #sbClock, .sb-mono, .sb-stat-val) {
+  font-family: var(--sb-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+#sandboxLabModal :is(.sb-hint, #sbFeedback:not([hidden]), .sb-renderer-note) {
+  position: absolute;
+  z-index: 8;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  border: 1px solid var(--sb-border-strong);
+  border-radius: 8px;
+  background: var(--sb-surface);
+  color: var(--sb-ink);
+  font-size: 12.5px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+
+#sandboxLabModal #sbFeedback:not([hidden]) {
+  z-index: 12;
+  left: auto;
+  right: 12px;
+  top: 12px;
+  bottom: auto;
+  max-width: min(340px, calc(100% - 24px));
+}
+
+#sandboxLabModal .sb-hint {
+  color: var(--sb-danger);
+  border-color: var(--sb-danger);
+}
+
+#sandboxLabModal .sb-renderer-note {
+  top: 12px;
+  bottom: auto;
+  margin: 0;
+}
+
+/* Right-Panel Docked Controls Dock (inside #sbSidePanel) */
+#sandboxLabModal .sb-command-area {
+  position: relative;
+  z-index: 4;
+  flex: none;
+  border-top: 1px solid var(--sb-border);
+  background: var(--sb-elevated);
+}
+
+#sandboxLabModal .sb-transport {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+#sandboxLabModal .sb-command-controls {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+#sandboxLabModal .sb-command-primary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+#sandboxLabModal .sb-command-area :is(.sb-btn, select) {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+#sandboxLabModal [data-action="play"] {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+#sandboxLabModal #sbClock {
+  min-width: 64px;
+  padding: 6px 8px;
+  border: 1px solid var(--sb-border);
+  border-radius: var(--sb-radius-sm);
+  background: var(--sb-surface);
+  color: var(--sb-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#sandboxLabModal #sbClock.is-running {
+  border-color: var(--sb-accent);
+  background: var(--sb-accent-soft);
+  color: var(--sb-accent);
+}
+
+#sandboxLabModal .sb-more {
+  display: contents;
+}
+
+#sandboxLabModal .sb-command-area .sb-more-toggle {
+  display: none;
+}
+
+#sandboxLabModal .sb-more-toggle[aria-expanded="false"] + .sb-more-menu,
+#sandboxLabModal .sb-more-menu {
+  position: static;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+#sandboxLabModal .sb-time-tools {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+}
+
+#sandboxLabModal .sb-edit-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#sandboxLabModal .sb-viewport-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+#sandboxLabModal .sb-viewport-tools :is([data-action="pan"], [data-action="ruler"]) {
+  flex: 1 1 auto;
+}
+
+/* ============================================================================
+ * 5. RIGHT TELEMETRY INSPECTOR (#sbSidePanel)
+ * ========================================================================== */
+#sandboxLabModal .sb-side-panel {
+  grid-area: data;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--sb-border);
+  border-radius: var(--sb-radius);
+  background: var(--sb-surface);
+  overflow: hidden;
+}
+
+#sandboxLabModal .sb-panel-close {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+}
+
+#sandboxLabModal .sb-inspector {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#sandboxLabModal .sb-object-picker {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--sb-border);
+  color: var(--sb-muted);
+  font-weight: 500;
+  font-size: 11.5px;
+  letter-spacing: 0;
+}
+#sandboxLabModal .sb-object-picker select { width: 100%; }
+
+#sandboxLabModal .sb-inspector-nav {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-bottom: 1px solid var(--sb-border);
+  background: var(--sb-elevated);
+}
+
+#sandboxLabModal .sb-inspector-nav button {
+  min-height: 32px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sb-secondary);
+  font: 500 12px/1.2 var(--sb-font);
+  cursor: pointer;
+  transition: background-color 140ms var(--sb-ease), color 140ms var(--sb-ease), border-color 140ms var(--sb-ease);
+}
+
+#sandboxLabModal .sb-inspector-nav button:hover {
+  background: var(--sb-hover);
+  color: var(--sb-ink);
+}
+
+#sandboxLabModal .sb-inspector-nav button[aria-pressed="true"] {
+  background: var(--sb-surface);
+  color: var(--sb-accent);
+  font-weight: 600;
+  border-color: var(--sb-border-strong);
+}
+
+#sandboxLabModal .sb-inspector-pane {
+  flex: 1 1 auto;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  scrollbar-width: thin;
+}
+
+#sandboxLabModal .sb-param-grid { grid-template-columns: minmax(0, 1fr); }
+
+#sandboxLabModal .sb-object-detail {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid var(--sb-border-strong);
+  border-radius: 8px;
+  background: var(--sb-elevated);
+}
+
+#sandboxLabModal .sb-object-image {
+  display: block;
+  width: 56px;
+  height: auto;
+  border-radius: 6px;
+  background: #1b2730;
+}
+
+#sandboxLabModal .sb-object-copy { display: grid; gap: 2px; line-height: 1.25; }
+#sandboxLabModal .sb-object-copy strong { font-weight: 600; font-size: 13px; color: var(--sb-ink); }
+#sandboxLabModal .sb-object-copy :is(small, p) { margin: 0; font-size: 11.5px; color: var(--sb-muted); }
+
+#sandboxLabModal .sb-card { display: grid; gap: 8px; }
+#sandboxLabModal .sb-card.is-warn {
+  padding: 8px 12px;
+  border: 1px solid var(--sb-danger);
+  border-radius: 8px;
+  color: var(--sb-danger);
+  background: var(--sb-danger-soft);
+}
+
+#sandboxLabModal .sb-field {
+  min-width: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--sb-border);
+}
+
+#sandboxLabModal .sb-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--sb-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+#sandboxLabModal .sb-field-head .sb-mono {
+  color: var(--sb-accent);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Custom Precision Range Slider */
+#sandboxLabModal input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  margin: 4px 0 0;
+  background: transparent;
+  cursor: pointer;
+}
+#sandboxLabModal input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--sb-track);
+}
+#sandboxLabModal input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--sb-thumb);
+  border: 2px solid var(--sb-accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+#sandboxLabModal input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--sb-track);
+}
+#sandboxLabModal input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--sb-thumb);
+  border: 2px solid var(--sb-accent);
+}
+
+#sandboxLabModal .sb-mono { font-size: 12px; }
+
+#sandboxLabModal .sb-readout-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#sandboxLabModal .sb-stat {
+  display: grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--sb-border);
+  border-radius: 8px;
+  background: var(--sb-elevated);
+}
+
+#sandboxLabModal .sb-stat.is-wide { grid-column: 1 / -1; }
+#sandboxLabModal :is(.sb-stat-label, .sb-empty-note) { color: var(--sb-muted); font-size: 11.5px; line-height: 1.3; }
+#sandboxLabModal .sb-stat-val { font-size: 14px; font-weight: 600; color: var(--sb-ink); overflow-wrap: anywhere; }
+#sandboxLabModal .sb-stat-val.is-accent { color: var(--sb-accent); }
+#sandboxLabModal .sb-stat-val.is-danger { color: var(--sb-danger); }
+
+#sandboxLabModal .sb-seg, #sandboxLabModal .sb-btn-row { display: flex; flex-wrap: wrap; gap: 4px; }
+#sandboxLabModal .sb-seg button {
+  flex: 1 1 auto;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--sb-border-strong);
+  border-radius: 6px;
+  background: var(--sb-elevated);
+  color: var(--sb-secondary);
+  font: 500 12px/1.2 var(--sb-font);
+  cursor: pointer;
+}
+#sandboxLabModal .sb-seg button.is-active {
+  background: var(--sb-accent-soft);
+  border-color: var(--sb-accent);
+  color: var(--sb-accent);
+  font-weight: 600;
+}
+
+#sandboxLabModal :is(.sb-mini-canvas, .sb-analysis-plot) {
+  display: block;
+  width: 100%;
+  height: 115px;
+  border: 1px solid var(--sb-border);
+  border-radius: 8px;
+  background: var(--sb-elevated);
+}
+#sandboxLabModal .sb-analysis-plot { height: min(220px, 32dvh); }
+
+#sandboxLabModal .sb-notebook label { display: grid; gap: 6px; font-weight: 600; font-size: 12px; color: var(--sb-secondary); }
+#sandboxLabModal .sb-notebook textarea { width: 100%; resize: vertical; padding: 8px 10px; line-height: 1.4; }
+#sandboxLabModal .sb-log { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; font-size: 12px; color: var(--sb-secondary); }
+#sandboxLabModal .sb-heat-option { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--sb-secondary); font-weight: 600; }
+
+/* ============================================================================
+ * 6. RESPONSIVE BREAKPOINTS
+ * ========================================================================== */
+@media (max-width: 1079px) {
+  #sandboxLabModal .sb-header { flex-wrap: wrap; gap: 6px; padding-block: 6px; }
+  #sandboxLabModal .sb-bench-nav { order: 4; flex: 1 0 100%; justify-content: flex-start; border-top: 1px solid var(--sb-border); padding-top: 6px; }
+  #sandboxLabModal .sb-header-actions { margin-inline-start: auto; }
+  #sandboxLabModal .sb-body {
+    grid-template-columns: minmax(0, 1fr) 292px;
+    grid-template-rows: minmax(250px, 1fr) auto;
+    grid-template-areas: "workspace data" "stock data";
+  }
+  #sandboxLabModal .sb-stock .sb-side-heading { min-height: 34px; padding: 5px 10px; }
+  #sandboxLabModal .sb-palette { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 6px 8px; gap: 6px; overflow: visible; }
+  #sandboxLabModal .sb-pal-grid {
+    display: flex;
+    flex: 1 0 100%;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0;
+  }
+  #sandboxLabModal .sb-palette .sb-apparatus-tool { flex: 0 0 148px; }
+  #sandboxLabModal .sb-palette .sb-btn:not(.sb-apparatus-tool) { width: auto; }
+  #sandboxLabModal .sb-divider { width: 1px; height: 22px; margin: 0 2px; }
+}
+
+@media (max-width: 820px) {
+  #sandboxLabModal { --sb-gutter: 8px; }
+  #sandboxLabModal .sb-body {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 8px var(--sb-gutter) 16px;
+  }
+  #sandboxLabModal :is(.sb-workspace, .sb-stock, .sb-side-panel) { flex: none; }
+  #sandboxLabModal .sb-workspace { order: 1; }
+  #sandboxLabModal .sb-stock { order: 2; }
+  #sandboxLabModal .sb-side-panel { order: 3; }
+  #sandboxLabModal .sb-stage { flex: 0 0 auto; aspect-ratio: 1.55; min-height: 190px; }
+  #sandboxLabModal[data-bench="heat"] .sb-stage { aspect-ratio: 1.2; }
+  #sandboxLabModal[data-panel="workspace"] .sb-workspace { flex: 1 0 320px; }
+  #sandboxLabModal[data-panel="workspace"] .sb-stage { flex: 1 1 auto; aspect-ratio: auto; }
+  #sandboxLabModal .sb-stage-heading { flex-wrap: wrap; padding: 6px 10px; }
+  #sandboxLabModal .sb-inspector-pane { max-height: 300px; }
+}
+
+@media (max-width: 560px) {
+  #sandboxLabModal .sb-tabs { display: none; }
+  #sandboxLabModal #sbBenchSelect { display: block; width: 100%; }
+  #sandboxLabModal .sb-panel-toggle { display: inline-flex; }
+  #sandboxLabModal .sb-panel-close { display: none; }
+  #sandboxLabModal .sb-preset { flex: 1 1 auto; }
+  #sandboxLabModal #sbPreset { flex: 1 1 auto; width: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sandboxLabModal *, #sandboxLabModal *::before, #sandboxLabModal *::after {
+    transition: none !important;
+  }
+}
+
+/* ============================================================================
+ * FIGMA PAGE 5 SYNC — SERBEST LABORATUVAR (UNIFIED ARCHITECTURAL MAQUETTE)
+ * Matches 3B Fizik Şehri & 2B Workspace Light (Ivory) & Dark (Midnight) tokens.
+ * ========================================================================== */
+#sandboxLabModal {
+  --sb-bg: #F1F5F4;
+  --sb-surface: rgba(255, 255, 255, 0.95);
+  --sb-elevated: #F2F6F5;
+  --sb-hover: #E4ECEA;
+  --sb-glass: rgba(255, 255, 255, 0.92);
+  --sb-border: #DCE4E2;
+  --sb-border-strong: #B7C7C4;
+  --sb-ink: #0F1F23;
+  --sb-secondary: #31464B;
+  --sb-muted: #4C6268;
+  --sb-accent: #0F6B63;
+  --sb-accent-fg: #FFFFFF;
+  --sb-accent-soft: rgba(15, 107, 99, 0.11);
+  --sb-danger: #BE123C;
+  --sb-danger-soft: rgba(190, 18, 60, 0.09);
+  --sb-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 10px 28px rgba(15, 23, 42, 0.07);
+  --sb-radius: 18px;
+  --sb-radius-sm: 11px;
+  --sb-font: 'Outfit', system-ui, -apple-system, sans-serif;
+  --sb-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+
+html[data-theme="midnight"] #sandboxLabModal {
+  --sb-bg: #0A0F18;
+  --sb-surface: rgba(17, 24, 39, 0.95);
+  --sb-elevated: #172133;
+  --sb-hover: #213049;
+  --sb-glass: rgba(17, 24, 39, 0.90);
+  --sb-border: rgba(226, 232, 240, 0.11);
+  --sb-border-strong: rgba(45, 212, 191, 0.34);
+  --sb-ink: #F3F6FA;
+  --sb-secondary: #C8D3E1;
+  --sb-muted: #97A8BE;
+  --sb-accent: #14B8A6;
+  --sb-accent-fg: #041513;
+  --sb-accent-soft: rgba(20, 184, 166, 0.16);
+  --sb-danger: #F87171;
+  --sb-danger-soft: rgba(248, 113, 113, 0.14);
+  --sb-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(2, 6, 16, 0.44);
+}
+
+html[data-theme="projector"] #sandboxLabModal {
+  --sb-bg: #FFFFFF;
+  --sb-surface: #FFFFFF;
+  --sb-elevated: #F1F5F9;
+  --sb-hover: #E2E8F0;
+  --sb-glass: #FFFFFF;
+  --sb-border: rgba(15, 23, 42, 0.22);
+  --sb-border-strong: rgba(15, 23, 42, 0.44);
+  --sb-ink: #09090B;
+  --sb-secondary: #1E293B;
+  --sb-muted: #334155;
+  --sb-accent: #1746B3;
+  --sb-accent-fg: #FFFFFF;
+  --sb-accent-soft: rgba(23, 70, 179, 0.12);
+  --sb-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+}
+
+#sandboxLabModal :where(button, select, input):focus-visible {
+  outline: 2px solid var(--sb-accent);
+  outline-offset: 2px;
+}
+
+#sandboxLabModal .sb-header {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+#sandboxLabModal .sb-badge {
+  border-radius: 11px;
+  background: linear-gradient(135deg, #14B8A6, #0F6B63);
+  box-shadow: 0 4px 12px rgba(15, 107, 99, 0.26);
+}
+
+#sandboxLabModal .sb-engine-pill {
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+#sandboxLabModal .sb-tabs {
+  border-radius: 999px;
+  padding: 4px;
+  background: var(--sb-elevated);
+  border: 1px solid var(--sb-border);
+}
+
+#sandboxLabModal .sb-tab {
+  border-radius: 999px;
+  font-weight: 650;
+}
+
+#sandboxLabModal .sb-tab.is-active,
+#sandboxLabModal .sb-tab[aria-selected="true"] {
+  background: var(--sb-ink);
+  color: var(--sb-bg);
+}
+
+html[data-theme="midnight"] #sandboxLabModal .sb-tab.is-active,
+html[data-theme="midnight"] #sandboxLabModal .sb-tab[aria-selected="true"] {
+  background: #14B8A6;
+  color: #041513;
+}
+
+#sandboxLabModal .sb-stock,
+#sandboxLabModal .sb-side-panel,
+#sandboxLabModal .sb-stage {
+  border-radius: 18px;
+  box-shadow: var(--sb-shadow);
+}
+
+#sandboxLabModal .sb-btn,
+#sandboxLabModal .sb-apparatus-tool {
+  border-radius: 12px;
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.16s ease;
+}
+
+#sandboxLabModal .sb-apparatus-tool:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}

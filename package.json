@@ -1,0 +1,22 @@
+{
+  "name": "tymm-fizik-laboratuvari",
+  "version": "9.46.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "extract:portraits": "node scripts/extract_portraits.mjs",
+    "optimize:glb": "node scripts/optimize_city_glb.mjs",
+    "sync:version": "node scripts/sync_version.mjs",
+    "check:version": "node scripts/sync_version.mjs --check",
+    "build:browser": "esbuild src/core/app.js --bundle --minify --format=iife --platform=browser --charset=utf8 --outfile=vendor/app-bundle.js",
+    "build:esm": "esbuild src/core/app.js --bundle --minify --splitting --format=esm --platform=browser --charset=utf8 --outdir=vendor/esm",
+    "build": "npm run sync:version && npm run build:browser && npm run build:esm",
+    "test": "npm run test:unit",
+    "test:city": "node tests/verify_city_webgl.mjs",
+    "test:unit": "node tests/verify_physics.mjs && node tests/verify_catalogue.mjs && node tests/verify_grade9_tymm.mjs && node tests/verify_qr.mjs && node tests/verify_sandbox.mjs && node tests/verify_sandbox_circuit.mjs && node tests/verify_sandbox_heat.mjs && node tests/verify_city_webgl.mjs",
+    "test:browser": "node tests/test_virtual_lab_and_contrast.mjs && node tests/test_inspector_and_themes.mjs && node tests/test_mirror_phet_screens.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

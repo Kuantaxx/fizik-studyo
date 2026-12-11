@@ -806,7 +806,7 @@ export function createHomeTF7({
     if (mounted || !rootEl) return;
 
     const sims = getSims?.() || [];
-    const totalCount = sims.length || 126;
+    const totalCount = sims.length || 131;
     const countByGrade = { all: totalCount, 9: 0, 10: 0, 11: 0, 12: 0 };
     for (const s of sims) {
       if (countByGrade[s.grade] !== undefined) countByGrade[s.grade]++;

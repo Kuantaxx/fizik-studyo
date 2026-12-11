@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYMM Fizik — Gümüş Halojenür Plaka</title>
+  <style>
+    @font-face { font-family: 'Outfit'; src: url('../vendor/fonts/Outfit-LatinExt.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: 'JetBrains Mono'; src: url('../vendor/fonts/JetBrainsMono-LatinExt.woff2') format('woff2'); font-display: swap; }
+    :root {
+      --bg-baryta: #0D0F0E;
+      --bg-tray: #161A18;
+      --bg-inset: #1D2220;
+      --ink-paper: #EFECE6;
+      --ink-silver: #A4ABA6;
+      --ink-dim: #737B76;
+      --sodium: #E59D2C;
+      --rule: rgba(239, 236, 230, 0.12);
+      --sans: 'Outfit', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    html[data-daylight="true"] {
+      --bg-baryta: #F3F0E8;
+      --bg-tray: #EAE6DC;
+      --bg-inset: #E1DDD2;
+      --ink-paper: #141716;
+      --ink-silver: #4A514D;
+      --ink-dim: #69706C;
+      --sodium: #A35C00;
+      --rule: rgba(20, 23, 22, 0.14);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg-baryta); color: var(--ink-paper);
+      font-family: var(--sans); -webkit-font-smoothing: antialiased; line-height: 1.48;
+      transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out);
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--sodium); outline-offset: 2px; }
+
+    .topbar {
+      min-height: 62px; padding: 10px clamp(16px, 3vw, 36px);
+      border-bottom: 1px solid var(--rule);
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 20; background: var(--bg-baryta);
+    }
+    .brand-row { display: flex; align-items: center; gap: 14px; }
+    .brand { font-size: 19px; font-weight: 700; letter-spacing: -0.025em; }
+    .daylight-btn {
+      min-height: 34px; padding: 0 11px; border: 1px solid var(--rule); border-radius: 3px;
+      font-family: var(--mono); font-size: 12px; color: var(--ink-silver);
+    }
+    .daylight-btn[aria-pressed="true"] { border-color: var(--sodium); color: var(--sodium); }
+    .top-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .search-box { position: relative; width: min(270px, 44vw); }
+    .search-box input {
+      width: 100%; height: 38px; padding: 0 28px 0 10px;
+      background: var(--bg-tray); border: 1px solid var(--rule); border-radius: 3px;
+      font-family: var(--sans); font-size: 13.5px; color: var(--ink-paper);
+    }
+    .search-box input:focus { border-color: var(--sodium); outline: none; }
+    .search-slash {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      font-family: var(--mono); font-size: 11.5px; color: var(--ink-dim); pointer-events: none;
+    }
+    .nav-link { font-size: 13.5px; font-weight: 500; color: var(--ink-silver); min-height: 38px; display: inline-flex; align-items: center; }
+    @media (hover: hover) and (pointer: fine) { .nav-link:hover, .daylight-btn:hover { color: var(--sodium); } }
+
+    /* 38 / 62 Optical Bench Split */
+    .bench-split {
+      display: grid; grid-template-columns: 38fr 62fr;
+      border-bottom: 1px solid var(--rule);
+    }
+    .bench-controls {
+      padding: clamp(20px, 3vw, 36px); border-right: 1px solid var(--rule);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 22px;
+      background: var(--bg-baryta);
+    }
+    .bench-controls h1 {
+      font-size: clamp(28px, 3vw, 42px); font-weight: 700; letter-spacing: -0.03em;
+      line-height: 1.06; margin: 0 0 10px; text-wrap: balance;
+    }
+    .bench-controls p { font-size: 14.5px; color: var(--ink-silver); margin: 0; max-width: 38ch; }
+    .slit-toggle { display: inline-flex; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; margin-top: 16px; }
+    .slit-toggle button { min-height: 38px; padding: 0 14px; font-size: 13px; font-weight: 600; color: var(--ink-silver); }
+    .slit-toggle button[aria-pressed="true"] { background: var(--sodium); color: #0D0F0E; }
+
+    .opt-sliders { display: flex; flex-direction: column; gap: 12px; }
+    .opt-row { display: flex; flex-direction: column; gap: 3px; }
+    .opt-head { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-silver); }
+    .opt-head span.v { font-family: var(--mono); color: var(--ink-paper); font-variant-numeric: tabular-nums; }
+    .opt-row input[type="range"] { width: 100%; accent-color: var(--sodium); height: 26px; cursor: pointer; }
+
+    .fringe-readout {
+      padding-top: 12px; border-top: 1px solid var(--rule);
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    }
+    .fringe-readout .lbl { font-size: 12.5px; color: var(--ink-silver); }
+    .fringe-readout .val { font-family: var(--mono); font-size: 20px; color: var(--sodium); font-variant-numeric: tabular-nums; }
+
+    .bench-canvas-wrap {
+      background: #090B0A; position: relative; min-height: 360px; cursor: crosshair; touch-action: none;
+    }
+    canvas#opticsCanvas { display: block; width: 100%; height: 100%; }
+
+    /* Contact Strip: 4 Scientist Portraits + Museum / City */
+    .contact-strip {
+      display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 20px;
+      padding: 16px clamp(16px, 3vw, 36px); border-bottom: 1px solid var(--rule); background: var(--bg-tray);
+    }
+    .frames { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 12px; }
+    .frame-card {
+      display: flex; align-items: center; gap: 10px; padding: 6px 8px;
+      border: 1px solid var(--rule); border-radius: 3px; background: var(--bg-baryta);
+      text-align: left; transition: border-color 140ms var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) { .frame-card:hover { border-color: var(--sodium); } }
+    .frame-card img {
+      width: 44px; height: 44px; object-fit: cover; border-radius: 2px;
+      filter: grayscale(100%) contrast(1.12); flex-shrink: 0;
+    }
+    .frame-meta { min-width: 0; }
+    .frame-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .frame-field { font-family: var(--mono); font-size: 11px; color: var(--ink-silver); }
+    .strip-ctas { display: flex; gap: 10px; flex-wrap: wrap; }
+    .cta-amber {
+      min-height: 44px; padding: 0 16px; background: var(--sodium); color: #0D0F0E;
+      font-size: 13.5px; font-weight: 700; border-radius: 3px;
+    }
+    .cta-ghost {
+      min-height: 44px; padding: 0 14px; border: 1px solid var(--rule);
+      font-size: 13.5px; font-weight: 600; border-radius: 3px; color: var(--ink-paper);
+    }
+
+    /* Curriculum Index */
+    .catalog-sec { padding: 24px clamp(16px, 3vw, 36px) 84px; }
+    .filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+    .grade-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .g-pill {
+      min-height: 40px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 3px;
+      font-size: 13.5px; font-weight: 500; color: var(--ink-silver);
+    }
+    .g-pill[aria-pressed="true"] { background: var(--sodium); color: #0D0F0E; border-color: var(--sodium); font-weight: 700; }
+    .unit-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+    .u-pill {
+      min-height: 34px; padding: 0 11px; border: 1px solid var(--rule); border-radius: 3px;
+      font-size: 12.5px; color: var(--ink-silver);
+    }
+    .u-pill[aria-pressed="true"] { border-color: var(--sodium); color: var(--sodium); font-weight: 600; }
+
+    .plate-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 10px; }
+    .plate-item {
+      background: var(--bg-tray); border: 1px solid var(--rule); border-radius: 3px;
+      padding: 12px 14px; min-height: 76px; text-align: left;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+      transition: border-color 140ms var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) { .plate-item:hover { border-color: var(--sodium); } }
+    .p-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; color: var(--sodium); }
+    .p-title { font-size: 14.5px; font-weight: 600; color: var(--ink-paper); line-height: 1.3; }
+    .p-unit { font-size: 12px; color: var(--ink-dim); }
+
+    .proto-bar {
+      position: fixed; right: 16px; bottom: 16px; z-index: 30;
+      background: var(--bg-inset); color: var(--ink-paper); border: 1px solid var(--rule);
+      padding: 6px; border-radius: 3px; display: flex; gap: 4px; font-size: 12px;
+    }
+    .proto-bar a { padding: 6px 10px; border-radius: 2px; opacity: 0.72; }
+    .proto-bar a.active { background: var(--sodium); color: #0D0F0E; opacity: 1; font-weight: 700; }
+
+    @media (max-width: 1024px) {
+      .bench-split { grid-template-columns: 1fr; }
+      .bench-controls { border-right: 0; border-bottom: 1px solid var(--rule); }
+      .contact-strip { grid-template-columns: 1fr; }
+      .frames { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .frames { grid-template-columns: 1fr; }
+      .proto-bar { left: 16px; right: 16px; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-row">
+      <span class="brand">TYMM Fizik · Optik Plaka</span>
+      <button type="button" class="daylight-btn" id="daylightBtn" aria-pressed="false">Gün Işığı Modu</button>
+    </div>
+    <div class="top-actions">
+      <div class="search-box">
+        <input id="searchInput" type="search" placeholder="Kazanım, ünite veya deney ara" aria-label="Kazanım, ünite veya deney ara" autocomplete="off" />
+        <span class="search-slash" aria-hidden="true">/</span>
+      </div>
+      <button type="button" class="nav-link" onclick="notify('Günün Deneyi: FİZ.12.3.2 Çift Yarıkta Girişim açılıyor')">Günün Deneyi</button>
+      <button type="button" class="nav-link" onclick="notify('Serbest Lab açılıyor')">Serbest Lab</button>
+      <button type="button" class="nav-link" onclick="notify('Ders Planım açılıyor')">Ders Planım</button>
+      <button type="button" class="nav-link" onclick="notify('Görevler açılıyor')">Görevler</button>
+    </div>
+  </header>
+
+  <section class="bench-split" aria-label="Fraunhofer kırınım ve girişim optik tezgahı">
+    <div class="bench-controls">
+      <div>
+        <h1>Karanlık odada dalga boyu ve girişim ölçümü.</h1>
+        <p>Young çift yarık ve tek yarık Fraunhofer yoğunluk dağılımını gerçek zamanlı ayarla; saçak aralığını doğrudan gözle.</p>
+        <div class="slit-toggle" role="group" aria-label="Yarık düzeni">
+          <button type="button" id="doubleBtn" aria-pressed="true">Çift Yarık (Young)</button>
+          <button type="button" id="singleBtn" aria-pressed="false">Tek Yarık (Kırınım)</button>
+        </div>
+      </div>
+
+      <div class="opt-sliders">
+        <div class="opt-row">
+          <div class="opt-head"><label for="lamRange">Dalga boyu λ</label><span class="v" id="lamVal">589 nm (Na)</span></div>
+          <input id="lamRange" type="range" min="400" max="700" step="1" value="589" />
+        </div>
+        <div class="opt-row" id="dRow">
+          <div class="opt-head"><label for="dRange">Yarıklar arası mesafe d</label><span class="v" id="dVal">0,32 mm</span></div>
+          <input id="dRange" type="range" min="0.15" max="0.80" step="0.01" value="0.32" />
+        </div>
+        <div class="opt-row">
+          <div class="opt-head"><label for="aRange">Yarık genişliği a</label><span class="v" id="aVal">0,08 mm</span></div>
+          <input id="aRange" type="range" min="0.04" max="0.20" step="0.01" value="0.08" />
+        </div>
+      </div>
+
+      <div class="fringe-readout">
+        <span class="lbl" id="fringeLbl">Saçak aralığı Δy (L = 1,2 m)</span>
+        <span class="val" id="fringeVal">2,21 mm</span>
+      </div>
+    </div>
+
+    <div class="bench-canvas-wrap" id="benchWrap" title="Perde üzerinde açı ölçmek için imleci gezdir">
+      <canvas id="opticsCanvas"></canvas>
+    </div>
+  </section>
+
+  <section class="contact-strip" aria-label="Bilim İnsanları arşiv şeridi">
+    <div class="frames">
+      <button type="button" class="frame-card" onclick="notify('Bilim Müzesi · James Clerk Maxwell profili açılıyor')">
+        <img src="../assets/scientists/portraits/maxwell.jpg" alt="James Clerk Maxwell" />
+        <div class="frame-meta"><div class="frame-name">James C. Maxwell</div><div class="frame-field">Elektromanyetizma</div></div>
+      </button>
+      <button type="button" class="frame-card" onclick="notify('Bilim Müzesi · Michael Faraday profili açılıyor')">
+        <img src="../assets/scientists/portraits/faraday.jpg" alt="Michael Faraday" />
+        <div class="frame-meta"><div class="frame-name">Michael Faraday</div><div class="frame-field">İndüksiyon</div></div>
+      </button>
+      <button type="button" class="frame-card" onclick="notify('Bilim Müzesi · Marie Curie profili açılıyor')">
+        <img src="../assets/scientists/portraits/marie-curie.jpg" alt="Marie Curie" />
+        <div class="frame-meta"><div class="frame-name">Marie Curie</div><div class="frame-field">Radyoaktivite</div></div>
+      </button>
+      <button type="button" class="frame-card" onclick="notify('Bilim Müzesi · Ali Kuşçu profili açılıyor')">
+        <img src="../assets/scientists/portraits/ali-kuscu.jpg" alt="Ali Kuşçu" />
+        <div class="frame-meta"><div class="frame-name">Ali Kuşçu</div><div class="frame-field">Astronomi &amp; Optik</div></div>
+      </button>
+    </div>
+    <div class="strip-ctas">
+      <button type="button" class="cta-amber" onclick="notify('Bilim Müzesi · 49 Bilim İnsanı açılıyor')">Bilim Müzesi (49)</button>
+      <button type="button" class="cta-ghost" onclick="notify('3B Fizik Şehri açılıyor')">3B Fizik Şehri</button>
+    </div>
+  </section>
+
+  <section class="catalog-sec" aria-label="Kazanım arşivi">
+    <div class="filter-bar">
+      <div class="grade-pills" role="group" aria-label="Sınıf filtresi">
+        <button type="button" class="g-pill" data-g="all" aria-pressed="true">Tüm Deneyler (131)</button>
+        <button type="button" class="g-pill" data-g="9" aria-pressed="false">9. Sınıf (30)</button>
+        <button type="button" class="g-pill" data-g="10" aria-pressed="false">10. Sınıf (29)</button>
+        <button type="button" class="g-pill" data-g="11" aria-pressed="false">11. Sınıf (44)</button>
+        <button type="button" class="g-pill" data-g="12" aria-pressed="false">12. Sınıf (28)</button>
+      </div>
+      <div style="font-size:13px;color:var(--ink-silver);font-variant-numeric:tabular-nums">
+        <span id="countText">131 / 131 deney</span> · <span id="statusToast" aria-live="polite" style="color:var(--sodium)"></span>
+      </div>
+    </div>
+    <div class="unit-pills" id="unitPills" role="group" aria-label="Ünite filtresi"></div>
+    <div class="plate-grid" id="plateGrid"></div>
+  </section>
+
+  <nav class="proto-bar" aria-label="Önizleme yönleri">
+    <a href="1_sismograf_seridi.html">1 · Sismograf Şeridi</a>
+    <a class="active" href="2_gumus_halojenur.html">2 · Gümüş Halojenür</a>
+    <a href="3_dipol_katalog.html">3 · Manyetik Dipol</a>
+  </nav>
+
+  <script src="data.js"></script>
+  <script>
+    const sims = window.TYMM_SIMS || [];
+    let activeGrade = 'all', activeUnit = 'all', query = '';
+    const searchInput = document.getElementById('searchInput');
+    const unitPills = document.getElementById('unitPills');
+    const plateGrid = document.getElementById('plateGrid');
+    const countText = document.getElementById('countText');
+    const statusToast = document.getElementById('statusToast');
+    const daylightBtn = document.getElementById('daylightBtn');
+
+    daylightBtn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-daylight') !== 'true';
+      document.documentElement.setAttribute('data-daylight', String(next));
+      daylightBtn.setAttribute('aria-pressed', String(next));
+      daylightBtn.textContent = next ? 'Karanlık Oda Modu' : 'Gün Işığı Modu';
+    });
+
+    function notify(msg) { statusToast.textContent = msg; clearTimeout(notify._t); notify._t = setTimeout(() => { statusToast.textContent = ''; }, 2400); }
+    function trNorm(s) { return (s || '').toLocaleLowerCase('tr-TR').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c'); }
+
+    function renderUnits() {
+      const base = activeGrade === 'all' ? sims : sims.filter(s => String(s.g) === activeGrade);
+      const units = [...new Set(base.map(s => s.u))];
+      if (!units.includes(activeUnit)) activeUnit = 'all';
+      unitPills.innerHTML = `<button type="button" class="u-pill" data-u="all" aria-pressed="${activeUnit === 'all'}">Tüm üniteler</button>` +
+        units.map(u => `<button type="button" class="u-pill" data-u="${u}" aria-pressed="${activeUnit === u}">${u}</button>`).join('');
+      unitPills.querySelectorAll('.u-pill').forEach(b => b.addEventListener('click', () => { activeUnit = b.dataset.u; renderUnits(); renderPlates(); }));
+    }
+
+    function renderPlates() {
+      const nq = trNorm(query.trim());
+      const filtered = sims.filter(s => (activeGrade === 'all' || String(s.g) === activeGrade) && (activeUnit === 'all' || s.u === activeUnit) && (!nq || trNorm(`${s.c} ${s.t} ${s.u}`).includes(nq)));
+      countText.textContent = `${filtered.length} / ${sims.length} deney`;
+      if (!filtered.length) {
+        plateGrid.innerHTML = `<p>Eşleşen deney bulunamadı. <button type="button" style="color:var(--sodium);text-decoration:underline" onclick="resetFilter()">Filtreyi temizle</button></p>`;
+        return;
+      }
+      plateGrid.innerHTML = filtered.map(s => `
+        <button type="button" class="plate-item" onclick="notify('${s.c} — ${s.t.replace(/'/g, '')} açılıyor')">
+          <div class="p-top"><span>${s.c}</span><span>${s.g}. Sınıf</span></div>
+          <div class="p-title">${s.t}</div>
+          <div class="p-unit">${s.u}</div>
+        </button>
+      `).join('');
+    }
+    window.resetFilter = () => {
+      activeGrade = 'all'; activeUnit = 'all'; query = ''; searchInput.value = '';
+      document.querySelectorAll('.g-pill').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === 'all'));
+      renderUnits(); renderPlates();
+    };
+    document.querySelectorAll('.g-pill').forEach(b => b.addEventListener('click', () => {
+      activeGrade = b.dataset.g; activeUnit = 'all';
+      document.querySelectorAll('.g-pill').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      renderUnits(); renderPlates();
+    }));
+    searchInput.addEventListener('input', () => { query = searchInput.value; renderPlates(); });
+    window.addEventListener('keydown', e => {
+      if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
+      else if (e.key === 'Escape' && document.activeElement === searchInput) { query = ''; searchInput.value = ''; searchInput.blur(); renderPlates(); }
+    });
+    renderUnits(); renderPlates();
+
+    /* --- Fraunhofer / Young Diffraction Canvas --- */
+    const benchWrap = document.getElementById('benchWrap');
+    const canvas = document.getElementById('opticsCanvas');
+    const ctx = canvas.getContext('2d');
+    const lamRange = document.getElementById('lamRange'), dRange = document.getElementById('dRange'), aRange = document.getElementById('aRange');
+    const lamVal = document.getElementById('lamVal'), dVal = document.getElementById('dVal'), aVal = document.getElementById('aVal');
+    const fringeLbl = document.getElementById('fringeLbl'), fringeVal = document.getElementById('fringeVal');
+    const doubleBtn = document.getElementById('doubleBtn'), singleBtn = document.getElementById('singleBtn'), dRow = document.getElementById('dRow');
+
+    let isDouble = true, lambdaNm = 589, slitD = 0.32, slitA = 0.08, hoverX = null, cw = 720, ch = 360;
+
+    function nmToRgb(nm) {
+      let r = 0, g = 0, b = 0;
+      if (nm >= 380 && nm < 440) { r = -(nm - 440) / 60; b = 1; }
+      else if (nm < 490) { g = (nm - 440) / 50; b = 1; }
+      else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
+      else if (nm < 580) { r = (nm - 510) / 70; g = 1; }
+      else if (nm < 645) { r = 1; g = -(nm - 645) / 65; }
+      else { r = 1; }
+      return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    }
+
+    function intensityAt(theta) {
+      const lamMm = lambdaNm * 1e-6;
+      const sinT = Math.sin(theta);
+      const beta = (Math.PI * slitA * sinT) / lamMm;
+      const sinc = Math.abs(beta) < 1e-5 ? 1 : Math.sin(beta) / beta;
+      const env = sinc * sinc;
+      if (!isDouble) return env;
+      const alpha = (Math.PI * slitD * sinT) / lamMm;
+      const cos2 = Math.cos(alpha);
+      return env * cos2 * cos2;
+    }
+
+    function updateOpticsReadout() {
+      lamVal.textContent = `${lambdaNm} nm${lambdaNm === 589 ? ' (Na)' : ''}`;
+      dVal.textContent = `${slitD.toFixed(2).replace('.', ',')} mm`;
+      aVal.textContent = `${slitA.toFixed(2).replace('.', ',')} mm`;
+      const L = 1200; // 1.2 m in mm
+      const lamMm = lambdaNm * 1e-6;
+      if (isDouble) {
+        fringeLbl.textContent = 'Saçak aralığı Δy (L = 1,2 m)';
+        fringeVal.textContent = `${((lamMm * L) / slitD).toFixed(2).replace('.', ',')} mm`;
+      } else {
+        fringeLbl.textContent = 'Merkezi aydınlık genişliği 2λL/a';
+        fringeVal.textContent = `${((2 * lamMm * L) / slitA).toFixed(2).replace('.', ',')} mm`;
+      }
+      drawOptics();
+    }
+
+    function drawOptics() {
+      ctx.fillStyle = '#090B0A';
+      ctx.fillRect(0, 0, cw, ch);
+      const [cr, cg, cb] = nmToRgb(lambdaNm);
+      const maxTheta = 0.012; // ±0.69 deg optical screen span
+      const bandTop = 26, bandH = Math.round(ch * 0.28);
+      const graphTop = bandTop + bandH + 34, graphBot = ch - 34, graphH = graphBot - graphTop;
+
+      // Interference screen band (column-by-column analytical irradiance)
+      for (let x = 0; x < cw; x += 2) {
+        const u = (x / cw) * 2 - 1;
+        const I = intensityAt(u * maxTheta);
+        const lum = Math.pow(I, 0.58);
+        ctx.fillStyle = `rgba(${cr},${cg},${cb},${(0.06 + lum * 0.94).toFixed(3)})`;
+        ctx.fillRect(x, bandTop, 2, bandH);
+      }
+
+      // Calibrated axis
+      ctx.strokeStyle = 'rgba(239,236,230,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, graphBot); ctx.lineTo(cw, graphBot); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cw * 0.5, bandTop); ctx.lineTo(cw * 0.5, graphBot); ctx.stroke();
+
+      // Envelope dashed curve (when double slit)
+      if (isDouble) {
+        ctx.strokeStyle = 'rgba(239,236,230,0.28)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        const lamMm = lambdaNm * 1e-6;
+        for (let x = 0; x <= cw; x += 3) {
+          const theta = ((x / cw) * 2 - 1) * maxTheta;
+          const beta = (Math.PI * slitA * Math.sin(theta)) / lamMm;
+          const sinc = Math.abs(beta) < 1e-5 ? 1 : Math.sin(beta) / beta;
+          const y = graphBot - sinc * sinc * graphH;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Main I(theta) curve
+      ctx.strokeStyle = `rgb(${cr},${cg},${cb})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let x = 0; x <= cw; x += 2) {
+        const theta = ((x / cw) * 2 - 1) * maxTheta;
+        const y = graphBot - intensityAt(theta) * graphH;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Hover cursor readout
+      if (hoverX !== null) {
+        const u = (hoverX / cw) * 2 - 1;
+        const theta = u * maxTheta;
+        const I = intensityAt(theta);
+        const deg = (theta * 180 / Math.PI).toFixed(2).replace('.', ',');
+        ctx.strokeStyle = 'rgba(229,157,44,0.6)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(hoverX, bandTop); ctx.lineTo(hoverX, graphBot); ctx.stroke();
+        ctx.fillStyle = '#E59D2C';
+        ctx.font = '12px JetBrains Mono, monospace';
+        const label = `θ = ${deg}° · I/I₀ = ${I.toFixed(2).replace('.', ',')}`;
+        const tx = Math.min(cw - 175, Math.max(12, hoverX + 10));
+        ctx.fillText(label, tx, graphTop - 10);
+      }
+    }
+
+    doubleBtn.addEventListener('click', () => {
+      isDouble = true; doubleBtn.setAttribute('aria-pressed', 'true'); singleBtn.setAttribute('aria-pressed', 'false');
+      dRow.style.opacity = '1'; dRange.disabled = false; updateOpticsReadout();
+    });
+    singleBtn.addEventListener('click', () => {
+      isDouble = false; singleBtn.setAttribute('aria-pressed', 'true'); doubleBtn.setAttribute('aria-pressed', 'false');
+      dRow.style.opacity = '0.4'; dRange.disabled = true; updateOpticsReadout();
+    });
+    [lamRange, dRange, aRange].forEach(el => el.addEventListener('input', () => {
+      lambdaNm = parseInt(lamRange.value, 10);
+      slitD = parseFloat(dRange.value);
+      slitA = parseFloat(aRange.value);
+      updateOpticsReadout();
+    }));
+    benchWrap.addEventListener('pointermove', e => {
+      const r = benchWrap.getBoundingClientRect();
+      hoverX = Math.max(0, Math.min(cw, e.clientX - r.left));
+      drawOptics();
+    });
+    benchWrap.addEventListener('pointerleave', () => { hoverX = null; drawOptics(); });
+
+    new ResizeObserver(() => {
+      const r = benchWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = Math.max(300, Math.round(r.width)); ch = Math.max(260, Math.round(r.height));
+      canvas.width = cw * dpr; canvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawOptics();
+    }).observe(benchWrap);
+
+    updateOpticsReadout();
+  </script>
+</body>
+</html>

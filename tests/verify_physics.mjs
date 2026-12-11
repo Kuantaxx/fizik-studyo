@@ -603,18 +603,15 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
 {
   const byCode = new Map(ALL_SIMS.map(sim => [sim.code, sim]));
   assert.equal(byCode.size, ALL_SIMS.length);
-  assert.equal(ALL_SIMS.length, 126);
+  assert.equal(ALL_SIMS.length, 131);
   const primarySims = ALL_SIMS.filter(sim => !sim.supplementary);
   const supplementarySims = ALL_SIMS.filter(sim => sim.supplementary);
-  assert.equal(primarySims.length, 105);
+  assert.equal(primarySims.length, 110);
   assert.equal(supplementarySims.length, 21);
 
-  const mergedOutcomeCodes = ['FİZ.10.1.3', 'FİZ.11.1.7', 'FİZ.11.3.3', 'FİZ.11.3.10', 'FİZ.12.2.2'];
-  for (const merged of mergedOutcomeCodes) {
-    assert.equal(byCode.has(merged), false, `${merged} should remain merged`);
-    const target = REVISED_SIM_CODES.get(merged);
-    assert.ok(target && byCode.has(target) && !byCode.get(target).supplementary, `${merged} must map to a primary sim`);
-    assert.ok(curriculumCodes(byCode.get(target)).includes(merged));
+  const standaloneOutcomeCodes = ['FİZ.10.1.3', 'FİZ.11.1.7', 'FİZ.11.3.3', 'FİZ.11.3.10', 'FİZ.12.2.2'];
+  for (const code of standaloneOutcomeCodes) {
+    assert.ok(byCode.has(code) && !byCode.get(code).supplementary, `${code} must be present as a standalone primary sim`);
   }
 
   const unitSizes = { 9: [4, 7, 7, 6], 10: [3, 5, 7, 7], 11: [10, 13, 10], 12: [6, 6, 7, 8] };

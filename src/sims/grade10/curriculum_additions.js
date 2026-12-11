@@ -607,7 +607,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       options: [
         'Lamba çok parlak yanar ve voltmetre sıfır gösterir.',
         'Kısa devre oluşur ve sigorta atar.',
-        'Devre akımı neredeyse sıfıra düşer, lamba yanmaz; voltmetre üreteç gerilimine yakın bir değer okur.',
+        'Lamba yanmaz, voltmetre üreteç gerilimini okur.',
         'Lamba normal yanar, voltmetre akım şiddetini ölçer.'
       ],
       correct: 2,

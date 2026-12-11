@@ -456,40 +456,56 @@ function drawSlottedBrassMass(lab, wx, wy, wWorld, hWorld, massKg, label) {
 export const GRADE11_DYNAMICS = [
 
   /* =========================================================================
-   * FİZ.11.1.4 — Değiştirilmiş Atwood Düzeneği ve Newton'un II. Yasası
+   * FİZ.11.1.4 — Değiştirilmiş Atwood Düzeneği ve Newton'ın II. Yasası
    * ========================================================================= */
   {
     code: 'FİZ.11.1.4',
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Değiştirilmiş Atwood Düzeneği',
+    title: 'Newton’un Hareket Yasaları ve Atwood',
     skill: 'FBAB7 • Deney Tasarlama',
-    outcome: 'Birbirine iple bağlı kütlelerden oluşan sistemde sürtünme, ivme ve ip gerilmesini Newton\'un II. Yasası ile belirler.',
-    context: 'Yatay laboratuvar masası üzerindeki dinamik blok, sürtünmesiz makara ve asılı ağırlık düzeneği.',
+    outcome: 'Newton’un I. (eylemsizlik), II. (kuvvet–ivme–kütle) ve III. (etki–tepki) hareket yasalarını yatay ray, değiştirilmiş Atwood ve karşılıklı etkileşim düzenekleriyle analiz eder.',
+    context: 'Yatay laboratuvar masası üzerindeki dinamik blok, sürtünmesiz makara ve asılı ağırlık düzeneği ile eylemsizlik ve etki–tepki deneyleri.',
     steps: [
-      'Tahmin Et: Değiştirilmiş Atwood düzeneğinde sistem ivmelenirken ipteki gerilme kuvveti asılı cismin ağırlığına eşit midir, küçük müdür?',
-      'Gözle: Masa kütlesi, asılı kütle ve sürtünme katsayılarını değiştirerek ivme ve ip gerilmesini asılı ağırlıkla karşılaştır.',
-      'Açıkla: Sistem aşağı hızlanırken ip gerilmesinin neden asılı cismin ağırlığından küçük kaldığını serbest cisim diyagramıyla açıkla.'
+      'Tahmin Et: Net kuvvet sıfırken hareketli cisim durur mu? Atwood düzeneğinde ip gerilmesi ağırlığa eşit midir? Etki–tepki kuvvetleri farklı kütlelerde farklı mıdır?',
+      'Gözle: Newton Yasası seçicisinden I., II. ve III. yasaları sırayla açarak sürtünme, kütle, ilk hız ve etkileşim kuvvetinin etkilerini ölç.',
+      'Açıkla: Eylemsizlikteki sabit hızı, Atwood düzeneğinde ip gerilmesinin ağırlıktan küçük kalmasını ve eşit etki–tepkinin farklı ivmeler üretmesini serbest cisim diyagramıyla açıkla.'
     ],
-    misconception: 'İp gerilmesi her zaman asılı cismin ağırlığına eşittir sanılır. Oysa sistem aşağı doğru ivmelenirken net kuvvet aşağı yönlü olduğundan ip gerilmesi ağırlıktan küçük olur.',
-    boundary: 'İp esnemez ve kütlesiz, makara sürtünmesiz ve kütlesiz kabul edilir.',
+    misconception: 'İp gerilmesi her zaman asılı cismin ağırlığına eşittir veya etki–tepki kuvvetleri aynı cisme etkileyip birbirini yok eder sanılır. Oysa sistem ivmelenirken ip gerilmesi ağırlıktan küçüktür; etki–tepki ise daima farklı cisimlere etkir.',
+    boundary: 'İp esnemez ve kütlesiz, makara sürtünmesiz ve kütlesiz kabul edilir; III. yasa rayı sürtünmesizdir.',
     legend: [
-      { color: PALETTE.emerald, label: 'İp Gerilmesi' },
-      { color: PALETTE.orange, label: 'Ağırlık' },
-      { color: PALETTE.blue, label: 'Normal Kuvvet' },
-      { color: PALETTE.red, label: 'Sürtünme Kuvveti' }
+      { color: PALETTE.emerald, label: 'İp Gerilmesi / Hız' },
+      { color: PALETTE.orange, label: 'Ağırlık / Tepki' },
+      { color: PALETTE.blue, label: 'Normal / Etki' },
+      { color: PALETTE.red, label: 'Sürtünme / Kuvvet' }
     ],
     controls: [
-      { id: 'm1', label: 'Masa Kütlesi', min: 1, max: 10, step: 0.5, default: 4, unit: 'kg' },
-      { id: 'm2', label: 'Asılı Kütle', min: 0.5, max: 8, step: 0.5, default: 2.5, unit: 'kg' },
-      { id: 'muS', label: 'Statik Sürtünme', min: 0, max: 0.8, step: 0.05, default: 0.35, unit: '' },
-      { id: 'muK', label: 'Kinetik Sürtünme', min: 0, max: 0.7, step: 0.05, default: 0.25, unit: '' }
+      {
+        id: 'lawMode',
+        label: 'Newton Yasası',
+        type: 'select',
+        default: 'second',
+        options: [
+          { value: 'second', label: 'II. Yasa · Atwood Düzeneği' },
+          { value: 'first', label: 'I. Yasa · Eylemsizlik' },
+          { value: 'third', label: 'III. Yasa · Etki–Tepki' }
+        ]
+      },
+      { id: 'm1', label: 'Masa Kütlesi (m₁)', min: 1, max: 10, step: 0.5, default: 4, unit: 'kg' },
+      { id: 'm2', label: 'Asılı / 2. Kütle (m₂)', min: 0.5, max: 8, step: 0.5, default: 2.5, unit: 'kg', visibleWhen: (st) => (st.lawMode || 'second') !== 'first' },
+      { id: 'muS', label: 'Statik Sürtünme', min: 0, max: 0.8, step: 0.05, default: 0.35, unit: '', visibleWhen: (st) => (st.lawMode || 'second') === 'second' },
+      { id: 'muK', label: 'Kinetik Sürtünme', min: 0, max: 0.7, step: 0.05, default: 0.25, unit: '', visibleWhen: (st) => (st.lawMode || 'second') !== 'third' },
+      { id: 'v0', label: 'İlk Hız (v₀)', min: 1, max: 8, step: 0.5, default: 4, unit: 'm/s', visibleWhen: (st) => st.lawMode === 'first' },
+      { id: 'fPush', label: 'Etkileşim Kuvveti', min: 5, max: 60, step: 5, default: 25, unit: 'N', visibleWhen: (st) => st.lawMode === 'third' }
     ],
     presets: [
-      { label: 'Sürtünmesiz', values: { m1: 4, m2: 2, muS: 0, muK: 0 } },
-      { label: 'Statik Denge', values: { m1: 6, m2: 1.5, muS: 0.4, muK: 0.3 } },
-      { label: 'Kinetik Hızlanma', values: { m1: 4, m2: 3, muS: 0.35, muK: 0.25 } }
+      { label: 'Sürtünmesiz', values: { lawMode: 'second', m1: 4, m2: 2, muS: 0, muK: 0 } },
+      { label: 'Statik Denge', values: { lawMode: 'second', m1: 6, m2: 1.5, muS: 0.4, muK: 0.3 } },
+      { label: 'Kinetik Hızlanma', values: { lawMode: 'second', m1: 4, m2: 3, muS: 0.35, muK: 0.25 } },
+      { label: 'I. Yasa: Eylemsizlik', values: { lawMode: 'first', m1: 4, muK: 0, v0: 4.5 } },
+      { label: 'I. Yasa: Sürtünmeli Fren', values: { lawMode: 'first', m1: 4, muK: 0.25, v0: 6.0 } },
+      { label: 'III. Yasa: Etki–Tepki', values: { lawMode: 'third', m1: 6, m2: 2, fPush: 25 } }
     ],
     probe: {
       question: 'Sürtünmesiz yatay masadaki m₁ kütlesi, makaradan geçen iple asılı m₂ kütlesine bağlıdır. Sistem serbest bırakıldığında ip gerilmesi T için hangisi doğrudur?',
@@ -505,16 +521,56 @@ export const GRADE11_DYNAMICS = [
     init(st) {
       st.s = 0;
       st.v = 0;
+      st.simT = 0;
+      st.x1 = -0.95;
+      st.x2 = 0.95;
       st.finished = false;
       this.update(st, 0);
     },
     onControlChange(st) {
-      if (st.muK > st.muS) st.muK = st.muS;
+      if ((st.lawMode || 'second') === 'second' && st.muK > st.muS) st.muK = st.muS;
       this.init(st);
     },
     update(st, dt) {
-      if (st.finished) return;
+      const mode = st.lawMode || 'second';
       const g = CONST.g;
+
+      if (mode === 'first') {
+        const v0 = st.v0 ?? 4;
+        const muK = Math.max(0, st.muK ?? 0.25);
+        const dec = muK * g;
+        st.simT = clamp((st.simT || 0) + dt, 0, 4);
+        const tStop = dec > 1e-6 ? v0 / dec : Infinity;
+        const tEff = Math.min(st.simT, tStop);
+        st.v = dec > 1e-6 ? Math.max(0, v0 - dec * st.simT) : v0;
+        const moving = st.v > 1e-6;
+        st.a = dec > 1e-6 && moving ? -dec : 0;
+        st.fric = dec > 1e-6 && moving ? muK * st.m1 * g : 0;
+        st.s = v0 * tEff - 0.5 * dec * tEff * tEff;
+        st.T = 0;
+        st.isSliding = moving;
+        st.finished = st.simT >= 4;
+        return;
+      }
+
+      if (mode === 'third') {
+        const fPush = st.fPush ?? 25;
+        const a1 = fPush / st.m1;
+        const a2 = fPush / st.m2;
+        st.simT = clamp((st.simT || 0) + dt, 0, 2.2);
+        const sepScale = 0.08;
+        st.x1 = clamp(-0.95 - 0.5 * a1 * st.simT * st.simT * sepScale, -4.65, -0.95);
+        st.x2 = clamp(0.95 + 0.5 * a2 * st.simT * st.simT * sepScale, 0.95, 4.65);
+        st.a = a1;
+        st.v = a1 * st.simT;
+        st.T = fPush;
+        st.fric = 0;
+        st.isSliding = true;
+        st.finished = st.simT >= 2.2;
+        return;
+      }
+
+      if (st.finished) return;
       const muK = Math.min(st.muK, st.muS);
       const N = st.m1 * g;
       const fDrive = st.m2 * g;
@@ -553,9 +609,160 @@ export const GRADE11_DYNAMICS = [
       }
     },
     render2D(lab, st) {
-      lab.setView(0.5, 0.2, 13.5);
+      const mode = st.lawMode || 'second';
       const ctx = lab.ctx;
       const c = lab.colors;
+
+      if (mode === 'first') {
+        lab.setView(0, 0.25, 13.0);
+        const trackY = 0.45;
+        const v0 = st.v0 ?? 4;
+        const muK = Math.max(0, st.muK ?? 0.25);
+        const g = CONST.g;
+        const dec = muK * g;
+        const trackSpan = 9.0;
+
+        lab.drawLabBench(trackY, -5.8, 5.8, { thickness: 0.36, ticks: true });
+
+        // Surface visual cue: icy cyan air cushion when μ_k = 0, abrasive amber strip when rough
+        const pL = lab.toScreen(-5.6, trackY + 0.02);
+        const pR = lab.toScreen(5.6, trackY + 0.02);
+        ctx.save();
+        if (muK < 0.005) {
+          ctx.strokeStyle = PALETTE.cyan;
+          ctx.lineWidth = 3.2;
+          ctx.globalAlpha = 0.78;
+          ctx.beginPath();
+          ctx.moveTo(pL.x, pL.y);
+          ctx.lineTo(pR.x, pR.y);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = PALETTE.amber;
+          ctx.lineWidth = 3.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pL.x, pL.y);
+          ctx.lineTo(pR.x, pR.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Strobe snapshot dots every 0.4 s showing uniform spacing (μ_k = 0) vs shrinking spacing (μ_k > 0)
+        const tNow = st.simT || 0;
+        const tStop = dec > 1e-6 ? v0 / dec : Infinity;
+        ctx.save();
+        for (let ts = 0; ts <= Math.min(tNow, tStop) + 1e-6; ts += 0.4) {
+          const sMark = v0 * ts - 0.5 * dec * ts * ts;
+          if (sMark > trackSpan) break;
+          const mp = lab.toScreen(-4.5 + sMark, trackY + 0.42);
+          ctx.fillStyle = muK < 0.005 ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.35)';
+          ctx.beginPath();
+          ctx.arc(mp.x, mp.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        const bW = 1.25;
+        const bH = 0.78;
+        const visS = st.s <= trackSpan ? st.s : (st.s % trackSpan);
+        const bx = -4.5 + visS;
+        const by = trackY + bH * 0.5;
+        lab.drawBlock(bx, by, bW, bH, { color: '#2563eb', label: lab.scale * bW < 62 ? `${fmt(st.m1, 1)}kg` : `m₁=${fmt(st.m1, 1)}kg` });
+
+        const fScale = 0.028;
+        const clampLen = (v) => clamp(v * fScale, 0.4, 2.2);
+        const G1 = st.m1 * g;
+        lab.drawVector(bx, by + bH * 0.5, 0, clampLen(G1), { color: PALETTE.blue, label: 'N' });
+        lab.drawVector(bx, by - bH * 0.5, 0, -clampLen(G1), { color: PALETTE.orange, label: 'G₁' });
+        if (st.v > 0.05) {
+          lab.drawVector(bx + bW * 0.5, by + 0.14, clamp(st.v * 0.34, 0.45, 2.5), 0, { color: PALETTE.emerald, label: 'v' });
+        }
+        if (st.fric > 0.05) {
+          lab.drawVector(bx - bW * 0.5, by - 0.12, -clampLen(st.fric), 0, { color: PALETTE.red, label: 'f_k' });
+        }
+
+        const status = muK < 0.005
+          ? 'F_net = 0 · Sabit Hızla Eylemsizlik'
+          : (st.v > 0.05 ? 'Sürtünme Ters Yönlü · Yavaşlıyor' : 'Sürtünmeyle Durdu');
+        lab.queueLabel(status, 0, 2.95, { color: muK < 0.005 ? PALETTE.cyan : PALETTE.amber });
+        lab.drawAnalogGauge(-2.1, -1.6, 0.88, st.v, 8, 'v', 'm/s', PALETTE.emerald, false);
+        lab.drawAnalogGauge(2.1, -1.6, 0.88, st.fric, 70, '|F_net|', 'N', st.fric > 0.05 ? PALETTE.red : PALETTE.cyan, false);
+        return;
+      }
+
+      if (mode === 'third') {
+        lab.setView(0, 0.25, 13.0);
+        const trackY = 0.45;
+        const fPush = st.fPush ?? 25;
+        const a1 = fPush / st.m1;
+        const a2 = fPush / st.m2;
+        const x1 = st.x1 ?? -0.95;
+        const x2 = st.x2 ?? 0.95;
+        const b1W = clamp(0.95 + st.m1 * 0.075, 1.0, 1.7);
+        const b2W = clamp(0.95 + st.m2 * 0.075, 1.0, 1.55);
+        const bH = 0.82;
+        const by = trackY + bH * 0.5;
+
+        lab.drawLabBench(trackY, -5.8, 5.8, { thickness: 0.36, ticks: true });
+
+        // Central spring coupler linking the two inner faces
+        const leftFace = lab.toScreen(x1 + b1W * 0.5, by);
+        const rightFace = lab.toScreen(x2 - b2W * 0.5, by);
+        const span = Math.max(8, rightFace.x - leftFace.x);
+        ctx.save();
+        ctx.strokeStyle = PALETTE.amber;
+        ctx.lineWidth = 2.6;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(leftFace.x, leftFace.y);
+        const coils = 10;
+        for (let i = 1; i < coils; i++) {
+          const sx = leftFace.x + (span * i) / coils;
+          const sy = leftFace.y + (i % 2 === 0 ? -9 : 9);
+          ctx.lineTo(sx, sy);
+        }
+        ctx.lineTo(rightFace.x, rightFace.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Twin frictionless dynamics blocks
+        lab.drawBlock(x1, by, b1W, bH, { color: '#2563eb', label: lab.scale * b1W < 50 ? `${fmt(st.m1, 1)}` : `m₁=${fmt(st.m1, 1)}` });
+        lab.drawBlock(x2, by, b2W, bH, { color: '#ea580c', label: lab.scale * b2W < 50 ? `${fmt(st.m2, 1)}` : `m₂=${fmt(st.m2, 1)}` });
+
+        // Strictly equal-length opposite action-reaction force vectors on DIFFERENT bodies
+        const vecLen = clamp(0.65 + (fPush / 60) * 1.55, 0.65, 2.2);
+        lab.drawVector(x1 - b1W * 0.5, by + 0.14, -vecLen, 0, { color: PALETTE.red, label: 'F₂→₁', width: 3.2 });
+        lab.drawVector(x2 + b2W * 0.5, by + 0.14, vecLen, 0, { color: PALETTE.red, label: 'F₁→₂', width: 3.2 });
+
+        // Distinct recoil acceleration vectors (inversely proportional to mass)
+        const a1Len = clamp(0.35 + a1 * 0.055, 0.35, 1.85);
+        const a2Len = clamp(0.35 + a2 * 0.055, 0.35, 1.85);
+        lab.drawVector(x1, by + bH * 0.5 + 0.25, -a1Len, 0, { color: PALETTE.cyan, label: `a₁=${fmt(a1, 1)}` });
+        lab.drawVector(x2, by + bH * 0.5 + 0.25, a2Len, 0, { color: PALETTE.emerald, label: `a₂=${fmt(a2, 1)}` });
+
+        // Center dashed symmetry line
+        const zTop = lab.toScreen(0, 2.35);
+        const zBot = lab.toScreen(0, trackY);
+        ctx.save();
+        ctx.strokeStyle = c.axis;
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(zTop.x, zTop.y);
+        ctx.lineTo(zBot.x, zBot.y);
+        ctx.stroke();
+        ctx.restore();
+
+        const pairLbl = lab.width < 460
+          ? `Etki–Tepki · |F₁→₂| = |F₂→₁| = ${fmt(fPush, 0)} N`
+          : `Etki–Tepki Çifti · |F₁→₂| = |F₂→₁| = ${fmt(fPush, 0)} N (Farklı cisimlere etkir)`;
+        lab.queueLabel(pairLbl, 0, 2.95, { color: PALETTE.emerald });
+        lab.drawAnalogGauge(-2.2, -1.6, 0.88, fPush, 60, 'F₂→₁', 'N', PALETTE.blue, false);
+        lab.drawAnalogGauge(2.2, -1.6, 0.88, fPush, 60, 'F₁→₂', 'N', PALETTE.orange, false);
+        return;
+      }
+
+      lab.setView(0.5, 0.2, 13.5);
 
       const tableY = 1.2;
       const tableRightX = 3.2;
@@ -716,7 +923,72 @@ export const GRADE11_DYNAMICS = [
       }, { radius: 22, color: PALETTE.blue, hint: `m₁: ${st.m1}kg` });
     },
     measure(st) {
+      const mode = st.lawMode || 'second';
       const g = CONST.g;
+
+      if (mode === 'first') {
+        const v0 = st.v0 ?? 4;
+        const muK = Math.max(0, st.muK ?? 0.25);
+        const tNow = clamp(st.simT || 0, 0, 4);
+        const vNow = Math.max(0, v0 - muK * g * tNow);
+        const moving = vNow > 1e-6;
+        const aNow = muK > 1e-6 && moving ? -muK * g : 0;
+        const fNet = Math.abs(st.m1 * aNow);
+        return {
+          metrics: [
+            { label: 'İlk Hız', value: fmt(v0, 2), unit: 'm/s' },
+            { label: 'Anlık Hız', value: fmt(vNow, 2), unit: 'm/s' },
+            { label: 'İvme', value: fmt(aNow, 2), unit: 'm/s²' },
+            { label: 'Net Kuvvet', value: fmt(fNet, 2), unit: 'N' },
+            { label: 'Durum', value: muK < 0.005 ? 'Sabit Hız (Eylemsizlik)' : (moving ? 'Yavaşlıyor' : 'Durdu'), unit: '' }
+          ],
+          headers: ['m₁ (kg)', 'v₀ (m/s)', 'μ_k', 'v (m/s)', 'a (m/s²)', '|F_net| (N)'],
+          row: [fmt(st.m1, 1), fmt(v0, 2), fmt(muK, 2), fmt(vNow, 2), fmt(aNow, 2), fmt(fNet, 2)],
+          plot: {
+            title: 'Hız – Zaman (Eylemsizlik)',
+            xLabel: 't (s)',
+            yLabel: 'Hız (m/s)',
+            xMin: 0,
+            xMax: 4,
+            yMin: 0,
+            yMax: 9,
+            color: PALETTE.emerald,
+            curveFn: (t) => Math.max(0, v0 - muK * g * t),
+            point: { x: tNow, y: vNow }
+          }
+        };
+      }
+
+      if (mode === 'third') {
+        const fPush = st.fPush ?? 25;
+        const a1 = fPush / st.m1;
+        const a2 = fPush / st.m2;
+        const yMax = Math.max(15, Math.ceil((fPush / 0.5) * 1.1 / 10) * 10);
+        return {
+          metrics: [
+            { label: 'Etki |F₁→₂|', value: fmt(fPush, 1), unit: 'N' },
+            { label: 'Tepki |F₂→₁|', value: fmt(fPush, 1), unit: 'N' },
+            { label: 'İvme |a₁|', value: fmt(a1, 2), unit: 'm/s²' },
+            { label: 'İvme |a₂|', value: fmt(a2, 2), unit: 'm/s²' },
+            { label: 'Oran (a₂ / a₁)', value: fmt(a2 / a1, 2), unit: '×' }
+          ],
+          headers: ['m₁ (kg)', 'm₂ (kg)', '|F₁→₂| (N)', '|F₂→₁| (N)', '|a₁| (m/s²)', '|a₂| (m/s²)'],
+          row: [fmt(st.m1, 1), fmt(st.m2, 1), fmt(fPush, 1), fmt(fPush, 1), fmt(a1, 2), fmt(a2, 2)],
+          plot: {
+            title: 'Geri Tepme İvmesi – Kütle',
+            xLabel: 'm (kg)',
+            yLabel: 'İvme (m/s²)',
+            xMin: 0.5,
+            xMax: 10,
+            yMin: 0,
+            yMax,
+            color: PALETTE.blue,
+            curveFn: (m) => fPush / Math.max(0.5, m),
+            point: { x: st.m1, y: a1 }
+          }
+        };
+      }
+
       const muK = Math.min(st.muK, st.muS);
       const N = st.m1 * g;
       const fsMax = st.muS * N;
@@ -792,7 +1064,7 @@ export const GRADE11_DYNAMICS = [
       question: 'Sürtünmesiz bir eğik düzlemden serbest bırakılan cismin ivmesi aşağıdakilerden hangisine bağlı DEĞİLDİR?',
       options: [
         'Eğik düzlemin eğim açısına',
-        'Yerçekimi ivmesine',
+        'Yer çekimi ivmesine',
         'Cismin kütlesine',
         'Yüzeyin eğimine'
       ],

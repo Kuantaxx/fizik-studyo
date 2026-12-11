@@ -119,7 +119,8 @@ function updateGraphInspector(canvas, spec, recordedPoints, options) {
     ...(typeof spec.curveFn === 'function' || isTime ? [[spec.primaryLabel || (isTime ? 'Zaman örnekleri' : 'Model eğrisi'), 'line']] : []),
     ...(typeof spec.secondaryFn === 'function' ? [[spec.secondaryLabel || 'Karşılaştırma', 'dash']] : []),
     ...(!isTime && history.length ? [['Kaydedilen ölçümler', 'point']] : []),
-    ...(options.fit && recordedPoints.length ? [['Veriye uydurulan eğri', 'fit']] : [])
+    ...(options.fit && recordedPoints.length ? [['Veriye uydurulan eğri', 'fit']] : []),
+    ...(options.ghost ? [['Önceki', 'ghost']] : [])
   ];
   const seriesKey = JSON.stringify(series);
   if (seriesKey !== inspector.seriesKey) {
@@ -375,6 +376,33 @@ export function drawOscilloscope(canvas, spec, theme = 'daylight', recordedPoint
     ctx.stroke();
     ctx.restore();
   };
+
+  if (Array.isArray(opts.ghost?.points) && opts.ghost.points.length >= 2) {
+    const minSy = padT - ph * 2;
+    const maxSy = padT + ph * 3;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, pw, ph);
+    ctx.clip();
+    ctx.strokeStyle = graphInk(colors.graphSecondary, cBg, darkScope);
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = presentation ? 2.4 : 1.8;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    let gStarted = false;
+    for (const pt of opts.ghost.points) {
+      if (!Number.isFinite(pt?.x) || !Number.isFinite(pt?.y)) {
+        gStarted = false;
+        continue;
+      }
+      const sx = mapX(pt.x);
+      const sy = clamp(mapY(pt.y), minSy, maxSy);
+      if (gStarted) ctx.lineTo(sx, sy);
+      else { ctx.moveTo(sx, sy); gStarted = true; }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
 
   if (typeof spec.curveFn === 'function') drawCurve(spec.curveFn, cCurve);
   if (hasComparison) drawCurve(spec.secondaryFn, cSecondary, true);

@@ -175,7 +175,7 @@ export const GRADE11_EXTRA_SIMS = [
         ]
       },
       { id: 'm', label: 'Cisim Kütlesi', min: 10, max: 120, step: 5, default: 60, unit: 'kg' },
-      { id: 'a', label: 'Asansör İvmesi (Yukarı +)', min: -9.81, max: 6.0, step: 0.2, default: 2.6, unit: 'm/s²' }
+      { id: 'a', label: 'Asansör İvmesi (Yukarı +)', min: -9.81, max: 6.0, step: 0.01, default: 2.6, unit: 'm/s²' }
     ],
     presets: [
       { label: 'Yukarı Hızlanan', values: { motionDir: 'up', m: 60, a: 2.6 } },
@@ -978,7 +978,7 @@ export const GRADE11_EXTRA_SIMS = [
       question: 'Sürtünmesiz iletken raylar üzerinde serbest bırakılan çubuk, manyetik alan içinde kayarken neden yavaşlayarak durur?',
       options: [
         'Hava basıncı çubuğu geri iter.',
-        'İndüksiyon akımına etki eden manyetik kuvvet harekete zıt yönde frenleme yapar.',
+        'Manyetik kuvvet harekete zıt yönde etki eder.',
         'Lamba ısındıkça raylar daralır.',
         'Manyetik alan çubuğun kütlesini artırır.'
       ],

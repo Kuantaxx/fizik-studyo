@@ -36,7 +36,7 @@ export const GRADE10_ENERGY = [
       { id: 'F', label: 'Çekme Kuvveti', min: 0, max: 120, step: 2, default: 60, unit: 'N' },
       { id: 'theta', label: 'Çekme Açısı', min: 0, max: 60, step: 1, default: 30, unit: '°' },
       { id: 'm', label: 'Blok Kütlesi', min: 11, max: 30, step: 1, default: 12, unit: 'kg' },
-      { id: 'mu', label: 'Sürtünme Katsayısı', min: 0, max: 0.6, step: 0.02, default: 0.25, unit: '' }
+      { id: 'mu', label: 'Sürtünme Katsayısı', min: 0, max: 0.6, step: 0.01, default: 0.25, unit: '' }
     ],
     presets: [
       { label: 'Açılı Çekme', values: { F: 60, theta: 30, m: 12, mu: 0.25 } },

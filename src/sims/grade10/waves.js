@@ -162,6 +162,16 @@ export const GRADE10_WAVES = [
       ctx.restore();
       const pendulumMass = state.pendulumMass ?? 1.5;
       lab.drawMechanicsBody(bobX, bobY, 0, { color: PALETTE.amber, minPx: 12 + 3 * Math.cbrt(pendulumMass) });
+      lab.registerHandle('L_drag', bobX, bobY, (wx, wy) => {
+        const dx = wx - px0;
+        const dy = py0 - wy;
+        const dist = Math.hypot(dx, dy);
+        state.L = clamp(Math.round((dist / 1.45) * 10) / 10, 0.4, 3.0);
+        const angDeg = Math.abs((Math.atan2(dx, Math.max(0.1, dy)) * 180) / Math.PI);
+        if (angDeg >= 3) state.theta0 = clamp(Math.round(angDeg), 3, 15);
+        state.simT = 0;
+        state.syncUI?.();
+      }, { color: PALETTE.amber, hint: 'L / θ₀' });
 
       lab.queueLabel('O', px0, py0 - visL - 0.7, { color: PALETTE.emerald });
       lab.queueLabel('−θ₀', px0 - visL * Math.sin(theta0) - 0.35, py0 - visL * Math.cos(theta0), { color: PALETTE.amber });
@@ -207,6 +217,11 @@ export const GRADE10_WAVES = [
 
       lab.drawSpring(sx0, 2.8, sx0, blockY + 0.45, 11, 0.48, PALETTE.cyan);
       lab.drawBlock(sx0, blockY, 1.1, 0.9, { color: PALETTE.cyan, label: `${state.m} kg` });
+      lab.registerHandle('A_drag', sx0, blockY, (_wx, wy) => {
+        state.A = clamp(Math.round(Math.max(0.3, Math.abs(wy - syEq)) * 10) / 10, 0.3, 1.1);
+        state.simT = 0;
+        state.syncUI?.();
+      }, { color: PALETTE.cyan, hint: 'A' });
 
       // Restoring force vector F = -k·y
       const fRest = -state.k * yDisp;
@@ -703,6 +718,12 @@ export const GRADE10_WAVES = [
           });
         }
       }
+
+      const yHandle = state.waveType === 'transverse' ? state.A * Math.sin(k * xRef - omega * t) : 0;
+      lab.registerHandle('A_drag', xRef, yHandle, (_wx, wy) => {
+        state.A = clamp(Math.round(Math.max(0.2, Math.abs(wy)) * 10) / 10, 0.2, 1.1);
+        state.syncUI?.();
+      }, { color: PALETTE.cyan, hint: 'A' });
 
       // Propagation velocity vector v at bottom right
       lab.drawVector(8.5, -2.0, clamp(state.v * 0.25, 0.8, 3.0), 0, { color: PALETTE.emerald, label: 'v' });

@@ -9,13 +9,7 @@ import { GRADE11_SIMS } from './grade11/index.js';
 import { GRADE12_SIMS } from './grade12/index.js';
 import { attachDefault3DRig } from '../core/rigs3d_registry.js';
 
-const MERGED_CURRICULUM_OUTCOMES = new Map([
-  ['FİZ.10.1.3', 'FİZ.10.1.2'],
-  ['FİZ.11.1.7', 'FİZ.11.1.6'],
-  ['FİZ.11.3.3', 'FİZ.11.3.4'],
-  ['FİZ.11.3.10', 'FİZ.11.3.9'],
-  ['FİZ.12.2.2', 'FİZ.12.2.1']
-]);
+const MERGED_CURRICULUM_OUTCOMES = new Map();
 
 // Codes used by the previous studio release, including experiment variants and merged duplicates.
 export const REVISED_SIM_CODES = new Map([
@@ -130,6 +124,7 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.9.3.7-kanat': 'Bernoulli İlkesi: Kanat ve Çatı',
   'FİZ.9.4.4-buzsu': 'Buz–Su Karışımında Isıl Denge',
   'FİZ.10.1.2': 'Sabit İvmeli Doğrusal Hareket',
+  'FİZ.10.1.3': 'Sabit İvmeli Hareket Grafikleri',
   'FİZ.10.3.4-lamba': 'Lamba Parlaklığı ve Elektriksel Güç',
   'FİZ.10.3.4-olcum': 'Ampermetre ve Voltmetre Bağlantısı',
   'FİZ.10.4.6-ses': 'Ses Dalgaları ve Rezonans',
@@ -141,17 +136,21 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.11.1.3-eğik': 'Eğik Atış',
   'FİZ.11.1.5-asansor': 'Asansörde Dinamometre',
   'FİZ.11.1.6': 'Statik ve Kinetik Sürtünme',
+  'FİZ.11.1.7': 'Sürtünme ve Temas Alanı',
   'FİZ.11.1.11-yatay': 'Yatay Viraj',
   'FİZ.11.1.11-konik': 'Konik Sarkaç',
   'FİZ.11.1.11-silindir': 'Döner Silindir',
   'FİZ.11.2.8-paralel': 'Paralel Teller Arası Manyetik Kuvvet',
   'FİZ.11.2.11-ray': 'Manyetik Alanda Kayan Çubuk',
   'FİZ.11.2.13-iletim': 'Elektrik İletim Hattı ve Transformatör',
+  'FİZ.11.3.3': 'Küresel Aynalarda Özel Işınlar',
   'FİZ.11.3.4': 'Küresel Aynalar ve Görüntü',
   'FİZ.11.3.8': 'Prizmalarda Işın Yolu ve Renkler',
   'FİZ.11.3.9': 'Mercekler ve Görüntü',
+  'FİZ.11.3.10': 'Merceklerde Görüntü ve Büyüteç',
   'FİZ.11.3.10-goz': 'Göz Kusurları ve Mercekler',
-  'FİZ.12.2.1': 'Hooke Yasası ve Yay Sabiti'
+  'FİZ.12.2.1': 'Hooke Yasası ve Yay Sabiti',
+  'FİZ.12.2.2': 'Hooke Yasası ve Yay Kuvveti'
 };
 
 function normalizeTymmMeta(sim) {

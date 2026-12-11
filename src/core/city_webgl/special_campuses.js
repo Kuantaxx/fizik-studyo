@@ -72,7 +72,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     motif: 'pendulum',
     palette: ['#1c2e2a', '#d97706', '#34d399'],
     quote: 'Bilim ve sanat takdir edilmediği yerden göç eder.',
-    summary: 'Yalnızca tıpta değil fizikte de öncü görüşler geliştirmiş; bir cisme verilen "kasrî meyl" (hareket eğilimi / momentum) kavramıyla Newton’un eylemsizlik yasasından yüzyıllar önce boşlukta hareketin süreceğini savunmuştur.',
+    summary: 'Yalnızca tıpta değil fizikte de öncü görüşler geliştirmiş; bir cisme verilen "kasrî meyl" (hareket eğilimi / momentum) kavramıyla Newton’ın eylemsizlik yasasından yüzyıllar önce boşlukta hareketin süreceğini savunmuştur.',
     highlight: 'Meyl (momentum ve eylemsizlik öncüsü) kuramı ve doğa bilimleri',
     simCode: 'FİZ.9.2.1'
   },

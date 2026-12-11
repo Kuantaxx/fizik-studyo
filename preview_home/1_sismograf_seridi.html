@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYMM Fizik — Sismograf Şeridi</title>
+  <style>
+    @font-face { font-family: 'Outfit'; src: url('../vendor/fonts/Outfit-LatinExt.woff2') format('woff2'); font-display: swap; }
+    @font-face { font-family: 'JetBrains Mono'; src: url('../vendor/fonts/JetBrainsMono-LatinExt.woff2') format('woff2'); font-display: swap; }
+    :root {
+      --paper-kaolin: #ECEFEA;
+      --strip-thermal: #E3E8E2;
+      --ink-graphite: #13181B;
+      --ink-pencil: #3E474C;
+      --ink-scale: #475156;
+      --rule-cal: #525E58;
+      --rule-hair: #C5CBC6;
+      --vermilion: #A61F14;
+      --sans: 'Outfit', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--paper-kaolin); color: var(--ink-graphite); font-family: var(--sans); -webkit-font-smoothing: antialiased; line-height: 1.45; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--vermilion); outline-offset: 2px; }
+    .topbar { height: 64px; padding: 0 clamp(16px, 2.4vw, 32px); border-bottom: 1px solid var(--rule-hair); display: flex; align-items: center; justify-content: space-between; gap: 20px; background: var(--paper-kaolin); position: sticky; top: 0; z-index: 20; }
+    .brand { font-size: 20px; font-weight: 700; letter-spacing: -0.025em; white-space: nowrap; }
+    .top-right { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    .search-line { position: relative; width: min(280px, 42vw); }
+    .search-line input { width: 100%; height: 40px; padding: 0 28px 0 4px; background: transparent; border: 0; border-bottom: 1px solid var(--rule-cal); font-family: var(--sans); font-size: 14px; color: var(--ink-graphite); }
+    .search-line input::placeholder { color: var(--ink-scale); }
+    .search-line input:focus { border-bottom: 2px solid var(--vermilion); outline: none; }
+    .search-slash { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 12px; color: var(--ink-scale); pointer-events: none; }
+    .nav-item { min-height: 40px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--ink-pencil); transition: color 130ms var(--ease-out); }
+    @media (hover: hover) and (pointer: fine) { .nav-item:hover { color: var(--vermilion); } }
+    .head-band { padding: 24px clamp(16px, 2.4vw, 32px) 18px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+    .head-band h1 { font-size: clamp(2.1rem, 4.2vw, 3.6rem); font-weight: 700; line-height: 1.0; letter-spacing: -0.03em; margin: 0; max-width: 18ch; text-wrap: balance; }
+    .telemetry-pair { display: flex; gap: 36px; align-items: baseline; }
+    .tele-col { display: flex; flex-direction: column; gap: 2px; }
+    .tele-lbl { font-size: 13px; font-weight: 600; color: var(--ink-pencil); }
+    .tele-val { font-family: var(--mono); font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .tele-val.is-x { color: var(--vermilion); }
+    .drum-band { display: grid; grid-template-columns: 1fr 380px; border-top: 1px solid var(--rule-hair); border-bottom: 2px solid var(--ink-graphite); min-height: 390px; }
+    .drum-canvas-wrap { position: relative; background: var(--strip-thermal); border-right: 2px solid var(--ink-graphite); cursor: ns-resize; touch-action: pan-y; min-height: 340px; }
+    canvas#seismoCanvas { display: block; width: 100%; height: 100%; }
+    .drum-controls { padding: 24px clamp(16px, 2.2vw, 32px); display: flex; flex-direction: column; justify-content: space-between; gap: 16px; background: var(--paper-kaolin); }
+    .ctrl-group { display: flex; flex-direction: column; gap: 14px; }
+    .ctrl-row { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
+    .ctrl-head span.val { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink-pencil); }
+    .ctrl-row input[type="range"] { width: 100%; accent-color: var(--vermilion); cursor: pointer; height: 28px; }
+    .drum-actions { display: flex; flex-direction: column; gap: 10px; }
+    .impulse-btn { width: 100%; height: 48px; background: var(--ink-graphite); color: var(--paper-kaolin); font-size: 14.5px; font-weight: 600; transition: background-color 130ms var(--ease-out); }
+    @media (hover: hover) and (pointer: fine) { .impulse-btn:hover { background: var(--vermilion); } }
+    .open-daily { min-height: 40px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; color: var(--vermilion); border-bottom: 1px solid var(--vermilion); }
+    .grade-columns { display: grid; grid-template-columns: 30fr 29fr 44fr 28fr; border-bottom: 1px solid var(--rule-hair); }
+    .grade-col { padding: 20px 20px 24px; border-right: 1px solid var(--rule-hair); display: flex; flex-direction: column; gap: 10px; }
+    .grade-col:last-child { border-right: 0; }
+    .g-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--rule-hair); }
+    .g-head button { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; text-align: left; }
+    .g-head button[aria-pressed="true"] { color: var(--vermilion); }
+    .g-head .g-cnt { font-family: var(--mono); font-size: 16px; color: var(--ink-pencil); font-variant-numeric: tabular-nums; }
+    .g-note { font-family: var(--mono); font-size: 11px; color: var(--ink-scale); margin-left: 6px; font-weight: 400; }
+    .unit-list { display: flex; flex-direction: column; gap: 2px; }
+    .u-link { min-height: 44px; padding: 6px 4px; text-align: left; font-size: 15px; color: var(--ink-pencil); display: flex; align-items: center; justify-content: space-between; border-radius: 2px; transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out); }
+    .u-link[aria-pressed="true"] { color: var(--vermilion); font-weight: 600; background: rgba(166,31,20,0.07); }
+    @media (hover: hover) and (pointer: fine) { .u-link:hover { color: var(--ink-graphite); background: var(--strip-thermal); } }
+    .catalog-wrap { padding: 28px clamp(16px, 2.4vw, 32px) 80px; }
+    .cat-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; font-size: 13.5px; color: var(--ink-scale); font-variant-numeric: tabular-nums; }
+    .cat-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0; border-top: 1px solid var(--rule-hair); border-left: 1px solid var(--rule-hair); }
+    .cat-row { min-height: 76px; padding: 12px 14px; border-right: 1px solid var(--rule-hair); border-bottom: 1px solid var(--rule-hair); text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; transition: background-color 120ms var(--ease-out); }
+    @media (hover: hover) and (pointer: fine) { .cat-row:hover { background: var(--strip-thermal); } .cat-row:hover .r-t { color: var(--vermilion); } }
+    .r-c { font-family: var(--mono); font-size: 11.5px; color: var(--ink-scale); }
+    .r-t { font-size: 14.5px; font-weight: 600; color: var(--ink-graphite); }
+    .r-u { font-size: 12px; color: var(--ink-pencil); }
+    .proto-bar { position: fixed; right: 16px; bottom: 16px; z-index: 30; background: var(--ink-graphite); color: var(--paper-kaolin); padding: 6px; border-radius: 3px; display: flex; gap: 4px; font-size: 12px; }
+    .proto-bar a { padding: 6px 10px; opacity: 0.72; }
+    .proto-bar a.active { background: var(--vermilion); opacity: 1; font-weight: 600; }
+    @media (max-width: 1024px) { .drum-band { grid-template-columns: 1fr; } .drum-canvas-wrap { border-right: 0; border-bottom: 2px solid var(--ink-graphite); height: 300px; } .grade-columns { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .topbar { height: auto; padding: 10px 16px; } .grade-columns { grid-template-columns: 1fr; } .proto-bar { left: 16px; right: 16px; justify-content: center; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">TYMM Fizik Laboratuvarı</span>
+    <div class="top-right">
+      <div class="search-line">
+        <input id="searchInput" type="search" placeholder="Ara: kazanım kodu veya olgu" aria-label="Kazanım kodu veya olgu ara" autocomplete="off" />
+        <span class="search-slash" aria-hidden="true">/</span>
+      </div>
+      <button type="button" class="nav-item" onclick="notify('Serbest Lab açılıyor')">Serbest Lab</button>
+      <button type="button" class="nav-item" onclick="notify('Bilim Müzesi · 49 Portre açılıyor')">Bilim İnsanları (49)</button>
+      <button type="button" class="nav-item" onclick="notify('3B Fizik Şehri açılıyor')">3B Fizik Şehri</button>
+      <button type="button" class="nav-item" onclick="notify('Ders Planım açılıyor')">Ders Planım</button>
+      <button type="button" class="nav-item" onclick="notify('Görevler açılıyor')">Görevler</button>
+    </div>
+  </header>
+  <section class="head-band">
+    <h1>131 fizik düzeneği, tek kayıt şeridinde.</h1>
+    <div class="telemetry-pair" aria-live="polite">
+      <div class="tele-col"><span class="tele-lbl">Uzanım x(t)</span><span class="tele-val is-x" id="xReadout">+0,0 cm</span></div>
+      <div class="tele-col"><span class="tele-lbl">Doğal frekans f₀</span><span class="tele-val" id="fReadout">0,78 Hz</span></div>
+    </div>
+  </section>
+  <section class="drum-band" aria-label="Sönümlü harmonik yay-kütle sismografı">
+    <div class="drum-canvas-wrap" id="drumWrap" title="Kalemi dikey sürükleyip bırak veya tıkla"><canvas id="seismoCanvas"></canvas></div>
+    <div class="drum-controls">
+      <div class="ctrl-group">
+        <div class="ctrl-row"><div class="ctrl-head"><label for="mRange">Kütle m</label><span class="val" id="mVal">1,0 kg</span></div><input id="mRange" type="range" min="0.2" max="4.0" step="0.1" value="1.0" /></div>
+        <div class="ctrl-row"><div class="ctrl-head"><label for="kRange">Yay sabiti k</label><span class="val" id="kVal">24 N/m</span></div><input id="kRange" type="range" min="4" max="60" step="1" value="24" /></div>
+        <div class="ctrl-row"><div class="ctrl-head"><label for="zRange">Sönüm oranı ζ</label><span class="val" id="zVal">0,08</span></div><input id="zRange" type="range" min="0.02" max="1.40" step="0.02" value="0.08" /></div>
+      </div>
+      <div class="drum-actions">
+        <button type="button" class="impulse-btn" id="impulseBtn">Dürtü ver</button>
+        <button type="button" class="open-daily" onclick="notify('FİZ.12.2.3 deneyini açılıyor')"><span>FİZ.12.2.3 — Yayın Esneklik Potansiyel Enerjisi</span><span>Aç</span></button>
+      </div>
+    </div>
+  </section>
+  <section class="grade-columns" id="gradeColumns" aria-label="Sınıf ve ünite fihristi"></section>
+  <section class="catalog-wrap" aria-label="Deney dizini">
+    <div class="cat-top"><span id="countText">131 / 131 deney</span><span id="statusToast" aria-live="polite"></span></div>
+    <div class="cat-table" id="catTable"></div>
+  </section>
+  <nav class="proto-bar" aria-label="Önizleme yönleri">
+    <a class="active" href="1_sismograf_seridi.html">1 · Sismograf Şeridi</a>
+    <a href="2_gumus_halojenur.html">2 · Gümüş Halojenür</a>
+    <a href="3_dipol_katalog.html">3 · Manyetik Dipol</a>
+  </nav>
+  <script src="data.js"></script>
+  <script>
+    const sims = window.TYMM_SIMS || [];
+    let activeGrade = 'all', activeUnit = 'all', query = '';
+    const searchInput = document.getElementById('searchInput');
+    const gradeColumns = document.getElementById('gradeColumns');
+    const catTable = document.getElementById('catTable');
+    const countText = document.getElementById('countText');
+    const statusToast = document.getElementById('statusToast');
+    function notify(msg) { statusToast.textContent = msg; clearTimeout(notify._t); notify._t = setTimeout(() => { statusToast.textContent = ''; }, 2400); }
+    function trNorm(s) { return (s || '').toLocaleLowerCase('tr-TR').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c'); }
+    function renderGradeColumns() {
+      const grades = [{ g: '9', label: '9. Sınıf', cnt: 30, note: '' }, { g: '10', label: '10. Sınıf', cnt: 29, note: '' }, { g: '11', label: '11. Sınıf', cnt: 44, note: '' }, { g: '12', label: '12. Sınıf', cnt: 28, note: '2028 YKS' }];
+      gradeColumns.innerHTML = grades.map(gr => {
+        const units = [...new Set(sims.filter(s => String(s.g) === gr.g).map(s => s.u))];
+        return `<div class="grade-col"><div class="g-head"><button type="button" data-g="${gr.g}" aria-pressed="${activeGrade === gr.g}">${gr.label}${gr.note ? `<span class="g-note">${gr.note}</span>` : ''}</button><span class="g-cnt">${gr.cnt}</span></div><div class="unit-list">${units.map(u => `<button type="button" class="u-link" data-g="${gr.g}" data-u="${u}" aria-pressed="${activeGrade === gr.g && activeUnit === u}"><span>${u}</span></button>`).join('')}</div></div>`;
+      }).join('');
+      gradeColumns.querySelectorAll('.g-head button').forEach(b => b.addEventListener('click', () => { activeGrade = activeGrade === b.dataset.g ? 'all' : b.dataset.g; activeUnit = 'all'; renderGradeColumns(); renderTable(); }));
+      gradeColumns.querySelectorAll('.u-link').forEach(b => b.addEventListener('click', () => { activeGrade = b.dataset.g; activeUnit = activeUnit === b.dataset.u ? 'all' : b.dataset.u; renderGradeColumns(); renderTable(); catTable.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }));
+    }
+    function renderTable() {
+      const nq = trNorm(query.trim());
+      const filtered = sims.filter(s => (activeGrade === 'all' || String(s.g) === activeGrade) && (activeUnit === 'all' || s.u === activeUnit) && (!nq || trNorm(`${s.c} ${s.t} ${s.u}`).includes(nq)));
+      countText.textContent = `${filtered.length} / ${sims.length} deney`;
+      if (!filtered.length) { catTable.innerHTML = `<div style="padding:20px;grid-column:1/-1">Eşleşen deney bulunamadı. <button type="button" style="color:var(--vermilion);text-decoration:underline" onclick="resetFilter()">Filtreyi temizle</button></div>`; return; }
+      catTable.innerHTML = filtered.map(s => `<button type="button" class="cat-row" onclick="notify('${s.c} — ${s.t.replace(/'/g, '')} açılıyor')"><span class="r-c">${s.c}</span><span class="r-t">${s.t}</span><span class="r-u">${s.g}. Sınıf · ${s.u}</span></button>`).join('');
+    }
+    window.resetFilter = () => { activeGrade = 'all'; activeUnit = 'all'; query = ''; searchInput.value = ''; renderGradeColumns(); renderTable(); };
+    searchInput.addEventListener('input', () => { query = searchInput.value; renderTable(); });
+    window.addEventListener('keydown', e => {
+      if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
+      else if (e.key === 'Escape' && document.activeElement === searchInput) { query = ''; searchInput.value = ''; searchInput.blur(); renderTable(); }
+    });
+    renderGradeColumns(); renderTable();
+
+    const drumWrap = document.getElementById('drumWrap'), canvas = document.getElementById('seismoCanvas'), ctx = canvas.getContext('2d');
+    const xReadout = document.getElementById('xReadout'), fReadout = document.getElementById('fReadout');
+    const mRange = document.getElementById('mRange'), kRange = document.getElementById('kRange'), zRange = document.getElementById('zRange');
+    const mVal = document.getElementById('mVal'), kVal = document.getElementById('kVal'), zVal = document.getElementById('zVal');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let mass = 1.0, springK = 24, zeta = 0.08, pos = 0.068, vel = 0.0, dragging = false, cw = 900, ch = 390;
+    const BUF = 480, trace = new Float32Array(BUF); let head = 0;
+
+    function updateReadouts() {
+      const f0 = Math.sqrt(springK / mass) / (2 * Math.PI);
+      fReadout.textContent = `${f0.toFixed(2).replace('.', ',')} Hz`;
+      const cm = pos * 100;
+      xReadout.textContent = `${cm >= 0 ? '+' : ''}${cm.toFixed(1).replace('.', ',')} cm`;
+    }
+    function syncSliders() {
+      mass = parseFloat(mRange.value); springK = parseFloat(kRange.value); zeta = parseFloat(zRange.value);
+      mVal.textContent = `${mass.toFixed(1).replace('.', ',')} kg`; kVal.textContent = `${springK} N/m`; zVal.textContent = `${zeta.toFixed(2).replace('.', ',')}`;
+      updateReadouts(); if (reduced) drawStatic();
+    }
+    [mRange, kRange, zRange].forEach(el => el.addEventListener('input', syncSliders));
+    document.getElementById('impulseBtn').addEventListener('click', () => { vel += 0.34; if (reduced) { pos = 0.075; drawStatic(); } });
+
+    function rk4Step(dt) {
+      const c = 2 * zeta * Math.sqrt(springK * mass);
+      const accel = (x, v) => (-springK * x - c * v) / mass;
+      const k1x = vel, k1v = accel(pos, vel);
+      const k2x = vel + 0.5 * dt * k1v, k2v = accel(pos + 0.5 * dt * k1x, vel + 0.5 * dt * k1v);
+      const k3x = vel + 0.5 * dt * k2v, k3v = accel(pos + 0.5 * dt * k2x, vel + 0.5 * dt * k2v);
+      const k4x = vel + dt * k3v, k4v = accel(pos + dt * k3x, vel + dt * k3v);
+      pos += (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+      vel += (dt / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+    }
+    function drawPaperGrid() {
+      ctx.fillStyle = '#E3E8E2'; ctx.fillRect(0, 0, cw, ch);
+      const midY = ch * 0.5, penX = Math.max(220, cw - 86);
+      ctx.strokeStyle = '#C5CBC6'; ctx.lineWidth = 1;
+      for (let x = penX; x > 0; x -= 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke(); }
+      for (const frac of [-0.36, -0.18, 0.18, 0.36]) { const y = midY + ch * frac; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(penX, y); ctx.stroke(); }
+      ctx.strokeStyle = '#525E58'; ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(penX, midY); ctx.stroke();
+      return { midY, penX, scaleY: (ch * 0.36) / 0.10 };
+    }
+    function drawMechanism(penX, midY, scaleY) {
+      const massY = midY - pos * scaleY;
+      ctx.strokeStyle = '#13181B'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(penX + 36, 16); ctx.lineTo(penX + 36, ch - 16); ctx.stroke();
+      ctx.beginPath(); const topY = 20, coils = 10, bodyTop = massY - 18; ctx.moveTo(penX + 36, topY);
+      for (let i = 1; i < coils; i++) ctx.lineTo(penX + 36 + (i % 2 === 0 ? -9 : 9), topY + ((bodyTop - topY) * i) / coils);
+      ctx.lineTo(penX + 36, bodyTop); ctx.stroke();
+      ctx.fillStyle = '#13181B'; ctx.fillRect(penX + 22, massY - 18, 28, 36);
+      ctx.beginPath(); ctx.moveTo(penX + 22, massY); ctx.lineTo(penX, massY); ctx.stroke();
+      ctx.fillStyle = '#A61F14'; ctx.beginPath(); ctx.arc(penX, massY, 5.5, 0, Math.PI * 2); ctx.fill();
+    }
+    function drawLive() {
+      const { midY, penX, scaleY } = drawPaperGrid();
+      ctx.strokeStyle = '#A61F14'; ctx.lineWidth = 2.2; ctx.beginPath();
+      const dx = penX / (BUF - 1);
+      for (let i = 0; i < BUF; i++) { const y = midY - trace[(head + i) % BUF] * scaleY; if (i === 0) ctx.moveTo(i * dx, y); else ctx.lineTo(i * dx, y); }
+      ctx.stroke(); drawMechanism(penX, midY, scaleY); updateReadouts();
+    }
+    function drawStatic() {
+      const { midY, penX, scaleY } = drawPaperGrid();
+      const w0 = Math.sqrt(springK / mass), wd = zeta < 1 ? w0 * Math.sqrt(1 - zeta * zeta) : 0;
+      ctx.strokeStyle = '#1F5A3F'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+      for (const sgn of [-1, 1]) { ctx.beginPath(); for (let px = 0; px <= penX; px += 4) { const t = ((penX - px) / penX) * 8.0; const y = midY - sgn * 0.08 * Math.exp(-zeta * w0 * t) * scaleY; if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y); } ctx.stroke(); }
+      ctx.setLineDash([]); ctx.strokeStyle = '#A61F14'; ctx.lineWidth = 2.2; ctx.beginPath();
+      for (let px = 0; px <= penX; px += 2) { const t = ((penX - px) / penX) * 8.0; const xv = zeta < 1 ? 0.08 * Math.exp(-zeta * w0 * t) * Math.cos(wd * t) : 0.08 * Math.exp(-w0 * t); const y = midY - xv * scaleY; if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y); }
+      ctx.stroke(); drawMechanism(penX, midY, scaleY);
+    }
+    drumWrap.addEventListener('pointerdown', e => { dragging = true; const r = drumWrap.getBoundingClientRect(); pos = Math.max(-0.095, Math.min(0.095, (0.5 - (e.clientY - r.top) / r.height) / 0.36 * 0.10)); vel = 0; });
+    window.addEventListener('pointermove', e => { if (!dragging) return; const r = drumWrap.getBoundingClientRect(); pos = Math.max(-0.095, Math.min(0.095, (0.5 - (e.clientY - r.top) / r.height) / 0.36 * 0.10)); });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    new ResizeObserver(() => {
+      const r = drumWrap.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = Math.max(300, Math.round(r.width)); ch = Math.max(240, Math.round(r.height));
+      canvas.width = cw * dpr; canvas.height = ch * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (reduced) drawStatic(); else drawLive();
+    }).observe(drumWrap);
+    function loop() { if (!document.hidden && !reduced) { if (!dragging) { rk4Step(1/120); rk4Step(1/120); } trace[head] = pos; head = (head + 1) % BUF; drawLive(); } requestAnimationFrame(loop); }
+    syncSliders(); if (!reduced) requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

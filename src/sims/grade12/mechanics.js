@@ -500,28 +500,42 @@ export const GRADE12_MECHANICS = [
     outcome: '1B esnek ve esnek olmayan çarpışmalarda itme-momentum ilişkisini ve toplam çizgisel momentumun korunumunu doğrular.',
     context: 'Sürtünmesiz hava rayında çarpışan iki araba, dış net kuvvet sıfır olduğundan çarpışma türü ne olursa olsun toplam momentumu korur.',
     steps: [
-      'Tahmin Et: Tam esnek olmayan çarpışmada kinetik enerji azalırken sistemin toplam çizgisel momentumu da azalır mı?',
-      'Gözle: Kütleleri, ilk hızları ve esneklik katsayısını (e = 1’den e = 0’a) değiştirerek çarpışma öncesi ve sonrası momentum ile kinetik enerjiyi kıyasla.',
-      'Açıkla: Dış net kuvvet sıfırken tüm çarpışma türlerinde momentumun neden korunduğunu, kinetik enerji farkının neye dönüştüğünü açıkla.'
+      'Tahmin Et: Tam esnek olmayan çarpışmada kinetik enerji azalırken toplam momentum da azalır mı? Temas süresi Δt uzarsa ortalama çarpışma kuvveti nasıl değişir?',
+      'Gözle: Kütleleri, ilk hızları, esnekliği (e) ve temas süresini (Δt) değiştirerek momentum vektörlerini ve F–t itme grafiğinin altındaki alanı kıyasla.',
+      'Açıkla: Dış net kuvvet sıfırken momentumun neden korunduğunu ve sabit itmede temas süresini artırmanın (tampon/hava yastığı) tepe kuvvetini nasıl düşürdüğünü açıkla.'
     ],
     misconception: 'Esnek olmayan çarpışmalarda kinetik enerji korunmaz; ancak dış net kuvvet sıfırsa toplam çizgisel momentum HER ZAMAN korunur.',
-    boundary: 'Hava rayı sürtünmesiz ve çarpışma anlık kabul edilmiştir; dönme ve ses/ısı yayılımı enerji farkı ΔE_k içinde toplanmıştır.',
+    boundary: 'Hava rayı sürtünmesiz ve konum güncellemesi anlık çarpışma çözümüyle yapılır; F–t darbe eğrisi aynı itme alanını (|J| = |Δp|) veren yarım sinüs modeliyle gösterilir.',
     legend: [
       { color: PALETTE.blue, label: '1. Araba (p₁)' },
       { color: PALETTE.red, label: '2. Araba (p₂)' },
-      { color: PALETTE.emerald, label: 'Toplam Momentum' }
+      { color: PALETTE.emerald, label: 'Toplam Momentum' },
+      { color: PALETTE.amber, label: 'İtme Alanı (F–t)' }
     ],
     controls: [
       { id: 'm1', label: 'Kütle m₁', min: 0.5, max: 6.0, step: 0.5, default: 2.0, unit: 'kg' },
       { id: 'v1i', label: 'İlk Hız v₁', min: -5.0, max: 6.0, step: 0.5, default: 4.0, unit: 'm/s' },
       { id: 'm2', label: 'Kütle m₂', min: 0.5, max: 6.0, step: 0.5, default: 2.0, unit: 'kg' },
       { id: 'v2i', label: 'İlk Hız v₂', min: -6.0, max: 5.0, step: 0.5, default: 0.0, unit: 'm/s' },
-      { id: 'e', label: 'Esneklik (e)', min: 0.0, max: 1.0, step: 0.1, default: 1.0, unit: '' }
+      { id: 'e', label: 'Esneklik (e)', min: 0.0, max: 1.0, step: 0.1, default: 1.0, unit: '' },
+      { id: 'contactMs', label: 'Temas Süresi (Δt)', min: 10, max: 120, step: 5, default: 50, unit: 'ms', preserveOnFinish: true },
+      {
+        id: 'plotMode',
+        label: 'Grafik',
+        type: 'select',
+        default: 'energy',
+        preserveOnFinish: true,
+        options: [
+          { value: 'energy', label: 'Enerji – Esneklik' },
+          { value: 'impulse', label: 'Kuvvet – Zaman (F–t)' }
+        ]
+      }
     ],
     presets: [
-      { label: 'Tam Esnek', values: { m1: 2.0, v1i: 4.0, m2: 2.0, v2i: 0.0, e: 1.0 } },
-      { label: 'Esnek Olmayan', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.0 } },
-      { label: 'Karşıdan Çarpışma', values: { m1: 2.0, v1i: 3.5, m2: 4.0, v2i: -2.0, e: 1.0 } }
+      { label: 'Merkezi Esnek (e = 1)', values: { m1: 2.0, v1i: 4.0, m2: 2.0, v2i: 0.0, e: 1.0 } },
+      { label: 'Merkezi Esnek Olmayan (e = 0)', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.0 } },
+      { label: 'Karşıdan Merkezi Esnek', values: { m1: 2.0, v1i: 3.5, m2: 4.0, v2i: -2.0, e: 1.0 } },
+      { label: 'Uzun Temas (Tampon)', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.2, contactMs: 110, plotMode: 'impulse' } }
     ],
     probe: {
       question: 'Sürtünmesiz yatay düzlemde 2 kg kütleli araba 6 m/s hızla durgun 4 kg kütleli arabaya çarpıp kenetleniyor (e = 0). Ortak hız kaç m/s olur?',
@@ -543,7 +557,8 @@ export const GRADE12_MECHANICS = [
     init(state) {
       this._resetCollision(state);
     },
-    onControlChange(state) {
+    onControlChange(state, changedId) {
+      if (changedId === 'plotMode' || changedId === 'contactMs') return;
       this._resetCollision(state);
     },
     update(state, dt) {
@@ -846,11 +861,13 @@ export const GRADE12_MECHANICS = [
         });
       }
 
-      // Top Momentum Conservation Vector Panel (sleek dark instrument telemetry card with scale ticks)
+      // Top-left Momentum Conservation Vector Panel
       const panelY = 2.25;
-      const originX = 0;
-      const pTL = lab.toScreen(-5.3, panelY + 0.98);
-      const pBR = lab.toScreen(5.3, panelY - 0.68);
+      const originX = -2.45;
+      const pTL = lab.toScreen(-5.95, panelY + 0.98);
+      const pBR = lab.toScreen(1.05, panelY - 0.68);
+      const pW = Math.max(20, pBR.x - pTL.x);
+      const pH = Math.max(20, pBR.y - pTL.y);
       ctx.save();
       const panelGrad = ctx.createLinearGradient(pTL.x, pTL.y, pTL.x, pBR.y);
       panelGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
@@ -859,13 +876,12 @@ export const GRADE12_MECHANICS = [
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y, 10);
+      ctx.roundRect(pTL.x, pTL.y, pW, pH, 10);
       ctx.fill();
       ctx.stroke();
 
-      // Subtle momentum scale ticks & zero datum line
-      const zTop = lab.toScreen(0, panelY + 0.84);
-      const zBot = lab.toScreen(0, panelY - 0.54);
+      const zTop = lab.toScreen(originX, panelY + 0.72);
+      const zBot = lab.toScreen(originX, panelY - 0.56);
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
       ctx.setLineDash([4, 4]);
       ctx.lineWidth = 1.2;
@@ -875,25 +891,149 @@ export const GRADE12_MECHANICS = [
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 8.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
-      ctx.fillText('MOMENTUM KORUNUMU (kg·m/s)', pTL.x + 12, pTL.y + 13);
+      ctx.fillText(pW > 260 ? 'MOMENTUM KORUNUMU (kg·m/s)' : (pW > 165 ? 'MOMENTUM (kg·m/s)' : 'MOMENTUM'), pTL.x + 10, pTL.y + 12);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#34d399';
-      ctx.fillText(`Σp = ${fmt(pTot, 1)} kg·m/s`, pBR.x - 12, pTL.y + 13);
+      ctx.fillText(`Σp = ${fmt(pTot, 1)}`, pBR.x - 10, pTL.y + 12);
       ctx.restore();
 
-      const barScale = 0.13;
-      lab.drawVector(originX, panelY + 0.55, clamp(p1 * barScale, -4.5, 4.5), 0, { color: PALETTE.blue, label: 'p₁' });
-      lab.drawVector(originX, panelY + 0.15, clamp(p2 * barScale, -4.5, 4.5), 0, { color: PALETTE.red, label: 'p₂' });
-      lab.drawVector(originX, panelY - 0.30, clamp(pTot * barScale, -4.5, 4.5), 0, {
+      const barScale = 0.088;
+      const tightPanel = pH < 64;
+      const yB1 = panelY + (tightPanel ? 0.22 : 0.52);
+      const yB2 = panelY + (tightPanel ? -0.11 : 0.12);
+      const yBT = panelY + (tightPanel ? -0.44 : -0.30);
+      lab.drawVector(originX, yB1, clamp(p1 * barScale, -2.95, 2.95), 0, { color: PALETTE.blue, label: tightPanel ? '' : 'p₁' });
+      lab.drawVector(originX, yB2, clamp(p2 * barScale, -2.95, 2.95), 0, { color: PALETTE.red, label: tightPanel ? '' : 'p₂' });
+      lab.drawVector(originX, yBT, clamp(pTot * barScale, -2.95, 2.95), 0, {
         color: PALETTE.emerald,
-        label: 'P_top',
-        width: 3.6
+        label: tightPanel ? '' : 'P_top',
+        width: 3.4
       });
+      if (tightPanel) {
+        ctx.save();
+        ctx.font = '700 7.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText('p₁', pTL.x + 8, lab.toScreen(originX, yB1).y);
+        ctx.fillStyle = '#fca5a5';
+        ctx.fillText('p₂', pTL.x + 8, lab.toScreen(originX, yB2).y);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.fillText('Σp', pTL.x + 8, lab.toScreen(originX, yBT).y);
+        ctx.restore();
+      }
 
-      const phaseLbl = state.collided ? 'Çarpışma Sonrası • Momentum Korundu' : 'Çarpışma Öncesi';
+      // Top-right Live F–t Impulse Graph Card (half-sine pulse conserving Area = |J| = |Δp|)
+      const dtMs = clamp(state.contactMs || 50, 10, 120);
+      const dtS = dtMs / 1000;
+      const closing = Math.max(0, state.v1i - state.v2i);
+      const jMag = state.collided ? Math.abs(state.impulseJ) : 0;
+      const fAvg = jMag / dtS;
+      const fMax = (Math.PI / 2) * fAvg;
+      const iTL = lab.toScreen(1.35, panelY + 0.98);
+      const iBR = lab.toScreen(5.95, panelY - 0.68);
+      const iW = Math.max(20, iBR.x - iTL.x);
+      const iH = Math.max(20, iBR.y - iTL.y);
+
+      ctx.save();
+      const impGrad = ctx.createLinearGradient(iTL.x, iTL.y, iTL.x, iBR.y);
+      impGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+      impGrad.addColorStop(1, 'rgba(30, 41, 59, 0.88)');
+      ctx.fillStyle = impGrad;
+      ctx.strokeStyle = state.collided ? 'rgba(245, 158, 11, 0.58)' : 'rgba(148, 163, 184, 0.30)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(iTL.x, iTL.y, iW, iH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 8.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(iW > 200 ? 'F–t İTME GRAFİĞİ' : (iW > 145 ? 'F–t İTME' : 'F–t'), iTL.x + 10, iTL.y + 12);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = state.collided ? '#fbbf24' : '#7dd3fc';
+      ctx.fillText(iW > 120 ? `|J| = ${fmt(jMag, 1)} N·s` : `|J|=${fmt(jMag, 1)}`, iBR.x - 10, iTL.y + 12);
+
+      const gx0 = iTL.x + 14;
+      const gy0 = iBR.y - 16;
+      const gw = Math.max(10, iBR.x - gx0 - 12);
+      const gh = Math.max(10, gy0 - (iTL.y + 22));
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(gx0, gy0 - gh);
+      ctx.lineTo(gx0, gy0);
+      ctx.lineTo(gx0 + gw, gy0);
+      ctx.stroke();
+
+      // Keep vertical reference scale anchored to 30 ms pulse so stretching Δt visibly lowers peak force
+      const refMax = Math.max(80, (Math.PI / 2) * (jMag / 0.03) * 1.12, fMax * 1.12);
+      const pulseW = (dtMs / 120) * gw;
+      const strokeCol = state.collided ? PALETTE.amber : 'rgba(56, 189, 248, 0.72)';
+      const fillCol = state.collided ? 'rgba(245, 158, 11, 0.30)' : 'rgba(56, 189, 248, 0.14)';
+
+      if (jMag > 1e-4) {
+        ctx.beginPath();
+        ctx.moveTo(gx0, gy0);
+        for (let s = 0; s <= 40; s++) {
+          const u = s / 40;
+          const px = gx0 + u * pulseW;
+          const py = gy0 - (fMax * Math.sin(Math.PI * u) / refMax) * gh;
+          ctx.lineTo(px, py);
+        }
+        ctx.lineTo(gx0 + pulseW, gy0);
+        ctx.closePath();
+        ctx.fillStyle = fillCol;
+        ctx.fill();
+
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        for (let s = 0; s <= 40; s++) {
+          const u = s / 40;
+          const px = gx0 + u * pulseW;
+          const py = gy0 - (fMax * Math.sin(Math.PI * u) / refMax) * gh;
+          if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Average force F_ort horizontal dashed reference line across Δt
+        const yAvg = gy0 - (fAvg / refMax) * gh;
+        ctx.strokeStyle = PALETTE.cyan;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(gx0, yAvg);
+        ctx.lineTo(gx0 + pulseW, yAvg);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 8px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      const dtLbl = gw < 120 ? `Δt=${fmt(dtMs, 0)}ms` : `Δt=${fmt(dtMs, 0)} ms`;
+      ctx.fillText(dtLbl, gx0, iBR.y - 5);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#7dd3fc';
+      const fLbl = !state.collided
+        ? (closing > 0 ? (gw >= 145 ? 'Temas bekleniyor' : 'Bekleniyor') : (gw >= 120 ? 'Çarpışma yok' : 'Temas yok'))
+        : (gw >= 195
+          ? `F_ort=${fmt(fAvg, 0)} N · F_maks=${fmt(fMax, 0)} N`
+          : (gw >= 120 ? `F_ort=${fmt(fAvg, 0)} N` : `Fm=${fmt(fMax, 0)}N`));
+      const dtPad = gw < 120 ? 44 : 52;
+      ctx.fillText(fLbl, gx0 + gw, iBR.y - 5, Math.max(10, gw - dtPad));
+      ctx.restore();
+
+      const regimeLbl = state.e >= 0.99
+        ? 'Merkezi Esnek • Momentum ve E_k Korundu'
+        : (state.e <= 0.01 ? 'Merkezi Esnek Olmayan • Kenetlenme' : 'Kısmi Esnek Olmayan • Momentum Korundu');
+      const phaseLbl = state.collided ? regimeLbl : 'Çarpışma Öncesi';
       lab.queueLabel(phaseLbl, 0, 3.45, { color: state.collided ? PALETTE.emerald : c.textMuted });
     },
     measure(state) {
@@ -903,6 +1043,14 @@ export const GRADE12_MECHANICS = [
       const pTot = p1 + p2;
       const ekInit = 0.5 * m1 * state.v1i * state.v1i + 0.5 * m2 * state.v2i * state.v2i;
       const ekNow = 0.5 * m1 * state.v1 * state.v1 + 0.5 * m2 * state.v2 * state.v2;
+      const dtMs = clamp(state.contactMs || 50, 10, 120);
+      const dtS = dtMs / 1000;
+      const closing = Math.max(0, state.v1i - state.v2i);
+      const jExpected = closing > 0 ? (1 + e) * closing / (1 / m1 + 1 / m2) : 0;
+      const jLive = state.collided ? Math.abs(state.impulseJ) : 0;
+      const fAvgLive = jLive / dtS;
+      const fAvg = (state.collided ? jLive : jExpected) / dtS;
+      const fMax = (Math.PI / 2) * fAvg;
 
       // Analytical post-collision KE as a function of e (only if carts actually approach and collide)
       const ekPost = (eVal) => {
@@ -912,28 +1060,48 @@ export const GRADE12_MECHANICS = [
         return Math.max(0, ekInit - loss);
       };
 
+      const plot = state.plotMode === 'impulse'
+        ? {
+            title: 'Kuvvet – Zaman (F–t) İtme Grafiği',
+            xLabel: 't (ms)',
+            yLabel: 'Kuvvet (N)',
+            xMin: 0,
+            xMax: 120,
+            yMin: 0,
+            yMax: Math.max(50, Math.ceil((fMax * 1.18) / 50) * 50),
+            color: PALETTE.amber,
+            primaryLabel: 'F(t) Darbe',
+            curveFn: (tMs) => (tMs >= 0 && tMs <= dtMs ? fMax * Math.sin(Math.PI * tMs / dtMs) : 0),
+            secondaryLabel: 'F_ort',
+            secondaryFn: (tMs) => (tMs >= 0 && tMs <= dtMs ? fAvg : 0),
+            secondaryColor: PALETTE.cyan,
+            point: { x: dtMs * 0.5, y: fMax }
+          }
+        : {
+            title: 'Çarpışma Sonrası Enerji',
+            xLabel: 'Esneklik (e)',
+            yLabel: 'Kinetik enerji (J)',
+            xMin: 0,
+            xMax: 1,
+            yMin: 0,
+            yMax: Math.max(10, Math.ceil(ekInit / 10) * 10),
+            color: PALETTE.emerald,
+            curveFn: (ev) => ekPost(ev),
+            point: { x: e, y: ekPost(e) }
+          };
+
       return {
         metrics: [
           { label: '1. Momentum', value: fmt(p1, 1), unit: 'kg·m/s' },
           { label: '2. Momentum', value: fmt(p2, 1), unit: 'kg·m/s' },
           { label: 'Toplam Momentum', value: fmt(pTot, 1), unit: 'kg·m/s' },
-          { label: 'İtme', value: fmt(Math.abs(state.impulseJ), 1), unit: 'N·s' },
-          { label: 'Kinetik Enerji', value: fmt(ekNow, 1), unit: 'J' }
+          { label: 'İtme', value: fmt(jLive, 1), unit: 'N·s' },
+          { label: 'Kinetik Enerji', value: fmt(ekNow, 1), unit: 'J' },
+          { label: 'Ort. İtme Kuvveti', value: fmt(fAvgLive, 0), unit: 'N' }
         ],
         headers: ['e', 'v₁ (m/s)', 'v₂ (m/s)', 'P_top (kg·m/s)', '|J| (N·s)', 'E_k (J)'],
         row: [fmt(e, 1), fmt(state.v1, 2), fmt(state.v2, 2), fmt(pTot, 2), fmt(Math.abs(state.impulseJ), 2), fmt(ekNow, 2)],
-        plot: {
-          title: 'Çarpışma Sonrası Enerji',
-          xLabel: 'Esneklik (e)',
-          yLabel: 'Kinetik enerji (J)',
-          xMin: 0,
-          xMax: 1,
-          yMin: 0,
-          yMax: Math.max(10, Math.ceil(ekInit / 10) * 10),
-          color: PALETTE.emerald,
-          curveFn: (ev) => ekPost(ev),
-          point: { x: e, y: ekPost(e) }
-        }
+        plot
       };
     }
   },
@@ -1374,7 +1542,7 @@ export const GRADE12_MECHANICS = [
           { label: 'Eylemsizlik Momenti (I)', value: fmt(I, 2), unit: 'kg·m²' },
           { label: 'Dönme hızı', value: fmt(omega, 2), unit: 'rad/s' },
           { label: 'Dönme Kinetik Enerjisi', value: fmt(eRot, 1), unit: 'J' },
-          { label: 'Açısal momentum', value: 'Korunuyor' }
+          { label: 'Açısal momentum', value: 'Korunuyor', unit: '' }
         ],
         headers: ['Eksene uzaklık (m)', 'Kütle (kg)', 'I (kg·m²)', 'Dönme hızı (rad/s)', 'E_dönme (J)'],
         row: [fmt(state.r, 2), fmt(state.m, 1), fmt(I, 2), fmt(omega, 2), fmt(eRot, 1)],
@@ -1444,7 +1612,7 @@ export const GRADE12_MECHANICS = [
       question: 'Sürtünmesiz eğrisel rayda belirli bir yükseklikten ilk hızsız bırakılan bir cisim, karşı yamaçta durduğu anda hangi sonuca ulaşılır?',
       options: [
         'Bırakıldığı yükseklikten daha yukarı çıkar.',
-        'Bırakıldığı yükseklikle aynı seviyeye ulaşır; potansiyel ve kinetik enerji dönüşümü toplam mekanik enerjiyi korur.',
+        'Bırakıldığı yükseklikle aynı seviyeye ulaşır.',
         'Kütlesi büyükse daha yüksek bir noktaya çıkar.',
         'En alt noktada mekanik enerjisi sıfırlanır.'
       ],

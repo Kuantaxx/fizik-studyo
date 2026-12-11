@@ -11,7 +11,8 @@ import { validateWorkshopFile } from './sandbox_save.js';
 import { CIRCUIT_INSTRUMENTS, drawApparatusBench, drawPatchCable, drawBindingPost, drawCircuitInstrument,
   drawOpticalMount, drawFieldApparatus, drawMechanicalBlock, drawTankFrame, drawLabToolPreview,
   drawConcaveMirror, drawSpring, drawWaveActuator, drawProbeTip, drawMaterialSample,
-  drawMechanicalRamp, drawTankLiquid, drawFieldCompassFace } from './sandbox_apparatus.js';
+  drawMechanicalRamp, drawTankLiquid, drawFieldCompassFace, getSandbox2DPalette, drawViewportBackdrop,
+  drawVectorArrow, drawCurrentChevron, drawPillBadge, withAlpha } from './sandbox_apparatus.js';
 
 import { createSandbox3D } from './sandbox_3d.js';
 import { ensureThree, getThree, preloadThree } from './three_loader.js';
@@ -28,7 +29,23 @@ const G_ACCEL = 9.81;
 const WORK_WIDTH = 900;
 const WORK_HEIGHT = 520;
 const STORAGE_KEY = 'fizik-studyo-serbest-lab-v1';
+const RENDERER_STORAGE_KEY = 'fizik-studyo-serbest-lab-renderer-v1';
 const MAX_ITEMS = 30;
+
+function readSavedRendererMode() {
+  try {
+    const saved = localStorage.getItem(RENDERER_STORAGE_KEY);
+    return saved === '2d' || saved === '3d' ? saved : '3d';
+  } catch {
+    return '3d';
+  }
+}
+
+function saveRendererMode(mode) {
+  try {
+    if (mode === '2d' || mode === '3d') localStorage.setItem(RENDERER_STORAGE_KEY, mode);
+  } catch {}
+}
 
 
 const BENCH_TABS = [
@@ -91,9 +108,9 @@ const TOOL_NAMES = {
 const BENCH_EXPERIMENTS = { ...experimentLibrary, heat: HEAT_EXPERIMENTS };
 
 const FLUID_TYPES = {
-  water: { id: 'water', name: 'Su', rho: 1000, c: 4184, colorTop: 'rgba(56, 189, 248, 0.34)', colorBot: 'rgba(14, 116, 144, 0.56)', line: '#38bdf8' },
-  oil: { id: 'oil', name: 'Zeytinyağı', rho: 910, c: 2000, colorTop: 'rgba(245, 158, 11, 0.30)', colorBot: 'rgba(180, 83, 9, 0.48)', line: '#f59e0b' },
-  mercury: { id: 'mercury', name: 'Cıva', rho: 13600, c: 140, colorTop: 'rgba(148, 163, 184, 0.48)', colorBot: 'rgba(71, 85, 105, 0.72)', line: '#cbd5e1' },
+  water: { id: 'water', name: 'Su', rho: 1000, c: 4184, colorTop: 'rgba(14, 165, 233, 0.44)', colorBot: 'rgba(3, 105, 161, 0.72)', line: '#38bdf8' },
+  oil: { id: 'oil', name: 'Zeytinyağı', rho: 910, c: 2000, colorTop: 'rgba(245, 158, 11, 0.42)', colorBot: 'rgba(180, 83, 9, 0.68)', line: '#fbbf24' },
+  mercury: { id: 'mercury', name: 'Cıva', rho: 13600, c: 140, colorTop: 'rgba(203, 213, 225, 0.76)', colorBot: 'rgba(71, 85, 105, 0.92)', line: '#e2e8f0' },
 };
 
 const MATERIAL_PRESETS = {
@@ -734,82 +751,96 @@ function solveCircuitMNA(c) {
 
 function renderCircuitCanvas(ctx, w, h, c, pal, dt, scale) {
   c.phase = (c.phase + dt * 60) % 10000;
-  drawApparatusBench(ctx,w,h,pal);
-  const parts=new Map(c.components.map(item=>[item.id,item]));
-  const plugs=new Map();
+  drawApparatusBench(ctx, w, h, pal, 'circuit');
+  const parts = new Map(c.components.map(item => [item.id, item]));
+  const plugs = new Map();
   const routes = circuitRoutes(c);
-  for(const wire of c.wires) {
-    const points=routes.get(wire.id);
-    if(!points)continue;
-    const finish=cableFinish(wire,parts);
-    drawPatchCable(ctx,points,finish,wire.id===c.selectedWireId || wire.id===c.hoverWireId);
-    for(const end of [wire.from,wire.to]) plugs.set(`${end.compId}:${end.pin}`,finish);
+  for (const wire of c.wires) {
+    const points = routes.get(wire.id);
+    if (!points) continue;
+    const finish = cableFinish(wire, parts);
+    drawPatchCable(ctx, points, finish, wire.id === c.selectedWireId || wire.id === c.hoverWireId);
+    for (const end of [wire.from, wire.to]) plugs.set(`${end.compId}:${end.pin}`, finish);
     const current = c.solution.wireCurrents.get(wire.id) ?? 0;
-    if(!c.showFlow||Math.abs(current)<.005)continue;
-    const direction=Math.sign(current);
-    const step=50;
-    let next=((c.phase*.36*direction)%step+step)%step;
-    for(let i=1;i<points.length;i++) {
-      const [a,b]=points.slice(i-1,i+1);
-      const length=Math.hypot(b.x-a.x,b.y-a.y);
-      while(length>.01&&next<length) {
-        const x=a.x+(b.x-a.x)*next/length,y=a.y+(b.y-a.y)*next/length;
-        const dx=(b.x-a.x)/length*direction,dy=(b.y-a.y)/length*direction;
-        drawArrow(ctx,x-dx*4,y-dy*4,x+dx*5,y+dy*5,'#fff0b1',1.3,4);
-        next+=step;
+    if (!c.showFlow || Math.abs(current) < 0.005) continue;
+    const direction = Math.sign(current);
+    const flowSpeed = clamp(0.28 + Math.log1p(Math.abs(current)) * 0.24, 0.28, 0.92);
+    const step = 46;
+    let next = ((c.phase * flowSpeed * direction) % step + step) % step;
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = points.slice(i - 1, i + 1);
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      while (length > 0.01 && next < length) {
+        const x = a.x + (b.x - a.x) * next / length;
+        const y = a.y + (b.y - a.y) * next / length;
+        const angle = Math.atan2((b.y - a.y) * direction, (b.x - a.x) * direction);
+        ctx.save();
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, 7.5);
+        glow.addColorStop(0, 'rgba(254, 240, 138, 0.46)');
+        glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, y, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        drawCurrentChevron(ctx, x, y, angle, '#fef08a', 4.4, 2.0);
+        next += step;
       }
-      next-=length;
+      next -= length;
     }
   }
 
-  if(c.wireStart) {
-    const comp=parts.get(c.wireStart.compId);
-    if(comp) {
-      const from=getCompPinPos(comp,c.wireStart.pin);
-      const target=c.hoverPin && parts.get(c.hoverPin.compId);
-      const to=target ? getCompPinPos(target,c.hoverPin.pin) : c.pointerPos;
-      const lead={x:from.x+(from.x-comp.x)*.65,y:from.y+(from.y-comp.y)*.65};
+  if (c.wireStart) {
+    const comp = parts.get(c.wireStart.compId);
+    if (comp) {
+      const from = getCompPinPos(comp, c.wireStart.pin);
+      const target = c.hoverPin && parts.get(c.hoverPin.compId);
+      const to = target ? getCompPinPos(target, c.hoverPin.pin) : c.pointerPos;
+      const lead = { x: from.x + (from.x - comp.x) * 0.65, y: from.y + (from.y - comp.y) * 0.65 };
       ctx.save();
-      ctx.globalAlpha=.77;
-      drawPatchCable(ctx,roundedCable([from,lead,to]),comp.type==='battery'&&c.wireStart.pin==='b'?'red':'blue',false);
+      ctx.globalAlpha = 0.82;
+      drawPatchCable(ctx, roundedCable([from, lead, to]), comp.type === 'battery' && c.wireStart.pin === 'b' ? 'red' : 'blue', false);
       ctx.restore();
     }
   }
 
-  for(const comp of c.components) {
+  for (const comp of c.components) {
     const reading = c.solution.compResults.get(comp.id) || { i: 0, dv: 0, power: 0, invalid: true };
-    drawCircuitInstrument(ctx,comp,reading,componentResistance(comp),
-      comp.id===c.selectedCompId,scale,Boolean(c.wireMode || c.cutMode || c.wireStart));
-    for(const pin of ['a','b']) {
-      const p=getCompPinPos(comp,pin);
-      const cable=plugs.get(`${comp.id}:${pin}`);
-      const highlighted=[c.hoverPin,c.wireStart].some(end=>end?.compId===comp.id&&end.pin===pin);
-      const finish=comp.type==='battery'?(pin==='b'?'red':'navy'):cable||'navy';
-      drawBindingPost(ctx,p.x,p.y,finish,Boolean(cable),highlighted);
+    drawCircuitInstrument(
+      ctx, comp, reading, componentResistance(comp),
+      comp.id === c.selectedCompId, scale, Boolean(c.wireMode || c.cutMode || c.wireStart), true, pal
+    );
+    for (const pin of ['a', 'b']) {
+      const p = getCompPinPos(comp, pin);
+      const cable = plugs.get(`${comp.id}:${pin}`);
+      const highlighted = [c.hoverPin, c.wireStart].some(end => end?.compId === comp.id && end.pin === pin);
+      const finish = comp.type === 'battery' ? (pin === 'b' ? 'red' : 'navy') : cable || 'navy';
+      drawBindingPost(ctx, p.x, p.y, finish, Boolean(cable), highlighted);
       if (c.wireMode || c.wireStart || highlighted) {
         const terminal = terminalLabel(comp, pin);
         const offset = Math.max(14, 7 / scale);
-        const dx=(p.x-comp.x)/CIRCUIT_HALF;
-        const dy=(p.y-comp.y)/CIRCUIT_HALF;
-        const vertical=Math.abs(dy)>Math.abs(dx);
-        const x=p.x+(vertical ? .9 : dx)*offset;
-        const y=p.y+(vertical ? dy*.3 : dy)*offset;
+        const dx = (p.x - comp.x) / CIRCUIT_HALF;
+        const dy = (p.y - comp.y) / CIRCUIT_HALF;
+        const vertical = Math.abs(dy) > Math.abs(dx);
+        const x = p.x + (vertical ? 0.9 : dx) * offset;
+        const y = p.y + (vertical ? dy * 0.3 : dy) * offset;
         const size = Math.max(8, 11 / Math.max(0.4, scale));
         ctx.save();
-        ctx.font = `700 ${size}px system-ui`;
+        ctx.font = `700 ${size}px ${pal.fontSans || 'system-ui, sans-serif'}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round';
-        ctx.lineWidth = 3 / scale;
-        ctx.strokeStyle = '#14272e';
+        ctx.lineWidth = 3.2 / Math.max(0.5, scale);
+        ctx.strokeStyle = pal.light ? 'rgba(248, 250, 252, 0.95)' : 'rgba(15, 23, 42, 0.92)';
         ctx.strokeText(terminal, x, y);
-        ctx.fillStyle = highlighted ? '#ffe2a0' : '#eaf3f6';
+        ctx.fillStyle = pal.light
+          ? (highlighted ? '#b45309' : '#0f172a')
+          : (highlighted ? '#fde68a' : '#f1f5f9');
         ctx.fillText(terminal, x, y);
         ctx.restore();
       }
     }
   }
-
 }
 
 /* ============================================================================
@@ -994,22 +1025,53 @@ function traceOpticsRay(ox, oy, dx, dy, elements, w, h, color = '#fb7185', nPris
       const dot = curDx * closest.ax + curDy * closest.ay;
       curDx -= 2 * dot * closest.ax;
       curDy -= 2 * dot * closest.ay;
+      segments.push({
+        pts: [{ x: closest.x, y: closest.y }, { x: closest.x - curDx * 180, y: closest.y - curDy * 180 }],
+        color,
+        virtual: true,
+      });
     } else if (el.type === 'mirror_concave') {
       const dot = curDx * closest.nx + curDy * closest.ny;
       if (dot >= 0) break;
       curDx -= 2 * dot * closest.nx;
       curDy -= 2 * dot * closest.ny;
+      const rad = degToRad(el.angle || 0);
+      const ax = Math.cos(rad);
+      const ay = Math.sin(rad);
+      const tx = -ay;
+      const ty = ax;
+      const hLocal = (closest.x - el.x) * tx + (closest.y - el.y) * ty;
+      const vAx = curDx * ax + curDy * ay;
+      const vTn = curDx * tx + curDy * ty;
+      if (Math.abs(vAx) > 0.05 && (hLocal * (vTn / Math.abs(vAx))) > 0.015) {
+        const ext = clamp(Math.abs(hLocal / (vTn / Math.abs(vAx))) * 1.25, 110, 260);
+        segments.push({
+          pts: [{ x: closest.x, y: closest.y }, { x: closest.x - curDx * ext, y: closest.y - curDy * ext }],
+          color,
+          virtual: true,
+        });
+      }
     } else if (el.type === 'convex' || el.type === 'concave') {
       const hLocal = (closest.x - el.x) * closest.tx + (closest.y - el.y) * closest.ty;
       const vAxis = curDx * closest.ax + curDy * closest.ay;
       const vTan = curDx * closest.tx + curDy * closest.ty;
       const forwardSign = vAxis >= 0 ? 1 : -1;
       const absAxis = Math.max(1e-7, Math.abs(vAxis));
-      const fSigned = el.type === 'convex' ? Math.abs(el.f || 120) : -Math.abs(el.f || 120);
+      const fAbs = Math.abs(el.f || 120);
+      const fSigned = el.type === 'convex' ? fAbs : -fAbs;
       const slopeOut = vTan / absAxis - hLocal / fSigned;
       const norm = Math.hypot(forwardSign, slopeOut) || 1;
       curDx = (forwardSign * closest.ax + slopeOut * closest.tx) / norm;
       curDy = (forwardSign * closest.ay + slopeOut * closest.ty) / norm;
+      if (el.type === 'concave' || (hLocal * slopeOut > 0.015)) {
+        const crossDist = Math.abs(slopeOut) > 0.02 ? Math.abs(hLocal / slopeOut) * 1.3 : fAbs * 1.6;
+        const ext = clamp(crossDist, 105, Math.max(220, fAbs * 1.95));
+        segments.push({
+          pts: [{ x: closest.x, y: closest.y }, { x: closest.x - curDx * ext, y: closest.y - curDy * ext }],
+          color,
+          virtual: true,
+        });
+      }
     } else if (el.type === 'slab') {
       const entering = curInside !== el.id;
       const index = el.index ?? 1.5;
@@ -1115,34 +1177,71 @@ function opticsRays(opt, w, h) {
 }
 
 function renderOpticsCanvas(ctx, w, h, opt, pal) {
-  drawApparatusBench(ctx,w,h,pal,'optics');
+  drawApparatusBench(ctx, w, h, pal, 'optics');
   ctx.save();
-  ctx.strokeStyle = pal.gridMajor;
-  ctx.setLineDash([6, 6]);
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+  ctx.lineWidth = 1.1;
+  ctx.setLineDash([8, 6]);
   ctx.beginPath();
-  ctx.moveTo(0, h * 0.5);
-  ctx.lineTo(w, h * 0.5);
+  ctx.moveTo(18, h * 0.5);
+  ctx.lineTo(w - 18, h * 0.5);
   ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+  for (let tx = 100; tx < w; tx += 100) {
+    ctx.beginPath();
+    ctx.moveTo(tx, h * 0.5 - 4);
+    ctx.lineTo(tx, h * 0.5 + 4);
+    ctx.stroke();
+  }
   ctx.restore();
 
   const spots = [];
   for (const seg of opticsRays(opt, w, h)) {
-    if(seg.screenHit)spots.push({...seg.pts.at(-1),color:seg.color});
+    if (seg.screenHit && !seg.virtual) spots.push({ ...seg.pts.at(-1), color: seg.color });
+    if (seg.pts.length < 2) continue;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    const tracePath = () => {
+      ctx.beginPath();
+      seg.pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.stroke();
+    };
+    if (seg.virtual) {
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = seg.color;
+      ctx.globalAlpha = 0.16;
+      ctx.lineWidth = 4.4;
+      tracePath();
+      ctx.globalAlpha = 0.72;
+      ctx.lineWidth = 1.55;
+      tracePath();
+      ctx.restore();
+      continue;
+    }
     ctx.strokeStyle = seg.color;
-    ctx.globalAlpha = 0.25;
-    ctx.lineWidth = 6.5;
-    ctx.beginPath();
-    seg.pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    ctx.stroke();
-
-    ctx.globalAlpha = 0.95;
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    seg.pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    ctx.stroke();
+    ctx.globalAlpha = 0.24;
+    ctx.lineWidth = 7.5;
+    tracePath();
+    ctx.globalAlpha = 0.96;
+    ctx.lineWidth = 2.3;
+    tracePath();
+    ctx.strokeStyle = '#ffffff';
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 0.85;
+    tracePath();
+    ctx.globalAlpha = 0.88;
+    for (let i = 1; i < seg.pts.length; i++) {
+      const a = seg.pts[i - 1];
+      const b = seg.pts[i];
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      if (dist > 56) {
+        const mx = (a.x + b.x) * 0.5;
+        const my = (a.y + b.y) * 0.5;
+        drawCurrentChevron(ctx, mx, my, Math.atan2(b.y - a.y, b.x - a.x), seg.color, 4.2, 1.8);
+      }
+    }
     ctx.restore();
   }
 
@@ -1153,42 +1252,69 @@ function renderOpticsCanvas(ctx, w, h, opt, pal) {
     ctx.translate(el.x, el.y);
     ctx.rotate(degToRad(el.angle));
 
-    drawOpticalMount(ctx,el.type,el.halfLen,isSel);
-    if(el.type==='convex'||el.type==='concave') {
+    drawOpticalMount(ctx, el.type, el.halfLen, isSel);
+    if (el.type === 'convex' || el.type === 'concave') {
       const signedFocus = el.type === 'convex' ? el.f : -el.f;
-      drawFocalDot(ctx,-signedFocus,0,'F',pal);
-      drawFocalDot(ctx,signedFocus,0,"F'",pal);
+      drawFocalDot(ctx, -signedFocus, 0, 'F', pal);
+      drawFocalDot(ctx, signedFocus, 0, "F'", pal);
     }
-    if(el.type==='mirror_concave') {
-      const f=Math.max(40,Math.abs(el.f||110));
-      const R=2*f;
+    if (el.type === 'mirror_concave') {
+      const f = Math.max(40, Math.abs(el.f || 110));
+      const R = 2 * f;
       drawConcaveMirror(ctx, el.halfLen, R, isSel);
-      drawFocalDot(ctx,-f,0,'F',pal);
-      drawFocalDot(ctx,-R,0,'M',pal);
+      drawFocalDot(ctx, -f, 0, 'F', pal);
+      drawFocalDot(ctx, -R, 0, 'M', pal);
     }
     ctx.restore();
   });
-  for(const spot of spots) {
-    const glow=ctx.createRadialGradient(spot.x,spot.y,0,spot.x,spot.y,9);
-    glow.addColorStop(0,'#ffffff');
-    glow.addColorStop(.23,spot.color);
-    glow.addColorStop(1,`${spot.color}00`);
-    ctx.fillStyle=glow;
-    ctx.beginPath();ctx.arc(spot.x,spot.y,9,0,Math.PI*2);ctx.fill();
+  for (const spot of spots) {
+    ctx.save();
+    const outer = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, 14);
+    outer.addColorStop(0, '#ffffff');
+    outer.addColorStop(0.24, withAlpha(spot.color, 0.95));
+    outer.addColorStop(0.55, withAlpha(spot.color, 0.36));
+    outer.addColorStop(1, withAlpha(spot.color, 0));
+    ctx.fillStyle = outer;
+    ctx.beginPath();
+    ctx.arc(spot.x, spot.y, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(spot.x, spot.y, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
-
-
 }
 
 function drawFocalDot(ctx, x, y, label, pal) {
   ctx.save();
-  ctx.fillStyle = pal.accent;
+  const halo = ctx.createRadialGradient(x, y, 0, x, y, 9);
+  halo.addColorStop(0, 'rgba(45, 212, 191, 0.45)');
+  halo.addColorStop(1, 'rgba(45, 212, 191, 0)');
+  ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+  ctx.arc(x, y, 9, 0, Math.PI * 2);
   ctx.fill();
-  ctx.font = '600 10px "JetBrains Mono", monospace';
-  ctx.fillStyle = pal.textMuted;
+  ctx.strokeStyle = 'rgba(45, 212, 191, 0.65)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x - 6, y);
+  ctx.lineTo(x + 6, y);
+  ctx.moveTo(x, y - 6);
+  ctx.lineTo(x, y + 6);
+  ctx.stroke();
+  ctx.fillStyle = '#5eead4';
+  ctx.beginPath();
+  ctx.arc(x, y, 2.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.font = `700 10.5px ${pal.fontMono || '"JetBrains Mono", monospace'}`;
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(9, 14, 24, 0.88)';
+  ctx.strokeText(label, x, y - 8);
+  ctx.fillStyle = '#ccfbf1';
   ctx.fillText(label, x, y - 8);
   ctx.restore();
 }
@@ -1423,19 +1549,22 @@ function stepMechanics(m, w, h, dt) {
 }
 
 function renderMechanicsCanvas(ctx, w, h, m, pal) {
-  drawApparatusBench(ctx,w,h,pal,'mechanics');
+  drawApparatusBench(ctx, w, h, pal, 'mechanics');
+  const isDark = !pal.light;
 
-  const floorY = h - 42;
   // Ramps
   m.ramps.forEach((r) => {
     const isSel = r.id === m.selectedId;
     const rampH = r.width * Math.tan(degToRad(r.angle));
-    drawMechanicalRamp(ctx, r.x, r.y, r.width, rampH, isSel);
-    ctx.save();
-    ctx.fillStyle = pal.text;
-    ctx.font = '600 11px "JetBrains Mono", monospace';
-    ctx.fillText(`θ=${r.angle}°  μ=${r.mu.toFixed(2)}`, r.x + 12, r.y - 10);
-    ctx.restore();
+    drawMechanicalRamp(ctx, r.x, r.y, r.width, rampH, isSel, pal);
+    const badgeX = clamp(r.x + Math.min(r.width * 0.54, r.width - 54), 78, w - 78);
+    const badgeY = clamp(rampH > 46 ? r.y - 18 : r.y + 18, 22, h - 18);
+    drawPillBadge(ctx, `θ = ${r.angle}° · μ = ${r.mu.toFixed(2)}`, badgeX, badgeY, {
+      dark: isDark,
+      mono: true,
+      size: 10.5,
+      selected: isSel,
+    });
   });
 
   // Springs
@@ -1444,57 +1573,100 @@ function renderMechanicsCanvas(ctx, w, h, m, pal) {
     const att = m.blocks.find((b) => b.id === sp.attachedBlockId);
     const ex = att ? att.x : sp.x - sp.restLen;
     const ey = att ? att.y : sp.y;
-    drawSpring(ctx, sp.x, sp.y, ex, ey, isSel);
-    ctx.save();
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = '600 10.5px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(`k=${sp.k} N/m`, (sp.x + ex) * 0.5, (sp.y + ey) * 0.5 - 14);
-    ctx.restore();
+    drawSpring(ctx, sp.x, sp.y, ex, ey, isSel, pal);
+    drawPillBadge(ctx, `k = ${sp.k} N/m`, clamp((sp.x + ex) * 0.5, 58, w - 58), clamp((sp.y + ey) * 0.5 - 24, 20, h - 20), {
+      dark: isDark,
+      mono: true,
+      size: 10.5,
+      color: isDark ? '#fbbf24' : '#b45309',
+      selected: isSel,
+    });
   });
 
   // Trails & Blocks
   m.blocks.forEach((b) => {
-    if (b.trail.length > 1) {
+    const count = b.trail.length;
+    if (count > 1) {
       ctx.save();
-      ctx.strokeStyle = b.color;
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      b.trail.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-      ctx.stroke();
+      ctx.lineCap = 'round';
+      for (let i = 1; i < count; i++) {
+        const t = i / count;
+        ctx.strokeStyle = withAlpha(b.color, 0.08 + t * 0.48);
+        ctx.lineWidth = 1.1 + t * 2.4;
+        ctx.beginPath();
+        ctx.moveTo(b.trail[i - 1].x, b.trail[i - 1].y);
+        ctx.lineTo(b.trail[i].x, b.trail[i].y);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
-    drawMechanicalBlock(ctx,b.x,b.y,b.size,b.color,b.id===m.selectedId);
+    drawMechanicalBlock(ctx, b.x, b.y, b.size, b.color, b.id === m.selectedId, pal);
     ctx.save();
-    ctx.font = '700 11.5px "JetBrains Mono", monospace';
+    ctx.font = `700 11.5px ${pal.fontMono || '"JetBrains Mono", monospace'}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle='#ecf5f3';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.strokeText(`${b.mass.toFixed(1)} kg`, b.x, b.y);
+    ctx.fillStyle = '#f8fafc';
     ctx.fillText(`${b.mass.toFixed(1)} kg`, b.x, b.y);
+    ctx.restore();
 
     // Live velocity arrow
     const speed = Math.hypot(b.vx, b.vy);
-    if (speed > 0.15) {
-      drawArrow(ctx, b.x, b.y, b.x + b.vx * 14, b.y + b.vy * 14, '#38bdf8', 2.2, 8);
+    if (speed > 0.25) {
+      const vxEnd = b.x + clamp(b.vx * 14, -140, 140);
+      const vyEnd = b.y + clamp(b.vy * 14, -140, 140);
+      const vColor = isDark ? '#38bdf8' : '#0284c7';
+      drawVectorArrow(ctx, b.x, b.y, vxEnd, vyEnd, vColor, { dark: isDark, width: 2.5, headLen: 9, halo: true });
+      drawPillBadge(ctx, `v = ${speed.toFixed(1)} m/s`, clamp(vxEnd, 56, w - 56), clamp(vyEnd - 15, 20, h - 20), {
+        dark: isDark,
+        mono: true,
+        size: 10,
+        color: vColor,
+      });
     }
-    ctx.restore();
   });
 
   // Force vectors
   m.forces.forEach((f) => {
     const isSel = f.id === m.selectedId;
     const rad = degToRad(f.angle);
+    const ux = Math.cos(rad);
+    const uy = Math.sin(rad);
     const len = clamp(f.mag * 1.4, 24, 130);
-    const tx = f.x + Math.cos(rad) * len;
-    const ty = f.y + Math.sin(rad) * len;
-    drawArrow(ctx, f.x, f.y, tx, ty, isSel ? '#fde047' : '#f43f5e', isSel ? 3.5 : 2.8, 11);
-    ctx.save();
-    ctx.fillStyle = isSel ? '#fde047' : '#fb7185';
-    ctx.font = '700 11px "JetBrains Mono", monospace';
-    ctx.fillText(`F=${f.mag}N`, tx + 6, ty - 6);
-    ctx.restore();
+    const tx = f.x + ux * len;
+    const ty = f.y + uy * len;
+    const color = isSel ? (isDark ? '#fde047' : '#d97706') : (isDark ? '#fb7185' : '#e11d48');
+    drawVectorArrow(ctx, f.x, f.y, tx, ty, color, {
+      dark: isDark,
+      width: isSel ? 3.5 : 2.9,
+      headLen: 11,
+      halo: true,
+      tailDot: true,
+    });
+    if (isSel) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.7)' : 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.arc(tx, ty, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    const lx = clamp(tx + ux * 28, 48, w - 48);
+    const ly = clamp(ty + uy * 16 + (Math.abs(uy) < 0.45 ? -15 : 0), 20, h - 20);
+    drawPillBadge(ctx, `F = ${f.mag} N`, lx, ly, {
+      dark: isDark,
+      mono: true,
+      size: 10.5,
+      color,
+      selected: isSel,
+    });
   });
 }
 
@@ -1660,8 +1832,8 @@ function waveSurface(wv, w, h) {
 function renderWavesCanvas(ctx, w, h, wv, pal, dt) {
   if (wv.running) wv.t += dt;
 
-  const gw = 160;
-  const gh = Math.max(90, Math.round((gw * h) / Math.max(1, w)));
+  const gw = 200;
+  const gh = Math.max(112, Math.round((gw * h) / Math.max(1, w)));
   if (!wv.offCanvas || wv.offCanvas.width !== gw || wv.offCanvas.height !== gh) {
     wv.offCanvas = document.createElement('canvas');
     wv.offCanvas.width = gw;
@@ -1673,8 +1845,8 @@ function renderWavesCanvas(ctx, w, h, wv, pal, dt) {
   const barriers = prepareWaveBarriers(wv.barriers, wv.waveSpeed / maxFrequency);
   const geometryKey = JSON.stringify([wv.waveSpeed, wv.sources, wv.barriers]);
   const fieldKey = `${wv.t}:${geometryKey}`;
-  if (wv.imgKey!==fieldKey) {
-    wv.imgKey=fieldKey;
+  if (wv.imgKey !== fieldKey) {
+    wv.imgKey = fieldKey;
     const img = wv.offCtx.createImageData(gw, gh);
     const data = img.data;
     const sx = w / gw;
@@ -1682,49 +1854,50 @@ function renderWavesCanvas(ctx, w, h, wv, pal, dt) {
     const elevations = new Float32Array(gw * gh);
     for (let row = 0; row < gh; row++) {
       for (let col = 0; col < gw; col++) {
-        elevations[row * gw + col] = clamp(evalWaveField(wv, (col + .5) * sx, (row + .5) * sy, barriers), -1.6, 1.6);
+        elevations[row * gw + col] = clamp(evalWaveField(wv, (col + 0.5) * sx, (row + 0.5) * sy, barriers), -1.6, 1.6);
       }
     }
 
-    // Combine the modeled height with reflection from the local water slope.
+    // Combine the modeled height with specular caustic reflection from the local water slope.
     for (let row = 0; row < gh; row++) {
+      const ny = row / gh;
       for (let col = 0; col < gw; col++) {
+        const nx = col / gw;
         const index = row * gw + col;
         const height = elevations[index] / 1.6;
         const dx = elevations[index + (col < gw - 1 ? 1 : 0)] - elevations[index - (col > 0 ? 1 : 0)];
         const dy = elevations[index + (row < gh - 1 ? gw : 0)] - elevations[index - (row > 0 ? gw : 0)];
-        const reflected = Math.max(0, -dx * .52 - dy * .73);
-        const shoulder = .12 + .095 * (1 - row / gh) + .035 * (1 - col / gw);
-        const sheen = Math.min(.92, shoulder + .24 * height + reflected * .65 + reflected * reflected * .38);
-        const light = Math.max(0, sheen);
+        const reflected = Math.max(0, -dx * 0.56 - dy * 0.78);
+        const caustic = Math.pow(reflected, 2.2) * 0.58;
+        const shoulder = 0.13 + 0.085 * (1 - ny) + 0.03 * (1 - nx);
+        const light = clamp(shoulder + 0.25 * height + reflected * 0.68 + caustic, 0, 0.98);
+        const spec = Math.max(0, light - 0.68) * 1.4;
         const pixel = index * 4;
-        data[pixel] = 9 + 150 * light;
-        data[pixel + 1] = 30 + 188 * light;
-        data[pixel + 2] = 49 + 177 * light;
+        data[pixel] = Math.min(255, 7 + 128 * light + 92 * spec);
+        data[pixel + 1] = Math.min(255, 28 + 186 * light + 52 * spec);
+        data[pixel + 2] = Math.min(255, 50 + 184 * light + 36 * spec);
         data[pixel + 3] = 255;
       }
     }
     wv.offCtx.putImageData(img, 0, 0);
   }
 
-  drawApparatusBench(ctx,w,h,pal,'waves');
+  drawApparatusBench(ctx, w, h, pal, 'waves');
   ctx.save();
   ctx.beginPath();
-  ctx.rect(25,24,w-50,h-48);
+  ctx.rect(25, 24, w - 50, h - 48);
   ctx.clip();
   ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(wv.offCanvas, 0, 0, w, h);
-  ctx.restore();
-
-  ctx.save();
-  const reflection = ctx.createLinearGradient(0, 24, 0, 122);
-  reflection.addColorStop(0, '#bde4fd31');
-  reflection.addColorStop(1, '#bde4fd00');
+  const reflection = ctx.createLinearGradient(0, 24, 0, 128);
+  reflection.addColorStop(0, 'rgba(186, 230, 253, 0.20)');
+  reflection.addColorStop(1, 'rgba(186, 230, 253, 0)');
   ctx.fillStyle = reflection;
-  ctx.fillRect(25, 24, w - 50, 98);
+  ctx.fillRect(25, 24, w - 50, 104);
   ctx.restore();
 
-  drawTankFrame(ctx,21,20,w-21,h-20,true);
+  drawTankFrame(ctx, 21, 20, w - 21, h - 20, true, pal);
 
   // Draw barriers
   wv.barriers.forEach((bar) => {
@@ -1732,32 +1905,44 @@ function renderWavesCanvas(ctx, w, h, wv, pal, dt) {
     const segs = getBarrierSegments(bar);
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = '#152931';
     segs.forEach((s) => {
       ctx.beginPath();
       ctx.moveTo(s.ax, s.ay);
       ctx.lineTo(s.bx, s.by);
-      ctx.strokeStyle='#172832';ctx.lineWidth=8;ctx.stroke();
-      ctx.strokeStyle=isSel?'#edcd8d':'#819ca4';ctx.lineWidth=4;ctx.stroke();
-      ctx.strokeStyle='#e8f2ef67';ctx.lineWidth=1;ctx.stroke();
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.62)';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      ctx.strokeStyle = isSel ? '#fbbf24' : '#64748b';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = isSel ? '#fef3c7' : 'rgba(226, 232, 240, 0.68)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      for (const [ex, ey] of [[s.ax, s.ay], [s.bx, s.by]]) {
+        ctx.fillStyle = isSel ? '#fde68a' : '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
     ctx.restore();
   });
 
   wv.sources.forEach((source, index) => {
-    drawWaveActuator(ctx, source.x, source.y, source.id === wv.selectedId, `S${index + 1}`);
+    drawWaveActuator(ctx, source.x, source.y, source.id === wv.selectedId, `S${index + 1}`, wv.t * source.freq);
   });
 
   // Update & draw probe
   updateWaveProbe(wv, barriers, geometryKey);
-
-  ctx.save();
-  drawProbeTip(ctx, wv.probe.x, wv.probe.y, '#ffc98d');
-  ctx.fillStyle = '#fff0de';
-  ctx.font = '700 11px system-ui, sans-serif';
-  ctx.fillText('Dalga probu', wv.probe.x + 12, wv.probe.y - 9);
-  ctx.restore();
+  const lastVal = Number.isFinite(wv.probe.lastVal) ? wv.probe.lastVal : 0;
+  drawProbeTip(ctx, wv.probe.x, wv.probe.y, '#fbbf24');
+  drawPillBadge(
+    ctx,
+    `Prob · ${lastVal >= 0 ? '+' : ''}${lastVal.toFixed(2)}`,
+    clamp(wv.probe.x + (wv.probe.x > w - 128 ? -64 : 64), 86, w - 86),
+    clamp(wv.probe.y - 18, 42, h - 42),
+    { dark: true, mono: true, size: 10.5, color: '#fcd34d' }
+  );
 }
 
 /* ============================================================================
@@ -1841,16 +2026,125 @@ function updateFieldProbe(fd, useB) {
   return { visible, ang };
 }
 
-function renderFieldsCanvas(ctx, w, h, fd, pal) {
-  drawApparatusBench(ctx,w,h,pal,'fields');
+const fieldLinesCache = new WeakMap();
 
+function getFieldStreamlines(fd, w, h, useB) {
+  const key = `${useB ? 'B' : 'E'}:${w}x${h}:${JSON.stringify(fd.items)}`;
+  const cached = fieldLinesCache.get(fd);
+  if (cached?.key === key) return cached.lines;
+  const lines = [];
+  const dirAt = (x, y) => {
+    const f = sampleFieldsAt(fd, x, y);
+    if (!(useB ? f.validB : f.validE)) return null;
+    const fx = useB ? f.bx : f.ex;
+    const fy = useB ? f.by : f.ey;
+    const mag = Math.hypot(fx, fy);
+    if (mag < 1e-6) return null;
+    return [fx / mag, fy / mag];
+  };
+  const trace = (sx, sy, sign) => {
+    const pts = [[sx, sy]];
+    let x = sx;
+    let y = sy;
+    const ds = 9;
+    for (let i = 0; i < 68; i++) {
+      const k1 = dirAt(x, y);
+      if (!k1) break;
+      const mx = x + k1[0] * sign * ds * 0.5;
+      const my = y + k1[1] * sign * ds * 0.5;
+      const k2 = dirAt(mx, my);
+      if (!k2) break;
+      x += k2[0] * sign * ds;
+      y += k2[1] * sign * ds;
+      if (x < 10 || x > w - 10 || y < 10 || y > h - 10) {
+        pts.push([clamp(x, 10, w - 10), clamp(y, 10, h - 10)]);
+        break;
+      }
+      pts.push([x, y]);
+      if (i > 8 && Math.hypot(x - sx, y - sy) < ds * 0.9) {
+        pts.push([sx, sy]);
+        break;
+      }
+      let hitCore = false;
+      for (const it of fd.items) {
+        if ((it.type === 'charge_pos' || it.type === 'charge_neg') && !useB && Math.hypot(x - it.x, y - it.y) < 16) {
+          hitCore = true;
+          break;
+        }
+        if (it.type === 'magnet' && useB) {
+          const rad = degToRad(it.angle || 0);
+          const px = Math.cos(rad) * 34;
+          const py = Math.sin(rad) * 34;
+          if (Math.hypot(x - (it.x - px), y - (it.y - py)) < 12 || Math.hypot(x - (it.x + px), y - (it.y + py)) < 12) {
+            hitCore = true;
+            break;
+          }
+        }
+      }
+      if (hitCore) break;
+    }
+    if (pts.length > 3) lines.push(pts);
+  };
+  if (!useB) {
+    const pos = fd.items.filter(it => it.type === 'charge_pos');
+    const seeds = pos.length ? pos : fd.items.filter(it => it.type === 'charge_neg');
+    for (const it of seeds) {
+      const n = 10;
+      const sign = it.type === 'charge_pos' ? 1 : -1;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + 0.15;
+        trace(it.x + Math.cos(a) * 19, it.y + Math.sin(a) * 19, sign);
+      }
+    }
+  } else {
+    for (const it of fd.items) {
+      if (it.type === 'magnet') {
+        const rad = degToRad(it.angle || 0);
+        const nx = it.x + Math.cos(rad) * 38;
+        const ny = it.y + Math.sin(rad) * 38;
+        for (let i = -4; i <= 4; i++) {
+          const a = rad + i * 0.31;
+          trace(nx + Math.cos(a) * 11, ny + Math.sin(a) * 11, 1);
+        }
+      } else if (it.type === 'wire') {
+        for (const r of [42, 76, 114, 156]) {
+          trace(it.x + r, it.y, 1);
+        }
+      }
+    }
+  }
+  fieldLinesCache.set(fd, { key, lines });
+  return lines;
+}
+
+function renderFieldsCanvas(ctx, w, h, fd, pal) {
+  drawApparatusBench(ctx, w, h, pal, 'fields');
+  const isDark = !pal.light;
   const channels = fieldChannels(fd);
   const useB = channels.magnetic && (!channels.electric || fd.showMagnetic);
 
+  // Cached RK2 field streamlines
+  const lines = getFieldStreamlines(fd, w, h, useB);
+  if (lines.length) {
+    ctx.save();
+    ctx.strokeStyle = useB
+      ? (isDark ? 'rgba(56, 189, 248, 0.26)' : 'rgba(2, 132, 199, 0.28)')
+      : (isDark ? 'rgba(52, 211, 153, 0.26)' : 'rgba(5, 150, 105, 0.28)');
+    ctx.lineWidth = 1.35;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const pts of lines) {
+      ctx.beginPath();
+      pts.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Vector field grid
-  const step = 36;
-  for (let y = 36; y < h-26; y += step) {
-    for (let x = 36; x < w-26; x += step) {
+  const step = 38;
+  for (let y = 36; y < h - 26; y += step) {
+    for (let x = 36; x < w - 26; x += step) {
       const f = sampleFieldsAt(fd, x, y);
       if (!(useB ? f.validB : f.validE)) continue;
       const fx = useB ? f.bx : f.ex;
@@ -1860,16 +2154,17 @@ function renderFieldsCanvas(ctx, w, h, fd, pal) {
       if (mappedMag < 0.002) continue;
       const ux = fx / mag;
       const uy = fy / mag;
-      const strength = clamp(Math.log1p(mappedMag) / (useB ? 1.7 : 3.4), 0.15, 1);
+      const strength = clamp(Math.log1p(mappedMag) / (useB ? 1.7 : 3.4), 0.16, 1);
       const len = 10 + strength * 14;
+      const alpha = isDark ? 0.28 + strength * 0.66 : 0.34 + strength * 0.60;
       const color = useB
-        ? `rgba(56, 189, 248, ${0.22 + strength * 0.68})`
-        : `rgba(16, 185, 129, ${0.22 + strength * 0.68})`;
-      drawArrow(ctx, x - ux * len * 0.5, y - uy * len * 0.5, x + ux * len * 0.5, y + uy * len * 0.5, color, 1.6, 6);
+        ? (isDark ? `rgba(56, 189, 248, ${alpha})` : `rgba(2, 132, 199, ${alpha})`)
+        : (isDark ? `rgba(52, 211, 153, ${alpha})` : `rgba(4, 120, 87, ${alpha})`);
+      drawArrow(ctx, x - ux * len * 0.5, y - uy * len * 0.5, x + ux * len * 0.5, y + uy * len * 0.5, color, 1.75, 6.2);
     }
   }
 
-  fd.items.forEach(item=>drawFieldApparatus(ctx,item,item.id===fd.selectedId));
+  fd.items.forEach(item => drawFieldApparatus(ctx, item, item.id === fd.selectedId, pal));
 
   // Sample & draw compass/test probe
   const { visible, ang } = updateFieldProbe(fd, useB);
@@ -1879,25 +2174,57 @@ function renderFieldsCanvas(ctx, w, h, fd, pal) {
   drawFieldCompassFace(ctx);
 
   if (visible) {
+    ctx.save();
     ctx.rotate(ang);
-    // Red North/Forward tip
-    ctx.fillStyle = '#f43f5e';
+    ctx.fillStyle = '#ef4444';
     ctx.beginPath();
-    ctx.moveTo(16, 0); ctx.lineTo(0, -5); ctx.lineTo(0, 5);
+    ctx.moveTo(16.5, 0); ctx.lineTo(0, -4.8); ctx.lineTo(0, 0);
     ctx.closePath();
     ctx.fill();
-    // White/Blue tail
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#b91c1c';
     ctx.beginPath();
-    ctx.moveTo(-16, 0); ctx.lineTo(0, -5); ctx.lineTo(0, 5);
+    ctx.moveTo(16.5, 0); ctx.lineTo(0, 4.8); ctx.lineTo(0, 0);
     ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(-16.5, 0); ctx.lineTo(0, -4.8); ctx.lineTo(0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(-16.5, 0); ctx.lineTo(0, 4.8); ctx.lineTo(0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
-  ctx.fillStyle = '#fde047';
+  const cap = ctx.createRadialGradient(-1, -1, 0.4, 0, 0, 3.6);
+  cap.addColorStop(0, '#fef08a');
+  cap.addColorStop(0.65, '#d97706');
+  cap.addColorStop(1, '#78350f');
+  ctx.fillStyle = cap;
   ctx.beginPath();
-  ctx.arc(0, 0, 3, 0, Math.PI * 2);
+  ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, 17, Math.PI * 1.12, Math.PI * 1.56);
+  ctx.stroke();
   ctx.restore();
+
+  const valid = useB ? fd.probe.validB : fd.probe.validE;
+  const label = valid
+    ? (useB
+      ? `B = ${(fd.probe.bmag * 1000).toFixed(2)} µT · ${(fd.probe.angleDeg ?? 0).toFixed(0)}°`
+      : `E = ${fd.probe.emag.toFixed(2)} kN/C · ${(fd.probe.angleDeg ?? 0).toFixed(0)}°`)
+    : (useB ? 'B = —' : 'E = —');
+  drawPillBadge(ctx, label, clamp(fd.probe.x, 82, w - 82), clamp(fd.probe.y + 36, 26, h - 18), {
+    dark: isDark,
+    mono: true,
+    size: 10,
+    color: useB ? (isDark ? '#38bdf8' : '#0284c7') : (isDark ? '#34d399' : '#047857'),
+  });
 }
 
 /* ============================================================================
@@ -2064,66 +2391,132 @@ export function stepFluids(fl, w, h, dt, draggedBlockId) {
   return geom;
 }
 
-function renderFluidsCanvas(ctx, w, h, fl, pal, geom) {
+function renderFluidsCanvas(ctx, w, h, fl, pal, geom, time = 0) {
   const fluid = FLUID_TYPES[fl.fluidKey] || FLUID_TYPES.water;
   const { tankLeft, tankRight, tankBottom, tankTop, waterY } = geom;
+  const isDark = !pal.light;
 
-  drawApparatusBench(ctx,w,h,pal,'fluids');
+  drawApparatusBench(ctx, w, h, pal, 'fluids');
 
-  drawTankLiquid(ctx, tankLeft, waterY, tankRight, tankBottom, fluid.colorTop, fluid.colorBot, fluid.line);
+  // Faint borosilicate interior tint behind liquid
+  ctx.save();
+  const glassBg = ctx.createLinearGradient(tankLeft, tankTop, tankRight, tankBottom);
+  glassBg.addColorStop(0, isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(224, 242, 254, 0.34)');
+  glassBg.addColorStop(1, isDark ? 'rgba(15, 23, 42, 0.30)' : 'rgba(241, 245, 249, 0.16)');
+  ctx.fillStyle = glassBg;
+  ctx.fillRect(tankLeft + 2, tankTop, tankRight - tankLeft - 4, tankBottom - tankTop - 2);
+  ctx.restore();
 
-  // Blocks + Fk / G arrows
+  drawTankLiquid(ctx, tankLeft, waterY, tankRight, tankBottom, fluid.colorTop, fluid.colorBot, fluid.line, {
+    time,
+    meniscusRy: 6,
+  });
+
+  // Blocks + F_k / G arrows
   fl.blocks.forEach((b) => {
     const mat = MATERIAL_PRESETS[b.matKey] || MATERIAL_PRESETS.iron;
     const isSel = b.id === fl.selectedId;
+    const lightMat = b.matKey === 'ice' || b.matKey === 'gold';
     drawMaterialSample(ctx, b.x, b.y, b.size, b.matKey, isSel);
     ctx.save();
-    ctx.fillStyle = b.matKey === 'ice' || b.matKey === 'gold' ? '#0f172a' : '#ffffff';
-    ctx.font = '700 10.5px "JetBrains Mono", monospace';
+    ctx.font = `700 10.5px ${pal.fontMono || '"JetBrains Mono", monospace'}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(mat.name, b.x, b.y-(fl.thermal?7:0), Math.max(14,b.size-5));
-    if (fl.thermal) ctx.fillText(`${b.temp.toFixed(1)}°C`, b.x, b.y+8);
-
-    ctx.restore();
-
-    // Force arrows: Fk (upward cyan) & G (downward rose)
-    const forceScale=80/Math.max(40,b.weight,b.fk);
-    const gLen=b.weight*forceScale;
-    const fkLen=b.fk*forceScale;
-    drawArrow(ctx, b.x - 10, b.y, b.x - 10, b.y + gLen, '#f43f5e', 2.6, 8);
-    ctx.save();
-    ctx.fillStyle = '#fb7185';
-    ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.fillText(`G=${b.weight.toFixed(1)}N`, b.x - 14, b.y + gLen + 11);
-    if (fkLen > 4) {
-      drawArrow(ctx, b.x + 10, b.y, b.x + 10, b.y - fkLen, '#38bdf8', 2.6, 8);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillText(`Fk=${b.fk.toFixed(1)}N`, b.x + 14, b.y - fkLen - 5);
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = lightMat ? 'rgba(255, 255, 255, 0.72)' : 'rgba(15, 23, 42, 0.72)';
+    ctx.fillStyle = lightMat ? '#0f172a' : '#f8fafc';
+    const nameY = b.y - (fl.thermal ? 7 : 0);
+    const maxW = Math.max(14, b.size - 6);
+    ctx.strokeText(mat.name, b.x, nameY, maxW);
+    ctx.fillText(mat.name, b.x, nameY, maxW);
+    if (fl.thermal) {
+      ctx.strokeText(`${b.temp.toFixed(1)}°C`, b.x, b.y + 8, maxW);
+      ctx.fillText(`${b.temp.toFixed(1)}°C`, b.x, b.y + 8, maxW);
     }
     ctx.restore();
+
+    const forceScale = 80 / Math.max(40, b.weight, b.fk);
+    const gLen = b.weight * forceScale;
+    const fkLen = b.fk * forceScale;
+    const gColor = isDark ? '#fb7185' : '#e11d48';
+    const fkColor = isDark ? '#38bdf8' : '#0284c7';
+    drawVectorArrow(ctx, b.x - 10, b.y, b.x - 10, b.y + gLen, gColor, {
+      dark: isDark,
+      width: 2.6,
+      headLen: 9,
+      halo: true,
+    });
+    drawPillBadge(ctx, `G = ${b.weight.toFixed(1)} N`, clamp(b.x - 10, tankLeft + 46, tankRight - 46), clamp(b.y + gLen + 14, tankTop + 14, h - 16), {
+      dark: isDark,
+      mono: true,
+      size: 9.8,
+      color: gColor,
+      rich: true,
+    });
+    if (fkLen > 4) {
+      drawVectorArrow(ctx, b.x + 10, b.y, b.x + 10, b.y - fkLen, fkColor, {
+        dark: isDark,
+        width: 2.6,
+        headLen: 9,
+        halo: true,
+      });
+      drawPillBadge(ctx, `F_k = ${b.fk.toFixed(1)} N`, clamp(b.x + 10, tankLeft + 48, tankRight - 48), clamp(b.y - fkLen - 14, 22, tankBottom - 16), {
+        dark: isDark,
+        mono: true,
+        size: 9.8,
+        color: fkColor,
+        rich: true,
+      });
+    }
   });
 
-  drawTankFrame(ctx,tankLeft,tankTop,tankRight,tankBottom);
-  ctx.save();
+  drawTankFrame(ctx, tankLeft, tankTop, tankRight, tankBottom, false, pal);
 
-  const reading=pressureReading(fl,geom);
-  const probeX=tankRight-55, probeY=waterY+reading.depth*FLUID_PX_PER_M;
-  ctx.setLineDash([5,4]);
-  ctx.strokeStyle=pal.textMuted;
-  ctx.lineWidth=1.5;
+  const reading = pressureReading(fl, geom);
+  const probeX = tankRight - 55;
+  const probeY = waterY + reading.depth * FLUID_PX_PER_M;
+  ctx.save();
+  // Slender probe cable up over rim
+  ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.72)' : 'rgba(51, 65, 85, 0.72)';
+  ctx.lineWidth = 2.1;
   ctx.beginPath();
-  ctx.moveTo(probeX,waterY);
-  ctx.lineTo(probeX,probeY);
+  ctx.moveTo(probeX, probeY - 6);
+  ctx.lineTo(probeX, tankTop - 14);
+  ctx.quadraticCurveTo(probeX, tankTop - 22, probeX + 12, tankTop - 22);
+  ctx.stroke();
+  // Depth guide between surface and sensor
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = isDark ? 'rgba(253, 224, 71, 0.72)' : 'rgba(180, 83, 9, 0.78)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(probeX - 10, waterY);
+  ctx.lineTo(probeX - 10, probeY);
   ctx.stroke();
   ctx.setLineDash([]);
-  drawProbeTip(ctx, probeX, probeY, '#fecb78');
-  ctx.fillStyle = pal.text;
-  ctx.font = '600 11.5px "JetBrains Mono", monospace';
-  const volumeL=1000*fl.fluidMass/fluid.rho;
-  ctx.fillText(`${fluid.name}    ${fluid.rho} kg/m³    ${volumeL.toFixed(1)} L`, tankLeft+12,tankTop-12);
-  ctx.fillText(`${reading.depth.toFixed(3)} m  |  ${reading.value.toFixed(3)} kPa`,probeX-145,probeY-11);
+  ctx.beginPath();
+  ctx.moveTo(probeX - 14, waterY);
+  ctx.lineTo(probeX - 6, waterY);
+  ctx.moveTo(probeX - 14, probeY);
+  ctx.lineTo(probeX - 6, probeY);
+  ctx.stroke();
   ctx.restore();
+  drawProbeTip(ctx, probeX, probeY, '#fbbf24');
+
+  const volumeL = (1000 * fl.fluidMass) / fluid.rho;
+  drawPillBadge(ctx, `${fluid.name} · ${fluid.rho} kg/m³ · ${volumeL.toFixed(1)} L`, tankLeft + 4, tankTop - 16, {
+    dark: isDark,
+    mono: true,
+    size: 10.5,
+    align: 'left',
+  });
+  drawPillBadge(
+    ctx,
+    `h = ${reading.depth.toFixed(3)} m · ${reading.value.toFixed(2)} kPa`,
+    clamp(probeX - 96, tankLeft + 92, tankRight - 92),
+    clamp(probeY - 18, tankTop + 18, tankBottom - 18),
+    { dark: isDark, mono: true, size: 10, color: isDark ? '#fcd34d' : '#b45309' }
+  );
 }
 
 /* ============================================================================
@@ -2199,9 +2592,15 @@ function renderThermalCurve(canvas, fl, pal) {
 
 export function createSandboxLabController({ showToast } = {}) {
   let modalEl = null;
+  let canvas2d = null;
   let canvas = null;
   let ctx = null;
   let webgl = null;
+  let renderMode = readSavedRendererMode();
+  let webglUnavailable = false;
+  let rendererBusy = false;
+  const boundCanvases = new WeakSet();
+  const use3D = () => Boolean(webgl && renderMode === '3d');
   let orbitDrag = null;
   let dragPlaneOffset = 0;
   let paletteEl = null;
@@ -2371,6 +2770,8 @@ export function createSandboxLabController({ showToast } = {}) {
     fit.setAttribute('aria-label', `${zoomLabel} · Tüm tezgâhı sığdır`);
     modalEl.querySelector('[data-action="focus-circuit"]').hidden = activeTab !== 'circuit';
     modalEl.querySelector('[data-action="focus-circuit"]').disabled = !circuit.components.length;
+    const presetReset = modalEl.querySelector('[data-action="preset"]');
+    if (presetReset) presetReset.disabled = !modalEl.querySelector('#sbPreset')?.value;
   }
 
   function currentExperiment() {
@@ -2392,18 +2793,20 @@ export function createSandboxLabController({ showToast } = {}) {
   }
 
   function resizeCanvas() {
-    if (!canvas) return;
-    const rect = canvas.parentElement.getBoundingClientRect();
+    const host = (canvas || canvas2d)?.parentElement;
+    if (!host) return;
+    const rect = host.getBoundingClientRect();
     if (rect.width < 40 || rect.height < 40) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     viewW = Math.floor(rect.width);
     viewH = Math.floor(rect.height);
-    if (webgl) { webgl.resize(viewW, viewH); return; }
+    if (use3D()) { webgl.resize(viewW, viewH); return; }
+    if (!canvas2d) return;
     const w = Math.floor(viewW * dpr);
     const h = Math.floor(viewH * dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+    if (canvas2d.width !== w || canvas2d.height !== h) {
+      canvas2d.width = w;
+      canvas2d.height = h;
     }
   }
 
@@ -2420,7 +2823,7 @@ export function createSandboxLabController({ showToast } = {}) {
     cameraRegion = region;
     zoom = 1;
     panX = panY = 0;
-    webgl?.fit({region});
+    if (use3D()) webgl.fit({ region });
   }
 
   function focusCircuit() {
@@ -3935,46 +4338,221 @@ export function createSandboxLabController({ showToast } = {}) {
     else {samples.push(point);if(samples.length>110)samples.shift();}
     recentSamples.set(activeTab,samples);
     if(!chart?.clientWidth) return;
-    const theme=document.documentElement.dataset.theme;
-    if(activeTab==='gas') {
-      const values={
-        volume:[3,30,'Hacim (L)',v=>gasPressure(v,gas.temperature,gas.amount)],
-        temperature:[150,1000,'Sıcaklık (K)',v=>gasPressure(gas.volume,v,gas.amount)],
-        amount:[0.05,2,'Miktar (mol)',v=>gasPressure(gas.volume,gas.temperature,v)]
+    const theme = document.documentElement.dataset.theme;
+    if (activeTab === 'gas') {
+      const values = {
+        volume: [3, 30, 'Hacim (L)', v => gasPressure(v, gas.temperature, gas.amount)],
+        temperature: [150, 1000, 'Sıcaklık (K)', v => gasPressure(gas.volume, v, gas.amount)],
+        amount: [0.05, 2, 'Miktar (mol)', v => gasPressure(gas.volume, gas.temperature, v)],
       };
-      const [min,max,xLabel,curveFn]=values[gas.mode];
-      drawOscilloscope(chart,{title:'İdeal gaz modeli',xLabel,yLabel:'Basınç (kPa)',color:'#63d6db',
-        xMin:min,xMax:max,yMin:0,yMax:Math.max(curveFn(min),curveFn(max))*1.12,
-        curveFn,point:{x:gas[gas.mode],y:metric.value}},theme);
-    } else if(activeTab==='fluids') {
-      const {depth,maxDepth,density,value}=pressureReading(fluids,fluidTankGeometry(fluids,canvasW,canvasH));
-      drawOscilloscope(chart,{title:'Hidrostatik basınç',xLabel:'Yüzeyden derinlik (m)',yLabel:'Gösterge basıncı (kPa)',
-        color:'#8daafa',xMin:0,xMax:maxDepth,yMin:0,yMax:hydrostaticPressure(density,maxDepth)*1.1,
-        curveFn:d=>hydrostaticPressure(density,d),point:{x:depth,y:value}},theme);
-    } else if (activeTab === 'circuit' && selectedPreset === 'ohm'
-      && circuit.components.find(part => part.id === circuit.selectedCompId)?.type === 'resistor'
-      && circuit.solution.compResults.get(circuit.selectedCompId)?.dv != null) {
-      const resistor = circuit.components.find(part => part.id === circuit.selectedCompId);
-      const reading = circuit.solution.compResults.get(resistor.id);
-      const resistance = componentResistance(resistor);
-      const extent = Math.max(24, Math.abs(reading.dv) * 1.08);
-      drawOscilloscope(chart, { title:'Direnç için Ohm yasası', xLabel:'Gerilim Va − Vb (V)', yLabel:'Dal akımı (A)',
-        color:'#63d6db', xMin:-extent, xMax:extent, yMin:-extent / resistance, yMax:extent / resistance,
-        curveFn:voltage => voltage / resistance, point:{ x:-reading.dv, y:reading.i } }, theme);
-    } else if(activeTab==='waves') {
-      const series=waves.probe.history;
-      const left=series[0]?.t ?? waves.t;
-      const extent=Math.max(0.05,Math.abs(metric.value),waves.probe.intensity)*1.15;
-      drawOscilloscope(chart,{title:'Prob genliği',xLabel:'Deney süresi (s)',yLabel:'Bağıl genlik',color:'#63d6db',
-        xMin:left,xMax:Math.max(left+1,waves.t),yMin:-extent,yMax:extent,
-        series,point:{x:waves.t,y:metric.value}},theme);
+      const [min, max, xLabel, curveFn] = values[gas.mode];
+      drawOscilloscope(chart, {
+        title: 'İdeal gaz modeli', xLabel, yLabel: 'Basınç (kPa)', color: '#63d6db',
+        xMin: min, xMax: max, yMin: 0, yMax: Math.max(curveFn(min), curveFn(max)) * 1.12,
+        curveFn, point: { x: gas[gas.mode], y: metric.value },
+      }, theme);
+    } else if (activeTab === 'fluids') {
+      const { depth, maxDepth, density, value } = pressureReading(fluids, fluidTankGeometry(fluids, canvasW, canvasH));
+      drawOscilloscope(chart, {
+        title: 'Hidrostatik basınç', xLabel: 'Yüzeyden derinlik (m)', yLabel: 'Gösterge basıncı (kPa)',
+        color: '#8daafa', xMin: 0, xMax: maxDepth, yMin: 0, yMax: hydrostaticPressure(density, maxDepth) * 1.1,
+        curveFn: d => hydrostaticPressure(density, d), point: { x: depth, y: value },
+      }, theme);
+    } else if (activeTab === 'circuit') {
+      const sel = circuit.components.find(part => part.id === circuit.selectedCompId);
+      const reading = sel ? circuit.solution.compResults.get(sel.id) : null;
+      if (sel && sel.type === 'thermistor' && (!reading || reading.invalid || Math.abs(reading.dv) < 0.05)) {
+        const rFn = (t) => componentResistance({ ...sel, temp: t });
+        drawOscilloscope(chart, {
+          title: 'NTC Direnç – Sıcaklık', xLabel: 'Sıcaklık (°C)', yLabel: 'Direnç (Ω)', color: '#fb923c',
+          xMin: -10, xMax: 100, yMin: 0, yMax: Math.max(10, rFn(-10) * 1.08),
+          curveFn: rFn, point: { x: sel.temp ?? 25, y: componentResistance(sel) },
+        }, theme);
+      } else if (sel && sel.type === 'ldr' && (!reading || reading.invalid || Math.abs(reading.dv) < 0.05)) {
+        const rFn = (l) => componentResistance({ ...sel, light: l });
+        drawOscilloscope(chart, {
+          title: 'LDR Direnç – Işık', xLabel: 'Işık şiddeti (%)', yLabel: 'Direnç (Ω)', color: '#facc15',
+          xMin: 0, xMax: 100, yMin: 0, yMax: Math.max(10, rFn(0) * 1.08),
+          curveFn: rFn, point: { x: sel.light ?? 60, y: componentResistance(sel) },
+        }, theme);
+      } else if (sel && ['resistor', 'bulb', 'thermistor', 'ldr'].includes(sel.type) && reading && !reading.invalid) {
+        const resistance = Math.max(0.01, componentResistance(sel));
+        const extent = Math.max(12, Math.abs(reading.dv) * 1.15);
+        drawOscilloscope(chart, {
+          title: `${toolName(sel.type)} I–V Karakteristiği`, xLabel: 'Gerilim (V)', yLabel: 'Akım (A)', color: '#63d6db',
+          xMin: -extent, xMax: extent, yMin: -extent / resistance, yMax: extent / resistance,
+          curveFn: v => v / resistance, point: { x: -reading.dv, y: reading.i },
+        }, theme);
+      } else {
+        const ys = samples.map(x => x.value);
+        const min = Math.min(...ys), max = Math.max(...ys);
+        const pad = Math.max((max - min) * 0.17, 0.02 * Math.max(1, Math.abs(max)));
+        drawOscilloscope(chart, {
+          title: metric.label, xLabel: 'Deney süresi (s)', yLabel: metric.unit, color: '#63d6db',
+          xMin: samples[0].t, xMax: Math.max(samples[0].t + 1, time), yMin: min - pad, yMax: max + pad,
+          series: samples.map(p => ({ t: p.t, y: p.value })), point: { x: time, y: metric.value },
+        }, theme);
+      }
+    } else if (activeTab === 'waves') {
+      const series = waves.probe.history;
+      const left = series[0]?.t ?? waves.t;
+      const extent = Math.max(0.05, Math.abs(metric.value), waves.probe.intensity) * 1.15;
+      drawOscilloscope(chart, {
+        title: 'Prob genliği', xLabel: 'Deney süresi (s)', yLabel: 'Bağıl genlik', color: '#63d6db',
+        xMin: left, xMax: Math.max(left + 1, waves.t), yMin: -extent, yMax: extent,
+        series, point: { x: waves.t, y: metric.value },
+      }, theme);
+    } else if (activeTab === 'mechanics') {
+      const b = mechanics.blocks.find(x => x.id === mechanics.selectedId) || mechanics.blocks[0];
+      const sp = mechanics.springs.find(s => s.id === mechanics.selectedId)
+        || (b && mechanics.springs.find(s => s.attachedBlockId === b.id));
+      if (samples.length > 2) {
+        const ys = samples.map(x => x.value);
+        const min = Math.min(...ys), max = Math.max(...ys);
+        const pad = Math.max((max - min) * 0.18, 0.25);
+        drawOscilloscope(chart, {
+          title: 'Sürat – Zaman', xLabel: 'Deney süresi (s)', yLabel: 'Sürat (m/s)', color: '#38bdf8',
+          xMin: samples[0].t, xMax: Math.max(samples[0].t + 1, time), yMin: Math.max(0, min - pad), yMax: max + pad,
+          series: samples.map(p => ({ t: p.t, y: p.value })), point: { x: time, y: metric.value },
+        }, theme);
+      } else if (sp && mechanics.selectedId === sp.id) {
+        const maxX = 1.5;
+        drawOscilloscope(chart, {
+          title: 'Hooke Yasası (F = k·x)', xLabel: 'Uzama (m)', yLabel: 'Yay kuvveti (N)', color: '#fbbf24',
+          xMin: 0, xMax: maxX, yMin: 0, yMax: sp.k * maxX * 1.08,
+          curveFn: x => sp.k * x,
+        }, theme);
+      } else if (b) {
+        const vCur = Math.hypot(b.vx, b.vy);
+        const vMax = Math.max(12, vCur * 1.25);
+        const ekFn = v => 0.5 * b.mass * v * v;
+        drawOscilloscope(chart, {
+          title: 'Kinetik Enerji (E_k = ½mv²)', xLabel: 'Sürat (m/s)', yLabel: 'Enerji (J)', color: '#34d399',
+          xMin: 0, xMax: vMax, yMin: 0, yMax: Math.max(10, ekFn(vMax) * 1.08),
+          curveFn: ekFn, point: { x: vCur, y: ekFn(vCur) },
+        }, theme);
+      }
+    } else if (activeTab === 'optics') {
+      const el = optics.elements.find(e => e.id === optics.selectedId)
+        || optics.elements.find(e => ['convex', 'concave', 'mirror_concave'].includes(e.type));
+      if (el && ['convex', 'concave', 'mirror_concave'].includes(el.type)) {
+        const fM = (el.type === 'concave' ? -Math.abs(el.f || 120) : Math.abs(el.f || 125)) / OPTICS_PIXELS_PER_METER;
+        const src = optics.elements.find(e => ['laser', 'laser3', 'white'].includes(e.type));
+        const doM = src ? clamp(Math.abs(el.x - src.x) / OPTICS_PIXELS_PER_METER, 0.25, 4.5) : null;
+        const diFn = d => {
+          const denom = d - fM;
+          if (Math.abs(denom) < 0.08) return clamp((fM * d) / (denom >= 0 ? 0.08 : -0.08), -6, 6);
+          return clamp((fM * d) / denom, -6, 6);
+        };
+        drawOscilloscope(chart, {
+          title: el.type === 'mirror_concave' ? 'Çukur Ayna (d_i – d_o)' : 'İnce Mercek (d_i – d_o)',
+          xLabel: 'Cisim uzaklığı d_o (m)', yLabel: 'Görüntü d_i (m)', color: '#f472b6',
+          xMin: 0.25, xMax: 4.5, yMin: -6, yMax: 6,
+          curveFn: diFn,
+          point: doM != null ? { x: doM, y: diFn(doM) } : null,
+        }, theme);
+      } else {
+        const ys = samples.map(x => x.value);
+        const min = Math.min(...ys), max = Math.max(...ys);
+        const pad = Math.max((max - min) * 0.17, 1);
+        drawOscilloscope(chart, {
+          title: metric.label, xLabel: 'Deney süresi (s)', yLabel: metric.unit, color: '#f472b6',
+          xMin: samples[0].t, xMax: Math.max(samples[0].t + 1, time), yMin: min - pad, yMax: max + pad,
+          series: samples.map(p => ({ t: p.t, y: p.value })), point: { x: time, y: metric.value },
+        }, theme);
+      }
+    } else if (activeTab === 'fields') {
+      const { electric, magnetic } = fieldChannels(fields);
+      const useB = magnetic && (fields.showMagnetic || !electric);
+      const target = fields.items.find(it => it.id === fields.selectedId)
+        || fields.items.find(it => (useB ? (it.type === 'wire' || it.type === 'magnet') : (it.type === 'charge_pos' || it.type === 'charge_neg')));
+      if (target) {
+        const distM = clamp(Math.hypot(fields.probe.x - target.x, fields.probe.y - target.y) / PIXELS_PER_METER, 0.35, 8);
+        if (useB) {
+          const refI = Math.abs(target.current ?? 8);
+          const bFn = r => (0.2 * Math.max(1, refI)) / Math.max(0.35, r);
+          drawOscilloscope(chart, {
+            title: 'Manyetik Alan – Uzaklık', xLabel: 'Uzaklık r (m)', yLabel: 'B (µT)', color: '#38bdf8',
+            xMin: 0.35, xMax: 8, yMin: 0, yMax: Math.max(2, bFn(0.35) * 1.08),
+            curveFn: bFn, point: { x: distM, y: fields.probe.bmag * 1000 },
+          }, theme);
+        } else {
+          const refQ = Math.abs(target.q ?? 5);
+          const eFn = r => (8.99 * Math.max(1, refQ)) / (r * r);
+          drawOscilloscope(chart, {
+            title: 'Elektrik Alan – Uzaklık', xLabel: 'Uzaklık r (m)', yLabel: 'E (kN/C)', color: '#34d399',
+            xMin: 0.4, xMax: 8, yMin: 0, yMax: Math.max(5, eFn(0.4) * 1.05),
+            curveFn: eFn, point: { x: distM, y: fields.probe.emag },
+          }, theme);
+        }
+      }
+    } else if (activeTab === 'heat') {
+      if (samples.length > 2) {
+        const ys = samples.map(x => x.value);
+        const min = Math.min(...ys), max = Math.max(...ys);
+        const pad = Math.max((max - min) * 0.18, 2);
+        drawOscilloscope(chart, {
+          title: `${metric.label} – Zaman`, xLabel: 'Deney süresi (s)', yLabel: metric.unit, color: '#fb923c',
+          xMin: samples[0].t, xMax: Math.max(samples[0].t + 1, time), yMin: min - pad, yMax: max + pad,
+          series: samples.map(p => ({ t: p.t, y: p.value })), point: { x: time, y: metric.value },
+        }, theme);
+      } else {
+        const tStart = heat.waterTemp ?? 22;
+        const tEnv = heat.roomTemp ?? 22;
+        const coolFn = t => tEnv + (tStart - tEnv) * Math.exp(-0.04 * t);
+        const heatFn = t => Math.min(100, tStart + t * 0.85);
+        const isCooling = heat.mode === 'cooling';
+        const fn = isCooling ? coolFn : heatFn;
+        drawOscilloscope(chart, {
+          title: isCooling ? 'Soğuma Eğrisi T(t)' : 'Isınma Eğrisi T(t)',
+          xLabel: 'Süre (s)', yLabel: 'Sıcaklık (°C)', color: '#fb923c',
+          xMin: 0, xMax: 90, yMin: 0, yMax: 105,
+          curveFn: fn, point: { x: clamp(heat.t, 0, 90), y: metric.value },
+        }, theme);
+      }
+    } else if (activeTab === 'quantum') {
+      const furnace = quantum.elements.find(e => e.id === quantum.selectedId && e.type === 'furnace')
+        || quantum.elements.find(e => e.type === 'furnace');
+      if (furnace && (!quantum.selectedId || quantum.elements.find(e => e.id === quantum.selectedId)?.type === 'furnace')) {
+        const T = furnace.temperature || 4400;
+        const { peakNm } = blackbodyReading(T);
+        const planck = (nm) => {
+          const l = Math.max(150, nm) * 1e-9;
+          const c2 = 0.014388;
+          return 1 / (Math.pow(l, 5) * (Math.exp(Math.min(70, c2 / (l * T))) - 1));
+        };
+        const pMax = planck(peakNm) || 1;
+        drawOscilloscope(chart, {
+          title: `Planck Işıma Tayfı (${T} K)`, xLabel: 'Dalga boyu (nm)', yLabel: 'Bağıl şiddet (%)', color: '#f59e0b',
+          xMin: 250, xMax: 2000, yMin: 0, yMax: 112,
+          curveFn: nm => (planck(nm) / pMax) * 100,
+          point: { x: clamp(peakNm, 250, 2000), y: 100 },
+        }, theme);
+      } else {
+        const tube = quantum.elements.find(e => e.id === quantum.selectedId && e.type === 'tube')
+          || quantum.elements.find(e => e.type === 'tube');
+        const src = quantum.elements.find(e => e.type === 'source');
+        const cathode = CATHODES[tube?.metal || 'sodium'] || CATHODES.sodium;
+        const phi = cathode.workFn ?? 2.28;
+        const hEvHz = 4.1357e-3;
+        const ekFn = fThz => Math.max(0, hEvHz * fThz - phi);
+        const curF = src ? (299792.458 / Math.max(180, src.wavelength || 400)) : 750;
+        drawOscilloscope(chart, {
+          title: `Fotoelektrik (${cathode.name} · Φ=${phi.toFixed(2)} eV)`,
+          xLabel: 'Frekans (THz)', yLabel: 'E_k,max (eV)', color: '#a78bfa',
+          xMin: 300, xMax: 1500, yMin: 0, yMax: Math.max(3, ekFn(1500) * 1.1),
+          curveFn: ekFn, point: { x: clamp(curF, 300, 1500), y: ekFn(curF) },
+        }, theme);
+      }
     } else {
-      const ys=samples.map(x=>x.value);
-      const min=Math.min(...ys),max=Math.max(...ys);
-      const pad=Math.max((max-min)*0.17,0.02*Math.max(1,Math.abs(max)));
-      drawOscilloscope(chart,{title:metric.label,xLabel:'Deney süresi (s)',yLabel:metric.unit,color:'#63d6db',
-        xMin:samples[0].t,xMax:Math.max(samples[0].t+1,time),yMin:min-pad,yMax:max+pad,
-        series:samples.map(p=>({t:p.t,y:p.value})),point:{x:time,y:metric.value}},theme);
+      const ys = samples.map(x => x.value);
+      const min = Math.min(...ys), max = Math.max(...ys);
+      const pad = Math.max((max - min) * 0.17, 0.02 * Math.max(1, Math.abs(max)));
+      drawOscilloscope(chart, {
+        title: metric.label, xLabel: 'Deney süresi (s)', yLabel: metric.unit, color: '#63d6db',
+        xMin: samples[0].t, xMax: Math.max(samples[0].t + 1, time), yMin: min - pad, yMax: max + pad,
+        series: samples.map(p => ({ t: p.t, y: p.value })), point: { x: time, y: metric.value },
+      }, theme);
     }
   }
 
@@ -4047,10 +4625,10 @@ export function createSandboxLabController({ showToast } = {}) {
       }
     }
     if(name==='record') return recordPoint();
-    if(name==='zoom-in'||name==='zoom-out') {
-      const factor = name==='zoom-in' ? 1.27 : 1/1.27;
-      const nextZoom=clamp(zoom*factor,0.65,3.5);
-      if (webgl && nextZoom !== zoom) webgl.zoomBy(zoom/nextZoom);
+    if (name === 'zoom-in' || name === 'zoom-out') {
+      const factor = name === 'zoom-in' ? 1.27 : 1 / 1.27;
+      const nextZoom = clamp(zoom * factor, 0.65, 3.5);
+      if (use3D() && nextZoom !== zoom) webgl.zoomBy(zoom / nextZoom);
       zoom = nextZoom;
     }
     if(name==='fit') resetCamera();
@@ -4085,7 +4663,10 @@ export function createSandboxLabController({ showToast } = {}) {
     }
     if(name==='export') download(JSON.stringify(exportFile(),null,2),`serbest-lab-${activeTab}.json`,'application/json');
     if(name==='import') modalEl.querySelector('#sbImport').click();
-    if(name==='image') canvas.toBlob(blob=>{if(blob)download(blob,`serbest-lab-${activeTab}.png`,'image/png');});
+    if (name === 'image') {
+      if (use3D()) webgl.render(() => draw3D(0, activeTab === 'fluids' ? stepFluids(fluids, canvasW, canvasH, 0) : undefined));
+      canvas.toBlob(blob => { if (blob) download(blob, `serbest-lab-${activeTab}.png`, 'image/png'); });
+    }
     if(name==='csv') {
       const readings=records.get(activeTab)||[];
       if(!readings.length){toast('Önce ölçüm kaydet.');return;}
@@ -4100,15 +4681,15 @@ export function createSandboxLabController({ showToast } = {}) {
 
   function getCanvasPos(ev, offset = dragPlaneOffset) {
     const rect = canvas.getBoundingClientRect();
-    if (webgl) {
+    if (use3D()) {
       return webgl.pointAt(ev.clientX, ev.clientY, rect, offset) || { x: canvasW / 2, y: canvasH / 2 };
     }
-    const v=viewTransform();
-    return { x: (ev.clientX - rect.left - v.x)/v.scale, y: (ev.clientY - rect.top - v.y)/v.scale };
+    const v = viewTransform();
+    return { x: (ev.clientX - rect.left - v.x) / v.scale, y: (ev.clientY - rect.top - v.y) / v.scale };
   }
 
   function activeHitScale() {
-    return Math.max(0.15, webgl ? webgl.scale() : viewTransform().scale);
+    return Math.max(0.15, use3D() ? webgl.scale() : viewTransform().scale);
   }
 
   function findCircuitPinAt(x, y, touch = false) {
@@ -4170,17 +4751,18 @@ export function createSandboxLabController({ showToast } = {}) {
     orbitDrag = null;
     dragPlaneOffset = 0;
 
-    if (webgl && (panMode || ev.button === 1 || ev.button === 2)) {
+    const is3D = use3D();
+    if (is3D && (panMode || ev.button === 1 || ev.button === 2)) {
       orbitDrag = { x: ev.clientX, y: ev.clientY, mode: (panMode || ev.button === 1) ? 'pan' : 'orbit', moved: false };
       return;
     }
 
     const rect = canvas.getBoundingClientRect();
-    const hit = webgl ? webgl.pick(ev.clientX, ev.clientY, rect) : null;
-    const wirePick3D = webgl && activeTab === 'circuit' && !hit && !rulerMode && !circuit.wireStart && !circuit.wireMode && !circuit.cutMode
+    const hit = is3D ? webgl.pick(ev.clientX, ev.clientY, rect) : null;
+    const wirePick3D = is3D && activeTab === 'circuit' && !hit && !rulerMode && !circuit.wireStart && !circuit.wireMode && !circuit.cutMode
       ? findCircuitWireAt(getCanvasPos(ev, 8), ev.pointerType !== 'mouse')
       : null;
-    if (webgl && !hit && wirePick3D == null && !rulerMode && !(activeTab === 'circuit' && (circuit.wireStart || circuit.wireMode || circuit.cutMode))) {
+    if (is3D && !hit && wirePick3D == null && !rulerMode && !(activeTab === 'circuit' && (circuit.wireStart || circuit.wireMode || circuit.cutMode))) {
       orbitDrag = { x: ev.clientX, y: ev.clientY, mode: 'orbit', moved: false };
       return;
     }
@@ -4188,15 +4770,15 @@ export function createSandboxLabController({ showToast } = {}) {
     const pos = hit ? { ...hit.logical } : getCanvasPos(ev, dragPlaneOffset);
     const dragPos = hit ? { ...hit.projected } : pos;
 
-    dragStart=snapshot();
-    if (panMode || ev.button===1) {
-      drag={tab:'pan',x:ev.clientX,y:ev.clientY,panX,panY};
+    dragStart = snapshot();
+    if (panMode || ev.button === 1) {
+      drag = { tab: 'pan', x: ev.clientX, y: ev.clientY, panX, panY };
       return;
     }
     if (rulerMode) {
-      const rPos = webgl ? getCanvasPos(ev, 10) : pos;
-      ruler={x:rPos.x,y:rPos.y,endX:rPos.x,endY:rPos.y};
-      drag={tab:'ruler'};
+      const rPos = is3D ? getCanvasPos(ev, 10) : pos;
+      ruler = { x: rPos.x, y: rPos.y, endX: rPos.x, endY: rPos.y };
+      drag = { tab: 'ruler' };
       return;
     }
     if (activeTab==='gas') {
@@ -4411,7 +4993,7 @@ export function createSandboxLabController({ showToast } = {}) {
 
   function onPointerMove(ev) {
     if (!ev.isPrimary) return;
-    if (orbitDrag && webgl) {
+    if (orbitDrag && use3D()) {
       const dx = ev.clientX - orbitDrag.x;
       const dy = ev.clientY - orbitDrag.y;
       if (Math.hypot(dx, dy) > 2) orbitDrag.moved = true;
@@ -4573,7 +5155,7 @@ export function createSandboxLabController({ showToast } = {}) {
       circuit.phase = (circuit.phase + dt * 60) % 10000;
       renderCircuit3D(v,circuit,{routes:circuitRoutes(circuit),pinPosition:getCompPinPos,resistance:componentResistance});
     } else if (activeTab === 'optics') {
-      renderOptics3D(v,optics,{rays:opticsRays(optics,canvasW,canvasH)});
+      renderOptics3D(v,optics,{rays:opticsRays(optics,canvasW,canvasH).filter(seg => !seg.virtual)});
     } else if (activeTab === 'mechanics') {
       renderMechanics3D(v,mechanics,{floorY:canvasH-42});
     } else if (activeTab === 'waves') {
@@ -4623,7 +5205,7 @@ export function createSandboxLabController({ showToast } = {}) {
     const dt=tick?1/60:paused?0:elapsed*speed;
     tick=false;
     if(dt) clocks.set(activeTab,(clocks.get(activeTab)||0)+dt);
-    const pal=BENCH_PALETTE;
+    const pal = getSandbox2DPalette();
     const v=viewTransform();
     let geom;
     if (activeTab === 'mechanics') {
@@ -4645,39 +5227,83 @@ export function createSandboxLabController({ showToast } = {}) {
     } else if (activeTab === 'heat') heat.t += dt;
     else if (activeTab === 'gas') gas.t += dt;
     else if (activeTab === 'quantum') quantum.t += dt;
-    if (webgl) webgl.render(() => draw3D(dt, geom));
-    else {
-      ctx.setTransform(dpr,0,0,dpr,0,0);
-      ctx.clearRect(0,0,viewW,viewH);
-      ctx.translate(v.x,v.y);
-      ctx.scale(v.scale,v.scale);
+    if (use3D()) webgl.render(() => draw3D(dt, geom));
+    else if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawViewportBackdrop(ctx, viewW, viewH, pal, v, activeTab);
       ctx.save();
-      ctx.beginPath();ctx.rect(0,0,v.w,v.h);ctx.clip();
-      if(activeTab==='circuit') renderCircuitCanvas(ctx,canvasW,canvasH,circuit,pal,dt,v.scale);
-      else if(activeTab==='optics') renderOpticsCanvas(ctx,canvasW,canvasH,optics,pal);
-      else if(activeTab==='mechanics') {
-        renderMechanicsCanvas(ctx,canvasW,canvasH,mechanics,pal);
-      } else if(activeTab==='waves') {
-        waves.running=dt>0;
-        renderWavesCanvas(ctx,canvasW,canvasH,waves,pal,dt);
-      } else if(activeTab==='fields') renderFieldsCanvas(ctx,canvasW,canvasH,fields,pal);
-      else if(activeTab==='fluids') {
-        renderFluidsCanvas(ctx,canvasW,canvasH,fluids,pal,geom);
-      } else if(activeTab==='heat') {
-        renderHeatCanvas(ctx,v.w,v.h,heat,pal,dt);
-      } else if(activeTab==='gas') {
-        renderGas(ctx,canvasW,canvasH,gas,pal);
-      } else if(activeTab==='quantum') {
-        renderQuantum(ctx,canvasW,canvasH,quantum,pal);
+      ctx.translate(v.x, v.y);
+      ctx.scale(v.scale, v.scale);
+      if (activeTab === 'circuit') renderCircuitCanvas(ctx, canvasW, canvasH, circuit, pal, dt, v.scale);
+      else if (activeTab === 'optics') renderOpticsCanvas(ctx, canvasW, canvasH, optics, pal);
+      else if (activeTab === 'mechanics') {
+        renderMechanicsCanvas(ctx, canvasW, canvasH, mechanics, pal);
+      } else if (activeTab === 'waves') {
+        waves.running = dt > 0;
+        renderWavesCanvas(ctx, canvasW, canvasH, waves, pal, dt);
+      } else if (activeTab === 'fields') renderFieldsCanvas(ctx, canvasW, canvasH, fields, pal);
+      else if (activeTab === 'fluids') {
+        renderFluidsCanvas(ctx, canvasW, canvasH, fluids, pal, geom, clocks.get('fluids') || 0);
+      } else if (activeTab === 'heat') {
+        renderHeatCanvas(ctx, v.w, v.h, heat, pal, dt);
+      } else if (activeTab === 'gas') {
+        renderGas(ctx, canvasW, canvasH, gas, pal);
+      } else if (activeTab === 'quantum') {
+        renderQuantum(ctx, canvasW, canvasH, quantum, pal);
       }
-      if(ruler) {
-        const d=Math.hypot(ruler.endX-ruler.x,ruler.endY-ruler.y);
-        drawArrow(ctx,ruler.x,ruler.y,ruler.endX,ruler.endY,'#fcd381',2/v.scale,8/v.scale);
-        ctx.font=`700 ${13/v.scale}px system-ui`;
-        ctx.fillStyle=pal.text;
-        ctx.textAlign='center';
-        const unitScale = activeTab === 'optics' ? OPTICS_PIXELS_PER_METER : ['mechanics','waves','fields'].includes(activeTab) ? PIXELS_PER_METER : null;
-        ctx.fillText(unitScale ? `${(d/unitScale).toFixed(2)} m` : `${d.toFixed(1)} px`,(ruler.x+ruler.endX)/2,(ruler.y+ruler.endY)/2-8/v.scale);
+      if (ruler) {
+        const dx = ruler.endX - ruler.x;
+        const dy = ruler.endY - ruler.y;
+        const d = Math.hypot(dx, dy);
+        const inv = 1 / Math.max(0.35, v.scale);
+        const angle = Math.atan2(dy, dx);
+        const barH = 18 * inv;
+        ctx.save();
+        ctx.translate(ruler.x, ruler.y);
+        ctx.rotate(angle);
+        if (d > 4) {
+          ctx.fillStyle = pal.light ? 'rgba(255, 251, 235, 0.84)' : 'rgba(15, 23, 42, 0.78)';
+          ctx.strokeStyle = pal.light ? 'rgba(217, 119, 6, 0.85)' : 'rgba(251, 191, 36, 0.85)';
+          ctx.lineWidth = 1.2 * inv;
+          ctx.beginPath();
+          ctx.roundRect(0, -barH * 0.5, d, barH, 4 * inv);
+          ctx.fill();
+          ctx.stroke();
+          const divisions = Math.max(5, Math.min(40, Math.round(d / (10 * inv))));
+          ctx.strokeStyle = pal.light ? 'rgba(146, 64, 14, 0.75)' : 'rgba(253, 224, 71, 0.72)';
+          ctx.lineWidth = 0.95 * inv;
+          for (let i = 1; i < divisions; i++) {
+            const tx = (d * i) / divisions;
+            const tickLen = (i % 5 === 0 ? 0.48 : 0.26) * barH;
+            ctx.beginPath();
+            ctx.moveTo(tx, -barH * 0.5);
+            ctx.lineTo(tx, -barH * 0.5 + tickLen);
+            ctx.stroke();
+          }
+        }
+        for (const px of [0, d]) {
+          ctx.fillStyle = '#f59e0b';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.4 * inv;
+          ctx.beginPath();
+          ctx.arc(px, 0, 4 * inv, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+        const unitScale = activeTab === 'optics' ? OPTICS_PIXELS_PER_METER : ['mechanics', 'waves', 'fields'].includes(activeTab) ? PIXELS_PER_METER : null;
+        const readout = unitScale ? `${(d / unitScale).toFixed(2)} m` : `${d.toFixed(1)} px`;
+        ctx.save();
+        ctx.translate((ruler.x + ruler.endX) * 0.5, (ruler.y + ruler.endY) * 0.5 - 20 * inv);
+        ctx.scale(inv, inv);
+        drawPillBadge(ctx, readout, 0, 0, {
+          dark: !pal.light,
+          mono: true,
+          size: 11.5,
+          color: pal.light ? '#b45309' : '#fcd34d',
+          selected: true,
+        });
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -4695,7 +5321,7 @@ export function createSandboxLabController({ showToast } = {}) {
     const alias = tabId === 'vectors' ? 'mechanics' : tabId;
     const valid = BENCH_TABS.some((t) => t.id === alias) ? alias : 'circuit';
     activeTab = valid;
-    webgl?.setBench(valid);
+    if (use3D()) webgl.setBench(valid);
     orbitDrag = null;
     lastInspectorTick = -Infinity;
     modalEl.dataset.bench = valid;
@@ -4758,7 +5384,10 @@ export function createSandboxLabController({ showToast } = {}) {
             </div>
             <div class="sb-brand-copy">
               <h2 class="sb-title" id="sbHeading">Serbest Lab</h2>
-              <span class="sb-engine-pill" id="sbRendererBadge">3B</span>
+              <div class="sb-renderer-switch" id="sbRendererBadge" role="group" aria-label="Görünüm modu">
+                <button type="button" class="sb-renderer-btn" data-renderer-mode="2d" aria-pressed="false" title="2 boyutlu yüksek çözünürlüklü tezgâh">2B</button>
+                <button type="button" class="sb-renderer-btn is-active" data-renderer-mode="3d" aria-pressed="true" title="3 boyutlu tezgâh">3B</button>
+              </div>
             </div>
           </div>
           <div class="sb-bench-nav">
@@ -4768,7 +5397,7 @@ export function createSandboxLabController({ showToast } = {}) {
           <div class="sb-header-actions">
             <div class="sb-preset">
               <select id="sbPreset" aria-label="Hazır düzenek"></select>
-              <button type="button" data-action="preset" class="sb-btn sb-btn-accent-soft" aria-label="Düzeneği kur">Kur</button>
+              <button type="button" data-action="preset" class="sb-btn" aria-label="Seçili düzeneği sıfırla" title="Seçili düzeneği sıfırla">Sıfırla</button>
             </div>
             <details class="sb-files">
               <summary>Dosya</summary>
@@ -4884,21 +5513,21 @@ export function createSandboxLabController({ showToast } = {}) {
     `;
 
     document.body.appendChild(modalEl);
-    canvas = modalEl.querySelector('#sbCanvas');
-    webgl = createSandbox3D(canvas.parentElement);
-    modalEl.dataset.renderer = webgl ? '3d' : '2d';
-    const rBadge = modalEl.querySelector('#sbRendererBadge');
-    if (rBadge) rBadge.textContent = webgl ? '3B' : '2B';
-    if (webgl) {
-      canvas.hidden = true;
-      canvas.removeAttribute('id');
-      canvas = webgl.canvas;
-      canvas.id = 'sbCanvas';
-    } else {
-      ctx = canvas.getContext('2d');
-      const note = modalEl.querySelector('.sb-renderer-note');
-      if (note) note.hidden = false;
+    canvas2d = modalEl.querySelector('#sbCanvas');
+    ctx = canvas2d.getContext('2d');
+    if (renderMode === '3d' && !webglUnavailable && getThree()) {
+      webgl = createSandbox3D(canvas2d.parentElement);
+      if (!webgl) {
+        webglUnavailable = true;
+        renderMode = '2d';
+      }
     }
+    applyRendererCanvas();
+    modalEl.querySelector('#sbRendererBadge').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-renderer-mode]');
+      if (!btn || btn.disabled) return;
+      setRendererMode(btn.dataset.rendererMode);
+    });
     paletteEl = modalEl.querySelector('#sbPalette');
     inspectorEl = modalEl.querySelector('#sbInspector');
     inspectorPanes=Object.fromEntries([
@@ -4914,6 +5543,21 @@ export function createSandboxLabController({ showToast } = {}) {
     });
 
     setPanel('settings');
+    const applySelectedPreset = (chosen) => {
+      if (!chosen) {
+        updateWorkbench();
+        return;
+      }
+      const before = snapshot();
+      loadExperiment(activeTab, chosen);
+      paused = true;
+      resetCamera();
+      focusCircuit();
+      remember(before);
+      renderPalette(); renderInspector(); updateStagePrompt(); updateWorkbench();
+      resizeCanvas();
+    };
+    modalEl.querySelector('#sbPreset').addEventListener('change', (e) => applySelectedPreset(e.target.value));
     modalEl.querySelector('#sbBenchSelect').addEventListener('change',e=>switchTab(e.target.value));
     modalEl.querySelector('#sbObjectSelect').addEventListener('change', event => {
       const id = event.target.value ? Number(event.target.value) : null;
@@ -4942,17 +5586,10 @@ export function createSandboxLabController({ showToast } = {}) {
       }
       const button=e.target.closest('[data-action]');
       if(!button)return;
-      if(button.dataset.action==='preset') {
-        const chosen=modalEl.querySelector('#sbPreset').value;
-        if(!chosen)return;
-        const before=snapshot();
-        loadExperiment(activeTab,chosen);
-        paused=true;
-        resetCamera();
-        focusCircuit();
-        remember(before);
-        renderPalette();renderInspector();updateStagePrompt();updateWorkbench();
-        resizeCanvas();
+      if (button.dataset.action === 'preset') {
+        const chosen = modalEl.querySelector('#sbPreset').value;
+        if (!chosen) return;
+        applySelectedPreset(chosen);
       } else {
         action(button.dataset.action);
         if (button.classList.contains('sb-panel-close')) modalEl.querySelector('.sb-panel-toggle').focus();
@@ -4976,27 +5613,7 @@ export function createSandboxLabController({ showToast } = {}) {
       if (e.target === modalEl) close();
     });
 
-    canvas.addEventListener('pointerdown', onPointerDown);
-    canvas.addEventListener('pointermove', onPointerMove);
-    canvas.addEventListener('pointerup', onPointerUp);
-    canvas.addEventListener('contextmenu', e => { if (webgl) e.preventDefault(); });
-    canvas.addEventListener('pointercancel', () => {
-      drag = null;
-      orbitDrag = null;
-      dragStart = null;
-      circuit.wireStart = null;
-      circuit.hoverPin = null;
-      circuit.hoverWireId = null;
-      renderCircuitTools();
-    });
-    canvas.addEventListener('pointerleave', () => {
-      circuit.hoverPin = null;
-      circuit.hoverWireId = null;
-    });
-    canvas.addEventListener('wheel',e=>{
-      e.preventDefault();
-      action(e.deltaY<0?'zoom-in':'zoom-out');
-    },{passive:false});
+    bindCanvasEvents(canvas);
     new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
     new ResizeObserver(updateTrayControls).observe(paletteEl);
     paletteEl.addEventListener('scroll', updateTrayControls, true);
@@ -5050,6 +5667,118 @@ export function createSandboxLabController({ showToast } = {}) {
     },true);
   }
 
+  function clearInteractionState() {
+    drag = null;
+    orbitDrag = null;
+    dragStart = null;
+    circuit.wireStart = null;
+    circuit.hoverPin = null;
+    circuit.hoverWireId = null;
+  }
+
+  function bindCanvasEvents(el) {
+    if (!el || boundCanvases.has(el)) return;
+    boundCanvases.add(el);
+    el.addEventListener('pointerdown', onPointerDown);
+    el.addEventListener('pointermove', onPointerMove);
+    el.addEventListener('pointerup', onPointerUp);
+    el.addEventListener('contextmenu', e => { if (use3D()) e.preventDefault(); });
+    el.addEventListener('pointercancel', () => {
+      clearInteractionState();
+      renderCircuitTools();
+    });
+    el.addEventListener('pointerleave', () => {
+      circuit.hoverPin = null;
+      circuit.hoverWireId = null;
+    });
+    el.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      action(e.deltaY < 0 ? 'zoom-in' : 'zoom-out');
+    }, { passive: false });
+  }
+
+  function syncRendererUI() {
+    if (!modalEl) return;
+    const activeMode = use3D() ? '3d' : '2d';
+    modalEl.dataset.renderer = activeMode;
+    modalEl.querySelectorAll('#sbRendererBadge [data-renderer-mode]').forEach((btn) => {
+      const mode = btn.dataset.rendererMode;
+      const selected = mode === activeMode;
+      btn.classList.toggle('is-active', selected);
+      btn.setAttribute('aria-pressed', String(selected));
+      btn.disabled = rendererBusy || (mode === '3d' && webglUnavailable);
+      if (mode === '3d') {
+        btn.title = webglUnavailable
+          ? 'Bu tarayıcıda 3B grafik desteği kullanılamıyor'
+          : '3 boyutlu tezgâh';
+      }
+    });
+    const note = modalEl.querySelector('.sb-renderer-note');
+    if (note) note.hidden = !webglUnavailable;
+  }
+
+  function applyRendererCanvas() {
+    if (!canvas2d) return;
+    const is3D = use3D();
+    const cursor = canvas?.style.cursor || '';
+    if (webgl) {
+      webgl.canvas.hidden = !is3D;
+      if (is3D) webgl.canvas.id = 'sbCanvas';
+      else webgl.canvas.removeAttribute('id');
+      webgl.canvas.style.cursor = is3D ? cursor : '';
+    }
+    canvas2d.hidden = is3D;
+    if (!is3D) canvas2d.id = 'sbCanvas';
+    else canvas2d.removeAttribute('id');
+    canvas2d.style.cursor = !is3D ? cursor : '';
+    canvas = is3D ? webgl.canvas : canvas2d;
+    bindCanvasEvents(canvas);
+    syncRendererUI();
+  }
+
+  async function setRendererMode(targetMode) {
+    const next = targetMode === '2d' ? '2d' : '3d';
+    if (rendererBusy) return;
+    if (next === (use3D() ? '3d' : '2d')) {
+      saveRendererMode(next);
+      return;
+    }
+    if (next === '3d') {
+      if (webglUnavailable) { syncRendererUI(); return; }
+      if (!webgl) {
+        rendererBusy = true;
+        syncRendererUI();
+        try {
+          if (!getThree()) await ensureThree();
+          if (!modalEl || !canvas2d) return;
+          webgl = createSandbox3D(canvas2d.parentElement);
+          if (!webgl) webglUnavailable = true;
+        } catch {
+          webglUnavailable = true;
+        } finally {
+          rendererBusy = false;
+        }
+        if (webglUnavailable) {
+          renderMode = '2d';
+          applyRendererCanvas();
+          toast('3B grafik desteği bulunamadı; 2B tezgâh kullanılıyor.');
+          return;
+        }
+      }
+    }
+    renderMode = next;
+    saveRendererMode(next);
+    clearInteractionState();
+    renderCircuitTools();
+    applyRendererCanvas();
+    if (use3D()) webgl.setBench(activeTab);
+    resizeCanvas();
+    if (activeTab === 'circuit' && circuit.components.length) focusCircuit();
+    else resetCamera();
+    lastTime = 0;
+    updateWorkbench();
+  }
+
   let openSeq = 0;
 
   function finishOpen(initialTab) {
@@ -5058,7 +5787,7 @@ export function createSandboxLabController({ showToast } = {}) {
     setMore(false);
     modalEl.focus();
     requestAnimationFrame(() => {
-      if(!openState)return;
+      if (!openState) return;
       resizeCanvas();
       switchTab(initialTab);
       lastTime = 0;
@@ -5069,15 +5798,21 @@ export function createSandboxLabController({ showToast } = {}) {
 
   function open(initialTab = 'circuit') {
     const seq = ++openSeq;
-    if(!openState)focusBefore=document.activeElement;
+    if (!openState) focusBefore = document.activeElement;
     openState = true;
-    if (modalEl || getThree()) {
+    if (modalEl || renderMode === '2d' || webglUnavailable || getThree()) {
       buildModal();
       finishOpen(initialTab);
       return Promise.resolve();
     }
     return ensureThree().then(() => {
       if (seq !== openSeq || !openState) return;
+      buildModal();
+      finishOpen(initialTab);
+    }, () => {
+      if (seq !== openSeq || !openState) return;
+      webglUnavailable = true;
+      renderMode = '2d';
       buildModal();
       finishOpen(initialTab);
     });

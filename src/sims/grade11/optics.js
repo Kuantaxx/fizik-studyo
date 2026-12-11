@@ -465,8 +465,8 @@ export const GRADE11_OPTICS = [
     mode: '2d',
     title: 'Düzlem Aynada Yansıma',
     skill: 'FBAB9 • Geometrik Işın İzleme',
-    outcome: 'Düzlem aynada yansıma yasasını ve sanal görüntünün simetrik oluşumunu ışın diyagramıyla açıklar.',
-    context: 'Lazer kaynağıyla yansıma açısı ölçümü ve düzlem ayna arkasında eşit uzaklıkta düz sanal görüntü oluşumu.',
+    outcome: 'Düzlem aynada yansıma yasasını ve sanal görüntünün simetrik oluşumunu ışın diyagramıyla açıklar; düzlem aynalarla periskop gibi bilimsel modeller oluşturur.',
+    context: 'Lazer kaynağıyla yansıma açısı ölçümü, düzlem ayna arkasında sanal görüntü oluşumu ve iki paralel aynalı periskop modeli.',
     screens: [
       {
         id: 'reflection',
@@ -488,12 +488,19 @@ export const GRADE11_OPTICS = [
         icon: '🔬',
         kicker: 'TÜM DÜZENEK',
         desc: 'Lazer yansıması ve mum görüntüsünü aynı optik bank üzerinde eş zamanlı gözlemleyin.'
+      },
+      {
+        id: 'periscope',
+        label: '4. Periskop Modeli',
+        icon: '🔭',
+        kicker: 'BİLİMSEL MODELLEME',
+        desc: 'İki düzlem aynayı paralel yerleştirerek engelin arkasındaki cismi görmeyi sağlayan periskop ve çoklu yansıma modelini inceleyin.'
       }
     ],
     steps: [
-      'Tahmin Et: Düzlem aynaya doğru yaklaştığında görüntün ayna yüzeyinde mi kalır, yoksa arkada nasıl hareket eder ve boyu değişir mi?',
-      'Gözle: Gelme açısını, cisim uzaklığını ve cisim boyunu değiştirerek yansıma açısı ile uzantıların kesiştiği görüntü konumunu ölç.',
-      'Açıkla: Düzlem aynadaki görüntünün neden sanal, düz, eşit boylu ve aynaya göre simetrik olduğunu yansıma yasalarıyla açıkla.'
+      'Tahmin Et: Düzlem aynaya doğru yaklaştığında görüntün ayna yüzeyinde mi kalır, yoksa arkada nasıl hareket eder? Bir duvarın arkasını iki düzlem aynayla nasıl görebilirsin?',
+      'Gözle: Yansıma, görüntü ve periskop sekmelerinde gelme açısını, cisim uzaklığını ve üst ayna eğimini değiştirerek ışın yollarını ölç.',
+      'Açıkla: Görüntünün simetrisini ve periskopta aynalar 45° paralel olduğunda çıkış ışınının neden yatay ve düz ulaştığını yansıma yasalarıyla açıkla.'
     ],
     misconception: 'Görüntünün ayna yüzeyinin üzerinde oluştuğu sanılır. Oysa sanal görüntü ayna yüzeyinde değil, aynanın arkasında cismin simetriğinde algılanır.',
     boundary: 'Ayna ideal düzlem ve %100 yansıtıcı kabul edilir; geometrik optik yaklaşımı geçerlidir.',
@@ -503,12 +510,17 @@ export const GRADE11_OPTICS = [
       { screen: 'reflection', color: PALETTE.emerald, label: 'Yansıma Açısı' },
       { screen: 'image', color: PALETTE.amber, label: 'Cisim' },
       { screen: 'image', color: PALETTE.violet, label: 'Sanal Görüntü' },
-      { screen: 'image', color: PALETTE.cyan, label: 'Yansıyan Işınlar' }
+      { screen: 'image', color: PALETTE.cyan, label: 'Yansıyan Işınlar' },
+      { screen: 'periscope', color: PALETTE.red, label: 'Üst Işık Işını' },
+      { screen: 'periscope', color: PALETTE.cyan, label: 'Alt Işık Işını' },
+      { screen: 'periscope', color: PALETTE.amber, label: 'Cisim ve Gözlemci' }
     ],
     controls: [
       { id: 'thetaI', screen: 'reflection', label: 'Gelme Açısı', min: 5, max: 75, step: 1, default: 35, unit: '°' },
       { id: 'dObj', screen: 'image', label: 'Cisim Uzaklığı', min: 1.0, max: 4.5, step: 0.1, default: 2.8, unit: 'm' },
-      { id: 'hObj', screen: 'image', label: 'Cisim Boyu', min: 0.6, max: 2.2, step: 0.1, default: 1.5, unit: 'm' }
+      { id: 'hObj', screen: 'image', label: 'Cisim Boyu', min: 0.6, max: 2.2, step: 0.1, default: 1.5, unit: 'm' },
+      { id: 'mirrorTilt', screen: 'periscope', label: 'Üst Ayna Eğimi', min: 30, max: 60, step: 1, default: 45, unit: '°' },
+      { id: 'tubeHeight', screen: 'periscope', label: 'Periskop Yüksekliği', min: 1.8, max: 3.4, step: 0.2, default: 2.6, unit: 'm' }
     ],
     presets: [
       { screen: 'reflection', label: '45° Yansıma', values: { thetaI: 45 } },
@@ -516,7 +528,10 @@ export const GRADE11_OPTICS = [
       { screen: 'reflection', label: '65° Geniş Açı', values: { thetaI: 65 } },
       { screen: 'image', label: 'Yakın Cisim (1.4 m)', values: { dObj: 1.4, hObj: 1.4 } },
       { screen: 'image', label: 'Orta Mesafe (2.8 m)', values: { dObj: 2.8, hObj: 1.5 } },
-      { screen: 'image', label: 'Uzak Cisim (4.0 m)', values: { dObj: 4.0, hObj: 1.8 } }
+      { screen: 'image', label: 'Uzak Cisim (4.0 m)', values: { dObj: 4.0, hObj: 1.8 } },
+      { screen: 'periscope', label: 'Hizalı Periskop (45°)', values: { mirrorTilt: 45, tubeHeight: 2.6 } },
+      { screen: 'periscope', label: 'Sapmış Ayna (38°)', values: { mirrorTilt: 38, tubeHeight: 2.6 } },
+      { screen: 'periscope', label: 'Yüksek Periskop (3.4 m)', values: { mirrorTilt: 45, tubeHeight: 3.4 } }
     ],
     probe: {
       question: 'Düzlem aynaya 2.5 m uzaklıkta duran bir kişi aynaya 0.8 m yaklaşırsa, kendisi ile sanal görüntüsü arasındaki uzaklık kaç metre olur?',
@@ -537,6 +552,254 @@ export const GRADE11_OPTICS = [
       const ctx = lab.ctx;
       const c = lab.colors;
       const screen = st.activeScreen || 'reflection';
+
+      // 4. PERISCOPE SCIENTIFIC MODEL SCREEN (Two Plane Mirrors Bypassing an Obstacle)
+      if (screen === 'periscope') {
+        const tilt = clamp(st.mirrorTilt ?? 45, 30, 60);
+        const tubeH = clamp(st.tubeHeight ?? 2.6, 1.8, 3.4);
+        const yTop = tubeH * 0.5;
+        const yBot = -tubeH * 0.5;
+        const alpha = deg2rad(tilt);
+        const halfM = 0.86;
+        const shaftHalf = 0.68;
+
+        lab.setView(0, 0.05, 11.8, 'm', 6.5);
+        lab.drawLabBench(-2.65, -5.8, 5.8, { thickness: 0.34, ticks: false });
+
+        // Opaque brick obstacle wall blocking direct view between upper object and lower observer
+        const wallTop = yTop - 0.62;
+        const wTL = lab.toScreen(-2.35, wallTop);
+        const wBR = lab.toScreen(-1.35, -2.65);
+        const wW = Math.max(4, wBR.x - wTL.x);
+        const wH = Math.max(4, wBR.y - wTL.y);
+        ctx.save();
+        const wallGrad = ctx.createLinearGradient(wTL.x, wTL.y, wBR.x, wTL.y);
+        wallGrad.addColorStop(0, lab.isDark ? '#475569' : '#94a3b8');
+        wallGrad.addColorStop(0.5, lab.isDark ? '#334155' : '#64748b');
+        wallGrad.addColorStop(1, lab.isDark ? '#1e293b' : '#475569');
+        ctx.fillStyle = wallGrad;
+        ctx.strokeStyle = lab.isDark ? '#94a3b8' : '#334155';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(wTL.x, wTL.y, wW, wH, [4, 4, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtle brick course mortar lines
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+        ctx.lineWidth = 1;
+        const rows = Math.max(3, Math.floor(wH / 16));
+        for (let r = 1; r < rows; r++) {
+          const ry = wTL.y + (wH * r) / rows;
+          ctx.beginPath();
+          ctx.moveTo(wTL.x, ry);
+          ctx.lineTo(wBR.x, ry);
+          ctx.stroke();
+        }
+        ctx.restore();
+        lab.queueLabel('Engel', -1.85, (wallTop - 2.65) * 0.5, { color: c.textMuted });
+
+        // Faint dashed blocked direct line of sight
+        const pEye = lab.toScreen(3.95, yBot);
+        const pObjMid = lab.toScreen(-4.15, yTop);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(pObjMid.x, pObjMid.y);
+        ctx.lineTo(pEye.x, pEye.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Cutaway Z-shaped brushed aluminum periscope tube housing
+        const ptsWorld = [
+          [-1.35, yTop + shaftHalf],
+          [shaftHalf, yTop + shaftHalf],
+          [shaftHalf, yBot + shaftHalf],
+          [1.55, yBot + shaftHalf],
+          [1.55, yBot - shaftHalf],
+          [-shaftHalf, yBot - shaftHalf],
+          [-shaftHalf, yTop - shaftHalf],
+          [-1.35, yTop - shaftHalf]
+        ];
+        ctx.save();
+        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.62)' : 'rgba(226, 232, 240, 0.62)';
+        ctx.strokeStyle = lab.isDark ? '#64748b' : '#475569';
+        ctx.lineWidth = 3.2;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ptsWorld.forEach(([wx, wy], i) => {
+          const sp = lab.toScreen(wx, wy);
+          if (i === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.closePath();
+        ctx.fill();
+        // Stroke closed outer metal walls while leaving left inlet & right outlet open
+        const drawWall = (aIdx, bIdx) => {
+          const pa = lab.toScreen(ptsWorld[aIdx][0], ptsWorld[aIdx][1]);
+          const pb = lab.toScreen(ptsWorld[bIdx][0], ptsWorld[bIdx][1]);
+          ctx.beginPath();
+          ctx.moveTo(pa.x, pa.y);
+          ctx.lineTo(pb.x, pb.y);
+          ctx.stroke();
+        };
+        drawWall(0, 1); drawWall(1, 2); drawWall(2, 3);
+        drawWall(4, 5); drawWall(5, 6); drawWall(6, 7);
+        ctx.restore();
+
+        // Helper to draw an angled silvered plane mirror segment with dark hatched backing
+        const drawTiltedMirror = (cx, cy, angRad, backSide) => {
+          const tx = Math.cos(angRad) * halfM;
+          const ty = -Math.sin(angRad) * halfM;
+          const bx = backSide * Math.sin(angRad) * 0.09;
+          const by = backSide * Math.cos(angRad) * 0.09;
+          const p1 = lab.toScreen(cx - tx, cy - ty);
+          const p2 = lab.toScreen(cx + tx, cy + ty);
+          const b1 = lab.toScreen(cx - tx + bx, cy - ty + by);
+          const b2 = lab.toScreen(cx + tx + bx, cy + ty + by);
+          ctx.save();
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 6.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(b1.x, b1.y);
+          ctx.lineTo(b2.x, b2.y);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        // Upper adjustable mirror (normal facing down-left, backing up-right: backSide = +1)
+        drawTiltedMirror(0, yTop, alpha, 1);
+        // Lower fixed 45° parallel mirror (normal facing up-right, backing down-left: backSide = -1)
+        drawTiltedMirror(0, yBot, Math.PI * 0.25, -1);
+
+        // Upright glowing target arrow object on a high platform left of obstacle
+        const objX = -4.15;
+        const objHalf = 0.28;
+        const pPlatL = lab.toScreen(-4.8, yTop - objHalf - 0.14);
+        const pPlatR = lab.toScreen(-3.5, -2.65);
+        ctx.save();
+        ctx.fillStyle = lab.isDark ? '#1e293b' : '#cbd5e1';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.3;
+        ctx.fillRect(pPlatL.x, pPlatL.y, Math.max(4, pPlatR.x - pPlatL.x), Math.max(4, pPlatR.y - pPlatL.y));
+        ctx.strokeRect(pPlatL.x, pPlatL.y, Math.max(4, pPlatR.x - pPlatL.x), Math.max(4, pPlatR.y - pPlatL.y));
+        ctx.restore();
+        lab.drawVector(objX, yTop - objHalf, 0, objHalf * 2, { color: PALETTE.amber, label: '', width: 4.0 });
+        lab.queueLabel('Cisim', objX, yTop + objHalf + 0.36, { color: PALETTE.amber });
+
+        // Trace two parallel horizontal rays (top red, bottom cyan) showing upright double reflection
+        const r1x = Math.cos(2 * alpha);
+        const r1y = -Math.sin(2 * alpha);
+        const r2x = Math.sin(2 * alpha);
+        const r2y = -Math.cos(2 * alpha);
+        const denom = r1x + r1y; // strictly negative across 30°..60°
+        // Match measure(st) strictly along the central axis ray (offset = 0)
+        const t2c = -tubeH / denom;
+        const hx2c = t2c * r1x;
+        const hy2c = yTop + t2c * r1y;
+        const centerHitsLower = t2c > 0 && Math.hypot(hx2c, hy2c - yBot) <= halfM && Math.abs(hx2c) <= shaftHalf + 0.08;
+
+        const raySpecs = [
+          { offset: 0.20, color: PALETTE.red },
+          { offset: -0.20, color: PALETTE.cyan }
+        ];
+        raySpecs.forEach(({ offset, color }, idx) => {
+          const y0 = yTop + offset;
+          const hx1 = -offset / Math.tan(alpha);
+          lab.drawLightRay(objX, y0, hx1, y0, { color, chevron: true });
+
+          const t2 = -(hx1 + (y0 - yBot)) / denom;
+          const hx2 = hx1 + t2 * r1x;
+          const hy2 = y0 + t2 * r1y;
+          const sAlong = Math.hypot(hx2, hy2 - yBot);
+          const hitsLower = t2 > 0 && sAlong <= halfM && Math.abs(hx2) <= shaftHalf + 0.08;
+
+          if (hitsLower) {
+            lab.drawLightRay(hx1, y0, hx2, hy2, { color, chevron: true });
+            const outEnd = clipRaySegment(hx2, hy2, hx2 + r2x * 8, hy2 + r2y * 8, -5.6, 3.82, -2.55, 3.0);
+            lab.drawLightRay(hx2, hy2, outEnd.x, outEnd.y, { color, chevron: true });
+          } else {
+            const wallHit = clipRaySegment(hx1, y0, hx1 + r1x * 8, y0 + r1y * 8, -shaftHalf, shaftHalf, yBot - shaftHalf, yTop + shaftHalf);
+            lab.drawLightRay(hx1, y0, wallHit.x, wallHit.y, { color, chevron: true });
+          }
+        });
+
+        // Subtle upright normal guide at upper mirror center
+        const nLen = 0.72;
+        const pTopC = lab.toScreen(0, yTop);
+        const pTopN = lab.toScreen(-Math.sin(alpha) * nLen, yTop - Math.cos(alpha) * nLen);
+        ctx.save();
+        ctx.strokeStyle = c.axis;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pTopC.x, pTopC.y);
+        ctx.lineTo(pTopN.x, pTopN.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Observer eye icon on the right facing the lower exit aperture
+        ctx.save();
+        ctx.translate(pEye.x, pEye.y);
+        ctx.fillStyle = lab.isDark ? '#0f172a' : '#ffffff';
+        ctx.strokeStyle = PALETTE.amber;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-15, 0);
+        ctx.quadraticCurveTo(2, -13, 18, -6);
+        ctx.quadraticCurveTo(2, 13, -15, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(-5, 0, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath();
+        ctx.arc(-6.2, 0, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        lab.queueLabel('Gözlemci', 4.15, yBot - 0.56, { color: PALETTE.amber });
+
+        // Draggable upper mirror handle to tilt mirror directly on canvas
+        const hmx = Math.cos(alpha) * halfM;
+        const hmy = yTop - Math.sin(alpha) * halfM;
+        lab.registerHandle('periscope_tilt', hmx, hmy, (wx, wy) => {
+          const ang = rad2deg(Math.atan2(yTop - wy, Math.max(0.15, wx)));
+          st.mirrorTilt = Math.round(clamp(ang, 30, 60));
+          if (st.syncUI) st.syncUI();
+        }, { radius: 15, color: PALETTE.cyan, hint: `Üst Ayna (${tilt}°)` });
+
+        const aligned = Math.abs(90 - 2 * tilt) <= 1;
+        lab.queueLabel(`Üst Ayna (${fmt(tilt, 0)}°)`, 1.72, yTop + 0.35, { color: PALETTE.cyan });
+        lab.queueLabel('Alt Ayna (45°)', -1.55, yBot - 0.35, { color: PALETTE.cyan });
+        lab.queueLabel(
+          aligned ? 'Hizalı Periskop · Düz Görüntü' : (centerHitsLower ? 'Çıkış Işını Sapmış' : 'Ayna Hizası Bozuldu'),
+          0.35,
+          yTop + shaftHalf + 0.42,
+          { color: aligned ? PALETTE.emerald : PALETTE.amber }
+        );
+        return;
+      }
+
       const showReflection = screen === 'reflection' || screen === 'combined';
       const showImage = screen === 'image' || screen === 'combined';
 
@@ -711,7 +974,42 @@ export const GRADE11_OPTICS = [
       const dObj = st.dObj || 2.8;
       const hObj = st.hObj || 1.5;
 
-      if (screen === 'reflection') {
+      if (screen === 'periscope') {
+        const tilt = clamp(st.mirrorTilt ?? 45, 30, 60);
+        const tubeH = clamp(st.tubeHeight ?? 2.6, 1.8, 3.4);
+        const alpha = deg2rad(tilt);
+        const r1x = Math.cos(2 * alpha);
+        const r1y = -Math.sin(2 * alpha);
+        const t2 = -tubeH / (r1x + r1y);
+        const hx2 = t2 * r1x;
+        const hy2 = tubeH * 0.5 + t2 * r1y;
+        const hitsLower = t2 > 0 && Math.hypot(hx2, hy2 + tubeH * 0.5) <= 0.86 && Math.abs(hx2) <= 0.76;
+        const devDeg = Math.abs(90 - 2 * tilt);
+        const status = devDeg <= 1 ? 'Hizalı · Düz' : (hitsLower ? 'Sapmış Görüş' : 'Duvara Çarpıyor');
+        return {
+          metrics: [
+            { label: 'Üst Ayna Eğimi', value: fmt(tilt, 0), unit: '°' },
+            { label: 'Alt Ayna Eğimi', value: '45', unit: '°' },
+            { label: 'Çıkış Sapması', value: fmt(devDeg, 0), unit: '°' },
+            { label: 'Periskop Yüksekliği', value: fmt(tubeH, 1), unit: 'm' },
+            { label: 'Görüş Durumu', value: status, unit: '' }
+          ],
+          headers: ['Üst Ayna (°)', 'Alt Ayna (°)', 'Yükseklik (m)', 'Sapma (°)', 'Durum'],
+          row: [fmt(tilt, 0), '45', fmt(tubeH, 1), fmt(devDeg, 0), status],
+          plot: {
+            title: 'Çıkış Sapması – Üst Ayna Eğimi',
+            xLabel: 'Üst Ayna (°)',
+            yLabel: 'Sapma (°)',
+            xMin: 30,
+            xMax: 60,
+            yMin: 0,
+            yMax: 35,
+            color: PALETTE.cyan,
+            curveFn: (ang) => Math.abs(90 - 2 * ang),
+            point: { x: tilt, y: devDeg }
+          }
+        };
+      } else if (screen === 'reflection') {
         return {
           metrics: [
             { label: 'Gelme Açısı', value: fmt(thetaI, 0), unit: '°' },
@@ -886,7 +1184,7 @@ export const GRADE11_OPTICS = [
           { value: 'laser', label: 'Lazer + 2 Temel Işın' }
         ]
       },
-      { id: 'dObj', screen: 'image', label: 'Cisim Uzaklığı', min: 0.6, max: 6.8, step: 0.2, default: 4.8, unit: 'm' },
+      { id: 'dObj', screen: 'image', label: 'Cisim Uzaklığı', min: 0.6, max: 6.8, step: 0.1, default: 4.8, unit: 'm' },
       { id: 'hObj', screen: 'image', label: 'Cisim Boyu', min: 0.5, max: 2.0, step: 0.1, default: 1.3, unit: 'm' }
     ],
     presets: [
@@ -1499,8 +1797,8 @@ export const GRADE11_OPTICS = [
     ],
     controls: [
       { id: 'thetaI', label: 'Gelme Açısı', min: 0, max: 85, step: 1, default: 35, unit: '°' },
-      { id: 'n1', label: '1. Ortam İndisi', min: 1.0, max: 2.0, step: 0.05, default: 1.0, unit: '' },
-      { id: 'n2', label: '2. Ortam İndisi', min: 1.0, max: 2.0, step: 0.05, default: 1.5, unit: '' }
+      { id: 'n1', label: '1. Ortam İndisi', min: 1.0, max: 2.0, step: 0.01, default: 1.0, unit: '' },
+      { id: 'n2', label: '2. Ortam İndisi', min: 1.0, max: 2.0, step: 0.01, default: 1.5, unit: '' }
     ],
     presets: [
       { label: 'Hava → Cam', values: { thetaI: 40, n1: 1.0, n2: 1.5 } },
@@ -1912,7 +2210,7 @@ export const GRADE11_OPTICS = [
           { value: 'laser', label: 'Lazer + 2 Temel Işın' }
         ]
       },
-      { id: 'dObj', screen: 'image', label: 'Cisim Uzaklığı', min: 0.6, max: 6.5, step: 0.2, default: 4.4, unit: 'm' },
+      { id: 'dObj', screen: 'image', label: 'Cisim Uzaklığı', min: 0.6, max: 6.5, step: 0.1, default: 4.4, unit: 'm' },
       { id: 'hObj', screen: 'image', label: 'Cisim Boyu', min: 0.5, max: 2.0, step: 0.1, default: 1.3, unit: 'm' }
     ],
     presets: [

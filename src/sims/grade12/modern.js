@@ -76,23 +76,24 @@ export const GRADE12_MODERN = [
     supports3D: true,
     title: 'Siyah Cisim Işıması ve Planck',
     skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
-    outcome: 'Siyah cisim ışıması deney verilerini inceleyerek klasik kuramın morötesi bölgede neden başarısız olduğunu ve Planck’ın kesikli enerji kuantumu hipotezinin modern fiziği nasıl başlattığını açıklar.',
+    outcome: 'Siyah cisim ışıması deney verilerini inceleyerek klasik kuramın morötesi bölgede neden başarısız olduğunu, Planck’ın kesikli enerji kuantumu hipotezini ve Planck sabitinin fotoelektrik olayla bağlantısını açıklar.',
     context: 'Isıtılmış bir oyuk fırın, akkor ampul filamanı veya yıldız yüzeyi sıcaklığı arttıkça rengini koyu kırmızıdan turuncuya, beyaza ve mavi-beyaza çevirir; klasik fizik bu tayfın kısa dalga boyu ucunu açıklayamamıştır.',
     steps: [
       'Tahmin Et: Bir cismin sıcaklığı arttırıldığında yaydığı en güçlü ışığın dalga boyu kırmızıya mı, yoksa mavi/morötesine mi kayar?',
-      'Gözle: Temel görünümde sıcaklığı 1800 K’den 8000 K’e çıkarıp Planck ve klasik eğrileri karşılaştır; istersen zenginleştirme düzeyinde foton enerjisi ve ışıma akısını incele.',
-      'Açıkla: Klasik kuramın kısa dalga boylarında (morötesi felaket) neden başarısız olduğunu ve Planck’ın kesikli enerji kuantumu fikrinin bunu nasıl çözdüğünü açıkla.'
+      'Gözle: Sıcaklığı 1800 K’den 8000 K’e çıkarıp Planck ve klasik eğrileri karşılaştır; inceleme düzeyinden fotoelektrik bağlantısını seçerek tepe foton enerjisini metal bağlanma enerjisiyle kıyasla.',
+      'Açıkla: Klasik kuramın kısa dalga boylarında neden başarısız olduğunu ve Planck sabitiyle tanımlanan kesikli enerji paketlerinin (E = h·f) fotoelektrik eşiği nasıl belirlediğini açıkla.'
     ],
     misconception: 'Siyah cismin siyah renkte olduğu veya yalnızca görünür ışık yaydığı sanılır; oysa ideal siyah cisim üzerine düşen tüm ışınımı soğurur ve sıcaklığına bağlı sürekli bir tayfta ışıma yapar.',
     enrichment: true,
-    boundary: 'İdeal oyuk siyah cisim ışıyıcısı (yayıcılık 1) modellenmiştir; tayf şiddeti eğrileri seçilen sıcaklıktaki tepe değerine göre normalize edilmiştir. Tepe foton enerjisi ve Stefan–Boltzmann ışıma akısı ayrıntıları zenginleştirme görünümündedir.',
+    boundary: 'İdeal oyuk siyah cisim ışıyıcısı (yayıcılık 1) modellenmiştir; tayf şiddeti eğrileri seçilen sıcaklıktaki tepe değerine göre normalize edilmiştir. Wien/Stefan–Boltzmann akısı ve hedef metalle fotoelektrik bağlantı ek inceleme düzeylerindedir.',
     sources: [
       { label: 'OpenStax · Siyah cisim ışıması ve Planck hipotezi', url: 'https://openstax.org/books/university-physics-volume-3/pages/6-1-blackbody-radiation' }
     ],
     legend: [
       { color: PALETTE.emerald, label: 'Planck Modeli' },
       { color: PALETTE.red, label: 'Klasik Kuram' },
-      { color: PALETTE.amber, label: 'Tepe Dalga Boyu' }
+      { color: PALETTE.amber, label: 'Tepe Dalga Boyu' },
+      { color: PALETTE.cyan, label: 'Eşik Dalga Boyu (λ₀)' }
     ],
     controls: [
       {
@@ -102,7 +103,8 @@ export const GRADE12_MODERN = [
         default: 'core',
         options: [
           { value: 'core', label: 'Sıcaklık ve tayf karşılaştırması' },
-          { value: 'advanced', label: 'Wien ve Stefan–Boltzmann · zenginleştirme' }
+          { value: 'advanced', label: 'Wien ve Stefan–Boltzmann · zenginleştirme' },
+          { value: 'photoelectric', label: 'Planck sabiti ve fotoelektrik bağlantısı' }
         ]
       },
       { id: 'T', label: 'Sıcaklık', min: 1500, max: 8000, step: 100, default: 3200, unit: 'K' },
@@ -115,19 +117,33 @@ export const GRADE12_MODERN = [
           { value: 'karsilastir', label: 'Planck ve Klasik' },
           { value: 'planck', label: 'Yalnızca Planck' }
         ]
+      },
+      {
+        id: 'targetMetal',
+        type: 'select',
+        label: 'Hedef Metal',
+        default: 'Na',
+        visibleWhen: (st) => st.lesson === 'photoelectric',
+        options: [
+          { value: 'Cs', label: 'Sezyum (W₀ = 2,14 eV)' },
+          { value: 'Na', label: 'Sodyum (W₀ = 2,28 eV)' },
+          { value: 'Zn', label: 'Çinko (W₀ = 4,30 eV)' },
+          { value: 'Pt', label: 'Platin (W₀ = 5,65 eV)' }
+        ]
       }
     ],
     presets: [
       { label: 'Kızıl Fırın (1800 K)', values: { T: 1800, modelModu: 'karsilastir' } },
       { label: 'Akkor Filaman (3000 K)', values: { T: 3000, modelModu: 'karsilastir' } },
       { label: 'Güneş Yüzeyi (5800 K)', values: { T: 5800, modelModu: 'karsilastir' } },
-      { label: 'Mavi Yıldız (8000 K)', values: { T: 8000, modelModu: 'karsilastir' } }
+      { label: 'Mavi Yıldız (8000 K)', values: { T: 8000, modelModu: 'karsilastir' } },
+      { label: 'Fotoelektrik Bağlantısı (Na)', values: { lesson: 'photoelectric', T: 5800, modelModu: 'karsilastir', targetMetal: 'Na' } }
     ],
     probe: {
       question: 'Bir siyah cisim oyuk fırınının sıcaklığı 2500 K’den 6000 K’ye çıkarıldığında ışıma tayfında ne gözlenir?',
       options: [
         'Tepe dalga boyu kızılötesine kayar ve toplam ışıma azalır.',
-        'Tepe dalga boyu daha kısa dalga boylarına kayar, cisim beyazlaşır ve ışıma şiddeti hızla artar.',
+        'Tepe dalga boyu kısalır ve toplam ışıma şiddeti artar.',
         'Klasik kuram morötesi bölgede sıfıra iner.',
         'Yalnızca tek bir dalga boyunda kesikli çizgi yayınlanır.'
       ],
@@ -375,10 +391,16 @@ export const GRADE12_MODERN = [
       }, { radius: 26, color: bbColor, getValue: () => state.T, hint: '' });
 
       // Right Studio Panel: Live Planck Quantum vs Classical UV Catastrophe Curve
+      const isPhoto = state.lesson === 'photoelectric';
+      const targetMetalKey = METALS[state.targetMetal] ? state.targetMetal : 'Na';
+      const targetMetal = METALS[targetMetalKey];
+      const lambda0 = CONST.hc_eVnm / targetMetal.W0;
+      const peakPhotonEV = CONST.hc_eVnm / peakNm;
+      const ekPeak = Math.max(0, peakPhotonEV - targetMetal.W0);
       const pTL = lab.toScreen(compact ? -4.08 : -0.35, compact ? 0.50 : 2.75);
-      const pBR = lab.toScreen(compact ? 4.08 : 5.85, compact ? -3.65 : -1.05);
-      const pw = pBR.x - pTL.x;
-      const ph = pBR.y - pTL.y;
+      const pBR = lab.toScreen(compact ? 4.08 : 5.85, compact ? (isPhoto ? -2.84 : -3.65) : -1.05);
+      const pw = Math.max(10, pBR.x - pTL.x);
+      const ph = Math.max(10, pBR.y - pTL.y);
 
       ctx.save();
       ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.90)' : 'rgba(15, 23, 42, 0.94)';
@@ -408,6 +430,27 @@ export const GRADE12_MODERN = [
       ctx.fillStyle = visGrad;
       ctx.fillRect(xVisL, gy0 - gh, xVisR - xVisL, gh);
 
+      // Photoelectric link mode: shade electron-ejecting band (λ < λ₀) and draw threshold line
+      if (isPhoto) {
+        const xThr = gx0 + clamp((lambda0 - minNm) / (maxNm - minNm), 0, 1) * gw;
+        if (xThr > gx0 + 1) {
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.14)';
+          ctx.fillRect(gx0, gy0 - gh, xThr - gx0, gh);
+        }
+        ctx.strokeStyle = PALETTE.cyan;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xThr, gy0 - gh);
+        ctx.lineTo(xThr, gy0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#67e8f9';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = xThr > gx0 + gw * 0.72 ? 'right' : 'left';
+        ctx.fillText(`λ₀=${Math.round(lambda0)} nm`, xThr + (xThr > gx0 + gw * 0.72 ? -5 : 5), gy0 - 6);
+      }
+
       // Axes & labels
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1.3;
@@ -419,10 +462,15 @@ export const GRADE12_MODERN = [
       ctx.font = '700 10px "Outfit", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(state.modelModu === 'karsilastir' ? 'Planck ve Rayleigh–Jeans' : 'Planck tayfı', pTL.x + pw * 0.5, pTL.y + 13, Math.max(1, pw - 8));
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#cbd5e1';
       ctx.font = '600 9px "JetBrains Mono", monospace';
       ctx.fillText('Dalga Boyu (nm)', gx0 + gw * 0.5, pBR.y - 8);
-      if (gw > 200) ctx.fillText('Görünür', (xVisL + xVisR) * 0.5, gy0 - gh + 11);
+      const visLabelX = (xVisL + xVisR) * 0.5;
+      const showVisLabel = gw > 200;
+      if (showVisLabel) {
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillText('Görünür', visLabelX, gy0 - gh + 10);
+      }
 
       const yMaxNorm = 1.35;
       // Classical Rayleigh-Jeans curve (diverging in UV)
@@ -493,8 +541,14 @@ export const GRADE12_MODERN = [
 
       ctx.fillStyle = '#fde68a';
       ctx.font = '700 9.5px "JetBrains Mono", monospace';
-      ctx.textAlign = peakX > gx0 + gw * 0.74 ? 'right' : 'left';
-      ctx.fillText(`λmax=${Math.round(peakNm)} nm`, peakX + (peakX > gx0 + gw * 0.74 ? -8 : 8), Math.max(gy0 - gh + 18, peakY - 4));
+      const alignRight = peakX > gx0 + gw * 0.74;
+      const peakTxt = `λmax=${Math.round(peakNm)} nm`;
+      const peakTxtX = peakX + (alignRight ? -8 : 8);
+      const nearVisLabel = showVisLabel && (alignRight
+        ? (peakTxtX >= visLabelX - 24 && peakTxtX - 78 <= visLabelX + 24)
+        : (peakTxtX <= visLabelX + 24 && peakTxtX + 78 >= visLabelX - 24));
+      ctx.textAlign = alignRight ? 'right' : 'left';
+      ctx.fillText(peakTxt, peakTxtX, Math.max(gy0 - gh + (nearVisLabel ? 26 : 18), peakY - 4));
       ctx.restore();
 
       // Bottom UV-Vis-IR Continuous Spectrum Bar (150..2500 nm)
@@ -523,6 +577,17 @@ export const GRADE12_MODERN = [
       ctx.roundRect(barL.x + 2, barL.y + 2, bw - 4, bh - 4, 4);
       ctx.fill();
 
+      // Optional metal threshold marker needle on spectrum bar
+      if (isPhoto) {
+        const barThrX = barL.x + clamp((lambda0 - minNm) / (maxNm - minNm), 0, 1) * bw;
+        ctx.strokeStyle = PALETTE.cyan;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(barThrX, barL.y - 3);
+        ctx.lineTo(barThrX, barR.y + 3);
+        ctx.stroke();
+      }
+
       // Peak marker needle on spectrum bar
       const barPeakX = barL.x + clamp((peakNm - minNm) / (maxNm - minNm), 0, 1) * bw;
       ctx.strokeStyle = '#ffffff';
@@ -540,6 +605,85 @@ export const GRADE12_MODERN = [
       ctx.fillText(shortSpectrumLabels ? 'Gör.' : 'Görünür', barL.x + bw * ((uVisL + uVisR) * 0.5), barR.y + 13);
       ctx.fillText(shortSpectrumLabels ? 'IR' : 'Kızılötesi', barL.x + bw * 0.65, barR.y + 13);
       ctx.restore();
+
+      // Compact Photoelectric Target Metal Mini-Cell (visible when lesson === 'photoelectric')
+      if (isPhoto) {
+        const cTL = lab.toScreen(compact ? -4.08 : -1.55, compact ? -2.98 : -1.16);
+        const cBR = lab.toScreen(compact ? 4.08 : 5.85, compact ? -3.90 : -1.90);
+        const cw = Math.max(20, cBR.x - cTL.x);
+        const ch = Math.max(16, cBR.y - cTL.y);
+        const midY = cTL.y + ch * 0.5;
+        const plateX = cTL.x + Math.min(72, cw * 0.24);
+        const emits = ekPeak > 0;
+        const phCol = photonColorForNm(peakNm);
+
+        ctx.save();
+        ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.92)' : 'rgba(15, 23, 42, 0.94)';
+        ctx.strokeStyle = emits ? 'rgba(34, 211, 238, 0.58)' : 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(cTL.x, cTL.y, cw, ch, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Animated incoming peak photons from left side onto target metal plate
+        const beamStart = cTL.x + 12;
+        const beamSpan = Math.max(4, plateX - beamStart - 6);
+        for (let k = 0; k < 2; k++) {
+          const u = (((state.glowPhase || 0) * 0.35 + k * 0.5) % 1 + 1) % 1;
+          ctx.fillStyle = phCol;
+          ctx.beginPath();
+          ctx.arc(beamStart + u * beamSpan, midY + (k === 0 ? -4 : 4), 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Target metal electrode plate
+        ctx.fillStyle = targetMetal.color;
+        ctx.beginPath();
+        ctx.roundRect(plateX - 4, cTL.y + 6, 8, Math.max(4, ch - 12), 3);
+        ctx.fill();
+
+        // Escaping photoelectrons when E_f > W₀
+        const narrowCell = cw < 360;
+        if (emits && cw > 190) {
+          const eStart = plateX + 8;
+          const eSpan = narrowCell ? Math.max(10, Math.min(42, cw * 0.13)) : Math.max(12, Math.min(82, cw * 0.18));
+          for (let k = 0; k < 3; k++) {
+            const u = (((state.glowPhase || 0) * (0.28 + clamp(ekPeak * 0.14, 0, 0.45)) + k / 3) % 1 + 1) % 1;
+            const ex = eStart + u * eSpan;
+            const ey = midY + (k - 1) * Math.min(6, ch * 0.16);
+            ctx.fillStyle = PALETTE.cyan;
+            ctx.globalAlpha = 1 - u * 0.55;
+            ctx.beginPath();
+            ctx.arc(ex, ey, 2.7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        const textX = emits && cw > 190
+          ? plateX + (narrowCell ? Math.min(58, cw * 0.19) : Math.min(100, cw * 0.22))
+          : plateX + 12;
+        const maxTxtW = Math.max(20, cBR.x - textX - 10);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = emits ? '#67e8f9' : '#fde68a';
+        if (maxTxtW < 340) {
+          const lineFont = cw < 320 ? '700 8.5px "JetBrains Mono", monospace' : '700 9px "JetBrains Mono", monospace';
+          const lineGap = Math.max(5.5, Math.min(7.5, ch * 0.21));
+          const cmp = emits ? '>' : '<';
+          ctx.font = lineFont;
+          ctx.fillText(`${targetMetalKey} · E_f=${fmt(peakPhotonEV, 2)} ${cmp} W₀=${fmt(targetMetal.W0, 2)} eV`, textX, midY - lineGap, maxTxtW);
+          ctx.fillText(emits ? `e⁻ sökülür (E_k=${fmt(ekPeak, 2)} eV)` : 'Tepe foton eşik altında', textX, midY + lineGap, maxTxtW);
+        } else {
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          const headline = emits
+            ? `${targetMetalKey} · E_f=${fmt(peakPhotonEV, 2)} eV > W₀=${fmt(targetMetal.W0, 2)} eV · e⁻ sökülür (E_k=${fmt(ekPeak, 2)} eV)`
+            : `${targetMetalKey} · E_f=${fmt(peakPhotonEV, 2)} eV < W₀=${fmt(targetMetal.W0, 2)} eV · Tepe foton eşik altında`;
+          ctx.fillText(headline, textX, midY, maxTxtW);
+        }
+        ctx.restore();
+      }
 
       lab.queueLabel(`Oyuk fırın · ${state.T} K`, furX, furY + 1.64, { color: bbColor });
       lab.queueLabel(`Tepe · ${fmt(peakNm, 0)} nm`, compact ? 2.25 : furX, compact ? 2.5 : -1.25, { color: PALETTE.amber });
@@ -667,11 +811,23 @@ export const GRADE12_MODERN = [
       const peakPhotonEV = CONST.hc_eVnm / peakNm;
 
       const detail = state.lesson === 'advanced';
-      const metrics = [
-        { label: 'Sıcaklık', value: fmt(state.T, 0), unit: 'K' },
-        { label: 'Tepe Dalga Boyu', value: fmt(peakNm, 0), unit: 'nm' },
-        { label: 'Tepe Bölgesi', value: bandLabel, unit: '' }
-      ];
+      const isPhoto = state.lesson === 'photoelectric';
+      const targetMetal = METALS[state.targetMetal] || METALS.Na;
+      const ekPeak = Math.max(0, peakPhotonEV - targetMetal.W0);
+      const metrics = isPhoto
+        ? [
+            { label: 'Sıcaklık', value: fmt(state.T, 0), unit: 'K' },
+            { label: 'Tepe Dalga Boyu', value: fmt(peakNm, 0), unit: 'nm' },
+            { label: 'Tepe Foton Enerjisi', value: fmt(peakPhotonEV, 2), unit: 'eV' },
+            { label: 'Bağlanma Enerjisi W₀', value: fmt(targetMetal.W0, 2), unit: 'eV' },
+            { label: 'Tepe Fotoelektron E_k', value: fmt(ekPeak, 2), unit: 'eV' },
+            { label: 'Fotoelektrik Durum', value: ekPeak > 0 ? 'Elektron Sökülür' : 'Eşik Altında', unit: '' }
+          ]
+        : [
+            { label: 'Sıcaklık', value: fmt(state.T, 0), unit: 'K' },
+            { label: 'Tepe Dalga Boyu', value: fmt(peakNm, 0), unit: 'nm' },
+            { label: 'Tepe Bölgesi', value: bandLabel, unit: '' }
+          ];
       if (detail) {
         metrics.push(
           { label: 'Tepe Foton Enerjisi', value: fmt(peakPhotonEV, 2), unit: 'eV' },
@@ -680,12 +836,16 @@ export const GRADE12_MODERN = [
       }
       return {
         metrics,
-        headers: detail
-          ? ['Sıcaklık (K)', 'Tepe Dalga Boyu (nm)', 'Tayf Bölgesi', 'Tepe Foton Enerjisi (eV)', 'Işıma Akısı (kW/m²)']
-          : ['Sıcaklık (K)', 'Tepe Dalga Boyu (nm)', 'Tayf Bölgesi'],
-        row: detail
-          ? [fmt(state.T, 0), fmt(peakNm, 0), bandLabel, fmt(peakPhotonEV, 2), fmt(powerKWm2, 0)]
-          : [fmt(state.T, 0), fmt(peakNm, 0), bandLabel],
+        headers: isPhoto
+          ? ['Sıcaklık (K)', 'Metal', 'λ_max (nm)', 'E_f (eV)', 'W₀ (eV)', 'E_k (eV)']
+          : (detail
+            ? ['Sıcaklık (K)', 'Tepe Dalga Boyu (nm)', 'Tayf Bölgesi', 'Tepe Foton Enerjisi (eV)', 'Işıma Akısı (kW/m²)']
+            : ['Sıcaklık (K)', 'Tepe Dalga Boyu (nm)', 'Tayf Bölgesi']),
+        row: isPhoto
+          ? [fmt(state.T, 0), targetMetal.name, fmt(peakNm, 0), fmt(peakPhotonEV, 2), fmt(targetMetal.W0, 2), fmt(ekPeak, 2)]
+          : (detail
+            ? [fmt(state.T, 0), fmt(peakNm, 0), bandLabel, fmt(peakPhotonEV, 2), fmt(powerKWm2, 0)]
+            : [fmt(state.T, 0), fmt(peakNm, 0), bandLabel]),
         plot: {
           title: 'Planck ve Klasik Karşılaştırma',
           xLabel: 'Dalga Boyu (nm)',
@@ -1164,7 +1324,7 @@ export const GRADE12_MODERN = [
       question: 'Otomatik fotoselli bir sokak aydınlatması gündüz kapalı kalıp hava karardığında kendiliğinden yanmaktadır. Bu sistemde ışık şiddeti eşik değerin altına düştüğünde ne olur?',
       options: [
         'Sensör akımı artar ve lamba devresini keser.',
-        'Sensör üzerindeki fotoelektrik akım eşik altına iner ve röle lamba devresini kapatarak lambayı yakar.',
+        'Fotoelektrik akım azalır ve röle lambayı yakar.',
         'Sokak lambası doğrudan güneş ışığından elektrik üretmeye başlar.',
         'Işık hızı azaldığı için lamba ısınarak yanar.'
       ],

@@ -133,7 +133,7 @@ export const LAB_DATA = {
           ad: 'Fotokapılı Serbest Düşme Kulesi',
           model: 'procedural:grade11/free-fall',
           unite: 'Kuvvet ve Hareket',
-          aciklama: 'Elektromıknatıslı bırakma mekanizması ve çift fotokapı ile yerçekimi ivmesi ölçümü.',
+          aciklama: 'Elektromıknatıslı bırakma mekanizması ve çift fotokapı ile yer çekimi ivmesi ölçümü.',
           primaryCode: 'FİZ.11.1.1',
           kazanimlar: ['FİZ.11.1.1', 'FİZ.11.1.2'],
           pos: { x: -0.46, y: 0.56, z: -0.38 },

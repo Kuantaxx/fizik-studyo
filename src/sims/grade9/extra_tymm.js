@@ -1104,7 +1104,7 @@ export const GRADE9_EXTRA_TYMM = [
     title: 'Bilime Yön Verenler',
     skill: 'KB2.15 • Yansıtma',
     outcome: 'Fizik bilimine katkıda bulunmuş bilim insanlarının (İbnülheysem, Hâzinî, Isaac Newton, Albert Einstein ile Galileo ve El-Cezerî) çalışmalarını ve deneyimlerini inceleyerek çıkarım yapabilme ve yansıtabilme.',
-    context: 'Altı bilim insanının tarihî düzeneklerini etkileşimli olarak çalıştır (★ MEB TYMM çekirdek dörtlüsü): Galileo’nun eğik düzlemi, El-Cezerî’nin su çarkı, Newton’un prizması, İbnülheysem’in karanlık odası, Hâzinî’nin Hikmet Terazisi ve Einstein’ın fotoelektrik tüpü.',
+    context: 'Altı bilim insanının tarihî düzeneklerini etkileşimli olarak çalıştır (★ MEB TYMM çekirdek dörtlüsü): Galileo’nun eğik düzlemi, El-Cezerî’nin su çarkı, Newton’ın prizması, İbnülheysem’in karanlık odası, Hâzinî’nin Hikmet Terazisi ve Einstein’ın fotoelektrik tüpü.',
     screens: [
       { id: 'lab', label: '1. Keşif Masası' },
       { id: 'reflect', label: '2. Deneyim ve Yansıtma (KB2.15)' }
@@ -3859,9 +3859,9 @@ export const GRADE9_EXTRA_TYMM = [
       const mode = { 0.75: 'Yavaş', 1.5: 'Orta', 3: 'Hızlı' }[state.omega] ?? 'Orta';
       return {
         metrics: [
-          { label: 'Araba Gövdesi', value: 'Öteleme' },
-          { label: 'Sarkaç', value: 'Titreşim' },
-          { label: 'Tekerlek', value: 'Öteleme ve dönme' }
+          { label: 'Araba Gövdesi', value: 'Öteleme', unit: '' },
+          { label: 'Sarkaç', value: 'Titreşim', unit: '' },
+          { label: 'Tekerlek', value: 'Öteleme ve dönme', unit: '' }
         ],
         headers: ['Tekerlek dönüşü', 'Araba gövdesi', 'Sarkaç', 'Tekerlek'],
         row: [mode, 'Öteleme', 'Titreşim', 'Öteleme ve dönme']
@@ -4463,7 +4463,7 @@ export const GRADE9_EXTRA_TYMM = [
       question: '1 atm basınçta 0 °C’deki buz tamamen eriyene kadar ısıtılırken aşağıdakilerden hangisi gerçekleşir?',
       options: [
         'Sıcaklık artar, iç enerji sabit kalır',
-        'Sıcaklık sabit kalır, moleküllerin potansiyel enerjisi ve iç enerji artar',
+        'Sıcaklık sabit kalır, iç enerji artar',
         'Hem sıcaklık hem iç enerji sabit kalır',
         'Buzun kütlesi artar'
       ],

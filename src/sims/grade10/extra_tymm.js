@@ -2655,7 +2655,7 @@ export const GRADE10_EXTRA_TYMM = [
       question: 'Kaçak akım rölesi devredeki bir elektrik kaçağını hangi fiziksel büyüklüğü izleyerek milisaniyeler içinde algılar?',
       options: [
         'Yalnızca faz telindeki gerilim artışını',
-        'Faz telinden giden akım ile nötr telinden dönen akım arasındaki farkı (I_faz - I_nötr)',
+        'Faz ve nötr akımları arasındaki farkı',
         'Cihazın çalışma sıcaklığını',
         'Şebeke frekansındaki değişimi'
       ],
@@ -4062,8 +4062,8 @@ export const GRADE10_EXTRA_TYMM = [
           { value: 'free', label: 'Serbest Uçta Yansıma' }
         ]
       },
-      { id: 'F', label: 'Germe Kuvveti', min: 10, max: 100, step: 5, default: 36, unit: 'N' },
-      { id: 'mu1', label: 'Birim Uzunluk Kütlesi', min: 0.1, max: 1.0, step: 0.05, default: 0.25, unit: 'kg/m' }
+      { id: 'F', label: 'Germe Kuvveti', min: 10, max: 100, step: 1, default: 36, unit: 'N' },
+      { id: 'mu1', label: 'Birim Uzunluk Kütlesi', min: 0.1, max: 1.0, step: 0.01, default: 0.25, unit: 'kg/m' }
     ],
     presets: [
       { label: 'Sabit Uçta Yansıma', values: { scenario: 'fixed', F: 36, mu1: 0.25 } },

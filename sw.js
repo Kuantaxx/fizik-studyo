@@ -21,6 +21,7 @@ const OFFLINE_FILES = [
   './vendor/three-lab-bundle.js',
   './vendor/Three-LICENSE.txt',
   './src/core/app.js',
+  './src/core/micro_view.js',
   './src/core/three_loader.js',
   './src/core/home_tf7.js',
   './src/core/home_city_webgl.js',

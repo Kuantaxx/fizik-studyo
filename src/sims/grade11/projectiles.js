@@ -291,17 +291,17 @@ export const GRADE11_PROJECTILES = [
       'Gözle: İlk hız, kule yüksekliği ve yer çekimini değiştirip çıkış–iniş sürelerini, hız ve ivme vektörlerini tepe noktasında izle.',
       'Açıkla: Tepe noktasında anlık hız sıfır olmasına rağmen ivmenin neden sıfır olmadığını ve aynı seviyedeki hız simetrisini açıkla.'
     ],
-    misconception: 'Yukarı atılan cismin tepe noktasında ivmesinin de sıfır olduğu sanılır. Oysa tepe noktasında yalnızca hız sıfırdır; yerçekimi ivmesi g her an aşağı yönde sabittir.',
-    boundary: 'Hava direnci ihmal edilir; yerçekimi ivmesi kule yüksekliği boyunca sabit kabul edilir.',
+    misconception: 'Yukarı atılan cismin tepe noktasında ivmesinin de sıfır olduğu sanılır. Oysa tepe noktasında yalnızca hız sıfırdır; yer çekimi ivmesi g her an aşağı yönde sabittir.',
+    boundary: 'Hava direnci ihmal edilir; yer çekimi ivmesi kule yüksekliği boyunca sabit kabul edilir.',
     legend: [
       { color: PALETTE.emerald, label: 'Yukarı Hız' },
       { color: PALETTE.red, label: 'Aşağı Hız' },
-      { color: PALETTE.orange, label: 'Yerçekimi İvmesi' }
+      { color: PALETTE.orange, label: 'Yer çekimi İvmesi' }
     ],
     controls: [
       { id: 'v0', label: 'İlk Hız', min: -20, max: 30, step: 1, default: 20, unit: 'm/s' },
       { id: 'h0', label: 'Kule Yüksekliği', min: 0, max: 40, step: 1, default: 10, unit: 'm' },
-      { id: 'g', label: 'Yerçekimi İvmesi', min: 1.6, max: 25, step: 0.2, default: 10.0, unit: 'm/s²' }
+      { id: 'g', label: 'Yer çekimi İvmesi', min: 1.6, max: 25, step: 0.2, default: 10.0, unit: 'm/s²' }
     ],
     presets: [
       { label: 'Yukarı Yönlü İlk Hız', values: { v0: 20, h0: 10, g: 10.0 } },
@@ -310,7 +310,7 @@ export const GRADE11_PROJECTILES = [
       { label: 'Ay Yüzeyi', values: { v0: 10, h0: 5, g: 1.6 } }
     ],
     probe: {
-      question: 'Hava direncinin ihmal edildiği ortamda yerden 20 m/s ilk hızla düşey yukarı atılan cisim tepe noktasına ulaştığında hızı ve ivmesi nedir? (Yerçekimi ivmesi 10 m/s²)',
+      question: 'Hava direncinin ihmal edildiği ortamda yerden 20 m/s ilk hızla düşey yukarı atılan cisim tepe noktasına ulaştığında hızı ve ivmesi nedir? (Yer çekimi ivmesi 10 m/s²)',
       options: [
         'Hızı 0 m/s, ivmesi 0 m/s²',
         'Hızı 0 m/s, ivmesi 10 m/s² (aşağı yönlü)',
@@ -522,7 +522,7 @@ export const GRADE11_PROJECTILES = [
     mode: '2d',
     title: 'Vakum Tüpünde Tüy–Gülle Deneyi',
     skill: 'FBAB7 • Kontrollü Deney · Hava Direnci ve Gezegenler',
-    outcome: 'Hava direnci yokken farklı kütleli cisimlerin aynı yerçekimi ivmesiyle düştüğünü ve farklı gezegenlerde düşüş süresinin değiştiğini kavrar.',
+    outcome: 'Hava direnci yokken farklı kütleli cisimlerin aynı yer çekimi ivmesiyle düştüğünü ve farklı gezegenlerde düşüş süresinin değiştiğini kavrar.',
     context: 'Vakumlanmış cam tüpte tüy ile demir bilyenin serbest düşme karşılaştırması ve fotokapı zaman ölçümü.',
     steps: [
       'Tahmin Et: Havasız bir cam tüpte aynı anda bırakılan ağır bilye ile tüy yere nasıl ulaşır? Gezegen değişirse süre farkı oluşur mu?',
@@ -571,12 +571,12 @@ export const GRADE11_PROJECTILES = [
       question: 'Havası tamamen boşaltılmış bir cam tüpün tepesinden aynı anda serbest bırakılan 1 kg demir bilye ile 1 g kuş tüyü için hangisi doğrudur?',
       options: [
         'Demir bilye daha büyük ivmeyle düşer ve önce yere ulaşır.',
-        'Her ikisi de aynı yerçekimi ivmesiyle düşer ve tabana aynı anda ulaşır.',
+        'Her ikisi de aynı yer çekimi ivmesiyle düşer ve tabana aynı anda ulaşır.',
         'Tüy havasız ortamda süzülür ve aşağı inmez.',
         'İkisinin de yere çarpma momentumu eşittir.'
       ],
       correct: 1,
-      explanation: 'Vakumda hava direnci yoktur. Serbest düşmede ivme kütleden bağımsız olarak yerçekimi ivmesine eşittir; bu nedenle ikisi de aynı anda tabana ulaşır.'
+      explanation: 'Vakumda hava direnci yoktur. Serbest düşmede ivme kütleden bağımsız olarak yer çekimi ivmesine eşittir; bu nedenle ikisi de aynı anda tabana ulaşır.'
     },
     init(st) {
       st.tLocal = 0;
@@ -852,13 +852,13 @@ export const GRADE11_PROJECTILES = [
       'Gözle: İlk hızı ve yüksekliği sabit tutup açıyı (tümler açılar dâhil) değiştirerek menzil, maksimum yükseklik ve hız bileşenlerini kaydet.',
       'Açıkla: Tümler açıların menzil ilişkisini ve tepe noktasında yatay hız ile düşey ivmenin durumunu açıkla.'
     ],
-    misconception: 'Tepe noktasında cismin hızı ve ivmesi sıfır olur sanılır. Oysa tepe noktasında yalnızca düşey hız sıfır olur; yatay hız ve yerçekimi ivmesi sabit olarak devam eder.',
-    boundary: 'Hava direnci ve Dünya eğriliği ihmal edilir; yerçekimi ivmesi g = 9.81 m/s² sabit alınır.',
+    misconception: 'Tepe noktasında cismin hızı ve ivmesi sıfır olur sanılır. Oysa tepe noktasında yalnızca düşey hız sıfır olur; yatay hız ve yer çekimi ivmesi sabit olarak devam eder.',
+    boundary: 'Hava direnci ve Dünya eğriliği ihmal edilir; yer çekimi ivmesi g = 9.81 m/s² sabit alınır.',
     legend: [
       { color: PALETTE.emerald, label: 'Bileşke Hız' },
       { color: PALETTE.red, label: 'Yatay Hız' },
       { color: PALETTE.blue, label: 'Düşey Hız' },
-      { color: PALETTE.orange, label: 'Yerçekimi İvmesi' }
+      { color: PALETTE.orange, label: 'Yer çekimi İvmesi' }
     ],
     controls: [
       { id: 'v0', label: 'İlk Hız', min: 6, max: 28, step: 0.5, default: 18, unit: 'm/s' },
@@ -880,7 +880,7 @@ export const GRADE11_PROJECTILES = [
         'Yalnızca düşey hızı vardır, ivmesi sıfırdır.'
       ],
       correct: 2,
-      explanation: 'Tepe noktasında yalnızca düşey hız bileşeni sıfır olur. Yatay hız bileşeni korunur ve yerçekimi ivmesi her an aşağı yönlüdür.'
+      explanation: 'Tepe noktasında yalnızca düşey hız bileşeni sıfır olur. Yatay hız bileşeni korunur ve yer çekimi ivmesi her an aşağı yönlüdür.'
     },
     init(st) {
       st.tFlight = 0;
@@ -1230,10 +1230,10 @@ export const TERMINAL_SPEED_SIM = {
   probe: {
     question: 'Hava ortamında serbest bırakılan bir cisim limit hıza ulaştığı anda cismin ivmesi ve etki eden hava direnci kuvveti için hangisi doğrudur?',
     options: [
-      'İvmesi yerçekimi ivmesine eşittir, hava direnci sıfırdır.',
+      'İvmesi yer çekimi ivmesine eşittir, hava direnci sıfırdır.',
       'İvmesi sıfırdır, hava direnci cismin ağırlığına eşittir.',
       'Hem ivmesi hem de hava direnci sıfırdır.',
-      'İvmesi yerçekimi ivmesinin yarısıdır, hava direnci ağırlığın yarısıdır.'
+      'İvmesi yer çekimi ivmesinin yarısıdır, hava direnci ağırlığın yarısıdır.'
     ],
     correct: 1,
     explanation: 'Limit hızda yukarı yönlü hava direnci aşağı yönlü ağırlığa eşitlenir. Böylece net kuvvet ve ivme sıfırlanır, cisim sabit limit hızla düşer.'

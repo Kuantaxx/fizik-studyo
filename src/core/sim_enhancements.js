@@ -204,7 +204,7 @@ export function computeProbeReading(sim, state, metrics, wx, wy) {
     };
   }
 
-  // 5. Mekanik, Enerji & Yerçekimi (varsayılan)
+  // 5. Mekanik, Enerji & Yer çekimi (varsayılan)
   const m0 = metrics?.[0];
   const primary = extractPrimaryBody(sim, state, metrics);
   const relDist = Math.hypot(wx - primary.x, wy - primary.y);

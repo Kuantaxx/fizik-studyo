@@ -737,7 +737,7 @@ body.focus-mode .stage-zoom-capsule {
 }
 
 body[data-view-mode="3d"] .stage-tool-rail :is(
-  #btnToggleVectors, #btnToggleFBD, #btnToggleGrid, #btnStrobeTrace, #btnToggleRuler, #btnToggleProtractor
+  #btnToggleVectors, #btnToggleFBD, #btnToggleGrid, #btnToggleRuler, #btnToggleProtractor
 ) {
   display: none !important;
 }
@@ -3100,3 +3100,103 @@ html[data-theme="midnight"] .tf7-cm-rel-badge[data-rel="next"] { color: #38bdf8;
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Ghost Graph (Hayalet Grafik) */
+.graph-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ghost-graph-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.ghost-graph-btn:hover {
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text, #e2e8f0);
+}
+
+.ghost-graph-btn.active {
+  background: rgba(148, 163, 184, 0.18);
+  border-color: rgba(148, 163, 184, 0.55);
+  color: var(--text, #f8fafc);
+}
+
+.ghost-graph-btn[hidden] {
+  display: none;
+}
+
+.graph-values ul li[data-mark="ghost"]::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 0;
+  margin-right: 6px;
+  border-top: 2px dashed rgba(148, 163, 184, 0.85);
+  vertical-align: middle;
+}
+
+/* Environment & Planet Preset Bar (Ortam ve Gezegen Seçici) */
+.env-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0 2px;
+  margin-top: 4px;
+  border-top: 1px dashed var(--border, rgba(148, 163, 184, 0.2));
+}
+
+.env-preset-bar.hidden {
+  display: none;
+}
+
+.env-preset-lbl {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted, #94a3b8);
+  margin-right: 2px;
+}
+
+.env-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
+  background: transparent;
+  color: var(--text-muted, #94a3b8);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.env-preset-chip:hover {
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--text, #e2e8f0);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.env-preset-chip.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #38bdf8;
+  font-weight: 600;
+}
+

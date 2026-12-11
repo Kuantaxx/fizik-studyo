@@ -5023,7 +5023,7 @@ body.smartboard-mode { --inspector-w: 348px; }
 
 body[data-view-mode="3d"] :is(
   #btnToggleVectors, #btnToggleFBD, #btnToggleGrid,
-  #btnToggleRuler, #btnToggleProtractor, #btnStrobeTrace, .topbar-tool-sep
+  #btnToggleRuler, #btnToggleProtractor, .topbar-tool-sep
 ) { display: none; }
 
 body[data-view-mode="3d"] #btnResetZoom { font: 500 14px var(--font-ui, system-ui), sans-serif; }
@@ -5594,7 +5594,7 @@ body.smartboard-mode :is(.stage-tool-rail .rail-btn, .view-mode-btn, .telemetry-
   justify-content: center;
 }
 body[data-view-mode="3d"] #compactSceneTools .topbar-tool-group
-:is(#btnToggleVectors, #btnToggleFBD, #btnToggleGrid, #btnStrobeTrace) { display: none; }
+:is(#btnToggleVectors, #btnToggleFBD, #btnToggleGrid) { display: none; }
 #compactTransportTools { display: grid; gap: 3px; }
 
 @media (max-width: 900px) {

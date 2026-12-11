@@ -94,17 +94,46 @@
   white-space: nowrap;
 }
 
-#sandboxLabModal .sb-engine-pill {
+#sandboxLabModal .sb-renderer-switch {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 4px;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
   border: 1px solid var(--sb-border-strong);
   background: var(--sb-elevated);
-  color: var(--sb-secondary);
-  font: 500 11px/1.2 var(--sb-mono);
+}
+
+#sandboxLabModal .sb-renderer-btn {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 3px 9px;
+  min-width: 32px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sb-muted);
+  font: 650 11px/1.15 var(--sb-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+#sandboxLabModal .sb-renderer-btn:hover:not(:disabled):not(.is-active) {
+  color: var(--sb-ink);
+  background: var(--sb-hover);
+}
+
+#sandboxLabModal .sb-renderer-btn.is-active {
+  background: var(--sb-ink);
+  color: var(--sb-bg);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+}
+
+#sandboxLabModal .sb-renderer-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 /* Bench Navigation Pill Rail */
@@ -435,9 +464,10 @@
   display: block;
   width: 48px;
   height: auto;
-  border-radius: 6px;
-  background: #1b2730;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: linear-gradient(145deg, #162231 0%, #0d1520 100%);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 #sandboxLabModal .sb-tool-copy { display: grid; gap: 2px; line-height: 1.25; }
@@ -836,8 +866,10 @@
   display: block;
   width: 56px;
   height: auto;
-  border-radius: 6px;
-  background: #1b2730;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #162231 0%, #0d1520 100%);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 #sandboxLabModal .sb-object-copy { display: grid; gap: 2px; line-height: 1.25; }
@@ -1113,9 +1145,28 @@ html[data-theme="projector"] #sandboxLabModal {
   box-shadow: 0 4px 12px rgba(15, 107, 99, 0.26);
 }
 
-#sandboxLabModal .sb-engine-pill {
-  border-radius: 999px;
-  padding: 3px 9px;
+#sandboxLabModal .sb-renderer-switch {
+  border-color: var(--sb-border);
+  background: var(--sb-elevated);
+}
+
+html[data-theme="midnight"] #sandboxLabModal .sb-renderer-btn.is-active {
+  background: #14B8A6;
+  color: #041513;
+  box-shadow: 0 1px 8px rgba(20, 184, 166, 0.34);
+}
+
+html[data-theme="projector"] #sandboxLabModal .sb-renderer-switch {
+  border-color: var(--sb-border-strong);
+}
+
+html[data-theme="projector"] #sandboxLabModal .sb-renderer-btn.is-active {
+  background: var(--sb-accent);
+  color: var(--sb-accent-fg);
+}
+
+#sandboxLabModal[data-renderer="2d"] :is(.sb-stage, .sb-viewport) {
+  background: var(--sb-bg);
 }
 
 #sandboxLabModal .sb-tabs {

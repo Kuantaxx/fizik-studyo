@@ -5,6 +5,7 @@ import { LabCanvas2D, parseRichMath } from './canvas2d.js';
 import { LabViewport3D } from './engine3d.js';
 import { ensureThree, getThree, preloadThree } from './three_loader.js';
 import { drawOscilloscope, drawTimeSeriesOscilloscope } from './oscilloscope.js';
+import { supportsMicroView, drawMicroscopicOverlay2D } from './micro_view.js';
 import {
   computeCurveFit,
   AnnotationLayer,
@@ -185,7 +186,6 @@ const dom = {
   simScreenTabs: document.getElementById('simScreenTabs'),
   guideScreenChooser: document.getElementById('guideScreenChooser'),
   guideScreenCards: document.getElementById('guideScreenCards'),
-  ghostCanvas: document.getElementById('ghostCanvas'),
   canvas2D: document.getElementById('canvas2D'),
   viewport3D: document.getElementById('viewport3D'),
   drawCanvas: document.getElementById('drawCanvas'),
@@ -209,7 +209,6 @@ const dom = {
   btnToggleRuler: document.getElementById('btnToggleRuler'),
   btnToggleProtractor: document.getElementById('btnToggleProtractor'),
   btnToggleStopwatch: document.getElementById('btnToggleStopwatch'),
-  btnStrobeTrace: document.getElementById('btnStrobeTrace'),
   btnToggleDraw: document.getElementById('btnToggleDraw'),
   btnToggleAudio: document.getElementById('btnToggleAudio'),
   btnShareLink: document.getElementById('btnShareLink'),
@@ -226,6 +225,7 @@ const dom = {
   btnDrawClose: document.getElementById('btnDrawClose'),
   toastNotice: document.getElementById('toastNotice'),
   gmodeBtns: Array.from(document.querySelectorAll('.gmode-btn')),
+  btnGhostGraph: document.getElementById('btnGhostGraph'),
   regressionSummary: document.getElementById('regressionSummary'),
   btnZoomIn: document.getElementById('btnZoomIn'),
   btnResetZoom: document.getElementById('btnResetZoom'),
@@ -243,6 +243,7 @@ const dom = {
   skillBadge: document.getElementById('skillBadge'),
   controlsList: document.getElementById('controlsList'),
   presetsRow: document.getElementById('presetsRow'),
+  envPresetBar: document.getElementById('envPresetBar'),
   metricsGrid: document.getElementById('metricsGrid'),
   metricsSummary: document.getElementById('metricsSummary'),
   metricsAdditional: document.getElementById('metricsAdditional'),
@@ -280,6 +281,7 @@ const dom = {
   btnSmartboardMode: document.getElementById('btnSmartboardMode'),
   btnToggleSensorProbe: document.getElementById('btnToggleSensorProbe'),
   btnToggleEnergy: document.getElementById('btnToggleEnergy'),
+  btnToggleMicroView: document.getElementById('btnToggleMicroView'),
   instrumentHud: document.getElementById('instrumentHud'),
   btnResetPhotogates: document.getElementById('btnResetPhotogates'),
   btnTogglePhotogate: document.getElementById('btnTogglePhotogate'),
@@ -371,6 +373,8 @@ const appState = {
   _loopRunning: false,
   _catalogRendered: false,
   graphMode: 'model',
+  ghostGraph: null,
+  microViewActive: false,
   fitMode: 'auto',
   timeSeries: [],
   visibleMetrics: [],
@@ -381,9 +385,6 @@ const appState = {
   observerVx: 2,
   poePredictions: {},
   smartboardMode: false,
-  strobeActive: false,
-  strobeLastT: -999,
-  strobeCount: 0,
   lessonPlan: loadLessonPlan(),
   swRunning: false,
   swElapsed: 0,
@@ -1631,8 +1632,8 @@ function openGuideModal(sim, shared = null, resume = false) {
       const defG = gCtrl ? Number(gCtrl.default) : 9.81;
       const is10 = Math.abs(defG - 10) < 0.05;
       dom.guideGravityText.innerHTML = is10
-        ? 'Bu deneyde varsayılan yerçekimi ivmesi <strong>g = 10 m/s²</strong> (ders/sınav kabulü) olarak alınır. Dünya yüzeyindeki gerçek standart değer <strong>g = 9,81 m/s²</strong> olup kontrollerden seçilebilir.'
-        : 'Bu deneyde Dünya yüzeyi gerçek standart yerçekimi ivmesi <strong>g = 9,81 m/s²</strong> kullanılır (ders/sınav sorularında genellikle <strong>g = 10 m/s²</strong> kabul edilir).';
+        ? 'Bu deneyde varsayılan yer çekimi ivmesi <strong>g = 10 m/s²</strong> (ders/sınav kabulü) olarak alınır. Dünya yüzeyindeki gerçek standart değer <strong>g = 9,81 m/s²</strong> olup kontrollerden seçilebilir.'
+        : 'Bu deneyde Dünya yüzeyi gerçek standart yer çekimi ivmesi <strong>g = 9,81 m/s²</strong> kullanılır (ders/sınav sorularında genellikle <strong>g = 10 m/s²</strong> kabul edilir).';
       dom.guideGravityBox.classList.remove('hidden');
     } else {
       dom.guideGravityBox.classList.add('hidden');
@@ -1842,9 +1843,12 @@ lab2D.onHandleInput = (applyInput) => {
 
 function finishControlChange(sim, reasons) {
   const st = appState.simState;
+  const preservesFinished = Array.isArray(reasons) && reasons.length > 0 && reasons.every(
+    (id) => Boolean((sim.controls || []).find((c) => c.id === id)?.preserveOnFinish)
+  );
   // Restart completed experiments with the newly selected parameters.
   const isFinished = Boolean(st.done || st.landed || st.collided || st.stopped || st.exploded || st.tripped || st.finished);
-  if (isFinished && typeof sim.init === 'function') {
+  if (isFinished && !preservesFinished && typeof sim.init === 'function') {
     const saved = {};
     (sim.controls || []).forEach((ctrl) => { saved[ctrl.id] = st[ctrl.id]; });
     st.t = 0;
@@ -2030,7 +2034,127 @@ function buildControlsUI(sim) {
     dom.presetsRow.appendChild(b);
   });
 
+  buildEnvPresetBar(sim);
   buildStageTouchControls(sim);
+}
+
+const ENV_PRESET_GROUPS = [
+  {
+    key: 'gravity',
+    label: 'Ortam (g)',
+    matchIds: ['g', 'gravity'],
+    presets: [
+      { label: 'Dünya (9,81)', value: 9.81 },
+      { label: 'Sınav (10)', value: 10 },
+      { label: 'Ay (1,62)', value: 1.62 },
+      { label: 'Mars (3,72)', value: 3.72 },
+      { label: 'Jüpiter (24,8)', value: 24.79 }
+    ]
+  },
+  {
+    key: 'fluid',
+    label: 'Sıvı Ortamı',
+    matchIds: ['rhoFluid', 'fluidDensity', 'liquidDensity'],
+    presets: [
+      { label: 'Su', valueKgM3: 1000 },
+      { label: 'Yağ', valueKgM3: 800 },
+      { label: 'Cıva', valueKgM3: 13600 },
+      { label: 'Alkol', valueKgM3: 790 }
+    ]
+  },
+  {
+    key: 'medium',
+    label: 'Kırıcı Ortam',
+    matchIds: ['n2', 'n'],
+    presets: [
+      { label: 'Hava (1,00)', value: 1.0 },
+      { label: 'Su (1,33)', value: 1.33 },
+      { label: 'Cam (1,52)', value: 1.52 },
+      { label: 'Elmas (2,42)', value: 2.42 }
+    ]
+  }
+];
+
+function resolveEnvPresetMatches(sim) {
+  if (!sim || !Array.isArray(sim.controls)) return [];
+  const activeScr = appState.simState?.activeScreen;
+  const visibleControls = sim.controls.filter((c) => {
+    if (c.screen && activeScr && activeScr !== 'combined' && c.screen !== activeScr) return false;
+    if (typeof c.visibleWhen === 'function' && !c.visibleWhen(appState.simState)) return false;
+    return true;
+  });
+  const matches = [];
+  for (const grp of ENV_PRESET_GROUPS) {
+    const ctrl = visibleControls.find((c) => grp.matchIds.includes(c.id));
+    if (!ctrl) continue;
+    if (ctrl.type === 'select') {
+      const opts = (ctrl.options || []).map((o) => ({ label: o.label, value: o.value }));
+      if (opts.length >= 2) matches.push({ grp, ctrl, options: opts });
+      continue;
+    }
+    const min = Number(ctrl.min);
+    const max = Number(ctrl.max);
+    const step = Number(ctrl.step) || 0.01;
+    const decimals = String(step).includes('.') ? String(step).split('.')[1].length : 0;
+    const isGCm3 = grp.key === 'fluid' && ((ctrl.unit && ctrl.unit.includes('g/cm')) || max <= 30);
+    const options = [];
+    for (const p of grp.presets) {
+      let raw = grp.key === 'fluid' ? (isGCm3 ? p.valueKgM3 / 1000 : p.valueKgM3) : p.value;
+      if (!Number.isFinite(raw)) continue;
+      const clamped = Math.max(min, Math.min(max, raw));
+      const snapped = Number((Math.round((clamped - min) / step) * step + min).toFixed(decimals));
+      if (Math.abs(snapped - raw) <= Math.max(step, raw * 0.25)) {
+        options.push({ label: p.label, value: snapped });
+      }
+    }
+    if (options.length >= 2) matches.push({ grp, ctrl, options });
+  }
+  return matches;
+}
+
+function buildEnvPresetBar(sim) {
+  if (!dom.envPresetBar) return;
+  dom.envPresetBar.innerHTML = '';
+  const matches = resolveEnvPresetMatches(sim);
+  if (!matches.length) {
+    dom.envPresetBar.classList.add('hidden');
+    return;
+  }
+  dom.envPresetBar.classList.remove('hidden');
+  matches.forEach(({ grp, ctrl, options }) => {
+    const lbl = document.createElement('span');
+    lbl.className = 'env-preset-lbl';
+    lbl.textContent = `${grp.label}:`;
+    dom.envPresetBar.appendChild(lbl);
+    options.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'env-preset-chip';
+      btn.dataset.envCtrl = ctrl.id;
+      btn.dataset.envVal = String(opt.value);
+      btn.textContent = opt.label;
+      btn.addEventListener('click', () => {
+        applyControlValue(sim, ctrl, opt.value);
+      });
+      dom.envPresetBar.appendChild(btn);
+    });
+  });
+  syncEnvPresetBarState(sim);
+}
+
+function syncEnvPresetBarState(sim) {
+  if (!dom.envPresetBar || dom.envPresetBar.classList.contains('hidden')) return;
+  const st = appState.simState || {};
+  dom.envPresetBar.querySelectorAll('.env-preset-chip').forEach((btn) => {
+    const id = btn.dataset.envCtrl;
+    const targetVal = Number(btn.dataset.envVal);
+    const curVal = Number(st[id]);
+    const isAct = Number.isFinite(targetVal) && Number.isFinite(curVal)
+      ? Math.abs(curVal - targetVal) < 0.02
+      : String(st[id]) === String(btn.dataset.envVal);
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-pressed', String(isAct));
+  });
 }
 
 function syncControlsFromState(refreshMeasurements = true) {
@@ -2065,6 +2189,7 @@ function syncControlsFromState(refreshMeasurements = true) {
       }
     }
   });
+  syncEnvPresetBarState(sim);
   if (refreshMeasurements) updateMetricsAndPlot();
 }
 
@@ -2277,176 +2402,6 @@ function syncPoePill() {
   dom.btnPoeCompare.classList.toggle('hidden', !hasPred);
 }
 
-const MAX_STROBE_SNAPSHOTS = 8;
-const strobeEngine = {
-  snapCanvas: null,
-  ghostLab: null,
-  snapshots: [],
-  lastViewSig: ''
-};
-
-function cloneSimStateForStrobe(st) {
-  if (!st || typeof st !== 'object') return null;
-  const out = {};
-  for (const key of Object.keys(st)) {
-    const val = st[key];
-    const t = typeof val;
-    if (val === null || t === 'number' || t === 'boolean' || t === 'string') {
-      out[key] = val;
-    } else if (Array.isArray(val) && val.length <= 400) {
-      out[key] = val.map((item) => {
-        if (item === null || typeof item !== 'object') return item;
-        if (Array.isArray(item)) return item.slice();
-        const sub = {};
-        for (const k2 of Object.keys(item)) {
-          const v2 = item[k2];
-          if (v2 === null || typeof v2 === 'number' || typeof v2 === 'boolean' || typeof v2 === 'string') {
-            sub[k2] = v2;
-          }
-        }
-        return sub;
-      });
-    } else if (t === 'object' && Object.getPrototypeOf(val) === Object.prototype) {
-      const sub = {};
-      for (const k2 of Object.keys(val)) {
-        const v2 = val[k2];
-        if (v2 === null || typeof v2 === 'number' || typeof v2 === 'boolean' || typeof v2 === 'string') {
-          sub[k2] = v2;
-        }
-      }
-      out[key] = sub;
-    }
-  }
-  return out;
-}
-
-function getStrobeViewSig() {
-  return `${lab2D.width}|${lab2D.height}|${lab2D.dpr}|${lab2D.zoom.toFixed(3)}|${lab2D.panX.toFixed(1)}|${lab2D.panY.toFixed(1)}|${lab2D.theme}|${appState.observerFrame}`;
-}
-
-function ensureStrobeGhostLab() {
-  if (!strobeEngine.snapCanvas) {
-    strobeEngine.snapCanvas = document.createElement('canvas');
-    strobeEngine.ghostLab = new LabCanvas2D(strobeEngine.snapCanvas);
-    strobeEngine.ghostLab._skipBackdrop = true;
-    strobeEngine.ghostLab.showGrid = false;
-    strobeEngine.ghostLab.showVectors = false;
-    strobeEngine.ghostLab.showFBD = false;
-    strobeEngine.ghostLab.showRayDecomp = false;
-    strobeEngine.ghostLab.showLabels = false;
-    strobeEngine.ghostLab.showRuler = false;
-    strobeEngine.ghostLab.showProtractor = false;
-    strobeEngine.ghostLab.reducedMotion = true;
-  }
-  return strobeEngine.ghostLab;
-}
-
-function redrawStrobeGhostLayer() {
-  const sim = appState.activeSim;
-  if (!appState.strobeActive || !sim || typeof sim.render2D !== 'function' || !dom.ghostCanvas || !dom.canvas2D) return;
-  const w = dom.canvas2D.width;
-  const h = dom.canvas2D.height;
-  if (!w || !h) return;
-
-  if (dom.ghostCanvas.width !== w || dom.ghostCanvas.height !== h) {
-    dom.ghostCanvas.width = w;
-    dom.ghostCanvas.height = h;
-  }
-  const gctx = dom.ghostCanvas.getContext('2d');
-  if (!gctx) return;
-  gctx.clearRect(0, 0, w, h);
-
-  const snaps = strobeEngine.snapshots;
-  if (!snaps.length) {
-    dom.ghostCanvas.classList.add('hidden');
-    strobeEngine.lastViewSig = getStrobeViewSig();
-    return;
-  }
-
-  const gLab = ensureStrobeGhostLab();
-  if (strobeEngine.snapCanvas.width !== w || strobeEngine.snapCanvas.height !== h) {
-    strobeEngine.snapCanvas.width = w;
-    strobeEngine.snapCanvas.height = h;
-  }
-  gLab.dpr = lab2D.dpr;
-  gLab.width = lab2D.width;
-  gLab.height = lab2D.height;
-  gLab.insets = lab2D.insets;
-  gLab.theme = lab2D.theme;
-  gLab.zoom = lab2D.zoom;
-  gLab.panX = lab2D.panX;
-  gLab.panY = lab2D.panY;
-  gLab.frameOffsetWorld = { ...lab2D.frameOffsetWorld };
-  gLab.originX = lab2D.originX;
-  gLab.originY = lab2D.originY;
-  gLab.scale = lab2D.scale;
-
-  const n = snaps.length;
-  for (let i = 0; i < n; i++) {
-    // Progressive faded silhouette: oldest ~16%, newest ~38% (crisp faded copy of the whole car/object)
-    const alpha = 0.14 + 0.24 * ((i + 1) / (n + 0.4));
-    try {
-      gLab.beginFrame();
-      sim.render2D(gLab, snaps[i]);
-      gLab.endFrame();
-      gctx.save();
-      gctx.globalAlpha = alpha;
-      gctx.drawImage(strobeEngine.snapCanvas, 0, 0, w, h);
-      gctx.restore();
-    } catch (_) {
-      // Skip any transient snapshot error cleanly
-    }
-  }
-  dom.ghostCanvas.classList.remove('hidden');
-  strobeEngine.lastViewSig = getStrobeViewSig();
-}
-
-function clearGhostOverlay() {
-  appState.strobeActive = false;
-  appState.strobeLastT = -999;
-  appState.strobeCount = 0;
-  strobeEngine.snapshots.length = 0;
-  strobeEngine.lastViewSig = '';
-  if (dom.ghostCanvas) {
-    dom.ghostCanvas.classList.add('hidden');
-    const gctx = dom.ghostCanvas.getContext('2d');
-    if (gctx) gctx.clearRect(0, 0, dom.ghostCanvas.width, dom.ghostCanvas.height);
-  }
-  if (dom.btnStrobeTrace) {
-    dom.btnStrobeTrace.classList.remove('active');
-    dom.btnStrobeTrace.setAttribute('aria-pressed', 'false');
-  }
-}
-
-function captureStrobeFrame(forcePrime = false) {
-  if (!appState.strobeActive || !dom.ghostCanvas || !dom.canvas2D || !appState.activeSim) return;
-  const st = appState.simState;
-  const tNow = st?.t || 0;
-  if (!forcePrime && tNow < appState.strobeLastT) {
-    // Simulation reset -> clear previous run's silhouettes cleanly
-    appState.strobeLastT = -999;
-    appState.strobeCount = 0;
-    strobeEngine.snapshots.length = 0;
-    const gctx = dom.ghostCanvas.getContext('2d');
-    if (gctx) gctx.clearRect(0, 0, dom.ghostCanvas.width, dom.ghostCanvas.height);
-  }
-  const tMax = Number(st?.tMax);
-  const interval = Number.isFinite(tMax) && tMax > 0.8
-    ? Math.max(0.28, Math.min(0.70, tMax / 9))
-    : 0.45;
-  if (!forcePrime && tNow - appState.strobeLastT < interval) return;
-
-  const snap = cloneSimStateForStrobe(st);
-  if (!snap) return;
-  if (strobeEngine.snapshots.length >= MAX_STROBE_SNAPSHOTS) {
-    strobeEngine.snapshots.shift();
-  }
-  strobeEngine.snapshots.push(snap);
-  appState.strobeLastT = tNow;
-  appState.strobeCount = strobeEngine.snapshots.length;
-  redrawStrobeGhostLayer();
-}
-
 function buildScreenTabsUI(sim) {
   if (!dom.simScreenTabs) return;
   document.body.classList.toggle('has-screen-tabs', Boolean(sim?.screens?.length));
@@ -2479,7 +2434,6 @@ function setSimScreen(sim, screenId) {
   if (appState.activeSim !== sim || !sim.screens?.some(({ id }) => id === screenId)) return;
   if (appState.simState.activeScreen === screenId) return;
   appState.simState.activeScreen = screenId;
-  clearGhostOverlay();
   if (dom.simScreenTabs) {
     dom.simScreenTabs.querySelectorAll('.screen-tab-btn').forEach((b) => {
       const isAct = b.getAttribute('data-screen-id') === screenId;
@@ -2571,7 +2525,6 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null) {
   appState.timeSeries = [];
   appState.telemetrySchemaKey = '';
   appState.telemetryNodes = [];
-  clearGhostOverlay();
   eventSnapCtrl?.reset();
   pinNotesCtrl?.setSimCode(sim.code);
   lab2D.resetView();
@@ -2642,6 +2595,10 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null) {
   energyTracker.simCode = sim.code;
   energyTracker.peakTotal = 0;
   appState.observerFrame = 'ground';
+  appState.ghostGraph = null;
+  appState.microViewActive = false;
+  syncGhostGraphUI();
+  syncMicroViewUI(sim);
   syncLayerModes(sim);
   updateMetricsAndPlot();
   timeline.reset(appState.simState, appState.visibleMetrics, 0);
@@ -2876,7 +2833,6 @@ function applyViewMode(sim, mode) {
     ? `${dom.btnResetZoom.textContent} · ${zoomTitle}` : zoomTitle);
 
   const is2DVisible = targetMode === '2d' || targetMode === 'split';
-  if (!is2DVisible) dom.ghostCanvas.classList.add('hidden');
   const is3DVisible = targetMode === '3d' || targetMode === 'split';
   const stageRoot = document.getElementById('stageRoot');
   if (stageRoot) stageRoot.classList.toggle('split-view', targetMode === 'split');
@@ -3013,6 +2969,7 @@ function updateMetricsAndPlot(m, forceTimeSample = false) {
     document.getElementById('graphValues').hidden = !hasPlot;
     const modeSelector = dom.graphEmpty.parentElement.querySelector('.graph-mode-seg');
     modeSelector.hidden = !hasPlot;
+    if (dom.btnGhostGraph) dom.btnGhostGraph.hidden = !hasPlot;
     document.getElementById('simGraphHeading').textContent = hasPlot ? 'Canlı grafik' : 'Veri tablosu';
     document.getElementById('graphButtonLabel').textContent = hasPlot ? 'Grafik' : 'Veriler';
   }
@@ -3046,12 +3003,80 @@ function updateMetricsAndPlot(m, forceTimeSample = false) {
   return m;
 }
 
+function getGraphIdentity() {
+  return `${appState.activeSim?.code ?? ''}:${appState.simState?.activeScreen ?? ''}`;
+}
+
+function syncGhostGraphUI() {
+  if (!dom.btnGhostGraph) return;
+  const active = Boolean(
+    appState.ghostGraph &&
+    appState.ghostGraph.identity === getGraphIdentity() &&
+    appState.ghostGraph.mode === appState.graphMode
+  );
+  dom.btnGhostGraph.classList.toggle('active', active);
+  dom.btnGhostGraph.setAttribute('aria-pressed', String(active));
+  dom.btnGhostGraph.textContent = active ? 'Temizle' : 'Sabitle';
+  dom.btnGhostGraph.title = active
+    ? 'Sabitlenen hayalet grafiği temizle'
+    : 'Mevcut eğriyi arka plana sabitle (Hayalet Grafik)';
+}
+
+function captureGhostCurve() {
+  const sim = appState.activeSim;
+  if (!sim || typeof sim.measure !== 'function') return false;
+  const m = sim.measure(appState.simState);
+  if (!m || !m.plot) return false;
+  const identity = getGraphIdentity();
+  if (appState.graphMode === 'time') {
+    if (appState.timeSeries.length < 2) return false;
+    appState.ghostGraph = {
+      identity,
+      mode: 'time',
+      points: appState.timeSeries.map((p) => ({ x: p.t, y: p.y }))
+    };
+    return true;
+  }
+  const p = m.plot;
+  if (typeof p.curveFn !== 'function') return false;
+  const points = [];
+  const steps = 110;
+  const xMin = Number(p.xMin ?? 0);
+  const xMax = Number(p.xMax ?? 10);
+  for (let i = 0; i <= steps; i++) {
+    const x = xMin + ((xMax - xMin) * i) / steps;
+    const y = p.curveFn(x);
+    if (Number.isFinite(y)) points.push({ x, y });
+  }
+  if (points.length < 2) return false;
+  appState.ghostGraph = {
+    identity,
+    mode: 'model',
+    points
+  };
+  return true;
+}
+
+function syncMicroViewUI(sim) {
+  if (!dom.btnToggleMicroView) return;
+  const supported = Boolean(sim && supportsMicroView(getTopicCategory(sim)));
+  dom.btnToggleMicroView.hidden = !supported;
+  const active = Boolean(supported && appState.microViewActive);
+  dom.btnToggleMicroView.classList.toggle('active', active);
+  dom.btnToggleMicroView.setAttribute('aria-pressed', String(active));
+}
+
 function renderMeasurementGraph(canvas, plot, theme, dimensions = {}) {
   const interactive = canvas === dom.scopeCanvas;
+  const identity = interactive ? getGraphIdentity() : null;
+  const ghost = interactive && appState.ghostGraph && appState.ghostGraph.identity === identity && appState.ghostGraph.mode === appState.graphMode
+    ? appState.ghostGraph
+    : null;
   const options = {
     interactive,
-    identity: interactive ? `${appState.activeSim?.code}:${appState.simState?.activeScreen ?? ''}` : null,
+    identity,
     presentation: interactive && appState.smartboardMode,
+    ghost,
     ...dimensions
   };
   if (appState.graphMode === 'time') {
@@ -3154,7 +3179,6 @@ function animationLoop(ts) {
   const frameDuration = steppedFrameDuration + (appState.playing ? stepPhysics(dt) : 0);
   steppedFrameDuration = 0;
   renderExperimentFrame(sim, frameDuration);
-  if (appState.playing && appState.strobeActive && appState.viewMode !== '3d') captureStrobeFrame();
 
   // Throttle DOM telemetry, stopwatch & oscilloscope updates to ~14Hz (70ms) during playback.
   if (appState.playing && (!appState._lastScopeTs || ts - appState._lastScopeTs >= 70)) {
@@ -3199,15 +3223,15 @@ function renderExperimentFrame(sim, dt = 0) {
     if (typeof sim.render2D === 'function') {
       sim.render2D(lab2D, appState.simState);
     }
-    if (appState.strobeActive && strobeEngine.snapshots.length && getStrobeViewSig() !== strobeEngine.lastViewSig) {
-      redrawStrobeGhostLayer();
-    }
     if (appState.sensorProbe.active) {
       const probeReading = computeProbeReading(sim, appState.simState, appState.visibleMetrics, appState.sensorProbe.wx, appState.sensorProbe.wy);
       drawVirtualSensorProbe(lab2D, appState.sensorProbe, probeReading);
     }
     if (photogates.active) {
       drawPhotogates2D(lab2D, photogates);
+    }
+    if (appState.microViewActive && supportsMicroView(getTopicCategory(sim))) {
+      drawMicroscopicOverlay2D(lab2D, sim, appState.simState, getTopicCategory(sim));
     }
     lab2D.endFrame();
   }
@@ -3409,12 +3433,6 @@ function handleResize() {
     }
     const bufferChanged = lab2D.resize(pane2D.width, pane2D.height);
     lab2D.insets = insets;
-    if (bufferChanged) {
-      dom.ghostCanvas.classList.add('hidden');
-      dom.ghostCanvas.width = dom.canvas2D.width;
-      dom.ghostCanvas.height = dom.canvas2D.height;
-      appState.strobeCount = 0;
-    }
     if (w !== annotationLayer.width || h !== annotationLayer.height) annotationLayer.resize(w, h);
     requestRender(2);
   }
@@ -4350,7 +4368,6 @@ function bindEvents() {
       { label: 'Video Hareket Analizi', subtitle: 'Gerçek deney videosu üzerinde kare kare hareket takibi', keywords: 'video tracker analiz takip kamera', run: () => videoTrackerModal.open() },
       { label: 'Canlı Sınıf Oturumu', subtitle: 'Aynı tarayıcıda sınıf tahmin ve dağılım oturumu', keywords: 'sınıf anket oturum öğretmen', run: () => classroomSessionModal.open() },
       { label: '3B AR Masaya Yerleştir', subtitle: '3B düzeneği kamera görüntüsü üzerinde sergile', keywords: 'ar 3b kamera artırılmış gerçeklik', run: () => document.getElementById('btnToggleARMode')?.click() },
-      { label: 'Hareket İzini Aç / Kapat', subtitle: 'Hareketli cisimlerin sahnede ardışık iz bırakmasını sağla', shortcut: 'K', keywords: 'hareket izi stroboskop iz bırak', run: () => dom.btnStrobeTrace?.click() },
       { label: 'Video Kaydet', subtitle: 'Deney sahnesini doğrudan video olarak kaydet', keywords: 'video kayıt indir', run: triggerRecord },
       { label: 'Birim Çevirici & Boyut Analizi', subtitle: 'SI birimleri arası hızlı dönüşüm', keywords: 'birim çevirici si boyut', run: () => document.getElementById('btnOpenUnitTool')?.click() },
       { label: 'Açık / Koyu Tema Değiştir', subtitle: 'Okul Laboratuvarı (Açık) ↔ Koyu Tema', keywords: 'tema koyu açık dark light', run: () => document.getElementById('btnQuickTheme')?.click() },
@@ -4609,8 +4626,27 @@ function bindEvents() {
       b.classList.add('active');
       b.setAttribute('aria-pressed', 'true');
       appState.graphMode = b.dataset.gmode || 'model';
+      syncGhostGraphUI();
       updateMetricsAndPlot();
     });
+  });
+
+  dom.btnGhostGraph?.addEventListener('click', () => {
+    const isSameActive = Boolean(
+      appState.ghostGraph &&
+      appState.ghostGraph.identity === getGraphIdentity() &&
+      appState.ghostGraph.mode === appState.graphMode
+    );
+    if (isSameActive) {
+      appState.ghostGraph = null;
+      showToast('Hayalet grafik temizlendi');
+    } else if (captureGhostCurve()) {
+      showToast('Mevcut eğri arka plana sabitlendi — parametreleri değiştirip karşılaştırın');
+    } else {
+      showToast('Sabitlenecek yeterli grafik verisi henüz yok');
+    }
+    syncGhostGraphUI();
+    updateMetricsAndPlot();
   });
 
   // Category B: Interactive Simulation-Synced Stopwatch
@@ -4758,30 +4794,6 @@ function bindEvents() {
     });
   }
 
-  // Stroboscopic Multi-Position Trail
-  if (dom.btnStrobeTrace && dom.ghostCanvas) {
-    dom.btnStrobeTrace.addEventListener('click', () => {
-      const sim = appState.activeSim;
-      if (!sim || appState.viewMode === '3d') {
-        showToast('Hareket izi 2B deneylerde aktiftir');
-        return;
-      }
-      if (appState.strobeActive) {
-        clearGhostOverlay();
-        showToast('Hareket izi temizlendi');
-        return;
-      }
-      clearGhostOverlay();
-      appState.strobeActive = true;
-      appState.strobeLastT = -999;
-      appState.strobeCount = 0;
-      dom.btnStrobeTrace.classList.add('active');
-      dom.btnStrobeTrace.setAttribute('aria-pressed', 'true');
-      captureStrobeFrame(true);
-      showToast('Hareket izi açık — hareketli cisimler sahnede net iz bırakacak');
-    });
-  }
-
   // Classroom Instant QR Code & URL Share Modal (with Teacher Mission Flags)
   /* Share dialog events */
   if (dom.btnShareLink) {
@@ -4872,6 +4884,19 @@ function bindEvents() {
     dom.btnToggleEnergy.setAttribute('aria-pressed', String(appState.energyHudOpen));
     syncEnergyHud(appState.activeSim, appState.simState, appState.visibleMetrics);
     showToast(appState.energyHudOpen ? 'Canlı enerji çubukları açıldı' : 'Canlı enerji çubukları kapatıldı');
+  });
+
+  dom.btnToggleMicroView?.addEventListener('click', () => {
+    const sim = appState.activeSim;
+    if (!sim || !supportsMicroView(getTopicCategory(sim))) return;
+    if (appState.viewMode === '3d') {
+      showToast('Mikroskobik görünüm 2B veya 2B+3B görünümde aktiftir');
+      return;
+    }
+    appState.microViewActive = !appState.microViewActive;
+    syncMicroViewUI(sim);
+    requestRender(2);
+    showToast(appState.microViewActive ? 'Mikroskobik parçacık görünümü açıldı' : 'Mikroskobik görünüm kapatıldı');
   });
 
   // Reference Frame / Observer Switcher
@@ -5014,13 +5039,13 @@ function bindEvents() {
     else if (e.key === 'r' || e.key === 'R') dom.btnReset.click();
     else if (e.key === 'v' || e.key === 'V') dom.btnToggleVectors.click();
     else if (e.key === 'f' || e.key === 'F') { if (dom.btnToggleFBD) dom.btnToggleFBD.click(); }
-    else if (e.key === 'k' || e.key === 'K') { if (dom.btnStrobeTrace) dom.btnStrobeTrace.click(); }
     else if (e.key === 'g' || e.key === 'G') dom.btnToggleGrid.click();
     else if (e.key === 'm' || e.key === 'M') dom.btnToggleRuler.click();
     else if (e.key === 'p' || e.key === 'P') dom.btnToggleProtractor.click();
     else if (e.key === 'w' || e.key === 'W') { if (dom.btnToggleStopwatch) dom.btnToggleStopwatch.click(); }
     else if (e.key === 'q' || e.key === 'Q') { if (dom.btnToggleSensorProbe) dom.btnToggleSensorProbe.click(); }
     else if (e.key === 'e' || e.key === 'E') { if (dom.btnToggleEnergy && !dom.btnToggleEnergy.disabled) dom.btnToggleEnergy.click(); }
+    else if (e.key === 'x' || e.key === 'X') { if (dom.btnToggleMicroView && !dom.btnToggleMicroView.hidden) dom.btnToggleMicroView.click(); }
     else if (e.key === 'y' || e.key === 'Y') { if (dom.btnToggleTimeline) dom.btnToggleTimeline.click(); }
     else if (e.key === 'ArrowLeft' && appState.timelineOpen) { e.preventDefault(); dom.btnStepBack?.click(); }
     else if (e.key === 'ArrowRight' && appState.timelineOpen) { e.preventDefault(); dom.btnStepForward?.click(); }
@@ -5032,7 +5057,7 @@ function bindEvents() {
     else if (e.key === '+' || e.key === '=') { e.preventDefault(); dom.btnZoomIn?.click(); }
     else if (e.key === '-' || e.key === '_') { e.preventDefault(); dom.btnZoomOut?.click(); }
     else if (e.key === '0' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); dom.btnResetZoom?.click(); }
-    else if (['1', '2', '3'].includes(e.key) && appState.activeSim && appState.activeSim.screens) {
+    else if (/^[1-9]$/.test(e.key) && appState.activeSim && appState.activeSim.screens) {
       const idx = Number(e.key) - 1;
       if (appState.activeSim.screens[idx]) {
         setSimScreen(appState.activeSim, appState.activeSim.screens[idx].id);

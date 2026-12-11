@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TYMM Fizik — Manyetik Dipol Dizini</title>
+  <style>
+    @font-face {
+      font-family: 'Outfit';
+      src: url('../vendor/fonts/Outfit-LatinExt.woff2') format('woff2');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      src: url('../vendor/fonts/JetBrainsMono-LatinExt.woff2') format('woff2');
+      font-display: swap;
+    }
+    :root {
+      --stone: #EFF2F1;
+      --stone-card: #FFFFFF;
+      --stone-inset: #E4E9E7;
+      --slate: #131B1D;
+      --slate-2: #465356;
+      --slate-3: #6C7B7E;
+      --teal: #0F6B63;
+      --brass: #B58938;
+      --rule: rgba(19, 27, 29, 0.11);
+      --sans: 'Outfit', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--stone); color: var(--slate);
+      font-family: var(--sans); -webkit-font-smoothing: antialiased; line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+    .layout {
+      display: grid; grid-template-columns: 244px 1fr; min-height: 100vh;
+    }
+    .rail {
+      border-right: 1px solid var(--rule); padding: 24px 18px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+      position: sticky; top: 0; height: 100vh; background: var(--stone);
+    }
+    .logo { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 18px; display: block; }
+    .rail-sec-title { font-size: 12px; font-weight: 600; color: var(--slate-3); margin: 18px 0 8px; }
+    .grade-nav { display: flex; flex-direction: column; gap: 2px; }
+    .grade-nav button {
+      min-height: 42px; padding: 0 10px; border-radius: 4px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 14.5px; color: var(--slate-2);
+      transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
+    }
+    .grade-nav button span.cnt { font-family: var(--mono); font-size: 12px; color: var(--slate-3); font-variant-numeric: tabular-nums; }
+    .grade-nav button[aria-pressed="true"] { background: var(--teal); color: #fff; font-weight: 600; }
+    .grade-nav button[aria-pressed="true"] span.cnt { color: rgba(255,255,255,0.82); }
+
+    .tool-nav { display: flex; flex-direction: column; gap: 2px; }
+    .tool-nav button {
+      min-height: 40px; padding: 0 10px; border-radius: 4px; text-align: left;
+      font-size: 14px; color: var(--slate-2); display: flex; align-items: center; justify-content: space-between;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .grade-nav button:not([aria-pressed="true"]):hover, .tool-nav button:hover { background: var(--stone-inset); color: var(--slate); }
+    }
+
+    .main { padding: 24px clamp(20px, 4vw, 48px) 72px; min-width: 0; }
+    .top-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .search-field { flex: 1 1 320px; max-width: 460px; position: relative; }
+    .search-field input {
+      width: 100%; height: 42px; padding: 0 38px 0 14px;
+      background: var(--stone-inset); border: 1px solid transparent; border-radius: 4px;
+      font-family: var(--sans); font-size: 14.5px; color: var(--slate);
+    }
+    .search-field input:focus { background: var(--stone-card); border-color: var(--teal); outline: none; }
+    .search-slash {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      font-family: var(--mono); font-size: 12px; color: var(--slate-3); pointer-events: none;
+    }
+    .daily-pill {
+      min-height: 42px; padding: 0 14px; background: var(--stone-card);
+      border: 1px solid var(--rule); border-radius: 4px;
+      display: inline-flex; align-items: center; gap: 10px; font-size: 13.5px;
+    }
+    .daily-pill strong { color: var(--teal); font-weight: 600; }
+
+    .dipole-hero {
+      display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(320px, 1.1fr);
+      gap: 28px; align-items: center; padding-bottom: 28px;
+      border-bottom: 1px solid var(--rule); margin-bottom: 24px;
+    }
+    .dipole-hero h1 {
+      font-size: clamp(30px, 3.2vw, 44px); font-weight: 700;
+      letter-spacing: -0.03em; line-height: 1.06; margin: 0 0 12px; text-wrap: balance;
+    }
+    .dipole-hero p { font-size: 15.5px; color: var(--slate-2); margin: 0 0 14px; max-width: 44ch; }
+    .polarity-row { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--slate-2); }
+    .polarity-btn {
+      min-height: 38px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 4px;
+      background: var(--stone-card); font-family: var(--mono); font-size: 12.5px; font-weight: 500;
+    }
+    .field-wrap {
+      width: 100%; height: 240px; background: var(--stone-card);
+      border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; touch-action: none;
+    }
+    canvas#dipoleCanvas { display: block; width: 100%; height: 100%; }
+
+    .unit-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .u-chip { min-height: 36px; padding: 0 12px; font-size: 13px; border: 1px solid var(--rule); border-radius: 4px; color: var(--slate-2); }
+    .u-chip[aria-pressed="true"] { background: var(--slate); color: #fff; border-color: var(--slate); }
+    .meta-bar { display: flex; justify-content: space-between; font-size: 13px; color: var(--slate-3); margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+
+    .ledger { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .ledger-item {
+      background: var(--stone-card); border: 1px solid var(--rule); border-radius: 4px;
+      padding: 12px 14px; min-height: 74px; text-align: left;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+      transition: border-color 140ms var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) { .ledger-item:hover { border-color: var(--teal); } }
+    .l-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; color: var(--teal); }
+    .l-title { font-size: 14.5px; font-weight: 600; color: var(--slate); line-height: 1.3; }
+    .l-unit { font-size: 12px; color: var(--slate-3); }
+
+    .proto-bar {
+      position: fixed; right: 16px; bottom: 16px; z-index: 30;
+      background: var(--slate); color: #fff; padding: 6px; border-radius: 4px;
+      display: flex; gap: 4px; font-size: 12px;
+    }
+    .proto-bar a { padding: 6px 10px; border-radius: 2px; opacity: 0.72; }
+    .proto-bar a.active { background: var(--teal); opacity: 1; font-weight: 600; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); }
+      .grade-nav { flex-direction: row; flex-wrap: wrap; }
+      .dipole-hero { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .proto-bar { left: 16px; right: 16px; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="rail">
+      <div>
+        <span class="logo">TYMM Fizik</span>
+        <div class="rail-sec-title">Sınıf Dizini</div>
+        <div class="grade-nav" role="group" aria-label="Sınıf seçimi">
+          <button type="button" data-grade="all" aria-pressed="true"><span>Tüm Deneyler</span><span class="cnt">131</span></button>
+          <button type="button" data-grade="9" aria-pressed="false"><span>9. Sınıf</span><span class="cnt">30</span></button>
+          <button type="button" data-grade="10" aria-pressed="false"><span>10. Sınıf</span><span class="cnt">29</span></button>
+          <button type="button" data-grade="11" aria-pressed="false"><span>11. Sınıf</span><span class="cnt">44</span></button>
+          <button type="button" data-grade="12" aria-pressed="false"><span>12. Sınıf</span><span class="cnt">28</span></button>
+        </div>
+
+        <div class="rail-sec-title">Laboratuvar</div>
+        <div class="tool-nav">
+          <button type="button" onclick="notify('Bilim Müzesi · 49 Portre açılıyor')"><span>Bilim Müzesi</span><span>49</span></button>
+          <button type="button" onclick="notify('3B Fizik Şehri açılıyor')"><span>3B Fizik Şehri</span></button>
+          <button type="button" onclick="notify('Serbest Lab açılıyor')"><span>Serbest Lab</span></button>
+          <button type="button" onclick="notify('Ders Planım açılıyor')"><span>Ders Planım</span></button>
+          <button type="button" onclick="notify('Görevler açılıyor')"><span>Görevler</span></button>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--slate-3);">Akıllı tahta ve masaüstü uyumlu · 9–12. Sınıf</div>
+    </aside>
+
+    <main class="main">
+      <div class="top-strip">
+        <div class="search-field">
+          <input id="searchInput" type="search" placeholder="Kazanım kodu, ünite veya deney ara" aria-label="Kazanım kodu, ünite veya deney ara" autocomplete="off" />
+          <span class="search-slash" aria-hidden="true">/</span>
+        </div>
+        <button type="button" class="daily-pill" onclick="notify('Günün Deneyi: FİZ.11.2.4 Mıknatıs ve Manyetik Alan açılıyor')">
+          <strong>Günün Deneyi</strong>
+          <span>FİZ.11.2.4 · Mıknatıs ve Manyetik Alan</span>
+        </button>
+      </div>
+
+      <section class="dipole-hero" aria-label="Etkileşimli manyetik dipol pusula tarlası">
+        <div>
+          <h1>Her kazanım için canlı ölçüm, grafik ve doğrudan fizik modeli.</h1>
+          <p>İmleci pusula tarlasında gezdirerek manyetik dipol alan çizgilerini yönlendir; tıklayarak kutupları ters çevir.</p>
+          <div class="polarity-row">
+            <button type="button" class="polarity-btn" id="flipBtn">Kutup: N → S (Ters Çevir)</button>
+          </div>
+        </div>
+        <div class="field-wrap" id="fieldWrap" title="Kutup yönünü ters çevirmek için tıkla">
+          <canvas id="dipoleCanvas"></canvas>
+        </div>
+      </section>
+
+      <div class="unit-row" id="unitRow" role="group" aria-label="Ünite filtresi"></div>
+      <div class="meta-bar">
+        <span id="countText">131 / 131 deney</span>
+        <span id="statusToast" aria-live="polite"></span>
+      </div>
+      <div class="ledger" id="ledger"></div>
+    </main>
+  </div>
+
+  <nav class="proto-bar" aria-label="Önizleme yönleri">
+    <a href="1_sismograf_seridi.html">1 · Sismograf Şeridi</a>
+    <a href="2_gumus_halojenur.html">2 · Gümüş Halojenür</a>
+    <a class="active" href="3_dipol_katalog.html">3 · Manyetik Dipol</a>
+  </nav>
+
+  <script src="data.js"></script>
+  <script>
+    const sims = window.TYMM_SIMS || [];
+    let activeGrade = 'all', activeUnit = 'all', query = '';
+    const searchInput = document.getElementById('searchInput');
+    const unitRow = document.getElementById('unitRow');
+    const ledger = document.getElementById('ledger');
+    const countText = document.getElementById('countText');
+    const statusToast = document.getElementById('statusToast');
+
+    function notify(msg) {
+      statusToast.textContent = msg;
+      clearTimeout(notify._t);
+      notify._t = setTimeout(() => { statusToast.textContent = ''; }, 2400);
+    }
+    function trNorm(s) {
+      return (s || '').toLocaleLowerCase('tr-TR')
+        .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s')
+        .replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c');
+    }
+
+    function renderUnits() {
+      const base = activeGrade === 'all' ? sims : sims.filter(s => String(s.g) === activeGrade);
+      const units = [...new Set(base.map(s => s.u))];
+      if (!units.includes(activeUnit)) activeUnit = 'all';
+      unitRow.innerHTML = `<button type="button" class="u-chip" data-unit="all" aria-pressed="${activeUnit === 'all'}">Tüm üniteler</button>` +
+        units.map(u => `<button type="button" class="u-chip" data-unit="${u}" aria-pressed="${activeUnit === u}">${u}</button>`).join('');
+      unitRow.querySelectorAll('.u-chip').forEach(b => b.addEventListener('click', () => { activeUnit = b.dataset.unit; renderUnits(); renderLedger(); }));
+    }
+
+    function renderLedger() {
+      const nq = trNorm(query.trim());
+      const filtered = sims.filter(s => {
+        if (activeGrade !== 'all' && String(s.g) !== activeGrade) return false;
+        if (activeUnit !== 'all' && s.u !== activeUnit) return false;
+        if (nq && !trNorm(`${s.c} ${s.t} ${s.u}`).includes(nq)) return false;
+        return true;
+      });
+      countText.textContent = `${filtered.length} / ${sims.length} deney`;
+      if (!filtered.length) {
+        ledger.innerHTML = `<p>Eşleşen deney bulunamadı. <button type="button" style="color:var(--teal);text-decoration:underline" onclick="resetFilter()">Filtreyi temizle</button></p>`;
+        return;
+      }
+      ledger.innerHTML = filtered.map(s => `
+        <button type="button" class="ledger-item" onclick="notify('${s.c} — ${s.t.replace(/'/g, '')} açılıyor')">
+          <div class="l-top"><span>${s.c}</span><span>${s.g}. Sınıf</span></div>
+          <div class="l-title">${s.t}</div>
+          <div class="l-unit">${s.u}</div>
+        </button>
+      `).join('');
+    }
+    window.resetFilter = () => {
+      activeGrade = 'all'; activeUnit = 'all'; query = ''; searchInput.value = '';
+      document.querySelectorAll('.grade-nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.grade === 'all'));
+      renderUnits(); renderLedger();
+    };
+    document.querySelectorAll('.grade-nav button').forEach(b => b.addEventListener('click', () => {
+      activeGrade = b.dataset.grade; activeUnit = 'all';
+      document.querySelectorAll('.grade-nav button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      renderUnits(); renderLedger();
+    }));
+    searchInput.addEventListener('input', () => { query = searchInput.value; renderLedger(); });
+    window.addEventListener('keydown', e => {
+      if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); searchInput.focus(); }
+      else if (e.key === 'Escape' && document.activeElement === searchInput) { query = ''; searchInput.value = ''; searchInput.blur(); renderLedger(); }
+    });
+    renderUnits(); renderLedger();
+
+    const wrap = document.getElementById('fieldWrap');
+    const canvas = document.getElementById('dipoleCanvas');
+    const ctx = canvas.getContext('2d');
+    const flipBtn = document.getElementById('flipBtn');
+    const COLS = 22, ROWS = 9, TOTAL = COLS * ROWS;
+    const angles = new Float32Array(TOTAL);
+    const omega = new Float32Array(TOTAL);
+    let cw = 520, ch = 240;
+    let mx = 0.52, my = 0.48, polarity = 1;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function flipPolarity() {
+      polarity *= -1;
+      flipBtn.textContent = polarity > 0 ? 'Kutup: N → S (Ters Çevir)' : 'Kutup: S → N (Ters Çevir)';
+      for (let i = 0; i < TOTAL; i++) omega[i] += (Math.random() - 0.5) * 0.45;
+      if (reducedMotion) { stepDipole(true); drawDipole(); }
+    }
+    flipBtn.addEventListener('click', flipPolarity);
+    wrap.addEventListener('pointerdown', flipPolarity);
+    wrap.addEventListener('pointermove', (e) => {
+      const r = wrap.getBoundingClientRect();
+      mx = (e.clientX - r.left) / r.width;
+      my = (e.clientY - r.top) / r.height;
+      if (reducedMotion) { stepDipole(true); drawDipole(); }
+    });
+
+    function stepDipole(snap = false) {
+      const dipX = mx * cw, dipY = my * ch;
+      const mdx = polarity, mdy = 0;
+      const cellW = cw / COLS, cellH = ch / ROWS;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const i = r * COLS + c;
+          const x = (c + 0.5) * cellW, y = (r + 0.5) * cellH;
+          const rx = x - dipX, ry = y - dipY;
+          const r2 = rx * rx + ry * ry + 900;
+          const invR = 1 / Math.sqrt(r2);
+          const urx = rx * invR, ury = ry * invR;
+          const dot = mdx * urx + mdy * ury;
+          const bx = 3 * dot * urx - mdx;
+          const by = 3 * dot * ury - mdy;
+          const target = Math.atan2(by, bx);
+          if (snap) { angles[i] = target; omega[i] = 0; }
+          else {
+            const diff = Math.sin(target - angles[i]);
+            omega[i] = (omega[i] + diff * 0.16) * 0.82;
+            angles[i] += omega[i];
+          }
+        }
+      }
+    }
+
+    function drawDipole() {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, cw, ch);
+      const cellW = cw / COLS, cellH = ch / ROWS;
+      const half = Math.min(cellW, cellH) * 0.36;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const i = r * COLS + c;
+          const x = (c + 0.5) * cellW, y = (r + 0.5) * cellH;
+          const a = angles[i];
+          const ca = Math.cos(a), sa = Math.sin(a);
+          ctx.strokeStyle = '#9AA6A8';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x - ca * half, y - sa * half); ctx.lineTo(x, y); ctx.stroke();
+          ctx.strokeStyle = '#0F6B63';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + ca * half, y + sa * half); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = polarity > 0 ? '#0F6B63' : '#B58938';
+      ctx.beginPath(); ctx.arc(mx * cw, my * ch, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    new ResizeObserver(() => {
+      const r = wrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = Math.max(240, Math.round(r.width)); ch = Math.max(160, Math.round(r.height));
+      canvas.width = cw * dpr; canvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stepDipole(true); drawDipole();
+    }).observe(wrap);
+
+    function loop() {
+      if (!document.hidden && !reducedMotion) { stepDipole(false); drawDipole(); }
+      requestAnimationFrame(loop);
+    }
+    if (!reducedMotion) requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

@@ -815,7 +815,7 @@ export const GRADE9_EXTRA_SIMS = [
           { value: 'water', label: 'Su (1000 kg/m³)' }
         ]
       },
-      { id: 'pGas', label: 'Gaz Basıncı', min: 40, max: 160, step: 2, default: 120, unit: 'kPa' },
+      { id: 'pGas', label: 'Gaz Basıncı', min: 40, max: 160, step: 1, default: 120, unit: 'kPa' },
       { id: 'pAtm', label: 'Dış Basınç (Rakım)', min: 60, max: 105, step: 1, default: 101, unit: 'kPa' }
     ],
     presets: [
@@ -829,7 +829,7 @@ export const GRADE9_EXTRA_SIMS = [
       options: [
         'Artar; çünkü dış basınç azalmıştır.',
         'Azalır; çünkü hava seyrekleşmiştir.',
-        'Değişmez; kapalı uçtaki vakum nedeniyle dış atmosfer basıncı sıvıya etki etmez.',
+        'Değişmez; dış basınç sıvıya etki etmez.',
         'Sıfırlanır.'
       ],
       correct: 2,
@@ -2195,7 +2195,7 @@ export const GRADE9_EXTRA_SIMS = [
       options: [
         'Buzun bir kısmı erir.',
         'Suyun bir kısmı donar.',
-        'Isı alışverişi olmaz; buz ve su kütleleri değişmeden 0 °C sıcaklıkta dengede kalır.',
+        'Isı alışverişi olmaz, denge korunur.',
         'Karışımın sıcaklığı düşer.'
       ],
       correct: 2,

@@ -2042,19 +2042,9 @@ export class LabViewport3D {
     bar.id = 'lab3DInspectBar';
     bar.className = 'lab3d-inspect-bar';
     bar.setAttribute('role', 'toolbar');
-    bar.setAttribute('aria-label', '3B İnceleme Araçları');
+    bar.setAttribute('aria-label', '3B Kamera Açıları');
     bar.dataset.theme = getStudioTheme(this.theme).light ? 'light' : 'dark';
     bar.innerHTML = `
-      <button type="button" class="l3d-btn" id="btn3DExplode" data-act="explode" title="Düzeneği Bileşenlerine Ayır (Açık Montaj Görünümü)">
-        <span class="l3d-dot"></span>Bileşenler
-      </button>
-      <button type="button" class="l3d-btn" id="btn3DCutaway" data-act="cutaway" title="İç Kesit Görünümü (Taramalı Katı Kesit)">
-        <span class="l3d-dot"></span>Kesit
-      </button>
-      <button type="button" class="l3d-btn" id="btn3DXray" data-act="xray" title="Yarı Saydam İç Yapı Görünümü">
-        <span class="l3d-dot"></span>Saydam
-      </button>
-      <span class="l3d-sep" aria-hidden="true"></span>
       <button type="button" class="l3d-btn l3d-cam" id="btn3DIso" data-cam="iso" title="İzometrik Açı">İzo</button>
       <button type="button" class="l3d-btn l3d-cam" id="btn3DFront" data-cam="front" title="Ön Cephe Görünümü">Ön</button>
       <button type="button" class="l3d-btn l3d-cam" id="btn3DTop" data-cam="top" title="Üstten Plan Görünümü">Üst</button>
@@ -2069,12 +2059,8 @@ export class LabViewport3D {
       const btn = ev.target?.closest?.('button');
       if (!btn) return;
       ev.stopPropagation();
-      const act = btn.dataset.act;
       const cam = btn.dataset.cam;
-      if (act === 'explode') this.setExplode(this._inspect.explodeTarget > 0.5 ? 0 : 1);
-      else if (act === 'cutaway') this.setCutaway(!this._inspect.cutaway);
-      else if (act === 'xray') this.setXray(!this._inspect.xray);
-      else if (cam) this.setCameraPreset(cam);
+      if (cam) this.setCameraPreset(cam);
     });
 
     this.container.appendChild(bar);
@@ -2084,16 +2070,6 @@ export class LabViewport3D {
 
   _syncInspectButtons() {
     if (!this._inspectBarEl) return;
-    const setActive = (id, on) => {
-      const el = this._inspectBarEl.querySelector(`#${id}`);
-      if (el) {
-        el.classList.toggle('active', Boolean(on));
-        el.setAttribute('aria-pressed', on ? 'true' : 'false');
-      }
-    };
-    setActive('btn3DExplode', this._inspect.explodeTarget > 0.5);
-    setActive('btn3DCutaway', this._inspect.cutaway);
-    setActive('btn3DXray', this._inspect.xray);
   }
 
   _resetInspectModes(silent = false) {

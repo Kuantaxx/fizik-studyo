@@ -167,13 +167,13 @@ export const GRADE12_EXTRA_SIMS = [
     relatedCodes: ['FİZ.12.1.7', 'FİZ.12.1.8'],
     skill: 'Bilimsel Modelleme ve Deneysel Analiz',
     outcome: 'Yaylı sarkaç ve basit sarkaç sistemlerinde geri çağırıcı kuvvet, hız, ivme ve periyodu etkileyen değişkenleri karşılaştırarak basit harmonik hareketin düzgün çembersel hareketin izdüşümüyle ilişkisini analiz eder.',
-    context: 'Yay sarkacı ve basit sarkacın farklı kütle, esneklik, uzunluk ve yerçekimi ortamlarında salınım davranışı.',
+    context: 'Yay sarkacı ve basit sarkacın farklı kütle, esneklik, uzunluk ve yer çekimi ortamlarında salınım davranışı.',
     steps: [
       'Yay sarkacı düzeninde kütleyi ve yay sabitini değiştirerek periyodun nasıl etkilendiğini ve referans çemberindeki izdüşümü gözlemle.',
-      'Ortamı Dünya, Ay ve Mars arasında değiştirerek yay sarkacı ile basit sarkacın yerçekimine tepkisini karşılaştır.',
+      'Ortamı Dünya, Ay ve Mars arasında değiştirerek yay sarkacı ile basit sarkacın yer çekimine tepkisini karşılaştır.',
       'Basit sarkaç modunda başlangıç açısını büyük değerlere çıkararak küçük açı yaklaşımı ile gerçek salınım periyodu arasındaki farkı incele.'
     ],
-    misconception: 'Yay sarkacının periyodunun yerçekimi ivmesine bağlı olduğu ve basit sarkacın periyodunun asılan kütleye bağlı olduğu sıkça karıştırılır. Gerçekte yay sarkacının periyodu yerçekiminden bağımsızdır; basit sarkacın periyodu ise kütleden bağımsız olup ip uzunluğu ve yerçekimi ivmesine bağlıdır.',
+    misconception: 'Yay sarkacının periyodunun yer çekimi ivmesine bağlı olduğu ve basit sarkacın periyodunun asılan kütleye bağlı olduğu sıkça karıştırılır. Gerçekte yay sarkacının periyodu yer çekiminden bağımsızdır; basit sarkacın periyodu ise kütleden bağımsız olup ip uzunluğu ve yer çekimi ivmesine bağlıdır.',
     boundary: 'Yay kütlesiz ve ideal kabul edilir; sürtünme ve hava direnci ihmal edilmiştir. Basit sarkaçta büyük açılar için doğrusal olmayan tam hareket denklemi çözülür.',
     legend: [
       { color: PALETTE.emerald, label: 'Anlık Hız Vektörü' },
@@ -203,7 +203,7 @@ export const GRADE12_EXTRA_SIMS = [
       },
       {
         id: 'gezegen',
-        label: 'Yerçekimi Ortamı',
+        label: 'Yer çekimi Ortamı',
         type: 'select',
         default: 'dunya',
         options: [
@@ -270,7 +270,7 @@ export const GRADE12_EXTRA_SIMS = [
         'İkisinin de periyodu değişmez.'
       ],
       correct: 1,
-      explanation: 'Yay sarkacının periyodu yalnızca cismin kütlesine ve yayın esneklik sabitine bağlı olduğundan yerçekimi değişiminden etkilenmez. Basit sarkaçta geri çağırıcı kuvvet ağırlıktan kaynaklandığı için Ay’daki daha küçük yerçekimi ivmesi salınımı yavaşlatır ve periyodu büyütür.'
+      explanation: 'Yay sarkacının periyodu yalnızca cismin kütlesine ve yayın esneklik sabitine bağlı olduğundan yer çekimi değişiminden etkilenmez. Basit sarkaçta geri çağırıcı kuvvet ağırlıktan kaynaklandığı için Ay’daki daha küçük yer çekimi ivmesi salınımı yavaşlatır ve periyodu büyütür.'
     },
     init(st) {
       st.t = 0;

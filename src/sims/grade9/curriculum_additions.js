@@ -118,7 +118,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       'Gözle (Kontrollü Deney): Tek seferde yalnızca bir değişkeni değiştirerek en az 2 farklı kütle ve 2 farklı ip boyuyla ölçüm al.',
       'Açıkla: Kronometre duyarlılığını ±0.1 s, ±0.01 s ve ±0.001 s yapıp topladığın verilerle hipotezinin doğrulanıp doğrulanmadığını açıkla.'
     ],
-    misconception: 'Ağır sarkaçların daha hızlı (daha kısa periyotla) salınacağı sanılır; oysa yerçekimi ivmesi tüm kütlelere aynı etkiyi yaptığı için basit sarkacın periyodu kütleden bağımsızdır.',
+    misconception: 'Ağır sarkaçların daha hızlı (daha kısa periyotla) salınacağı sanılır; oysa yer çekimi ivmesi tüm kütlelere aynı etkiyi yaptığı için basit sarkacın periyodu kütleden bağımsızdır.',
     boundary: 'Ek (destekleyici) modül: Çekirdek MEB TYMM FİZ.9.1.1 kazanımına ek olarak kontrollü deney ve ölçme duyarlılığı pratiği sunar. Küçük açılar (θ ≤ 20°), sürtünmesiz ortam ve kütlesiz ip varsayılır; g = 9.81 m/s² alınır.',
     sources: [
       { label: 'MEB TYMM — 9. Sınıf Fizik 1. Ünite (FİZ.9.1.1)', url: 'https://tymm.meb.gov.tr/fizik-dersi/unite/43' }

@@ -50,7 +50,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       options: [
         'İki katına çıkar.',
         'Yarıya düşer.',
-        'Değişmez; kütle hem merkezcil kuvvette hem de sürtünme kuvvetinde sadeleşir.',
+        'Değişmez, aynı kalır.',
         'Dört katına çıkar.'
       ],
       correct: 2,
@@ -348,7 +348,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       'Gözle: Önce kütleyi değiştirip açıyı ve ip gerilmesini kaydet; ardından ip uzunluğu ve açısal hızı artırarak denge açısını izle.',
       'Açıkla: Koni açısının neden kütleden bağımsız olduğunu, merkezcil kuvvetin ip gerilmesinin hangi bileşeninden sağlandığını açıkla.'
     ],
-    misconception: 'Daha ağır bir cisim asıldığında koni açısının küçüleceği düşünülür. Oysa kütle hem ağırlıkta hem de merkezcil kuvvette yer aldığından sadeleşir; koni açısı yalnızca açısal hız, ip uzunluğu ve yerçekimi ivmesine bağlıdır.',
+    misconception: 'Daha ağır bir cisim asıldığında koni açısının küçüleceği düşünülür. Oysa kütle hem ağırlıkta hem de merkezcil kuvvette yer aldığından sadeleşir; koni açısı yalnızca açısal hız, ip uzunluğu ve yer çekimi ivmesine bağlıdır.',
     boundary: 'İp esnemez ve kütlesizdir. Hava direnci ihmal edilir. Kritik açısal hızda veya altında kütle dikeyde asılı durur.',
     legend: [
       { color: PALETTE.amber, label: 'İp Gerilmesi (T)' },
@@ -370,7 +370,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       options: [
         'İki katına çıkar.',
         'Yarıya düşer.',
-        'Değişmez; cosθ = g / (ω²·L) ifadesinde kütle yoktur.',
+        'Açı değişmez.',
         'Sıfır olur.'
       ],
       correct: 2,
@@ -739,7 +739,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       options: [
         'Cismin ağırlığı',
         'Yukarı yönlü statik sürtünme kuvveti',
-        'Silindir duvarının cisme uyguladığı merkeze yönelik normal kuvvet (N)',
+        'Duvarın uyguladığı normal kuvvet (N)',
         'Hava direnci'
       ],
       correct: 2,

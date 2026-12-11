@@ -2725,15 +2725,20 @@ export class LabCanvas2D {
     ctx.font = `700 ${valueSize}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    const titleSize = clamp(r * 0.24, 7.5, 10);
+    const minGaugeGap = (valueSize + titleSize) * 0.62;
+    const valOff = r * 0.24 < minGaugeGap
+      ? Math.max(capR + valueSize * 0.56, r * 0.55 - minGaugeGap * 0.5)
+      : r * 0.44;
+    const titleOff = r * 0.24 < minGaugeGap ? valOff + minGaugeGap : r * 0.68;
     const numVal = Number(value) || 0;
     const dec = Math.abs(numVal) < 1 ? 2 : 1;
     const signStr = bipolar && numVal > 0.005 ? '+' : '';
-    ctx.fillText(`${signStr}${numVal.toFixed(dec).replace('.', ',')}${unit ? ` ${unit}` : ''}`, p.x, p.y + r * 0.44, r * 1.42);
+    ctx.fillText(`${signStr}${numVal.toFixed(dec).replace('.', ',')}${unit ? ` ${unit}` : ''}`, p.x, p.y + valOff, r * 1.42);
 
     ctx.fillStyle = this.isDark ? '#94a3b8' : '#475569';
-    const titleSize = clamp(r * 0.24, 7.5, 10);
     const titleWidth = measureRichText(ctx, label, titleSize, '600').width;
-    ctx.translate(p.x, p.y + r * 0.68);
+    ctx.translate(p.x, p.y + titleOff);
     ctx.scale(Math.min(1, 1.32 * r / Math.max(1, titleWidth)), 1);
     drawRichText(ctx, label, 0, 0, titleSize, '600', 'center');
     ctx.restore();
@@ -4158,6 +4163,17 @@ export class LabCanvas2D {
       ctx.arc(h.x, h.y, active ? h.radius + 2 : h.radius, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      if (h.mode === 'pos') {
+        ctx.globalAlpha = active ? 0.95 : 0.78;
+        ctx.fillStyle = h.color;
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, active ? 4.2 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
 
       if (h.hint && (active || h.mode === 'scrub')) {
         const alignLeft = h.x < 110;

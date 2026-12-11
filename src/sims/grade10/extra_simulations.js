@@ -1404,7 +1404,7 @@ export const GRADE10_EXTRA_SIMS = [
         'Söner.',
         'Azalır.',
         'Değişmez.',
-        'Artar; üreteç geriliminin tamamı birinci lambaya uygulanır.'
+        'Artar.'
       ],
       correct: 3,
       explanation: 'Akım dirençsiz kısa devre yolunu tercih ederek ikinci lambayı atlar; böylece devrenin eşdeğer direnci azalır ve birinci lambanın elektriksel gücü artarak çok daha parlak yanar.'
@@ -1756,7 +1756,7 @@ export const GRADE10_EXTRA_SIMS = [
       options: [
         'İki atma birbirini tamamen yok eder ve yay hareketsiz kalır.',
         'Atmalar geriye yansıyarak geldikleri yöne döner.',
-        'Atmalar şekillerini ve yönlerini koruyarak birbirinin içinden geçip ilerlemeye devam eder.',
+        'Atmalar birbirinin içinden geçip yoluna devam eder.',
         'Yalnızca büyük genlikli olan atma yoluna devam eder.'
       ],
       correct: 2,

@@ -416,7 +416,7 @@ export const GRADE11_EXTRA_A = [
       { label: 'Dar Yüzey (A)', values: { fApp: 35, m: 5, muS: 0.6, muK: 0.35, contactFace: 'narrow' } }
     ],
     probe: {
-      question: 'Yatay düzlemdeki 5 kg\'lık cisme (statik katsayı 0.6, kinetik katsayı 0.4, yerçekimi ivmesi 10 m/s²) yatay 20 N kuvvet uygulanıyor. Cisme etki eden sürtünme kuvveti kaç Newton\'dur?',
+      question: 'Yatay düzlemdeki 5 kg\'lık cisme (statik katsayı 0.6, kinetik katsayı 0.4, yer çekimi ivmesi 10 m/s²) yatay 20 N kuvvet uygulanıyor. Cisme etki eden sürtünme kuvveti kaç Newton\'dur?',
       options: ['0 N', '20 N', '30 N', '50 N'],
       correct: 1,
       explanation: 'Statik sürtünmenin maksimum değeri 30 N\'dur. Uygulanan 20 N kuvvet eşiği aşamadığı için cisim durur ve statik sürtünme kuvveti uygulanan kuvvete eşit (20 N) olur. (Simülasyon sahnesi g = 9,81 m/s² ile f_s,max = 29,4 N hesaplar.)'
@@ -1602,7 +1602,7 @@ export const GRADE11_EXTRA_A = [
       'Açıkla: Manyetik kuvvetin neden açının sinüsüne bağlı olduğunu ve yönünün sağ el kuralıyla nasıl belirlendiğini açıkla.'
     ],
     misconception: 'Manyetik alan çizgileri yönünde akım geçen tele de kuvvet etki ettiği sanılır; oysa tel manyetik alan çizgilerine paralel konuma geldiğinde tele etki eden manyetik kuvvet sıfır olur.',
-    boundary: 'Tel düzgün ve homojen manyetik alan bölgesinde yer alır; yerçekimi ve temas sürtünmesi kuvvet ölçümünden ayrıştırılmıştır.',
+    boundary: 'Tel düzgün ve homojen manyetik alan bölgesinde yer alır; yer çekimi ve temas sürtünmesi kuvvet ölçümünden ayrıştırılmıştır.',
     legend: [
       { color: PALETTE.cyan, label: 'Manyetik Alan' },
       { color: PALETTE.amber, label: 'Akım Taşıyan Tel' },

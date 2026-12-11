@@ -1185,7 +1185,7 @@ export const GRADE11_EM = [
       question: 'Düzgün manyetik alan içindeki akım geçen çerçevede komütatör devre dışı bırakılırsa çerçevenin hareketi nasıl değişir?',
       options: [
         'Sürekli daha hızlı döner.',
-        'Düzlemi manyetik alana dik konum çevresinde salınım yaparak yavaşlar ve durur.',
+        'Dik konum çevresinde salınarak durur.',
         'Manyetik alana paralel konumda sabitlenir.',
         'Hiçbir kuvvet etki etmez.'
       ],

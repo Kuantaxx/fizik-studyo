@@ -174,7 +174,7 @@ export const GRADE12_WAVES_EM = [
     ],
     controls: [
       { id: 'w', label: 'Yarık Genişliği', min: 0.4, max: 3.6, step: 0.2, default: 1.2, unit: 'cm' },
-      { id: 'v', label: 'Dalga Sürati (Derinlik)', min: 1.2, max: 5.0, step: 0.2, default: 2.8, unit: 'cm/s' },
+      { id: 'v', label: 'Dalga Sürati (Derinlik)', min: 1.2, max: 5.0, step: 0.1, default: 2.8, unit: 'cm/s' },
       { id: 'freq', label: 'Kaynak Frekansı', min: 1.0, max: 4.0, step: 0.2, default: 2.0, unit: 'Hz' }
     ],
     presets: [

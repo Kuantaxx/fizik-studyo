@@ -564,10 +564,10 @@ export const FUNDAMENTAL_FORCES_SIM = {
     const { label, example, range, strength } = forces[state.force] || forces.strong;
     return {
       metrics: [
-        { label: 'Etkileşim', value: label },
-        { label: 'Örnek olay', value: example },
-        { label: 'Etki uzaklığı', value: range },
-        { label: 'Göreli şiddet', value: strength }
+        { label: 'Etkileşim', value: label, unit: '' },
+        { label: 'Örnek olay', value: example, unit: '' },
+        { label: 'Etki uzaklığı', value: range, unit: '' },
+        { label: 'Göreli şiddet', value: strength, unit: '' }
       ],
       headers: ['Etkileşim', 'Örnek olay', 'Etki uzaklığı', 'Göreli şiddet'],
       row: [label, example, range, strength]

@@ -321,7 +321,7 @@ export const GRADE9_HEAT_SCIENCE = [
       },
       { id: 'intensity', label: 'Kaynak Şiddeti', min: 20, max: 100, step: 5, default: 75, unit: '%', visibleWhen: (st) => (st.activeScreen || 'events') === 'events' && Math.round(Number(st.sceneIdx) || 0) !== 1 },
       { id: 'panelDist', label: 'Işık Kaynağı Mesafesi (d)', min: 1.0, max: 3.0, step: 0.1, default: 1.2, unit: 'm', visibleWhen: (st) => (st.activeScreen || 'events') === 'events' && Math.round(Number(st.sceneIdx) || 0) === 0 },
-      { id: 'distance', label: 'Gözlem Uzaklığı', min: 1.0, max: 6.0, step: 0.2, default: 3.0, unit: 'km', visibleWhen: (st) => (st.activeScreen || 'events') === 'events' && Math.round(Number(st.sceneIdx) || 0) === 1 },
+      { id: 'distance', label: 'Gözlem Uzaklığı', min: 1.0, max: 6.0, step: 0.1, default: 3.0, unit: 'km', visibleWhen: (st) => (st.activeScreen || 'events') === 'events' && Math.round(Number(st.sceneIdx) || 0) === 1 },
       {
         id: 'caseIdx',
         label: 'Olay Kartı (Disiplin Gizli)',
@@ -1179,8 +1179,8 @@ export const GRADE9_HEAT_SCIENCE = [
       },
       { id: 'thickCm', label: 'Duvar Kalınlığı', min: 2, max: 40, step: 2, default: 10, unit: 'cm' },
       { id: 'area', label: 'Duvar Alanı', min: 0.5, max: 6.0, step: 0.5, default: 2.0, unit: 'm²' },
-      { id: 'tHot', label: 'Sıcak Yüzey', min: 20, max: 100, step: 5, default: 60, unit: '°C' },
-      { id: 'tCold', label: 'Soğuk Yüzey', min: -20, max: 20, step: 5, default: 0, unit: '°C' }
+      { id: 'tHot', label: 'Sıcak Yüzey', min: 20, max: 100, step: 1, default: 60, unit: '°C' },
+      { id: 'tCold', label: 'Soğuk Yüzey', min: -20, max: 20, step: 1, default: 0, unit: '°C' }
     ],
     presets: [
       { label: 'Yalıtımlı Duvar', values: { kMat: 0.035, thickCm: 10, area: 2.0, tHot: 24, tCold: -6 } },

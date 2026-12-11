@@ -778,7 +778,7 @@ export const GRADE9_FLUIDS = [
       options: [
         'Azalır',
         'Artar',
-        'Değişmez (76 cm kalır), ancak boru içindeki sıvı uzunluğu artar',
+        'Değişmez, yine 76 cm kalır',
         'Tümüyle çanağa boşalır'
       ],
       correct: 2,
@@ -1056,8 +1056,8 @@ export const GRADE9_FLUIDS = [
     ],
     controls: [
       { id: 'volL', label: 'Cisim Hacmi', min: 0.5, max: 4.0, step: 0.5, default: 2.0, unit: 'L' },
-      { id: 'rhoObj', label: 'Cisim Özkütlesi', min: 300, max: 3200, step: 100, default: 1600, unit: 'kg/m³' },
-      { id: 'rhoFluid', label: 'Sıvı Özkütlesi', min: 600, max: 2000, step: 100, default: 1000, unit: 'kg/m³' },
+      { id: 'rhoObj', label: 'Cisim Özkütlesi', min: 300, max: 3200, step: 20, default: 1600, unit: 'kg/m³' },
+      { id: 'rhoFluid', label: 'Sıvı Özkütlesi', min: 600, max: 2000, step: 20, default: 1000, unit: 'kg/m³' },
       { id: 'immersion', label: 'Daldırma Oranı', min: 0, max: 100, step: 5, default: 100, unit: '%', visibleWhen: (st) => st.suspendMode === 'dynamo' },
       {
         id: 'suspendMode',

@@ -200,6 +200,12 @@ export const GRADE10_KINEMATICS = [
       lab.drawCart(xA, 0, size, height, { style: 'road', color: PALETTE.blue, label: 'A', travel: xA, facing: state.vA });
       lab.drawCart(xB, upper, size, height, { style: 'road', color: PALETTE.red, label: 'B',
         travel: xB - state.xB0, facing: state.vB });
+      lab.registerHandle('xB0_drag', xB, upper, (wx) => {
+        state.xB0 = clamp(Math.round((wx - state.vB * t) / 2) * 2, 10, 80);
+        state.simT = 0;
+        state.finished = false;
+        state.syncUI?.();
+      }, { color: PALETTE.red, hint: 'x_B0' });
 
       const vScale = 0.85 * u;
       lab.drawVector(xA, 8.6 * u, state.vA * vScale, 0, { color: PALETTE.blue, label: 'v_A' });
@@ -738,7 +744,7 @@ export const GRADE10_KINEMATICS = [
         { h: Math.min(state.h1, H - 0.5), lbl: 'G1' },
         { h: Math.min(state.h2, H - 0.5), lbl: 'G2' }
       ];
-      gates.forEach((gt) => {
+      gates.forEach((gt, idx) => {
         const triggered = y <= gt.h;
         const color = triggered ? PALETTE.emerald : PALETTE.red;
 
@@ -799,6 +805,18 @@ export const GRADE10_KINEMATICS = [
         // Crisp core laser beam & anodized laser emitter housing
         lab.drawLightRay(-7.2, gt.h, 9.6, gt.h, { color, chevron: false });
         lab.drawLaserHousing(-8.0, gt.h, 0, color);
+        lab.registerHandle(idx === 0 ? 'h1_drag' : 'h2_drag', 10.2, gt.h, (_wx, wy) => {
+          if (idx === 0) {
+            state.h1 = clamp(Math.round(wy), 5, Math.min(55, state.H - 2));
+            state.h2 = Math.min(state.h2, state.h1 - 2);
+          } else {
+            state.h2 = clamp(Math.round(wy), 2, Math.min(50, state.h1 - 2));
+          }
+          state.simT = 0;
+          state.pauseT = 0;
+          state.finished = false;
+          state.syncUI?.();
+        }, { color: PALETTE.red, hint: gt.lbl });
         lab.queueLabel(gt.lbl, 14.5, gt.h, { color });
       });
 
@@ -816,6 +834,15 @@ export const GRADE10_KINEMATICS = [
       ctx.restore();
 
       lab.drawMechanicsBody(0, y + radius, radius);
+      lab.registerHandle('H_drag', 0, H + radius, (_wx, wy) => {
+        state.H = clamp(Math.round(wy), 15, 60);
+        state.h1 = Math.min(state.h1, state.H - 2);
+        state.h2 = Math.min(state.h2, state.h1 - 2);
+        state.simT = 0;
+        state.pauseT = 0;
+        state.finished = false;
+        state.syncUI?.();
+      }, { color: PALETTE.amber, hint: 'H' });
 
       // Velocity and gravity vectors
       if (v > 0.3) {
@@ -1046,6 +1073,21 @@ export const GRADE10_KINEMATICS = [
 
       lab.drawMechanicsBody(-2.2, y, 0, { color: '#64748b', minPx: 9.2, disk: true, label: 'B' });
       lab.drawMechanicsBody(xA, y, 0, { color: '#6366f1', minPx: 9.2, disk: true, label: 'A' });
+      lab.registerHandle('H_drag', -2.2, state.H, (_wx, wy) => {
+        state.H = clamp(Math.round(wy), 15, 55);
+        state.simT = 0;
+        state.pauseT = 0;
+        state.finished = false;
+        state.syncUI?.();
+      }, { color: PALETTE.amber, hint: 'H' });
+      lab.registerScrubHandle('v0x_drag', -0.4, state.H + 1.6, (dx, _dy, startVal) => {
+        const base = Number.isFinite(startVal) ? startVal : state.v0x;
+        state.v0x = clamp(Math.round(base + dx * 0.12), 5, 32);
+        state.simT = 0;
+        state.pauseT = 0;
+        state.finished = false;
+        state.syncUI?.();
+      }, { color: PALETTE.red, hint: 'v_0x', getValue: () => state.v0x });
 
       // Velocity vectors on A (v_x, v_y, v) and B (v_y)
       const vScale = 0.42;

@@ -2448,7 +2448,7 @@ export function createHomeCityWebGL({
     fb.className = 'city-fallback';
     fb.innerHTML = `
       <h3>3B Görünüm Başlatılamadı</h3>
-      <p>Yukarıdaki sınıf çubuğundan tüm ${getSims?.()?.length || 126} deneye erişebilir veya 2B deney listesine dönebilirsiniz.</p>
+      <p>Yukarıdaki sınıf çubuğundan tüm ${getSims?.()?.length || 131} deneye erişebilir veya 2B deney listesine dönebilirsiniz.</p>
     `;
     shellEl.appendChild(fb);
   }

@@ -687,22 +687,26 @@ export const GRADE12_EXTRA_TYMM = [
       {
         id: 'mode',
         type: 'select',
-        label: 'Deney Modu',
+        label: 'Çarpışma Türü',
         default: 'elastic',
         options: [
-          { value: 'elastic', label: '2B Esnek Çarpışma' },
-          { value: 'inelastic', label: 'Tam Esnek Olmayan' },
+          { value: 'central_elastic', label: 'Merkezi Esnek (b = 0)' },
+          { value: 'central_inelastic', label: 'Merkezi Esnek Olmayan (b = 0)' },
+          { value: 'elastic', label: 'Merkezi Olmayan Esnek (b ≠ 0)' },
+          { value: 'inelastic', label: 'Merkezi Olmayan Esnek Olmayan (b ≠ 0)' },
           { value: 'explosion', label: 'Üç Parçaya Patlama' }
         ]
       },
       { id: 'm1', label: 'Kütle 1 (m_1)', min: 1, max: 6, step: 0.5, default: 2.0, unit: 'kg' },
       { id: 'm2', label: 'Kütle 2 (m_2)', min: 1, max: 6, step: 0.5, default: 2.0, unit: 'kg' },
       { id: 'v0', label: 'İlk Hız (v_0)', min: 2, max: 8, step: 0.5, default: 5.0, unit: 'm/s' },
-      { id: 'impactB', label: 'Sapma Mesafesi (b)', min: -1.2, max: 1.2, step: 0.05, default: 0.35, unit: 'm', visibleWhen: (st) => st.mode !== 'explosion' }
+      { id: 'impactB', label: 'Sapma Mesafesi (b)', min: -1.2, max: 1.2, step: 0.05, default: 0.35, unit: 'm', visibleWhen: (st) => st.mode === 'elastic' || st.mode === 'inelastic' }
     ],
     presets: [
-      { label: 'Eşit Kütle Saçılması', values: { mode: 'elastic', m1: 2.0, m2: 2.0, v0: 5.0, impactB: 0.40 } },
-      { label: 'Tam Esnek Olmayan', values: { mode: 'inelastic', m1: 3.0, m2: 2.0, v0: 6.0, impactB: 0.0 } },
+      { label: 'Merkezi Esnek', values: { mode: 'central_elastic', m1: 2.0, m2: 2.0, v0: 5.0, impactB: 0.0 } },
+      { label: 'Merkezi Esnek Olmayan', values: { mode: 'central_inelastic', m1: 3.0, m2: 2.0, v0: 6.0, impactB: 0.0 } },
+      { label: 'Merkezi Olmayan Esnek', values: { mode: 'elastic', m1: 2.0, m2: 2.0, v0: 5.0, impactB: 0.40 } },
+      { label: 'Merkezi Olmayan Esnek Olmayan', values: { mode: 'inelastic', m1: 3.0, m2: 2.0, v0: 6.0, impactB: 0.35 } },
       { label: 'Üç Parçaya Patlama', values: { mode: 'explosion', m1: 2.0, m2: 3.0, v0: 5.0, impactB: 0.0 } }
     ],
     probe: {
@@ -736,7 +740,8 @@ export const GRADE12_EXTRA_TYMM = [
         state.p3 = { x: 0, y: 0, vx: 0, vy: 0 };
         state.m3 = 2.5;
       } else {
-        state.p1 = { x: -3.4, y: state.impactB, vx: state.v0, vy: 0 };
+        const bEff = (state.mode === 'central_elastic' || state.mode === 'central_inelastic') ? 0 : state.impactB;
+        state.p1 = { x: -3.4, y: bEff, vx: state.v0, vy: 0 };
         state.p2 = { x: 0.0, y: 0.0, vx: 0, vy: 0 };
         state.p3 = null;
       }
@@ -791,7 +796,7 @@ export const GRADE12_EXTRA_TYMM = [
           state.collided = true;
           state.contact = { x: p1.x + nx * state.r1, y: p1.y + ny * state.r1 };
 
-          if (state.mode === 'inelastic') {
+          if (state.mode === 'inelastic' || state.mode === 'central_inelastic') {
             const totalMass = m1 + m2;
             const x = (m1 * p1.x + m2 * p2.x) / totalMass;
             const y = (m1 * p1.y + m2 * p2.y) / totalMass;
@@ -901,7 +906,7 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.restore();
       });
 
-      if (state.mode !== 'explosion') {
+      if (state.mode === 'elastic' || state.mode === 'inelastic') {
         const from = lab.toScreen(-3.4, state.impactB);
         const end = lab.toScreen(4.35, state.impactB);
         ctx.save();
@@ -943,10 +948,19 @@ export const GRADE12_EXTRA_TYMM = [
         lab.drawVector(state.p3.x, state.p3.y, state.p3.vx * vScale, state.p3.vy * vScale, { color: PALETTE.emerald, label: 'v_3' });
       }
 
+      const isCentral = state.mode === 'central_elastic' || state.mode === 'central_inelastic';
+      const bNow = isCentral ? 0 : state.impactB;
+      const modeTitle = state.mode === 'central_elastic'
+        ? 'Merkezi Esnek Çarpışma'
+        : state.mode === 'central_inelastic'
+          ? 'Merkezi Esnek Olmayan Çarpışma'
+          : state.mode === 'elastic'
+            ? 'Merkezi Olmayan Esnek Çarpışma'
+            : 'Merkezi Olmayan Esnek Olmayan Çarpışma';
       const titleTag = state.mode === 'explosion'
         ? (state.exploded ? 'İç Patlama • Momentum Korundu' : 'Patlama Öncesi')
-        : (state.joint ? 'Kenetlenmiş diskler' : state.collided ? 'Çarpışma sonrası' :
-          Math.abs(state.impactB) >= state.r1 + state.r2 ? 'Diskler temas etmez' : 'Temas öncesi');
+        : (state.joint ? `${modeTitle} • Kenetlendi` : state.collided ? `${modeTitle} • Tamamlandı` :
+          Math.abs(bNow) >= state.r1 + state.r2 ? 'Diskler temas etmez' : `${modeTitle} • Temas Öncesi`);
       lab.queueLabel(titleTag, 0, 3.15, { color: PALETTE.amber });
     },
     measure(state) {
@@ -957,7 +971,15 @@ export const GRADE12_EXTRA_TYMM = [
         + (state.p3 ? 0.5 * state.m3 * (state.p3.vx ** 2 + state.p3.vy ** 2) : 0)
         + (state.joint ? 0.5 * state.joint.spinInertia * state.joint.omega ** 2 : 0);
       const pInit = state.mode === 'explosion' ? 0 : state.m1 * state.v0;
-      const modeTr = state.mode === 'explosion' ? 'İç Patlama' : (state.mode === 'inelastic' ? 'Esnek Olmayan' : 'Esnek');
+      const modeTr = state.mode === 'explosion'
+        ? 'İç Patlama'
+        : state.mode === 'central_elastic'
+          ? 'Merkezi Esnek'
+          : state.mode === 'central_inelastic'
+            ? 'Merkezi Esnek Olmayan'
+            : state.mode === 'inelastic'
+              ? 'Merkezi Olmayan Esnek Olmayan'
+              : 'Merkezi Olmayan Esnek';
       return {
         metrics: [
           { label: 'Toplam p_x', value: fmt(px, 2), unit: 'kg·m/s' },
@@ -1683,7 +1705,7 @@ export const GRADE12_EXTRA_TYMM = [
     controls: [
       { id: 'k', label: 'Yay Sabiti (k)', min: 40, max: 300, step: 10, default: 120, unit: 'N/m' },
       { id: 'x0', label: 'Sıkışma (x_0)', min: 0.10, max: 0.70, step: 0.05, default: 0.40, unit: 'm' },
-      { id: 'm', label: 'Kütle (m)', min: 0.5, max: 6.0, step: 0.5, default: 1.5, unit: 'kg' }
+      { id: 'm', label: 'Kütle (m)', min: 0.5, max: 6.0, step: 0.1, default: 1.5, unit: 'kg' }
     ],
     presets: [
       { label: 'Standart Fırlatma', values: { k: 120, x0: 0.40, m: 1.5 } },
@@ -2248,7 +2270,7 @@ export const GRADE12_EXTRA_TYMM = [
       },
       { id: 'm', label: 'Yük Kütlesi (m)', min: 2, max: 20, step: 1, default: 10, unit: 'kg' },
       { id: 'theta', label: 'Eğim Açısı (θ)', min: 15, max: 60, step: 1, default: 30, unit: '°', visibleWhen: (st) => st.system === 'incline' },
-      { id: 'mu', label: 'Sürtünme (μ)', min: 0.0, max: 0.40, step: 0.02, default: 0.15, unit: '' },
+      { id: 'mu', label: 'Sürtünme (μ)', min: 0.0, max: 0.40, step: 0.01, default: 0.15, unit: '' },
       { id: 'nRopes', label: 'İp Sayısı (n)', min: 2, max: 6, step: 1, default: 4, unit: '', visibleWhen: (st) => st.system === 'pulley' }
     ],
     presets: [

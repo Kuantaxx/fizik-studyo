@@ -304,11 +304,13 @@ export function createSandbox3D(container) {
     return raycaster.ray.intersectPlane(rayPlane,position) ? logical(position) : null;
   }
 
+  function clear() {
+    for (const group of nodes.values()) remove(group);
+    nodes.clear();
+  }
+
   function setBench(name) {
-    if (name !== bench) {
-      for (const group of nodes.values()) remove(group);
-      nodes.clear();
-    }
+    if (name !== bench) clear();
     bench=name;
     surface.color.set(FINISHES[bench]);
     chassis.position.y = VERTICAL_BASE[bench] ? -5 : 0;
@@ -418,7 +420,7 @@ export function createSandbox3D(container) {
 
   fit();
   return {THREE,canvas,root,node,material,box,cylinder,label,text,path,setPath,place,world,pick,pointAt,
-    fit,resize,orbit,zoomBy,pan,aimAt,setBench,render,dispose, scale:()=>height/(2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))};
+    fit,resize,orbit,zoomBy,pan,aimAt,clear,setBench,render,dispose, scale:()=>height/(2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))};
 }
 
 export async function createSandbox3DAsync(container) {

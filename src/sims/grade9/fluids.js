@@ -15,6 +15,220 @@ export function barometerTube(state) {
 const VENTURI_INLET_DIAMETER = 0.20;
 const WATER_VAPOR_PRESSURE_20C = 2340; // Pa, absolute
 
+// Shared geometry & water-conservation helpers for FİZ.9.3.5 (Arşimet Kaldırma Kuvveti)
+const BUOY_GROUND_Y = -3.4;
+const BUOY_TANK_L = -4.8;
+const BUOY_TANK_R = 0.8;
+const BUOY_TANK_CX = -2.0;
+const BUOY_TANK_TOP = 1.4;
+const BUOY_WATER_Y = 0.65;
+const BUOY_BENCH_X = 6.95;
+const BUOY_DROP_PER_L = 0.11;
+const BUOY_AIR_GAP = 0.16;
+
+function buoyancyBlockSize2D(volL) {
+  return clamp(1.1 + Math.cbrt(volL) * 0.55, 1.3, 2.1);
+}
+function buoyancyTargetPos(state) {
+  if (state.rhoObj < state.rhoFluid) return clamp(state.rhoObj / Math.max(1, state.rhoFluid), 0, 1);
+  if (state.rhoObj === state.rhoFluid) return 1.45;
+  return 2.0;
+}
+function buoyancyPosToY(pos, waterY, floorCenterY, size) {
+  const p = clamp(pos, -0.24, 2.0);
+  if (p <= 1) return waterY + (0.5 - p) * size;
+  return lerp(waterY - size * 0.5, floorCenterY, p - 1);
+}
+function buoyancyYToPos(wy, waterY, floorCenterY, size) {
+  const surfCenterY = waterY + size * 0.5;
+  const fullTopCenterY = waterY - size * 0.5;
+  if (wy >= fullTopCenterY) return clamp((surfCenterY - wy) / Math.max(0.05, size), -0.24, 1);
+  return 1 + clamp((fullTopCenterY - wy) / Math.max(0.05, fullTopCenterY - floorCenterY), 0, 1);
+}
+function solveTankImmersion(blockBotY, waterY, bSize, volL, maxSubL) {
+  const prevMax = Math.max(0, Number(maxSubL) || 0);
+  const deficitWaterY = waterY - prevMax * BUOY_DROP_PER_L;
+  if (blockBotY >= deficitWaterY) {
+    return { subFrac: 0, curSubL: 0, waterLevelY: deficitWaterY, newMaxSubL: prevMax };
+  }
+  const denom = Math.max(0.25, bSize - volL * BUOY_DROP_PER_L);
+  let subFrac = clamp((deficitWaterY - blockBotY) / denom, 0, 1);
+  let curSubL = volL * subFrac;
+  if (curSubL > prevMax) {
+    subFrac = clamp((waterY - blockBotY) / Math.max(0.05, bSize), 0, 1);
+    curSubL = volL * subFrac;
+  }
+  const newMaxSubL = Math.max(prevMax, curSubL);
+  const waterLevelY = waterY - Math.max(0, newMaxSubL - curSubL) * BUOY_DROP_PER_L;
+  return { subFrac, curSubL, waterLevelY, newMaxSubL };
+}
+function buoyancyCarryCoords2D(carryU, bSize) {
+  const t = clamp(carryU, 0, 1);
+  const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const sx = BUOY_BENCH_X;
+  const sy = BUOY_GROUND_Y + bSize * 0.5;
+  const ex = BUOY_TANK_CX;
+  const ey = BUOY_WATER_Y + bSize * 0.5 + BUOY_AIR_GAP;
+  const peakY = BUOY_TANK_TOP + bSize * 0.5 + 1.15;
+  const x = lerp(sx, ex, e);
+  const y = lerp(sy, ey, e) + Math.sin(Math.PI * e) * (peakY - lerp(sy, ey, 0.5));
+  return { x, y };
+}
+function buoyancySnapshot(state) {
+  const volL = Math.max(0.1, Number(state.volL) || 2.0);
+  const Vm3 = volL * 0.001;
+  const G = Vm3 * state.rhoObj * CONST.g;
+  const bSize = buoyancyBlockSize2D(volL);
+  const floorCenterY = BUOY_GROUND_Y + bSize * 0.5 + 0.04;
+  const maxFloatFrac = state.rhoObj < state.rhoFluid ? state.rhoObj / Math.max(1, state.rhoFluid) : 1.0;
+  const prevMaxL = clamp(Number(state.maxSubL) || 0, 0, volL);
+  const suspended = state.suspendMode === 'dynamo';
+
+  let objX = BUOY_TANK_CX;
+  let objY = BUOY_GROUND_Y + bSize * 0.5;
+  let subFrac = 0;
+  let curSubL = 0;
+  let overflowL = prevMaxL;
+  let waterLevelY = BUOY_WATER_Y - prevMaxL * BUOY_DROP_PER_L;
+  let onBench = false;
+  let onTankFloor = false;
+  let inTank = false;
+  let hangingInAir = false;
+  let slackCord = false;
+
+  if (suspended) {
+    const dynProg = clamp(state.dynProg ?? 0, 0, 1);
+    const reqFrac = clamp((state.immersion || 0) / 100, 0, 1);
+    const effReq = reqFrac * dynProg;
+    if (dynProg <= 1e-4 || reqFrac <= 1e-4) {
+      objY = BUOY_WATER_Y + bSize * 0.5 + BUOY_AIR_GAP;
+      hangingInAir = true;
+    } else {
+      inTank = true;
+      const airOffset = BUOY_AIR_GAP * (1 - clamp(dynProg * 5, 0, 1));
+      const reqBotY = BUOY_WATER_Y + airOffset - effReq * bSize;
+      const sol = solveTankImmersion(reqBotY, BUOY_WATER_Y, bSize, volL, prevMaxL);
+      if (state.rhoObj < state.rhoFluid && sol.subFrac > maxFloatFrac) {
+        subFrac = maxFloatFrac;
+        curSubL = volL * subFrac;
+        overflowL = Math.max(prevMaxL, curSubL);
+        waterLevelY = BUOY_WATER_Y - Math.max(0, overflowL - curSubL) * BUOY_DROP_PER_L;
+        objY = waterLevelY + (0.5 - subFrac) * bSize;
+        slackCord = true;
+      } else {
+        subFrac = sol.subFrac;
+        curSubL = sol.curSubL;
+        overflowL = sol.newMaxSubL;
+        waterLevelY = sol.waterLevelY;
+        objY = reqBotY + bSize * 0.5;
+        hangingInAir = subFrac <= 0.002;
+      }
+    }
+  } else if (state._freeDragging) {
+    objX = Number.isFinite(state.dragX) ? state.dragX : BUOY_BENCH_X;
+    objY = Number.isFinite(state.dragY) ? state.dragY : BUOY_GROUND_Y + bSize * 0.5;
+    const overMouth = objX >= BUOY_TANK_L + bSize * 0.25 && objX <= BUOY_TANK_R - bSize * 0.25;
+    if (overMouth) {
+      inTank = objY - bSize * 0.5 < BUOY_TANK_TOP;
+      const sol = solveTankImmersion(objY - bSize * 0.5, BUOY_WATER_Y, bSize, volL, prevMaxL);
+      subFrac = sol.subFrac;
+      curSubL = sol.curSubL;
+      overflowL = sol.newMaxSubL;
+      waterLevelY = sol.waterLevelY;
+    }
+  } else if ((state.placement || 'bench') === 'bench') {
+    objX = BUOY_BENCH_X;
+    objY = BUOY_GROUND_Y + bSize * 0.5;
+    onBench = true;
+  } else if (state.placement === 'carrying') {
+    const p = buoyancyCarryCoords2D(state.carryU || 0, bSize);
+    objX = p.x;
+    objY = p.y;
+  } else {
+    inTank = true;
+    objX = BUOY_TANK_CX;
+    const pos = clamp(state.freePos ?? -0.08, -0.24, 2.0);
+    objY = buoyancyPosToY(pos, BUOY_WATER_Y, floorCenterY, bSize);
+    const sol = solveTankImmersion(objY - bSize * 0.5, BUOY_WATER_Y, bSize, volL, prevMaxL);
+    subFrac = sol.subFrac;
+    curSubL = sol.curSubL;
+    overflowL = sol.newMaxSubL;
+    waterLevelY = sol.waterLevelY;
+    onTankFloor = state.rhoObj > state.rhoFluid && pos >= 1.995;
+  }
+
+  const curFk = curSubL * 0.001 * state.rhoFluid * CONST.g;
+  const overflowWeight = overflowL * 0.001 * state.rhoFluid * CONST.g;
+  const T = suspended ? Math.max(0, G - curFk) : 0;
+  const N = onBench ? G : (onTankFloor ? Math.max(0, G - curFk) : 0);
+  const eqSubFrac = suspended ? Math.min(clamp((state.immersion || 0) / 100, 0, 1), maxFloatFrac) : maxFloatFrac;
+  const isAtModelEquilibrium = !state._freeDragging && Boolean(state.finished)
+    && (suspended ? Math.abs(subFrac - eqSubFrac) < 0.015 : (inTank && Math.abs(subFrac - eqSubFrac) < 0.015));
+  return {
+    volL, Vm3, G, bSize, floorCenterY, maxFloatFrac, suspended,
+    objX, objY, subFrac, curSubL, overflowL, overflowWeight, waterLevelY,
+    curFk, T, N, onBench, onTankFloor, inTank, hangingInAir, slackCord,
+    eqSubFrac, isAtModelEquilibrium
+  };
+}
+function releaseBuoyancyFreeDrag(state) {
+  const volL = Math.max(0.1, Number(state.volL) || 2.0);
+  const bSize = buoyancyBlockSize2D(volL);
+  const half = bSize * 0.5;
+  const floorCenterY = BUOY_GROUND_Y + half + 0.04;
+  const maxFloatFrac = state.rhoObj < state.rhoFluid ? state.rhoObj / Math.max(1, state.rhoFluid) : 1.0;
+  state._freeDragging = false;
+  state._drag3DX = null;
+  state._drag3DY = null;
+  state.freeVy = 0;
+  const dx = Number.isFinite(state.dragX) ? state.dragX : BUOY_BENCH_X;
+  const dy = Number.isFinite(state.dragY) ? state.dragY : BUOY_GROUND_Y + half;
+  if (dx > BUOY_TANK_R + 0.25) {
+    state.placement = 'bench';
+    state.carryU = 0;
+    state.settleU = 0;
+    state.dragX = BUOY_BENCH_X;
+    state.dragY = BUOY_GROUND_Y + half;
+    state.dripTimer = 0;
+    state.finished = false;
+    return;
+  }
+  state.placement = 'tank';
+  state.carryU = 1;
+  const prevMax = clamp(Number(state.maxSubL) || 0, 0, volL);
+  const pos = buoyancyYToPos(dy, BUOY_WATER_Y, floorCenterY, bSize);
+  const botY = buoyancyPosToY(pos, BUOY_WATER_Y, floorCenterY, bSize) - half;
+  const sol = solveTankImmersion(botY, BUOY_WATER_Y, bSize, volL, prevMax);
+  state.maxSubL = sol.newMaxSubL;
+  state._lastDisplaced = sol.newMaxSubL;
+  state.freePos = pos;
+  if (state.rhoObj === state.rhoFluid && sol.subFrac >= 0.992) {
+    state._freeTarget = pos;
+    state.settleU = 1;
+    state.dripTimer = 0;
+    state.finished = true;
+    return;
+  }
+  const eqWaterY = BUOY_WATER_Y - Math.max(0, sol.newMaxSubL - volL * maxFloatFrac) * BUOY_DROP_PER_L;
+  const target = state.rhoObj < state.rhoFluid
+    ? buoyancyYToPos(eqWaterY + (0.5 - maxFloatFrac) * bSize, BUOY_WATER_Y, floorCenterY, bSize)
+    : buoyancyTargetPos(state);
+  state._freeTarget = target;
+  const atRest = (state.rhoObj > state.rhoFluid && pos >= 1.995)
+    || (state.rhoObj < state.rhoFluid && Math.abs(pos - target) < 0.008);
+  if (atRest) {
+    state.freePos = target;
+    state.settleU = 1;
+    state.dripTimer = 0;
+    state.finished = true;
+    return;
+  }
+  state._gentleDrop = sol.subFrac <= maxFloatFrac;
+  state.settleU = 0.25;
+  state.finished = false;
+  return 'play';
+}
+
 function venturiThroat(state, diameter = state.d2) {
   const speed = state.v1 * (VENTURI_INLET_DIAMETER / diameter) ** 2;
   const pressure = state.p1kPa * 1000 + 0.5 * CONST.rho_water * (state.v1 ** 2 - speed ** 2);
@@ -87,56 +301,175 @@ export const GRADE9_FLUIDS = [
       const pivot = lab.toScreen(hingeX, hingeY);
       const sc = lab.scale;
 
+      const isDark = lab.isDark;
+      const pNorm = clamp(P / 2400, 0.12, 1.0);
+
+      // Subtle studio radial spotlight behind the apparatus
+      ctx.save();
+      const pHalo = lab.toScreen(0, 0.5);
+      const haloGrad = ctx.createRadialGradient(pHalo.x, pHalo.y, 18, pHalo.x, pHalo.y, 6.8 * sc);
+      haloGrad.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.10)' : 'rgba(59, 130, 246, 0.08)');
+      haloGrad.addColorStop(0.6, isDark ? 'rgba(234, 179, 8, 0.04)' : 'rgba(250, 204, 21, 0.05)');
+      haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(pHalo.x, pHalo.y, 6.8 * sc, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       // Laboratory workbench underneath the hinged incline ramp
       lab.drawLabBench(benchY, -7.2, 7.2, { thickness: 0.42, ticks: true });
 
-      // Metallic hinge pedestal at left end + telescoping vertical support strut when tilted
+      // Machined hinge pedestal with bolted flange + telescoping threaded screw jack when tilted
       const pedTop = lab.toScreen(hingeX, hingeY);
       const pedBot = lab.toScreen(hingeX, benchY);
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      // Subtle cast ambient shadow underneath horizontal ramp
+      if (state.inclineDeg === 0) {
+        const pShL = lab.toScreen(hingeX, benchY);
+        const pShR = lab.toScreen(hingeX + plankLenW, benchY);
+        const shGrad = ctx.createLinearGradient(0, pShL.y - 6, 0, pShL.y + 8);
+        shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.24)');
+        shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = shGrad;
+        ctx.fillRect(pShL.x, pShL.y - 4, pShR.x - pShL.x, 12);
+      }
+
+      // Soft contact shadow under hinge flange
+      const aoL = ctx.createRadialGradient(pedBot.x, pedBot.y + 1, 2, pedBot.x, pedBot.y + 1, 26);
+      aoL.addColorStop(0, 'rgba(0, 0, 0, 0.42)');
+      aoL.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = aoL;
+      ctx.save();
+      ctx.translate(pedBot.x, pedBot.y + 1);
+      ctx.scale(26, 6);
       ctx.beginPath();
-      ctx.ellipse(pedBot.x, pedBot.y + 1, 20, 4.5, 0, 0, Math.PI * 2);
+      ctx.arc(0, 0, 1, 0, Math.PI * 2);
+      ctx.restore();
       ctx.fill();
-      const pedGrad = ctx.createLinearGradient(pedTop.x - 14, 0, pedTop.x + 14, 0);
-      pedGrad.addColorStop(0, '#334155');
-      pedGrad.addColorStop(0.45, '#94a3b8');
-      pedGrad.addColorStop(1, '#1e293b');
+
+      // Pedestal tower with vertical metallic shading
+      const pedGrad = ctx.createLinearGradient(pedTop.x - 16, 0, pedTop.x + 16, 0);
+      pedGrad.addColorStop(0, '#1e293b');
+      pedGrad.addColorStop(0.32, '#94a3b8');
+      pedGrad.addColorStop(0.55, '#cbd5e1');
+      pedGrad.addColorStop(0.82, '#475569');
+      pedGrad.addColorStop(1, '#0f172a');
       ctx.fillStyle = pedGrad;
       ctx.strokeStyle = c.metalLight;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(pedTop.x - 14, pedBot.y);
-      ctx.lineTo(pedTop.x - 6, pedTop.y);
-      ctx.lineTo(pedTop.x + 6, pedTop.y);
-      ctx.lineTo(pedTop.x + 14, pedBot.y);
+      ctx.moveTo(pedTop.x - 15, pedBot.y - 4);
+      ctx.lineTo(pedTop.x - 7, pedTop.y);
+      ctx.lineTo(pedTop.x + 7, pedTop.y);
+      ctx.lineTo(pedTop.x + 15, pedBot.y - 4);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Vertical steel support jack under the elevated right side of the ramp
+      // Bolted flange foot plate on hinge pedestal
+      ctx.fillStyle = isDark ? '#334155' : '#475569';
+      ctx.beginPath();
+      ctx.roundRect(pedBot.x - 21, pedBot.y - 5, 42, 6, 2);
+      ctx.fill();
+      for (const bx of [-15, 15]) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.arc(pedBot.x + bx, pedBot.y - 2, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Telescoping threaded steel support jack & engraved quadrant arc under elevated right side
       if (state.inclineDeg > 0) {
+        const arcR = 2.0 * sc;
+        ctx.save();
+        ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(71, 85, 105, 0.10)';
+        ctx.beginPath();
+        ctx.moveTo(pedTop.x, pedTop.y);
+        ctx.arc(pedTop.x, pedTop.y, arcR, 0, -alpha, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = isDark ? 'rgba(203, 213, 225, 0.35)' : 'rgba(51, 65, 85, 0.35)';
+        ctx.lineWidth = 1;
+        for (let d = 5; d < state.inclineDeg; d += 5) {
+          const r = deg2rad(d);
+          const tl = d % 15 === 0 ? 8 : 4;
+          ctx.beginPath();
+          ctx.moveTo(pedTop.x + Math.cos(r) * (arcR - tl), pedTop.y - Math.sin(r) * (arcR - tl));
+          ctx.lineTo(pedTop.x + Math.cos(r) * arcR, pedTop.y - Math.sin(r) * arcR);
+          ctx.stroke();
+        }
+        ctx.restore();
+
         const jackAlong = plankLenW - 0.75;
         const jackX = hingeX + jackAlong * Math.cos(alpha);
         const jackTopY = hingeY + jackAlong * Math.sin(alpha);
         const jTop = lab.toScreen(jackX, jackTopY);
         const jBot = lab.toScreen(jackX, benchY);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        const jH = Math.max(8, jBot.y - jTop.y);
+        const collarY = jTop.y + jH * 0.46;
+
+        const aoR = ctx.createRadialGradient(jBot.x, jBot.y + 1, 2, jBot.x, jBot.y + 1, 24);
+        aoR.addColorStop(0, 'rgba(0, 0, 0, 0.38)');
+        aoR.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aoR;
+        ctx.save();
+        ctx.translate(jBot.x, jBot.y + 1);
+        ctx.scale(24, 5.5);
         ctx.beginPath();
-        ctx.ellipse(jBot.x, jBot.y + 1, 18, 4, 0, 0, Math.PI * 2);
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.restore();
         ctx.fill();
-        ctx.strokeStyle = c.metal;
-        ctx.lineWidth = 6;
+
+        // Threaded gleaming chrome upper lead-screw shaft
+        const rodGrad = ctx.createLinearGradient(jTop.x - 4, 0, jTop.x + 4, 0);
+        rodGrad.addColorStop(0, '#475569');
+        rodGrad.addColorStop(0.45, '#f8fafc');
+        rodGrad.addColorStop(1, '#334155');
+        ctx.fillStyle = rodGrad;
+        ctx.fillRect(jTop.x - 3.6, jTop.y, 7.2, collarY - jTop.y);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
+        ctx.lineWidth = 0.9;
+        for (let ty = jTop.y + 4; ty < collarY - 2; ty += 5) {
+          ctx.beginPath();
+          ctx.moveTo(jTop.x - 3.6, ty);
+          ctx.lineTo(jTop.x + 3.6, ty + 1.5);
+          ctx.stroke();
+        }
+
+        // Outer brushed steel sleeve barrel
+        const brlGrad = ctx.createLinearGradient(jTop.x - 7, 0, jTop.x + 7, 0);
+        brlGrad.addColorStop(0, '#1e293b');
+        brlGrad.addColorStop(0.38, '#94a3b8');
+        brlGrad.addColorStop(0.75, '#334155');
+        brlGrad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = brlGrad;
         ctx.beginPath();
-        ctx.moveTo(jTop.x, jTop.y);
-        ctx.lineTo(jBot.x, jBot.y);
-        ctx.stroke();
-        ctx.fillStyle = c.metalDark;
-        ctx.fillRect(jBot.x - 14, jBot.y - 5, 28, 5);
+        ctx.roundRect(jTop.x - 6.5, collarY, 13, jBot.y - collarY - 4, 2);
+        ctx.fill();
+
+        // Knurled brass locking collar ring
+        const nutGrad = ctx.createLinearGradient(jTop.x - 10, 0, jTop.x + 10, 0);
+        nutGrad.addColorStop(0, '#92400e');
+        nutGrad.addColorStop(0.42, '#fde047');
+        nutGrad.addColorStop(1, '#78350f');
+        ctx.fillStyle = nutGrad;
+        ctx.beginPath();
+        ctx.roundRect(jTop.x - 10, collarY - 4, 20, 8, 2.5);
+        ctx.fill();
+
+        // Cast-iron foot flange & top pivot rivet
+        ctx.fillStyle = isDark ? '#334155' : '#475569';
+        ctx.beginPath();
+        ctx.roundRect(jBot.x - 18, jBot.y - 6, 36, 6, 2);
+        ctx.fill();
         ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(jTop.x, jTop.y, 4, 0, Math.PI * 2);
+        ctx.arc(jTop.x, jTop.y, 4.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       }
       ctx.restore();
 
@@ -146,137 +479,356 @@ export const GRADE9_FLUIDS = [
       // Shift local origin to block center along plank (midAlongW) so local drawing stays symmetric
       ctx.translate(midAlongW * sc, 0);
 
-      // Brushed metallic base plank under sponge
+      // Brushed extruded aluminum base plank with recessed T-slot groove & end rivets
       const plankW = plankLenW * sc;
-      const plankH = 0.40 * sc;
+      const plankH = 0.42 * sc;
+      ctx.save();
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.20)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 4;
       const plankGrad = ctx.createLinearGradient(0, 0, 0, plankH);
-      plankGrad.addColorStop(0, lab.isDark ? '#64748b' : '#cbd5e1');
-      plankGrad.addColorStop(0.5, lab.isDark ? '#334155' : '#94a3b8');
-      plankGrad.addColorStop(1, lab.isDark ? '#1e293b' : '#475569');
+      plankGrad.addColorStop(0, isDark ? '#94a3b8' : '#e2e8f0');
+      plankGrad.addColorStop(0.18, isDark ? '#64748b' : '#cbd5e1');
+      plankGrad.addColorStop(0.55, isDark ? '#334155' : '#94a3b8');
+      plankGrad.addColorStop(1, isDark ? '#1e293b' : '#475569');
       ctx.fillStyle = plankGrad;
       ctx.strokeStyle = c.metalLight;
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.roundRect(-midAlongW * sc - 6, 0, plankW + 6, plankH, 4);
+      ctx.roundRect(-midAlongW * sc - 6, 0, plankW + 6, plankH, 4.5);
       ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.28)' : 'rgba(51, 65, 85, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-midAlongW * sc - 6, 0, plankW + 6, plankH, 4.5);
       ctx.stroke();
 
-      // Elastic sponge cushion with 3D foam gradient & smooth depression profile beneath the block
+      // Top brushed gleam & horizontal aluminum T-slot track groove
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+      ctx.fillRect(-midAlongW * sc - 2, 1.5, plankW - 2, 2.2);
+      ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.fillRect(-midAlongW * sc + 14, plankH * 0.46, plankW - 28, Math.max(2.5, plankH * 0.16));
+      for (const rxPos of [plankW - midAlongW * sc - 10, -midAlongW * sc + 20]) {
+        ctx.fillStyle = isDark ? '#cbd5e1' : '#f1f5f9';
+        ctx.beginPath();
+        ctx.arc(rxPos, plankH * 0.52, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Elastic sponge cushion with smooth deformation helper shared by contour, strata & squashing pores
       const spongeH = 1.25 * sc;
       const halfBlockPx = (blockW * sc) * 0.5;
       const sinkPx = sink * sc;
       const spongeW = 7.0 * sc;
+      const shoulder = 28;
+      const localSinkAt = (px) => {
+        const axPx = Math.abs(px);
+        if (axPx <= halfBlockPx) return sinkPx;
+        if (axPx >= halfBlockPx + shoulder) return 0;
+        const u = (axPx - halfBlockPx) / shoulder;
+        const s = 1 - u * u * (3 - 2 * u); // smoothstep shoulder roll-off
+        return sinkPx * s;
+      };
+      const traceSpongePath = () => {
+        const steps = 80;
+        ctx.beginPath();
+        ctx.moveTo(-spongeW / 2, 0);
+        for (let i = 0; i <= steps; i++) {
+          const px = -spongeW / 2 + (spongeW * i) / steps;
+          ctx.lineTo(px, -spongeH + localSinkAt(px));
+        }
+        ctx.lineTo(spongeW / 2, 0);
+        ctx.closePath();
+      };
 
       const spGrad = ctx.createLinearGradient(0, -spongeH, 0, 0);
-      if (lab.isDark) {
-        spGrad.addColorStop(0, '#eab308');
-        spGrad.addColorStop(0.6, '#ca8a04');
-        spGrad.addColorStop(1, '#854d0e');
+      if (isDark) {
+        spGrad.addColorStop(0, '#fde047');
+        spGrad.addColorStop(0.28, '#eab308');
+        spGrad.addColorStop(0.72, '#ca8a04');
+        spGrad.addColorStop(1, '#713f12');
       } else {
-        spGrad.addColorStop(0, '#fef08a');
-        spGrad.addColorStop(0.55, '#fde047');
-        spGrad.addColorStop(1, '#eab308');
+        spGrad.addColorStop(0, '#fef9c3');
+        spGrad.addColorStop(0.25, '#fef08a');
+        spGrad.addColorStop(0.68, '#facc15');
+        spGrad.addColorStop(1, '#ca8a04');
       }
       ctx.fillStyle = spGrad;
-      ctx.strokeStyle = lab.isDark ? '#facc15' : '#a16207';
-      ctx.lineWidth = 2;
+      traceSpongePath();
+      ctx.fill();
+
+      // Clipped subsurface deformation mesh, pressure heatmap bloom & vertically squashing foam cells
+      ctx.save();
+      traceSpongePath();
+      ctx.clip();
+
+      // Radiating subsurface compression stress heatmap beneath footprint
+      const stressY = -spongeH + sinkPx;
+      const stressRad = Math.max(halfBlockPx * 1.45, (spongeH - sinkPx) * 1.25, 24);
+      const hmGrad = ctx.createRadialGradient(0, stressY, halfBlockPx * 0.2, 0, stressY + stressRad * 0.18, stressRad);
+      hmGrad.addColorStop(0, `rgba(239, 68, 68, ${(0.22 + pNorm * 0.44).toFixed(2)})`);
+      hmGrad.addColorStop(0.48, `rgba(249, 115, 22, ${(0.12 + pNorm * 0.24).toFixed(2)})`);
+      hmGrad.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = hmGrad;
+      ctx.fillRect(-spongeW / 2, -spongeH, spongeW, spongeH);
+
+      // Curved horizontal elastic strain layers showing downward compression beneath block
+      ctx.strokeStyle = isDark ? 'rgba(113, 63, 18, 0.34)' : 'rgba(161, 98, 7, 0.22)';
+      ctx.lineWidth = 1.05;
+      for (const frac of [0.22, 0.44, 0.66, 0.84]) {
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const px = -spongeW / 2 + (spongeW * i) / 48;
+          const topHere = -spongeH + localSinkAt(px);
+          const py = topHere * frac;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // Faint vertical grid columns bowing subtly under pressure edges
+      ctx.strokeStyle = isDark ? 'rgba(113, 63, 18, 0.18)' : 'rgba(161, 98, 7, 0.13)';
+      ctx.lineWidth = 0.85;
+      for (let gx = -spongeW * 0.45; gx <= spongeW * 0.45; gx += 26) {
+        const sLocal = localSinkAt(gx);
+        ctx.beginPath();
+        ctx.moveTo(gx, -spongeH + sLocal);
+        ctx.lineTo(gx, 0);
+        ctx.stroke();
+      }
+
+      // Multi-row deterministic polyurethane pores that visibly flatten as foam compresses
+      const rows = [0.2, 0.42, 0.64, 0.84];
+      for (let r = 0; r < rows.length; r++) {
+        const offset = (r % 2) * 11;
+        for (let idx = 0; idx < 22; idx++) {
+          const px = -spongeW * 0.48 + offset + idx * (spongeW * 0.046);
+          if (px > spongeW * 0.48) continue;
+          const seed = Math.sin(idx * 12.9898 + r * 78.233) * 43758.5453;
+          const fracJitter = (seed - Math.floor(seed) - 0.5) * 0.08;
+          const sLocal = localSinkAt(px);
+          const colH = Math.max(8, spongeH - sLocal);
+          const strain = clamp(sLocal / Math.max(1, spongeH), 0, 0.78);
+          const py = -colH * clamp(rows[r] + fracJitter, 0.08, 0.94);
+          const baseR = 1.6 + ((idx * 7 + r * 3) % 3) * 0.72;
+          const rxP = baseR * (1 + strain * 0.32);
+          const ryP = Math.max(0.75, baseR * (1 - strain * 0.58));
+          ctx.fillStyle = isDark ? 'rgba(66, 32, 6, 0.30)' : 'rgba(133, 77, 14, 0.22)';
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.scale(Math.max(0.01, rxP), Math.max(0.01, ryP));
+          ctx.beginPath();
+          ctx.arc(0, 0, 1, 0, Math.PI * 2);
+          ctx.restore();
+          ctx.fill();
+        }
+      }
+
+      // Soft bottom contact darkening where sponge sits on aluminum plank
+      const botAO = ctx.createLinearGradient(0, -10, 0, 0);
+      botAO.addColorStop(0, 'rgba(66, 32, 6, 0)');
+      botAO.addColorStop(1, 'rgba(66, 32, 6, 0.34)');
+      ctx.fillStyle = botAO;
+      ctx.fillRect(-spongeW / 2, -10, spongeW, 10);
+
+      // Soft upper rim specular gleam along unloaded sponge crown
+      ctx.strokeStyle = isDark ? 'rgba(254, 249, 195, 0.42)' : 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 2.4;
+      traceSpongePath();
+      ctx.stroke();
+      ctx.restore();
+
+      // Crisp sponge border outline
+      ctx.strokeStyle = isDark ? '#facc15' : '#a16207';
+      ctx.lineWidth = 1.8;
+      traceSpongePath();
+      ctx.stroke();
+
+      // Precision anodized compression depth ruler & live glowing pointer arrow on right of sponge
+      const scaleX = spongeW / 2 + 10;
+      const rulerGrad = ctx.createLinearGradient(scaleX, 0, scaleX + 16, 0);
+      rulerGrad.addColorStop(0, isDark ? '#334155' : '#f1f5f9');
+      rulerGrad.addColorStop(1, isDark ? '#1e293b' : '#cbd5e1');
+      ctx.fillStyle = rulerGrad;
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(71, 85, 105, 0.42)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(-spongeW / 2, 0);
-      ctx.lineTo(-spongeW / 2, -spongeH);
-      ctx.lineTo(-halfBlockPx - 24, -spongeH);
-      ctx.quadraticCurveTo(-halfBlockPx - 6, -spongeH, -halfBlockPx, -spongeH + sinkPx);
-      ctx.lineTo(halfBlockPx, -spongeH + sinkPx);
-      ctx.quadraticCurveTo(halfBlockPx + 6, -spongeH, halfBlockPx + 24, -spongeH);
-      ctx.lineTo(spongeW / 2, -spongeH);
-      ctx.lineTo(spongeW / 2, 0);
-      ctx.closePath();
+      ctx.roundRect(scaleX, -spongeH - 2, 16, spongeH + 2, 3);
       ctx.fill();
       ctx.stroke();
-
-      // Graduated compression depth scale ticks on right edge of sponge
-      ctx.strokeStyle = lab.isDark ? 'rgba(226,232,240,0.55)' : 'rgba(15,23,42,0.45)';
-      ctx.lineWidth = 1.2;
-      const scaleX = spongeW / 2 + 10;
+      ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.65)' : 'rgba(15, 23, 42, 0.55)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(scaleX, -spongeH);
-      ctx.lineTo(scaleX, 0);
-      for (let k = 0; k <= 5; k++) {
-        const ty = -spongeH + (spongeH * k) / 5;
-        ctx.moveTo(scaleX, ty);
-        ctx.lineTo(scaleX + (k % 2 === 0 ? 8 : 5), ty);
+      for (let k = 0; k <= 10; k++) {
+        const ty = -spongeH + (spongeH * k) / 10;
+        ctx.moveTo(scaleX + 1, ty);
+        ctx.lineTo(scaleX + (k % 5 === 0 ? 11 : k % 2 === 0 ? 7.5 : 5), ty);
       }
       ctx.stroke();
+      // Dashed guide hairline from depressed block sole to ruler pointer
+      ctx.save();
+      ctx.strokeStyle = isDark ? 'rgba(248, 113, 113, 0.68)' : 'rgba(220, 38, 38, 0.62)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(halfBlockPx + 2, -spongeH + sinkPx);
+      ctx.lineTo(scaleX - 1, -spongeH + sinkPx);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = PALETTE.red;
+      ctx.beginPath();
+      ctx.moveTo(scaleX - 1, -spongeH + sinkPx);
+      ctx.lineTo(scaleX - 8, -spongeH + sinkPx - 4.2);
+      ctx.lineTo(scaleX - 8, -spongeH + sinkPx + 4.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
 
-      // Foam pores texture
-      ctx.fillStyle = lab.isDark ? 'rgba(0,0,0,0.22)' : 'rgba(161, 98, 7, 0.18)';
-      for (let px = -spongeW * 0.44; px <= spongeW * 0.44; px += 22) {
-        const localSink = Math.abs(px) < halfBlockPx ? sinkPx : 0;
-        const yMid = -spongeH * 0.45 + localSink * 0.5;
-        ctx.beginPath();
-        ctx.arc(px, yMid, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Metallic mass block resting inside the indentation with specular bevel
+      // CNC-machined calibrated metallic mass block resting inside indentation
       const bW = blockW * sc;
       const bH = blockH * sc;
       const bTopY = -spongeH + sinkPx - bH;
+
+      // Forged stainless top lifting D-ring handle loop & mounting lugs
+      const bailW = clamp(bW * 0.34, 18, 46);
+      const bailH = clamp(bH * 0.16, 10, 17);
+      ctx.save();
+      ctx.strokeStyle = isDark ? '#94a3b8' : '#475569';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-bailW * 0.5, bTopY + 1);
+      ctx.lineTo(-bailW * 0.5, bTopY - bailH + 5);
+      ctx.quadraticCurveTo(-bailW * 0.5, bTopY - bailH, -bailW * 0.5 + 6, bTopY - bailH);
+      ctx.lineTo(bailW * 0.5 - 6, bTopY - bailH);
+      ctx.quadraticCurveTo(bailW * 0.5, bTopY - bailH, bailW * 0.5, bTopY - bailH + 5);
+      ctx.lineTo(bailW * 0.5, bTopY + 1);
+      ctx.stroke();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      for (const lx of [-bailW * 0.5, bailW * 0.5]) {
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(lx - 4.5, bTopY - 3, 9, 4, 1.5);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Main block body with directional metallic brushed steel-cobalt sheen & elevation shadow
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.38)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 5;
       const grad = ctx.createLinearGradient(-bW / 2, bTopY, bW / 2, bTopY + bH);
-      grad.addColorStop(0, '#60a5fa');
-      grad.addColorStop(0.45, '#3b82f6');
-      grad.addColorStop(1, '#1e40af');
+      grad.addColorStop(0, '#93c5fd');
+      grad.addColorStop(0.18, '#3b82f6');
+      grad.addColorStop(0.55, '#2563eb');
+      grad.addColorStop(0.86, '#1d4ed8');
+      grad.addColorStop(1, '#1e3a8a');
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.roundRect(-bW / 2, bTopY, bW, bH, 6);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      // Top machined specular rim on block
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-      ctx.fillRect(-bW / 2 + 4, bTopY + 2, bW - 8, Math.max(3, bH * 0.11));
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 12.5px "Inter", system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(`${state.mass} kg`, -bW / 2 + 8, bTopY + 8);
-
-      // Machined steel center pin where force vectors originate
-      ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.arc(0, bTopY + bH * 0.5, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // Pressure-intensity contact heatmap glow under base S
-      const pNorm = clamp(P / 2400, 0.15, 1.0);
-      ctx.strokeStyle = `rgba(239, 68, 68, ${0.35 + pNorm * 0.45})`;
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(-bW / 2, -spongeH + sinkPx + 2);
-      ctx.lineTo(bW / 2, -spongeH + sinkPx + 2);
-      ctx.stroke();
-
-      // Highlight sharp contact boundary S line
-      ctx.strokeStyle = PALETTE.red;
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(-bW / 2, -spongeH + sinkPx);
-      ctx.lineTo(bW / 2, -spongeH + sinkPx);
-      ctx.stroke();
       ctx.restore();
 
-      // Brass hinge pin drawn cleanly on top of plank pivot
+      // Subtle clipped diagonal specular highlight streak & brushed side bevels
       ctx.save();
-      ctx.fillStyle = '#f59e0b';
-      ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(pedTop.x, pedTop.y, 5, 0, Math.PI * 2);
+      ctx.roundRect(-bW / 2, bTopY, bW, bH, 6);
+      ctx.clip();
+      const diagGrad = ctx.createLinearGradient(-bW / 2, bTopY, bW * 0.25, bTopY + bH * 0.8);
+      diagGrad.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+      diagGrad.addColorStop(0.35, 'rgba(255, 255, 255, 0.08)');
+      diagGrad.addColorStop(0.36, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = diagGrad;
+      ctx.fillRect(-bW / 2, bTopY, bW, bH);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.fillRect(-bW / 2 + 2, bTopY + 1.5, bW - 4, Math.max(3, bH * 0.08));
+      // Bottom brushed contact sole plate
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+      ctx.fillRect(-bW / 2, bTopY + bH - 6, bW, 6);
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(219, 234, 254, 0.58)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-bW / 2, bTopY, bW, bH, 6);
+      ctx.stroke();
+
+      // Corner micro-bolts when block width permits
+      if (bW >= 62) {
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+        for (const [bxP, byP] of [
+          [bW / 2 - 7, bTopY + 7],
+          [-bW / 2 + 7, bTopY + bH - 11],
+          [bW / 2 - 7, bTopY + bH - 11]
+        ]) {
+          ctx.beginPath();
+          ctx.arc(bxP, byP, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Riveted dark nameplate pill clamped safely inside narrowest block width
+      const massTxt = `${state.mass} kg`;
+      const fontSz = bW < 62 ? 10.5 : 12.2;
+      ctx.font = `700 ${fontSz}px "JetBrains Mono", ui-monospace, monospace`;
+      const massW = Math.min(bW - 8, ctx.measureText(massTxt).width + 12);
+      const pillX = bW < 78 ? -massW * 0.5 : -bW / 2 + 5;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.40)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.roundRect(pillX, bTopY + 6, massW, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(massTxt, pillX + massW * 0.5, bTopY + 15.2, massW - 4);
+
+      // Machined steel center pin where G and N vectors originate
+      const pinG = ctx.createRadialGradient(-1.5, bTopY + bH * 0.5 - 1.5, 0.8, 0, bTopY + bH * 0.5, 5);
+      pinG.addColorStop(0, '#ffffff');
+      pinG.addColorStop(0.6, '#cbd5e1');
+      pinG.addColorStop(1, '#334155');
+      ctx.fillStyle = pinG;
+      ctx.beginPath();
+      ctx.arc(0, bTopY + bH * 0.5, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // Pressure-intensity contact heatmap glow seam & crisp S boundary edge under sole
+      const seamY = -spongeH + sinkPx;
+      ctx.save();
+      ctx.shadowColor = `rgba(239, 68, 68, ${(0.45 + pNorm * 0.45).toFixed(2)})`;
+      ctx.shadowBlur = 10 + pNorm * 8;
+      ctx.strokeStyle = PALETTE.red;
+      ctx.lineWidth = 3.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-bW / 2 + 1, seamY);
+      ctx.lineTo(bW / 2 - 1, seamY);
+      ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+
+      // Specular brass hinge pin drawn cleanly on top of plank pivot
+      ctx.save();
+      const hpGrad = ctx.createRadialGradient(pedTop.x - 1.8, pedTop.y - 1.8, 0.8, pedTop.x, pedTop.y, 6);
+      hpGrad.addColorStop(0, '#fef9c3');
+      hpGrad.addColorStop(0.5, '#f59e0b');
+      hpGrad.addColorStop(1, '#78350f');
+      ctx.fillStyle = hpGrad;
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(pedTop.x, pedTop.y, 5.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -454,21 +1006,59 @@ export const GRADE9_FLUIDS = [
 
       lab.drawLabBench(baseBottom, -7.8, 9.8, { thickness: 0.44, ticks: true });
 
+      const isDark = lab.isDark;
+      const isMercury = state.density >= 10000;
+      const traceEllipse = (ecx, ecy, erx, ery) => {
+        ctx.save();
+        ctx.translate(ecx, ecy);
+        ctx.scale(Math.max(0.01, erx), Math.max(0.01, ery));
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.restore();
+      };
+
+      // Subtle ambient studio spotlight wash behind communicating vessels
+      ctx.save();
+      const pSpot = lab.toScreen(0, 0.3);
+      const spotR = Math.max(80, 8.2 * lab.scale);
+      const spotG = ctx.createRadialGradient(pSpot.x, pSpot.y, spotR * 0.06, pSpot.x, pSpot.y, spotR);
+      spotG.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.13)' : 'rgba(14, 165, 233, 0.09)');
+      spotG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = spotG;
+      ctx.fillRect(pSpot.x - spotR, pSpot.y - spotR * 0.7, spotR * 2, spotR * 1.4);
+      ctx.restore();
+
       // Draw fluid fill inside connecting manifold + 4 vessels up to surfaceY
       ctx.save();
       const m1 = lab.toScreen(-6.2, baseTop);
       const m2 = lab.toScreen(6.2, baseBottom);
+      const manW = Math.max(20, m2.x - m1.x);
+      const manH = Math.max(8, m2.y - m1.y);
       const topSurfP = lab.toScreen(0, surfaceY);
 
-      // Soft contact shadow under glass manifold on oak bench
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-      ctx.fillRect(m1.x - 4, m2.y - 2, m2.x - m1.x + 8, 5);
+      // Soft radial contact AO shadow beneath connecting glass manifold on lab bench
+      const manAO = ctx.createRadialGradient((m1.x + m2.x) * 0.5, m2.y + 3, 10, (m1.x + m2.x) * 0.5, m2.y + 3, manW * 0.55);
+      manAO.addColorStop(0, isDark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(15, 23, 42, 0.26)');
+      manAO.addColorStop(0.8, isDark ? 'rgba(0, 0, 0, 0.16)' : 'rgba(15, 23, 42, 0.08)');
+      manAO.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = manAO;
+      traceEllipse((m1.x + m2.x) * 0.5, m2.y + 3, manW * 0.55, 7);
+      ctx.fill();
 
       const hydroGrad = ctx.createLinearGradient(0, topSurfP.y, 0, m2.y);
       hydroGrad.addColorStop(0, fluidTop);
-      hydroGrad.addColorStop(1, fluidBot);
+      hydroGrad.addColorStop(0.55, fluidBot);
+      hydroGrad.addColorStop(1, isMercury ? 'rgba(71, 85, 105, 0.96)' : fluidBot);
+
       ctx.fillStyle = hydroGrad;
-      ctx.fillRect(m1.x, m1.y, m2.x - m1.x, m2.y - m1.y);
+      ctx.fillRect(m1.x, m1.y, manW, manH);
+      // Specular tube highlight ribbon running along lower connecting manifold
+      const manSheen = ctx.createLinearGradient(0, m1.y, 0, m2.y);
+      manSheen.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+      manSheen.addColorStop(0.35, 'rgba(255, 255, 255, 0.04)');
+      manSheen.addColorStop(1, 'rgba(15, 23, 42, 0.24)');
+      ctx.fillStyle = manSheen;
+      ctx.fillRect(m1.x, m1.y, manW, manH);
 
       const drawClippedFluid = (pts) => {
         ctx.save();
@@ -480,56 +1070,103 @@ export const GRADE9_FLUIDS = [
         });
         ctx.closePath();
         ctx.clip();
+
+        // Subtle dry borosilicate upper glass tint above the liquid surface
+        const pBL = lab.toScreen(pts[0][0], pts[0][1]);
+        const pTLv = lab.toScreen(pts[1][0], pts[1][1]);
+        const pTRv = lab.toScreen(pts[2][0], pts[2][1]);
+        const pBR = lab.toScreen(pts[3][0], pts[3][1]);
+        const minX = Math.min(pBL.x, pTLv.x) - 4;
+        const maxX = Math.max(pBR.x, pTRv.x) + 4;
+        ctx.fillStyle = isDark ? 'rgba(226, 232, 240, 0.045)' : 'rgba(255, 255, 255, 0.36)';
+        ctx.fillRect(minX, pTLv.y, maxX - minX, Math.max(0, topSurfP.y - pTLv.y));
+
         const topP = lab.toScreen(-8, surfaceY);
         const botP = lab.toScreen(8, baseTop);
         ctx.fillStyle = hydroGrad;
         ctx.fillRect(topP.x, topP.y, botP.x - topP.x, botP.y - topP.y);
-        // Subtle specular meniscus highlight at liquid surface
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.68)';
-        ctx.lineWidth = 2.4;
+
+        // Faint hydrostatic pressure depth stratification bands darkening with depth
+        const colH = Math.max(1, botP.y - topP.y);
+        for (let stIdx = 1; stIdx <= 4; stIdx++) {
+          const sy = topP.y + (colH * stIdx) / 5;
+          ctx.fillStyle = isDark
+            ? `rgba(2, 6, 23, ${(stIdx * 0.055).toFixed(3)})`
+            : `rgba(15, 23, 42, ${(stIdx * 0.035).toFixed(3)})`;
+          ctx.fillRect(minX, sy, maxX - minX, colH / 5);
+        }
+
+        // Authentic curved capillary meniscus (convex for mercury, concave for wetting fluids)
+        const uSurf = (surfaceY - baseTop) / (3.0 - baseTop);
+        const sLx = pBL.x + (pTLv.x - pBL.x) * uSurf;
+        const sRx = pBR.x + (pTRv.x - pBR.x) * uSurf;
+        const menCurve = isMercury ? -5.0 : 4.5;
+        ctx.strokeStyle = isDark ? 'rgba(224, 242, 254, 0.85)' : 'rgba(255, 255, 255, 0.94)';
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.moveTo(topP.x, topP.y + 1);
-        ctx.lineTo(botP.x, topP.y + 1);
+        ctx.moveTo(sLx, topSurfP.y);
+        ctx.quadraticCurveTo((sLx + sRx) * 0.5, topSurfP.y + menCurve, sRx, topSurfP.y);
         ctx.stroke();
 
-        // Borosilicate vertical specular glass highlight bar along left inner wall
-        const p0 = lab.toScreen(pts[0][0], pts[0][1]);
-        const p1 = lab.toScreen(pts[1][0], pts[1][1]);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
-        ctx.lineWidth = 5;
+        // Dual borosilicate vertical specular glass highlight bars along left & right walls
+        ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.56)';
+        ctx.lineWidth = 4.5;
         ctx.beginPath();
-        ctx.moveTo(p0.x + 6, p0.y - 4);
-        ctx.lineTo(p1.x + 6, p1.y + 6);
+        ctx.moveTo(pBL.x + 5.5, pBL.y - 2);
+        ctx.lineTo(pTLv.x + 5.5, pTLv.y + 4);
+        ctx.stroke();
+        ctx.strokeStyle = isDark ? 'rgba(186, 230, 253, 0.14)' : 'rgba(14, 116, 144, 0.14)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(pBR.x - 3.5, pBR.y - 2);
+        ctx.lineTo(pTRv.x - 3.5, pTRv.y + 4);
         ctx.stroke();
         ctx.restore();
       };
       vessels.forEach(drawClippedFluid);
 
-      // Machined brass end-cap flanges on left & right of bottom manifold
-      const brassGrad = ctx.createLinearGradient(0, m1.y, 0, m2.y);
-      brassGrad.addColorStop(0, '#fde68a');
-      brassGrad.addColorStop(0.45, '#d97706');
-      brassGrad.addColorStop(1, '#78350f');
+      // Machined shadowed brass end-cap flanges + right chrome drain valve knob
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+      ctx.shadowBlur = 7;
+      ctx.shadowOffsetY = 2;
+      const brassGrad = ctx.createLinearGradient(0, m1.y - 2, 0, m2.y + 2);
+      brassGrad.addColorStop(0, '#78350f');
+      brassGrad.addColorStop(0.28, '#fef3c7');
+      brassGrad.addColorStop(0.56, '#d97706');
+      brassGrad.addColorStop(1, '#451a03');
       ctx.fillStyle = brassGrad;
       ctx.strokeStyle = '#451a03';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.roundRect(m1.x - 9, m1.y - 2, 10, m2.y - m1.y + 4, 2);
-      ctx.roundRect(m2.x - 1, m1.y - 2, 10, m2.y - m1.y + 4, 2);
+      ctx.roundRect(m1.x - 11, m1.y - 2.5, 12, manH + 5, 3);
+      ctx.roundRect(m2.x - 1, m1.y - 2.5, 12, manH + 5, 3);
       ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
       ctx.stroke();
+      ctx.restore();
+      // Right brass manifold drain petcock stub
+      const midManY = (m1.y + m2.y) * 0.5;
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.roundRect(m2.x + 10, midManY - 3, 9, 6, 2);
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.roundRect(m2.x + 13, midManY - 8, 3.6, 5.5, 1.4);
+      ctx.fill();
 
-      // Draw crisp borosilicate glass walls with open mouths connecting manifold to all 4 vessels
-      ctx.strokeStyle = lab.isDark ? 'rgba(226,232,240,0.74)' : 'rgba(51,65,85,0.68)';
-      ctx.lineWidth = 2.6;
+      // Crisp thick-walled borosilicate glass outlines & open-mouth flared lip beads
+      ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.82)' : 'rgba(51, 65, 85, 0.74)';
+      ctx.lineWidth = 2.8;
       ctx.lineCap = 'round';
-      // Bottom, left, and right walls of manifold
       ctx.beginPath();
       ctx.moveTo(m1.x, m1.y);
       ctx.lineTo(m1.x, m2.y);
       ctx.lineTo(m2.x, m2.y);
       ctx.lineTo(m2.x, m1.y);
-      // Top manifold segments ONLY between vessel openings (so vessels genuinely communicate!)
       for (const [xa, xb] of [[-6.2, -5.4], [-3.0, -1.6], [-0.8, 0.6], [1.5, 4.5], [5.3, 6.2]]) {
         const pa = lab.toScreen(xa, baseTop);
         const pb = lab.toScreen(xb, baseTop);
@@ -538,15 +1175,22 @@ export const GRADE9_FLUIDS = [
       }
       ctx.stroke();
       vessels.forEach((pts) => {
-        ctx.beginPath();
         const p0 = lab.toScreen(pts[0][0], pts[0][1]);
         const p1 = lab.toScreen(pts[1][0], pts[1][1]);
         const p2 = lab.toScreen(pts[2][0], pts[2][1]);
         const p3 = lab.toScreen(pts[3][0], pts[3][1]);
+        ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.82)' : 'rgba(51, 65, 85, 0.74)';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.lineTo(p1.x, p1.y);
         ctx.moveTo(p2.x, p2.y);
         ctx.lineTo(p3.x, p3.y);
+        ctx.stroke();
+        // Flared borosilicate glass rim ellipse at open vessel mouth
+        ctx.strokeStyle = isDark ? 'rgba(224, 242, 254, 0.68)' : 'rgba(71, 85, 105, 0.55)';
+        ctx.lineWidth = 1.6;
+        traceEllipse((p1.x + p2.x) * 0.5, p1.y, Math.max(4, (p2.x - p1.x) * 0.5 + 1.5), 3.2);
         ctx.stroke();
       });
 
@@ -567,13 +1211,31 @@ export const GRADE9_FLUIDS = [
         ctx.lineTo(tp.x - (major ? 10 : 5), tp.y);
         ctx.stroke();
         if (major) {
-          ctx.fillText(`${hVal.toFixed(1)}m`, tp.x - 13, tp.y);
+          const hTxt = `${hVal.toFixed(1)}m`;
+          const hw = ctx.measureText(hTxt).width + 7;
+          ctx.save();
+          ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.86)' : 'rgba(255, 255, 255, 0.90)';
+          ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(100, 116, 139, 0.25)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.roundRect(tp.x - 13 - hw + 3, tp.y - 7, hw, 14, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+          ctx.fillText(hTxt, tp.x - 13, tp.y + 0.3);
+          ctx.restore();
         }
       }
 
-      // Equal surface level dashed line across all 4 vessels
+      // Equal surface level luminous dashed line across all 4 vessels
       const sL = lab.toScreen(-6.6, surfaceY);
       const sR = lab.toScreen(6.6, surfaceY);
+      ctx.strokeStyle = isDark ? 'rgba(34, 211, 238, 0.18)' : 'rgba(8, 145, 178, 0.14)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(sL.x, sL.y);
+      ctx.lineTo(sR.x, sR.y);
+      ctx.stroke();
       ctx.strokeStyle = PALETTE.cyan;
       ctx.lineWidth = 1.6;
       ctx.setLineDash([6, 4]);
@@ -607,7 +1269,7 @@ export const GRADE9_FLUIDS = [
       };
       const probeX = clampProbeX(state.probeX ?? -4.2, probeY);
 
-      // Vertical depth dimension bracket next to probe
+      // Vertical depth dimension bracket + luminous horizontal isobar ribbon with equal-pressure node dots
       const dTop = lab.toScreen(probeX, surfaceY);
       const dBot = lab.toScreen(probeX, probeY);
       ctx.save();
@@ -619,20 +1281,43 @@ export const GRADE9_FLUIDS = [
       ctx.lineTo(dBot.x, dBot.y);
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(dTop.x - 5, dTop.y);
+      ctx.lineTo(dTop.x + 5, dTop.y);
+      ctx.stroke();
 
-      // Isobar horizontal line at probe depth
       const isoL = lab.toScreen(-6.2, probeY);
       const isoR = lab.toScreen(6.2, probeY);
-      ctx.strokeStyle = PALETTE.red;
-      ctx.globalAlpha = 0.45;
-      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = isDark ? 'rgba(239, 68, 68, 0.22)' : 'rgba(220, 38, 38, 0.16)';
+      ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.moveTo(isoL.x, isoL.y);
       ctx.lineTo(isoR.x, isoR.y);
       ctx.stroke();
+      ctx.strokeStyle = PALETTE.red;
+      ctx.globalAlpha = 0.62;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(isoL.x, isoL.y);
+      ctx.lineTo(isoR.x, isoR.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      // Equal-pressure isobar comparison indicator nodes centered inside each of the 4 vessels
+      const uIso = clamp((probeY - baseTop) / (3.0 - baseTop), 0, 1);
+      for (const vxMid of [-4.2, -1.2, 1.05 + 1.4 * uIso, 4.9]) {
+        if (Math.abs(vxMid - probeX) < 0.35) continue;
+        const vp = lab.toScreen(vxMid, probeY);
+        ctx.fillStyle = isDark ? 'rgba(248, 113, 113, 0.82)' : 'rgba(220, 38, 38, 0.78)';
+        ctx.beginPath();
+        ctx.arc(vp.x, vp.y, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
 
-      // Analog pressure gauge mounted on a steel stand on the right of the bench
+      // Analog pressure gauge mounted on a brushed-steel stand on the right of the bench
       const gaugeX = 8.05;
       const gaugeY = 1.25;
       const pLiquid = state.depth * state.density * state.gravity;
@@ -645,40 +1330,83 @@ export const GRADE9_FLUIDS = [
       const hosePeak = lab.toScreen((probeX + gaugeX) * 0.5, 3.65);
 
       ctx.save();
-      // Contact shadow under gauge stand
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-      ctx.beginPath();
-      ctx.ellipse(gStandBot.x, gStandBot.y + 1, 22, 4.5, 0, 0, Math.PI * 2);
+      // Radial contact AO shadow under gauge stand (mock-canvas-safe ellipse)
+      const stAO = ctx.createRadialGradient(gStandBot.x, gStandBot.y + 1.5, 3, gStandBot.x, gStandBot.y + 1.5, 24);
+      stAO.addColorStop(0, isDark ? 'rgba(0, 0, 0, 0.54)' : 'rgba(15, 23, 42, 0.26)');
+      stAO.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = stAO;
+      traceEllipse(gStandBot.x, gStandBot.y + 1.5, 24, 5);
       ctx.fill();
-      // Steel gauge stand
-      ctx.strokeStyle = c.metal;
-      ctx.lineWidth = 4.5;
-      ctx.beginPath();
-      ctx.moveTo(gStandTop.x, gStandTop.y);
-      ctx.lineTo(gStandBot.x, gStandBot.y);
-      ctx.stroke();
-      ctx.fillStyle = c.metalDark;
-      ctx.fillRect(gStandBot.x - 18, gStandBot.y - 6, 36, 6);
 
-      // Flexible capillary hose connecting probe sensor to analog pressure gauge
-      ctx.strokeStyle = lab.isDark ? 'rgba(248, 113, 113, 0.78)' : 'rgba(220, 38, 38, 0.78)';
+      // Brushed-steel vertical stand rod & chamfered bolted foot flange
+      const rodG = ctx.createLinearGradient(gStandTop.x - 3, 0, gStandTop.x + 3, 0);
+      rodG.addColorStop(0, '#334155');
+      rodG.addColorStop(0.42, '#e2e8f0');
+      rodG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = rodG;
+      ctx.fillRect(gStandTop.x - 2.6, gStandTop.y, 5.2, Math.max(0, gStandBot.y - gStandTop.y));
+      const baseG = ctx.createLinearGradient(0, gStandBot.y - 7, 0, gStandBot.y);
+      baseG.addColorStop(0, '#64748b');
+      baseG.addColorStop(1, '#0f172a');
+      ctx.fillStyle = baseG;
+      ctx.beginPath();
+      ctx.roundRect(gStandBot.x - 20, gStandBot.y - 7, 40, 7, 2.5);
+      ctx.fill();
+
+      // Dual-stroke specular flexible capillary hose connecting probe sensor to analog gauge
+      const traceHose = () => {
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y);
+        ctx.bezierCurveTo(sp.x, hosePeak.y, hosePeak.x, hosePeak.y, gPort.x, gPort.y);
+      };
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = isDark ? 'rgba(69, 10, 10, 0.78)' : 'rgba(127, 29, 29, 0.45)';
+      ctx.lineWidth = 4.6;
+      traceHose();
+      ctx.stroke();
+      ctx.strokeStyle = isDark ? '#f87171' : '#dc2626';
       ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(sp.x, sp.y);
-      ctx.bezierCurveTo(sp.x, hosePeak.y, hosePeak.x, hosePeak.y, gPort.x, gPort.y);
+      traceHose();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.lineWidth = 0.85;
+      traceHose();
       ctx.stroke();
 
-      // Machined brass diaphragm pressure probe head
-      ctx.fillStyle = '#d97706';
+      // 3D radially shaded brass diaphragm pressure probe head with sensing halo
+      const prGlow = ctx.createRadialGradient(sp.x, sp.y, 4, sp.x, sp.y, 20);
+      prGlow.addColorStop(0, isDark ? 'rgba(239, 68, 68, 0.54)' : 'rgba(220, 38, 38, 0.34)');
+      prGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = prGlow;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 2;
+      const bodyG = ctx.createRadialGradient(sp.x - 3.2, sp.y - 3.2, 1, sp.x, sp.y, 11);
+      bodyG.addColorStop(0, '#fef3c7');
+      bodyG.addColorStop(0.48, '#d97706');
+      bodyG.addColorStop(1, '#78350f');
+      ctx.fillStyle = bodyG;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(sp.x, sp.y, 10, 0, Math.PI * 2);
+      ctx.arc(sp.x, sp.y, 10.6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
       ctx.stroke();
-      ctx.fillStyle = PALETTE.red;
+
+      const memG = ctx.createRadialGradient(sp.x - 1.6, sp.y - 1.6, 0.6, sp.x, sp.y, 5.6);
+      memG.addColorStop(0, '#fecaca');
+      memG.addColorStop(0.45, '#ef4444');
+      memG.addColorStop(1, '#7f1d1d');
+      ctx.fillStyle = memG;
       ctx.beginPath();
-      ctx.arc(sp.x, sp.y, 5.2, 0, Math.PI * 2);
+      ctx.arc(sp.x, sp.y, 5.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -784,6 +1512,8 @@ export const GRADE9_FLUIDS = [
       correct: 2,
       explanation: 'Açık hava basıncını dengeleyen sıvı basıncı yalnızca dikey yüksekliğe bağlıdır. Boru eğildiğinde dikey yükseklik (76 cm) sabit kalır, ancak aynı dikey yüksekliği sağlamak için boru içindeki sıvı sütununun uzunluğu artar.'
     },
+    init() {},
+    update() {},
     render2D(lab, state) {
       lab.setView(0.5, 0.8, 17.5, '', 10);
       const ctx = lab.ctx;
@@ -869,7 +1599,7 @@ export const GRADE9_FLUIDS = [
       ctx.fillRect(bStandBot.x - 18, bStandBot.y - 6, 36, 6);
       ctx.restore();
 
-      lab.drawAnalogGauge(baroX, baroY, 1.35, P0 / 1000, 120, 'P_0', 'kPa', PALETTE.blue, false);
+      lab.drawAnalogGauge(baroX, baroY, 1.35, P0 / 1000, 120, 'P₀', 'kPa', PALETTE.blue, false);
 
       // Atmospheric pressure force arrows pushing down perpendicular to open liquid surface
       lab.drawVector(-2.4, poolSurfaceY + 1.45, 0, -1.25, { color: PALETTE.blue, label: 'F_atm', width: 2.8 });
@@ -1048,17 +1778,18 @@ export const GRADE9_FLUIDS = [
       'Açıkla: Yüzme, askıda kalma ve batma durumlarının her birinde kaldırma kuvveti, ağırlık ve yer değiştiren sıvı ağırlığı ilişkisini açıkla.'
     ],
     misconception: 'Yüzen bir cisme etki eden kaldırma kuvvetinin ağırlığından büyük olduğu sanılır; oysa yüzen ve askıda kalan cisimlerde dengeden dolayı kaldırma kuvveti ağırlığa eşittir.',
-    boundary: 'Akışkan durgun, cisim homojendir. Her ayarda taşma kabı başlangıç seviyesinden yeniden değerlendirilir. Tablodaki veriler denge durumuna aittir.',
+    boundary: 'Akışkan durgun, cisim homojendir. Taşma kabı başlangıçta taşma seviyesine kadar doludur; serbest cisim tezgahta kuru, dinamometreli cisim ise sıvı üzerinde havada asılı başlar. Taşan sıvı ölçekli kapta kalır ve Başlat/Sıfırla ile kap yeniden doldurulur.',
     legend: [
       { color: PALETTE.orange, label: 'Ağırlık (G)' },
-      { color: PALETTE.cyan, label: 'Kaldırma Kuvveti' },
-      { color: PALETTE.emerald, label: 'Dinamometre (T)' }
+      { color: PALETTE.cyan, label: 'Kaldırma Kuvveti (Fₖ)' },
+      { color: PALETTE.emerald, label: 'Dinamometre (T)' },
+      { color: PALETTE.violet, label: 'Taban Tepkisi (N)' }
     ],
     controls: [
       { id: 'volL', label: 'Cisim Hacmi', min: 0.5, max: 4.0, step: 0.5, default: 2.0, unit: 'L' },
       { id: 'rhoObj', label: 'Cisim Özkütlesi', min: 300, max: 3200, step: 20, default: 1600, unit: 'kg/m³' },
       { id: 'rhoFluid', label: 'Sıvı Özkütlesi', min: 600, max: 2000, step: 20, default: 1000, unit: 'kg/m³' },
-      { id: 'immersion', label: 'Daldırma Oranı', min: 0, max: 100, step: 5, default: 100, unit: '%', visibleWhen: (st) => st.suspendMode === 'dynamo' },
+      { id: 'immersion', label: 'Daldırma Oranı', min: 0, max: 100, step: 5, default: 100, unit: '%', preserveOnFinish: true, visibleWhen: (st) => st.suspendMode === 'dynamo' },
       {
         id: 'suspendMode',
         label: 'Deney Düzeni',
@@ -1085,80 +1816,246 @@ export const GRADE9_FLUIDS = [
       explanation: 'Yüzen bir cisim düşey doğrultuda dengede olduğundan yukarı yönlü kaldırma kuvveti, aşağı yönlü ağırlık kuvvetine büyüklükçe tam eşittir (20 N).'
     },
     init(state) {
-      state.settleU = 1;
+      const suspended = state.suspendMode === 'dynamo';
+      const willDip = suspended && (state.immersion || 0) > 0;
+      const bSize = buoyancyBlockSize2D(state.volL);
+      const floorCenterY = BUOY_GROUND_Y + bSize * 0.5 + 0.04;
+      state.placement = suspended ? 'tank' : 'bench';
+      state.carryU = 0;
+      state.settleU = 0;
+      state.dynProg = 0;
+      state.maxSubL = 0;
+      state.freePos = buoyancyYToPos(BUOY_WATER_Y + bSize * 0.5 + BUOY_AIR_GAP, BUOY_WATER_Y, floorCenterY, bSize);
+      state.freeVy = 0;
+      state._freeTarget = buoyancyTargetPos(state);
+      state._freeDragging = false;
+      state._drag3DX = null;
+      state._drag3DY = null;
+      state.dragX = BUOY_BENCH_X;
+      state.dragY = BUOY_GROUND_Y + bSize * 0.5;
       state.dripTimer = 0;
-      state.finished = true;
-      const maxF = state.rhoObj < state.rhoFluid ? state.rhoObj / state.rhoFluid : 1.0;
-      state._lastDisplaced = state.volL * (state.suspendMode === 'dynamo' ? Math.min((state.immersion || 0) / 100, maxF) : maxF);
+      state.finished = suspended ? !willDip : false;
+      state._lastDisplaced = 0;
     },
     onControlChange(state, reason, playing) {
-      const maxF = state.rhoObj < state.rhoFluid ? state.rhoObj / state.rhoFluid : 1.0;
-      const curDisplaced = state.volL * (state.suspendMode === 'dynamo' ? Math.min((state.immersion || 0) / 100, maxF) : maxF);
-      if (state.suspendMode === 'dynamo') {
-        state.settleU = 1;
-        state.dripTimer = curDisplaced > (state._lastDisplaced ?? 0) + 1e-4 ? 0.65 : 0;
-        state.finished = state.dripTimer <= 0;
-      } else {
-        const animate = playing || reason === 'replay';
-        state.settleU = animate ? 0 : 1;
-        state.dripTimer = 0;
-        state.finished = !animate;
+      if (reason === 'scrub') return;
+      state._freeDragging = false;
+      state._drag3DX = null;
+      state._drag3DY = null;
+      const suspended = state.suspendMode === 'dynamo';
+      const bSize = buoyancyBlockSize2D(state.volL);
+      const floorCenterY = BUOY_GROUND_Y + bSize * 0.5 + 0.04;
+      const airPos = buoyancyYToPos(BUOY_WATER_Y + bSize * 0.5 + BUOY_AIR_GAP, BUOY_WATER_Y, floorCenterY, bSize);
+      if (suspended) {
+        state.placement = 'tank';
+        state.carryU = 0;
+        state.settleU = 0;
+        state.freeVy = 0;
+        if (reason === 'immersion') {
+          const prevMax = clamp(Number(state.maxSubL) || 0, 0, state.volL);
+          const req = Number(state.immersion) || 0;
+          state.dynProg = req > 0 ? 1 : 0;
+          const snap = buoyancySnapshot(state);
+          state.maxSubL = snap.overflowL;
+          state.freePos = snap.subFrac;
+          state.dripTimer = playing && snap.overflowL > prevMax + 1e-4 ? 0.25 : 0;
+          state.finished = !(state.dripTimer > 0);
+          state._lastDisplaced = snap.overflowL;
+        } else {
+          const willDip = (state.immersion || 0) > 0;
+          state.dynProg = 0;
+          state.maxSubL = 0;
+          state.freePos = airPos;
+          state.dripTimer = 0;
+          state.finished = !willDip;
+          state._lastDisplaced = 0;
+        }
+        return;
       }
-      state._lastDisplaced = curDisplaced;
+      state.placement = 'bench';
+      state.carryU = 0;
+      state.settleU = 0;
+      state.dynProg = 0;
+      state.maxSubL = 0;
+      state.freePos = airPos;
+      state.freeVy = 0;
+      state._freeTarget = buoyancyTargetPos(state);
+      state.dragX = BUOY_BENCH_X;
+      state.dragY = BUOY_GROUND_Y + bSize * 0.5;
+      state.dripTimer = 0;
+      state.finished = false;
+      state._lastDisplaced = 0;
     },
     update(state, dt) {
-      if (state.dripTimer > 0) {
-        state.dripTimer = Math.max(0, state.dripTimer - dt);
-      }
-      if (!state.finished) {
-        if (state.suspendMode === 'free') {
-          state.settleU = Math.min(1, (state.settleU || 0) + dt * 1.15);
-        } else {
-          state.settleU = 1;
+      if (state._freeDragging) return;
+      const safeDt = Math.max(0, Number(dt) || 0);
+      const volL = Math.max(0.1, Number(state.volL) || 2.0);
+      const bSize = buoyancyBlockSize2D(volL);
+      const half = bSize * 0.5;
+      const floorCenterY = BUOY_GROUND_Y + half + 0.04;
+      const maxFloatFrac = state.rhoObj < state.rhoFluid ? state.rhoObj / Math.max(1, state.rhoFluid) : 1.0;
+
+      if (state.suspendMode === 'dynamo') {
+        const prevMax = clamp(Number(state.maxSubL) || 0, 0, volL);
+        const reqFrac = clamp((state.immersion || 0) / 100, 0, 1);
+        if (reqFrac <= 1e-4) {
+          state.dynProg = 0;
+          state.dripTimer = Math.max(0, (state.dripTimer || 0) - safeDt);
+          state.finished = !(state.dripTimer > 0);
+          return;
         }
-        if (state.settleU >= 1 && !(state.dripTimer > 0)) state.finished = true;
+        if ((state.dynProg ?? 0) < 1) {
+          state.dynProg = safeDt >= 0.85 ? 1 : Math.min(1, (state.dynProg || 0) + safeDt * 0.92);
+        }
+        const snap = buoyancySnapshot(state);
+        state.maxSubL = snap.overflowL;
+        if (snap.overflowL > prevMax + 1e-4 && safeDt < 0.85) state.dripTimer = 0.16;
+        else if (safeDt >= 0.85) state.dripTimer = 0;
+        else if (state.dripTimer > 0) state.dripTimer = Math.max(0, state.dripTimer - safeDt);
+        state.settleU = state.dynProg;
+        state.finished = state.dynProg >= 1 && !(state.dripTimer > 0);
+        state._lastDisplaced = snap.overflowL;
+        return;
       }
+
+      if (state.finished) {
+        state.dripTimer = 0;
+        return;
+      }
+      if (safeDt <= 0) return;
+
+      const airPos = buoyancyYToPos(BUOY_WATER_Y + half + BUOY_AIR_GAP, BUOY_WATER_Y, floorCenterY, bSize);
+      if ((state.placement || 'bench') === 'bench') {
+        state.maxSubL = 0;
+        state.placement = 'carrying';
+        state.carryU = 0;
+        state._gentleDrop = true;
+        state.freePos = airPos;
+        state.freeVy = 0;
+        state.dripTimer = 0;
+      }
+
+      if (safeDt >= 0.85) {
+        state.placement = 'tank';
+        state.carryU = 1;
+        const eqMaxL = Math.max(clamp(Number(state.maxSubL) || 0, 0, volL), volL * maxFloatFrac);
+        state.maxSubL = eqMaxL;
+        if (state.rhoObj < state.rhoFluid) {
+          const eqWaterY = BUOY_WATER_Y - Math.max(0, eqMaxL - volL * maxFloatFrac) * BUOY_DROP_PER_L;
+          state.freePos = buoyancyYToPos(eqWaterY + (0.5 - maxFloatFrac) * bSize, BUOY_WATER_Y, floorCenterY, bSize);
+        } else {
+          state.freePos = buoyancyTargetPos(state);
+        }
+        state.freeVy = 0;
+        state.settleU = 1;
+        state.dripTimer = 0;
+        state.finished = true;
+        state._lastDisplaced = eqMaxL;
+        return;
+      }
+
+      if (state.placement === 'carrying') {
+        state.carryU = Math.min(1, (state.carryU || 0) + safeDt * 2.15);
+        state.settleU = state.carryU * 0.25;
+        if (state.carryU >= 1) {
+          state.placement = 'tank';
+          state.freePos = airPos;
+          state.freeVy = 0;
+        }
+        return;
+      }
+
+      let maxSubL = clamp(Number(state.maxSubL) || 0, 0, volL);
+      const startMaxSubL = maxSubL;
+      let pos = clamp(state.freePos ?? airPos, -0.24, 2.0);
+      let vy = Number(state.freeVy) || 0;
+      const nSub = Math.max(1, Math.ceil(safeDt / 0.015));
+      const h = safeDt / nSub;
+      const gEff = 11.5;
+      const gentleFloat = Boolean(state._gentleDrop) && state.rhoObj < state.rhoFluid;
+      const gFloatWaterY = BUOY_WATER_Y - Math.max(0, maxSubL - volL * maxFloatFrac) * BUOY_DROP_PER_L;
+      const gFloatMaxPos = buoyancyYToPos(gFloatWaterY + (0.5 - maxFloatFrac) * bSize, BUOY_WATER_Y, floorCenterY, bSize);
+      let lastSol = solveTankImmersion(buoyancyPosToY(pos, BUOY_WATER_Y, floorCenterY, bSize) - half, BUOY_WATER_Y, bSize, volL, maxSubL);
+      for (let i = 0; i < nSub; i++) {
+        const botY = buoyancyPosToY(pos, BUOY_WATER_Y, floorCenterY, bSize) - half;
+        lastSol = solveTankImmersion(botY, BUOY_WATER_Y, bSize, volL, maxSubL);
+        maxSubL = lastSol.newMaxSubL;
+        const sub = lastSol.subFrac;
+        let acc = gEff * (1 - (state.rhoFluid * sub) / Math.max(1, state.rhoObj));
+        if (sub >= 0.999 && state.rhoObj > state.rhoFluid) acc = Math.max(acc, 2.2);
+        if (sub >= 0.999 && state.rhoObj < state.rhoFluid) acc = Math.min(acc, -2.2);
+        const drag = gentleFloat ? (1.4 + 12.0 * sub) : (0.65 + 5.4 * sub);
+        vy += (acc - drag * vy) * h;
+        pos += vy * h;
+        if (gentleFloat && pos > gFloatMaxPos) {
+          pos = gFloatMaxPos;
+          if (vy > 0) vy = 0;
+        }
+        if (pos >= 2.0) {
+          pos = 2.0;
+          if (vy > 0) vy = 0;
+        } else if (pos <= -0.24) {
+          pos = -0.24;
+          if (vy < 0) vy = 0;
+        }
+      }
+      const endBotY = buoyancyPosToY(pos, BUOY_WATER_Y, floorCenterY, bSize) - half;
+      lastSol = solveTankImmersion(endBotY, BUOY_WATER_Y, bSize, volL, maxSubL);
+      maxSubL = lastSol.newMaxSubL;
+      state.maxSubL = maxSubL;
+      state._lastDisplaced = maxSubL;
+
+      if (maxSubL > startMaxSubL + 1e-4) state.dripTimer = 0.16;
+      else if (state.dripTimer > 0) state.dripTimer = Math.max(0, state.dripTimer - safeDt);
+
+      const eqWaterY = BUOY_WATER_Y - Math.max(0, maxSubL - volL * maxFloatFrac) * BUOY_DROP_PER_L;
+      const eqPos = state.rhoObj < state.rhoFluid
+        ? buoyancyYToPos(eqWaterY + (0.5 - maxFloatFrac) * bSize, BUOY_WATER_Y, floorCenterY, bSize)
+        : buoyancyTargetPos(state);
+      const settled = state.rhoObj > state.rhoFluid
+        ? (pos >= 1.996 && Math.abs(vy) < 0.05)
+        : state.rhoObj === state.rhoFluid
+          ? (lastSol.subFrac >= 0.992 && Math.abs(vy) < 0.04)
+          : (Math.abs(pos - eqPos) < 0.006 && Math.abs(vy) < 0.03);
+      if (settled) {
+        if (state.rhoObj === state.rhoFluid) {
+          const fullSubPos = buoyancyYToPos(lastSol.waterLevelY - half, BUOY_WATER_Y, floorCenterY, bSize);
+          pos = Math.max(pos, fullSubPos);
+        } else {
+          pos = eqPos;
+        }
+        vy = 0;
+        state.settleU = 1;
+        if (!(state.dripTimer > 0)) state.finished = true;
+      } else {
+        state.settleU = Math.min(0.99, Math.max(0.25, (state.settleU || 0.25) + safeDt * 0.95));
+      }
+      state.freePos = pos;
+      state.freeVy = vy;
     },
     render2D(lab, state) {
-      lab.setView(0.4, 0.3, 18);
+      lab.setView(0.75, 0.35, 17.8);
       const ctx = lab.ctx;
       const c = lab.colors;
 
-      const Vm3 = state.volL * 0.001;
-      const G = Vm3 * state.rhoObj * CONST.g;
+      const snap = buoyancySnapshot(state);
+      const G = snap.G;
+      const regime = state.rhoObj < state.rhoFluid
+        ? 'YÜZME DURUMU'
+        : state.rhoObj === state.rhoFluid
+          ? 'ASKIDA KALMA'
+          : 'BATMA DURUMU';
 
-      let subFrac = 0;
-      let regime = '';
-      if (state.suspendMode === 'free') {
-        if (state.rhoObj < state.rhoFluid) {
-          subFrac = state.rhoObj / state.rhoFluid;
-          regime = 'YÜZME DURUMU';
-        } else if (state.rhoObj === state.rhoFluid) {
-          subFrac = 1.0;
-          regime = 'ASKIDA KALMA';
-        } else {
-          subFrac = 1.0;
-          regime = 'BATMA DURUMU';
-        }
-      } else {
-        const reqFrac = state.immersion / 100;
-        const maxFloatFrac = state.rhoObj < state.rhoFluid ? state.rhoObj / state.rhoFluid : 1.0;
-        subFrac = Math.min(reqFrac, maxFloatFrac);
-        regime = reqFrac > maxFloatFrac ? 'YÜZME (İp Gevşek)' : 'DİNAMOMETRE DENGESİ';
-      }
-
-      const equilibriumBuoyancy = Vm3 * subFrac * state.rhoFluid * CONST.g;
-      const T = state.suspendMode === 'dynamo' ? Math.max(0, G - equilibriumBuoyancy) : 0;
-
-      const groundY = -3.4;
-      lab.drawLabBench(groundY, -8.5, 8.5, { thickness: 0.44, ticks: true });
+      const groundY = BUOY_GROUND_Y;
+      lab.drawLabBench(groundY, -8.5, 8.6, { thickness: 0.44, ticks: true });
 
       // Main borosilicate overflow beaker (x: -4.8 to 0.8, y: -3.4 to 1.4)
-      const tankL = -4.8;
-      const tankR = 0.8;
-      const tankTop = 1.4;
-      const waterY = 0.65;
-      const tankCX = (tankL + tankR) * 0.5;
+      const tankL = BUOY_TANK_L;
+      const tankR = BUOY_TANK_R;
+      const tankTop = BUOY_TANK_TOP;
+      const waterY = BUOY_WATER_Y;
+      const visWaterY = snap.waterLevelY;
+      const tankCX = BUOY_TANK_CX;
       const tankW = tankR - tankL;
       const tankH = tankTop - groundY;
       const fluidHex = state.rhoFluid >= 1500 ? '#8b5cf6' : state.rhoFluid <= 800 ? '#eab308' : '#06b6d4';
@@ -1176,49 +2073,57 @@ export const GRADE9_FLUIDS = [
       ctx.fill();
       ctx.restore();
 
-      lab.drawGlassBeaker(tankCX, groundY, tankW, tankH, (waterY - groundY) / tankH, fluidHex, { label: 'Taşma Kabı' });
+      const bSize = snap.bSize;
+      const floorCenterY = snap.floorCenterY;
+      const objCenterY = snap.objY;
+      const curSubFrac = snap.subFrac;
+      const curFk = snap.curFk;
+      const T = snap.T;
+      const Nfloor = snap.N;
+      const overflowH = clamp((snap.overflowL / 4.0) * 2.2, 0, 2.2);
+      const isDripping = snap.overflowL > 0.02 && (state.dripTimer || 0) > 0;
 
-      // Object block geometry (with smooth damped settling from water surface in free mode)
-      const bSize = clamp(1.1 + Math.cbrt(state.volL) * 0.55, 1.3, 2.1);
-      const u = clamp(state.settleU ?? 1, 0, 1);
-      let objCenterY;
-      if (state.suspendMode === 'free') {
-        let targetY;
-        if (state.rhoObj < state.rhoFluid) {
-          targetY = waterY - (subFrac - 0.5) * bSize;
-        } else if (state.rhoObj === state.rhoFluid) {
-          targetY = -1.25;
-        } else {
-          targetY = groundY + bSize * 0.5 + 0.04;
-        }
-        const startY = waterY + bSize * 0.51;
-        const ease = 1 - Math.pow(1 - u, 3);
-        objCenterY = lerp(startY, targetY, ease);
-      } else {
-        objCenterY = waterY + bSize * 0.5 - subFrac * bSize;
+      // Subtle dashed drop-zone target above the main tank mouth while block is on bench or dragged in free mode
+      if (!snap.suspended && (snap.onBench || state._freeDragging)) {
+        const dzTL = lab.toScreen(tankCX - bSize * 0.58, tankTop + bSize * 0.85);
+        const dzBR = lab.toScreen(tankCX + bSize * 0.58, tankTop + 0.08);
+        ctx.save();
+        ctx.strokeStyle = lab.isDark ? 'rgba(56, 189, 248, 0.48)' : 'rgba(2, 132, 199, 0.46)';
+        ctx.fillStyle = lab.isDark ? 'rgba(56, 189, 248, 0.07)' : 'rgba(2, 132, 199, 0.06)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.roundRect(dzTL.x, dzTL.y, dzBR.x - dzTL.x, Math.max(26, dzBR.y - dzTL.y), 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = lab.isDark ? 'rgba(125, 211, 252, 0.88)' : 'rgba(3, 105, 161, 0.88)';
+        ctx.font = '600 10.5px "Inter", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Kaba bırakın', (dzTL.x + dzBR.x) * 0.5, (dzTL.y + Math.max(dzTL.y + 26, dzBR.y)) * 0.5);
+        ctx.restore();
       }
 
-      const curSubFrac = state.suspendMode === 'free'
-        ? clamp((waterY - (objCenterY - bSize * 0.5)) / bSize, 0, 1)
-        : subFrac;
-      const curVSub = Vm3 * curSubFrac;
-      const curFk = curVSub * state.rhoFluid * CONST.g;
-      const Nfloor = state.suspendMode === 'free' && u >= 1 && state.rhoObj > state.rhoFluid
-        ? Math.max(0, G - curFk)
-        : 0;
-      const overflowH = clamp((curVSub / 0.004) * 2.2, 0, 2.2);
-      const isDripping = overflowH > 0.05 && (state.suspendMode === 'free' ? (u > 0 && u < 0.99) : (state.dripTimer || 0) > 0);
+      lab.drawGlassBeaker(tankCX, groundY, tankW, tankH, clamp((visWaterY - groundY) / tankH, 0.08, 0.92), fluidHex, { label: 'Taşma Kabı' });
 
-      // Glass overflow spout emerging cleanly from right wall at waterY
-      const sp1 = lab.toScreen(tankR, waterY + 0.08);
-      const sp2 = lab.toScreen(tankR + 1.6, waterY - 0.48);
+      // Glass overflow spout emerging flush from right wall at waterY
+      const sp1 = lab.toScreen(tankR, waterY);
+      const sp2 = lab.toScreen(tankR + 1.6, waterY - 0.56);
       ctx.save();
+      // Open throat break across right glass wall at liquid surface
+      ctx.strokeStyle = isDripping ? fluidHex : (lab.isDark ? '#0f172a' : '#f8fafc');
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(sp1.x, sp1.y - 1.5);
+      ctx.lineTo(sp1.x, sp1.y - 8.5);
+      ctx.stroke();
       if (isDripping) {
         ctx.strokeStyle = `${fluidHex}bb`;
         ctx.lineWidth = 5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(sp1.x, sp1.y - 4);
+        ctx.moveTo(sp1.x - 2, sp1.y - 4);
         ctx.lineTo(sp2.x, sp2.y - 4);
         ctx.stroke();
       }
@@ -1234,8 +2139,8 @@ export const GRADE9_FLUIDS = [
 
       // Continuous parabolic displaced water stream pouring cleanly into catch beaker while overflowing
       if (isDripping) {
-        const dropTop = lab.toScreen(tankR + 1.55, waterY - 0.48);
-        const dropBot = lab.toScreen(3.15, groundY + overflowH);
+        const dropTop = lab.toScreen(tankR + 1.55, waterY - 0.56);
+        const dropBot = lab.toScreen(3.15, groundY + Math.max(0.04, overflowH));
         ctx.strokeStyle = `${fluidHex}cc`;
         ctx.lineWidth = 4.2;
         ctx.beginPath();
@@ -1256,9 +2161,28 @@ export const GRADE9_FLUIDS = [
       const bkW = 2.8;
       const bkH = 2.6;
       lab.drawGlassBeaker(bkCX, groundY, bkW, bkH, clamp(overflowH / bkH, 0, 0.92), fluidHex, { label: 'Ölçekli Kap' });
+      ctx.save();
+      ctx.font = '600 9px monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (let lit = 1; lit <= 4; lit++) {
+        const tp = lab.toScreen(bkCX + bkW * 0.5, groundY + (lit / 4) * 2.2);
+        ctx.strokeStyle = lab.isDark ? 'rgba(226,232,240,0.68)' : 'rgba(51,65,85,0.62)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(tp.x - 8, tp.y);
+        ctx.lineTo(tp.x, tp.y);
+        ctx.stroke();
+        ctx.fillStyle = c.textMuted;
+        ctx.fillText(`${lit}L`, tp.x + 4, tp.y);
+      }
+      ctx.restore();
 
-      lab.queueLabel(`Taşan: ${fmt(curVSub * 1000, 2)} L`, 3.7, -0.25, { color: PALETTE.cyan });
-      lab.queueLabel(`Taşan Ağırlık: ${fmt(curFk, 1)} N`, 3.7, -1.05, { color: PALETTE.cyan });
+      lab.queueLabel(`Taşan: ${fmt(snap.overflowL, 2)} L`, 3.7, 0.28, { color: PALETTE.cyan });
+      lab.queueLabel(`Taşan Ağırlık: ${fmt(snap.overflowWeight, 1)} N`, 3.7, -0.32, { color: PALETTE.cyan });
+      if (snap.overflowL > snap.curSubL + 0.02) {
+        lab.queueLabel(`Anlık Batan: ${fmt(snap.curSubL, 2)} L`, 3.7, 0.88, { color: PALETTE.amber });
+      }
 
       // Realistic tubular spring-scale dynamometer housing with visible calibrated spring & needle
       if (state.suspendMode === 'dynamo') {
@@ -1338,72 +2262,211 @@ export const GRADE9_FLUIDS = [
         }
 
         // Visible internal calibrated spring & moving red pointer proportional to tension T
-        const maxScaleN = Math.max(100, G * 1.1);
-        const tFrac = clamp(T / maxScaleN, 0.06, 0.92);
-        const ptrY = winY + 6 + (winH - 12) * tFrac;
+        const maxScaleN = G <= 45 ? 50 : G <= 90 ? 100 : 140;
+        const tFrac = clamp(T / maxScaleN, 0, 1);
+        const ptrY = winY + 5 + (winH - 10) * tFrac;
         ctx.strokeStyle = PALETTE.emerald;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(pDynT.x - 2, winY + 2);
-        const nCoils = 7;
-        for (let k = 1; k <= nCoils; k++) {
-          const sy = lerp(winY + 4, ptrY - 2, k / nCoils);
-          ctx.lineTo(pDynT.x - 2 + (k % 2 === 0 ? 4 : -4), sy);
+        if (ptrY > winY + 6) {
+          const nCoils = 7;
+          for (let k = 1; k <= nCoils; k++) {
+            const sy = lerp(winY + 3, ptrY - 1, k / nCoils);
+            ctx.lineTo(pDynT.x - 2 + (k % 2 === 0 ? 4 : -4), sy);
+          }
         }
         ctx.lineTo(pDynT.x - 2, ptrY);
         ctx.stroke();
 
         // Red horizontal pointer marker bar
         ctx.fillStyle = PALETTE.red;
-        ctx.fillRect(pDynT.x - winW / 2 + 2, ptrY - 2, winW - 4, 4);
+        ctx.fillRect(pDynT.x - winW / 2 + 2, ptrY - 1.8, winW - 4, 3.6);
+
+        // Calibrated zero and full-scale labels beside housing
+        ctx.font = '600 9px monospace';
+        ctx.fillStyle = c.textMuted;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('0', pDynT.x + dynW / 2 + 5, winY + 5);
+        ctx.fillText(`${maxScaleN}N`, pDynT.x + dynW / 2 + 5, winY + winH - 5);
+
+        // Inextensible suspension cord (taut when T > 0, visibly slack when buoyant block floats)
+        const pHookTop = lab.toScreen(tankCX, objCenterY + bSize * 0.5);
+        ctx.strokeStyle = T > 0.05 ? c.metalLight : c.textMuted;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(pDynB.x, pDynB.y);
+        if (T > 0.05) {
+          ctx.lineTo(pHookTop.x, pHookTop.y);
+        } else {
+          const midY = (pDynB.y + pHookTop.y) * 0.5;
+          const bow = clamp((pHookTop.y - pDynB.y) * 0.28, 10, 26);
+          ctx.bezierCurveTo(pDynB.x + bow, midY - 6, pHookTop.x - bow, midY + 6, pHookTop.x, pHookTop.y);
+        }
+        ctx.stroke();
         ctx.restore();
 
-        // Suspension spring/rod from dynamometer hook down to object block
-        lab.drawSpring(tankCX, dynBot, tankCX, objCenterY + bSize * 0.5, 7, 0.22, PALETTE.emerald);
-        lab.queueLabel(`Dinamometre: ${fmt(T, 1)} N`, tankCX - 1.35, (dynTop + dynBot) * 0.5, { color: PALETTE.emerald });
+        lab.queueLabel(`Dinamometre: ${fmt(T, 1)} N`, tankCX - 1.65, (dynTop + dynBot) * 0.5, { color: PALETTE.emerald });
       }
 
-      // Draw object block
+      // Draw object block with translucent submerged tint and meniscus highlight
+      const objX = snap.objX;
+      const half = bSize * 0.5;
+      const blockBotY = objCenterY - half;
+      const blockTopY = objCenterY + half;
+      if (snap.onBench) {
+        const objSh = lab.toScreen(objX, groundY);
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(objSh.x, objSh.y + 1, (half * 1.06) * lab.scale, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       const objColor = state.rhoObj < state.rhoFluid ? '#d97706' : state.rhoObj === state.rhoFluid ? '#6366f1' : '#475569';
-      lab.drawBlock(tankCX, objCenterY, bSize, bSize, { color: objColor });
-      lab.queueLabel(`ρ = ${state.rhoObj} kg/m³`, tankCX - bSize * 0.66, objCenterY + bSize * 0.56,
-        { color: c.text, plain: true });
-      const fScale = 0.025;
-      lab.drawVector(tankCX - bSize * 0.36, objCenterY, 0, -G * fScale, { color: PALETTE.orange, label: 'G', width: 3.0 });
-      if (curFk > 0.1) {
-        lab.drawVector(tankCX + bSize * 0.36, objCenterY, 0, curFk * fScale, { color: PALETTE.cyan, label: 'F_k', width: 3.0 });
+      lab.drawBlock(objX, objCenterY, bSize, bSize, { color: objColor });
+      if (curSubFrac > 0.005) {
+        const subTopY = Math.min(visWaterY, blockTopY);
+        const pSL = lab.toScreen(objX - half, subTopY);
+        const pBR = lab.toScreen(objX + half, blockBotY);
+        ctx.save();
+        ctx.fillStyle = `${fluidHex}3d`;
+        ctx.fillRect(pSL.x, pSL.y, pBR.x - pSL.x, pBR.y - pSL.y);
+        if (curSubFrac < 0.995) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(pSL.x, pSL.y);
+          ctx.lineTo(pBR.x, pSL.y);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
-      if (T > 0.1) {
-        lab.drawVector(tankCX, objCenterY + bSize * 0.5, 0, T * fScale, { color: PALETTE.emerald, label: 'T', width: 2.8 });
-      }
-      if (Nfloor > 0.1) {
-        lab.drawVector(tankCX - bSize * 0.52, groundY, 0, Nfloor * fScale, { color: PALETTE.slate, label: 'N', width: 2.6 });
+      lab.queueLabel(
+        `ρ = ${state.rhoObj} kg/m³`,
+        snap.onBench ? objX : objX - bSize * 0.66,
+        blockTopY + (snap.onBench ? 0.34 : 0.08),
+        { color: c.text, plain: true }
+      );
+
+      if (lab.showVectors !== false) {
+        const rested = snap.onBench || snap.onTankFloor;
+        const gStartY = rested ? objCenterY + bSize * 0.34 : objCenterY;
+        const buoyCenterY = blockBotY + (curSubFrac * bSize) * 0.5;
+        const maxDownRoom = Math.max(0.55, gStartY - (groundY - 0.12));
+        let fScale = Math.min(0.048, 1.65 / Math.max(15, G, curFk, T, Nfloor));
+        if (G > 0.1) fScale = Math.min(fScale, maxDownRoom / G);
+        if (state.suspendMode === 'dynamo' && T > 0.1) {
+          fScale = Math.min(fScale, Math.max(0.42, 3.06 - blockTopY) / T);
+        }
+        if (curFk > 0.1) {
+          fScale = Math.min(fScale, Math.max(0.9, 4.15 - buoyCenterY) / curFk);
+        }
+        lab.drawVector(objX - bSize * 0.34, gStartY, 0, -G * fScale, { color: PALETTE.orange, label: 'G', width: 3.0 });
+        if (curFk > 0.1) {
+          lab.drawVector(objX + bSize * 0.34, buoyCenterY, 0, curFk * fScale, { color: PALETTE.cyan, label: 'Fₖ', width: 3.0 });
+        }
+        if (T > 0.1) {
+          lab.drawVector(objX, blockTopY, 0, T * fScale, { color: PALETTE.emerald, label: 'T', width: 2.8 });
+        }
+        if (Nfloor > 0.1) {
+          lab.drawVector(snap.onBench ? objX + bSize * 0.34 : objX, groundY, 0, Nfloor * fScale, { color: PALETTE.violet, label: 'N', width: 2.8 });
+        }
       }
 
-      // Direct drag handle on the object block to submerge into fluid or lift out directly on canvas
-      lab.registerHandle('submerged_block', tankCX, objCenterY, (wx, wy) => {
-        const topY = waterY + bSize * 0.5 + 0.35;
-        const botY = waterY - bSize * 0.5;
-        const frac = clamp((topY - wy) / (topY - botY), 0, 1);
-        const prevImm = state.immersion;
-        state.immersion = Math.round(frac * 20) * 5;
-        if (state.suspendMode === 'free' && state.immersion < 100) {
-          state.suspendMode = 'dynamo';
-        }
-        if (state.suspendMode === 'dynamo' && state.immersion > prevImm) {
-          state.dripTimer = 0.65;
+      // Direct drag handle: stays strictly in free mode (bench <-> tank without clipping glass) or adjusts dynamometer depth
+      if (state.suspendMode === 'free') {
+        lab.registerHandle('submerged_block', objX, objCenterY, (wx, wy) => {
+          const tx = clamp(wx, tankL + half + 0.08, 7.55);
+          let minY = groundY + half;
+          if (tx <= tankR - half - 0.06) minY = floorCenterY;
+          else if (tx < 2.4 + half) minY = tankTop + half + 0.08;
+          else if (tx < 5.1 + half + 0.08) minY = (groundY + 2.6) + half + 0.08;
+          const ty = clamp(wy, minY, 4.35);
+          state._freeDragging = true;
+          state._gentleDrop = false;
+          state._drag3DX = null;
+          state._drag3DY = null;
+          state.dragX = tx;
+          state.dragY = ty;
+          state.freeVy = 0;
+          state.settleU = 0;
           state.finished = false;
-        }
-        if (state.syncUI) state.syncUI();
-      }, { radius: 22, color: PALETTE.cyan, hint: 'Daldır / Çıkar' });
+          const prevMax = clamp(Number(state.maxSubL) || 0, 0, snap.volL);
+          const overMouth = tx >= tankL + bSize * 0.25 && tx <= tankR - bSize * 0.25;
+          if (overMouth && ty - half < tankTop) {
+            const sol = solveTankImmersion(ty - half, waterY, bSize, snap.volL, prevMax);
+            state.maxSubL = sol.newMaxSubL;
+            state._lastDisplaced = sol.newMaxSubL;
+            state.freePos = buoyancyYToPos(ty, waterY, floorCenterY, bSize);
+            state.dripTimer = sol.newMaxSubL > prevMax + 1e-4 ? 0.20 : 0;
+          } else {
+            state.dripTimer = 0;
+          }
+        }, {
+          radius: 24,
+          color: PALETTE.cyan,
+          hint: 'Tut / Bırak',
+          onRelease: () => releaseBuoyancyFreeDrag(state)
+        });
+      } else {
+        lab.registerHandle('submerged_block', objX, objCenterY, (_wx, wy) => {
+          const topY = waterY + half;
+          const botY = waterY - half;
+          const frac = clamp((topY - wy) / (topY - botY), 0, 1);
+          const nextImm = Math.round(frac * 20) * 5;
+          const prevMax = clamp(Number(state.maxSubL) || 0, 0, snap.volL);
+          state.immersion = nextImm;
+          state.dynProg = nextImm > 0 ? 1 : 0;
+          const nextSnap = buoyancySnapshot(state);
+          state.maxSubL = nextSnap.overflowL;
+          state.freePos = nextSnap.subFrac;
+          state._lastDisplaced = nextSnap.overflowL;
+          state.dripTimer = nextSnap.overflowL > prevMax + 1e-4 ? 0.22 : 0;
+          state.finished = !(state.dripTimer > 0);
+          if (state.syncUI) state.syncUI();
+        }, {
+          radius: 22,
+          color: PALETTE.emerald,
+          hint: 'Daldır / Çıkar',
+          onRelease: () => ((state.dripTimer || 0) > 0 ? 'play' : undefined)
+        });
+      }
 
-      lab.queueLabel(u < 1 && state.suspendMode === 'free' ? 'Dengeye geçiş' : regime, tankCX, 3.85, { color: PALETTE.indigo });
+      const statusLabel = state._freeDragging
+        ? 'Elde tutuluyor — kaba veya tezgaha bırakın'
+        : snap.suspended
+          ? ((state.dynProg ?? 0) <= 1e-4
+            ? `Havada asılı (T = G = ${fmt(G, 1)} N) — daldırın veya Başlat’a basın`
+            : !state.finished && (state.dynProg ?? 1) < 1
+              ? 'Sıvıya daldırılıyor'
+              : snap.slackCord
+                ? 'İp gevşek — cisim serbestçe yüzüyor'
+                : snap.hangingInAir
+                  ? `Havada asılı (T = G = ${fmt(G, 1)} N)`
+                  : 'DİNAMOMETRE DENGESİ')
+          : snap.onBench
+            ? (snap.overflowL > 0.02
+              ? 'Tezgahta — sürükleyin (Başlat kabı doldurur)'
+              : 'Tezgahta (Hazır) — kaba sürükleyin veya Başlat’a basın')
+            : state.placement === 'carrying'
+              ? 'Kaba taşınıyor'
+              : !state.finished
+                ? 'Serbest bırakıldı — dengeye geçiş'
+                : regime;
+      lab.queueLabel(
+        statusLabel,
+        state.suspendMode === 'dynamo' ? 2.55 : tankCX,
+        state.suspendMode === 'dynamo' ? 3.95 : 3.55,
+        { color: PALETTE.indigo }
+      );
     },
     setup3D(vp) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([2.7, 3.4, 7.1], [0, 1.55, 0]);
-      addBench(vp, 6.6, 2.65, 0);
+      vp.setCamera([2.85, 3.35, 7.6], [0.35, 1.5, 0]);
+      addBench(vp, 7.8, 2.65, 0);
       const frame = pbrMat(vp, 'darkSteel');
       const steel = pbrMat(vp, 'steel');
       const brass = pbrMat(vp, 'brass');
@@ -1457,8 +2520,16 @@ export const GRADE9_FLUIDS = [
       const drip = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.025, 0.025, 1, 10)), meniscus);
       vp.simRoot.add(drip);
 
+      const guideGeo = vp.track(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.12, 0.86, 1.12)));
+      const guideMat = vp.track(new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55, toneMapped: false }));
+      const dropGuide = new THREE.LineSegments(guideGeo, guideMat);
+      dropGuide.position.set(tankX, tankTop + 0.50, 0);
+      vp.simRoot.add(dropGuide);
+
+      const benchX3D = 2.95;
       const blockMat = pbrMat(vp, 'steel', 0x64748b);
       const block = box(blockMat, [1, 1, 1], [tankX, waterTop + 0.4, 0]);
+      const dragGate = { suspended: false, effImmersion: 0, state: null, side: 0.84 };
       vp.registerDragHandle3D?.(block, {
         id: 'blockDrag',
         controlId: 'immersion',
@@ -1468,7 +2539,77 @@ export const GRADE9_FLUIDS = [
         min: 0,
         max: 100,
         step: 5,
+        enabled: () => dragGate.suspended,
+        getValue: () => dragGate.effImmersion,
         onDrag: (_pt, _vp, proj, startVal) => clamp(Math.round((startVal - proj * 85) / 5) * 5, 0, 100)
+      });
+      vp.registerDragHandle3D?.(block, {
+        id: 'blockFreeDrag',
+        controlId: null,
+        label: 'Cisim',
+        axis: 'xy',
+        planeZ: 0,
+        enabled: () => !dragGate.suspended,
+        getHoverText: () => 'Cismi kaba veya tezgaha sürükleyin',
+        onDrag: (_hit, _vp, _proj, _sv, delta, startObjPos) => {
+          const st = dragGate.state;
+          if (!st || st.suspendMode === 'dynamo') return;
+          const side3 = dragGate.side || 0.84;
+          const half3 = side3 * 0.5;
+          const rawX = (startObjPos ? startObjPos.x : benchX3D) + delta.x;
+          const rawY = (startObjPos ? startObjPos.y : half3) + delta.y;
+          const innerLeft3 = tankX - tankW * 0.5 + half3 + 0.06;
+          const innerRight3 = tankX + tankW * 0.5 - half3 - 0.06;
+          const tx3 = clamp(rawX, innerLeft3, 3.35);
+          let minY3 = half3;
+          if (tx3 <= innerRight3) minY3 = tankFloor + half3;
+          else if (tx3 < cupX - 0.46 + half3) minY3 = tankTop + half3 + 0.08;
+          else if (tx3 < cupX + 0.46 + half3 + 0.06) minY3 = (cupY + 1.34) + half3 + 0.08;
+          const ty3 = clamp(rawY, minY3, 3.15);
+          const volL = Math.max(0.1, Number(st.volL) || 2.0);
+          const bSize = buoyancyBlockSize2D(volL);
+          const half2 = bSize * 0.5;
+          const floorCenterY = BUOY_GROUND_Y + half2 + 0.04;
+          let dx2;
+          if (tx3 <= innerRight3) {
+            const ux = (tx3 - innerLeft3) / Math.max(0.05, innerRight3 - innerLeft3);
+            dx2 = lerp(BUOY_TANK_L + half2 + 0.08, BUOY_TANK_R - half2 - 0.06, clamp(ux, 0, 1));
+          } else {
+            const ux = (tx3 - innerRight3) / Math.max(0.05, benchX3D - innerRight3);
+            dx2 = lerp(BUOY_TANK_R - half2 - 0.06, BUOY_BENCH_X, clamp(ux, 0, 1.12));
+          }
+          let dy2;
+          if (tx3 <= innerRight3) {
+            const pos3 = buoyancyYToPos(ty3, waterTop, tankFloor + half3, side3);
+            dy2 = ty3 >= waterTop + half3
+              ? BUOY_WATER_Y + (ty3 - waterTop) * (bSize / Math.max(0.05, side3))
+              : buoyancyPosToY(pos3, BUOY_WATER_Y, floorCenterY, bSize);
+          } else {
+            const uy = (ty3 - half3) / Math.max(0.05, tankTop);
+            dy2 = lerp(BUOY_GROUND_Y + half2, BUOY_TANK_TOP + half2, clamp(uy, 0, 1.6));
+          }
+          st._freeDragging = true;
+          st._gentleDrop = false;
+          st._drag3DX = tx3;
+          st._drag3DY = ty3;
+          st.dragX = dx2;
+          st.dragY = dy2;
+          st.freeVy = 0;
+          st.settleU = 0;
+          st.finished = false;
+          const prevMax = clamp(Number(st.maxSubL) || 0, 0, volL);
+          const overMouth = dx2 >= BUOY_TANK_L + bSize * 0.25 && dx2 <= BUOY_TANK_R - bSize * 0.25;
+          if (overMouth && dy2 - half2 < BUOY_TANK_TOP) {
+            const sol = solveTankImmersion(dy2 - half2, BUOY_WATER_Y, bSize, volL, prevMax);
+            st.maxSubL = sol.newMaxSubL;
+            st._lastDisplaced = sol.newMaxSubL;
+            st.freePos = buoyancyYToPos(dy2, BUOY_WATER_Y, floorCenterY, bSize);
+            st.dripTimer = sol.newMaxSubL > prevMax + 1e-4 ? 0.20 : 0;
+          } else {
+            st.dripTimer = 0;
+          }
+        },
+        onRelease: () => (dragGate.state ? releaseBuoyancyFreeDrag(dragGate.state) : undefined)
       });
       const badge = box(brass, [0.28, 0.10, 0.014], [0, 0, 0.507], block);
       badge.castShadow = false;
@@ -1487,8 +2628,11 @@ export const GRADE9_FLUIDS = [
       const cord = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.022, 0.022, 1, 10)), frame);
       rack.add(cord);
       const display = addInstrumentDisplay(vp, vp.simRoot, [1.55, 2.70, -0.38], 2.15, 0.82);
+      const _simPtLight = new THREE.PointLight(0x38bdf8, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      vp.simRoot.add(_simPtLight);
       return {
-        tankX, tankFloor, waterTop, cup, cupX, cupY, water, surface, block, blockMat, rack, spring, cord, drip, display,
+        tankX, tankFloor, waterTop, cup, cupX, cupY, water, surface, block, blockMat, dropGuide, rack, spring, cord, drip, display, dragGate,
         arrowG: vp.makeArrow3D(0xf97316, 0.04),
         arrowFk: vp.makeArrow3D(0x06b6d4, 0.04),
         arrowT: vp.makeArrow3D(0x10b981, 0.036),
@@ -1497,38 +2641,84 @@ export const GRADE9_FLUIDS = [
     },
     update3D(vp, ctx, state) {
       if (!ctx?.block) return;
-      const volume = state.volL * 0.001;
-      const weight = volume * state.rhoObj * CONST.g;
-      const floatingFraction = Math.min(1, state.rhoObj / state.rhoFluid);
-      const suspended = state.suspendMode === 'dynamo';
-      const targetFraction = suspended ? Math.min(state.immersion / 100, floatingFraction) : floatingFraction;
-      const side = Math.cbrt(state.volL / 2) * 0.84;
+      const snap = buoyancySnapshot(state);
       const { tankX, tankFloor, waterTop } = ctx;
-      const sinks = state.rhoObj > state.rhoFluid;
-      let targetY = waterTop + (0.5 - targetFraction) * side;
-      if (!suspended && sinks) targetY = tankFloor + side * 0.5;
-      if (!suspended && state.rhoObj === state.rhoFluid) targetY = (waterTop + tankFloor) / 2;
-      const u = clamp(state.settleU ?? 1, 0, 1);
-      const cy = suspended ? targetY : lerp(waterTop + side * 0.51, targetY, 1 - (1 - u) ** 3);
-      const subFraction = clamp((waterTop - (cy - side / 2)) / side, 0, 1);
-      const displaced = state.volL * subFraction;
-      const buoyancy = displaced * 0.001 * state.rhoFluid * CONST.g;
-      const tension = suspended ? Math.max(0, weight - buoyancy) : 0;
-      const normal = !suspended && sinks && cy - side / 2 <= tankFloor + 0.005 ? Math.max(0, weight - buoyancy) : 0;
-      const fluidColor = state.rhoFluid >= 1500 ? 0x6366f1 : state.rhoFluid <= 800 ? 0xeab308 : 0x0ea5e9;
+      const side = Math.cbrt(snap.volL / 2) * 0.84;
+      const benchX3D = 2.95;
+      const tankTop3D = 1.92;
+      const airCy3D = waterTop + side * 0.5 + 0.14;
+      const suspended = snap.suspended;
+      if (ctx.dragGate) {
+        ctx.dragGate.suspended = suspended;
+        ctx.dragGate.effImmersion = suspended ? Math.round((state.immersion || 0) * clamp(state.dynProg ?? 0, 0, 1)) : 0;
+        ctx.dragGate.state = state;
+        ctx.dragGate.side = side;
+      }
+      if (ctx.block.userData) {
+        ctx.block.userData.partLabel = suspended ? 'Daldırma Oranı (3B Sürükle)' : 'Cisim (Kaba / Tezgaha Sürükle)';
+      }
+      if (ctx.dropGuide) {
+        ctx.dropGuide.visible = !suspended && (snap.onBench || Boolean(state._freeDragging));
+      }
+
+      const drop3D = Math.max(0, BUOY_WATER_Y - snap.waterLevelY) * 0.52;
+      const visWaterTop = Math.max(tankFloor + 0.08, waterTop - drop3D);
+      const fullWaterH = Math.max(0.05, waterTop - tankFloor);
+      const curWaterH = Math.max(0.05, visWaterTop - tankFloor);
+      ctx.water.scale.y = curWaterH / fullWaterH;
+      ctx.water.position.y = tankFloor + curWaterH * 0.5;
+      ctx.surface.position.y = visWaterTop;
+
+      let bx = tankX;
+      let cy = side * 0.5;
+      if (suspended) {
+        bx = tankX;
+        cy = snap.hangingInAir && (state.dynProg ?? 0) <= 1e-4
+          ? airCy3D
+          : visWaterTop + (0.5 - snap.subFrac) * side + (snap.subFrac <= 0.002 ? 0.14 : 0);
+      } else if (snap.onBench) {
+        bx = benchX3D;
+        cy = side * 0.5;
+      } else if (state.placement === 'carrying') {
+        const t = clamp(state.carryU || 0, 0, 1);
+        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const startY = side * 0.5;
+        const peakY = tankTop3D + side * 0.5 + 0.58;
+        bx = lerp(benchX3D, tankX, e);
+        cy = lerp(startY, airCy3D, e) + Math.sin(Math.PI * e) * (peakY - lerp(startY, airCy3D, 0.5));
+      } else if (state._freeDragging) {
+        if (Number.isFinite(state._drag3DX) && Number.isFinite(state._drag3DY)) {
+          bx = state._drag3DX;
+          cy = state._drag3DY;
+        } else {
+          const uX = (snap.objX - BUOY_TANK_CX) / (BUOY_BENCH_X - BUOY_TANK_CX);
+          const uY = (snap.objY - (BUOY_GROUND_Y + snap.bSize * 0.5)) / (BUOY_WATER_Y - BUOY_GROUND_Y);
+          bx = lerp(tankX, benchX3D, clamp(uX, -0.35, 1.08));
+          cy = Math.max(side * 0.5, side * 0.5 + uY * (waterTop - tankFloor));
+        }
+      } else {
+        bx = tankX;
+        cy = buoyancyPosToY(clamp(state.freePos ?? -0.09, -0.24, 2.0), waterTop, tankFloor + side * 0.5, side);
+      }
+
+      const weight = snap.G;
+      const buoyancy = snap.curFk;
+      const tension = snap.T;
+      const normal = snap.N;
+      const fluidColor = state.rhoFluid >= 1500 ? 0x8b5cf6 : state.rhoFluid <= 800 ? 0xeab308 : 0x06b6d4;
       ctx.water.material.color.setHex(fluidColor);
       ctx.surface.material.color.setHex(fluidColor);
       ctx.cup.fluidMat.color.setHex(fluidColor);
-      ctx.cup.fluid.visible = displaced > 0.005;
-      const receivedHeight = displaced / 4 * 1.16;
+      ctx.cup.fluid.visible = snap.overflowL > 0.005;
+      const receivedHeight = snap.overflowL / 4 * 1.16;
       ctx.cup.fluid.position.y = ctx.cupY + 0.07 + receivedHeight * 0.5;
       ctx.cup.fluid.scale.y = Math.max(0.001, receivedHeight);
-      const overflow = (suspended ? (state.dripTimer || 0) > 0 : (u > 0 && u < 0.99)) && displaced > 0.01;
+      const overflow = (state.dripTimer || 0) > 0 && snap.overflowL > 0.01;
       ctx.drip.visible = overflow;
       if (overflow) orientCylinderSegment(vp.THREE, ctx.drip, ctx.cupX - 0.10, waterTop - 0.20, 0, ctx.cupX - 0.10, ctx.cupY + 0.07 + receivedHeight, 0);
       ctx.block.scale.setScalar(side);
-      ctx.block.position.set(tankX, cy, 0);
-      ctx.blockMat.color.setHex(state.rhoObj < 900 ? 0xb87429 : state.rhoObj <= 1200 ? 0x438d80 : 0x566377);
+      ctx.block.position.set(bx, cy, 0);
+      ctx.blockMat.color.setHex(state.rhoObj < state.rhoFluid ? 0xd97706 : state.rhoObj === state.rhoFluid ? 0x6366f1 : 0x475569);
       ctx.rack.visible = suspended;
       if (suspended) {
         const springLength = 0.31 + clamp(tension / 130, 0, 1) * 0.24;
@@ -1538,14 +2728,27 @@ export const GRADE9_FLUIDS = [
         ctx.cord.visible = tension > 0.01;
         if (ctx.cord.visible) orientCylinderSegment(vp.THREE, ctx.cord, tankX, springEnd, 0, tankX, cy + side / 2, 0);
       }
-      const scaled = force => force * 0.013;
+      const floorBaseY = snap.onBench ? 0 : tankFloor;
+      const rested = snap.onBench || snap.onTankFloor;
+      const gOriginY = rested ? cy + side * 0.32 : cy;
+      const buoyOriginY = cy - side / 2 + (snap.subFrac * side) / 2;
+      const maxForce = Math.max(15, weight, buoyancy, tension, normal);
+      let fScale = Math.min(0.022, 1.05 / maxForce);
+      if (weight > 0.05) fScale = Math.min(fScale, Math.max(0.35, gOriginY - floorBaseY + 0.08) / weight);
+      if (suspended && tension > 0.05) fScale = Math.min(fScale, Math.max(0.32, 2.95 - (cy + side / 2)) / tension);
       const vectors = vp.showVectors !== false;
-      ctx.arrowG.set([tankX - side * 0.21, cy, 0.86], [0, vectors ? -scaled(weight) : 0, 0]);
-      ctx.arrowFk.set([tankX + side * 0.10, cy, 0.86], [0, vectors ? scaled(buoyancy) : 0, 0]);
-      ctx.arrowT.set([tankX + side * 0.42, cy, 0.86], [0, vectors ? scaled(tension) : 0, 0]);
-      ctx.arrowN.set([tankX + side * 0.42, cy, 0.86], [0, vectors ? scaled(normal) : 0, 0]);
-      const reading = `${fmt(displaced, 2)} L   ·   ${fmt(buoyancy, 1)} N`;
-      const support = suspended ? `Dinamometre  ${fmt(tension, 1)} N` : sinks ? `Taban tepkisi  ${fmt(normal, 1)} N` : 'Serbest cisim';
+      ctx.arrowG.set([bx - side * 0.24, gOriginY, 0.86], [0, vectors && weight > 0.05 ? -weight * fScale : 0, 0]);
+      ctx.arrowFk.set([bx + side * 0.12, buoyOriginY, 0.86], [0, vectors && buoyancy > 0.05 ? buoyancy * fScale : 0, 0]);
+      ctx.arrowT.set([bx + side * 0.36, cy + side / 2, 0.86], [0, vectors && tension > 0.05 ? tension * fScale : 0, 0]);
+      ctx.arrowN.set([bx + side * 0.36, floorBaseY, 0.86], [0, vectors && normal > 0.05 ? normal * fScale : 0, 0]);
+      const reading = `${fmt(snap.overflowL, 2)} L   ·   ${fmt(buoyancy, 1)} N`;
+      const support = suspended
+        ? (snap.hangingInAir ? `Havada asılı  ${fmt(tension, 1)} N` : `Dinamometre  ${fmt(tension, 1)} N`)
+        : snap.onBench
+          ? `Tezgahta  ${fmt(normal, 1)} N`
+          : snap.onTankFloor
+            ? `Taban tepkisi  ${fmt(normal, 1)} N`
+            : 'Serbest cisim';
       ctx.display.paint(`${reading}|${support}`, g => {
         g.textAlign = 'center';
         g.fillStyle = '#a5e8f7';
@@ -1563,31 +2766,22 @@ export const GRADE9_FLUIDS = [
       return this.update3D(vp, ctx, state);
     },
     measure(state) {
-      const Vm3 = state.volL * 0.001;
-      const G = Vm3 * state.rhoObj * CONST.g;
-      const maxFloatFrac = state.rhoObj < state.rhoFluid ? state.rhoObj / state.rhoFluid : 1.0;
-      const subFrac = state.suspendMode === 'free'
-        ? maxFloatFrac
-        : Math.min(state.immersion / 100, maxFloatFrac);
-      const vSub = Vm3 * subFrac;
-      const Fk = vSub * state.rhoFluid * CONST.g;
-      const T = state.suspendMode === 'dynamo' ? Math.max(0, G - Fk) : 0;
-      const Nfloor = state.suspendMode === 'free' && state.rhoObj > state.rhoFluid ? Math.max(0, G - Fk) : 0;
-      const thirdMetric = state.suspendMode === 'dynamo'
-        ? { label: 'Dinamometre', value: fmt(T, 2), unit: 'N' }
-        : { label: 'Taban Tepkisi', value: fmt(Nfloor, 2), unit: 'N' };
+      const snap = buoyancySnapshot(state);
+      const thirdMetric = snap.suspended
+        ? { label: 'Dinamometre', value: fmt(snap.T, 2), unit: 'N' }
+        : { label: snap.onBench ? 'Masa Tepkisi' : 'Taban Tepkisi', value: fmt(snap.N, 2), unit: 'N' };
 
       return {
         metrics: [
-          { label: 'Kaldırma Kuvveti', value: fmt(Fk, 2), unit: 'N' },
-          { label: 'Ağırlık', value: fmt(G, 2), unit: 'N' },
+          { label: 'Kaldırma Kuvveti', value: fmt(snap.curFk, 2), unit: 'N' },
+          { label: 'Ağırlık', value: fmt(snap.G, 2), unit: 'N' },
           thirdMetric,
-          { label: 'Batan Hacim', value: fmt(vSub * 1000, 2), unit: 'L' }
+          { label: 'Batan Hacim', value: fmt(snap.curSubL, 2), unit: 'L' }
         ],
-        headers: ['V (L)', 'd_cisim (kg/m³)', 'd_sıvı (kg/m³)', 'V_batan (L)', 'G (N)', 'F_k (N)',
-          state.suspendMode === 'dynamo' ? 'Dinamometre (N)' : 'Taban tepkisi (N)'],
-        row: [fmt(state.volL, 1), fmt(state.rhoObj, 0), fmt(state.rhoFluid, 0), fmt(vSub * 1000, 2),
-          fmt(G, 2), fmt(Fk, 2), thirdMetric.value],
+        headers: ['V (L)', 'd_cisim (kg/m³)', 'd_sıvı (kg/m³)', 'V_batan (L)', 'G (N)', 'Fₖ (N)',
+          snap.suspended ? 'Dinamometre (N)' : 'Tepki (N)'],
+        row: [fmt(snap.volL, 1), fmt(state.rhoObj, 0), fmt(state.rhoFluid, 0), fmt(snap.curSubL, 2),
+          fmt(snap.G, 2), fmt(snap.curFk, 2), thirdMetric.value],
         plot: {
           title: 'Kaldırma Kuvveti – Özkütle',
           xLabel: 'Sıvı Özkütlesi (kg/m³)',
@@ -1595,18 +2789,18 @@ export const GRADE9_FLUIDS = [
           xMin: 600,
           xMax: 2000,
           yMin: 0,
-          yMax: Math.ceil(Math.max(G, Vm3 * 2000 * CONST.g) * 1.15),
+          yMax: Math.ceil(Math.max(snap.G, snap.Vm3 * 2000 * CONST.g) * 1.15),
           color: PALETTE.cyan,
           curveFn: (dS) => {
             const mf = state.rhoObj < dS ? state.rhoObj / dS : 1.0;
             const sf = state.suspendMode === 'free' ? mf : Math.min(state.immersion / 100, mf);
-            return Vm3 * sf * dS * CONST.g;
+            return snap.Vm3 * sf * dS * CONST.g;
           },
           primaryLabel: 'Kaldırma kuvveti',
           secondaryLabel: 'Cismin ağırlığı',
-          secondaryFn: () => G,
+          secondaryFn: () => snap.G,
           secondaryColor: PALETTE.orange,
-          point: { x: state.rhoFluid, y: Fk }
+          point: snap.isAtModelEquilibrium ? { x: state.rhoFluid, y: snap.curFk } : null
         }
       };
     }
@@ -1953,8 +3147,8 @@ export const GRADE9_FLUIDS = [
       ctx.stroke();
       ctx.restore();
 
-      lab.drawAnalogGauge(g1X, gY, gR, P1 / 1000, 240, 'P_1', 'kPa', PALETTE.cyan, false);
-      if (valid) lab.drawAnalogGauge(g2X, gY, gR, P2 / 1000, 240, 'P_2', 'kPa', PALETTE.red, false);
+      lab.drawAnalogGauge(g1X, gY, gR, P1 / 1000, 240, 'P₁', 'kPa', PALETTE.cyan, false);
+      if (valid) lab.drawAnalogGauge(g2X, gY, gR, P2 / 1000, 240, 'P₂', 'kPa', PALETTE.red, false);
       if (!valid) {
         lab.queueLabel('Kavitasyon sınırı: Buharlaşma', 0, 3.3, { color: PALETTE.amber });
       } else if (lab.scale < 27) {
@@ -1962,12 +3156,39 @@ export const GRADE9_FLUIDS = [
           0, 4.58, { color: c.text, bold: true });
       }
 
+      if (!lab._activeHandle) {
+        state._dragVScale = 2.7 / Math.max(3.5, valid ? v2 : state.v1 * ((D1 / state.d2) ** 2));
+      }
+      const dragVScale = state._dragVScale || 0.5;
+
+      lab.registerHandle(
+        'throat_d2',
+        0,
+        pipeY - halfHAt(0),
+        (_wx, wy) => {
+          const halfH = Math.max(0.1, pipeY - wy);
+          state.d2 = clamp(Math.round(((halfH / 1.35) * D1) * 100) / 100, 0.08, 0.20);
+          state.syncUI?.();
+        },
+        { radius: 17, color: PALETTE.red, hint: 'Darboğaz çapı' }
+      );
+
       if (valid) {
         const vScale = 2.7 / Math.max(3.5, v2);
         const speedArrow = { color: PALETTE.emerald, width: 2.8 };
         lab.drawVector(-6, pipeY, state.v1 * vScale, 0, { ...speedArrow, label: 'v₁' });
         lab.drawVector(-1.1, pipeY, v2 * vScale, 0, { ...speedArrow, label: 'v₂' });
         lab.drawVector(4, pipeY, state.v1 * vScale, 0, { ...speedArrow, label: 'v₃' });
+        lab.registerHandle(
+          'inlet_v1',
+          -6 + state.v1 * vScale,
+          pipeY,
+          (wx) => {
+            state.v1 = clamp(Math.round(((wx + 6) / dragVScale) * 4) / 4, 0.5, 3.5);
+            state.syncUI?.();
+          },
+          { radius: 16, color: PALETTE.emerald, hint: 'Giriş hızı' }
+        );
       }
     },
     setup3D(vp) {
@@ -2078,6 +3299,9 @@ export const GRADE9_FLUIDS = [
         return dot;
       });
       const display = addInstrumentDisplay(vp, root, [0, 3.52, -0.3], 3.29, 0.74);
+      const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      scene.add(_simPtLight);
       return { pipe, fluid, outlines, tracks, tracers, display, axial, radial, yCenter, halfSpan, lastDiameter: null };
     },
     update3D(_vp, ctx, state) {

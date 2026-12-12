@@ -69,9 +69,9 @@ function withSemanticAliases(base) {
 
 const LIGHT_FALLBACK = withSemanticAliases({
   light: true, canvas: '#f1f5f4', surface: '#ffffff', elevated: '#f2f6f5',
-  text: '#0f1f23', muted: '#4c6268', accent: '#0f6b63',
+  text: '#0f1f23', muted: '#24383d', accent: '#0f6b63',
   border: '#dce4e2', borderStrong: '#b7c7c4',
-  graphGrid: '#dce4e2', graphAxis: '#4c6268', graphPrimary: '#0f6b63', graphSecondary: '#a35602',
+  graphGrid: '#dce4e2', graphAxis: '#2f454b', graphPrimary: '#0f6b63', graphSecondary: '#a35602',
   bench: '#183036',
   panel: '#F8FAF9', panel2: '#EEF3F2', hover: '#E1EAE8',
   seam: 'rgba(15, 31, 35, 0.12)', seamStrong: 'rgba(15, 31, 35, 0.24)',
@@ -82,9 +82,9 @@ const LIGHT_FALLBACK = withSemanticAliases({
 });
 const DARK_FALLBACK = withSemanticAliases({
   light: false, canvas: '#0a0f18', surface: '#111827', elevated: '#172133',
-  text: '#f3f6fa', muted: '#97a8be', accent: '#14b8a6',
+  text: '#f3f6fa', muted: '#b6c5d8', accent: '#14b8a6',
   border: 'rgba(226, 232, 240, 0.10)', borderStrong: 'rgba(226, 232, 240, 0.22)',
-  graphGrid: '#243247', graphAxis: '#97a8be', graphPrimary: '#2dd4bf', graphSecondary: '#fbbf24',
+  graphGrid: '#243247', graphAxis: '#b0c0d4', graphPrimary: '#2dd4bf', graphSecondary: '#fbbf24',
   bench: '#111827',
   panel: '#111827', panel2: '#172133', hover: '#213049',
   seam: 'rgba(226, 232, 240, 0.12)', seamStrong: 'rgba(45, 212, 191, 0.34)',
@@ -116,7 +116,8 @@ export function getStudioTheme(theme) {
   const active = root?.dataset.theme;
   const name = theme || active || 'okul-lab';
   const palette = root?.dataset.a11yPalette;
-  const key = `${name}|${active}|${palette}`;
+  const contrast = root?.dataset.a11yContrast;
+  const key = `${name}|${active}|${palette}|${contrast}`;
   if (cache.has(key)) return cache.get(key);
 
   const fallback = name === 'projector' ? PROJECTOR_FALLBACK
@@ -130,6 +131,7 @@ export function getStudioTheme(theme) {
     probe.hidden = true;
     probe.dataset.theme = name;
     if (palette) probe.dataset.a11yPalette = palette;
+    if (contrast) probe.dataset.a11yContrast = contrast;
     root.ownerDocument.body?.append(probe);
   }
   const style = getComputedStyle(probe || root);

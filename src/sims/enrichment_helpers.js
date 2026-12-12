@@ -1,0 +1,1081 @@
+/**
+ * Shared studio-lab 2D drawing and plot utilities for MEB TYMM Zenginleştirme and Ek Deney simulations.
+ * Designed for crisp, physically grounded rendering in both dark and light themes without `roundRect`
+ * or expensive `shadowBlur` dependencies.
+ */
+import { clamp } from '../core/math.js';
+import { PALETTE, drawRichCtxText, measureRichText } from '../core/canvas2d.js';
+
+export const DEG = Math.PI / 180;
+
+const LIGHT_TEXT = {
+  [PALETTE.emerald]: '#047857',
+  [PALETTE.red]: '#b91c1c',
+  [PALETTE.amber]: '#92400e',
+  [PALETTE.cyan]: '#0e7490',
+  [PALETTE.blue]: '#1d4ed8',
+  [PALETTE.orange]: '#9a3412',
+  [PALETTE.indigo]: '#3730a3',
+  [PALETTE.violet]: '#5b21b6',
+  [PALETTE.slate]: '#334155',
+  '#22c55e': '#15803d',
+  '#38bdf8': '#0369a1',
+  '#fbbf24': '#92400e',
+  '#f472b6': '#be185d',
+  '#a78bfa': '#6d28d9',
+  '#2dd4bf': '#0f766e',
+  '#f87171': '#b91c1c'
+};
+
+function finite(...vals) {
+  for (let i = 0; i < vals.length; i++) {
+    if (!Number.isFinite(vals[i])) return false;
+  }
+  return true;
+}
+
+function parseHexRgb(hex) {
+  if (typeof hex !== 'string') return null;
+  const clean = hex.trim();
+  const m = clean.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return null;
+  const h = m[1].length === 3
+    ? m[1].split('').map((c) => c + c).join('')
+    : m[1];
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+export function mixHex(hex, targetRgb, t) {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return hex;
+  const k = clamp(t, 0, 1);
+  const r = Math.round(rgb[0] + (targetRgb[0] - rgb[0]) * k);
+  const g = Math.round(rgb[1] + (targetRgb[1] - rgb[1]) * k);
+  const b = Math.round(rgb[2] + (targetRgb[2] - rgb[2]) * k);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+export function rgbaFromHex(hex, alpha, fallback = 'rgba(56, 189, 248, 0.25)') {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return fallback;
+  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${clamp(alpha, 0, 1)})`;
+}
+
+export function toneColor(color, dark) {
+  return dark ? color : (LIGHT_TEXT[color] || color);
+}
+
+export function rrect(ctx, x, y, w, h, r = 8) {
+  if (!finite(x, y, w, h)) return;
+  const rw = Math.abs(w);
+  const rh = Math.abs(h);
+  const rx = w < 0 ? x + w : x;
+  const ry = h < 0 ? y + h : y;
+  const rad = Math.max(0, Math.min(r || 0, rw * 0.5, rh * 0.5));
+  ctx.beginPath();
+  ctx.moveTo(rx + rad, ry);
+  ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, rad);
+  ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, rad);
+  ctx.arcTo(rx, ry + rh, rx, ry, rad);
+  ctx.arcTo(rx, ry, rx + rw, ry, rad);
+  ctx.closePath();
+}
+
+export function drawContactShadow(ctx, cx, cy, rx, ry, alpha = 0.28) {
+  if (!finite(cx, cy, rx, ry) || rx <= 0.5 || ry <= 0.5) return;
+  const rMax = Math.max(rx, ry);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(rx / rMax, ry / rMax);
+  const g = ctx.createRadialGradient(0, 0, rMax * 0.08, 0, 0, rMax);
+  g.addColorStop(0, `rgba(2, 6, 23, ${clamp(alpha, 0, 0.75)})`);
+  g.addColorStop(0.55, `rgba(2, 6, 23, ${clamp(alpha * 0.48, 0, 0.5)})`);
+  g.addColorStop(1, 'rgba(2, 6, 23, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, rMax, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawAtmosphere(ctx, x, y, w, h, topColor, midColor, botColor, midStop = 0.55) {
+  if (!finite(x, y, w, h) || w <= 0 || h <= 0) return;
+  ctx.save();
+  const g = ctx.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, topColor);
+  if (midColor) g.addColorStop(clamp(midStop, 0.05, 0.95), midColor);
+  g.addColorStop(1, botColor);
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+
+const METAL_STOPS = {
+  steel: ['#f1f5f9', '#cbd5e1', '#94a3b8', '#64748b', '#cbd5e1'],
+  dark: ['#475569', '#334155', '#1e293b', '#0f172a', '#334155'],
+  anodized: ['#334155', '#1e293b', '#131c2e', '#0b1120', '#263449'],
+  brass: ['#fef3c7', '#f59e0b', '#d97706', '#92400e', '#fcd34d'],
+  copper: ['#fed7aa', '#ea580c', '#c2410c', '#7c2d12', '#fb923c'],
+  aluminum: ['#f8fafc', '#e2e8f0', '#cbd5e1', '#94a3b8', '#e2e8f0']
+};
+
+export function drawMetalRect(ctx, x, y, w, h, opts = {}) {
+  if (!finite(x, y, w, h) || Math.abs(w) < 0.5 || Math.abs(h) < 0.5) return;
+  const {
+    tone = 'steel',
+    dir = 'v',
+    radius = 4,
+    rivets = false,
+    rivetInset = 5,
+    bevel = true,
+    sheen = true,
+    stroke = null,
+    lineWidth = 1.1,
+    shadow = 0
+  } = opts;
+  const stops = METAL_STOPS[tone] || METAL_STOPS.steel;
+  ctx.save();
+  if (shadow > 0) {
+    rrect(ctx, x, y + Math.max(1.5, shadow), w, h, radius);
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.28)';
+    ctx.fill();
+  }
+  const g = dir === 'h'
+    ? ctx.createLinearGradient(x, y, x + w, y)
+    : ctx.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, stops[0]);
+  g.addColorStop(0.24, stops[1]);
+  g.addColorStop(0.56, stops[2]);
+  g.addColorStop(0.86, stops[3]);
+  g.addColorStop(1, stops[4]);
+  rrect(ctx, x, y, w, h, radius);
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  if (sheen && w > 8 && h > 5) {
+    ctx.save();
+    ctx.clip();
+    if (dir === 'v') {
+      ctx.fillStyle = tone === 'dark' || tone === 'anodized'
+        ? 'rgba(255, 255, 255, 0.10)'
+        : 'rgba(255, 255, 255, 0.30)';
+      ctx.fillRect(x, y + 1, w, Math.max(1.4, h * 0.18));
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.16)';
+      ctx.fillRect(x, y + h - Math.max(1.2, h * 0.14), w, Math.max(1.2, h * 0.14));
+    } else {
+      ctx.fillStyle = tone === 'dark' || tone === 'anodized'
+        ? 'rgba(255, 255, 255, 0.09)'
+        : 'rgba(255, 255, 255, 0.28)';
+      ctx.fillRect(x + w * 0.12, y, Math.max(1.5, w * 0.16), h);
+    }
+    ctx.restore();
+  }
+
+  if (bevel) {
+    rrect(ctx, x + 0.5, y + 0.5, Math.max(0, w - 1), Math.max(0, h - 1), Math.max(0, radius - 0.5));
+    ctx.strokeStyle = stroke || (tone === 'dark' || tone === 'anodized'
+      ? 'rgba(148, 163, 184, 0.38)'
+      : 'rgba(15, 23, 42, 0.32)');
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+
+  if (rivets && w >= rivetInset * 3.2 && h >= rivetInset * 3.2) {
+    const rr = clamp(Math.min(w, h) * 0.065, 1.5, 2.8);
+    const pts = [
+      [x + rivetInset, y + rivetInset],
+      [x + w - rivetInset, y + rivetInset],
+      [x + rivetInset, y + h - rivetInset],
+      [x + w - rivetInset, y + h - rivetInset]
+    ];
+    for (const [rx, ry] of pts) {
+      ctx.beginPath();
+      ctx.arc(rx, ry + 0.5, rr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(rx, ry, rr * 0.86, 0, Math.PI * 2);
+      ctx.fillStyle = tone === 'brass' ? '#fde68a' : '#cbd5e1';
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+export function drawBrassPin(ctx, x, y, r = 5, tone = 'brass') {
+  if (!finite(x, y, r) || r <= 0.5) return;
+  const palettes = {
+    brass: ['#fef9c3', '#f59e0b', '#78350f'],
+    steel: ['#f8fafc', '#94a3b8', '#334155'],
+    copper: ['#ffedd5', '#ea580c', '#7c2d12'],
+    red: ['#fecaca', '#ef4444', '#7f1d1d'],
+    black: ['#94a3b8', '#334155', '#020617'],
+    cyan: ['#cffafe', '#06b6d4', '#164e63'],
+    emerald: ['#d1fae5', '#10b981', '#064e3b']
+  };
+  const [hi, mid, lo] = palettes[tone] || palettes.brass;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y + Math.max(1, r * 0.22), r * 1.08, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.34)';
+  ctx.fill();
+
+  const g = ctx.createRadialGradient(x - r * 0.32, y - r * 0.32, r * 0.08, x, y, r);
+  g.addColorStop(0, hi);
+  g.addColorStop(0.55, mid);
+  g.addColorStop(1, lo);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+  ctx.lineWidth = Math.max(0.8, r * 0.16);
+  ctx.stroke();
+
+  if (r >= 3.6) {
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.42, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawStatusLED(ctx, x, y, r = 4.2, color = '#22c55e', on = true, dark = true) {
+  if (!finite(x, y, r) || r <= 0.5) return;
+  ctx.save();
+  if (on) {
+    const halo = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 3.1);
+    halo.addColorStop(0, rgbaFromHex(color, dark ? 0.58 : 0.38));
+    halo.addColorStop(0.55, rgbaFromHex(color, dark ? 0.18 : 0.11));
+    halo.addColorStop(1, rgbaFromHex(color, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 3.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, r + 1.35, 0, Math.PI * 2);
+  ctx.fillStyle = dark ? '#334155' : '#64748b';
+  ctx.fill();
+
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.34, r * 0.1, x, y, r);
+  if (on) {
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.32, mixHex(color, [255, 255, 255], 0.35));
+    g.addColorStop(0.75, color);
+    g.addColorStop(1, mixHex(color, [2, 6, 23], 0.55));
+  } else {
+    g.addColorStop(0, mixHex(color, [148, 163, 184], 0.55));
+    g.addColorStop(0.6, mixHex(color, [15, 23, 42], 0.72));
+    g.addColorStop(1, '#0f172a');
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawShadedSphere(ctx, x, y, r, baseHex = '#38bdf8', opts = {}) {
+  if (!finite(x, y, r) || r <= 0.4) return;
+  const { glow = 0, rim = true, stroke = null, specular = 0.72 } = opts;
+  ctx.save();
+  if (glow > 0) {
+    const gr = r * (1.8 + glow * 1.1);
+    const hg = ctx.createRadialGradient(x, y, r * 0.25, x, y, gr);
+    hg.addColorStop(0, rgbaFromHex(baseHex, clamp(0.42 * glow, 0, 0.72)));
+    hg.addColorStop(0.6, rgbaFromHex(baseHex, clamp(0.14 * glow, 0, 0.35)));
+    hg.addColorStop(1, rgbaFromHex(baseHex, 0));
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.arc(x, y, gr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const g = ctx.createRadialGradient(
+    x - r * 0.34,
+    y - r * 0.36,
+    r * 0.08,
+    x,
+    y,
+    r
+  );
+  g.addColorStop(0, mixHex(baseHex, [255, 255, 255], 0.68));
+  g.addColorStop(0.34, baseHex);
+  g.addColorStop(0.82, mixHex(baseHex, [8, 15, 32], 0.48));
+  g.addColorStop(1, rim ? mixHex(baseHex, [203, 213, 225], 0.14) : mixHex(baseHex, [2, 6, 23], 0.68));
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = Math.max(0.8, r * 0.08);
+    ctx.stroke();
+  }
+  if (specular > 0 && r >= 4) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${clamp(specular, 0, 1)})`;
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.32, y - r * 0.36, r * 0.24, r * 0.14, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function drawDigitalMeter(ctx, x, y, w, h, opts = {}) {
+  if (!finite(x, y, w, h) || w < 24 || h < 20) return;
+  const {
+    title = '',
+    value = '0.0',
+    unit = '',
+    sub = '',
+    accent = PALETTE.emerald,
+    dark = true,
+    ledOn = true,
+    jacks = false,
+    radius = 9
+  } = opts;
+  ctx.save();
+  // Elevation shadow
+  rrect(ctx, x, y + 3.5, w, h, radius);
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.46)' : 'rgba(15, 23, 42, 0.22)';
+  ctx.fill();
+
+  // Outer anodized bezel
+  const body = ctx.createLinearGradient(x, y, x, y + h);
+  if (dark) {
+    body.addColorStop(0, '#334155');
+    body.addColorStop(0.18, '#1e293b');
+    body.addColorStop(1, '#0f172a');
+  } else {
+    body.addColorStop(0, '#f8fafc');
+    body.addColorStop(0.18, '#e2e8f0');
+    body.addColorStop(1, '#cbd5e1');
+  }
+  rrect(ctx, x, y, w, h, radius);
+  ctx.fillStyle = body;
+  ctx.fill();
+  ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.38)' : 'rgba(51, 65, 85, 0.34)';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  // Top specular hairline
+  ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y + 1.2);
+  ctx.lineTo(x + w - radius, y + 1.2);
+  ctx.stroke();
+
+  const headerH = title ? clamp(h * 0.26, 14, 20) : 5;
+  if (title) {
+    ctx.font = `700 ${clamp(h * 0.15, 9.8, 11.2)}px "Outfit", system-ui, sans-serif`;
+    ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    drawRichCtxText(ctx, title, x + 9, y + headerH * 0.55, Math.max(20, w - 28));
+    drawStatusLED(ctx, x + w - 11, y + headerH * 0.55, 2.7, accent, ledOn, dark);
+  }
+
+  // Recessed dark LCD display
+  const padX = 7;
+  const footH = jacks ? 13 : (sub ? clamp(h * 0.22, 13, 18) : 7);
+  const lcdX = x + padX;
+  const lcdY = y + headerH + 1;
+  const lcdW = Math.max(12, w - padX * 2);
+  const lcdH = Math.max(14, h - headerH - footH - 2);
+  const lcdGrad = ctx.createLinearGradient(lcdX, lcdY, lcdX, lcdY + lcdH);
+  lcdGrad.addColorStop(0, '#040914');
+  lcdGrad.addColorStop(0.5, '#091426');
+  lcdGrad.addColorStop(1, '#0d1b30');
+  rrect(ctx, lcdX, lcdY, lcdW, lcdH, 5);
+  ctx.fillStyle = lcdGrad;
+  ctx.fill();
+  ctx.strokeStyle = rgbaFromHex(accent, 0.36, 'rgba(56, 189, 248, 0.35)');
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Diagonal subtle LCD glass gloss
+  ctx.save();
+  rrect(ctx, lcdX + 0.5, lcdY + 0.5, lcdW - 1, lcdH - 1, 4.5);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+  ctx.beginPath();
+  ctx.moveTo(lcdX, lcdY);
+  ctx.lineTo(lcdX + lcdW * 0.62, lcdY);
+  ctx.lineTo(lcdX + lcdW * 0.34, lcdY + lcdH);
+  ctx.lineTo(lcdX, lcdY + lcdH);
+  ctx.closePath();
+  ctx.fill();
+
+  const text = unit ? `${value} ${unit}` : String(value);
+  const baseFont = clamp(lcdH * 0.52, 10, 17.5);
+  const lcdFamily = '"JetBrains Mono", ui-monospace, monospace';
+  ctx.font = `800 ${baseFont}px ${lcdFamily}`;
+  const tw = measureRichText(ctx, text, baseFont, '800', lcdFamily).width;
+  const fitFont = tw > lcdW - 10 ? Math.max(8.5, baseFont * ((lcdW - 10) / tw)) : baseFont;
+  ctx.font = `800 ${fitFont}px ${lcdFamily}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = rgbaFromHex(accent, 0.34, 'rgba(56, 189, 248, 0.34)');
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 0.8;
+  ctx.fillStyle = mixHex(accent, [255, 255, 255], 0.22);
+  drawRichCtxText(ctx, text, lcdX + lcdW * 0.5, lcdY + lcdH * 0.52, Math.max(16, lcdW - 8));
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.restore();
+
+  if (jacks) {
+    const jy = y + h - 6.8;
+    drawBrassPin(ctx, x + w * 0.32, jy, 3.6, 'red');
+    drawBrassPin(ctx, x + w * 0.68, jy, 3.6, 'black');
+  } else if (sub) {
+    ctx.font = `600 ${clamp(h * 0.145, 9.8, 10.6)}px "JetBrains Mono", ui-monospace, monospace`;
+    ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    drawRichCtxText(ctx, sub, x + w * 0.5, y + h - footH * 0.5, Math.max(16, w - 12));
+  }
+  ctx.restore();
+}
+
+export function drawWoodBox(ctx, x, y, w, h, opts = {}) {
+  if (!finite(x, y, w, h) || w <= 2 || h <= 2) return;
+  const { tone = 'spruce', radius = 6, grains = 10, cleats = true, shadow = 4 } = opts;
+  const tones = {
+    spruce: ['#d6a468', '#be874b', '#9a6532', '#73471f'],
+    walnut: ['#8b5a34', '#6f4525', '#543219', '#3b210f'],
+    oak: ['#c8985f', '#ac7c46', '#8b5f31', '#694420']
+  };
+  const [c0, c1, c2, c3] = tones[tone] || tones.spruce;
+  ctx.save();
+  if (shadow > 0) {
+    rrect(ctx, x + 1, y + shadow, w, h, radius);
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.30)';
+    ctx.fill();
+  }
+  const g = ctx.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, c0);
+  g.addColorStop(0.28, c1);
+  g.addColorStop(0.76, c2);
+  g.addColorStop(1, c3);
+  rrect(ctx, x, y, w, h, radius);
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  ctx.save();
+  ctx.clip();
+  // Top deck bevel lip
+  ctx.fillStyle = 'rgba(255, 245, 224, 0.24)';
+  ctx.fillRect(x, y, w, Math.max(2, Math.min(5, h * 0.12)));
+  ctx.fillStyle = 'rgba(28, 12, 3, 0.22)';
+  ctx.fillRect(x, y + h - Math.max(2, Math.min(5, h * 0.14)), w, Math.max(2, Math.min(5, h * 0.14)));
+
+  // Deterministic subtle woodgrain fibers
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= grains; i++) {
+    const gy = y + (h * i) / (grains + 1);
+    const amp = 1.1 + ((i * 7) % 3) * 0.7;
+    const freq = 0.018 + ((i * 3) % 4) * 0.004;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(59, 28, 8, 0.16)' : 'rgba(254, 243, 199, 0.09)';
+    ctx.beginPath();
+    const steps = 14;
+    for (let s = 0; s <= steps; s++) {
+      const gx = x + (w * s) / steps;
+      const off = Math.sin(gx * freq + i * 1.4) * amp;
+      if (s === 0) ctx.moveTo(gx, gy + off);
+      else ctx.lineTo(gx, gy + off);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  rrect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, Math.max(0, radius - 0.5));
+  ctx.strokeStyle = 'rgba(42, 20, 6, 0.58)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  if (cleats && w > 40 && h > 22) {
+    const cs = 7;
+    ctx.fillStyle = 'rgba(217, 119, 6, 0.65)';
+    ctx.fillRect(x + 2, y + 2, cs, 2.5);
+    ctx.fillRect(x + w - cs - 2, y + 2, cs, 2.5);
+    ctx.fillRect(x + 2, y + h - 4.5, cs, 2.5);
+    ctx.fillRect(x + w - cs - 2, y + h - 4.5, cs, 2.5);
+  }
+  ctx.restore();
+}
+
+export function drawOpticalRail(ctx, x1, x2, y, h = 16, dark = true, ticks = 30) {
+  const left = Math.min(x1, x2);
+  const w = Math.abs(x2 - x1);
+  if (!finite(left, y, w, h) || w < 12) return;
+  ctx.save();
+  // Leveling feet
+  const footW = clamp(w * 0.045, 10, 22);
+  drawContactShadow(ctx, left + footW * 1.1, y + h + 5, footW * 1.0, 3.5, 0.30);
+  drawContactShadow(ctx, left + w - footW * 1.1, y + h + 5, footW * 1.0, 3.5, 0.30);
+  drawMetalRect(ctx, left + footW * 0.6, y + h - 1, footW, 6, { tone: 'dark', radius: 2, sheen: false });
+  drawMetalRect(ctx, left + w - footW * 1.6, y + h - 1, footW, 6, { tone: 'dark', radius: 2, sheen: false });
+
+  // Main extruded aluminum rail beam
+  drawMetalRect(ctx, left, y, w, h, { tone: dark ? 'dark' : 'anodized', radius: 3, shadow: 3 });
+  // Satin anodized upper track strip
+  drawMetalRect(ctx, left + 2, y + 1, w - 4, Math.max(2.5, h * 0.24), {
+    tone: 'steel',
+    radius: 1.5,
+    bevel: false
+  });
+
+  // Etched scale graduations
+  const n = Math.max(6, Math.round(ticks));
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.56)';
+  for (let i = 1; i < n; i++) {
+    const tx = left + 8 + ((w - 16) * i) / n;
+    const major = i % 5 === 0;
+    ctx.lineWidth = major ? 1.1 : 0.7;
+    ctx.beginPath();
+    ctx.moveTo(tx, y + h * 0.42);
+    ctx.lineTo(tx, y + h * (major ? 0.90 : 0.68));
+    ctx.stroke();
+  }
+  // End bumper caps
+  drawMetalRect(ctx, left - 2, y - 2, 6, h + 4, { tone: 'steel', dir: 'h', radius: 2 });
+  drawMetalRect(ctx, left + w - 4, y - 2, 6, h + 4, { tone: 'steel', dir: 'h', radius: 2 });
+  ctx.restore();
+}
+
+export function drawGlassSlab(ctx, x, y, w, h, opts = {}) {
+  if (!finite(x, y, w, h) || w < 2 || h < 2) return;
+  const { tint = '#38bdf8', radius = 4, dark = true, opacity = 1, streaks = true } = opts;
+  ctx.save();
+  // Subtle underside grounding cast
+  rrect(ctx, x + 2, y + 3, w, h, radius);
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.26)' : 'rgba(15, 23, 42, 0.12)';
+  ctx.fill();
+
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, rgbaFromHex(tint, (dark ? 0.28 : 0.30) * opacity));
+  g.addColorStop(0.38, rgbaFromHex(tint, (dark ? 0.13 : 0.16) * opacity));
+  g.addColorStop(0.72, rgbaFromHex(tint, (dark ? 0.22 : 0.24) * opacity));
+  g.addColorStop(1, rgbaFromHex(tint, (dark ? 0.34 : 0.36) * opacity));
+  rrect(ctx, x, y, w, h, radius);
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  if (streaks && w > 12 && h > 16) {
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = `rgba(255, 255, 255, ${(dark ? 0.14 : 0.32) * opacity})`;
+    const s1 = w * 0.14;
+    ctx.beginPath();
+    ctx.moveTo(x + s1, y);
+    ctx.lineTo(x + s1 + Math.max(5, w * 0.14), y);
+    ctx.lineTo(x + s1 - h * 0.18 + Math.max(5, w * 0.14), y + h);
+    ctx.lineTo(x + s1 - h * 0.18, y + h);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(255, 255, 255, ${(dark ? 0.08 : 0.20) * opacity})`;
+    const s2 = w * 0.56;
+    ctx.beginPath();
+    ctx.moveTo(x + s2, y);
+    ctx.lineTo(x + s2 + Math.max(3, w * 0.06), y);
+    ctx.lineTo(x + s2 - h * 0.18 + Math.max(3, w * 0.06), y + h);
+    ctx.lineTo(x + s2 - h * 0.18, y + h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner bright top & left refraction bevel
+    ctx.strokeStyle = `rgba(224, 242, 254, ${(dark ? 0.42 : 0.72) * opacity})`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x + 1.5, y + h - 2);
+    ctx.lineTo(x + 1.5, y + 1.5);
+    ctx.lineTo(x + w - 2, y + 1.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  rrect(ctx, x, y, w, h, radius);
+  ctx.strokeStyle = rgbaFromHex(tint, dark ? 0.78 : 0.85);
+  ctx.lineWidth = 1.65;
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawPill(ctx, x, y, text, color, dark, opts = {}) {
+  const { fontSize = 11.2, padX = 11, height = 24, mono = false, align = 'center', dot = false } = opts;
+  if (!finite(x, y)) return;
+  ctx.save();
+  const pillFamily = mono ? '"JetBrains Mono", ui-monospace, monospace' : '"Outfit", system-ui, sans-serif';
+  ctx.font = `700 ${fontSize}px ${pillFamily}`;
+  const tw = measureRichText(ctx, text, fontSize, '700', pillFamily).width;
+  const dotPad = dot ? 10 : 0;
+  const w = tw + padX * 2 + dotPad;
+  const left = align === 'left' ? x : align === 'right' ? x - w : x - w * 0.5;
+  const top = y - height * 0.5;
+  const rad = height * 0.5;
+
+  // Soft elevation shadow
+  rrect(ctx, left, top + 2, w, height, rad);
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.42)' : 'rgba(15, 23, 42, 0.13)';
+  ctx.fill();
+
+  const bg = ctx.createLinearGradient(left, top, left, top + height);
+  if (dark) {
+    bg.addColorStop(0, 'rgba(30, 41, 59, 0.94)');
+    bg.addColorStop(1, 'rgba(15, 23, 42, 0.94)');
+  } else {
+    bg.addColorStop(0, 'rgba(255, 255, 255, 0.97)');
+    bg.addColorStop(1, 'rgba(241, 245, 249, 0.96)');
+  }
+  rrect(ctx, left, top, w, height, rad);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = dark ? rgbaFromHex(color, 0.86, color) : color;
+  ctx.lineWidth = 1.45;
+  ctx.stroke();
+
+  // Delicate upper inner highlight
+  ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.92)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(left + rad * 0.85, top + 1.3);
+  ctx.lineTo(left + w - rad * 0.85, top + 1.3);
+  ctx.stroke();
+
+  if (dot) {
+    drawStatusLED(ctx, left + padX + 2, y, 2.8, color, true, dark);
+  }
+
+  ctx.fillStyle = toneColor(color, dark);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  drawRichCtxText(ctx, text, left + w * 0.5 + dotPad * 0.45, y + 0.5);
+  ctx.restore();
+}
+
+export function drawCard(ctx, x, y, w, h, dark, opts = {}) {
+  if (!finite(x, y, w, h) || w <= 0 || h <= 0) return;
+  const { radius = 10, border = null, fill = null, title = null, accent = null } = opts;
+  ctx.save();
+  // Elevation shadow
+  rrect(ctx, x, y + 3, w, h, radius);
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.40)' : 'rgba(15, 23, 42, 0.11)';
+  ctx.fill();
+
+  rrect(ctx, x, y, w, h, radius);
+  if (fill) {
+    ctx.fillStyle = fill;
+  } else {
+    const bg = ctx.createLinearGradient(x, y, x, y + h);
+    if (dark) {
+      bg.addColorStop(0, 'rgba(22, 33, 54, 0.88)');
+      bg.addColorStop(1, 'rgba(11, 18, 34, 0.88)');
+    } else {
+      bg.addColorStop(0, 'rgba(255, 255, 255, 0.94)');
+      bg.addColorStop(1, 'rgba(241, 245, 249, 0.92)');
+    }
+    ctx.fillStyle = bg;
+  }
+  ctx.fill();
+
+  // Top hairline specular edge
+  if (w > radius * 2.2) {
+    ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.11)' : 'rgba(255, 255, 255, 0.90)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y + 1.1);
+    ctx.lineTo(x + w - radius, y + 1.1);
+    ctx.stroke();
+  }
+
+  if (accent && h > 16) {
+    ctx.save();
+    rrect(ctx, x, y, w, h, radius);
+    ctx.clip();
+    ctx.fillStyle = accent;
+    ctx.fillRect(x, y, w, 2.6);
+    ctx.restore();
+  }
+
+  if (title && h > 24) {
+    ctx.font = '700 10.5px "Outfit", system-ui, sans-serif';
+    ctx.fillStyle = accent ? toneColor(accent, dark) : (dark ? '#cbd5e1' : '#334155');
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    drawRichCtxText(ctx, title, x + 11, y + (accent ? 7.5 : 7), Math.max(16, w - 22));
+  }
+
+  rrect(ctx, x, y, w, h, radius);
+  ctx.strokeStyle = border || (dark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 23, 42, 0.16)');
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawWirePath(lab, pts, color = null, width = 2.8) {
+  if (!Array.isArray(pts) || pts.length < 2) return;
+  const ctx = lab.ctx;
+  const dark = lab.isDark;
+  const screenPts = pts.map(([wx, wy]) => lab.toScreen(wx, wy)).filter((p) => finite(p.x, p.y));
+  if (screenPts.length < 2) return;
+  const main = color || (dark ? '#cbd5e1' : '#334155');
+
+  const trace = (oy = 0) => {
+    ctx.beginPath();
+    for (let i = 0; i < screenPts.length; i++) {
+      const p = screenPts[i];
+      if (i === 0) ctx.moveTo(p.x, p.y + oy);
+      else ctx.lineTo(p.x, p.y + oy);
+    }
+  };
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  // Lift shadow
+  trace(1.8);
+  ctx.strokeStyle = dark ? 'rgba(2, 6, 23, 0.45)' : 'rgba(15, 23, 42, 0.18)';
+  ctx.lineWidth = width + 1.8;
+  ctx.stroke();
+
+  // Outer insulation outline
+  trace(0);
+  ctx.strokeStyle = dark ? 'rgba(2, 6, 23, 0.72)' : 'rgba(15, 23, 42, 0.42)';
+  ctx.lineWidth = width + 1.3;
+  ctx.stroke();
+
+  // Main jacket
+  trace(0);
+  ctx.strokeStyle = main;
+  ctx.lineWidth = width;
+  ctx.stroke();
+
+  // Inner specular glint
+  trace(-0.4);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.lineWidth = Math.max(0.75, width * 0.28);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawResistorSymbol(lab, x1, y1, x2, y2, label, opts = {}) {
+  const { color = PALETTE.amber, peaks = 6, ampPx = 7.8, labelSide = 1, tempFrac = 0 } = opts;
+  const ctx = lab.ctx;
+  const dark = lab.isDark;
+  const p1 = lab.toScreen(x1, y1);
+  const p2 = lab.toScreen(x2, y2);
+  if (!finite(p1.x, p1.y, p2.x, p2.y)) return;
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 6) return;
+  const ang = Math.atan2(dy, dx);
+  const bodyLen = Math.min(len * 0.64, 70);
+  const bodyH = (ampPx + 2.4) * 2;
+  const lead = (len - bodyLen) * 0.5;
+  const capW = Math.min(9.5, bodyLen * 0.17);
+
+  ctx.save();
+  ctx.translate(p1.x, p1.y);
+  ctx.rotate(ang);
+
+  if (tempFrac > 0.04) {
+    const t = clamp(tempFrac, 0, 1);
+    const hg = ctx.createRadialGradient(len * 0.5, 0, bodyH * 0.2, len * 0.5, 0, bodyLen * 0.72);
+    hg.addColorStop(0, `rgba(249, 115, 22, ${0.44 * t})`);
+    hg.addColorStop(0.55, `rgba(239, 68, 68, ${0.18 * t})`);
+    hg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.arc(len * 0.5, 0, bodyLen * 0.72, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Metallic leads with shadow and specular sheen
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = dark ? 'rgba(2, 6, 23, 0.45)' : 'rgba(15, 23, 42, 0.18)';
+  ctx.lineWidth = 4.2;
+  ctx.beginPath();
+  ctx.moveTo(0, 1.4);
+  ctx.lineTo(lead, 1.4);
+  ctx.moveTo(lead + bodyLen, 1.4);
+  ctx.lineTo(len, 1.4);
+  ctx.stroke();
+
+  ctx.strokeStyle = dark ? '#cbd5e1' : '#475569';
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(lead, 0);
+  ctx.moveTo(lead + bodyLen, 0);
+  ctx.lineTo(len, 0);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(1, -0.6);
+  ctx.lineTo(lead, -0.6);
+  ctx.moveTo(lead + bodyLen, -0.6);
+  ctx.lineTo(len - 1, -0.6);
+  ctx.stroke();
+
+  // Underside contact shadow
+  rrect(ctx, lead, -bodyH * 0.5 + 2.6, bodyLen, bodyH, 5.5);
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.48)' : 'rgba(15, 23, 42, 0.22)';
+  ctx.fill();
+
+  // Cylindrical shaded ceramic body
+  const bg = ctx.createLinearGradient(0, -bodyH * 0.5, 0, bodyH * 0.5);
+  if (dark) {
+    bg.addColorStop(0, '#475569');
+    bg.addColorStop(0.26, '#334155');
+    bg.addColorStop(0.66, '#1e293b');
+    bg.addColorStop(1, '#0f172a');
+  } else {
+    bg.addColorStop(0, '#fffbeb');
+    bg.addColorStop(0.28, '#fef3c7');
+    bg.addColorStop(0.72, '#e7cfa1');
+    bg.addColorStop(1, '#b69560');
+  }
+  rrect(ctx, lead, -bodyH * 0.5, bodyLen, bodyH, 5.5);
+  ctx.fillStyle = bg;
+  ctx.fill();
+
+  // Machined metallic end-caps clipped cleanly
+  ctx.save();
+  ctx.clip();
+  const capG = ctx.createLinearGradient(0, -bodyH * 0.5, 0, bodyH * 0.5);
+  capG.addColorStop(0, '#f1f5f9');
+  capG.addColorStop(0.32, '#94a3b8');
+  capG.addColorStop(0.8, '#475569');
+  capG.addColorStop(1, '#cbd5e1');
+  ctx.fillStyle = capG;
+  ctx.fillRect(lead, -bodyH * 0.5, capW, bodyH);
+  ctx.fillRect(lead + bodyLen - capW, -bodyH * 0.5, capW, bodyH);
+
+  // Subtle accent color collar strips inside end caps
+  ctx.fillStyle = rgbaFromHex(color, 0.72, color);
+  ctx.fillRect(lead + capW, -bodyH * 0.5, 2.8, bodyH);
+  ctx.fillRect(lead + bodyLen - capW - 2.8, -bodyH * 0.5, 2.8, bodyH);
+
+  // Inner ceramic zigzag trace
+  const innerL = lead + capW + 4.5;
+  const innerW = Math.max(8, bodyLen - (capW + 4.5) * 2);
+  const seg = innerW / (peaks + 1);
+  ctx.strokeStyle = toneColor(color, dark);
+  ctx.lineWidth = 1.65;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(innerL, 0);
+  for (let i = 1; i <= peaks; i++) {
+    ctx.lineTo(innerL + seg * i, i % 2 === 1 ? -ampPx * 0.54 : ampPx * 0.54);
+  }
+  ctx.lineTo(innerL + innerW, 0);
+  ctx.stroke();
+
+  // Cylindrical specular sheen strip across whole resistor
+  ctx.fillStyle = dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.42)';
+  ctx.fillRect(lead, -bodyH * 0.38, bodyLen, bodyH * 0.22);
+  ctx.restore();
+
+  // Crisp perimeter border
+  rrect(ctx, lead, -bodyH * 0.5, bodyLen, bodyH, 5.5);
+  ctx.strokeStyle = dark ? rgbaFromHex(color, 0.88, color) : mixHex(color, [15, 23, 42], 0.22);
+  ctx.lineWidth = 1.65;
+  ctx.stroke();
+  ctx.restore();
+
+  if (label) {
+    const mx = (p1.x + p2.x) * 0.5;
+    const my = (p1.y + p2.y) * 0.5;
+    const nx = (-dy / len) * (ampPx + 18.5) * labelSide;
+    const ny = (dx / len) * (ampPx + 18.5) * labelSide;
+    const lx = mx + nx;
+    const ly = my + ny;
+    ctx.save();
+    const resFamily = '"JetBrains Mono", ui-monospace, monospace';
+    ctx.font = `700 10.2px ${resFamily}`;
+    const tw = measureRichText(ctx, label, 10.2, '700', resFamily).width;
+    const pw = tw + 10;
+    const ph = 16.5;
+    rrect(ctx, lx - pw * 0.5, ly - ph * 0.5, pw, ph, 5);
+    ctx.fillStyle = dark ? 'rgba(11, 18, 34, 0.84)' : 'rgba(255, 255, 255, 0.90)';
+    ctx.fill();
+    ctx.strokeStyle = rgbaFromHex(color, dark ? 0.48 : 0.42, 'rgba(148,163,184,0.35)');
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = dark ? '#f1f5f9' : '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    drawRichCtxText(ctx, label, lx, ly + 0.5);
+    ctx.restore();
+  }
+}
+
+export function drawDimBracket(ctx, x1, y1, x2, y2, text, color, dark, offsetPx = 0) {
+  if (!finite(x1, y1, x2, y2)) return;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 2) return;
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+  const ax = x1 + px * offsetPx;
+  const ay = y1 + py * offsetPx;
+  const bx = x2 + px * offsetPx;
+  const by = y2 + py * offsetPx;
+  const tx = px * 5;
+  const ty = py * 5;
+  const strokeCol = toneColor(color, dark);
+
+  ctx.save();
+  // Subtle witness extension guides
+  if (Math.abs(offsetPx) > 6) {
+    const gap = Math.sign(offsetPx) * 3;
+    ctx.save();
+    ctx.setLineDash([2.5, 2.5]);
+    ctx.strokeStyle = rgbaFromHex(color, dark ? 0.36 : 0.42, strokeCol);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x1 + px * gap, y1 + py * gap);
+    ctx.lineTo(ax, ay);
+    ctx.moveTo(x2 + px * gap, y2 + py * gap);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.strokeStyle = strokeCol;
+  ctx.lineWidth = 1.65;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(bx, by);
+  ctx.moveTo(ax - tx, ay - ty);
+  ctx.lineTo(ax + tx, ay + ty);
+  ctx.moveTo(bx - tx, by - ty);
+  ctx.lineTo(bx + tx, by + ty);
+  ctx.stroke();
+
+  if (len > 20) {
+    const ah = 4.6;
+    const aw = 2.4;
+    ctx.fillStyle = strokeCol;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(ax + ux * ah + px * aw, ay + uy * ah + py * aw);
+    ctx.lineTo(ax + ux * ah - px * aw, ay + uy * ah - py * aw);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx - ux * ah + px * aw, by - uy * ah + py * aw);
+    ctx.lineTo(bx - ux * ah - px * aw, by - uy * ah - py * aw);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (text) {
+    const mx = (ax + bx) * 0.5 + px * 13 * (offsetPx < 0 ? -1 : 1);
+    const my = (ay + by) * 0.5 + py * 13 * (offsetPx < 0 ? -1 : 1);
+    const dimFamily = '"JetBrains Mono", ui-monospace, monospace';
+    ctx.font = `700 10.2px ${dimFamily}`;
+    const tw = measureRichText(ctx, text, 10.2, '700', dimFamily).width;
+    const pw = tw + 8;
+    const ph = 15.5;
+    rrect(ctx, mx - pw * 0.5, my - ph * 0.5, pw, ph, 4);
+    ctx.fillStyle = dark ? 'rgba(11, 18, 34, 0.84)' : 'rgba(255, 255, 255, 0.90)';
+    ctx.fill();
+    ctx.strokeStyle = rgbaFromHex(color, 0.42, strokeCol);
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.fillStyle = strokeCol;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    drawRichCtxText(ctx, text, mx, my + 0.5);
+  }
+  ctx.restore();
+}
+
+export function drawArrowPx(ctx, x1, y1, x2, y2, color, width = 2.2, head = 7, opts = {}) {
+  if (!finite(x1, y1, x2, y2)) return;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 2) return;
+  const ang = Math.atan2(dy, dx);
+  const sx = x2 - Math.cos(ang) * (head * 0.68);
+  const sy = y2 - Math.sin(ang) * (head * 0.68);
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  if (opts.outline !== false && width >= 2) {
+    ctx.strokeStyle = 'rgba(2, 6, 23, 0.28)';
+    ctx.lineWidth = width + 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(sx, sy);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(sx, sy);
+  ctx.stroke();
+
+  if (width >= 2.6) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+    ctx.lineWidth = Math.max(0.7, width * 0.24);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(sx, sy);
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - Math.cos(ang - 0.42) * head, y2 - Math.sin(ang - 0.42) * head);
+  ctx.lineTo(x2 - Math.cos(ang) * (head * 0.72), y2 - Math.sin(ang) * (head * 0.72));
+  ctx.lineTo(x2 - Math.cos(ang + 0.42) * head, y2 - Math.sin(ang + 0.42) * head);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+export function sampleBounds(fn, xMin, xMax, includeY = [], steps = 60) {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 0; i <= steps; i++) {
+    const x = xMin + ((xMax - xMin) * i) / steps;
+    const y = fn(x);
+    if (Number.isFinite(y)) {
+      if (y < lo) lo = y;
+      if (y > hi) hi = y;
+    }
+  }
+  for (const y of includeY) {
+    if (Number.isFinite(y)) {
+      if (y < lo) lo = y;
+      if (y > hi) hi = y;
+    }
+  }
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return { yMin: 0, yMax: 1 };
+  const span = Math.max(1e-4, hi - lo);
+  const pad = span * 0.14;
+  return { yMin: lo - pad, yMax: hi + pad };
+}
+
+export function safeFrac(val, min, max) {
+  return clamp((val - min) / Math.max(1e-9, max - min), 0, 1);
+}

@@ -10,6 +10,7 @@
  */
 import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawMetalRect, drawPill, drawShadedSphere, drawStatusLED, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
 
 const G = CONST.g || 9.81;
 
@@ -330,273 +331,191 @@ export const GRADE12_EXTRA_SIMS = [
       if (st.history.length > 140) st.history.shift();
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 14.0, 'm', 7.2);
       const ctx = lab.ctx;
-      const gInfo = PLANET_GRAVITY[st.gezegen] || PLANET_GRAVITY.dunya;
-      const ink = lab.isDark ? '#e2e8f0' : '#1e293b';
-      const muted = lab.isDark ? 'rgba(148,163,184,0.45)' : 'rgba(71,85,105,0.38)';
+      const dark = lab.isDark;
+      const pl = PLANET_GRAVITY[st.gezegen] || PLANET_GRAVITY.dunya;
+      const isSpring = st.duzenek === 'yay';
+      const showRef = st.referans === 'acik';
+      const period = isSpring
+        ? 2 * Math.PI * Math.sqrt(Math.max(0.1, st.m) / Math.max(0.5, st.k))
+        : exactPendulumPeriod(st.L, pl.g, (st.theta0 * Math.PI) / 180);
 
-      if (st.duzenek === 'yay') {
-        lab.setView(0, -0.35, 6.2, 'm', 4.6);
-        const railY = 0.72;
-        const wallX = -2.45;
-        const blockW = 0.54;
-        const blockH = 0.52;
-        const massX = st.x;
+      const frame = lab.drawScienceFrame(-6.7, 3.3, 6.7, -3.25, { radius: 14 });
+      const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
+      ctx.save();
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.clip();
 
-        // Horizontal frictionless laboratory bench & optical track flush with block bottom
-        const trackY = railY - blockH * 0.5;
-        lab.drawLabBench(trackY, -2.75, 2.75, { thickness: 0.24, ticks: true });
+      drawAtmosphere(
+        ctx, fx, fy, fw, fh,
+        dark ? '#050b16' : '#f1f5f9',
+        dark ? '#0c1527' : '#f8fafc',
+        dark ? '#030712' : '#e2e8f0',
+        0.58
+      );
 
-        ctx.save();
-        // Anchor wall on left with machined steel face
-        const pWallTop = lab.toScreen(wallX, railY + 0.62);
-        const pWallBot = lab.toScreen(wallX, trackY);
-        ctx.fillStyle = lab.isDark ? '#334155' : '#94a3b8';
-        ctx.fillRect(pWallTop.x - 14, pWallTop.y, 14, pWallBot.y - pWallTop.y);
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(pWallTop.x, pWallTop.y);
-        ctx.lineTo(pWallBot.x, pWallBot.y);
-        ctx.stroke();
+      // Oscillator anchor position left-of-center; reference circle optional alongside; oscilloscope below-right
+      const oscXW = showRef ? -2.95 : -1.55;
+      let bobPx = { x: fx + fw * 0.25, y: fy + fh * 0.5 };
+      let refAng = Number(st.phase) || 0;
 
-        // Equilibrium dashed line
-        const pEqTop = lab.toScreen(0, railY + 0.68);
-        const pEqBot = lab.toScreen(0, st.referans === 'acik' ? -2.25 : railY - 0.7);
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = muted;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(pEqTop.x, pEqTop.y);
-        ctx.lineTo(pEqBot.x, pEqBot.y);
-        ctx.stroke();
+      if (isSpring) {
+        // Grounded vertical spring rig suspended from bolted ceiling gantry beam
+        lab.drawLabBench(-2.58, -6.7, 0.25, { thickness: 0.36 });
+        const cL = lab.toScreen(oscXW - 1.35, 2.75);
+        const cR = lab.toScreen(oscXW + 1.35, 2.38);
+        drawMetalRect(ctx, cL.x, cL.y, cR.x - cL.x, cR.y - cL.y, { tone: 'steel', radius: 4, rivets: true, bevel: true, shadow: 3 });
+        const eqYW = 0.05;
+        const ampW = clamp(st.A * 1.15, 0.45, 1.55);
+        const normX = st.A > 1e-4 ? clamp((Number(st.x) || 0) / st.A, -1.1, 1.1) : 0;
+        const bobYW = eqYW + normX * ampW;
+
+        const pEq = lab.toScreen(oscXW, eqYW);
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = dark ? 'rgba(148,163,184,0.42)' : 'rgba(51,65,85,0.38)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(pEq.x - 52, pEq.y); ctx.lineTo(pEq.x + 56, pEq.y); ctx.stroke();
         ctx.setLineDash([]);
 
-        // Amplitude markers (-A, +A)
-        [-st.A, st.A].forEach((ax) => {
-          const pA = lab.toScreen(ax, trackY);
-          ctx.strokeStyle = PALETTE.amber;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(pA.x, pA.y - 6);
-          ctx.lineTo(pA.x, pA.y + 12);
-          ctx.stroke();
-        });
+        lab.drawSpring(oscXW, 2.38, oscXW, bobYW + 0.28, 12, 0.34, PALETTE.cyan);
+        drawBrassPin(ctx, lab.toScreen(oscXW, 2.38).x, cR.y, 4.8, 'brass');
 
-        // Photorealistic 3D helical spring from wall to mass block left edge
-        lab.drawSpring(wallX, railY, massX - blockW * 0.5, railY, 12, 0.30);
+        bobPx = lab.toScreen(oscXW, bobYW);
+        const benchY = lab.toScreen(0, -2.58).y;
+        const mw = clamp(44 + st.m * 4.5, 46, 68);
+        drawContactShadow(ctx, bobPx.x, benchY + 2, mw * 0.56, 5, clamp(0.38 - (benchY - bobPx.y) * 0.0014, 0.1, 0.38));
+        drawMetalRect(ctx, bobPx.x - mw * 0.5, bobPx.y - 20, mw, 40, { tone: 'brass', dir: 'h', radius: 6, bevel: true, shadow: 4 });
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#fef3c7';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${fmt(st.m, 1)} kg`, bobPx.x, bobPx.y + 4);
 
-        // Photorealistic machined metallic mass block
-        lab.drawBlock(massX, railY, blockW, blockH, {
-          color: '#2563eb',
-          label: `${fmt(st.m, 1)} kg`
-        });
+        if (lab.showVectors !== false) {
+          const vPx = clamp((-(Number(st.v) || 0)) * 12, -54, 54);
+          const aPx = clamp(normX * 48, -48, 48);
+          if (Math.abs(vPx) > 4) drawArrowPx(ctx, bobPx.x - mw * 0.5 - 12, bobPx.y, bobPx.x - mw * 0.5 - 12, bobPx.y + vPx, PALETTE.emerald, 2.8, 7.5, { outline: true });
+          if (Math.abs(aPx) > 4) drawArrowPx(ctx, bobPx.x + mw * 0.5 + 12, bobPx.y, bobPx.x + mw * 0.5 + 12, bobPx.y + aPx, PALETTE.red, 2.8, 7.5, { outline: true });
+        }
 
-        // Reference circle projection directly beneath
-        if (st.referans === 'acik') {
-          const pMass = lab.toScreen(massX, railY);
-          const bh = blockH * lab.scale;
-          const cy = -1.12;
-          const pC = lab.toScreen(0, cy);
-          const rPx = st.A * lab.scale;
-          ctx.strokeStyle = lab.isDark ? 'rgba(6,182,212,0.55)' : 'rgba(8,145,178,0.55)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(pC.x, pC.y, rPx, 0, Math.PI * 2);
-          ctx.stroke();
-
-          // Crosshair inside reference circle
-          ctx.strokeStyle = muted;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(pC.x - rPx - 8, pC.y);
-          ctx.lineTo(pC.x + rPx + 8, pC.y);
-          ctx.stroke();
-
-          // Rotating reference particle
-          const rx = st.A * Math.cos(st.phase);
-          const ry = cy + st.A * Math.sin(st.phase);
-          const pRef = lab.toScreen(rx, ry);
-
-          // Radius arm
-          ctx.strokeStyle = PALETTE.cyan;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(pC.x, pC.y);
-          ctx.lineTo(pRef.x, pRef.y);
-          ctx.stroke();
-
-          // Vertical projection line to oscillating mass
-          ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = PALETTE.cyan;
+        if (showRef) {
+          const rcPx = lab.toScreen(0.55, eqYW);
+          const rPx = Math.abs(lab.toScreen(0.55, eqYW + ampW).y - rcPx.y);
+          ctx.fillStyle = rgbaFromHex(PALETTE.violet, dark ? 0.08 : 0.06);
+          ctx.strokeStyle = rgbaFromHex(PALETTE.violet, 0.55);
           ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(pRef.x, pRef.y);
-          ctx.lineTo(pMass.x, pMass.y + bh * 0.5);
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(rcPx.x, rcPx.y, Math.max(12, rPx), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const phX = rcPx.x + Math.sin(refAng) * rPx;
+          const phY = rcPx.y - Math.cos(refAng) * rPx;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = rgbaFromHex(PALETTE.amber, 0.72);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(bobPx.x + mw * 0.5, bobPx.y); ctx.lineTo(phX, phY); ctx.stroke();
           ctx.setLineDash([]);
-
-          lab.drawMechanicsBody(rx, ry, 0.12, { color: PALETTE.cyan, minPx: 7 });
+          drawArrowPx(ctx, rcPx.x, rcPx.y, phX, phY, PALETTE.violet, 2.2, 6.5);
+          drawBrassPin(ctx, rcPx.x, rcPx.y, 3.6, 'steel');
+          drawShadedSphere(ctx, phX, phY, 7.2, PALETTE.amber, { glow: 0.6 });
         }
-
-        // Vectors
-        if (lab.showVectors) {
-          const vMax = Math.max(0.5, st.A * Math.sqrt(st.k / st.m));
-          const vLen = (st.v / vMax) * 1.1;
-          if (Math.abs(vLen) > 0.06) {
-            lab.drawVector(massX, railY + 0.36, vLen, 0, { color: PALETTE.emerald, label: 'v' });
-          }
-          const fMax = Math.max(1, st.k * st.A);
-          const fVal = -st.k * st.x;
-          const fLen = (fVal / fMax) * 1.1;
-          if (Math.abs(fLen) > 0.06) {
-            lab.drawVector(massX, railY - 0.02, fLen, 0, { color: PALETTE.red, label: 'F_gc' });
-          }
-        }
-
-        const T = 2 * Math.PI * Math.sqrt(st.m / st.k);
-        lab.queueLabel(
-          `Yay Sarkacı (${gInfo.label}) · Periyot: ${fmt(T, 2)} s · Uzanım: ${fmt(st.x, 2)} m`,
-          0,
-          1.72,
-          { color: lab.isDark ? '#cbd5e1' : '#334155' }
-        );
-        ctx.restore();
       } else {
-        // Simple pendulum mode
-        const thMax = (st.theta0 * Math.PI) / 180;
-        const refRWorld = st.L * Math.sin(thMax);
-        const extraRefSpan = st.referans === 'acik' ? refRWorld * 2 + 0.65 : 0;
-        const span = Math.max(4.6, st.L * 2.25 + extraRefSpan);
-        const viewCy = st.referans === 'acik' ? -st.L * 0.45 - extraRefSpan * 0.28 : -st.L * 0.45;
-        lab.setView(0, viewCy, span * 1.35, 'm', span);
-        const pivotX = 0;
-        const pivotY = st.L * 0.55;
-        const bobX = pivotX + st.L * Math.sin(st.theta);
-        const bobY = pivotY - st.L * Math.cos(st.theta);
-        const pPivot = lab.toScreen(pivotX, pivotY);
-        const pBob = lab.toScreen(bobX, bobY);
-
-        ctx.save();
-        // Steel ceiling support beam
-        lab.drawLabBench(pivotY + 0.16, -0.95, 0.95, { material: 'steel', thickness: 0.16 });
-
-        // Equilibrium vertical dashed line
-        const pEqEnd = lab.toScreen(pivotX, pivotY - st.L - 0.25);
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = muted;
-        ctx.lineWidth = 1.4;
+        // Simple pendulum with bolted pivot beam, translucent brass protractor & glowing spherical bob
+        const piv = lab.toScreen(oscXW, 2.38);
+        drawMetalRect(ctx, piv.x - 66, piv.y - 16, 132, 16, { tone: 'steel', radius: 4, rivets: true, bevel: true });
+        const th0 = (st.theta0 * Math.PI) / 180;
+        const th = Number(st.theta) || 0;
+        const rodPx = clamp(102 + st.L * 54, 118, 212);
+        ctx.fillStyle = rgbaFromHex(PALETTE.amber, 0.14);
         ctx.beginPath();
-        ctx.moveTo(pPivot.x, pPivot.y);
-        ctx.lineTo(pEqEnd.x, pEqEnd.y);
+        ctx.moveTo(piv.x, piv.y);
+        ctx.arc(piv.x, piv.y, 44, Math.PI * 0.5 - th0, Math.PI * 0.5 + th0);
+        ctx.closePath(); ctx.fill();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = dark ? 'rgba(148,163,184,0.36)' : 'rgba(51,65,85,0.32)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(piv.x, piv.y); ctx.lineTo(piv.x, piv.y + rodPx + 14);
+        ctx.arc(piv.x, piv.y, rodPx, Math.PI * 0.5 - th0, Math.PI * 0.5 + th0);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Swept swing arc path
-        const rPx = st.L * lab.scale;
-        ctx.strokeStyle = lab.isDark ? 'rgba(245,158,11,0.32)' : 'rgba(217,119,6,0.28)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(pPivot.x, pPivot.y, rPx, Math.PI * 0.5 - thMax, Math.PI * 0.5 + thMax);
-        ctx.stroke();
+        bobPx = { x: piv.x + Math.sin(th) * rodPx, y: piv.y + Math.cos(th) * rodPx };
+        ctx.strokeStyle = dark ? '#cbd5e1' : '#334155';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(piv.x, piv.y); ctx.lineTo(bobPx.x, bobPx.y); ctx.stroke();
+        drawBrassPin(ctx, piv.x, piv.y, 5.8, 'brass');
+        drawShadedSphere(ctx, bobPx.x, bobPx.y, clamp(13 + st.m * 1.4, 14, 21), '#f59e0b', { glow: 0.45, specular: 0.85 });
 
-        // Angle sector near pivot
-        const sectorR = Math.min(44, rPx * 0.28);
-        ctx.fillStyle = lab.isDark ? 'rgba(6,182,212,0.22)' : 'rgba(6,182,212,0.18)';
-        ctx.beginPath();
-        ctx.moveTo(pPivot.x, pPivot.y);
-        if (st.theta >= 0) {
-          ctx.arc(pPivot.x, pPivot.y, sectorR, Math.PI * 0.5 - st.theta, Math.PI * 0.5);
-        } else {
-          ctx.arc(pPivot.x, pPivot.y, sectorR, Math.PI * 0.5, Math.PI * 0.5 - st.theta);
-        }
-        ctx.closePath();
-        ctx.fill();
-
-        // Pendulum string
-        lab.drawCord(pivotX, pivotY, bobX, bobY, lab.isDark ? '#cbd5e1' : '#334155');
-
-        // Pivot pin
-        ctx.fillStyle = PALETTE.amber;
-        ctx.beginPath();
-        ctx.arc(pPivot.x, pPivot.y, 5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Photorealistic metallic pendulum bob
-        const bobRWorld = clamp(0.16 + st.m * 0.025, 0.18, 0.30);
-        lab.drawMechanicsBody(bobX, bobY, bobRWorld, {
-          color: PALETTE.amber,
-          label: `${fmt(st.m, 1)}`,
-          minPx: 13
-        });
-
-        // Optional reference circle projection below pendulum (true horizontal amplitude L·sin(θ₀))
-        if (st.referans === 'acik') {
-          const refR = Math.max(0.22, refRWorld);
-          const refCx = 0;
-          const refCy = pivotY - st.L - refR - 0.36;
-          const pRefC = lab.toScreen(refCx, refCy);
-          const refRPx = refR * lab.scale;
-          ctx.strokeStyle = lab.isDark ? 'rgba(6,182,212,0.5)' : 'rgba(8,145,178,0.5)';
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.arc(pRefC.x, pRefC.y, refRPx, 0, Math.PI * 2);
-          ctx.stroke();
-
-          // Horizontal axis & rotating radius arm aligned with pendulum horizontal displacement
-          const cosProj = clamp(bobX / Math.max(1e-4, refR), -1, 1);
-          const sinProj = Math.sin(st.phase) >= 0 ? Math.sqrt(Math.max(0, 1 - cosProj * cosProj)) : -Math.sqrt(Math.max(0, 1 - cosProj * cosProj));
-          const rxW = refCx + cosProj * refR;
-          const ryW = refCy + sinProj * refR;
-          const pRef = lab.toScreen(rxW, ryW);
-
-          ctx.strokeStyle = PALETTE.cyan;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(pRefC.x, pRefC.y);
-          ctx.lineTo(pRef.x, pRef.y);
-          ctx.stroke();
-
-          // Dashed vertical projection line from reference particle up to pendulum bob
-          ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = PALETTE.cyan;
+        if (showRef && th0 > 0.04) {
+          const rPx = Math.sin(th0) * rodPx;
+          const rcX = piv.x, rcY = piv.y + rodPx + 36;
+          const ratioT = clamp(th / th0, -1, 1);
+          const angR = Math.acos(ratioT) * ((Number(st.omega) || 0) <= 0 ? 1 : -1);
+          ctx.strokeStyle = rgbaFromHex(PALETTE.violet, 0.52);
           ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(pRef.x, pRef.y);
-          ctx.lineTo(pBob.x, pBob.y);
-          ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(rcX, rcY, Math.max(12, rPx), 18, 0, 0, Math.PI * 2); ctx.stroke();
+          const phX = rcX + Math.cos(angR) * rPx, phY = rcY + Math.sin(angR) * 18;
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = rgbaFromHex(PALETTE.amber, 0.65);
+          ctx.beginPath(); ctx.moveTo(bobPx.x, bobPx.y + 15); ctx.lineTo(phX, phY); ctx.stroke();
           ctx.setLineDash([]);
-
-          lab.drawMechanicsBody(rxW, ryW, 0.09, { color: PALETTE.cyan, minPx: 5.5 });
+          drawShadedSphere(ctx, phX, phY, 5.5, PALETTE.violet, { glow: 0.55 });
         }
-
-        // Tangential velocity & restoring force vectors
-        if (lab.showVectors) {
-          const tx = Math.cos(st.theta);
-          const ty = Math.sin(st.theta);
-          const vTan = st.L * st.omega;
-          const vMax = Math.max(0.5, Math.sqrt(2 * gInfo.g * st.L * (1 - Math.cos(thMax))));
-          const vScale = (vTan / vMax) * (st.L * 0.42);
-          if (Math.abs(vScale) > 0.05) {
-            lab.drawVector(bobX, bobY, tx * vScale, ty * vScale, { color: PALETTE.emerald, label: 'v' });
-          }
-          const fRest = -st.m * gInfo.g * Math.sin(st.theta);
-          const fMax = Math.max(1, st.m * gInfo.g * Math.sin(thMax));
-          const fScale = (fRest / fMax) * (st.L * 0.42);
-          if (Math.abs(fScale) > 0.05) {
-            lab.drawVector(bobX, bobY, tx * fScale, ty * fScale, { color: PALETTE.red, label: 'F_gc' });
-          }
-        }
-
-        const TExact = exactPendulumPeriod(st.L, gInfo.g, thMax);
-        lab.queueLabel(
-          `Basit Sarkaç (${gInfo.label}) · Periyot: ${fmt(TExact, 2)} s · Açı: ${fmt((st.theta * 180) / Math.PI, 1)}°`,
-          0,
-          pivotY + 0.34,
-          { color: lab.isDark ? '#cbd5e1' : '#334155' }
-        );
-        ctx.restore();
       }
+
+      // Right recessed oscilloscope real-time harmonic trace + digital period LCD readout
+      const sideW = clamp(fw * 0.31, 198, 250);
+      const sideX = fx + fw - sideW - 14;
+      drawDigitalMeter(ctx, sideX, fy + 16, sideW, 70, {
+        title: `PERİYOT T (${pl.label})`,
+        value: fmt(period, 2),
+        unit: 's',
+        sub: `f = ${fmt(1 / Math.max(0.01, period), 2)} Hz · g = ${fmt(pl.g, 2)} m/s²`,
+        accent: PALETTE.cyan,
+        dark,
+        radius: 9
+      });
+
+      const scY = fy + 100, scH = 148;
+      drawMetalRect(ctx, sideX - 3, scY - 3, sideW + 6, scH + 6, { tone: 'dark', radius: 11, rivets: true, rivetInset: 4 });
+      ctx.fillStyle = '#030a12';
+      rrect(ctx, sideX, scY, sideW, scH, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.16)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        const gy = scY + (scH * i) / 4;
+        ctx.beginPath(); ctx.moveTo(sideX + 6, gy); ctx.lineTo(sideX + sideW - 6, gy); ctx.stroke();
+      }
+      const hist = Array.isArray(st.history) ? st.history.slice(-110) : [];
+      if (hist.length > 2) {
+        const maxY = Math.max(0.05, isSpring ? st.A : (st.theta0 * Math.PI) / 180) * 1.2;
+        ctx.beginPath();
+        hist.forEach((pt, idx) => {
+          const px = sideX + 10 + (idx / Math.max(1, hist.length - 1)) * (sideW - 22);
+          const py = scY + scH * 0.54 - (clamp(pt.y, -maxY, maxY) / maxY) * (scH * 0.36);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.32)'; ctx.lineWidth = 5.5; ctx.stroke();
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2; ctx.stroke();
+        const last = hist[hist.length - 1];
+        const lx = sideX + sideW - 12;
+        const ly = scY + scH * 0.54 - (clamp(last.y, -maxY, maxY) / maxY) * (scH * 0.36);
+        drawShadedSphere(ctx, lx, ly, 4, '#a7f3d0', { glow: 0.9 });
+      }
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#6ee7b7';
+      ctx.textAlign = 'left';
+      ctx.fillText(isSpring ? 'UZANIM x(t) — OSİLOSKOP' : 'AÇI θ(t) — OSİLOSKOP', sideX + 10, scY + 15);
+
+      drawPill(ctx, fx + 14, fy + 22, isSpring ? 'Yay Sarkacı · T = 2π√(m/k) (g’den bağımsız)' : 'Basit Sarkaç · T = 2π√(L/g) (m’den bağımsız)', PALETTE.cyan, dark, { align: 'left', fontSize: 10, height: 22, dot: true });
+
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1.6;
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.stroke();
+      ctx.restore();
     },
     measure(st) {
       const gInfo = PLANET_GRAVITY[st.gezegen] || PLANET_GRAVITY.dunya;
@@ -810,164 +729,128 @@ export const GRADE12_EXTRA_SIMS = [
       }
     },
     render2D(lab, st) {
+      lab.setView(-0.85, 0, 11.4, 'AB', 6.4);
       const ctx = lab.ctx;
+      const dark = lab.isDark;
       const mu = 10 * st.yildizK;
-      const rNow = Math.hypot(st.x, st.y);
+      const rNow = Math.max(0.2, Math.hypot(st.x, st.y));
       const vNow = Math.hypot(st.vx, st.vy);
-      const eps = 0.5 * vNow * vNow - mu / Math.max(0.2, rNow);
+      const eps = 0.5 * vNow * vNow - mu / rNow;
       const hAng = st.x * st.vy - st.y * st.vx;
-      const eMag = Math.sqrt(Math.max(0, 1 + (2 * eps * hAng * hAng) / (mu * mu)));
-      const aSemi = eps < -1e-4 ? -mu / (2 * eps) : 4.5;
-      const rAp = eps < -1e-4 ? aSemi * (1 + eMag) : 6.2;
-      const span = clamp(Math.max(7.2, rAp * 2.35), 7.2, 15.5);
-      const cxOffset = eps < -1e-4 ? -clamp(aSemi * eMag * 0.65, 0, 3.2) : 0;
+      const ecc = Math.sqrt(Math.max(0, 1 + (2 * eps * hAng * hAng) / Math.max(1e-4, mu * mu)));
+      const orbitName = ecc < 0.06 ? 'Dairesel' : ecc < 0.99 ? 'Eliptik' : ecc < 1.03 ? 'Parabolik' : 'Hiperbolik (Kaçış)';
 
-      lab.setView(cxOffset, 0, span * 1.32, 'AB', span);
-
+      const frame = lab.drawScienceFrame(-6.25, 2.98, 4.55, -2.98, { radius: 14 });
+      const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
       ctx.save();
-      // Subtle starfield background
-      for (const s of st.stars) {
-        const ps = lab.toScreen(s.x + cxOffset, s.y);
-        ctx.fillStyle = lab.isDark ? `rgba(226,232,240,${s.a * 0.55})` : `rgba(100,116,139,${s.a * 0.25})`;
-        ctx.beginPath();
-        ctx.arc(ps.x, ps.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.clip();
 
-      // Theoretical conic orbit preview (dashed)
-      if (eps < -0.05 && aSemi < 20) {
-        const pSemi = (hAng * hAng) / mu;
-        ctx.strokeStyle = lab.isDark ? 'rgba(148,163,184,0.28)' : 'rgba(71,85,105,0.28)';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([5, 5]);
-        ctx.beginPath();
-        for (let i = 0; i <= 120; i++) {
-          const nu = (i / 120) * Math.PI * 2;
-          const rCurve = pSemi / (1 + eMag * Math.cos(nu));
-          // Align perihelion with eccentricity vector
-          const ex = (st.vy * hAng) / mu - st.x / rNow;
-          const ey = (-st.vx * hAng) / mu - st.y / rNow;
-          const phi0 = Math.atan2(ey, ex);
-          const px = rCurve * Math.cos(nu + phi0);
-          const py = rCurve * Math.sin(nu + phi0);
-          const sp = lab.toScreen(px, py);
-          if (i === 0) ctx.moveTo(sp.x, sp.y);
-          else ctx.lineTo(sp.x, sp.y);
-        }
-        ctx.closePath();
-        ctx.stroke();
-        ctx.setLineDash([]);
+      // Deep-space astronomical observatory canvas with layered cosmic nebula glow & stars
+      drawAtmosphere(ctx, fx, fy, fw, fh, '#02040b', '#060c1f', '#020510', 0.55);
+      const neb = ctx.createRadialGradient(fx + fw * 0.35, fy + fh * 0.45, 16, fx + fw * 0.35, fy + fh * 0.45, fw * 0.55);
+      neb.addColorStop(0, 'rgba(56, 189, 248, 0.09)');
+      neb.addColorStop(0.55, 'rgba(139, 92, 246, 0.07)');
+      neb.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = neb;
+      ctx.fillRect(fx, fy, fw, fh);
+      for (let i = 0; i < 64; i++) {
+        const sx = fx + ((i * 89 + 17) % 100) / 100 * fw;
+        const sy = fy + ((i * 53 + 11) % 100) / 100 * fh;
+        const tw = 0.35 + 0.55 * Math.abs(Math.sin((st.t || 0) * 1.4 + i * 2.1));
+        ctx.fillStyle = i % 9 === 0 ? `rgba(186, 230, 253, ${tw})` : i % 11 === 0 ? `rgba(254, 243, 199, ${tw})` : `rgba(248, 250, 252, ${tw * 0.8})`;
+        ctx.beginPath(); ctx.arc(sx, sy, 0.65 + (i % 3) * 0.45, 0, Math.PI * 2); ctx.fill();
       }
 
       const pStar = lab.toScreen(0, 0);
+      // Subtle polar distance range rings centered on primary focus star
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+      ctx.lineWidth = 1;
+      for (const rr of [1.5, 3.0, 4.5]) {
+        const rp = Math.abs(lab.toScreen(rr, 0).x - pStar.x);
+        ctx.beginPath(); ctx.arc(pStar.x, pStar.y, Math.max(8, rp), 0, Math.PI * 2); ctx.stroke();
+      }
 
-      // Equal-time Kepler swept wedges
+      // Kepler's 2nd-law equal-time swept translucent orbital wedges
       if (st.alanlar === 'acik') {
-        const drawWedge = (pts, fillStyle, strokeStyle) => {
-          if (pts.length < 2) return;
-          ctx.fillStyle = fillStyle;
-          ctx.strokeStyle = strokeStyle;
-          ctx.lineWidth = 1.2;
+        const pal = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#fb7185', '#22d3ee'];
+        const drawWedge = (pts, col, alpha) => {
+          if (!Array.isArray(pts) || pts.length < 2) return;
+          ctx.fillStyle = rgbaFromHex(col, alpha);
+          ctx.strokeStyle = rgbaFromHex(col, alpha + 0.25);
+          ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.moveTo(pStar.x, pStar.y);
-          for (const pt of pts) {
-            const sp = lab.toScreen(pt.x, pt.y);
+          for (const p of pts) {
+            const sp = lab.toScreen(p.x, p.y);
             ctx.lineTo(sp.x, sp.y);
           }
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
         };
-        st.wedges.forEach((w, i) => {
-          const isAlt = w.idx % 2 === 0;
-          const alpha = 0.14 + (i / Math.max(1, st.wedges.length)) * 0.16;
-          drawWedge(
-            w.pts,
-            isAlt ? `rgba(139,92,246,${alpha})` : `rgba(16,185,129,${alpha})`,
-            isAlt ? 'rgba(139,92,246,0.45)' : 'rgba(16,185,129,0.45)'
-          );
-        });
-        // Active growing wedge
-        drawWedge(st.curWedge, 'rgba(6,182,212,0.22)', 'rgba(6,182,212,0.55)');
+        if (Array.isArray(st.wedges)) {
+          st.wedges.forEach((w, i) => drawWedge(w.pts || w, pal[(w.idx ?? i) % pal.length], 0.20));
+        }
+        if (Array.isArray(st.curWedge)) drawWedge(st.curWedge, '#38bdf8', 0.28);
       }
 
-      // Satellite trail
-      if (st.trail.length > 1) {
-        ctx.strokeStyle = PALETTE.cyan;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        st.trail.forEach((pt, idx) => {
-          const sp = lab.toScreen(pt.x, pt.y);
-          if (idx === 0) ctx.moveTo(sp.x, sp.y);
-          else ctx.lineTo(sp.x, sp.y);
-        });
-        ctx.stroke();
+      // Tapered luminous orbital trajectory trail
+      const trail = Array.isArray(st.trail) ? st.trail : [];
+      if (trail.length > 1) {
+        for (let i = 1; i < trail.length; i++) {
+          const u = i / trail.length;
+          const a = lab.toScreen(trail[i - 1].x, trail[i - 1].y);
+          const b = lab.toScreen(trail[i].x, trail[i].y);
+          ctx.strokeStyle = `rgba(125, 211, 252, ${0.12 + u * 0.78})`;
+          ctx.lineWidth = 1.1 + u * 2.1;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
       }
 
-      // Radius vector line
-      const pSat = lab.toScreen(st.x, st.y);
+      // Radius position tether connecting star focus to orbiting planet
+      const pPlan = lab.toScreen(st.x, st.y);
       ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = lab.isDark ? 'rgba(251,191,36,0.4)' : 'rgba(180,83,9,0.35)';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(pStar.x, pStar.y);
-      ctx.lineTo(pSat.x, pSat.y);
-      ctx.stroke();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.36)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(pStar.x, pStar.y); ctx.lineTo(pPlan.x, pPlan.y); ctx.stroke();
       ctx.setLineDash([]);
 
-      // Central star with radiant corona
-      const starR = clamp(16 + st.yildizK * 5, 16, 28);
-      const corona = ctx.createRadialGradient(pStar.x, pStar.y, starR * 0.3, pStar.x, pStar.y, starR * 2.4);
-      corona.addColorStop(0, 'rgba(254,240,138,0.95)');
-      corona.addColorStop(0.35, 'rgba(245,158,11,0.55)');
-      corona.addColorStop(1, 'rgba(245,158,11,0)');
-      ctx.fillStyle = corona;
-      ctx.beginPath();
-      ctx.arc(pStar.x, pStar.y, starR * 2.4, 0, Math.PI * 2);
-      ctx.fill();
+      // Radiant golden-white star at primary focus scaled gently by mass yildizK
+      const starR = clamp(16 + st.yildizK * 6.5, 18, 32);
+      const cor = ctx.createRadialGradient(pStar.x, pStar.y, starR * 0.3, pStar.x, pStar.y, starR * 2.8);
+      cor.addColorStop(0, 'rgba(255, 255, 240, 0.96)');
+      cor.addColorStop(0.28, 'rgba(253, 224, 71, 0.62)');
+      cor.addColorStop(0.60, 'rgba(249, 115, 22, 0.20)');
+      cor.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = cor;
+      ctx.beginPath(); ctx.arc(pStar.x, pStar.y, starR * 2.8, 0, Math.PI * 2); ctx.fill();
+      drawShadedSphere(ctx, pStar.x, pStar.y, starR, '#fbbf24', { glow: 0.4, specular: 0.92 });
 
-      const starCore = ctx.createRadialGradient(pStar.x - 4, pStar.y - 4, 2, pStar.x, pStar.y, starR);
-      starCore.addColorStop(0, '#fef9c3');
-      starCore.addColorStop(0.65, '#f59e0b');
-      starCore.addColorStop(1, '#ea580c');
-      ctx.fillStyle = starCore;
-      ctx.beginPath();
-      ctx.arc(pStar.x, pStar.y, starR, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Satellite planet body
-      const satR = 9;
-      const satGrad = ctx.createRadialGradient(pSat.x - 3, pSat.y - 3, 1, pSat.x, pSat.y, satR);
-      satGrad.addColorStop(0, '#bae6fd');
-      satGrad.addColorStop(0.6, '#0284c7');
-      satGrad.addColorStop(1, '#1e3a8a');
-      ctx.fillStyle = satGrad;
-      ctx.beginPath();
-      ctx.arc(pSat.x, pSat.y, satR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = lab.isDark ? '#e0f2fe' : '#0f172a';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      // Vectors
-      if (lab.showVectors) {
-        const vScale = 0.42;
-        lab.drawVector(st.x, st.y, st.vx * vScale, st.vy * vScale, { color: PALETTE.emerald, label: 'v' });
-        const fMag = clamp(mu / (rNow * rNow), 0.35, 3.2);
-        const fScale = 0.52 * fMag;
-        lab.drawVector(st.x, st.y, (-st.x / rNow) * fScale, (-st.y / rNow) * fScale, {
-          color: PALETTE.orange,
-          label: 'F_g'
-        });
+      // Instantaneous velocity & gravitational pull vectors
+      if (lab.showVectors !== false) {
+        const vSc = 15;
+        drawArrowPx(ctx, pPlan.x, pPlan.y, pPlan.x + st.vx * vSc, pPlan.y - st.vy * vSc, PALETTE.emerald, 2.5, 7.5, { outline: true });
+        const gLen = clamp((mu / (rNow * rNow)) * 14, 18, 62);
+        const gx = -st.x / rNow, gy = -st.y / rNow;
+        drawArrowPx(ctx, pPlan.x, pPlan.y, pPlan.x + gx * gLen, pPlan.y - gy * gLen, PALETTE.amber, 2.4, 7, { outline: true });
       }
 
-      const orbitType = eps >= 0 ? 'Kaçış (Hiperbolik)' : eMag < 0.04 ? 'Dairesel' : eMag > 0.55 ? 'Yüksek Dışmerkezlikli Elips' : 'Eliptik';
-      lab.queueLabel(
-        `${orbitType} · Dışmerkezlik: ${fmt(eMag, 2)} · Alansal Hız: ${fmt(Math.abs(hAng) * 0.5, 2)} AB²/yıl`,
-        cxOffset,
-        span * 0.43,
-        { color: lab.isDark ? '#e2e8f0' : '#1e293b' }
-      );
+      // Glowing shaded blue-ocean orbiting planet
+      drawShadedSphere(ctx, pPlan.x, pPlan.y, 10.5, '#38bdf8', { glow: 0.72, specular: 0.85 });
+
+      // Right observatory dark LCD telemetry gauges
+      const mW = 132;
+      drawDigitalMeter(ctx, fx + fw - mW - 14, fy + 14, mW, 56, { title: 'YÖRÜNGE HIZI v', value: fmt(vNow, 2), unit: 'br/s', accent: PALETTE.emerald, dark: true, radius: 8 });
+      drawDigitalMeter(ctx, fx + fw - mW - 14, fy + 78, mW, 56, { title: 'ODAK UZAKLIĞI r', value: fmt(rNow, 2), unit: 'AB', sub: `e = ${fmt(ecc, 2)} (${orbitName})`, accent: PALETTE.cyan, dark: true, radius: 8 });
+      drawPill(ctx, fx + 14, fy + 22, `Yıldız M = ${fmt(st.yildizK, 1)} M☉ · v₀ = ${fmt(st.v0, 2)} v_d · ${orbitName}`, PALETTE.amber, true, { align: 'left', fontSize: 10.1, height: 22, dot: true });
+
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1.6;
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.stroke();
       ctx.restore();
     },
     measure(st) {
@@ -1152,242 +1035,205 @@ export const GRADE12_EXTRA_SIMS = [
       }
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 14.0, 'm', 6.8);
       const ctx = lab.ctx;
-      if (st.mod === 'ses') {
-        lab.setView(0, 0, 11.2, 'm', 7.0);
-        const cSound = CONST.c_sound_air;
-        const mach = st.vSes / cSound;
+      const dark = lab.isDark;
+      const cAir = CONST.c_sound_air || 343;
 
-        ctx.save();
-        // Faint horizontal travel axis
-        const pL = lab.toScreen(-5.4, 0);
-        const pR = lab.toScreen(5.4, 0);
+      const frame = lab.drawScienceFrame(-6.7, 3.12, 6.7, -3.05, { radius: 14 });
+      const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
+      ctx.save();
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.clip();
+
+      if (st.mod === 'ses') {
+        const mach = st.vSes / cAir;
+        const isSupersonic = mach >= 1.0;
+        const fFront = mach < 0.99 ? st.f0 / (1 - mach) : null;
+        const fBack = st.f0 / (1 + mach);
+
+        drawAtmosphere(
+          ctx, fx, fy, fw, fh,
+          dark ? '#040a16' : '#bae6fd',
+          dark ? '#0b1830' : '#e0f2fe',
+          dark ? '#071222' : '#f0f9ff',
+          0.58
+        );
+        // Faint acoustic test-range grid lines
+        ctx.strokeStyle = dark ? 'rgba(148,163,184,0.08)' : 'rgba(3,105,161,0.10)';
+        ctx.lineWidth = 1;
+        for (let gx = -6; gx <= 6; gx += 1.5) {
+          const sp = lab.toScreen(gx, 0);
+          ctx.beginPath(); ctx.moveTo(sp.x, fy); ctx.lineTo(sp.x, fy + fh); ctx.stroke();
+        }
+        const midY = lab.toScreen(0, 0).y;
         ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = lab.isDark ? 'rgba(148,163,184,0.25)' : 'rgba(71,85,105,0.25)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(pL.x, pL.y);
-        ctx.lineTo(pR.x, pR.y);
-        ctx.stroke();
+        ctx.strokeStyle = dark ? 'rgba(148,163,184,0.28)' : 'rgba(15,23,42,0.22)';
+        ctx.beginPath(); ctx.moveTo(fx, midY); ctx.lineTo(fx + fw, midY); ctx.stroke();
         ctx.setLineDash([]);
 
-        // Expanding wavefront rings
-        for (const ring of st.rings) {
-          const p = lab.toScreen(ring.x, ring.y);
-          const rPx = ring.r * lab.scale;
-          const alpha = clamp(1 - ring.r / 9.2, 0.08, 0.85);
-          ctx.strokeStyle = mach >= 1
-            ? `rgba(249,115,22,${alpha * 0.85})`
-            : `rgba(6,182,212,${alpha * 0.9})`;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, rPx, 0, Math.PI * 2);
-          ctx.stroke();
+        // Concentric Doppler acoustic wavefront rings (split glow tint ahead vs trailing)
+        const rings = Array.isArray(st.rings) ? st.rings : [];
+        const sc = lab.scale;
+        for (const rg of rings) {
+          const pr = lab.toScreen(rg.x, rg.y);
+          const rPx = Math.max(2, rg.r * sc);
+          const alpha = clamp(1 - rg.r / 9.2, 0.08, 0.85);
+          const lg = ctx.createLinearGradient(pr.x - rPx, pr.y, pr.x + rPx, pr.y);
+          lg.addColorStop(0, rgbaFromHex(PALETTE.red, alpha));
+          lg.addColorStop(0.5, rgbaFromHex(PALETTE.cyan, alpha * 0.85));
+          lg.addColorStop(1, rgbaFromHex('#38bdf8', alpha));
+          ctx.strokeStyle = lg;
+          ctx.lineWidth = isSupersonic ? 2.1 : 2.3;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, rPx, 0, Math.PI * 2); ctx.stroke();
         }
 
-        // Supersonic Mach shock cone tangent lines
+        // Supersonic luminous Mach shockwave cone
         const pSrc = lab.toScreen(st.srcX, 0);
-        if (mach > 1.01) {
-          const halfAngle = Math.asin(1 / mach);
-          const coneLen = 420;
-          const dx = -Math.cos(halfAngle) * coneLen;
-          const dy = Math.sin(halfAngle) * coneLen;
-          ctx.strokeStyle = PALETTE.red;
-          ctx.lineWidth = 2.8;
+        if (isSupersonic) {
+          const sinMu = clamp(1 / mach, 0.2, 1);
+          const halfAng = Math.asin(sinMu);
+          const coneLen = fw * 0.85;
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.34)';
+          ctx.lineWidth = 8;
           ctx.beginPath();
-          ctx.moveTo(pSrc.x + dx, pSrc.y - dy);
-          ctx.lineTo(pSrc.x, pSrc.y);
-          ctx.lineTo(pSrc.x + dx, pSrc.y + dy);
+          ctx.moveTo(pSrc.x - Math.cos(halfAng) * coneLen, pSrc.y - Math.sin(halfAng) * coneLen);
+          ctx.lineTo(pSrc.x + 12, pSrc.y);
+          ctx.lineTo(pSrc.x - Math.cos(halfAng) * coneLen, pSrc.y + Math.sin(halfAng) * coneLen);
           ctx.stroke();
-        } else if (mach >= 0.96) {
-          // Sonic barrier vertical compression glow
-          ctx.strokeStyle = PALETTE.red;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(pSrc.x + 8, pSrc.y - 90);
-          ctx.lineTo(pSrc.x + 8, pSrc.y + 90);
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2.2;
           ctx.stroke();
         }
 
-        // Rear and Front observers
-        const drawObserver = (wx, wy, title, color) => {
-          const p = lab.toScreen(wx, wy);
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = lab.isDark ? '#0f172a' : '#ffffff';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#1e293b';
-          ctx.font = '600 11px "Outfit", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(title, p.x, p.y + 22);
+        // Stationary left & right acoustic observer sensor stations
+        const drawMic = (px, lbl, col) => {
+          drawShadedSphere(ctx, px, midY, 9, col, { glow: 0.65 });
+          drawPill(ctx, px, midY + 24, lbl, col, dark, { fontSize: 9.2, height: 18, padX: 6 });
         };
-        drawObserver(-4.5, -1.75, 'Arka Gözlemci', PALETTE.blue);
-        drawObserver(4.5, -1.75, 'Ön Gözlemci', PALETTE.emerald);
+        drawMic(fx + 38, 'Arka Gözlemci', PALETTE.red);
+        drawMic(fx + fw - 38, 'Ön Gözlemci', PALETTE.cyan);
 
-        // Sleek moving jet / sound source glyph
-        ctx.fillStyle = mach >= 1 ? PALETTE.red : PALETTE.amber;
+        // Sleek sculpted metallic delta-wing acoustic source craft with exhaust plume
+        ctx.save();
+        ctx.translate(pSrc.x, pSrc.y);
+        if (st.vSes > 20) {
+          const ex = ctx.createLinearGradient(-34, 0, -10, 0);
+          ex.addColorStop(0, 'rgba(251, 146, 60, 0)');
+          ex.addColorStop(1, 'rgba(254, 240, 138, 0.9)');
+          ctx.fillStyle = ex;
+          ctx.beginPath(); ctx.moveTo(-12, -4); ctx.lineTo(-36 - mach * 12, 0); ctx.lineTo(-12, 4); ctx.closePath(); ctx.fill();
+        }
+        const jG = ctx.createLinearGradient(0, -12, 0, 12);
+        jG.addColorStop(0, '#f8fafc'); jG.addColorStop(0.5, '#94a3b8'); jG.addColorStop(1, '#334155');
+        ctx.fillStyle = jG;
         ctx.beginPath();
-        ctx.moveTo(pSrc.x + 15, pSrc.y);
-        ctx.lineTo(pSrc.x - 11, pSrc.y - 9);
-        ctx.lineTo(pSrc.x - 6, pSrc.y);
-        ctx.lineTo(pSrc.x - 11, pSrc.y + 9);
+        ctx.moveTo(18, 0);
+        ctx.lineTo(-6, -13);
+        ctx.lineTo(-13, -11);
+        ctx.lineTo(-9, 0);
+        ctx.lineTo(-13, 11);
+        ctx.lineTo(-6, 13);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = lab.isDark ? '#fef3c7' : '#1e293b';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        if (lab.showVectors && st.vSes > 5) {
-          lab.drawVector(st.srcX, 0.35, clamp(mach * 1.1, 0.3, 1.8), 0, { color: PALETTE.amber, label: 'v_k' });
-        }
-
-        const regime = mach > 1.01
-          ? `Ses Üstü (Mach ${fmt(mach, 2)} · Şok Konisi)`
-          : mach >= 0.96
-            ? 'Ses Duvarı (Mach 1.0)'
-            : `Ses Altı (Mach ${fmt(mach, 2)})`;
-        lab.queueLabel(regime, 0, 2.95, { color: mach >= 0.96 ? PALETTE.red : PALETTE.cyan });
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.ellipse(4, 0, 5.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
+
+        const mW = 128;
+        drawDigitalMeter(ctx, fx + 14, fy + 12, mW, 54, { title: 'ARKA (DÜŞÜK f)', value: fmt(fBack, 0), unit: 'Hz', accent: PALETTE.red, dark, radius: 8 });
+        drawDigitalMeter(ctx, fx + fw * 0.5 - mW * 0.5, fy + 12, mW, 54, { title: 'MACH SAYISI', value: fmt(mach, 2) + ' M', unit: '', sub: isSupersonic ? 'SONİK PATLAMA!' : `v = ${fmt(st.vSes, 0)} m/s`, accent: isSupersonic ? PALETTE.amber : PALETTE.emerald, dark, radius: 8 });
+        drawDigitalMeter(ctx, fx + fw - mW - 14, fy + 12, mW, 54, { title: 'ÖN (YÜKSEK f)', value: fFront ? fmt(fFront, 0) : 'ŞOK', unit: fFront ? 'Hz' : '', accent: PALETTE.cyan, dark, radius: 8 });
       } else {
-        // Light & Spectral Shift Mode
-        lab.setView(0, 0, 10.6, 'nm', 6.8);
-        const shiftFactor = Math.sqrt((1 + st.beta) / (1 - st.beta));
-        const isRed = st.beta > 0.005;
-        const isBlue = st.beta < -0.005;
+        // Relativistic optical Doppler shift & Balmer galaxy spectroscope
+        const beta = clamp(Number(st.beta) || 0, -0.45, 0.55);
+        const factor = Math.sqrt((1 + beta) / (1 - beta));
+        const z = factor - 1;
+        const isRed = beta > 0.005;
+        const isBlue = beta < -0.005;
+        const tint = isRed ? '#ef4444' : isBlue ? '#38bdf8' : '#e2e8f0';
 
-        ctx.save();
-        // Top half: Observatory on left, moving galaxy on right, animated light waves between
-        const pObs = lab.toScreen(-3.8, 1.65);
-        const pGal = lab.toScreen(3.5, 1.65);
-
-        // Light wave train traveling from galaxy to observer
-        const waveColor = isRed ? '#ef4444' : isBlue ? '#3b82f6' : '#10b981';
-        const waveCount = clamp(Math.round(8 / shiftFactor), 4, 14);
-        const phaseShift = (st.t * 2.8) % 1;
-        ctx.strokeStyle = waveColor;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        const steps = 110;
-        for (let i = 0; i <= steps; i++) {
-          const u = i / steps;
-          const px = pObs.x + 28 + (pGal.x - pObs.x - 62) * u;
-          const py = pObs.y + Math.sin((u * waveCount + phaseShift) * Math.PI * 2) * 16;
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.stroke();
-
-        // Telescope / Spectroscope on left
-        ctx.fillStyle = lab.isDark ? '#334155' : '#475569';
-        roundRectPath(ctx, pObs.x - 24, pObs.y - 14, 46, 28, 6);
-        ctx.fill();
-        ctx.fillStyle = PALETTE.cyan;
-        ctx.fillRect(pObs.x + 18, pObs.y - 11, 6, 22);
-        ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#1e293b';
-        ctx.font = '600 11px "Outfit", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('Gözlemevi', pObs.x, pObs.y + 30);
-
-        // Spiral Galaxy glow on right
-        const gGrad = ctx.createRadialGradient(pGal.x, pGal.y, 4, pGal.x, pGal.y, 34);
-        gGrad.addColorStop(0, '#ffffff');
-        gGrad.addColorStop(0.35, isRed ? 'rgba(248,113,113,0.85)' : isBlue ? 'rgba(96,165,250,0.85)' : 'rgba(167,243,208,0.85)');
-        gGrad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = gGrad;
-        ctx.beginPath();
-        ctx.arc(pGal.x, pGal.y, 34, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#1e293b';
-        ctx.fillText('Uzak Gökada', pGal.x, pGal.y + 34);
-
-        if (lab.showVectors && Math.abs(st.beta) > 0.01) {
-          lab.drawVector(3.5, 2.32, st.beta * 4.5, 0, {
-            color: isRed ? PALETTE.red : PALETTE.blue,
-            label: isRed ? 'Uzaklaşma' : 'Yaklaşma'
-          });
-        }
-
-        // Stacked Spectrum Bars (360 nm .. 860 nm)
-        const minNm = 360;
-        const maxNm = 860;
-        const barL = lab.toScreen(-4.4, 0).x;
-        const barR = lab.toScreen(4.4, 0).x;
-        const barW = barR - barL;
-        const barH = 38;
-        const yRef = lab.toScreen(0, -0.35).y;
-        const yObs = lab.toScreen(0, -1.75).y;
-
-        const drawSpectrumBar = (yTop, label, factor) => {
-          ctx.fillStyle = '#090d16';
-          roundRectPath(ctx, barL, yTop, barW, barH, 6);
+        drawAtmosphere(ctx, fx, fy, fw, fh, '#02040a', '#060c1f', '#020612', 0.58);
+        for (let i = 0; i < 48; i++) {
+          ctx.fillStyle = `rgba(248, 250, 252, ${0.28 + (i % 4) * 0.16})`;
+          ctx.beginPath();
+          ctx.arc(fx + ((i * 79 + 13) % 100) / 100 * fw, fy + ((i * 47 + 9) % 52) / 100 * fh, 0.7 + (i % 2) * 0.45, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = lab.isDark ? '#475569' : '#64748b';
-          ctx.lineWidth = 1.5;
+        }
+
+        // Glowing spiral galaxy shifting away/toward telescope on left
+        const gx = fx + fw * 0.52 + beta * 165;
+        const gy = fy + fh * 0.30;
+        const gg = ctx.createRadialGradient(gx, gy, 4, gx, gy, 68);
+        gg.addColorStop(0, '#ffffff');
+        gg.addColorStop(0.28, rgbaFromHex(tint, 0.75));
+        gg.addColorStop(0.65, rgbaFromHex(tint, 0.22));
+        gg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.ellipse(gx, gy, 68, 28, -0.24, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = rgbaFromHex(tint, 0.65);
+        ctx.lineWidth = 2.2;
+        for (const arm of [0, Math.PI]) {
+          ctx.beginPath();
+          for (let i = 0; i <= 26; i++) {
+            const a = arm + i * 0.22 + (st.t || 0) * 0.4;
+            const rr = i * 2.1;
+            const sx = gx + Math.cos(a) * rr, sy = gy + Math.sin(a) * rr * 0.38;
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
           ctx.stroke();
+        }
+        if (Math.abs(beta) > 0.01) {
+          drawArrowPx(ctx, gx, gy, gx + beta * 190, gy, tint, 3.0, 9, { outline: true });
+        }
+        drawPill(ctx, fx + 24, gy, '🔭 Gözlemci', PALETTE.cyan, true, { align: 'left', fontSize: 10, height: 22 });
 
-          ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#334155';
-          ctx.font = '600 11px "Outfit", sans-serif';
-          ctx.textAlign = 'left';
-          ctx.fillText(label, barL, yTop - 8);
-
-          for (const line of BALMER_LINES) {
-            const nm = line.nm * factor;
-            if (nm < minNm || nm > maxNm) continue;
-            const xPos = barL + ((nm - minNm) / (maxNm - minNm)) * barW;
-            const col = wavelengthToColor(nm);
-            // Glow
-            ctx.strokeStyle = wavelengthToColor(nm, 0.38);
-            ctx.lineWidth = 9;
-            ctx.beginPath();
-            ctx.moveTo(xPos, yTop + 3);
-            ctx.lineTo(xPos, yTop + barH - 3);
-            ctx.stroke();
-            // Crisp spectral line
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(xPos, yTop + 2);
-            ctx.lineTo(xPos, yTop + barH - 2);
-            ctx.stroke();
+        // Dual laboratory vs observed Doppler-shifted emission spectrum bars
+        const spX = fx + 44, spW = fw - 88, spH = 34;
+        const yLab = fy + fh * 0.56, yObs = fy + fh * 0.76;
+        const nmToX = (nm) => spX + clamp((nm - 360) / (780 - 360), 0, 1) * spW;
+        const drawSpecBar = (y, lbl, mult) => {
+          drawMetalRect(ctx, spX - 3, y - 3, spW + 6, spH + 6, { tone: 'dark', radius: 6 });
+          ctx.fillStyle = '#03060c';
+          rrect(ctx, spX, y, spW, spH, 4); ctx.fill();
+          ctx.font = '700 9.6px "Outfit", sans-serif';
+          ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'left';
+          ctx.fillText(lbl, spX, y - 8);
+          for (const ln of BALMER_LINES) {
+            const nm = ln.nm * mult;
+            if (nm < 360 || nm > 780) continue;
+            const lx = nmToX(nm);
+            ctx.fillStyle = wavelengthToColor(nm, 0.36);
+            ctx.fillRect(lx - 4, y, 8, spH);
+            ctx.fillStyle = wavelengthToColor(nm, 1);
+            ctx.fillRect(lx - 1.5, y, 3, spH);
           }
         };
+        drawSpecBar(yLab, 'Durgun Laboratuvar Tayfı (Hidrojen Balmer)', 1);
+        drawSpecBar(yObs, `Gözlenen Gökada Tayfı (${isRed ? 'Kırmızıya Kayma' : isBlue ? 'Maviye Kayma' : 'Kayma Yok'} · z = ${z >= 0 ? '+' : ''}${fmt(z, 3)})`, factor);
 
-        drawSpectrumBar(yRef, 'Laboratuvar Referans Hidrojen Tayfı', 1);
-        drawSpectrumBar(yObs, 'Gözlenen Kaymış Hidrojen Tayfı', shiftFactor);
-
-        // Wavelength scale ticks beneath observed spectrum bar
-        ctx.fillStyle = lab.isDark ? '#94a3b8' : '#475569';
-        ctx.font = '600 9.5px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        for (const nmTick of [400, 500, 600, 700, 800]) {
-          const tx = barL + ((nmTick - minNm) / (maxNm - minNm)) * barW;
-          ctx.fillText(`${nmTick} nm`, tx, yObs + barH + 14);
+        // Connecting dashed arrows highlighting wavelength shift between rest & shifted lines
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = rgbaFromHex(tint, 0.65);
+        ctx.lineWidth = 1.25;
+        for (const ln of BALMER_LINES) {
+          const nm2 = ln.nm * factor;
+          if (nm2 >= 360 && nm2 <= 780) {
+            ctx.beginPath(); ctx.moveTo(nmToX(ln.nm), yLab + spH + 2); ctx.lineTo(nmToX(nm2), yObs - 2); ctx.stroke();
+          }
         }
-
-        // Shift arrows connecting H-α between reference and observed
-        const xHaRef = barL + ((656.3 - minNm) / (maxNm - minNm)) * barW;
-        const haObsNm = clamp(656.3 * shiftFactor, minNm + 8, maxNm - 8);
-        const xHaObs = barL + ((haObsNm - minNm) / (maxNm - minNm)) * barW;
-        ctx.strokeStyle = isRed ? PALETTE.red : isBlue ? PALETTE.blue : PALETTE.emerald;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.moveTo(xHaRef, yRef + barH + 2);
-        ctx.lineTo(xHaObs, yObs - 2);
-        ctx.stroke();
         ctx.setLineDash([]);
 
-        const status = isRed
-          ? `Kırmızıya Kayma · H-α Gözlenen: ${fmt(656.3 * shiftFactor, 1)} nm`
-          : isBlue
-            ? `Maviye Kayma · H-α Gözlenen: ${fmt(656.3 * shiftFactor, 1)} nm`
-            : 'Durgun Kaynak · Kayma Yok (656.3 nm)';
-        lab.queueLabel(status, 0, 2.95, { color: isRed ? PALETTE.red : isBlue ? PALETTE.blue : PALETTE.emerald });
-        ctx.restore();
+        drawDigitalMeter(ctx, fx + fw - 166, fy + 14, 152, 56, { title: 'KAYMA ORANI z', value: (z >= 0 ? '+' : '') + fmt(z, 3), unit: '', sub: `v = ${beta >= 0 ? '+' : ''}${fmt(beta, 2)} c`, accent: tint, dark: true, radius: 8 });
       }
+
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1.6;
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.stroke();
+      ctx.restore();
     },
     measure(st) {
       if (st.mod === 'ses') {
@@ -1563,236 +1409,186 @@ export const GRADE12_EXTRA_SIMS = [
       st.cycle = (st.cycle + dt * 0.42) % 1.0;
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 14.0, '', 6.8);
       const ctx = lab.ctx;
-      const lambdaC = 2.42631; // pm
-      const meC2_keV = 510.999;
+      const dark = lab.isDark;
+      const cyc = Number(st.cycle) || 0;
+
+      const frame = lab.drawScienceFrame(-6.7, 3.12, 6.7, -3.05, { radius: 14 });
+      const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
+      ctx.save();
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.clip();
+      drawAtmosphere(ctx, fx, fy, fw, fh, '#020612', '#081022', '#030712', 0.56);
 
       if (st.mod === 'compton') {
-        lab.setView(0, 0, 10.2, 'pm', 6.4);
+        const lambdaC = 2.4263; // pm
         const thRad = (st.theta * Math.PI) / 180;
-        const dLambda = lambdaC * (1 - Math.cos(thRad));
-        const lambdaPrime = st.lambda0 + dLambda;
-        const E0_keV = 1239.842 / st.lambda0;
-        const alpha = E0_keV / meC2_keV;
-        const cotPhi = (1 + alpha) * Math.tan(thRad * 0.5);
-        const phiRad = Math.atan2(1, cotPhi);
+        const dLam = lambdaC * (1 - Math.cos(thRad));
+        const lamOut = st.lambda0 + dLam;
+        const tanPhi = Math.sin(thRad) > 1e-4 ? 1 / ((1 + lambdaC / st.lambda0) * Math.tan(thRad * 0.5)) : 0;
+        const phiRad = Math.atan(Math.max(0, tanPhi));
+        const phiDeg = (phiRad * 180) / Math.PI;
 
-        const pO = lab.toScreen(0, 0);
-        ctx.save();
+        const cx = fx + fw * 0.44;
+        const cy = fy + fh * 0.54;
 
-        // Reference dashed horizontal axis
-        const pL = lab.toScreen(-4.8, 0);
-        const pR = lab.toScreen(4.8, 0);
+        // Translucent precision scattering goniometer protractor ring
+        const gR = 86;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.arc(cx, cy, gR, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, gR * 0.58, 0, Math.PI * 2); ctx.stroke();
+        for (let d = 0; d < 360; d += 30) {
+          const r = (d * Math.PI) / 180;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(r) * (gR - 6), cy + Math.sin(r) * (gR - 6));
+          ctx.lineTo(cx + Math.cos(r) * gR, cy + Math.sin(r) * gR);
+          ctx.stroke();
+        }
         ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = lab.isDark ? 'rgba(148,163,184,0.3)' : 'rgba(71,85,105,0.28)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(pL.x, pL.y);
-        ctx.lineTo(pR.x, pR.y);
-        ctx.stroke();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
+        ctx.beginPath(); ctx.moveTo(fx + 86, cy); ctx.lineTo(fx + fw - 38, cy); ctx.stroke();
         ctx.setLineDash([]);
 
-        // Guide trajectories for scattered photon (+theta) and electron (-phi)
-        const pPhEnd = lab.toScreen(4.1 * Math.cos(thRad), 4.1 * Math.sin(thRad));
-        const pElEnd = lab.toScreen(3.9 * Math.cos(phiRad), -3.9 * Math.sin(phiRad));
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = 'rgba(245,158,11,0.4)';
-        ctx.beginPath();
-        ctx.moveTo(pO.x, pO.y);
-        ctx.lineTo(pPhEnd.x, pPhEnd.y);
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(16,185,129,0.4)';
-        ctx.beginPath();
-        ctx.moveTo(pO.x, pO.y);
-        ctx.lineTo(pElEnd.x, pElEnd.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        // Shaded scattering angle θ wedge & recoil angle φ wedge
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.20)';
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 46, -thRad, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.20)';
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 40, 0, phiRad); ctx.closePath(); ctx.fill();
 
-        // Angle arcs for theta and phi
-        ctx.strokeStyle = PALETTE.amber;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(pO.x, pO.y, 44, -thRad, 0);
-        ctx.stroke();
-        ctx.fillStyle = lab.isDark ? '#fbbf24' : '#b45309';
-        ctx.font = '700 11px "Outfit", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('θ', pO.x + Math.cos(-thRad * 0.5) * 56, pO.y + Math.sin(-thRad * 0.5) * 56);
+        // Left armored X-ray collimator emitter housing
+        const gunX = fx + 26;
+        drawMetalRect(ctx, gunX, cy - 22, 62, 44, { tone: 'anodized', radius: 6, rivets: true, bevel: true });
+        drawMetalRect(ctx, gunX + 60, cy - 11, 16, 22, { tone: 'brass', radius: 2 });
+        drawStatusLED(ctx, gunX + 12, cy - 12, 3.2, '#a78bfa', true, true);
+        ctx.font = '700 9px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#ddd6fe'; ctx.textAlign = 'center';
+        ctx.fillText('X-IŞINI', gunX + 31, cy + 4);
 
-        ctx.strokeStyle = PALETTE.emerald;
-        ctx.beginPath();
-        ctx.arc(pO.x, pO.y, 34, 0, phiRad);
-        ctx.stroke();
-        ctx.fillStyle = lab.isDark ? '#34d399' : '#047857';
-        ctx.fillText('φ', pO.x + Math.cos(phiRad * 0.5) * 46, pO.y + Math.sin(phiRad * 0.5) * 46);
-
-        // Phase animation: 0..0.38 incoming, 0.38..1.0 post-collision scattering
-        const split = 0.38;
-        if (st.cycle < split) {
-          const u = st.cycle / split;
-          const headX = -4.6 + 4.55 * u;
-          const tailX = headX - 1.5;
-          const pTail = lab.toScreen(tailX, 0);
-          const pHead = lab.toScreen(headX, 0);
-          drawWavepacket(ctx, pTail.x, pTail.y, pHead.x, pHead.y, 7, 10, PALETTE.cyan, 2.8);
-
-          // Resting electron at origin
-          ctx.fillStyle = PALETTE.emerald;
-          ctx.beginPath();
-          ctx.arc(pO.x, pO.y, 11, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '700 11px "Outfit", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('e⁻', pO.x, pO.y);
+        // Phase-synced incoming X-ray photon -> impact flash -> scattered photon + recoiling electron
+        const tHit = 0.36;
+        const lenIn = cx - (gunX + 80);
+        if (cyc < tHit) {
+          const u = cyc / tHit;
+          const headX = gunX + 84 + u * lenIn;
+          const tailX = Math.max(gunX + 78, headX - 78);
+          drawWavepacket(ctx, tailX, cy, headX, cy, 7.5, 9, '#c084fc', 3.0);
+          drawShadedSphere(ctx, cx, cy, 9.5, '#38bdf8', { glow: 0.75 });
         } else {
-          const u = (st.cycle - split) / (1 - split);
-          // Collision flash ring
-          if (u < 0.35) {
-            const flashAlpha = 1 - u / 0.35;
-            ctx.strokeStyle = `rgba(251,191,36,${flashAlpha})`;
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(pO.x, pO.y, 12 + u * 85, 0, Math.PI * 2);
-            ctx.stroke();
+          const u = (cyc - tHit) / (1 - tHit);
+          const distP = 24 + u * 185;
+          const distTail = Math.max(4, distP - 84);
+          const sx1 = cx + Math.cos(-thRad) * distTail, sy1 = cy + Math.sin(-thRad) * distTail;
+          const sx2 = cx + Math.cos(-thRad) * distP, sy2 = cy + Math.sin(-thRad) * distP;
+          drawWavepacket(ctx, sx1, sy1, sx2, sy2, 5.2, 9.5, '#fb923c', 3.0);
+
+          // Recoiling electron wake trail + shaded glowing cyan sphere
+          const distE = u * 162;
+          const ex = cx + Math.cos(phiRad) * distE, ey = cy + Math.sin(phiRad) * distE;
+          const eg = ctx.createLinearGradient(cx, cy, ex, ey);
+          eg.addColorStop(0, 'rgba(56, 189, 248, 0)');
+          eg.addColorStop(1, 'rgba(56, 189, 248, 0.85)');
+          ctx.strokeStyle = eg;
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+          drawShadedSphere(ctx, ex, ey, 8.8, '#38bdf8', { glow: 0.9 });
+
+          const fl = clamp(1 - u * 4.2, 0, 1);
+          if (fl > 0.02) {
+            const fg = ctx.createRadialGradient(cx, cy, 2, cx, cy, 38 * fl);
+            fg.addColorStop(0, `rgba(255,255,255,${fl})`);
+            fg.addColorStop(0.5, `rgba(192,132,252,${fl * 0.75})`);
+            fg.addColorStop(1, 'rgba(192,132,252,0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath(); ctx.arc(cx, cy, Math.max(2, 38 * fl), 0, Math.PI * 2); ctx.fill();
           }
-
-          // Scattered photon wavepacket (fewer waves = longer wavelength!)
-          const distPh = 0.4 + 3.8 * u;
-          const tailPh = Math.max(0.05, distPh - 1.65);
-          const p1 = lab.toScreen(tailPh * Math.cos(thRad), tailPh * Math.sin(thRad));
-          const p2 = lab.toScreen(distPh * Math.cos(thRad), distPh * Math.sin(thRad));
-          const stretchedWaves = clamp(7 * (st.lambda0 / lambdaPrime), 3.5, 6.8);
-          drawWavepacket(ctx, p1.x, p1.y, p2.x, p2.y, stretchedWaves, 11, PALETTE.amber, 2.8);
-
-          // Recoiling electron
-          const distEl = 0.25 + 3.4 * u;
-          const ex = distEl * Math.cos(phiRad);
-          const ey = -distEl * Math.sin(phiRad);
-          const pEl = lab.toScreen(ex, ey);
-          ctx.fillStyle = PALETTE.emerald;
-          ctx.beginPath();
-          ctx.arc(pEl.x, pEl.y, 10, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = lab.isDark ? '#0f172a' : '#ffffff';
-          ctx.lineWidth = 1.8;
-          ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '700 11px "Outfit", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('e⁻', pEl.x, pEl.y);
-
-          if (lab.showVectors) {
-            lab.drawVector(ex, ey, 1.05 * Math.cos(phiRad), -1.05 * Math.sin(phiRad), {
-              color: PALETTE.emerald,
-              label: 'p_e'
-            });
-          }
+          drawPill(ctx, cx + 88, cy - Math.sin(thRad) * 62 - 14, `Saçılan Foton (θ=${fmt(st.theta, 0)}°)`, '#fb923c', true, { fontSize: 9.2, height: 18, padX: 6 });
+          drawPill(ctx, cx + 82, cy + Math.sin(phiRad) * 58 + 18, `Elektron e⁻ (φ=${fmt(phiDeg, 1)}°)`, PALETTE.cyan, true, { fontSize: 9.2, height: 18, padX: 6 });
         }
 
-        // Anodized X-ray photon source housing on far left
-        lab.drawLaserHousing(-4.65, 0, 0, PALETTE.cyan, 0.92);
-
-        lab.queueLabel(
-          `Dalga Boyu Artışı: ${fmt(dLambda, 2)} pm · Elektron Tepme Açısı: ${fmt((phiRad * 180) / Math.PI, 1)}°`,
-          0,
-          2.68,
-          { color: lab.isDark ? '#e2e8f0' : '#1e293b' }
-        );
-        ctx.restore();
+        drawDigitalMeter(ctx, fx + fw - 172, fy + 14, 158, 60, { title: 'SAÇILAN λ′', value: fmt(lamOut, 2), unit: 'pm', sub: `Gelen λ₀ = ${fmt(st.lambda0, 0)} pm`, accent: '#fb923c', dark: true, radius: 9 });
+        drawDigitalMeter(ctx, fx + fw - 172, fy + 82, 158, 56, { title: 'DALGA BOYU FARKI Δλ', value: '+' + fmt(dLam, 2), unit: 'pm', accent: '#c084fc', dark: true, radius: 9 });
+        drawPill(ctx, fx + 14, fy + 22, 'Compton Saçılması · Δλ = (h/mₑc)(1 − cos θ)', '#c084fc', true, { align: 'left', fontSize: 10.2, height: 22, dot: true });
       } else {
-        // de Broglie Electron Diffraction Mode
-        lab.setView(0, 0, 10.6, 'nm', 6.4);
-        const pEl = Math.sqrt(2 * CONST.m_e * CONST.e * st.voltaj);
-        const lambdaNm = (CONST.h / pEl) * 1e9; // nm
-        const lambdaPm = lambdaNm * 1000;
+        // de Broglie electron double-slit diffraction chamber
+        const V = Math.max(10, Number(st.voltaj) || 150);
+        const lamPm = 1226.4 / Math.sqrt(V); // h / sqrt(2 m e V) in pm
+        const dNm = Math.max(0.1, Number(st.yarik) || 0.25);
+        const ratio = clamp((lamPm * 0.001) / dNm, 0.12, 1.4);
 
-        ctx.save();
-        // Electron gun on left
-        const pGun = lab.toScreen(-4.5, 0);
-        ctx.fillStyle = lab.isDark ? '#334155' : '#475569';
-        roundRectPath(ctx, pGun.x - 24, pGun.y - 20, 48, 40, 6);
-        ctx.fill();
-        ctx.fillStyle = PALETTE.cyan;
-        ctx.font = '700 11px "Outfit", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`${st.voltaj} V`, pGun.x, pGun.y);
+        const gunX = fx + 28;
+        const slitX = fx + fw * 0.42;
+        const scrX = fx + fw * 0.77;
+        const midY = fy + fh * 0.54;
+        const slitGap = clamp(24 + dNm * 62, 28, 62);
 
-        // Animated incoming electron plane waves from gun to crystal barrier
-        const pSlit = lab.toScreen(-1.1, 0);
-        const waveSpacingPx = clamp(lambdaPm * 0.28, 12, 34);
-        const offsetPx = (st.t * 48) % waveSpacingPx;
-        ctx.strokeStyle = lab.isDark ? 'rgba(6,182,212,0.55)' : 'rgba(8,145,178,0.55)';
+        // Electron accelerator gun housing
+        drawMetalRect(ctx, gunX, midY - 28, 72, 56, { tone: 'anodized', radius: 7, rivets: true, bevel: true });
+        const filG = ctx.createRadialGradient(gunX + 18, midY, 1, gunX + 18, midY, 16);
+        filG.addColorStop(0, '#fef08a'); filG.addColorStop(1, 'rgba(249,115,22,0)');
+        ctx.fillStyle = filG;
+        ctx.beginPath(); ctx.arc(gunX + 18, midY, 16, 0, Math.PI * 2); ctx.fill();
+        drawMetalRect(ctx, gunX + 70, midY - 14, 14, 28, { tone: 'brass', radius: 2 });
+
+        // Coherent plane de Broglie wavefronts arriving at crystal slit barrier
+        const waveStep = clamp(12 + lamPm * 0.14, 12, 32);
+        const off = (cyc * waveStep * 5) % waveStep;
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.58)';
         ctx.lineWidth = 2;
-        for (let x = pGun.x + 30 + offsetPx; x < pSlit.x - 8; x += waveSpacingPx) {
-          ctx.beginPath();
-          ctx.moveTo(x, pSlit.y - 68);
-          ctx.lineTo(x, pSlit.y + 68);
-          ctx.stroke();
+        for (let wx = gunX + 92 + off; wx < slitX - 6; wx += waveStep) {
+          ctx.beginPath(); ctx.moveTo(wx, midY - 68); ctx.lineTo(wx, midY + 68); ctx.stroke();
         }
 
-        // Double-slit / crystal grating barrier at x = -1.1
-        const slitGapPx = clamp(st.yarik * 95, 16, 46);
-        ctx.fillStyle = lab.isDark ? '#64748b' : '#334155';
-        ctx.fillRect(pSlit.x - 5, pSlit.y - 125, 10, 125 - slitGapPx - 8);
-        ctx.fillRect(pSlit.x - 5, pSlit.y - slitGapPx + 8, 10, (slitGapPx - 8) * 2);
-        ctx.fillRect(pSlit.x - 5, pSlit.y + slitGapPx + 8, 10, 125 - slitGapPx - 8);
-
-        // Phosphor detector screen position
-        const pScr = lab.toScreen(3.3, 0);
-
-        // Circular diffracting wavelets reaching all the way to the detector screen
-        const maxWaveR = Math.max(80, pScr.x - pSlit.x - 12);
-        ctx.strokeStyle = lab.isDark ? 'rgba(16,185,129,0.28)' : 'rgba(5,150,105,0.25)';
-        ctx.lineWidth = 1.5;
-        for (let r = offsetPx + 12; r < maxWaveR; r += waveSpacingPx) {
-          ctx.beginPath();
-          ctx.arc(pSlit.x + 5, pSlit.y - slitGapPx, r, -Math.PI * 0.42, Math.PI * 0.42);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(pSlit.x + 5, pSlit.y + slitGapPx, r, -Math.PI * 0.42, Math.PI * 0.42);
-          ctx.stroke();
+        // Secondary cylindrical interference arcs emanating from upper & lower crystal slits
+        ctx.save();
+        ctx.beginPath(); ctx.rect(slitX, fy + 44, scrX - slitX, fh - 60); ctx.clip();
+        for (const sy of [midY - slitGap * 0.5, midY + slitGap * 0.5]) {
+          for (let r = off + 4; r < scrX - slitX + 60; r += waveStep) {
+            ctx.strokeStyle = `rgba(52, 211, 153, ${clamp(0.45 - r / 360, 0.06, 0.45)})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(slitX, sy, Math.max(2, r), -Math.PI * 0.46, Math.PI * 0.46); ctx.stroke();
+          }
         }
+        ctx.restore();
 
-        // Phosphor detector screen & intensity curve on right
-        const scrH = 240;
-        ctx.fillStyle = '#071318';
-        roundRectPath(ctx, pScr.x - 10, pScr.y - scrH * 0.5, 22, scrH, 4);
-        ctx.fill();
+        // Metallic double-slit diffraction grating plates
+        drawMetalRect(ctx, slitX - 5, fy + 50, 10, (midY - slitGap * 0.5 - 6) - (fy + 50), { tone: 'steel', radius: 2 });
+        drawMetalRect(ctx, slitX - 5, midY - slitGap * 0.5 + 6, 10, slitGap - 12, { tone: 'steel', radius: 2 });
+        drawMetalRect(ctx, slitX - 5, midY + slitGap * 0.5 + 6, 10, (fy + fh - 18) - (midY + slitGap * 0.5 + 6), { tone: 'steel', radius: 2 });
 
-        const fringeScale = (st.yarik / Math.max(0.02, lambdaNm)) * 1.05;
-        // Glowing interference fringes on phosphor bar + intensity profile graph
-        ctx.strokeStyle = PALETTE.emerald;
-        ctx.lineWidth = 2.4;
+        // Glowing phosphor detector screen + plotted cos²(β)·sinc²(α) intensity envelope
+        const scrTop = fy + 56, scrBot = fy + fh - 22, scrH = scrBot - scrTop;
+        ctx.fillStyle = '#03120c';
+        ctx.fillRect(scrX, scrTop, 16, scrH);
         ctx.beginPath();
-        for (let i = -110; i <= 110; i += 2) {
-          const yNorm = i / 110; // -1..1
-          const phase = Math.PI * fringeScale * yNorm;
-          const env = Math.exp(-2.1 * yNorm * yNorm);
-          const intensity = Math.pow(Math.cos(phase), 2) * env;
-          const py = pScr.y + i;
-          // Phosphor glow strip
-          ctx.fillStyle = `rgba(16,185,129,${clamp(intensity * 0.95, 0.03, 0.95)})`;
-          ctx.fillRect(pScr.x - 8, py - 1, 18, 2.4);
-          // Profile curve to the right
-          const px = pScr.x + 18 + intensity * 68;
-          if (i === -110) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+        for (let i = 0; i <= 140; i++) {
+          const y = scrTop + (scrH * i) / 140;
+          const dy = (y - midY) / (scrH * 0.5);
+          const beta = (dy * Math.PI * 3.8) / ratio;
+          const alpha = beta * 0.24;
+          const sinc = Math.abs(alpha) < 1e-4 ? 1 : Math.sin(alpha) / alpha;
+          const I = Math.pow(Math.cos(beta) * sinc, 2);
+          ctx.fillStyle = `rgba(52, 211, 153, ${clamp(I * 0.96, 0.03, 0.96)})`;
+          ctx.fillRect(scrX, y, 16, scrH / 138 + 0.8);
+          const px = scrX + 24 + I * (fw * 0.14);
+          if (i === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
         }
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.2;
         ctx.stroke();
 
-        lab.queueLabel(
-          `de Broglie Dalga Boyu: ${fmt(lambdaPm, 1)} pm · Gerilim: ${st.voltaj} V`,
-          0,
-          2.68,
-          { color: lab.isDark ? '#e2e8f0' : '#1e293b' }
-        );
-        ctx.restore();
+        drawDigitalMeter(ctx, fx + fw - 166, fy + 14, 152, 56, { title: 'de BROGLIE λ', value: fmt(lamPm, 1), unit: 'pm', sub: `V = ${fmt(V, 0)} V · d = ${fmt(dNm, 2)} nm`, accent: PALETTE.emerald, dark: true, radius: 8 });
+        drawPill(ctx, fx + 14, fy + 22, 'de Broglie Madde Dalgası · λ = h / √(2meV)', PALETTE.emerald, true, { align: 'left', fontSize: 10.2, height: 22, dot: true });
       }
+
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1.6;
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.stroke();
+      ctx.restore();
     },
     measure(st) {
       const lambdaC = 2.42631;
@@ -1904,7 +1700,7 @@ export const GRADE12_EXTRA_SIMS = [
       { label: 'İyonlaşma (14.00 eV)', values: { uyarma: 'foton', enerji: 14.00 } }
     ],
     probe: {
-      question: 'Temel durumdaki (birinci yörüngedeki) bir hidrojen atomuna 11.50 eV enerjili bir foton ile 11.50 eV kinetik enerjili bir elektron ayrı ayrı gönderildiğinde ne gerçekleşir?',
+      question: 'Temel durumdaki (birinci yörüngedeki) bir hidrojen atomuna 11,50 eV enerjili bir foton ile 11,50 eV kinetik enerjili bir elektron ayrı ayrı gönderildiğinde ne gerçekleşir?',
       options: [
         'Her ikisi de atomu ikinci enerji düzeyine uyarır.',
         'Foton atomu uyarır, elektron etkileşmeden geçer.',
@@ -1912,7 +1708,7 @@ export const GRADE12_EXTRA_SIMS = [
         'Her ikisi de atomu iyonlaştırır.'
       ],
       correct: 2,
-      explanation: 'Hidrojenin birinci uyarılma enerjisi 10.20 eV, ikinci uyarılma enerjisi 12.09 eV’tur. 11.50 eV’luk foton hiçbir geçişe tam uymadığı için soğurulmaz; aynı enerjili elektron ise 10.20 eV aktararak atomu uyarır ve 1.30 eV enerjiyle uzaklaşır.'
+      explanation: 'Hidrojenin birinci uyarılma enerjisi 10,20 eV, ikinci uyarılma enerjisi 12,09 eV’tur. 11,50 eV’luk foton hiçbir geçişe tam uymadığı için soğurulmaz; aynı enerjili elektron ise 10,20 eV aktararak atomu uyarır ve 1,30 eV enerjiyle uzaklaşır.'
     },
     init(st) {
       st.t = 0;
@@ -1984,264 +1780,164 @@ export const GRADE12_EXTRA_SIMS = [
       st.angle += speed * dt;
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 14.4, '', 7.0);
       const ctx = lab.ctx;
-      lab.setView(0, -0.15, 11.4, 'eV', 7.0);
+      const dark = lab.isDark;
+      const cyc = Number(st.cycle) || 0;
+      const ang = Number(st.angle) || 0;
 
-      const atomCx = -2.45;
-      const atomCy = 0.45;
-      const pAtom = lab.toScreen(atomCx, atomCy);
-      const orbitR = (n) => (0.36 + (n - 1) * 0.37) * lab.scale;
-
-      // Determine current visual state along cycle
-      let curN = 1;
-      let emitting = false;
-      let emitProg = 0;
-      if (st.absorbed) {
-        if (st.ionized && st.cycle >= 0.30) {
-          curN = 6;
-        } else if (st.cycle >= 0.30 && st.cycle < 0.62) {
-          curN = st.targetN;
-        } else if (st.cycle >= 0.62) {
-          curN = st.targetN >= 3 ? 2 : 1;
-          emitting = true;
-          emitProg = (st.cycle - 0.62) / 0.38;
-        }
-      }
-
+      const frame = lab.drawScienceFrame(-6.8, 3.18, 6.8, -3.12, { radius: 14 });
+      const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
       ctx.save();
-      // Draw 6 quantized Bohr orbits on left
-      for (const lvl of BOHR_LEVELS) {
-        const rPx = orbitR(lvl.n);
-        const isActive = lvl.n === curN && !st.ionized;
-        ctx.strokeStyle = isActive
-          ? PALETTE.cyan
-          : lab.isDark
-            ? 'rgba(148,163,184,0.28)'
-            : 'rgba(71,85,105,0.28)';
-        ctx.lineWidth = isActive ? 2.4 : 1.3;
-        ctx.beginPath();
-        ctx.arc(pAtom.x, pAtom.y, rPx, 0, Math.PI * 2);
-        ctx.stroke();
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.clip();
+      drawAtmosphere(ctx, fx, fy, fw, fh, '#020510', '#070f23', '#030612', 0.58);
 
-        // Orbit label
-        ctx.fillStyle = isActive ? PALETTE.cyan : lab.isDark ? '#94a3b8' : '#64748b';
-        ctx.font = '600 10px "Outfit", sans-serif';
+      // Left: Concentric quantized Bohr hydrogen atom chamber (n = 1..6)
+      const atomX = fx + fw * 0.30;
+      const atomY = fy + fh * 0.45;
+      const maxR = Math.min(fw * 0.21, fh * 0.34);
+      const orbitR = (n) => 18 + ((n - 1) / 5) * (maxR - 18);
+
+      const inExcited = cyc > 0.30 && cyc < 0.72 && st.absorbed;
+      const inEmitted = cyc >= 0.72 && st.absorbed;
+      const curN = st.ionized && cyc > 0.30 ? 7 : inExcited ? st.targetN : (inEmitted && st.targetN >= 3 ? 2 : 1);
+
+      for (let n = 1; n <= 6; n++) {
+        const r = orbitR(n);
+        const active = n === curN;
+        ctx.strokeStyle = active ? 'rgba(56, 189, 248, 0.92)' : 'rgba(148, 163, 184, 0.24)';
+        ctx.lineWidth = active ? 2.2 : 1.1;
+        if (!active) ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(atomX, atomY, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = '600 8.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = active ? '#7dd3fc' : 'rgba(148,163,184,0.58)';
         ctx.textAlign = 'center';
-        ctx.fillText(`n:${lvl.n}`, pAtom.x, pAtom.y - rPx - 4);
+        ctx.fillText(`n=${n}`, atomX, atomY - r - 2.5);
       }
 
-      // Glowing proton nucleus
-      const nucGrad = ctx.createRadialGradient(pAtom.x - 2, pAtom.y - 2, 1, pAtom.x, pAtom.y, 11);
-      nucGrad.addColorStop(0, '#fca5a5');
-      nucGrad.addColorStop(0.6, '#ef4444');
-      nucGrad.addColorStop(1, '#991b1b');
-      ctx.fillStyle = nucGrad;
-      ctx.beginPath();
-      ctx.arc(pAtom.x, pAtom.y, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 11px "Outfit", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('+', pAtom.x, pAtom.y + 0.5);
+      // Radiant hydrogen proton nucleus glow
+      const ng = ctx.createRadialGradient(atomX, atomY, 1, atomX, atomY, 18);
+      ng.addColorStop(0, '#fecaca'); ng.addColorStop(0.45, '#ef4444'); ng.addColorStop(1, 'rgba(239,68,68,0)');
+      ctx.fillStyle = ng;
+      ctx.beginPath(); ctx.arc(atomX, atomY, 18, 0, Math.PI * 2); ctx.fill();
+      drawShadedSphere(ctx, atomX, atomY, 7.5, '#ef4444', { glow: 0.4 });
+      ctx.font = '800 8.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.fillText('+', atomX, atomY + 3);
 
-      // Orbiting (or escaping if ionized) electron
-      const eR = st.ionized && st.cycle >= 0.30 ? orbitR(6) + (st.cycle - 0.30) * 95 : orbitR(curN);
-      const ex = pAtom.x + Math.cos(st.angle) * eR;
-      const ey = pAtom.y + Math.sin(st.angle) * eR;
-      ctx.fillStyle = PALETTE.cyan;
-      ctx.beginPath();
-      ctx.arc(ex, ey, 6.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = lab.isDark ? '#0f172a' : '#ffffff';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      // Incoming photon or electron projectile
-      if (st.cycle < 0.32 || (!st.absorbed && st.cycle < 0.65)) {
-        const u = st.absorbed ? st.cycle / 0.32 : st.cycle / 0.65;
-        const startX = -5.4;
-        const endX = st.absorbed ? atomCx - 0.35 : 0.4;
-        const curX = startX + (endX - startX) * u;
+      // Incoming exciting photon wavepacket / electron beam
+      if (cyc <= 0.32) {
+        const u = cyc / 0.30;
+        const headX = fx + 18 + u * (atomX - orbitR(1) - (fx + 18));
         if (st.uyarma === 'foton') {
-          const p1 = lab.toScreen(curX - 0.85, atomCy);
-          const p2 = lab.toScreen(curX, atomCy);
-          drawWavepacket(ctx, p1.x, p1.y, p2.x, p2.y, 5, 7, PALETTE.amber, 2.4);
+          drawWavepacket(ctx, Math.max(fx + 8, headX - 58), atomY, headX, atomY, 6, 7.5, '#fbbf24', 2.6);
         } else {
-          const pe = lab.toScreen(curX, atomCy);
-          ctx.fillStyle = PALETTE.amber;
-          ctx.beginPath();
-          ctx.arc(pe.x, pe.y, 6, 0, Math.PI * 2);
-          ctx.fill();
+          drawShadedSphere(ctx, headX, atomY, 5.5, '#22d3ee', { glow: 0.85 });
         }
-      } else if (st.uyarma === 'elektron' && st.absorbed && st.residualE > 0.05 && st.cycle < 0.72) {
-        // Departing residual electron
-        const u = (st.cycle - 0.32) / 0.40;
-        const pe = lab.toScreen(atomCx + 0.4 + u * 2.1, atomCy - u * 0.9);
-        ctx.fillStyle = PALETTE.amber;
-        ctx.beginPath();
-        ctx.arc(pe.x, pe.y, 5.5, 0, Math.PI * 2);
-        ctx.fill();
+      } else if (!st.absorbed) {
+        const u = (cyc - 0.30) / 0.70;
+        const headX = atomX + u * (maxR + 44);
+        if (st.uyarma === 'foton') {
+          drawWavepacket(ctx, headX - 52, atomY, headX, atomY, 6, 7, 'rgba(251,191,36,0.48)', 2.0);
+        } else {
+          drawShadedSphere(ctx, headX, atomY, 4.8, '#22d3ee', { glow: 0.45 });
+        }
       }
 
-      // Emitted photon wavepacket during downward transition
-      if (emitting && st.emittedNm) {
-        const emColor = wavelengthToColor(st.emittedNm);
-        const dist = 0.5 + emitProg * 2.4;
-        const p1 = lab.toScreen(atomCx + (dist - 0.8) * 0.85, atomCy + (dist - 0.8) * 0.52);
-        const p2 = lab.toScreen(atomCx + dist * 0.85, atomCy + dist * 0.52);
-        drawWavepacket(ctx, p1.x, p1.y, p2.x, p2.y, 5.5, 8, emColor, 2.8);
+      // Orbiting atomic electron + glowing circular arc wake (or ionized escaping trajectory)
+      if (curN <= 6) {
+        const er = orbitR(curN);
+        const ex = atomX + Math.cos(ang) * er;
+        const ey = atomY + Math.sin(ang) * er;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(atomX, atomY, er, ang - 0.9, ang); ctx.stroke();
+        drawShadedSphere(ctx, ex, ey, 6.2, '#38bdf8', { glow: 0.9 });
+      } else {
+        const u = clamp((cyc - 0.30) / 0.70, 0, 1);
+        const ex = atomX + (26 + u * (maxR + 40)) * Math.cos(-0.65);
+        const ey = atomY + (26 + u * (maxR + 40)) * Math.sin(-0.65);
+        drawShadedSphere(ctx, ex, ey, 6.2, '#f43f5e', { glow: 0.95 });
       }
 
-      // Right side: Nonlinear Compressed Energy Level Ladder (n=1..6 and 0 eV)
-      // Guarantees monotonically narrowing quantum spacing with ZERO label overlap
-      const diagL = lab.toScreen(1.45, 0).x;
-      const diagR = lab.toScreen(4.15, 0).x;
-      const LEVEL_NORM = {
-        1: 0.00,
-        2: 0.28,
-        3: 0.50,
-        4: 0.67,
-        5: 0.80,
-        6: 0.91,
-        ion: 1.00
-      };
-      const mapLevelY = (key) => {
-        const norm = LEVEL_NORM[key] ?? 0;
-        return lab.toScreen(0, -1.60 + norm * 3.95).y;
-      };
+      // Emitted Balmer/Lyman photon wavepacket departing during de-excitation
+      if (inEmitted && st.emittedNm) {
+        const u = (cyc - 0.72) / 0.28;
+        const col = wavelengthToColor(st.emittedNm, 1);
+        const d1 = orbitR(2) + u * 54;
+        const d2 = d1 + 58;
+        drawWavepacket(ctx, atomX + d1 * 0.82, atomY - d1 * 0.56, atomX + d2 * 0.82, atomY - d2 * 0.56, 5.5, 7.5, col, 2.8);
+      }
 
-      // Ionization line (0 eV)
-      const yIon = mapLevelY('ion');
+      // Right: Calibrated Grotrian energy-level ladder (-13.6 eV to 0 eV)
+      const ladX = fx + fw * 0.58;
+      const ladW = fw * 0.36;
+      const ladTop = fy + 48;
+      const ladBot = fy + fh * 0.74;
+      drawCard(ctx, ladX - 10, ladTop - 22, ladW + 20, ladBot - ladTop + 36, true, { title: 'Hidrojen Enerji Düzeyleri (eV)', accent: PALETTE.cyan, radius: 10 });
+      const eToY = (eVal) => ladTop + 14 + ((-eVal) / 14.0) * (ladBot - ladTop - 16);
+
+      // Ionization continuum dashed boundary (E = 0)
+      const y0 = eToY(0);
       ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = PALETTE.violet;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(diagL, yIon);
-      ctx.lineTo(diagR, yIon);
-      ctx.stroke();
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+      ctx.beginPath(); ctx.moveTo(ladX + 26, y0); ctx.lineTo(ladX + ladW - 46, y0); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = lab.isDark ? '#c4b5fd' : '#6d28d9';
-      ctx.font = '700 10px "Outfit", sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText('İyonlaşma (0 eV)', diagR, yIon - 5);
+      ctx.font = '600 8.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#fda4af'; ctx.textAlign = 'right'; ctx.fillText('0.00', ladX + ladW - 4, y0 + 3);
 
-      ctx.textBaseline = 'middle';
-      for (const lvl of BOHR_LEVELS) {
-        const ly = mapLevelY(lvl.n);
-        const isLvlActive = lvl.n === curN;
-        ctx.strokeStyle = isLvlActive ? PALETTE.cyan : lab.isDark ? '#64748b' : '#475569';
-        ctx.lineWidth = isLvlActive ? 2.8 : 1.6;
-        ctx.beginPath();
-        ctx.moveTo(diagL, ly);
-        ctx.lineTo(diagR, ly);
-        ctx.stroke();
-
-        ctx.fillStyle = isLvlActive ? (lab.isDark ? '#22d3ee' : '#0284c7') : lab.isDark ? '#cbd5e1' : '#1e293b';
-        ctx.font = `${isLvlActive ? '700' : '600'} 10px "Outfit", sans-serif`;
-        ctx.textAlign = 'right';
-        ctx.fillText(`n:${lvl.n}`, diagL - 8, ly);
-        ctx.textAlign = 'left';
-        ctx.fillText(`${fmt(lvl.E, 2)} eV`, diagR + 8, ly);
+      for (const lv of BOHR_LEVELS) {
+        const ly = eToY(lv.E);
+        const isHit = st.absorbed && lv.n === st.targetN;
+        ctx.strokeStyle = isHit ? '#38bdf8' : 'rgba(203, 213, 225, 0.52)';
+        ctx.lineWidth = isHit ? 2.4 : 1.3;
+        ctx.beginPath(); ctx.moveTo(ladX + 26, ly); ctx.lineTo(ladX + ladW - 46, ly); ctx.stroke();
+        ctx.fillStyle = isHit ? '#7dd3fc' : '#94a3b8';
+        ctx.textAlign = 'left'; ctx.fillText(`n=${lv.n}`, ladX, ly + 3);
+        ctx.textAlign = 'right'; ctx.fillText(fmt(lv.E, 2), ladX + ladW - 4, ly + 3);
       }
-
-      // Transition arrows on energy diagram
-      if (st.absorbed && st.targetN > 1) {
-        const y1 = mapLevelY(1);
-        const yT = st.ionized ? yIon : mapLevelY(st.targetN);
-        const axUp = diagL + (diagR - diagL) * 0.32;
-        ctx.strokeStyle = PALETTE.amber;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(axUp, y1);
-        ctx.lineTo(axUp, yT + 4);
-        ctx.stroke();
-        ctx.fillStyle = PALETTE.amber;
-        ctx.beginPath();
-        ctx.moveTo(axUp, yT);
-        ctx.lineTo(axUp - 5, yT + 9);
-        ctx.lineTo(axUp + 5, yT + 9);
-        ctx.closePath();
-        ctx.fill();
-
-        if (!st.ionized && st.targetN >= 2) {
-          const yDest = mapLevelY(st.targetN >= 3 ? 2 : 1);
-          const axDn = diagL + (diagR - diagL) * 0.68;
-          const emCol = wavelengthToColor(st.emittedNm || 656.3);
-          ctx.strokeStyle = emCol;
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.moveTo(axDn, yT);
-          ctx.lineTo(axDn, yDest - 4);
-          ctx.stroke();
-          ctx.fillStyle = emCol;
-          ctx.beginPath();
-          ctx.moveTo(axDn, yDest);
-          ctx.lineTo(axDn - 5, yDest - 9);
-          ctx.lineTo(axDn + 5, yDest - 9);
-          ctx.closePath();
-          ctx.fill();
+      if (st.absorbed) {
+        const yFrom = eToY(BOHR_LEVELS[0].E);
+        const yTo = st.ionized ? y0 - 8 : eToY(BOHR_LEVELS[st.targetN - 1].E);
+        drawArrowPx(ctx, ladX + ladW * 0.38, yFrom, ladX + ladW * 0.38, yTo, '#fbbf24', 2.4, 7);
+        if (!st.ionized && st.targetN >= 2 && st.emittedNm) {
+          const yEnd = eToY(BOHR_LEVELS[st.targetN >= 3 ? 1 : 0].E);
+          drawArrowPx(ctx, ladX + ladW * 0.58, yTo, ladX + ladW * 0.58, yEnd, wavelengthToColor(st.emittedNm, 1), 2.5, 7);
         }
       }
 
-      // Bottom glowing Balmer Emission Spectrum Bar (380..700 nm)
-      const spL = lab.toScreen(-4.9, 0).x;
-      const spR = lab.toScreen(4.9, 0).x;
-      const spY = lab.toScreen(0, -2.42).y;
-      const spH = 32;
-      ctx.fillStyle = '#070b14';
-      roundRectPath(ctx, spL, spY, spR - spL, spH, 6);
-      ctx.fill();
-      ctx.strokeStyle = lab.isDark ? '#475569' : '#64748b';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      for (const line of BALMER_LINES) {
-        const u = (line.nm - 380) / (700 - 380);
-        const lx = spL + u * (spR - spL);
-        const isHit = st.absorbed && !st.ionized && st.targetN === line.nFrom;
-        const col = wavelengthToColor(line.nm);
-        ctx.strokeStyle = wavelengthToColor(line.nm, isHit ? 0.65 : 0.22);
-        ctx.lineWidth = isHit ? 11 : 5;
-        ctx.beginPath();
-        ctx.moveTo(lx, spY + 3);
-        ctx.lineTo(lx, spY + spH - 3);
-        ctx.stroke();
-
-        ctx.strokeStyle = col;
-        ctx.lineWidth = isHit ? 3.5 : 1.8;
-        ctx.beginPath();
-        ctx.moveTo(lx, spY + 2);
-        ctx.lineTo(lx, spY + spH - 2);
-        ctx.stroke();
-
-        // High-contrast 2-line Balmer label (crisp in both Light & Dark modes, zero horizontal collision)
-        if (isHit) {
-          ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.94)';
-          ctx.strokeStyle = col;
-          ctx.lineWidth = 1.4;
-          roundRectPath(ctx, lx - 28, spY + spH + 4, 56, 28, 5);
-          ctx.fill();
-          ctx.stroke();
-        }
-        ctx.fillStyle = isHit
-          ? (lab.isDark ? '#f8fafc' : '#0f172a')
-          : (lab.isDark ? '#94a3b8' : '#334155');
-        ctx.font = `${isHit ? '700' : '600'} 9.5px "Outfit", sans-serif`;
+      // Bottom beveled dark Balmer visible emission spectrum strip
+      const spX = fx + 24, spW = fw - 48, spY = fy + fh - 48, spH = 28;
+      drawMetalRect(ctx, spX - 3, spY - 3, spW + 6, spH + 6, { tone: 'dark', radius: 6 });
+      ctx.fillStyle = '#02040a';
+      rrect(ctx, spX, spY, spW, spH, 4); ctx.fill();
+      for (const ln of BALMER_LINES) {
+        const lx = spX + ((ln.nm - 380) / (700 - 380)) * spW;
+        const active = st.emittedNm && Math.abs(st.emittedNm - ln.nm) < 4;
+        ctx.fillStyle = wavelengthToColor(ln.nm, active ? 0.52 : 0.22);
+        ctx.fillRect(lx - (active ? 8 : 4), spY, active ? 16 : 8, spH);
+        ctx.fillStyle = wavelengthToColor(ln.nm, active ? 1 : 0.72);
+        ctx.fillRect(lx - (active ? 2.2 : 1.2), spY, active ? 4.4 : 2.4, spH);
+        ctx.font = active ? '700 8.8px "JetBrains Mono", monospace' : '500 8px "JetBrains Mono", monospace';
+        ctx.fillStyle = active ? '#ffffff' : '#94a3b8';
         ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(line.name, lx, spY + spH + 7);
-        ctx.font = `${isHit ? '700' : '500'} 8.8px "JetBrains Mono", monospace`;
-        ctx.fillText(`${Math.round(line.nm)} nm`, lx, spY + spH + 19);
+        ctx.fillText(`${ln.name} (${fmt(ln.nm, 0)} nm)`, lx, spY - 5);
       }
 
-      const banner = st.ionized
-        ? `İyonlaşma Gerçekleşti · Serbest Elektron Enerjisi: ${fmt(st.residualE, 2)} eV`
+      const hdr = st.ionized
+        ? `İYONLAŞMA! (E ≥ 13.6 eV · Artan ${fmt(st.residualE, 2)} eV)`
         : st.absorbed
-          ? `Uyarma Başarılı (n:1 → n:${st.targetN})${st.emittedNm ? ` · Yayılan Işık: ${fmt(st.emittedNm, 1)} nm` : ''}`
-          : 'Uyumsuz Foton Enerjisi · Atom Uyarılmadan Geçti';
-      lab.queueLabel(banner, 0, 2.98, { color: st.absorbed ? PALETTE.emerald : PALETTE.red });
+          ? `Uyarıldı: n=1 → n=${st.targetN}${st.emittedNm ? ` · Emisyon λ = ${fmt(st.emittedNm, 1)} nm` : ''}`
+          : `Uyarma Yok (${fmt(st.enerji, 2)} eV · Foton enerjisi tam eşleşmeli)`;
+      drawPill(ctx, fx + 14, fy + 22, hdr, st.ionized ? PALETTE.red : st.absorbed ? PALETTE.emerald : PALETTE.amber, true, { align: 'left', fontSize: 10, height: 22, dot: true });
+
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1.6;
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.stroke();
       ctx.restore();
     },
     measure(st) {
@@ -2298,7 +1994,7 @@ export const GRADE12_EXTRA_SIMS = [
       'Açıkla: Radyoaktif bozunmanın neden doğrusal değil üstel azaldığını ve her yarı ömürde o an kalan miktarın yarısının bozunduğunu açıkla.'
     ],
     misconception: 'Bir yarı ömürde örneğin yarısı bozunduğuna göre ikinci yarı ömürde tamamının biteceği sanılır. Gerçekte her yarı ömürde o an mevcut olan kararsız çekirdeklerin yarısı bozunur; bu nedenle çekirdek sayısı üstel olarak azalır.',
-    boundary: 'Çekirdek bozunması rastgele ve bağımsız olaylar olarak modellenir; sıcaklık, basınç ve kimyasal bağlar bozunma hızını etkilemez.',
+    boundary: 'Çekirdek bozunması rastgele ve bağımsız olaylar olarak modellenir; sıcaklık, basınç ve kimyasal bağlar bozunma hızını etkilemez. Ekrandaki zaman ölçeklenmiş model saniyesidir (gerçek yarı ömürler: C-14: 5730 yıl, I-131: 8 gün, Co-60: 5,27 yıl, Ra-226: 1600 yıl).',
     legend: [
       { color: PALETTE.violet, label: 'Kararsız Ana Çekirdek' },
       { color: PALETTE.emerald, label: 'Kararlı Ürün Çekirdek' },
@@ -2409,177 +2105,165 @@ export const GRADE12_EXTRA_SIMS = [
       st.rays = st.rays.filter((r) => r.life > 0);
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 14.0, '', 6.8);
       const ctx = lab.ctx;
+      const dark = lab.isDark;
       const iso = ISOTOPE_DATA[st.izotop] || ISOTOPE_DATA.c14;
-      lab.setView(0, 0, 11.4, 's', 6.8);
+      const parentCol = st.bozunma === 'alfa' ? PALETTE.amber : st.bozunma === 'beta' ? PALETTE.cyan : PALETTE.violet;
+      const nuclei = Array.isArray(st.nuclei) ? st.nuclei : [];
+      const rays = Array.isArray(st.rays) ? st.rays : [];
+      const rem = Number(st.remaining ?? 100);
+      const halfLives = (Number(st.t) || 0) / Math.max(0.5, st.yariOmur);
 
+      const frame = lab.drawScienceFrame(-6.7, 3.12, 6.7, -3.05, { radius: 14 });
+      const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
       ctx.save();
-      // Specimen chamber frame (lead-lined radiation cell) around the 10x10 nuclei grid
-      const pBoxTL = lab.toScreen(-4.2, 2.85);
-      const pBoxBR = lab.toScreen(2.45, -2.85);
-      const chGrad = ctx.createLinearGradient(pBoxTL.x, pBoxTL.y, pBoxTL.x, pBoxBR.y);
-      if (lab.isDark) {
-        chGrad.addColorStop(0, 'rgba(15, 23, 42, 0.88)');
-        chGrad.addColorStop(1, 'rgba(30, 27, 75, 0.80)');
-      } else {
-        chGrad.addColorStop(0, 'rgba(241, 245, 249, 0.94)');
-        chGrad.addColorStop(1, 'rgba(226, 232, 240, 0.92)');
-      }
-      ctx.fillStyle = chGrad;
-      roundRectPath(ctx, pBoxTL.x, pBoxTL.y, pBoxBR.x - pBoxTL.x, pBoxBR.y - pBoxTL.y, 12);
-      ctx.fill();
-      ctx.strokeStyle = lab.isDark ? '#475569' : '#64748b';
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-
-      // 100 nuclei grid with subtle radioactive glow aura on unstable parent nuclei
-      for (const n of st.nuclei) {
-        const wob = n.decayed ? 0 : Math.sin(st.t * 9 + n.jitter) * 0.025;
-        const p = lab.toScreen(n.x + wob, n.y - wob * 0.7);
-        const rad = clamp(lab.scale * 0.17, 6.5, 11.5);
-
-        if (!n.decayed) {
-          ctx.fillStyle = 'rgba(139, 92, 246, 0.16)';
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, rad * 1.38, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        if (n.flash > 0) {
-          ctx.strokeStyle = `rgba(245,158,11,${n.flash})`;
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, rad + (1 - n.flash) * 20, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        if (!n.decayed) {
-          const grad = ctx.createRadialGradient(p.x - 2, p.y - 2, 1, p.x, p.y, rad);
-          grad.addColorStop(0, '#ddd6fe');
-          grad.addColorStop(0.55, '#8b5cf6');
-          grad.addColorStop(1, '#4c1d95');
-          ctx.fillStyle = grad;
-        } else {
-          const grad = ctx.createRadialGradient(p.x - 2, p.y - 2, 1, p.x, p.y, rad);
-          grad.addColorStop(0, '#a7f3d0');
-          grad.addColorStop(0.65, '#10b981');
-          grad.addColorStop(1, '#065f46');
-          ctx.fillStyle = grad;
-        }
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Emitted radiation particles (alpha / beta / gamma)
-      for (const ray of st.rays) {
-        const p = lab.toScreen(ray.x, ray.y);
-        const pPrev = lab.toScreen(ray.x - ray.vx * 0.14, ray.y - ray.vy * 0.14);
-        if (ray.kind === 'alfa') {
-          ctx.fillStyle = `rgba(245,158,11,${ray.life})`;
-          ctx.beginPath();
-          ctx.arc(p.x - 2, p.y - 2, 3.5, 0, Math.PI * 2);
-          ctx.arc(p.x + 2.5, p.y + 2, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (ray.kind === 'beta') {
-          ctx.strokeStyle = `rgba(6,182,212,${ray.life})`;
-          ctx.lineWidth = 2.4;
-          ctx.beginPath();
-          ctx.moveTo(pPrev.x, pPrev.y);
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
-          ctx.fillStyle = `rgba(103,232,249,${ray.life})`;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          drawWavepacket(ctx, pPrev.x, pPrev.y, p.x, p.y, 3.5, 5, `rgba(244,63,94,${ray.life})`, 2.2);
-        }
-      }
-
-      // Right-hand proportion meter & isotope badge
-      const panelL = lab.toScreen(2.85, 2.5).x;
-      const panelT = lab.toScreen(2.85, 2.5).y;
-      const panelW = lab.toScreen(5.25, 2.5).x - panelL;
-      const panelH = lab.toScreen(2.85, -2.5).y - panelT;
-
-      ctx.fillStyle = lab.isDark ? 'rgba(30,41,59,0.75)' : 'rgba(255,255,255,0.88)';
-      roundRectPath(ctx, panelL, panelT, panelW, panelH, 10);
-      ctx.fill();
-      ctx.strokeStyle = lab.isDark ? '#475569' : '#cbd5e1';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      const barX = panelL + panelW * 0.16;
-      const barW = panelW * 0.44;
-      const barTop = panelT + 46;
-      const barH = Math.max(80, panelH - 92);
-      const remFrac = st.remaining / 100;
-
-      // Decayed (daughter) portion
-      ctx.fillStyle = PALETTE.emerald;
-      roundRectPath(ctx, barX, barTop, barW, barH, 6);
-      ctx.fill();
-      // Remaining (parent) portion from bottom
-      const remH = barH * remFrac;
-      ctx.fillStyle = PALETTE.violet;
-      ctx.fillRect(barX, barTop + (barH - remH), barW, remH);
-
-      // 50% half-life reference tick
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = PALETTE.amber;
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(barX - 8, barTop + barH * 0.5);
-      ctx.lineTo(barX + barW + 8, barTop + barH * 0.5);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = lab.isDark ? '#fbbf24' : '#b45309';
-      ctx.font = '700 9px "JetBrains Mono", monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('%50', barX + barW + 10, barTop + barH * 0.5);
-
-      ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#1e293b';
-      ctx.font = '700 12px "Outfit", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText(iso.name, panelL + panelW * 0.5, panelT + 20);
-      // Live Geiger-Müller activity pulse indicator
-      const activity = (Math.LN2 / Math.max(0.5, st.yariOmur)) * st.remaining;
-      const hasPulse = st.rays.length > 0;
-      ctx.fillStyle = hasPulse ? '#f59e0b' : (lab.isDark ? '#475569' : '#94a3b8');
-      ctx.beginPath();
-      ctx.arc(panelL + 16, panelT + 34, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = lab.isDark ? '#fbbf24' : '#b45309';
-      ctx.font = '700 9.5px "JetBrains Mono", monospace';
-      ctx.textAlign = 'left';
-      ctx.fillText(`Geiger: ${fmt(activity, 1)} /s`, panelL + 24, panelT + 37);
-
-      ctx.textAlign = 'center';
-      ctx.font = '600 11px "Outfit", sans-serif';
-      ctx.fillStyle = lab.isDark ? '#a78bfa' : '#6d28d9';
-      ctx.fillText(`Kalan: ${st.remaining}`, panelL + panelW * 0.5, barTop + barH + 18);
-      ctx.fillStyle = lab.isDark ? '#34d399' : '#047857';
-      ctx.fillText(`Ürün: ${100 - st.remaining}`, panelL + panelW * 0.5, barTop + barH + 34);
-
-      const halfLives = st.t / Math.max(0.5, st.yariOmur);
-      const decayRule = st.bozunma === 'alfa'
-        ? 'Alfa (α): ΔZ = −2, ΔA = −4'
-        : st.bozunma === 'beta'
-          ? 'Beta (β⁻): ΔZ = +1, ΔA = 0'
-          : 'Gama (γ): ΔZ = 0, ΔA = 0 (Element değişmez)';
-      const transitionText = st.bozunma === iso.defaultDecay
-        ? `${iso.name} → ${iso.daughter}`
-        : `${iso.name} · ${decayRule}`;
-      lab.queueLabel(
-        `${transitionText} · Geçen Yarı Ömür: ${fmt(halfLives, 2)} · Gerçek Yarı Ömür: ${iso.realHalf}`,
-        -0.5,
-        3.12,
-        { color: lab.isDark ? '#e2e8f0' : '#1e293b' }
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.clip();
+      drawAtmosphere(
+        ctx, fx, fy, fw, fh,
+        dark ? '#060c18' : '#e2e8f0',
+        dark ? '#0f172a' : '#f1f5f9',
+        dark ? '#030712' : '#cbd5e1',
+        0.58
       );
+
+      // Armored lead-lined sample counting well enclosing the 10x10 isotope lattice
+      const wellTL = lab.toScreen(-4.35, 2.82);
+      const wellBR = lab.toScreen(2.65, -2.78);
+      const wellW = wellBR.x - wellTL.x;
+      const wellH = wellBR.y - wellTL.y;
+      drawMetalRect(ctx, wellTL.x - 7, wellTL.y - 7, wellW + 14, wellH + 14, { tone: 'anodized', radius: 13, rivets: true, rivetInset: 5, shadow: 6 });
+      ctx.save();
+      rrect(ctx, wellTL.x, wellTL.y, wellW, wellH, 9);
+      ctx.fillStyle = '#050a14';
+      ctx.fill();
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 10; i++) {
+        const gx = wellTL.x + (wellW * i) / 10;
+        const gy = wellTL.y + (wellH * i) / 10;
+        ctx.beginPath(); ctx.moveTo(gx, wellTL.y); ctx.lineTo(gx, wellTL.y + wellH);
+        ctx.moveTo(wellTL.x, gy); ctx.lineTo(wellTL.x + wellW, gy); ctx.stroke();
+      }
+
+      let anyFlash = false;
+      for (const n of nuclei) {
+        const sp = lab.toScreen(n.x, n.y);
+        const jx = n.decayed ? 0 : Math.sin((st.t || 0) * 6.5 + n.jitter) * 1.15;
+        const jy = n.decayed ? 0 : Math.cos((st.t || 0) * 5.8 + n.jitter * 1.4) * 1.15;
+        if (n.flash > 0.03) {
+          anyFlash = true;
+          const fg = ctx.createRadialGradient(sp.x, sp.y, 1, sp.x, sp.y, 18 * n.flash);
+          fg.addColorStop(0, `rgba(255,255,255,${n.flash})`);
+          fg.addColorStop(0.5, rgbaFromHex(parentCol, n.flash * 0.72));
+          fg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.arc(sp.x, sp.y, Math.max(2, 18 * n.flash), 0, Math.PI * 2); ctx.fill();
+        }
+        if (!n.decayed) {
+          drawShadedSphere(ctx, sp.x + jx, sp.y + jy, 7.2, parentCol, { glow: 0.34, specular: 0.78 });
+        } else {
+          drawShadedSphere(ctx, sp.x, sp.y, 6.0, '#475569', { glow: 0, specular: 0.35 });
+        }
+      }
+
+      // Escaping ionizing radiation particles (α heavy amber orbs, β⁻ crisp cyan streaks, γ violet rays)
+      for (const ray of rays) {
+        const sp = lab.toScreen(ray.x, ray.y);
+        const a = clamp(ray.life, 0, 1);
+        const spTail = lab.toScreen(ray.x - ray.vx * 0.14, ray.y - ray.vy * 0.14);
+        const rCol = ray.kind === 'alfa' ? '#fbbf24' : ray.kind === 'beta' ? '#38bdf8' : '#c084fc';
+        ctx.strokeStyle = rgbaFromHex(rCol, a * 0.85);
+        ctx.lineWidth = ray.kind === 'alfa' ? 3.4 : 2.0;
+        ctx.beginPath(); ctx.moveTo(spTail.x, spTail.y); ctx.lineTo(sp.x, sp.y); ctx.stroke();
+        drawShadedSphere(ctx, sp.x, sp.y, ray.kind === 'alfa' ? 4.4 : 3.0, rCol, { glow: a * 0.9 });
+      }
       ctx.restore();
+
+      // Right recessed Geiger-Müller studio counter deck
+      const deckW = clamp(fx + fw - (wellBR.x + 26), 178, 232);
+      const deckX = fx + fw - deckW - 14;
+      drawDigitalMeter(ctx, deckX, fy + 16, deckW, 74, {
+        title: 'GEIGER SAYACI · KALAN N',
+        value: `${rem}`,
+        unit: '/ 100',
+        sub: `${iso.name} (${iso.realHalf})`,
+        accent: parentCol,
+        dark,
+        ledOn: anyFlash || rem > 0,
+        radius: 9
+      });
+      drawDigitalMeter(ctx, deckX, fy + 102, deckW, 64, {
+        title: 'GEÇEN YARI ÖMÜR',
+        value: fmt(halfLives, 2),
+        unit: 'T₁/₂',
+        sub: `t = ${fmt(st.t || 0, 1)} s · T₁/₂ = ${fmt(st.yariOmur, 1)} s`,
+        accent: PALETTE.emerald,
+        dark,
+        radius: 9
+      });
+
+      // Parent vs daughter stacked composition card
+      const cY = fy + 178;
+      drawCard(ctx, deckX, cY, deckW, 114, dark, { title: 'Çekirdek Dağılımı', accent: parentCol, radius: 10 });
+      const barX = deckX + 12, barW = deckW - 24, barY = cY + 46, barH = 18;
+      const pFrac = clamp(rem / 100, 0, 1);
+      ctx.save();
+      rrect(ctx, barX, barY, barW, barH, 6);
+      ctx.clip();
+      ctx.fillStyle = parentCol;
+      ctx.fillRect(barX, barY, barW * pFrac, barH);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(barX + barW * pFrac, barY, barW * (1 - pFrac), barH);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(barX, barY, barW, barH * 0.4);
+      ctx.restore();
+      ctx.font = '600 9.6px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = toneColor(parentCol, dark);
+      ctx.fillText(`● Ana: %${rem}`, barX, barY + 34);
+      ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+      ctx.fillText(`● Ürün (${iso.daughter.split(' ')[0]}): %${100 - rem}`, barX, barY + 51);
+      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+      const kindLbl = st.bozunma === 'alfa' ? 'Işıma: Alfa (α · ⁴He)' : st.bozunma === 'beta' ? 'Işıma: Beta (β⁻ · e⁻)' : 'Işıma: Gama (γ foton)';
+      drawPill(ctx, deckX + deckW * 0.5, fy + fh - 26, kindLbl, parentCol, dark, { fontSize: 9.6, height: 21, dot: true });
+
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1.6;
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.stroke();
+      ctx.restore();
+      const isoList = ['c14', 'i131', 'co60', 'ozel'];
+      const isoIdx = Math.max(0, isoList.indexOf(st.izotop));
+      lab.registerScrubHandle(
+        'rad_iso',
+        -3.4,
+        -2.0,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : isoIdx;
+          st.izotop = isoList[clamp(Math.round(base + dxPx / 48), 0, isoList.length - 1)];
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ İzotop seç', getValue: () => isoIdx }
+      );
+      lab.registerScrubHandle(
+        'rad_half',
+        2.4,
+        -2.0,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.yariOmur;
+          st.izotop = 'ozel';
+          st.yariOmur = clamp(Math.round((base + dxPx / 22) * 2) / 2, 1.5, 10);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'x', hint: '⇄ Yarı ömür T½', getValue: () => st.yariOmur }
+      );
     },
     measure(st) {
       const iso = ISOTOPE_DATA[st.izotop] || ISOTOPE_DATA.c14;
@@ -2594,9 +2278,9 @@ export const GRADE12_EXTRA_SIMS = [
           { label: 'Kalan Çekirdek', value: `${st.remaining}`, unit: '/ 100' },
           { label: 'Kuramsal Beklenti', value: fmt(expected, 1), unit: '' },
           { label: 'Geçen Yarı Ömür', value: fmt(halfLives, 2), unit: 'T½' },
-          { label: 'Anlık Aktivite', value: fmt(activity, 1), unit: 'boz/s' }
+          { label: 'Anlık Aktivite', value: fmt(activity, 1), unit: 'boz/model-s' }
         ],
-        headers: ['İzotop', 'Süre (s)', 'Yarı Ömür Sayısı', 'Kalan Çekirdek', 'Ürün Çekirdek', 'Aktivite'],
+        headers: ['İzotop', 'Süre (model-s)', 'Yarı Ömür Sayısı', 'Kalan Çekirdek', 'Ürün Çekirdek', 'Aktivite (boz/model-s)'],
         row: [iso.name, fmt(st.t, 1), fmt(halfLives, 2), `${st.remaining}`, `${100 - st.remaining}`, fmt(activity, 1)],
         plot: {
           title: 'Kalan Çekirdek Sayısı – Zaman',

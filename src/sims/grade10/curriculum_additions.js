@@ -6,7 +6,7 @@
  *  - FİZ.10.4.5-stroboskop : Su Dalgalarında Stroboskop ve Dalga Boyu Ölçümü
  */
 import { CONST, clamp, fmt } from '../../core/math.js';
-import { PALETTE } from '../../core/canvas2d.js';
+import { PALETTE, drawRichCtxText, measureRichText } from '../../core/canvas2d.js';
 
 const DEG2RAD = Math.PI / 180;
 
@@ -27,7 +27,7 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 function drawBadge(ctx, x, y, text, color, isDark) {
   ctx.save();
   ctx.font = '700 11.5px "Outfit", system-ui, sans-serif';
-  const tw = ctx.measureText(text).width;
+  const tw = measureRichText(ctx, text, 11.5, '700', '"Outfit", system-ui, sans-serif').width;
   const padX = 12;
   const w = tw + padX * 2;
   const h = 26;
@@ -37,10 +37,19 @@ function drawBadge(ctx, x, y, text, color, isDark) {
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  ctx.fillStyle = color;
+  const lightTextMap = {
+    [PALETTE.emerald]: '#047857',
+    [PALETTE.red]: '#b91c1c',
+    [PALETTE.amber]: '#92400e',
+    [PALETTE.cyan]: '#0e7490',
+    [PALETTE.blue]: '#1d4ed8',
+    [PALETTE.orange]: '#9a3412',
+    [PALETTE.violet]: '#5b21b6'
+  };
+  ctx.fillStyle = isDark ? color : (lightTextMap[color] || color);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y + 0.5);
+  drawRichCtxText(ctx, text, x, y + 0.5);
   ctx.restore();
 }
 
@@ -192,7 +201,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
     mode: '2d',
     supports3D: false,
     title: 'Nehirde Bağıl Hareket ve Akıntı Sürüklenmesi',
-    formula: 't = d / (v_suya·sinθ)  |  Δx = (v_akıntı + v_suya·cosθ)·t  |  v_yere = √(v_x² + v_y²)',
+    formula: 't = d / (v_suya·sinθ)  |  Δx = (v_akıntı + v_suya·cosθ)·t  |  v_yere = √(vₓ² + v_y²)',
     skill: 'Vektörel Toplama ve Bağıl Hareket Analizi',
     outcome: 'Sabit hızlı akıntıya sahip bir nehirde hareket eden yüzücü veya teknenin yere göre hızını vektörel olarak belirler; karşı kıyıya geçiş süresinin akıntı hızından bağımsız olduğunu ve akıntı sürüklenmesini analiz eder.',
     context: 'Genişliği d olan bir nehirde sağa doğru v_akıntı hızıyla akan suda, suya göre v_suya hızı ve θ açısıyla karşı kıyıya yönelen teknenin hareketinin ve sürüklenme miktarının incelenmesi.',
@@ -793,6 +802,44 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       const pStatus = lab.toScreen(0, -3.12);
       const statusCol = sol.shortCircuit ? PALETTE.red : (sol.openEffect ? PALETTE.amber : PALETTE.emerald);
       drawBadge(ctx, pStatus.x, pStatus.y, sol.statusText, statusCol, dark);
+      const wModes = ['correct', 'ammeter_parallel', 'voltmeter_series'];
+      const wIdx = Math.max(0, wModes.indexOf(st.wiring));
+      lab.registerScrubHandle(
+        'meter_v',
+        -4.0,
+        0,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.voltage;
+          st.voltage = clamp(Math.round(base - dyPx / 10), 6, 24);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'y', hint: '↕ Gerilim V', getValue: () => st.voltage }
+      );
+      lab.registerScrubHandle(
+        'meter_r',
+        0,
+        -1.6,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.resistance;
+          st.resistance = clamp(Math.round(base + dxPx / 10), 4, 24);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'x', hint: '⇄ Direnç R (Ω)', getValue: () => st.resistance }
+      );
+      lab.registerScrubHandle(
+        'meter_wiring',
+        0,
+        2.2,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : wIdx;
+          st.wiring = wModes[clamp(Math.round(base + dxPx / 48), 0, wModes.length - 1)];
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: statusCol, axis: 'x', hint: '⇄ Bağlantı türü', getValue: () => wIdx }
+      );
     }
   },
 
@@ -813,22 +860,22 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
     outcome: 'Dalga leğeninde ilerleyen doğrusal su dalgalarının dalga boyunu stroboskop yardımıyla ölçer; yarık sayısı, stroboskop frekansı, kaynak frekansı ve su derinliği arasındaki ilişkileri analiz eder.',
     context: 'Dalga leğeninde ilerleyen su dalgalarının dönen yarıklı stroboskop diskinden gözlemlenerek durgun görüntünün yakalanması ve dalga boyunun cetvelle ölçülmesi.',
     guide: [
-      'Durgun Görüntü önayarında n = 4 yarık ve f_s = 3.0 Hz iken f_ölç = n·f_s = 12 Hz olduğunu ve stroboskop penceresinde dalgaların tamamen durduğunu gözlemle.',
+      'Durgun Görüntü önayarında n = 4 yarık ve fₛ = 3.0 Hz iken f_ölç = n·fₛ = 12 Hz olduğunu ve stroboskop penceresinde dalgaların tamamen durduğunu gözlemle.',
       'Stroboskop frekansını 2.7 Hz’e düşürerek dalgaların ileri kaydığını, 3.4 Hz’e çıkararak ise geriye gidiyormuş gibi göründüğünü (stroboskopik yanılsama) incele.',
       'Su derinliğini Sığ → Orta → Derin olarak değiştir: kaynak frekansı sabitken yayılma hızı v arttığı için ölçülen dalga boyu λ’nın büyüdüğünü cetvel üzerinde doğrula.',
-      'Yarık sayısını n = 6 yap ve dalgaları yeniden durdurmak için gereken yeni f_s = f_d / n değerini bul.'
+      'Yarık sayısını n = 6 yap ve dalgaları yeniden durdurmak için gereken yeni fₛ = f_d / n değerini bul.'
     ],
     steps: [
-      'Durgun Görüntü önayarında n = 4 yarık ve f_s = 3.0 Hz iken f_ölç = n·f_s = 12 Hz olduğunu ve stroboskop penceresinde dalgaların tamamen durduğunu gözlemle.',
+      'Durgun Görüntü önayarında n = 4 yarık ve fₛ = 3.0 Hz iken f_ölç = n·fₛ = 12 Hz olduğunu ve stroboskop penceresinde dalgaların tamamen durduğunu gözlemle.',
       'Stroboskop frekansını 2.7 Hz’e düşürerek dalgaların ileri kaydığını, 3.4 Hz’e çıkararak ise geriye gidiyormuş gibi göründüğünü (stroboskopik yanılsama) incele.',
       'Su derinliğini Sığ → Orta → Derin olarak değiştir: kaynak frekansı sabitken yayılma hızı v arttığı için ölçülen dalga boyu λ’nın büyüdüğünü cetvel üzerinde doğrula.',
-      'Yarık sayısını n = 6 yap ve dalgaları yeniden durdurmak için gereken yeni f_s = f_d / n değerini bul.'
+      'Yarık sayısını n = 6 yap ve dalgaları yeniden durdurmak için gereken yeni fₛ = f_d / n değerini bul.'
     ],
     misconception: 'Stroboskop frekansı artırıldığında su dalgalarının gerçek frekansının veya dalga boyunun değiştiği sanılır. Oysa stroboskop yalnızca gözlem aracını (yarık geçiş frekansını) değiştirir; dalgaların gerçek hızı yalnızca ortamın derinliğine, frekansı ise yalnızca dalga kaynağına bağlıdır.',
     boundary: 'Dalga leğeninde derinlik her noktada sabittir; sönümlenme ve kenar yansımaları ihmal edilmiştir.',
     legend: [
       { color: PALETTE.cyan, label: 'Gerçek İlerleyen Su Dalgaları' },
-      { color: PALETTE.emerald, label: 'Durgun Görüntü (f_d = n·f_s)' },
+      { color: PALETTE.emerald, label: 'Durgun Görüntü (f_d = n·fₛ)' },
       { color: PALETTE.amber, label: 'Ölçülen Dalga Boyu (λ)' }
     ],
     controls: [
@@ -845,7 +892,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
           { value: '8', label: '8 Yarık' }
         ]
       },
-      { id: 'fStrob', label: 'Stroboskop Frekansı (f_s)', min: 0.5, max: 6.0, step: 0.1, default: 3.0, unit: 'Hz' },
+      { id: 'fStrob', label: 'Stroboskop Frekansı (fₛ)', min: 0.5, max: 6.0, step: 0.1, default: 3.0, unit: 'Hz' },
       {
         id: 'depth',
         label: 'Su Derinliği',
@@ -859,13 +906,13 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       }
     ],
     presets: [
-      { label: 'Durgun Görüntü (n=4, f_s=3 Hz)', values: { fWave: 12, slits: '4', fStrob: 3.0, depth: 'medium' } },
-      { label: 'İleri Kayma (f_s Küçük)', values: { fWave: 12, slits: '4', fStrob: 2.7, depth: 'medium' } },
-      { label: 'Geriye Kayma (f_s Büyük)', values: { fWave: 12, slits: '4', fStrob: 3.4, depth: 'medium' } },
+      { label: 'Durgun Görüntü (n=4, fₛ=3 Hz)', values: { fWave: 12, slits: '4', fStrob: 3.0, depth: 'medium' } },
+      { label: 'İleri Kayma (fₛ Küçük)', values: { fWave: 12, slits: '4', fStrob: 2.7, depth: 'medium' } },
+      { label: 'Geriye Kayma (fₛ Büyük)', values: { fWave: 12, slits: '4', fStrob: 3.4, depth: 'medium' } },
       { label: 'Derin Ortam (λ Artar)', values: { fWave: 12, slits: '6', fStrob: 2.0, depth: 'deep' } }
     ],
     probe: {
-      question: '4 yarıklı bir stroboskop saniyede 3 devir (f_s = 3 Hz) döndürüldüğünde dalga leğenindeki su dalgaları ilk kez durgun görünüyor ve ardışık iki tepe arası 3 cm ölçülüyor. Su dalgalarının yayılma hızı kaç cm/s’dir?',
+      question: '4 yarıklı bir stroboskop saniyede 3 devir (fₛ = 3 Hz) döndürüldüğünde dalga leğenindeki su dalgaları ilk kez durgun görünüyor ve ardışık iki tepe arası 3 cm ölçülüyor. Su dalgalarının yayılma hızı kaç cm/s’dir?',
       options: [
         '12 cm/s',
         '24 cm/s',
@@ -873,7 +920,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
         '48 cm/s'
       ],
       correct: 2,
-      explanation: 'Dalga frekansı f_d = n · f_s = 4 · 3 = 12 Hz bulunur. Yayılma hızı v = λ · f_d = 3 · 12 = 36 cm/s olur.'
+      explanation: 'Dalga frekansı f_d = n · fₛ = 4 · 3 = 12 Hz bulunur. Yayılma hızı v = λ · f_d = 3 · 12 = 36 cm/s olur.'
     },
     init(st) {
       st.realPhase = 0;
@@ -903,12 +950,12 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       }
       return {
         metrics: [
-          { label: 'Ölçüm Frekansı (n·f_s)', value: fmt(sol.fMeas, 1), unit: 'Hz' },
+          { label: 'Ölçüm Frekansı (n·fₛ)', value: fmt(sol.fMeas, 1), unit: 'Hz' },
           { label: 'Görünür Kayma (f_gör)', value: `${sol.fApparent >= 0 ? '+' : ''}${fmt(sol.fApparent, 2)}`, unit: 'Hz' },
           { label: 'Dalga Boyu (λ)', value: fmt(sol.lambdaCm, 2), unit: 'cm' },
           { label: 'Yayılma Hızı (v)', value: fmt(sol.vCm, 0), unit: 'cm/s' }
         ],
-        headers: ['f_d (Hz)', 'n', 'f_s (Hz)', 'n·f_s (Hz)', 'λ (cm)', 'v (cm/s)'],
+        headers: ['f_d (Hz)', 'n', 'fₛ (Hz)', 'n·fₛ (Hz)', 'λ (cm)', 'v (cm/s)'],
         row: [
           fmt(st.fWave, 1),
           String(sol.n),
@@ -919,7 +966,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
         ],
         plot: {
           title: 'Görünür Kayma Hızı |f_gör| – Stroboskop Frekansı',
-          xLabel: 'Stroboskop Frekansı f_s (Hz)',
+          xLabel: 'Stroboskop Frekansı fₛ (Hz)',
           yLabel: 'Görünür Kayma |f_gör| (Hz)',
           xMin: 0.5,
           xMax: 6.0,
@@ -1167,14 +1214,14 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       ctx.fillText(`Stroboskop (${sol.n} Yarık)`, pDisk.x, pDisk.y + diskR + 12);
       ctx.font = '600 10.5px "Outfit", system-ui, sans-serif';
       ctx.fillStyle = dark ? '#94a3b8' : '#475569';
-      ctx.fillText(`f_ölç = n·f_s = ${fmt(sol.fMeas, 1)} Hz`, pDisk.x, pDisk.y + diskR + 28);
+      drawRichCtxText(ctx, `f_ölç = n·fₛ = ${fmt(sol.fMeas, 1)} Hz`, pDisk.x, pDisk.y + diskR + 28);
 
       // Top / bottom status badge
       const pTopBadge = lab.toScreen(-1.85, 3.05);
       if (sol.isFrozen) {
         const frozenMsg = sol.isFundamental
-          ? `DURGUN GÖRÜNTÜ YAKALANDI! (f_d = n·f_s = ${fmt(st.fWave, 1)} Hz)`
-          : `DURGUN GÖRÜNTÜ (Alt Harmonik k=${sol.kHarmonic} · Hedef f_s = ${fmt(sol.fTargetStrob, 2)} Hz)`;
+          ? `DURGUN GÖRÜNTÜ YAKALANDI! (f_d = n·fₛ = ${fmt(st.fWave, 1)} Hz)`
+          : `DURGUN GÖRÜNTÜ (Alt Harmonik k=${sol.kHarmonic} · Hedef fₛ = ${fmt(sol.fTargetStrob, 2)} Hz)`;
         drawBadge(ctx, pTopBadge.x, pTopBadge.y, frozenMsg, PALETTE.emerald, dark);
       } else {
         const dirText = sol.fApparent > 0 ? 'İleri Kayıyor →' : '← Geriye Kayıyor';
@@ -1182,7 +1229,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
           ctx,
           pTopBadge.x,
           pTopBadge.y,
-          `${dirText} (f_gör = ${fmt(sol.fApparent, 2)} Hz · Durdurmak için f_s = ${fmt(sol.fTargetStrob, 2)} Hz)`,
+          `${dirText} (f_gör = ${fmt(sol.fApparent, 2)} Hz · Durdurmak için fₛ = ${fmt(sol.fTargetStrob, 2)} Hz)`,
           PALETTE.amber,
           dark
         );

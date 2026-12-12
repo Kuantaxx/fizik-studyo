@@ -4,6 +4,8 @@
  *  #5 Canvas'tan Doğrudan Video Kaydı (WebM MediaRecorder)
  *  #8 9→12 Etkileşimli Kavram Haritası ve Önkoşul Ağı
  */
+import { formatMathHTML } from './canvas2d.js';
+import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 const GHOST_COLORS = ['#38bdf8', '#f59e0b', '#a855f7', '#10b981'];
 const MAX_GHOST_RUNS = 4;
@@ -111,7 +113,7 @@ export function createMultiRunGhostController({
       <div class="tf7-ghost-item">
         <span class="tf7-ghost-label">
           <span class="tf7-ghost-dot" style="background:${run.color};"></span>
-          <span>#${idx + 1} ${escapeHTML(run.label || 'Deneme')}</span>
+          <span>#${idx + 1} ${formatMathHTML(run.label || 'Deneme')}</span>
         </span>
         <button type="button" class="tf7-ghost-del" data-ghost-del="${idx}" title="İzi kaldır">×</button>
       </div>
@@ -601,7 +603,7 @@ export function createConceptMapModal({ sims, onSelectSim, getActiveCode }) {
       return list.map((item) => `
         <button type="button" class="tf7-cm-link-chip" data-cm-jump="${escapeHTML(item.code)}" title="${escapeHTML(item.title)}">
           <span class="tf7-cm-link-code">${escapeHTML(item.code)}</span>
-          <span class="tf7-cm-link-name">${escapeHTML(item.title)}</span>
+          <span class="tf7-cm-link-name">${formatMathHTML(item.title)}</span>
         </button>
       `).join('');
     };
@@ -611,10 +613,10 @@ export function createConceptMapModal({ sims, onSelectSim, getActiveCode }) {
         <div class="tf7-cm-detail-info">
           <div class="tf7-cm-detail-badges">
             <span class="tf7-cm-detail-code">${escapeHTML(sim.code)}</span>
-            <span class="tf7-cm-detail-theme" style="--node-accent:${col};">${escapeHTML(sim.theme || '')}</span>
+            <span class="tf7-cm-detail-theme" style="--node-accent:${col};">${formatMathHTML(sim.theme || '')}</span>
             <span class="tf7-cm-detail-grade">${sim.grade}. Sınıf</span>
           </div>
-          <div class="tf7-cm-detail-title">${escapeHTML(sim.title)}</div>
+          <div class="tf7-cm-detail-title">${formatMathHTML(sim.title)}</div>
         </div>
         <div class="tf7-cm-detail-chains">
           <div class="tf7-cm-chain-group">
@@ -699,9 +701,9 @@ export function createConceptMapModal({ sims, onSelectSim, getActiveCode }) {
                 <span class="tf7-cm-rel-badge" hidden></span>
               </span>
             </div>
-            <div class="tf7-cm-node-title">${escapeHTML(s.title)}</div>
+            <div class="tf7-cm-node-title">${formatMathHTML(s.title)}</div>
             <div class="tf7-cm-node-foot">
-              <span class="tf7-cm-node-theme">${escapeHTML(s.theme || '')}</span>
+              <span class="tf7-cm-node-theme">${formatMathHTML(s.theme || '')}</span>
               ${connHtml}
             </div>
           </button>
@@ -831,24 +833,32 @@ export function createConceptMapModal({ sims, onSelectSim, getActiveCode }) {
     if (isModalOpen && modalEl) drawEdges(modalEl);
   }
 
+  let openerEl = null;
+
   function handleKeyDown(ev) {
-    if (ev.key === 'Escape' && isModalOpen) {
+    if (!isModalOpen) return;
+    if (ev.key === 'Escape') {
       ev.preventDefault();
+      ev.stopPropagation();
       close();
+      return;
     }
+    trapDialogTabKey(ev, modalEl);
   }
 
   function open() {
     const root = ensureModal();
+    if (!isModalOpen) openerEl = captureFocusOpener();
     isModalOpen = true;
     selectedCode = getActiveCode?.() || null;
     hoveredCode = null;
     root.style.display = 'flex';
     if (typeof window !== 'undefined') {
-      window.addEventListener('keydown', handleKeyDown);
+      window.addEventListener('keydown', handleKeyDown, true);
       window.addEventListener('resize', handleResize);
     }
     render();
+    focusDialogInitial(root, root.querySelector('#btnCloseConceptMap'));
     if (selectedCode) {
       requestAnimationFrame(() => {
         const node = root.querySelector(`[data-cm-code="${CSS.escape(selectedCode)}"]`);
@@ -858,12 +868,15 @@ export function createConceptMapModal({ sims, onSelectSim, getActiveCode }) {
   }
 
   function close() {
+    const wasOpen = isModalOpen;
     isModalOpen = false;
     if (typeof window !== 'undefined') {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('resize', handleResize);
     }
     if (modalEl) modalEl.style.display = 'none';
+    if (wasOpen) restoreFocusOpener(openerEl);
+    openerEl = null;
   }
 
   return { open, close };

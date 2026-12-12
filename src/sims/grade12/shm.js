@@ -63,12 +63,12 @@ export const GRADE12_SHM = [
     probe: {
       question: 'Aynı kütle asıldığında Yay A, Yay B’den daha fazla uzuyorsa hangi yayın sertliği (yay sabiti) daha büyüktür ve grafiği nasıldır?',
       options: [
-        'Yay A daha serttir; grafiği daha yataydır.',
-        'Yay B daha serttir; kuvvet-uzanım grafiği daha diktir.',
         'İki yayın yay sabiti eşittir; yalnızca boyları farklıdır.',
-        'Yay sabiti asılan kütleye göre değişir.'
+        'Yay sabiti asılan kütleye göre değişir.',
+        'Yay A daha serttir; grafiği daha yataydır.',
+        'Yay B daha serttir; kuvvet-uzanım grafiği daha diktir.'
       ],
-      correct: 1,
+      correct: 3,
       explanation: 'Aynı kuvvette daha az uzayan Yay B şekil değiştirmeye karşı daha dirençlidir; bu nedenle kuvvet-uzanım grafiğinin eğimi daha diktir.'
     },
     init(state) {
@@ -93,8 +93,9 @@ export const GRADE12_SHM = [
       const k = sp.k;
       const m = Math.max(0.2, state.kutle || 1.0);
       const damp = 4.2;
-      const sub = 4;
-      const h = Math.min(dt, 0.05) / sub;
+      const totalDt = Math.min(Math.max(0, dt), 0.5);
+      const sub = Math.min(80, Math.max(4, Math.ceil(totalDt / 0.004)));
+      const h = totalDt / sub;
       for (let i = 0; i < sub; i++) {
         const accel = (-k * (state.ext - eq) - damp * state.vel) / m;
         state.vel += accel * h;
@@ -203,7 +204,7 @@ export const GRADE12_SHM = [
       ctx.setLineDash([]);
       ctx.restore();
 
-      lab.queueLabel('Yüksüz Konum', rulerX - 1.05, unlY + 0.24, { color: c.textMuted });
+      lab.queueLabel('Yüksüz Konum', rulerX - 1.05, unlY + (lab.width < 520 ? 0.95 : 0.24), { color: c.textMuted });
 
       // Draw all three calibrated test springs side-by-side
       for (const key of ['a', 'b', 'c']) {
@@ -562,6 +563,9 @@ export const GRADE12_SHM = [
       const ctx3D = { springItems, arrowDown, arrowUp };
       this._ctx3D = ctx3D;
       return ctx3D;
+    const _simPtLight = new THREE.PointLight(0xfff7ed, 0.9, 10);
+    _simPtLight.position.set(1.8, 2.8, 2.4);
+    scene.add(_simPtLight);
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D || !ctx3D.springItems) return;

@@ -1,7 +1,7 @@
 /**
  * TYMM Fizik Laboratuvarı — Main Spatial Floating Studio Controller
  */
-import { LabCanvas2D, parseRichMath } from './canvas2d.js';
+import { LabCanvas2D, formatMathHTML } from './canvas2d.js';
 import { LabViewport3D } from './engine3d.js';
 import { ensureThree, getThree, preloadThree } from './three_loader.js';
 import { drawOscilloscope, drawTimeSeriesOscilloscope } from './oscilloscope.js';
@@ -47,13 +47,15 @@ import { createARLabController, createClassroomSessionModal } from './ar_and_cla
 import { createFormulaSolverPanel, createParamSweepModal } from './formula_and_sweep.js';
 import { createEventSnapController, createPinNotesController, createCommandPalette } from './stage_ux_tools.js';
 import { createHomeTF7 } from './home_tf7.js';
+import { HOME_DESIGN_STORAGE_KEY, HOME_TONE_STORAGE_KEY, getHomeDesign } from './home_designs_catalog.js';
+import { createDiscoveryPage } from './home_discovery_page.js';
 import {
   announceA11y,
   initUnitConverterDrawer,
   initOfflinePwaSupport,
   exportLessonPackageJSON
 } from './extra_lab_tools.js';
-import { ALL_SIMS, LEGACY_SIM_CODES, PREVIOUS_SIM_CODES, REVISED_SIM_CODES, canonicalSimCode, curriculumCode, curriculumLabel } from '../sims/index.js';
+import { ALL_SIMS, LEGACY_SIM_CODES, PREVIOUS_SIM_CODES, REVISED_SIM_CODES, canonicalSimCode, curriculumCode, curriculumLabel, enrichmentBadgeText, supportBadgeText } from '../sims/index.js';
 
 if (typeof window !== 'undefined') {
   window.__ALL_SIMS__ = ALL_SIMS;
@@ -116,6 +118,7 @@ function recordVisitedSimulation(simOrCode) {
   if (lab3DHomeCtrl) syncLab3DResumePill();
   lab3DHomeCtrl?.refreshMasterySigns?.();
   enrichLab3DStationDrawer();
+  homeCityCtrl?.refreshCounts?.();
 }
 
 function escapeHTML(str) {
@@ -126,16 +129,6 @@ function escapeHTML(str) {
     .replace(/"/g, '&quot;');
 }
 
-function formatMathHTML(str) {
-  return parseRichMath(str)
-    .map((r) => {
-      const safe = escapeHTML(r.text);
-      if (r.kind === 'sub') return `<sub>${safe}</sub>`;
-      if (r.kind === 'sup') return `<sup>${safe}</sup>`;
-      return safe;
-    })
-    .join('');
-}
 
 const controlNumber = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 4, useGrouping: false });
 
@@ -314,7 +307,6 @@ const dom = {
 
 const lab2D = new LabCanvas2D(dom.canvas2D);
 let vp3D = new LabViewport3D(null);
-let experimentViewportInitialized = false;
 let experimentViewportPromise = null;
 let experimentViewportFailed = false;
 let viewport3DRequestSeq = 0;
@@ -503,10 +495,14 @@ function renderCatalog() {
     const active = appState.activeSim?.code === sim.code;
     button.className = `cat-item${active ? ' active' : ''}`;
     if (active) button.setAttribute('aria-current', 'true');
+    const enrichText = enrichmentBadgeText(sim, { compact: true });
+    const enrichCls = sim.enrichmentOnly ? (sim.fenLisesi ? 'enrich-pill is-fl' : 'enrich-pill') : 'enrich-pill is-inline';
+    const supportText = supportBadgeText(sim, { compact: true });
+    const supportCls = sim.supportOnly ? 'support-pill' : 'support-pill is-inline';
     button.innerHTML = `
       <span class="cat-item-content">
         <span class="cat-item-title">${formatMathHTML(sim.title)}</span>
-        <span class="cat-item-sub">${escapeHTML([`${sim.grade}. sınıf`, sim.theme].filter(Boolean).join(' · '))}</span>
+        <span class="cat-item-sub">${escapeHTML([`${sim.grade}. sınıf`, sim.theme].filter(Boolean).join(' · '))}${enrichText ? ` <span class="${enrichCls}" title="${escapeHTML(sim.enrichmentRef || enrichmentBadgeText(sim))}">${escapeHTML(enrichText)}</span>` : ''}${supportText ? ` <span class="${supportCls}" title="${escapeHTML(sim.supportRef || supportBadgeText(sim))}">${escapeHTML(supportText)}</span>` : ''}</span>
       </span>
       <span class="code-badge">${escapeHTML(curriculumLabel(sim))}</span>
     `;
@@ -627,6 +623,8 @@ function updateHomeThemeDropdown() {
     if (
       appState.homeGrade === 'all' ||
       (appState.homeGrade === 'plan' && appState.lessonPlan.includes(s.code)) ||
+      (appState.homeGrade === 'enrichment' && Boolean(s.enrichment)) ||
+      (appState.homeGrade === 'support' && Boolean(s.support)) ||
       String(s.grade) === String(appState.homeGrade)
     ) {
       themes.add(s.theme);
@@ -793,7 +791,7 @@ function renderHomeUnitPills() {
   const themes = [];
   const seen = new Set();
   ALL_SIMS.forEach((s) => {
-    if (appState.homeGrade === 'all' || String(s.grade) === String(appState.homeGrade)) {
+    if (appState.homeGrade === 'all' || (appState.homeGrade === 'enrichment' && s.enrichment) || (appState.homeGrade === 'support' && s.support) || String(s.grade) === String(appState.homeGrade)) {
       if (!seen.has(s.theme)) {
         seen.add(s.theme);
         themes.push(s.theme);
@@ -841,7 +839,13 @@ function filteredHomeSims() {
     ? appState.lessonPlan.map((c) => ALL_SIMS.find((s) => s.code === c)).filter(Boolean)
     : ALL_SIMS;
   return base.filter((s) => {
-    if (appState.homeGrade !== 'all' && appState.homeGrade !== 'plan' && String(s.grade) !== String(appState.homeGrade)) return false;
+    if (appState.homeGrade === 'enrichment') {
+      if (!s.enrichment) return false;
+    } else if (appState.homeGrade === 'support') {
+      if (!s.support) return false;
+    } else if (appState.homeGrade !== 'all' && appState.homeGrade !== 'plan' && String(s.grade) !== String(appState.homeGrade)) {
+      return false;
+    }
     if (appState.homeTheme !== 'all' && s.theme !== appState.homeTheme) return false;
     return matchesQuery(s);
   });
@@ -893,7 +897,7 @@ function renderHomeGrid() {
   list.forEach((sim) => {
     const key = appState.homeGrade === 'plan'
       ? 'Ders Planım'
-      : appState.homeGrade === 'all'
+      : (appState.homeGrade === 'all' || appState.homeGrade === 'enrichment' || appState.homeGrade === 'support')
         ? `${sim.grade}. Sınıf · ${sim.theme}`
         : sim.theme;
     if (!groups.has(key)) groups.set(key, []);
@@ -928,12 +932,18 @@ function renderHomeGrid() {
       card.dataset.topic = topic;
       card.dataset.simCode = sim.code;
       card.setAttribute('role', 'listitem');
+      const enrichText = enrichmentBadgeText(sim, { compact: true });
+      const enrichCls = sim.enrichmentOnly ? (sim.fenLisesi ? 'enrich-pill is-fl' : 'enrich-pill') : 'enrich-pill is-inline';
+      const supportText = supportBadgeText(sim, { compact: true });
+      const supportCls = sim.supportOnly ? 'support-pill' : 'support-pill is-inline';
       card.innerHTML = `
         <div class="card-visual-banner">${getCardVisualBannerSVG(topic)}</div>
         <div class="home-card-body">
           <div class="home-card-top">
             <span class="code-badge">${escapeHTML(curriculumLabel(sim))}</span>
             <div class="home-card-actions">
+              ${enrichText ? `<span class="${enrichCls}" title="${escapeHTML(sim.enrichmentRef || enrichmentBadgeText(sim))}">${escapeHTML(enrichText)}</span>` : ''}
+              ${supportText ? `<span class="${supportCls}" title="${escapeHTML(sim.supportRef || supportBadgeText(sim))}">${escapeHTML(supportText)}</span>` : ''}
               ${isVisited ? '<span class="home-card-done" title="Tamamlandı">✓</span>' : ''}
               ${hasScreens ? '<span class="home-phet-badge">Çoklu Ekran</span>' : ''}
               <button type="button" class="home-card-star${inPlan ? ' active' : ''}" title="${inPlan ? 'Ders planından çıkar' : 'Ders planına ekle'}" aria-label="${inPlan ? 'Ders planından çıkar' : 'Ders planına ekle'}" aria-pressed="${inPlan}">
@@ -942,7 +952,7 @@ function renderHomeGrid() {
             </div>
           </div>
           <button type="button" class="home-card-title home-card-launch">${formatMathHTML(sim.title)}</button>
-          <div class="home-card-desc">${escapeHTML(sim.context || sim.outcome || sim.theme)}</div>
+          <div class="home-card-desc">${formatMathHTML(sim.context || sim.outcome || sim.theme)}</div>
           <div class="home-card-foot">
             <span class="home-topic-pill" data-topic="${topic}">${topicLabel}</span>
             <span class="home-card-meta">${escapeHTML([`${sim.grade}. sınıf`, sim.theme].filter(Boolean).join(' · '))}</span>
@@ -1088,7 +1098,7 @@ function enrichLab3DStationDrawer() {
           const outcomeEl = document.createElement('div');
           outcomeEl.className = 'lab3d-sim-outcome';
           outcomeEl.title = outcomeText;
-          outcomeEl.textContent = outcomeText;
+          outcomeEl.innerHTML = formatMathHTML(outcomeText);
           const bottomRow = card.querySelector('.lab3d-sim-card-bottom');
           const themeEl = card.querySelector('.lab3d-sim-theme');
           if (bottomRow && bottomRow.parentNode === card) {
@@ -1200,7 +1210,7 @@ function renderHomeSidebarHighlights() {
     btn.innerHTML = `
       <span class="home-pop-ico" aria-hidden="true">${idx + 1}</span>
       <span class="home-pop-text">
-        <span class="home-pop-title">${escapeHTML(sim.title)}</span>
+        <span class="home-pop-title">${formatMathHTML(sim.title)}</span>
         <span class="home-pop-meta">${sim.grade}. Sınıf · ${escapeHTML(sim.theme)}</span>
       </span>
       <span class="home-pop-arrow" aria-hidden="true">›</span>
@@ -1227,6 +1237,8 @@ function ensureHomeShowcase10() {
         },
         onOpenSandbox: () => sandboxLabCtrl?.open?.(),
         onOpenMissions: () => socraticMissionsCtrl?.open?.('missions'),
+        onOpenDiscovery: (modeId, opts) => openDiscoveryPage(modeId, opts),
+        onSurfaceChange: (isDark) => discoveryPageCtrl?.setTheme?.(isDark),
         onOpenCity: () => openCityHomepage(),
         onOpenMuseum: () => openMuseumHomepage(),
         onPreloadCity: () => preloadHomeCity(),
@@ -1248,6 +1260,140 @@ function ensureHomeShowcase10() {
     }
   }
   return homeShowcaseCtrl;
+}
+
+let discoveryPageCtrl = null;
+let lastDiscoveryMode = 'collide';
+let discoveryReturnFocusEl = null;
+let discoveryHomeScrollTop = 0;
+let ignoreNextDiscoveryHash = false;
+
+function parseDiscoveryHash(rawHash) {
+  const clean = String(rawHash || '').replace(/^#/, '').trim();
+  if (!clean) return { isDiscovery: false, modeId: null };
+  const lower = clean.toLocaleLowerCase('en');
+  if (lower === 'kesif' || lower === 'kesif/') {
+    return { isDiscovery: true, modeId: lastDiscoveryMode };
+  }
+  if (lower.startsWith('kesif/')) {
+    const rawMode = clean.slice(6).split(/[/?#]/)[0];
+    try {
+      return { isDiscovery: true, modeId: decodeURIComponent(rawMode) || lastDiscoveryMode };
+    } catch (_) {
+      return { isDiscovery: true, modeId: rawMode || lastDiscoveryMode };
+    }
+  }
+  return { isDiscovery: false, modeId: null };
+}
+
+function resolveDiscoveryDarkSurface() {
+  if (homeShowcaseCtrl?.getSurfaceDark) return homeShowcaseCtrl.getSurfaceDark();
+  try {
+    const design = getHomeDesign(localStorage.getItem(HOME_DESIGN_STORAGE_KEY));
+    const baseDark = design.defaultSurface === 'dark';
+    const inv = localStorage.getItem(HOME_TONE_STORAGE_KEY) === 'inverted';
+    return inv ? !baseDark : baseDark;
+  } catch (_) {
+    return false;
+  }
+}
+
+function setDiscoveryHash(modeId) {
+  if (typeof window === 'undefined') return;
+  const targetHash = `#kesif/${encodeURIComponent(modeId || 'collide')}`;
+  if (window.location.hash === targetHash) return;
+  ignoreNextDiscoveryHash = true;
+  window.location.hash = targetHash.slice(1);
+  setTimeout(() => { ignoreNextDiscoveryHash = false; }, 0);
+}
+
+function clearDiscoveryHash() {
+  if (typeof window === 'undefined') return;
+  if (!parseDiscoveryHash(window.location.hash).isDiscovery) return;
+  ignoreNextDiscoveryHash = true;
+  try {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  } catch (_) {
+    window.location.hash = '';
+  }
+  setTimeout(() => { ignoreNextDiscoveryHash = false; }, 0);
+}
+
+function ensureDiscoveryPage() {
+  if (discoveryPageCtrl) return discoveryPageCtrl;
+  const rootEl = document.getElementById('discoveryView');
+  if (!rootEl) return null;
+  discoveryPageCtrl = createDiscoveryPage({
+    rootEl,
+    getSims: () => ALL_SIMS,
+    getVisitedCodes: () => {
+      const raw = typeof loadVisitedSims === 'function' ? loadVisitedSims() : [];
+      return raw instanceof Set ? raw : new Set(Array.isArray(raw) ? raw : []);
+    },
+    onSelectSim: (sim) => {
+      closeDiscoveryPage({ restoreHome: false, pushHash: true });
+      selectSimulation(sim);
+    },
+    onClose: () => closeDiscoveryPage({ restoreHome: true, pushHash: true }),
+    onToggleTheme: (nextDark) => {
+      discoveryPageCtrl?.setTheme(nextDark);
+      homeShowcaseCtrl?.setSurfaceDark?.(nextDark);
+    },
+    onModeChange: (meta) => {
+      if (!meta?.id) return;
+      lastDiscoveryMode = meta.id;
+      if (discoveryPageCtrl?.isOpen?.()) setDiscoveryHash(lastDiscoveryMode);
+    },
+    initialDark: resolveDiscoveryDarkSurface()
+  });
+  if (typeof window !== 'undefined') window.__discoveryPage__ = discoveryPageCtrl;
+  return discoveryPageCtrl;
+}
+
+function openDiscoveryPage(modeId = lastDiscoveryMode, { pushHash = true, triggerEl = null, focusBack = false } = {}) {
+  const ctrl = ensureDiscoveryPage();
+  if (!ctrl) return;
+  const alreadyOpen = ctrl.isOpen();
+  homeCityOpenSeq += 1;
+  homeCityCtrl?.close?.();
+  lab3DHomeCtrl?.stop?.();
+  homeShowcaseCtrl?.stop?.();
+  homeHeroSim?.stop?.();
+  if (!alreadyOpen) {
+    discoveryReturnFocusEl = triggerEl || document.activeElement;
+    discoveryHomeScrollTop = dom.homeView?.scrollTop || 0;
+  }
+  if (dom.homeView) {
+    dom.homeView.classList.add('hidden');
+    dom.homeView.setAttribute('aria-hidden', 'true');
+    if ('inert' in dom.homeView) dom.homeView.inert = true;
+  }
+  document.body.classList.add('home-open');
+  setExperimentWorkspaceInactive(true);
+  ctrl.setTheme(resolveDiscoveryDarkSurface());
+  ctrl.open(modeId || lastDiscoveryMode, { focusBack: focusBack && !alreadyOpen, silentMode: true });
+  lastDiscoveryMode = ctrl.getMode();
+  if (pushHash) setDiscoveryHash(lastDiscoveryMode);
+}
+
+function closeDiscoveryPage({ restoreHome = false, pushHash = true } = {}) {
+  const wasOpen = Boolean(discoveryPageCtrl?.isOpen?.());
+  discoveryPageCtrl?.close?.();
+  if (pushHash) clearDiscoveryHash();
+  if (!restoreHome) return;
+  if (dom.homeView) {
+    dom.homeView.removeAttribute('aria-hidden');
+    if ('inert' in dom.homeView) dom.homeView.inert = false;
+  }
+  openClassicCatalog();
+  if (dom.homeView && wasOpen) {
+    dom.homeView.scrollTop = discoveryHomeScrollTop;
+  }
+  const targetFocus = discoveryReturnFocusEl;
+  discoveryReturnFocusEl = null;
+  if (targetFocus && targetFocus.isConnected && typeof targetFocus.focus === 'function') {
+    targetFocus.focus({ preventScroll: true });
+  }
 }
 
 let homeCityCtrl = null;
@@ -1297,6 +1443,7 @@ async function ensureHomeCityWebGL() {
     homeCityCtrl = createHomeCityWebGL({
       rootEl,
       getSims: () => ALL_SIMS,
+      getVisitedSims: () => loadVisitedSims(),
       onSelectSim: (sim) => {
         homeCityCtrl?.close?.();
         selectSimulation(sim);
@@ -1321,8 +1468,37 @@ async function ensureHomeCityWebGL() {
   return homeCityCtrl;
 }
 
+const CITY_RELOAD_RETRY_KEY = 'tymm_city_reload_retry';
+
+function clearCityReloadRetry() {
+  try {
+    sessionStorage.removeItem(CITY_RELOAD_RETRY_KEY);
+  } catch (_) {}
+}
+
+function recoverCityModuleLoadError(label, err) {
+  console.error(`${label} yüklenemedi:`, err);
+  let shouldReload = false;
+  if (typeof window !== 'undefined' && /^https?:$/i.test(window.location?.protocol || '') && navigator.onLine !== false) {
+    try {
+      if (sessionStorage.getItem(CITY_RELOAD_RETRY_KEY) !== '1') {
+        sessionStorage.setItem(CITY_RELOAD_RETRY_KEY, '1');
+        shouldReload = true;
+      }
+    } catch (_) {}
+  }
+  if (shouldReload) {
+    showToast(`${label} güncelleniyor, sayfa yenileniyor…`);
+    window.setTimeout(() => window.location.reload(), 120);
+    return;
+  }
+  openClassicCatalog();
+  showToast(`${label} yüklenemedi. Sayfayı zorunlu yenileyip (Cmd+Shift+R / Ctrl+Shift+R) tekrar deneyin.`);
+}
+
 async function openCityHomepage() {
   const seq = ++homeCityOpenSeq;
+  closeDiscoveryPage({ restoreHome: false, pushHash: true });
   ensureHomeCityCss();
   lab3DHomeCtrl?.stop?.();
   homeShowcaseCtrl?.stop?.();
@@ -1330,15 +1506,18 @@ async function openCityHomepage() {
   try {
     const ctrl = await ensureHomeCityWebGL();
     if (seq !== homeCityOpenSeq || !ctrl) return;
+    clearCityReloadRetry();
     setExperimentWorkspaceInactive(true);
     ctrl.open();
   } catch (err) {
-    console.error('3B Fizik Şehri yüklenemedi:', err);
+    if (seq !== homeCityOpenSeq) return;
+    recoverCityModuleLoadError('3B Fizik Şehri', err);
   }
 }
 
 async function openMuseumHomepage() {
   const seq = ++homeCityOpenSeq;
+  closeDiscoveryPage({ restoreHome: false, pushHash: true });
   ensureHomeCityCss();
   lab3DHomeCtrl?.stop?.();
   homeShowcaseCtrl?.stop?.();
@@ -1347,10 +1526,12 @@ async function openMuseumHomepage() {
     preloadHomeMuseum();
     const ctrl = await ensureHomeCityWebGL();
     if (seq !== homeCityOpenSeq || !ctrl) return;
+    clearCityReloadRetry();
     setExperimentWorkspaceInactive(true);
     ctrl.openMuseum?.();
   } catch (err) {
-    console.error('3B Bilim Müzesi yüklenemedi:', err);
+    if (seq !== homeCityOpenSeq) return;
+    recoverCityModuleLoadError('3B Bilim Müzesi', err);
   }
 }
 
@@ -1361,9 +1542,12 @@ if (typeof window !== 'undefined') {
 function openClassicCatalog() {
   homeCityOpenSeq += 1;
   if (!dom.homeView) return;
+  closeDiscoveryPage({ restoreHome: false, pushHash: true });
   homeCityCtrl?.close?.();
   lab3DHomeCtrl?.stop();
   dom.homeView.classList.remove('lab3d-mode', 'hidden');
+  dom.homeView.removeAttribute('aria-hidden');
+  if ('inert' in dom.homeView) dom.homeView.inert = false;
   document.body.classList.add('home-open');
   setExperimentWorkspaceInactive(true);
   updateHomeThemeDropdown();
@@ -1538,7 +1722,8 @@ function handleLab3DSceneAction(actionId) {
     if (btnUnit) {
       btnUnit.click();
     } else {
-      document.getElementById('unitToolModal')?.classList.remove('hidden');
+      const uModal = document.getElementById('unitToolModal');
+      if (uModal) showStudioDialog(uModal);
     }
     showToast('SI Birim Çevirici ve Boyut Analizi açıldı');
     return;
@@ -1576,6 +1761,7 @@ function openLab3DRoom({ focus = true } = {}) {
 
 function closeHomeView() {
   homeCityOpenSeq += 1;
+  closeDiscoveryPage({ restoreHome: false, pushHash: true });
   homeCityCtrl?.close?.();
   lab3DHomeCtrl?.setDrawerOffset?.(0);
   lab3DHomeCtrl?.highlightGrades?.(null);
@@ -1584,6 +1770,8 @@ function closeHomeView() {
   homeHeroSim?.stop?.();
   if (dom.homeView) {
     dom.homeView.classList.add('hidden');
+    dom.homeView.setAttribute('aria-hidden', 'true');
+    if ('inert' in dom.homeView) dom.homeView.inert = true;
     document.body.classList.remove('home-open');
     setExperimentWorkspaceInactive(false);
   }
@@ -1599,18 +1787,34 @@ function openGuideModal(sim, shared = null, resume = false) {
   if (dom.guideTheme) dom.guideTheme.textContent = `${sim.grade}. Sınıf • ${sim.theme}`;
   const curriculumRoute = document.getElementById('guideCurriculumRoute');
   if (curriculumRoute) {
-    curriculumRoute.textContent = sim.grade === 12
-      ? 'TYMM 12. sınıf programı için hazırlık. 2026–2027’de bu sınıfta önceki öğretim programı uygulanıyor.'
-      : '';
+    const routeParts = [];
+    if (sim.enrichmentRef) routeParts.push(sim.enrichmentRef);
+    if (sim.supportRef) routeParts.push(sim.supportRef);
+    if (sim.grade === 12) {
+      routeParts.push('TYMM 12. sınıf programı için hazırlık. 2026–2027’de bu sınıfta önceki öğretim programı uygulanıyor.');
+    }
+    curriculumRoute.textContent = routeParts.join(' · ');
     curriculumRoute.hidden = !curriculumRoute.textContent;
   }
   const guideEnrich = document.getElementById('guideEnrichmentBadge');
   if (guideEnrich) {
-    guideEnrich.textContent = sim.enrichment ? 'Zenginleştirme içerir' : '';
-    guideEnrich.classList.toggle('hidden', !sim.enrichment);
+    const fullBadge = enrichmentBadgeText(sim);
+    guideEnrich.textContent = fullBadge;
+    guideEnrich.title = sim.enrichmentRef || fullBadge;
+    guideEnrich.classList.toggle('hidden', !fullBadge);
+    guideEnrich.classList.toggle('is-fl', Boolean(sim.enrichmentOnly && sim.fenLisesi));
+    guideEnrich.classList.toggle('is-inline', Boolean(sim.enrichment && !sim.enrichmentOnly));
+  }
+  const guideSupport = document.getElementById('guideSupportBadge');
+  if (guideSupport) {
+    const fullSupport = supportBadgeText(sim);
+    guideSupport.textContent = fullSupport;
+    guideSupport.title = sim.supportRef || fullSupport;
+    guideSupport.classList.toggle('hidden', !fullSupport);
+    guideSupport.classList.toggle('is-inline', Boolean(sim.support && !sim.supportOnly));
   }
   if (dom.guideTitle) dom.guideTitle.innerHTML = formatMathHTML(sim.title);
-  if (dom.guideOutcome) dom.guideOutcome.textContent = sim.outcome || '';
+  if (dom.guideOutcome) dom.guideOutcome.innerHTML = formatMathHTML(sim.outcome || '');
 
   if (dom.guideContext) {
     dom.guideContext.innerHTML = formatMathHTML(sim.context || 'Bu deneyde değişkenleri değiştirerek fiziksel yasaları ve korunum ilkelerini keşfedeceksiniz.');
@@ -1682,7 +1886,7 @@ function openGuideModal(sim, shared = null, resume = false) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 't-btn';
-    button.textContent = item.title;
+    button.innerHTML = formatMathHTML(item.title);
     button.addEventListener('click', () => openGuideModal(item));
     return button;
   }));
@@ -1809,7 +2013,7 @@ function selectSimulation(sim) {
 }
 
 function resumeLastExperiment(sim) {
-  if (!experimentViewportInitialized || appState.activeSim !== sim) {
+  if (appState.activeSim !== sim || !appState.simState) {
     selectSimulation(sim);
     return;
   }
@@ -1838,7 +2042,28 @@ lab2D.onHandleInput = (applyInput) => {
   }
   const changed = before.filter(([id, value]) => !Object.is(st[id], value)).map(([id]) => id);
   if (changed.length) finishControlChange(sim, changed);
-  else syncControlsFromState();
+  else {
+    syncControlsFromState();
+    requestRender(2);
+  }
+};
+
+lab2D.onHandleRelease = (applyRelease) => {
+  const sim = appState.activeSim;
+  if (!sim) return;
+  let outcome;
+  handlingStageInput = true;
+  try {
+    outcome = applyRelease();
+  } finally {
+    handlingStageInput = false;
+  }
+  syncControlsFromState();
+  if (outcome === 'play' && !appState.playing && !appState.simState?.finished) {
+    setPlayState(true, false);
+  } else {
+    requestRender(2);
+  }
 };
 
 function finishControlChange(sim, reasons) {
@@ -1890,7 +2115,7 @@ function buildStageTouchControls(sim) {
       chip.innerHTML = `
         <button type="button" class="touch-chip-body select-mode" data-touch-ctrl="${c.id}" title="Değiştirmek için dokunun">
           <span class="touch-chip-lbl">${formatMathHTML(shortLbl)}:</span>
-          <span class="touch-chip-val" data-touch-val="${c.id}">${escapeHTML(curOpt ? curOpt.label : '')}</span>
+          <span class="touch-chip-val" data-touch-val="${c.id}">${formatMathHTML(curOpt ? curOpt.label : '')}</span>
         </button>
       `;
       const btn = chip.querySelector('button');
@@ -2025,7 +2250,7 @@ function buildControlsUI(sim) {
         sim.init(appState.simState);
         Object.assign(appState.simState, pr.values);
       }
-      if (typeof sim.onControlChange === 'function') sim.onControlChange(appState.simState, 'preset');
+      if (typeof sim.onControlChange === 'function') sim.onControlChange(appState.simState, 'preset', appState.playing);
       photogates?.resetMeasurements?.();
       energyTracker.peakTotal = 0;
       timeline?.reset?.(appState.simState, appState.visibleMetrics, 0);
@@ -2182,7 +2407,7 @@ function syncControlsFromState(refreshMeasurements = true) {
       if (tVal) {
         if (c.type === 'select') {
           const opt = (c.options || []).find((o) => String(o.value) === String(appState.simState[c.id]));
-          tVal.textContent = opt ? opt.label : String(appState.simState[c.id]);
+          tVal.innerHTML = formatMathHTML(opt ? opt.label : String(appState.simState[c.id]));
         } else {
           tVal.innerHTML = formatControlValue(appState.simState[c.id], c.unit);
         }
@@ -2298,9 +2523,9 @@ function renderDataTable(m = appState.activeSim?.measure(appState.simState)) {
       dom.regressionSummary.classList.remove('hidden');
       dom.regressionSummary.innerHTML = `
         <span>Veriye uydurulan model (n=${reg.n}):</span>
-        <strong>${escapeHTML(pattern)}</strong>
+        <strong>${formatMathHTML(pattern)}</strong>
         <span>Uyum: <strong>%${pct}</strong></span>
-        <span class="muted-note">${escapeHTML(reg.hint || '')}</span>
+        <span class="muted-note">${formatMathHTML(reg.hint || '')}</span>
       `;
     } else {
       dom.regressionSummary.classList.add('hidden');
@@ -2449,10 +2674,7 @@ function setSimScreen(sim, screenId) {
 }
 
 function syncInitExperimentViewportIfLoaded() {
-  if (vp3D.isReady) {
-    experimentViewportInitialized = true;
-    return true;
-  }
+  if (vp3D.isReady) return true;
   if (!canUse3D() || !dom.viewport3D) return false;
   const THREE = getThree();
   if (!THREE) return false;
@@ -2461,7 +2683,6 @@ function syncInitExperimentViewportIfLoaded() {
   vp3D.reducedMotion = appState.reducedMotion;
   vp3D.theme = appState.theme;
   const ok = vp3D._initSafe();
-  experimentViewportInitialized = ok;
   if (!ok && vp3D.webglFailed) experimentViewportFailed = true;
   if (ok) {
     vp3D.setTheme(appState.theme);
@@ -2479,7 +2700,6 @@ function ensureExperimentViewport() {
   experimentViewportPromise = vp3D.ensureReady(dom.viewport3D)
     .then((ready) => {
       const ok = Boolean(ready && vp3D.simRoot);
-      experimentViewportInitialized = ok;
       if (!ok && vp3D.webglFailed) experimentViewportFailed = true;
       if (ok && vp3D.controls) vp3D.controls.enableDamping = !appState.reducedMotion;
       return ok;
@@ -2569,8 +2789,20 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null) {
   }
   const enrichEl = document.getElementById('enrichmentBadge');
   if (enrichEl) {
-    enrichEl.textContent = sim.enrichment ? 'Zenginleştirme' : '';
-    enrichEl.classList.toggle('hidden', !sim.enrichment);
+    const badgeLabel = enrichmentBadgeText(sim, { compact: true });
+    enrichEl.textContent = badgeLabel;
+    enrichEl.title = sim.enrichmentRef || enrichmentBadgeText(sim);
+    enrichEl.classList.toggle('hidden', !badgeLabel);
+    enrichEl.classList.toggle('is-fl', Boolean(sim.enrichmentOnly && sim.fenLisesi));
+    enrichEl.classList.toggle('is-inline', Boolean(sim.enrichment && !sim.enrichmentOnly));
+  }
+  const supportEl = document.getElementById('supportBadge');
+  if (supportEl) {
+    const supportLabel = supportBadgeText(sim, { compact: true });
+    supportEl.textContent = supportLabel;
+    supportEl.title = sim.supportRef || supportBadgeText(sim);
+    supportEl.classList.toggle('hidden', !supportLabel);
+    supportEl.classList.toggle('is-inline', Boolean(sim.support && !sim.supportOnly));
   }
   announceA11y(`${curriculumLabel(sim)} ${sim.title} yüklendi`);
 
@@ -2660,7 +2892,7 @@ function syncEnergyHud(sim, state, items) {
   }
 
   const fmtJ = (v) => (v >= 1000 ? `${(v / 1000).toFixed(2)} kJ` : `${v.toFixed(1)} J`);
-  dom.energyTotalReadout.textContent = `E_top = ${fmtJ(data.total)}`;
+  dom.energyTotalReadout.innerHTML = formatMathHTML(`E_top = ${fmtJ(data.total)}`);
   const cols = [
     { key: 'ek', label: 'E_k', color: '#10b981', val: data.ek },
     { key: 'ep', label: 'E_p', color: '#38bdf8', val: data.ep },
@@ -2676,7 +2908,7 @@ function syncEnergyHud(sim, state, items) {
         <div class="energy-bar-track">
           <div class="energy-bar-fill" style="background:${c.color}"></div>
         </div>
-        <span class="energy-bar-lbl">${c.label}</span>
+        <span class="energy-bar-lbl">${formatMathHTML(c.label)}</span>
         <span class="energy-bar-num">0 J</span>
       </div>
     `).join('');
@@ -3043,12 +3275,18 @@ function captureGhostCurve() {
   const steps = 110;
   const xMin = Number(p.xMin ?? 0);
   const xMax = Number(p.xMax ?? 10);
+  let finiteCount = 0;
   for (let i = 0; i <= steps; i++) {
     const x = xMin + ((xMax - xMin) * i) / steps;
     const y = p.curveFn(x);
-    if (Number.isFinite(y)) points.push({ x, y });
+    if (Number.isFinite(y)) {
+      points.push({ x, y });
+      finiteCount += 1;
+    } else {
+      points.push(null);
+    }
   }
-  if (points.length < 2) return false;
+  if (finiteCount < 2) return false;
   appState.ghostGraph = {
     identity,
     mode: 'model',
@@ -3499,14 +3737,14 @@ function refreshQrModal() {
   const fits = new TextEncoder().encode(url).length <= MAX_QR_BYTES;
   const hint = document.getElementById('qrShareHint');
   if (!reachable) {
-    hint.textContent = 'Bu oturum yalnız bu cihazdan açılır. Sınıf bağlantısı için Fizik-Stüdyo.command dosyasını --lan seçeneğiyle başlatın.';
+    hint.textContent = 'Bu oturum yalnız bu cihazdan açılır. Sınıf bağlantısı için macOS’ta Fizik-Stüdyo.command, Pardus’ta tymm-fizik-laboratuvari veya Fizik-Studyo-Pardus.sh dosyasını --lan seçeneğiyle başlatın.';
   } else if (!fits) {
     hint.textContent = 'Bağlantı karekod için uzun. Ayarları kaldırın veya bağlantıyı kopyalayın.';
   } else {
     hint.textContent = 'Aynı bağlantıya erişebilen öğrenciler karekodu okutarak deneyi açabilir.';
   }
   dom.qrSimCode.textContent = curriculumLabel(sim);
-  document.getElementById('qrExperimentTitle').textContent = sim.title;
+  document.getElementById('qrExperimentTitle').innerHTML = formatMathHTML(sim.title);
   dom.qrSvgWrap.innerHTML = reachable && fits ? renderQRCodeSVG(url) : '';
   dom.qrUrlInput.value = url;
 }
@@ -4100,7 +4338,7 @@ function bindEvents() {
       if (!appState.simState || !appState.activeSim) return;
       appState.simState[controlId] = value;
       if (typeof appState.activeSim.onControlChange === 'function') {
-        appState.activeSim.onControlChange(appState.simState, controlId, value);
+        appState.activeSim.onControlChange(appState.simState, controlId, appState.playing);
       }
       syncControlsFromState(true);
       updateMetricsAndPlot();
@@ -4370,7 +4608,14 @@ function bindEvents() {
       { label: '3B AR Masaya Yerleştir', subtitle: '3B düzeneği kamera görüntüsü üzerinde sergile', keywords: 'ar 3b kamera artırılmış gerçeklik', run: () => document.getElementById('btnToggleARMode')?.click() },
       { label: 'Video Kaydet', subtitle: 'Deney sahnesini doğrudan video olarak kaydet', keywords: 'video kayıt indir', run: triggerRecord },
       { label: 'Birim Çevirici & Boyut Analizi', subtitle: 'SI birimleri arası hızlı dönüşüm', keywords: 'birim çevirici si boyut', run: () => document.getElementById('btnOpenUnitTool')?.click() },
-      { label: 'Açık / Koyu Tema Değiştir', subtitle: 'Okul Laboratuvarı (Açık) ↔ Koyu Tema', keywords: 'tema koyu açık dark light', run: () => document.getElementById('btnQuickTheme')?.click() },
+      { label: 'Açık / Koyu Tema Değiştir', subtitle: 'Açık ↔ Koyu renk modu arasında hızlı geçiş', keywords: 'tema koyu açık dark light renk modu', run: () => document.getElementById('btnQuickTheme')?.click() },
+      { label: 'Renk Modu: Sistem', subtitle: 'Cihazın açık/koyu tercihini otomatik takip et', keywords: 'tema sistem otomatik auto renk modu', run: () => applyTheme('system', true) },
+      { label: 'Renk Modu: Sepya', subtitle: 'Sıcak kâğıt tonu ile göz yormayan okuma', keywords: 'tema sepya sıcak okuma krem renk modu', run: () => applyTheme('sepia', true) },
+      { label: 'Renk Modu: Projeksiyon', subtitle: 'Aydınlık sınıf ve projeksiyon için yüksek kontrast', keywords: 'tema projeksiyon tahta gün ışığı kontrast renk modu', run: () => applyTheme('projector', true) },
+      { label: 'Renk Modu: Kara Tahta', subtitle: 'Koyu arduvaz yeşil zemin ve tebeşir vurgusu', keywords: 'tema kara tahta tebeşir chalkboard yeşil renk modu', run: () => applyTheme('chalkboard', true) },
+      { label: 'Renk Modu: Blueprint', subtitle: 'Mühendislik teknik çizim mavi baskı yüzeyi', keywords: 'tema blueprint mavi baskı teknik çizim cad renk modu', run: () => applyTheme('blueprint', true) },
+      { label: 'Renk Modu: Monokrom', subtitle: 'Yüksek kontrastlı saf siyah-beyaz odak modu', keywords: 'tema monokrom siyah beyaz odak achromatic renk modu', run: () => applyTheme('monochrome-pure', true) },
+      { label: 'Yüksek Kontrast (AAA) Aç / Kapat', subtitle: 'Aktif temadan bağımsız 7:1+ kontrast ve belirgin kenarlıklar', keywords: 'yüksek kontrast aaa erişilebilirlik kenarlık contrast', run: () => document.getElementById('btnToggleHighContrast')?.click() },
       { label: 'Akıllı Tahta Sunum Modu', subtitle: 'Sınıf tahtası için büyük yazı ve tam ekran görünüm', keywords: 'akıllı tahta sunum tam ekran', run: () => document.getElementById('btnSmartboardMode')?.click() },
       { label: 'Odak Görünümü', subtitle: 'Panelleri gizleyip deney sahnesini büyüt', shortcut: 'Z', keywords: 'odak focus sade', run: () => dom.btnFocusMode?.click() }
     ]
@@ -4382,19 +4627,45 @@ function bindEvents() {
   document.getElementById('btnOpenCmdPalette')?.addEventListener('click', openCmdPalette);
   document.getElementById('btnOpenCmdPaletteMenu')?.addEventListener('click', openCmdPalette);
 
+  const THEME_MODES = {
+    system: { label: 'Sistem' },
+    'okul-lab': { label: 'Açık', dark: false, meta: '#0f6b63' },
+    sepia: { label: 'Sepya', dark: false, meta: '#9a3f06' },
+    projector: { label: 'Projeksiyon', dark: false, meta: '#1746b3' },
+    chalkboard: { label: 'Kara Tahta', dark: true, meta: '#14261e' },
+    blueprint: { label: 'Blueprint', dark: true, meta: '#0b1b33' },
+    'monochrome-pure': { label: 'Monokrom', dark: true, meta: '#09090b' },
+    midnight: { label: 'Koyu', dark: true, meta: '#0a0f18' }
+  };
   const DARK_LEGACY_THEMES = new Set([
     'midnight', 'dark', 'obsidian', 'chalkboard', 'blueprint',
     'amber-solar', 'phet-dark', 'cyber-matrix', 'tokyo-night',
     'academic-crimson', 'monochrome-pure'
   ]);
+  const darkMQ = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const normalizeThemePref = (val) => {
+    if (val && Object.hasOwn(THEME_MODES, val)) return val;
+    return DARK_LEGACY_THEMES.has(val) ? 'midnight' : 'okul-lab';
+  };
   const btnQuickTheme = document.getElementById('btnQuickTheme');
+  const wsThemeMenu = document.getElementById('wsThemeMenu');
+  const wsThemeSummary = document.getElementById('wsThemeSummary');
+  const wsThemeSwatch = document.getElementById('wsThemeSwatch');
+  const wsThemeLabel = document.getElementById('wsThemeLabel');
+  const wsThemeOptions = wsThemeMenu ? [...wsThemeMenu.querySelectorAll('.ws-theme-opt[data-theme-mode]')] : [];
+
   const applyTheme = (val, persist = true) => {
-    const t = DARK_LEGACY_THEMES.has(val) ? 'midnight' : 'okul-lab';
-    const isDark = t === 'midnight';
+    const pref = normalizeThemePref(val);
+    const t = pref === 'system' ? (darkMQ?.matches ? 'midnight' : 'okul-lab') : pref;
+    const meta = THEME_MODES[t] || THEME_MODES['okul-lab'];
+    const prefLabel = THEME_MODES[pref]?.label || meta.label;
+    const isDark = Boolean(meta.dark);
+    appState.themePreference = pref;
     appState.theme = t;
     document.documentElement.classList.add('theme-switching');
     document.documentElement.setAttribute('data-theme', t);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0a0f18' : '#0f6b63');
+    document.documentElement.setAttribute('data-theme-mode', pref);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', meta.meta);
     void document.documentElement.offsetHeight;
     lab2D.theme = t;
     vp3D.setTheme(t);
@@ -4402,21 +4673,34 @@ function bindEvents() {
     homeShowcaseCtrl?.syncTheme?.(t);
     refreshThemeTokensCache();
     requestAnimationFrame(() => document.documentElement.classList.remove('theme-switching'));
-    if (dom.themeSelect && dom.themeSelect.value !== t) dom.themeSelect.value = t;
+    if (dom.themeSelect && dom.themeSelect.value !== pref) dom.themeSelect.value = pref;
+    if (wsThemeLabel) wsThemeLabel.textContent = prefLabel;
+    if (wsThemeSwatch) wsThemeSwatch.setAttribute('data-theme-mode', pref);
+    if (wsThemeSummary) {
+      const titleText = pref === 'system' ? `Renk modu: Sistem (${meta.label})` : `Renk modu: ${prefLabel}`;
+      wsThemeSummary.title = titleText;
+      wsThemeSummary.setAttribute('aria-label', titleText);
+    }
+    for (const opt of wsThemeOptions) {
+      const active = opt.dataset.themeMode === pref;
+      opt.classList.toggle('active', active);
+      opt.setAttribute('aria-pressed', String(active));
+    }
     if (btnQuickTheme) {
       btnQuickTheme.classList.toggle('active', isDark);
       btnQuickTheme.setAttribute('aria-pressed', String(isDark));
       btnQuickTheme.title = isDark ? 'Açık Temaya Geç' : 'Koyu Temaya Geç';
     }
     if (persist) {
-      try { localStorage.setItem('tymm_theme', t); } catch (_) {}
+      try { localStorage.setItem('tymm_theme', pref); } catch (_) {}
     }
     updateMetricsAndPlot();
     requestRender(2);
   };
 
   toggleThemeExternal = () => {
-    applyTheme(appState.theme === 'midnight' ? 'okul-lab' : 'midnight', true);
+    const isDark = Boolean(THEME_MODES[appState.theme]?.dark);
+    applyTheme(isDark ? 'okul-lab' : 'midnight', true);
   };
 
   if (btnQuickTheme) {
@@ -4425,23 +4709,24 @@ function bindEvents() {
     });
   }
 
+  if (wsThemeMenu) {
+    wsThemeMenu.addEventListener('click', (event) => {
+      const opt = event.target.closest('.ws-theme-opt[data-theme-mode]');
+      if (!opt) return;
+      applyTheme(opt.dataset.themeMode, true);
+    });
+  }
+
   if (dom.themeSelect) {
     dom.themeSelect.addEventListener('change', () => applyTheme(dom.themeSelect.value, true));
   }
   try {
     const savedTheme = localStorage.getItem('tymm_theme');
-    const darkMQ = window.matchMedia?.('(prefers-color-scheme: dark)');
-    if (savedTheme) {
-      applyTheme(savedTheme, false);
-    } else if (darkMQ?.matches) {
-      applyTheme('midnight', false);
-    }
-    darkMQ?.addEventListener?.('change', (ev) => {
-      try {
-        if (localStorage.getItem('tymm_theme') === null) {
-          applyTheme(ev.matches ? 'midnight' : 'okul-lab', false);
-        }
-      } catch (_) {}
+    applyTheme(savedTheme || 'system', false);
+    darkMQ?.addEventListener?.('change', () => {
+      if (appState.themePreference === 'system') {
+        applyTheme('system', false);
+      }
     });
   } catch (_) {}
 
@@ -4492,11 +4777,15 @@ function bindEvents() {
         sim.init(appState.simState);
         Object.assign(appState.simState, saved);
       }
-      if (typeof sim.onControlChange === 'function') sim.onControlChange(appState.simState, 'replay');
+      if (typeof sim.onControlChange === 'function') sim.onControlChange(appState.simState, 'replay', true);
       photogates?.resetMeasurements?.();
       energyTracker.peakTotal = 0;
       timeline?.reset?.(appState.simState, appState.visibleMetrics, 0);
       syncControlsFromState();
+      if (appState.simState.finished) {
+        requestRender(2);
+        return;
+      }
     }
     setPlayState(!appState.playing);
   });
@@ -4954,7 +5243,7 @@ function bindEvents() {
       const evidence = document.getElementById('poeEvidence');
       const values = (measurement?.metrics || []).map(({ label, value, unit }) =>
         `${label} ${value}${unit ? ' ' + unit : ''}`).join(' · ');
-      evidence.textContent = `İlk tahminin: ${sim.probe.options[predIdx]}. Gözlemin: ${values}. Ölçümü kullanarak yeniden yanıtla ve gerekçeni açıkla.`;
+      evidence.innerHTML = formatMathHTML(`İlk tahminin: ${sim.probe.options[predIdx]}. Gözlemin: ${values}. Ölçümü kullanarak yeniden yanıtla ve gerekçeni açıkla.`);
       evidence.classList.remove('hidden');
       openInquiryModal('probe');
     });
@@ -5198,7 +5487,11 @@ function initAdvancedStudioFeatures() {
   for (const id of ['btnOpenSandbox', 'btnLab3DSandbox', 'btnHomeOpenSandbox']) {
     document.getElementById(id)?.addEventListener('click', () => {
       labAudioFx.playClick();
-      sandboxLabCtrl?.open('circuit');
+      if (id !== 'btnHomeOpenSandbox' && appState.activeSim?.code) {
+        sandboxLabCtrl?.openForSim?.(appState.activeSim.code);
+      } else {
+        sandboxLabCtrl?.open('circuit');
+      }
     });
   }
   document.getElementById('btnOpenSocratic')?.addEventListener('click', () => {
@@ -5235,16 +5528,67 @@ function initAdvancedStudioFeatures() {
     applyColorblind(document.documentElement.dataset.a11yPalette !== 'cb', true);
   });
 
+  // Independent WCAG AAA High-Contrast layer (synced with prefers-contrast: more unless overridden)
+  const hcButtons = [...document.querySelectorAll('[data-toggle-high-contrast]')];
+  const contrastMQ = window.matchMedia?.('(prefers-contrast: more)');
+  const applyHighContrast = (enabled, { persist = false, notify = false } = {}) => {
+    const on = Boolean(enabled);
+    if (on) {
+      document.documentElement.dataset.a11yContrast = 'more';
+    } else {
+      delete document.documentElement.dataset.a11yContrast;
+    }
+    appState.highContrast = on;
+    if (persist) {
+      try { localStorage.setItem('tymm_hc_mode', on ? '1' : '0'); } catch (_) {}
+    }
+    for (const btn of hcButtons) {
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+    wsThemeMenu?.classList.toggle('has-hc', on);
+    refreshThemeTokensCache();
+    updateMetricsAndPlot();
+    requestRender(3);
+    if (notify) showToast(on ? 'Yüksek kontrast (AAA) katmanı açıldı' : 'Standart kontrast katmanına dönüldü');
+  };
+  try {
+    const savedHc = localStorage.getItem('tymm_hc_mode');
+    if (savedHc === '1' || savedHc === '0') {
+      applyHighContrast(savedHc === '1');
+    } else if (contrastMQ?.matches) {
+      applyHighContrast(true);
+    }
+    contrastMQ?.addEventListener?.('change', (ev) => {
+      try {
+        if (localStorage.getItem('tymm_hc_mode') === null) {
+          applyHighContrast(ev.matches);
+        }
+      } catch (_) {}
+    });
+  } catch (_) {}
+  for (const btn of hcButtons) {
+    btn.addEventListener('click', () => {
+      labAudioFx.playClick();
+      applyHighContrast(document.documentElement.dataset.a11yContrast !== 'more', { persist: true, notify: true });
+    });
+  }
+
   reportCtrl = createExperimentReportController({
     modalEl: document.getElementById('reportModal'),
     closeBtn: document.getElementById('btnCloseReportModal'),
     bodyEl: document.getElementById('reportModalBody'),
     getReportData: getExperimentReportData,
-    onToast: showToast
+    onToast: showToast,
+    openDialog: showStudioDialog,
+    closeDialog: hideStudioDialog
   });
 
   document.getElementById('btnExportReport')?.addEventListener('click', () => reportCtrl?.open());
-  initUnitConverterDrawer(() => appState.activeSim);
+  initUnitConverterDrawer(() => appState.activeSim, {
+    openDialog: showStudioDialog,
+    closeDialog: hideStudioDialog
+  });
   initOfflinePwaSupport(showToast);
 
   vp3D.getControlValue = (controlId) => {
@@ -5255,11 +5599,34 @@ function initAdvancedStudioFeatures() {
   };
   vp3D.onHandleDrag = (controlId, newVal, label) => {
     const sim = appState.activeSim;
-    if (!sim || !controlId || newVal === undefined) return;
+    if (!sim) return;
+    if (!controlId) {
+      syncControlsFromState();
+      requestRender(4);
+      return;
+    }
+    if (newVal === undefined) return;
     const ctrl = (sim.controls || []).find((c) => c.id === controlId);
     if (!ctrl) return;
     applyControlValue(sim, ctrl, newVal);
     announceA11y(`${label || ctrl.label}: ${appState.simState[controlId]} ${ctrl.unit || ''}`);
+  };
+  vp3D.onHandleRelease = (applyRelease) => {
+    const sim = appState.activeSim;
+    if (!sim) return;
+    let outcome;
+    handlingStageInput = true;
+    try {
+      outcome = applyRelease();
+    } finally {
+      handlingStageInput = false;
+    }
+    syncControlsFromState();
+    if (outcome === 'play' && !appState.playing && !appState.simState?.finished) {
+      setPlayState(true, false);
+    } else {
+      requestRender(4);
+    }
   };
 
   let hoverPill3D = null;
@@ -5275,7 +5642,7 @@ function initAdvancedStudioFeatures() {
       hoverPill3D.style.display = 'none';
       return;
     }
-    hoverPill3D.textContent = text;
+    hoverPill3D.innerHTML = formatMathHTML(text);
     hoverPill3D.style.display = 'block';
     const { offsetWidth, offsetHeight } = hoverPill3D;
     const left = Math.max(6, Math.min(clientX + 14, window.innerWidth - offsetWidth - 6));
@@ -5342,7 +5709,11 @@ if (ALL_SIMS.length > 0) {
       const route = new URLSearchParams(window.location.search);
       const grade = route.get('sinif');
       const showCatalogue = route.get('gorunum') === 'katalog';
-      if (showCatalogue) {
+      const hashRoute = parseDiscoveryHash(window.location.hash);
+      if (hashRoute.isDiscovery) {
+        ensureHomeShowcase10();
+        openDiscoveryPage(hashRoute.modeId, { pushHash: false, focusBack: true });
+      } else if (showCatalogue) {
         if (['9', '10', '11', '12'].includes(grade)) appState.homeGrade = grade;
         openClassicCatalog();
         focusHomeCatalogue();
@@ -5357,6 +5728,21 @@ if (pollLink) classroomSessionModal?.open('student');
 
 // Expose core references for diagnostics, test automation & educational tooling
 if (typeof window !== 'undefined') {
+  window.addEventListener('hashchange', () => {
+    if (ignoreNextDiscoveryHash) {
+      ignoreNextDiscoveryHash = false;
+      return;
+    }
+    const parsed = parseDiscoveryHash(window.location.hash);
+    if (parsed.isDiscovery) {
+      setPlayState(false);
+      ensureHomeShowcase10();
+      openDiscoveryPage(parsed.modeId, { pushHash: false });
+    } else if (discoveryPageCtrl?.isOpen?.()) {
+      closeDiscoveryPage({ restoreHome: true, pushHash: false });
+    }
+  });
+  window.__openDiscoveryPage__ = openDiscoveryPage;
   refreshThemeTokensCache();
   window.__appState__ = appState;
   window.__ALL_SIMS__ = ALL_SIMS;

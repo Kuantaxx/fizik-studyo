@@ -32,6 +32,55 @@ function drawBadgeBox(ctx, x, y, w, h, text, accent, isDark, passed = true) {
   ctx.restore();
 }
 
+const pendulumVariables = { mass: 'Kütle', length: 'İp boyu', angle: 'Açı' };
+
+function pendulumTrialKey(st) {
+  // Only the selected independent variable may differ between the two trials.
+  const fixed = Object.keys(pendulumVariables).filter(id => id !== st.hypothesis);
+  return [st.hypothesis, st.resolution, ...fixed.map(id => st[id])].join('|');
+}
+
+function restartPendulum(st) {
+  st.phase = 0;
+  st.cycles = 0;
+  st.comparison = null;
+  if (st.referenceTrial?.key !== pendulumTrialKey(st)) st.referenceTrial = null;
+}
+
+function recordPendulumTrial(st, period) {
+  const resolution = Number(st.resolution);
+  const trial = {
+    key: pendulumTrialKey(st),
+    value: Number(st[st.hypothesis]),
+    ticks: Math.round(period / resolution)
+  };
+  const first = st.referenceTrial;
+  if (!first || first.key !== trial.key) {
+    st.referenceTrial = trial;
+    return;
+  }
+  if (first.value === trial.value) return;
+  if (st.hypothesis === 'length') {
+    st.comparison = first.ticks === trial.ticks
+      ? 'Fark ölçülemedi. Daha hassas kronometreyle tekrar dene.'
+      : 'İp boyu arttıkça ölçülen periyot arttı.';
+  } else {
+    st.comparison = st.hypothesis === 'angle'
+      ? 'Küçük açı modelinde açı değişti, periyot aynı kaldı.'
+      : 'Kütle değişti, ölçülen periyot aynı kaldı.';
+  }
+}
+
+function pendulumFeedback(st) {
+  if (!pendulumVariables[st.hypothesis]) return 'Önce bir hipotez seç.';
+  if (st.comparison) return st.comparison;
+  if (!st.referenceTrial) return 'İlk ölçüm için bir tam salınım bekle.';
+  if (st.referenceTrial.value === Number(st[st.hypothesis])) {
+    return 'Yalnızca seçtiğin değişkeni değiştir.';
+  }
+  return 'İkinci ölçüm için bir tam salınım bekle.';
+}
+
 const CAPILLARY_LIQUIDS = {
   water: {
     name: 'Saf Su',
@@ -110,12 +159,12 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
     context: 'Hipotez: "Basit sarkacın salınım periyodu kütleye mi, ip boyuna mı, yoksa küçük başlangıç açısına mı bağlıdır?" Değişkenleri tek tek değiştirip farklı kronometre duyarlılıklarıyla ölçüm yaparak bilimsel sonuca ulaşın.',
     guide: [
       '1. Tahmin et: Deneye başlamadan önce "Hipotezin" menüsünden sarkaç periyodunu etkilediğini düşündüğün değişkeni seç.',
-      '2. Gözle: İp boyunu (L = 1.0 m) sabit tutup en az 2 farklı kütle dene; ardından kütleyi sabit tutup ip boyunu 0.5 m’den 2.0 m’ye çıkararak kronometreyi karşılaştır.',
-      '3. Açıkla: En az 2 kütle ve 2 ip boyu denediğinde değerlendirme kilidi açılır; farklı kronometre duyarlılıklarının (±0.1 s → ±0.001 s) yuvarlama hatasını nasıl değiştirdiğini yorumla.'
+      '2. Gözle: Bir tam salınım ölç. Yalnızca hipotezindeki değişkeni değiştirerek ikinci bir tam salınım ölç.',
+      '3. Açıkla: İki periyodu karşılaştır. Farklı kronometre çözünürlükleriyle deneyi tekrarla ve yuvarlama hatasını yorumla.'
     ],
     steps: [
       'Tahmin Et: Ölçüm yapmadan önce periyodun kütleye, ip boyuna mı yoksa küçük açıya mı bağlı olduğuna dair hipotez seç.',
-      'Gözle (Kontrollü Deney): Tek seferde yalnızca bir değişkeni değiştirerek en az 2 farklı kütle ve 2 farklı ip boyuyla ölçüm al.',
+      'Gözle (Kontrollü Deney): Bir tam salınım ölç. Yalnızca hipotezindeki değişkeni değiştir ve bir tam salınım daha ölç.',
       'Açıkla: Kronometre duyarlılığını ±0.1 s, ±0.01 s ve ±0.001 s yapıp topladığın verilerle hipotezinin doğrulanıp doğrulanmadığını açıkla.'
     ],
     misconception: 'Ağır sarkaçların daha hızlı (daha kısa periyotla) salınacağı sanılır; oysa yer çekimi ivmesi tüm kütlelere aynı etkiyi yaptığı için basit sarkacın periyodu kütleden bağımsızdır.',
@@ -175,25 +224,20 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       explanation: 'Kontrollü deneyde yalnızca etkisi araştırılan tek bir değişken (bağımsız değişken: ip boyu) değiştirilir; kütle ve başlangıç açısı sabit tutulur.'
     },
     init(st) {
-      st.phase = 0;
-      st.cycles = 0;
-      st.testedLengths = new Set([Number(st.length ?? 1.0).toFixed(1)]);
-      st.testedMasses = new Set([Number(st.mass ?? 1.0).toFixed(1)]);
-      st.testedAngles = new Set([Math.round(Number(st.angle ?? 12))]);
+      restartPendulum(st);
     },
     onControlChange(st, id) {
-      if (!(st.testedLengths instanceof Set)) st.testedLengths = new Set();
-      if (!(st.testedMasses instanceof Set)) st.testedMasses = new Set();
-      if (!(st.testedAngles instanceof Set)) st.testedAngles = new Set();
-      if (id === 'length') st.testedLengths.add(Number(st.length ?? 1.0).toFixed(1));
-      if (id === 'mass') st.testedMasses.add(Number(st.mass ?? 1.0).toFixed(1));
-      if (id === 'angle') st.testedAngles.add(Math.round(Number(st.angle ?? 12)));
+      if (id !== 'scrub') restartPendulum(st);
     },
     update(st, dt) {
       const L = clamp(Number(st.length) || 1.0, 0.4, 2.4);
       const omega = Math.sqrt(G / L);
+      const previousCycles = st.cycles;
       st.phase = (st.phase || 0) + omega * dt;
-      st.cycles = Math.floor(st.phase / (Math.PI * 2));
+      st.cycles = Math.floor(st.phase / (Math.PI * 2) + 1e-10);
+      if (previousCycles === 0 && st.cycles >= 1 && pendulumVariables[st.hypothesis]) {
+        recordPendulumTrial(st, 2 * Math.PI / omega);
+      }
     },
     measure(st) {
       const L = clamp(Number(st.length) || 1.0, 0.4, 2.4);
@@ -209,7 +253,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
           { label: 'Ölçülen Periyot (T)', value: fmt(tMeas, decimals), unit: 's' },
           { label: 'Gerçek Periyot', value: fmt(tTrue, 3), unit: 's' },
           { label: 'Bağıl Ölçüm Hatası', value: fmt(relErr, 2), unit: '%' },
-          { label: 'Sabit Tutulanlar', value: `${fmt(m, 1)} kg · ${fmt(ang, 0)}°`, unit: '' }
+          { label: 'Kontrollü deney', value: pendulumFeedback(st), unit: '' }
         ],
         headers: ['İp Boyu L (m)', 'Kütle m (kg)', 'Açı θ (°)', 'Duyarlılık (s)', 'Ölçülen T (s)', 'Bağıl Hata (%)'],
         row: [fmt(L, 1), fmt(m, 1), fmt(ang, 0), String(res), fmt(tMeas, decimals), fmt(relErr, 2)],
@@ -348,9 +392,6 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       ctx.fill();
       ctx.stroke();
 
-      const nM = st.testedMasses instanceof Set ? st.testedMasses.size : 1;
-      const nL = st.testedLengths instanceof Set ? st.testedLengths.size : 1;
-
       // Benchtop Digital Chronometer Unit harmonized with okul-lab & midnight
       const pChrono = lab.toScreen(3.9, 0.35);
       const cw = 216;
@@ -396,59 +437,56 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       ctx.fillStyle = lab.isDark ? '#94a3b8' : '#4c6268';
       ctx.fillText(`Salınım Sayısı: ${st.cycles || 0}`, pChrono.x, cy0 + 139);
 
-      // Compact Kütle & Boy control-variable trial progress indicators
-      const pillY = cy0 + ch - 21;
-      const drawProgPill = (px, label, count) => {
-        const done = count >= 2;
-        ctx.fillStyle = done
-          ? (lab.isDark ? 'rgba(20, 184, 166, 0.16)' : 'rgba(15, 107, 99, 0.10)')
-          : (lab.isDark ? 'rgba(148, 163, 184, 0.10)' : '#f2f6f5');
-        ctx.strokeStyle = done
-          ? (lab.isDark ? 'rgba(45, 212, 191, 0.45)' : 'rgba(15, 107, 99, 0.35)')
-          : (lab.isDark ? 'rgba(148, 163, 184, 0.20)' : '#dce4e2');
-        ctx.lineWidth = 0.9;
-        ctx.beginPath(); ctx.roundRect(px, pillY, 84, 15, 7.5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#334155';
-        ctx.font = '600 8.5px "JetBrains Mono", ui-monospace, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${label} ${Math.min(2, count)}/2`, px + 42, pillY + 10.5);
-      };
-      drawProgPill(cx0 + 18, 'Kütle', nM);
-      drawProgPill(cx0 + cw - 102, 'Boy', nL);
+      const trialCount = st.comparison ? 2 : st.referenceTrial ? 1 : 0;
+      const variable = pendulumVariables[st.hypothesis] || 'Hipotez';
+      ctx.fillStyle = c.text;
+      ctx.fillText(`${variable} · Ölçüm ${trialCount}/2`, pChrono.x, cy0 + 160);
       ctx.restore();
 
-      // Hypothesis evaluation badge at top (unlocks only after testing >=2 masses & >=2 lengths)
-      const pTop = lab.toScreen(0, 3.55);
-      const highPrec = res <= 0.01;
-      const hyp = st.hypothesis || 'none';
-      const unlocked = nM >= 2 && nL >= 2;
-      const precNote = highPrec ? '' : ` · ±0.1 s yuvarlama hatası: %${fmt(relErr, 2)}`;
-      let badgeText;
-      let badgeColor;
-      let badgeOk = false;
-      if (!unlocked) {
-        const hypHint = hyp === 'none' ? 'Hipotez seç · ' : '';
-        badgeText = `◎ ${hypHint}En az 2 farklı kütle (${nM}/2) ve 2 farklı ip boyu (${nL}/2) dene${precNote}`;
-        badgeColor = PALETTE.amber;
-      } else if (hyp === 'length') {
-        badgeText = `✓ Hipotez doğrulandı: L arttıkça T artar; kütle (m) periyodu değiştirmedi${precNote}`;
-        badgeColor = highPrec ? PALETTE.emerald : PALETTE.amber;
-        badgeOk = highPrec;
-      } else if (hyp === 'mass') {
-        badgeText = `✕ Hipotez çürütüldü: Farklı kütlelerde T sabit kaldı; değişen yalnız L oldu${precNote}`;
-        badgeColor = PALETTE.orange;
-      } else if (hyp === 'angle') {
-        badgeText = `✕ Hipotez çürütüldü (θ ≤ 20°): Küçük açıda T sabit; belirleyici değişken L${precNote}`;
-        badgeColor = PALETTE.orange;
-      } else {
-        badgeText = `◎ Deney verisi hazır (${nM} kütle, ${nL} ip boyu) — sonucu görmek için hipotez seç${precNote}`;
-        badgeColor = PALETTE.cyan;
-      }
-      drawBadgeBox(ctx, pTop.x, pTop.y, Math.min(490, Math.max(220, lab.width - 36)), 28, badgeText, badgeColor, lab.isDark, badgeOk);
+      const pTop = lab.toScreen(0, lab.width < 520 ? 4.35 : 3.55);
+      const complete = Boolean(st.comparison);
+      drawBadgeBox(ctx, pTop.x, pTop.y, Math.min(490, Math.max(220, lab.width - 36)), 28,
+        pendulumFeedback(st), complete ? PALETTE.emerald : PALETTE.amber, lab.isDark, complete);
 
       lab.queueLabel(`L = ${fmt(L, 1)} m`, pivotX - 1.35, pivotY - visL * 0.5, { color: PALETTE.cyan });
       lab.queueLabel(`m = ${fmt(m, 1)} kg`, bobX, bobY - bobR - 0.35, { color: PALETTE.amber });
       lab.queueLabel(`θ₀ = ${fmt(st.angle, 0)}°`, pivotX + 0.85, pivotY - 0.55, { color: c.text });
+      lab.registerScrubHandle(
+        'pend_length',
+        pivotX,
+        pivotY - visL * 0.5,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.length;
+          st.length = clamp(Number((Math.round((base + dyPx / 90) * 10) / 10).toFixed(1)), 0.4, 2.4);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'y', hint: '↕ İp boyu L (m)', getValue: () => st.length }
+      );
+      lab.registerScrubHandle(
+        'pend_angle',
+        bobX,
+        bobY,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.angle;
+          st.angle = clamp(Math.round(base + dxPx / 12), 5, 20);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'x', hint: '⇄ Açı θ₀ (°)', getValue: () => st.angle }
+      );
+      lab.registerScrubHandle(
+        'pend_mass',
+        bobX + 0.9,
+        bobY,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.mass;
+          st.mass = clamp(Number((Math.round((base - dyPx / 100) * 5) / 5).toFixed(1)), 0.2, 2.0);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 18, color: PALETTE.emerald, axis: 'y', hint: '↕ Kütle m (kg)', getValue: () => st.mass }
+      );
     }
   },
 
@@ -883,7 +921,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         metrics: [
           { label: 'Küre Çapı (D)', value: fmt(dBall, 3), unit: 'mm' },
           { label: 'Halka İç Çapı', value: fmt(dRing, 2), unit: 'mm' },
-          { label: 'Açıklık (D_h − D)', value: fmt(dRing - dBall, 3), unit: 'mm' },
+          { label: 'Açıklık (Dₕ − D)', value: fmt(dRing - dBall, 3), unit: 'mm' },
           { label: 'Geçiş Durumu', value: passes ? 'HALKADAN GEÇER' : 'GEÇEMEZ (Takılır)', unit: '' }
         ],
         headers: ['Malzeme', 'ΔT (°C)', 'Küre Çapı (mm)', 'Durum'],

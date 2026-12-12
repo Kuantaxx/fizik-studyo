@@ -13,6 +13,8 @@ const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const checkOnly = process.argv.includes('--check');
 
 const pkgPath = resolve(rootDir, 'package.json');
+const lockPath = resolve(rootDir, 'package-lock.json');
+const lessonPath = resolve(rootDir, 'src/core/extra_lab_tools.js');
 const indexPath = resolve(rootDir, 'index.html');
 const swPath = resolve(rootDir, 'sw.js');
 const vercelPath = resolve(rootDir, 'vercel.json');
@@ -24,6 +26,10 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) {
 }
 
 const origIndex = readFileSync(indexPath, 'utf8');
+const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+const lockChanged = lock.version !== version || lock.packages[''].version !== version;
+const origLesson = readFileSync(lessonPath, 'utf8');
+const nextLesson = origLesson.replace(/version: '\d+\.\d+\.\d+'/, `version: '${version}'`);
 const nextIndex = origIndex.replace(/(\?v=)\d+\.\d+\.\d+/g, `$1${version}`);
 
 const origSw = readFileSync(swPath, 'utf8');
@@ -43,6 +49,8 @@ const nextVercel = origVercel.replace(
 );
 
 const drifted = [];
+if (lockChanged) drifted.push('package-lock.json');
+if (nextLesson !== origLesson) drifted.push('src/core/extra_lab_tools.js');
 if (nextIndex !== origIndex) drifted.push('index.html');
 if (nextSw !== origSw) drifted.push('sw.js');
 if (nextVercel !== origVercel) drifted.push('vercel.json');
@@ -54,6 +62,11 @@ if (checkOnly) {
   }
   console.log(`Version ${version} and CSP hashes are synchronized.`);
 } else {
+  if (lockChanged) {
+    lock.version = lock.packages[''].version = version;
+    writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n', 'utf8');
+  }
+  if (nextLesson !== origLesson) writeFileSync(lessonPath, nextLesson, 'utf8');
   if (nextIndex !== origIndex) writeFileSync(indexPath, nextIndex, 'utf8');
   if (nextSw !== origSw) writeFileSync(swPath, nextSw, 'utf8');
   if (nextVercel !== origVercel) writeFileSync(vercelPath, nextVercel, 'utf8');

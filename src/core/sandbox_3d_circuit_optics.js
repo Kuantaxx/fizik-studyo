@@ -197,6 +197,78 @@ function assembleBulb(view, group) {
   return filamentMaterial;
 }
 
+function assembleLed(view, group) {
+  const { THREE } = view;
+  const lead = view.material('#cbd5e1', .26, .88);
+  const collar = view.material('#1e293b', .62, .18);
+  const cathodeMark = view.material('#e2e8f0', .45, .35);
+  for (const sx of [-1, 1]) {
+    view.box(group, 19, 1.5, 1.5, lead, sx * 14, 10.6, 0);
+    view.cylinder(group, .85, .85, 6.5, lead, sx * 4.5, 13.2, 0);
+  }
+  view.cylinder(group, 10.4, 11.2, 3.4, collar, 0, 11.1, 0);
+  view.box(group, 1.8, 3.8, 11.5, cathodeMark, 9.8, 11.2, 0);
+  const domeMat = new THREE.MeshStandardMaterial({
+    color: '#b91c1c', emissive: '#ef4444', emissiveIntensity: .08,
+    roughness: .18, metalness: .06, transparent: true, opacity: .88,
+  });
+  addMesh(view, group, new THREE.CylinderGeometry(8.2, 8.6, 13, 20), domeMat, 0, 19, 0);
+  addMesh(view, group, new THREE.SphereGeometry(8.2, 20, 14), domeMat, 0, 25.5, 0);
+  const haloMat = new THREE.MeshBasicMaterial({ color: '#f87171', transparent: true, opacity: 0, depthWrite: false });
+  const halo = addMesh(view, group, new THREE.SphereGeometry(13.8, 18, 12), haloMat, 0, 23.5, 0);
+  halo.castShadow = false;
+  return { domeMat, haloMat, halo };
+}
+
+function assembleFuse(view, group) {
+  const { THREE } = view;
+  const ceramic = view.material('#d6d3c9', .58, .06);
+  const brass = view.material('#c29b57', .28, .8);
+  const lead = view.material('#cbd5e1', .28, .86);
+  for (const sx of [-1, 1]) {
+    view.box(group, 10, 1.5, 1.5, lead, sx * 20, 10.6, 0);
+    view.box(group, 6.5, 7, 10, ceramic, sx * 13.5, 11, 0);
+    view.box(group, 4.8, 8.5, 11.5, brass, sx * 13.5, 16.5, 0);
+    const cap = view.cylinder(group, 4.9, 4.9, 5.2, brass, sx * 11.2, 17.4, 0);
+    cap.rotation.z = Math.PI / 2;
+  }
+  const glass = addMesh(view, group, new THREE.CylinderGeometry(4.4, 4.4, 18, 18), opticalGlass(view, 1.2, '#e0f2fe'), 0, 17.4, 0);
+  glass.rotation.z = Math.PI / 2;
+  glass.castShadow = false;
+  const wire = view.cylinder(group, .55, .55, 18, view.material('#f8fafc', .24, .92), 0, 17.4, 0);
+  wire.rotation.z = Math.PI / 2;
+  const charMat = new THREE.MeshBasicMaterial({ color: '#1c1917', transparent: true, opacity: .78 });
+  const charMark = addMesh(view, group, new THREE.CylinderGeometry(4.1, 4.1, 7, 14), charMat, 0, 17.4, 0);
+  charMark.rotation.z = Math.PI / 2;
+  charMark.visible = false;
+  return { wire, charMark };
+}
+
+function assembleCapacitor(view, group) {
+  const { THREE } = view;
+  const lead = view.material('#cbd5e1', .26, .88);
+  const canMat = view.material('#1e3a5f', .34, .48);
+  const aluMat = view.material('#d8e1e8', .22, .88);
+  const stripeMat = view.material('#bae6fd', .42, .18);
+  const darkMat = view.material('#0f172a', .72, .12);
+  for (const sx of [-1, 1]) {
+    view.box(group, 19, 1.6, 1.6, lead, sx * 14, 10.6, 0);
+    view.cylinder(group, .95, .95, 5, lead, sx * 5.2, 12.2, 0);
+  }
+  view.cylinder(group, 10.6, 10.8, 22, canMat, 0, 23.2, 0);
+  view.cylinder(group, 10.7, 10.7, 2.2, darkMat, 0, 13.1, 0);
+  view.cylinder(group, 9.7, 10.1, 1.6, aluMat, 0, 34.4, 0);
+  view.box(group, 13, .45, .7, darkMat, 0, 35.3, 0);
+  view.box(group, .7, .45, 13, darkMat, 0, 35.3, 0);
+  view.box(group, 2.2, 19, 4.4, stripeMat, 9.9, 23.5, 0);
+  for (const y of [19, 24, 29]) view.box(group, 2.5, .9, 2.2, darkMat, 10.0, y, 0);
+  const glowMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 0, roughness: .22 });
+  const indicator = addMesh(view, group, new THREE.TorusGeometry(9.6, .65, 8, 28), glowMat, 0, 34.9, 0);
+  indicator.rotation.x = Math.PI / 2;
+  indicator.castShadow = false;
+  return glowMat;
+}
+
 function buildCircuitPart(view, group, type) {
   const [name, halfX, halfY] = CIRCUIT_INSTRUMENTS[type];
   const instrument = Boolean(INSTRUMENT_COLORS[type]);
@@ -220,6 +292,9 @@ function buildCircuitPart(view, group, type) {
     bands: ['resistor', 'thermistor', 'ldr'].includes(type) ? assembleResistor(view, group, type) : null,
     lever: type === 'switch' ? assembleSwitch(view, group) : null,
     bulb: type === 'bulb' ? assembleBulb(view, group) : null,
+    led: type === 'led' ? assembleLed(view, group) : null,
+    fuse: type === 'fuse' ? assembleFuse(view, group) : null,
+    capacitor: type === 'capacitor' ? assembleCapacitor(view, group) : null,
     name, hudLabel: view.label(hud, name, 87, 13.2, 0, 3.8, 0), hud,
   };
 }
@@ -231,6 +306,9 @@ function circuitValue(comp, reading, resistance) {
   if (comp.type === 'ammeter') return reading.invalid ? '—' : `${reading.i.toFixed(2)} A`;
   if (comp.type === 'voltmeter') return reading.invalid ? '—' : `${reading.dv.toFixed(2)} V`;
   if (comp.type === 'bulb') return reading.invalid ? '—' : `${reading.power.toFixed(2)} W`;
+  if (comp.type === 'led') return reading.invalid ? '—' : (reading.i > 0.001 ? `${(reading.i * 1000).toFixed(0)} mA` : 'Kesim');
+  if (comp.type === 'fuse') return comp.blown ? 'Attı!' : `${(comp.rating ?? 1).toFixed(1)} A`;
+  if (comp.type === 'capacitor') return `${(comp.vc ?? 0).toFixed(1)} V`;
   return `${resistance < 10 ? resistance.toFixed(1) : Math.round(resistance)} Ω`;
 }
 
@@ -250,7 +328,7 @@ function positionCircuitPart(view, circuit, data, comp, connected) {
   view.place(group, comp.x, comp.y);
   group.rotation.y = -rotation;
   group.userData.labPoint = { x: comp.x, y: comp.y };
-  const { posts, selection, lcd, bands, lever, bulb, name, hud, hudLabel } = group.userData.parts;
+  const { posts, selection, lcd, bands, lever, bulb, led, fuse, capacitor, name, hud, hudLabel } = group.userData.parts;
   const reading = circuit.solution.compResults.get(comp.id) ?? { invalid: true };
   const resistance = data.resistance(comp);
   const value = circuitValue(comp, reading, resistance);
@@ -259,6 +337,23 @@ function positionCircuitPart(view, circuit, data, comp, connected) {
   if (bands) updateBands(view, bands, resistance);
   if (lever) lever.rotation.z = comp.closed ? 0 : .9;
   if (bulb) bulb.emissiveIntensity = reading.invalid ? 0 : Math.sqrt(Math.max(0, reading.power)) * 2.4;
+  if (led) {
+    const on = !reading.invalid && reading.i > 0.001;
+    const level = on ? Math.min(1, Math.sqrt(reading.i / 0.05)) : 0;
+    led.domeMat.emissiveIntensity = on ? 0.55 + level * 1.45 : 0.05;
+    led.domeMat.color.set(on ? '#ef4444' : '#7f1d1d');
+    led.haloMat.opacity = on ? 0.16 + level * 0.22 : 0;
+    led.halo.visible = on;
+  }
+  if (fuse) {
+    const blown = Boolean(comp.blown);
+    fuse.wire.visible = !blown;
+    fuse.charMark.visible = blown;
+  }
+  if (capacitor) {
+    const chargeFrac = Math.min(1, Math.abs(comp.vc ?? 0) / 12);
+    capacitor.emissiveIntensity = chargeFrac * 1.35;
+  }
   for (const [index, pin] of CIRCUIT_TERMINALS.entries()) {
     const post = posts[index];
     post.group.userData.labPoint = data.pinPosition(comp, pin);
@@ -447,6 +542,13 @@ function buildOpticalElement(view, group, el) {
     }
     view.box(group, 10, 4, span + 8, brass, 0, Y_BEAM - h / 2 - 2, 0);
     view.box(group, 10, 4, span + 8, brass, 0, Y_BEAM + h / 2 + 2, 0);
+    const signedF = el.type === 'convex' ? Math.max(40, Math.abs(el.f || 120)) : -Math.max(40, Math.abs(el.f || 120));
+    for (const [fx, txt] of [[-signedF, 'F'], [signedF, "F'"]]) {
+      const peg = view.cylinder(group, 3, 3.4, 3, brass, fx, 1.8, 0);
+      peg.userData.labNoPick = true;
+      const tag = view.label(group, txt, 18, 12, fx, 4.2, 13);
+      tag.userData.labNoPick = true;
+    }
     group.userData.selection = selectionBase(view, group, 34, span + 12);
     return;
   }
@@ -486,6 +588,12 @@ function buildOpticalElement(view, group, el) {
     geom.rotateX(Math.PI / 2);
     geom.translate(0, Y_BEAM + 22, 0);
     addMesh(view, group, geom, view.material('#dbeafe', .08, .94));
+    for (const [fx, txt] of [[-f, 'F'], [-R, 'M']]) {
+      const peg = view.cylinder(group, 3, 3.4, 3, brass, fx, 1.8, 0);
+      peg.userData.labNoPick = true;
+      const tag = view.label(group, txt, 18, 12, fx, 4.2, 13);
+      tag.userData.labNoPick = true;
+    }
     group.userData.selection = selectionBase(view, group, 44, halfLen * 2 + 10);
     return;
   }
@@ -515,6 +623,17 @@ function buildOpticalElement(view, group, el) {
     view.box(group, 38, 44, span, opticalGlass(view, 18, '#cceeff'), 0, Y_BEAM, 0).castShadow = false;
     view.box(group, 40, 3, span + 2, steel, 0, Y_BEAM - 23.5, 0);
     group.userData.selection = selectionBase(view, group, 46, span + 10);
+    return;
+  }
+
+  if (el.type === 'object') {
+    makeOpticalMountBase(view, group, 26, 26);
+    const arrowMat = view.material('#fb923c', .38, .28);
+    const stemH = Math.max(24, halfLen * .92);
+    view.cylinder(group, 2.2, 2.2, stemH, arrowMat, 0, Y_BEAM - 20 + stemH / 2, 0);
+    const head = view.cylinder(group, 0, 5.4, 12, arrowMat, 0, Y_BEAM - 20 + stemH + 5, 0);
+    head.castShadow = false;
+    group.userData.selection = selectionBase(view, group, 28, 28);
     return;
   }
 
@@ -587,4 +706,71 @@ export function renderOptics3D(view, state, data) {
       node.userData.spot.material.color.set(seg.color || '#ffffff');
     }
   });
+
+  const lens = state.elements.find(e => e.type === 'convex' || e.type === 'concave' || e.type === 'mirror_concave');
+  if (!lens) return;
+  const addGuideRay = (parent, aArr, bArr, mat, radius = 0.95) => {
+    const a = new THREE.Vector3(...aArr);
+    const b = new THREE.Vector3(...bArr);
+    const dir = b.clone().sub(a);
+    const len = dir.length();
+    if (len < 1) return;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 6, 1, true), mat);
+    beam.position.copy(a).addScaledVector(dir, 0.5);
+    beam.quaternion.setFromUnitVectors(upAxis, dir.normalize());
+    beam.castShadow = false;
+    parent.add(beam);
+  };
+  const axisY = Y_BEAM - 20;
+  for (const obj of state.elements) {
+    if (obj.type !== 'object') continue;
+    const isMirror = lens.type === 'mirror_concave';
+    const fVal = Math.max(40, Math.abs(lens.f || 110));
+    const fSigned = lens.type === 'concave' ? -fVal : fVal;
+    const dx = lens.x - obj.x;
+    const dO = isMirror ? Math.abs(dx) : dx;
+    if (Math.abs(dO) <= 4 || Math.abs(dO - fSigned) <= 2) continue;
+    const dI = 1 / (1 / fSigned - 1 / dO);
+    if (!Number.isFinite(dI) || Math.abs(dI) > 900) continue;
+    const mag = -dI / dO;
+    const imgX = isMirror ? lens.x - (Math.sign(dx) || 1) * dI : lens.x + dI;
+    if (imgX < 18 || imgX > 882) continue;
+    const objStem = Math.max(24, (obj.halfLen || 46) * .92);
+    const objTipY = axisY + objStem + 10;
+    const rawH = objStem * mag;
+    const clampedH = Math.max(-(axisY - 14), Math.min(92, rawH));
+    const isReal = dI > 0;
+    const col = isReal ? '#14b8a6' : '#f59e0b';
+    const sig = `${Math.round(obj.x)}:${Math.round(obj.y)}:${Math.round(objStem)}:${Math.round(lens.x)}:${Math.round(lens.y)}:${lens.type}:${Math.round(fVal)}:${Math.round(imgX)}:${Math.round(clampedH)}`;
+    const imgNode = view.node(`optics:image:${obj.id}:${sig}`, group => {
+      const arrowMat = new THREE.MeshStandardMaterial({
+        color: col, emissive: col, emissiveIntensity: .35, roughness: .32, metalness: .18,
+        transparent: !isReal, opacity: isReal ? .96 : .64,
+      });
+      const absH = Math.max(12, Math.abs(clampedH));
+      const headH = Math.min(12, absH * .38);
+      const shaftH = Math.max(4, absH - headH);
+      const sign = clampedH >= 0 ? 1 : -1;
+      const basePos = view.world(imgX, lens.y, axisY);
+      const shaft = addMesh(view, group, new THREE.CylinderGeometry(2.1, 2.1, shaftH, 10), arrowMat, basePos[0], basePos[1] + sign * shaftH * .5, basePos[2]);
+      shaft.castShadow = false;
+      const head = addMesh(view, group, new THREE.ConeGeometry(5.2, headH, 12), arrowMat, basePos[0], basePos[1] + sign * (shaftH + headH * .5), basePos[2]);
+      if (sign < 0) head.rotation.z = Math.PI;
+      head.castShadow = false;
+      const tipY = basePos[1] + sign * absH;
+      const labelY = Math.max(12, sign >= 0 ? tipY + 14 : tipY - 12);
+      const tag = view.label(group, `m = ${mag.toFixed(2)}× (${isReal ? 'Gerçek' : 'Sanal'})`, 108, 16, basePos[0], labelY, basePos[2], 'front');
+      tag.userData.labNoPick = true;
+      const rayMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: isReal ? .72 : .50, toneMapped: false });
+      const pObjTip = view.world(obj.x, obj.y, objTipY);
+      const pLensTop = view.world(lens.x, lens.y, objTipY);
+      const pLensCtr = view.world(lens.x, lens.y, axisY);
+      const pImgTip = [basePos[0], tipY, basePos[2]];
+      addGuideRay(group, pObjTip, pLensTop, rayMat);
+      addGuideRay(group, pLensTop, pImgTip, rayMat, isReal ? .95 : .7);
+      addGuideRay(group, pObjTip, pLensCtr, rayMat);
+      addGuideRay(group, pLensCtr, pImgTip, rayMat, isReal ? .95 : .7);
+    });
+    imgNode.userData.labNoPick = true;
+  }
 }

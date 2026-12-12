@@ -8,6 +8,13 @@ const source = readFileSync('sw.js', 'utf8');
 const entry = readFileSync('index.html', 'utf8').replace(/\r\n?/g, '\n');
 const manifest = JSON.parse(readFileSync('manifest.webmanifest', 'utf8'));
 const config = JSON.parse(readFileSync('vercel.json', 'utf8'));
+const cachePolicy = path => config.headers
+  .filter(rule => new RegExp(`^${rule.source}$`).test(path))
+  .flatMap(rule => rule.headers)
+  .filter(header => header.key === 'Cache-Control')
+  .at(-1)?.value;
+assert.match(cachePolicy('/vendor/esm/app.js'), /must-revalidate/);
+assert.match(cachePolicy('/vendor/esm/chunk-ABCD1234.js'), /immutable/);
 const shell = new Set([...source.matchAll(/^  '\.\/([^']*)',$/gm)].map((match) => match[1]));
 const { metafile } = await build({
   entryPoints: ['src/core/app.js'],
@@ -108,6 +115,13 @@ assert.equal(firstRange.headers.get('Content-Range'), 'bytes 0-2/10');
 assert.equal(await firstRange.text(), '012');
 
 networkOnline = false;
+// The stable ESM entry is revalidated by the browser. Its source fallback
+// must be complete even when a first visit never cached any ESM chunks.
+assert.equal(requestFile(new URL('vendor/esm/app.js?v=1', scope).href), undefined);
+for (const path of Object.keys(metafile.inputs)) {
+  const response = await requestFile(new URL(path, scope).href);
+  assert.equal(response?.status, 200, `Unavailable offline: ${path}`);
+}
 assert.equal(await (await requestFile(`${appURL}?v=9.20.0`)).text(), 'app shell');
 const cachedRange = await requestFile(audioURL, 'bytes=-3');
 assert.equal(cachedRange.status, 206);

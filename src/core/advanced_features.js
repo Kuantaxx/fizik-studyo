@@ -1,4 +1,4 @@
-import { parseRichMath } from './canvas2d.js';
+import { formatMathHTML } from './canvas2d.js';
 
 function escapeHTML(str) {
   return String(str ?? '')
@@ -8,14 +8,7 @@ function escapeHTML(str) {
     .replace(/"/g, '&quot;');
 }
 
-function formatReportMath(str) {
-  return parseRichMath(str).map((r) => {
-    const t = escapeHTML(r.text);
-    if (r.kind === 'sub') return `<sub>${t}</sub>`;
-    if (r.kind === 'sup') return `<sup>${t}</sup>`;
-    return t;
-  }).join('');
-}
+const formatReportMath = formatMathHTML;
 
 /* ============================================================================
  * 3B SAHNE İÇİ SANAL SENSÖR & ETKİLEŞİM
@@ -112,7 +105,7 @@ export function create3DProbeController({
     hudEl.innerHTML = `
       <div class="probe3d-head">
         <span class="probe3d-badge">3B Sensör</span>
-        <span class="probe3d-part">${escapeHTML(lastPartLabel)}</span>
+        <span class="probe3d-part">${formatMathHTML(lastPartLabel)}</span>
       </div>
       <div class="probe3d-coords">Sahne Konumu: (${lastHitWorld.x.toFixed(2)}, ${lastHitWorld.y.toFixed(2)}, ${lastHitWorld.z.toFixed(2)})</div>
       <div class="probe3d-metric"></div>
@@ -184,7 +177,9 @@ export function createExperimentReportController({
   closeBtn,
   bodyEl,
   getReportData,
-  onToast
+  onToast,
+  openDialog,
+  closeDialog
 }) {
   let openerEl = null;
 
@@ -220,7 +215,6 @@ export function createExperimentReportController({
       </section>
     ` : '';
 
-    modalEl.classList.remove('hidden');
     bodyEl.innerHTML = `
       <div class="rpt-printable" id="rptPrintableSheet">
         <div class="rpt-head-bar">
@@ -308,13 +302,23 @@ export function createExperimentReportController({
       a.click();
       onToast?.('Deney sahne görüntüsü indirildi');
     });
-    (closeBtn || bodyEl.querySelector('#btnPrintReport'))?.focus?.({ preventScroll: true });
+    const preferredFocus = closeBtn || bodyEl.querySelector('#btnPrintReport');
+    if (typeof openDialog === 'function') {
+      openDialog(modalEl, preferredFocus);
+    } else {
+      modalEl.classList.remove('hidden');
+      preferredFocus?.focus?.({ preventScroll: true });
+    }
   }
 
   function close() {
     if (!modalEl || modalEl.classList.contains('hidden')) return;
-    modalEl.classList.add('hidden');
-    if (openerEl?.isConnected) openerEl.focus({ preventScroll: true });
+    if (typeof closeDialog === 'function') {
+      closeDialog(modalEl);
+    } else {
+      modalEl.classList.add('hidden');
+      if (openerEl?.isConnected) openerEl.focus({ preventScroll: true });
+    }
     openerEl = null;
   }
 

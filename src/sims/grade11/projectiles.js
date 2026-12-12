@@ -1,6 +1,7 @@
 /** TYMM 11. sınıf atış, serbest düşme ve limit hız deneyleri. */
 import { CONST, clamp, deg2rad, rad2deg, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { addContactAO, pbrMat } from '../../core/rigs3d_helpers.js';
 
 const PLANETS = {
   earth: { name: 'Dünya', g: 9.81, color: PALETTE.blue },
@@ -274,10 +275,10 @@ function drawTargetBullseye(lab, wx, wy, hitPulse = 0) {
 
 export const GRADE11_PROJECTILES = [
   /* =========================================================================
-   * FİZ.11.1.2-düşey — Düşey Atış ve Serbest Düşme İvme Kulesi
+   * FİZ.11.1.2-dusey — Düşey Atış ve Serbest Düşme İvme Kulesi
    * ========================================================================= */
   {
-    code: 'FİZ.11.1.2-düşey',
+    code: 'FİZ.11.1.2-dusey',
     outcomeCode: 'FİZ.11.1.2',
     grade: 11,
     theme: 'Kuvvet ve Hareket',
@@ -355,17 +356,118 @@ export const GRADE11_PROJECTILES = [
       const y = Math.max(0, st.h0 + st.v0 * t - 0.5 * g * t * t);
       const v = st.v0 - g * t;
 
-      // Photorealistic laboratory floor bench with rubber impact pad
+      const isDark = lab.isDark;
+      const traceEllipse = (cx, cy, rx, ry) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(Math.max(0.01, rx), Math.max(0.01, ry));
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.restore();
+      };
+
+      // Subtle atmospheric studio radial wash behind vertical drop shaft
+      ctx.save();
+      const pShaftMid = lab.toScreen(0, topH * 0.48);
+      const washR = Math.max(70, topH * 0.68 * lab.scale);
+      const washG = ctx.createRadialGradient(pShaftMid.x, pShaftMid.y, washR * 0.06, pShaftMid.x, pShaftMid.y, washR);
+      washG.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(14, 165, 233, 0.08)');
+      washG.addColorStop(0.6, isDark ? 'rgba(99, 102, 241, 0.05)' : 'rgba(59, 130, 246, 0.03)');
+      washG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = washG;
+      ctx.fillRect(0, 0, lab.width, lab.height);
+      ctx.restore();
+
+      // Photorealistic laboratory floor bench with shock-absorbing hazard-striped impact pad
       lab.drawLabBench(0, -worldW * 0.55, worldW * 0.55, { thickness: topH * 0.032, ticks: false });
       const pPad = lab.toScreen(0, 0);
+      const padW = lab.width < 480 ? 44 : 62;
       ctx.save();
-      ctx.fillStyle = '#334155';
+      const padAO = ctx.createRadialGradient(pPad.x, pPad.y + 2, 4, pPad.x, pPad.y + 2, padW * 0.68);
+      padAO.addColorStop(0, isDark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(15, 23, 42, 0.28)');
+      padAO.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = padAO;
+      traceEllipse(pPad.x, pPad.y + 2, padW * 0.68, 5);
+      ctx.fill();
+
+      const padG = ctx.createLinearGradient(0, pPad.y - 7, 0, pPad.y + 2);
+      padG.addColorStop(0, '#475569');
+      padG.addColorStop(0.5, '#1e293b');
+      padG.addColorStop(1, '#0f172a');
+      ctx.fillStyle = padG;
+      ctx.beginPath();
+      ctx.roundRect(pPad.x - padW * 0.5, pPad.y - 7, padW, 8, 3);
+      ctx.fill();
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(pPad.x - padW * 0.5, pPad.y - 7, padW, 8, 3);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.52)';
+      ctx.lineWidth = 2.6;
+      for (let hx = pPad.x - padW * 0.6; hx < pPad.x + padW * 0.6; hx += 11) {
+        ctx.beginPath();
+        ctx.moveTo(hx, pPad.y + 2);
+        ctx.lineTo(hx + 6, pPad.y - 7);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.fillRect(pPad.x - padW * 0.44, pPad.y - 6.5, padW * 0.88, 1.8);
+      ctx.restore();
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(pPad.x - 24, pPad.y - 5, 48, 6, 2);
+      ctx.roundRect(pPad.x - padW * 0.5, pPad.y - 7, padW, 8, 3);
+      ctx.stroke();
+      ctx.restore();
+
+      // Right-side anodized vertical altimeter ruler rail with live altitude indicator needle
+      const rulX = topH * 0.21;
+      const pRulBot = lab.toScreen(rulX, 0);
+      const pRulTop = lab.toScreen(rulX, topH * 0.94);
+      const rulH = Math.max(10, pRulBot.y - pRulTop.y);
+      ctx.save();
+      const rulG = ctx.createLinearGradient(pRulBot.x - 4, 0, pRulBot.x + 4, 0);
+      rulG.addColorStop(0, isDark ? '#1e293b' : '#cbd5e1');
+      rulG.addColorStop(0.5, isDark ? '#475569' : '#f1f5f9');
+      rulG.addColorStop(1, isDark ? '#0f172a' : '#94a3b8');
+      ctx.fillStyle = rulG;
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(71, 85, 105, 0.38)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(pRulBot.x - 3.5, pRulTop.y, 7, rulH, 3);
       ctx.fill();
       ctx.stroke();
+
+      const rawStep = topH / 6;
+      const step = rawStep <= 2 ? 2 : rawStep <= 5 ? 5 : rawStep <= 10 ? 10 : rawStep <= 20 ? 20 : 25;
+      ctx.font = '600 8.8px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (let hv = 0; hv <= topH * 0.93; hv += step * 0.5) {
+        const py = lab.toScreen(rulX, hv).y;
+        const maj = Math.abs((hv / step) - Math.round(hv / step)) < 0.01;
+        ctx.strokeStyle = maj
+          ? (isDark ? 'rgba(226, 232, 240, 0.68)' : 'rgba(30, 41, 59, 0.62)')
+          : (isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(100, 116, 139, 0.28)');
+        ctx.lineWidth = maj ? 1.3 : 0.85;
+        ctx.beginPath();
+        ctx.moveTo(pRulBot.x - 3.5, py);
+        ctx.lineTo(pRulBot.x - (maj ? 10 : 6.5), py);
+        ctx.stroke();
+        if (maj && Math.abs(hv - hMax) > step * 0.28) {
+          ctx.fillStyle = isDark ? 'rgba(203, 213, 225, 0.72)' : 'rgba(51, 65, 85, 0.74)';
+          ctx.fillText(`${hv.toFixed(0)}m`, pRulBot.x + 6, py);
+        }
+      }
+      // Sliding elevation pointer caret synced to live height y
+      const pCurY = lab.toScreen(rulX, y).y;
+      ctx.fillStyle = PALETTE.cyan;
+      ctx.beginPath();
+      ctx.moveTo(pRulBot.x - 12, pCurY);
+      ctx.lineTo(pRulBot.x - 4, pCurY - 4);
+      ctx.lineTo(pRulBot.x - 4, pCurY + 4);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
 
       // Machined anodized-steel lattice acceleration tower on the left
@@ -374,24 +476,46 @@ export const GRADE11_PROJECTILES = [
       if (st.h0 > 0.2) {
         const pTop = lab.toScreen(towerX, st.h0);
         const pBot = lab.toScreen(towerX, 0);
-        const pw = towerW * lab.scale;
-        const ph = pBot.y - pTop.y;
+        const pw = Math.max(10, towerW * lab.scale);
+        const ph = Math.max(4, pBot.y - pTop.y);
         ctx.save();
+        // Footing contact AO shadow
+        const fAO = ctx.createRadialGradient(pBot.x, pBot.y + 1, 4, pBot.x, pBot.y + 1, pw * 0.88);
+        fAO.addColorStop(0, isDark ? 'rgba(0, 0, 0, 0.56)' : 'rgba(15, 23, 42, 0.28)');
+        fAO.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = fAO;
+        traceEllipse(pBot.x, pBot.y + 1, pw * 0.88, 5);
+        ctx.fill();
+
+        // Tower main frame with elevation shadow
+        ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.48)' : 'rgba(15, 23, 42, 0.22)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetX = 4;
+        ctx.shadowOffsetY = 4;
         const tGrad = ctx.createLinearGradient(pTop.x - pw * 0.5, 0, pTop.x + pw * 0.5, 0);
-        tGrad.addColorStop(0, '#1e293b');
-        tGrad.addColorStop(0.35, '#64748b');
-        tGrad.addColorStop(0.7, '#334155');
+        tGrad.addColorStop(0, '#0f172a');
+        tGrad.addColorStop(0.28, '#64748b');
+        tGrad.addColorStop(0.62, '#334155');
         tGrad.addColorStop(1, '#0f172a');
         ctx.fillStyle = tGrad;
-        ctx.fillRect(pTop.x - pw * 0.5, pTop.y, pw, ph);
-        ctx.strokeStyle = c.metalLight;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(pTop.x - pw * 0.5, pTop.y, pw, ph);
+        ctx.beginPath();
+        ctx.roundRect(pTop.x - pw * 0.5, pTop.y, pw, ph, 2);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
 
-        // Truss cross-bracing
-        ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
-        ctx.lineWidth = 1.2;
-        const bays = Math.max(1, Math.round(ph / 32));
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(pTop.x - pw * 0.5, pTop.y, pw, ph, 2);
+        ctx.clip();
+        // Vertical left highlight flange + clipped truss cross-bracing & horizontal diaphragms
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.fillRect(pTop.x - pw * 0.5 + 1.5, pTop.y, Math.max(2, pw * 0.16), ph);
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.36)';
+        ctx.lineWidth = 1.25;
+        const bays = Math.max(1, Math.round(ph / 30));
         const bayH = ph / bays;
         for (let b = 0; b < bays; b++) {
           const y1 = pTop.y + b * bayH;
@@ -401,32 +525,86 @@ export const GRADE11_PROJECTILES = [
           ctx.lineTo(pTop.x + pw * 0.44, y2);
           ctx.moveTo(pTop.x + pw * 0.44, y1);
           ctx.lineTo(pTop.x - pw * 0.44, y2);
+          if (b > 0) {
+            ctx.moveTo(pTop.x - pw * 0.48, y1);
+            ctx.lineTo(pTop.x + pw * 0.48, y1);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = isDark ? 'rgba(203, 213, 225, 0.58)' : '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pTop.x - pw * 0.5, pTop.y, pw, ph);
+
+        // Bolted steel anchor base flange
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(pBot.x - pw * 0.68, pBot.y - 6, pw * 1.36, 6, 2);
+        ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(pBot.x - pw * 0.58, pBot.y - 8, 3, 2.2);
+        ctx.fillRect(pBot.x + pw * 0.58 - 3, pBot.y - 8, 3, 2.2);
+
+        // Diagonal knee-brace strut supporting cantilever launch deck
+        const pPlat = lab.toScreen(0, st.h0);
+        const strutDrop = Math.min(ph * 0.55, 28);
+        if (strutDrop > 6) {
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(pTop.x + pw * 0.48, pTop.y + strutDrop);
+          ctx.lineTo(pPlat.x - 10, pTop.y + 3);
           ctx.stroke();
         }
 
-        // Cantilever launch platform deck & brass collar
-        const pPlat = lab.toScreen(0, st.h0);
-        const deckGrad = ctx.createLinearGradient(0, pTop.y - 3, 0, pTop.y + 5);
-        deckGrad.addColorStop(0, '#cbd5e1');
-        deckGrad.addColorStop(1, '#334155');
+        // Cantilever launch platform deck & glowing brass solenoid pin
+        const deckX = pTop.x - pw * 0.58;
+        const deckW = Math.max(16, (pPlat.x - deckX) + 14);
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+        ctx.shadowBlur = 7;
+        ctx.shadowOffsetY = 2;
+        const deckGrad = ctx.createLinearGradient(0, pTop.y - 4, 0, pTop.y + 5);
+        deckGrad.addColorStop(0, '#e2e8f0');
+        deckGrad.addColorStop(0.5, '#64748b');
+        deckGrad.addColorStop(1, '#1e293b');
         ctx.fillStyle = deckGrad;
         ctx.beginPath();
-        ctx.roundRect(pTop.x - pw * 0.55, pTop.y - 3, (pPlat.x - (pTop.x - pw * 0.55)) + 12, 7, 2);
+        ctx.roundRect(deckX, pTop.y - 4, deckW, 8.5, 3);
         ctx.fill();
-        ctx.fillStyle = '#eab308';
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.fillStyle = 'rgba(254, 243, 199, 0.72)';
+        ctx.fillRect(deckX + 3, pTop.y - 3.2, deckW - 6, 1.5);
+
+        const pinX = pTop.x + pw * 0.25;
+        const pinY = pTop.y + 0.2;
+        const pinG = ctx.createRadialGradient(pinX - 1, pinY - 1, 0.5, pinX, pinY, 5);
+        pinG.addColorStop(0, '#fef3c7');
+        pinG.addColorStop(0.5, '#f59e0b');
+        pinG.addColorStop(1, '#92400e');
+        ctx.fillStyle = pinG;
         ctx.beginPath();
-        ctx.arc(pTop.x + pw * 0.3, pTop.y + 0.5, 3, 0, Math.PI * 2);
+        ctx.arc(pinX, pinY, 4.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // Vertical graduated elevation column & h_max dashed laser marker
+      // Luminous vertical elevation guide track & h_max dashed laser marker
       const pTrackBot = lab.toScreen(0, 0);
       const pTrackTop = lab.toScreen(0, hMax);
       ctx.save();
+      ctx.strokeStyle = isDark ? 'rgba(34, 211, 238, 0.16)' : 'rgba(2, 132, 199, 0.12)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(pTrackBot.x, pTrackBot.y);
+      ctx.lineTo(pTrackTop.x, pTrackTop.y);
+      ctx.stroke();
+
       ctx.strokeStyle = PALETTE.cyan;
-      ctx.lineWidth = 1.8;
-      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.7;
+      ctx.setLineDash([5, 4]);
       ctx.beginPath();
       ctx.moveTo(pTrackBot.x, pTrackBot.y);
       ctx.lineTo(pTrackTop.x, pTrackTop.y);
@@ -435,16 +613,76 @@ export const GRADE11_PROJECTILES = [
       if (hMax > 0.5) {
         const pL = lab.toScreen(-topH * 0.14, hMax);
         const pR = lab.toScreen(topH * 0.22, hMax);
-        ctx.strokeStyle = PALETTE.amber;
+        ctx.setLineDash([]);
+        ctx.strokeStyle = isDark ? 'rgba(251, 191, 36, 0.22)' : 'rgba(217, 119, 6, 0.16)';
+        ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.moveTo(pL.x, pL.y);
         ctx.lineTo(pR.x, pR.y);
         ctx.stroke();
+        ctx.strokeStyle = PALETTE.amber;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pL.x, pL.y);
+        ctx.lineTo(pR.x, pR.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Diamond apex marker centered on h_max
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(pTrackTop.x, pTrackTop.y - 4.5);
+        ctx.lineTo(pTrackTop.x + 4.5, pTrackTop.y);
+        ctx.lineTo(pTrackTop.x, pTrackTop.y + 4.5);
+        ctx.lineTo(pTrackTop.x - 4.5, pTrackTop.y);
+        ctx.closePath();
+        ctx.fill();
         lab.queueLabel('h_max', topH * 0.24, hMax, { color: PALETTE.amber });
       }
       ctx.restore();
 
       const ballR = Math.max(0.35, topH * 0.028);
+      const ballRPx = Math.max(7, ballR * lab.scale);
+
+      // Stroboscopic equal-time ghost echo markers tracing recent vertical motion
+      ctx.save();
+      if (t > 0.06 && y > 0.001) {
+        const echoDt = 0.20;
+        for (let k = 1; k <= 6; k++) {
+          const tk = t - k * echoDt;
+          if (tk < 0) break;
+          const yk = st.h0 + st.v0 * tk - 0.5 * g * tk * tk;
+          if (yk < 0) continue;
+          const pk = lab.toScreen(0, yk + ballR);
+          const alpha = (1 - k / 7) * 0.34;
+          ctx.fillStyle = isDark ? `rgba(96, 165, 250, ${alpha.toFixed(2)})` : `rgba(37, 99, 235, ${alpha.toFixed(2)})`;
+          ctx.strokeStyle = isDark ? `rgba(191, 219, 254, ${(alpha * 1.1).toFixed(2)})` : `rgba(30, 64, 175, ${(alpha * 0.9).toFixed(2)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(pk.x, pk.y, Math.max(2.5, ballRPx * (0.78 - k * 0.08)), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Altitude-responsive drop shadow on impact pad
+      const hRatio = clamp(y / Math.max(1, hMax), 0, 1);
+      ctx.fillStyle = `rgba(0, 0, 0, ${(0.44 - hRatio * 0.28).toFixed(2)})`;
+      traceEllipse(pPad.x, pPad.y - 5.5, ballRPx * (1.05 - hRatio * 0.45), Math.max(1.8, 3.2 - hRatio * 1.4));
+      ctx.fill();
+
+      // Subtle glowing halo centered on the projectile sphere
+      const pBall = lab.toScreen(0, y + ballR);
+      const haloG = ctx.createRadialGradient(pBall.x, pBall.y, ballRPx * 0.3, pBall.x, pBall.y, ballRPx * 2.3);
+      haloG.addColorStop(0, isDark ? 'rgba(96, 165, 250, 0.48)' : 'rgba(59, 130, 246, 0.30)');
+      haloG.addColorStop(1, 'rgba(59, 130, 246, 0)');
+      ctx.fillStyle = haloG;
+      ctx.beginPath();
+      ctx.arc(pBall.x, pBall.y, ballRPx * 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       lab.drawMechanicsBody(0, y + ballR, ballR, { color: PALETTE.blue });
 
       // Velocity vector
@@ -491,7 +729,7 @@ export const GRADE11_PROJECTILES = [
           { label: 'Anlık Yükseklik', value: fmt(y, 2), unit: 'm' },
           { label: 'Anlık Hız', value: fmt(v, 2), unit: 'm/s' },
           { label: 'En Yüksek Nokta', value: fmt(hMax, 2), unit: 'm' },
-          { label: 'Uçuş Süresi', value: fmt(tFlight, 2), unit: 's' }
+          { label: 'Toplam Uçuş Süresi', value: fmt(tFlight, 2), unit: 's' }
         ],
         headers: ['v₀ (m/s)', 'h₀ (m)', 'g (m/s²)', 'h_en (m)', 't_uçuş (s)'],
         row: [fmt(st.v0, 1), fmt(st.h0, 1), fmt(g, 2), fmt(hMax, 2), fmt(tFlight, 2)],
@@ -788,6 +1026,30 @@ export const GRADE11_PROJECTILES = [
           lab.drawVector(xF, yFeather, 0, -aLen, { color: PALETTE.emerald, label: isVac ? 'g' : 'a_tüy' });
         }
       }
+      const vacNow = Number(st.vacuum) === 1 ? 1 : 0;
+      lab.registerHandle(
+        'vac_height',
+        0,
+        H,
+        (_wx, wy) => {
+          st.H = clamp(Math.round(wy * 2) / 2, 2, 10);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 18, color: PALETTE.cyan, hint: 'Yükseklik H (m)' }
+      );
+      lab.registerScrubHandle(
+        'vac_toggle',
+        0,
+        H * 0.18,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : vacNow;
+          st.vacuum = clamp(Math.round(base + dxPx / 48), 0, 1);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: vacNow ? PALETTE.emerald : PALETTE.amber, axis: 'x', hint: '⇄ Hava / Vakum', getValue: () => vacNow }
+      );
     },
     measure(st) {
       const pInfo = PLANETS[st.planet] || PLANETS.earth;
@@ -834,10 +1096,10 @@ export const GRADE11_PROJECTILES = [
     }
   },
   /* =========================================================================
-   * FİZ.11.1.3-eğik — İki Boyutta Sabit İvmeli Hareket (Eğik Atış)
+   * FİZ.11.1.3-egik — İki Boyutta Sabit İvmeli Hareket (Eğik Atış)
    * ========================================================================= */
   {
-    code: 'FİZ.11.1.3-eğik',
+    code: 'FİZ.11.1.3-egik',
     outcomeCode: 'FİZ.11.1.3',
     grade: 11,
     theme: 'Kuvvet ve Hareket',
@@ -853,7 +1115,7 @@ export const GRADE11_PROJECTILES = [
       'Açıkla: Tümler açıların menzil ilişkisini ve tepe noktasında yatay hız ile düşey ivmenin durumunu açıkla.'
     ],
     misconception: 'Tepe noktasında cismin hızı ve ivmesi sıfır olur sanılır. Oysa tepe noktasında yalnızca düşey hız sıfır olur; yatay hız ve yer çekimi ivmesi sabit olarak devam eder.',
-    boundary: 'Hava direnci ve Dünya eğriliği ihmal edilir; yer çekimi ivmesi g = 9.81 m/s² sabit alınır.',
+    boundary: 'Hava direnci ve Dünya eğriliği ihmal edilir; seçilen yer çekimi ivmesi yörünge boyunca sabit alınır.',
     legend: [
       { color: PALETTE.emerald, label: 'Bileşke Hız' },
       { color: PALETTE.red, label: 'Yatay Hız' },
@@ -863,7 +1125,8 @@ export const GRADE11_PROJECTILES = [
     controls: [
       { id: 'v0', label: 'İlk Hız', min: 6, max: 28, step: 0.5, default: 18, unit: 'm/s' },
       { id: 'theta', label: 'İlk Hızın Yatayla Açısı', min: 10, max: 85, step: 1, default: 45, unit: '°' },
-      { id: 'h0', label: 'İlk Yükseklik', min: 0, max: 10, step: 0.5, default: 0, unit: 'm' }
+      { id: 'h0', label: 'İlk Yükseklik', min: 0, max: 10, step: 0.5, default: 0, unit: 'm' },
+      { id: 'g', label: 'Yer çekimi İvmesi', min: 1.6, max: 25, step: 0.2, default: 10.0, unit: 'm/s²' }
     ],
     presets: [
       { label: 'Aynı Seviyede 45°', values: { v0: 18, theta: 45, h0: 0 } },
@@ -893,9 +1156,10 @@ export const GRADE11_PROJECTILES = [
       st.finished = false;
     },
     update(st) {
+      const g = Number.isFinite(st.g) ? st.g : CONST.g;
       const rad = deg2rad(st.theta);
       const v0y = st.v0 * Math.sin(rad);
-      const tFlight = (v0y + Math.sqrt(Math.max(0, v0y * v0y + 2 * CONST.g * st.h0))) / CONST.g;
+      const tFlight = (v0y + Math.sqrt(Math.max(0, v0y * v0y + 2 * g * st.h0))) / g;
       st.tFlight = tFlight;
       if (st.t >= tFlight) {
         st.tLocal = tFlight;
@@ -906,7 +1170,7 @@ export const GRADE11_PROJECTILES = [
       }
     },
     render2D(lab, st) {
-      const g = CONST.g;
+      const g = Number.isFinite(st.g) ? st.g : CONST.g;
       const rad = deg2rad(st.theta);
       const v0x = st.v0 * Math.cos(rad);
       const v0y = st.v0 * Math.sin(rad);
@@ -1045,7 +1309,7 @@ export const GRADE11_PROJECTILES = [
       lab.drawVector(x, y, 0, -g * vScale * 0.72, { color: PALETTE.orange, label: 'g' });
     },
     measure(st) {
-      const g = CONST.g;
+      const g = Number.isFinite(st.g) ? st.g : CONST.g;
       const rad = deg2rad(st.theta);
       const v0x = st.v0 * Math.cos(rad);
       const v0y = st.v0 * Math.sin(rad);
@@ -1062,7 +1326,7 @@ export const GRADE11_PROJECTILES = [
         metrics: [
           { label: 'Menzil', value: fmt(rangeX, 2), unit: 'm' },
           { label: 'En Yüksek Nokta', value: fmt(hMax, 2), unit: 'm' },
-          { label: 'Uçuş Süresi', value: fmt(tFlight, 2), unit: 's' },
+          { label: 'Toplam Uçuş Süresi', value: fmt(tFlight, 2), unit: 's' },
           { label: 'Anlık Hız', value: fmt(vMag, 2), unit: 'm/s' },
           { label: 'Yatay / Düşey Hız', value: `${fmt(v0x, 1)} / ${fmt(vy, 1)}`, unit: 'm/s' }
         ],
@@ -1093,45 +1357,194 @@ export const GRADE11_PROJECTILES = [
       vp.setCamera([1.0, 4.6, 10.5], [0.1, 2.15, 0], 1.10);
       vp.makeStudioBench(10.2, 2.8, 0);
 
-      const ironMat = vp.pbr ? vp.pbr('castIron') : vp.track(new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 }));
-      const brassMat = vp.pbr ? vp.pbr('brass') : ironMat;
-      const steelMat = vp.pbr ? vp.pbr('steel') : ironMat;
+      const ironMat = pbrMat(vp, 'castIron');
+      const darkMat = pbrMat(vp, 'darkSteel');
+      const brassMat = pbrMat(vp, 'brass');
+      const steelMat = pbrMat(vp, 'steel');
+      const redMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.18 }));
+      const whiteMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.32, metalness: 0.1 }));
+      const root = new THREE.Group();
+      vp.simRoot.add(root);
 
-      // Range ruler strip along projectile trajectory axis
-      const rangeBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.8, 0.04, 0.42)), vp.pbr ? vp.pbr('ruler') : steelMat);
-      rangeBar.position.set(0.1, 0.02, 0);
-      vp.simRoot.add(rangeBar);
+      // Grounded ballistic range track, recessed millimeter scale & distance marker pegs
+      addContactAO(vp, root, 0.1, 0.004, 0, 9.25, 1.02);
+      const trackBed = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.96, 0.032, 0.68)), darkMat);
+      trackBed.position.set(0.1, 0.016, 0);
+      trackBed.castShadow = true;
+      trackBed.receiveShadow = true;
+      const rangeBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.76, 0.024, 0.42)), pbrMat(vp, 'ruler'));
+      rangeBar.position.set(0.1, 0.038, 0);
+      rangeBar.receiveShadow = true;
+      const railGeo = vp.track(new THREE.BoxGeometry(8.92, 0.028, 0.042));
+      const railF = new THREE.Mesh(railGeo, steelMat); railF.position.set(0.1, 0.042, 0.31);
+      const railB = new THREE.Mesh(railGeo, steelMat); railB.position.set(0.1, 0.042, -0.31);
+      root.add(trackBed, rangeBar, railF, railB);
+
+      const pegGeo = vp.track(new THREE.CylinderGeometry(0.018, 0.022, 0.09, 10));
+      const pegCapGeo = vp.track(new THREE.SphereGeometry(0.026, 10, 8));
+      for (let x = -4; x <= 4; x++) {
+        const peg = new THREE.Mesh(pegGeo, darkMat);
+        peg.position.set(x, 0.075, 0.31);
+        const cap = new THREE.Mesh(pegCapGeo, x % 2 === 0 ? brassMat : steelMat);
+        cap.position.set(x, 0.125, 0.31);
+        root.add(peg, cap);
+      }
+
+      // Framed rear calibration grid stanchions anchored cleanly behind firing plane
+      const framePostGeo = vp.track(new THREE.CylinderGeometry(0.038, 0.042, 4.26, 14));
+      const shoeGeo = vp.track(new THREE.BoxGeometry(0.30, 0.06, 0.36));
+      for (const fx of [-4.04, 4.04]) {
+        addContactAO(vp, root, fx, 0.004, -0.44, 0.48, 0.52);
+        const shoe = new THREE.Mesh(shoeGeo, ironMat);
+        shoe.position.set(fx, 0.03, -0.44);
+        shoe.castShadow = true;
+        shoe.receiveShadow = true;
+        const post = new THREE.Mesh(framePostGeo, darkMat);
+        post.position.set(fx, 2.15, -0.44);
+        post.castShadow = true;
+        const finial = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.052, 0.046, 0.07, 14)), brassMat);
+        finial.position.set(fx, 4.30, -0.44);
+        root.add(shoe, post, finial);
+      }
+      const topRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.16, 0.05, 0.05)), steelMat);
+      topRail.position.set(0, 4.27, -0.44);
+      topRail.castShadow = true;
+      const botRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.16, 0.045, 0.06)), darkMat);
+      botRail.position.set(0, 0.04, -0.44);
+      root.add(topRail, botRail);
+
       const gridLines = [];
       for (let x = -4; x <= 4; x++) gridLines.push(x, 0.05, -0.42, x, 4.25, -0.42);
       for (let y = 0.05; y <= 4.25; y += 0.7) gridLines.push(-4, y, -0.42, 4, y, -0.42);
       const gridGeometry = vp.track(new THREE.BufferGeometry());
       gridGeometry.setAttribute('position', new THREE.Float32BufferAttribute(gridLines, 3));
       const grid = new THREE.LineSegments(gridGeometry, vp.track(new THREE.LineBasicMaterial({
-        color: 0x426575, transparent: true, opacity: 0.43, depthWrite: false
+        color: 0x426575, transparent: true, opacity: 0.45, depthWrite: false
       })));
-      const landing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.28, 0.034, 10, 26)), brassMat);
-      landing.rotation.x = -Math.PI / 2;
-      vp.simRoot.add(grid, landing);
+      root.add(grid);
 
-      // Telescoping launch tower pillar + heavy base
-      const towerBase = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.42, 0.50, 0.14, 22)), ironMat);
+      // Concentric bullseye landing target saucer with contact AO
+      const landing = new THREE.Group();
+      addContactAO(vp, landing, 0, -0.014, 0, 0.94, 0.94);
+      const tgtBase = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.36, 0.41, 0.035, 32)), darkMat);
+      tgtBase.receiveShadow = true;
+      const tgtOuter = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.31, 0.032, 12, 32)), brassMat);
+      tgtOuter.rotation.x = -Math.PI / 2; tgtOuter.position.y = 0.018;
+      const tgtRed = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 28)), redMat);
+      const tgtMid = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.145, 0.145, 0.044, 24)), whiteMat);
+      const tgtCore = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.065, 0.065, 0.048, 20)), redMat);
+      landing.add(tgtBase, tgtOuter, tgtRed, tgtMid, tgtCore);
+      root.add(landing);
+
+      // Heavy gusseted cast-iron launch tower pedestal + hex bolts + telescoping column
+      addContactAO(vp, root, -4, 0.004, 0, 1.38, 1.38);
+      const towerBase = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.42, 0.54, 0.14, 28)), ironMat);
       towerBase.position.set(-4, 0.07, 0);
-      const towerPillar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.12, 0.14, 1, 18)), steelMat);
+      towerBase.castShadow = true;
+      towerBase.receiveShadow = true;
+      const baseCollar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.21, 0.26, 0.11, 22)), brassMat);
+      baseCollar.position.set(-4, 0.18, 0);
+      baseCollar.castShadow = true;
+      root.add(towerBase, baseCollar);
+      const gusGeo = vp.track(new THREE.BoxGeometry(0.26, 0.13, 0.048));
+      const bGeo = vp.track(new THREE.CylinderGeometry(0.026, 0.026, 0.026, 6));
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + Math.PI / 4;
+        const gus = new THREE.Mesh(gusGeo, ironMat);
+        gus.position.set(-4 + Math.cos(a) * 0.28, 0.16, Math.sin(a) * 0.28);
+        gus.rotation.y = -a;
+        root.add(gus);
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const bolt = new THREE.Mesh(bGeo, brassMat);
+        bolt.position.set(-4 + Math.cos(a) * 0.43, 0.148, Math.sin(a) * 0.43);
+        root.add(bolt);
+      }
+      const towerPillar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.115, 0.13, 1, 20)), steelMat);
       towerPillar.position.set(-4, 0.5, 0);
+      towerPillar.castShadow = true;
+      towerPillar.receiveShadow = true;
 
+      // Machined ballistic launcher turntable, twin trunnion cheeks, protractor arc & stepped barrel
       const pad = new THREE.Group();
-      const platform = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.38, 0.44, 0.12, 22)), brassMat);
-      const barrel = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.13, 0.16, 0.65, 20)), brassMat);
+      const platform = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.39, 0.44, 0.10, 28)), darkMat);
+      platform.position.y = -0.14;
+      platform.castShadow = true;
+      platform.receiveShadow = true;
+      const platRim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.40, 0.022, 10, 28)), brassMat);
+      platRim.rotation.x = Math.PI / 2; platRim.position.y = -0.095;
+      const cheekGeo = vp.track(new THREE.BoxGeometry(0.26, 0.26, 0.048));
+      for (const cz of [-0.195, 0.195]) {
+        const cheek = new THREE.Mesh(cheekGeo, ironMat);
+        cheek.position.set(0, -0.01, cz);
+        cheek.castShadow = true;
+        pad.add(cheek);
+      }
+      const axle = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.042, 0.042, 0.48, 16)), steelMat);
+      axle.rotation.x = Math.PI / 2;
+      const quadArc = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.34, 0.018, 8, 24, Math.PI * 0.5)), brassMat);
+      quadArc.position.set(0, 0, 0.225);
+      pad.add(platform, platRim, axle, quadArc);
+
+      const barrel = new THREE.Group();
+      const breech = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.165, 0.175, 0.24, 22)), darkMat);
+      breech.position.y = -0.02;
+      breech.castShadow = true;
+      const tube = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.132, 0.158, 0.58, 24)), brassMat);
+      tube.position.y = 0.28;
+      tube.castShadow = true;
+      const band1 = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.154, 0.018, 10, 24)), steelMat);
+      band1.rotation.x = Math.PI / 2; band1.position.y = 0.16;
+      const band2 = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.142, 0.018, 10, 24)), steelMat);
+      band2.rotation.x = Math.PI / 2; band2.position.y = 0.40;
+      const muzzle = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.162, 0.140, 0.085, 22)), brassMat);
+      muzzle.position.y = 0.56;
+      muzzle.castShadow = true;
+      const bore = new THREE.Mesh(
+        vp.track(new THREE.CylinderGeometry(0.105, 0.105, 0.02, 18)),
+        vp.track(new THREE.MeshBasicMaterial({ color: 0x090d16 }))
+      );
+      bore.position.y = 0.602;
+      const plungerRod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.028, 0.028, 0.22, 12)), steelMat);
+      plungerRod.position.y = -0.21;
+      const plungerKnob = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.062, 14, 12)), redMat);
+      plungerKnob.position.y = -0.32;
+      barrel.add(breech, tube, band1, band2, muzzle, bore, plungerRod, plungerKnob);
       barrel.rotation.z = -Math.PI / 2;
-      barrel.geometry.translate(0, 0.22, 0);
-      pad.add(platform, barrel);
-      pad.position.set(-4, 0.08, 0);
+      pad.add(barrel);
+      pad.position.set(-4, 0.24, 0);
 
       const ball = new THREE.Mesh(
-        vp.track(new THREE.SphereGeometry(0.24, 24, 24)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.22, metalness: 0.45 }))
+        vp.track(new THREE.SphereGeometry(0.24, 28, 24)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.20, metalness: 0.48 }))
       );
       ball.castShadow = true;
+      ball.receiveShadow = true;
+
+      // Dynamic ground drop shadow gliding directly beneath the airborne projectile
+      const ballShadowMat = vp.track(pbrMat(vp, 'contactAO').clone());
+      ballShadowMat.userData = { isContactAO: true };
+      const ballShadow = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(0.76, 0.56)), ballShadowMat);
+      ballShadow.rotation.x = -Math.PI / 2;
+      ballShadow.position.set(-4, 0.053, 0);
+      ballShadow.renderOrder = 2;
+      ballShadow.userData.isContactAO = true;
+
+      // Stroboscopic equal-time trajectory ghost beads + apex elevation beacon
+      const ghostGeo = vp.track(new THREE.SphereGeometry(0.092, 14, 12));
+      const ghosts = Array.from({ length: 6 }, (_, i) => {
+        const m = new THREE.Mesh(ghostGeo, vp.track(new THREE.MeshStandardMaterial({
+          color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.28, transparent: true, opacity: 0.34 + i * 0.05, roughness: 0.3
+        })));
+        root.add(m);
+        return m;
+      });
+      const apexPin = new THREE.Mesh(
+        vp.track(new THREE.OctahedronGeometry(0.095, 0)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.6, roughness: 0.2 }))
+      );
+      root.add(apexPin, ballShadow);
 
       const maxPts = 140;
       const positions = new Float32Array(maxPts * 3);
@@ -1144,8 +1557,11 @@ export const GRADE11_PROJECTILES = [
       trailLine.frustumCulled = false;
       const vArrow = vp.makeArrow3D(0x057756, 0.035, { overlay: true });
       const gArrow = vp.makeArrow3D(0xb54b0b, 0.030, { overlay: true });
-      vp.simRoot.add(towerBase, towerPillar, pad, ball, trailLine);
-      return { ball, pad, barrel, towerPillar, trailGeo, positions, vArrow, gArrow, maxPts, landing };
+      root.add(towerPillar, pad, ball, trailLine);
+      const _simPtLight = new THREE.PointLight(0xfff7ed, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      root.add(_simPtLight);
+      return { ball, ballShadow, ghosts, apexPin, pad, barrel, towerPillar, trailGeo, positions, vArrow, gArrow, maxPts, landing };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.ball) return;
@@ -1157,6 +1573,7 @@ export const GRADE11_PROJECTILES = [
       const tFlight = (v0y + Math.sqrt(Math.max(0, disc))) / g;
       const t = Math.min(st.tLocal || 0, tFlight);
       const range = v0x * tFlight;
+      const tPeak = Math.max(0, v0y / g);
       const peak = st.h0 + v0y * v0y / (2 * g);
       const scale = Math.min(8 / Math.max(range, 12), 3.94 / Math.max(peak, 0.01));
       const x3 = -4 + v0x * t * scale;
@@ -1164,7 +1581,29 @@ export const GRADE11_PROJECTILES = [
       const padY = 0.24 + st.h0 * scale;
       ctx.ball.position.set(x3, y3, 0);
       ctx.pad.position.set(-4, padY, 0);
-      ctx.landing.position.set(-4 + range * scale, 0.06, 0);
+      ctx.landing.position.set(-4 + range * scale, 0.068, 0);
+      if (ctx.ballShadow) {
+        const hAbove = Math.max(0, y3 - 0.24);
+        const spread = 1 + Math.min(0.95, hAbove * 0.22);
+        ctx.ballShadow.position.set(x3, 0.053, 0);
+        ctx.ballShadow.scale.set(spread, spread, 1);
+        ctx.ballShadow.material.opacity = 0.68 / (1 + hAbove * 0.58);
+      }
+      if (ctx.apexPin) {
+        const ax = -4 + v0x * Math.min(tPeak, tFlight) * scale;
+        const ay = 0.24 + peak * scale + 0.22;
+        ctx.apexPin.position.set(ax, ay, 0);
+        ctx.apexPin.visible = v0y > 0.25 && peak > st.h0 + 0.08;
+      }
+      if (ctx.ghosts) {
+        ctx.ghosts.forEach((gm, idx) => {
+          const tg = (tFlight * (idx + 1)) / (ctx.ghosts.length + 1);
+          const gx = -4 + v0x * tg * scale;
+          const gy = 0.24 + Math.max(0, st.h0 + v0y * tg - 0.5 * g * tg * tg) * scale;
+          gm.position.set(gx, gy, -0.02);
+          gm.visible = tFlight > 0.08 && Math.hypot(gx - x3, gy - y3) > 0.28;
+        });
+      }
       if (ctx.barrel) ctx.barrel.rotation.z = rad - Math.PI / 2;
       if (ctx.towerPillar) {
         ctx.towerPillar.visible = padY > 0.22;
@@ -1204,7 +1643,7 @@ export const TERMINAL_SPEED_SIM = {
   title: 'Limit Hız ve Hava Direnci',
   skill: 'FBAB8 • Bilimsel Çıkarım',
   outcome: 'Hava direnci etkisinde düşen cismin hızı arttıkça sürüklenme kuvvetinin ağırlığa eşitlenip limit hıza ulaştığını analiz eder.',
-  context: 'Düşey rüzgar tünelinde paraşütçü veya aerodinamik kapsülün limit hız dengesi.',
+  context: 'Düşey rüzgâr tünelinde paraşütçü veya aerodinamik kapsülün limit hız dengesi.',
   steps: [
     'Tahmin Et: Hava direnci altında düşen bir cisim limit hıza ulaştığında havada durur mu, yoksa hareketine nasıl devam eder?',
     'Gözle: Kütle, kesit alanı ve sürüklenme katsayısını değiştirerek ağırlık, hava direnci oklarını ve hız–zaman grafiğini izle.',
@@ -1230,12 +1669,12 @@ export const TERMINAL_SPEED_SIM = {
   probe: {
     question: 'Hava ortamında serbest bırakılan bir cisim limit hıza ulaştığı anda cismin ivmesi ve etki eden hava direnci kuvveti için hangisi doğrudur?',
     options: [
-      'İvmesi yer çekimi ivmesine eşittir, hava direnci sıfırdır.',
       'İvmesi sıfırdır, hava direnci cismin ağırlığına eşittir.',
       'Hem ivmesi hem de hava direnci sıfırdır.',
-      'İvmesi yer çekimi ivmesinin yarısıdır, hava direnci ağırlığın yarısıdır.'
+      'İvmesi yer çekimi ivmesinin yarısıdır, hava direnci ağırlığın yarısıdır.',
+      'İvmesi yer çekimi ivmesine eşittir, hava direnci sıfırdır.'
     ],
-    correct: 1,
+    correct: 0,
     explanation: 'Limit hızda yukarı yönlü hava direnci aşağı yönlü ağırlığa eşitlenir. Böylece net kuvvet ve ivme sıfırlanır, cisim sabit limit hızla düşer.'
   },
   init(st) {

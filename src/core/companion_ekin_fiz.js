@@ -1,8 +1,11 @@
 /**
  * Ekin & FİZ — Fizik Stüdyo Canlı Laboratuvar Rehberi
  * Ekin (ana karakter · lise fizik rehberi) ve FİZ (deney robotu)
- * hem 3B anasayfa kürsüsünde hem de 110 deneyin tamamında etkileşimli destek sunar.
+ * hem 3B anasayfa kürsüsünde hem de tüm deneylerde etkileşimli destek sunar.
  */
+import { formatMathHTML } from './canvas2d.js';
+import { makeFizAvatarSvg, makeFizCompactIconSvg } from './fiz_mascot.js';
+import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 export const EKIN_SVG = `
 <svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden="true">
@@ -19,42 +22,6 @@ export const EKIN_SVG = `
   <path d="M21.2 26.2c1.5 1.1 4.1 1.1 5.6 0" stroke="#995d44" stroke-width="1.2" stroke-linecap="round"/>
   <path d="M16 17.5c1.9-3.9 5.6-5.4 9-5.4 3.4 0 6.1 1.7 7 4.9-3-.5-5.5-2-7.6-3-2.5 1.4-5.2 2.7-8.4 3.5z" fill="#322c26"/>
 </svg>`;
-
-function makeFizAvatarSvg(uid) {
-  const bgId = `fizAvBg-${uid}`;
-  const tealId = `fizAvTeal-${uid}`;
-  return `
-<svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden="true">
-  <defs>
-    <linearGradient id="${bgId}" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E6F4F1"/>
-      <stop offset="100%" stop-color="#D8EAE5"/>
-    </linearGradient>
-    <linearGradient id="${tealId}" x1="12" y1="12" x2="36" y2="20" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#149488"/>
-      <stop offset="100%" stop-color="#0A4F4A"/>
-    </linearGradient>
-  </defs>
-  <circle cx="24" cy="24" r="24" fill="url(#${bgId})"/>
-  <line x1="24" y1="12.5" x2="24" y2="7.2" stroke="#B6914A" stroke-width="1.6" stroke-linecap="round"/>
-  <circle cx="24" cy="6.2" r="2.3" fill="#D9480F" stroke="#1C222B" stroke-width="0.9"/>
-  <circle cx="23.2" cy="5.4" r="0.7" fill="#FFE4D1"/>
-  <rect x="8.5" y="19.5" width="2.8" height="7" rx="1.4" fill="#C6A25E" stroke="#1C222B" stroke-width="0.9"/>
-  <rect x="36.7" y="19.5" width="2.8" height="7" rx="1.4" fill="#C6A25E" stroke="#1C222B" stroke-width="0.9"/>
-  <rect x="10.8" y="12.5" width="26.4" height="20.5" rx="9" fill="#FAF8F3" stroke="#1C222B" stroke-width="1.2"/>
-  <path d="M16 12.5h16c3.2 0 5.1 1.9 5.2 4.8H10.8c.1-2.9 2-4.8 5.2-4.8z" fill="url(#${tealId})" stroke="#1C222B" stroke-width="1"/>
-  <rect x="13.5" y="18.2" width="21" height="11.8" rx="5.2" fill="#0F172A" stroke="#1C222B" stroke-width="1"/>
-  <path d="M16.5 19.6h15" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="0.9" stroke-linecap="round"/>
-  <rect x="17.8" y="21.4" width="3.6" height="4.4" rx="1.8" fill="#2DD4BF"/>
-  <circle cx="19" cy="22.8" r="0.7" fill="#FFFFFF"/>
-  <rect x="26.6" y="21.4" width="3.6" height="4.4" rx="1.8" fill="#2DD4BF"/>
-  <circle cx="27.8" cy="22.8" r="0.7" fill="#FFFFFF"/>
-  <path d="M21.2 27.3c1.5 1.1 4.1 1.1 5.6 0" stroke="#5EEAD4" stroke-width="1.2" stroke-linecap="round"/>
-  <rect x="18" y="34" width="12" height="3.2" rx="1.6" fill="#C6A25E" stroke="#1C222B" stroke-width="0.9"/>
-  <path d="M14.5 38.2c2.5-1.2 16.5-1.2 19 0l-1.5 5.3h-16l-1.5-5.3z" fill="#FAF8F3" stroke="#1C222B" stroke-width="1.1"/>
-  <path d="M18.5 41h11" stroke="#2DD4BF" stroke-width="1.3" stroke-linecap="round"/>
-</svg>`;
-}
 
 export const FIZ_SVG = makeFizAvatarSvg('default');
 
@@ -101,11 +68,17 @@ function injectCompanionStyles() {
       font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
-      transition: border-color 150ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), background-color 150ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+      transition: border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
     }
-    .ef-toggle:hover {
-      border-color: var(--accent, #0f766e);
-      background: var(--bg-elevated, #ede8dd);
+    @media (hover: hover) and (pointer: fine) {
+      .ef-toggle:hover {
+        border-color: var(--accent, #0f766e);
+        background: var(--bg-elevated, #ede8dd);
+        transform: translateY(-1px);
+      }
+    }
+    .ef-toggle:active {
+      transform: translateY(0);
     }
     .ef-toggle-ico {
       width: 24px;
@@ -132,6 +105,18 @@ function injectCompanionStyles() {
       box-shadow: 0 8px 24px rgba(15, 13, 10, 0.12);
       overflow-x: hidden;
       overflow-y: auto;
+      transform-origin: bottom left;
+      animation: efCardIn 190ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    @keyframes efCardIn {
+      from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
     @media (min-width: 901px) {
       .ef-card {
@@ -469,13 +454,14 @@ function injectCompanionStyles() {
     .ef-dock button:focus-visible,
     .ef-home-sheet button:focus-visible,
     .ef-welcome-card button:focus-visible {
-      outline: 2px solid var(--tf7-orange, #0F6B63);
+      outline: 2px solid var(--accent, #4CE0D6);
       outline-offset: 2px;
     }
     @media (prefers-reduced-motion: reduce) {
       .ef-dock *,
       .ef-home-sheet *,
       .ef-welcome-card {
+        animation: none !important;
         transition-duration: 0.01ms !important;
       }
     }
@@ -489,6 +475,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   let activeSim = null;
   let activeSpeaker = 'ekin'; // 'ekin' | 'fiz'
   let isOpen = false;
+  let fizMood = 'idle'; // 'idle' | 'observing' | 'active' | 'guiding'
   let fizMessage = 'Sürgüleri oynat veya deneyi başlat; ölçümleri birlikte izleyelim.';
 
   // 1) In-simulation collapsible corner dock
@@ -508,7 +495,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
       <div class="ef-body" id="efBody"></div>
     </div>
     <button type="button" class="ef-toggle" id="efToggleBtn" aria-expanded="false" aria-controls="efCard" title="Ekin ve FİZ deney yardımcısını aç/kapat">
-      <span class="ef-toggle-ico">${makeFizAvatarSvg('dock-btn')}</span>
+      <span class="ef-toggle-ico">${makeFizCompactIconSvg('dock-btn', { size: 24 })}</span>
       <span>Ekin &amp; FİZ</span>
       <span class="ef-status-dot" aria-hidden="true"></span>
     </button>
@@ -519,7 +506,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   const bodyEl = dock.querySelector('#efBody');
   const toggleBtn = dock.querySelector('#efToggleBtn');
   const closeBtn = dock.querySelector('#efCloseBtn');
-  const formatSimpleMath = (s) => escapeHtml(s).replace(/([A-Za-zığüşöçİĞÜŞÖÇ])_([A-Za-z0-9ığüşöçİĞÜŞÖÇ]+)/g, '$1<sub>$2</sub>');
+  const formatSimpleMath = (s) => formatMathHTML(s);
 
   function renderDock() {
     dock.querySelectorAll('.ef-tab').forEach((btn) => {
@@ -546,7 +533,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
         ? `Öneri: ${activeSim.steps[0]}`
         : 'Ölçüm düğmesiyle birkaç nokta kaydedip eğriyi karşılaştır.';
       bodyEl.innerHTML = `
-        <div class="ef-avatar">${makeFizAvatarSvg('dock-card')}</div>
+        <div class="ef-avatar">${makeFizAvatarSvg('dock-card', { mood: fizMood, size: 36 })}</div>
         <div class="ef-text-col">
           <span class="ef-speaker">FİZ · Deney Robotu</span>
           <p class="ef-msg">${formatSimpleMath(fizMessage)}</p>
@@ -583,7 +570,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
     <div class="ef-home-sheet">
       <div class="ef-home-pair" style="justify-content:space-between;">
         <div class="ef-home-pair">
-          <div class="ef-home-avatars">${EKIN_SVG}${makeFizAvatarSvg('home-modal')}</div>
+          <div class="ef-home-avatars">${EKIN_SVG}${makeFizAvatarSvg('home-modal', { mood: 'guiding', size: 42 })}</div>
           <div>
             <div style="font-size:16px;font-weight:500;">Ekin &amp; FİZ</div>
             <div style="font-size:12.5px;color:var(--text-secondary);">TYMM Fizik Laboratuvarı · Deney Rehberi</div>
@@ -624,18 +611,21 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   const closeHomeGuide = () => {
     if (homeOverlay.classList.contains('hidden')) return;
     homeOverlay.classList.add('hidden');
-    if (homeOpener?.isConnected) homeOpener.focus({ preventScroll: true });
+    restoreFocusOpener(homeOpener);
     homeOpener = null;
   };
   homeOverlay.querySelector('#efHomeClose').addEventListener('click', closeHomeGuide);
   homeOverlay.addEventListener('click', (e) => { if (e.target === homeOverlay) closeHomeGuide(); });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !homeOverlay.classList.contains('hidden')) {
+    if (homeOverlay.classList.contains('hidden')) return;
+    if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
       closeHomeGuide();
+      return;
     }
-  });
+    trapDialogTabKey(e, homeOverlay);
+  }, true);
   homeOverlay.querySelectorAll('[data-ef-grade]').forEach((btn) => {
     btn.addEventListener('click', () => {
       closeHomeGuide();
@@ -667,7 +657,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   welcomePopup.innerHTML = `
     <div class="ef-welcome-head">
       <div class="ef-home-pair">
-        <div class="ef-duo-avatars">${EKIN_SVG}${makeFizAvatarSvg('welcome')}</div>
+        <div class="ef-duo-avatars">${EKIN_SVG}${makeFizAvatarSvg('welcome', { mood: 'guiding', size: 34 })}</div>
         <div>
           <div class="ef-welcome-title">Ekin ve FİZ</div>
           <div class="ef-welcome-sub">Laboratuvar rehberin</div>
@@ -737,6 +727,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
   return {
     setSimulation(sim) {
       activeSim = sim || null;
+      fizMood = sim ? 'observing' : 'idle';
       fizMessage = sim
         ? `${sim.code} hazır. Parametreleri değiştirip sağdaki canlı grafiği gözlemle.`
         : 'Sürgüleri oynat veya deneyi başlat; ölçümleri birlikte izleyelim.';
@@ -744,16 +735,18 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
     },
     react(message) {
       if (!message) return;
+      fizMood = 'active';
       fizMessage = message;
       activeSpeaker = 'fiz';
       if (isOpen) renderDock();
     },
     openHomeGuide() {
       dismissWelcome(false);
-      homeOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      if (homeOverlay.classList.contains('hidden')) homeOpener = captureFocusOpener();
       homeOverlay.classList.remove('hidden');
-      homeOverlay.querySelector('#efHomeClose')?.focus({ preventScroll: true });
+      focusDialogInitial(homeOverlay, homeOverlay.querySelector('#efHomeClose'));
     },
+    closeHomeGuide,
     dismissWelcome,
     showWelcome,
     isWelcomeOpen: () => !welcomePopup.classList.contains('hidden')

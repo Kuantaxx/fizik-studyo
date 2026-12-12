@@ -644,22 +644,85 @@ export function clearCityGLBCache({ dispose = false, disposeDecoders = false } =
   if (disposeDecoders) clearGLBExtensionDecoders({ dispose: true });
 }
 
-export async function loadCityGLB(THREE, url, { fallbackUrl = null } = {}) {
+const glbProgressListeners = new Map();
+
+export async function loadCityGLB(THREE, url, { fallbackUrl = null, onProgress = null } = {}) {
+  const hasCb = typeof onProgress === 'function';
+  let listeners = glbProgressListeners.get(url);
   let templatePromise = glbTemplateCache.get(url);
   if (!templatePromise) {
-    templatePromise = parseCityGLB(THREE, url);
+    listeners = new Set();
+    glbProgressListeners.set(url, listeners);
+    if (hasCb) listeners.add(onProgress);
+    const emit = (info) => {
+      for (const fn of listeners) {
+        try { fn(info); } catch (_) {}
+      }
+    };
+    emit.hasListeners = () => listeners.size > 0;
+    templatePromise = parseCityGLB(THREE, url, emit);
     glbTemplateCache.set(url, templatePromise);
-    templatePromise.catch(() => glbTemplateCache.delete(url));
+    templatePromise.then(
+      () => glbProgressListeners.delete(url),
+      () => {
+        glbProgressListeners.delete(url);
+        glbTemplateCache.delete(url);
+      }
+    );
+  } else if (hasCb) {
+    if (listeners) listeners.add(onProgress);
+    else onProgress({ phase: 'parse', loaded: 0, total: 0, percent: 100 });
   }
   try {
     const template = await templatePromise;
     return template.clone(true);
   } catch (err) {
     if (fallbackUrl && fallbackUrl !== url) {
-      return loadCityGLB(THREE, fallbackUrl);
+      return loadCityGLB(THREE, fallbackUrl, { onProgress });
     }
     throw err;
+  } finally {
+    if (hasCb && listeners) listeners.delete(onProgress);
   }
+}
+
+async function readResponseBuffer(resp, onProgress) {
+  const totalHeader = Number(resp.headers?.get?.('content-length') || 0);
+  const total = Number.isFinite(totalHeader) && totalHeader > 0 ? totalHeader : 0;
+  if (typeof onProgress !== 'function' || !resp.body || typeof resp.body.getReader !== 'function') {
+    const buffer = await resp.arrayBuffer();
+    onProgress?.({ phase: 'download', loaded: buffer.byteLength, total: total || buffer.byteLength, percent: 100 });
+    return buffer;
+  }
+  const reader = resp.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  let lastEmit = -Infinity;
+  let emittedComplete = false;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const isComplete = Boolean(total && loaded >= total);
+    if (now - lastEmit >= 60 || (isComplete && !emittedComplete)) {
+      lastEmit = now;
+      const percent = total ? Math.min(100, Math.round((loaded / total) * 100)) : null;
+      if (isComplete) emittedComplete = true;
+      onProgress({ phase: 'download', loaded, total, percent });
+    }
+  }
+  const out = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  if (!emittedComplete) {
+    onProgress({ phase: 'download', loaded, total: total || loaded, percent: 100 });
+  }
+  return out.buffer;
 }
 
 function getMissingCompressedExtensions(requiredExts) {
@@ -677,10 +740,16 @@ function getMissingCompressedExtensions(requiredExts) {
   });
 }
 
-async function parseCityGLB(THREE, url) {
+async function parseCityGLB(THREE, url, onProgress = null) {
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`GLB HTTP ${resp.status}: ${url}`);
-  const buffer = await resp.arrayBuffer();
+  const buffer = await readResponseBuffer(resp, onProgress);
+  if (typeof onProgress === 'function') {
+    onProgress({ phase: 'parse', loaded: buffer.byteLength, total: buffer.byteLength, percent: 100 });
+    if (typeof onProgress.hasListeners !== 'function' || onProgress.hasListeners()) {
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
   const { gltf, binChunk } = parseGLBContainer(buffer);
 
   const requiredCompressed = (Array.isArray(gltf.extensionsRequired) ? gltf.extensionsRequired : [])
@@ -761,6 +830,7 @@ async function parseCityGLB(THREE, url) {
 
   // Decode embedded PNG/JPEG textures if present (skip raw image/ktx2, handled via KHR_texture_basisu below)
   const imageTextures = [];
+  const imageLoadPromises = [];
   if (Array.isArray(gltf.images)) {
     for (const imgDef of gltf.images) {
       if (imgDef.bufferView == null || imgDef.mimeType === 'image/ktx2') {
@@ -772,18 +842,34 @@ async function parseCityGLB(THREE, url) {
       const blobUrl = URL.createObjectURL(blob);
       const img = new Image();
       const tex = new THREE.Texture(img);
+      tex.flipY = false;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
       if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-      img.onload = () => {
-        tex.needsUpdate = true;
-        URL.revokeObjectURL(blobUrl);
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(blobUrl);
-      };
+      const loadDone = new Promise((resolve) => {
+        img.onload = () => {
+          const finish = () => {
+            tex.needsUpdate = true;
+            URL.revokeObjectURL(blobUrl);
+            resolve();
+          };
+          if (typeof img.decode === 'function') {
+            img.decode().then(finish, finish);
+          } else {
+            finish();
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(blobUrl);
+          resolve();
+        };
+      });
       img.src = blobUrl;
+      imageLoadPromises.push(loadDone);
       imageTextures.push(tex);
     }
   }
+  if (imageLoadPromises.length) await Promise.all(imageLoadPromises);
 
   const resolvedTextures = [];
   if (Array.isArray(gltf.textures)) {
@@ -821,6 +907,7 @@ async function parseCityGLB(THREE, url) {
       emissive: new THREE.Color(em[0], em[1], em[2]),
       map: baseTexIdx != null ? (resolvedTextures[baseTexIdx] || null) : null,
       transparent: m.alphaMode === 'BLEND' || bc[3] < 0.99,
+      alphaTest: m.alphaMode === 'MASK' ? (m.alphaCutoff ?? 0.5) : 0,
       opacity: bc[3],
       side: m.doubleSided ? THREE.DoubleSide : THREE.FrontSide
     });
@@ -828,6 +915,7 @@ async function parseCityGLB(THREE, url) {
     return mat;
   });
   const defaultMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
+  const vertexColorMatCache = new Map();
 
   const buildPrimitiveGeometry = async (prim) => {
     const dracoExt = prim.extensions?.KHR_draco_mesh_compression;
@@ -865,11 +953,15 @@ async function parseCityGLB(THREE, url) {
     }
     if (prim.attributes.NORMAL != null) {
       const d = await getAccessorData(prim.attributes.NORMAL);
-      geo.setAttribute('normal', new THREE.BufferAttribute(d.array, d.itemSize));
+      geo.setAttribute('normal', new THREE.BufferAttribute(d.array, d.itemSize, d.normalized));
     }
     if (prim.attributes.TEXCOORD_0 != null) {
       const d = await getAccessorData(prim.attributes.TEXCOORD_0);
-      geo.setAttribute('uv', new THREE.BufferAttribute(d.array, d.itemSize));
+      geo.setAttribute('uv', new THREE.BufferAttribute(d.array, d.itemSize, d.normalized));
+    }
+    if (prim.attributes.COLOR_0 != null) {
+      const d = await getAccessorData(prim.attributes.COLOR_0);
+      geo.setAttribute('color', new THREE.BufferAttribute(d.array, d.itemSize, d.normalized));
     }
     if (prim.indices != null) {
       const d = await getAccessorData(prim.indices);
@@ -895,7 +987,17 @@ async function parseCityGLB(THREE, url) {
       const meshDef = gltf.meshes[def.mesh];
       for (const prim of meshDef.primitives) {
         const geo = await buildPrimitiveGeometry(prim);
-        const mat = prim.material != null ? (materials[prim.material] || defaultMat) : defaultMat;
+        let mat = prim.material != null ? (materials[prim.material] || defaultMat) : defaultMat;
+        if (geo.attributes?.color && !mat.vertexColors) {
+          let vcMat = vertexColorMatCache.get(mat);
+          if (!vcMat) {
+            vcMat = typeof mat.clone === 'function' ? mat.clone() : new THREE.MeshStandardMaterial({ color: 0xffffff });
+            vcMat.vertexColors = true;
+            vcMat.name = mat.name || '';
+            vertexColorMatCache.set(mat, vcMat);
+          }
+          mat = vcMat;
+        }
         const m = new THREE.Mesh(geo, mat);
         m.castShadow = true;
         m.receiveShadow = true;
@@ -909,6 +1011,7 @@ async function parseCityGLB(THREE, url) {
   };
 
   const root = new THREE.Group();
+  root.userData.gltfExtras = gltf.asset?.extras ? { ...gltf.asset.extras } : {};
   const sceneDef = gltf.scenes?.[gltf.scene ?? 0];
   for (const nIdx of (sceneDef?.nodes || [])) {
     root.add(await buildNode(nIdx));

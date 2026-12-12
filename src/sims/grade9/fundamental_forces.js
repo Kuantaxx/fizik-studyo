@@ -1,4 +1,5 @@
-import { addBench, addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
+import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { addBench, addContactAO, addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
 
 const forces = {
   strong: { label: 'Güçlü nükleer', example: 'Çekirdeğin bir arada kalması', range: 'Çok kısa', strength: 'Çekirdek ölçeğinde baskın' },
@@ -47,6 +48,12 @@ export const FUNDAMENTAL_FORCES_SIM = {
   ],
   misconception: 'Kütle çekimi büyük cisimler arasındaki olaylarda öne çıkar. Atom çekirdeğinin bir arada kalmasını güçlü nükleer etkileşim açıklar.',
   boundary: 'Hareketler ve parçacık boyutları temsilidir. Oklar karşılıklı çekimin yönünü gösterir. Göreli güç karşılaştırması parçacık ölçeğine bağlıdır.',
+  legend: [
+    { color: PALETTE.red, label: 'Güçlü Nükleer' },
+    { color: PALETTE.blue, label: 'Elektromanyetik' },
+    { color: PALETTE.violet, label: 'Zayıf Nükleer' },
+    { color: PALETTE.amber, label: 'Kütle Çekim' }
+  ],
   controls: [{ id: 'force', label: 'Etkileşim', type: 'select', default: 'strong',
     options: Object.entries(forces).map(([value, item]) => ({ value, label: item.label })) }],
   presets: [
@@ -149,11 +156,17 @@ export const FUNDAMENTAL_FORCES_SIM = {
           ctx.fill();
         }
         ctx.globalAlpha = 1;
+        if (isP) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y + 0.5, Math.max(7, rp * 0.48), 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.fillStyle = '#ffffff';
         ctx.font = `800 ${Math.max(10, rp * 0.56)}px "Outfit", system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(isP ? 'p⁺' : 'n⁰', p.x, p.y + 0.5);
+        drawRichCtxText(ctx, isP ? 'p⁺' : 'n⁰', p.x, p.y + 0.5);
       });
 
       // Femtometre scale bracket beneath nucleus
@@ -169,7 +182,7 @@ export const FUNDAMENTAL_FORCES_SIM = {
       ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
       ctx.font = '600 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('≈ 10⁻¹⁵ m (Taşıyıcı: Gluon)', (sL.x + sR.x) * 0.5, sL.y + 13);
+      drawRichCtxText(ctx, '≈ 10⁻¹⁵ m (Taşıyıcı: Gluon)', (sL.x + sR.x) * 0.5, sL.y + 13);
     } else if (mode === 'electric' && bodies.length >= 2) {
       const p0 = lab.toScreen(bodies[0][0], bodies[0][1]);
       const p1 = lab.toScreen(bodies[1][0], bodies[1][1]);
@@ -296,7 +309,7 @@ export const FUNDAMENTAL_FORCES_SIM = {
         ctx.fillStyle = dark ? '#e9d5ff' : '#7e22ce';
         ctx.font = '700 11px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('W⁻ bozonu', (p0.x + wx) * 0.5 - 6, (p0.y + wy) * 0.5 - 15);
+        drawRichCtxText(ctx, 'W⁻ bozonu', (p0.x + wx) * 0.5 - 6, (p0.y + wy) * 0.5 - 15);
       }
 
       for (const [x, y, r, col, label] of bodies) {
@@ -340,7 +353,7 @@ export const FUNDAMENTAL_FORCES_SIM = {
           ctx.fillStyle = dark ? '#bfdbfe' : '#1d4ed8';
           ctx.font = '700 11px "Outfit", system-ui, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('n⁰ (udd)', pn.x, pn.y + rPx + 14);
+          drawRichCtxText(ctx, 'n⁰ (udd)', pn.x, pn.y + rPx + 14);
           ctx.restore();
         } else {
           lab.drawParticleSphere(x, y, r, mappedCol, {
@@ -355,7 +368,7 @@ export const FUNDAMENTAL_FORCES_SIM = {
       ctx.fillStyle = dark ? '#d8b4fe' : '#6b21a8';
       ctx.font = '600 10.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(decaying ? 'udd (n⁰) → uud (p⁺) + e⁻ + ν̄ₑ   [d → u + W⁻]' : 'Kararsız nötron: udd   (bozunma bekleniyor…)', pEq.x, pEq.y + 4);
+      drawRichCtxText(ctx, decaying ? 'udd (n⁰) → uud (p⁺) + e⁻ + ν̄ₑ   [d → u + W⁻]' : 'Kararsız nötron: udd   (bozunma bekleniyor…)', pEq.x, pEq.y + 4);
     } else if (mode === 'gravity') {
       // Deterministic faint background starfield inside deep space frame
       if (dark) {
@@ -489,45 +502,223 @@ export const FUNDAMENTAL_FORCES_SIM = {
     }
     lab.queueLabel(`${item.label} · Menzil: ${item.range}`, 0, 1.92, { bold: true, color: accents[mode] });
     lab.queueLabel(item.example, 0, -1.78);
+    const forceOrder = ['strong', 'electric', 'weak', 'gravity'];
+    const fIdx = Math.max(0, forceOrder.indexOf(mode));
+    lab.registerScrubHandle(
+      'force_select',
+      0,
+      -1.15,
+      (dxPx, _dyPx, startVal) => {
+        const base = Number.isFinite(startVal) ? startVal : fIdx;
+        const next = Math.max(0, Math.min(forceOrder.length - 1, Math.round(base + dxPx / 48)));
+        state.force = forceOrder[next];
+        state.syncUI?.();
+      },
+      { radius: 22, color: accents[mode], axis: 'x', hint: '⇄ Temel kuvvet', getValue: () => fIdx }
+    );
   },
   setup3D(vp) {
     const { THREE } = vp;
     vp.setCamera([1.25, 3.0, 7.65], [0, 1.40, 0]);
     addBench(vp, 6.0, 3.1, 0);
-    const geometry = vp.track(new THREE.SphereGeometry(1, 26, 18));
-    const parts = Array.from({ length: 4 }, () => {
-      const sphere = new THREE.Mesh(geometry, vp.track(new THREE.MeshStandardMaterial({ roughness: 0.46 })));
-      vp.simRoot.add(sphere);
-      return sphere;
+    const root = new THREE.Group();
+    vp.simRoot.add(root);
+
+    const darkMat = pbrMat(vp, 'darkSteel');
+    const ironMat = pbrMat(vp, 'castIron');
+    const steelMat = pbrMat(vp, 'steel');
+    const brassMat = pbrMat(vp, 'brass');
+    const accentMat = vp.track(new THREE.MeshStandardMaterial({
+      color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.9, roughness: 0.25, metalness: 0.3
+    }));
+
+    // Stepped precision demonstration plinth with leveling pads, bolts and contact AO
+    addContactAO(vp, root, 0, 0.004, 0, 5.75, 1.55);
+    const subBase = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.58, 0.05, 1.24)), ironMat);
+    subBase.position.y = 0.035;
+    subBase.castShadow = true;
+    subBase.receiveShadow = true;
+    const stand = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.38, 0.065, 1.06)), darkMat);
+    stand.position.y = 0.09;
+    stand.castShadow = true;
+    stand.receiveShadow = true;
+    const frontTrim = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.40, 0.018, 0.025)), brassMat);
+    frontTrim.position.set(0, 0.118, 0.535);
+    const accentStrip = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.65, 0.012, 0.022)), accentMat);
+    accentStrip.position.set(0, 0.09, 0.536);
+    const gaugeStrip = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.4, 0.008, 0.11)), pbrMat(vp, 'ruler'));
+    gaugeStrip.position.set(0, 0.125, 0.38);
+    gaugeStrip.receiveShadow = true;
+    root.add(subBase, stand, frontTrim, accentStrip, gaugeStrip);
+
+    const footGeo = vp.track(new THREE.CylinderGeometry(0.085, 0.10, 0.02, 16));
+    const boltGeo = vp.track(new THREE.CylinderGeometry(0.03, 0.03, 0.024, 6));
+    for (const sx of [-2.55, 2.55]) {
+      for (const sz of [-0.46, 0.46]) {
+        const foot = new THREE.Mesh(footGeo, brassMat);
+        foot.position.set(sx, 0.01, sz);
+        const bolt = new THREE.Mesh(boltGeo, brassMat);
+        bolt.position.set(sx * 0.96, 0.128, sz * 0.9);
+        root.add(foot, bolt);
+      }
+    }
+    for (const sx of [-1.2, 0, 1.2]) {
+      for (const sz of [-0.42, 0.42]) {
+        const midBolt = new THREE.Mesh(boltGeo, steelMat);
+        midBolt.position.set(sx, 0.126, sz);
+        root.add(midBolt);
+      }
+    }
+
+    // Twin brushed-steel portal stanchions supporting upper telemetry header
+    const collarGeo = vp.track(new THREE.CylinderGeometry(0.11, 0.145, 0.12, 20));
+    const postGeo = vp.track(new THREE.CylinderGeometry(0.048, 0.052, 2.86, 18));
+    const capGeo = vp.track(new THREE.CylinderGeometry(0.072, 0.064, 0.09, 18));
+    const ringGeo = vp.track(new THREE.TorusGeometry(0.068, 0.014, 10, 22));
+    for (const sx of [-2.46, 2.46]) {
+      const collar = new THREE.Mesh(collarGeo, ironMat);
+      collar.position.set(sx, 0.18, -0.24);
+      collar.castShadow = true;
+      collar.receiveShadow = true;
+      const post = new THREE.Mesh(postGeo, steelMat);
+      post.position.set(sx, 1.61, -0.24);
+      post.castShadow = true;
+      post.receiveShadow = true;
+      const brassCollar = new THREE.Mesh(ringGeo, brassMat);
+      brassCollar.rotation.x = Math.PI / 2;
+      brassCollar.position.set(sx, 0.25, -0.24);
+      const topCap = new THREE.Mesh(capGeo, brassMat);
+      topCap.position.set(sx, 3.04, -0.24);
+      topCap.castShadow = true;
+      root.add(collar, post, brassCollar, topCap);
+    }
+    const topBar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.036, 0.036, 4.96, 16)), steelMat);
+    topBar.rotation.z = Math.PI / 2;
+    topBar.position.set(0, 3.01, -0.24);
+    topBar.castShadow = true;
+    const lowerRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.84, 0.045, 0.06)), steelMat);
+    lowerRail.position.set(0, 0.145, -0.24);
+    root.add(topBar, lowerRail);
+    for (const sx of [-1.22, 1.22]) {
+      const strut = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 12)), brassMat);
+      strut.rotation.x = Math.PI / 2;
+      strut.position.set(sx, 3.01, -0.12);
+      root.add(strut);
+    }
+
+    // Central recessed field emitter pad + concentric halo ring on plinth
+    const padDisk = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.68, 0.74, 0.024, 36)), ironMat);
+    padDisk.position.set(0, 0.132, 0);
+    padDisk.receiveShadow = true;
+    const padRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.66, 0.015, 10, 48)), accentMat);
+    padRing.rotation.x = Math.PI / 2;
+    padRing.position.set(0, 0.146, 0);
+    const padInner = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.36, 0.01, 8, 36)), brassMat);
+    padInner.rotation.x = Math.PI / 2;
+    padInner.position.set(0, 0.145, 0);
+    root.add(padDisk, padRing, padInner);
+
+    // Interactive bodies, equatorial accent halos, and altitude-responsive deck drop shadows
+    const geometry = vp.track(new THREE.SphereGeometry(1, 30, 22));
+    const eqGeo = vp.track(new THREE.TorusGeometry(1.16, 0.032, 10, 40));
+    const shGeo = vp.track(new THREE.PlaneGeometry(1.6, 0.72));
+    const parts = [];
+    const partHalos = [];
+    const partShadows = [];
+    for (let i = 0; i < 4; i++) {
+      const sphere = new THREE.Mesh(geometry, vp.track(new THREE.MeshStandardMaterial({ roughness: 0.28, metalness: 0.24 })));
+      sphere.castShadow = true;
+      sphere.receiveShadow = true;
+      const halo = new THREE.Mesh(eqGeo, vp.track(new THREE.MeshBasicMaterial({
+        color: 0xffffff, transparent: true, opacity: 0.26, depthWrite: false
+      })));
+      halo.rotation.x = Math.PI * 0.42;
+      const shMat = vp.track(pbrMat(vp, 'contactAO').clone());
+      shMat.userData = { isContactAO: true };
+      const sh = new THREE.Mesh(shGeo, shMat);
+      sh.rotation.x = -Math.PI / 2;
+      sh.position.y = 0.149;
+      sh.renderOrder = 2;
+      sh.userData.isContactAO = true;
+      root.add(sphere, halo, sh);
+      parts.push(sphere);
+      partHalos.push(halo);
+      partShadows.push(sh);
+    }
+
+    // Mediator exchange beads shown between close interacting bodies in nuclear modes
+    const medGeo = vp.track(new THREE.SphereGeometry(0.068, 14, 12));
+    const mediators = Array.from({ length: 3 }, () => {
+      const m = new THREE.Mesh(medGeo, accentMat);
+      m.visible = false;
+      root.add(m);
+      return m;
     });
-    const stand = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.45, 0.07, 0.90)), pbrMat(vp, 'darkSteel'));
-    stand.position.y = 0.04;
-    vp.simRoot.add(stand);
+
     const orbitRing = new THREE.Mesh(
-      vp.track(new THREE.TorusGeometry(1, 0.014, 10, 72)),
-      vp.track(new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.65, toneMapped: false }))
+      vp.track(new THREE.TorusGeometry(1, 0.015, 12, 72)),
+      vp.track(new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.62, toneMapped: false }))
     );
     orbitRing.position.set(0, 1.42, 0);
     orbitRing.scale.set(1.97, 1.19, 1);
-    vp.simRoot.add(orbitRing);
+    root.add(orbitRing);
     const arr1 = vp.makeArrow3D(0xf59e0b, 0.028);
     const arr2 = vp.makeArrow3D(0x38bdf8, 0.028);
-    const display = addInstrumentDisplay(vp, vp.simRoot, [0, 3.01, 0], 3.4, 0.67);
-    return { parts, orbitRing, arr1, arr2, display };
+    const display = addInstrumentDisplay(vp, root, [0, 3.01, 0], 3.4, 0.67);
+    const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
+    _simPtLight.position.set(1.8, 2.8, 2.4);
+    root.add(_simPtLight);
+    return { parts, partHalos, partShadows, mediators, accentMat, orbitRing, arr1, arr2, display };
   },
   update3D(vp, context, state) {
     if (!context?.parts) return;
     const bodies = scene(state);
     const item = forces[state.force] || forces.strong;
+    const themeTint = { strong: 0xe88139, electric: 0x38bdf8, weak: 0x30b498, gravity: 0x94a3b8 }[state.force] || 0xf59e0b;
+    if (context.accentMat) {
+      context.accentMat.color.setHex(themeTint);
+      context.accentMat.emissive.setHex(themeTint);
+    }
     context.parts.forEach((mesh, i) => {
       const body = bodies[i];
+      const halo = context.partHalos?.[i];
+      const sh = context.partShadows?.[i];
       mesh.visible = Boolean(body);
+      if (halo) halo.visible = Boolean(body);
+      if (sh) sh.visible = Boolean(body);
       if (!body) return;
       const [x, y, radius, color] = body;
-      mesh.position.set(x, 1.42 + y, 0);
+      const wy = 1.42 + y;
+      mesh.position.set(x, wy, 0);
       mesh.scale.setScalar(radius);
       mesh.material.color.set(color);
+      if (halo) {
+        halo.position.set(x, wy, 0);
+        halo.scale.setScalar(radius);
+        halo.rotation.y = (state.t || 0) * 0.9 + i;
+        halo.material.color.set(color);
+      }
+      if (sh) {
+        const fade = 1 / (1 + Math.max(0, wy - 0.15) * 0.62);
+        const spread = Math.max(0.32, radius * (1.15 + wy * 0.25));
+        sh.position.set(x, 0.149, 0);
+        sh.scale.set(spread, spread * 0.65, 1);
+        sh.material.opacity = 0.62 * fade;
+      }
     });
+    if (context.mediators) {
+      const showMed = (state.force === 'strong' || state.force === 'weak') && bodies.length >= 2;
+      const [x0, y0] = bodies[0] || [0, 0];
+      const [x1, y1] = bodies[1] || [0, 0];
+      const phase = ((state.t || 0) * 1.4) % 1;
+      context.mediators.forEach((m, i) => {
+        m.visible = showMed;
+        if (!showMed) return;
+        const u = (phase + i / 3) % 1;
+        const arc = Math.sin(u * Math.PI) * 0.18 * (i % 2 === 0 ? 1 : -1);
+        m.position.set(x0 + (x1 - x0) * u, 1.42 + y0 + (y1 - y0) * u + arc, 0.08 * Math.cos(u * Math.PI * 2));
+      });
+    }
     if (context.orbitRing) {
       context.orbitRing.visible = state.force === 'gravity';
     }
@@ -561,7 +752,11 @@ export const FUNDAMENTAL_FORCES_SIM = {
     });
   },
   measure(state) {
-    const { label, example, range, strength } = forces[state.force] || forces.strong;
+    const key = forces[state.force] ? state.force : 'strong';
+    const { label, example, range, strength } = forces[key];
+    const order = { strong: 1, electric: 2, weak: 3, gravity: 4 };
+    const logStrength = [0, -2, -6, -39];
+    const idx = order[key];
     return {
       metrics: [
         { label: 'Etkileşim', value: label, unit: '' },
@@ -570,7 +765,23 @@ export const FUNDAMENTAL_FORCES_SIM = {
         { label: 'Göreli şiddet', value: strength, unit: '' }
       ],
       headers: ['Etkileşim', 'Örnek olay', 'Etki uzaklığı', 'Göreli şiddet'],
-      row: [label, example, range, strength]
+      row: [label, example, range, strength],
+      plot: {
+        title: 'Dört Temel Kuvvetin Göreli Şiddeti (Log₁₀)',
+        xLabel: '1: Güçlü · 2: EM · 3: Zayıf · 4: Kütle Çekimi',
+        yLabel: 'log₁₀(F / F_güçlü)',
+        xMin: 0.6,
+        xMax: 4.4,
+        yMin: -42,
+        yMax: 4,
+        color: PALETTE.orange,
+        primaryLabel: 'Göreli şiddet basamağı',
+        curveFn: (x) => {
+          const i = Math.max(0, Math.min(3, Math.round(x) - 1));
+          return logStrength[i];
+        },
+        point: { x: idx, y: logStrength[idx - 1] }
+      }
     };
   }
 };

@@ -1,6 +1,6 @@
 # Fizik Stüdyo
 
-Fizik Stüdyo, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik programına yönelik 126 etkileşimli deney sunar. Deney kataloğundan 2B ve 3B düzeneklere, serbest laboratuvara, fizik şehrine ve Bilim Tarihi Müzesi'ne ulaşabilirsiniz.
+Fizik Stüdyo, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik programına yönelik 148 etkileşimli deney sunar. Deney kataloğundan 2B ve 3B düzeneklere, serbest laboratuvara, fizik şehrine ve Bilim Tarihi Müzesi'ne ulaşabilirsiniz.
 
 ## Uygulamayı açma
 
@@ -20,13 +20,13 @@ npm test
 node tests/verify_deployment.mjs
 ```
 
-`src/` altında değişiklik yaptığınızda `npm run build` komutuyla sürüm senkronizasyonunu ve `vendor/app-bundle.js` ile `vendor/esm/app.js` paketlerini güncelleyin. HTTP üzerinden uygulama kaynak modüllerini doğrudan yükler.
+`src/` altında değişiklik yaptığınızda `npm run build` komutuyla sürüm senkronizasyonunu ve `vendor/app-bundle.js` ile `vendor/esm/app.js` paketlerini güncelleyin. HTTP üzerinden uygulama önce ESM paketini yükler. Paket yüklenemezse kaynak modüllerini kullanır.
 
 Tarayıcı testleri için Mac'te `./Fizik-Stüdyo.command --no-open` ile sunucuyu başlatın ve ayrı bir terminalde `npm run test:browser` çalıştırın. Testler Chrome ve varsayılan olarak `http://127.0.0.1:8080/` adresini kullanır. Gerekirse `CHROME_BIN` ve `SIM_TEST_URL` değişkenlerini ayarlayın.
 
 Vercel dağıtımı statik HTML, CSS ve JavaScript kullanır. Dağıtım ayarları [vercel.json](vercel.json) dosyasındadır.
 
-Çevrimdışı önbelleğe giren bir dosya değiştiğinde [sw.js](sw.js) önbellek sürümünü de artırın. Yeni sürüm dosyaları önceden indirir ve uygulamanın eski sürümünü kullanan son sekme kapandığında etkinleşir.
+Çevrimdışı önbelleğe giren bir dosya değiştiğinde [package.json](package.json) sürümünü artırıp `npm run build` çalıştırın. Derleme, önbellek ve ders paketi sürümlerini eşitler. Yeni servis çalışanı gerekli dosyaları indirdikten sonra etkinleşir.
 
 ## Proje yapısı
 

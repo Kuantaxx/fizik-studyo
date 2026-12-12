@@ -115,7 +115,9 @@ async function waitForTab() {
         hasClutterTemp: text.includes('21.4 °C') || text.includes('101.32 kPa'),
         hasClutterRetina: text.includes('2B Retina') || text.includes('WebGL Donanım'),
         hasClutterFBAB: text.includes('FBAB'),
-        badge3DCount: document.querySelectorAll('.home-3d-badge').length
+        bentoArtCount: document.querySelectorAll('.tf7-bento-row .bento-tile-art svg').length,
+        missingPhotoRequests: performance.getEntriesByType('resource').filter(entry =>
+          entry.name.includes('/assets/home/bento-') && entry.responseStatus === 404).length
       };
     })()`);
 
@@ -123,7 +125,39 @@ async function waitForTab() {
     if (!vlabCheck.homeVisible || !vlabCheck.tf7Mounted || vlabCheck.gradeTabCount < 5 || vlabCheck.hasClutterTemp || vlabCheck.hasClutterRetina || vlabCheck.hasClutterFBAB) {
       throw new Error('Homepage check failed or clutter still present!');
     }
+    if (vlabCheck.bentoArtCount !== 3 || vlabCheck.missingPhotoRequests) {
+      throw new Error('Bento tiles must render their illustrations without missing photo requests');
+    }
     await captureScreenshot(`${artifactDir}/clean_studio_home_hub.png`);
+
+    const scholarCheck = await evaluate(`(() => {
+      __homeShowcase__.setDesign('spektrum-lab');
+      const cards = document.querySelectorAll('.sig-lineage-track button[data-scholar-code]');
+      const broken = [];
+      for (const card of cards) {
+        const sim = __ALL_SIMS__.find(item => item.code === card.dataset.scholarCode);
+        card.querySelector('.sig-scholar-name').click();
+        if (!sim || document.getElementById('simGuideModal').classList.contains('hidden')
+          || document.getElementById('guideTitle').textContent !== sim.title) {
+          broken.push(card.dataset.scholarCode);
+        }
+        document.getElementById('btnCloseGuide').click();
+      }
+      __homeShowcase__.setDesign('tf7-bento');
+      return { count: cards.length, broken };
+    })()`);
+    if (scholarCheck.count !== 10 || scholarCheck.broken.length) {
+      throw new Error('Mizan scholar links failed: ' + JSON.stringify(scholarCheck));
+    }
+
+    const energyCheck = await evaluate(`(() => {
+      document.querySelector('[data-ef-grade="12"]').click();
+      document.querySelector('[data-ef-topic="Enerji"]').click();
+      const expected = __ALL_SIMS__.filter(sim => sim.grade === 12 && sim.theme === 'Enerji');
+      const cards = [...document.querySelectorAll('.home-card')].map(card => card.dataset.simCode);
+      return expected.length > 0 && cards.length === expected.length && expected.every(sim => cards.includes(sim.code));
+    })()`);
+    if (!energyCheck) throw new Error('Grade 12 energy shortcut did not return its experiments');
 
     console.log('\n--- TEST 2: Switch to Grade 11 and Verify Cards ---');
     await evaluate(`(() => {
@@ -136,12 +170,12 @@ async function waitForTab() {
         currentGrade: window.__appState__.homeGrade,
         cardCount: document.querySelectorAll('.home-card').length,
         expectedCardCount: expected,
-        badge3DCount: document.querySelectorAll('.home-3d-badge').length
+        hybridLaunchAvailable: Boolean(document.querySelector('.home-card-launch[data-launch-code="FİZ.11.3.4"]')?.offsetWidth)
       };
     })()`);
     console.log('Grade 11 Check:', JSON.stringify(grade11Check));
-    if (grade11Check.currentGrade !== '11' || grade11Check.cardCount !== grade11Check.expectedCardCount || grade11Check.badge3DCount < 5) {
-      throw new Error('Grade 11 catalog selection or 3B badges missing');
+    if (grade11Check.currentGrade !== '11' || grade11Check.cardCount !== grade11Check.expectedCardCount || !grade11Check.hybridLaunchAvailable) {
+      throw new Error('Grade 11 catalogue selection or hybrid experiment missing');
     }
 
     console.log('\n--- TEST 3: Launch FİZ.11.3.2 (Clean Labels, No Direct Formulas) ---');
@@ -159,17 +193,22 @@ async function waitForTab() {
     await captureScreenshot(`${artifactDir}/clean_plane_mirror_no_formulas.png`);
 
     console.log('\n--- TEST 4: Launch Hybrid 2B/3B Sim (FİZ.11.3.4) & Toggle 3B ---');
-    await evaluate(`window.__selectSimulation__('FİZ.11.3.4')`);
+    await evaluate(`(() => {
+      document.getElementById('btnGoHome').click();
+      document.querySelector('.home-grade-btn[data-home-grade="11"]').click();
+      document.querySelector('.home-card-launch[data-launch-code="FİZ.11.3.4"]').click();
+    })()`);
     await new Promise(r => setTimeout(r, 500));
     await evaluate(`(document.getElementById('btnGuideStart') || document.getElementById('btnGuideEnter') || document.getElementById('btnCloseGuide'))?.click()`);
     await new Promise(r => setTimeout(r, 500));
 
     const toggleCheckBefore = await evaluate(`({
-      switchVisible: !document.getElementById('viewModeSwitch')?.classList.contains('hidden'),
+      activeCode: window.__appState__.activeSim.code,
+      switchVisible: Boolean(document.querySelector('.view-mode-btn[data-view="3d"]')?.offsetWidth),
       viewMode: window.__appState__.viewMode
     })`);
     console.log('Before 3B toggle:', JSON.stringify(toggleCheckBefore));
-    if (!toggleCheckBefore.switchVisible || toggleCheckBefore.viewMode !== '2d') {
+    if (toggleCheckBefore.activeCode !== 'FİZ.11.3.4' || !toggleCheckBefore.switchVisible || toggleCheckBefore.viewMode !== '2d') {
       throw new Error('2B/3B toggle switch not visible for hybrid sim FİZ.11.3.4!');
     }
 
@@ -364,7 +403,7 @@ async function waitForTab() {
       for (const [view, label] of [['2d','2B'], ['3d','3B'], ['split','2B+3B']]) {
         click('.view-mode-btn[data-view="' + view + '"]');
         click('#btnExportReport');
-        const images = [...document.querySelectorAll('#reportModal img')];
+        const images = [...document.querySelectorAll('#reportModal .rpt-media-grid img')];
         await Promise.all(images.map(image => image.decode()));
         if (JSON.stringify(values('#reportModal .rpt-metric strong')) !== initial
           || JSON.stringify(values('#reportModal tbody td')) !== row

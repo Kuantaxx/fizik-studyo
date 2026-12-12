@@ -4,6 +4,7 @@
  *  5. ARIA Erişilebilirlik Duyuru Kanalı
  *  6. PWA Çevrimdışı Paket Kaydı + Akıllı Tahta Yerel Sınıf Paketi (.json) Dışa/İçe Aktarım
  */
+import { formatMathHTML } from './canvas2d.js';
 
 // ── Feature 5: ARIA Live Announcer ──
 let _a11yTimer = null;
@@ -102,7 +103,7 @@ function fmtSci(n) {
   return n.toExponential(4);
 }
 
-export function initUnitConverterDrawer(getActiveSim) {
+export function initUnitConverterDrawer(getActiveSim, { openDialog, closeDialog } = {}) {
   const btnOpen = document.getElementById('btnOpenUnitTool');
   const modal = document.getElementById('unitToolModal');
   const btnClose = document.getElementById('btnCloseUnitTool');
@@ -147,14 +148,14 @@ export function initUnitConverterDrawer(getActiveSim) {
       }
     }
     const resStr = Number.isFinite(out) ? `${fmtSci(out)} ${tKey === 'ms' ? 'm/s' : tKey === 'kmh' ? 'km/sa' : tKey === 'rads' ? 'rad/s' : tKey}` : '—';
-    outRes.textContent = resStr;
-    dimInfo.textContent = `Boyut Analizi: ${cat.dim}  •  SI Tanımı: ${cat.si}`;
+    outRes.innerHTML = formatMathHTML(resStr);
+    dimInfo.innerHTML = formatMathHTML(`Boyut Analizi: ${cat.dim}  •  SI Tanımı: ${cat.si}`);
     const sim = typeof getActiveSim === 'function' ? getActiveSim() : null;
     if (sim && activeSimInfo) {
       const units = (sim.controls || []).map((c) => c.unit).filter(Boolean);
-      activeSimInfo.textContent = units.length
-        ? `${sim.code} parametre birimleri: ${[...new Set(units)].join(', ')}`
-        : `${sim.code}: Boyutsuz / kategorik deney parametreleri`;
+      activeSimInfo.innerHTML = units.length
+        ? formatMathHTML(`${sim.code} parametre birimleri: ${[...new Set(units)].join(', ')}`)
+        : formatMathHTML(`${sim.code}: Boyutsuz / kategorik deney parametreleri`);
     }
   };
 
@@ -163,15 +164,24 @@ export function initUnitConverterDrawer(getActiveSim) {
 
   let unitOpener = null;
   const closeUnitModal = () => {
-    modal.classList.add('hidden');
-    if (unitOpener?.isConnected) unitOpener.focus({ preventScroll: true });
+    if (typeof closeDialog === 'function') {
+      closeDialog(modal);
+    } else {
+      modal.classList.add('hidden');
+      if (unitOpener?.isConnected) unitOpener.focus({ preventScroll: true });
+    }
     unitOpener = null;
   };
   btnOpen.addEventListener('click', () => {
-    unitOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    modal.classList.remove('hidden');
     compute();
-    (btnClose || modal.querySelector('input, select, button'))?.focus?.({ preventScroll: true });
+    const preferredFocus = btnClose || modal.querySelector('input, select, button');
+    if (typeof openDialog === 'function') {
+      openDialog(modal, preferredFocus);
+    } else {
+      unitOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      modal.classList.remove('hidden');
+      preferredFocus?.focus?.({ preventScroll: true });
+    }
   });
   btnClose?.addEventListener('click', closeUnitModal);
   modal.addEventListener('click', (e) => {
@@ -251,13 +261,93 @@ export function initOfflinePwaSupport(showToast) {
     });
 
     if ('serviceWorker' in navigator && window.isSecureContext && window.location?.protocol?.startsWith('http')) {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let updatePromptShown = false;
+      const showUpdateBanner = () => {
+        if (updatePromptShown || typeof document === 'undefined' || !document.body) return;
+        updatePromptShown = true;
+        if (document.getElementById('swUpdateBanner')) return;
+        const bar = document.createElement('div');
+        bar.id = 'swUpdateBanner';
+        bar.setAttribute('role', 'status');
+        bar.setAttribute('aria-live', 'polite');
+        Object.assign(bar.style, {
+          position: 'fixed',
+          left: '50%',
+          bottom: '18px',
+          transform: 'translateX(-50%)',
+          zIndex: '9999',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          padding: '10px 14px',
+          borderRadius: '999px',
+          background: 'rgba(15, 23, 42, 0.94)',
+          color: '#f8fafc',
+          border: '1px solid rgba(148, 163, 184, 0.35)',
+          boxShadow: '0 10px 30px rgba(2, 6, 23, 0.4)',
+          fontFamily: 'inherit',
+          fontSize: '13px',
+          fontWeight: '500'
+        });
+        const label = document.createElement('span');
+        label.textContent = 'Yeni sürüm hazır.';
+        const reloadBtn = document.createElement('button');
+        reloadBtn.type = 'button';
+        reloadBtn.textContent = 'Yenile';
+        Object.assign(reloadBtn.style, {
+          border: '0',
+          borderRadius: '999px',
+          padding: '5px 12px',
+          background: '#38bdf8',
+          color: '#0f172a',
+          fontWeight: '700',
+          fontSize: '12px',
+          cursor: 'pointer'
+        });
+        reloadBtn.addEventListener('click', () => {
+          reloadBtn.disabled = true;
+          reloadBtn.textContent = 'Yenileniyor…';
+          window.location.reload();
+        });
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.setAttribute('aria-label', 'Bildirimi kapat');
+        closeBtn.textContent = '✕';
+        Object.assign(closeBtn.style, {
+          border: '0',
+          background: 'transparent',
+          color: '#cbd5e1',
+          fontSize: '14px',
+          lineHeight: '1',
+          padding: '2px 4px',
+          cursor: 'pointer'
+        });
+        closeBtn.addEventListener('click', () => bar.remove());
+        bar.append(label, reloadBtn, closeBtn);
+        document.body.appendChild(bar);
+      };
+      const watchInstalling = (worker) => {
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && hadController) showUpdateBanner();
+        });
+      };
       const checkController = () => {
         offlineReady = Boolean(navigator.serviceWorker.controller);
         syncNetwork();
       };
-      navigator.serviceWorker.addEventListener('controllerchange', checkController);
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        checkController();
+        if (hadController) showUpdateBanner();
+      });
       checkController();
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => {
+          if (reg.waiting && hadController) showUpdateBanner();
+          if (reg.installing) watchInstalling(reg.installing);
+          reg.addEventListener('updatefound', () => watchInstalling(reg.installing));
+        })
         .catch((error) => console.warn('Çevrimdışı önbellek etkinleştirilemedi:', error));
     }
   }
@@ -266,7 +356,7 @@ export function initOfflinePwaSupport(showToast) {
 export function exportLessonPackageJSON(codes, activeSimCode, simState) {
   const payload = {
     app: 'TYMM Fizik Laboratuvarı',
-    version: '9.20.0',
+    version: '9.46.17',
     exportedAt: new Date().toISOString(),
     bookmarks: codes || [],
     activeSimCode: activeSimCode || null,

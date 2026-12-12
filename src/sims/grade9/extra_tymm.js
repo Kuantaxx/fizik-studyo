@@ -5,7 +5,7 @@ import { FUNDAMENTAL_FORCES_SIM } from './fundamental_forces.js';
  *       FİZ.9.3.3, FİZ.9.3.6, FİZ.9.4.2, FİZ.9.4.3, FİZ.9.4.4, FİZ.9.4.5
  */
 import { CONST, clamp, lerp, deg2rad, fmt, sci, solveWaterPhase, calorimeter } from '../../core/math.js';
-import { PALETTE, drawRichText } from '../../core/canvas2d.js';
+import { PALETTE, drawRichText, drawRichCtxText, measureRichText } from '../../core/canvas2d.js';
 import { addBench, addInstrumentDisplay, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
 
 // Normal fusion point data: OpenStax University Physics Vol. 2, table 1.4.
@@ -231,8 +231,8 @@ function drawTymmMissionStrip(ctx, x, y, w, text, passed, isDark) {
   ctx.save();
   const h = 26;
   ctx.fillStyle = passed
-    ? (isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.16)')
-    : (isDark ? 'rgba(245, 158, 11, 0.22)' : 'rgba(245, 158, 11, 0.16)');
+    ? (isDark ? 'rgba(6, 78, 59, 0.86)' : 'rgba(236, 253, 245, 0.94)')
+    : (isDark ? 'rgba(69, 26, 3, 0.86)' : 'rgba(255, 251, 235, 0.94)');
   ctx.strokeStyle = passed ? PALETTE.emerald : PALETTE.amber;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
@@ -240,12 +240,12 @@ function drawTymmMissionStrip(ctx, x, y, w, text, passed, isDark) {
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = passed
-    ? (isDark ? '#6ee7b7' : '#065f46')
-    : (isDark ? '#fde68a' : '#92400e');
+    ? (isDark ? '#6ee7b7' : '#064e3b')
+    : (isDark ? '#fde68a' : '#78350f');
   ctx.font = '700 11px "Outfit", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y + 0.5);
+  drawRichCtxText(ctx, text, x, y + 0.5, Math.max(24, w - 12));
   ctx.restore();
 }
 
@@ -616,7 +616,7 @@ export const GRADE9_EXTRA_TYMM = [
         const carX = lerp(-5.0, 3.2, uCar);
         const sCar = (carX - (-5.6)) / (3.8 - (-5.6));
         const carY = -0.8 - sway * 2 * sCar * (1 - sCar) + 0.04;
-        lab.drawCart(carX, carY, 0.95, 0.36, { color: PALETTE.emerald, wheelAngle: t * 4 });
+        lab.drawCart(carX, carY, 1.05, 0.42, { style: 'road', color: PALETTE.emerald, wheelAngle: t * 4 });
       } else if (bIdx === 1) {
         const oTL = lab.toScreen(-3.2, 2.3);
         const oBR = lab.toScreen(1.4, -2.95);
@@ -949,10 +949,17 @@ export const GRADE9_EXTRA_TYMM = [
         const solvedBranches = new Set([...state.solvedExamples].map((i) => EXAMPLES_912[i]?.branch));
         const pDots = lab.toScreen(5.25, -1.75);
         ctx.save();
-        ctx.fillStyle = lab.isDark ? '#94a3b8' : '#475569';
+        const progTxt = `Dal İlerlemesi: ${solvedBranches.size}/8 · ${state.solvedExamples.size}/16`;
         ctx.font = '600 10px "Outfit", system-ui, sans-serif';
+        const progW = ctx.measureText(progTxt).width + 12;
+        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(255, 255, 255, 0.90)';
+        ctx.beginPath();
+        ctx.roundRect(pDots.x - progW * 0.5, pDots.y - 21, progW, 15, 5);
+        ctx.fill();
+        ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#0f172a';
         ctx.textAlign = 'center';
-        ctx.fillText(`Dal İlerlemesi: ${solvedBranches.size}/8 · ${state.solvedExamples.size}/16`, pDots.x, pDots.y - 12);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(progTxt, pDots.x, pDots.y - 13.5);
         for (let i = 0; i < 8; i++) {
           const dx = pDots.x + (i - 3.5) * 18;
           ctx.beginPath();
@@ -1047,6 +1054,44 @@ export const GRADE9_EXTRA_TYMM = [
         const goalPos = lab.toScreen(0, -3.52);
         drawTymmMissionStrip(ctx, goalPos.x, goalPos.y, 470, `${info.name} — Ayırt edici nitelik: ${info.trait}`, true, lab.isDark);
       }
+      if (isClassify) {
+        lab.registerScrubHandle(
+          'branch_example',
+          -0.9,
+          -2.55,
+          (dxPx, _dyPx, startVal) => {
+            const base = Number.isFinite(startVal) ? startVal : exIdx;
+            const next = clamp(Math.round(base + dxPx / 48), 0, EXAMPLES_912.length - 1);
+            state.exampleIdx = next;
+            state.branch = EXAMPLES_912[next].branch;
+            state.syncUI?.();
+          },
+          { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ Örnek değiştir', getValue: () => exIdx }
+        );
+      } else {
+        lab.registerScrubHandle(
+          'branch_select',
+          -2.6,
+          -2.55,
+          (dxPx, _dyPx, startVal) => {
+            const base = Number.isFinite(startVal) ? startVal : bIdx;
+            state.branch = clamp(Math.round(base + dxPx / 48), 0, 7);
+            state.syncUI?.();
+          },
+          { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ Alt dal seç', getValue: () => bIdx }
+        );
+        lab.registerScrubHandle(
+          'branch_power',
+          1.6,
+          -2.55,
+          (dxPx, _dyPx, startVal) => {
+            const base = Number.isFinite(startVal) ? startVal : Number(state.powerPct ?? 60);
+            state.powerPct = clamp(Math.round((base + dxPx * 0.5) / 10) * 10, 20, 100);
+            state.syncUI?.();
+          },
+          { radius: 20, color: PALETTE.amber, axis: 'x', hint: '⇄ Güç / Yoğunluk %', getValue: () => Number(state.powerPct ?? 60) }
+        );
+      }
     },
     measure(state) {
       const isClassify = (state.activeScreen || 'classify') === 'classify';
@@ -1063,6 +1108,9 @@ export const GRADE9_EXTRA_TYMM = [
           ? 'Seçim Bekleniyor'
           : (gBranch === ex.branch && gTrait === ex.branch ? 'Tam Doğru' : (gBranch === ex.branch ? 'Alt Dal Doğru' : 'Tekrar Dene'));
         const chosenLabel = gBranch >= 0 && gBranch < 8 ? BRANCHES_912[gBranch].name : '—';
+        const branchCounts = Array.from({ length: 8 }, (_, bi) =>
+          [...state.solvedExamples].filter((idx) => EXAMPLES_912[idx]?.branch === bi).length
+        );
         return {
           metrics: [
             { label: 'Olay', value: `${exIdx + 1} / 16`, unit: '' },
@@ -1072,7 +1120,22 @@ export const GRADE9_EXTRA_TYMM = [
           ],
           headers: ['Olay', 'Seçilen Alt Dal', 'Durum', 'Çözülen (16)'],
           row: [`Olay ${exIdx + 1}`, chosenLabel, status, String(state.solvedExamples.size)],
-          plot: undefined
+          plot: {
+            title: 'Alt Dallara Göre Doğru Eşleştirme (1–8)',
+            xLabel: 'Alt Dal No (1: Mekanik … 8: YEFPP)',
+            yLabel: 'Çözülen Olay',
+            xMin: 1,
+            xMax: 8,
+            yMin: 0,
+            yMax: 2.4,
+            color: PALETTE.emerald,
+            primaryLabel: 'Doğru eşleştirilen',
+            secondaryLabel: 'Alt dal hedefi (2)',
+            secondaryColor: PALETTE.blue,
+            curveFn: (x) => branchCounts[clamp(Math.round(x) - 1, 0, 7)] ?? 0,
+            secondaryFn: () => 2,
+            point: { x: ex.branch + 1, y: branchCounts[ex.branch] ?? 0 }
+          }
         };
       }
       const bIdx = clamp(Math.round(Number(state.branch ?? 0)), 0, 7);
@@ -1088,7 +1151,22 @@ export const GRADE9_EXTRA_TYMM = [
         ],
         headers: ['Alt Dal', 'Ayırt Edici Nitelik', 'Örnek 1', 'Örnek 2'],
         row: [info.name, info.trait, info.examples[0], info.examples[1]],
-        plot: undefined
+        plot: {
+          title: 'Seçili Alt Dal İnceleme Yoğunluğu',
+          xLabel: 'Alt Dal No (1: Mekanik … 8: YEFPP)',
+          yLabel: 'Yoğunluk (%)',
+          xMin: 1,
+          xMax: 8,
+          yMin: 0,
+          yMax: 110,
+          color: PALETTE.amber,
+          primaryLabel: 'Aktif görsel yoğunluk',
+          secondaryLabel: 'Örnek referans (%50)',
+          secondaryColor: PALETTE.blue,
+          curveFn: (x) => (Math.round(x) - 1 === bIdx ? p : 25),
+          secondaryFn: () => 50,
+          point: { x: bIdx + 1, y: p }
+        }
       };
     }
   },
@@ -1141,7 +1219,7 @@ export const GRADE9_EXTRA_TYMM = [
       },
       { id: 'angleDeg', label: 'Eğim / Prizma Açısı', min: 10, max: 55, step: 5, default: 25, unit: '°', visibleWhen: (st) => (st.activeScreen || 'lab') === 'lab' && [0, 2].includes(Math.round(Number(st.scientist ?? 0))) },
       { id: 'driveLevel', label: 'Su Akış Debisi', min: 20, max: 100, step: 10, default: 70, unit: '%', visibleWhen: (st) => (st.activeScreen || 'lab') === 'lab' && Math.round(Number(st.scientist ?? 0)) === 1 },
-      { id: 'pinholeDist', label: 'Ekran Uzaklığı (d_i)', min: 10, max: 50, step: 2, default: 30, unit: 'cm', visibleWhen: (st) => (st.activeScreen || 'lab') === 'lab' && Math.round(Number(st.scientist ?? 0)) === 3 },
+      { id: 'pinholeDist', label: 'Ekran Uzaklığı (dᵢ)', min: 10, max: 50, step: 2, default: 30, unit: 'cm', visibleWhen: (st) => (st.activeScreen || 'lab') === 'lab' && Math.round(Number(st.scientist ?? 0)) === 3 },
       { id: 'alloyPct', label: 'Altın Oranı (%)', min: 0, max: 100, step: 5, default: 70, unit: '%', visibleWhen: (st) => (st.activeScreen || 'lab') === 'lab' && Math.round(Number(st.scientist ?? 0)) === 4 },
       { id: 'freq14', label: 'Işık Frekansı (f)', min: 4.0, max: 12.0, step: 0.2, default: 7.4, unit: '×10¹⁴ Hz', visibleWhen: (st) => (st.activeScreen || 'lab') === 'lab' && Math.round(Number(st.scientist ?? 0)) === 5 },
       {
@@ -1266,6 +1344,19 @@ export const GRADE9_EXTRA_TYMM = [
           ctx.fillText(ln, lx + 12, by + 20 + idx * 16);
         });
         ctx.restore();
+        const foci = ['method', 'perseverance', 'daily'];
+        const fIdx = Math.max(0, foci.indexOf(focus));
+        lab.registerScrubHandle(
+          'reflect_focus',
+          0,
+          -2.4,
+          (dxPx, _dyPx, startVal) => {
+            const base = Number.isFinite(startVal) ? startVal : fIdx;
+            state.reflectFocus = foci[clamp(Math.round(base + dxPx / 48), 0, foci.length - 1)];
+            state.syncUI?.();
+          },
+          { radius: 22, color: focusMeta.accent, axis: 'x', hint: '⇄ Yansıtma odağı', getValue: () => fIdx }
+        );
         return;
       }
 
@@ -1367,8 +1458,15 @@ export const GRADE9_EXTRA_TYMM = [
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = lab.isDark ? '#ffe2ab' : '#795126';
-          drawRichText(ctx, `${idx + 1}Δt (${oddLabels[idx]})`, bell.x, bell.y - r - 6, 9, '700', 'center');
+          const bellLbl = `${idx + 1}Δt (${oddLabels[idx]})`;
+          ctx.font = '700 9px "Inter", system-ui, sans-serif';
+          const blW = ctx.measureText(bellLbl).width + 8;
+          ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.90)';
+          ctx.beginPath();
+          ctx.roundRect(bell.x - blW * 0.5, bell.y - r - 12.5, blW, 13, 4);
+          ctx.fill();
+          ctx.fillStyle = lab.isDark ? '#fde68a' : '#78350f';
+          drawRichText(ctx, bellLbl, bell.x, bell.y - r - 6, 9, '700', 'center');
           ctx.restore();
         });
 
@@ -1383,15 +1481,12 @@ export const GRADE9_EXTRA_TYMM = [
         const d1 = segs[0];
         const ratioStr = segs.map((d) => fmt(d / Math.max(1e-6, d1), 0)).join(' : ');
         const pBadge = lab.toScreen(3.4, Math.max(2.6, y1 + 0.1));
-        drawTymmMissionStrip(
-          ctx,
-          pBadge.x,
-          pBadge.y,
-          310,
-          `Tek Sayılar Yasası: ${ratioStr} (d₁=${fmt(d1, 2)} m, a=${fmt(aRamp, 2)} m/s²)`,
-          true,
-          lab.isDark
-        );
+        const stripW = Math.min(310, Math.max(180, lab.width - 20));
+        const stripX = clamp(pBadge.x, stripW * 0.5 + 10, lab.width - stripW * 0.5 - 10);
+        const stripText = lab.width < 520
+          ? `Tek Sayılar: ${ratioStr} (a=${fmt(aRamp, 2)} m/s²)`
+          : `Tek Sayılar Yasası: ${ratioStr} (d₁=${fmt(d1, 2)} m, a=${fmt(aRamp, 2)} m/s²)`;
+        drawTymmMissionStrip(ctx, stripX, pBadge.y, stripW, stripText, true, lab.isDark);
         const headingY = Math.max(3.55, y1 + 1.06);
         lab.queueLabel('Galileo’nun eğik düzlemi (1638)', -1.2, headingY, { bold: true });
         lab.queueLabel('Eşit sürelerde alınan yollar 1 : 3 : 5 : 7 oranında artar', (x1 + x2) * 0.5, -3.28, { color: c.text, plain: true });
@@ -1637,14 +1732,14 @@ export const GRADE9_EXTRA_TYMM = [
           pBadge.x,
           pBadge.y,
           365,
-          `Doğrusal Işık → Ters Görüntü | M = d_i/d_o = ${fmt(mag, 2)}× | h_i = ${fmt(hImgCm, 1)} cm`,
+          `Doğrusal Işık → Ters Görüntü | M = dᵢ/dₒ = ${fmt(mag, 2)}× | hᵢ = ${fmt(hImgCm, 1)} cm`,
           true,
           lab.isDark
         );
         lab.queueLabel('İbnülheysem (1021): Karanlık Oda (Camera Obscura)', 0, 3.78, { color: PALETTE.amber });
-        lab.queueLabel(`Cisim (h_o=${hObjCm} cm)`, objX, -2.0, { color: PALETTE.amber });
+        lab.queueLabel(`Cisim (hₒ=${hObjCm} cm)`, objX, -2.0, { color: PALETTE.amber });
         lab.queueLabel('İğne Deliği', pinX, boxTop + 0.32, { color: PALETTE.cyan });
-        lab.queueLabel(`Ters Görüntü (d_i=${fmt(dImgCm, 0)} cm)`, visScrX - 0.3, -2.65, { color: PALETTE.orange });
+        lab.queueLabel(`Ters Görüntü (dᵢ=${fmt(dImgCm, 0)} cm)`, visScrX - 0.3, -2.65, { color: PALETTE.orange });
       } else if (scIdx === 4) {
         // 5. Hâzinî (1121, Kitâbü Mîzâni'l-Hikme): Hidrostatik Terazi
         const goldPct = clamp(Number(state.alloyPct ?? 70), 0, 100);
@@ -1740,7 +1835,7 @@ export const GRADE9_EXTRA_TYMM = [
           lab.isDark
         );
         lab.queueLabel('Hâzinî (1121): Hikmet Terazisi (Mîzânü’l-Hikme)', 0, 3.72, { color: PALETTE.amber });
-        lab.queueLabel(`100 g külçe (F_k = ${fmt(buoy, 2)} g-k)`, pivX - halfArm, -3.28, { color: PALETTE.cyan, plain: true });
+        lab.queueLabel(`100 g külçe (Fₖ = ${fmt(buoy, 2)} g-k)`, pivX - halfArm, -3.28, { color: PALETTE.cyan, plain: true });
         lab.queueLabel('Karşı kefe', pivX + halfArm, -3.28, { color: c.text, plain: true });
       } else {
         // 6. Albert Einstein (1905): Fotoelektrik Olay (Sodyum katot, φ = 2.30 eV)
@@ -1815,7 +1910,7 @@ export const GRADE9_EXTRA_TYMM = [
             ctx.font = '700 8px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('e⁻', ex, ey + 0.5);
+            drawRichCtxText(ctx, 'e⁻', ex, ey + 0.5);
           }
         }
         ctx.restore();
@@ -1837,6 +1932,39 @@ export const GRADE9_EXTRA_TYMM = [
         lab.queueLabel('Katot (Na)', -3.2, -2.05, { color: c.text, plain: true });
         lab.queueLabel('Anot', 1.85, -2.05, { color: c.text, plain: true });
       }
+      lab.registerScrubHandle(
+        'scientist_select',
+        -5.2,
+        -3.1,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : scIdx;
+          state.scientist = clamp(Math.round(base + dxPx / 48), 0, 5);
+          state.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ Bilim insanı', getValue: () => scIdx }
+      );
+      const scParamCfg = scIdx === 1
+        ? { key: 'driveLevel', min: 20, max: 100, step: 10, scale: 0.5, hint: '⇄ Su debisi (%)' }
+        : scIdx === 3
+          ? { key: 'pinholeDist', min: 10, max: 50, step: 2, scale: 0.25, hint: '⇄ Ekran uzaklığı dᵢ' }
+          : scIdx === 4
+            ? { key: 'alloyPct', min: 0, max: 100, step: 5, scale: 0.6, hint: '⇄ Altın oranı (%)' }
+            : scIdx === 5
+              ? { key: 'freq14', min: 4.0, max: 12.0, step: 0.2, scale: 0.04, hint: '⇄ Frekans f' }
+              : { key: 'angleDeg', min: 10, max: 55, step: 5, scale: 0.3, hint: '⇄ Açı (°)' };
+      lab.registerScrubHandle(
+        'scientist_param',
+        0,
+        -1.6,
+        (dxPx, _dyPx, startVal) => {
+          const cur = Number(state[scParamCfg.key] ?? scParamCfg.min);
+          const base = Number.isFinite(startVal) ? startVal : cur;
+          const raw = base + dxPx * scParamCfg.scale;
+          state[scParamCfg.key] = clamp(Number((Math.round(raw / scParamCfg.step) * scParamCfg.step).toFixed(2)), scParamCfg.min, scParamCfg.max);
+          state.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'x', hint: scParamCfg.hint, getValue: () => Number(state[scParamCfg.key] ?? scParamCfg.min) }
+      );
     },
     measure(state) {
       const scIdx = clamp(Math.round(Number(state.scientist ?? 0)), 0, 5);
@@ -1951,16 +2079,16 @@ export const GRADE9_EXTRA_TYMM = [
         return {
           metrics: [
             { label: 'Bilim İnsanı', value: 'İbnülheysem ★', unit: '' },
-            { label: 'Görüntü Boyu (h_i)', value: fmt(hImgCm, 1), unit: 'cm (Ters)' },
-            { label: 'Büyütme (d_i/d_o)', value: fmt(mag, 2), unit: '×' },
+            { label: 'Görüntü Boyu (hᵢ)', value: fmt(hImgCm, 1), unit: 'cm (Ters)' },
+            { label: 'Büyütme (dᵢ/dₒ)', value: fmt(mag, 2), unit: '×' },
             { label: 'Yöntem', value: 'Deneysel Optik', unit: '' }
           ],
-          headers: ['Ekran Uzaklığı d_i (cm)', 'Büyütme (×)', 'Görüntü Boyu (cm)'],
+          headers: ['Ekran Uzaklığı dᵢ (cm)', 'Büyütme (×)', 'Görüntü Boyu (cm)'],
           row: [fmt(dImgCm, 0), fmt(mag, 2), fmt(hImgCm, 1)],
           plot: {
             title: 'Karanlık Oda: Ekran Uzaklığı – Görüntü Boyu',
-            xLabel: 'Ekran Uzaklığı d_i (cm)',
-            yLabel: 'Görüntü Boyu h_i (cm)',
+            xLabel: 'Ekran Uzaklığı dᵢ (cm)',
+            yLabel: 'Görüntü Boyu hᵢ (cm)',
             xMin: 10,
             xMax: 50,
             yMin: 0,
@@ -2236,6 +2364,17 @@ export const GRADE9_EXTRA_TYMM = [
           ctx.fillText(ln, lx, fbY + idx * 14);
         });
         ctx.restore();
+        lab.registerScrubHandle(
+          'inquiry_next',
+          0,
+          -2.85,
+          (dxPx, _dyPx, startVal) => {
+            const base = Number.isFinite(startVal) ? startVal : qIdx;
+            state.inquiryIdx = clamp(Math.round(base + dxPx / 48), 0, INQUIRY_914.length - 1);
+            state.syncUI?.();
+          },
+          { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ Soru değiştir', getValue: () => qIdx }
+        );
         return;
       }
 
@@ -2933,6 +3072,41 @@ export const GRADE9_EXTRA_TYMM = [
       const pMission = lab.toScreen(-0.4, -3.55);
       drawTymmMissionStrip(ctx, pMission.x, pMission.y, 410, missionText, missionMet, lab.isDark);
       lab.queueLabel(`${info.name} — ${info.role}`, -0.8, 3.75, { color: info.color });
+      const cIdxNow = clamp(Math.round(Number(state.center ?? 0)), 0, 7);
+      lab.registerScrubHandle(
+        'center_select',
+        -5.4,
+        -2.75,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : cIdxNow;
+          state.center = clamp(Math.round(base + dxPx / 48), 0, 7);
+          state.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ Merkez seç', getValue: () => cIdxNow }
+      );
+      const m914 = modeOf914(state);
+      const cParamMap = {
+        radar: { key: 'radarKm', min: 50, max: 300, step: 10, scale: 1.4, hint: '⇄ Radar menzili (km)' },
+        geo: { key: 'geoDepthKm', min: 1, max: 12, step: 0.5, scale: 0.06, hint: '⇄ Derinlik (km)' },
+        shield: { key: 'shieldCm', min: 0, max: 20, step: 1, scale: 0.12, hint: '⇄ Zırh kalınlığı (cm)' },
+        orbit: { key: 'altKm', min: 500, max: 3500, step: 100, scale: 16, hint: '⇄ Yörünge (km)' },
+        lhc: { key: 'beamTeV', min: 1, max: 14, step: 0.5, scale: 0.08, hint: '⇄ Enerji (TeV)' },
+        space: { key: 'rocketVel', min: 7.0, max: 12.0, step: 0.2, scale: 0.03, hint: '⇄ Fırlatma hızı (km/s)' }
+      };
+      const cCfg = cParamMap[m914] || cParamMap.radar;
+      lab.registerScrubHandle(
+        'center_param',
+        0,
+        -1.6,
+        (dxPx, _dyPx, startVal) => {
+          const cur = Number(state[cCfg.key] ?? cCfg.min);
+          const base = Number.isFinite(startVal) ? startVal : cur;
+          const raw = base + dxPx * cCfg.scale;
+          state[cCfg.key] = clamp(Number((Math.round(raw / cCfg.step) * cCfg.step).toFixed(2)), cCfg.min, cCfg.max);
+          state.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'x', hint: cCfg.hint, getValue: () => Number(state[cCfg.key] ?? cCfg.min) }
+      );
     },
     setup3D(vp) {
       const THREE = vp.THREE;
@@ -3153,6 +3327,9 @@ export const GRADE9_EXTRA_TYMM = [
       vp.simRoot.add(geoGroup);
 
       const display = addInstrumentDisplay(vp, vp.simRoot, [0, 2.08, -1.55], 3.12, 0.75);
+      const _simPtLight = new THREE.PointLight(0xfff7ed, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      vp.simRoot.add(_simPtLight);
       return { orbitGroup, earth, orbRing, sat, lhcGroup, p1, p2, eventLamp,
         radarGroup, radarTargets, sweepPivot, sweepArm, shieldGroup, leadWall, detCyl,
         geoGroup, geoStratum, geoWave, display };
@@ -3519,8 +3696,8 @@ export const GRADE9_EXTRA_TYMM = [
     ],
     probe: {
       question: 'Aşağıdaki fiziksel niceliklerden hangisi SI birim sisteminde doğrudan tek bir temel ölçü aletiyle ölçülen temel bir büyüklüktür?',
-      options: ['Kuvvet (Newton)', 'Elektrik Akım Şiddeti (Amper)', 'Enerji (Joule)', 'Basınç (Pascal)'],
-      correct: 1,
+      options: ['Elektrik Akım Şiddeti (Amper)', 'Enerji (Joule)', 'Basınç (Pascal)', 'Kuvvet (Newton)'],
+      correct: 0,
       explanation: 'SI sistemindeki 7 temel büyüklükten biri Elektrik Akım Şiddeti (Ampermetre ile ölçülür); Kuvvet, Enerji ve Basınç ise türetilmiş büyüklüklerdir.'
     },
     init() {},
@@ -3603,12 +3780,12 @@ export const GRADE9_EXTRA_TYMM = [
       if (dIdx === 0 || dIdx === 4) {
         const cycle = (t * clamp(1.2 / state.tVal, 0.4, 2.6)) % 1;
         const carX = rigX + lerp(-2.45, 0.42, dIdx === 0 ? cycle * cycle : cycle);
-        lab.drawCart(carX, deck, 1.22, 0.54, { color: d.color, label: dIdx === 0 ? `${state.mVal} kg` : '', wheelAngle: carX * 2 });
+        lab.drawCart(carX, deck, 1.22, 0.54, { style: 'road', color: d.color, label: dIdx === 0 ? `${state.mVal} kg` : '', wheelAngle: carX * 2 });
         const mastX = rigX + 1.73;
         lab.drawBlock(mastX, deck + 0.13, 1.04, 0.26, { color: '#355569' });
         lab.drawBlock(mastX, deck + 0.78, 0.27, 1.28, { color: '#728896' });
         if (dIdx === 0) {
-          lab.drawSpring(carX + 0.61, deck + 0.32, mastX - 0.135, deck + 0.32, 11, 0.2, '#607c88');
+          lab.drawSpring(carX + 0.60, deck + 0.24, mastX - 0.135, deck + 0.24, 11, 0.2, '#607c88');
           lab.drawVector(carX + 0.44, deck + 0.90, clamp(val * 0.04, 0.38, 0.92), 0, { color: d.color, label: 'F' });
         } else {
           lab.drawBlock(mastX - 0.38, deck + 1.28, 0.94, 0.21, { color: '#2b4f67' });
@@ -3640,6 +3817,50 @@ export const GRADE9_EXTRA_TYMM = [
       }
 
       lab.queueLabel(d.tool, rigX, rigY - rigHalfH + 0.56, { color: c.text, plain: true, bold: true });
+      lab.registerScrubHandle(
+        'si_derived',
+        listX,
+        listY - listHalfH + 0.56,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : dIdx;
+          state.derived = clamp(Math.round(base + dyPx / 48), 0, DERIVED_921.length - 1);
+          state.syncUI?.();
+        },
+        { radius: 22, color: accent, axis: 'y', hint: '↕ Türetilmiş nicelik', getValue: () => dIdx }
+      );
+      lab.registerScrubHandle(
+        'si_mass',
+        rigX,
+        rigY,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : state.mVal;
+          state.mVal = clamp(Math.round(base - dyPx / 10), 1, 20);
+          state.syncUI?.();
+        },
+        { radius: 20, color: d.color, axis: 'y', hint: '↕ Kütle m (kg)', getValue: () => state.mVal }
+      );
+      lab.registerScrubHandle(
+        'si_length',
+        rigX,
+        rigY - 1.55,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : state.lVal;
+          state.lVal = clamp(Math.round((base + dxPx / 20) * 2) / 2, 1, 10);
+          state.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'x', hint: '⇄ Uzunluk l (m)', getValue: () => state.lVal }
+      );
+      lab.registerScrubHandle(
+        'si_time',
+        rigX + 2.1,
+        rigY + 1.1,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : state.tVal;
+          state.tVal = clamp(Math.round((base + dxPx / 32) * 2) / 2, 0.5, 5.0);
+          state.syncUI?.();
+        },
+        { radius: 18, color: PALETTE.amber, axis: 'x', hint: '⇄ Süre t (s)', getValue: () => state.tVal }
+      );
     },
     measure(state) {
       const dIdx = clamp(Math.round(Number(state.derived) || 0), 0, DERIVED_921.length - 1);
@@ -3713,8 +3934,8 @@ export const GRADE9_EXTRA_TYMM = [
     ],
     probe: {
       question: 'Yuvarlanan tekerlek hangi hareketleri birlikte yapar?',
-      options: ['Yalnız titreşim', 'Öteleme ve dönme', 'Yalnız öteleme', 'Titreşim ve dönme'],
-      correct: 1,
+      options: ['Yalnız öteleme', 'Titreşim ve dönme', 'Yalnız titreşim', 'Öteleme ve dönme'],
+      correct: 3,
       explanation: 'Tekerleğin merkezi ray boyunca ötelenirken tekerlek kendi merkezi çevresinde döner.'
     },
     init(state) {
@@ -3807,7 +4028,7 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.fill();
       }
       ctx.restore();
-      lab.drawCart(cartX, transY, 1.15, 0.44, { color: PALETTE.blue, wheelAngle: 0 });
+      lab.drawCart(cartX, transY, 1.22, 0.46, { style: 'road', color: PALETTE.blue, wheelAngle: 0 });
       lab.queueLabel('Öteleme', -4.2, 4.27, { color: c.text, bold: true, plain: true });
 
       // Top-right comparison: Vibration (Titreşim - Harmonic Pendulum with equilibrium axis & sweep envelope)
@@ -3854,9 +4075,22 @@ export const GRADE9_EXTRA_TYMM = [
       ctx.restore();
       lab.queueLabel('Titreşim', pivX, 4.27, { color: c.text, bold: true, plain: true });
       lab.queueLabel('Öteleme ve dönme', 0, -2.97, { color: c.text, bold: true, plain: true });
+
+      lab.registerHandle(
+        'wheel_radius',
+        clamp(cx, -7.2, 7.2),
+        yGround + R * 2,
+        (_wx, wy) => {
+          state.radius = clamp(Math.round(((wy - yGround) * 0.5) * 10) / 10, 0.6, 1.6);
+          state.syncUI?.();
+        },
+        { radius: 17, color: PALETTE.amber, hint: 'Yarıçap R' }
+      );
     },
     measure(state) {
-      const mode = { 0.75: 'Yavaş', 1.5: 'Orta', 3: 'Hızlı' }[state.omega] ?? 'Orta';
+      const w = Number(state.omega) || 1.5;
+      const tNow = (state.t || 0) % 8;
+      const mode = { 0.75: 'Yavaş', 1.5: 'Orta', 3: 'Hızlı' }[w] ?? 'Orta';
       return {
         metrics: [
           { label: 'Araba Gövdesi', value: 'Öteleme', unit: '' },
@@ -3864,7 +4098,23 @@ export const GRADE9_EXTRA_TYMM = [
           { label: 'Tekerlek', value: 'Öteleme ve dönme', unit: '' }
         ],
         headers: ['Tekerlek dönüşü', 'Araba gövdesi', 'Sarkaç', 'Tekerlek'],
-        row: [mode, 'Öteleme', 'Titreşim', 'Öteleme ve dönme']
+        row: [mode, 'Öteleme', 'Titreşim', 'Öteleme ve dönme'],
+        plot: {
+          title: 'Tekerlek Kenarı (Dönme+Öteleme) ve Gövde Hızı',
+          xLabel: 'Zaman t (s)',
+          yLabel: 'Göreli Yatay Hız (v / v₀)',
+          xMin: 0,
+          xMax: 8,
+          yMin: -0.1,
+          yMax: 2.25,
+          color: PALETTE.amber,
+          primaryLabel: 'Tekerlek noktası (1 + sin ωt)',
+          secondaryLabel: 'Araba gövdesi (sabit v₀)',
+          secondaryColor: PALETTE.blue,
+          curveFn: (t) => 1 + Math.sin(w * t),
+          secondaryFn: () => 1,
+          point: { x: tNow, y: 1 + Math.sin(w * tNow) }
+        }
       };
     }
   },
@@ -3904,7 +4154,7 @@ export const GRADE9_EXTRA_TYMM = [
       { label: 'Düşük Oran (5×)', values: { f1: 600, a1: 0.04, a2: 0.20, h1: 0.20 } }
     ],
     probe: {
-      question: 'Bir hidrolik krikoda 0.02 m² alana sahip küçük pistona 300 N kuvvet uygulanıyor. Büyük pistonun alanı 0.50 m² ise büyük pistondaki kaldırma kuvveti kaç N olur?',
+      question: 'Bir hidrolik krikoda 0,02 m² alana sahip küçük pistona 300 N kuvvet uygulanıyor. Büyük pistonun alanı 0,50 m² ise büyük pistondaki kaldırma kuvveti kaç N olur?',
       options: ['1500 N', '3000 N', '7500 N', '15000 N'],
       correct: 2,
       explanation: 'Pascal ilkesine göre sıvı basıncı her iki pistonda eşittir. Büyük pistonun alanı küçük pistonun 25 katı olduğundan çıkış kuvveti de giriş kuvvetinin 25 katı (7500 N) olur.'
@@ -4033,17 +4283,18 @@ export const GRADE9_EXTRA_TYMM = [
       ctx.fillRect(p1S.x - rodHalf * 2.4, p1S.y - rodHeight - 4, rodHalf * 4.8, 5);
       ctx.restore();
 
-      lab.drawBlock(x1, y1 + 0.16, w1 * 0.96, 0.32, { color: PALETTE.slate, label: 'A_1' });
-      lab.drawBlock(x2, y2 + 0.18, w2 * 0.96, 0.36, { color: PALETTE.slate, label: 'A_2' });
+      const compactHyd = lab.width < 520;
+      lab.drawBlock(x1, y1 + 0.16, w1 * 0.96, 0.32, { color: PALETTE.slate, label: compactHyd ? '' : 'A₁' });
+      lab.drawBlock(x2, y2 + 0.18, w2 * 0.96, 0.36, { color: PALETTE.slate, label: 'A₂' });
 
       // Car / heavy load resting on large piston
-      lab.drawCart(x2, y2 + 0.36, Math.min(2.6, w2 * 0.85), 0.72, { color: PALETTE.blue, label: 'Yük' });
+      lab.drawCart(x2, y2 + 0.36, Math.min(2.6, w2 * 0.85), 0.84, { style: 'road', color: PALETTE.blue, label: 'Yük' });
 
       // Force vectors ONLY (pressure P is scalar, NOT drawn as a force arrow!)
       const f1Len = clamp(0.8 + (state.f1 / 1000) * 1.1, 0.7, 1.9);
       const f2Len = clamp(1.1 + Math.log10(Math.max(1, gain)) * 1.1, 1.1, 2.5);
-      lab.drawVector(x1, y1 + 0.65 + f1Len, 0, -f1Len, { color: PALETTE.red, label: 'F_1' });
-      lab.drawVector(x2, y2 + 0.36, 0, f2Len, { color: PALETTE.emerald, label: 'F_2' });
+      lab.drawVector(x1, y1 + 0.65 + f1Len, 0, -f1Len, { color: PALETTE.red, label: compactHyd ? 'F₁ (A₁)' : 'F₁' });
+      lab.drawVector(x2, y2 + 0.36, 0, f2Len, { color: PALETTE.emerald, label: 'F₂' });
 
       // Interactive handle on small piston to push down / pull up h1
       lab.registerHandle('piston1', x1, y1 + 0.45, (wx, wy) => {
@@ -4070,7 +4321,7 @@ export const GRADE9_EXTRA_TYMM = [
           { label: 'Büyük Piston Çıkışı', value: fmt(h2 * 100, 2), unit: 'cm' },
           { label: 'Yapılan İş', value: fmt(work, 1), unit: 'J' }
         ],
-        headers: ['F_1 (N)', 'A_2/A_1', 'P (kPa)', 'F_2 (N)', 'W (J)'],
+        headers: ['F₁ (N)', 'A₂/A₁', 'P (kPa)', 'F₂ (N)', 'W (J)'],
         row: [fmt(state.f1, 0), fmt(gain, 1), fmt(P / 1000, 2), fmt(f2, 0), fmt(work, 1)],
         plot: {
           title: 'Çıkış Kuvveti – Piston Alanı',
@@ -4125,15 +4376,15 @@ export const GRADE9_EXTRA_TYMM = [
       { label: 'Yoğun Sıvı (1300)', values: { rhoL: 1300, depth: 0.8, blockH: 1.0, area: 0.6 } }
     ],
     probe: {
-      question: 'Tamamen su içinde bulunan bir dikdörtgen prizma daha derine itildiğinde F_üst, F_alt ve net kaldırma kuvveti F_k nasıl değişir?',
+      question: 'Tamamen su içinde bulunan bir dikdörtgen prizma daha derine itildiğinde F_üst, F_alt ve net kaldırma kuvveti Fₖ nasıl değişir?',
       options: [
         'Üçü de artar',
-        'F_üst ve F_alt artar, F_k değişmez',
-        'F_alt artar, F_üst ve F_k değişmez',
+        'F_üst ve F_alt artar, Fₖ değişmez',
+        'F_alt artar, F_üst ve Fₖ değişmez',
         'Üçü de değişmez'
       ],
       correct: 1,
-      explanation: 'Prizma daha derine indiğinde üst ve alt yüzeylerdeki sıvı basınçları eşit miktarda artar; dolayısıyla F_üst ve F_alt kuvvetleri büyür ancak aralarındaki fark olan net kaldırma kuvveti F_k sabit kalır.'
+      explanation: 'Prizma daha derine indiğinde üst ve alt yüzeylerdeki sıvı basınçları eşit miktarda artar; dolayısıyla F_üst ve F_alt kuvvetleri büyür ancak aralarındaki fark olan net kaldırma kuvveti Fₖ sabit kalır.'
     },
     init() {},
     update() {},
@@ -4151,102 +4402,167 @@ export const GRADE9_EXTRA_TYMM = [
       const fBot = rho * CONST.g * (h1 + H) * A;
       const fK = fBot - fTop; // = rho * g * A * H
 
-      // Laboratory bench & photorealistic borosilicate glass beaker
-      const surfY = 2.6;
-      const tankBotY = -2.8;
-      const tankH = 5.8;
+      // Laboratory bench & borosilicate glass beaker sized so all force vectors stay inside liquid
+      const surfY = 2.95;
+      const tankBotY = -3.05;
+      const tankH = 6.35;
+      const tankCX = -0.35;
+      const tankW = 8.1;
       const fluidHex = rho >= 1200 ? '#8b5cf6' : rho <= 850 ? '#eab308' : '#0ea5e9';
       lab.drawLabBench(tankBotY, -7.4, 7.4, { thickness: 0.42, ticks: true });
 
       // Contact shadow under tank
-      const tSh = lab.toScreen(0, tankBotY);
+      const tSh = lab.toScreen(tankCX, tankBotY);
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
       ctx.beginPath();
-      ctx.ellipse(tSh.x, tSh.y + 1, 4.3 * lab.scale, 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(tSh.x, tSh.y + 1, (tankW * 0.51) * lab.scale, 6, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      lab.drawGlassBeaker(0, tankBotY, 8.4, tankH, (surfY - tankBotY) / tankH, fluidHex);
+      lab.drawGlassBeaker(tankCX, tankBotY, tankW, tankH, (surfY - tankBotY) / tankH, fluidHex);
 
-      // Submerged prism (scaled so F_alt vector stays cleanly inside tank even at max depth/height)
-      const visScaleY = 0.95;
+      // Submerged prism (footprint width scales as √A; depth scale keeps top & bottom arrows strictly in fluid)
+      const visScaleY = 0.88;
       const blockTopY = surfY - h1 * visScaleY;
       const blockBotY = blockTopY - H * visScaleY;
-      const blockW = clamp(1.2 + A * 1.4, 1.3, 2.6);
+      const blockW = clamp(2.15 * Math.sqrt(A), 0.96, 2.2);
       const cy = (blockTopY + blockBotY) * 0.5;
-      lab.drawBlock(0, cy, blockW, H * visScaleY, { color: PALETTE.slate, label: 'Prizma' });
+      lab.drawBlock(tankCX, cy, blockW, H * visScaleY, { color: PALETTE.slate, label: 'Prizma' });
 
-      // Depth dimension brackets for h₁ and h₂ = h₁ + H inside tank
-      const pSurfL = lab.toScreen(-3.6, surfY);
-      const pTopL = lab.toScreen(-3.6, blockTopY);
-      const pBotL = lab.toScreen(-3.6, blockBotY);
+      // Translucent immersion tint over prism body
+      const pBTL = lab.toScreen(tankCX - blockW * 0.5, blockTopY);
+      const pBBR = lab.toScreen(tankCX + blockW * 0.5, blockBotY);
+      ctx.save();
+      ctx.fillStyle = `${fluidHex}34`;
+      ctx.fillRect(pBTL.x, pBTL.y, pBBR.x - pBTL.x, Math.max(0, pBBR.y - pBTL.y));
+      ctx.restore();
+
+      // Depth dimension brackets for h₁, H, and h₂ = h₁ + H inside tank
+      const dimX = tankCX - tankW * 0.5 + 0.88;
+      const pSurfL = lab.toScreen(dimX, surfY);
+      const pTopL = lab.toScreen(dimX, blockTopY);
+      const pBotL = lab.toScreen(dimX, blockBotY);
+      const pBlkEdgeX = lab.toScreen(tankCX - blockW * 0.5, blockTopY).x;
       ctx.save();
       ctx.strokeStyle = PALETTE.amber;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
       ctx.moveTo(pSurfL.x, pSurfL.y);
       ctx.lineTo(pBotL.x, pBotL.y);
-      ctx.moveTo(pTopL.x - 6, pTopL.y);
-      ctx.lineTo(lab.toScreen(-blockW * 0.5, blockTopY).x, pTopL.y);
-      ctx.moveTo(pBotL.x - 6, pBotL.y);
-      ctx.lineTo(lab.toScreen(-blockW * 0.5, blockBotY).x, pBotL.y);
+      ctx.moveTo(pSurfL.x - 5, pSurfL.y);
+      ctx.lineTo(pSurfL.x + 5, pSurfL.y);
+      ctx.moveTo(pTopL.x - 5, pTopL.y);
+      ctx.lineTo(pBlkEdgeX, pTopL.y);
+      ctx.moveTo(pBotL.x - 5, pBotL.y);
+      ctx.lineTo(pBlkEdgeX, pBotL.y);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
 
-      // Hydrostatic pressure intensity arrows along tank interior wall (growing with depth)
+      // Hydrostatic pressure intensity profile arrows along inner left wall (scaled with depth & ρ)
+      const rhoNorm = rho / 1600;
+      const wallX = tankCX - tankW * 0.5 + 0.08;
       ctx.save();
-      for (let dStep = 0.5; dStep <= 4.2; dStep += 0.9) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.52)';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.52)';
+      ctx.lineWidth = 1.6;
+      for (let dStep = 0.6; dStep <= 4.8; dStep += 0.9) {
         const yP = surfY - dStep;
         if (yP < tankBotY + 0.35) break;
-        const pLen = 0.25 + dStep * 0.22;
-        const pW1 = lab.toScreen(-4.1, yP);
-        const pW2 = lab.toScreen(-4.1 + pLen, yP);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-        ctx.lineWidth = 2;
+        const pLen = (0.12 + dStep * 0.12) * (0.45 + 0.55 * rhoNorm);
+        const pW1 = lab.toScreen(wallX, yP);
+        const pW2 = lab.toScreen(wallX + pLen, yP);
         ctx.beginPath();
         ctx.moveTo(pW1.x, pW1.y);
-        ctx.lineTo(pW2.x, pW2.y);
+        ctx.lineTo(pW2.x - 4, pW2.y);
         ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(pW2.x, pW2.y);
+        ctx.lineTo(pW2.x - 5, pW2.y - 2.8);
+        ctx.lineTo(pW2.x - 5, pW2.y + 2.8);
+        ctx.closePath();
+        ctx.fill();
       }
       ctx.restore();
 
-      // Force vectors proportional to forces — labels spaced clearly OUTSIDE prism block!
-      const kScale = 1.0 / 22000;
-      const vTopLen = clamp(fTop * kScale, 0.35, 1.25);
-      const vBotLen = clamp(fBot * kScale, 0.55, 1.55);
-      const vSideLen = clamp(((fTop + fBot) * 0.5) * kScale * 0.7, 0.35, 1.15);
-      const vFkLen = clamp(fK * kScale, 0.45, 1.65);
+      // Unified linear pressure-head scale (NO per-vector clamps):
+      // vBotLen - vTopLen === vFkLen exactly, vFkLen stays invariant with depth, arrows never exit fluid
+      const unitH = 0.66 * visScaleY * Math.pow((rho * A) / 1600, 0.32);
+      const vTopLen = h1 * unitH;
+      const vBotLen = (h1 + H) * unitH;
+      const vFkLen = H * unitH;
 
-      lab.drawVector(0, blockTopY + vTopLen, 0, -vTopLen, { color: PALETTE.red });
-      lab.queueLabel(`F_üst: ${fmt(fTop / 1000, 2)} kN`, 0, blockTopY + vTopLen + 0.32, { color: PALETTE.red });
+      if (lab.showVectors !== false) {
+        lab.drawVector(tankCX, blockTopY + vTopLen, 0, -vTopLen, { color: PALETTE.red, width: 2.9 });
+        lab.queueLabel(`F_üst: ${fmt(fTop / 1000, 2)} kN`, tankCX + 0.05, Math.min(surfY - 0.14, blockTopY + vTopLen + 0.24), { color: PALETTE.red });
 
-      lab.drawVector(0, blockBotY - vBotLen, 0, vBotLen, { color: PALETTE.emerald });
-      lab.queueLabel(`F_alt: ${fmt(fBot / 1000, 2)} kN`, 0, blockBotY - vBotLen - 0.34, { color: PALETTE.emerald });
+        lab.drawVector(tankCX, blockBotY - vBotLen, 0, vBotLen, { color: PALETTE.emerald, width: 2.9 });
+        lab.queueLabel(`F_alt: ${fmt(fBot / 1000, 2)} kN`, tankCX + 0.05, Math.max(tankBotY + 0.22, blockBotY - vBotLen - 0.26), { color: PALETTE.emerald });
 
-      // Symmetric cancelling side forces positioned clear of block body
-      lab.drawVector(-blockW * 0.5 - vSideLen, cy, vSideLen, 0, { color: PALETTE.blue });
-      lab.queueLabel('F_sol', -blockW * 0.5 - vSideLen - 0.55, cy, { color: PALETTE.blue });
-      lab.drawVector(blockW * 0.5 + vSideLen, cy, -vSideLen, 0, { color: PALETTE.blue });
-      lab.queueLabel('F_sağ', blockW * 0.5 + vSideLen + 0.55, cy, { color: PALETTE.blue });
+        // Three symmetric depth-graded lateral pressure arrow pairs demonstrating P = ρgh and ΣF_x = 0
+        const sideFracs = [0.18, 0.50, 0.82];
+        const maxSideLen = Math.max(0.45, (tankW * 0.5 - blockW * 0.5) - 1.15);
+        for (let si = 0; si < sideFracs.length; si++) {
+          const frac = sideFracs[si];
+          const hHere = h1 + H * frac;
+          const yHere = blockTopY - H * visScaleY * frac;
+          const sLen = Math.min(maxSideLen, hHere * unitH * 0.52);
+          lab.drawVector(tankCX - blockW * 0.5 - sLen, yHere, sLen, 0, { color: PALETTE.blue, width: si === 1 ? 2.4 : 1.7 });
+          lab.drawVector(tankCX + blockW * 0.5 + sLen, yHere, -sLen, 0, { color: PALETTE.blue, width: si === 1 ? 2.4 : 1.7 });
+        }
+        const midSideLen = Math.min(maxSideLen, (h1 + H * 0.5) * unitH * 0.52);
+        lab.queueLabel('F_sol', tankCX - blockW * 0.5 - midSideLen - 0.34, cy + 0.34, { color: PALETTE.blue, plain: true });
+        lab.queueLabel('F_sağ', tankCX + blockW * 0.5 + midSideLen + 0.34, cy + 0.34, { color: PALETTE.blue, plain: true });
 
-      // Resultant buoyancy force beside tank + clean telemetry dial gauge
-      lab.drawVector(5.2, cy - vFkLen * 0.5, 0, vFkLen, { color: PALETTE.amber, label: 'F_k' });
-      lab.drawAnalogGauge(5.85, 1.55, 0.96, fK / 1000, 25, 'Net', 'kN', PALETTE.amber, false);
+        // Visual proof panel beside tank (below gauge): F_alt − F_üst = Fₖ to exact same scale
+        const baseDiffY = -2.45;
+        const dxAlt = 4.65;
+        const dxUst = 5.45;
+        const dxNet = 6.25;
+        const diffScale = Math.min(1, 2.35 / Math.max(0.01, vBotLen));
+        const dBot = vBotLen * diffScale;
+        const dTop = vTopLen * diffScale;
+        const dNet = vFkLen * diffScale;
+        lab.drawVector(dxAlt, baseDiffY, 0, dBot, { color: PALETTE.emerald, width: 2.6, label: 'F_alt' });
+        lab.drawVector(dxUst, baseDiffY + dBot, 0, -dTop, { color: PALETTE.red, width: 2.6, label: 'F_üst' });
+        lab.drawVector(dxNet, baseDiffY, 0, dNet, { color: PALETTE.amber, width: 3.1, label: 'Fₖ' });
+        // Horizontal guide lines connecting base, net top, and F_alt tip
+        ctx.save();
+        ctx.strokeStyle = lab.isDark ? 'rgba(148,163,184,0.35)' : 'rgba(71,85,105,0.32)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        for (const gy of [baseDiffY, baseDiffY + dNet, baseDiffY + dBot]) {
+          const p1 = lab.toScreen(dxAlt - 0.25, gy);
+          const p2 = lab.toScreen(dxNet + 0.28, gy);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.restore();
+        lab.queueLabel('Fₖ = F_alt − F_üst', 5.45, baseDiffY - 0.34, { color: PALETTE.amber, plain: true });
+      }
 
-      // Direct drag handle on prism to vary depth h₁ directly on canvas
-      lab.registerHandle('prism_depth', 0, cy, (wx, wy) => {
+      // Analog net buoyancy gauge cleanly above the vector difference column (zero overlap)
+      lab.drawAnalogGauge(5.55, 2.02, 0.90, fK / 1000, 25, 'Net Fₖ', 'kN', PALETTE.amber, false);
+
+      // Direct drag handle on prism to vary depth h₁ 1-to-1 on canvas
+      lab.registerHandle('prism_depth', tankCX, cy, (wx, wy) => {
         const newTopY = wy + (H * visScaleY) * 0.5;
         const newH1 = (surfY - newTopY) / visScaleY;
         state.depth = clamp(Math.round(newH1 * 10) / 10, 0.2, 2.2);
         if (state.syncUI) state.syncUI();
       }, { color: PALETTE.amber, radius: 15 });
 
-      lab.queueLabel(`h₁: ${fmt(h1, 1)} m`, -3.35, (surfY + blockTopY) * 0.5, { color: PALETTE.amber });
-      lab.queueLabel('Yatay bileşke = 0', -4.9, cy - 1.28, { color: PALETTE.blue });
-      lab.queueLabel(`Kaldırma: ${fmt(fK / 1000, 2)} kN`, 0, 3.45, { color: PALETTE.amber });
+      const lblDimX = tankCX - tankW * 0.5 - 1.15;
+      lab.queueLabel(`h₁ = ${fmt(h1, 1)} m`, lblDimX, (surfY + blockTopY) * 0.5, { color: PALETTE.amber, plain: true });
+      lab.queueLabel(`H = ${fmt(H, 1)} m`, lblDimX, cy, { color: c.text, plain: true });
+      lab.queueLabel(`h₂ = ${fmt(h1 + H, 1)} m`, lblDimX, blockBotY - 0.22, { color: PALETTE.emerald, plain: true });
+      lab.queueLabel('F_sol = F_sağ  →  ΣF_x = 0', lblDimX - 0.15, -2.45, { color: PALETTE.blue, plain: true });
+      lab.queueLabel(`Net Kaldırma: ${fmt(fK / 1000, 2)} kN`, tankCX, 3.68, { color: PALETTE.amber });
     },
     measure(state) {
       const V = state.blockH * state.area;
@@ -4260,7 +4576,7 @@ export const GRADE9_EXTRA_TYMM = [
           { label: 'Kaldırma Kuvveti', value: fmt(fK / 1000, 2), unit: 'kN' },
           { label: 'Batan Hacim', value: fmt(V, 2), unit: 'm³' }
         ],
-        headers: ['h_1 (m)', 'F_üst (kN)', 'F_alt (kN)', 'F_k (kN)'],
+        headers: ['h₁ (m)', 'F_üst (kN)', 'F_alt (kN)', 'Fₖ (kN)'],
         row: [fmt(state.depth, 1), fmt(fTop / 1000, 2), fmt(fBot / 1000, 2), fmt(fK / 1000, 2)],
         plot: {
           title: 'Kaldırma Kuvveti – Yükseklik',
@@ -4320,12 +4636,12 @@ export const GRADE9_EXTRA_TYMM = [
     probe: {
       question: 'Başlangıç sıcaklıkları 20 °C olan 1 kg su (c = 4184 J/kg·K) ve 1 kg bakır (c = 385 J/kg·K) özdeş ısıtıcılarla eşit süre ısıtılıyor. Hangisi doğrudur?',
       options: [
+        'Bakır suya göre daha fazla ısı almıştır',
         'Suyun sıcaklığı daha fazla artar',
         'İkisinin de sıcaklığı aynı miktarda artar',
-        'Bakırın sıcaklık artışı suyun yaklaşık 11 katı olur',
-        'Bakır suya göre daha fazla ısı almıştır'
+        'Bakırın sıcaklık artışı suyun yaklaşık 11 katı olur'
       ],
-      correct: 2,
+      correct: 3,
       explanation: 'Özdeş ısıtıcılarla eşit süre ısıtılan iki madde eşit miktarda ısı alır. Eşit kütlede öz ısısı küçük olan maddenin sıcaklık artışı öz ısısıyla ters orantılı olarak daha büyük (~11 kat) olur.'
     },
     init(state) {
@@ -4394,6 +4710,29 @@ export const GRADE9_EXTRA_TYMM = [
         lab.queueLabel(`${fmt(scale.convert(temp), 1)} ${scale.unit}`, sampleX, base + 2.36, { color: sample.color });
       });
       lab.queueLabel(`${fmt(heat / 1000, 1)} kJ / numune`, 0, compact ? 0.08 : -3.05, { color: PALETTE.amber });
+
+      lab.registerScrubHandle(
+        'heater_power',
+        compact ? -2.3 : -3.65 * 1.5 - 0.54,
+        compact ? 0.95 : -1.9,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : state.power;
+          state.power = clamp(Math.round((base + dxPx * 4) / 50) * 50, 100, 1000);
+          state.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.amber, axis: 'x', hint: '⇄ Güç P (W)', getValue: () => state.power }
+      );
+      lab.registerScrubHandle(
+        'heat_time',
+        compact ? 2.3 : 3.65 * 1.5 - 0.54,
+        compact ? 0.95 : -1.9,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : state.timeS;
+          state.timeS = clamp(Math.round((base + dxPx * 0.7) / 5) * 5, 0, 150);
+          state.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'x', hint: '⇄ Süre t (s)', getValue: () => state.timeS }
+      );
     },
     measure(state) {
       const Q = state.power * state.timeS;
@@ -4462,12 +4801,12 @@ export const GRADE9_EXTRA_TYMM = [
     probe: {
       question: '1 atm basınçta 0 °C’deki buz tamamen eriyene kadar ısıtılırken aşağıdakilerden hangisi gerçekleşir?',
       options: [
-        'Sıcaklık artar, iç enerji sabit kalır',
-        'Sıcaklık sabit kalır, iç enerji artar',
         'Hem sıcaklık hem iç enerji sabit kalır',
-        'Buzun kütlesi artar'
+        'Buzun kütlesi artar',
+        'Sıcaklık artar, iç enerji sabit kalır',
+        'Sıcaklık sabit kalır, iç enerji artar'
       ],
-      correct: 1,
+      correct: 3,
       explanation: 'Erime sırasında sıcaklık 0 °C’de sabit kalır; ancak alınan erime ısısı kristal bağları kırmak için moleküller arası potansiyel enerjiye dönüşür, dolayısıyla iç enerji artar.'
     },
     init(state) {
@@ -4672,6 +5011,23 @@ export const GRADE9_EXTRA_TYMM = [
       lab.queueLabel(st.phase, bx, 2.7 + offsetY, { color: PALETTE.amber });
       lab.queueLabel(`${fmt(st.T, 1)} °C · ${fmt(st.heatKJ, 1)} kJ`, bx, compact ? -0.85 : -2.98,
         { color: c.text });
+
+      const curW = lab.toWorld(mapQ(st.heatKJ), mapT(st.T));
+      const q0W = lab.toWorld(mapQ(0), mapT(0));
+      const qMaxW = lab.toWorld(mapQ(st.Qmax || 2000), mapT(0));
+      const qSpanW = Math.max(0.2, qMaxW.x - q0W.x);
+      const qMaxVal = st.Qmax || 2000;
+      lab.registerHandle(
+        'phase_heat',
+        curW.x,
+        curW.y,
+        (wx) => {
+          const frac = (wx - q0W.x) / qSpanW;
+          state.qKJ = clamp(Math.round(frac * qMaxVal), 0, 5000);
+          state.syncUI?.();
+        },
+        { radius: 18, color: PALETTE.amber, hint: 'Aktarılan ısı Q (kJ)' }
+      );
     },
     measure(state) {
       const st = solveWaterPhase(state.mass, state.qKJ);
@@ -4759,13 +5115,13 @@ export const GRADE9_EXTRA_TYMM = [
     probe: {
       question: 'Isıca yalıtılmış bir kapta 80 °C’deki 1 kg demir blok (c = 450 J/kg·K), 20 °C’deki 1 kg su (c = 4184 J/kg·K) içine bırakılıyor. Denge sıcaklığı hangi aralıkta olur?',
       options: [
+        '80 °C’nin üzerinde',
         'Tam 50 °C',
         '50 °C ile 80 °C arasında (demire yakın)',
-        '20 °C ile 50 °C arasında (suya çok yakın)',
-        '80 °C’nin üzerinde'
+        '20 °C ile 50 °C arasında (suya çok yakın)'
       ],
-      correct: 2,
-      explanation: 'Suyun ısı sığası (m·c) demirin yaklaşık 9.3 katı olduğu için denge sıcaklığı suya çok yakın (~25.8 °C) olur.'
+      correct: 3,
+      explanation: 'Suyun ısı sığası (m·c) demirin yaklaşık 9,3 katı olduğu için denge sıcaklığı suya çok yakın (~25,8 °C) olur.'
     },
     init() {},
     onControlChange(state) {
@@ -4866,11 +5222,17 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.arc(pPlume.x, pPlume.y, rPlume * 0.72, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = '#ffffff';
+        const plumeTxt = `m₁ (${fmt(state.m1, 1)} kg)`;
         ctx.font = '700 11px "Inter", system-ui, sans-serif';
+        const plW = measureRichText(ctx, plumeTxt, 11, '700', '"Inter", system-ui, sans-serif').width + 10;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.beginPath();
+        ctx.roundRect(pPlume.x - plW * 0.5, pPlume.y - 8.5, plW, 17, 5);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`m₁ (${fmt(state.m1, 1)} kg)`, pPlume.x, pPlume.y);
+        drawRichCtxText(ctx, plumeTxt, pPlume.x, pPlume.y);
         ctx.restore();
       } else {
         // Metallic ingot scaled slightly by mass m1 with thermal glow aura
@@ -5037,15 +5399,38 @@ export const GRADE9_EXTRA_TYMM = [
       ctx.fillText(lab.width < 640 ? `${state.t2} °C` : `${state.t2} °C · ${fmt(C2 / 1000, 1)} kJ/K`, pBarL.x, pBarL.y - 14);
       ctx.textAlign = 'right';
       ctx.fillText(lab.width < 640 ? `${state.t1} °C` : `${state.t1} °C · ${fmt(C1 / 1000, 1)} kJ/K`, pBarR.x, pBarL.y - 14);
-      ctx.fillStyle = PALETTE.emerald;
+      ctx.fillStyle = lab.isDark ? '#34d399' : '#047857';
       ctx.textAlign = 'center';
-      ctx.fillText(`Denge T_d = ${fmt(Td, 1)} °C`, clamp(xTd, pBarL.x + 48, pBarR.x - 48), pBarL.y + 18);
+      drawRichCtxText(ctx, `Denge T_d = ${fmt(Td, 1)} °C`, clamp(xTd, pBarL.x + 48, pBarR.x - 48), pBarL.y + 18);
       ctx.restore();
 
       const statusText = dTNow < 0.8
         ? `Dengeye yakın · ${fmt(Td, 1)} °C`
         : `${matName1} → Soğuk su`;
       lab.queueLabel(statusText, 0, -3.22, { color: dTNow < 0.8 ? PALETTE.emerald : PALETTE.amber });
+
+      lab.registerHandle(
+        'hot_t1',
+        -5.85,
+        -2.15 + (state.t1 / 100) * 4.15,
+        (_wx, wy) => {
+          state.t1 = clamp(Math.round((((wy + 2.15) / 4.15) * 100) / 5) * 5, 50, 95);
+          state.t = 0;
+          state.syncUI?.();
+        },
+        { radius: 17, color: PALETTE.red, hint: 'T₁ (°C)' }
+      );
+      lab.registerHandle(
+        'cold_t2',
+        5.85,
+        -2.15 + (state.t2 / 100) * 4.15,
+        (_wx, wy) => {
+          state.t2 = clamp(Math.round((((wy + 2.15) / 4.15) * 100) / 5) * 5, 5, 40);
+          state.t = 0;
+          state.syncUI?.();
+        },
+        { radius: 17, color: PALETTE.blue, hint: 'T₂ (°C)' }
+      );
     },
     measure(state) {
       const { Td, t, tMax, temperature, curT1, curT2, qTransfer, C2 } = calorimeter(state);
@@ -5056,7 +5441,7 @@ export const GRADE9_EXTRA_TYMM = [
           { label: 'Sıcak Cisim', value: fmt(curT1, 1), unit: '°C' },
           { label: 'Soğuk Su', value: fmt(curT2, 1), unit: '°C' }
         ],
-        headers: ['Süre (s)', 'T_1 (°C)', 'T_2 (°C)', 'T_d (°C)', 'Q₁ (kJ)', 'Q₂ (kJ)'],
+        headers: ['Süre (s)', 'T₁ (°C)', 'T₂ (°C)', 'T_d (°C)', 'Q₁ (kJ)', 'Q₂ (kJ)'],
         row: [fmt(t, 2), fmt(curT1, 1), fmt(curT2, 1), fmt(Td, 1), fmt(-qTransfer / 1000, 2), fmt(C2 * (curT2 - state.t2) / 1000, 2)],
         plot: {
           title: 'Sıcaklık – Zaman (Isıl Denge)',
@@ -5138,8 +5523,8 @@ export const GRADE9_EXTRA_TYMM = [
     ],
     probe: {
       question: 'Güneş’ten gelen enerjinin uzay boşluğunu geçerek Dünya’yı ısıtması hangi ısı aktarım yoluyla gerçekleşir?',
-      options: ['İletim', 'Konveksiyon', 'Işıma (Radyasyon)', 'İletim ve Konveksiyon'],
-      correct: 2,
+      options: ['Işıma (Radyasyon)', 'İletim ve Konveksiyon', 'İletim', 'Konveksiyon'],
+      correct: 0,
       explanation: 'İletim ve konveksiyon maddesel ortam gerektirir; ışıma ise elektromanyetik dalgalarla boşlukta da yayılabilir.'
     },
     init() {},
@@ -5165,18 +5550,70 @@ export const GRADE9_EXTRA_TYMM = [
         const rodBottom = lab.toScreen(rodHalf, -0.58);
         const w = rodBottom.x - rodTop.x;
         const h = rodBottom.y - rodTop.y;
+        const kVal = Number(state.kMat ?? 401);
+        const matSpec = kVal >= 350
+          ? { name: 'Bakır', tag: 'İyi iletken', baseA: '#c2592c', baseB: '#b46940', baseC: '#9e5d3b', edge: '#7c2d12', sheen: 'rgba(255,216,184,0.34)', thermalSpan: 0.92, fluxScale: 1.0, alpha: 1.0, glass: false }
+          : kVal >= 180
+            ? { name: 'Alüminyum', tag: 'İletken', baseA: '#b8c4ce', baseB: '#9aaab8', baseC: '#7b8d9d', edge: '#475569', sheen: 'rgba(248,250,252,0.42)', thermalSpan: 0.76, fluxScale: 0.78, alpha: 1.0, glass: false }
+            : kVal >= 40
+              ? { name: 'Demir', tag: 'Orta iletken', baseA: '#7a828c', baseB: '#5e6773', baseC: '#47505c', edge: '#1e293b', sheen: 'rgba(226,232,240,0.22)', thermalSpan: 0.54, fluxScale: 0.50, alpha: 1.0, glass: false }
+              : { name: 'Cam', tag: 'Yalıtkan', baseA: '#a5f3fc', baseB: '#67e8f9', baseC: '#38bdf8', edge: '#0e7490', sheen: 'rgba(240,249,255,0.52)', thermalSpan: 0.24, fluxScale: 0.22, alpha: 0.46, glass: true };
+        const hotStrength = clamp(dT / 700, 0.18, 1.0);
         ctx.save();
-        const heat = ctx.createLinearGradient(rodTop.x, 0, rodBottom.x, 0);
-        heat.addColorStop(0, '#bb4d29');
-        heat.addColorStop(0.35, '#b97246');
-        heat.addColorStop(0.67, '#71868e');
-        heat.addColorStop(1, '#31597e');
-        ctx.fillStyle = heat;
-        ctx.strokeStyle = '#334755';
-        ctx.lineWidth = 1.1;
+        // Base material body
+        const baseGrad = ctx.createLinearGradient(0, rodTop.y, 0, rodBottom.y);
+        baseGrad.addColorStop(0, matSpec.baseA);
+        baseGrad.addColorStop(0.5, matSpec.baseB);
+        baseGrad.addColorStop(1, matSpec.baseC);
+        ctx.globalAlpha = matSpec.alpha;
+        ctx.fillStyle = baseGrad;
         ctx.beginPath();
         ctx.roundRect(rodTop.x, rodTop.y, w, h, 3);
         ctx.fill();
+
+        // Conductivity-dependent thermal diffusion tint overlay
+        ctx.globalAlpha = 1;
+        const heat = ctx.createLinearGradient(rodTop.x, 0, rodBottom.x, 0);
+        const s1 = clamp(matSpec.thermalSpan * 0.42, 0.08, 0.55);
+        const s2 = clamp(matSpec.thermalSpan * 0.85, 0.18, 0.88);
+        heat.addColorStop(0, `rgba(220, 56, 28, ${(0.82 * hotStrength).toFixed(2)})`);
+        heat.addColorStop(s1, `rgba(245, 130, 48, ${(0.56 * hotStrength * matSpec.thermalSpan).toFixed(2)})`);
+        heat.addColorStop(s2, `rgba(56, 132, 188, ${(0.34 * (1 - matSpec.thermalSpan * 0.35)).toFixed(2)})`);
+        heat.addColorStop(1, `rgba(29, 78, 137, ${matSpec.glass ? 0.28 : 0.62})`);
+        ctx.fillStyle = heat;
+        ctx.beginPath();
+        ctx.roundRect(rodTop.x, rodTop.y, w, h, 3);
+        ctx.fill();
+
+        // Top specular sheen & distinct glass diagonal reflections / iron grain
+        ctx.fillStyle = matSpec.sheen;
+        ctx.beginPath();
+        ctx.roundRect(rodTop.x + 2, rodTop.y + 3, Math.max(4, w - 4), Math.max(3, h * 0.2), 2);
+        ctx.fill();
+        if (matSpec.glass) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+          ctx.lineWidth = 1.6;
+          for (let gx = rodTop.x + 14; gx < rodBottom.x - 10; gx += 28) {
+            ctx.beginPath();
+            ctx.moveTo(gx, rodBottom.y - 4);
+            ctx.lineTo(gx + 10, rodTop.y + 4);
+            ctx.stroke();
+          }
+        } else if (kVal >= 40 && kVal < 180) {
+          ctx.strokeStyle = 'rgba(15,23,42,0.22)';
+          ctx.lineWidth = 1;
+          for (let gy = rodTop.y + 8; gy < rodBottom.y - 5; gy += 6) {
+            ctx.beginPath();
+            ctx.moveTo(rodTop.x + 4, gy);
+            ctx.lineTo(rodBottom.x - 4, gy);
+            ctx.stroke();
+          }
+        }
+
+        ctx.strokeStyle = matSpec.edge;
+        ctx.lineWidth = matSpec.glass ? 1.8 : 1.3;
+        ctx.beginPath();
+        ctx.roundRect(rodTop.x, rodTop.y, w, h, 3);
         ctx.stroke();
         ctx.restore();
 
@@ -5208,18 +5645,19 @@ export const GRADE9_EXTRA_TYMM = [
         }
 
         const count = 13;
+        const vibFreq = 8 + matSpec.fluxScale * 14;
         ctx.save();
-        ctx.strokeStyle = '#f4dfc4';
-        ctx.fillStyle = '#fff4df';
-        ctx.globalAlpha = 0.83;
+        ctx.fillStyle = matSpec.glass ? '#e0f2fe' : '#fff4df';
+        ctx.globalAlpha = matSpec.glass ? 0.62 : 0.85;
         for (let i = 0; i < count; i++) {
           const u = (i + 0.5) / count;
-          const amp = (1 - u * 0.75) * clamp(dT / 800, 0.15, 1.0) * 0.14;
-          const px = lerp(-rodHalf, rodHalf, u) + Math.sin(t * 18 + i * 1.3) * amp;
-          const py = 0.14 + Math.cos(t * 15 + i * 1.9) * amp;
+          const decay = Math.pow(1 - u * 0.82, matSpec.glass ? 2.6 : 0.75 + (1 - matSpec.thermalSpan));
+          const amp = decay * clamp(dT / 800, 0.15, 1.0) * (0.07 + 0.10 * matSpec.fluxScale);
+          const px = lerp(-rodHalf, rodHalf, u) + Math.sin(t * vibFreq + i * 1.3) * amp;
+          const py = 0.14 + Math.cos(t * (vibFreq * 0.84) + i * 1.9) * amp;
           const atom = lab.toScreen(px, py);
           ctx.beginPath();
-          ctx.arc(atom.x, atom.y, clamp(lab.scale * 0.062, 1.1, 3.8), 0, Math.PI * 2);
+          ctx.arc(atom.x, atom.y, clamp(lab.scale * (matSpec.glass ? 0.052 : 0.064), 1.2, 4.0), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
@@ -5233,10 +5671,14 @@ export const GRADE9_EXTRA_TYMM = [
           lab.drawCircuitTerminal(x, 0.87, '#5895a6');
           lab.queueLabel(`${fmt(value, 0)} K`, x, sensorY, { color: c.text, bold: true });
         }
-        for (const fraction of [0.20, 0.50, 0.80]) {
+        const arrowFracs = matSpec.fluxScale >= 0.75 ? [0.18, 0.40, 0.60, 0.82] : matSpec.fluxScale >= 0.45 ? [0.24, 0.50, 0.76] : [0.35, 0.65];
+        const arrowLen = 0.26 + 0.58 * matSpec.fluxScale * hotStrength;
+        const arrowColor = matSpec.glass ? PALETTE.cyan : PALETTE.amber;
+        for (const fraction of arrowFracs) {
           const x = lerp(-rodHalf, rodHalf, fraction);
-          lab.drawVector(x - 0.29, -1.24, 0.58, 0, { color: PALETTE.amber });
+          lab.drawVector(x - arrowLen * 0.5, -1.16, arrowLen, 0, { color: arrowColor });
         }
+        lab.queueLabel(`${matSpec.name} (k = ${fmt(kVal, 0)} W/m·K · ${matSpec.tag})`, 0, -1.78, { color: c.text, bold: true, size: 11.5 });
       } else if (mode === 1) {
         // Laboratory bench + Borosilicate glass convection beaker
         lab.drawLabBench(-2.48, -7.2, 7.2, { thickness: 0.27, material: 'steel' });
@@ -5347,6 +5789,33 @@ export const GRADE9_EXTRA_TYMM = [
         lab.queueLabel('Vakum', 1.85, 2.16, { color: PALETTE.cyan });
         lab.queueLabel(`Kaynak · ${state.tHot} K`, -1.4, -2.95, { color: c.text });
       }
+
+      const srcX = state.modeIdx === 0 ? -4.3 : (state.modeIdx === 1 ? 0 : -1.4);
+      const srcY = state.modeIdx === 1 ? -2.25 : 0.1;
+      lab.registerScrubHandle(
+        'source_temp',
+        srcX,
+        srcY,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : state.tHot;
+          state.tHot = clamp(Math.round((base - dyPx * 3.5) / 20) * 20, 340, 1100);
+          state.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.red, axis: 'y', hint: '↕ Sıcaklık T (K)', getValue: () => state.tHot }
+      );
+      if (Number(state.modeIdx) === 0) {
+        lab.registerScrubHandle(
+          'rod_length',
+          1.6,
+          0.1,
+          (dxPx, _dyPx, startVal) => {
+            const base = Number.isFinite(startVal) ? startVal : state.length;
+            state.length = clamp(Math.round((base + dxPx / 180) * 10) / 10, 0.2, 1.0);
+            state.syncUI?.();
+          },
+          { radius: 20, color: PALETTE.amber, axis: 'x', hint: '⇄ Çubuk boyu L', getValue: () => state.length }
+        );
+      }
     },
     measure(state) {
       const mode = clamp(Math.round(Number(state.modeIdx) || 0), 0, 2);
@@ -5364,7 +5833,7 @@ export const GRADE9_EXTRA_TYMM = [
           { label: 'Net Aktarım Gücü', value: fmt(powers[mode], 1), unit: 'W' },
           { label: 'Sıcaklık Farkı', value: fmt(delta, 0), unit: 'K' }
         ],
-        headers: ['Yol', 'T_s (K)', 'ΔT (K)', 'Net Aktarım Gücü (W)'],
+        headers: ['Yol', 'Tₛ (K)', 'ΔT (K)', 'Net Aktarım Gücü (W)'],
         row: [mechanism, fmt(state.tHot, 0), fmt(delta, 0), fmt(powers[mode], 1)],
         plot: {
           title: `${mechanism} Gücü – Sıcaklık`,

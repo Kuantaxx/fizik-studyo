@@ -4,8 +4,8 @@ import { ATOM_STRUCTURE_SIM } from './atomic_structure.js';
  * FİZ.12.4.1 (2B), FİZ.12.4.2 (2B), FİZ.12.4.3 (2B), FİZ.12.4.7 (3B)
  */
 import { CONST, clamp, fmt, wavelengthToColor } from '../../core/math.js';
-import { addInstrumentDisplay } from '../../core/rigs3d_helpers.js';
-import { PALETTE } from '../../core/canvas2d.js';
+import { addContactAO, addDialGauge, addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
+import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 
 const METALS = {
   Cs: { name: 'Sezyum (Cs)', W0: 2.14, color: '#eab308' },
@@ -142,12 +142,12 @@ export const GRADE12_MODERN = [
     probe: {
       question: 'Bir siyah cisim oyuk fırınının sıcaklığı 2500 K’den 6000 K’ye çıkarıldığında ışıma tayfında ne gözlenir?',
       options: [
-        'Tepe dalga boyu kızılötesine kayar ve toplam ışıma azalır.',
-        'Tepe dalga boyu kısalır ve toplam ışıma şiddeti artar.',
         'Klasik kuram morötesi bölgede sıfıra iner.',
-        'Yalnızca tek bir dalga boyunda kesikli çizgi yayınlanır.'
+        'Yalnızca tek bir dalga boyunda kesikli çizgi yayınlanır.',
+        'Tepe dalga boyu kızılötesine kayar ve toplam ışıma azalır.',
+        'Tepe dalga boyu kısalır ve toplam ışıma şiddeti artar.'
       ],
-      correct: 1,
+      correct: 3,
       explanation: 'Sıcaklık arttıkça siyah cismin yaydığı toplam enerji çok hızlı artar ve maksimum ışımanın dalga boyu kızılötesinden görünür/morötesi bölgeye doğru kısalır.'
     },
     init(state) {
@@ -448,7 +448,7 @@ export const GRADE12_MODERN = [
         ctx.fillStyle = '#67e8f9';
         ctx.font = '700 8.5px "JetBrains Mono", monospace';
         ctx.textAlign = xThr > gx0 + gw * 0.72 ? 'right' : 'left';
-        ctx.fillText(`λ₀=${Math.round(lambda0)} nm`, xThr + (xThr > gx0 + gw * 0.72 ? -5 : 5), gy0 - 6);
+        drawRichCtxText(ctx, `λ₀=${Math.round(lambda0)} nm`, xThr + (xThr > gx0 + gw * 0.72 ? -5 : 5), gy0 - 6);
       }
 
       // Axes & labels
@@ -673,14 +673,14 @@ export const GRADE12_MODERN = [
           const lineGap = Math.max(5.5, Math.min(7.5, ch * 0.21));
           const cmp = emits ? '>' : '<';
           ctx.font = lineFont;
-          ctx.fillText(`${targetMetalKey} · E_f=${fmt(peakPhotonEV, 2)} ${cmp} W₀=${fmt(targetMetal.W0, 2)} eV`, textX, midY - lineGap, maxTxtW);
-          ctx.fillText(emits ? `e⁻ sökülür (E_k=${fmt(ekPeak, 2)} eV)` : 'Tepe foton eşik altında', textX, midY + lineGap, maxTxtW);
+          drawRichCtxText(ctx, `${targetMetalKey} · E_f=${fmt(peakPhotonEV, 2)} ${cmp} W₀=${fmt(targetMetal.W0, 2)} eV`, textX, midY - lineGap, maxTxtW);
+          drawRichCtxText(ctx, emits ? `e⁻ sökülür (Eₖ=${fmt(ekPeak, 2)} eV)` : 'Tepe foton eşik altında', textX, midY + lineGap, maxTxtW);
         } else {
           ctx.font = '700 9.5px "JetBrains Mono", monospace';
           const headline = emits
-            ? `${targetMetalKey} · E_f=${fmt(peakPhotonEV, 2)} eV > W₀=${fmt(targetMetal.W0, 2)} eV · e⁻ sökülür (E_k=${fmt(ekPeak, 2)} eV)`
+            ? `${targetMetalKey} · E_f=${fmt(peakPhotonEV, 2)} eV > W₀=${fmt(targetMetal.W0, 2)} eV · e⁻ sökülür (Eₖ=${fmt(ekPeak, 2)} eV)`
             : `${targetMetalKey} · E_f=${fmt(peakPhotonEV, 2)} eV < W₀=${fmt(targetMetal.W0, 2)} eV · Tepe foton eşik altında`;
-          ctx.fillText(headline, textX, midY, maxTxtW);
+          drawRichCtxText(ctx, headline, textX, midY, maxTxtW);
         }
         ctx.restore();
       }
@@ -693,62 +693,149 @@ export const GRADE12_MODERN = [
       if (!THREE) return {};
       vp.setCamera([2.5, 2.5, 6.5], [0, 1.57, 0], 1.25);
       vp.makeStudioBench(5.2, 2.6, 0);
+      const ironMat = pbrMat(vp, 'castIron');
+      const darkMat = pbrMat(vp, 'darkSteel');
+      const steelMat = pbrMat(vp, 'steel');
+      const brassMat = pbrMat(vp, 'brass');
+      const copperMat = pbrMat(vp, 'copper');
+      const ceramicMat = pbrMat(vp, 'ceramic');
+      const addSolid = (geo, mat, x, y, z, cast = true) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        m.castShadow = cast;
+        m.receiveShadow = true;
+        vp.simRoot.add(m);
+        return m;
+      };
 
-      const stand = new THREE.Mesh(
-        vp.track(new THREE.BoxGeometry(2.4, 0.22, 1.9)),
-        vp.pbr ? vp.pbr('darkSteel') : vp.track(new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 }))
-      );
-      stand.position.set(-0.4, 0.11, 0);
-      stand.castShadow = true;
+      // Tiered cast-iron furnace plinth with leveling feet, flange bolts & front control console
+      const stand = addSolid(vp.track(new THREE.BoxGeometry(2.44, 0.19, 1.94)), ironMat, -0.4, 0.145, 0);
+      addSolid(vp.track(new THREE.BoxGeometry(2.14, 0.08, 1.68)), darkMat, -0.4, 0.28, 0);
+      addContactAO(vp, vp.simRoot, -0.4, 0.004, 0, 2.78, 2.26);
+      const footGeo = vp.track(new THREE.CylinderGeometry(0.11, 0.13, 0.06, 14));
+      const boltGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.035, 6));
+      for (const fx of [-1.46, 0.66]) {
+        for (const fz of [-0.82, 0.82]) {
+          addSolid(footGeo, brassMat, fx, 0.03, fz);
+          addSolid(boltGeo, steelMat, fx, 0.255, fz, false);
+        }
+      }
+      for (const cx of [-0.86, 0.06]) {
+        addSolid(vp.track(new THREE.BoxGeometry(0.24, 0.56, 1.48)), ironMat, cx, 0.56, 0);
+      }
+      addSolid(vp.track(new THREE.BoxGeometry(1.18, 0.16, 0.12)), darkMat, -0.4, 0.16, 0.98);
+      const knobGeo = vp.track(new THREE.CylinderGeometry(0.055, 0.062, 0.08, 16));
+      for (const kx of [-0.74, -0.42]) {
+        const kn = addSolid(knobGeo, brassMat, kx, 0.16, 1.05, false);
+        kn.rotation.x = Math.PI / 2;
+      }
+      const pwrLedMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.8, roughness: 0.2 }));
+      const pwrLed = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.028, 10, 8)), pwrLedMat);
+      pwrLed.position.set(-0.08, 0.16, 1.05);
+      vp.simRoot.add(pwrLed);
 
-      // Ceramic furnace housing + copper cooling rings + aperture flange
-      const casing = new THREE.Mesh(
-        vp.track(new THREE.CylinderGeometry(0.95, 0.95, 1.42, 40)),
-        vp.pbr ? vp.pbr('steel') : vp.track(new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.7 }))
-      );
+      // Insulated cavity furnace drum, rear refractory cap, power junction box & 5 copper cooling coils
+      const casing = addSolid(vp.track(new THREE.CylinderGeometry(0.95, 0.95, 1.46, 40)), steelMat, -0.4, 1.25, 0);
       casing.rotation.z = Math.PI / 2;
-      casing.position.set(-0.4, 1.25, 0);
-      casing.castShadow = true;
-
-      const copperMat = vp.pbr ? vp.pbr('copper') : casing.material;
-      [-0.85, -0.4, 0.05].forEach((cx) => {
-        const ring = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.97, 0.045, 10, 32)), copperMat);
+      const rearCap = addSolid(vp.track(new THREE.CylinderGeometry(0.86, 0.95, 0.14, 32)), darkMat, -1.19, 1.25, 0);
+      rearCap.rotation.z = Math.PI / 2;
+      addSolid(vp.track(new THREE.BoxGeometry(0.18, 0.44, 0.46)), ironMat, -1.32, 1.25, 0);
+      for (const lz of [-0.12, 0.12]) {
+        const ins = addSolid(vp.track(new THREE.CylinderGeometry(0.045, 0.052, 0.12, 12)), ceramicMat, -1.45, 1.25, lz);
+        ins.rotation.z = Math.PI / 2;
+        const lug = addSolid(vp.track(new THREE.CylinderGeometry(0.024, 0.024, 0.08, 10)), copperMat, -1.53, 1.25, lz);
+        lug.rotation.z = Math.PI / 2;
+      }
+      for (const cx of [-0.96, -0.68, -0.4, -0.12, 0.16]) {
+        const ring = addSolid(vp.track(new THREE.TorusGeometry(0.975, 0.042, 12, 36)), copperMat, cx, 1.25, 0);
         ring.rotation.y = Math.PI / 2;
-        ring.position.set(cx, 1.25, 0);
-        vp.simRoot.add(ring);
-      });
+      }
+      for (const mz of [-0.96, 0.96]) {
+        const pipe = addSolid(vp.track(new THREE.CylinderGeometry(0.034, 0.034, 1.32, 12)), brassMat, -0.4, 1.56, mz);
+        pipe.rotation.z = Math.PI / 2;
+      }
+      const topVentGeo = vp.track(new THREE.BoxGeometry(0.05, 0.12, 0.42));
+      for (const vx of [-0.82, -0.61, -0.19, 0.02]) {
+        addSolid(topVentGeo, darkMat, vx, 2.24, 0);
+      }
+      addSolid(vp.track(new THREE.CylinderGeometry(0.048, 0.064, 0.24, 14)), brassMat, -0.4, 2.29, 0);
 
-      const flange = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.46, 0.09, 12, 28)), vp.pbr ? vp.pbr('brass') : casing.material);
+      // Stepped front brass aperture flange, retaining studs & glowing blackbody core
+      const collar = addSolid(vp.track(new THREE.TorusGeometry(0.62, 0.06, 12, 32)), ceramicMat, 0.34, 1.25, 0);
+      collar.rotation.y = Math.PI / 2;
+      const flange = addSolid(vp.track(new THREE.TorusGeometry(0.46, 0.09, 14, 32)), brassMat, 0.38, 1.25, 0);
       flange.rotation.y = Math.PI / 2;
-      flange.position.set(0.38, 1.25, 0);
-
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const stBolt = addSolid(boltGeo, steelMat, 0.455, 1.25 + 0.47 * Math.sin(a), 0.47 * Math.cos(a), false);
+        stBolt.rotation.z = Math.PI / 2;
+      }
       const coreMat = vp.track(new THREE.MeshStandardMaterial({
         color: 0xff9933, emissive: 0xff6600, emissiveIntensity: 0.95, roughness: 0.15
       }));
       const core = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.42, 28, 20)), coreMat);
       core.scale.set(0.11, 1, 1);
-      core.position.set(0.33, 1.25, 0);
+      core.position.set(0.35, 1.25, 0);
+      vp.simRoot.add(core);
+      const heaterLed = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.032, 10, 8)), coreMat);
+      heaterLed.position.set(0.06, 0.16, 1.05);
+      vp.simRoot.add(heaterLed);
 
-      // Brass spectrometer collimator pointing at aperture
-      const specPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.06, 0.08, 1.15, 14)), vp.pbr ? vp.pbr('darkSteel') : casing.material);
-      specPost.position.set(1.65, 0.58, 0);
-      const specBarrel = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.14, 0.18, 0.9, 18)), vp.pbr ? vp.pbr('brass') : casing.material);
+      // Front-mounted analog pyrometer dial gauge
+      addSolid(vp.track(new THREE.BoxGeometry(0.14, 0.14, 0.22)), darkMat, -0.4, 1.08, 0.94);
+      const pyroGauge = addDialGauge(vp, vp.simRoot, -0.4, 1.08, 1.07, 0.25, 0);
+
+      // Precision brass collimator spectrometer & turret detector on right
+      addSolid(vp.track(new THREE.CylinderGeometry(0.42, 0.48, 0.11, 24)), ironMat, 1.65, 0.055, 0);
+      addContactAO(vp, vp.simRoot, 1.65, 0.004, 0, 1.16, 1.16);
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + Math.PI / 4;
+        addSolid(boltGeo, brassMat, 1.65 + 0.34 * Math.cos(a), 0.125, 0.34 * Math.sin(a), false);
+      }
+      const specPost = addSolid(vp.track(new THREE.CylinderGeometry(0.065, 0.085, 1.02, 16)), darkMat, 1.65, 0.60, 0);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.11, 0.115, 0.09, 16)), brassMat, 1.65, 0.76, 0);
+      addSolid(vp.track(new THREE.BoxGeometry(0.28, 0.12, 0.32)), ironMat, 1.65, 1.09, 0);
+      const specBarrel = addSolid(vp.track(new THREE.CylinderGeometry(0.14, 0.19, 0.86, 20)), brassMat, 1.56, 1.25, 0);
       specBarrel.rotation.z = Math.PI / 2;
-      specBarrel.position.set(1.55, 1.25, 0);
+      const slitRing = addSolid(vp.track(new THREE.TorusGeometry(0.185, 0.032, 10, 24)), ironMat, 1.13, 1.25, 0);
+      slitRing.rotation.y = Math.PI / 2;
+      const focusRing = addSolid(vp.track(new THREE.CylinderGeometry(0.20, 0.20, 0.11, 18)), darkMat, 1.46, 1.25, 0);
+      focusRing.rotation.z = Math.PI / 2;
+      addSolid(vp.track(new THREE.CylinderGeometry(0.27, 0.29, 0.34, 24)), ironMat, 2.04, 1.25, 0);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.23, 0.24, 0.06, 24)), brassMat, 2.04, 1.44, 0);
+      const detStub = addSolid(vp.track(new THREE.CylinderGeometry(0.085, 0.10, 0.24, 16)), copperMat, 2.34, 1.25, 0);
+      detStub.rotation.z = Math.PI / 2;
 
+      // Dual-layered glowing blackbody radiation beam cone
       const beamMat = vp.track(new THREE.MeshStandardMaterial({
-        color: 0xff9933, emissive: 0xff6600, emissiveIntensity: 0.85, transparent: true, opacity: 0.65
+        color: 0xff9933, emissive: 0xff6600, emissiveIntensity: 0.88, transparent: true, opacity: 0.62, depthWrite: false
       }));
-      const beam = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.06, 0.24, 0.85, 16)), beamMat);
+      const beam = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.06, 0.26, 0.78, 18)), beamMat);
       beam.rotation.z = Math.PI / 2;
-      beam.position.set(0.85, 1.25, 0);
+      beam.position.set(0.76, 1.25, 0);
+      const beamOuterMat = vp.track(new THREE.MeshStandardMaterial({
+        color: 0xff9933, emissive: 0xff6600, emissiveIntensity: 0.55, transparent: true, opacity: 0.22, depthWrite: false
+      }));
+      const beamOuter = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.14, 0.40, 0.76, 18)), beamOuterMat);
+      beamOuter.rotation.z = Math.PI / 2;
+      beamOuter.position.set(0.76, 1.25, 0);
+      vp.simRoot.add(beam, beamOuter);
 
-      vp.simRoot.add(stand, casing, flange, core, specPost, specBarrel, beam);
+      // Rear dual-post riser gantry supporting Planck spectrum display
+      for (const dx of [-0.62, 1.12]) {
+        addSolid(vp.track(new THREE.CylinderGeometry(0.036, 0.044, 2.36, 12)), steelMat, dx, 1.18, -0.96);
+        addSolid(vp.track(new THREE.CylinderGeometry(0.10, 0.12, 0.06, 14)), ironMat, dx, 0.03, -0.96);
+      }
+      addSolid(vp.track(new THREE.BoxGeometry(1.92, 0.06, 0.06)), darkMat, 0.25, 2.34, -0.96);
+      addSolid(vp.track(new THREE.BoxGeometry(0.06, 0.06, 0.96)), darkMat, 0.25, 2.34, -0.48);
 
       const display = addInstrumentDisplay(vp, vp.simRoot, [0.25, 2.96, 0], 2.75);
-      const ctx3D = { core, coreMat, beam, beamMat, display };
+      const ctx3D = { stand, casing, flange, specPost, specBarrel, core, coreMat, beam, beamMat, beamOuterMat, pyroNeedle: pyroGauge?.needle, display };
       this._ctx3D = ctx3D;
       return ctx3D;
+    const _simPtLight = new THREE.PointLight(0xa78bfa, 0.9, 10);
+    _simPtLight.position.set(1.8, 2.8, 2.4);
+    vp.simRoot.add(_simPtLight);
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D?.coreMat) return;
@@ -795,6 +882,14 @@ export const GRADE12_MODERN = [
         ctx3D.beamMat.color.setHex(colHex);
         ctx3D.beamMat.emissive.setHex(colHex);
       }
+      if (ctx3D.beamOuterMat) {
+        ctx3D.beamOuterMat.color.setHex(colHex);
+        ctx3D.beamOuterMat.emissive.setHex(colHex);
+      }
+      if (ctx3D.pyroNeedle) {
+        const frac = clamp((state.T - 1500) / 6500, 0, 1);
+        ctx3D.pyroNeedle.rotation.z = 2.0 - frac * 4.0;
+      }
     },
     render3D(vp, ctxOrState, maybeState) {
       const hasSecond = maybeState && typeof maybeState === 'object';
@@ -820,7 +915,7 @@ export const GRADE12_MODERN = [
             { label: 'Tepe Dalga Boyu', value: fmt(peakNm, 0), unit: 'nm' },
             { label: 'Tepe Foton Enerjisi', value: fmt(peakPhotonEV, 2), unit: 'eV' },
             { label: 'Bağlanma Enerjisi W₀', value: fmt(targetMetal.W0, 2), unit: 'eV' },
-            { label: 'Tepe Fotoelektron E_k', value: fmt(ekPeak, 2), unit: 'eV' },
+            { label: 'Tepe Fotoelektron Eₖ', value: fmt(ekPeak, 2), unit: 'eV' },
             { label: 'Fotoelektrik Durum', value: ekPeak > 0 ? 'Elektron Sökülür' : 'Eşik Altında', unit: '' }
           ]
         : [
@@ -837,7 +932,7 @@ export const GRADE12_MODERN = [
       return {
         metrics,
         headers: isPhoto
-          ? ['Sıcaklık (K)', 'Metal', 'λ_max (nm)', 'E_f (eV)', 'W₀ (eV)', 'E_k (eV)']
+          ? ['Sıcaklık (K)', 'Metal', 'λ_max (nm)', 'E_f (eV)', 'W₀ (eV)', 'Eₖ (eV)']
           : (detail
             ? ['Sıcaklık (K)', 'Tepe Dalga Boyu (nm)', 'Tayf Bölgesi', 'Tepe Foton Enerjisi (eV)', 'Işıma Akısı (kW/m²)']
             : ['Sıcaklık (K)', 'Tepe Dalga Boyu (nm)', 'Tayf Bölgesi']),
@@ -885,8 +980,8 @@ export const GRADE12_MODERN = [
       'Gözle: Katot metali, dalga boyu, ışık şiddeti ve üreteç gerilimini ayrı ayrı değiştirip fotoakımı ve kesme gerilimini kaydet.',
       'Açıkla: Elektronun maksimum kinetik enerjisinin neden frekansa (dalga boyuna), akımın ise şiddete bağlı olduğunu foton modeliyle açıkla.'
     ],
-    misconception: 'Işık şiddetini artırmanın sökülen elektronların kinetik enerjisini artıracağı sanılır; oysa E_k,max yalnızca foton frekansına (λ) ve metalin bağlanma enerjisine (W₀) bağlıdır.',
-    boundary: 'Tek renkli ışık ve düzgün elektrik alan kullanılır. Fotoelektronların başlangıç enerjileri 0 ile E_k,max arasında düzgün dağılır ve hareket elektrotlara dik kabul edilir. Fotoakım ölçeği şematiktir.',
+    misconception: 'Işık şiddetini artırmanın sökülen elektronların kinetik enerjisini artıracağı sanılır; oysa Eₖ,max yalnızca foton frekansına (λ) ve metalin bağlanma enerjisine (W₀) bağlıdır.',
+    boundary: 'Tek renkli ışık ve düzgün elektrik alan kullanılır. Fotoelektronların başlangıç enerjileri 0 ile Eₖ,max arasında düzgün dağılır ve hareket elektrotlara dik kabul edilir. Fotoakım ölçeği şematiktir.',
     legend: [
       { color: PALETTE.violet, label: 'Gelen Fotonlar' },
       { color: PALETTE.cyan, label: 'Fotoelektronlar' },
@@ -1208,7 +1303,7 @@ export const GRADE12_MODERN = [
       ctx.roundRect(batP.x - 42, batP.y - 18, 84, 36, 7);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = PALETTE.amber;
+      ctx.fillStyle = lab.isDark ? '#fbbf24' : '#92400e';
       ctx.font = '700 11px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1248,17 +1343,17 @@ export const GRADE12_MODERN = [
       return {
         metrics: [
           { label: 'Foton Enerjisi E_f', value: fmt(ePhoton, 2), unit: 'eV' },
-          { label: 'E_k,max', value: fmt(ekMax, 2), unit: 'eV' },
+          { label: 'Eₖ,max', value: fmt(ekMax, 2), unit: 'eV' },
           { label: 'Kesme Gerilimi', value: stopping, unit: ekMax > 0 ? 'V' : '' },
           { label: 'Eşik Dalga Boyu λ₀', value: fmt(lambda0, 0), unit: 'nm' },
           { label: 'Fotoakım I', value: fmt(currentMA, 2), unit: 'mA' }
         ],
-        headers: ['Metal', 'λ (nm)', 'E_foton (eV)', 'W₀ (eV)', 'E_k,max (eV)', 'V_kesme (V)', 'V_anot−katot (V)', 'I (mA)'],
+        headers: ['Metal', 'λ (nm)', 'E_foton (eV)', 'W₀ (eV)', 'Eₖ,max (eV)', 'V_kesme (V)', 'V_{anot−katot} (V)', 'I (mA)'],
         row: [metal.name, fmt(state.lambda, 0), fmt(ePhoton, 2), fmt(metal.W0, 2), fmt(ekMax, 2), stopping, fmt(state.voltage, 1), fmt(currentMA, 2)],
         plot: {
           title: 'Maksimum Kinetik Enerji',
           xLabel: 'Frekans (10¹⁴ Hz)',
-          yLabel: 'E_k (eV)',
+          yLabel: 'Eₖ (eV)',
           xMin: 4,
           xMax: 17,
           yMin: 0,
@@ -1323,12 +1418,12 @@ export const GRADE12_MODERN = [
     probe: {
       question: 'Otomatik fotoselli bir sokak aydınlatması gündüz kapalı kalıp hava karardığında kendiliğinden yanmaktadır. Bu sistemde ışık şiddeti eşik değerin altına düştüğünde ne olur?',
       options: [
-        'Sensör akımı artar ve lamba devresini keser.',
-        'Fotoelektrik akım azalır ve röle lambayı yakar.',
         'Sokak lambası doğrudan güneş ışığından elektrik üretmeye başlar.',
-        'Işık hızı azaldığı için lamba ısınarak yanar.'
+        'Işık hızı azaldığı için lamba ısınarak yanar.',
+        'Sensör akımı artar ve lamba devresini keser.',
+        'Fotoelektrik akım azalır ve röle lambayı yakar.'
       ],
-      correct: 1,
+      correct: 3,
       explanation: 'Ortam aydınlığı düştüğünde fotosel akımı azalır. Röle güç devresindeki kontağı kapatır ve lamba yanar.'
     },
     _computeApp(state) {

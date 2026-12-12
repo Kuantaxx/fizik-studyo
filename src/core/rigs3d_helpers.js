@@ -213,6 +213,10 @@ export function addContactAO(vp, root, x = 0, y = 0.004, z = 0, w = 0.8, d = 0.8
   const ao = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(w, d)), pbrMat(vp, 'contactAO'));
   ao.rotation.x = -Math.PI / 2;
   ao.position.set(x, y, z);
+  ao.castShadow = false;
+  ao.receiveShadow = false;
+  ao.renderOrder = 1;
+  ao.userData.isContactAO = true;
   root.add(ao);
   return ao;
 }
@@ -741,4 +745,223 @@ export function addInstrumentDisplay(vp, group, position, width, height = width 
 export function makeTrail3D(vp, maxPts = 120, colorHex = 0x38bdf8) {
   if (typeof vp?.makeTrail3D === 'function') return vp.makeTrail3D(maxPts, colorHex);
   return null;
+}
+
+/**
+ * Unified flagship 3D fastback touring sedan modeled after the city scene's
+ * ultra-detailed car (clearcoat metallic paint, tinted panoramic greenhouse,
+ * mirrors, grille, wheel arches, red calipers, rotating 6-spoke alloys, dual LED
+ * headlamps, and full-width LED taillight bar). All resources are tracked via vp.track().
+ *
+ * Native unit footprint rests flush on y = 0 (total length ≈ 1.58 before scaling).
+ * - forward: '+x' (default) -> rotate wheels via `w.rotation.z = -dist / wheelR`
+ * - forward: '+z'           -> rotate wheels via `w.rotation.x = +dist / wheelR`
+ */
+export function makeStandardCar3D(vp, bodyHex = 0x2563eb, opts = {}) {
+  const THREE = vp.THREE;
+  const forwardZ = opts.forward === '+z';
+  const s = (opts.length ?? 1.18) / 1.58;
+  const root = new THREE.Group();
+  const bodyRoot = new THREE.Group();
+  bodyRoot.scale.setScalar(s);
+  if (!forwardZ) bodyRoot.rotation.y = Math.PI / 2;
+  root.add(bodyRoot);
+
+  const track = (res) => (typeof vp.track === 'function' ? vp.track(res) : res);
+  const paintMat = track(
+    THREE.MeshPhysicalMaterial
+      ? new THREE.MeshPhysicalMaterial({
+          color: bodyHex,
+          roughness: 0.16,
+          metalness: 0.58,
+          clearcoat: 0.95,
+          clearcoatRoughness: 0.07
+        })
+      : new THREE.MeshStandardMaterial({
+          color: bodyHex,
+          roughness: 0.18,
+          metalness: 0.68
+        })
+  );
+  const glassMat = track(new THREE.MeshStandardMaterial({ color: 0x0b1522, roughness: 0.06, metalness: 0.88 }));
+  const tireMat = track(new THREE.MeshStandardMaterial({ color: 0x15181e, roughness: 0.86, metalness: 0.08 }));
+  const alloyMat = track(new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.20, metalness: 0.88 }));
+  const caliperMat = track(new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35, metalness: 0.45 }));
+  const chromeMat = track(new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.14, metalness: 0.92 }));
+  const plateMat = track(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42, metalness: 0.05 }));
+  const headlightMat = track(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: new THREE.Color(0xfff1c9),
+    emissiveIntensity: 1.6,
+    roughness: 0.12
+  }));
+  const taillightMat = track(new THREE.MeshStandardMaterial({
+    color: 0xef4444,
+    emissive: new THREE.Color(0xff1f1f),
+    emissiveIntensity: 1.55,
+    roughness: 0.18
+  }));
+
+  // Sculpted fastback extruded body (+Z forward in bodyRoot)
+  const profile = new THREE.Shape();
+  profile.moveTo(-0.74, 0.12);
+  profile.lineTo(0.75, 0.12);
+  profile.lineTo(0.79, 0.21);
+  profile.quadraticCurveTo(0.76, 0.33, 0.58, 0.36);
+  profile.lineTo(0.32, 0.38);
+  profile.lineTo(0.14, 0.56);
+  profile.lineTo(-0.34, 0.55);
+  profile.quadraticCurveTo(-0.56, 0.42, -0.73, 0.36);
+  profile.lineTo(-0.78, 0.24);
+  profile.closePath();
+
+  const bodyGeo = track(new THREE.ExtrudeGeometry(profile, {
+    depth: 0.62,
+    bevelEnabled: true,
+    bevelThickness: 0.045,
+    bevelSize: 0.03,
+    bevelSegments: 2
+  }));
+  bodyGeo.translate(0, 0, -0.31);
+  bodyGeo.rotateY(-Math.PI / 2);
+  const body = new THREE.Mesh(bodyGeo, paintMat);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  bodyRoot.add(body);
+
+  // Dark carbon lower skirts, splitter & diffuser
+  const skirt = new THREE.Mesh(track(new THREE.BoxGeometry(0.68, 0.055, 1.48)), tireMat);
+  skirt.position.set(0, 0.125, 0);
+  bodyRoot.add(skirt);
+
+  // Recessed tinted panoramic greenhouse cabin
+  const cabinProfile = new THREE.Shape();
+  cabinProfile.moveTo(0.30, 0.37);
+  cabinProfile.lineTo(0.13, 0.535);
+  cabinProfile.lineTo(-0.33, 0.53);
+  cabinProfile.lineTo(-0.54, 0.385);
+  cabinProfile.closePath();
+  const cabinGeo = track(new THREE.ExtrudeGeometry(cabinProfile, {
+    depth: 0.56,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.015,
+    bevelSegments: 2
+  }));
+  cabinGeo.translate(0, 0, -0.28);
+  cabinGeo.rotateY(-Math.PI / 2);
+  const greenhouse = new THREE.Mesh(cabinGeo, glassMat);
+  greenhouse.scale.set(1.06, 1.01, 0.99);
+  bodyRoot.add(greenhouse);
+
+  // Panoramic dark roof cap + shark-fin antenna
+  const roofGlass = new THREE.Mesh(track(new THREE.BoxGeometry(0.52, 0.02, 0.44)), glassMat);
+  roofGlass.position.set(0, 0.575, -0.10);
+  const fin = new THREE.Mesh(track(new THREE.BoxGeometry(0.025, 0.065, 0.11)), paintMat);
+  fin.position.set(0, 0.595, -0.28);
+  bodyRoot.add(roofGlass, fin);
+
+  // Painted side-view mirrors on dark stalks
+  const stalkGeo = track(new THREE.BoxGeometry(0.08, 0.024, 0.03));
+  const mirrorGeo = track(new THREE.BoxGeometry(0.09, 0.052, 0.064));
+  for (const sx of [-1, 1]) {
+    const stalk = new THREE.Mesh(stalkGeo, tireMat);
+    stalk.position.set(sx * 0.36, 0.38, 0.22);
+    const mirror = new THREE.Mesh(mirrorGeo, paintMat);
+    mirror.position.set(sx * 0.40, 0.39, 0.21);
+    bodyRoot.add(stalk, mirror);
+  }
+
+  // Front radiator grille with chrome surround + front & rear plates
+  const grille = new THREE.Mesh(track(new THREE.BoxGeometry(0.36, 0.09, 0.04)), tireMat);
+  grille.position.set(0, 0.22, 0.785);
+  const grilleTrim = new THREE.Mesh(track(new THREE.BoxGeometry(0.39, 0.11, 0.025)), chromeMat);
+  grilleTrim.position.set(0, 0.22, 0.778);
+  const plateGeo = track(new THREE.BoxGeometry(0.19, 0.05, 0.015));
+  const plateF = new THREE.Mesh(plateGeo, plateMat);
+  plateF.position.set(0, 0.16, 0.798);
+  const plateR = new THREE.Mesh(plateGeo, plateMat);
+  plateR.position.set(0, 0.21, -0.785);
+  bodyRoot.add(grille, grilleTrim, plateF, plateR);
+
+  // Dual LED headlights + signature full-width ruby LED taillight bar
+  const hlGeo = track(new THREE.BoxGeometry(0.15, 0.05, 0.04));
+  for (const sx of [-1, 1]) {
+    const hl = new THREE.Mesh(hlGeo, headlightMat);
+    hl.position.set(sx * 0.24, 0.285, 0.775);
+    bodyRoot.add(hl);
+  }
+  const tailBar = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, 0.048, 0.036)), taillightMat);
+  tailBar.position.set(0, 0.31, -0.775);
+  bodyRoot.add(tailBar);
+
+  // Chrome window beltline trim, door handles, wheel arches, red calipers & twin exhaust tips
+  const trimGeo = track(new THREE.BoxGeometry(0.02, 0.018, 0.92));
+  const handleGeo = track(new THREE.BoxGeometry(0.028, 0.016, 0.09));
+  const exhaustGeo = track(new THREE.CylinderGeometry(0.025, 0.025, 0.08, 10));
+  exhaustGeo.rotateX(Math.PI / 2);
+  const archGeo = track(new THREE.TorusGeometry(0.165, 0.026, 8, 14, Math.PI));
+  const caliperGeo = track(new THREE.BoxGeometry(0.05, 0.065, 0.045));
+
+  for (const sx of [-1, 1]) {
+    const trim = new THREE.Mesh(trimGeo, chromeMat);
+    trim.position.set(sx * 0.338, 0.37, -0.06);
+    const handle = new THREE.Mesh(handleGeo, chromeMat);
+    handle.position.set(sx * 0.345, 0.335, 0.06);
+    const exhaust = new THREE.Mesh(exhaustGeo, chromeMat);
+    exhaust.position.set(sx * 0.18, 0.145, -0.78);
+    bodyRoot.add(trim, handle, exhaust);
+    for (const wz of [0.46, -0.45]) {
+      const arch = new THREE.Mesh(archGeo, tireMat);
+      arch.rotation.y = Math.PI / 2;
+      arch.position.set(sx * 0.345, 0.165, wz);
+      const caliper = new THREE.Mesh(caliperGeo, caliperMat);
+      caliper.position.set(sx * 0.308, 0.165, wz - 0.04);
+      bodyRoot.add(arch, caliper);
+    }
+  }
+
+  // 4 rotating 6-spoke alloy wheels mounted directly in root so roll axis matches caller convention
+  const wheelR = 0.145 * s;
+  const tireW = 0.11 * s;
+  const tireGeo = track(new THREE.CylinderGeometry(wheelR, wheelR, tireW, 18));
+  const rimGeo = track(new THREE.CylinderGeometry(wheelR * 0.66, wheelR * 0.66, tireW * 1.06, 14));
+  const hubGeo = track(new THREE.CylinderGeometry(wheelR * 0.22, wheelR * 0.22, tireW * 1.14, 10));
+  const spokeGeo = track(forwardZ
+    ? new THREE.BoxGeometry(tireW * 1.09, wheelR * 1.18, wheelR * 0.15)
+    : new THREE.BoxGeometry(wheelR * 0.15, wheelR * 1.18, tireW * 1.09));
+  if (forwardZ) {
+    tireGeo.rotateZ(Math.PI / 2);
+    rimGeo.rotateZ(Math.PI / 2);
+    hubGeo.rotateZ(Math.PI / 2);
+  } else {
+    tireGeo.rotateX(Math.PI / 2);
+    rimGeo.rotateX(Math.PI / 2);
+    hubGeo.rotateX(Math.PI / 2);
+  }
+
+  const wheels = [];
+  for (const ax of [0.46 * s, -0.45 * s]) {
+    for (const lat of [-0.335 * s, 0.335 * s]) {
+      const wSpin = new THREE.Group();
+      wSpin.position.set(forwardZ ? lat : ax, wheelR, forwardZ ? ax : lat);
+      const tire = new THREE.Mesh(tireGeo, tireMat);
+      tire.castShadow = true;
+      wSpin.add(tire, new THREE.Mesh(rimGeo, alloyMat), new THREE.Mesh(hubGeo, chromeMat));
+      for (let sp = 0; sp < 3; sp++) {
+        const spoke = new THREE.Mesh(spokeGeo, chromeMat);
+        if (forwardZ) spoke.rotation.x = (sp / 3) * Math.PI;
+        else spoke.rotation.z = (sp / 3) * Math.PI;
+        wSpin.add(spoke);
+      }
+      root.add(wSpin);
+      wheels.push(wSpin);
+    }
+  }
+
+  if (opts.contactAO) {
+    addContactAO(vp, root, 0, 0.005, 0, forwardZ ? 0.92 * s : 1.78 * s, forwardZ ? 1.78 * s : 0.92 * s);
+  }
+
+  return { group: root, wheels, wheelR, paintMat, taillightMat };
 }

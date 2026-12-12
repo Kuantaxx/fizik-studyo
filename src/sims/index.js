@@ -17,9 +17,11 @@ export const REVISED_SIM_CODES = new Map([
   ['FİZ.10.1.4', 'FİZ.11.1.1'],
   ['FİZ.10.1.4-vakum', 'FİZ.11.1.1-vakum'],
   ['FİZ.10.1.5', 'FİZ.11.1.2'],
-  ['FİZ.10.1.5-düşey', 'FİZ.11.1.2-düşey'],
+  ['FİZ.10.1.5-düşey', 'FİZ.11.1.2-dusey'],
+  ['FİZ.11.1.2-düşey', 'FİZ.11.1.2-dusey'],
   ['FİZ.10.1.6', 'FİZ.11.1.3'],
-  ['FİZ.10.1.6-eğik', 'FİZ.11.1.3-eğik'],
+  ['FİZ.10.1.6-eğik', 'FİZ.11.1.3-egik'],
+  ['FİZ.11.1.3-eğik', 'FİZ.11.1.3-egik'],
   ['FİZ.10.1.7', 'FİZ.11.1.8'],
   ['FİZ.11.3.8-dispersiyon', 'FİZ.11.3.8'],
   ['FİZ.9.2.6-parkur', 'FİZ.9.2.6']
@@ -58,9 +60,9 @@ export const LEGACY_SIM_CODES = new Map([
   ['FİZ.11.1.6', 'FİZ.11.1.10'],
   ['FİZ.11.1.7', 'FİZ.11.1.10'],
   ['FİZ.11.1.8', 'FİZ.11.1.8'],
-  ['FİZ.10.1.7', 'FİZ.11.1.2-düşey'],
+  ['FİZ.10.1.7', 'FİZ.11.1.2-dusey'],
   ['FİZ.10.1.8', 'FİZ.11.1.1-vakum'],
-  ['FİZ.10.1.9', 'FİZ.11.1.3-eğik'],
+  ['FİZ.10.1.9', 'FİZ.11.1.3-egik'],
   ['FİZ.10.1.10', 'FİZ.11.1.8'],
   ['FİZ.10.3.1', 'FİZ.10.3.3'],
   ['FİZ.10.3.3', 'FİZ.10.3.4'],
@@ -108,6 +110,8 @@ export function curriculumCodes(sim) {
 }
 
 export function curriculumLabel(sim) {
+  if (sim.enrichmentOnly) return `${curriculumCode(sim)} · Derinleşme`;
+  if (sim.supportOnly) return `${curriculumCode(sim)} · Destekleme`;
   if (sim.supplementary) return 'Ek deney';
   const base = curriculumCodes(sim).join(' / ');
   if (sim.outcomeCode && sim.code.includes('-')) {
@@ -115,6 +119,27 @@ export function curriculumLabel(sim) {
     return `${base} (${suffix})`;
   }
   return base;
+}
+
+export function enrichmentBadgeText(sim, { compact = false } = {}) {
+  if (sim?.enrichmentOnly) {
+    if (sim.fenLisesi) return compact ? '★ Fen Lisesi' : '★ Fen Lisesi · Zenginleştirme';
+    return 'Zenginleştirme';
+  }
+  if (sim?.enrichment) {
+    return compact ? 'Derinleşme+' : 'Zenginleştirme içerir';
+  }
+  return '';
+}
+
+export function supportBadgeText(sim, { compact = false } = {}) {
+  if (sim?.supportOnly) {
+    return 'Destekleme';
+  }
+  if (sim?.support) {
+    return compact ? 'Destekleme+' : 'Destekleme içerir';
+  }
+  return '';
 }
 
 const TYMM_CLEAN_TITLES = {
@@ -131,9 +156,9 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.11.1.1': 'Serbest Düşme',
   'FİZ.11.1.1-vakum': 'Vakumda Serbest Düşme',
   'FİZ.11.1.2': 'Yer Çekimi İvmesi Ölçümü',
-  'FİZ.11.1.2-düşey': 'Düşey Atış',
+  'FİZ.11.1.2-dusey': 'Düşey Atış',
   'FİZ.11.1.3': 'Yatay Atış (İki Boyutta Sabit İvmeli Hareket)',
-  'FİZ.11.1.3-eğik': 'Eğik Atış',
+  'FİZ.11.1.3-egik': 'Eğik Atış',
   'FİZ.11.1.5-asansor': 'Asansörde Dinamometre',
   'FİZ.11.1.6': 'Statik ve Kinetik Sürtünme',
   'FİZ.11.1.7': 'Sürtünme ve Temas Alanı',
@@ -143,14 +168,14 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.11.2.8-paralel': 'Paralel Teller Arası Manyetik Kuvvet',
   'FİZ.11.2.11-ray': 'Manyetik Alanda Kayan Çubuk',
   'FİZ.11.2.13-iletim': 'Elektrik İletim Hattı ve Transformatör',
-  'FİZ.11.3.3': 'Küresel Aynalarda Özel Işınlar',
-  'FİZ.11.3.4': 'Küresel Aynalar ve Görüntü',
+  'FİZ.11.3.3': 'Küresel Aynalar: 4 Temel Özel Işın',
+  'FİZ.11.3.4': 'Küresel Aynalar: Odak Keşfi ve Görüntü',
   'FİZ.11.3.8': 'Prizmalarda Işın Yolu ve Renkler',
-  'FİZ.11.3.9': 'Mercekler ve Görüntü',
-  'FİZ.11.3.10': 'Merceklerde Görüntü ve Büyüteç',
+  'FİZ.11.3.9': 'Mercekler: Odak Keşfi ve Görüntü',
+  'FİZ.11.3.10': 'Mercekler: Görüntü Hesabı ve Büyüteç',
   'FİZ.11.3.10-goz': 'Göz Kusurları ve Mercekler',
-  'FİZ.12.2.1': 'Hooke Yasası ve Yay Sabiti',
-  'FİZ.12.2.2': 'Hooke Yasası ve Yay Kuvveti'
+  'FİZ.12.2.1': 'Hooke Yasası: Yay Sabiti Keşfi',
+  'FİZ.12.2.2': 'Hooke Yasası: Germe–Sıkıştırma ve Enerji'
 };
 
 function normalizeTymmMeta(sim) {

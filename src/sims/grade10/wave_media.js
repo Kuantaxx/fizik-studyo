@@ -70,6 +70,11 @@ export const WAVE_MEDIA_SIM = {
   ],
   misconception: 'Bütün dalgaların aynı ortamda aynı süratle yayıldığı düşünülür. Ses maddesel ortamda yayılır. Işık vakumda da yayılır ve bu deneydeki saydam malzemelerde vakumdakinden daha yavaştır.',
   boundary: 'Her yol 10 m ve homojendir. Hava yaklaşık 20 °C, su tatlı sudur. Cam borosilikat örneğidir. Dalga türü sabitken iki yol aynı zaman ölçeğiyle yavaşlatılır. Çizilen darbe genişliği şematiktir.',
+  legend: [
+    { color: PALETTE.blue, label: 'A Ortamı Darbesi' },
+    { color: PALETTE.amber, label: 'B Ortamı Darbesi' },
+    { color: PALETTE.emerald, label: 'Bitiş Çizgisi (10 m)' }
+  ],
   controls: [
     { id: 'signal', label: 'Sinyal', type: 'select', default: 'sound', options: [
       { value: 'sound', label: 'Ses darbesi' }, { value: 'light', label: 'Işık darbesi' }
@@ -271,6 +276,47 @@ export const WAVE_MEDIA_SIM = {
       lab.queueLabel(!lane.speed ? 'Yayılmaz' : hit ? `Ulaştı · ${fmt(DISTANCE / lane.speed * timeScale, 2)} ${timeUnit}` : 'Alıcı bekliyor',
         right - 0.95, y - 0.70, { color: hit ? PALETTE.emerald : colors.text });
     }
+    const mediaList = ['air', 'water', 'glass', 'vacuum'];
+    const sigList = ['sound', 'light'];
+    const aIdx = Math.max(0, mediaList.indexOf(state.mediumA));
+    const bIdx = Math.max(0, mediaList.indexOf(state.mediumB));
+    const sIdx = Math.max(0, sigList.indexOf(state.signal));
+    lab.registerScrubHandle(
+      'media_a',
+      -3.2,
+      1.4,
+      (dxPx, _dyPx, startVal) => {
+        const base = Number.isFinite(startVal) ? startVal : aIdx;
+        state.mediumA = mediaList[Math.max(0, Math.min(mediaList.length - 1, Math.round(base + dxPx / 48)))];
+        this?.onControlChange?.(state);
+        state.syncUI?.();
+      },
+      { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ A ortamı', getValue: () => aIdx }
+    );
+    lab.registerScrubHandle(
+      'media_b',
+      -3.2,
+      -1.4,
+      (dxPx, _dyPx, startVal) => {
+        const base = Number.isFinite(startVal) ? startVal : bIdx;
+        state.mediumB = mediaList[Math.max(0, Math.min(mediaList.length - 1, Math.round(base + dxPx / 48)))];
+        this?.onControlChange?.(state);
+        state.syncUI?.();
+      },
+      { radius: 22, color: PALETTE.amber, axis: 'x', hint: '⇄ B ortamı', getValue: () => bIdx }
+    );
+    lab.registerScrubHandle(
+      'media_sig',
+      0,
+      2.75,
+      (dxPx, _dyPx, startVal) => {
+        const base = Number.isFinite(startVal) ? startVal : sIdx;
+        state.signal = sigList[Math.max(0, Math.min(1, Math.round(base + dxPx / 48)))];
+        this?.onControlChange?.(state);
+        state.syncUI?.();
+      },
+      { radius: 20, color: PALETTE.emerald, axis: 'x', hint: '⇄ Ses / Işık', getValue: () => sIdx }
+    );
   },
   measure(state) {
     const { lanes, t, timeLimit, timeScale, timeUnit, speedScale, speedUnit } = compareMedia(state);

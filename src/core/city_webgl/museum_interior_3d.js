@@ -16,6 +16,7 @@ import {
   MUSEUM_DISCIPLINE_FILTERS,
   MUSEUM_INFLUENCE_LINKS,
   MUSEUM_TREASURE_QUESTS,
+  TUA_LINKED_SCIENTISTS,
   getScientistCategory
 } from './special_campuses.js';
 import { detectDevicePerfProfile } from './smartboard_and_touch.js';
@@ -666,7 +667,7 @@ function createMiniatureExhibit(THREE, sc, brassMat, accentMat, glassMat) {
   return g;
 }
 
-export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit }) {
+export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, onOpenTua }) {
   let openState = false;
   let webglReady = false;
   let animId = 0;
@@ -1119,6 +1120,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit })
         <p id="m3dSummary" class="m3d-summary"></p>
         <div id="m3dHighlight" class="m3d-highlight"></div>
         <div id="m3dInfluenceWrap" class="m3d-influence-wrap"></div>
+        <button type="button" id="btnMuseumOpenTua" class="m3d-tua-btn" hidden></button>
         <div class="m3d-card-actions">
           <button type="button" id="btnMuseumCardPrev" class="m3d-sub-btn">◀ Önceki</button>
           <button type="button" id="btnMuseumOpenSim" class="m3d-sim-btn">İlgili Deneyi Aç →</button>
@@ -1997,6 +1999,23 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit })
     } else {
       simBtn.textContent = '3B Şehre Dön';
       simBtn.onclick = () => close();
+    }
+
+    const tuaBtn = cardEl.querySelector('#btnMuseumOpenTua');
+    const tuaLink = TUA_LINKED_SCIENTISTS[sc.id];
+    if (tuaBtn) {
+      if (tuaLink && typeof onOpenTua === 'function') {
+        tuaBtn.textContent = tuaLink.label;
+        tuaBtn.hidden = false;
+        tuaBtn.onclick = () => {
+          stopAudio(true);
+          close(false);
+          onOpenTua(tuaLink.station);
+        };
+      } else {
+        tuaBtn.hidden = true;
+        tuaBtn.onclick = null;
+      }
     }
 
     cardEl.classList.add('open');

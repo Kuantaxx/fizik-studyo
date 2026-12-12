@@ -11,6 +11,9 @@ import { GRADE11_EXTRA_B } from './extra_tymm_b.js';
 import { GRADE11_PROJECTILES, TERMINAL_SPEED_SIM } from './projectiles.js';
 import { GRADE10_KINEMATICS } from '../grade10/kinematics.js';
 import { GRADE10_EXTRA_TYMM } from '../grade10/extra_tymm.js';
+import { GRADE11_ENRICHMENT_SIMS } from './enrichment_tymm.js';
+import { GRADE11_ENRICHMENT_EXTRA_SIMS } from './enrichment_tymm_extra.js';
+import { GRADE11_SUPPORT_SIMS } from './support_tymm.js';
 
 export { GRADE11_EXTRA_A, GRADE11_EXTRA_B };
 
@@ -43,5 +46,8 @@ export const GRADE11_SIMS = [
   ...GRADE11_EXTRA_B,
   ...GRADE11_EXTRA_SIMS
     .filter(sim => Object.hasOwn(TYMM_G11_EXTRA_OUTCOMES, sim.code))
-    .map(sim => ({ ...sim, outcomeCode: TYMM_G11_EXTRA_OUTCOMES[sim.code], supplementary: true }))
+    .map(sim => ({ ...sim, outcomeCode: TYMM_G11_EXTRA_OUTCOMES[sim.code], supplementary: true })),
+  ...GRADE11_ENRICHMENT_SIMS,
+  ...GRADE11_ENRICHMENT_EXTRA_SIMS,
+  ...GRADE11_SUPPORT_SIMS
 ];

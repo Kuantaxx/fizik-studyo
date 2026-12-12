@@ -4,6 +4,8 @@
  *  üzerinde kare kare nokta işaretleme, (t, x, y, v) tablosu, canlı y(t)/x(t) grafiği
  *  ve otomatik kuadratik/lineer regresyon (tahmini g ve v_x) + CSV dışa aktarma.
  */
+import { formatMathHTML } from './canvas2d.js';
+import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 const DEMO_FPS = 30;
 const DEMO_G = 9.81;
@@ -323,13 +325,17 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
 
   // Tracked points: { t, px, py } (px, py in stage coordinate space 720x420)
   let points = [];
+  let openerEl = null;
 
   function onKeyDown(ev) {
     if (!isOpen) return;
     if (ev.key === 'Escape') {
+      ev.preventDefault();
+      ev.stopPropagation();
       close();
       return;
     }
+    if (trapDialogTabKey(ev, modalEl)) return;
     const tag = (ev.target?.tagName || '').toUpperCase();
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (ev.code === 'Space') {
@@ -809,13 +815,13 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
     const gEl = modalEl.querySelector('#vtRegG');
     const vxEl = modalEl.querySelector('#vtRegVx');
     if (gEl) {
-      gEl.textContent = qReg
-        ? `${qReg.gEst.toFixed(2)} m/s² (R²=${qReg.r2.toFixed(3)})`
+      gEl.innerHTML = qReg
+        ? formatMathHTML(`${qReg.gEst.toFixed(2)} m/s² (R²=${qReg.r2.toFixed(3)})`)
         : '≥3 nokta gerekli';
     }
     if (vxEl) {
-      vxEl.textContent = lReg
-        ? `${lReg.slope.toFixed(2)} m/s (R²=${lReg.r2.toFixed(3)})`
+      vxEl.innerHTML = lReg
+        ? formatMathHTML(`${lReg.slope.toFixed(2)} m/s (R²=${lReg.r2.toFixed(3)})`)
         : '≥2 nokta gerekli';
     }
 
@@ -1070,10 +1076,12 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
 
   function open() {
     const root = ensureModal();
+    if (!isOpen) openerEl = captureFocusOpener();
     isOpen = true;
     root.style.display = 'flex';
     buildUI();
-    window.addEventListener('keydown', onKeyDown);
+    focusDialogInitial(root, root.querySelector('#btnCloseVideoTracker'));
+    window.addEventListener('keydown', onKeyDown, true);
     syncScrubberUI();
     updateDataPanel();
     renderStage();
@@ -1083,6 +1091,7 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
   }
 
   function close() {
+    const wasOpen = isOpen;
     isOpen = false;
     playing = false;
     fpsSampleToken += 1;
@@ -1091,8 +1100,10 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
     if (videoEl) {
       try { videoEl.pause(); } catch (_) {}
     }
-    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keydown', onKeyDown, true);
     if (modalEl) modalEl.style.display = 'none';
+    if (wasOpen) restoreFocusOpener(openerEl);
+    openerEl = null;
   }
 
   function destroy() {

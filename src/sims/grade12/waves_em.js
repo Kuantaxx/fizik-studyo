@@ -3,8 +3,8 @@
  * FİZ.12.3.1 (2B/3B), FİZ.12.3.4 (2B/3B), FİZ.12.3.5 (3B)
  */
 import { CONST, clamp, deg2rad, rad2deg, fmt, sci, wavelengthToColor, sincSquared, screenSinTheta } from '../../core/math.js';
-import { PALETTE } from '../../core/canvas2d.js';
-import { addBench, addInstrumentDisplay, addOpticalFringePlate, pbrMat } from '../../core/rigs3d_helpers.js';
+import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { addBench, addContactAO, addInstrumentDisplay, addOpticalFringePlate, pbrMat } from '../../core/rigs3d_helpers.js';
 
 function resolve3DRenderArgs(sim, vp, ctxOrState, maybeState, key) {
   const hasSecond = maybeState && typeof maybeState === 'object';
@@ -63,9 +63,9 @@ const SPECTRUM_BANDS = {
   radyo: {
     name: 'Radyo Dalgaları',
     lambdaM: 3.0,
-    lambdaStr: '3,0 m',
+    lambdaStr: '3.0 m',
     freqStr: '100 MHz',
-    energyStr: '4,14×10⁻⁷ eV',
+    energyStr: '4.14×10⁻⁷ eV',
     usage: 'Radyo, televizyon ve telsiz',
     visLambda: 4.4,
     colorHex: 0xef4444,
@@ -75,9 +75,9 @@ const SPECTRUM_BANDS = {
   mikrodalga: {
     name: 'Mikrodalga',
     lambdaM: 0.03,
-    lambdaStr: '3,0 cm',
+    lambdaStr: '3.0 cm',
     freqStr: '10 GHz',
-    energyStr: '4,14×10⁻⁵ eV',
+    energyStr: '4.14×10⁻⁵ eV',
     usage: 'Radar, uydu ve mikrodalga fırın',
     visLambda: 3.6,
     colorHex: 0xf97316,
@@ -89,7 +89,7 @@ const SPECTRUM_BANDS = {
     lambdaM: 1e-5,
     lambdaStr: '10 μm',
     freqStr: '30 THz',
-    energyStr: '0,124 eV',
+    energyStr: '0.124 eV',
     usage: 'Termal kamera ve uzaktan kumanda',
     visLambda: 3.0,
     colorHex: 0xdc2626,
@@ -101,7 +101,7 @@ const SPECTRUM_BANDS = {
     lambdaM: 5.5e-7,
     lambdaStr: '550 nm',
     freqStr: '545 THz',
-    energyStr: '2,25 eV',
+    energyStr: '2.25 eV',
     usage: 'İnsan görmesi ve optik fiber',
     visLambda: 2.4,
     colorHex: 0x22c55e,
@@ -113,7 +113,7 @@ const SPECTRUM_BANDS = {
     lambdaM: 2.5e-7,
     lambdaStr: '250 nm',
     freqStr: '1200 THz',
-    energyStr: '4,96 eV',
+    energyStr: '4.96 eV',
     usage: 'Sterilizasyon ve güneş ışını',
     visLambda: 1.9,
     colorHex: 0x8b5cf6,
@@ -123,9 +123,9 @@ const SPECTRUM_BANDS = {
   xisin: {
     name: 'X Işını',
     lambdaM: 1e-10,
-    lambdaStr: '0,10 nm',
-    freqStr: '3,0×10¹⁸ Hz',
-    energyStr: '12,4 keV',
+    lambdaStr: '0.10 nm',
+    freqStr: '3.0×10¹⁸ Hz',
+    energyStr: '12.4 keV',
     usage: 'Tıbbi röntgen ve güvenlik tarama',
     visLambda: 1.45,
     colorHex: 0x06b6d4,
@@ -135,9 +135,9 @@ const SPECTRUM_BANDS = {
   gama: {
     name: 'Gama Işını',
     lambdaM: 1e-12,
-    lambdaStr: '1,0 pm',
-    freqStr: '3,0×10²⁰ Hz',
-    energyStr: '1,24 MeV',
+    lambdaStr: '1.0 pm',
+    freqStr: '3.0×10²⁰ Hz',
+    energyStr: '1.24 MeV',
     usage: 'Radyoterapi ve nükleer tıp',
     visLambda: 1.15,
     colorHex: 0xec4899,
@@ -352,44 +352,152 @@ export const GRADE12_WAVES_EM = [
       vp.setCamera([1.2, 5.0, 6.4], [0, 0.35, 0]);
       vp.makeStudioBench(9.4, 5.0, -0.11);
 
-      const glassMat = vp.pbr ? vp.pbr('glass') : vp.track(new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.3 }));
-      const ironMat = vp.pbr ? vp.pbr('castIron') : vp.track(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }));
+      const glassMat = pbrMat(vp, 'glass');
+      const ironMat = pbrMat(vp, 'castIron');
+      const darkMat = pbrMat(vp, 'darkSteel');
+      const steelMat = pbrMat(vp, 'steel');
+      const brassMat = pbrMat(vp, 'brass');
+      const root = new THREE.Group();
+      vp.simRoot.add(root);
 
-      const tray = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.8, 0.20, 4.6)), ironMat);
+      // Grounded cast-iron diffraction ripple tank with deep abyssal floor bed & leveling feet
+      addContactAO(vp, root, 0, -0.105, 0, 9.16, 4.86);
+      const tray = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.86, 0.18, 4.66)), ironMat);
       tray.position.set(0, 0.0, 0);
+      tray.castShadow = true;
       tray.receiveShadow = true;
-      const wallF = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.8, 0.78, 0.08)), glassMat);
-      wallF.position.set(0, 0.45, 2.26);
-      const wallB = wallF.clone();
-      wallB.position.z = -2.26;
-      vp.simRoot.add(tray, wallF, wallB);
-
-      const jawMat = vp.pbr ? vp.pbr('brass') : vp.track(new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.35 }));
-      const jawTop = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.18, 0.75, 1.0)), jawMat);
-      const jawBot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.18, 0.75, 1.0)), jawMat);
-      vp.simRoot.add(jawTop, jawBot);
-
-      const paddle = new THREE.Mesh(
-        vp.track(new THREE.BoxGeometry(0.14, 0.72, 4.2)),
-        vp.pbr ? vp.pbr('steel') : vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 }))
+      const innerBed = new THREE.Mesh(
+        vp.track(new THREE.BoxGeometry(8.46, 0.03, 4.30)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x082032, roughness: 0.72, metalness: 0.12 }))
       );
-      paddle.position.set(-4.0, 0.5, 0);
-      vp.simRoot.add(paddle);
+      innerBed.position.set(0, 0.10, 0);
+      innerBed.receiveShadow = true;
+      const frontRuler = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.2, 0.018, 0.16)), pbrMat(vp, 'ruler'));
+      frontRuler.position.set(0, 0.095, 2.30);
+      const beach = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.24, 0.38, 4.24)), darkMat);
+      beach.position.set(4.14, 0.30, 0);
+      root.add(tray, innerBed, frontRuler, beach);
 
+      // 4 clear glass walls + dark-steel vertical corner posts, brass finial nuts & perimeter rim rails
+      const wallFBGeo = vp.track(new THREE.BoxGeometry(8.72, 0.76, 0.065));
+      const wallLRGeo = vp.track(new THREE.BoxGeometry(0.065, 0.76, 4.52));
+      const wallF = new THREE.Mesh(wallFBGeo, glassMat); wallF.position.set(0, 0.46, 2.26);
+      const wallB = new THREE.Mesh(wallFBGeo, glassMat); wallB.position.set(0, 0.46, -2.26);
+      const wallL = new THREE.Mesh(wallLRGeo, glassMat); wallL.position.set(-4.36, 0.46, 0);
+      const wallR = new THREE.Mesh(wallLRGeo, glassMat); wallR.position.set(4.36, 0.46, 0);
+      root.add(wallF, wallB, wallL, wallR);
+
+      const postGeo = vp.track(new THREE.BoxGeometry(0.16, 0.86, 0.16));
+      const nutGeo = vp.track(new THREE.CylinderGeometry(0.056, 0.056, 0.05, 6));
+      const footGeo = vp.track(new THREE.CylinderGeometry(0.14, 0.17, 0.04, 16));
+      for (const sx of [-4.38, 4.38]) {
+        for (const sz of [-2.28, 2.28]) {
+          const post = new THREE.Mesh(postGeo, darkMat);
+          post.position.set(sx, 0.48, sz);
+          post.castShadow = true;
+          post.receiveShadow = true;
+          const nut = new THREE.Mesh(nutGeo, brassMat);
+          nut.position.set(sx, 0.935, sz);
+          const foot = new THREE.Mesh(footGeo, brassMat);
+          foot.position.set(sx * 0.94, -0.09, sz * 0.92);
+          root.add(post, nut, foot);
+        }
+      }
+      const rimFBGeo = vp.track(new THREE.BoxGeometry(8.84, 0.055, 0.11));
+      const rimLRGeo = vp.track(new THREE.BoxGeometry(0.11, 0.055, 4.64));
+      for (const ry of [0.11, 0.865]) {
+        const rF = new THREE.Mesh(rimFBGeo, steelMat); rF.position.set(0, ry, 2.27);
+        const rB = new THREE.Mesh(rimFBGeo, steelMat); rB.position.set(0, ry, -2.27);
+        const rL = new THREE.Mesh(rimLRGeo, steelMat); rL.position.set(-4.37, ry, 0);
+        const rR = new THREE.Mesh(rimLRGeo, steelMat); rR.position.set(4.37, ry, 0);
+        rF.castShadow = true; rB.castShadow = true;
+        root.add(rF, rB, rL, rR);
+      }
+
+      // Adjustable slit-aperture overhead clamp bridge & micrometer brass knobs at x = -1.2
+      const barrierX = -1.2;
+      for (const sz of [-2.28, 2.28]) {
+        const clampPost = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.28, 0.24, 0.22)), darkMat);
+        clampPost.position.set(barrierX, 0.95, sz);
+        clampPost.castShadow = true;
+        const thumb = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.082, 0.082, 0.09, 16)), brassMat);
+        thumb.position.set(barrierX, 1.11, sz);
+        root.add(clampPost, thumb);
+      }
+      for (const gx of [-0.075, 0.075]) {
+        const rod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.024, 0.024, 4.68, 12)), steelMat);
+        rod.rotation.x = Math.PI / 2;
+        rod.position.set(barrierX + gx, 1.00, 0);
+        rod.castShadow = true;
+        root.add(rod);
+      }
+
+      const jawTop = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.18, 0.78, 1.0)), brassMat);
+      const jawBot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.18, 0.78, 1.0)), brassMat);
+      jawTop.castShadow = true; jawTop.receiveShadow = true;
+      jawBot.castShadow = true; jawBot.receiveShadow = true;
+      const saddleGeo = vp.track(new THREE.BoxGeometry(0.26, 0.12, 0.22));
+      const jawCapTop = new THREE.Mesh(saddleGeo, darkMat);
+      const jawCapBot = new THREE.Mesh(saddleGeo, darkMat);
+      const jawTipGeo = vp.track(new THREE.BoxGeometry(0.20, 0.80, 0.045));
+      const jawTipTop = new THREE.Mesh(jawTipGeo, steelMat);
+      const jawTipBot = new THREE.Mesh(jawTipGeo, steelMat);
+      root.add(jawTop, jawBot, jawCapTop, jawCapBot, jawTipTop, jawTipBot);
+
+      // Reciprocating motor-driven wave dipper paddle on left edge
+      const motorMount = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.32, 0.28, 1.05)), ironMat);
+      motorMount.position.set(-4.36, 0.96, 0);
+      motorMount.castShadow = true;
+      const motorCyl = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.17, 0.17, 0.44, 20)), darkMat);
+      motorCyl.rotation.z = Math.PI / 2;
+      motorCyl.position.set(-4.36, 1.16, 0);
+      motorCyl.castShadow = true;
+      const motorBand = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.175, 0.02, 10, 22)), brassMat);
+      motorBand.rotation.y = Math.PI / 2;
+      motorBand.position.set(-4.36, 1.16, 0);
+      const motorLed = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.038, 10, 10)), pbrMat(vp, 'glow', 0xf59e0b));
+      motorLed.position.set(-4.32, 1.05, 0.42);
+      const motorCam = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.11, 0.11, 0.045, 16)), brassMat);
+      motorCam.rotation.z = Math.PI / 2;
+      motorCam.position.set(-4.11, 1.16, 0);
+      root.add(motorMount, motorCyl, motorBand, motorLed, motorCam);
+
+      const paddle = new THREE.Group();
+      const paddleBlade = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.14, 0.72, 4.18)), steelMat);
+      paddleBlade.castShadow = true;
+      paddleBlade.receiveShadow = true;
+      const paddleCap = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.20, 0.08, 4.24)), brassMat);
+      paddleCap.position.y = 0.37;
+      paddle.add(paddleBlade, paddleCap);
+      for (const lz of [-1.45, 0, 1.45]) {
+        const arm = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.026, 0.026, 0.56, 10)), steelMat);
+        arm.rotation.z = Math.PI / 2;
+        arm.position.set(-0.28, 0.41, lz);
+        paddle.add(arm);
+      }
+      paddle.position.set(-3.9, 0.5, 0);
+      root.add(paddle);
+
+      // Smooth vertex-colored shaded undulating water surface (deep troughs -> glowing cyan crests)
       const nx = 64;
       const nz = 36;
       const waterGeo = vp.track(new THREE.PlaneGeometry(8.2, 4.2, nx, nz));
       waterGeo.rotateX(-Math.PI / 2);
+      waterGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(waterGeo.attributes.position.count * 3), 3));
       const waterMat = vp.track(new THREE.MeshStandardMaterial({
-        color: 0x0ea5e9, wireframe: true, transparent: true, opacity: 0.78
+        vertexColors: true, roughness: 0.18, metalness: 0.08, transparent: true, opacity: 0.90, side: THREE.DoubleSide
       }));
       const water = new THREE.Mesh(waterGeo, waterMat);
       water.position.set(0, 0.45, 0);
-      vp.simRoot.add(water);
+      water.receiveShadow = true;
+      root.add(water);
 
-      const ctx3D = { jawTop, jawBot, paddle, waterGeo };
+      const ctx3D = { jawTop, jawBot, jawCapTop, jawCapBot, jawTipTop, jawTipBot, motorCam, paddle, waterGeo };
       this._ctx3D = ctx3D;
       return ctx3D;
+    const _simPtLight = new THREE.PointLight(0xfb923c, 0.9, 10);
+    _simPtLight.position.set(1.8, 2.8, 2.4);
+    root.add(_simPtLight);
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D || !ctx3D.waterGeo) return;
@@ -399,16 +507,26 @@ export const GRADE12_WAVES_EM = [
       const barrierX = -1.2;
 
       ctx3D.jawTop.scale.z = jawLen;
-      ctx3D.jawTop.position.set(barrierX, 0.55, -(halfW + jawLen * 0.5));
+      ctx3D.jawTop.position.set(barrierX, 0.54, -(halfW + jawLen * 0.5));
       ctx3D.jawBot.scale.z = jawLen;
-      ctx3D.jawBot.position.set(barrierX, 0.55, (halfW + jawLen * 0.5));
+      ctx3D.jawBot.position.set(barrierX, 0.54, (halfW + jawLen * 0.5));
+      if (ctx3D.jawCapTop && ctx3D.jawCapBot) {
+        ctx3D.jawCapTop.position.set(barrierX, 0.98, -(halfW + jawLen * 0.5));
+        ctx3D.jawCapBot.position.set(barrierX, 0.98, (halfW + jawLen * 0.5));
+      }
+      if (ctx3D.jawTipTop && ctx3D.jawTipBot) {
+        ctx3D.jawTipTop.position.set(barrierX, 0.54, -halfW);
+        ctx3D.jawTipBot.position.set(barrierX, 0.54, halfW);
+      }
       ctx3D.paddle.position.x = -3.9 + Math.sin(state.wavePhase) * 0.08;
+      if (ctx3D.motorCam) ctx3D.motorCam.rotation.x = state.wavePhase;
 
       const effLambda = Number.isFinite(state.lambda)
         ? state.lambda
         : (state.v / Math.max(1e-4, state.freq));
       const k = (2 * Math.PI) / (effLambda * 0.72);
       const pos = ctx3D.waterGeo.attributes.position;
+      const col = ctx3D.waterGeo.attributes.color;
       const sources = [-0.75, -0.375, 0, 0.375, 0.75].map((s) => s * halfW);
 
       for (let i = 0; i < pos.count; i++) {
@@ -426,8 +544,19 @@ export const GRADE12_WAVES_EM = [
           y = 0.16 * (sum / sources.length);
         }
         pos.setY(i, y);
+        if (col) {
+          const u = clamp(y / 0.15, -1, 1);
+          if (u >= 0) {
+            col.setXYZ(i, 0.055 + 0.80 * u, 0.62 + 0.35 * u, 0.86 + 0.14 * u);
+          } else {
+            const t = -u;
+            col.setXYZ(i, 0.055 * (1 - 0.5 * t), 0.62 - 0.36 * t, 0.86 - 0.42 * t);
+          }
+        }
       }
       pos.needsUpdate = true;
+      if (col) col.needsUpdate = true;
+      ctx3D.waterGeo.computeVertexNormals();
     },
     render3D(vp, ctxOrState, maybeState) {
       const { ctx3D, state } = resolve3DRenderArgs(this, vp, ctxOrState, maybeState, 'waterGeo');
@@ -663,38 +792,96 @@ export const GRADE12_WAVES_EM = [
       if (!THREE) return {};
       vp.setCamera([-2.9, 4.1, 6.6], [0.15, 0.75, 0]);
       vp.makeStudioBench(8.8, 3.8, 0);
+      const ironMat = pbrMat(vp, 'castIron');
+      const darkMat = pbrMat(vp, 'darkSteel');
+      const steelMat = pbrMat(vp, 'steel');
+      const brassMat = pbrMat(vp, 'brass');
+      const copperMat = pbrMat(vp, 'copper');
+      const addSolid = (geo, mat, x, y, z, parent = vp.simRoot, cast = true) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        m.castShadow = cast;
+        m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      };
 
-      const rail = new THREE.Mesh(
-        vp.track(new THREE.BoxGeometry(7.8, 0.14, 3.2)),
-        vp.pbr ? vp.pbr('castIron') : vp.track(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 }))
-      );
-      rail.position.set(0.2, 0.07, 0);
-      vp.simRoot.add(rail);
-
-      // Anodized Laser Source Housing + Cooling Fins + Brass Aperture on left
-      const laserBody = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.18, 0.18, 0.95, 22)), vp.pbr ? vp.pbr('darkSteel') : rail.material);
-      laserBody.rotation.z = Math.PI / 2;
-      laserBody.position.set(-2.95, 0.72, 0);
-      const laserPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.07, 0.12, 0.6, 16)), vp.pbr ? vp.pbr('brass') : rail.material);
-      laserPost.position.set(-2.95, 0.36, 0);
-      const laserEmitMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.0 }));
-      const laserEmit = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.11, 14, 12)), laserEmitMat);
-      laserEmit.position.set(-2.45, 0.72, 0);
-      vp.simRoot.add(laserBody, laserPost, laserEmit);
-      const inputBeamMat=vp.track(new THREE.MeshBasicMaterial({color:0x22c55e}));
-      const inputBeam=new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.83,0.024,0.12)),inputBeamMat);
-      inputBeam.position.set(-2.05,0.72,0);
-      vp.simRoot.add(inputBeam);
-
-      const barMat = vp.pbr ? vp.pbr('brass') : vp.track(new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.5 }));
-      const barrierTop = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.10, 1.35, 1.5)), barMat);
-      const barrierBot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.10, 1.35, 1.5)), barMat);
-      vp.simRoot.add(barrierTop, barrierBot);
-      for(const z of [-0.78,0.78]) {
-        const foot=new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.45,0.09,0.48)),pbrMat(vp,'darkSteel'));
-        foot.position.set(-1.60,0.18,z);
-        vp.simRoot.add(foot);
+      // Cast-iron optical breadboard table, brass edge trims, twin translation rails & ruler
+      const rail = addSolid(vp.track(new THREE.BoxGeometry(7.84, 0.14, 3.22)), ironMat, 0.2, 0.07, 0);
+      addContactAO(vp, vp.simRoot, 0.2, 0.004, 0, 8.16, 3.52);
+      for (const ez of [-1.61, 1.61]) {
+        addSolid(vp.track(new THREE.BoxGeometry(7.88, 0.036, 0.05)), brassMat, 0.2, 0.135, ez, vp.simRoot, false);
       }
+      for (const rz of [-1.09, 1.09]) {
+        const gRail = addSolid(vp.track(new THREE.CylinderGeometry(0.032, 0.032, 7.64, 14)), steelMat, 0.2, 0.165, rz);
+        gRail.rotation.z = Math.PI / 2;
+      }
+      addSolid(vp.track(new THREE.BoxGeometry(7.35, 0.016, 0.14)), pbrMat(vp, 'ruler'), 0.2, 0.148, 1.44, vp.simRoot, false);
+      const boltGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.036, 6));
+      for (const bx of [-3.54, 3.94]) {
+        for (const bz of [-1.42, 1.42]) addSolid(boltGeo, steelMat, bx, 0.154, bz, vp.simRoot, false);
+      }
+
+      // Tunable laboratory laser source with cooling fins, collar mount & collimator nozzle
+      addSolid(vp.track(new THREE.BoxGeometry(0.76, 0.08, 0.64)), ironMat, -2.95, 0.18, 0);
+      addContactAO(vp, vp.simRoot, -2.95, 0.144, 0, 0.98, 0.84);
+      for (const lx of [-3.22, -2.68]) {
+        for (const lz of [-0.22, 0.22]) addSolid(boltGeo, brassMat, lx, 0.232, lz, vp.simRoot, false);
+      }
+      const laserPost = addSolid(vp.track(new THREE.CylinderGeometry(0.072, 0.105, 0.50, 16)), brassMat, -2.95, 0.44, 0);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.11, 0.115, 0.08, 16)), darkMat, -2.95, 0.45, 0);
+      const laserBody = addSolid(vp.track(new THREE.CylinderGeometry(0.18, 0.18, 0.96, 24)), darkMat, -2.95, 0.72, 0);
+      laserBody.rotation.z = Math.PI / 2;
+      const finGeo = vp.track(new THREE.TorusGeometry(0.205, 0.022, 8, 26));
+      for (const fx of [-3.26, -3.14, -3.02, -2.90, -2.78, -2.66]) {
+        const fin = addSolid(finGeo, steelMat, fx, 0.72, 0, vp.simRoot, false);
+        fin.rotation.y = Math.PI / 2;
+      }
+      const rearCap = addSolid(vp.track(new THREE.CylinderGeometry(0.16, 0.18, 0.10, 20)), ironMat, -3.47, 0.72, 0);
+      rearCap.rotation.z = Math.PI / 2;
+      const pwrLed = new THREE.Mesh(
+        vp.track(new THREE.SphereGeometry(0.028, 10, 8)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.85, roughness: 0.2 }))
+      );
+      pwrLed.position.set(-3.46, 0.79, 0.11);
+      vp.simRoot.add(pwrLed);
+      const nozzle = addSolid(vp.track(new THREE.CylinderGeometry(0.125, 0.165, 0.12, 20)), brassMat, -2.44, 0.72, 0);
+      nozzle.rotation.z = Math.PI / 2;
+      const laserEmitMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.0 }));
+      const laserEmit = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.095, 14, 12)), laserEmitMat);
+      laserEmit.position.set(-2.38, 0.72, 0);
+      vp.simRoot.add(laserEmit);
+      const inputBeamMat = vp.track(new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+      const inputBeam = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.83, 0.024, 0.10)), inputBeamMat);
+      inputBeam.position.set(-2.01, 0.72, 0);
+      const inputGlowMat = vp.track(new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.28, depthWrite: false }));
+      const inputGlow = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.82, 0.068, 0.18)), inputGlowMat);
+      inputGlow.position.set(-2.01, 0.72, 0);
+      vp.simRoot.add(inputBeam, inputGlow);
+
+      // Fixed micrometer portal gantry & twin sliding brass knife-edge slit barriers
+      const makeSlitJaw = (edgeSign) => {
+        const jaw = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.10, 1.35, 1.5)), brassMat);
+        jaw.castShadow = true;
+        jaw.receiveShadow = true;
+        addSolid(vp.track(new THREE.BoxGeometry(0.13, 1.36, 0.08)), steelMat, 0, 0, edgeSign * 0.73, jaw, false);
+        addSolid(vp.track(new THREE.BoxGeometry(0.15, 0.08, 1.48)), darkMat, 0, 0.65, 0, jaw, false);
+        vp.simRoot.add(jaw);
+        return jaw;
+      };
+      const barrierTop = makeSlitJaw(1);
+      const barrierBot = makeSlitJaw(-1);
+      for (const z of [-1.52, 1.52]) {
+        addSolid(vp.track(new THREE.BoxGeometry(0.46, 0.09, 0.34)), darkMat, -1.60, 0.185, z * 0.88);
+        addSolid(vp.track(new THREE.BoxGeometry(0.16, 1.48, 0.12)), darkMat, -1.60, 0.90, z);
+        addContactAO(vp, vp.simRoot, -1.60, 0.144, z * 0.88, 0.64, 0.52);
+      }
+      addSolid(vp.track(new THREE.BoxGeometry(0.18, 0.09, 3.22)), ironMat, -1.60, 1.66, 0);
+      // Differential micrometer adjuster drum mounted on front gantry cheek
+      const micro = addSolid(vp.track(new THREE.CylinderGeometry(0.068, 0.075, 0.34, 16)), copperMat, -1.60, 0.85, 1.72);
+      micro.rotation.x = Math.PI / 2;
+      const microKnob = addSolid(vp.track(new THREE.CylinderGeometry(0.088, 0.088, 0.14, 18)), brassMat, -1.60, 0.85, 1.92);
+      microKnob.rotation.x = Math.PI / 2;
 
       const nx = 44, nz = 36;
       const surfGeo = vp.track(new THREE.PlaneGeometry(4.2, 3.0, nx, nz));
@@ -706,32 +893,41 @@ export const GRADE12_WAVES_EM = [
       surf.position.set(0.6, 0.65, 0);
       vp.simRoot.add(surf);
 
+      // Framed sliding viewing screen carriage with rail rider shoes, gussets & readout risers
       const screen = new THREE.Group();
-      const back = new THREE.Mesh(
-        vp.track(new THREE.BoxGeometry(0.14, 1.65, 3.2)),
-        pbrMat(vp,'darkSteel')
-      );
-      back.castShadow=true;
-      screen.add(back);
-      for (const z of [-1.09,1.09]) {
-        const foot=new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.49,0.11,0.49)),pbrMat(vp,'darkSteel'));
-        foot.position.set(0,-0.79,z);
-        screen.add(foot);
+      addSolid(vp.track(new THREE.BoxGeometry(0.14, 1.65, 3.2)), darkMat, 0, 0, 0, screen);
+      for (const sy of [-0.82, 0.82]) addSolid(vp.track(new THREE.BoxGeometry(0.19, 0.055, 3.26)), brassMat, 0, sy, 0, screen, false);
+      for (const sz of [-1.61, 1.61]) addSolid(vp.track(new THREE.BoxGeometry(0.19, 1.70, 0.055)), ironMat, 0, 0, sz, screen, false);
+      const thumbGeo = vp.track(new THREE.CylinderGeometry(0.052, 0.052, 0.12, 14));
+      for (const z of [-1.09, 1.09]) {
+        addSolid(vp.track(new THREE.BoxGeometry(0.56, 0.13, 0.44)), ironMat, 0.04, -0.76, z, screen);
+        const tk = addSolid(thumbGeo, brassMat, 0.04, -0.75, z + Math.sign(z) * 0.26, screen, false);
+        tk.rotation.x = Math.PI / 2;
+        const gusset = addSolid(vp.track(new THREE.BoxGeometry(0.07, 0.68, 0.07)), darkMat, 0.22, -0.48, z, screen, false);
+        gusset.rotation.z = 0.52;
+        addContactAO(vp, screen, 0.04, -0.805, z, 0.78, 0.66);
       }
-      const fringes=addOpticalFringePlate(vp,screen,2.99,1.45);
-      fringes.front.position.x=-0.073;
+      for (const rz of [-0.58, 0.58]) {
+        addSolid(vp.track(new THREE.CylinderGeometry(0.026, 0.03, 0.24, 10)), steelMat, 0, 0.94, rz + 0.1, screen, false);
+      }
+      const fringes = addOpticalFringePlate(vp, screen, 2.99, 1.45);
+      fringes.front.position.x = -0.073;
       vp.simRoot.add(screen);
-      const readout=addInstrumentDisplay(vp,vp.simRoot,[2.0,2.05,0.1],2.0,0.47);
+      const readout = addInstrumentDisplay(vp, vp.simRoot, [2.0, 2.05, 0.1], 2.0, 0.47);
 
-      const ctx3D = { surf, surfGeo, surfMat, barrierTop, barrierBot, laserEmitMat,inputBeamMat,screen,fringes,readout };
+      const ctx3D = { rail, laserPost, laserBody, surf, surfGeo, surfMat, barrierTop, barrierBot, laserEmitMat, inputBeamMat, inputGlowMat, screen, fringes, readout };
       this._ctx3D = ctx3D;
       return ctx3D;
+    const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
+    _simPtLight.position.set(1.8, 2.8, 2.4);
+    scene.add(_simPtLight);
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D || !ctx3D.surfGeo) return;
       const waveCol = wavelengthToColor(state.lambda);
       ctx3D.surfMat.color.set(waveCol);
       ctx3D.inputBeamMat?.color.set(waveCol);
+      ctx3D.inputGlowMat?.color.set(waveCol);
       if (ctx3D.laserEmitMat) {
         ctx3D.laserEmitMat.color.set(waveCol);
         ctx3D.laserEmitMat.emissive.set(waveCol);
@@ -885,33 +1081,124 @@ export const GRADE12_WAVES_EM = [
       const xMin = -4.2;
       const xMax = 4.2;
 
-      addBench(vp,9.38,3.72,0);
-      const frameMat=pbrMat(vp,'darkSteel');
-      const paneMat=vp.track(new THREE.MeshStandardMaterial({color:0x153743,roughness:0.83}));
-      const part=(sizes,x,y,z,mat) => {
-        const mesh=new THREE.Mesh(vp.track(new THREE.BoxGeometry(...sizes)),mat);
-        mesh.position.set(x,y,z);
+      addBench(vp, 9.38, 3.72, 0);
+      const frameMat = pbrMat(vp, 'darkSteel');
+      const ironMat = pbrMat(vp, 'castIron');
+      const steelMat = pbrMat(vp, 'steel');
+      const brassMat = pbrMat(vp, 'brass');
+      const copperMat = pbrMat(vp, 'copper');
+      const ceramicMat = pbrMat(vp, 'ceramic');
+      const paneMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x153743, roughness: 0.83 }));
+      const addSolid = (geo, mat, x, y, z, cast = true) => {
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = cast;
+        mesh.receiveShadow = true;
         vp.simRoot.add(mesh);
+        return mesh;
       };
-      part([8.98,3.13,0.085],0,1.60,-1.63,paneMat);
-      for(const x of [-4.48,4.48]) {
-        part([0.105,3.26,0.16],x,1.65,-1.63,frameMat);
-        part([0.51,0.14,1.24],x,0.07,-1.22,frameMat);
+      const part = (sizes, x, y, z, mat) => addSolid(vp.track(new THREE.BoxGeometry(...sizes)), mat, x, y, z);
+
+      // Slate backdrop grid panel with outer brass trim, gusseted feet & riser stanchions
+      part([8.98, 3.13, 0.085], 0, 1.60, -1.63, paneMat);
+      const boltGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.04, 6));
+      for (const x of [-4.48, 4.48]) {
+        part([0.11, 3.26, 0.16], x, 1.65, -1.63, frameMat);
+        part([0.04, 3.24, 0.03], x * 0.99, 1.65, -1.545, brassMat);
+        part([0.52, 0.13, 1.24], x, 0.065, -1.22, ironMat);
+        const strut = part([0.07, 0.96, 0.07], x, 0.48, -1.26, frameMat);
+        strut.rotation.x = -0.68;
+        addContactAO(vp, vp.simRoot, x, 0.004, -1.22, 0.78, 1.48);
+        for (const bz of [-0.74, -1.64]) {
+          addSolid(boltGeo, brassMat, x, 0.145, bz, false);
+        }
+        for (const by of [0.22, 3.08]) {
+          const cb = addSolid(boltGeo, brassMat, x, by, -1.54, false);
+          cb.rotation.x = Math.PI / 2;
+        }
       }
-      for(const y of [0.08,3.21]) part([9.08,0.095,0.18],0,y,-1.63,frameMat);
-      const gridVertices=[];
-      for(let x=-4;x<=4;x++) gridVertices.push(x,0.18,-1.575,x,3.07,-1.575);
-      for(let y=0.31;y<3.07;y+=0.32) gridVertices.push(-4.38,y,-1.575,4.38,y,-1.575);
-      const gridGeometry=vp.track(new THREE.BufferGeometry());
-      gridGeometry.setAttribute('position',new THREE.Float32BufferAttribute(gridVertices,3));
-      vp.simRoot.add(new THREE.LineSegments(gridGeometry,vp.track(new THREE.LineBasicMaterial({color:0x466875,toneMapped:false}))));
-      const display=addInstrumentDisplay(vp,vp.simRoot,[0,3.92,-1.47],3.10,0.88);
+      for (const y of [0.08, 3.21]) {
+        part([9.08, 0.095, 0.18], 0, y, -1.63, frameMat);
+        part([8.94, 0.03, 0.03], 0, y + (y < 1 ? 0.05 : -0.05), -1.545, brassMat);
+      }
+      const gridVertices = [];
+      for (let x = -4; x <= 4; x++) gridVertices.push(x, 0.18, -1.575, x, 3.07, -1.575);
+      for (let y = 0.31; y < 3.07; y += 0.32) gridVertices.push(-4.38, y, -1.575, 4.38, y, -1.575);
+      const gridGeometry = vp.track(new THREE.BufferGeometry());
+      gridGeometry.setAttribute('position', new THREE.Float32BufferAttribute(gridVertices, 3));
+      vp.simRoot.add(new THREE.LineSegments(gridGeometry, vp.track(new THREE.LineBasicMaterial({ color: 0x466875, toneMapped: false }))));
+      for (const rx of [-1.02, 1.02]) {
+        addSolid(vp.track(new THREE.CylinderGeometry(0.042, 0.05, 0.42, 12)), steelMat, rx, 3.41, -1.56);
+        addSolid(vp.track(new THREE.CylinderGeometry(0.075, 0.08, 0.06, 14)), brassMat, rx, 3.28, -1.56);
+      }
+      part([2.45, 0.06, 0.07], 0, 3.56, -1.56, ironMat);
+      const display = addInstrumentDisplay(vp, vp.simRoot, [0, 3.92, -1.47], 3.10, 0.88);
+
+      // Left Hertzian RF dipole transmitter mast (offset rear support holding dipole at x = -4.40)
+      const bandMat = vp.track(new THREE.MeshStandardMaterial({
+        color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.15
+      }));
+      const txX = -4.38;
+      addSolid(vp.track(new THREE.CylinderGeometry(0.30, 0.34, 0.09, 24)), ironMat, txX, 0.045, 0);
+      addContactAO(vp, vp.simRoot, txX, 0.004, 0, 0.88, 0.88);
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + Math.PI / 4;
+        addSolid(boltGeo, brassMat, txX + 0.23 * Math.cos(a), 0.105, 0.23 * Math.sin(a), false);
+      }
+      addSolid(vp.track(new THREE.CylinderGeometry(0.055, 0.068, 1.62, 16)), frameMat, txX - 0.12, 0.86, -0.14);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.088, 0.092, 0.07, 16)), brassMat, txX - 0.12, 0.96, -0.14);
+      part([0.22, 0.08, 0.20], txX - 0.06, yCenter, -0.07, ceramicMat);
+      part([0.24, 0.32, 0.26], txX, yCenter, 0, frameMat);
+      const txRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.11, 0.022, 10, 24)), bandMat);
+      txRing.rotation.y = Math.PI / 2;
+      txRing.position.set(txX + 0.125, yCenter, 0);
+      vp.simRoot.add(txRing);
+      for (const dir of [-1, 1]) {
+        addSolid(vp.track(new THREE.CylinderGeometry(0.068, 0.068, 0.11, 16)), ceramicMat, txX, yCenter + dir * 0.21, 0);
+        addSolid(vp.track(new THREE.CylinderGeometry(0.026, 0.026, 1.06, 14)), steelMat, txX, yCenter + dir * 0.78, 0);
+        addSolid(vp.track(new THREE.SphereGeometry(0.062, 16, 12)), brassMat, txX, yCenter + dir * 1.32, 0);
+      }
+      const txCharge = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.068, 16, 12)), bandMat);
+      txCharge.position.set(txX, yCenter, 0);
+      vp.simRoot.add(txCharge);
+      const originCollar = addSolid(vp.track(new THREE.TorusGeometry(0.13, 0.018, 10, 24)), brassMat, xMin, yCenter, 0);
+      originCollar.rotation.y = Math.PI / 2;
+
+      // Right open-loop electromagnetic detector stanchion encircling arrowC cleanly
+      const rxX = 4.38;
+      addSolid(vp.track(new THREE.CylinderGeometry(0.28, 0.32, 0.09, 24)), ironMat, rxX, 0.045, 0);
+      addContactAO(vp, vp.simRoot, rxX, 0.004, 0, 0.84, 0.84);
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + Math.PI / 4;
+        addSolid(boltGeo, brassMat, rxX + 0.21 * Math.cos(a), 0.105, 0.21 * Math.sin(a), false);
+      }
+      addSolid(vp.track(new THREE.CylinderGeometry(0.05, 0.062, 0.98, 16)), steelMat, rxX, 0.56, 0);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.082, 0.086, 0.07, 16)), brassMat, rxX, 0.72, 0);
+      part([0.24, 0.20, 0.24], rxX, 1.09, 0, frameMat);
+      const rxLed = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.032, 12, 10)), bandMat);
+      rxLed.position.set(rxX, 1.11, 0.128);
+      vp.simRoot.add(rxLed);
+      const rxLoop = addSolid(vp.track(new THREE.TorusGeometry(0.45, 0.028, 12, 36)), copperMat, rxX, yCenter, 0);
+      rxLoop.rotation.y = Math.PI / 2;
+      addSolid(vp.track(new THREE.CylinderGeometry(0.042, 0.048, 0.09, 12)), brassMat, rxX, 1.21, 0);
+
+      // Front benchtop graduated wavelength scale rail
+      part([8.66, 0.055, 0.24], 0, 0.0275, 1.56, ironMat);
+      addSolid(vp.track(new THREE.BoxGeometry(8.48, 0.016, 0.14)), pbrMat(vp, 'ruler'), 0, 0.062, 1.56, false);
+      addContactAO(vp, vp.simRoot, 0, 0.004, 1.56, 8.88, 0.42);
+      const tickPinGeo = vp.track(new THREE.BoxGeometry(0.028, 0.05, 0.08));
+      for (let x = -4; x <= 4; x++) {
+        addSolid(tickPinGeo, x === 0 ? copperMat : brassMat, x, 0.08, 1.47, false);
+      }
+      for (const ex of [-4.29, 4.29]) {
+        part([0.12, 0.095, 0.28], ex, 0.0475, 1.56, brassMat);
+      }
 
       const axisGeo = vp.track(new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(xMin - 0.3, yCenter, 0),
+        new THREE.Vector3(xMin - 0.18, yCenter, 0),
         new THREE.Vector3(xMax + 0.5, yCenter, 0)
       ]));
-      const axisMat = vp.track(new THREE.LineBasicMaterial({ color: 0xc0d7e4, toneMapped:false }));
+      const axisMat = vp.track(new THREE.LineBasicMaterial({ color: 0xc0d7e4, toneMapped: false }));
       vp.simRoot.add(new THREE.Line(axisGeo, axisMat));
 
       const arrowC = vp.makeArrow3D(0x10b981, 0.048);
@@ -946,30 +1233,43 @@ export const GRADE12_WAVES_EM = [
       bLine.frustumCulled = false;
       vp.simRoot.add(eLine, bLine);
 
-      const sheets=[0xfd6f72,0x619fff].map(color=>{
-        const surface=vp.track(new THREE.BufferGeometry());
-        surface.setAttribute('position',new THREE.BufferAttribute(new Float32Array(curvePts*6),3));
-        const triangles=[];
-        for(let i=0;i<curvePts-1;i++) {
-          const k=2*i;
-          triangles.push(k,k+1,k+2,k+1,k+3,k+2);
+      const sheets = [0xfd6f72, 0x619fff].map(color => {
+        const surface = vp.track(new THREE.BufferGeometry());
+        surface.setAttribute('position', new THREE.BufferAttribute(new Float32Array(curvePts * 6), 3));
+        const triangles = [];
+        for (let i = 0; i < curvePts - 1; i++) {
+          const k = 2 * i;
+          triangles.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
         }
         surface.setIndex(triangles);
-        const m=vp.track(new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.25,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
-        const mesh=new THREE.Mesh(surface,m);
-        mesh.frustumCulled=false;
+        const m = vp.track(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+        const mesh = new THREE.Mesh(surface, m);
+        mesh.frustumCulled = false;
         vp.simRoot.add(mesh);
         return surface;
       });
-      return { yCenter, xMin, xMax, xs, arrowsE, arrowsB, eGeo, bGeo, curvePts, sheets, display };
+      const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      scene.add(_simPtLight);
+      return { yCenter, xMin, xMax, xs, arrowsE, arrowsB, eGeo, bGeo, curvePts, sheets, display, bandMat, txCharge };
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D || !ctx3D.arrowsE) return;
-      const { yCenter, xMin, xMax, xs, arrowsE, arrowsB, eGeo, bGeo, curvePts, sheets, display } = ctx3D;
+      const { yCenter, xMin, xMax, xs, arrowsE, arrowsB, eGeo, bGeo, curvePts, sheets, display, bandMat, txCharge } = ctx3D;
       const band = SPECTRUM_BANDS[state.spektrumBand] || SPECTRUM_BANDS.gorunur;
 
       const k = (2 * Math.PI) / band.visLambda;
       const amp = 1.38 * state.E0 / 120;
+
+      if (bandMat) {
+        const cVal = band.colorHex ?? band.color ?? '#38bdf8';
+        bandMat.color.set(cVal);
+        bandMat.emissive.set(cVal);
+      }
+      if (txCharge) {
+        const s0 = Math.sin(k * xMin - state.phase);
+        txCharge.position.y = yCenter + clamp(amp * s0 * 0.85, -1.12, 1.12);
+      }
 
       for (let i = 0; i < xs.length; i++) {
         const x = xs[i];
@@ -991,21 +1291,21 @@ export const GRADE12_WAVES_EM = [
         bArr[i * 3] = x;
         bArr[i * 3 + 1] = yCenter;
         bArr[i * 3 + 2] = val;
-        sheets?.[0].attributes.position.setXYZ(i*2,x,yCenter,0);
-        sheets?.[0].attributes.position.setXYZ(i*2+1,x,yCenter+val,0);
-        sheets?.[1].attributes.position.setXYZ(i*2,x,yCenter,0);
-        sheets?.[1].attributes.position.setXYZ(i*2+1,x,yCenter,val);
+        sheets?.[0].attributes.position.setXYZ(i * 2, x, yCenter, 0);
+        sheets?.[0].attributes.position.setXYZ(i * 2 + 1, x, yCenter + val, 0);
+        sheets?.[1].attributes.position.setXYZ(i * 2, x, yCenter, 0);
+        sheets?.[1].attributes.position.setXYZ(i * 2 + 1, x, yCenter, val);
       }
       eGeo.attributes.position.needsUpdate = true;
       bGeo.attributes.position.needsUpdate = true;
-      sheets?.forEach(sheet=>sheet.attributes.position.needsUpdate=true);
-      display?.paint(band.name, g=>{
-        g.font='650 39px system-ui';
-        g.fillStyle='#effbfa';
-        g.fillText(band.name,26,60);
-        g.font='500 35px system-ui';
-        g.fillStyle='#9de2e9';
-        g.fillText(`λ ${band.lambdaStr}  ·  ${band.freqStr}`,26,114,460);
+      sheets?.forEach(sheet => sheet.attributes.position.needsUpdate = true);
+      display?.paint(band.name, g => {
+        g.font = '650 39px system-ui';
+        g.fillStyle = '#effbfa';
+        g.fillText(band.name, 26, 60);
+        g.font = '500 35px system-ui';
+        g.fillStyle = '#9de2e9';
+        g.fillText(`λ ${band.lambdaStr}  ·  ${band.freqStr}`, 26, 114, 460);
       });
     },
     render2D(lab, state) {
@@ -1220,7 +1520,7 @@ export const GRADE12_WAVES_EM = [
       ctx.font = '700 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('E ⊥ B ⊥ c  •  c = 3×10⁸ m/s', chTL.x + 12 + 92, chTL.y + 22);
+      drawRichCtxText(ctx, 'E ⊥ B ⊥ c  •  c = 3×10⁸ m/s', chTL.x + 12 + 92, chTL.y + 22);
 
       // Bottom EM Spectrum Classification Ribbon (7 bands + frequency/energy gradient rail)
       const keys = Object.keys(SPECTRUM_BANDS);
@@ -1254,19 +1554,35 @@ export const GRADE12_WAVES_EM = [
           ctx.stroke();
         }
         ctx.globalAlpha = 1;
-        ctx.fillStyle = isSel ? '#ffffff' : (lab.isDark ? '#ffffff' : '#0f172a');
-        ctx.font = `${isSel ? '700' : '600'} 10px "Outfit", sans-serif`;
+        const isLightBand = isSel && b.key === 'gorunur';
+        const isNarrowSpec = lab.width < 520;
+        ctx.fillStyle = isLightBand ? '#052e16' : (isSel ? '#ffffff' : (lab.isDark ? '#ffffff' : '#0f172a'));
+        ctx.font = `${isSel ? '700' : '600'} ${isNarrowSpec ? '8.2' : '10'}px "Outfit", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(b.name.split(' ')[0], x0 + bw * 0.5, barL.y + bh * 0.36);
-        ctx.fillStyle = isSel ? '#fef08a' : (lab.isDark ? 'rgba(226, 232, 240, 0.78)' : '#334155');
-        ctx.font = '600 8.5px "JetBrains Mono", monospace';
-        ctx.fillText(b.freqStr, x0 + bw * 0.5, barL.y + bh * 0.72);
+        ctx.fillText(b.name.split(' ')[0], x0 + bw * 0.5, barL.y + bh * (isNarrowSpec && !isSel ? 0.5 : 0.36));
+        if (!isNarrowSpec || isSel) {
+          ctx.fillStyle = isLightBand ? '#052e16' : (isSel ? '#fef08a' : (lab.isDark ? 'rgba(226, 232, 240, 0.78)' : '#334155'));
+          ctx.font = `600 ${isNarrowSpec ? '7.2' : '8.5'}px "JetBrains Mono", monospace`;
+          drawRichCtxText(ctx, b.freqStr, x0 + bw * 0.5, barL.y + bh * 0.72);
+        }
       });
       ctx.restore();
 
       lab.drawVector(3.85, 2.32, 1.35, 0, { color: PALETTE.emerald, label: 'c (Yayılma)' });
       lab.queueLabel(`${band.name} • ${band.energyStr} • ${band.usage}`, 0, -1.25, { color: band.colorCss });
+
+      lab.registerHandle(
+        'em_amp',
+        -2.2,
+        baseY + amp,
+        (_wx, wy) => {
+          const frac = (wy - baseY - 0.46) / 0.96;
+          state.E0 = clamp(Math.round((frac * 120) / 5) * 5, 10, 120);
+          state.syncUI?.();
+        },
+        { radius: 17, color: PALETTE.cyan, hint: 'Genlik E₀' }
+      );
     },
     measure(state) {
       const band = SPECTRUM_BANDS[state.spektrumBand] || SPECTRUM_BANDS.gorunur;

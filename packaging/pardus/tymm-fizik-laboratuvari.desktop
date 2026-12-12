@@ -1,0 +1,27 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=TYMM Fizik Laboratuvarı
+GenericName=Etkileşimli Fizik Simülasyonları
+Comment=9-12. sınıf 148 etkileşimli fizik deneyi (çevrimdışı)
+Exec=/usr/bin/tymm-fizik-laboratuvari
+TryExec=/usr/bin/tymm-fizik-laboratuvari
+Icon=tymm-fizik-laboratuvari
+Terminal=false
+Categories=Education;Physics;Science;
+Keywords=fizik;tymm;laboratuvar;simülasyon;deney;meb;etap;pardus;
+StartupNotify=true
+StartupWMClass=tymm-fizik-laboratuvari
+Actions=Fullscreen;ShareLAN;SoftwareWebGL;
+
+[Desktop Action Fullscreen]
+Name=Tam Ekran (Akıllı Tahta)
+Exec=/usr/bin/tymm-fizik-laboratuvari --fullscreen
+
+[Desktop Action ShareLAN]
+Name=Sınıf Ağıyla Paylaş (LAN)
+Exec=/usr/bin/tymm-fizik-laboratuvari --lan
+
+[Desktop Action SoftwareWebGL]
+Name=Uyumlu 3B Kipi (Yazılımsal WebGL)
+Exec=/usr/bin/tymm-fizik-laboratuvari --software-webgl

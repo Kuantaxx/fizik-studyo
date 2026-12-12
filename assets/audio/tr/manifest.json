@@ -427,7 +427,7 @@
     "text": "Yer Çekimi İvmesi Ölçümü. Serbest düşen cismin fotokapılardan geçiş sürelerini ölçerek yer çekimi ivmesini (g) h - t^2 grafiğinin eğiminden deneysel olarak tayin eder. Dikey bir deney kulesine yerleştirilen 4 lazer fotokapı sensörüyle düşme mesafesi ile zamanın karesi arasındaki doğrusal ilişkiyi kanıtlamak. Deneyde şunu gözlemleyebilirsiniz: Kule yüksekliğini (H) ve yer çekimi ortamını (g) seçerek metal kürenin serbest düşüşünü izleyin."
   },
   {
-    "code": "FİZ.11.1.2-düşey",
+    "code": "FİZ.11.1.2-dusey",
     "title": "Düşey Atış",
     "slug": "fiz-11-1-2-dusey",
     "file": "fiz-11-1-2-dusey.mp3",
@@ -441,7 +441,7 @@
     "text": "Yatay Atış (İki Boyutta Sabit İvmeli Hareket). Yalnızca yer çekimi etkisindeki hareketi yatayda sabit hızlı ve düşeyde sabit ivmeli hareketin bileşimi olarak modeller. Aynı yükseklikten biri yatay ilk hızla harekete başlayan (A), diğeri serbest bırakılan (B) iki kürenin düşey konumlarını ve yere ulaşma zamanlarını karşılaştırın. Deneyde şunu gözlemleyebilirsiniz: İlk yatay hızı (v_0x) değiştirerek A küresinin menzilinin (R) arttığını, ancak B küresiyle yere çarpma anının değişmediğini gözlemleyin."
   },
   {
-    "code": "FİZ.11.1.3-eğik",
+    "code": "FİZ.11.1.3-egik",
     "title": "Eğik Atış",
     "slug": "fiz-11-1-3-egik",
     "file": "fiz-11-1-3-egik.mp3",

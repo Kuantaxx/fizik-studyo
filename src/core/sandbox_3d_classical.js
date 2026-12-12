@@ -159,8 +159,83 @@ function makeSpring(view, group) {
   selectionBox(view, group, 17, 31, 39, -8);
 }
 
-export function renderMechanics3D(view, state) {
+function orientSegment(view, mesh, start, end) {
+  const dx = end[0] - start[0], dy = end[1] - start[1], dz = end[2] - start[2];
+  const len = Math.hypot(dx, dy, dz);
+  mesh.visible = len > 1;
+  if (!mesh.visible) return;
+  mesh.position.set((start[0] + end[0]) * 0.5, (start[1] + end[1]) * 0.5, (start[2] + end[2]) * 0.5);
+  mesh.scale.set(1, len, 1);
+  mesh.quaternion.setFromUnitVectors(
+    new view.THREE.Vector3(0, 1, 0),
+    new view.THREE.Vector3(dx / len, dy / len, dz / len)
+  );
+}
+
+function makePulley(view, group, radius, dual) {
+  const { THREE } = view;
+  const steel = view.material(STEEL, .32, .84);
+  const dark = view.material(DARK_STEEL, .64, .52);
+  const brass = view.material(BRASS, .3, .8);
+  const ropeMat = view.material('#e6d2a2', .78, .08);
+  const r = Math.max(8, radius || 18);
+  if (dual) {
+    view.box(group, r * 2.4, 7, 36, dark, 0, r + 20, 0);
+    for (const sx of [-r * 0.85, r * 0.85]) screw(view, group, sx, r + 24, 10, 'up', 2.4);
+    for (const sz of [-11, 11]) view.box(group, 9, r + 20, 4, steel, 0, (r + 20) * 0.5, sz);
+    const disc = view.cylinder(group, r - 2.2, r - 2.2, 8, dark, 0, 0, 0);
+    disc.rotation.x = Math.PI / 2;
+    const groove = new THREE.Mesh(new THREE.TorusGeometry(r, 2.8, 12, 28), steel);
+    groove.castShadow = true;
+    group.add(groove);
+    const hub = view.cylinder(group, Math.max(4, r * 0.34), Math.max(4, r * 0.34), 14, brass, 0, 0, 0);
+    hub.rotation.x = Math.PI / 2;
+    const axle = view.cylinder(group, 2.4, 2.4, 28, steel, 0, 0, 0);
+    axle.rotation.x = Math.PI / 2;
+    const topArc = new THREE.Mesh(new THREE.TorusGeometry(r, 1.85, 8, 24, Math.PI), ropeMat);
+    group.add(topArc);
+    group.userData.cordA = view.cylinder(group, 1.75, 1.75, 1, ropeMat, -r, -20, 0);
+    group.userData.cordB = view.cylinder(group, 1.75, 1.75, 1, ropeMat, r, -20, 0);
+    group.userData.readout = view.label(group, '', 84, 14, 0, r + 33, 14, 'front');
+    selectionBox(view, group, r * 2 + 12, r * 2 + 30, 38, 8);
+  } else {
+    view.box(group, 46, 7, 34, dark, 0, 14, 0);
+    for (const sx of [-15, 15]) screw(view, group, sx, 18, 9, 'up', 2.2);
+    for (const sz of [-9, 9]) view.box(group, 10, 16, 4, steel, 0, 6, sz);
+    const pivot = view.cylinder(group, 5.5, 5.5, 22, brass, 0, 0, 0);
+    pivot.rotation.x = Math.PI / 2;
+    const pin = view.cylinder(group, 2.4, 2.4, 26, steel, 0, 0, 0);
+    pin.rotation.x = Math.PI / 2;
+    group.userData.cordA = view.cylinder(group, 1.65, 1.65, 1, ropeMat, 0, -40, 0);
+    group.userData.cordB = null;
+    group.userData.readout = view.label(group, '', 78, 14, 0, 27, 14, 'front');
+    selectionBox(view, group, 50, 32, 38, 6);
+  }
+}
+
+export function renderMechanics3D(view, state, data) {
   view.node('mechanics:track', group => makeRail(view, group));
+  for (const pulley of (state.pulleys || [])) {
+    const a = state.blocks.find(item => item.id === pulley.blockAId);
+    const b = pulley.blockBId != null ? state.blocks.find(item => item.id === pulley.blockBId) : null;
+    const dual = Boolean(pulley.blockBId != null);
+    const r = Math.max(8, pulley.radius || 18);
+    const group = equip(view, `mechanics:pulley:${pulley.id}:${Math.round(r)}:${dual ? 2 : 1}`, pulley,
+      node => makePulley(view, node, r, dual), pulley.id === state.selectedId);
+    if (dual) {
+      if (a) orientSegment(view, group.userData.cordA, [-r, 0, 0], [a.x - pulley.x, pulley.y - (a.y - (a.size || 36) * 0.45), 0]);
+      else group.userData.cordA.visible = false;
+      if (b && group.userData.cordB) orientSegment(view, group.userData.cordB, [r, 0, 0], [b.x - pulley.x, pulley.y - (b.y - (b.size || 36) * 0.45), 0]);
+      else if (group.userData.cordB) group.userData.cordB.visible = false;
+      const lenM = (pulley.ropeLen || 240) / 40;
+      view.text(group.userData.readout, `Atwood · ${lenM.toFixed(1)} m`);
+    } else {
+      if (a) orientSegment(view, group.userData.cordA, [0, 0, 0], [a.x - pulley.x, pulley.y - a.y, 0]);
+      else group.userData.cordA.visible = false;
+      const lenPx = pulley.ropeLen || (a ? Math.hypot(a.x - pulley.x, a.y - pulley.y) : 160);
+      view.text(group.userData.readout, `Sarkaç · ${(lenPx / 40).toFixed(1)} m`);
+    }
+  }
   for (const ramp of state.ramps) {
     const {x, y, width, angle, mu, id} = ramp;
     const height = width * Math.tan(radians(angle));
@@ -184,6 +259,13 @@ export function renderMechanics3D(view, state) {
     const group = equip(view, `mechanics:block:${block.id}:${block.color}`, block,
       node => makeCart(view, node, block.color), state.selectedId === block.id);
     group.scale.setScalar(block.size / 40);
+    const tilt = data?.blockAngle?.(block) ?? 0;
+    group.rotation.z = -tilt;
+    if (tilt > 0) {
+      const lift = Math.min(1, tilt / 0.12) * 3.4;
+      group.position.x += Math.sin(tilt) * lift;
+      group.position.y += Math.cos(tilt) * lift;
+    }
     view.text(group.userData.name, `${block.mass.toFixed(1)} kg`);
     const velocity = view.node(`mechanics:velocity:${block.id}`, node => {
       node.userData.arrow = vector(view, node, '#57d4ff', 1.7);
@@ -316,8 +398,26 @@ function makeWaveSource(view, group) {
   view.cylinder(piston, 2.8, 2.8, 35, steel, 0, 29);
   view.cylinder(piston, 5.5, 3.8, 4, brass, 0, 15.2);
   group.userData.piston = piston;
+  group.userData.velArrow = vector(view, group, '#fbbf24', 1.6);
   group.userData.readout = view.label(group, '', 43, 14, 0, 18, 21, 'front');
   selectionBox(view, group, 37, 34, 37, 65);
+}
+
+function makeWaveZone(view, group, w, h) {
+  const { THREE } = view;
+  const slabMat = new THREE.MeshStandardMaterial({
+    color: '#38bdf8', opacity: .30, transparent: true, roughness: .22, metalness: .08, depthWrite: false,
+  });
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 9, h), slabMat);
+  slab.position.y = 11.2;
+  slab.renderOrder = 1;
+  group.add(slab);
+  const rimMat = new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: .82 });
+  for (const sz of [-h / 2, h / 2]) view.box(group, w, 1.4, 2.4, rimMat, 0, WAVE_SURFACE_Y + 1.8, sz).castShadow = false;
+  for (const sx of [-w / 2, w / 2]) view.box(group, 2.4, 1.4, h, rimMat, sx, WAVE_SURFACE_Y + 1.8, 0).castShadow = false;
+  group.userData.readout = view.label(group, '', Math.min(92, Math.max(54, w * 0.72)), 14, 0, WAVE_SURFACE_Y + 3.2, -h * 0.5 + 14);
+  group.userData.readout.userData.labNoPick = true;
+  selectionBox(view, group, w + 4, 14, h + 4, 13.5);
 }
 
 function makeWaveProbe(view, group) {
@@ -336,10 +436,24 @@ export function renderWaves3D(view, state, data) {
   view.node('waves:tank', group => makeWaveTank(view, group));
   waveSurface(view, data.field);
 
+  for (const zone of (state.zones || [])) {
+    const zw = Math.max(20, zone.w || 120);
+    const zh = Math.max(20, zone.h || 120);
+    const cx = zone.x + zw * 0.5;
+    const cy = zone.y + zh * 0.5;
+    const group = view.node(`waves:zone:${zone.id}:${Math.round(zw)}:${Math.round(zh)}`, node => makeWaveZone(view, node, zw, zh));
+    view.place(group, cx, cy);
+    group.userData.labPoint = { x: cx, y: cy };
+    group.userData.cursor.visible = zone.id === state.selectedId;
+    view.text(group.userData.readout, `Sığ · n ${(zone.n || 1.45).toFixed(2)}`);
+  }
   for (const [index, source] of state.sources.entries()) {
     const group = equip(view, `waves:source:${source.id}`, source, node => makeWaveSource(view, node), source.id === state.selectedId);
     const phase = radians(source.phaseDeg) - 2 * Math.PI * source.freq * state.t;
     group.userData.piston.position.y = Math.sin(phase) * source.amp * 4.5;
+    if (group.userData.velArrow) {
+      pointVector(view, group.userData.velArrow, [0, 82, 0], [(source.vx || 0) * 0.55, 82, (source.vy || 0) * 0.55], 10);
+    }
     view.text(group.userData.readout, `S${index + 1} / ${source.freq.toFixed(1)} Hz`);
   }
   for (const barrier of state.barriers) {

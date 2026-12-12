@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Işık Sayısı · Fizik Stüdyo</title>
+<style>
+:root{--paper:#f5f1e8;--ink:#181919;--muted:#52514d;--rule:#aaa69d;--blue:#2625c7;--mono:ui-monospace,monospace;--sans:"Helvetica Neue",Arial,sans-serif;--serif:Georgia,serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}a{text-decoration:none;color:inherit}a:focus-visible{outline:3px solid var(--blue);outline-offset:5px}.wrap{width:min(100% - 104px,1696px);margin:auto}
+.site{height:84px;border-bottom:1px solid var(--ink);display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center}.brand{justify-self:start;display:flex;gap:11px;align-items:center;font-size:21px;font-weight:780;letter-spacing:-.06em}.monogram{display:grid;place-items:center;background:var(--ink);color:white;width:35px;height:35px;font:700 17px/.9 var(--serif);letter-spacing:-.09em}.site nav{justify-self:center;display:flex;gap:29px;font-size:14px;font-weight:600;white-space:nowrap}.site nav a:hover,.issue-list a:hover .article-name{color:var(--blue)}.studio{justify-self:end;padding:10px 0 10px 12px;font:600 12px var(--mono);letter-spacing:.04em}
+.masthead{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end;padding:30px 0 21px;border-bottom:4px solid var(--ink)}.masthead h1{font:400 clamp(80px,9.3vw,169px)/.79 var(--serif);margin:0;letter-spacing:-.072em}.masthead h1 i{font-weight:400;letter-spacing:-.071em;color:var(--blue)}.mast-meta{display:grid;gap:7px;text-align:right;padding-bottom:4px}.label{font:700 12px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.095em}.mast-meta span:last-child{font-size:14px;color:var(--muted)}
+.feature{margin:13px 0 0;display:grid;grid-template-columns:1fr .48fr;border-bottom:1px solid var(--ink);gap:34px}.feature figure{margin:0;min-width:0}.feature-art{position:relative;background:#101334;height:clamp(330px,27vw,517px);overflow:hidden}.feature-art canvas{display:block;width:100%;height:100%}.feature-art .coordinate{position:absolute;top:20px;left:22px;color:#dbe1ff}.feature figcaption{display:flex;justify-content:space-between;gap:14px;padding:12px 0;color:var(--muted);font:11px var(--mono)}
+.feature-copy{align-self:center;padding:20px 10px 28px 0;position:relative}.feature-copy .label{color:var(--blue)}.feature-copy h2{font:400 clamp(45px,4.35vw,83px)/.97 var(--serif);max-width:620px;letter-spacing:-.058em;margin:15px 0 16px}.feature-copy p{font-size:18px;line-height:1.48;color:var(--muted);max-width:438px;margin:0 0 24px}.cta{display:inline-flex;gap:37px;align-items:center;background:var(--blue);color:#fff;padding:16px 18px;font-size:14px;font-weight:680}.cta:hover{background:#141384}
+.issue{display:grid;grid-template-columns:.55fr 2fr;padding:21px 0 20px;gap:32px;border-bottom:1px solid var(--rule)}.issue h2{font:400 34px/1 var(--serif);letter-spacing:-.06em;margin:8px 0;max-width:220px}.issue .label{color:var(--blue)}.issue-list{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}.issue-list a{display:grid;grid-template-columns:auto 1fr;gap:16px;padding-left:17px;border-left:1px solid var(--rule)}.issue-list .chapter{font:italic 32px/1 var(--serif);color:var(--blue);padding-top:4px}.article-name{display:block;font:400 26px/1.02 var(--serif);letter-spacing:-.055em;margin:8px 0 9px}.article-grade{font:11px/1.25 var(--mono);color:var(--muted)}.footer{padding:17px 0 23px;display:flex;justify-content:space-between;gap:12px;color:var(--muted);font:11px var(--mono)}
+@media(max-width:1100px){.wrap{width:calc(100% - 70px)}.feature{grid-template-columns:1fr .63fr;gap:22px}.issue{grid-template-columns:.45fr 2fr}.issue-list{gap:12px}.issue-list a{gap:9px;padding-left:10px}.article-name{font-size:22px}}
+@media(max-width:760px){.wrap{width:calc(100% - 40px)}.site{height:66px;grid-template-columns:1fr auto}.site nav{display:none}.masthead{padding:25px 0 17px}.masthead h1{font-size:16vw}.mast-meta{display:none}.feature{display:block}.feature-art{height:clamp(275px,60vw,410px)}.feature-copy{padding:22px 0 28px}.feature-copy h2{max-width:450px}.feature-copy p{margin-bottom:18px}.issue{display:block}.issue h2{max-width:none}.issue-list{margin-top:19px}}
+@media(max-width:490px){.issue-list{grid-template-columns:1fr}.issue-list a{padding:10px 0;border-left:0;border-top:1px solid var(--rule)}.issue-list .chapter{font-size:23px}.article-name{margin:0 0 4px}.feature figcaption{font-size:9px}.footer{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site">
+<a class="brand" href="../../index.html"><span class="monogram" aria-hidden="true">FS</span>Fizik Stüdyo</a>
+<nav aria-label="Ana menü"><a href="#deney">Kapak deneyi</a><a href="#icerik">Bu sayıda</a><a href="../../index.html?gorunum=katalog">Katalog</a></nav>
+<a class="studio" href="../../index.html">Stüdyoyu aç ↗</a>
+</header>
+<main>
+<div class="masthead">
+<h1>Işık <i>Sayısı</i></h1>
+<div class="mast-meta"><span class="label">Fizik Stüdyo · 2B</span><span>Optik ve dalga deneyleri</span></div>
+</div>
+<section class="feature" id="deney" aria-labelledby="baslik">
+<figure>
+<div class="feature-art">
+<canvas id="prism" aria-hidden="true"></canvas>
+<div class="coordinate label">Optik / Prizma</div>
+</div>
+<figcaption><span>Şekil 1. Işığın cam prizmada renklerine ayrılması</span><span>11. sınıf</span></figcaption>
+</figure>
+<div class="feature-copy">
+<span class="label">Kapak deneyi</span>
+<h2 id="baslik">Beyaz ışık kaç renkten oluşur?</h2>
+<p>Prizmaya gelen ışığın açısını değiştir. Beyaz ışığın camdan geçerken nasıl bir renk tayfına ayrıldığını gözlemle.</p>
+<a class="cta" href="../../index.html?sim=FİZ.11.3.8&amp;view=2d">Prizma deneyini aç <span aria-hidden="true">↗</span></a>
+</div>
+</section>
+<section class="issue" id="icerik">
+<div><div class="label">Deney dizini</div><h2>Bu sayıda</h2></div>
+<div class="issue-list">
+<a href="../../index.html?sim=FİZ.11.3.5&amp;view=2d"><span class="chapter" aria-hidden="true">01</span><div><span class="article-name">Işık ne zaman tamamen yansır?</span><span class="article-grade">Snell Yasası · 11. sınıf ↗</span></div></a>
+<a href="../../index.html?sim=FİZ.12.3.3&amp;view=2d"><span class="chapter" aria-hidden="true">02</span><div><span class="article-name">İki yarık, bir girişim deseni</span><span class="article-grade">Young Deneyi · 12. sınıf ↗</span></div></a>
+<a href="../../index.html?sim=FİZ.12.3.5&amp;view=2d"><span class="chapter" aria-hidden="true">03</span><div><span class="article-name">Görünür ışığın ötesinde ne var?</span><span class="article-grade">Dalga Tayfı · 12. sınıf ↗</span></div></a>
+</div>
+</section>
+</main>
+<footer class="footer"><span>Fizik Stüdyo · MEB TYMM</span><a href="../../index.html?gorunum=katalog">Tüm deneyleri gör ↗</a></footer>
+</div>
+<script>
+const canvas = document.getElementById('prism');
+const context = canvas.getContext('2d');
+function drawPrism() {
+  const deviceScale = Math.min(devicePixelRatio || 1,3);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  canvas.width = w * deviceScale;
+  canvas.height = h * deviceScale;
+  context.setTransform(w * deviceScale,0,0,h * deviceScale,0,0);
+  function polygon(points,fill,stroke,line=.001) {
+    context.beginPath();
+    points.forEach(([x,y],i)=>context[i?'lineTo':'moveTo'](x,y));
+    context.closePath();
+    if(fill){context.fillStyle=fill;context.fill();}
+    if(stroke){context.lineWidth=line;context.strokeStyle=stroke;context.stroke();}
+  }
+  function beam(x1,y1,x2,y2,color,wide,blur=0){
+    context.beginPath();context.moveTo(x1,y1);context.lineTo(x2,y2);
+    context.strokeStyle=color;context.lineWidth=wide;context.shadowBlur=blur;context.shadowColor=color;context.stroke();context.shadowBlur=0;
+  }
+  const field=context.createRadialGradient(.43,.42,.025,.50,.48,.69);
+  field.addColorStop(0,'#263990');field.addColorStop(.52,'#111c53');field.addColorStop(1,'#090b25');
+  context.fillStyle=field;context.fillRect(0,0,1,1);
+  for(let x=.04;x<1;x+=.04) beam(x,0,x,1,'#98adff12',.00065);
+  for(let y=.08;y<1;y+=.08) beam(0,y,1,y,'#98adff12',.00065);
+  for (let i = 0; i < 670; i++) {
+    const x = ((i * 0.6180339887) % 1);
+    const y = ((i * 0.7548776662) % 1);
+    const alpha = ((i * 41) % 23) / 100;
+    context.fillStyle = 'rgba(143,163,255,'+alpha+')';
+    context.fillRect(x,y,.0004+(i%3)*.00025,.0012);
+  }
+  const spectra = [[255,80,110],[255,133,103],[255,226,135],[126,246,178],[109,220,255],[116,154,255],[190,127,255]];
+  for(let i=0;i<spectra.length;i++){
+    const [r,g,b]=spectra[i];
+    const y=.54+i*.049;
+    const grad=context.createLinearGradient(.548,.48,1,y);
+    grad.addColorStop(0,'rgba('+r+','+g+','+b+',.85)');
+    grad.addColorStop(.68,'rgba('+r+','+g+','+b+',.68)');
+    grad.addColorStop(1,'rgba('+r+','+g+','+b+',.23)');
+    polygon([[.548,.474+i*.003],[1,y-.028],[1,y+.034],[.548,.479+i*.003]],grad);
+    beam(.55,.476+i*.003,1,y,'rgba('+r+','+g+','+b+',.75)',.0025,15*deviceScale);
+  }
+  const face=context.createLinearGradient(.32,.71,.62,.19);
+  face.addColorStop(0,'#8dafed38');face.addColorStop(.32,'#607bbb52');face.addColorStop(.37,'#28559418');face.addColorStop(.67,'#98bdfa36');face.addColorStop(1,'#c5dcfc74');
+  const upper=[.435,.15], left=[.305,.725], right=[.592,.672], backTop=[.497,.22], backRight=[.65,.743],backLeft=[.37,.809];
+  polygon([upper,left,right],face,'#a8cdffd4',.003);
+  polygon([upper,backTop,backRight,right],'#89b4f53e','#99bdffa2',.0018);
+  polygon([left,backLeft,backRight,right],'#8eb7ff49','#abcbffbd',.0018);
+  polygon([backTop,backLeft,backRight],null,'#b8d5ff36',.0011);
+  beam(.435,.15,.315,.69,'#d5ecffc2',.0025,12*deviceScale);
+  const input=context.createLinearGradient(0,.55,.388,.425);
+  input.addColorStop(0,'#add9ff40');input.addColorStop(.5,'#ecf8ffdc');input.addColorStop(1,'#fff');
+  beam(0,.555,.366,.438,'#729ff9bf',.011,40*deviceScale);
+  beam(0,.555,.366,.438,input,.004,14*deviceScale);
+  beam(.366,.438,.548,.476,'#fbf5d7f5',.004,12*deviceScale);
+  const flash=context.createRadialGradient(.367,.438,0,.367,.438,.047);
+  flash.addColorStop(0,'#fff');flash.addColorStop(.17,'#a5d4ff7d');flash.addColorStop(1,'#91bfff00');
+  context.fillStyle=flash;context.fillRect(.314,.382,.11,.11);
+  beam(.366,.414,.366,.463,'#d7ebff68',.001);
+  beam(.346,.438,.388,.438,'#d7ebff68',.001);
+  beam(.10,.83,.25,.83,'#c5cfff75',.001);
+  beam(.10,.817,.10,.843,'#c5cfff75',.001);
+  beam(.25,.817,.25,.843,'#c5cfff75',.001);
+}
+new ResizeObserver(drawPrism).observe(canvas);
+drawPrism();
+</script>
+</body>
+</html>

@@ -30,13 +30,17 @@ export function isOpticsSim(sim) {
   return /^FİZ\.(9\.1\.3|11\.3\.)/.test(String(sim.code || ''));
 }
 
+const INCLINE_SIM_CODES = new Set(['FİZ.9.3.1', 'FİZ.11.1.5', 'FİZ.12.1.5', 'FİZ.12.2.6']);
+
 export function resolveInclineAngleRad(sim, state) {
   if (!sim || !state) return 0;
   const code = String(sim.code || '');
-  const title = String(sim.title || '').toLocaleLowerCase('tr-TR');
-  const likelyIncline = title.includes('eğik') || title.includes('sürtünme') || code === 'FİZ.11.1.6' || code === 'FİZ.10.2.3';
-  if (!likelyIncline) return 0;
-  const deg = num(state.theta ?? state.angle ?? state.angleDeg ?? state.alpha, 0);
+  if (!INCLINE_SIM_CODES.has(code)) return 0;
+  if (code === 'FİZ.12.2.6' && state.system !== 'incline') return 0;
+  const rawDeg = code === 'FİZ.9.3.1'
+    ? state.inclineDeg
+    : (state.alpha ?? state.theta ?? state.angle ?? state.angleDeg);
+  const deg = num(rawDeg, 0);
   if (!Number.isFinite(deg) || Math.abs(deg) < 1 || Math.abs(deg) > 85) return 0;
   return (deg * Math.PI) / 180;
 }

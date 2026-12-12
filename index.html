@@ -35,17 +35,20 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="assets/icon_app.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="css/studio.css?v=9.46.0" />
-  <link rel="stylesheet" href="css/catalog.css?v=9.46.0" />
-  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.0" />
-  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.0" />
-  <link id="homeCityStylesheet" rel="stylesheet" href="css/home-city-webgl.css?v=9.46.0" media="not all" />
-  <noscript><link rel="stylesheet" href="css/home-city-webgl.css?v=9.46.0" /></noscript>
-  <link rel="stylesheet" href="css/sandbox.css?v=9.46.0" />
-  <link rel="stylesheet" href="css/sandbox_circuit.css?v=9.46.0" />
-  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.0" />
-  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.0" />
-  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.0" />
+  <link rel="stylesheet" href="css/studio.css?v=9.46.17" />
+  <link rel="stylesheet" href="css/catalog.css?v=9.46.17" />
+  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.17" />
+  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.17" />
+  <link id="homeDesignsStylesheet" rel="stylesheet" href="css/home-tf7-designs.css?v=9.46.17" disabled />
+  <link id="homeSignatureStylesheet" rel="stylesheet" href="css/home-signature.css?v=9.46.17" disabled />
+  <link rel="stylesheet" href="css/home-discovery-page.css?v=9.46.17" />
+  <link id="homeCityStylesheet" rel="stylesheet" href="css/home-city-webgl.css?v=9.46.17" media="not all" />
+  <noscript><link rel="stylesheet" href="css/home-city-webgl.css?v=9.46.17" /></noscript>
+  <link rel="stylesheet" href="css/sandbox.css?v=9.46.17" />
+  <link rel="stylesheet" href="css/sandbox_circuit.css?v=9.46.17" />
+  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.17" />
+  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.17" />
+  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.17" />
   <script>
     // Compatibility shims for older classroom browsers (Safari 14/iPadOS 14).
     if (!Object.hasOwn) {
@@ -123,6 +126,9 @@
     <p id="catalogLinkNotice" class="catalog-link-notice" role="status" hidden></p>
     <div id="homeShowcaseRoot" class="hs-root" data-home-design="1"></div>
   </section>
+
+  <!-- KEŞİF LABORATUVARI AYRI TAM EKRAN SAYFA -->
+  <section id="discoveryView" class="discovery-page hidden" aria-label="Keşif Laboratuvarı" aria-hidden="true" inert></section>
 
   <!-- 3B FİZİK ŞEHRİ ANASAYFA -->
   <section id="homeCityRoot" class="city-webgl-root hidden" aria-label="3B Fizik Şehri Anasayfa" aria-hidden="true"></section>
@@ -212,6 +218,25 @@
           </svg>
         </button>
       </div>
+      <details class="sim-menu ws-theme-menu" id="wsThemeMenu">
+        <summary id="wsThemeSummary" title="Renk modu: Sistem" aria-label="Renk modu seç">
+          <span class="ws-theme-swatch" id="wsThemeSwatch" data-theme-mode="system" aria-hidden="true"></span>
+          <span class="ws-theme-lbl" id="wsThemeLabel">Sistem</span>
+        </summary>
+        <div class="sim-menu-panel ws-theme-panel" role="group" aria-label="Renk modları">
+          <span class="sim-menu-heading">Renk Modu</span>
+          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="system" aria-pressed="true"><span class="ws-theme-swatch" data-theme-mode="system" aria-hidden="true"></span><span>Sistem</span></button>
+          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="okul-lab" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="okul-lab" aria-hidden="true"></span><span>Açık</span></button>
+          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="sepia" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="sepia" aria-hidden="true"></span><span>Sepya</span></button>
+          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="projector" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="projector" aria-hidden="true"></span><span>Projeksiyon</span></button>
+          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="chalkboard" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="chalkboard" aria-hidden="true"></span><span>Kara Tahta</span></button>
+          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="blueprint" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="blueprint" aria-hidden="true"></span><span>Blueprint</span></button>
+          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="monochrome-pure" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="monochrome-pure" aria-hidden="true"></span><span>Monokrom</span></button>
+          <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="midnight" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="midnight" aria-hidden="true"></span><span>Koyu</span></button>
+          <span class="sim-menu-heading">Kontrast</span>
+          <button type="button" class="tb-icon-btn ws-hc-opt" data-toggle-high-contrast="true" aria-pressed="false" title="Aktif renk modundan bağımsız WCAG AAA yüksek kontrast katmanı"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span>Yüksek kontrast</span></button>
+        </div>
+      </details>
       <details class="sim-menu" id="teacherToolsMenu">
         <summary>Öğretmen</summary>
         <div class="sim-menu-panel">
@@ -263,9 +288,15 @@
             </svg>
             <span>3B AR masaya yerleştir</span>
           </button>
-          <label class="sim-menu-field" hidden>Görünüm teması
-            <select id="themeSelect" class="tb-select" aria-label="Arayüz Teması">
+          <label class="sim-menu-field">Renk modu
+            <select id="themeSelect" class="tb-select" aria-label="Renk Modu">
+              <option value="system">Sistem</option>
               <option value="okul-lab" selected>Açık</option>
+              <option value="sepia">Sepya</option>
+              <option value="projector">Projeksiyon</option>
+              <option value="chalkboard">Kara Tahta</option>
+              <option value="blueprint">Blueprint</option>
+              <option value="monochrome-pure">Monokrom</option>
               <option value="midnight">Koyu</option>
             </select>
           </label>
@@ -349,6 +380,12 @@
           </button>
 
           <span class="sim-menu-heading">Görünüm &amp; Erişilebilirlik</span>
+          <button type="button" id="btnToggleHighContrast" class="tb-icon-btn" data-toggle-high-contrast="true" aria-pressed="false" title="Yüksek Kontrast Katmanı (WCAG AAA)" aria-label="Yüksek Kontrast Katmanını Aç veya Kapat">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>
+            </svg>
+            <span>Yüksek kontrast (AAA)</span>
+          </button>
           <button type="button" id="btnToggleColorblind" class="tb-icon-btn" aria-pressed="false" title="Renk Körü Dostu Yüksek Kontrast Palet (Okabe-Ito)" aria-label="Renk Körü Dostu Paleti Aç veya Kapat">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
@@ -565,7 +602,7 @@
     <button type="button" id="timelineEventChip" class="timeline-evt-chip hidden" title="Sonraki Olaya Atla" aria-label="Sonraki olaya atla"></button>
   </section>
 
-  <!-- UNIVERSAL ON-STAGE DIRECT TOUCH-SCRUBBER CONTROLS (All 131 Sims: Drag or Tap +/- directly on stage!) -->
+  <!-- UNIVERSAL ON-STAGE DIRECT TOUCH-SCRUBBER CONTROLS (Drag or Tap +/- directly on stage!) -->
   <div id="stageTouchControls" class="stage-touch-controls" aria-label="Sahne Üzerinde Dokunmatik Değişken Kontrolü"></div>
 
   <!-- SUBTLE LEGEND STRIP (Bottom-Left inside open canvas) -->
@@ -578,6 +615,7 @@
         <span id="inspectorPaneLabel" class="inspector-label">Ayarlar</span>
         <span id="skillBadge" class="skill-tag hidden"></span>
         <span id="enrichmentBadge" class="skill-tag enrichment-tag hidden"></span>
+        <span id="supportBadge" class="skill-tag support-tag hidden"></span>
         <button type="button" id="btnGraphParameters" class="t-btn" hidden>Parametreler</button>
       </div>
       <button type="button" id="btnToggleControls" class="tb-icon-btn" title="Kontrolleri Gizle" aria-label="Kontrolleri Gizle">
@@ -832,6 +870,7 @@
           <span id="guideCode" class="code-badge">FİZ.11.2.13</span>
           <span id="guideTheme" class="skill-tag">Elektrik ve Manyetizma</span>
           <span id="guideEnrichmentBadge" class="skill-tag enrichment-tag hidden"></span>
+          <span id="guideSupportBadge" class="skill-tag support-tag hidden"></span>
         </div>
         <button type="button" id="btnCloseGuide" class="tb-icon-btn" aria-label="Yönergeyi Kapat">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -981,7 +1020,7 @@
 
     if (location.protocol === 'file:') {
       const s = document.createElement('script');
-      s.src = 'vendor/app-bundle.js?v=9.46.0';
+      s.src = 'vendor/app-bundle.js?v=9.46.17';
       s.onerror = () => {
         showStartupNotice(
           'Uygulama paketi yüklenemedi. Finder’da Fizik-Stüdyo.command dosyasını çift tıklayarak yerel sunucuyla açabilirsiniz.',
@@ -990,8 +1029,8 @@
       };
       document.body.appendChild(s);
     } else {
-      import('./vendor/esm/app.js?v=9.46.0')
-        .catch(() => import('./src/core/app.js?v=9.46.0'))
+      import('./vendor/esm/app.js?v=9.46.17')
+        .catch(() => import('./src/core/app.js?v=9.46.17'))
         .catch((error) => {
           console.error('TYMM Fizik Laboratuvarı başlatılamadı', error);
           showStartupNotice('Uygulama dosyaları yüklenemedi. Sayfayı yeniden yükleyin.', 'Yeniden yükle', location.href);

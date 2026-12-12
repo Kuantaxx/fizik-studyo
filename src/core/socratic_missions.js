@@ -1,4 +1,5 @@
 import { curriculumLabel } from '../sims/index.js';
+import { formatMathHTML } from './canvas2d.js';
 
 /**
  * TYMM FİZİK LAB — Sokratik Rehber, Senaryolu Görevler/Rozetler ve TYMM Kavram Testi
@@ -25,8 +26,8 @@ function parseMetricNumber(val) {
 
 function findMetricNum(measured, labelPart) {
   const list = measured?.metrics || [];
-  const needle = String(labelPart || '').toLowerCase();
-  const hit = list.find((m) => String(m.label || '').toLowerCase().includes(needle));
+  const needle = String(labelPart || '').toLocaleLowerCase('tr-TR');
+  const hit = list.find((m) => String(m.label || '').toLocaleLowerCase('tr-TR').includes(needle));
   return hit ? parseMetricNumber(hit.value) : NaN;
 }
 
@@ -83,7 +84,7 @@ function evaluateAfterEvolution(sim, baseDefaults, overrides, frames = 60) {
 }
 
 /* ============================================================================
- * 12 SENARYOLU LABORATUVAR GÖREVİ (9–12. SINIF, CANLI DOĞRULAMALI)
+ * 148 SENARYOLU LABORATUVAR GÖREVİ (9–12. SINIF, CANLI DOĞRULAMALI)
  * ============================================================================ */
 const MISSIONS = [
   {
@@ -135,7 +136,7 @@ const MISSIONS = [
   },
   {
     id: 'm_10_proj',
-    code: 'FİZ.11.1.3-eğik',
+    code: 'FİZ.11.1.3-egik',
     grade: 11,
     title: 'Maksimum Menzil Açısı (45°)',
     badgeName: 'Balistik Nişancı',
@@ -269,13 +270,2212 @@ const MISSIONS = [
       const ek = findMetricNum(measured, 'e_k');
       return Number.isFinite(iPhoto) && iPhoto > 0 && (!Number.isFinite(ek) || ek > 0);
     }
+  },
+  {
+    id: 'm_9_vec_eq',
+    evidenceControls: ['F1', 'F2', 'theta'],
+    code: 'FİZ.9.2.2',
+    grade: 9,
+    title: 'Sıfır Bileşke Dengesi',
+    badgeName: 'Vektör Dengecisi',
+    badgeIcon: '0',
+    brief: 'İki kuvvetin büyüklüğünü eşitleyip aralarındaki açıyı 180° yaparak vektörel bileşkeyi sıfırla (|R| ≤ 0,1 N).',
+    check(st, measured) {
+      const rMeas = findMetricNum(measured, 'bileşke');
+      if (Number.isFinite(rMeas)) return rMeas <= 0.1;
+      const f1 = Number(st.F1) || 0;
+      const f2 = Number(st.F2) || 0;
+      const th = ((Number(st.theta) || 0) * Math.PI) / 180;
+      return Math.hypot(f1 + f2 * Math.cos(th), f2 * Math.sin(th)) <= 0.1;
+    }
+  },
+  {
+    id: 'm_9_vec_res',
+    evidenceControls: ['magA', 'angA', 'magB', 'angB'],
+    code: 'FİZ.9.2.4',
+    grade: 9,
+    title: 'Dik Vektörlerle 10 N Bileşke',
+    badgeName: 'Bileşke Mimarı',
+    badgeIcon: 'R',
+    brief: 'A ve B vektörlerini birbirine dik (Δθ = 90°) konumlandırıp bileşke büyüklüğünü |R| = 10,0 N (±0,2 N) yap (ör. 6–8–10).',
+    check(st, measured) {
+      const a = Number(st.magA);
+      const b = Number(st.magB);
+      const angA = Number(st.angA);
+      const angB = Number(st.angB);
+      if (![a, b, angA, angB].every(Number.isFinite)) return false;
+      const diffMod = ((Math.abs(angA - angB) % 180) + 180) % 180;
+      const isPerp = Math.abs(diffMod - 90) <= 2;
+      const rMeas = findMetricNum(measured, 'bileşke');
+      const rVal = Number.isFinite(rMeas) ? rMeas : Math.hypot(a, b);
+      return isPerp && Math.abs(rVal - 10) <= 0.2;
+    }
+  },
+  {
+    id: 'm_9_venturi',
+    evidenceControls: ['d2', 'v1', 'p1kPa'],
+    code: 'FİZ.9.3.7',
+    grade: 9,
+    title: 'Kavitasyonsuz Yüksek Hız',
+    badgeName: 'Venturi Akış Ustası',
+    badgeIcon: 'v₂',
+    brief: 'Borunun darboğaz çapını veya giriş hızını ayarlayarak kavitasyona girmeden darboğaz hızını en az 8,0 m/s düzeyine çıkar.',
+    check(st, measured) {
+      const v2 = findMetricNum(measured, 'darboğaz hızı');
+      const p2 = findMetricNum(measured, 'darboğaz basıncı');
+      return Number.isFinite(v2) && v2 >= 8.0 && Number.isFinite(p2) && p2 > 0;
+    }
+  },
+  {
+    id: 'm_9_calorimeter',
+    evidenceControls: ['m1', 't1', 'm2', 't2', 'c1'],
+    code: 'FİZ.9.4.4',
+    grade: 9,
+    title: 'Hedef Denge Sıcaklığı (60 °C)',
+    badgeName: 'Kalorimetre Uzmanı',
+    badgeIcon: 'T_d',
+    brief: 'Kütleleri, ilk sıcaklıkları veya sıcak cismin öz ısısını ayarlayarak ısıl denge sıcaklığını 60,0 °C (±2,0 °C) aralığına getir.',
+    check(st, measured) {
+      const td = findMetricNum(measured, 'denge sıcak');
+      if (Number.isFinite(td)) return Math.abs(td - 60) <= 2.0;
+      const c1 = Number(st.c1) || 4184;
+      const m1 = Number(st.m1) || 0;
+      const m2 = Number(st.m2) || 0;
+      const denom = m1 * c1 + m2 * 4184;
+      if (denom <= 0) return false;
+      const calc = (m1 * c1 * Number(st.t1) + m2 * 4184 * Number(st.t2)) / denom;
+      return Math.abs(calc - 60) <= 2.0;
+    }
+  },
+  {
+    id: 'm_10_braking',
+    evidenceControls: ['v0', 'a'],
+    code: 'FİZ.10.1.2',
+    grade: 10,
+    title: 'Kontrollü Frenleme Rejimi',
+    badgeName: 'Kinematik Analisti',
+    badgeIcon: 'a',
+    brief: 'İleri yönde yüksek ilk hızla (v₀ ≥ 10 m/s) başlayan araca ters yönlü ivme (a ≤ −3,0 m/s²) uygulayarak yavaşlayan hareket oluştur.',
+    check(st) {
+      const v0 = Number(st.v0);
+      const a = Number(st.a);
+      return Number.isFinite(v0) && Number.isFinite(a) && v0 >= 10 && a <= -3.0;
+    }
+  },
+  {
+    id: 'm_10_crane_power',
+    evidenceControls: ['m', 'h', 'P'],
+    code: 'FİZ.10.2.2',
+    grade: 10,
+    title: 'Hızlı ve Ağır Kaldırma',
+    badgeName: 'Güç Mühendisi',
+    badgeIcon: 'W',
+    brief: 'Kule vinçte kütle, yükseklik ve motor gücünü ayarlayarak en az 200 kJ kaldırma işini 8,0 s veya daha kısa sürede tamamla.',
+    check(st) {
+      const m = Number(st.m);
+      const h = Number(st.h);
+      const P = Number(st.P);
+      if (!(m > 0 && h > 0 && P > 0)) return false;
+      const workJ = m * 9.81 * h;
+      return workJ >= 200000 && workJ / P <= 8.0;
+    }
+  },
+  {
+    id: 'm_10_energy_cons',
+    evidenceControls: ['h0', 'm', 'mu'],
+    code: 'FİZ.10.2.4',
+    grade: 10,
+    title: 'Sürtünmesiz Yüksek Enerji',
+    badgeName: 'Enerji Koruyucusu',
+    badgeIcon: 'E',
+    brief: 'Sürtünme katsayısını sıfırda (μ = 0) tutup bırakma yüksekliğini ve kütleyi artırarak toplam mekanik enerjiyi en az 300 J düzeyine çıkar.',
+    check(st, measured) {
+      const mu = Number(st.mu);
+      const h0 = Number(st.h0);
+      const m = Number(st.m);
+      const eMeas = findMetricNum(measured, 'toplam enerji');
+      const eVal = Number.isFinite(eMeas) ? eMeas : m * 9.81 * h0;
+      return mu === 0 && Number.isFinite(eVal) && eVal >= 300;
+    }
+  },
+  {
+    id: 'm_10_parallel_net',
+    evidenceControls: ['conn', 'V', 'R1', 'R2', 'R3'],
+    code: 'FİZ.10.3.4',
+    grade: 10,
+    title: 'Yüksek Akımlı Paralel Devre',
+    badgeName: 'Devre Topoloğu',
+    badgeIcon: 'Ω',
+    brief: 'Bağlantıyı Paralel Bağlı yapıp direnç ve gerilimi ayarlayarak eşdeğer direnci R_eş ≤ 2,0 Ω ve ana kol akımını I ≥ 12,0 A yap.',
+    check(st) {
+      if (st.conn !== 'parallel') return false;
+      const V = Number(st.V);
+      const r1 = Number(st.R1);
+      const r2 = Number(st.R2);
+      const r3 = Number(st.R3);
+      if (!(V > 0 && r1 > 0 && r2 > 0 && r3 > 0)) return false;
+      const rEq = 1 / (1 / r1 + 1 / r2 + 1 / r3);
+      return rEq <= 2.0 + 1e-6 && V / rEq >= 12.0 - 1e-6;
+    }
+  },
+  {
+    id: 'm_10_isochronism',
+    evidenceControls: ['L', 'm', 'k'],
+    code: 'FİZ.10.4.1',
+    grade: 10,
+    title: 'Sarkaç–Yay Periyot Eşitleme',
+    badgeName: 'Eşzamanlılık Ustası',
+    badgeIcon: 'T',
+    brief: 'İp uzunluğu (L), yay kütlesi (m) ve yay sabitini (k) ayarlayarak iki sistemin periyotlarını en çok 0,10 s farkla eşitle.',
+    check(st) {
+      const L = Number(st.L);
+      const m = Number(st.m);
+      const k = Number(st.k);
+      if (!(L > 0 && m > 0 && k > 0)) return false;
+      const tPend = 2 * Math.PI * Math.sqrt(L / 9.81);
+      const tSpring = 2 * Math.PI * Math.sqrt(m / k);
+      return Math.abs(tPend - tSpring) <= 0.10;
+    }
+  },
+  {
+    id: 'm_11_moon_drop',
+    evidenceControls: ['H', 'g'],
+    code: 'FİZ.11.1.1',
+    grade: 11,
+    title: 'Ay Yüzeyinde Uzun Düşüş',
+    badgeName: 'Kütle Çekim Kâşifi',
+    badgeIcon: 'g',
+    brief: 'Ortam ivmesini Ay (1,62 m/s²) seçip bırakma yüksekliğini ayarlayarak toplam uçuş süresini en az 8,0 s yap.',
+    check(st) {
+      const H = Number(st.H);
+      const g = Number(st.g);
+      if (!(H > 0 && g > 0)) return false;
+      return Math.abs(g - 1.62) < 0.05 && Math.sqrt((2 * H) / g) >= 8.0;
+    }
+  },
+  {
+    id: 'm_11_dc_motor',
+    evidenceControls: ['I', 'B', 'N', 'komutator'],
+    code: 'FİZ.11.2.9',
+    grade: 11,
+    title: 'Yüksek Torklu DC Motor',
+    badgeName: 'Elektromotor Ustası',
+    badgeIcon: 'τ',
+    brief: 'Komütatörlü rejimde akım (I), manyetik alan (B) ve sarım sayısını (N) ayarlayarak en büyük torku en az 12,0 N·m düzeyine çıkar.',
+    check(st) {
+      const I = Number(st.I);
+      const B = Number(st.B);
+      const N = Number(st.N);
+      if (!(I > 0 && B > 0 && N > 0)) return false;
+      return st.komutator !== 'kapali' && N * B * I * 0.02 >= 12.0 - 1e-6;
+    }
+  },
+  {
+    id: 'm_11_lens_mag',
+    evidenceControls: ['lensType', 'f', 'dObj'],
+    code: 'FİZ.11.3.9',
+    grade: 11,
+    title: 'İnce Kenarlı Mercekle Büyüteç',
+    badgeName: 'Mercek Tasarımcısı',
+    badgeIcon: 'M',
+    brief: '2. Görüntü sekmesinde yakınsak (ince kenarlı) mercek seçip cismi odak ile mercek arasına (d_cisim < f) getirerek sanal ve büyütülmüş görüntü oluştur.',
+    check(st) {
+      const f = Number(st.f);
+      const dObj = Number(st.dObj);
+      return st.lensType === 'convex' && f > 0 && dObj > 0 && dObj < f;
+    }
+  },
+  {
+    id: 'm_12_zero_mom',
+    evidenceControls: ['m1', 'v1i', 'm2', 'v2i'],
+    code: 'FİZ.12.1.3',
+    grade: 12,
+    title: 'Sıfır Toplam Momentum Çarpışması',
+    badgeName: 'Momentum Dengecisi',
+    badgeIcon: 'p',
+    brief: 'İki arabayı karşıdan çarpıştırarak (v₁ ≥ 2,0 m/s, v₂ ≤ −2,0 m/s) sistemin toplam momentumunu sıfırla (|Σp| ≤ 0,1 kg·m/s).',
+    check(st) {
+      const m1 = Number(st.m1);
+      const v1 = Number(st.v1i);
+      const m2 = Number(st.m2);
+      const v2 = Number(st.v2i);
+      if (![m1, v1, m2, v2].every(Number.isFinite)) return false;
+      return v1 >= 2.0 && v2 <= -2.0 && Math.abs(m1 * v1 + m2 * v2) <= 0.1;
+    }
+  },
+  {
+    id: 'm_12_rolling',
+    evidenceControls: ['theta'],
+    code: 'FİZ.12.1.5',
+    grade: 12,
+    title: 'Yüksek İvmeli Yuvarlanma',
+    badgeName: 'Eylemsizlik Analisti',
+    badgeIcon: 'I',
+    brief: 'Eğik düzlem açısını artırarak dolu kürenin kaymadan yuvarlanma ivmesini en az 4,50 m/s² düzeyine çıkar.',
+    check(st) {
+      const th = Number(st.theta);
+      if (!Number.isFinite(th)) return false;
+      const aSphere = (5 / 7) * 9.81 * Math.sin((th * Math.PI) / 180);
+      return aSphere >= 4.5;
+    }
+  },
+  {
+    id: 'm_12_spring_gun',
+    evidenceControls: ['k', 'x0'],
+    code: 'FİZ.12.2.3',
+    grade: 12,
+    title: '40 J Esneklik Enerjisi Depola',
+    badgeName: 'Yay Fırlatma Uzmanı',
+    badgeIcon: 'E_p',
+    brief: 'Yay sabiti (k) ve sıkışma miktarını (x₀) ayarlayarak fırlatma öncesinde yayda en az 40,0 J enerji depola.',
+    check(st) {
+      const k = Number(st.k);
+      const x0 = Number(st.x0);
+      return k > 0 && x0 > 0 && 0.5 * k * x0 * x0 >= 40.0 - 1e-6;
+    }
+  },
+  {
+    id: 'm_12_wien_peak',
+    evidenceControls: ['T'],
+    code: 'FİZ.12.4.1',
+    grade: 12,
+    title: 'Wien Kaymasıyla Görünür Tepe',
+    badgeName: 'Spektrum Kâşifi',
+    badgeIcon: 'λ',
+    brief: 'Kara cisim sıcaklığını yükselterek ışıma tepe dalga boyunu görünür yeşil–mavi banda (450 ≤ λ_tepe ≤ 550 nm) taşı.',
+    check(st, measured) {
+      const lamMeas = findMetricNum(measured, 'tepe dalga');
+      const T = Number(st.T);
+      const lamNm = Number.isFinite(lamMeas) ? lamMeas : (T > 0 ? 2.897771955e6 / T : NaN);
+      return Number.isFinite(lamNm) && lamNm >= 450 && lamNm <= 550;
+    }
+  },
+  {
+    id: 'm_9_force_si',
+    evidenceControls: ['derived', 'mVal', 'lVal', 'tVal'],
+    code: 'FİZ.9.2.1',
+    grade: 9,
+    title: 'Temel Büyüklüklerden 20 N',
+    badgeName: 'SI Mimarı',
+    badgeIcon: 'N',
+    brief: 'Kuvvet türetmesini seçili tutarak kütle, uzunluk ve süre değerleriyle F = m·l/t² büyüklüğünü en az 20,0 N yap.',
+    check(st, measured) {
+      if (Number(st.derived) !== 0) return false;
+      const fMeas = findMetricNum(measured, 'kuvvet');
+      const t = Number(st.tVal);
+      const fVal = Number.isFinite(fMeas) ? fMeas : (t > 0 ? (Number(st.mVal) * Number(st.lVal)) / (t * t) : NaN);
+      return Number.isFinite(fVal) && fVal >= 20;
+    }
+  },
+  {
+    id: 'm_9_collinear_eq',
+    evidenceControls: ['F1', 'k', 'F2'],
+    code: 'FİZ.9.2.3',
+    grade: 9,
+    title: 'Doğrusal Kuvvet Dengesi',
+    badgeName: 'Denge Ustası',
+    badgeIcon: '⚖',
+    brief: 'Skaler çarpan k ile kuvvet büyüklüklerini ayarlayarak doğrusal bileşke kuvveti sıfırla (|F_net| ≤ 0,1 N).',
+    check(st, measured) {
+      const fMeas = findMetricNum(measured, 'bileşke kuvvet');
+      const fNet = Number.isFinite(fMeas) ? fMeas : Number(st.k) * Number(st.F1) + Number(st.F2);
+      return Number.isFinite(fNet) && Math.abs(fNet) <= 0.1;
+    }
+  },
+  {
+    id: 'm_9_disp_zero',
+    evidenceControls: ['motionMode', 'angleDeg'],
+    code: 'FİZ.9.2.6',
+    grade: 9,
+    title: 'Tam Turda Sıfır Yer Değiştirme',
+    badgeName: 'Yörünge Gözlemcisi',
+    badgeIcon: '↻',
+    brief: 'Hareketliyi çembersel pistte başlangıç noktasına döndür: alınan yol 1 m’den büyük, yer değiştirme ≤ 0,1 m olsun.',
+    check(st, measured) {
+      const dist = findMetricNum(measured, 'alınan yol');
+      const disp = findMetricNum(measured, 'yer değiştirme');
+      if (Number.isFinite(dist) && Number.isFinite(disp)) {
+        return dist > 1 && Math.abs(disp) <= 0.1;
+      }
+      const ang = Number(st.angleDeg);
+      const r = Number(st.radius);
+      const d = (ang * Math.PI * r) / 180;
+      const dx = 2 * r * Math.sin(((ang * Math.PI) / 180) / 2);
+      return d > 1 && Math.abs(dx) <= 0.1;
+    }
+  },
+  {
+    id: 'm_9_solid_press',
+    evidenceControls: ['mass', 'area', 'inclineDeg'],
+    code: 'FİZ.9.3.1',
+    grade: 9,
+    title: 'Yüksek Katı Basıncı',
+    badgeName: 'Basınç Mühendisi',
+    badgeIcon: '⤓',
+    brief: 'Kütleyi artırıp temas yüzey alanını daraltarak katı basıncını en az 2000 Pa düzeyine çıkar.',
+    check(st, measured) {
+      const pMeas = findMetricNum(measured, 'katı basıncı');
+      const area = Number(st.area);
+      const rad = (Number(st.inclineDeg) * Math.PI) / 180;
+      const pVal = Number.isFinite(pMeas) ? pMeas : (area > 0 ? (Number(st.mass) * 9.81 * Math.cos(rad)) / area : NaN);
+      return Number.isFinite(pVal) && pVal >= 2000;
+    }
+  },
+  {
+    id: 'm_9_baro_alt',
+    evidenceControls: ['altitude'],
+    code: 'FİZ.9.3.4',
+    grade: 9,
+    title: 'Yüksek Rakım Barometresi',
+    badgeName: 'İrtifa Ölçer',
+    badgeIcon: '▲',
+    brief: 'Rakımı yükselterek Torricelli barometresinin ölçtüğü açık hava basıncını 70,0 kPa değerinin altına indir.',
+    check(st, measured) {
+      const pMeas = findMetricNum(measured, 'açık hava basıncı');
+      const h = Number(st.altitude);
+      const pVal = Number.isFinite(pMeas) ? pMeas : 101.325 * Math.pow(1 - 2.25577e-5 * h, 5.25588);
+      return Number.isFinite(pVal) && pVal < 70.0;
+    }
+  },
+  {
+    id: 'm_9_phase_boil',
+    evidenceControls: ['mass', 'qKJ'],
+    code: 'FİZ.9.4.3',
+    grade: 9,
+    title: 'Kaynama Platosunu Yakala',
+    badgeName: 'Hâl Değişimi Uzmanı',
+    badgeIcon: '♨',
+    brief: 'Aktarılan ısıyı ayarlayarak suyu tam 100 °C kaynama platosuna getir (99,5 ≤ T ≤ 100,5 °C ve buhar oranı %5–%99).',
+    check(_st, measured) {
+      const temp = findMetricNum(measured, 'sıcaklık');
+      const vap = findMetricNum(measured, 'buhar oranı');
+      return Number.isFinite(temp) && Math.abs(temp - 100) <= 0.5 && Number.isFinite(vap) && vap >= 5 && vap <= 99;
+    }
+  },
+  {
+    id: 'm_9_conduction',
+    evidenceControls: ['kMat', 'thickCm', 'area', 'tHot', 'tCold'],
+    code: 'FİZ.9.4.6',
+    grade: 9,
+    title: 'Hızlı Isı İletimi',
+    badgeName: 'Termal Analist',
+    badgeIcon: '🔥',
+    brief: 'Malzeme katsayısı, kalınlık, kesit alanı ve sıcaklık farkını düzenleyerek ısı iletim hızını en az 3000 W yap.',
+    check(st, measured) {
+      const pMeas = findMetricNum(measured, 'ısı iletim hızı');
+      const d = Number(st.thickCm) / 100;
+      const pVal = Number.isFinite(pMeas)
+        ? pMeas
+        : (d > 0 ? (Number(st.kMat) * Number(st.area) * Math.abs(Number(st.tHot) - Number(st.tCold))) / d : NaN);
+      return Number.isFinite(pVal) && pVal >= 3000;
+    }
+  },
+  {
+    id: 'm_10_overtake',
+    evidenceControls: ['vA', 'vB', 'xB0'],
+    code: 'FİZ.10.1.1',
+    grade: 10,
+    title: '3 Saniyede Yakalama',
+    badgeName: 'Bağıl Hız Stratejisti',
+    badgeIcon: '⇄',
+    brief: 'A ve B araçlarının hızları ile başlangıç aralığını ayarlayarak karşılaşma süresini 3,0 s veya altına indir.',
+    check(st, measured) {
+      const tMeas = findMetricNum(measured, 'karşılaşma t');
+      const dv = Number(st.vA) - Number(st.vB);
+      const tMeet = Number.isFinite(tMeas) ? tMeas : (dv > 0 ? Number(st.xB0) / dv : NaN);
+      return Number.isFinite(tMeet) && tMeet > 0 && tMeet <= 3.0;
+    }
+  },
+  {
+    id: 'm_10_kin_graph',
+    evidenceControls: ['v0', 'a', 'tMax'],
+    code: 'FİZ.10.1.3',
+    grade: 10,
+    title: 'Hız–Zaman Alanından 180 m',
+    badgeName: 'Grafik Okuru',
+    badgeIcon: '∫',
+    brief: 'İlk hız v₀, ivme a ve gözlem süresini artırarak v(t) grafiği altındaki bitiş konumunu en az 180 m yap.',
+    check(st, measured) {
+      const xMeas = findMetricNum(measured, 'bitiş konumu');
+      const T = Number(st.tMax);
+      const xEnd = Number.isFinite(xMeas) ? xMeas : Number(st.v0) * T + 0.5 * Number(st.a) * T * T;
+      return Number.isFinite(xEnd) && xEnd >= 180;
+    }
+  },
+  {
+    id: 'm_10_water_circuit',
+    evidenceControls: ['drive', 'resistance'],
+    code: 'FİZ.10.3.1',
+    grade: 10,
+    title: 'Devre–Su Benzetiminde 4 A',
+    badgeName: 'Akım Modelleyici',
+    badgeIcon: 'I',
+    brief: 'Potansiyel farkı artırıp direnci düşürerek elektrik devresi akımını (ve eşdeğer su debisini) en az 4,0 A yap.',
+    check(st, measured) {
+      const iMeas = findMetricNum(measured, 'akım');
+      const r = Number(st.resistance);
+      const iVal = Number.isFinite(iMeas) ? iMeas : (r > 0 ? Number(st.drive) / r : NaN);
+      return Number.isFinite(iVal) && iVal >= 4.0;
+    }
+  },
+  {
+    id: 'm_10_fuse_trip',
+    evidenceControls: ['I_fuse', 'oven', 'iron', 'kettle', 'shortCircuit'],
+    code: 'FİZ.10.3.6',
+    grade: 10,
+    title: 'Aşırı Yükle Sigorta Testi',
+    badgeName: 'Elektrik Güvenliği',
+    badgeIcon: '⚡',
+    brief: 'Kısa devre açmadan yalnızca ev aletlerinin gücünü ve sigorta sınırını ayarlayarak sigortayı aşırı yükten attır.',
+    check(st, measured) {
+      if (Number(st.shortCircuit) === 1) return false;
+      const iMeas = findMetricNum(measured, 'talep akımı');
+      const iReq = Number.isFinite(iMeas)
+        ? iMeas
+        : (Number(st.oven) + Number(st.iron) + Number(st.kettle)) / 220;
+      return Number.isFinite(iReq) && iReq > Number(st.I_fuse);
+    }
+  },
+  {
+    id: 'm_10_wave_len',
+    evidenceControls: ['v', 'f'],
+    code: 'FİZ.10.4.2',
+    grade: 10,
+    title: '8 Metre Dalga Boyu Ayarı',
+    badgeName: 'Dalga Kalibratörü',
+    badgeIcon: '∿',
+    brief: 'Yayılma hızı v ve frekans f sürgülerini λ = v/f ilişkisine göre ayarlayarak dalga boyunu 8,0 ± 0,3 m aralığına getir.',
+    check(st, measured) {
+      const lMeas = findMetricNum(measured, 'dalga boyu');
+      const f = Number(st.f);
+      const lam = Number.isFinite(lMeas) ? lMeas : (f > 0 ? Number(st.v) / f : NaN);
+      return Number.isFinite(lam) && Math.abs(lam - 8.0) <= 0.3;
+    }
+  },
+  {
+    id: 'm_10_water_refr',
+    evidenceControls: ['scenario', 'h1', 'h2', 'theta1'],
+    code: 'FİZ.10.4.5',
+    grade: 10,
+    title: 'Su Dalgasında Tam Yansıma',
+    badgeName: 'Kırılma Gözlemcisi',
+    badgeIcon: '∠',
+    brief: 'Kırılma modunda dalgayı sığ ortamdan derin ortama (h₂ > h₁) sınır açısından büyük bir θ₁ ile gönderip tam yansıma oluştur.',
+    check(st) {
+      if (st.scenario !== 'refraction') return false;
+      const h1 = Number(st.h1);
+      const h2 = Number(st.h2);
+      const th1 = (Number(st.theta1) * Math.PI) / 180;
+      return h1 > 0 && h2 > h1 && Math.sin(th1) * Math.sqrt(h2 / h1) > 1;
+    }
+  },
+  {
+    id: 'm_10_quake_lag',
+    evidenceControls: ['dist', 'depth', 'vP', 'vS'],
+    code: 'FİZ.10.4.7',
+    grade: 10,
+    title: '20 Saniyelik S–P Gecikmesi',
+    badgeName: 'Sismografi Kâşifi',
+    badgeIcon: '〰',
+    brief: 'İstasyon uzaklığını, odak derinliğini veya dalga hızlarını değiştirerek S ve P varış zaman farkını en az 20,0 s yap.',
+    check(st, measured) {
+      const dtMeas = findMetricNum(measured, 'zaman farkı');
+      const R = Math.hypot(Number(st.dist), Number(st.depth));
+      const vP = Number(st.vP);
+      const vS = Number(st.vS);
+      const dt = Number.isFinite(dtMeas) ? dtMeas : (vP > 0 && vS > 0 ? R * (1 / vS - 1 / vP) : NaN);
+      return Number.isFinite(dt) && dt >= 20.0;
+    }
+  },
+  {
+    id: 'm_11_horiz_range',
+    evidenceControls: ['v0x', 'H', 'g'],
+    code: 'FİZ.11.1.3',
+    grade: 11,
+    title: '90 Metre Yatay Atış Menzili',
+    badgeName: 'Atış Planlayıcı',
+    badgeIcon: '↷',
+    brief: 'Yatay ilk hız, yükseklik ve yerçekimi ivmesini düzenleyerek yatay atış menzilini en az 90,0 m düzeyine taşı.',
+    check(st, measured) {
+      const rMeas = findMetricNum(measured, 'menzil');
+      const g = Number(st.g);
+      const range = Number.isFinite(rMeas) ? rMeas : (g > 0 ? Number(st.v0x) * Math.sqrt((2 * Number(st.H)) / g) : NaN);
+      return Number.isFinite(range) && range >= 90.0;
+    }
+  },
+  {
+    id: 'm_11_incline_hold',
+    evidenceControls: ['alpha', 'muS'],
+    code: 'FİZ.11.1.5',
+    grade: 11,
+    title: 'Eğik Düzlemde Statik Tutunma',
+    badgeName: 'Statik Dengeci',
+    badgeIcon: '◿',
+    brief: 'Eğim açısını düşürerek veya statik sürtünme katsayısını artırarak bloğun kaymadan durmasını sağla (tan α ≤ μₛ).',
+    check(st) {
+      const rad = (Number(st.alpha) * Math.PI) / 180;
+      return Math.tan(rad) <= Number(st.muS) + 1e-6;
+    }
+  },
+  {
+    id: 'm_11_term_vel',
+    evidenceControls: ['m', 'A', 'Cd'],
+    code: 'FİZ.11.1.8',
+    grade: 11,
+    title: 'Güvenli Paraşüt Limit Hızı',
+    badgeName: 'Aerodinamik Uzmanı',
+    badgeIcon: '☂',
+    brief: 'Kütle, kesit alanı ve sürükleme katsayısını ayarlayarak cismin limit hızını 18,0 m/s veya altına indir.',
+    check(st, measured) {
+      const vMeas = findMetricNum(measured, 'limit hız');
+      const denom = 1.225 * Number(st.A) * Number(st.Cd);
+      const vt = Number.isFinite(vMeas) ? vMeas : (denom > 0 ? Math.sqrt((2 * Number(st.m) * 9.81) / denom) : NaN);
+      return Number.isFinite(vt) && vt > 0 && vt <= 18.0;
+    }
+  },
+  {
+    id: 'm_11_centripetal',
+    evidenceControls: ['r', 'omega', 'm', 'cut'],
+    code: 'FİZ.11.1.9',
+    grade: 11,
+    title: '80 N Merkezcil Gerilme',
+    badgeName: 'Çembersel Dinamikçi',
+    badgeIcon: '◎',
+    brief: 'İpi koparmadan yarıçap, açısal hız ve kütleyi artırarak merkezcil kuvveti en az 80,0 N değerine çıkar.',
+    check(st, measured) {
+      if (Number(st.cut) === 1) return false;
+      const fMeas = findMetricNum(measured, 'merkezcil kuvvet');
+      const w = Number(st.omega);
+      const fc = Number.isFinite(fMeas) ? fMeas : Number(st.m) * w * w * Number(st.r);
+      return Number.isFinite(fc) && fc >= 80.0;
+    }
+  },
+  {
+    id: 'm_11_solenoid',
+    evidenceControls: ['I', 'N', 'L'],
+    code: 'FİZ.11.2.6',
+    grade: 11,
+    title: 'Güçlü Akım Makarası',
+    badgeName: 'Bobin Tasarımcısı',
+    badgeIcon: 'B',
+    brief: 'Akım şiddeti, sarım sayısı ve bobin uzunluğunu ayarlayarak eksenel manyetik alan büyüklüğünü en az 30,0 mT yap.',
+    check(st, measured) {
+      const bMeas = findMetricNum(measured, 'manyetik alan');
+      const L = Number(st.L);
+      const bVal = Number.isFinite(bMeas) ? Math.abs(bMeas) : (L > 0 ? (4 * Math.PI * 1e-4 * Number(st.N) * Math.abs(Number(st.I))) / L : NaN);
+      return Number.isFinite(bVal) && bVal >= 30.0;
+    }
+  },
+  {
+    id: 'm_11_mag_flux',
+    evidenceControls: ['thetaDeg'],
+    code: 'FİZ.11.2.10',
+    grade: 11,
+    title: 'Manyetik Akıyı Sıfırla',
+    badgeName: 'Akı Gözlemcisi',
+    badgeIcon: 'Φ',
+    brief: 'Çerçeve normali ile manyetik alan arasındaki açıyı döndürerek yüzeyden geçen manyetik akıyı |Φ| ≤ 1,0 mWb yap.',
+    check(st, measured) {
+      const pMeas = findMetricNum(measured, 'manyetik akı');
+      const rad = (Number(st.thetaDeg) * Math.PI) / 180;
+      const phi = Number.isFinite(pMeas) ? pMeas : Number(st.B) * Number(st.A) * Math.cos(rad) * 1000;
+      return Number.isFinite(phi) && Math.abs(phi) <= 1.0;
+    }
+  },
+  {
+    id: 'm_11_alternator',
+    evidenceControls: ['freq', 'B', 'N'],
+    code: 'FİZ.11.2.12',
+    grade: 11,
+    title: 'Yüksek Gerilimli Alternatör',
+    badgeName: 'Jeneratör Mühendisi',
+    badgeIcon: '~',
+    brief: 'Dönme frekansı, manyetik alan ve sarım sayısını artırarak üretilen alternatif tepe gerilimi en az 80,0 V yap.',
+    check(st, measured) {
+      const vMeas = findMetricNum(measured, 'tepe gerilim');
+      const vPeak = Number.isFinite(vMeas) ? vMeas : Number(st.N) * Number(st.B) * 0.025 * 2 * Math.PI * Number(st.freq);
+      return Number.isFinite(vPeak) && vPeak >= 80.0;
+    }
+  },
+  {
+    id: 'm_12_com_center',
+    evidenceControls: ['m1', 'x1', 'm2', 'x2', 'mBeam'],
+    code: 'FİZ.12.1.2',
+    grade: 12,
+    title: 'Çubuğu Tam Ortadan Dengele',
+    badgeName: 'Kütle Merkezi Ustası',
+    badgeIcon: '⊕',
+    brief: 'Yük kütlelerini ve konumlarını ayarlayarak sistemin kütle merkezini x_KM = 3,00 ± 0,05 m noktasına getir.',
+    check(st, measured) {
+      const xMeas = findMetricNum(measured, 'kütle merkezi');
+      const tot = Number(st.m1) + Number(st.m2) + Number(st.mBeam);
+      const xKm = Number.isFinite(xMeas)
+        ? xMeas
+        : (tot > 0 ? (Number(st.m1) * Number(st.x1) + Number(st.m2) * Number(st.x2) + Number(st.mBeam) * 3.0) / tot : NaN);
+      return Number.isFinite(xKm) && Math.abs(xKm - 3.0) <= 0.05;
+    }
+  },
+  {
+    id: 'm_12_stop_dist',
+    evidenceControls: ['v0', 'muK'],
+    code: 'FİZ.12.2.4',
+    grade: 12,
+    title: 'Kısa Fren Mesafesi',
+    badgeName: 'Fren Güvenliği Analisti',
+    badgeIcon: '■',
+    brief: 'İlk hız v₀’ı düşürüp kinetik sürtünme katsayısı μₖ’yı artırarak durma mesafesini 3,0 m veya altına indir.',
+    check(st, measured) {
+      const dMeas = findMetricNum(measured, 'durma mesafesi');
+      const mu = Number(st.muK);
+      const d = Number.isFinite(dMeas) ? dMeas : (mu > 0 ? (Number(st.v0) ** 2) / (2 * 9.81 * mu) : NaN);
+      return Number.isFinite(d) && d > 0 && d <= 3.0;
+    }
+  },
+  {
+    id: 'm_12_efficiency',
+    evidenceControls: ['system', 'theta', 'mu'],
+    code: 'FİZ.12.2.6',
+    grade: 12,
+    title: 'Yüksek Verimli Eğik Düzlem',
+    badgeName: 'Verim Optimizatörü',
+    badgeIcon: 'η',
+    brief: 'Eğik düzlem modunda eğim açısı ve sürtünme katsayısını optimize ederek mekanik verimi en az %90 düzeyine çıkar.',
+    check(st, measured) {
+      if (st.system !== 'incline') return false;
+      const eMeas = findMetricNum(measured, 'verim');
+      const rad = (Number(st.theta) * Math.PI) / 180;
+      const sinT = Math.sin(rad);
+      const eta = Number.isFinite(eMeas) ? eMeas : (sinT > 0 ? (100 * sinT) / (sinT + Number(st.mu) * Math.cos(rad)) : NaN);
+      return Number.isFinite(eta) && eta >= 90;
+    }
+  },
+  {
+    id: 'm_12_young_fringe',
+    evidenceControls: ['lambda', 'd', 'L'],
+    code: 'FİZ.12.3.3',
+    grade: 12,
+    title: 'Geniş Girişim Saçakları',
+    badgeName: 'Girişim Uzmanı',
+    badgeIcon: '‖',
+    brief: 'Dalga boyu λ, ekran uzaklığı L ve yarık aralığı d’yi düzenleyerek saçak aralığını en az 10,0 mm yap.',
+    check(st, measured) {
+      const dxMeas = findMetricNum(measured, 'saçak aralığı');
+      const d = Number(st.d);
+      const dx = Number.isFinite(dxMeas) ? dxMeas : (d > 0 ? (Number(st.lambda) * 1e-6 * Number(st.L)) / (d * 1e-3) : NaN);
+      return Number.isFinite(dx) && dx >= 10.0;
+    }
+  },
+  {
+    id: 'm_12_led_blue',
+    evidenceControls: ['Eg', 'voltage'],
+    code: 'FİZ.12.4.4',
+    grade: 12,
+    title: 'Mavi–Mor LED’i Işıt',
+    badgeName: 'Yarı İletken Kâşifi',
+    badgeIcon: '✦',
+    brief: 'Yasak enerji aralığını E_g ≥ 2,70 eV düzeyine çıkarıp ileri besleme gerilimini artırarak mavi–mor LED’i yak.',
+    check(st, measured) {
+      const eg = Number(st.Eg);
+      if (!Number.isFinite(eg) || eg < 2.7) return false;
+      const list = measured?.metrics || [];
+      const ledRow = list.find((m) => String(m.label || '').toLowerCase() === 'led');
+      const iMa = findMetricNum(measured, 'diyot akımı');
+      if (ledRow) return String(ledRow.value || '').toLowerCase().includes('yan') && (!Number.isFinite(iMa) || iMa >= 0.5);
+      return Number(st.voltage) >= eg * 0.9;
+    }
+  },
+  {
+    id: 'm_12_sc_normal',
+    evidenceControls: ['material', 'tempK', 'fieldB'],
+    code: 'FİZ.12.4.5',
+    grade: 12,
+    title: 'Kritik Sınırı Aşıp Normal Hâle Geç',
+    badgeName: 'Süperiletken Analisti',
+    badgeIcon: '❄',
+    brief: 'Sıcaklığı veya uygulanan manyetik alanı kritik değerin üzerine çıkararak süperiletkenliği boz (direnç R > 0 Ω).',
+    check(_st, measured) {
+      const rMeas = findMetricNum(measured, 'elektrik direnci');
+      if (Number.isFinite(rMeas)) return rMeas > 0;
+      const list = measured?.metrics || [];
+      const phaseRow = list.find((m) => String(m.label || '').toLowerCase().includes('faz'));
+      return Boolean(phaseRow && String(phaseRow.value || '').toLowerCase().includes('normal'));
+    }
+  },
+  {
+    id: 'm_12_fission_sub',
+    evidenceControls: ['reaction', 'controlRod'],
+    code: 'FİZ.12.4.8',
+    grade: 12,
+    title: 'Kritik Altı Güvenli Reaktör',
+    badgeName: 'Nükleer Kontrolcü',
+    badgeIcon: '☢',
+    brief: 'Fisyon tepkimesinde kontrol çubuklarını yeterince indirerek nötron çoğalma faktörünü k ≤ 0,75 düzeyine çek.',
+    check(st, measured) {
+      if (st.reaction !== 'fission') return false;
+      const kMeas = findMetricNum(measured, 'çoğalma faktörü');
+      const k = Number.isFinite(kMeas) ? kMeas : 2 * (1 - 0.72 * (Number(st.controlRod) / 100));
+      return Number.isFinite(k) && k > 0 && k <= 0.75;
+    }
+  },
+  // --- Çekirdek %100 tamamlama görevleri (+51) ---
+  // 9. Sınıf (+10 → 24/24 çekirdek)
+  {
+    id: 'm_9_nature_power',
+    evidenceControls: ['sceneIdx', 'intensity', 'panelDist'],
+    code: 'FİZ.9.1.1',
+    grade: 9,
+    title: 'Güneş Panelinde 350 W',
+    badgeName: 'Doğa Gözlemcisi',
+    badgeIcon: '☀',
+    brief: 'İlk sahnede ışık şiddetini artırıp paneli kaynağa yaklaştırarak üretilen gücü en az 350 W düzeyine çıkar.',
+    check(st, measured) {
+      if (Number(st.sceneIdx) !== 0) return false;
+      const pMeas = findMetricNum(measured, 'üretilen güç');
+      return Number.isFinite(pMeas) && pMeas >= 350;
+    }
+  },
+  {
+    id: 'm_9_branch_match',
+    evidenceControls: ['guessTrait', 'guessBranch'],
+    code: 'FİZ.9.1.2',
+    grade: 9,
+    title: 'Alt Dalı Doğru Eşleştir',
+    badgeName: 'Sınıflandırıcı',
+    badgeIcon: '❖',
+    brief: 'Gösterilen günlük yaşam olayının ayırt edici niteliğini ve fiziğin alt dalını doğru seçerek en az 1 eşleştirme tamamla.',
+    check(st, measured) {
+      const hit = findMetricNum(measured, 'doğru eşleştirme');
+      if (Number.isFinite(hit)) return hit >= 1;
+      const gb = Number(st.guessBranch);
+      const gt = Number(st.guessTrait);
+      return gb >= 0 && gt >= 0 && gb === Number(st.branch) && gt === Number(st.branch);
+    }
+  },
+  {
+    id: 'm_9_einstein_thresh',
+    evidenceControls: ['scientist', 'freq14'],
+    code: 'FİZ.9.1.3',
+    grade: 9,
+    title: 'Einstein ve Eşik Frekansı',
+    badgeName: 'Bilim Tarihçisi',
+    badgeIcon: '✦',
+    brief: 'Albert Einstein deneyine geçip ışık frekansını eşik değerin üzerine (f ≥ 6,0×10¹⁴ Hz) çıkararak elektron kopar.',
+    check(st) {
+      return Math.round(Number(st.scientist)) === 5 && Number(st.freq14) >= 6.0;
+    }
+  },
+  {
+    id: 'm_9_radar_center',
+    evidenceControls: ['center', 'radarKm', 'precision'],
+    code: 'FİZ.9.1.4',
+    grade: 9,
+    title: 'Yüksek Hassasiyetli Radar',
+    badgeName: 'Araştırma Kâşifi',
+    badgeIcon: '◎',
+    brief: 'İlk merkez sahnesinde radar menzilini en az 280 km’ye ve sensör hassasiyetini en az 4. seviyeye çıkar.',
+    check(st) {
+      return Math.round(Number(st.center)) === 0 && Number(st.radarKm) >= 280 && Number(st.precision) >= 4;
+    }
+  },
+  {
+    id: 'm_9_gravity_force',
+    evidenceControls: ['force'],
+    code: 'FİZ.9.2.5',
+    grade: 9,
+    title: 'Evrenin Uzun Menzilli Kuvveti',
+    badgeName: 'Temel Kuvvetler',
+    badgeIcon: '◌',
+    brief: 'Gök cisimlerinin yörüngede kalmasını sağlayan temel etkileşimi (kütle çekim kuvveti) seçip özelliklerini incele.',
+    check(st) {
+      return st.force === 'gravity';
+    }
+  },
+  {
+    id: 'm_9_rolling_speed',
+    evidenceControls: ['radius', 'omega'],
+    code: 'FİZ.9.2.7',
+    grade: 9,
+    title: 'Hızlı Yuvarlanan Tekerlek',
+    badgeName: 'Kinematik Kâşifi',
+    badgeIcon: '⟳',
+    brief: 'Tekerlek yarıçapı ve açısal hızını artırarak merkez öteleme süratini v = ω·r ≥ 3,6 m/s yap.',
+    check(st) {
+      return Number(st.radius) * Number(st.omega) >= 3.6;
+    }
+  },
+  {
+    id: 'm_9_hydro_pressure',
+    evidenceControls: ['depth', 'density', 'gravity'],
+    code: 'FİZ.9.3.2',
+    grade: 9,
+    title: 'Yüksek Sıvı Basıncı',
+    badgeName: 'Hidrostatik Uzmanı',
+    badgeIcon: '⬓',
+    brief: 'Sıvı özkütlesi, derinlik ve yerçekimini seçerek sıvı basıncını en az 150,0 kPa değerine yükselt.',
+    check(st, measured) {
+      const pMeas = findMetricNum(measured, 'sıvı basıncı');
+      const pVal = Number.isFinite(pMeas) ? pMeas : (Number(st.density) * Number(st.gravity) * Number(st.depth)) / 1000;
+      return Number.isFinite(pVal) && pVal >= 150.0;
+    }
+  },
+  {
+    id: 'm_9_buoyancy_float',
+    evidenceControls: ['rhoObj', 'rhoFluid'],
+    code: 'FİZ.9.3.5',
+    grade: 9,
+    title: 'Yüzme Koşulunu Sağla',
+    badgeName: 'Arşimet Çırağı',
+    badgeIcon: '⛵',
+    brief: 'Cisim ve sıvı özkütlelerini ayarlayarak cismin yüzeyde yüzmesini sağla (ρ_cisim < ρ_sıvı).',
+    check(st) {
+      return Number(st.rhoObj) < Number(st.rhoFluid);
+    }
+  },
+  {
+    id: 'm_9_specific_heat',
+    evidenceControls: ['power', 'mass', 'timeS'],
+    code: 'FİZ.9.4.2',
+    grade: 9,
+    title: 'Suyu 50 °C’ye Isıt',
+    badgeName: 'Öz Isı Gözlemcisi',
+    badgeIcon: '🌡',
+    brief: 'Isıtıcı gücü, kütle ve süreyi düzenleyerek yüksek öz ısılı suyun sıcaklığını en az 50,0 °C’ye çıkar.',
+    check(st, measured) {
+      const tMeas = findMetricNum(measured, 'su sıcaklığı');
+      if (st.tempScale === '°C' && Number.isFinite(tMeas)) return tMeas >= 50.0;
+      const m = Number(st.mass);
+      const tC = m > 0 ? 20 + (Number(st.power) * Number(st.timeS)) / (m * 4186) : NaN;
+      return Number.isFinite(tC) && tC >= 50.0;
+    }
+  },
+  {
+    id: 'm_9_radiation_space',
+    evidenceControls: ['modeIdx', 'tHot'],
+    code: 'FİZ.9.4.5',
+    grade: 9,
+    title: 'Boşlukta Isı Aktarımı',
+    badgeName: 'Işıma Analisti',
+    badgeIcon: '✺',
+    brief: 'Maddesel ortam gerektirmeyen ışıma yoluna geçip kaynak sıcaklığını en az 800 K değerine yükselt.',
+    check(st) {
+      return Math.round(Number(st.modeIdx)) === 2 && Number(st.tHot) >= 800;
+    }
+  },
+  // 10. Sınıf (+8 → 22/22 çekirdek)
+  {
+    id: 'm_10_energy_chain',
+    evidenceControls: ['source', 'P_in', 'loadType'],
+    code: 'FİZ.10.2.3',
+    grade: 10,
+    title: 'Yüksek Faydalı Çıkış',
+    badgeName: 'Dönüşüm Mühendisi',
+    badgeIcon: '⇄',
+    brief: 'Kaynak, giriş gücü ve alıcı türünü seçerek zincir sonundaki faydalı güç çıkışını en az 650 W yap.',
+    check(st, measured) {
+      const uMeas = findMetricNum(measured, 'faydalı çıkış');
+      const sEta = { hydro: 0.78, wind: 0.42, solar: 0.22 }[st.source] || 0;
+      const lEta = { led: 0.8, incandescent: 0.1, heater: 0.95 }[st.loadType] || 0;
+      const uVal = Number.isFinite(uMeas) ? uMeas : Number(st.P_in) * sEta * lEta;
+      return Number.isFinite(uVal) && uVal >= 650;
+    }
+  },
+  {
+    id: 'm_10_clean_plant',
+    evidenceControls: ['plant', 'resource', 'units'],
+    code: 'FİZ.10.2.5',
+    grade: 10,
+    title: 'Sıfır Karbon 3000 kW',
+    badgeName: 'Temiz Enerji Uzmanı',
+    badgeIcon: '☘',
+    brief: 'Karbon salımı sıfır olan yenilenebilir bir santralle en az 3000 kW elektrik çıkış gücü üret.',
+    check(_st, measured) {
+      const pOut = findMetricNum(measured, 'çıkış gücü');
+      const co2 = findMetricNum(measured, 'karbon salımı');
+      return Number.isFinite(pOut) && pOut >= 3000 && Number.isFinite(co2) && co2 === 0;
+    }
+  },
+  {
+    id: 'm_10_ionic_current',
+    evidenceControls: ['medium', 'V', 'R'],
+    code: 'FİZ.10.3.2',
+    grade: 10,
+    title: 'İyonik Çözeltide 4 A',
+    badgeName: 'İyon Akımı Kâşifi',
+    badgeIcon: '⊕',
+    brief: 'Ortamı elektrolit çözeltiye çevirip gerilim ve direnci ayarlayarak devre akımını en az 4,0 A yap.',
+    check(st, measured) {
+      if (st.medium !== 'electrolyte') return false;
+      const iMeas = findMetricNum(measured, 'akım');
+      const r = Number(st.R);
+      const iVal = Number.isFinite(iMeas) ? iMeas : (r > 0 ? Number(st.V) / r : NaN);
+      return Number.isFinite(iVal) && iVal >= 4.0;
+    }
+  },
+  {
+    id: 'm_10_parallel_life',
+    evidenceControls: ['connection', 'R'],
+    code: 'FİZ.10.3.5',
+    grade: 10,
+    title: 'Uzun Ömürlü Pil Bağlantısı',
+    badgeName: 'Batarya Tasarımcısı',
+    badgeIcon: '🔋',
+    brief: 'Üreteçleri paralel bağlayıp yük direncini en az 12 Ω yaparak pil tükenme süresini en üst düzeye taşı.',
+    check(st) {
+      return st.connection === 'parallel' && Number(st.R) >= 12;
+    }
+  },
+  {
+    id: 'm_10_rcd_no_ground',
+    evidenceControls: ['fault', 'ground', 'rcd'],
+    code: 'FİZ.10.3.7',
+    grade: 10,
+    title: 'Rölenin Bağımsız Koruması',
+    badgeName: 'Kaçak Akım Uzmanı',
+    badgeIcon: '🛡',
+    brief: 'Yalıtım arızası varken topraklama hattını kapatıp kaçak akım rölesinin tek başına devreyi koruyup korumadığını test et.',
+    check(st) {
+      return Number(st.fault) === 1 && Number(st.ground) === 0 && Number(st.rcd) === 1;
+    }
+  },
+  {
+    id: 'm_10_vacuum_wave',
+    evidenceControls: ['medium'],
+    code: 'FİZ.10.4.3',
+    grade: 10,
+    title: 'Boşlukta Hangi Dalga Gider?',
+    badgeName: 'Ortam Gözlemcisi',
+    badgeIcon: '✧',
+    brief: 'Ortamı boşluk (vakum) seçerek mekanik ve elektromanyetik dalgalar arasındaki yayılma farkını doğrula.',
+    check(st) {
+      return st.medium === 'vacuum';
+    }
+  },
+  {
+    id: 'm_10_free_fast_pulse',
+    evidenceControls: ['scenario', 'F', 'mu1'],
+    code: 'FİZ.10.4.4',
+    grade: 10,
+    title: 'Serbest Uçta Hızlı Atma',
+    badgeName: 'Atma Analisti',
+    badgeIcon: '◠',
+    brief: 'Serbest uç yansımasını seçip gerilme F ve yoğunluk μ₁’i ayarlayarak tel süratini en az 20,0 m/s yap.',
+    check(st, measured) {
+      if (st.scenario !== 'free') return false;
+      const vMeas = findMetricNum(measured, 'tel sürati');
+      const mu = Number(st.mu1);
+      const vVal = Number.isFinite(vMeas) ? vMeas : (mu > 0 ? Math.sqrt(Number(st.F) / mu) : NaN);
+      return Number.isFinite(vVal) && vVal >= 20.0;
+    }
+  },
+  {
+    id: 'm_10_base_isolator',
+    evidenceControls: ['isolator'],
+    code: 'FİZ.10.4.6',
+    grade: 10,
+    title: 'Taban İzolatörüyle Koruma',
+    badgeName: 'Deprem Mühendisi',
+    badgeIcon: '🏛',
+    brief: 'Sismik taban izolatörünü etkinleştirerek binalardaki en büyük rezonans büyütme oranını belirgin biçimde düşür.',
+    check(st) {
+      return Number(st.isolator) === 1;
+    }
+  },
+  // 11. Sınıf (+20 → 33/33 çekirdek)
+  {
+    id: 'm_11_moon_slope',
+    evidenceControls: ['g', 'H'],
+    code: 'FİZ.11.1.2',
+    grade: 11,
+    title: 'Ay’da h–t² Grafik Eğimi',
+    badgeName: 'Çekim Ölçer',
+    badgeIcon: '☾',
+    brief: 'Yerçekimi ivmesini Ay (1,62 m/s²) ve yüksekliği en az 70 m seçerek grafik eğiminin g/2 = 0,81 m/s² olduğunu doğrula.',
+    check(st) {
+      return Math.abs(Number(st.g) - 1.62) < 0.05 && Number(st.H) >= 70;
+    }
+  },
+  {
+    id: 'm_11_atwood_hold',
+    evidenceControls: ['lawMode', 'm1', 'm2', 'muS'],
+    code: 'FİZ.11.1.4',
+    grade: 11,
+    title: 'Atwood Düzeneğini Durdur',
+    badgeName: 'Dinamik Dengeci',
+    badgeIcon: '⊟',
+    brief: 'İkinci yasa modunda kütleleri veya statik sürtünmeyi ayarlayarak sistemin ivmesini sıfırda tut (a ≤ 0,01 m/s²).',
+    check(st, measured) {
+      if (st.lawMode !== 'second') return false;
+      const aMeas = findMetricNum(measured, 'ivme');
+      if (Number.isFinite(aMeas)) return Math.abs(aMeas) <= 0.01;
+      return Number(st.m2) <= Number(st.muS) * Number(st.m1) + 1e-6;
+    }
+  },
+  {
+    id: 'm_11_break_static',
+    evidenceControls: ['fApp', 'm', 'muS', 'muK'],
+    code: 'FİZ.11.1.6',
+    grade: 11,
+    title: 'Statik Eşiği Aşıp 5 m/s²',
+    badgeName: 'Sürtünme Uzmanı',
+    badgeIcon: '➔',
+    brief: 'Uygulanan kuvveti statik eşiğin üzerine çıkararak bloğa en az 5,0 m/s² ivme kazandır.',
+    check(st, measured) {
+      const aMeas = findMetricNum(measured, 'ivme');
+      const m = Number(st.m);
+      const fApp = Number(st.fApp);
+      const fsMax = m * 9.81 * Number(st.muS);
+      const fk = m * 9.81 * Number(st.muK);
+      const aVal = Number.isFinite(aMeas) ? aMeas : (m > 0 && fApp > fsMax ? (fApp - fk) / m : 0);
+      return Number.isFinite(aVal) && aVal >= 5.0;
+    }
+  },
+  {
+    id: 'm_11_area_indep',
+    evidenceControls: ['orient'],
+    code: 'FİZ.11.1.7',
+    grade: 11,
+    title: 'Alan Küçülür, Sürtünme Değişmez',
+    badgeName: 'Yüzey Analisti',
+    badgeIcon: '▯',
+    brief: 'Kütle (4 kg) ve μₖ (0,30) sabitken bloğu dar yüzeye çevir; basıncın arttığını ama sürtünmenin 11,77 N kaldığını doğrula.',
+    check(st) {
+      return st.orient === 'narrow' && Math.abs(Number(st.m) - 4) < 0.05 && Math.abs(Number(st.muK) - 0.3) < 0.01;
+    }
+  },
+  {
+    id: 'm_11_banked_ideal',
+    evidenceControls: ['theta', 'r', 'v', 'muS'],
+    code: 'FİZ.11.1.10',
+    grade: 11,
+    title: 'Sürtünmesiz İdeal Viraj Hızı',
+    badgeName: 'Viraj Pilotu',
+    badgeIcon: '⤴',
+    brief: 'Sürtünmeyi sıfırlayıp (μₛ = 0) eğim açısını en az 35° yap ve araç hızını ideal viraj hızına (±0,25 m/s) ayarla.',
+    check(st, measured) {
+      if (Number(st.muS) > 0.001 || Number(st.theta) < 35) return false;
+      const vIdealMeas = findMetricNum(measured, 'ideal hız');
+      const vIdeal = Number.isFinite(vIdealMeas)
+        ? vIdealMeas
+        : Math.sqrt(Number(st.r) * 9.81 * Math.tan((Number(st.theta) * Math.PI) / 180));
+      return Number.isFinite(vIdeal) && Math.abs(Number(st.v) - vIdeal) <= 0.25;
+    }
+  },
+  {
+    id: 'm_11_zero_efield',
+    evidenceControls: ['q1', 'q2', 'px', 'py'],
+    code: 'FİZ.11.2.2',
+    grade: 11,
+    title: 'Sıfır Elektrik Alan Düğümü',
+    badgeName: 'Alan Avcısı',
+    badgeIcon: 'E',
+    brief: 'Her iki yük en az 2 µC büyüklüğündeyken işaretlerini ve test noktasını ayarlayarak bileşke elektrik alanı ≤ 0,5 yap.',
+    check(st, measured) {
+      if (Math.abs(Number(st.q1)) < 2 || Math.abs(Number(st.q2)) < 2) return false;
+      const eMeas = findMetricNum(measured, 'bileşke alan');
+      return Number.isFinite(eMeas) && Math.abs(eMeas) <= 0.5;
+    }
+  },
+  {
+    id: 'm_11_faraday_open',
+    evidenceControls: ['cageIntact', 'E0'],
+    code: 'FİZ.11.2.3',
+    grade: 11,
+    title: 'Zırhlama Bozulduğunda',
+    badgeName: 'Faraday Gözlemcisi',
+    badgeIcon: '⊞',
+    brief: 'Dış elektrik alanı en az 40 kV/m yapıp kafesi açarak zırhlama kaybında içeri alan sızmasını gözlemle.',
+    check(st) {
+      return Number(st.cageIntact) === 0 && Number(st.E0) >= 40;
+    }
+  },
+  {
+    id: 'm_11_magnet_repel',
+    evidenceControls: ['config', 'dist', 'mStrength'],
+    code: 'FİZ.11.2.4',
+    grade: 11,
+    title: 'Güçlü Kutup İtmesi',
+    badgeName: 'Manyetizma Kâşifi',
+    badgeIcon: '🧲',
+    brief: 'İtme düzenine geçip mıknatısları d ≤ 1,8 birime yaklaştır ve kutup şiddetini en az 4,0 yap.',
+    check(st) {
+      return st.config === 'repel' && Number(st.dist) <= 1.8 && Number(st.mStrength) >= 4;
+    }
+  },
+  {
+    id: 'm_11_wire_reverse',
+    evidenceControls: ['I', 'r'],
+    code: 'FİZ.11.2.5',
+    grade: 11,
+    title: 'Ters Akımda Güçlü Alan',
+    badgeName: 'Sağ El Ustası',
+    badgeIcon: '⊗',
+    brief: 'Akımı negatif yöne çevirip tele yaklaşarak alan yönelimini tersle ve manyetik alan şiddetini en az 4,0 µT yap.',
+    check(st, measured) {
+      if (Number(st.I) >= 0) return false;
+      const bMeas = findMetricNum(measured, 'manyetik alan');
+      const r = Number(st.r);
+      const bVal = Number.isFinite(bMeas) ? Math.abs(bMeas) : (r > 0 ? (0.2 * Math.abs(Number(st.I))) / r : NaN);
+      return Number.isFinite(bVal) && bVal >= 4.0;
+    }
+  },
+  {
+    id: 'm_11_relay_close',
+    evidenceControls: ['device', 'powered'],
+    code: 'FİZ.11.2.7',
+    grade: 11,
+    title: 'Elektromanyetik Röleyi Çektir',
+    badgeName: 'Röle Teknisyeni',
+    badgeIcon: '⏻',
+    brief: 'Düzeneği röleye çevirip bobine akım vererek kontakların yük devresini kapatmasını sağla.',
+    check(st) {
+      return st.device === 'relay' && Number(st.powered) === 1;
+    }
+  },
+  {
+    id: 'm_11_lorentz_zero',
+    evidenceControls: ['I', 'theta'],
+    code: 'FİZ.11.2.8',
+    grade: 11,
+    title: 'Akım Varken Sıfır Kuvvet',
+    badgeName: 'Kuvvet Yönlendirici',
+    badgeIcon: '∥',
+    brief: 'Telden en az 2 A akım geçerken açıyı ayarlayarak manyetik kuvveti F = B·I·L·sin θ ≤ 0,05 N yap.',
+    check(st, measured) {
+      if (Math.abs(Number(st.I)) < 2) return false;
+      const fMeas = findMetricNum(measured, 'kuvvet büyüklüğü');
+      const rad = (Number(st.theta) * Math.PI) / 180;
+      const fVal = Number.isFinite(fMeas) ? Math.abs(fMeas) : Math.abs(Number(st.B) * Number(st.I) * Number(st.L) * Math.sin(rad));
+      return Number.isFinite(fVal) && fVal <= 0.05;
+    }
+  },
+  {
+    id: 'm_11_faraday_boost',
+    evidenceControls: ['vMag', 'N', 'B0'],
+    code: 'FİZ.11.2.11',
+    grade: 11,
+    title: 'Güçlü İndüksiyon Koşulu',
+    badgeName: 'İndüksiyon Uzmanı',
+    badgeIcon: 'ε',
+    brief: 'Mıknatıs hızını, sarım sayısını ve alan şiddetini artırarak |v|·N·B₀ çarpımını en az 1500 düzeyine çıkar.',
+    check(st) {
+      return Math.abs(Number(st.vMag)) * Number(st.N) * Number(st.B0) >= 1500;
+    }
+  },
+  {
+    id: 'm_11_step_down',
+    evidenceControls: ['Vp', 'Np', 'Ns'],
+    code: 'FİZ.11.2.13',
+    grade: 11,
+    title: 'Alçaltıcı Transformatör',
+    badgeName: 'Trafo Mühendisi',
+    badgeIcon: '⧖',
+    brief: 'Birincil gerilim en az 120 V iken sarım oranını değiştirip ikincil etkin gerilimi 40,0 V veya altına indir.',
+    check(st, measured) {
+      if (Number(st.Vp) < 120) return false;
+      const vMeas = findMetricNum(measured, 'ikincil gerilim');
+      const np = Number(st.Np);
+      const vs = Number.isFinite(vMeas) ? vMeas : (np > 0 ? Number(st.Vp) * (Number(st.Ns) / np) : NaN);
+      return Number.isFinite(vs) && vs > 0 && vs <= 40.0;
+    }
+  },
+  {
+    id: 'm_11_illuminance',
+    evidenceControls: ['I', 'd', 'alpha'],
+    code: 'FİZ.11.3.1',
+    grade: 11,
+    title: '400 Lüks Çalışma Masası',
+    badgeName: 'Aydınlatma Uzmanı',
+    badgeIcon: '💡',
+    brief: 'Işık şiddeti, uzaklık ve düşme açısını ayarlayarak yüzey aydınlanmasını en az 400 lx düzeyine çıkar.',
+    check(st, measured) {
+      const eMeas = findMetricNum(measured, 'aydınlanma');
+      const d = Number(st.d);
+      const rad = (Number(st.alpha) * Math.PI) / 180;
+      const eVal = Number.isFinite(eMeas) ? eMeas : (d > 0 ? (Number(st.I) * Math.cos(rad)) / (d * d) : NaN);
+      return Number.isFinite(eVal) && eVal >= 400.0;
+    }
+  },
+  {
+    id: 'm_11_plane_mirror',
+    evidenceControls: ['thetaI'],
+    code: 'FİZ.11.3.2',
+    grade: 11,
+    title: '60° Yansıma Yasası',
+    badgeName: 'Ayna Gözlemcisi',
+    badgeIcon: '⟋',
+    brief: 'Gelme açısını 60° ± 1° konumuna getirerek yansıma açısının da eşit olduğunu (toplam 120° açıklık) doğrula.',
+    check(st) {
+      return Math.abs(Number(st.thetaI) - 60) <= 1;
+    }
+  },
+  {
+    id: 'm_11_convex_mirror',
+    evidenceControls: ['mirrorType', 'fMag'],
+    code: 'FİZ.11.3.3',
+    grade: 11,
+    title: 'Geniş Odaklı Tümsek Ayna',
+    badgeName: 'Küresel Optikçi',
+    badgeIcon: ')',
+    brief: 'Tümsek ayna türüne geçip odak uzaklığını en az 2,4 m yaparak sanal odak ve R = 2f ilişkisini incele.',
+    check(st) {
+      return st.mirrorType === 'convex' && Number(st.fMag) >= 2.4;
+    }
+  },
+  {
+    id: 'm_11_apparent_shift',
+    evidenceControls: ['medium', 'hReal', 'nObs'],
+    code: 'FİZ.11.3.6',
+    grade: 11,
+    title: 'Büyük Görünür Kayma',
+    badgeName: 'Kırılma Analisti',
+    badgeIcon: '⇅',
+    brief: 'Kırıcı ortamı ve gerçek derinliği değiştirerek görünür düşey kaymayı en az 1,50 m düzeyine çıkar.',
+    check(_st, measured) {
+      const sMeas = findMetricNum(measured, 'düşey kayma');
+      return Number.isFinite(sMeas) && sMeas >= 1.5;
+    }
+  },
+  {
+    id: 'm_11_fiber_leak',
+    evidenceControls: ['nCore', 'nClad', 'alphaIn'],
+    code: 'FİZ.11.3.7',
+    grade: 11,
+    title: 'Fiberde Tam Yansıma Sınırı',
+    badgeName: 'Fotonik Mühendisi',
+    badgeIcon: '⤭',
+    brief: 'Çekirdek–kılıf indis farkını daraltıp giriş açısını artırarak duvar açısını sınır açısının altına düşür (ışık sızması).',
+    check(_st, measured) {
+      const list = measured?.metrics || [];
+      const row = list.find((m) => String(m.label || '').toLowerCase().includes('tam yansıma koşulu'));
+      if (row) return !String(row.value || '').toLowerCase().includes('sağlandı');
+      const crit = findMetricNum(measured, 'sınır açısı');
+      const wall = findMetricNum(measured, 'duvar açısı');
+      return Number.isFinite(crit) && Number.isFinite(wall) && wall < crit;
+    }
+  },
+  {
+    id: 'm_11_prism_high_n',
+    evidenceControls: ['layout', 'n'],
+    code: 'FİZ.11.3.8',
+    grade: 11,
+    title: 'Tek Prizmada Güçlü Sapma',
+    badgeName: 'Prizma Kâşifi',
+    badgeIcon: '△',
+    brief: 'Tek prizma düzenine geçip kırılma indisini en az 1,65 yaparak ışın sapmasının artışını gözlemle.',
+    check(st) {
+      return st.layout === 'single' && Number(st.n) >= 1.65;
+    }
+  },
+  {
+    id: 'm_11_lens_2f',
+    evidenceControls: ['lensType', 'fMag', 'dObj'],
+    code: 'FİZ.11.3.10',
+    grade: 11,
+    title: '2f’de Eşit Boylu Görüntü',
+    badgeName: 'Mercek Ustası',
+    badgeIcon: '⬭',
+    brief: 'İnce kenarlı mercekte cismi 2f merkezine yerleştirerek gerçek, ters ve eşit boylu görüntü oluştur (|d_g − d_c| ≤ 0,35 m).',
+    check(st, measured) {
+      if (st.lensType !== 'convex') return false;
+      const diMeas = findMetricNum(measured, 'görüntü uzaklığı');
+      const f = Number(st.fMag);
+      const doVal = Number(st.dObj);
+      const di = Number.isFinite(diMeas) ? diMeas : (doVal > f ? (f * doVal) / (doVal - f) : NaN);
+      return Number.isFinite(di) && di > 0 && Math.abs(di - doVal) <= 0.35;
+    }
+  },
+  // 12. Sınıf (+13 → 27/27 çekirdek)
+  {
+    id: 'm_12_inelastic_mom',
+    evidenceControls: ['mode', 'm1', 'v0'],
+    code: 'FİZ.12.1.4',
+    grade: 12,
+    title: 'Kenetlenen Çarpışmada 30 kg·m/s',
+    badgeName: 'Çarpışma Analisti',
+    badgeIcon: '💥',
+    brief: 'Merkezi esnek olmayan çarpışmayı seçip kütle ve ilk hızla başlangıç momentumunu en az 30,0 kg·m/s yap.',
+    check(st) {
+      return st.mode === 'central_inelastic' && Number(st.m1) * Number(st.v0) >= 30.0;
+    }
+  },
+  {
+    id: 'm_12_ang_spinup',
+    evidenceControls: ['r', 'm', 'L'],
+    code: 'FİZ.12.1.6',
+    grade: 12,
+    title: 'Buz Patencisi Hızlanması',
+    badgeName: 'Açısal Momentum',
+    badgeIcon: '↻',
+    brief: 'Kütleleri dönme eksenine yaklaştırarak eylemsizlik momentini küçült ve dönme hızını en az 4,0 rad/s yap.',
+    check(_st, measured) {
+      const wMeas = findMetricNum(measured, 'dönme hızı');
+      return Number.isFinite(wMeas) && wMeas >= 4.0;
+    }
+  },
+  {
+    id: 'm_12_hooke_energy',
+    evidenceControls: ['k', 'x'],
+    code: 'FİZ.12.2.2',
+    grade: 12,
+    title: 'Yayda 20 Joule Depola',
+    badgeName: 'Hooke Ustası',
+    badgeIcon: '⦚',
+    brief: 'Yay sabiti k ve uzama/sıkışma miktarı x ile depolanan esneklik enerjisini Eₚ = ½kx² ≥ 20,0 J yap.',
+    check(st, measured) {
+      const eMeas = findMetricNum(measured, 'depolanan');
+      const ep = Number.isFinite(eMeas) ? eMeas : 0.5 * Number(st.k) * Number(st.x) ** 2;
+      return Number.isFinite(ep) && ep >= 20.0;
+    }
+  },
+  {
+    id: 'm_12_mech_energy',
+    evidenceControls: ['h0', 'm', 'surtunme'],
+    code: 'FİZ.12.2.5',
+    grade: 12,
+    title: 'Korunumlu 120 J Sistem',
+    badgeName: 'Enerji Muhafızı',
+    badgeIcon: 'E',
+    brief: 'Sürtünmeyi kapalı tutup yükseklik ve kütleyi artırarak toplam mekanik enerjiyi en az 120,0 J yap.',
+    check(st, measured) {
+      if (st.surtunme !== 'yok') return false;
+      const eMeas = findMetricNum(measured, 'mekanik enerji');
+      const eVal = Number.isFinite(eMeas) ? eMeas : Number(st.m) * 9.81 * Number(st.h0);
+      return Number.isFinite(eVal) && eVal >= 120.0;
+    }
+  },
+  {
+    id: 'm_12_diffraction_low',
+    evidenceControls: ['w', 'v', 'freq'],
+    code: 'FİZ.12.3.1',
+    grade: 12,
+    title: 'Kırınımı Bastır (λ/w ≤ 0,25)',
+    badgeName: 'Kırınım Gözlemcisi',
+    badgeIcon: '⦀',
+    brief: 'Yarık genişliğini artırıp dalga boyunu küçülterek λ/w oranını 0,25 veya altına indir.',
+    check(st, measured) {
+      const rMeas = findMetricNum(measured, 'dalga boyu / yarık');
+      const f = Number(st.freq);
+      const w = Number(st.w);
+      const ratio = Number.isFinite(rMeas) ? rMeas : (f > 0 && w > 0 ? Number(st.v) / (f * w) : NaN);
+      return Number.isFinite(ratio) && ratio > 0 && ratio <= 0.25;
+    }
+  },
+  {
+    id: 'm_12_nodal_line',
+    evidenceControls: ['px', 'py', 'd', 'v', 'freq'],
+    code: 'FİZ.12.3.2',
+    grade: 12,
+    title: 'Yıkıcı Girişim Düğümü',
+    badgeName: 'Düğüm Avcısı',
+    badgeIcon: '✕',
+    brief: 'Gözlem noktasını veya dalga parametrelerini ayarlayarak Δs/λ oranını buçuklu bir değere (n + 0,5 ± 0,06) getir.',
+    check(_st, measured) {
+      const ratio = findMetricNum(measured, 'oran');
+      return Number.isFinite(ratio) && Math.abs((ratio - Math.floor(ratio)) - 0.5) <= 0.06;
+    }
+  },
+  {
+    id: 'm_12_single_slit',
+    evidenceControls: ['lambda', 'w', 'L'],
+    code: 'FİZ.12.3.4',
+    grade: 12,
+    title: '40 mm Merkezî Saçak',
+    badgeName: 'Tek Yarık Uzmanı',
+    badgeIcon: '▮',
+    brief: 'Yarığı daraltıp dalga boyu ve ekran uzaklığını artırarak merkezî aydınlık saçak genişliğini en az 40,0 mm yap.',
+    check(st, measured) {
+      const cMeas = findMetricNum(measured, 'merkezî saçak');
+      const w = Number(st.w);
+      const cw = Number.isFinite(cMeas) ? cMeas : (w > 0 ? (2 * Number(st.lambda) * 1e-6 * Number(st.L)) / (w * 1e-3) : NaN);
+      return Number.isFinite(cw) && cw >= 40.0;
+    }
+  },
+  {
+    id: 'm_12_em_ionizing',
+    evidenceControls: ['spektrumBand'],
+    code: 'FİZ.12.3.5',
+    grade: 12,
+    title: 'Yüksek Enerjili Tayf Bandı',
+    badgeName: 'Tayf Gözlemcisi',
+    badgeIcon: 'γ',
+    brief: 'Elektromanyetik tayfta en yüksek foton enerjili iyonlaştırıcı bantlardan birine (X-ışını veya gama) geç.',
+    check(st) {
+      return st.spektrumBand === 'xisin' || st.spektrumBand === 'gama';
+    }
+  },
+  {
+    id: 'm_12_rgb_yellow',
+    evidenceControls: ['viewMode', 'rPct', 'gPct', 'bPct'],
+    code: 'FİZ.12.3.6',
+    grade: 12,
+    title: 'Işıkla Sarı Renk Üret',
+    badgeName: 'Renk Karıştırıcı',
+    badgeIcon: '◐',
+    brief: 'RGB karışım moduna geçip kırmızı ve yeşili ≥ %85, maviyi ≤ %10 yaparak toplamsal sarı ışığı oluştur.',
+    check(st) {
+      return st.viewMode === 'rgb' && Number(st.rPct) >= 85 && Number(st.gPct) >= 85 && Number(st.bPct) <= 10;
+    }
+  },
+  {
+    id: 'm_12_non_ionizing_med',
+    evidenceControls: ['device'],
+    code: 'FİZ.12.3.7',
+    grade: 12,
+    title: 'Radyasyonsuz Görüntüleme',
+    badgeName: 'Tıbbi Fizik Kâşifi',
+    badgeIcon: '✚',
+    brief: 'İyonlaştırıcı radyasyon kullanmayan bir tıbbi görüntüleme cihazı (MRG veya ultrason) seçip çalışma ilkesini incele.',
+    check(st) {
+      return st.device === 'mri' || st.device === 'ultrasound';
+    }
+  },
+  {
+    id: 'm_12_photo_door',
+    evidenceControls: ['uygulama', 'engelKonum'],
+    code: 'FİZ.12.4.3',
+    grade: 12,
+    title: 'Fotosel Kapıyı Açtır',
+    badgeName: 'Fotosel Mühendisi',
+    badgeIcon: '🚪',
+    brief: 'Otomatik kapı uygulamasında engeli ışın demetinin önüne (|x| ≤ 0,4) getirerek fotosel akımını kes.',
+    check(st) {
+      return st.uygulama === 'kapi' && Math.abs(Number(st.engelKonum)) <= 0.4;
+    }
+  },
+  {
+    id: 'm_12_lepton_pick',
+    evidenceControls: ['particle'],
+    code: 'FİZ.12.4.6',
+    grade: 12,
+    title: 'Temel Leptonu Bul',
+    badgeName: 'Standart Model',
+    badgeIcon: 'e⁻',
+    brief: 'Kuarklardan oluşmayan, bilinen alt yapısı bulunmayan temel leptonu (elektron) seçip özelliklerini incele.',
+    check(st) {
+      return st.particle === 'electron';
+    }
+  },
+  {
+    id: 'm_12_lithium_ion',
+    evidenceControls: ['atom', 'charge'],
+    code: 'FİZ.12.4.7',
+    grade: 12,
+    title: 'Lityum Katyonu (Li⁺) Oluştur',
+    badgeName: 'Atom Mimarı',
+    badgeIcon: '⚛',
+    brief: 'Üç protonlu lityum atomunu seçip bir elektron kopararak +1 yüklü Li⁺ iyonu hâline getir.',
+    check(st) {
+      return st.atom === 'li' && st.charge === 'positive';
+    }
+  },
+  // --- Ek ve zenginleştirme %100 tamamlama görevleri (+41 → 148/148) ---
+  // 9. Sınıf (+9 → 33/33)
+  {
+    id: 'm_9_method_len',
+    evidenceControls: ['hypothesis', 'length', 'mass', 'angle', 'resolution'],
+    code: 'FİZ.9.1.1-yontem',
+    grade: 9,
+    title: 'Kontrollü Sarkaç Deneyi',
+    badgeName: 'Yöntem Uzmanı',
+    badgeIcon: '⧖',
+    brief: '“İp boyu arttıkça periyot artar” hipotezini seç; kütle (1 kg) ve açıyı (12°) sabit tutup ip boyunu artırarak periyodu T ≥ 2,80 s yap.',
+    check(st, measured) {
+      if (st.hypothesis !== 'length') return false;
+      if (Math.abs(Number(st.mass) - 1) > 0.05 || Math.abs(Number(st.angle) - 12) > 0.5) return false;
+      const tMeas = findMetricNum(measured, 'ölçülen periyot');
+      const tVal = Number.isFinite(tMeas) ? tMeas : 2 * Math.PI * Math.sqrt(Number(st.length) / 9.81);
+      return Number.isFinite(tVal) && tVal >= 2.80;
+    }
+  },
+  {
+    id: 'm_9_vec3_scale',
+    evidenceControls: ['k1', 'angA', 'k2', 'angB', 'k3', 'angC'],
+    code: 'FİZ.9.2.4-zengin',
+    grade: 9,
+    title: 'Üç Ölçekli Vektörü Hizala',
+    badgeName: 'Vektör Sentezcisi',
+    badgeIcon: '⇒',
+    brief: 'Ölçek çarpanları (k₁, k₂, k₃) ve açıları ayarlayarak üç vektörün bileşkesini |R⃗| ≥ 18,0 br düzeyine çıkar.',
+    check(_st, measured) {
+      const rMeas = findMetricNum(measured, 'bileşke |r');
+      return Number.isFinite(rMeas) && rMeas >= 18.0;
+    }
+  },
+  {
+    id: 'm_9_utube_tall',
+    evidenceControls: ['h1', 'rho1', 'rho2'],
+    code: 'FİZ.9.3.2-uboru',
+    grade: 9,
+    title: 'U-Borusunda Yüksek Sütun',
+    badgeName: 'Sıvı Dengecisi',
+    badgeIcon: '⊔',
+    brief: 'Sol kol yüksekliği h₁ ile özkütleleri (ρ₁, ρ₂) ayarlayarak sağ koldaki sıvı sütununu en az 45,0 cm düzeyine çıkar.',
+    check(st, measured) {
+      const h2Meas = findMetricNum(measured, 'sağ kol yüksekliği');
+      const r2 = Number(st.rho2);
+      const h2 = Number.isFinite(h2Meas) ? h2Meas : (r2 > 0 ? (Number(st.h1) * Number(st.rho1)) / r2 : NaN);
+      return Number.isFinite(h2) && h2 >= 45.0;
+    }
+  },
+  {
+    id: 'm_9_mano_closed',
+    evidenceControls: ['mode', 'fluid', 'pGas'],
+    code: 'FİZ.9.3.4-manometre',
+    grade: 9,
+    title: 'Vakumlu Manometrede 100 cm',
+    badgeName: 'Manometre Ustası',
+    badgeIcon: '⍊',
+    brief: 'Kapalı uçlu (vakumlu) cıvalı manometreye geçip gaz basıncını artırarak seviye farkını Δh ≥ 100,0 cm yap.',
+    check(st, measured) {
+      if (st.mode !== 'closed' || st.fluid !== 'hg') return false;
+      const dhMeas = findMetricNum(measured, 'seviye farkı');
+      const dh = Number.isFinite(dhMeas) ? dhMeas : ((Number(st.pGas) * 1000) / (13600 * 9.81)) * 100;
+      return Number.isFinite(dh) && dh >= 100.0;
+    }
+  },
+  {
+    id: 'm_9_overflow_tether',
+    evidenceControls: ['mode', 'rhoObj', 'rhoFluid'],
+    code: 'FİZ.9.3.5-tasirma',
+    grade: 9,
+    title: 'Tabana Bağlı Hafif Cisim',
+    badgeName: 'Taşırma Analisti',
+    badgeIcon: '⚓',
+    brief: 'Tabana iple bağlı moda geçip ρ_cisim ≤ 600 kg/m³ ve ρ_sıvı ≥ 1200 kg/m³ yaparak kaldırmanın ağırlığı belirgin aşmasını sağla.',
+    check(st) {
+      return st.mode === 'tethered' && Number(st.rhoObj) <= 600 && Number(st.rhoFluid) >= 1200;
+    }
+  },
+  {
+    id: 'm_9_sub_fish_float',
+    evidenceControls: ['model', 'depth', 'waterRho'],
+    code: 'FİZ.9.3.5-zengin',
+    grade: 9,
+    title: 'Derin Suda Hava Kesesi',
+    badgeName: 'Dalış Mühendisi',
+    badgeIcon: '◈',
+    brief: 'Balık (esnek hava kesesi) modeline geçip derinliği artırarak dış basıncı en az 2,90 atm düzeyine çıkar.',
+    check(st, measured) {
+      if (st.model !== 'fish') return false;
+      const pMeas = findMetricNum(measured, 'dış basınç');
+      const pAtm = Number.isFinite(pMeas) ? pMeas : 1 + (Number(st.waterRho) * 9.81 * Number(st.depth)) / 101325;
+      return Number.isFinite(pAtm) && pAtm >= 2.90;
+    }
+  },
+  {
+    id: 'm_9_roof_lift',
+    evidenceControls: ['scene', 'vAir', 'camber', 'rhoAir'],
+    code: 'FİZ.9.3.7-kanat',
+    grade: 9,
+    title: 'Fırtınada Çatı Kaldırma Etkisi',
+    badgeName: 'Aerodinamik Kâşifi',
+    badgeIcon: '⌃',
+    brief: 'Fırtınada ev çatısı sahnesine geçip hava hızını ve eğriliği artırarak basınç farkını en az 900 Pa düzeyine çıkar.',
+    check(st, measured) {
+      if (st.scene !== 'roof') return false;
+      const dpMeas = findMetricNum(measured, 'basınç farkı');
+      return Number.isFinite(dpMeas) && dpMeas >= 900;
+    }
+  },
+  {
+    id: 'm_9_ice_zero_eq',
+    evidenceControls: ['mWater', 'tWater', 'mIce', 'tIce'],
+    code: 'FİZ.9.4.4-buzsu',
+    grade: 9,
+    title: '0 °C Buz–Su Denge Platosu',
+    badgeName: 'Faz Dengesi Ustası',
+    badgeIcon: '❅',
+    brief: 'Buz ve su kütleleri ile ilk sıcaklıklarını ayarlayarak karışımın ısıl denge sıcaklığını tam 0,0 °C (±0,1 °C) noktasında tut.',
+    check(_st, measured) {
+      const td = findMetricNum(measured, 'denge sıcaklığı');
+      return Number.isFinite(td) && Math.abs(td) <= 0.1;
+    }
+  },
+  {
+    id: 'm_9_insul_uval',
+    evidenceControls: ['mat', 'insCm'],
+    code: 'FİZ.9.4.6-zengin',
+    grade: 9,
+    title: 'Pasif Ev Yalıtım Hedefi',
+    badgeName: 'Yalıtım Mimarı',
+    badgeIcon: '▤',
+    brief: 'Düşük iletkenlikli yalıtım malzemesi ve yeterli kalınlık seçerek duvarın U-değerini ≤ 0,18 W/(m²·K) düzeyine indir.',
+    check(_st, measured) {
+      const uMeas = findMetricNum(measured, 'u-değeri');
+      return Number.isFinite(uMeas) && uMeas > 0 && uMeas <= 0.18;
+    }
+  },
+  // 10. Sınıf (+12 → 34/34)
+  {
+    id: 'm_10_jupiter_drop',
+    evidenceControls: ['planet', 'h'],
+    code: 'FİZ.10.1.2-zengin',
+    grade: 10,
+    title: 'Jüpiter’de Hızlı Düşüş',
+    badgeName: 'Gezegen Pilotu',
+    badgeIcon: '♃',
+    brief: 'Jüpiter’i (g = 24,79 m/s²) seçip yüksekliği azaltarak düşme süresini t ≤ 0,80 s düzeyine indir.',
+    check(st, measured) {
+      if (st.planet !== 'jupiter') return false;
+      const tMeas = findMetricNum(measured, 'düşme süresi');
+      const tVal = Number.isFinite(tMeas) ? tMeas : Math.sqrt((2 * Number(st.h)) / 24.79);
+      return Number.isFinite(tVal) && tVal > 0 && tVal <= 0.80;
+    }
+  },
+  {
+    id: 'm_10_brake_ice',
+    evidenceControls: ['surface', 'v0', 'tReact'],
+    code: 'FİZ.10.1.3-fren',
+    grade: 10,
+    title: 'Buzlu Yolda Durma Riski',
+    badgeName: 'Yol Güvenliği Uzmanı',
+    badgeIcon: '⚠',
+    brief: 'Buzlu yol yüzeyine geçip ilk hız (v₀ ≥ 20 m/s) ve tepki süresini ayarlayarak toplam durma yolunun 100 m’yi aşmasını gözlemle.',
+    check(st, measured) {
+      if (st.surface !== 'ice' || Number(st.v0) < 20) return false;
+      const dMeas = findMetricNum(measured, 'toplam durma yolu');
+      return Number.isFinite(dMeas) && dMeas >= 100.0;
+    }
+  },
+  {
+    id: 'm_10_wire_high_r',
+    evidenceControls: ['material', 'length', 'area'],
+    code: 'FİZ.10.3.3-direnc',
+    grade: 10,
+    title: 'Yüksek Dirençli Tel Tasarla',
+    badgeName: 'Özdirenç Ustası',
+    badgeIcon: '∿',
+    brief: 'Malzeme, tel boyu ve kesit alanını R = ρ·L/A bağıntısına göre seçerek tel direncini en az 40,0 Ω yap.',
+    check(_st, measured) {
+      const rMeas = findMetricNum(measured, 'tel direnci');
+      return Number.isFinite(rMeas) && rMeas >= 40.0;
+    }
+  },
+  {
+    id: 'm_10_ntc_drop',
+    evidenceControls: ['mat', 'tempC'],
+    code: 'FİZ.10.3.3-zengin',
+    grade: 10,
+    title: 'Isındıkça Azalan NTC Direnç',
+    badgeName: 'Termistör Kâşifi',
+    badgeIcon: '↘',
+    brief: 'Negatif sıcaklık katsayılı karbon (NTC) dirence geçip sıcaklığı yükselterek bağıl değişimi ΔR/R₀ ≤ −8,0% yap.',
+    check(st, measured) {
+      if (st.mat !== 'carbon') return false;
+      const pct = findMetricNum(measured, 'değişim');
+      return Number.isFinite(pct) && pct <= -8.0;
+    }
+  },
+  {
+    id: 'm_10_lamp_parallel_p',
+    evidenceControls: ['topology', 'switchState', 'voltage', 'lampR'],
+    code: 'FİZ.10.3.4-lamba',
+    grade: 10,
+    title: 'Paralel Lambalarda 120 W',
+    badgeName: 'Aydınlatma Mimarı',
+    badgeIcon: '☀',
+    brief: 'Anahtar kapalıyken paralel bağlantıya geçip gerilim ve lamba direncini ayarlayarak toplam gücü en az 120,0 W yap.',
+    check(st, measured) {
+      if (st.topology !== 'parallel' || st.switchState !== 'closed') return false;
+      const pMeas = findMetricNum(measured, 'toplam güç');
+      return Number.isFinite(pMeas) && pMeas >= 120.0;
+    }
+  },
+  {
+    id: 'm_10_meter_fault_v',
+    evidenceControls: ['wiring'],
+    code: 'FİZ.10.3.4-olcum',
+    grade: 10,
+    title: 'Seri Voltmetre Hatasını Gör',
+    badgeName: 'Ölçüm Denetçisi',
+    badgeIcon: 'V',
+    brief: 'Voltmetreyi devreye seri bağlayarak çok yüksek iç direnç yüzünden akımın miliamper düzeyine düştüğünü ve lamba gücünün sıfırlandığını (P ≤ 0,05 W) doğrula.',
+    check(st, measured) {
+      if (st.wiring !== 'voltmeter_series') return false;
+      const pMeas = findMetricNum(measured, 'lamba gücü');
+      return Number.isFinite(pMeas) && pMeas <= 0.05;
+    }
+  },
+  {
+    id: 'm_10_wheatstone_new',
+    evidenceControls: ['r1', 'r2', 'r3', 'rx'],
+    code: 'FİZ.10.3.4-zengin',
+    grade: 10,
+    title: 'Wheatstone Köprüsünü Dengele',
+    badgeName: 'Köprü Kalibratörü',
+    badgeIcon: '◇',
+    brief: 'Bilinmeyen direnci Rₓ ≥ 45 Ω yap ve diğer kol dirençlerini ayarlayarak galvanometre akımını sıfırla (|I_G| ≤ 0,2 mA).',
+    check(st, measured) {
+      if (Number(st.rx) < 45) return false;
+      const ig = findMetricNum(measured, 'galvanometre');
+      return Number.isFinite(ig) && Math.abs(ig) <= 0.2;
+    }
+  },
+  {
+    id: 'm_10_max_power_emf',
+    evidenceControls: ['emf', 'rInt', 'rLoad'],
+    code: 'FİZ.10.3.5-zengin',
+    grade: 10,
+    title: 'Maksimum Güç Aktarımı (50 W)',
+    badgeName: 'Kaynak Optimizatörü',
+    badgeIcon: 'ε',
+    brief: 'EMK’yi en az 20 V yapıp yük direncini iç dirence eşitleyerek (R_yük = r_iç) yük gücünü en az 50,0 W düzeyine çıkar.',
+    check(st, measured) {
+      if (Number(st.emf) < 20 || Math.abs(Number(st.rLoad) - Number(st.rInt)) > 0.05) return false;
+      const pLoad = findMetricNum(measured, 'yük gücü');
+      return Number.isFinite(pLoad) && pLoad >= 50.0;
+    }
+  },
+  {
+    id: 'm_10_sound_vacuum',
+    evidenceControls: ['signal', 'mediumA', 'mediumB'],
+    code: 'FİZ.10.4.4-ortam',
+    grade: 10,
+    title: 'Boşlukta Sessizlik Testi',
+    badgeName: 'Akustik Gözlemcisi',
+    badgeIcon: '⊘',
+    brief: 'Ses darbesi seçiliyken kanallardan birinin ortamını vakum yaparak sesin maddesel ortam olmadan yayılamadığını test et.',
+    check(st) {
+      return st.signal === 'sound' && (st.mediumA === 'vacuum' || st.mediumB === 'vacuum');
+    }
+  },
+  {
+    id: 'm_10_pulse_cancel',
+    evidenceControls: ['dir1', 'dir2', 'amp1', 'amp2'],
+    code: 'FİZ.10.4.4-girisim',
+    grade: 10,
+    title: 'Tam Yıkıcı Atma Girişimi',
+    badgeName: 'Süperpozisyon Ustası',
+    badgeIcon: '—',
+    brief: 'İki atmayı zıt yönlü ve eşit genlikli ayarlayarak çakışma anındaki tepe değerini ≤ 0,05 m yap (anlık sönümleme).',
+    check(st, measured) {
+      if (st.dir1 === st.dir2) return false;
+      const peak = findMetricNum(measured, 'çakışma tepe değeri');
+      return Number.isFinite(peak) && Math.abs(peak) <= 0.05;
+    }
+  },
+  {
+    id: 'm_10_fork_resonance',
+    evidenceControls: ['expMode', 'freq1', 'freq2'],
+    code: 'FİZ.10.4.6-ses',
+    grade: 10,
+    title: 'Yüksek Frekansta Rezonans',
+    badgeName: 'Rezonans Uzmanı',
+    badgeIcon: '♫',
+    brief: 'Diyapazon rezonansı moduna geçip iki diyapazonun frekansını 500 Hz üzerinde eşitle (|f₁ − f₂| ≤ 10 Hz).',
+    check(st) {
+      const f1 = Number(st.freq1);
+      const f2 = Number(st.freq2);
+      return st.expMode === 'resonance' && f1 >= 500 && f2 >= 500 && Math.abs(f1 - f2) <= 10;
+    }
+  },
+  {
+    id: 'm_10_string_harm3',
+    evidenceControls: ['mat', 'length', 'tension', 'harmonic'],
+    code: 'FİZ.10.4.6-zengin',
+    grade: 10,
+    title: 'Üst Harmonikle 800 Hz',
+    badgeName: 'Armonik Mühendisi',
+    badgeIcon: '♬',
+    brief: 'En az 3. harmoniği seçip tel boyu, gerilme veya malzemeyi ayarlayarak titreşim frekansını en az 800,0 Hz yap.',
+    check(st, measured) {
+      if (Number(st.harmonic) < 3) return false;
+      const fMeas = findMetricNum(measured, 'frekans');
+      return Number.isFinite(fMeas) && fMeas >= 800.0;
+    }
+  },
+  // 11. Sınıf (+14 → 48/48)
+  {
+    id: 'm_11_air_drag_feather',
+    evidenceControls: ['vacuum', 'H', 'planet'],
+    code: 'FİZ.11.1.1-vakum',
+    grade: 11,
+    title: 'Hava Direncinin Etkisi',
+    badgeName: 'Galileo Gözlemcisi',
+    badgeIcon: '⤓',
+    brief: 'Tüpü hava dolu moda alarak bilye ile tüyün düşme süreleri arasında en az 0,50 s fark oluştuğunu gözlemle.',
+    check(st, measured) {
+      if (Number(st.vacuum) !== 0) return false;
+      const dt = findMetricNum(measured, 'süre farkı');
+      return Number.isFinite(dt) && Math.abs(dt) >= 0.50;
+    }
+  },
+  {
+    id: 'm_11_vert_apex',
+    evidenceControls: ['v0', 'h0', 'g'],
+    code: 'FİZ.11.1.2-dusey',
+    grade: 11,
+    title: '70 Metre Tepe Yüksekliği',
+    badgeName: 'Zirve Hesaplayıcı',
+    badgeIcon: '↑',
+    brief: 'İlk hız, çıkış yüksekliği veya yerçekimi ivmesini ayarlayarak en yüksek noktayı h_maks ≥ 70,0 m düzeyine çıkar.',
+    check(_st, measured) {
+      const hMax = findMetricNum(measured, 'en yüksek nokta');
+      return Number.isFinite(hMax) && hMax >= 70.0;
+    }
+  },
+  {
+    id: 'm_11_elev_weightless',
+    evidenceControls: ['motionDir', 'a'],
+    code: 'FİZ.11.1.5-asansor',
+    grade: 11,
+    title: 'Asansörde Ağırlıksızlık Hissi',
+    badgeName: 'Eylemsizlik Kâşifi',
+    badgeIcon: '⇅',
+    brief: 'İvmeyi serbest düşmeye yaklaştırarak baskülün ölçtüğü görünür ağırlığı ≤ 25,0 N düzeyine indir.',
+    check(_st, measured) {
+      const wApp = findMetricNum(measured, 'görünür ağırlık');
+      return Number.isFinite(wApp) && wApp >= 0 && wApp <= 25.0;
+    }
+  },
+  {
+    id: 'm_11_conical_fast',
+    evidenceControls: ['L', 'omega'],
+    code: 'FİZ.11.1.11-konik',
+    grade: 11,
+    title: 'Geniş Açılı Konik Sarkaç',
+    badgeName: 'Konik Dinamikçi',
+    badgeIcon: '◬',
+    brief: 'İp uzunluğu L veya açısal hızı ω artırarak koni açısını θ ≥ 75,0° düzeyine çıkar.',
+    check(_st, measured) {
+      const th = findMetricNum(measured, 'koni açısı');
+      return Number.isFinite(th) && th >= 75.0;
+    }
+  },
+  {
+    id: 'm_11_rotor_slip',
+    evidenceControls: ['r', 'omega', 'mu'],
+    code: 'FİZ.11.1.11-silindir',
+    grade: 11,
+    title: 'Silindirde Kritik Kayma Sınırı',
+    badgeName: 'Rotor Analisti',
+    badgeIcon: '◎',
+    brief: 'Açısal hızı veya sürtünme katsayısını düşürerek ω < ω_min kritik kayma koşulunu gözlemle.',
+    check(st, measured) {
+      const wMin = findMetricNum(measured, 'kritik');
+      const denom = Number(st.mu) * Number(st.r);
+      const crit = Number.isFinite(wMin) ? wMin : (denom > 0 ? Math.sqrt(9.81 / denom) : NaN);
+      return Number.isFinite(crit) && Number(st.omega) < crit;
+    }
+  },
+  {
+    id: 'm_11_flat_curve_skid',
+    evidenceControls: ['r', 'v', 'mu'],
+    code: 'FİZ.11.1.11-yatay',
+    grade: 11,
+    title: 'Yatay Viraj Güvenlik Sınırı',
+    badgeName: 'Sürüş Fizikçisi',
+    badgeIcon: '↷',
+    brief: 'Araç hızını artırarak veya sürtünme/yarıçapı azaltarak v > v_max savrulma eşiğinin aşılmasını doğrula.',
+    check(st, measured) {
+      const vMaxMeas = findMetricNum(measured, 'güvenli sınır');
+      const vMax = Number.isFinite(vMaxMeas) ? vMaxMeas : Math.sqrt(Number(st.mu) * 9.81 * Number(st.r));
+      return Number.isFinite(vMax) && Number(st.v) > vMax;
+    }
+  },
+  {
+    id: 'm_11_banked_high_vmax',
+    evidenceControls: ['radius', 'angle', 'muS'],
+    code: 'FİZ.11.1.10-zengin',
+    grade: 11,
+    title: '160 km/h Güvenli Otoyol Virajı',
+    badgeName: 'Viraj Mühendisi',
+    badgeIcon: '⤴',
+    brief: 'Yarıçap, eğim açısı ve statik sürtünme katsayısını artırarak güvenli azami hızı v_maks ≥ 160,0 km/h yap.',
+    check(_st, measured) {
+      const vMax = findMetricNum(measured, 'maks. hız');
+      return Number.isFinite(vMax) && vMax >= 160.0;
+    }
+  },
+  {
+    id: 'm_11_curie_phase',
+    evidenceControls: ['mat', 'tempC'],
+    code: 'FİZ.11.2.4-zengin',
+    grade: 11,
+    title: 'Curie Sıcaklığını Aş',
+    badgeName: 'Faz Geçişi Kâşifi',
+    badgeIcon: '♨',
+    brief: 'Demir veya nikelin sıcaklığını Curie sıcaklığının (T_c) üzerine çıkararak ferromanyetik fazdan paramanyetik faza geç.',
+    check(st, measured) {
+      if (st.mat !== 'ferro' && st.mat !== 'nickel') return false;
+      const list = measured?.metrics || [];
+      const row = list.find((m) => String(m.label || '').toLocaleLowerCase('tr-TR').includes('aktif faz'));
+      if (row) return String(row.value || '').toLocaleLowerCase('tr-TR').includes('para');
+      return Number(st.tempC) > (st.mat === 'nickel' ? 358 : 770);
+    }
+  },
+  {
+    id: 'm_11_parallel_repel',
+    evidenceControls: ['I1', 'I2', 'd', 'L'],
+    code: 'FİZ.11.2.8-paralel',
+    grade: 11,
+    title: 'Zıt Akımlarda 2 mN İtme',
+    badgeName: 'Ampère Ustası',
+    badgeIcon: '⇄',
+    brief: 'İki telden zıt yönlü akımlar (I₁·I₂ < 0) geçirip mesafeyi daraltarak toplam itme kuvvetini en az 2,00 mN yap.',
+    check(st, measured) {
+      if (Number(st.I1) * Number(st.I2) >= 0) return false;
+      const fMeas = findMetricNum(measured, 'toplam kuvvet');
+      return Number.isFinite(fMeas) && Math.abs(fMeas) >= 2.0;
+    }
+  },
+  {
+    id: 'm_11_rail_lenz',
+    evidenceControls: ['B', 'L', 'v0', 'mode'],
+    code: 'FİZ.11.2.11-ray',
+    grade: 11,
+    title: 'Kayan Çubukta 12 V EMK',
+    badgeName: 'Lenz Analisti',
+    badgeIcon: '⚡',
+    brief: 'Sabit hız modunda manyetik alan B, çubuk boyu L ve hız v₀ ile indüksiyon gerilimini ε = B·L·v ≥ 12,0 V yap.',
+    check(st, measured) {
+      if (st.mode !== 'const') return false;
+      const emf = findMetricNum(measured, 'indüksiyon gerilimi');
+      const val = Number.isFinite(emf) ? Math.abs(emf) : Number(st.B) * Number(st.L) * Number(st.v0);
+      return Number.isFinite(val) && val >= 12.0;
+    }
+  },
+  {
+    id: 'm_11_grid_eff',
+    evidenceControls: ['ratio', 'P_plant', 'R_line'],
+    code: 'FİZ.11.2.13-iletim',
+    grade: 11,
+    title: 'Düşük Kayıplı Şebeke İletimi',
+    badgeName: 'Şebeke Mühendisi',
+    badgeIcon: '⛫',
+    brief: 'Santral gücü ≥ 50 MW ve hat direnci ≥ 10 Ω iken yükseltici sarım oranını artırarak hat güç kaybını ≤ 0,25 MW yap.',
+    check(st, measured) {
+      if (Number(st.P_plant) < 50 || Number(st.R_line) < 10) return false;
+      const loss = findMetricNum(measured, 'hat güç kaybı');
+      return Number.isFinite(loss) && loss > 0 && loss <= 0.25;
+    }
+  },
+  {
+    id: 'm_11_slab_shift',
+    evidenceControls: ['medium', 'incDeg', 'thickCm'],
+    code: 'FİZ.11.3.5-zengin',
+    grade: 11,
+    title: '6 cm Yanal Işın Kayması',
+    badgeName: 'Refraktometre Ustası',
+    badgeIcon: '⤢',
+    brief: 'Yüksek kırıcılık indisli ortam, büyük gelme açısı ve kalın levha seçerek yanal kaymayı d ≥ 6,00 cm yap.',
+    check(_st, measured) {
+      const dMeas = findMetricNum(measured, 'yanal kayma');
+      return Number.isFinite(dMeas) && dMeas >= 6.0;
+    }
+  },
+  {
+    id: 'm_11_eye_correct',
+    evidenceControls: ['eyeType', 'diopter'],
+    code: 'FİZ.11.3.10-goz',
+    grade: 11,
+    title: 'Görüntüyü Retinaya Odakla',
+    badgeName: 'Optometri Kâşifi',
+    badgeIcon: '◉',
+    brief: 'Miyop veya hipermetrop göz kusurunda uygun gözlük diyoptrisini seçerek odak sapmasını ≤ 0,10 mm düzeyine indir.',
+    check(st, measured) {
+      if (st.eyeType === 'normal') return false;
+      const err = findMetricNum(measured, 'odak sapması');
+      return Number.isFinite(err) && Math.abs(err) <= 0.10;
+    }
+  },
+  {
+    id: 'm_11_scope_mag',
+    evidenceControls: ['inst', 'f1', 'f2', 'tube'],
+    code: 'FİZ.11.3.10-zengin',
+    grade: 11,
+    title: '30× Kepler Teleskobu',
+    badgeName: 'Teleskop Tasarımcısı',
+    badgeIcon: '◎',
+    brief: 'Kepler astronomik teleskobunda objektif ve oküler odak uzaklıklarını ayarlayarak toplam büyütmeyi |M| ≥ 30,0× yap.',
+    check(st, measured) {
+      if (st.inst !== 'telescope') return false;
+      const raw = (measured?.metrics || []).find((m) => String(m.label || '').toLocaleLowerCase('tr-TR').includes('toplam büyütme'));
+      const mVal = raw ? parseMetricNumber(String(raw.value).replace('×', '')) : NaN;
+      const f2 = Number(st.f2);
+      const val = Number.isFinite(mVal) ? Math.abs(mVal) : (f2 > 0 ? Number(st.f1) / f2 : NaN);
+      return Number.isFinite(val) && val >= 30.0;
+    }
+  },
+  // 12. Sınıf (+6 → 33/33)
+  {
+    id: 'm_12_ballistic_h',
+    evidenceControls: ['mGram', 'mBlock', 'v0', 'length'],
+    code: 'FİZ.12.1.3-zengin',
+    grade: 12,
+    title: 'Balistik Sarkaçta 100 cm',
+    badgeName: 'Balistik Analist',
+    badgeIcon: '⤾',
+    brief: 'Mermi kütlesi, blok kütlesi ve ilk hızı ayarlayarak sarkacın yükselme miktarını h ≥ 100,0 cm düzeyine çıkar.',
+    check(_st, measured) {
+      const hMeas = findMetricNum(measured, 'yükselme');
+      return Number.isFinite(hMeas) && hMeas >= 100.0;
+    }
+  },
+  {
+    id: 'm_12_spring_par_k',
+    evidenceControls: ['config', 'k1', 'k2', 'k3'],
+    code: 'FİZ.12.2.2-zengin',
+    grade: 12,
+    title: 'Sert Paralel Yay Sistemi',
+    badgeName: 'Yay Sistemleri Ustası',
+    badgeIcon: '∥',
+    brief: 'Paralel bağlantıya geçip yay sabitlerini artırarak eşdeğer yay sabitini k_eş ≥ 600,0 N/m yap.',
+    check(st, measured) {
+      if (st.config !== 'parallel') return false;
+      const kMeas = findMetricNum(measured, 'eşdeğer k');
+      const kVal = Number.isFinite(kMeas) ? kMeas : Number(st.k1) + Number(st.k2);
+      return Number.isFinite(kVal) && kVal >= 600.0;
+    }
+  },
+  {
+    id: 'm_12_ev_range',
+    evidenceControls: ['driveMode', 'energyIn', 'regenPct'],
+    code: 'FİZ.12.2.6-zengin',
+    grade: 12,
+    title: '600 km Elektrikli Menzil',
+    badgeName: 'Verimlilik Pilotu',
+    badgeIcon: '⚡',
+    brief: 'Depolanan enerjiyi ve rejeneratif frenleme oranını artırarak elektrikli araç menzilini en az 600 km yap.',
+    check(_st, measured) {
+      const range = findMetricNum(measured, 'ev menzil');
+      return Number.isFinite(range) && range >= 600;
+    }
+  },
+  {
+    id: 'm_12_malus_block',
+    evidenceControls: ['useMid', 'ang2', 'ang3'],
+    code: 'FİZ.12.3.5-zengin',
+    grade: 12,
+    title: 'Çapraz Polarizörle Işığı Kes',
+    badgeName: 'Malus Gözlemcisi',
+    badgeIcon: '▦',
+    brief: 'Orta filtreyi kapatıp çıkış filtresini dik (90°) konumda tutarak çıkış ışık şiddetini I₃ ≤ 0,10 W/m² yap.',
+    check(st, measured) {
+      if (st.useMid !== 'off') return false;
+      const i3 = findMetricNum(measured, 'çıkış şiddeti');
+      return Number.isFinite(i3) && i3 <= 0.10;
+    }
+  },
+  {
+    id: 'm_12_npn_cutoff',
+    evidenceControls: ['vbb'],
+    code: 'FİZ.12.4.4-zengin',
+    grade: 12,
+    title: 'Transistörü Kesime Götür',
+    badgeName: 'Elektronik Ustası',
+    badgeIcon: '⏼',
+    brief: 'Baz besleme gerilimini V_BB eşiğinin altına düşürerek NPN transistörü kesim bölgesine al (I_C ≤ 0,05 mA).',
+    check(_st, measured) {
+      const ic = findMetricNum(measured, 'kollektör');
+      return Number.isFinite(ic) && Math.abs(ic) <= 0.05;
+    }
+  },
+  {
+    id: 'm_12_radio_alpha',
+    evidenceControls: ['izotop', 'bozunma', 'yariOmur'],
+    code: 'FİZ.12.4.8-radyoaktivite',
+    grade: 12,
+    title: 'Uzun Yarı Ömürlü Alfa Kaynağı',
+    badgeName: 'Radyoaktivite Analisti',
+    badgeIcon: 'α',
+    brief: 'Alfa (α) bozunmasını seçip yarı ömrü en az 6,0 birime uzatarak yavaşlayan bozunma hızını gözlemle.',
+    check(st) {
+      return st.bozunma === 'alfa' && Number(st.yariOmur) >= 6.0;
+    }
   }
 ];
 
 /* ============================================================================
  * DİNAMİK TYMM ORANTISAL MUHAKEME SORU ÜRETİCİ
  * ============================================================================ */
-export function generateYksQuestionsForSim(sim, rawState) {
+// Equal rounded readings alone do not establish independence. Only ask about
+// invariants with a known physical basis under the experiment's default settings.
+const invariantMetrics = new Map([
+  ['FİZ.9.1.1-yontem:mass', 'Ölçülen Periyot (T)'],
+  ['FİZ.9.2.2:theta', 'Skaler Toplam'],
+  ['FİZ.9.2.3:mass', 'Bileşke Kuvvet'],
+  ['FİZ.9.2.6:duration', 'Alınan Yol'],
+  ['FİZ.9.3.1:area', 'Dik Kuvvet'],
+  ['FİZ.9.3.2-uboru:rho2', 'Sol Basınç (Ref.)'],
+  ['FİZ.9.3.3:a2', 'Sıvı Basıncı'],
+  ['FİZ.9.3.4:tiltDeg', 'Dikey Yükseklik'],
+  ['FİZ.9.3.5:rhoFluid', 'Ağırlık'],
+  ['FİZ.9.3.5-tasirma:rhoFluid', 'Cisim Ağırlığı'],
+  ['FİZ.9.3.5-zengin:depth', 'Ağırlık (G)'],
+  ['FİZ.9.3.6:depth', 'Kaldırma Kuvveti'],
+  ['FİZ.9.3.7:d2', 'Hacimsel Debi'],
+  ['FİZ.9.4.1:mA', 'Kap B Sıcaklığı'],
+  ['FİZ.9.4.6:thickCm', 'Sıcaklık Farkı'],
+  ['FİZ.9.4.6-zengin:tIn', 'Toplam R'],
+  ['FİZ.10.1.1:vB', 'A Konumu'],
+  ['FİZ.10.1.2-zengin:vCart', 'Düşme Süresi (t)'],
+  ['FİZ.10.1.3:v0', 'Hız Değişimi'],
+  ['FİZ.10.1.3-fren:tReact', 'Fren Mesafesi'],
+  ['FİZ.10.2.2:h', 'Kaldırma Hızı'],
+  ['FİZ.10.2.3:P_in', 'Toplam Verim'],
+  ['FİZ.10.2.4:m', 'Sürat'],
+  ['FİZ.10.3.3:V', 'İletkenlik'],
+  ['FİZ.10.3.3-direnc:voltage', 'Tel Direnci'],
+  ['FİZ.10.3.4:V', 'Eşdeğer Direnç'],
+  ['FİZ.10.3.4-lamba:voltage', 'Eşdeğer Direnç'],
+  ['FİZ.10.3.4-olcum:voltage', 'Eşdeğer Direnç'],
+  ['FİZ.10.4.2:v', 'Periyot'],
+  ['FİZ.10.4.3:A', 'Dalga Boyu'],
+  ['FİZ.10.4.4-girisim:amp1', 'Atma Sürati'],
+  ['FİZ.10.4.5:h2', '1. Sürat'],
+  ['FİZ.10.4.6-ses:amp', 'Dalga Boyu'],
+  ['FİZ.10.4.6-zengin:length', 'Dalga Hızı (v)'],
+  ['FİZ.11.1.2:mass', 'Düşme Mesafesi'],
+  ['FİZ.11.1.2-dusey:h0', 'Anlık Hız'],
+  ['FİZ.11.1.3:v0x', 'Toplam Uçuş Süresi'],
+  ['FİZ.11.1.5:m', 'İvme'],
+  ['FİZ.11.1.5-asansor:a', 'Gerçek Ağırlık'],
+  ['FİZ.11.1.7:muK', 'Normal Kuvvet'],
+  ['FİZ.11.1.9:r', 'Periyot'],
+  ['FİZ.11.1.11-konik:L', 'Periyot'],
+  ['FİZ.11.1.11-silindir:r', 'Ağırlık (mg)'],
+  ['FİZ.11.1.10:theta', 'Gerekli Merkezcil İvme'],
+  ['FİZ.11.1.11-yatay:v', 'Güvenli Sınır (v_max)'],
+  ['FİZ.11.2.3:E0', 'İç Alan'],
+  ['FİZ.11.2.6:I', 'Sarım Yoğunluğu'],
+  ['FİZ.11.2.8-paralel:L', 'Birim Uzunluk Kuvveti'],
+  ['FİZ.11.2.12:B', 'Açısal Hız'],
+  ['FİZ.11.2.13-iletim:P_plant', 'İletim Gerilimi'],
+  ['FİZ.11.3.1:d', 'Işık Akısı'],
+  ['FİZ.11.3.5:thetaI', 'Sınır Açısı'],
+  ['FİZ.11.3.5-zengin:thickCm', 'Kırılma Açısı (r)'],
+  ['FİZ.12.1.1:r1', 'Dik Bileşen F_⊥'],
+  ['FİZ.12.1.2:x1', 'Toplam Ağırlık ΣG'],
+  ['FİZ.12.1.5:L', 'Dolu Küre (a₁)'],
+  ['FİZ.12.2.1:kutle', 'Yay Sabiti'],
+  ['FİZ.12.2.2-zengin:k1', 'Ağırlık (mg)'],
+  ['FİZ.12.2.4:v0', 'Sürtünme fₖ'],
+  ['FİZ.12.2.5:m', 'Anlık Sürat'],
+  ['FİZ.12.2.6:m', 'Verim (η)'],
+  ['FİZ.12.3.1:w', 'Dalga Boyu (λ = v/f)'],
+  ['FİZ.12.3.2:d', 'Dalga Boyu (λ = v/f)'],
+  ['FİZ.12.3.3:d', 'Işık Frekansı'],
+  ['FİZ.12.3.5-zengin:ang3', 'P₁ Sonrası (I₁)'],
+  ['FİZ.12.3.6:nBase', 'Frekans f'],
+  ['FİZ.12.4.2:intensity', 'Foton Enerjisi E_f'],
+  ['FİZ.12.4.3:isikSiddeti', 'Foton Enerjisi']
+]);
+
+function scalarReading(value) {
+  if (typeof value === 'number') return value;
+  const text = String(value ?? '').trim().replace('−', '-').replace(',', '.');
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN;
+}
+
+// Stable during rendering and reproducible for teachers sharing a question.
+function questionSeed(key) {
+  let hash = 0;
+  for (const char of key) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+  return hash;
+}
+
+export function generateYksQuestionsForSim(sim, rawState, attempt = 0) {
   if (!sim) return [];
   const activeScreen = sim.screens?.find(screen => screen.id === rawState?.activeScreen) || sim.screens?.[0];
   const questions = [];
@@ -300,6 +2500,10 @@ export function generateYksQuestionsForSim(sim, rawState) {
     ? value.toExponential(3).replace('.', ',')
     : fixed.format(value);
 
+  const comparisons = [];
+  // Consider the known invariant before filling the two available slots.
+  const ruleFor = control => invariantMetrics.get(`${sim.code}:${getControlKey(control)}`);
+  controls.sort((a, b) => Number(!!ruleFor(b)) - Number(!!ruleFor(a)));
   for (const control of controls) {
     const key = getControlKey(control);
     const step = control.step || (control.max - control.min) / 100;
@@ -307,35 +2511,53 @@ export function generateYksQuestionsForSim(sim, rawState) {
       const value = control.min + Math.floor((control.max - control.min) * fraction / step + 1e-9) * step;
       return Math.max(control.min, Math.min(control.max, Number(value.toPrecision(13))));
     };
-    const x1 = atFraction(0.25);
-    const x2 = atFraction(0.75);
-    if (!(x2 > x1)) continue;
+    const low = atFraction(0.25);
+    const high = atFraction(0.75);
+    if (!(high > low)) continue;
+    const seed = questionSeed(`${sim.code}:${key}`);
+    const reverse = (seed + attempt) % 2 === 0;
+    const [x1, x2] = reverse ? [high, low] : [low, high];
     const before = evaluateAfterEvolution(sim, defaults, { [key]: x1 });
     const after = evaluateAfterEvolution(sim, defaults, { [key]: x2 });
-    const comparable = (before.metrics || []).find(metric => {
+    const invariant = ruleFor(control);
+    let reading;
+    for (const metric of before.metrics || []) {
+      if (!metric.label || metric.label === control.label) continue;
       const counterpart = after.metrics?.find(item => item.label === metric.label && item.unit === metric.unit);
-      const a = parseMetricNumber(metric.value);
-      const b = parseMetricNumber(counterpart?.value);
-      return metric.label && metric.label !== control.label
-        && Number.isFinite(a) && Number.isFinite(b)
-        && Math.abs(a - b) > Math.max(Math.abs(a), Math.abs(b), Number.MIN_VALUE) * 0.001;
-    });
-    if (!comparable) continue;
-    const a = parseMetricNumber(comparable.value);
-    const b = parseMetricNumber(after.metrics.find(item =>
-      item.label === comparable.label && item.unit === comparable.unit).value);
+      const a = scalarReading(metric.value);
+      const b = scalarReading(counterpart?.value);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+      if (metric.label === invariant && a === b) {
+        reading = { metric, a, b };
+        break;
+      }
+      // Reject echoed controls even when the display labels differ.
+      const reflection = sim.code === 'FİZ.11.3.2' && key === 'thetaI' && metric.label === 'Yansıma Açısı';
+      if (a === x1 && b === x2 && !reflection) continue;
+      if (Math.abs(a - b) > Math.max(Math.abs(a), Math.abs(b)) * 0.001) {
+        reading ??= { metric, a, b };
+        if (!invariant) break;
+      }
+    }
+    if (!reading) continue;
+    const { metric, a, b } = reading;
     const inputUnit = control.unit ? ` ${control.unit}` : '';
-    const unit = comparable.unit ? ` ${comparable.unit}` : '';
-    questions.push({
+    const unit = metric.unit ? ` ${metric.unit}` : '';
+    const options = ['Artar', 'Azalır', 'Aynı kalır'];
+    const answer = options[a === b ? 2 : b > a ? 0 : 1];
+    const offset = (Math.floor(seed / 7) + attempt) % options.length;
+    options.push(...options.splice(0, offset));
+    comparisons.push({
       id: `dyn_${sim.code}_${key}`,
       tag: 'Deney Verisiyle Karşılaştırma',
-      question: `“${sim.title}” deneyinde iki koşuyu da başlangıçtan başlat. Diğer ayarlar varsayılan değerlerindeyken “${control.label}” ${display(x1)}${inputUnit} yerine ${display(x2)}${inputUnit} olursa, 1 s sonra “${comparable.label}” nasıl değişir?`,
-      options: ['Artar', 'Azalır', 'Aynı kalır'],
-      correct: b > a ? 0 : 1,
+      question: `“${sim.title}” deneyinde iki koşuyu da başlangıçtan başlat. Diğer ayarlar varsayılan değerlerindeyken “${control.label}” ${display(x1)}${inputUnit} yerine ${display(x2)}${inputUnit} olursa, 1 s sonra “${metric.label}” nasıl değişir?`,
+      options,
+      correct: options.indexOf(answer),
       explain: `Bu iki ayarda ölçülen değer sırasıyla ${display(a)}${unit} ve ${display(b)}${unit}.`
     });
-    if (questions.filter(question => question.tag === 'Deney Verisiyle Karşılaştırma').length === 2) break;
+    if (comparisons.length === 2) break;
   }
+  questions.push(...comparisons);
   return questions;
 }
 
@@ -657,6 +2879,7 @@ export function createSocraticMissionsController({
   // YKS Quiz session state
   let yksDeckSimCode = '';
   let yksQuestions = [];
+  let yksAttempt = 0;
   let yksIdx = 0;
   let yksAnswered = null;
   let yksScore = { correct: 0, total: 0 };
@@ -882,18 +3105,18 @@ export function createSocraticMissionsController({
     return `
       <div class="soc-card accent">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span class="soc-tag">${escapeHTML(curriculumLabel(sim))}</span>
+          <span class="soc-tag">${formatMathHTML(curriculumLabel(sim))}</span>
           <button type="button" class="soc-btn sm" id="btnSocResetLoop">Döngüyü Sıfırla</button>
         </div>
-        <h4 class="soc-h4" style="margin-top:6px;">${escapeHTML(sim.title || '')}</h4>
+        <h4 class="soc-h4" style="margin-top:6px;">${formatMathHTML(sim.title || '')}</h4>
         <div class="soc-live-grid">
           <div class="soc-metric-box">
-            <div class="soc-metric-lbl">Birincil Değişken · ${escapeHTML(varLabel)}</div>
-            <div class="soc-metric-val">${escapeHTML(varDisplay)}</div>
+            <div class="soc-metric-lbl">Birincil Değişken · ${formatMathHTML(varLabel)}</div>
+            <div class="soc-metric-val">${formatMathHTML(varDisplay)}</div>
           </div>
           <div class="soc-metric-box">
-            <div class="soc-metric-lbl">Canlı Ölçüm · ${escapeHTML(metricLabel)}</div>
-            <div class="soc-metric-val">${escapeHTML(metricDisplay)}</div>
+            <div class="soc-metric-lbl">Canlı Ölçüm · ${formatMathHTML(metricLabel)}</div>
+            <div class="soc-metric-val">${formatMathHTML(metricDisplay)}</div>
           </div>
         </div>
       </div>
@@ -907,8 +3130,8 @@ export function createSocraticMissionsController({
       <div class="soc-card">
         <h4 class="soc-h4">1. Aşama — Hipotezini Oluştur</h4>
         <p class="soc-p">
-          Sürgüye dokunmadan önce tahmin et: <b>${escapeHTML(varLabel)}</b> değerini artırırsan
-          <b>${escapeHTML(metricLabel)}</b> nasıl değişir?
+          Sürgüye dokunmadan önce tahmin et: <b>${formatMathHTML(varLabel)}</b> değerini artırırsan
+          <b>${formatMathHTML(metricLabel)}</b> nasıl değişir?
         </p>
         <div class="soc-btn-row">
           <button type="button" class="soc-btn ${inq.hypothesis === 'artar' ? 'selected' : ''}" data-hyp="artar" aria-pressed="${inq.hypothesis === 'artar'}">Artar</button>
@@ -922,7 +3145,7 @@ export function createSocraticMissionsController({
         <p class="soc-p">
           ${
             inq.beforeSnap
-              ? `Başlangıç kaydın alındı: <b>${escapeHTML(inq.beforeSnap.varLabel)} = ${escapeHTML(String(inq.beforeSnap.varVal))} ${escapeHTML(inq.beforeSnap.varUnit)}</b> → <b>${escapeHTML(inq.beforeSnap.metricLabel)} = ${escapeHTML(String(inq.beforeSnap.metricVal))} ${escapeHTML(inq.beforeSnap.metricUnit)}</b>. Şimdi kontrol panelinden sürgüyü değiştir ve gözlemini kaydet.`
+              ? `Başlangıç kaydın alındı: <b>${formatMathHTML(inq.beforeSnap.varLabel)} = ${formatMathHTML(String(inq.beforeSnap.varVal))} ${formatMathHTML(inq.beforeSnap.varUnit)}</b> → <b>${formatMathHTML(inq.beforeSnap.metricLabel)} = ${formatMathHTML(String(inq.beforeSnap.metricVal))} ${formatMathHTML(inq.beforeSnap.metricUnit)}</b>. Şimdi kontrol panelinden sürgüyü değiştir ve gözlemini kaydet.`
               : `Önce yukarıdan hipotezini seç veya mevcut durumu kaydetmek için "Gözlemimi Kaydet" düğmesine tıkla.`
           }
         </p>
@@ -937,15 +3160,15 @@ export function createSocraticMissionsController({
           ? `
         <div class="soc-card success">
           <h4 class="soc-h4">3. Aşama — Sokratik Yansıtma & İlişkiyi Doğrula</h4>
-          <p class="soc-p">${escapeHTML(inq.reflectionText)}</p>
+          <p class="soc-p">${formatMathHTML(inq.reflectionText)}</p>
           <div class="soc-live-grid">
             <div class="soc-metric-box">
               <div class="soc-metric-lbl">Önce</div>
-              <div class="soc-metric-val" style="font-size:13.5px;">${escapeHTML(`${inq.beforeSnap.varVal} ${inq.beforeSnap.varUnit} → ${inq.beforeSnap.metricVal} ${inq.beforeSnap.metricUnit}`)}</div>
+              <div class="soc-metric-val" style="font-size:13.5px;">${formatMathHTML(`${inq.beforeSnap.varVal} ${inq.beforeSnap.varUnit} → ${inq.beforeSnap.metricVal} ${inq.beforeSnap.metricUnit}`)}</div>
             </div>
             <div class="soc-metric-box">
               <div class="soc-metric-lbl">Sonra</div>
-              <div class="soc-metric-val" style="font-size:13.5px;">${escapeHTML(`${inq.afterSnap.varVal} ${inq.afterSnap.varUnit} → ${inq.afterSnap.metricVal} ${inq.afterSnap.metricUnit}`)}</div>
+              <div class="soc-metric-val" style="font-size:13.5px;">${formatMathHTML(`${inq.afterSnap.varVal} ${inq.afterSnap.varUnit} → ${inq.afterSnap.metricVal} ${inq.afterSnap.metricUnit}`)}</div>
             </div>
           </div>
           ${
@@ -954,7 +3177,7 @@ export function createSocraticMissionsController({
             <div class="soc-btn-row">
               <button type="button" class="soc-btn sm" id="btnSocToggleOutcome">${inq.showOutcome ? 'Kazanım Özetini Gizle' : 'Kazanım Özetini Gör'}</button>
             </div>
-            ${inq.showOutcome ? `<p class="soc-p" style="color:var(--text-primary);">${escapeHTML(sim.outcome)}</p>` : ''}
+            ${inq.showOutcome ? `<p class="soc-p" style="color:var(--text-primary);">${formatMathHTML(sim.outcome)}</p>` : ''}
           `
               : ''
           }
@@ -974,7 +3197,7 @@ export function createSocraticMissionsController({
           <p class="soc-p">
             <b>Sokratik Soru:</b> Bu konuda öğrenciler sıkça bir yanılgıya düşer. Deneydeki ölçümlerine dayanarak kendi açıklamanı kurduktan sonra aşağıdaki bilimsel notu incele:
           </p>
-          <p class="soc-p" style="color:var(--text-primary);">${escapeHTML(sim.misconception || 'Değişkenler arasındaki ilişkiyi yalnızca ezberlemek yerine kontrol panelinden tek tek test et.')}</p>
+          <p class="soc-p" style="color:var(--text-primary);">${formatMathHTML(sim.misconception || 'Değişkenler arasındaki ilişkiyi yalnızca ezberlemek yerine kontrol panelinden tek tek test et.')}</p>
         `
             : `<p class="soc-p">Yaygın bir kavram yanılgısına karşı kendi anlayışını sınamak için düğmeye tıkla.</p>`
         }
@@ -986,7 +3209,7 @@ export function createSocraticMissionsController({
         <div class="soc-card">
           <h4 class="soc-h4">Deney Yönerge Adımları</h4>
           <ol class="soc-p" style="padding-left:18px;margin-top:6px;">
-            ${sim.steps.map((step) => `<li style="margin-bottom:4px;">${escapeHTML(step)}</li>`).join('')}
+            ${sim.steps.map((step) => `<li style="margin-bottom:4px;">${formatMathHTML(step)}</li>`).join('')}
           </ol>
         </div>
       `
@@ -1014,7 +3237,9 @@ export function createSocraticMissionsController({
             .map(
               (g) =>
                 `<button type="button" class="soc-btn sm ${gradeFilter === g ? 'selected' : ''}" data-grade="${g}">${
-                  g === 'all' ? 'Tümü (12)' : `${g}. Sınıf`
+                  g === 'all'
+                    ? `Tümü (${MISSIONS.length})`
+                    : `${g}. Sınıf (${MISSIONS.filter((m) => String(m.grade) === g).length})`
                 }</button>`
             )
             .join('')}
@@ -1036,8 +3261,8 @@ export function createSocraticMissionsController({
                   </div>
                   <span class="soc-tag ${isEarned ? 'earned' : ''}">${isEarned ? escapeHTML(m.badgeName) : 'Bekliyor'}</span>
                 </div>
-                <h4 class="soc-h4">${escapeHTML(m.title)}</h4>
-                <p class="soc-p" style="margin-top:0;">${escapeHTML(m.brief)} Sonucu Deney Defteri'ne kaydet.</p>
+                <h4 class="soc-h4">${formatMathHTML(m.title)}</h4>
+                <p class="soc-p" style="margin-top:0;">${formatMathHTML(m.brief)} Sonucu Deney Defteri'ne kaydet.</p>
                 <div class="soc-btn-row" style="margin-top:4px;">
                   <button type="button" class="soc-btn sm" data-goto-code="${escapeHTML(m.code)}">Deneye Git</button>
                   <button type="button" class="soc-btn sm primary" data-verify-id="${escapeHTML(m.id)}">Görevi Doğrula</button>
@@ -1058,8 +3283,10 @@ export function createSocraticMissionsController({
     }
     const deckKey = `${sim.code}:${st?.activeScreen || ''}`;
     if (force || yksDeckSimCode !== deckKey) {
+      yksAttempt = deckKey === yksDeckSimCode ? yksAttempt + 1 : 0;
       yksDeckSimCode = deckKey;
-      yksQuestions = generateYksQuestionsForSim(sim, st);
+      yksScore = { correct: 0, total: 0 };
+      yksQuestions = generateYksQuestionsForSim(sim, st, yksAttempt);
       yksIdx = 0;
       yksAnswered = null;
     }
@@ -1082,8 +3309,8 @@ export function createSocraticMissionsController({
           <span class="soc-tag">${escapeHTML(curriculumLabel(sim))} · Soru ${yksIdx + 1} / ${yksQuestions.length}</span>
           <span class="soc-badge-pill">Skor: ${yksScore.correct} / ${yksScore.total}</span>
         </div>
-        <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">${escapeHTML(q.tag)}</div>
-        <h4 class="soc-h4" style="margin-top:6px;line-height:1.45;">${escapeHTML(q.question)}</h4>
+        <div style="margin-top:8px;font-size:12px;color:var(--text-muted);">${formatMathHTML(q.tag)}</div>
+        <h4 class="soc-h4" style="margin-top:6px;line-height:1.45;">${formatMathHTML(q.question)}</h4>
 
         <div style="margin-top:10px;">
           ${q.options
@@ -1095,7 +3322,7 @@ export function createSocraticMissionsController({
               }
               return `
                 <button type="button" class="${cls}" data-yks-opt="${idx}" ${yksAnswered !== null ? 'disabled' : ''}>
-                  <b>${String.fromCharCode(65 + idx)})</b> ${escapeHTML(opt)}
+                  <b>${String.fromCharCode(65 + idx)})</b> ${formatMathHTML(opt)}
                 </button>
               `;
             })
@@ -1107,14 +3334,14 @@ export function createSocraticMissionsController({
             ? `
           <div class="soc-card ${yksAnswered === q.correct ? 'success' : 'warn'}" style="margin-top:12px;">
             <h4 class="soc-h4">${yksAnswered === q.correct ? 'Doğru cevap' : 'Tekrar düşünelim'}</h4>
-            <p class="soc-p">${escapeHTML(q.explain)}</p>
+            <p class="soc-p">${formatMathHTML(q.explain)}</p>
           </div>
         `
             : ''
         }
 
         <div class="soc-btn-row" style="margin-top:12px;justify-content:space-between;">
-          <button type="button" class="soc-btn sm" id="btnYksRegen">Yeni Sorular Üret</button>
+          <button type="button" class="soc-btn sm" id="btnYksRegen">Yeniden dene</button>
           <button type="button" class="soc-btn sm primary" id="btnYksNext">${
             yksIdx + 1 < yksQuestions.length ? 'Sonraki Soru' : 'Başa Dön'
           }</button>
@@ -1139,7 +3366,7 @@ export function createSocraticMissionsController({
         <div class="soc-header">
           <div class="soc-title-wrap">
             <h3>Sokratik Asistan ve Görevler</h3>
-            <div class="soc-subtitle">${escapeHTML(sim ? `${sim.code} — ${sim.title}` : 'TYMM Fizik Laboratuvarı')}</div>
+            <div class="soc-subtitle">${formatMathHTML(sim ? `${sim.code} — ${sim.title}` : 'TYMM Fizik Laboratuvarı')}</div>
           </div>
           <div class="soc-header-right">
             <span class="soc-badge-pill">${earnedBadges.size} / ${MISSIONS.length}</span>
@@ -1329,6 +3556,7 @@ export function createSocraticMissionsController({
       modalEl.querySelector('#btnYksNext')?.addEventListener('click', () => {
         if (yksQuestions.length === 0) return;
         yksIdx = (yksIdx + 1) % yksQuestions.length;
+        if (yksIdx === 0) yksScore = { correct: 0, total: 0 };
         yksAnswered = null;
         render();
       });

@@ -1,6 +1,6 @@
-import { PALETTE } from '../../core/canvas2d.js';
+import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { clamp } from '../../core/math.js';
-import { addBench, addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
+import { addBench, addContactAO, addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
 
 const atoms = {
   h: { label: 'Hidrojen', isotope: '¹H', protons: 1, neutrons: 0 },
@@ -146,7 +146,7 @@ export const ATOM_STRUCTURE_SIM = {
         lab.drawParticleSphere(
           centerX + Math.cos(baseAng) * orbR,
           centerY + Math.sin(baseAng) * orbR,
-          0.145, '#06b6d4', { glow: true, glowScale: 2.3, label: 'e⁻', fontSize: 8.5, textColor: '#f8fafc', shadow: false }
+          0.145, '#0e7490', { glow: true, glowScale: 2.3, label: 'e⁻', fontSize: 8.5, textColor: '#ffffff', shadow: false }
         );
       }
     }
@@ -176,7 +176,7 @@ export const ATOM_STRUCTURE_SIM = {
       ctx.fillStyle = dark ? '#7dd3fc' : '#0369a1';
       ctx.font = '600 9.5px "Outfit", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('−1 e⁻ ayrıldı', pe.x - 14, pe.y + 18);
+      drawRichCtxText(ctx, '−1 e⁻ ayrıldı', pe.x - 14, pe.y + 18);
     }
 
     // Warm strong-force binding halo around compact nucleus
@@ -209,9 +209,9 @@ export const ATOM_STRUCTURE_SIM = {
     }
     // Depth-sorted 3D shaded nucleons
     [...sites].sort((a, b) => a.z - b.z).forEach((s) => {
-      lab.drawParticleSphere(s.wx, s.wy, 0.225, s.proton ? '#ea580c' : '#2563eb', {
+      lab.drawParticleSphere(s.wx, s.wy, 0.225, s.proton ? '#c2410c' : '#1d4ed8', {
         glow: true, glowAlpha: 0.22, glowScale: 1.5,
-        label: s.proton ? 'p⁺' : 'n⁰', fontSize: clamp(lab.scale * 0.175, 8.5, 12), textColor: '#f8fafc'
+        label: s.proton ? 'p⁺' : 'n⁰', fontSize: clamp(lab.scale * 0.175, 8.5, 12), textColor: '#ffffff'
       });
     });
 
@@ -289,15 +289,15 @@ export const ATOM_STRUCTURE_SIM = {
       const tx = lab.toScreen(cardX - 2.52, h.cy).x;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = h.shell;
+      ctx.fillStyle = dark ? h.shell : (h.shell === '#f97316' ? '#9a3412' : '#1d4ed8');
       ctx.font = `700 ${clamp(lab.scale * 0.22, 11, 14)}px "Outfit", system-ui, sans-serif`;
-      ctx.fillText(h.name, tx, pc.y - 16);
+      drawRichCtxText(ctx, h.name, tx, pc.y - 16);
       ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
       ctx.font = `600 ${clamp(lab.scale * 0.165, 9.5, 11.5)}px "JetBrains Mono", monospace`;
-      ctx.fillText(`Kuarklar: ${h.quarks.join(' · ')}`, tx, pc.y + 2);
+      drawRichCtxText(ctx, `Kuarklar: ${h.quarks.join(' · ')}`, tx, pc.y + 2);
       ctx.fillStyle = dark ? '#94a3b8' : '#475569';
       ctx.font = `500 ${clamp(lab.scale * 0.15, 8.8, 10.8)}px "JetBrains Mono", monospace`;
-      ctx.fillText(h.sum, tx, pc.y + 18);
+      drawRichCtxText(ctx, h.sum, tx, pc.y + 18);
     });
 
     // Subtle divider line between Proton and Nötron rows
@@ -313,7 +313,7 @@ export const ATOM_STRUCTURE_SIM = {
     // Scale micro-note in bottom-left of orbital viewport
     const pNote = lab.toScreen(centerX, centerY - 2.34);
     ctx.textAlign = 'center';
-    ctx.fillStyle = dark ? '#64748b' : '#64748b';
+    ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
     ctx.font = '500 9.5px "JetBrains Mono", monospace';
     ctx.fillText('1s / 2s olasılık bulutu (ölçeksiz)', pNote.x, pNote.y);
     ctx.restore();
@@ -323,42 +323,180 @@ export const ATOM_STRUCTURE_SIM = {
     lab.queueLabel(`${atom.protons} p⁺ · ${atom.neutrons} n⁰ · ${atom.electrons} e⁻`, centerX, centerY - 1.98);
     lab.queueLabel('Hadron Alt Yapısı ve Renk Hapsi', cardX, cardTop - 0.34, { bold: true, color: '#f59e0b' });
     lab.queueLabel('u: yukarı (+⅔e) · d: aşağı (−⅓e) · yay: gluon', cardX, cardBot + 0.30);
+    const atomOrder = ['h', 'he', 'li'];
+    const chargeOrder = ['neutral', 'positive'];
+    const aIdx = Math.max(0, atomOrder.indexOf(state.atom));
+    const qIdx = Math.max(0, chargeOrder.indexOf(state.charge));
+    lab.registerScrubHandle(
+      'atom_select',
+      centerX,
+      centerY - 1.25,
+      (dxPx, _dyPx, startVal) => {
+        const base = Number.isFinite(startVal) ? startVal : aIdx;
+        state.atom = atomOrder[clamp(Math.round(base + dxPx / 48), 0, atomOrder.length - 1)];
+        state.syncUI?.();
+      },
+      { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ Atom (H/He/Li)', getValue: () => aIdx }
+    );
+    lab.registerScrubHandle(
+      'atom_charge',
+      centerX,
+      centerY + 1.25,
+      (dxPx, _dyPx, startVal) => {
+        const base = Number.isFinite(startVal) ? startVal : qIdx;
+        state.charge = chargeOrder[clamp(Math.round(base + dxPx / 48), 0, 1)];
+        state.syncUI?.();
+      },
+      { radius: 20, color: PALETTE.amber, axis: 'x', hint: '⇄ Nötr / + İyon', getValue: () => qIdx }
+    );
   },
   setup3D(vp) {
     const { THREE } = vp;
     vp.setCamera([1.65, 3.10, 7.20], [0, 1.55, 0], 1.07);
     addBench(vp, 6.2, 3.35, 0);
+    const ironMat = pbrMat(vp, 'castIron');
+    const darkMat = pbrMat(vp, 'darkSteel');
+    const steelMat = pbrMat(vp, 'steel');
+    const brassMat = pbrMat(vp, 'brass');
+    const copperMat = pbrMat(vp, 'copper');
+    const glassMat = pbrMat(vp, 'glass');
+    const addSolid = (geo, mat, x, y, z, parent = vp.simRoot, cast = true) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.castShadow = cast;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    };
+
+    const ax = -1.16;
+    const ay = 1.60;
     const shape = vp.track(new THREE.SphereGeometry(0.31, 24, 16));
-    const material = color => vp.track(new THREE.MeshStandardMaterial({ color, roughness: 0.34 }));
+    const material = color => vp.track(new THREE.MeshStandardMaterial({ color, roughness: 0.28, metalness: 0.18 }));
     const proton = material(0xf78a40);
     const neutron = material(0x408cea);
-    const shell = new THREE.Mesh(vp.track(new THREE.SphereGeometry(1.53, 30, 20)),
-      vp.track(new THREE.MeshBasicMaterial({ color: 0x39c9de, transparent: true, opacity: 0.16, depthWrite: false })));
-    shell.position.set(-1.16, 1.60, 0);
+    const shell = new THREE.Mesh(
+      vp.track(new THREE.SphereGeometry(1.53, 30, 20)),
+      vp.track(new THREE.MeshBasicMaterial({ color: 0x39c9de, transparent: true, opacity: 0.16, depthWrite: false }))
+    );
+    shell.position.set(ax, ay, 0);
     vp.simRoot.add(shell);
-    const base = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.72, 0.78, 0.12, 28)), pbrMat(vp, 'darkSteel'));
-    base.position.set(-1.16, 0.06, 0);
-    vp.simRoot.add(base);
+
+    // Tilted quantum orbital guide rings & distinct luminous electron markers (up to 3)
+    const orbitGroup = new THREE.Group();
+    orbitGroup.position.set(ax, ay, 0);
+    const orbMat = vp.track(new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.34, depthWrite: false }));
+    const eMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x22d3ee, emissiveIntensity: 1.05, roughness: 0.16 }));
+    const eTilts = [
+      [0.95, 0.32, 0.0, 1.12, 0.4],
+      [-0.88, -0.45, 0.55, 1.12, 3.55],
+      [0.28, 1.08, -0.42, 1.44, 1.9]
+    ];
+    const orbitRings = [];
+    const electronBeads = [];
+    const eGeo = vp.track(new THREE.SphereGeometry(0.088, 16, 12));
+    for (const [rx, ry, rz, rad, ang] of eTilts) {
+      const holder = new THREE.Group();
+      holder.rotation.set(rx, ry, rz);
+      const ring = new THREE.Mesh(vp.track(new THREE.TorusGeometry(rad, 0.012, 8, 56)), orbMat);
+      holder.add(ring);
+      const bead = new THREE.Mesh(eGeo, eMat);
+      bead.position.set(rad * Math.cos(ang), rad * Math.sin(ang), 0);
+      holder.add(bead);
+      orbitGroup.add(holder);
+      orbitRings.push(ring);
+      electronBeads.push({ holder, bead, rad, ang });
+    }
+    vp.simRoot.add(orbitGroup);
+
+    // Tiered magnetic Penning-trap holographic pedestal with 3 copper containment emitters
+    const base = addSolid(vp.track(new THREE.CylinderGeometry(0.96, 1.06, 0.12, 32)), ironMat, ax, 0.06, 0);
+    addSolid(vp.track(new THREE.CylinderGeometry(0.74, 0.84, 0.09, 28)), darkMat, ax, 0.165, 0);
+    const baseRim = addSolid(vp.track(new THREE.TorusGeometry(0.92, 0.032, 10, 36)), brassMat, ax, 0.125, 0, vp.simRoot, false);
+    baseRim.rotation.x = Math.PI / 2;
+    const glowMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.85, roughness: 0.2 }));
+    const emitRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.56, 0.026, 10, 32)), glowMat);
+    emitRing.rotation.x = Math.PI / 2;
+    emitRing.position.set(ax, 0.215, 0);
+    vp.simRoot.add(emitRing);
+    addSolid(vp.track(new THREE.CylinderGeometry(0.24, 0.30, 0.07, 22)), copperMat, ax, 0.235, 0);
+    const boltGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.038, 6));
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      addSolid(boltGeo, steelMat, ax + 0.86 * Math.cos(a), 0.135, 0.86 * Math.sin(a), vp.simRoot, false);
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI * 2) / 3 + Math.PI / 6;
+      const ex = ax + 0.96 * Math.cos(a);
+      const ez = 0.96 * Math.sin(a);
+      addSolid(vp.track(new THREE.BoxGeometry(0.16, 0.18, 0.16)), ironMat, ex, 0.15, ez);
+      const arm = addSolid(vp.track(new THREE.CylinderGeometry(0.036, 0.046, 0.68, 12)), copperMat, ax + 1.16 * Math.cos(a), 0.42, 1.16 * Math.sin(a));
+      arm.rotation.z = -Math.cos(a) * 0.56;
+      arm.rotation.x = Math.sin(a) * 0.56;
+      const tip = addSolid(vp.track(new THREE.CylinderGeometry(0.068, 0.052, 0.10, 14)), brassMat, ax + 1.32 * Math.cos(a), 0.68, 1.32 * Math.sin(a));
+      tip.rotation.z = -Math.cos(a) * 0.56;
+      tip.rotation.x = Math.sin(a) * 0.56;
+    }
+    addContactAO(vp, vp.simRoot, ax, 0.004, 0, 2.48, 2.48);
+
     const nucleons = nucleonSites.map(([x, y], i) => {
       const mesh = new THREE.Mesh(shape, proton);
-      mesh.position.set(-1.16 + x, 1.60 + y, i % 2 ? 0.23 : -0.19);
+      mesh.position.set(ax + x, ay + y, i % 2 ? 0.23 : -0.19);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       vp.simRoot.add(mesh);
       return mesh;
     });
+
+    // Dual rear steel riser stanchions supporting isotope telemetry display
+    for (const rx of [-2.12, -0.08]) {
+      addSolid(vp.track(new THREE.CylinderGeometry(0.11, 0.13, 0.06, 16)), ironMat, rx, 0.03, -1.16);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.036, 0.044, 3.04, 12)), steelMat, rx, 1.54, -1.16);
+      const arm = addSolid(vp.track(new THREE.BoxGeometry(0.055, 0.055, 1.12)), darkMat, rx, 3.04, -0.60);
+      arm.castShadow = false;
+      addContactAO(vp, vp.simRoot, rx, 0.004, -1.16, 0.38, 0.38);
+    }
     const display = addInstrumentDisplay(vp, vp.simRoot, [-1.10, 3.32, 0], 3.25, 0.66);
-    const cardFrame = pbrMat(vp, 'darkSteel');
-    const cardFoot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.60, 0.12, 0.75)), cardFrame);
-    cardFoot.position.set(1.45, 0.06, 0);
-    const cardPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.07, 0.09, 1.44, 18)), cardFrame);
-    cardPost.position.set(1.45, 0.79, 0);
-    vp.simRoot.add(cardFoot, cardPost);
-    const chart = addInstrumentDisplay(vp, vp.simRoot, [1.45, 1.69, 0.12], 1.99, 1.25);
+
+    // Right hadron/quark reference kiosk with pedestal trim & miniature 3D uud / udd bubbles
+    const cx = 1.45;
+    addSolid(vp.track(new THREE.BoxGeometry(1.78, 0.12, 0.92)), ironMat, cx, 0.06, 0.02);
+    addSolid(vp.track(new THREE.BoxGeometry(1.56, 0.05, 0.74)), darkMat, cx, 0.145, 0.02);
+    addSolid(vp.track(new THREE.BoxGeometry(1.60, 0.018, 0.77)), brassMat, cx, 0.175, 0.02, vp.simRoot, false);
+    for (const bx of [cx - 0.76, cx + 0.76]) {
+      for (const bz of [-0.34, 0.38]) addSolid(boltGeo, steelMat, bx, 0.135, bz, vp.simRoot, false);
+    }
+    addSolid(vp.track(new THREE.CylinderGeometry(0.14, 0.18, 0.12, 18)), brassMat, cx, 0.22, -0.02);
+    addSolid(vp.track(new THREE.CylinderGeometry(0.068, 0.088, 1.38, 18)), darkMat, cx, 0.88, -0.02);
+    addSolid(vp.track(new THREE.CylinderGeometry(0.11, 0.115, 0.08, 16)), brassMat, cx, 0.92, -0.02);
+    addSolid(vp.track(new THREE.BoxGeometry(2.10, 1.35, 0.06)), darkMat, cx, 1.69, 0.05);
+    for (const by of [1.01, 2.37]) addSolid(vp.track(new THREE.BoxGeometry(2.14, 0.042, 0.085)), brassMat, cx, by, 0.05, vp.simRoot, false);
+    addContactAO(vp, vp.simRoot, cx, 0.004, 0.02, 2.10, 1.24);
+
+    const uMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.35, roughness: 0.24 }));
+    const dMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.35, roughness: 0.24 }));
+    const qGeo = vp.track(new THREE.SphereGeometry(0.058, 14, 10));
+    const bubbleGeo = vp.track(new THREE.SphereGeometry(0.21, 20, 14));
+    const postMiniGeo = vp.track(new THREE.CylinderGeometry(0.028, 0.036, 0.18, 10));
+    for (const [hx, types] of [[cx - 0.44, [true, true, false]], [cx + 0.44, [true, false, false]]]) {
+      addSolid(postMiniGeo, brassMat, hx, 0.26, 0.24, vp.simRoot, false);
+      const hy = 0.51;
+      const bubble = new THREE.Mesh(bubbleGeo, glassMat);
+      bubble.position.set(hx, hy, 0.24);
+      vp.simRoot.add(bubble);
+      types.forEach((isUp, qi) => {
+        const qa = (qi * Math.PI * 2) / 3 + Math.PI / 6;
+        addSolid(qGeo, isUp ? uMat : dMat, hx + 0.095 * Math.cos(qa), hy + 0.095 * Math.sin(qa), 0.24, vp.simRoot, false);
+      });
+    }
+
+    const chart = addInstrumentDisplay(vp, vp.simRoot, [cx, 1.69, 0.12], 1.99, 1.25);
     chart.paint('quarks', g => {
       g.font = '700 29px system-ui';
       g.fillStyle = '#e7f8ff';
       g.fillText('Hadronların Kuark Yapısı', 24, 46, 464);
       const qRim = ['#ef4444', '#22c55e', '#3b82f6'];
-      for (const [i, [label, sum, quarks, shell]] of [
+      for (const [i, [label, sum, quarks, shellCol]] of [
         ['Proton (p⁺)', '+1e', 'uud', '#f97316'],
         ['Nötron (n⁰)', '0', 'udd', '#3b82f6']
       ].entries()) {
@@ -376,7 +514,7 @@ export const ATOM_STRUCTURE_SIM = {
         g.moveTo(250, y);
         g.lineTo(416, y);
         g.stroke();
-        g.strokeStyle = shell;
+        g.strokeStyle = shellCol;
         g.lineWidth = 2;
         g.beginPath();
         g.roundRect(212, y - 34, 242, 68, 34);
@@ -402,7 +540,10 @@ export const ATOM_STRUCTURE_SIM = {
       g.font = '500 22px system-ui';
       g.fillText('u: +⅔e yukarı · d: −⅓e aşağı kuark', 24, 286, 464);
     });
-    return { nucleons, proton, neutron, shell, display };
+    const _simPtLight = new THREE.PointLight(0xfb923c, 0.9, 10);
+    _simPtLight.position.set(1.8, 2.8, 2.4);
+    scene.add(_simPtLight);
+    return { base, nucleons, proton, neutron, shell, orbitRings, electronBeads, display };
   },
   update3D(vp, context, state) {
     if (!context?.nucleons) return;
@@ -413,6 +554,15 @@ export const ATOM_STRUCTURE_SIM = {
     });
     context.shell.visible = atom.electrons > 0;
     context.shell.material.opacity = 0.10 + 0.035 * atom.electrons;
+    const t = Number(state?.t || 0);
+    context.electronBeads?.forEach((entry, i) => {
+      const show = i < atom.electrons;
+      entry.holder.visible = show;
+      if (show) {
+        const a = entry.ang + t * (1.2 - i * 0.22);
+        entry.bead.position.set(entry.rad * Math.cos(a), entry.rad * Math.sin(a), 0);
+      }
+    });
     context.display.paint(`${atom.label}:${atom.charge}`, g => {
       g.fillStyle = '#e7f8ff';
       g.font = '650 34px system-ui';
@@ -424,6 +574,11 @@ export const ATOM_STRUCTURE_SIM = {
   },
   measure(state) {
     const { label, protons, neutrons, electrons, charge } = readAtom(state);
+    const zEff = Math.max(1, protons);
+    const radial1s = (r, z) => {
+      const u = Math.max(0, r) * z;
+      return u * u * Math.exp(2 - 2 * u);
+    };
     return {
       metrics: [
         { label: 'Proton', value: protons, unit: '' },
@@ -432,7 +587,23 @@ export const ATOM_STRUCTURE_SIM = {
         { label: 'Net yük', value: charge ? '+1' : '0', unit: 'e' }
       ],
       headers: ['Element', 'Proton', 'Nötron', 'Elektron', 'Net yük (e)'],
-      row: [label, protons, neutrons, electrons, charge]
+      row: [label, protons, neutrons, electrons, charge],
+      plot: {
+        title: `${label} (Z = ${protons}) — 1s Radyal Olasılık Yoğunluğu`,
+        xLabel: 'Çekirdekten Uzaklık (r / a₀)',
+        yLabel: 'Göreli Olasılık P(r)',
+        xMin: 0,
+        xMax: 4.5,
+        yMin: 0,
+        yMax: 1.15,
+        color: PALETTE.cyan,
+        primaryLabel: `${label} 1s bulutu (tepe: ${(1 / zEff).toFixed(2)} a₀)`,
+        secondaryLabel: 'Hidrojen (Z = 1) referansı',
+        secondaryColor: PALETTE.orange,
+        curveFn: (r) => radial1s(r, zEff),
+        secondaryFn: (r) => radial1s(r, 1),
+        point: { x: 1 / zEff, y: 1 }
+      }
     };
   }
 };

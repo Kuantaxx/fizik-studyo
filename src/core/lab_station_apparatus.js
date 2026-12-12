@@ -17,7 +17,7 @@ export const LAB_STATION_APPARATUS = {
   11: [
     { code: 'FİZ.11.3.9', label: 'Optik ray ve mercek', x: -0.82, y: 0.28, z: 0.04, w: 0.54, h: 0.56, d: 0.24 },
     { code: 'FİZ.11.1.1', label: 'Fotokapılı serbest düşme', x: -0.46, y: 0.56, z: -0.38, w: 0.33, h: 0.87, d: 0.21 },
-    { code: 'FİZ.11.1.3-eğik', label: 'Eğik atış tablası', x: -0.40, y: 0.14, z: 0.38, w: 0.47, h: 0.28, d: 0.19 },
+    { code: 'FİZ.11.1.3-egik', label: 'Eğik atış tablası', x: -0.40, y: 0.14, z: 0.38, w: 0.47, h: 0.28, d: 0.19 },
     { code: 'FİZ.11.3.8', label: 'Cam prizmada ışın yolu', x: -0.14, y: 0.28, z: 0.04, w: 0.54, h: 0.56, d: 0.23 },
     { code: 'FİZ.11.1.8', label: 'Limit hız tüpü', x: 0.44, y: 0.49, z: -0.38, w: 0.33, h: 0.94, d: 0.26 },
     { code: 'FİZ.11.2.6', label: 'Bobin ve galvanometre', x: 0.82, y: 0.24, z: -0.02, w: 0.61, h: 0.48, d: 0.47 }

@@ -1,0 +1,956 @@
+/* ==========================================================================
+   TYMM Fizik — Keşif Laboratuvarı (Ayrı Tam Ekran Sayfa: #discoveryView)
+   Mizan Pavyonu: Derin Rasathane (koyu varsayılan) & Müze Taşı (açık)
+   ========================================================================== */
+
+#discoveryView {
+  --rs-inset: #040B09;
+  --rs-ground: #07110F;
+  --rs-surface: #0C1A17;
+  --rs-elevated: #132622;
+  --rs-ink: #F2F0E8;
+  --rs-ink-2: #CBD4D0;
+  --rs-ink-muted: #92A8A1;
+  --rs-seam: rgba(215, 228, 222, 0.12);
+  --rs-seam-strong: rgba(215, 228, 222, 0.24);
+  --rs-seam-control: rgba(215, 228, 222, 0.38);
+  --rs-accent: #D8AD55;
+  --rs-accent-hover: #E5BF6F;
+  --rs-accent-ink: #07110F;
+  --rs-accent-tint: rgba(216, 173, 85, 0.13);
+  --rs-signal: #4CE0D6;
+  --rs-signal-ink: #041413;
+  --rs-signal-tint: rgba(76, 224, 214, 0.12);
+  --rs-ok: #64D292;
+  --rs-ok-tint: rgba(100, 210, 146, 0.13);
+  --rs-danger: #EE8B82;
+  --rs-danger-tint: rgba(238, 139, 130, 0.13);
+  --rs-font-ui: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --rs-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --rs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--rs-ground);
+  color: var(--rs-ink);
+  font-family: var(--rs-font-ui);
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#discoveryView[data-surface="light"] {
+  --rs-inset: #DDE4E1;
+  --rs-ground: #EAEFED;
+  --rs-surface: #F4F7F5;
+  --rs-elevated: #FCFDFC;
+  --rs-ink: #0A1613;
+  --rs-ink-2: #223631;
+  --rs-ink-muted: #3B514B;
+  --rs-seam: rgba(10, 22, 19, 0.13);
+  --rs-seam-strong: rgba(10, 22, 19, 0.26);
+  --rs-seam-control: rgba(10, 22, 19, 0.44);
+  --rs-accent: #5B4009;
+  --rs-accent-hover: #483206;
+  --rs-accent-ink: #FCFDFC;
+  --rs-accent-tint: rgba(91, 64, 9, 0.10);
+  --rs-signal: #07514E;
+  --rs-signal-ink: #FCFDFC;
+  --rs-signal-tint: rgba(7, 81, 78, 0.10);
+  --rs-ok: #155C3A;
+  --rs-ok-tint: rgba(21, 92, 58, 0.10);
+  --rs-danger: #8A2824;
+  --rs-danger-tint: rgba(138, 40, 36, 0.10);
+  color-scheme: light;
+}
+
+#discoveryView.hidden {
+  display: none;
+}
+
+#discoveryView *,
+#discoveryView *::before,
+#discoveryView *::after {
+  box-sizing: border-box;
+}
+
+#discoveryView :focus-visible {
+  outline: 2px solid var(--rs-signal);
+  outline-offset: 2px;
+}
+
+#discoveryView ::selection {
+  background-color: var(--rs-signal);
+  color: var(--rs-signal-ink);
+}
+
+/* Üst stüdyo çubuğu */
+#discoveryView .dp-topbar {
+  height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-inline: 16px 18px;
+  background-color: var(--rs-surface);
+  border-bottom: 1px solid var(--rs-seam);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#discoveryView .dp-topbar-start {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+#discoveryView .dp-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: var(--rs-elevated);
+  color: var(--rs-ink);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 150ms var(--rs-ease), background-color 150ms var(--rs-ease);
+}
+
+#discoveryView .dp-divider {
+  width: 1px;
+  height: 22px;
+  background-color: var(--rs-seam-strong);
+  flex-shrink: 0;
+}
+
+#discoveryView .dp-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#discoveryView .dp-mark {
+  display: inline-flex;
+  align-items: center;
+  color: var(--rs-ink);
+  flex-shrink: 0;
+}
+
+#discoveryView .dp-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--rs-ink);
+  white-space: nowrap;
+}
+
+#discoveryView .dp-mode-label {
+  padding-left: 10px;
+  border-left: 1px solid var(--rs-seam);
+  font-size: 0.875rem;
+  font-weight: 450;
+  color: var(--rs-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#discoveryView .dp-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#discoveryView .dp-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--rs-ink-2);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms var(--rs-ease), background-color 150ms var(--rs-ease), color 150ms var(--rs-ease);
+}
+
+#discoveryView .dp-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+/* Ana çalışma kabuğu: sol mod rayı + tuval sahnesi + sağ denetim paneli */
+#discoveryView .sd-shell {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  background-color: var(--rs-ground);
+}
+
+#discoveryView .sd-rail {
+  min-height: 0;
+  overflow-y: auto;
+  background-color: var(--rs-surface);
+  border-right: 1px solid var(--rs-seam);
+  padding: 12px 10px;
+}
+
+#discoveryView .sd-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#discoveryView .sd-tab {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--rs-ink-2);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--rs-ease), border-color 140ms var(--rs-ease), color 140ms var(--rs-ease);
+}
+
+#discoveryView .sd-tab.active {
+  background-color: var(--rs-elevated);
+  border-color: var(--rs-seam-strong);
+  color: var(--rs-ink);
+}
+
+#discoveryView .sd-tab-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  color: var(--rs-ink-muted);
+}
+
+#discoveryView .sd-tab.active .sd-tab-ico {
+  color: var(--rs-ink);
+}
+
+#discoveryView .sd-tab-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#discoveryView .sd-tab-title {
+  font-size: 0.9rem;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+#discoveryView .sd-tab-sub {
+  font-size: 0.76rem;
+  line-height: 1.32;
+  color: var(--rs-ink-muted);
+}
+
+#discoveryView .sd-deck {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  background-color: var(--rs-inset);
+}
+
+#discoveryView .sd-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 304px;
+}
+
+#discoveryView .sd-pane[hidden] {
+  display: none;
+}
+
+#discoveryView .sd-shell.is-inspector-hidden .sd-pane {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#discoveryView .sd-shell.is-inspector-hidden .sd-panel {
+  display: none;
+}
+
+#discoveryView .sd-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--rs-ground);
+}
+
+#discoveryView .sd-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Metro yakınlaştırma kontrolleri */
+#discoveryView .sd-stage-hud {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#discoveryView .sd-hud-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--rs-seam-strong);
+  border-radius: 4px;
+  background-color: var(--rs-surface);
+  color: var(--rs-ink);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 520;
+  cursor: pointer;
+  transition: background-color 140ms var(--rs-ease), border-color 140ms var(--rs-ease);
+}
+
+/* Sağ denetim paneli */
+#discoveryView .sd-panel {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background-color: var(--rs-surface);
+  border-left: 1px solid var(--rs-seam);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+#discoveryView .sd-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#discoveryView .sd-group + .sd-group {
+  padding-top: 14px;
+  border-top: 1px solid var(--rs-seam);
+}
+
+#discoveryView .sd-label-row,
+#discoveryView .sd-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#discoveryView .sd-label {
+  font-size: 0.8rem;
+  font-weight: 560;
+  color: var(--rs-ink-muted);
+  letter-spacing: -0.005em;
+}
+
+#discoveryView .sd-mono {
+  font-family: var(--rs-font-mono);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--rs-ink);
+}
+
+#discoveryView .sd-choices,
+#discoveryView .sd-quiz {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#discoveryView .sd-choice,
+#discoveryView .sd-quiz-btn {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: var(--rs-ground);
+  color: var(--rs-ink-2);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 480;
+  line-height: 1.32;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms var(--rs-ease), background-color 140ms var(--rs-ease), color 140ms var(--rs-ease);
+}
+
+#discoveryView .sd-choice.active,
+#discoveryView .sd-quiz-btn.active {
+  background-color: var(--rs-signal-tint);
+  border-color: var(--rs-signal);
+  color: var(--rs-ink);
+  font-weight: 560;
+}
+
+#discoveryView .sd-quiz-btn.is-correct {
+  background-color: var(--rs-ok-tint);
+  border-color: var(--rs-ok);
+  color: var(--rs-ink);
+}
+
+#discoveryView .sd-quiz-btn.is-wrong {
+  background-color: var(--rs-danger-tint);
+  border-color: var(--rs-danger);
+  color: var(--rs-ink);
+}
+
+#discoveryView .sd-chips,
+#discoveryView .sd-tools,
+#discoveryView .sd-tool-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#discoveryView .sd-chip,
+#discoveryView .sd-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: var(--rs-ground);
+  color: var(--rs-ink-2);
+  font-family: inherit;
+  font-size: 0.81rem;
+  font-weight: 480;
+  cursor: pointer;
+  transition: border-color 140ms var(--rs-ease), background-color 140ms var(--rs-ease), color 140ms var(--rs-ease);
+}
+
+#discoveryView .sd-chip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+#discoveryView .sd-chip.active,
+#discoveryView .sd-tool.active {
+  background-color: var(--rs-accent);
+  border-color: var(--rs-accent);
+  color: var(--rs-accent-ink);
+  font-weight: 580;
+}
+
+#discoveryView .sd-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#discoveryView .sd-range {
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+#discoveryView .sd-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--rs-seam-strong);
+}
+
+#discoveryView .sd-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background-color: var(--rs-accent);
+  border: 2px solid var(--rs-surface);
+}
+
+#discoveryView .sd-range::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--rs-seam-strong);
+}
+
+#discoveryView .sd-range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background-color: var(--rs-accent);
+  border: 2px solid var(--rs-surface);
+}
+
+#discoveryView .sd-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#discoveryView .sd-metric {
+  padding: 9px 10px;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: var(--rs-ground);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+#discoveryView .sd-metric span {
+  font-size: 0.74rem;
+  color: var(--rs-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#discoveryView .sd-metric strong {
+  font-family: var(--rs-font-mono);
+  font-size: 0.86rem;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  color: var(--rs-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#discoveryView .sd-note,
+#discoveryView .sd-hint,
+#discoveryView .sd-st-desc {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: var(--rs-ink-2);
+}
+
+#discoveryView .sd-hint {
+  color: var(--rs-ink-muted);
+  font-size: 0.79rem;
+}
+
+#discoveryView .sd-feedback {
+  padding: 10px 11px;
+  border: 1px solid var(--rs-seam-strong);
+  border-radius: 4px;
+  background-color: var(--rs-ground);
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: var(--rs-ink);
+}
+
+#discoveryView .sd-feedback.is-ok,
+#discoveryView .sd-feedback.ok {
+  border-color: var(--rs-ok);
+  background-color: var(--rs-ok-tint);
+}
+
+#discoveryView .sd-feedback.is-err,
+#discoveryView .sd-feedback.err {
+  border-color: var(--rs-danger);
+  background-color: var(--rs-danger-tint);
+}
+
+#discoveryView .sd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#discoveryView .sd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--rs-seam-strong);
+  border-radius: 4px;
+  background-color: var(--rs-elevated);
+  color: var(--rs-ink);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 530;
+  cursor: pointer;
+  flex: 1 1 auto;
+  transition: background-color 140ms var(--rs-ease), border-color 140ms var(--rs-ease), transform 110ms var(--rs-ease);
+}
+
+#discoveryView .sd-btn.primary,
+#discoveryView .sd-btn.is-primary {
+  background-color: var(--rs-accent);
+  border-color: var(--rs-accent);
+  color: var(--rs-accent-ink);
+  font-weight: 580;
+}
+
+#discoveryView .sd-btn.active {
+  background-color: var(--rs-signal);
+  border-color: var(--rs-signal);
+  color: var(--rs-signal-ink);
+  font-weight: 580;
+}
+
+#discoveryView .sd-btn:active,
+#discoveryView .dp-back-btn:active,
+#discoveryView .dp-tool-btn:active {
+  transform: scale(0.985);
+}
+
+#discoveryView .sd-link-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#discoveryView .sd-text-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rs-seam);
+  background: transparent;
+  color: var(--rs-signal);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 530;
+  text-align: left;
+  cursor: pointer;
+}
+
+#discoveryView .sd-search {
+  width: 100%;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--rs-seam-control);
+  border-radius: 4px;
+  background-color: var(--rs-ground);
+  color: var(--rs-ink);
+  font-family: inherit;
+  font-size: 0.86rem;
+}
+
+#discoveryView .sd-search::placeholder {
+  color: var(--rs-ink-muted);
+}
+
+/* Düello portre kartları */
+#discoveryView .sd-duel-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#discoveryView .sd-duel-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: var(--rs-ground);
+}
+
+#discoveryView .sd-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 3px;
+  object-fit: cover;
+  object-position: center 18%;
+  filter: none;
+  flex-shrink: 0;
+  border: 1px solid var(--rs-seam-strong);
+}
+
+#discoveryView .sd-duel-monogram {
+  width: 38px;
+  height: 38px;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background-color: var(--rs-elevated);
+  color: var(--rs-accent);
+  border: 1px solid var(--rs-seam-strong);
+  flex-shrink: 0;
+}
+
+#discoveryView .sd-duel-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+#discoveryView .sd-duel-name {
+  font-size: 0.85rem;
+  font-weight: 570;
+  color: var(--rs-ink);
+}
+
+#discoveryView .sd-duel-year {
+  font-family: var(--rs-font-mono);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--rs-ink-muted);
+}
+
+#discoveryView .sd-duel-tag {
+  font-size: 0.74rem;
+  font-weight: 540;
+  color: var(--rs-accent);
+  white-space: nowrap;
+}
+
+/* Metro seçili istasyon bilgisi */
+#discoveryView .sd-st-card {
+  gap: 10px;
+}
+
+#discoveryView .sd-st-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#discoveryView .sd-st-badge {
+  font-family: var(--rs-font-mono);
+  font-size: 0.75rem;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  color: var(--rs-ink);
+  padding: 2px 7px;
+  border: 1px solid var(--rs-seam-strong);
+  border-radius: 3px;
+  background-color: var(--rs-ground);
+}
+
+#discoveryView .sd-st-grade {
+  font-size: 0.76rem;
+  color: var(--rs-ink-muted);
+}
+
+#discoveryView .sd-st-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 580;
+  line-height: 1.3;
+  color: var(--rs-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #discoveryView .dp-back-btn:hover,
+  #discoveryView .dp-tool-btn:hover,
+  #discoveryView .sd-hud-btn:hover,
+  #discoveryView .sd-btn:hover {
+    border-color: var(--rs-seam-control);
+    background-color: var(--rs-elevated);
+    color: var(--rs-ink);
+  }
+
+  #discoveryView .sd-btn.primary:hover,
+  #discoveryView .sd-btn.is-primary:hover {
+    background-color: var(--rs-accent-hover);
+    border-color: var(--rs-accent-hover);
+    color: var(--rs-accent-ink);
+  }
+
+  #discoveryView .sd-tab:hover:not(.active) {
+    background-color: var(--rs-ground);
+    color: var(--rs-ink);
+  }
+
+  #discoveryView .sd-choice:hover:not(.active),
+  #discoveryView .sd-quiz-btn:hover:not(.active),
+  #discoveryView .sd-chip:hover:not(.active),
+  #discoveryView .sd-tool:hover:not(.active) {
+    border-color: var(--rs-seam-strong);
+    color: var(--rs-ink);
+  }
+
+  #discoveryView .sd-text-link:hover {
+    opacity: 0.82;
+  }
+}
+
+/* Tablet ve akıllı tahta yatay ray kırılımı */
+@media (max-width: 1120px) {
+  #discoveryView .sd-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  #discoveryView .sd-rail {
+    border-right: 0;
+    border-bottom: 1px solid var(--rs-seam);
+    padding: 0 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+
+  #discoveryView .sd-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  #discoveryView .sd-tabs {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 2px;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  #discoveryView .sd-tab {
+    width: auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 13px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    white-space: nowrap;
+  }
+
+  #discoveryView .sd-tab.active {
+    background-color: transparent;
+    border-color: transparent;
+    border-bottom-color: var(--rs-accent);
+  }
+
+  #discoveryView .sd-tab-sub {
+    display: none;
+  }
+
+  #discoveryView .sd-pane {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+}
+
+/* Mobil ve dikey tablet yerleşimi */
+@media (max-width: 900px) {
+  #discoveryView {
+    overflow-y: auto;
+  }
+
+  #discoveryView .dp-mode-label {
+    display: none;
+  }
+
+  #discoveryView .dp-body {
+    flex: 1 0 auto;
+  }
+
+  #discoveryView .sd-pane {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(360px, 56dvh) auto;
+  }
+
+  #discoveryView .sd-panel {
+    border-left: 0;
+    border-top: 1px solid var(--rs-seam);
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 600px) {
+  #discoveryView .dp-topbar {
+    padding-inline: 10px;
+    gap: 8px;
+  }
+
+  #discoveryView .dp-divider,
+  #discoveryView .dp-mark,
+  #discoveryView .dp-btn-text {
+    display: none;
+  }
+
+  #discoveryView .dp-back-btn,
+  #discoveryView .dp-tool-btn,
+  #discoveryView .sd-hud-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    justify-content: center;
+  }
+
+  #discoveryView .dp-back-btn span {
+    font-size: 0.83rem;
+  }
+
+  #discoveryView .dp-title {
+    font-size: 0.92rem;
+  }
+
+  #discoveryView .sd-pane {
+    grid-template-rows: minmax(320px, 50dvh) auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #discoveryView * {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}

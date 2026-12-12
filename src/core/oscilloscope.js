@@ -2,7 +2,7 @@
  * TYMM Fizik Laboratuvarı v2 — High-DPI Laboratory Oscilloscope & Graph Plotter
  */
 import { fmt, clamp } from './math.js';
-import { drawRichText, measureRichText } from './canvas2d.js';
+import { drawRichText, measureRichText, formatMathHTML } from './canvas2d.js';
 import { getStudioTheme } from './design_tokens.js';
 
 function graphInk(color, background, dark) {
@@ -108,8 +108,8 @@ function updateGraphInspector(canvas, spec, recordedPoints, options) {
       const group = document.createElement('div');
       const term = document.createElement('dt');
       const description = document.createElement('dd');
-      term.textContent = name;
-      description.textContent = value;
+      term.innerHTML = formatMathHTML(name);
+      description.innerHTML = formatMathHTML(value);
       group.append(term, description);
       return group;
     }));
@@ -127,7 +127,7 @@ function updateGraphInspector(canvas, spec, recordedPoints, options) {
     legend.replaceChildren(...series.map(([name, kind]) => {
       const item = document.createElement('li');
       item.dataset.mark = kind;
-      item.textContent = name;
+      item.innerHTML = formatMathHTML(name);
       return item;
     }));
     legend.hidden = series.length === 0;

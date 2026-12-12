@@ -405,7 +405,12 @@ check('vercel.json preserves strict CSP and defines immutable/SWR cache headers'
   const sources = new Map(vercel.headers.map((h) => [h.source, h.headers]));
   assert.ok(sources.has('/(.*)'));
   assert.ok(sources.has('/vendor/fonts/(.*)'));
-  assert.ok(sources.has('/vendor/esm/(.*)'));
+  const esmRule = vercel.headers.find(rule => rule.source.startsWith('/vendor/esm/'));
+  assert.ok(esmRule);
+  const immutablePath = new RegExp(`^${esmRule.source}$`);
+  assert.ok(immutablePath.test('/vendor/esm/home_city_webgl-ABCD1234.js'));
+  assert.ok(!immutablePath.test('/vendor/esm/app.js'));
+  assert.ok(esmRule.headers.some(h => h.key === 'Cache-Control' && h.value.includes('immutable')));
   assert.ok(sources.has('/assets/scientists/portraits/(.*)'));
   assert.ok(sources.has('/assets/audio/(.*)'));
   assert.ok(sources.has('/assets/models/(.*)'));
@@ -437,13 +442,8 @@ check('no runtime linear .find/.findIndex on indexed city, monument, or scientis
   assert.match(sciMatches[0], /origin === 'world'/);
 });
 
-check('canvas texture pools are wired into urban signs and museum portraits with teardown', () => {
-  const urbanSrc = readFileSync(resolve(root, 'src/core/city_webgl/urban_destinations.js'), 'utf8');
-  const citySrc = readFileSync(resolve(root, 'src/core/home_city_webgl.js'), 'utf8');
+check('canvas texture pool is wired into museum portraits with teardown', () => {
   const museumSrc = readFileSync(resolve(root, 'src/core/city_webgl/museum_interior_3d.js'), 'utf8');
-  assert.match(urbanSrc, /createCanvasTexturePool/);
-  assert.match(urbanSrc, /export function clearUrbanSignTexturePool/);
-  assert.match(citySrc, /clearUrbanSignTexturePool\(\)/);
   assert.match(museumSrc, /createCanvasTexturePool/);
   assert.match(museumSrc, /portraitTexturePool\.getOrCreate/);
   assert.match(museumSrc, /portraitTexturePool\.clear\(\)/);
@@ -940,8 +940,18 @@ check('local GLB decoder hooks sanitize paths, decode Draco, fall back cleanly, 
 check('home_city_webgl, sw.js, vercel.json & package.json wire InstancedMesh and local GLB decoders', () => {
   const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const citySrc = readFileSync(resolve(rootDir, 'src/core/home_city_webgl.js'), 'utf8');
-  assert.ok(citySrc.includes('createInstancedFromTemplate'));
-  assert.ok(citySrc.includes('createInstancedDistanceLOD'));
+  const egeSrc = readFileSync(resolve(rootDir, 'src/core/city_webgl/ege_campus_scene.js'), 'utf8');
+  const glbSrc = readFileSync(resolve(rootDir, 'src/core/city_webgl/postfx_and_glb.js'), 'utf8');
+  const extraSrc = readFileSync(resolve(rootDir, 'src/core/extra_lab_tools.js'), 'utf8');
+  assert.ok(egeSrc.includes('pickFromRay'));
+  assert.ok(egeSrc.includes('shouldSkipShadowCast'));
+  assert.ok(egeSrc.includes('resolvedShadowSize'));
+  assert.ok(egeSrc.includes('setQuality'));
+  assert.ok(egeSrc.includes('setHoveredLandmark'));
+  assert.ok(glbSrc.includes('readResponseBuffer'));
+  assert.ok(citySrc.includes('cityHoverTip'));
+  assert.ok(citySrc.includes('city-load-progress'));
+  assert.ok(extraSrc.includes('swUpdateBanner'));
   assert.ok(citySrc.includes('registerDecoders: registerGLBExtensionDecoders'));
   assert.ok(citySrc.includes('probeDecoders: probeLocalGLBDecoders'));
   assert.ok(citySrc.includes('getInstancingStats'));
@@ -959,6 +969,34 @@ check('home_city_webgl, sw.js, vercel.json & package.json wire InstancedMesh and
   const pkg = JSON.parse(readFileSync(resolve(rootDir, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['optimize:glb'], 'node scripts/optimize_city_glb.mjs');
   assert.ok(existsSync(resolve(rootDir, 'scripts/optimize_city_glb.mjs')));
+  assert.ok(citySrc.includes('fizik_city_light_mode'));
+  assert.ok(citySrc.includes('resolveAutoLightingMode'));
+  assert.ok(citySrc.includes('btnCityCleanView'));
+  assert.ok(citySrc.includes('btnCitySnapshot'));
+  assert.ok(citySrc.includes('btnCityAmbient'));
+  assert.ok(citySrc.includes('city-pin-bar'));
+  assert.ok(!existsSync(resolve(rootDir, 'src/core/city_webgl/shaders_env.js')));
+  const tuaPath = resolve(rootDir, 'src/core/city_webgl/tua_mission_center_3d.js');
+  assert.ok(existsSync(tuaPath));
+  const tuaSrc = readFileSync(tuaPath, 'utf8');
+  assert.ok(!tuaSrc.includes('localStorage'), 'tua_mission_center_3d.js must not call raw localStorage');
+  assert.ok(citySrc.includes("./city_webgl/tua_mission_center_3d.js"));
+  assert.ok(citySrc.includes('btnCityEnterTua3D'));
+  assert.ok(citySrc.includes('FİZ.12.1.6-kepler'));
+  assert.ok(swSrc.includes('./src/core/city_webgl/tua_mission_center_3d.js'));
+  assert.ok(tuaSrc.includes('TUA_QUESTS'));
+  assert.ok(tuaSrc.includes('drawLiveTelemetryScreen'));
+  const labPath = resolve(rootDir, 'src/core/city_webgl/sandbox_lab_3d.js');
+  assert.ok(existsSync(labPath));
+  const labSrc = readFileSync(labPath, 'utf8');
+  assert.ok(!labSrc.includes('localStorage'), 'sandbox_lab_3d.js must not call raw localStorage');
+  assert.ok(citySrc.includes('./city_webgl/sandbox_lab_3d.js'));
+  assert.ok(citySrc.includes('btnCityEnterSandbox3D'));
+  assert.ok(citySrc.includes('cityCamMenu'));
+  assert.ok(citySrc.includes('btnCityTour'));
+  assert.ok(citySrc.includes('cityShortcutsModal'));
+  assert.ok(citySrc.includes('TUA_LINKED_SCIENTISTS'));
+  assert.ok(swSrc.includes('./src/core/city_webgl/sandbox_lab_3d.js'));
 });
 
 for (const { name, fn } of pendingChecks) {

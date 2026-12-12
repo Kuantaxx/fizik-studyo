@@ -4,7 +4,7 @@
  */
 import { CONST, clamp, fmt, constantAcceleration } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
-import { addBench, addInstrumentDisplay, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
+import { addBench, addContactAO, addInstrumentDisplay, customMat, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
 
 function niceTrackTick(worldSpan, pixelSpan) {
   const count = Math.max(3, Math.min(10, Math.floor(pixelSpan / 48)));
@@ -76,7 +76,7 @@ export const GRADE10_KINEMATICS = [
       { id: 'vA', label: 'A Aracı Hızı', min: 2, max: 20, step: 0.5, default: 12, unit: 'm/s' },
       { id: 'vB', label: 'B Aracı Hızı', min: -12, max: 16, step: 0.5, default: 6, unit: 'm/s' },
       { id: 'xB0', label: 'B İlk Konumu', min: 10, max: 80, step: 2, default: 36, unit: 'm' },
-      { id: 'graphMode', label: 'Grafik', type: 'select', default: 'position', options: [
+      { id: 'graphMode', label: 'Grafik', type: 'select', default: 'position', preserveOnFinish: true, options: [
         { value: 'position', label: 'Konum–Zaman' }, { value: 'velocity', label: 'Hız–Zaman' }
       ] }
     ],
@@ -153,8 +153,8 @@ export const GRADE10_KINEMATICS = [
       }
       ctx.globalAlpha = 1;
 
-      // Metric ruler ticks every 10 m
-      ctx.fillStyle = c.textMuted;
+      // Metric ruler ticks every 10 m (drawn on dark asphalt test lane)
+      ctx.fillStyle = '#e2e8f0';
       ctx.font = '600 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       const tick = niceTrackTick(span, span * lab.scale);
@@ -166,7 +166,14 @@ export const GRADE10_KINEMATICS = [
         ctx.moveTo(pt.x, pt.y);
         ctx.lineTo(pt.x, pt.y + 8);
         ctx.stroke();
-        ctx.fillText(`${xm}`, pt.x, pt.y + 26);
+        const tLbl = `${xm}`;
+        const tw = ctx.measureText(tLbl).width + 6;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+        ctx.beginPath();
+        ctx.roundRect(pt.x - tw * 0.5, pt.y + 16, tw, 13, 3);
+        ctx.fill();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(tLbl, pt.x, pt.y + 26);
       }
 
       // Meeting / Overtaking vertical marker
@@ -234,7 +241,7 @@ export const GRADE10_KINEMATICS = [
           { label: 'Karşılaşma x', value: hasMeet ? fmt(xMeet, 1) : '—', unit: hasMeet ? 'm' : '' },
           { label: 'Bağıl Hız', value: fmt(Math.abs(dv), 1), unit: 'm/s' }
         ],
-        headers: ['t (s)', 'v_A (m/s)', 'v_B (m/s)', 'x_A (m)', 'x_B (m)', 't_k (s)', 'Δx_A (m)', 'A alınan yol (m)', 'Δx_B (m)', 'B alınan yol (m)'],
+        headers: ['t (s)', 'v_A (m/s)', 'v_B (m/s)', 'x_A (m)', 'x_B (m)', 'tₖ (s)', 'Δx_A (m)', 'A alınan yol (m)', 'Δx_B (m)', 'B alınan yol (m)'],
         row: [fmt(t, 2), fmt(state.vA, 1), fmt(state.vB, 1), fmt(xA, 1), fmt(xB, 1), tMeetRow,
           fmt(xA, 1), fmt(Math.abs(xA), 1), fmt(dxB, 1), fmt(Math.abs(dxB), 1)],
         plot: state.graphMode === 'velocity' ? {
@@ -301,7 +308,7 @@ export const GRADE10_KINEMATICS = [
       { label: 'Sabit Hız', values: { v0: 10, a: 0 } }
     ],
     probe: {
-      question: 'İlk hızı v_0 = 4 m/s ve sabit ivmesi a = 3 m/s² olan bir araç t = 4 s sonunda toplam kaç metre yer değiştirir?',
+      question: 'İlk hızı v₀ = 4 m/s ve sabit ivmesi a = 3 m/s² olan bir araç t = 4 s sonunda toplam kaç metre yer değiştirir?',
       options: ['16 m', '24 m', '40 m', '64 m'],
       correct: 2,
       explanation: 'Aracın hızı her saniye 3 m/s arttığından 4 s sonunda hızı 4 m/s değerinden 16 m/s değerine çıkar. Ortalama hız (4 + 16)/2 = 10 m/s olduğundan 4 s boyunca 10 · 4 = 40 m yer değiştirir.'
@@ -362,8 +369,8 @@ export const GRADE10_KINEMATICS = [
         ctx.globalAlpha = 1;
       }
 
-      // Metric ticks remain readable as the track range changes.
-      ctx.fillStyle = c.textMuted;
+      // Metric ticks remain readable as the track range changes (dark asphalt lane).
+      ctx.fillStyle = '#e2e8f0';
       ctx.font = '600 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       const tick = niceTrackTick(trackRight - trackLeft, (trackRight - trackLeft) * lab.scale);
@@ -375,7 +382,14 @@ export const GRADE10_KINEMATICS = [
         ctx.moveTo(pt.x, pt.y);
         ctx.lineTo(pt.x, pt.y + 8);
         ctx.stroke();
-        ctx.fillText(`${xm}m`, pt.x, pt.y + 26);
+        const tLbl = `${xm}m`;
+        const tw = ctx.measureText(tLbl).width + 6;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+        ctx.beginPath();
+        ctx.roundRect(pt.x - tw * 0.5, pt.y + 16, tw, 13, 3);
+        ctx.fill();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(tLbl, pt.x, pt.y + 26);
       }
 
       // Turnaround / braking stop flag when v0 and a have opposite signs (t_stop = -v0 / a)
@@ -448,6 +462,33 @@ export const GRADE10_KINEMATICS = [
       const vGaugeMax = Math.max(35, Math.ceil((Math.abs(state.v0) + Math.abs(state.a) * state.tMax) / 5) * 5);
       drawTrackReading(lab, center - 19 * u, -16.5 * u, 7.8 * u, v, vGaugeMax, 'v', 'm/s', PALETTE.emerald, true);
       drawTrackReading(lab, center + 19 * u, -16.5 * u, 7.8 * u, state.a, 8, 'a', 'm/s²', PALETTE.orange, true);
+
+      lab.registerScrubHandle(
+        'init_v0',
+        center - 19 * u,
+        -16.5 * u,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : state.v0;
+          state.v0 = clamp(Math.round(base + dxPx / 10), -8, 18);
+          state.simT = 0;
+          state.finished = false;
+          state.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.emerald, axis: 'x', hint: '⇄ İlk hız v₀', getValue: () => state.v0 }
+      );
+      lab.registerScrubHandle(
+        'accel_a',
+        center + 19 * u,
+        -16.5 * u,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : state.a;
+          state.a = clamp(Math.round((base + dxPx / 20) * 2) / 2, -5, 6);
+          state.simT = 0;
+          state.finished = false;
+          state.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.orange, axis: 'x', hint: '⇄ İvme a', getValue: () => state.a }
+      );
     },
     measure(state) {
       const t = state.simT;
@@ -465,7 +506,7 @@ export const GRADE10_KINEMATICS = [
           { label: 'Ortalama Hız', value: fmt(vAvg, 2), unit: 'm/s' },
           { label: 'İvme', value: fmt(state.a, 2), unit: 'm/s²' }
         ],
-        headers: ['t (s)', 'v_0 (m/s)', 'a (m/s²)', 'v (m/s)', 'Δx (m)'],
+        headers: ['t (s)', 'v₀ (m/s)', 'a (m/s²)', 'v (m/s)', 'Δx (m)'],
         row: [fmt(t, 2), fmt(state.v0, 1), fmt(state.a, 2), fmt(v, 2), fmt(x, 2)],
         plot: {
           title: 'Hız - Zaman Grafiği',
@@ -535,7 +576,7 @@ export const GRADE10_KINEMATICS = [
     ],
     probe: {
       question: 'Hava direncinin ihmal edildiği ortamda (g = 10 m/s²) 45 m yükseklikten serbest bırakılan bir küre yere kaç saniyede ve hangi hızla çarpar?',
-      options: ['2 s, 20 m/s', '3 s, 30 m/s', '4.5 s, 45 m/s', '9 s, 90 m/s'],
+      options: ['2 s, 20 m/s', '3 s, 30 m/s', '4,5 s, 45 m/s', '9 s, 90 m/s'],
       correct: 1,
       explanation: 'Serbest düşen cisim ardışık saniyelerde 5 m, 15 m ve 25 m yol alarak toplam 45 m yolu 3 saniyede tamamlar; hızı her saniye 10 m/s arttığından yere 30 m/s hızla çarpar.'
     },
@@ -866,7 +907,7 @@ export const GRADE10_KINEMATICS = [
           { label: 'Süre', value: fmt(t, 2), unit: 's' },
           { label: 'Yükseklik', value: fmt(y, 2), unit: 'm' },
           { label: 'Anlık Hız', value: fmt(v, 2), unit: 'm/s' },
-          { label: 'Uçuş Süresi', value: fmt(tFlight, 2), unit: 's' },
+          { label: 'Toplam Uçuş Süresi', value: fmt(tFlight, 2), unit: 's' },
           { label: 'Kapı Süresi', value: fmt(dtGate, 3), unit: 's' }
         ],
         headers: ['H (m)', 'g (m/s²)', 't (s)', 'y (m)', 'v (m/s)', 'Δt_kapı (s)'],
@@ -925,8 +966,8 @@ export const GRADE10_KINEMATICS = [
     ],
     probe: {
       question: 'Aynı H yüksekliğinden A cismi 20 m/s yatay hızla fırlatılırken B cismi serbest bırakılıyor. Hava direnci önemsizse yere ulaşma süreleri t_A ve t_B nasıl ilişkilidir?',
-      options: ['t_A > t_B', 't_A < t_B', 't_A = t_B', 'Kütlelere bağlıdır'],
-      correct: 2,
+      options: ['t_A = t_B', 'Kütlelere bağlıdır', 't_A > t_B', 't_A < t_B'],
+      correct: 0,
       explanation: 'Yatay ve düşey hareketler birbirinden bağımsızdır. Her iki cismin de düşey ilk hızı sıfır ve düşey ivmesi aynı olduğundan yere aynı sürede ulaşırlar.'
     },
     onControlChange(state) {
@@ -1110,13 +1151,13 @@ export const GRADE10_KINEMATICS = [
       return {
         metrics: [
           { label: 'Süre', value: fmt(t, 2), unit: 's' },
-          { label: 'Uçuş Süresi', value: fmt(tFlight, 2), unit: 's' },
+          { label: 'Toplam Uçuş Süresi', value: fmt(tFlight, 2), unit: 's' },
           { label: 'Menzil', value: fmt(R, 1), unit: 'm' },
           { label: 'Yatay Hız', value: fmt(state.v0x, 1), unit: 'm/s' },
           { label: 'Düşey Hız', value: fmt(Math.abs(vy), 1), unit: 'm/s' },
           { label: 'Bileşke Hız', value: fmt(vMag, 1), unit: 'm/s' }
         ],
-        headers: ['v_0x (m/s)', 'H (m)', 't_u (s)', 'R (m)', 'x (m)', 'y (m)'],
+        headers: ['v₀ₓ (m/s)', 'H (m)', 'tᵤ (s)', 'R (m)', 'x (m)', 'y (m)'],
         row: [fmt(state.v0x, 1), fmt(state.H, 1), fmt(tFlight, 2), fmt(R, 1), fmt(x, 1), fmt(y, 1)],
         plot: {
           title: 'Yörünge Grafiği',
@@ -1143,6 +1184,12 @@ export const GRADE10_KINEMATICS = [
       const frame = pbrMat(vp, 'darkSteel');
       const steel = pbrMat(vp, 'steel');
       const brass = pbrMat(vp, 'brass');
+      const cast = pbrMat(vp, 'castIron');
+      const copper = pbrMat(vp, 'copper');
+      const rubber = customMat(vp, { color: 0x1e293b, roughness: 0.88, metalness: 0.06 });
+      const redMat = customMat(vp, { color: 0xdc2626, roughness: 0.35, metalness: 0.2 });
+      const greenLed = customMat(vp, { color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 1.1 });
+      const amberLed = customMat(vp, { color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.95 });
       const box = (w, h, d, material, x, y, z, parent = root) => {
         const mesh = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w, h, d)), material);
         mesh.position.set(x, y, z);
@@ -1151,42 +1198,145 @@ export const GRADE10_KINEMATICS = [
         parent.add(mesh);
         return mesh;
       };
+      const cyl = (rt, rb, h, seg, material, x, y, z, parent = root, rx = 0, rz = 0) => {
+        const mesh = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(rt, rb, h, seg)), material);
+        mesh.position.set(x, y, z);
+        if (rx) mesh.rotation.x = rx;
+        if (rz) mesh.rotation.z = rz;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      };
       const startX = -3.1;
       const laneZ = 0.47;
+
+      // Grounding contact ambient occlusion shadows
+      addContactAO(vp, root, startX - 0.4, 0.004, 0.15, 1.62, 2.02);
+      addContactAO(vp, root, 0.30, 0.004, 0, 7.22, 0.84);
+      addContactAO(vp, root, startX, 0.004, laneZ, 0.90, 0.72);
+
+      // Tower baseplate, leveling lugs, anchor bolts and telescoping post collars
       box(1.30, 0.10, 1.71, frame, startX - 0.4, 0.05, 0.15);
+      const boltGeo = vp.track(new THREE.CylinderGeometry(0.036, 0.04, 0.032, 6));
+      for (const sx of [-0.56, 0.56]) {
+        for (const sz of [-0.74, 0.74]) {
+          const bolt = new THREE.Mesh(boltGeo, brass);
+          bolt.position.set(startX - 0.4 + sx, 0.116, 0.15 + sz);
+          bolt.castShadow = bolt.receiveShadow = true;
+          root.add(bolt);
+          box(0.14, 0.036, 0.14, rubber, startX - 0.4 + sx * 1.15, 0.018, 0.15 + sz * 1.13);
+        }
+      }
+
+      // Fixed rear vertical height-scale mast clearing the moving launch carriage
+      box(0.07, 3.08, 0.12, cast, startX - 1.09, 1.59, 0.15);
+      box(0.014, 2.94, 0.09, pbrMat(vp, 'ruler'), startX - 1.048, 1.60, 0.15);
+      box(0.13, 0.055, 0.17, brass, startX - 1.09, 3.155, 0.15);
+      for (const hy of [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]) {
+        box(0.05, 0.018, 0.16, brass, startX - 1.055, hy, 0.15);
+      }
+
+      // Landing track, dual chrome guide rails, index clamps and cushioned right end-stop
       box(6.94, 0.055, 0.57, frame, 0.30, 0.0275, 0);
+      box(6.94, 0.034, 0.036, cast, 0.30, 0.048, -0.295);
+      box(6.94, 0.034, 0.036, cast, 0.30, 0.048, 0.295);
+      cyl(0.014, 0.014, 6.86, 10, steel, 0.30, 0.068, -0.245, root, 0, Math.PI / 2);
+      cyl(0.014, 0.014, 6.86, 10, steel, 0.30, 0.068, 0.245, root, 0, Math.PI / 2);
       box(6.58, 0.015, 0.18, pbrMat(vp, 'ruler'), 0.27, 0.063, 0.28);
+      for (const tx of [-2.4, -1.6, -0.8, 0.0, 0.8, 1.6, 2.4, 3.2]) {
+        box(0.045, 0.062, 0.05, brass, tx, 0.034, -0.325);
+      }
+      box(0.14, 0.19, 0.62, cast, 3.74, 0.115, 0);
+      box(0.045, 0.14, 0.50, rubber, 3.65, 0.115, 0);
+      cyl(0.024, 0.024, 0.05, 8, brass, 3.82, 0.14, -0.20, root, 0, Math.PI / 2);
+      cyl(0.024, 0.024, 0.05, 8, brass, 3.82, 0.14, 0.20, root, 0, Math.PI / 2);
+
+      // Free-fall impact pad with rubber bullseye and brass target ring
       box(0.65, 0.055, 0.48, frame, startX, 0.0275, laneZ);
+      cyl(0.19, 0.20, 0.014, 24, rubber, startX, 0.058, laneZ);
+      const targetRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.16, 0.014, 10, 28)), brass);
+      targetRing.rotation.x = Math.PI / 2;
+      targetRing.position.set(startX, 0.064, laneZ);
+      targetRing.castShadow = targetRing.receiveShadow = true;
+      root.add(targetRing);
+      box(0.035, 0.024, 0.46, brass, startX - 0.30, 0.062, laneZ);
+      box(0.035, 0.024, 0.46, brass, startX + 0.30, 0.062, laneZ);
+
+      // Sliding range marker stop with index knob and target fin
       const stop = box(0.18, 0.06, 0.6, brass, 0, 0.06, 0);
+      cyl(0.032, 0.032, 0.055, 12, cast, 0, 0.048, 0.30, stop);
+      box(0.025, 0.11, 0.06, redMat, 0, 0.065, -0.28, stop);
+
       const posts = [];
       for (const x of [startX - 0.84, startX - 0.20]) {
         for (const z of [-0.57, 0.78]) {
           const post = box(0.082, 1, 0.082, steel, x, 0, z);
           posts.push(post);
+          box(0.15, 0.055, 0.15, cast, x, 0.125, z);
+          cyl(0.066, 0.072, 0.05, 12, brass, x, 0.172, z);
         }
       }
       const braceGeometry = vp.track(new THREE.CylinderGeometry(0.022, 0.022, 1, 8));
       const braces = Array.from({ length: 4 }, () => {
         const brace = new THREE.Mesh(braceGeometry, steel);
+        brace.castShadow = true;
+        brace.receiveShadow = true;
         root.add(brace);
         return brace;
       });
       const launch = new THREE.Group();
       root.add(launch);
       box(1.05, 0.15, 1.56, frame, -0.43, 0, 0.09, launch);
+      box(1.07, 0.04, 0.045, brass, -0.43, 0.0, -0.69, launch);
+      box(1.07, 0.04, 0.045, brass, -0.43, 0.0, 0.87, launch);
+      for (const lx of [-0.84, -0.20]) {
+        for (const lz of [-0.57, 0.78]) {
+          cyl(0.068, 0.068, 0.075, 12, brass, lx, -0.105, lz, launch);
+        }
+      }
       const barrel = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.14, 0.14, 0.56, 20)), brass);
       barrel.rotation.z = -Math.PI / 2;
       barrel.position.set(-0.29, 0.20, 0);
+      barrel.castShadow = true;
+      barrel.receiveShadow = true;
       launch.add(barrel);
+      box(0.46, 0.12, 0.24, cast, -0.32, 0.11, 0, launch);
+      cyl(0.155, 0.155, 0.10, 18, cast, -0.62, 0.20, 0, launch, 0, Math.PI / 2);
+      cyl(0.026, 0.026, 0.24, 10, steel, -0.76, 0.20, 0, launch, 0, Math.PI / 2);
+      const pullKnob = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.055, 14, 12)), redMat);
+      pullKnob.position.set(-0.88, 0.20, 0);
+      pullKnob.castShadow = pullKnob.receiveShadow = true;
+      launch.add(pullKnob);
+      cyl(0.162, 0.162, 0.065, 20, copper, -0.42, 0.20, 0, launch, 0, Math.PI / 2);
+      cyl(0.162, 0.162, 0.065, 20, copper, -0.18, 0.20, 0, launch, 0, Math.PI / 2);
+      cyl(0.166, 0.152, 0.055, 20, steel, -0.02, 0.20, 0, launch, 0, Math.PI / 2);
+      box(0.04, 0.24, 0.035, cast, -0.06, 0.26, -0.17, launch);
+      box(0.04, 0.24, 0.035, cast, -0.06, 0.26, 0.17, launch);
+      box(0.055, 0.04, 0.38, cast, -0.06, 0.39, 0, launch);
+      const muzzleLed = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.024, 10, 8)), greenLed);
+      muzzleLed.position.set(-0.06, 0.425, 0);
+      launch.add(muzzleLed);
+
+      // Simultaneous vertical drop solenoid assembly
       box(0.47, 0.26, 0.21, steel, -0.09, 0.40, laneZ + 0.26, launch);
       box(0.13, 0.25, 0.11, brass, 0, 0.54, laneZ, launch);
+      cyl(0.085, 0.085, 0.16, 16, copper, 0, 0.40, laneZ + 0.10, launch, Math.PI / 2, 0);
+      box(0.17, 0.045, 0.15, cast, 0, 0.67, laneZ, launch);
+      const dropLed = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.024, 10, 8)), amberLed);
+      dropLed.position.set(-0.09, 0.548, laneZ + 0.26);
+      launch.add(dropLed);
+
       const ballR = 0.13;
       const sphere = vp.track(new THREE.SphereGeometry(ballR, 22, 18));
       const ballA = new THREE.Mesh(sphere, vp.track(new THREE.MeshStandardMaterial({ color: 0x6949db, roughness: 0.27 })));
       const ballB = new THREE.Mesh(sphere, pbrMat(vp, 'steel'));
-      ballA.castShadow = true;
-      ballB.castShadow = true;
+      ballA.castShadow = ballA.receiveShadow = true;
+      ballB.castShadow = ballB.receiveShadow = true;
       root.add(ballA, ballB);
+      const ballAAO = addContactAO(vp, root, startX, 0.061, 0, 0.34, 0.34);
+      addContactAO(vp, root, startX, 0.069, laneZ, 0.32, 0.32);
+
       const makeLine = (color, count, opacity) => {
         const geometry = vp.track(new THREE.BufferGeometry());
         geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
@@ -1199,10 +1349,22 @@ export const GRADE10_KINEMATICS = [
       const trail = makeLine(0x168eaa, 97, 1);
       const hLine = makeLine(0xae5c0a, 2, 1);
       const display = addInstrumentDisplay(vp, root, [2.27, 1.62, 0.52], 2.43, 0.74);
+      for (const dx of [1.48, 3.06]) {
+        box(0.30, 0.045, 0.22, cast, dx, 0.0225, 0.50);
+        cyl(0.022, 0.026, 1.21, 12, steel, dx, 0.65, 0.50);
+        cyl(0.036, 0.036, 0.045, 12, brass, dx, 1.22, 0.50);
+        box(0.18, 0.036, 0.07, brass, dx, 1.255, 0.50);
+        addContactAO(vp, root, dx, 0.004, 0.50, 0.42, 0.32);
+      }
+      cyl(0.015, 0.015, 1.56, 10, frame, 2.27, 0.58, 0.50, root, 0, Math.PI / 2);
+
       const arrowVx = vp.makeArrow3D(0xe44743, 0.024);
       const arrowVy = vp.makeArrow3D(0x236bd5, 0.024);
       const arrowV = vp.makeArrow3D(0x098f68, 0.03);
-      return { THREE, startX, laneZ, ballR, posts, braces, launch, stop, ballA, ballB, guide, trail, hLine, display, arrowVx, arrowVy, arrowV };
+      const _simPtLight = new THREE.PointLight(0xfff7ed, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      root.add(_simPtLight);
+      return { THREE, startX, laneZ, ballR, posts, braces, launch, stop, ballA, ballB, ballAAO, guide, trail, hLine, display, arrowVx, arrowVy, arrowV };
     },
     update3D(vp, ctx, state) {
       if (!ctx?.ballA) return;
@@ -1231,6 +1393,7 @@ export const GRADE10_KINEMATICS = [
       ctx.stop.position.x = ctx.startX + range * scale;
       ctx.ballA.position.set(x, y, 0);
       ctx.ballB.position.set(ctx.startX, y, ctx.laneZ);
+      if (ctx.ballAAO) ctx.ballAAO.position.x = x;
       const hPos = ctx.hLine.geometry.attributes.position;
       hPos.setXYZ(0, ctx.startX, y, ctx.laneZ);
       hPos.setXYZ(1, x, y, 0);

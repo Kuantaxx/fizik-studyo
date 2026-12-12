@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deney Atlası · Fizik Stüdyo</title>
+<style>
+:root{color-scheme:light;--paper:#eeefe6;--ink:#162e25;--muted:#475c50;--line:#bfc9bc;--accent:#bed58e;--display:"Avenir Next","Century Gothic",sans-serif;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--display)}a{color:inherit;text-decoration:none}a:focus-visible{outline:3px solid #647e33;outline-offset:5px}.frame{width:min(100% - 112px,1712px);margin:auto}
+.site{height:102px;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:13px;font-size:23px;font-weight:750;letter-spacing:-.07em}.brand-mark{border:1px solid var(--ink);border-radius:50%;width:32px;aspect-ratio:1;display:grid;place-items:center;font:21px Georgia}.site nav{display:flex;justify-content:center;gap:35px;font-size:14px;font-weight:650;white-space:nowrap}.site nav a:first-child{text-decoration:underline;text-underline-offset:7px}.button{display:inline-flex;align-items:center;justify-content:space-between;gap:38px;border-radius:4px;padding:15px 19px;background:var(--ink);color:white;font-size:14px;font-weight:650}.button:hover,.button:focus-visible{background:#315840}.site .button{justify-self:end;background:transparent;color:var(--ink);border:1px solid var(--line);gap:16px}
+.headline{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:end;margin:46px 0 43px}.eyebrow,.mono{font:600 12px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase}.eyebrow{display:flex;align-items:center;gap:11px;color:var(--muted)}.eyebrow:before{content:"";width:26px;height:1px;background:#69845b}.headline h1{font-size:clamp(72px,7.45vw,147px);line-height:.9;letter-spacing:-.067em;font-weight:640;margin:19px 0 0;white-space:nowrap}.intro{display:flex;align-items:end;justify-content:end;gap:40px;padding-bottom:2px}.intro p{max-width:305px;margin:0;font-size:17px;line-height:1.53;color:var(--muted)}.intro .button{flex-shrink:0}
+.atlas{display:grid;grid-template-columns:1fr 350px;min-height:475px;background:#1c392e;color:#f3f6eb;border-radius:6px;overflow:hidden}.map{position:relative;min-height:475px;isolation:isolate;background:#213d32}.map canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.map-title{position:absolute;top:28px;left:31px;display:grid;gap:6px;color:#e6eadc;pointer-events:none}.map-title span:last-child{font:12px/1.3 var(--mono);color:#b3c0ad}.compass{position:absolute;right:26px;top:25px;border-radius:50%;border:1px solid #a6b99a65;width:54px;height:54px;display:grid;place-items:center;font:16px var(--mono);color:#d2e1c3}.map-key{position:absolute;left:31px;bottom:24px;display:flex;align-items:center;gap:10px;color:#dbe7d4;font:11px var(--mono)}.scale{width:58px;border-bottom:1px solid #dbe7d4;position:relative}.scale:before,.scale:after{content:"";position:absolute;bottom:0;height:6px;border-left:1px solid #dbe7d4}.scale:after{right:0}
+.pin{position:absolute;left:var(--x);top:var(--y);display:flex;align-items:center;gap:8px;font-size:12px;font-weight:660;white-space:nowrap}.pin:before{content:"";width:11px;height:11px;border-radius:50%;border:2px solid #d3e7a7;box-shadow:0 0 0 4px #213d32,0 0 0 5px #b6d78a62;background:#213d32}.pin span{padding:6px 8px;border-radius:3px;background:#1e392ff0;border:1px solid #c0d9a155}.pin:hover span,.pin:focus-visible span,.pin.feature span{background:#dcecab;color:#1c382d;border-color:#dcecab}.pin.feature:before{background:#dcecab}
+.legend{display:flex;flex-direction:column;padding:29px 28px;background:#e1e8d9;color:var(--ink);border-left:1px solid #b1bdad}.legend .mono{color:#475b4c}.legend h2{font-size:27px;letter-spacing:-.075em;margin:9px 0 17px}.legend a{display:grid;grid-template-columns:29px 1fr auto;gap:8px;align-items:center;padding:12px 0;border-top:1px solid #a9b6a2;font-size:14px;font-weight:620}.legend a span:first-child{font:11px var(--mono);color:#4d6756}.legend a:hover{color:#456b20}.legend .all{margin-top:auto;padding-top:13px;grid-template-columns:1fr auto;font-size:13px}.grade-strip{display:grid;grid-template-columns:1.2fr repeat(4,1fr);border-bottom:1px solid var(--line);margin-top:27px;min-height:104px;align-items:stretch}.grade-strip .intro-title{align-self:center}.intro-title h2{font-size:24px;letter-spacing:-.055em;margin:0}.intro-title p{margin:5px 0 0;color:var(--muted);font-size:13px}.grade-strip a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 24px;border-left:1px solid var(--line);font-size:16px;font-weight:620}.grade-strip a span{font-size:13px}.grade-strip a:hover{background:#e1e8d9}
+footer{padding:21px 0 26px;display:flex;justify-content:space-between;gap:16px;color:var(--muted);font-size:12px}
+@media(max-width:1200px){.frame{width:calc(100% - 62px)}.atlas{grid-template-columns:1fr 290px}.intro{gap:20px}.intro .button{gap:17px}.headline h1{font-size:clamp(57px,8vw,105px)}}
+@media(max-width:900px){.site{height:79px;grid-template-columns:1fr 1fr}.site nav{justify-content:end}.site .button{display:none}.headline{grid-template-columns:1fr;margin:44px 0 27px;gap:22px}.intro{justify-content:space-between}.atlas{grid-template-columns:1fr}.map{min-height:460px}.legend{border-left:0}.legend .all{margin:0}.grade-strip a{padding:0 13px}}
+@media(max-width:580px){.frame{width:calc(100% - 36px)}.site nav a:nth-child(2){display:none}.site nav{gap:15px}.brand{font-size:19px}.brand-mark{width:26px}.headline h1{font-size:13vw}.intro{align-items:start;flex-direction:column}.intro p{max-width:none}.map{min-height:440px}.map-title{left:15px}.compass{right:14px;top:20px;width:40px;height:40px}.pin{font-size:10px;gap:4px}.pin span{padding:5px}.pin[data-west]{left:9%}.pin[data-east]{left:59%}.grade-strip{grid-template-columns:1fr 1fr}.grade-strip .intro-title{grid-column:1/-1;padding:9px 0 15px}.grade-strip a{min-height:50px;border-top:1px solid var(--line)}footer{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="frame">
+<header class="site">
+<a class="brand" href="../../index.html"><span class="brand-mark" aria-hidden="true">∴</span>Fizik Stüdyo</a>
+<nav aria-label="Ana menü"><a href="#atlas">Deney Atlası</a><a href="#siniflar">Sınıflar</a></nav>
+<a class="button" href="../../index.html">Stüdyoyu aç <span aria-hidden="true">↗</span></a>
+</header>
+<main>
+<section class="headline" aria-labelledby="baslik">
+<div><div class="eyebrow">2B Fizik Laboratuvarı</div><h1 id="baslik">Deney Atlası</h1></div>
+<div class="intro"><p>Konular arasında yolunu çiz. Bir deney seç, koşulları değiştir ve fiziğin nasıl çalıştığını kendi ölçümlerinle gör.</p><a class="button" href="../../index.html?gorunum=katalog">Deney kataloğu <span aria-hidden="true">↗</span></a></div>
+</section>
+<section class="atlas" id="atlas" aria-labelledby="konular">
+<div class="map">
+<canvas id="map" aria-hidden="true"></canvas>
+<div class="map-title"><span class="mono">Konu haritası</span><span>Deney seçmek için bir konuya dokun</span></div>
+<span class="compass" aria-hidden="true">✧</span>
+<a href="../../index.html?sim=FİZ.11.1.3-egik&amp;view=2d" class="pin feature" style="--x:35%;--y:43%"><span>Kuvvet ve Hareket</span></a>
+<a href="../../index.html?sim=FİZ.9.3.5&amp;view=2d" class="pin" data-west style="--x:19%;--y:65%"><span>Akışkanlar</span></a>
+<a href="../../index.html?sim=FİZ.10.2.4&amp;view=2d" class="pin" data-west style="--x:20%;--y:31%"><span>Enerji</span></a>
+<a href="../../index.html?sim=FİZ.10.4.7&amp;view=2d" class="pin" data-east style="--x:62%;--y:30%"><span>Dalgalar</span></a>
+<a href="../../index.html?sim=FİZ.11.2.4&amp;view=2d" class="pin" style="--x:38%;--y:73%"><span>Elektrik ve Manyetizma</span></a>
+<a href="../../index.html?sim=FİZ.11.3.8&amp;view=2d" class="pin" data-east style="--x:73%;--y:60%"><span>Optik</span></a>
+<div class="map-key"><span class="scale" aria-hidden="true"></span> 9–12. sınıf</div>
+</div>
+<aside class="legend">
+<div class="mono">Konu dizini</div>
+<h2 id="konular">Nereden başlayalım?</h2>
+<a href="../../index.html?sim=FİZ.11.1.3-egik&amp;view=2d"><span>01</span>Kuvvet ve Hareket <span aria-hidden="true">↗</span></a>
+<a href="../../index.html?sim=FİZ.9.3.5&amp;view=2d"><span>02</span>Akışkanlar <span aria-hidden="true">↗</span></a>
+<a href="../../index.html?sim=FİZ.10.2.4&amp;view=2d"><span>03</span>Enerji <span aria-hidden="true">↗</span></a>
+<a href="../../index.html?sim=FİZ.10.4.7&amp;view=2d"><span>04</span>Dalgalar <span aria-hidden="true">↗</span></a>
+<a href="../../index.html?sim=FİZ.11.2.4&amp;view=2d"><span>05</span>Elektrik ve Manyetizma <span aria-hidden="true">↗</span></a>
+<a href="../../index.html?sim=FİZ.11.3.8&amp;view=2d"><span>06</span>Optik <span aria-hidden="true">↗</span></a>
+<a class="all" href="../../index.html?gorunum=katalog">Tüm konuları gör <span aria-hidden="true">→</span></a>
+</aside>
+</section>
+<section id="siniflar" class="grade-strip" aria-label="Sınıf seç">
+<div class="intro-title"><h2>Sınıfını seç</h2><p>MEB TYMM fizik kazanımları</p></div>
+<a href="../../index.html?gorunum=katalog&amp;sinif=9">9. sınıf <span aria-hidden="true">↗</span></a><a href="../../index.html?gorunum=katalog&amp;sinif=10">10. sınıf <span aria-hidden="true">↗</span></a><a href="../../index.html?gorunum=katalog&amp;sinif=11">11. sınıf <span aria-hidden="true">↗</span></a><a href="../../index.html?gorunum=katalog&amp;sinif=12">12. sınıf <span aria-hidden="true">↗</span></a>
+</section>
+</main>
+<footer><span>Fizik Stüdyo</span><span>Türkiye Yüzyılı Maarif Modeli · Fizik</span></footer>
+</div>
+<script>
+const canvas = document.getElementById('map');
+const context = canvas.getContext('2d');
+const peaks = [[.37,.44,1,.20,.21],[.18,.72,.80,.19,.27],[.61,.32,.87,.17,.20],[.77,.65,.90,.18,.26],[.97,.16,.67,.16,.24],[.03,.10,.53,.20,.20],[.51,.90,.46,.19,.24]];
+function elevation(x,y) {
+  let height = Math.sin(x * 41 + Math.sin(y * 10)) * .029 + Math.sin(21 * y + Math.cos(x * 28)) * .024;
+  for (const [cx,cy,gain,rx,ry] of peaks) {
+    height += gain * Math.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2) * 1.75);
+  }
+  return height;
+}
+function drawMap() {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const ratio = Math.min(devicePixelRatio || 1, 3);
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  context.setTransform(ratio,0,0,ratio,0,0);
+  const base = context.createLinearGradient(0,0,width,height);
+  base.addColorStop(0,'#1d382d');base.addColorStop(.5,'#294b35');base.addColorStop(1,'#1b392e');
+  context.fillStyle = base;context.fillRect(0,0,width,height);
+  const cols = 145;
+  const rows = 91;
+  const values = Array.from({length:rows+1},(_,y)=>Array.from({length:cols+1},(_,x)=>elevation(x/cols*1.02-.01,y/rows*1.04-.02)));
+  const cellWidth = width / cols;
+  const cellHeight = height / rows;
+  for (let index = 1; index < 45; index++) {
+    const level = index * .026;
+    context.beginPath();
+    for(let y = 0; y < rows; y++) {
+      for(let x = 0; x < cols; x++) {
+        const corners = [values[y][x],values[y][x+1],values[y+1][x+1],values[y+1][x]];
+        const xy = [[x,y],[x+1,y],[x+1,y+1],[x,y+1]];
+        const points = [];
+        for(let a = 0; a < 4; a++){
+          const b = (a+1)%4;
+          if((corners[a] <= level) === (corners[b] <= level)) continue;
+          const scalar = (level - corners[a]) / (corners[b]-corners[a]);
+          points.push([(xy[a][0]+(xy[b][0]-xy[a][0])*scalar)*cellWidth,(xy[a][1]+(xy[b][1]-xy[a][1])*scalar)*cellHeight]);
+        }
+        for(let point = 0; point+1<points.length; point+=2){
+          context.moveTo(...points[point]);context.lineTo(...points[point+1]);
+        }
+      }
+    }
+    context.lineWidth = index % 5 === 0 ? 1.15 : .58;
+    context.strokeStyle = index % 5 === 0 ? '#bcdb8e85' : '#b4ca9061';
+    context.stroke();
+  }
+  context.beginPath();
+  context.lineWidth = 1;
+  context.strokeStyle = '#afc4a622';
+  for(let x = 40; x < width; x+=64){ context.moveTo(x,0); context.lineTo(x,height); }
+  for(let y = 39; y < height; y+=64){ context.moveTo(0,y); context.lineTo(width,y); }
+  context.stroke();
+  context.save();
+  context.strokeStyle = '#daf0a498'; context.setLineDash([2,6]); context.lineWidth=1.5;context.beginPath();
+  [[.19,.65],[.35,.43],[.20,.31],[.35,.43],[.62,.30],[.73,.60],[.38,.73],[.35,.43]].forEach(([x,y],i)=>{
+    context[i?'lineTo':'moveTo'](width*x+5,height*y+12);
+  });
+  context.stroke();
+  context.restore();
+}
+new ResizeObserver(drawMap).observe(canvas);
+drawMap();
+</script>
+</body>
+</html>

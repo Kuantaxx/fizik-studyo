@@ -3,7 +3,7 @@ import { CONST, deg2rad, gravityWavePhaseSpeed, rad2deg, solveSnell } from './ma
 
 const MODES = [
   {
-    id: 'projectile', label: 'Atış Yörüngesi', simCode: 'FİZ.11.1.3-eğik',
+    id: 'projectile', label: 'Atış Yörüngesi', simCode: 'FİZ.11.1.3-egik',
     paramLabel: 'Atış açısı', min: 15, max: 75, step: 1, defaultVal: 45, unit: '°',
     description: 'Yatay uzaklık ve yükseklik grafiği. Kesikli çizgi yörüngeyi, ok hızın yönünü gösterir. Hava direnci ihmal edilir.'
   },
@@ -500,7 +500,7 @@ export function createHomeHeroSim({
       if (active) return;
       active = true;
       resizeObserver.observe(canvas);
-      themeObserver.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-a11y-palette'] });
+      themeObserver.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-a11y-palette', 'data-a11y-contrast'] });
       resize();
       playOnce();
     },

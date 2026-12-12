@@ -3,6 +3,7 @@
  *  - #8: 3B AR Masaya Yerleştirme (WebXR + Canlı Kamera Üstü AR Modu)
  *  - #9: Sınıf İçi Canlı Oturum ve Dağılım Panosu
  */
+import { formatMathHTML } from './canvas2d.js';
 
 const AR_STYLE_ID = 'tf7-ar-lab-styles';
 const CLASSROOM_STYLE_ID = 'tf7-classroom-modal-styles';
@@ -1149,7 +1150,7 @@ export function createClassroomSessionModal({ getActiveSim, onAnnounce } = {}) {
           <div class="tf7-cls-bar-top">
             <span class="tf7-cls-bar-label">
               <span class="tf7-cls-opt-badge" style="background:${OPTION_COLORS[key]};">${key}</span>
-              <span>${escapeHTML(options[idx] || '')}${isCorrect ? ' ✓' : ''}</span>
+              <span>${formatMathHTML(options[idx] || '')}${isCorrect ? ' ✓' : ''}</span>
             </span>
             <span class="tf7-cls-bar-stat">${count} oy · %${pct}</span>
           </div>
@@ -1179,7 +1180,7 @@ export function createClassroomSessionModal({ getActiveSim, onAnnounce } = {}) {
           </div>
         </div>
       `
-      : `<p class="tf7-cls-qtext">${escapeHTML(question)}</p>`;
+      : `<p class="tf7-cls-qtext">${formatMathHTML(question)}</p>`;
 
     return `
       <div class="tf7-cls-grid">
@@ -1190,7 +1191,7 @@ export function createClassroomSessionModal({ getActiveSim, onAnnounce } = {}) {
           </div>
           ${editorHtml}
           <div class="tf7-cls-bars">${barsHtml}</div>
-          ${revealCorrect && explanation ? `<div class="tf7-cls-explain"><strong>Açıklama:</strong> ${escapeHTML(explanation)}</div>` : ''}
+          ${revealCorrect && explanation ? `<div class="tf7-cls-explain"><strong>Açıklama:</strong> ${formatMathHTML(explanation)}</div>` : ''}
           <div class="tf7-cls-actions">
             <button type="button" class="tf7-cls-btn${revealCorrect ? ' active' : ''}" data-cls-reveal>
               ${revealCorrect ? 'Doğru Cevabı Gizle' : 'Doğru Cevabı Göster'}
@@ -1240,7 +1241,7 @@ export function createClassroomSessionModal({ getActiveSim, onAnnounce } = {}) {
         <button type="button" class="tf7-cls-student-opt${selected ? ' selected' : ''}" data-stu-choice="${key}"
           aria-pressed="${selected}" ${pendingVote || studentReceipt ? 'disabled' : ''}>
           <span class="tf7-cls-opt-badge" style="background:${OPTION_COLORS[key]};">${key}</span>
-          <span>${escapeHTML(option)}</span>
+          <span>${formatMathHTML(option)}</span>
         </button>
       `;
     }).join('');
@@ -1256,7 +1257,7 @@ export function createClassroomSessionModal({ getActiveSim, onAnnounce } = {}) {
           <button type="submit" class="tf7-cls-btn" ${pendingVote ? 'disabled' : ''}>Soruyu Çek</button>
         </form>
         ${studentQuestion ? `
-          <p class="tf7-cls-qtext">${escapeHTML(studentQuestion.question)}</p>
+          <p class="tf7-cls-qtext">${formatMathHTML(studentQuestion.question)}</p>
           <div style="display:flex;flex-direction:column;gap:8px;">${optsHtml}</div>
           <div class="tf7-cls-actions">
             <button type="button" class="tf7-cls-btn primary" data-stu-submit ${!studentChoice || pendingVote || studentReceipt ? 'disabled' : ''}>Yanıtı Gönder</button>
@@ -1403,7 +1404,7 @@ export function createClassroomSessionModal({ getActiveSim, onAnnounce } = {}) {
         <div class="tf7-cls-header">
           <div>
             <div class="tf7-cls-title" id="classroomSessionTitle">Sınıf İçi Canlı Oturum ve Dağılım Panosu</div>
-            <div class="tf7-cls-sub">${escapeHTML(subtitle)}</div>
+            <div class="tf7-cls-sub">${formatMathHTML(subtitle)}</div>
           </div>
           <button type="button" class="tf7-cls-btn" data-cls-close>Kapat</button>
         </div>

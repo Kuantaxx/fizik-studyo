@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="fiz-svg fiz-avatar-svg" data-fiz-mood="idle" viewBox="0 0 64 64" width="256" height="256" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="asset-avatar-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#132A26"/>
+      <stop offset="100%" stop-color="#071311"/>
+    </linearGradient>
+    <radialGradient id="asset-avatar-bgGlow" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#4CE0D6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#4CE0D6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="asset-avatar-cer" x1="12" y1="28" x2="52" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C8C2B3"/>
+      <stop offset="32%" stop-color="#FCFBF7"/>
+      <stop offset="72%" stop-color="#EAE6DA"/>
+      <stop offset="100%" stop-color="#ABA596"/>
+    </linearGradient>
+    <linearGradient id="asset-avatar-crown" x1="20" y1="12" x2="44" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B4C46"/>
+      <stop offset="46%" stop-color="#2E968D"/>
+      <stop offset="100%" stop-color="#083B36"/>
+    </linearGradient>
+    <linearGradient id="asset-avatar-brass" x1="14" y1="48" x2="50" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#76581F"/>
+      <stop offset="38%" stop-color="#F7E8BD"/>
+      <stop offset="68%" stop-color="#CFA550"/>
+      <stop offset="100%" stop-color="#5C4416"/>
+    </linearGradient>
+    <linearGradient id="asset-avatar-visor" x1="18" y1="23" x2="46" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172A33"/>
+      <stop offset="48%" stop-color="#060E13"/>
+      <stop offset="100%" stop-color="#0C1C23"/>
+    </linearGradient>
+    <linearGradient id="asset-avatar-eye" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D2FFFA"/>
+      <stop offset="55%" stop-color="#4CE0D6"/>
+      <stop offset="100%" stop-color="#1EC2B5"/>
+    </linearGradient>
+    <clipPath id="asset-avatar-headClip">
+      <path d="M12.6 33.8C12 22 18.2 13.2 32 13.2C45.8 13.2 52 22 51.4 33.8C51.1 39.8 50.6 43.4 49.4 45.2C45.8 47.4 39 48.4 32 48.4C25 48.4 18.2 47.4 14.6 45.2C13.4 43.4 12.9 39.8 12.6 33.8Z"/>
+    </clipPath>
+    <clipPath id="asset-avatar-visorClip">
+      <path d="M32 23.4C42.1 23.4 48.2 25.6 48.9 34.2C49.5 41.8 43.6 44.6 32 44.6C20.4 44.6 14.5 41.8 15.1 34.2C15.8 25.6 21.9 23.4 32 23.4Z"/>
+    </clipPath>
+    <clipPath id="asset-avatar-frameClip">
+      <rect width="64" height="64" rx="16"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#asset-avatar-frameClip)">
+  <rect width="64" height="64" fill="url(#asset-avatar-bg)"/>
+  <rect width="64" height="64" fill="url(#asset-avatar-bgGlow)"/>
+
+  <g transform="translate(0, -1.6)">
+    <!-- Gövde omzu ve pirinç verniye yakası -->
+    <path d="M16 53.6C16.2 58.8 17.6 62.6 19.6 66H44.4C46.4 62.6 47.8 58.8 48 53.6Z" fill="url(#asset-avatar-cer)"/>
+    <rect x="23" y="57.4" width="18" height="5.6" rx="2.8" fill="#071217"/>
+    <path d="M25.4 60.2C27.2 58 28.8 62.3 30.8 60.2C32.4 58.2 34 62.2 35.8 60.2" stroke="#4CE0D6" stroke-width="1.1" stroke-linecap="round"/>
+    <circle cx="38.2" cy="60.2" r="0.95" fill="#D8AD55"/>
+    <path d="M13.6 49.6Q32 52.6 50.4 49.6L49.7 53.6Q32 56.4 14.3 53.6Z" fill="url(#asset-avatar-brass)"/>
+    <path d="M17.5 47.2Q32 49.2 46.5 47.2L47 49.8Q32 52 17 49.8Z" fill="#7D5E22"/>
+
+    <!-- Pirinç kulak kadranları -->
+    <rect x="8.8" y="28.6" width="3.1" height="10.8" rx="1.4" fill="url(#asset-avatar-brass)"/>
+    <rect x="52.1" y="28.6" width="3.1" height="10.8" rx="1.4" fill="url(#asset-avatar-brass)"/>
+
+    <!-- Baş kubbesi ve petrol yeşili taç -->
+    <g clip-path="url(#asset-avatar-headClip)">
+      <rect x="11" y="12" width="42" height="38" fill="url(#asset-avatar-cer)"/>
+      <path d="M18.4 17.8C21.8 13.8 26.6 12.8 32 12.8C37.4 12.8 42.2 13.8 45.6 17.8L41.8 19L39.6 20.8H24.4L22.2 19Z" fill="url(#asset-avatar-crown)"/>
+      <path d="M23.5 18.9H40.5" stroke="#7FE6DC" stroke-opacity="0.52" stroke-width="0.7" stroke-linecap="round"/>
+      <path d="M26 14.6L25.4 16.4M29 14.1L28.7 16.1M32 13.9V16M35 14.1L35.3 16.1M38 14.6L38.6 16.4" stroke="#04221F" stroke-width="1" stroke-linecap="round"/>
+    </g>
+    <path d="M12.6 33.8C12 22 18.2 13.2 32 13.2C45.8 13.2 52 22 51.4 33.8C51.1 39.8 50.6 43.4 49.4 45.2C45.8 47.4 39 48.4 32 48.4C25 48.4 18.2 47.4 14.6 45.2C13.4 43.4 12.9 39.8 12.6 33.8Z" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="0.75"/>
+
+    <!-- Füme safir vizör -->
+    <path d="M32 23.4C42.1 23.4 48.2 25.6 48.9 34.2C49.5 41.8 43.6 44.6 32 44.6C20.4 44.6 14.5 41.8 15.1 34.2C15.8 25.6 21.9 23.4 32 23.4Z" fill="url(#asset-avatar-visor)"/>
+    <g clip-path="url(#asset-avatar-visorClip)">
+      <path d="M14 23H30.5L22.5 45H14Z" fill="#FFFFFF" fill-opacity="0.13"/>
+      <path d="M20 25.2Q32 23.4 44 25.2" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="0.7" stroke-linecap="round"/>
+      
+      <rect x="22.6" y="30.6" width="4.6" height="6.8" rx="2.3" fill="url(#asset-avatar-eye)"/>
+      <rect x="36.8" y="30.6" width="4.6" height="6.8" rx="2.3" fill="url(#asset-avatar-eye)"/>
+      <circle cx="24.2" cy="32.5" r="0.72" fill="#FFFFFF" fill-opacity="0.62"/>
+      <circle cx="38.4" cy="32.5" r="0.72" fill="#FFFFFF" fill-opacity="0.62"/>
+      <path d="M28.8 40.1Q32 42.6 35.2 40.1" stroke="#B8FFF8" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+    </g>
+  </g>
+  </g>
+  <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" stroke="#4CE0D6" stroke-opacity="0.18"/>
+</svg>

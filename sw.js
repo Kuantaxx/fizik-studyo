@@ -2,7 +2,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `tymm-fizik:${scope}:`;
 // Change this revision whenever a precached file changes.
-const cacheName = `${cachePrefix}9.46.0`;
+const cacheName = `${cachePrefix}9.46.17`;
 const OFFLINE_FILES = [
   './',
   './index.html',
@@ -14,6 +14,9 @@ const OFFLINE_FILES = [
   './css/studio-presentation.css',
   './css/studio-experiment.css',
   './css/home-tf7.css',
+  './css/home-tf7-designs.css',
+  './css/home-signature.css',
+  './css/home-discovery-page.css',
   './css/home-city-webgl.css',
   './css/workspace-tf7.css',
   './css/sandbox.css',
@@ -21,24 +24,27 @@ const OFFLINE_FILES = [
   './vendor/three-lab-bundle.js',
   './vendor/Three-LICENSE.txt',
   './src/core/app.js',
+  './src/core/dialog_focus.js',
   './src/core/micro_view.js',
   './src/core/three_loader.js',
   './src/core/home_tf7.js',
+  './src/core/home_designs_catalog.js',
+  './src/core/home_ambient_fx.js',
+  './src/core/home_signature_atlas.js',
+  './src/core/home_discovery_core.js',
+  './src/core/home_discovery_interactive.js',
+  './src/core/home_discovery_page.js',
+  './src/core/home_discovery_studio.js',
   './src/core/home_city_webgl.js',
-  './src/core/city_webgl/shaders_env.js',
-  './src/core/city_webgl/arch_assets.js',
-  './src/core/city_webgl/living_metropolis.js',
-  './src/core/city_webgl/photoreal_upgrade.js',
-  './src/core/city_webgl/physics_landmarks.js',
   './src/core/city_webgl/special_campuses.js',
   './src/core/city_webgl/museum_interior_3d.js',
+  './src/core/city_webgl/tua_mission_center_3d.js',
+  './src/core/city_webgl/sandbox_lab_3d.js',
   './src/core/city_webgl/portraits_loader.js',
   './src/core/city_webgl/city_store.js',
   './src/core/city_webgl/city_hud_shell.js',
-  './src/core/city_webgl/ultra_world_assets.js',
-  './src/core/city_webgl/urban_city.js',
-  './src/core/city_webgl/urban_destinations.js',
   './src/core/city_webgl/postfx_and_glb.js',
+  './src/core/city_webgl/ege_campus_scene.js',
   './src/core/city_webgl/perf_optimizer.js',
   './src/core/city_webgl/campus_icons.js',
   './src/core/city_webgl/smartboard_and_touch.js',
@@ -69,8 +75,10 @@ const OFFLINE_FILES = [
   './src/core/rigs3d_g11.js',
   './src/core/rigs3d_g12.js',
   './src/core/rigs3d_supplementary.js',
+  './src/core/rigs3d_enrichment.js',
   './src/core/audio_fx.js',
   './src/core/sandbox_lab.js',
+  './src/core/sandbox_curriculum_presets.js',
   './src/core/sandbox_3d.js',
   './src/core/sandbox_3d_circuit_optics.js',
   './src/core/sandbox_3d_classical.js',
@@ -81,10 +89,15 @@ const OFFLINE_FILES = [
   './src/core/sandbox_heat.js',
   './src/core/socratic_missions.js',
   './src/core/companion_ekin_fiz.js',
+  './src/core/fiz_mascot.js',
   './src/core/home_hero_sim.js',
   './src/core/qr.js',
   './src/sims/index.js',
+  './src/sims/enrichment_helpers.js',
   './src/sims/grade9/index.js',
+  './src/sims/grade9/enrichment_tymm.js',
+  './src/sims/grade9/enrichment_tymm_extra.js',
+  './src/sims/grade9/support_tymm.js',
   './src/sims/grade9/vectors_motion.js',
   './src/sims/grade9/fluids.js',
   './src/sims/grade9/heat_science.js',
@@ -93,6 +106,9 @@ const OFFLINE_FILES = [
   './src/sims/grade9/extra_simulations.js',
   './src/sims/grade9/curriculum_additions.js',
   './src/sims/grade10/index.js',
+  './src/sims/grade10/enrichment_tymm.js',
+  './src/sims/grade10/enrichment_tymm_extra.js',
+  './src/sims/grade10/support_tymm.js',
   './src/sims/grade10/kinematics.js',
   './src/sims/grade10/energy.js',
   './src/sims/grade10/electricity.js',
@@ -102,6 +118,9 @@ const OFFLINE_FILES = [
   './src/sims/grade10/extra_simulations.js',
   './src/sims/grade10/curriculum_additions.js',
   './src/sims/grade11/index.js',
+  './src/sims/grade11/enrichment_tymm.js',
+  './src/sims/grade11/enrichment_tymm_extra.js',
+  './src/sims/grade11/support_tymm.js',
   './src/sims/grade11/projectiles.js',
   './src/sims/grade11/dynamics.js',
   './src/sims/grade11/circular_motion.js',
@@ -111,6 +130,9 @@ const OFFLINE_FILES = [
   './src/sims/grade11/extra_tymm_b.js',
   './src/sims/grade11/extra_simulations.js',
   './src/sims/grade12/index.js',
+  './src/sims/grade12/enrichment_tymm.js',
+  './src/sims/grade12/enrichment_tymm_extra.js',
+  './src/sims/grade12/support_tymm.js',
   './src/sims/grade12/mechanics.js',
   './src/sims/grade12/shm.js',
   './src/sims/grade12/waves_em.js',
@@ -132,6 +154,12 @@ const OFFLINE_FILES = [
   './assets/lab/graphite.webp',
   './assets/lab/circuit-hardware.webp',
   './assets/lab/optical-hardware.webp',
+  './assets/home/cezeri-book-stage.jpg',
+  './assets/home/stage-cezeri.jpg',
+  './assets/home/stage-pendulum.jpg',
+  './assets/home/stage-prism.jpg',
+  './assets/home/stage-wave.jpg',
+  './assets/home/turkiye-relief-stage.jpg',
   './vendor/fonts/Outfit-Latin.woff2',
   './vendor/fonts/Outfit-LatinExt.woff2',
   './vendor/fonts/Outfit-OFL.txt',
@@ -225,6 +253,23 @@ async function cacheFirstAsset(request, key, cache) {
   return response;
 }
 
+async function networkFirstDocument(request, key, cache) {
+  try {
+    const response = await fetch(request.url, { cache: 'no-cache' });
+    if (response && response.status === 200) {
+      try {
+        await cache.put(key, response.clone());
+      } catch (error) {
+        console.warn('[sw] Could not update cached document:', key, error);
+      }
+      return response;
+    }
+    return (await cache.match(key)) || response;
+  } catch {
+    return (await cache.match(key)) || Response.error();
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -233,13 +278,14 @@ self.addEventListener('fetch', (event) => {
   url.search = '';
   url.hash = '';
   const key = url.href;
+  const isNavigation = request.mode === 'navigate';
   const isAudioAsset = key.startsWith(audioPrefix) && url.pathname.endsWith('.mp3');
   const isLazyCityAsset =
     (key.startsWith(lazyPortraitPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||
     (key.startsWith(lazyEkinPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||
     (key.startsWith(lazyModelsPrefix) && /\.(glb|ktx2)$/i.test(url.pathname)) ||
     (key.startsWith(lazyDecodersPrefix) && /\.(js|wasm)$/i.test(url.pathname)) ||
-    (key.startsWith(lazyEsmPrefix) && url.pathname.endsWith('.js'));
+    (key.startsWith(lazyEsmPrefix) && /-[A-Z0-9]{8}\.js$/.test(url.pathname));
   if (!offlineURLs.has(key) && !isAudioAsset && !isLazyCityAsset) return;
 
   event.respondWith((async () => {
@@ -247,6 +293,7 @@ self.addEventListener('fetch', (event) => {
     try {
       if (isAudioAsset) return await audioResponse(request, key, cache);
       if (isLazyCityAsset) return await cacheFirstAsset(request, key, cache);
+      if (isNavigation) return await networkFirstDocument(request, key, cache);
       return (await cache.match(key)) || await fetch(request);
     } catch {
       return Response.error();

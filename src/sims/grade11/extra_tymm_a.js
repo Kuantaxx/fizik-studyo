@@ -6,7 +6,7 @@
 import { CONST, clamp, deg2rad, rad2deg, fmt, sci, rk4Step, solveDryFriction, bankedTurnBalance } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { addFieldBench3D, addFieldRotorStand3D } from '../../core/rigs3d_g11.js';
-import { addBench, addInstrumentDisplay, addLabPowerSupply, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
+import { addBench, addBindingPostPair, addContactAO, addDialGauge, addInstrumentDisplay, addJumperCable, addLabPowerSupply, customMat, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
 
 const PLANETS = {
   earth: { name: 'Dünya', g: 9.81, color: PALETTE.blue },
@@ -192,6 +192,11 @@ export const GRADE11_EXTRA_A = [
     ],
     misconception: 'Her elektromıknatıs aynı görevi yapar düşüncesi. Alanın oluşturduğu hareket vince yük kaldırma, röleye kontak açıp kapama olanağı verir.',
     boundary: 'Zaman gecikmeleri ve artık mıknatıslanma ihmal edilir. Röle normalde açık kontaklıdır.',
+    legend: [
+      { color: PALETTE.amber, label: 'Enerjilenen Bobin' },
+      { color: PALETTE.cyan, label: 'Manyetik Alan' },
+      { color: PALETTE.emerald, label: 'Yük / Kontak Devresi' }
+    ],
     controls: [
       { id: 'device', label: 'Düzenek', type: 'select', default: 'crane', options: [
         { value: 'crane', label: 'Hurda vinci' }, { value: 'relay', label: 'Elektromekanik röle' }
@@ -208,8 +213,8 @@ export const GRADE11_EXTRA_A = [
     ],
     probe: {
       question: 'Normalde açık bir elektromekanik rölenin kontağını ne hareket ettirir?',
-      options: ['Kontak üzerindeki su basıncı', 'Bobinin ürettiği manyetik kuvvet', 'Yükün tükettiği ışık', 'Bobin telinin ağırlığı'],
-      correct: 1,
+      options: ['Yükün tükettiği ışık', 'Bobin telinin ağırlığı', 'Kontak üzerindeki su basıncı', 'Bobinin ürettiği manyetik kuvvet'],
+      correct: 3,
       explanation: 'Bobinden akım geçtiğinde oluşan alan hareketli demir parçayı çeker. Bu hareket kontağı kapatır.'
     },
     init() {},
@@ -352,6 +357,31 @@ export const GRADE11_EXTRA_A = [
       lab.queueLabel(active ? 'Bobin akımı var' : 'Bobin akımı kesik', 0, isCrane ? 2.45 : -3.01, {
         color: active ? stateColor : colors.textMuted
       });
+      const pwrNow = Number(st.powered) === 1 ? 1 : 0;
+      const devOrder = ['crane', 'relay'];
+      const dIdx = Math.max(0, devOrder.indexOf(st.device));
+      lab.registerScrubHandle(
+        'em_power',
+        isCrane ? -3.1 : -1.75,
+        isCrane ? -0.4 : -0.85,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : pwrNow;
+          st.powered = clamp(Math.round(base + dxPx / 48), 0, 1);
+          st.syncUI?.();
+        },
+        { radius: 22, color: pwrNow ? '#34d399' : '#f87171', axis: 'x', hint: '⇄ Akım anahtarı', getValue: () => pwrNow }
+      );
+      lab.registerScrubHandle(
+        'em_device',
+        isCrane ? 3.2 : 2.15,
+        isCrane ? 1.85 : 2.15,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : dIdx;
+          st.device = devOrder[clamp(Math.round(base + dxPx / 48), 0, 1)];
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.amber, axis: 'x', hint: '⇄ Vinç / Röle', getValue: () => dIdx }
+      );
     },
     measure(st) {
       const coil = Number(st.powered) === 1;
@@ -364,7 +394,23 @@ export const GRADE11_EXTRA_A = [
           { label: 'Sonuç', value: result, unit: '' }
         ],
         headers: ['Düzenek', 'Bobin akımı', 'Sonuç'],
-        row: [crane ? 'Vinç' : 'Röle', coil ? 'Var' : 'Kesik', result]
+        row: [crane ? 'Vinç' : 'Röle', coil ? 'Var' : 'Kesik', result],
+        plot: {
+          title: crane ? 'Çekme Kuvveti – Hava Aralığı (Eşik Profili)' : 'Armatür Manyetik Çekimi – Akım',
+          xLabel: crane ? 'Bobin Akımı Oranı (I / I₀)' : 'Bobin Akımı Oranı (I / I₀)',
+          yLabel: crane ? 'Göreli Çekme Kuvveti (%)' : 'Manyetik Kuvvet (%)',
+          xMin: 0,
+          xMax: 1.2,
+          yMin: 0,
+          yMax: 150,
+          color: coil ? PALETTE.emerald : PALETTE.red,
+          primaryLabel: 'Elektromıknatıs kuvveti (F ∝ I²)',
+          secondaryLabel: crane ? 'Yük ağırlık eşiği' : 'Yay geri çağırıcı eşiği',
+          secondaryColor: PALETTE.amber,
+          curveFn: (iRel) => 100 * iRel * iRel,
+          secondaryFn: () => (crane ? 55 : 42),
+          point: { x: coil ? 1.0 : 0.0, y: coil ? 100 : 0 }
+        }
       };
     }
   },
@@ -416,10 +462,10 @@ export const GRADE11_EXTRA_A = [
       { label: 'Dar Yüzey (A)', values: { fApp: 35, m: 5, muS: 0.6, muK: 0.35, contactFace: 'narrow' } }
     ],
     probe: {
-      question: 'Yatay düzlemdeki 5 kg\'lık cisme (statik katsayı 0.6, kinetik katsayı 0.4, yer çekimi ivmesi 10 m/s²) yatay 20 N kuvvet uygulanıyor. Cisme etki eden sürtünme kuvveti kaç Newton\'dur?',
+      question: 'Yatay düzlemdeki 5 kg\'lık cisme (statik katsayı 0,6, kinetik katsayı 0,4, yer çekimi ivmesi 10 m/s²) yatay 20 N kuvvet uygulanıyor. Cisme etki eden sürtünme kuvveti kaç Newton\'dur?',
       options: ['0 N', '20 N', '30 N', '50 N'],
       correct: 1,
-      explanation: 'Statik sürtünmenin maksimum değeri 30 N\'dur. Uygulanan 20 N kuvvet eşiği aşamadığı için cisim durur ve statik sürtünme kuvveti uygulanan kuvvete eşit (20 N) olur. (Simülasyon sahnesi g = 9,81 m/s² ile f_s,max = 29,4 N hesaplar.)'
+      explanation: 'Statik sürtünmenin maksimum değeri 30 N\'dur. Uygulanan 20 N kuvvet eşiği aşamadığı için cisim durur ve statik sürtünme kuvveti uygulanan kuvvete eşit (20 N) olur. (Simülasyon sahnesi g = 9,81 m/s² ile fₛ,max = 29,4 N hesaplar.)'
     },
     init(st) {
       st.x = -2.0;
@@ -568,7 +614,7 @@ export const GRADE11_EXTRA_A = [
           { label: 'Kinetik Sürtünme', value: fmt(res.fkMag, 1), unit: 'N' },
           { label: 'İvme', value: fmt(a, 2), unit: 'm/s²' }
         ],
-        headers: ['F (N)', 'f_eşik (N)', 'f_k (N)', 'f_aktif (N)', 'a (m/s²)'],
+        headers: ['F (N)', 'f_eşik (N)', 'fₖ (N)', 'f_aktif (N)', 'a (m/s²)'],
         row: [fmt(st.fApp, 1), fmt(res.fsMax, 1), fmt(res.fkMag, 1), fmt(Math.abs(res.friction), 1), fmt(a, 2)],
         plot: {
           title: 'Sürtünme – Uygulanan Kuvvet',
@@ -633,12 +679,12 @@ export const GRADE11_EXTRA_A = [
     probe: {
       question: 'Özdeş yüzeyde sabit hızla çekilen dikdörtgenler prizması blok, geniş yüzeyinden dar yüzeyine çevrilerek tekrar sabit hızla çekilirse kinetik sürtünme kuvveti ve taban basıncı nasıl değişir?',
       options: [
+        'Hem kinetik sürtünme hem basınç değişmez.',
         'Kinetik sürtünme azalır, basınç artar.',
         'Kinetik sürtünme artar, basınç azalır.',
-        'Kinetik sürtünme değişmez, basınç artar.',
-        'Hem kinetik sürtünme hem basınç değişmez.'
+        'Kinetik sürtünme değişmez, basınç artar.'
       ],
-      correct: 2,
+      correct: 3,
       explanation: 'Kinetik sürtünme temas alanından bağımsızdır ve değişmez. Basınç ise temas alanı küçüldükçe artar.'
     },
     init(st) {
@@ -735,8 +781,31 @@ export const GRADE11_EXTRA_A = [
       lab.drawVector(bx, 0.1, 0, -1.15, { color: PALETTE.slate, label: 'G' });
 
       // Twin analog gauges: Kinetic Friction (invariant with area!) vs Contact Pressure (changes 4x!)
-      lab.drawAnalogGauge(-4.35, 2.65, 0.76, fk, 80, 'Sürtünme (f_k)', 'N', PALETTE.orange, false);
+      lab.drawAnalogGauge(-4.35, 2.65, 0.76, fk, 80, 'Sürtünme (fₖ)', 'N', PALETTE.orange, false);
       lab.drawAnalogGauge(4.35, 2.65, 0.76, P, 2000, 'Basınç (P)', 'Pa', PALETTE.cyan, false);
+
+      lab.registerScrubHandle(
+        'block_mass',
+        bx,
+        by,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.m;
+          st.m = clamp(Math.round((base - dyPx / 18) * 2) / 2, 1.0, 12.0);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.blue, axis: 'y', hint: '↕ Kütle m', getValue: () => st.m }
+      );
+      lab.registerScrubHandle(
+        'friction_muk',
+        -4.35,
+        2.65,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.muK;
+          st.muK = clamp(Math.round((base + dxPx / 160) * 20) / 20, 0.1, 0.7);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.orange, axis: 'x', hint: '⇄ Sürtünme μₖ', getValue: () => st.muK }
+      );
     },
     measure(st) {
       const areaMap = { wide: 0.24, medium: 0.12, narrow: 0.06 };
@@ -751,7 +820,7 @@ export const GRADE11_EXTRA_A = [
           { label: 'Taban Basıncı', value: fmt(P, 1), unit: 'Pa' },
           { label: 'Normal Kuvvet', value: fmt(N, 1), unit: 'N' }
         ],
-        headers: ['A (m²)', 'm (kg)', 'μ_k', 'f_k (N)', 'P (Pa)'],
+        headers: ['A (m²)', 'm (kg)', 'μₖ', 'fₖ (N)', 'P (Pa)'],
         row: [fmt(A, 2), fmt(st.m, 1), fmt(st.muK, 2), fmt(fk, 2), fmt(P, 1)],
         plot: {
           title: 'Sürtünme – Temas Alanı',
@@ -905,39 +974,11 @@ export const GRADE11_EXTRA_A = [
       const carScale = lab.scale * 0.48 / 23;
       ctx.scale(carScale, carScale);
 
-      // Left & right rubber tires resting on slope
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(-34, 4, 13, 19, 3);
-      ctx.roundRect(21, 4, 13, 19, 3);
-      ctx.fill();
-      ctx.stroke();
-
-      // Aerodynamic rear body & cabin
-      const bodyGrad = ctx.createLinearGradient(-36, -18, 36, 14);
-      bodyGrad.addColorStop(0, '#60a5fa');
-      bodyGrad.addColorStop(0.5, '#2563eb');
-      bodyGrad.addColorStop(1, '#1e3a8a');
-      ctx.fillStyle = bodyGrad;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.roundRect(-36, -8, 72, 18, 6);
-      ctx.fill();
-      ctx.stroke();
-
-      // Rear glass canopy & taillights
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
-      ctx.beginPath();
-      ctx.roundRect(-22, -20, 44, 13, [7, 7, 2, 2]);
-      ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.roundRect(-32, -3, 12, 5, 2);
-      ctx.roundRect(20, -3, 12, 5, 2);
-      ctx.fill();
+      // Unified rear-profile fastback touring sedan resting flush on banked slope (y = 23)
+      lab.drawCarPx(0, 23, 78, 49, {
+        view: 'rear',
+        color: '#2563eb'
+      });
       ctx.restore();
 
       // Force analysis (per unit mass m=1 -> scaled to world units)
@@ -961,7 +1002,7 @@ export const GRADE11_EXTRA_A = [
       ctx.lineTo(pNX.x, pNX.y);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = lab.isDark ? '#6ee7b7' : '#047857';
+      ctx.fillStyle = lab.isDark ? '#6ee7b7' : '#064e3b';
       ctx.font = '600 10px system-ui, sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('N·cosθ', pNY.x + 6, (pCar.y + pNY.y) * 0.5);
@@ -1005,7 +1046,7 @@ export const GRADE11_EXTRA_A = [
           { label: 'Gerekli Merkezcil İvme', value: fmt(ac, 2), unit: 'm/s²' },
           { label: 'Durum', value: slips ? 'Kayar' : 'Güvenli', unit: '' }
         ],
-        headers: ['θ (°)', 'r (m)', 'v (m/s)', 'v_ideal (m/s)', 'a_m (m/s²)'],
+        headers: ['θ (°)', 'r (m)', 'v (m/s)', 'v_ideal (m/s)', 'aₘ (m/s²)'],
         row: [fmt(st.theta, 0), fmt(st.r, 0), fmt(st.v, 1), fmt(vIdeal, 2), fmt(ac, 2)],
         plot: {
           title: 'İdeal Hız – Eğim Açısı',
@@ -1070,8 +1111,8 @@ export const GRADE11_EXTRA_A = [
       { label: 'Kafessiz', values: { E0: 30, cageIntact: 0, rCage: 1.6 } }
     ],
     probe: {
-      question: 'Şiddetli bir düzgün dış elektrik alan (E_0) içine yerleştirilen kapalı, içi boş metal bir kürenin iç boşluğundaki net elektrik alan kaçtır?',
-      options: ['E_0', 'E_0 / 2', '2·E_0', '0'],
+      question: 'Şiddetli bir düzgün dış elektrik alan (E₀) içine yerleştirilen kapalı, içi boş metal bir kürenin iç boşluğundaki net elektrik alan kaçtır?',
+      options: ['E₀', 'E₀ / 2', '2·E₀', '0'],
       correct: 3,
       explanation: 'İletken yüzeydeki serbest yükler dış alana karşı koyacak biçimde yeniden dağılır ve elektrostatik dengede kapalı iletken boşluğun içinde net elektrik alan daima sıfır olur.'
     },
@@ -1277,11 +1318,15 @@ export const GRADE11_EXTRA_A = [
       const eInside = intact ? 0 : st.E0;
       lab.drawAnalogGauge(3.6, -2.15, 0.74, eInside, 50, 'İç Alan (E_iç)', 'kV/m', intact ? PALETTE.emerald : PALETTE.red, false);
 
-      lab.queueLabel(intact ? 'İç Alan: 0 kV/m (Zırhlı)' : `İç Alan: ${fmt(st.E0, 0)} kV/m`, 0, -0.55, {
-        color: intact ? PALETTE.emerald : PALETTE.red
-      });
+      const narrowCage = lab.width < 520;
+      lab.queueLabel(
+        intact ? (narrowCage ? 'E_iç = 0 (Zırhlı)' : 'İç Alan: 0 kV/m (Zırhlı)') : `İç Alan: ${fmt(st.E0, 0)} kV/m`,
+        0,
+        narrowCage ? 0.1 : -0.55,
+        { color: intact ? PALETTE.emerald : PALETTE.red, size: narrowCage ? 9.5 : undefined }
+      );
       if (st.E0 > 1) {
-        lab.drawVector(-4.1, 2.55, 1.3, 0, { color: PALETTE.cyan, label: 'E_0' });
+        lab.drawVector(-4.1, 2.55, 1.3, 0, { color: PALETTE.cyan, label: 'E₀' });
       }
     },
     measure(st) {
@@ -1364,12 +1409,12 @@ export const GRADE11_EXTRA_A = [
     probe: {
       question: 'İki özdeş çubuk mıknatısın N kutupları birbirine bakacak şekilde yaklaştırıldığında tam orta noktadaki bileşke manyetik alan hakkında ne söylenebilir?',
       options: [
-        'İki mıknatısın alanları toplanarak maksimum olur.',
-        'İki mıknatısın alanları eşit ve zıt yönlü olduğu için bileşke alan sıfırdır.',
         'Alan çizgileri dik kesişerek yukarı yönelir.',
-        'Alan yalnızca sol mıknatısın kutbuna bağlıdır.'
+        'Alan yalnızca sol mıknatısın kutbuna bağlıdır.',
+        'İki mıknatısın alanları toplanarak maksimum olur.',
+        'İki mıknatısın alanları eşit ve zıt yönlü olduğu için bileşke alan sıfırdır.'
       ],
-      correct: 1,
+      correct: 3,
       explanation: 'İki özdeş N kutbundan çıkan manyetik alan vektörleri tam orta noktada eşit büyüklükte ve zıt yönlüdür; bu nedenle bileşke manyetik alan sıfır olur.'
     },
     init() {},
@@ -1623,12 +1668,12 @@ export const GRADE11_EXTRA_A = [
     probe: {
       question: 'Düzgün manyetik alan içinde sabit akım taşıyan düz bir tel, alan çizgilerine dik konumdan paralel konuma getirilirse tele etki eden manyetik kuvvet nasıl değişir?',
       options: [
+        'Yönü tersine döner ama büyüklüğü değişmez.',
         'Artarak iki katına çıkar.',
         'Değişmez, aynı kalır.',
-        'Azalarak sıfıra iner.',
-        'Yönü tersine döner ama büyüklüğü değişmez.'
+        'Azalarak sıfıra iner.'
       ],
-      correct: 2,
+      correct: 3,
       explanation: 'Tele etki eden manyetik kuvvet telin manyetik alana dik bileşeniyle oluşur; tel alan çizgilerine paralel konuma yaklaştıkça dik bileşen küçülür ve tam paralelde kuvvet sıfırlanır.'
     },
     init(st) {
@@ -1868,7 +1913,40 @@ export const GRADE11_EXTRA_A = [
         root.add(marker);
         return marker;
       });
-      return { wire, arrowI, arrowF, endCaps, fields, readout, markers };
+
+      // Machined support flange, brass binding posts, rotary protractor dial & braided feeder leads
+      const supBase = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.68, 0.09, 0.56)), pbrMat(vp, 'castIron'));
+      supBase.position.set(0, -1.29, -0.76);
+      const protRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.38, 0.022, 10, 32)), pbrMat(vp, 'brass'));
+      protRing.position.set(0, 0.7, -0.34);
+      const protHub = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.20, 0.20, 0.04, 20)), pbrMat(vp, 'steel'));
+      protHub.rotation.x = Math.PI / 2;
+      protHub.position.set(0, 0.7, -0.34);
+      root.add(supBase, protRing, protHub);
+      for (let t = 0; t < 8; t++) {
+        const ang = (t * Math.PI) / 4;
+        const tick = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.018, 0.075, 0.018)), pbrMat(vp, 'brass'));
+        tick.position.set(Math.cos(ang) * 0.34, 0.7 + Math.sin(ang) * 0.34, -0.33);
+        tick.rotation.z = ang - Math.PI / 2;
+        root.add(tick);
+      }
+
+      const collarGeo = vp.track(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 16));
+      const collarMat = pbrMat(vp, 'brass');
+      const collars = [-1, 1].map(() => {
+        const cl = new THREE.Mesh(collarGeo, collarMat);
+        root.add(cl);
+        return cl;
+      });
+      addBindingPostPair(vp, root, -0.45, 0.45, -1.32, 0.55);
+      addJumperCable(vp, root, [-0.45, -1.22, 0.55], [-0.95, 0.25, 0.12], 0.18, 0xef4444);
+      addJumperCable(vp, root, [0.45, -1.22, 0.55], [0.95, 0.25, 0.12], 0.18, 0x3b82f6);
+
+      const wireLight = new THREE.PointLight(0xf59e0b, 0.65, 4.2);
+      wireLight.position.set(0, 0.75, 0.35);
+      root.add(wireLight);
+
+      return { wire, arrowI, arrowF, endCaps, collars, fields, readout, markers, wireLight };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.wire) return;
@@ -1884,7 +1962,13 @@ export const GRADE11_EXTRA_A = [
         const t = (i === 0 ? -1 : 1) * len / 2;
         cap.position.set(t * dx, 0.7 + t * dy, 0);
         cap.rotation.z = ctx.wire.rotation.z;
+        if (ctx.collars?.[i]) {
+          const tc = t * 0.92;
+          ctx.collars[i].position.set(tc * dx, 0.7 + tc * dy, 0);
+          ctx.collars[i].rotation.z = ctx.wire.rotation.z;
+        }
       });
+      if (ctx.wireLight) ctx.wireLight.intensity = 0.2 + Math.min(1.4, Math.abs(st.I) * 0.18);
       ctx.fields.forEach((arrow, i) => {
         const span = 3.1 + (st.B - 0.2) * 0.54;
         arrow.set([-span / 2, [-0.06, 0.70, 1.46][i], -0.17], [span, 0, 0]);
@@ -1985,8 +2069,8 @@ export const GRADE11_EXTRA_A = [
     ],
     probe: {
       question: 'Uzunluğu L, sarım sayısı N olan bir selenoidden sabit akım geçerken merkezdeki manyetik alan ölçülüyor. Hem sarım sayısı hem makara uzunluğu iki katına çıkarılırsa merkezdeki manyetik alan nasıl değişir?',
-      options: ['Yarıya iner.', 'Sabit kalır, değişmez.', 'İki katına çıkar.', 'Dört katına çıkar.'],
-      correct: 1,
+      options: ['İki katına çıkar.', 'Dört katına çıkar.', 'Yarıya iner.', 'Sabit kalır, değişmez.'],
+      correct: 3,
       explanation: 'Selenoidin merkezindeki manyetik alan birim uzunluktaki sarım sayısına (sarım yoğunluğuna) bağlıdır. Hem sarım sayısı hem uzunluk iki katına çıkarsa sarım yoğunluğu değişmez; dolayısıyla manyetik alan sabit kalır.'
     },
     init(st) {
@@ -2275,7 +2359,52 @@ export const GRADE11_EXTRA_A = [
       };
       const cradles = [cradle(0), cradle(0)];
       addLabPowerSupply(vp, root, -2.47, -0.36, 0.28);
+      addContactAO(vp, root, -2.47, -0.356, 0.28, 1.05, 0.95);
+      addContactAO(vp, root, -0.8, -0.356, 0, 1.1, 1.65);
+      addContactAO(vp, root, 0.8, -0.356, 0, 1.1, 1.65);
       const readout = addInstrumentDisplay(vp, root, [0, 1.70, 0], 2.15, 0.62);
+
+      // Axial brass tie-rods, brass end-flanges & central ruler bar on solenoid core
+      const tieRods = [0.76, -0.76].map((tz) => {
+        const rod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.018, 0.018, 1, 10)), pbrMat(vp, 'brass'));
+        rod.rotation.z = Math.PI / 2;
+        rod.position.set(0, 0.68, tz);
+        root.add(rod);
+        return rod;
+      });
+      const endFlanges = [-1, 1].map(() => {
+        const fl = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.67, 0.022, 10, 32)), pbrMat(vp, 'brass'));
+        fl.rotation.y = Math.PI / 2;
+        fl.position.set(0, 0.68, 0);
+        root.add(fl);
+        return fl;
+      });
+      const rulerBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1, 0.025, 0.14)), pbrMat(vp, 'ruler'));
+      rulerBar.position.set(0, -0.34, 0.72);
+      root.add(rulerBar);
+
+      // 3D magnetic compass probe on brass pedestal in front of solenoid
+      const compPed = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.16, 0.20, 0.12, 20)), pbrMat(vp, 'castIron'));
+      compPed.position.set(0, -0.30, 1.05);
+      const compCase = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 24)), pbrMat(vp, 'brass'));
+      compCase.position.set(0, -0.21, 1.05);
+      const compDial = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.18, 0.18, 0.02, 20)), pbrMat(vp, 'ceramic'));
+      compDial.position.set(0, -0.175, 1.05);
+      const compassNeedle = new THREE.Group();
+      compassNeedle.position.set(0, -0.15, 1.05);
+      const nHalf = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.036, 0.15, 10)), customMat(vp, { color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.35 }));
+      nHalf.rotation.z = -Math.PI / 2;
+      nHalf.position.x = 0.075;
+      const sHalf = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.036, 0.15, 10)), pbrMat(vp, 'steel'));
+      sHalf.rotation.z = Math.PI / 2;
+      sHalf.position.x = -0.075;
+      compassNeedle.add(nHalf, sHalf);
+      root.add(compPed, compCase, compDial, compassNeedle);
+
+      const fieldLight = new THREE.PointLight(0x3b82f6, 0.6, 3.4);
+      fieldLight.position.set(0, 0.75, 0);
+      root.add(fieldLight);
+
       const leadGeo = vp.track(new THREE.CylinderGeometry(0.025, 0.025, 1, 10));
       const leads = [0x245ca4, 0xd24345].map(color => {
         const material = vp.track(new THREE.MeshStandardMaterial({ color, roughness: 0.42 }));
@@ -2290,7 +2419,7 @@ export const GRADE11_EXTRA_A = [
         bArrows.push(vp.makeArrow3D(0x3b82f6, 0.028));
       }
       vp.simRoot.add(core, coils);
-      return { core, winding, cradles, leads, bArrows, readout, lastN: -1, lastL: -1 };
+      return { core, winding, cradles, leads, bArrows, readout, tieRods, endFlanges, rulerBar, compassNeedle, fieldLight, lastN: -1, lastL: -1 };
     },
     update3D(vp, ctx, st) {
       if (!ctx?.winding) return;
@@ -2307,6 +2436,9 @@ export const GRADE11_EXTRA_A = [
         ctx.winding.geometry = winding;
         ctx.core.scale.y = len + 0.23;
         ctx.cradles.forEach((end, index) => { end.position.x = (index === 0 ? -1 : 1) * (len / 2 + 0.10); });
+        if (ctx.tieRods) ctx.tieRods.forEach((rod) => { rod.scale.y = len + 0.22; });
+        if (ctx.endFlanges) ctx.endFlanges.forEach((fl, index) => { fl.position.x = (index === 0 ? -1 : 1) * (len / 2); });
+        if (ctx.rulerBar) ctx.rulerBar.scale.x = len + 0.25;
         ctx.leads.forEach((lead, i) => {
           const x = (i === 0 ? -1 : 1) * len / 2;
           const startX = -2.22 - 0.16 * i;
@@ -2332,6 +2464,12 @@ export const GRADE11_EXTRA_A = [
         g.fillText(st.N + ' sarım', 488, 112);
       });
       const dir = st.I > 0.1 ? 1 : st.I < -0.1 ? -1 : 0;
+      if (ctx.compassNeedle) {
+        ctx.compassNeedle.rotation.y = dir === 0 ? Math.PI / 2 : (dir > 0 ? 0 : Math.PI);
+      }
+      if (ctx.fieldLight) {
+        ctx.fieldLight.intensity = Math.abs(st.I) > 0.1 ? clamp(Math.abs(st.I) * 0.08, 0.2, 0.85) : 0.08;
+      }
       const yOffsets = [0.3, 0.6, 0.9];
       ctx.bArrows.forEach((arr, idx) => {
         if (dir === 0) {
@@ -2387,12 +2525,12 @@ export const GRADE11_EXTRA_A = [
     probe: {
       question: 'Düzgün manyetik alan içindeki iletken bir çerçeve, yüzey normali manyetik alan çizgilerine paralel konumdan dik konuma döndürülürse çerçeveden geçen manyetik akı nasıl değişir?',
       options: [
-        'Sıfırdan en büyük değerine yükselir.',
-        'En büyük değerinden sıfıra iner.',
         'Değişmez, sabit kalır.',
-        'Önce azalır, sonra artar.'
+        'Önce azalır, sonra artar.',
+        'Sıfırdan en büyük değerine yükselir.',
+        'En büyük değerinden sıfıra iner.'
       ],
-      correct: 1,
+      correct: 3,
       explanation: 'Yüzey normali alana paralelken çerçeve düzlemi alana diktir ve en fazla sayıda alan çizgisi yüzeyden geçer; normal alana dik olduğunda ise çizgiler çerçeveye teğet geçer ve akı sıfırlanır.'
     },
     init(st) {
@@ -2565,19 +2703,135 @@ export const GRADE11_EXTRA_A = [
       vp.setCamera([3.55, 3.05, 6.95], [0, 0.31, 0], 1.08);
       addFieldBench3D(vp, 2.58, 0.7);
       addFieldRotorStand3D(vp, 0.7);
-      const fields = [-0.06, 0.7, 1.40].map(() => vp.makeArrow3D(0x138fbb, 0.021));
+      const root = new THREE.Group();
+      vp.simRoot.add(root);
+      const castMat = pbrMat(vp, 'castIron');
+      const darkMat = pbrMat(vp, 'darkSteel');
+      const steelMat = pbrMat(vp, 'steel');
+      const brassMat = pbrMat(vp, 'brass');
+      const copperMat = pbrMat(vp, 'copper');
+      const box = (w, h, d, mat, x, y, z, parent = root) => {
+        const m = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w, h, d)), mat);
+        m.position.set(x, y, z);
+        m.castShadow = m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      };
+      const cyl = (rt, rb, h, seg, mat, x, y, z, parent = root, rx = 0, rz = 0) => {
+        const m = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(rt, rb, h, seg)), mat);
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx;
+        if (rz) m.rotation.z = rz;
+        m.castShadow = m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      };
+
+      // Grounding contact AOs under bench assembly, poles and azimuth turntable
+      addContactAO(vp, root, 0, -1.336, 0, 6.56, 2.18);
+      addContactAO(vp, root, 0, -1.156, 0, 1.38, 1.38);
+      addContactAO(vp, root, -2.58, -1.156, 0, 1.04, 1.66);
+      addContactAO(vp, root, 2.58, -1.156, 0, 1.04, 1.66);
+
+      // Graduated rotary protractor ring & 12 brass azimuth ticks around rotor stand
+      const protRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.62, 0.024, 10, 36)), steelMat);
+      protRing.rotation.x = Math.PI / 2;
+      protRing.position.set(0, -1.132, 0);
+      protRing.castShadow = protRing.receiveShadow = true;
+      root.add(protRing);
+      const tickGeo = vp.track(new THREE.BoxGeometry(0.024, 0.028, 0.09));
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const tick = new THREE.Mesh(tickGeo, i % 3 === 0 ? copperMat : brassMat);
+        tick.position.set(Math.sin(a) * 0.62, -1.116, Math.cos(a) * 0.62);
+        tick.rotation.y = a;
+        tick.castShadow = tick.receiveShadow = true;
+        root.add(tick);
+      }
+      box(0.04, 0.045, 0.14, copperMat, 0, -1.11, 0.72);
+
+      // Magnet top anchor caps and rear yoke stiffener ribs
+      for (const side of [-1, 1]) {
+        for (const pz of [-0.48, 0.48]) {
+          cyl(0.055, 0.062, 0.05, 6, brassMat, side * 2.58, 1.765, pz);
+        }
+        box(0.24, 0.24, 0.34, darkMat, side * 2.18, -0.12, -0.96);
+      }
+      for (const rx of [-1.2, 0, 1.2]) {
+        box(0.09, 0.36, 0.08, castMat, rx, -0.12, -1.29);
+      }
+
+      // Left-front Hall-effect probe stand and terminal anchor block
+      box(0.56, 0.13, 0.36, castMat, -1.36, -1.095, 0.46);
+      addContactAO(vp, root, -1.36, -1.156, 0.46, 0.74, 0.54);
+      cyl(0.022, 0.026, 0.54, 12, brassMat, -1.48, -0.76, 0.40);
+      box(0.11, 0.06, 0.032, copperMat, -1.48, -0.47, 0.40);
+      addBindingPostPair(vp, root, -1.36, -1.16, -1.03, 0.54);
+
+      // Right-front benchtop analog magnetic fluxmeter pedestal
+      const meterGrp = new THREE.Group();
+      meterGrp.position.set(1.42, -1.16, 0.42);
+      meterGrp.rotation.y = -0.26;
+      box(0.76, 0.44, 0.40, darkMat, 0, 0.22, 0, meterGrp);
+      box(0.80, 0.04, 0.44, brassMat, 0, 0.445, 0, meterGrp);
+      box(0.80, 0.045, 0.44, castMat, 0, 0.0225, 0, meterGrp);
+      const fluxGauge = addDialGauge(vp, meterGrp, 0, 0.24, 0.21, 0.18, 0);
+      addBindingPostPair(vp, meterGrp, -0.20, 0.20, 0.46, -0.06);
+      const pwrLed = new THREE.Mesh(
+        vp.track(new THREE.SphereGeometry(0.022, 10, 8)),
+        customMat(vp, { color: 0x10b981, emissive: 0x059669, emissiveIntensity: 1.0 })
+      );
+      pwrLed.position.set(0.27, 0.36, 0.205);
+      meterGrp.add(pwrLed);
+      root.add(meterGrp);
+      addContactAO(vp, root, 1.42, -1.156, 0.42, 0.96, 0.66);
+
+      addJumperCable(vp, root, [-1.36, -0.90, 0.54], [1.22, -0.68, 0.39], 0.09, 0x10b981);
+      addJumperCable(vp, root, [-1.16, -0.90, 0.54], [1.60, -0.68, 0.31], 0.09, 0x1e293b);
+
+      // Dual rear steel stanchions supporting the overhead flux display
       const readout = addInstrumentDisplay(vp, vp.simRoot, [0, 2.08, 0.15], 2.10, 0.56);
+      for (const sx of [-0.86, 0.86]) {
+        box(0.28, 0.05, 0.26, castMat, sx, -1.315, -1.15);
+        addContactAO(vp, root, sx, -1.336, -1.15, 0.42, 0.38);
+        cyl(0.026, 0.03, 3.42, 12, steelMat, sx, 0.37, -1.15);
+        cyl(0.048, 0.048, 0.08, 12, brassMat, sx, -0.12, -1.15);
+        box(0.05, 0.05, 1.28, darkMat, sx, 2.08, -0.51);
+        box(0.11, 0.11, 0.06, brassMat, sx, 2.08, 0.12);
+      }
+
+      const fields = [-0.06, 0.7, 1.40].map(() => vp.makeArrow3D(0x138fbb, 0.021));
       const coilGroup = new THREE.Group();
       coilGroup.position.set(0, 0.7, 0);
-      const frame = new THREE.Mesh(
-        vp.track(new THREE.TorusGeometry(1.05, 0.055, 12, 4)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.25 }))
-      );
+      const amberMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.25 }));
+      const frame = new THREE.Mesh(vp.track(new THREE.TorusGeometry(1.05, 0.055, 12, 4)), amberMat);
       frame.rotation.z = Math.PI / 4;
-      coilGroup.add(frame);
+      frame.castShadow = frame.receiveShadow = true;
+      const midLoop = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.96, 0.034, 10, 4)), copperMat);
+      midLoop.rotation.z = Math.PI / 4;
+      midLoop.castShadow = midLoop.receiveShadow = true;
+      const innerLoop = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.87, 0.026, 10, 4)), brassMat);
+      innerLoop.rotation.z = Math.PI / 4;
+      innerLoop.castShadow = innerLoop.receiveShadow = true;
+      const aperture = new THREE.Mesh(
+        vp.track(new THREE.PlaneGeometry(1.16, 1.16)),
+        customMat(vp, { color: 0x38bdf8, transparent: true, opacity: 0.17, side: THREE.DoubleSide, depthWrite: false })
+      );
+      aperture.renderOrder = 1;
+      coilGroup.add(frame, midLoop, innerLoop, aperture);
+      for (const cx of [-0.74, 0.74]) {
+        for (const cy of [-0.74, 0.74]) {
+          box(0.11, 0.11, 0.12, brassMat, cx, cy, 0, coilGroup);
+        }
+      }
+      cyl(0.048, 0.048, 0.12, 12, steelMat, 0, -0.77, 0, coilGroup);
+      cyl(0.042, 0.042, 0.10, 12, steelMat, 0, 0.77, 0, coilGroup);
       const nArrow = vp.makeArrow3D(0x10b981, 0.032);
       vp.simRoot.add(coilGroup);
-      return { coilGroup, nArrow, fields, readout };
+      const _simPtLight = new THREE.PointLight(0xfef08a, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      root.add(_simPtLight);
+      return { coilGroup, nArrow, fields, readout, fluxNeedle: fluxGauge.needle };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.coilGroup) return;
@@ -2585,12 +2839,14 @@ export const GRADE11_EXTRA_A = [
       const sc = Math.sqrt(st.A / 0.10);
       ctx.coilGroup.scale.set(sc, sc, 1);
       ctx.coilGroup.rotation.y = rad + Math.PI / 2;
+      const phiWb = st.B * st.A * Math.cos(rad);
+      if (ctx.fluxNeedle) ctx.fluxNeedle.rotation.z = clamp((-phiWb / 0.22) * 1.15, -1.25, 1.25);
       ctx.nArrow.set([0, 0.7, 0], [Math.cos(rad) * 1.15, 0, -Math.sin(rad) * 1.15]);
       ctx.fields.forEach((arrow, i) => {
         const span = 3.2 + Math.min(0.92, st.B * 0.56);
         arrow.set([-span / 2, [-0.06, 0.7, 1.40][i], -0.30], [span, 0, 0]);
       });
-      const flux = fmt(st.B * st.A * Math.cos(rad) * 1000, 1);
+      const flux = fmt(phiWb * 1000, 1);
       ctx.readout.paint(flux, g => {
         g.font = '700 38px system-ui';
         g.fillStyle = '#e4f9ff';
@@ -2671,12 +2927,12 @@ export const GRADE11_EXTRA_A = [
     probe: {
       question: 'Bir çubuk mıknatısın N kutbu iletken bir bobine doğru yaklaştırılırken Lenz Yasası\'na göre bobinin mıknatısa bakan ucunda hangi manyetik kutup indüklenir?',
       options: [
-        'S kutbu (mıknatısı çeker)',
-        'N kutbu (mıknatısın yaklaşmasına karşı koyup iter)',
         'Hiçbir kutup oluşmaz',
-        'Kutup yalnızca mıknatıs durunca oluşur'
+        'Kutup yalnızca mıknatıs durunca oluşur',
+        'S kutbu (mıknatısı çeker)',
+        'N kutbu (mıknatısın yaklaşmasına karşı koyup iter)'
       ],
-      correct: 1,
+      correct: 3,
       explanation: 'Lenz Yasası gereği indüklenen akım, kendisini doğuran akı artışına karşı koyar. N kutbunun yaklaşmasını engellemek için bobinin yakın ucunda N kutbu oluşur ve itme (frenleme) kuvveti uygular.'
     },
     init(st) {
@@ -2884,7 +3140,7 @@ export const GRADE11_EXTRA_A = [
           { label: 'Fren Kuvveti', value: fmt(brakingForce, 3), unit: 'N' },
           { label: 'Konum', value: fmt(x, 2), unit: 'm' }
         ],
-        headers: ['x (m)', 'v (m/s)', 'Φ (mWb)', 'ε (V)', 'I (A)', 'F_x (N)'],
+        headers: ['x (m)', 'v (m/s)', 'Φ (mWb)', 'ε (V)', 'I (A)', 'Fₓ (N)'],
         row: [fmt(x, 2), fmt(st.vMag, 1), fmt(phi * 1e3, 2), fmt(emf, 2), fmt(iInd, 2), fmt(brakingForce, 3)],
         plot: {
           title: 'İndüksiyon Gerilimi – Konum',
@@ -2939,8 +3195,8 @@ export const GRADE11_EXTRA_A = [
     ],
     probe: {
       question: 'Düzgün manyetik alanda dönen bir alternatör bobininin dönme frekansı 2 katına çıkarılırsa üretilen en büyük gerilim (ε_tepe) nasıl değişir?',
-      options: ['Yarıya iner', 'Değişmez', '2 katına çıkar', '4 katına çıkar'],
-      correct: 2,
+      options: ['2 katına çıkar', '4 katına çıkar', 'Yarıya iner', 'Değişmez'],
+      correct: 0,
       explanation: 'Alternatör bobininin dönme frekansı iki katına çıktığında manyetik akı değişim hızı da iki katına çıkar; dolayısıyla maksimum indüksiyon gerilimi 2 katına yükselir.'
     },
     init(st) {
@@ -3217,6 +3473,29 @@ export const GRADE11_EXTRA_A = [
 
       lab.queueLabel('Alternatör', cx, cy + 1.88, { color: PALETTE.cyan });
       lab.queueLabel('Osiloskop · ε(t)', compact ? 0 : 3.2, compact ? -1.4 : 2.75, { color: PALETTE.amber });
+
+      lab.registerScrubHandle(
+        'alt_freq',
+        cx,
+        cy,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.freq;
+          st.freq = clamp(Math.round((base + dxPx / 32) * 2) / 2, 0.5, 5.0);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'x', hint: '⇄ Frekans f', getValue: () => st.freq }
+      );
+      lab.registerScrubHandle(
+        'alt_field',
+        cx + 2.1,
+        cy,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.B;
+          st.B = clamp(Math.round((base - dyPx / 75) * 10) / 10, 0.1, 1.2);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'y', hint: '↕ Alan B', getValue: () => st.B }
+      );
     },
     measure(st) {
       const A = 0.025;
@@ -3254,30 +3533,160 @@ export const GRADE11_EXTRA_A = [
       vp.setCamera([3.55, 3.05, 6.95], [0, 0.31, 0], 1.08);
       addFieldBench3D(vp, 2.58, 0.6);
       addFieldRotorStand3D(vp, 0.6);
-      const fields = [-0.06, 0.6, 1.40].map(() => vp.makeArrow3D(0x138fbb, 0.021));
-      const readout = addInstrumentDisplay(vp, vp.simRoot, [0, 2.08, 0.15], 2.10, 0.56);
-      const rotor = new THREE.Mesh(
-        vp.track(new THREE.TorusGeometry(0.95, 0.06, 12, 4)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.6, roughness: 0.25 }))
+      const root = new THREE.Group();
+      vp.simRoot.add(root);
+      const castMat = pbrMat(vp, 'castIron');
+      const darkMat = pbrMat(vp, 'darkSteel');
+      const steelMat = pbrMat(vp, 'steel');
+      const brassMat = pbrMat(vp, 'brass');
+      const copperMat = pbrMat(vp, 'copper');
+      const ceramicMat = pbrMat(vp, 'ceramic');
+      const box = (w, h, d, mat, x, y, z, parent = root) => {
+        const m = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w, h, d)), mat);
+        m.position.set(x, y, z);
+        m.castShadow = m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      };
+      const cyl = (rt, rb, h, seg, mat, x, y, z, parent = root, rx = 0, rz = 0) => {
+        const m = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(rt, rb, h, seg)), mat);
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx;
+        if (rz) m.rotation.z = rz;
+        m.castShadow = m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      };
+
+      // Grounding ambient occlusion pads on bench and magnet baseplate
+      addContactAO(vp, root, 0, -1.336, 0, 6.56, 2.18);
+      addContactAO(vp, root, 0, -1.156, 0, 1.24, 1.24);
+      addContactAO(vp, root, -2.58, -1.156, 0, 1.04, 1.66);
+      addContactAO(vp, root, 2.58, -1.156, 0, 1.04, 1.66);
+
+      // Magnet top anchor caps & rear yoke reinforcing ribs
+      for (const side of [-1, 1]) {
+        for (const pz of [-0.48, 0.48]) {
+          cyl(0.055, 0.062, 0.05, 6, brassMat, side * 2.58, 1.665, pz);
+        }
+        box(0.24, 0.24, 0.34, darkMat, side * 2.18, -0.22, -0.96);
+      }
+      for (const rx of [-1.2, 0, 1.2]) {
+        box(0.09, 0.36, 0.08, castMat, rx, -0.22, -1.29);
+      }
+
+      // Dual concentric brass slip rings, carbon brushes and insulated holder posts
+      for (const ry of [-0.78, -0.60]) {
+        const ring = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.15, 0.028, 10, 24)), brassMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0, ry, 0);
+        ring.castShadow = ring.receiveShadow = true;
+        root.add(ring);
+        const side = ry < -0.69 ? -1 : 1;
+        box(0.12, 0.065, 0.08, castMat, side * 0.21, ry, 0);
+        box(0.26, 0.028, 0.045, copperMat, side * 0.35, ry, 0);
+      }
+      for (const side of [-1, 1]) {
+        cyl(0.085, 0.10, 0.06, 14, castMat, side * 0.48, -1.13, 0);
+        cyl(0.036, 0.042, 0.58, 12, ceramicMat, side * 0.48, -0.84, 0);
+        cyl(0.048, 0.048, 0.045, 12, brassMat, side * 0.48, -0.54, 0);
+      }
+
+      // Left-front load resistor & glowing AC indicator lamp terminal module
+      const loadGrp = new THREE.Group();
+      loadGrp.position.set(-1.38, -1.16, 0.44);
+      box(0.76, 0.14, 0.44, castMat, 0, 0.07, 0, loadGrp);
+      cyl(0.065, 0.065, 0.34, 14, ceramicMat, -0.14, 0.22, -0.05, loadGrp, 0, Math.PI / 2);
+      cyl(0.072, 0.072, 0.045, 14, copperMat, -0.24, 0.22, -0.05, loadGrp, 0, Math.PI / 2);
+      cyl(0.072, 0.072, 0.045, 14, copperMat, -0.04, 0.22, -0.05, loadGrp, 0, Math.PI / 2);
+      cyl(0.075, 0.09, 0.11, 16, brassMat, 0.22, 0.19, -0.04, loadGrp);
+      const lampMat = customMat(vp, { color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.4, transparent: true, opacity: 0.9 });
+      const lampBulb = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.11, 16, 12)), lampMat);
+      lampBulb.position.set(0.22, 0.32, -0.04);
+      loadGrp.add(lampBulb);
+      addBindingPostPair(vp, loadGrp, -0.20, 0.20, 0.14, 0.13);
+      root.add(loadGrp);
+      addContactAO(vp, root, -1.38, -1.156, 0.44, 0.92, 0.62);
+
+      // Right-front benchtop analog AC voltmeter pedestal
+      const meterGrp = new THREE.Group();
+      meterGrp.position.set(1.42, -1.16, 0.42);
+      meterGrp.rotation.y = -0.26;
+      box(0.76, 0.44, 0.40, darkMat, 0, 0.22, 0, meterGrp);
+      box(0.80, 0.04, 0.44, brassMat, 0, 0.445, 0, meterGrp);
+      box(0.80, 0.045, 0.44, castMat, 0, 0.0225, 0, meterGrp);
+      const acGauge = addDialGauge(vp, meterGrp, 0, 0.24, 0.21, 0.18, 0);
+      addBindingPostPair(vp, meterGrp, -0.20, 0.20, 0.46, -0.06);
+      const pwrLed = new THREE.Mesh(
+        vp.track(new THREE.SphereGeometry(0.022, 10, 8)),
+        customMat(vp, { color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.0 })
       );
+      pwrLed.position.set(0.27, 0.36, 0.205);
+      meterGrp.add(pwrLed);
+      root.add(meterGrp);
+      addContactAO(vp, root, 1.42, -1.156, 0.42, 0.96, 0.66);
+
+      // Jumper leads linking brush standoffs to load module and AC voltmeter
+      addJumperCable(vp, root, [-0.48, -0.54, 0], [-1.18, -0.89, 0.56], 0.10, 0xef4444);
+      addJumperCable(vp, root, [0.48, -0.54, 0], [1.22, -0.68, 0.39], 0.10, 0x1e293b);
+      addJumperCable(vp, root, [-1.58, -0.89, 0.56], [1.60, -0.68, 0.31], 0.09, 0xf59e0b);
+
+      // Dual rear stanchions supporting overhead readout display
+      const readout = addInstrumentDisplay(vp, vp.simRoot, [0, 2.08, 0.15], 2.10, 0.56);
+      for (const sx of [-0.86, 0.86]) {
+        box(0.28, 0.05, 0.26, castMat, sx, -1.315, -1.15);
+        addContactAO(vp, root, sx, -1.336, -1.15, 0.42, 0.38);
+        cyl(0.026, 0.03, 3.42, 12, steelMat, sx, 0.37, -1.15);
+        cyl(0.048, 0.048, 0.08, 12, brassMat, sx, -0.22, -1.15);
+        box(0.05, 0.05, 1.28, darkMat, sx, 2.08, -0.51);
+        box(0.11, 0.11, 0.06, brassMat, sx, 2.08, 0.12);
+      }
+
+      const fields = [-0.06, 0.6, 1.40].map(() => vp.makeArrow3D(0x138fbb, 0.021));
+      const cyanMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.6, roughness: 0.25 }));
+      const rotor = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.95, 0.06, 12, 4)), cyanMat);
       rotor.rotation.z = Math.PI / 4;
+      rotor.castShadow = rotor.receiveShadow = true;
+      const rotorMid = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.86, 0.036, 10, 4)), copperMat);
+      rotorMid.rotation.z = Math.PI / 4;
+      rotorMid.castShadow = rotorMid.receiveShadow = true;
+      const rotorInner = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.78, 0.028, 10, 4)), cyanMat);
+      rotorInner.rotation.z = Math.PI / 4;
+      rotorInner.castShadow = rotorInner.receiveShadow = true;
       const rotorGroup = new THREE.Group();
       rotorGroup.position.set(0, 0.6, 0);
-      rotorGroup.add(rotor);
+      rotorGroup.add(rotor, rotorMid, rotorInner);
+      cyl(0.036, 0.036, 1.38, 12, steelMat, 0, 0, 0, rotorGroup);
+      box(0.16, 0.72, 0.12, darkMat, 0, 0, 0, rotorGroup);
+      for (const ky of [-0.24, 0, 0.24]) {
+        box(0.24, 0.055, 0.16, steelMat, 0, ky, 0, rotorGroup);
+      }
+      for (const cx of [-0.67, 0.67]) {
+        for (const cy of [-0.67, 0.67]) {
+          box(0.12, 0.12, 0.13, brassMat, cx, cy, 0, rotorGroup);
+        }
+      }
       vp.simRoot.add(rotorGroup);
-      return { rotorGroup, fields, readout };
+      const _simPtLight = new THREE.PointLight(0xfef08a, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      root.add(_simPtLight);
+      return { rotorGroup, fields, readout, acNeedle: acGauge.needle, lampMat };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.rotorGroup) return;
-      ctx.rotorGroup.rotation.y = (st.phase || 0) + Math.PI / 2;
+      const phase = st.phase || 0;
+      const sVal = Math.sin(phase);
+      ctx.rotorGroup.rotation.y = phase + Math.PI / 2;
       const nSc = clamp(0.78 + Number(st.N || 50) / 180, 0.78, 1.32);
       const bSc = clamp(0.85 + Number(st.B || 0.5) * 0.45, 0.85, 1.35);
       ctx.rotorGroup.scale.set(nSc, nSc, bSc);
+      if (ctx.acNeedle) ctx.acNeedle.rotation.z = clamp(-sVal * 1.1, -1.25, 1.25);
+      if (ctx.lampMat) ctx.lampMat.emissiveIntensity = 0.12 + Math.abs(sVal) * 1.45;
       ctx.fields.forEach((arrow, i) => {
         const span = 3.2 + Math.min(0.92, st.B * 0.56);
         arrow.set([-span / 2, [-0.06, 0.6, 1.40][i], -0.30], [span, 0, 0]);
       });
-      const output = fmt(st.N * st.B * 0.025 * (2 * Math.PI * st.freq) * Math.sin(st.phase), 1);
+      const output = fmt(st.N * st.B * 0.025 * (2 * Math.PI * st.freq) * sVal, 1);
       ctx.readout.paint(output + '|' + st.freq, g => {
         g.textAlign = 'left';
         g.font = '700 37px system-ui';

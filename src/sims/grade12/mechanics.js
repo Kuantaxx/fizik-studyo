@@ -3,7 +3,7 @@
  * FİZ.12.1.1 (2B), FİZ.12.1.3 (2B), FİZ.12.1.6 (3B), FİZ.12.2.5 (2B)
  */
 import { CONST, clamp, deg2rad, rad2deg, fmt, sci, rk4Step } from '../../core/math.js';
-import { PALETTE } from '../../core/canvas2d.js';
+import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
 
 const BEAM_HALF = 3.0; // m
@@ -239,7 +239,8 @@ export const GRADE12_MECHANICS = [
         ctx.lineTo(tx, -bh / 2 + 2 + hTick);
         ctx.stroke();
         if (isInt && Math.abs(d) >= 1) {
-          ctx.fillText(`${Math.abs(Math.round(d))}m`, tx, 3.5);
+          const nudge = Math.abs(d) >= 3 ? -Math.sign(d) * 7 : 0;
+          ctx.fillText(`${Math.abs(Math.round(d))}m`, tx + nudge, 3.5);
         }
       }
 
@@ -512,16 +513,21 @@ export const GRADE12_MECHANICS = [
       { color: PALETTE.emerald, label: 'Toplam Momentum' },
       { color: PALETTE.amber, label: 'İtme Alanı (F–t)' }
     ],
+    screens: [
+      { id: 'basic', label: '1. Temel Keşif' },
+      { id: 'advanced', label: '2. Gelişmiş / Karşılaştırma' }
+    ],
     controls: [
-      { id: 'm1', label: 'Kütle m₁', min: 0.5, max: 6.0, step: 0.5, default: 2.0, unit: 'kg' },
-      { id: 'v1i', label: 'İlk Hız v₁', min: -5.0, max: 6.0, step: 0.5, default: 4.0, unit: 'm/s' },
-      { id: 'm2', label: 'Kütle m₂', min: 0.5, max: 6.0, step: 0.5, default: 2.0, unit: 'kg' },
-      { id: 'v2i', label: 'İlk Hız v₂', min: -6.0, max: 5.0, step: 0.5, default: 0.0, unit: 'm/s' },
-      { id: 'e', label: 'Esneklik (e)', min: 0.0, max: 1.0, step: 0.1, default: 1.0, unit: '' },
-      { id: 'contactMs', label: 'Temas Süresi (Δt)', min: 10, max: 120, step: 5, default: 50, unit: 'ms', preserveOnFinish: true },
+      { id: 'm1', label: 'Kütle m₁', screen: 'basic', min: 0.5, max: 6.0, step: 0.5, default: 2.0, unit: 'kg' },
+      { id: 'v1i', label: 'İlk Hız v₁', screen: 'basic', min: -5.0, max: 6.0, step: 0.5, default: 4.0, unit: 'm/s' },
+      { id: 'm2', label: 'Kütle m₂', screen: 'basic', min: 0.5, max: 6.0, step: 0.5, default: 2.0, unit: 'kg' },
+      { id: 'v2i', label: 'İlk Hız v₂', screen: 'basic', min: -6.0, max: 5.0, step: 0.5, default: 0.0, unit: 'm/s' },
+      { id: 'e', label: 'Esneklik (e)', screen: 'advanced', min: 0.0, max: 1.0, step: 0.1, default: 1.0, unit: '' },
+      { id: 'contactMs', label: 'Temas Süresi (Δt)', screen: 'advanced', min: 10, max: 120, step: 5, default: 50, unit: 'ms', preserveOnFinish: true },
       {
         id: 'plotMode',
         label: 'Grafik',
+        screen: 'advanced',
         type: 'select',
         default: 'energy',
         preserveOnFinish: true,
@@ -766,7 +772,7 @@ export const GRADE12_MECHANICS = [
         ctx.font = '700 11.5px "Outfit", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(label, p.x, yTop + ph * 0.56);
+        drawRichCtxText(ctx, label, p.x, yTop + ph * 0.56);
         ctx.restore();
       };
 
@@ -803,7 +809,7 @@ export const GRADE12_MECHANICS = [
       ctx.moveTo(cmPt.x, cmPt.y - 4); ctx.lineTo(cmPt.x, cmPt.y + 4);
       ctx.stroke();
       ctx.restore();
-      lab.queueLabel(`KM (${fmt(vCM, 1)} m/s)`, xCM, 0.44, { color: PALETTE.amber, size: 9.5 });
+      lab.queueLabel(`KM (${fmt(vCM, 1)} m/s)`, xCM, lab.width < 520 ? 1.15 : 0.44, { color: PALETTE.amber, size: 9.5 });
 
       // Multi-layered collision impact shockwave rings + radial burst
       if (state.flash > 0.04) {
@@ -918,9 +924,9 @@ export const GRADE12_MECHANICS = [
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#93c5fd';
-        ctx.fillText('p₁', pTL.x + 8, lab.toScreen(originX, yB1).y);
+        drawRichCtxText(ctx, 'p₁', pTL.x + 8, lab.toScreen(originX, yB1).y);
         ctx.fillStyle = '#fca5a5';
-        ctx.fillText('p₂', pTL.x + 8, lab.toScreen(originX, yB2).y);
+        drawRichCtxText(ctx, 'p₂', pTL.x + 8, lab.toScreen(originX, yB2).y);
         ctx.fillStyle = '#6ee7b7';
         ctx.fillText('Σp', pTL.x + 8, lab.toScreen(originX, yBT).y);
         ctx.restore();
@@ -1031,10 +1037,50 @@ export const GRADE12_MECHANICS = [
       ctx.restore();
 
       const regimeLbl = state.e >= 0.99
-        ? 'Merkezi Esnek • Momentum ve E_k Korundu'
+        ? 'Merkezi Esnek • Momentum ve Eₖ Korundu'
         : (state.e <= 0.01 ? 'Merkezi Esnek Olmayan • Kenetlenme' : 'Kısmi Esnek Olmayan • Momentum Korundu');
       const phaseLbl = state.collided ? regimeLbl : 'Çarpışma Öncesi';
       lab.queueLabel(phaseLbl, 0, 3.45, { color: state.collided ? PALETTE.emerald : c.textMuted });
+
+      if (!lab._activeHandle) {
+        state._dragX1 = state.x1;
+        state._dragX2 = state.x2;
+      }
+      const anchorX1 = state._dragX1 ?? -3.0;
+      const anchorX2 = state._dragX2 ?? 1.6;
+      const resetAfterDrag = () => {
+        state.x1 = -3.0;
+        state.x2 = 1.6;
+        state.v1 = state.v1i;
+        state.v2 = state.v2i;
+        state.collided = false;
+        state.finished = false;
+        state.flash = 0;
+        state.impulseJ = 0;
+        state.pauseTimer = 0;
+        state.syncUI?.();
+      };
+      const vHandleScale = 0.42;
+      lab.registerHandle(
+        'vel_v1',
+        state.x1 + clamp(state.v1i * vHandleScale, -2.5, 2.5),
+        0.55,
+        (wx) => {
+          state.v1i = clamp(Math.round(((wx - anchorX1) / vHandleScale) * 2) / 2, -5.0, 6.0);
+          resetAfterDrag();
+        },
+        { radius: 17, color: PALETTE.blue, hint: 'İlk hız v₁' }
+      );
+      lab.registerHandle(
+        'vel_v2',
+        state.x2 + clamp(state.v2i * vHandleScale, -2.5, 2.5),
+        0.55,
+        (wx) => {
+          state.v2i = clamp(Math.round(((wx - anchorX2) / vHandleScale) * 2) / 2, -6.0, 5.0);
+          resetAfterDrag();
+        },
+        { radius: 17, color: PALETTE.red, hint: 'İlk hız v₂' }
+      );
     },
     measure(state) {
       const m1 = state.m1, m2 = state.m2, e = state.e;
@@ -1099,7 +1145,7 @@ export const GRADE12_MECHANICS = [
           { label: 'Kinetik Enerji', value: fmt(ekNow, 1), unit: 'J' },
           { label: 'Ort. İtme Kuvveti', value: fmt(fAvgLive, 0), unit: 'N' }
         ],
-        headers: ['e', 'v₁ (m/s)', 'v₂ (m/s)', 'P_top (kg·m/s)', '|J| (N·s)', 'E_k (J)'],
+        headers: ['e', 'v₁ (m/s)', 'v₂ (m/s)', 'P_top (kg·m/s)', '|J| (N·s)', 'Eₖ (J)'],
         row: [fmt(e, 1), fmt(state.v1, 2), fmt(state.v2, 2), fmt(pTot, 2), fmt(Math.abs(state.impulseJ), 2), fmt(ekNow, 2)],
         plot
       };
@@ -1153,7 +1199,7 @@ export const GRADE12_MECHANICS = [
     },
     update(state, dt) {
       const I0 = 0.8;
-      const I = I0 + 2 * state.m * state.r * state.r;
+      const I = I0 + 2 * state.m * (state?.r ?? 1.5) * (state?.r ?? 1.5);
       const omega = state.L / I;
       state.theta += omega * dt;
     },
@@ -1162,7 +1208,7 @@ export const GRADE12_MECHANICS = [
       const ctx = lab.ctx;
       const c = lab.colors;
       const I0 = 0.8;
-      const I = I0 + 2 * state.m * state.r * state.r;
+      const I = I0 + 2 * state.m * (state?.r ?? 1.5) * (state?.r ?? 1.5);
       const omega = state.L / I;
       const theta = state.theta || 0;
       const cosT = Math.cos(theta);
@@ -1237,7 +1283,7 @@ export const GRADE12_MECHANICS = [
       ctx.setLineDash([]);
 
       // Active orbital sweep ring + speed-proportional motion blur arcs at current radius r
-      const rOrbPx = state.r * lab.scale;
+      const rOrbPx = (state?.r ?? 1.5) * lab.scale;
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1305,8 +1351,8 @@ export const GRADE12_MECHANICS = [
 
       // Two symmetric machined brass sliding masses with tangential velocity vectors
       [-1, 1].forEach((side) => {
-        const mx = cx + side * state.r * cosT;
-        const my = cy + side * state.r * sinT;
+        const mx = cx + side * (state?.r ?? 1.5) * cosT;
+        const my = cy + side * (state?.r ?? 1.5) * sinT;
         const mSp = lab.toScreen(mx, my);
         const rad = (0.16 + state.m * 0.05) * lab.scale;
         ctx.save();
@@ -1331,20 +1377,24 @@ export const GRADE12_MECHANICS = [
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.6;
         ctx.stroke();
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.80)';
+        ctx.beginPath();
+        ctx.arc(mSp.x, mSp.y, Math.max(8, rad * 0.72), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 9.2px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(`${fmt(state.m, 1)}`, mSp.x, mSp.y);
         ctx.restore();
 
-        const vMag = clamp(omega * state.r * 0.22, 0.28, 1.35);
+        const vMag = clamp(omega * (state?.r ?? 1.5) * 0.22, 0.28, 1.35);
         lab.drawVector(mx, my, -side * sinT * vMag, side * cosT * vMag, { color: PALETTE.emerald, label: side > 0 ? 'v' : '' });
       });
 
       // Direct drag handle on primary sliding mass to pull r inward/outward on 2D canvas
-      const h1x = cx + state.r * cosT;
-      const h1y = cy + state.r * sinT;
+      const h1x = cx + (state?.r ?? 1.5) * cosT;
+      const h1y = cy + (state?.r ?? 1.5) * sinT;
       lab.registerHandle('ang_mom_r', h1x, h1y, (wx, wy) => {
         const dist = Math.hypot(wx - cx, wy - cy);
         state.r = clamp(Math.round(dist * 20) / 20, 0.35, 2.0);
@@ -1365,25 +1415,27 @@ export const GRADE12_MECHANICS = [
       ctx.fill();
       ctx.stroke();
 
+      const narrowCab = pw < 150;
       ctx.fillStyle = '#e2e8f0';
-      ctx.font = '700 10.5px "Outfit", sans-serif';
+      ctx.font = `700 ${narrowCab ? '8.2' : '10.5'}px "Outfit", sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText('Açısal Momentum Korunumu', pTL.x + pw * 0.5, pTL.y + 16);
+      ctx.fillText(narrowCab ? 'Açısal Momentum' : 'Açısal Momentum Korunumu', pTL.x + pw * 0.5, pTL.y + 15);
 
       const rows = [
-        { lbl: 'Eksene uzaklık', val: `${fmt(state.r, 2)} m`, frac: state.r / 2, col: PALETTE.cyan },
-        { lbl: 'Dönme hızı', val: `${fmt(omega, 2)} rad/s`, frac: clamp(omega / 18, 0.04, 1), col: PALETTE.orange }
+        { lbl: narrowCab ? 'r' : 'Eksene uzaklık', val: `${fmt((state?.r ?? 1.5), 2)} m`, frac: (state?.r ?? 1.5) / 2, col: PALETTE.cyan },
+        { lbl: narrowCab ? 'ω' : 'Dönme hızı', val: `${fmt(omega, 2)} rad/s`, frac: clamp(omega / 18, 0.04, 1), col: PALETTE.orange }
       ];
-      const bx0 = pTL.x + 14;
-      const bw = pw - 28;
+      const bx0 = pTL.x + (narrowCab ? 8 : 14);
+      const bw = pw - (narrowCab ? 16 : 28);
+      const rowFont = narrowCab ? '8.2' : '9.5';
       rows.forEach((row, idx) => {
         const ry = pTL.y + 34 + idx * 32;
         ctx.fillStyle = '#cbd5e1';
-        ctx.font = '600 9.5px "Outfit", sans-serif';
+        ctx.font = `600 ${rowFont}px "Outfit", sans-serif`;
         ctx.textAlign = 'left';
         ctx.fillText(row.lbl, bx0, ry);
         ctx.textAlign = 'right';
-        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.font = `700 ${rowFont}px "JetBrains Mono", monospace`;
         ctx.fillStyle = row.col;
         ctx.fillText(row.val, bx0 + bw, ry);
 
@@ -1403,7 +1455,7 @@ export const GRADE12_MECHANICS = [
       lab.drawAnalogGauge(3.4, -1.45, 0.72, omega, Math.max(16, Math.ceil(omega * 1.25)), 'ω', 'rad/s', PALETTE.orange, false);
 
       lab.queueLabel('Açısal momentum korunur', cx, 2.75, { color: PALETTE.indigo });
-      lab.queueLabel(`Eksene uzaklık: ${fmt(state.r, 2)} m`, cx, -2.75, { color: c.text });
+      lab.queueLabel(`Eksene uzaklık: ${fmt((state?.r ?? 1.5), 2)} m`, cx, -2.75, { color: c.text });
     },
     setup3D(vp, state) {
       const THREE = vp.THREE;
@@ -1469,8 +1521,8 @@ export const GRADE12_MECHANICS = [
       const sphereGeo = vp.track(new THREE.SphereGeometry(0.24, 28, 20));
       const mass1 = new THREE.Mesh(sphereGeo, massMat);
       const mass2 = new THREE.Mesh(sphereGeo, massMat);
-      mass1.position.set(state.r, 0.32, 0);
-      mass2.position.set(-state.r, 0.32, 0);
+      mass1.position.set((state?.r ?? 1.5), 0.32, 0);
+      mass2.position.set(-(state?.r ?? 1.5), 0.32, 0);
       rotor.add(mass1, mass2);
 
       // Dynamic radius indicator ring
@@ -1487,22 +1539,25 @@ export const GRADE12_MECHANICS = [
       const arrowV2 = vp.makeArrow3D(0x10b981, 0.032);     // Tangential velocity of mass 2
 
       const readout = addInstrumentDisplay(vp, vp.simRoot, [1.79, 1.18, -1.91], 1.68, 0.67);
+      const _simPtLight = new THREE.PointLight(0xfff7ed, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      scene.add(_simPtLight);
       return { rotor, mass1, mass2, ring, arrowL, arrowOmega, arrowV1, arrowV2, readout };
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D || !ctx3D.rotor) return;
       const I0 = 0.8;
-      const I = I0 + 2 * state.m * state.r * state.r;
+      const I = I0 + 2 * state.m * (state?.r ?? 1.5) * (state?.r ?? 1.5);
       const omega = state.L / I;
 
       ctx3D.rotor.rotation.y = state.theta;
 
       const scaleM = 0.72 + state.m * 0.18;
-      ctx3D.mass1.position.set(state.r, 0.32, 0);
-      ctx3D.mass2.position.set(-state.r, 0.32, 0);
+      ctx3D.mass1.position.set((state?.r ?? 1.5), 0.32, 0);
+      ctx3D.mass2.position.set(-(state?.r ?? 1.5), 0.32, 0);
       ctx3D.mass1.scale.setScalar(scaleM);
       ctx3D.mass2.scale.setScalar(scaleM);
-      ctx3D.ring.scale.setScalar(state.r);
+      ctx3D.ring.scale.setScalar((state?.r ?? 1.5));
 
       // Constant L vector at center (+Y axis by right-hand rule for CCW rotation)
       const lenL = clamp(state.L * 0.22, 0.5, 3.2);
@@ -1517,8 +1572,8 @@ export const GRADE12_MECHANICS = [
       const sinT = Math.sin(state.theta);
       // In Three.js Y-up, rotating (+x,0,0) by +theta around +Y gives (cosT, 0, -sinT)
       // Velocity direction d/dtheta = (-sinT, 0, -cosT)
-      const vMag = clamp(omega * state.r * 0.28, 0.2, 2.2);
-      const x1 = state.r * cosT, z1 = -state.r * sinT;
+      const vMag = clamp(omega * (state?.r ?? 1.5) * 0.28, 0.2, 2.2);
+      const x1 = (state?.r ?? 1.5) * cosT, z1 = -(state?.r ?? 1.5) * sinT;
       const vx1 = -sinT * vMag, vz1 = -cosT * vMag;
       ctx3D.arrowV1.set([x1, 0.77, z1], [vx1, 0, vz1]);
       ctx3D.arrowV2.set([-x1, 0.77, -z1], [-vx1, 0, -vz1]);
@@ -1533,19 +1588,19 @@ export const GRADE12_MECHANICS = [
     },
     measure(state) {
       const I0 = 0.8;
-      const I = I0 + 2 * state.m * state.r * state.r;
+      const I = I0 + 2 * state.m * (state?.r ?? 1.5) * (state?.r ?? 1.5);
       const omega = state.L / I;
       const eRot = 0.5 * I * omega * omega;
       return {
         metrics: [
-          { label: 'Eksene uzaklık', value: fmt(state.r, 2), unit: 'm' },
+          { label: 'Eksene uzaklık', value: fmt((state?.r ?? 1.5), 2), unit: 'm' },
           { label: 'Eylemsizlik Momenti (I)', value: fmt(I, 2), unit: 'kg·m²' },
           { label: 'Dönme hızı', value: fmt(omega, 2), unit: 'rad/s' },
           { label: 'Dönme Kinetik Enerjisi', value: fmt(eRot, 1), unit: 'J' },
           { label: 'Açısal momentum', value: 'Korunuyor', unit: '' }
         ],
         headers: ['Eksene uzaklık (m)', 'Kütle (kg)', 'I (kg·m²)', 'Dönme hızı (rad/s)', 'E_dönme (J)'],
-        row: [fmt(state.r, 2), fmt(state.m, 1), fmt(I, 2), fmt(omega, 2), fmt(eRot, 1)],
+        row: [fmt((state?.r ?? 1.5), 2), fmt(state.m, 1), fmt(I, 2), fmt(omega, 2), fmt(eRot, 1)],
         plot: {
           title: 'Açısal Hız – Yarıçap İlişkisi',
           xLabel: 'Yarıçap r (m)',
@@ -1556,7 +1611,7 @@ export const GRADE12_MECHANICS = [
           yMax: Math.ceil((state.L / (I0 + 2 * state.m * 0.35 * 0.35)) * 1.1),
           color: PALETTE.orange,
           curveFn: (rv) => state.L / (I0 + 2 * state.m * rv * rv),
-          point: { x: state.r, y: omega }
+          point: { x: (state?.r ?? 1.5), y: omega }
         }
       };
     }
@@ -1611,12 +1666,12 @@ export const GRADE12_MECHANICS = [
     probe: {
       question: 'Sürtünmesiz eğrisel rayda belirli bir yükseklikten ilk hızsız bırakılan bir cisim, karşı yamaçta durduğu anda hangi sonuca ulaşılır?',
       options: [
-        'Bırakıldığı yükseklikten daha yukarı çıkar.',
         'Bırakıldığı yükseklikle aynı seviyeye ulaşır.',
         'Kütlesi büyükse daha yüksek bir noktaya çıkar.',
-        'En alt noktada mekanik enerjisi sıfırlanır.'
+        'En alt noktada mekanik enerjisi sıfırlanır.',
+        'Bırakıldığı yükseklikten daha yukarı çıkar.'
       ],
-      correct: 1,
+      correct: 0,
       explanation: 'Sürtünme olmadığında tüm başlangıç potansiyel enerjisi en alt noktada kinetik enerjiye, karşı tarafta ise yeniden aynı yükseklikteki potansiyel enerjiye dönüşür.'
     },
     _trackA: 0.24,
@@ -1644,8 +1699,9 @@ export const GRADE12_MECHANICS = [
       const a = this._trackA;
       const mu = this._muFor(state);
       const g = CONST.g;
-      const sub = 6;
-      const h = Math.min(dt, 0.04) / sub;
+      const totalDt = Math.min(Math.max(0, dt), 0.5);
+      const sub = Math.min(80, Math.max(6, Math.ceil(totalDt / 0.004)));
+      const h = totalDt / sub;
 
       for (let i = 0; i < sub; i++) {
         const [cx, cvx] = state.y;
@@ -1900,7 +1956,7 @@ export const GRADE12_MECHANICS = [
       ctx.restore();
 
       // Analog speedometer positioned cleanly in upper-left clear of track & height labels
-      lab.drawAnalogGauge(-4.52, 3.68, 0.62, Math.abs(vt), 8.0, 'Sürat', 'm/s', PALETTE.emerald, false);
+      lab.drawAnalogGauge(-4.52, lab.width < 520 ? 4.45 : 3.68, 0.62, Math.abs(vt), 8.0, 'Sürat', 'm/s', PALETTE.emerald, false);
       lab.queueLabel(`h₀ = ${fmt(state.h0, 1)} m`, x0 + 0.62, state.h0 + 0.24, { color: PALETTE.blue });
     },
     setup3D(vp) {
@@ -1962,9 +2018,62 @@ export const GRADE12_MECHANICS = [
         return bead;
       });
 
+      // Bench rubber feet, rail cross-ties, end-stop spring bumpers, height ruler & center speed gate
+      const footGeo = vp.track(new THREE.CylinderGeometry(0.14, 0.16, 0.12, 14));
+      const footMat = pbrMat(vp, 'castIron');
+      for (const fx of [-3.75, 3.75]) {
+        for (const fz of [-0.85, 0.85]) {
+          const ft = new THREE.Mesh(footGeo, footMat);
+          ft.position.set(fx, -0.06, fz);
+          vp.simRoot.add(ft);
+        }
+      }
+      const tieGeo = vp.track(new THREE.BoxGeometry(0.11, 0.045, 0.44));
+      for (const tx of [-3.36, -2.45, -1.44, 0, 1.44, 2.45, 3.36]) {
+        const tie = new THREE.Mesh(tieGeo, supportMaterial);
+        tie.position.set(tx, trackY(tx) - 0.02, 0);
+        vp.simRoot.add(tie);
+      }
+      const bumperMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.3 }));
+      for (const bx of [-3.62, 3.62]) {
+        const by = trackY(bx);
+        const post = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.09, 0.28, 0.48)), footMat);
+        post.position.set(bx, by + 0.08, 0);
+        const pad = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 12)), bumperMat);
+        pad.rotation.z = Math.PI / 2;
+        pad.position.set(bx + (bx < 0 ? 0.07 : -0.07), by + 0.14, 0);
+        vp.simRoot.add(post, pad);
+      }
+      // Center optical speed-gate arch at x = 0
+      const gateArchMat = pbrMat(vp, 'darkSteel');
+      for (const gz of [-0.34, 0.34]) {
+        const gp = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.07, 0.72, 0.07)), gateArchMat);
+        gp.position.set(0, 0.60, gz);
+        vp.simRoot.add(gp);
+      }
+      const gateTop = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.09, 0.07, 0.76)), gateArchMat);
+      gateTop.position.set(0, 0.96, 0);
+      const gateLedMat = vp.track(new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      const gateLed = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.045, 10, 8)), gateLedMat);
+      gateLed.position.set(0, 0.96, 0.38);
+      vp.simRoot.add(gateTop, gateLed);
+
+      // Left height-reference ruler post + sliding cyan height collar
+      const rulerPost = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.08, 2.2, 0.08)), pbrMat(vp, 'ruler'));
+      rulerPost.position.set(-3.88, 1.25, -0.45);
+      const hMarker = new THREE.Mesh(
+        vp.track(new THREE.TorusGeometry(0.095, 0.025, 8, 20)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 }))
+      );
+      hMarker.rotation.x = Math.PI / 2;
+      hMarker.position.set(-3.88, 0.5, -0.45);
+      const ballLight = new THREE.PointLight(0xf59e0b, 0.7, 4.5);
+      ballLight.position.set(0, 1.2, 0.6);
+      vp.simRoot.add(rulerPost, hMarker, ballLight);
+
       const arrowV = vp.makeArrow3D(0x10b981, 0.032);
       const meter = addInstrumentDisplay(vp,vp.simRoot,[0.25,2.52,-0.68],2.25,0.72);
-      const ctx3D = { ball, railMaterial, wakeBeads, arrowV, meter };
+      const ctx3D = { ball, railMaterial, wakeBeads, arrowV, meter, hMarker, ballLight };
       this._ctx3D = ctx3D;
       return ctx3D;
     },
@@ -1977,6 +2086,11 @@ export const GRADE12_MECHANICS = [
       const py = 0.25 + a * px * px + rBall + 0.004;
       ctx3D.ball.scale.setScalar(mScale);
       ctx3D.ball.position.set(px, py, 0);
+      if (ctx3D.hMarker) ctx3D.hMarker.position.y = clamp(py, 0.25, 2.3);
+      if (ctx3D.ballLight) {
+        ctx3D.ballLight.position.set(px, py + 0.4, 0.6);
+        ctx3D.ballLight.intensity = 0.45 + clamp(Math.abs(pvx) * 0.12, 0, 0.9);
+      }
 
       // Mirror rail friction finish visually
       if (ctx3D.railMaterial) {

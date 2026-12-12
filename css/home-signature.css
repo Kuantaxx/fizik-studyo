@@ -1,0 +1,1954 @@
+/* ==========================================================================
+   TYMM Fizik — Mizan Pavyonu (Varsayılan İmza Anasayfa: spektrum-lab)
+   Derin Rasathane (koyu varsayılan) & Müze Taşı (açık yüzey)
+   Tüm kurallar #tf7Home[data-signature="true"] altında yalıtılmıştır;
+   diğer 20 tema (01-20) bu dosyadan etkilenmez.
+   ========================================================================== */
+
+#tf7Home:not([data-signature="true"]) .sig-only {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   1. Semantik Domain Tokenları — Derin Rasathane (Koyu Varsayılan)
+   -------------------------------------------------------------------------- */
+#tf7Home[data-signature="true"] {
+  --abyss-trough: #040B09;
+  --obsidian-pine: #07110F;
+  --pine-bay: #0C1A17;
+  --verdigris-slate: #132622;
+  --ivory-scale: #F2F0E8;
+  --quartz-ink: #CBD4D0;
+  --pewter-sage: #92A8A1;
+  --spun-brass: #D8AD55;
+  --spun-brass-bright: #E5BF6F;
+  --caustic-teal: #4CE0D6;
+  --caustic-teal-bright: #75EBE2;
+
+  --rs-inset: var(--abyss-trough);
+  --rs-ground: var(--obsidian-pine);
+  --rs-surface: var(--pine-bay);
+  --rs-elevated: var(--verdigris-slate);
+
+  --rs-ink: var(--ivory-scale);
+  --rs-ink-2: var(--quartz-ink);
+  --rs-ink-muted: var(--pewter-sage);
+
+  --rs-seam: rgba(215, 228, 222, 0.12);
+  --rs-seam-strong: rgba(215, 228, 222, 0.24);
+  --rs-seam-control: rgba(215, 228, 222, 0.40);
+
+  --rs-accent: var(--spun-brass);
+  --rs-accent-hover: var(--spun-brass-bright);
+  --rs-accent-ink: var(--obsidian-pine);
+  --rs-accent-tint: rgba(216, 173, 85, 0.12);
+
+  --rs-signal: var(--caustic-teal);
+  --rs-signal-hover: var(--caustic-teal-bright);
+  --rs-signal-ink: #041413;
+  --rs-signal-tint: rgba(76, 224, 214, 0.12);
+
+  /* Fotoğraf üstü sabit koyu okunabilirlik mürekkepleri */
+  --rs-scrim-ink: #F2F0E8;
+  --rs-scrim-ink-2: #CBD4D0;
+  --rs-scrim-muted: #A4B8B1;
+  --rs-scrim-accent: #D8AD55;
+  --rs-scrim-accent-hover: #E5BF6F;
+  --rs-scrim-accent-ink: #07110F;
+  --rs-scrim-signal: #4CE0D6;
+  --rs-scrim-seam: rgba(242, 240, 232, 0.18);
+  --rs-scrim-seam-strong: rgba(242, 240, 232, 0.34);
+
+  /* 4 sınıf göstergesi (9-12. Sınıf) */
+  --g9: #5AD8CC;
+  --g10: #DFB660;
+  --g11: #7CB7E8;
+  --g12: #E89578;
+
+  /* Paylaşılan çekmece / bildirim uyumluluk eşlemesi */
+  --bg-canvas: var(--rs-ground);
+  --bg-surface: var(--rs-surface);
+  --bg-elevated: var(--rs-elevated);
+  --bg-subtle: var(--rs-inset);
+  --text-primary: var(--rs-ink);
+  --text-secondary: var(--rs-ink-2);
+  --text-muted: var(--rs-ink-muted);
+  --accent: var(--rs-accent);
+  --accent-text: var(--rs-accent);
+  --accent-hover: var(--rs-accent-hover);
+  --accent-soft: var(--rs-accent-tint);
+  --btn-primary-bg: var(--rs-accent);
+  --btn-primary-ink: var(--rs-accent-ink);
+  --chip-active-bg: var(--rs-accent);
+  --chip-active-ink: var(--rs-accent-ink);
+  --border-subtle: var(--rs-seam);
+  --border-default: var(--rs-seam);
+  --border-strong: var(--rs-seam-strong);
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+
+  --rs-font-ui: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --rs-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --rs-rail-max: 1360px;
+  --rs-rail-pad: clamp(20px, 4vw, 56px);
+  --rs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --rs-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  font-family: var(--rs-font-ui);
+  background-color: var(--rs-ground);
+  color: var(--rs-ink);
+  -webkit-font-smoothing: antialiased;
+  color-scheme: dark;
+  overflow-x: clip;
+}
+
+/* --------------------------------------------------------------------------
+   2. Açık Yüzey — Müze Taşı (Mineral Kireçtaşı-Beton)
+   -------------------------------------------------------------------------- */
+#tf7Home[data-signature="true"][data-surface="light"] {
+  --rs-inset: #DDE4E1;
+  --rs-ground: #EAEFED;
+  --rs-surface: #F4F7F5;
+  --rs-elevated: #FCFDFC;
+
+  --rs-ink: #0A1613;
+  --rs-ink-2: #223631;
+  --rs-ink-muted: #3B514B;
+
+  --rs-seam: rgba(10, 22, 19, 0.13);
+  --rs-seam-strong: rgba(10, 22, 19, 0.26);
+  --rs-seam-control: rgba(10, 22, 19, 0.46);
+
+  --rs-accent: #5B4009;
+  --rs-accent-hover: #483206;
+  --rs-accent-ink: #FCFDFC;
+  --rs-accent-tint: rgba(91, 64, 9, 0.10);
+
+  --rs-signal: #07514E;
+  --rs-signal-hover: #053F3D;
+  --rs-signal-ink: #FCFDFC;
+  --rs-signal-tint: rgba(7, 81, 78, 0.10);
+
+  --g9: #0A5954;
+  --g10: #684A0C;
+  --g11: #1E4D7B;
+  --g12: #7D3520;
+
+  color-scheme: light;
+}
+
+/* Genel temel & odaklama */
+#tf7Home[data-signature="true"] *,
+#tf7Home[data-signature="true"] *::before,
+#tf7Home[data-signature="true"] *::after {
+  box-sizing: border-box;
+}
+
+#tf7Home[data-signature="true"] :focus-visible {
+  outline: 2px solid var(--rs-signal);
+  outline-offset: 2px;
+}
+
+#tf7Home[data-signature="true"] ::selection {
+  background-color: var(--rs-signal);
+  color: var(--rs-signal-ink);
+}
+
+#tf7Home[data-signature="true"] img {
+  filter: none;
+}
+
+#tf7Home[data-signature="true"] .tf7-shell,
+#tf7Home[data-signature="true"] .tf7-main {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--rs-ground);
+}
+
+#tf7Home[data-signature="true"] .tf7-wrap,
+#tf7Home[data-signature="true"] .tf7-nav-inner {
+  width: 100%;
+  max-width: calc(var(--rs-rail-max) + var(--rs-rail-pad) * 2);
+  margin-inline: auto;
+  padding-inline: var(--rs-rail-pad);
+}
+
+/* İmza modunda kullanılmayan eski tema elemanlarını gizle (DOM korunur) */
+#tf7Home[data-signature="true"] .tf7-hero-bg,
+#tf7Home[data-signature="true"] .tf7-hero-tex,
+#tf7Home[data-signature="true"] .tf7-ambient-canvas,
+#tf7Home[data-signature="true"] .tf7-rail-grades,
+#tf7Home[data-signature="true"] .tf7-bento-row,
+#tf7Home[data-signature="true"] .bento-inline-search,
+#tf7Home[data-signature="true"] .bento-hero-motif,
+#tf7Home[data-signature="true"] .ws-daily-btn,
+#tf7Home[data-signature="true"] #btnHeroDailySim,
+#tf7Home[data-signature="true"] #btnHomeMissions,
+#tf7Home[data-signature="true"] #btnHomeResumeSim,
+#tf7Home[data-signature="true"] .sig-atelier,
+#tf7Home[data-signature="true"] .tf7-nav-links .nav-item svg {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   3. Sakin Yapışkan Üst Gezinme (58px, tam 5 bağlantı)
+   -------------------------------------------------------------------------- */
+#tf7Home[data-signature="true"] #tf7Nav.tf7-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 58px;
+  padding: 0;
+  background-color: var(--rs-ground);
+  border-bottom: 1px solid var(--rs-seam);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#tf7Home[data-signature="true"] .tf7-nav-inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+#tf7Home[data-signature="true"] .tf7-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--rs-ink);
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#tf7Home[data-signature="true"] .tf7-nav-links {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  height: 100%;
+  min-width: 0;
+}
+
+#tf7Home[data-signature="true"] .tf7-nav-links .nav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--rs-ink-2);
+  font-family: inherit;
+  font-size: 0.89rem;
+  font-weight: 460;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition: color 150ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] .tf7-nav-links .nav-item.active {
+  color: var(--rs-ink);
+  font-weight: 560;
+}
+
+#tf7Home[data-signature="true"] .tf7-nav-links .nav-item.active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--rs-accent);
+}
+
+#tf7Home[data-signature="true"] .tf7-nav-utils {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#tf7Home[data-signature="true"] #btnHomeThemeToggle.tf7-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: var(--rs-surface);
+  color: var(--rs-ink);
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+  transition: border-color 140ms var(--rs-ease), background-color 140ms var(--rs-ease);
+}
+
+/* --------------------------------------------------------------------------
+   4. Ekran 1 — Tam Ekran Fotoğrafik Rasathane Pavyonu Hero & 4 Sınıf Şeridi
+   -------------------------------------------------------------------------- */
+#tf7Home[data-signature="true"] #tf7Hero.tf7-hero {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  min-height: clamp(610px, calc(100svh - 58px), 880px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: #07110F;
+  border-bottom: 1px solid var(--rs-seam);
+  overflow: clip;
+  box-shadow: none;
+}
+
+#tf7Home[data-signature="true"] .sig-hero-media {
+  position: absolute;
+  inset: 0 0 88px 0;
+  z-index: 1;
+  background-color: #040C0B;
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-slide {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-slide.is-active {
+  opacity: 1;
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-slide img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: none;
+}
+
+/* İzin verilen fotoğraf okunabilirlik perdesi #1 */
+#tf7Home[data-signature="true"] .rs-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-image: linear-gradient(
+    90deg,
+    rgba(7, 17, 15, 0.90) 0%,
+    rgba(7, 17, 15, 0.78) 38%,
+    rgba(7, 17, 15, 0.30) 68%,
+    rgba(7, 17, 15, 0.12) 100%
+  );
+  pointer-events: none;
+}
+
+#tf7Home[data-signature="true"] #tf7HeroInner.tf7-hero-inner {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  grid-template-columns: none;
+  gap: 0;
+  padding-block: clamp(48px, 7vh, 96px);
+}
+
+#tf7Home[data-signature="true"] .tf7-hero-copy {
+  width: min(560px, 100%);
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#tf7Home[data-signature="true"] h1#homeTitle.poster {
+  margin: 0;
+  font-family: var(--rs-font-ui);
+  font-size: clamp(2.65rem, 4.6vw, 4.35rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  color: var(--rs-scrim-ink);
+  text-wrap: balance;
+}
+
+#tf7Home[data-signature="true"] p#tf7HeroLead.bento-hero-lead {
+  display: block;
+  margin: 20px 0 0;
+  max-width: 46ch;
+  font-size: clamp(1rem, 1.15vw, 1.12rem);
+  font-weight: 400;
+  line-height: 1.56;
+  color: var(--rs-scrim-ink-2);
+  text-wrap: pretty;
+}
+
+#tf7Home[data-signature="true"] .hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+#tf7Home[data-signature="true"] .hero-ctas #btnHeroExplore.btn.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border: 1px solid var(--rs-scrim-accent);
+  border-radius: 4px;
+  background-color: var(--rs-scrim-accent);
+  color: var(--rs-scrim-accent-ink);
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 580;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background-color 150ms var(--rs-ease), border-color 150ms var(--rs-ease), transform 110ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] .hero-ctas .sig-hero-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 1px solid var(--rs-scrim-seam-strong);
+  border-radius: 4px;
+  background-color: rgba(7, 17, 15, 0.72);
+  color: var(--rs-scrim-ink);
+  font-family: inherit;
+  font-size: 0.93rem;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: none;
+  transition: border-color 150ms var(--rs-ease), background-color 150ms var(--rs-ease), transform 110ms var(--rs-ease);
+}
+
+/* Alt bölüm seçici çubuğu ve 4 sınıf giriş şeridi */
+#tf7Home[data-signature="true"] .sig-hero-footer {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-bar {
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid var(--rs-scrim-seam);
+  background-color: rgba(7, 17, 15, 0.80);
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-height: 50px;
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-tab {
+  position: relative;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--rs-scrim-muted);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 470;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 150ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-tab:first-child {
+  padding-left: 0;
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-tab.active {
+  color: var(--rs-scrim-ink);
+  font-weight: 560;
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: -1px;
+  height: 2px;
+  background-color: var(--rs-scrim-accent);
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-tab:first-child.active::after {
+  left: 0;
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-meta {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-attr {
+  font-size: 0.83rem;
+  color: var(--rs-scrim-muted);
+  white-space: nowrap;
+}
+
+#tf7Home[data-signature="true"] .sig-chapter-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--rs-scrim-signal);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 520;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 140ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] .sig-grade-strip-wrap {
+  background-color: var(--rs-surface);
+  border-top: 1px solid var(--rs-seam);
+}
+
+#tf7Home[data-signature="true"] .sig-grade-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+#tf7Home[data-signature="true"] .sig-grade-bay {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: 88px;
+  padding: 18px 22px 18px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] .sig-grade-bay + .sig-grade-bay {
+  padding-left: 22px;
+  border-left: 1px solid var(--rs-seam);
+}
+
+#tf7Home[data-signature="true"] .sig-gb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#tf7Home[data-signature="true"] .sig-gb-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.98rem;
+  font-weight: 580;
+  letter-spacing: -0.015em;
+  color: var(--rs-ink);
+}
+
+#tf7Home[data-signature="true"] .sig-gb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+#tf7Home[data-signature="true"] .sig-grade-bay[data-grade="9"] .sig-gb-dot { background-color: var(--g9); }
+#tf7Home[data-signature="true"] .sig-grade-bay[data-grade="10"] .sig-gb-dot { background-color: var(--g10); }
+#tf7Home[data-signature="true"] .sig-grade-bay[data-grade="11"] .sig-gb-dot { background-color: var(--g11); }
+#tf7Home[data-signature="true"] .sig-grade-bay[data-grade="12"] .sig-gb-dot { background-color: var(--g12); }
+
+#tf7Home[data-signature="true"] .sig-gb-count {
+  font-family: var(--rs-font-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--rs-ink-muted);
+}
+
+#tf7Home[data-signature="true"] .sig-gb-summary {
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--rs-ink-2);
+}
+
+/* --------------------------------------------------------------------------
+   Paylaşılan bölüm başlığı
+   -------------------------------------------------------------------------- */
+#tf7Home[data-signature="true"] .sig-sec-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+#tf7Home[data-signature="true"] .sig-sec-title {
+  margin: 0;
+  font-size: clamp(1.6rem, 2.5vw, 2.25rem);
+  font-weight: 580;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
+  color: var(--rs-ink);
+  text-wrap: balance;
+}
+
+#tf7Home[data-signature="true"] .sig-sec-note {
+  margin: 8px 0 0;
+  max-width: 52ch;
+  font-size: 0.96rem;
+  line-height: 1.52;
+  color: var(--rs-ink-muted);
+  text-wrap: pretty;
+}
+
+#tf7Home[data-signature="true"] .sig-btn-brass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--rs-accent);
+  border-radius: 4px;
+  background-color: var(--rs-accent);
+  color: var(--rs-accent-ink);
+  font-family: inherit;
+  font-size: 0.91rem;
+  font-weight: 580;
+  cursor: pointer;
+  transition: background-color 150ms var(--rs-ease), border-color 150ms var(--rs-ease), transform 110ms var(--rs-ease);
+}
+
+/* --------------------------------------------------------------------------
+   5. Ekran 2 — Keşif Laboratuvarı Geçiş Vitrini (Ayrı Sayfaya Açılır)
+   -------------------------------------------------------------------------- */
+#tf7Home[data-signature="true"] .sig-discovery-gate {
+  padding-block: clamp(64px, 8.5vw, 112px);
+  background-color: var(--rs-ground);
+}
+
+#tf7Home[data-signature="true"] .sig-disc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.98fr) minmax(0, 1.02fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: end;
+}
+
+#tf7Home[data-signature="true"] .sig-disc-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+#tf7Home[data-signature="true"] .sig-disc-frame {
+  margin: 0;
+  border: 1px solid var(--rs-seam);
+  border-radius: 2px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background-color: #040C0B;
+}
+
+#tf7Home[data-signature="true"] .sig-disc-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: none;
+}
+
+#tf7Home[data-signature="true"] .sig-disc-cta-row {
+  display: flex;
+  align-items: center;
+}
+
+#tf7Home[data-signature="true"] .sig-disc-index {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--rs-seam);
+  min-width: 0;
+}
+
+#tf7Home[data-signature="true"] .sig-disc-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 13px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--rs-seam);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] .sig-disc-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--rs-ink-2);
+}
+
+#tf7Home[data-signature="true"] .sig-disc-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+
+#tf7Home[data-signature="true"] .sig-disc-name {
+  font-size: 1.03rem;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  color: var(--rs-ink);
+  white-space: nowrap;
+}
+
+#tf7Home[data-signature="true"] .sig-disc-summary {
+  font-size: 0.875rem;
+  color: var(--rs-ink-muted);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tf7Home[data-signature="true"] .sig-disc-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--rs-ink-muted);
+  transition: transform 160ms var(--rs-ease), color 160ms var(--rs-ease);
+}
+
+/* --------------------------------------------------------------------------
+   6. Ekran 3 — Yapışkan Katalog Araç Çubuğu & 148 Deney Kataloğu
+   -------------------------------------------------------------------------- */
+#tf7Home[data-signature="true"] .tf7-toolbar-shell {
+  position: sticky;
+  top: 58px;
+  z-index: 30;
+  padding: 0;
+  background-color: var(--rs-ground);
+  border-top: 1px solid var(--rs-seam);
+  border-bottom: 1px solid var(--rs-seam);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#tf7Home[data-signature="true"] .toolbar-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 58px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  flex-wrap: wrap;
+}
+
+#tf7Home[data-signature="true"] .search-wrap {
+  position: relative;
+  flex: 1 1 260px;
+  max-width: 390px;
+  display: flex;
+  align-items: center;
+  color: var(--rs-ink-muted);
+}
+
+#tf7Home[data-signature="true"] .search-wrap input#homeSearch {
+  width: 100%;
+  height: 38px;
+  padding: 0 38px 0 36px;
+  border: 1px solid var(--rs-seam-strong);
+  border-radius: 4px;
+  background-color: var(--rs-inset);
+  color: var(--rs-ink);
+  font-family: var(--rs-font-ui);
+  font-size: 0.89rem;
+  box-shadow: none;
+}
+
+#tf7Home[data-signature="true"] .search-wrap input#homeSearch::placeholder {
+  color: var(--rs-ink-muted);
+}
+
+#tf7Home[data-signature="true"] .search-wrap kbd {
+  position: absolute;
+  right: 10px;
+  padding: 1px 6px;
+  border: 1px solid var(--rs-seam-strong);
+  border-radius: 2px;
+  background-color: var(--rs-surface);
+  color: var(--rs-ink-muted);
+  font-family: var(--rs-font-mono);
+  font-size: 0.72rem;
+}
+
+#tf7Home[data-signature="true"] .fchips {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#tf7Home[data-signature="true"] .fchips::-webkit-scrollbar {
+  display: none;
+}
+
+#tf7Home[data-signature="true"] button.fchip.home-grade-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 56px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--rs-ink-2);
+  font-family: inherit;
+  font-size: 0.87rem;
+  font-weight: 470;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+  transition: color 140ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] button.fchip.home-grade-btn.active {
+  color: var(--rs-ink);
+  font-weight: 580;
+  background: transparent;
+}
+
+#tf7Home[data-signature="true"] button.fchip.home-grade-btn.active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--rs-signal);
+}
+
+#tf7Home[data-signature="true"] .fchip-count {
+  font-family: var(--rs-font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--rs-ink-muted);
+  background: transparent;
+  padding: 0;
+}
+
+#tf7Home[data-signature="true"] section#tf7Rack.tf7-rack {
+  padding: clamp(36px, 4.5vw, 56px) 0 clamp(64px, 8vw, 100px);
+  background-color: var(--rs-ground);
+}
+
+#tf7Home[data-signature="true"] #tf7RackHead.rack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+#tf7Home[data-signature="true"] .sig-rack-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+#tf7Home[data-signature="true"] h2#homeCatalogTitle {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.3vw, 2.05rem);
+  font-weight: 580;
+  letter-spacing: -0.028em;
+  color: var(--rs-ink);
+  scroll-margin-top: 132px;
+}
+
+#tf7Home[data-signature="true"] #tf7Count.rack-count {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--rs-font-mono);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--rs-ink-muted);
+}
+
+#tf7Home[data-signature="true"] .sig-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: var(--rs-surface);
+  overflow: hidden;
+}
+
+#tf7Home[data-signature="true"] button.sig-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--rs-ink-2);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#tf7Home[data-signature="true"] button.sig-view-btn + button.sig-view-btn {
+  border-left: 1px solid var(--rs-seam);
+}
+
+#tf7Home[data-signature="true"] button.sig-view-btn.active {
+  background-color: var(--rs-elevated);
+  color: var(--rs-ink);
+  font-weight: 580;
+}
+
+#tf7Home[data-signature="true"] #homeUnitPills.unit-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 24px;
+}
+
+#tf7Home[data-signature="true"] button.unit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: var(--rs-surface);
+  color: var(--rs-ink-2);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 470;
+  cursor: pointer;
+  box-shadow: none;
+  transition: border-color 140ms var(--rs-ease), color 140ms var(--rs-ease), background-color 140ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] button.unit-pill.active {
+  border-color: var(--rs-signal);
+  background-color: var(--rs-signal-tint);
+  color: var(--rs-signal);
+  font-weight: 560;
+}
+
+#tf7Home[data-signature="true"] .unit-pill-count {
+  font-family: var(--rs-font-mono);
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vitrin (3 sütun ızgara) */
+#tf7Home[data-signature="true"] #homeGrid.rack-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+#tf7Home[data-signature="true"] #homeGrid article.home-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background-color: var(--rs-surface);
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: none;
+  transition: border-color 160ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-screen {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+  border-bottom: 1px solid var(--rs-seam);
+  background-color: var(--rs-inset);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-canvas-slot,
+#tf7Home[data-signature="true"] #homeGrid canvas.unit-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-body {
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-meta-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .grade-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--dot, var(--rs-signal));
+  flex-shrink: 0;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-code {
+  font-family: var(--rs-font-mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--rs-ink-muted);
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-featured-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.77rem;
+  font-weight: 560;
+  color: var(--rs-accent);
+}
+
+#tf7Home[data-signature="true"] #homeGrid .visited-pill,
+#tf7Home[data-signature="true"] #homeGrid .enrich-pill {
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 0.72rem;
+  font-weight: 520;
+  background-color: var(--rs-signal-tint);
+  color: var(--rs-signal);
+  border: 0;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .support-pill {
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 0.72rem;
+  font-weight: 520;
+  background-color: rgba(14, 165, 233, 0.16);
+  color: #38BDF8;
+  border: 0;
+}
+
+#tf7Home[data-signature="true"][data-surface="light"] #homeGrid .support-pill {
+  background-color: #E0F2FE;
+  color: #075985;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .favsw.home-card-star {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--rs-ink-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] #homeGrid .favsw.home-card-star.on {
+  color: var(--rs-accent);
+}
+
+#tf7Home[data-signature="true"] #homeGrid .favsw.home-card-star.on svg path {
+  fill: currentColor;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-title {
+  margin: 0;
+  font-size: 1.03rem;
+  font-weight: 560;
+  line-height: 1.28;
+  letter-spacing: -0.016em;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-title-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rs-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-desc {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.5;
+  color: var(--rs-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 18px;
+  border-top: 1px solid var(--rs-seam);
+  background: transparent;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .tag {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.79rem;
+  color: var(--rs-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tf7Home[data-signature="true"] #homeGrid .unit-launch-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rs-signal);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 550;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Asimetrik 2 sütunlu öne çıkan ilk deney */
+#tf7Home[data-signature="true"] #homeGrid[data-view="grid"] article.home-card.is-featured {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 1.26fr 1fr;
+  grid-template-rows: 1fr auto;
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="grid"] article.home-card.is-featured .unit-screen {
+  grid-row: 1 / -1;
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 270px;
+  border-bottom: 0;
+  border-right: 1px solid var(--rs-seam);
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="grid"] article.home-card.is-featured .unit-body {
+  padding: 24px 26px 18px;
+  justify-content: center;
+  gap: 11px;
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="grid"] article.home-card.is-featured .unit-title {
+  font-size: clamp(1.22rem, 1.6vw, 1.48rem);
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="grid"] article.home-card.is-featured .unit-desc {
+  -webkit-line-clamp: 4;
+  font-size: 0.92rem;
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="grid"] article.home-card.is-featured .unit-foot {
+  padding: 13px 26px;
+}
+
+/* Dizin (tek satırlık arşiv listesi — .favsw görünür kalır) */
+#tf7Home[data-signature="true"] #homeGrid.rack-grid[data-view="list"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: var(--rs-surface);
+  overflow: hidden;
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="list"] article.home-card {
+  grid-column: auto;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) 220px;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--rs-seam);
+  border-radius: 0;
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="list"] article.home-card:last-child {
+  border-bottom: 0;
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="list"] .unit-screen {
+  grid-row: auto;
+  width: 108px;
+  height: 68px;
+  min-height: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-right: 1px solid var(--rs-seam);
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="list"] .unit-body {
+  padding: 10px 18px;
+  gap: 3px;
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="list"] .unit-desc {
+  display: none;
+}
+
+#tf7Home[data-signature="true"] #homeGrid[data-view="list"] .unit-foot {
+  border-top: 0;
+  padding: 10px 18px;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+#tf7Home[data-signature="true"] .rack-empty {
+  grid-column: 1 / -1;
+  padding: 48px 24px;
+  border: 1px solid var(--rs-seam);
+  border-radius: 4px;
+  background-color: var(--rs-surface);
+  text-align: center;
+  color: var(--rs-ink-2);
+}
+
+/* --------------------------------------------------------------------------
+   7. Ekran 4 — Üç Boyutlu Mekânlar & Sessiz Araç Şeridi
+   -------------------------------------------------------------------------- */
+#tf7Home[data-signature="true"] .sig-stages {
+  padding-block: clamp(64px, 8vw, 108px);
+  border-top: 1px solid var(--rs-seam);
+  background-color: var(--rs-ground);
+}
+
+#tf7Home[data-signature="true"] .sig-diptych {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 20px;
+}
+
+#tf7Home[data-signature="true"] button.sig-stage-plate {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rs-seam);
+  border-radius: 2px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background-color: #040C0B;
+  text-align: left;
+  cursor: pointer;
+}
+
+#tf7Home[data-signature="true"] button.sig-stage-plate.is-museum {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 320px;
+}
+
+#tf7Home[data-signature="true"] button.sig-stage-plate img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: none;
+  transition: transform 420ms var(--rs-ease);
+}
+
+/* İzin verilen fotoğraf okunabilirlik perdesi #2 */
+#tf7Home[data-signature="true"] button.sig-stage-plate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    to top,
+    rgba(7, 17, 15, 0.90) 0%,
+    rgba(7, 17, 15, 0.56) 36%,
+    rgba(7, 17, 15, 0.04) 72%
+  );
+  pointer-events: none;
+}
+
+#tf7Home[data-signature="true"] .sig-stage-copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: clamp(20px, 2.8vw, 34px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#tf7Home[data-signature="true"] .sig-stage-title {
+  font-size: clamp(1.25rem, 1.9vw, 1.65rem);
+  font-weight: 580;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--rs-scrim-ink);
+}
+
+#tf7Home[data-signature="true"] .sig-stage-caption {
+  max-width: 44ch;
+  font-size: 0.92rem;
+  line-height: 1.46;
+  color: var(--rs-scrim-ink-2);
+}
+
+#tf7Home[data-signature="true"] .sig-utility-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 24px;
+  border-top: 1px solid var(--rs-seam);
+  border-bottom: 1px solid var(--rs-seam);
+}
+
+#tf7Home[data-signature="true"] button.sig-util-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 24px 20px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#tf7Home[data-signature="true"] button.sig-util-item + button.sig-util-item {
+  padding-left: 24px;
+  border-left: 1px solid var(--rs-seam);
+}
+
+#tf7Home[data-signature="true"] .sig-util-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#tf7Home[data-signature="true"] .sig-util-title {
+  font-size: 1.02rem;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  color: var(--rs-ink);
+}
+
+#tf7Home[data-signature="true"] .sig-util-arrow {
+  color: var(--rs-ink-muted);
+  display: inline-flex;
+  transition: transform 160ms var(--rs-ease), color 160ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] .sig-util-caption {
+  font-size: 0.87rem;
+  line-height: 1.46;
+  color: var(--rs-ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   8. Ekran 5 — Bilime Yön Verenler (Geniş Yatay Arşiv Portre Levhaları)
+   -------------------------------------------------------------------------- */
+#tf7Home[data-signature="true"] .sig-lineage {
+  padding-block: clamp(60px, 7.5vw, 100px);
+  border-top: 1px solid var(--rs-seam);
+  background-color: var(--rs-surface);
+}
+
+#tf7Home[data-signature="true"] .sig-lineage-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#tf7Home[data-signature="true"] .sig-duel-jump {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--rs-seam-strong);
+  border-radius: 4px;
+  background-color: var(--rs-ground);
+  color: var(--rs-ink);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 520;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms var(--rs-ease), background-color 140ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] #btnLineagePrev,
+#tf7Home[data-signature="true"] #btnLineageNext {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--rs-seam-strong);
+  border-radius: 4px;
+  background-color: var(--rs-ground);
+  color: var(--rs-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 140ms var(--rs-ease), background-color 140ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] .sig-lineage-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(304px, 28vw, 372px);
+  gap: 18px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-bottom: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rs-seam-strong) transparent;
+}
+
+#tf7Home[data-signature="true"] button.sig-scholar-plate {
+  scroll-snap-align: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 144px;
+  min-height: 196px;
+  padding: 0;
+  border: 1px solid var(--rs-seam);
+  border-radius: 2px;
+  overflow: hidden;
+  background-color: var(--rs-ground);
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--rs-ease);
+}
+
+#tf7Home[data-signature="true"] .sig-scholar-copy {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 16px 16px 18px;
+  min-width: 0;
+}
+
+#tf7Home[data-signature="true"] .sig-scholar-field {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--rs-accent);
+}
+
+#tf7Home[data-signature="true"] .sig-scholar-name {
+  margin-top: 6px;
+  font-size: 1.06rem;
+  font-weight: 580;
+  letter-spacing: -0.018em;
+  line-height: 1.2;
+  color: var(--rs-ink);
+}
+
+#tf7Home[data-signature="true"] .sig-scholar-years {
+  margin-top: 3px;
+  font-family: var(--rs-font-mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--rs-ink-muted);
+}
+
+#tf7Home[data-signature="true"] .sig-scholar-sim {
+  margin-top: auto;
+  padding-top: 12px;
+  font-size: 0.81rem;
+  line-height: 1.38;
+  color: var(--rs-signal);
+  font-weight: 500;
+}
+
+#tf7Home[data-signature="true"] .sig-scholar-media {
+  position: relative;
+  height: 100%;
+  border-left: 1px solid var(--rs-seam);
+  background-color: var(--rs-inset);
+  overflow: hidden;
+}
+
+#tf7Home[data-signature="true"] .sig-scholar-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  filter: none;
+  transition: transform 360ms var(--rs-ease);
+}
+
+/* --------------------------------------------------------------------------
+   9. Alt Bilgi & Tema Galerisi Çekmecesi
+   -------------------------------------------------------------------------- */
+#tf7Home[data-signature="true"] footer.tf7-footer {
+  border-top: 1px solid var(--rs-seam);
+  background-color: var(--rs-ground);
+  padding: 26px 0;
+}
+
+#tf7Home[data-signature="true"] .tf7-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+#tf7Home[data-signature="true"] .footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--rs-ink);
+  font-size: 0.92rem;
+  font-weight: 560;
+}
+
+#tf7Home[data-signature="true"] .sig-footer-count {
+  padding-left: 10px;
+  border-left: 1px solid var(--rs-seam);
+  font-size: 0.83rem;
+  font-weight: 430;
+  color: var(--rs-ink-muted);
+}
+
+#tf7Home[data-signature="true"] .footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+#tf7Home[data-signature="true"] .sig-footer-btn,
+#tf7Home[data-signature="true"] .footer-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rs-ink-2);
+  font-family: inherit;
+  font-size: 0.85rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 140ms var(--rs-ease);
+}
+
+/* Basma tepkisi */
+#tf7Home[data-signature="true"] .hero-ctas #btnHeroExplore:active,
+#tf7Home[data-signature="true"] .hero-ctas .sig-hero-secondary:active,
+#tf7Home[data-signature="true"] .sig-btn-brass:active {
+  transform: scale(0.985);
+}
+
+/* Hover hareketleri yalnızca ince işaretçili ekranlarda */
+@media (hover: hover) and (pointer: fine) {
+  #tf7Home[data-signature="true"] .tf7-nav-links .nav-item:hover,
+  #tf7Home[data-signature="true"] button.fchip.home-grade-btn:hover,
+  #tf7Home[data-signature="true"] .sig-footer-btn:hover,
+  #tf7Home[data-signature="true"] .footer-link:hover {
+    color: var(--rs-ink);
+  }
+
+  #tf7Home[data-signature="true"] #btnHomeThemeToggle.tf7-theme-toggle:hover,
+  #tf7Home[data-signature="true"] .sig-duel-jump:hover,
+  #tf7Home[data-signature="true"] #btnLineagePrev:hover,
+  #tf7Home[data-signature="true"] #btnLineageNext:hover,
+  #tf7Home[data-signature="true"] button.unit-pill:hover:not(.active),
+  #tf7Home[data-signature="true"] #homeGrid article.home-card:hover,
+  #tf7Home[data-signature="true"] button.sig-scholar-plate:hover {
+    border-color: var(--rs-seam-strong);
+  }
+
+  #tf7Home[data-signature="true"] .hero-ctas #btnHeroExplore.btn.primary:hover {
+    background-color: var(--rs-scrim-accent-hover);
+    border-color: var(--rs-scrim-accent-hover);
+  }
+
+  #tf7Home[data-signature="true"] .hero-ctas .sig-hero-secondary:hover {
+    background-color: rgba(7, 17, 15, 0.90);
+    border-color: var(--rs-scrim-ink);
+  }
+
+  #tf7Home[data-signature="true"] .sig-chapter-tab:hover:not(.active) {
+    color: var(--rs-scrim-ink);
+  }
+
+  #tf7Home[data-signature="true"] .sig-chapter-launch:hover {
+    opacity: 0.82;
+  }
+
+  #tf7Home[data-signature="true"] .sig-grade-bay:hover {
+    background-color: var(--rs-elevated);
+  }
+
+  #tf7Home[data-signature="true"] .sig-btn-brass:hover {
+    background-color: var(--rs-accent-hover);
+    border-color: var(--rs-accent-hover);
+  }
+
+  #tf7Home[data-signature="true"] .sig-disc-row:hover {
+    background-color: var(--rs-surface);
+  }
+
+  #tf7Home[data-signature="true"] .sig-disc-row:hover .sig-disc-arrow,
+  #tf7Home[data-signature="true"] button.sig-util-item:hover .sig-util-arrow {
+    transform: translateX(3px);
+    color: var(--rs-accent);
+  }
+
+  #tf7Home[data-signature="true"] button.sig-stage-plate:hover img {
+    transform: scale(1.026);
+  }
+
+  #tf7Home[data-signature="true"] button.sig-scholar-plate:hover .sig-scholar-media img {
+    transform: scale(1.03);
+  }
+
+  #tf7Home[data-signature="true"] #homeGrid .favsw.home-card-star:hover:not(.on) {
+    color: var(--rs-ink);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   10. Duyarlı Kırılımlar (1080px, 900px, 760px, 480px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1080px) {
+  #tf7Home[data-signature="true"] .tf7-nav-links .nav-item {
+    padding: 0 9px;
+    font-size: 0.85rem;
+  }
+
+  #tf7Home[data-signature="true"] .sig-disc-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  #tf7Home[data-signature="true"] .sig-grade-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #tf7Home[data-signature="true"] .sig-grade-bay {
+    padding: 16px 18px;
+  }
+
+  #tf7Home[data-signature="true"] .sig-grade-bay:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  #tf7Home[data-signature="true"] .sig-grade-bay:nth-child(n + 3) {
+    border-top: 1px solid var(--rs-seam);
+  }
+
+  #tf7Home[data-signature="true"] #homeGrid.rack-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  #tf7Home[data-signature="true"] .rs-hero-scrim {
+    background-image: linear-gradient(
+      0deg,
+      rgba(7, 17, 15, 0.92) 0%,
+      rgba(7, 17, 15, 0.78) 48%,
+      rgba(7, 17, 15, 0.24) 80%,
+      rgba(7, 17, 15, 0.10) 100%
+    );
+  }
+
+  #tf7Home[data-signature="true"] #tf7HeroInner.tf7-hero-inner {
+    align-items: flex-end;
+    padding-top: 160px;
+    padding-bottom: 32px;
+  }
+
+  #tf7Home[data-signature="true"] .sig-chapter-attr {
+    display: none;
+  }
+
+  #tf7Home[data-signature="true"] .sig-diptych {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #tf7Home[data-signature="true"] button.sig-stage-plate.is-museum {
+    aspect-ratio: 16 / 10;
+    height: auto;
+    min-height: 0;
+  }
+
+  #tf7Home[data-signature="true"] .sig-utility-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #tf7Home[data-signature="true"] button.sig-util-item,
+  #tf7Home[data-signature="true"] button.sig-util-item + button.sig-util-item {
+    padding: 16px 0;
+    border-left: 0;
+  }
+
+  #tf7Home[data-signature="true"] button.sig-util-item + button.sig-util-item {
+    border-top: 1px solid var(--rs-seam);
+  }
+
+  #tf7Home[data-signature="true"] #homeGrid[data-view="grid"] article.home-card.is-featured {
+    grid-column: span 2;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  #tf7Home[data-signature="true"] #tf7Nav.tf7-nav {
+    height: auto;
+  }
+
+  #tf7Home[data-signature="true"] .tf7-nav-inner {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-top: 10px;
+  }
+
+  #tf7Home[data-signature="true"] .tf7-nav-links {
+    order: 3;
+    width: 100%;
+    height: 44px;
+    margin-top: 10px;
+    border-top: 1px solid var(--rs-seam);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  #tf7Home[data-signature="true"] .tf7-nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  #tf7Home[data-signature="true"] .tf7-nav-links .nav-item:first-child {
+    padding-left: 0;
+  }
+
+  #tf7Home[data-signature="true"] .tf7-nav-links .nav-item:first-child.active::after {
+    left: 0;
+  }
+
+  #tf7Home[data-signature="true"] .sig-hero-media {
+    inset: 0;
+  }
+
+  #tf7Home[data-signature="true"] .sig-chapter-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-block: 6px 10px;
+  }
+
+  #tf7Home[data-signature="true"] .sig-chapter-tabs {
+    width: 100%;
+    min-height: 42px;
+    overflow-x: auto;
+  }
+
+  #tf7Home[data-signature="true"] .sig-disc-text {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  #tf7Home[data-signature="true"] .sig-disc-summary {
+    text-align: left;
+    white-space: normal;
+  }
+
+  #tf7Home[data-signature="true"] .tf7-toolbar-shell {
+    position: static;
+  }
+
+  #tf7Home[data-signature="true"] .toolbar-bar {
+    padding-top: 12px;
+    gap: 10px;
+  }
+
+  #tf7Home[data-signature="true"] .search-wrap {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  #tf7Home[data-signature="true"] .fchips {
+    width: 100%;
+  }
+
+  #tf7Home[data-signature="true"] button.fchip.home-grade-btn {
+    min-height: 44px;
+  }
+
+  #tf7Home[data-signature="true"] .sig-sec-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  #tf7Home[data-signature="true"] #homeGrid.rack-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #tf7Home[data-signature="true"] #homeGrid[data-view="grid"] article.home-card.is-featured {
+    grid-column: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #tf7Home[data-signature="true"] #homeGrid[data-view="grid"] article.home-card.is-featured .unit-screen {
+    aspect-ratio: 16 / 10;
+    height: auto;
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--rs-seam);
+  }
+
+  #tf7Home[data-signature="true"] #homeGrid[data-view="list"] article.home-card {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+
+  #tf7Home[data-signature="true"] #homeGrid[data-view="list"] .unit-foot {
+    grid-column: 2;
+    padding-top: 0;
+    justify-content: flex-start;
+  }
+
+  #tf7Home[data-signature="true"] #homeGrid[data-view="list"] .unit-foot .tag {
+    display: none;
+  }
+
+  #tf7Home[data-signature="true"] #btnLineagePrev,
+  #tf7Home[data-signature="true"] #btnLineageNext,
+  #tf7Home[data-signature="true"] .sig-duel-jump {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  #tf7Home[data-signature="true"] #homeGrid .favsw.home-card-star {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  #tf7Home[data-signature="true"] .sig-grade-bay {
+    padding: 14px 12px;
+  }
+
+  #tf7Home[data-signature="true"] .sig-grade-bay:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  #tf7Home[data-signature="true"] .sig-lineage-track {
+    grid-auto-columns: 86vw;
+  }
+
+  #tf7Home[data-signature="true"] button.sig-scholar-plate {
+    grid-template-columns: minmax(0, 1fr) 118px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tf7Home[data-signature="true"] * {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+}

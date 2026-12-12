@@ -3,7 +3,7 @@
  * FİZ.11.3.1, FİZ.11.3.3, FİZ.11.3.6, FİZ.11.3.7, FİZ.11.3.8, FİZ.11.3.10
  */
 import { clamp, deg2rad, rad2deg, fmt, solveSnell, solveOptics } from '../../core/math.js';
-import { PALETTE } from '../../core/canvas2d.js';
+import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { addBench, addInstrumentDisplay, addOpticalLantern, addOpticalPost,
   orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
 
@@ -425,12 +425,12 @@ const PRISM_SYSTEM_SIM = {
   probe: {
     question: 'Beyaz ışık cam prizmadan geçerken mor ışığın kırmızı ışığa göre daha fazla sapmasının temel nedeni nedir?',
     options: [
-      'Mor ışık prizmaya daha büyük bir gelme açısıyla ulaşır.',
       'Camın kırılma indisi kısa dalga boylu mor ışık için kırmızı ışıktan daha büyüktür.',
       'Kırmızı ışık prizma içinde hiç kırılmaz.',
-      'Mor ışığın havadaki hızı kırmızı ışıktan çok daha küçüktür.'
+      'Mor ışığın havadaki hızı kırmızı ışıktan çok daha küçüktür.',
+      'Mor ışık prizmaya daha büyük bir gelme açısıyla ulaşır.'
     ],
-    correct: 1,
+    correct: 0,
     explanation: 'Cam ortamında kısa dalga boylu mor ışık daha yavaş ilerler; yani kırılma indisi kırmızı ışıktan büyüktür. Bu nedenle mor ışık her iki yüzeyde daha fazla bükülerek en büyük sapma açısını yapar.'
   },
   init(st) {
@@ -778,8 +778,9 @@ const PRISM_SYSTEM_SIM = {
       const vioRes = dispersionRayDeviation(st.material, 405, theta1, apex);
       const spread = (!redRes.tir && !vioRes.tir) ? (vioRes.devDeg - redRes.devDeg) : NaN;
       const mat = DISPERSION_MATERIALS[st.material] || DISPERSION_MATERIALS.flint;
-      const yMin = redRes.devDeg != null ? Math.max(0, Math.floor(redRes.devDeg - 6)) : 0;
-      const yMax = vioRes.devDeg != null ? Math.ceil(vioRes.devDeg + 6) : 90;
+      const validDevs = [redRes.devDeg, yelRes.devDeg, vioRes.devDeg].filter((v) => v != null && Number.isFinite(v));
+      const yMin = validDevs.length ? Math.max(0, Math.floor(Math.min(...validDevs) - 6)) : 0;
+      const yMax = vioRes.devDeg != null ? Math.ceil(Math.max(...validDevs) + 6) : Math.max(90, ...validDevs.map((v) => Math.ceil(v + 6)));
 
       return {
         metrics: [
@@ -817,6 +818,8 @@ const PRISM_SYSTEM_SIM = {
 
     const result = tracePrisms(st);
     const exit = result.exitAngle == null ? '—' : fmt(result.exitAngle, 1);
+    const critDeg = (nVal) => Math.asin(clamp(1 / Math.max(1.001, nVal), 0, 1)) * (180 / Math.PI);
+    const nNow = Number(st.n ?? 1.5);
     return {
       metrics: [
         { label: 'Girilen prizma sayısı', value: result.visited, unit: 'adet' },
@@ -824,7 +827,23 @@ const PRISM_SYSTEM_SIM = {
         { label: 'Son çıkış yönü', value: exit, unit: '°' }
       ],
       headers: ['Düzen', 'Giriş yönü (°)', 'n', 'Prizma sayısı', 'Tam yansıma', 'Çıkış yönü (°)'],
-      row: [st.layout === 'single' ? 'Tek' : st.layout === 'aligned' ? 'Aynı yönlü' : 'Ters yönlü', st.angle, st.n, result.visited, result.reflections, exit]
+      row: [st.layout === 'single' ? 'Tek' : st.layout === 'aligned' ? 'Aynı yönlü' : 'Ters yönlü', st.angle, st.n, result.visited, result.reflections, exit],
+      plot: {
+        title: 'Tam Yansıma Sınır Açısı (θ_s) – Kırılma İndisi (n)',
+        xLabel: 'Kırılma İndisi n',
+        yLabel: 'Sınır Açısı θ_s (°)',
+        xMin: 1.1,
+        xMax: 2.0,
+        yMin: 25,
+        yMax: 70,
+        color: PALETTE.cyan,
+        primaryLabel: 'Sınır açısı θ_s = arcsin(1/n)',
+        secondaryLabel: '45° dik prizma yüzeyi',
+        secondaryColor: PALETTE.amber,
+        curveFn: critDeg,
+        secondaryFn: () => 45,
+        point: { x: clamp(nNow, 1.1, 2.0), y: critDeg(nNow) }
+      }
     };
   }
 };
@@ -1572,7 +1591,18 @@ export const GRADE11_EXTRA_B = [
       lab.queueLabel(`Üst ortam (n = ${fmt(st.nObs, 2)})`, 2.9, 2.05, { color: c.textMuted });
       lab.queueLabel(`${med.name} (n = ${fmt(med.n, 2)})`, -3.6, 0.30, { color: c.text });
       lab.queueLabel(sameDepth ? 'Aynı derinlik' : `Gerçek ${fmt(st.hReal, 2)} m`, 3.68, -st.hReal, { color: realColor });
-      if (!sameDepth) lab.queueLabel(`Görünür ${fmt(hApp, 2)} m`, -3.6, -hApp, { color: imageColor });
+      if (!sameDepth) lab.queueLabel(`Görünür ${fmt(hApp, 2)} m`, lab.width < 520 ? -2.0 : -3.6, -hApp, { color: imageColor });
+
+      lab.registerHandle(
+        'real_depth',
+        0,
+        -st.hReal,
+        (_wx, wy) => {
+          st.hReal = clamp(Math.round((-wy) * 5) / 5, 1.0, 3.6);
+          st.syncUI?.();
+        },
+        { radius: 18, color: PALETTE.amber, hint: 'Gerçek derinlik' }
+      );
     },
     measure(st) {
       const med = DEPTH_MEDIA[st.medium] || DEPTH_MEDIA.water;
@@ -1643,12 +1673,12 @@ export const GRADE11_EXTRA_B = [
     probe: {
       question: 'Bir fiber optik kabloda lazer ışınının çekirdek içinde tam iç yansımayla ilerleyebilmesi için hangi koşul mutlaka sağlanmalıdır?',
       options: [
-        'n_çekirdek < n_kabuk ve duvar gelme açısı θ < θ_c',
-        'n_çekirdek > n_kabuk ve duvar gelme açısı θ > θ_c',
         'n_çekirdek = n_kabuk',
-        'Işın duvara tam dik (θ = 0°) gelmelidir'
+        'Işın duvara tam dik (θ = 0°) gelmelidir',
+        'n_çekirdek < n_kabuk ve duvar gelme açısı θ < θ_c',
+        'n_çekirdek > n_kabuk ve duvar gelme açısı θ > θ_c'
       ],
-      correct: 1,
+      correct: 3,
       explanation: 'Tam yansıma yalnızca ışın daha yoğun ortamdan daha az yoğun ortama geçerken ve gelme açısı sınır açısından büyük olduğunda gerçekleşir.'
     },
     init(st) {
@@ -1885,7 +1915,7 @@ export const GRADE11_EXTRA_B = [
           { label: 'Tam Yansıma Koşulu', value: !reachesWall ? 'Sınırla temas yok' :
             !valid ? 'n₁ > n₂ olmalı' : wall.isTIR ? 'Sağlandı' : 'Duvar açısı sınırı aşmadı', unit: '' }
         ],
-        headers: ['n₁', 'n₂', 'α_giriş (°)', 'θ_duvar (°)', 'θ_s (°)', 'İletim'],
+        headers: ['n₁', 'n₂', 'α_giriş (°)', 'θ_duvar (°)', 'θₛ (°)', 'İletim'],
         row: [fmt(st.nCore, 2), fmt(st.nClad, 2), fmt(st.alphaIn, 0), reachesWall ? fmt(incidence, 1) : '—', valid ? fmt(critDeg, 1) : '—', status],
         plot: {
           title: 'Sınır Açısı – Çekirdek İndisi',
@@ -1952,6 +1982,9 @@ export const GRADE11_EXTRA_B = [
       const pulses = Array.from({ length: 4 }, () => new THREE.Mesh(pulseGeo, vp.track(new THREE.MeshBasicMaterial({ color: 0xeafeff }))));
       root.add(incoming, ...beams, ...pulses);
       const readout = addInstrumentDisplay(vp, root, [0.68, 2.47, 0.1], 2.54, 0.69);
+      const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      scene.add(_simPtLight);
       return { axis, radius, receiverMaterial, source, sourceStand, sourcePlate, material, incoming, beams, pulses, readout };
     },
     update3D(vp, ctx, st) {
@@ -2013,7 +2046,7 @@ export const GRADE11_EXTRA_B = [
       ctx.readout.paint(`${status}|${st.alphaIn}|${st.nCore}|${st.nClad}`, g => {
         g.font = '700 37px system-ui';
         g.fillStyle = noTir ? '#fca5a5' : reachesEnd ? '#a9f3d9' : '#ffb4a7';
-        g.fillText(noTir ? 'Uyarı: n₁ ≤ n₂ (Tam yansıma yok)' : status, 20, 58);
+        drawRichCtxText(g, noTir ? 'Uyarı: n₁ ≤ n₂ (Tam yansıma yok)' : status, 20, 58);
         g.font = '640 31px system-ui';
         g.fillStyle = '#d3ebf5';
         g.fillText('Giriş: ' + st.alphaIn + '°   ·   ' + (reachesEnd ? 'Alıcı etkin' : 'Alıcıda sinyal yok'), 20, 115);
@@ -2036,13 +2069,13 @@ export const GRADE11_EXTRA_B = [
     title: 'Merceklerde Görüntü ve Büyüteç',
     skill: 'Geometrik Optik Modelleme',
     outcome: 'İnce ve kalın kenarlı merceklerde gerçek ters ve sanal düz (büyüteç) görüntü oluşumunu 3 asal ışınla analiz eder.',
-    context: 'Büyüteç (d_o < f), projeksiyon cihazı (f < d_o < 2f) ve miyop gözlüğü (kalın kenarlı mercek) görüntü oluşumu.',
+    context: 'Büyüteç (dₒ < f), projeksiyon cihazı (f < dₒ < 2f) ve miyop gözlüğü (kalın kenarlı mercek) görüntü oluşumu.',
     steps: [
-      'İnce kenarlı mercekte cismi odak ile mercek arasına (d_o < f) getirerek büyüteç modunda düz, sanal ve büyütülmüş görüntüyü gözlemle.',
-      'Cismi odağın dışına (d_o > f) sürükleyerek merceğin diğer tarafında gerçek ve ters görüntü oluşumunu incele.',
+      'İnce kenarlı mercekte cismi odak ile mercek arasına (dₒ < f) getirerek büyüteç modunda düz, sanal ve büyütülmüş görüntüyü gözlemle.',
+      'Cismi odağın dışına (dₒ > f) sürükleyerek merceğin diğer tarafında gerçek ve ters görüntü oluşumunu incele.',
       'Mercek türünü "Kalın Kenarlı" yaparak cismin her konumda daima odak-mercek arasında düz, sanal ve küçük görüntü oluşturduğunu doğrula.'
     ],
-    misconception: 'İnce kenarlı merceğin her zaman büyütülmüş ve düz görüntü oluşturduğu sanılır. Oysa düz ve büyütülmüş büyüteç görüntüsü yalnızca cisim odak uzaklığı içindeyken (d_o < f) oluşur.',
+    misconception: 'İnce kenarlı merceğin her zaman büyütülmüş ve düz görüntü oluşturduğu sanılır. Oysa düz ve büyütülmüş büyüteç görüntüsü yalnızca cisim odak uzaklığı içindeyken (dₒ < f) oluşur.',
     boundary: 'İnce mercek yaklaşımı geçerlidir; mercek kalınlığı ihmal edilir ve asal eksene yakın ışınlar tek odakta toplanır.',
     legend: [
       { color: PALETTE.amber, label: 'Cisim' },
@@ -2072,10 +2105,10 @@ export const GRADE11_EXTRA_B = [
     probe: {
       question: 'Odak uzaklığı f = 15 cm olan ince kenarlı bir merceği büyüteç olarak kullanmak için cisim merceğe hangi mesafede tutulmalıdır?',
       options: [
-        'd_o > 30 cm',
-        'd_o = 30 cm',
-        '15 cm < d_o < 30 cm',
-        'd_o < 15 cm'
+        'dₒ > 30 cm',
+        'dₒ = 30 cm',
+        '15 cm < dₒ < 30 cm',
+        'dₒ < 15 cm'
       ],
       correct: 3,
       explanation: 'İnce kenarlı mercekte düz, sanal ve büyütülmüş (büyüteç) görüntü yalnızca cisim odak ile mercek arasındayken (15 cm\'den yakında) elde edilir.'
@@ -2211,11 +2244,11 @@ export const GRADE11_EXTRA_B = [
           { label: 'Görüntü Boyu', value: sol.atFocus ? '—' : fmt(Math.abs(sol.hImg), 2), unit: sol.atFocus ? '' : 'm' },
           { label: 'Görüntü Türü', value: imgType, unit: '' }
         ],
-        headers: ['Mercek', 'f (m)', 'd_o (m)', 'd_i (m)', 'M (×)'],
+        headers: ['Mercek', 'f (m)', 'dₒ (m)', 'dᵢ (m)', 'M (×)'],
         row: [isConvex ? 'İnce' : 'Kalın', fmt(f, 2), fmt(st.dObj, 2), sol.atFocus ? '∞' : fmt(sol.dImg, 2), sol.atFocus ? '—' : fmt(sol.magnification, 2)],
         plot: {
           title: 'Büyütme – Cisim Uzaklığı',
-          xLabel: 'd_o (m)',
+          xLabel: 'dₒ (m)',
           yLabel: 'Bağıl büyütme',
           xMin: 0.6,
           xMax: 5.2,

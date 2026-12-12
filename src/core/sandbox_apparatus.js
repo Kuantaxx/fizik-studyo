@@ -242,7 +242,7 @@ export function getSandbox2DPalette() {
         : 'rgba(148, 163, 184, 0.125)',
     gridDot: light ? 'rgba(15, 76, 72, 0.18)' : 'rgba(148, 163, 184, 0.22)',
     text: t.text || (light ? '#0f1f23' : '#f3f6fa'),
-    textMuted: t.muted || (light ? '#4c6268' : '#97a8be'),
+    textMuted: t.muted || (light ? '#24383d' : '#b6c5d8'),
     pillBg: light ? '#ffffff' : '#0d1726',
     pillBorder: light ? '#bfd0cc' : 'rgba(148, 163, 184, 0.36)',
     pillText: light ? '#0f1f23' : '#f1f5f9',
@@ -1080,6 +1080,9 @@ export const CIRCUIT_INSTRUMENTS = {
   ldr: ['Fotodirenç', 25, 26],
   switch: ['Anahtar', 25, 26],
   bulb: ['Ampul', 25, 27],
+  led: ['LED diyot', 25, 26],
+  fuse: ['Sigorta', 25, 24],
+  capacitor: ['Kondansatör', 25, 26],
   ammeter: ['Ampermetre', 27, 34],
   voltmeter: ['Voltmetre', 27, 34],
 };
@@ -1139,6 +1142,9 @@ function valueFor(comp, readout, resistance) {
   if (comp.type === 'voltmeter') return readout.invalid ? '—' : `${(Math.abs(readout.dv) < 0.005 ? 0 : readout.dv).toFixed(2)} V`;
   if (comp.type === 'switch') return comp.closed ? 'Kapalı' : 'Açık';
   if (comp.type === 'bulb') return readout.invalid ? '—' : `${readout.power.toFixed(2)} W`;
+  if (comp.type === 'led') return readout.invalid ? '—' : (readout.i > 0.001 ? `${(readout.i * 1000).toFixed(0)} mA` : 'Kesim');
+  if (comp.type === 'fuse') return comp.blown ? 'Attı!' : `${(comp.rating ?? 1).toFixed(1)} A`;
+  if (comp.type === 'capacitor') return `${(comp.vc ?? 0).toFixed(1)} V`;
   return `${resistance < 10 ? resistance.toFixed(1) : Math.round(resistance)} Ω`;
 }
 
@@ -1376,7 +1382,7 @@ export function drawCircuitInstrument(ctx, comp, readout, resistance, selected, 
       disc.addColorStop(1, '#450a0a');
       disk(ctx, 0, 0, 10.6, disc, '#fecaca', 0.65);
       print(ctx, 'NTC', 0, 0.4, '#fff7ed', 6.4, 'center', FONT_MONO, 750);
-    } else {
+    } else if (comp.type === 'ldr') {
       const lFrac = clamp((comp.light ?? 50) / 100, 0, 1);
       if (lFrac > 0.2) {
         const lg = ctx.createRadialGradient(0, 0, 2, 0, 0, 16.5);
@@ -1393,6 +1399,50 @@ export function drawCircuitInstrument(ctx, comp, readout, resistance, selected, 
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       stroke(ctx, '#7f1d1d', 1.45, [[-6.2, -4.5], [-6.2, 4], [-3.1, 4], [-3.1, -4], [0, -4], [0, 4], [3.1, 4], [3.1, -4], [6.2, -4], [6.2, 4.5]]);
+    } else if (comp.type === 'led') {
+      const fwd = !readout.invalid ? clamp(readout.i / 0.03, 0, 1.4) : 0;
+      if (fwd > 0.03) {
+        const halo = ctx.createRadialGradient(0, -1, 1, 0, -1, 22 + fwd * 8);
+        halo.addColorStop(0, `rgba(52, 211, 153, ${Math.min(0.85, 0.35 + fwd * 0.4).toFixed(3)})`);
+        halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        disk(ctx, 0, -1, 22 + fwd * 8, halo);
+      }
+      // Anode (+) left, Cathode (-) right flat notch
+      stroke(ctx, '#cbd5e1', 1.6, [[-17, 0], [-9, 0]]);
+      stroke(ctx, '#cbd5e1', 1.6, [[9, 0], [17, 0]]);
+      const dome = ctx.createRadialGradient(-3, -4, 1, 0, -1, 11);
+      dome.addColorStop(0, fwd > 0.03 ? '#ecfdf5' : '#94a3b8');
+      dome.addColorStop(0.55, fwd > 0.03 ? '#10b981' : '#334155');
+      dome.addColorStop(1, fwd > 0.03 ? '#065f46' : '#0f172a');
+      disk(ctx, 0, -1, 10.2, dome, fwd > 0.03 ? '#6ee7b7' : '#94a3b8', 1.15);
+      stroke(ctx, '#e2e8f0', 2.0, [[8.5, -6.5], [8.5, 4.5]]);
+      print(ctx, '+', -13.5, -8.5, '#f87171', 8.5, 'center', FONT_MONO, 700);
+      print(ctx, '−', 13.5, -8.5, '#94a3b8', 8.5, 'center', FONT_MONO, 700);
+    } else if (comp.type === 'fuse') {
+      stroke(ctx, '#cbd5e1', 1.8, [[-18, 0], [-12, 0]]);
+      stroke(ctx, '#cbd5e1', 1.8, [[12, 0], [18, 0]]);
+      const cap = linear(ctx, 0, -6, 0, 6, [[0, '#fef3c7'], [0.5, '#d97706'], [1, '#78350f']]);
+      plate(ctx, -14, -5.5, 5, 11, 1.5, cap, '#451a03', 0.6);
+      plate(ctx, 9, -5.5, 5, 11, 1.5, cap, '#451a03', 0.6);
+      plate(ctx, -9, -4.8, 18, 9.6, 2, comp.blown ? 'rgba(239, 68, 68, 0.22)' : 'rgba(224, 242, 254, 0.25)', '#cbd5e1', 0.9);
+      if (comp.blown) {
+        stroke(ctx, '#ef4444', 1.4, [[-8, 0], [-3, -2]]);
+        stroke(ctx, '#ef4444', 1.4, [[3, 2], [8, 0]]);
+        disk(ctx, 0, 0, 2.2, 'rgba(15, 23, 42, 0.85)');
+      } else {
+        stroke(ctx, '#fde68a', 1.5, [[-8.5, 0], [-3, -1.8], [3, 1.8], [8.5, 0]]);
+      }
+    } else if (comp.type === 'capacitor') {
+      stroke(ctx, '#cbd5e1', 1.9, [[-18, 0], [-4.5, 0]]);
+      stroke(ctx, '#cbd5e1', 1.9, [[4.5, 0], [18, 0]]);
+      const col = linear(ctx, -5, -10, 5, 10, [[0, '#93c5fd'], [0.5, '#3b82f6'], [1, '#1d4ed8']]);
+      plate(ctx, -5.5, -10, 3.2, 20, 1, col, '#dbeafe', 0.7);
+      plate(ctx, 2.3, -10, 3.2, 20, 1, col, '#dbeafe', 0.7);
+      const chg = clamp(Math.abs(comp.vc ?? 0) / 12, 0, 1);
+      if (chg > 0.05) {
+        plate(ctx, -1.6, -8, 3.2, 16, 1, `rgba(56, 189, 248, ${(chg * 0.55).toFixed(3)})`);
+      }
+      print(ctx, `${Math.round(comp.capacitance ?? 220)}µF`, 0, -14.5, '#cbd5e1', 7.5, 'center', FONT_MONO, 700);
     }
   }
   ctx.restore();
@@ -1690,6 +1740,19 @@ export function drawOpticalMount(ctx, type, half, selected) {
     ctx.restore();
     return true;
   }
+  if (type === 'object') {
+    const h = Math.max(24, half || 55);
+    ctx.save();
+    // Pedestal base
+    plate(ctx, -12, h * 0.5 - 4, 24, 6, 2.5, '#334155', edge, 1.1);
+    // Crisp luminous object arrow pointing up
+    drawVectorArrow(ctx, 0, h * 0.5 - 4, 0, -h * 0.5, selected ? '#fde047' : '#38bdf8', {
+      dark: true, width: 3.2, headLen: 12, halo: true, tailDot: false,
+    });
+    print(ctx, 'Cisim', 0, h * 0.5 + 12, selected ? '#fde047' : '#bae6fd', 9.5, 'center', FONT_SANS, 700);
+    ctx.restore();
+    return true;
+  }
   return false;
 }
 
@@ -1846,13 +1909,14 @@ export function drawFieldApparatus(ctx, item, selected, pal = null) {
   ctx.restore();
 }
 
-export function drawMechanicalBlock(ctx, x, y, size, color, selected, pal = null) {
+export function drawMechanicalBlock(ctx, x, y, size, color, selected, pal = null, angle = 0) {
   const themePal = pal || getSandbox2DPalette();
   const dark = !themePal.light;
   const half = size * 0.5;
   const radius = clamp(size * 0.16, 5, 10);
   ctx.save();
   ctx.translate(x, y);
+  if (angle) ctx.rotate(angle);
 
   // Tactile cast shadow (matches LabCanvas2D.drawBlock)
   plate(ctx, -half + 1.5, -half + 4.2, size, size, radius, dark ? 'rgba(2, 6, 23, 0.45)' : 'rgba(15, 23, 42, 0.20)');
@@ -2549,6 +2613,57 @@ const PREVIEW_DARK_PAL = {
   groundLine: '#64748b',
 };
 
+export function drawPulleySystem(ctx, pulley, blockA, blockB, selected = false, pal = null) {
+  const themePal = pal || getSandbox2DPalette();
+  const isDark = !themePal.light;
+  const r = pulley.radius || 18;
+  ctx.save();
+  // Ropes first behind pulley wheel
+  ctx.lineCap = 'round';
+  const drawRope = (blk, sideSign) => {
+    if (!blk) return;
+    const tangentX = pulley.x + sideSign * r;
+    const tangentY = pulley.y;
+    stroke(ctx, 'rgba(15, 23, 42, 0.25)', 4, [[tangentX + 1, tangentY + 2], [blk.x + 1, blk.y - blk.size * 0.5 + 2]]);
+    stroke(ctx, isDark ? '#e2e8f0' : '#475569', 2.2, [[tangentX, tangentY], [blk.x, blk.y - blk.size * 0.5]]);
+  };
+  if (blockA && blockB) {
+    const leftA = blockA.x <= blockB.x;
+    drawRope(blockA, leftA ? -1 : 1);
+    drawRope(blockB, leftA ? 1 : -1);
+  } else if (blockA) {
+    stroke(ctx, isDark ? '#e2e8f0' : '#475569', 2.2, [[pulley.x, pulley.y], [blockA.x, blockA.y]]);
+  }
+  // Mounting bracket
+  plate(ctx, pulley.x - 5, pulley.y - r - 10, 10, 14, 2, '#64748b', '#cbd5e1', 0.9);
+  disk(ctx, pulley.x, pulley.y - r - 6, 2.2, '#e2e8f0');
+  if (selected) disk(ctx, pulley.x, pulley.y, r + 6, 'rgba(251, 191, 36, 0.32)', '#fbbf24', 1.6);
+  const rim = linear(ctx, pulley.x - r, pulley.y - r, pulley.x + r, pulley.y + r, [[0, '#e2e8f0'], [0.5, '#64748b'], [1, '#1e293b']]);
+  disk(ctx, pulley.x, pulley.y, r, rim, selected ? '#fbbf24' : '#94a3b8', 1.4);
+  disk(ctx, pulley.x, pulley.y, r * 0.72, isDark ? '#1e293b' : '#334155', '#94a3b8', 0.8);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 4;
+    stroke(ctx, '#94a3b8', 1.3, [
+      [pulley.x + Math.cos(a) * r * 0.66, pulley.y + Math.sin(a) * r * 0.66],
+      [pulley.x - Math.cos(a) * r * 0.66, pulley.y - Math.sin(a) * r * 0.66],
+    ]);
+  }
+  disk(ctx, pulley.x, pulley.y, 4.2, '#f59e0b', '#0f172a', 0.8);
+  ctx.restore();
+}
+
+export function drawWaveShallowZone(ctx, zone, selected = false) {
+  ctx.save();
+  const grad = linear(ctx, zone.x, zone.y, zone.x + zone.w, zone.y + zone.h, [
+    [0, 'rgba(45, 212, 191, 0.24)'],
+    [0.5, 'rgba(20, 184, 166, 0.16)'],
+    [1, 'rgba(13, 148, 136, 0.24)'],
+  ]);
+  plate(ctx, zone.x, zone.y, zone.w, zone.h, 6, grad, selected ? '#fbbf24' : 'rgba(94, 234, 212, 0.7)', selected ? 2.1 : 1.25);
+  print(ctx, `Sığ (n=${(zone.n ?? 1.45).toFixed(2)})`, zone.x + zone.w * 0.5, zone.y + 13, '#ccfbf1', 9.5, 'center', FONT_MONO, 700);
+  ctx.restore();
+}
+
 export function drawLabToolPreview(ctx, bench, type) {
   if (!ctx) return;
   ctx.save();
@@ -2557,7 +2672,7 @@ export function drawLabToolPreview(ctx, bench, type) {
     ctx.scale(0.88, 0.88);
     drawCircuitInstrument(
       ctx,
-      { type, x: 0, y: 0, voltage: 12, current: 0.3, closed: false, temp: 25, light: 60 },
+      { type, x: 0, y: 0, voltage: 12, current: 0.3, closed: false, temp: 25, light: 60, rating: 1.0, capacitance: 220, vc: 6.4 },
       { i: 0.6, dv: 12, power: 2.2 },
       20,
       false,
@@ -2582,9 +2697,13 @@ export function drawLabToolPreview(ctx, bench, type) {
     drawSpring(ctx, -34, 0, 34, 0, false, PREVIEW_DARK_PAL);
   } else if (type === 'force') {
     drawVectorArrow(ctx, -32, 0, 32, 0, '#f43f5e', { dark: true, width: 4, headLen: 14 });
-  } else if (type === 'actuator') {
+  } else if (type === 'pulley' || type === 'pendulum') {
+    drawPulleySystem(ctx, { x: 0, y: -6, radius: 14 }, { x: type === 'pendulum' ? 14 : -14, y: 24, size: 14 }, type === 'pendulum' ? null : { x: 14, y: 24, size: 14 }, false, PREVIEW_DARK_PAL);
+  } else if (type === 'shallow') {
+    drawWaveShallowZone(ctx, { x: -34, y: -20, w: 68, h: 40, n: 1.45 }, false);
+  } else if (type === 'actuator' || type === 'doppler') {
     ctx.scale(1.45, 1.45);
-    drawWaveActuator(ctx, 0, 0, false, 'S', 0.25);
+    drawWaveActuator(ctx, 0, 0, false, type === 'doppler' ? 'D' : 'S', 0.25);
   } else if (type === 'barrier') {
     for (const [start, end] of [[-29, -15], [-7, 7], [15, 29]]) {
       plate(ctx, -5.5, start, 11, end - start, 2.5, linear(ctx, -5.5, 0, 5.5, 0, [[0, '#e2e8f0'], [0.5, '#64748b'], [1, '#1e293b']]), '#cbd5e1', 0.9);

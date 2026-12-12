@@ -4,14 +4,15 @@
  */
 import { clamp, deg2rad, rad2deg, fmt, solveSnell, solveOptics } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { addContactAO, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
 
 function imageDistancePlot(f, dObj, opt, color) {
   const point = opt.atFocus ? null : { x: dObj, y: opt.dImg };
   const gap = point ? Math.min(0.05, Math.abs(dObj - f) / 2) : 0.05;
   return {
     title: 'Görüntü – Cisim Uzaklığı',
-    xLabel: 'd_o (m)',
-    yLabel: 'd_i (m)',
+    xLabel: 'dₒ (m)',
+    yLabel: 'dᵢ (m)',
     xMin: 0.5,
     xMax: 7,
     yMin: Math.min(-8, Math.floor((point?.y ?? 0) * 1.1)),
@@ -534,10 +535,10 @@ export const GRADE11_OPTICS = [
       { screen: 'periscope', label: 'Yüksek Periskop (3.4 m)', values: { mirrorTilt: 45, tubeHeight: 3.4 } }
     ],
     probe: {
-      question: 'Düzlem aynaya 2.5 m uzaklıkta duran bir kişi aynaya 0.8 m yaklaşırsa, kendisi ile sanal görüntüsü arasındaki uzaklık kaç metre olur?',
-      options: ['1.7 m', '2.5 m', '3.4 m', '5.0 m'],
+      question: 'Düzlem aynaya 2,5 m uzaklıkta duran bir kişi aynaya 0,8 m yaklaşırsa, kendisi ile sanal görüntüsü arasındaki uzaklık kaç metre olur?',
+      options: ['1,7 m', '2,5 m', '3,4 m', '5,0 m'],
       correct: 2,
-      explanation: 'Kişinin aynaya olan yeni uzaklığı 1.7 m olur. Görüntü de ayna arkasında 1.7 m uzakta olacağından aralarındaki toplam mesafe 3.4 m\'dir.'
+      explanation: 'Kişinin aynaya olan yeni uzaklığı 1,7 m olur. Görüntü de ayna arkasında 1,7 m uzakta olacağından aralarındaki toplam mesafe 3,4 m\'dir.'
     },
     init(st) {
       const rad = deg2rad(st.thetaI || 35);
@@ -891,11 +892,11 @@ export const GRADE11_OPTICS = [
           const incDeg = Math.round(rad2deg(incRad));
           if (incDeg >= 3) {
             if (dy <= 0) {
-              lab.drawAngleArc(0, yHit, 1.2, Math.PI - incRad, Math.PI, `θ_i = ${incDeg}°`, PALETTE.amber);
-              lab.drawAngleArc(0, yHit, 1.2, Math.PI, Math.PI + incRad, `θ_r = ${incDeg}°`, PALETTE.emerald);
+              lab.drawAngleArc(0, yHit, 1.2, Math.PI - incRad, Math.PI, `θᵢ = ${incDeg}°`, PALETTE.amber);
+              lab.drawAngleArc(0, yHit, 1.2, Math.PI, Math.PI + incRad, `θᵣ = ${incDeg}°`, PALETTE.emerald);
             } else {
-              lab.drawAngleArc(0, yHit, 1.2, Math.PI, Math.PI + incRad, `θ_i = ${incDeg}°`, PALETTE.amber);
-              lab.drawAngleArc(0, yHit, 1.2, Math.PI - incRad, Math.PI, `θ_r = ${incDeg}°`, PALETTE.emerald);
+              lab.drawAngleArc(0, yHit, 1.2, Math.PI, Math.PI + incRad, `θᵢ = ${incDeg}°`, PALETTE.amber);
+              lab.drawAngleArc(0, yHit, 1.2, Math.PI - incRad, Math.PI, `θᵣ = ${incDeg}°`, PALETTE.emerald);
             }
           }
         } else {
@@ -1017,12 +1018,12 @@ export const GRADE11_OPTICS = [
             { label: 'Normal Açısı', value: '90', unit: '°' },
             { label: 'Açı Durumu', value: 'Eşit Açılar', unit: '' }
           ],
-          headers: ['θ_i (°)', 'θ_r (°)', 'Durum'],
+          headers: ['θᵢ (°)', 'θᵣ (°)', 'Durum'],
           row: [fmt(thetaI, 0), fmt(thetaI, 0), 'Eşit Açılar'],
           plot: {
             title: 'Yansıma – Gelme Açısı',
-            xLabel: 'θ_i (°)',
-            yLabel: 'θ_r (°)',
+            xLabel: 'θᵢ (°)',
+            yLabel: 'θᵣ (°)',
             xMin: 0,
             xMax: 80,
             yMin: 0,
@@ -1040,12 +1041,12 @@ export const GRADE11_OPTICS = [
             { label: 'Cisim / Görüntü', value: `${fmt(hObj, 2)} / ${fmt(hObj, 2)}`, unit: 'm' },
             { label: 'Görüntü Niteliği', value: 'Sanal, Düz, 1×', unit: '' }
           ],
-          headers: ['d_o (m)', 'd_i (m)', 'h_o (m)', 'h_i (m)', 'Büyütme'],
+          headers: ['dₒ (m)', 'dᵢ (m)', 'hₒ (m)', 'hᵢ (m)', 'Büyütme'],
           row: [fmt(dObj, 2), fmt(dObj, 2), fmt(hObj, 2), fmt(hObj, 2), '1.00× (Aynı Boy)'],
           plot: {
             title: 'Görüntü – Cisim Uzaklığı',
-            xLabel: 'd_o (m)',
-            yLabel: 'd_i (m)',
+            xLabel: 'dₒ (m)',
+            yLabel: 'dᵢ (m)',
             xMin: 0.5,
             xMax: 5.0,
             yMin: 0.5,
@@ -1063,12 +1064,12 @@ export const GRADE11_OPTICS = [
             { label: 'Görüntü Uzaklığı', value: fmt(dObj, 2), unit: 'm' },
             { label: 'Görüntü Niteliği', value: 'Sanal, Düz, 1×', unit: '' }
           ],
-          headers: ['θ_i (°)', 'θ_r (°)', 'd_o (m)', 'd_i (m)', 'h_o (m)', 'h_i (m)'],
+          headers: ['θᵢ (°)', 'θᵣ (°)', 'dₒ (m)', 'dᵢ (m)', 'hₒ (m)', 'hᵢ (m)'],
           row: [fmt(thetaI, 0), fmt(thetaI, 0), fmt(dObj, 2), fmt(dObj, 2), fmt(hObj, 2), fmt(hObj, 2)],
           plot: {
             title: 'Yansıma – Gelme Açısı',
-            xLabel: 'θ_i (°)',
-            yLabel: 'θ_r (°)',
+            xLabel: 'θᵢ (°)',
+            yLabel: 'θᵣ (°)',
             xMin: 0,
             xMax: 80,
             yMin: 0,
@@ -1199,21 +1200,24 @@ export const GRADE11_OPTICS = [
     probe: {
       question: 'Odak uzaklığı belirli bir çukur aynanın önüne yerleştirilen cismin görüntüsünün SANAL ve DÜZ oluşması için cisim nereye konulmalıdır?',
       options: [
+        'Tam Merkez noktasına',
         'Merkez (M) dışına',
         'Odak ile Merkez arasına',
-        'Odak ile Tepe noktası arasına',
-        'Tam Merkez noktasına'
+        'Odak ile Tepe noktası arasına'
       ],
-      correct: 2,
+      correct: 3,
       explanation: 'Cisim odak ile tepe noktası arasındayken yansıyan ışınlar aynanın önünde kesişmez; ayna arkasındaki uzantıları kesişerek sanal, düz ve büyük görüntü oluşturur.'
     },
     init(st) {
       st.laserX = -5.6;
-      st.laserY = 1.4;
+      st.laserY = st.rayH ?? 1.4;
       st.laserAim = 0;
       st.pinT = -1.1;
       st.pinF = -3.3;
       st.pinM = -5.4;
+    },
+    onControlChange(st, id) {
+      if (id === 'rayH') st.laserY = st.rayH;
     },
     update() {},
     render2D(lab, st) {
@@ -1615,7 +1619,7 @@ export const GRADE11_OPTICS = [
           { label: 'Büyütme', value: opt.atFocus ? '—' : fmt(opt.magnification, 2), unit: opt.atFocus ? '' : '×' },
           { label: 'Görüntü Türü', value: kind, unit: '' }
         ],
-        headers: ['Ayna', 'f (m)', 'd_o (m)', 'd_i (m)', 'm', 'Özellik'],
+        headers: ['Ayna', 'f (m)', 'dₒ (m)', 'dᵢ (m)', 'm', 'Özellik'],
         row: [
           isConcave ? 'Çukur' : 'Tümsek',
           fmt(fEff, 1),
@@ -1632,29 +1636,76 @@ export const GRADE11_OPTICS = [
       if (!THREE) return {};
       vp.setCamera([0, 3.8, 8.6], [-0.8, 1.0, 0]);
       vp.makeStudioBench(11.4, 2.6, 0);
-      const rail = new THREE.Mesh(
-        vp.track(new THREE.BoxGeometry(10.8, 0.1, 0.44)),
-        vp.pbr ? vp.pbr('darkSteel') : vp.track(new THREE.MeshStandardMaterial({ color: 0x1e293b }))
-      );
-      rail.position.set(-0.5, 0.05, 0);
+      const root = new THREE.Group();
+      vp.simRoot.add(root);
+
+      const iron = pbrMat(vp, 'castIron');
+      const dark = pbrMat(vp, 'darkSteel');
+      const steel = pbrMat(vp, 'steel');
+      const brass = pbrMat(vp, 'brass');
+      const copper = pbrMat(vp, 'copper');
+      const addSolid = (geo, mat, x, y, z, parent = root, cast = true) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        m.castShadow = cast;
+        m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      };
+
+      // Optical rail bedplate, 3 leveling foot bridges, front ruler & end bumpers
+      addSolid(vp.track(new THREE.BoxGeometry(11.0, 0.055, 0.72)), iron, -0.5, 0.0275, 0);
+      addContactAO(vp, root, -0.5, 0.004, 0, 11.3, 0.98);
+      addSolid(vp.track(new THREE.BoxGeometry(10.8, 0.095, 0.44)), dark, -0.5, 0.085, 0);
+      for (const rz of [-0.17, 0.17]) {
+        addSolid(vp.track(new THREE.BoxGeometry(10.65, 0.02, 0.03)), steel, -0.5, 0.14, rz, root, false);
+      }
+      addSolid(vp.track(new THREE.BoxGeometry(10.6, 0.014, 0.13)), pbrMat(vp, 'ruler'), -0.5, 0.062, 0.28, root, false);
+      const footGeo = vp.track(new THREE.BoxGeometry(0.30, 0.04, 0.92));
+      const padGeo = vp.track(new THREE.CylinderGeometry(0.055, 0.065, 0.036, 12));
+      for (const fx of [-4.8, -0.5, 4.2]) {
+        addSolid(footGeo, dark, fx, 0.02, 0);
+        for (const fz of [-0.38, 0.38]) addSolid(padGeo, brass, fx, 0.048, fz, root, false);
+      }
+      for (const bx of [-5.88, 4.88]) {
+        addSolid(vp.track(new THREE.BoxGeometry(0.14, 0.22, 0.50)), iron, bx, 0.16, 0);
+      }
+
       const axis = new THREE.Mesh(
         vp.track(new THREE.CylinderGeometry(0.015, 0.015, 11, 8)),
         vp.track(new THREE.MeshBasicMaterial({ color: 0x64748b }))
       );
       axis.rotation.z = Math.PI / 2;
-      axis.position.y = 1.25;
-      const mPed = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.08, 0.12, 0.25, 16)), vp.pbr ? vp.pbr('brass') : axis.material);
-      mPed.position.set(0, 0.22, 0);
+      axis.position.set(-0.5, 1.25, 0);
+
+      // Bolted mirror saddle carriage, vertical post & brass gimbal cradle
+      addSolid(vp.track(new THREE.BoxGeometry(0.56, 0.08, 0.56)), iron, 0, 0.17, 0);
+      addContactAO(vp, root, 0, 0.134, 0, 0.72, 0.72);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.075, 0.11, 0.28, 16)), brass, 0, 0.30, 0);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.045, 0.055, 0.85, 14)), dark, 0, 0.78, 0);
+      const rimRing = addSolid(vp.track(new THREE.TorusGeometry(1.16, 0.042, 10, 48)), dark, 0, 1.25, 0);
+      rimRing.rotation.y = Math.PI / 2;
       const mirror = new THREE.Mesh(
         new THREE.BufferGeometry(),
         vp.track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.9, roughness: 0.12, side: THREE.DoubleSide }))
       );
       mirror.rotation.z = -Math.PI / 2;
       mirror.position.y = 1.25;
+      mirror.castShadow = true;
+      mirror.receiveShadow = true;
+
       const objBox = new THREE.Mesh(
         vp.track(new THREE.BoxGeometry(0.20, 1.0, 0.20)),
         vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 }))
       );
+      objBox.castShadow = true;
+      objBox.receiveShadow = true;
+      const objCarriage = new THREE.Group();
+      addSolid(vp.track(new THREE.BoxGeometry(0.42, 0.075, 0.50)), dark, 0, 0.17, 0, objCarriage);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.032, 0.038, 1.05, 12)), steel, 0, 0.72, 0, objCarriage);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.14, 0.14, 0.045, 16)), brass, 0, 1.24, 0, objCarriage);
+      addContactAO(vp, objCarriage, 0, 0.134, 0, 0.56, 0.62);
+
       const imgBox = new THREE.Mesh(
         vp.track(new THREE.BoxGeometry(0.20, 1.0, 0.20)),
         vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, transparent: true, opacity: 0.78 }))
@@ -1670,24 +1721,40 @@ export const GRADE11_OPTICS = [
         incident: vp.makeArrow3D(0xc96726, 0.022, { overlay: true }),
         reflected: vp.makeArrow3D(0xc96726, 0.022, { overlay: true })
       }));
-      // Grounded 4-beam collimator laser box on the left end of the optical rail
+
+      // Grounded 4-beam collimator laser box with cooling fins, power LED & brass nozzles
       const laserBox = new THREE.Group();
-      const lbFoot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.70, 0.14, 0.62)), vp.pbr ? vp.pbr('castIron') : rail.material);
-      lbFoot.position.set(-5.45, 0.17, 0);
-      const lbPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.065, 0.085, 0.85, 14)), vp.pbr ? vp.pbr('darkSteel') : rail.material);
-      lbPost.position.set(-5.45, 0.58, 0);
-      const lbBody = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.62, 1.55, 0.44)), vp.pbr ? vp.pbr('castIron') : rail.material);
-      lbBody.position.set(-5.45, 1.25, 0);
+      addSolid(vp.track(new THREE.BoxGeometry(0.76, 0.10, 0.68)), iron, -5.45, 0.18, 0, laserBox);
+      addContactAO(vp, laserBox, -5.45, 0.134, 0, 0.92, 0.84);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.068, 0.09, 0.85, 14)), dark, -5.45, 0.58, 0, laserBox);
+      addSolid(vp.track(new THREE.BoxGeometry(0.64, 1.56, 0.46)), iron, -5.45, 1.25, 0, laserBox);
+      addSolid(vp.track(new THREE.BoxGeometry(0.05, 1.48, 0.40)), brass, -5.12, 1.25, 0, laserBox);
+      const finGeo = vp.track(new THREE.BoxGeometry(0.46, 0.032, 0.52));
+      for (let fi = 0; fi < 6; fi++) {
+        addSolid(finGeo, steel, -5.46, 0.72 + fi * 0.21, 0, laserBox, false);
+      }
+      const pwrLed = new THREE.Mesh(
+        vp.track(new THREE.SphereGeometry(0.032, 10, 8)),
+        customMat(vp, { color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.9, roughness: 0.2 })
+      );
+      pwrLed.position.set(-5.78, 1.85, 0.14);
+      laserBox.add(pwrLed);
       const lbNozzleMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.65 }));
+      const sleeveGeo = vp.track(new THREE.CylinderGeometry(0.062, 0.068, 0.07, 12));
       for (const b of [1, 0.5, -0.5, -1]) {
-        const nz = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 12)), lbNozzleMat);
+        const nz = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.038, 0.038, 0.14, 12)), lbNozzleMat);
         nz.rotation.z = Math.PI / 2;
-        nz.position.set(-5.10, 1.25 + b * 0.62, 0);
+        nz.position.set(-5.06, 1.25 + b * 0.62, 0);
+        nz.castShadow = true;
+        const sl = addSolid(sleeveGeo, copper, -5.10, 1.25 + b * 0.62, 0, laserBox, false);
+        sl.rotation.z = Math.PI / 2;
         laserBox.add(nz);
       }
-      laserBox.add(lbFoot, lbPost, lbBody);
-      const focusPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.085, 16, 12)), vp.pbr ? vp.pbr('brass') : vp.track(new THREE.MeshBasicMaterial({ color: 0xd97706 })));
-      const centerPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.085, 16, 12)), vp.track(new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })));
+
+      const focusPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.085, 16, 12)), brass);
+      focusPin.castShadow = true;
+      const centerPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.085, 16, 12)), customMat(vp, { color: 0x0ea5e9, roughness: 0.25, metalness: 0.35 }));
+      centerPin.castShadow = true;
       if (typeof vp.registerDragHandle3D === 'function') {
         vp.registerDragHandle3D(objBox, {
           id: 'mirrorObjDist',
@@ -1701,8 +1768,11 @@ export const GRADE11_OPTICS = [
           onDrag: (pt) => clamp(Math.round(-pt.x * 10) / 10, 0.6, 6.8)
         });
       }
-      vp.simRoot.add(rail, axis, mPed, mirror, objBox, imgBox, rayVirtual, parallelVirtual, laserBox, focusPin, centerPin);
-      return { mirror, objBox, imgBox, rayIn, rayOut, rayVertexIn, rayVertexOut, rayVirtual, parallelVirtual, parallel, laserBox, focusPin, centerPin };
+      root.add(axis, mirror, objBox, objCarriage, imgBox, rayVirtual, parallelVirtual, laserBox, focusPin, centerPin);
+      const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      root.add(_simPtLight);
+      return { mirror, objBox, objCarriage, imgBox, rayIn, rayOut, rayVertexIn, rayVertexOut, rayVirtual, parallelVirtual, parallel, laserBox, focusPin, centerPin };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.mirror) return;
@@ -1740,6 +1810,7 @@ export const GRADE11_OPTICS = [
         if (!isConcave) updateDashedRay(ctx.parallelVirtual, i, y, { x: -fEff, y: axY });
       });
       ctx.objBox.visible = showImage;
+      if (ctx.objCarriage) ctx.objCarriage.visible = showImage;
       ctx.imgBox.visible = false;
       ctx.rayVirtual.visible = false;
       if (!showImage) {
@@ -1750,6 +1821,7 @@ export const GRADE11_OPTICS = [
       const hObj = st.hObj || 1.3;
       ctx.objBox.scale.y = hObj;
       ctx.objBox.position.set(-dObj, axY + hObj * 0.5, 0);
+      if (ctx.objCarriage) ctx.objCarriage.position.x = -dObj;
       const tipY = axY + hObj;
       ctx.rayIn.set([-dObj, tipY, 0], [dObj, 0, 0]);
       ctx.rayVertexIn.set([-dObj, tipY, 0], [dObj, axY - tipY, 0]);
@@ -1807,15 +1879,15 @@ export const GRADE11_OPTICS = [
       { label: 'Su → Hava', values: { thetaI: 45, n1: 1.33, n2: 1.0 } }
     ],
     probe: {
-      question: 'Kırıcılık indisi n₁ = 1.50 olan cam ortamından hava ortamına (n₂ = 1.00) gönderilen bir ışık ışını hangi koşulda tam yansımaya uğrar?',
+      question: 'Kırıcılık indisi n₁ = 1,50 olan cam ortamından hava ortamına (n₂ = 1,00) gönderilen bir ışık ışını hangi koşulda tam yansımaya uğrar?',
       options: [
-        'Gelme açısı 0° olduğunda',
-        'Gelme açısı sınır açısı θ_s ≈ 41.8° değerini aştığında',
-        'Gelme açısı 41.8°\'den küçük olduğunda',
-        'Camdan havaya geçerken tam yansıma olmaz.'
+        'Gelme açısı sınır açısı θₛ ≈ 41,8° değerini aştığında',
+        'Gelme açısı 41,8°\'den küçük olduğunda',
+        'Camdan havaya geçerken tam yansıma olmaz.',
+        'Gelme açısı 0° olduğunda'
       ],
-      correct: 1,
-      explanation: 'Camdan havaya geçişte sınır açısı yaklaşık 41.8°\'dir. Gelme açısı bu değeri aştığında ışık ikinci ortama geçemez ve tam yansıma yapar.'
+      correct: 0,
+      explanation: 'Camdan havaya geçişte sınır açısı yaklaşık 41,8°\'dir. Gelme açısı bu değeri aştığında ışık ikinci ortama geçemez ve tam yansıma yapar.'
     },
     init() {},
     update() {},
@@ -1827,15 +1899,43 @@ export const GRADE11_OPTICS = [
       const snell = solveSnell(st.n1, st.n2, st.thetaI);
       const p0 = lab.toScreen(0, 0);
 
-      // Top medium (n1) and bottom medium (n2) tinted backdrops
-      const alpha1 = clamp((st.n1 - 1.0) * 0.24, 0, 0.28);
-      const alpha2 = clamp((st.n2 - 1.0) * 0.24, 0, 0.28);
+      const isDark = lab.isDark;
+      // Top medium (n1) and bottom medium (n2) vertical optical depth gradients
+      const d1 = clamp((st.n1 - 1.0) / 1.4, 0, 1);
+      const d2 = clamp((st.n2 - 1.0) / 1.4, 0, 1);
+      const topH = Math.max(0, p0.y);
+      const botH = Math.max(0, lab.height - p0.y);
 
       ctx.save();
-      ctx.fillStyle = `rgba(56, 189, 248, ${alpha1})`;
-      ctx.fillRect(0, 0, lab.width, p0.y);
-      ctx.fillStyle = `rgba(14, 165, 233, ${alpha2})`;
-      ctx.fillRect(0, p0.y, lab.width, lab.height - p0.y);
+      const topG = ctx.createLinearGradient(0, 0, 0, Math.max(1, topH));
+      if (isDark) {
+        topG.addColorStop(0, `rgba(14, 116, 144, ${(0.03 + d1 * 0.22).toFixed(2)})`);
+        topG.addColorStop(1, `rgba(56, 189, 248, ${(0.05 + d1 * 0.28).toFixed(2)})`);
+      } else {
+        topG.addColorStop(0, `rgba(186, 230, 253, ${(0.06 + d1 * 0.26).toFixed(2)})`);
+        topG.addColorStop(1, `rgba(56, 189, 248, ${(0.06 + d1 * 0.30).toFixed(2)})`);
+      }
+      ctx.fillStyle = topG;
+      ctx.fillRect(0, 0, lab.width, topH);
+
+      const botG = ctx.createLinearGradient(0, p0.y, 0, p0.y + Math.max(1, botH));
+      if (isDark) {
+        botG.addColorStop(0, `rgba(14, 165, 233, ${(0.06 + d2 * 0.30).toFixed(2)})`);
+        botG.addColorStop(1, `rgba(8, 47, 73, ${(0.08 + d2 * 0.38).toFixed(2)})`);
+      } else {
+        botG.addColorStop(0, `rgba(56, 189, 248, ${(0.07 + d2 * 0.30).toFixed(2)})`);
+        botG.addColorStop(1, `rgba(14, 116, 144, ${(0.06 + d2 * 0.28).toFixed(2)})`);
+      }
+      ctx.fillStyle = botG;
+      ctx.fillRect(0, p0.y, lab.width, botH);
+
+      // Subtle studio backlight halo centered on optical disk origin
+      const diskR = Math.max(30, 2.75 * lab.scale);
+      const backHalo = ctx.createRadialGradient(p0.x, p0.y, diskR * 0.2, p0.x, p0.y, diskR * 1.9);
+      backHalo.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(255, 255, 255, 0.42)');
+      backHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = backHalo;
+      ctx.fillRect(0, 0, lab.width, lab.height);
       ctx.restore();
 
       // Grounded graduated optical bench rail & pedestal supporting the Hartl disk
@@ -1843,91 +1943,251 @@ export const GRADE11_OPTICS = [
       drawOpticalBenchMount(lab, 0, -2.75, -3.25, { stemW: 10, riderW: 44 });
 
       ctx.save();
-      // Interface horizontal line with specular refractive sheen
-      ctx.strokeStyle = c.metal;
-      ctx.lineWidth = 2.2;
+      // Interface horizontal luminous refractive boundary strip
+      const seamG = ctx.createLinearGradient(0, p0.y - 6, 0, p0.y + 6);
+      seamG.addColorStop(0, 'rgba(125, 211, 252, 0)');
+      seamG.addColorStop(0.5, isDark ? 'rgba(186, 230, 253, 0.36)' : 'rgba(2, 132, 199, 0.26)');
+      seamG.addColorStop(1, 'rgba(125, 211, 252, 0)');
+      ctx.fillStyle = seamG;
+      ctx.fillRect(0, p0.y - 6, lab.width, 12);
+
+      ctx.strokeStyle = isDark ? 'rgba(224, 242, 254, 0.72)' : 'rgba(3, 105, 161, 0.65)';
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(0, p0.y);
       ctx.lineTo(lab.width, p0.y);
       ctx.stroke();
 
-      // Graduated Hartl Protractor Disk centered at (0, 0) with metallic bezel
-      const diskR = 2.75 * lab.scale;
-      ctx.strokeStyle = lab.isDark ? 'rgba(203, 213, 225, 0.35)' : 'rgba(51, 65, 85, 0.35)';
-      ctx.lineWidth = 4.5;
+      // Shadowed machined Hartl optical protractor disk centered at (0, 0)
+      ctx.save();
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.54)' : 'rgba(15, 23, 42, 0.22)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
+      const bezelG = ctx.createLinearGradient(p0.x - diskR, p0.y - diskR, p0.x + diskR, p0.y + diskR);
+      if (isDark) {
+        bezelG.addColorStop(0, '#64748b');
+        bezelG.addColorStop(0.35, '#334155');
+        bezelG.addColorStop(0.7, '#1e293b');
+        bezelG.addColorStop(1, '#475569');
+      } else {
+        bezelG.addColorStop(0, '#f8fafc');
+        bezelG.addColorStop(0.35, '#cbd5e1');
+        bezelG.addColorStop(0.7, '#94a3b8');
+        bezelG.addColorStop(1, '#e2e8f0');
+      }
+      ctx.fillStyle = bezelG;
       ctx.beginPath();
-      ctx.arc(p0.x, p0.y, diskR + 2, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(p0.x, p0.y, diskR + 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
-      // Realistic Borosilicate Glass Half-Cylinder / Prism Optic in the denser medium on the Hartl disk
-      const glassR = diskR * 0.84;
+      const faceG = ctx.createRadialGradient(p0.x - diskR * 0.25, p0.y - diskR * 0.28, diskR * 0.05, p0.x, p0.y, diskR);
+      if (isDark) {
+        faceG.addColorStop(0, 'rgba(30, 41, 59, 0.86)');
+        faceG.addColorStop(0.72, 'rgba(15, 23, 42, 0.84)');
+        faceG.addColorStop(1, 'rgba(2, 6, 23, 0.90)');
+      } else {
+        faceG.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
+        faceG.addColorStop(0.72, 'rgba(241, 245, 249, 0.84)');
+        faceG.addColorStop(1, 'rgba(226, 232, 240, 0.88)');
+      }
+      ctx.fillStyle = faceG;
+      ctx.beginPath();
+      ctx.arc(p0.x, p0.y, diskR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clipped subtle concentric guide rings & diagonal optical glass sheen across disk
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(p0.x, p0.y, diskR, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.13)' : 'rgba(71, 85, 105, 0.13)';
+      ctx.lineWidth = 0.9;
+      for (const rf of [0.35, 0.60]) {
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, diskR * rf, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.032)' : 'rgba(255, 255, 255, 0.34)';
+      ctx.beginPath();
+      ctx.moveTo(p0.x - diskR * 0.85, p0.y - diskR);
+      ctx.lineTo(p0.x - diskR * 0.38, p0.y - diskR);
+      ctx.lineTo(p0.x + diskR * 0.45, p0.y + diskR);
+      ctx.lineTo(p0.x - diskR * 0.02, p0.y + diskR);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Borosilicate Glass Half-Cylinder Optic in the denser medium on the Hartl disk
+      const glassR = diskR * 0.82;
       const topDenser = st.n1 > st.n2 + 0.02;
       const botDenser = st.n2 > st.n1 + 0.02;
       if (topDenser || botDenser) {
         ctx.save();
+        ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(2, 132, 199, 0.22)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = botDenser ? 4 : -4;
         ctx.beginPath();
-        if (botDenser) {
-          ctx.arc(p0.x, p0.y, glassR, 0, Math.PI, false);
-        } else {
-          ctx.arc(p0.x, p0.y, glassR, Math.PI, Math.PI * 2, false);
-        }
+        if (botDenser) ctx.arc(p0.x, p0.y, glassR, 0, Math.PI, false);
+        else ctx.arc(p0.x, p0.y, glassR, Math.PI, Math.PI * 2, false);
         ctx.closePath();
 
         const gGrad = ctx.createLinearGradient(
-          p0.x - glassR * 0.7,
+          p0.x - glassR * 0.75,
           botDenser ? p0.y : p0.y - glassR,
-          p0.x + glassR * 0.7,
+          p0.x + glassR * 0.75,
           botDenser ? p0.y + glassR : p0.y
         );
-        gGrad.addColorStop(0, 'rgba(224, 242, 254, 0.34)');
-        gGrad.addColorStop(0.45, 'rgba(56, 189, 248, 0.16)');
-        gGrad.addColorStop(0.85, 'rgba(14, 165, 233, 0.28)');
-        gGrad.addColorStop(1, 'rgba(255, 255, 255, 0.32)');
+        if (isDark) {
+          gGrad.addColorStop(0, 'rgba(186, 230, 253, 0.42)');
+          gGrad.addColorStop(0.28, 'rgba(56, 189, 248, 0.22)');
+          gGrad.addColorStop(0.62, 'rgba(14, 165, 233, 0.32)');
+          gGrad.addColorStop(0.88, 'rgba(125, 211, 252, 0.26)');
+          gGrad.addColorStop(1, 'rgba(240, 249, 255, 0.44)');
+        } else {
+          gGrad.addColorStop(0, 'rgba(255, 255, 255, 0.65)');
+          gGrad.addColorStop(0.30, 'rgba(125, 211, 252, 0.38)');
+          gGrad.addColorStop(0.68, 'rgba(14, 165, 233, 0.44)');
+          gGrad.addColorStop(1, 'rgba(224, 242, 254, 0.68)');
+        }
         ctx.fillStyle = gGrad;
         ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
 
-        // Crisp specular glass edge rim
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.82)';
-        ctx.lineWidth = 2.0;
+        // Crisp double specular borosilicate glass rim
+        ctx.strokeStyle = isDark ? 'rgba(186, 230, 253, 0.88)' : 'rgba(2, 132, 199, 0.76)';
+        ctx.lineWidth = 2.2;
         ctx.stroke();
 
         // Subtle internal glass caustic reflection arc
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+        ctx.lineWidth = 2.8;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        if (botDenser) {
-          ctx.arc(p0.x, p0.y, glassR * 0.86, Math.PI * 0.62, Math.PI * 0.85, false);
-        } else {
-          ctx.arc(p0.x, p0.y, glassR * 0.86, -Math.PI * 0.85, -Math.PI * 0.62, false);
-        }
+        if (botDenser) ctx.arc(p0.x, p0.y, glassR * 0.87, Math.PI * 0.60, Math.PI * 0.86, false);
+        else ctx.arc(p0.x, p0.y, glassR * 0.87, -Math.PI * 0.86, -Math.PI * 0.60, false);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        if (botDenser) ctx.arc(p0.x, p0.y, glassR * 0.87, Math.PI * 0.14, Math.PI * 0.28, false);
+        else ctx.arc(p0.x, p0.y, glassR * 0.87, -Math.PI * 0.28, -Math.PI * 0.14, false);
         ctx.stroke();
         ctx.restore();
       }
 
-      ctx.strokeStyle = c.axis;
+      // Fine 5° / 15° / 30° graduated protractor ticks + degree labels relative to vertical normal
+      ctx.strokeStyle = isDark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(51, 65, 85, 0.48)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(p0.x, p0.y, diskR, 0, Math.PI * 2);
       ctx.stroke();
 
-      for (let d = 0; d < 360; d += 15) {
-        const r = deg2rad(d);
+      for (let d = 0; d < 360; d += 5) {
+        const rad = deg2rad(d);
         const major = d % 30 === 0;
-        const rIn = diskR - (major ? 10 : 5);
+        const med = d % 15 === 0;
+        const rIn = diskR - (major ? 12 : med ? 7.5 : 3.8);
+        ctx.strokeStyle = major
+          ? (isDark ? 'rgba(226, 232, 240, 0.72)' : 'rgba(15, 23, 42, 0.68)')
+          : (isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(71, 85, 105, 0.34)');
+        ctx.lineWidth = major ? 1.45 : 0.85;
         ctx.beginPath();
-        ctx.moveTo(p0.x + Math.cos(r) * rIn, p0.y + Math.sin(r) * rIn);
-        ctx.lineTo(p0.x + Math.cos(r) * diskR, p0.y + Math.sin(r) * diskR);
+        ctx.moveTo(p0.x + Math.cos(rad) * rIn, p0.y + Math.sin(rad) * rIn);
+        ctx.lineTo(p0.x + Math.cos(rad) * diskR, p0.y + Math.sin(rad) * diskR);
         ctx.stroke();
       }
+      if (diskR >= 92) {
+        ctx.font = '600 8.6px "JetBrains Mono", monospace';
+        ctx.fillStyle = isDark ? 'rgba(203, 213, 225, 0.68)' : 'rgba(30, 41, 59, 0.68)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const degFromNorm of [0, 30, 60, 90]) {
+          const angles = degFromNorm === 0
+            ? [-Math.PI / 2, Math.PI / 2]
+            : degFromNorm === 90
+              ? [0, Math.PI]
+              : [
+                  -Math.PI / 2 - deg2rad(degFromNorm),
+                  -Math.PI / 2 + deg2rad(degFromNorm),
+                  Math.PI / 2 - deg2rad(degFromNorm),
+                  Math.PI / 2 + deg2rad(degFromNorm),
+                ];
+          for (const a of angles) {
+            ctx.fillText(`${degFromNorm}°`, p0.x + Math.cos(a) * (diskR - 22), p0.y + Math.sin(a) * (diskR - 22));
+          }
+        }
+      }
 
-      // Vertical Normal line
-      ctx.strokeStyle = c.axis;
+      // Vertical Normal line N
+      ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.60)' : 'rgba(15, 23, 42, 0.54)';
       ctx.lineWidth = 1.6;
-      ctx.setLineDash([6, 5]);
+      ctx.setLineDash([6, 4]);
       ctx.beginPath();
       ctx.moveTo(p0.x, p0.y - diskR - 22);
       ctx.lineTo(p0.x, p0.y + diskR + 22);
       ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      const radI = deg2rad(st.thetaI);
+      const rayL = 3.4;
+      const sx = -Math.sin(radI) * rayL;
+      const sy = Math.cos(radI) * rayL;
+      const rx = Math.sin(radI) * rayL;
+      const ry = Math.cos(radI) * rayL;
+
+      // Soft translucent shaded angle sector fills + soft luminous beam glow shafts
+      ctx.save();
+      const arcR = 1.35 * lab.scale;
+      if (st.thetaI > 3) {
+        ctx.fillStyle = isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(220, 38, 38, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.arc(p0.x, p0.y, arcR, -Math.PI / 2 - radI, -Math.PI / 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (!snell.isTIR && snell.thetaRDeg > 3) {
+        ctx.fillStyle = isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(5, 150, 105, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.arc(p0.x, p0.y, arcR, Math.PI / 2 - snell.radR, Math.PI / 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const drawBeamGlow = (wx1, wy1, wx2, wy2, rgba, widthPx = 11) => {
+        const a = lab.toScreen(wx1, wy1);
+        const b = lab.toScreen(wx2, wy2);
+        ctx.strokeStyle = rgba;
+        ctx.lineWidth = widthPx;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      };
+      drawBeamGlow(sx, sy, 0, 0, isDark ? 'rgba(239, 68, 68, 0.28)' : 'rgba(239, 68, 68, 0.18)', 11);
+      if (snell.isTIR) {
+        drawBeamGlow(0, 0, rx, ry, isDark ? 'rgba(245, 158, 11, 0.34)' : 'rgba(245, 158, 11, 0.22)', 12);
+      } else {
+        const tx = Math.sin(snell.radR) * rayL;
+        const ty = -Math.cos(snell.radR) * rayL;
+        drawBeamGlow(0, 0, tx, ty, isDark ? 'rgba(16, 185, 129, 0.28)' : 'rgba(16, 185, 129, 0.18)', 11);
+      }
+
+      // Laser emitter aim halo behind handle
+      const pSrc = lab.toScreen(sx, sy);
+      const aimG = ctx.createRadialGradient(pSrc.x, pSrc.y, 3, pSrc.x, pSrc.y, 20);
+      aimG.addColorStop(0, 'rgba(239, 68, 68, 0.42)');
+      aimG.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = aimG;
+      ctx.beginPath();
+      ctx.arc(pSrc.x, pSrc.y, 20, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
       // Critical angle dashed reference line when n1 > n2
@@ -1937,27 +2197,18 @@ export const GRADE11_OPTICS = [
           color: PALETTE.violet,
           dashed: true
         });
-        lab.queueLabel('θ_s', -Math.sin(cr) * 2.1, Math.cos(cr) * 2.1, { color: PALETTE.violet });
+        lab.queueLabel('θₛ', -Math.sin(cr) * 2.1, Math.cos(cr) * 2.1, { color: PALETTE.violet });
       }
 
       // Incident ray from top-left hitting (0, 0)
-      const radI = deg2rad(st.thetaI);
-      const rayL = 3.4;
-      const sx = -Math.sin(radI) * rayL;
-      const sy = Math.cos(radI) * rayL;
       lab.drawLightRay(sx, sy, 0, 0, { color: PALETTE.red });
 
       // Reflected ray to top-right
-      const rx = Math.sin(radI) * rayL;
-      const ry = Math.cos(radI) * rayL;
       if (snell.isTIR) {
         lab.drawLightRay(0, 0, rx, ry, { color: PALETTE.amber });
         lab.queueLabel('TAM YANSIMA!', 2.3, -1.3, { color: PALETTE.amber });
       } else {
-        // Weak partial reflection
         lab.drawLightRay(0, 0, rx * 0.85, ry * 0.85, { color: PALETTE.amber, dashed: true });
-
-        // Crisp main refracted ray into bottom-right medium with directional arrowhead
         const tx = Math.sin(snell.radR) * rayL;
         const ty = -Math.cos(snell.radR) * rayL;
         lab.drawLightRay(0, 0, tx, ty, { color: PALETTE.emerald });
@@ -1965,6 +2216,22 @@ export const GRADE11_OPTICS = [
           lab.drawAngleArc(0, 0, 1.35, -Math.PI / 2, -Math.PI / 2 + snell.radR, 'θ₂', PALETTE.emerald);
         }
       }
+
+      // Radiant optical incidence hotspot glow + precision center rivet
+      ctx.save();
+      const hotG = ctx.createRadialGradient(p0.x, p0.y, 1, p0.x, p0.y, 18);
+      hotG.addColorStop(0, '#ffffff');
+      hotG.addColorStop(0.3, snell.isTIR ? 'rgba(251, 191, 36, 0.82)' : 'rgba(248, 113, 113, 0.72)');
+      hotG.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = hotG;
+      ctx.beginPath();
+      ctx.arc(p0.x, p0.y, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(p0.x, p0.y, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
       if (st.thetaI > 3) {
         lab.drawAngleArc(0, 0, 1.35, Math.PI / 2, Math.PI / 2 + radI, 'θ₁', PALETTE.red);
@@ -1993,7 +2260,7 @@ export const GRADE11_OPTICS = [
           { label: 'Sınır Açısı', value: snell.criticalDeg !== null ? fmt(snell.criticalDeg, 1) : 'Yok', unit: snell.criticalDeg !== null ? '°' : '' },
           { label: 'İndis Oranı', value: fmt(st.n1 / st.n2, 2), unit: '' }
         ],
-        headers: ['n₁', 'n₂', 'θ₁ (°)', 'θ₂ (°)', 'θ_s (°)', 'Olay'],
+        headers: ['n₁', 'n₂', 'θ₁ (°)', 'θ₂ (°)', 'θₛ (°)', 'Olay'],
         row: [
           fmt(st.n1, 2),
           fmt(st.n2, 2),
@@ -2025,19 +2292,116 @@ export const GRADE11_OPTICS = [
       vp.setCamera([0.85, 3.15, 7.45], [0, 1.85, 0]);
       if (typeof vp.makeStudioBench === 'function') vp.makeStudioBench(7.0, 3.2, 0);
       const yMid = 1.95;
-      const plinth = new THREE.Mesh(
-        vp.track(new THREE.BoxGeometry(6.6, 0.24, 3.35)),
-        vp.pbr('darkSteel')
+      const ironMat = pbrMat(vp, 'castIron');
+      const darkMat = pbrMat(vp, 'darkSteel');
+      const steelMat = pbrMat(vp, 'steel');
+      const brassMat = pbrMat(vp, 'brass');
+      const root = new THREE.Group();
+      vp.simRoot.add(root);
+
+      // Stepped anodized optical spectrometer plinth + corner feet, brass molding & power LED
+      addContactAO(vp, root, 0, 0.004, 0, 6.82, 3.12);
+      const plinth = new THREE.Mesh(vp.track(new THREE.BoxGeometry(6.62, 0.21, 3.08)), darkMat);
+      plinth.position.y = 0.135;
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      const plinthLip = new THREE.Mesh(vp.track(new THREE.BoxGeometry(6.66, 0.032, 3.12)), brassMat);
+      plinthLip.position.y = 0.242;
+      const statusLed = new THREE.Mesh(
+        vp.track(new THREE.SphereGeometry(0.042, 12, 10)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.0, roughness: 0.2 }))
       );
-      plinth.position.y = 0.12;
+      statusLed.position.set(-2.78, 0.14, 1.555);
+      const ctrlPlate = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.95, 0.11, 0.024)), ironMat);
+      ctrlPlate.position.set(-2.50, 0.14, 1.545);
+      root.add(plinth, plinthLip, ctrlPlate, statusLed);
+
+      // 4 leveling feet, vertical cuvette corner stanchions, brass finials & top framing rails
+      const footGeo = vp.track(new THREE.CylinderGeometry(0.11, 0.13, 0.03, 16));
+      const postGeo = vp.track(new THREE.CylinderGeometry(0.042, 0.046, 3.44, 14));
+      const finialGeo = vp.track(new THREE.CylinderGeometry(0.062, 0.056, 0.068, 16));
+      for (const sx of [-3.20, 3.20]) {
+        for (const sz of [-1.45, 1.45]) {
+          const foot = new THREE.Mesh(footGeo, brassMat);
+          foot.position.set(sx * 0.96, 0.015, sz * 0.96);
+          const post = new THREE.Mesh(postGeo, darkMat);
+          post.position.set(sx, yMid + 0.02, sz);
+          post.castShadow = true;
+          const finial = new THREE.Mesh(finialGeo, brassMat);
+          finial.position.set(sx, yMid + 1.75, sz);
+          root.add(foot, post, finial);
+        }
+      }
+      const topLongGeo = vp.track(new THREE.BoxGeometry(6.48, 0.042, 0.048));
+      const topSideGeo = vp.track(new THREE.BoxGeometry(0.048, 0.042, 2.98));
+      const tF = new THREE.Mesh(topLongGeo, steelMat); tF.position.set(0, yMid + 1.72, 1.45);
+      const tB = new THREE.Mesh(topLongGeo, steelMat); tB.position.set(0, yMid + 1.72, -1.45);
+      const tL = new THREE.Mesh(topSideGeo, steelMat); tL.position.set(-3.20, yMid + 1.72, 0);
+      const tR = new THREE.Mesh(topSideGeo, steelMat); tR.position.set(3.20, yMid + 1.72, 0);
+      root.add(tF, tB, tL, tR);
+
+      // Machined circular Hartl graduated protractor disk bezel + 24 radial brass tick marks
+      const diskR = 1.78;
+      const hartlRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(diskR, 0.046, 14, 72)), steelMat);
+      hartlRing.position.set(0, yMid, -0.09);
+      hartlRing.castShadow = true;
+      const hartlInner = new THREE.Mesh(vp.track(new THREE.TorusGeometry(diskR - 0.14, 0.016, 10, 72)), brassMat);
+      hartlInner.position.set(0, yMid, -0.09);
+      const hartlSupport = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.068, 0.095, 0.28, 16)), ironMat);
+      hartlSupport.position.set(0, 0.32, -0.09);
+      hartlSupport.castShadow = true;
+      root.add(hartlRing, hartlInner, hartlSupport);
+      const tickMajGeo = vp.track(new THREE.BoxGeometry(0.028, 0.135, 0.028));
+      const tickMinGeo = vp.track(new THREE.BoxGeometry(0.018, 0.08, 0.022));
+      for (let deg = 0; deg < 360; deg += 15) {
+        const r = deg2rad(deg);
+        const isMaj = deg % 30 === 0;
+        const rm = diskR - (isMaj ? 0.07 : 0.05);
+        const tk = new THREE.Mesh(isMaj ? tickMajGeo : tickMinGeo, isMaj ? brassMat : steelMat);
+        tk.position.set(Math.sin(r) * rm, yMid + Math.cos(r) * rm, -0.09);
+        tk.rotation.z = -r;
+        root.add(tk);
+      }
+
+      // Beveled solid borosilicate half-cylinder prism centered on interface (flips to denser medium)
+      const prismShape = new THREE.Shape();
+      prismShape.absarc(0, 0, 0.78, Math.PI, Math.PI * 2, false);
+      prismShape.closePath();
+      const prismGeo = vp.track(new THREE.ExtrudeGeometry(prismShape, {
+        depth: 0.44, bevelEnabled: true, bevelThickness: 0.022, bevelSize: 0.018, bevelSegments: 2
+      }));
+      prismGeo.translate(0, 0, -0.22);
+      const halfPrism = new THREE.Mesh(prismGeo, vp.track(new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd, transparent: true, opacity: 0.46, roughness: 0.06, metalness: 0.04, clearcoat: 1.0, depthWrite: false
+      })));
+      halfPrism.position.set(0, yMid, 0);
+      halfPrism.renderOrder = 4;
+
+      // Luminous optical incidence hotspot & interface seam rails
+      const seamMat = vp.track(new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 }));
+      const seamF = new THREE.Mesh(vp.track(new THREE.BoxGeometry(6.36, 0.022, 0.022)), seamMat);
+      seamF.position.set(0, yMid, 1.44);
+      const seamB = seamF.clone(); seamB.position.z = -1.44;
+      const hotspot = new THREE.Mesh(
+        vp.track(new THREE.SphereGeometry(0.056, 16, 14)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf43f5e, emissiveIntensity: 1.2, roughness: 0.1 }))
+      );
+      hotspot.position.set(0, yMid, 0);
+      const hotspotRing = new THREE.Mesh(
+        vp.track(new THREE.TorusGeometry(0.11, 0.012, 8, 28)),
+        vp.track(new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.65, depthWrite: false }))
+      );
+      hotspotRing.position.set(0, yMid, 0.02);
+      root.add(halfPrism, seamF, seamB, hotspot, hotspotRing);
+
       const med1 = new THREE.Mesh(
-        vp.track(new THREE.BoxGeometry(6.4, 1.7, 3.1)),
-        vp.track(new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, roughness: 0.15, depthWrite: false }))
+        vp.track(new THREE.BoxGeometry(6.36, 1.7, 2.88)),
+        vp.track(new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.11, roughness: 0.14, depthWrite: false }))
       );
       med1.position.y = yMid + 0.85;
       const med2 = new THREE.Mesh(
-        vp.track(new THREE.BoxGeometry(6.4, 1.7, 3.1)),
-        vp.track(new THREE.MeshPhysicalMaterial({ color: 0x0284c7, transparent: true, opacity: 0.34, roughness: 0.10, depthWrite: false }))
+        vp.track(new THREE.BoxGeometry(6.36, 1.7, 2.88)),
+        vp.track(new THREE.MeshPhysicalMaterial({ color: 0x0284c7, transparent: true, opacity: 0.28, roughness: 0.10, depthWrite: false }))
       );
       med2.position.y = yMid - 0.85;
       const housing = new THREE.LineSegments(vp.track(new THREE.EdgesGeometry(med2.geometry)),
@@ -2045,27 +2409,40 @@ export const GRADE11_OPTICS = [
       housing.position.copy(med2.position);
       housing.renderOrder = 20;
       const normal = new THREE.Mesh(
-        vp.track(new THREE.CylinderGeometry(0.014, 0.014, 3.6, 8)),
+        vp.track(new THREE.CylinderGeometry(0.014, 0.014, 3.48, 10)),
         vp.track(new THREE.MeshBasicMaterial({ color: 0x94a3b8 }))
       );
       normal.position.y = yMid;
+      const normCapGeo = vp.track(new THREE.CylinderGeometry(0.052, 0.052, 0.055, 14));
+      const nTop = new THREE.Mesh(normCapGeo, brassMat); nTop.position.set(0, yMid + 1.71, 0);
+      const nBot = new THREE.Mesh(normCapGeo, brassMat); nBot.position.set(0, yMid - 1.70, 0);
+      root.add(nTop, nBot);
+
       const incRay = vp.makeArrow3D(0xbc2345, 0.031, { overlay: true });
       const refRay = vp.makeArrow3D(0xa75b0b, 0.027, { overlay: true });
       const trRay = vp.makeArrow3D(0x07694d, 0.031, { overlay: true });
+
+      // Precision machined laser diode carrier mounted on Hartl circular track (draggable)
       const laserHead = new THREE.Group();
-      const brassMat = vp.pbr
-        ? vp.pbr('brass')
-        : vp.track(new THREE.MeshStandardMaterial({ color: 0xd4a348, metalness: 0.82, roughness: 0.25 }));
-      const gripMat = vp.pbr
-        ? vp.pbr('darkSteel')
-        : vp.track(new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 }));
-      const emitterMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.85, roughness: 0.2 }));
-      const laserBody = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.085, 0.095, 0.34, 18)), brassMat);
-      const laserGrip = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.102, 0.102, 0.08, 18)), gripMat);
-      laserGrip.position.y = 0.06;
-      const laserTip = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.052, 0.062, 0.04, 16)), emitterMat);
-      laserTip.position.y = -0.18;
-      laserHead.add(laserBody, laserGrip, laserTip);
+      const emitterMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.95, roughness: 0.2 }));
+      const saddle = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.24, 0.16, 0.22)), ironMat);
+      saddle.position.set(0, 0.06, -0.05);
+      saddle.castShadow = true;
+      const laserBody = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.088, 0.096, 0.38, 22)), brassMat);
+      laserBody.castShadow = true;
+      const laserGrip = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.112, 0.112, 0.085, 20)), darkMat);
+      laserGrip.position.y = 0.07;
+      const finGeo = vp.track(new THREE.CylinderGeometry(0.106, 0.106, 0.022, 18));
+      for (const fy of [-0.04, -0.095]) {
+        const fin = new THREE.Mesh(finGeo, steelMat);
+        fin.position.y = fy;
+        laserHead.add(fin);
+      }
+      const tailKnob = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.056, 0.068, 0.07, 16)), darkMat);
+      tailKnob.position.y = 0.22;
+      const laserTip = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.052, 0.068, 0.048, 16)), emitterMat);
+      laserTip.position.y = -0.205;
+      laserHead.add(saddle, laserBody, laserGrip, tailKnob, laserTip);
       if (typeof vp.registerDragHandle3D === 'function') {
         vp.registerDragHandle3D(laserHead, {
           id: 'snellLaserAngle',
@@ -2079,8 +2456,11 @@ export const GRADE11_OPTICS = [
           onDrag: (pt) => clamp(Math.round(rad2deg(Math.atan2(-pt.x, Math.max(0.15, pt.y - yMid)))), 0, 85)
         });
       }
-      vp.simRoot.add(plinth, med1, med2, housing, normal, laserHead);
-      return { incRay, refRay, trRay, laserHead, yMid };
+      root.add(med1, med2, housing, normal, laserHead);
+      const _simPtLight = new THREE.PointLight(0xfb923c, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      root.add(_simPtLight);
+      return { incRay, refRay, trRay, laserHead, halfPrism, med1, med2, yMid };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.incRay) return;
@@ -2093,6 +2473,14 @@ export const GRADE11_OPTICS = [
       if (ctx.laserHead) {
         ctx.laserHead.position.set(ix, yMid + iy, 0);
         ctx.laserHead.rotation.z = t1;
+      }
+      if (ctx.halfPrism) {
+        ctx.halfPrism.rotation.z = st.n1 > st.n2 ? Math.PI : 0;
+        ctx.halfPrism.visible = Math.abs(st.n1 - st.n2) > 0.02;
+      }
+      if (ctx.med1?.material && ctx.med2?.material) {
+        ctx.med1.material.opacity = clamp(0.06 + (st.n1 - 1) * 0.22, 0.06, 0.34);
+        ctx.med2.material.opacity = clamp(0.06 + (st.n2 - 1) * 0.22, 0.06, 0.34);
       }
       ctx.incRay.set([ix, yMid + iy, 0], [-ix, -iy, 0]);
       ctx.refRay.set([0, yMid, 0], [Math.sin(t1) * L, Math.cos(t1) * L, 0]);
@@ -2230,11 +2618,14 @@ export const GRADE11_OPTICS = [
     },
     init(st) {
       st.laserX = -5.6;
-      st.laserY = 1.4;
+      st.laserY = st.rayH ?? 1.4;
       st.laserAim = 0;
       st.pinO = -1.2;
       st.pinF = 3.5;
       st.pin2F = 5.4;
+    },
+    onControlChange(st, id) {
+      if (id === 'rayH') st.laserY = st.rayH;
     },
     update() {},
     render2D(lab, st) {
@@ -2584,7 +2975,7 @@ export const GRADE11_OPTICS = [
           { label: 'Büyütme', value: opt.atFocus ? '—' : fmt(opt.magnification, 2), unit: opt.atFocus ? '' : '×' },
           { label: 'Görüntü Türü', value: kind, unit: '' }
         ],
-        headers: ['Mercek', 'f (m)', 'd_o (m)', 'd_i (m)', 'm', 'Özellik'],
+        headers: ['Mercek', 'f (m)', 'dₒ (m)', 'dᵢ (m)', 'm', 'Özellik'],
         row: [
           isConvex ? 'İnce Kenarlı' : 'Kalın Kenarlı',
           fmt(fEff, 1),
@@ -2601,31 +2992,121 @@ export const GRADE11_OPTICS = [
       if (!THREE) return {};
       vp.setCamera([0, 4.75, 12.6], [0, 1.66, 0]);
       vp.makeStudioBench(14.8, 3.1, 0);
-      const mountMaterial = vp.pbr('darkSteel');
-      const rail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(14.25, 0.14, 0.83)), mountMaterial);
-      rail.position.y = 0.10;
-      const ruler = new THREE.Mesh(vp.track(new THREE.BoxGeometry(14.1, 0.025, 0.10)), vp.pbr('ruler'));
-      ruler.position.set(0, 0.183, 0.28);
+      const mountMaterial = pbrMat(vp, 'darkSteel');
+      const ironMat = pbrMat(vp, 'castIron');
+      const steelMat = pbrMat(vp, 'steel');
+      const brassMat = pbrMat(vp, 'brass');
+      const copperMat = pbrMat(vp, 'copper');
+      const addSolid = (geo, mat, x, y, z, parent = vp.simRoot, cast = true) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        m.castShadow = cast;
+        m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      };
+
+      // Extruded twin-track optical bench rail with end stops, leveling feet & graduated scale
+      const rail = addSolid(vp.track(new THREE.BoxGeometry(14.25, 0.14, 0.86)), mountMaterial, 0, 0.11, 0);
+      for (const rz of [-0.31, 0.31]) {
+        addSolid(vp.track(new THREE.CylinderGeometry(0.032, 0.032, 14.16, 12)), steelMat, 0, 0.19, rz, vp.simRoot, true).rotation.z = Math.PI / 2;
+      }
+      const footGeo = vp.track(new THREE.BoxGeometry(0.46, 0.06, 1.24));
+      const knobGeo = vp.track(new THREE.CylinderGeometry(0.08, 0.095, 0.05, 14));
+      for (const fx of [-6.5, -2.2, 2.2, 6.5]) {
+        addSolid(footGeo, ironMat, fx, 0.03, 0);
+        for (const fz of [-0.52, 0.52]) addSolid(knobGeo, brassMat, fx, 0.075, fz, vp.simRoot, false);
+      }
+      for (const ex of [-7.12, 7.12]) {
+        addSolid(vp.track(new THREE.BoxGeometry(0.16, 0.30, 0.98)), ironMat, ex, 0.16, 0);
+        addSolid(vp.track(new THREE.BoxGeometry(0.06, 0.18, 0.86)), brassMat, ex + (ex < 0 ? 0.09 : -0.09), 0.19, 0);
+      }
+      const ruler = addSolid(vp.track(new THREE.BoxGeometry(14.0, 0.025, 0.14)), pbrMat(vp, 'ruler'), 0, 0.188, 0.18, vp.simRoot, false);
+      addContactAO(vp, vp.simRoot, 0, 0.004, 0, 14.55, 1.46);
+
+      // Sliding focal-point (F & 2F) rail indicator clips
+      const makeFocusPin = (colorHex, tall) => {
+        const g = new THREE.Group();
+        addSolid(vp.track(new THREE.BoxGeometry(0.18, 0.11, 0.94)), ironMat, 0, 0.21, 0, g);
+        addSolid(vp.track(new THREE.CylinderGeometry(0.018, 0.018, tall ? 0.28 : 0.42, 10)), brassMat, 0, tall ? 0.38 : 0.45, 0.39, g);
+        const tipMat = vp.track(new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.55, roughness: 0.25 }));
+        const tip = new THREE.Mesh(vp.track(new THREE.OctahedronGeometry(tall ? 0.085 : 0.11, 0)), tipMat);
+        tip.position.set(0, tall ? 0.56 : 0.70, 0.39);
+        g.add(tip);
+        const axDot = new THREE.Mesh(vp.track(new THREE.SphereGeometry(tall ? 0.062 : 0.082, 14, 12)), tipMat);
+        axDot.position.set(0, 1.95, 0);
+        g.add(axDot);
+        vp.simRoot.add(g);
+        return g;
+      };
+      const fPinL = makeFocusPin(0xf43f5e, false);
+      const fPinR = makeFocusPin(0xf43f5e, false);
+      const twoFPinL = makeFocusPin(0x38bdf8, true);
+      const twoFPinR = makeFocusPin(0x38bdf8, true);
+
+      // Sliding object carrier saddle with locking thumbscrews, graduated collar & tip pointer
       const objectCarrier = new THREE.Group();
-      const carrierBase = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.58, 0.16, 0.71)), mountMaterial);
-      carrierBase.position.y = 0.25;
-      const objectPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.045, 0.065, 1.62, 14)), vp.pbr('steel'));
-      objectPost.position.y = 1.14;
-      objectCarrier.add(carrierBase, objectPost);
+      addSolid(vp.track(new THREE.BoxGeometry(0.68, 0.18, 0.98)), ironMat, 0, 0.25, 0, objectCarrier);
+      addSolid(vp.track(new THREE.BoxGeometry(0.54, 0.09, 0.78)), brassMat, 0, 0.36, 0, objectCarrier);
+      const thumbGeo = vp.track(new THREE.CylinderGeometry(0.068, 0.068, 0.14, 16));
+      for (const tz of [-0.54, 0.54]) {
+        const tk = addSolid(thumbGeo, brassMat, 0, 0.26, tz, objectCarrier);
+        tk.rotation.x = Math.PI / 2;
+      }
+      addSolid(vp.track(new THREE.CylinderGeometry(0.095, 0.115, 0.20, 16)), mountMaterial, 0, 0.49, 0, objectCarrier);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.048, 0.062, 1.38, 16)), steelMat, 0, 1.24, 0, objectCarrier);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.085, 0.09, 0.08, 16)), brassMat, 0, 1.18, 0, objectCarrier);
+      const objCollar = addSolid(vp.track(new THREE.CylinderGeometry(0.18, 0.14, 0.10, 18)), ironMat, 0, 1.91, 0, objectCarrier);
+      objCollar.castShadow = true;
+      addSolid(vp.track(new THREE.TorusGeometry(0.17, 0.02, 8, 22)), brassMat, 0, 1.955, 0, objectCarrier).rotation.x = Math.PI / 2;
+      addContactAO(vp, objectCarrier, 0, 0.184, 0, 0.92, 0.92);
+
+      // Sliding real-image ground-glass screen carrier (visible only for real images on bench)
+      const imgCarrier = new THREE.Group();
+      addSolid(vp.track(new THREE.BoxGeometry(0.62, 0.17, 0.98)), ironMat, 0, 0.245, 0, imgCarrier);
+      const imgKnob = addSolid(thumbGeo, brassMat, 0, 0.255, 0.54, imgCarrier);
+      imgKnob.rotation.x = Math.PI / 2;
+      addSolid(vp.track(new THREE.CylinderGeometry(0.044, 0.058, 1.50, 16)), steelMat, 0, 1.08, 0, imgCarrier);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.082, 0.086, 0.075, 16)), brassMat, 0, 1.12, 0, imgCarrier);
+      const scrMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x0f2b2e, transparent: true, opacity: 0.22, roughness: 0.72, depthWrite: false, side: THREE.DoubleSide }));
+      const scrGlass = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.025, 2.2, 1.35)), scrMat);
+      scrGlass.position.set(0.14, 1.95, 0);
+      imgCarrier.add(scrGlass);
+      for (const sz of [-0.69, 0.69]) addSolid(vp.track(new THREE.BoxGeometry(0.055, 2.28, 0.055)), mountMaterial, 0.14, 1.95, sz, imgCarrier);
+      for (const sy of [0.83, 3.07]) addSolid(vp.track(new THREE.BoxGeometry(0.055, 0.055, 1.44)), mountMaterial, 0.14, sy, 0, imgCarrier);
+      addContactAO(vp, imgCarrier, 0, 0.184, 0, 0.86, 0.92);
+
       const axis = new THREE.Mesh(
-        vp.track(new THREE.CylinderGeometry(0.02, 0.02, 12, 8)),
+        vp.track(new THREE.CylinderGeometry(0.02, 0.02, 13.6, 8)),
         vp.track(new THREE.MeshBasicMaterial({ color: 0x64748b }))
       );
       axis.rotation.z = Math.PI / 2;
       axis.position.y = 1.95;
-      const stand = new THREE.Mesh(
-        vp.track(new THREE.CylinderGeometry(0.08, 0.14, 1.95, 16)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.35 }))
-      );
-      stand.position.set(0, 0.975, 0);
+
+      // Central precision lens saddle pedestal, brass bezel housing & 4 retaining clips
+      const stand = new THREE.Group();
+      addSolid(vp.track(new THREE.BoxGeometry(0.84, 0.20, 1.06)), ironMat, 0, 0.25, 0, stand);
+      addSolid(vp.track(new THREE.BoxGeometry(0.66, 0.08, 0.84)), brassMat, 0, 0.37, 0, stand);
+      for (const tz of [-0.58, 0.58]) {
+        const lk = addSolid(thumbGeo, copperMat, 0, 0.26, tz, stand);
+        lk.rotation.x = Math.PI / 2;
+      }
+      addSolid(vp.track(new THREE.CylinderGeometry(0.11, 0.15, 0.14, 18)), mountMaterial, 0, 0.44, 0, stand);
+      const lensRing = addSolid(vp.track(new THREE.TorusGeometry(1.485, 0.056, 14, 56)), brassMat, 0, 1.95, 0, stand);
+      lensRing.rotation.y = Math.PI / 2;
+      const lensInnerRing = addSolid(vp.track(new THREE.TorusGeometry(1.435, 0.026, 10, 52)), ironMat, 0, 1.95, 0, stand);
+      lensInnerRing.rotation.y = Math.PI / 2;
+      const clipGeo = vp.track(new THREE.BoxGeometry(0.19, 0.11, 0.14));
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2 + Math.PI / 4;
+        const cl = addSolid(clipGeo, steelMat, 0, 1.95 + 1.485 * Math.sin(a), 1.485 * Math.cos(a), stand);
+        cl.rotation.x = -a;
+      }
+      addContactAO(vp, stand, 0, 0.184, 0, 1.08, 1.04);
+
       const convexLens = new THREE.Mesh(
         vp.track(new THREE.SphereGeometry(1.45, 28, 22)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.08 }))
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.08, metalness: 0.08, depthWrite: false }))
       );
       convexLens.scale.set(0.18, 1.0, 1.0);
       convexLens.position.y = 1.95;
@@ -2638,18 +3119,22 @@ export const GRADE11_OPTICS = [
       }
       const concaveLens = new THREE.Mesh(
         vp.track(new THREE.LatheGeometry(concavePts, 28)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.08, side: THREE.DoubleSide }))
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, roughness: 0.08, metalness: 0.08, depthWrite: false, side: THREE.DoubleSide }))
       );
       concaveLens.rotation.z = Math.PI / 2;
       concaveLens.position.y = 1.95;
-      const objBox = new THREE.Mesh(
-        vp.track(new THREE.BoxGeometry(0.22, 1.0, 0.22)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 }))
-      );
-      const imgBox = new THREE.Mesh(
-        vp.track(new THREE.BoxGeometry(0.22, 1.0, 0.22)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, transparent: true, opacity: 0.78 }))
-      );
+      const objBoxMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.25, roughness: 0.28, metalness: 0.2 }));
+      const objBox = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.22, 1.0, 0.22)), objBoxMat);
+      objBox.castShadow = true;
+      objBox.receiveShadow = true;
+      const objTip = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.20, 0.26, 4)), objBoxMat);
+      objTip.rotation.y = Math.PI / 4;
+      objTip.castShadow = true;
+      const imgBoxMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.25, transparent: true, opacity: 0.80, roughness: 0.28 }));
+      const imgBox = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.22, 1.0, 0.22)), imgBoxMat);
+      const imgTipMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.25, transparent: true, opacity: 0.80, roughness: 0.28 }));
+      const imgTip = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.20, 0.26, 4)), imgTipMat);
+      imgTip.rotation.y = Math.PI / 4;
       const rayIn = vp.makeArrow3D(0xb34b13, 0.029, { overlay: true });
       const rayCenter = vp.makeArrow3D(0x136a9b, 0.026, { overlay: true });
       const rayOut = vp.makeArrow3D(0xbc2446, 0.029, { overlay: true });
@@ -2669,8 +3154,11 @@ export const GRADE11_OPTICS = [
           onDrag: (pt) => clamp(Math.round(-pt.x * 10) / 10, 0.6, 6.5)
         });
       }
-      vp.simRoot.add(rail, ruler, objectCarrier, axis, stand, convexLens, concaveLens, objBox, imgBox, rayVirtual);
-      return { convexLens, concaveLens, objectCarrier, objBox, imgBox, rayIn, rayCenter, rayOut, rayVirtual };
+      vp.simRoot.add(objectCarrier, imgCarrier, axis, stand, convexLens, concaveLens, objBox, objTip, imgBox, imgTip, rayVirtual);
+      const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      g.add(_simPtLight);
+      return { rail, ruler, convexLens, concaveLens, objectCarrier, imgCarrier, objBox, objTip, imgBox, imgTip, imgTipMat, fPinL, fPinR, twoFPinL, twoFPinR, rayIn, rayCenter, rayOut, rayVirtual };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.convexLens) return;
@@ -2678,21 +3166,46 @@ export const GRADE11_OPTICS = [
       const isConvex = st.lensType === 'convex';
       ctx.convexLens.visible = isConvex;
       ctx.concaveLens.visible = !isConvex;
+      const fAbs = Math.abs(st.f || 2.0);
       const fEff = isConvex ? st.f : -st.f;
       const dObj = st.dObj || 4.4;
       const hObj = st.hObj || 1.3;
+      if (ctx.fPinL) {
+        ctx.fPinL.visible = fAbs <= 6.85;
+        ctx.fPinR.visible = fAbs <= 6.85;
+        ctx.fPinL.position.x = -fAbs;
+        ctx.fPinR.position.x = fAbs;
+        ctx.twoFPinL.visible = fAbs * 2 <= 6.85;
+        ctx.twoFPinR.visible = fAbs * 2 <= 6.85;
+        ctx.twoFPinL.position.x = -fAbs * 2;
+        ctx.twoFPinR.position.x = fAbs * 2;
+      }
       ctx.objectCarrier.position.x = -dObj;
       ctx.objBox.scale.y = hObj;
       ctx.objBox.position.set(-dObj, axY + hObj * 0.5, 0);
+      if (ctx.objTip) ctx.objTip.position.set(-dObj, axY + hObj + 0.11, 0);
       const tipY = axY + hObj;
       ctx.rayIn.set([-dObj, tipY, 0], [dObj, 0, 0]);
       projectBenchRay(ctx.rayOut, 0, tipY, 7, tipY - hObj * 7 / fEff);
       projectBenchRay(ctx.rayCenter, -dObj, tipY, 7, axY - hObj * 7 / dObj);
       const opt = solveOptics(fEff, dObj, hObj);
       ctx.imgBox.visible = false;
+      if (ctx.imgTip) ctx.imgTip.visible = false;
+      if (ctx.imgCarrier) ctx.imgCarrier.visible = false;
       ctx.rayVirtual.visible = !opt.atFocus && !opt.isReal;
       if (!opt.atFocus) {
         drawImageOnBench(ctx.imgBox, opt.dImg, axY, opt.hImg, opt.isReal);
+        if (ctx.imgBox.visible && ctx.imgTip) {
+          const sign = opt.hImg >= 0 ? 1 : -1;
+          ctx.imgTip.visible = true;
+          ctx.imgTip.position.set(opt.dImg, axY + opt.hImg + sign * 0.11, 0);
+          ctx.imgTip.rotation.z = sign > 0 ? 0 : Math.PI;
+          ctx.imgTipMat.opacity = opt.isReal ? 0.85 : 0.48;
+        }
+        if (ctx.imgCarrier && ctx.imgBox.visible && opt.isReal && Math.abs(opt.dImg) <= 6.75) {
+          ctx.imgCarrier.visible = true;
+          ctx.imgCarrier.position.x = opt.dImg;
+        }
         if (ctx.rayVirtual.visible) updateVirtualRays(ctx.rayVirtual, axY, tipY, opt.dImg, axY + opt.hImg);
       }
     },

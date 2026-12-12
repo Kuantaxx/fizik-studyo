@@ -1,18 +1,22 @@
 /**
  * Free-form canvas laboratory with independent experiment benches.
  */
+import { formatMathHTML } from './canvas2d.js';
 import { experimentLibrary, blackbodyReading, CATHODES, createGasState, gasPressure, gasGeometry, volumeAtPiston,
   createQuantumState, makeQuantumElement, linkedTubes, photoelectricSignal, configureQuantum,
   renderGas, renderQuantum } from './sandbox_experiments.js';
 import { HEAT_EXPERIMENTS, HEAT_STATE_KEYS, createHeatState, configureHeat,
   heatControls, heatOptions, heatReadouts, heatModelNote, renderHeatCanvas, readHeat } from './sandbox_heat.js';
+import { CURRICULUM_PRESETS, CURRICULUM_OPTIONS_BY_TAB, getCurriculumPreset,
+  isCurriculumPreset, buildCurriculumPreset, normalizeSearchTr } from './sandbox_curriculum_presets.js';
 import { drawOscilloscope } from './oscilloscope.js';
 import { validateWorkshopFile } from './sandbox_save.js';
 import { CIRCUIT_INSTRUMENTS, drawApparatusBench, drawPatchCable, drawBindingPost, drawCircuitInstrument,
   drawOpticalMount, drawFieldApparatus, drawMechanicalBlock, drawTankFrame, drawLabToolPreview,
   drawConcaveMirror, drawSpring, drawWaveActuator, drawProbeTip, drawMaterialSample,
   drawMechanicalRamp, drawTankLiquid, drawFieldCompassFace, getSandbox2DPalette, drawViewportBackdrop,
-  drawVectorArrow, drawCurrentChevron, drawPillBadge, withAlpha } from './sandbox_apparatus.js';
+  drawVectorArrow, drawCurrentChevron, drawPillBadge, withAlpha,
+  drawPulleySystem, drawWaveShallowZone } from './sandbox_apparatus.js';
 
 import { createSandbox3D } from './sandbox_3d.js';
 import { ensureThree, getThree, preloadThree } from './three_loader.js';
@@ -77,14 +81,17 @@ const TOOL_PURPOSE = {
   switch: 'Devreyi açar ve kapatır', ammeter: 'Seri koldaki akımı ölçer',
   voltmeter: 'İki uç arasındaki gerilimi ölçer', current: 'Sabit akım verir',
   thermistor: 'Isındıkça direnci azalır', ldr: 'Aydınlandıkça direnci azalır',
+  led: 'Tek yönlü ışık yayan diyot (~1,8 V)', fuse: 'Aşırı akımda devreyi keser', capacitor: 'Yük ve enerji depolar (RC)',
   laser: 'Tek ışın gönderir', white: 'Renklerin ayrışmasını gösterir',
   laser3: 'Paralel ışınlar gönderir', convex: 'Işınları odakta toplar',
   concave: 'Işınları dağıtır', mirror_flat: 'Işını yansıtır', mirror_concave: 'Yansıyan ışınları toplar',
   prism: 'Işığı renklere ayırır', blocker: 'Işını durdurur', slab: 'Işını kırarak kaydırır',
-  screen: 'Işının düştüğü yeri gösterir',
+  screen: 'Işının düştüğü yeri gösterir', object: 'Gerçek/sanal görüntü boyutunu gösterir',
   block: 'Hareketi gözlemlemek için kütle ekler', ramp: 'Eğim ve sürtünmeyi değiştirir',
   spring: 'Bloğa geri çağırıcı kuvvet uygular', force: 'Bloğa yönlü kuvvet uygular',
+  pulley: 'Atwood veya sarkaç ipi bağlar', pendulum: 'İp ucunda salınım oluşturur',
   actuator: 'Havuzda dalga üretir', barrier: 'Yarıkta kırınım oluşturur', probe: 'Ölçüm noktasını başlangıca alır',
+  shallow: 'Sığ bölgede dalga hızını düşürür (kırılma)', doppler: 'Hareketli dalga kaynağı (Doppler)',
   charge_pos: 'Dışa yönelen elektrik alanı üretir', charge_neg: 'İçe yönelen elektrik alanı üretir',
   magnet: 'Kutupları çevresinde alan oluşturur', wire: 'Akımla manyetik alan oluşturur',
   compass: 'Alan probunu başlangıca alır',
@@ -99,13 +106,31 @@ const TOOL_NAMES = {
   laser: 'Lazer', white: 'Beyaz ışık kaynağı', laser3: 'Üçlü ışık kaynağı',
   convex: 'İnce kenarlı mercek', concave: 'Kalın kenarlı mercek', mirror_flat: 'Düzlem ayna',
   mirror_concave: 'Çukur ayna', prism: 'Cam prizma', blocker: 'Opak engel', slab: 'Cam levha',
-  screen: 'Görüntü ekranı', block: 'Kütle bloğu', ramp: 'Eğik düzlem', spring: 'Yay', force: 'Kuvvet oku',
-  actuator: 'Dalga kaynağı', barrier: 'Bariyer', charge_pos: 'Pozitif yük', charge_neg: 'Negatif yük',
+  screen: 'Görüntü ekranı', object: 'Cisim oku', block: 'Kütle bloğu', ramp: 'Eğik düzlem', spring: 'Yay', force: 'Kuvvet oku',
+  pulley: 'Makara (Atwood)', pendulum: 'Basit sarkaç',
+  actuator: 'Dalga kaynağı', barrier: 'Bariyer', shallow: 'Sığlık bölgesi', doppler: 'Hareketli kaynak',
+  charge_pos: 'Pozitif yük', charge_neg: 'Negatif yük',
   magnet: 'Çubuk mıknatıs', wire: 'Akım taşıyan tel', source: 'Işık kaynağı',
   tube: 'Fotoelektrik tüp', furnace: 'Siyah cisim fırını', thermistor: 'NTC termistör',
+  led: 'LED diyot', fuse: 'Sigorta', capacitor: 'Kondansatör',
 };
 
-const BENCH_EXPERIMENTS = { ...experimentLibrary, heat: HEAT_EXPERIMENTS };
+const BASE_BENCH_EXPERIMENTS = { ...experimentLibrary, heat: HEAT_EXPERIMENTS };
+const BENCH_EXPERIMENTS = Object.fromEntries(
+  Object.entries(BASE_BENCH_EXPERIMENTS).map(([key, list]) => [key, [...list, ...(CURRICULUM_OPTIONS_BY_TAB[key] || [])]])
+);
+const BENCH_LABELS = Object.fromEntries(BENCH_TABS.map((t) => [t.id, t.label]));
+export const SANDBOX_SNAPSHOT_KEYS = {
+  circuit: ['nextId','components','wires','selectedCompId','selectedWireId'],
+  optics: ['nextId','elements','selectedId'],
+  mechanics: ['nextId','blocks','ramps','springs','forces','pulleys','selectedId','muFloor','restitution'],
+  waves: ['nextId','sources','barriers','zones','selectedId','probe','waveSpeed'],
+  fields: ['nextId','items','selectedId','probe','showElectric','showMagnetic'],
+  fluids: ['nextId','blocks','selectedId','fluidKey','fluidMass','fluidTemp','probeDepth','thermal'],
+  heat: HEAT_STATE_KEYS,
+  gas: ['volume','temperature','amount','mode','sensor','thermometer','molecules'],
+  quantum: ['nextId','elements','selectedId']
+};
 
 const FLUID_TYPES = {
   water: { id: 'water', name: 'Su', rho: 1000, c: 4184, colorTop: 'rgba(14, 165, 233, 0.44)', colorBot: 'rgba(3, 105, 161, 0.72)', line: '#38bdf8' },
@@ -462,6 +487,9 @@ function gaussianElimination(A, b) {
 
 function componentResistance(comp) {
   if (comp.type === 'resistor' || comp.type === 'bulb') return Math.max(0.5, comp.resistance ?? 10);
+  if (comp.type === 'fuse') return comp.blown ? 1e9 : 0.05;
+  if (comp.type === 'capacitor') return 0.5;
+  if (comp.type === 'led') return comp._conducting ? 15 : 1e6;
   if (comp.type === 'thermistor') {
     const tempC = clamp(comp.temp ?? 25, -50, 300);
     const r = 47 * Math.exp(3400 * (1 / (tempC + 273.15) - 1 / 298.15));
@@ -478,7 +506,7 @@ function circuitBranchResistance(comp) {
   return componentResistance(comp);
 }
 
-function solveCircuitMNA(c) {
+function solveCircuitMNA(c, dt = 0) {
   const sol = {
     shortCircuit: false,
     fault: false,
@@ -617,61 +645,98 @@ function solveCircuitMNA(c) {
     vBranches.push({ comp, na, nb, targetV, varIdx: varCount++ });
   }
 
-  const A = Array.from({ length: varCount }, () => new Array(varCount).fill(0));
-  const z = new Array(varCount).fill(0);
+  let vNode = new Array(numNodes).fill(0);
+  const vBranchMap = new Map();
+  const hasNonlinear = c.components.some((comp) => comp.type === 'led' || comp.type === 'fuse');
+  const maxPasses = hasNonlinear ? 8 : 1;
 
-  // Stamp conductances
-  c.components.forEach((comp) => {
-    const na = termNode[termToIdx.get(termKey(comp.id, 'a'))];
-    const nb = termNode[termToIdx.get(termKey(comp.id, 'b'))];
-    const resistance = circuitBranchResistance(comp);
-    if (na === nb) return;
-    if (comp.type === 'current') {
-      const va = nodeToVar.get(na), vb = nodeToVar.get(nb);
-      if (va !== undefined) z[va] -= comp.current ?? 0;
-      if (vb !== undefined) z[vb] += comp.current ?? 0;
+  for (let pass = 0; pass < maxPasses; pass++) {
+    const A = Array.from({ length: varCount }, () => new Array(varCount).fill(0));
+    const z = new Array(varCount).fill(0);
+
+    // Stamp conductances & Norton companions (LED threshold, Capacitor Vc)
+    c.components.forEach((comp) => {
+      const na = termNode[termToIdx.get(termKey(comp.id, 'a'))];
+      const nb = termNode[termToIdx.get(termKey(comp.id, 'b'))];
+      const resistance = circuitBranchResistance(comp);
+      if (na === nb) return;
+      if (comp.type === 'current') {
+        const va = nodeToVar.get(na), vb = nodeToVar.get(nb);
+        if (va !== undefined) z[va] -= comp.current ?? 0;
+        if (vb !== undefined) z[vb] += comp.current ?? 0;
+        return;
+      }
+      if (resistance === null) return;
+      const g = 1 / resistance;
+      const va = nodeToVar.get(na);
+      const vb = nodeToVar.get(nb);
+      if (va !== undefined) A[va][va] += g;
+      if (vb !== undefined) A[vb][vb] += g;
+      if (va !== undefined && vb !== undefined) {
+        A[va][vb] -= g;
+        A[vb][va] -= g;
+      }
+      if (comp.type === 'led' && comp._conducting) {
+        if (va !== undefined) z[va] += g * 1.8;
+        if (vb !== undefined) z[vb] -= g * 1.8;
+      } else if (comp.type === 'capacitor') {
+        const vc = comp.vc ?? 0;
+        if (va !== undefined) z[va] += g * vc;
+        if (vb !== undefined) z[vb] -= g * vc;
+      }
+    });
+
+    // The ideal source imposes Vb - Va. Positive branch current flows from a to b.
+    vBranches.forEach((br) => {
+      const va = nodeToVar.get(br.na);
+      const vb = nodeToVar.get(br.nb);
+      const k = br.varIdx;
+      if (vb !== undefined) {
+        A[vb][k] -= 1;
+        A[k][vb] += 1;
+      }
+      if (va !== undefined) {
+        A[va][k] += 1;
+        A[k][va] -= 1;
+      }
+      z[k] = br.targetV;
+    });
+
+    const solved = gaussianElimination(A, z);
+    if (!solved.ok) {
+      setFault('İdeal gerilim kaynakları kapalı bir çevrim oluşturuyor. Kaynaklardan birini ayır.');
       return;
     }
-    if (resistance === null) return;
-    const g = 1 / resistance;
-    const va = nodeToVar.get(na);
-    const vb = nodeToVar.get(nb);
-    if (va !== undefined) A[va][va] += g;
-    if (vb !== undefined) A[vb][vb] += g;
-    if (va !== undefined && vb !== undefined) {
-      A[va][vb] -= g;
-      A[vb][va] -= g;
-    }
-  });
 
-  // The ideal source imposes Vb - Va. Positive branch current flows from a to b.
-  vBranches.forEach((br) => {
-    const va = nodeToVar.get(br.na);
-    const vb = nodeToVar.get(br.nb);
-    const k = br.varIdx;
-    if (vb !== undefined) {
-      A[vb][k] -= 1;
-      A[k][vb] += 1;
-    }
-    if (va !== undefined) {
-      A[va][k] += 1;
-      A[k][va] -= 1;
-    }
-    z[k] = br.targetV;
-  });
+    vNode = Array.from({ length: numNodes }, (_, node) =>
+      nodeToVar.has(node) ? solved.x[nodeToVar.get(node)] : 0);
+    vBranchMap.clear();
+    vBranches.forEach((br) => vBranchMap.set(br.comp.id, solved.x[br.varIdx]));
 
-  const solved = gaussianElimination(A, z);
-  if (!solved.ok) {
-    setFault('İdeal gerilim kaynakları kapalı bir çevrim oluşturuyor. Kaynaklardan birini ayır.');
-    return;
+    let changed = false;
+    for (const comp of c.components) {
+      const na = termNode[termToIdx.get(termKey(comp.id, 'a'))];
+      const nb = termNode[termToIdx.get(termKey(comp.id, 'b'))];
+      const va = vNode[na];
+      const vb = vNode[nb];
+      if (comp.type === 'led') {
+        const shouldConduct = (va - vb) > 1.8;
+        if (Boolean(comp._conducting) !== shouldConduct) {
+          comp._conducting = shouldConduct;
+          changed = true;
+        }
+      } else if (comp.type === 'fuse' && !comp.blown) {
+        const r = circuitBranchResistance(comp);
+        const iFuse = (va - vb) / r;
+        if (Math.abs(iFuse) > (comp.rating ?? 1)) {
+          comp.blown = true;
+          changed = true;
+        }
+      }
+    }
+    if (!changed) break;
   }
-
-  const vNode = Array.from({ length: numNodes }, (_, node) =>
-    nodeToVar.has(node) ? solved.x[nodeToVar.get(node)] : 0);
   vNode.forEach((voltage, node) => sol.nodeVoltages.set(node, voltage));
-
-  const vBranchMap = new Map();
-  vBranches.forEach((br) => vBranchMap.set(br.comp.id, solved.x[br.varIdx]));
 
   // Extract signed component currents and passive-sign-convention power.
   const termInjected = new Array(terms.length).fill(0); // current flowing INTO wire network from terminal
@@ -685,7 +750,14 @@ function solveCircuitMNA(c) {
     let currentAB = 0;
     if (vBranchMap.has(comp.id)) currentAB = vBranchMap.get(comp.id);
     else if (comp.type === 'current') currentAB = comp.current ?? 0;
+    else if (comp.type === 'led' && comp._conducting && resistance !== null) currentAB = (va - vb - 1.8) / resistance;
+    else if (comp.type === 'capacitor' && resistance !== null) currentAB = (va - vb - (comp.vc ?? 0)) / resistance;
     else if (resistance !== null) currentAB = (va - vb) / resistance;
+
+    if (comp.type === 'capacitor' && dt > 0 && dv !== null) {
+      const capF = Math.max(1e-6, (comp.capacitance ?? 100) * 1e-6);
+      comp.vc = clamp((comp.vc ?? 0) + (currentAB * dt) / capF, -40, 40);
+    }
 
     const signedPower = dv === null ? 0 : -currentAB * dv;
     const source = comp.type === 'battery' || comp.type === 'current';
@@ -972,7 +1044,7 @@ function traceOpticsRay(ox, oy, dx, dy, elements, w, h, color = '#fb7185', nPris
 
     for (let i = 0; i < elements.length; i++) {
       const el = elements[i];
-      if (el.type === 'laser' || el.type === 'laser3' || el.type === 'white') continue;
+      if (el.type === 'laser' || el.type === 'laser3' || el.type === 'white' || el.type === 'object') continue;
 
       if (el.type === 'mirror_concave') {
         const hit = intersectRayConcaveArc(curX, curY, curDx, curDy, el);
@@ -1267,6 +1339,55 @@ function renderOpticsCanvas(ctx, w, h, opt, pal) {
     }
     ctx.restore();
   });
+  // Image arrow from thin-lens / concave-mirror equation when an object arrow is present
+  const lens = opt.elements.find((e) => e.type === 'convex' || e.type === 'concave' || e.type === 'mirror_concave');
+  if (lens) {
+    for (const obj of opt.elements) {
+      if (obj.type !== 'object') continue;
+      const isMirror = lens.type === 'mirror_concave';
+      const fVal = Math.max(40, Math.abs(lens.f || 110));
+      const fSigned = lens.type === 'concave' ? -fVal : fVal;
+      const dx = lens.x - obj.x;
+      const d_o = isMirror ? Math.abs(dx) : dx;
+      if (Math.abs(d_o) <= 4 || Math.abs(d_o - fSigned) <= 2) continue;
+      const d_i = 1 / (1 / fSigned - 1 / d_o);
+      if (!Number.isFinite(d_i) || Math.abs(d_i) > 900) continue;
+      const m = -d_i / d_o;
+      const imgX = isMirror ? lens.x - (Math.sign(dx) || 1) * d_i : lens.x + d_i;
+      if (imgX < 18 || imgX > w - 18) continue;
+      const hObj = Math.max(24, obj.halfLen || 55) * 0.5;
+      const hImg = clamp(-hObj * m, -140, 140);
+      const isReal = d_i > 0;
+      const col = isReal ? '#14b8a6' : '#f59e0b';
+      const objTipY = obj.y - hObj;
+      const imgTipY = lens.y + hImg;
+      ctx.save();
+      ctx.strokeStyle = withAlpha(col, isReal ? 0.56 : 0.44);
+      ctx.lineWidth = 1.45;
+      ctx.beginPath();
+      ctx.moveTo(obj.x, objTipY);
+      ctx.lineTo(lens.x, objTipY);
+      ctx.moveTo(obj.x, objTipY);
+      ctx.lineTo(lens.x, lens.y);
+      ctx.stroke();
+      if (!isReal) ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(lens.x, objTipY);
+      ctx.lineTo(imgX, imgTipY);
+      ctx.moveTo(lens.x, lens.y);
+      ctx.lineTo(imgX, imgTipY);
+      ctx.stroke();
+      drawVectorArrow(ctx, imgX, lens.y, imgX, imgTipY, col, {
+        dark: !pal.light, width: 2.6, headLen: 9, halo: true,
+      });
+      ctx.setLineDash([]);
+      drawPillBadge(ctx, `m = ${m.toFixed(2)}× (${isReal ? 'Gerçek' : 'Sanal'})`, clamp(imgX, 68, w - 68), clamp(lens.y + hImg + (hImg >= 0 ? 18 : -18), 20, h - 20), {
+        dark: !pal.light, mono: true, size: 10, color: col,
+      });
+      ctx.restore();
+    }
+  }
+
   for (const spot of spots) {
     ctx.save();
     const outer = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, 14);
@@ -1334,7 +1455,78 @@ function createMechanicsState() {
     ramps: [],   // { id, x, y, width, angle, mu } (x,y is bottom-left base corner)
     springs: [], // { id, x, y, k, restLen, attachedBlockId }
     forces: [],  // { id, x, y, mag, angle, attachedBlockId }
+    pulleys: [], // { id, x, y, radius, ropeLen, blockAId, blockBId }
   };
+}
+
+function getRampFrame(r) {
+  const rad = degToRad(r.angle);
+  const rampH = r.width * Math.tan(rad);
+  const topX = r.x;
+  const topY = r.y - rampH;
+  const slen = Math.hypot(r.width, rampH) || 1;
+  const tx = r.width / slen;
+  const ty = rampH / slen;
+  return { rad, rampH, topX, topY, botX: r.x + r.width, botY: r.y, slen, tx, ty, nx: ty, ny: -tx };
+}
+
+function getMechanicsBlockAngle(b, ramps, floorY) {
+  const half = b.size * 0.5;
+  let tilt = 0;
+  for (let i = 0; i < ramps.length; i++) {
+    const f = getRampFrame(ramps[i]);
+    const relX = b.x - f.topX;
+    const relY = b.y - f.topY;
+    const proj = relX * f.tx + relY * f.ty;
+    const dist = relX * f.nx + relY * f.ny;
+    if (proj >= -half * 0.25 && proj <= f.slen + half * 0.25 && dist <= half + 3.5 && dist > -half) {
+      tilt = f.rad;
+      break;
+    }
+  }
+  if (tilt > 0 && Number.isFinite(floorY)) {
+    const hFloor = floorY - b.y;
+    const maxCornerDrop = half * (Math.sin(tilt) + Math.cos(tilt));
+    if (hFloor < maxCornerDrop) {
+      const k = clamp(hFloor / half, 1, Math.SQRT2);
+      tilt = Math.min(tilt, Math.max(0, Math.asin(clamp(k / Math.SQRT2, -1, 1)) - Math.PI / 4));
+    }
+  }
+  return tilt;
+}
+
+function snapBlockToRamp(b, r, proj) {
+  const f = getRampFrame(r);
+  const half = b.size * 0.5;
+  const s = clamp(proj, half, Math.max(half, f.slen - half));
+  b.x = f.topX + s * f.tx + half * f.nx;
+  b.y = f.topY + s * f.ty + half * f.ny;
+}
+
+function updateRampWithSeatedBlocks(m, r, mutate) {
+  const seated = [];
+  if (!m.running) {
+    const prev = getRampFrame(r);
+    m.blocks.forEach((b) => {
+      const half = b.size * 0.5;
+      const relX = b.x - prev.topX;
+      const relY = b.y - prev.topY;
+      const proj = relX * prev.tx + relY * prev.ty;
+      const dist = relX * prev.nx + relY * prev.ny;
+      if (proj >= 0 && proj <= prev.slen && Math.abs(dist - half) <= 4) {
+        seated.push({ b, proj });
+      }
+    });
+  }
+  mutate();
+  seated.forEach(({ b, proj }) => {
+    snapBlockToRamp(b, r, proj);
+    b.initX = b.x;
+    b.initY = b.y;
+    m.forces.forEach((f) => {
+      if (f.attachedBlockId === b.id) { f.x = b.x; f.y = b.y; }
+    });
+  });
 }
 
 function populateDefaultMechanics(m, w, h) {
@@ -1344,16 +1536,14 @@ function populateDefaultMechanics(m, w, h) {
   const rampW = 320;
   const rampAng = 29;
   const rampX = Math.max(70, w * 0.20);
-  const rampH = rampW * Math.tan(degToRad(rampAng));
-
   const ramp = { id: m.nextId++, x: rampX, y: floorY, width: rampW, angle: rampAng, mu: 0.12 };
-  const bx = rampX + 46;
-  const rampSlope = Math.tan(degToRad(rampAng));
-  const by = floorY - rampH + 46 * rampSlope - 19 * (1 + rampSlope);
   const b1 = {
-    id: m.nextId++, x: bx, y: by, initX: bx, initY: by,
+    id: m.nextId++, x: 0, y: 0, initX: 0, initY: 0,
     vx: 0, vy: 0, ax: 0, ay: 0, mass: 3.0, size: 38, color: '#10b981', trail: [],
   };
+  snapBlockToRamp(b1, ramp, 46);
+  b1.initX = b1.x;
+  b1.initY = b1.y;
   const b2x = Math.min(w - 130, rampX + rampW + 170);
   const b2 = {
     id: m.nextId++, x: b2x, y: floorY - 20, initX: b2x, initY: floorY - 20,
@@ -1471,7 +1661,7 @@ function stepMechanics(m, w, h, dt) {
           const relY = b.y - topY;
           const dist = relX * nx + relY * ny;
           const proj = relX * tx + relY * ty;
-          const contactRadius = half * (Math.abs(nx) + Math.abs(ny));
+          const contactRadius = half;
           if (proj >= 0 && proj <= slen && dist <= contactRadius && dist > -half) {
             const pen = contactRadius - dist;
             b.x += nx * pen;
@@ -1530,6 +1720,46 @@ function stepMechanics(m, w, h, dt) {
         }
       }
     }
+
+    // Pulley (Atwood & Pendulum) rope constraints
+    for (const p of (m.pulleys || [])) {
+      const a = m.blocks.find((blk) => blk.id === p.blockAId);
+      const b = p.blockBId ? m.blocks.find((blk) => blk.id === p.blockBId) : null;
+      if (a && b) {
+        const r = p.radius || 18;
+        a.x = p.x - r;
+        b.x = p.x + r;
+        a.vx = 0;
+        b.vx = 0;
+        const invA = 1 / a.mass;
+        const invB = 1 / b.mass;
+        const invSum = invA + invB;
+        const err = (a.y - p.y) + (b.y - p.y) - (p.ropeLen || 220);
+        const corr = err / invSum;
+        a.y = Math.max(p.y + 14, a.y - corr * invA);
+        b.y = Math.max(p.y + 14, b.y - corr * invB);
+        const vErr = a.vy + b.vy;
+        const vLambda = -vErr / invSum;
+        a.vy += vLambda * invA;
+        b.vy += vLambda * invB;
+      } else if (a) {
+        const dx = a.x - p.x;
+        const dy = a.y - p.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const len = p.ropeLen || 160;
+        if (dist > len) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          a.x = p.x + nx * len;
+          a.y = p.y + ny * len;
+          const vn = a.vx * nx + a.vy * ny;
+          if (vn > 0) {
+            a.vx -= vn * nx;
+            a.vy -= vn * ny;
+          }
+        }
+      }
+    }
   }
 
   // Report net acceleration over the elapsed step, including contact impulses.
@@ -1551,6 +1781,13 @@ function stepMechanics(m, w, h, dt) {
 function renderMechanicsCanvas(ctx, w, h, m, pal) {
   drawApparatusBench(ctx, w, h, pal, 'mechanics');
   const isDark = !pal.light;
+
+  // Pulleys & Pendulums
+  for (const p of (m.pulleys || [])) {
+    const a = m.blocks.find((b) => b.id === p.blockAId);
+    const b = p.blockBId ? m.blocks.find((blk) => blk.id === p.blockBId) : null;
+    drawPulleySystem(ctx, p, a, b, p.id === m.selectedId, pal);
+  }
 
   // Ramps
   m.ramps.forEach((r) => {
@@ -1601,17 +1838,20 @@ function renderMechanicsCanvas(ctx, w, h, m, pal) {
       ctx.restore();
     }
 
-    drawMechanicalBlock(ctx, b.x, b.y, b.size, b.color, b.id === m.selectedId, pal);
+    const blockAngle = getMechanicsBlockAngle(b, m.ramps, h - 42);
+    drawMechanicalBlock(ctx, b.x, b.y, b.size, b.color, b.id === m.selectedId, pal, blockAngle);
     ctx.save();
+    ctx.translate(b.x, b.y);
+    if (blockAngle) ctx.rotate(blockAngle);
     ctx.font = `700 11.5px ${pal.fontMono || '"JetBrains Mono", monospace'}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
-    ctx.strokeText(`${b.mass.toFixed(1)} kg`, b.x, b.y);
+    ctx.strokeText(`${b.mass.toFixed(1)} kg`, 0, 0);
     ctx.fillStyle = '#f8fafc';
-    ctx.fillText(`${b.mass.toFixed(1)} kg`, b.x, b.y);
+    ctx.fillText(`${b.mass.toFixed(1)} kg`, 0, 0);
     ctx.restore();
 
     // Live velocity arrow
@@ -1681,8 +1921,9 @@ function createWavesState() {
     t: 0,
     waveSpeed: 78,
     selectedId: null,
-    sources: [],  // { id, x, y, freq, amp, phaseDeg }
+    sources: [],  // { id, x, y, freq, amp, phaseDeg, vx?, vy? }
     barriers: [], // { id, x, y, len, angle, slits, slitGap, slitWidth }
+    zones: [],    // { id, x, y, w, h, n }
     probe: { x: 0, y: 0, history: [], lastVal: 0, intensity: 0 },
     offCanvas: null,
     offCtx: null,
@@ -1757,10 +1998,12 @@ function prepareWaveBarriers(barriers, shortestWavelength = 20) {
 
 function evalWaveField(wv,x,y,barriers) {
   let field=0;
+  const zone=(wv.zones||[]).find(z=>x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h);
+  const nZone=zone?(zone.n||1.45):1;
   for(const source of wv.sources) {
     const angularFrequency=2*Math.PI*source.freq;
     const phase=degToRad(source.phaseDeg)-angularFrequency*wv.t;
-    const k=angularFrequency/wv.waveSpeed;
+    const kBase=angularFrequency/wv.waveSpeed;
     const amplitude=(distance)=>1/Math.sqrt(1+distance/42);
     let barrier;
     let nearest = 1;
@@ -1773,8 +2016,14 @@ function evalWaveField(wv,x,y,barriers) {
       }
     }
     if(!barrier) {
-      const r=Math.hypot(x-source.x,y-source.y);
-      field+=source.amp*amplitude(r)*Math.sin(k*r+phase);
+      const dx=x-source.x, dy=y-source.y;
+      const r=Math.hypot(dx,dy);
+      let doppler=1;
+      if ((source.vx||source.vy) && r>1e-3) {
+        const vr=((source.vx||0)*dx+(source.vy||0)*dy)/r;
+        doppler=1/clamp(1-vr/Math.max(20,wv.waveSpeed),0.35,2.5);
+      }
+      field+=source.amp*amplitude(r)*Math.sin(kBase*nZone*doppler*r+phase);
       continue;
     }
     // Each aperture contributes secondary wavelets. This is a qualitative 2D model.
@@ -1784,7 +2033,7 @@ function evalWaveField(wv,x,y,barriers) {
         segsIntersect(slit.x,slit.y,x,y,seg.ax,seg.ay,seg.bx,seg.by)));
       if(isBlocked) continue;
       const a=Math.hypot(slit.x-source.x,slit.y-source.y), b=Math.hypot(x-slit.x,y-slit.y);
-      field+=source.amp*slit.weight*amplitude(a)*amplitude(b)*Math.sin(k*(a+b)+phase);
+      field+=source.amp*slit.weight*amplitude(a)*amplitude(b)*Math.sin(kBase*(a+nZone*b)+phase);
     }
   }
   return field;
@@ -1813,7 +2062,7 @@ const waveRenderCache = new WeakMap();
 
 function waveSurface(wv, w, h) {
   const width = 93, height = 55;
-  const geometryKey = JSON.stringify([wv.waveSpeed, wv.sources, wv.barriers]);
+  const geometryKey = JSON.stringify([wv.waveSpeed, wv.sources, wv.barriers, wv.zones]);
   const key = `${wv.t}:${geometryKey}`;
   const cached = waveRenderCache.get(wv);
   if (cached?.key === key && cached.x === wv.probe.x && cached.y === wv.probe.y) return cached.field;
@@ -1830,7 +2079,20 @@ function waveSurface(wv, w, h) {
 }
 
 function renderWavesCanvas(ctx, w, h, wv, pal, dt) {
-  if (wv.running) wv.t += dt;
+  if (wv.running) {
+    wv.t += dt;
+    if (dt > 0) {
+      for (const s of wv.sources) {
+        if (!s.vx && !s.vy) continue;
+        s.x += (s.vx || 0) * dt;
+        s.y += (s.vy || 0) * dt;
+        if (s.x < 34) { s.x = 34; s.vx = Math.abs(s.vx || 0); }
+        if (s.x > w - 34) { s.x = w - 34; s.vx = -Math.abs(s.vx || 0); }
+        if (s.y < 34) { s.y = 34; s.vy = Math.abs(s.vy || 0); }
+        if (s.y > h - 34) { s.y = h - 34; s.vy = -Math.abs(s.vy || 0); }
+      }
+    }
+  }
 
   const gw = 200;
   const gh = Math.max(112, Math.round((gw * h) / Math.max(1, w)));
@@ -1843,7 +2105,7 @@ function renderWavesCanvas(ctx, w, h, wv, pal, dt) {
 
   const maxFrequency = Math.max(0.1, ...wv.sources.map(source => source.freq));
   const barriers = prepareWaveBarriers(wv.barriers, wv.waveSpeed / maxFrequency);
-  const geometryKey = JSON.stringify([wv.waveSpeed, wv.sources, wv.barriers]);
+  const geometryKey = JSON.stringify([wv.waveSpeed, wv.sources, wv.barriers, wv.zones]);
   const fieldKey = `${wv.t}:${geometryKey}`;
   if (wv.imgKey !== fieldKey) {
     wv.imgKey = fieldKey;
@@ -1890,6 +2152,9 @@ function renderWavesCanvas(ctx, w, h, wv, pal, dt) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(wv.offCanvas, 0, 0, w, h);
+  for (const z of (wv.zones || [])) {
+    drawWaveShallowZone(ctx, z, z.id === wv.selectedId);
+  }
   const reflection = ctx.createLinearGradient(0, 24, 0, 128);
   reflection.addColorStop(0, 'rgba(186, 230, 253, 0.20)');
   reflection.addColorStop(1, 'rgba(186, 230, 253, 0)');
@@ -2629,6 +2894,9 @@ export function createSandboxLabController({ showToast } = {}) {
   let panMode = false;
   let rulerMode = false;
   let ruler = null;
+  let protractorMode = false;
+  let protractor = null;
+  let smartGuides = [];
   const records = new Map();
   const clocks = new Map();
   const notes = new Map();
@@ -2650,20 +2918,10 @@ export function createSandboxLabController({ showToast } = {}) {
   const heat = createHeatState();
   const states = { circuit, optics, mechanics, waves, fields, fluids, heat, gas, quantum };
   const layouts = {
-    circuit: ['components', 'wires'], optics: ['elements'], mechanics: ['blocks','ramps','springs','forces'],
-    waves: ['sources', 'barriers'], fields: ['items'], fluids: ['blocks'], quantum: ['elements'], heat: [], gas: []
+    circuit: ['components', 'wires'], optics: ['elements'], mechanics: ['blocks','ramps','springs','forces','pulleys'],
+    waves: ['sources', 'barriers', 'zones'], fields: ['items'], fluids: ['blocks'], quantum: ['elements'], heat: [], gas: []
   };
-  const snapshotKeys = {
-    circuit: ['nextId','components','wires','selectedCompId','selectedWireId'],
-    optics: ['nextId','elements','selectedId'],
-    mechanics: ['nextId','blocks','ramps','springs','forces','selectedId','muFloor','restitution'],
-    waves: ['nextId','sources','barriers','selectedId','probe','waveSpeed'],
-    fields: ['nextId','items','selectedId','probe','showElectric','showMagnetic'],
-    fluids: ['nextId','blocks','selectedId','fluidKey','fluidMass','fluidTemp','probeDepth','thermal'],
-    heat: HEAT_STATE_KEYS,
-    gas: ['volume','temperature','amount','mode','sensor','thermometer','molecules'],
-    quantum: ['nextId','elements','selectedId']
-  };
+  const snapshotKeys = SANDBOX_SNAPSHOT_KEYS;
 
   function snapshot(tab = activeTab) {
     const state = states[tab];
@@ -2710,6 +2968,7 @@ export function createSandboxLabController({ showToast } = {}) {
     presets.delete(activeTab);
     selectedPreset='';
     modalEl.querySelector('#sbPreset').value='';
+    updateBenchHeading();
     clocks.set(activeTab, 0);
     recentSamples.delete(activeTab);
     renderPalette();
@@ -2762,6 +3021,7 @@ export function createSandboxLabController({ showToast } = {}) {
     clock.classList.toggle('is-running', !paused);
     modalEl.querySelector('[data-action="pan"]').setAttribute('aria-pressed', String(panMode));
     modalEl.querySelector('[data-action="ruler"]').setAttribute('aria-pressed', String(rulerMode));
+    modalEl.querySelector('[data-action="protractor"]')?.setAttribute('aria-pressed', String(protractorMode));
     const count = (records.get(activeTab) || []).length;
     modalEl.querySelector('[data-action="record"]').textContent = count ? `Ölçümü kaydet (${count})` : 'Ölçümü kaydet';
     const fit = modalEl.querySelector('#sbZoom');
@@ -2776,6 +3036,21 @@ export function createSandboxLabController({ showToast } = {}) {
 
   function currentExperiment() {
     return BENCH_EXPERIMENTS[activeTab].find(([key]) => key === selectedPreset);
+  }
+
+  function updateBenchHeading() {
+    if (!modalEl) return;
+    const heading = modalEl.querySelector('#sbBenchHeading');
+    const guide = modalEl.querySelector('#sbBenchGuide');
+    const baseLabel = BENCH_LABELS[activeTab] || activeTab;
+    const meta = getCurriculumPreset(selectedPreset);
+    if (meta && meta.tab === activeTab) {
+      if (heading) heading.textContent = `${baseLabel} · ${meta.code}`;
+      if (guide) guide.textContent = `${meta.title} — ${meta.guide}`;
+    } else {
+      if (heading) heading.textContent = baseLabel;
+      if (guide) guide.textContent = BENCH_GUIDES[activeTab] || '';
+    }
   }
 
 
@@ -2851,8 +3126,17 @@ export function createSandboxLabController({ showToast } = {}) {
 
   function loadExperiment(tab, preset) {
     const w=canvasW, h=canvasH;
+    if (use3D() && tab === activeTab) webgl.clear();
     restore(tab, {});
-    if (tab === 'circuit') {
+    const curriculumData = isCurriculumPreset(preset) ? buildCurriculumPreset(preset, w, h) : null;
+    if (curriculumData) {
+      restore(tab, curriculumData);
+      if (tab === 'fluids') stepFluids(fluids, w, h, 0);
+      else if (tab === 'gas') gas.running = true;
+      else if (tab === 'waves') { waves.running = true; waves.t = 0; }
+      else if (tab === 'quantum') { quantum.running = true; quantum.t = 0; }
+      else if (tab === 'heat') heat.t = 0;
+    } else if (tab === 'circuit') {
       if (preset === 'series') populateDefaultCircuit(circuit, w, h);
       else if (preset !== 'empty') {
         const c = circuit;
@@ -2976,6 +3260,7 @@ export function createSandboxLabController({ showToast } = {}) {
     if(modalEl) {
       modalEl.querySelector('#sbPreset').value=preset;
       modalEl.querySelector('#sbFeedback').hidden=true;
+      updateBenchHeading();
     }
     clocks.set(tab,0);
     recentSamples.delete(tab);
@@ -3225,6 +3510,10 @@ export function createSandboxLabController({ showToast } = {}) {
           current: 0.3, temp: 25, light: 50,
           resistance: type === 'resistor' ? 20 : type === 'bulb' ? 15 : 0,
           closed: true,
+          rating: type === 'fuse' ? 1.5 : undefined,
+          blown: type === 'fuse' ? false : undefined,
+          capacitance: type === 'capacitor' ? 100 : undefined,
+          vc: type === 'capacitor' ? 0 : undefined,
         };
         circuit.components.push(item);
         if (cameraRegion) focusCircuit();
@@ -3233,7 +3522,7 @@ export function createSandboxLabController({ showToast } = {}) {
         solveCircuitMNA(circuit);
         renderInspector();
       };
-      const instruments = ['battery','resistor','bulb','switch','ammeter','voltmeter','current','thermistor','ldr'];
+      const instruments = ['battery','resistor','bulb','switch','ammeter','voltmeter','current','thermistor','ldr','led','fuse','capacitor'];
       for (const type of instruments) {
         grid.appendChild(makeBtn(toolName(type), () => spawnComp(type), '', type));
       }
@@ -3280,7 +3569,7 @@ export function createSandboxLabController({ showToast } = {}) {
           angle: 0,
           index: 1.5,
           f: type === 'convex' || type === 'concave' ? 120 : type === 'mirror_concave' ? 110 : 0,
-          halfLen: (type.startsWith('laser') || type==='white') ? 28 : type === 'prism' ? 46 : 68,
+          halfLen: (type.startsWith('laser') || type==='white') ? 28 : type === 'prism' ? 46 : type === 'object' ? 46 : 68,
         };
         optics.elements.push(item);
         optics.selectedId = item.id;
@@ -3297,6 +3586,7 @@ export function createSandboxLabController({ showToast } = {}) {
       grid.appendChild(makeBtn('+ Engel', () => spawnOpt('blocker'), '', 'blocker'));
       grid.appendChild(makeBtn('+ Cam Levha', () => spawnOpt('slab'), '', 'slab'));
       grid.appendChild(makeBtn('+ Görüntü Ekranı', () => spawnOpt('screen'), '', 'screen'));
+      grid.appendChild(makeBtn('+ Cisim Oku', () => spawnOpt('object'), '', 'object'));
       paletteEl.appendChild(grid);
       addDivider();
       const row = document.createElement('div');
@@ -3373,6 +3663,32 @@ export function createSandboxLabController({ showToast } = {}) {
         mechanics.selectedId = f.id;
         renderInspector();
       }, '', 'force'));
+      grid.appendChild(makeBtn('+ Makara (Atwood)', () => {
+        if ((mechanics.pulleys || []).length >= MAX_ITEMS || mechanics.blocks.length >= MAX_ITEMS - 1) return toast('Eleman sınırına ulaştın.');
+        mechanics.pulleys ??= [];
+        const px = clamp(canvasW * 0.52 + (Math.random() - 0.5) * 140, 90, canvasW - 90);
+        const py = 92;
+        const bA = { id: mechanics.nextId++, x: px - 18, y: py + 110, initX: px - 18, initY: py + 110, vx: 0, vy: 0, ax: 0, ay: 0, mass: 2.0, size: 34, color: '#10b981', trail: [] };
+        const bB = { id: mechanics.nextId++, x: px + 18, y: py + 110, initX: px + 18, initY: py + 110, vx: 0, vy: 0, ax: 0, ay: 0, mass: 3.5, size: 38, color: '#38bdf8', trail: [] };
+        const p = { id: mechanics.nextId++, x: px, y: py, radius: 18, ropeLen: 220, blockAId: bA.id, blockBId: bB.id };
+        mechanics.blocks.push(bA, bB);
+        mechanics.pulleys.push(p);
+        mechanics.selectedId = p.id;
+        renderInspector();
+      }, '', 'pulley'));
+      grid.appendChild(makeBtn('+ Basit Sarkaç', () => {
+        if ((mechanics.pulleys || []).length >= MAX_ITEMS || mechanics.blocks.length >= MAX_ITEMS) return toast('Eleman sınırına ulaştın.');
+        mechanics.pulleys ??= [];
+        const px = clamp(canvasW * 0.45 + (Math.random() - 0.5) * 140, 90, canvasW - 90);
+        const py = 86;
+        const len = 175;
+        const bA = { id: mechanics.nextId++, x: px + len * 0.65, y: py + len * 0.75, initX: px + len * 0.65, initY: py + len * 0.75, vx: 0, vy: 0, ax: 0, ay: 0, mass: 2.0, size: 32, color: '#f59e0b', trail: [] };
+        const p = { id: mechanics.nextId++, x: px, y: py, radius: 12, ropeLen: len, blockAId: bA.id, blockBId: null };
+        mechanics.blocks.push(bA);
+        mechanics.pulleys.push(p);
+        mechanics.selectedId = p.id;
+        renderInspector();
+      }, '', 'pendulum'));
       paletteEl.appendChild(grid);
       addDivider();
       const row = document.createElement('div');
@@ -3392,6 +3708,7 @@ export function createSandboxLabController({ showToast } = {}) {
         mechanics.ramps = mechanics.ramps.filter((r) => r.id !== id);
         mechanics.springs = mechanics.springs.filter((s) => s.id !== id);
         mechanics.forces = mechanics.forces.filter((f) => f.id !== id);
+        mechanics.pulleys = (mechanics.pulleys || []).filter((p) => p.id !== id);
         mechanics.selectedId = mechanics.blocks[0]?.id ?? null;
         renderInspector();
       }, 'is-danger is-center'));
@@ -3399,7 +3716,7 @@ export function createSandboxLabController({ showToast } = {}) {
       addDivider();
       paletteEl.appendChild(makeBtn('Temizle', () => {
         mechanics.running = false;
-        mechanics.blocks = []; mechanics.ramps = []; mechanics.springs = []; mechanics.forces = [];
+        mechanics.blocks = []; mechanics.ramps = []; mechanics.springs = []; mechanics.forces = []; mechanics.pulleys = [];
         mechanics.selectedId = null;
         renderPalette();
         renderInspector();
@@ -3433,6 +3750,31 @@ export function createSandboxLabController({ showToast } = {}) {
         waves.selectedId = bar.id;
         renderInspector();
       }, '', 'barrier'));
+      grid.appendChild(makeBtn('+ Sığlık Bölgesi', () => {
+        waves.zones ??= [];
+        if (waves.zones.length >= 6) return toast('En fazla 6 sığlık bölgesi ekleyebilirsin.');
+        const z = {
+          id: waves.nextId++,
+          x: clamp(canvasW * 0.52, 40, canvasW - 220),
+          y: clamp(canvasH * 0.28, 36, canvasH - 180),
+          w: 170, h: 150, n: 1.55,
+        };
+        waves.zones.push(z);
+        waves.selectedId = z.id;
+        renderInspector();
+      }, '', 'shallow'));
+      grid.appendChild(makeBtn('+ Hareketli Kaynak (Doppler)', () => {
+        if (waves.sources.length >= 5) return toast('En fazla 5 dalga kaynağı ekleyebilirsin.');
+        const s = {
+          id: waves.nextId++,
+          x: clamp(canvasW * 0.25, 45, canvasW - 45),
+          y: clamp(canvasH * 0.5, 45, canvasH - 45),
+          freq: 2.2, amp: 1.0, phaseDeg: 0, vx: 42, vy: 0,
+        };
+        waves.sources.push(s);
+        waves.selectedId = s.id;
+        renderInspector();
+      }, '', 'doppler'));
       grid.appendChild(makeBtn('Dalga probunu ortala', () => {
         waves.probe.x = canvasW * 0.72;
         waves.probe.y = canvasH * 0.5;
@@ -3444,13 +3786,15 @@ export function createSandboxLabController({ showToast } = {}) {
         const id = waves.selectedId;
         waves.sources = waves.sources.filter((s) => s.id !== id);
         waves.barriers = waves.barriers.filter((b) => b.id !== id);
-        waves.selectedId = waves.sources[0]?.id ?? waves.barriers[0]?.id ?? null;
+        waves.zones = (waves.zones || []).filter((z) => z.id !== id);
+        waves.selectedId = waves.sources[0]?.id ?? waves.barriers[0]?.id ?? waves.zones[0]?.id ?? null;
         renderInspector();
       }, 'is-danger is-center'));
       addDivider();
       paletteEl.appendChild(makeBtn('Temizle', () => {
         waves.sources = [];
         waves.barriers = [];
+        waves.zones = [];
         waves.probe.history = [];
         waves.selectedId = null;
         renderInspector();
@@ -3584,27 +3928,14 @@ export function createSandboxLabController({ showToast } = {}) {
         grid.appendChild(button);
       }
       paletteEl.appendChild(grid);
-      addDivider();
-      addTitle('Model grafiği');
-      for(const [mode,label] of [['volume','Basınç–hacim'],['temperature','Basınç–sıcaklık'],['amount','Basınç–mol']]) {
-        const button=makeBtn(label,()=>{gas.mode=mode;renderPalette();renderInspector();},gas.mode===mode?'is-toggle-on':'');
-        button.setAttribute('aria-pressed',String(gas.mode===mode));
-        paletteEl.appendChild(button);
-      }
     } else if (activeTab === 'heat') {
-      for (const [id, label] of HEAT_EXPERIMENTS) {
-        const selected = heat.mode === id;
-        const button = makeBtn(label, () => {
-          loadExperiment('heat', id);
-          paused = true;
-          resetCamera();
-          renderPalette();
-          renderInspector();
-        }, selected ? 'is-toggle-on' : '', id === 'ice' ? 'iceMelt' : id);
-        button.setAttribute('aria-pressed', String(selected));
-        grid.appendChild(button);
-      }
-      paletteEl.appendChild(grid);
+      addTitle('Düzenek Araçları');
+      paletteEl.appendChild(makeBtn('Düzeneği Sıfırla', () => {
+        loadExperiment('heat', heat.mode || 'heating');
+        paused = true;
+        clocks.set('heat', 0);
+        renderInspector();
+      }, 'is-center'));
     } else if (activeTab === 'quantum') {
       addTitle('Işık ve madde araçları');
       for(const [type,label] of [['source','+ Işık Kaynağı'],['tube','+ Fotoelektrik Tüp'],['furnace','+ Siyah Cisim Fırını']]) {
@@ -3668,10 +3999,10 @@ export function createSandboxLabController({ showToast } = {}) {
     const head = document.createElement('div');
     head.className = 'sb-field-head';
     const lbl = document.createElement('span');
-    lbl.textContent = label;
+    lbl.innerHTML = formatMathHTML(label);
     const valEl = document.createElement('span');
     valEl.className = 'sb-mono';
-    valEl.textContent = `${Number(value).toFixed(decimals)} ${unit}`.trim();
+    valEl.innerHTML = formatMathHTML(`${Number(value).toFixed(decimals)} ${unit}`.trim());
     head.appendChild(lbl);
     head.appendChild(valEl);
     const inp = document.createElement('input');
@@ -3685,7 +4016,7 @@ export function createSandboxLabController({ showToast } = {}) {
     inp.addEventListener('input', () => {
       before ??= snapshot();
       const v = Number(inp.value);
-      valEl.textContent = `${v.toFixed(decimals)} ${unit}`.trim();
+      valEl.innerHTML = formatMathHTML(`${v.toFixed(decimals)} ${unit}`.trim());
       onInput(v);
     });
     const recordChange = () => { if (before) remember(before); before = null; };
@@ -3704,11 +4035,11 @@ export function createSandboxLabController({ showToast } = {}) {
       s.className = `sb-stat ${it.wide ? 'is-wide' : ''}`.trim();
       const l = document.createElement('span');
       l.className = 'sb-stat-label';
-      l.textContent = it.label;
+      l.innerHTML = formatMathHTML(it.label);
       const v = document.createElement('span');
       v.className = `sb-stat-val ${it.cls || ''}`.trim();
       if (it.id) v.dataset.statId = it.id;
-      v.textContent = it.val;
+      v.innerHTML = formatMathHTML(it.val);
       s.appendChild(l);
       s.appendChild(v);
       g.appendChild(s);
@@ -3725,11 +4056,13 @@ export function createSandboxLabController({ showToast } = {}) {
         ...mechanics.ramps.map(item => [item, 'ramp', 'mech_ramp']),
         ...mechanics.springs.map(item => [item, 'spring', 'mech_spring']),
         ...mechanics.forces.map(item => [item, 'force', 'mech_force']),
+        ...(mechanics.pulleys || []).map(item => [item, item.blockBId ? 'pulley' : 'pendulum', 'mech_pulley']),
       ];
     }
     if (activeTab === 'waves') return [
-      ...waves.sources.map(item => [item, 'actuator', 'waves_src']),
+      ...waves.sources.map(item => [item, (item.vx || item.vy) ? 'doppler' : 'actuator', 'waves_src']),
       ...waves.barriers.map(item => [item, 'barrier', 'waves_bar']),
+      ...(waves.zones || []).map(item => [item, 'shallow', 'waves_zone']),
     ];
     if (activeTab === 'fields') return fields.items.map(item => [item, item.type, 'fields_item']);
     if (activeTab === 'fluids') return fluids.blocks.map(item => [item, item.matKey, 'fluids_block']);
@@ -3817,6 +4150,41 @@ export function createSandboxLabController({ showToast } = {}) {
             sel.resistance = v;
             solveCircuitMNA(circuit);
           });
+        } else if (sel.type === 'fuse') {
+          addSlider(card, 'Sigorta Eşiği', sel.rating ?? 1.5, 0.2, 5, 0.1, 'A', (v) => {
+            sel.rating = v;
+            solveCircuitMNA(circuit);
+          });
+          const rst = document.createElement('button');
+          rst.type = 'button';
+          rst.className = `sb-btn is-center ${sel.blown ? 'is-danger' : ''}`;
+          rst.textContent = sel.blown ? 'Sigortayı Yenile (Attı!)' : 'Sigorta Sağlam';
+          rst.disabled = !sel.blown;
+          rst.addEventListener('click', () => {
+            const before = snapshot();
+            sel.blown = false;
+            solveCircuitMNA(circuit);
+            renderInspector();
+            remember(before);
+          });
+          card.appendChild(rst);
+        } else if (sel.type === 'capacitor') {
+          addSlider(card, 'Sığa (C)', sel.capacitance ?? 100, 10, 1000, 10, 'µF', (v) => {
+            sel.capacitance = v;
+            solveCircuitMNA(circuit);
+          });
+          const dch = document.createElement('button');
+          dch.type = 'button';
+          dch.className = 'sb-btn is-center';
+          dch.textContent = `Deşarj Et (${(sel.vc ?? 0).toFixed(1)} V)`;
+          dch.addEventListener('click', () => {
+            const before = snapshot();
+            sel.vc = 0;
+            solveCircuitMNA(circuit);
+            renderInspector();
+            remember(before);
+          });
+          card.appendChild(dch);
         } else if (sel.type === 'switch') {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -3841,7 +4209,7 @@ export function createSandboxLabController({ showToast } = {}) {
           card.appendChild(readings);
         }
         addTitle(toolName(sel.type), measurements);
-        if (['battery','current','ammeter','voltmeter','bulb','switch'].includes(sel.type)) {
+        if (['battery','current','ammeter','voltmeter','bulb','switch','led','fuse','capacitor'].includes(sel.type)) {
           const model = document.createElement('p');
           model.className = 'sb-empty-note';
           model.textContent = {
@@ -3850,7 +4218,10 @@ export function createSandboxLabController({ showToast } = {}) {
             ammeter:'Seri bağla. İç direnç 0,01 Ω.',
             voltmeter:'Paralel bağla. Giriş direnci 10 MΩ.',
             bulb:'Sabit dirençli ampul modeli.',
-            switch:'Temas direnci 0,01 Ω.'
+            switch:'Temas direnci 0,01 Ω.',
+            led:'Doğrusal olmayan diyot modeli: iletim eşiği ~1,8 V (A → B).',
+            fuse:'Akım eşiği aşıldığında devreyi keser.',
+            capacitor:'RC zaman adımlı sığaç modeli (başlat ile şarj/deşarj izlenir).'
           }[sel.type];
           card.appendChild(model);
         }
@@ -3891,6 +4262,9 @@ export function createSandboxLabController({ showToast } = {}) {
         if (sel.type === 'convex' || sel.type === 'concave' || sel.type === 'mirror_concave') {
           addSlider(card, 'Odak Uzaklığı (f)', sel.f, 40, 240, 5, 'cm', (v) => { sel.f = v; });
         }
+        if (sel.type === 'object') {
+          addSlider(card, 'Cisim Boyu', sel.halfLen || 46, 18, 90, 2, 'px', (v) => { sel.halfLen = v; });
+        }
       } else {
         const p = document.createElement('div');
         p.className = 'sb-empty-note';
@@ -3911,19 +4285,23 @@ export function createSandboxLabController({ showToast } = {}) {
       const selR = mechanics.ramps.find((r) => r.id === mechanics.selectedId);
       const selS = mechanics.springs.find((s) => s.id === mechanics.selectedId);
       const selF = mechanics.forces.find((f) => f.id === mechanics.selectedId);
+      const selP = (mechanics.pulleys || []).find((p) => p.id === mechanics.selectedId);
 
       if (selB) {
         addSlider(card, 'Kütle (m)', selB.mass, 0.5, 20, 0.5, 'kg', (v) => { selB.mass = v; });
       } else if (selR) {
-        addSlider(card, 'Eğim Açısı (θ)', selR.angle, 8, 55, 1, '°', (v) => { selR.angle = v; });
+        addSlider(card, 'Eğim Açısı (θ)', selR.angle, 8, 55, 1, '°', (v) => { updateRampWithSeatedBlocks(mechanics, selR, () => { selR.angle = v; }); });
         addSlider(card, 'Sürtünme (μ)', selR.mu, 0, 0.7, 0.02, '', (v) => { selR.mu = v; });
-        addSlider(card, 'Taban uzunluğu', selR.width / PIXELS_PER_METER, 3, 8.5, 0.25, 'm', (v) => { selR.width = v * PIXELS_PER_METER; });
+        addSlider(card, 'Taban uzunluğu', selR.width / PIXELS_PER_METER, 3, 8.5, 0.25, 'm', (v) => { updateRampWithSeatedBlocks(mechanics, selR, () => { selR.width = v * PIXELS_PER_METER; }); });
       } else if (selS) {
         addSlider(card, 'Yay Sabiti (k)', selS.k, 10, 200, 5, 'N/m', (v) => { selS.k = v; });
         addSlider(card, 'Doğal Boy (L₀)', selS.restLen / PIXELS_PER_METER, 1.25, 5, 0.125, 'm', (v) => { selS.restLen = v * PIXELS_PER_METER; });
       } else if (selF) {
         addSlider(card, 'Büyüklük (F)', selF.mag, 5, 150, 5, 'N', (v) => { selF.mag = v; });
         addSlider(card, 'Yön (+x ekseninden)', -selF.angle, -180, 180, 5, '°', (v) => { selF.angle = -v; });
+      } else if (selP) {
+        addSlider(card, 'İp Uzunluğu', selP.ropeLen || 180, 90, 340, 5, 'px', (v) => { selP.ropeLen = v; });
+        if (selP.blockBId) addSlider(card, 'Makara Yarıçapı', selP.radius || 18, 12, 34, 1, 'px', (v) => { selP.radius = v; });
       } else {
         const p = document.createElement('div');
         p.className = 'sb-empty-note';
@@ -3935,18 +4313,21 @@ export function createSandboxLabController({ showToast } = {}) {
       measurements.appendChild(createReadoutGrid([
         { label: 'Hız |v|', val: '0.00 m/s', id: 'm_v', cls: 'is-accent' },
         { label: 'Ortalama ivme |a|', val: '0.00 m/s²', id: 'm_a' },
-        { label: 'Kinetik (Ek)', val: '0.0 J', id: 'm_ek' },
-        { label: 'Potansiyel (Ep)', val: '0.0 J', id: 'm_ep' },
+        { label: 'Kinetik (E_k)', val: '0.0 J', id: 'm_ek' },
+        { label: 'Potansiyel (E_p)', val: '0.0 J', id: 'm_ep' },
       ]));
     } else if (activeTab === 'waves') {
       const card = document.createElement('div');
       card.className = 'sb-card';
       const selS = waves.sources.find((s) => s.id === waves.selectedId);
       const selB = waves.barriers.find((b) => b.id === waves.selectedId);
+      const selZ = (waves.zones || []).find((z) => z.id === waves.selectedId);
       if (selS) {
         addSlider(card, 'Frekans (f)', selS.freq, 0.5, 4.5, 0.1, 'Hz', (v) => { selS.freq = v; });
         addSlider(card, 'Genlik (A)', selS.amp, 0.2, 2.0, 0.1, '', (v) => { selS.amp = v; });
         addSlider(card, 'Faz (φ)', selS.phaseDeg, 0, 360, 15, '°', (v) => { selS.phaseDeg = v; });
+        addSlider(card, 'Hız X (Doppler)', selS.vx || 0, -65, 65, 2, 'px/s', (v) => { selS.vx = v; });
+        addSlider(card, 'Hız Y (Doppler)', selS.vy || 0, -65, 65, 2, 'px/s', (v) => { selS.vy = v; });
       } else if (selB) {
         const seg = document.createElement('div');
         seg.className = 'sb-seg';
@@ -3964,6 +4345,10 @@ export function createSandboxLabController({ showToast } = {}) {
         if (selB.slits > 0) {
           addSlider(card, 'Yarık Genişliği', selB.slitWidth, 12, 48, 2, 'px', (v) => { selB.slitWidth = v; });
         }
+      } else if (selZ) {
+        addSlider(card, 'Kırılma İndisi (n)', selZ.n ?? 1.55, 1.1, 2.4, 0.05, '', (v) => { selZ.n = v; });
+        addSlider(card, 'Genişlik', selZ.w, 60, 360, 10, 'px', (v) => { selZ.w = v; });
+        addSlider(card, 'Yükseklik', selZ.h, 60, 320, 10, 'px', (v) => { selZ.h = v; });
       } else {
         const p = document.createElement('div');
         p.className = 'sb-empty-note';
@@ -4142,6 +4527,80 @@ export function createSandboxLabController({ showToast } = {}) {
     chart.className='sb-analysis-plot';
     chart.setAttribute('aria-label','Canlı deney grafiği');
     graph.prepend(chart);
+    renderMissions(parameters);
+  }
+
+  function benchMissions(tab) {
+    const list = {
+      circuit: [
+        { id: 'c1', text: 'Devrede akım geçir', check: () => circuit.solution.totalSourceCurrent > 0.05 },
+        { id: 'c2', text: 'LED veya kondansatör bağla', check: () => circuit.components.some(c => (c.type === 'led' && c._conducting) || (c.type === 'capacitor' && Math.abs(c.vc || 0) > 0.5)) },
+      ],
+      optics: [
+        { id: 'o1', text: 'Işını ekrana veya merceğe düşür', check: () => optics.lastStats.interactions >= 1 },
+        { id: 'o2', text: 'Cisim okuyla görüntü oluştur', check: () => optics.elements.some(e => e.type === 'object') && optics.elements.some(e => ['convex','concave','mirror_concave'].includes(e.type)) },
+      ],
+      mechanics: [
+        { id: 'm1', text: 'Bir cismi harekete geçir', check: () => mechanics.blocks.some(b => Math.hypot(b.vx, b.vy) > 0.3) },
+        { id: 'm2', text: 'Makara veya sarkaç ekle', check: () => (mechanics.pulleys || []).length > 0 },
+      ],
+      waves: [
+        { id: 'w1', text: 'Probla dalga genliği ölç', check: () => waves.probe.intensity > 0.12 },
+        { id: 'w2', text: 'Sığlık bölgesi veya Doppler kaynağı dene', check: () => (waves.zones || []).length > 0 || waves.sources.some(s => s.vx || s.vy) },
+      ],
+      fields: [
+        { id: 'f1', text: 'En az 2 alan kaynağı yerleştir', check: () => fields.items.length >= 2 },
+        { id: 'f2', text: 'Probla güçlü alan (> 2) yakala', check: () => Math.max(fields.probe.emag, fields.probe.bmag) > 2 },
+      ],
+      fluids: [
+        { id: 'fl1', text: 'Cisimlerin sıvı dengesini gözlemle', check: () => fluids.blocks.length >= 1 },
+        { id: 'fl2', text: 'Derinlik probuyla > 5 kPa basınç ölç', check: () => (sampleMetric()?.value ?? 0) > 5 },
+      ],
+      heat: [
+        { id: 'h1', text: 'Isı deneyini başlat ve kaydet', check: () => (clocks.get('heat') || 0) > 1.5 },
+      ],
+      gas: [
+        { id: 'g1', text: 'Pistonu sıkıştırıp > 200 kPa elde et', check: () => gasPressure(gas.volume, gas.temperature, gas.amount) > 200 },
+      ],
+      quantum: [
+        { id: 'q1', text: 'Fotoakım veya fırın tayfı ölç', check: () => (selectedPhototubeReading()?.current ?? 0) > 0.1 || quantum.elements.some(e => e.type === 'furnace') },
+      ],
+    };
+    return list[tab] || [];
+  }
+
+  function renderMissions(container) {
+    const missions = benchMissions(activeTab);
+    if (!missions.length) return;
+    const card = document.createElement('div');
+    card.className = 'sb-mission-card';
+    const title = document.createElement('div');
+    title.className = 'sb-mission-title';
+    title.textContent = 'Görevler';
+    card.appendChild(title);
+    const ul = document.createElement('ul');
+    ul.className = 'sb-mission-list';
+    for (const m of missions) {
+      const li = document.createElement('li');
+      const done = Boolean(m.check());
+      li.dataset.missionId = m.id;
+      li.className = done ? 'is-done' : '';
+      li.textContent = `${done ? '✓' : '○'} ${m.text}`;
+      ul.appendChild(li);
+    }
+    card.appendChild(ul);
+    container.appendChild(card);
+  }
+
+  function updateMissionsStatus() {
+    const missions = benchMissions(activeTab);
+    for (const m of missions) {
+      const li = inspectorEl?.querySelector(`[data-mission-id="${m.id}"]`);
+      if (!li) continue;
+      const done = Boolean(m.check());
+      li.classList.toggle('is-done', done);
+      li.textContent = `${done ? '✓' : '○'} ${m.text}`;
+    }
   }
 
 
@@ -4277,31 +4736,52 @@ export function createSandboxLabController({ showToast } = {}) {
     return reading?{label:'Fotoakım',value:reading.current,unit:'mA'}:null;
   }
 
+  function linearRegression(points) {
+    const n = points.length;
+    if (n < 2) return null;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
+    for (const p of points) { sx += p.t; sy += p.value; sxx += p.t * p.t; sxy += p.t * p.value; syy += p.value * p.value; }
+    const denom = n * sxx - sx * sx;
+    if (Math.abs(denom) < 1e-12) return null;
+    const m = (n * sxy - sx * sy) / denom;
+    const b = (sy - m * sx) / n;
+    const ssTot = syy - (sy * sy) / n;
+    const ssRes = points.reduce((acc, p) => acc + (p.value - (m * p.t + b)) ** 2, 0);
+    const r2 = ssTot > 1e-12 ? Math.max(0, 1 - ssRes / ssTot) : 1;
+    return { m, b, r2 };
+  }
+
   function buildNotebook() {
     const panel=inspectorPanes.journal;
     panel.innerHTML=`
       <label>Deney notu<textarea rows="3" maxlength="4000"></textarea></label>
-      <ol aria-label="Son ölçümler" class="sb-log"></ol>
+      <div class="sb-regression-pill" hidden></div>
+      <div class="sb-log-wrap"><table class="sb-log-table" aria-label="Son ölçümler"><thead><tr><th>t (s)</th><th>Ölçüm</th><th>Değer</th></tr></thead><tbody class="sb-log"></tbody></table></div>
       <button type="button" class="sb-btn" data-log-clear>Ölçümleri temizle</button>`;
     const textarea=panel.querySelector('textarea');
     textarea.addEventListener('input',()=>notes.set(activeTab,textarea.value));
-    panel.querySelector('[data-log-clear]').addEventListener('click',()=>{
-      records.delete(activeTab);
-      updateWorkbench(); updateNotebook();
-    });
+    panel.querySelector('[data-log-clear]').addEventListener('click',()=>{records.delete(activeTab);updateWorkbench();updateNotebook();});
   }
 
   function updateNotebook() {
     const list=inspectorEl?.querySelector('.sb-log');
+    const regEl=inspectorEl?.querySelector('.sb-regression-pill');
     if(!list) return;
     const readings=records.get(activeTab)||[];
-    list.replaceChildren(...readings.slice(-7).reverse().map(row=>{
-      const li=document.createElement('li');
-      li.textContent=`${row.t.toFixed(2)} s  •  ${row.label}  ${Number(row.value.toPrecision(5))} ${row.unit}`;
-      return li;
+    list.replaceChildren(...readings.slice(-10).reverse().map(row=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${row.t.toFixed(2)}</td><td>${row.label}</td><td class="sb-mono">${Number(row.value.toPrecision(5))} ${row.unit}</td>`;
+      return tr;
     }));
     if(!readings.length) {
-      const li=document.createElement('li'); li.textContent='Henüz ölçüm yok.'; list.appendChild(li);
+      const tr=document.createElement('tr'); tr.innerHTML='<td colspan="3">Henüz ölçüm yok.</td>'; list.appendChild(tr);
+    }
+    if (regEl) {
+      const lastUnit = readings.at(-1)?.unit;
+      const sameUnit = lastUnit ? readings.filter(r => r.unit === lastUnit) : [];
+      const fit = sameUnit.length >= 2 ? linearRegression(sameUnit) : null;
+      regEl.hidden = !fit;
+      if (fit) regEl.textContent = `Doğrusal uyum: y = ${fit.m.toPrecision(3)}t ${fit.b >= 0 ? '+' : '−'} ${Math.abs(fit.b).toPrecision(3)}  •  R² = ${fit.r2.toFixed(3)}`;
     }
     inspectorEl.querySelector('[data-log-clear]').disabled=!readings.length;
   }
@@ -4375,7 +4855,23 @@ export function createSandboxLabController({ showToast } = {}) {
           xMin: 0, xMax: 100, yMin: 0, yMax: Math.max(10, rFn(0) * 1.08),
           curveFn: rFn, point: { x: sel.light ?? 60, y: componentResistance(sel) },
         }, theme);
-      } else if (sel && ['resistor', 'bulb', 'thermistor', 'ldr'].includes(sel.type) && reading && !reading.invalid) {
+      } else if (sel && sel.type === 'led' && reading && !reading.invalid) {
+        const extent = Math.max(5, Math.abs(reading.dv) * 1.2);
+        drawOscilloscope(chart, {
+          title: 'LED I–V Karakteristiği', xLabel: 'Gerilim (V)', yLabel: 'Akım (A)', color: '#fb7185',
+          xMin: -extent, xMax: extent, yMin: -0.05, yMax: Math.max(0.25, Math.abs(reading.i) * 1.25),
+          curveFn: v => (v > 1.8 ? (v - 1.8) / 15 : v * 1e-6), point: { x: -reading.dv, y: reading.i },
+        }, theme);
+      } else if (sel && sel.type === 'capacitor') {
+        const vcSeries = samples.length ? samples.map(p => ({ t: p.t, y: sel.vc ?? 0 })) : [{ t: time, y: sel.vc ?? 0 }];
+        const ys = vcSeries.map(p => p.y);
+        const min = Math.min(0, ...ys), max = Math.max(12, ...ys);
+        drawOscilloscope(chart, {
+          title: 'Kondansatör Gerilimi Vc(t)', xLabel: 'Süre (s)', yLabel: 'Vc (V)', color: '#38bdf8',
+          xMin: vcSeries[0].t, xMax: Math.max(vcSeries[0].t + 1, time), yMin: min - 1, yMax: max + 1,
+          series: vcSeries, point: { x: time, y: sel.vc ?? 0 },
+        }, theme);
+      } else if (sel && ['resistor', 'bulb', 'thermistor', 'ldr', 'fuse'].includes(sel.type) && reading && !reading.invalid) {
         const resistance = Math.max(0.01, componentResistance(sel));
         const extent = Math.max(12, Math.abs(reading.dv) * 1.15);
         drawOscilloscope(chart, {
@@ -4634,7 +5130,7 @@ export function createSandboxLabController({ showToast } = {}) {
     if(name==='fit') resetCamera();
     if(name==='focus-circuit') focusCircuit();
     if(name==='pan') {
-      panMode=!panMode; rulerMode=false;
+      panMode=!panMode; rulerMode=false; protractorMode=false;
       if (activeTab === 'circuit') {
         circuit.wireMode = false; circuit.cutMode = false; circuit.wireStart = null;
         renderCircuitTools(); updateStagePrompt();
@@ -4642,13 +5138,23 @@ export function createSandboxLabController({ showToast } = {}) {
       canvas.style.cursor=panMode?'grab':'';
     }
     if(name==='ruler') {
-      rulerMode=!rulerMode; panMode=false;
+      rulerMode=!rulerMode; panMode=false; protractorMode=false;
       if(!rulerMode) ruler=null;
       if (activeTab === 'circuit') {
         circuit.wireMode = false; circuit.cutMode = false; circuit.wireStart = null;
         renderCircuitTools(); updateStagePrompt();
       }
       canvas.style.cursor=rulerMode?'crosshair':'';
+    }
+    if(name==='protractor') {
+      protractorMode=!protractorMode; panMode=false; rulerMode=false;
+      if(!protractorMode) protractor=null;
+      else if(!protractor) protractor={ x: canvasW * 0.5, y: canvasH * 0.5, angle: 0, radius: 74 };
+      if (activeTab === 'circuit') {
+        circuit.wireMode = false; circuit.cutMode = false; circuit.wireStart = null;
+        renderCircuitTools(); updateStagePrompt();
+      }
+      canvas.style.cursor=protractorMode?'crosshair':'';
     }
     if(name==='save') {
       try {localStorage.setItem(STORAGE_KEY,JSON.stringify(exportFile()));toast('Düzenek bu tarayıcıya kaydedildi.');}
@@ -4666,6 +5172,40 @@ export function createSandboxLabController({ showToast } = {}) {
     if (name === 'image') {
       if (use3D()) webgl.render(() => draw3D(0, activeTab === 'fluids' ? stepFluids(fluids, canvasW, canvasH, 0) : undefined));
       canvas.toBlob(blob => { if (blob) download(blob, `serbest-lab-${activeTab}.png`, 'image/png'); });
+    }
+    if (name === 'copy-image') {
+      if (use3D()) webgl.render(() => draw3D(0, activeTab === 'fluids' ? stepFluids(fluids, canvasW, canvasH, 0) : undefined));
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        try {
+          if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            toast('Sahne görüntüsü panoya kopyalandı.');
+          } else {
+            toast('Panoya kopyalama desteklenmiyor; PNG olarak indirebilirsiniz.');
+          }
+        } catch {
+          toast('Panoya kopyalama izni alınamadı.');
+        }
+      }, 'image/png');
+    }
+    if (name === 'share-link') {
+      try {
+        const json = JSON.stringify(exportFile());
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+        const hash = '#sb=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        try { history.replaceState?.(null, '', hash); } catch {}
+        const url = location.href.split('#')[0] + hash;
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(url).then(() => toast('Paylaşım bağlantısı panoya kopyalandı.')).catch(() => toast('Bağlantı adres çubuğuna eklendi.'));
+        } else {
+          toast('Bağlantı adres çubuğuna eklendi.');
+        }
+      } catch {
+        toast('Paylaşım bağlantısı oluşturulamadı.');
+      }
     }
     if(name==='csv') {
       const readings=records.get(activeTab)||[];
@@ -4759,10 +5299,10 @@ export function createSandboxLabController({ showToast } = {}) {
 
     const rect = canvas.getBoundingClientRect();
     const hit = is3D ? webgl.pick(ev.clientX, ev.clientY, rect) : null;
-    const wirePick3D = is3D && activeTab === 'circuit' && !hit && !rulerMode && !circuit.wireStart && !circuit.wireMode && !circuit.cutMode
+    const wirePick3D = is3D && activeTab === 'circuit' && !hit && !rulerMode && !protractorMode && !circuit.wireStart && !circuit.wireMode && !circuit.cutMode
       ? findCircuitWireAt(getCanvasPos(ev, 8), ev.pointerType !== 'mouse')
       : null;
-    if (is3D && !hit && wirePick3D == null && !rulerMode && !(activeTab === 'circuit' && (circuit.wireStart || circuit.wireMode || circuit.cutMode))) {
+    if (is3D && !hit && wirePick3D == null && !rulerMode && !protractorMode && !(activeTab === 'circuit' && (circuit.wireStart || circuit.wireMode || circuit.cutMode))) {
       orbitDrag = { x: ev.clientX, y: ev.clientY, mode: 'orbit', moved: false };
       return;
     }
@@ -4779,6 +5319,25 @@ export function createSandboxLabController({ showToast } = {}) {
       const rPos = is3D ? getCanvasPos(ev, 10) : pos;
       ruler = { x: rPos.x, y: rPos.y, endX: rPos.x, endY: rPos.y };
       drag = { tab: 'ruler' };
+      return;
+    }
+    if (protractorMode) {
+      const pPos = is3D ? getCanvasPos(ev, 10) : pos;
+      if (!protractor) {
+        protractor = { x: pPos.x, y: pPos.y, angle: 0, radius: 74 };
+        drag = { tab: 'protractor_rot' };
+      } else {
+        const dCenter = Math.hypot(pPos.x - protractor.x, pPos.y - protractor.y);
+        if (dCenter <= 24) {
+          drag = { tab: 'protractor_move', ox: pPos.x - protractor.x, oy: pPos.y - protractor.y };
+        } else if (dCenter <= (protractor.radius || 74) + 22) {
+          drag = { tab: 'protractor_rot' };
+        } else {
+          protractor.x = pPos.x;
+          protractor.y = pPos.y;
+          drag = { tab: 'protractor_move', ox: 0, oy: 0 };
+        }
+      }
       return;
     }
     if (activeTab==='gas') {
@@ -4924,6 +5483,15 @@ export function createSandboxLabController({ showToast } = {}) {
           return;
         }
       }
+      for (let i = (mechanics.pulleys?.length || 0) - 1; i >= 0; i--) {
+        const p = mechanics.pulleys[i];
+        if (Math.hypot(pos.x - p.x, pos.y - p.y) <= (p.radius || 18) + 12) {
+          mechanics.selectedId = p.id;
+          drag = { tab: 'mech_pulley', item: p, ox: dragPos.x - p.x, oy: dragPos.y - p.y };
+          renderInspector();
+          return;
+        }
+      }
       mechanics.selectedId = null;
       renderInspector();
     } else if (activeTab === 'waves') {
@@ -4950,6 +5518,17 @@ export function createSandboxLabController({ showToast } = {}) {
           return;
         }
       }
+      for (let i = (waves.zones?.length || 0) - 1; i >= 0; i--) {
+        const z = waves.zones[i];
+        if (Math.abs(pos.x - z.x) <= z.w * 0.5 && Math.abs(pos.y - z.y) <= z.h * 0.5) {
+          waves.selectedId = z.id;
+          drag = { tab: 'waves_zone', item: z, ox: dragPos.x - z.x, oy: dragPos.y - z.y };
+          renderInspector();
+          return;
+        }
+      }
+      waves.selectedId = null;
+      renderInspector();
     } else if (activeTab === 'fields') {
       if (Math.hypot(pos.x - fields.probe.x, pos.y - fields.probe.y) <= 24) {
         drag = { tab: 'fields_probe', ox: dragPos.x - fields.probe.x, oy: dragPos.y - fields.probe.y };
@@ -5010,6 +5589,15 @@ export function createSandboxLabController({ showToast } = {}) {
       return;
     }
     if(drag?.tab==='ruler') {ruler.endX=pos.x;ruler.endY=pos.y;return;}
+    if(drag?.tab==='protractor_move' && protractor) {
+      protractor.x=clamp(pos.x-drag.ox,20,canvasW-20);
+      protractor.y=clamp(pos.y-drag.oy,20,canvasH-20);
+      return;
+    }
+    if(drag?.tab==='protractor_rot' && protractor) {
+      protractor.angle=radToDeg(Math.atan2(pos.y-protractor.y,pos.x-protractor.x));
+      return;
+    }
     if(drag?.tab==='piston') {
       gas.volume = volumeAtPiston(pos.x - drag.offset);
       return;
@@ -5018,7 +5606,7 @@ export function createSandboxLabController({ showToast } = {}) {
       circuit.pointerPos = pos;
       circuit.hoverPin = circuit.cutMode ? null : findCircuitPinAt(pos.x, pos.y, ev.pointerType !== 'mouse');
       circuit.hoverWireId = circuit.cutMode ? findCircuitWireAt(pos, ev.pointerType !== 'mouse') : null;
-      if (!panMode && !rulerMode) {
+      if (!panMode && !rulerMode && !protractorMode) {
         canvas.style.cursor = circuit.cutMode ? 'crosshair' : drag?.tab === 'circuit_comp' ? 'grabbing'
           : circuit.hoverPin || circuit.wireMode || circuit.wireStart ? 'crosshair' : 'default';
       }
@@ -5036,23 +5624,66 @@ export function createSandboxLabController({ showToast } = {}) {
     } else if (drag.tab === 'fluids_probe') {
       const tank = fluidTankGeometry(fluids, canvasW, canvasH);
       fluids.probeDepth = clamp((pos.y - drag.dy - tank.waterY) / (tank.tankBottom - tank.waterY), 0, 1);
-    } else translateObject(drag.tab, drag.item, pos.x - drag.ox, pos.y - drag.oy);
+    } else translateObject(drag.tab, drag.item, pos.x - drag.ox, pos.y - drag.oy, ev.shiftKey);
   }
 
-  function translateObject(type, item, x, y) {
+  function snapSmartGuides(type, item, rawX, rawY, disableSnap = false) {
+    smartGuides = [];
+    if (use3D() || disableSnap || type === 'circuit_comp' || type === 'mech_ramp') return { x: rawX, y: rawY };
+    const threshold = 6;
+    const xs = [canvasW * 0.5];
+    const ys = [canvasH * 0.5];
+    for (const [other] of sceneObjects()) {
+      if (!other || other === item || typeof other.x !== 'number' || typeof other.y !== 'number') continue;
+      xs.push(other.x);
+      ys.push(other.y);
+    }
+    let bestX = rawX;
+    let minDx = threshold + 1;
+    for (const tx of xs) {
+      const d = Math.abs(rawX - tx);
+      if (d < minDx) { minDx = d; bestX = tx; }
+    }
+    let bestY = rawY;
+    let minDy = threshold + 1;
+    for (const ty of ys) {
+      const d = Math.abs(rawY - ty);
+      if (d < minDy) { minDy = d; bestY = ty; }
+    }
+    if (minDx <= threshold) smartGuides.push({ axis: 'x', pos: bestX });
+    if (minDy <= threshold) smartGuides.push({ axis: 'y', pos: bestY });
+    return { x: minDx <= threshold ? bestX : rawX, y: minDy <= threshold ? bestY : rawY };
+  }
+
+  function translateObject(type, item, x, y, shiftKey = false) {
+    const snapped = snapSmartGuides(type, item, x, y, shiftKey);
+    const sx = snapped.x;
+    const sy = snapped.y;
     if (type === 'circuit_comp') {
       item.x = clamp(snap(x, CIRCUIT_GRID), CIRCUIT_GRID * 2, canvasW - CIRCUIT_GRID * 2);
       item.y = clamp(snap(y, CIRCUIT_GRID), CIRCUIT_GRID * 2, canvasH - CIRCUIT_GRID * 2);
     } else if (type === 'quantum') {
       const pad = item.type === 'furnace' ? 165 : 70;
-      item.x = clamp(x, pad, canvasW - pad);
-      item.y = clamp(y, 83, canvasH - 83);
+      item.x = clamp(sx, pad, canvasW - pad);
+      item.y = clamp(sy, 83, canvasH - 83);
     } else if (type === 'optics') {
-      item.x = clamp(x, 36, canvasW - 36);
-      item.y = clamp(y, 36, canvasH - 36);
+      item.x = clamp(sx, 36, canvasW - 36);
+      item.y = clamp(sy, 36, canvasH - 36);
     } else if (type === 'mech_block') {
-      item.x = clamp(x, 28, canvasW - 28);
-      item.y = clamp(y, 28, canvasH - 62);
+      item.x = clamp(sx, 28, canvasW - 28);
+      item.y = clamp(sy, 28, canvasH - 62);
+      const half = item.size * 0.5;
+      for (const r of mechanics.ramps) {
+        const f = getRampFrame(r);
+        const relX = item.x - f.topX;
+        const relY = item.y - f.topY;
+        const proj = relX * f.tx + relY * f.ty;
+        const dist = relX * f.nx + relY * f.ny;
+        if (proj >= 0 && proj <= f.slen && dist <= half + 8 && dist > -half * 0.75) {
+          snapBlockToRamp(item, r, proj);
+          break;
+        }
+      }
       item.vx = 0; item.vy = 0;
       if (!mechanics.running) {
         item.initX = item.x;
@@ -5064,11 +5695,14 @@ export function createSandboxLabController({ showToast } = {}) {
     } else if (type === 'mech_ramp') {
       item.x = clamp(x, 16, canvasW - item.width - 16);
     } else if (type === 'mech_spring') {
-      item.x = clamp(x, 20, canvasW - 20);
-      item.y = clamp(y, 20, canvasH - 46);
+      item.x = clamp(sx, 20, canvasW - 20);
+      item.y = clamp(sy, 20, canvasH - 46);
+    } else if (type === 'mech_pulley') {
+      item.x = clamp(sx, 24, canvasW - 24);
+      item.y = clamp(sy, 24, canvasH - 60);
     } else if (type === 'mech_force') {
-      item.x = clamp(x, 20, canvasW - 20);
-      item.y = clamp(y, 20, canvasH - 46);
+      item.x = clamp(sx, 20, canvasW - 20);
+      item.y = clamp(sy, 20, canvasH - 46);
       // Auto-snap to nearby block
       const near = mechanics.blocks.find((b) => Math.hypot(b.x - item.x, b.y - item.y) < 38);
       item.attachedBlockId = near ? near.id : null;
@@ -5077,18 +5711,21 @@ export function createSandboxLabController({ showToast } = {}) {
       waves.probe.x = clamp(x, 16, canvasW - 16);
       waves.probe.y = clamp(y, 16, canvasH - 16);
     } else if (type === 'waves_src' || type === 'waves_bar') {
-      item.x = clamp(x, 24, canvasW - 24);
-      item.y = clamp(y, 24, canvasH - 24);
+      item.x = clamp(sx, 24, canvasW - 24);
+      item.y = clamp(sy, 24, canvasH - 24);
+    } else if (type === 'waves_zone') {
+      item.x = clamp(sx, item.w * 0.5 + 8, canvasW - item.w * 0.5 - 8);
+      item.y = clamp(sy, item.h * 0.5 + 8, canvasH - item.h * 0.5 - 8);
     } else if (type === 'fields_probe') {
       fields.probe.x = clamp(x, 22, canvasW - 22);
       fields.probe.y = clamp(y, 22, canvasH - 22);
     } else if (type === 'fields_item') {
-      item.x = clamp(x, 28, canvasW - 28);
-      item.y = clamp(y, 28, canvasH - 28);
+      item.x = clamp(sx, 28, canvasW - 28);
+      item.y = clamp(sy, 28, canvasH - 28);
     } else if (type === 'fluids_block') {
       const half=item.size/2;
-      item.x = clamp(x,Math.max(46,canvasW*.12)+half+4,canvasW-Math.max(46,canvasW*.12)-half-4);
-      item.y = clamp(y,half+8,canvasH-44-half);
+      item.x = clamp(sx,Math.max(46,canvasW*.12)+half+4,canvasW-Math.max(46,canvasW*.12)-half-4);
+      item.y = clamp(sy,half+8,canvasH-44-half);
       item.vy = 0;
     }
   }
@@ -5144,7 +5781,8 @@ export function createSandboxLabController({ showToast } = {}) {
     remember(dragStart);
     dragStart=null;
     drag = null;
-    canvas.style.cursor = panMode ? 'grab' : rulerMode ? 'crosshair' : '';
+    smartGuides = [];
+    canvas.style.cursor = panMode ? 'grab' : (rulerMode || protractorMode) ? 'crosshair' : '';
   }
 
   /* ---------------- RENDER LOOP & MODAL LIFECYCLE ---------------- */
@@ -5157,10 +5795,21 @@ export function createSandboxLabController({ showToast } = {}) {
     } else if (activeTab === 'optics') {
       renderOptics3D(v,optics,{rays:opticsRays(optics,canvasW,canvasH).filter(seg => !seg.virtual)});
     } else if (activeTab === 'mechanics') {
-      renderMechanics3D(v,mechanics,{floorY:canvasH-42});
+      renderMechanics3D(v,mechanics,{floorY:canvasH-42,blockAngle:(b)=>getMechanicsBlockAngle(b,mechanics.ramps,canvasH-42)});
     } else if (activeTab === 'waves') {
       waves.running = dt > 0;
       waves.t += dt;
+      if (dt > 0) {
+        for (const s of waves.sources) {
+          if (!s.vx && !s.vy) continue;
+          s.x += (s.vx || 0) * dt;
+          s.y += (s.vy || 0) * dt;
+          if (s.x < 34) { s.x = 34; s.vx = Math.abs(s.vx || 0); }
+          if (s.x > canvasW - 34) { s.x = canvasW - 34; s.vx = -Math.abs(s.vx || 0); }
+          if (s.y < 34) { s.y = 34; s.vy = Math.abs(s.vy || 0); }
+          if (s.y > canvasH - 34) { s.y = canvasH - 34; s.vy = -Math.abs(s.vy || 0); }
+        }
+      }
       renderWaves3D(v,waves,{field:waveSurface(waves,canvasW,canvasH),barrierSegments:getBarrierSegments});
     } else if (activeTab === 'fields') {
       const channels = fieldChannels(fields);
@@ -5224,6 +5873,8 @@ export function createSandboxLabController({ showToast } = {}) {
         for(let i=0;i<steps;i++)stepFluids(fluids,canvasW,canvasH,dt/steps,dragged);
       }
       geom=stepFluids(fluids,canvasW,canvasH,0);
+    } else if (activeTab === 'circuit' && dt > 0 && circuit.components.some(c => c.type === 'capacitor')) {
+      solveCircuitMNA(circuit, dt);
     } else if (activeTab === 'heat') heat.t += dt;
     else if (activeTab === 'gas') gas.t += dt;
     else if (activeTab === 'quantum') quantum.t += dt;
@@ -5305,6 +5956,71 @@ export function createSandboxLabController({ showToast } = {}) {
         });
         ctx.restore();
       }
+      if (smartGuides.length) {
+        const inv = 1 / Math.max(0.35, v.scale);
+        ctx.save();
+        ctx.strokeStyle = pal.light ? 'rgba(15, 118, 110, 0.72)' : 'rgba(45, 212, 191, 0.78)';
+        ctx.lineWidth = 1.2 * inv;
+        ctx.setLineDash([5 * inv, 4 * inv]);
+        for (const g of smartGuides) {
+          ctx.beginPath();
+          if (g.axis === 'x') { ctx.moveTo(g.pos, 0); ctx.lineTo(g.pos, canvasH); }
+          else { ctx.moveTo(0, g.pos); ctx.lineTo(canvasW, g.pos); }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (protractor) {
+        const inv = 1 / Math.max(0.35, v.scale);
+        const rad = (protractor.radius || 74) * inv;
+        const ang = degToRad(protractor.angle || 0);
+        ctx.save();
+        ctx.translate(protractor.x, protractor.y);
+        ctx.fillStyle = pal.light ? 'rgba(240, 253, 250, 0.78)' : 'rgba(15, 23, 42, 0.72)';
+        ctx.strokeStyle = pal.light ? 'rgba(13, 148, 136, 0.85)' : 'rgba(45, 212, 191, 0.88)';
+        ctx.lineWidth = 1.4 * inv;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        for (let deg = 0; deg < 360; deg += 10) {
+          const a = degToRad(deg);
+          const inner = deg % 30 === 0 ? rad * 0.76 : rad * 0.86;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+          ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = pal.light ? 'rgba(100, 116, 139, 0.65)' : 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 1 * inv;
+        ctx.beginPath();
+        ctx.moveTo(-rad * 0.5, 0); ctx.lineTo(rad * 0.5, 0);
+        ctx.moveTo(0, -rad * 0.5); ctx.lineTo(0, rad * 0.5);
+        ctx.stroke();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2 * inv;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 4 * inv, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        const normDeg = ((Math.round(-(protractor.angle || 0)) % 360) + 360) % 360;
+        ctx.save();
+        ctx.translate(protractor.x, protractor.y - rad - 18 * inv);
+        ctx.scale(inv, inv);
+        drawPillBadge(ctx, `θ = ${normDeg}°`, 0, 0, {
+          dark: !pal.light,
+          mono: true,
+          size: 11.5,
+          color: pal.light ? '#0f766e' : '#2dd4bf',
+          selected: true,
+        });
+        ctx.restore();
+      }
       ctx.restore();
     }
     if (now-lastInspectorTick>135) {
@@ -5312,6 +6028,7 @@ export function createSandboxLabController({ showToast } = {}) {
       updateStagePrompt();
       updateLiveInspectorStats(pal);
       updateAnalysis();
+      updateMissionsStatus();
       modalEl.querySelector('#sbClock').textContent=`${(clocks.get(activeTab)||0).toFixed(2)} s`;
     }
     rafId=requestAnimationFrame(frame);
@@ -5336,10 +6053,24 @@ export function createSandboxLabController({ showToast } = {}) {
     panMode=false;
     rulerMode=false;
     ruler=null;
+    protractorMode=false;
+    protractor=null;
+    smartGuides=[];
     canvas.style.cursor='';
     resetCamera();
     const listing=modalEl.querySelector('#sbPreset');
-    listing.replaceChildren(new Option('Hazır düzenek seç',''),...BENCH_EXPERIMENTS[valid].map(([id,label])=>new Option(label,id)));
+    const baseGroup=document.createElement('optgroup');
+    baseGroup.label=`Temel düzenekler (${BASE_BENCH_EXPERIMENTS[valid].length})`;
+    for (const [id,label] of BASE_BENCH_EXPERIMENTS[valid]) baseGroup.appendChild(new Option(label,id));
+    const curItems=CURRICULUM_OPTIONS_BY_TAB[valid]||[];
+    const nodes=[new Option('Hazır düzenek seç',''),baseGroup];
+    if (curItems.length) {
+      const curGroup=document.createElement('optgroup');
+      curGroup.label=`Müfredat düzenekleri (${curItems.length})`;
+      for (const [id,label] of curItems) curGroup.appendChild(new Option(label,id));
+      nodes.push(curGroup);
+    }
+    listing.replaceChildren(...nodes);
     tabBtns.forEach((btn) => {
       const selected=btn.dataset.tab===valid;
       btn.classList.toggle('is-active', selected);
@@ -5349,6 +6080,7 @@ export function createSandboxLabController({ showToast } = {}) {
     focusCircuit();
     selectedPreset=presets.get(valid)||'';
     listing.value=currentExperiment()?selectedPreset:'';
+    updateBenchHeading();
     renderPalette();
     renderInspector();
     updateStagePrompt();
@@ -5397,6 +6129,7 @@ export function createSandboxLabController({ showToast } = {}) {
           <div class="sb-header-actions">
             <div class="sb-preset">
               <select id="sbPreset" aria-label="Hazır düzenek"></select>
+              <button type="button" id="sbCatalogBtn" class="sb-btn sb-catalog-btn" aria-expanded="false" aria-controls="sbCatalogPanel" title="Tüm müfredat deney düzeneklerinde ara">Müfredat (${CURRICULUM_PRESETS.length})</button>
               <button type="button" data-action="preset" class="sb-btn" aria-label="Seçili düzeneği sıfırla" title="Seçili düzeneği sıfırla">Sıfırla</button>
             </div>
             <details class="sb-files">
@@ -5408,6 +6141,8 @@ export function createSandboxLabController({ showToast } = {}) {
                 <button type="button" data-action="import">Düzenek aç (.json)</button>
                 <button type="button" data-action="csv">Ölçümleri indir (.csv)</button>
                 <button type="button" data-action="image">Sahneyi indir (.png)</button>
+                <button type="button" data-action="copy-image">Görüntüyü panoya kopyala</button>
+                <button type="button" data-action="share-link">Paylaşım bağlantısı kopyala</button>
               </div>
             </details>
             <input type="file" id="sbImport" accept=".json,application/json" hidden>
@@ -5416,6 +6151,29 @@ export function createSandboxLabController({ showToast } = {}) {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
+          <section id="sbCatalogPanel" class="sb-catalog-panel" aria-label="Müfredat deney düzenekleri" hidden>
+            <div class="sb-cat-head">
+              <div>
+                <h3 class="sb-cat-title">Müfredat Düzenekleri</h3>
+                <p class="sb-cat-sub" id="sbCatalogCount"></p>
+              </div>
+              <button type="button" class="sb-btn sb-cat-close" id="sbCatalogClose" aria-label="Kataloğu kapat">Kapat</button>
+            </div>
+            <div class="sb-cat-controls">
+              <input type="search" id="sbCatalogSearch" class="sb-cat-search" placeholder="Kod, konu veya deney ara (ör. Ohm, FİZ.11.3.5, yay)…" autocomplete="off">
+              <div class="sb-cat-filters">
+                <div class="sb-cat-grades" role="group" aria-label="Sınıf filtresi">
+                  <button type="button" class="sb-cat-chip is-active" data-cat-grade="all" aria-pressed="true">Tümü</button>
+                  <button type="button" class="sb-cat-chip" data-cat-grade="9" aria-pressed="false">9. Sınıf</button>
+                  <button type="button" class="sb-cat-chip" data-cat-grade="10" aria-pressed="false">10. Sınıf</button>
+                  <button type="button" class="sb-cat-chip" data-cat-grade="11" aria-pressed="false">11. Sınıf</button>
+                  <button type="button" class="sb-cat-chip" data-cat-grade="12" aria-pressed="false">12. Sınıf</button>
+                </div>
+                <button type="button" class="sb-cat-chip" id="sbCatalogBenchOnly" aria-pressed="false">Yalnızca bu tezgâh</button>
+              </div>
+            </div>
+            <div class="sb-cat-list" id="sbCatalogList" role="list"></div>
+          </section>
         </header>
         <div class="sb-body">
           <aside class="sb-stock" id="sbStock" aria-labelledby="sbStockHeading">
@@ -5496,6 +6254,7 @@ export function createSandboxLabController({ showToast } = {}) {
                       <div class="sb-viewport-tools" role="group" aria-label="Sahne araçları">
                         <button type="button" class="sb-btn" data-action="pan" aria-pressed="false">Kaydır</button>
                         <button type="button" class="sb-btn" data-action="ruler" aria-pressed="false">Cetvel</button>
+                        <button type="button" class="sb-btn" data-action="protractor" aria-pressed="false">Açıölçer</button>
                         <button type="button" class="sb-btn" data-action="zoom-out" aria-label="Uzaklaştır">−</button>
                         <button type="button" class="sb-btn" data-action="fit" id="sbZoom" aria-label="Tüm tezgâhı sığdır">100%</button>
                         <button type="button" class="sb-btn" data-action="zoom-in" aria-label="Yakınlaştır">+</button>
@@ -5523,6 +6282,9 @@ export function createSandboxLabController({ showToast } = {}) {
       }
     }
     applyRendererCanvas();
+    if (typeof ResizeObserver === 'function' && canvas2d.parentElement) {
+      new ResizeObserver(() => { if (openState) resizeCanvas(); }).observe(canvas2d.parentElement);
+    }
     modalEl.querySelector('#sbRendererBadge').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-renderer-mode]');
       if (!btn || btn.disabled) return;
@@ -5558,6 +6320,107 @@ export function createSandboxLabController({ showToast } = {}) {
       resizeCanvas();
     };
     modalEl.querySelector('#sbPreset').addEventListener('change', (e) => applySelectedPreset(e.target.value));
+
+    const catalogBtn = modalEl.querySelector('#sbCatalogBtn');
+    const catalogPanel = modalEl.querySelector('#sbCatalogPanel');
+    const catalogSearch = modalEl.querySelector('#sbCatalogSearch');
+    const catalogList = modalEl.querySelector('#sbCatalogList');
+    const catalogCount = modalEl.querySelector('#sbCatalogCount');
+    const catalogBenchOnly = modalEl.querySelector('#sbCatalogBenchOnly');
+    let catGrade = 'all';
+    let catOnlyActiveBench = false;
+
+    const renderCatalog = () => {
+      const q = normalizeSearchTr(catalogSearch.value.trim());
+      const matches = CURRICULUM_PRESETS.filter((item) => {
+        if (catGrade !== 'all' && String(item.grade) !== catGrade) return false;
+        if (catOnlyActiveBench && item.tab !== activeTab) return false;
+        if (!q) return true;
+        return normalizeSearchTr(`${item.code} ${item.title} ${item.guide} ${BENCH_LABELS[item.tab] || ''}`).includes(q);
+      });
+      catalogCount.textContent = `${matches.length} / ${CURRICULUM_PRESETS.length} düzenek`;
+      const frag = document.createDocumentFragment();
+      if (!matches.length) {
+        const empty = document.createElement('p');
+        empty.className = 'sb-cat-empty';
+        empty.textContent = 'Arama ölçütüne uyan müfredat düzeneği bulunamadı.';
+        frag.appendChild(empty);
+      } else {
+        for (const item of matches) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sb-cat-item';
+          if (item.tab === activeTab && item.id === selectedPreset) btn.classList.add('is-active');
+          btn.dataset.catPreset = item.id;
+          btn.dataset.catTab = item.tab;
+          const metaRow = document.createElement('span');
+          metaRow.className = 'sb-cat-meta';
+          const codeEl = document.createElement('span');
+          codeEl.className = 'sb-cat-code';
+          codeEl.textContent = item.code;
+          const benchEl = document.createElement('span');
+          benchEl.className = 'sb-cat-tag';
+          benchEl.textContent = BENCH_LABELS[item.tab] || item.tab;
+          const modeEl = document.createElement('span');
+          modeEl.className = `sb-cat-tag ${item.mode === 'native' ? 'is-native' : 'is-model'}`;
+          modeEl.textContent = item.mode === 'native' ? 'Doğrudan' : 'Model';
+          metaRow.append(codeEl, benchEl, modeEl);
+          const titleEl = document.createElement('strong');
+          titleEl.className = 'sb-cat-name';
+          titleEl.textContent = item.title;
+          const guideEl = document.createElement('span');
+          guideEl.className = 'sb-cat-guide';
+          guideEl.textContent = item.guide;
+          btn.append(metaRow, titleEl, guideEl);
+          frag.appendChild(btn);
+        }
+      }
+      catalogList.replaceChildren(frag);
+    };
+
+    const setCatalogOpen = (open, restoreFocus = false) => {
+      catalogPanel.hidden = !open;
+      catalogBtn.setAttribute('aria-expanded', String(open));
+      if (open) {
+        renderCatalog();
+        catalogSearch.focus();
+      } else if (restoreFocus) {
+        catalogBtn.focus();
+      }
+    };
+
+    catalogBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setCatalogOpen(catalogPanel.hidden);
+    });
+    modalEl.querySelector('#sbCatalogClose').addEventListener('click', () => setCatalogOpen(false, true));
+    catalogSearch.addEventListener('input', renderCatalog);
+    catalogBenchOnly.addEventListener('click', () => {
+      catOnlyActiveBench = !catOnlyActiveBench;
+      catalogBenchOnly.classList.toggle('is-active', catOnlyActiveBench);
+      catalogBenchOnly.setAttribute('aria-pressed', String(catOnlyActiveBench));
+      renderCatalog();
+    });
+    modalEl.querySelectorAll('[data-cat-grade]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        catGrade = chip.dataset.catGrade;
+        modalEl.querySelectorAll('[data-cat-grade]').forEach((c) => {
+          const active = c.dataset.catGrade === catGrade;
+          c.classList.toggle('is-active', active);
+          c.setAttribute('aria-pressed', String(active));
+        });
+        renderCatalog();
+      });
+    });
+    catalogList.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-cat-preset]');
+      if (!card) return;
+      const targetTab = card.dataset.catTab;
+      const targetPreset = card.dataset.catPreset;
+      setCatalogOpen(false);
+      if (targetTab !== activeTab) switchTab(targetTab);
+      applySelectedPreset(targetPreset);
+    });
     modalEl.querySelector('#sbBenchSelect').addEventListener('change',e=>switchTab(e.target.value));
     modalEl.querySelector('#sbObjectSelect').addEventListener('change', event => {
       const id = event.target.value ? Number(event.target.value) : null;
@@ -5579,6 +6442,7 @@ export function createSandboxLabController({ showToast } = {}) {
       if (menuOpen && !e.target.closest('.sb-more')) setMore(false);
       const files = modalEl.querySelector('.sb-files');
       if (files?.open && !e.target.closest('.sb-files')) files.open = false;
+      if (!catalogPanel.hidden && !e.target.closest('#sbCatalogPanel') && !e.target.closest('#sbCatalogBtn')) setCatalogOpen(false);
       const view=e.target.closest('[data-inspector-view]');
       if(view){setInspectorView(view.dataset.inspectorView);return;}
       if(e.target.closest('[data-open-measurements]')){
@@ -5624,7 +6488,9 @@ export function createSandboxLabController({ showToast } = {}) {
         e.stopImmediatePropagation();
         const more=modalEl.querySelector('.sb-more-toggle');
         const files=modalEl.querySelector('.sb-files');
-        if (more.offsetWidth>0 && more.getAttribute('aria-expanded')==='true') {
+        if (!catalogPanel.hidden) {
+          setCatalogOpen(false, true);
+        } else if (more.offsetWidth>0 && more.getAttribute('aria-expanded')==='true') {
           setMore(false,true);
         } else if (files.open) {
           files.open=false;
@@ -5781,7 +6647,7 @@ export function createSandboxLabController({ showToast } = {}) {
 
   let openSeq = 0;
 
-  function finishOpen(initialTab) {
+  function finishOpen(initialTab, initialPreset = null) {
     modalEl.classList.add('is-open');
     setPanel('settings');
     setMore(false);
@@ -5789,33 +6655,68 @@ export function createSandboxLabController({ showToast } = {}) {
     requestAnimationFrame(() => {
       if (!openState) return;
       resizeCanvas();
-      switchTab(initialTab);
+      let loadedFromHash = false;
+      const hash = typeof location !== 'undefined' ? location.hash : '';
+      if (hash.startsWith('#sb=')) {
+        try {
+          const b64 = hash.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+          const json = new TextDecoder().decode(bytes);
+          applyFile(JSON.parse(json));
+          loadedFromHash = true;
+          toast('Paylaşılan düzenek açıldı.');
+        } catch {
+          loadedFromHash = false;
+        }
+      }
+      if (!loadedFromHash) {
+        switchTab(initialTab);
+        if (initialPreset && BENCH_EXPERIMENTS[activeTab]?.some(([k]) => k === initialPreset)) {
+          loadExperiment(activeTab, initialPreset);
+          paused = true;
+          resetCamera();
+          focusCircuit();
+          renderPalette();
+          renderInspector();
+          updateStagePrompt();
+          updateWorkbench();
+          resizeCanvas();
+        }
+      }
       lastTime = 0;
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(frame);
     });
   }
 
-  function open(initialTab = 'circuit') {
+  function open(initialTab = 'circuit', initialPreset = null) {
     const seq = ++openSeq;
     if (!openState) focusBefore = document.activeElement;
     openState = true;
     if (modalEl || renderMode === '2d' || webglUnavailable || getThree()) {
       buildModal();
-      finishOpen(initialTab);
+      finishOpen(initialTab, initialPreset);
       return Promise.resolve();
     }
     return ensureThree().then(() => {
       if (seq !== openSeq || !openState) return;
       buildModal();
-      finishOpen(initialTab);
+      finishOpen(initialTab, initialPreset);
     }, () => {
       if (seq !== openSeq || !openState) return;
       webglUnavailable = true;
       renderMode = '2d';
       buildModal();
-      finishOpen(initialTab);
+      finishOpen(initialTab, initialPreset);
     });
+  }
+
+  function openForSim(simCode) {
+    const meta = getCurriculumPreset(simCode);
+    if (meta) return open(meta.tab, meta.id);
+    return open('circuit');
   }
 
   function close() {
@@ -5838,7 +6739,7 @@ export function createSandboxLabController({ showToast } = {}) {
     return openState;
   }
 
-  return { open, close, isOpen, preload: () => preloadThree() };
+  return { open, openForSim, close, isOpen, preload: () => preloadThree() };
 }
 
 export { solveCircuitMNA, componentResistance, sampleFieldsAt, traceOpticsRay, prepareWaveBarriers, evalWaveField, stepMechanics };

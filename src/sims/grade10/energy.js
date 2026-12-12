@@ -4,6 +4,7 @@
  */
 import { CONST, clamp, deg2rad, fmt, rk4Step, workbenchForces } from '../../core/math.js';
 import { PALETTE, drawRichText } from '../../core/canvas2d.js';
+import { addContactAO, addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
 
 export const GRADE10_ENERGY = [
   /* =========================================================================
@@ -44,10 +45,10 @@ export const GRADE10_ENERGY = [
       { label: 'Durağan Sınır', values: { F: 20, theta: 20, m: 12, mu: 0.4 } }
     ],
     probe: {
-      question: 'Yatayla 60° açı yapan 40 N büyüklüğündeki sabit kuvvetle sürtünmesiz yatay düzlemde 5 m çekilen bir blok üzerinde yapılan mekanik iş kaç Joule olur? (cos60° = 0.5)',
+      question: 'Yatayla 60° açı yapan 40 N büyüklüğündeki sabit kuvvetle sürtünmesiz yatay düzlemde 5 m çekilen bir blok üzerinde yapılan mekanik iş kaç Joule olur? (cos60° = 0,5)',
       options: ['50 J', '100 J', '173 J', '200 J'],
       correct: 1,
-      explanation: 'Hareket doğrultusundaki yatay kuvvet bileşeni 40 · 0.5 = 20 N olduğundan 5 m boyunca yapılan mekanik iş 20 · 5 = 100 J olur.'
+      explanation: 'Hareket doğrultusundaki yatay kuvvet bileşeni 40 · 0,5 = 20 N olduğundan 5 m boyunca yapılan mekanik iş 20 · 5 = 100 J olur.'
     },
     onControlChange(state) {
       state.x = 0;
@@ -195,7 +196,7 @@ export const GRADE10_ENERGY = [
       if (state.F > 0.5) {
         lab.drawVector(pullX, by, res.Fx * fScale, res.Fy * fScale, { color: PALETTE.red, label: 'F' });
         if (state.theta > 2) {
-          lab.drawVector(pullX, by, res.Fx * fScale, 0, { color: '#fb7185', width: 2.0, label: 'F_x' });
+          lab.drawVector(pullX, by, res.Fx * fScale, 0, { color: '#fb7185', width: 2.0, label: 'Fₓ' });
           lab.drawVector(pullX, by, 0, res.Fy * fScale, { color: PALETTE.violet, width: 2.0, label: 'F_y' });
         }
       }
@@ -258,11 +259,35 @@ export const GRADE10_ENERGY = [
 
       ctx.fillStyle = c.text;
       drawRichText(ctx, `W_F: ${fmt(WF, 0)} J`, pBarTL.x + 10, pBarTL.y + 14, 9.5, '700', 'left');
-      drawRichText(ctx, `E_k: ${fmt(Wnet, 0)} J`, pBarTL.x + 10, pBarTL.y + 29, 9.5, '700', 'left');
+      drawRichText(ctx, `Eₖ: ${fmt(Wnet, 0)} J`, pBarTL.x + 10, pBarTL.y + 29, 9.5, '700', 'left');
       ctx.restore();
 
       // Live analog dynamometer dial in upper-right clear zone
       lab.drawAnalogGauge(12.2, 4.35, 1.05, Math.abs(res.fNet), 120, 'F_net', 'N', PALETTE.emerald, false);
+
+      if (!lab._activeHandle) state._dragPullX = pullX;
+      const anchorX = state._dragPullX ?? pullX;
+      const handleLen = Math.max(0.55, state.F * fScale);
+      lab.registerHandle(
+        'pull_force',
+        pullX + Math.cos(rad) * handleLen,
+        by + Math.sin(rad) * handleLen,
+        (wx, wy) => {
+          const dx = Math.max(0, wx - anchorX);
+          const dy = Math.max(0, wy - by);
+          const dist = Math.hypot(dx, dy);
+          state.F = clamp(Math.round((dist / fScale) / 2) * 2, 0, 120);
+          if (dist > 0.2) {
+            state.theta = clamp(Math.round((Math.atan2(dy, dx) * 180) / Math.PI), 0, 60);
+          }
+          state.x = 0;
+          state.v = 0;
+          state.pauseT = 0;
+          state.finished = false;
+          state.syncUI?.();
+        },
+        { radius: 18, color: PALETTE.red, hint: 'Kuvvet F ve açı θ' }
+      );
     },
     measure(state) {
       const res = workbenchForces(state);
@@ -280,7 +305,7 @@ export const GRADE10_ENERGY = [
           { label: 'Net İş', value: fmt(Wnet, 1), unit: 'J' },
           { label: 'Kinetik Enerji', value: fmt(Ek, 1), unit: 'J' }
         ],
-        headers: ['Δx (m)', 'F_x (N)', 'f (N)', 'F_net (N)', 'W_net (J)', 'E_k (J)'],
+        headers: ['Δx (m)', 'Fₓ (N)', 'f (N)', 'F_net (N)', 'W_net (J)', 'Eₖ (J)'],
         row: [fmt(state.x, 2), fmt(res.Fx, 1), fmt(Math.abs(res.friction), 1), fmt(res.fNet, 1), fmt(Wnet, 1), fmt(Ek, 1)],
         plot: {
           title: 'Kuvvet - Yer Değiştirme Grafiği',
@@ -354,13 +379,13 @@ export const GRADE10_ENERGY = [
     },
     init(state) {
       state.alpha = 0.25;
-      state.x = -Math.sqrt(state.h0 / state.alpha);
+      state.x = -Math.sqrt(state.h0 / (state?.alpha ?? 0.25));
       state.vx = 0;
       state.Etot = state.m * CONST.g * state.h0;
       state.trail = [];
     },
     update(state, dt) {
-      const alpha = state.alpha;
+      const alpha = (state?.alpha ?? 0.25);
       const g = CONST.g;
       const mu = state.mu;
 
@@ -416,24 +441,119 @@ export const GRADE10_ENERGY = [
       lab.setView(1.6, 2.3, 14.5);
       const ctx = lab.ctx;
       const c = lab.colors;
+      const isDark = lab.isDark;
+      const traceEllipse = (cx, cy, rx, ry, rot = 0) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        if (rot) ctx.rotate(rot);
+        ctx.scale(Math.max(0.01, rx), Math.max(0.01, ry));
+        ctx.beginPath();
+        ctx.arc(0, 0, 1, 0, Math.PI * 2);
+        ctx.restore();
+      };
 
-      const alpha = state.alpha;
+      const alpha = (state?.alpha ?? 0.25);
       const g = CONST.g;
       const x = state.x;
       const y = alpha * x * x;
       const yp = 2 * alpha * x;
       const vy = yp * state.vx;
+      const vMag = Math.hypot(state.vx, vy);
+      const Ep = state.m * g * y;
+      const Ek = 0.5 * state.m * vMag * vMag;
+      const Etot = Math.max(1e-3, state.m * g * state.h0);
+      const Etherm = Math.max(0, Etot - Ep - Ek);
+      const thermRatio = clamp(Etherm / Etot, 0, 1);
+      const keRatio = clamp(Ek / Etot, 0, 1);
+
+      // Soft ambient studio spotlight centered behind the parabolic track
+      ctx.save();
+      const pSpot = lab.toScreen(0, 2.1);
+      const spotR = Math.max(60, 5.6 * lab.scale);
+      const spotG = ctx.createRadialGradient(pSpot.x, pSpot.y, spotR * 0.06, pSpot.x, pSpot.y, spotR);
+      spotG.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.13)' : 'rgba(14, 165, 233, 0.09)');
+      spotG.addColorStop(0.55, isDark ? 'rgba(16, 185, 129, 0.05)' : 'rgba(16, 185, 129, 0.04)');
+      spotG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = spotG;
+      ctx.fillRect(pSpot.x - spotR, pSpot.y - spotR, spotR * 2, spotR * 2);
+      ctx.restore();
 
       lab.drawLabBench(0, -5.5, 9.5, { thickness: 0.4, ticks: true });
 
-      // Reference initial height line h_0
-      const pH1 = lab.toScreen(-4.3, state.h0);
-      const pH2 = lab.toScreen(4.3, state.h0);
       ctx.save();
+      // Subtle translucent under-track architectural bay fill clipped beneath the parabola
+      const pLeftBase = lab.toScreen(-4.2, 0);
+      const pRightBase = lab.toScreen(4.2, 0);
+      const pApexTop = lab.toScreen(0, alpha * 4.2 * 4.2);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pLeftBase.x, pLeftBase.y);
+      for (let i = -42; i <= 42; i++) {
+        const wx = i * 0.1;
+        const sp = lab.toScreen(wx, alpha * wx * wx);
+        ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.lineTo(pRightBase.x, pRightBase.y);
+      ctx.closePath();
+      const bayG = ctx.createLinearGradient(0, pApexTop.y, 0, pLeftBase.y);
+      bayG.addColorStop(0, isDark ? 'rgba(51, 65, 85, 0.24)' : 'rgba(148, 163, 184, 0.16)');
+      bayG.addColorStop(1, isDark ? 'rgba(15, 23, 42, 0.42)' : 'rgba(203, 213, 225, 0.28)');
+      ctx.fillStyle = bayG;
+      ctx.fill();
+      ctx.clip();
+      // Subtle horizontal truss chord lines inside cavity
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(71, 85, 105, 0.12)';
+      ctx.lineWidth = 1;
+      for (let hy = 1; hy <= 4; hy++) {
+        const py = lab.toScreen(0, hy).y;
+        ctx.beginPath();
+        ctx.moveTo(pLeftBase.x, py);
+        ctx.lineTo(pRightBase.x, py);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Sleek left vertical altitude ruler gauge (0..4 m)
+      const pRulBot = lab.toScreen(-4.62, 0);
+      const pRulTop = lab.toScreen(-4.62, 4.15);
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.48)' : 'rgba(71, 85, 105, 0.48)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pRulBot.x, pRulBot.y);
+      ctx.lineTo(pRulTop.x, pRulTop.y);
+      ctx.stroke();
+      ctx.font = '600 8.8px "JetBrains Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let hm = 0; hm <= 8; hm++) {
+        const hv = hm * 0.5;
+        const py = lab.toScreen(-4.62, hv).y;
+        const maj = hm % 2 === 0;
+        ctx.strokeStyle = maj ? (isDark ? '#cbd5e1' : '#334155') : (isDark ? 'rgba(148,163,184,0.34)' : 'rgba(100,116,139,0.34)');
+        ctx.lineWidth = maj ? 1.4 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(pRulBot.x, py);
+        ctx.lineTo(pRulBot.x - (maj ? 7 : 3.8), py);
+        ctx.stroke();
+        if (maj && Math.abs(hv - state.h0) > 0.32 && lab.width >= 480) {
+          ctx.fillStyle = isDark ? 'rgba(203, 213, 225, 0.72)' : 'rgba(51, 65, 85, 0.72)';
+          ctx.fillText(`${hv}m`, pRulBot.x - 10, py);
+        }
+      }
+
+      // Reference initial height luminous dashed line h_0
+      const pH1 = lab.toScreen(-4.62, state.h0);
+      const pH2 = lab.toScreen(4.35, state.h0);
+      ctx.strokeStyle = isDark ? 'rgba(96, 165, 250, 0.22)' : 'rgba(37, 99, 235, 0.14)';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(pH1.x, pH1.y);
+      ctx.lineTo(pH2.x, pH2.y);
+      ctx.stroke();
       ctx.strokeStyle = PALETTE.blue;
-      ctx.globalAlpha = 0.42;
+      ctx.globalAlpha = 0.65;
       ctx.lineWidth = 1.4;
-      ctx.setLineDash([5, 5]);
+      ctx.setLineDash([5, 4]);
       ctx.beginPath();
       ctx.moveTo(pH1.x, pH1.y);
       ctx.lineTo(pH2.x, pH2.y);
@@ -444,6 +564,22 @@ export const GRADE10_ENERGY = [
 
       // Direct drag handle at h0 release marker on the left ramp to adjust release height directly on canvas
       const h0X = -Math.sqrt(state.h0 / alpha);
+      const pH0Mark = lab.toScreen(h0X, state.h0);
+      const h0Glow = ctx.createRadialGradient(pH0Mark.x, pH0Mark.y, 2, pH0Mark.x, pH0Mark.y, 17);
+      h0Glow.addColorStop(0, isDark ? 'rgba(96, 165, 250, 0.55)' : 'rgba(37, 99, 235, 0.36)');
+      h0Glow.addColorStop(1, 'rgba(59, 130, 246, 0)');
+      ctx.fillStyle = h0Glow;
+      ctx.beginPath();
+      ctx.arc(pH0Mark.x, pH0Mark.y, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? '#93c5fd' : '#2563eb';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([2.5, 2.5]);
+      ctx.beginPath();
+      ctx.arc(pH0Mark.x, pH0Mark.y, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
       lab.registerHandle('h0_handle', h0X, state.h0, (wx, wy) => {
         state.h0 = clamp(Math.round(wy * 5) / 5, 0.6, 4.0);
         state.x = -Math.sqrt(state.h0 / alpha);
@@ -455,9 +591,8 @@ export const GRADE10_ENERGY = [
 
       // Realistic steel support trusses under curved rollercoaster/skate track
       const stanchions = [-4.0, -3.0, -2.0, -1.0, 1.0, 2.0, 3.0, 4.0];
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(71, 85, 105, 0.42)';
-      ctx.lineWidth = 1.6;
-      // Diagonal X-bracing between adjacent stanchions on left & right wings
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.44)' : 'rgba(71, 85, 105, 0.44)';
+      ctx.lineWidth = 1.5;
       const pairs = [[-4.0, -3.0], [-3.0, -2.0], [-2.0, -1.0], [1.0, 2.0], [2.0, 3.0], [3.0, 4.0]];
       for (const [xa, xb] of pairs) {
         const ya = alpha * xa * xa;
@@ -470,34 +605,46 @@ export const GRADE10_ENERGY = [
         ctx.moveTo(pA0.x, pA0.y); ctx.lineTo(pB1.x, pB1.y);
         ctx.moveTo(pB0.x, pB0.y); ctx.lineTo(pA1.x, pA1.y);
         ctx.stroke();
+        // Gusset crossing rivet pin
+        const mx = (pA0.x + pB0.x) * 0.5;
+        const my = (pA0.y + pB0.y + pA1.y + pB1.y) * 0.25;
+        ctx.fillStyle = isDark ? '#cbd5e1' : '#475569';
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.8, 0, Math.PI * 2);
+        ctx.fill();
       }
-      // Vertical steel I-beam stanchions + bolted base plates
+      // Vertical steel I-beam stanchions + contact AO + bolted base plates
       for (const sx of stanchions) {
         const sy = alpha * sx * sx;
         if (sy < 0.18) continue;
         const pTop = lab.toScreen(sx, sy - 0.04);
         const pBot = lab.toScreen(sx, 0);
-        ctx.strokeStyle = lab.isDark ? '#64748b' : '#475569';
-        ctx.lineWidth = 4.2;
-        ctx.beginPath();
-        ctx.moveTo(pTop.x, pTop.y);
-        ctx.lineTo(pBot.x, pBot.y);
-        ctx.stroke();
 
-        // Highlight edge on I-beam
-        ctx.strokeStyle = lab.isDark ? '#94a3b8' : '#94a3b8';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.moveTo(pTop.x - 1, pTop.y);
-        ctx.lineTo(pBot.x - 1, pBot.y);
-        ctx.stroke();
+        const aoG = ctx.createRadialGradient(pBot.x, pBot.y + 1, 1, pBot.x, pBot.y + 1, 12);
+        aoG.addColorStop(0, isDark ? 'rgba(0, 0, 0, 0.52)' : 'rgba(15, 23, 42, 0.26)');
+        aoG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aoG;
+        traceEllipse(pBot.x, pBot.y + 1, 12, 3.2);
+        ctx.fill();
+
+        const colG = ctx.createLinearGradient(pTop.x - 2.6, 0, pTop.x + 2.6, 0);
+        colG.addColorStop(0, '#334155');
+        colG.addColorStop(0.4, '#cbd5e1');
+        colG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = colG;
+        ctx.fillRect(pTop.x - 2.4, pTop.y, 4.8, Math.max(0, pBot.y - pTop.y));
 
         // Bolted foot plate on lab bench
         ctx.fillStyle = c.metalDark;
-        ctx.fillRect(pBot.x - 7, pBot.y - 3.5, 14, 3.5);
+        ctx.beginPath();
+        ctx.roundRect(pBot.x - 8, pBot.y - 4, 16, 4, 1.5);
+        ctx.fill();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(pBot.x - 6, pBot.y - 5.2, 2.2, 1.4);
+        ctx.fillRect(pBot.x + 3.8, pBot.y - 5.2, 2.2, 1.4);
       }
 
-      // Parabolic shaded metallic U-track (multi-pass rail: dark steel base, brushed inner track, specular top highlight)
+      // Parabolic shaded metallic U-track (elevation shadow, steel base, brushed body, luminous rail, top sheen)
       const traceTrack = (dyPx = 0) => {
         ctx.beginPath();
         for (let i = -42; i <= 42; i++) {
@@ -512,40 +659,58 @@ export const GRADE10_ENERGY = [
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      // Outer structural steel flange
-      ctx.strokeStyle = lab.isDark ? '#1e293b' : '#334155';
-      ctx.lineWidth = 13;
+      ctx.save();
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.56)' : 'rgba(15, 23, 42, 0.24)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 5;
+      ctx.strokeStyle = isDark ? '#0f172a' : '#334155';
+      ctx.lineWidth = 13.5;
       traceTrack(1.5);
       ctx.stroke();
+      ctx.restore();
 
-      // Brushed steel body
-      ctx.strokeStyle = lab.isDark ? '#64748b' : '#94a3b8';
-      ctx.lineWidth = 8.5;
+      const railBodyG = ctx.createLinearGradient(pLeftBase.x, 0, pRightBase.x, 0);
+      if (isDark) {
+        railBodyG.addColorStop(0, '#475569');
+        railBodyG.addColorStop(0.5, '#94a3b8');
+        railBodyG.addColorStop(1, '#475569');
+      } else {
+        railBodyG.addColorStop(0, '#64748b');
+        railBodyG.addColorStop(0.5, '#cbd5e1');
+        railBodyG.addColorStop(1, '#64748b');
+      }
+      ctx.strokeStyle = railBodyG;
+      ctx.lineWidth = 8.6;
       traceTrack(0);
       ctx.stroke();
 
       // Luminous running rail surface (cyan when frictionless, amber textured when mu > 0)
       ctx.strokeStyle = state.mu > 0 ? PALETTE.amber : PALETTE.cyan;
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 3.4;
       traceTrack(-1.2);
       ctx.stroke();
 
       // Crisp metallic specular highlight sheen
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 1.25;
       traceTrack(-2.4);
       ctx.stroke();
 
-      // Subtle grip texture dashes along rail if friction is enabled
-      const vMag = Math.hypot(state.vx, vy);
-      const Ep = state.m * g * y;
-      const Ek = 0.5 * state.m * vMag * vMag;
-      const Etot = Math.max(1e-3, state.m * g * state.h0);
-      const Etherm = Math.max(0, Etot - Ep - Ek);
-      const thermRatio = clamp(Etherm / Etot, 0, 1);
+      // End-cap metallic rail bumpers at x = ±4.2
+      for (const ex of [-4.2, 4.2]) {
+        const pe = lab.toScreen(ex, alpha * ex * ex);
+        const capG = ctx.createRadialGradient(pe.x - 1.5, pe.y - 1.5, 0.8, pe.x, pe.y, 7.5);
+        capG.addColorStop(0, '#f8fafc');
+        capG.addColorStop(0.55, '#64748b');
+        capG.addColorStop(1, '#0f172a');
+        ctx.fillStyle = capG;
+        ctx.beginPath();
+        ctx.arc(pe.x, pe.y, 6.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       if (state.mu > 0) {
-        ctx.strokeStyle = 'rgba(180, 83, 9, 0.65)';
+        ctx.strokeStyle = 'rgba(180, 83, 9, 0.68)';
         ctx.lineWidth = 2.6;
         ctx.setLineDash([3, 5]);
         traceTrack(-1.0);
@@ -574,7 +739,7 @@ export const GRADE10_ENERGY = [
             ctx.globalAlpha = 1;
           }
           const pHeat = lab.toScreen(x, y);
-          const heatR = Math.max(8, (14 + thermRatio * 18));
+          const heatR = Math.max(8, 14 + thermRatio * 18);
           const irGrad = ctx.createRadialGradient(pHeat.x, pHeat.y, 1, pHeat.x, pHeat.y, heatR);
           irGrad.addColorStop(0, `rgba(239, 68, 68, ${(glowAlpha * 0.85).toFixed(2)})`);
           irGrad.addColorStop(0.55, `rgba(249, 115, 22, ${(glowAlpha * 0.45).toFixed(2)})`);
@@ -586,7 +751,7 @@ export const GRADE10_ENERGY = [
         }
       }
 
-      // Subtle luminous motion trail behind rolling sphere
+      // Luminous motion trail behind rolling sphere
       const rBall = 0.24;
       const rPx = Math.max(8, rBall * lab.scale);
       if (Array.isArray(state.trail) && state.trail.length > 1) {
@@ -598,7 +763,7 @@ export const GRADE10_ENERGY = [
           const pTr = lab.toScreen(pt.x + (-tYp / tNorm) * rBall, pt.y + (1 / tNorm) * rBall);
           const frac = (i + 1) / nT;
           ctx.fillStyle = PALETTE.emerald;
-          ctx.globalAlpha = frac * 0.28;
+          ctx.globalAlpha = frac * 0.30;
           ctx.beginPath();
           ctx.arc(pTr.x, pTr.y, rPx * (0.28 + 0.45 * frac), 0, Math.PI * 2);
           ctx.fill();
@@ -607,20 +772,37 @@ export const GRADE10_ENERGY = [
       }
       ctx.restore();
 
-      // Gleaming rolling sphere with rail contact shadow
+      // Gleaming rolling sphere with rail contact shadow & kinetic energy halo
       const normLen = Math.hypot(-yp, 1);
       const bx = x + (-yp / normLen) * rBall;
       const by = y + (1 / normLen) * rBall;
       const pContact = lab.toScreen(x, y);
+      const pBall = lab.toScreen(bx, by);
+      const pFloorProj = lab.toScreen(bx, 0);
 
       ctx.save();
-      // Subtle contact shadow on rail
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
-      ctx.beginPath();
-      ctx.ellipse(pContact.x, pContact.y, rPx * 0.65, rPx * 0.22, Math.atan(-yp), 0, Math.PI * 2);
+      // Subtle floor drop shadow scaling inversely with height
+      const hFade = clamp(1 - y / 5.2, 0.20, 0.90);
+      ctx.fillStyle = isDark ? `rgba(0, 0, 0, ${(hFade * 0.34).toFixed(2)})` : `rgba(15, 23, 42, ${(hFade * 0.16).toFixed(2)})`;
+      traceEllipse(pFloorProj.x, pFloorProj.y + 1, rPx * (1.2 - hFade * 0.35), 3.4);
       ctx.fill();
 
+      // Rotated rail contact shadow (mock-canvas-safe ellipse)
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      traceEllipse(pContact.x, pContact.y, rPx * 0.68, rPx * 0.24, Math.atan(-yp));
+      ctx.fill();
+
+      // Kinetic energy radial aura glow around sphere
+      const auraR = rPx * (1.65 + keRatio * 0.95);
+      const auraG = ctx.createRadialGradient(pBall.x, pBall.y, rPx * 0.4, pBall.x, pBall.y, auraR);
+      auraG.addColorStop(0, isDark ? `rgba(52, 211, 153, ${(0.22 + keRatio * 0.34).toFixed(2)})` : `rgba(16, 185, 129, ${(0.14 + keRatio * 0.26).toFixed(2)})`);
+      auraG.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = auraG;
+      ctx.beginPath();
+      ctx.arc(pBall.x, pBall.y, auraR, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
+
       lab.drawMechanicsBody(bx, by, rBall, { color: PALETTE.emerald });
 
       // Velocity vector tangent to track
@@ -629,12 +811,12 @@ export const GRADE10_ENERGY = [
         lab.drawVector(bx, by, state.vx * vScale, vy * vScale, { color: PALETTE.emerald, label: 'v' });
       }
 
-      // Crisp integrated PhET-style live energy bar chart on the right side (E_p, E_k, E_ısı, E_top)
+      // Upgraded integrated live energy bar chart console on the right side (E_p, E_k, E_ısı, E_top)
       const bars = [
-        { lbl: 'E_p', val: Ep, color: PALETTE.blue, light: '#60a5fa' },
-        { lbl: 'E_k', val: Ek, color: PALETTE.emerald, light: '#34d399' },
-        { lbl: 'E_ısı', val: Etherm, color: PALETTE.orange, light: '#fb923c' },
-        { lbl: 'E_top', val: Etot, color: PALETTE.violet, light: '#a78bfa' }
+        { lbl: 'Eₚ', val: Ep, color: '#2563eb', light: '#93c5fd', glow: 'rgba(59, 130, 246, 0.42)' },
+        { lbl: 'Eₖ', val: Ek, color: '#059669', light: '#6ee7b7', glow: 'rgba(16, 185, 129, 0.42)' },
+        { lbl: 'E_ısı', val: Etherm, color: '#ea580c', light: '#fdba74', glow: 'rgba(249, 115, 22, 0.42)' },
+        { lbl: 'E_top', val: Etot, color: '#7c3aed', light: '#c4b5fd', glow: 'rgba(139, 92, 246, 0.42)' }
       ];
 
       const chartX0 = 4.80;
@@ -643,88 +825,140 @@ export const GRADE10_ENERGY = [
       const chartH = 4.15;
       const pC1 = lab.toScreen(chartX0, chartY0 + chartH);
       const pC2 = lab.toScreen(chartX0 + chartW, chartY0);
-      const cwPx = pC2.x - pC1.x;
-      const chPx = pC2.y - pC1.y;
+      const cwPx = Math.max(40, pC2.x - pC1.x);
+      const chPx = Math.max(48, pC2.y - pC1.y);
 
       ctx.save();
-      // Rounded instrument panel with subtle drop shadow
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.26)';
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 4;
-      ctx.fillStyle = c.pillBg;
-      lab._roundRect(ctx, pC1.x, pC1.y, cwPx, chPx, 10);
+      // Rounded instrument panel with elevation shadow & vertical frosted sheen
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.48)' : 'rgba(15, 23, 42, 0.18)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 5;
+      const panelG = ctx.createLinearGradient(pC1.x, pC1.y, pC1.x, pC2.y);
+      if (isDark) {
+        panelG.addColorStop(0, 'rgba(30, 41, 59, 0.92)');
+        panelG.addColorStop(1, 'rgba(15, 23, 42, 0.95)');
+      } else {
+        panelG.addColorStop(0, 'rgba(255, 255, 255, 0.94)');
+        panelG.addColorStop(1, 'rgba(241, 245, 249, 0.94)');
+      }
+      ctx.fillStyle = panelG;
+      ctx.beginPath();
+      ctx.roundRect(pC1.x, pC1.y, cwPx, chPx, 12);
       ctx.fill();
       ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
 
-      ctx.strokeStyle = c.pillBorder;
-      ctx.lineWidth = 1.5;
+      // Clipped header accent strip & subtle diagonal reflection
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(pC1.x, pC1.y, cwPx, chPx, 12);
+      ctx.clip();
+      const hdrG = ctx.createLinearGradient(pC1.x, pC1.y, pC2.x, pC1.y);
+      hdrG.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(14, 165, 233, 0.10)');
+      hdrG.addColorStop(1, isDark ? 'rgba(139, 92, 246, 0.16)' : 'rgba(139, 92, 246, 0.10)');
+      ctx.fillStyle = hdrG;
+      ctx.fillRect(pC1.x, pC1.y, cwPx, 24);
+      ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(pC1.x + cwPx * 0.1, pC1.y);
+      ctx.lineTo(pC1.x + cwPx * 0.34, pC1.y);
+      ctx.lineTo(pC1.x, pC1.y + chPx * 0.55);
+      ctx.lineTo(pC1.x, pC1.y + chPx * 0.22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.32)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(pC1.x, pC1.y, cwPx, chPx, 12);
       ctx.stroke();
 
-      // Header strip inside panel
+      // Header title inside panel
       ctx.fillStyle = c.text;
-      ctx.font = '700 11px "Outfit", "Inter", system-ui, sans-serif';
+      ctx.font = '700 10.6px "Outfit", "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Enerji Dağılımı (J)', pC1.x + cwPx * 0.5, pC1.y + 16);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Enerji Dağılımı (J)', pC1.x + cwPx * 0.5, pC1.y + 12.5);
 
-      const plotTop = pC1.y + 30;
-      const plotBot = pC2.y - 24;
+      const plotTop = pC1.y + 38;
+      const plotBot = pC2.y - 25;
       const maxBarH = Math.max(24, plotBot - plotTop);
 
-      // Subtle 25%, 50%, 75%, 100% horizontal reference lines
-      ctx.strokeStyle = c.gridMajor;
-      ctx.lineWidth = 1;
+      // Subtle 25%, 50%, 75% reference lines + dashed violet 100% E_top ceiling
       for (let gIdx = 0; gIdx <= 4; gIdx++) {
         const gy = plotBot - (maxBarH * gIdx) / 4;
+        ctx.strokeStyle = gIdx === 4
+          ? (isDark ? 'rgba(167, 139, 250, 0.45)' : 'rgba(124, 58, 237, 0.35)')
+          : (isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.18)');
+        ctx.lineWidth = gIdx === 0 ? 1.4 : 0.9;
+        if (gIdx === 4) ctx.setLineDash([3, 3]);
         ctx.beginPath();
         ctx.moveTo(pC1.x + 10, gy);
         ctx.lineTo(pC2.x - 10, gy);
         ctx.stroke();
+        ctx.setLineDash([]);
       }
 
       const barSlot = (cwPx - 20) / bars.length;
       bars.forEach((b, idx) => {
         const frac = clamp(b.val / Etot, 0, 1);
         const bh = frac * maxBarH;
-        const rx = pC1.x + 10 + idx * barSlot + 5;
-        const rw = Math.max(8, barSlot - 10);
+        const rx = pC1.x + 10 + idx * barSlot + 4.5;
+        const rw = Math.max(8, barSlot - 9);
         const ry = plotBot - bh;
 
-        if (bh > 1) {
-          const bGrad = ctx.createLinearGradient(rx, ry, rx + rw, ry);
+        // Subtle recessed track groove behind each bar
+        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(203, 213, 225, 0.32)';
+        ctx.beginPath();
+        ctx.roundRect(rx, plotTop, rw, maxBarH, 4);
+        ctx.fill();
+
+        if (bh > 1.2) {
+          ctx.save();
+          ctx.shadowColor = b.glow;
+          ctx.shadowBlur = 7;
+          const bGrad = ctx.createLinearGradient(rx, ry, rx, plotBot);
           bGrad.addColorStop(0, b.light);
-          bGrad.addColorStop(0.55, b.color);
+          bGrad.addColorStop(0.32, b.color);
           bGrad.addColorStop(1, b.color);
           ctx.fillStyle = bGrad;
-          lab._roundRect(ctx, rx, ry, rw, bh, 3);
+          ctx.beginPath();
+          ctx.roundRect(rx, ry, rw, bh, Math.min(4, bh * 0.45, rw * 0.45));
           ctx.fill();
+          ctx.restore();
 
-          // Crisp top specular cap
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-          ctx.fillRect(rx + 1, ry, rw - 2, 2);
+          // Left specular gleam + crisp top cap
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+          ctx.fillRect(rx + 1.5, ry + 1, Math.max(1.5, rw * 0.24), Math.max(0, bh - 2));
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+          ctx.fillRect(rx + 1.5, ry, Math.max(0, rw - 3), 2);
         }
 
         // Live compact Joule value above bar
         ctx.fillStyle = c.textMuted;
-        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.font = '700 8.8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`${Math.round(b.val)}`, rx + rw * 0.5, Math.max(plotTop - 3, ry - 4));
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(`${Math.round(b.val)}`, rx + rw * 0.5, Math.max(plotTop - 4, ry - 4));
 
         // Crisp rich-math axis label below bar
         ctx.fillStyle = c.text;
-        drawRichText(ctx, b.lbl, rx + rw * 0.5, pC2.y - 10, 10.5, '700', 'center');
+        drawRichText(ctx, b.lbl, rx + rw * 0.5, pC2.y - 11, lab.width < 520 ? 8.2 : 10.4, '700', 'center');
       });
       ctx.restore();
     },
     measure(state) {
-      const y = state.alpha * state.x * state.x;
-      const yp = 2 * state.alpha * state.x;
+      const y = (state?.alpha ?? 0.25) * state.x * state.x;
+      const yp = 2 * (state?.alpha ?? 0.25) * state.x;
       const v = Math.hypot(state.vx, yp * state.vx);
       const Ep = state.m * CONST.g * y;
       const Ek = 0.5 * state.m * v * v;
       const Etot = state.m * CONST.g * state.h0;
       const Etherm = Math.max(0, Etot - Ep - Ek);
       const lossPct = Etot > 1e-6 ? (Etherm / Etot) * 100 : 0;
-      const trackExtent = Math.sqrt(state.h0 / state.alpha) + 0.01;
+      const trackExtent = Math.sqrt(state.h0 / (state?.alpha ?? 0.25)) + 0.01;
       const frictionless = state.mu === 0;
 
       return {
@@ -738,7 +972,7 @@ export const GRADE10_ENERGY = [
           { label: 'Sürtünme (μ)', value: fmt(state.mu, 2), unit: '' },
           { label: 'Mekanik Enerji Azalması', value: fmt(lossPct, 1), unit: '%' }
         ],
-        headers: ['x (m)', 'y (m)', 'v (m/s)', 'E_p (J)', 'E_k (J)', 'Isıl enerji artışı (J)', 'μ', 'Mekanik enerji azalması (%)'],
+        headers: ['x (m)', 'y (m)', 'v (m/s)', 'Eₚ (J)', 'Eₖ (J)', 'Isıl enerji artışı (J)', 'μ', 'Mekanik enerji azalması (%)'],
         row: [fmt(state.x, 2), fmt(y, 2), fmt(v, 2), fmt(Ep, 1), fmt(Ek, 1), fmt(Etherm, 1), fmt(state.mu, 2), fmt(lossPct, 1)],
         plot: {
           title: frictionless ? 'Enerji - Konum Grafiği' : 'Potansiyel Enerji - Konum Grafiği',
@@ -749,7 +983,7 @@ export const GRADE10_ENERGY = [
           yMin: 0,
           yMax: Math.ceil((Etot * 1.15) / 10) * 10,
           color: PALETTE.blue,
-          curveFn: (xx) => state.m * CONST.g * state.alpha * xx * xx,
+          curveFn: (xx) => state.m * CONST.g * (state?.alpha ?? 0.25) * xx * xx,
           primaryLabel: 'Potansiyel enerji',
           secondaryFn: frictionless ? () => Etot : null,
           secondaryColor: PALETTE.emerald,
@@ -763,8 +997,31 @@ export const GRADE10_ENERGY = [
       if (!THREE) return {};
       vp.setCamera([0.8, 4.2, 8.8], [0, 1.45, 0]);
       vp.makeStudioBench(10.0, 2.9, 0);
+      const ironMat = pbrMat(vp, 'castIron');
+      const stMat = pbrMat(vp, 'darkSteel');
+      const railMat = pbrMat(vp, 'steel');
+      const brassMat = pbrMat(vp, 'brass');
+      const copperMat = pbrMat(vp, 'copper');
+      const rubberMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x182127, roughness: 0.9, metalness: 0.05 }));
+      const addSolid = (geo, mat, x, y, z, parent = vp.simRoot, cast = true) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        m.castShadow = cast;
+        m.receiveShadow = true;
+        parent.add(m);
+        return m;
+      };
 
-      // Parabolic 3D U-track using tube geometry + cross ties + support stanchions
+      // Slotted cast-iron foundation girder, leveling feet & front graduated scale strip
+      addSolid(vp.track(new THREE.BoxGeometry(9.05, 0.08, 1.18)), ironMat, 0, 0.04, 0);
+      addSolid(vp.track(new THREE.BoxGeometry(8.56, 0.018, 0.14)), pbrMat(vp, 'ruler'), 0, 0.088, 0.46, vp.simRoot, false);
+      addContactAO(vp, vp.simRoot, 0, 0.004, 0, 9.38, 1.50);
+      const padGeo = vp.track(new THREE.CylinderGeometry(0.11, 0.13, 0.05, 14));
+      for (const fx of [-4.2, -1.4, 1.4, 4.2]) {
+        for (const fz of [-0.52, 0.52]) addSolid(padGeo, brassMat, fx, 0.085, fz, vp.simRoot, false);
+      }
+
+      // Parabolic 3D twin-tube U-track
       const makeCurve = (alphaVal) => {
         const pts = [];
         for (let i = -40; i <= 40; i++) {
@@ -773,27 +1030,47 @@ export const GRADE10_ENERGY = [
         }
         return new THREE.CatmullRomCurve3(pts);
       };
-      const railGeo = vp.track(new THREE.TubeGeometry(makeCurve(state.alpha), 64, 0.072, 12, false));
-      const railMat = vp.pbr ? vp.pbr('steel') : vp.track(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.8 }));
-      const rail1 = new THREE.Mesh(railGeo, railMat);
-      rail1.position.z = -0.22;
-      rail1.castShadow = true;
-      const rail2 = new THREE.Mesh(railGeo, railMat);
-      rail2.position.z = 0.22;
-      rail2.castShadow = true;
-      vp.simRoot.add(rail1, rail2);
+      const railGeo = vp.track(new THREE.TubeGeometry(makeCurve((state?.alpha ?? 0.25)), 64, 0.072, 12, false));
+      const rail1 = addSolid(railGeo, railMat, 0, 0, -0.22);
+      const rail2 = addSolid(railGeo, railMat, 0, 0, 0.22);
 
-      // Left and right support stanchions holding track ends
-      const stMat = vp.pbr ? vp.pbr('darkSteel') : railMat;
-      const stL = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.05, 0.06, 1, 14)), stMat);
-      const stR = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.05, 0.06, 1, 14)), stMat);
-      vp.simRoot.add(stL, stR);
+      // Dynamic brass cross-ties bridging both rails across the parabola
+      const tieGeo = vp.track(new THREE.CylinderGeometry(0.026, 0.026, 0.52, 10));
+      const crossTies = [];
+      for (let i = -6; i <= 6; i++) {
+        const tx = i * 0.70;
+        const tie = addSolid(tieGeo, brassMat, tx, (state?.alpha ?? 0.25) * tx * tx + 0.08, 0, vp.simRoot, false);
+        tie.rotation.x = Math.PI / 2;
+        crossTies.push({ mesh: tie, x: tx });
+      }
 
-      // Sliding chrome-blue steel sphere
+      // End & intermediate telescoping support stanchions with flanges & top saddle clamps
+      const colGeo = vp.track(new THREE.CylinderGeometry(0.048, 0.058, 1, 14));
+      const flangeGeo = vp.track(new THREE.CylinderGeometry(0.14, 0.17, 0.06, 16));
+      const saddleGeo = vp.track(new THREE.BoxGeometry(0.15, 0.09, 0.56));
+      const makeSupport = (sx) => {
+        addSolid(flangeGeo, ironMat, sx, 0.10, 0, vp.simRoot, false);
+        const post = addSolid(colGeo, stMat, sx, 0.5, 0);
+        const saddle = addSolid(saddleGeo, brassMat, sx, 0.5, 0);
+        return { x: sx, post, saddle };
+      };
+      const stLeft = makeSupport(-4.2);
+      const stRight = makeSupport(4.2);
+      const midSupports = [-3.15, -2.1, -1.05, 1.05, 2.1, 3.15].map(makeSupport);
+
+      // Cushioned end-cap bumper stops crowning both track ends
+      const capL = addSolid(vp.track(new THREE.BoxGeometry(0.12, 0.24, 0.58)), rubberMat, -4.24, 1.0, 0);
+      const capR = addSolid(vp.track(new THREE.BoxGeometry(0.12, 0.24, 0.58)), rubberMat, 4.24, 1.0, 0);
+
+      // Calibrated cobalt-steel sphere with equatorial brass ring & sliding track AO
+      const ball = new THREE.Group();
       const ballMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.18, metalness: 0.45, emissive: 0x1d4ed8, emissiveIntensity: 0.15 }));
-      const ball = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.26, 24, 18)), ballMat);
-      ball.castShadow = true;
+      addSolid(vp.track(new THREE.SphereGeometry(0.26, 26, 20)), ballMat, 0, 0, 0, ball);
+      const eqRing = addSolid(vp.track(new THREE.TorusGeometry(0.258, 0.018, 10, 32)), brassMat, 0, 0, 0, ball, false);
+      eqRing.rotation.x = Math.PI / 2;
+      addSolid(vp.track(new THREE.TorusGeometry(0.256, 0.012, 8, 28)), railMat, 0, 0, 0, ball, false);
       vp.simRoot.add(ball);
+      const ballAO = addContactAO(vp, vp.simRoot, 0, 0.084, 0, 0.72, 0.72);
 
       // Translucent h_0 reference plane across the parabolic track
       const h0Plane = new THREE.Group();
@@ -819,44 +1096,84 @@ export const GRADE10_ENERGY = [
       h0Plane.position.set(0, state.h0 + 0.08, 0);
       vp.simRoot.add(h0Plane);
 
-      // Energy bar pillars tucked cleanly on right rear bench (Ep, Ek, Etherm) with steel base collars
+      // Framed right-rear energy bar console (Ep, Ek, Etherm) with graduated ticks & glass sleeves
+      const bxC = 4.10;
+      const bzC = -1.05;
+      addSolid(vp.track(new THREE.BoxGeometry(1.64, 0.09, 0.62)), ironMat, bxC, 0.045, bzC);
+      addContactAO(vp, vp.simRoot, bxC, 0.004, bzC, 1.90, 0.86);
+      const boardMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x132634, roughness: 0.78 }));
+      addSolid(vp.track(new THREE.BoxGeometry(1.56, 3.38, 0.055)), boardMat, bxC, 1.75, bzC - 0.24);
+      for (const sx of [bxC - 0.79, bxC + 0.79]) addSolid(vp.track(new THREE.BoxGeometry(0.06, 3.44, 0.10)), stMat, sx, 1.75, bzC - 0.24);
+      addSolid(vp.track(new THREE.BoxGeometry(1.66, 0.08, 0.14)), brassMat, bxC, 3.45, bzC - 0.22);
+      const tickGeo = vp.track(new THREE.BoxGeometry(1.48, 0.018, 0.025));
+      for (const frac of [0.25, 0.5, 0.75, 1.0]) {
+        addSolid(tickGeo, brassMat, bxC, 0.09 + frac * 3.2, bzC - 0.20, vp.simRoot, false);
+      }
+      const sleeveMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.16, roughness: 0.1, depthWrite: false }));
+      const sleeveGeo = vp.track(new THREE.BoxGeometry(0.35, 3.24, 0.35));
       const makeBar = (color, xPos) => {
-        const collar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.38, 0.06, 0.38)), stMat);
-        collar.position.set(xPos, 0.03, -1.05);
-        vp.simRoot.add(collar);
-        const mat = vp.track(new THREE.MeshStandardMaterial({ color, roughness: 0.3 }));
-        const mesh = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.30, 1, 0.30)), mat);
-        mesh.position.set(xPos, 0.56, -1.05);
-        mesh.castShadow = true;
-        vp.simRoot.add(mesh);
+        addSolid(vp.track(new THREE.BoxGeometry(0.40, 0.06, 0.40)), stMat, xPos, 0.09, bzC);
+        const sleeve = new THREE.Mesh(sleeveGeo, sleeveMat);
+        sleeve.position.set(xPos, 1.71, bzC);
+        vp.simRoot.add(sleeve);
+        const mat = vp.track(new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.22, roughness: 0.28 }));
+        const mesh = addSolid(vp.track(new THREE.BoxGeometry(0.28, 1, 0.28)), mat, xPos, 0.59, bzC);
         return mesh;
       };
       const barEp = makeBar(0x3b82f6, 3.65);
       const barEk = makeBar(0x10b981, 4.10);
       const barEth = makeBar(0xf97316, 4.55);
 
+      // Rear-left digital energy balance display on stanchion mast
+      const dx = -2.55;
+      addSolid(vp.track(new THREE.CylinderGeometry(0.18, 0.22, 0.07, 18)), ironMat, dx, 0.035, -1.04);
+      addContactAO(vp, vp.simRoot, dx, 0.004, -1.04, 0.54, 0.54);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.04, 0.05, 3.06, 14)), railMat, dx, 1.56, -1.04);
+      addSolid(vp.track(new THREE.CylinderGeometry(0.075, 0.08, 0.07, 14)), copperMat, dx, 1.80, -1.04);
+      const readout = addInstrumentDisplay(vp, vp.simRoot, [dx, 3.38, -0.96], 2.74, 0.62);
+
       const arrowV = vp.makeArrow3D(0x10b981, 0.032);
-      return { rail1, rail2, stL, stR, ball, h0Plane, barEp, barEk, barEth, arrowV, baseAlpha: state.alpha };
+      const _simPtLight = new THREE.PointLight(0xfb923c, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      vp.simRoot.add(_simPtLight);
+      return { rail1, rail2, stL: stLeft.post, stR: stRight.post, supports: [stLeft, stRight, ...midSupports], crossTies, capL, capR, ball, ballAO, h0Plane, barEp, barEk, barEth, readout, arrowV, baseAlpha: (state?.alpha ?? 0.25) };
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D || !ctx3D.ball) return;
       if (ctx3D.h0Plane) ctx3D.h0Plane.position.y = state.h0 + 0.08;
-      const alphaRatio = clamp(state.alpha / Math.max(0.05, ctx3D.baseAlpha || 0.25), 0.35, 2.2);
+      const alphaRatio = clamp((state?.alpha ?? 0.25) / Math.max(0.05, ctx3D.baseAlpha || 0.25), 0.35, 2.2);
+      const railY = (x) => (ctx3D.baseAlpha * x * x + 0.08) * alphaRatio;
       if (ctx3D.rail1 && ctx3D.rail2) {
         ctx3D.rail1.scale.y = alphaRatio;
         ctx3D.rail2.scale.y = alphaRatio;
       }
-      const endY = Math.max(0.2, state.alpha * 4.2 * 4.2 + 0.08);
-      if (ctx3D.stL && ctx3D.stR) {
+      if (ctx3D.crossTies) {
+        for (const t of ctx3D.crossTies) t.mesh.position.y = railY(t.x);
+      }
+      if (ctx3D.supports) {
+        for (const s of ctx3D.supports) {
+          const sy = Math.max(0.12, railY(s.x));
+          const colH = Math.max(0.04, sy - 0.08);
+          s.post.scale.y = colH;
+          s.post.position.set(s.x, 0.08 + colH * 0.5, 0);
+          s.saddle.position.set(s.x, sy - 0.04, 0);
+        }
+      } else if (ctx3D.stL && ctx3D.stR) {
+        const endY = Math.max(0.2, (state?.alpha ?? 0.25) * 4.2 * 4.2 + 0.08);
         ctx3D.stL.scale.y = endY;
         ctx3D.stL.position.set(-4.2, endY * 0.5, 0);
         ctx3D.stR.scale.y = endY;
         ctx3D.stR.position.set(4.2, endY * 0.5, 0);
       }
-      const y = state.alpha * state.x * state.x + 0.08;
-      const yp = 2 * state.alpha * state.x;
+      if (ctx3D.capL && ctx3D.capR) {
+        const ey = railY(4.2) + 0.06;
+        ctx3D.capL.position.y = ey;
+        ctx3D.capR.position.y = ey;
+      }
+      const y = (state?.alpha ?? 0.25) * state.x * state.x + 0.08;
+      const yp = 2 * (state?.alpha ?? 0.25) * state.x;
       const v = Math.hypot(state.vx, yp * state.vx);
-      const Ep = state.m * CONST.g * (state.alpha * state.x * state.x);
+      const Ep = state.m * CONST.g * ((state?.alpha ?? 0.25) * state.x * state.x);
       const Ek = 0.5 * state.m * v * v;
       const Etot = Math.max(1, state.m * CONST.g * state.h0);
       const Etherm = Math.max(0, Etot - Ep - Ek);
@@ -864,19 +1181,33 @@ export const GRADE10_ENERGY = [
       const scaleM = 0.78 + state.m * 0.04;
       ctx3D.ball.scale.setScalar(scaleM);
       ctx3D.ball.position.set(state.x, y + 0.26 * scaleM, 0);
+      if (ctx3D.ballAO) ctx3D.ballAO.position.x = state.x;
 
       const vScale = 0.2;
       ctx3D.arrowV.set([state.x, y + 0.26 * scaleM, 0], [state.vx * vScale, yp * state.vx * vScale, 0]);
 
       const maxH = 3.2;
       const setBar = (bar, ratio) => {
-        const h = Math.max(0.04, ratio * maxH);
+        const h = Math.max(0.04, clamp(ratio, 0, 1.05) * maxH);
         bar.scale.y = h;
-        bar.position.y = 0.06 + h / 2;
+        bar.position.y = 0.09 + h / 2;
       };
       setBar(ctx3D.barEp, Ep / Etot);
       setBar(ctx3D.barEk, Ek / Etot);
       setBar(ctx3D.barEth, Etherm / Etot);
+      ctx3D.readout?.paint(`${Ep.toFixed(1)}|${Ek.toFixed(1)}|${Etherm.toFixed(1)}`, g => {
+        g.textAlign = 'left';
+        g.font = '650 28px system-ui';
+        g.fillStyle = '#93c5fd';
+        g.fillText(`Eₚ ${fmt(Ep, 1)} J`, 18, 52);
+        g.fillStyle = '#6ee7b7';
+        g.fillText(`Eₖ ${fmt(Ek, 1)} J`, 186, 52);
+        g.fillStyle = '#fdba74';
+        g.fillText(`Eᵢ ${fmt(Etherm, 1)} J`, 352, 52);
+        g.font = '500 26px system-ui';
+        g.fillStyle = '#cbd5e1';
+        g.fillText(`Toplam  E = ${fmt(Etot, 1)} J   ·   v = ${fmt(v, 2)} m/s`, 18, 102);
+      });
     },
     render3D(vp, state) {
       if (!vp._ctx3D) vp._ctx3D = this.setup3D(vp, state);

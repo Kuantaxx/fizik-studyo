@@ -37,7 +37,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
     controls: [
       { id: 'r', label: 'Viraj Yarıçapı', min: 20, max: 100, step: 5, default: 50, unit: 'm' },
       { id: 'v', label: 'Araç Sürati', min: 5, max: 35, step: 1, default: 16, unit: 'm/s' },
-      { id: 'mu', label: 'Sürtünme Katsayısı (μ_s)', min: 0.15, max: 0.95, step: 0.05, default: 0.70, unit: '' },
+      { id: 'mu', label: 'Sürtünme Katsayısı (μₛ)', min: 0.15, max: 0.95, step: 0.05, default: 0.70, unit: '' },
       { id: 'm', label: 'Araç Kütlesi', min: 800, max: 2400, step: 100, default: 1200, unit: 'kg' }
     ],
     presets: [
@@ -48,13 +48,13 @@ export const GRADE11_CIRCULAR_EXTRA = [
     probe: {
       question: 'Yatay bir virajda aracın savrulmadan dönebileceği en büyük sürat aracın kütlesi iki katına çıkarılırsa nasıl değişir?',
       options: [
-        'İki katına çıkar.',
-        'Yarıya düşer.',
         'Değişmez, aynı kalır.',
-        'Dört katına çıkar.'
+        'Dört katına çıkar.',
+        'İki katına çıkar.',
+        'Yarıya düşer.'
       ],
-      correct: 2,
-      explanation: 'Gerekli merkezcil kuvvet m·v²/r ve maksimum statik sürtünme μ_s·m·g olduğundan kütle (m) her iki tarafta sadeleşir; güvenli hız yalnızca μ_s, g ve r değerlerine bağlıdır.'
+      correct: 0,
+      explanation: 'Gerekli merkezcil kuvvet m·v²/r ve maksimum statik sürtünme μₛ·m·g olduğundan kütle (m) her iki tarafta sadeleşir; güvenli hız yalnızca μₛ, g ve r değerlerine bağlıdır.'
     },
     init(st) {
       st.angle = -Math.PI * 0.65;
@@ -179,7 +179,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = lab.isDark ? '#6ee7b7' : '#0f766e';
+      ctx.fillStyle = lab.isDark ? '#6ee7b7' : '#064e3b';
       ctx.font = '700 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`r = ${fmt(st.r, 0)} m`, (c.x + pCar.x) * 0.5, (c.y + pCar.y) * 0.5 - 8);
@@ -212,72 +212,27 @@ export const GRADE11_CIRCULAR_EXTRA = [
         }
       }
 
-      // Detailed top-down sports car oriented along velocity
+      // Unified top-down fastback touring sedan oriented along velocity (scaled with mass m)
+      const mNorm = clamp((st.m - 800) / 1600, 0, 1);
+      const mScale = 0.78 + mNorm * 0.48;
       const heading = Math.atan2(-st.vy, st.vx);
-      ctx.save();
-      ctx.translate(pCar.x, pCar.y);
-      ctx.rotate(heading + (st.skidding ? 0.28 : 0));
-      const cw = clamp(roadW * 0.88, 22, 36);
-      const ch = cw * 0.54;
+      const cw = clamp(roadW * (0.76 + mNorm * 0.34), 21, 44);
+      lab.drawCarPx(pCar.x, pCar.y, cw, cw * 0.54, {
+        view: 'top',
+        color: isSafe ? '#ea580c' : '#dc2626',
+        angleRad: heading + (st.skidding ? 0.28 : 0),
+        headlights: true,
+        beamLen: 24,
+        braking: !isSafe
+      });
 
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath();
-      ctx.roundRect(-cw / 2 + 2, -ch / 2 + 3, cw, ch, 5);
-      ctx.fill();
-
-      // 4 rubber tires
-      ctx.fillStyle = '#090d16';
-      for (const tx of [-cw * 0.34, cw * 0.22]) {
-        for (const ty of [-ch * 0.56, ch * 0.36]) {
-          ctx.fillRect(tx, ty, cw * 0.22, ch * 0.20);
-        }
-      }
-
-      // Chassis body with gradient
-      const carGrad = ctx.createLinearGradient(-cw / 2, -ch / 2, cw / 2, ch / 2);
-      if (isSafe) {
-        carGrad.addColorStop(0, '#fb923c');
-        carGrad.addColorStop(0.5, '#ea580c');
-        carGrad.addColorStop(1, '#c2410c');
-      } else {
-        carGrad.addColorStop(0, '#f87171');
-        carGrad.addColorStop(1, '#b91c1c');
-      }
-      ctx.fillStyle = carGrad;
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.roundRect(-cw / 2, -ch / 2, cw, ch, 5);
-      ctx.fill();
-      ctx.stroke();
-
-      // Windshield & rear glass
-      ctx.fillStyle = '#bae6fd';
-      ctx.beginPath();
-      ctx.roundRect(cw * 0.04, -ch * 0.36, cw * 0.24, ch * 0.72, 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-      ctx.beginPath();
-      ctx.roundRect(-cw * 0.34, -ch * 0.32, cw * 0.18, ch * 0.64, 2);
-      ctx.fill();
-
-      // Headlights & brake lights
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(cw * 0.44, -ch * 0.38, 3, ch * 0.22);
-      ctx.fillRect(cw * 0.44, ch * 0.16, 3, ch * 0.22);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-cw * 0.50, -ch * 0.36, 2.5, ch * 0.22);
-      ctx.fillRect(-cw * 0.50, ch * 0.14, 2.5, ch * 0.22);
-      ctx.restore();
-
-      // Force & velocity vectors
+      // Force & velocity vectors (force vector scales with m while v_max stays independent)
       if (lab.showVectors) {
         const vScale = (st.r * 0.42) / Math.max(10, st.v);
         lab.drawVector(st.carX, st.carY, st.vx * vScale, st.vy * vScale, { color: PALETTE.emerald, label: 'v' });
         const dist = Math.max(1, Math.hypot(st.carX, st.carY));
         const fRatio = clamp((st.v * st.v) / Math.max(1, st.mu * G * st.r), 0.15, 1.0);
-        const fLen = st.r * 0.42 * fRatio;
+        const fLen = st.r * 0.40 * fRatio * mScale;
         lab.drawVector(
           st.carX,
           st.carY,
@@ -287,17 +242,53 @@ export const GRADE11_CIRCULAR_EXTRA = [
         );
       }
 
-      // Status readout
+      // Status readout (explicitly highlights mass cancellation)
       const roadLabel = st.mu <= 0.25 ? 'Buzlu' : st.mu <= 0.45 ? 'Islak' : 'Kuru Asfalt';
       lab.queueLabel(
         isSafe
-          ? `Güvenli Dönüş (${roadLabel}) · Maks. Sürat: ${fmt(vMax, 1)} m/s`
-          : `Savrulma! Sürat (${fmt(st.v, 0)} m/s) > v_max (${fmt(vMax, 1)} m/s)`,
+          ? `Güvenli Dönüş (${roadLabel}) · v_max = ${fmt(vMax, 1)} m/s · m = ${fmt(st.m, 0)} kg (m sadeleşir)`
+          : `Savrulma! Sürat (${fmt(st.v, 0)} m/s) > v_max (${fmt(vMax, 1)} m/s) · m = ${fmt(st.m, 0)} kg (m sadeleşir)`,
         0,
         st.r * 1.24,
         { color: isSafe ? PALETTE.emerald : PALETTE.red }
       );
       ctx.restore();
+      lab.registerScrubHandle(
+        'turn_v',
+        0,
+        -span * 0.28,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.v;
+          st.v = clamp(Math.round(base + dxPx / 7), 5, 35);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.blue, axis: 'x', hint: '⇄ Hız v (m/s)', getValue: () => st.v }
+      );
+      lab.registerScrubHandle(
+        'turn_r',
+        span * 0.25,
+        0,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.r;
+          st.r = clamp(Math.round((base + dxPx * 0.45) / 5) * 5, 20, 100);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'x', hint: '⇄ Yarıçap r (m)', getValue: () => st.r }
+      );
+      lab.registerScrubHandle(
+        'turn_mu',
+        -span * 0.28,
+        0,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.mu;
+          st.mu = clamp(Number((Math.round((base - dyPx / 180) * 20) / 20).toFixed(2)), 0.15, 0.95);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.amber, axis: 'y', hint: '↕ Sürtünme μ', getValue: () => st.mu }
+      );
     },
     measure(st) {
       const fm = (st.m * st.v * st.v) / Math.max(1, st.r);
@@ -307,15 +298,15 @@ export const GRADE11_CIRCULAR_EXTRA = [
       return {
         metrics: [
           { label: 'Güvenli Sınır (v_max)', value: fmt(vMax, 2), unit: 'm/s' },
-          { label: 'Gerekli F_m', value: fmt(fm / 1000, 2), unit: 'kN' },
+          { label: 'Gerekli Fₘ', value: fmt(fm / 1000, 2), unit: 'kN' },
           { label: 'Maks. Sürtünme', value: fmt(fsMax / 1000, 2), unit: 'kN' },
           { label: 'Durum', value: safe ? 'Güvenli' : 'Savrulma', unit: '' }
         ],
-        headers: ['r (m)', 'v (m/s)', 'μ_s', 'v_max (m/s)', 'F_m (kN)', 'f_s,max (kN)', 'Durum'],
+        headers: ['r (m)', 'v (m/s)', 'μₛ', 'v_max (m/s)', 'Fₘ (kN)', 'fₛ,max (kN)', 'Durum'],
         row: [fmt(st.r, 0), fmt(st.v, 1), fmt(st.mu, 2), fmt(vMax, 2), fmt(fm / 1000, 2), fmt(fsMax / 1000, 2), safe ? 'Güvenli' : 'Savrulma'],
         plot: {
           title: 'Güvenli Dönüş Sürati – Sürtünme Katsayısı',
-          xLabel: 'Statik Sürtünme Katsayısı μ_s',
+          xLabel: 'Statik Sürtünme Katsayısı μₛ',
           yLabel: 'Maksimum Sürat v_max (m/s)',
           xMin: 0.1,
           xMax: 1.0,
@@ -404,71 +395,171 @@ export const GRADE11_CIRCULAR_EXTRA = [
 
       ctx.save();
 
-      // 1. Machined ceiling support beam + rotary swivel bearing housing
-      const beamGrad = ctx.createLinearGradient(pPivot.x - 105, pPivot.y - 18, pPivot.x - 105, pPivot.y);
-      if (lab.isDark) {
-        beamGrad.addColorStop(0, '#475569');
-        beamGrad.addColorStop(1, '#1e293b');
-      } else {
-        beamGrad.addColorStop(0, '#64748b');
-        beamGrad.addColorStop(1, '#334155');
+      const isDark = lab.isDark;
+      const traceEllipse = (cx, cy, erx, ery, a0 = 0, a1 = Math.PI * 2, ccw = false, newPath = true) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(Math.max(0.01, erx), Math.max(0.01, ery));
+        if (newPath) ctx.beginPath();
+        ctx.arc(0, 0, 1, a0, a1, ccw);
+        ctx.restore();
+      };
+      const drawMiniPill = (text, tx, ty, color) => {
+        ctx.save();
+        ctx.font = '700 11.2px "Inter", system-ui, sans-serif';
+        const tw = typeof ctx.measureText === 'function' ? ctx.measureText(text).width : text.length * 7;
+        const pw = Math.max(18, tw + 10);
+        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.80)' : 'rgba(255, 255, 255, 0.88)';
+        ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(100, 116, 139, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(tx - pw * 0.5, ty - 8.5, pw, 17, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, tx, ty + 0.3);
+        ctx.restore();
+      };
+
+      // Subtle overhead studio cone spotlight wash
+      const spotR = Math.max(80, st.L * lab.scale * 1.18);
+      const spotG = ctx.createRadialGradient(pPivot.x, (pPivot.y + pCenter.y) * 0.5, spotR * 0.05, pPivot.x, (pPivot.y + pCenter.y) * 0.5, spotR);
+      spotG.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(14, 165, 233, 0.09)');
+      spotG.addColorStop(0.6, isDark ? 'rgba(20, 184, 166, 0.05)' : 'rgba(20, 184, 166, 0.03)');
+      spotG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = spotG;
+      ctx.fillRect(pPivot.x - spotR, pPivot.y - 24, spotR * 2, spotR * 2.1);
+
+      // Grounded floor projection plane directly beneath orbit showing moving bob drop shadow
+      const floorY = Math.max(-3.88, Math.min(orbitY - 0.72, pivot.y - st.L - 0.32));
+      const pFloorC = lab.toScreen(0, floorY);
+      const floorRx = Math.max(46, rx * 1.16);
+      const floorRy = Math.max(12, floorRx * tilt);
+      const floorPadG = ctx.createRadialGradient(pFloorC.x, pFloorC.y, 4, pFloorC.x, pFloorC.y, floorRx);
+      floorPadG.addColorStop(0, isDark ? 'rgba(15, 23, 42, 0.65)' : 'rgba(148, 163, 184, 0.28)');
+      floorPadG.addColorStop(0.75, isDark ? 'rgba(15, 23, 42, 0.25)' : 'rgba(203, 213, 225, 0.12)');
+      floorPadG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = floorPadG;
+      traceEllipse(pFloorC.x, pFloorC.y, floorRx, floorRy);
+      ctx.fill();
+      if (orbiting && rx > 6) {
+        ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(71, 85, 105, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        traceEllipse(pFloorC.x, pFloorC.y, rx, ry);
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
+      const bobProjY = pFloorC.y - depth * ry;
+      const shDist = clamp((bobProjY - pBob.y) / 220, 0.15, 1);
+      const bobShR = clamp(16 - shDist * 6, 7, 15);
+      ctx.fillStyle = isDark ? `rgba(0, 0, 0, ${(0.46 - shDist * 0.22).toFixed(2)})` : `rgba(15, 23, 42, ${(0.26 - shDist * 0.12).toFixed(2)})`;
+      traceEllipse(pBob.x, bobProjY, bobShR * 1.25, bobShR * 0.38);
+      ctx.fill();
+
+      // 1. Anchored ceiling hatch strip + machined brushed-steel support beam + rotary swivel bearing
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pPivot.x - 112, pPivot.y - 25, 224, 9);
+      ctx.clip();
+      ctx.fillStyle = isDark ? 'rgba(30, 41, 59, 0.55)' : 'rgba(203, 213, 225, 0.55)';
+      ctx.fillRect(pPivot.x - 112, pPivot.y - 25, 224, 9);
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(71, 85, 105, 0.32)';
+      ctx.lineWidth = 1.1;
+      for (let hx = pPivot.x - 122; hx < pPivot.x + 124; hx += 10) {
+        ctx.beginPath();
+        ctx.moveTo(hx, pPivot.y - 16);
+        ctx.lineTo(hx + 8, pPivot.y - 25);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.52)' : 'rgba(15, 23, 42, 0.24)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 4;
+      const beamGrad = ctx.createLinearGradient(0, pPivot.y - 17, 0, pPivot.y);
+      beamGrad.addColorStop(0, isDark ? '#64748b' : '#94a3b8');
+      beamGrad.addColorStop(0.32, isDark ? '#475569' : '#64748b');
+      beamGrad.addColorStop(0.75, '#1e293b');
+      beamGrad.addColorStop(1, '#0f172a');
       ctx.fillStyle = beamGrad;
       ctx.beginPath();
-      ctx.roundRect(pPivot.x - 105, pPivot.y - 16, 210, 14, 4);
+      ctx.roundRect(pPivot.x - 108, pPivot.y - 17, 216, 15, 4.5);
       ctx.fill();
-      ctx.strokeStyle = lab.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.35)';
+      ctx.restore();
+      ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.26)' : 'rgba(15, 23, 42, 0.36)';
       ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      // Swivel collar
-      ctx.fillStyle = '#d97706';
       ctx.beginPath();
-      ctx.roundRect(pPivot.x - 12, pPivot.y - 4, 24, 10, 3);
-      ctx.fill();
+      ctx.roundRect(pPivot.x - 108, pPivot.y - 17, 216, 15, 4.5);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.fillRect(pPivot.x - 102, pPivot.y - 15.5, 204, 1.8);
+
+      // 4 radially shaded stainless beam mounting bolts
+      for (const bxOff of [-92, -52, 52, 92]) {
+        const bx = pPivot.x + bxOff;
+        const by = pPivot.y - 9.5;
+        const bg = ctx.createRadialGradient(bx - 1, by - 1, 0.4, bx, by, 3.2);
+        bg.addColorStop(0, '#f8fafc');
+        bg.addColorStop(0.6, '#94a3b8');
+        bg.addColorStop(1, '#1e293b');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Machined bronze rotary swivel collar housing
+      const swivG = ctx.createLinearGradient(pPivot.x - 15, 0, pPivot.x + 15, 0);
+      swivG.addColorStop(0, '#78350f');
+      swivG.addColorStop(0.36, '#fde68a');
+      swivG.addColorStop(0.66, '#d97706');
+      swivG.addColorStop(1, '#451a03');
+      ctx.fillStyle = swivG;
       ctx.strokeStyle = '#78350f';
       ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(pPivot.x - 14, pPivot.y - 5, 28, 11, 3.5);
+      ctx.fill();
       ctx.stroke();
 
-      // 2. Translucent 3D Swept Cone Volume + Generatrix Silhouette Edges
+      // 2. Translucent 3D Swept Cone Volume + Latitude Rings + Generatrix Silhouette Edges
       if (orbiting && rx > 6) {
-        const coneGrad = ctx.createLinearGradient(pPivot.x, pPivot.y, pCenter.x, pCenter.y + ry);
-        if (lab.isDark) {
-          coneGrad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-          coneGrad.addColorStop(0.65, 'rgba(14, 165, 233, 0.11)');
-          coneGrad.addColorStop(1, 'rgba(14, 165, 233, 0.04)');
+        const coneGrad = ctx.createLinearGradient(pCenter.x - rx, pPivot.y, pCenter.x + rx, pCenter.y + ry);
+        if (isDark) {
+          coneGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+          coneGrad.addColorStop(0.35, 'rgba(186, 230, 253, 0.14)');
+          coneGrad.addColorStop(0.7, 'rgba(14, 165, 233, 0.10)');
+          coneGrad.addColorStop(1, 'rgba(20, 184, 166, 0.05)');
         } else {
-          coneGrad.addColorStop(0, 'rgba(2, 132, 199, 0.17)');
-          coneGrad.addColorStop(0.65, 'rgba(14, 165, 233, 0.09)');
-          coneGrad.addColorStop(1, 'rgba(14, 165, 233, 0.03)');
+          coneGrad.addColorStop(0, 'rgba(2, 132, 199, 0.20)');
+          coneGrad.addColorStop(0.35, 'rgba(125, 211, 252, 0.16)');
+          coneGrad.addColorStop(0.7, 'rgba(14, 165, 233, 0.09)');
+          coneGrad.addColorStop(1, 'rgba(13, 148, 136, 0.05)');
         }
         ctx.fillStyle = coneGrad;
         ctx.beginPath();
         ctx.moveTo(pPivot.x, pPivot.y);
         ctx.lineTo(pCenter.x - rx, pCenter.y);
-        ctx.ellipse(pCenter.x, pCenter.y, rx, ry, 0, Math.PI, 0, true);
+        traceEllipse(pCenter.x, pCenter.y, rx, ry, Math.PI, 0, true, false);
         ctx.closePath();
         ctx.fill();
 
-        // Mid-cone horizontal cross-section ring (reinforces 3D conical volume)
-        ctx.strokeStyle = lab.isDark ? 'rgba(125, 211, 252, 0.22)' : 'rgba(2, 132, 199, 0.20)';
+        // Two horizontal latitude contour rings reinforcing 3D swept cone volume
+        ctx.strokeStyle = isDark ? 'rgba(125, 211, 252, 0.22)' : 'rgba(2, 132, 199, 0.22)';
         ctx.lineWidth = 1;
         ctx.setLineDash([3, 4]);
-        ctx.beginPath();
-        ctx.ellipse(
-          pPivot.x,
-          (pPivot.y + pCenter.y) * 0.5,
-          rx * 0.5,
-          ry * 0.5,
-          0,
-          0,
-          Math.PI * 2
-        );
-        ctx.stroke();
+        for (const frac of [0.36, 0.68]) {
+          traceEllipse(pPivot.x, pPivot.y + (pCenter.y - pPivot.y) * frac, rx * frac, ry * frac);
+          ctx.stroke();
+        }
 
         // Cone outer silhouette generatrix edges (left & right walls)
-        ctx.strokeStyle = lab.isDark ? 'rgba(56, 189, 248, 0.50)' : 'rgba(2, 132, 199, 0.48)';
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.56)' : 'rgba(2, 132, 199, 0.52)';
+        ctx.lineWidth = 1.45;
         ctx.setLineDash([6, 4]);
         ctx.beginPath();
         ctx.moveTo(pPivot.x, pPivot.y);
@@ -478,24 +569,25 @@ export const GRADE11_CIRCULAR_EXTRA = [
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Orbit base fill (subtle disk tint)
-        ctx.fillStyle = lab.isDark ? 'rgba(20, 184, 166, 0.08)' : 'rgba(15, 118, 110, 0.06)';
-        ctx.beginPath();
-        ctx.ellipse(pCenter.x, pCenter.y, rx, ry, 0, 0, Math.PI * 2);
+        // Radial-gradient horizontal orbit disk fill
+        const diskG = ctx.createRadialGradient(pCenter.x, pCenter.y, 2, pCenter.x, pCenter.y, rx);
+        diskG.addColorStop(0, isDark ? 'rgba(20, 184, 166, 0.16)' : 'rgba(13, 148, 136, 0.12)');
+        diskG.addColorStop(1, isDark ? 'rgba(20, 184, 166, 0.04)' : 'rgba(13, 148, 136, 0.03)');
+        ctx.fillStyle = diskG;
+        traceEllipse(pCenter.x, pCenter.y, rx, ry);
         ctx.fill();
 
         // Back half of horizontal orbit ellipse (behind vertical axis)
-        ctx.strokeStyle = lab.isDark ? 'rgba(94, 234, 212, 0.35)' : 'rgba(15, 118, 110, 0.35)';
+        ctx.strokeStyle = isDark ? 'rgba(94, 234, 212, 0.38)' : 'rgba(15, 118, 110, 0.38)';
         ctx.lineWidth = 1.6;
         ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.ellipse(pCenter.x, pCenter.y, rx, ry, 0, Math.PI, Math.PI * 2);
+        traceEllipse(pCenter.x, pCenter.y, rx, ry, Math.PI, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
       }
 
       // 3. Vertical symmetry axis (h) + right-angle square at center
-      ctx.strokeStyle = lab.isDark ? 'rgba(226,232,240,0.42)' : 'rgba(30,41,59,0.42)';
+      ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.48)' : 'rgba(30, 41, 59, 0.45)';
       ctx.setLineDash([5, 4]);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -504,25 +596,33 @@ export const GRADE11_CIRCULAR_EXTRA = [
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Orbit center dot & right-angle indicator
+      // Orbit center dot, right-angle square & pill-backed dimension labels
       if (orbiting && rx > 12) {
-        ctx.fillStyle = lab.isDark ? '#5eead4' : '#0f766e';
+        const ctrG = ctx.createRadialGradient(pCenter.x, pCenter.y, 0.5, pCenter.x, pCenter.y, 8);
+        ctrG.addColorStop(0, isDark ? 'rgba(94, 234, 212, 0.72)' : 'rgba(15, 118, 110, 0.45)');
+        ctrG.addColorStop(1, 'rgba(20, 184, 166, 0)');
+        ctx.fillStyle = ctrG;
         ctx.beginPath();
-        ctx.arc(pCenter.x, pCenter.y, 3.2, 0, Math.PI * 2);
+        ctx.arc(pCenter.x, pCenter.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isDark ? '#5eead4' : '#0f766e';
+        ctx.beginPath();
+        ctx.arc(pCenter.x, pCenter.y, 3.3, 0, Math.PI * 2);
         ctx.fill();
 
         const dirSign = pBob.x >= pCenter.x ? 1 : -1;
-        ctx.strokeStyle = lab.isDark ? 'rgba(226,232,240,0.5)' : 'rgba(30,41,59,0.45)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.56)' : 'rgba(30, 41, 59, 0.48)';
+        ctx.lineWidth = 1.25;
         ctx.beginPath();
-        ctx.moveTo(pCenter.x + dirSign * 9, pCenter.y);
-        ctx.lineTo(pCenter.x + dirSign * 9, pCenter.y - 9);
-        ctx.lineTo(pCenter.x, pCenter.y - 9);
+        ctx.moveTo(pCenter.x + dirSign * 9.5, pCenter.y);
+        ctx.lineTo(pCenter.x + dirSign * 9.5, pCenter.y - 9.5);
+        ctx.lineTo(pCenter.x, pCenter.y - 9.5);
         ctx.stroke();
 
         // Horizontal radius line r (center -> bob)
-        ctx.strokeStyle = lab.isDark ? '#34d399' : '#059669';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = isDark ? '#34d399' : '#059669';
+        ctx.lineWidth = 2.0;
         ctx.setLineDash([5, 3]);
         ctx.beginPath();
         ctx.moveTo(pCenter.x, pCenter.y);
@@ -530,15 +630,10 @@ export const GRADE11_CIRCULAR_EXTRA = [
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Label r near midpoint of radius
-        ctx.fillStyle = lab.isDark ? '#6ee7b7' : '#047857';
-        ctx.font = '700 12px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('r', (pCenter.x + pBob.x) * 0.5, (pCenter.y + pBob.y) * 0.5 - 6);
-
-        // Label h along vertical axis
-        ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#334155';
-        ctx.fillText('h', pPivot.x - dirSign * 14, (pPivot.y + pCenter.y) * 0.5 + 4);
+        if (Math.hypot(pBob.x - pCenter.x, pBob.y - pCenter.y) > 28) {
+          drawMiniPill('r', (pCenter.x + pBob.x) * 0.5, (pCenter.y + pBob.y) * 0.5 - 11, isDark ? '#6ee7b7' : '#047857');
+        }
+        drawMiniPill('h', pPivot.x - dirSign * 17, (pPivot.y + pCenter.y) * 0.5, isDark ? '#e2e8f0' : '#1e293b');
       }
 
       // 4. Dynamic cone apex angle arc θ (tracks actual projected cord angle)
@@ -549,7 +644,10 @@ export const GRADE11_CIRCULAR_EXTRA = [
         const aStart = Math.min(vertAng, cordAng);
         const aEnd = Math.max(vertAng, cordAng);
         if (aEnd - aStart > 0.03) {
-          ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+          const secG = ctx.createRadialGradient(pPivot.x, pPivot.y, 2, pPivot.x, pPivot.y, arcR);
+          secG.addColorStop(0, 'rgba(245, 158, 11, 0.36)');
+          secG.addColorStop(1, 'rgba(245, 158, 11, 0.12)');
+          ctx.fillStyle = secG;
           ctx.beginPath();
           ctx.moveTo(pPivot.x, pPivot.y);
           ctx.arc(pPivot.x, pPivot.y, arcR, aStart, aEnd);
@@ -557,31 +655,28 @@ export const GRADE11_CIRCULAR_EXTRA = [
           ctx.fill();
 
           ctx.strokeStyle = PALETTE.amber;
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.1;
           ctx.beginPath();
           ctx.arc(pPivot.x, pPivot.y, arcR, aStart, aEnd);
           ctx.stroke();
 
           const midAng = (aStart + aEnd) * 0.5;
-          ctx.fillStyle = lab.isDark ? '#fbbf24' : '#b45309';
-          ctx.font = '700 12px system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('θ', pPivot.x + Math.cos(midAng) * (arcR + 13), pPivot.y + Math.sin(midAng) * (arcR + 13) + 4);
+          drawMiniPill('θ', pPivot.x + Math.cos(midAng) * (arcR + 15), pPivot.y + Math.sin(midAng) * (arcR + 15), isDark ? '#fbbf24' : '#b45309');
         }
       }
 
-      // 5. Glowing orbital motion trail behind bob
+      // 5. Glowing orbital motion trail behind bob + luminous front ellipse arc
       if (orbiting && rx > 6) {
-        const trailSteps = 22;
+        const trailSteps = 24;
         for (let i = 0; i < trailSteps; i++) {
           const u0 = i / trailSteps;
           const u1 = (i + 1) / trailSteps;
-          const phi0 = st.phi - u0 * 1.45;
-          const phi1 = st.phi - u1 * 1.45;
+          const phi0 = st.phi - u0 * 1.55;
+          const phi1 = st.phi - u1 * 1.55;
           const t0 = lab.toScreen(r * Math.cos(phi0), orbitY - Math.sin(phi0) * r * tilt);
           const t1 = lab.toScreen(r * Math.cos(phi1), orbitY - Math.sin(phi1) * r * tilt);
-          ctx.strokeStyle = `rgba(249, 115, 22, ${(1 - u0) * 0.72})`;
-          ctx.lineWidth = Math.max(1.2, (1 - u0) * 4.2);
+          ctx.strokeStyle = `rgba(249, 115, 22, ${((1 - u0) * 0.78).toFixed(2)})`;
+          ctx.lineWidth = Math.max(1.2, (1 - u0) * 5.0);
           ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.moveTo(t0.x, t0.y);
@@ -589,84 +684,157 @@ export const GRADE11_CIRCULAR_EXTRA = [
           ctx.stroke();
         }
 
-        // Front half of horizontal orbit ellipse (solid crisp teal)
-        ctx.strokeStyle = lab.isDark ? 'rgba(94, 234, 212, 0.85)' : 'rgba(13, 148, 136, 0.82)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.ellipse(pCenter.x, pCenter.y, rx, ry, 0, 0, Math.PI);
+        ctx.save();
+        ctx.shadowColor = isDark ? 'rgba(94, 234, 212, 0.58)' : 'rgba(13, 148, 136, 0.34)';
+        ctx.shadowBlur = 7;
+        ctx.strokeStyle = isDark ? 'rgba(94, 234, 212, 0.90)' : 'rgba(13, 148, 136, 0.86)';
+        ctx.lineWidth = 2.4;
+        traceEllipse(pCenter.x, pCenter.y, rx, ry, 0, Math.PI);
         ctx.stroke();
+        ctx.restore();
       }
 
-      // 6. Taut braided cord (dual-stroke for razor visibility on light & dark themes)
+      // 6. Taut braided metallic-amber cord with subtle depth shadow
       ctx.lineCap = 'round';
-      ctx.strokeStyle = lab.isDark ? '#0f172a' : '#1e293b';
-      ctx.lineWidth = 3.8;
+      ctx.strokeStyle = isDark ? '#020617' : '#1e293b';
+      ctx.lineWidth = 4.2;
       ctx.beginPath();
       ctx.moveTo(pPivot.x, pPivot.y);
       ctx.lineTo(pBob.x, pBob.y);
       ctx.stroke();
 
       ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2.1;
       ctx.beginPath();
       ctx.moveTo(pPivot.x, pPivot.y);
       ctx.lineTo(pBob.x, pBob.y);
       ctx.stroke();
 
-      // Swivel pivot pin
-      ctx.fillStyle = '#fbbf24';
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(254, 243, 199, 0.52)';
+      ctx.lineWidth = 0.8;
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.arc(pPivot.x, pPivot.y, 4.5, 0, Math.PI * 2);
+      ctx.moveTo(pPivot.x, pPivot.y);
+      ctx.lineTo(pBob.x, pBob.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Radially shaded brass swivel pivot pin
+      const pivG = ctx.createRadialGradient(pPivot.x - 1.5, pPivot.y - 1.5, 0.6, pPivot.x, pPivot.y, 5.2);
+      pivG.addColorStop(0, '#fef9c3');
+      pivG.addColorStop(0.5, '#f59e0b');
+      pivG.addColorStop(1, '#78350f');
+      ctx.fillStyle = pivG;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(pPivot.x, pPivot.y, 4.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // 7. 3D-shaded spherical brass/copper bob (depth-scaled)
-      const bobR = clamp(13 + depth * 3.0, 10, 17);
+      // 7. 3D-shaded spherical brass/copper bob scaled visibly with mass m
+      const mNorm = clamp((st.m - 0.5) / 3.5, 0, 1);
+      const mScale = 0.76 + mNorm * 0.52;
+      const bobR = clamp((13 + depth * 2.8) * (0.80 + mNorm * 0.44), 9, 23);
+      const cordDirX = pPivot.x - pBob.x;
+      const cordDirY = pPivot.y - pBob.y;
+      const cordDist = Math.max(1, Math.hypot(cordDirX, cordDirY));
+      const eyeX = pBob.x + (cordDirX / cordDist) * (bobR + 1.5);
+      const eyeY = pBob.y + (cordDirY / cordDist) * (bobR + 1.5);
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(eyeX, eyeY, 3.2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const bobAura = ctx.createRadialGradient(pBob.x, pBob.y, bobR * 0.4, pBob.x, pBob.y, bobR * 2.1);
+      bobAura.addColorStop(0, isDark ? 'rgba(249, 115, 22, 0.44)' : 'rgba(234, 88, 12, 0.24)');
+      bobAura.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = bobAura;
+      ctx.beginPath();
+      ctx.arc(pBob.x, pBob.y, bobR * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.44)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
       const bobGrad = ctx.createRadialGradient(
-        pBob.x - bobR * 0.35,
-        pBob.y - bobR * 0.35,
-        bobR * 0.12,
+        pBob.x - bobR * 0.36,
+        pBob.y - bobR * 0.36,
+        bobR * 0.08,
         pBob.x,
         pBob.y,
         bobR
       );
-      bobGrad.addColorStop(0, '#fef08a');
-      bobGrad.addColorStop(0.35, '#f97316');
-      bobGrad.addColorStop(0.82, '#c2410c');
-      bobGrad.addColorStop(1, '#7c2d12');
+      bobGrad.addColorStop(0, '#fef9c3');
+      bobGrad.addColorStop(0.28, '#fb923c');
+      bobGrad.addColorStop(0.76, '#c2410c');
+      bobGrad.addColorStop(1, '#431407');
       ctx.fillStyle = bobGrad;
       ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(pBob.x, pBob.y, bobR, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
       ctx.stroke();
+      ctx.restore();
 
-      // 8. Force vectors
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.beginPath();
+      ctx.arc(pBob.x - bobR * 0.34, pBob.y - bobR * 0.34, Math.max(1.8, bobR * 0.16), 0, Math.PI * 2);
+      ctx.fill();
+
+      // 8. Force vectors scaled proportionally with mass m (θ and ω_kritik remain independent)
       if (lab.showVectors) {
-        const mgLen = 1.05;
+        const mgLen = 0.96 * mScale;
         lab.drawVector(bobX, bobY, 0, -mgLen, { color: PALETTE.blue, label: 'mg' });
         const tDirX = (pivot.x - bobX) / Math.max(0.1, st.L);
         const tDirY = (pivot.y - bobY) / Math.max(0.1, st.L);
-        const tLen = Math.min(st.L * 0.58, mgLen / Math.max(0.32, Math.cos(theta)));
+        const tLen = Math.min(st.L * 0.72, mgLen / Math.max(0.32, Math.cos(theta)));
         lab.drawVector(bobX, bobY, tDirX * tLen, tDirY * tLen, { color: PALETTE.amber, label: 'T' });
         if (r > 0.05) {
-          lab.drawVector(bobX, bobY, -bobX * 0.58, 0, { color: PALETTE.red, label: 'F_m' });
+          lab.drawVector(bobX, bobY, -bobX * 0.54 * mScale, 0, { color: PALETTE.red, label: 'Fₘ' });
         }
       }
 
       const thetaDeg = rad2deg(theta);
       lab.queueLabel(
         !orbiting
-          ? `Dikey denge (ω ≤ ${fmt(criticalOmega, 2)} rad/s)`
-          : `Koni Açısı θ = ${fmt(thetaDeg, 1)}° · r = ${fmt(r, 2)} m · h = ${fmt(drop, 2)} m`,
+          ? `Dikey denge (ω ≤ ${fmt(criticalOmega, 2)} rad/s) · m = ${fmt(st.m, 1)} kg (m sadeleşir)`
+          : `Koni Açısı θ = ${fmt(thetaDeg, 1)}° · r = ${fmt(r, 2)} m · m = ${fmt(st.m, 1)} kg (m sadeleşir)`,
         0,
         1.72,
         { color: orbiting ? PALETTE.emerald : PALETTE.amber }
       );
       ctx.restore();
+      lab.registerScrubHandle(
+        'cone_len',
+        0,
+        -1.2,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.L;
+          st.L = clamp(Number((Math.round((base + dyPx / 80) * 10) / 10).toFixed(1)), 1.0, 3.5);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'y', hint: '↕ İp boyu L (m)', getValue: () => st.L }
+      );
+      lab.registerScrubHandle(
+        'cone_omega',
+        1.6,
+        -2.2,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.omega;
+          st.omega = clamp(Number((Math.round((base + dxPx / 55) * 10) / 10).toFixed(1)), 1.8, 5.5);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'x', hint: '⇄ Açısal hız ω', getValue: () => st.omega }
+      );
     },
     measure(st) {
       const { theta, radius: r, tension: T, centripetalForce: fm, period } = conicalPendulum(st);
@@ -679,7 +847,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
           { label: 'Merkezcil Kuvvet', value: fmt(fm, 1), unit: 'N' },
           { label: 'Periyot', value: period === null ? '—' : fmt(period, 2), unit: 's' }
         ],
-        headers: ['L (m)', 'ω (rad/s)', 'm (kg)', 'θ (°)', 'r (m)', 'T (N)', 'F_m (N)'],
+        headers: ['L (m)', 'ω (rad/s)', 'm (kg)', 'θ (°)', 'r (m)', 'T (N)', 'Fₘ (N)'],
         row: [fmt(st.L, 1), fmt(st.omega, 1), fmt(st.m, 1), fmt(thetaDeg, 1), fmt(r, 2), fmt(T, 1), fmt(fm, 1)],
         plot: {
           title: 'Koni Açısı – Açısal Hız İlişkisi',
@@ -719,14 +887,14 @@ export const GRADE11_CIRCULAR_EXTRA = [
     misconception: 'Cismi duvara yapıştıran şeyin dışarı doğru bir "merkezkaç kuvveti" olduğu düşünülür. Gerçekte silindir duvarı cismi merkeze doğru iter (normal kuvvet N); bu sıkışma yukarı yönlü statik sürtünme kuvvetini doğurarak ağırlığı dengeler.',
     boundary: 'Silindir düşey eksen etrafında sabit açısal hızla döner; hava direnci ihmal edilir.',
     legend: [
-      { color: PALETTE.cyan, label: 'Normal Kuvvet (N = F_m)' },
-      { color: PALETTE.emerald, label: 'Statik Sürtünme (f_s)' },
+      { color: PALETTE.cyan, label: 'Normal Kuvvet (N = Fₘ)' },
+      { color: PALETTE.emerald, label: 'Statik Sürtünme (fₛ)' },
       { color: PALETTE.blue, label: 'Ağırlık (mg)' }
     ],
     controls: [
       { id: 'r', label: 'Silindir Yarıçapı', min: 2.0, max: 6.0, step: 0.5, default: 3.5, unit: 'm' },
       { id: 'omega', label: 'Açısal Hız', min: 1.0, max: 4.5, step: 0.1, default: 2.8, unit: 'rad/s' },
-      { id: 'mu', label: 'Duvar Sürtünmesi (μ_s)', min: 0.20, max: 0.80, step: 0.05, default: 0.45, unit: '' },
+      { id: 'mu', label: 'Duvar Sürtünmesi (μₛ)', min: 0.20, max: 0.80, step: 0.05, default: 0.45, unit: '' },
       { id: 'm', label: 'Kütle', min: 20, max: 100, step: 10, default: 60, unit: 'kg' }
     ],
     presets: [
@@ -737,13 +905,13 @@ export const GRADE11_CIRCULAR_EXTRA = [
     probe: {
       question: 'Döner silindirde cismin düşmemesi için gerekli en küçük açısal hızda merkezcil kuvveti hangi kuvvet sağlar?',
       options: [
+        'Hava direnci',
         'Cismin ağırlığı',
         'Yukarı yönlü statik sürtünme kuvveti',
-        'Duvarın uyguladığı normal kuvvet (N)',
-        'Hava direnci'
+        'Duvarın uyguladığı normal kuvvet (N)'
       ],
-      correct: 2,
-      explanation: 'Silindir duvarı cismi merkeze doğru iter; bu normal kuvvet N = m·ω²·r merkezcil kuvvettir ve yukarı yönlü sürtünme f_s ≤ μ_s·N ağırlığı dengeler.'
+      correct: 3,
+      explanation: 'Silindir duvarı cismi merkeze doğru iter; bu normal kuvvet N = m·ω²·r merkezcil kuvvettir ve yukarı yönlü sürtünme fₛ ≤ μₛ·N ağırlığı dengeler.'
     },
     init(st) {
       st.spin = 0;
@@ -794,91 +962,187 @@ export const GRADE11_CIRCULAR_EXTRA = [
 
       ctx.save();
 
-      // 1. Industrial motor drive pedestal & coupling shaft beneath drum
-      const pedW = drumW * 0.54;
-      const pedH = 26;
+      const isDark = lab.isDark;
+      const traceEllipse = (ecx, ecy, erx, ery, a0 = 0, a1 = Math.PI * 2, ccw = false, newPath = true) => {
+        ctx.save();
+        ctx.translate(ecx, ecy);
+        ctx.scale(Math.max(0.01, erx), Math.max(0.01, ery));
+        if (newPath) ctx.beginPath();
+        ctx.arc(0, 0, 1, a0, a1, ccw);
+        ctx.restore();
+      };
+      const traceDrumPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(pTL.x, pTL.y);
+        ctx.lineTo(pTL.x, pBR.y);
+        traceEllipse(cx, pBR.y, drumW * 0.5, rimRy, Math.PI, 0, true, false);
+        ctx.lineTo(pBR.x, pTL.y);
+        traceEllipse(cx, pTL.y, drumW * 0.5, rimRy, 0, Math.PI, true, false);
+        ctx.closePath();
+      };
+      const drawBadge = (text, bx, by, color, align = 'center', italic = false) => {
+        ctx.save();
+        ctx.font = `${italic ? 'italic ' : ''}700 11px "Inter", system-ui, sans-serif`;
+        const tw = typeof ctx.measureText === 'function' ? ctx.measureText(text).width : text.length * 6.4;
+        const pw = Math.max(24, tw + 12);
+        const ph = 18;
+        const x0 = align === 'left' ? bx : bx - pw * 0.5;
+        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.82)' : 'rgba(255, 255, 255, 0.88)';
+        ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(100, 116, 139, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(x0, by - ph * 0.5, pw, ph, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x0 + pw * 0.5, by + 0.3);
+        ctx.restore();
+      };
+
+      // Subtle ambient studio backlight behind rotor cylinder
+      const midDrumY = (pTL.y + pBR.y) * 0.5;
+      const ambR = Math.max(70, Math.max(drumW, drumH) * 0.82);
+      const ambG = ctx.createRadialGradient(cx, midDrumY, ambR * 0.08, cx, midDrumY, ambR);
+      ambG.addColorStop(0, pinned
+        ? (isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(14, 165, 233, 0.09)')
+        : (isDark ? 'rgba(239, 68, 68, 0.14)' : 'rgba(239, 68, 68, 0.08)'));
+      ambG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = ambG;
+      ctx.fillRect(cx - ambR, midDrumY - ambR, ambR * 2, ambR * 2);
+
+      // 1. Industrial motor drive pedestal, base contact AO & rotating keyway coupling shaft
+      const pedW = Math.max(44, drumW * 0.54);
+      const pedH = 28;
       const shaftH = 22;
-      const shaftGrad = ctx.createLinearGradient(cx - 12, pBR.y, cx + 12, pBR.y);
-      shaftGrad.addColorStop(0, '#334155');
-      shaftGrad.addColorStop(0.5, '#cbd5e1');
-      shaftGrad.addColorStop(1, '#334155');
+      const pedTop = pBR.y + rimRy * 0.5 + shaftH;
+
+      const baseAO = ctx.createRadialGradient(cx, pedTop + pedH + 5, 6, cx, pedTop + pedH + 5, pedW * 0.82);
+      baseAO.addColorStop(0, isDark ? 'rgba(0, 0, 0, 0.60)' : 'rgba(15, 23, 42, 0.28)');
+      baseAO.addColorStop(0.72, isDark ? 'rgba(0, 0, 0, 0.18)' : 'rgba(15, 23, 42, 0.08)');
+      baseAO.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = baseAO;
+      traceEllipse(cx, pedTop + pedH + 5, pedW * 0.82, 9);
+      ctx.fill();
+
+      const shaftGrad = ctx.createLinearGradient(cx - 11, pBR.y, cx + 11, pBR.y);
+      shaftGrad.addColorStop(0, '#1e293b');
+      shaftGrad.addColorStop(0.35, '#f1f5f9');
+      shaftGrad.addColorStop(0.68, '#94a3b8');
+      shaftGrad.addColorStop(1, '#0f172a');
       ctx.fillStyle = shaftGrad;
-      ctx.fillRect(cx - 10, pBR.y + rimRy * 0.5, 20, shaftH + 12);
+      ctx.fillRect(cx - 10, pBR.y + rimRy * 0.5, 20, shaftH + 10);
+      // Spin-synced vertical chrome keyway slot marker on coupling shaft
+      const keySin = Math.sin(st.spin);
+      if (keySin > -0.2) {
+        const kx = cx + Math.cos(st.spin) * 7.5;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+        ctx.fillRect(kx - 1.2, pBR.y + rimRy * 0.92, 2.4, shaftH * 0.56);
+      }
+
       // Machined flanged shaft bearing collar seated beneath drum bottom
-      const colY = pBR.y + rimRy * 0.86;
-      ctx.fillStyle = '#475569';
+      const colY = pBR.y + rimRy * 0.84;
+      const colG = ctx.createLinearGradient(cx - 19, 0, cx + 19, 0);
+      colG.addColorStop(0, '#334155');
+      colG.addColorStop(0.42, '#cbd5e1');
+      colG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = colG;
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(cx - 18, colY, 36, 7, 2.5);
+      ctx.roundRect(cx - 19, colY, 38, 8, 2.5);
       ctx.fill();
       ctx.stroke();
 
-      const pedTop = pBR.y + rimRy * 0.5 + shaftH;
+      ctx.save();
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.52)' : 'rgba(15, 23, 42, 0.24)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 4;
       const pedGrad = ctx.createLinearGradient(cx - pedW / 2, 0, cx + pedW / 2, 0);
-      pedGrad.addColorStop(0, '#1e293b');
-      pedGrad.addColorStop(0.5, '#475569');
+      pedGrad.addColorStop(0, '#0f172a');
+      pedGrad.addColorStop(0.32, '#475569');
+      pedGrad.addColorStop(0.68, '#334155');
       pedGrad.addColorStop(1, '#0f172a');
       ctx.fillStyle = pedGrad;
       ctx.beginPath();
-      ctx.roundRect(cx - pedW / 2, pedTop, pedW, pedH, 5);
+      ctx.roundRect(cx - pedW / 2, pedTop, pedW, pedH, 5.5);
       ctx.fill();
+      ctx.restore();
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.roundRect(cx - pedW / 2, pedTop, pedW, pedH, 5.5);
       ctx.stroke();
-      // Subtle motor cooling-fin ribs
-      ctx.strokeStyle = 'rgba(203, 213, 225, 0.22)';
-      ctx.lineWidth = 1;
-      for (const fy of [7, 13, 19]) {
+
+      // Motor cooling-fin ribs + glowing operating status LED
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.26)';
+      ctx.lineWidth = 1.1;
+      for (const fy of [8, 14, 20]) {
         ctx.beginPath();
-        ctx.moveTo(cx - pedW * 0.36, pedTop + fy);
-        ctx.lineTo(cx + pedW * 0.36, pedTop + fy);
+        ctx.moveTo(cx - pedW * 0.34, pedTop + fy);
+        ctx.lineTo(cx + pedW * 0.34, pedTop + fy);
         ctx.stroke();
       }
-      // Slim floor baseplate + mounting anchor bolt heads
+      const ledX = cx - pedW * 0.40;
+      const ledY = pedTop + 9;
+      const ledCol = pinned ? '#34d399' : '#f87171';
+      const ledG = ctx.createRadialGradient(ledX, ledY, 0.4, ledX, ledY, 6);
+      ledG.addColorStop(0, ledCol);
+      ledG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ledG;
+      ctx.beginPath();
+      ctx.arc(ledX, ledY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ledX, ledY, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Baseplate + radially shaded anchor bolt heads
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.roundRect(cx - pedW * 0.60, pedTop + pedH - 1, pedW * 1.20, 5.5, 2);
+      ctx.roundRect(cx - pedW * 0.62, pedTop + pedH - 1, pedW * 1.24, 6, 2.5);
       ctx.fill();
-      ctx.fillStyle = '#94a3b8';
       for (const sgn of [-1, 1]) {
-        ctx.fillRect(cx + sgn * (pedW * 0.51) - 2, pedTop + pedH - 3.5, 4, 2.6);
+        const abx = cx + sgn * (pedW * 0.52);
+        const aby = pedTop + pedH - 2.4;
+        const abg = ctx.createRadialGradient(abx - 0.8, aby - 0.8, 0.2, abx, aby, 3);
+        abg.addColorStop(0, '#f8fafc');
+        abg.addColorStop(1, '#475569');
+        ctx.fillStyle = abg;
+        ctx.beginPath();
+        ctx.arc(abx, aby, 2.6, 0, Math.PI * 2);
+        ctx.fill();
       }
 
-      // 2. Cylindrical shaded rotor interior wall (curved 3D metal lighting)
+      // 2. Cylindrical shaded rotor interior wall with exterior elevation shadow
+      ctx.save();
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.58)' : 'rgba(15, 23, 42, 0.24)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 6;
       const cylGrad = ctx.createLinearGradient(pTL.x, pTL.y, pBR.x, pTL.y);
-      if (lab.isDark) {
-        cylGrad.addColorStop(0, '#0f172a');
-        cylGrad.addColorStop(0.22, '#1e293b');
-        cylGrad.addColorStop(0.52, '#334155');
-        cylGrad.addColorStop(0.84, '#1e293b');
-        cylGrad.addColorStop(1, '#0b1120');
+      if (isDark) {
+        cylGrad.addColorStop(0, '#090f1d');
+        cylGrad.addColorStop(0.20, '#1e293b');
+        cylGrad.addColorStop(0.46, '#3b4c63');
+        cylGrad.addColorStop(0.78, '#1e293b');
+        cylGrad.addColorStop(1, '#090f1d');
       } else {
-        cylGrad.addColorStop(0, '#94a3b8');
-        cylGrad.addColorStop(0.22, '#cbd5e1');
-        cylGrad.addColorStop(0.52, '#f1f5f9');
-        cylGrad.addColorStop(0.84, '#cbd5e1');
-        cylGrad.addColorStop(1, '#64748b');
+        cylGrad.addColorStop(0, '#64748b');
+        cylGrad.addColorStop(0.20, '#cbd5e1');
+        cylGrad.addColorStop(0.46, '#f8fafc');
+        cylGrad.addColorStop(0.78, '#cbd5e1');
+        cylGrad.addColorStop(1, '#475569');
       }
       ctx.fillStyle = cylGrad;
-      ctx.beginPath();
-      ctx.moveTo(pTL.x, pTL.y);
-      ctx.lineTo(pTL.x, pBR.y);
-      ctx.ellipse(cx, pBR.y, drumW / 2, rimRy, 0, Math.PI, 0, true);
-      ctx.lineTo(pBR.x, pTL.y);
-      ctx.ellipse(cx, pTL.y, drumW / 2, rimRy, 0, 0, Math.PI, true);
-      ctx.closePath();
+      traceDrumPath();
       ctx.fill();
+      ctx.restore();
 
-      // 3. Rotating vertical cylindrical ribs (3D cosine spacing for vivid spin sensation)
+      // 3. Clipped rotating vertical ribs, specular sweep, textured friction liner & rotating inner floor pan
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(pTL.x, pTL.y);
-      ctx.lineTo(pTL.x, pBR.y);
-      ctx.ellipse(cx, pBR.y, drumW / 2, rimRy, 0, Math.PI, 0, true);
-      ctx.lineTo(pBR.x, pTL.y);
-      ctx.ellipse(cx, pTL.y, drumW / 2, rimRy, 0, 0, Math.PI, true);
-      ctx.closePath();
+      traceDrumPath();
       ctx.clip();
 
       const ribCount = 12;
@@ -889,43 +1153,66 @@ export const GRADE11_CIRCULAR_EXTRA = [
         const rx = cx + cosA * (drumW * 0.5);
         const isFront = sinA >= 0;
         ctx.strokeStyle = isFront
-          ? (lab.isDark ? 'rgba(56, 189, 248, 0.24)' : 'rgba(15, 23, 42, 0.18)')
-          : (lab.isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(51, 65, 85, 0.10)');
-        ctx.lineWidth = isFront ? 2.2 : 1.2;
+          ? (isDark ? 'rgba(56, 189, 248, 0.26)' : 'rgba(15, 23, 42, 0.20)')
+          : (isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(51, 65, 85, 0.11)');
+        ctx.lineWidth = isFront ? 2.4 : 1.2;
         ctx.beginPath();
         ctx.moveTo(rx, pTL.y - rimRy);
         ctx.lineTo(rx, pBR.y + rimRy);
         ctx.stroke();
       }
 
-      // Faint vertical textured grip strip along inner right contact zone (opacity reflects μ)
-      const gripAlpha = clamp(0.08 + st.mu * 0.24, 0.08, 0.32);
-      const gripW = Math.min(18, drumW * 0.11);
-      ctx.strokeStyle = lab.isDark
+      // Soft vertical cylindrical glass/metal highlight streak
+      const streakG = ctx.createLinearGradient(pTL.x + drumW * 0.24, 0, pTL.x + drumW * 0.44, 0);
+      streakG.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      streakG.addColorStop(0.5, isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.44)');
+      streakG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = streakG;
+      ctx.fillRect(pTL.x + drumW * 0.24, pTL.y - rimRy, drumW * 0.20, drumH + rimRy * 2);
+
+      // Tactile cross-hatched grip friction liner strip along inner right contact wall (opacity reflects μ)
+      const gripAlpha = clamp(0.12 + st.mu * 0.28, 0.12, 0.38);
+      const gripW = Math.min(20, drumW * 0.12);
+      ctx.fillStyle = isDark ? `rgba(217, 119, 6, ${(gripAlpha * 0.32).toFixed(2)})` : `rgba(180, 83, 9, ${(gripAlpha * 0.24).toFixed(2)})`;
+      ctx.fillRect(pBR.x - gripW, pTL.y, gripW, drumH);
+      ctx.strokeStyle = isDark
         ? `rgba(251, 191, 36, ${gripAlpha.toFixed(2)})`
-        : `rgba(15, 31, 35, ${gripAlpha.toFixed(2)})`;
-      ctx.lineWidth = 0.9;
-      for (let gy = pTL.y; gy < pBR.y; gy += 6) {
+        : `rgba(120, 53, 15, ${gripAlpha.toFixed(2)})`;
+      ctx.lineWidth = 0.95;
+      for (let gy = pTL.y; gy < pBR.y; gy += 6.5) {
         ctx.beginPath();
         ctx.moveTo(pBR.x - gripW, gy);
-        ctx.lineTo(pBR.x - 1, gy + 4);
+        ctx.lineTo(pBR.x - 1, gy + 4.5);
+        ctx.moveTo(pBR.x - 1, gy);
+        ctx.lineTo(pBR.x - gripW, gy + 4.5);
         ctx.stroke();
       }
-      // Inner horizontal floor ring
-      ctx.fillStyle = lab.isDark ? 'rgba(15,23,42,0.52)' : 'rgba(100,116,139,0.22)';
-      ctx.beginPath();
-      ctx.ellipse(cx, pBR.y, drumW / 2, rimRy, 0, 0, Math.PI * 2);
+
+      // Recessed inner rotor floor pan with radial shading & spin-synced floor seams
+      const flrG = ctx.createRadialGradient(cx, pBR.y, 4, cx, pBR.y, drumW * 0.5);
+      flrG.addColorStop(0, isDark ? 'rgba(51, 65, 85, 0.72)' : 'rgba(148, 163, 184, 0.38)');
+      flrG.addColorStop(1, isDark ? 'rgba(2, 6, 23, 0.82)' : 'rgba(71, 85, 105, 0.46)');
+      ctx.fillStyle = flrG;
+      traceEllipse(cx, pBR.y, drumW * 0.5, rimRy);
       ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(30, 41, 59, 0.22)';
+      ctx.lineWidth = 1;
+      for (let si = 0; si < 6; si++) {
+        const sa = st.spin + (si * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, pBR.y);
+        ctx.lineTo(cx + Math.cos(sa) * (drumW * 0.48), pBR.y + Math.sin(sa) * (rimRy * 0.96));
+        ctx.stroke();
+      }
       ctx.restore();
 
       // 4. Back half of top ellipse rim
-      ctx.strokeStyle = lab.isDark ? '#64748b' : '#475569';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.ellipse(cx, pTL.y, drumW / 2, rimRy, 0, Math.PI, Math.PI * 2);
+      ctx.strokeStyle = isDark ? '#64748b' : '#475569';
+      ctx.lineWidth = 2.8;
+      traceEllipse(cx, pTL.y, drumW * 0.5, rimRy, Math.PI, Math.PI * 2);
       ctx.stroke();
 
-      // 5. Central spin axis + curved ω rotation indicator arrow at top
+      // 5. Central spin axis + glowing curved ω rotation indicator arrow at top
       const pAxisTop = lab.toScreen(0, topY + 0.85);
       const pAxisBot = lab.toScreen(0, botY - 0.5);
       ctx.strokeStyle = PALETTE.amber;
@@ -937,14 +1224,14 @@ export const GRADE11_CIRCULAR_EXTRA = [
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Curved ω arrow cleanly above top rim
       const spinArcY = pTL.y - rimRy - 16;
+      ctx.save();
+      ctx.shadowColor = 'rgba(245, 158, 11, 0.55)';
+      ctx.shadowBlur = 7;
       ctx.strokeStyle = PALETTE.amber;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.ellipse(cx, spinArcY, 26, 9, 0, 0.25, Math.PI * 1.65);
+      ctx.lineWidth = 2.4;
+      traceEllipse(cx, spinArcY, 26, 9, 0.25, Math.PI * 1.65);
       ctx.stroke();
-      // Arrowhead on ω arc
       const ahX = cx + Math.cos(Math.PI * 1.65) * 26;
       const ahY = spinArcY + Math.sin(Math.PI * 1.65) * 9;
       ctx.fillStyle = PALETTE.amber;
@@ -954,34 +1241,29 @@ export const GRADE11_CIRCULAR_EXTRA = [
       ctx.lineTo(ahX - 1, ahY + 4);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = lab.isDark ? '#fbbf24' : '#b45309';
-      ctx.font = '700 12px system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(`ω = ${fmt(st.omega, 1)} rad/s`, cx + 32, spinArcY + 4);
+      ctx.restore();
+      drawBadge(`ω = ${fmt(st.omega, 1)} rad/s`, cx + 32, spinArcY, isDark ? '#fbbf24' : '#92400e', 'left');
 
       // Horizontal radius reference line r (axis -> wall)
       const pMidAxis = lab.toScreen(0, 0.25 + st.yOffset);
       const bx = halfW - 0.30;
       const by = 0.25 + st.yOffset;
       const pBlock = lab.toScreen(bx, by);
-      ctx.strokeStyle = lab.isDark ? 'rgba(148,163,184,0.45)' : 'rgba(51,65,85,0.42)';
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.50)' : 'rgba(51, 65, 85, 0.45)';
       ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.35;
       ctx.beginPath();
       ctx.moveTo(pMidAxis.x, pMidAxis.y);
       ctx.lineTo(pBlock.x, pBlock.y);
       ctx.stroke();
       ctx.setLineDash([]);
-      if (Math.abs(pBlock.x - pMidAxis.x) > 34) {
-        ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#334155';
-        ctx.font = 'italic 700 11px "Outfit", system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`r = ${fmt(st.r, 1)} m`, (pMidAxis.x + pBlock.x) * 0.5, pMidAxis.y - 6);
+      if (Math.abs(pBlock.x - pMidAxis.x) > 48) {
+        drawBadge(`r = ${fmt(st.r, 1)} m`, (pMidAxis.x + pBlock.x) * 0.5, pMidAxis.y - 12, isDark ? '#e2e8f0' : '#1e293b', 'center', true);
       }
 
-      // 6. Metallic outer walls + machined brass flanges
-      ctx.strokeStyle = lab.isDark ? '#94a3b8' : '#1e293b';
-      ctx.lineWidth = 5;
+      // 6. Metallic outer walls + double-lip brushed-bronze flange bands & spin-synced rivets
+      ctx.strokeStyle = isDark ? '#94a3b8' : '#1e293b';
+      ctx.lineWidth = 5.2;
       ctx.beginPath();
       ctx.moveTo(pTL.x, pTL.y);
       ctx.lineTo(pTL.x, pBR.y);
@@ -989,57 +1271,124 @@ export const GRADE11_CIRCULAR_EXTRA = [
       ctx.lineTo(pBR.x, pBR.y);
       ctx.stroke();
 
-      // Double-lip beveled muted-bronze flange bands + subtle spin-synced rivet dots
+      const flgG = ctx.createLinearGradient(pTL.x, 0, pBR.x, 0);
+      flgG.addColorStop(0, '#78350f');
+      flgG.addColorStop(0.32, '#f59e0b');
+      flgG.addColorStop(0.55, '#fde68a');
+      flgG.addColorStop(0.82, '#b45309');
+      flgG.addColorStop(1, '#451a03');
       for (const ryPos of [pTL.y, pBR.y]) {
-        ctx.strokeStyle = '#b45309';
-        ctx.lineWidth = 3.6;
-        ctx.beginPath();
-        ctx.ellipse(cx, ryPos, drumW / 2, rimRy, 0, 0, Math.PI);
+        ctx.strokeStyle = flgG;
+        ctx.lineWidth = 4.2;
+        traceEllipse(cx, ryPos, drumW * 0.5, rimRy, 0, Math.PI);
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(254, 243, 199, 0.52)';
-        ctx.lineWidth = 1.0;
-        ctx.beginPath();
-        ctx.ellipse(cx, ryPos - 1, Math.max(2, drumW / 2 - 0.5), Math.max(1, rimRy - 0.5), 0, 0.08, Math.PI - 0.08);
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.62)';
+        ctx.lineWidth = 1.1;
+        traceEllipse(cx, ryPos - 1.1, Math.max(2, drumW * 0.5 - 0.5), Math.max(1, rimRy - 0.5), 0.08, Math.PI - 0.08);
         ctx.stroke();
-        ctx.fillStyle = '#fef3c7';
         for (let ri = 0; ri < 8; ri++) {
           const ang = (st.spin + (ri * Math.PI * 2) / 8) % (Math.PI * 2);
-          if (ang > 0.14 && ang < Math.PI - 0.14) {
+          if (ang > 0.12 && ang < Math.PI - 0.12) {
+            const rvx = cx + Math.cos(ang) * (drumW * 0.5);
+            const rvy = ryPos + Math.sin(ang) * rimRy;
+            ctx.fillStyle = '#fef3c7';
             ctx.beginPath();
-            ctx.arc(cx + Math.cos(ang) * (drumW * 0.5), ryPos + Math.sin(ang) * rimRy, 1.35, 0, Math.PI * 2);
+            ctx.arc(rvx, rvy, 1.65, 0, Math.PI * 2);
             ctx.fill();
           }
         }
       }
 
-      // 7. 3D-shaded rider block pressed flush against right inner wall
-      const bw = 0.56 * lab.scale;
-      const bh = 0.84 * lab.scale;
-      const blkGrad = ctx.createLinearGradient(pBlock.x - bw / 2, pBlock.y - bh / 2, pBlock.x + bw / 2, pBlock.y + bh / 2);
+      // 7. 3D-shaded rider block scaled visibly with mass m
+      const mNorm = clamp((st.m - 20) / 80, 0, 1);
+      const mScale = 0.76 + mNorm * 0.50;
+      const bw = Math.max(11, 0.54 * lab.scale * (0.82 + mNorm * 0.36));
+      const bh = Math.max(16, 0.82 * lab.scale * (0.80 + mNorm * 0.40));
+      const blkX = pBlock.x - bw * 0.5;
+      const blkY = pBlock.y - bh * 0.5;
+
+      if (!pinned) {
+        // Subtle downward slip motion trails above sliding block
+        for (let s = 0; s < 3; s++) {
+          const lx = blkX + bw * (0.25 + s * 0.25);
+          const sg = ctx.createLinearGradient(0, blkY - 18, 0, blkY - 2);
+          sg.addColorStop(0, 'rgba(239, 68, 68, 0)');
+          sg.addColorStop(1, 'rgba(239, 68, 68, 0.62)');
+          ctx.strokeStyle = sg;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(lx, blkY - 18);
+          ctx.lineTo(lx, blkY - 2);
+          ctx.stroke();
+        }
+      }
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.44)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetX = -3;
+      ctx.shadowOffsetY = 3;
+      const blkGrad = ctx.createLinearGradient(blkX, blkY, blkX + bw, blkY + bh);
       if (pinned) {
-        blkGrad.addColorStop(0, '#fb923c');
-        blkGrad.addColorStop(0.55, '#ea580c');
-        blkGrad.addColorStop(1, '#9a3412');
+        blkGrad.addColorStop(0, '#fed7aa');
+        blkGrad.addColorStop(0.28, '#fb923c');
+        blkGrad.addColorStop(0.72, '#ea580c');
+        blkGrad.addColorStop(1, '#7c2d12');
       } else {
-        blkGrad.addColorStop(0, '#f87171');
-        blkGrad.addColorStop(1, '#991b1b');
+        blkGrad.addColorStop(0, '#fecaca');
+        blkGrad.addColorStop(0.28, '#f87171');
+        blkGrad.addColorStop(0.72, '#dc2626');
+        blkGrad.addColorStop(1, '#7f1d1d');
       }
       ctx.fillStyle = blkGrad;
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(pBlock.x - bw / 2, pBlock.y - bh / 2, bw, bh, 5);
+      ctx.roundRect(blkX, blkY, bw, bh, 5.5);
       ctx.fill();
+      ctx.restore();
+
+      // Clipped diagonal specular face highlight + machined bevel edge
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(blkX, blkY, bw, bh, 5.5);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.beginPath();
+      ctx.moveTo(blkX, blkY);
+      ctx.lineTo(blkX + bw * 0.62, blkY);
+      ctx.lineTo(blkX, blkY + bh * 0.58);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(blkX, blkY, bw, bh, 5.5);
       ctx.stroke();
 
-      // Contact grip glow strip between block & drum wall
-      ctx.fillStyle = pinned ? '#10b981' : '#ef4444';
-      ctx.fillRect(pBlock.x + bw / 2 - 2, pBlock.y - bh * 0.42, 4, bh * 0.84);
+      // Center-of-mass brass indicator stud
+      const comG = ctx.createRadialGradient(pBlock.x - 1, pBlock.y - 1, 0.4, pBlock.x, pBlock.y, 3.6);
+      comG.addColorStop(0, '#ffffff');
+      comG.addColorStop(1, '#334155');
+      ctx.fillStyle = comG;
+      ctx.beginPath();
+      ctx.arc(pBlock.x, pBlock.y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
 
-      // 8. Force vectors on rider
+      // Glowing contact grip seam strip between block & drum wall
+      ctx.save();
+      ctx.shadowColor = pinned ? '#10b981' : '#ef4444';
+      ctx.shadowBlur = 9;
+      ctx.fillStyle = pinned ? '#34d399' : '#f87171';
+      ctx.beginPath();
+      ctx.roundRect(pBlock.x + bw * 0.5 - 2.2, pBlock.y - bh * 0.44, 4.4, bh * 0.88, 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 8. Force vectors on rider scaled proportionally with mass m (ω_min remains independent)
       if (lab.showVectors) {
-        const mgLen = 1.25;
-        const nLen = clamp((st.omega * st.omega * st.r) / G, 0.35, 2.0) * 1.0;
+        const mgLen = 1.15 * mScale;
+        const nLen = clamp((st.omega * st.omega * st.r) / G, 0.35, 2.0) * 0.92 * mScale;
         const fsLen = pinned ? mgLen : mgLen * ((st.mu * st.omega * st.omega * st.r) / G);
         lab.drawVector(bx, by, 0, -mgLen, { color: PALETTE.blue, label: 'mg' });
         lab.drawVector(bx, by, 0, fsLen, { color: PALETTE.emerald, label: 'f_s' });
@@ -1048,13 +1397,37 @@ export const GRADE11_CIRCULAR_EXTRA = [
 
       lab.queueLabel(
         pinned
-          ? `Duvarda Güvenle Tutunuyor · ω_min = ${fmt(wMin, 2)} rad/s`
-          : `Aşağı Kayıyor! ω (${fmt(st.omega, 1)}) < ω_min (${fmt(wMin, 2)} rad/s)`,
+          ? `Duvarda Tutunuyor · ω_min = ${fmt(wMin, 2)} rad/s · m = ${fmt(st.m, 0)} kg (m sadeleşir)`
+          : `Aşağı Kayıyor! ω (${fmt(st.omega, 1)}) < ω_min (${fmt(wMin, 2)} rad/s) · m = ${fmt(st.m, 0)} kg (m sadeleşir)`,
         0,
         4.22,
         { color: pinned ? PALETTE.emerald : PALETTE.red }
       );
       ctx.restore();
+      lab.registerScrubHandle(
+        'cyl_omega',
+        0,
+        -2.1,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.omega;
+          st.omega = clamp(Number((Math.round((base + dxPx / 55) * 10) / 10).toFixed(1)), 1.0, 4.5);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.blue, axis: 'x', hint: '⇄ Açısal hız ω', getValue: () => st.omega }
+      );
+      lab.registerScrubHandle(
+        'cyl_mu',
+        2.4,
+        -0.2,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.mu;
+          st.mu = clamp(Number((Math.round((base - dyPx / 200) * 20) / 20).toFixed(2)), 0.2, 0.8);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.amber, axis: 'y', hint: '↕ Sürtünme μ', getValue: () => st.mu }
+      );
     },
     measure(st) {
       const wMin = Math.sqrt(G / (st.mu * st.r));
@@ -1070,7 +1443,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
           { label: 'Kritik ω_min', value: fmt(wMin, 2), unit: 'rad/s' },
           { label: 'Durum', value: pinned ? 'Tutunuyor' : 'Kayıyor', unit: '' }
         ],
-        headers: ['r (m)', 'ω (rad/s)', 'μ_s', 'N (N)', 'f_s,max (N)', 'mg (N)', 'Durum'],
+        headers: ['r (m)', 'ω (rad/s)', 'μₛ', 'N (N)', 'fₛ,max (N)', 'mg (N)', 'Durum'],
         row: [fmt(st.r, 1), fmt(st.omega, 1), fmt(st.mu, 2), fmt(N, 0), fmt(fsMax, 0), fmt(mg, 0), pinned ? 'Tutunuyor' : 'Kayıyor'],
         plot: {
           title: 'Maksimum Sürtünme Kuvveti – Açısal Hız',

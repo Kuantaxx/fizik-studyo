@@ -39,7 +39,7 @@ for (const [grade, apparatus] of Object.entries(LAB_STATION_APPARATUS)) {
 }
 assert.equal(apparatusCodes.size, 16);
 assert.ok(apparatusCodes.has('FİZ.10.1.2') && apparatusCodes.has('FİZ.10.2.4') && apparatusCodes.has('FİZ.10.4.5') && apparatusCodes.has('FİZ.10.3.3'));
-assert.ok(apparatusCodes.has('FİZ.11.1.3-eğik') && apparatusCodes.has('FİZ.11.1.8'));
+assert.ok(apparatusCodes.has('FİZ.11.1.3-egik') && apparatusCodes.has('FİZ.11.1.8'));
 
 for (const grade of getHydratedLabData().siniflar) {
   for (const device of grade.cihazlar) {

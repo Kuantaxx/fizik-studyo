@@ -2,6 +2,7 @@
  * Bespoke, 100% Content-Matched 3D Apparatus Rigs — 12. Sınıf (18 non-native codes)
  */
 import { CONST, fmt, ledCircuit, wavelengthToColor, screenSinTheta } from './math.js';
+import { drawRichCtxText } from './canvas2d.js';
 import {
   clamp, lerp, deg2rad, pbrMat, customMat, makeCordMat, addBench, orientCylinderSegment,
   makeHelixSpring, wavelengthToHex, addNucleonCluster, addDialGauge,
@@ -144,7 +145,10 @@ export function createGrade12Rig3D(sim) {
             onDrag: (pt) => clamp(Math.round((-pt.x / 0.72) * 10) / 10, 0.5, 3.0)
           });
         }
-        return { root, pivot, beamGroup, m1, m2, forceCollar, comMarker, arrF, arrFPerp, arrG, arrN1, arrN2 };
+        const benchLight = new THREE.PointLight(0xf59e0b, 0.55, 4.5);
+        benchLight.position.set(0, 2.1, 1.1);
+        root.add(benchLight);
+        return { root, pivot, beamGroup, m1, m2, forceCollar, comMarker, arrF, arrFPerp, arrG, arrN1, arrN2, benchLight };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.beamGroup) return;
@@ -235,64 +239,210 @@ export function createGrade12Rig3D(sim) {
         vp.simRoot.add(root);
 
         if (is2D) {
-          const tableBase = new THREE.Mesh(vp.track(new THREE.BoxGeometry(6.3, 0.06, 3.9)), customMat(vp,{color:0x507281,roughness:0.7}));
-          tableBase.position.y = 0.03;
-          tableBase.receiveShadow = true;
-          const railMat = pbrMat(vp, 'castIron');
-          const rN = new THREE.Mesh(vp.track(new THREE.BoxGeometry(6.4, 0.14, 0.12)), railMat);
-          rN.position.set(0, 0.07, -1.96);
-          const rS = rN.clone();
-          rS.position.z = 1.96;
-          const rW = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.12, 0.14, 4.04)), railMat);
-          rW.position.set(-3.2, 0.07, 0);
-          const rE = rW.clone();
-          rE.position.x = 3.2;
-          root.add(tableBase, rN, rS, rW, rE);
+          const ironMat = pbrMat(vp, 'castIron');
+          const darkMat = pbrMat(vp, 'darkSteel');
+          const steelMat = pbrMat(vp, 'steel');
+          const brassMat = pbrMat(vp, 'brass');
+          const copperMat = pbrMat(vp, 'copper');
+          const add2D = (geo, mat, x, y, z, cast = true) => {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z);
+            m.castShadow = cast;
+            m.receiveShadow = true;
+            root.add(m);
+            return m;
+          };
+
+          add2D(vp.track(new THREE.BoxGeometry(6.54, 0.045, 4.14)), darkMat, 0, 0.0225, 0);
+          addContactAO(vp, root, 0, 0.004, 0, 6.75, 4.36);
+          const tableBase = add2D(vp.track(new THREE.BoxGeometry(6.3, 0.06, 3.9)), customMat(vp, { color: 0x507281, roughness: 0.7 }), 0, 0.04, 0, false);
+          const railMat = ironMat;
+          const rN = add2D(vp.track(new THREE.BoxGeometry(6.4, 0.14, 0.12)), railMat, 0, 0.08, -1.96);
+          const rS = add2D(vp.track(new THREE.BoxGeometry(6.4, 0.14, 0.12)), railMat, 0, 0.08, 1.96);
+          const rW = add2D(vp.track(new THREE.BoxGeometry(0.12, 0.14, 4.04)), railMat, -3.2, 0.08, 0);
+          const rE = add2D(vp.track(new THREE.BoxGeometry(0.12, 0.14, 4.04)), railMat, 3.2, 0.08, 0);
+          // 4 brass corner gussets, hex bolts & leveling feet
+          const gussetGeo = vp.track(new THREE.BoxGeometry(0.24, 0.16, 0.24));
+          const footGeo = vp.track(new THREE.CylinderGeometry(0.085, 0.10, 0.04, 12));
+          for (const gx of [-3.20, 3.20]) {
+            for (const gz of [-1.96, 1.96]) {
+              add2D(gussetGeo, brassMat, gx, 0.085, gz);
+              add2D(footGeo, steelMat, gx * 0.96, 0.02, gz * 0.96, false);
+            }
+          }
+          // X and Z ruler scales along inner air-table perimeter
+          add2D(vp.track(new THREE.BoxGeometry(6.0, 0.014, 0.10)), pbrMat(vp, 'ruler'), 0, 0.075, 1.84, false);
+          const zRuler = add2D(vp.track(new THREE.BoxGeometry(3.6, 0.014, 0.10)), pbrMat(vp, 'ruler'), -3.08, 0.075, 0, false);
+          zRuler.rotation.y = Math.PI / 2;
+          // 8 brass hex rail bolts along north/south air-table rails
+          const railBoltGeo = vp.track(new THREE.CylinderGeometry(0.028, 0.028, 0.025, 6));
+          for (const bx of [-2.1, -0.7, 0.7, 2.1]) {
+            for (const bz of [-1.96, 1.96]) {
+              add2D(railBoltGeo, brassMat, bx, 0.16, bz, false);
+            }
+          }
+          // Left-rear air blower manifold, pressure bezel, supply hose & dual north-rail display support arms
+          add2D(vp.track(new THREE.CylinderGeometry(0.24, 0.28, 0.34, 18)), darkMat, -3.48, 0.17, -1.24);
+          addContactAO(vp, root, -3.48, 0.004, -1.24, 0.72, 0.72);
+          const blowerGauge = add2D(vp.track(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 16)), brassMat, -3.48, 0.355, -1.24);
+          const intake = add2D(vp.track(new THREE.CylinderGeometry(0.055, 0.055, 0.36, 12)), copperMat, -3.28, 0.14, -1.24);
+          intake.rotation.z = Math.PI / 2;
+          const hoseCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-3.48, 0.26, -1.04),
+            new THREE.Vector3(-3.36, 0.34, -0.72),
+            new THREE.Vector3(-3.24, 0.18, -0.45)
+          ]);
+          const hoseMesh = new THREE.Mesh(vp.track(new THREE.TubeGeometry(hoseCurve, 18, 0.028, 10, false)), darkMat);
+          root.add(hoseMesh);
+          const reticle = add2D(vp.track(new THREE.TorusGeometry(0.14, 0.012, 8, 28)), customMat(vp, { color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.45 }), 0, 0.078, 0, false);
+          reticle.rotation.x = Math.PI / 2;
+          const tableLight = new THREE.PointLight(0x38bdf8, 0.65, 5.5);
+          tableLight.position.set(0, 2.2, 0);
+          root.add(tableLight);
+          for (const sx of [-0.72, 0.72]) {
+            add2D(vp.track(new THREE.CylinderGeometry(0.032, 0.038, 1.24, 12)), steelMat, sx, 0.72, -1.96);
+            const arm = add2D(vp.track(new THREE.CylinderGeometry(0.028, 0.028, 0.80, 10)), darkMat, sx, 1.34, -1.58);
+            arm.rotation.x = Math.PI / 2;
+          }
+
           const holes=new THREE.InstancedMesh(vp.track(new THREE.CircleGeometry(0.014,7).rotateX(-Math.PI/2)),pbrMat(vp,'darkSteel'),225);
           const position=new THREE.Matrix4();
           for(let j=0;j<15;j++) {
             for(let i=0;i<15;i++) {
-              position.makeTranslation((i-7)*0.40,0.062,(j-7)*0.25);
+              position.makeTranslation((i-7)*0.40,0.072,(j-7)*0.25);
               holes.setMatrixAt(j*15+i,position);
             }
           }
           root.add(holes);
-          const ref=[-3.11,0.064,0,3.11,0.064,0,0,0.064,-1.88,0,0.064,1.88];
+          const ref=[-3.11,0.074,0,3.11,0.074,0,0,0.074,-1.88,0,0.074,1.88];
           const reference=vp.track(new THREE.BufferGeometry());
           reference.setAttribute('position',new THREE.Float32BufferAttribute(ref,3));
           root.add(new THREE.LineSegments(reference,vp.track(new THREE.LineBasicMaterial({color:0x91b5bf,toneMapped:false}))));
         } else {
-          const airTrack = new THREE.Mesh(vp.track(new THREE.BoxGeometry(6.4, 0.08, 0.65)), pbrMat(vp, 'darkSteel'));
-          airTrack.position.y = 0.04;
-          const ruler = new THREE.Mesh(vp.track(new THREE.BoxGeometry(6.2, 0.015, 0.12)), pbrMat(vp, 'ruler'));
-          ruler.position.set(0, 0.086, 0.24);
-          const stopL = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.10, 0.22, 0.68)), pbrMat(vp, 'brass'));
-          stopL.position.set(-3.18, 0.11, 0);
-          const stopR = stopL.clone();
-          stopR.position.x = 3.18;
-          root.add(airTrack, ruler, stopL, stopR);
+          // Dedicated linear air-track bench hardware isolated to FİZ.12.1.3 (FİZ.12.1.4 untouched)
+          const ironMat = pbrMat(vp, 'castIron');
+          const darkMat = pbrMat(vp, 'darkSteel');
+          const steelMat = pbrMat(vp, 'steel');
+          const brassMat = pbrMat(vp, 'brass');
+          const copperMat = pbrMat(vp, 'copper');
+          const rubberMat = customMat(vp, { color: 0x182127, roughness: 0.9, metalness: 0.05 });
+          const addSolid = (geo, mat, x, y, z, cast = true) => {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z);
+            m.castShadow = cast;
+            m.receiveShadow = true;
+            root.add(m);
+            return m;
+          };
+          addSolid(vp.track(new THREE.BoxGeometry(6.54, 0.055, 0.92)), ironMat, 0, 0.0275, 0);
+          addContactAO(vp, root, 0, 0.004, 0, 6.84, 1.22);
+          const airTrack = addSolid(vp.track(new THREE.BoxGeometry(6.4, 0.075, 0.66)), darkMat, 0, 0.068, 0);
+          airTrack.receiveShadow = true;
+          for (const rz of [-0.22, 0.22]) {
+            const gRail = addSolid(vp.track(new THREE.CylinderGeometry(0.022, 0.022, 6.32, 12)), steelMat, 0, 0.112, rz);
+            gRail.rotation.z = Math.PI / 2;
+          }
+          const footGeo = vp.track(new THREE.BoxGeometry(0.28, 0.04, 1.12));
+          const padGeo = vp.track(new THREE.CylinderGeometry(0.06, 0.072, 0.036, 12));
+          for (const fx of [-2.72, 0, 2.72]) {
+            addSolid(footGeo, darkMat, fx, 0.02, 0);
+            for (const fz of [-0.48, 0.48]) addSolid(padGeo, brassMat, fx, 0.048, fz, false);
+          }
+          const portGeo = vp.track(new THREE.CylinderGeometry(0.016, 0.016, 0.014, 8));
+          for (let i = -7; i <= 7; i++) {
+            addSolid(portGeo, brassMat, i * 0.40, 0.109, 0, false);
+          }
+          addSolid(vp.track(new THREE.BoxGeometry(6.2, 0.015, 0.12)), pbrMat(vp, 'ruler'), 0, 0.112, 0.28, false);
+          // Elastic buffered end-stop towers
+          const pinGeo = vp.track(new THREE.CylinderGeometry(0.024, 0.024, 0.14, 10));
+          for (const sign of [-1, 1]) {
+            addSolid(vp.track(new THREE.BoxGeometry(0.14, 0.40, 0.74)), ironMat, sign * 3.21, 0.21, 0);
+            addSolid(vp.track(new THREE.BoxGeometry(0.055, 0.28, 0.58)), brassMat, sign * 3.09, 0.22, 0);
+            addSolid(vp.track(new THREE.BoxGeometry(0.045, 0.24, 0.50)), rubberMat, sign * 3.04, 0.22, 0);
+            for (const pz of [-0.20, 0.20]) {
+              const p = addSolid(pinGeo, steelMat, sign * 3.14, 0.22, pz, false);
+              p.rotation.z = Math.PI / 2;
+            }
+          }
+          // Twin overhead optical photogate timing arches
+          for (const [gx, ledHex] of [[-1.65, 0x10b981], [1.65, 0x38bdf8]]) {
+            const ledMat = customMat(vp, { color: ledHex, emissive: ledHex, emissiveIntensity: 0.85, roughness: 0.2 });
+            for (const gz of [-0.40, 0.40]) {
+              addSolid(vp.track(new THREE.BoxGeometry(0.085, 0.78, 0.085)), darkMat, gx, 0.42, gz);
+              const led = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.026, 10, 8)), ledMat);
+              led.position.set(gx, 0.36, gz * 0.84);
+              root.add(led);
+            }
+            addSolid(vp.track(new THREE.BoxGeometry(0.10, 0.068, 0.92)), brassMat, gx, 0.83, 0);
+          }
+          // Rear-left compressed-air supply blower housing & intake manifold pipe
+          addSolid(vp.track(new THREE.CylinderGeometry(0.24, 0.26, 0.38, 22)), ironMat, -2.85, 0.20, -0.76);
+          const grill = addSolid(vp.track(new THREE.TorusGeometry(0.18, 0.026, 8, 22)), brassMat, -2.85, 0.40, -0.76, false);
+          grill.rotation.x = Math.PI / 2;
+          const hose = addSolid(vp.track(new THREE.CylinderGeometry(0.055, 0.055, 0.42, 12)), copperMat, -2.85, 0.14, -0.48);
+          hose.rotation.x = Math.PI / 2;
+          addContactAO(vp, root, -2.85, 0.004, -0.76, 0.68, 0.68);
+          // Dual rear riser stanchions carrying the digital momentum readout
+          for (const sx of [-0.72, 0.72]) {
+            addSolid(vp.track(new THREE.CylinderGeometry(0.10, 0.12, 0.055, 14)), ironMat, sx, 0.028, -1.22);
+            addSolid(vp.track(new THREE.CylinderGeometry(0.032, 0.04, 1.28, 12)), steelMat, sx, 0.68, -1.22);
+          }
         }
 
         const makeGlider = (colHex) => {
           const grp = new THREE.Group();
           if (is2D) {
-            const body = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.32, 0.34, 0.18, 24)), customMat(vp, { color: colHex, roughness: 0.26, metalness: 0.42 }));
+            const skirt = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.355, 0.37, 0.045, 24)), pbrMat(vp, 'darkSteel'));
+            skirt.position.y = -0.068;
+            skirt.castShadow = true;
+            skirt.receiveShadow = true;
+            const body = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.32, 0.34, 0.16, 24)), customMat(vp, { color: colHex, roughness: 0.26, metalness: 0.42 }));
+            body.position.y = 0.02;
             body.castShadow = true;
+            body.receiveShadow = true;
             const rim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.32, 0.025, 8, 24)), pbrMat(vp, 'brass'));
             rim.rotation.x = Math.PI / 2;
-            rim.position.y = 0.08;
+            rim.position.y = 0.09;
+            const collar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.16, 0.19, 0.04, 18)), pbrMat(vp, 'copper'));
+            collar.position.y = 0.115;
+            collar.castShadow = true;
             const cap = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.10, 0.12, 0.06, 16)), pbrMat(vp, 'steel'));
-            cap.position.y = 0.11;
-            addContactAO(vp, grp, 0, -0.10, 0, 0.78, 0.78);
-            grp.add(body, rim, cap);
+            cap.position.y = 0.145;
+            cap.castShadow = true;
+            const led = new THREE.Mesh(
+              vp.track(new THREE.SphereGeometry(0.038, 10, 8)),
+              customMat(vp, { color: 0xfef08a, emissive: colHex, emissiveIntensity: 0.85, roughness: 0.2 })
+            );
+            led.position.y = 0.185;
+            addContactAO(vp, grp, 0, -0.095, 0, 0.82, 0.82);
+            grp.add(skirt, body, rim, collar, cap, led);
           } else {
-            const body = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.74, 0.34, 0.54)), customMat(vp, { color: colHex, roughness: 0.28, metalness: 0.38 }));
-            body.castShadow = true;
-            const pin = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 14)), pbrMat(vp, 'brass'));
-            pin.position.y = 0.22;
-            const bumper = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.09, 0.09, 0.78, 12)), pbrMat(vp, 'steel'));
+            const darkMat = pbrMat(vp, 'darkSteel');
+            const steelMat = pbrMat(vp, 'steel');
+            const brassMat = pbrMat(vp, 'brass');
+            const copperMat = pbrMat(vp, 'copper');
+            const addG = (geo, mat, x, y, z, cast = true) => {
+              const m = new THREE.Mesh(geo, mat);
+              m.position.set(x, y, z);
+              m.castShadow = cast;
+              m.receiveShadow = true;
+              grp.add(m);
+              return m;
+            };
+            addG(vp.track(new THREE.BoxGeometry(0.74, 0.29, 0.52)), customMat(vp, { color: colHex, roughness: 0.26, metalness: 0.40 }), 0, 0.02, 0);
+            addG(vp.track(new THREE.BoxGeometry(0.78, 0.09, 0.59)), darkMat, 0, -0.115, 0);
+            for (const sz of [-0.275, 0.275]) addG(vp.track(new THREE.BoxGeometry(0.72, 0.04, 0.026)), brassMat, 0, 0.04, sz, false);
+            addG(vp.track(new THREE.CylinderGeometry(0.13, 0.14, 0.055, 18)), brassMat, 0, 0.19, 0);
+            addG(vp.track(new THREE.CylinderGeometry(0.048, 0.052, 0.16, 14)), steelMat, 0, 0.25, 0);
+            addG(vp.track(new THREE.BoxGeometry(0.32, 0.16, 0.022)), darkMat, 0, 0.24, -0.22);
+            const bumper = addG(vp.track(new THREE.CylinderGeometry(0.058, 0.058, 0.84, 14)), steelMat, 0, 0, 0);
             bumper.rotation.z = Math.PI / 2;
-            grp.add(body, pin, bumper);
+            const discGeo = vp.track(new THREE.CylinderGeometry(0.115, 0.115, 0.035, 18));
+            for (const side of [-0.425, 0.425]) {
+              const d = addG(discGeo, copperMat, side, 0, 0);
+              d.rotation.z = Math.PI / 2;
+            }
+            addContactAO(vp, grp, 0, -0.155, 0, 0.96, 0.72);
           }
           return grp;
         };
@@ -304,6 +454,11 @@ export function createGrade12Rig3D(sim) {
         root.add(p1, p2, p3);
         const vectors=[0x62b7ff,0xff7765,0x66f3b4].map(color=>vp.makeArrow3D(color,0.028));
         const meter=addInstrumentDisplay(vp,root,[0,1.58,-1.18],2.17,0.52);
+        if (!is2D) {
+          const trackLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
+          trackLight.position.set(0, 2.2, 1.2);
+          root.add(trackLight);
+        }
         return { root, p1, p2, p3, vectors, meter };
       },
       update3D(vp, ctx, st) {
@@ -351,7 +506,7 @@ export function createGrade12Rig3D(sim) {
             g.font='600 38px system-ui';
             g.fillText(is2D ? 'Toplam momentum bileşenleri' : 'Toplam çizgisel momentum',24,52);
             g.font='500 34px system-ui';
-            g.fillText(is2D ? `pₓ = ${values[0]} · pᵧ = ${values[1]} kg·m/s` : `${values[0]} kg·m/s`,24,103);
+            drawRichCtxText(g, is2D ? `pₓ = ${values[0]} · pᵧ = ${values[1]} kg·m/s` : `${values[0]} kg·m/s`, 24, 103);
           });
         }
       },
@@ -375,19 +530,98 @@ export function createGrade12Rig3D(sim) {
         const wall = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.28, 1.45, 1.45)), pbrMat(vp, 'castIron'));
         wall.position.set(-2.9, 0.725, 0);
         wall.castShadow = true;
+        wall.receiveShadow = true;
         wall.visible = !isFric;
         const wallAnchor = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.10, 0.10, 0.14, 16)), pbrMat(vp, 'brass'));
         wallAnchor.rotation.z = Math.PI / 2;
         wallAnchor.position.set(-2.74, 0.5, 0);
+        wallAnchor.castShadow = true;
         wallAnchor.visible = !isFric;
 
         const ruler = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.8, 0.015, 0.14)), pbrMat(vp, 'ruler'));
-        ruler.position.set(0.1, 0.01, 0.58);
+        ruler.position.set(0.1, isFric ? 0.088 : 0.056, isFric ? 0.56 : 0.58);
 
         let gauge = null;
+        let tempGauge = null;
+        let heatWake = null;
+        let heatWakeMat = null;
+        let skidGlowMat = null;
         if (!isFric) {
-          addContactAO(vp, root, -2.9, 0.004, 0, 0.6, 1.6);
+          const ironMat = pbrMat(vp, 'castIron');
+          const darkMat = pbrMat(vp, 'darkSteel');
+          const steelMat = pbrMat(vp, 'steel');
+          const brassMat = pbrMat(vp, 'brass');
+          const rubberMat = customMat(vp, { color: 0x182127, roughness: 0.9, metalness: 0.05 });
+          const addSP = (geo, mat, x, y, z, cast = true) => {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z);
+            m.castShadow = cast;
+            m.receiveShadow = true;
+            root.add(m);
+            return m;
+          };
+          // Linear spring test-bed baseplate, twin guide rails, leveling pads & end-stop bumper
+          addSP(vp.track(new THREE.BoxGeometry(6.32, 0.05, 1.44)), ironMat, 0.12, 0.025, 0);
+          addContactAO(vp, root, 0.12, 0.004, 0, 6.56, 1.68);
+          for (const rz of [-0.44, 0.44]) {
+            const rail = addSP(vp.track(new THREE.CylinderGeometry(0.022, 0.022, 5.90, 12)), steelMat, 0.18, 0.068, rz);
+            rail.rotation.z = Math.PI / 2;
+          }
+          const footGeo = vp.track(new THREE.CylinderGeometry(0.075, 0.09, 0.04, 12));
+          for (const fx of [-2.85, 0.15, 3.05]) {
+            for (const fz of [-0.62, 0.62]) addSP(footGeo, brassMat, fx, 0.02, fz, false);
+          }
+          // Anchor wall gussets, flange bolts, dial gauge bracket & right end-stop bumper
+          for (const gz of [-0.52, 0.52]) {
+            addSP(vp.track(new THREE.BoxGeometry(0.24, 0.48, 0.10)), darkMat, -2.68, 0.28, gz);
+          }
+          const boltGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.04, 6));
+          for (const bz of [-0.56, 0.56]) {
+            addSP(boltGeo, steelMat, -2.90, 1.46, bz, false);
+          }
+          addSP(vp.track(new THREE.BoxGeometry(0.14, 0.44, 1.18)), ironMat, 3.16, 0.27, 0);
+          addSP(vp.track(new THREE.BoxGeometry(0.06, 0.34, 0.96)), rubberMat, 3.06, 0.27, 0);
+          if (isLaunch) {
+            // Equilibrium optical gate arch at x = 0 & dual rear riser stanchions for digital readout
+            const ledMat = customMat(vp, { color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.85, roughness: 0.2 });
+            for (const gz of [-0.58, 0.58]) {
+              addSP(vp.track(new THREE.BoxGeometry(0.08, 0.88, 0.08)), darkMat, 0, 0.48, gz);
+              addSP(vp.track(new THREE.SphereGeometry(0.028, 10, 8)), ledMat, 0, 0.42, gz * 0.84, false);
+              addSP(vp.track(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12)), brassMat, 0, 0.94, gz, false);
+              const lensRing = addSP(vp.track(new THREE.TorusGeometry(0.038, 0.01, 8, 16)), brassMat, 0, 0.42, gz * 0.84, false);
+              lensRing.rotation.x = Math.PI / 2;
+            }
+            addSP(vp.track(new THREE.BoxGeometry(0.10, 0.07, 1.28)), brassMat, 0, 0.94, 0);
+            addSP(vp.track(new THREE.BoxGeometry(0.04, 0.02, 1.12)), brassMat, 0, 0.056, 0, false);
+            for (const sx of [0.42, 1.62]) {
+              addSP(vp.track(new THREE.CylinderGeometry(0.085, 0.10, 0.05, 14)), ironMat, sx, 0.025, -0.78);
+              addContactAO(vp, root, sx, 0.004, -0.78, 0.28, 0.28);
+              addSP(vp.track(new THREE.CylinderGeometry(0.032, 0.038, 0.96, 12)), steelMat, sx, 0.52, -0.78);
+            }
+            const crossBar = addSP(vp.track(new THREE.CylinderGeometry(0.024, 0.024, 1.32, 12)), steelMat, 1.02, 0.98, -0.78);
+            crossBar.rotation.z = Math.PI / 2;
+            const gateLight = new THREE.PointLight(0x10b981, 0.65, 3.6);
+            gateLight.position.set(0, 1.05, 0.45);
+            root.add(gateLight);
+          }
+          addContactAO(vp, root, -2.9, 0.054, 0, 0.6, 1.6);
           gauge = addDialGauge(vp, root, -2.9, 1.15, 0.76, 0.30, 0);
+          if (!isLaunch) {
+            // Wall flange plate, 4 corner bolts, dial gauge bracket & equilibrium zero marker
+            const wallPlate = addSP(vp.track(new THREE.BoxGeometry(0.04, 0.38, 0.38)), brassMat, -2.75, 0.50, 0);
+            wallPlate.castShadow = false;
+            const plateBoltGeo = vp.track(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 6));
+            for (const [py, pz] of [[0.36, -0.12], [0.64, -0.12], [0.36, 0.12], [0.64, 0.12]]) {
+              const pb = addSP(plateBoltGeo, steelMat, -2.73, py, pz, false);
+              pb.rotation.z = Math.PI / 2;
+            }
+            addSP(vp.track(new THREE.BoxGeometry(0.14, 0.10, 0.36)), darkMat, -2.90, 1.15, 0.58);
+            addSP(vp.track(new THREE.TorusGeometry(0.31, 0.022, 8, 24)), brassMat, -2.90, 1.15, 0.77, false);
+            addSP(vp.track(new THREE.BoxGeometry(0.05, 0.03, 1.18)), brassMat, 0, 0.06, 0, false);
+            for (const mz of [-0.54, 0.54]) {
+              addSP(vp.track(new THREE.CylinderGeometry(0.028, 0.036, 0.11, 12)), brassMat, 0, 0.10, mz);
+            }
+          }
         }
 
         const spring = makeHelixSpring(vp, 8, 0.22, 0.025, 0x94a3b8);
@@ -397,17 +631,126 @@ export function createGrade12Rig3D(sim) {
         const heatPadMat = customMat(vp, { color: 0x334155, emissive: 0xf97316, emissiveIntensity: 0, roughness: 0.42, metalness: 0.35 });
         const heatPad = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.6, 0.08, 1.2)), heatPadMat);
         heatPad.position.y = 0.04;
+        heatPad.receiveShadow = true;
         heatPad.visible = isFric;
 
         const blk = new THREE.Group();
         const blkBody = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.74, 0.54, 0.74)), customMat(vp, { color: 0x2563eb, roughness: 0.28, metalness: 0.35 }));
         blkBody.castShadow = true;
+        blkBody.receiveShadow = true;
         const blkSkid = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.78, 0.08, 0.78)), pbrMat(vp, 'brass'));
         blkSkid.position.y = -0.26;
+        blkSkid.castShadow = true;
+        blkSkid.receiveShadow = true;
         const blkCap = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.14, 0.16, 0.10, 18)), pbrMat(vp, 'brass'));
         blkCap.position.y = 0.32;
+        blkCap.castShadow = true;
         blk.add(blkBody, blkSkid, blkCap);
-        const blkAO = addContactAO(vp, root, 0, 0.004, 0, 1.05, 1.05);
+        if (!isFric) {
+          const waist = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.765, 0.075, 0.765)), pbrMat(vp, 'darkSteel'));
+          waist.castShadow = true;
+          const hook = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.085, 0.02, 8, 18)), pbrMat(vp, 'steel'));
+          hook.position.set(-0.40, 0.14, 0);
+          hook.rotation.y = Math.PI / 2;
+          const rivetGeo = vp.track(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 6));
+          for (const [rx, rz] of [[-0.27, -0.27], [0.27, -0.27], [-0.27, 0.27], [0.27, 0.27]]) {
+            const rv = new THREE.Mesh(rivetGeo, pbrMat(vp, 'brass'));
+            rv.position.set(rx, 0.28, rz);
+            blk.add(rv);
+          }
+          blk.add(waist, hook);
+        }
+        const blkAO = addContactAO(vp, root, 0, isFric ? 0.084 : 0.054, 0, 1.05, 1.05);
+
+        if (isFric) {
+          // Dedicated tribometer bench hardware isolated to FİZ.12.2.4
+          const fricRig = new THREE.Group();
+          const ironMat = pbrMat(vp, 'castIron');
+          const darkMat = pbrMat(vp, 'darkSteel');
+          const steelMat = pbrMat(vp, 'steel');
+          const brassMat = pbrMat(vp, 'brass');
+          const copperMat = pbrMat(vp, 'copper');
+          const rubberMat = customMat(vp, { color: 0x182127, roughness: 0.9, metalness: 0.05 });
+          const addSolid = (geo, mat, x, y, z, parent = fricRig, cast = true) => {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y, z);
+            m.castShadow = cast;
+            m.receiveShadow = true;
+            parent.add(m);
+            return m;
+          };
+          // Cast-iron bedplate, guide curb rails, bevel runner strips, bolts & copper cooling fins
+          addSolid(vp.track(new THREE.BoxGeometry(5.98, 0.06, 1.62)), ironMat, 0.02, 0.03, 0);
+          addContactAO(vp, fricRig, 0.02, 0.004, 0, 6.28, 1.88);
+          const boltGeo = vp.track(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 6));
+          for (const rz of [-0.67, 0.67]) {
+            addSolid(vp.track(new THREE.BoxGeometry(5.68, 0.10, 0.09)), steelMat, 0.02, 0.09, rz);
+            addSolid(vp.track(new THREE.BoxGeometry(5.62, 0.025, 0.032)), brassMat, 0.02, 0.148, rz * 0.93, fricRig, false);
+            for (const bx of [-2.45, -1.45, -0.45, 0.55, 1.55, 2.55]) {
+              addSolid(boltGeo, darkMat, bx, 0.15, rz, fricRig, false);
+            }
+          }
+          const finGeo = vp.track(new THREE.BoxGeometry(0.06, 0.095, 0.13));
+          for (const fx of [-2.4, -1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8, 2.4]) {
+            addSolid(finGeo, copperMat, fx, 0.055, 0.82, fricRig, false);
+            addSolid(finGeo, copperMat, fx, 0.055, -0.82, fricRig, false);
+          }
+          // Glowing thermal friction wake trailing behind sliding block
+          heatWakeMat = customMat(vp, {
+            color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0,
+            transparent: true, opacity: 0.72, roughness: 0.25, depthWrite: false
+          });
+          heatWake = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1, 0.012, 0.72)), heatWakeMat);
+          heatWake.position.set(-2.4, 0.083, 0);
+          fricRig.add(heatWake);
+          // Left optical photogate launch arch & solenoid release shoe
+          const ledMat = customMat(vp, { color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.85, roughness: 0.2 });
+          for (const gz of [-0.66, 0.66]) {
+            addSolid(vp.track(new THREE.BoxGeometry(0.11, 0.78, 0.11)), darkMat, -2.48, 0.51, gz);
+            const led = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.03, 10, 8)), ledMat);
+            led.position.set(-2.48, 0.42, gz * 0.88);
+            fricRig.add(led);
+          }
+          addSolid(vp.track(new THREE.BoxGeometry(0.13, 0.09, 1.48)), brassMat, -2.48, 0.92, 0);
+          addSolid(vp.track(new THREE.BoxGeometry(0.16, 0.34, 0.62)), ironMat, -2.89, 0.22, 0);
+          // Right elastomeric shock bumper stop with twin recoil guide rods
+          addSolid(vp.track(new THREE.BoxGeometry(0.16, 0.52, 1.26)), ironMat, 2.91, 0.31, 0);
+          addSolid(vp.track(new THREE.BoxGeometry(0.07, 0.38, 1.02)), brassMat, 2.74, 0.31, 0);
+          addSolid(vp.track(new THREE.BoxGeometry(0.06, 0.34, 0.94)), rubberMat, 2.68, 0.31, 0);
+          const rodGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.16, 12));
+          for (const rz of [-0.36, 0.36]) {
+            const rod = addSolid(rodGeo, steelMat, 2.81, 0.31, rz);
+            rod.rotation.z = Math.PI / 2;
+          }
+          // Rear IR pyrometer sensor mast & analog temperature dial gauge
+          const px = -0.35;
+          const pz = -1.04;
+          addSolid(vp.track(new THREE.CylinderGeometry(0.24, 0.28, 0.07, 20)), ironMat, px, 0.035, pz);
+          addContactAO(vp, fricRig, px, 0.004, pz, 0.70, 0.70);
+          addSolid(vp.track(new THREE.CylinderGeometry(0.042, 0.052, 1.26, 14)), steelMat, px, 0.68, pz - 0.04);
+          const irBody = addSolid(vp.track(new THREE.BoxGeometry(0.20, 0.18, 0.28)), darkMat, px, 0.86, pz + 0.12);
+          irBody.rotation.x = 0.58;
+          const irLens = addSolid(vp.track(new THREE.TorusGeometry(0.068, 0.018, 8, 20)), copperMat, px, 0.77, pz + 0.24, fricRig, false);
+          irLens.rotation.x = 0.58;
+          tempGauge = addDialGauge(vp, fricRig, px, 1.24, pz + 0.06, 0.26, 0);
+          // Dual steel stanchion legs behind digital energy readout
+          for (const sx of [0.42, 1.62]) {
+            addSolid(vp.track(new THREE.CylinderGeometry(0.032, 0.038, 0.94, 12)), steelMat, sx, 0.52, -0.78);
+            addSolid(vp.track(new THREE.CylinderGeometry(0.085, 0.10, 0.05, 14)), ironMat, sx, 0.025, -0.78);
+          }
+          // Extra detail fasteners, waist trim & glowing brass skid indicator on sliding block
+          addSolid(vp.track(new THREE.BoxGeometry(0.765, 0.085, 0.765)), darkMat, 0, 0, 0, blk);
+          const clevis = addSolid(vp.track(new THREE.TorusGeometry(0.095, 0.022, 8, 20)), steelMat, 0, 0.42, 0, blk);
+          clevis.rotation.y = Math.PI / 2;
+          for (const [bx, bz] of [[-0.27, -0.27], [0.27, -0.27], [-0.27, 0.27], [0.27, 0.27]]) {
+            addSolid(boltGeo, steelMat, bx, 0.282, bz, blk, false);
+          }
+          skidGlowMat = customMat(vp, { color: 0xf59e0b, emissive: 0xea580c, emissiveIntensity: 0, roughness: 0.28, metalness: 0.45 });
+          const skidRim = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.80, 0.032, 0.80)), skidGlowMat);
+          skidRim.position.y = -0.285;
+          blk.add(skidRim);
+          root.add(fricRig);
+        }
 
         root.add(wall, wallAnchor, ruler, spring, heatPad, blk);
         if (!isFric && typeof vp.registerDragHandle3D === 'function') {
@@ -442,7 +785,17 @@ export function createGrade12Rig3D(sim) {
         const readout = isFric || isLaunch
           ? addInstrumentDisplay(vp, root, [1.02, 1.32, -0.72], 2.12, 0.72)
           : null;
-        return { root, spring, blk, blkAO, heatPadMat, gaugeNeedle: gauge?.needle, arr, speed, readout };
+        const forceLight = (!isFric && !isLaunch) ? new THREE.PointLight(0x38bdf8, 0.45, 3.4) : null;
+        if (forceLight) {
+          forceLight.position.set(0, 1.25, 0.85);
+          root.add(forceLight);
+        }
+        if (isFric) {
+          const fricLight = new THREE.PointLight(0xf97316, 0.55, 4.5);
+          fricLight.position.set(0, 2.0, 1.0);
+          root.add(fricLight);
+        }
+        return { root, spring, blk, blkAO, heatPadMat, heatWake, heatWakeMat, skidGlowMat, gaugeNeedle: gauge?.needle, tempNeedle: tempGauge?.needle, arr, speed, readout, forceLight };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.blk) return;
@@ -454,7 +807,17 @@ export function createGrade12Rig3D(sim) {
           ctx.blk.scale.setScalar(mSc);
           ctx.blk.position.set(bx, 0.38 * mSc, 0);
           if (ctx.blkAO) ctx.blkAO.position.x = bx;
-          ctx.heatPadMat.emissiveIntensity = clamp(eHeat / ek0, 0, 1) * 0.85;
+          const heatFrac = ek0 > 1e-6 ? clamp(eHeat / ek0, 0, 1) : 0;
+          ctx.heatPadMat.emissiveIntensity = heatFrac * 0.82;
+          if (ctx.heatWake && ctx.heatWakeMat) {
+            const wakeLen = Math.max(0.02, bx + 2.4);
+            ctx.heatWake.scale.set(wakeLen, 1, mSc);
+            ctx.heatWake.position.x = -2.4 + wakeLen * 0.5;
+            ctx.heatWakeMat.emissiveIntensity = heatFrac * 1.25;
+            ctx.heatWakeMat.opacity = clamp(0.12 + heatFrac * 0.68, 0, 0.82);
+          }
+          if (ctx.skidGlowMat) ctx.skidGlowMat.emissiveIntensity = heatFrac * 1.05;
+          if (ctx.tempNeedle) ctx.tempNeedle.rotation.z = 2.0 - heatFrac * 4.0;
           ctx.arr.set([bx - 0.4 * mSc, 0.38 * mSc, 0], [vCurr > 0 ? -Math.min(fk * 0.045, 1.4) : 0, 0, 0]);
           ctx.speed?.set([bx, 0.88 * mSc, 0], [vCurr * 0.095, 0, 0]);
           showEnergyReadout(ctx.readout, 'Kinetik', ek, 'Isıl', eHeat);
@@ -471,6 +834,11 @@ export function createGrade12Rig3D(sim) {
           if (ctx.blkAO) ctx.blkAO.position.x = bx;
           const force = -st.k * springEnd;
           if (ctx.gaugeNeedle) ctx.gaugeNeedle.rotation.z = clamp(force * 0.009, -1.35, 1.35);
+          if (ctx.forceLight) {
+            ctx.forceLight.position.x = bx;
+            ctx.forceLight.intensity = clamp(0.28 + Math.abs(force) * 0.008, 0.25, 1.15);
+            ctx.forceLight.color.setHex(force >= 0 ? 0x38bdf8 : 0xf97316);
+          }
           ctx.arr.set([bx, 0.82, 0], [clamp(force * 0.01, -1.5, 1.5), 0, 0]);
         }
       },
@@ -564,8 +932,10 @@ export function createGrade12Rig3D(sim) {
         const effortCord = new THREE.Mesh(ropeGeo, customMat(vp, { color: 0xef4444, roughness: 0.45 }));
         pulleyGrp.add(gBaseL, gBaseR, gColL, gColR, gBeam, pulleyTop, pulleyBot, blkP, effortCord);
 
-        root.add(ramp, rampFeet, pulleyGrp);
-        return { root, ramp, rampFeet, rampLegs, blkR, pulleyGrp, pulleyTop, pulleyBot, blkP, strands, effortCord };
+        const rigLight = new THREE.PointLight(0xf59e0b, 0.55, 4.5);
+        rigLight.position.set(0, 2.1, 1.1);
+        root.add(ramp, rampFeet, pulleyGrp, rigLight);
+        return { root, ramp, rampFeet, rampLegs, blkR, pulleyGrp, pulleyTop, pulleyBot, blkP, strands, effortCord, rigLight };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.ramp) return;
@@ -680,38 +1050,153 @@ export function createGrade12Rig3D(sim) {
           const fringePlate=addOpticalFringePlate(vp,screen,1.69,1.35);
           fringePlate.front.position.x=-0.057;
           const readout=addInstrumentDisplay(vp,root,[1.78,2.03,-0.28],1.62,0.44);
-          root.add(rail, railRuler, beam, slits, screen);
-          return { root, lantern, beam, screen, screenPost, fringePlate, jaws, readout };
+          addContactAO(vp, root, -2.4, 0.004, 0, 0.65, 0.65);
+          addContactAO(vp, root, -0.5, 0.004, 0, 0.65, 0.65);
+          addContactAO(vp, root, 2.1, 0.004, 0, 0.72, 1.95);
+          const railBoltGeo = vp.track(new THREE.CylinderGeometry(0.028, 0.028, 0.025, 6));
+          for (const bx of [-2.85, -1.45, 0.85, 2.85]) {
+            const rb = new THREE.Mesh(railBoltGeo, pbrMat(vp, 'brass'));
+            rb.position.set(bx, 0.10, -0.14);
+            root.add(rb);
+          }
+          const microBarrel = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.045, 0.045, 0.24, 14)), pbrMat(vp, 'brass'));
+          microBarrel.rotation.x = Math.PI / 2;
+          microBarrel.position.set(-0.5, 1.0, 0.90);
+          const microKnob = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.068, 0.068, 0.07, 16)), pbrMat(vp, 'steel'));
+          microKnob.rotation.x = Math.PI / 2;
+          microKnob.position.set(-0.5, 1.0, 1.04);
+          const screenBrace = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.24, 0.08, 0.65)), pbrMat(vp, 'brass'));
+          screenBrace.position.set(0.10, -0.72, 0);
+          screen.add(screenBrace);
+          const laserLight = new THREE.PointLight(0x22c55e, 0.75, 4.2);
+          laserLight.position.set(-1.2, 1.15, 0.45);
+          root.add(rail, railRuler, beam, slits, screen, microBarrel, microKnob, laserLight);
+          return { root, lantern, beam, screen, screenPost, fringePlate, jaws, readout, laserLight };
         }
 
-        // Framed glass ripple tank with twin brass wave dippers
-        const tankFloor = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.0, 0.08, 2.6)), pbrMat(vp, 'darkSteel'));
-        tankFloor.position.y = 0.04;
+        // Framed glass ripple tank with flanged cast-iron tray, rim rails & dual-rod vibrator gantry
+        const ironMat = pbrMat(vp, 'castIron');
+        const darkMat = pbrMat(vp, 'darkSteel');
+        const steelMat = pbrMat(vp, 'steel');
+        const brassMat = pbrMat(vp, 'brass');
+        const copperMat = pbrMat(vp, 'copper');
+        const bedMat = customMat(vp, { color: 0x071e2e, roughness: 0.72, metalness: 0.12 });
+        const beachMat = customMat(vp, { color: 0x1e293b, roughness: 0.92, metalness: 0.05 });
+        const addSolid = (geo, mat, x, y, z, parent = root, cast = true) => {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x, y, z);
+          m.castShadow = cast;
+          m.receiveShadow = true;
+          parent.add(m);
+          return m;
+        };
+
+        const tankFloor = addSolid(vp.track(new THREE.BoxGeometry(5.32, 0.12, 2.92)), ironMat, 0, 0.08, 0);
+        addSolid(vp.track(new THREE.BoxGeometry(4.92, 0.03, 2.52)), bedMat, 0, 0.145, 0, root, false);
+        addContactAO(vp, root, 0, 0.004, 0, 5.64, 3.22);
+        const footGeo = vp.track(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 14));
+        const postGeo = vp.track(new THREE.BoxGeometry(0.085, 0.66, 0.085));
+        const capGeo = vp.track(new THREE.CylinderGeometry(0.052, 0.06, 0.045, 6));
+        for (const [cx, cz] of [[-2.50, -1.30], [2.50, -1.30], [-2.50, 1.30], [2.50, 1.30]]) {
+          addSolid(footGeo, brassMat, cx * 0.99, 0.015, cz * 0.99, root, false);
+          addSolid(postGeo, darkMat, cx, 0.44, cz);
+          addSolid(capGeo, brassMat, cx, 0.79, cz);
+        }
+        // Lower & upper steel perimeter framing rails + front graduated wavelength ruler
+        for (const ry of [0.15, 0.73]) {
+          for (const rz of [-1.30, 1.30]) addSolid(vp.track(new THREE.BoxGeometry(5.06, 0.052, 0.068)), darkMat, 0, ry, rz);
+          for (const rx of [-2.50, 2.50]) addSolid(vp.track(new THREE.BoxGeometry(0.068, 0.052, 2.66)), darkMat, rx, ry, 0);
+        }
+        addSolid(vp.track(new THREE.BoxGeometry(4.76, 0.018, 0.11)), pbrMat(vp, 'ruler'), 0, 0.152, 1.39, root, false);
+        const flangeGeo = vp.track(new THREE.BoxGeometry(0.18, 0.04, 0.18));
+        for (const [fx, fz] of [[-2.50, -1.30], [2.50, -1.30], [-2.50, 1.30], [2.50, 1.30]]) {
+          addSolid(flangeGeo, brassMat, fx, 0.16, fz, root, false);
+        }
+        const genSocket = addSolid(vp.track(new THREE.CylinderGeometry(0.055, 0.065, 0.12, 14)), brassMat, -1.78, 1.07, 0);
+        genSocket.rotation.z = Math.PI / 2;
+        const rippleLight = new THREE.PointLight(0x38bdf8, 0.7, 4.8);
+        rippleLight.position.set(-0.4, 1.65, 0.4);
+        root.add(rippleLight);
+        // Angled foam damping beaches along inner perimeter walls
+        const beachR = addSolid(vp.track(new THREE.BoxGeometry(0.14, 0.08, 2.44)), beachMat, 2.38, 0.34, 0, root, false);
+        beachR.rotation.z = 0.55;
+        for (const bz of [-1.20, 1.20]) {
+          const bSide = addSolid(vp.track(new THREE.BoxGeometry(4.78, 0.07, 0.11)), beachMat, 0, 0.34, bz, root, false);
+          bSide.rotation.x = Math.sign(bz) * -0.52;
+        }
+
         const wallMat = pbrMat(vp, 'glass');
-        const wF = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.0, 0.65, 0.06)), wallMat);
-        wF.position.set(0, 0.38, 1.28);
+        const wF = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.98, 0.58, 0.05)), wallMat);
+        wF.position.set(0, 0.44, 1.29);
         const wB = wF.clone();
-        wB.position.z = -1.28;
-        const wL = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.06, 0.65, 2.6)), wallMat);
-        wL.position.set(-2.48, 0.38, 0);
+        wB.position.z = -1.29;
+        const wL = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.05, 0.58, 2.58)), wallMat);
+        wL.position.set(-2.49, 0.44, 0);
         const wR = wL.clone();
-        wR.position.x = 2.48;
+        wR.position.x = 2.49;
 
-        const bridgeBar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.035, 0.035, 2.6, 14)), pbrMat(vp, 'steel'));
+        // Dual-rod overhead electromagnetic wave generator gantry at x = -1.6
+        const gx = -1.6;
+        const thumbGeo = vp.track(new THREE.CylinderGeometry(0.048, 0.048, 0.10, 14));
+        for (const gz of [-1.30, 1.30]) {
+          addSolid(vp.track(new THREE.BoxGeometry(0.28, 0.12, 0.16)), ironMat, gx, 0.77, gz);
+          addSolid(vp.track(new THREE.BoxGeometry(0.12, 0.24, 0.11)), darkMat, gx, 0.90, gz);
+          const tk = addSolid(thumbGeo, brassMat, gx, 0.80, gz + Math.sign(gz) * 0.11, root, false);
+          tk.rotation.x = Math.PI / 2;
+        }
+        const bridgeBar = addSolid(vp.track(new THREE.CylinderGeometry(0.028, 0.028, 2.66, 14)), steelMat, gx - 0.075, 0.97, 0);
         bridgeBar.rotation.x = Math.PI / 2;
-        bridgeBar.position.set(-1.6, 0.88, 0);
-        const dip1 = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.04, 0.02, 0.42, 12)), pbrMat(vp, 'brass'));
-        dip1.position.set(-1.6, 0.65, -0.64);
-        const dip2 = dip1.clone();
-        dip2.position.z = 0.64;
+        const bridgeBar2 = addSolid(vp.track(new THREE.CylinderGeometry(0.028, 0.028, 2.66, 14)), steelMat, gx + 0.075, 0.97, 0);
+        bridgeBar2.rotation.x = Math.PI / 2;
+        addSolid(vp.track(new THREE.BoxGeometry(0.32, 0.20, 0.34)), ironMat, gx, 1.07, 0);
+        const coilBand = addSolid(vp.track(new THREE.CylinderGeometry(0.12, 0.12, 0.22, 18)), copperMat, gx, 1.07, 0);
+        coilBand.rotation.x = Math.PI / 2;
+        const oscLed = new THREE.Mesh(
+          vp.track(new THREE.SphereGeometry(0.032, 10, 8)),
+          customMat(vp, { color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.9, roughness: 0.2 })
+        );
+        oscLed.position.set(gx + 0.168, 1.08, 0);
+        root.add(oscLed);
 
+        // Twin sliding brass carriage saddles & vertically oscillating dipper needles + contact ripples
+        const makeDipper = (zInit) => {
+          const car = new THREE.Group();
+          car.position.set(gx, 0.97, zInit);
+          addSolid(vp.track(new THREE.BoxGeometry(0.24, 0.10, 0.15)), brassMat, 0, 0, 0, car);
+          addSolid(vp.track(new THREE.CylinderGeometry(0.042, 0.046, 0.09, 12)), darkMat, 0, -0.07, 0, car);
+          const needle = addSolid(vp.track(new THREE.CylinderGeometry(0.028, 0.016, 0.50, 12)), steelMat, 0, -0.32, 0, car);
+          addSolid(vp.track(new THREE.SphereGeometry(0.044, 14, 10)), brassMat, 0, -0.25, 0, needle);
+          root.add(car);
+          const ringMat = customMat(vp, { color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.65, transparent: true, opacity: 0.68, depthWrite: false });
+          const ring = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.11, 0.012, 8, 24)), ringMat);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.set(gx, 0.44, zInit);
+          root.add(ring);
+          return { car, needle, ring, ringMat };
+        };
+        const dA = makeDipper(-0.64);
+        const dB = makeDipper(0.64);
+
+        // Vertex-colored smooth interference surface
         const geo = vp.track(new THREE.PlaneGeometry(4.8, 2.4, 72, 42));
         geo.rotateX(-Math.PI / 2);
-        const wave = new THREE.Mesh(geo, customMat(vp, { color: 0x0ea5e9, transparent: true, opacity: 0.84, roughness: 0.12 }));
+        const colBuf = new Float32Array(geo.attributes.position.count * 3);
+        geo.setAttribute('color', new THREE.BufferAttribute(colBuf, 3));
+        const wave = new THREE.Mesh(geo, customMat(vp, { vertexColors: true, transparent: true, opacity: 0.88, roughness: 0.12, metalness: 0.08 }));
         wave.position.y = 0.42;
-        const buoy = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.12, 14, 12)), pbrMat(vp, 'glow', 0xf59e0b));
-        root.add(tankFloor, wF, wB, wL, wR, bridgeBar, dip1, dip2, wave, buoy);
-        return { root, geo, buoy, dip1, dip2 };
+
+        // Multi-part floating probe buoy with brass stabilizer collar & glowing telemetry beacon
+        const buoy = new THREE.Group();
+        addSolid(vp.track(new THREE.CylinderGeometry(0.11, 0.09, 0.09, 18)), darkMat, 0, -0.02, 0, buoy);
+        const buoyRing = addSolid(vp.track(new THREE.TorusGeometry(0.135, 0.024, 10, 24)), brassMat, 0, 0.01, 0, buoy);
+        buoyRing.rotation.x = Math.PI / 2;
+        addSolid(vp.track(new THREE.CylinderGeometry(0.014, 0.016, 0.18, 10)), steelMat, 0, 0.10, 0, buoy);
+        const beacon = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.075, 16, 12)), pbrMat(vp, 'glow', 0xf59e0b));
+        beacon.position.y = 0.20;
+        buoy.add(beacon);
+
+        root.add(wF, wB, wL, wR, wave, buoy);
+        return { root, tankFloor, geo, buoy, dip1: dA.car, dip2: dB.car, dipPin1: dA.needle, dipPin2: dB.needle, ring1: dA.ring, ring2: dB.ring, ringMat1: dA.ringMat, ringMat2: dB.ringMat };
       },
       update3D(vp, ctx, st) {
         const t = Number(st.t || 0);
@@ -719,6 +1204,7 @@ export function createGrade12Rig3D(sim) {
           const hex = wavelengthToHex(st.lambda || 550);
           ctx.beam.material.color.setHex(hex);
           ctx.beam.material.emissive.setHex(hex);
+          if (ctx.laserLight) ctx.laserLight.color.setHex(hex);
           if (ctx.lantern?.emitter?.material) {
             ctx.lantern.emitter.material.color.setHex(hex);
             ctx.lantern.emitter.material.emissive.setHex(hex);
@@ -754,18 +1240,36 @@ export function createGrade12Rig3D(sim) {
         const effLambda = Number.isFinite(st.lambda)
           ? st.lambda
           : (Number(st.v || 2.2) / Math.max(1e-4, Number(st.freq || 2.2)));
-        const k = 2 * Math.PI / (effLambda * scale);
-        const d = st.d * scale / 2;
+        const k = 2 * Math.PI / (Math.max(0.08, effLambda) * scale);
+        const d = clamp(st.d * scale / 2, 0.12, 1.08);
         const phase = (st.phase ?? 0) * 2 * Math.PI;
-        if (ctx.dip1) ctx.dip1.position.set(-1.6, 0.65 - Math.sin(phase) * 0.06, -d);
-        if (ctx.dip2) ctx.dip2.position.set(-1.6, 0.65 - Math.sin(phase) * 0.06, d);
+        const stroke = -Math.sin(phase) * 0.06;
+        if (ctx.dip1) ctx.dip1.position.z = -d;
+        if (ctx.dip2) ctx.dip2.position.z = d;
+        if (ctx.dipPin1) ctx.dipPin1.position.y = -0.32 + stroke;
+        if (ctx.dipPin2) ctx.dipPin2.position.y = -0.32 + stroke;
+        const pulse = Math.sin(phase) * 0.5 + 0.5;
+        for (const [rg, rm, rz] of [[ctx.ring1, ctx.ringMat1, -d], [ctx.ring2, ctx.ringMat2, d]]) {
+          if (rg) {
+            rg.position.z = rz;
+            rg.scale.setScalar(0.85 + pulse * 0.75);
+          }
+          if (rm) rm.opacity = 0.72 - pulse * 0.45;
+        }
         const pos = ctx.geo.attributes.position;
+        const col = ctx.geo.attributes.color;
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i), z = pos.getZ(i);
           const r1 = Math.hypot(x - sourceX, z - d), r2 = Math.hypot(x - sourceX, z + d);
-          pos.setY(i, 0.09 * (Math.sin(k * r1 - phase) + Math.sin(k * r2 - phase)));
+          const h = 0.09 * (Math.sin(k * r1 - phase) + Math.sin(k * r2 - phase));
+          pos.setY(i, h);
+          if (col) {
+            const u = clamp(h / 0.18 * 0.5 + 0.5, 0, 1);
+            col.setXYZ(i, lerp(0.02, 0.54, u * u), lerp(0.20, 0.87, u), lerp(0.46, 0.99, u));
+          }
         }
         pos.needsUpdate = true;
+        if (col) col.needsUpdate = true;
         ctx.geo.computeVertexNormals();
         const xProbe = sourceX + (st.py + 1.1) * scale;
         const zProbe = st.px * scale;
@@ -879,7 +1383,10 @@ export function createGrade12Rig3D(sim) {
           addLabPowerSupply(vp, root, -2.23, 0, 0.55, 0.42);
           const meter=addInstrumentDisplay(vp,root,[1.98,1.88,-0.33],1.75,0.68);
           const diagram = addInstrumentDisplay(vp, root, [-0.45, 1.42, 0], 3.42, 1.80);
-          return {root,ringRig,ultrasound,radar,thermal,scanPlane,scanMat,ringRays,gantryMat,detectorMat,dish,radarBeam,irBeam,pulses,meter,diagram};
+          const scanLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
+          scanLight.position.set(0, 2.2, 1.2);
+          root.add(scanLight);
+          return {root,ringRig,ultrasound,radar,thermal,scanPlane,scanMat,ringRays,gantryMat,detectorMat,dish,radarBeam,irBeam,pulses,meter,diagram,scanLight};
         }
 
         const rotaryTable = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(1.03, 1.08, 0.12, 34)), pbrMat(vp, 'castIron'));
@@ -959,8 +1466,10 @@ export function createGrade12Rig3D(sim) {
           return rayMat;
         });
         prism.add(rotaryTable, tableCol);
-        root.add(prism, rgb);
-        return { root, prism, rayPairs, rgb, channels, texture, projection, toPrismWorld, rgbKey: '' };
+        const optLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
+        optLight.position.set(0, 2.1, 1.1);
+        root.add(prism, rgb, optLight);
+        return { root, prism, rayPairs, rgb, channels, texture, projection, toPrismWorld, rgbKey: '', optLight };
       },
       update3D(vp, ctx, st) {
         const t = Number(st.t || 0);
@@ -1131,8 +1640,10 @@ export function createGrade12Rig3D(sim) {
           });
           const eFieldArrow = vp.makeArrow3D(0xfbbf24, 0.024);
           eFieldArrow.group.visible = false;
-          root.add(tube, flL, flR, gasketL, gasketR, cathode, cathodeStem, anode, anodeStem, lanternTower, ray);
-          return { root, cathode, lantern, ray, electrons, eFieldArrow, meter };
+          const tubeLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
+          tubeLight.position.set(0, 2.0, 1.1);
+          root.add(tube, flL, flR, gasketL, gasketR, cathode, cathodeStem, anode, anodeStem, lanternTower, ray, tubeLight);
+          return { root, cathode, lantern, ray, electrons, eFieldArrow, meter, tubeLight };
         }
 
         if (code === 'FİZ.12.4.3') {
@@ -1196,7 +1707,10 @@ export function createGrade12Rig3D(sim) {
           const lampSensor = box(street, [0.24, 0.18, 0.15], -0.78, 1.27, 0.10, sensor.clone());
           vp.track(lampSensor.material);
           const meter = addInstrumentDisplay(vp, root, [1.35, 2.21, 0], 1.78, 0.87);
-          return { root, door, solar, street, doorL, doorR, obstacle, beam, cellMat, loadLight, lamp, lampSensor, lightCone, meter };
+          const sensorLight = new THREE.PointLight(0xfbbf24, 0.55, 4.5);
+          sensorLight.position.set(0, 2.1, 1.1);
+          root.add(sensorLight);
+          return { root, door, solar, street, doorL, doorR, obstacle, beam, cellMat, loadLight, lamp, lampSensor, lightCone, meter, sensorLight };
         }
 
         // FİZ.12.4.4: Machined PCB carrier and P/N semiconductor regions, copper tabs & clear glass LED dome
@@ -1208,10 +1722,13 @@ export function createGrade12Rig3D(sim) {
         pcb.castShadow = true;
         pcb.receiveShadow = true;
         addContactAO(vp, root, 0, 0.004, 0, 3.1, 2.0);
+        const screwGeo = vp.track(new THREE.CylinderGeometry(0.036, 0.036, 0.022, 10));
         [[-1.3, -0.75], [1.3, -0.75], [-1.3, 0.75], [1.3, 0.75]].forEach(([sx, sz]) => {
           const standoff = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.05, 0.05, 0.07, 12)), pbrMat(vp, 'brass'));
           standoff.position.set(sx, 0.035, sz);
-          root.add(standoff);
+          const screw = new THREE.Mesh(screwGeo, pbrMat(vp, 'steel'));
+          screw.position.set(sx, 0.17, sz);
+          root.add(standoff, screw);
         });
 
         const pBlk = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.06, 0.48, 0.92)), customMat(vp, { color: 0xef4444, roughness: 0.25, metalness: 0.35 }));
@@ -1269,14 +1786,35 @@ export function createGrade12Rig3D(sim) {
         addJumperCable(vp, root, [-2.78, 0.11, -0.46], [-1.25, 0.28, 0.65], 0.18, 0xef4444);
         addJumperCable(vp, root, [-2.62, 0.11, -0.52], [1.25, 0.28, 0.65], 0.25, 0x1e293b);
 
-        root.add(pcb, pBlk, nBlk, depletionBand, tabL, tabR, pinL, pinR, ledLens, dome);
+        const traceMat = pbrMat(vp, 'copper');
+        const traceL = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.55, 0.012, 0.06)), traceMat);
+        traceL.position.set(-0.98, 0.165, 0.65);
+        const traceR = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.55, 0.012, 0.06)), traceMat);
+        traceR.position.set(0.98, 0.165, 0.65);
+        const resBody = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.055, 0.055, 0.34, 14)), pbrMat(vp, 'ceramic'));
+        resBody.rotation.z = Math.PI / 2;
+        resBody.position.set(-0.92, 0.21, 0.65);
+        for (const [bx, bHex] of [[-1.0, 0x991b1b], [-0.92, 0x1e293b], [-0.84, 0xf59e0b]]) {
+          const band = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.058, 0.058, 0.025, 14)), customMat(vp, { color: bHex, roughness: 0.4 }));
+          band.rotation.z = Math.PI / 2;
+          band.position.set(bx, 0.21, 0.65);
+          root.add(band);
+        }
+        const reflectorCup = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.49, 0.51, 0.08, 28)), pbrMat(vp, 'steel'));
+        reflectorCup.position.set(0, 0.87, 0);
+        const meterPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.035, 0.045, 1.36, 12)), pbrMat(vp, 'darkSteel'));
+        meterPost.position.set(1.43, 0.68, 0);
+        const ledLight = new THREE.PointLight(0x10b981, 0.1, 4.0);
+        ledLight.position.set(0, 1.45, 0);
+
+        root.add(pcb, pBlk, nBlk, depletionBand, tabL, tabR, pinL, pinR, ledLens, dome, traceL, traceR, resBody, reflectorCup, meterPost, ledLight);
         const meter = addInstrumentDisplay(vp, root, [1.43, 1.72, 0], 1.55, 0.78);
         const junctionLabels = [vp.addSceneLabel('P', [-0.77, 0.6, 0.5], '#fda4af'),
           vp.addSceneLabel('N', [0.77, 0.6, 0.5], '#93c5fd')];
         const packageBody = new THREE.Mesh(vp.track(new THREE.BoxGeometry(2.23, 0.50, 0.99)), pbrMat(vp, 'darkSteel'));
         packageBody.position.set(0, 0.40, 0);
         root.add(packageBody);
-        return { root, dome, photons, photonMat, depletionBand, pBlk, nBlk, meter, junctionLabels, packageBody };
+        return { root, dome, photons, photonMat, depletionBand, pBlk, nBlk, meter, junctionLabels, packageBody, ledLight };
       },
       update3D(vp, ctx, st) {
         if (code === 'FİZ.12.4.2' && ctx?.ray) {
@@ -1356,6 +1894,10 @@ export function createGrade12Rig3D(sim) {
           ctx.dome.material.color.setHex(hex).multiplyScalar(clamp(model.currentMA / 15, 0.06, 1));
           ctx.dome.material.emissive.setHex(hex);
           ctx.dome.material.emissiveIntensity = clamp(model.currentMA / 10, 0, 1.25);
+          if (ctx.ledLight) {
+            ctx.ledLight.color.setHex(hex);
+            ctx.ledLight.intensity = lit ? clamp(model.currentMA / 8, 0.15, 1.6) : 0.04;
+          }
           if (ctx.photons && ctx.photonMat) {
             const active = lit;
             ctx.photonMat.color.setHex(hex);
@@ -1519,24 +2061,80 @@ export function createGrade12Rig3D(sim) {
             min: 0, max: 100, step: 0.1,
             onDrag: (_hit, _vp, dy, start) => clamp(Math.round((start - dy * 100 / 0.85) * 10) / 10, 0, 100)
           });
-          root.add(tokamakGrp, fissionGrp);
+          const nucLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
+          nucLight.position.set(0, 2.2, 1.2);
+          root.add(tokamakGrp, fissionGrp, nucLight);
           return { root, tokamakGrp, tokamak: plasma, fissionGrp, nucCore, cherenkovMat, rod: rodRack, neutron, gaugeNeedle: gauge.needle, fusionDisplay, fissionDisplay,
             deuterium, tritium, helium, fusionNeutron, fragments };
         }
 
-        const base = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(1.45, 1.52, 0.15, 48)), pbrMat(vp, 'darkSteel'));
-        base.position.y = 0.08;
-        root.add(base);
+        const ironMat = pbrMat(vp, 'castIron');
+        const darkMat = pbrMat(vp, 'darkSteel');
+        const steelMat = pbrMat(vp, 'steel');
+        const brassMat = pbrMat(vp, 'brass');
+        const copperMat = pbrMat(vp, 'copper');
+        const addSM = (geo, mat, x, y, z, parent = root, cast = true) => {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x, y, z);
+          m.castShadow = cast;
+          m.receiveShadow = true;
+          parent.add(m);
+          return m;
+        };
+
+        // Tiered particle-trap pedestal, brass bezel, containment glow ring & 8 hex flange bolts
+        addSM(vp.track(new THREE.CylinderGeometry(1.66, 1.78, 0.08, 48)), ironMat, 0, 0.04, 0);
+        addContactAO(vp, root, 0, 0.004, 0, 3.76, 3.76);
+        addSM(vp.track(new THREE.CylinderGeometry(1.45, 1.52, 0.14, 48)), darkMat, 0, 0.14, 0);
+        const bezel = addSM(vp.track(new THREE.TorusGeometry(1.48, 0.036, 10, 48)), brassMat, 0, 0.21, 0, root, false);
+        bezel.rotation.x = Math.PI / 2;
+        const trapGlow = addSM(
+          vp.track(new THREE.TorusGeometry(1.12, 0.025, 8, 42)),
+          customMat(vp, { color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.75, roughness: 0.2 }),
+          0, 0.22, 0, root, false
+        );
+        trapGlow.rotation.x = Math.PI / 2;
+        const boltGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.045, 6));
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          addSM(boltGeo, steelMat, Math.cos(a) * 1.56, 0.095, Math.sin(a) * 1.56, root, false);
+        }
+
+        // 4 superconducting detector pillars, benchtop power unit & dual rear readout stanchions
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2 + Math.PI / 4;
+          const px = Math.cos(a) * 1.24;
+          const pz = Math.sin(a) * 1.24;
+          addSM(vp.track(new THREE.CylinderGeometry(0.055, 0.075, 0.86, 14)), copperMat, px, 0.62, pz);
+          addSM(vp.track(new THREE.SphereGeometry(0.068, 12, 10)), brassMat, px, 1.08, pz);
+        }
+        addLabPowerSupply(vp, root, -2.55, 0, 0.58, 0.45);
+        addJumperCable(vp, root, [-2.18, 0.28, 0.68], [-1.38, 0.14, 0.24], 0.16, 0xef4444);
+        addJumperCable(vp, root, [-2.12, 0.20, 0.78], [-1.34, 0.12, 0.42], 0.18, 0x38bdf8);
+        for (const sx of [-0.66, 0.90]) {
+          addSM(vp.track(new THREE.CylinderGeometry(0.085, 0.10, 0.05, 14)), ironMat, sx, 0.025, -1.32);
+          addContactAO(vp, root, sx, 0.004, -1.32, 0.28, 0.28);
+          addSM(vp.track(new THREE.CylinderGeometry(0.030, 0.036, 2.38, 12)), steelMat, sx, 1.22, -1.32);
+          const arm = addSM(vp.track(new THREE.CylinderGeometry(0.026, 0.026, 1.22, 10)), darkMat, sx, 2.40, -0.72);
+          arm.rotation.x = Math.PI / 2;
+        }
+
         const capture = new THREE.Group();
         capture.position.y = 1.17;
         root.add(capture);
-        const gimbal = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.96, 0.026, 10, 48)), pbrMat(vp, 'steel'));
-        const second = gimbal.clone();
+        const gimbal = addSM(vp.track(new THREE.TorusGeometry(0.96, 0.028, 10, 48)), steelMat, 0, 0, 0, capture);
+        const second = addSM(vp.track(new THREE.TorusGeometry(0.96, 0.028, 10, 48)), steelMat, 0, 0, 0, capture);
         second.rotation.y = Math.PI / 2;
-        capture.add(gimbal, second);
+        const eqRing = addSM(vp.track(new THREE.TorusGeometry(0.98, 0.022, 8, 48)), brassMat, 0, 0, 0, capture, false);
+        eqRing.rotation.x = Math.PI / 2;
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          addSM(vp.track(new THREE.CylinderGeometry(0.048, 0.048, 0.07, 12)), copperMat, Math.cos(a) * 0.98, 0, Math.sin(a) * 0.98, capture, false);
+        }
         const quarks = Array.from({ length: 3 }, () => {
           const bead = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.23, 20, 16)),
             customMat(vp, { color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.38, roughness: 0.32 }));
+          bead.castShadow = true;
           capture.add(bead);
           return bead;
         });
@@ -1546,20 +2144,29 @@ export function createGrade12Rig3D(sim) {
           return { a, b, mesh };
         });
         const electron = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.34, 30, 24)), pbrMat(vp, 'glow', 0xc4b5fd));
+        electron.castShadow = true;
         capture.add(electron);
         const bosons = new THREE.Group();
         root.add(bosons);
         for (const [i, [symbol, color]] of [['γ', '#fcd34d'], ['g', '#5eead4'], ['W±', '#fda4af'], ['Z⁰', '#93c5fd'], ['H⁰', '#d8b4fe']].entries()) {
           const x = (i - 2) * 0.70;
           const y = 0.78 + 0.23 * (2 - Math.abs(i - 2));
-          const bead = new THREE.Mesh(vp.track(new THREE.IcosahedronGeometry(0.245, 1)), pbrMat(vp, 'glow', parseInt(color.slice(1), 16)));
+          const colHex = parseInt(color.slice(1), 16);
+          const bead = new THREE.Mesh(vp.track(new THREE.IcosahedronGeometry(0.245, 1)), pbrMat(vp, 'glow', colHex));
           bead.position.set(x, y, 0);
+          bead.castShadow = true;
+          const pedH = Math.max(0.20, y - 0.44);
+          addSM(vp.track(new THREE.CylinderGeometry(0.032, 0.044, pedH, 12)), brassMat, x, 0.21 + pedH * 0.5, 0, bosons);
+          addSM(vp.track(new THREE.CylinderGeometry(0.14, 0.16, 0.045, 16)), darkMat, x, 0.22, 0, bosons);
           const label = vp.addSceneLabel(symbol, [x, y + 0.43, 0], color);
           label.scale.set(0.62, 0.62, 1);
           bosons.add(bead, label);
         }
         const display = addInstrumentDisplay(vp, root, [0.12, 2.60, 0], 2.10, 0.75);
-        return { root, capture, quarks, links, electron, bosons, display };
+        const particleLight = new THREE.PointLight(0xa855f7, 0.55, 4.5);
+        particleLight.position.set(0, 2.1, 1.1);
+        root.add(particleLight);
+        return { root, capture, quarks, links, electron, bosons, display, particleLight };
       },
       update3D(vp, ctx, st) {
         if (isNuc && ctx?.tokamakGrp) {
@@ -1628,7 +2235,11 @@ export function createGrade12Rig3D(sim) {
         });
         for (const { mesh, a, b } of ctx.links) {
           mesh.visible = b < model.quarks.length;
-          if (mesh.visible) orientCylinderSegment(vp.THREE, mesh, ...ctx.quarks[a].position, ...ctx.quarks[b].position);
+          if (mesh.visible) {
+            const pa = ctx.quarks[a].position;
+            const pb = ctx.quarks[b].position;
+            orientCylinderSegment(vp.THREE, mesh, pa.x, pa.y, pa.z, pb.x, pb.y, pb.z);
+          }
         }
         ctx.display.paint(st.particle, g => {
           g.fillStyle = '#e2e8f0';

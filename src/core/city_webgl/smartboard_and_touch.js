@@ -304,6 +304,8 @@ export function createCityBoardOverlay(shellEl, { onActiveChange } = {}) {
     isActive: () => active,
     setActive,
     toggle: () => setActive(!active),
+    getCanvas: () => canvas,
+    hasStrokes: () => strokes.length > 0,
     clear: () => { strokes = []; laserTrail = []; redraw(); },
     resize,
     dispose: () => {
@@ -318,119 +320,3 @@ export function createCityBoardOverlay(shellEl, { onActiveChange } = {}) {
   };
 }
 
-/**
- * Analog Touch Joystick for Tablet / Mobile / Smartboard Walk Mode.
- * Drives walkState.joyX (-1..1), walkState.joyY (-1..1), walkState.sprint, and Q/E altitude.
- */
-export function createTouchJoystick(shellEl, walkState) {
-  if (!shellEl || !walkState) return null;
-
-  const wrap = document.createElement('div');
-  wrap.id = 'cityTouchJoystick';
-  wrap.className = 'city-touch-joystick';
-  wrap.setAttribute('aria-hidden', 'true');
-  wrap.setAttribute('inert', '');
-  wrap.innerHTML = `
-    <div class="ctj-base" role="application" aria-label="Dokunmatik yürüyüş çubuğu">
-      <div class="ctj-ring" aria-hidden="true"></div>
-      <div class="ctj-knob" aria-hidden="true"></div>
-    </div>
-    <div class="ctj-side">
-      <button type="button" class="ctj-btn" data-joy-key="KeyE" title="Yüksel">+</button>
-      <button type="button" class="ctj-btn" data-joy-key="KeyQ" title="Alçal">−</button>
-      <button type="button" class="ctj-btn ctj-sprint" data-joy-sprint="1" aria-pressed="false" title="Hızlı yürüyüş">Hızlı</button>
-    </div>
-  `;
-  shellEl.appendChild(wrap);
-
-  const base = wrap.querySelector('.ctj-base');
-  const knob = wrap.querySelector('.ctj-knob');
-  const sprintBtn = wrap.querySelector('[data-joy-sprint]');
-  let pointerId = null;
-  let maxRadius = 38;
-
-  function setKnob(nx, ny) {
-    walkState.joyX = nx;
-    walkState.joyY = -ny; // up on screen = forward (+1)
-    if (knob) {
-      knob.style.transform = `translate3d(${(nx * maxRadius).toFixed(1)}px, ${(ny * maxRadius).toFixed(1)}px, 0)`;
-    }
-  }
-
-  function updateFromEvent(ev) {
-    const rect = base.getBoundingClientRect();
-    const cx = rect.left + rect.width * 0.5;
-    const cy = rect.top + rect.height * 0.5;
-    maxRadius = Math.max(28, rect.width * 0.36);
-    let dx = (ev.clientX - cx) / maxRadius;
-    let dy = (ev.clientY - cy) / maxRadius;
-    const mag = Math.hypot(dx, dy);
-    if (mag > 1) {
-      dx /= mag;
-      dy /= mag;
-    }
-    setKnob(mag < 0.08 ? 0 : dx, mag < 0.08 ? 0 : dy);
-  }
-
-  function onDown(ev) {
-    ev.preventDefault();
-    ev.stopPropagation();
-    pointerId = ev.pointerId;
-    base.setPointerCapture?.(ev.pointerId);
-    base.classList.add('dragging');
-    updateFromEvent(ev);
-  }
-  function onMove(ev) {
-    if (ev.pointerId !== pointerId) return;
-    ev.preventDefault();
-    updateFromEvent(ev);
-  }
-  function onUp(ev) {
-    if (ev.pointerId !== pointerId) return;
-    pointerId = null;
-    base.classList.remove('dragging');
-    setKnob(0, 0);
-  }
-
-  base.addEventListener('pointerdown', onDown);
-  base.addEventListener('pointermove', onMove);
-  base.addEventListener('pointerup', onUp, { passive: true });
-  base.addEventListener('pointercancel', onUp, { passive: true });
-
-  wrap.querySelectorAll('[data-joy-key]').forEach((btn) => {
-    const code = btn.dataset.joyKey;
-    const down = (ev) => { ev.preventDefault(); walkState.virtualKeys.add(code); };
-    const up = () => walkState.virtualKeys.delete(code);
-    btn.addEventListener('pointerdown', down);
-    btn.addEventListener('pointerup', up, { passive: true });
-    btn.addEventListener('pointerleave', up, { passive: true });
-    btn.addEventListener('pointercancel', up, { passive: true });
-  });
-
-  sprintBtn?.addEventListener('click', () => {
-    walkState.sprint = !walkState.sprint;
-    sprintBtn.classList.toggle('active', walkState.sprint);
-    sprintBtn.setAttribute('aria-pressed', String(walkState.sprint));
-  });
-
-  return {
-    setVisible(visible) {
-      const show = Boolean(visible);
-      wrap.classList.toggle('open', show);
-      wrap.setAttribute('aria-hidden', String(!show));
-      wrap.toggleAttribute('inert', !show);
-      if (!show) {
-        pointerId = null;
-        base.classList.remove('dragging');
-        setKnob(0, 0);
-      }
-    },
-    dispose() {
-      base.removeEventListener('pointerdown', onDown);
-      base.removeEventListener('pointermove', onMove);
-      base.removeEventListener('pointerup', onUp);
-      base.removeEventListener('pointercancel', onUp);
-      wrap.remove();
-    }
-  };
-}

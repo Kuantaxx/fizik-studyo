@@ -150,7 +150,7 @@ near(falling.vy,0.981);
 near(falling.ay,9.81);
 const ramp={x:100,y:478,width:320,angle:30,mu:0.2};
 const slope=Math.tan(Math.PI/6);
-const onRamp=()=>block(1,180,478-240*slope-20*(1+slope));
+const onRamp=()=>block(1,180,478-240*slope-20/Math.cos(Math.PI/6));
 const descending=onRamp();
 stepMechanics({...bench,blocks:[descending],ramps:[ramp]},900,520,0.1);
 near(Math.hypot(descending.ax,descending.ay),9.81*(0.5-0.2*Math.cos(Math.PI/6)));

@@ -3,7 +3,7 @@
  * TYMM: FİZ.9.1.1, FİZ.9.4.1, FİZ.9.4.6
  */
 import { CONST, clamp, lerp, fmt, sci, liquidHeating } from '../../core/math.js';
-import { PALETTE, drawRichText } from '../../core/canvas2d.js';
+import { PALETTE, drawRichText, drawRichCtxText } from '../../core/canvas2d.js';
 import { addBench, addInstrumentDisplay, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
 
 const THUNDER_SCENE_UNITS_PER_KM = 1.65;
@@ -42,7 +42,7 @@ function drawMissionBadge911(ctx, x, y, w, text, passed, isDark) {
   ctx.font = '700 11.5px "Outfit", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y + 0.5);
+  drawRichCtxText(ctx, text, x, y + 0.5, Math.max(24, w - 12));
   ctx.restore();
 }
 
@@ -561,7 +561,7 @@ export const GRADE9_HEAT_SCIENCE = [
           goalMet,
           lab.isDark
         );
-        lab.queueLabel(`Işık (d=${fmt(panelDist, 1)} m, 1/d²=${fmt(1 / (panelDist * panelDist), 2)})`, sunX + 0.5, sunY + 0.95, { color: '#b45309', plain: !lab.isDark });
+        lab.queueLabel(`Işık (d=${fmt(panelDist, 1)} m, 1/d²=${fmt(1 / (panelDist * panelDist), 2)})`, sunX + 0.5, sunY + 0.95, { color: '#b45309' });
         lab.queueLabel('Fotovoltaik panel', panX, -0.52, { color: PALETTE.blue });
         lab.queueLabel('Motor ve pervane', 3.45, -1.65, { color: PALETTE.emerald });
       } else if (sIdx === 1) {
@@ -910,12 +910,12 @@ export const GRADE9_HEAT_SCIENCE = [
     probe: {
       question: 'Başlangıç sıcaklıkları 20 °C olan 1 kg su ile 2 kg suya özdeş ısıtıcılarla eşit miktarda ısı veriliyor. Son durum için hangisi doğrudur?',
       options: [
-        'İkisinin de son sıcaklığı eşit olur',
         '1 kg suyun sıcaklık artışı 2 kg suyun 2 katı olur',
         '2 kg suyun sıcaklık artışı 1 kg suyun 2 katı olur',
-        'İç enerjileri değişmez'
+        'İç enerjileri değişmez',
+        'İkisinin de son sıcaklığı eşit olur'
       ],
-      correct: 1,
+      correct: 0,
       explanation: 'Eşit miktarda ısı aktarıldığında aynı öz ısıya sahip maddelerden kütlesi yarıya düşenin sıcaklık artışı 2 katına çıkar.'
     },
     init(state) {
@@ -1103,6 +1103,29 @@ export const GRADE9_HEAT_SCIENCE = [
       const stopped = heatKJ < state.qKJ;
       lab.queueLabel(stopped ? `Sıvı sınırı · ${fmt(heatKJ, 1)} kJ / kap` : `${fmt(heatKJ, 1)} kJ / kap`,
         0, -3.92, { color: PALETTE.amber });
+
+      lab.registerScrubHandle(
+        'heat_qkj',
+        -3.75,
+        -2.78,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : state.qKJ;
+          state.qKJ = clamp(Math.round((base + dxPx * 0.9) / 5) * 5, 0, 200);
+          state.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'x', hint: '⇄ Isı Q (kJ)', getValue: () => state.qKJ }
+      );
+      lab.registerScrubHandle(
+        'heat_mass_b',
+        2.85,
+        -0.8,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : state.mB;
+          state.mB = clamp(Math.round((base - dyPx / 45) * 2) / 2, 0.5, 3.0);
+          state.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.blue, axis: 'y', hint: '↕ Kütle m_B', getValue: () => state.mB }
+      );
     },
     measure(state) {
       const { heatKJ, limitKJ, tA, tB } = liquidHeating(state);
@@ -1441,7 +1464,32 @@ export const GRADE9_HEAT_SCIENCE = [
       lab.queueLabel(`Sıcak: ${state.tHot} °C`, -5.0, 0, { color: PALETTE.red });
       lab.queueLabel(`Soğuk: ${state.tCold} °C`, 5.0, 0, { color: PALETTE.blue });
       lab.queueLabel(`Kalınlık: ${state.thickCm} cm`, 0, -halfH - 1.5, { color: c.text });
-      lab.queueLabel(P === 0 ? 'Net akış yok' : `${fmt(P, 1)} W →`, 0, halfH + 1.35, { color: PALETTE.amber });
+      lab.queueLabel(P === 0 ? 'Net akış yok' : `${fmt(P, 1)} W →`, 0, halfH + (lab.width < 520 ? 2.15 : 1.35), { color: PALETTE.amber });
+
+      const thermBot = -halfH * 0.72;
+      const thermH = halfH * 1.44;
+      lab.registerHandle(
+        'wall_thick',
+        halfW,
+        0,
+        (wx) => {
+          const widthW = clamp(Math.abs(wx) * 2, 1.4, 5.4);
+          state.thickCm = clamp(Math.round((2 + ((widthW - 1.4) / 4.0) * 38) / 2) * 2, 2, 40);
+          state.syncUI?.();
+        },
+        { radius: 17, color: PALETTE.amber, hint: 'Kalınlık Δx' }
+      );
+      lab.registerHandle(
+        'hot_temp',
+        -6.7,
+        thermBot + ((state.tHot + 25) / 135) * thermH,
+        (_wx, wy) => {
+          const frac = (wy - thermBot) / Math.max(0.1, thermH);
+          state.tHot = clamp(Math.round(-25 + frac * 135), 20, 100);
+          state.syncUI?.();
+        },
+        { radius: 16, color: PALETTE.red, hint: 'Sıcak yüzey' }
+      );
     },
     setup3D(vp) {
       const THREE = vp.THREE;
@@ -1537,6 +1585,9 @@ export const GRADE9_HEAT_SCIENCE = [
       const cold = module(coldColor, false);
       const fluxArrows = Array.from({ length: 4 }, () => vp.makeArrow3D(0xf59e0b, 0.034));
       const display = addInstrumentDisplay(vp, root, [0, 3.54, -0.65], 3.33, 1.12);
+      const _simPtLight = new THREE.PointLight(0xfb923c, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      group.add(_simPtLight);
       return { sample, faceMat, heatColor, coldColor, hot, cold, fluxArrows, textures, display, material: null };
     },
     update3D(vp, ctx, state) {
@@ -1589,7 +1640,7 @@ export const GRADE9_HEAT_SCIENCE = [
         g.fillText(temperatures, 256, 94);
         g.fillStyle = '#a8dbed';
         g.font = '500 29px system-ui';
-        g.fillText(values, 256, 145);
+        drawRichCtxText(g, values, 256, 145);
       });
     },
     render3D(vp, ctx, state) {

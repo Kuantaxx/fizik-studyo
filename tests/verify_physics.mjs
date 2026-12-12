@@ -603,11 +603,23 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
 {
   const byCode = new Map(ALL_SIMS.map(sim => [sim.code, sim]));
   assert.equal(byCode.size, ALL_SIMS.length);
-  assert.equal(ALL_SIMS.length, 131);
+  assert.equal(ALL_SIMS.length, 174);
   const primarySims = ALL_SIMS.filter(sim => !sim.supplementary);
   const supplementarySims = ALL_SIMS.filter(sim => sim.supplementary);
   assert.equal(primarySims.length, 110);
-  assert.equal(supplementarySims.length, 21);
+  assert.equal(supplementarySims.length, 64);
+  assert.equal(supplementarySims.filter(sim => sim.code.endsWith('-zengin')).length, 29);
+  const supportSims = supplementarySims.filter(sim => sim.supportOnly);
+  assert.equal(supportSims.length, 14);
+  for (const sim of supportSims) {
+    assert.equal(sim.support, true, `${sim.code} must set support: true`);
+    assert.equal(sim.supplementary, true, `${sim.code} must set supplementary: true`);
+    assert.ok(sim.code.endsWith('-destek'), `${sim.code} must end with -destek`);
+    assert.ok(typeof sim.supportRef === 'string' && sim.supportRef.length > 0, `${sim.code} must define supportRef`);
+    assert.ok(!sim.enrichment && !sim.enrichmentOnly, `${sim.code} must stay distinct from enrichment`);
+  }
+  assert.deepEqual([9, 10, 11, 12].map(grade => ALL_SIMS.filter(sim => sim.grade === grade).length),
+    [40, 40, 54, 40]);
 
   const standaloneOutcomeCodes = ['FİZ.10.1.3', 'FİZ.11.1.7', 'FİZ.11.3.3', 'FİZ.11.3.10', 'FİZ.12.2.2'];
   for (const code of standaloneOutcomeCodes) {
@@ -626,7 +638,7 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
   assert.match(byCode.get('FİZ.11.1.1').title, /Serbest Düşme/);
   assert.match(byCode.get('FİZ.11.1.2').title, /Yer Çekimi İvmesi/);
   assert.match(byCode.get('FİZ.11.1.3').title, /İki Boyutta Sabit İvmeli Hareket/);
-  assert.equal(byCode.get('FİZ.11.1.3-eğik').outcomeCode, 'FİZ.11.1.3');
+  assert.equal(byCode.get('FİZ.11.1.3-egik').outcomeCode, 'FİZ.11.1.3');
   assert.match(byCode.get('FİZ.11.1.8').title, /Limit Hız/);
   assert.match(byCode.get('FİZ.11.1.9').title, /Çembersel Hareket/);
   assert.match(byCode.get('FİZ.11.1.10').title, /Viraj/);
@@ -770,15 +782,15 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
     assert.equal(byCode.has(removed), false);
   }
   assert.equal(byCode.get('FİZ.10.3.4-lamba')?.supplementary, true);
-  for (const code of ['FİZ.11.1.1', 'FİZ.11.1.1-vakum', 'FİZ.11.1.2', 'FİZ.11.1.2-düşey',
-    'FİZ.11.1.3', 'FİZ.11.1.3-eğik', 'FİZ.11.1.8']) {
+  for (const code of ['FİZ.11.1.1', 'FİZ.11.1.1-vakum', 'FİZ.11.1.2', 'FİZ.11.1.2-dusey',
+    'FİZ.11.1.3', 'FİZ.11.1.3-egik', 'FİZ.11.1.8']) {
     const sim = byCode.get(code);
     assert.equal(sim.grade, 11);
     assert.ok(curriculumCode(sim).startsWith('FİZ.11.1.'));
   }
   assert.ok(byCode.get('FİZ.9.2.4').skill.startsWith('FBAB'));
 
-  const questions = generateYksQuestionsForSim({
+  const timeModel = {
     code: 'TIME-TEST',
     title: 'Hareket modeli',
     controls: [{ id: 'a', label: 'İvme', min: 0, max: 8, step: 2, default: 4, unit: 'm/s²' }],
@@ -787,11 +799,21 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
     measure(state) {
       return { metrics: [{ label: 'Hız', value: state.v.toExponential(3), unit: 'm/s' }] };
     }
-  });
-  assert.equal(questions.length, 1);
-  assert.equal(questions[0].options[questions[0].correct], 'Artar');
-  assert.match(questions[0].question, /1 s sonra/);
-  assert.match(questions[0].explain, /2,000e-7.*6,000e-7/);
+  };
+  const directions = new Set();
+  for (const attempt of [0, 1]) {
+    const questions = generateYksQuestionsForSim(timeModel, {}, attempt);
+    assert.equal(questions.length, 1);
+    const [question] = questions;
+    const inputs = question.question.match(/(2|6) m\/s² yerine (2|6) m\/s²/);
+    assert.ok(inputs && inputs[1] !== inputs[2]);
+    const increasing = inputs[1] === '2';
+    directions.add(increasing);
+    assert.equal(question.options[question.correct], increasing ? 'Artar' : 'Azalır');
+    assert.match(question.question, /1 s sonra/);
+    assert.match(question.explain, increasing ? /2,000e-7.*6,000e-7/ : /6,000e-7.*2,000e-7/);
+  }
+  assert.equal(directions.size, 2);
 
   console.log('✓ Curriculum bindings, corrected models and 3D measurement consistency passed.');
 }

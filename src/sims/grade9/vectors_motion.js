@@ -4,6 +4,7 @@
  */
 import { CONST, clamp, deg2rad, rad2deg, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { addContactAO, pbrMat } from '../../core/rigs3d_helpers.js';
 
 const FORCE_CART_LIMIT = 7.2;
 const BUMPER_RESTITUTION = 0.45;
@@ -151,32 +152,164 @@ export const GRADE9_VECTORS_MOTION = [
       lab.setView(...state.vectorFrame);
       const ctx = lab.ctx;
       const c = lab.colors;
-      // Subtle polar range rings (2 N intervals) centered at origin for spatial vector scale intuition
+      const isDark = lab.isDark;
       const pO = lab.toScreen(0, 0);
+      const pA = lab.toScreen(ax, ay);
+      const pB = lab.toScreen(bx, by);
+      const pR = lab.toScreen(rx, ry);
+      const tableR = 10 * lab.scale;
+      const bezelW = clamp(lab.scale * 0.48, 8, 16);
+
+      // Precision circular Force Table / engraved laboratory protractor deck centered at origin
       ctx.save();
-      for (let rN = 2; rN <= 10; rN += 2) {
+      const ambientR = tableR + bezelW + 22;
+      const ambGrad = ctx.createRadialGradient(pO.x, pO.y, tableR * 0.2, pO.x, pO.y, ambientR);
+      ambGrad.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.08)' : 'rgba(14, 165, 233, 0.06)');
+      ambGrad.addColorStop(0.72, isDark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(15, 23, 42, 0.05)');
+      ambGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = ambGrad;
+      ctx.beginPath();
+      ctx.arc(pO.x, pO.y, ambientR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brushed metallic outer protractor bezel with soft elevation shadow
+      ctx.save();
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.55)' : 'rgba(15, 23, 42, 0.18)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 5;
+      const rimGrad = ctx.createLinearGradient(pO.x - tableR, pO.y - tableR, pO.x + tableR, pO.y + tableR);
+      if (isDark) {
+        rimGrad.addColorStop(0, '#64748b');
+        rimGrad.addColorStop(0.28, '#334155');
+        rimGrad.addColorStop(0.65, '#1e293b');
+        rimGrad.addColorStop(1, '#475569');
+      } else {
+        rimGrad.addColorStop(0, '#f8fafc');
+        rimGrad.addColorStop(0.32, '#cbd5e1');
+        rimGrad.addColorStop(0.7, '#94a3b8');
+        rimGrad.addColorStop(1, '#e2e8f0');
+      }
+      ctx.fillStyle = rimGrad;
+      ctx.beginPath();
+      ctx.arc(pO.x, pO.y, tableR + bezelW, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Thin outer rim bevel edge
+      ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.24)' : 'rgba(51, 65, 85, 0.30)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.arc(pO.x, pO.y, tableR + bezelW, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Recessed matte glass force-table deck surface
+      const deckGrad = ctx.createRadialGradient(pO.x - tableR * 0.28, pO.y - tableR * 0.28, 6, pO.x, pO.y, tableR);
+      if (isDark) {
+        deckGrad.addColorStop(0, 'rgba(30, 41, 59, 0.72)');
+        deckGrad.addColorStop(0.65, 'rgba(15, 23, 42, 0.76)');
+        deckGrad.addColorStop(1, 'rgba(2, 6, 23, 0.86)');
+      } else {
+        deckGrad.addColorStop(0, 'rgba(255, 255, 255, 0.90)');
+        deckGrad.addColorStop(0.68, 'rgba(241, 245, 249, 0.86)');
+        deckGrad.addColorStop(1, 'rgba(226, 232, 240, 0.90)');
+      }
+      ctx.fillStyle = deckGrad;
+      ctx.beginPath();
+      ctx.arc(pO.x, pO.y, tableR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(71, 85, 105, 0.30)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Engraved diagonal specular sheen streak across upper-left quadrant of glass deck
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pO.x, pO.y, tableR - 1, 0, Math.PI * 2);
+      ctx.clip();
+      const sheenGrad = ctx.createLinearGradient(pO.x - tableR, pO.y - tableR, pO.x + tableR * 0.3, pO.y + tableR * 0.3);
+      sheenGrad.addColorStop(0, isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.55)');
+      sheenGrad.addColorStop(0.42, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheenGrad;
+      ctx.fillRect(pO.x - tableR, pO.y - tableR, tableR * 2, tableR * 2);
+
+      // Subtle 30° radial compass guide spokes inside deck
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(71, 85, 105, 0.08)';
+      ctx.lineWidth = 1;
+      for (let deg = 0; deg < 180; deg += 30) {
+        if (deg % 90 === 0) continue;
+        const r = deg2rad(deg);
+        ctx.beginPath();
+        ctx.moveTo(pO.x - Math.cos(r) * tableR, pO.y + Math.sin(r) * tableR);
+        ctx.lineTo(pO.x + Math.cos(r) * tableR, pO.y - Math.sin(r) * tableR);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Engraved degree graduations around the brushed metallic bezel (5° minor, 15° mid, 45° major)
+      for (let deg = 0; deg < 360; deg += 5) {
+        const rad = deg2rad(deg);
+        const cs = Math.cos(rad);
+        const sn = -Math.sin(rad);
+        const isMaj = deg % 45 === 0;
+        const isMid = deg % 15 === 0;
+        const tLen = isMaj ? bezelW * 0.72 : isMid ? bezelW * 0.48 : bezelW * 0.28;
+        ctx.strokeStyle = isMaj
+          ? (isDark ? 'rgba(251, 191, 36, 0.78)' : 'rgba(146, 64, 14, 0.72)')
+          : isMid
+            ? (isDark ? 'rgba(226, 232, 240, 0.48)' : 'rgba(30, 41, 59, 0.46)')
+            : (isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(51, 65, 85, 0.24)');
+        ctx.lineWidth = isMaj ? 1.5 : isMid ? 1.0 : 0.7;
+        ctx.beginPath();
+        ctx.moveTo(pO.x + cs * (tableR + 0.8), pO.y + sn * (tableR + 0.8));
+        ctx.lineTo(pO.x + cs * (tableR + 0.8 + tLen), pO.y + sn * (tableR + 0.8 + tLen));
+        ctx.stroke();
+      }
+
+      // Outer subtle degree badges at 45° intervals when scale gives comfortable spacing
+      if (tableR >= 110) {
+        ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isDark ? 'rgba(203, 213, 225, 0.62)' : 'rgba(51, 65, 85, 0.62)';
+        for (const deg of [45, 135, 225, 315]) {
+          const rad = deg2rad(deg);
+          const lblR = tableR + bezelW + 13;
+          ctx.fillText(`${deg}°`, pO.x + Math.cos(rad) * lblR, pO.y - Math.sin(rad) * lblR);
+        }
+      }
+
+      // Polar range rings (2 N intervals) with soft alternating emphasis and diagonal numeric ticks
+      for (let rN = 2; rN <= 8; rN += 2) {
         const rPx = rN * lab.scale;
-        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(71, 85, 105, 0.12)';
-        ctx.lineWidth = rN === 10 ? 1.4 : 1;
-        ctx.setLineDash(rN === 10 ? [] : [4, 5]);
+        ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(71, 85, 105, 0.16)';
+        ctx.lineWidth = rN === 6 ? 1.15 : 0.9;
+        ctx.setLineDash([4, 5]);
         ctx.beginPath();
         ctx.arc(pO.x, pO.y, rPx, 0, Math.PI * 2);
         ctx.stroke();
+        if (lab.scale >= 14 && (rN === 4 || rN === 8)) {
+          ctx.save();
+          ctx.setLineDash([]);
+          ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
+          ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.52)' : 'rgba(71, 85, 105, 0.52)';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`${rN}N`, pO.x + rPx * 0.707 + 2, pO.y + rPx * 0.707 + 1);
+          ctx.restore();
+        }
       }
       ctx.setLineDash([]);
       ctx.restore();
 
       lab.drawAxes('x (N)', 'y (N)');
 
-      // Translucent shaded parallelogram with subtle gradient and crisp dashed construction trails
+      // Translucent shaded parallelogram with multi-stop diagonal emerald gradient & rim edge
       if (mode === 'all' || mode === 'para') {
-        const pA = lab.toScreen(ax, ay);
-        const pR = lab.toScreen(rx, ry);
-        const pB = lab.toScreen(bx, by);
         ctx.save();
         const pGrad = ctx.createLinearGradient(pO.x, pO.y, pR.x, pR.y);
-        pGrad.addColorStop(0, lab.isDark ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.06)');
-        pGrad.addColorStop(1, lab.isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.16)');
+        pGrad.addColorStop(0, isDark ? 'rgba(16, 185, 129, 0.07)' : 'rgba(16, 185, 129, 0.06)');
+        pGrad.addColorStop(0.55, isDark ? 'rgba(52, 211, 153, 0.16)' : 'rgba(16, 185, 129, 0.13)');
+        pGrad.addColorStop(1, isDark ? 'rgba(16, 185, 129, 0.28)' : 'rgba(5, 150, 105, 0.22)');
         ctx.fillStyle = pGrad;
         ctx.beginPath();
         ctx.moveTo(pO.x, pO.y);
@@ -185,29 +318,109 @@ export const GRADE9_VECTORS_MOTION = [
         ctx.lineTo(pB.x, pB.y);
         ctx.closePath();
         ctx.fill();
+
+        // Crisp subtle inner edge highlight on opposite faces
+        ctx.strokeStyle = isDark ? 'rgba(110, 231, 183, 0.24)' : 'rgba(5, 150, 105, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Right-angle square marker when A and B are perpendicular
+        const magProd = state.magA * state.magB;
+        if (magProd > 0.2 && Math.abs((ax * bx + ay * by) / magProd) < 0.025) {
+          const sq = 0.85;
+          const uax = ax / state.magA, uay = ay / state.magA;
+          const ubx = bx / state.magB, uby = by / state.magB;
+          const s1 = lab.toScreen(uax * sq, uay * sq);
+          const s2 = lab.toScreen((uax + ubx) * sq, (uay + uby) * sq);
+          const s3 = lab.toScreen(ubx * sq, uby * sq);
+          ctx.strokeStyle = isDark ? 'rgba(251, 191, 36, 0.85)' : 'rgba(180, 83, 9, 0.82)';
+          ctx.fillStyle = isDark ? 'rgba(251, 191, 36, 0.14)' : 'rgba(245, 158, 11, 0.14)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(pO.x, pO.y);
+          ctx.lineTo(s1.x, s1.y);
+          ctx.lineTo(s2.x, s2.y);
+          ctx.lineTo(s3.x, s3.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(s1.x, s1.y);
+          ctx.lineTo(s2.x, s2.y);
+          ctx.lineTo(s3.x, s3.y);
+          ctx.stroke();
+        }
         ctx.restore();
 
-        drawDashedLine(lab, ax, ay, rx, ry, PALETTE.blue, [6, 4], 1.8, 0.78);
-        drawDashedLine(lab, bx, by, rx, ry, PALETTE.red, [6, 4], 1.8, 0.78);
+        drawDashedLine(lab, ax, ay, rx, ry, PALETTE.blue, [6, 4], 1.8, 0.8);
+        drawDashedLine(lab, bx, by, rx, ry, PALETTE.red, [6, 4], 1.8, 0.8);
       }
 
-      // Tip-to-tail shifted B' vector with subtle ghost trail at origin
+      // Tip-to-tail shifted B vector with soft triangle fill and ghost trail at origin
       if (mode === 'tip') {
+        ctx.save();
+        const tGrad = ctx.createLinearGradient(pO.x, pO.y, pR.x, pR.y);
+        tGrad.addColorStop(0, isDark ? 'rgba(59, 130, 246, 0.08)' : 'rgba(37, 99, 235, 0.06)');
+        tGrad.addColorStop(1, isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(5, 150, 105, 0.16)');
+        ctx.fillStyle = tGrad;
+        ctx.beginPath();
+        ctx.moveTo(pO.x, pO.y);
+        ctx.lineTo(pA.x, pA.y);
+        ctx.lineTo(pR.x, pR.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
         drawDashedLine(lab, 0, 0, bx, by, PALETTE.blue, [4, 5], 1.5, 0.45);
         lab.drawVector(ax, ay, bx, by, { color: PALETTE.blue, label: 'B', width: 2.9 });
       }
 
-      // Orthogonal component projections
+      // Orthogonal component projections with axis foot nodes and right-angle ticks
       if (mode === 'all' || mode === 'comp') {
+        const pRx = lab.toScreen(rx, 0);
+        const pRy = lab.toScreen(0, ry);
+        ctx.save();
+        if (Math.abs(rx) > 0.25 && Math.abs(ry) > 0.25) {
+          ctx.fillStyle = isDark ? 'rgba(245, 158, 11, 0.06)' : 'rgba(217, 119, 6, 0.05)';
+          ctx.fillRect(Math.min(pO.x, pR.x), Math.min(pO.y, pR.y), Math.abs(pR.x - pO.x), Math.abs(pR.y - pO.y));
+        }
+        for (const pt of [pRx, pRy]) {
+          ctx.fillStyle = PALETTE.amber;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
         drawDashedLine(lab, rx, 0, rx, ry, PALETTE.amber, [5, 4], 1.6, 0.8);
         drawDashedLine(lab, 0, ry, rx, ry, PALETTE.amber, [5, 4], 1.6, 0.8);
         if (Math.abs(rx) > 0.25) {
-          lab.drawVector(0, 0, rx, 0, { color: PALETTE.amber, label: 'R_x', width: 2.4 });
+          lab.drawVector(0, 0, rx, 0, { color: PALETTE.amber, label: 'Rₓ', width: 2.4 });
         }
         if (Math.abs(ry) > 0.25) {
           lab.drawVector(0, 0, 0, ry, { color: PALETTE.amber, label: 'R_y', width: 2.4 });
         }
       }
+
+      // Translucent shaded angular sectors behind angle arcs
+      ctx.save();
+      if (state.angA > 4 && state.angA < 356) {
+        ctx.fillStyle = isDark ? 'rgba(239, 68, 68, 0.14)' : 'rgba(220, 38, 38, 0.10)';
+        ctx.beginPath();
+        ctx.moveTo(pO.x, pO.y);
+        ctx.arc(pO.x, pO.y, 1.35 * lab.scale, 0, -radA, true);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (rMag > 0.5) {
+        const normR = radR < 0 ? radR + Math.PI * 2 : radR;
+        if (normR > 0.08 && normR < Math.PI * 2 - 0.08) {
+          ctx.fillStyle = isDark ? 'rgba(16, 185, 129, 0.11)' : 'rgba(5, 150, 105, 0.08)';
+          ctx.beginPath();
+          ctx.moveTo(pO.x, pO.y);
+          ctx.arc(pO.x, pO.y, 2.05 * lab.scale, 0, -normR, true);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.restore();
 
       // Angle arcs
       if (state.angA > 4 && state.angA < 356) {
@@ -220,34 +433,92 @@ export const GRADE9_VECTORS_MOTION = [
         }
       }
 
-      // Primary vectors
-      lab.drawVector(0, 0, ax, ay, { color: PALETTE.red, label: 'A', width: 3.2 });
+      // Soft luminous under-glow trails beneath primary vectors for studio depth
+      const drawGlowShaft = (p1, p2, rgba, width) => {
+        ctx.save();
+        ctx.strokeStyle = rgba;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawGlowShaft(pO, pA, isDark ? 'rgba(248, 113, 113, 0.24)' : 'rgba(239, 68, 68, 0.16)', 9);
       if (mode !== 'tip') {
-        lab.drawVector(0, 0, bx, by, { color: PALETTE.blue, label: 'B', width: 3.2 });
+        drawGlowShaft(pO, pB, isDark ? 'rgba(96, 165, 250, 0.24)' : 'rgba(59, 130, 246, 0.16)', 9);
+      } else {
+        drawGlowShaft(pA, pR, isDark ? 'rgba(96, 165, 250, 0.22)' : 'rgba(59, 130, 246, 0.14)', 8);
       }
       if (rMag > 0.08) {
-        lab.drawVector(0, 0, rx, ry, { color: PALETTE.emerald, label: 'R', width: 3.8 });
+        drawGlowShaft(pO, pR, isDark ? 'rgba(52, 211, 153, 0.30)' : 'rgba(16, 185, 129, 0.20)', 11);
+      }
+
+      // Primary vectors
+      lab.drawVector(0, 0, ax, ay, { color: PALETTE.red, label: 'A', width: 3.3 });
+      if (mode !== 'tip') {
+        lab.drawVector(0, 0, bx, by, { color: PALETTE.blue, label: 'B', width: 3.3 });
+      }
+      if (rMag > 0.08) {
+        lab.drawVector(0, 0, rx, ry, { color: PALETTE.emerald, label: 'R', width: 3.9 });
       }
 
       if (rMag < 1e-9) lab.queueLabel('Bileşke sıfır · Yön tanımsız', 0, -1.15, { color: PALETTE.emerald });
 
-      // Machined brass origin anchor pin
+      // Subtle glowing halo collars behind draggable vector tip knobs
+      const bHandleX = mode === 'tip' ? rx : bx;
+      const bHandleY = mode === 'tip' ? ry : by;
+      for (const [hx, hy, colIn, colOut] of [
+        [ax, ay, 'rgba(239, 68, 68, 0.34)', 'rgba(239, 68, 68, 0)'],
+        [bHandleX, bHandleY, 'rgba(59, 130, 246, 0.34)', 'rgba(59, 130, 246, 0)']
+      ]) {
+        const hp = lab.toScreen(hx, hy);
+        ctx.save();
+        const hg = ctx.createRadialGradient(hp.x, hp.y, 4, hp.x, hp.y, 17);
+        hg.addColorStop(0, colIn);
+        hg.addColorStop(1, colOut);
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.arc(hp.x, hp.y, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Machined concentric stainless-collar & brass hex-nut origin anchor ring
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+      ctx.shadowBlur = 7;
+      ctx.shadowOffsetY = 2;
+      const collarGrad = ctx.createRadialGradient(pO.x - 3, pO.y - 3, 2, pO.x, pO.y, 11.5);
+      collarGrad.addColorStop(0, '#f1f5f9');
+      collarGrad.addColorStop(0.55, '#64748b');
+      collarGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = collarGrad;
       ctx.beginPath();
-      ctx.arc(pO.x + 1.5, pO.y + 2, 6.5, 0, Math.PI * 2);
+      ctx.arc(pO.x, pO.y, 10.5, 0, Math.PI * 2);
       ctx.fill();
-      const pinGrad = ctx.createRadialGradient(pO.x - 2, pO.y - 2, 1, pO.x, pO.y, 6.5);
-      pinGrad.addColorStop(0, '#fef08a');
-      pinGrad.addColorStop(0.55, '#d97706');
+      ctx.restore();
+
+      ctx.save();
+      const pinGrad = ctx.createRadialGradient(pO.x - 2.2, pO.y - 2.2, 0.8, pO.x, pO.y, 6.8);
+      pinGrad.addColorStop(0, '#fef9c3');
+      pinGrad.addColorStop(0.45, '#f59e0b');
+      pinGrad.addColorStop(0.85, '#b45309');
       pinGrad.addColorStop(1, '#78350f');
       ctx.fillStyle = pinGrad;
       ctx.beginPath();
-      ctx.arc(pO.x, pO.y, 6, 0, Math.PI * 2);
+      ctx.arc(pO.x, pO.y, 6.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = c.metalDark;
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
+
+      // Tiny inner specular highlight glint
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.beginPath();
+      ctx.arc(pO.x - 2, pO.y - 2, 1.6, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
       // Draggable tip handles for A and B
@@ -260,8 +531,6 @@ export const GRADE9_VECTORS_MOTION = [
         if (state.syncUI) state.syncUI();
       }, { color: PALETTE.red, radius: 11 });
 
-      const bHandleX = mode === 'tip' ? rx : bx;
-      const bHandleY = mode === 'tip' ? ry : by;
       lab.registerHandle('knobB', bHandleX, bHandleY, (wx, wy) => {
         const dx = mode === 'tip' ? wx - ax : wx;
         const dy = mode === 'tip' ? wy - ay : wy;
@@ -281,41 +550,132 @@ export const GRADE9_VECTORS_MOTION = [
       // The fixed 20 N scale includes the largest supported resultant.
       const sc = 0.24;
       const deckRadius = 20 * sc + 0.30;
-      const deck = new THREE.Mesh(
-        vp.track(new THREE.CylinderGeometry(deckRadius, deckRadius + 0.08, 0.08, 64)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.2 }))
-      );
-      deck.position.set(0, -0.01, 0);
-      deck.receiveShadow = true;
-      vp.simRoot.add(deck);
+      const ironMat = pbrMat(vp, 'castIron');
+      const darkMat = pbrMat(vp, 'darkSteel');
+      const steelMat = pbrMat(vp, 'steel');
+      const brassMat = pbrMat(vp, 'brass');
 
-      const rim = new THREE.Mesh(
-        vp.track(new THREE.TorusGeometry(deckRadius, 0.05, 12, 64)),
-        vp.track(new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.32, metalness: 0.7 }))
+      const tableGroup = new THREE.Group();
+      vp.simRoot.add(tableGroup);
+
+      // Stepped precision laboratory force-table deck + cast-iron collar skirt & tripod column
+      const deck = new THREE.Mesh(
+        vp.track(new THREE.CylinderGeometry(deckRadius, deckRadius + 0.11, 0.10, 64)),
+        vp.track(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.48, metalness: 0.28 }))
       );
+      deck.position.set(0, -0.02, 0);
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      const subSkirt = new THREE.Mesh(
+        vp.track(new THREE.CylinderGeometry(deckRadius * 0.92, deckRadius * 0.86, 0.11, 48)),
+        ironMat
+      );
+      subSkirt.position.set(0, -0.125, 0);
+      const pedestal = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.46, 0.62, 0.56, 28)), ironMat);
+      pedestal.position.set(0, -0.45, 0);
+      tableGroup.add(deck, subSkirt, pedestal);
+      for (let i = 0; i < 3; i++) {
+        const ang = (i * Math.PI * 2) / 3 + Math.PI / 6;
+        const leg = new THREE.Mesh(vp.track(new THREE.BoxGeometry(2.85, 0.11, 0.28)), ironMat);
+        leg.position.set(Math.cos(ang) * 1.48, -0.68, Math.sin(ang) * 1.48);
+        leg.rotation.y = -ang;
+        const pad = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.18, 0.21, 0.06, 16)), brassMat);
+        pad.position.set(Math.cos(ang) * 2.82, -0.74, Math.sin(ang) * 2.82);
+        tableGroup.add(leg, pad);
+      }
+
+      // Brushed-brass double protractor bezel rim + inner anodized trim lip
+      const rim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(deckRadius + 0.02, 0.065, 16, 72)), brassMat);
       rim.rotation.x = Math.PI / 2;
-      rim.position.set(0, 0.035, 0);
-      vp.simRoot.add(rim);
+      rim.position.set(0, 0.036, 0);
+      rim.castShadow = true;
+      rim.receiveShadow = true;
+      const innerLip = new THREE.Mesh(vp.track(new THREE.TorusGeometry(deckRadius - 0.26, 0.02, 10, 72)), steelMat);
+      innerLip.rotation.x = Math.PI / 2;
+      innerLip.position.set(0, 0.033, 0);
+      tableGroup.add(rim, innerLip);
+
+      // 36 engraved radial brass/steel compass graduation ticks every 10 degrees
+      const tickMinorGeo = vp.track(new THREE.BoxGeometry(0.14, 0.014, 0.026));
+      const tickMajorGeo = vp.track(new THREE.BoxGeometry(0.24, 0.020, 0.044));
+      const lugGeo = vp.track(new THREE.CylinderGeometry(0.068, 0.076, 0.055, 16));
+      for (let deg = 0; deg < 360; deg += 10) {
+        const rad = deg2rad(deg);
+        const isCardinal = deg % 90 === 0;
+        const isMajor = deg % 30 === 0;
+        const rMid = deckRadius - (isMajor ? 0.13 : 0.10);
+        const tick = new THREE.Mesh(isMajor ? tickMajorGeo : tickMinorGeo, isMajor ? brassMat : steelMat);
+        tick.position.set(Math.cos(rad) * rMid, 0.036, -Math.sin(rad) * rMid);
+        tick.rotation.y = rad;
+        tableGroup.add(tick);
+        if (isCardinal) {
+          const lug = new THREE.Mesh(lugGeo, brassMat);
+          lug.position.set(Math.cos(rad) * (deckRadius + 0.05), 0.052, -Math.sin(rad) * (deckRadius + 0.05));
+          lug.castShadow = true;
+          tableGroup.add(lug);
+        }
+      }
 
       for (let rN = 5; rN <= 20; rN += 5) {
         const ring = new THREE.Mesh(
-          vp.track(new THREE.RingGeometry(rN * sc - 0.015, rN * sc + 0.015, 64)),
+          vp.track(new THREE.RingGeometry(rN * sc - 0.016, rN * sc + 0.016, 64)),
           vp.track(new THREE.MeshBasicMaterial({
-            color: rN === 20 ? 0x78939f : 0x556e7a,
+            color: rN === 20 ? 0x94a3b8 : 0x556e7a,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: rN === 20 ? 0.75 : 0.51
+            opacity: rN === 20 ? 0.78 : 0.52
           }))
         );
         ring.rotation.x = -Math.PI / 2;
-        ring.position.y = 0.036;
-        vp.simRoot.add(ring);
+        ring.position.y = 0.034;
+        tableGroup.add(ring);
       }
 
-      const originMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.6 }));
-      const originPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.13, 20, 16)), originMat);
-      originPin.position.set(0, 0.12, 0);
-      vp.simRoot.add(originPin);
+      // Machined tiered central brass vector anchor hub + hex bolts + contact AO
+      addContactAO(vp, tableGroup, 0, 0.033, 0, 0.92, 0.92);
+      const hubFlange = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.32, 0.37, 0.045, 28)), darkMat);
+      hubFlange.position.set(0, 0.052, 0);
+      hubFlange.castShadow = true;
+      hubFlange.receiveShadow = true;
+      const hubCollar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.18, 0.22, 0.055, 24)), steelMat);
+      hubCollar.position.set(0, 0.092, 0);
+      hubCollar.castShadow = true;
+      const originPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.135, 24, 18)), brassMat);
+      originPin.position.set(0, 0.14, 0);
+      originPin.castShadow = true;
+      tableGroup.add(hubFlange, hubCollar, originPin);
+      const boltGeo = vp.track(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 6));
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const b = new THREE.Mesh(boltGeo, brassMat);
+        b.position.set(Math.cos(a) * 0.27, 0.08, Math.sin(a) * 0.27);
+        tableGroup.add(b);
+      }
+
+      // Sliding rim vernier pulley clamps tracking A, B and resultant R angles
+      const makeRimClamp = (hex) => {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.28, 0.14, 0.26)), darkMat);
+        body.position.set(0.08, 0.045, 0);
+        body.castShadow = true;
+        const wheel = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.095, 0.095, 0.04, 18)), steelMat);
+        wheel.position.set(0.20, 0.10, 0);
+        wheel.castShadow = true;
+        const knob = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.048, 0.048, 0.09, 14)), brassMat);
+        knob.rotation.z = Math.PI / 2;
+        knob.position.set(0.24, 0.02, 0);
+        const badge = new THREE.Mesh(
+          vp.track(new THREE.SphereGeometry(0.055, 14, 12)),
+          vp.track(new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.45, roughness: 0.25 }))
+        );
+        badge.position.set(0.06, 0.135, 0);
+        g.add(body, wheel, knob, badge);
+        vp.simRoot.add(g);
+        return g;
+      };
+      const clampA = makeRimClamp(0xff817e);
+      const clampB = makeRimClamp(0x78baff);
+      const clampR = makeRimClamp(0x55e9b3);
 
       // Reference axes on X-Z plane
       const axMat = vp.track(new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.72 }));
@@ -344,7 +704,10 @@ export const GRADE9_VECTORS_MOTION = [
       guideLines.frustumCulled = false;
       vp.simRoot.add(guideLines);
 
-      return { arrowA, arrowB, arrowBGhost, arrowR, arrowRx, arrowRy, guideGeo, guidePos, labels, sc };
+      const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      g.add(_simPtLight);
+      return { arrowA, arrowB, arrowBGhost, arrowR, arrowRx, arrowRy, clampA, clampB, clampR, deckRadius, guideGeo, guidePos, labels, sc };
     },
     update3D(vp, ctx, state) {
       if (!ctx || !ctx.arrowA) return;
@@ -373,8 +736,20 @@ export const GRADE9_VECTORS_MOTION = [
       const tipZ = mode === 'tip' ? az * 0.76 + bz * 0.69 : bz * 0.82;
       ctx.labels[0].position.set(ax * 0.82, 0.36, az * 0.82 + 0.18);
       ctx.labels[1].position.set(tipX, 0.36, tipZ - 0.19);
+      const rLen = Math.hypot(rx, rz);
       ctx.labels[2].position.set(rx, 0.40, rz);
-      ctx.labels[2].visible = Math.hypot(rx, rz) > 0.10;
+      ctx.labels[2].visible = rLen > 0.10;
+      const placeClamp = (cl, ang, vis) => {
+        if (!cl) return;
+        cl.visible = vis;
+        if (!vis) return;
+        const dr = ctx.deckRadius || 5.1;
+        cl.position.set(Math.cos(ang) * dr, 0, -Math.sin(ang) * dr);
+        cl.rotation.y = ang;
+      };
+      placeClamp(ctx.clampA, radA, state.magA > 0.1);
+      placeClamp(ctx.clampB, radB, state.magB > 0.1);
+      placeClamp(ctx.clampR, Math.atan2(-rz, rx), rLen > 0.10);
 
       const showComp = mode === 'all' || mode === 'comp';
       ctx.arrowRx.set([0, y - 0.02, 0], showComp ? [rx, 0, 0] : [0, 0, 0]);
@@ -682,10 +1057,12 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.font = '700 9.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      [0, 90, 180, 270].forEach((degMark) => {
-        const rm = deg2rad(degMark);
-        ctx.fillText(`${degMark}°`, cp.x + Math.cos(rm) * (rPx - 18), cp.y - Math.sin(rm) * (rPx - 18));
-      });
+      if (lab.width >= 520) {
+        [0, 90, 180, 270].forEach((degMark) => {
+          const rm = deg2rad(degMark);
+          ctx.fillText(`${degMark}°`, cp.x + Math.cos(rm) * (rPx - 18), cp.y - Math.sin(rm) * (rPx - 18));
+        });
+      }
       ctx.restore();
 
       // Scale forces nicely into table radius so even max resultant (F1 + F2 = 20 N) stays cleanly inside the deck
@@ -939,7 +1316,14 @@ export const GRADE9_VECTORS_MOTION = [
         ctx.lineTo(tp.x, tp.y + (major ? 10 : 6));
         ctx.stroke();
         if (major) {
-          ctx.fillText(`${xm}m`, tp.x, tp.y + 28);
+          const tickTxt = `${xm}m`;
+          const tw = ctx.measureText(tickTxt).width + 6;
+          ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(255, 255, 255, 0.90)';
+          ctx.beginPath();
+          ctx.roundRect(tp.x - tw * 0.5, tp.y + 18, tw, 13, 3);
+          ctx.fill();
+          ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#0f172a';
+          ctx.fillText(tickTxt, tp.x, tp.y + 28);
         }
       }
 
@@ -990,12 +1374,13 @@ export const GRADE9_VECTORS_MOTION = [
       // Dynamics cart
       const cartY = trackY;
       lab.drawCart(state.x, cartY, 1.9, 0.72, {
+        style: 'road',
         color: '#2563eb',
         label: `${fmt(state.mass, 1)} kg`,
         travel: state.x
       });
 
-      const vOriginY = cartY + 0.65;
+      const vOriginY = cartY + 0.76;
 
       // Applied vectors offset vertically slightly for razor-sharp readability
       if (Math.abs(kf1) > 0.05) {
@@ -1030,6 +1415,30 @@ export const GRADE9_VECTORS_MOTION = [
         const eqText = Math.abs(state.vx) > 0.05 ? 'NET KUVVET = 0 (a = 0, Sabit Hız)' : 'DENGEDE (Net Kuvvet: 0 N)';
         lab.queueLabel(eqText, clamp(state.x, -5.5, 5.5), vOriginY + 2.35, { color: PALETTE.violet });
       }
+      if (!lab._activeHandle) state._dragFScale = fScale;
+      const dragFScale = state._dragFScale || fScale;
+
+      lab.registerHandle(
+        'kf1_handle',
+        state.x + kf1 * fScale,
+        vOriginY + 0.55,
+        (wx) => {
+          const denom = Math.max(0.01, dragFScale * state.F1);
+          state.k = clamp(Math.round(((wx - state.x) / denom) * 2) / 2, -2, 3);
+          state.syncUI?.();
+        },
+        { radius: 16, color: PALETTE.red, hint: 'k·F₁' }
+      );
+      lab.registerHandle(
+        'f2_handle',
+        state.x + state.F2 * fScale,
+        vOriginY,
+        (wx) => {
+          state.F2 = clamp(Math.round((wx - state.x) / dragFScale), -15, 15);
+          state.syncUI?.();
+        },
+        { radius: 16, color: PALETTE.blue, hint: 'F₂' }
+      );
     },
     measure(state) {
       const kf1 = state.k * state.F1;
@@ -1109,7 +1518,7 @@ export const GRADE9_VECTORS_MOTION = [
     ],
     probe: {
       question: 'Yarıçapı 10 m olan dairesel pistte 10 saniyede tam 1 tur (360°) atan bir koşucunun ortalama hızının büyüklüğü kaç m/s’dir?',
-      options: ['0 m/s', '2 m/s', '3.14 m/s', '6.28 m/s'],
+      options: ['0 m/s', '2 m/s', '3,14 m/s', '6,28 m/s'],
       correct: 0,
       explanation: 'Tam tur sonunda koşucu başlangıç noktasına döndüğü için yer değiştirmesi sıfır olur; dolayısıyla birim zamandaki yer değiştirme olan ortalama hız da 0 m/s’dir.'
     },
@@ -1318,37 +1727,13 @@ export const GRADE9_VECTORS_MOTION = [
 
       // Sleek top-down lab rover vehicle at P2 with soft contact shadow
       const sP2 = lab.toScreen(p2x, p2y);
-      ctx.save();
-      ctx.translate(sP2.x, sP2.y);
-      ctx.rotate(-phi - Math.PI / 2);
-      // Soft contact shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-      ctx.beginPath();
-      ctx.roundRect(-14, -6, 30, 18, 6);
-      ctx.fill();
-      // 4 tires
-      ctx.fillStyle = '#0f172a';
-      [[-10, -10], [5, -10], [-10, 6], [5, 6]].forEach(([wx, wy]) => {
-        ctx.fillRect(wx, wy, 7, 4);
+      lab.drawCarPx(sP2.x, sP2.y, 34, 18, {
+        view: 'top',
+        color: '#ef4444',
+        angleRad: -phi - Math.PI / 2,
+        headlights: true,
+        beamLen: 22
       });
-      // Rover chassis
-      const carGrad = ctx.createLinearGradient(0, -8, 0, 8);
-      carGrad.addColorStop(0, '#f87171');
-      carGrad.addColorStop(0.5, '#ef4444');
-      carGrad.addColorStop(1, '#b91c1c');
-      ctx.fillStyle = carGrad;
-      ctx.beginPath();
-      ctx.roundRect(-15, -8.5, 30, 17, 5);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      // Windshield
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
-      ctx.beginPath();
-      ctx.roundRect(1, -5.5, 7, 11, 2);
-      ctx.fill();
-      ctx.restore();
 
       // Draggable vehicle handle
       lab.registerHandle('carP2', p2x, p2y, (wx, wy) => {
@@ -1377,7 +1762,23 @@ export const GRADE9_VECTORS_MOTION = [
           { label: 'Anlık Sürat (Otomatik Tur)', value: instantaneousSpeed, unit: 'm/s' }
         ],
         headers: ['φ (°)', 'R (m)', 'Süre (s)', 's (m)', '|Δx| (m)', 'Ortalama sürat (m/s)', 'Ortalama hız büyüklüğü (m/s)'],
-        row: [fmt(state.angleDeg, 0), fmt(R, 1), fmt(elapsed, 2), fmt(s, 2), fmt(disp, 2), vSpeed, vVel]
+        row: [fmt(state.angleDeg, 0), fmt(R, 1), fmt(elapsed, 2), fmt(s, 2), fmt(disp, 2), vSpeed, vVel],
+        plot: {
+          title: 'Alınan Yol (s) ve Yer Değiştirme (|Δx|) – Açı',
+          xLabel: 'Tur Açısı φ (°)',
+          yLabel: 'Uzunluk (m)',
+          xMin: 0,
+          xMax: 360,
+          yMin: 0,
+          yMax: Math.max(10, Math.ceil(2 * Math.PI * R * 1.1)),
+          color: PALETTE.blue,
+          primaryLabel: 'Alınan yol (s)',
+          secondaryLabel: 'Yer değiştirme (|Δx|)',
+          secondaryColor: PALETTE.emerald,
+          curveFn: (deg) => R * deg2rad(deg),
+          secondaryFn: (deg) => 2 * R * Math.sin(deg2rad(deg) * 0.5),
+          point: { x: state.angleDeg, y: s }
+        }
       };
     }
   }

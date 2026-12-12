@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f2e9">
+<title>Deney Tezgâhı · Fizik Stüdyo</title>
+<style>
+@font-face{font-family:Outfit;src:url("../../vendor/fonts/Outfit-LatinExt.woff2");font-weight:100 900;unicode-range:U+0100-02BA}@font-face{font-family:Outfit;src:url("../../vendor/fonts/Outfit-Latin.woff2");font-weight:100 900}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f5f2e9;color:#232a20;font:17px Outfit,system-ui,sans-serif}a{color:inherit;text-decoration:none}a:focus-visible,input:focus-visible{outline:3px solid #466849;outline-offset:5px}.wrap{width:min(1600px,calc(100% - 120px));margin:auto}.bar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ced1c2;height:94px}.brand{display:flex;align-items:center;gap:12px;font-size:27px;font-weight:650;letter-spacing:-.04em}.mark{width:35px;height:35px;display:grid;place-items:center;background:#223d2b;color:#fff;border-radius:50%;font-family:Georgia;font-size:22px;font-style:italic}.bar nav{display:flex;align-items:center;gap:38px}.bar nav a:hover,.foot:hover{color:#486f51}.bar nav .pill{border:1px solid #849783;border-radius:100px;padding:10px 18px}.hero{display:grid;grid-template-columns:minmax(320px,.71fr) minmax(420px,1.29fr);align-items:center;gap:6%;padding:55px 0 48px}.eyebrow,.mono{font:12px ui-monospace,monospace;letter-spacing:.12em}.eyebrow{color:#3c6647;display:flex;align-items:center;gap:10px}.eyebrow::before{content:"";height:8px;width:8px;border-radius:60%;background:#688a63}.hero h1{font-size:clamp(62px,5.2vw,106px);font-weight:630;line-height:.95;letter-spacing:-.073em;margin:24px 0}.hero h1 em{font:italic .87em Georgia,serif;color:#466849;letter-spacing:-.075em}.hero p{max-width:32ch;color:#495345;font-size:22px;line-height:1.38;margin:0 0 31px}.action{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;padding:15px 20px;border-radius:7px;background:#233e2c;color:#fff;font-weight:540}.action:hover{background:#3d6145}.note{display:block;color:#596252;margin-top:17px;font-size:14px}.bench{background:#e5e7d8;border:1px solid #bdc6b3;border-radius:17px;overflow:hidden;box-shadow:0 9px 22px #363f2310}.bench-head,.bench-controls{display:flex;align-items:center;justify-content:space-between;padding:16px 25px;background:#edf0e4}.bench-head{border-bottom:1px solid #bdc6b3}.bench-head strong{font-weight:610}.bench-head span{color:#53634e}.bench canvas{width:100%;height:clamp(280px,23vw,440px);display:block}.bench-controls{border-top:1px solid #bdc6b3;display:grid;grid-template-columns:1fr 1fr;gap:24px}.bench-controls label{display:grid;grid-template-columns:1fr auto;gap:8px 10px;font-size:14px}.bench-controls input{width:100%;grid-column:1/-1;accent-color:#3a6242;margin:0}.bench-controls output{font-family:ui-monospace,monospace;color:#31573c}.catalog{border-top:1px solid #ced1c2;padding:23px 0 30px}.section-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:15px}.section-head h2{font-size:29px;letter-spacing:-.045em;margin:0}.foot{color:#38583e}.items{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}.item{min-height:126px;display:flex;align-items:center;gap:16px;padding:16px;border:1px solid #ced1c2;border-radius:10px;background:#faf8f0}.item:hover{border-color:#537b54;background:#fffdf6}.item .class{flex:none;width:48px;height:54px;display:grid;place-items:center;border-radius:7px;background:#dce7d8;color:#2d5338;font:600 23px Outfit}.item:nth-child(2) .class{background:#efdec5;color:#725024}.item:nth-child(3) .class{background:#dce1ee;color:#383f71}.item:nth-child(4) .class{background:#eededb;color:#713f39}.item small{display:block;color:#596253;margin-bottom:4px}.item strong{font-size:18px;line-height:1.15;display:block}.item i{margin-left:auto;font-style:normal}.bottom{display:flex;justify-content:space-between;border-top:1px solid #ced1c2;padding:18px 0 24px;color:#586353;font-size:14px}
+@media(max-width:1050px){.wrap{width:calc(100% - 58px)}.hero{gap:4%}.items{grid-template-columns:repeat(2,1fr)}}@media(max-width:720px){.wrap{width:calc(100% - 32px)}.bar{height:70px}.bar nav{gap:12px}.bar nav a:first-child{display:none}.hero{grid-template-columns:1fr;gap:32px;padding:40px 0 32px}.hero h1{font-size:clamp(56px,12vw,83px)}.hero p{font-size:19px}.bench-head,.bench-controls{padding:13px}.bench canvas{height:260px}.bench-controls{gap:14px}.items{gap:8px}.item{gap:8px;padding:10px;min-height:99px}.item strong{font-size:15px}.item .class{width:33px;height:42px}.bottom{gap:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="bar"><a class="brand" href="../../index.html"><span class="mark" aria-hidden="true">ƒ</span> Fizik Stüdyo</a><nav aria-label="Ana menü"><a href="#siniflar">Sınıflar</a><a class="pill" href="../../index.html">Stüdyoyu aç ↗</a></nav></header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div><div class="eyebrow">2B FİZİK LABORATUVARI</div><h1 id="title">Fiziği tezgâha <em>yatır.</em></h1><p>Bir değeri değiştir, sonucu ölç ve deneyi kendi sorularınla yeniden kur.</p><a class="action" href="../../index.html?sim=F%C4%B0Z.11.1.3-e%C4%9Fik&amp;view=2d">Eğik atış deneyini aç <span aria-hidden="true">↗</span></a><span class="note">11. sınıf · Kuvvet ve Hareket</span></div>
+<section class="bench" aria-labelledby="bench-title">
+<div class="bench-head"><strong id="bench-title">Eğik atış</strong><span id="range" class="mono">MENZİL 39,7 m</span></div>
+<canvas id="trajectory" role="img" aria-label="Eğik atışta cismin yatay ve düşey konum grafiği"></canvas>
+<div class="bench-controls"><label>Atış açısı <output id="degrees" for="angle">38°</output><input id="angle" type="range" min="15" max="75" value="38"></label><label>İlk hız <output id="velocity" for="speed">20 m/s</output><input id="speed" type="range" min="12" max="24" value="20"></label></div>
+</section>
+</section>
+<section class="catalog" id="siniflar"><div class="section-head"><h2>Sınıfına göre başla</h2><a class="foot" href="../../index.html">Tüm deneyler ↗</a></div>
+<div class="items">
+<a class="item" href="../../index.html?sim=F%C4%B0Z.9.3.5&amp;view=2d"><span class="class">9</span><span><small>Akışkanlar</small><strong>Arşimet Kaldırma Kuvveti</strong></span><i aria-hidden="true">↗</i></a>
+<a class="item" href="../../index.html?sim=F%C4%B0Z.10.3.3&amp;view=2d"><span class="class">10</span><span><small>Elektrik</small><strong>Elektrik Akımı ve Ohm Yasası</strong></span><i aria-hidden="true">↗</i></a>
+<a class="item" href="../../index.html?sim=F%C4%B0Z.11.3.8&amp;view=2d"><span class="class">11</span><span><small>Optik</small><strong>Prizmalarda Işın Yolu ve Renkler</strong></span><i aria-hidden="true">↗</i></a>
+<a class="item" href="../../index.html?sim=F%C4%B0Z.12.3.3&amp;view=2d"><span class="class">12</span><span><small>Dalgalar</small><strong>Çift Yarıkta Girişim</strong></span><i aria-hidden="true">↗</i></a>
+</div></section></main>
+<footer class="bottom"><span>Fizik Stüdyo</span><span>9–12. sınıf · TYMM fizik simülasyonları</span></footer>
+</div>
+<script>
+const canvas = document.querySelector("#trajectory");
+const angle = document.querySelector("#angle");
+const speed = document.querySelector("#speed");
+const tr = new Intl.NumberFormat("tr", { maximumFractionDigits: 1 });
+function draw() {
+  const {width, height} = canvas.getBoundingClientRect();
+  const ratio = devicePixelRatio || 1;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  const context = canvas.getContext("2d");
+  context.scale(ratio, ratio);
+  const left = width < 540 ? 43 : 65;
+  const right = width - 22;
+  const bottom = height - 45;
+  const top = 35;
+  const scaleX = (right - left) / 60;
+  const scaleY = (bottom - top) / 30;
+  const toX = x => left + x * scaleX;
+  const toY = y => bottom - y * scaleY;
+  const radians = Number(angle.value) * Math.PI / 180;
+  const velocityX = Number(speed.value) * Math.cos(radians);
+  const velocityY = Number(speed.value) * Math.sin(radians);
+  const duration = 2 * velocityY / 9.81;
+  const range = velocityX * duration;
+  document.querySelector("#degrees").value = angle.value + "°";
+  document.querySelector("#velocity").value = speed.value + " m/s";
+  document.querySelector("#range").textContent = "MENZİL " + tr.format(range) + " m";
+  const line = (x1, y1, x2, y2) => {
+    context.beginPath();
+    context.moveTo(x1, y1);
+    context.lineTo(x2, y2);
+    context.stroke();
+  };
+  for (let x = 0; x <= 60; x += 2) {
+    context.strokeStyle = x % 10 === 0 ? "#b1c0aa" : "#d3dbcc";
+    line(toX(x), top, toX(x), bottom);
+  }
+  for (let y = 0; y <= 30; y += 2) {
+    context.strokeStyle = y % 10 === 0 ? "#b1c0aa" : "#d3dbcc";
+    line(left, toY(y), right, toY(y));
+  }
+  context.fillStyle = "#465f49";
+  context.font = "12px monospace";
+  context.textAlign = "center";
+  for (let x = 0; x <= 60; x += 10) context.fillText(x, toX(x), bottom + 19);
+  context.textAlign = "right";
+  for (let y = 10; y <= 30; y += 10) context.fillText(y, left - 9, toY(y) + 4);
+  context.textAlign = "left";
+  context.fillText("y / m", left, top - 12);
+  context.textAlign = "right";
+  context.fillText("x / m", right, bottom + 36);
+  context.strokeStyle = "#60755f";
+  line(left, top, left, bottom);
+  line(left, bottom, right, bottom);
+  const trajectory = time => [toX(velocityX * time), toY(velocityY * time - 4.905 * time * time)];
+  const fill = context.createLinearGradient(0, top, 0, bottom);
+  fill.addColorStop(0, "#8da589a8");
+  fill.addColorStop(1, "#8da58912");
+  context.beginPath();
+  context.moveTo(left, bottom);
+  for (let i = 1; i <= 100; i++) context.lineTo(...trajectory(duration * i / 100));
+  context.closePath();
+  context.fillStyle = fill;
+  context.fill();
+  context.beginPath();
+  context.moveTo(left, bottom);
+  for (let i = 1; i <= 100; i++) context.lineTo(...trajectory(duration * i / 100));
+  context.strokeStyle = "#315f40";
+  context.lineWidth = 3;
+  context.stroke();
+  for (let i = 0; i < 11; i++) {
+    const [x, y] = trajectory(duration * i / 10);
+    context.beginPath();
+    context.fillStyle = i === 5 ? "#ac532b" : "#2f5d3d";
+    context.arc(x, y, i === 5 ? 8 : 3.5, 0, Math.PI * 2);
+    context.fill();
+  }
+  const [apexX, apexY] = trajectory(duration / 2);
+  context.fillStyle = "#723d26";
+  context.textAlign = "center";
+  context.fillText("h = " + tr.format(velocityY * velocityY / 19.62) + " m", apexX, apexY - 16);
+}
+new ResizeObserver(draw).observe(canvas);
+angle.addEventListener("input", draw);
+speed.addEventListener("input", draw);
+</script>
+</body>
+</html>

@@ -3,6 +3,8 @@
  *  #3  Bozuk Düzeneği Tamir Et (10 Mühendislik Meydan Okuması)
  *  #10 Günlük Fizik Bulmacası, Seri (Streak) & İsimli Laboratuvar Sertifikası (A4 PDF)
  */
+import { formatMathHTML } from './canvas2d.js';
+import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 const STORAGE_SOLVED = 'tymm_repair_solved_v1';
 const STORAGE_STREAK = 'tymm_daily_streak';
@@ -1260,8 +1262,8 @@ export function createChallengeHubModal({
             <span>${escapeHTML(challenge.code)} (${challenge.grade}. SINIF)</span>
             ${solvedNow ? '<span>· TAMİR EDİLDİ ✓</span>' : ''}
           </div>
-          <div class="tf7-cbar-title">${escapeHTML(challenge.title)}</div>
-          <div class="tf7-cbar-symptom">${escapeHTML(challenge.symptom)}</div>
+          <div class="tf7-cbar-title">${formatMathHTML(challenge.title)}</div>
+          <div class="tf7-cbar-symptom">${formatMathHTML(challenge.symptom)}</div>
         </div>
         <div class="tf7-cbar-actions">
           <button type="button" class="tf7-ch-btn secondary" data-cbar-hint="1">
@@ -1278,8 +1280,8 @@ export function createChallengeHubModal({
           </button>
         </div>
       </div>
-      ${hintOpen ? `<div class="tf7-cbar-hint"><strong>İpucu:</strong> ${escapeHTML(challenge.hint)}</div>` : ''}
-      ${feedback ? `<div class="tf7-cbar-feedback ${feedback.ok ? 'ok' : 'fail'}">${escapeHTML(feedback.text)}</div>` : ''}
+      ${hintOpen ? `<div class="tf7-cbar-hint"><strong>İpucu:</strong> ${formatMathHTML(challenge.hint)}</div>` : ''}
+      ${feedback ? `<div class="tf7-cbar-feedback ${feedback.ok ? 'ok' : 'fail'}">${formatMathHTML(feedback.text)}</div>` : ''}
     `;
 
     bar.querySelector('[data-cbar-hint]')?.addEventListener('click', () => {
@@ -1393,8 +1395,8 @@ export function createChallengeHubModal({
               ? '<span class="tf7-ch-pill-ok">TAMİR EDİLDİ ✓</span>'
               : `<span class="tf7-ch-pill-pts">+${ch.points} PUAN</span>`}
           </div>
-          <div class="tf7-ch-card-title">${escapeHTML(ch.title)}</div>
-          <div class="tf7-ch-card-desc">${escapeHTML(ch.symptom)}</div>
+          <div class="tf7-ch-card-title">${formatMathHTML(ch.title)}</div>
+          <div class="tf7-ch-card-desc">${formatMathHTML(ch.symptom)}</div>
           <button type="button" class="tf7-ch-btn${isSolved ? ' secondary' : ''}" data-load-repair="${escapeHTML(ch.id)}">
             ${isSolved ? 'Tekrar Düzeneği Yükle' : 'Düzeneği Yükle'}
           </button>
@@ -1453,12 +1455,12 @@ export function createChallengeHubModal({
               ? '<span class="tf7-ch-pill-ok">BUGÜN TAMAMLANDI ✓</span>'
               : `<span class="tf7-ch-pill-pts">+${challenge.points} PUAN</span>`}
           </div>
-          <div style="font-size:18px;font-weight:800;color:var(--tf7-ink,#15171A);">${escapeHTML(challenge.title)}</div>
+          <div style="font-size:18px;font-weight:800;color:var(--tf7-ink,#15171A);">${formatMathHTML(challenge.title)}</div>
           <div style="font-family:var(--tf7-mono,monospace);font-size:11px;color:var(--tf7-mut,#50565E);">
             ${challenge.grade}. Sınıf · ${escapeHTML(challenge.code)}
           </div>
           <div style="font-size:13px;line-height:1.5;color:var(--tf7-ink2,#32373D);">
-            ${escapeHTML(challenge.symptom)}
+            ${formatMathHTML(challenge.symptom)}
           </div>
           <div style="margin-top:6px;">
             <button type="button" class="tf7-ch-btn${todayDone ? ' success' : ''}" data-load-daily="1">
@@ -1671,11 +1673,16 @@ export function createChallengeHubModal({
   }
 
   let isModalOpen = false;
+  let openerEl = null;
   function handleModalKeyDown(ev) {
-    if (ev.key === 'Escape' && isModalOpen) {
+    if (!isModalOpen) return;
+    if (ev.key === 'Escape') {
       ev.preventDefault();
+      ev.stopPropagation();
       close();
+      return;
     }
+    trapDialogTabKey(ev, modalEl);
   }
 
   function open(tab) {
@@ -1683,20 +1690,25 @@ export function createChallengeHubModal({
       activeTab = tab;
     }
     const root = ensureModal();
+    if (!isModalOpen) openerEl = captureFocusOpener();
     isModalOpen = true;
     root.style.display = 'flex';
     if (typeof window !== 'undefined') {
-      window.addEventListener('keydown', handleModalKeyDown);
+      window.addEventListener('keydown', handleModalKeyDown, true);
     }
     render();
+    focusDialogInitial(root, root.querySelector('#btnCloseChallengeHub'));
   }
 
   function close() {
+    const wasOpen = isModalOpen;
     isModalOpen = false;
     if (typeof window !== 'undefined') {
-      window.removeEventListener('keydown', handleModalKeyDown);
+      window.removeEventListener('keydown', handleModalKeyDown, true);
     }
     if (modalEl) modalEl.style.display = 'none';
+    if (wasOpen) restoreFocusOpener(openerEl);
+    openerEl = null;
   }
 
   return {

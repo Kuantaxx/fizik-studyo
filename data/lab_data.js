@@ -146,8 +146,8 @@ export const LAB_DATA = {
           model: 'procedural:grade11/projectile',
           unite: 'Kuvvet ve Hareket',
           aciklama: 'Açı skalalı yaylı top fırlatıcı ile menzil ve maksimum yükseklik analizi.',
-          primaryCode: 'FİZ.11.1.3-eğik',
-          kazanimlar: ['FİZ.11.1.3', 'FİZ.11.1.3-eğik'],
+          primaryCode: 'FİZ.11.1.3-egik',
+          kazanimlar: ['FİZ.11.1.3', 'FİZ.11.1.3-egik'],
           pos: { x: -0.40, y: 0.14, z: 0.38 },
           size: { w: 0.47, h: 0.28, d: 0.19 },
           simulasyonlar: []

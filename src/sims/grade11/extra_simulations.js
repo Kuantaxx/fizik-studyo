@@ -10,6 +10,7 @@
  */
 import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawGlassSlab, drawMetalRect, drawPill, drawShadedSphere, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
 
 const G = CONST.g || 9.81;
 const MU0 = CONST.mu0 || (4 * Math.PI * 1e-7);
@@ -203,22 +204,34 @@ export const GRADE11_EXTRA_SIMS = [
       st.tElapsed = 0;
     },
     onControlChange(st) {
-      if (Math.abs(st.a) < 0.05) {
-        st.speedVis = 2.2;
+      const dirSign = st.motionDir === 'down' ? -1 : 1;
+      const aAlong = dirSign * st.a;
+      if (Math.abs(aAlong) < 0.05) {
+        st.speedVis = 2.4;
       } else {
-        st.speedVis = 2.6;
+        st.speedVis = aAlong > 0 ? 1.1 : 4.8;
       }
     },
     update(st, dt) {
       st.tElapsed += dt;
       const dirSign = st.motionDir === 'down' ? -1 : 1;
-      const accelBoost = Math.abs(st.a) > 8.5 ? 2.1 : 1 + Math.abs(st.a) * 0.14;
-      const vVis = dirSign * st.speedVis * accelBoost;
+      const aAlong = dirSign * st.a;
+      if (Math.abs(aAlong) < 0.05) {
+        st.speedVis = 2.4;
+      } else if (aAlong > 0) {
+        const vMax = Math.abs(st.a) > 8.5 ? 7.4 : 5.4;
+        st.speedVis += aAlong * dt * 0.45;
+        if (st.speedVis > vMax) st.speedVis = 1.0;
+      } else {
+        st.speedVis += aAlong * dt * 0.45;
+        if (st.speedVis < 0.55) st.speedVis = 4.8;
+      }
+      const vVis = dirSign * st.speedVis;
       st.shaftOffset = (st.shaftOffset + vVis * dt) % 2.4;
       st.pulleyAngle += vVis * dt * 1.6;
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 12.6, 'm', 6.4);
+      lab.setView(0, 0, 12.8, 'm', 6.6);
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
@@ -227,265 +240,265 @@ export const GRADE11_EXTRA_SIMS = [
       const apparentMass = apparentWeight / G;
       const ratio = realWeight > 0 ? apparentWeight / realWeight : 0;
       const isFreeFall = st.a <= -G + 0.12;
+      const moveUp = st.motionDir === 'up';
 
-      // Durum etiketi belirleme
       let stateText = 'Sabit Hızlı Hareket';
-      if (isFreeFall) stateText = 'Serbest Düşme (Ağırlıksızlık)';
-      else if (st.motionDir === 'up' && st.a > 0.05) stateText = 'Yukarı Hızlanan';
-      else if (st.motionDir === 'up' && st.a < -0.05) stateText = 'Yukarı Yavaşlayan';
-      else if (st.motionDir === 'down' && st.a < -0.05) stateText = 'Aşağı Hızlanan';
-      else if (st.motionDir === 'down' && st.a > 0.05) stateText = 'Aşağı Yavaşlayan';
+      let stColor = PALETTE.cyan;
+      if (isFreeFall) { stateText = 'Serbest Düşme (Ağırlıksızlık!)'; stColor = PALETTE.red; }
+      else if (moveUp && st.a > 0.05) { stateText = 'Yukarı Hızlanan (Ağırlaşma Hissi)'; stColor = PALETTE.amber; }
+      else if (moveUp && st.a < -0.05) { stateText = 'Yukarı Yavaşlayan (Hafifleme Hissi)'; stColor = PALETTE.violet; }
+      else if (!moveUp && st.a < -0.05) { stateText = 'Aşağı Hızlanan (Hafifleme Hissi)'; stColor = PALETTE.violet; }
+      else if (!moveUp && st.a > 0.05) { stateText = 'Aşağı Yavaşlayan (Ağırlaşma Hissi)'; stColor = PALETTE.amber; }
 
-      // Asansör kuyusu duvarları ve kat işaretleri (geniş sol boşluk ile kat etiketleri kabinle çakışmaz)
-      const shaftLeft = -3.75;
-      const shaftRight = 3.55;
-      const pShaftTL = lab.toScreen(shaftLeft, 3.2);
-      const pShaftBR = lab.toScreen(shaftRight, -3.2);
-      const shaftW = pShaftBR.x - pShaftTL.x;
-      const shaftH = pShaftBR.y - pShaftTL.y;
-
+      const frame = lab.drawScienceFrame(-6.1, 3.05, 6.1, -3.02, { radius: 14 });
+      const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
       ctx.save();
-      ctx.fillStyle = dark ? '#0f172a' : '#e2e8f0';
-      ctx.fillRect(pShaftTL.x, pShaftTL.y, shaftW, shaftH);
-
-      // Kuyu rayları
-      ctx.fillStyle = dark ? '#1e293b' : '#cbd5e1';
-      ctx.fillRect(pShaftTL.x, pShaftTL.y, 14, shaftH);
-      ctx.fillRect(pShaftBR.x - 14, pShaftTL.y, 14, shaftH);
-
-      // Kayan kat çizgileri (hareket hissi)
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(pShaftTL.x + 14, pShaftTL.y, shaftW - 28, shaftH);
+      rrect(ctx, fx, fy, fw, fh, 14);
       ctx.clip();
-      for (let k = -4; k <= 4; k++) {
-        const wy = k * 2.4 - st.shaftOffset;
-        const pLine = lab.toScreen(0, wy);
-        ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(71,85,105,0.22)';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath();
-        ctx.moveTo(pShaftTL.x + 16, pLine.y);
-        ctx.lineTo(pShaftBR.x - 16, pLine.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
 
-        const floorNum = ((k + 12) % 9) + 1;
-        ctx.fillStyle = dark ? 'rgba(148,163,184,0.78)' : 'rgba(51,65,85,0.78)';
-        ctx.font = '700 10px "Outfit", sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(`KAT ${floorNum}`, pShaftTL.x + 17, pLine.y - 6);
-      }
-      ctx.restore();
-
-      // Üst makara ve çelik halatlar
-      const pPulley = lab.toScreen(0, 2.75);
-      const pCabTop = lab.toScreen(0, 1.92);
-
-      // Çift çelik halat
-      ctx.strokeStyle = dark ? '#94a3b8' : '#475569';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(pPulley.x - 5, pPulley.y);
-      ctx.lineTo(pCabTop.x - 5, pCabTop.y);
-      ctx.moveTo(pPulley.x + 5, pPulley.y);
-      ctx.lineTo(pCabTop.x + 5, pCabTop.y);
-      ctx.stroke();
-
-      // Fotogerçekçi oluklu laboratuvar makarası
-      lab.drawPulley(0, 2.75, 0.36, st.pulleyAngle);
-
-      // Asansör kabini (daha ferah iç yerleşim)
-      const cabL = -2.55;
-      const cabR = 2.55;
-      const cabT = 1.92;
-      const cabB = -2.05;
-      const pCabTL = lab.toScreen(cabL, cabT);
-      const pCabBR = lab.toScreen(cabR, cabB);
-      const cabW = pCabBR.x - pCabTL.x;
-      const cabH = pCabBR.y - pCabTL.y;
-
-      // Kabin arka planı
-      const cabGrad = ctx.createLinearGradient(pCabTL.x, pCabTL.y, pCabTL.x, pCabBR.y);
-      if (dark) {
-        cabGrad.addColorStop(0, '#1e293b');
-        cabGrad.addColorStop(1, '#111827');
-      } else {
-        cabGrad.addColorStop(0, '#f8fafc');
-        cabGrad.addColorStop(1, '#e2e8f0');
-      }
-      drawRoundedRect(ctx, pCabTL.x, pCabTL.y, cabW, cabH, 10);
-      ctx.fillStyle = cabGrad;
-      ctx.fill();
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = dark ? '#64748b' : '#334155';
-      ctx.stroke();
-
-      // Kabin üst LED yön göstergesi
-      const panelW = cabW * 0.42;
-      const panelH = 22;
-      const panelX = (pCabTL.x + pCabBR.x - panelW) / 2;
-      const panelY = pCabTL.y + 8;
-      drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 5);
-      ctx.fillStyle = '#090d16';
-      ctx.fill();
-      ctx.strokeStyle = dark ? '#475569' : '#64748b';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      const dirArrow = isFreeFall ? '▼▼' : st.motionDir === 'up' ? '▲' : '▼';
-      ctx.fillStyle = isFreeFall ? PALETTE.red : st.a > 0.05 ? PALETTE.emerald : st.a < -0.05 ? PALETTE.amber : PALETTE.cyan;
-      ctx.font = '700 11px "Outfit", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`${dirArrow}  ${stateText}`, panelX + panelW / 2, panelY + panelH / 2 + 0.5);
-
-      // Sol yarı: Dijital Baskül + Kütle Bloğu
-      const scaleCX = -0.78;
-      const scaleTopY = -1.62;
-      const pScaleTL = lab.toScreen(scaleCX - 0.92, scaleTopY);
-      const pScaleBR = lab.toScreen(scaleCX + 0.92, cabB + 0.05);
-      drawRoundedRect(ctx, pScaleTL.x, pScaleTL.y, pScaleBR.x - pScaleTL.x, pScaleBR.y - pScaleTL.y, 6);
-      ctx.fillStyle = dark ? '#334155' : '#475569';
-      ctx.fill();
-      ctx.strokeStyle = dark ? '#94a3b8' : '#1e293b';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Dijital ekran
-      const lcdW = (pScaleBR.x - pScaleTL.x) * 0.72;
-      const lcdH = Math.max(16, (pScaleBR.y - pScaleTL.y) * 0.62);
-      const lcdX = (pScaleTL.x + pScaleBR.x - lcdW) / 2;
-      const lcdY = (pScaleTL.y + pScaleBR.y - lcdH) / 2;
-      drawRoundedRect(ctx, lcdX, lcdY, lcdW, lcdH, 3);
-      ctx.fillStyle = '#041b15';
-      ctx.fill();
-      ctx.fillStyle = isFreeFall ? '#f87171' : '#34d399';
-      ctx.font = '700 11px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`${fmt(apparentWeight, 0)} N`, lcdX + lcdW / 2, lcdY + lcdH / 2 + 0.5);
-
-      // Baskül üzerindeki blok (serbest düşmede hafifçe havada süzülür)
-      const floatLift = isFreeFall ? 0.18 + 0.05 * Math.sin(st.tElapsed * 4) : 0;
-      const boxW = clamp(0.85 + (st.m / 120) * 0.45, 0.85, 1.3);
-      const boxH = clamp(0.85 + (st.m / 120) * 0.45, 0.85, 1.3);
-      const boxBotY = scaleTopY + floatLift;
-      const boxTopY = boxBotY + boxH;
-      const boxCY = (boxBotY + boxTopY) / 2;
-
-      lab.drawBlock(scaleCX, boxCY, boxW, boxH, {
-        color: '#d97706',
-        label: `${fmt(st.m, 0)} kg`
-      });
-
-      // Sağ yarı: Tavana Asılı Yaylı Dinamometre (aynı ivmenin yay uzamasına etkisi)
-      const dynX = 1.32;
-      const dynTopY = 1.48;
-      const dynBodyH = 1.42;
-      const pDynTop = lab.toScreen(dynX, dynTopY);
-      const pDynBot = lab.toScreen(dynX, dynTopY - dynBodyH);
-      const dynW = 0.48 * lab.scale;
-
-      // Tavan askı halkası
-      lab.drawCord(dynX, cabT - 0.06, dynX, dynTopY, dark ? '#cbd5e1' : '#334155');
-
-      // Dinamometre şeffaf gövdesi
-      drawRoundedRect(ctx, pDynTop.x - dynW / 2, pDynTop.y, dynW, pDynBot.y - pDynTop.y, 8);
-      ctx.fillStyle = dark ? 'rgba(30, 41, 59, 0.9)' : 'rgba(255, 255, 255, 0.9)';
-      ctx.fill();
-      ctx.strokeStyle = dark ? '#94a3b8' : '#475569';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      // Ölçek çizgileri
-      for (let i = 0; i <= 8; i++) {
-        const ty = pDynTop.y + 12 + (i / 8) * (pDynBot.y - pDynTop.y - 24);
-        ctx.strokeStyle = dark ? 'rgba(148,163,184,0.5)' : 'rgba(71,85,105,0.5)';
-        ctx.lineWidth = i % 2 === 0 ? 1.5 : 1;
-        ctx.beginPath();
-        ctx.moveTo(pDynTop.x + dynW * 0.16, ty);
-        ctx.lineTo(pDynTop.x + dynW * 0.42, ty);
-        ctx.stroke();
-      }
-
-      // Yay uzaması (görünür ağırlık oranına göre — fotogerçekçi 3B çelik yay)
-      const extFrac = clamp(ratio / 1.65, 0.04, 1.0);
-      const springTopY = dynTopY - 0.12;
-      const springBotY = springTopY - (0.20 + extFrac * (dynBodyH - 0.42));
-      lab.drawSpring(dynX, springTopY, dynX, springBotY, 7, 0.22, dark ? '#38bdf8' : '#0284c7');
-
-      // Kırmızı gösterge iğnesi
-      const pSpringBot = lab.toScreen(dynX, springBotY);
-      ctx.fillStyle = PALETTE.red;
-      ctx.fillRect(pDynTop.x - dynW * 0.36, pSpringBot.y - 2, dynW * 0.72, 4);
-
-      // Dinamometre çubuğu ve asılı referans kütle
-      const hookBotY = springBotY - 0.44;
-      lab.drawCord(dynX, springBotY, dynX, hookBotY, dark ? '#cbd5e1' : '#334155');
-      lab.drawMechanicsBody(dynX, hookBotY - 0.24, 0.26, {
-        color: dark ? '#38bdf8' : '#0284c7',
-        minPx: 12
-      });
-
-      // Dinamometre etiketi — asılı kütlenin tam altında, çakışmayan temiz okuma hapı
-      const pDynMass = lab.toScreen(dynX, hookBotY - 0.56);
-      const pillW = 92;
-      const pillH = 30;
-      drawRoundedRect(ctx, pDynMass.x - pillW / 2, pDynMass.y - 4, pillW, pillH, 6);
-      ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)';
-      ctx.fill();
-      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.4)' : 'rgba(100, 116, 139, 0.35)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
-      ctx.font = '600 9.5px "Outfit", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Dinamometre', pDynMass.x, pDynMass.y + 7);
-      ctx.fillStyle = isFreeFall ? PALETTE.red : PALETTE.emerald;
-      ctx.font = '700 11px "JetBrains Mono", monospace';
-      ctx.fillText(`${fmt(ratio, 2)} kat`, pDynMass.x, pDynMass.y + 20);
-
-      // Kuvvet ve ivme vektörleri (blok ve LCD ekranı örtmeyecek şekilde yana kaydırılmış)
-      if (lab.showVectors) {
-        const refMax = Math.max(realWeight * 1.45, 400);
-        const wLen = clamp((realWeight / refMax) * 1.55, 0.45, 1.35);
-        const nLen = clamp((apparentWeight / refMax) * 1.65, 0, 1.75);
-
-        // Gerçek ağırlık (sol kenardan aşağı)
-        lab.drawVector(scaleCX - 0.58, boxCY, 0, -wLen, {
-          color: PALETTE.orange,
-          label: `G = ${fmt(realWeight, 0)} N`
-        });
-
-        // Baskül tepkisi (sağ kenardan yukarı)
-        if (apparentWeight > 1) {
-          lab.drawVector(scaleCX + 0.58, boxBotY, 0, nLen, {
-            color: PALETTE.emerald,
-            label: `N = ${fmt(apparentWeight, 0)} N`
-          });
-        }
-
-        // Kabin ivmesi (kuyu sağında)
-        if (Math.abs(st.a) > 0.08) {
-          const aLen = clamp((st.a / 9.81) * 1.65, -1.65, 1.65);
-          lab.drawVector(4.25, 0, 0, aLen, {
-            color: PALETTE.cyan,
-            label: `İvme (${fmt(st.a, 1)} m/s²)`
-          });
-        }
-      }
-
-      // Sağ bilgi etiketi
-      lab.queueLabel(
-        `Görünür Kütle: ${fmt(apparentMass, 1)} kg`,
-        -0.78,
-        -2.55,
-        { color: isFreeFall ? PALETTE.red : PALETTE.emerald }
+      drawAtmosphere(
+        ctx, fx, fy, fw, fh,
+        dark ? '#060c18' : '#e2e8f0',
+        dark ? '#0f172a' : '#f1f5f9',
+        dark ? '#030712' : '#cbd5e1',
+        0.58
       );
 
+      // Recessed concrete architectural elevator hoistway shaft
+      const shaftW = clamp(fw * 0.44, 240, 310);
+      const shaftX = fx + fw * 0.42 - shaftW * 0.5;
+      const shG = ctx.createLinearGradient(shaftX, 0, shaftX + shaftW, 0);
+      shG.addColorStop(0, dark ? '#050912' : '#64748b');
+      shG.addColorStop(0.14, dark ? '#111827' : '#94a3b8');
+      shG.addColorStop(0.86, dark ? '#111827' : '#94a3b8');
+      shG.addColorStop(1, dark ? '#050912' : '#64748b');
+      ctx.fillStyle = shG;
+      ctx.fillRect(shaftX, fy, shaftW, fh);
+
+      // Scrolling horizontal floor slabs & illuminated level tags synced to st.shaftOffset
+      const floorStep = 74;
+      const offPx = (((Number(st.shaftOffset) || 0) * 52) % floorStep + floorStep) % floorStep;
+      for (let y = fy - floorStep + offPx; y < fy + fh + floorStep; y += floorStep) {
+        ctx.fillStyle = dark ? 'rgba(30, 41, 59, 0.72)' : 'rgba(51, 65, 85, 0.35)';
+        ctx.fillRect(shaftX + 4, y, shaftW - 8, 6);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(shaftX, y + 6); ctx.lineTo(shaftX + shaftW, y + 6); ctx.stroke();
+      }
+
+      // Twin vertical brushed-steel T-section guide rails along shaft sides
+      drawMetalRect(ctx, shaftX + 10, fy, 7, fh, { tone: 'steel', dir: 'h', radius: 0 });
+      drawMetalRect(ctx, shaftX + shaftW - 17, fy, 7, fh, { tone: 'steel', dir: 'h', radius: 0 });
+
+      // Overhead hoistway machine room beam + spinning traction pulley + steel wire cables
+      const cabCenterX = shaftX + shaftW * 0.5;
+      const cabW = shaftW - 56;
+      const cabH = clamp(fh * 0.62, 206, 250);
+      const cabX = cabCenterX - cabW * 0.5;
+      const cabY = fy + fh * 0.56 - cabH * 0.5;
+      const pulWX = lab.toWorld ? lab.toWorld(cabCenterX, fy + 34).x : -1.0;
+
+      drawMetalRect(ctx, shaftX - 8, fy, shaftW + 16, 16, { tone: 'anodized', radius: 2, rivets: true });
+      // Braided steel suspension cables (slack wavy cue in free fall!)
+      ctx.strokeStyle = isFreeFall ? '#fb7185' : '#cbd5e1';
+      ctx.lineWidth = 2.6;
+      for (const dx of [-8, 0, 8]) {
+        ctx.beginPath();
+        ctx.moveTo(cabCenterX + dx, fy + 16);
+        if (isFreeFall) {
+          ctx.bezierCurveTo(cabCenterX + dx - 14, (fy + 16 + cabY) * 0.45, cabCenterX + dx + 14, (fy + 16 + cabY) * 0.72, cabCenterX + dx, cabY - 4);
+        } else {
+          ctx.lineTo(cabCenterX + dx, cabY - 4);
+        }
+        ctx.stroke();
+      }
+      drawBrassPin(ctx, cabCenterX, fy + 26, 12, 'steel');
+      drawBrassPin(ctx, cabCenterX, fy + 26, 4.5, 'brass');
+      drawMetalRect(ctx, cabCenterX - 24, cabY - 9, 48, 10, { tone: 'brass', radius: 3, bevel: true });
+
+      // Illuminated brushed-steel cutaway elevator cabin
+      drawContactShadow(ctx, cabCenterX, cabY + cabH + 8, cabW * 0.46, 7, 0.36);
+      const cabBg = ctx.createLinearGradient(0, cabY, 0, cabY + cabH);
+      cabBg.addColorStop(0, dark ? '#1e293b' : '#f8fafc');
+      cabBg.addColorStop(0.22, dark ? '#162033' : '#f1f5f9');
+      cabBg.addColorStop(1, dark ? '#0f172a' : '#e2e8f0');
+      ctx.fillStyle = cabBg;
+      rrect(ctx, cabX, cabY, cabW, cabH, 10);
+      ctx.fill();
+
+      // Warm recessed ceiling LED dome light cone inside cabin
+      const lightG = ctx.createRadialGradient(cabCenterX, cabY + 12, 4, cabCenterX, cabY + 42, cabW * 0.56);
+      lightG.addColorStop(0, dark ? 'rgba(254, 249, 195, 0.32)' : 'rgba(254, 240, 138, 0.28)');
+      lightG.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      ctx.fillStyle = lightG;
+      ctx.fillRect(cabX + 6, cabY + 6, cabW - 12, cabH - 12);
+      ctx.fillStyle = '#fef9c3';
+      rrect(ctx, cabCenterX - 36, cabY + 6, 72, 4.5, 2);
+      ctx.fill();
+
+      // Outer cabin structural metallic frame border + digital direction transom
+      ctx.strokeStyle = isFreeFall ? '#ef4444' : (dark ? '#94a3b8' : '#475569');
+      ctx.lineWidth = 4;
+      rrect(ctx, cabX, cabY, cabW, cabH, 10);
+      ctx.stroke();
+
+      // Top external direction indicator display above shaft door
+      drawMetalRect(ctx, cabCenterX - 44, cabY - 32, 88, 20, { tone: 'dark', radius: 5, stroke: stColor });
+      ctx.font = '700 10.2px "JetBrains Mono", monospace';
+      ctx.fillStyle = stColor;
+      ctx.textAlign = 'center';
+      ctx.fillText(`${moveUp ? '▲ YUKARI' : '▼ AŞAĞI'} ${st.a >= 0 ? '+' : ''}${fmt(st.a, 1)}`, cabCenterX, cabY - 18.5);
+
+      // Split cabin interior cleanly: LEFT = hanging spring dynamometer, RIGHT = floor digital weigh scale
+      const dynX = cabCenterX - cabW * 0.24;
+      const sclX = cabCenterX + cabW * 0.24;
+      const ceilInY = cabY + 11;
+      const floorInY = cabY + cabH - 8;
+      const stretchFrac = clamp(ratio / 1.7, 0.04, 1);
+      const floatGap = isFreeFall ? 14 : 0;
+
+      // 1) Hanging acrylic tubular spring dynamometer (left side of cabin)
+      const tubeTop = ceilInY + 6;
+      const tubeH = 74;
+      drawBrassPin(ctx, dynX, ceilInY + 2, 3.8, 'brass');
+      drawGlassSlab(ctx, dynX - 13, tubeTop, 26, tubeH, { tint: '#38bdf8', radius: 6, dark, opacity: 0.9 });
+      // Coiled inner spring proportional to apparent weight
+      const sprLen = 14 + stretchFrac * (tubeH - 24);
+      ctx.strokeStyle = toneColor(stColor, dark);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(dynX, tubeTop + 4);
+      const coils = 8;
+      for (let i = 1; i <= coils; i++) {
+        const yy = tubeTop + 4 + (sprLen * i) / (coils + 1);
+        ctx.lineTo(dynX + (i % 2 === 0 ? -6.5 : 6.5), yy);
+      }
+      ctx.lineTo(dynX, tubeTop + 4 + sprLen);
+      ctx.stroke();
+      // Graduated tick marks & bright crimson indicator collar
+      const ptrY = tubeTop + 4 + sprLen;
+      ctx.strokeStyle = dark ? 'rgba(226,232,240,0.45)' : 'rgba(15,23,42,0.45)';
+      ctx.lineWidth = 0.9;
+      for (let k = 0; k <= 5; k++) {
+        const ty = tubeTop + 12 + (k / 5) * (tubeH - 22);
+        ctx.beginPath(); ctx.moveTo(dynX + 7, ty); ctx.lineTo(dynX + 12, ty); ctx.stroke();
+      }
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(dynX - 10, ptrY - 2, 20, 4);
+      // Hanging rod + machined brass weight cylinder
+      const hangY = ptrY + 22 - floatGap * 0.4;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(dynX, ptrY + 2); ctx.lineTo(dynX, hangY); ctx.stroke();
+      const massW = clamp(32 + st.m * 0.14, 34, 48);
+      const massH = clamp(32 + st.m * 0.12, 34, 46);
+      drawMetalRect(ctx, dynX - massW * 0.5, hangY, massW, massH, { tone: 'brass', dir: 'h', radius: 5, bevel: true, shadow: 3 });
+      ctx.font = '700 9.4px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#fef3c7';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${fmt(st.m, 0)}kg`, dynX, hangY + massH * 0.5 + 3.5);
+
+      // 2) Floor digital bathroom/lab scale + cobalt steel block (right side of cabin)
+      const platW = clamp(massW + 24, 58, 76);
+      const platH = 22;
+      const platY = floorInY - platH;
+      drawMetalRect(ctx, sclX - platW * 0.5, platY, platW, platH, { tone: 'anodized', radius: 4, bevel: true });
+      ctx.fillStyle = '#040b14';
+      rrect(ctx, sclX - platW * 0.36, platY + 4, platW * 0.72, 13, 2.5);
+      ctx.fill();
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.fillStyle = stColor;
+      ctx.fillText(`${fmt(apparentMass, 1)} kg`, sclX, platY + 13.5);
+      const blkY = platY - massH - floatGap;
+      if (!isFreeFall) drawContactShadow(ctx, sclX, platY, massW * 0.48, 3.2, 0.35);
+      drawMetalRect(ctx, sclX - massW * 0.5, blkY, massW, massH, { tone: 'steel', dir: 'h', radius: 5, bevel: true, shadow: 3 });
+      ctx.font = '700 9.4px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(`${fmt(st.m, 0)}kg`, sclX, blkY + massH * 0.5 + 3.5);
+
+      // Left-of-shaft kinematic motion (v) & acceleration (a) vector column
+      const kinX = shaftX - 38;
+      const kinMidY = cabY + cabH * 0.5;
+      if (lab.showVectors !== false) {
+        const vDir = moveUp ? -1 : 1;
+        drawArrowPx(ctx, kinX - 18, kinMidY - vDir * 24, kinX - 18, kinMidY + vDir * 28, PALETTE.emerald, 3.0, 8.5, { outline: true });
+        drawPill(ctx, kinX - 18, kinMidY + vDir * 42, 'v⃗', PALETTE.emerald, dark, { fontSize: 10, height: 18, padX: 5 });
+        if (Math.abs(st.a) > 0.08) {
+          const aDir = st.a > 0 ? -1 : 1;
+          const aLen = clamp(Math.abs(st.a) * 5.2, 14, 46);
+          drawArrowPx(ctx, kinX + 12, kinMidY, kinX + 12, kinMidY + aDir * aLen, PALETTE.amber, 3.0, 8.5, { outline: true });
+          drawPill(ctx, kinX + 12, kinMidY + aDir * (aLen + 14), 'a⃗', PALETTE.amber, dark, { fontSize: 10, height: 18, padX: 5 });
+        }
+        // Free-body vectors on floor block (mg down vs N up)
+        const fSc = 42 / Math.max(200, realWeight);
+        const mgL = clamp(realWeight * fSc, 22, 46);
+        const nL = clamp(apparentWeight * fSc, 0, 62);
+        const bxC = sclX, byC = blkY + massH * 0.5;
+        drawArrowPx(ctx, bxC + 6, byC, bxC + 6, byC + mgL, PALETTE.orange, 2.6, 7, { outline: true });
+        if (nL > 4) drawArrowPx(ctx, bxC - 6, byC, bxC - 6, byC - nL, PALETTE.emerald, 2.6, 7, { outline: true });
+      }
+
+      // Right recessed digital studio telemetry stack
+      const sideW = clamp(fw * 0.29, 178, 224);
+      const sideX = fx + fw - sideW - 14;
+      drawDigitalMeter(ctx, sideX, fy + 16, sideW, 74, {
+        title: 'GÖRÜNÜR AĞIRLIK (T = N)',
+        value: fmt(apparentWeight, 0),
+        unit: 'N',
+        sub: `Baskül: ${fmt(apparentMass, 1)} kg (${fmt(ratio, 2)} g)`,
+        accent: stColor,
+        dark,
+        radius: 9
+      });
+      drawDigitalMeter(ctx, sideX, fy + 102, sideW, 66, {
+        title: 'GERÇEK AĞIRLIK (mg)',
+        value: fmt(realWeight, 0),
+        unit: 'N',
+        sub: `m = ${fmt(st.m, 0)} kg · g = ${fmt(G, 2)} m/s²`,
+        accent: PALETTE.orange,
+        dark,
+        radius: 9
+      });
+      drawCard(ctx, sideX, fy + 180, sideW, 74, dark, { title: 'Dinamik Denklem', accent: stColor, radius: 10 });
+      ctx.font = '700 10.6px "JetBrains Mono", monospace';
+      ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.fillText('N = m · (g + a)', sideX + sideW * 0.5, fy + 218);
+      ctx.font = '600 9.4px "Outfit", sans-serif';
+      ctx.fillStyle = toneColor(stColor, dark);
+      ctx.fillText(stateText, sideX + sideW * 0.5, fy + 240);
+
       ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1.6;
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.stroke();
+      ctx.restore();
+      lab.registerScrubHandle(
+        'elev_a',
+        -2.2,
+        0.4,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.a;
+          st.a = clamp(Number((Math.round((base - dyPx * 0.08) * 5) / 5).toFixed(2)), -9.81, 6);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'y', hint: '↕ İvme a (m/s²)', getValue: () => st.a }
+      );
+      lab.registerScrubHandle(
+        'elev_m',
+        0.2,
+        -0.8,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.m;
+          st.m = clamp(Math.round((base - dyPx * 0.6) / 5) * 5, 10, 120);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'y', hint: '↕ Kütle m (kg)', getValue: () => st.m }
+      );
     },
     measure(st) {
       const realW = st.m * G;
@@ -559,12 +572,12 @@ export const GRADE11_EXTRA_SIMS = [
     probe: {
       question: 'Paralel iki telden aynı yönde akım geçerken aralarındaki uzaklık yarıya indirilirse, tellerin birbirine uyguladığı manyetik kuvvet nasıl değişir?',
       options: [
-        'Yarıya düşer ve itme yönüne döner.',
         'İki katına çıkar ve çekme yönünde kalır.',
         'Dört katına çıkar ve çekme yönünde kalır.',
-        'Değişmez.'
+        'Değişmez.',
+        'Yarıya düşer ve itme yönüne döner.'
       ],
-      correct: 1,
+      correct: 0,
       explanation: 'Paralel teller arasındaki manyetik kuvvet teller arası uzaklıkla ters orantılıdır. Uzaklık yarıya indiğinde kuvvet iki katına çıkar ve akımlar aynı yönlü olduğu için çekme etkileşimi sürer.'
     },
     init(st) {
@@ -977,12 +990,12 @@ export const GRADE11_EXTRA_SIMS = [
     probe: {
       question: 'Sürtünmesiz iletken raylar üzerinde serbest bırakılan çubuk, manyetik alan içinde kayarken neden yavaşlayarak durur?',
       options: [
-        'Hava basıncı çubuğu geri iter.',
         'Manyetik kuvvet harekete zıt yönde etki eder.',
         'Lamba ısındıkça raylar daralır.',
-        'Manyetik alan çubuğun kütlesini artırır.'
+        'Manyetik alan çubuğun kütlesini artırır.',
+        'Hava basıncı çubuğu geri iter.'
       ],
-      correct: 1,
+      correct: 0,
       explanation: 'Akı değişimi devrede indüksiyon akımı oluşturur. Manyetik alan içindeki bu akım taşıyan çubuğa Lenz kuralı gereği hareket yönüne zıt bir manyetik kuvvet etki eder; bu kuvvet çubuğu yavaşlatırken kinetik enerji elektrik enerjisine dönüşür.'
     },
     init(st) {
@@ -1021,7 +1034,7 @@ export const GRADE11_EXTRA_SIMS = [
       st.currentPhase += cur * dt * 0.9;
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 12.6, 'm', 6.4);
+      lab.setView(0, 0, 13.0, 'm', 6.8);
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
@@ -1030,215 +1043,144 @@ export const GRADE11_EXTRA_SIMS = [
       const power = emf * current;
       const fLenz = st.B * current * st.L;
       const isInto = st.bDir === 'in';
+      const railLeft = -4.35;
+      const railRight = 4.45;
+      const railHalfH = clamp(0.85 + st.L * 0.82, 1.0, 1.92);
+      const rodX = clamp(st.rodX, railLeft + 0.65, railRight - 0.32);
 
-      const railLeft = -4.2;
-      const railRight = 4.6;
-      const railHalfH = clamp(0.85 + st.L * 0.85, 1.0, 1.95);
-      const rodX = clamp(st.rodX, railLeft + 0.6, railRight - 0.3);
+      // Armored PCB panel base with steel corner mounting fasteners
+      lab.drawCircuitPanel(-6.05, 3.08, 6.05, -2.98);
+      const pTLP = lab.toScreen(-6.05, 3.08);
+      const pBRP = lab.toScreen(6.05, -2.98);
+      for (const [bx, by] of [[pTLP.x + 12, pTLP.y + 12], [pBRP.x - 12, pTLP.y + 12], [pTLP.x + 12, pBRP.y - 12], [pBRP.x - 12, pBRP.y - 12]]) {
+        drawBrassPin(ctx, bx, by, 4.2, 'steel');
+      }
 
-      // Yalıtkan laboratuvar devre paneli üzerine monte edilmiş ray düzeneği
-      lab.drawCircuitPanel(railLeft - 1.0, railHalfH + 0.85, railRight + 0.65, -railHalfH - 0.85);
-
-      // Manyetik alan bölgesi arka planı
-      const pFieldTL = lab.toScreen(railLeft - 0.45, railHalfH + 0.55);
-      const pFieldBR = lab.toScreen(railRight + 0.35, -railHalfH - 0.55);
-      drawRoundedRect(ctx, pFieldTL.x, pFieldTL.y, pFieldBR.x - pFieldTL.x, pFieldBR.y - pFieldTL.y, 10);
-      ctx.fillStyle = dark ? 'rgba(30, 58, 138, 0.20)' : 'rgba(219, 234, 254, 0.50)';
+      // Luminous magnetic field chamber highlighting the active flux region
+      const pFL = lab.toScreen(railLeft + 0.35, railHalfH + 0.42);
+      const pFR = lab.toScreen(railRight + 0.3, -railHalfH - 0.42);
+      const bAlpha = clamp(0.08 + (st.B / 2.0) * 0.14, 0.08, 0.22);
+      const bTint = isInto ? PALETTE.cyan : PALETTE.violet;
+      ctx.fillStyle = rgbaFromHex(bTint, bAlpha);
+      rrect(ctx, pFL.x, pFL.y, pFR.x - pFL.x, pFR.y - pFL.y, 10);
       ctx.fill();
+      ctx.strokeStyle = rgbaFromHex(bTint, 0.42);
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-      // Düzgün manyetik alan sembolleri (⊗ veya ⊙)
-      const symCol = dark ? 'rgba(96, 165, 250, 0.50)' : 'rgba(37, 99, 235, 0.44)';
-      for (let wx = -3.7; wx <= 4.3; wx += 1.35) {
-        for (let wy = -railHalfH - 0.25; wy <= railHalfH + 0.30; wy += 1.1) {
-          const ps = lab.toScreen(wx, wy);
-          drawFieldSymbol(ctx, ps.x, ps.y, 6.5, isInto, symCol);
+      // Swept enclosed magnetic flux area glowing warmly behind the moving bar
+      const pRodTop = lab.toScreen(rodX, railHalfH);
+      const pRLTop = lab.toScreen(railLeft, railHalfH);
+      const pRLBot = lab.toScreen(railLeft, -railHalfH);
+      ctx.fillStyle = rgbaFromHex(PALETTE.emerald, dark ? 0.11 : 0.09);
+      ctx.fillRect(pRLTop.x, pRLTop.y, Math.max(4, pRodTop.x - pRLTop.x), pRLBot.y - pRLTop.y);
+
+      // Calibrated grid of ⊗ / ⊙ magnetic field vectors spaced cleanly by intensity
+      const stepW = clamp(1.32 - st.B * 0.26, 0.78, 1.25);
+      for (let wx = railLeft + 0.85; wx <= railRight - 0.05; wx += stepW) {
+        for (let wy = -railHalfH + 0.38; wy <= railHalfH - 0.38; wy += stepW) {
+          const sp = lab.toScreen(wx, wy);
+          drawFieldSymbol(ctx, sp.x, sp.y, 7.2, isInto, rgbaFromHex(toneColor(bTint, dark), 0.72), toneColor(bTint, dark));
         }
       }
 
-      // Kapalı çerçeve içindeki manyetik akı alanı vurgusu
-      const pFluxTL = lab.toScreen(railLeft, railHalfH);
-      const pFluxBR = lab.toScreen(rodX, -railHalfH);
-      ctx.fillStyle = dark ? 'rgba(6, 182, 212, 0.14)' : 'rgba(6, 182, 212, 0.12)';
-      ctx.fillRect(pFluxTL.x, pFluxTL.y, pFluxBR.x - pFluxTL.x, pFluxBR.y - pFluxTL.y);
+      // Heavy machined brushed-brass horizontal conducting rails & left load return busbar
+      const pRRTop = lab.toScreen(railRight, railHalfH);
+      drawContactShadow(ctx, (pRLTop.x + pRRTop.x) * 0.5, pRLTop.y + 8, (pRRTop.x - pRLTop.x) * 0.5, 4, 0.26);
+      drawContactShadow(ctx, (pRLTop.x + pRRTop.x) * 0.5, pRLBot.y + 8, (pRRTop.x - pRLTop.x) * 0.5, 4, 0.26);
+      drawMetalRect(ctx, pRLTop.x - 4, pRLTop.y - 5, pRRTop.x - pRLTop.x + 8, 10, { tone: 'brass', radius: 3, bevel: true });
+      drawMetalRect(ctx, pRLTop.x - 4, pRLBot.y - 5, pRRTop.x - pRLTop.x + 8, 10, { tone: 'brass', radius: 3, bevel: true });
+      drawMetalRect(ctx, pRLTop.x - 5, pRLTop.y - 5, 10, pRLBot.y - pRLTop.y + 10, { tone: 'brass', dir: 'h', radius: 3, bevel: true });
 
-      // U-şekilli metal raylar — sol köprü, telin ampul camından geçmemesi için duy terminallerine bağlanır
-      const bulbX = railLeft - 0.12;
-      const bulbY = 0.26;
-      const bulbR = 0.43;
-      const sockY = bulbY - 1.42 * bulbR;
-      const sockL = bulbX - 0.82 * bulbR;
-      const sockR = bulbX + 0.82 * bulbR;
-
-      const pTopL = lab.toScreen(railLeft, railHalfH);
-      const pTopR = lab.toScreen(railRight, railHalfH);
-      const pBotL = lab.toScreen(railLeft, -railHalfH);
-      const pBotR = lab.toScreen(railRight, -railHalfH);
-      const pOuterTL = lab.toScreen(sockL - 0.18, railHalfH);
-      const pOuterBL = lab.toScreen(sockL - 0.18, sockY);
-      const pSockL = lab.toScreen(sockL, sockY);
-      const pSockR = lab.toScreen(sockR, sockY);
-      const pBotCorner = lab.toScreen(sockR, -railHalfH);
-
-      ctx.save();
-      ctx.strokeStyle = dark ? '#94a3b8' : '#475569';
-      ctx.lineWidth = 7;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      // Üst ray -> sol duy terminali (ampulün dışından dolaşır)
-      ctx.moveTo(pTopR.x, pTopR.y);
-      ctx.lineTo(pTopL.x, pTopL.y);
-      ctx.lineTo(pOuterTL.x, pOuterTL.y);
-      ctx.lineTo(pOuterBL.x, pOuterBL.y);
-      ctx.lineTo(pSockL.x, pSockL.y);
-      // Alt ray -> sağ duy terminali
-      ctx.moveTo(pBotR.x, pBotR.y);
-      ctx.lineTo(pBotCorner.x, pBotCorner.y);
-      ctx.lineTo(pSockR.x, pSockR.y);
-      ctx.stroke();
-
-      ctx.strokeStyle = dark ? '#e2e8f0' : '#94a3b8';
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-      ctx.restore();
-
-      // Ray köşe bağlantı terminalleri
-      lab.drawCircuitTerminal(railLeft, railHalfH, PALETTE.amber);
-      lab.drawCircuitTerminal(sockR, -railHalfH, PALETTE.amber);
-
-      // Sol köprüdeki fotogerçekçi akkor lamba (parlaklığı indüksiyon gücüne göre ölçeklenir)
-      const glowLevel = clamp(Math.sqrt(power / 18), 0, 1.15);
-      lab.drawIncandescentBulb(bulbX, bulbY, bulbR, glowLevel);
-
-      // Kayan iletken çubuk
-      const pRodT = lab.toScreen(rodX, railHalfH + 0.25);
-      const pRodB = lab.toScreen(rodX, -railHalfH - 0.25);
-      ctx.save();
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 10;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(pRodT.x, pRodT.y);
-      ctx.lineTo(pRodB.x, pRodB.y);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(pRodT.x, pRodT.y);
-      ctx.lineTo(pRodB.x, pRodB.y);
-      ctx.stroke();
-
-      // Ray temas makaraları
-      const pContactT = lab.toScreen(rodX, railHalfH);
-      const pContactB = lab.toScreen(rodX, -railHalfH);
-      ctx.fillStyle = dark ? '#e2e8f0' : '#334155';
-      ctx.beginPath();
-      ctx.arc(pContactT.x, pContactT.y, 5, 0, Math.PI * 2);
-      ctx.arc(pContactB.x, pContactB.y, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // İndüksiyon akımı yön okları (Lenz kuralına ve Sağ El Kuralına göre kesin yön!)
-      // Sağa hareket (+x): Alan sayfa içine (⊗, -z) -> q(v × B) = +y (çubukta yukarı, üst uç +, alt uç −) -> Saat yönünün tersi (CCW)
-      // Alan sayfa dışına (⊙, +z) -> q(v × B) = -y (çubukta aşağı, alt uç +, üst uç −) -> Saat yönünde (CW)
+      // Live induced current chevrons (Faraday + Lenz: B into page + moving right -> CCW around loop)
       if (current > 0.04) {
-        const ccw = isInto; // true: saat yönünün tersi (çubukta yukarı)
-        const railLoopPts = ccw
-          ? [
-              { x: rodX, y: railHalfH },
-              { x: sockL - 0.18, y: railHalfH },
-              { x: sockL - 0.18, y: sockY },
-              { x: sockL, y: sockY },
-              { x: sockR, y: sockY },
-              { x: sockR, y: -railHalfH },
-              { x: rodX, y: -railHalfH }
-            ]
-          : [
-              { x: rodX, y: -railHalfH },
-              { x: sockR, y: -railHalfH },
-              { x: sockR, y: sockY },
-              { x: sockL, y: sockY },
-              { x: sockL - 0.18, y: sockY },
-              { x: sockL - 0.18, y: railHalfH },
-              { x: rodX, y: railHalfH }
-            ];
-        lab.drawCurrentChevrons(railLoopPts, 1, PALETTE.amber, st.currentPhase);
-
-        // Çubuk içi yüksek kontrastlı beyaz akım okları (koyu konturlu) — turuncu çubuk üzerinde net okunur
-        const rodSegPts = ccw
-          ? [{ x: rodX, y: -railHalfH }, { x: rodX, y: railHalfH }]
-          : [{ x: rodX, y: railHalfH }, { x: rodX, y: -railHalfH }];
-        lab.drawCurrentChevrons(rodSegPts, 1, '#0f172a', st.currentPhase);
-        ctx.save();
-        ctx.shadowColor = 'rgba(15, 23, 42, 0.85)';
-        ctx.shadowBlur = 4;
-        lab.drawCurrentChevrons(rodSegPts, 1, '#ffffff', st.currentPhase);
-        ctx.restore();
-
-        // Çubuk uçlarındaki indüklenen kutuplar (+ ve −) — sağ el kuralını doğrudan doğrular
-        const topSign = ccw ? '+' : '−';
-        const botSign = ccw ? '−' : '+';
-        const drawPolarityBadge = (wx, wy, sign) => {
-          const p = lab.toScreen(wx, wy);
-          const isPos = sign === '+';
-          ctx.save();
-          ctx.fillStyle = isPos ? '#ef4444' : '#3b82f6';
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 9.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '800 13px "Outfit", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(sign, p.x, p.y + 0.5);
-          ctx.restore();
-        };
-        drawPolarityBadge(rodX, railHalfH + 0.42, topSign);
-        drawPolarityBadge(rodX, -railHalfH - 0.42, botSign);
-      }
-
-      // Vektörler
-      if (lab.showVectors && st.v > 0.08) {
-        const vLen = clamp((st.v / 12) * 1.85, 0.45, 1.85);
-        lab.drawVector(rodX + 0.15, 0.55, vLen, 0, {
-          color: PALETTE.emerald,
-          label: `Hız (${fmt(st.v, 1)} m/s)`
-        });
-
-        const fLen = clamp((fLenz / 6) * 1.65, 0.45, 1.75);
-        const fAnchorY = rodX < -0.8 ? 0.55 : -0.45;
-        lab.drawVector(rodX - 0.15, fAnchorY, -fLen, 0, {
-          color: PALETTE.red,
-          label: `Lenz Freni (${fmt(fLenz, 2)} N)`
-        });
-
-        if (st.mode === 'const') {
-          lab.drawVector(rodX + 0.15, -0.45, fLen, 0, {
-            color: PALETTE.amber,
-            label: `Çekme Kuvveti`
-          });
+        const chSpd = clamp(current * 0.42, 0.25, 3.2);
+        const ph = (Number(st.currentPhase) || 0) * 0.55;
+        if (isInto) {
+          lab.drawCurrentChevrons([[rodX, -railHalfH], [rodX, railHalfH], [railLeft, railHalfH], [railLeft, -railHalfH], [rodX, -railHalfH]], chSpd, PALETTE.amber, ph);
+        } else {
+          lab.drawCurrentChevrons([[rodX, railHalfH], [rodX, -railHalfH], [railLeft, -railHalfH], [railLeft, railHalfH], [rodX, railHalfH]], chSpd, PALETTE.amber, ph);
         }
       }
 
-      // Bilgi etiketleri
-      const curDirLabel = current < 0.04
-        ? 'Akım Durdu'
-        : isInto ? 'Akım: Saat Yönünün Tersi (Çubukta ↑)' : 'Akım: Saat Yönünde (Çubukta ↓)';
-      lab.queueLabel(
-        `Gerilim: ${fmt(emf, 2)} V · Güç: ${fmt(power, 1)} W · ${curDirLabel}`,
-        0,
-        railHalfH + 0.92,
-        { color: PALETTE.amber }
+      // Glowing incandescent load lamp seated directly on left vertical return busbar
+      const bright = clamp(power / 18, 0, 1.2);
+      lab.drawIncandescentBulb(railLeft - 0.65, 0, 0.56, bright, { label: `R=${fmt(st.R, 1)}Ω` });
+      drawBrassPin(ctx, pRLTop.x, pRLTop.y, 5.4, 'brass');
+      drawBrassPin(ctx, pRLBot.x, pRLBot.y, 5.4, 'brass');
+
+      // Heavy sliding copper-anodized conducting rod with roller wiper shoes on upper/lower rails
+      const rodH = pRLBot.y - pRLTop.y + 34;
+      drawContactShadow(ctx, pRodTop.x + 3, pRLBot.y + 16, 12, 4.5, 0.34);
+      drawMetalRect(ctx, pRodTop.x - 8, pRLTop.y - 17, 16, rodH, { tone: 'copper', dir: 'h', radius: 5, bevel: true, shadow: 4 });
+      drawMetalRect(ctx, pRodTop.x - 12, pRLTop.y - 8, 24, 16, { tone: 'steel', radius: 3, bevel: true });
+      drawMetalRect(ctx, pRodTop.x - 12, pRLBot.y - 8, 24, 16, { tone: 'steel', radius: 3, bevel: true });
+      drawBrassPin(ctx, pRodTop.x, pRLTop.y, 3.8, 'brass');
+      drawBrassPin(ctx, pRodTop.x, pRLBot.y, 3.8, 'brass');
+
+      // Velocity, opposing Lenz braking force, and optional external pulling force arrows
+      const pMidRod = lab.toScreen(rodX, 0);
+      if (lab.showVectors !== false && st.v > 0.08) {
+        const vPx = clamp(st.v * 7.5, 22, 82);
+        drawArrowPx(ctx, pMidRod.x + 10, pMidRod.y - 16, pMidRod.x + 10 + vPx, pMidRod.y - 16, PALETTE.emerald, 3.1, 9, { outline: true });
+        drawPill(ctx, pMidRod.x + 16 + vPx * 0.5, pMidRod.y - 34, `v = ${fmt(st.v, 1)} m/s`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 6, mono: true });
+        if (fLenz > 0.03) {
+          const fPx = clamp(fLenz * 26, 20, 78);
+          drawArrowPx(ctx, pMidRod.x - 10, pMidRod.y + 16, pMidRod.x - 10 - fPx, pMidRod.y + 16, PALETTE.red, 3.0, 8.5, { outline: true });
+          drawPill(ctx, pMidRod.x - 14 - fPx * 0.5, pMidRod.y + 34, `F_Lenz=${fmt(fLenz, 2)}N`, PALETTE.red, dark, { fontSize: 10.2, height: 20, padX: 7, mono: true });
+          if (st.mode === 'const') {
+            drawArrowPx(ctx, pMidRod.x + 10, pMidRod.y + 16, pMidRod.x + 10 + fPx, pMidRod.y + 16, PALETTE.cyan, 2.6, 8, { outline: true });
+          }
+        }
+      }
+
+      // Span dimension bracket & top digital instrument strip
+      drawDimBracket(ctx, pRRTop.x + 22, pRLTop.y, pRRTop.x + 22, pRLBot.y, `L = ${fmt(st.L, 1)} m`, PALETTE.cyan, dark, 0);
+
+      const mW = 116;
+      const topMY = pTLP.y + 10;
+      drawDigitalMeter(ctx, pBRP.x - mW * 3 - 34, topMY, mW, 52, { title: 'EMK (ε = BvL)', value: fmt(emf, 2), unit: 'V', accent: PALETTE.amber, dark, radius: 8 });
+      drawDigitalMeter(ctx, pBRP.x - mW * 2 - 26, topMY, mW, 52, { title: 'AKIM (I)', value: fmt(current, 2), unit: 'A', accent: PALETTE.emerald, dark, radius: 8 });
+      drawDigitalMeter(ctx, pBRP.x - mW - 18, topMY, mW, 52, { title: 'GÜÇ (P = I²R)', value: fmt(power, 1), unit: 'W', accent: PALETTE.red, dark, radius: 8 });
+
+      drawPill(ctx, pTLP.x + 26, topMY + 18, `B = ${fmt(st.B, 1)} T (${isInto ? '⊗ Sayfa İçi' : '⊙ Sayfa Dışı'}) · ${st.mode === 'const' ? 'Sabit Hızlı Çekme' : 'Lenz Frenlemesi'}`, bTint, dark, { align: 'left', fontSize: 9.8, height: 21, dot: true });
+      lab.registerScrubHandle(
+        'rail_v0',
+        0.4,
+        -0.6,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.v0;
+          st.v0 = clamp(Math.round((base + dxPx / 18) * 2) / 2, 1, 12);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'x', hint: '⇄ Çubuk hızı v₀', getValue: () => st.v0 }
       );
-      lab.queueLabel(
-        `Lamba (${fmt(st.R, 1)} Ω)`,
-        railLeft,
-        -railHalfH - 0.65,
-        { color: dark ? '#e2e8f0' : '#334155' }
+      lab.registerScrubHandle(
+        'rail_b',
+        -3.2,
+        -0.6,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.B;
+          st.B = clamp(Number((Math.round((base - dyPx / 90) * 10) / 10).toFixed(1)), 0.2, 2.0);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'y', hint: '↕ Manyetik alan B', getValue: () => st.B }
+      );
+      lab.registerScrubHandle(
+        'rail_r',
+        -4.4,
+        -1.8,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.R;
+          st.R = clamp(Math.round((base + dxPx / 20) * 2) / 2, 0.5, 10);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 18, color: PALETTE.emerald, axis: 'x', hint: '⇄ Direnç R (Ω)', getValue: () => st.R }
       );
     },
     measure(st) {
@@ -1330,11 +1272,11 @@ export const GRADE11_EXTRA_SIMS = [
       st.smokeT += dt;
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 14.0, 'm', 6.4);
+      lab.setView(0, 0, 14.4, 'm', 6.8);
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
-      const vGenKv = 10; // Santral çıkış gerilimi: 10 kV
+      const vGenKv = 10;
       const vLineKv = vGenKv * st.ratio;
       const iLineA = (st.P_plant * 1e6) / (vLineKv * 1e3);
       const rawLossMw = (iLineA * iLineA * st.R_line) / 1e6;
@@ -1342,299 +1284,252 @@ export const GRADE11_EXTRA_SIMS = [
       const pDelivMw = Math.max(0, st.P_plant - pLossMw);
       const eff = st.P_plant > 0 ? (pDelivMw / st.P_plant) * 100 : 0;
       const lossFrac = clamp(pLossMw / Math.max(1, st.P_plant), 0, 1);
+      const smokeT = Number(st.smokeT) || 0;
+      const pulseT = Number(st.pulseT) || 0;
 
-      const groundY = -1.95;
-      const pGroundL = lab.toScreen(-7.2, groundY);
-      const pGroundR = lab.toScreen(7.2, groundY);
+      const frame = lab.drawScienceFrame(-6.9, 3.12, 6.9, -2.98, { radius: 14 });
+      const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
+      const gndY = lab.toScreen(0, -1.85).y;
 
-      // Zemin şeridi
       ctx.save();
-      ctx.fillStyle = dark ? '#0f172a' : '#e2e8f0';
-      ctx.fillRect(pGroundL.x, pGroundL.y, pGroundR.x - pGroundL.x, 80);
-      ctx.strokeStyle = dark ? '#334155' : '#94a3b8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(pGroundL.x, pGroundL.y);
-      ctx.lineTo(pGroundR.x, pGroundR.y);
-      ctx.stroke();
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.clip();
 
-      // 1. ELEKTRİK SANTRALİ (Sol: x = -5.6)
-      const plantX = -5.55;
-      const pPlantBase = lab.toScreen(plantX, groundY);
-      // Soğutma bacası
-      ctx.fillStyle = dark ? '#334155' : '#64748b';
+      // Panoramic evening-dusk vs sunny-sky power-grid backdrop
+      if (dark) {
+        drawAtmosphere(ctx, fx, fy, fw, gndY - fy + 6, '#050b1a', '#0f2140', '#1e3a5f', 0.62);
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.6)';
+        for (let i = 0; i < 26; i++) {
+          ctx.beginPath();
+          ctx.arc(fx + ((i * 67 + 13) % 100) / 100 * fw, fy + 8 + ((i * 29 + 7) % 52) / 100 * (gndY - fy), 0.7 + (i % 2) * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        drawAtmosphere(ctx, fx, fy, fw, gndY - fy + 6, '#38bdf8', '#bae6fd', '#f0f9ff', 0.56);
+      }
+
+      // Rolling distant horizon hills
+      ctx.fillStyle = dark ? 'rgba(15, 45, 42, 0.72)' : 'rgba(34, 197, 94, 0.28)';
       ctx.beginPath();
-      ctx.moveTo(pPlantBase.x - 42, pPlantBase.y);
-      ctx.lineTo(pPlantBase.x - 32, pPlantBase.y - 84);
-      ctx.lineTo(pPlantBase.x - 10, pPlantBase.y - 84);
-      ctx.lineTo(pPlantBase.x, pPlantBase.y);
+      ctx.moveTo(fx, gndY);
+      for (let i = 0; i <= 28; i++) {
+        const t = i / 28;
+        ctx.lineTo(fx + t * fw, gndY - 12 - Math.sin(t * Math.PI * 2.8 + 0.5) * 16 - Math.cos(t * Math.PI * 5.2) * 5);
+      }
+      ctx.lineTo(fx + fw, gndY);
       ctx.closePath();
       ctx.fill();
 
-      // Buhar halkaları
-      for (let i = 0; i < 3; i++) {
-        const f = ((st.smokeT * 0.45 + i / 3) % 1);
-        const sx = pPlantBase.x - 21 + Math.sin(f * 5 + i) * 6;
-        const sy = pPlantBase.y - 90 - f * 34;
-        ctx.fillStyle = dark ? `rgba(203,213,225,${0.32 * (1 - f)})` : `rgba(148,163,184,${0.45 * (1 - f)})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, 6 + f * 10, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      const gg = ctx.createLinearGradient(0, gndY, 0, fy + fh);
+      gg.addColorStop(0, dark ? '#14532d' : '#16a34a');
+      gg.addColorStop(0.35, dark ? '#0f291e' : '#15803d');
+      gg.addColorStop(1, dark ? '#05140e' : '#14532d');
+      ctx.fillStyle = gg;
+      ctx.fillRect(fx, gndY, fw, fy + fh - gndY);
 
-      // Türbin binası
-      drawRoundedRect(ctx, pPlantBase.x - 8, pPlantBase.y - 52, 54, 52, 4);
-      ctx.fillStyle = dark ? '#1e293b' : '#475569';
+      // 1) Left Power Plant with hyperbolic cooling tower & drifting steam puffs
+      const plX = fx + 18;
+      const towX = plX + 32;
+      for (let i = 0; i < 4; i++) {
+        const u = ((smokeT * 0.55 + i * 0.25) % 1);
+        const sx = towX + u * 34 + Math.sin(u * 5 + i) * 4;
+        const sy = gndY - 96 - u * 44;
+        ctx.fillStyle = `rgba(226, 232, 240, ${(1 - u) * (dark ? 0.32 : 0.62)})`;
+        ctx.beginPath(); ctx.arc(sx, sy, 8 + u * 13, 0, Math.PI * 2); ctx.fill();
+      }
+      const towG = ctx.createLinearGradient(towX - 24, 0, towX + 24, 0);
+      towG.addColorStop(0, '#64748b'); towG.addColorStop(0.45, '#cbd5e1'); towG.addColorStop(1, '#334155');
+      ctx.fillStyle = towG;
+      ctx.beginPath();
+      ctx.moveTo(towX - 24, gndY);
+      ctx.quadraticCurveTo(towX - 12, gndY - 52, towX - 15, gndY - 92);
+      ctx.lineTo(towX + 15, gndY - 92);
+      ctx.quadraticCurveTo(towX + 12, gndY - 52, towX + 24, gndY);
+      ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = dark ? '#64748b' : '#1e293b';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      // Santral güç etiketi
-      ctx.fillStyle = PALETTE.amber;
-      ctx.font = '700 10.5px "JetBrains Mono", monospace';
+      drawMetalRect(ctx, plX + 24, gndY - 50, 56, 50, { tone: 'anodized', radius: 3, bevel: true });
+      ctx.fillStyle = '#fde047';
+      for (let wx = 0; wx < 3; wx++) ctx.fillRect(plX + 33 + wx * 15, gndY - 36, 9, 11);
+      ctx.font = '700 10.6px "Outfit", sans-serif';
+      ctx.fillStyle = '#f8fafc';
       ctx.textAlign = 'center';
-      ctx.fillText(`${fmt(st.P_plant, 0)} MW`, pPlantBase.x + 19, pPlantBase.y - 26);
-      ctx.fillStyle = dark ? '#cbd5e1' : '#e2e8f0';
-      ctx.font = '600 9.5px "Outfit", sans-serif';
-      ctx.fillText('10 kV', pPlantBase.x + 19, pPlantBase.y - 12);
+      ctx.fillText('SANTRAL', plX + 46, gndY + 15);
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(`${st.P_plant} MW · 10 kV`, plX + 46, gndY + 27);
 
-      // 2. TRANSFORMATÖR ÇİZİM YARDIMCISI (Lamine Silisyum-Çelik Çekirdek + Bakır Sargı)
-      const drawTransformer = (wx, isStepUp, subtitle) => {
-        const outerW = 1.48;
-        const outerH = 1.24;
-        const legW = 0.28;
-        const cy = groundY + outerH * 0.5 + 0.04;
-        const fluxVal = Math.sin(st.smokeT * 4.5);
-        const iWave = Math.cos(st.smokeT * 4.5);
+      // 2) Step-Up (left) & Step-Down (right) Substation Transformers using LabCanvas2D iron cores
+      const tUpXW = -3.75, tDnXW = 3.55;
+      lab.drawLaminatedCore(tUpXW, -1.22, 1.38, 1.18, 0.25);
+      lab.drawCopperCoil(tUpXW - 0.56, -1.22, 0.26, 0.72, 4);
+      lab.drawCopperCoil(tUpXW + 0.56, -1.22, 0.26, 0.72, clamp(Math.round(4 + st.ratio * 0.2), 5, 11));
+      const pTUp = lab.toScreen(tUpXW, -1.85);
+      ctx.font = '700 10px "Outfit", sans-serif'; ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'center';
+      ctx.fillText(`Yükseltici (×${st.ratio})`, pTUp.x, gndY + 15);
 
-        lab.drawLaminatedCore(wx, cy, outerW, outerH, legW, {
-          flux: fluxVal,
-          phase: st.smokeT * 2.2,
-          showFluxAlways: true
-        });
+      lab.drawLaminatedCore(tDnXW, -1.22, 1.38, 1.18, 0.25);
+      lab.drawCopperCoil(tDnXW - 0.56, -1.22, 0.26, 0.72, clamp(Math.round(4 + st.ratio * 0.2), 5, 11));
+      lab.drawCopperCoil(tDnXW + 0.56, -1.22, 0.26, 0.72, 4);
+      const pTDn = lab.toScreen(tDnXW, -1.85);
+      ctx.fillText('Alçaltıcı → 230 V', pTDn.x, gndY + 15);
 
-        const leftLegX = wx - (outerW - legW) * 0.5;
-        const rightLegX = wx + (outerW - legW) * 0.5;
-        const coilH = outerH - legW * 2 - 0.10;
-        const highTurns = clamp(Math.round(5 + st.ratio * 0.22), 6, 12);
-        const leftTurns = isStepUp ? 4 : highTurns;
-        const rightTurns = isStepUp ? highTurns : 4;
-
-        lab.drawCopperCoil(leftLegX, cy, legW, coilH, leftTurns, {
-          phase: st.smokeT * 3.0,
-          current: iWave * 0.75,
-          tint: isStepUp ? 'copper' : 'blue'
-        });
-        lab.drawCopperCoil(rightLegX, cy, legW, coilH, rightTurns, {
-          phase: st.smokeT * 3.0,
-          current: iWave * 0.75,
-          tint: isStepUp ? 'blue' : 'emerald'
-        });
-
-        const pBase = lab.toScreen(wx, groundY);
-        ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
-        ctx.font = '600 10.5px "Outfit", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(subtitle, pBase.x, pBase.y + 15);
-
-        return {
-          leftLead: lab.toScreen(wx - outerW * 0.5 - 0.14, cy),
-          rightLead: lab.toScreen(wx + outerW * 0.5 + 0.14, cy),
-          topLeftLead: lab.toScreen(wx - outerW * 0.5 - 0.10, cy + outerH * 0.24),
-          topRightLead: lab.toScreen(wx + outerW * 0.5 + 0.10, cy + outerH * 0.24)
-        };
-      };
-
-      const txUpX = -3.45;
-      const txDownX = 3.45;
-      const txUp = drawTransformer(txUpX, true, 'Yükseltici');
-      const txDown = drawTransformer(txDownX, false, 'Alçaltıcı');
-
-      // 3. YÜKSEK GERİLİM DİREKLERİ (x = -1.55 ve x = +1.55)
-      const drawTower = (wx) => {
-        const pB = lab.toScreen(wx, groundY);
-        const h = 112;
-        ctx.strokeStyle = dark ? '#94a3b8' : '#475569';
-        ctx.lineWidth = 2;
+      // 3) Twin tapered steel lattice high-voltage transmission pylons
+      const py1X = lab.toScreen(-1.75, 0).x;
+      const py2X = lab.toScreen(1.55, 0).x;
+      const pyTopY = lab.toScreen(0, 1.25).y;
+      const drawPylon = (px) => {
+        const h = gndY - pyTopY;
+        ctx.strokeStyle = dark ? '#94a3b8' : '#334155';
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        // Dış bacaklar
-        ctx.moveTo(pB.x - 20, pB.y);
-        ctx.lineTo(pB.x - 5, pB.y - h);
-        ctx.lineTo(pB.x + 5, pB.y - h);
-        ctx.lineTo(pB.x + 20, pB.y);
-        // Çapraz kafesler
-        ctx.moveTo(pB.x - 16, pB.y - 26);
-        ctx.lineTo(pB.x + 12, pB.y - 54);
-        ctx.moveTo(pB.x + 16, pB.y - 26);
-        ctx.lineTo(pB.x - 12, pB.y - 54);
-        ctx.moveTo(pB.x - 12, pB.y - 54);
-        ctx.lineTo(pB.x + 8, pB.y - 84);
-        ctx.moveTo(pB.x + 12, pB.y - 54);
-        ctx.lineTo(pB.x - 8, pB.y - 84);
-        // Üst kol
-        ctx.moveTo(pB.x - 26, pB.y - h + 14);
-        ctx.lineTo(pB.x + 26, pB.y - h + 14);
+        ctx.moveTo(px - 22, gndY); ctx.lineTo(px - 4, pyTopY); ctx.lineTo(px + 4, pyTopY); ctx.lineTo(px + 22, gndY);
+        ctx.moveTo(px - 30, pyTopY + 16); ctx.lineTo(px + 30, pyTopY + 16);
+        ctx.moveTo(px - 24, pyTopY + 38); ctx.lineTo(px + 24, pyTopY + 38);
         ctx.stroke();
-        return { x: pB.x, yTop: pB.y - h + 14 };
-      };
-
-      const t1 = drawTower(-1.55);
-      const t2 = drawTower(1.55);
-
-      // Santral -> Yükseltici bağlantı
-      ctx.strokeStyle = PALETTE.amber;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(pPlantBase.x + 46, pPlantBase.y - 24);
-      ctx.lineTo(txUp.leftLead.x, txUp.leftLead.y);
-      ctx.stroke();
-
-      // İletim kabloları (Isı kaybına göre renk ve parıltı!)
-      const hotR = Math.round(56 + lossFrac * 199);
-      const hotG = Math.round(189 - lossFrac * 135);
-      const hotB = Math.round(248 - lossFrac * 200);
-      const wireColor = `rgb(${hotR}, ${hotG}, ${hotB})`;
-
-      const drawCatenary = (xA, yA, xB, yB, sag) => {
-        const mx = (xA + xB) / 2;
-        const my = (yA + yB) / 2 + sag;
-
-        if (lossFrac > 0.08) {
-          ctx.save();
-          ctx.strokeStyle = `rgba(239, 68, 68, ${0.18 + lossFrac * 0.55})`;
-          ctx.lineWidth = 8 + lossFrac * 10;
+        ctx.lineWidth = 1.1;
+        for (let k = 0; k < 5; k++) {
+          const y1 = pyTopY + 18 + (k / 5) * (h - 18);
+          const y2 = pyTopY + 18 + ((k + 1) / 5) * (h - 18);
+          const w1 = 6 + (k / 5) * 15;
+          const w2 = 6 + ((k + 1) / 5) * 15;
           ctx.beginPath();
-          ctx.moveTo(xA, yA);
-          ctx.quadraticCurveTo(mx, my, xB, yB);
+          ctx.moveTo(px - w1, y1); ctx.lineTo(px + w2, y2);
+          ctx.moveTo(px + w1, y1); ctx.lineTo(px - w2, y2);
           ctx.stroke();
-          ctx.restore();
         }
+        // Ceramic insulator drops
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(px - 28, pyTopY + 16, 4, 8);
+        ctx.fillRect(px + 24, pyTopY + 16, 4, 8);
+      };
+      drawPylon(py1X);
+      drawPylon(py2X);
 
-        ctx.strokeStyle = wireColor;
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(xA, yA);
-        ctx.quadraticCurveTo(mx, my, xB, yB);
-        ctx.stroke();
-
-        // Hareketli enerji paketleri
+      // 4) Sagging high-voltage catenary cables turning cool cyan -> glowing ember red with heat loss
+      const lineCol = lossFrac > 0.45 ? '#ef4444' : lossFrac > 0.18 ? '#f59e0b' : '#38bdf8';
+      const yWire = pyTopY + 24;
+      const drawCatenary = (x1, y1, x2, y2, sag) => {
+        const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5 + sag;
+        if (lossFrac > 0.12) {
+          ctx.strokeStyle = rgbaFromHex(lineCol, 0.24 + lossFrac * 0.34);
+          ctx.lineWidth = 7 + lossFrac * 6;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+        }
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+        // Moving energy pulse orbs along quadratic catenary
         for (let k = 0; k < 3; k++) {
-          const u = (st.pulseT + k / 3) % 1;
-          const omt = 1 - u;
-          const px = omt * omt * xA + 2 * omt * u * mx + u * u * xB;
-          const py = omt * omt * yA + 2 * omt * u * my + u * u * yB;
-          ctx.fillStyle = '#fef08a';
-          ctx.beginPath();
-          ctx.arc(px, py, 3.6, 0, Math.PI * 2);
-          ctx.fill();
+          const u = (pulseT * 0.85 + k / 3) % 1;
+          const qx = (1 - u) * (1 - u) * x1 + 2 * (1 - u) * u * mx + u * u * x2;
+          const qy = (1 - u) * (1 - u) * y1 + 2 * (1 - u) * u * my + u * u * y2;
+          drawShadedSphere(ctx, qx, qy, 3.6, '#fef08a', { glow: 0.75 });
         }
       };
+      drawCatenary(pTUp.x + 28, gndY - 58, py1X, yWire, 14);
+      drawCatenary(py1X, yWire, py2X, yWire, 26);
+      drawCatenary(py2X, yWire, pTDn.x - 28, gndY - 58, 14);
 
-      drawCatenary(txUp.topRightLead.x, txUp.topRightLead.y, t1.x - 22, t1.yTop, 10);
-      drawCatenary(t1.x - 22, t1.yTop, t1.x + 22, t1.yTop, 6);
-      drawCatenary(t1.x + 22, t1.yTop, t2.x - 22, t2.yTop, 20);
-      drawCatenary(t2.x - 22, t2.yTop, t2.x + 22, t2.yTop, 6);
-      drawCatenary(t2.x + 22, t2.yTop, txDown.topLeftLead.x, txDown.topLeftLead.y, 10);
-
-      // Yüksek ısı kaybında yükselen ısı dalgaları
+      // Rising thermal shimmer wisps above main HV span when I²R loss is noticeable
       if (lossFrac > 0.12) {
-        const midLineX = (t1.x + t2.x) / 2;
-        const midLineY = t1.yTop + 8;
-        ctx.save();
-        ctx.strokeStyle = `rgba(249, 115, 22, ${0.35 + lossFrac * 0.55})`;
-        ctx.lineWidth = 1.8;
-        for (let w = -2; w <= 2; w++) {
-          const bx = midLineX + w * 28;
+        ctx.strokeStyle = rgbaFromHex('#fb7185', clamp(lossFrac * 0.85, 0.2, 0.82));
+        ctx.lineWidth = 1.7;
+        for (let i = 0; i < 5; i++) {
+          const hx = py1X + ((i + 0.5) / 5) * (py2X - py1X);
+          const lift = (smokeT * 26 + i * 11) % 30;
           ctx.beginPath();
-          for (let j = 0; j <= 10; j++) {
-            const frac = j / 10;
-            const wy = midLineY - frac * (18 + lossFrac * 24);
-            const wx = bx + Math.sin(frac * 6 - st.smokeT * 5 + w) * 4;
-            if (j === 0) ctx.moveTo(wx, wy);
-            else ctx.lineTo(wx, wy);
-          }
+          ctx.moveTo(hx, yWire + 6 - lift * 0.4);
+          ctx.quadraticCurveTo(hx - 5, yWire - 8 - lift * 0.7, hx + 4, yWire - 20 - lift);
           ctx.stroke();
         }
-        ctx.restore();
       }
+      drawPill(ctx, (py1X + py2X) * 0.5, yWire + 40, `I = ${fmt(iLineA, 0)} A  ·  Kayıp = ${fmt(pLossMw, 1)} MW`, lineCol, true, { fontSize: 9.8, height: 20, mono: true });
 
-      // 4. ŞEHİR ŞEBEKESİ (Sağ: x = +5.55)
-      const cityX = 5.55;
-      const pCityBase = lab.toScreen(cityX, groundY);
-      // Alçaltıcı -> Şehir bağlantısı
-      ctx.strokeStyle = eff > 70 ? PALETTE.emerald : PALETTE.amber;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(txDown.rightLead.x, txDown.rightLead.y);
-      ctx.lineTo(pCityBase.x - 42, pCityBase.y - 24);
-      ctx.stroke();
-
-      // Şehir binaları (pencereler verime göre parlar!)
-      const buildings = [
-        { dx: -40, w: 22, h: 64, cols: 2, rows: 4 },
-        { dx: -14, w: 28, h: 92, cols: 3, rows: 6 },
-        { dx: 18, w: 24, h: 72, cols: 2, rows: 5 }
-      ];
-      const lightAlpha = clamp(eff / 100, 0.08, 1);
-      for (const b of buildings) {
-        drawRoundedRect(ctx, pCityBase.x + b.dx, pCityBase.y - b.h, b.w, b.h, 3);
-        ctx.fillStyle = dark ? '#1e293b' : '#334155';
-        ctx.fill();
-        ctx.strokeStyle = dark ? '#475569' : '#0f172a';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-
-        // Pencereler
-        const padX = 4;
-        const padY = 6;
-        const winW = (b.w - padX * 2 - (b.cols - 1) * 3) / b.cols;
-        const winH = (b.h - padY * 2 - (b.rows - 1) * 4) / b.rows;
-        for (let r = 0; r < b.rows; r++) {
-          for (let c = 0; c < b.cols; c++) {
-            const wx = pCityBase.x + b.dx + padX + c * (winW + 3);
-            const wy = pCityBase.y - b.h + padY + r * (winH + 4);
-            ctx.fillStyle = `rgba(253, 224, 71, ${lightAlpha})`;
-            ctx.fillRect(wx, wy, winW, winH);
+      // 5) Right city skyline whose glowing illuminated windows scale with delivered efficiency
+      const cityX = fx + fw - 122;
+      const bldgs = [[0, 68, 22], [24, 96, 26], [52, 58, 20], [74, 82, 26]];
+      const glowA = clamp(0.10 + (eff / 100) * 0.90, 0.1, 1);
+      for (const [bxO, bh, bw] of bldgs) {
+        const bx = cityX + bxO;
+        drawMetalRect(ctx, bx, gndY - bh, bw, bh, { tone: 'dark', radius: 2 });
+        ctx.fillStyle = `rgba(254, 240, 138, ${glowA})`;
+        for (let wy = gndY - bh + 8; wy < gndY - 10; wy += 11) {
+          for (let wx = bx + 4; wx < bx + bw - 6; wx += 8) {
+            ctx.fillRect(wx, wy, 4.5, 6);
           }
         }
       }
+      ctx.font = '700 9.6px "Outfit", sans-serif'; ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
+      ctx.fillText('ŞEHİR', cityX + 50, gndY + 15);
+      ctx.font = '600 9px "JetBrains Mono", monospace'; ctx.fillStyle = '#6ee7b7';
+      ctx.fillText(`${fmt(pDelivMw, 1)} MW (%${fmt(eff, 0)})`, cityX + 50, gndY + 27);
 
-      // Alt başlıklar
-      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
-      ctx.font = '600 10.5px "Outfit", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Santral', pPlantBase.x + 2, pPlantBase.y + 15);
-      ctx.fillText(`Şehir (${fmt(pDelivMw, 1)} MW)`, pCityBase.x + 2, pCityBase.y + 15);
-
-      // Üst hat bilgisi etiketleri
-      lab.queueLabel(
-        `İletim Gerilimi: ${fmt(vLineKv, 0)} kV · Hat Akımı: ${fmt(iLineA, 0)} A`,
-        0,
-        2.35,
-        { color: PALETTE.cyan }
-      );
-      lab.queueLabel(
-        `Hat Kaybı: ${fmt(pLossMw, 2)} MW · Verim: %${fmt(eff, 1)}`,
-        0,
-        1.65,
-        { color: lossFrac > 0.25 ? PALETTE.red : PALETTE.emerald }
-      );
+      // Overhead digital SCADA readout gauges
+      const mW = clamp(fw * 0.21, 132, 168);
+      const gap = 10;
+      const startMX = fx + (fw - (mW * 3 + gap * 2)) * 0.5;
+      drawDigitalMeter(ctx, startMX, fy + 14, mW, 56, { title: 'HAT GERİLİMİ', value: fmt(vLineKv, 0), unit: 'kV', accent: PALETTE.cyan, dark, radius: 8 });
+      drawDigitalMeter(ctx, startMX + mW + gap, fy + 14, mW, 56, { title: 'ISI KAYBI (I²R)', value: fmt(pLossMw, 1), unit: 'MW', accent: lineCol, dark, radius: 8 });
+      drawDigitalMeter(ctx, startMX + (mW + gap) * 2, fy + 14, mW, 56, { title: 'İLETİM VERİMİ', value: `%${fmt(eff, 1)}`, unit: '', accent: eff >= 85 ? PALETTE.emerald : PALETTE.amber, dark, radius: 8 });
 
       ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1.6;
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.stroke();
+      ctx.restore();
+      lab.registerScrubHandle(
+        'grid_ratio',
+        -2.6,
+        0.2,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.ratio;
+          st.ratio = clamp(Math.round(base - dyPx / 6), 2, 40);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'y', hint: '↕ Sarım oranı', getValue: () => st.ratio }
+      );
+      lab.registerScrubHandle(
+        'grid_rline',
+        0.4,
+        0.8,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.R_line;
+          st.R_line = clamp(Math.round((base + dxPx * 0.22) / 2) * 2, 2, 40);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.red, axis: 'x', hint: '⇄ Hat direnci (Ω)', getValue: () => st.R_line }
+      );
+      lab.registerScrubHandle(
+        'grid_power',
+        -5.0,
+        0.2,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.P_plant;
+          st.P_plant = clamp(Math.round((base - dyPx * 0.5) / 5) * 5, 10, 100);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'y', hint: '↕ Santral gücü (MW)', getValue: () => st.P_plant }
+      );
     },
     measure(st) {
       const vLineKv = 10 * st.ratio;
       const iLineA = (st.P_plant * 1e6) / (vLineKv * 1e3);
-      const pLossMw = Math.min(st.P_plant, (iLineA * iLineA * st.R_line) / 1e6);
+      const rawLossMw = (iLineA * iLineA * st.R_line) / 1e6;
+      const overloaded = rawLossMw >= st.P_plant;
+      const pLossMw = Math.min(st.P_plant, rawLossMw);
       const pDelivMw = Math.max(0, st.P_plant - pLossMw);
       const eff = st.P_plant > 0 ? (pDelivMw / st.P_plant) * 100 : 0;
       return {
         metrics: [
           { label: 'İletim Gerilimi', value: fmt(vLineKv, 0), unit: 'kV' },
           { label: 'Hat Akımı', value: fmt(iLineA, 0), unit: 'A' },
-          { label: 'Hat Güç Kaybı', value: fmt(pLossMw, 2), unit: 'MW' },
-          { label: 'İletim Verimi', value: `%${fmt(eff, 1)}`, unit: '' }
+          { label: 'Hat Güç Kaybı', value: fmt(pLossMw, 2), unit: overloaded ? 'MW (≥ üretim)' : 'MW' },
+          { label: 'İletim Verimi', value: `%${fmt(eff, 1)}`, unit: overloaded ? 'taşınamaz' : '' }
         ],
         headers: ['Santral (MW)', 'Gerilim (kV)', 'Akım (A)', 'Direnç (Ω)', 'Kayıp (MW)', 'Verim (%)'],
         row: [fmt(st.P_plant, 0), fmt(vLineKv, 0), fmt(iLineA, 0), fmt(st.R_line, 0), fmt(pLossMw, 2), fmt(eff, 1)],
@@ -1733,248 +1628,182 @@ export const GRADE11_EXTRA_SIMS = [
     onControlChange() {},
     update() {},
     render2D(lab, st) {
-      lab.setView(0, 0, 14.0, 'cm', 6.8);
+      lab.setView(0, 0, 14.4, 'cm', 7.0);
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const mat = PRISM_MATERIALS[st.material] || PRISM_MATERIALS.flint;
       const recombine = Number(st.recombine) === 1;
 
-      // Açık temada optik ışınların kontrastı için koyu optik masa zemini
-      const pBoardTL = lab.toScreen(-6.6, 3.05);
-      const pBoardBR = lab.toScreen(6.6, -3.05);
-      drawRoundedRect(ctx, pBoardTL.x, pBoardTL.y, pBoardBR.x - pBoardTL.x, pBoardBR.y - pBoardTL.y, 12);
-      ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(15, 23, 42, 0.90)';
-      ctx.fill();
-      ctx.strokeStyle = dark ? '#334155' : '#475569';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
+      // Always-dark optical breadboard chamber for vivid luminous spectrum fidelity in both themes
+      const frame = lab.drawScienceFrame(-6.8, 3.16, 6.8, -3.12, { radius: 14 });
+      const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
+      ctx.save();
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.clip();
+      drawAtmosphere(ctx, fx, fy, fw, fh, '#02050d', '#070e1e', '#030712', 0.56);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      for (let gx = fx + 22; gx < fx + fw - 12; gx += 28) {
+        for (let gy = fy + 22; gy < fy + fh - 12; gy += 28) {
+          ctx.beginPath(); ctx.arc(gx, gy, 1.1, 0, Math.PI * 2); ctx.fill();
+        }
+      }
 
-      // 1. Prizma geometrisi (ikizkenar üçgen)
+      // Equilateral optical prism coordinates (preserved physics geometry)
       const apexRad = (st.apex * Math.PI) / 180;
       const th1Rad = (st.theta1 * Math.PI) / 180;
-      const p1CenterX = recombine ? -2.2 : -1.4;
-      const pH = 3.1;
+      const p1CenterX = recombine ? -2.15 : -1.35;
+      const pH = 3.15;
       const halfBase = pH * Math.tan(apexRad / 2);
-      const yTop = 1.55;
+      const yTop = 1.52;
       const yBot = yTop - pH;
-
       const P1Top = { x: p1CenterX, y: yTop };
       const P1BL = { x: p1CenterX - halfBase, y: yBot };
       const P1BR = { x: p1CenterX + halfBase, y: yBot };
 
-      // Giriş noktası: sol yüzey üzerinde sürüklenebilir konum
       const hitFrac = clamp(st.hitFrac ?? 0.56, 0.22, 0.84);
       const hit1 = {
         x: P1BL.x + (P1Top.x - P1BL.x) * hitFrac,
         y: P1BL.y + (P1Top.y - P1BL.y) * hitFrac
       };
-
-      // Gelen beyaz ışık yönü (sol yüzeyin iç normali açısı -A/2; gelme açısı +th1)
       const inAngle = -apexRad / 2 + th1Rad;
       const inDx = Math.cos(inAngle);
       const inDy = Math.sin(inAngle);
-
-      // Kaynak konumu (optik masa sınırları içinde tutulur)
       const maxDistX = inDx > 0.08 ? (hit1.x - (-6.05)) / inDx : 3.4;
       const srcDist = clamp(st.srcDist ?? 2.9, 1.5, Math.min(3.8, Math.max(1.6, maxDistX)));
       const srcX = hit1.x - inDx * srcDist;
       const srcY = hit1.y - inDy * srcDist;
-
-      // Perde konumu
       const screenX = 5.45;
 
-      // 2. Ters prizma (isteğe bağlı)
       const p2CenterX = p1CenterX + halfBase * 1.48 + 0.55;
-      const P2Bot = { x: p2CenterX, y: yBot - 0.1 };
-      const P2TL = { x: p2CenterX - halfBase, y: yTop - 0.1 };
-      const P2TR = { x: p2CenterX + halfBase, y: yTop - 0.1 };
+      const P2Bot = { x: p2CenterX, y: yBot - 0.08 };
+      const P2TL = { x: p2CenterX - halfBase, y: yTop - 0.08 };
+      const P2TR = { x: p2CenterX + halfBase, y: yTop - 0.08 };
 
-      // 1. Prizma çizimi
-      const drawPrismPoly = (A, B, C) => {
-        const sA = lab.toScreen(A.x, A.y);
-        const sB = lab.toScreen(B.x, B.y);
-        const sC = lab.toScreen(C.x, C.y);
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(sA.x, sA.y);
-        ctx.lineTo(sB.x, sB.y);
-        ctx.lineTo(sC.x, sC.y);
-        ctx.closePath();
-        ctx.fillStyle = mat.tintDark;
+      const drawGlassPrism = (A, B, C) => {
+        const sA = lab.toScreen(A.x, A.y), sB = lab.toScreen(B.x, B.y), sC = lab.toScreen(C.x, C.y);
+        const minY = Math.min(sA.y, sB.y, sC.y), maxY = Math.max(sA.y, sB.y, sC.y);
+        const cx = (sA.x + sB.x + sC.x) / 3;
+        drawContactShadow(ctx, cx, maxY + 8, Math.abs(sC.x - sB.x) * 0.44 + 14, 6, 0.52);
+        const pg = ctx.createLinearGradient(cx - 50, minY, cx + 50, maxY);
+        pg.addColorStop(0, 'rgba(224, 242, 254, 0.30)');
+        pg.addColorStop(0.35, mat.tintDark);
+        pg.addColorStop(0.75, 'rgba(56, 189, 248, 0.14)');
+        pg.addColorStop(1, 'rgba(186, 230, 253, 0.32)');
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.moveTo(sA.x, sA.y); ctx.lineTo(sB.x, sB.y); ctx.lineTo(sC.x, sC.y); ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = mat.edge;
-        ctx.lineWidth = 2.2;
+        // Subtle inner bevel refraction outline
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 4;
         ctx.stroke();
-        ctx.restore();
+        ctx.strokeStyle = mat.edge;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
       };
+      drawGlassPrism(P1Top, P1BL, P1BR);
+      if (recombine) drawGlassPrism(P2Bot, P2TL, P2TR);
 
-      drawPrismPoly(P1Top, P1BL, P1BR);
-      if (recombine) {
-        drawPrismPoly(P2Bot, P2TL, P2TR);
-      }
+      // Recessed projection screen stand on far right
+      const pScrT = lab.toScreen(screenX, 2.38);
+      const pScrB = lab.toScreen(screenX, -2.52);
+      drawMetalRect(ctx, pScrT.x + 2, pScrT.y, 12, pScrB.y - pScrT.y, { tone: 'steel', dir: 'h', radius: 3 });
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(pScrT.x - 4, pScrT.y, 6, pScrB.y - pScrT.y);
 
-      // Sol yüzey normal çizgisi (kesikli)
-      const n1x = -Math.cos(apexRad / 2);
-      const n1y = Math.sin(apexRad / 2);
-      const pNormA = lab.toScreen(hit1.x + n1x * 0.85, hit1.y + n1y * 0.85);
-      const pNormB = lab.toScreen(hit1.x - n1x * 0.85, hit1.y - n1y * 0.85);
+      // Volumetric incoming collimated pure-white light beam
+      const pSrc = lab.toScreen(srcX, srcY);
+      const pH1 = lab.toScreen(hit1.x, hit1.y);
       ctx.save();
-      ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(pNormA.x, pNormA.y);
-      ctx.lineTo(pNormB.x, pNormB.y);
-      ctx.stroke();
-      ctx.restore();
-
-      // Gelen beyaz ışık demeti (fotogerçekçi parlayan ışın)
-      lab.drawLightRay(srcX, srcY, hit1.x, hit1.y, {
-        color: '#f8fafc',
-        width: 3.4,
-        chevron: true
-      });
-
-      // Anodize laboratuvar lazer diyot gövdesi
-      lab.drawLaserHousing(srcX, srcY, inAngle, '#f8fafc', 1.0);
-
-      // Sağda projeksiyon perdesi
-      const pScrT = lab.toScreen(screenX, 2.55);
-      const pScrB = lab.toScreen(screenX, -2.55);
-      ctx.save();
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 5;
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(pScrT.x, pScrT.y);
-      ctx.lineTo(pScrB.x, pScrB.y);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)'; ctx.lineWidth = 13;
+      ctx.beginPath(); ctx.moveTo(pSrc.x, pSrc.y); ctx.lineTo(pH1.x, pH1.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.96)'; ctx.lineWidth = 4.2;
       ctx.stroke();
       ctx.restore();
 
-      // 7 tayf renginin kesin Snell kırılmasıyla izlenmesi
-      const screenHits = [];
+      // Trace & glow all 7 Cauchy spectral rays through prism 1 (and inverted prism 2 if recombine enabled)
+      const hitScreenYs = [];
       for (const ray of SPECTRAL_RAYS) {
         const res = prismRayDeviation(st.material, ray.lambda, st.theta1, st.apex);
-        const insideAngle = -apexRad / 2 + res.r1;
-        const idx = Math.cos(insideAngle);
-        const idy = Math.sin(insideAngle);
-
-        // Sağ yüzeye çarpma noktası
-        const hit2 = raySegmentIntersect(hit1.x, hit1.y, idx, idy, P1Top.x, P1Top.y, P1BR.x, P1BR.y)
-          || raySegmentIntersect(hit1.x, hit1.y, idx, idy, P1BL.x, P1BL.y, P1BR.x, P1BR.y);
+        const insideAng = -apexRad / 2 + res.r1;
+        const iDx = Math.cos(insideAng), iDy = Math.sin(insideAng);
+        const hit2 = raySegmentIntersect(hit1.x, hit1.y, iDx, iDy, P1Top.x, P1Top.y, P1BR.x, P1BR.y)
+          || raySegmentIntersect(hit1.x, hit1.y, iDx, iDy, P1BL.x, P1BL.y, P1BR.x, P1BR.y);
         if (!hit2) continue;
+        const pH2 = lab.toScreen(hit2.x, hit2.y);
 
-        // Prizma içi renkli ışın
-        lab.drawLightRay(hit1.x, hit1.y, hit2.x, hit2.y, {
-          color: ray.color,
-          width: 1.9,
-          chevron: false
-        });
+        const drawSpec = (a, b, col, wCore) => {
+          ctx.strokeStyle = rgbaFromHex(col, 0.30);
+          ctx.lineWidth = wCore * 3.1;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = wCore;
+          ctx.stroke();
+        };
+        drawSpec(pH1, pH2, ray.color, 2.0);
 
         if (res.tir) {
-          // Tam yansıma (prizma tabanına doğru)
-          const reflAngle = apexRad - insideAngle - Math.PI;
-          lab.drawLightRay(hit2.x, hit2.y, hit2.x + Math.cos(reflAngle) * 1.4, hit2.y + Math.sin(reflAngle) * 1.4, {
-            color: ray.color,
-            width: 1.8,
-            dashed: true,
-            chevron: false
-          });
+          const reflAng = Math.PI + apexRad / 2 - res.r2;
+          const hitB = raySegmentIntersect(hit2.x, hit2.y, Math.cos(reflAng), Math.sin(reflAng), P1BL.x, P1BL.y, P1BR.x, P1BR.y);
+          const endPt = hitB || { x: hit2.x + Math.cos(reflAng) * 2.2, y: hit2.y + Math.sin(reflAng) * 2.2 };
+          drawSpec(pH2, lab.toScreen(endPt.x, endPt.y), ray.color, 1.9);
           continue;
         }
 
-        // 1. prizmadan çıkış yönü
-        const outAngle = apexRad / 2 - res.theta2;
-        const odx = Math.cos(outAngle);
-        const ody = Math.sin(outAngle);
-
+        const outAng = inAngle - (res.devDeg * Math.PI) / 180;
+        const oDx = Math.cos(outAng), oDy = Math.sin(outAng);
         if (recombine) {
-          // 2. ters prizma sol yüzeyine (P2TL -> P2Bot) çarpma kontrolü
-          const hit3 = raySegmentIntersect(hit2.x, hit2.y, odx, ody, P2TL.x, P2TL.y, P2Bot.x, P2Bot.y);
-          if (hit3) {
-            lab.drawLightRay(hit2.x, hit2.y, hit3.x, hit3.y, {
-              color: ray.color,
-              width: 2.0,
-              chevron: false
-            });
-
-            // 2. prizma içinde paralel dönüş ve sağ yüzeyden (P2TR -> P2Bot) beyaz demet çıkışı
-            const hit4 = raySegmentIntersect(hit3.x, hit3.y, idx, idy, P2TR.x, P2TR.y, P2Bot.x, P2Bot.y);
-            if (hit4) {
-              lab.drawLightRay(hit3.x, hit3.y, hit4.x, hit4.y, {
-                color: ray.color,
-                width: 2.0,
-                chevron: false
-              });
-
-              // Birleşen çıkış ışını (orijinal inAngle ile paralel!)
-              const tScr = (screenX - hit4.x) / Math.max(0.05, inDx);
-              const endY = hit4.y + tScr * inDy;
-              lab.drawLightRay(hit4.x, hit4.y, screenX, endY, {
-                color: '#f8fafc',
-                width: 2.8,
-                chevron: ray.lambda === 532
-              });
-              screenHits.push({ y: endY, color: '#ffffff' });
+          const h3 = raySegmentIntersect(hit2.x, hit2.y, oDx, oDy, P2TL.x, P2TL.y, P2Bot.x, P2Bot.y);
+          if (h3) {
+            const pH3 = lab.toScreen(h3.x, h3.y);
+            drawSpec(pH2, pH3, ray.color, 2.1);
+            const h4 = raySegmentIntersect(h3.x, h3.y, iDx, iDy, P2TR.x, P2TR.y, P2Bot.x, P2Bot.y);
+            if (h4) {
+              const pH4 = lab.toScreen(h4.x, h4.y);
+              drawSpec(pH3, pH4, ray.color, 2.0);
+              const tScr = inDx > 0.05 ? (screenX - h4.x) / inDx : 3;
+              const pEnd = lab.toScreen(screenX, h4.y + inDy * tScr);
+              drawSpec(pH4, pEnd, '#f8fafc', 3.4);
+              hitScreenYs.push({ y: pEnd.y, col: '#ffffff' });
               continue;
             }
           }
         }
-
-        // Perdeye ulaşan renkli ışın
-        let endX = screenX;
-        let endY = hit2.y;
-        if (odx > 0.05) {
-          const tScr = (screenX - hit2.x) / odx;
-          endY = hit2.y + tScr * ody;
-          if (endY < -2.75) {
-            const tB = (-2.75 - hit2.y) / ody;
-            endX = hit2.x + tB * odx;
-            endY = -2.75;
-          } else if (endY > 2.75) {
-            const tT = (2.75 - hit2.y) / ody;
-            endX = hit2.x + tT * odx;
-            endY = 2.75;
-          } else {
-            screenHits.push({ y: endY, color: ray.color });
-          }
-        } else {
-          endX = hit2.x + odx * 2.5;
-          endY = hit2.y + ody * 2.5;
-        }
-
-        lab.drawLightRay(hit2.x, hit2.y, endX, endY, {
-          color: ray.color,
-          width: 2.2,
-          chevron: ray.lambda === 532
-        });
+        const tScr = oDx > 0.05 ? (screenX - hit2.x) / oDx : 4;
+        const yScr = clamp(hit2.y + oDy * tScr, -3.2, 3.2);
+        const pEnd = lab.toScreen(screenX, yScr);
+        drawSpec(pH2, pEnd, ray.color, 2.3);
+        if (Math.abs(yScr) <= 2.48) hitScreenYs.push({ y: pEnd.y, col: ray.color });
       }
 
-      // Perdedeki renk bandı parıltısı
-      for (const sh of screenHits) {
-        const ps = lab.toScreen(screenX, sh.y);
-        ctx.fillStyle = sh.color;
-        ctx.beginPath();
-        ctx.arc(ps.x, ps.y, recombine ? 6.5 : 4.2, 0, Math.PI * 2);
-        ctx.fill();
+      // Luminous fluorescence strike spots along the matte projection screen
+      for (const hs of hitScreenYs) {
+        const sg = ctx.createRadialGradient(pScrT.x - 1, hs.y, 1, pScrT.x - 1, hs.y, 12);
+        sg.addColorStop(0, hs.col === '#ffffff' ? '#ffffff' : hs.col);
+        sg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(pScrT.x - 1, hs.y, 12, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Etkileşimli tutamaç 1: Lazeri doğrudan sahnede taşı (giriş yüksekliği + uzaklık)
+      // White-light scatter spark on prism entrance face & aligned laser projector housing
+      drawShadedSphere(ctx, pH1.x, pH1.y, 5, '#ffffff', { glow: 0.95 });
+      lab.drawLaserHousing(srcX, srcY, inAngle, '#f8fafc', 0.92);
+
+      // Preserved interactive drag handles: move laser entry point & rotate incidence angle
       lab.registerHandle('laser-move', srcX, srcY, (wx, wy) => {
-        const fx = P1Top.x - P1BL.x;
-        const fy = P1Top.y - P1BL.y;
+        const fxV = P1Top.x - P1BL.x;
+        const fyV = P1Top.y - P1BL.y;
         const rx = wx - P1BL.x;
         const ry = wy - P1BL.y;
-        const det = -fx * inDy + fy * inDx;
+        const det = -fxV * inDy + fyV * inDx;
         if (Math.abs(det) > 1e-4) {
           const u = (-rx * inDy + ry * inDx) / det;
-          const d = (fx * ry - fy * rx) / det;
+          const d = (fxV * ry - fyV * rx) / det;
           st.hitFrac = clamp(u, 0.22, 0.84);
           st.srcDist = clamp(d, 1.5, 3.8);
         }
       }, { radius: 16, color: PALETTE.cyan, hint: 'Lazeri Taşı' });
 
-      // Etkileşimli tutamaç 2: Lazeri döndürerek gelme açısını doğrudan ayarla
       const rotX = hit1.x - inDx * (srcDist * 0.48);
       const rotY = hit1.y - inDy * (srcDist * 0.48);
       lab.registerHandle('laser-rotate', rotX, rotY, (wx, wy) => {
@@ -1983,22 +1812,28 @@ export const GRADE11_EXTRA_SIMS = [
         st.theta1 = Math.round(clamp(newTh1, 25, 75));
       }, { radius: 13, color: PALETTE.amber, hint: 'Açıyı Döndür' });
 
-      // Bilgi etiketleri
+      // Compact spectroscopic digital readout card in top-right corner
       const redRes = prismRayDeviation(st.material, 656, st.theta1, st.apex);
-      const violetRes = prismRayDeviation(st.material, 405, st.theta1, st.apex);
-      const spreadDeg = (!redRes.tir && !violetRes.tir) ? (violetRes.devDeg - redRes.devDeg) : null;
+      const vioRes = prismRayDeviation(st.material, 405, st.theta1, st.apex);
+      const spread = !redRes.tir && !vioRes.tir ? (vioRes.devDeg - redRes.devDeg) : null;
+      drawDigitalMeter(ctx, fx + fw - 178, fy + 14, 164, 62, {
+        title: 'AÇISAL AYRILMA Δδ',
+        value: spread !== null ? fmt(spread, 2) + '°' : 'T. Yans.',
+        unit: '',
+        sub: `n_K=${fmt(redRes.n, 3)} · n_M=${fmt(vioRes.n, 3)}`,
+        accent: mat.edge,
+        dark: true,
+        radius: 9
+      });
+      drawPill(ctx, fx + 14, fy + 22, `${mat.label} Prizma · Tepe A=${fmt(st.apex, 0)}° · Gelme θ₁=${fmt(st.theta1, 0)}°${recombine ? ' · Çift Prizma' : ''}`, mat.edge, true, { align: 'left', fontSize: 10.1, height: 22, dot: true });
 
-      lab.queueLabel(
-        recombine
-          ? `${mat.label} · Ters Prizma ile Beyaz Işık Yeniden Birleşti`
-          : spreadDeg !== null
-            ? `${mat.label} · Açısal Ayrışma: ${fmt(spreadDeg, 2)}°`
-            : `${mat.label} · Tam Yansıma Sınırı Aşıldı`,
-        0,
-        2.55,
-        { color: PALETTE.cyan }
-      );
-      lab.queueLabel('Perde', screenX, 2.75, { color: '#e2e8f0' });
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1.6;
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.stroke();
+      ctx.restore();
     },
     measure(st) {
       const redRes = prismRayDeviation(st.material, 656, st.theta1, st.apex);
@@ -2530,6 +2365,30 @@ export const GRADE11_EXTRA_SIMS = [
       lab.queueLabel('Retina', retinaX + 0.55, 1.55, { color: PALETTE.red });
 
       ctx.restore();
+      lab.registerScrubHandle(
+        'eye_diopter',
+        0.2,
+        0,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.diopter;
+          st.diopter = clamp(Math.round((base - dyPx / 18) * 4) / 4, -6, 6);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.cyan, axis: 'y', hint: '↕ Diyoptri (D)', getValue: () => st.diopter }
+      );
+      lab.registerScrubHandle(
+        'eye_obj',
+        -4.2,
+        0,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.objDist;
+          st.objDist = clamp(Math.round((base - dxPx / 28) * 4) / 4, 0.25, 6);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.amber, axis: 'x', hint: '⇄ Cisim uzaklığı (m)', getValue: () => st.objDist }
+      );
     },
     measure(st) {
       const opt = calcEyeOptics(st.eyeType, st.objDist, st.diopter);

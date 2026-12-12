@@ -3,6 +3,8 @@
  *  Sekme 1: Canlı Mikrofon Spektrumu (Web Audio API AnalyserNode, FFT + Osiloskop + Nota)
  *  Sekme 2: Telefon Eğim & İvme Sensörü (DeviceOrientation / DeviceMotion + Sanal Pad)
  */
+import { formatMathHTML } from './canvas2d.js';
+import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const G_STD = 9.81;
@@ -396,9 +398,17 @@ export function createLiveSensorsModal({
   let rafId = 0;
   let statusText = 'Mikrofonu başlatın veya Test Tonu (440 Hz) ile spektrumu deneyin.';
   let tiltStatusText = 'Telefon sensörünü başlatın ya da masaüstünde sanal eğim padini sürükleyin.';
+  let openerEl = null;
 
   function onKeyDown(ev) {
-    if (ev.key === 'Escape' && isOpen) close();
+    if (!isOpen) return;
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      close();
+      return;
+    }
+    trapDialogTabKey(ev, modalEl);
   }
 
   function stopAudio() {
@@ -924,7 +934,7 @@ export function createLiveSensorsModal({
     const betaEl = modalEl.querySelector('#lsBetaVal');
     const accelEl = modalEl.querySelector('#lsAccelVal');
     if (betaEl) betaEl.textContent = `${betaDeg >= 0 ? '+' : ''}${betaDeg.toFixed(1)}°`;
-    if (accelEl) accelEl.textContent = `ax ${ax.toFixed(2)} · ay ${ay.toFixed(2)} · az ${az.toFixed(2)}`;
+    if (accelEl) accelEl.innerHTML = formatMathHTML(`a_x ${ax.toFixed(2)} · a_y ${ay.toFixed(2)} · a_z ${az.toFixed(2)}`);
   }
 
   function loop() {
@@ -1217,23 +1227,28 @@ export function createLiveSensorsModal({
   function open(initialTab) {
     if (initialTab === 'mic' || initialTab === 'tilt') activeTab = initialTab;
     const root = ensureModal();
+    if (!isOpen) openerEl = captureFocusOpener();
     isOpen = true;
     root.style.display = 'flex';
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
     renderModal();
+    focusDialogInitial(root, root.querySelector('#btnCloseLiveSensors'));
     cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
   }
 
   function close() {
+    const wasOpen = isOpen;
     isOpen = false;
     cancelAnimationFrame(rafId);
     rafId = 0;
     stopAudio();
     stopTiltSensor();
     linkTiltToSim = false;
-    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keydown', onKeyDown, true);
     if (modalEl) modalEl.style.display = 'none';
+    if (wasOpen) restoreFocusOpener(openerEl);
+    openerEl = null;
   }
 
   function destroy() {

@@ -4,6 +4,8 @@
  *  #7 Sahneye Sabitlenebilir Öğretmen Notları & Paylaşım (createPinNotesController)
  *  #8 Cmd+K / Ctrl+K Hızlı Komut Paleti (createCommandPalette)
  */
+import { formatMathHTML } from './canvas2d.js';
+import { captureFocusOpener, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 const STYLE_ID = 'tf7-stage-ux-tools-styles';
 const PIN_STORAGE_KEY = 'tymm_pin_notes_v1';
@@ -706,8 +708,8 @@ export function createEventSnapController({ onPause, onSetSlowMo, onAnnounce, st
     const statusText = lastTriggerMsg || meta.label;
     el.innerHTML = `
       <span class="tf7-snap-dot" aria-hidden="true"></span>
-      <span class="tf7-snap-badge-tag">${escapeHTML(meta.badge)}</span>
-      <span class="tf7-snap-badge-msg">${escapeHTML(statusText)}</span>
+      <span class="tf7-snap-badge-tag">${formatMathHTML(meta.badge)}</span>
+      <span class="tf7-snap-badge-msg">${formatMathHTML(statusText)}</span>
     `;
   }
 
@@ -1621,14 +1623,14 @@ export function createCommandPalette({ sims = [], actions = [], onSelectSim } = 
           ? `<span class="tf7-cmd-kbd">${escapeHTML(item.shortcut)}</span>`
           : '';
         const subHtml = item.sub
-          ? `<span class="tf7-cmd-sub">${escapeHTML(item.sub)}</span>`
+          ? `<span class="tf7-cmd-sub">${formatMathHTML(item.sub)}</span>`
           : '';
         fragments.push(`
           <button type="button" class="tf7-cmd-item" role="option" data-cmd-idx="${idx}">
             <span class="tf7-cmd-item-main">
               <span class="tf7-cmd-badge is-action">ARAÇ</span>
               <span class="tf7-cmd-text">
-                <span class="tf7-cmd-title">${escapeHTML(item.label)}</span>
+                <span class="tf7-cmd-title">${formatMathHTML(item.label)}</span>
                 ${subHtml}
               </span>
             </span>
@@ -1650,16 +1652,19 @@ export function createCommandPalette({ sims = [], actions = [], onSelectSim } = 
         const metaParts = [];
         if (s.grade !== undefined && s.grade !== null) metaParts.push(`${s.grade}. Sınıf`);
         if (s.theme) metaParts.push(s.theme);
-        const formulaSnippet = item.entry.formula
-          ? ` · <span class="tf7-cmd-formula">${escapeHTML(item.entry.formula.slice(0, 64))}</span>`
+        const rawFormula = item.entry.formula
+          ? item.entry.formula.slice(0, 64).replace(/[_^]\{[^}]*$/, '')
+          : '';
+        const formulaSnippet = rawFormula
+          ? ` · <span class="tf7-cmd-formula">${formatMathHTML(rawFormula)}</span>`
           : '';
         fragments.push(`
           <button type="button" class="tf7-cmd-item" role="option" data-cmd-idx="${idx}">
             <span class="tf7-cmd-item-main">
               <span class="tf7-cmd-badge">${escapeHTML(s.code || 'SİM')}</span>
               <span class="tf7-cmd-text">
-                <span class="tf7-cmd-title">${escapeHTML(s.title || s.code || 'Deney')}</span>
-                <span class="tf7-cmd-sub">${escapeHTML(metaParts.join(' · '))}${formulaSnippet}</span>
+                <span class="tf7-cmd-title">${formatMathHTML(s.title || s.code || 'Deney')}</span>
+                <span class="tf7-cmd-sub">${formatMathHTML(metaParts.join(' · '))}${formulaSnippet}</span>
               </span>
             </span>
             <span class="tf7-cmd-kbd">AÇ</span>
@@ -1721,8 +1726,8 @@ export function createCommandPalette({ sims = [], actions = [], onSelectSim } = 
   function open() {
     const root = ensureModal();
     if (!root) return;
-    if (!isOpen && typeof document !== 'undefined') {
-      lastFocusedEl = document.activeElement;
+    if (!isOpen) {
+      lastFocusedEl = captureFocusOpener();
     }
     isOpen = true;
     activeIndex = 0;
@@ -1742,13 +1747,7 @@ export function createCommandPalette({ sims = [], actions = [], onSelectSim } = 
     if (backdropEl) {
       backdropEl.classList.remove('is-open');
     }
-    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
-      try {
-        lastFocusedEl.focus();
-      } catch {
-        // Ignore focus restore error
-      }
-    }
+    restoreFocusOpener(lastFocusedEl);
     lastFocusedEl = null;
   }
 
@@ -1768,9 +1767,14 @@ export function createCommandPalette({ sims = [], actions = [], onSelectSim } = 
       }
       if (isOpen && e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         close();
+        return;
       }
-    });
+      if (isOpen) {
+        trapDialogTabKey(e, backdropEl);
+      }
+    }, true);
   }
 
   return {

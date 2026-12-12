@@ -212,22 +212,25 @@ function drawBatteryV(lab, wx, wy, voltageLabel, voltageVal = null, reversed = f
   ctx.stroke();
 
   // Crisp + and − polarity markings on casing
-  ctx.font = '800 12px "Inter", system-ui, sans-serif';
+  const compactBat = h < 66;
+  ctx.font = `800 ${compactBat ? 9.5 : 12}px "Inter", system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#451a03';
   ctx.fillText('+', cx, topY + 7 + (h - 14) * 0.17);
   ctx.fillStyle = '#93c5fd';
-  ctx.fillText('−', cx, botY - 15);
+  ctx.fillText('−', cx, botY - (compactBat ? 10.5 : 15));
 
   // Integrated voltage badge on dark lower casing
   if (voltageVal !== null) {
+    const badgeH = compactBat ? 11 : 15;
+    const badgeY = compactBat ? topY + h * 0.39 : topY + h * 0.46;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    lab._roundRect(ctx, cx - w * 0.44, topY + h * 0.46, w * 0.88, 15, 3);
+    lab._roundRect(ctx, cx - w * 0.44, badgeY, w * 0.88, badgeH, 3);
     ctx.fill();
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '700 9.5px "JetBrains Mono", monospace';
-    ctx.fillText(`${fmt(voltageVal, 0)}V`, cx, topY + h * 0.46 + 7.8);
+    ctx.font = `700 ${compactBat ? 7.8 : 9.5}px "JetBrains Mono", monospace`;
+    ctx.fillText(`${fmt(voltageVal, 0)}V`, cx, badgeY + badgeH * 0.52);
   }
   ctx.restore();
 
@@ -377,9 +380,14 @@ export const GRADE10_ELECTRICITY = [
     ],
     misconception: 'Dirençten sonra akımın azaldığı düşünülür. Kararlı, dallanmayan devrede her kesitte aynı akım vardır.',
     boundary: 'Tesisat doğrusal hidrolik dirençle modellenir. Boru çapı şematiktir. Debi ile akımın sayısal ölçekleri karşılaştırma için seçilmiştir.',
+    legend: [
+      { color: PALETTE.blue, label: 'Su Akışı / Debi' },
+      { color: PALETTE.amber, label: 'Yük Akışı / Akım' },
+      { color: PALETTE.red, label: 'Daralma / Direnç' }
+    ],
     controls: [
-      { id: 'drive', label: 'Basınç ve potansiyel farkı', shortLabel: 'Fark', min: 0, max: 12, step: 1, default: 6 },
-      { id: 'resistance', label: 'Akış ve devre direnci', shortLabel: 'Direnç', min: 2, max: 12, step: 1, default: 4 }
+      { id: 'drive', label: 'Basınç ve potansiyel farkı', shortLabel: 'Fark', min: 0, max: 12, step: 1, default: 6, unit: 'V / kPa' },
+      { id: 'resistance', label: 'Akış ve devre direnci', shortLabel: 'Direnç', min: 2, max: 12, step: 1, default: 4, unit: 'Ω / br' }
     ],
     presets: [
       { label: 'Dengeli Akış (6 V / 4 Ω)', values: { drive: 6, resistance: 4 } },
@@ -389,8 +397,8 @@ export const GRADE10_ELECTRICITY = [
     ],
     probe: {
       question: 'Kapalı su tesisatında elektriksel potansiyel farka hangi nicelik karşılık gelir?',
-      options: ['Borudaki su miktarı', 'Debi', 'Basınç farkı', 'Boru uzunluğu'],
-      correct: 2,
+      options: ['Boru uzunluğu', 'Borudaki su miktarı', 'Debi', 'Basınç farkı'],
+      correct: 3,
       explanation: 'Basınç farkı suyu, potansiyel fark ise elektrik yüklerini hareket ettiren etkidir.'
     },
     init(st) { st.phase = 0; },
@@ -475,6 +483,28 @@ export const GRADE10_ELECTRICITY = [
           if (flow > 0) drawCurrentDots(lab, loop, st.phase, 0.68, color, 2.3);
           drawBatteryV(lab, left, y - 0.12, '', st.drive);
           drawResistorH(lab, x, top, 1.7, clamp((st.drive * flow) / 36, 0, 1), '', st.resistance);
+          lab.registerScrubHandle(
+            'circuit_drive',
+            left,
+            y - 0.12,
+            (_dxPx, dyPx, startVal) => {
+              const base = Number.isFinite(startVal) ? startVal : st.drive;
+              st.drive = clamp(Math.round(base - dyPx / 12), 0, 12);
+              st.syncUI?.();
+            },
+            { radius: 22, color: PALETTE.amber, axis: 'y', hint: '↕ ΔV / Δp', getValue: () => st.drive }
+          );
+          lab.registerScrubHandle(
+            'circuit_res',
+            x,
+            top,
+            (dxPx, _dyPx, startVal) => {
+              const base = Number.isFinite(startVal) ? startVal : st.resistance;
+              st.resistance = clamp(Math.round(base + dxPx / 14), 2, 12);
+              st.syncUI?.();
+            },
+            { radius: 20, color: PALETTE.cyan, axis: 'x', hint: '⇄ Direnç R', getValue: () => st.resistance }
+          );
           lab.drawCircuitTerminal(right, top, color);
           lab.drawCircuitTerminal(right, bottom, color);
         }
@@ -487,7 +517,9 @@ export const GRADE10_ELECTRICITY = [
       }
     },
     measure(st) {
-      const flow = st.drive / st.resistance;
+      const r = Math.max(0.5, st.resistance);
+      const flow = st.drive / r;
+      const yMax = Math.max(3.5, Math.ceil((12 / r) * 1.15 * 2) / 2);
       return {
         metrics: [
           { label: 'Basınç farkı', value: fmt(st.drive), unit: 'kPa' },
@@ -496,7 +528,23 @@ export const GRADE10_ELECTRICITY = [
           { label: 'Akım', value: fmt(flow), unit: 'A' }
         ],
         headers: ['Δp (kPa)', 'Debi (L/s)', 'V (V)', 'I (A)'],
-        row: [st.drive, fmt(flow), st.drive, fmt(flow)]
+        row: [st.drive, fmt(flow), st.drive, fmt(flow)],
+        plot: {
+          title: 'Akım (I) / Debi – Fark (ΔV, Δp) Grafiği',
+          xLabel: 'Potansiyel / Basınç Farkı (V, kPa)',
+          yLabel: 'Akım (A) · Debi (L/s)',
+          xMin: 0,
+          xMax: 12,
+          yMin: 0,
+          yMax,
+          color: PALETTE.amber,
+          primaryLabel: `Seçili direnç (R = ${fmt(r, 0)} Ω)`,
+          secondaryLabel: 'Referans (R = 4 Ω)',
+          secondaryColor: PALETTE.blue,
+          curveFn: (v) => v / r,
+          secondaryFn: (v) => v / 4,
+          point: { x: st.drive, y: flow }
+        }
       };
     }
   },
@@ -517,6 +565,11 @@ export const GRADE10_ELECTRICITY = [
     ],
     misconception: 'Paralel bağlanan özdeş pillerin gerilimlerinin toplandığı düşünülür. Paralel bağlantıda kapasite artar, gerilim tek pilinkiyle aynıdır.',
     boundary: 'Piller özdeş ve idealdir. Her pil 1,5 V ve 2 Ah kabul edilir. Gerilim tükenme anına kadar sabittir.',
+    legend: [
+      { color: PALETTE.emerald, label: 'Üreteç (1,5 V)' },
+      { color: PALETTE.amber, label: 'Devre Akımı' },
+      { color: PALETTE.red, label: 'Yük Direnci (R)' }
+    ],
     controls: [
       { id: 'connection', label: 'Bağlantı', type: 'select', default: 'series', options: [
         { value: 'series', label: 'Düz seri' }, { value: 'seriesOpposed', label: 'Ters seri' }, { value: 'parallel', label: 'Paralel' }
@@ -580,6 +633,17 @@ export const GRADE10_ELECTRICITY = [
         lab.queueLabel('1,5 V', left + 0.85, -0.99, { color: colors.text, bold: true });
       }
       drawResistorH(lab, 1.07, top, 2.2, 0, '', st.R);
+      lab.registerScrubHandle(
+        'load_res',
+        1.07,
+        top,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.R;
+          st.R = clamp(Math.round(base + dxPx / 12), 2, 20);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'x', hint: '⇄ Yük R (Ω)', getValue: () => st.R }
+      );
       lab.queueLabel(`Yük ${st.R} Ω`, 1.07, 2.56, { color: colors.text });
       lab.drawAnalogGauge(right, 0, 0.69, current, 1.5, 'I', 'A', currentColor);
       lab.queueLabel(`Yük gerilimi ${fmt(voltage, 1)} V`, 1.66, -2.49, { color: colors.text, bold: true });

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f1ea">
+<title>Deney Duvarı · Fizik Stüdyo</title>
+<style>
+@font-face{font-family:Outfit;src:url("../../vendor/fonts/Outfit-LatinExt.woff2");font-weight:100 900;unicode-range:U+0100-02BA}@font-face{font-family:Outfit;src:url("../../vendor/fonts/Outfit-Latin.woff2");font-weight:100 900}
+*{box-sizing:border-box}body{margin:0;color:#242323;background:#f6f3ed;font:17px Outfit,system-ui,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}a:focus-visible,button:focus-visible{outline:4px solid #463dbe;outline-offset:5px}header .inner,main,footer{width:min(1620px,calc(100% - 120px));margin:auto}header{border-bottom:1px solid #d7d0c8}.inner{height:78px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-size:25px;font-weight:730;letter-spacing:-.05em}.brand i{display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:#2a2625;color:#fef6e5;font-style:normal;font-size:19px}.library{font-weight:540}.library:hover{text-decoration:underline}.top{display:grid;grid-template-columns:1.43fr .57fr;align-items:end;gap:38px;padding:40px 0 28px}.top h1{font-size:clamp(64px,6.9vw,136px);font-weight:760;letter-spacing:-.079em;line-height:.88;margin:0}.top h1 span{color:#5441bf}.top p{font-size:22px;line-height:1.35;margin:0 0 5px;color:#524942;max-width:28ch}.filters{display:flex;gap:8px;padding-bottom:17px;align-items:center}.filters button{background:transparent;border:1px solid #d5ccc3;border-radius:99px;color:#3f3833;padding:8px 16px;font-size:15px}.filters button:hover{border-color:#30272f}.filters button[aria-pressed="true"]{color:#fdf8ed;background:#292626;border-color:#292626}.filters span{margin-right:8px;color:#50463e;font-size:14px}.wall{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:clamp(186px,14vw,254px);gap:10px}.tile{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:18px 22px 20px;border-radius:11px;overflow:hidden;grid-column:span 4;outline-offset:2px;transition:box-shadow .16s ease}.tile:nth-child(1){grid-column:span 5}.tile:nth-child(2){grid-column:span 4}.tile:nth-child(3){grid-column:span 3}.tile:nth-child(4){grid-column:span 3}.tile:nth-child(5){grid-column:span 5}.tile:hover{box-shadow:inset 0 0 0 2px currentColor}.tile[hidden]{display:none}.wall.filtered .tile:not([hidden]){grid-column:span 6}.tile canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.tile small{font:11px ui-monospace,monospace;letter-spacing:.09em}.tile h2{font-size:clamp(25px,2.24vw,42px);line-height:.96;font-weight:670;letter-spacing:-.055em;max-width:11.5ch;margin:0}.tile .arrow{position:absolute;right:16px;bottom:16px;font-size:22px;width:37px;height:37px;display:grid;place-items:center;border:1px solid color-mix(in srgb,currentColor 50%,transparent);border-radius:50%}.tile:nth-child(1){background:#d8cef9;color:#2d1c65}.tile:nth-child(2){background:#c9e8b7;color:#204424}.tile:nth-child(3){background:#f8d277;color:#493221}.tile:nth-child(4){background:#a8d6ee;color:#12375b}.tile:nth-child(5){background:#f3b8bc;color:#572938}.tile:nth-child(6){background:#e5dfcc;color:#49412d}footer{display:flex;justify-content:space-between;gap:15px;margin-top:21px;border-top:1px solid #d7d0c8;font-size:14px;color:#564d46;padding:17px 0}
+@media(max-width:1000px){header .inner,main,footer{width:calc(100% - 54px)}.top{grid-template-columns:1fr .58fr}.top p{font-size:18px}.wall{grid-template-columns:repeat(2,1fr)}.wall .tile:nth-child(n),.wall.filtered .tile:not([hidden]){grid-column:span 1}}@media(max-width:615px){header .inner,main,footer{width:calc(100% - 30px)}.inner{height:67px}.brand{font-size:21px}.library{font-size:14px}.top{display:block;padding:33px 0 22px}.top h1{font-size:clamp(56px,14vw,85px);margin:0 0 12px}.filters{gap:5px;flex-wrap:wrap}.filters span{display:none}.filters button{font-size:14px;padding:7px 10px}.wall{gap:7px;grid-auto-rows:166px}.tile{padding:12px 11px 14px}.tile h2{font-size:clamp(22px,5.25vw,32px);max-width:10ch}.tile small{font-size:9px}.tile .arrow{right:9px;bottom:9px;width:24px;height:24px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><div class="inner"><a class="brand" href="../../index.html"><i aria-hidden="true">✳</i> Fizik Stüdyo</a><a class="library" href="../../index.html">Deney kataloğu ↗</a></div></header>
+<main>
+<section class="top" aria-labelledby="title"><h1 id="title">Deney <span>duvarı.</span></h1><p>Hareketi, ışığı ve elektriği 2B deneylerle keşfet. Sınıfını seç ve bir deneyi aç.</p></section>
+<div class="filters" role="group" aria-label="Sınıfa göre filtrele"><span>Sınıf</span><button type="button" aria-pressed="true" data-grade="all">Tümü</button><button type="button" aria-pressed="false" data-grade="9">9. sınıf</button><button type="button" aria-pressed="false" data-grade="10">10. sınıf</button><button type="button" aria-pressed="false" data-grade="11">11. sınıf</button><button type="button" aria-pressed="false" data-grade="12">12. sınıf</button></div>
+<section class="wall" aria-label="Seçili sınıflardaki deneyler" id="wall">
+<a class="tile" data-grade="12" href="../../index.html?sim=F%C4%B0Z.12.3.3&amp;view=2d"><canvas data-scene="waves" aria-hidden="true"></canvas><small>12. SINIF · DALGALAR</small><h2>Çift Yarıkta Girişim</h2><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tile" data-grade="9" href="../../index.html?sim=F%C4%B0Z.9.3.5&amp;view=2d"><canvas data-scene="float" aria-hidden="true"></canvas><small>9. SINIF · AKIŞKANLAR</small><h2>Arşimet Kaldırma Kuvveti</h2><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tile" data-grade="10" href="../../index.html?sim=F%C4%B0Z.10.3.3&amp;view=2d"><canvas data-scene="voltage" aria-hidden="true"></canvas><small>10. SINIF · ELEKTRİK</small><h2>Elektrik Akımı ve Ohm Yasası</h2><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tile" data-grade="11" href="../../index.html?sim=F%C4%B0Z.11.3.9&amp;view=2d"><canvas data-scene="optic" aria-hidden="true"></canvas><small>11. SINIF · OPTİK</small><h2>Mercekler ve Görüntü</h2><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tile" data-grade="11" href="../../index.html?sim=F%C4%B0Z.11.1.3-e%C4%9Fik&amp;view=2d"><canvas data-scene="projectile" aria-hidden="true"></canvas><small>11. SINIF · HAREKET</small><h2>Eğik Atış</h2><span class="arrow" aria-hidden="true">↗</span></a>
+<a class="tile" data-grade="12" href="../../index.html?sim=F%C4%B0Z.12.2.2&amp;view=2d"><canvas data-scene="spring" aria-hidden="true"></canvas><small>12. SINIF · ENERJİ</small><h2>Hooke Yasası ve Yay Kuvveti</h2><span class="arrow" aria-hidden="true">↗</span></a>
+</section>
+</main>
+<footer><span>Fizik Stüdyo</span><span>TYMM · 9–12. sınıf 2B fizik deneyleri</span></footer>
+<script>
+const wall = document.querySelector("#wall");
+const tiles = [...wall.querySelectorAll(".tile")];
+const filters = [...document.querySelectorAll(".filters button")];
+for (const filter of filters) {
+  filter.addEventListener("click", () => {
+    const grade = filter.dataset.grade;
+    for (const button of filters) button.setAttribute("aria-pressed", String(button === filter));
+    wall.classList.toggle("filtered", grade !== "all");
+    for (const tile of tiles) tile.hidden = grade !== "all" && tile.dataset.grade !== grade;
+  });
+}
+function paint(canvas) {
+  const {width, height} = canvas.getBoundingClientRect();
+  if (width === 0 || height === 0) return;
+  const ratio = devicePixelRatio || 1;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  const ctx = canvas.getContext("2d");
+  const size = Math.min(width * .53, height * 1.2);
+  ctx.setTransform(size * ratio / 200, 0, 0, size * ratio / 200, (width - size * .9) * ratio, (height - size) * ratio / 2);
+  const polygon = (points, fill, stroke, lineWidth = 1.4) => {
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (const point of points.slice(1)) ctx.lineTo(...point);
+    if (fill) {
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  };
+  const circle = (x, y, radius, fill, stroke) => {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+  };
+  const gradient = (x, y, endX, endY, light, dark) => {
+    const result = ctx.createLinearGradient(x, y, endX, endY);
+    result.addColorStop(0, light);
+    result.addColorStop(1, dark);
+    return result;
+  };
+  switch (canvas.dataset.scene) {
+    case "waves": {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(28, -15, 190, 230);
+      ctx.clip();
+      const purple = gradient(37, 90, 184, 110, "#5930bc", "#9468d73d");
+      for (const sourceY of [75, 125]) {
+        for (let radius = 11; radius < 208; radius += 10) circle(29, sourceY, radius, null, purple);
+        circle(29, sourceY, 4, "#472398");
+      }
+      ctx.restore();
+      polygon([[28,16],[28,69]], null, "#443079", 2);
+      polygon([[28,81],[28,119]], null, "#443079", 2);
+      polygon([[28,131],[28,184]], null, "#443079", 2);
+      break;
+    }
+    case "float": {
+      ctx.save();
+      ctx.translate(2, 8);
+      polygon([[26,54],[35,147],[115,176],[180,130],[186,40]], "#bee1a73b", "#5a9d64", 1.2);
+      polygon([[28,84],[101,115],[183,70],[116,48]], "#80c58cbd", "#4c9868");
+      polygon([[28,84],[35,147],[115,176],[101,115]], "#54a36a96", "#4c9868");
+      polygon([[101,115],[115,176],[180,130],[183,70]], "#3c9d6a91", "#4c9868");
+      polygon([[26,54],[109,85],[186,40],[113,17],[26,54]], null, "#5a9d64");
+      polygon([[109,85],[115,176]], null, "#5a9d64");
+      polygon([[76,55],[112,35],[147,48],[112,69]], "#f6e7ac", "#6e774b");
+      polygon([[76,55],[112,69],[112,112],[76,96]], "#dcac62", "#6e774b");
+      polygon([[112,69],[147,48],[147,88],[112,112]], "#a98448", "#6e774b");
+      polygon([[112,33],[112,1],[107,10],[112,1],[117,10]], null, "#275a34", 2);
+      ctx.restore();
+      break;
+    }
+    case "voltage": {
+      ctx.translate(3, 6);
+      polygon([[38,51],[38,15],[167,15],[167,153],[38,153],[38,110]], null, "#a56b2e", 2);
+      polygon([[24,58],[51,58],[51,105],[24,105],[24,58]], "#fff0b0", "#7d4c2c");
+      polygon([[31,69],[44,69]], null, "#9b6327", 2);
+      polygon([[37.5,63],[37.5,75]], null, "#9b6327", 2);
+      polygon([[31,94],[44,94]], null, "#9b6327", 2);
+      circle(167,80,31,"#f8deb37a","#a36f37");
+      circle(167,80,18,"#fbf0bc","#87592d");
+      polygon([[156,69],[178,91]], null, "#87592d");
+      polygon([[178,69],[156,91]], null, "#87592d");
+      polygon([[75,153],[83,145],[91,161],[98,145],[106,161],[114,145],[122,153]], "#efc272", "#87592d", 2);
+      circle(38,15,3,"#a56b2e");
+      circle(167,15,3,"#a56b2e");
+      break;
+    }
+    case "optic": {
+      ctx.translate(1, 5);
+      const glass = gradient(81, 68, 127, 98, "#edfaff", "#5ab2e498");
+      ctx.beginPath();
+      ctx.ellipse(105,95,24,68,0,0,Math.PI*2);
+      ctx.fillStyle = glass;
+      ctx.strokeStyle = "#477b9f";
+      ctx.fill();
+      ctx.stroke();
+      polygon([[16,95],[193,95]], null, "#3e70917e");
+      polygon([[17,48],[107,48],[193,141]], null, "#316ab2", 1.8);
+      polygon([[17,141],[107,141],[193,48]], null, "#316ab2", 1.8);
+      polygon([[17,65],[106,79],[193,104]], null, "#5596c2");
+      circle(150,95,4,"#23558c");
+      break;
+    }
+    case "projectile": {
+      ctx.translate(-22, 0);
+      for (let x = 10; x <= 213; x += 18) polygon([[x,33],[x,172]], null, "#8b455322");
+      for (let y = 46; y <= 173; y += 18) polygon([[10,y],[223,y]], null, "#8b455322");
+      const points = Array.from({length: 51}, (_, index) => {
+        const t = index / 50;
+        return [16 + t * 198, 171 - t * (1 - t) * 490];
+      });
+      polygon(points, gradient(0,48,0,170,"#ad426c70","#ad426c08"));
+      polygon(points, null, "#a63b62", 2.3);
+      for (let i = 0; i <= 50; i += 5) circle(...points[i], i === 25 ? 9 : 2.4, "#a63b62");
+      break;
+    }
+    case "spring": {
+      polygon([[66,20],[145,20]], null, "#8a7d56", 2);
+      for (let x = 68; x <= 145; x += 10) polygon([[x,20],[x+7,12]], null, "#8a7d56");
+      const coils = Array.from({length: 240}, (_, index) => {
+        const t = index / 239;
+        return [105 + Math.sin(t * 16 * Math.PI) * 25, 20 + t * 110];
+      });
+      polygon(coils, null, "#82734a", 2.7);
+      polygon([[80,129],[129,129],[139,159],[87,159]], "#b6a366", "#6d6141");
+      polygon([[86,159],[139,159],[138,171],[87,171]], "#877545", "#6d6141");
+      break;
+    }
+  }
+}
+const watcher = new ResizeObserver(entries => {
+  for (const {target} of entries) paint(target);
+});
+for (const canvas of wall.querySelectorAll("canvas")) watcher.observe(canvas);
+</script>
+</body>
+</html>

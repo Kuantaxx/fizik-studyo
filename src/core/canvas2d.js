@@ -13,18 +13,70 @@ import { getStudioTheme } from './design_tokens.js';
 const UNICODE_SUB_MAP = {
   '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
   '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9',
-  '₊': '+', '₋': '−', 'ₓ': 'x', 'ₙ': 'n', 'ᵢ': 'i', 'ₖ': 'k'
+  '₊': '+', '₋': '−', '₌': '=', '₍': '(', '₎': ')',
+  'ₐ': 'a', 'ₑ': 'e', 'ₕ': 'h', 'ᵢ': 'i', 'ⱼ': 'j',
+  'ₖ': 'k', 'ₗ': 'l', 'ₘ': 'm', 'ₙ': 'n', 'ₒ': 'o',
+  'ₚ': 'p', 'ᵣ': 'r', 'ₛ': 's', 'ₜ': 't', 'ᵤ': 'u',
+  'ᵥ': 'v', 'ₓ': 'x', 'ᵧ': 'y',
+  'ᵦ': 'β', 'ᵨ': 'ρ', 'ᵩ': 'φ', 'ᵪ': 'χ'
 };
 const UNICODE_SUP_MAP = {
   '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4',
   '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9',
-  '⁺': '+', '⁻': '−'
+  '⁺': '+', '⁻': '−', '⁼': '=', '⁽': '(', '⁾': ')',
+  'ᵃ': 'a', 'ᵇ': 'b', 'ᶜ': 'c', 'ᵈ': 'd', 'ᵉ': 'e',
+  'ᶠ': 'f', 'ᵍ': 'g', 'ʰ': 'h', 'ⁱ': 'i', 'ʲ': 'j',
+  'ᵏ': 'k', 'ˡ': 'l', 'ᵐ': 'm', 'ⁿ': 'n', 'ᵒ': 'o',
+  'ᵖ': 'p', 'ʳ': 'r', 'ˢ': 's', 'ᵗ': 't', 'ᵘ': 'u',
+  'ᵛ': 'v', 'ʷ': 'w', 'ˣ': 'x', 'ʸ': 'y', 'ᶻ': 'z',
+  'ᵀ': 'T'
+};
+
+const DEFAULT_RICH_FONT_FAMILY = '"Outfit", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+const URL_PREFIX_RE = /^https?:\/\/\S+/i;
+const VALID_BASE_RE = /[A-Za-z0-9çğıöşüÇĞİÖŞÜα-ωΑ-Ω′)\]}\u0300-\u036F\u20D0-\u20FF]/;
+const SCRIPT_CORE_RE = /[A-Za-z0-9çğıöşüÇĞİÖŞÜα-ωΑ-Ω∥⊥′]/;
+const SCRIPT_WORD_PREFIX_RE = /^[A-Za-z0-9çğıöşüÇĞİÖŞÜα-ωΑ-Ω∥⊥′]+/;
+const COMPOUND_SUB_START_RE = /[a-z0-9çğıöşüα-ω∥⊥]/;
+const SIGN_CHAR_RE = /[+\-−]/;
+const OPERAND_START_RE = /[A-Za-z0-9çğıöşüÇĞİÖŞÜα-ωΑ-Ω(]/;
+const SNAKE_CHAIN_RE = /^_[A-Za-z0-9çğıöşüÇĞİÖŞÜ]+(?:_[A-Za-z0-9çğıöşüÇĞİÖŞÜ]+)+/;
+const BASELINE_OFFSETS = {
+  middle: { sub: 0.27, sup: -0.29 },
+  alphabetic: { sub: 0.22, sup: -0.38 },
+  top: { sub: 0.32, sup: -0.14 },
+  hanging: { sub: 0.32, sup: -0.14 },
+  bottom: { sub: 0.12, sup: -0.42 },
+  ideographic: { sub: 0.12, sup: -0.42 }
 };
 
 const _richMathCache = new Map();
 
+function normalizeUnicodeScriptsInGroup(text, fallbackKind) {
+  let out = '';
+  for (const ch of text) {
+    if (UNICODE_SUB_MAP[ch]) out += UNICODE_SUB_MAP[ch];
+    else if (UNICODE_SUP_MAP[ch]) out += UNICODE_SUP_MAP[ch];
+    else if (fallbackKind === 'sup' && ch === '-') out += '−';
+    else out += ch;
+  }
+  return out;
+}
+
+function matchCompoundSubAfterComma(s, commaIdx) {
+  if (commaIdx + 1 >= s.length || !COMPOUND_SUB_START_RE.test(s[commaIdx + 1])) return null;
+  const afterMatch = s.slice(commaIdx + 1).match(SCRIPT_WORD_PREFIX_RE);
+  if (!afterMatch) return null;
+  const afterEnd = commaIdx + 1 + afterMatch[0].length;
+  const sepAfter = s[afterEnd];
+  if (sepAfter === '_' || sepAfter === '^' || UNICODE_SUB_MAP[sepAfter] || UNICODE_SUP_MAP[sepAfter]) {
+    return null;
+  }
+  return { text: afterMatch[0], end: afterEnd };
+}
+
 /**
- * Cleanly parses physics strings like "F_net", "v_x = 12 m/s", "G_∥", "F₁", "10^n", "m/s^2"
+ * Cleanly parses physics strings like "F_net", "v_x = 12 m/s", "G_∥", "F₁", "10^-10", "m/s^2"
  * into typed typographic runs: { text, kind: 'normal' | 'sub' | 'sup' }
  */
 export function parseRichMath(raw) {
@@ -32,7 +84,7 @@ export function parseRichMath(raw) {
   const cached = _richMathCache.get(key);
   if (cached) return cached;
 
-  let s = key
+  const s = key
     .replace(/\\vec\{([^}]+)\}/g, '$1')
     .replace(/\\text\{([^}]+)\}/g, '$1')
     .replace(/\\Delta/g, 'Δ')
@@ -60,34 +112,124 @@ export function parseRichMath(raw) {
   let i = 0;
   while (i < s.length) {
     const ch = s[i];
-    if ((ch === '_' || ch === '^') && i + 1 < s.length) {
-      flush('normal');
+
+    if ((ch === 'h' || ch === 'H') && s.slice(i, i + 4).toLowerCase() === 'http') {
+      const urlMatch = s.slice(i).match(URL_PREFIX_RE);
+      if (urlMatch) {
+        buf += urlMatch[0];
+        i += urlMatch[0].length;
+        continue;
+      }
+    }
+
+    if (ch === '^' && (i === 0 || /[\s(+→·]/.test(s[i - 1]))) {
+      const isoMatch = s.slice(i + 1).match(/^(?:\{(\d+)\}|(\d+))(?=[A-Z])/);
+      if (isoMatch) {
+        flush('normal');
+        runs.push({ text: isoMatch[1] || isoMatch[2], kind: 'sup' });
+        i += 1 + isoMatch[0].length;
+        continue;
+      }
+    }
+
+    if ((ch === '_' || ch === '^') && i + 1 < s.length && i > 0 && VALID_BASE_RE.test(s[i - 1])) {
       const kind = ch === '_' ? 'sub' : 'sup';
-      i++;
-      let token = '';
-      if (s[i] === '{') {
-        i++;
-        while (i < s.length && s[i] !== '}') {
-          token += s[i++];
+      const next = s[i + 1];
+      if (next === '{') {
+        const closeIdx = s.indexOf('}', i + 2);
+        if (closeIdx > i + 2) {
+          const inner = normalizeUnicodeScriptsInGroup(s.slice(i + 2, closeIdx), kind);
+          flush('normal');
+          runs.push({ text: inner, kind });
+          i = closeIdx + 1;
+          continue;
         }
-        if (s[i] === '}') i++;
+      } else if (kind === 'sub') {
+        const snake = s.slice(i).match(SNAKE_CHAIN_RE);
+        if (snake) {
+          buf += snake[0];
+          i += snake[0].length;
+          continue;
+        }
+        let j = i + 1;
+        let token = '';
+        if (SIGN_CHAR_RE.test(s[j])) {
+          if (j + 1 >= s.length || !OPERAND_START_RE.test(s[j + 1])) {
+            token = s[j] === '-' ? '−' : s[j];
+            j++;
+          }
+        } else {
+          while (j < s.length) {
+            const c = s[j];
+            if (SCRIPT_CORE_RE.test(c)) {
+              token += c;
+              j++;
+              continue;
+            }
+            if (c === ',' && token.length > 0) {
+              const compound = matchCompoundSubAfterComma(s, j);
+              if (compound) {
+                token += ',' + compound.text;
+                j = compound.end;
+                continue;
+              }
+            }
+            break;
+          }
+        }
+        if (token) {
+          flush('normal');
+          runs.push({ text: token, kind: 'sub' });
+          i = j;
+          continue;
+        }
       } else {
-        // Consume contiguous subscript/superscript token (letters incl. Turkish, digits, ∥, ⊥, +, -, ′, ,)
-        while (i < s.length && /[A-Za-z0-9çğıöşüÇĞİÖŞÜ∥⊥′+\-,]/.test(s[i])) {
-          // Stop if comma is followed by space
-          if (s[i] === ',' && (i + 1 >= s.length || s[i + 1] === ' ')) break;
-          token += s[i++];
+        let j = i + 1;
+        let token = '';
+        let hasLeadingSign = false;
+        if (SIGN_CHAR_RE.test(s[j])) {
+          token += s[j] === '-' ? '−' : s[j];
+          hasLeadingSign = true;
+          j++;
+        }
+        while (j < s.length && SCRIPT_CORE_RE.test(s[j])) {
+          token += s[j++];
+        }
+        if (!hasLeadingSign && token.length > 0 && j < s.length && SIGN_CHAR_RE.test(s[j])) {
+          if (j + 1 >= s.length || !OPERAND_START_RE.test(s[j + 1])) {
+            token += s[j] === '-' ? '−' : s[j];
+            j++;
+          }
+        }
+        if (token) {
+          flush('normal');
+          runs.push({ text: token, kind: 'sup' });
+          i = j;
+          continue;
         }
       }
-      if (token) runs.push({ text: token, kind });
-      continue;
     }
 
     if (UNICODE_SUB_MAP[ch]) {
       flush('normal');
       let sub = '';
-      while (i < s.length && UNICODE_SUB_MAP[s[i]]) {
-        sub += UNICODE_SUB_MAP[s[i++]];
+      while (i < s.length) {
+        if (UNICODE_SUB_MAP[s[i]]) {
+          sub += UNICODE_SUB_MAP[s[i++]];
+        } else if (s[i] === '/' && sub.length > 0 && i + 1 < s.length && UNICODE_SUB_MAP[s[i + 1]]) {
+          sub += '/';
+          i++;
+        } else if (s[i] === ',' && sub.length > 0) {
+          const compound = matchCompoundSubAfterComma(s, i);
+          if (compound) {
+            sub += ',' + compound.text;
+            i = compound.end;
+          } else {
+            break;
+          }
+        } else {
+          break;
+        }
       }
       runs.push({ text: sub, kind: 'sub' });
       continue;
@@ -107,45 +249,116 @@ export function parseRichMath(raw) {
     i++;
   }
   flush('normal');
-  if (_richMathCache.size >= 512) _richMathCache.clear();
+  if (_richMathCache.size >= 1024) _richMathCache.clear();
   _richMathCache.set(key, runs);
   return runs;
 }
 
-export function measureRichText(ctx, raw, baseSize = 12, weight = '600', familyOverride = null) {
+export function escapeMathHTML(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function formatMathHTML(str) {
+  return parseRichMath(str)
+    .map((r) => {
+      const safe = escapeMathHTML(r.text);
+      if (r.kind === 'sub') return `<sub>${safe}</sub>`;
+      if (r.kind === 'sup') return `<sup>${safe}</sup>`;
+      return safe;
+    })
+    .join('');
+}
+
+function parseCanvasFont(fontStr) {
+  const m = String(fontStr || '').match(
+    /^\s*(?:(italic|oblique)\s+)?(?:(?:normal|small-caps)\s+)?(?:(normal|bold|bolder|lighter|\d{3})\s+)?(\d+(?:\.\d+)?)px(?:\/[\d.]+(?:px|em|%)?)?\s+(.+)$/i
+  );
+  if (!m) {
+    return { style: '', weight: '600', size: 12, family: null };
+  }
+  const rawFamily = m[4] ? m[4].trim() : '';
+  const family = (rawFamily && rawFamily !== 'sans-serif') ? rawFamily : null;
+  return {
+    style: m[1] ? m[1].toLowerCase() : '',
+    weight: m[2] || '400',
+    size: Number(m[3]) || 12,
+    family
+  };
+}
+
+function scriptFontSize(baseSize) {
+  return Math.max(5, Number((baseSize * 0.72).toFixed(2)));
+}
+
+export function measureRichText(ctx, raw, baseSize = 12, weight = '600', familyOverride = null, styleOverride = '') {
   const runs = parseRichMath(raw);
-  const defaultFamily = '"Outfit", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
-  const prevFont = ctx.font || '';
-  const m = prevFont.match(/^\s*(?:(?:normal|italic|oblique|bold|bolder|lighter|\d{3})\s+)*\d+(?:\.\d+)?px\s+(.+)$/i);
-  const parsedFamily = (m && m[1] && m[1].trim() !== 'sans-serif') ? m[1].trim() : null;
-  const family = familyOverride || parsedFamily || defaultFamily;
+  const parsed = parseCanvasFont(ctx.font);
+  const family = familyOverride || parsed.family || DEFAULT_RICH_FONT_FAMILY;
+  const stylePrefix = styleOverride ? `${styleOverride} ` : '';
+  const subSupSize = scriptFontSize(baseSize);
   ctx.save();
   let totalW = 0;
   for (const r of runs) {
-    const sz = r.kind === 'normal' ? baseSize : Math.round(baseSize * 0.74);
-    ctx.font = `${weight} ${sz}px ${family}`;
+    const sz = r.kind === 'normal' ? baseSize : subSupSize;
+    ctx.font = `${stylePrefix}${weight} ${sz}px ${family}`;
     totalW += ctx.measureText(r.text).width;
   }
   ctx.restore();
   return { width: totalW, runs, family };
 }
 
-export function drawRichText(ctx, raw, cx, cy, baseSize = 12, weight = '600', align = 'center') {
-  const { width, runs, family } = measureRichText(ctx, raw, baseSize, weight);
-  let x = align === 'center' ? cx - width * 0.5 : (align === 'right' ? cx - width : cx);
+export function drawRichText(ctx, raw, cx, cy, baseSize = 12, weight = '600', align = 'center', optsOrMaxWidth = null) {
+  const opts = typeof optsOrMaxWidth === 'number'
+    ? { maxWidth: optsOrMaxWidth }
+    : (optsOrMaxWidth || {});
+  const maxWidth = opts.maxWidth;
+  const baseline = opts.baseline || 'middle';
+  const style = opts.style || '';
+  const offsets = BASELINE_OFFSETS[baseline] || BASELINE_OFFSETS.middle;
+  const normAlign = align === 'start' ? 'left' : (align === 'end' ? 'right' : align);
+  const { width, runs, family } = measureRichText(ctx, raw, baseSize, weight, opts.family || null, style);
+  const scaleX = (Number.isFinite(maxWidth) && maxWidth > 0 && width > maxWidth) ? (maxWidth / width) : 1;
+  const stylePrefix = style ? `${style} ` : '';
+  const subSupSize = scriptFontSize(baseSize);
 
   ctx.save();
+  let x;
+  let y;
+  if (scaleX < 1) {
+    ctx.translate(cx, cy);
+    ctx.scale(scaleX, 1);
+    x = normAlign === 'center' ? -width * 0.5 : (normAlign === 'right' ? -width : 0);
+    y = 0;
+  } else {
+    x = normAlign === 'center' ? cx - width * 0.5 : (normAlign === 'right' ? cx - width : cx);
+    y = cy;
+  }
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
+  ctx.textBaseline = baseline;
   for (const r of runs) {
-    const sz = r.kind === 'normal' ? baseSize : Math.round(baseSize * 0.74);
-    const dy = r.kind === 'sub' ? baseSize * 0.28 : (r.kind === 'sup' ? -baseSize * 0.30 : 0);
-    ctx.font = `${weight} ${sz}px ${family}`;
-    ctx.fillText(r.text, x, cy + dy);
+    const sz = r.kind === 'normal' ? baseSize : subSupSize;
+    const dy = r.kind === 'sub' ? baseSize * offsets.sub : (r.kind === 'sup' ? baseSize * offsets.sup : 0);
+    ctx.font = `${stylePrefix}${weight} ${sz}px ${family}`;
+    ctx.fillText(r.text, x, y + dy);
     x += ctx.measureText(r.text).width;
   }
   ctx.restore();
-  return width;
+  return width * scaleX;
+}
+
+export function drawRichCtxText(ctx, raw, x, y, maxWidth = Infinity) {
+  const parsed = parseCanvasFont(ctx.font);
+  return drawRichText(ctx, raw, x, y, parsed.size, parsed.weight, ctx.textAlign || 'left', {
+    maxWidth,
+    baseline: ctx.textBaseline || 'alphabetic',
+    family: parsed.family || DEFAULT_RICH_FONT_FAMILY,
+    style: parsed.style
+  });
 }
 
 export const PALETTE = {
@@ -842,7 +1055,7 @@ export class LabCanvas2D {
 
     if (lenPx >= 70) {
       ctx.textAlign = 'left';
-      ctx.fillText(this.rulerUnit || 'Sahne birimi', 8, 37);
+      drawRichCtxText(ctx, this.rulerUnit || 'Sahne birimi', 8, 37, lenPx - 28);
     }
 
     // Right-end rotation grip handle
@@ -1459,14 +1672,27 @@ export class LabCanvas2D {
     if (opts.label && pw >= 14) {
       const lum = this._getColorLuminance(fill);
       const whiteContrast = 1.05 / (lum + 0.05);
-      const darkContrast = (lum + 0.05) / 0.06;
-      const textW = measureRichText(ctx, opts.label, 12, '700').width;
+      const darkContrast = (lum + 0.05) / 0.059;
       const maxLabelW = Math.max(8, pw - 8);
+      const baseTextW = measureRichText(ctx, opts.label, 12, '700').width;
+      const rawFit = baseTextW > maxLabelW ? maxLabelW / Math.max(1, baseTextW) : 1;
+      const fontSize = clamp(12 * rawFit, 6.0, 12);
+      const textW = fontSize === 12 ? baseTextW : measureRichText(ctx, opts.label, fontSize, '700').width;
       const fit = textW > maxLabelW ? clamp(maxLabelW / Math.max(1, textW), 0.35, 1) : 1;
+      const needsPill = Math.max(whiteContrast, darkContrast) < 5.2 || (lum >= 0.06 && lum <= 0.55);
       ctx.save();
-      ctx.scale(fit, 1);
-      ctx.fillStyle = darkContrast > whiteContrast ? '#0f172a' : '#ffffff';
-      drawRichText(ctx, opts.label, 0, 1, 12, '700', 'center');
+      if (needsPill) {
+        const pillW = Math.min(pw - 2, textW * fit + 6);
+        const pillH = Math.min(ph - 3, fontSize + 4);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        this._roundRect(ctx, -pillW * 0.5, 1 - pillH * 0.5, pillW, pillH, Math.min(4, pillH * 0.4));
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+      } else {
+        ctx.fillStyle = darkContrast > whiteContrast ? '#0f172a' : '#ffffff';
+      }
+      if (fit < 1) ctx.scale(fit, 1);
+      drawRichText(ctx, opts.label, 0, 1, fontSize, '700', 'center');
       ctx.restore();
     }
     ctx.restore();
@@ -1705,16 +1931,758 @@ export class LabCanvas2D {
     ctx.restore();
   }
 
-  /** Side elevation. The world anchor lies on the track below the chassis center. */
-  drawCart(wx, wy, wWorld = 1.4, hWorld = 0.55, opts = {}) {
+  /**
+   * Standard TYMM Fastback Touring Sedan rendered in crisp pixel space.
+   * - view: 'side' (default; anchor = ground contact under wheelbase center, +X forward)
+   * - view: 'rear' (anchor = ground contact under rear axle center)
+   * - view: 'top'  (anchor = geometric body center, +X forward, rotated CW by angleRad)
+   */
+  drawCarPx(cx, cy, w = 84, h = 38, opts = {}) {
+    const ctx = this.ctx;
+    const view = opts.view || 'side';
+    const fill = opts.color || '#2563eb';
+    const dark = opts.isDark ?? this.isDark;
+    const braking = Boolean(opts.braking);
+    const headlights = Boolean(opts.headlights);
+    const isEv = opts.powertrain === 'ev';
+    const isIce = opts.powertrain === 'ice';
+    const outline = dark ? 'rgba(226, 238, 252, 0.72)' : 'rgba(15, 23, 42, 0.72)';
+    const drawAdaptiveLabel = (ly, maxW, maxH) => {
+      if (!opts.label || w < 22) return;
+      const baseSize = clamp(h * 0.34, 7.5, 13);
+      const safeW = Math.max(12, maxW);
+      const baseW = measureRichText(ctx, opts.label, baseSize, '800').width;
+      const size = baseW > safeW ? clamp(baseSize * (safeW / Math.max(1, baseW)), 5.8, baseSize) : baseSize;
+      const textW = size === baseSize ? baseW : measureRichText(ctx, opts.label, size, '800').width;
+      const fit = textW > safeW ? clamp(safeW / Math.max(1, textW), 0.4, 1) : 1;
+      const lum = this._getColorLuminance(fill);
+      const whiteContrast = 1.05 / (lum + 0.05);
+      const darkContrast = (lum + 0.05) / 0.059;
+      const needsPill = Math.max(whiteContrast, darkContrast) < 5.2 || (lum >= 0.06 && lum <= 0.58);
+      ctx.save();
+      ctx.translate(0, ly);
+      if (needsPill) {
+        const pillW = Math.min(w - 2, textW * fit + 6);
+        const pillH = Math.min(maxH, size + 4);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+        this._roundRect(ctx, -pillW * 0.5, -pillH * 0.5, pillW, pillH, Math.min(4, pillH * 0.4));
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+      } else {
+        ctx.fillStyle = darkContrast > whiteContrast ? '#0f172a' : '#ffffff';
+      }
+      if (fit < 1) ctx.scale(fit, 1);
+      drawRichText(ctx, opts.label, 0, 0, size, '800', 'center');
+      ctx.restore();
+    };
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    if (view === 'top') {
+      if (opts.angleRad) ctx.rotate(opts.angleRad);
+      const hw = w * 0.5;
+      const hh = h * 0.5;
+      const lw = clamp(Math.min(w, h) * 0.048, 0.65, 1.45);
+      const sx = (u) => u * w;
+      const sy = (v) => v * h;
+
+      // Forward warm-white LED headlight cones
+      if (headlights) {
+        const beamLen = opts.beamLen ?? Math.max(20, w * 0.9);
+        const spread = hh * 0.68;
+        for (const side of [-1, 1]) {
+          const bx = sx(0.45);
+          const by = sy(side * 0.28);
+          const grad = ctx.createLinearGradient(bx, by, bx + beamLen, by);
+          grad.addColorStop(0, dark ? 'rgba(254, 249, 195, 0.50)' : 'rgba(254, 240, 138, 0.40)');
+          grad.addColorStop(0.55, dark ? 'rgba(254, 249, 195, 0.16)' : 'rgba(254, 240, 138, 0.12)');
+          grad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(bx, by - hh * 0.14);
+          ctx.lineTo(bx + beamLen, by - spread);
+          ctx.lineTo(bx + beamLen, by + spread);
+          ctx.lineTo(bx, by + hh * 0.14);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Ground contact shadow
+      ctx.fillStyle = dark ? 'rgba(0, 0, 0, 0.44)' : 'rgba(15, 23, 42, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(-w * 0.015, h * 0.07, hw * 1.02, hh * 1.04, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle tire shoulders (front wheels honor optional steerRad)
+      const tireL = w * 0.19;
+      const tireW = Math.max(1.5, h * 0.12);
+      const steer = opts.steerRad || 0;
+      ctx.fillStyle = '#0f172a';
+      for (const [ux, isFront] of [[-0.30, false], [0.29, true]]) {
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.translate(sx(ux), sy(side * 0.465));
+          if (isFront && steer) ctx.rotate(steer);
+          this._roundRect(ctx, -tireL * 0.5, -tireW * 0.5, tireL, tireW, tireW * 0.35);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Painted side-view mirrors
+      ctx.fillStyle = '#1e293b';
+      for (const side of [-1, 1]) {
+        ctx.fillRect(sx(0.11), sy(side * 0.46) - (side < 0 ? h * 0.08 : 0), w * 0.04, h * 0.08);
+      }
+      ctx.fillStyle = this._shadeColor(fill, 24);
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = lw * 0.7;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(sx(0.13), sy(side * 0.555), w * 0.036, h * 0.072, side * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Sculpted fastback body plan silhouette (+X forward)
+      const bodyGrad = ctx.createLinearGradient(0, -hh, 0, hh);
+      bodyGrad.addColorStop(0, this._shadeColor(fill, -26));
+      bodyGrad.addColorStop(0.24, this._shadeColor(fill, 24));
+      bodyGrad.addColorStop(0.48, this._shadeColor(fill, 48));
+      bodyGrad.addColorStop(0.76, fill);
+      bodyGrad.addColorStop(1, this._shadeColor(fill, -38));
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(sx(0.50), 0);
+      ctx.bezierCurveTo(sx(0.50), sy(-0.30), sx(0.42), sy(-0.46), sx(0.27), sy(-0.48));
+      ctx.bezierCurveTo(sx(0.12), sy(-0.465), sx(-0.08), sy(-0.465), sx(-0.24), sy(-0.49));
+      ctx.bezierCurveTo(sx(-0.39), sy(-0.49), sx(-0.48), sy(-0.42), sx(-0.495), sy(-0.26));
+      ctx.lineTo(sx(-0.495), sy(0.26));
+      ctx.bezierCurveTo(sx(-0.48), sy(0.42), sx(-0.39), sy(0.49), sx(-0.24), sy(0.49));
+      ctx.bezierCurveTo(sx(-0.08), sy(0.465), sx(0.12), sy(0.465), sx(0.27), sy(0.48));
+      ctx.bezierCurveTo(sx(0.42), sy(0.46), sx(0.50), sy(0.30), sx(0.50), 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+
+      // Hood aero creases
+      if (w >= 26) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = Math.max(0.5, lw * 0.6);
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(sx(0.20), sy(side * 0.27));
+          ctx.quadraticCurveTo(sx(0.33), sy(side * 0.24), sx(0.43), sy(side * 0.16));
+          ctx.stroke();
+        }
+      }
+
+      // Panoramic tinted fastback greenhouse (windshield + glass roof + tapered rear deck glass)
+      const glassGrad = ctx.createLinearGradient(sx(0.22), -hh * 0.36, sx(-0.35), hh * 0.36);
+      glassGrad.addColorStop(0, '#93c5fd');
+      glassGrad.addColorStop(0.26, '#1e3a5f');
+      glassGrad.addColorStop(0.68, '#0f172a');
+      glassGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath();
+      ctx.moveTo(sx(0.23), 0);
+      ctx.bezierCurveTo(sx(0.22), sy(-0.24), sx(0.16), sy(-0.35), sx(0.05), sy(-0.355));
+      ctx.lineTo(sx(-0.18), sy(-0.335));
+      ctx.bezierCurveTo(sx(-0.30), sy(-0.31), sx(-0.36), sy(-0.22), sx(-0.375), 0);
+      ctx.bezierCurveTo(sx(-0.36), sy(0.22), sx(-0.30), sy(0.31), sx(-0.18), sy(0.335));
+      ctx.lineTo(sx(0.05), sy(0.355));
+      ctx.bezierCurveTo(sx(0.16), sy(0.35), sx(0.22), sy(0.24), sx(0.23), 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Painted roof crown strip framed inside panoramic glass
+      ctx.fillStyle = this._shadeColor(fill, 18);
+      this._roundRect(ctx, sx(-0.16), sy(-0.245), w * 0.19, h * 0.49, h * 0.12);
+      ctx.fill();
+
+      // Diagonal clear sky reflection streak on windshield & roof
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(sx(0.16), sy(-0.25));
+      ctx.lineTo(sx(0.205), sy(-0.15));
+      ctx.lineTo(sx(0.075), sy(0.29));
+      ctx.lineTo(sx(0.03), sy(0.24));
+      ctx.closePath();
+      ctx.fill();
+
+      // Shark-fin roof antenna
+      ctx.fillStyle = this._shadeColor(fill, -24);
+      ctx.beginPath();
+      ctx.moveTo(sx(-0.12), 0);
+      ctx.lineTo(sx(-0.19), sy(-0.045));
+      ctx.lineTo(sx(-0.19), sy(0.045));
+      ctx.closePath();
+      ctx.fill();
+
+      // Dual front LED headlight clusters
+      ctx.fillStyle = '#fef9c3';
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(sx(0.435), sy(side * 0.285), w * 0.048, h * 0.085, side * -0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Signature full-width ruby LED taillight bar (intensifies when braking)
+      if (braking) {
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.48)';
+        ctx.beginPath();
+        ctx.ellipse(sx(-0.50), 0, w * 0.09, hh * 0.92, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#1f0b12';
+      this._roundRect(ctx, sx(-0.492), sy(-0.37), w * 0.052, h * 0.74, h * 0.08);
+      ctx.fill();
+      ctx.fillStyle = braking ? '#ff4d6d' : '#fb7185';
+      this._roundRect(ctx, sx(-0.486), sy(-0.35), w * 0.036, h * 0.70, h * 0.06);
+      ctx.fill();
+      ctx.fillStyle = braking ? '#fff1f2' : '#ffe4e6';
+      ctx.fillRect(sx(-0.478), sy(-0.30), w * 0.015, h * 0.60);
+
+      if (opts.label) {
+        if (opts.angleRad) ctx.rotate(-opts.angleRad);
+        drawAdaptiveLabel(0, w - 4, h * 0.7);
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (view === 'rear') {
+      if (opts.angleRad) ctx.rotate(-opts.angleRad);
+      const lw = clamp(w * 0.013, 0.75, 1.5);
+      const sx = (u) => u * w;
+      const sy = (v) => -v * h;
+
+      // Ground contact shadow
+      ctx.fillStyle = dark ? 'rgba(0, 0, 0, 0.48)' : 'rgba(15, 23, 42, 0.26)';
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.015, w * 0.54, Math.max(2.4, h * 0.085), 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Wide treaded rear tires flush at y = 0
+      const tireW = w * 0.195;
+      const tireH = h * 0.39;
+      for (const side of [-1, 1]) {
+        const tx = side < 0 ? sx(-0.455) : sx(0.455) - tireW;
+        const tGrad = ctx.createLinearGradient(tx, sy(0.39), tx + tireW, sy(0.39));
+        tGrad.addColorStop(0, '#0b1220');
+        tGrad.addColorStop(0.5, '#243244');
+        tGrad.addColorStop(1, '#0b1220');
+        ctx.fillStyle = tGrad;
+        this._roundRect(ctx, tx, -tireH, tireW, tireH, Math.min(4, tireW * 0.25));
+        ctx.fill();
+        if (w >= 52) {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
+          ctx.lineWidth = 0.8;
+          for (const g of [0.30, 0.55, 0.76]) {
+            ctx.beginPath();
+            ctx.moveTo(tx + tireW * g, -tireH * 0.90);
+            ctx.lineTo(tx + tireW * g, -tireH * 0.08);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Lower dark carbon diffuser + vertical strakes + twin chrome exhaust tips
+      ctx.fillStyle = '#0f172a';
+      this._roundRect(ctx, sx(-0.32), sy(0.245), w * 0.64, h * 0.14, h * 0.045);
+      ctx.fill();
+      if (w >= 54) {
+        ctx.fillStyle = '#334155';
+        for (const u of [-0.11, -0.04, 0.04, 0.11]) {
+          ctx.fillRect(sx(u) - 0.7, sy(0.225), 1.4, h * 0.105);
+        }
+      }
+      if (!isEv) {
+        for (const side of [-1, 1]) {
+          const ex = sx(side * 0.215);
+          const ey = sy(0.17);
+          const erx = Math.max(2.1, w * 0.036);
+          const ery = Math.max(1.7, h * 0.044);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.ellipse(ex, ey, erx, ery, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#090d16';
+          ctx.beginPath();
+          ctx.ellipse(ex, ey, erx * 0.62, ery * 0.62, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Painted side-view mirrors on dark stalks
+      for (const side of [-1, 1]) {
+        ctx.fillStyle = '#1e293b';
+        const stalkX = side < 0 ? sx(-0.46) : sx(0.38);
+        ctx.fillRect(stalkX, sy(0.715), w * 0.08, h * 0.045);
+        ctx.fillStyle = this._shadeColor(fill, 24);
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = lw * 0.75;
+        const mx = side < 0 ? sx(-0.545) : sx(0.425);
+        this._roundRect(ctx, mx, sy(0.77), w * 0.12, h * 0.095, h * 0.04);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Shark-fin roof antenna
+      ctx.fillStyle = this._shadeColor(fill, -26);
+      ctx.beginPath();
+      ctx.moveTo(sx(-0.03), sy(0.98));
+      ctx.lineTo(0, sy(1.07));
+      ctx.lineTo(sx(0.03), sy(0.98));
+      ctx.closePath();
+      ctx.fill();
+
+      // Sculpted wide-haunch touring body + tapered fastback greenhouse pillars
+      const bodyGrad = ctx.createLinearGradient(0, sy(0.99), 0, sy(0.18));
+      bodyGrad.addColorStop(0, this._shadeColor(fill, 50));
+      bodyGrad.addColorStop(0.32, this._shadeColor(fill, 26));
+      bodyGrad.addColorStop(0.56, fill);
+      bodyGrad.addColorStop(0.84, this._shadeColor(fill, -28));
+      bodyGrad.addColorStop(1, this._shadeColor(fill, -46));
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(sx(-0.43), sy(0.19));
+      ctx.quadraticCurveTo(sx(-0.505), sy(0.22), sx(-0.50), sy(0.42));
+      ctx.quadraticCurveTo(sx(-0.495), sy(0.58), sx(-0.405), sy(0.66));
+      ctx.lineTo(sx(-0.275), sy(0.95));
+      ctx.quadraticCurveTo(sx(-0.24), sy(0.995), sx(-0.14), sy(0.995));
+      ctx.lineTo(sx(0.14), sy(0.995));
+      ctx.quadraticCurveTo(sx(0.24), sy(0.995), sx(0.275), sy(0.95));
+      ctx.lineTo(sx(0.405), sy(0.66));
+      ctx.quadraticCurveTo(sx(0.495), sy(0.58), sx(0.50), sy(0.42));
+      ctx.quadraticCurveTo(sx(0.505), sy(0.22), sx(0.43), sy(0.19));
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+
+      // Trunk lip clearcoat highlight
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+      ctx.lineWidth = Math.max(0.8, lw);
+      ctx.beginPath();
+      ctx.moveTo(sx(-0.39), sy(0.63));
+      ctx.quadraticCurveTo(0, sy(0.665), sx(0.39), sy(0.63));
+      ctx.stroke();
+
+      // Tinted rear glass + diagonal sky reflection
+      const winGrad = ctx.createLinearGradient(sx(-0.26), sy(0.94), sx(0.26), sy(0.66));
+      winGrad.addColorStop(0, '#0f172a');
+      winGrad.addColorStop(0.55, '#1e3a5f');
+      winGrad.addColorStop(1, '#476b8e');
+      ctx.fillStyle = winGrad;
+      ctx.beginPath();
+      ctx.moveTo(sx(-0.325), sy(0.675));
+      ctx.lineTo(sx(-0.225), sy(0.93));
+      ctx.lineTo(sx(0.225), sy(0.93));
+      ctx.lineTo(sx(0.325), sy(0.675));
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.26)';
+      ctx.beginPath();
+      ctx.moveTo(sx(-0.13), sy(0.93));
+      ctx.lineTo(sx(-0.02), sy(0.93));
+      ctx.lineTo(sx(-0.16), sy(0.675));
+      ctx.lineTo(sx(-0.255), sy(0.675));
+      ctx.closePath();
+      ctx.fill();
+
+      // Center high-mount LED stop lamp
+      ctx.fillStyle = braking ? '#ff4d6d' : '#9f1239';
+      this._roundRect(ctx, sx(-0.095), sy(0.915), w * 0.19, Math.max(1.5, h * 0.036), 1.5);
+      ctx.fill();
+
+      // Signature full-width smoked-housing ruby LED taillight bar
+      if (braking) {
+        const glow = ctx.createRadialGradient(0, sy(0.50), w * 0.08, 0, sy(0.50), w * 0.56);
+        glow.addColorStop(0, 'rgba(244, 63, 94, 0.56)');
+        glow.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.ellipse(0, sy(0.50), w * 0.56, h * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#1c0a12';
+      this._roundRect(ctx, sx(-0.45), sy(0.555), w * 0.90, h * 0.115, h * 0.045);
+      ctx.fill();
+      // Continuous glowing bridge strip
+      ctx.fillStyle = braking ? '#ff3b5c' : '#e11d48';
+      this._roundRect(ctx, sx(-0.43), sy(0.525), w * 0.86, h * 0.055, h * 0.025);
+      ctx.fill();
+      // Wider outer LED blades with hot core
+      for (const side of [-1, 1]) {
+        const lx = side < 0 ? sx(-0.435) : sx(0.245);
+        ctx.fillStyle = braking ? '#ff4d6d' : '#fb7185';
+        this._roundRect(ctx, lx, sy(0.545), w * 0.19, h * 0.095, h * 0.035);
+        ctx.fill();
+        ctx.fillStyle = braking ? '#ffffff' : '#ffe4e6';
+        this._roundRect(ctx, lx + w * 0.03, sy(0.515), w * 0.11, h * 0.038, 1.2);
+        ctx.fill();
+      }
+
+      // Recessed license plate
+      const plateW = w * 0.25;
+      const plateH = h * 0.135;
+      ctx.fillStyle = '#f8fafc';
+      this._roundRect(ctx, -plateW * 0.5, sy(0.39), plateW, plateH, 1.8);
+      ctx.fill();
+      if (w >= 50) {
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(-plateW * 0.5, sy(0.39), Math.max(2, plateW * 0.14), plateH);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-plateW * 0.26, sy(0.34), plateW * 0.62, Math.max(1.2, plateH * 0.24));
+      }
+
+      drawAdaptiveLabel(sy(0.34), w * 0.72, h * 0.30);
+      ctx.restore();
+      return;
+    }
+
+    // Default: 'side' elevation (anchor = ground contact below wheelbase center, +X forward)
+    if (opts.angleRad) ctx.rotate(-opts.angleRad);
+    const facing = opts.facing < 0 ? -1 : 1;
+    const wheelR = Math.min(h * 0.275, w * 0.145);
+    const wheelSpin = (opts.wheelSpin ?? opts.wheelAngle ?? 0) * facing;
+    const lw = clamp(Math.min(w, h) * 0.026, 0.75, 1.45);
+    const sx = (u) => u * w;
+    const sy = (v) => -v * h;
+
+    // Ground contact shadow
+    ctx.fillStyle = dark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, -wheelR * 0.08, w * 0.505, Math.max(1.8, wheelR * 0.21), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    if (facing < 0) ctx.scale(-1, 1);
+
+    // Optional forward LED headlight cone
+    if (headlights) {
+      const beamLen = opts.beamLen ?? Math.max(24, w * 0.85);
+      const bx = sx(0.48);
+      const by = sy(0.49);
+      const bGrad = ctx.createLinearGradient(bx, by, bx + beamLen, by);
+      bGrad.addColorStop(0, dark ? 'rgba(254, 249, 195, 0.48)' : 'rgba(254, 240, 138, 0.36)');
+      bGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      ctx.fillStyle = bGrad;
+      ctx.beginPath();
+      ctx.moveTo(bx, by - h * 0.06);
+      ctx.lineTo(bx + beamLen, by - h * 0.28);
+      ctx.lineTo(bx + beamLen, by + h * 0.34);
+      ctx.lineTo(bx, by + h * 0.07);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Subtle animated exhaust puff when showcasing ICE powertrain
+    if (isIce) {
+      const ep = Number(opts.exhaustPhase || 0);
+      for (let i = 0; i < 2; i++) {
+        const puff = ((ep * 14) + i * 7) % 14;
+        const alpha = 0.52 * (1 - puff / 14);
+        ctx.fillStyle = `rgba(148, 163, 184, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx(-0.53) - puff * (w / 68), sy(0.28) - puff * 0.28, Math.max(1.6, h * 0.085) + puff * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Rear chrome exhaust tip (hidden for EV)
+    if (!isEv) {
+      ctx.fillStyle = '#cbd5e1';
+      this._roundRect(ctx, sx(-0.515), sy(0.32), w * 0.055, h * 0.075, h * 0.025);
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
+
+    // Shark-fin roof antenna
+    ctx.fillStyle = this._shadeColor(fill, -26);
+    ctx.beginPath();
+    ctx.moveTo(sx(-0.145), sy(0.97));
+    ctx.lineTo(sx(-0.215), sy(1.065));
+    ctx.lineTo(sx(-0.23), sy(0.955));
+    ctx.closePath();
+    ctx.fill();
+
+    // Sculpted fastback touring sedan body contour
+    const bodyGrad = ctx.createLinearGradient(0, sy(1.01), 0, sy(0.22));
+    bodyGrad.addColorStop(0, this._shadeColor(fill, 54));
+    bodyGrad.addColorStop(0.28, this._shadeColor(fill, 24));
+    bodyGrad.addColorStop(0.54, fill);
+    bodyGrad.addColorStop(0.82, this._shadeColor(fill, -26));
+    bodyGrad.addColorStop(1, this._shadeColor(fill, -46));
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(sx(-0.47), sy(0.24));
+    ctx.lineTo(sx(-0.495), sy(0.42));
+    ctx.quadraticCurveTo(sx(-0.505), sy(0.58), sx(-0.45), sy(0.655));
+    ctx.lineTo(sx(-0.37), sy(0.69));
+    ctx.bezierCurveTo(sx(-0.27), sy(0.91), sx(-0.17), sy(1.00), sx(-0.04), sy(1.00));
+    ctx.lineTo(sx(0.08), sy(0.995));
+    ctx.bezierCurveTo(sx(0.18), sy(0.98), sx(0.25), sy(0.79), sx(0.31), sy(0.675));
+    ctx.bezierCurveTo(sx(0.40), sy(0.645), sx(0.48), sy(0.585), sx(0.498), sy(0.44));
+    ctx.lineTo(sx(0.495), sy(0.25));
+    ctx.closePath();
+    ctx.fill();
+
+    // Lower dark carbon aero skirt, front splitter & rear diffuser
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.moveTo(sx(-0.485), sy(0.31));
+    ctx.lineTo(sx(-0.475), sy(0.225));
+    ctx.lineTo(sx(0.508), sy(0.225));
+    ctx.lineTo(sx(0.504), sy(0.295));
+    ctx.lineTo(sx(0.44), sy(0.305));
+    ctx.lineTo(sx(-0.43), sy(0.305));
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp outer silhouette stroke
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(sx(-0.47), sy(0.24));
+    ctx.lineTo(sx(-0.495), sy(0.42));
+    ctx.quadraticCurveTo(sx(-0.505), sy(0.58), sx(-0.45), sy(0.655));
+    ctx.lineTo(sx(-0.37), sy(0.69));
+    ctx.bezierCurveTo(sx(-0.27), sy(0.91), sx(-0.17), sy(1.00), sx(-0.04), sy(1.00));
+    ctx.lineTo(sx(0.08), sy(0.995));
+    ctx.bezierCurveTo(sx(0.18), sy(0.98), sx(0.25), sy(0.79), sx(0.31), sy(0.675));
+    ctx.bezierCurveTo(sx(0.40), sy(0.645), sx(0.48), sy(0.585), sx(0.498), sy(0.44));
+    ctx.lineTo(sx(0.495), sy(0.25));
+    ctx.closePath();
+    ctx.stroke();
+
+    // Upper clearcoat ribbon & side beltline shoulder crease
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.lineWidth = Math.max(0.65, lw * 0.85);
+    ctx.beginPath();
+    ctx.moveTo(sx(-0.39), sy(0.63));
+    ctx.quadraticCurveTo(sx(-0.04), sy(0.655), sx(0.41), sy(0.58));
+    ctx.stroke();
+
+    // Tinted panoramic fastback side greenhouse
+    const glassGrad = ctx.createLinearGradient(0, sy(0.955), 0, sy(0.675));
+    glassGrad.addColorStop(0, '#9bc8e2');
+    glassGrad.addColorStop(0.38, '#264466');
+    glassGrad.addColorStop(1, '#0f1f33');
+    ctx.fillStyle = glassGrad;
+    ctx.beginPath();
+    ctx.moveTo(sx(-0.305), sy(0.695));
+    ctx.bezierCurveTo(sx(-0.22), sy(0.88), sx(-0.135), sy(0.945), sx(-0.02), sy(0.945));
+    ctx.lineTo(sx(0.075), sy(0.94));
+    ctx.bezierCurveTo(sx(0.145), sy(0.93), sx(0.205), sy(0.79), sx(0.255), sy(0.695));
+    ctx.closePath();
+    ctx.fill();
+
+    // Diagonal glass reflection streak
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.30)';
+    ctx.beginPath();
+    ctx.moveTo(sx(-0.09), sy(0.94));
+    ctx.lineTo(sx(-0.015), sy(0.94));
+    ctx.lineTo(sx(-0.10), sy(0.698));
+    ctx.lineTo(sx(-0.165), sy(0.698));
+    ctx.closePath();
+    ctx.fill();
+
+    // Dark B-pillar & rear quarter trim
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(sx(-0.015), sy(0.946));
+    ctx.lineTo(sx(0.012), sy(0.945));
+    ctx.lineTo(sx(-0.004), sy(0.692));
+    ctx.lineTo(sx(-0.03), sy(0.692));
+    ctx.closePath();
+    ctx.fill();
+
+    // Door seam & flush metallic handles when sufficiently large
+    if (w >= 58) {
+      ctx.strokeStyle = this._shadeColor(fill, -40);
+      ctx.lineWidth = Math.max(0.55, lw * 0.6);
+      ctx.beginPath();
+      ctx.moveTo(sx(-0.018), sy(0.68));
+      ctx.quadraticCurveTo(sx(-0.008), sy(0.49), sx(-0.025), sy(0.32));
+      ctx.moveTo(sx(0.195), sy(0.675));
+      ctx.quadraticCurveTo(sx(0.22), sy(0.50), sx(0.18), sy(0.32));
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+      this._roundRect(ctx, sx(0.03), sy(0.595), w * 0.055, Math.max(1.2, h * 0.032), 1);
+      ctx.fill();
+      this._roundRect(ctx, sx(-0.155), sy(0.605), w * 0.05, Math.max(1.2, h * 0.032), 1);
+      ctx.fill();
+    }
+
+    // Painted side-view mirror on dark stalk
+    ctx.fillStyle = this._shadeColor(fill, 28);
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = lw * 0.65;
+    this._roundRect(ctx, sx(0.185), sy(0.715), w * 0.062, h * 0.088, h * 0.035);
+    ctx.fill();
+    ctx.stroke();
+
+    // Front dark grille recess + warm-white LED headlight & DRL blade
+    ctx.fillStyle = '#0f172a';
+    this._roundRect(ctx, sx(0.46), sy(0.42), w * 0.038, h * 0.115, h * 0.03);
+    ctx.fill();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.moveTo(sx(0.415), sy(0.535));
+    ctx.lineTo(sx(0.488), sy(0.505));
+    ctx.lineTo(sx(0.492), sy(0.44));
+    ctx.lineTo(sx(0.43), sy(0.455));
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(sx(0.43), sy(0.50), w * 0.052, Math.max(1, h * 0.026));
+
+    // Wraparound signature ruby LED taillight (glows brightly when braking)
+    if (braking) {
+      const bGlow = ctx.createRadialGradient(sx(-0.48), sy(0.54), 0.5, sx(-0.48), sy(0.54), Math.max(8, h * 0.42));
+      bGlow.addColorStop(0, 'rgba(244, 63, 94, 0.72)');
+      bGlow.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      ctx.fillStyle = bGlow;
+      ctx.beginPath();
+      ctx.arc(sx(-0.48), sy(0.54), Math.max(8, h * 0.42), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = braking ? '#ff3b5c' : '#e11d48';
+    this._roundRect(ctx, sx(-0.498), sy(0.59), w * 0.082, h * 0.095, h * 0.032);
+    ctx.fill();
+    ctx.fillStyle = braking ? '#ffffff' : '#ffe4e6';
+    ctx.fillRect(sx(-0.492), sy(0.56), w * 0.062, Math.max(1, h * 0.03));
+
+    // Optional EV / ICE educational powertrain cutaway overlay
+    if (isEv) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      this._roundRect(ctx, sx(-0.195), sy(0.46), w * 0.40, h * 0.165, h * 0.045);
+      ctx.fill();
+      ctx.fillStyle = '#34d399';
+      this._roundRect(ctx, sx(-0.18), sy(0.435), w * 0.37, h * 0.115, h * 0.035);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(sx(0.28), sy(0.39), Math.max(2.2, h * 0.105), 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isIce) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      this._roundRect(ctx, sx(0.18), sy(0.545), w * 0.21, h * 0.225, h * 0.045);
+      ctx.fill();
+      ctx.fillStyle = '#fb7185';
+      this._roundRect(ctx, sx(0.20), sy(0.52), w * 0.17, h * 0.175, h * 0.035);
+      ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      this._roundRect(ctx, sx(-0.28), sy(0.465), w * 0.16, h * 0.145, h * 0.04);
+      ctx.fill();
+    }
+
+    // Wheel-arch cutouts + rotating multi-spoke alloy wheels + crimson sport calipers
+    const wheelFill = ctx.createLinearGradient(0, -2 * wheelR, 0, 0);
+    wheelFill.addColorStop(0, '#334155');
+    wheelFill.addColorStop(1, '#0b1220');
+    for (const [offset, caliperSide] of [[-0.305, 1], [0.305, -1]]) {
+      const hubX = sx(offset);
+      ctx.fillStyle = '#090d16';
+      ctx.beginPath();
+      ctx.arc(hubX, -wheelR * 1.02, wheelR * 1.19, Math.PI, 0);
+      ctx.lineTo(hubX + wheelR * 1.19, -wheelR * 0.72);
+      ctx.lineTo(hubX - wheelR * 1.19, -wheelR * 0.72);
+      ctx.closePath();
+      ctx.fill();
+
+      // Rubber tire
+      ctx.fillStyle = wheelFill;
+      ctx.beginPath();
+      ctx.arc(hubX, -wheelR, wheelR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = dark ? '#64748b' : '#334155';
+      ctx.lineWidth = Math.max(0.5, wheelR * 0.11);
+      ctx.stroke();
+
+      // Brake disc + non-rotating crimson sport caliper
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.arc(hubX, -wheelR, wheelR * 0.68, 0, Math.PI * 2);
+      ctx.fill();
+      if (wheelR >= 6.5) {
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        const a0 = caliperSide > 0 ? -0.52 : Math.PI - 0.52;
+        ctx.arc(hubX, -wheelR, wheelR * 0.58, a0, a0 + 1.04);
+        ctx.arc(hubX, -wheelR, wheelR * 0.34, a0 + 1.04, a0, true);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Rotating 5-spoke metallic alloy rim
+      ctx.save();
+      ctx.translate(hubX, -wheelR);
+      ctx.rotate(wheelSpin);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = Math.max(0.55, wheelR * 0.13);
+      ctx.beginPath();
+      ctx.arc(0, 0, wheelR * 0.66, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = Math.max(0.45, wheelR * 0.15);
+      ctx.beginPath();
+      for (let spoke = 0; spoke < 5; spoke++) {
+        const ang = spoke * (Math.PI * 2 / 5);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(ang) * wheelR * 0.62, Math.sin(ang) * wheelR * 0.62);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, 0, wheelR * 0.21, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(wheelR * 0.44, 0, Math.max(0.8, wheelR * 0.11), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore(); // restore horizontal facing mirror before upright label
+    drawAdaptiveLabel(-h * 0.49, w - 10, h * 0.40);
+    ctx.restore();
+  }
+
+  /** World-space wrapper around drawCarPx (supports travel-based wheel spin). */
+  drawCar(wx, wy, wWorld = 1.4, hWorld = 0.55, opts = {}) {
     const { x, y } = this.toScreen(wx, wy);
     const pw = wWorld * this.scale;
     const ph = hWorld * this.scale;
-    const road = opts.style === 'road';
-    const radius = hWorld * (road ? 0.27 : 0.30);
+    const radius = Math.min(hWorld * 0.275, wWorld * 0.145);
+    const wheelSpin = Number.isFinite(opts.travel)
+      ? opts.travel / Math.max(1e-4, radius)
+      : (opts.wheelSpin ?? opts.wheelAngle ?? 0);
+    this.drawCarPx(x, y, pw, ph, { ...opts, wheelSpin });
+  }
+
+  /** Side elevation laboratory dynamics cart. Road cars delegate to drawCar(). */
+  drawCart(wx, wy, wWorld = 1.4, hWorld = 0.55, opts = {}) {
+    if (opts.style === 'road') {
+      this.drawCar(wx, wy, wWorld, hWorld, { ...opts, view: 'side' });
+      return;
+    }
+    const { x, y } = this.toScreen(wx, wy);
+    const pw = wWorld * this.scale;
+    const ph = hWorld * this.scale;
+    const radius = hWorld * 0.30;
     const wheelR = radius * this.scale;
     const fill = opts.color || '#2563eb';
-    const facing = road && opts.facing < 0 ? -1 : 1;
     const wheelSpin = Number.isFinite(opts.travel) ? opts.travel / radius : (opts.wheelAngle ?? 0);
     const ctx = this.ctx;
 
@@ -1728,69 +2696,29 @@ export class LabCanvas2D {
     ctx.fill();
 
     ctx.save();
-    ctx.scale(pw * facing, ph);
+    ctx.scale(pw, ph);
     const body = ctx.createLinearGradient(0, -1.12, 0, -0.24);
     body.addColorStop(0, this._shadeColor(fill, 46));
     body.addColorStop(0.48, fill);
     body.addColorStop(1, this._shadeColor(fill, -34));
     ctx.fillStyle = body;
     ctx.beginPath();
-    if (road) {
-      ctx.moveTo(-0.5, -0.34);
-      ctx.quadraticCurveTo(-0.51, -0.58, -0.46, -0.70);
-      ctx.lineTo(-0.33, -0.77);
-      ctx.quadraticCurveTo(-0.25, -1.10, -0.12, -1.14);
-      ctx.lineTo(0.10, -1.14);
-      ctx.quadraticCurveTo(0.20, -1.13, 0.29, -0.78);
-      ctx.lineTo(0.43, -0.69);
-      ctx.quadraticCurveTo(0.49, -0.65, 0.50, -0.48);
-      ctx.lineTo(0.49, -0.28);
-      ctx.lineTo(-0.46, -0.27);
-    } else {
-      ctx.roundRect(-0.50, -0.89, 1, 0.61, 0.10);
-    }
+    ctx.roundRect(-0.50, -0.89, 1, 0.61, 0.10);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = this.isDark ? 'rgba(230,242,255,.65)' : 'rgba(20,39,61,.64)';
     ctx.lineWidth = 0.015;
     ctx.stroke();
 
-    if (road) {
-      const glass = ctx.createLinearGradient(0, -1.10, 0, -0.77);
-      glass.addColorStop(0, '#94bccf');
-      glass.addColorStop(1, '#233c58');
-      ctx.fillStyle = glass;
+    ctx.fillStyle = this._shadeColor(fill, 40);
+    ctx.fillRect(-0.42, -0.92, 0.84, 0.09);
+    ctx.fillStyle = '#314354';
+    for (const end of [-0.48, 0.36]) ctx.fillRect(end, -0.72, 0.12, 0.16);
+    ctx.fillStyle = 'rgba(225,240,249,.52)';
+    for (const mount of [-0.28, 0.28]) {
       ctx.beginPath();
-      ctx.moveTo(-0.26, -0.80);
-      ctx.quadraticCurveTo(-0.21, -1.05, -0.12, -1.07);
-      ctx.lineTo(0.09, -1.07);
-      ctx.quadraticCurveTo(0.15, -1.07, 0.23, -0.80);
-      ctx.closePath();
+      ctx.ellipse(mount, -0.63, 0.029, 0.056, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#233246';
-      ctx.fillRect(-0.017, -1.075, 0.024, 0.29);
-      ctx.strokeStyle = this._shadeColor(fill, -38);
-      ctx.beginPath();
-      ctx.moveTo(0.12, -0.78);
-      ctx.quadraticCurveTo(0.15, -0.56, 0.09, -0.33);
-      ctx.moveTo(0.03, -0.71);
-      ctx.lineTo(0.09, -0.71);
-      ctx.stroke();
-      ctx.fillStyle = '#fff1ce';
-      ctx.fillRect(0.424, -0.65, 0.055, 0.078);
-      ctx.fillStyle = '#fb7185';
-      ctx.fillRect(-0.487, -0.64, 0.052, 0.087);
-    } else {
-      ctx.fillStyle = this._shadeColor(fill, 40);
-      ctx.fillRect(-0.42, -0.92, 0.84, 0.09);
-      ctx.fillStyle = '#314354';
-      for (const end of [-0.48, 0.36]) ctx.fillRect(end, -0.72, 0.12, 0.16);
-      ctx.fillStyle = 'rgba(225,240,249,.52)';
-      for (const mount of [-0.28, 0.28]) {
-        ctx.beginPath();
-        ctx.ellipse(mount, -0.63, 0.029, 0.056, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
     ctx.fillStyle = 'rgba(13,24,39,.50)';
     ctx.fillRect(-0.47, -0.40, 0.94, 0.10);
@@ -1833,9 +2761,32 @@ export class LabCanvas2D {
     }
 
     if (opts.label && pw >= 22) {
-      const size = clamp(ph * 0.35, 8, 13);
-      ctx.fillStyle = '#fff';
-      drawRichText(ctx, opts.label, 0, -ph * (road ? 0.58 : 0.61), size, '800', 'center');
+      const baseSize = clamp(ph * 0.35, 8, 13);
+      const maxLabelW = Math.max(12, pw - 10);
+      const baseW = measureRichText(ctx, opts.label, baseSize, '800').width;
+      const size = baseW > maxLabelW ? clamp(baseSize * (maxLabelW / Math.max(1, baseW)), 5.8, baseSize) : baseSize;
+      const textW = size === baseSize ? baseW : measureRichText(ctx, opts.label, size, '800').width;
+      const fit = textW > maxLabelW ? clamp(maxLabelW / Math.max(1, textW), 0.4, 1) : 1;
+      const ly = -ph * 0.61;
+      const lum = this._getColorLuminance(fill);
+      const whiteContrast = 1.05 / (lum + 0.05);
+      const darkContrast = (lum + 0.05) / 0.059;
+      const needsPill = Math.max(whiteContrast, darkContrast) < 5.2 || (lum >= 0.06 && lum <= 0.58);
+      ctx.save();
+      ctx.translate(0, ly);
+      if (needsPill) {
+        const pillW = Math.min(pw - 2, textW * fit + 6);
+        const pillH = Math.min(ph * 0.44, size + 4);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        this._roundRect(ctx, -pillW * 0.5, -pillH * 0.5, pillW, pillH, Math.min(4, pillH * 0.4));
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+      } else {
+        ctx.fillStyle = darkContrast > whiteContrast ? '#0f172a' : '#ffffff';
+      }
+      if (fit < 1) ctx.scale(fit, 1);
+      drawRichText(ctx, opts.label, 0, 0, size, '800', 'center');
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -2435,13 +3386,14 @@ export class LabCanvas2D {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.font = '700 12px "JetBrains Mono", monospace';
+    const compactBat = h < 64;
+    ctx.font = `700 ${compactBat ? 10 : 12}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#0f172a';
     ctx.fillText('+', cx, topY + 7.5 + collarH * 0.5);
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText('−', cx, botY - 14);
+    ctx.fillText('−', cx, botY - (compactBat ? 10.5 : 14));
 
     if (voltage !== null && Number.isFinite(Number(voltage))) {
       ctx.save();
@@ -2453,11 +3405,17 @@ export class LabCanvas2D {
       ctx.fillStyle = '#ffffff';
       const vNum = Number(voltage);
       const vStr = Math.abs(vNum - Math.round(vNum)) > 0.05 ? `${vNum.toFixed(1)}V` : `${Math.round(vNum)}V`;
-      ctx.font = '700 10.5px "JetBrains Mono", monospace';
-      ctx.fillText(vStr, cx, topY + h * 0.50);
-      ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
-      ctx.font = '600 8px "Outfit", sans-serif';
-      ctx.fillText('DC', cx, topY + h * 0.64);
+      if (compactBat) {
+        const midY = (topY + 7.5 + collarH + (botY - 14)) * 0.5;
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.fillText(vStr, cx, midY);
+      } else {
+        ctx.font = '700 10.5px "JetBrains Mono", monospace';
+        ctx.fillText(vStr, cx, topY + h * 0.50);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 8px "Outfit", sans-serif';
+        ctx.fillText('DC', cx, topY + h * 0.64);
+      }
       ctx.restore();
     }
     ctx.restore();
@@ -2721,25 +3679,38 @@ export class LabCanvas2D {
 
     // Crisp JetBrains Mono numeric readout & Outfit gauge title in lower dial
     ctx.fillStyle = this.isDark ? '#f8fafc' : '#0f172a';
-    const valueSize = clamp(r * 0.28, 8, 11.5);
-    ctx.font = `700 ${valueSize}px "JetBrains Mono", monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const titleSize = clamp(r * 0.24, 7.5, 10);
-    const minGaugeGap = (valueSize + titleSize) * 0.62;
-    const valOff = r * 0.24 < minGaugeGap
-      ? Math.max(capR + valueSize * 0.56, r * 0.55 - minGaugeGap * 0.5)
-      : r * 0.44;
-    const titleOff = r * 0.24 < minGaugeGap ? valOff + minGaugeGap : r * 0.68;
     const numVal = Number(value) || 0;
     const dec = Math.abs(numVal) < 1 ? 2 : 1;
     const signStr = bipolar && numVal > 0.005 ? '+' : '';
-    ctx.fillText(`${signStr}${numVal.toFixed(dec).replace('.', ',')}${unit ? ` ${unit}` : ''}`, p.x, p.y + valOff, r * 1.42);
+    const valStr = `${signStr}${numVal.toFixed(dec).replace('.', ',')}${unit ? ` ${unit}` : ''}`;
+    const maxValW = Math.max(24, r * 1.72);
+    let valueSize = clamp(r * 0.30, 8.2, 11.5);
+    ctx.font = `700 ${valueSize}px "JetBrains Mono", monospace`;
+    const rawValW = measureRichText(ctx, valStr, valueSize, '700', '"JetBrains Mono", monospace').width;
+    if (rawValW > maxValW) {
+      valueSize = clamp(valueSize * (maxValW / Math.max(1, rawValW)), 7.2, valueSize);
+      ctx.font = `700 ${valueSize}px "JetBrains Mono", monospace`;
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const maxTitleW = Math.max(20, r * 1.65);
+    let titleSize = clamp(r * 0.28, 9.8, 11.0);
+    let titleWidth = measureRichText(ctx, label, titleSize, '600').width;
+    if (titleWidth > maxTitleW) {
+      titleSize = clamp(titleSize * (maxTitleW / Math.max(1, titleWidth)), 7.2, titleSize);
+      titleWidth = measureRichText(ctx, label, titleSize, '600').width;
+    }
+    const minGaugeGap = (valueSize + titleSize) * 0.58;
+    const valOff = r * 0.24 < minGaugeGap
+      ? Math.max(capR + valueSize * 0.52, r * 0.52 - minGaugeGap * 0.5)
+      : r * 0.42;
+    const titleOff = r * 0.24 < minGaugeGap ? valOff + minGaugeGap : r * 0.68;
+    drawRichCtxText(ctx, valStr, p.x, p.y + valOff, maxValW);
 
-    ctx.fillStyle = this.isDark ? '#94a3b8' : '#475569';
-    const titleWidth = measureRichText(ctx, label, titleSize, '600').width;
+    ctx.fillStyle = this.isDark ? '#cbd5e1' : '#334155';
     ctx.translate(p.x, p.y + titleOff);
-    ctx.scale(Math.min(1, 1.32 * r / Math.max(1, titleWidth)), 1);
+    const titleScale = titleWidth > maxTitleW ? Math.min(1, maxTitleW / Math.max(1, titleWidth)) : 1;
+    if (titleScale < 1) ctx.scale(titleScale, 1);
     drawRichText(ctx, label, 0, 0, titleSize, '600', 'center');
     ctx.restore();
   }
@@ -4121,7 +5092,8 @@ export class LabCanvas2D {
       color: opts.color || PALETTE.emerald,
       mode: 'pos',
       hint: opts.hint || '',
-      onDrag
+      onDrag,
+      onRelease: typeof opts.onRelease === 'function' ? opts.onRelease : null
     });
   }
 
@@ -4176,14 +5148,43 @@ export class LabCanvas2D {
       }
 
       if (h.hint && (active || h.mode === 'scrub')) {
+        const fontSize = active ? 11.5 : 10;
         const alignLeft = h.x < 110;
         const alignRight = h.x > this.width - 110;
-        const align = alignLeft ? 'left' : (alignRight ? 'right' : 'center');
-        const tx = alignLeft ? Math.max(8, h.x - h.radius) : (alignRight ? Math.min(this.width - 8, h.x + h.radius) : h.x);
-        const ty = clamp(h.y - h.radius - 11, (this.insets?.top ?? 0) + 12, Math.max(24, this.height - (this.insets?.bottom ?? 0) - 8));
-        ctx.globalAlpha = active ? 1 : 0.85;
-        ctx.fillStyle = h.color;
-        drawRichText(ctx, h.hint, tx, ty, active ? 11.5 : 10, '700', align);
+        const hintW = measureRichText(ctx, h.hint, fontSize, '700').width;
+        const padX = 5;
+        const pillW = Math.min(this.width - 16, hintW + padX * 2);
+        const pillH = fontSize + 5;
+        const txRaw = alignLeft ? Math.max(8 + padX, h.x - h.radius) : (alignRight ? Math.min(this.width - 8 - padX, h.x + h.radius) : h.x);
+        const cxPill = alignLeft ? txRaw - padX + pillW * 0.5 : (alignRight ? txRaw + padX - pillW * 0.5 : txRaw);
+        const cxClamped = clamp(cxPill, 8 + pillW * 0.5, Math.max(8 + pillW * 0.5, this.width - 8 - pillW * 0.5));
+        const ty = clamp(h.y - h.radius - 11, (this.insets?.top ?? 0) + pillH * 0.5 + 3, Math.max(24, this.height - (this.insets?.bottom ?? 0) - pillH * 0.5 - 3));
+        const bgCol = this.colors.pillBg;
+        const bgLum = this._getColorLuminance(bgCol);
+        const readability = (ink) => {
+          const l = this._getColorLuminance(ink);
+          return (Math.max(l, bgLum) + 0.05) / (Math.min(l, bgLum) + 0.05);
+        };
+        const baseCol = h.color || this.colors.pillText;
+        let textColor = baseCol;
+        const direction = this.isDark ? 1 : -1;
+        const minTarget = this.isDark ? 6.6 : 5.8;
+        for (let step = 1; step <= 12 && readability(textColor) < minTarget; step++) {
+          textColor = this._shadeColor(baseCol, direction * step * 7);
+        }
+        if (readability(textColor) < minTarget) textColor = this.colors.pillText;
+        ctx.globalAlpha = active ? 0.98 : 0.92;
+        ctx.fillStyle = bgCol;
+        this._roundRect(ctx, cxClamped - pillW * 0.5, ty - pillH * 0.5, pillW, pillH, Math.min(6, pillH * 0.45));
+        ctx.fill();
+        ctx.strokeStyle = h.color || this.colors.pillBorder;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.fillStyle = textColor;
+        const fit = hintW > pillW - padX * 2 ? (pillW - padX * 2) / Math.max(1, hintW) : 1;
+        ctx.translate(cxClamped, ty);
+        if (fit < 1) ctx.scale(fit, 1);
+        drawRichText(ctx, h.hint, 0, 0, fontSize, '700', 'center');
       }
       ctx.restore();
     }
@@ -4209,10 +5210,16 @@ export class LabCanvas2D {
     const minY = ins.top + 3;
     const maxY = Math.max(minY + 24, this.height - ins.bottom - 5);
     const boxes = this._labels.map((label) => {
-      const size = label.size || (label.isVector ? 12.5 : 11.5);
+      const baseSize = label.size || (label.isVector ? 12.5 : 11.5);
       const weight = label.bold || label.isVector ? '700' : '600';
-      const textWidth = measureRichText(ctx, label.text, size, weight).width;
       const padX = label.plain ? 3 : label.isVector ? 7 : 8;
+      const availW = Math.max(16, maxX - minX - padX * 2);
+      let size = baseSize;
+      let textWidth = measureRichText(ctx, label.text, size, weight).width;
+      if (textWidth > availW) {
+        size = clamp(baseSize * (availW / Math.max(1, textWidth)), 6.2, baseSize);
+        textWidth = measureRichText(ctx, label.text, size, weight).width;
+      }
       const w = Math.min(Math.ceil(textWidth) + padX * 2, maxX - minX);
       const h = size + (label.plain ? 4 : 8);
       const fit = Math.min(1, (w - padX * 2) / Math.max(1, textWidth));
@@ -4319,18 +5326,19 @@ export class LabCanvas2D {
       const isVector = box.isVector;
       const colored = isVector || box.customColor;
       let textColor = colored ? box.color : c.pillText;
-      const backgroundLuminance = this._getColorLuminance(c.pillBg);
-      if (colored && !box.plain) {
+      const backgroundLuminance = this._getColorLuminance(box.plain ? (c.bg || c.pillBg) : c.pillBg);
+      if (colored) {
         const direction = this.isDark ? 1 : -1;
         const readability = (ink) => {
           const luminance = this._getColorLuminance(ink);
           return (Math.max(luminance, backgroundLuminance) + 0.05) /
             (Math.min(luminance, backgroundLuminance) + 0.05);
         };
-        for (let step = 1; step <= 8 && readability(textColor) < 5; step++) {
+        const minTarget = box.plain ? 5.6 : (this.isDark ? 6.6 : 5.8);
+        for (let step = 1; step <= 12 && readability(textColor) < minTarget; step++) {
           textColor = this._shadeColor(box.color, direction * step * 7);
         }
-        if (readability(textColor) < 5) textColor = c.pillText;
+        if (readability(textColor) < minTarget) textColor = box.plain ? (c.text || c.pillText) : c.pillText;
       }
       const strokeColor = colored ? box.color : c.pillBorder;
 
@@ -4616,11 +5624,19 @@ export class LabCanvas2D {
     });
 
     const release = () => {
+      const activeId = this._activeHandle;
       this._activeHandle = null;
       this._scrubOrigin = null;
       this._toolDrag = null;
       this._panDrag = null;
       this.canvas.style.cursor = this._hoverHandle ? 'grab' : 'default';
+      if (activeId) {
+        const h = this._handles.find((item) => item.id === activeId);
+        if (h && typeof h.onRelease === 'function') {
+          if (this.onHandleRelease) this.onHandleRelease(() => h.onRelease());
+          else h.onRelease();
+        }
+      }
     };
     this.canvas.addEventListener('pointerup', release);
     this.canvas.addEventListener('pointercancel', release);

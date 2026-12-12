@@ -9,7 +9,8 @@
  * - FİZ.9.2.6-parkur: Çoklu Parkurda Yol, Yer Değiştirme ve Hız–Sürat
  */
 import { CONST, clamp, fmt } from '../../core/math.js';
-import { PALETTE } from '../../core/canvas2d.js';
+import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { drawArrowPx, drawAtmosphere, drawBrassPin, drawContactShadow, drawDigitalMeter, drawDimBracket, drawPill, drawShadedSphere, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
 
 const G = CONST.g || 9.81;
 const P_ATM_STD = CONST.P_atm || 101325;
@@ -621,7 +622,7 @@ export const GRADE9_EXTRA_SIMS = [
         ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
         ctx.font = '700 9px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('P₀', pRim.x, pRim.y - 27);
+        drawRichCtxText(ctx, 'P₀', pRim.x, pRim.y - 27);
       }
       // Translucent slim clip straps gripping glass walls cleanly without obscuring liquid/scale
       for (const cy of [16, 44]) {
@@ -664,8 +665,8 @@ export const GRADE9_EXTRA_SIMS = [
         ctx.stroke();
         lab.queueLabel(label, wx + (wx < 0 ? -7.5 : 7.5), (yBot + yTop) * 0.5, { color });
       };
-      drawDim(-armX - tubeR - 5, 0, h1Eq, `h_1: ${fmt(h1Eq, 1)} cm`, PALETTE.cyan);
-      drawDim(armX + tubeR + 5, 0, h2Eq, `h_2: ${fmt(h2Eq, 1)} cm`, PALETTE.amber);
+      drawDim(-armX - tubeR - 5, 0, h1Eq, `h₁: ${fmt(h1Eq, 1)} cm`, PALETTE.cyan);
+      drawDim(armX + tubeR + 5, 0, h2Eq, `h₂: ${fmt(h2Eq, 1)} cm`, PALETTE.amber);
 
       // Draggable horizontal reference pressure line
       const refL = S(-armX - tubeR - 10, refY);
@@ -751,7 +752,7 @@ export const GRADE9_EXTRA_SIMS = [
           { label: 'Sağ Basınç (Ref.)', value: fmt(pRight, 2), unit: 'kPa' },
           { label: 'Basınç Farkı', value: fmt(Math.abs(pRight - pLeft), 2), unit: 'kPa' }
         ],
-        headers: ['h_1 (cm)', 'ρ_1 (kg/m³)', 'ρ_2 (kg/m³)', 'h_2 (cm)', 'Ref. Seviye (cm)', 'P_sol (kPa)', 'P_sağ (kPa)'],
+        headers: ['h₁ (cm)', 'ρ₁ (kg/m³)', 'ρ₂ (kg/m³)', 'h₂ (cm)', 'Ref. Seviye (cm)', 'P_sol (kPa)', 'P_sağ (kPa)'],
         row: [fmt(st.h1, 1), fmt(st.rho1, 0), fmt(st.rho2, 0), fmt(h2, 1), fmt(st.refY ?? 0, 1), fmt(pLeft, 2), fmt(pRight, 2)],
         plot: {
           title: 'Sağ Kol Yüksekliği – Sağ Sıvı Özkütlesi',
@@ -1213,6 +1214,32 @@ export const GRADE9_EXTRA_SIMS = [
       lab.queueLabel(statusMsg, -1.8, 4.35, { color: isDark ? '#e2e8f0' : '#1e293b' });
 
       ctx.restore();
+      lab.registerScrubHandle(
+        'mano_pgas',
+        -3.6,
+        -0.5,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.pGas;
+          st.pGas = clamp(Math.round(base - dyPx * 0.6), 40, 160);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.amber, axis: 'y', hint: '↕ Gaz basıncı', getValue: () => st.pGas }
+      );
+      if (st.mode === 'open') {
+        lab.registerScrubHandle(
+          'mano_patm',
+          1.6,
+          2.2,
+          (_dxPx, dyPx, startVal) => {
+            const base = Number.isFinite(startVal) ? startVal : st.pAtm;
+            st.pAtm = clamp(Math.round(base - dyPx * 0.3), 60, 105);
+            this?.onControlChange?.(st);
+            st.syncUI?.();
+          },
+          { radius: 20, color: PALETTE.cyan, axis: 'y', hint: '↕ Açık hava basıncı', getValue: () => st.pAtm }
+        );
+      }
     },
     measure(st) {
       const rho = st.fluid === 'hg' ? CONST.rho_hg : CONST.rho_water;
@@ -1232,7 +1259,7 @@ export const GRADE9_EXTRA_SIMS = [
           { label: 'Dış Basınç', value: fmt(st.pAtm, 0), unit: 'kPa' },
           { label: 'Yaklaşık Rakım', value: fmt(altMeters, 0), unit: 'm' }
         ],
-        headers: ['Tip', 'Sıvı', 'P_gaz (kPa)', 'P_0 (kPa)', `Δh (${dhUnit})`],
+        headers: ['Tip', 'Sıvı', 'P_gaz (kPa)', 'P₀ (kPa)', `Δh (${dhUnit})`],
         row: [
           st.mode === 'open' ? 'Açık Uçlu' : 'Kapalı Uçlu',
           st.fluid === 'hg' ? 'Cıva' : 'Su',
@@ -1281,9 +1308,10 @@ export const GRADE9_EXTRA_SIMS = [
     misconception: 'Taşırma kabına herhangi bir cisim bırakıldığında kabın her zaman cismin ağırlığı kadar ağırlaşacağı sanılır. Oysa yüzen ve askıda kalan cisimler kendi ağırlıkları kadar sıvıyı taşırdıkları için kapta ağırlaşma olmaz; yalnızca batan cisimler kapta net ağırlaşma oluşturur.',
     boundary: 'Taşırma kabı başlangıçta tam taşma seviyesine kadar doludur; sıçrama ve yüzey gerilimi kayıpları ihmal edilir.',
     legend: [
-      { color: PALETTE.orange, label: 'Cisim Ağırlığı' },
-      { color: PALETTE.emerald, label: 'Kaldırma Kuvveti' },
-      { color: PALETTE.cyan, label: 'Taşan Sıvı' }
+      { color: PALETTE.orange, label: 'Ağırlık (G)' },
+      { color: PALETTE.emerald, label: 'Kaldırma (Fₖ)' },
+      { color: PALETTE.violet, label: 'Taban Tepkisi (N)' },
+      { color: PALETTE.red, label: 'İp Gerilmesi (T)' }
     ],
     controls: [
       {
@@ -1318,18 +1346,38 @@ export const GRADE9_EXTRA_SIMS = [
       explanation: 'Yüzen bir cisme etki eden kaldırma kuvveti cismin ağırlığına eşittir. Arşimet ilkesi gereği taşan sıvının ağırlığı da kaldırma kuvvetine eşit olduğundan kaba giren ağırlık ile kaptan taşan ağırlık birbirini tam olarak dengeler.'
     },
     init(st) {
-      st.dropProg = 0.65;
+      st.dropProg = 0;
       st.streamPhase = 0;
+      st.maxSubFrac = 0;
+      st._dragging = false;
+      st._dragX = 5.9;
+      st._dragY = -3.0;
+      st._drag3DX = null;
+      st._drag3DY = null;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.dropProg = 0.15;
+    onControlChange(st, reason) {
+      if (reason === 'scrub') return;
+      st._dragging = false;
+      st._drag3DX = null;
+      st._drag3DY = null;
+      st.dropProg = 0;
+      st.streamPhase = 0;
+      st.maxSubFrac = 0;
+      st.finished = false;
     },
     update(st, dt) {
-      st.dropProg = clamp(st.dropProg + dt * 0.95, 0, 1);
-      st.streamPhase += dt * 9.0;
+      if (st._dragging) return;
+      const safeDt = Math.max(0, Number(dt) || 0);
+      if ((st.dropProg || 0) <= 1e-4 && safeDt > 0) {
+        st.maxSubFrac = 0;
+      }
+      st.dropProg = clamp((st.dropProg || 0) + safeDt * 0.68, 0, 1);
+      st.streamPhase += safeDt * 9.0;
+      if (st.dropProg >= 1) st.finished = true;
     },
     render2D(lab, st) {
-      lab.setView(0, -0.3, 14.2, 'm', 10.6);
+      lab.setView(0.15, -0.3, 14.8, 'm', 10.6);
       const ctx = lab.ctx;
       const isDark = lab.isDark;
       const S = (wx, wy) => lab.toScreen(wx, wy);
@@ -1338,47 +1386,128 @@ export const GRADE9_EXTRA_SIMS = [
       const V = st.volL * 1e-3;
       const gObj = st.rhoObj * V * G;
       const tethered = st.mode === 'tethered';
-      const submergedFrac = tethered ? 1.0 : clamp(st.rhoObj / Math.max(1, st.rhoFluid), 0, 1);
+      const freeFrac = clamp(st.rhoObj / Math.max(1, st.rhoFluid), 0, 1);
+      const submergedFrac = tethered ? 1.0 : freeFrac;
       const vSub = V * submergedFrac;
       const gOut = st.rhoFluid * vSub * G;
-      const fBuoy = gOut;
       const dG1 = gObj - gOut;
-      const dG2 = gOut;
 
-      const tare1 = 40.0;
+      // Initial vessel weight large enough that max overflow (1400 kg/m³ × 3 L ≈ 41.2 N) never drives Scale 1 negative
+      const tare1 = 80.0;
       const tare2 = 5.0;
-      const prog = st.dropProg;
-      const smoothP = 1 - Math.pow(1 - prog, 2.5);
+      const prog = clamp(st.dropProg ?? 0, 0, 1);
+      const carryEnd = 0.28;
 
-      const scale1Read = tare1 + dG1 * smoothP;
-      const scale2Read = tare2 + dG2 * smoothP;
-
-      // Vessel geometry in world coordinates
+      // Vessel, catchment beaker & bench geometry in world coordinates
       const vCx = -2.2;
       const vW = 4.2;
       const vBot = -2.1;
       const vSpoutY = 1.15;
       const vTop = 2.05;
-
-      // Catchment beaker geometry
       const bCx = 3.2;
       const bW = 2.5;
       const bBot = -2.1;
       const bTop = 0.35;
-
-      // Digital Scale geometry & Photorealistic Oak Lab Bench directly beneath both scales
+      const benchObjX = 5.9;
       const scaleBodyH = 58;
       const scaleTotalDropPx = 8 + 5 + scaleBodyH; // panOffset(8) + stem(5) + body(58)
       const benchY = vBot - scaleTotalDropPx / Math.max(1e-3, sc);
-      lab.drawLabBench(benchY, -6.8, 6.8, { thickness: 0.38 });
+
+      // Compute instantaneous block position starting dry on the oak bench beside the scales
+      const side = 0.88 + Math.cbrt(st.volL) * 0.42;
+      const tetherTaut = tethered && st.rhoObj < st.rhoFluid;
+      const isSunk = st.rhoObj > st.rhoFluid;
+      const floatObjY = vSpoutY + side * (0.5 - freeFrac);
+      let targetObjY;
+      if (tetherTaut) {
+        targetObjY = vBot + side * 0.5 + 0.72;
+      } else if (st.rhoObj < st.rhoFluid) {
+        targetObjY = floatObjY;
+      } else if (Math.abs(st.rhoObj - st.rhoFluid) < 1) {
+        targetObjY = (vBot + vSpoutY) * 0.5;
+      } else {
+        targetObjY = vBot + side * 0.5 + 0.04;
+      }
+      const mouthY = vSpoutY + side * 0.5 + 0.08;
+      const benchRestY = benchY + side * 0.5;
+
+      let objX = benchObjX;
+      let objY = benchRestY;
+      let onBench = false;
+      let inTank = false;
+      let tetherEngaged = false;
+      if (st._dragging) {
+        objX = Number.isFinite(st._dragX) ? st._dragX : benchObjX;
+        objY = Number.isFinite(st._dragY) ? st._dragY : benchRestY;
+        inTank = objX >= vCx - vW * 0.42 && objX <= vCx + vW * 0.42 && objY - side * 0.5 < vTop;
+      } else if (prog <= 1e-4) {
+        onBench = true;
+      } else if (prog < carryEnd) {
+        const t = prog / carryEnd;
+        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const peakY = vTop + side * 0.5 + 0.62;
+        objX = benchObjX + (vCx - benchObjX) * e;
+        const baseY = benchRestY + (mouthY - benchRestY) * e;
+        objY = baseY + Math.sin(Math.PI * e) * (peakY - (benchRestY + mouthY) * 0.5);
+      } else {
+        inTank = true;
+        objX = vCx;
+        const subP = (prog - carryEnd) / (1 - carryEnd);
+        if (tetherTaut) {
+          if (subP < 0.42) {
+            const fP = 1 - Math.pow(1 - subP / 0.42, 2.2);
+            objY = mouthY + (floatObjY - mouthY) * fP;
+          } else {
+            tetherEngaged = true;
+            const tP = 1 - Math.pow(1 - (subP - 0.42) / 0.58, 2.2);
+            objY = floatObjY + (targetObjY - floatObjY) * tP;
+          }
+        } else {
+          const smoothP = 1 - Math.pow(1 - subP, 2.4);
+          objY = mouthY + (targetObjY - mouthY) * smoothP;
+        }
+      }
+
+      const curSubFrac = !inTank
+        ? 0
+        : prog >= 0.999 && !st._dragging
+          ? submergedFrac
+          : clamp((vSpoutY - (objY - side * 0.5)) / side, 0, 1);
+      const prevMaxSub = clamp(st.maxSubFrac || 0, 0, 1);
+      const overflowFrac = Math.max(prevMaxSub, curSubFrac);
+      st.maxSubFrac = overflowFrac;
+      const visSpoutY = vSpoutY - Math.max(0, overflowFrac - curSubFrac) * st.volL * 0.12;
+      const curVSub = V * curSubFrac;
+      const overflowVol = V * overflowFrac;
+      const curGOut = st.rhoFluid * overflowVol * G;
+      const curFBuoy = st.rhoFluid * curVSub * G;
+      const floorGap = (objY - side * 0.5) - (vBot + 0.04);
+      const contactFrac = !inTank || st._dragging ? 0 : (prog >= 0.995 ? 1 : clamp(1 - floorGap / 0.14, 0, 1));
+      const curDG1Raw = onBench || !inTank
+        ? -curGOut
+        : st._dragging
+          ? (curFBuoy - curGOut)
+          : tetherTaut
+            ? (tetherEngaged ? Math.min(0, gObj - curGOut) : 0)
+            : (isSunk ? (gObj - curGOut) * contactFrac : 0);
+      const curDG1 = Math.abs(curDG1Raw) < 0.005 ? 0 : curDG1Raw;
+      const scale1Read = tare1 + curDG1;
+      const scale2Read = tare2 + curGOut;
+
+      // Photorealistic Oak Lab Bench directly beneath both scales and dry staging spot
+      lab.drawLabBench(benchY, -6.8, 7.1, { thickness: 0.38 });
 
       ctx.save();
 
       // Digital Scale 1 (left, under overflow vessel)
       const pS1 = S(vCx, vBot);
       const s1W = vW * sc * 1.08;
-      const dG1Color = Math.abs(dG1) < 0.02 ? PALETTE.emerald : dG1 > 0 ? PALETTE.red : PALETTE.cyan;
-      const dG1Sign = dG1 > 0.02 ? '+' : '';
+      const dG1Color = Math.abs(curDG1) < 0.02
+        ? (isDark ? PALETTE.emerald : '#047857')
+        : curDG1 > 0
+          ? (isDark ? PALETTE.red : '#b91c1c')
+          : (isDark ? PALETTE.cyan : '#0e7490');
+      const dG1Sign = curDG1 > 0.005 ? '+' : '';
       drawDigitalScale(
         ctx,
         pS1.x,
@@ -1386,7 +1515,7 @@ export const GRADE9_EXTRA_SIMS = [
         s1W,
         scaleBodyH,
         `${fmt(scale1Read, 2)} N`,
-        `Değişim: ${dG1Sign}${fmt(dG1 * smoothP, 2)} N`,
+        `Değişim: ${dG1Sign}${fmt(curDG1, 2)} N`,
         dG1Color,
         isDark,
         ''
@@ -1405,8 +1534,8 @@ export const GRADE9_EXTRA_SIMS = [
         s2W,
         scaleBodyH,
         `${fmt(scale2Read, 2)} N`,
-        `Taşan: +${fmt(dG2 * smoothP, 2)} N`,
-        PALETTE.cyan,
+        `Taşan: +${fmt(curGOut, 2)} N`,
+        isDark ? PALETTE.cyan : '#083344',
         isDark,
         ''
       );
@@ -1440,31 +1569,62 @@ export const GRADE9_EXTRA_SIMS = [
         ctx.fill();
       }
 
-      // Fluid inside overflow vessel (always full up to spout)
-      const pVL = S(vCx - vW * 0.5, vSpoutY);
+      // Subtle dashed drop-zone guide above overflow vessel mouth while block is outside or dragged
+      if (onBench || st._dragging) {
+        const dzTL = S(vCx - side * 0.58, mouthY + side * 0.42);
+        const dzBR = S(vCx + side * 0.58, vTop + 0.04);
+        ctx.save();
+        ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.48)' : 'rgba(2, 132, 199, 0.46)';
+        ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.07)' : 'rgba(2, 132, 199, 0.06)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        drawRoundedRect(ctx, dzTL.x, dzTL.y, dzBR.x - dzTL.x, Math.max(22, dzBR.y - dzTL.y), 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = isDark ? 'rgba(125, 211, 252, 0.85)' : 'rgba(3, 105, 161, 0.85)';
+        ctx.font = '600 10px "Outfit", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Kaba bırakın', (dzTL.x + dzBR.x) * 0.5, (dzTL.y + Math.max(dzTL.y + 22, dzBR.y)) * 0.5);
+        ctx.restore();
+      }
+
+      // Fluid inside overflow vessel (starts full to spout; lowers realistically if block is lifted after overflow)
+      const pVL = S(vCx - vW * 0.5, visSpoutY);
       const pVR = S(vCx + vW * 0.5, vBot);
       const fluidAlpha = isDark ? 0.52 : 0.45;
-      const fluidHue = st.rhoFluid >= 1200 ? `rgba(14, 165, 233, ${fluidAlpha + 0.12})` : `rgba(6, 182, 212, ${fluidAlpha})`;
+      const fluidHex = st.rhoFluid >= 1200 ? '#8b5cf6' : st.rhoFluid <= 850 ? '#eab308' : '#06b6d4';
+      const fluidHue = st.rhoFluid >= 1200
+        ? `rgba(139, 92, 246, ${fluidAlpha + 0.06})`
+        : st.rhoFluid <= 850
+          ? `rgba(234, 179, 8, ${fluidAlpha})`
+          : `rgba(6, 182, 212, ${fluidAlpha})`;
       ctx.fillStyle = fluidHue;
       ctx.fillRect(pVL.x + 2, pVL.y, pVR.x - pVL.x - 4, pVR.y - pVL.y - 2);
 
-      // Animated overflow stream flowing continuously through spout into catchment beaker
+      // Collected overflow liquid height preserves cumulative overflowVol (never teleports uphill on lift-out)
+      const fillRatio = clamp(overflowVol / 0.003, 0, 0.92);
+      const bFillH = fillRatio * (bTop - bBot - 0.2);
+
+      // Animated overflow stream pours only while water actively exceeds previous maximum displacement
       const spoutStart = S(vCx + vW * 0.5, vSpoutY);
       const spoutTip = S(vCx + vW * 0.5 + 1.45, vSpoutY - 0.42);
-      if (prog > 0.08 && prog < 0.99) {
+      const isPouring = (!st._dragging && prog > carryEnd && prog < 0.99 && curSubFrac > 0.01 && curSubFrac < submergedFrac - 0.004 && curSubFrac >= overflowFrac - 1e-4)
+        || (st._dragging && overflowFrac > prevMaxSub + 1e-4);
+      if (isPouring) {
         ctx.save();
-        ctx.strokeStyle = isDark ? 'rgba(34, 211, 238, 0.85)' : 'rgba(6, 182, 212, 0.85)';
-        ctx.lineWidth = clamp(3 + st.volL * 1.3, 3, 7);
+        ctx.strokeStyle = `${fluidHex}d9`;
+        ctx.lineWidth = clamp(3 + st.volL * 1.2, 3, 6.6);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.beginPath();
         ctx.moveTo(spoutStart.x, spoutStart.y);
         ctx.lineTo(spoutTip.x, spoutTip.y);
-        const dropTarget = S(bCx - 0.1, bBot + 0.35 + 1.4 * smoothP * (vSub / 0.003));
+        const dropTarget = S(bCx - 0.1, bBot + Math.max(0.03, bFillH));
         ctx.quadraticCurveTo(spoutTip.x + 0.9 * sc, spoutTip.y + 0.25 * sc, dropTarget.x, dropTarget.y);
         ctx.stroke();
-        // Subtle elliptical splash ripple ring on impact surface inside catchment beaker
-        const ripR = 6 + ((st.dropT || prog) * 18) % 9;
+        const ripR = 5 + (st.streamPhase * 1.4) % 9;
         ctx.strokeStyle = isDark ? 'rgba(186, 230, 253, 0.55)' : 'rgba(255, 255, 255, 0.78)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -1473,9 +1633,6 @@ export const GRADE9_EXTRA_SIMS = [
         ctx.restore();
       }
 
-      // Collected overflow liquid in catchment beaker
-      const fillRatio = clamp((vSub / 0.003) * smoothP, 0, 0.92);
-      const bFillH = fillRatio * (bTop - bBot - 0.2);
       // Subtle concave surface meniscus highlight on overflow vessel liquid
       ctx.save();
       ctx.strokeStyle = isDark ? 'rgba(186, 230, 253, 0.58)' : 'rgba(255, 255, 255, 0.76)';
@@ -1501,63 +1658,84 @@ export const GRADE9_EXTRA_SIMS = [
         ctx.restore();
       }
 
-      // Compute object position (cube size scales with volL^(1/3))
-      const side = 0.88 + Math.cbrt(st.volL) * 0.42;
-      const tetherTaut = tethered && st.rhoObj < st.rhoFluid;
-      let targetObjY;
-      if (tetherTaut) {
-        targetObjY = vBot + side * 0.5 + 0.72;
-      } else if (st.rhoObj < st.rhoFluid) {
-        // Floating: submerged fraction below vSpoutY
-        targetObjY = vSpoutY + side * (0.5 - submergedFrac);
-      } else if (Math.abs(st.rhoObj - st.rhoFluid) < 1) {
-        // Suspended mid-water
-        targetObjY = (vBot + vSpoutY) * 0.5;
-      } else {
-        // Sunk to bottom
-        targetObjY = vBot + side * 0.5 + 0.05;
-      }
-      const startObjY = vTop + 0.65;
-      const objY = startObjY + (targetObjY - startObjY) * smoothP;
-
-      // Tether string only taut when a buoyant object (rhoObj < rhoFluid) pulls upward
-      if (tetherTaut) {
-        const pObjBot = S(vCx, objY - side * 0.5);
+      // Bottom anchor & tether string in tethered mode (attaches only once block is inside tank)
+      if (tethered) {
         const pVesBot = S(vCx, vBot + 0.04);
-        ctx.strokeStyle = isDark ? '#f8fafc' : '#334155';
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.moveTo(pObjBot.x, pObjBot.y);
-        ctx.lineTo(pVesBot.x, pVesBot.y);
-        ctx.stroke();
-        // Bottom anchor ring
+        const showCord = inTank && !st._dragging && (tetherEngaged || (Math.abs(st.rhoObj - st.rhoFluid) < 1 && prog >= 0.92));
+        if (showCord) {
+          const pObjBot = S(objX, objY - side * 0.5);
+          ctx.strokeStyle = tetherEngaged ? (isDark ? '#f8fafc' : '#1e293b') : (isDark ? '#94a3b8' : '#64748b');
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(pObjBot.x, pObjBot.y);
+          if (tetherEngaged) {
+            ctx.lineTo(pVesBot.x, pVesBot.y);
+          } else {
+            ctx.quadraticCurveTo(pVesBot.x + 14, (pObjBot.y + pVesBot.y) * 0.5, pVesBot.x, pVesBot.y);
+          }
+          ctx.stroke();
+        }
         ctx.beginPath();
         ctx.arc(pVesBot.x, pVesBot.y - 2, 4, 0, Math.PI * 2);
         ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
         ctx.fill();
       }
 
+      // Soft contact shadow when resting dry on the oak lab bench
+      if (onBench) {
+        const pSh = S(objX, benchY);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(pSh.x, pSh.y + 1, side * sc * 0.54, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       // Photorealistic machined object block via LabCanvas2D (two-line label when narrow so text never overflows)
       const objColor = st.rhoObj < st.rhoFluid ? '#f59e0b' : Math.abs(st.rhoObj - st.rhoFluid) < 1 ? '#10b981' : '#6366f1';
       const blockPx = side * sc;
-      lab.drawBlock(vCx, objY, side, side, {
+      lab.drawBlock(objX, objY, side, side, {
         color: objColor,
         label: blockPx >= 92 ? `${fmt(st.rhoObj, 0)} kg/m³` : ''
       });
       if (blockPx < 92 && blockPx >= 26) {
-        const pObj = S(vCx, objY);
+        const pObj = S(objX, objY);
         const maxTW = Math.max(16, blockPx - 8);
         const numFs = clamp(blockPx * 0.22, 8.5, 12.5);
         const unitFs = clamp(blockPx * 0.145, 7, 9);
         ctx.save();
+        const padH = numFs + unitFs + 7;
+        const padW = Math.min(blockPx - 4, Math.max(maxTW, 34) + 2);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.80)';
+        ctx.beginPath();
+        ctx.roundRect(pObj.x - padW * 0.5, pObj.y - padH * 0.5, padW, padH, 4);
+        ctx.fill();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ffffff';
         ctx.font = `700 ${numFs.toFixed(1)}px "JetBrains Mono", ui-monospace, monospace`;
         ctx.fillText(fmt(st.rhoObj, 0), pObj.x, pObj.y - unitFs * 0.55, maxTW);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
         ctx.font = `600 ${unitFs.toFixed(1)}px "Outfit", system-ui, sans-serif`;
-        ctx.fillText('kg/m³', pObj.x, pObj.y + numFs * 0.58, maxTW);
+        drawRichCtxText(ctx, 'kg/m³', pObj.x, pObj.y + numFs * 0.58, maxTW);
+        ctx.restore();
+      }
+      // Subtle liquid overlay & crisp meniscus strip across submerged portion of the block
+      if (curSubFrac > 0.005) {
+        const subTop = Math.min(visSpoutY, objY + side * 0.5);
+        const subBot = objY - side * 0.5;
+        const pSubTL = S(objX - side * 0.5, subTop);
+        const pSubBR = S(objX + side * 0.5, subBot);
+        ctx.save();
+        ctx.fillStyle = `${fluidHex}38`;
+        ctx.fillRect(pSubTL.x, pSubTL.y, pSubBR.x - pSubTL.x, Math.max(0, pSubBR.y - pSubTL.y));
+        if (curSubFrac < 0.995) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+          ctx.lineWidth = 1.7;
+          ctx.beginPath();
+          ctx.moveTo(pSubTL.x - 1, pSubTL.y);
+          ctx.lineTo(pSubBR.x + 1, pSubTL.y);
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -1594,26 +1772,33 @@ export const GRADE9_EXTRA_SIMS = [
       ctx.moveTo(pBTL.x, pBTL.y);
       ctx.lineTo(pBBL.x, pBBL.y);
       ctx.lineTo(pBBR.x, pBBR.y);
-      ctx.moveTo(pBTR.x, pBTR.y);
+      ctx.lineTo(pBTR.x, pBTR.y);
       ctx.stroke();
 
       // Delicate volumetric graduation ticks along inner left glass walls & subtle right specular sheen
+      const pBrimY = S(vCx - vW * 0.5, vSpoutY).y;
       ctx.save();
       ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.36)' : 'rgba(15, 31, 35, 0.32)';
       ctx.lineWidth = 1;
       for (let ti = 1; ti <= 6; ti++) {
-        const vy = pVBL.y - ((pVBL.y - pVL.y) * ti) / 6;
+        const vy = pVBL.y - ((pVBL.y - pBrimY) * ti) / 6;
         ctx.beginPath();
         ctx.moveTo(pVBL.x + 2, vy);
         ctx.lineTo(pVBL.x + (ti % 2 === 0 ? 10 : 6), vy);
         ctx.stroke();
       }
-      for (let ti = 1; ti <= 5; ti++) {
-        const by = pBBL.y - ((pBBL.y - pBTL.y) * ti) / 6;
+      const maxCatchFillH = (bTop - bBot - 0.2) * 0.92;
+      ctx.fillStyle = isDark ? 'rgba(226, 232, 240, 0.72)' : 'rgba(15, 23, 42, 0.65)';
+      ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (let lit = 1; lit <= 3; lit++) {
+        const pt = S(bCx + bW * 0.5, bBot + (lit / 3) * maxCatchFillH);
         ctx.beginPath();
-        ctx.moveTo(pBBL.x + 2, by);
-        ctx.lineTo(pBBL.x + (ti % 2 === 0 ? 9 : 5.5), by);
+        ctx.moveTo(pt.x - 8, pt.y);
+        ctx.lineTo(pt.x - 2, pt.y);
         ctx.stroke();
+        ctx.fillText(`${lit}L`, pt.x + 4, pt.y);
       }
       ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.28)';
       ctx.fillRect(pVTR.x - 7, pVTR.y + 8, 3, Math.max(0, pVBR.y - pVTR.y - 16));
@@ -1621,62 +1806,239 @@ export const GRADE9_EXTRA_SIMS = [
       ctx.fillRect(pBTR.x - 6, pBTR.y + 6, 2.5, Math.max(0, pBBR.y - pBTR.y - 12));
       ctx.restore();
 
-      // Force vectors on object (compact downward G vector + label cleanly to the left of the vessel so it NEVER touches Scale 1!)
-      if (lab.showVectors) {
-        const fScale = 1.25 / Math.max(20, gObj, fBuoy);
-        const maxDown = Math.max(0.42, objY - vBot - 0.08);
-        const gVecLen = Math.min(gObj * fScale, maxDown);
-        lab.drawVector(vCx - side * 0.48, objY, 0, -gVecLen, { color: PALETTE.orange });
-        lab.queueLabel(`G: ${fmt(gObj, 1)} N`, vCx - vW * 0.5 - 1.35, objY - 0.15, {
-          color: PALETTE.orange,
-          isVector: true
-        });
+      // Strictly proportional force vectors using one shared fScale (so G, Fₖ, N and T always visually balance)
+      if (lab.showVectors !== false) {
+        const nBench = onBench ? gObj : 0;
+        const nFloor = !onBench && isSunk && contactFrac > 0.01 ? Math.max(0, gObj - curFBuoy) * contactFrac : 0;
+        const nForce = nBench > 0 ? nBench : nFloor;
+        const tForce = inTank && tetherEngaged && curFBuoy > gObj + 0.05 ? (curFBuoy - gObj) : 0;
+        const restedOnSurface = onBench || (isSunk && contactFrac > 0.5);
+        const gStartY = restedOnSurface ? objY + side * 0.34 : objY;
+        const surfaceFloorY = onBench ? benchY : (vBot + 0.05);
+        const maxDown = Math.max(0.55, gStartY - surfaceFloorY);
+        let fScale = 1.28 / Math.max(15, gObj, curFBuoy, nForce, tForce);
+        if (gObj > 0.1) fScale = Math.min(fScale, maxDown / gObj);
+        if (tForce > 0.1) fScale = Math.min(fScale, Math.max(0.32, objY - side * 0.5 - (vBot + 0.05)) / tForce);
+        const buoyY = objY - side * 0.5 + curSubFrac * side * 0.5;
 
-        lab.drawVector(vCx + side * 0.48, objY, 0, fBuoy * fScale, {
-          color: PALETTE.emerald,
-          label: `F_k: ${fmt(fBuoy, 1)} N`
-        });
+        lab.drawVector(objX - side * 0.34, gStartY, 0, -gObj * fScale, { color: PALETTE.orange, width: 2.8 });
+        if (inTank) {
+          lab.queueLabel(`G: ${fmt(gObj, 1)} N`, vCx - vW * 0.5 - 1.15, objY + 0.18, {
+            color: PALETTE.orange,
+            isVector: true
+          });
+        } else {
+          lab.queueLabel(`G: ${fmt(gObj, 1)} N`, clamp(objX, -5.8, 6.2), objY + side * 0.5 + 0.42, {
+            color: PALETTE.orange,
+            isVector: true
+          });
+        }
 
-        if (tethered && fBuoy > gObj + 0.05) {
-          const tForce = fBuoy - gObj;
-          const tLen = Math.min(tForce * fScale, Math.max(0.35, objY - side * 0.5 - vBot - 0.05));
-          lab.drawVector(vCx, objY - side * 0.5, 0, -tLen, { color: PALETTE.red });
-          lab.queueLabel(`T: ${fmt(tForce, 1)} N`, vCx - vW * 0.5 - 1.35, vBot + 0.35, {
+        if (curFBuoy > 0.08) {
+          lab.drawVector(objX + side * 0.34, buoyY, 0, curFBuoy * fScale, {
+            color: PALETTE.emerald,
+            width: 2.8,
+            label: `Fₖ: ${fmt(curFBuoy, 1)} N`
+          });
+        }
+
+        if (nForce > 0.08) {
+          lab.drawVector(onBench ? objX + side * 0.34 : objX, onBench ? benchY : vBot + 0.03, 0, nForce * fScale, {
+            color: PALETTE.violet,
+            width: 2.6,
+            label: onBench ? `N` : ''
+          });
+          if (!onBench) {
+            lab.queueLabel(`N: ${fmt(nForce, 1)} N`, vCx - vW * 0.5 - 1.15, vBot + 0.32, {
+              color: PALETTE.violet,
+              isVector: true
+            });
+          }
+        }
+
+        if (tForce > 0.08) {
+          lab.drawVector(objX, objY - side * 0.5, 0, -tForce * fScale, { color: PALETTE.red, width: 2.6 });
+          lab.queueLabel(`T: ${fmt(tForce, 1)} N`, vCx - vW * 0.5 - 1.15, vBot + 0.35, {
             color: PALETTE.red,
             isVector: true
           });
         }
       }
 
+      // Direct 2D drag-and-drop handle: pick block from bench over the glass rims and drop into the tank (or return to bench)
+      const half = side * 0.5;
+      lab.registerHandle('tasirma_block', objX, objY, (wx, wy) => {
+        const tx = clamp(wx, vCx - vW * 0.5 + half + 0.06, 6.55);
+        let minY = benchRestY;
+        if (tx <= vCx + vW * 0.5 - half - 0.04) {
+          minY = vBot + half + 0.04;
+        } else if (tx < bCx - bW * 0.5 + 0.1) {
+          minY = vTop + half + 0.08;
+        } else if (tx < bCx + bW * 0.5 + half + 0.06) {
+          minY = bTop + half + 0.08;
+        }
+        const ty = clamp(wy, minY, 3.2);
+        st._dragging = true;
+        st._dragX = tx;
+        st._dragY = ty;
+        st._drag3DX = null;
+        st._drag3DY = null;
+        st.finished = false;
+      }, {
+        radius: 24,
+        color: PALETTE.amber,
+        hint: 'Tut / Bırak',
+        onRelease: () => {
+          st._dragging = false;
+          st._drag3DX = null;
+          st._drag3DY = null;
+          const dx = Number.isFinite(st._dragX) ? st._dragX : benchObjX;
+          const dy = Number.isFinite(st._dragY) ? st._dragY : benchRestY;
+          if (dx <= vCx + vW * 0.5 + 0.35) {
+            let nextProg = carryEnd;
+            if (dy < mouthY) {
+              if (tetherTaut) {
+                if (dy >= floatObjY) {
+                  const f = clamp((mouthY - dy) / Math.max(0.05, mouthY - floatObjY), 0, 1);
+                  nextProg = carryEnd + (1 - carryEnd) * 0.42 * (1 - Math.pow(1 - f, 1 / 2.2));
+                } else {
+                  const f = clamp((floatObjY - dy) / Math.max(0.05, floatObjY - targetObjY), 0, 1);
+                  nextProg = carryEnd + (1 - carryEnd) * (0.42 + 0.58 * (1 - Math.pow(1 - f, 1 / 2.2)));
+                }
+              } else {
+                const denom = mouthY - targetObjY;
+                const f = denom > 0.05 ? clamp((mouthY - dy) / denom, 0, 1) : 1;
+                nextProg = carryEnd + (1 - carryEnd) * (1 - Math.pow(1 - f, 1 / 2.4));
+              }
+            }
+            st.dropProg = clamp(nextProg, carryEnd, 1);
+            st.finished = st.dropProg >= 0.999;
+            return st.finished ? undefined : 'play';
+          }
+          st.dropProg = 0;
+          st._dragX = benchObjX;
+          st._dragY = benchRestY;
+          st.finished = false;
+          return undefined;
+        }
+      });
+
+      lab.queueLabel(`V_taşan: ${fmt(overflowVol * 1000, 2)} L`, bCx, bTop + 0.36, { color: PALETTE.cyan });
+
       // Status readout
-      const regimeText = Math.abs(dG1) < 0.02
-        ? 'Taşırma Kabında Ağırlaşma Yok (Taşan Sıvı Ağırlığı Cisim Ağırlığına Eşit)'
-        : dG1 > 0
-          ? `Taşırma Kabı ${fmt(dG1, 2)} N Ağırlaştı (Batan Cisim)`
-          : `Taşırma Kabı ${fmt(Math.abs(dG1), 2)} N Hafifledi (İple Bağlı Hafif Cisim)`;
-      lab.queueLabel(regimeText, 0.3, 3.05, { color: dG1Color });
+      const regimeText = st._dragging
+        ? 'Elde tutuluyor — taşırma kabına veya tezgaha bırakın'
+        : onBench
+          ? (overflowVol > 1e-5
+            ? 'Tezgahta — taşan sıvı toplama kabında (Başlat kabı doldurur)'
+            : 'Tezgahta (Hazır) — cismi kaba sürükleyin veya Başlat’a basın')
+          : prog < carryEnd
+            ? 'Cisim taşırma kabına taşınıyor'
+            : prog < 0.99
+              ? (tetherTaut
+                ? (tetherEngaged ? 'Cisim iple tabana çekiliyor' : 'Cisim suya bırakıldı — önce serbest yüzüyor')
+                : 'Cisim bırakıldı — taşma ve denge gözleniyor')
+              : Math.abs(dG1) < 0.02
+                ? 'Taşırma Kabında Ağırlaşma Yok (Taşan Sıvı Ağırlığı Cisim Ağırlığına Eşit)'
+                : dG1 > 0
+                  ? `Taşırma Kabı ${fmt(dG1, 2)} N Ağırlaştı (Batan Cisim)`
+                  : `Taşırma Kabı ${fmt(Math.abs(dG1), 2)} N Hafifledi (İple Bağlı Hafif Cisim)`;
+      lab.queueLabel(regimeText, 0.3, 3.05, { color: (st._dragging || onBench || prog < 0.99) ? PALETTE.cyan : dG1Color });
       ctx.restore();
     },
     measure(st) {
       const V = st.volL * 1e-3;
       const gObj = st.rhoObj * V * G;
       const tethered = st.mode === 'tethered';
-      const submergedFrac = tethered ? 1.0 : clamp(st.rhoObj / Math.max(1, st.rhoFluid), 0, 1);
-      const gOut = st.rhoFluid * V * submergedFrac * G;
-      const dG1 = gObj - gOut;
-      const stateLabel = tethered
+      const freeFrac = clamp(st.rhoObj / Math.max(1, st.rhoFluid), 0, 1);
+      const submergedFrac = tethered ? 1.0 : freeFrac;
+      const gOutEq = st.rhoFluid * V * submergedFrac * G;
+      const dG1Eq = gObj - gOutEq;
+      const prog = clamp(st.dropProg ?? 0, 0, 1);
+      const carryEnd = 0.28;
+      const side = 0.88 + Math.cbrt(st.volL) * 0.42;
+      const vCx = -2.2;
+      const vW = 4.2;
+      const vBot = -2.1;
+      const vSpoutY = 1.15;
+      const vTop = 2.05;
+      const tetherTaut = tethered && st.rhoObj < st.rhoFluid;
+      const isSunk = st.rhoObj > st.rhoFluid;
+      const floatObjY = vSpoutY + side * (0.5 - freeFrac);
+      const targetObjY = tetherTaut
+        ? vBot + side * 0.5 + 0.72
+        : st.rhoObj < st.rhoFluid
+          ? floatObjY
+          : Math.abs(st.rhoObj - st.rhoFluid) < 1
+            ? (vBot + vSpoutY) * 0.5
+            : vBot + side * 0.5 + 0.04;
+      const mouthY = vSpoutY + side * 0.5 + 0.08;
+
+      const onBench = !st._dragging && prog <= 1e-4;
+      let inTank = false;
+      let objY = mouthY;
+      let tetherEngaged = false;
+      if (st._dragging) {
+        const dx = Number.isFinite(st._dragX) ? st._dragX : 5.9;
+        objY = Number.isFinite(st._dragY) ? st._dragY : mouthY;
+        inTank = dx >= vCx - vW * 0.42 && dx <= vCx + vW * 0.42 && objY - side * 0.5 < vTop;
+      } else if (prog >= carryEnd) {
+        inTank = true;
+        const subP = (prog - carryEnd) / (1 - carryEnd);
+        if (tetherTaut) {
+          if (subP < 0.42) {
+            const fP = 1 - Math.pow(1 - subP / 0.42, 2.2);
+            objY = mouthY + (floatObjY - mouthY) * fP;
+          } else {
+            tetherEngaged = true;
+            const tP = 1 - Math.pow(1 - (subP - 0.42) / 0.58, 2.2);
+            objY = floatObjY + (targetObjY - floatObjY) * tP;
+          }
+        } else {
+          const smoothP = 1 - Math.pow(1 - subP, 2.4);
+          objY = mouthY + (targetObjY - mouthY) * smoothP;
+        }
+      }
+      const settled = !st._dragging && prog >= 0.999;
+      const curSubFrac = !inTank
+        ? 0
+        : settled
+          ? submergedFrac
+          : clamp((vSpoutY - (objY - side * 0.5)) / side, 0, 1);
+      const overflowFrac = Math.max(clamp(st.maxSubFrac || 0, 0, 1), curSubFrac);
+      const curGOut = st.rhoFluid * V * overflowFrac * G;
+      const curFBuoy = st.rhoFluid * V * curSubFrac * G;
+      const floorGap = (objY - side * 0.5) - (vBot + 0.04);
+      const contactFrac = !inTank || st._dragging ? 0 : (prog >= 0.995 ? 1 : clamp(1 - floorGap / 0.14, 0, 1));
+      const curDG1Raw = !inTank
+        ? -curGOut
+        : st._dragging
+          ? (curFBuoy - curGOut)
+          : tetherTaut
+            ? (tetherEngaged ? Math.min(0, gObj - curGOut) : 0)
+            : (isSunk ? (gObj - curGOut) * contactFrac : 0);
+      const curDG1 = Math.abs(curDG1Raw) < 0.005 ? 0 : curDG1Raw;
+
+      const eqLabel = tethered
         ? (st.rhoObj < st.rhoFluid ? 'İple Bağlı (Hafifler)' : st.rhoObj > st.rhoFluid ? 'Batan (Ağırlaşır)' : 'Askıda')
         : (st.rhoObj < st.rhoFluid ? 'Yüzüyor' : st.rhoObj > st.rhoFluid ? 'Batıyor' : 'Askıda');
+      const stateLabel = onBench
+        ? 'Tezgahta (Hazır)'
+        : st._dragging
+          ? 'Elde Tutuluyor'
+          : !settled
+            ? 'Hareket Hâlinde'
+            : eqLabel;
 
       return {
         metrics: [
-          { label: '1. Terazi Değişimi', value: fmt(dG1, 2), unit: 'N' },
-          { label: 'Taşan Sıvı Ağırlığı', value: fmt(gOut, 2), unit: 'N' },
+          { label: '1. Terazi Değişimi', value: fmt(curDG1, 2), unit: 'N' },
+          { label: 'Taşan Sıvı Ağırlığı', value: fmt(curGOut, 2), unit: 'N' },
           { label: 'Cisim Ağırlığı', value: fmt(gObj, 2), unit: 'N' },
           { label: 'Denge Durumu', value: stateLabel, unit: '' }
         ],
-        headers: ['Mod', 'ρ_cisim (kg/m³)', 'ρ_sıvı (kg/m³)', 'G (N)', 'G_taşan (N)', 'ΔG_1 (N)'],
-        row: [tethered ? 'İple Bağlı' : 'Serbest', fmt(st.rhoObj, 0), fmt(st.rhoFluid, 0), fmt(gObj, 2), fmt(gOut, 2), fmt(dG1, 2)],
+        headers: ['Mod', 'ρ_cisim (kg/m³)', 'ρ_sıvı (kg/m³)', 'G (N)', 'G_taşan (N)', 'ΔG₁ (N)'],
+        row: [tethered ? 'İple Bağlı' : 'Serbest', fmt(st.rhoObj, 0), fmt(st.rhoFluid, 0), fmt(gObj, 2), fmt(curGOut, 2), fmt(curDG1, 2)],
         plot: {
           title: 'Taşırma Kabında Ağırlaşma – Cisim Özkütlesi',
           xLabel: 'Cisim Özkütlesi (kg/m³)',
@@ -1690,7 +2052,7 @@ export const GRADE9_EXTRA_SIMS = [
             const frac = tethered ? 1.0 : clamp(rObj / Math.max(1, st.rhoFluid), 0, 1);
             return (rObj - st.rhoFluid * frac) * V * G;
           },
-          point: { x: st.rhoObj, y: dG1 }
+          point: settled ? { x: st.rhoObj, y: dG1Eq } : null
         }
       };
     }
@@ -2112,6 +2474,30 @@ export const GRADE9_EXTRA_SIMS = [
       );
       lab.queueLabel(`Basınç Farkı: ${fmt(deltaP, 0)} Pa`, 3.6, 3.15, { color: PALETTE.emerald });
       ctx.restore();
+      lab.registerScrubHandle(
+        'wing_speed',
+        -4.2,
+        0.2,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.vAir;
+          st.vAir = clamp(Math.round((base + dxPx * 0.35) / 2) * 2, 10, 70);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ Hava hızı (m/s)', getValue: () => st.vAir }
+      );
+      lab.registerScrubHandle(
+        'wing_camber',
+        0,
+        0.6,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.camber;
+          st.camber = clamp(Math.round(base - dyPx / 14), 2, 14);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.amber, axis: 'y', hint: '↕ Bombelik / Eğim', getValue: () => st.camber }
+      );
     },
     measure(st) {
       const isRoof = st.scene === 'roof';
@@ -2400,7 +2786,7 @@ export const GRADE9_EXTRA_SIMS = [
       ctx.moveTo(pZero.x - 14, pZero.y);
       ctx.lineTo(pZero.x + 14, pZero.y);
       ctx.stroke();
-      ctx.fillStyle = PALETTE.emerald;
+      ctx.fillStyle = isDark ? '#34d399' : '#047857';
       ctx.font = '700 10px ui-monospace, Menlo, monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -2426,6 +2812,30 @@ export const GRADE9_EXTRA_SIMS = [
       lab.queueLabel(`Anlık: ${fmt(displayTemp, 1)} °C · Denge: ${fmt(eq.tEq, 1)} °C`, thX, -4.18, { color: PALETTE.emerald });
 
       ctx.restore();
+      lab.registerScrubHandle(
+        'mix_twater',
+        -3.2,
+        0.5,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.tWater;
+          st.tWater = clamp(Math.round((base - dyPx * 0.45) / 5) * 5, 5, 80);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 22, color: PALETTE.orange, axis: 'y', hint: '↕ Su sıcaklığı (°C)', getValue: () => st.tWater }
+      );
+      lab.registerScrubHandle(
+        'mix_mice',
+        0.4,
+        0.5,
+        (_dxPx, dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : st.mIce;
+          st.mIce = clamp(Number((Math.round((base - dyPx / 140) * 20) / 20).toFixed(2)), 0.1, 1.5);
+          this?.onControlChange?.(st);
+          st.syncUI?.();
+        },
+        { radius: 20, color: PALETTE.cyan, axis: 'y', hint: '↕ Buz kütlesi (kg)', getValue: () => st.mIce }
+      );
     },
     measure(st) {
       const state = evalIceWaterAtTime(st, st.simT);
@@ -2532,82 +2942,144 @@ export const GRADE9_EXTRA_SIMS = [
       st.finished = k.finished;
     },
     render2D(lab, st) {
-      const span = st.size * 1.75;
+      const span = st.size * 1.82;
       lab.setView(0, 0, span, 'm', span * 0.78);
       const ctx = lab.ctx;
-      const isDark = lab.isDark;
+      const dark = lab.isDark;
       const S = (wx, wy) => lab.toScreen(wx, wy);
       const sc = lab.scale;
-
       const k = evalTrackKinematics(st.track, st.size, st.speed, st.simT);
-      const roadW = clamp(sc * st.size * 0.07, 14, 26);
+      const roadW = clamp(sc * st.size * 0.085, 18, 34);
+
+      // Framed top-down proving-ground turf test arena
+      const halfW = span * 0.46;
+      const halfH = span * 0.34;
+      const frame = lab.drawScienceFrame(-halfW, halfH, halfW, -halfH, { radius: 14 });
+      const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
 
       ctx.save();
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.clip();
 
-      // Draw full track base
+      // Proving-ground field atmosphere + subtle mowed grid strips
+      drawAtmosphere(
+        ctx, fx, fy, fw, fh,
+        dark ? '#071521' : '#dcfce7',
+        dark ? '#0b1e29' : '#ecfdf5',
+        dark ? '#06121b' : '#d1fae5',
+        0.55
+      );
+      const stripeW = 36;
+      ctx.fillStyle = dark ? 'rgba(16, 185, 129, 0.04)' : 'rgba(22, 163, 74, 0.06)';
+      for (let sx = fx; sx < fx + fw; sx += stripeW * 2) {
+        ctx.fillRect(sx, fy, stripeW, fh);
+      }
+      // Subtle compass rose in bottom-left corner
+      const cmpX = fx + 34, cmpY = fy + fh - 34;
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.34)' : 'rgba(51,65,85,0.30)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cmpX, cmpY, 16, 0, Math.PI * 2);
+      ctx.moveTo(cmpX, cmpY - 19); ctx.lineTo(cmpX, cmpY + 15);
+      ctx.moveTo(cmpX - 15, cmpY); ctx.lineTo(cmpX + 15, cmpY);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.red;
+      ctx.beginPath(); ctx.moveTo(cmpX, cmpY - 17); ctx.lineTo(cmpX - 3.5, cmpY - 7); ctx.lineTo(cmpX + 3.5, cmpY - 7); ctx.closePath(); ctx.fill();
+      ctx.font = '700 8.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+      ctx.textAlign = 'center';
+      ctx.fillText('K', cmpX, cmpY - 21);
+
+      // Reusable path tracer for track asphalt
+      const traceTrack = () => {
+        ctx.beginPath();
+        if (st.track === 'roundtrip') {
+          const pL = S(-st.size * 0.5, 0);
+          const pR = S(st.size * 0.5, 0);
+          ctx.moveTo(pL.x, pL.y);
+          ctx.lineTo(pR.x, pR.y);
+        } else if (st.track === 'ltrack') {
+          const leg1 = st.size;
+          const leg2 = 0.72 * st.size;
+          const p0 = S(-leg1 * 0.5, -leg2 * 0.45);
+          const p1 = S(leg1 * 0.5, -leg2 * 0.45);
+          const p2 = S(leg1 * 0.5, leg2 * 0.50);
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+        } else {
+          const c = S(0, 0);
+          const rPx = Math.max(20, (st.size * 0.5) * sc);
+          ctx.arc(c.x, c.y, rPx, 0, Math.PI * 2);
+        }
+      };
+
+      // Multi-layered realistic test-track roadway: shadow -> curb border -> red-white rumble strip -> dark asphalt -> dashed lane line
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = isDark ? '#334155' : '#cbd5e1';
+      ctx.save();
+      ctx.translate(0, 4);
+      traceTrack();
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.28)';
+      ctx.lineWidth = roadW + 10;
+      ctx.stroke();
+      ctx.restore();
+
+      traceTrack();
+      ctx.strokeStyle = dark ? '#cbd5e1' : '#f8fafc';
+      ctx.lineWidth = roadW + 8;
+      ctx.stroke();
+
+      traceTrack();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = roadW + 6;
+      ctx.setLineDash([12, 12]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      traceTrack();
+      ctx.strokeStyle = dark ? '#1e293b' : '#334155';
       ctx.lineWidth = roadW;
+      ctx.stroke();
 
+      traceTrack();
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.30)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([8, 8]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Geometry landmark tags & brackets
       if (st.track === 'roundtrip') {
-        const pL = S(-st.size * 0.5, 0);
-        const pR = S(st.size * 0.5, 0);
-        ctx.beginPath();
-        ctx.moveTo(pL.x, pL.y);
-        ctx.lineTo(pR.x, pR.y);
-        ctx.stroke();
-
-        // Center dashed line
-        ctx.strokeStyle = isDark ? 'rgba(248,250,252,0.28)' : 'rgba(51,65,85,0.28)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([7, 6]);
-        ctx.beginPath();
-        ctx.moveTo(pL.x, pL.y);
-        ctx.lineTo(pR.x, pR.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        lab.queueLabel('Dönüş Noktası', st.size * 0.5, -st.size * 0.14, { color: PALETTE.amber });
+        const pL = S(-st.size * 0.5, 0), pR = S(st.size * 0.5, 0);
+        drawDimBracket(ctx, pL.x, pL.y + roadW * 0.5 + 18, pR.x, pR.y + roadW * 0.5 + 18, `L = ${fmt(st.size, 0)} m (Gidiş–Dönüş: ${fmt(st.size * 2, 0)} m)`, PALETTE.amber, dark, 0);
+        drawPill(ctx, pR.x, pR.y - roadW * 0.5 - 16, 'Dönüş', PALETTE.amber, dark, { fontSize: 9.4, height: 18, padX: 6 });
       } else if (st.track === 'ltrack') {
-        const leg1 = st.size;
-        const leg2 = 0.75 * st.size;
-        const p0 = S(-leg1 * 0.5, -leg2 * 0.48);
-        const p1 = S(leg1 * 0.5, -leg2 * 0.48);
-        const p2 = S(leg1 * 0.5, leg2 * 0.52);
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
-
-        // Right-angle corner indicator
-        const sq = 12;
+        const leg1 = st.size, leg2 = 0.75 * st.size;
+        const p0 = S(-leg1 * 0.5, -leg2 * 0.45), p1 = S(leg1 * 0.5, -leg2 * 0.45), p2 = S(leg1 * 0.5, leg2 * 0.50);
         ctx.strokeStyle = PALETTE.amber;
         ctx.lineWidth = 1.6;
-        ctx.strokeRect(p1.x - sq, p1.y - sq, sq, sq);
-
-        lab.queueLabel(`${fmt(leg1, 0)} m`, 0, -leg2 * 0.48 - st.size * 0.11, { color: isDark ? '#94a3b8' : '#475569' });
-        lab.queueLabel(`${fmt(leg2, 0)} m`, leg1 * 0.5 + st.size * 0.12, 0, { color: isDark ? '#94a3b8' : '#475569' });
+        ctx.strokeRect(p1.x - 14, p1.y - 14, 14, 14);
+        drawPill(ctx, (p0.x + p1.x) * 0.5, p0.y + roadW * 0.5 + 16, `${fmt(leg1, 0)} m`, PALETTE.cyan, dark, { fontSize: 9.4, height: 18, padX: 6, mono: true });
+        drawPill(ctx, p1.x + roadW * 0.5 + 28, (p1.y + p2.y) * 0.5, `${fmt(leg2, 0)} m`, PALETTE.cyan, dark, { fontSize: 9.4, height: 18, padX: 6, mono: true });
       } else {
         const c = S(0, 0);
-        const rPx = (st.size * 0.5) * sc;
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, rPx, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Center dot & half-turn marker
-        ctx.fillStyle = isDark ? '#64748b' : '#94a3b8';
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-        lab.queueLabel('Yarım Tur', st.size * 0.5 + st.size * 0.16, 0, { color: PALETTE.amber });
+        const pHalf = S(st.size * 0.5, 0);
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = rgbaFromHex(PALETTE.amber, 0.45);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(S(-st.size * 0.5, 0).x, c.y); ctx.lineTo(pHalf.x, c.y); ctx.stroke();
+        ctx.setLineDash([]);
+        drawBrassPin(ctx, c.x, c.y, 4.2, 'brass');
+        ctx.font = '600 9.6px "JetBrains Mono", monospace';
+        ctx.fillStyle = toneColor(PALETTE.amber, dark);
+        ctx.textAlign = 'center';
+        ctx.fillText(`Çap = ${fmt(st.size, 0)} m`, c.x, c.y - 8);
+        drawPill(ctx, pHalf.x + 42, c.y, 'Yarım Tur', PALETTE.amber, dark, { fontSize: 9.2, height: 18, padX: 6 });
       }
 
-      // Draw traveled path trace in bright cyan
-      const steps = 64;
-      ctx.strokeStyle = PALETTE.cyan;
-      ctx.lineWidth = 4.2;
+      // Luminous glowing traveled distance trace (Alınan Yol s)
+      const steps = 72;
       ctx.beginPath();
       for (let i = 0; i <= steps; i++) {
         const ti = (i / steps) * k.t;
@@ -2616,82 +3088,74 @@ export const GRADE9_EXTRA_SIMS = [
         if (i === 0) ctx.moveTo(sp.x, sp.y);
         else ctx.lineTo(sp.x, sp.y);
       }
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
       ctx.stroke();
 
-      // Start marker
+      // Checkered start beacon pin
       const pStart = S(k.x0, k.y0);
-      ctx.beginPath();
-      ctx.arc(pStart.x, pStart.y, 7.5, 0, Math.PI * 2);
-      ctx.fillStyle = PALETTE.emerald;
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      lab.queueLabel('Başlangıç', k.x0, k.y0 - st.size * 0.13, { color: PALETTE.emerald });
+      drawShadedSphere(ctx, pStart.x, pStart.y, 8.2, PALETTE.emerald, { glow: 0.6 });
+      drawPill(ctx, pStart.x, pStart.y - 20, 'Başlangıç', PALETTE.emerald, dark, { fontSize: 9.4, height: 18, padX: 6 });
 
-      // Direct displacement vector from start to current position
+      // Displacement straight-line glowing crimson vector (Δx⃗)
+      const pCar = S(k.x, k.y);
       if (k.dispMag > 0.15) {
-        lab.drawVector(k.x0, k.y0, k.dx, k.dy, {
-          color: PALETTE.red,
-          label: `Δx: ${fmt(k.dispMag, 1)} m`
-        });
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.28)';
+        ctx.lineWidth = 8.5;
+        ctx.beginPath(); ctx.moveTo(pStart.x, pStart.y); ctx.lineTo(pCar.x, pCar.y); ctx.stroke();
+        drawArrowPx(ctx, pStart.x, pStart.y, pCar.x, pCar.y, PALETTE.red, 3.2, 9.5, { outline: true });
+        drawPill(ctx, (pStart.x + pCar.x) * 0.5, (pStart.y + pCar.y) * 0.5 - 15, `Δx⃗ = ${fmt(k.dispMag, 1)} m`, PALETTE.red, dark, { fontSize: 9.8, height: 19, padX: 7, mono: true });
       }
 
-      // Shaded top-down laboratory rover oriented along instantaneous velocity
-      const pCar = S(k.x, k.y);
+      // Unified top-down fastback touring sedan with warm headlight cones
       const heading = Math.atan2(-k.vy, k.vx);
-      ctx.save();
-      ctx.translate(pCar.x, pCar.y);
-      ctx.rotate(heading);
-      // Soft ground shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-      drawRoundedRect(ctx, -14, -7.5, 28, 17, 6);
-      ctx.fill();
-      // 4 dark tires
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-10, -10.5, 7, 3);
-      ctx.fillRect(4, -10.5, 7, 3);
-      ctx.fillRect(-10, 7.5, 7, 3);
-      ctx.fillRect(4, 7.5, 7, 3);
-      // Metallic rover chassis
-      const carGrad = ctx.createLinearGradient(0, -9, 0, 9);
-      carGrad.addColorStop(0, '#fcd34d');
-      carGrad.addColorStop(0.5, PALETTE.amber);
-      carGrad.addColorStop(1, '#b45309');
-      drawRoundedRect(ctx, -14, -8.5, 28, 17, 6);
-      ctx.fillStyle = carGrad;
-      ctx.fill();
-      ctx.strokeStyle = isDark ? '#fef3c7' : '#451a03';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      // Tinted cabin windshield
-      drawRoundedRect(ctx, -4, -6, 11, 12, 3);
-      ctx.fillStyle = '#1e293b';
-      ctx.fill();
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
-      ctx.fillRect(2, -4.5, 3, 9);
-      // Bright headlights
-      ctx.fillStyle = '#fef9c3';
-      ctx.fillRect(12.5, -6, 2, 3.2);
-      ctx.fillRect(12.5, 2.8, 2, 3.2);
-      ctx.restore();
+      lab.drawCarPx(pCar.x, pCar.y, 34, 18, {
+        view: 'top',
+        color: PALETTE.amber,
+        angleRad: heading,
+        headlights: true,
+        beamLen: 34
+      });
 
       // Instantaneous velocity vector
       if (lab.showVectors && !k.finished) {
-        const vLen = st.size * 0.22;
         const vNorm = Math.max(0.1, Math.hypot(k.vx, k.vy));
-        lab.drawVector(k.x, k.y, (k.vx / vNorm) * vLen, (k.vy / vNorm) * vLen, {
-          color: PALETTE.emerald,
-          label: 'v'
-        });
+        const vPx = 38;
+        drawArrowPx(ctx, pCar.x, pCar.y, pCar.x + (k.vx / vNorm) * vPx, pCar.y - (k.vy / vNorm) * vPx, PALETTE.emerald, 2.6, 8, { outline: true });
       }
 
-      lab.queueLabel(
-        `Alınan Yol: ${fmt(k.s, 1)} m  ·  Yer Değiştirme: ${fmt(k.dispMag, 1)} m`,
-        0,
-        st.size * 0.62,
-        { color: isDark ? '#e2e8f0' : '#1e293b' }
-      );
+      // Twin compact digital LCD meters in top-right (Alınan Yol vs Yer Değiştirme)
+      const mW = clamp(fw * 0.165, 108, 134);
+      drawDigitalMeter(ctx, fx + fw - mW * 2 - 22, fy + 12, mW, 58, {
+        title: 'ALINAN YOL (s)',
+        value: fmt(k.s, 1),
+        unit: 'm',
+        sub: `Sürat ${fmt(k.avgSpeed, 1)} m/s`,
+        accent: PALETTE.cyan,
+        dark,
+        radius: 8
+      });
+      drawDigitalMeter(ctx, fx + fw - mW - 14, fy + 12, mW, 58, {
+        title: 'YER DEĞİŞTİRME',
+        value: fmt(k.dispMag, 1),
+        unit: 'm',
+        sub: `Hız ${fmt(k.avgVelMag, 1)} m/s`,
+        accent: PALETTE.red,
+        dark,
+        radius: 8
+      });
+
+      drawPill(ctx, fx + 14, fy + 22, `t = ${fmt(k.t, 1)} / ${fmt(k.totalTime, 1)} s  ·  v = ${fmt(st.speed, 0)} m/s`, PALETTE.amber, dark, { align: 'left', fontSize: 10.2, height: 22, dot: true });
+
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(51, 65, 85, 0.28)';
+      ctx.lineWidth = 1.6;
+      rrect(ctx, fx, fy, fw, fh, 14);
+      ctx.stroke();
       ctx.restore();
     },
     measure(st) {

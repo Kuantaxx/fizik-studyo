@@ -1,20 +1,77 @@
 // ============================================================================
 // TYMM Fizik — 2B Ana Sayfa Kontrolcüsü
-// 3 canlı düzen:
-//   - observatory (Konsept 3 · Koyu Gözlemevi Kokpiti)
-//   - workspace   (Konsept 4 · Kenar Çubuklu Çalışma Alanı)
-//   - bento       (Konsept 5 · Modüler Bento Kampüs)
+// 20 çevrimdışı tema, 8 düzen arketipi, 20 Canvas 2D fizik şeması
 // ============================================================================
 
 import { createCatalogueMatcher } from './catalogue.js';
-import { LabCanvas2D } from './canvas2d.js';
+import { enrichmentBadgeText, supportBadgeText } from '../sims/index.js';
+import { LabCanvas2D, formatMathHTML } from './canvas2d.js';
 import { getEkinCutoutUrl } from './city_webgl/portraits_loader.js';
+import { makeFizFullSvg } from './fiz_mascot.js';
 import { getCampusIconEmblem } from './city_webgl/campus_icons.js';
+import {
+  SIGNATURE_HOME_DESIGN_ID,
+  CLASSIC_TF7_DESIGNS,
+  HOME_DESIGN_STORAGE_KEY,
+  HOME_TONE_STORAGE_KEY,
+  DEFAULT_HOME_DESIGN_ID,
+  HOME_ARCHETYPES,
+  HOME_DESIGNS,
+  getHomeDesignById,
+  getHomeDesign,
+  stepHomeDesign
+} from './home_designs_catalog.js';
+import { createHomeAmbientFX } from './home_ambient_fx.js';
+import {
+  BRAND_ROSETTE_SVG as BRAND_ASTROLABE_SVG,
+  BENCH_MODE_ICONS,
+  DISCOVERY_MODE_ICONS,
+  UI_ICONS,
+  VIEW_MODE_ICONS,
+  RESET_ICON_SVG,
+  SIGNATURE_BENCH_MODES,
+  SIGNATURE_CHAPTERS,
+  SIGNATURE_GRADES,
+  SIGNATURE_DISCOVERY_ITEMS,
+  SIGNATURE_DISCOVERY_GATE_IMAGE,
+  SIGNATURE_STAGES,
+  SIGNATURE_WORKSHOP_LINKS,
+  SIGNATURE_SCHOLARS,
+  getSignatureBenchMode
+} from './home_signature_atlas.js';
 
 const DAILY_SIM_CODE = 'FİZ.10.2.4';
 const FALLBACK_RESUME_CODE = 'FİZ.12.1.4';
-const LAYOUT_STORAGE_KEY = 'tymm_home_layout_v2';
-const VALID_LAYOUTS = new Set(['observatory', 'workspace', 'bento']);
+const CATALOG_VIEW_STORAGE_KEY = 'tymm_home_catalog_view_v1';
+
+const SIGNATURE_BENCH_THEMES = {
+  light: {
+    bg: '#FAFAFA',
+    plate: '#FFFFFF',
+    well: '#F2F2F4',
+    ink: '#09090B',
+    inkSecondary: '#3F3F46',
+    inkMuted: '#52525B',
+    accent: '#09090B',
+    brass: '#B45309',
+    hairline: 'rgba(9, 9, 11, 0.09)',
+    hairlineStrong: 'rgba(9, 9, 11, 0.22)',
+    isDark: false
+  },
+  dark: {
+    bg: '#050507',
+    plate: '#0C0D10',
+    well: '#14151A',
+    ink: '#F5F5F7',
+    inkSecondary: '#A1A1AA',
+    inkMuted: '#8E8E98',
+    accent: '#F5F5F7',
+    brass: '#E5B567',
+    hairline: 'rgba(255, 255, 255, 0.08)',
+    hairlineStrong: 'rgba(255, 255, 255, 0.22)',
+    isDark: true
+  }
+};
 
 const GRADE_CHIPS = [
   { key: 'all', label: 'Tümü' },
@@ -22,6 +79,8 @@ const GRADE_CHIPS = [
   { key: '10', label: '10. Sınıf' },
   { key: '11', label: '11. Sınıf' },
   { key: '12', label: '12. Sınıf' },
+  { key: 'enrichment', label: 'Zenginleştirme' },
+  { key: 'support', label: 'Destekleme' },
   { key: 'plan', label: '★ Ders Planım' }
 ];
 
@@ -29,137 +88,12 @@ const GRADE_VAR = {
   9: 'var(--g9)',
   10: 'var(--g10)',
   11: 'var(--g11)',
-  12: 'var(--g12)'
+  12: 'var(--g12)',
+  enrichment: '#F59E0B',
+  support: '#0EA5E9'
 };
 
-const FIZ_FULL_SVG = `
-<svg viewBox="0 0 180 225" width="128" height="160" fill="none" role="img" aria-label="FİZ — Deney Robotu">
-  <defs>
-    <linearGradient id="fizCeramic" x1="40" y1="36" x2="144" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="48%" stop-color="#F5F1E8"/>
-      <stop offset="100%" stop-color="#DAD4C7"/>
-    </linearGradient>
-    <linearGradient id="fizCeramicShade" x1="90" y1="118" x2="90" y2="192" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FAF8F3"/>
-      <stop offset="65%" stop-color="#EAE5DA"/>
-      <stop offset="100%" stop-color="#CEC8BA"/>
-    </linearGradient>
-    <linearGradient id="fizTealCrown" x1="44" y1="34" x2="136" y2="72" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#149488"/>
-      <stop offset="55%" stop-color="#0F766E"/>
-      <stop offset="100%" stop-color="#0A4F4A"/>
-    </linearGradient>
-    <linearGradient id="fizBrass" x1="56" y1="108" x2="124" y2="124" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E8D5A8"/>
-      <stop offset="45%" stop-color="#C6A25E"/>
-      <stop offset="100%" stop-color="#8C6D32"/>
-    </linearGradient>
-    <linearGradient id="fizVisorGlass" x1="46" y1="58" x2="134" y2="106" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#182538"/>
-      <stop offset="55%" stop-color="#0D1522"/>
-      <stop offset="100%" stop-color="#070C14"/>
-    </linearGradient>
-    <linearGradient id="fizEyeGlow" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#99F6E4"/>
-      <stop offset="50%" stop-color="#2DD4BF"/>
-      <stop offset="100%" stop-color="#0EA5E9"/>
-    </linearGradient>
-    <linearGradient id="fizBeacon" x1="84" y1="8" x2="96" y2="22" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF7A3D"/>
-      <stop offset="100%" stop-color="#B83A00"/>
-    </linearGradient>
-    <linearGradient id="fizSlate" x1="62" y1="182" x2="118" y2="202" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#334155"/>
-      <stop offset="100%" stop-color="#0F172A"/>
-    </linearGradient>
-    <radialGradient id="fizHoverGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.55"/>
-      <stop offset="55%" stop-color="#0EA5E9" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="fizGroundShadow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#0F172A" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-
-  <!-- Ground shadow & magnetic levitation halo -->
-  <ellipse cx="90" cy="213" rx="52" ry="8.5" fill="url(#fizGroundShadow)"/>
-  <ellipse cx="90" cy="204" rx="34" ry="7" fill="url(#fizHoverGlow)"/>
-
-  <!-- Precision sensor antenna & terracotta optical beacon -->
-  <path d="M90 38 V21" stroke="url(#fizBrass)" stroke-width="3.5" stroke-linecap="round"/>
-  <circle cx="90" cy="15.5" r="6.5" fill="url(#fizBeacon)" stroke="#1C222B" stroke-width="1.6"/>
-  <circle cx="87.8" cy="13.3" r="2" fill="#FFE4D1"/>
-  <circle cx="90" cy="15.5" r="10.5" stroke="#D9480F" stroke-opacity="0.26" stroke-width="1.3"/>
-
-  <!-- Floating magnetic propulsion ring -->
-  <ellipse cx="90" cy="196" rx="30" ry="5.5" fill="url(#fizSlate)" stroke="#1C222B" stroke-width="1.6"/>
-  <ellipse cx="90" cy="195.5" rx="21" ry="2.8" fill="#2DD4BF" fill-opacity="0.78"/>
-
-  <!-- Articulated curved studio arms (floating-gimbal aesthetic) -->
-  <g>
-    <circle cx="38" cy="136" r="7" fill="url(#fizBrass)" stroke="#1C222B" stroke-width="1.6"/>
-    <path d="M33 139 C19 144, 15 162, 24 174" stroke="url(#fizCeramic)" stroke-width="11" stroke-linecap="round"/>
-    <path d="M33 139 C19 144, 15 162, 24 174" stroke="#1C222B" stroke-width="1.6" stroke-linecap="round" fill="none"/>
-    <circle cx="25" cy="175" r="6.5" fill="url(#fizSlate)" stroke="#1C222B" stroke-width="1.5"/>
-    <circle cx="25" cy="175" r="2.4" fill="#5EEAD4"/>
-  </g>
-  <g>
-    <circle cx="142" cy="136" r="7" fill="url(#fizBrass)" stroke="#1C222B" stroke-width="1.6"/>
-    <path d="M147 139 C161 144, 165 162, 156 174" stroke="url(#fizCeramic)" stroke-width="11" stroke-linecap="round"/>
-    <path d="M147 139 C161 144, 165 162, 156 174" stroke="#1C222B" stroke-width="1.6" stroke-linecap="round" fill="none"/>
-    <circle cx="155" cy="175" r="6.5" fill="url(#fizSlate)" stroke="#1C222B" stroke-width="1.5"/>
-    <circle cx="155" cy="175" r="2.4" fill="#5EEAD4"/>
-  </g>
-
-  <!-- Tapered ceramic torso pod -->
-  <path d="M46 126 C46 118, 56 114, 90 114 C124 114, 134 118, 134 126 L128 175 C126 184, 112 189, 90 189 C68 189, 54 184, 52 175 Z" fill="url(#fizCeramicShade)" stroke="#1C222B" stroke-width="2"/>
-  <!-- Subtle architectural ceramic highlight -->
-  <path d="M56 123 C68 119, 112 119, 124 123" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="2" stroke-linecap="round"/>
-
-  <!-- Brushed champagne-brass gimbal neck collar -->
-  <rect x="68" y="107" width="44" height="11" rx="5.5" fill="url(#fizBrass)" stroke="#1C222B" stroke-width="1.6"/>
-  <line x1="76" y1="112.5" x2="104" y2="112.5" stroke="#FFF6DC" stroke-opacity="0.6" stroke-width="1.4" stroke-linecap="round"/>
-
-  <!-- Recessed obsidian chest telemetry bay -->
-  <rect x="58" y="128" width="64" height="34" rx="9" fill="url(#fizVisorGlass)" stroke="#1C222B" stroke-width="1.6"/>
-  <!-- Subtle oscilloscope grid -->
-  <line x1="62" y1="145" x2="118" y2="145" stroke="#38BDF8" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="2 2"/>
-  <!-- Live physics sine-wave telemetry -->
-  <path d="M63 145 C68 135, 74 135, 79 145 C84 155, 90 155, 95 145 C100 135, 106 135, 111 145 C113 149, 115 149, 117 145" stroke="#2DD4BF" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-  <circle cx="95" cy="145" r="2.4" fill="#F97316"/>
-
-  <!-- Chest status diodes & engraved FİZ nameplate -->
-  <circle cx="66" cy="173" r="3" fill="#10B981" stroke="#1C222B" stroke-width="1.1"/>
-  <circle cx="76" cy="173" r="3" fill="#F59E0B" stroke="#1C222B" stroke-width="1.1"/>
-  <rect x="88" y="167" width="34" height="12" rx="6" fill="#14171C"/>
-  <text x="105" y="175.5" text-anchor="middle" fill="#FAF8F3" font-family="JetBrains Mono, monospace" font-size="7.5" font-weight="700" letter-spacing="0.6">FİZ</text>
-
-  <!-- Sculpted aerospace-ceramic head shell -->
-  <rect x="32" y="38" width="116" height="72" rx="32" fill="url(#fizCeramic)" stroke="#1C222B" stroke-width="2"/>
-  <!-- Deep anodized teal crown dome -->
-  <path d="M56 38 H124 C137 38, 146 46, 147 56 H33 C34 46, 43 38, 56 38 Z" fill="url(#fizTealCrown)" stroke="#1C222B" stroke-width="1.8"/>
-  <path d="M58 43 H122" stroke="#5EEAD4" stroke-opacity="0.38" stroke-width="2" stroke-linecap="round"/>
-
-  <!-- Acoustic side ear-pods -->
-  <rect x="23" y="63" width="9" height="24" rx="4.5" fill="url(#fizBrass)" stroke="#1C222B" stroke-width="1.6"/>
-  <rect x="148" y="63" width="9" height="24" rx="4.5" fill="url(#fizBrass)" stroke="#1C222B" stroke-width="1.6"/>
-
-  <!-- Panoramic curved obsidian-glass visor -->
-  <rect x="43" y="59" width="94" height="42" rx="18" fill="url(#fizVisorGlass)" stroke="#1C222B" stroke-width="1.8"/>
-  <!-- Diagonal architectural glass specular reflection -->
-  <path d="M56 64 L76 64 L64 96 L48 96 Z" fill="#FFFFFF" fill-opacity="0.06"/>
-  <path d="M58 64 H122" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1.6" stroke-linecap="round"/>
-
-  <!-- Expressive luminous optical eyes & warm smile -->
-  <rect x="62" y="71" width="13" height="15" rx="6.5" fill="url(#fizEyeGlow)"/>
-  <circle cx="66.5" cy="75.5" r="2.3" fill="#FFFFFF"/>
-  <rect x="105" y="71" width="13" height="15" rx="6.5" fill="url(#fizEyeGlow)"/>
-  <circle cx="109.5" cy="75.5" r="2.3" fill="#FFFFFF"/>
-  <path d="M81 91 Q90 97 99 91" stroke="#5EEAD4" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-</svg>`;
+const FIZ_FULL_SVG = makeFizFullSvg('hero-default', { mood: 'idle', width: 128, height: 165, decorative: false, animated: true });
 
 const SEARCH_ICON_SVG = `<svg class="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.8" stroke="currentColor" stroke-width="1.8"/><path d="M13.4 13.4L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 const ARROW_RIGHT_SVG = `<svg class="icon-arrow" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M3.5 8H12.5M9 4.5L12.5 8L9 11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -168,6 +102,8 @@ const SUN_ICON_SVG = `<svg class="theme-ico" viewBox="0 0 20 20" width="15" heig
 const MOON_ICON_SVG = `<svg class="theme-ico" viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true"><path d="M16.2 12.6A6.5 6.5 0 0 1 7.4 3.8a6.8 6.8 0 1 0 8.8 8.8Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const FLASK_ICON_SVG = `<svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true"><path d="M7.5 3.2H12.5M8.5 3.2V7.8L4.7 14.3A1.7 1.7 0 0 0 6.2 16.8H13.8A1.7 1.7 0 0 0 15.3 14.3L11.5 7.8V3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.4 12.6H13.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
 const BOOKMARK_ICON_SVG = `<svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><path d="M5.5 3.8A1.3 1.3 0 0 1 6.8 2.5H13.2A1.3 1.3 0 0 1 14.5 3.8V17L10 13.7L5.5 17V3.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const CHEVRON_LEFT_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M9.8 3.6L5.4 8L9.8 12.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CHEVRON_RIGHT_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M6.2 3.6L10.6 8L6.2 12.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const BENTO_HERO_MOTIF_SVG = `<svg class="bento-hero-motif" viewBox="0 0 260 150" fill="none" aria-hidden="true">
   <circle cx="212" cy="146" r="126" stroke="var(--accent)" stroke-opacity="0.16" stroke-width="1.3"/>
@@ -438,62 +374,117 @@ const BENTO_CITY_ART_SVG = `<svg class="bento-art-svg" viewBox="0 0 220 120" fil
 
 const EKIN_GRADE_TIPS = {
   all: {
-    speaker: 'Ekin & FİZ · Genel Rehber',
+    speaker: 'Ekin ve FİZ — Genel Rehber',
     badge: '9–12. Sınıf',
     text: 'Merhaba! Ben Ekin, yanımdaki deney robotumuz FİZ. 9–12. sınıf MEB fizik kazanımlarının tamamı için {COUNT} etkileşimli 2B ve 3B simülasyon hazır. Aşağıdan sınıfını seç; seçtiğin sınıfın ünitelerini ve deney ipuçlarını hemen göstereyim.',
     topics: ['Kuvvet ve Hareket', 'Elektrik', 'Optik', 'Dalgalar']
   },
   9: {
-    speaker: 'Ekin & FİZ · 9. Sınıf',
+    speaker: 'Ekin ve FİZ — 9. Sınıf',
     badge: '9. Sınıf',
-    text: '9. sınıfta fiziğin temel yapı taşlarını keşfediyoruz: temel/türetilmiş nicelikler, skaler-vektörel büyüklükler, hareket grafikleri, Pascal ve Arşimet ilkeleri ile ısı-sıcaklık deneyleri. Simülasyonlarda vektör oklarını açıp canlı tablo ve grafikten anlık ölçüm alabilirsin.',
-    topics: ['Fizik Bilimi ve Kariyer Keşfi', 'Kuvvet ve Hareket', 'Akışkanlar', 'Enerji']
+    text: '9. sınıfta fizik biliminin çalışma alanlarını, hareketi, akışkanları ve enerjiyi incele. Sıvının yoğunluğunu değiştirip aynı cismin ne kadarının sıvıya battığını karşılaştır.'
   },
   10: {
-    speaker: 'Ekin & FİZ · 10. Sınıf',
+    speaker: 'Ekin ve FİZ — 10. Sınıf',
     badge: '10. Sınıf',
-    text: '10. sınıfta mekanik enerji korunumu, elektrik devrelerinde Ohm yasası, direnç bağlantıları ve yay-su-ses dalgaları odak noktamız. Devrelerde gerilim ve direnci değiştirip akım-güç ilişkisini, dalgalarda ise frekans ve dalga boyunu canlı osiloskopta test edebilirsin.',
-    topics: ['Kuvvet ve Hareket', 'Enerji', 'Elektrik', 'Dalgalar']
+    text: '10. sınıfta hareket, enerji, elektrik ve dalgalar üzerine deneyler yap. Direnci sabit tutup gerilimi artırdığında devreden geçen akım nasıl değişiyor?'
   },
   11: {
-    speaker: 'Ekin & FİZ · 11. Sınıf',
+    speaker: 'Ekin ve FİZ — 11. Sınıf',
     badge: '11. Sınıf',
-    text: '11. sınıf zengin deney setiyle geliyor: iki boyutta atış hareketleri, itme-momentum çarpışmaları, elektrik-manyetizma alan çizgileri ve küresel ayna, mercek, kırılma optiği. Sahnedeki cisimleri doğrudan sürükleyip 2B vektör görünümü ile 3B laboratuvar arasında geçiş yapabilirsin.',
-    topics: ['Kuvvet ve Hareket', 'Elektrik ve Manyetizma', 'Optik']
+    text: '11. sınıfta çembersel hareketi, elektrik ve manyetik alanları, aynaları ve mercekleri incele. Bir cismin hızını sabit tutup yörünge yarıçapını değiştir. Merkezcil ivme nasıl değişiyor?'
   },
   12: {
-    speaker: 'Ekin & FİZ · 12. Sınıf',
+    speaker: 'Ekin ve FİZ — 12. Sınıf',
     badge: '12. Sınıf',
-    text: '12. sınıfta düzgün çembersel hareket, basit harmonik salınım, dalga girişimi, atom modelleri, fotoelektrik olay ve çekirdek fiziği seni bekliyor. Parametreleri değiştirerek periyot, frekans ve enerji seviyelerinin nasıl değiştiğini gerçek denklemlerle doğrulayabilirsin.',
-    topics: ['Kuvvet ve Hareket', 'Dalgalar', 'Madde ve Doğası']
+    text: '12. sınıfta momentum ve çarpışmaları, enerjiyi, dalga girişimini ve atom modellerini incele. Bir yayın uzama miktarını iki katına çıkardığında depolanan enerji kaç katına çıkıyor?'
+  },
+  enrichment: {
+    speaker: 'Ekin ve FİZ — Zenginleştirme',
+    badge: 'Derinleşme',
+    text: 'MEB Türkiye Yüzyılı Maarif Modeli farklılaştırma ve zenginleştirme alanlarına ait derinleşme simülasyonları burada toplanır. Yıldızlı (★ Fen Lisesi) rozeti Fen Lisesi programındaki zorunlu ileri konuları, Derinleşme+ ise zenginleştirme adımı içeren temel deneyleri gösterir.',
+    topics: ['Kuvvet ve Hareket', 'Elektrik', 'Optik', 'Dalgalar', 'Enerji']
+  },
+  support: {
+    speaker: 'Ekin ve FİZ — Destekleme',
+    badge: 'Rehberli',
+    text: 'MEB Türkiye Yüzyılı Maarif Modeli farklılaştırma (destekleme) alanındaki adım adım rehberli, sadeleştirilmiş ve günlük hayat analojili pekiştirme deneyleri burada toplanır. Temel kavramı kavradıktan sonra ilgili ana deneye geçebilirsin.',
+    topics: ['Kuvvet ve Hareket', 'Akışkanlar', 'Elektrik', 'Dalgalar', 'Optik', 'Madde ve Doğası']
   }
 };
 
-function renderLayoutSwitcherMarkup(extraClass = '', idAttr = '') {
+const DD_CHEVRON_SVG = '<svg class="tf7-dd-chev" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const DD_CHECK_SVG = '<svg class="tf7-dd-check" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function renderThemeDropdownGroup(title, items, activeId) {
+  const rows = items.map((d) => {
+    const isActive = d.id === activeId;
+    const [bg, , acc] = d.swatches;
+    const tone = d.defaultSurface === 'light' ? 'Açık' : 'Koyu';
+    return `<button type="button" role="option" class="tf7-dd-opt${isActive ? ' is-active' : ''}" data-select-design="${escapeHtml(d.id)}" aria-selected="${isActive}"><span class="tf7-dd-dots" aria-hidden="true"><i style="background:${escapeHtml(bg)}"></i><i style="background:${escapeHtml(acc)}"></i></span><span class="tf7-dd-opt-num">${escapeHtml(d.num)}</span><span class="tf7-dd-opt-name">${escapeHtml(d.name)}</span><span class="tf7-dd-opt-tone">${tone}</span>${DD_CHECK_SVG}</button>`;
+  }).join('');
+  return `<div class="tf7-dd-group" role="group" aria-label="${escapeHtml(title)}"><div class="tf7-dd-heading" aria-hidden="true">${escapeHtml(title)}</div>${rows}</div>`;
+}
+
+function renderDesignSwitcherMarkup(design, extraClass = '', idAttr = '') {
   const idPart = idAttr ? ` id="${idAttr}"` : '';
-  const cls = ['tf7-layout-switch', extraClass].filter(Boolean).join(' ');
+  const menuId = idAttr ? `${idAttr}Menu` : 'tf7WsThemeMenu';
+  const cls = ['tf7-theme-dd', extraClass].filter(Boolean).join(' ');
+  const [bg, , acc] = design.swatches;
+  const signatureItems = HOME_DESIGNS.filter((d) => d.id === SIGNATURE_HOME_DESIGN_ID);
+  const paletteItems = HOME_DESIGNS.filter((d) => d.id !== SIGNATURE_HOME_DESIGN_ID);
   return `
-    <div${idPart} class="${cls}" role="group" aria-label="Ana sayfa tasarımı">
-      <button type="button" class="tf7-layout-btn" data-home-layout="observatory" aria-pressed="false" title="Konsept 3 · Koyu Gözlemevi Kokpiti"><span class="l-num">3</span><span class="l-txt">Gözlemevi</span></button>
-      <button type="button" class="tf7-layout-btn" data-home-layout="workspace" aria-pressed="false" title="Konsept 4 · Kenar Çubuklu Çalışma Alanı"><span class="l-num">4</span><span class="l-txt">Çalışma</span></button>
-      <button type="button" class="tf7-layout-btn" data-home-layout="bento" aria-pressed="false" title="Konsept 5 · Modüler Bento Kampüs"><span class="l-num">5</span><span class="l-txt">Bento</span></button>
+    <div${idPart} class="${cls}">
+      <button type="button" class="tf7-dd-btn" data-theme-dd-toggle="true" aria-haspopup="listbox" aria-expanded="false" aria-controls="${menuId}" title="Tema seç (${escapeHtml(design.name)})">
+        <span class="tf7-dd-dots" aria-hidden="true"><i style="background:${escapeHtml(bg)}"></i><i style="background:${escapeHtml(acc)}"></i></span>
+        <span class="tf7-dd-label">${escapeHtml(design.shortName)}</span>
+        ${DD_CHEVRON_SVG}
+      </button>
+      <div id="${menuId}" class="tf7-dd-menu" role="listbox" aria-label="Ana sayfa temaları" hidden>
+        ${renderThemeDropdownGroup('Orijinal tf7', CLASSIC_TF7_DESIGNS, design.id)}
+        ${renderThemeDropdownGroup('İmza Tema', signatureItems, design.id)}
+        ${renderThemeDropdownGroup('20 Tasarım Teması', paletteItems, design.id)}
+      </div>
     </div>
   `;
 }
 
-function readSavedLayout() {
+function readSavedDesignId() {
   try {
-    const raw = window.localStorage?.getItem(LAYOUT_STORAGE_KEY);
-    if (raw && VALID_LAYOUTS.has(raw)) return raw;
+    const raw = window.localStorage?.getItem(HOME_DESIGN_STORAGE_KEY);
+    const found = getHomeDesignById(raw);
+    if (found) return found.id;
   } catch (_) {
     // Ignore storage access failures in private/file modes
   }
-  return 'bento';
+  return DEFAULT_HOME_DESIGN_ID;
 }
 
-function writeSavedLayout(layout) {
+function writeSavedDesignId(id) {
   try {
-    window.localStorage?.setItem(LAYOUT_STORAGE_KEY, layout);
+    window.localStorage?.setItem(HOME_DESIGN_STORAGE_KEY, id);
+  } catch (_) {
+    // Ignore storage access failures
+  }
+}
+
+function readSavedToneOverride() {
+  try {
+    const raw = window.localStorage?.getItem(HOME_TONE_STORAGE_KEY);
+    return raw === 'inverted' ? 'inverted' : '';
+  } catch (_) {
+    // Ignore storage access failures
+  }
+  return '';
+}
+
+function writeSavedToneOverride(value) {
+  try {
+    if (value === 'inverted') {
+      window.localStorage?.setItem(HOME_TONE_STORAGE_KEY, 'inverted');
+    } else {
+      window.localStorage?.removeItem(HOME_TONE_STORAGE_KEY);
+    }
   } catch (_) {
     // Ignore storage access failures
   }
@@ -506,6 +497,269 @@ function escapeHtml(value) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+function readSavedCatalogView() {
+  try {
+    const saved = window.localStorage?.getItem(CATALOG_VIEW_STORAGE_KEY);
+    if (saved === 'list' || saved === 'grid') return saved;
+  } catch (_) {
+    // Ignore storage access failures
+  }
+  return 'grid';
+}
+
+function writeSavedCatalogView(view) {
+  try {
+    if (view === 'list' || view === 'grid') {
+      window.localStorage?.setItem(CATALOG_VIEW_STORAGE_KEY, view);
+    }
+  } catch (_) {
+    // Ignore storage access failures
+  }
+}
+
+function formatSignatureParamFallback(mode, value) {
+  const num = Number(value);
+  const unit = mode?.unit || '';
+  if (!Number.isFinite(num)) return String(value ?? '') + unit;
+  const formatted = Number(mode?.step) < 1 ? num.toFixed(1).replace('.', ',') : String(Math.round(num));
+  return `${formatted}${unit}`;
+}
+
+function renderSignatureBenchPanelMarkup(initialMode) {
+  return `
+    <div class="sig-bench-panel sig-only" aria-label="Canlı deney kontrolü">
+      <div class="sig-bp-head">
+        <span id="sigBenchSimTitle" class="sig-bp-title">${formatMathHTML(initialMode.simTitle)}</span>
+        <div class="sig-bp-actions">
+          <button type="button" id="btnSigBenchReset" title="Düzenek ayarını sıfırla" aria-label="Düzenek ayarını sıfırla">${RESET_ICON_SVG}</button>
+          <button type="button" id="btnSigBenchLaunch">Deneyi aç</button>
+        </div>
+      </div>
+      <div class="sig-bp-control">
+        <label id="sigBenchSliderLabel" for="sigBenchSlider">${formatMathHTML(initialMode.paramLabel)}</label>
+        <input
+          type="range"
+          id="sigBenchSlider"
+          min="${escapeHtml(initialMode.min)}"
+          max="${escapeHtml(initialMode.max)}"
+          step="${escapeHtml(initialMode.step)}"
+          value="${escapeHtml(initialMode.defaultVal)}"
+          aria-label="${escapeHtml(initialMode.ariaLabel || initialMode.paramLabel)}"
+        />
+        <output id="sigBenchSliderVal" for="sigBenchSlider">${escapeHtml(formatSignatureParamFallback(initialMode, initialMode.defaultVal))}</output>
+      </div>
+      <dl id="sigBenchReadouts" class="sig-bp-readouts" aria-live="polite"></dl>
+    </div>
+  `;
+}
+
+function renderSignatureBenchBarMarkup(initialMode) {
+  const tabsMarkup = SIGNATURE_BENCH_MODES.map((m) => {
+    const isAct = m.id === initialMode.id;
+    return `
+      <button type="button" class="sig-mode-tab${isAct ? ' active' : ''}" role="tab" data-bench-mode="${escapeHtml(m.id)}" aria-selected="${isAct}">
+        ${BENCH_MODE_ICONS[m.id] || ''}
+        <span>${formatMathHTML(m.label)}</span>
+      </button>
+    `;
+  }).join('');
+  return `
+    <div class="sig-bench-bar" aria-label="Tezgâh düzenekleri">
+      <div class="sig-mode-tabs" role="tablist" aria-label="Deney düzeneği seç">
+        ${tabsMarkup}
+      </div>
+      <span id="sigBenchAttribution" class="sig-bench-attr">${escapeHtml(initialMode.attribution)}</span>
+    </div>
+  `;
+}
+
+function renderSignatureHeroStageMarkup(activeId) {
+  const slides = SIGNATURE_CHAPTERS.map((ch) => {
+    const isAct = ch.id === activeId;
+    return `
+      <figure class="sig-chapter-slide${isAct ? ' is-active' : ''}" data-chapter-slide="${escapeHtml(ch.id)}" aria-hidden="${!isAct}">
+        <img src="${escapeHtml(ch.image)}" alt="${escapeHtml(ch.alt)}" style="object-position:${escapeHtml(ch.objectPosition)}" loading="${ch.id === SIGNATURE_CHAPTERS[0].id ? 'eager' : 'lazy'}" decoding="async" />
+      </figure>
+    `;
+  }).join('');
+  return `
+    <div class="sig-hero-media sig-only">
+      ${slides}
+      <div class="rs-hero-scrim" aria-hidden="true"></div>
+    </div>
+  `;
+}
+
+function renderSignatureHeroDockMarkup(activeChapter, gradeCounts) {
+  const tabs = SIGNATURE_CHAPTERS.map((ch) => {
+    const isAct = ch.id === activeChapter.id;
+    return `
+      <button type="button" class="sig-chapter-tab${isAct ? ' active' : ''}" role="tab" data-hero-chapter="${escapeHtml(ch.id)}" aria-selected="${isAct}" tabindex="${isAct ? '0' : '-1'}">
+        ${escapeHtml(ch.tabLabel)}
+      </button>
+    `;
+  }).join('');
+
+  const gradeBays = SIGNATURE_GRADES.map((g) => {
+    const count = gradeCounts[g.grade] || 0;
+    return `
+      <button type="button" class="sig-grade-bay" data-sig-grade-jump="${escapeHtml(g.grade)}" data-grade="${escapeHtml(g.grade)}">
+        <span class="sig-gb-top">
+          <span class="sig-gb-title"><span class="sig-gb-dot" aria-hidden="true"></span>${escapeHtml(g.title)}</span>
+          <span class="sig-gb-count">${count}</span>
+        </span>
+        <span class="sig-gb-summary">${escapeHtml(g.summary)}</span>
+      </button>
+    `;
+  }).join('');
+
+  return `
+    <div class="sig-hero-footer sig-only">
+      <div class="tf7-wrap sig-chapter-bar">
+        <div class="sig-chapter-tabs" role="tablist" aria-label="Galeri bölümleri">
+          ${tabs}
+        </div>
+        <div class="sig-chapter-meta">
+          <span id="sigChapterAttribution" class="sig-chapter-attr">${escapeHtml(activeChapter.attribution)}</span>
+          <button type="button" id="btnSigChapterLaunch" class="sig-chapter-launch" data-chapter-launch="true" data-sim-code="${escapeHtml(activeChapter.simCode)}">
+            <span id="sigChapterSimLabel">${escapeHtml(activeChapter.simLabel)}</span>
+            ${UI_ICONS.arrowUpRight}
+          </button>
+        </div>
+      </div>
+      <div class="sig-grade-strip-wrap">
+        <div class="tf7-wrap sig-grade-strip" role="group" aria-label="Sınıflara göre deneylere geç">
+          ${gradeBays}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSignatureDiscoveryGateMarkup() {
+  const rows = SIGNATURE_DISCOVERY_ITEMS.map((item) => `
+    <button type="button" class="sig-disc-row" role="listitem" data-open-discovery="${escapeHtml(item.id)}">
+      <span class="sig-disc-ico">${DISCOVERY_MODE_ICONS[item.id] || ''}</span>
+      <span class="sig-disc-text">
+        <span class="sig-disc-name">${escapeHtml(item.title)}</span>
+        <span class="sig-disc-summary">${escapeHtml(item.summary)}</span>
+      </span>
+      <span class="sig-disc-arrow" aria-hidden="true">${UI_ICONS.arrowRight}</span>
+    </button>
+  `).join('');
+
+  return `
+    <section id="sigDiscoveryGate" class="sig-discovery-gate sig-only" aria-labelledby="sigDiscoveryGateTitle">
+      <div class="tf7-wrap sig-disc-grid">
+        <div class="sig-disc-visual">
+          <div class="sig-disc-intro">
+            <h2 id="sigDiscoveryGateTitle" class="sig-sec-title">Keşif Laboratuvarı</h2>
+            <p class="sig-sec-note">Yedi etkileşimli araç artık kendi tam ekran çalışma sayfasında açılır.</p>
+          </div>
+          <figure class="sig-disc-frame">
+            <img src="${escapeHtml(SIGNATURE_DISCOVERY_GATE_IMAGE.src)}" alt="${escapeHtml(SIGNATURE_DISCOVERY_GATE_IMAGE.alt)}" loading="lazy" decoding="async" />
+          </figure>
+          <div class="sig-disc-cta-row">
+            <button type="button" class="sig-btn-brass" data-open-discovery="collide">
+              <span>Keşif sayfasını aç</span>
+              ${UI_ICONS.arrowUpRight}
+            </button>
+          </div>
+        </div>
+        <div class="sig-disc-index" role="list" aria-label="Keşif modülleri">
+          ${rows}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderSignatureStagesMarkup() {
+  const platesMarkup = SIGNATURE_STAGES.map((stage) => {
+    const museumCls = stage.action === 'museum' ? ' is-museum' : '';
+    return `
+      <button type="button" class="sig-stage-plate${museumCls}" data-portal-action="${escapeHtml(stage.action)}">
+        <img src="${escapeHtml(stage.image)}" alt="${escapeHtml(stage.alt)}" loading="lazy" decoding="async" />
+        <span class="sig-stage-copy">
+          <span class="sig-stage-title">${escapeHtml(stage.title)}</span>
+          <span class="sig-stage-caption">${escapeHtml(stage.caption)}</span>
+        </span>
+      </button>
+    `;
+  }).join('');
+
+  const workshopMarkup = SIGNATURE_WORKSHOP_LINKS.map((item) => `
+    <button type="button" class="sig-util-item" data-portal-action="${escapeHtml(item.action)}">
+      <span class="sig-util-head">
+        <span class="sig-util-title">${escapeHtml(item.title)}</span>
+        <span class="sig-util-arrow" aria-hidden="true">${UI_ICONS.arrowRight}</span>
+      </span>
+      <span class="sig-util-caption">${escapeHtml(item.caption)}</span>
+    </button>
+  `).join('');
+
+  return `
+    <section class="sig-stages sig-only" aria-labelledby="sigStagesTitle">
+      <div class="tf7-wrap">
+        <div class="sig-sec-head">
+          <h2 id="sigStagesTitle" class="sig-sec-title">Üç boyutlu mekânlar</h2>
+          <p class="sig-sec-note">Türkiye rölyefi yerleşkesi ve etkileşimli bilim tarihi salonları</p>
+        </div>
+        <div class="sig-diptych">
+          ${platesMarkup}
+        </div>
+        <div class="sig-utility-strip" aria-label="Çalışma araçları">
+          ${workshopMarkup}
+          <button type="button" class="sig-util-item" data-bento-resume="true">
+            <span class="sig-util-head">
+              <span class="sig-util-title" data-resume-title>Önerilen deney</span>
+              <span class="sig-util-arrow" aria-hidden="true">${UI_ICONS.arrowRight}</span>
+            </span>
+            <span class="sig-util-caption" data-resume-kicker>Kaldığın yerden devam et</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderSignatureLineageMarkup() {
+  const cardsMarkup = SIGNATURE_SCHOLARS.map((scholar) => `
+    <button type="button" class="sig-scholar-plate" data-scholar-code="${escapeHtml(scholar.simCode)}" title="${escapeHtml(scholar.summary)}">
+      <span class="sig-scholar-copy">
+        <span class="sig-scholar-field">${escapeHtml(scholar.field)}</span>
+        <span class="sig-scholar-name">${escapeHtml(scholar.name)}</span>
+        <span class="sig-scholar-years">${escapeHtml(scholar.years)}</span>
+        <span class="sig-scholar-sim">${escapeHtml(scholar.simTitle)}</span>
+      </span>
+      <span class="sig-scholar-media">
+        <img src="${escapeHtml(scholar.portrait)}" alt="${escapeHtml(scholar.name)}" loading="lazy" decoding="async" />
+      </span>
+    </button>
+  `).join('');
+
+  return `
+    <section class="sig-lineage sig-only" aria-labelledby="sigLineageTitle">
+      <div class="tf7-wrap">
+        <div class="sig-sec-head">
+          <div>
+            <h2 id="sigLineageTitle" class="sig-sec-title">Bilime yön verenler</h2>
+            <p class="sig-sec-note">Bir bilim insanı seçerek ilgili deneyi doğrudan aç</p>
+          </div>
+          <div class="sig-lineage-nav" role="group" aria-label="Bilim insanları galerisini kaydır">
+            <button type="button" class="sig-duel-jump" data-open-discovery="duels">Düelloda gör</button>
+            <button type="button" id="btnLineagePrev" aria-label="Önceki bilim insanları" title="Sola kaydır">${CHEVRON_LEFT_SVG}</button>
+            <button type="button" id="btnLineageNext" aria-label="Sonraki bilim insanları" title="Sağa kaydır">${CHEVRON_RIGHT_SVG}</button>
+          </div>
+        </div>
+        <div class="sig-lineage-track" role="region" aria-label="Bilim insanları seçkisi">
+          ${cardsMarkup}
+        </div>
+      </div>
+    </section>
+  `;
 }
 
 function prefersReducedMotion() {
@@ -531,6 +785,8 @@ export function createHomeTF7({
   getLastVisitedSim,
   onSelectSim,
   onTogglePlan,
+  onOpenDiscovery,
+  onSurfaceChange,
   onOpenSandbox,
   onOpenMissions,
   onResumeLastSim,
@@ -543,8 +799,193 @@ export function createHomeTF7({
   let mounted = false;
   let running = false;
   let homeEl = null;
-  let activeLayout = readSavedLayout();
-  let observatoryTone = 'dark';
+  let activeDesign = getHomeDesign(readSavedDesignId());
+  let activeLayout = activeDesign.legacyLayout;
+  let toneOverride = readSavedToneOverride();
+  let ambientFX = null;
+  let catalogView = readSavedCatalogView();
+  let activeBenchMode = 'prism';
+  let benchInteracted = false;
+  let activeChapterId = SIGNATURE_CHAPTERS[0].id;
+
+  function getActiveChapter() {
+    return SIGNATURE_CHAPTERS.find((c) => c.id === activeChapterId) || SIGNATURE_CHAPTERS[0];
+  }
+
+  function selectHeroChapter(chapterId) {
+    const next = SIGNATURE_CHAPTERS.find((c) => c.id === chapterId) || SIGNATURE_CHAPTERS[0];
+    activeChapterId = next.id;
+    if (!homeEl) return;
+    homeEl.querySelectorAll('[data-chapter-slide]').forEach((slide) => {
+      const isAct = slide.dataset.chapterSlide === next.id;
+      slide.classList.toggle('is-active', isAct);
+      slide.setAttribute('aria-hidden', String(!isAct));
+    });
+    homeEl.querySelectorAll('[data-hero-chapter]').forEach((tab) => {
+      const isAct = tab.dataset.heroChapter === next.id;
+      tab.classList.toggle('active', isAct);
+      tab.setAttribute('aria-selected', String(isAct));
+      tab.setAttribute('tabindex', isAct ? '0' : '-1');
+    });
+    if (isSignatureDesign()) {
+      const titleEl = homeEl.querySelector('#homeTitle');
+      if (titleEl) titleEl.textContent = next.title;
+      const leadEl = homeEl.querySelector('#tf7HeroLead');
+      if (leadEl) leadEl.textContent = next.lead;
+    }
+    const attrEl = homeEl.querySelector('#sigChapterAttribution');
+    if (attrEl) attrEl.textContent = next.attribution;
+    const simLbl = homeEl.querySelector('#sigChapterSimLabel');
+    if (simLbl) simLbl.textContent = next.simLabel;
+    const launchBtn = homeEl.querySelector('#btnSigChapterLaunch');
+    if (launchBtn) launchBtn.dataset.simCode = next.simCode;
+  }
+  let layoutResizeRaf = 0;
+
+  function isClassicDesign() {
+    return Boolean(activeDesign?.isClassic);
+  }
+
+  function isSignatureDesign() {
+    return Boolean(activeDesign?.isSignature || activeDesign?.id === SIGNATURE_HOME_DESIGN_ID);
+  }
+
+  function syncThemeStylesheets() {
+    if (typeof document === 'undefined') return;
+    const designsLink = document.getElementById('homeDesignsStylesheet');
+    const sigLink = document.getElementById('homeSignatureStylesheet');
+    if (designsLink) designsLink.disabled = isClassicDesign();
+    if (sigLink) sigLink.disabled = !isSignatureDesign();
+  }
+
+  let activeDropdownEl = null;
+
+  function closeAllThemeDropdowns({ restoreFocus = false } = {}) {
+    if (!homeEl) {
+      activeDropdownEl = null;
+      return;
+    }
+    const prev = activeDropdownEl;
+    homeEl.querySelectorAll('.tf7-theme-dd.is-open').forEach((dd) => {
+      dd.classList.remove('is-open', 'align-left');
+      dd.querySelector('.tf7-dd-btn')?.setAttribute('aria-expanded', 'false');
+      const menu = dd.querySelector('.tf7-dd-menu');
+      if (menu) menu.hidden = true;
+    });
+    activeDropdownEl = null;
+    if (restoreFocus && prev) {
+      prev.querySelector('.tf7-dd-btn')?.focus();
+    }
+  }
+
+  function openThemeDropdown(ddEl, { focusActive = false } = {}) {
+    if (!ddEl) return;
+    closeAllThemeDropdowns();
+    const btn = ddEl.querySelector('.tf7-dd-btn');
+    const menu = ddEl.querySelector('.tf7-dd-menu');
+    if (!btn || !menu) return;
+    menu.hidden = false;
+    ddEl.classList.add('is-open');
+    btn.setAttribute('aria-expanded', 'true');
+    activeDropdownEl = ddEl;
+    const rect = menu.getBoundingClientRect();
+    if (rect.left < 8) {
+      ddEl.classList.add('align-left');
+    } else if (rect.right > window.innerWidth - 8) {
+      ddEl.classList.remove('align-left');
+    }
+    const activeOpt = menu.querySelector('.tf7-dd-opt.is-active') || menu.querySelector('.tf7-dd-opt');
+    activeOpt?.scrollIntoView({ block: 'nearest' });
+    if (focusActive) activeOpt?.focus();
+  }
+
+  function handleDocumentPointerDown(e) {
+    if (!activeDropdownEl) return;
+    if (!activeDropdownEl.contains(e.target)) {
+      closeAllThemeDropdowns();
+    }
+  }
+
+  function dismissBenchHint() {
+    if (benchInteracted) return;
+    benchInteracted = true;
+    homeEl?.querySelector('#sigBenchHint')?.classList.add('is-dismissed');
+  }
+
+  function updateBenchReadouts(payload) {
+    if (!homeEl || !payload) return;
+    const mode = getSignatureBenchMode(payload.mode || activeBenchMode);
+    const slider = homeEl.querySelector('#sigBenchSlider');
+    const sliderVal = homeEl.querySelector('#sigBenchSliderVal');
+    if (slider && payload.paramValue !== undefined) {
+      const nextNum = Number(payload.paramValue);
+      if (Number.isFinite(nextNum) && Number(slider.value) !== nextNum) {
+        slider.value = String(nextNum);
+      }
+    }
+    if (sliderVal) {
+      sliderVal.textContent = payload.paramText != null
+        ? String(payload.paramText)
+        : formatSignatureParamFallback(mode, payload.paramValue ?? mode.defaultVal);
+    }
+    const dl = homeEl.querySelector('#sigBenchReadouts');
+    if (dl && Array.isArray(payload.metrics)) {
+      dl.innerHTML = payload.metrics
+        .slice(0, 3)
+        .map((m) => `<div class="sig-metric"><dt>${formatMathHTML(m.label)}</dt><dd>${formatMathHTML(m.value)}</dd></div>`)
+        .join('');
+    }
+  }
+
+  function selectBenchMode(modeId) {
+    const mode = getSignatureBenchMode(modeId);
+    activeBenchMode = mode.id;
+    if (homeEl) {
+      homeEl.querySelectorAll('[data-bench-mode]').forEach((tab) => {
+        const act = tab.dataset.benchMode === mode.id;
+        tab.classList.toggle('active', act);
+        tab.setAttribute('aria-selected', String(act));
+      });
+      const titleEl = homeEl.querySelector('#sigBenchSimTitle');
+      if (titleEl) titleEl.textContent = mode.simTitle;
+      const attrEl = homeEl.querySelector('#sigBenchAttribution');
+      if (attrEl) attrEl.textContent = mode.attribution;
+      const labelEl = homeEl.querySelector('#sigBenchSliderLabel');
+      if (labelEl) labelEl.textContent = mode.paramLabel;
+      const slider = homeEl.querySelector('#sigBenchSlider');
+      if (slider) {
+        slider.min = String(mode.min);
+        slider.max = String(mode.max);
+        slider.step = String(mode.step);
+        slider.value = String(mode.defaultVal);
+        slider.setAttribute('aria-label', mode.ariaLabel || mode.paramLabel);
+      }
+      const sliderVal = homeEl.querySelector('#sigBenchSliderVal');
+      if (sliderVal) sliderVal.textContent = formatSignatureParamFallback(mode, mode.defaultVal);
+      if (!benchInteracted) {
+        const hintText = homeEl.querySelector('#sigBenchHintText');
+        if (hintText) hintText.textContent = mode.hint;
+      }
+    }
+
+  }
+
+  function setCatalogView(nextView, { persist = true } = {}) {
+    const resolved = nextView === 'list' ? 'list' : 'grid';
+    catalogView = resolved;
+    if (persist) writeSavedCatalogView(resolved);
+    if (!homeEl) return;
+    const grid = homeEl.querySelector('#homeGrid');
+    if (grid) {
+      grid.dataset.view = isSignatureDesign() ? resolved : 'grid';
+    }
+    homeEl.querySelectorAll('[data-catalog-view]').forEach((btn) => {
+      const act = btn.dataset.catalogView === resolved;
+      btn.classList.toggle('active', act);
+      btn.setAttribute('aria-pressed', String(act));
+    });
+  }
+  void onToggleTheme;
 
   // Real LabCanvas2D HiDPI thumbnail cache + IntersectionObserver
   let cardObserver = null;
@@ -552,14 +993,12 @@ export function createHomeTF7({
   const thumbCache = new Map();
   let thumbLab = null;
 
-  function isGlobalDark(themeOverride) {
-    const current = themeOverride || getAppState?.()?.theme || document.documentElement.dataset.theme || 'okul-lab';
-    return current === 'midnight' || current === 'obsidian' || current === 'dark';
-  }
-
-  function getResolvedSurface(themeOverride) {
-    if (activeLayout === 'observatory') return observatoryTone;
-    return isGlobalDark(themeOverride) ? 'dark' : 'light';
+  function getResolvedSurface() {
+    const nativeSurface = activeDesign.defaultSurface === 'light' ? 'light' : 'dark';
+    if (toneOverride === 'inverted') {
+      return nativeSurface === 'dark' ? 'light' : 'dark';
+    }
+    return nativeSurface;
   }
 
   function getActiveThumbTheme() {
@@ -702,7 +1141,8 @@ export function createHomeTF7({
       }
     }
 
-    ctx.fillStyle = labTheme === 'dark' || labTheme === 'midnight' ? '#0B1220' : '#F4F8F7';
+    const isDarkLab = labTheme === 'dark' || labTheme === 'midnight' || labTheme === 'chalkboard' || labTheme === 'blueprint' || labTheme === 'monochrome-pure';
+    ctx.fillStyle = isDarkLab ? '#0B1220' : '#F4F8F7';
     ctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
     meta.drawnOnce = true;
     meta.theme = labTheme;
@@ -736,12 +1176,13 @@ export function createHomeTF7({
     const badge = homeEl.querySelector('#efHeroBadge');
     const txt = homeEl.querySelector('#efHeroMessage');
     const topicsEl = homeEl.querySelector('#efHeroTopics');
-    const totalCount = (getSims?.() || []).length;
+    const sims = getSims?.() || [];
     if (spk) spk.textContent = tip.speaker;
     if (badge) badge.textContent = tip.badge || '9–12. Sınıf';
-    if (txt) txt.textContent = tip.text.replace('{COUNT}', String(totalCount));
+    if (txt) txt.textContent = tip.text.replace('{COUNT}', String(sims.length));
     if (topicsEl) {
-      topicsEl.innerHTML = (tip.topics || [])
+      const topics = tip.topics ?? [...new Set(sims.filter(sim => String(sim.grade) === key).map(sim => sim.theme))];
+      topicsEl.innerHTML = topics
         .map((t) => `<button type="button" class="ef-topic-chip" data-ef-topic="${escapeHtml(t)}"><span>${escapeHtml(t)}</span>${ARROW_RIGHT_SVG}</button>`)
         .join('');
     }
@@ -750,6 +1191,14 @@ export function createHomeTF7({
       btn.classList.toggle('active', act);
       btn.setAttribute('aria-pressed', String(act));
     });
+    const fizHost = homeEl.querySelector('#efHeroFiz');
+    if (fizHost) {
+      const nextMood = key === 'all' ? 'idle' : (key === 'plan' ? 'guiding' : 'active');
+      if (fizHost.dataset.mood !== nextMood) {
+        fizHost.dataset.mood = nextMood;
+        fizHost.innerHTML = makeFizFullSvg('hero-stage', { mood: nextMood, width: 128, height: 165, decorative: false, animated: true });
+      }
+    }
   }
 
   function applySearchValue(rawValue, sourceEl = null) {
@@ -770,32 +1219,198 @@ export function createHomeTF7({
       state.homeGrade = grade;
       state.homeTheme = 'all';
     }
-    setEkinTip(grade);
     syncGradeChips();
     renderUnitPills();
     renderRackGrid();
   }
 
-  function syncLayoutButtons() {
-    if (!homeEl) return;
-    homeEl.dataset.layout = activeLayout;
-    homeEl.querySelectorAll('[data-home-layout]').forEach((btn) => {
-      const act = btn.dataset.homeLayout === activeLayout;
-      btn.classList.toggle('active', act);
-      btn.setAttribute('aria-pressed', String(act));
+  function announceDesign(text) {
+    const liveEl = homeEl?.querySelector('#tf7DesignLive');
+    if (!liveEl) return;
+    liveEl.textContent = '';
+    window.requestAnimationFrame(() => {
+      if (liveEl) liveEl.textContent = text;
     });
   }
 
-  function setLayout(nextLayout) {
-    if (!VALID_LAYOUTS.has(nextLayout) || !homeEl) return;
-    activeLayout = nextLayout;
-    if (nextLayout === 'observatory') {
-      observatoryTone = 'dark';
+  function syncDesignChrome() {
+    syncThemeStylesheets();
+    if (!homeEl) return;
+    const surface = getResolvedSurface();
+    const isDark = surface === 'dark';
+    const isInverted = toneOverride === 'inverted';
+    const isClassic = isClassicDesign();
+    const isSignature = isSignatureDesign();
+    const [bg, surf, acc, acc2] = activeDesign.swatches;
+    activeLayout = activeDesign.legacyLayout;
+
+    homeEl.dataset.layout = activeDesign.legacyLayout;
+    homeEl.dataset.surface = surface;
+    if (isClassic) {
+      delete homeEl.dataset.design;
+      delete homeEl.dataset.archetype;
+      delete homeEl.dataset.fontStyle;
+      delete homeEl.dataset.signature;
+    } else {
+      homeEl.dataset.design = activeDesign.id;
+      homeEl.dataset.archetype = activeDesign.archetype;
+      homeEl.dataset.fontStyle = activeDesign.fontStyle || 'display';
+      if (isSignature) {
+        homeEl.dataset.signature = 'true';
+      } else {
+        delete homeEl.dataset.signature;
+      }
     }
-    writeSavedLayout(activeLayout);
-    syncLayoutButtons();
-    syncTheme();
+    if (isInverted) {
+      homeEl.dataset.toneOverride = 'inverted';
+    } else {
+      delete homeEl.dataset.toneOverride;
+    }
+
+    homeEl.style.setProperty('--sw-bg', bg);
+    homeEl.style.setProperty('--sw-surface', surf);
+    homeEl.style.setProperty('--sw-accent', acc);
+    homeEl.style.setProperty('--sw-accent-2', acc2);
+
+    const ekinModule = homeEl.querySelector('#tf7EkinFiz');
+    const atelierSlot = homeEl.querySelector('#sigAtelierSlot');
+    const heroInner = homeEl.querySelector('#tf7HeroInner');
+    if (ekinModule && atelierSlot && heroInner) {
+      const targetParent = isSignature ? atelierSlot : heroInner;
+      if (ekinModule.parentElement !== targetParent) {
+        targetParent.appendChild(ekinModule);
+      }
+    }
+
+    const activeChapter = getActiveChapter();
+    const titleEl = homeEl.querySelector('#homeTitle');
+    if (titleEl) {
+      if (isSignature) {
+        titleEl.textContent = activeChapter.title;
+      } else {
+        titleEl.innerHTML = 'Fiziği <span class="hl">deneyerek</span><br>keşfet ve öğren.';
+      }
+    }
+    const leadEl = homeEl.querySelector('#tf7HeroLead');
+    if (leadEl) {
+      leadEl.textContent = isSignature
+        ? activeChapter.lead
+        : 'Değişkenleri değiştir, sonucu anlık grafiklerde izle ve formüllerin arkasındaki mantığı kendi gözünle gör. İster doğrudan bir deney aç ister aşağıdan sınıfına göre ilerle.';
+    }
+    const exploreLink = homeEl.querySelector('#btnHeroExplore');
+    if (exploreLink) exploreLink.setAttribute('href', '#tf7Rack');
+    const exploreLbl = homeEl.querySelector('#btnHeroExploreLabel');
+    if (exploreLbl) exploreLbl.textContent = isSignature ? 'Deneylere geç' : 'Deneyleri Keşfet';
+    const dailyLbl = homeEl.querySelector('#btnHeroDailyLabel');
+    if (dailyLbl) dailyLbl.textContent = 'Günün Deneyini Aç';
+
+    const homeGrid = homeEl.querySelector('#homeGrid');
+    if (homeGrid) {
+      homeGrid.dataset.view = isSignature ? catalogView : 'grid';
+    }
+
+    homeEl.querySelectorAll('.tf7-theme-dd').forEach((dd) => {
+      const trigger = dd.querySelector('.tf7-dd-btn');
+      if (trigger) trigger.title = `Tema seç (${activeDesign.name})`;
+      const dots = dd.querySelectorAll('.tf7-dd-btn .tf7-dd-dots i');
+      if (dots[0]) dots[0].style.background = bg;
+      if (dots[1]) dots[1].style.background = acc;
+      const labelEl = dd.querySelector('.tf7-dd-label');
+      if (labelEl) labelEl.textContent = activeDesign.shortName;
+      dd.querySelectorAll('.tf7-dd-opt').forEach((opt) => {
+        const act = opt.dataset.selectDesign === activeDesign.id;
+        opt.classList.toggle('is-active', act);
+        opt.setAttribute('aria-selected', String(act));
+      });
+    });
+
+    const btn = homeEl.querySelector('#btnHomeThemeToggle');
+    if (btn) {
+      btn.classList.toggle('is-dark', isDark);
+      btn.setAttribute('aria-pressed', String(isDark));
+      const nextLabel = isSignature
+        ? (isDark ? 'Müze Taşı açık yüzeye geç' : 'Derin Rasathane koyu yüzeye geç')
+        : (isDark ? 'Açık yüzeye geç' : 'Koyu yüzeye geç');
+      btn.title = nextLabel;
+      btn.setAttribute('aria-label', nextLabel);
+      const ico = btn.querySelector('.tf7-theme-ico');
+      const lbl = btn.querySelector('.tf7-theme-lbl');
+      if (ico) ico.innerHTML = isDark ? SUN_ICON_SVG : MOON_ICON_SVG;
+      if (lbl) lbl.textContent = isDark ? 'Açık' : 'Koyu';
+    }
+
+    onSurfaceChange?.(isDark);
+    const useAmbient = !isSignature && !isClassic;
+    if (useAmbient) {
+      ambientFX?.setMode(activeDesign.fx, {
+        c1: acc,
+        c2: acc2,
+        ink: isDark ? '#eef4ff' : '#15202b',
+        isDark
+      });
+    } else {
+      ambientFX?.stop();
+    }
+
+    if (running && useAmbient) {
+      ambientFX?.start();
+    }
+
+    if (layoutResizeRaf) window.cancelAnimationFrame(layoutResizeRaf);
+    layoutResizeRaf = window.requestAnimationFrame(() => {
+      layoutResizeRaf = 0;
+      if (useAmbient) ambientFX?.resize();
+    });
+  }
+
+  function setDesign(idOrLegacy, options = {}) {
+    const { announce = true } = options;
+    const next = getHomeDesign(idOrLegacy);
+    if (!next) return activeDesign;
+    const changed = next.id !== activeDesign.id || toneOverride !== '';
+    activeDesign = next;
+    activeLayout = next.legacyLayout;
+    toneOverride = '';
+    writeSavedDesignId(activeDesign.id);
+    writeSavedToneOverride('');
+    if (homeEl) {
+      syncDesignChrome();
+      renderRackGrid();
+      if (announce && changed) {
+        const arch = HOME_ARCHETYPES[activeDesign.archetype]?.label || '';
+        announceDesign(`Tasarım seçildi: ${activeDesign.num} ${activeDesign.name}, ${arch}`);
+      }
+    }
+    return activeDesign;
+  }
+
+  function toggleSurfacePolarity() {
+    toneOverride = toneOverride === 'inverted' ? '' : 'inverted';
+    writeSavedToneOverride(toneOverride);
+    syncDesignChrome();
     renderRackGrid();
+    const isDarkNow = getResolvedSurface() === 'dark';
+    const surfaceText = isSignatureDesign()
+      ? (isDarkNow ? 'Derin Rasathane' : 'Müze Taşı')
+      : (isDarkNow ? 'koyu' : 'açık');
+    announceDesign(`${activeDesign.name} için ${surfaceText} yüzey etkinleştirildi.`);
+  }
+
+  function setSurfaceDark(wantDark) {
+    const nativeDark = activeDesign.defaultSurface !== 'light';
+    const nextOverride = Boolean(wantDark) === nativeDark ? '' : 'inverted';
+    if (nextOverride === toneOverride) return;
+    toneOverride = nextOverride;
+    writeSavedToneOverride(toneOverride);
+    if (homeEl) {
+      syncDesignChrome();
+      renderRackGrid();
+    }
+  }
+
+  function setLayout(nextLayout) {
+    if (typeof nextLayout !== 'string') return;
+    setDesign(nextLayout, { showToast: false, announce: false });
   }
 
   // --------------------------------------------------------------------------
@@ -806,10 +1421,12 @@ export function createHomeTF7({
     if (mounted || !rootEl) return;
 
     const sims = getSims?.() || [];
-    const totalCount = sims.length || 131;
-    const countByGrade = { all: totalCount, 9: 0, 10: 0, 11: 0, 12: 0 };
+    const totalCount = sims.length;
+    const countByGrade = { all: totalCount, 9: 0, 10: 0, 11: 0, 12: 0, enrichment: 0, support: 0 };
     for (const s of sims) {
       if (countByGrade[s.grade] !== undefined) countByGrade[s.grade]++;
+      if (s.enrichment) countByGrade.enrichment++;
+      if (s.support) countByGrade.support++;
     }
 
     const gradeChipsMarkup = GRADE_CHIPS.map((g) => {
@@ -827,15 +1444,29 @@ export function createHomeTF7({
       return `<button type="button" class="rail-grade-btn" data-rail-grade="${g.key}" aria-pressed="${g.key === 'all'}"><span class="rail-grade-left">${dot}<span>${g.label}</span></span>${countBadge}</button>`;
     }).join('');
 
+    syncThemeStylesheets();
     const initialSurface = getResolvedSurface();
+    const isInverted = toneOverride === 'inverted';
+    const initialClassic = isClassicDesign();
+    const initialSignature = isSignatureDesign();
+    const initialChapter = getActiveChapter();
+    const sigGradeCounts = { '9': 0, '10': 0, '11': 0, '12': 0 };
+    (getSims?.() || []).forEach((s) => {
+      const key = String(s.grade);
+      if (key in sigGradeCounts) sigGradeCounts[key] += 1;
+    });
+    const [swBg, swSurf, swAcc, swAcc2] = activeDesign.swatches;
+    const designAttrs = initialClassic
+      ? ''
+      : ` data-design="${escapeHtml(activeDesign.id)}" data-archetype="${escapeHtml(activeDesign.archetype)}" data-font-style="${escapeHtml(activeDesign.fontStyle || 'display')}"${initialSignature ? ' data-signature="true"' : ''}`;
 
     rootEl.innerHTML = `
-      <div id="tf7Home" class="tf7-home" data-layout="${activeLayout}" data-surface="${initialSurface}">
+      <div id="tf7Home" class="tf7-home"${designAttrs} data-layout="${escapeHtml(activeDesign.legacyLayout)}" data-surface="${initialSurface}"${isInverted ? ' data-tone-override="inverted"' : ''} style="--sw-bg:${escapeHtml(swBg)};--sw-surface:${escapeHtml(swSurf)};--sw-accent:${escapeHtml(swAcc)};--sw-accent-2:${escapeHtml(swAcc2)}">
         <div class="tf7-shell">
           <header id="tf7Nav" class="tf7-nav">
             <div class="tf7-nav-inner">
               <a href="#tf7Hero" class="tf7-brand" aria-label="TYMM Fizik başa dön">
-                ${getCampusIconEmblem('brand', 'currentColor', 'brand')}
+                ${BRAND_ASTROLABE_SVG}
                 <span class="tf7-brand-name">TYMM Fizik</span>
               </a>
 
@@ -844,6 +1475,10 @@ export function createHomeTF7({
                   ${FLASK_ICON_SVG}
                   <span>Deneyler</span>
                 </button>
+                <button type="button" id="btnHomeOpenDiscovery" class="nav-item tf7-nav-discovery" data-open-discovery="collide" title="Keşif Modülleri Sayfasını Aç">
+                <span class="city-icon-emblem is-sm" aria-hidden="true">${DISCOVERY_MODE_ICONS.collide}</span>
+                <span>Keşif Modülleri</span>
+              </button>
                 <button type="button" id="btnHomeOpenCity" class="nav-item tf7-nav-city" title="3B Fizik Şehrini Aç">
                   ${getCampusIconEmblem('observatory', 'currentColor', 'sm')}
                   <span>3B Fizik Şehri</span>
@@ -869,8 +1504,8 @@ export function createHomeTF7({
               </div>
 
               <div class="tf7-nav-utils">
-                ${renderLayoutSwitcherMarkup('', 'tf7LayoutSwitcher')}
-                <button type="button" id="btnHomeThemeToggle" class="nav-icon-btn tf7-theme-toggle" aria-pressed="${initialSurface === 'dark'}" title="${initialSurface === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}" aria-label="${initialSurface === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}">
+                ${renderDesignSwitcherMarkup(activeDesign, '', 'tf7DesignSwitcher')}
+                <button type="button" id="btnHomeThemeToggle" class="nav-icon-btn tf7-theme-toggle" aria-pressed="${initialSurface === 'dark'}" title="${initialSurface === 'dark' ? 'Açık yüzeye geç' : 'Koyu yüzeye geç'}" aria-label="${initialSurface === 'dark' ? 'Açık yüzeye geç' : 'Koyu yüzeye geç'}">
                   <span class="tf7-theme-ico" aria-hidden="true">${initialSurface === 'dark' ? SUN_ICON_SVG : MOON_ICON_SVG}</span>
                   <span class="tf7-theme-lbl">${initialSurface === 'dark' ? 'Açık' : 'Koyu'}</span>
                 </button>
@@ -881,25 +1516,32 @@ export function createHomeTF7({
           <div class="tf7-main">
             <section id="tf7Hero" class="tf7-hero" aria-labelledby="homeTitle">
               <div class="tf7-hero-bg" aria-hidden="true"></div>
-              <div class="tf7-wrap tf7-hero-inner">
+              <div class="tf7-hero-tex" aria-hidden="true"></div>
+              <canvas id="tf7AmbientCanvas" class="tf7-ambient-canvas" aria-hidden="true"></canvas>
+              ${renderSignatureHeroStageMarkup(initialChapter.id)}
+              <div id="tf7HeroInner" class="tf7-wrap tf7-hero-inner">
                 <div class="tf7-hero-copy">
                   <h1 id="homeTitle" class="poster">
                     Fiziği <span class="hl">deneyerek</span><br>
                     keşfet ve öğren.
                   </h1>
 
-                  <p class="bento-hero-lead">
+                  <p id="tf7HeroLead" class="bento-hero-lead">
                     Değişkenleri değiştir, sonucu anlık grafiklerde izle ve formüllerin arkasındaki mantığı kendi gözünle gör. İster doğrudan bir deney aç ister aşağıdan sınıfına göre ilerle.
                   </p>
 
                   <div class="hero-ctas">
-                    <a href="#tf7Rack" class="btn primary">
-                      <span>Deneyleri Keşfet</span>
+                    <a id="btnHeroExplore" href="#tf7Rack" class="btn primary">
+                      <span id="btnHeroExploreLabel">Deneyleri Keşfet</span>
                       ${ARROW_RIGHT_SVG}
                     </a>
+                    <button type="button" id="btnHeroOpenDiscovery" class="sig-hero-secondary sig-only" data-open-discovery="collide">
+                      <span>Keşif Laboratuvarı</span>
+                      ${UI_ICONS.arrowUpRight}
+                    </button>
                     <button type="button" id="btnHeroDailySim" class="btn secondary">
                       ${PLAY_ICON_SVG}
-                      <span>Günün Deneyini Aç</span>
+                      <span id="btnHeroDailyLabel">Günün Deneyini Aç</span>
                     </button>
                     <div class="bento-inline-search">
                       ${SEARCH_ICON_SVG}
@@ -913,7 +1555,7 @@ export function createHomeTF7({
                   <div class="mod-head">
                     <div class="mod-title-group">
                       <span class="led on" aria-hidden="true"></span>
-                      <span class="mod-name">Ekin &amp; FİZ · Akıllı Deney Rehberi</span>
+                      <span class="mod-name">Ekin ve FİZ</span>
                     </div>
                     <span id="efHeroBadge" class="mod-badge">9–12. Sınıf</span>
                   </div>
@@ -927,7 +1569,7 @@ export function createHomeTF7({
                         class="ef-ekin-img"
                         decoding="async"
                       />
-                      <div class="ef-fiz-figure" title="FİZ · Deney Robotu">
+                      <div class="ef-fiz-figure" id="efHeroFiz" data-mood="idle" title="FİZ — Deney Robotu">
                         ${FIZ_FULL_SVG}
                       </div>
                     </div>
@@ -957,7 +1599,6 @@ export function createHomeTF7({
 
               <div class="tf7-wrap tf7-bento-row" aria-label="Hızlı erişim">
                 <button type="button" class="bento-tile is-daily" data-bento-daily="true">
-                  <img class="bento-tile-photo" src="assets/home/bento-daily.jpg" alt="" loading="eager" decoding="async" />
                   <span class="bento-tile-copy">
                     <span class="bento-tile-kicker">Günün Deneyi</span>
                     <strong class="bento-tile-title" id="bentoDailyTitle"></strong>
@@ -967,7 +1608,6 @@ export function createHomeTF7({
                 </button>
 
                 <button type="button" class="bento-tile is-resume" data-bento-resume="true">
-                  <img class="bento-tile-photo" src="assets/home/bento-resume.jpg" alt="" loading="eager" decoding="async" />
                   <span class="bento-tile-copy">
                     <span class="bento-tile-kicker" id="bentoResumeKicker">Önerilen Deney</span>
                     <strong class="bento-tile-title" id="bentoResumeTitle"></strong>
@@ -977,7 +1617,6 @@ export function createHomeTF7({
                 </button>
 
                 <button type="button" class="bento-tile is-city" data-portal-action="city">
-                  <img class="bento-tile-photo" src="assets/home/bento-city.jpg" alt="" loading="eager" decoding="async" />
                   <span class="bento-tile-copy">
                     <span class="bento-tile-kicker">3B Fizik Şehri</span>
                     <strong class="bento-tile-title">Şehri Keşfet</strong>
@@ -986,7 +1625,10 @@ export function createHomeTF7({
                   <span class="bento-tile-circle" aria-hidden="true">${ARROW_RIGHT_SVG}</span>
                 </button>
               </div>
+              ${renderSignatureHeroDockMarkup(initialChapter, sigGradeCounts)}
             </section>
+
+            ${renderSignatureDiscoveryGateMarkup()}
 
             <div class="tf7-toolbar-shell">
               <div class="tf7-wrap">
@@ -1008,7 +1650,7 @@ export function createHomeTF7({
                     <span>Günün Deneyi</span>
                   </button>
 
-                  ${renderLayoutSwitcherMarkup('ws-layout-switch')}
+                  ${renderDesignSwitcherMarkup(activeDesign, 'ws-theme-dd')}
 
                   <div class="fchips" role="group" aria-label="Sınıf filtresi">
                     ${gradeChipsMarkup}
@@ -1020,23 +1662,37 @@ export function createHomeTF7({
             <section id="tf7Rack" class="tf7-rack" aria-labelledby="homeCatalogTitle">
               <div class="tf7-wrap">
                 <div class="rack-head" id="tf7RackHead">
-                  <h2 id="homeCatalogTitle" tabindex="-1">Fizik Deneyleri</h2>
-                  <div id="tf7Count" class="rack-count" aria-live="polite" hidden></div>
+                  <div class="sig-rack-title-wrap">
+                    <h2 id="homeCatalogTitle" tabindex="-1">Fizik Deneyleri</h2>
+                    <div id="tf7Count" class="rack-count" aria-live="polite" hidden></div>
+                  </div>
+                  <div class="sig-view-toggle sig-only" role="group" aria-label="Katalog görünümü">
+                    <button type="button" class="sig-view-btn${catalogView === 'grid' ? ' active' : ''}" data-catalog-view="grid" aria-pressed="${catalogView === 'grid'}">${VIEW_MODE_ICONS.grid}<span>Vitrin</span></button>
+                    <button type="button" class="sig-view-btn${catalogView === 'list' ? ' active' : ''}" data-catalog-view="list" aria-pressed="${catalogView === 'list'}">${VIEW_MODE_ICONS.list}<span>Dizin</span></button>
+                  </div>
                 </div>
 
                 <div id="homeUnitPills" class="unit-pills" role="group" aria-label="Ünite filtresi"></div>
 
-                <div id="homeGrid" class="rack-grid" role="list"></div>
+                <div id="homeGrid" class="rack-grid" role="list" data-view="${initialSignature ? catalogView : 'grid'}"></div>
               </div>
+            </section>
+
+            ${renderSignatureStagesMarkup()}
+            ${renderSignatureLineageMarkup()}
+            <section class="sig-atelier sig-only" aria-label="Ekin ve FİZ deney rehberi">
+              <div class="tf7-wrap" id="sigAtelierSlot"></div>
             </section>
 
             <footer class="tf7-footer">
               <div class="tf7-wrap tf7-footer-inner">
                 <div class="footer-brand">
-                  ${getCampusIconEmblem('brand', 'var(--accent)', 'sm')}
+                  ${BRAND_ASTROLABE_SVG}
                   <span>TYMM Fizik</span>
+                  <span class="sig-footer-count sig-only">${totalCount} etkileşimli deney</span>
                 </div>
                 <div class="footer-links">
+                  <button type="button" class="sig-footer-btn sig-only" data-design-drawer-open="true">Diğer temalar</button>
                   <a href="assets/scientists/licenses.html" class="footer-link">Kaynaklar ve Lisanslar</a>
                   <a href="#tf7Hero" class="footer-link">Yukarı Çık ↑</a>
                 </div>
@@ -1044,13 +1700,17 @@ export function createHomeTF7({
             </footer>
           </div>
         </div>
+        <div id="tf7DesignLive" class="tf7-sr-only" aria-live="polite"></div>
       </div>
     `;
 
     homeEl = rootEl.querySelector('#tf7Home');
+    const ambientCanvas = homeEl?.querySelector('#tf7AmbientCanvas');
+    ambientFX = ambientCanvas ? createHomeAmbientFX(ambientCanvas) : null;
     mounted = true;
 
-    syncLayoutButtons();
+    selectHeroChapter(activeChapterId);
+    syncDesignChrome();
     bindEvents();
     setupCardObserver();
   }
@@ -1064,6 +1724,11 @@ export function createHomeTF7({
     homeEl.querySelector('[data-nav-experiments]')?.addEventListener('click', () => {
       selectGrade('all');
       applySearchValue('');
+    });
+    homeEl.querySelectorAll('[data-open-discovery]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        onOpenDiscovery?.(btn.dataset.openDiscovery || 'collide', { triggerEl: btn });
+      });
     });
 
     const bindHoverPreload = (el, fn) => {
@@ -1082,42 +1747,76 @@ export function createHomeTF7({
     homeEl.querySelector('#btnHomeMissions')?.addEventListener('click', () => onOpenMissions?.());
     homeEl.querySelector('#btnHeroDailySim')?.addEventListener('click', launchDailySim);
 
-    homeEl.querySelector('#btnHomeThemeToggle')?.addEventListener('click', () => {
-      if (activeLayout === 'observatory') {
-        observatoryTone = observatoryTone === 'dark' ? 'light' : 'dark';
-        syncTheme();
-        renderRackGrid();
-        return;
-      }
-      onToggleTheme?.();
-      syncTheme();
-      renderRackGrid();
-    });
+    homeEl.querySelector('#btnHomeThemeToggle')?.addEventListener('click', toggleSurfacePolarity);
 
-    // Layout switcher (3 · Gözlemevi / 4 · Çalışma / 5 · Bento)
-    homeEl.querySelectorAll('[data-home-layout]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        setLayout(btn.dataset.homeLayout);
+    // Hero pointer parallax for live ambient Canvas 2D scenes
+    const heroEl = homeEl.querySelector('#tf7Hero');
+    if (heroEl && ambientFX) {
+      heroEl.addEventListener('pointermove', (e) => {
+        const rect = heroEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        ambientFX.setPointer((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height, true);
+      }, { passive: true });
+      heroEl.addEventListener('pointerleave', () => {
+        ambientFX.setPointer(0.5, 0.5, false);
+      }, { passive: true });
+    }
+
+    // Top-bar dropdown theme menu
+    homeEl.querySelectorAll('.tf7-theme-dd').forEach((dd) => {
+      const btn = dd.querySelector('[data-theme-dd-toggle]');
+      const menu = dd.querySelector('.tf7-dd-menu');
+      btn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (dd.classList.contains('is-open')) closeAllThemeDropdowns();
+        else openThemeDropdown(dd);
+      });
+      btn?.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          openThemeDropdown(dd, { focusActive: true });
+        }
+      });
+      menu?.addEventListener('click', (e) => {
+        const opt = e.target.closest('[data-select-design]');
+        if (!opt) return;
+        const nextId = opt.dataset.selectDesign;
+        closeAllThemeDropdowns({ restoreFocus: true });
+        if (nextId) setDesign(nextId, { showToast: false });
+      });
+      menu?.addEventListener('keydown', (e) => {
+        const opts = Array.from(menu.querySelectorAll('.tf7-dd-opt'));
+        if (!opts.length) return;
+        const idx = opts.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          opts[(idx + 1) % opts.length].focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          opts[(idx - 1 + opts.length) % opts.length].focus();
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          opts[0].focus();
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          opts[opts.length - 1].focus();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          closeAllThemeDropdowns({ restoreFocus: true });
+        } else if (e.key === 'Tab') {
+          closeAllThemeDropdowns();
+        }
       });
     });
 
-    // Progressive photorealistic Bento tile media (activates when assets/home/bento-*.jpg exist)
-    homeEl.querySelectorAll('.bento-tile .bento-tile-photo').forEach((img) => {
-      const tile = img.closest('.bento-tile');
-      const activate = () => {
-        if (img.naturalWidth > 0) tile?.classList.add('has-photo');
-      };
-      const fallback = () => {
-        tile?.classList.remove('has-photo');
-        img.remove();
-      };
-      if (img.complete) {
-        if (img.naturalWidth > 0) activate();
-        else fallback();
-      } else {
-        img.addEventListener('load', activate, { once: true });
-        img.addEventListener('error', fallback, { once: true });
-      }
+    homeEl.querySelectorAll('[data-design-drawer-open]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        const topDd = homeEl.querySelector('#tf7DesignSwitcher');
+        openThemeDropdown(topDd, { focusActive: true });
+      });
     });
 
     // Shortcut tiles (Bento + Workspace top daily trigger)
@@ -1125,11 +1824,74 @@ export function createHomeTF7({
       btn.addEventListener('click', launchDailySim);
     });
 
-    homeEl.querySelector('[data-bento-resume]')?.addEventListener('click', () => {
-      const { sim, isResume } = getResumeOrSuggestedSim();
-      if (!sim) return;
-      if (isResume && onResumeLastSim) onResumeLastSim(sim);
-      else onSelectSim?.(sim);
+    homeEl.querySelectorAll('[data-bento-resume]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const { sim, isResume } = getResumeOrSuggestedSim();
+        if (!sim) return;
+        if (isResume && onResumeLastSim) onResumeLastSim(sim);
+        else onSelectSim?.(sim);
+      });
+    });
+
+    const chapterTabs = Array.from(homeEl.querySelectorAll('[data-hero-chapter]'));
+    chapterTabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => {
+        if (tab.dataset.heroChapter) selectHeroChapter(tab.dataset.heroChapter);
+      });
+      tab.addEventListener('keydown', (e) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || !chapterTabs.length) return;
+        e.preventDefault();
+        let nextIndex = index;
+        if (e.key === 'ArrowRight') nextIndex = (index + 1) % chapterTabs.length;
+        else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + chapterTabs.length) % chapterTabs.length;
+        else if (e.key === 'Home') nextIndex = 0;
+        else if (e.key === 'End') nextIndex = chapterTabs.length - 1;
+        const targetTab = chapterTabs[nextIndex];
+        targetTab.focus?.();
+        if (targetTab.dataset.heroChapter) selectHeroChapter(targetTab.dataset.heroChapter);
+      });
+    });
+
+    homeEl.querySelector('#btnSigChapterLaunch')?.addEventListener('click', (e) => {
+      const code = e.currentTarget.dataset.simCode || getActiveChapter().simCode;
+      const match = (getSims?.() || []).find((s) => s.code === code);
+      if (match) onSelectSim?.(match);
+    });
+
+    homeEl.querySelectorAll('[data-sig-grade-jump]').forEach((bay) => {
+      bay.addEventListener('click', () => {
+        const grade = bay.dataset.sigGradeJump;
+        if (grade) selectGrade(grade);
+        const title = homeEl.querySelector('#homeCatalogTitle');
+        title?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+        title?.focus?.({ preventScroll: true });
+      });
+    });
+
+    const lineageTrack = homeEl.querySelector('.sig-lineage-track');
+    const scrollLineage = (dir) => {
+      if (!lineageTrack) return;
+      const step = Math.max(220, Math.round(lineageTrack.clientWidth * 0.72));
+      lineageTrack.scrollBy({
+        left: dir * step,
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth'
+      });
+    };
+    homeEl.querySelector('#btnLineagePrev')?.addEventListener('click', () => scrollLineage(-1));
+    homeEl.querySelector('#btnLineageNext')?.addEventListener('click', () => scrollLineage(1));
+    lineageTrack?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-scholar-code]');
+      if (!btn) return;
+      const code = btn.dataset.scholarCode;
+      const sims = getSims?.() || [];
+      const match = sims.find((s) => s.code === code);
+      if (match) onSelectSim?.(match);
+    });
+
+    homeEl.querySelectorAll('[data-catalog-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setCatalogView(btn.dataset.catalogView || 'grid');
+      });
     });
 
     homeEl.querySelectorAll('[data-portal-action]').forEach((card) => {
@@ -1249,27 +2011,13 @@ export function createHomeTF7({
   // PARTIAL DOM UPDATES
   // --------------------------------------------------------------------------
 
-  function syncTheme(themeOverride) {
+  function syncTheme() {
     if (!homeEl) return;
     const prevSurface = homeEl.dataset.surface;
-    const surface = getResolvedSurface(themeOverride);
-    const isDark = surface === 'dark';
-    homeEl.dataset.surface = surface;
+    const nextSurface = getResolvedSurface();
+    syncDesignChrome();
 
-    const btn = homeEl.querySelector('#btnHomeThemeToggle');
-    if (btn) {
-      btn.classList.toggle('is-dark', isDark);
-      btn.setAttribute('aria-pressed', String(isDark));
-      const nextLabel = isDark ? 'Açık temaya geç' : 'Koyu temaya geç';
-      btn.title = nextLabel;
-      btn.setAttribute('aria-label', nextLabel);
-      const ico = btn.querySelector('.tf7-theme-ico');
-      const lbl = btn.querySelector('.tf7-theme-lbl');
-      if (ico) ico.innerHTML = isDark ? SUN_ICON_SVG : MOON_ICON_SVG;
-      if (lbl) lbl.textContent = isDark ? 'Açık' : 'Koyu';
-    }
-
-    if (prevSurface && prevSurface !== surface && mounted) {
+    if (prevSurface && prevSurface !== nextSurface && mounted) {
       const grid = homeEl.querySelector('#homeGrid');
       if (grid && grid.children.length > 0) {
         renderRackGrid();
@@ -1288,6 +2036,12 @@ export function createHomeTF7({
     const resumeTitle = homeEl.querySelector('#bentoResumeTitle');
     if (kickerEl) kickerEl.textContent = isResume ? 'Kaldığın Yer' : 'Önerilen Deney';
     if (resumeTitle) resumeTitle.textContent = resumeSim ? resumeSim.title : 'Deney Seç';
+    homeEl.querySelectorAll('[data-resume-kicker]').forEach((el) => {
+      el.textContent = isResume ? 'Kaldığın yer' : 'Önerilen deney';
+    });
+    homeEl.querySelectorAll('[data-resume-title]').forEach((el) => {
+      el.textContent = resumeSim ? resumeSim.title : 'Deney seç';
+    });
   }
 
   function syncNavState() {
@@ -1309,6 +2063,7 @@ export function createHomeTF7({
     if (!homeEl) return;
     const state = getAppState?.() || {};
     const activeGrade = String(state.homeGrade ?? 'all');
+    setEkinTip(activeGrade);
     const planLen = Array.isArray(state.lessonPlan) ? state.lessonPlan.length : 0;
 
     const planCountEl = homeEl.querySelector('#homePlanCount');
@@ -1345,7 +2100,13 @@ export function createHomeTF7({
       return;
     }
 
-    const scoped = activeGrade === 'all' ? sims : sims.filter((s) => String(s.grade) === activeGrade);
+    const scoped = activeGrade === 'all'
+      ? sims
+      : activeGrade === 'enrichment'
+        ? sims.filter((s) => Boolean(s.enrichment))
+        : activeGrade === 'support'
+          ? sims.filter((s) => Boolean(s.support))
+          : sims.filter((s) => String(s.grade) === activeGrade);
     const themeCounts = new Map();
     for (const s of scoped) {
       const t = s.theme || 'Genel';
@@ -1395,7 +2156,13 @@ export function createHomeTF7({
       if (activeGrade === 'plan') {
         if (!planSet.has(s.code)) return false;
       } else {
-        if (activeGrade !== 'all' && String(s.grade) !== activeGrade) return false;
+        if (activeGrade === 'enrichment') {
+          if (!s.enrichment) return false;
+        } else if (activeGrade === 'support') {
+          if (!s.support) return false;
+        } else if (activeGrade !== 'all' && String(s.grade) !== activeGrade) {
+          return false;
+        }
         if (activeTheme !== 'all' && (s.theme || 'Genel') !== activeTheme) return false;
       }
       return matcher(s);
@@ -1452,7 +2219,7 @@ export function createHomeTF7({
     let ordered = filtered;
     let featuredCode = null;
     let featuredLabel = '';
-    if (activeLayout === 'observatory' && isUnfiltered) {
+    if (activeDesign.archetype === 'cockpit' && isUnfiltered) {
       const last = getLastVisitedSim?.();
       const candidate = last || getDailySim() || filtered[0];
       const idx = candidate ? filtered.findIndex((s) => s.code === candidate.code) : -1;
@@ -1475,6 +2242,10 @@ export function createHomeTF7({
       const inPlan = planSet.has(sim.code);
       const isVisited = visitedSet.has(sim.code);
       const isFeatured = Boolean(featuredCode && sim.code === featuredCode);
+      const enrichText = enrichmentBadgeText(sim, { compact: true });
+      const enrichCls = sim.enrichmentOnly ? (sim.fenLisesi ? 'enrich-pill is-fl' : 'enrich-pill') : 'enrich-pill is-inline';
+      const supportText = supportBadgeText(sim, { compact: true });
+      const supportCls = sim.supportOnly ? 'support-pill' : 'support-pill is-inline';
 
       const card = document.createElement('article');
       card.className = `unit home-card${isFeatured ? ' is-featured' : ''}`;
@@ -1493,6 +2264,8 @@ export function createHomeTF7({
                 ? `<span class="unit-featured-badge">${PLAY_ICON_SVG}<span>${featuredLabel}</span></span>`
                 : `<span class="grade-dot" style="--dot: ${dotColor}" aria-hidden="true"></span>`}
               <span class="unit-code">${escapeHtml(codeLabel)}</span>
+              ${enrichText ? `<span class="${enrichCls}" title="${escapeHtml(sim.enrichmentRef || enrichmentBadgeText(sim))}">${escapeHtml(enrichText)}</span>` : ''}
+              ${supportText ? `<span class="${supportCls}" title="${escapeHtml(sim.supportRef || supportBadgeText(sim))}">${escapeHtml(supportText)}</span>` : ''}
               ${isVisited && !isFeatured ? '<span class="visited-pill">İncelendi</span>' : ''}
             </span>
             <button
@@ -1505,9 +2278,9 @@ export function createHomeTF7({
             >${BOOKMARK_ICON_SVG}</button>
           </div>
           <h3 class="unit-title">
-            <button type="button" class="unit-title-btn" data-launch-code="${escapeHtml(sim.code)}">${escapeHtml(sim.title)}</button>
+            <button type="button" class="unit-title-btn" data-launch-code="${escapeHtml(sim.code)}">${formatMathHTML(sim.title)}</button>
           </h3>
-          <p class="unit-desc">${escapeHtml(desc)}</p>
+          <p class="unit-desc">${formatMathHTML(desc)}</p>
         </div>
 
         <div class="unit-foot">
@@ -1546,13 +2319,32 @@ export function createHomeTF7({
 
   function handleGlobalKeydown(e) {
     if (!running || !homeEl || !document.body.contains(homeEl)) return;
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' && activeDropdownEl) {
+      e.preventDefault();
+      closeAllThemeDropdowns({ restoreFocus: true });
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = (document.activeElement?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) {
       return;
     }
-    const useBentoInput = activeLayout === 'bento' && typeof window !== 'undefined' && window.innerWidth > 720;
-    const searchInput = homeEl.querySelector(useBentoInput ? '#bentoHeroSearch' : '#homeSearch');
+    if (e.key === '[') {
+      e.preventDefault();
+      setDesign(stepHomeDesign(activeDesign.id, -1).id);
+      return;
+    }
+    if (e.key === ']') {
+      e.preventDefault();
+      setDesign(stepHomeDesign(activeDesign.id, 1).id);
+      return;
+    }
+    if (e.key !== '/') return;
+    const searchInput = homeEl.querySelector(
+      activeLayout === 'bento' && typeof window !== 'undefined' && window.innerWidth > 720
+        ? '#bentoHeroSearch'
+        : '#homeSearch'
+    );
     if (searchInput) {
       e.preventDefault();
       searchInput.focus();
@@ -1568,7 +2360,6 @@ export function createHomeTF7({
     ensureMounted();
     if (!homeEl) return;
 
-    syncLayoutButtons();
     syncNavState();
     syncGradeChips();
 
@@ -1587,14 +2378,35 @@ export function createHomeTF7({
     ensureMounted();
     if (running) return;
     running = true;
+    if (!isSignatureDesign() && !isClassicDesign()) {
+      ambientFX?.start();
+    }
     window.addEventListener('keydown', handleGlobalKeydown);
+    document.addEventListener('pointerdown', handleDocumentPointerDown);
   }
 
   function stop() {
     if (!running) return;
     running = false;
+    ambientFX?.stop();
     window.removeEventListener('keydown', handleGlobalKeydown);
+    document.removeEventListener('pointerdown', handleDocumentPointerDown);
+    closeAllThemeDropdowns({ restoreFocus: false });
+    if (layoutResizeRaf) {
+      window.cancelAnimationFrame(layoutResizeRaf);
+      layoutResizeRaf = 0;
+    }
   }
 
-  return { render, start, stop, syncTheme, setLayout };
+  return {
+    render,
+    start,
+    stop,
+    syncTheme,
+    setLayout,
+    setDesign,
+    getSurfaceDark: () => getResolvedSurface() === 'dark',
+    setSurfaceDark,
+    selectHeroChapter
+  };
 }

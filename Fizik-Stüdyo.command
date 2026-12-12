@@ -79,7 +79,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
 
     def send_head(self):
         path = (urlparse(self.path).path or '').lower()
-        self._no_cache = path.endswith('.html') or path in ('', '/')
+        self._no_cache = path in ('', '/') or path.endswith(('.html', '.js', '.mjs', '.css', '.json', '.webmanifest'))
         return super().send_head()
 
     def end_headers(self):

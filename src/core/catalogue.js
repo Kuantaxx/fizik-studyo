@@ -13,7 +13,12 @@ export function createCatalogueMatcher(query) {
     if (!searchTextBySimulation.has(sim)) {
       const formerCodes = [...REVISED_SIM_CODES].filter(([, code]) => code === sim.code).map(([former]) => former);
       const searchFields = [sim.code, curriculumLabel(sim), ...curriculumCodes(sim), ...formerCodes, sim.title, sim.theme,
-        `${sim.grade}. sınıf`, sim.outcome, sim.skill];
+        `${sim.grade}. sınıf`, sim.outcome, sim.skill,
+        sim.enrichment ? 'zenginleştirme derinleşme farklılaştırma' : '',
+        sim.fenLisesi ? 'fen lisesi yıldızlı' : '',
+        sim.enrichmentRef || '',
+        sim.support ? 'destekleme pekiştirme rehberli farklılaştırma temel' : '',
+        sim.supportRef || ''];
       searchTextBySimulation.set(sim, normalizeSearch(searchFields.join(' ')));
     }
     const searchText = searchTextBySimulation.get(sim);

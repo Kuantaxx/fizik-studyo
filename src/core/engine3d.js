@@ -163,6 +163,7 @@ export class LabViewport3D {
     this._activeDrag = null;
     this._hoverDrag = null;
     this.onHandleDrag = null;
+    this.onHandleRelease = null;
     this.onHandleHover = null;
     this.showFBD = false;
     this._frameOffsetWorld = { x: 0, y: 0 };
@@ -181,6 +182,8 @@ export class LabViewport3D {
     this._explodeEntries = new Map();
     this._xrayEdges = [];
     this._xraySaved = new Map();
+    this._autoContactAOs = [];
+    this._shadowScanRoot = null;
 
     if (this.THREE && container) {
       this._initSafe();
@@ -309,7 +312,7 @@ export class LabViewport3D {
     this.key.shadow.camera.bottom = -6.5;
     this.key.shadow.bias = -0.00035;
     if ('normalBias' in this.key.shadow) {
-      this.key.shadow.normalBias = 0.018;
+      this.key.shadow.normalBias = 0.022;
     }
     this.key.shadow.radius = 2.0;
 
@@ -822,12 +825,14 @@ export class LabViewport3D {
   }
 
   _getContactShadowTex() {
-    return this._makeCachedCanvasTex('contactAO', 128, 128, (ctx, w, h) => {
+    return this._makeCachedCanvasTex('contactAO', 256, 256, (ctx, w, h) => {
       const cx = w * 0.5, cy = h * 0.5;
-      const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, w * 0.48);
-      g.addColorStop(0.0, 'rgba(0, 0, 0, 0.55)');
-      g.addColorStop(0.45, 'rgba(0, 0, 0, 0.24)');
-      g.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, w * 0.49);
+      g.addColorStop(0.0, 'rgba(4, 10, 22, 0.58)');
+      g.addColorStop(0.24, 'rgba(4, 10, 22, 0.44)');
+      g.addColorStop(0.52, 'rgba(4, 10, 22, 0.21)');
+      g.addColorStop(0.78, 'rgba(4, 10, 22, 0.06)');
+      g.addColorStop(1.0, 'rgba(4, 10, 22, 0.0)');
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
@@ -1095,7 +1100,17 @@ export class LabViewport3D {
         break;
       case 'contactAO':
         usePhysical = false;
-        opts = { color: 0xffffff, map: this._getContactShadowTex(), transparent: true, opacity: 0.72, depthWrite: false, roughness: 1.0 };
+        opts = {
+          color: 0xffffff,
+          map: this._getContactShadowTex(),
+          transparent: true,
+          opacity: 0.72,
+          depthWrite: false,
+          roughness: 1.0,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        };
         break;
       case 'ruler':
         opts = { color: 0xffffff, map: this._getRulerTexture(), roughnessMap: brushedTex, metalness: 0.58, roughness: 0.32, envMapIntensity: 1.15 };
@@ -1318,9 +1333,11 @@ export class LabViewport3D {
 
         const foot = new THREE.Mesh(footGeo, brassMat);
         foot.position.set(cx, floorY + footH * 0.5, cz);
-        const footAO = new THREE.Mesh(this.track(new THREE.PlaneGeometry(0.32, 0.32)), this.pbr('contactAO'));
+        const footAO = new THREE.Mesh(this.track(new THREE.PlaneGeometry(0.36, 0.36)), this.pbr('contactAO'));
         footAO.rotation.x = -Math.PI / 2;
         footAO.position.set(cx, floorY + 0.005, cz);
+        footAO.renderOrder = 1;
+        footAO.userData.isContactAO = true;
         grp.add(foot, footAO);
       }
 
@@ -1432,6 +1449,8 @@ export class LabViewport3D {
     }
     this._disposables = [];
     this._machineScanRoot = null;
+    this._shadowScanRoot = null;
+    this._autoContactAOs = [];
     this._renderOrderScannedFor = null;
     this._lastExplodeTs = 0;
     this._ctx = null;
@@ -1523,15 +1542,20 @@ export class LabViewport3D {
       controlId: opts.controlId || null,
       label: opts.label || 'Değişken',
       axis: opts.axis || 'x',
+      planeZ: opts.planeZ,
       minWorld: opts.minWorld ?? -3,
       maxWorld: opts.maxWorld ?? 3,
       min: opts.min,
       max: opts.max,
       step: opts.step,
       unit: opts.unit || '',
+      enabled: typeof opts.enabled === 'function' ? opts.enabled : null,
       getValue: opts.getValue || null,
+      getHoverText: typeof opts.getHoverText === 'function' ? opts.getHoverText : null,
       onDrag: opts.onDrag || null,
-      baseScale: mesh.scale.x || 1
+      onRelease: typeof opts.onRelease === 'function' ? opts.onRelease : null,
+      baseScale: mesh.scale.x || 1,
+      _preHoverScale: null
     };
     mesh.userData.isDragHandle3D = true;
     mesh.userData.partLabel = `${entry.label} (3B Sürükle)`;
@@ -1658,19 +1682,21 @@ export class LabViewport3D {
 
     const pickHandle = () => {
       if (!this._dragHandles.length) return null;
-      const meshes = this._dragHandles.map((h) => h.mesh).filter((mesh) => {
-        if (!mesh) return false;
-        for (let object = mesh; object; object = object.parent) {
+      const activeEntries = this._dragHandles.filter((h) => {
+        if (!h?.mesh) return false;
+        if (h.enabled && !h.enabled()) return false;
+        for (let object = h.mesh; object; object = object.parent) {
           if (!object.visible) return false;
         }
         return true;
       });
-      if (!meshes.length) return null;
+      if (!activeEntries.length) return null;
+      const meshes = activeEntries.map((h) => h.mesh);
       const hits = ray.intersectObjects(meshes, true);
       if (!hits.length) return null;
       let obj = hits[0].object;
       while (obj) {
-        const found = this._dragHandles.find((h) => h.mesh === obj);
+        const found = activeEntries.find((h) => h.mesh === obj);
         if (found) return { entry: found, point: hits[0].point.clone() };
         obj = obj.parent;
       }
@@ -1689,6 +1715,13 @@ export class LabViewport3D {
       this.camera.getWorldDirection(camDir);
       if (entry.axis === 'xz') {
         dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), point);
+      } else if (entry.axis === 'xy') {
+        const anchorPt = point.clone();
+        if (Number.isFinite(entry.planeZ)) anchorPt.z = entry.planeZ;
+        const n = Math.abs(camDir.z) < 0.2
+          ? new THREE.Vector3(camDir.x || 1, 0, camDir.z).normalize()
+          : new THREE.Vector3(0, 0, 1);
+        dragPlane.setFromNormalAndCoplanarPoint(n, anchorPt);
       } else if (entry.axis === 'bench-x') {
         const n = Math.abs(camDir.z) < 0.25
           ? new THREE.Vector3(camDir.x || 1, 0, camDir.z).normalize()
@@ -1697,12 +1730,15 @@ export class LabViewport3D {
       } else {
         dragPlane.setFromNormalAndCoplanarPoint(camDir.clone().negate(), point);
       }
+      const planeStart = new THREE.Vector3();
+      const startPt = ray.ray.intersectPlane(dragPlane, planeStart) ? planeStart : point.clone();
+      const startObjPos = entry.mesh.position.clone();
       const startVal = typeof entry.getValue === 'function'
         ? entry.getValue()
         : (typeof this.getControlValue === 'function' && entry.controlId
           ? this.getControlValue(entry.controlId)
           : (entry.min ?? 0));
-      this._activeDrag = { entry, startPt: point, startVal };
+      this._activeDrag = { entry, startPt, startObjPos, startVal };
       domEl.style.cursor = 'grabbing';
       try { domEl.setPointerCapture(ev.pointerId); } catch (_) {}
     };
@@ -1725,7 +1761,7 @@ export class LabViewport3D {
 
           let nextVal;
           if (typeof e.onDrag === 'function') {
-            nextVal = e.onDrag(hitPt, this, proj, startVal, delta);
+            nextVal = e.onDrag(hitPt, this, proj, startVal, delta, this._activeDrag.startObjPos);
           } else if (typeof e.min === 'number' && typeof e.max === 'number') {
             const span = e.max - e.min;
             const raw = startVal + (proj / 1.8) * span;
@@ -1733,10 +1769,16 @@ export class LabViewport3D {
             const snapped = Math.round((raw - e.min) / stp) * stp + e.min;
             nextVal = Math.max(e.min, Math.min(e.max, Number(snapped.toFixed(6))));
           }
-          if (nextVal !== undefined && typeof this.onHandleDrag === 'function') {
+          if (e.controlId && nextVal !== undefined && typeof this.onHandleDrag === 'function') {
             this.onHandleDrag(e.controlId, nextVal, e.label);
             if (typeof this.onHandleHover === 'function') {
               this.onHandleHover(`${e.label}: ${nextVal}${e.unit ? ' ' + e.unit : ''}`, ev.clientX, ev.clientY);
+            }
+          } else if (!e.controlId && typeof this.onHandleDrag === 'function') {
+            this.onHandleDrag(null, nextVal, e.label);
+            if (typeof this.onHandleHover === 'function') {
+              const tip = e.getHoverText ? e.getHoverText() : (typeof nextVal === 'string' ? nextVal : e.label);
+              this.onHandleHover(tip, ev.clientX, ev.clientY);
             }
           }
           if (typeof this.onControlsChange === 'function') this.onControlsChange();
@@ -1749,18 +1791,29 @@ export class LabViewport3D {
       const prev = this._hoverDrag;
       const next = picked ? picked.entry : null;
       if (prev !== next) {
-        if (prev?.mesh) prev.mesh.scale.setScalar(prev.baseScale);
-        if (next?.mesh) next.mesh.scale.setScalar(next.baseScale * 1.18);
+        if (prev?.mesh) {
+          if (prev._preHoverScale) prev.mesh.scale.copy(prev._preHoverScale);
+          else prev.mesh.scale.setScalar(prev.baseScale);
+          prev._preHoverScale = null;
+        }
+        if (next?.mesh) {
+          next._preHoverScale = next.mesh.scale.clone();
+          next.mesh.scale.multiplyScalar(1.08);
+        }
         this._hoverDrag = next;
         domEl.style.cursor = next ? 'grab' : '';
       }
       if (typeof this.onHandleHover === 'function') {
         if (next) {
-          const curVal = typeof next.getValue === 'function'
-            ? next.getValue()
-            : (typeof this.getControlValue === 'function' && next.controlId ? this.getControlValue(next.controlId) : null);
-          const valStr = curVal !== null && Number.isFinite(curVal) ? `: ${curVal}${next.unit ? ' ' + next.unit : ''}` : '';
-          this.onHandleHover(`${next.label}${valStr} • Sürükle`, ev.clientX, ev.clientY);
+          if (!next.controlId && next.getHoverText) {
+            this.onHandleHover(`${next.getHoverText()} • Sürükle`, ev.clientX, ev.clientY);
+          } else {
+            const curVal = typeof next.getValue === 'function'
+              ? next.getValue()
+              : (typeof this.getControlValue === 'function' && next.controlId ? this.getControlValue(next.controlId) : null);
+            const valStr = curVal !== null && Number.isFinite(curVal) ? `: ${curVal}${next.unit ? ' ' + next.unit : ''}` : '';
+            this.onHandleHover(`${next.label}${valStr} • Sürükle`, ev.clientX, ev.clientY);
+          }
         } else if (prev) {
           this.onHandleHover(null, ev.clientX, ev.clientY);
         }
@@ -1769,19 +1822,31 @@ export class LabViewport3D {
     };
 
     const endDrag = (ev) => {
-      if (!this._activeDrag) return;
+      const active = this._activeDrag;
+      if (!active) return;
       this._activeDrag = null;
       if (this.controls) this.controls.enabled = true;
       domEl.style.cursor = this._hoverDrag ? 'grab' : '';
       if (ev && typeof this.onHandleHover === 'function' && !this._hoverDrag) {
         this.onHandleHover(null, ev.clientX, ev.clientY);
       }
+      if (typeof active.entry.onRelease === 'function') {
+        if (typeof this.onHandleRelease === 'function') {
+          this.onHandleRelease(() => active.entry.onRelease(this));
+        } else {
+          active.entry.onRelease(this);
+        }
+      }
       if (typeof this.onControlsChange === 'function') this.onControlsChange();
     };
     const onPointerLeave = (ev) => {
       if (this._activeDrag) return;
       if (this._hoverDrag) {
-        if (this._hoverDrag.mesh) this._hoverDrag.mesh.scale.setScalar(this._hoverDrag.baseScale);
+        if (this._hoverDrag.mesh) {
+          if (this._hoverDrag._preHoverScale) this._hoverDrag.mesh.scale.copy(this._hoverDrag._preHoverScale);
+          else this._hoverDrag.mesh.scale.setScalar(this._hoverDrag.baseScale);
+          this._hoverDrag._preHoverScale = null;
+        }
         this._hoverDrag = null;
       }
       domEl.style.cursor = '';
@@ -2112,10 +2177,11 @@ export class LabViewport3D {
   _isHelperOrOverlayObject(obj) {
     if (!obj) return true;
     if (obj.isSprite || obj.isLine || obj.isPoints || obj.isLight) return true;
-    if (obj.userData?.isDragHandle3D || obj.userData?.isXrayEdge) return true;
+    if (obj.userData?.isDragHandle3D || obj.userData?.isXrayEdge || obj.userData?.isContactAO) return true;
     const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     if (mat?.userData?.isArrowMat) return true;
-    if (obj.children?.length && obj.children.every((c) => c.material?.userData?.isArrowMat)) return true;
+    if (mat?.userData?.isContactAO || (this._sharedTextures?.contactAO && mat?.map === this._sharedTextures.contactAO)) return true;
+    if (obj.children?.length && obj.children.every((c) => c.material?.userData?.isArrowMat || c.userData?.isContactAO)) return true;
     return false;
   }
 
@@ -2126,10 +2192,10 @@ export class LabViewport3D {
     this.simRoot.updateMatrixWorld(true);
     this.simRoot.traverse((obj) => {
       if (!obj.isMesh || !obj.visible) return;
-      if (obj.userData?.isBench || obj.userData?.isXrayEdge || obj.userData?.isDragHandle3D) return;
+      if (obj.userData?.isBench || obj.userData?.isXrayEdge || obj.userData?.isDragHandle3D || obj.userData?.isContactAO) return;
       const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
-      if (mat?.userData?.isArrowMat) return;
-      if (mat?.map === this._sharedTextures?.contactAO) return;
+      if (mat?.userData?.isArrowMat || mat?.userData?.isContactAO) return;
+      if (this._sharedTextures?.contactAO && mat?.map === this._sharedTextures.contactAO) return;
       box.expandByObject(obj);
     });
     return box;
@@ -2356,9 +2422,235 @@ export class LabViewport3D {
    * Automatically upgrades every apparatus mesh in simRoot with Machine Skill
    * micro-roughness finish maps and hatched solid cutaway shader caps.
    */
+  _hasExcludedAncestor(obj) {
+    let p = obj;
+    while (p && p !== this.simRoot) {
+      if (p.userData?.isBench || p.userData?.isDragHandle3D || p.userData?.isXrayEdge || p.userData?.isArrow || p.userData?.isContactAO) {
+        return true;
+      }
+      p = p.parent;
+    }
+    return false;
+  }
+
+  _isContactAOMesh(obj, mat) {
+    if (obj.userData?.isContactAO || mat?.userData?.isContactAO) return true;
+    return Boolean(this._sharedTextures?.contactAO && mat?.map === this._sharedTextures.contactAO);
+  }
+
+  _applyAutoShadowsAndGrounding() {
+    const THREE = this.THREE;
+    if (!THREE || !this.simRoot) return;
+    if (this._shadowScanRoot === this.simRoot) return;
+    this._shadowScanRoot = this.simRoot;
+    this._autoContactAOs = [];
+
+    this.simRoot.updateMatrixWorld(true);
+    const bench = this._benchMeta;
+    const hasBench = Boolean(bench && Number.isFinite(bench.yTop));
+    let surfaceY = hasBench ? bench.yTop : 0;
+    const maxHalfX = hasBench ? Math.max(0.4, bench.width * 0.48) : 6.8;
+    const maxHalfZ = hasBench ? Math.max(0.4, bench.depth * 0.48) : 4.8;
+    let lowestSolidY = Infinity;
+
+    const existingAOs = [];
+    const resting = [];
+    const tmpBox = new THREE.Box3();
+    const tmpSize = new THREE.Vector3();
+
+    this.simRoot.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const primaryMat = mats[0];
+      if (this._isContactAOMesh(obj, primaryMat)) {
+        if (!obj.userData.isBench) {
+          obj.userData.isContactAO = true;
+          obj.castShadow = false;
+          obj.receiveShadow = false;
+          if (obj.renderOrder === 0) obj.renderOrder = 1;
+          tmpBox.setFromObject(obj);
+          if (!tmpBox.isEmpty()) {
+            existingAOs.push({ minX: tmpBox.min.x, maxX: tmpBox.max.x, minZ: tmpBox.min.z, maxZ: tmpBox.max.z });
+          }
+        }
+        return;
+      }
+      if (this._hasExcludedAncestor(obj) || obj.userData?.noAutoShadow || obj.userData?.isNoShadow) return;
+      if (!primaryMat || primaryMat.userData?.isArrowMat || primaryMat.isMeshBasicMaterial) return;
+      if (primaryMat.transparent || primaryMat.wireframe) return;
+      const em = primaryMat.emissive;
+      const emLuma = em ? (em.r + em.g + em.b) : 0;
+      if (emLuma > 0.25 && (primaryMat.emissiveIntensity ?? 1) >= 0.7) return;
+
+      const geo = obj.geometry;
+      if (!geo.boundingBox) geo.computeBoundingBox();
+      if (!geo.boundingBox || geo.boundingBox.isEmpty()) return;
+      tmpBox.copy(geo.boundingBox).applyMatrix4(obj.matrixWorld);
+      tmpBox.getSize(tmpSize);
+      const maxDim = Math.max(tmpSize.x, tmpSize.y, tmpSize.z);
+      if (!Number.isFinite(maxDim) || maxDim < 0.045) return;
+
+      const geoType = geo.type || '';
+      const isFlatDecal = /Plane|Ring|Circle/i.test(geoType) && tmpSize.y < 0.015;
+      if (!isFlatDecal) {
+        obj.castShadow = true;
+      }
+      obj.receiveShadow = true;
+
+      if (!obj.visible || isFlatDecal) return;
+      if (tmpSize.y < 0.028 || Math.max(tmpSize.x, tmpSize.z) < 0.10) return;
+      if (tmpBox.min.y < lowestSolidY) lowestSolidY = tmpBox.min.y;
+      if (tmpBox.max.x < -maxHalfX - 0.35 || tmpBox.min.x > maxHalfX + 0.35) return;
+      if (tmpBox.max.z < -maxHalfZ - 0.35 || tmpBox.min.z > maxHalfZ + 0.35) return;
+      resting.push({
+        obj,
+        minX: tmpBox.min.x,
+        maxX: tmpBox.max.x,
+        minZ: tmpBox.min.z,
+        maxZ: tmpBox.max.z,
+        minY: tmpBox.min.y,
+        members: [obj]
+      });
+    });
+
+    if (!resting.length) return;
+    if (!hasBench) {
+      if (!Number.isFinite(lowestSolidY) || lowestSolidY < -0.22 || lowestSolidY > 0.16) return;
+      surfaceY = Math.min(0, lowestSolidY);
+    }
+    const grounded = resting.filter((item) => item.minY >= surfaceY - 0.12 && item.minY <= surfaceY + 0.16);
+    if (!grounded.length) return;
+
+    const margin = 0.16;
+    const clusters = grounded.map((item) => ({ ...item, members: [item.obj] }));
+    let merged = true;
+    while (merged) {
+      merged = false;
+      for (let i = 0; i < clusters.length && !merged; i++) {
+        for (let j = i + 1; j < clusters.length; j++) {
+          const a = clusters[i];
+          const b = clusters[j];
+          const overlapX = a.minX - margin <= b.maxX && b.minX - margin <= a.maxX;
+          const overlapZ = a.minZ - margin <= b.maxZ && b.minZ - margin <= a.maxZ;
+          if (overlapX && overlapZ) {
+            a.minX = Math.min(a.minX, b.minX);
+            a.maxX = Math.max(a.maxX, b.maxX);
+            a.minZ = Math.min(a.minZ, b.minZ);
+            a.maxZ = Math.max(a.maxZ, b.maxZ);
+            a.minY = Math.min(a.minY, b.minY);
+            a.members.push(...b.members);
+            clusters.splice(j, 1);
+            merged = true;
+            break;
+          }
+        }
+      }
+    }
+
+    const isCoveredByManualAO = (c) => {
+      const cw = Math.max(1e-4, c.maxX - c.minX);
+      const cd = Math.max(1e-4, c.maxZ - c.minZ);
+      const cArea = cw * cd;
+      for (const ex of existingAOs) {
+        const ix = Math.max(0, Math.min(c.maxX, ex.maxX) - Math.max(c.minX, ex.minX));
+        const iz = Math.max(0, Math.min(c.maxZ, ex.maxZ) - Math.max(c.minZ, ex.minZ));
+        if ((ix * iz) / cArea >= 0.42) return true;
+      }
+      return false;
+    };
+
+    const candidates = clusters
+      .filter((c) => !isCoveredByManualAO(c))
+      .sort((a, b) => ((b.maxX - b.minX) * (b.maxZ - b.minZ)) - ((a.maxX - a.minX) * (a.maxZ - a.minZ)))
+      .slice(0, 8);
+
+    const worldPos = new THREE.Vector3();
+    for (const c of candidates) {
+      const spanX = c.maxX - c.minX;
+      const spanZ = c.maxZ - c.minZ;
+      const padMinX = Math.max(-maxHalfX, c.minX - Math.min(0.45, spanX * 0.17 + 0.09));
+      const padMaxX = Math.min(maxHalfX, c.maxX + Math.min(0.45, spanX * 0.17 + 0.09));
+      const padMinZ = Math.max(-maxHalfZ, c.minZ - Math.min(0.42, spanZ * 0.17 + 0.09));
+      const padMaxZ = Math.min(maxHalfZ, c.maxZ + Math.min(0.42, spanZ * 0.17 + 0.09));
+      const w = padMaxX - padMinX;
+      const d = padMaxZ - padMinZ;
+      if (w < 0.12 || d < 0.12) continue;
+
+      const cx = (padMinX + padMaxX) * 0.5;
+      const cz = (padMinZ + padMaxZ) * 0.5;
+      let tracker = null;
+      if (c.members.length === 1) {
+        tracker = c.members[0];
+      } else {
+        const firstParent = c.members[0].parent;
+        if (firstParent && firstParent !== this.simRoot && spanX < maxHalfX * 1.4 && c.members.every((m) => m.parent === firstParent)) {
+          tracker = firstParent;
+        }
+      }
+
+      const baseMat = this.pbr('contactAO');
+      const mat = tracker ? this.track(baseMat.clone()) : baseMat;
+      if (tracker) {
+        mat.opacity = 0.62;
+        mat.userData = { ...(mat.userData || {}), isContactAO: true };
+      }
+      const ao = new THREE.Mesh(this.track(new THREE.PlaneGeometry(w, d)), mat);
+      ao.rotation.x = -Math.PI / 2;
+      ao.position.set(cx, surfaceY + 0.0045, cz);
+      ao.castShadow = false;
+      ao.receiveShadow = false;
+      ao.renderOrder = 1;
+      ao.userData.isContactAO = true;
+      ao.userData.isAutoContactAO = true;
+      this.simRoot.add(ao);
+
+      if (tracker) {
+        tracker.getWorldPosition(worldPos);
+        this._autoContactAOs.push({
+          decal: ao,
+          tracker,
+          initX: worldPos.x,
+          initY: worldPos.y,
+          initZ: worldPos.z,
+          baseX: cx,
+          baseZ: cz,
+          boundX: maxHalfX,
+          boundZ: maxHalfZ,
+          baseOpacity: 0.62
+        });
+      }
+    }
+  }
+
+  _syncAutoContactAOs() {
+    if (!this._autoContactAOs || !this._autoContactAOs.length || !this.THREE) return;
+    if (!this._aoTmpVec) this._aoTmpVec = new this.THREE.Vector3();
+    const v = this._aoTmpVec;
+    for (const entry of this._autoContactAOs) {
+      if (!entry.tracker || !entry.decal) continue;
+      entry.decal.visible = entry.tracker.visible;
+      if (!entry.tracker.visible) continue;
+      entry.tracker.getWorldPosition(v);
+      const nx = entry.baseX + (v.x - entry.initX);
+      const nz = entry.baseZ + (v.z - entry.initZ);
+      const dy = Math.max(0, v.y - entry.initY);
+      const outX = Math.max(0, Math.abs(nx) - entry.boundX);
+      const outZ = Math.max(0, Math.abs(nz) - entry.boundZ);
+      const edgeFade = clamp(1 - Math.hypot(outX, outZ) / 0.35, 0, 1);
+      entry.decal.position.x = clamp(nx, -entry.boundX, entry.boundX);
+      entry.decal.position.z = clamp(nz, -entry.boundZ, entry.boundZ);
+      const fade = (1 / (1 + dy * 1.15)) * edgeFade;
+      const spread = 1 + Math.min(0.45, dy * 0.14);
+      entry.decal.scale.set(spread, spread, 1);
+      if (entry.decal.material) entry.decal.material.opacity = entry.baseOpacity * fade;
+    }
+  }
+
   _enhanceSimRootForMachine() {
     const THREE = this.THREE;
-    if (!THREE || !this.simRoot || !this._cutPlane || !this._cutUniform) return;
+    if (!THREE || !this.simRoot) return;
+    this._applyAutoShadowsAndGrounding();
+    if (!this._cutPlane || !this._cutUniform) return;
     if (this._machineScanRoot === this.simRoot) return;
     this._machineScanRoot = this.simRoot;
     const aniso = Math.min(8, this.renderer?.capabilities?.getMaxAnisotropy?.() || 4);
@@ -2366,7 +2658,7 @@ export class LabViewport3D {
     this.simRoot.traverse((obj) => {
       if (!obj.isMesh || obj.userData?._machineScanned) return;
       obj.userData._machineScanned = true;
-      if (obj.userData?.isBench || obj.userData?.isDragHandle3D || obj.userData?.isXrayEdge) return;
+      if (obj.userData?.isBench || obj.userData?.isDragHandle3D || obj.userData?.isXrayEdge || obj.userData?.isContactAO) return;
 
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       const geoType = obj.geometry?.type || '';
@@ -2374,7 +2666,7 @@ export class LabViewport3D {
 
       for (const mat of mats) {
         if (!mat || mat.userData?.isArrowMat || mat.transparent || mat.isMeshBasicMaterial) continue;
-        if (mat.map === this._sharedTextures?.contactAO) continue;
+        if (this._isContactAOMesh(obj, mat)) continue;
 
         // Upgrade raw sim materials that weren't built via vp.pbr() with procedural micro-roughness
         if (!mat.userData?._machineEnhanced && (mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial)) {
@@ -2452,6 +2744,7 @@ export class LabViewport3D {
     if (this.simRoot) {
       this._enhanceSimRootForMachine();
       this._updateInspectModes();
+      this._syncAutoContactAOs();
       // Render-order tagging only needs to run once per simulation root.
       if (this._renderOrderScannedFor !== this.simRoot) {
         this.simRoot.traverse((obj) => {

@@ -9,6 +9,7 @@
  */
 import { clamp } from './math.js';
 import { getStudioTheme } from './design_tokens.js';
+import { paintExhibit } from './exhibit_style.js';
 
 const UNICODE_SUB_MAP = {
   '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
@@ -741,6 +742,15 @@ export class LabCanvas2D {
       tctx.fillStyle = vig;
       tctx.fillRect(0, 0, this.width, this.height);
 
+      if (this.exhibitStyle && !this.exhibitHighContrast) {
+        const { left, right, top, bottom } = this.insets;
+        const x = Math.max(0, left - 8);
+        const y = Math.max(0, top - 12);
+        const w = this.width - x - right + 6;
+        const h = this.height - y - bottom + 6;
+        if (w > 70 && h > 64) paintExhibit(tctx, x, y, w, h, this.exhibitStyle, this.isDark, w < 420);
+      }
+
       if (this.showGrid) {
         this.drawGrid(1, tctx);
       }
@@ -752,7 +762,7 @@ export class LabCanvas2D {
       return;
     }
 
-    const cacheKey = `${this.width}|${this.height}|${this.dpr}|${this.theme}|${this.showGrid ? 1 : 0}|${this.scale.toFixed(3)}|${this.originX.toFixed(1)}|${this.originY.toFixed(1)}`;
+    const cacheKey = `${this.width}|${this.height}|${this.dpr}|${this.theme}|${this.exhibitStyle?.id ?? ""}|${this.exhibitHighContrast}|${Object.values(this.insets).join(",")}|${this.showGrid ? 1 : 0}|${this.scale.toFixed(3)}|${this.originX.toFixed(1)}|${this.originY.toFixed(1)}`;
     if (!this._bgCacheCanvas) {
       this._bgCacheCanvas = document.createElement('canvas');
       this._bgCacheCtx = this._bgCacheCanvas.getContext('2d');
@@ -825,27 +835,92 @@ export class LabCanvas2D {
     };
   }
 
+  /** Register a screen-space rectangle obstacle that deferred labels should avoid */
+  addObstacle(x, y, w, h) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) return;
+    if (w <= 0 || h <= 0) return;
+    if (!Array.isArray(this._obstacles)) this._obstacles = [];
+    this._obstacles.push({ x, y, w, h });
+  }
+
+  _ensureRawTextTracker() {
+    const ctx = this.ctx;
+    if (!ctx || ctx.__labRawTextTracked || typeof ctx.fillText !== 'function') return;
+    const origFillText = ctx.fillText.bind(ctx);
+    const self = this;
+    ctx.fillText = function trackedFillText(text, x, y, maxWidth) {
+      if (self._trackRawText && self._rawTextBoxes && self._rawTextBoxes.length < 220) {
+        const str = String(text ?? '').trim();
+        const alpha = typeof ctx.globalAlpha === 'number' ? ctx.globalAlpha : 1;
+        if (str.length > 0 && alpha >= 0.35 && Number.isFinite(x) && Number.isFinite(y)) {
+          const parsed = parseCanvasFont(ctx.font);
+          const m = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+          const dpr = self.dpr || 1;
+          const sx = m ? Math.hypot(m.a, m.b) / dpr : 1;
+          const sy = m ? Math.hypot(m.c, m.d) / dpr : 1;
+          const isRotated = m ? (Math.abs(m.b) > 0.05 * dpr || Math.abs(m.c) > 0.05 * dpr) : false;
+          const fontH = parsed.size * sy;
+          if (!isRotated && fontH >= 6 && fontH <= 42) {
+            const px = m ? (m.a * x + m.c * y + m.e) / dpr : x;
+            const py = m ? (m.b * x + m.d * y + m.f) / dpr : y;
+            let tw = (ctx.measureText(str)?.width ?? str.length * parsed.size * 0.56) * sx;
+            if (Number.isFinite(maxWidth) && maxWidth > 0) tw = Math.min(tw, maxWidth * sx);
+            if (tw >= 3 && tw < self.width * 0.9) {
+              const align = ctx.textAlign || 'left';
+              const x1 = align === 'center' ? px - tw * 0.5 : (align === 'right' || align === 'end' ? px - tw : px);
+              const base = ctx.textBaseline || 'alphabetic';
+              const y1 = base === 'middle' ? py - fontH * 0.5 : (base === 'top' || base === 'hanging' ? py : (base === 'bottom' || base === 'ideographic' ? py - fontH : py - fontH * 0.8));
+              const x2 = x1 + tw;
+              const y2 = y1 + fontH;
+              const arr = self._rawTextBoxes;
+              const prev = arr.length > 0 ? arr[arr.length - 1] : null;
+              if (prev && Math.abs((y1 + y2) * 0.5 - (prev.y + prev.h * 0.5)) <= Math.max(fontH, prev.h) * 0.6 && x1 <= prev.x + prev.w + 5 && x2 >= prev.x - 3) {
+                const nx1 = Math.min(prev.x, x1);
+                const ny1 = Math.min(prev.y, y1);
+                const nx2 = Math.max(prev.x + prev.w, x2);
+                const ny2 = Math.max(prev.y + prev.h, y2);
+                prev.x = nx1;
+                prev.y = ny1;
+                prev.w = nx2 - nx1;
+                prev.h = ny2 - ny1;
+              } else {
+                arr.push({ x: x1, y: y1, w: tw, h: fontH });
+              }
+            }
+          }
+        }
+      }
+      return maxWidth !== undefined ? origFillText(text, x, y, maxWidth) : origFillText(text, x, y);
+    };
+    ctx.__labRawTextTracked = true;
+  }
+
   beginFrame() {
     this._labels = [];
     this._arrowSegs = [];
     this._handles = [];
     this._drawnVectors = [];
     this._obstacles = [];
+    this._rawTextBoxes = [];
+    this._fbdObstacle = null;
     this._hasVirtualRays = false;
     this._inFrame = true;
+    this._trackRawText = false;
     this._viewAlignedThisFrame = false;
     this.rulerUnit = '';
+    this._ensureRawTextTracker();
     const ctx = this.ctx;
     ctx.save();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     this._drawBackdropAndGrid();
+    this._trackRawText = !this._skipBackdrop;
   }
 
   endFrame() {
     this._inFrame = false;
-    this._obstacles = [];
+    this._trackRawText = false;
     if (this._skipBackdrop) {
       this.ctx.restore();
       return;
@@ -856,9 +931,12 @@ export class LabCanvas2D {
     if (this.showRayDecomp && this._hasVirtualRays) {
       this._drawRayDecompBadge();
     }
-    this._renderHandles();
+    const activeHandle = this._renderHandles();
     if (this.showLabels && this._labels.length > 0) {
       this._resolveAndDrawLabels();
+    }
+    if (activeHandle) {
+      this._renderActiveHandleTooltip(activeHandle);
     }
     if (this.showProtractor) this._drawVirtualProtractor();
     if (this.showRuler) this._drawVirtualRuler();
@@ -873,7 +951,8 @@ export class LabCanvas2D {
     const cx = x + size * 0.5;
     const cy = y + size * 0.55;
     const ctx = this.ctx;
-    this._obstacles.push({ x, y, w: size, h: size });
+    this._fbdObstacle = { x, y, w: size, h: size };
+    this.addObstacle(x, y, size, size);
 
     ctx.save();
     ctx.fillStyle = this.isDark ? 'rgba(9, 13, 22, 0.88)' : 'rgba(255, 255, 255, 0.92)';
@@ -951,7 +1030,7 @@ export class LabCanvas2D {
     const bh = 28;
     let x = clamp(this.width - ins.right - bw - 10, 12, Math.max(12, this.width - bw - 12));
     let y = clamp(ins.top + 44, 12, Math.max(12, this.height - ins.bottom - bh - 10));
-    const fbdObs = this._obstacles[0];
+    const fbdObs = this._fbdObstacle;
     if (fbdObs) {
       const stackedY = fbdObs.y + fbdObs.h + 8;
       if (stackedY + bh <= this.height - ins.bottom - 8) {
@@ -960,7 +1039,7 @@ export class LabCanvas2D {
         x = Math.max(12, fbdObs.x - bw - 8);
       }
     }
-    this._obstacles.push({ x, y, w: bw, h: bh });
+    this.addObstacle(x, y, bw, bh);
 
     const ctx = this.ctx;
     ctx.save();
@@ -1301,9 +1380,35 @@ export class LabCanvas2D {
     ctx.stroke();
     ctx.restore();
 
-    // Cast underside lip shadow
-    ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.34)' : 'rgba(15, 23, 42, 0.12)';
-    ctx.fillRect(p1.x, p1.y + h - 2.5, w, 2.5);
+    // Subtle brushed-brass inlay accent filament & recessed datum anchor rivets
+    const gTrim = ctx.createLinearGradient(p1.x, 0, p2.x, 0);
+    gTrim.addColorStop(0, 'rgba(217, 169, 68, 0.08)');
+    gTrim.addColorStop(0.5, this.isDark ? 'rgba(217, 169, 68, 0.36)' : 'rgba(180, 128, 36, 0.34)');
+    gTrim.addColorStop(1, 'rgba(217, 169, 68, 0.08)');
+    ctx.fillStyle = gTrim;
+    ctx.fillRect(p1.x, p1.y + 5.8, w, 1.3);
+    if (w >= 140) {
+      const step = Math.max(96, Math.min(165, w / Math.max(2, Math.floor(w / 130))));
+      for (let rx = p1.x + step * 0.5; rx <= p2.x - 24; rx += step) {
+        ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.22)';
+        ctx.beginPath();
+        ctx.arc(rx, p1.y + h * 0.56 + 0.6, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = this.isDark ? 'rgba(217, 169, 68, 0.55)' : 'rgba(180, 128, 36, 0.52)';
+        ctx.beginPath();
+        ctx.arc(rx - 0.3, p1.y + h * 0.56, 1.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Cast underside lip shadow + soft studio drop fade
+    ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.38)' : 'rgba(15, 23, 42, 0.14)';
+    ctx.fillRect(p1.x, p1.y + h - 2.8, w, 2.8);
+    const dropG = ctx.createLinearGradient(0, p1.y + h, 0, p1.y + h + 7);
+    dropG.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0.34)' : 'rgba(15, 23, 42, 0.10)');
+    dropG.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = dropG;
+    ctx.fillRect(p1.x, p1.y + h, w, 7);
 
     // Top datum line
     ctx.strokeStyle = c.groundLine;
@@ -1537,6 +1642,14 @@ export class LabCanvas2D {
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
 
+      // Subtle wide optical scatter sheath
+      ctx.globalAlpha = decomp ? 0.14 : (this.isDark ? 0.11 : 0.08);
+      ctx.lineWidth = width + (decomp ? 10.5 : 8.2);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+
       ctx.globalAlpha = 0.96;
       ctx.lineWidth = width;
     }
@@ -1545,6 +1658,19 @@ export class LabCanvas2D {
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
+
+    if (!dashed && width >= 1.5) {
+      ctx.save();
+      ctx.strokeStyle = '#ffffff';
+      ctx.globalAlpha = this.isDark ? 0.56 : 0.38;
+      ctx.lineWidth = Math.max(0.75, width * 0.32);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Optical wavefront ticks along real rays when ray decomposition layer is active
     if (!dashed && decomp) {
@@ -1574,12 +1700,16 @@ export class LabCanvas2D {
       ctx.setLineDash([]);
       ctx.translate(mx, my);
       ctx.rotate(ang);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = this.isDark ? 'rgba(2, 6, 23, 0.42)' : 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 3.6;
+      ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(-6, -5);
       ctx.lineTo(3, 0);
       ctx.lineTo(-6, 5);
+      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.1;
       ctx.stroke();
     }
     ctx.restore();
@@ -1605,9 +1735,11 @@ export class LabCanvas2D {
 
     const radius = Math.min(10, Math.max(5, Math.min(pw, ph) * 0.14));
     const grad = ctx.createLinearGradient(0, -ph / 2, 0, ph / 2);
-    grad.addColorStop(0, this._shadeColor(fill, 14));
-    grad.addColorStop(0.45, fill);
-    grad.addColorStop(1, this._shadeColor(fill, -28));
+    grad.addColorStop(0, this._shadeColor(fill, 29));
+    grad.addColorStop(0.10, this._shadeColor(fill, 14));
+    grad.addColorStop(0.40, fill);
+    grad.addColorStop(0.76, this._shadeColor(fill, -16));
+    grad.addColorStop(1, this._shadeColor(fill, -39));
     ctx.fillStyle = grad;
 
     this._roundRect(ctx, -pw / 2, -ph / 2, pw, ph, radius);
@@ -1619,6 +1751,16 @@ export class LabCanvas2D {
     if (this._steelPat) {
       ctx.globalAlpha = 0.14;
       ctx.fillStyle = this._steelPat;
+      ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+    }
+    if (pw >= 22 && ph >= 16) {
+      const chamfer = ctx.createLinearGradient(-pw / 2, 0, pw / 2, 0);
+      chamfer.addColorStop(0, 'rgba(255,255,255,.27)');
+      chamfer.addColorStop(0.10, 'rgba(255,255,255,0)');
+      chamfer.addColorStop(0.88, 'rgba(0,0,0,0)');
+      chamfer.addColorStop(1, 'rgba(0,0,0,.28)');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = chamfer;
       ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
     }
     // Crisp top rounded specular chamfer bar (matches Figma KutleBlok)
@@ -1736,6 +1878,16 @@ export class LabCanvas2D {
       ctx.moveTo(x0 + rOuter + 2, y0 + 0.9);
       ctx.lineTo(x0 + w - rOuter - 2, y0 + 0.9);
       ctx.stroke();
+    }
+    if (this.exhibitStyle && !this.exhibitHighContrast && w >= 80 && h >= 60) {
+      const tone = this.isDark ? this.exhibitStyle.lightMetal : this.exhibitStyle.darkMetal;
+      const substrate = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+      substrate.addColorStop(0, 'transparent');
+      substrate.addColorStop(0.18, this._withAlpha(tone, this.isDark ? 0.25 : 0.20));
+      substrate.addColorStop(0.82, this._withAlpha(tone, this.isDark ? 0.25 : 0.20));
+      substrate.addColorStop(1, 'transparent');
+      ctx.fillStyle = substrate;
+      ctx.fillRect(x0 + w * 0.15, y0 + h - 5, w * 0.70, 1);
     }
     const inset = Math.min(12, w / 8, h / 8);
     const fastenerRadius = Math.min(3.1, inset / 2.8);
@@ -3588,13 +3740,35 @@ export class LabCanvas2D {
     ctx.arc(p.x, p.y, r + 3.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Dial face + crisp inner trim ring
-    ctx.fillStyle = this.isDark ? '#0f172a' : '#f8fafc';
+    // Upper metallic bezel specular rim arc & subtle lower rim bevel
+    ctx.strokeStyle = this.isDark ? 'rgba(226, 232, 240, 0.36)' : 'rgba(255, 255, 255, 0.58)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r + 2.6, -Math.PI * 0.86, -Math.PI * 0.14);
+    ctx.stroke();
+
+    // Recessed radial dial face + crisp inner trim ring
+    const faceGrad = ctx.createRadialGradient(p.x, p.y - r * 0.25, r * 0.08, p.x, p.y, r);
+    if (this.isDark) {
+      faceGrad.addColorStop(0, '#162235');
+      faceGrad.addColorStop(1, '#0b1322');
+    } else {
+      faceGrad.addColorStop(0, '#ffffff');
+      faceGrad.addColorStop(1, '#edf2f7');
+    }
+    ctx.fillStyle = faceGrad;
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = this.isDark ? '#334155' : '#cbd5e1';
     ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Subtle concentric instrument guide ring
+    ctx.strokeStyle = this.isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(71, 85, 105, 0.16)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r * 0.60, -Math.PI * 1.06, Math.PI * 0.06);
     ctx.stroke();
 
     // Wide crisp dial arc (-194° to +14°) leaving generous clean space in lower half for value & label
@@ -3637,15 +3811,20 @@ export class LabCanvas2D {
     ctx.stroke();
     ctx.restore();
 
-    // Graduated radial scale ticks (8 intervals matching Figma)
-    const nTicks = 8;
+    // Precision graduated radial scale ticks (16 intervals on standard dials)
+    const nTicks = r >= 24 ? 16 : 8;
     for (let i = 0; i <= nTicks; i++) {
       const a = aStart + ((aEnd - aStart) * i) / nTicks;
-      const major = i % 2 === 0;
-      const r1 = r * (major ? 0.62 : 0.70);
-      const r2 = r * 0.78;
-      ctx.strokeStyle = major ? (this.isDark ? '#e2e8f0' : '#1e293b') : (this.isDark ? '#64748b' : '#94a3b8');
-      ctx.lineWidth = major ? 1.8 : 1.1;
+      const major = nTicks === 16 ? i % 4 === 0 : i % 2 === 0;
+      const mid = nTicks === 16 && i % 2 === 0 && !major;
+      const r1 = r * (major ? 0.61 : mid ? 0.68 : 0.725);
+      const r2 = r * 0.785;
+      ctx.strokeStyle = major
+        ? (this.isDark ? '#e2e8f0' : '#1e293b')
+        : mid
+          ? (this.isDark ? '#94a3b8' : '#64748b')
+          : (this.isDark ? 'rgba(148,163,184,0.42)' : 'rgba(100,116,139,0.45)');
+      ctx.lineWidth = major ? 1.75 : mid ? 1.1 : 0.75;
       ctx.beginPath();
       ctx.moveTo(p.x + Math.cos(a) * r1, p.y + Math.sin(a) * r1);
       ctx.lineTo(p.x + Math.cos(a) * r2, p.y + Math.sin(a) * r2);
@@ -3676,6 +3855,21 @@ export class LabCanvas2D {
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 1.2;
     ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+    ctx.beginPath();
+    ctx.arc(p.x - capR * 0.32, p.y - capR * 0.32, Math.max(1, capR * 0.32), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Restrained upper curved watch-glass specular reflection
+    if (r >= 20) {
+      const glassG = ctx.createLinearGradient(p.x, p.y - r, p.x, p.y - r * 0.08);
+      glassG.addColorStop(0, this.isDark ? 'rgba(255, 255, 255, 0.13)' : 'rgba(255, 255, 255, 0.42)');
+      glassG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = glassG;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y - r * 0.46, r * 0.66, r * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Crisp JetBrains Mono numeric readout & Outfit gauge title in lower dial
     ctx.fillStyle = this.isDark ? '#f8fafc' : '#0f172a';
@@ -3842,9 +4036,13 @@ export class LabCanvas2D {
     const thick = Math.max(steel ? 4 : 14, (opts.thickness || 0.36) * this.scale);
     const ctx = this.ctx;
     ctx.save();
-    // Soft underside ambient shadow
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-    ctx.fillRect(pL.x + 2, pL.y + thick, pR.x - pL.x - 4, 5);
+    const benchW = pR.x - pL.x;
+    // Soft underside ambient drop shadow + beveled shadow plinth
+    const shGrad = ctx.createLinearGradient(0, pL.y + thick, 0, pL.y + thick + 9);
+    shGrad.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0.46)' : 'rgba(15, 23, 42, 0.18)');
+    shGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = shGrad;
+    ctx.fillRect(pL.x + 2, pL.y + thick, Math.max(0, benchW - 4), 9);
 
     if (steel) {
       const finish = ctx.createLinearGradient(0, pL.y, 0, pL.y + thick);
@@ -3899,15 +4097,77 @@ export class LabCanvas2D {
     ctx.lineTo(pR.x, pL.y + 0.75);
     ctx.stroke();
 
-    // Subtle ruler ticks if optical rail
+    // Recessed front T-slot groove & brushed-brass trim filament matching 3D studio bench
+    if (thick >= 10 && benchW >= 48) {
+      ctx.fillStyle = this.isDark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.12)';
+      ctx.fillRect(pL.x + 4, pL.y + thick * 0.54, benchW - 8, 1.5);
+      const brassTrim = ctx.createLinearGradient(pL.x, 0, pR.x, 0);
+      brassTrim.addColorStop(0, steel ? 'rgba(148, 163, 184, 0.18)' : 'rgba(217, 169, 68, 0.18)');
+      brassTrim.addColorStop(0.5, steel
+        ? (this.isDark ? 'rgba(203, 213, 225, 0.42)' : 'rgba(71, 85, 105, 0.34)')
+        : (this.isDark ? 'rgba(245, 198, 92, 0.46)' : 'rgba(161, 108, 22, 0.42)'));
+      brassTrim.addColorStop(1, steel ? 'rgba(148, 163, 184, 0.18)' : 'rgba(217, 169, 68, 0.18)');
+      ctx.fillStyle = brassTrim;
+      ctx.fillRect(pL.x + 4, pL.y + thick * 0.54 + 1.5, benchW - 8, 1.6);
+
+      // Anodized end-cap bezels & recessed corner brass hex pins
+      if (benchW >= 110) {
+        const capW = Math.min(8, benchW * 0.025);
+        ctx.fillStyle = this.isDark ? 'rgba(15, 23, 42, 0.46)' : 'rgba(30, 41, 59, 0.18)';
+        ctx.fillRect(pL.x, pL.y, capW, thick);
+        ctx.fillRect(pR.x - capW, pL.y, capW, thick);
+        for (const bx of [pL.x + capW + 8, pR.x - capW - 8]) {
+          ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.24)';
+          ctx.beginPath();
+          ctx.arc(bx, pL.y + thick * 0.58 + 0.5, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = steel ? '#cbd5e1' : '#d6a346';
+          ctx.beginPath();
+          ctx.arc(bx - 0.25, pL.y + thick * 0.58, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Crisp underside bezel outline
+      ctx.strokeStyle = this.isDark ? 'rgba(2, 6, 23, 0.62)' : 'rgba(71, 52, 28, 0.34)';
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(pL.x + 0.5, pL.y + 0.5, Math.max(0, benchW - 1), Math.max(0, thick - 1));
+    }
+
+    if (this.exhibitStyle && !this.exhibitHighContrast && benchW > 70 && thick >= 7) {
+      const tone = this.isDark ? this.exhibitStyle.lightMetal : this.exhibitStyle.darkMetal;
+      const inset = Math.min(10, benchW * 0.05);
+      ctx.fillStyle = this._withAlpha(tone, this.isDark ? 0.62 : 0.57);
+      ctx.fillRect(pL.x + inset, pL.y + thick - 2, benchW - 2 * inset, 1);
+    }
+
+    // Precision graduated vernier ticks on optical rails, or subtle index markers on workbenches
     if (opts.ticks) {
-      ctx.strokeStyle = this.isDark ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.28)';
+      const majorCol = this.isDark ? 'rgba(226, 232, 240, 0.38)' : 'rgba(15, 23, 42, 0.38)';
+      const minorCol = this.isDark ? 'rgba(226, 232, 240, 0.18)' : 'rgba(15, 23, 42, 0.19)';
       ctx.lineWidth = 1;
-      for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x++) {
+      const span = Math.floor(xMax) - Math.ceil(xMin);
+      const stepU = span > 26 ? 2 : 0.5;
+      for (let x = Math.ceil(xMin); x <= xMax; x += stepU) {
         const pt = this.toScreen(x, yWorld);
+        if (pt.x < pL.x + 4 || pt.x > pR.x - 4) continue;
+        const isMajor = Math.abs(x - Math.round(x)) < 1e-4;
+        const isFive = isMajor && Math.abs(Math.round(x) % 5) === 0;
+        const tH = Math.min(thick - 3, isFive ? 9.5 : isMajor ? 7 : 4);
+        ctx.strokeStyle = isMajor ? majorCol : minorCol;
         ctx.beginPath();
-        ctx.moveTo(Math.round(pt.x) + 0.5, pt.y + 2);
-        ctx.lineTo(Math.round(pt.x) + 0.5, pt.y + 9);
+        ctx.moveTo(Math.round(pt.x) + 0.5, pL.y + 1.8);
+        ctx.lineTo(Math.round(pt.x) + 0.5, pL.y + 1.8 + tH);
+        ctx.stroke();
+      }
+    } else if (thick >= 10 && benchW >= 140) {
+      const mStep = Math.max(44, Math.min(92, benchW / Math.max(4, Math.floor(benchW / 68))));
+      ctx.strokeStyle = this.isDark ? 'rgba(226, 232, 240, 0.18)' : 'rgba(15, 23, 42, 0.18)';
+      ctx.lineWidth = 1;
+      for (let mx = pL.x + 28; mx <= pR.x - 28; mx += mStep) {
+        ctx.beginPath();
+        ctx.moveTo(Math.round(mx) + 0.5, pL.y + 2);
+        ctx.lineTo(Math.round(mx) + 0.5, pL.y + Math.min(6.5, thick * 0.42));
         ctx.stroke();
       }
     }
@@ -4801,27 +5061,450 @@ export class LabCanvas2D {
     ctx.beginPath();
     ctx.roundRect(x0, y0, w, h, rad);
     ctx.clip();
-    if (this.isDark) {
-      const sheen = ctx.createRadialGradient(x0 + w * 0.5, y0, 4, x0 + w * 0.5, y0, Math.max(w, h) * 0.62);
-      sheen.addColorStop(0, this._withAlpha(accent, 0.075));
-      sheen.addColorStop(1, this._withAlpha(accent, 0));
-      ctx.fillStyle = sheen;
-      ctx.fillRect(x0, y0, w, h);
-    }
+    const sheen = ctx.createRadialGradient(x0 + w * 0.5, y0, 4, x0 + w * 0.5, y0, Math.max(w, h) * 0.62);
+    sheen.addColorStop(0, this._withAlpha(accent, this.isDark ? 0.095 : 0.065));
+    sheen.addColorStop(1, this._withAlpha(accent, 0));
+    ctx.fillStyle = sheen;
+    ctx.fillRect(x0, y0, w, h);
+    const footShade = ctx.createLinearGradient(0, y0 + h * 0.84, 0, y0 + h);
+    footShade.addColorStop(0, 'rgba(15, 23, 42, 0)');
+    footShade.addColorStop(1, this.isDark ? 'rgba(2, 6, 23, 0.28)' : 'rgba(15, 31, 35, 0.045)');
+    ctx.fillStyle = footShade;
+    ctx.fillRect(x0, y0 + h * 0.84, w, h * 0.16);
     if (opts.accentBar) {
-      ctx.fillStyle = this._withAlpha(accent, this.isDark ? 0.62 : 0.72);
-      ctx.fillRect(x0, y0, w, 2.2);
+      ctx.fillStyle = this._withAlpha(accent, this.isDark ? 0.72 : 0.78);
+      ctx.fillRect(x0, y0, w, 2.5);
     }
     ctx.restore();
 
-    // Crisp 1px hairline border matching application card system
-    ctx.strokeStyle = this.isDark ? 'rgba(226, 232, 240, 0.14)' : '#c6d5d2';
-    ctx.lineWidth = 1;
+    // Crisp outer hairline border + recessed inner chamfer highlight
+    ctx.strokeStyle = this.isDark ? 'rgba(226, 232, 240, 0.16)' : '#b9cbc7';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.roundRect(x0, y0, w, h, rad);
     ctx.stroke();
+    if (w >= 48 && h >= 36) {
+      ctx.strokeStyle = this.isDark ? 'rgba(255, 255, 255, 0.055)' : 'rgba(255, 255, 255, 0.82)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x0 + 1.5, y0 + 1.5, w - 3, h - 3, Math.max(1, rad - 1.5));
+      ctx.stroke();
+    }
+    if (w >= 140 && h >= 90) {
+      const ins = Math.max(8, Math.min(11, rad * 0.85));
+      ctx.fillStyle = this.isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(71, 85, 105, 0.28)';
+      for (const [rx, ry] of [[x0 + ins, y0 + ins], [x0 + w - ins, y0 + ins], [x0 + ins, y0 + h - ins], [x0 + w - ins, y0 + h - ins]]) {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 1.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
     return { x: x0, y: y0, w, h };
+  }
+
+  /**
+   * Cohesive recessed laboratory studio bay backdrop harmonized across dark & light themes.
+   * Zero text labels are rendered so it stays collision-free across every viewport size.
+   * Modes: "mechanics" | "optics" | "wave" | "fluid" | "heat" | "em" | "modern"
+   */
+  drawStudioBay(opts = {}) {
+    const { ctx } = this;
+    if (!ctx) return null;
+    const ins = this.insets || { top: 102, right: 344, bottom: 78, left: 20 };
+    const margin = opts.margin ?? 8;
+    const x0 = Number.isFinite(opts.left) ? this.toScreen(opts.left, 0).x : Math.max(6, ins.left - 4);
+    const y0 = Number.isFinite(opts.top) ? this.toScreen(0, opts.top).y : Math.max(6, ins.top - 10);
+    const x1 = Number.isFinite(opts.right) ? this.toScreen(opts.right, 0).x : Math.min(this.width - 6, this.width - ins.right + 4);
+    const y1 = Number.isFinite(opts.bottom) ? this.toScreen(0, opts.bottom).y : Math.min(this.height - 6, this.height - ins.bottom + 8);
+    const bx = Math.min(x0, x1) + (Number.isFinite(opts.left) ? 0 : margin * 0.25);
+    const by = Math.min(y0, y1) + (Number.isFinite(opts.top) ? 0 : margin * 0.25);
+    const bw = Math.abs(x1 - x0) - (Number.isFinite(opts.left) ? 0 : margin * 0.5);
+    const bh = Math.abs(y1 - y0) - (Number.isFinite(opts.top) ? 0 : margin * 0.5);
+    if (bw < 60 || bh < 50) return null;
+
+    const modeAliases = {
+      waves: "wave",
+      fluids: "fluid",
+      thermo: "heat",
+      electricity: "em",
+      magnetism: "em"
+    };
+    const rawMode = opts.mode || "mechanics";
+    const mode = modeAliases[rawMode] || rawMode;
+    const defaultAccents = {
+      mechanics: "#f59e0b",
+      optics: "#06b6d4",
+      wave: "#38bdf8",
+      fluid: "#0ea5e9",
+      heat: "#f97316",
+      em: "#10b981",
+      modern: "#a78bfa"
+    };
+    const finish = this.exhibitStyle && !this.exhibitHighContrast ? this.exhibitStyle : null;
+    const accent = opts.accent || (this.isDark ? finish?.lightMetal : finish?.darkMetal) || defaultAccents[mode] || "#38bdf8";
+    const rad = Math.max(8, Math.min(14, bw * 0.02, bh * 0.025));
+    const dark = this.isDark;
+
+    ctx.save();
+    // Soft outer contact shadow
+    ctx.fillStyle = dark ? "rgba(2, 6, 23, 0.34)" : "rgba(15, 31, 35, 0.055)";
+    this._roundRect(ctx, bx + 1, by + 3, bw, bh, rad);
+    ctx.fill();
+
+    // Recessed architectural bay surface
+    const bg = ctx.createLinearGradient(bx, by, bx, by + bh);
+    if (dark) {
+      bg.addColorStop(0, mode === "modern" || mode === "optics" ? "#0b1322" : "#0e1828");
+      bg.addColorStop(0.55, mode === "modern" || mode === "optics" ? "#08101c" : "#0b1422");
+      bg.addColorStop(1, "#070e18");
+    } else {
+      bg.addColorStop(0, "#ffffff");
+      bg.addColorStop(0.58, "#f7faf9");
+      bg.addColorStop(1, "#edf3f1");
+    }
+    ctx.fillStyle = bg;
+    this._roundRect(ctx, bx, by, bw, bh, rad);
+    ctx.fill();
+
+    // Interior clipped atmosphere, lighting & domain-authentic lab motif
+    ctx.save();
+    this._roundRect(ctx, bx, by, bw, bh, rad);
+    ctx.clip();
+
+    if (this.exhibitStyle && !this.exhibitHighContrast) {
+      paintExhibit(ctx, bx, by, bw, bh, this.exhibitStyle, dark, bw < 420);
+    }
+
+    // Dual studio key & fill lighting dome (overhead accent spot + subtle upper-left cool fill)
+    const spot = ctx.createRadialGradient(
+      bx + bw * 0.5, by + bh * (mode === "modern" ? 0.42 : 0.04), 8,
+      bx + bw * 0.5, by + bh * (mode === "modern" ? 0.42 : 0.04), Math.max(bw, bh) * 0.68
+    );
+    spot.addColorStop(0, this._withAlpha(accent, dark ? 0.13 : 0.085));
+    spot.addColorStop(0.50, this._withAlpha(accent, dark ? 0.042 : 0.024));
+    spot.addColorStop(1, this._withAlpha(accent, 0));
+    ctx.fillStyle = spot;
+    ctx.fillRect(bx, by, bw, bh);
+
+    const fillLight = ctx.createRadialGradient(
+      bx + bw * 0.16, by + bh * 0.12, 4,
+      bx + bw * 0.16, by + bh * 0.12, Math.max(bw, bh) * 0.46
+    );
+    fillLight.addColorStop(0, dark ? "rgba(226, 232, 240, 0.048)" : "rgba(255, 255, 255, 0.56)");
+    fillLight.addColorStop(1, "rgba(226, 232, 240, 0)");
+    ctx.fillStyle = fillLight;
+    ctx.fillRect(bx, by, bw, bh);
+
+    // Subtle recessed top lighting rail with 3 diffused studio LED emitters
+    const railW = Math.min(bw * 0.54, 420);
+    const railX = bx + (bw - railW) * 0.5;
+    const railGrad = ctx.createLinearGradient(railX, by + 2, railX, by + 8);
+    railGrad.addColorStop(0, dark ? "rgba(51, 65, 85, 0.72)" : "rgba(148, 163, 184, 0.34)");
+    railGrad.addColorStop(1, dark ? "rgba(15, 23, 42, 0.25)" : "rgba(203, 213, 225, 0.10)");
+    ctx.fillStyle = railGrad;
+    this._roundRect(ctx, railX, by + 2.5, railW, 5, 2.5);
+    ctx.fill();
+    for (const frac of [0.18, 0.5, 0.82]) {
+      const lx = railX + railW * frac;
+      const cone = ctx.createRadialGradient(lx, by + 6, 1, lx, by + 28, Math.min(bw, bh) * 0.24);
+      cone.addColorStop(0, this._withAlpha(accent, dark ? 0.14 : 0.075));
+      cone.addColorStop(1, this._withAlpha(accent, 0));
+      ctx.fillStyle = cone;
+      ctx.fillRect(lx - bw * 0.18, by + 4, bw * 0.36, bh * 0.32);
+      ctx.fillStyle = dark ? "rgba(241, 245, 249, 0.72)" : this._withAlpha(accent, 0.55);
+      this._roundRect(ctx, lx - 10, by + 4, 20, 2.2, 1.1);
+      ctx.fill();
+    }
+
+    // Subtle architectural side vignette panels
+    const sideVig = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    sideVig.addColorStop(0, dark ? "rgba(2, 6, 23, 0.26)" : "rgba(15, 31, 35, 0.035)");
+    sideVig.addColorStop(0.10, "rgba(2, 6, 23, 0)");
+    sideVig.addColorStop(0.90, "rgba(2, 6, 23, 0)");
+    sideVig.addColorStop(1, dark ? "rgba(2, 6, 23, 0.26)" : "rgba(15, 31, 35, 0.035)");
+    ctx.fillStyle = sideVig;
+    ctx.fillRect(bx, by, bw, bh);
+
+    // Subtle secondary lower depth wash (warm/cool split for heat mode)
+    if (mode === "heat") {
+      const hWash = ctx.createLinearGradient(bx, by, bx + bw, by);
+      hWash.addColorStop(0, dark ? "rgba(249, 115, 22, 0.095)" : "rgba(249, 115, 22, 0.06)");
+      hWash.addColorStop(0.5, "rgba(148, 163, 184, 0)");
+      hWash.addColorStop(1, dark ? "rgba(56, 189, 248, 0.095)" : "rgba(14, 165, 233, 0.06)");
+      ctx.fillStyle = hWash;
+      ctx.fillRect(bx, by, bw, bh);
+    } else {
+      const botWash = ctx.createLinearGradient(0, by + bh * 0.72, 0, by + bh);
+      botWash.addColorStop(0, "rgba(15, 23, 42, 0)");
+      botWash.addColorStop(1, dark ? "rgba(2, 6, 23, 0.36)" : "rgba(15, 31, 35, 0.055)");
+      ctx.fillStyle = botWash;
+      ctx.fillRect(bx, by + bh * 0.72, bw, bh * 0.28);
+    }
+
+    const lineSoft = dark ? "rgba(148, 163, 184, 0.085)" : "rgba(51, 65, 85, 0.075)";
+    const lineMid = dark ? "rgba(148, 163, 184, 0.17)" : "rgba(51, 65, 85, 0.15)";
+    const dotCol = dark ? "rgba(148, 163, 184, 0.19)" : "rgba(71, 85, 105, 0.18)";
+
+    if (mode === "wave") {
+      // Restrained oscilloscope graticule grid, center axis notches & faint harmonic envelope
+      const cols = 10, rows = 6;
+      ctx.strokeStyle = lineSoft;
+      ctx.lineWidth = 1;
+      for (let i = 1; i < cols; i++) {
+        const gx = Math.round(bx + (bw * i) / cols) + 0.5;
+        ctx.beginPath(); ctx.moveTo(gx, by + 12); ctx.lineTo(gx, by + bh - 12); ctx.stroke();
+      }
+      for (let j = 1; j < rows; j++) {
+        const gy = Math.round(by + (bh * j) / rows) + 0.5;
+        ctx.beginPath(); ctx.moveTo(bx + 12, gy); ctx.lineTo(bx + bw - 12, gy); ctx.stroke();
+      }
+      const cy = Math.round(by + bh * 0.5) + 0.5;
+      const cx = Math.round(bx + bw * 0.5) + 0.5;
+      ctx.strokeStyle = lineMid;
+      for (let i = 1; i < 40; i++) {
+        const tx = bx + (bw * i) / 40;
+        const th = i % 4 === 0 ? 4.5 : 2.2;
+        ctx.beginPath(); ctx.moveTo(tx, cy - th); ctx.lineTo(tx, cy + th); ctx.stroke();
+      }
+      for (let j = 1; j < 24; j++) {
+        const ty = by + (bh * j) / 24;
+        const tw = j % 4 === 0 ? 4.5 : 2.2;
+        ctx.beginPath(); ctx.moveTo(cx - tw, ty); ctx.lineTo(cx + tw, ty); ctx.stroke();
+      }
+      ctx.save();
+      ctx.strokeStyle = this._withAlpha(accent, dark ? 0.08 : 0.065);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let s = 0; s <= 48; s++) {
+        const u = s / 48;
+        const wxS = bx + 18 + (bw - 36) * u;
+        const wyS = cy - Math.sin(u * Math.PI * 4) * bh * 0.085;
+        if (s === 0) ctx.moveTo(wxS, wyS);
+        else ctx.lineTo(wxS, wyS);
+      }
+      ctx.stroke();
+      ctx.restore();
+    } else if (mode === "modern") {
+      // Subtle concentric detector range rings, polar crosshair spokes & degree ticks
+      const cx = bx + bw * 0.5;
+      const cy = by + bh * 0.5;
+      const maxR = Math.min(bw, bh) * 0.44;
+      ctx.strokeStyle = lineSoft;
+      ctx.lineWidth = 1;
+      for (let k = 1; k <= 4; k++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, (maxR * k) / 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (let a = 0; a < 12; a++) {
+        const ang = (a * Math.PI) / 6;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * (maxR * 0.25), cy + Math.sin(ang) * (maxR * 0.25));
+        ctx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = this._withAlpha(accent, dark ? 0.20 : 0.16);
+      for (let a = 0; a < 36; a++) {
+        const ang = (a * Math.PI) / 18;
+        const rIn = maxR - (a % 3 === 0 ? 7 : 3.5);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+        ctx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+        ctx.stroke();
+      }
+    } else if (mode === "optics" || mode === "em") {
+      // Precision M6 optical breadboard / Faraday shield mounting-hole matrix (restrained alpha)
+      const step = Math.max(46, Math.round(Math.min(bw, bh) / 8.5));
+      ctx.fillStyle = dotCol;
+      for (let gx = bx + step * 0.7; gx < bx + bw - 18; gx += step) {
+        for (let gy = by + step * 0.65; gy < by + bh - 18; gy += step) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (mode === "em") {
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = this._withAlpha(accent, dark ? 0.17 : 0.15);
+        ctx.lineWidth = 1;
+        this._roundRect(ctx, bx + 10, by + 10, bw - 20, bh - 20, Math.max(4, rad - 4));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Minimal chassis ground symbol in bottom-right inner recess
+        const gndX = bx + bw - 24;
+        const gndY = by + bh - 22;
+        ctx.strokeStyle = this._withAlpha(accent, dark ? 0.34 : 0.30);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(gndX, gndY - 6); ctx.lineTo(gndX, gndY);
+        ctx.moveTo(gndX - 6, gndY); ctx.lineTo(gndX + 6, gndY);
+        ctx.moveTo(gndX - 4, gndY + 3); ctx.lineTo(gndX + 4, gndY + 3);
+        ctx.moveTo(gndX - 2, gndY + 6); ctx.lineTo(gndX + 2, gndY + 6);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        // Subtle optical axis end alignment chevrons & hairline optical datum
+        const ay = Math.round(by + bh * 0.5) + 0.5;
+        ctx.save();
+        ctx.setLineDash([8, 8]);
+        ctx.strokeStyle = this._withAlpha(accent, dark ? 0.10 : 0.08);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(bx + 16, ay);
+        ctx.lineTo(bx + bw - 16, ay);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = this._withAlpha(accent, dark ? 0.36 : 0.32);
+        ctx.lineWidth = 1.25;
+        for (const [sx, dir] of [[bx + 6, 1], [bx + bw - 6, -1]]) {
+          ctx.beginPath();
+          ctx.moveTo(sx, ay - 5);
+          ctx.lineTo(sx + dir * 6, ay);
+          ctx.lineTo(sx, ay + 5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    } else {
+      // Architectural backdrop paneling & datum registration crosses (mechanics / fluid / heat)
+      const cols = 6, rows = 4;
+      ctx.strokeStyle = dark ? "rgba(148, 163, 184, 0.042)" : "rgba(51, 65, 85, 0.038)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < cols; i++) {
+        const gx = Math.round(bx + (bw * i) / cols) + 0.5;
+        ctx.beginPath(); ctx.moveTo(gx, by + 16); ctx.lineTo(gx, by + bh - 16); ctx.stroke();
+      }
+      for (let j = 1; j < rows; j++) {
+        const gy = Math.round(by + (bh * j) / rows) + 0.5;
+        ctx.beginPath(); ctx.moveTo(bx + 16, gy); ctx.lineTo(bx + bw - 16, gy); ctx.stroke();
+      }
+      ctx.strokeStyle = lineMid;
+      ctx.lineWidth = 1;
+      for (let i = 1; i < cols; i++) {
+        const gx = bx + (bw * i) / cols;
+        for (let j = 1; j < rows; j++) {
+          const gy = by + (bh * j) / rows;
+          ctx.beginPath();
+          ctx.moveTo(gx - 4.5, gy); ctx.lineTo(gx + 4.5, gy);
+          ctx.moveTo(gx, gy - 4.5); ctx.lineTo(gx, gy + 4.5);
+          ctx.stroke();
+        }
+      }
+      if (mode === "fluid") {
+        // Delicate hydrostatic upper shimmer band
+        const shimmer = ctx.createLinearGradient(bx, by + 10, bx + bw, by + 44);
+        shimmer.addColorStop(0, "rgba(56, 189, 248, 0)");
+        shimmer.addColorStop(0.5, dark ? "rgba(56, 189, 248, 0.065)" : "rgba(14, 165, 233, 0.05)");
+        shimmer.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = shimmer;
+        ctx.fillRect(bx + 10, by + 10, bw - 20, 34);
+      } else if (mode === "heat") {
+        // Subtle warm/cool edge indicator strips along left & right recessed jambs
+        ctx.fillStyle = dark ? "rgba(249, 115, 22, 0.34)" : "rgba(234, 88, 12, 0.26)";
+        ctx.fillRect(bx + 1.5, by + bh * 0.22, 2.2, bh * 0.56);
+        ctx.fillStyle = dark ? "rgba(56, 189, 248, 0.34)" : "rgba(2, 132, 199, 0.26)";
+        ctx.fillRect(bx + bw - 3.7, by + bh * 0.22, 2.2, bh * 0.56);
+      } else {
+        // Delicate horizontal datum rail line along lower studio backdrop
+        const hy = Math.round(by + bh * 0.78) + 0.5;
+        ctx.strokeStyle = this._withAlpha(accent, dark ? 0.14 : 0.11);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(bx + 18, hy);
+        ctx.lineTo(bx + bw - 18, hy);
+        ctx.stroke();
+      }
+    }
+
+    // Calibrated fine inner bezel datum graduations (left vertical + bottom horizontal + top subtle bar)
+    const tickStepX = Math.max(18, bw / 40);
+    let ti = 0;
+    for (let tx = bx + 20; tx <= bx + bw - 20; tx += tickStepX, ti++) {
+      const maj = ti % 5 === 0;
+      ctx.strokeStyle = maj ? lineMid : lineSoft;
+      ctx.lineWidth = maj ? 1.05 : 0.75;
+      const len = maj ? 7 : 3.8;
+      ctx.beginPath();
+      ctx.moveTo(Math.round(tx) + 0.5, by + bh - 2);
+      ctx.lineTo(Math.round(tx) + 0.5, by + bh - 2 - len);
+      ctx.stroke();
+    }
+    const tickStepY = Math.max(16, bh / 26);
+    let tj = 0;
+    for (let ty = by + 20; ty <= by + bh - 20; ty += tickStepY, tj++) {
+      const maj = tj % 5 === 0;
+      ctx.strokeStyle = maj ? lineMid : lineSoft;
+      ctx.lineWidth = maj ? 1.05 : 0.75;
+      const len = maj ? 7 : 3.8;
+      ctx.beginPath();
+      ctx.moveTo(bx + 2, Math.round(ty) + 0.5);
+      ctx.lineTo(bx + 2 + len, Math.round(ty) + 0.5);
+      ctx.stroke();
+      if (mode === "fluid" || mode === "heat") {
+        ctx.beginPath();
+        ctx.moveTo(bx + bw - 2, Math.round(ty) + 0.5);
+        ctx.lineTo(bx + bw - 2 - len, Math.round(ty) + 0.5);
+        ctx.stroke();
+      }
+    }
+
+    // Delicate tapered top accent trim filament (matching TelemetriKarti & 3D bench curb)
+    const topBar = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    topBar.addColorStop(0, this._withAlpha(accent, 0.08));
+    topBar.addColorStop(0.5, this._withAlpha(accent, dark ? 0.68 : 0.62));
+    topBar.addColorStop(1, this._withAlpha(accent, 0.08));
+    ctx.fillStyle = topBar;
+    ctx.fillRect(bx, by, bw, 2.4);
+
+    // Subtle bottom brushed-brass edge inlay
+    const botBar = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    botBar.addColorStop(0, "rgba(217, 169, 68, 0.04)");
+    botBar.addColorStop(0.5, dark ? "rgba(217, 169, 68, 0.30)" : "rgba(180, 128, 36, 0.24)");
+    botBar.addColorStop(1, "rgba(217, 169, 68, 0.04)");
+    ctx.fillStyle = botBar;
+    ctx.fillRect(bx, by + bh - 2.2, bw, 2.2);
+    ctx.restore();
+
+    // Outer hairline architectural bezel + recessed inner bevel stroke
+    ctx.strokeStyle = dark ? "rgba(226, 232, 240, 0.16)" : "#b7cac5";
+    ctx.lineWidth = 1.15;
+    this._roundRect(ctx, bx, by, bw, bh, rad);
+    ctx.stroke();
+    ctx.strokeStyle = dark ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 1;
+    this._roundRect(ctx, bx + 1.5, by + 1.5, bw - 3, bh - 3, Math.max(4, rad - 1.5));
+    ctx.stroke();
+
+    // Delicate corner L-brackets & recessed brass registration pins
+    const brk = 13;
+    ctx.strokeStyle = this._withAlpha(accent, dark ? 0.42 : 0.38);
+    ctx.lineWidth = 1.5;
+    const corners = [
+      [bx + 5, by + 5, 1, 1],
+      [bx + bw - 5, by + 5, -1, 1],
+      [bx + 5, by + bh - 5, 1, -1],
+      [bx + bw - 5, by + bh - 5, -1, -1]
+    ];
+    for (const [cx, cy, dx, dy] of corners) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + dy * brk);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + dx * brk, cy);
+      ctx.stroke();
+      ctx.fillStyle = dark ? "rgba(0, 0, 0, 0.45)" : "rgba(15, 23, 42, 0.22)";
+      ctx.beginPath();
+      ctx.arc(cx + dx * 6.5, cy + dy * 6.5 + 0.5, 2.0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = dark ? "#d6a346" : "#b47f24";
+      ctx.beginPath();
+      ctx.arc(cx + dx * 6.5 - 0.25, cy + dy * 6.5, 1.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    return { x: bx, y: by, w: bw, h: bh };
   }
 
   /** Rich 3D radial-shaded particle sphere with optional aura glow, Fresnel rim, specular dot and centered symbol */
@@ -4984,9 +5667,20 @@ export class LabCanvas2D {
     ctx.roundRect(pFoot.x - rodW * 0.64, pTop.y - 4, rodW * 1.28, 5, 2.5);
     ctx.fill();
 
-    // Slim muted-brass collar where rod threads into base
-    ctx.fillStyle = '#a16207';
-    ctx.fillRect(pFoot.x - rodW * 0.80, pFoot.y - footH - 3.5, rodW * 1.60, 3.6);
+    // Crisp stainless vertical glint highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.fillRect(pFoot.x - rodW * 0.22, pTop.y + 1, Math.max(1, rodW * 0.16), Math.max(0, pFoot.y - pTop.y - footH * 0.65));
+
+    // Stepped machined-brass locking nut collar where rod threads into base
+    const nutGrad = ctx.createLinearGradient(pFoot.x - rodW * 0.92, 0, pFoot.x + rodW * 0.92, 0);
+    nutGrad.addColorStop(0, '#78350f');
+    nutGrad.addColorStop(0.38, '#fbbf24');
+    nutGrad.addColorStop(0.72, '#b45309');
+    nutGrad.addColorStop(1, '#451a03');
+    ctx.fillStyle = nutGrad;
+    ctx.fillRect(pFoot.x - rodW * 0.92, pFoot.y - footH - 4.4, rodW * 1.84, 4.4);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.fillRect(pFoot.x - rodW * 0.86, pFoot.y - footH - 4.0, rodW * 1.72, 1.1);
 
     // Beveled cast-iron base plate
     const fx = pFoot.x - footW * 0.5 + footShift;
@@ -4999,8 +5693,21 @@ export class LabCanvas2D {
     ctx.beginPath();
     ctx.roundRect(fx, fy, footW, footH, [4, 4, 2, 2]);
     ctx.fill();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.fillRect(fx + 4, fy + 1.4, Math.max(4, footW - 8), 1.8);
+    ctx.strokeStyle = this.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 23, 42, 0.45)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    if (footW >= 42) {
+      for (const bx of [fx + 7, fx + footW - 7]) {
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.arc(bx, fy + footH * 0.56, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.fillRect(bx - 3.2, pFoot.y - 1.2, 6.4, 2.2);
+      }
+    }
 
     // Optional clamp arms: [{ y, toX, jaw: true }] or shorthand opts.clampY / opts.armToX
     const clamps = Array.isArray(opts.clamps)
@@ -5114,80 +5821,210 @@ export class LabCanvas2D {
     });
   }
 
+  _drawHandleChevrons(ctx, x, y, span, arm, vertical) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (vertical) ctx.rotate(Math.PI * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(-span + arm, -arm);
+    ctx.lineTo(-span, 0);
+    ctx.lineTo(-span + arm, arm);
+    ctx.moveTo(span - arm, -arm);
+    ctx.lineTo(span, 0);
+    ctx.lineTo(span - arm, arm);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   _renderHandles() {
+    if (this.hideHandles || this.width < 420 || this.height < 260 || this._handles.length === 0) {
+      return null;
+    }
     const ctx = this.ctx;
+    const ins = this.insets || { top: 0, right: 0, bottom: 0, left: 0 };
+    const isSmartboard = Boolean(globalThis.document?.body?.classList?.contains('smartboard-mode'));
+    const minX = ins.left + 9;
+    const maxX = Math.max(minX + 8, this.width - ins.right - 9);
+    const minY = ins.top + 9;
+    const maxY = Math.max(minY + 8, this.height - ins.bottom - 9);
+
+    // Gently separate coincident visual discs without altering physics anchors
+    const placed = [];
+    const minSep = isSmartboard ? 21 : 16;
     for (const h of this._handles) {
-      const active = this._activeHandle === h.id || this._hoverHandle === h.id;
-      ctx.save();
-      // Subtle outer pulsing touch halo
-      ctx.beginPath();
-      ctx.arc(h.x, h.y, active ? h.radius + 7 : h.radius + 3, 0, Math.PI * 2);
-      ctx.fillStyle = h.color;
-      ctx.globalAlpha = active ? 0.24 : 0.11;
-      ctx.fill();
-
-      // Tactile dashed/solid grab ring
-      ctx.globalAlpha = active ? 0.95 : 0.62;
-      ctx.strokeStyle = h.color;
-      ctx.lineWidth = active ? 2.4 : 1.5;
-      if (h.mode === 'scrub' && !active) ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.arc(h.x, h.y, active ? h.radius + 2 : h.radius, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      if (h.mode === 'pos') {
-        ctx.globalAlpha = active ? 0.95 : 0.78;
-        ctx.fillStyle = h.color;
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, active ? 4.2 : 3.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
+      let dx = h.x;
+      let dy = h.y;
+      const inBounds = h.x >= minX - 24 && h.x <= maxX + 24 && h.y >= minY - 24 && h.y <= maxY + 24;
+      if (inBounds) {
+        dx = clamp(dx, minX, maxX);
+        dy = clamp(dy, minY, maxY);
       }
-
-      if (h.hint && (active || h.mode === 'scrub')) {
-        const fontSize = active ? 11.5 : 10;
-        const alignLeft = h.x < 110;
-        const alignRight = h.x > this.width - 110;
-        const hintW = measureRichText(ctx, h.hint, fontSize, '700').width;
-        const padX = 5;
-        const pillW = Math.min(this.width - 16, hintW + padX * 2);
-        const pillH = fontSize + 5;
-        const txRaw = alignLeft ? Math.max(8 + padX, h.x - h.radius) : (alignRight ? Math.min(this.width - 8 - padX, h.x + h.radius) : h.x);
-        const cxPill = alignLeft ? txRaw - padX + pillW * 0.5 : (alignRight ? txRaw + padX - pillW * 0.5 : txRaw);
-        const cxClamped = clamp(cxPill, 8 + pillW * 0.5, Math.max(8 + pillW * 0.5, this.width - 8 - pillW * 0.5));
-        const ty = clamp(h.y - h.radius - 11, (this.insets?.top ?? 0) + pillH * 0.5 + 3, Math.max(24, this.height - (this.insets?.bottom ?? 0) - pillH * 0.5 - 3));
-        const bgCol = this.colors.pillBg;
-        const bgLum = this._getColorLuminance(bgCol);
-        const readability = (ink) => {
-          const l = this._getColorLuminance(ink);
-          return (Math.max(l, bgLum) + 0.05) / (Math.min(l, bgLum) + 0.05);
-        };
-        const baseCol = h.color || this.colors.pillText;
-        let textColor = baseCol;
-        const direction = this.isDark ? 1 : -1;
-        const minTarget = this.isDark ? 6.6 : 5.8;
-        for (let step = 1; step <= 12 && readability(textColor) < minTarget; step++) {
-          textColor = this._shadeColor(baseCol, direction * step * 7);
+      for (let step = 0; step < 8; step++) {
+        const crowd = placed.find((pt) => Math.hypot(dx - pt.x, dy - pt.y) < minSep);
+        if (!crowd) break;
+        const ang = (step * Math.PI) / 4;
+        dx = h.x + Math.cos(ang) * (minSep + 2);
+        dy = h.y + Math.sin(ang) * (minSep + 2);
+        if (inBounds) {
+          dx = clamp(dx, minX, maxX);
+          dy = clamp(dy, minY, maxY);
         }
-        if (readability(textColor) < minTarget) textColor = this.colors.pillText;
-        ctx.globalAlpha = active ? 0.98 : 0.92;
-        ctx.fillStyle = bgCol;
-        this._roundRect(ctx, cxClamped - pillW * 0.5, ty - pillH * 0.5, pillW, pillH, Math.min(6, pillH * 0.45));
+      }
+      h._drawX = dx;
+      h._drawY = dy;
+      placed.push({ x: dx, y: dy });
+    }
+
+    let activeHandle = null;
+    const backingIdle = this.isDark ? 'rgba(11, 18, 32, 0.80)' : 'rgba(255, 255, 255, 0.90)';
+    const shadowIdle = this.isDark ? 'rgba(0, 0, 0, 0.36)' : 'rgba(15, 23, 42, 0.16)';
+
+    for (const h of this._handles) {
+      const dx = h._drawX;
+      const dy = h._drawY;
+      const active = this._activeHandle === h.id || this._hoverHandle === h.id;
+      const accent = h.color || (h.mode === 'scrub' ? PALETTE.amber : PALETTE.emerald);
+      const isScrub = h.mode === 'scrub';
+      const visR = active
+        ? (isSmartboard ? 14 : 11)
+        : (isScrub ? (isSmartboard ? 8.5 : 6.2) : (isSmartboard ? 7.5 : 5.2));
+      h._visR = visR;
+
+      ctx.save();
+      if (active) {
+        // Focused luminous ring only during hover or direct drag
+        ctx.beginPath();
+        ctx.arc(dx, dy, visR + 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.20;
         ctx.fill();
-        ctx.strokeStyle = h.color || this.colors.pillBorder;
-        ctx.lineWidth = 1.1;
+
+        ctx.beginPath();
+        ctx.arc(dx, dy, visR, 0, Math.PI * 2);
+        ctx.fillStyle = this.colors.pillBg;
+        ctx.globalAlpha = 0.95;
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.0;
+        ctx.globalAlpha = 0.98;
         ctx.stroke();
-        ctx.fillStyle = textColor;
-        const fit = hintW > pillW - padX * 2 ? (pillW - padX * 2) / Math.max(1, hintW) : 1;
-        ctx.translate(cxClamped, ty);
-        if (fit < 1) ctx.scale(fit, 1);
-        drawRichText(ctx, h.hint, 0, 0, fontSize, '700', 'center');
+
+        if (isScrub) {
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 1.65;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          this._drawHandleChevrons(ctx, dx, dy, visR * 0.50, 2.7, h.axis === 'y');
+        } else {
+          ctx.beginPath();
+          ctx.arc(dx, dy, isSmartboard ? 4.4 : 3.4, 0, Math.PI * 2);
+          ctx.fillStyle = accent;
+          ctx.fill();
+          ctx.strokeStyle = this.isDark ? '#0b1220' : '#ffffff';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+        activeHandle = h;
+      } else {
+        // Precision micro-node in idle state: clear cue without hiding apparatus
+        ctx.beginPath();
+        ctx.arc(dx, dy + 0.9, visR + 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = shadowIdle;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(dx, dy, visR, 0, Math.PI * 2);
+        ctx.fillStyle = backingIdle;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(dx, dy, visR, 0, Math.PI * 2);
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.84;
+        ctx.lineWidth = isScrub ? 1.35 : 1.55;
+        ctx.stroke();
+
+        if (isScrub) {
+          ctx.strokeStyle = accent;
+          ctx.globalAlpha = 0.92;
+          ctx.lineWidth = 1.25;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          this._drawHandleChevrons(ctx, dx, dy, visR * 0.48, 1.8, h.axis === 'y');
+        } else {
+          ctx.beginPath();
+          ctx.arc(dx, dy, isSmartboard ? 2.9 : 2.1, 0, Math.PI * 2);
+          ctx.fillStyle = accent;
+          ctx.globalAlpha = 0.92;
+          ctx.fill();
+        }
       }
       ctx.restore();
+
+      const pad = active ? 5 : 3;
+      this.addObstacle(dx - visR - pad, dy - visR - pad, (visR + pad) * 2, (visR + pad) * 2);
     }
+    return activeHandle;
+  }
+
+  _renderActiveHandleTooltip(h) {
+    if (!h || !h.hint) return;
+    const ctx = this.ctx;
+    const ins = this.insets || { top: 0, right: 0, bottom: 0, left: 0 };
+    const dx = Number.isFinite(h._drawX) ? h._drawX : h.x;
+    const dy = Number.isFinite(h._drawY) ? h._drawY : h.y;
+    const visR = Number.isFinite(h._visR) ? h._visR : 11;
+    const minX = ins.left + 8;
+    const maxX = Math.max(minX + 40, this.width - ins.right - 8);
+    const minY = ins.top + 6;
+    const maxY = Math.max(minY + 24, this.height - ins.bottom - 6);
+    const availW = maxX - minX;
+    const fontSize = 11;
+    const padX = 8;
+    const hintW = measureRichText(ctx, h.hint, fontSize, '700').width;
+    const pillW = Math.min(availW, hintW + padX * 2);
+    const pillH = fontSize + 8;
+    const cxClamped = clamp(dx, minX + pillW * 0.5, Math.max(minX + pillW * 0.5, maxX - pillW * 0.5));
+    const aboveY = dy - visR - pillH * 0.5 - 8;
+    const belowY = dy + visR + pillH * 0.5 + 8;
+    const preferredY = aboveY >= minY + pillH * 0.5 ? aboveY : belowY;
+    const ty = clamp(preferredY, minY + pillH * 0.5, Math.max(minY + pillH * 0.5, maxY - pillH * 0.5));
+    const bgCol = this.colors.pillBg;
+    const bgLum = this._getColorLuminance(bgCol);
+    const readability = (ink) => {
+      const l = this._getColorLuminance(ink);
+      return (Math.max(l, bgLum) + 0.05) / (Math.min(l, bgLum) + 0.05);
+    };
+    const baseCol = h.color || this.colors.pillText;
+    let textColor = baseCol;
+    const direction = this.isDark ? 1 : -1;
+    const minTarget = this.isDark ? 6.6 : 5.8;
+    for (let step = 1; step <= 12 && readability(textColor) < minTarget; step++) {
+      textColor = this._shadeColor(baseCol, direction * step * 7);
+    }
+    if (readability(textColor) < minTarget) textColor = this.colors.pillText;
+
+    ctx.save();
+    const rx = cxClamped - pillW * 0.5;
+    const ry = ty - pillH * 0.5;
+    const rad = Math.min(7, pillH * 0.45);
+    ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.36)' : 'rgba(15, 23, 42, 0.14)';
+    this._roundRect(ctx, rx, ry + 1.8, pillW, pillH, rad);
+    ctx.fill();
+
+    ctx.globalAlpha = 0.98;
+    ctx.fillStyle = bgCol;
+    this._roundRect(ctx, rx, ry, pillW, pillH, rad);
+    ctx.fill();
+    ctx.strokeStyle = h.color || this.colors.pillBorder;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+    ctx.fillStyle = textColor;
+    const fit = hintW > pillW - padX * 2 ? (pillW - padX * 2) / Math.max(1, hintW) : 1;
+    ctx.translate(cxClamped, ty);
+    if (fit < 1) ctx.scale(fit, 1);
+    drawRichText(ctx, h.hint, 0, 0, fontSize, '700', 'center');
+    ctx.restore();
   }
 
   /**
@@ -5230,24 +6067,70 @@ export class LabCanvas2D {
       box.y = clamp(box.y, minY + box.h / 2, Math.max(minY + box.h / 2, maxY - box.h / 2));
     };
 
-    const repelObstacles = (box) => {
-      for (const obs of (this._obstacles || [])) {
+    const hardObs = this._obstacles || [];
+    const softTexts = this._rawTextBoxes || [];
+    const overlapArea = (cx, cy, w, h, rx, ry, rw, rh, margin = 0) => {
+      const ox = (w + rw) * 0.5 + margin - Math.abs(cx - (rx + rw * 0.5));
+      const oy = (h + rh) * 0.5 + margin - Math.abs(cy - (ry + rh * 0.5));
+      return (ox > 0 && oy > 0) ? ox * oy : 0;
+    };
+    const scoreCandidate = (cx, cy, box, placedBoxes) => {
+      let cost = Math.hypot(cx - box.anchorX, cy - box.anchorY) * 0.45;
+      for (const obs of hardObs) {
+        const area = overlapArea(cx, cy, box.w, box.h, obs.x, obs.y, obs.w, obs.h, 4);
+        if (area > 0) cost += 2600 + area * 6;
+      }
+      for (const rt of softTexts) {
+        const area = overlapArea(cx, cy, box.w, box.h, rt.x, rt.y, rt.w, rt.h, 3);
+        if (area > 0) cost += 1400 + area * 4;
+      }
+      for (const pb of placedBoxes) {
+        const area = overlapArea(cx, cy, box.w, box.h, pb.x - pb.w * 0.5, pb.y - pb.h * 0.5, pb.w, pb.h, 5);
+        if (area > 0) cost += 3200 + area * 8;
+      }
+      for (const seg of this._arrowSegs) {
+        const vx = seg.x2 - seg.x1;
+        const vy = seg.y2 - seg.y1;
+        const lenSq = vx * vx + vy * vy;
+        if (lenSq < 1) continue;
+        const t = clamp(((cx - seg.x1) * vx + (cy - seg.y1) * vy) / lenSq, 0, 1);
+        const dist = Math.hypot(cx - (seg.x1 + t * vx), cy - (seg.y1 + t * vy));
+        const minClear = Math.min(box.w, box.h) * 0.5 + 8;
+        if (dist < minClear) cost += (minClear - dist) * 18;
+      }
+      return cost;
+    };
+    const repelRectList = (box, list, margin, factor = 1) => {
+      let nudged = false;
+      for (const obs of list) {
         const ocx = obs.x + obs.w * 0.5;
         const ocy = obs.y + obs.h * 0.5;
-        const overlapX = (box.w + obs.w) * 0.5 + 6 - Math.abs(box.x - ocx);
-        const overlapY = (box.h + obs.h) * 0.5 + 6 - Math.abs(box.y - ocy);
+        const overlapX = (box.w + obs.w) * 0.5 + margin - Math.abs(box.x - ocx);
+        const overlapY = (box.h + obs.h) * 0.5 + margin - Math.abs(box.y - ocy);
         if (overlapX > 0 && overlapY > 0) {
+          nudged = true;
           if (overlapY <= overlapX) {
-            box.y += (box.y <= ocy ? -1 : 1) * overlapY;
+            const dirY = box.y <= ocy ? -1 : 1;
+            const nextY = box.y + dirY * overlapY * factor;
+            if (nextY < minY + box.h / 2) box.y = ocy + (box.h + obs.h) * 0.5 + margin;
+            else if (nextY > maxY - box.h / 2) box.y = ocy - (box.h + obs.h) * 0.5 - margin;
+            else box.y = nextY;
           } else {
-            box.x += (box.x <= ocx ? -1 : 1) * overlapX;
+            const dirX = box.x <= ocx ? -1 : 1;
+            const nextX = box.x + dirX * overlapX * factor;
+            if (nextX < minX + box.w / 2) box.x = ocx + (box.w + obs.w) * 0.5 + margin;
+            else if (nextX > maxX - box.w / 2) box.x = ocx - (box.w + obs.w) * 0.5 - margin;
+            else box.x = nextX;
           }
           keepInStage(box);
         }
       }
+      return nudged;
     };
+    const repelObstacles = (box) => repelRectList(box, hardObs, 5, 1);
 
-    // 1. Repel from arrow segments (accounting for label half-width & half-height) and HUD obstacles
+    // 1. Repel from arrow segments and pick cleanest local slot around anchor when crowded
+    const placedBoxes = [];
     for (const box of boxes) {
       for (const seg of this._arrowSegs) {
         const vx = seg.x2 - seg.x1;
@@ -5274,14 +6157,45 @@ export class LabCanvas2D {
         }
       }
       keepInStage(box);
+      const baseCost = scoreCandidate(box.x, box.y, box, placedBoxes);
+      if (baseCost >= 900) {
+        const sy = box.h + 10;
+        const sx = Math.min(84, box.w * 0.65 + 16);
+        const offsets = [
+          [0, 0],
+          [0, -sy], [0, sy], [sx, 0], [-sx, 0],
+          [sx * 0.8, -sy * 0.85], [-sx * 0.8, -sy * 0.85],
+          [sx * 0.8, sy * 0.85], [-sx * 0.8, sy * 0.85],
+          [0, -sy * 1.85], [0, sy * 1.85], [sx * 1.65, 0], [-sx * 1.65, 0],
+          [0, -sy * 2.7], [0, sy * 2.7]
+        ];
+        let bestX = box.x;
+        let bestY = box.y;
+        let bestCost = baseCost;
+        for (const [ox, oy] of offsets) {
+          const candX = clamp(box.x + ox, minX + box.w / 2, maxX - box.w / 2);
+          const candY = clamp(box.y + oy, minY + box.h / 2, Math.max(minY + box.h / 2, maxY - box.h / 2));
+          const sc = scoreCandidate(candX, candY, box, placedBoxes);
+          if (sc < bestCost) {
+            bestCost = sc;
+            bestX = candX;
+            bestY = candY;
+          }
+        }
+        box.x = bestX;
+        box.y = bestY;
+      }
       repelObstacles(box);
+      placedBoxes.push(box);
     }
 
-    // 2. Iterative AABB label-vs-label & obstacle collision resolution (up to 10 passes)
+    // 2. Iterative AABB label-vs-label, handle/HUD obstacle & direct canvas text separation (up to 24 passes)
     const pad = 5;
-    for (let iter = 0; iter < 10; iter++) {
+    for (let iter = 0; iter < 24; iter++) {
       let moved = false;
       for (let i = 0; i < boxes.length; i++) {
+        if (repelObstacles(boxes[i])) moved = true;
+        if (iter < 12 && softTexts.length > 0 && repelRectList(boxes[i], softTexts, 3, 0.72)) moved = true;
         for (let j = i + 1; j < boxes.length; j++) {
           const a = boxes[i];
           const b = boxes[j];
@@ -5291,12 +6205,12 @@ export class LabCanvas2D {
             moved = true;
             if (overlapY <= overlapX) {
               const sy = a.y <= b.y ? -1 : 1;
-              a.y += sy * overlapY * 0.52;
-              b.y -= sy * overlapY * 0.52;
+              a.y += sy * overlapY * 0.54;
+              b.y -= sy * overlapY * 0.54;
             } else {
               const sx = a.x <= b.x ? -1 : 1;
-              a.x += sx * overlapX * 0.52;
-              b.x -= sx * overlapX * 0.52;
+              a.x += sx * overlapX * 0.54;
+              b.x -= sx * overlapX * 0.54;
             }
             keepInStage(a);
             keepInStage(b);
@@ -5486,8 +6400,27 @@ export class LabCanvas2D {
     const maxCx = Math.max(minCx, this.width - ins.right - boxW * 0.5 - 4);
     const minCy = ins.top + boxH * 0.5 + 4;
     const maxCy = Math.max(minCy, this.height - ins.bottom - boxH * 0.5 - 4);
-    const clampedCx = clamp(cx, minCx, maxCx);
-    const clampedCy = clamp(y, minCy, maxCy);
+    let clampedCx = clamp(cx, minCx, maxCx);
+    let clampedCy = clamp(y, minCy, maxCy);
+    const obsList = this._obstacles || [];
+    const hitsObs = (tx, ty) => obsList.some((o) => (
+      Math.abs(tx - (o.x + o.w * 0.5)) < (boxW + o.w) * 0.5 + 3 &&
+      Math.abs(ty - (o.y + o.h * 0.5)) < (boxH + o.h) * 0.5 + 3
+    ));
+    if (hitsObs(clampedCx, clampedCy)) {
+      const stepY = boxH + 4;
+      const stepX = boxW * 0.55 + 8;
+      const tries = [[0, -stepY], [0, stepY], [stepX, 0], [-stepX, 0], [0, -stepY * 2], [0, stepY * 2]];
+      for (const [ox, oy] of tries) {
+        const tx = clamp(clampedCx + ox, minCx, maxCx);
+        const ty = clamp(clampedCy + oy, minCy, maxCy);
+        if (!hitsObs(tx, ty)) {
+          clampedCx = tx;
+          clampedCy = ty;
+          break;
+        }
+      }
+    }
     const drawX = align === 'left' ? clampedCx - boxW * 0.5 + 4 : (align === 'right' ? clampedCx + boxW * 0.5 - 4 : clampedCx);
 
     ctx.save();
@@ -5499,6 +6432,7 @@ export class LabCanvas2D {
     ctx.fillStyle = color;
     drawRichText(ctx, text, drawX, clampedCy, size, '700', align);
     ctx.restore();
+    this.addObstacle(clampedCx - boxW * 0.5, clampedCy - boxH * 0.5, boxW, boxH);
   }
 
   _bindPointerEvents() {
@@ -5553,16 +6487,28 @@ export class LabCanvas2D {
         }
       }
 
-      // 3. Check simulation interactive drag & scrub handles (generous touch radius)
+      // 3. Check simulation interactive drag & scrub handles (generous closest-match touch radius)
+      let bestDown = null;
+      let bestDownDist = Infinity;
       for (const h of this._handles) {
-        if (Math.hypot(p.x - h.x, p.y - h.y) <= h.radius + 14) {
-          this._activeHandle = h.id;
-          this._handleDragLast = { x: p.x, y: p.y };
-          this._scrubOrigin = { x: p.x, y: p.y, value: h.getValue ? h.getValue() : undefined };
-          safeCapture(e.pointerId);
-          this.canvas.style.cursor = h.mode === 'scrub' ? 'ew-resize' : 'grabbing';
-          return;
+        const hx = Number.isFinite(h._drawX) ? h._drawX : h.x;
+        const hy = Number.isFinite(h._drawY) ? h._drawY : h.y;
+        const dist = Math.hypot(p.x - hx, p.y - hy);
+        const hitR = Math.max(h.radius, 18) + 14;
+        if (dist <= hitR && dist < bestDownDist) {
+          bestDown = h;
+          bestDownDist = dist;
         }
+      }
+      if (bestDown) {
+        this._activeHandle = bestDown.id;
+        this._handleDragLast = { x: p.x, y: p.y };
+        this._scrubOrigin = { x: p.x, y: p.y, value: bestDown.getValue ? bestDown.getValue() : undefined };
+        safeCapture(e.pointerId);
+        this.canvas.style.cursor = bestDown.mode === 'scrub'
+          ? (bestDown.axis === 'y' ? 'ns-resize' : 'ew-resize')
+          : 'grabbing';
+        return;
       }
 
       // 4. Empty canvas drag -> smooth pan
@@ -5612,15 +6558,22 @@ export class LabCanvas2D {
         return;
       }
 
-      let hit = null;
+      let hitHandle = null;
+      let bestHoverDist = Infinity;
       for (const h of this._handles) {
-        if (Math.hypot(p.x - h.x, p.y - h.y) <= h.radius + 8) {
-          hit = h.id;
-          break;
+        const hx = Number.isFinite(h._drawX) ? h._drawX : h.x;
+        const hy = Number.isFinite(h._drawY) ? h._drawY : h.y;
+        const dist = Math.hypot(p.x - hx, p.y - hy);
+        const hitR = Math.max(h.radius, 16) + 8;
+        if (dist <= hitR && dist < bestHoverDist) {
+          hitHandle = h;
+          bestHoverDist = dist;
         }
       }
-      this._hoverHandle = hit;
-      this.canvas.style.cursor = hit ? 'grab' : 'default';
+      this._hoverHandle = hitHandle ? hitHandle.id : null;
+      this.canvas.style.cursor = hitHandle
+        ? (hitHandle.mode === 'scrub' ? (hitHandle.axis === 'y' ? 'ns-resize' : 'ew-resize') : 'grab')
+        : 'default';
     });
 
     const release = () => {

@@ -1,15 +1,5 @@
-/**
- * TYMM FİZİK ŞEHRİ — Interactive 3D Türkiye Uzay Ajansı (TUA) Yörünge Komuta Odası
- * Lazy-loaded aerospace mission control interior built procedurally with Three.js (zero external GLB/CDN):
- * - Circular domed flight operations hall with panoramic starfield observation window & telemetry screens
- * - Center holographic Earth–Moon–Satellite orbit table (İMECE LEO, Türksat 6A GEO locked above Anatolia, Ay)
- * - 4 clickable interactive 3D consoles + mission dossier board:
- *   1. Yörünge Masası (live Kepler / orbital velocity / escape velocity / period calculator + altitude slider)
- *   2. Fırlatma & İtki Konsolu (animated miniature 3D rocket launch diorama + delta-v / angle trajectory)
- *   3. Haberleşme & Tayf Konsolu (rotating 3D parabolic dish + animated RF pulse rings + light-time ping + Doppler)
- *   4. Güneş Gücü & Kütleçekim Tüpü (tilting 3D solar wing with eclipse toggle + dual-sphere 3D free-fall drop tube)
- *   5. Türkiye Uzay Misyonları (İMECE, Türksat 6A, İlk İnsanlı Uzay Bilim Misyonu, Ay Araştırma Programı)
- */
+/** Interactive Türkiye Uzay Ajansı Görev Kontrol Merkezi. */
+import { loadCityGLB } from './postfx_and_glb.js';
 import { detectDevicePerfProfile } from './smartboard_and_touch.js';
 import { getThree } from '../three_loader.js';
 
@@ -81,7 +71,7 @@ const TUA_MISSIONS = Object.freeze([
     orbitPreset: 'imece',
     summary: 'Türkiye’nin yerli ve millî yüksek çözünürlüklü yer gözlem uydusu. Güneş eşzamanlı alçak yörüngede aynı yerel güneş açısıyla görüntü alır.',
     physics: 'Düşük irtifada çekim kuvveti büyük olduğundan yörüngede kalmak için yüksek çizgisel hız (~7,52 km/s) gerekir.',
-    simCodes: ['FİZ.12.1.6-kepler', 'FİZ.12.1.6']
+    simCodes: ['FİZ.11.1.9', 'FİZ.12.1.6']
   },
   {
     id: 'turksat6a',
@@ -92,7 +82,7 @@ const TUA_MISSIONS = Object.freeze([
     orbitPreset: 'turksat6a',
     summary: 'Türkiye’nin ilk yerli ve millî haberleşme uydusu. Yer eşzamanlı yörüngede sabit kalarak geniş bir coğrafyaya yayın ve veri bağlantısı sunar.',
     physics: 'Açısal hızı Dünya’nın dönüş hızına eşittir; Ku/Ka-band mikrodalga sinyali yer–uydu–yer hattında ~0,24 s gecikir.',
-    simCodes: ['FİZ.12.1.6-kepler', 'FİZ.12.3.5']
+    simCodes: ['FİZ.11.1.9', 'FİZ.12.3.5']
   },
   {
     id: 'human',
@@ -114,7 +104,7 @@ const TUA_MISSIONS = Object.freeze([
     orbitPreset: 'moon',
     summary: 'Alçak Dünya yörüngesinden ateşlenecek yerli hibrit itki sistemiyle Ay’a ulaşmayı hedefleyen derin uzay teknoloji programı.',
     physics: 'Roket itkisi çizgisel momentumun korunumuna dayanır; Ay’dan gelen sinyaller ışık hızıyla tek yön ~1,28 s’de ulaşır.',
-    simCodes: ['FİZ.12.1.3', 'FİZ.12.3.5-doppler']
+    simCodes: ['FİZ.12.1.3', 'FİZ.12.3.7']
   }
 ]);
 
@@ -128,7 +118,7 @@ const STATIONS = Object.freeze([
     accent: '#38bdf8',
     camPos: [0, 5.15, 7.6],
     camTarget: [0, 2.35, 0],
-    simCodes: ['FİZ.12.1.6-kepler', 'FİZ.12.1.6']
+    simCodes: ['FİZ.11.1.9', 'FİZ.12.1.6']
   },
   {
     id: 'launch',
@@ -137,8 +127,9 @@ const STATIONS = Object.freeze([
     short: 'Fırlatma',
     eyebrow: 'İstasyon A · Momentum & Atış',
     accent: '#fb923c',
-    camPos: [-3.9, 3.65, 6.7],
-    camTarget: [-5.8, 1.55, 1.8],
+    placement: [-6.65, 2.8, 0.83],
+    camPos: [-3.4, 3.6, 6.1],
+    camTarget: [-6.60, 1.60, 2.8],
     simCodes: ['FİZ.12.1.3', 'FİZ.11.1.3-egik', 'FİZ.11.1.3']
   },
   {
@@ -148,9 +139,10 @@ const STATIONS = Object.freeze([
     short: 'Haberleşme',
     eyebrow: 'İstasyon B · EM Dalga & Doppler',
     accent: '#f59e0b',
-    camPos: [3.9, 3.65, 6.7],
-    camTarget: [5.8, 1.65, 1.8],
-    simCodes: ['FİZ.12.3.5', 'FİZ.12.3.5-doppler', 'FİZ.12.4.7-bohr']
+    placement: [6.65, 2.8, -0.83],
+    camPos: [3.4, 3.6, 6.1],
+    camTarget: [6.60, 1.62, 2.8],
+    simCodes: ['FİZ.12.3.5', 'FİZ.12.3.7', 'FİZ.12.4.7']
   },
   {
     id: 'power',
@@ -159,8 +151,9 @@ const STATIONS = Object.freeze([
     short: 'Güç / g',
     eyebrow: 'İstasyon C · Fotoelektrik & Düşüş',
     accent: '#10b981',
-    camPos: [3.3, 3.55, -0.3],
-    camTarget: [5.8, 1.65, -4.4],
+    placement: [7.4, -6.2, -1.09],
+    camPos: [3.6, 3.7, -3.8],
+    camTarget: [7.35, 1.72, -6.2],
     simCodes: ['FİZ.12.4.2', 'FİZ.12.4.3', 'FİZ.11.1.2']
   },
   {
@@ -170,14 +163,16 @@ const STATIONS = Object.freeze([
     short: 'Misyonlar',
     eyebrow: 'Görev Panosu · TUA',
     accent: '#e11d48',
-    camPos: [-2.8, 3.5, 0.2],
-    camTarget: [-5.8, 2.15, -4.5],
-    simCodes: ['FİZ.12.1.6-kepler', 'FİZ.12.1.3', 'FİZ.12.3.5']
+    placement: [-7.4, -6.2, 1.09],
+    camPos: [-3.6, 3.7, -3.8],
+    camTarget: [-7.35, 1.65, -6.2],
+    simCodes: ['FİZ.11.1.9', 'FİZ.12.1.3', 'FİZ.12.3.5']
   }
 ]);
 
 const STATION_BY_ID = new Map(STATIONS.map((s) => [s.id, s]));
-const OVERVIEW_CAM = Object.freeze({ pos: [0, 6.7, 13.4], target: [0, 2.05, -0.5] });
+const OVERVIEW_CAM = Object.freeze({ pos: [0, 4.95, 13.45], target: [0, 3.03, -3] });
+const MISSION_ROOM_LIMITS = Object.freeze({ x: 11.25, minY: 1.2, maxY: 7.7, z: 13.83 });
 
 /** Computes circular Keplerian orbit parameters around Earth for an altitude in km. */
 export function computeOrbitMetrics(altKm) {
@@ -290,6 +285,26 @@ function escapeHtml(str) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+function disposeMissionMeshes(root) {
+  const geometries = new Set();
+  const materials = new Set();
+  const textures = new Set();
+  root.traverse((part) => {
+    if (part.geometry) geometries.add(part.geometry);
+    const list = Array.isArray(part.material) ? part.material : [part.material];
+    for (const material of list) {
+      if (!material) continue;
+      materials.add(material);
+      for (const value of Object.values(material)) {
+        if (value?.isTexture) textures.add(value);
+      }
+    }
+  });
+  for (const geometry of geometries) geometry.dispose();
+  for (const material of materials) material.dispose();
+  for (const map of textures) map.dispose();
 }
 
 function prefersReducedMotion() {
@@ -841,7 +856,7 @@ export function createTuaMissionCenter3D({
     if (prefersReducedMotion()) {
       camera.position.set(...posArr);
       controls.target.set(...targetArr);
-      controls.update();
+      updateRoomCamera();
       return;
     }
     if (!camTween.startPos) camTween.startPos = new THREE.Vector3();
@@ -865,18 +880,18 @@ export function createTuaMissionCenter3D({
     overlayEl.hidden = true;
     overlayEl.setAttribute('role', 'dialog');
     overlayEl.setAttribute('aria-modal', 'true');
-    overlayEl.setAttribute('aria-label', 'Türkiye Uzay Ajansı 3B Yörünge Komuta Odası');
+    overlayEl.setAttribute('aria-label', 'Türkiye Uzay Ajansı Görev Kontrol Merkezi');
 
     overlayEl.innerHTML = `
-      <canvas class="tua3d-canvas" aria-label="TUA 3B Yörünge Komuta Odası sahnesi"></canvas>
+      <canvas class="tua3d-canvas" aria-label="TUA Görev Kontrol Merkezi sahnesi"></canvas>
       <div class="tua3d-pins" aria-hidden="false"></div>
 
       <header class="tua3d-topbar">
         <div class="tua3d-brand">
-          <span class="tua3d-crest" aria-hidden="true">TUA</span>
+          <span class="tua3d-crest" aria-hidden="true"><svg width="27" height="24" viewBox="0 0 28 24" fill="none"><circle cx="14" cy="12" r="6" stroke="currentColor" stroke-width="1.4"/><ellipse cx="14" cy="12" rx="12" ry="4.1" transform="rotate(-27 14 12)" stroke="currentColor" stroke-width="1.4"/><circle cx="23" cy="6.4" r="1.7" fill="currentColor"/></svg></span>
           <div class="tua3d-brand-text">
-            <strong>Yörünge Komuta Odası</strong>
-            <span>Türkiye Uzay Ajansı · 3B Etkileşimli Merkez</span>
+            <strong>Görev Kontrol Merkezi</strong>
+            <span>Türkiye Uzay Ajansı</span>
           </div>
         </div>
         <nav class="tua3d-nav" role="tablist" aria-label="Komuta odası istasyonları">
@@ -1043,11 +1058,11 @@ export function createTuaMissionCenter3D({
     for (let x = 64; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 66); ctx.lineTo(x, 322); ctx.stroke(); }
     for (let y = 98; y < 322; y += 44) { ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(W - 28, y); ctx.stroke(); }
 
-    ctx.fillStyle = '#f43f5e';
+    ctx.fillStyle = '#95d9ca';
     ctx.fillRect(28, 22, 6, 30);
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 21px system-ui, sans-serif';
-    ctx.fillText('TÜRKİYE UZAY AJANSI · CANLI YÖRÜNGE TELEMETRİSİ', 44, 44);
+    ctx.fillText('Canlı yörünge telemetrisi', 44, 44);
 
     const badge = state.launchActive
       ? { text: 'FIRLATMA AKTİF', bg: '#b45309' }
@@ -1664,19 +1679,59 @@ export function createTuaMissionCenter3D({
     });
   }
 
-  function buildConsoleDesk(x, z, rotY, stationId, accentHex, screenSpec) {
+  function upgradeMissionModel(id, stationId, fallback, scale = 1) {
+    if (window.location.protocol === 'file:') return;
+    const owningScene = scene;
+    const parent = fallback.parent;
+    const url = new URL(`assets/models/tua/${id}.glb`, document.baseURI).href;
+    void loadCityGLB(THREE, url, { cache: false }).then((model) => {
+      if (scene !== owningScene || fallback.parent !== parent) {
+        disposeMissionMeshes(model);
+        return;
+      }
+      const oldParts = new Set();
+      fallback.traverse((part) => oldParts.add(part));
+      for (let i = pickMeshes.length - 1; i >= 0; i--) {
+        if (oldParts.has(pickMeshes[i])) pickMeshes.splice(i, 1);
+      }
+      model.name = `TUA GLB · ${id}`;
+      model.position.copy(fallback.position);
+      model.quaternion.copy(fallback.quaternion);
+      model.scale.setScalar(scale);
+      model.traverse((part) => {
+        if (part.userData.depthWrite === false && part.material) part.material.depthWrite = false;
+      });
+      parent.add(model);
+      tagPickable(model, stationId);
+      fallback.removeFromParent();
+      disposeMissionMeshes(fallback);
+    }).catch((error) => console.warn(`TUA GLB yüklenemedi (${id})`, error));
+  }
+
+  function buildConsoleDesk(stationId, accentHex, screenSpec) {
+    const station = STATION_BY_ID.get(stationId);
+    const [x, z, rotY] = station.placement;
     const group = new THREE.Group();
     group.position.set(x, 0, z);
     group.rotation.y = rotY;
 
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x16243a, metalness: 0.62, roughness: 0.36 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x243854, metalness: 0.5, roughness: 0.42 });
+    group.name = `TUA istasyonu · ${station.label}`;
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x243239, metalness: 0.35, roughness: 0.57 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xdadbd3, metalness: 0.13, roughness: 0.68 });
 
-    const base = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.92, 1.05), metalMat);
-    base.position.y = 0.46;
-    group.add(base);
+    const footing = new THREE.Mesh(new THREE.BoxGeometry(3.32, 0.09, 1.66), metalMat);
+    footing.position.y = 0.045;
+    group.add(footing);
+    for (const lx of [-1.31, 1.31]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.88, 1.09), trimMat);
+      side.position.set(lx, 0.46, 0.035);
+      group.add(side);
+    }
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(2.37, 0.155, 1.05), metalMat);
+    apron.position.set(0, 0.82, 0.065);
+    group.add(apron);
 
-    const top = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.1, 1.3), trimMat);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.115, 1.36), trimMat);
     top.position.set(0, 0.96, 0.08);
     group.add(top);
 
@@ -1699,11 +1754,11 @@ export function createTuaMissionCenter3D({
     group.add(frame);
 
     const floorPad = new THREE.Mesh(
-      new THREE.RingGeometry(1.42, 1.54, 32),
+      new THREE.PlaneGeometry(3.08, 0.05),
       new THREE.MeshBasicMaterial({ color: accentHex, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
     );
     floorPad.rotation.x = -Math.PI / 2;
-    floorPad.position.y = 0.02;
+    floorPad.position.set(0, 0.021, 0.90);
     group.add(floorPad);
 
     scene.add(group);
@@ -1714,137 +1769,111 @@ export function createTuaMissionCenter3D({
 
   function buildScene() {
     scene = new THREE.Scene();
-    scene.background = new THREE.Color('#050b16');
-    scene.fog = new THREE.Fog('#050b16', 26, 72);
+    scene.background = new THREE.Color(0x16303e);
+    scene.fog = new THREE.Fog(0x162b36, 35, 64);
 
-    // Lighting — restrained aerospace look
-    const hemi = new THREE.HemisphereLight(0x8ec5fc, 0x0f172a, 0.85);
-    scene.add(hemi);
+    const hall = new THREE.Group();
+    hall.name = 'TUA Görev Kontrol Salonu';
+    scene.add(hall);
+    const ceramic = new THREE.MeshStandardMaterial({ color: 0xdadbd3, roughness: 0.76 });
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x26343b, metalness: 0.30, roughness: 0.56 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x60706e, metalness: 0.14, roughness: 0.73 });
+    const copper = new THREE.MeshStandardMaterial({ color: 0xa97052, metalness: 0.33, roughness: 0.52 });
+    const pane = new THREE.MeshStandardMaterial({
+      color: 0x547b89, roughness: 0.30, metalness: 0.35, emissive: 0x447686, emissiveIntensity: 0.38
+    });
+    const overhead = new THREE.MeshBasicMaterial({ color: 0xe3f4ee });
+    const routeLight = new THREE.MeshBasicMaterial({ color: 0x8fd2c7 });
+    const box = (material, size, position) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+      mesh.position.set(...position);
+      hall.add(mesh);
+      return mesh;
+    };
 
-    const keySun = new THREE.DirectionalLight(0xfff6e5, 1.75);
-    keySun.position.set(10, 8, 9);
-    scene.add(keySun);
+    scene.add(new THREE.HemisphereLight(0xc3e5ef, 0x7b7268, 2.0));
+    const key = new THREE.DirectionalLight(0xfff1db, 2.4);
+    key.position.set(4, 8, 9);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xa2cfde, 1.1);
+    rim.position.set(-8, 5, -8);
+    scene.add(rim);
 
-    const holoGlow = new THREE.PointLight(0x38bdf8, 1.9, 14, 1.4);
-    holoGlow.position.set(0, 2.5, 0);
-    scene.add(holoGlow);
-
-    // Deep-space starfield outside dome window
-    const starCount = 900;
-    const starPos = new Float32Array(starCount * 3);
-    const starCol = new Float32Array(starCount * 3);
-    let seed = 7;
-    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    for (let i = 0; i < starCount; i++) {
-      const r = 34 + rand() * 24;
-      const theta = rand() * Math.PI * 2;
-      const phi = Math.acos(2 * rand() - 1);
-      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPos[i * 3 + 1] = Math.abs(r * Math.cos(phi)) - 6;
-      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-      const tint = rand();
-      starCol[i * 3] = tint > 0.7 ? 1 : (tint < 0.25 ? 0.72 : 0.93);
-      starCol[i * 3 + 1] = tint > 0.7 ? 0.91 : 0.95;
-      starCol[i * 3 + 2] = tint > 0.7 ? 0.78 : 1;
+    box(floorMat, [24.4, 0.34, 30], [0, -0.17, 0]);
+    box(hullMat, [4.15, 0.02, 29.4], [0, 0.007, 0]);
+    for (const x of [-2.02, 2.02]) {
+      box(routeLight, [0.035, 0.022, 29.3], [x, 0.019, 0]);
     }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
-    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 0.24, vertexColors: true, transparent: true, opacity: 0.92 })));
-
-    // Subtle planetary atmospheric limb arc visible past the far window
-    const horizonArc = new THREE.Mesh(
-      new THREE.TorusGeometry(28, 0.55, 10, 96, Math.PI * 0.58),
-      new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.24 })
-    );
-    horizonArc.position.set(0, -23.5, -24);
-    horizonArc.rotation.z = Math.PI * 0.21;
-    scene.add(horizonArc);
-
-    // Circular operations deck
-    const deckMat = new THREE.MeshStandardMaterial({ color: 0x0d1729, metalness: 0.52, roughness: 0.48 });
-    const deck = new THREE.Mesh(new THREE.CylinderGeometry(14.8, 15.2, 0.4, 48), deckMat);
-    deck.position.y = -0.2;
-    scene.add(deck);
-
-    const azTex = makeAzimuthRingTexture(THREE);
-    const centerFloor = new THREE.Mesh(
-      new THREE.CircleGeometry(5.5, 48),
-      new THREE.MeshBasicMaterial({ map: azTex })
-    );
-    centerFloor.rotation.x = -Math.PI / 2;
-    centerFloor.position.y = 0.015;
-    scene.add(centerFloor);
-
-    // Outer perimeter low wall & glowing aerospace guardrail rim
-    const hullMat = new THREE.MeshStandardMaterial({ color: 0x132036, metalness: 0.62, roughness: 0.4 });
-    const skirt = new THREE.Mesh(
-      new THREE.CylinderGeometry(14.6, 14.6, 1.25, 48, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0x111d31, side: THREE.BackSide, metalness: 0.6, roughness: 0.42 })
-    );
-    skirt.position.y = 0.62;
-    scene.add(skirt);
-
-    const rimLight = new THREE.Mesh(
-      new THREE.TorusGeometry(14.48, 0.04, 8, 96),
-      new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.55 })
-    );
-    rimLight.rotation.x = Math.PI / 2;
-    rimLight.position.y = 1.26;
-    scene.add(rimLight);
-
-    // Structural dome ribs & overhead oculus ring
-    for (let i = 0; i < 10; i++) {
-      const ang = (i / 10) * Math.PI * 2 + 0.16;
-      const ribGroup = new THREE.Group();
-      ribGroup.rotation.y = ang;
-      const rib = new THREE.Mesh(
-        new THREE.TorusGeometry(14.5, 0.14, 6, 28, Math.PI * 0.34),
-        hullMat
-      );
-      rib.position.y = 1.0;
-      ribGroup.add(rib);
-      scene.add(ribGroup);
+    for (const side of [-1, 1]) {
+      const x = 11.9 * side;
+      box(ceramic, [0.52, 2.70, 29.6], [x, 1.35, 0]);
+      box(pane, [0.34, 3.00, 29.6], [x, 4.2, 0]);
+      box(ceramic, [0.53, 2.7, 29.6], [x, 7.06, 0]);
+      box(copper, [0.55, 0.13, 29.6], [x, 2.69, 0]);
+      for (const z of [-13.8, -9.2, -4.6, 0, 4.6, 9.2, 13.8]) {
+        box(hullMat, [0.57, 3.06, 0.13], [x, 4.2, z]);
+      }
+      box(ceramic, [6.05, 0.4, 29.6], [side * 8.85, 8.62, 0]);
+      box(overhead, [0.095, 0.09, 26.8], [side * 6.03, 8.31, 0]);
+      box(hullMat, [0.32, 0.54, 29.6], [side * 5.75, 8.8, 0]);
+    }
+    const clerestory = box(pane, [11.55, 0.22, 29.7], [0, 9.6, 0]);
+    clerestory.name = 'TUA boydan boya tavan ışıklığı';
+    for (const z of [-11.55, -7.7, -3.85, 0, 3.85, 7.7, 11.55]) {
+      const beam = box(hullMat, [11.65, 0.24, 0.32], [0, 9.36, z]);
+      beam.rotation.y = 0.10;
+      const lamp = box(overhead, [10.8, 0.06, 0.072], [0, 9.215, z]);
+      lamp.rotation.y = 0.10;
     }
 
-    const oculus = new THREE.Mesh(new THREE.TorusGeometry(7.0, 0.24, 10, 64), hullMat);
-    oculus.rotation.x = Math.PI / 2;
-    oculus.position.y = 8.4;
-    scene.add(oculus);
+    // Recessed flight-data wall and visitor entrance portal.
+    box(ceramic, [24, 9.4, 0.52], [0, 4.66, -14.78]);
+    box(hullMat, [15.85, 6.12, 0.20], [0, 4.3, -14.44]);
+    box(copper, [15.9, 0.118, 0.24], [0, 7.42, -14.34]);
+    box(overhead, [15.45, 0.074, 0.10], [0, 7.31, -14.24]);
+    for (const side of [-1, 1]) {
+      box(ceramic, [9.0, 9.2, 0.44], [side * 7.47, 4.59, 14.78]);
+    }
+    box(hullMat, [6, 5.1, 0.45], [0, 2.55, 14.79]);
+    box(pane, [4.98, 4.29, 0.18], [0, 2.23, 14.50]);
+    box(copper, [5.3, 0.35, 0.49], [0, 4.48, 14.38]);
+    box(hullMat, [0.096, 4.24, 0.23], [0, 2.20, 14.36]);
+    box(ceramic, [6, 4.38, 0.44], [0, 7.06, 14.78]);
+    for (const side of [-1, 1]) {
+      for (const z of [-10.9, 8.7]) {
+        box(hullMat, [2.45, 0.44, 0.77], [side * 9.13, 0.22, z]);
+        box(copper, [2.53, 0.12, 0.84], [side * 9.13, 0.48, z]);
+      }
+    }
 
-    const oculusGlow = new THREE.Mesh(
-      new THREE.TorusGeometry(6.75, 0.055, 8, 64),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 })
-    );
-    oculusGlow.rotation.x = Math.PI / 2;
-    oculusGlow.position.y = 8.26;
-    scene.add(oculusGlow);
+    const missionSeal = new THREE.Mesh(new THREE.CircleGeometry(4.0, 72),
+      new THREE.MeshBasicMaterial({ map: makeAzimuthRingTexture(THREE) }));
+    missionSeal.rotation.x = -Math.PI / 2;
+    missionSeal.position.y = 0.026;
+    hall.add(missionSeal);
 
-    const oculusRed = new THREE.Mesh(
-      new THREE.TorusGeometry(7.24, 0.035, 8, 64),
-      new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.75 })
-    );
-    oculusRed.rotation.x = Math.PI / 2;
-    oculusRed.position.y = 8.32;
-    scene.add(oculusRed);
-
-    // Rear panoramic live telemetry & orbital ground-track screen
     telemetryCanvas = document.createElement('canvas');
     telemetryCanvas.width = 1024;
     telemetryCanvas.height = 432;
     telemetryCtx = telemetryCanvas.getContext('2d');
     telemetryTex = new THREE.CanvasTexture(telemetryCanvas);
+    telemetryTex.colorSpace = THREE.SRGBColorSpace;
     drawLiveTelemetryScreen();
     const wallScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.6, 3.2),
-      new THREE.MeshBasicMaterial({ map: telemetryTex, transparent: true, opacity: 0.94 })
+      new THREE.PlaneGeometry(12.9, 5.44),
+      new THREE.MeshBasicMaterial({ map: telemetryTex })
     );
-    wallScreen.position.set(0, 4.95, -12.6);
-    scene.add(wallScreen);
+    wallScreen.name = 'TUA canlı telemetri duvarı';
+    wallScreen.position.set(0, 4.31, -14.29);
+    hall.add(wallScreen);
 
     // Centerpiece holographic orbit projector plinth
     const tableGroup = new THREE.Group();
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.75, 0.62, 8), hullMat);
+    tableGroup.name = 'TUA Dünya ve yörünge masası';
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.37, 2.76, 0.62, 48), hullMat);
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(2.41, 2.53, 0.15, 48, 1, true), ceramic);
+    shell.position.y = 0.51;
+    tableGroup.add(shell);
     plinth.position.y = 0.31;
     tableGroup.add(plinth);
     const emitter = new THREE.Mesh(
@@ -1976,9 +2005,13 @@ export function createTuaMissionCenter3D({
     consoleAnchors.set('orbit', new THREE.Vector3(0, 4.45, 0));
     tagPickable(plinth, 'orbit');
     tagPickable(earthMesh, 'orbit');
+    upgradeMissionModel('earth', 'orbit', earthMesh);
+    upgradeMissionModel('moon', 'orbit', moonMesh);
+    upgradeMissionModel('imece', 'orbit', imeceSat, 0.48);
+    upgradeMissionModel('turksat-6a', 'orbit', turksatSat, 0.52);
 
     // Console A: Launch & Propulsion + miniature 3D rocket diorama
-    const launchDesk = buildConsoleDesk(-5.9, 1.9, 1.15, 'launch', 0xfb923c, {
+    const launchDesk = buildConsoleDesk('launch', 0xfb923c, {
       title: 'FIRLATMA & İTKİ',
       subtitle: 'MOMENTUM · EĞİK ATIŞ · Δv',
       accent: '#fb923c',
@@ -1988,14 +2021,18 @@ export function createTuaMissionCenter3D({
       new THREE.CylinderGeometry(0.42, 0.48, 0.08, 16),
       new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
     );
-    pad.position.set(0.95, 1.05, 0.08);
-    launchDesk.add(pad);
+    const padDisplay = new THREE.Group();
+    padDisplay.position.set(0.95, 1.074, 0.08);
+    pad.position.y = -0.024;
+    padDisplay.add(pad);
+    launchDesk.add(padDisplay);
     const tower = new THREE.Mesh(
       new THREE.BoxGeometry(0.08, 0.88, 0.08),
       new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.4 })
     );
-    tower.position.set(1.18, 1.49, 0.08);
-    launchDesk.add(tower);
+    tower.position.set(0.23, 0.416, 0);
+    padDisplay.add(tower);
+    upgradeMissionModel('launch-pad', 'launch', padDisplay);
 
     const rocketMount = new THREE.Group();
     rocketMount.position.set(0.95, 0, 0.08);
@@ -2023,12 +2060,15 @@ export function createTuaMissionCenter3D({
     launchFlame.rotation.x = Math.PI;
     launchFlame.position.y = -0.15;
     launchFlame.visible = false;
-    launchRocket.add(rBody, rBand, rNose, launchFlame);
+    const rocketBody = new THREE.Group();
+    rocketBody.add(rBody, rBand, rNose);
+    launchRocket.add(rocketBody, launchFlame);
+    upgradeMissionModel('launch-vehicle', 'launch', rocketBody);
     rocketMount.add(launchRocket);
     launchDesk.add(rocketMount);
 
     // Console B: Comms & Spectrum + rotating 3D parabolic dish & RF pulses
-    const commsDesk = buildConsoleDesk(5.9, 1.9, -1.15, 'comms', 0xf59e0b, {
+    const commsDesk = buildConsoleDesk('comms', 0xf59e0b, {
       title: 'HABERLEŞME & TAYF',
       subtitle: 'EM DALGALAR · DOPPLER · PİNG',
       accent: '#f59e0b',
@@ -2053,7 +2093,10 @@ export function createTuaMissionCenter3D({
     );
     feedHorn.position.set(0, 0.14, 0.22);
     feedHorn.rotation.x = Math.PI * 0.28;
-    commsDishHead.add(dishBowl, feedHorn);
+    const reflector = new THREE.Group();
+    reflector.add(dishBowl, feedHorn);
+    commsDishHead.add(reflector);
+    upgradeMissionModel('parabolic-antenna', 'comms', reflector);
 
     rfPulseMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
     rfPulses.length = 0;
@@ -2067,7 +2110,7 @@ export function createTuaMissionCenter3D({
     commsDesk.add(commsDishHead);
 
     // Console C: Solar Power Wing & 3D Gravity Drop Tube
-    const powerDesk = buildConsoleDesk(5.9, -4.4, -2.25, 'power', 0x10b981, {
+    const powerDesk = buildConsoleDesk('power', 0x10b981, {
       title: 'GÜÇ & KÜTLEÇEKİM',
       subtitle: 'FOTOELEKTRİK · SERBEST DÜŞÜŞ',
       accent: '#10b981',
@@ -2086,6 +2129,7 @@ export function createTuaMissionCenter3D({
       new THREE.MeshStandardMaterial({ color: 0x1e40af, emissive: 0x0ea5e9, emissiveIntensity: 0.35, metalness: 0.45, roughness: 0.22 })
     );
     solarWingPivot.add(wingPlate);
+    upgradeMissionModel('solar-wing', 'power', wingPlate);
     powerDesk.add(solarWingPivot);
 
     solarLampBulb = new THREE.Mesh(
@@ -2103,14 +2147,16 @@ export function createTuaMissionCenter3D({
       new THREE.CylinderGeometry(0.24, 0.24, 1.48, 20, 1, true),
       new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
     );
-    tubeGlass.position.set(1.52, 1.82, -0.02);
-    powerDesk.add(tubeGlass);
+    const tube = new THREE.Group();
+    tube.position.set(1.52, 1.05, -0.02);
+    tubeGlass.position.y = 0.77;
     const tubeCapMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
     const tubeBot = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.08, 20), tubeCapMat);
-    tubeBot.position.set(1.52, 1.05, -0.02);
     const tubeTop = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.08, 20), tubeCapMat);
-    tubeTop.position.set(1.52, 2.58, -0.02);
-    powerDesk.add(tubeBot, tubeTop);
+    tubeTop.position.y = 1.53;
+    tube.add(tubeGlass, tubeBot, tubeTop);
+    powerDesk.add(tube);
+    upgradeMissionModel('drop-tube', 'power', tube);
 
     dropBallEarth = new THREE.Mesh(
       new THREE.SphereGeometry(0.075, 16, 14),
@@ -2125,7 +2171,7 @@ export function createTuaMissionCenter3D({
     powerDesk.add(dropBallEarth, dropBallOther);
 
     // Console D: Türkiye Uzay Misyonları board
-    buildConsoleDesk(-5.9, -4.4, 2.25, 'missions', 0xe11d48, {
+    buildConsoleDesk('missions', 0xe11d48, {
       title: 'TÜRKİYE UZAY MİSYONLARI',
       subtitle: 'İMECE · TÜRKSAT 6A · ISS · AY',
       accent: '#e11d48',
@@ -2154,18 +2200,18 @@ export function createTuaMissionCenter3D({
       renderer.outputColorSpace = THREE.SRGBColorSpace;
     }
 
-    camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.2, 120);
+    camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.2, 64);
     camera.position.set(...OVERVIEW_CAM.pos);
     if (THREE.OrbitControls) {
       controls = new THREE.OrbitControls(camera, canvasEl);
       controls.enableDamping = true;
       controls.dampingFactor = 0.07;
       controls.minDistance = 3.6;
-      controls.maxDistance = 17.5;
+      controls.maxDistance = 19;
       controls.maxPolarAngle = Math.PI * 0.47;
       controls.minPolarAngle = 0.18;
       controls.target.set(...OVERVIEW_CAM.target);
-      controls.update();
+      updateRoomCamera();
     }
     raycaster = new THREE.Raycaster();
     clock = new THREE.Clock();
@@ -2195,6 +2241,7 @@ export function createTuaMissionCenter3D({
     vpW = w;
     vpH = h;
     camera.aspect = w / h;
+    camera.fov = 52 + 34 * Math.max(0, 1 - camera.aspect);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
   }
@@ -2272,17 +2319,34 @@ export function createTuaMissionCenter3D({
 
   function updatePins() {
     if (!camera || !vpW || !vpH) return;
+    camera.updateMatrixWorld();
     const v = projVec || (projVec = new THREE.Vector3());
     for (const [id, anchor] of consoleAnchors) {
       const pin = stationPins.get(id);
       if (!pin) continue;
       v.copy(anchor).project(camera);
-      const vis = v.z > -1 && v.z < 1;
+      const vis = Math.abs(v.z) < 1 && Math.abs(v.x) < 0.91 && Math.abs(v.y) < 0.92;
       pin.hidden = !vis;
       if (!vis) continue;
       const sx = (v.x * 0.5 + 0.5) * vpW;
       const sy = (-v.y * 0.5 + 0.5) * vpH;
       pin.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    }
+  }
+
+  function updateRoomCamera() {
+    controls?.update();
+    const { x, minY, maxY, z } = MISSION_ROOM_LIMITS;
+    const position = camera.position;
+    position.x = Math.max(-x, Math.min(x, position.x));
+    position.y = Math.max(minY, Math.min(maxY, position.y));
+    position.z = Math.max(-z, Math.min(z, position.z));
+    if (controls) {
+      const target = controls.target;
+      target.x = Math.max(-x + 0.5, Math.min(x - 0.5, target.x));
+      target.y = Math.max(minY, Math.min(maxY - 0.6, target.y));
+      target.z = Math.max(-z + 0.4, Math.min(z - 0.4, target.z));
+      camera.lookAt(target);
     }
   }
 
@@ -2299,7 +2363,7 @@ export function createTuaMissionCenter3D({
       controls.target.lerpVectors(camTween.startTarget, camTween.endTarget, ease);
       if (camTween.t >= 1) camTween.active = false;
     }
-    controls?.update();
+    updateRoomCamera();
 
     if (!simPaused && !reduced) {
       simTime += dt * simSpeed;
@@ -2466,21 +2530,7 @@ export function createTuaMissionCenter3D({
       canvasEl.removeEventListener('pointerleave', onPointerLeave);
     }
     if (scene) {
-      const geos = new Set();
-      const mats = new Set();
-      const texs = new Set();
-      scene.traverse((obj) => {
-        if (obj.geometry && !geos.has(obj.geometry)) { geos.add(obj.geometry); obj.geometry.dispose?.(); }
-        const list = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const mat of list) {
-          if (!mat || mats.has(mat)) continue;
-          mats.add(mat);
-          for (const v of Object.values(mat)) {
-            if (v?.isTexture && !texs.has(v)) { texs.add(v); v.dispose?.(); }
-          }
-          mat.dispose?.();
-        }
-      });
+      disposeMissionMeshes(scene);
       scene.clear?.();
     }
     rfPulseMat?.dispose?.();

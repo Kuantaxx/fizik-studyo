@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f6b63" />
-  <meta name="description" content="9, 10, 11 ve 12. sınıf MEB TYMM fizik deneyleri, adım adım formül çözücü, serbest laboratuvar, akıllı tahta ve çevrimdışı kullanım." />
+  <meta name="description" content="9, 10, 11 ve 12. sınıf MEB TYMM fizik deneyleri, adım adım formül çözücü, Deneyap Atölyesi, akıllı tahta ve çevrimdışı kullanım." />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="tr_TR" />
   <meta property="og:title" content="TYMM Fizik Laboratuvarı — 9–12. Sınıf Etkileşimli Deneyler" />
-  <meta property="og:description" content="MEB TYMM 9–12. sınıf fizik simülasyonları, serbest laboratuvar ve Türkçe sesli deney rehberi." />
+  <meta property="og:description" content="MEB TYMM 9–12. sınıf fizik simülasyonları, Deneyap Atölyesi ve Türkçe sesli deney rehberi." />
   <meta property="og:image" content="assets/og-preview.png" />
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="TYMM Fizik Laboratuvarı" />
@@ -35,20 +35,20 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="assets/icon_app.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="css/studio.css?v=9.46.17" />
-  <link rel="stylesheet" href="css/catalog.css?v=9.46.17" />
-  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.17" />
-  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.17" />
-  <link id="homeDesignsStylesheet" rel="stylesheet" href="css/home-tf7-designs.css?v=9.46.17" disabled />
-  <link id="homeSignatureStylesheet" rel="stylesheet" href="css/home-signature.css?v=9.46.17" disabled />
-  <link rel="stylesheet" href="css/home-discovery-page.css?v=9.46.17" />
-  <link id="homeCityStylesheet" rel="stylesheet" href="css/home-city-webgl.css?v=9.46.17" media="not all" />
-  <noscript><link rel="stylesheet" href="css/home-city-webgl.css?v=9.46.17" /></noscript>
-  <link rel="stylesheet" href="css/sandbox.css?v=9.46.17" />
-  <link rel="stylesheet" href="css/sandbox_circuit.css?v=9.46.17" />
-  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.17" />
-  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.17" />
-  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.17" />
+  <link rel="stylesheet" href="css/studio.css?v=9.46.78" />
+  <link rel="stylesheet" href="css/catalog.css?v=9.46.78" />
+  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.78" />
+  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.78" />
+  <link id="homeDesignsStylesheet" rel="stylesheet" href="css/home-tf7-designs.css?v=9.46.78" disabled />
+  <link id="homeSignatureStylesheet" rel="stylesheet" href="css/home-signature.css?v=9.46.78" disabled />
+  <link rel="stylesheet" href="css/home-discovery-page.css?v=9.46.78" />
+  <link id="homeCityStylesheet" rel="stylesheet" href="css/home-city-webgl.css?v=9.46.78" media="not all" />
+  <noscript><link rel="stylesheet" href="css/home-city-webgl.css?v=9.46.78" /></noscript>
+  <link rel="stylesheet" href="css/sandbox.css?v=9.46.78" />
+  <link rel="stylesheet" href="css/sandbox_circuit.css?v=9.46.78" />
+  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.78" />
+  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.78" />
+  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.78" />
   <script>
     // Compatibility shims for older classroom browsers (Safari 14/iPadOS 14).
     if (!Object.hasOwn) {
@@ -142,6 +142,12 @@
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
         </svg>
         <span class="tb-home-lbl">Anasayfa</span>
+      </button>
+      <button type="button" id="btnBackToDiscovery" class="tb-icon-btn tb-home-pill tb-discovery-back" title="Keşif Laboratuvarına Dön" aria-label="Keşif Laboratuvarına Dön" hidden>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"/><line x1="9" y1="12" x2="20" y2="12"/>
+        </svg>
+        <span class="tb-home-lbl" id="btnBackToDiscoveryLabel">Keşif</span>
       </button>
       <button type="button" id="btnOpenCmdPalette" class="topbar-search-pill" title="Deney ve Kavramlarda Hızlı Ara (⌘K / Ctrl+K)" aria-label="Deney ara veya komut paletini aç">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -339,11 +345,11 @@
           </button>
 
           <span class="sim-menu-heading">Öğretim</span>
-          <button type="button" id="btnOpenSandbox" class="tb-icon-btn" title="Serbest Lab" aria-label="Serbest Lab">
+          <button type="button" id="btnOpenSandbox" class="tb-icon-btn" title="Deneyap Atölyesi" aria-label="Deneyap Atölyesi">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>
             </svg>
-            <span>Serbest Lab</span>
+            <span>Deneyap Atölyesi</span>
           </button>
           <button type="button" id="btnOpenSocratic" class="tb-icon-btn tb-socratic-btn" title="Sokratik Rehber, Görevler ve Kavram Testi">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1020,7 +1026,7 @@
 
     if (location.protocol === 'file:') {
       const s = document.createElement('script');
-      s.src = 'vendor/app-bundle.js?v=9.46.17';
+      s.src = 'vendor/app-bundle.js?v=9.46.78';
       s.onerror = () => {
         showStartupNotice(
           'Uygulama paketi yüklenemedi. Finder’da Fizik-Stüdyo.command dosyasını çift tıklayarak yerel sunucuyla açabilirsiniz.',
@@ -1029,8 +1035,8 @@
       };
       document.body.appendChild(s);
     } else {
-      import('./vendor/esm/app.js?v=9.46.17')
-        .catch(() => import('./src/core/app.js?v=9.46.17'))
+      import('./vendor/esm/app.js?v=9.46.78')
+        .catch(() => import('./src/core/app.js?v=9.46.78'))
         .catch((error) => {
           console.error('TYMM Fizik Laboratuvarı başlatılamadı', error);
           showStartupNotice('Uygulama dosyaları yüklenemedi. Sayfayı yeniden yükleyin.', 'Yeniden yükle', location.href);

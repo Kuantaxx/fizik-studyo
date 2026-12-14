@@ -1,7 +1,7 @@
 /**
  * FİZ — TYMM Fizik Laboratuvarı Maskot Tasarım Sistemi (Tek Doğruluk Kaynağı)
  *
- * Mizan Pavyonu renk diliyle (mat fildişi seramik #F2F0E8, eloksallı petrol
+ * Mizan Galerisi renk diliyle (mat fildişi seramik #F2F0E8, eloksallı petrol
  * yeşili taç #0F6B63, fırçalanmış kumpas pirinci #D8AD55, füme safir vizör
  * #071015 ve optik sinyal turkuazı #4CE0D6) Ekin portresine uyumlu tek silüet.
  *

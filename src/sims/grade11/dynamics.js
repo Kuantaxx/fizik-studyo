@@ -463,9 +463,9 @@ export const GRADE11_DYNAMICS = [
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Newton’un Hareket Yasaları ve Atwood',
+    title: 'Newton’ın Hareket Yasaları (Atwood Düzeneği)',
     skill: 'FBAB7 • Deney Tasarlama',
-    outcome: 'Newton’un I. (eylemsizlik), II. (kuvvet–ivme–kütle) ve III. (etki–tepki) hareket yasalarını yatay ray, değiştirilmiş Atwood ve karşılıklı etkileşim düzenekleriyle analiz eder.',
+    outcome: 'Newton’ın I. (eylemsizlik), II. (kuvvet–ivme–kütle) ve III. (etki–tepki) hareket yasalarını yatay ray, değiştirilmiş Atwood ve karşılıklı etkileşim düzenekleriyle analiz eder.',
     context: 'Yatay laboratuvar masası üzerindeki dinamik blok, sürtünmesiz makara ve asılı ağırlık düzeneği ile eylemsizlik ve etki–tepki deneyleri.',
     steps: [
       'Tahmin Et: Net kuvvet sıfırken hareketli cisim durur mu? Atwood düzeneğinde ip gerilmesi ağırlığa eşit midir? Etki–tepki kuvvetleri farklı kütlelerde farklı mıdır?',
@@ -617,8 +617,37 @@ export const GRADE11_DYNAMICS = [
       const ctx = lab.ctx;
       const c = lab.colors;
 
+      const drawDynamicsRail = (y, x0, x1) => {
+        const left = lab.toScreen(x0, y);
+        const right = lab.toScreen(x1, y);
+        const width = right.x - left.x;
+        ctx.save();
+        ctx.fillStyle = '#314c50';
+        ctx.beginPath();
+        ctx.roundRect(left.x, left.y, width, 12, 4);
+        ctx.fill();
+        ctx.fillStyle = '#9db8b6';
+        ctx.fillRect(left.x + 3, left.y + 1, width - 6, 2);
+        ctx.strokeStyle = '#d7e6dc';
+        ctx.beginPath();
+        for (let i = 1; i < 24; i++) {
+          const x = left.x + width * i / 24;
+          ctx.moveTo(x, left.y + 4);
+          ctx.lineTo(x, left.y + (i % 4 === 0 ? 10 : 7));
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#567674';
+        for (const fraction of [0.13, 0.87]) {
+          const x = left.x + width * fraction;
+          ctx.fillRect(x - 5, left.y + 12, 10, 8);
+          ctx.fillRect(x - 12, left.y + 20, 24, 4);
+        }
+        ctx.restore();
+      };
+
       if (mode === 'first') {
         lab.setView(0, 0.25, 13.0);
+        lab.drawStudioBay({ mode: 'mechanics' });
         const trackY = 0.45;
         const v0 = st.v0 ?? 4;
         const muK = Math.max(0, st.muK ?? 0.25);
@@ -626,7 +655,7 @@ export const GRADE11_DYNAMICS = [
         const dec = muK * g;
         const trackSpan = 9.0;
 
-        lab.drawLabBench(trackY, -5.8, 5.8, { thickness: 0.36, ticks: true });
+        drawDynamicsRail(trackY, -5.8, 5.8);
 
         // Surface visual cue: icy cyan air cushion when μ_k = 0, abrasive amber strip when rough
         const pL = lab.toScreen(-5.6, trackY + 0.02);
@@ -696,6 +725,7 @@ export const GRADE11_DYNAMICS = [
 
       if (mode === 'third') {
         lab.setView(0, 0.25, 13.0);
+        lab.drawStudioBay({ mode: 'mechanics' });
         const trackY = 0.45;
         const fPush = st.fPush ?? 25;
         const a1 = fPush / st.m1;
@@ -707,7 +737,7 @@ export const GRADE11_DYNAMICS = [
         const bH = 0.82;
         const by = trackY + bH * 0.5;
 
-        lab.drawLabBench(trackY, -5.8, 5.8, { thickness: 0.36, ticks: true });
+        drawDynamicsRail(trackY, -5.8, 5.8);
 
         // Central spring coupler linking the two inner faces
         const leftFace = lab.toScreen(x1 + b1W * 0.5, by);
@@ -767,6 +797,7 @@ export const GRADE11_DYNAMICS = [
       }
 
       lab.setView(0.5, 0.2, 13.5);
+      lab.drawStudioBay({ mode: 'mechanics' });
 
       const tableY = 1.2;
       const tableRightX = 3.2;
@@ -776,32 +807,30 @@ export const GRADE11_DYNAMICS = [
       // Floor bench
       lab.drawLabBench(floorY, -8, 8, { thickness: 0.36, ticks: false });
 
-      // Brushed steel table legs with rubber leveling feet + photorealistic laboratory benchtop
       const tl = lab.toScreen(tableLeftX, tableY);
       const tr = lab.toScreen(tableRightX, tableY);
-      const fl = lab.toScreen(tableLeftX, floorY);
+      const floor = lab.toScreen(tableLeftX, floorY);
       const topH = 0.32 * lab.scale;
-
+      drawDynamicsRail(tableY, tableLeftX, tableRightX);
       ctx.save();
-      const legXs = [tl.x + 14, tr.x - 28];
-      legXs.forEach((lx) => {
-        const legGrad = ctx.createLinearGradient(lx, 0, lx + 14, 0);
-        legGrad.addColorStop(0, '#334155');
-        legGrad.addColorStop(0.4, '#94a3b8');
-        legGrad.addColorStop(1, '#1e293b');
-        ctx.fillStyle = legGrad;
-        ctx.fillRect(lx, tl.y + topH, 14, fl.y - (tl.y + topH) - 4);
-        // Rubber leveling foot
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.roundRect(lx - 3, fl.y - 5, 20, 5, 2);
-        ctx.fill();
-      });
-      // Horizontal steel cross-brace
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(tl.x + 28, fl.y - 36, (tr.x - 28) - (tl.x + 28), 6);
+      for (const x of [tl.x + 20, tr.x - 78]) {
+        const mastGradient = ctx.createLinearGradient(x, 0, x + 22, 0);
+        mastGradient.addColorStop(0, '#28464b');
+        mastGradient.addColorStop(0.45, '#7a9b9a');
+        mastGradient.addColorStop(1, '#34555b');
+        ctx.fillStyle = mastGradient;
+        ctx.fillRect(x, tl.y + 11, 22, floor.y - tl.y - 11);
+        ctx.fillStyle = '#273e42';
+        ctx.fillRect(x - 8, floor.y - 6, 38, 6);
+      }
+      ctx.fillStyle = lab.isDark ? '#91b0ac' : '#567471';
+      const rulerX = tr.x + 46;
+      ctx.fillRect(rulerX, tr.y + 15, 2, floor.y - tr.y - 23);
+      for (let i = 0; i <= 10; i++) {
+        const y = tr.y + 17 + i * (floor.y - tr.y - 30) / 10;
+        ctx.fillRect(rulerX - (i % 2 === 0 ? 9 : 5), y, i % 2 === 0 ? 9 : 5, 1);
+      }
       ctx.restore();
-      lab.drawLabBench(tableY, tableLeftX, tableRightX, { thickness: 0.32, ticks: true });
 
       // Pulley at table edge with heavy steel C-clamp bracket
       const pulleyR = 0.38;
@@ -1037,7 +1066,7 @@ export const GRADE11_DYNAMICS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'Eğik Düzlem ve Kuvvet Şeması',
+    title: 'Serbest Cisim Diyagramı (Eğik Düzlem)',
     skill: 'FBAB9 • Vektörel Analiz',
     outcome: 'Eğik düzlem üzerindeki cismin ağırlığını bileşenlerine ayırarak normal kuvvet, sürtünme ve ivmeyi analiz eder.',
     context: 'Rampa üzerindeki yük kasasının kayma eşiği ve serbest cisim diyagramı analizi.',
@@ -1118,6 +1147,7 @@ export const GRADE11_DYNAMICS = [
     render2D(lab, st) {
       // Generous bottom headroom so G vector never clips into ground/off-screen!
       lab.setView(0, 1.4, 13.0);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1131,59 +1161,57 @@ export const GRADE11_DYNAMICS = [
       // Photorealistic laboratory bench below ramp
       lab.drawLabBench(baseY, -8, 8, { thickness: 0.36, ticks: true });
 
-      // Machined anodized-aluminum inclined plane assembly
       const pBase = lab.toScreen(baseX, baseY);
       const pTop = lab.toScreen(topX, topY);
-      const pCorner = lab.toScreen(topX, baseY);
+      const liftX = baseX + (rampLen - 0.65) * Math.cos(rad);
+      const liftTop = lab.toScreen(liftX, baseY + (rampLen - 0.65) * Math.sin(rad));
+      const liftFoot = lab.toScreen(liftX, baseY);
+      const baseEnd = lab.toScreen(baseX + rampLen + 0.18, baseY);
+
       ctx.save();
-      // Subtle translucent steel wedge body with metallic gradient
-      const wedgeGrad = ctx.createLinearGradient(pBase.x, pTop.y, pCorner.x, pCorner.y);
-      if (lab.isDark) {
-        wedgeGrad.addColorStop(0, 'rgba(71, 85, 105, 0.72)');
-        wedgeGrad.addColorStop(0.55, 'rgba(30, 41, 59, 0.78)');
-        wedgeGrad.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
-      } else {
-        wedgeGrad.addColorStop(0, 'rgba(226, 232, 240, 0.88)');
-        wedgeGrad.addColorStop(0.55, 'rgba(203, 213, 225, 0.85)');
-        wedgeGrad.addColorStop(1, 'rgba(148, 163, 184, 0.82)');
-      }
-      ctx.fillStyle = wedgeGrad;
+      const beamY = pBase.y + 4;
+      ctx.fillStyle = '#27393e';
       ctx.beginPath();
-      ctx.moveTo(pBase.x, pBase.y);
-      ctx.lineTo(pTop.x, pTop.y);
-      ctx.lineTo(pCorner.x, pCorner.y);
-      ctx.closePath();
+      ctx.roundRect(pBase.x - 12, beamY - 1, baseEnd.x - pBase.x + 24, 12, 4);
       ctx.fill();
-
-      // Structural inner cutout rib for laboratory ramp frame look
-      const innerScale = 0.68;
-      const midX = (pBase.x + pTop.x + pCorner.x) / 3;
-      const midY = (pBase.y + pTop.y + pCorner.y) / 3;
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(71, 85, 105, 0.28)';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#81a3a7';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(midX + (pBase.x - midX) * innerScale, midY + (pBase.y - midY) * innerScale);
-      ctx.lineTo(midX + (pTop.x - midX) * innerScale, midY + (pTop.y - midY) * innerScale);
-      ctx.lineTo(midX + (pCorner.x - midX) * innerScale, midY + (pCorner.y - midY) * innerScale);
-      ctx.closePath();
+      ctx.moveTo(pBase.x - 4, beamY + 2);
+      ctx.lineTo(baseEnd.x + 4, beamY + 2);
       ctx.stroke();
 
-      // Graduated vertical steel support pillar on right edge
-      const postW = 10;
-      const postGrad = ctx.createLinearGradient(pCorner.x - postW * 0.5, 0, pCorner.x + postW * 0.5, 0);
-      postGrad.addColorStop(0, '#334155');
-      postGrad.addColorStop(0.45, '#cbd5e1');
-      postGrad.addColorStop(1, '#1e293b');
-      ctx.fillStyle = postGrad;
-      ctx.fillRect(pCorner.x - postW * 0.5, pTop.y, postW, pCorner.y - pTop.y);
-      // Brass thumbscrew elevation clamp at top of pillar
-      ctx.fillStyle = '#eab308';
-      ctx.beginPath();
-      ctx.roundRect(pCorner.x - 8, pTop.y - 5, 16, 10, 3);
-      ctx.fill();
-      ctx.strokeStyle = '#713f12';
+      // A rail-mounted screw jack leaves the force diagram unobstructed.
+      const shaft = ctx.createLinearGradient(liftFoot.x - 5, 0, liftFoot.x + 5, 0);
+      shaft.addColorStop(0, '#33484d');
+      shaft.addColorStop(0.45, '#b4cbd0');
+      shaft.addColorStop(1, '#597279');
+      ctx.fillStyle = shaft;
+      ctx.fillRect(liftFoot.x - 5, liftTop.y + 3, 10, beamY - liftTop.y - 3);
+      ctx.strokeStyle = '#23363a';
       ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let y = liftTop.y + 10; y < beamY - 10; y += 5) {
+        ctx.moveTo(liftFoot.x - 4, y + 2);
+        ctx.lineTo(liftFoot.x + 4, y);
+      }
       ctx.stroke();
+      ctx.fillStyle = '#4d8881';
+      ctx.beginPath();
+      ctx.roundRect(liftFoot.x - 12, beamY - 9, 24, 14, 3);
+      ctx.roundRect(liftFoot.x - 9, liftTop.y - 4, 18, 10, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#b87d43';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(liftFoot.x + 7, beamY - 3);
+      ctx.lineTo(liftFoot.x + 19, beamY - 3);
+      ctx.lineTo(liftFoot.x + 19, beamY - 10);
+      ctx.stroke();
+      ctx.fillStyle = '#e6b079';
+      ctx.beginPath();
+      ctx.arc(liftFoot.x + 19, beamY - 11, 3.5, 0, Math.PI * 2);
+      ctx.fill();
 
       // Extruded brushed aluminum inclined track rail
       ctx.strokeStyle = '#94a3b8';
@@ -1359,41 +1387,31 @@ export const GRADE11_DYNAMICS = [
       const root = new THREE.Group();
       vp.simRoot.add(root);
 
-      // Machined cast-iron bedplate with leveling pads, hex hold-down bolts & twin chrome jack rails
+      // Twin T-slot rails form a low, open base for the hinge and jack.
       addContactAO(vp, root, 0, 0.004, 0, 7.05, 2.78);
-      const baseRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(6.66, 0.085, 2.52)), darkMat);
-      baseRail.position.y = 0.056;
-      baseRail.castShadow = true;
-      baseRail.receiveShadow = true;
-      const frontTrim = new THREE.Mesh(vp.track(new THREE.BoxGeometry(6.68, 0.022, 0.026)), brassMat);
-      frontTrim.position.set(0, 0.085, 1.265);
-      const baseRuler = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.6, 0.01, 0.14)), pbrMat(vp, 'ruler'));
-      baseRuler.position.set(0.15, 0.102, 1.06);
-      baseRuler.receiveShadow = true;
-      root.add(baseRail, frontTrim, baseRuler);
-
-      const footGeo = vp.track(new THREE.CylinderGeometry(0.11, 0.13, 0.018, 16));
-      const boltGeo = vp.track(new THREE.CylinderGeometry(0.036, 0.036, 0.024, 6));
-      for (const sx of [-3.08, 0, 3.08]) {
-        for (const sz of [-1.12, 1.12]) {
-          const bolt = new THREE.Mesh(boltGeo, brassMat);
-          bolt.position.set(sx, 0.108, sz);
-          root.add(bolt);
-          if (sx !== 0) {
-            const foot = new THREE.Mesh(footGeo, brassMat);
-            foot.position.set(sx, 0.009, sz);
-            root.add(foot);
-          }
+      const beamGeo = vp.track(new THREE.BoxGeometry(6.66, 0.095, 0.24));
+      const stripGeo = vp.track(new THREE.BoxGeometry(6.52, 0.012, 0.032));
+      const footGeo = vp.track(new THREE.CylinderGeometry(0.105, 0.13, 0.023, 18));
+      for (const z of [-0.64, 0.64]) {
+        const beam = new THREE.Mesh(beamGeo, ironMat);
+        beam.position.set(0, 0.061, z);
+        beam.castShadow = true;
+        beam.receiveShadow = true;
+        const strip = new THREE.Mesh(stripGeo, steelMat);
+        strip.position.set(0, 0.109, z);
+        root.add(beam, strip);
+        for (const x of [-3.08, 3.08]) {
+          const foot = new THREE.Mesh(footGeo, brassMat);
+          foot.position.set(x, 0.014, z);
+          root.add(foot);
         }
       }
-      const guideGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 5.8, 14));
-      for (const gz of [-0.64, 0.64]) {
-        const guide = new THREE.Mesh(guideGeo, steelMat);
-        guide.rotation.z = Math.PI / 2;
-        guide.position.set(0.18, 0.125, gz);
-        guide.castShadow = true;
-        guide.receiveShadow = true;
-        root.add(guide);
+      const braceGeo = vp.track(new THREE.BoxGeometry(0.38, 0.066, 2.17));
+      for (const x of [-2.95, 2.98]) {
+        const brace = new THREE.Mesh(braceGeo, darkMat);
+        brace.position.set(x, 0.047, 0);
+        brace.castShadow = true;
+        root.add(brace);
       }
 
       // Pillow-block hinge knuckles + heavy brass axle + vertical brass elevation protractor arc
@@ -1425,7 +1443,7 @@ export const GRADE11_DYNAMICS = [
         root.add(tk);
       }
 
-      // Sliding dual-column trunnion jack carriage riding the twin chrome guide tracks
+      // Sliding screw jack carriage riding the base rails
       const jackSaddle = new THREE.Group();
       addContactAO(vp, jackSaddle, 0, 0.006, 0, 0.72, 1.92);
       const saddleBody = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.46, 0.11, 1.66)), ironMat);
@@ -1440,14 +1458,16 @@ export const GRADE11_DYNAMICS = [
       root.add(jackSaddle);
 
       const jackPillar = new THREE.Group();
-      const colGeo = vp.track(new THREE.CylinderGeometry(0.064, 0.078, 1, 18));
-      for (const cz of [-0.64, 0.64]) {
-        const col = new THREE.Mesh(colGeo, steelMat);
-        col.position.z = cz;
-        col.castShadow = true;
-        col.receiveShadow = true;
-        jackPillar.add(col);
-      }
+      const spindle = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.092, 0.092, 1, 24)), steelMat);
+      spindle.castShadow = true;
+      jackPillar.add(spindle);
+      const threadCurve = new THREE.CatmullRomCurve3(Array.from({ length: 121 }, (_, index) => {
+        const fraction = index / 120;
+        const turn = 12 * Math.PI * fraction;
+        return new THREE.Vector3(0.093 * Math.cos(turn), fraction - 0.5, 0.093 * Math.sin(turn));
+      }));
+      const thread = new THREE.Mesh(vp.track(new THREE.TubeGeometry(threadCurve, 120, 0.011, 6)), darkMat);
+      jackPillar.add(thread);
       const jackYoke = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.056, 0.056, 1.72, 16)), brassMat);
       jackYoke.rotation.x = Math.PI / 2;
       jackYoke.castShadow = true;
@@ -1539,8 +1559,8 @@ export const GRADE11_DYNAMICS = [
       if (!ctx || !ctx.rampGroup) return;
       const rad = (st.alpha * Math.PI) / 180;
       ctx.rampGroup.rotation.z = rad;
-      const jackX = -2.95 + 5.2 * Math.cos(rad);
-      const jackTop = 0.14 + 5.2 * Math.sin(rad);
+      const jackX = -2.95 + 5.65 * Math.cos(rad);
+      const jackTop = 0.14 + 5.65 * Math.sin(rad);
       if (ctx.jackSaddle) {
         ctx.jackSaddle.position.set(jackX, 0.098, 0);
       }
@@ -1581,11 +1601,12 @@ export const GRADE11_DYNAMICS = [
    * ========================================================================= */
   {
     code: 'FİZ.11.1.9',
+    photogateX: s => s.x,
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'Çembersel Hareket ve İp Kopması',
+    title: 'Düzgün Çembersel Hareket: Yörünge ve Hız Vektörü',
     relatedCodes: ['FİZ.11.1.10'],
     skill: 'FBAB9 • Kavramsal Muhakeme',
     outcome: 'Döner tabladaki diskin ve eğimli virajdaki aracın yörüngelerini karşılaştırır. Hız vektörünün her iki yörüngeye de teğet olduğunu, ip koptuğunda diskin aynı doğrultuda hareket ettiğini açıklar.',
@@ -1693,58 +1714,67 @@ export const GRADE11_DYNAMICS = [
       const portrait = lab.width - lab.insets.left - lab.insets.right < 560;
       if (portrait) lab.setView(0, -0.35, 9.7, 'm', 11.1);
       else lab.setView(0.65, 0, 12.5, 'm', 9.15);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
 
       const p0 = lab.toScreen(0, 0);
       const rPx = st.r * lab.scale;
 
-      // Top view of the instrument mounted to a square case with visible screws.
-      lab.drawCircuitPanel(-4.32, 4.32, 4.32, -4.32);
       const diskR = 4.0 * lab.scale;
       ctx.save();
-      ctx.fillStyle = lab.isDark ? '#070f19' : '#344754';
+
+      // The tracking surface extends beyond the circular motion plate.
+      ctx.fillStyle = lab.isDark ? '#233b41' : '#cfdbd5';
+      ctx.strokeStyle = lab.isDark ? '#527272' : '#809b92';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(p0.x, p0.y, diskR + clamp(diskR * 0.035, 2, 10), 0, Math.PI * 2);
-      ctx.fill();
-      const platterGrad = ctx.createRadialGradient(p0.x - diskR * 0.25, p0.y - diskR * 0.25, diskR * 0.08, p0.x, p0.y, diskR);
-      if (lab.isDark) {
-        platterGrad.addColorStop(0, '#3f5664');
-        platterGrad.addColorStop(0.65, '#253b4a');
-        platterGrad.addColorStop(1, '#162838');
-      } else {
-        platterGrad.addColorStop(0, '#f0fafb');
-        platterGrad.addColorStop(0.7, '#d1dfe5');
-        platterGrad.addColorStop(1, '#9eafb9');
+      for (let i = 0; i < 8; i++) {
+        const angle = ((i + 0.5) / 4) * Math.PI;
+        ctx.lineTo(p0.x + Math.cos(angle) * 7.85 * lab.scale, p0.y + Math.sin(angle) * 7.85 * lab.scale);
       }
-      ctx.fillStyle = platterGrad;
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = lab.isDark ? '#3e5554' : '#b4c7be';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = -7; i <= 7; i++) {
+        const p = i * lab.scale;
+        ctx.moveTo(p0.x + p, p0.y - 8 * lab.scale);
+        ctx.lineTo(p0.x + p, p0.y + 8 * lab.scale);
+        ctx.moveTo(p0.x - 8 * lab.scale, p0.y + p);
+        ctx.lineTo(p0.x + 8 * lab.scale, p0.y + p);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      const platen = ctx.createRadialGradient(p0.x - diskR * 0.20, p0.y - diskR * 0.25, 0, p0.x, p0.y, diskR);
+      platen.addColorStop(0, lab.isDark ? '#366266' : '#f3f8ef');
+      platen.addColorStop(1, lab.isDark ? '#17353b' : '#acbdb5');
+      ctx.fillStyle = platen;
+      ctx.strokeStyle = lab.isDark ? '#88b9b1' : '#547d78';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(p0.x, p0.y, diskR, 0, Math.PI * 2);
       ctx.fill();
-
-      // Machined outer bezel ring & concentric lathe rings
-      ctx.strokeStyle = lab.isDark ? '#718e9d' : '#627e89';
-      ctx.lineWidth = clamp(diskR * 0.012, 1.5, 3.2);
       ctx.stroke();
 
-      ctx.strokeStyle = lab.isDark ? '#637b88' : '#8ba6b2';
+      // Etched sector markings make the last angular position readable.
       ctx.lineWidth = 1;
-      for (const ringW of [1.0, 2.0, 3.0]) {
-        ctx.beginPath();
-        ctx.arc(p0.x, p0.y, ringW * lab.scale, 0, Math.PI * 2);
-        ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < 36; i++) {
+        const angle = i * Math.PI / 18;
+        const inner = diskR * (i % 3 === 0 ? 0.89 : 0.94);
+        ctx.moveTo(p0.x + Math.cos(angle) * inner, p0.y + Math.sin(angle) * inner);
+        ctx.lineTo(p0.x + Math.cos(angle) * diskR * 0.98, p0.y + Math.sin(angle) * diskR * 0.98);
       }
-
-      // Radial graduation marks on the edge leave the moving puck area clear.
-      for (let i = 0; i < 48; i++) {
-        const a = i * Math.PI / 24;
-        const inner = diskR * (i % 4 === 0 ? 0.917 : 0.95);
-        const outer = diskR * 0.984;
-        ctx.lineWidth = i % 4 === 0 ? 1.5 : 0.8;
-        ctx.beginPath();
-        ctx.moveTo(p0.x + Math.cos(a) * inner, p0.y + Math.sin(a) * inner);
-        ctx.lineTo(p0.x + Math.cos(a) * outer, p0.y + Math.sin(a) * outer);
-        ctx.stroke();
+      for (const metres of [1, 2, 3]) {
+        ctx.moveTo(p0.x + metres * lab.scale, p0.y);
+        ctx.arc(p0.x, p0.y, metres * lab.scale, 0, Math.PI * 2);
       }
+      ctx.stroke();
 
       // Reference circular orbit
       ctx.strokeStyle = PALETTE.cyan;
@@ -1899,24 +1929,34 @@ export const GRADE11_DYNAMICS = [
         return m;
       };
 
-      // Circular air-table deck, skirt pedestal, bumper rim & 6 radial leveling feet
-      const deck = addSolid(vp.track(new THREE.CylinderGeometry(7.8, 7.8, 0.24, 96)), darkMat, 0, -0.125, 0, vp.simRoot, false);
-      addSolid(vp.track(new THREE.CylinderGeometry(7.35, 7.12, 0.34, 72)), ironMat, 0, -0.41, 0, vp.simRoot, false);
-      const outerRim = addSolid(vp.track(new THREE.TorusGeometry(7.78, 0.11, 14, 96)), brassMat, 0, -0.02, 0, vp.simRoot, true);
-      outerRim.rotation.x = Math.PI / 2;
-      const innerRim = addSolid(vp.track(new THREE.TorusGeometry(7.52, 0.05, 10, 96)), ironMat, 0, 0.005, 0, vp.simRoot, false);
-      innerRim.rotation.x = Math.PI / 2;
-      const footGeo = vp.track(new THREE.CylinderGeometry(0.28, 0.34, 0.24, 16));
-      const footPadGeo = vp.track(new THREE.CylinderGeometry(0.36, 0.38, 0.08, 16));
-      const footBracketGeo = vp.track(new THREE.BoxGeometry(0.56, 0.12, 0.36));
-      for (let i = 0; i < 6; i++) {
-        const a = (i * Math.PI) / 3 + Math.PI / 6;
-        const fx = 7.62 * Math.cos(a);
-        const fz = 7.62 * Math.sin(a);
-        const br = addSolid(footBracketGeo, ironMat, 7.36 * Math.cos(a), -0.19, 7.36 * Math.sin(a));
-        br.rotation.y = -a;
-        addSolid(footGeo, brassMat, fx, -0.34, fz);
-        addSolid(footPadGeo, rubberMat, fx, -0.48, fz);
+      const gridMat = vp.track(new THREE.LineBasicMaterial({ color: 0x527c73, transparent: true, opacity: 0.55 }));
+      const deckMaterial = vp.track(new THREE.MeshStandardMaterial({ color: 0x294940, metalness: 0.15, roughness: 0.76 }));
+      const deck = addSolid(vp.track(new THREE.CylinderGeometry(7.85, 7.85, 0.22, 8)), deckMaterial, 0, -0.125, 0, vp.simRoot, false);
+      deck.rotation.y = Math.PI / 8;
+      const plinth = addSolid(vp.track(new THREE.CylinderGeometry(7.38, 7.1, 0.32, 8)), ironMat, 0, -0.38, 0, vp.simRoot, false);
+      plinth.rotation.y = Math.PI / 8;
+      const apothem = 7.85 * Math.cos(Math.PI / 8);
+      const bevel = apothem * Math.SQRT2;
+      const gridPoints = [];
+      for (let i = -7; i <= 7; i++) {
+        const span = Math.min(apothem, bevel - Math.abs(i));
+        gridPoints.push(new THREE.Vector3(i, -0.011, -span), new THREE.Vector3(i, -0.011, span),
+          new THREE.Vector3(-span, -0.011, i), new THREE.Vector3(span, -0.011, i));
+      }
+      const trackingGrid = new THREE.LineSegments(vp.track(new THREE.BufferGeometry().setFromPoints(gridPoints)), gridMat);
+      vp.simRoot.add(trackingGrid);
+      const edgeGeo = vp.track(new THREE.BoxGeometry(6.0, 0.034, 0.052));
+      for (let i = 0; i < 8; i++) {
+        const angle = i * Math.PI / 4;
+        const rim = addSolid(edgeGeo, i % 2 === 0 ? chromeMat : brassMat,
+          apothem * Math.sin(angle), -0.013, apothem * Math.cos(angle));
+        rim.rotation.y = angle;
+      }
+      const footGeo = vp.track(new THREE.CylinderGeometry(0.35, 0.40, 0.17, 20));
+      for (const x of [-3.8, 3.8]) {
+        for (const z of [-3.8, 3.8]) {
+          addSolid(footGeo, rubberMat, x, -0.56, z);
+        }
       }
 
       // Precision recessed turntable platen, machined bezel collar & 12 brass perimeter lugs
@@ -2031,8 +2071,8 @@ export const GRADE11_DYNAMICS = [
       vp.simRoot.add(spindle, puck, cord);
       const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      scene.add(_simPtLight);
-      return { deck, turntable, puck, cord, vArrow, fArrow, aArrow, orbit, trailGeo, readout, statusMat, cordStub, swivelHead };
+      vp.simRoot.add(_simPtLight);
+      return { deck, trackingGrid, turntable, skipStudioPerimeter: true, puck, cord, vArrow, fArrow, aArrow, orbit, trailGeo, readout, statusMat, cordStub, swivelHead };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.puck) return;

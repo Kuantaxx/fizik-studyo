@@ -1,6 +1,6 @@
 /**
  * TYMM Fizik Laboratuvarı v2 — 11. Sınıf Düzgün Çembersel Hareket (Ek Uygulamalar)
- * MEB TYMM 2024: FİZ.11.1.11 (Yatay Viraj, Konik Sarkaç, Döner Silindir, Düşey Çember)
+ * MEB TYMM: FİZ.11.1.9 / FİZ.11.1.10 Ek Deneyler (Yatay Viraj, Konik Sarkaç, Döner Silindir)
  */
 import { CONST, clamp, conicalPendulum, fmt, rad2deg } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
@@ -9,15 +9,15 @@ const G = CONST.g || 9.81;
 
 export const GRADE11_CIRCULAR_EXTRA = [
   /* =========================================================================
-   * FİZ.11.1.11-yatay — Yatay Viraj ve Güvenli Dönüş Sürati
+   * FİZ.11.1.10-yatay — Yatay Viraj ve Güvenli Dönüş Sürati
    * ========================================================================= */
   {
-    code: 'FİZ.11.1.11-yatay',
+    code: 'FİZ.11.1.10-yatay',
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Yatay Viraj ve Güvenli Dönüş Sürati',
+    title: 'Düzgün Çembersel Hareket: Yatay Viraj',
     relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10'],
     skill: 'FBAB9 • Bilimsel Muhakeme ve Modelleme',
     outcome: 'Yatay düzlemdeki virajda aracın güvenle dönebilmesi için gerekli merkezcil kuvveti statik sürtünme kuvvetinin sağladığını analiz eder; yol koşulu, yarıçap ve sürat arasındaki ilişkiyi açıklar.',
@@ -108,63 +108,50 @@ export const GRADE11_CIRCULAR_EXTRA = [
       }
     },
     render2D(lab, st) {
-      const span = st.r * 2.95;
-      lab.setView(0, 0, span, 'm', span * 0.85);
+      const span = st.r * 3.55;
+      lab.setView(0, 0, span, 'm', span * 0.94);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.toScreen(0, 0);
       const rPx = st.r * lab.scale;
-      const roadW = clamp(rPx * 0.25, 22, 48);
+      const roadW = rPx * 0.24;
       const vMax = Math.sqrt(st.mu * G * st.r);
       const isSafe = st.v <= vMax && !st.skidding;
 
       ctx.save();
-      // Subtle infield lawn / run-off apron
-      ctx.fillStyle = lab.isDark ? 'rgba(20, 83, 45, 0.22)' : 'rgba(34, 197, 94, 0.09)';
+      const apron = rPx * 1.61;
+      ctx.fillStyle = lab.isDark ? '#354742' : '#b8c6b9';
       ctx.beginPath();
-      ctx.arc(c.x, c.y, Math.max(8, rPx - roadW * 0.52), 0, Math.PI * 2);
+      ctx.roundRect(c.x - apron, c.y - apron, apron * 2, apron * 2, 13);
       ctx.fill();
 
-      // Alternating red/white racing curbs (outer & inner edges)
-      const curbSegs = 36;
-      const outerCurbR = rPx + roadW * 0.5 + 3.5;
-      const innerCurbR = Math.max(6, rPx - roadW * 0.5 - 3.5);
-      for (let i = 0; i < curbSegs; i++) {
-        const a0 = (i / curbSegs) * Math.PI * 2;
-        const a1 = ((i + 1) / curbSegs) * Math.PI * 2;
-        const col = i % 2 === 0 ? '#dc2626' : '#f8fafc';
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, outerCurbR, a0, a1);
-        ctx.stroke();
-        ctx.lineWidth = 4.5;
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, innerCurbR, a0, a1);
-        ctx.stroke();
-      }
-
-      // Asphalt track surface (changes tint with grip μ: icy -> wet -> dry)
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, rPx, 0, Math.PI * 2);
+      // Marked runoff surrounds a single asphalt lane with surveyed entry and exit lines.
       ctx.lineWidth = roadW;
-      ctx.strokeStyle = st.mu <= 0.25 ? '#60a5fa' : st.mu <= 0.45 ? '#334155' : '#1e293b';
-      ctx.stroke();
-
-      // Subtle glossy sheen ring for icy/wet road
-      if (st.mu <= 0.45) {
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, rPx, 0, Math.PI * 2);
-        ctx.lineWidth = roadW * 0.55;
-        ctx.strokeStyle = st.mu <= 0.25 ? 'rgba(224, 242, 254, 0.34)' : 'rgba(148, 163, 184, 0.16)';
-        ctx.stroke();
-      }
-
-      // Center dashed racing lane divider
-      ctx.setLineDash([10, 8]);
+      ctx.strokeStyle = st.mu <= 0.25 ? '#597792' : st.mu <= 0.45 ? '#465d69' : '#29343c';
       ctx.beginPath();
       ctx.arc(c.x, c.y, rPx, 0, Math.PI * 2);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.88)';
+      ctx.stroke();
+      ctx.strokeStyle = '#dbdfc9';
+      ctx.lineWidth = 1.6;
+      for (const edge of [0.88, 1.12]) {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, rPx * edge, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 24; i++) {
+        const angle = i * Math.PI / 12;
+        ctx.strokeStyle = i % 6 === 0 ? '#f2d6a3' : (lab.isDark ? '#829c92' : '#75877d');
+        ctx.lineWidth = i % 6 === 0 ? 2.4 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo(c.x + Math.cos(angle) * rPx * 1.14, c.y + Math.sin(angle) * rPx * 1.14);
+        ctx.lineTo(c.x + Math.cos(angle) * rPx * 1.43, c.y + Math.sin(angle) * rPx * 1.43);
+        ctx.stroke();
+      }
+      ctx.setLineDash([6, 8]);
+      ctx.strokeStyle = '#f2d6a3';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, rPx, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
 
@@ -321,15 +308,15 @@ export const GRADE11_CIRCULAR_EXTRA = [
   },
 
   /* =========================================================================
-   * FİZ.11.1.11-konik — Konik Sarkaç ve Açı–Açısal Hız İlişkisi
+   * FİZ.11.1.9-konik — Konik Sarkaç ve Açı–Açısal Hız İlişkisi
    * ========================================================================= */
   {
-    code: 'FİZ.11.1.11-konik',
+    code: 'FİZ.11.1.9-konik',
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Konik Sarkaç ve Açı–Açısal Hız İlişkisi',
+    title: 'Düzgün Çembersel Hareket: Konik Sarkaç',
     relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10'],
     skill: 'FBAB9 • Matematiksel Modelleme',
     outcome: 'Konik sarkaçta ip gerilmesinin düşey bileşeninin ağırlığı dengelediğini, yatay bileşeninin ise merkezcil kuvveti sağladığını analiz eder; açısal hız arttıkça koni açısının büyüdüğünü açıklar.',
@@ -376,6 +363,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
     },
     render2D(lab, st) {
       lab.setView(0, -1.25, 8.8, 'm', 6.4);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const { theta, radius: r, orbiting, criticalOmega } = conicalPendulum(st);
       const drop = st.L * Math.cos(theta);
@@ -404,6 +392,28 @@ export const GRADE11_CIRCULAR_EXTRA = [
         ctx.arc(0, 0, 1, a0, a1, ccw);
         ctx.restore();
       };
+
+      const baseY = -3.72;
+      const postL = lab.toScreen(-3.55, pivot.y + 0.34);
+      const postR = lab.toScreen(3.55, pivot.y + 0.34);
+      const standFloor = lab.toScreen(0, baseY);
+      ctx.fillStyle = '#315652';
+      ctx.beginPath();
+      ctx.roundRect(postL.x - 7, postL.y - 4, postR.x - postL.x + 14, 13, 4);
+      ctx.roundRect(postL.x - 7, postL.y, 12, standFloor.y - postL.y, 3);
+      ctx.roundRect(postR.x - 5, postR.y, 12, standFloor.y - postR.y, 3);
+      ctx.fill();
+      ctx.fillStyle = '#a1bdbc';
+      ctx.fillRect(postL.x + 5, postL.y - 2, postR.x - postL.x - 10, 2);
+      for (const post of [postL, postR]) {
+        ctx.fillStyle = '#466a66';
+        ctx.fillRect(post.x - 15, standFloor.y - 4, 30, 8);
+        ctx.fillStyle = '#cead70';
+        ctx.beginPath();
+        ctx.arc(post.x, post.y + 3, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       const drawMiniPill = (text, tx, ty, color) => {
         ctx.save();
         ctx.font = '700 11.2px "Inter", system-ui, sans-serif';
@@ -432,85 +442,31 @@ export const GRADE11_CIRCULAR_EXTRA = [
       ctx.fillStyle = spotG;
       ctx.fillRect(pPivot.x - spotR, pPivot.y - 24, spotR * 2, spotR * 2.1);
 
-      // Grounded floor projection plane directly beneath orbit showing moving bob drop shadow
-      const floorY = Math.max(-3.88, Math.min(orbitY - 0.72, pivot.y - st.L - 0.32));
-      const pFloorC = lab.toScreen(0, floorY);
-      const floorRx = Math.max(46, rx * 1.16);
-      const floorRy = Math.max(12, floorRx * tilt);
-      const floorPadG = ctx.createRadialGradient(pFloorC.x, pFloorC.y, 4, pFloorC.x, pFloorC.y, floorRx);
-      floorPadG.addColorStop(0, isDark ? 'rgba(15, 23, 42, 0.65)' : 'rgba(148, 163, 184, 0.28)');
-      floorPadG.addColorStop(0.75, isDark ? 'rgba(15, 23, 42, 0.25)' : 'rgba(203, 213, 225, 0.12)');
-      floorPadG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = floorPadG;
-      traceEllipse(pFloorC.x, pFloorC.y, floorRx, floorRy);
+      // Calibration surface and projection share the same coordinate system as the orbit.
+      const pFloorC = lab.toScreen(0, baseY);
+      const calibrationRadius = 3.5 * lab.scale;
+      ctx.fillStyle = isDark ? '#253f3d' : '#c6d9ce';
+      traceEllipse(pFloorC.x, pFloorC.y, calibrationRadius, calibrationRadius * tilt);
       ctx.fill();
-      if (orbiting && rx > 6) {
-        ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(71, 85, 105, 0.16)';
-        ctx.lineWidth = 1;
+      ctx.strokeStyle = isDark ? '#719f90' : '#648c79';
+      ctx.lineWidth = 1;
+      for (const distance of [1, 2, 3, 3.5]) {
+        traceEllipse(pFloorC.x, pFloorC.y, distance * lab.scale, distance * lab.scale * tilt);
+        ctx.stroke();
+      }
+      const bobProjY = pFloorC.y + depth * ry;
+      if (orbiting) {
+        ctx.strokeStyle = isDark ? '#f3c485' : '#865429';
         ctx.setLineDash([3, 4]);
-        traceEllipse(pFloorC.x, pFloorC.y, rx, ry);
+        ctx.beginPath();
+        ctx.moveTo(pBob.x, pBob.y);
+        ctx.lineTo(pBob.x, bobProjY);
         ctx.stroke();
         ctx.setLineDash([]);
       }
-      const bobProjY = pFloorC.y - depth * ry;
-      const shDist = clamp((bobProjY - pBob.y) / 220, 0.15, 1);
-      const bobShR = clamp(16 - shDist * 6, 7, 15);
-      ctx.fillStyle = isDark ? `rgba(0, 0, 0, ${(0.46 - shDist * 0.22).toFixed(2)})` : `rgba(15, 23, 42, ${(0.26 - shDist * 0.12).toFixed(2)})`;
-      traceEllipse(pBob.x, bobProjY, bobShR * 1.25, bobShR * 0.38);
+      ctx.fillStyle = '#e1a259';
+      traceEllipse(pBob.x, bobProjY, 5, 5 * tilt + 1.5);
       ctx.fill();
-
-      // 1. Anchored ceiling hatch strip + machined brushed-steel support beam + rotary swivel bearing
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(pPivot.x - 112, pPivot.y - 25, 224, 9);
-      ctx.clip();
-      ctx.fillStyle = isDark ? 'rgba(30, 41, 59, 0.55)' : 'rgba(203, 213, 225, 0.55)';
-      ctx.fillRect(pPivot.x - 112, pPivot.y - 25, 224, 9);
-      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(71, 85, 105, 0.32)';
-      ctx.lineWidth = 1.1;
-      for (let hx = pPivot.x - 122; hx < pPivot.x + 124; hx += 10) {
-        ctx.beginPath();
-        ctx.moveTo(hx, pPivot.y - 16);
-        ctx.lineTo(hx + 8, pPivot.y - 25);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      ctx.save();
-      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.52)' : 'rgba(15, 23, 42, 0.24)';
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 4;
-      const beamGrad = ctx.createLinearGradient(0, pPivot.y - 17, 0, pPivot.y);
-      beamGrad.addColorStop(0, isDark ? '#64748b' : '#94a3b8');
-      beamGrad.addColorStop(0.32, isDark ? '#475569' : '#64748b');
-      beamGrad.addColorStop(0.75, '#1e293b');
-      beamGrad.addColorStop(1, '#0f172a');
-      ctx.fillStyle = beamGrad;
-      ctx.beginPath();
-      ctx.roundRect(pPivot.x - 108, pPivot.y - 17, 216, 15, 4.5);
-      ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.26)' : 'rgba(15, 23, 42, 0.36)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(pPivot.x - 108, pPivot.y - 17, 216, 15, 4.5);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
-      ctx.fillRect(pPivot.x - 102, pPivot.y - 15.5, 204, 1.8);
-
-      // 4 radially shaded stainless beam mounting bolts
-      for (const bxOff of [-92, -52, 52, 92]) {
-        const bx = pPivot.x + bxOff;
-        const by = pPivot.y - 9.5;
-        const bg = ctx.createRadialGradient(bx - 1, by - 1, 0.4, bx, by, 3.2);
-        bg.addColorStop(0, '#f8fafc');
-        bg.addColorStop(0.6, '#94a3b8');
-        bg.addColorStop(1, '#1e293b');
-        ctx.fillStyle = bg;
-        ctx.beginPath();
-        ctx.arc(bx, by, 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
 
       // Machined bronze rotary swivel collar housing
       const swivG = ctx.createLinearGradient(pPivot.x - 15, 0, pPivot.x + 15, 0);
@@ -866,16 +822,16 @@ export const GRADE11_CIRCULAR_EXTRA = [
   },
 
   /* =========================================================================
-   * FİZ.11.1.11-silindir — Döner Silindir (Rotor) ve Düşmeme Şartı
+   * FİZ.11.1.9-silindir — Döner Silindir (Rotor) ve Düşmeme Şartı
    * ========================================================================= */
   {
-    code: 'FİZ.11.1.11-silindir',
+    code: 'FİZ.11.1.9-silindir',
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Döner Silindir (Rotor) ve Düşmeme Şartı',
-    relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10', 'FİZ.11.1.11-yatay'],
+    title: 'Düzgün Çembersel Hareket: Döner Silindir',
+    relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10', 'FİZ.11.1.10-yatay'],
     skill: 'FBAB9 • Kuvvet Analizi ve Modelleme',
     outcome: 'Döner silindirin iç duvarındaki cismin düşmemesi için merkeze yönelik normal kuvvetin oluşturduğu statik sürtünmenin ağırlığı dengelemesi gerektiğini açıklar.',
     context: 'Tabanı açılan lunapark döner silindirinde (rotor) cismin duvarda kaymadan kalması.',
@@ -946,6 +902,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
     },
     render2D(lab, st) {
       lab.setView(0, -0.15, 11.6, 'm', 8.2);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const halfW = clamp(st.r * 0.68, 1.8, 3.6);
       const topY = 2.35;
@@ -1001,120 +958,39 @@ export const GRADE11_CIRCULAR_EXTRA = [
         ctx.restore();
       };
 
-      // Subtle ambient studio backlight behind rotor cylinder
-      const midDrumY = (pTL.y + pBR.y) * 0.5;
-      const ambR = Math.max(70, Math.max(drumW, drumH) * 0.82);
-      const ambG = ctx.createRadialGradient(cx, midDrumY, ambR * 0.08, cx, midDrumY, ambR);
-      ambG.addColorStop(0, pinned
-        ? (isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(14, 165, 233, 0.09)')
-        : (isDark ? 'rgba(239, 68, 68, 0.14)' : 'rgba(239, 68, 68, 0.08)'));
-      ambG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = ambG;
-      ctx.fillRect(cx - ambR, midDrumY - ambR, ambR * 2, ambR * 2);
-
-      // 1. Industrial motor drive pedestal, base contact AO & rotating keyway coupling shaft
-      const pedW = Math.max(44, drumW * 0.54);
-      const pedH = 28;
-      const shaftH = 22;
-      const pedTop = pBR.y + rimRy * 0.5 + shaftH;
-
-      const baseAO = ctx.createRadialGradient(cx, pedTop + pedH + 5, 6, cx, pedTop + pedH + 5, pedW * 0.82);
-      baseAO.addColorStop(0, isDark ? 'rgba(0, 0, 0, 0.60)' : 'rgba(15, 23, 42, 0.28)');
-      baseAO.addColorStop(0.72, isDark ? 'rgba(0, 0, 0, 0.18)' : 'rgba(15, 23, 42, 0.08)');
-      baseAO.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = baseAO;
-      traceEllipse(cx, pedTop + pedH + 5, pedW * 0.82, 9);
-      ctx.fill();
-
-      const shaftGrad = ctx.createLinearGradient(cx - 11, pBR.y, cx + 11, pBR.y);
-      shaftGrad.addColorStop(0, '#1e293b');
-      shaftGrad.addColorStop(0.35, '#f1f5f9');
-      shaftGrad.addColorStop(0.68, '#94a3b8');
-      shaftGrad.addColorStop(1, '#0f172a');
-      ctx.fillStyle = shaftGrad;
-      ctx.fillRect(cx - 10, pBR.y + rimRy * 0.5, 20, shaftH + 10);
-      // Spin-synced vertical chrome keyway slot marker on coupling shaft
-      const keySin = Math.sin(st.spin);
-      if (keySin > -0.2) {
-        const kx = cx + Math.cos(st.spin) * 7.5;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-        ctx.fillRect(kx - 1.2, pBR.y + rimRy * 0.92, 2.4, shaftH * 0.56);
-      }
-
-      // Machined flanged shaft bearing collar seated beneath drum bottom
-      const colY = pBR.y + rimRy * 0.84;
-      const colG = ctx.createLinearGradient(cx - 19, 0, cx + 19, 0);
-      colG.addColorStop(0, '#334155');
-      colG.addColorStop(0.42, '#cbd5e1');
-      colG.addColorStop(1, '#1e293b');
-      ctx.fillStyle = colG;
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1;
+      // Offset motor module and exposed drive belt below the rotor.
+      const driveY = pBR.y + rimRy + 19;
+      const motorX = cx - drumW * 0.34;
+      const endX = cx + drumW * 0.32;
+      ctx.fillStyle = '#263e43';
       ctx.beginPath();
-      ctx.roundRect(cx - 19, colY, 38, 8, 2.5);
+      ctx.roundRect(motorX - 25, driveY - 14, endX - motorX + 50, 40, 5);
       ctx.fill();
+      ctx.strokeStyle = '#74908c';
+      ctx.strokeRect(motorX - 17, driveY - 10, endX - motorX + 34, 28);
+      ctx.strokeStyle = '#d4aa6d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(motorX, driveY - 6);
+      ctx.lineTo(cx, driveY - 9);
+      ctx.arc(cx, driveY, 9, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(motorX, driveY + 6);
+      ctx.arc(motorX, driveY, 6, Math.PI / 2, 3 * Math.PI / 2);
       ctx.stroke();
-
-      ctx.save();
-      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.52)' : 'rgba(15, 23, 42, 0.24)';
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 4;
-      const pedGrad = ctx.createLinearGradient(cx - pedW / 2, 0, cx + pedW / 2, 0);
-      pedGrad.addColorStop(0, '#0f172a');
-      pedGrad.addColorStop(0.32, '#475569');
-      pedGrad.addColorStop(0.68, '#334155');
-      pedGrad.addColorStop(1, '#0f172a');
-      ctx.fillStyle = pedGrad;
-      ctx.beginPath();
-      ctx.roundRect(cx - pedW / 2, pedTop, pedW, pedH, 5.5);
-      ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.roundRect(cx - pedW / 2, pedTop, pedW, pedH, 5.5);
-      ctx.stroke();
-
-      // Motor cooling-fin ribs + glowing operating status LED
-      ctx.strokeStyle = 'rgba(203, 213, 225, 0.26)';
-      ctx.lineWidth = 1.1;
-      for (const fy of [8, 14, 20]) {
+      for (const [x, radius] of [[motorX, 4], [cx, 7]]) {
+        ctx.fillStyle = '#91aca7';
         ctx.beginPath();
-        ctx.moveTo(cx - pedW * 0.34, pedTop + fy);
-        ctx.lineTo(cx + pedW * 0.34, pedTop + fy);
+        ctx.arc(x, driveY, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#223137';
+        ctx.beginPath();
+        ctx.arc(x, driveY, radius - 1, st.spin, st.spin + Math.PI);
         ctx.stroke();
       }
-      const ledX = cx - pedW * 0.40;
-      const ledY = pedTop + 9;
-      const ledCol = pinned ? '#34d399' : '#f87171';
-      const ledG = ctx.createRadialGradient(ledX, ledY, 0.4, ledX, ledY, 6);
-      ledG.addColorStop(0, ledCol);
-      ledG.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = ledG;
+      ctx.fillStyle = pinned ? '#7bd7b2' : '#ec957f';
       ctx.beginPath();
-      ctx.arc(ledX, ledY, 6, 0, Math.PI * 2);
+      ctx.roundRect(endX + 5, driveY - 2, 8, 5, 2);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(ledX, ledY, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Baseplate + radially shaded anchor bolt heads
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.roundRect(cx - pedW * 0.62, pedTop + pedH - 1, pedW * 1.24, 6, 2.5);
-      ctx.fill();
-      for (const sgn of [-1, 1]) {
-        const abx = cx + sgn * (pedW * 0.52);
-        const aby = pedTop + pedH - 2.4;
-        const abg = ctx.createRadialGradient(abx - 0.8, aby - 0.8, 0.2, abx, aby, 3);
-        abg.addColorStop(0, '#f8fafc');
-        abg.addColorStop(1, '#475569');
-        ctx.fillStyle = abg;
-        ctx.beginPath();
-        ctx.arc(abx, aby, 2.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
 
       // 2. Cylindrical shaded rotor interior wall with exterior elevation shadow
       ctx.save();
@@ -1298,6 +1174,26 @@ export const GRADE11_CIRCULAR_EXTRA = [
           }
         }
       }
+
+      const scaleX = pBR.x + 16;
+      ctx.strokeStyle = isDark ? '#9dbcb7' : '#496d68';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(scaleX, pTL.y + 18);
+      ctx.lineTo(scaleX, pBR.y - 5);
+      for (let i = 0; i <= 8; i++) {
+        const y = pTL.y + 18 + (drumH - 23) * i / 8;
+        ctx.moveTo(scaleX, y);
+        ctx.lineTo(scaleX + (i % 2 === 0 ? 9 : 5), y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = pinned ? '#2b9477' : '#d77d57';
+      ctx.beginPath();
+      ctx.moveTo(scaleX - 3, pBlock.y);
+      ctx.lineTo(scaleX - 13, pBlock.y - 4);
+      ctx.lineTo(scaleX - 13, pBlock.y + 4);
+      ctx.closePath();
+      ctx.fill();
 
       // 7. 3D-shaded rider block scaled visibly with mass m
       const mNorm = clamp((st.m - 20) / 80, 0, 1);

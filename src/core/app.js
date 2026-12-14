@@ -1,6 +1,7 @@
 /**
  * TYMM Fizik Laboratuvarı — Main Spatial Floating Studio Controller
  */
+import { exhibitStyle, getTopicCategory } from './exhibit_style.js';
 import { LabCanvas2D, formatMathHTML } from './canvas2d.js';
 import { LabViewport3D } from './engine3d.js';
 import { ensureThree, getThree, preloadThree } from './three_loader.js';
@@ -49,13 +50,14 @@ import { createEventSnapController, createPinNotesController, createCommandPalet
 import { createHomeTF7 } from './home_tf7.js';
 import { HOME_DESIGN_STORAGE_KEY, HOME_TONE_STORAGE_KEY, getHomeDesign } from './home_designs_catalog.js';
 import { createDiscoveryPage } from './home_discovery_page.js';
+import { DISCOVERY_MODES } from './home_discovery_studio.js';
 import {
   announceA11y,
   initUnitConverterDrawer,
   initOfflinePwaSupport,
   exportLessonPackageJSON
 } from './extra_lab_tools.js';
-import { ALL_SIMS, LEGACY_SIM_CODES, PREVIOUS_SIM_CODES, REVISED_SIM_CODES, canonicalSimCode, curriculumCode, curriculumLabel, enrichmentBadgeText, supportBadgeText } from '../sims/index.js';
+import { ALL_SIMS, resolveEnvPresetMatches, LEGACY_SIM_CODES, PREVIOUS_SIM_CODES, REVISED_SIM_CODES, canonicalSimCode, curriculumCode, curriculumLabel, enrichmentBadgeText, supportBadgeText } from '../sims/index.js';
 
 if (typeof window !== 'undefined') {
   window.__ALL_SIMS__ = ALL_SIMS;
@@ -151,6 +153,8 @@ const dom = {
   homePlanStrip: document.getElementById('homePlanStrip'),
   homeGradeBtns: Array.from(document.querySelectorAll('.home-grade-btn')),
   btnGoHome: document.getElementById('btnGoHome'),
+  btnBackToDiscovery: document.getElementById('btnBackToDiscovery'),
+  btnBackToDiscoveryLabel: document.getElementById('btnBackToDiscoveryLabel'),
   btnBookmarkSim: document.getElementById('btnBookmarkSim'),
   simGuideModal: document.getElementById('simGuideModal'),
   qrShareModal: document.getElementById('qrShareModal'),
@@ -323,7 +327,6 @@ const audioEngine = new PhysicsAudioEngine();
 const labAudioFx = createLabAudioEngine();
 const timeline = new TimelineRecorder(360);
 const photogates = new PhotogateSystem();
-const energyTracker = { simCode: null, peakTotal: 0 };
 let _timelineSyncKey = '';
 let sandboxLabCtrl = null;
 let socraticMissionsCtrl = null;
@@ -640,37 +643,6 @@ function updateHomeThemeDropdown() {
   });
   dom.homeThemeFilter.value = themes.has(cur) ? cur : 'all';
   appState.homeTheme = dom.homeThemeFilter.value;
-}
-
-function getTopicCategory(sim) {
-  const code = String(sim.code || '');
-  const text = `${sim.theme || ''} ${sim.title || ''}`.toLowerCase();
-  if (code === 'FİZ.9.1.1') return 'thermo';
-  if (code === 'FİZ.9.1.2') return 'electricity';
-  if (code === 'FİZ.9.1.3') return 'optics';
-  if (code === 'FİZ.9.1.4') return 'modern';
-  if (text.includes('optik') || text.includes('ayna') || text.includes('mercek') || text.includes('ışık') || text.includes('kırılma') || text.includes('prizma') || text.includes('renk')) {
-    return 'optics';
-  }
-  if (text.includes('manyet') || text.includes('indüksiyon') || text.includes('bobin') || text.includes('pusula')) {
-    return 'magnetism';
-  }
-  if (text.includes('elektrik') || text.includes('devre') || text.includes('direnç') || text.includes('ohm') || text.includes('sığa') || text.includes('akım')) {
-    return 'electricity';
-  }
-  if (text.includes('dalga') || text.includes('ses') || text.includes('harmonik') || text.includes('girişim') || text.includes('kırınım')) {
-    return 'waves';
-  }
-  if (text.includes('akışkan') || text.includes('basınç') || text.includes('kaldırma') || text.includes('arşimet') || text.includes('bernoulli')) {
-    return 'fluids';
-  }
-  if (text.includes('ısı') || text.includes('sıcaklık') || text.includes('termo') || text.includes('genleşme')) {
-    return 'thermo';
-  }
-  if (text.includes('kepler') || text.includes('yörünge') || text.includes('atom') || text.includes('modern') || text.includes('kuantum') || text.includes('fotoelektrik') || text.includes('radyoaktif')) {
-    return 'modern';
-  }
-  return 'mechanics';
 }
 
 const TOPIC_LABELS = {
@@ -1264,7 +1236,39 @@ function ensureHomeShowcase10() {
 
 let discoveryPageCtrl = null;
 let lastDiscoveryMode = 'collide';
+let discoveryReturnMode = null;
+let guideOpenedFromDiscovery = false;
 let discoveryReturnFocusEl = null;
+
+function syncDiscoveryReturnButton() {
+  const btn = dom.btnBackToDiscovery;
+  if (!btn) return;
+  if (!discoveryReturnMode) {
+    btn.hidden = true;
+    return;
+  }
+  const meta = DISCOVERY_MODES.find((m) => m.id === discoveryReturnMode);
+  const modeTitle = meta?.label || 'Keşif';
+  const label = `Keşif Laboratuvarına Dön · ${modeTitle}`;
+  btn.hidden = false;
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  if (dom.btnBackToDiscoveryLabel) dom.btnBackToDiscoveryLabel.textContent = modeTitle;
+}
+
+function clearDiscoveryReturn() {
+  discoveryReturnMode = null;
+  guideOpenedFromDiscovery = false;
+  syncDiscoveryReturnButton();
+}
+
+function stopActiveExperimentMedia() {
+  setPlayState(false);
+  labAudioFx.stopAll();
+  arLabCtrl?.stop?.();
+  narratorCtrl?.stop?.(true);
+  if (videoRecorderCtrl?.isRecording?.()) videoRecorderCtrl.stop();
+}
 let discoveryHomeScrollTop = 0;
 let ignoreNextDiscoveryHash = false;
 
@@ -1331,9 +1335,17 @@ function ensureDiscoveryPage() {
       return raw instanceof Set ? raw : new Set(Array.isArray(raw) ? raw : []);
     },
     onSelectSim: (sim) => {
+      const sourceMode = discoveryPageCtrl?.getMode?.() || lastDiscoveryMode;
+      discoveryReturnMode = sourceMode;
+      guideOpenedFromDiscovery = !appState.muteGuidePopup;
       closeDiscoveryPage({ restoreHome: false, pushHash: true });
       selectSimulation(sim);
+      if (appState.muteGuidePopup) {
+        guideOpenedFromDiscovery = false;
+        syncDiscoveryReturnButton();
+      }
     },
+    onMissingSimCode: (code) => showToast(`İlgili deney bulunamadı: ${code}`),
     onClose: () => closeDiscoveryPage({ restoreHome: true, pushHash: true }),
     onToggleTheme: (nextDark) => {
       discoveryPageCtrl?.setTheme(nextDark);
@@ -1353,6 +1365,7 @@ function ensureDiscoveryPage() {
 function openDiscoveryPage(modeId = lastDiscoveryMode, { pushHash = true, triggerEl = null, focusBack = false } = {}) {
   const ctrl = ensureDiscoveryPage();
   if (!ctrl) return;
+  clearDiscoveryReturn();
   const alreadyOpen = ctrl.isOpen();
   homeCityOpenSeq += 1;
   homeCityCtrl?.close?.();
@@ -1541,6 +1554,7 @@ if (typeof window !== 'undefined') {
 
 function openClassicCatalog() {
   homeCityOpenSeq += 1;
+  clearDiscoveryReturn();
   if (!dom.homeView) return;
   closeDiscoveryPage({ restoreHome: false, pushHash: true });
   homeCityCtrl?.close?.();
@@ -1969,12 +1983,18 @@ function openGuideModal(sim, shared = null, resume = false) {
   dom.guideReader.scrollTop = 0;
 }
 
-function closeGuideModal() {
+function closeGuideModal({ restoreDiscovery = true } = {}) {
+  const shouldReturn = restoreDiscovery && guideOpenedFromDiscovery;
+  const targetMode = discoveryReturnMode || lastDiscoveryMode;
+  guideOpenedFromDiscovery = false;
   hideStudioDialog(dom.simGuideModal);
   pendingSimToLoad = null;
   pendingSharedExperiment = null;
   resumeGuidedExperiment = false;
   appState.pendingScreen = null;
+  if (shouldReturn) {
+    openDiscoveryPage(targetMode, { pushHash: true });
+  }
 }
 
 function enterGuidedExperiment(playing) {
@@ -1983,8 +2003,9 @@ function enterGuidedExperiment(playing) {
   const shared = pendingSharedExperiment;
   const selectedScreen = appState.pendingScreen;
   const resume = resumeGuidedExperiment;
-  closeGuideModal();
+  closeGuideModal({ restoreDiscovery: false });
   closeHomeView();
+  syncDiscoveryReturnButton();
   if (!resume) {
     loadSimulation(target, { ...shared?.overrides, screen: selectedScreen }, shared?.viewMode);
   } else if (selectedScreen) {
@@ -2067,6 +2088,7 @@ lab2D.onHandleRelease = (applyRelease) => {
 };
 
 function finishControlChange(sim, reasons) {
+  if (photogates.active) photogates.resetMeasurements();
   const st = appState.simState;
   const preservesFinished = Array.isArray(reasons) && reasons.length > 0 && reasons.every(
     (id) => Boolean((sim.controls || []).find((c) => c.id === id)?.preserveOnFinish)
@@ -2081,7 +2103,6 @@ function finishControlChange(sim, reasons) {
     sim.init(st);
     Object.assign(st, saved);
     photogates?.resetMeasurements?.();
-    energyTracker.peakTotal = 0;
     timeline?.reset?.(st, appState.visibleMetrics, 0);
   }
   if (typeof sim.onControlChange === 'function') {
@@ -2252,7 +2273,6 @@ function buildControlsUI(sim) {
       }
       if (typeof sim.onControlChange === 'function') sim.onControlChange(appState.simState, 'preset', appState.playing);
       photogates?.resetMeasurements?.();
-      energyTracker.peakTotal = 0;
       timeline?.reset?.(appState.simState, appState.visibleMetrics, 0);
       syncControlsFromState();
     });
@@ -2263,84 +2283,10 @@ function buildControlsUI(sim) {
   buildStageTouchControls(sim);
 }
 
-const ENV_PRESET_GROUPS = [
-  {
-    key: 'gravity',
-    label: 'Ortam (g)',
-    matchIds: ['g', 'gravity'],
-    presets: [
-      { label: 'Dünya (9,81)', value: 9.81 },
-      { label: 'Sınav (10)', value: 10 },
-      { label: 'Ay (1,62)', value: 1.62 },
-      { label: 'Mars (3,72)', value: 3.72 },
-      { label: 'Jüpiter (24,8)', value: 24.79 }
-    ]
-  },
-  {
-    key: 'fluid',
-    label: 'Sıvı Ortamı',
-    matchIds: ['rhoFluid', 'fluidDensity', 'liquidDensity'],
-    presets: [
-      { label: 'Su', valueKgM3: 1000 },
-      { label: 'Yağ', valueKgM3: 800 },
-      { label: 'Cıva', valueKgM3: 13600 },
-      { label: 'Alkol', valueKgM3: 790 }
-    ]
-  },
-  {
-    key: 'medium',
-    label: 'Kırıcı Ortam',
-    matchIds: ['n2', 'n'],
-    presets: [
-      { label: 'Hava (1,00)', value: 1.0 },
-      { label: 'Su (1,33)', value: 1.33 },
-      { label: 'Cam (1,52)', value: 1.52 },
-      { label: 'Elmas (2,42)', value: 2.42 }
-    ]
-  }
-];
-
-function resolveEnvPresetMatches(sim) {
-  if (!sim || !Array.isArray(sim.controls)) return [];
-  const activeScr = appState.simState?.activeScreen;
-  const visibleControls = sim.controls.filter((c) => {
-    if (c.screen && activeScr && activeScr !== 'combined' && c.screen !== activeScr) return false;
-    if (typeof c.visibleWhen === 'function' && !c.visibleWhen(appState.simState)) return false;
-    return true;
-  });
-  const matches = [];
-  for (const grp of ENV_PRESET_GROUPS) {
-    const ctrl = visibleControls.find((c) => grp.matchIds.includes(c.id));
-    if (!ctrl) continue;
-    if (ctrl.type === 'select') {
-      const opts = (ctrl.options || []).map((o) => ({ label: o.label, value: o.value }));
-      if (opts.length >= 2) matches.push({ grp, ctrl, options: opts });
-      continue;
-    }
-    const min = Number(ctrl.min);
-    const max = Number(ctrl.max);
-    const step = Number(ctrl.step) || 0.01;
-    const decimals = String(step).includes('.') ? String(step).split('.')[1].length : 0;
-    const isGCm3 = grp.key === 'fluid' && ((ctrl.unit && ctrl.unit.includes('g/cm')) || max <= 30);
-    const options = [];
-    for (const p of grp.presets) {
-      let raw = grp.key === 'fluid' ? (isGCm3 ? p.valueKgM3 / 1000 : p.valueKgM3) : p.value;
-      if (!Number.isFinite(raw)) continue;
-      const clamped = Math.max(min, Math.min(max, raw));
-      const snapped = Number((Math.round((clamped - min) / step) * step + min).toFixed(decimals));
-      if (Math.abs(snapped - raw) <= Math.max(step, raw * 0.25)) {
-        options.push({ label: p.label, value: snapped });
-      }
-    }
-    if (options.length >= 2) matches.push({ grp, ctrl, options });
-  }
-  return matches;
-}
-
 function buildEnvPresetBar(sim) {
   if (!dom.envPresetBar) return;
   dom.envPresetBar.innerHTML = '';
-  const matches = resolveEnvPresetMatches(sim);
+  const matches = resolveEnvPresetMatches(sim, appState.simState);
   if (!matches.length) {
     dom.envPresetBar.classList.add('hidden');
     return;
@@ -2375,7 +2321,7 @@ function syncEnvPresetBarState(sim) {
     const targetVal = Number(btn.dataset.envVal);
     const curVal = Number(st[id]);
     const isAct = Number.isFinite(targetVal) && Number.isFinite(curVal)
-      ? Math.abs(curVal - targetVal) < 0.02
+      ? Math.abs(curVal - targetVal) < 1e-8
       : String(st[id]) === String(btn.dataset.envVal);
     btn.classList.toggle('active', isAct);
     btn.setAttribute('aria-pressed', String(isAct));
@@ -2738,6 +2684,12 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null) {
   if (videoRecorderCtrl?.isRecording?.()) videoRecorderCtrl.stop();
   steppedFrameDuration = 0;
   appState.activeSim = sim;
+  const finish = exhibitStyle(sim);
+  lab2D.exhibitStyle = finish;
+  vp3D.setExhibitStyle(finish);
+  const stage = document.getElementById('stageRoot');
+  stage?.style.setProperty('--exhibit-light-metal', finish.lightMetal);
+  stage?.style.setProperty('--exhibit-dark-metal', finish.darkMetal);
   ekinFizCompanion?.setSimulation(sim);
   appState.measurementKey = '';
   appState.recordedRows = [];
@@ -2824,8 +2776,9 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null) {
   appState._catalogRendered = false;
   syncBookmarkUI();
   photogates.resetMeasurements();
-  energyTracker.simCode = sim.code;
-  energyTracker.peakTotal = 0;
+  const forwardTrack = ['FİZ.10.1.1', 'FİZ.10.1.2', 'FİZ.10.1.3', 'FİZ.11.1.3'].includes(sim.code);
+  photogates.gateAx = forwardTrack ? 3 : -1.6;
+  photogates.gateBx = forwardTrack ? 9 : 1.6;
   appState.observerFrame = 'ground';
   appState.ghostGraph = null;
   appState.microViewActive = false;
@@ -2855,11 +2808,14 @@ function syncLayerModes(sim) {
 }
 
 function syncInstrumentHudUI() {
+  const gateSupported = typeof appState.activeSim?.photogateX === 'function';
+  if (!gateSupported) photogates.active = false;
   const anyActive = Boolean(appState.sensorProbe.active || photogates.active);
   if (dom.instrumentHud) {
     dom.instrumentHud.classList.toggle('hidden', !anyActive);
     dom.instrumentHud.querySelectorAll('[data-inst-mode]').forEach((btn) => {
       const m = btn.dataset.instMode;
+      if (m === 'photogate') btn.disabled = !gateSupported;
       const on = (m === 'probe' && appState.sensorProbe.active) || (m === 'photogate' && photogates.active);
       btn.classList.toggle('active', on);
       btn.setAttribute('aria-pressed', String(on));
@@ -2869,16 +2825,20 @@ function syncInstrumentHudUI() {
     dom.btnResetPhotogates.classList.toggle('hidden', !photogates.active);
   }
   if (dom.btnTogglePhotogate) {
+    dom.btnTogglePhotogate.disabled = !gateSupported;
+    dom.btnTogglePhotogate.title = gateSupported ? 'İlk cismin yatay geçiş süresi ve ortalama sürati' : 'Bu deneyde yatay geçiş ölçümü yok';
     dom.btnTogglePhotogate.classList.toggle('active', photogates.active);
     dom.btnTogglePhotogate.setAttribute('aria-pressed', String(photogates.active));
   }
 }
 
 function syncEnergyHud(sim, state, items) {
-  const data = computeEnergyBreakdown(sim, state, items, energyTracker);
+  const data = computeEnergyBreakdown(sim, state, items);
   appState.energyAvailable = Boolean(data.available);
   if (dom.btnToggleEnergy) {
-    dom.btnToggleEnergy.disabled = false;
+    dom.btnToggleEnergy.disabled = !data.available;
+    dom.btnToggleEnergy.classList.toggle('active', appState.energyHudOpen && data.available);
+    dom.btnToggleEnergy.setAttribute('aria-pressed', String(appState.energyHudOpen && data.available));
     dom.btnToggleEnergy.classList.toggle('is-unavailable', !data.available);
     dom.btnToggleEnergy.style.opacity = data.available ? '' : '0.52';
   }
@@ -2917,7 +2877,7 @@ function syncEnergyHud(sim, state, items) {
   for (const c of cols) {
     const col = dom.energyBarsWrap.querySelector(`[data-ebar="${c.key}"]`);
     if (!col) continue;
-    const pct = Math.max(0, Math.min(100, (c.val / data.total) * 100));
+    const pct = Math.max(0, Math.min(100, data.total ? (c.val / data.total) * 100 : 0));
     col.querySelector('.energy-bar-fill').style.height = `${pct.toFixed(1)}%`;
     col.querySelector('.energy-bar-num').textContent = fmtJ(c.val);
   }
@@ -2949,7 +2909,8 @@ function seekTimelineTo(idx) {
   if (dom.stopwatchDisplay) {
     dom.stopwatchDisplay.textContent = `${appState.swElapsed.toFixed(2).replace('.', ',').padStart(5, '0')} s`;
   }
-  if (typeof sim.onControlChange === 'function') sim.onControlChange(appState.simState, 'scrub');
+  // Recorded state already contains the integrated model. A control change restarts it.
+  photogates.resetMeasurements();
   syncControlsFromState(true);
   requestRender(2);
   syncTimelineUI();
@@ -3104,6 +3065,8 @@ function normalizeMetricItems(m) {
     return m.metrics.map((it) => ({
       label: String(it.label ?? ''),
       value: String(it.value ?? '—'),
+      energyKind: it.energyKind,
+      joules: it.joules,
       unit: String(it.unit ?? '')
     }));
   }
@@ -3207,7 +3170,7 @@ function updateMetricsAndPlot(m, forceTimeSample = false) {
   }
   if (m.plot) {
     const y = Number.isFinite(m.plot.point?.y) ? m.plot.point.y : NaN;
-    const tNow = appState.simState.t || 0;
+    const tNow = appState.simState.simT ?? appState.simState.tLocal ?? appState.simState.t ?? 0;
     let last = appState.timeSeries.at(-1);
     if (last && tNow < last.t) {
       appState.timeSeries = [];
@@ -3314,6 +3277,7 @@ function renderMeasurementGraph(canvas, plot, theme, dimensions = {}) {
     interactive,
     identity,
     presentation: interactive && appState.smartboardMode,
+    finish: interactive && !appState.highContrast ? lab2D.exhibitStyle : null,
     ghost,
     ...dimensions
   };
@@ -3341,9 +3305,10 @@ function getExperimentReportData() {
   }
   return {
     sim, stageImg, scopeImg,
+    pollSnap: classroomSessionModal?.getPollSnapshot(),
     modeLabel: { '2d': '2B', '3d': '3B', split: '2B+3B' }[viewMode],
     screenLabel: sim.screens?.find(screen => screen.id === state.activeScreen)?.label,
-    time: state.t,
+    time: state.simT ?? state.tLocal ?? state.t,
     graphLabel: appState.graphMode === 'time' ? 'Zaman grafiği' : 'Model grafiği',
     graphTitle: appState.graphMode === 'time' ? (measurement.plot?.timeLabel || measurement.plot?.yLabel) : measurement.plot?.title,
     metrics: appState.visibleMetrics,
@@ -3357,6 +3322,7 @@ function stepPhysics(dt) {
   if (!sim) return;
   const effDt = Math.min(0.05, dt) * appState.speed;
   if (appState.swRunning) appState.swElapsed += effDt;
+  if (photogates.active && photogates.prevT === null) photogates.step(sim, appState.simState);
   const steps = Math.max(1, Math.ceil(effDt * 60));
   const subDt = effDt / steps;
   const snapEventActive = Boolean(eventSnapCtrl && eventSnapCtrl.getMode?.() !== 'off');
@@ -3457,6 +3423,7 @@ function renderExperimentFrame(sim, dt = 0) {
     vp3D.render();
   }
   if (show2D) {
+    lab2D.exhibitHighContrast = document.documentElement.dataset.a11yContrast === 'more';
     lab2D.beginFrame();
     if (typeof sim.render2D === 'function') {
       sim.render2D(lab2D, appState.simState);
@@ -3802,12 +3769,16 @@ function bindEvents() {
 
   if (dom.btnGoHome) {
     dom.btnGoHome.addEventListener('click', () => {
-      setPlayState(false);
-      labAudioFx.stopAll();
-      arLabCtrl?.stop?.();
-      narratorCtrl?.stop?.(true);
-      if (videoRecorderCtrl?.isRecording?.()) videoRecorderCtrl.stop();
+      stopActiveExperimentMedia();
       openClassicCatalog();
+    });
+  }
+
+  if (dom.btnBackToDiscovery) {
+    dom.btnBackToDiscovery.addEventListener('click', () => {
+      const targetMode = discoveryReturnMode || lastDiscoveryMode;
+      stopActiveExperimentMedia();
+      openDiscoveryPage(targetMode, { pushHash: true });
     });
   }
 
@@ -4599,9 +4570,10 @@ function bindEvents() {
       { label: 'Olay Tetikleyici Modunu Değiştir', subtitle: 'Tepe, dönüm, çarpışma veya hal değişiminde duraklat / ağır çekim', keywords: 'olay tetikleyici snap tepe ağır çekim duraklat', run: cycleEventSnapMode },
       { label: 'Sahneye Sabit Öğretmen Notu Ekle', subtitle: 'Sahne üzerine tıklayarak paylaşılabilir not pini yerleştir', keywords: 'not pin öğretmen açıklama etiket', run: togglePinNotes },
       { label: 'Türkçe Sesli Deney Rehberi', subtitle: 'Emel / Ahmet doğal Türkçe sesli rehberi aç/kapat', keywords: 'ses sesli rehber emel ahmet oku anlat', run: toggleNarratorUI },
+      { label: 'Keşif Laboratuvarı', subtitle: 'Çarpıştır, Doğayı boz, Düello, Vaka çöz, Çiz ve bırak, Metro ve Gerçek dünya', keywords: 'keşif laboratuvar modül çarpıştır doğayı boz düello vaka metro çiz gerçek dünya', run: () => { stopActiveExperimentMedia(); openDiscoveryPage(lastDiscoveryMode, { pushHash: true }); } },
       { label: '9→12 TYMM Kavram Haritası', subtitle: 'Sınıflar arası dikey kazanım ve kavram ağı', keywords: 'kavram harita tymm müfredat', run: triggerConceptMap },
       { label: 'Tamir Görevleri & Sertifika', subtitle: 'Bozuk düzeneği tamir et, günlük bulmaca ve sertifika', keywords: 'tamir görev bulmaca sertifika ödül', run: () => challengeHubModal.open() },
-      { label: 'Serbest Laboratuvar', subtitle: 'Mekanik, elektrik devresi, optik ve ısı serbest deney masası', keywords: 'serbest sandbox laboratuvar devre', run: () => document.getElementById('btnOpenSandbox')?.click() },
+      { label: 'Deneyap Atölyesi', subtitle: 'Mekanik, elektrik devresi, optik ve ısı serbest deney masası', keywords: 'deneyap atölye serbest sandbox laboratuvar devre', run: () => document.getElementById('btnOpenSandbox')?.click() },
       { label: 'Mikrofon & Sensör Köprüsü', subtitle: 'Canlı mikrofon frekans spektrumu (FFT) ve eğim/ivme sensörü', keywords: 'mikrofon fft ses ivmeölçer sensör', run: () => liveSensorsModal.open() },
       { label: 'Video Hareket Analizi', subtitle: 'Gerçek deney videosu üzerinde kare kare hareket takibi', keywords: 'video tracker analiz takip kamera', run: () => videoTrackerModal.open() },
       { label: 'Canlı Sınıf Oturumu', subtitle: 'Aynı tarayıcıda sınıf tahmin ve dağılım oturumu', keywords: 'sınıf anket oturum öğretmen', run: () => classroomSessionModal.open() },
@@ -4779,7 +4751,6 @@ function bindEvents() {
       }
       if (typeof sim.onControlChange === 'function') sim.onControlChange(appState.simState, 'replay', true);
       photogates?.resetMeasurements?.();
-      energyTracker.peakTotal = 0;
       timeline?.reset?.(appState.simState, appState.visibleMetrics, 0);
       syncControlsFromState();
       if (appState.simState.finished) {
@@ -5134,11 +5105,12 @@ function bindEvents() {
   const togglePhotogate = (forceVal) => {
     const sim = appState.activeSim;
     if (!sim) return;
+    if (!sim.photogateX) return;
     photogates.active = forceVal !== undefined ? forceVal : !photogates.active;
     if (photogates.active) photogates.resetMeasurements();
     syncInstrumentHudUI();
     requestRender(2);
-    showToast(photogates.active ? 'Işık Kapısı (A–B) açıldı — kapıları sahnede sürükleyin' : 'Işık Kapısı kapatıldı');
+    showToast(photogates.active ? 'İlk cismin yatay hareketi izleniyor. Kapıları sahnede sürükleyin.' : 'Işık Kapısı kapatıldı');
   };
   dom.btnTogglePhotogate?.addEventListener('click', () => togglePhotogate());
   dom.btnResetPhotogates?.addEventListener('click', () => {
@@ -5539,6 +5511,7 @@ function initAdvancedStudioFeatures() {
       delete document.documentElement.dataset.a11yContrast;
     }
     appState.highContrast = on;
+    vp3D.setExhibitStyle(lab2D.exhibitStyle);
     if (persist) {
       try { localStorage.setItem('tymm_hc_mode', on ? '1' : '0'); } catch (_) {}
     }

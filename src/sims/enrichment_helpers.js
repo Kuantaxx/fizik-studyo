@@ -154,21 +154,51 @@ export function drawMetalRect(ctx, x, y, w, h, opts = {}) {
   ctx.fill();
 
   if (sheen && w > 8 && h > 5) {
+    const isDarkTone = tone === 'dark' || tone === 'anodized';
     ctx.save();
     ctx.clip();
     if (dir === 'v') {
-      ctx.fillStyle = tone === 'dark' || tone === 'anodized'
-        ? 'rgba(255, 255, 255, 0.10)'
-        : 'rgba(255, 255, 255, 0.30)';
-      ctx.fillRect(x, y + 1, w, Math.max(1.4, h * 0.18));
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.16)';
-      ctx.fillRect(x, y + h - Math.max(1.2, h * 0.14), w, Math.max(1.2, h * 0.14));
+      ctx.fillStyle = isDarkTone ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.34)';
+      ctx.fillRect(x, y + 1, w, Math.max(1.4, h * 0.19));
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.18)';
+      ctx.fillRect(x, y + h - Math.max(1.2, h * 0.15), w, Math.max(1.2, h * 0.15));
+      // Subtle brushed horizontal micro-grain striations
+      if (h >= 12 && w >= 24) {
+        const step = h > 52 ? 4.5 : 3.2;
+        ctx.strokeStyle = isDarkTone ? 'rgba(226, 232, 240, 0.042)' : 'rgba(15, 23, 42, 0.048)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        for (let gy = y + 3; gy < y + h - 2; gy += step) {
+          ctx.moveTo(x + 1, gy);
+          ctx.lineTo(x + w - 1, gy);
+        }
+        ctx.stroke();
+      }
     } else {
-      ctx.fillStyle = tone === 'dark' || tone === 'anodized'
-        ? 'rgba(255, 255, 255, 0.09)'
-        : 'rgba(255, 255, 255, 0.28)';
+      ctx.fillStyle = isDarkTone ? 'rgba(255, 255, 255, 0.11)' : 'rgba(255, 255, 255, 0.31)';
       ctx.fillRect(x + w * 0.12, y, Math.max(1.5, w * 0.16), h);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.14)';
+      ctx.fillRect(x + w - Math.max(1.2, w * 0.13), y, Math.max(1.2, w * 0.13), h);
+      if (w >= 12 && h >= 24) {
+        const step = w > 52 ? 4.5 : 3.2;
+        ctx.strokeStyle = isDarkTone ? 'rgba(226, 232, 240, 0.04)' : 'rgba(15, 23, 42, 0.045)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        for (let gx = x + 3; gx < x + w - 2; gx += step) {
+          ctx.moveTo(gx, y + 1);
+          ctx.lineTo(gx, y + h - 1);
+        }
+        ctx.stroke();
+      }
     }
+    // Fine inner top-left bevel gleam
+    ctx.strokeStyle = isDarkTone ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(x + 1.2, y + h - 2);
+    ctx.lineTo(x + 1.2, y + 1.2);
+    ctx.lineTo(x + w - 2, y + 1.2);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -315,11 +345,26 @@ export function drawShadedSphere(ctx, x, y, r, baseHex = '#38bdf8', opts = {}) {
     ctx.lineWidth = Math.max(0.8, r * 0.08);
     ctx.stroke();
   }
+  if (rim && r >= 6) {
+    ctx.strokeStyle = mixHex(baseHex, [255, 255, 255], 0.52);
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = clamp(r * 0.09, 0.9, 2.2);
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.84, 0.25, 1.32);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
   if (specular > 0 && r >= 4) {
     ctx.fillStyle = `rgba(255, 255, 255, ${clamp(specular, 0, 1)})`;
     ctx.beginPath();
     ctx.ellipse(x - r * 0.32, y - r * 0.36, r * 0.24, r * 0.14, -0.6, 0, Math.PI * 2);
     ctx.fill();
+    if (r >= 9) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${clamp(specular * 0.65, 0, 0.72)})`;
+      ctx.beginPath();
+      ctx.arc(x - r * 0.14, y - r * 0.50, r * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -397,11 +442,30 @@ export function drawDigitalMeter(ctx, x, y, w, h, opts = {}) {
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Diagonal subtle LCD glass gloss
+  // Recessed LCD backlight bloom, micro-scanlines & diagonal glass gloss
   ctx.save();
   rrect(ctx, lcdX + 0.5, lcdY + 0.5, lcdW - 1, lcdH - 1, 4.5);
   ctx.clip();
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+  const bloom = ctx.createRadialGradient(
+    lcdX + lcdW * 0.5, lcdY + lcdH * 0.52, 2,
+    lcdX + lcdW * 0.5, lcdY + lcdH * 0.52, Math.max(lcdW, lcdH) * 0.68
+  );
+  bloom.addColorStop(0, rgbaFromHex(accent, ledOn ? 0.18 : 0.05));
+  bloom.addColorStop(1, rgbaFromHex(accent, 0));
+  ctx.fillStyle = bloom;
+  ctx.fillRect(lcdX, lcdY, lcdW, lcdH);
+  if (lcdH >= 16) {
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.18)';
+    for (let sy = lcdY + 2; sy < lcdY + lcdH; sy += 3) {
+      ctx.fillRect(lcdX, sy, lcdW, 1);
+    }
+  }
+  const insetShadow = ctx.createLinearGradient(lcdX, lcdY, lcdX, lcdY + Math.min(7, lcdH * 0.35));
+  insetShadow.addColorStop(0, 'rgba(2, 6, 23, 0.52)');
+  insetShadow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+  ctx.fillStyle = insetShadow;
+  ctx.fillRect(lcdX, lcdY, lcdW, Math.min(7, lcdH * 0.35));
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.055)';
   ctx.beginPath();
   ctx.moveTo(lcdX, lcdY);
   ctx.lineTo(lcdX + lcdW * 0.62, lcdY);
@@ -524,6 +588,11 @@ export function drawOpticalRail(ctx, x1, x2, y, h = 16, dark = true, ticks = 30)
 
   // Main extruded aluminum rail beam
   drawMetalRect(ctx, left, y, w, h, { tone: dark ? 'dark' : 'anodized', radius: 3, shadow: 3 });
+  // Recessed extruded center T-slot channel
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.44)';
+  ctx.fillRect(left + 4, y + h * 0.44, w - 8, Math.max(2, h * 0.19));
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.14)';
+  ctx.fillRect(left + 4, y + h * 0.63, w - 8, 0.9);
   // Satin anodized upper track strip
   drawMetalRect(ctx, left + 2, y + 1, w - 4, Math.max(2.5, h * 0.24), {
     tone: 'steel',
@@ -591,12 +660,20 @@ export function drawGlassSlab(ctx, x, y, w, h, opts = {}) {
     ctx.fill();
 
     // Inner bright top & left refraction bevel
-    ctx.strokeStyle = `rgba(224, 242, 254, ${(dark ? 0.42 : 0.72) * opacity})`;
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = `rgba(224, 242, 254, ${(dark ? 0.48 : 0.78) * opacity})`;
+    ctx.lineWidth = 1.45;
     ctx.beginPath();
     ctx.moveTo(x + 1.5, y + h - 2);
     ctx.lineTo(x + 1.5, y + 1.5);
     ctx.lineTo(x + w - 2, y + 1.5);
+    ctx.stroke();
+    // Secondary bottom-right Fresnel tinted bounce edge
+    ctx.strokeStyle = rgbaFromHex(tint, (dark ? 0.46 : 0.42) * opacity);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x + 3, y + h - 1.6);
+    ctx.lineTo(x + w - 1.6, y + h - 1.6);
+    ctx.lineTo(x + w - 1.6, y + 3);
     ctx.stroke();
     ctx.restore();
   }
@@ -609,14 +686,20 @@ export function drawGlassSlab(ctx, x, y, w, h, opts = {}) {
 }
 
 export function drawPill(ctx, x, y, text, color, dark, opts = {}) {
-  const { fontSize = 11.2, padX = 11, height = 24, mono = false, align = 'center', dot = false } = opts;
-  if (!finite(x, y)) return;
+  const { fontSize = 11.2, padX = 11, height = 24, mono = false, align = 'center', dot = false, maxWidth = Infinity } = opts;
+  if (!finite(x, y)) return { x: 0, y: 0, w: 0, h: 0 };
   ctx.save();
   const pillFamily = mono ? '"JetBrains Mono", ui-monospace, monospace' : '"Outfit", system-ui, sans-serif';
-  ctx.font = `700 ${fontSize}px ${pillFamily}`;
-  const tw = measureRichText(ctx, text, fontSize, '700', pillFamily).width;
+  let fs = fontSize;
   const dotPad = dot ? 10 : 0;
-  const w = tw + padX * 2 + dotPad;
+  let tw = measureRichText(ctx, text, fs, '700', pillFamily).width;
+  if (Number.isFinite(maxWidth) && maxWidth > 40 && tw + padX * 2 + dotPad > maxWidth) {
+    const ratio = Math.max(0.68, (maxWidth - padX * 2 - dotPad) / Math.max(1, tw));
+    fs = Math.max(7.4, fontSize * ratio);
+    tw = measureRichText(ctx, text, fs, '700', pillFamily).width;
+  }
+  ctx.font = `700 ${fs}px ${pillFamily}`;
+  const w = Number.isFinite(maxWidth) ? Math.min(maxWidth, tw + padX * 2 + dotPad) : (tw + padX * 2 + dotPad);
   const left = align === 'left' ? x : align === 'right' ? x - w : x - w * 0.5;
   const top = y - height * 0.5;
   const rad = height * 0.5;
@@ -656,8 +739,26 @@ export function drawPill(ctx, x, y, text, color, dark, opts = {}) {
   ctx.fillStyle = toneColor(color, dark);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  drawRichCtxText(ctx, text, left + w * 0.5 + dotPad * 0.45, y + 0.5);
+  drawRichCtxText(ctx, text, left + w * 0.5 + dotPad * 0.45, y + 0.5, Math.max(24, w - padX * 2 - dotPad));
   ctx.restore();
+  return { x: left, y: top, w, h: height };
+}
+
+/** Draws a top or bottom HUD banner pill strictly inside lab.insets and registers it as an obstacle */
+export function drawStagePill(lab, edge, text, color, dark, opts = {}) {
+  if (!lab || !lab.ctx) return null;
+  const ins = lab.insets || { top: 0, right: 0, bottom: 0, left: 0 };
+  const h = opts.height ?? 21;
+  const leftBound = ins.left + 10;
+  const rightBound = Math.max(leftBound + 120, lab.width - ins.right - 10);
+  const cx = (leftBound + rightBound) * 0.5;
+  const maxWidth = rightBound - leftBound;
+  const y = edge === 'bottom'
+    ? Math.min(lab.height - h * 0.5 - 4, lab.height - ins.bottom - h * 0.5 - 4)
+    : Math.max(h * 0.5 + 4, ins.top + h * 0.5 + 4);
+  const rect = drawPill(lab.ctx, cx, y, text, color, dark, { ...opts, align: 'center', maxWidth });
+  if (rect && rect.w > 0) lab.addObstacle?.(rect.x, rect.y, rect.w, rect.h);
+  return rect;
 }
 
 export function drawCard(ctx, x, y, w, h, dark, opts = {}) {
@@ -699,8 +800,14 @@ export function drawCard(ctx, x, y, w, h, dark, opts = {}) {
     ctx.save();
     rrect(ctx, x, y, w, h, radius);
     ctx.clip();
+    const washH = Math.min(28, h * 0.34);
+    const wash = ctx.createLinearGradient(x, y, x, y + washH);
+    wash.addColorStop(0, rgbaFromHex(accent, dark ? 0.16 : 0.11));
+    wash.addColorStop(1, rgbaFromHex(accent, 0));
+    ctx.fillStyle = wash;
+    ctx.fillRect(x, y, w, washH);
     ctx.fillStyle = accent;
-    ctx.fillRect(x, y, w, 2.6);
+    ctx.fillRect(x, y, w, 2.8);
     ctx.restore();
   }
 
@@ -713,9 +820,96 @@ export function drawCard(ctx, x, y, w, h, dark, opts = {}) {
   }
 
   rrect(ctx, x, y, w, h, radius);
-  ctx.strokeStyle = border || (dark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 23, 42, 0.16)');
+  ctx.strokeStyle = border || (dark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(15, 23, 42, 0.18)');
   ctx.lineWidth = 1.25;
   ctx.stroke();
+  ctx.restore();
+}
+
+/** Framed matte studio drafting/apparatus board with ambient dome highlight, micro-grid & brass corner bolts */
+export function drawStudioBoard(ctx, x, y, w, h, dark, opts = {}) {
+  if (!finite(x, y, w, h) || w < 24 || h < 24) return;
+  const {
+    radius = 12,
+    accent = '#38bdf8',
+    gridStep = 24,
+    bolts = true,
+    topTint = null,
+    botTint = null,
+    bezel = 4
+  } = opts;
+  ctx.save();
+  // Grounded soft double elevation shadow
+  rrect(ctx, x - 1, y + 6, w + 2, h + 1, radius + 2);
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.42)' : 'rgba(15, 23, 42, 0.12)';
+  ctx.fill();
+  rrect(ctx, x, y + 3, w, h, radius);
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.08)';
+  ctx.fill();
+  // Outer machined bezel
+  drawMetalRect(ctx, x, y, w, h, { tone: dark ? 'anodized' : 'aluminum', radius, bevel: true, sheen: true, rivets: false });
+  // Inner studio deck surface
+  const ix = x + bezel, iy = y + bezel, iw = Math.max(8, w - bezel * 2), ih = Math.max(8, h - bezel * 2);
+  const ir = Math.max(3, radius - bezel * 0.6);
+  ctx.save();
+  rrect(ctx, ix, iy, iw, ih, ir);
+  const bg = ctx.createLinearGradient(ix, iy, ix, iy + ih);
+  bg.addColorStop(0, topTint || (dark ? '#0f1b2e' : '#f8fbff'));
+  bg.addColorStop(1, botTint || (dark ? '#09111f' : '#e8eff8'));
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.clip();
+  // Soft overhead studio key-light bloom
+  const dome = ctx.createRadialGradient(
+    ix + iw * 0.48, iy + ih * 0.16, 8,
+    ix + iw * 0.48, iy + ih * 0.34, Math.max(iw, ih) * 0.72
+  );
+  dome.addColorStop(0, rgbaFromHex(accent, dark ? 0.13 : 0.09));
+  dome.addColorStop(0.55, dark ? 'rgba(148, 163, 184, 0.03)' : 'rgba(255, 255, 255, 0.25)');
+  dome.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = dome;
+  ctx.fillRect(ix, iy, iw, ih);
+  // Blueprint / engineering micro-grid
+  if (gridStep >= 10) {
+    ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.065)' : 'rgba(30, 58, 95, 0.065)';
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    for (let gx = ix + gridStep; gx < ix + iw; gx += gridStep) {
+      ctx.moveTo(gx, iy);
+      ctx.lineTo(gx, iy + ih);
+    }
+    for (let gy = iy + gridStep; gy < iy + ih; gy += gridStep) {
+      ctx.moveTo(ix, gy);
+      ctx.lineTo(ix + iw, gy);
+    }
+    ctx.stroke();
+    const maj = gridStep * 4;
+    ctx.strokeStyle = rgbaFromHex(accent, dark ? 0.11 : 0.12);
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    for (let gx = ix + maj; gx < ix + iw; gx += maj) {
+      ctx.moveTo(gx, iy);
+      ctx.lineTo(gx, iy + ih);
+    }
+    for (let gy = iy + maj; gy < iy + ih; gy += maj) {
+      ctx.moveTo(ix, gy);
+      ctx.lineTo(ix + iw, gy);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+  // Inner crisp recessed border
+  rrect(ctx, ix, iy, iw, ih, ir);
+  ctx.strokeStyle = dark ? 'rgba(56, 189, 248, 0.22)' : 'rgba(30, 41, 59, 0.20)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  if (bolts && w >= 64 && h >= 48) {
+    const bi = bezel + 7;
+    drawBrassPin(ctx, x + bi, y + bi, 3.0, 'brass');
+    drawBrassPin(ctx, x + w - bi, y + bi, 3.0, 'brass');
+    drawBrassPin(ctx, x + bi, y + h - bi, 3.0, 'brass');
+    drawBrassPin(ctx, x + w - bi, y + h - bi, 3.0, 'brass');
+  }
   ctx.restore();
 }
 

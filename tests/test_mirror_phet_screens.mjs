@@ -17,6 +17,9 @@ const chrome = spawn(chromeBin, [
   '--enable-unsafe-swiftshader',
   '--use-angle=swiftshader',
   '--no-first-run',
+  '--disable-extensions',
+  '--disable-background-networking',
+  '--disable-gpu-compositing',
   `--user-data-dir=${chromeProfile}`,
   'about:blank'
 ]);
@@ -49,6 +52,10 @@ async function waitForTab() {
       ws.send(JSON.stringify({ id: mid, method, params }));
     });
 
+    ws.addEventListener('close', () => {
+      for (const { reject } of pending.values()) reject(new Error('Chrome connection closed during test'));
+      pending.clear();
+    });
     ws.addEventListener('message', (ev) => {
       const m = JSON.parse(ev.data.toString());
       if (m.id && pending.has(m.id)) {

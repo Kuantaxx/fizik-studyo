@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TYMM Fizik — Mizan Pavyonu (Varsayılan İmza Anasayfa: spektrum-lab)
+   TYMM Fizik — Mizan Galerisi (Varsayılan İmza Anasayfa: spektrum-lab)
    Derin Rasathane (koyu varsayılan) & Müze Taşı (açık yüzey)
    Tüm kurallar #tf7Home[data-signature="true"] altında yalıtılmıştır;
    diğer 20 tema (01-20) bu dosyadan etkilenmez.
@@ -299,7 +299,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. Ekran 1 — Tam Ekran Fotoğrafik Rasathane Pavyonu Hero & 4 Sınıf Şeridi
+   4. Ekran 1 — Tam Ekran Fotoğrafik Rasathane Galerisi Hero & 4 Sınıf Şeridi
    -------------------------------------------------------------------------- */
 #tf7Home[data-signature="true"] #tf7Hero.tf7-hero {
   position: relative;

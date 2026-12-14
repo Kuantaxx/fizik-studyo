@@ -427,7 +427,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Statik Denge ve Kütle Merkezi',
+    title: 'Denge, Kütle Merkezi ve Ağırlık Merkezi',
     skill: 'FBAB9 • Modelleme',
     outcome: 'İki destekli kiriş üzerinde statik denge şartlarını uygular; destek tepkileri ile bileşik sistemin kütle merkezini analiz eder.',
     context: 'Köprü ayakları, inşaat iskeleleri ve vinç platformlarında hareketli yüklerin konumu değiştikçe her iki desteğe düşen tepki kuvveti yeniden dağılır.',
@@ -467,6 +467,7 @@ export const GRADE12_EXTRA_TYMM = [
     update() {},
     render2D(lab, state) {
       lab.setView(3.0, 0.3, 8.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const L = 6.0;
@@ -948,7 +949,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'İki Boyutta Çarpışma ve Patlama',
+    title: 'Momentumun Korunumu (Çarpışma ve Patlama)',
     skill: 'FBAB8 • Veri Analizi',
     outcome: 'İki boyutta esnek/esnek olmayan çarpışmalarda ve durgun cismin iç patlamasında çizgisel momentumun bileşenler bazında korunduğunu doğrular.',
     context: 'Bilardo topları, atom altı parçacık saçılmaları ve roket kademelerinin ayrılması iki boyutta vektörel momentum korunumuna tabidir.',
@@ -1115,6 +1116,7 @@ export const GRADE12_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, 0, 10.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1292,7 +1294,7 @@ export const GRADE12_EXTRA_TYMM = [
           { label: 'Toplam pₓ', value: fmt(px, 2), unit: 'kg·m/s' },
           { label: 'Toplam p_y', value: fmt(py, 2), unit: 'kg·m/s' },
           { label: 'İlk Momentum', value: fmt(pInit, 2), unit: 'kg·m/s' },
-          { label: 'Kinetik Enerji', value: fmt(ek, 1), unit: 'J' }
+          { label: 'Kinetik Enerji', value: fmt(ek, 1), unit: 'J', energyKind: 'ek', joules: ek }
         ],
         headers: ['Mod', 'pₓ (kg·m/s)', 'p_y (kg·m/s)', 'Eₖ (J)'],
         row: [modeTr, fmt(px, 2), fmt(py, 2), fmt(ek, 1)],
@@ -1322,7 +1324,7 @@ export const GRADE12_EXTRA_TYMM = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'Eylemsizlik ve Yuvarlanma',
+    title: 'Eylemsizlik Momenti ve Yuvarlanma',
     skill: 'FBAB8 • Bilimsel Çıkarım',
     outcome: 'Kütle dağılımının eylemsizlik momentini nasıl belirlediğini ve kaymadan yuvarlanan cisimlerin eğik düzlemdeki ivmelerinin geometriye bağlılığını keşfeder.',
     context: 'Aynı eğik düzlemden aynı anda bırakılan dolu küre, dolu silindir, içi boş küre ve ince halkanın bitiş çizgisine varış sıralaması kütle veya yarıçaptan bağımsız olarak yalnızca kütle dağılımı geometrisine bağlıdır.',
@@ -1394,6 +1396,7 @@ export const GRADE12_EXTRA_TYMM = [
       const compact = lab.width < 580;
       lab.setView(compact ? -0.8 : 0, (viewDy + 0.65 - 2.7) / 2,
         compact ? 8.9 : 11.4, '', Math.max(6.4, viewDy + 4.5));
+      lab.drawStudioBay({ mode: 'mechanics' });
       const xStart = -dx * 0.5 - 0.8;
       const yBase = -1.9;
       const laneGap = 0.85;
@@ -1818,7 +1821,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Enerji',
     mode: '2d',
-    title: 'Hooke Yasası ve Yay Kuvveti',
+    title: 'Yay Sabitinin Matematiksel Modeli (Hooke Yasası)',
     skill: 'Modelleme',
     outcome: 'Esnek bir yaya uygulanan kuvvet ile uzama/sıkışma miktarı arasındaki doğrusal ilişkiyi analiz eder ve yay sabitini (k) F-x grafiğinin eğiminden belirler.',
     context: 'Araç süspansiyonları, dinamometreler ve hassas tartılar esneklik sınırları içinde Hooke Yasası’na göre çalışır.',
@@ -1836,7 +1839,7 @@ export const GRADE12_EXTRA_TYMM = [
     ],
     controls: [
       { id: 'k', label: 'Yay Sabiti (k)', min: 20, max: 200, step: 10, default: 80, unit: 'N/m' },
-      { id: 'x', label: 'Uzanım (x)', min: -0.60, max: 0.60, step: 0.02, default: 0.30, unit: 'm' }
+      { id: 'x', label: 'Uzanım (x)', min: -0.60, max: 0.60, step: 0.01, default: 0.30, unit: 'm' }
     ],
     presets: [
       { label: 'Uzatma (+0,40 m)', values: { k: 80, x: 0.40 } },
@@ -1853,6 +1856,7 @@ export const GRADE12_EXTRA_TYMM = [
     update() {},
     render2D(lab, state) {
       lab.setView(0, 0.25, 10.2);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -2059,7 +2063,7 @@ export const GRADE12_EXTRA_TYMM = [
           { label: 'Geri Çağırıcı F_yay', value: fmt(fSpring, 1), unit: 'N' },
           { label: 'Uygulanan F_uyg', value: fmt(-fSpring, 1), unit: 'N' },
           { label: 'Uzama x', value: fmt(state.x, 2), unit: 'm' },
-          { label: 'Depolanan Eₚ', value: fmt(ep, 2), unit: 'J' }
+          { label: 'Depolanan Eₚ', value: fmt(ep, 2), unit: 'J', energyKind: 'eSpring', joules: ep }
         ],
         headers: ['k (N/m)', 'x (m)', 'F_yay (N)', 'Eₚ (J)'],
         row: [fmt(state.k, 0), fmt(state.x, 2), fmt(fSpring, 1), fmt(ep, 2)],
@@ -2150,6 +2154,7 @@ export const GRADE12_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0.4, 0.4, 10.8);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -2189,6 +2194,32 @@ export const GRADE12_EXTRA_TYMM = [
       for (let px = trL.x + 12; px < trR.x - 10; px += 18) {
         ctx.beginPath(); ctx.arc(px, trMidY, 0.9, 0, Math.PI * 2); ctx.fill();
       }
+      // Sol fırlatıcı duvar cıvatalı köşe takozu, yay kilitleme pimi ve sağ uç güvenlik tamponu
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(wT.x - 12, wB.y);
+      ctx.lineTo(wT.x, wB.y);
+      ctx.lineTo(wT.x, wB.y - 20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath();
+      ctx.arc((wT.x + wB.x) * 0.5, wT.y + 8, 2.2, 0, Math.PI * 2);
+      ctx.arc((wT.x + wB.x) * 0.5, wB.y - 10, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Sağ uç darbe emici kauçuk tampon bloğu + pnömatik hava giriş rakoru
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(trR.x - 12, trL.y - 22, 12, 22, [2.5, 2.5, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ca8a04';
+      ctx.fillRect(trR.x - 24, trR.y + 2, 10, 6);
       ctx.restore();
 
       const scaleX = 2.4;
@@ -2386,9 +2417,9 @@ export const GRADE12_EXTRA_TYMM = [
       return {
         metrics: [
           { label: 'En Büyük Kuvvet', value: fmt(fMax, 1), unit: 'N' },
-          { label: 'Anlık Esneklik Enerjisi', value: fmt(ep, 2), unit: 'J' },
+          { label: 'Anlık Esneklik Enerjisi', value: fmt(ep, 2), unit: 'J', energyKind: 'eSpring', joules: ep },
           { label: 'Ayrılma Hızı', value: fmt(vMax, 2), unit: 'm/s' },
-          { label: 'Anlık Kinetik Enerji', value: fmt(ek, 2), unit: 'J' }
+          { label: 'Anlık Kinetik Enerji', value: fmt(ek, 2), unit: 'J', energyKind: 'ek', joules: ek }
         ],
         headers: ['k (N/m)', 'x₀ (m)', 'F_max (N)', 'Eₚ,ilk (J)', 'v_max (m/s)', 'Eₚ (J)', 'Eₖ (J)'],
         row: [fmt(state.k, 0), fmt(state.x0, 2), fmt(fMax, 1), fmt(epMax, 2), fmt(vMax, 2), fmt(ep, 2), fmt(ek, 2)],
@@ -2416,7 +2447,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Enerji',
     mode: '2d',
-    title: 'Sürtünme İşi ve Isıl Kayıp',
+    title: 'Sürtünme Kuvvetinin Yaptığı İş',
     skill: 'FBAB8 • Veri Analizi',
     outcome: 'Kinetik sürtünme kuvvetinin yaptığı negatif işin cismin başlangıç kinetik enerjisini ısıl enerjiye dönüştürdüğünü ve durma mesafesinin nelere bağlı olduğunu doğrular.',
     context: 'Otomobil fren mesafesi hızın karesiyle orantılıdır; hız iki katına çıktığında fren mesafesi 4 katına çıkar ve fren balataları ısınır.',
@@ -2474,6 +2505,7 @@ export const GRADE12_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.3, 10.8);
+      lab.drawStudioBay({ mode: 'heat' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -3010,7 +3042,7 @@ export const GRADE12_EXTRA_TYMM = [
           { label: 'Durma Mesafesi d', value: fmt(dStop, 2), unit: 'm' },
           { label: 'Anlık Hız', value: fmt(vCurr, 2), unit: 'm/s' },
           { label: 'Sürtünme İşi Wₛ', value: fmt(-eHeat, 1), unit: 'J' },
-          { label: 'Isıl Kayıp E_ısı', value: fmt(eHeat, 1), unit: 'J' }
+          { label: 'Isıl Kayıp E_ısı', value: fmt(eHeat, 1), unit: 'J', energyKind: 'eHeat', joules: eHeat }
         ],
         headers: ['v₀ (m/s)', 'μₖ', 'fₖ (N)', 'd_duruş (m)', 'Alınan Yol (m)', 'Wₛ (J)'],
         row: [fmt(state.v0, 1), fmt(state.muK, 2), fmt(fk, 1), fmt(dStop, 2), fmt(xPhys, 2), fmt(-eHeat, 1)],
@@ -3095,6 +3127,7 @@ export const GRADE12_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0.25, 0.25, 11.2);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -3121,7 +3154,7 @@ export const GRADE12_EXTRA_TYMM = [
         eta = wOut / Math.max(1e-4, wIn);
         ima = 1 / Math.max(1e-4, Math.sin(rad));
 
-        lab.drawLabBench(y0, -5.0, 5.4, { thickness: 0.34, ticks: false });
+        lab.drawLabBench(y0, -5.0, 5.4, { thickness: 0.34, ticks: true, material: 'steel' });
 
         // Machined aluminum incline ramp truss with drop shadow, cross-webbing & rivets
         const p0 = lab.toScreen(x0, y0);
@@ -3810,6 +3843,7 @@ export const GRADE12_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.8, 10.6);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -3828,10 +3862,37 @@ export const GRADE12_EXTRA_TYMM = [
       frameGrad.addColorStop(0, '#334155');
       frameGrad.addColorStop(0.5, '#64748b');
       frameGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.28)';
+      ctx.beginPath();
+      ctx.roundRect(tl.x - 6, tl.y - 4, tw + 14, th + 14, 9);
+      ctx.fill();
       ctx.fillStyle = frameGrad;
       ctx.beginPath();
-      ctx.roundRect(tl.x - 7, tl.y - 7, tw + 14, th + 14, 9);
+      ctx.roundRect(tl.x - 9, tl.y - 9, tw + 18, th + 18, 10);
       ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.5)' : 'rgba(51, 65, 85, 0.6)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      // Corner anodized gusset brackets & slotted brass bolts
+      for (const [cxB, cyB] of [
+        [tl.x - 4.2, tl.y - 4.2], [br.x + 4.2, tl.y - 4.2],
+        [tl.x - 4.2, br.y + 4.2], [br.x + 4.2, br.y + 4.2]
+      ]) {
+        const bG = ctx.createRadialGradient(cxB - 0.8, cyB - 0.8, 0.4, cxB, cyB, 3);
+        bG.addColorStop(0, '#fef08a');
+        bG.addColorStop(0.65, '#ca8a04');
+        bG.addColorStop(1, '#713f12');
+        ctx.fillStyle = bG;
+        ctx.beginPath();
+        ctx.arc(cxB, cyB, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#422006';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(cxB - 1.6, cyB);
+        ctx.lineTo(cxB + 1.6, cyB);
+        ctx.stroke();
+      }
 
       // Aquatic ripple tank basin
       const waterGrad = ctx.createRadialGradient(tl.x + tw * 0.5, tl.y + th * 0.65, 20, tl.x + tw * 0.5, tl.y + th * 0.5, tw * 0.7);
@@ -3858,6 +3919,22 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.clip();
 
       paintInterferenceSurface(lab, state, tl, br, sy);
+      // Anti-reflection dark sponge beach-damping strips along left, right & top rims
+      ctx.save();
+      const beachW = 8;
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.56)' : 'rgba(30, 41, 59, 0.28)';
+      ctx.fillRect(tl.x, tl.y, beachW, th);
+      ctx.fillRect(br.x - beachW, tl.y, beachW, th);
+      ctx.fillRect(tl.x + beachW, tl.y, tw - beachW * 2, beachW - 1);
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(15, 23, 42, 0.22)';
+      ctx.lineWidth = 0.8;
+      for (let by = tl.y + 6; by < br.y - 4; by += 10) {
+        ctx.beginPath();
+        ctx.moveTo(tl.x + 1, by); ctx.lineTo(tl.x + beachW - 1, by - 4);
+        ctx.moveTo(br.x - beachW + 1, by - 4); ctx.lineTo(br.x - 1, by);
+        ctx.stroke();
+      }
+      ctx.restore();
 
       const drawLocus = (pathDifference, nodal, tag) => {
         const a = pathDifference * 0.5;
@@ -3951,9 +4028,74 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.roundRect(pBarMid - 18, pBarL.y - 8, 36, 16, 4);
       ctx.fill();
       ctx.stroke();
+      // Side gantry bridge rails clamping crossbar to tank outer frame
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(tl.x - 8, pBarL.y); ctx.lineTo(pBarL.x + 1, pBarL.y);
+      ctx.moveTo(pBarR.x - 1, pBarL.y); ctx.lineTo(br.x + 8, pBarL.y);
+      ctx.stroke();
+      for (const clampX of [tl.x - 9, br.x + 1]) {
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.roundRect(clampX, pBarL.y - 9, 8, 18, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(clampX + 4, pBarL.y - 5, 1.8, 0, Math.PI * 2);
+        ctx.arc(clampX + 4, pBarL.y + 5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Coiled silicone drive power cord running neatly to right frame grommet
+      ctx.strokeStyle = lab.isDark ? '#0f172a' : '#334155';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(pBarMid + 18, pBarL.y + 3);
+      ctx.bezierCurveTo(pBarMid + 48, pBarL.y + 18, br.x - 42, pBarL.y + 16, br.x + 2, pBarL.y + 4);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      // Heat-sink ribs & eccentric brass counterweight disc on motor block
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.38)';
+      ctx.lineWidth = 1;
+      for (let rx = -13; rx <= -5; rx += 3) {
+        ctx.beginPath();
+        ctx.moveTo(pBarMid + rx, pBarL.y - 5.5);
+        ctx.lineTo(pBarMid + rx, pBarL.y + 5.5);
+        ctx.stroke();
+      }
+      const flyA = (state.phase || 0) * Math.PI * 2;
+      ctx.fillStyle = '#eab308';
+      ctx.strokeStyle = '#713f12';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(pBarMid + 2, pBarL.y, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#422006';
+      ctx.beginPath();
+      ctx.arc(pBarMid + 2 + Math.cos(flyA) * 2.2, pBarL.y + Math.sin(flyA) * 2.2, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+      // Sliding brass mounting collar sleeves for S1 and S2
+      for (const sxD of [s1x, s2x]) {
+        const dp = lab.toScreen(sxD, sy);
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.roundRect(dp.x - 10, dp.y - 5.5, 20, 11, 2.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(dp.x - 2, dp.y - 8, 4, 3);
+      }
       ctx.fillStyle = '#22c55e';
       ctx.beginPath();
-      ctx.arc(pBarMid + 10, pBarL.y, 2.2, 0, Math.PI * 2);
+      ctx.arc(pBarMid + 11.5, pBarL.y, 2.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -4080,7 +4222,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Dalgalar',
     mode: '2d',
-    title: 'Çift Yarıkta Girişim (Young)',
+    title: 'Işıkta Girişim: Çift Yarık Deneyi (Young)',
     skill: 'FBAB7 • Deney Yapma',
     outcome: 'Tek renkli ışığın çift yarıktan geçerek oluşturduğu aydınlık ve karanlık girişim saçaklarını gözlemler; saçak aralığının dalga boyu, yarık aralığı ve ekran uzaklığıyla ilişkisini deneyle belirler.',
     context: 'Thomas Young’ın çift yarık düzeneğinde aynı kaynaktan gelen ışık iki yarıktan çıkarak ekranda yapıcı ve yıkıcı girişim oluşturur; yarığı ve ekranı doğrudan sürükleyerek saçak aralığını inceleyin.',
@@ -4125,6 +4267,7 @@ export const GRADE12_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0.7, 0, 13, '', 7);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -4307,7 +4450,7 @@ export const GRADE12_EXTRA_TYMM = [
     mode: '2d',
     title: 'Işık Renkleri ve Renk Ayrışması',
     skill: 'FBAB9 • Modelleme',
-    outcome: 'Görünür ışık tayfını (380–750 nm) frekans ve foton enerjisiyle ilişkilendirir; cam prizmada renk ayrışmasını ve toplamsal ana renk karışımını analiz eder.',
+    outcome: 'Görünür ışık spektrumunu (tayfını, 380–750 nm) frekans ve foton enerjisiyle ilişkilendirir; cam prizmada renk ayrışmasını ve toplamsal ana renk karışımını analiz eder.',
     context: 'Beyaz ışık bir cam prizmadan geçtiğinde her dalga boyu farklı kırılma indisiyle karşılaştığı için mor en fazla, kırmızı en az saparak gökkuşağı tayfını oluşturur.',
     steps: [
       'Tahmin Et: Kırmızı ve yeşil ışık üst üste düşürüldüğünde boyadaki gibi koyu bir ton mu, yoksa sarı mı oluşur? Prizmada hangi renk daha çok sapar?',
@@ -4359,6 +4502,7 @@ export const GRADE12_EXTRA_TYMM = [
     update() {},
     render2D(lab, state) {
       lab.setView(0, -0.26, 11.2, '', 7.25);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -4669,6 +4813,7 @@ export const GRADE12_EXTRA_TYMM = [
       const compact = width / Math.max(1, height) < 1.16;
       lab.setView(compact ? 0 : 0.25, compact ? -0.27 : 0.15,
         compact ? 6.55 : 12.2, '', compact ? 9.8 : 7.0);
+      lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const dev = this.deviceInfo(state);
@@ -4764,6 +4909,20 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.arc(pedTL.x + pedW * f, pedBR.y - 3, 1.9, 0, Math.PI * 2);
         ctx.fill();
       });
+      // Raylı hasta masası kızak rayı ve yan tarafta kompakt kontrol/monitör konsolu
+      if (!isRadar) {
+        const bedL = lab.toScreen(gx - 2.38, gy - 0.56);
+        const bedR = lab.toScreen(gx - 0.55, gy - 0.68);
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(bedL.x, bedL.y, Math.max(18, bedR.x - bedL.x), 8, 2.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(bedL.x + 6, bedL.y + 8, 8, Math.max(6, pedBR.y - bedL.y - 8));
+      }
 
       // Outer shadowed radial-bevel metallic gantry ring
       const rMid = rRing + bezel * 0.12;
@@ -5604,6 +5763,7 @@ export const GRADE12_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.43, 11.4, '', 7.85);
+      lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -5985,7 +6145,7 @@ export const GRADE12_EXTRA_TYMM = [
     theme: 'Madde ve Doğası',
     mode: '2d',
     supports3D: true,
-    title: 'Süper İletkenlik ve Meissner',
+    title: 'Süper İletkenlik ve Manyetik Kaldırma (Meissner Etkisi)',
     skill: 'FBAB8 • Bilimsel Çıkarım',
     outcome: 'Süper iletken bir malzemenin kritik sıcaklık altında elektrik direncinin sıfıra düştüğünü ve manyetik alan çizgilerini dışlayarak (Meissner etkisi) mıknatısı havada tuttuğunu analiz eder.',
     context: 'Bazı manyetik trenlerde, MR cihazlarında ve parçacık hızlandırıcılarında süper iletken mıknatıslar kullanılır. Bobinden sürekli akım geçerken ideal modelde elektriksel direnç kaybı yoktur. Soğutma sistemi enerji tüketir.',
@@ -6055,6 +6215,7 @@ export const GRADE12_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0.42, 0.25, lab.width < 650 ? 12.5 : 11.6, '', 6.45);
+      lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const mat = SUPERCONDUCTORS[state.material] || SUPERCONDUCTORS.ybco;
@@ -6537,6 +6698,7 @@ export const GRADE12_EXTRA_TYMM = [
     render2D(lab, state) {
       const compact = lab.width < 650;
       lab.setView(0, 0.1, compact ? 10.6 : 12.1, '', compact ? 9.85 : 7.1);
+      lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const p = this._particle(state);
@@ -6544,6 +6706,77 @@ export const GRADE12_EXTRA_TYMM = [
       const cx = compact ? 0 : -2.5;
       const cy = compact ? 2.05 : 0.1;
       const ctr = lab.toScreen(cx, cy);
+
+      // Coaxial particle-detector cross-section collar (segmented calorimeter wedges + cryostat flange)
+      ctx.save();
+      const rDetIn = 2.02 * lab.scale;
+      const rDetMid = 2.18 * lab.scale;
+      const rDetOut = 2.34 * lab.scale;
+      const segN = 16;
+      const gapA = 0.045;
+      for (let si = 0; si < segN; si++) {
+        const a0 = (si * Math.PI * 2) / segN + gapA;
+        const a1 = ((si + 1) * Math.PI * 2) / segN - gapA;
+        ctx.fillStyle = si % 2 === 0
+          ? (lab.isDark ? 'rgba(51, 65, 85, 0.56)' : 'rgba(100, 116, 139, 0.24)')
+          : (lab.isDark ? 'rgba(30, 58, 138, 0.36)' : 'rgba(59, 130, 246, 0.16)');
+        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(71, 85, 105, 0.36)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(ctr.x, ctr.y, rDetOut, a0, a1);
+        ctx.arc(ctr.x, ctr.y, rDetMid, a1, a0, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner EM calorimeter crystal block row
+        ctx.fillStyle = si % 2 === 0
+          ? (lab.isDark ? 'rgba(14, 116, 144, 0.30)' : 'rgba(8, 145, 178, 0.16)')
+          : (lab.isDark ? 'rgba(71, 85, 105, 0.32)' : 'rgba(148, 163, 184, 0.20)');
+        ctx.beginPath();
+        ctx.arc(ctr.x, ctr.y, rDetMid - 1.5, a0 + 0.01, a1 - 0.01);
+        ctx.arc(ctr.x, ctr.y, rDetIn, a1 - 0.01, a0 + 0.01, true);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Superconducting solenoid cryostat bezel rim & 8 radial flange bolts
+      const rimGrad = ctx.createRadialGradient(ctr.x, ctr.y, rDetOut - 2, ctr.x, ctr.y, rDetOut + 6);
+      rimGrad.addColorStop(0, lab.isDark ? 'rgba(148, 163, 184, 0.55)' : 'rgba(71, 85, 105, 0.52)');
+      rimGrad.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.35)' : 'rgba(148, 163, 184, 0.25)');
+      ctx.strokeStyle = rimGrad;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(ctr.x, ctr.y, rDetOut + 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let bi = 0; bi < 8; bi++) {
+        const ba = (bi * Math.PI) / 4;
+        const bx = ctr.x + Math.cos(ba) * (rDetOut + 2.5);
+        const by = ctr.y + Math.sin(ba) * (rDetOut + 2.5);
+        ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#475569';
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Concentric silicon vertex-tracker micro-dashed circles & 4 cardinal calibration ticks
+      ctx.strokeStyle = lab.isDark ? 'rgba(103, 232, 249, 0.24)' : 'rgba(14, 116, 144, 0.26)';
+      ctx.lineWidth = 0.9;
+      ctx.setLineDash([3, 4]);
+      for (const frac of [0.58, 0.80]) {
+        ctx.beginPath();
+        ctx.arc(ctr.x, ctr.y, 1.9 * lab.scale * frac, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.42)' : 'rgba(51, 65, 85, 0.45)';
+      ctx.lineWidth = 1.4;
+      for (let ci = 0; ci < 4; ci++) {
+        const ca = (ci * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(ctr.x + Math.cos(ca) * (rDetIn - 6), ctr.y + Math.sin(ca) * (rDetIn - 6));
+        ctx.lineTo(ctr.x + Math.cos(ca) * (rDetOut + 8), ctr.y + Math.sin(ca) * (rDetOut + 8));
+        ctx.stroke();
+      }
+      ctx.restore();
 
       if (p.quarks.length > 0) {
         // Volumetric QCD Hadron Confinement Sphere with glowing color-field aura
@@ -6709,7 +6942,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Madde ve Doğası',
     mode: '2d',
-    title: 'Nükleer Fisyon ve Füzyon',
+    title: 'Nükleer Enerji: Fisyon ve Füzyon',
     sources: [{ label: 'ITER · Füzyonun fiziksel koşulları', url: 'https://www.iter.org/fusion-energy/making-fusion-work' }],
     skill: 'FBAB8 • Veri Analizi',
     outcome: 'U-235 çekirdek fisyonunda kontrol çubuklarının nötron çoğalma faktörüne etkisini ve D-T füzyonunda kütle açığından açığa çıkan enerjiyi karşılaştırır.',
@@ -6764,6 +6997,7 @@ export const GRADE12_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0.45, 0.1, 12.2);
+      lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
 

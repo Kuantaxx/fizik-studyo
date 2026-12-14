@@ -408,6 +408,7 @@ export const GRADE10_ELECTRICITY = [
       const usableH = lab.height - lab.insets.top - lab.insets.bottom;
       const stacked = usableW / Math.max(1, usableH) < 1.15;
       lab.setView(0, 0, stacked ? 7.1 : 14.1, '', stacked ? 9.7 : 5.1);
+      lab.drawStudioBay({ mode: 'em' });
       const { ctx, colors } = lab;
       const water = lab.isDark ? '#67e8f9' : '#075985';
       const electric = lab.isDark ? '#fcd34d' : '#92400e';
@@ -592,6 +593,7 @@ export const GRADE10_ELECTRICITY = [
     update(st, dt) { st.phase += batteryPack(st.connection, st.R).current * dt; },
     render2D(lab, st) {
       lab.setView(0, 0, 11.3, '', 7.8);
+      lab.drawStudioBay({ mode: 'em' });
       const { colors } = lab;
       const { parallel, opposed, voltage, current, cellCurrent, hours } = batteryPack(st.connection, st.R);
       const currentColor = lab.isDark ? '#fcd34d' : '#92400e';
@@ -713,15 +715,18 @@ export const GRADE10_ELECTRICITY = [
     },
     init(state) {
       state.phase = 0;
+      state.electricalJ = 0;
       state.qTotal = 0;
     },
     update(state, dt) {
       const I = state.V / state.R;
+      state.electricalJ += state.V * I * dt;
       state.phase += I * 0.9 * dt;
       state.qTotal += I * dt;
     },
     render2D(lab, state) {
       lab.setView(0, -0.37, 13.8, '', 10.5);
+      lab.drawStudioBay({ mode: 'em' });
       const compact = lab.width - lab.insets.left - lab.insets.right < 530;
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -831,7 +836,8 @@ export const GRADE10_ELECTRICITY = [
           { label: 'İletkenlik', value: fmt(1 / state.R, 3), unit: 'S' },
           { label: 'Akım', value: fmt(I, 2), unit: 'A' },
           { label: 'Güç', value: fmt(P, 2), unit: 'W' },
-          { label: 'Geçen Yük', value: fmt(state.qTotal, 1), unit: 'C' }
+          { label: 'Geçen Yük', value: fmt(state.qTotal, 1), unit: 'C' },
+          { label: 'Aktarılan Elektrik Enerjisi', value: fmt(state.electricalJ, 2), unit: 'J', energyKind: 'eElec', joules: state.electricalJ }
         ],
         headers: ['V (V)', 'R (Ω)', 'I (A)', 'P (W)', 'q (C)'],
         row: [fmt(state.V, 1), fmt(state.R, 1), fmt(I, 2), fmt(P, 2), fmt(state.qTotal, 1)],

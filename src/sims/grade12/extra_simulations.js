@@ -1983,7 +1983,7 @@ export const GRADE12_EXTRA_SIMS = [
     grade: 12,
     theme: 'Madde ve Doğası',
     mode: '2d',
-    title: 'Radyoaktif Bozunma ve Yarı Ömür',
+    title: 'Nükleer Enerji ve Radyasyon (Radyoaktif Bozunma ve Yarı Ömür)',
     relatedCodes: ['FİZ.12.4.8', 'FİZ.12.4.7'],
     skill: 'FBAB9 • Olasılıksal Modelleme ve Grafik Yorumlama',
     outcome: 'Kararsız atom çekirdeklerinin rastgele (stokastik) bozunarak kararlı ürün çekirdeklere dönüşmesini, alfa-beta-gama ışımalarını ve yarı ömür kavramını üstel azalma eğrisi üzerinden analiz eder.',
@@ -2106,6 +2106,7 @@ export const GRADE12_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 14.0, '', 6.8);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const iso = ISOTOPE_DATA[st.izotop] || ISOTOPE_DATA.c14;

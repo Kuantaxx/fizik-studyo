@@ -1,6 +1,6 @@
 /**
- * TYMM FİZİK ŞEHRİ — Interactive 3D Serbest Lab (Fizik Atölyesi & Deney Salonu)
- * Lazy-loaded daylight procedural Three.js workshop matching the sawtooth-roof Serbest Lab building:
+ * TYMM FİZİK ŞEHRİ — Interactive 3D Deneyap Atölyesi (Fizik Atölyesi & Deney Salonu)
+ * Lazy-loaded daylight procedural Three.js workshop matching the sawtooth-roof Deneyap Atölyesi building:
  * - Sawtooth skylight studio hall, terrazzo floor, live formula chalkboard, wooden shelving props
  * - 4 clickable live-physics 3D workbenches with OrbitControls & projected station pins:
  *   1. Sarkaç & Salınım Tezgâhı (length, angle, gravity body, live oscillation, Ek/Ep bar)
@@ -38,7 +38,7 @@ export const LAB_STATIONS = Object.freeze([
     camPos: [-3.9, 3.05, 1.55],
     camTarget: [-3.9, 1.55, -2.1],
     pinPos: [-3.9, 3.05, -2.1],
-    simCodes: ['FİZ.10.4.1', 'FİZ.12.1.7-bhh', 'FİZ.11.1.11-konik']
+    simCodes: ['FİZ.10.4.1', 'FİZ.10.4.1-zengin', 'FİZ.11.1.9-konik']
   },
   {
     id: 'optics',
@@ -49,7 +49,7 @@ export const LAB_STATIONS = Object.freeze([
     camPos: [3.9, 3.35, 1.45],
     camTarget: [3.9, 1.28, -2.1],
     pinPos: [3.9, 2.75, -2.1],
-    simCodes: ['FİZ.11.3.5', 'FİZ.11.3.8', 'FİZ.11.3.8-dispersiyon', 'FİZ.11.3.7']
+    simCodes: ['FİZ.11.3.5', 'FİZ.11.3.8', 'FİZ.12.3.6', 'FİZ.11.3.7']
   },
   {
     id: 'ramp',
@@ -71,7 +71,7 @@ export const LAB_STATIONS = Object.freeze([
     camPos: [3.8, 3.05, 5.45],
     camTarget: [3.8, 1.55, 1.9],
     pinPos: [3.8, 3.0, 1.9],
-    simCodes: ['FİZ.12.2.2', 'FİZ.12.2.1', 'FİZ.12.2.3', 'FİZ.10.2.4-yay']
+    simCodes: ['FİZ.12.2.2', 'FİZ.12.2.1', 'FİZ.12.2.3', 'FİZ.12.2.2-zengin']
   }
 ]);
 
@@ -217,7 +217,7 @@ function makeChalkboardTexture(THREE) {
 
   ctx.fillStyle = '#a7f3d0';
   ctx.font = 'bold 26px system-ui, sans-serif';
-  ctx.fillText('SERBEST FİZİK ATÖLYESİ · TEMEL BAĞINTILAR', 46, 56);
+  ctx.fillText('DENEYAP ATÖLYESİ · TEMEL BAĞINTILAR', 46, 56);
   ctx.fillStyle = 'rgba(167,243,208,0.45)';
   ctx.fillRect(46, 70, 932, 2);
 
@@ -434,10 +434,10 @@ export function createSandboxLab3D({
     overlayEl.hidden = true;
     overlayEl.setAttribute('role', 'dialog');
     overlayEl.setAttribute('aria-modal', 'true');
-    overlayEl.setAttribute('aria-label', 'Serbest Lab 3B Fizik Atölyesi');
+    overlayEl.setAttribute('aria-label', 'Deneyap Atölyesi 3B Fizik Atölyesi');
 
     overlayEl.innerHTML = `
-      <canvas class="lab3d-canvas" aria-label="Serbest Lab 3B fizik atölyesi sahnesi"></canvas>
+      <canvas class="lab3d-canvas" aria-label="Deneyap Atölyesi 3B fizik atölyesi sahnesi"></canvas>
       <div class="lab3d-pins"></div>
 
       <header class="lab3d-topbar">
@@ -445,7 +445,7 @@ export function createSandboxLab3D({
           <span class="lab3d-crest" aria-hidden="true">LAB</span>
           <div class="lab3d-brand-text">
             <strong>3B Fizik Atölyesi</strong>
-            <span>Serbest Lab · Etkileşimli Deney Masaları</span>
+            <span>Deneyap Atölyesi · Etkileşimli Deney Masaları</span>
           </div>
         </div>
         <nav class="lab3d-nav" role="tablist" aria-label="Atölye tezgâhları">

@@ -581,11 +581,71 @@ export function getGLBExtensionDecoders() {
   return { ...glbExtensionDecoders };
 }
 
+let meshoptScriptPromise = null;
+let meshoptScriptUrl = null;
+
+function createMeshoptDecoderAdapter(decoder) {
+  return {
+    async decodeBufferView({ bytes, extension }) {
+      if (decoder.ready) await decoder.ready;
+      const target = new Uint8Array(extension.count * extension.byteStride);
+      decoder.decodeGltfBuffer(target, extension.count, extension.byteStride, bytes, extension.mode, extension.filter || 'NONE');
+      return target;
+    }
+  };
+}
+
+export async function ensureLocalMeshoptDecoder() {
+  if (typeof glbExtensionDecoders.meshopt?.decodeBufferView === 'function') return true;
+  if (typeof globalThis.MeshoptDecoder?.decodeGltfBuffer === 'function') {
+    registerGLBExtensionDecoders({ meshopt: createMeshoptDecoderAdapter(globalThis.MeshoptDecoder) });
+    return true;
+  }
+  if (typeof document === 'undefined') return false;
+  const basePath = sanitizeLocalDecoderPath(glbDecoderPaths.meshoptPath);
+  if (!basePath) return false;
+  const prefix = basePath.endsWith('/') ? basePath : `${basePath}/`;
+  const src = `${prefix}meshopt_decoder.js`;
+  if (!meshoptScriptPromise || meshoptScriptUrl !== src) {
+    meshoptScriptUrl = src;
+    meshoptScriptPromise = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      if (script.dataset) script.dataset.cityMeshoptDecoder = '1';
+      script.addEventListener('load', () => {
+        const dec = globalThis.MeshoptDecoder;
+        if (typeof dec?.decodeGltfBuffer === 'function') {
+          registerGLBExtensionDecoders({ meshopt: createMeshoptDecoderAdapter(dec) });
+          resolve(true);
+        } else {
+          if (meshoptScriptUrl === src) { meshoptScriptPromise = null; meshoptScriptUrl = null; }
+          script.remove?.();
+          resolve(false);
+        }
+      });
+      script.addEventListener('error', () => {
+        if (meshoptScriptUrl === src) { meshoptScriptPromise = null; meshoptScriptUrl = null; }
+        script.remove?.();
+        resolve(false);
+      });
+      (document.head || document.documentElement).appendChild(script);
+    });
+  }
+  const loaded = await meshoptScriptPromise;
+  if (loaded && typeof glbExtensionDecoders.meshopt?.decodeBufferView !== 'function' && typeof globalThis.MeshoptDecoder?.decodeGltfBuffer === 'function') {
+    registerGLBExtensionDecoders({ meshopt: createMeshoptDecoderAdapter(globalThis.MeshoptDecoder) });
+  }
+  return Boolean(typeof glbExtensionDecoders.meshopt?.decodeBufferView === 'function');
+}
+
 export function clearGLBExtensionDecoders({ dispose = false } = {}) {
   for (const key of ['draco', 'meshopt', 'ktx2']) {
     if (dispose) glbExtensionDecoders[key]?.dispose?.();
     glbExtensionDecoders[key] = null;
   }
+  meshoptScriptPromise = null;
+  meshoptScriptUrl = null;
 }
 
 /**
@@ -646,8 +706,18 @@ export function clearCityGLBCache({ dispose = false, disposeDecoders = false } =
 
 const glbProgressListeners = new Map();
 
-export async function loadCityGLB(THREE, url, { fallbackUrl = null, onProgress = null } = {}) {
+export async function loadCityGLB(THREE, url, { fallbackUrl = null, onProgress = null, cache = true } = {}) {
   const hasCb = typeof onProgress === 'function';
+  if (!cache) {
+    try {
+      return await parseCityGLB(THREE, url, hasCb ? onProgress : null);
+    } catch (error) {
+      if (fallbackUrl && fallbackUrl !== url) {
+        return loadCityGLB(THREE, fallbackUrl, { onProgress, cache });
+      }
+      throw error;
+    }
+  }
   let listeners = glbProgressListeners.get(url);
   let templatePromise = glbTemplateCache.get(url);
   if (!templatePromise) {
@@ -752,6 +822,13 @@ async function parseCityGLB(THREE, url, onProgress = null) {
   }
   const { gltf, binChunk } = parseGLBContainer(buffer);
 
+  const declaredExtensions = [
+    ...(Array.isArray(gltf.extensionsUsed) ? gltf.extensionsUsed : []),
+    ...(Array.isArray(gltf.extensionsRequired) ? gltf.extensionsRequired : [])
+  ];
+  if (declaredExtensions.includes('EXT_meshopt_compression')) {
+    await ensureLocalMeshoptDecoder();
+  }
   const requiredCompressed = (Array.isArray(gltf.extensionsRequired) ? gltf.extensionsRequired : [])
     .filter((ext) => COMPRESSED_GLB_EXTENSIONS.includes(ext));
   const unsupported = getMissingCompressedExtensions(requiredCompressed);
@@ -869,7 +946,7 @@ async function parseCityGLB(THREE, url, onProgress = null) {
       imageTextures.push(tex);
     }
   }
-  if (imageLoadPromises.length) await Promise.all(imageLoadPromises);
+  // Image decoding runs concurrently with mesh decoding.
 
   const resolvedTextures = [];
   if (Array.isArray(gltf.textures)) {
@@ -891,7 +968,8 @@ async function parseCityGLB(THREE, url, onProgress = null) {
           continue;
         }
       }
-      resolvedTextures.push(texDef.source != null ? (imageTextures[texDef.source] || null) : null);
+      const source = texDef.extensions?.EXT_texture_webp?.source ?? texDef.source;
+      resolvedTextures.push(source != null ? (imageTextures[source] || null) : null);
     }
   }
 
@@ -900,17 +978,42 @@ async function parseCityGLB(THREE, url, onProgress = null) {
     const bc = pbr.baseColorFactor || [1, 1, 1, 1];
     const em = m.emissiveFactor || [0, 0, 0];
     const baseTexIdx = pbr.baseColorTexture?.index;
-    const mat = new THREE.MeshStandardMaterial({
+    const params = {
       color: new THREE.Color(bc[0], bc[1], bc[2]),
-      roughness: pbr.roughnessFactor ?? 0.65,
-      metalness: pbr.metallicFactor ?? 0.15,
-      emissive: new THREE.Color(em[0], em[1], em[2]),
       map: baseTexIdx != null ? (resolvedTextures[baseTexIdx] || null) : null,
       transparent: m.alphaMode === 'BLEND' || bc[3] < 0.99,
       alphaTest: m.alphaMode === 'MASK' ? (m.alphaCutoff ?? 0.5) : 0,
       opacity: bc[3],
       side: m.doubleSided ? THREE.DoubleSide : THREE.FrontSide
-    });
+    };
+    const transform = pbr.baseColorTexture?.extensions?.KHR_texture_transform;
+    if (params.map && transform) {
+      params.map = params.map.clone();
+      params.map.offset.fromArray(transform.offset || [0, 0]);
+      params.map.repeat.fromArray(transform.scale || [1, 1]);
+      params.map.rotation = transform.rotation || 0;
+      params.map.needsUpdate = true;
+    }
+    let mat;
+    if (m.extensions?.KHR_materials_unlit && THREE.MeshBasicMaterial) {
+      mat = new THREE.MeshBasicMaterial(params);
+    } else {
+      const pbrParams = {
+        ...params,
+        roughness: pbr.roughnessFactor ?? 0.65,
+        metalness: pbr.metallicFactor ?? 0.15,
+        emissive: new THREE.Color(em[0], em[1], em[2]),
+        emissiveIntensity: m.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1
+      };
+      const clearcoat = m.extensions?.KHR_materials_clearcoat;
+      mat = clearcoat && THREE.MeshPhysicalMaterial
+        ? new THREE.MeshPhysicalMaterial({
+          ...pbrParams,
+          clearcoat: clearcoat.clearcoatFactor ?? 0,
+          clearcoatRoughness: clearcoat.clearcoatRoughnessFactor ?? 0
+        })
+        : new THREE.MeshStandardMaterial(pbrParams);
+    }
     mat.name = m.name || '';
     return mat;
   });
@@ -949,7 +1052,7 @@ async function parseCityGLB(THREE, url, onProgress = null) {
     const geo = new THREE.BufferGeometry();
     if (prim.attributes.POSITION != null) {
       const d = await getAccessorData(prim.attributes.POSITION);
-      geo.setAttribute('position', new THREE.BufferAttribute(d.array, d.itemSize));
+      geo.setAttribute('position', new THREE.BufferAttribute(d.array, d.itemSize, d.normalized));
     }
     if (prim.attributes.NORMAL != null) {
       const d = await getAccessorData(prim.attributes.NORMAL);
@@ -971,10 +1074,20 @@ async function parseCityGLB(THREE, url, onProgress = null) {
     return geo;
   };
 
+  let lastParseYield = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const maybeYieldParse = async () => {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - lastParseYield >= 16) {
+      await new Promise((r) => setTimeout(r, 0));
+      lastParseYield = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    }
+  };
+
   const buildNode = async (nodeIdx) => {
     const def = gltf.nodes[nodeIdx];
     const obj = new THREE.Group();
     obj.name = def.name || `node_${nodeIdx}`;
+    if (typeof def.extras?.campusId === 'string') obj.userData.campusId = def.extras.campusId;
     if (def.matrix) {
       const m4 = new THREE.Matrix4().fromArray(def.matrix);
       m4.decompose(obj.position, obj.quaternion, obj.scale);
@@ -999,10 +1112,13 @@ async function parseCityGLB(THREE, url, onProgress = null) {
           mat = vcMat;
         }
         const m = new THREE.Mesh(geo, mat);
-        m.castShadow = true;
-        m.receiveShadow = true;
+        m.castShadow = def.extras?.castShadow ?? true;
+        m.receiveShadow = def.extras?.receiveShadow ?? true;
+        if (def.extras?.depthWrite === false) mat.depthWrite = false;
+        if (def.extras?.additive === true) mat.blending = THREE.AdditiveBlending;
         obj.add(m);
       }
+      await maybeYieldParse();
     }
     if (Array.isArray(def.children)) {
       for (const childIdx of def.children) obj.add(await buildNode(childIdx));
@@ -1016,6 +1132,7 @@ async function parseCityGLB(THREE, url, onProgress = null) {
   for (const nIdx of (sceneDef?.nodes || [])) {
     root.add(await buildNode(nIdx));
   }
+  await Promise.all(imageLoadPromises);
   return root;
 }
 

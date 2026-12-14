@@ -672,6 +672,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0.05, 12.4, '', 7.4);
+      lab.drawStudioBay({ mode: 'heat' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const sol = solveMeterCircuit(st.wiring, st.voltage, st.resistance);

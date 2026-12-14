@@ -2,9 +2,9 @@
  * TYMM Fizik Laboratuvarı v2 — 11. Sınıf Optik Simülasyonları
  * FİZ.11.3.2, FİZ.11.3.4, FİZ.11.3.5, FİZ.11.3.9
  */
-import { clamp, deg2rad, rad2deg, fmt, solveSnell, solveOptics } from '../../core/math.js';
+import { clamp, deg2rad, rad2deg, fmt, solveSnell, solveOptics, periscopeRay } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
-import { addContactAO, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
+import { addContactAO, addInstrumentDisplay, addOpticalLantern, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
 
 function imageDistancePlot(f, dObj, opt, color) {
   const point = opt.atFocus ? null : { x: dObj, y: opt.dImg };
@@ -33,6 +33,30 @@ function clipRaySegment(x0, y0, x1, y1, xMin, xMax, yMin, yMax) {
   if (dy < -1e-6 && y1 < yMin) t = Math.min(t, (yMin - y0) / dy);
   t = Math.max(0, t);
   return { x: x0 + dx * t, y: y0 + dy * t };
+}
+
+function freeMirrorLaser(st, focalLength) {
+  const x = st.laserX ?? -5.6;
+  const y = st.laserY ?? 1.4;
+  const aim = st.laserAim ?? 0;
+  const dx = Math.cos(aim);
+  const dy = Math.sin(aim);
+  const hit = dx > 1e-4 ? y - x * dy / dx : Infinity;
+  const reachesMirror = x < 0 && Math.abs(hit) <= 2.75;
+  const slope = reachesMirror ? -dy / dx + hit / focalLength : 0;
+  const angle = Math.hypot(1, slope);
+  return { x, y, aim, dx, dy, hit, reachesMirror, rdx: -1 / angle, rdy: -slope / angle };
+}
+
+function freeLensLaser(st, focalLength) {
+  const x = st.laserX ?? -5.6;
+  const y = st.laserY ?? 1.4;
+  const aim = st.laserAim ?? 0;
+  const dx = Math.cos(aim), dy = Math.sin(aim);
+  const hit = dx > 1e-4 ? y - x * dy / dx : Infinity;
+  const reachesLens = x < 0 && Math.abs(hit) <= 2.75;
+  const slope = reachesLens ? dy / dx - hit / focalLength : 0;
+  return { x, y, aim, dx, dy, hit, reachesLens, slope };
 }
 
 function projectBenchRay(ray, originX, originY, targetX, targetY) {
@@ -108,11 +132,98 @@ function drawOpticalBenchMount(lab, wx, topY, benchY, opts = {}) {
   ctx.fill();
   ctx.stroke();
 
-  // Brass thumbscrew lock knob
-  ctx.fillStyle = '#eab308';
+  // Machined height-adjustment collar ring with horizontal brass lock pin
+  const colY = pBot.y - Math.min(18, Math.max(11, (pBot.y - pTop.y) * 0.35));
+  if (pBot.y - pTop.y > 14) {
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.roundRect(pTop.x - stemW * 0.92, colY - 3, stemW * 1.84, 6, 1.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(pTop.x + stemW * 0.9, colY - 1.5, 4.5, 3);
+  }
+  // Center dovetail vernier index witness triangle
+  ctx.fillStyle = '#38bdf8';
   ctx.beginPath();
-  ctx.arc(pBot.x + riderW * 0.25, pBot.y - 4.5, 2.6, 0, Math.PI * 2);
+  ctx.moveTo(pBot.x, pBot.y);
+  ctx.lineTo(pBot.x - 2.8, pBot.y - 4);
+  ctx.lineTo(pBot.x + 2.8, pBot.y - 4);
+  ctx.closePath();
   ctx.fill();
+  // Knurled brass thumbscrew lock knob with specular ring
+  const knX = pBot.x + riderW * 0.28;
+  const knY = pBot.y - 4.6;
+  const knG = ctx.createRadialGradient(knX - 0.8, knY - 0.8, 0.5, knX, knY, 3.3);
+  knG.addColorStop(0, '#fef08a');
+  knG.addColorStop(0.65, '#ca8a04');
+  knG.addColorStop(1, '#713f12');
+  ctx.fillStyle = knG;
+  ctx.strokeStyle = '#422006';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.arc(knX, knY, 3.0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawOpticalRailHardware(lab, benchY, xMin, xMax, thickness = 0.36) {
+  const ctx = lab.ctx;
+  const pL = lab.toScreen(xMin, benchY);
+  const pR = lab.toScreen(xMax, benchY);
+  const pBot = lab.toScreen(xMin, benchY - thickness);
+  const railH = Math.max(8, pBot.y - pL.y);
+  ctx.save();
+  // Machined anodized rail end-stop bumper blocks with brass retaining cap screws
+  for (const [ex, side] of [[pL.x, -1], [pR.x, 1]]) {
+    const bx = side < 0 ? ex - 7 : ex - 3;
+    const capG = ctx.createLinearGradient(0, pL.y - 6, 0, pBot.y + 2);
+    capG.addColorStop(0, '#64748b');
+    capG.addColorStop(0.5, '#334155');
+    capG.addColorStop(1, '#0f172a');
+    ctx.fillStyle = capG;
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(bx, pL.y - 5.5, 10, railH + 7, 2.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath();
+    ctx.arc(bx + 5, pL.y + railH * 0.5, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Brushed leveling pedestal feet supporting the optical bench rail ends
+  const span = xMax - xMin;
+  for (const fx of [xMin + span * 0.14, xMax - span * 0.14]) {
+    const pf = lab.toScreen(fx, benchY - thickness);
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 0.9;
+    ctx.fillRect(pf.x - 5, pf.y, 10, 9);
+    ctx.strokeRect(pf.x - 5, pf.y, 10, 9);
+    ctx.fillStyle = '#ca8a04';
+    ctx.fillRect(pf.x - 3, pf.y + 9, 6, 4);
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(pf.x - 14, pf.y + 12, 28, 5.5, [3, 3, 1, 1]);
+    ctx.fill();
+  }
+  // Fine neutral millimeter vernier sub-ticks recessed along lower bevel of rail
+  ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.24)' : 'rgba(15, 23, 42, 0.24)';
+  ctx.lineWidth = 0.75;
+  const subStep = 0.25;
+  for (let wx = Math.ceil(xMin / subStep) * subStep; wx <= xMax; wx += subStep) {
+    const px = lab.toScreen(wx, benchY).x;
+    const maj = Math.abs(wx - Math.round(wx)) < 1e-3;
+    ctx.beginPath();
+    ctx.moveTo(px, pL.y + 1);
+    ctx.lineTo(px, pL.y + (maj ? 6.5 : 3.2));
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -565,6 +676,7 @@ export const GRADE11_OPTICS = [
         const shaftHalf = 0.68;
 
         lab.setView(0, 0.05, 11.8, 'm', 6.5);
+        lab.drawStudioBay({ mode: 'optics' });
         lab.drawLabBench(-2.65, -5.8, 5.8, { thickness: 0.34, ticks: false });
 
         // Opaque brick obstacle wall blocking direct view between upper object and lower observer
@@ -705,42 +817,33 @@ export const GRADE11_OPTICS = [
         lab.drawVector(objX, yTop - objHalf, 0, objHalf * 2, { color: PALETTE.amber, label: '', width: 4.0 });
         lab.queueLabel('Cisim', objX, yTop + objHalf + 0.36, { color: PALETTE.amber });
 
-        // Trace two parallel horizontal rays (top red, bottom cyan) showing upright double reflection
-        const r1x = Math.cos(2 * alpha);
-        const r1y = -Math.sin(2 * alpha);
-        const r2x = Math.sin(2 * alpha);
-        const r2y = -Math.cos(2 * alpha);
-        const denom = r1x + r1y; // strictly negative across 30°..60°
-        // Match measure(st) strictly along the central axis ray (offset = 0)
-        const t2c = -tubeH / denom;
-        const hx2c = t2c * r1x;
-        const hy2c = yTop + t2c * r1y;
-        const centerHitsLower = t2c > 0 && Math.hypot(hx2c, hy2c - yBot) <= halfM && Math.abs(hx2c) <= shaftHalf + 0.08;
-
-        const raySpecs = [
-          { offset: 0.20, color: PALETTE.red },
-          { offset: -0.20, color: PALETTE.cyan }
-        ];
-        raySpecs.forEach(({ offset, color }, idx) => {
-          const y0 = yTop + offset;
-          const hx1 = -offset / Math.tan(alpha);
+        for (const [endX, endY] of [[-1.35, yTop], [1.55, yBot]]) {
+          const edge = lab.toScreen(endX, endY);
+          ctx.save();
+          ctx.strokeStyle = '#85c7bd';
+          ctx.lineWidth = 2;
+          for (const dy of [-0.57, 0.57]) {
+            const pin = lab.toScreen(endX, endY + dy);
+            ctx.strokeRect(edge.x - 6, pin.y - 4, 12, 8);
+          }
+          ctx.restore();
+        }
+        const centerHitsLower = periscopeRay(alpha, tubeH).hitsLower;
+        for (const [offset, color] of [[0.20, PALETTE.red], [-0.20, PALETTE.cyan]]) {
+          const { first, second, down, exit, hitsLower } = periscopeRay(alpha, tubeH, offset);
+          const [hx1, y0] = first;
           lab.drawLightRay(objX, y0, hx1, y0, { color, chevron: true });
-
-          const t2 = -(hx1 + (y0 - yBot)) / denom;
-          const hx2 = hx1 + t2 * r1x;
-          const hy2 = y0 + t2 * r1y;
-          const sAlong = Math.hypot(hx2, hy2 - yBot);
-          const hitsLower = t2 > 0 && sAlong <= halfM && Math.abs(hx2) <= shaftHalf + 0.08;
-
           if (hitsLower) {
+            const [hx2, hy2] = second;
             lab.drawLightRay(hx1, y0, hx2, hy2, { color, chevron: true });
-            const outEnd = clipRaySegment(hx2, hy2, hx2 + r2x * 8, hy2 + r2y * 8, -5.6, 3.82, -2.55, 3.0);
+            const outEnd = clipRaySegment(hx2, hy2, hx2 + exit[0] * 8, hy2 + exit[1] * 8, -5.6, 3.82, -2.55, 3.0);
             lab.drawLightRay(hx2, hy2, outEnd.x, outEnd.y, { color, chevron: true });
           } else {
-            const wallHit = clipRaySegment(hx1, y0, hx1 + r1x * 8, y0 + r1y * 8, -shaftHalf, shaftHalf, yBot - shaftHalf, yTop + shaftHalf);
+            const wallHit = clipRaySegment(hx1, y0, hx1 + down[0] * 8, y0 + down[1] * 8,
+              -shaftHalf, shaftHalf, yBot - shaftHalf, yTop + shaftHalf);
             lab.drawLightRay(hx1, y0, wallHit.x, wallHit.y, { color, chevron: true });
           }
-        });
+        }
 
         // Subtle upright normal guide at upper mirror center
         const nLen = 0.72;
@@ -831,9 +934,62 @@ export const GRADE11_OPTICS = [
 
       const beamHeight = Math.max(Math.abs(st.laserY), 4.2 * Math.sin(deg2rad(sliderTheta)));
       lab.setView(0, 0.05, 12.0, 'm', showReflection ? Math.max(6.6, 2 * beamHeight + 0.7) : 6.6);
+      lab.drawStudioBay({ mode: 'optics' });
 
-      // Optical bench rail at bottom
+      // Optical bench rail at bottom + end-stop bumpers & leveling feet
       lab.drawLabBench(-2.55, -5.8, 5.8, { thickness: 0.34, ticks: true });
+      drawOpticalRailHardware(lab, -2.55, -5.8, 5.8, 0.34);
+
+      // Recessed translucent laboratory goniometer protractor arc centered on mirror midpoint
+      {
+        const pOrg = lab.toScreen(0, 0);
+        const rGon = clamp(lab.scale * 1.65, 52, 118);
+        ctx.save();
+        ctx.fillStyle = lab.isDark ? 'rgba(56, 189, 248, 0.045)' : 'rgba(15, 107, 99, 0.04)';
+        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(71, 85, 105, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(pOrg.x, pOrg.y, rGon, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(pOrg.x, pOrg.y, rGon - 9, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.stroke();
+        for (let deg = -85; deg <= 85; deg += 5) {
+          const radG = Math.PI + (deg * Math.PI) / 180;
+          const maj = deg % 30 === 0;
+          const mid = deg % 15 === 0;
+          const len = maj ? 9 : mid ? 6 : 3;
+          ctx.strokeStyle = lab.isDark
+            ? (maj ? 'rgba(203, 213, 225, 0.46)' : 'rgba(148, 163, 184, 0.22)')
+            : (maj ? 'rgba(51, 65, 85, 0.46)' : 'rgba(71, 85, 105, 0.22)');
+          ctx.beginPath();
+          ctx.moveTo(pOrg.x + Math.cos(radG) * (rGon - len), pOrg.y + Math.sin(radG) * (rGon - len));
+          ctx.lineTo(pOrg.x + Math.cos(radG) * rGon, pOrg.y + Math.sin(radG) * rGon);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      if (showImage) {
+        const baseY = -2.23;
+        ctx.save();
+        ctx.strokeStyle = '#a9c8bf';
+        ctx.fillStyle = '#a9c8bf';
+        ctx.font = '650 10px system-ui';
+        ctx.textAlign = 'center';
+        ctx.beginPath();
+        for (let mark = -9; mark <= 9; mark++) {
+          const tick = lab.toScreen(mark / 2, baseY);
+          const major = mark % 2 === 0;
+          ctx.moveTo(tick.x, tick.y);
+          ctx.lineTo(tick.x, tick.y - (major ? 9 : 4));
+          if (major) ctx.fillText(`${Math.abs(mark / 2)}`, tick.x, tick.y + 12);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Optical axis / Normal at y = 0
       const pNL = lab.toScreen(-5.8, 0);
@@ -978,13 +1134,7 @@ export const GRADE11_OPTICS = [
       if (screen === 'periscope') {
         const tilt = clamp(st.mirrorTilt ?? 45, 30, 60);
         const tubeH = clamp(st.tubeHeight ?? 2.6, 1.8, 3.4);
-        const alpha = deg2rad(tilt);
-        const r1x = Math.cos(2 * alpha);
-        const r1y = -Math.sin(2 * alpha);
-        const t2 = -tubeH / (r1x + r1y);
-        const hx2 = t2 * r1x;
-        const hy2 = tubeH * 0.5 + t2 * r1y;
-        const hitsLower = t2 > 0 && Math.hypot(hx2, hy2 + tubeH * 0.5) <= 0.86 && Math.abs(hx2) <= 0.76;
+        const { hitsLower } = periscopeRay(deg2rad(tilt), tubeH);
         const devDeg = Math.abs(90 - 2 * tilt);
         const status = devDeg <= 1 ? 'Hizalı · Düz' : (hitsLower ? 'Sapmış Görüş' : 'Duvara Çarpıyor');
         return {
@@ -1222,6 +1372,7 @@ export const GRADE11_OPTICS = [
     update() {},
     render2D(lab, st) {
       lab.setView(-0.8, 0, 14.5);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const screen = st.activeScreen || 'rays';
@@ -1238,8 +1389,41 @@ export const GRADE11_OPTICS = [
       const mx = fx * 2;
       const discoverMode = isRays && (st.pointMode || 'discover') === 'discover';
 
-      // Graduated optical bench rail
+      // Graduated optical bench rail + end-stop bumpers, leveling feet & mirror top retention clasp
       lab.drawLabBench(-3.0, -7.8, 6.5, { thickness: 0.38, ticks: true });
+      drawOpticalRailHardware(lab, -3.0, -7.8, 6.5, 0.38);
+      const datumLeft = lab.toScreen(-7.2, -2.76);
+      const datumRight = lab.toScreen(6.1, -2.76);
+      ctx.save();
+      ctx.fillStyle = '#304e55';
+      ctx.fillRect(datumLeft.x, datumLeft.y - 7, datumRight.x - datumLeft.x, 14);
+      ctx.strokeStyle = '#bccbbf';
+      ctx.beginPath();
+      for (let mark = -14; mark <= 12; mark++) {
+        const tick = lab.toScreen(mark / 2, -2.76);
+        ctx.moveTo(tick.x, tick.y + 6);
+        ctx.lineTo(tick.x, tick.y - (mark % 2 === 0 ? 5 : 1));
+      }
+      ctx.stroke();
+      ctx.restore();
+      if (!discoverMode) {
+        ctx.save();
+        for (const [markX, colM] of [[fx, '#22d3ee'], [mx, '#60a5fa']]) {
+          if (markX >= -7.4 && markX <= 6.1) {
+            const pm = lab.toScreen(markX, -3.0);
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = colM;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(pm.x - 6, pm.y - 6, 12, 6, [2, 2, 0, 0]);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = colM;
+            ctx.beginPath(); ctx.arc(pm.x, pm.y - 3, 1.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
 
       // Optical axis
       const pL = lab.toScreen(-7.8, 0);
@@ -1253,8 +1437,24 @@ export const GRADE11_OPTICS = [
       ctx.stroke();
       ctx.restore();
 
-      // Photorealistic silvered spherical mirror
+      // Photorealistic silvered spherical mirror + anodized top/bottom gimbal retention jaw caps
       lab.drawPhotorealisticMirror(0, 0, 5.5, isConcave ? 'concave' : 'convex', { benchY: -3.0 });
+      {
+        const pMTop = lab.toScreen(0, 2.77);
+        const pMBot = lab.toScreen(0, -2.77);
+        ctx.save();
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.roundRect(pMTop.x - 8, pMTop.y - 5, 16, 8, 2);
+        ctx.roundRect(pMBot.x - 9, pMBot.y - 3, 18, 8, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(pMTop.x - 2.5, pMTop.y - 9, 5, 4.2);
+        ctx.restore();
+      }
 
       // Key optical points: Student Discovery Pins vs Revealed Guide Points
       if (discoverMode) {
@@ -1306,35 +1506,9 @@ export const GRADE11_OPTICS = [
 
       // Helper: Interactive movable + rotatable laser pointer
       const drawInteractiveMirrorLaser = () => {
-        if (typeof st.laserX !== 'number') st.laserX = -5.6;
-        if (typeof st.laserY !== 'number') st.laserY = 1.4;
-        if (typeof st.laserAim !== 'number') st.laserAim = 0;
-
-        const lsx = st.laserX;
-        const lsy = st.laserY;
-        const laim = st.laserAim;
-        const ldx = Math.cos(laim);
-        const ldy = Math.sin(laim);
-        const mirrorHalfH = 2.75;
-        const ltHit = ldx > 1e-4 ? (0 - lsx) / ldx : -1;
-        const lyHit = ltHit > 0 ? lsy + ltHit * ldy : NaN;
-        const lHitsMirror = ltHit > 0 && Math.abs(lyHit) <= mirrorHalfH;
-
-        if (lHitsMirror) {
-          // Exact paraxial spherical mirror reflection law (zero spherical aberration):
-          // Incident slope m1 = ldy / ldx (traveling +x toward mirror at x = 0)
-          // Reflected ray travels -x with slope m2 = -m1 + lyHit / fSigned
-          // -> Parallel (m1=0) crosses axis at x = -fSigned (exact F!)
-          // -> Through F (m1 = lyHit/fSigned) reflects parallel (m2 = 0!)
-          // -> Through M (m1 = lyHit/(2*fSigned)) reflects straight back onto itself (m2 = m1!)
-          // -> To Vertex T (lyHit=0) reflects symmetrically (m2 = -m1!)
-          const m1 = ldy / ldx;
-          const fSigned = isConcave ? st.f : -st.f;
-          const m2 = -m1 + lyHit / fSigned;
-          const rLen = Math.hypot(1, m2) || 1;
-          const rdx = -1 / rLen;
-          const rdy = -m2 / rLen;
-
+        const { x: lsx, y: lsy, aim: laim, dx: ldx, dy: ldy, hit: lyHit, reachesMirror, rdx, rdy } =
+          freeMirrorLaser(st, fEff);
+        if (reachesMirror) {
           // Show dashed local normal toward M only in Guide (reveal) mode so Discovery mode doesn't spoil M
           if (!discoverMode) {
             const nxRaw = isConcave ? -2 * st.f : 2 * st.f;
@@ -1532,6 +1706,19 @@ export const GRADE11_OPTICS = [
         if (opt.atFocus) {
           lab.queueLabel('Görüntü Sonsuzda', -3.5, 2.3, { color: PALETTE.violet, size: 13, bold: true });
         } else if (xImg >= -7.4 && xImg <= 6 && Math.abs(yImg) <= 3.2) {
+          if (opt.isReal) {
+            const endY = Math.min(-0.70, yImg - 0.12);
+            const top = lab.toScreen(xImg, 0.16);
+            const bottom = lab.toScreen(xImg, endY);
+            ctx.save();
+            ctx.fillStyle = 'rgba(132, 212, 206, 0.16)';
+            ctx.strokeStyle = '#75aeae';
+            ctx.beginPath();
+            ctx.roundRect(top.x - 10, top.y, 20, Math.max(6, bottom.y - top.y), 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
           drawOpticalArrow(lab, xImg, yImg, {
             color: opt.isReal ? PALETTE.emerald : PALETTE.violet,
             dashed: !opt.isReal,
@@ -1631,10 +1818,10 @@ export const GRADE11_OPTICS = [
         plot: imageDistancePlot(fEff, dObj, opt, PALETTE.violet)
       };
     },
-    setup3D(vp) {
+    setup3D(vp, state) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([0, 3.8, 8.6], [-0.8, 1.0, 0]);
+      vp.setCamera([-2.4, 4.1, 9.6], [-0.70, 1.13, 0], 1.12);
       vp.makeStudioBench(11.4, 2.6, 0);
       const root = new THREE.Group();
       vp.simRoot.add(root);
@@ -1710,6 +1897,9 @@ export const GRADE11_OPTICS = [
         vp.track(new THREE.BoxGeometry(0.20, 1.0, 0.20)),
         vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, transparent: true, opacity: 0.78 }))
       );
+      const projection = addSolid(vp.track(new THREE.BoxGeometry(0.05, 1, 0.95)),
+        customMat(vp, { color: 0x81bdb6, transparent: true, opacity: 0.33, depthWrite: false, roughness: 0.4 }),
+        0, 0, 0, root, false);
       const rayIn = vp.makeArrow3D(0xaf4b0c, 0.027, { overlay: true });
       const rayOut = vp.makeArrow3D(0x11689b, 0.027, { overlay: true });
       const rayVertexIn = vp.makeArrow3D(0x0284c7, 0.023, { overlay: true });
@@ -1751,11 +1941,74 @@ export const GRADE11_OPTICS = [
         laserBox.add(nz);
       }
 
+      const laser = addOpticalLantern(vp, root, -5.6, 2.10, 0, 0x49e2a1).group;
+      const laserBase = addSolid(vp.track(new THREE.BoxGeometry(0.45, 0.10, 0.58)), dark, 0, 0.18, 0);
+      const laserPost = addSolid(vp.track(new THREE.CylinderGeometry(0.04, 0.05, 1, 14)), brass, 0, 0, 0);
+      const laserIncident = vp.makeArrow3D(0x36d99d, 0.023, { overlay: true });
+      const laserReflected = vp.makeArrow3D(0x36d99d, 0.023, { overlay: true });
+      const laserVirtual = dashedBenchRays(vp, 1);
+      root.add(laserVirtual);
+      const selectedRays = [
+        ['focus', 0x1ba27b], ['center', 0xd39637], ['vertex', 0x3f9fdd]
+      ].map(([id, color]) => [
+        id, vp.makeArrow3D(color, 0.023, { overlay: true }), vp.makeArrow3D(color, 0.023, { overlay: true })
+      ]);
+      const markerGeo = vp.track(new THREE.BoxGeometry(0.22, 0.068, 0.35));
+      const pins = [0xffb158, 0x32d4d9, 0x559ae6].map(color => {
+        const material = customMat(vp, { color, roughness: 0.40 });
+        const pin = addSolid(markerGeo, material, 0, 0.185, 0.07);
+        addSolid(vp.track(new THREE.ConeGeometry(0.065, 0.13, 4)), material, 0, 0.099, 0, pin);
+        return pin;
+      });
+      const station = addInstrumentDisplay(vp, root, [2.60, 2.87, -0.26], 2.9, 1.03);
+
       const focusPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.085, 16, 12)), brass);
       focusPin.castShadow = true;
       const centerPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.085, 16, 12)), customMat(vp, { color: 0x0ea5e9, roughness: 0.25, metalness: 0.35 }));
       centerPin.castShadow = true;
-      if (typeof vp.registerDragHandle3D === 'function') {
+      if (state && typeof vp.registerDragHandle3D === 'function') {
+        const keys = ['pinT', 'pinF', 'pinM'];
+        for (const [i, pin] of pins.entries()) {
+          const key = keys[i];
+          vp.registerDragHandle3D(pin, {
+            id: key,
+            label: ['Tepe noktası', 'Odak noktası', 'Merkez'][i],
+            axis: 'xy',
+            planeZ: 0.07,
+            enabled: () => pin.visible,
+            onDrag: ({ x }) => {
+              const sign = state.mirrorType === 'concave' ? -1 : 1;
+              const target = [0, sign * state.f, sign * state.f * 2][i];
+              state[key] = Math.abs(x - target) <= 0.24 ? target : clamp(x, -5.8, 6.1);
+              return fmt(state[key], 2) + ' m';
+            }
+          });
+        }
+        const positionGrip = addSolid(vp.track(new THREE.SphereGeometry(0.085, 14, 10)), brass, 0, -0.13, 0.13, laser);
+        vp.registerDragHandle3D(positionGrip, {
+          id: 'mirrorLaserPosition',
+          label: 'Lazeri taşı',
+          axis: 'xy',
+          planeZ: 0,
+          enabled: () => laser.visible,
+          onDrag: ({ x, y }) => {
+            state.laserX = clamp(x, -6.8, -0.8);
+            state.laserY = clamp((y - 1.25) / 0.46, -2.4, 2.5);
+          }
+        });
+        const angleGrip = addSolid(vp.track(new THREE.SphereGeometry(0.069, 14, 10)), copper, 0.39, 0.04, 0.13, laser);
+        vp.registerDragHandle3D(angleGrip, {
+          id: 'mirrorLaserAngle',
+          label: 'Lazeri döndür',
+          axis: 'xy',
+          planeZ: 0,
+          enabled: () => laser.visible,
+          onDrag: ({ x, y }) => {
+            const angle = Math.atan2((y - 1.25) / 0.46 - state.laserY, x - state.laserX);
+            state.laserAim = Math.abs(angle) < deg2rad(2.5) ? 0 : clamp(angle, -deg2rad(70), deg2rad(70));
+            return fmt(rad2deg(state.laserAim), 1) + '°';
+          }
+        });
         vp.registerDragHandle3D(objBox, {
           id: 'mirrorObjDist',
           controlId: 'dObj',
@@ -1772,7 +2025,7 @@ export const GRADE11_OPTICS = [
       const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
       root.add(_simPtLight);
-      return { mirror, objBox, objCarriage, imgBox, rayIn, rayOut, rayVertexIn, rayVertexOut, rayVirtual, parallelVirtual, parallel, laserBox, focusPin, centerPin };
+      return { mirror, pins, projection, station, laser, laserBase, laserPost, laserIncident, laserReflected, laserVirtual, selectedRays, objBox, objCarriage, imgBox, rayIn, rayOut, rayVertexIn, rayVertexOut, rayVirtual, parallelVirtual, parallel, laserBox, focusPin, centerPin, skipStudioPerimeter: true };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.mirror) return;
@@ -1793,14 +2046,24 @@ export const GRADE11_OPTICS = [
       ctx.focusPin.position.set(-fEff, axY, 0);
       ctx.centerPin.position.set(-2 * fEff, axY, 0);
       const screen = st.activeScreen || 'rays';
-      const showParallel = screen !== 'image';
+      const mode = st.rayMode || 'laser';
+      const showParallel = screen === 'rays' && (mode === 'parallel' || mode === 'all');
       const showImage = screen !== 'rays';
+      const discovery = screen === 'rays' && st.pointMode !== 'reveal';
+      const showLaser = screen === 'combined' || (screen === 'image' && st.imageRays === 'laser') ||
+        (screen === 'rays' && mode === 'laser');
+      ctx.focusPin.visible = ctx.centerPin.visible = !discovery;
+      const markers = [st.pinT, st.pinF, st.pinM];
+      const correct = [0, -fEff, -2 * fEff];
+      ctx.pins.forEach((pin, i) => {
+        pin.visible = discovery;
+        pin.position.x = clamp(markers[i], -5.8, 5.85);
+      });
       ctx.parallelVirtual.visible = showParallel && !isConcave;
-      if (ctx.laserBox) ctx.laserBox.visible = showParallel;
+      ctx.laserBox.visible = showParallel;
       ctx.parallel.forEach(({ band, incident, reflected }, i) => {
         if (!showParallel) {
-          incident.group.visible = false;
-          reflected.group.visible = false;
+          incident.group.visible = reflected.group.visible = false;
           return;
         }
         const height = band * (st.rayH || 1.5) * 0.46;
@@ -1809,9 +2072,60 @@ export const GRADE11_OPTICS = [
         projectBenchRay(reflected, 0, y, -7, y - height * 7 / fEff);
         if (!isConcave) updateDashedRay(ctx.parallelVirtual, i, y, { x: -fEff, y: axY });
       });
+      for (const [id, incident, reflected] of ctx.selectedRays) {
+        const useImageRay = screen === 'image' && id === 'focus' && st.imageRays === 'three'
+          && (!isConcave || Math.abs(st.dObj - st.f) > 0.18);
+        const fromX = useImageRay ? -st.dObj : -5.2;
+        const hit = id === 'focus' ? (useImageRay ? st.hObj * fEff / (fromX + fEff) : -0.55)
+          : id === 'center' ? 0.52 : 0;
+        const show = screen === 'rays' && (mode === id || mode === 'all') || useImageRay && Math.abs(hit) <= 3.1;
+        incident.group.visible = reflected.group.visible = show;
+        if (!show) continue;
+        const fromY = id === 'vertex' ? 0.70 : hit + fromX * hit / (id === 'center' ? 2 * fEff : fEff);
+        incident.set([fromX, axY + fromY, 0], [-fromX, hit - fromY, 0]);
+        projectBenchRay(reflected, 0, axY + hit, fromX, axY + (id === 'vertex' ? -fromY : id === 'center' ? fromY : hit));
+      }
+
+      ctx.laser.visible = ctx.laserBase.visible = ctx.laserPost.visible = showLaser;
+      ctx.laserIncident.group.visible = ctx.laserReflected.group.visible = ctx.laserVirtual.visible = false;
+      if (showLaser) {
+        const { x, y, aim, dx, dy, hit, reachesMirror, rdx, rdy } = freeMirrorLaser(st, fEff);
+        const tilt = Math.atan2(dy * 0.46, dx);
+        const laserY = axY + y * 0.46;
+        ctx.laser.rotation.z = tilt;
+        ctx.laser.position.set(x - 0.24 * Math.cos(tilt), laserY - 0.24 * Math.sin(tilt), 0);
+        ctx.laserBase.position.x = x;
+        ctx.laserPost.scale.y = laserY - 0.21;
+        ctx.laserPost.position.set(x, 0.21 + ctx.laserPost.scale.y / 2, 0);
+        if (reachesMirror) {
+          const yHit = axY + hit * 0.46;
+          projectBenchRay(ctx.laserIncident, x, laserY, 0, yHit);
+          projectBenchRay(ctx.laserReflected, 0, yHit, rdx * 13, yHit + rdy * 13 * 0.46);
+          if (!isConcave) {
+            ctx.laserVirtual.visible = true;
+            updateDashedRay(ctx.laserVirtual, 0, yHit,
+              { x: -rdx * 6, y: yHit - rdy * 6 * 0.46 });
+          }
+        } else {
+          projectBenchRay(ctx.laserIncident, x, laserY, x + dx * 13, laserY + dy * 13 * 0.46);
+        }
+      }
+      const optics = showImage ? solveOptics(fEff, st.dObj, st.hObj) : null;
+      const found = markers.filter((marker, i) => Math.abs(marker - correct[i]) <= 0.24).length;
+      const status = discovery ? `T, F, M  ·  ${found}/3` :
+        optics?.atFocus ? 'Görüntü sonsuzda' : optics ? (optics.isReal ? 'Gerçek · Ters' : 'Sanal · Düz') :
+          `f = ${fmt(st.f, 1)} m  ·  R = ${fmt(st.f * 2, 1)} m`;
+      ctx.station.paint([screen, discovery, status].join('/'), g => {
+        g.fillStyle = '#9cded0';
+        g.font = '650 26px system-ui';
+        g.fillText(discovery ? 'İŞARETÇİ RAYI' : 'KÜRESEL AYNA', 23, 51);
+        g.fillStyle = '#e4f5ec';
+        g.font = '650 39px system-ui';
+        g.fillText(status, 23, 115, 465);
+      });
       ctx.objBox.visible = showImage;
       if (ctx.objCarriage) ctx.objCarriage.visible = showImage;
-      ctx.imgBox.visible = false;
+      ctx.imgBox.visible = ctx.projection.visible = false;
       ctx.rayVirtual.visible = false;
       if (!showImage) {
         for (const ray of [ctx.rayIn, ctx.rayOut, ctx.rayVertexIn, ctx.rayVertexOut]) ray.group.visible = false;
@@ -1827,11 +2141,16 @@ export const GRADE11_OPTICS = [
       ctx.rayVertexIn.set([-dObj, tipY, 0], [dObj, axY - tipY, 0]);
       projectBenchRay(ctx.rayOut, 0, tipY, -7, tipY - hObj * 7 / fEff);
       projectBenchRay(ctx.rayVertexOut, 0, axY, -7, axY - hObj * 7 / dObj);
-      const opt = solveOptics(fEff, dObj, hObj);
+      const opt = optics;
       ctx.rayVirtual.visible = !opt.atFocus && !opt.isReal;
       if (!opt.atFocus) {
         const xImg = -opt.dImg;
         drawImageOnBench(ctx.imgBox, xImg, axY, opt.hImg, opt.isReal);
+        ctx.projection.visible = ctx.imgBox.visible && opt.isReal;
+        if (ctx.projection.visible) {
+          ctx.projection.scale.y = Math.abs(opt.hImg) + 0.18;
+          ctx.projection.position.set(xImg, axY + opt.hImg * 0.5, -0.15);
+        }
         if (ctx.rayVirtual.visible) updateVirtualRays(ctx.rayVirtual, axY, tipY, xImg, axY + opt.hImg);
       }
     },
@@ -1893,6 +2212,7 @@ export const GRADE11_OPTICS = [
     update() {},
     render2D(lab, st) {
       lab.setView(0, 0, 11.5);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1941,6 +2261,22 @@ export const GRADE11_OPTICS = [
       // Grounded graduated optical bench rail & pedestal supporting the Hartl disk
       lab.drawLabBench(-3.25, -5.8, 5.8, { thickness: 0.36, ticks: true });
       drawOpticalBenchMount(lab, 0, -2.75, -3.25, { stemW: 10, riderW: 44 });
+      ctx.save();
+      for (const endX of [-5.65, 5.65]) {
+        const pe = lab.toScreen(endX, -3.25);
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(pe.x - 5, pe.y - 12, 10, 12, [2, 2, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(pe.x, pe.y - 6, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
       ctx.save();
       // Interface horizontal luminous refractive boundary strip
@@ -2133,11 +2469,33 @@ export const GRADE11_OPTICS = [
       ctx.restore();
 
       const radI = deg2rad(st.thetaI);
-      const rayL = 3.4;
+      const rayL = 3.25;
       const sx = -Math.sin(radI) * rayL;
       const sy = Math.cos(radI) * rayL;
       const rx = Math.sin(radI) * rayL;
       const ry = Math.cos(radI) * rayL;
+
+      // Two concentric detector tracks flank the sample, above and below the seam.
+      ctx.save();
+      ctx.strokeStyle = isDark ? '#6d8f99' : '#56717d';
+      ctx.lineWidth = 2;
+      for (const [from, to] of [[-Math.PI, 0], [0, Math.PI]]) {
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, rayL * lab.scale, from, to);
+        ctx.stroke();
+      }
+      const detector = (x, y, color) => {
+        const p = lab.toScreen(x, y);
+        ctx.fillStyle = '#1c3a48';
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      };
+      detector(rx, ry, '#ffce82');
+      if (!snell.isTIR) detector(Math.sin(snell.radR) * rayL, -Math.cos(snell.radR) * rayL, '#6fe8c0');
+      ctx.restore();
 
       // Soft translucent shaded angle sector fills + soft luminous beam glow shafts
       ctx.save();
@@ -2206,9 +2564,9 @@ export const GRADE11_OPTICS = [
       // Reflected ray to top-right
       if (snell.isTIR) {
         lab.drawLightRay(0, 0, rx, ry, { color: PALETTE.amber });
-        lab.queueLabel('TAM YANSIMA!', 2.3, -1.3, { color: PALETTE.amber });
+        lab.queueLabel('Tam yansıma', 3.76, -1.36, { color: PALETTE.amber });
       } else {
-        lab.drawLightRay(0, 0, rx * 0.85, ry * 0.85, { color: PALETTE.amber, dashed: true });
+        lab.drawLightRay(0, 0, rx, ry, { color: PALETTE.amber, dashed: true });
         const tx = Math.sin(snell.radR) * rayL;
         const ty = -Math.cos(snell.radR) * rayL;
         lab.drawLightRay(0, 0, tx, ty, { color: PALETTE.emerald });
@@ -2247,7 +2605,9 @@ export const GRADE11_OPTICS = [
         if (st.syncUI) st.syncUI();
       }, { radius: 18, color: PALETTE.red, hint: 'Açı Sürükle' });
 
-      lab.queueLabel(`n₁ = ${fmt(st.n1, 2)}`, -4.2, 2.2, { color: PALETTE.blue });
+      lab.queueLabel(`n₁ = ${fmt(st.n1, 2)}`, -4.35, 2.2, { color: PALETTE.blue });
+      lab.queueLabel(snell.isTIR ? 'Geçiş yok' : `θ₂ = ${fmt(snell.thetaRDeg, 1)}°`, 4.22, -2.14,
+        { color: snell.isTIR ? PALETTE.amber : PALETTE.emerald });
       lab.queueLabel(`n₂ = ${fmt(st.n2, 2)}`, -4.2, -2.2, { color: PALETTE.cyan });
     },
     measure(st) {
@@ -2289,7 +2649,7 @@ export const GRADE11_OPTICS = [
     setup3D(vp) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([0.85, 3.15, 7.45], [0, 1.85, 0]);
+      vp.setCamera([1.8, 3.09, 7.65], [0, 1.83, 0], 1.05);
       if (typeof vp.makeStudioBench === 'function') vp.makeStudioBench(7.0, 3.2, 0);
       const yMid = 1.95;
       const ironMat = pbrMat(vp, 'castIron');
@@ -2418,6 +2778,23 @@ export const GRADE11_OPTICS = [
       const nBot = new THREE.Mesh(normCapGeo, brassMat); nBot.position.set(0, yMid - 1.70, 0);
       root.add(nTop, nBot);
 
+      const sensorR = 1.78;
+      const sensorTrack = vp.track(new THREE.TorusGeometry(sensorR, 0.018, 8, 84));
+      const track = new THREE.Mesh(sensorTrack, steelMat);
+      track.position.set(0, yMid, 0.065);
+      root.add(track);
+      const sensorGeo = vp.track(new THREE.CylinderGeometry(0.079, 0.079, 0.10, 18));
+      const detector = color => {
+        const mesh = new THREE.Mesh(sensorGeo, customMat(vp, { color, emissive: color, emissiveIntensity: 0.65 }));
+        mesh.rotation.x = Math.PI / 2;
+        root.add(mesh);
+        return mesh;
+      };
+      const refDetector = detector(0xf8b755);
+      const trDetector = detector(0x49e2b7);
+      const criticalDetector = detector(0xa68af1);
+      const status = addInstrumentDisplay(vp, root, [2.37, 2.83, 0.42], 1.79, 0.82);
+
       const incRay = vp.makeArrow3D(0xbc2345, 0.031, { overlay: true });
       const refRay = vp.makeArrow3D(0xa75b0b, 0.027, { overlay: true });
       const trRay = vp.makeArrow3D(0x07694d, 0.031, { overlay: true });
@@ -2460,14 +2837,14 @@ export const GRADE11_OPTICS = [
       const _simPtLight = new THREE.PointLight(0xfb923c, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
       root.add(_simPtLight);
-      return { incRay, refRay, trRay, laserHead, halfPrism, med1, med2, yMid };
+      return { incRay, refRay, trRay, refDetector, trDetector, criticalDetector, status, sensorR, laserHead, halfPrism, med1, med2, yMid, skipStudioPerimeter: true };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.incRay) return;
       const snell = solveSnell(st.n1, st.n2, st.thetaI);
       const t1 = deg2rad(st.thetaI);
       const yMid = ctx.yMid ?? 1.95;
-      const L = 1.78;
+      const L = ctx.sensorR;
       const ix = -Math.sin(t1) * L;
       const iy = Math.cos(t1) * L;
       if (ctx.laserHead) {
@@ -2482,14 +2859,40 @@ export const GRADE11_OPTICS = [
         ctx.med1.material.opacity = clamp(0.06 + (st.n1 - 1) * 0.22, 0.06, 0.34);
         ctx.med2.material.opacity = clamp(0.06 + (st.n2 - 1) * 0.22, 0.06, 0.34);
       }
-      ctx.incRay.set([ix, yMid + iy, 0], [-ix, -iy, 0]);
-      ctx.refRay.set([0, yMid, 0], [Math.sin(t1) * L, Math.cos(t1) * L, 0]);
-      if (snell.isTIR) {
-        ctx.trRay.set([0, yMid, 0], [0, 0, 0]);
-      } else {
-        const t2 = deg2rad(snell.thetaRDeg);
-        ctx.trRay.set([0, yMid, 0], [Math.sin(t2) * L, -Math.cos(t2) * L, 0]);
+      const tipRadius = L - 0.185;
+      const startX = -Math.sin(t1) * tipRadius;
+      const startY = Math.cos(t1) * tipRadius;
+      ctx.incRay.set([startX, yMid + startY, 0], [-startX, -startY, 0]);
+      const refX = Math.sin(t1) * L;
+      const refY = Math.cos(t1) * L;
+      ctx.refRay.set([0, yMid, 0], [refX, refY, 0]);
+      ctx.refDetector.position.set(refX, yMid + refY, 0);
+      ctx.trDetector.visible = !snell.isTIR;
+      ctx.trRay.group.visible = !snell.isTIR;
+      if (!snell.isTIR) {
+        const trX = Math.sin(snell.radR) * L;
+        const trY = -Math.cos(snell.radR) * L;
+        ctx.trRay.set([0, yMid, 0], [trX, trY, 0]);
+        ctx.trDetector.position.set(trX, yMid + trY, 0);
       }
+      ctx.criticalDetector.visible = snell.criticalDeg !== null;
+      if (ctx.criticalDetector.visible) {
+        const critical = deg2rad(snell.criticalDeg);
+        ctx.criticalDetector.position.set(-L * Math.sin(critical), yMid + L * Math.cos(critical), 0);
+      }
+      const result = snell.isTIR ? 'Tam yansıma' : `θ₂ = ${fmt(snell.thetaRDeg, 1)}°`;
+      ctx.status.paint([st.n1, st.n2, st.thetaI].join('/'), g => {
+        g.fillStyle = '#a8dacf';
+        g.font = '650 29px system-ui';
+        g.fillText(`n₁ ${fmt(st.n1, 2)}  →  n₂ ${fmt(st.n2, 2)}`, 23, 50);
+        g.fillStyle = snell.isTIR ? '#ffd18a' : '#a4f3c7';
+        g.font = '700 42px system-ui';
+        g.fillText(result, 22, 115, 465);
+        g.fillStyle = '#e3f1ed';
+        g.font = '550 26px system-ui';
+        g.fillText(snell.criticalDeg === null ? `θ₁ = ${st.thetaI}°` :
+          `θ₁ = ${st.thetaI}°  ·  θₛ = ${fmt(snell.criticalDeg, 1)}°`, 23, 173);
+      });
     },
     render3D(vp, st) {
       if (!vp._ctx) vp._ctx = this.setup3D(vp, st);
@@ -2508,7 +2911,7 @@ export const GRADE11_OPTICS = [
     supports3D: true,
     title: 'Mercekler: Keşif, Özel Işınlar ve Görüntü',
     skill: 'FBAB7 • Işın İzleme ve Deney Tasarımı',
-    outcome: 'İnce ve kalın kenarlı merceklerin optik merkezini ve odak noktasını ışın gözlemleriyle belirler; özel ışınlar ve görüntü oluşumunu deneyle analiz eder.',
+    outcome: 'Yakınsak (ince kenarlı) ve ıraksak (kalın kenarlı) merceklerin optik merkezini ve odak noktasını ışın gözlemleriyle belirler; özel ışınlar ve görüntü oluşumunu deneyle analiz eder.',
     context: 'Lazer ışınıyla merceğin optik merkezi (O) ve odak noktasını (F) keşfetme; fotoğraf makinesi objektifi, büyüteç ve miyop gözlüğü görüntü deneyi.',
     screens: [
       {
@@ -2630,6 +3033,7 @@ export const GRADE11_OPTICS = [
     update() {},
     render2D(lab, st) {
       lab.setView(0, 0, 14.8);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const screen = st.activeScreen || 'rays';
@@ -2646,9 +3050,26 @@ export const GRADE11_OPTICS = [
       const target2Fx = targetFx * 2;
       const discoverMode = isRays && (st.pointMode || 'discover') === 'discover';
 
-      // Graduated optical bench rail & precision sliding lens carrier
+      // Graduated optical bench rail, end-stop bumpers, leveling feet & precision sliding lens carrier
       lab.drawLabBench(-3.0, -7.5, 7.5, { thickness: 0.38, ticks: true });
-      drawOpticalBenchMount(lab, 0, -2.72, -3.0, { stemW: 7, riderW: 30 });
+      drawOpticalRailHardware(lab, -3.0, -7.5, 7.5, 0.38);
+      drawOpticalBenchMount(lab, 0, -2.72, -3.0, { stemW: 7, riderW: 32 });
+      if (!discoverMode) {
+        ctx.save();
+        for (const [markX, colM] of [[-st.f, '#22d3ee'], [st.f, '#22d3ee'], [-2 * st.f, '#60a5fa'], [2 * st.f, '#60a5fa']]) {
+          if (markX >= -7.2 && markX <= 7.2) {
+            const pm = lab.toScreen(markX, -3.0);
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = colM;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(pm.x - 5.5, pm.y - 5.5, 11, 5.5, [2, 2, 0, 0]);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
 
       // Optical axis
       const pL = lab.toScreen(-7.5, 0);
@@ -2662,8 +3083,27 @@ export const GRADE11_OPTICS = [
       ctx.stroke();
       ctx.restore();
 
-      // Photorealistic biconvex/biconcave glass lens
+      // Photorealistic biconvex/biconcave glass lens + anodized top/bottom lens-holder saddle jaws
       drawOpticalGlassLens(lab, 0, 0, 5.5, isConvex ? 'convex' : 'concave');
+      {
+        const pLTop = lab.toScreen(0, 2.75);
+        const pLBot = lab.toScreen(0, -2.75);
+        const jawW = isConvex ? 16 : 24;
+        ctx.save();
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.roundRect(pLTop.x - jawW * 0.5, pLTop.y - 5.5, jawW, 8.5, 2.2);
+        ctx.roundRect(pLBot.x - jawW * 0.5, pLBot.y - 3, jawW, 8.5, 2.2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.roundRect(pLTop.x - 3.5, pLTop.y - 9.5, 7, 4.2, 1.2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Key optical points: Student Discovery Pins vs Revealed Guide Points
       if (discoverMode) {
@@ -2722,25 +3162,11 @@ export const GRADE11_OPTICS = [
 
       // Helper: Interactive movable + rotatable laser pointer on the left of the lens
       const drawInteractiveLensLaser = () => {
-        if (typeof st.laserX !== 'number') st.laserX = -5.6;
-        if (typeof st.laserY !== 'number') st.laserY = 1.4;
-        if (typeof st.laserAim !== 'number') st.laserAim = 0;
+        const { x: lsx, y: lsy, aim: laim, dx: ldx, dy: ldy, hit: lyHit, reachesLens, slope: m2 } =
+          freeLensLaser(st, fEff);
 
-        const lsx = st.laserX;
-        const lsy = st.laserY;
-        const laim = st.laserAim;
-        const ldx = Math.cos(laim);
-        const ldy = Math.sin(laim);
-        const lensHalfH = 2.75;
-        const ltHit = ldx > 1e-4 ? (0 - lsx) / ldx : -1;
-        const lyHit = ltHit > 0 ? lsy + ltHit * ldy : NaN;
-        const lHitsLens = ltHit > 0 && Math.abs(lyHit) <= lensHalfH;
-
-        if (lHitsLens) {
+        if (reachesLens) {
           lab.drawLightRay(lsx, lsy, 0, lyHit, { color: PALETTE.orange, chevron: true });
-          const m1 = ldy / ldx;
-          const fSigned = isConvex ? st.f : -st.f;
-          const m2 = m1 - lyHit / fSigned;
           const outEnd = clipRaySegment(0, lyHit, 7.4, lyHit + m2 * 7.4, 0, 7.4, -2.9, 3.6);
           lab.drawLightRay(0, lyHit, outEnd.x, outEnd.y, { color: PALETTE.orange, chevron: true });
 
@@ -2899,6 +3325,18 @@ export const GRADE11_OPTICS = [
         if (opt.atFocus) {
           lab.queueLabel('Görüntü Sonsuzda', 3.2, 2.3, { color: PALETTE.violet, size: 13, bold: true });
         } else if (Math.abs(xImg) <= 7.2 && Math.abs(yImg) <= 3.2) {
+          if (opt.isReal) {
+            const top = lab.toScreen(xImg, 0.45);
+            const bottom = lab.toScreen(xImg, Math.min(-0.8, yImg - 0.15));
+            ctx.save();
+            ctx.fillStyle = 'rgba(96, 186, 183, 0.18)';
+            ctx.strokeStyle = '#88beb8';
+            ctx.beginPath();
+            ctx.roundRect(top.x - 12, top.y, 24, bottom.y - top.y, 3);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
           drawOpticalArrow(lab, xImg, yImg, {
             color: opt.isReal ? PALETTE.emerald : PALETTE.violet,
             dashed: !opt.isReal,
@@ -2987,10 +3425,10 @@ export const GRADE11_OPTICS = [
         plot: imageDistancePlot(fEff, dObj, opt, PALETTE.emerald)
       };
     },
-    setup3D(vp) {
+    setup3D(vp, state) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([0, 4.75, 12.6], [0, 1.66, 0]);
+      vp.setCamera([-1.0, 4.64, 12.90], [0, 1.60, 0], 1.10);
       vp.makeStudioBench(14.8, 3.1, 0);
       const mountMaterial = pbrMat(vp, 'darkSteel');
       const ironMat = pbrMat(vp, 'castIron');
@@ -3070,10 +3508,10 @@ export const GRADE11_OPTICS = [
       addSolid(vp.track(new THREE.CylinderGeometry(0.082, 0.086, 0.075, 16)), brassMat, 0, 1.12, 0, imgCarrier);
       const scrMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x0f2b2e, transparent: true, opacity: 0.22, roughness: 0.72, depthWrite: false, side: THREE.DoubleSide }));
       const scrGlass = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.025, 2.2, 1.35)), scrMat);
-      scrGlass.position.set(0.14, 1.95, 0);
+      scrGlass.position.set(0, 1.95, 0);
       imgCarrier.add(scrGlass);
-      for (const sz of [-0.69, 0.69]) addSolid(vp.track(new THREE.BoxGeometry(0.055, 2.28, 0.055)), mountMaterial, 0.14, 1.95, sz, imgCarrier);
-      for (const sy of [0.83, 3.07]) addSolid(vp.track(new THREE.BoxGeometry(0.055, 0.055, 1.44)), mountMaterial, 0.14, sy, 0, imgCarrier);
+      for (const sz of [-0.69, 0.69]) addSolid(vp.track(new THREE.BoxGeometry(0.055, 2.28, 0.055)), mountMaterial, 0, 1.95, sz, imgCarrier);
+      for (const sy of [0.83, 3.07]) addSolid(vp.track(new THREE.BoxGeometry(0.055, 0.055, 1.44)), mountMaterial, 0, sy, 0, imgCarrier);
       addContactAO(vp, imgCarrier, 0, 0.184, 0, 0.86, 0.92);
 
       const axis = new THREE.Mesh(
@@ -3138,6 +3576,51 @@ export const GRADE11_OPTICS = [
       const rayIn = vp.makeArrow3D(0xb34b13, 0.029, { overlay: true });
       const rayCenter = vp.makeArrow3D(0x136a9b, 0.026, { overlay: true });
       const rayOut = vp.makeArrow3D(0xbc2446, 0.029, { overlay: true });
+      const display = addInstrumentDisplay(vp, vp.simRoot, [3.96, 3.46, -0.48], 3.50, 1.14);
+      const pinKeys = ['pinO', 'pinF', 'pin2F'];
+      const discoveryPins = [0xe9b54d, 0x41cbd0, 0x719ce3].map(color => makeFocusPin(color, true));
+      const emitter = addOpticalLantern(vp, vp.simRoot, -5.65, 2.50, 0, 0xfba54d).group;
+      const carriage = addSolid(vp.track(new THREE.BoxGeometry(0.52, 0.1, 0.67)), mountMaterial, 0, 0.23, 0);
+      const mast = addSolid(vp.track(new THREE.CylinderGeometry(0.040, 0.055, 1, 16)), brassMat, 0, 0, 0);
+      const laserIn = vp.makeArrow3D(0xf6aa57, 0.025, { overlay: true });
+      const laserOut = vp.makeArrow3D(0xf6aa57, 0.025, { overlay: true });
+      const laserBack = dashedBenchRays(vp, 1);
+      const special = ['parallel', 'parallel', 'center', 'focus'].map((id, i) => ({
+        id,
+        input: vp.makeArrow3D([0xee6263, 0xee6263, 0x5bcade, 0x60d9a1][i], 0.023, { overlay: true }),
+        output: vp.makeArrow3D([0xee6263, 0xee6263, 0x5bcade, 0x60d9a1][i], 0.023, { overlay: true })
+      }));
+      const specialBack = dashedBenchRays(vp, 4);
+      vp.simRoot.add(laserBack, specialBack);
+      if (state && typeof vp.registerDragHandle3D === 'function') {
+        for (const [i, pin] of discoveryPins.entries()) {
+          vp.registerDragHandle3D(pin.children[0], {
+            id: pinKeys[i],
+            label: ['Optik merkez', 'Odak', '2F'][i],
+            axis: 'xy',
+            planeZ: 0.34,
+            enabled: () => pin.visible,
+            onDrag: ({ x }) => {
+              const target = i * state.f * (x < 0 ? -1 : 1);
+              state[pinKeys[i]] = Math.abs(x - target) <= 0.24 ? target : clamp(x, -7, 7);
+              return fmt(state[pinKeys[i]], 2) + ' m';
+            }
+          });
+        }
+        const sight = addSolid(vp.track(new THREE.SphereGeometry(0.075, 12, 10)), brassMat, 0.38, 0.06, 0.15, emitter);
+        vp.registerDragHandle3D(sight, {
+          id: 'lensLaserAngle',
+          label: 'Lazer açısı',
+          axis: 'xy',
+          planeZ: 0,
+          enabled: () => emitter.visible,
+          onDrag: ({ x, y }) => {
+            const angle = Math.atan2((y - 1.95) / 0.52 - state.laserY, x - state.laserX);
+            state.laserAim = Math.abs(angle) < deg2rad(2.5) ? 0 : clamp(angle, -deg2rad(68), deg2rad(68));
+            return fmt(rad2deg(state.laserAim), 1) + '°';
+          }
+        });
+      }
       const rayVirtual = dashedBenchRays(vp, 2);
       convexLens.renderOrder = 2;
       concaveLens.renderOrder = 2;
@@ -3157,8 +3640,9 @@ export const GRADE11_OPTICS = [
       vp.simRoot.add(objectCarrier, imgCarrier, axis, stand, convexLens, concaveLens, objBox, objTip, imgBox, imgTip, rayVirtual);
       const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      g.add(_simPtLight);
-      return { rail, ruler, convexLens, concaveLens, objectCarrier, imgCarrier, objBox, objTip, imgBox, imgTip, imgTipMat, fPinL, fPinR, twoFPinL, twoFPinR, rayIn, rayCenter, rayOut, rayVirtual };
+      vp.simRoot.add(_simPtLight);
+      return { rail, ruler, display, discoveryPins, pinKeys, emitter, carriage, mast,
+        laserIn, laserOut, laserBack, special, specialBack, skipStudioPerimeter: true, convexLens, concaveLens, objectCarrier, imgCarrier, objBox, objTip, imgBox, imgTip, imgTipMat, fPinL, fPinR, twoFPinL, twoFPinR, rayIn, rayCenter, rayOut, rayVirtual };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.convexLens) return;
@@ -3170,35 +3654,113 @@ export const GRADE11_OPTICS = [
       const fEff = isConvex ? st.f : -st.f;
       const dObj = st.dObj || 4.4;
       const hObj = st.hObj || 1.3;
+      const scaleY = 0.52;
+      const screen = st.activeScreen || 'image';
+      const showImage = screen !== 'rays';
+      const discovery = screen === 'rays' && st.pointMode !== 'reveal';
+      const mode = st.rayMode || 'laser';
+      const opt = solveOptics(fEff, dObj, hObj);
+      if (ctx.special) {
+        const showLaser = screen === 'combined' || screen === 'image' && st.imageRays === 'laser' ||
+          screen === 'rays' && mode === 'laser';
+        ctx.emitter.visible = ctx.carriage.visible = ctx.mast.visible = showLaser;
+        ctx.laserBack.visible = ctx.laserIn.group.visible = ctx.laserOut.group.visible = false;
+        if (showLaser) {
+          const { x, y, dx, dy, hit, reachesLens, slope } = freeLensLaser(st, fEff);
+          const aim = Math.atan2(dy * scaleY, dx), sourceY = axY + y * scaleY;
+          ctx.emitter.rotation.z = aim;
+          ctx.emitter.position.set(x - 0.25 * Math.cos(aim), sourceY - 0.25 * Math.sin(aim), 0);
+          ctx.carriage.position.x = x;
+          ctx.mast.scale.y = sourceY - 0.27;
+          ctx.mast.position.set(x, 0.27 + ctx.mast.scale.y / 2, 0);
+          const yHit = axY + hit * scaleY;
+          if (reachesLens) {
+            projectBenchRay(ctx.laserIn, x, sourceY, 0, yHit);
+            projectBenchRay(ctx.laserOut, 0, yHit, 7, yHit + 7 * slope * scaleY);
+            if (!isConvex) {
+              ctx.laserBack.visible = true;
+              updateDashedRay(ctx.laserBack, 0, yHit,
+                clipRaySegment(0, yHit, -7, yHit - 7 * slope * scaleY, -7, 0, 0.19, 4.22));
+            }
+          } else {
+            projectBenchRay(ctx.laserIn, x, sourceY, x + dx * 14, sourceY + dy * 14 * scaleY);
+          }
+        }
+        ctx.specialBack.visible = !isConvex;
+        for (const [i, ray] of ctx.special.entries()) {
+          const id = ray.id;
+          const third = screen === 'image' && id === 'focus' && st.imageRays === 'three' &&
+            (!isConvex || Math.abs(dObj - st.f) > 0.18);
+          const hThird = third ? hObj * fEff / (fEff - dObj) : 0;
+          const visible = screen === 'rays' && (mode === id || mode === 'all') && !(i === 1 && mode === 'all') ||
+            third && Math.abs(hThird) <= 3.1;
+          ray.input.group.visible = ray.output.group.visible = visible;
+          if (!visible) {
+            updateDashedRay(ctx.specialBack, i, axY, { x: 0, y: axY });
+            continue;
+          }
+          const fromX = third ? -dObj : -5.8;
+          const hit = third ? hThird : id === 'parallel' ? (i ? -st.rayH : st.rayH) : id === 'focus' ? -1.2 : 0;
+          const start = id === 'center' ? 1.6 : id === 'focus' ? (third ? hObj : hit + fromX * hit / fEff) : hit;
+          const final = id === 'center' ? -start * 7 / -fromX : id === 'parallel' ? hit - 7 * hit / fEff : hit;
+          projectBenchRay(ray.input, fromX, axY + start * scaleY, 0, axY + hit * scaleY);
+          projectBenchRay(ray.output, 0, axY + hit * scaleY, 7, axY + final * scaleY);
+          const extension = !third && id !== 'center' ? (id === 'focus' ? -fEff : fEff) : 0;
+          updateDashedRay(ctx.specialBack, i, axY + hit * scaleY,
+            { x: extension, y: extension ? axY : axY + hit * scaleY });
+        }
+        ctx.discoveryPins.forEach((pin, index) => {
+          pin.visible = discovery;
+          pin.position.x = st[ctx.pinKeys[index]];
+        });
+        const found = ctx.discoveryPins.filter((pin, i) => Math.abs(Math.abs(pin.position.x) - i * fAbs) <= 0.24).length;
+        const status = discovery ? `O · F · 2F   ${found}/3` : showImage ?
+          (opt.atFocus ? 'Görüntü sonsuzda' : `dᵢ = ${fmt(opt.dImg, 2)} m`) : `f = ${fmt(fEff, 1)} m`;
+        ctx.display.paint([isConvex, status].join('/'), g => {
+          g.fillStyle = '#94d7c8';
+          g.font = '650 28px system-ui';
+          g.fillText(isConvex ? 'İNCE KENARLI MERCEK' : 'KALIN KENARLI MERCEK', 25, 50, 461);
+          g.fillStyle = '#e4f9ec';
+          g.font = '700 42px system-ui';
+          g.fillText(status, 24, 120, 460);
+        });
+      }
       if (ctx.fPinL) {
-        ctx.fPinL.visible = fAbs <= 6.85;
-        ctx.fPinR.visible = fAbs <= 6.85;
+        ctx.fPinL.visible = !discovery && fAbs <= 6.85;
+        ctx.fPinR.visible = ctx.fPinL.visible;
         ctx.fPinL.position.x = -fAbs;
         ctx.fPinR.position.x = fAbs;
-        ctx.twoFPinL.visible = fAbs * 2 <= 6.85;
-        ctx.twoFPinR.visible = fAbs * 2 <= 6.85;
+        ctx.twoFPinL.visible = !discovery && fAbs * 2 <= 6.85;
+        ctx.twoFPinR.visible = ctx.twoFPinL.visible;
         ctx.twoFPinL.position.x = -fAbs * 2;
         ctx.twoFPinR.position.x = fAbs * 2;
       }
-      ctx.objectCarrier.position.x = -dObj;
-      ctx.objBox.scale.y = hObj;
-      ctx.objBox.position.set(-dObj, axY + hObj * 0.5, 0);
-      if (ctx.objTip) ctx.objTip.position.set(-dObj, axY + hObj + 0.11, 0);
-      const tipY = axY + hObj;
-      ctx.rayIn.set([-dObj, tipY, 0], [dObj, 0, 0]);
-      projectBenchRay(ctx.rayOut, 0, tipY, 7, tipY - hObj * 7 / fEff);
-      projectBenchRay(ctx.rayCenter, -dObj, tipY, 7, axY - hObj * 7 / dObj);
-      const opt = solveOptics(fEff, dObj, hObj);
+      ctx.objectCarrier.visible = ctx.objBox.visible = showImage;
+      if (ctx.objTip) ctx.objTip.visible = showImage;
       ctx.imgBox.visible = false;
       if (ctx.imgTip) ctx.imgTip.visible = false;
       if (ctx.imgCarrier) ctx.imgCarrier.visible = false;
-      ctx.rayVirtual.visible = !opt.atFocus && !opt.isReal;
+      ctx.rayVirtual.visible = showImage && !opt.atFocus && !opt.isReal;
+      if (!showImage) {
+        for (const ray of [ctx.rayIn, ctx.rayCenter, ctx.rayOut]) ray.group.visible = false;
+        return;
+      }
+      const apparentHeight = hObj * scaleY;
+      ctx.objectCarrier.position.x = -dObj;
+      ctx.objBox.scale.y = apparentHeight;
+      ctx.objBox.position.set(-dObj, axY + apparentHeight * 0.5, 0);
+      const tipY = axY + apparentHeight;
+      if (ctx.objTip) ctx.objTip.position.set(-dObj, tipY + 0.11, 0);
+      ctx.rayIn.set([-dObj, tipY, 0], [dObj, 0, 0]);
+      projectBenchRay(ctx.rayOut, 0, tipY, 7, tipY - apparentHeight * 7 / fEff);
+      projectBenchRay(ctx.rayCenter, -dObj, tipY, 7, axY - apparentHeight * 7 / dObj);
       if (!opt.atFocus) {
-        drawImageOnBench(ctx.imgBox, opt.dImg, axY, opt.hImg, opt.isReal);
+        const imageHeight = opt.hImg * scaleY;
+        drawImageOnBench(ctx.imgBox, opt.dImg, axY, imageHeight, opt.isReal);
         if (ctx.imgBox.visible && ctx.imgTip) {
           const sign = opt.hImg >= 0 ? 1 : -1;
           ctx.imgTip.visible = true;
-          ctx.imgTip.position.set(opt.dImg, axY + opt.hImg + sign * 0.11, 0);
+          ctx.imgTip.position.set(opt.dImg, axY + imageHeight + sign * 0.11, 0);
           ctx.imgTip.rotation.z = sign > 0 ? 0 : Math.PI;
           ctx.imgTipMat.opacity = opt.isReal ? 0.85 : 0.48;
         }
@@ -3206,7 +3768,7 @@ export const GRADE11_OPTICS = [
           ctx.imgCarrier.visible = true;
           ctx.imgCarrier.position.x = opt.dImg;
         }
-        if (ctx.rayVirtual.visible) updateVirtualRays(ctx.rayVirtual, axY, tipY, opt.dImg, axY + opt.hImg);
+        if (ctx.rayVirtual.visible) updateVirtualRays(ctx.rayVirtual, axY, tipY, opt.dImg, axY + imageHeight);
       }
     },
     render3D(vp, stOrCtx, maybeSt) {

@@ -50,11 +50,19 @@ export function drawVirtualSensorProbe(lab, probeState, probeReading) {
   ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
   ctx.fill();
 
-  // Floating glass readout card attached cleanly above-right of crosshair
-  const cardW = Math.min(Math.max(120, lab.width - 16), 248, Math.max(190, subText.length * 6.2 + 22));
+  // Floating glass readout card attached cleanly inside playable insets
+  const ins = lab.insets || { top: 8, right: 8, bottom: 8, left: 8 };
+  const minX = ins.left + 8;
+  const maxX = Math.max(minX + 120, lab.width - ins.right - 8);
+  const minY = ins.top + 8;
+  const maxY = Math.max(minY + 64, lab.height - ins.bottom - 8);
+  const cardW = Math.min(maxX - minX, 248, Math.max(190, subText.length * 6.2 + 22));
   const cardH = 62;
-  const cx = clamp(p.x + 18, 8, Math.max(8, lab.width - cardW - 8));
-  const cy = clamp(p.y - cardH - 12, 8, Math.max(8, lab.height - cardH - 8));
+  const prefX = p.x + 18 + cardW <= maxX ? p.x + 18 : p.x - cardW - 18;
+  const prefY = p.y - cardH - 12 >= minY ? p.y - cardH - 12 : p.y + 16;
+  const cx = clamp(prefX, minX, Math.max(minX, maxX - cardW));
+  const cy = clamp(prefY, minY, Math.max(minY, maxY - cardH));
+  lab.addObstacle?.(cx, cy, cardW, cardH);
 
   ctx.fillStyle = lab.isDark ? 'rgba(9, 13, 22, 0.92)' : 'rgba(255, 255, 255, 0.95)';
   ctx.strokeStyle = color;

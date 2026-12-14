@@ -73,6 +73,7 @@ export const FUNDAMENTAL_FORCES_SIM = {
   update(state, dt) { state.phase += dt; },
   render2D(lab, state) {
     lab.setView(0, 0, 8.6, '', 5.5);
+    lab.drawStudioBay({ mode: 'modern' });
     const { ctx } = lab;
     const dark = lab.isDark;
     const mode = state.force || 'strong';
@@ -104,6 +105,46 @@ export const FUNDAMENTAL_FORCES_SIM = {
     ctx.beginPath();
     ctx.roundRect(frame.x + 3, frame.y + 3, Math.max(4, frame.w - 6), Math.max(4, frame.h - 6), 12);
     ctx.clip();
+
+    // Precision chamber aperture ticks & recessed viewport corner fasteners
+    const dialR = Math.max(28, Math.min(frame.w, frame.h) * 0.44);
+    ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(71, 85, 105, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(axis.x, axis.y, dialR, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let ti = 0; ti < 24; ti++) {
+      const ta = (ti * Math.PI) / 12;
+      const major = ti % 6 === 0;
+      const r0 = dialR - (major ? 7 : 3.5);
+      ctx.beginPath();
+      ctx.moveTo(axis.x + Math.cos(ta) * r0, axis.y + Math.sin(ta) * r0);
+      ctx.lineTo(axis.x + Math.cos(ta) * dialR, axis.y + Math.sin(ta) * dialR);
+      ctx.stroke();
+    }
+    for (const [fx, fy] of [
+      [frame.x + 12, frame.y + 12],
+      [frame.x + frame.w - 12, frame.y + 12],
+      [frame.x + 12, frame.y + frame.h - 12],
+      [frame.x + frame.w - 12, frame.y + frame.h - 12]
+    ]) {
+      ctx.fillStyle = dark ? '#334155' : '#94a3b8';
+      ctx.beginPath();
+      ctx.arc(fx, fy, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = dark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(30, 41, 59, 0.42)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath();
+      ctx.arc(fx, fy, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const sheenG = ctx.createLinearGradient(frame.x, frame.y, frame.x, frame.y + 22);
+    sheenG.addColorStop(0, dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.32)');
+    sheenG.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = sheenG;
+    ctx.fillRect(frame.x + 3, frame.y + 3, Math.max(4, frame.w - 6), 22);
 
     if (mode === 'strong') {
       // Deep nuclear potential well rings & femtometre scale bar

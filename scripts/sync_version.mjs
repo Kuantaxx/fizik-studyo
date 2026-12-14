@@ -4,6 +4,7 @@
  * and keeps vercel.json CSP inline script SHA-256 hashes aligned with index.html.
  * Pass --check to fail with exit code 1 if anything is out of sync.
  */
+import { syncOfflineMedia } from './offline_media.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -48,7 +49,7 @@ const nextVercel = origVercel.replace(
   `$1 ${expectedHashes.join(' ')}`
 );
 
-const drifted = [];
+const drifted = syncOfflineMedia(rootDir, checkOnly);
 if (lockChanged) drifted.push('package-lock.json');
 if (nextLesson !== origLesson) drifted.push('src/core/extra_lab_tools.js');
 if (nextIndex !== origIndex) drifted.push('index.html');

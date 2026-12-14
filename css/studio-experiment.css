@@ -456,3 +456,18 @@ html[data-theme="projector"] .lab3d-inspect-bar .l3d-btn.active {
     font-size: 11px;
   }
 }
+
+/* The same inset metal edge distinguishes an exhibit in either rendering mode. */
+@media (prefers-reduced-motion: no-preference) {
+  .stage-root.split-view :is(#canvas2D, #viewport3D) {
+    transition: outline-color 160ms ease, box-shadow 160ms ease;
+  }
+}
+html:not([data-a11y-contrast="more"]) .stage-root.split-view :is(#canvas2D, #viewport3D) {
+  --exhibit-finish: light-dark(var(--exhibit-dark-metal, #805020), var(--exhibit-light-metal, #ecc084));
+  outline-color: color-mix(in srgb, var(--exhibit-finish) 49%, var(--border-strong));
+  box-shadow: 0 10px 28px rgb(0 15 18 / 12%);
+}
+html:not([data-a11y-contrast="more"]) .stage-root.split-view .split-pane-label {
+  border-inline-start: 2px solid var(--exhibit-dark-metal, #805020);
+}

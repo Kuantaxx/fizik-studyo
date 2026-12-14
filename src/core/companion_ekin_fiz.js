@@ -600,7 +600,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
         </button>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button type="button" class="t-btn" id="efHomeSandbox">Serbest Lab</button>
+        <button type="button" class="t-btn" id="efHomeSandbox">Deneyap Atölyesi</button>
         <button type="button" class="t-btn primary" id="efHomeRandom">Önerilen Deneyi Aç</button>
       </div>
     </div>
@@ -673,7 +673,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
     <div class="ef-welcome-foot">
       <button type="button" class="ef-welcome-mute" id="efWelcomeMute">Bir daha gösterme</button>
       <div class="ef-welcome-actions">
-        <button type="button" class="ef-welcome-btn" id="efWelcomeSandbox">Serbest Lab</button>
+        <button type="button" class="ef-welcome-btn" id="efWelcomeSandbox">Deneyap Atölyesi</button>
         <button type="button" class="ef-welcome-btn is-primary" id="efWelcomeDaily">Günün Deneyi</button>
       </div>
     </div>

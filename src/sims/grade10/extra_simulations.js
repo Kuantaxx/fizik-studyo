@@ -8,7 +8,7 @@
  *  - FİZ.10.4.4-girisim : Yay Atmalarının Girişimi
  *  - FİZ.10.4.6-ses     : Ses Dalgaları: Yükseklik, Şiddet, Tını ve Diyapazon Rezonansı
  */
-import { CONST, clamp, fmt } from '../../core/math.js';
+import { CONST, clamp, fmt, ROAD_SURFACES } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawMetalRect, drawOpticalRail, drawPill, drawShadedSphere, drawWirePath, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
 
@@ -43,12 +43,6 @@ function drawGlassPanel(ctx, x, y, w, h, isDark) {
 /* ---------------------------------------------------------------------------
  * Constants for Sim 1 (Braking) & Sim 3 (Resistivity) & Sim 6 (Sound)
  * --------------------------------------------------------------------------- */
-const ROAD_SURFACES = {
-  dry: { name: 'Kuru Asfalt', decel: 7.5, roadColor: '#2c323b', sheen: 0.0, tag: 'Yüksek Tutuş' },
-  wet: { name: 'Islak Asfalt', decel: 4.2, roadColor: '#273647', sheen: 0.25, tag: 'Orta Tutuş' },
-  ice: { name: 'Buzlu Yol', decel: 1.6, roadColor: '#5c85a6', sheen: 0.48, tag: 'Düşük Tutuş' }
-};
-
 const WIRE_MATERIALS = {
   copper: { name: 'Bakır', rho: 1.68e-8, color: '#d97745', darkColor: '#b4532a', hi: '#fdba74' },
   aluminum: { name: 'Alüminyum', rho: 2.82e-8, color: '#cbd5e1', darkColor: '#94a3b8', hi: '#f8fafc' },
@@ -180,6 +174,7 @@ export const GRADE10_EXTRA_SIMS = [
    * ========================================================================= */
   {
     code: 'FİZ.10.1.3-fren',
+    photogateX: s => s.x,
     grade: 10,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
@@ -310,9 +305,10 @@ export const GRADE10_EXTRA_SIMS = [
       const tBrake = st.v0 / aBrake;
       const xBrake = (st.v0 * st.v0) / (2 * aBrake);
       const xTotal = xReact + xBrake;
-      const spanX = Math.max(st.obstacleDist + 16, xTotal + 14, 70);
+      const spanX = Math.max(st.obstacleDist + 16, 70);
 
       lab.setView(spanX * 0.48, 3.6, spanX * 1.12, 'm', 14.5);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
@@ -429,8 +425,8 @@ export const GRADE10_EXTRA_SIMS = [
 
       // Shaded reaction zone & braking zone bands along road
       const px0 = lab.toScreen(0, 0).x;
-      const pxReact = lab.toScreen(xReact, 0).x;
-      const pxStop = lab.toScreen(xTotal, 0).x;
+      const pxReact = lab.toScreen(Math.min(xReact, st.obstacleDist), 0).x;
+      const pxStop = lab.toScreen(Math.min(xTotal, st.obstacleDist), 0).x;
       const pxCar = lab.toScreen(st.x, 0).x;
 
       ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
@@ -448,6 +444,15 @@ export const GRADE10_EXTRA_SIMS = [
         ctx.moveTo(pxReact, roadY + 17);
         ctx.lineTo(pxCar, roadY + 17);
         ctx.stroke();
+      }
+
+      const gates = [[px0, '#93dacb'], [pxReact, '#ffc477'], [pxStop, '#f29b8f']];
+      for (const [x, color] of gates) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x - 2, roadY - 4, 4, roadH + 7);
+        ctx.beginPath();
+        ctx.arc(x, roadY - 5, 4.5, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       // Crisp zone divider labels along road edge
@@ -1106,7 +1111,7 @@ export const GRADE10_EXTRA_SIMS = [
         metrics: [
           { label: 'İlk Yay Enerjisi', value: fmt(st.eTotal0, 2), unit: 'J' },
           { label: 'Anlık Yay Enerjisi', value: fmt(eSpring, 2), unit: 'J' },
-          { label: 'Kinetik Enerji', value: fmt(eKin, 2), unit: 'J' },
+          { label: 'Kinetik Enerji', value: fmt(eKin, 2), unit: 'J', energyKind: 'ek', joules: eKin },
           { label: 'Isı Kaybı', value: fmt(eTherm, 2), unit: 'J' },
           { label: 'Anlık Sürat', value: fmt(st.v, 2), unit: 'm/s' }
         ],
@@ -1199,6 +1204,7 @@ export const GRADE10_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0.1, 10.6, '', 5.8);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const mat = WIRE_MATERIALS[st.material] || WIRE_MATERIALS.tungsten;
@@ -1331,9 +1337,13 @@ export const GRADE10_EXTRA_SIMS = [
       const rBulbWorld = 0.48;
       lab.drawIncandescentBulb(0, botY + rBulbWorld * 1.42, rBulbWorld, brightness, { label: 'Kontrol Lambası' });
 
-      // Center recessed digital ohmmeter readout pill
+      // Center recessed digital ohmmeter readout pill (kept clear of rheostat dimension bracket above)
       const midC = lab.toScreen(0, 0.05);
-      drawDigitalMeter(ctx, midC.x - 106, midC.y - 30, 212, 58, {
+      const bulbTopPx = lab.toScreen(0, botY + rBulbWorld * 2.42).y;
+      const meterMinY = cylY + cylH + 28;
+      const meterH = (bulbTopPx - meterMinY) < 62 ? 50 : 56;
+      const meterY = Math.max(meterMinY, Math.min(midC.y - meterH * 0.5, bulbTopPx - meterH - 12));
+      drawDigitalMeter(ctx, midC.x - 106, meterY, 212, meterH, {
         title: `${mat.name.toUpperCase()} TEL (R = ρ·L/A)`,
         value: fmt(rWire, 2),
         unit: 'Ω',
@@ -1342,6 +1352,7 @@ export const GRADE10_EXTRA_SIMS = [
         dark,
         radius: 9
       });
+      lab.addObstacle?.(midC.x - 106, meterY, 212, meterH);
     },
     measure(st) {
       const mat = WIRE_MATERIALS[st.material] || WIRE_MATERIALS.tungsten;
@@ -1386,7 +1397,7 @@ export const GRADE10_EXTRA_SIMS = [
     title: 'Lamba Parlaklığı, Elektriksel Güç ve Kısa Devre',
     relatedCodes: ['FİZ.10.3.4', 'FİZ.10.3.3'],
     skill: 'KB2.7 • Devre Analizi ve Güç Karşılaştırma',
-    outcome: 'Seri, paralel ve karışık bağlı devrelerde özdeş lambaların parlaklıklarını elektriksel güç üzerinden karşılaştırır; anahtar açma-kapama ve kısa devre olaylarının devredeki lamba parlaklıklarına etkisini açıklar.',
+    outcome: 'Seri, paralel ve birleşik (karışık) bağlı devrelerde özdeş lambaların parlaklıklarını elektriksel güç üzerinden karşılaştırır; anahtar açma-kapama ve kısa devre olaylarının devredeki lamba parlaklıklarına etkisini açıklar.',
     context: 'Çok lambalı devrelerde parlaklık değişimleri, kısa devre etkisi ve elektriksel enerji tüketiminin izlenmesi.',
     steps: [
       'Tahmin Et: Paralel bağlı iki özdeş lambadan birini anahtarla söndürürsen diğer lambanın parlaklığı değişir mi?',
@@ -1457,6 +1468,7 @@ export const GRADE10_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0.05, 12.2, '', 7.2);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const swClosed = st.switchState === 'closed';
@@ -1805,6 +1817,7 @@ export const GRADE10_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 12.6, 'm', 6.8);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
@@ -2110,6 +2123,7 @@ export const GRADE10_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 11.6, '', 6.5);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const Q = 18;

@@ -1,6 +1,6 @@
 /**
  * Çevrimdışı marka işareti, tek kalınlık geometrik SVG ikonlar,
- * "Mizan Pavyonu" anasayfa bölümleri, keşif modülü dizini,
+ * "Mizan Galerisi" anasayfa bölümleri, keşif modülü dizini,
  * 3B mekan vitrinleri ve bilim insanı seçkisi.
  */
 
@@ -111,9 +111,9 @@ export const SIGNATURE_CHAPTERS = Object.freeze([
     objectPosition: '62% 48%',
     alt: 'Koyu çam yeşili gözlem odasında pirinç sarkaç küreleri ve milimetrik ölçü çubuğu',
     title: 'Dengede salınan zaman.',
-    lead: '148 etkileşimli lise fiziği deneyi ve ayrı tam ekran keşif laboratuvarı, tamamen çevrimdışı.',
+    lead: 'Etkileşimli lise fiziği deneyleri ve ayrı tam ekran keşif laboratuvarı, tamamen çevrimdışı.',
     simCode: 'FİZ.10.4.1',
-    simLabel: 'Basit Sarkaç ve Yaylı Sistem',
+    simLabel: 'Periyodik Hareketler: Basit Sarkaç ve Yay Sarkacı',
     attribution: 'Galileo ve Huygens',
   }),
   Object.freeze({
@@ -125,7 +125,7 @@ export const SIGNATURE_CHAPTERS = Object.freeze([
     title: 'Işığı tayfına ayır.',
     lead: 'Geliş açısını ve kırılma indisini değiştirerek renk ayrışmasını ve tam yansımayı izle.',
     simCode: 'FİZ.11.3.8',
-    simLabel: 'Prizmalarda Işın Yolu ve Renkler',
+    simLabel: 'Prizmalar ve Birleşik Sistemlerde Işın Yolu',
     attribution: "İbnü'l-Heysem ve Newton",
   }),
   Object.freeze({
@@ -149,7 +149,7 @@ export const SIGNATURE_CHAPTERS = Object.freeze([
     title: 'Düzenekten yasaya.',
     lead: "El-Cezeri'nin hidro-mekanik saatlerinden kaldırma kuvvetine ve sıvı dengesine uzanan deneyler.",
     simCode: 'FİZ.9.3.5',
-    simLabel: 'Arşimet Kaldırma Kuvveti',
+    simLabel: 'Kaldırma Kuvvetini Etkileyen Değişkenler (Arşimet İlkesi)',
     attribution: 'El-Cezeri ve Arşimet',
   }),
 ]);
@@ -167,9 +167,23 @@ export const SIGNATURE_DISCOVERY_ITEMS = Object.freeze([
   Object.freeze({ id: 'duels', title: 'Düello', summary: 'Tarihsel rakip teorileri karşılaştır' }),
   Object.freeze({ id: 'forensics', title: 'Vaka çöz', summary: 'İzlerden ve grafikten yasayı çıkar' }),
   Object.freeze({ id: 'sketch', title: 'Çiz ve bırak', summary: 'Kendi rampanı, aynanı ve yükünü çiz' }),
-  Object.freeze({ id: 'metro', title: 'Metro', summary: '148 deneylik bağlantılı kavram ağı' }),
+  Object.freeze({ id: 'metro', title: 'Metro', summary: 'Bağlantılı kavram ağı' }),
   Object.freeze({ id: 'reality', title: 'Gerçek dünya', summary: 'Ses, video ve hareket sensörü analizi' }),
 ]);
+
+export function formatSignatureChapterLead(chapter, simCount) {
+  if (chapter?.id === 'pendulum' && Number(simCount) > 0) {
+    return `${Number(simCount)} etkileşimli lise fiziği deneyi ve ayrı tam ekran keşif laboratuvarı, tamamen çevrimdışı.`;
+  }
+  return chapter?.lead || '';
+}
+
+export function formatSignatureDiscoverySummary(item, simCount) {
+  if (item?.id === 'metro' && Number(simCount) > 0) {
+    return `${Number(simCount)} deneylik bağlantılı kavram ağı`;
+  }
+  return item?.summary || '';
+}
 
 export const SIGNATURE_DISCOVERY_GATE_IMAGE = Object.freeze({
   src: 'assets/home/stage-wave.jpg',
@@ -196,7 +210,7 @@ export const SIGNATURE_STAGES = Object.freeze([
 export const SIGNATURE_WORKSHOP_LINKS = Object.freeze([
   Object.freeze({
     action: 'sandbox',
-    title: 'Serbest lab',
+    title: 'Deneyap Atölyesi',
     caption: 'Kendi elektrik devreni, optik düzeneğini veya mekanik sistemini kur.',
   }),
   Object.freeze({
@@ -236,7 +250,7 @@ export const SIGNATURE_SCHOLARS = Object.freeze([
     field: 'Akışkanlar',
     portrait: 'assets/scientists/portraits/arsimet.jpg',
     simCode: 'FİZ.9.3.5',
-    simTitle: 'Arşimet Kaldırma Kuvveti',
+    simTitle: 'Kaldırma Kuvvetini Etkileyen Değişkenler (Arşimet İlkesi)',
     grade: '9',
     summary: 'Sıvı içindeki cismin taşırdığı ağırlıkla kaldırma kuvvetini ilişkilendirdi.',
   }),
@@ -247,7 +261,7 @@ export const SIGNATURE_SCHOLARS = Object.freeze([
     field: 'Gök mekaniği',
     portrait: 'assets/scientists/portraits/ali-kuscu.jpg',
     simCode: 'FİZ.11.1.9',
-    simTitle: 'Çembersel Hareket ve İp Kopması',
+    simTitle: 'Düzgün Çembersel Hareket: Yörünge ve Hız Vektörü',
     grade: '11',
     summary: 'Gök cisimlerinin dönme hareketlerini gözlem ve matematikle inceledi.',
   }),
@@ -258,7 +272,7 @@ export const SIGNATURE_SCHOLARS = Object.freeze([
     field: 'Hareket',
     portrait: 'assets/scientists/portraits/galileo.jpg',
     simCode: 'FİZ.11.1.3-egik',
-    simTitle: 'Eğik Atış',
+    simTitle: 'İki Boyutta Sabit İvmeli Hareket (Eğik Atış)',
     grade: '11',
     summary: 'Yatay ve düşey hareketin birbirinden bağımsız parabol çizdiğini gösterdi.',
   }),
@@ -269,7 +283,7 @@ export const SIGNATURE_SCHOLARS = Object.freeze([
     field: 'Optik ve mekanik',
     portrait: 'assets/scientists/portraits/newton.jpg',
     simCode: 'FİZ.11.3.8',
-    simTitle: 'Prizmalarda Işın Yolu ve Renkler',
+    simTitle: 'Prizmalar ve Birleşik Sistemlerde Işın Yolu',
     grade: '11',
     summary: 'Beyaz ışığın cam prizmada farklı kırılan renklerden oluştuğunu gösterdi.',
   }),
@@ -280,7 +294,7 @@ export const SIGNATURE_SCHOLARS = Object.freeze([
     field: 'Elektromanyetizma',
     portrait: 'assets/scientists/portraits/faraday.jpg',
     simCode: 'FİZ.11.2.11',
-    simTitle: 'Faraday ve Lenz İndüksiyonu',
+    simTitle: 'İndüksiyon Akımı ve İndüksiyon Gerilimi (Faraday–Lenz Yasaları)',
     grade: '11',
     summary: 'Değişen manyetik akının iletken telde elektrik akımı ürettiğini keşfetti.',
   }),
@@ -291,7 +305,7 @@ export const SIGNATURE_SCHOLARS = Object.freeze([
     field: 'Çekirdek fiziği',
     portrait: 'assets/scientists/portraits/marie-curie.jpg',
     simCode: 'FİZ.12.4.8-radyoaktivite',
-    simTitle: 'Radyoaktif Bozunma ve Yarı Ömür',
+    simTitle: 'Nükleer Enerji ve Radyasyon (Radyoaktif Bozunma ve Yarı Ömür)',
     grade: '12',
     summary: 'Kendiliğinden ışıma süreçlerini ölçerek radyoaktivite kavramını tanımladı.',
   }),
@@ -302,7 +316,7 @@ export const SIGNATURE_SCHOLARS = Object.freeze([
     field: 'Kuantum fiziği',
     portrait: 'assets/scientists/portraits/einstein.jpg',
     simCode: 'FİZ.12.4.2',
-    simTitle: 'Fotoelektrik Olayı Deneyi',
+    simTitle: 'Fotoelektrik Etki ve Foton (Fotoelektrik Olayı)',
     grade: '12',
     summary: 'Fotoelektrik etkiyi ışığın enerji paketleriyle açıkladı.',
   }),
@@ -355,7 +369,7 @@ export const SIGNATURE_BENCH_MODES = Object.freeze([
     id: 'prism',
     label: 'Prizma',
     simCode: 'FİZ.11.3.8',
-    simTitle: 'Prizmalarda Işın Yolu ve Renkler',
+    simTitle: 'Prizmalar ve Birleşik Sistemlerde Işın Yolu',
     attribution: "İbnü'l-Heysem ve Newton",
     hint: 'Işık kaynağını ya da prizmayı sürükle',
     paramLabel: 'Geliş açısı',

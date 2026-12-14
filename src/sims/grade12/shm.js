@@ -23,7 +23,7 @@ export const GRADE12_SHM = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: true,
-    title: 'Hooke Yasası, Yay Sabiti ve Sertlik',
+    title: 'Yay Sabiti Deneyi (Hooke Yasası)',
     skill: 'FBAB7 • Deney Yapma',
     outcome: 'Farklı yaylar için uygulanan kuvvet ve uzanım ölçümleri yapar; elde ettiği kuvvet-uzanım grafiklerini karşılaştırarak yay sabitini tanımlar.',
     context: 'Laboratuvar askı düzeneğindeki üç farklı yayın ucuna aynı kütleleri asarak veya kütleyi aşağı çekerek uzanım farklarını gözlemleyin ve yayların sertliğini karşılaştırın.',
@@ -105,6 +105,7 @@ export const GRADE12_SHM = [
     },
     render2D(lab, state) {
       lab.setView(0.25, -0.1, 12.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -120,8 +121,19 @@ export const GRADE12_SHM = [
       const naturalLen = 1.25;
       const visScale = 1.15; // meters to world units for crisp visibility
 
-      // Grounded laboratory bench
+      // Grounded laboratory bench + end-cap leveling feet
       lab.drawLabBench(benchY, -5.6, 5.8, { thickness: 0.36, ticks: false });
+      ctx.save();
+      for (const fx of [-5.25, 5.45]) {
+        const pf = lab.toScreen(fx, benchY - 0.36);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(pf.x - 10, pf.y, 20, 7);
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(pf.x, pf.y + 3.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
       // Anodized aluminum vertical gantry frame for the 3 test springs
       const gLeft = -4.65;
@@ -562,10 +574,10 @@ export const GRADE12_SHM = [
       const arrowUp = vp.makeArrow3D(0x10b981, 0.032);
       const ctx3D = { springItems, arrowDown, arrowUp };
       this._ctx3D = ctx3D;
+      const _simPtLight = new THREE.PointLight(0xfff7ed, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      vp.simRoot.add(_simPtLight);
       return ctx3D;
-    const _simPtLight = new THREE.PointLight(0xfff7ed, 0.9, 10);
-    _simPtLight.position.set(1.8, 2.8, 2.4);
-    scene.add(_simPtLight);
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D || !ctx3D.springItems) return;

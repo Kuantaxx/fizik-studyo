@@ -182,6 +182,17 @@ export function drawOscilloscope(canvas, spec, theme = 'daylight', recordedPoint
   const padB = presentation && h >= 145 ? 48 : 34;
   const pw = w - padL - padR;
   const ph = h - padT - padB;
+  if (opts.finish && !projector && pw > 0 && ph > 0) {
+    const glass = ctx.createLinearGradient(0, padT, 0, padT + ph);
+    glass.addColorStop(0, darkScope ? opts.finish.darkWall : opts.finish.lightWall);
+    glass.addColorStop(1, cBg);
+    ctx.save();
+    ctx.globalAlpha = darkScope ? 0.45 : 0.56;
+    ctx.fillStyle = glass;
+    ctx.fillRect(padL, padT, pw, ph);
+    ctx.restore();
+  }
+
 
   const modelXMin = spec.xMin ?? 0;
   const modelXMax = spec.xMax ?? 10;

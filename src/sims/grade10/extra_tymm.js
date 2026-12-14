@@ -382,10 +382,11 @@ export const GRADE10_EXTRA_TYMM = [
    * ========================================================================= */
   {
     code: 'FİZ.10.1.3',
+    photogateX: s => constantAcceleration(s).x,
     grade: 10,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Sabit İvmeli Hareket Grafikleri',
+    title: 'Yatay Doğrultuda Sabit İvmeli Hareket Grafikleri',
     skill: 'FBAB • Çoklu Grafik Temsili ve Alan-Eğim İlişkisi',
     outcome: 'Sabit ivmeli hareket eden cismin konum-zaman, hız-zaman ve ivme-zaman grafiklerini eşzamanlı olarak çizer; eğim ve alan ilişkilerini yorumlar.',
     context: 'Bir laboratuvar aracının doğrusal pistteki hareketini x-t, v-t ve a-t grafikleri üzerinde anlık teğet eğimi ve taralı alanlarla eşzamanlı incelemek.',
@@ -447,7 +448,44 @@ export const GRADE10_EXTRA_TYMM = [
       const trMax = max + xPad;
       const mapTrackX = value => -9.2 + (value - trMin) * 18.4 / (trMax - trMin);
 
-      lab.drawLabBench(deck, -9.8, 9.8, { thickness: 0.42, ticks: false });
+      // A linear encoder bed supplies the position shared by all three traces.
+      lab.drawLabBench(deck, -9.8, 9.8, { thickness: 0.52, material: 'steel' });
+      const plate = lab.toScreen(-9.7, deck - 0.21);
+      const plateEnd = lab.toScreen(9.7, deck - 0.21);
+      ctx.save();
+      ctx.fillStyle = '#122b32';
+      ctx.fillRect(plate.x, plate.y, plateEnd.x - plate.x, 4);
+      ctx.fillStyle = '#62cdbc';
+      for (let x = plate.x + 3; x < plateEnd.x - 2; x += 6) ctx.fillRect(x, plate.y + 1, 1, 2);
+      ctx.restore();
+      // Anodized end-stop bumpers & background optical photogate stanchions
+      ctx.save();
+      for (const side of [-1, 1]) {
+        const bp = lab.toScreen(side * 9.55, deck);
+        const bGrad = ctx.createLinearGradient(bp.x - 5, bp.y - 16, bp.x + 5, bp.y);
+        bGrad.addColorStop(0, lab.isDark ? '#64748b' : '#94a3b8');
+        bGrad.addColorStop(1, lab.isDark ? '#1e293b' : '#334155');
+        ctx.fillStyle = bGrad;
+        ctx.beginPath();
+        ctx.roundRect(bp.x - 5, bp.y - 15, 10, 15, [2, 2, 0, 0]);
+        ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(bp.x - side * 5 - (side > 0 ? 2 : 0), bp.y - 12, 2.5, 9);
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y - 4, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const gx of [-6.0, 0, 6.0]) {
+        const gp = lab.toScreen(gx, deck);
+        ctx.fillStyle = lab.isDark ? 'rgba(71, 85, 105, 0.78)' : 'rgba(100, 116, 139, 0.72)';
+        ctx.fillRect(gp.x - 3, gp.y - 20, 6, 20);
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(gp.x, gp.y - 17, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
       const cartX = mapTrackX(xNow);
 
       ctx.save();
@@ -465,8 +503,7 @@ export const GRADE10_EXTRA_TYMM = [
       ctx.restore();
 
       lab.drawCart(cartX, deck, 2.45, 0.96, {
-        style: 'road',
-        color: PALETTE.blue,
+        color: PALETTE.cyan,
         travel: cartX - mapTrackX(0),
         facing: Math.abs(vNow) > 0.05 ? vNow : (v0 || 1)
       });
@@ -834,48 +871,51 @@ export const GRADE10_EXTRA_TYMM = [
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Extruded aluminum truss tower vertical frame on left (exact height H)
+      // Alt darbe emici kauçuk iniş pedi + üst/alt optik zamanlama sensör modülleri + taban kaidesi
+      const pPadTL = lab.toScreen(towerX - 0.72, yBot + 0.34);
+      const pPadBR = lab.toScreen(towerX + 0.72, yBot);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(pPadTL.x, pPadTL.y, pPadBR.x - pPadTL.x, pPadBR.y - pPadTL.y, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      for (const yGate of [yBot + 0.55, yTop - 0.45]) {
+        const pg = lab.toScreen(towerX + 0.86, yGate);
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.roundRect(pg.x - 5, pg.y - 6, 12, 12, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath(); ctx.arc(pg.x, pg.y, 2.0, 0, Math.PI * 2); ctx.fill();
+      }
+      // Read head clamps sit on a single anodized metrology column.
       const pTop = lab.toScreen(towerX - 1.85, yTop);
       const pBot = lab.toScreen(towerX - 1.15, yBot);
       const tw = pBot.x - pTop.x;
       const th = pBot.y - pTop.y;
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.32)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetX = 3;
-      const tGrad = ctx.createLinearGradient(pTop.x, 0, pBot.x, 0);
-      tGrad.addColorStop(0, lab.isDark ? '#1e293b' : '#94a3b8');
-      tGrad.addColorStop(0.28, lab.isDark ? '#475569' : '#f1f5f9');
-      tGrad.addColorStop(0.65, lab.isDark ? '#334155' : '#cbd5e1');
-      tGrad.addColorStop(1, lab.isDark ? '#0f172a' : '#64748b');
-      ctx.fillStyle = tGrad;
+      const column = ctx.createLinearGradient(pTop.x, 0, pBot.x, 0);
+      column.addColorStop(0, '#264247');
+      column.addColorStop(0.30, '#60828a');
+      column.addColorStop(0.52, '#1c353b');
+      column.addColorStop(1, '#24474e');
+      ctx.fillStyle = column;
       ctx.fillRect(pTop.x, pTop.y, tw, th);
-      ctx.restore();
-      ctx.strokeStyle = c.metalLight;
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(pTop.x, pTop.y, tw, th);
-
-      // Recessed inner truss channel, X-braces, horizontal crossbars and node rivets
-      ctx.fillStyle = lab.isDark ? 'rgba(15,23,42,0.42)' : 'rgba(71,85,105,0.14)';
-      ctx.fillRect(pTop.x + 3.5, pTop.y + 2, Math.max(2, tw - 7), Math.max(2, th - 4));
-      const bays = 8;
-      for (let bi = 0; bi < bays; bi++) {
-        const ya = yBot + ((yTop - yBot) * bi) / bays;
-        const yb = yBot + ((yTop - yBot) * (bi + 1)) / bays;
-        const aL = lab.toScreen(towerX - 1.77, ya), aR = lab.toScreen(towerX - 1.23, ya);
-        const bL = lab.toScreen(towerX - 1.77, yb), bR = lab.toScreen(towerX - 1.23, yb);
-        ctx.strokeStyle = lab.isDark ? 'rgba(203,213,225,0.40)' : 'rgba(51,65,85,0.38)';
-        ctx.lineWidth = 1.15;
-        ctx.beginPath();
-        ctx.moveTo(aL.x, aL.y); ctx.lineTo(bR.x, bR.y);
-        ctx.moveTo(aR.x, aR.y); ctx.lineTo(bL.x, bL.y);
-        ctx.moveTo(bL.x, bL.y); ctx.lineTo(bR.x, bR.y);
-        ctx.stroke();
-        ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#334155';
-        ctx.beginPath();
-        ctx.arc(aL.x, aL.y, 1.35, 0, Math.PI * 2);
-        ctx.arc(aR.x, aR.y, 1.35, 0, Math.PI * 2);
-        ctx.fill();
+      for (const [index, fraction] of [0.75, 0.5, 0.25, 0].entries()) {
+        const gate = lab.toScreen(towerX, mapDropY(H * (1 - fraction)));
+        const passed = hDrop >= H * (1 - fraction) && tEff > 0;
+        ctx.fillStyle = '#1b333b';
+        ctx.fillRect(pTop.x - 2, gate.y - 4, gate.x - pTop.x - 6, 8);
+        ctx.fillStyle = passed ? '#80dec9' : '#d0aa74';
+        ctx.fillRect(pTop.x + 2, gate.y - 1, gate.x - pTop.x - 10, 2);
+        if (tw > 9) {
+          ctx.font = '600 8px "JetBrains Mono", monospace';
+          ctx.fillText(String(index + 1), pTop.x + 2, gate.y - 6);
+        }
       }
 
       // Left vertical height scale ticks from release point (0 m) down to H
@@ -1336,6 +1376,7 @@ export const GRADE10_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, 0, 22);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1347,6 +1388,40 @@ export const GRADE10_EXTRA_TYMM = [
       const mapH = (hm) => groundY + 0.9 + (hm / 40) * (jibY - groundY - 2.3);
 
       lab.drawGround(groundY, -10, 10);
+      // Reinforced crane anchor plinth with ballast blocks & drop-zone pallet pad
+      ctx.save();
+      const plL = lab.toScreen(-6.85, groundY);
+      const plR = lab.toScreen(-3.95, groundY);
+      const plW = Math.max(36, plR.x - plL.x);
+      const plG = ctx.createLinearGradient(0, plL.y - 12, 0, plL.y);
+      plG.addColorStop(0, lab.isDark ? '#64748b' : '#94a3b8');
+      plG.addColorStop(1, lab.isDark ? '#1e293b' : '#475569');
+      ctx.fillStyle = plG;
+      ctx.beginPath();
+      ctx.roundRect(plL.x, plL.y - 11, plW, 11, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(30, 41, 59, 0.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      for (let bi = 0; bi < 6; bi++) {
+        const bx = plL.x + 5 + ((plW - 10) * bi) / 5;
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(bx, plL.y - 8, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const ldL = lab.toScreen(loadX - 1.25, groundY);
+      const ldR = lab.toScreen(loadX + 1.25, groundY);
+      const ldW = Math.max(32, ldR.x - ldL.x);
+      ctx.fillStyle = lab.isDark ? '#334155' : '#64748b';
+      ctx.beginPath();
+      ctx.roundRect(ldL.x, ldL.y - 7, ldW, 7, [2, 2, 0, 0]);
+      ctx.fill();
+      for (let si = 0; si < 5; si++) {
+        ctx.fillStyle = si % 2 === 0 ? '#f59e0b' : '#0f172a';
+        ctx.fillRect(ldL.x + 2 + ((ldW - 4) * si) / 5, ldL.y - 3, (ldW - 4) / 5, 2.5);
+      }
+      ctx.restore();
 
       // Crane Lattice Mast
       ctx.save();
@@ -1377,16 +1452,94 @@ export const GRADE10_EXTRA_TYMM = [
       }
       ctx.stroke();
 
-      // Horizontal Jib & Counterweight
+      // Stepped reinforced-concrete crane footing pad, steel baseplate & anchor bolts
+      const pFootC = lab.toScreen(mastX, groundY);
+      const mastSpan = Math.abs(pM2.x - pM1.x);
+      const padGrad = ctx.createLinearGradient(0, pFootC.y - 12, 0, pFootC.y + 4);
+      padGrad.addColorStop(0, lab.isDark ? '#64748b' : '#94a3b8');
+      padGrad.addColorStop(1, lab.isDark ? '#1e293b' : '#475569');
+      ctx.fillStyle = padGrad;
+      ctx.strokeStyle = lab.isDark ? '#94a3b8' : '#334155';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(pFootC.x - mastSpan * 0.92, pFootC.y - 9, mastSpan * 1.84, 11, [3, 3, 1, 1]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#eab308';
+      for (const fx of [-0.72, -0.32, 0.32, 0.72]) {
+        ctx.beginPath();
+        ctx.arc(pFootC.x + mastSpan * fx, pFootC.y - 4.5, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Corner gusset brace fins tying mast legs into footing
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath();
+      ctx.moveTo(pM1.x, pM1.y - 9); ctx.lineTo(pM1.x - 10, pM1.y - 9); ctx.lineTo(pM1.x, pM1.y - 24);
+      ctx.moveTo(pM2.x, pM2.y - 9); ctx.lineTo(pM2.x + 10, pM2.y - 9); ctx.lineTo(pM2.x, pM2.y - 24);
+      ctx.closePath();
+      ctx.fill();
+
+      // Horizontal ring collars across mast lattice bays & slewing turntable bearing beneath jib
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.4;
+      for (let i = 1; i < 8; i++) {
+        const yRing = groundY + (i / 8) * (jibY + 1.4 - groundY);
+        const rL = lab.toScreen(mastX - 0.55, yRing);
+        const rR = lab.toScreen(mastX + 0.55, yRing);
+        ctx.beginPath();
+        ctx.moveTo(rL.x, rL.y); ctx.lineTo(rR.x, rR.y);
+        ctx.stroke();
+      }
+      const pSlew = lab.toScreen(mastX, jibY - 0.14);
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.roundRect(pSlew.x - mastSpan * 0.62, pSlew.y - 4, mastSpan * 1.24, 8, 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Horizontal Jib Warren Lattice Truss & Counterweight
       const pJibL = lab.toScreen(-8.6, jibY);
       const pJibR = lab.toScreen(4.6, jibY);
+      const pJibTopL = lab.toScreen(-8.35, jibY + 0.44);
+      const pJibTopR = lab.toScreen(4.35, jibY + 0.44);
       const pApex = lab.toScreen(mastX, jibY + 1.6);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(pJibTopL.x, pJibTopL.y);
+      ctx.lineTo(pJibTopR.x, pJibTopR.y);
+      ctx.stroke();
       ctx.strokeStyle = PALETTE.amber;
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      const jibSegs = 14;
+      for (let ji = 0; ji < jibSegs; ji++) {
+        const jibSpanX = (pJibR.x - 4) - (pJibL.x + 4);
+        const bx0 = (pJibL.x + 4) + jibSpanX * (ji / jibSegs);
+        const bx1 = (pJibL.x + 4) + jibSpanX * ((ji + 1) / jibSegs);
+        const txM = (bx0 + bx1) * 0.5;
+        ctx.moveTo(bx0, pJibL.y);
+        ctx.lineTo(txM, pJibTopL.y);
+        ctx.lineTo(bx1, pJibL.y);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = PALETTE.amber;
+      ctx.lineWidth = 4.6;
       ctx.beginPath();
       ctx.moveTo(pJibL.x, pJibL.y);
       ctx.lineTo(pJibR.x, pJibR.y);
       ctx.stroke();
+      // Jib tip steel pulley sheave & cathead aviation warning beacon
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.arc(pJibR.x - 2, pJibR.y + 2, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(pApex.x, pApex.y - 3, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+      ctx.beginPath(); ctx.arc(pApex.x, pApex.y - 3, 7.5, 0, Math.PI * 2); ctx.fill();
 
       // Guy cables
       ctx.strokeStyle = c.metal;
@@ -1407,6 +1560,15 @@ export const GRADE10_EXTRA_TYMM = [
       ctx.lineWidth = 1.4;
       ctx.fillRect(pCW.x - 18, pCW.y - 12, 36, 24);
       ctx.strokeRect(pCW.x - 18, pCW.y - 12, 36, 24);
+      // Stacked ballast slab division seams & yellow safety stripe bar
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.58)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pCW.x - 6, pCW.y - 12); ctx.lineTo(pCW.x - 6, pCW.y + 12);
+      ctx.moveTo(pCW.x + 6, pCW.y - 12); ctx.lineTo(pCW.x + 6, pCW.y + 12);
+      ctx.stroke();
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(pCW.x - 17.5, pCW.y + 6.5, 35, 4.5);
 
       const pCab = lab.toScreen(mastX + 0.85, jibY - 0.65);
       ctx.fillStyle = '#d97706';
@@ -1500,7 +1662,7 @@ export const GRADE10_EXTRA_TYMM = [
         metrics: [
           { label: 'Kaldırma Hızı', value: fmt(vLift, 2), unit: 'm/s' },
           { label: 'Halat Gerilmesi', value: fmt(G / 1000, 2), unit: 'kN' },
-          { label: 'Anlık İş', value: fmt(Wnow / 1000, 1), unit: 'kJ' },
+          { label: 'Anlık İş', value: fmt(Wnow / 1000, 1), unit: 'kJ', energyKind: 'ep', joules: Wnow },
           { label: 'Toplam İş', value: fmt(Wtot / 1000, 1), unit: 'kJ' },
           { label: 'Çıkış Süresi', value: fmt(tTotal, 2), unit: 's' },
           { label: 'Motor Gücü', value: fmt(state.P / 1000, 1), unit: 'kW' }
@@ -1532,7 +1694,7 @@ export const GRADE10_EXTRA_TYMM = [
     grade: 10,
     theme: 'Enerji',
     mode: '2d',
-    title: 'Enerji Dönüşüm Zinciri',
+    title: 'Enerji Biçimleri ve Dönüşüm Zinciri',
     skill: 'FBAB9 • Enerji Dönüşümü ve Korunum Modellemesi',
     outcome: 'Enerjinin bir biçimden diğerine dönüşümünü (potansiyel, kinetik, elektrik, ışık ve ısı) kayıp enerjilerle birlikte enerji akış diyagramında açıklar.',
     context: 'Hidroelektrik, rüzgâr veya güneş kaynağından elde edilen enerjinin jeneratör üzerinden lamba ya da ısıtıcıya aktarılırken nasıl bölündüğünü izlemek.',
@@ -1595,6 +1757,7 @@ export const GRADE10_EXTRA_TYMM = [
       const { ctx, colors: c, insets } = lab;
       const stacked = lab.width - insets.left - insets.right < 560;
       lab.setView(0, 0, stacked ? 13.1 : 22, '', stacked ? 19.6 : 11.4);
+      lab.drawStudioBay({ mode: 'mechanics' });
 
       const sourceEta = { hydro: 0.78, wind: 0.42, solar: 0.22 }[state.source];
       const loadEta = { led: 0.80, incandescent: 0.10, heater: 0.95 }[state.loadType];
@@ -1780,7 +1943,7 @@ export const GRADE10_EXTRA_TYMM = [
     grade: 10,
     theme: 'Enerji',
     mode: '2d',
-    title: 'Enerji Kaynakları ve Verim',
+    title: 'Yenilenebilen ve Yenilenemeyen Enerji Kaynakları',
     skill: 'FBAB12 • Santral Verimi, Rüzgâr Gücü ve Çevresel Etki',
     outcome: 'Güneş paneli, rüzgâr türbini, hidroelektrik ve termik santralleri çıkış gücü, verim ve CO₂ emisyonu açısından karşılaştırır.',
     context: 'Bir bölgenin elektrik ihtiyacını karşılamak için farklı yenilenebilir ve fosil yakıtlı santrallerin güç üretimini ve karbon ayak izini analiz etmek.',
@@ -1833,6 +1996,7 @@ export const GRADE10_EXTRA_TYMM = [
       const { left, right } = lab.insets;
       const stacked = lab.width - left - right < 600;
       lab.setView(0, 0, stacked ? 13 : 22, '', stacked ? 22.5 : 12.32);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1873,14 +2037,60 @@ export const GRADE10_EXTRA_TYMM = [
         skyG.addColorStop(0, lab.isDark ? 'rgba(14, 116, 144, 0.25)' : 'rgba(186, 230, 253, 0.55)');
         skyG.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.48)' : 'rgba(241, 245, 249, 0.72)');
       }
+      // Recessed exterior viewing frame double bezel
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(51, 65, 85, 0.26)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.roundRect(stTL.x - 2.5, stTL.y - 2.5, stBR.x - stTL.x + 5, stBR.y - stTL.y + 5, 12);
+      ctx.stroke();
       ctx.fillStyle = skyG;
-      ctx.strokeStyle = c.gridMajor || 'rgba(148, 163, 184, 0.28)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.48)' : 'rgba(71, 85, 105, 0.42)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.roundRect(stTL.x, stTL.y, stBR.x - stTL.x, stBR.y - stTL.y, 10);
       ctx.fill();
       ctx.stroke();
+      for (const [rvX, rvY] of [
+        [stTL.x + 6, stTL.y + 6], [stBR.x - 6, stTL.y + 6],
+        [stTL.x + 6, stBR.y - 6], [stBR.x - 6, stBR.y - 6]
+      ]) {
+        ctx.fillStyle = lab.isDark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(71, 85, 105, 0.42)';
+        ctx.beginPath(); ctx.arc(rvX, rvY, 1.9, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.clip();
+      // Recessed studio viewport glass reflection & bolted corner gusset accents
+      const vpW = Math.max(4, stBR.x - stTL.x);
+      const vpH = Math.max(4, stBR.y - stTL.y);
+      const topSheen = ctx.createLinearGradient(stTL.x, stTL.y, stTL.x, stTL.y + 28);
+      topSheen.addColorStop(0, lab.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.36)');
+      topSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = topSheen;
+      ctx.fillRect(stTL.x, stTL.y, vpW, 28);
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(51, 65, 85, 0.12)';
+      ctx.lineWidth = 1;
+      for (let gi = 1; gi <= 5; gi++) {
+        const gx = stTL.x + (vpW * gi) / 6;
+        ctx.beginPath();
+        ctx.moveTo(gx, stTL.y);
+        ctx.lineTo(gx, stTL.y + 7);
+        ctx.moveTo(gx, stBR.y);
+        ctx.lineTo(gx, stBR.y - 7);
+        ctx.stroke();
+      }
+      for (const [cx0, cy0] of [
+        [stTL.x + 12, stTL.y + 12], [stBR.x - 12, stTL.y + 12],
+        [stTL.x + 12, stBR.y - 12], [stBR.x - 12, stBR.y - 12]
+      ]) {
+        ctx.fillStyle = lab.isDark ? 'rgba(234, 179, 8, 0.65)' : 'rgba(180, 83, 9, 0.55)';
+        ctx.beginPath();
+        ctx.arc(cx0, cy0, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const botRail = ctx.createLinearGradient(0, stBR.y - 6, 0, stBR.y);
+      botRail.addColorStop(0, 'rgba(15, 23, 42, 0)');
+      botRail.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.42)' : 'rgba(15, 23, 42, 0.16)');
+      ctx.fillStyle = botRail;
+      ctx.fillRect(stTL.x, stBR.y - 6, vpW, Math.min(6, vpH));
 
       if (state.plant === 'wind') {
         const hub = stagePoint(-5.3, 1.3);
@@ -1956,16 +2166,104 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.lineTo(base.x + 11, base.y);
         ctx.closePath();
         ctx.fill();
+        // Soft drifting atmospheric cumulus clouds
+        ctx.fillStyle = lab.isDark ? 'rgba(203, 213, 225, 0.08)' : 'rgba(255, 255, 255, 0.62)';
+        for (const [cx0, cy0, cw0] of [[-8.6, 3.85, 20], [-2.9, 4.15, 16]]) {
+          const drift = ((state.angle * 0.28 + cx0 + 12) % 10.6) - 10.4;
+          const cp = stagePoint(drift, cy0);
+          ctx.beginPath();
+          ctx.arc(cp.x, cp.y, cw0 * 0.55, 0, Math.PI * 2);
+          ctx.arc(cp.x + cw0 * 0.48, cp.y - cw0 * 0.16, cw0 * 0.46, 0, Math.PI * 2);
+          ctx.arc(cp.x + cw0 * 0.92, cp.y + cw0 * 0.04, cw0 * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Horizontal flanged tubular tower section weld seams & maintenance door
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.34)';
+        ctx.lineWidth = 1;
+        for (const frac of [0.28, 0.56, 0.80]) {
+          const syT = base.y + (hub.y - base.y) * frac;
+          const hw = 10.8 + (5.1 - 10.8) * frac;
+          ctx.beginPath();
+          ctx.moveTo(hub.x - hw, syT); ctx.lineTo(hub.x + hw, syT);
+          ctx.stroke();
+        }
         const foundation = stagePoint(-5.3, -3.94);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.roundRect(hub.x - 3.6, foundation.y - 13, 7.2, 13, [2.5, 2.5, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
         ctx.fillStyle = '#334c57';
         ctx.beginPath();
-        ctx.roundRect(foundation.x - 23, foundation.y, 46, Math.max(6, base.y - foundation.y), 3);
+        ctx.roundRect(foundation.x - 24, foundation.y, 48, Math.max(6, base.y - foundation.y), 3);
         ctx.fill();
-        // Nacelle housing
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        for (const bxF of [-18, -10, 10, 18]) {
+          ctx.beginPath(); ctx.arc(foundation.x + bxF, foundation.y + 3.2, 1.3, 0, Math.PI * 2); ctx.fill();
+        }
+        // Slender meteorological anemometer mast to left of turbine pad
+        const pAnB = stagePoint(-7.25, -4.38);
+        const pAnT = stagePoint(-7.25, -2.05);
+        ctx.strokeStyle = lab.isDark ? '#94a3b8' : '#475569';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(pAnB.x, pAnB.y); ctx.lineTo(pAnT.x, pAnT.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pAnT.x - 7, pAnT.y + 2); ctx.lineTo(pAnT.x + 7, pAnT.y + 2); ctx.stroke();
+        const cupOff = Math.sin(state.angle * 3.1) * 1.6;
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.arc(pAnT.x - 7, pAnT.y + 2 + cupOff, 2.1, 0, Math.PI * 2);
+        ctx.arc(pAnT.x + 7, pAnT.y + 2 - cupOff, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        // Step-up pad-mounted substation transformer kiosk with HV bushings & catenary grid lines
+        const pSub = stagePoint(-3.0, -4.38);
+        const subGrad = ctx.createLinearGradient(pSub.x - 16, pSub.y - 22, pSub.x + 16, pSub.y);
+        subGrad.addColorStop(0, lab.isDark ? '#475569' : '#cbd5e1');
+        subGrad.addColorStop(1, lab.isDark ? '#1e293b' : '#64748b');
+        ctx.fillStyle = subGrad;
+        ctx.strokeStyle = lab.isDark ? '#94a3b8' : '#334155';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(pSub.x - 16, pSub.y - 20, 32, 20, [2.5, 2.5, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+        ctx.lineWidth = 0.9;
+        for (let rx = -11; rx <= 2; rx += 3.2) {
+          ctx.beginPath(); ctx.moveTo(pSub.x + rx, pSub.y - 16); ctx.lineTo(pSub.x + rx, pSub.y - 4); ctx.stroke();
+        }
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.arc(pSub.x + 10, pSub.y - 13, 2, 0, Math.PI * 2); ctx.fill();
+        for (const bxH of [-9, 0, 9]) {
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(pSub.x + bxH - 1.8, pSub.y - 26, 3.6, 6);
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath(); ctx.arc(pSub.x + bxH, pSub.y - 26.5, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(51, 65, 85, 0.42)';
+        ctx.lineWidth = 1.05;
+        for (const offY of [0, 3.5]) {
+          ctx.beginPath();
+          ctx.moveTo(pSub.x + 9, pSub.y - 26.5 + offY);
+          ctx.quadraticCurveTo((pSub.x + stBR.x) * 0.5, pSub.y - 12 + offY, stBR.x + 2, pSub.y - 34 + offY);
+          ctx.stroke();
+        }
+        // Nacelle housing with rear ventilation louver lines & aviation warning strobe LED
         ctx.fillStyle = '#e2e8f0';
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.roundRect(hub.x - 10, hub.y - 8, 22, 16, 6); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(hub.x - 10, hub.y - 8, 24, 16, 6); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 0.9;
+        for (let vx = 4; vx <= 10; vx += 3) {
+          ctx.beginPath(); ctx.moveTo(hub.x + vx, hub.y - 4.5); ctx.lineTo(hub.x + vx, hub.y + 4.5); ctx.stroke();
+        }
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(hub.x + 7, hub.y - 10.5, 2.2, 0, Math.PI * 2); ctx.fill();
 
         const bladeScale = Math.min(1, lab.scale / 29);
         ctx.translate(hub.x, hub.y);
@@ -2398,7 +2696,7 @@ export const GRADE10_EXTRA_TYMM = [
     grade: 10,
     theme: 'Elektrik',
     mode: '2d',
-    title: 'İletken ve İyonik Akım',
+    title: 'Elektrik Yükünün Hareketi ve Elektrik Akımı (Katı–Sıvı İletimi)',
     skill: 'FBAB8 • Mikroskobik Yük Taşıyıcıları ve Akım Yönü',
     outcome: 'Metal iletkenlerde serbest elektronların sürüklenme hareketini ve elektrolit sıvılarda pozitif-negatif iyonların zıt yönlü hareketini elektrik akımıyla ilişkilendirir.',
     context: 'Bakır bir tel içindeki elektron sürüklenme hızı (v_d) ile tuzlu su (NaCl) elektrolit kabındaki katyon ve anyon göçünü mikroskobik düzeyde karşılaştırmak.',
@@ -2441,13 +2739,16 @@ export const GRADE10_EXTRA_TYMM = [
     },
     init(state) {
       state.phase = 0;
+      state.electricalJ = 0;
     },
     update(state, dt) {
       const I = state.V / state.R;
+      state.electricalJ += state.V * I * dt;
       state.phase += dt * I * 0.55;
     },
     render2D(lab, state) {
       lab.setView(0, 0, 22);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const I = state.V / state.R;
@@ -3111,7 +3412,8 @@ export const GRADE10_EXTRA_TYMM = [
           { label: 'Sürüklenme Hızı', value: state.medium === 'metal' ? fmt(vd * 1000, 3) : 'İyonik', unit: state.medium === 'metal' ? 'mm/s' : '' },
           { label: 'Yük Taşıyıcı', value: state.medium === 'metal' ? 'Serbest e⁻' : 'Na⁺ ve Cl⁻', unit: '' },
           { label: 'Gerilim', value: fmt(state.V, 0), unit: 'V' },
-          { label: 'Direnç', value: fmt(state.R, 0), unit: 'Ω' }
+          { label: 'Direnç', value: fmt(state.R, 0), unit: 'Ω' },
+          { label: 'Aktarılan Elektrik Enerjisi', value: fmt(state.electricalJ, 2), unit: 'J', energyKind: 'eElec', joules: state.electricalJ }
         ],
         headers: ['Ortam', 'V (V)', 'R (Ω)', 'I (A)', 'Q_10s (C)', 'v_d (mm/s)'],
         row: [state.medium === 'metal' ? 'Bakır İletken' : 'İyonik Çözelti', fmt(state.V, 0), fmt(state.R, 0), fmt(I, 2), fmt(Q10, 1), state.medium === 'metal' ? fmt(vd * 1000, 3) : '—'],
@@ -3139,9 +3441,9 @@ export const GRADE10_EXTRA_TYMM = [
     grade: 10,
     theme: 'Elektrik',
     mode: '2d',
-    title: 'Seri, Paralel ve Karışık Devre',
+    title: 'Dirençlerin Seri, Paralel ve Birleşik Bağlanması (Karışık Devre)',
     skill: 'FBAB8 • Eşdeğer Direnç, Gerilim ve Akım Paylaşımı',
-    outcome: 'Üç direncin seri, paralel ve karışık bağlanmasında eşdeğer direnci (R_eş), ana kol akımını ve her direnç üzerindeki gerilim-akım dağılımını hesaplar.',
+    outcome: 'Üç direncin seri, paralel ve birleşik (karışık) bağlanmasında eşdeğer direnci (R_eş), ana kol akımını ve her direnç üzerindeki gerilim-akım dağılımını hesaplar.',
     context: 'Elektronik devrelerde gerilim bölücü (seri), akım bölücü (paralel) ve karma ağlarda her elemanın elektriksel yükünü belirlemek.',
     steps: [
       'Tahmin Et: Paralel bağlı bir devreye yeni bir direnç kolu eklersen eşdeğer direnç artar mı, azalır mı?',
@@ -3191,6 +3493,7 @@ export const GRADE10_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, 0, 19.6, '', 10.7);
+      lab.drawStudioBay({ mode: 'em' });
       const { V, R1, R2, R3, conn } = state;
       const { I, voltages, currents } = resistorNetwork(state);
       const colors = [PALETTE.amber, PALETTE.emerald, PALETTE.cyan];
@@ -3365,6 +3668,7 @@ export const GRADE10_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, 0, 22);
+      lab.drawStudioBay({ mode: 'electricity' });
       const ctx = lab.ctx;
       const c = lab.colors;
       lab.drawCircuitPanel(-10.0, 4.65, 9.4, -5.95);
@@ -3398,10 +3702,13 @@ export const GRADE10_EXTRA_TYMM = [
       // Photorealistic 220 V AC Laboratory Supply
       lab.drawACSource(-8.5, 0.2, 2.4, 3.0, state.phase, 220, PALETTE.amber);
 
-      // Fuse / Circuit Breaker box at (-4.3, 3.2)
+      // Fuse / Circuit Breaker box at (-4.3, 3.2) with DIN-rail clamps & status LED
       const pF1 = lab.toScreen(-5.4, 3.2);
       const pF2 = lab.toScreen(-3.2, 3.2);
       ctx.save();
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(pF1.x - 10, pF1.y - 9, 6, 18);
+      ctx.fillRect(pF2.x + 4, pF1.y - 9, 6, 18);
       ctx.fillStyle = c.pillBg;
       ctx.strokeStyle = tripped ? PALETTE.red : PALETTE.emerald;
       ctx.lineWidth = 2.5;
@@ -3410,7 +3717,17 @@ export const GRADE10_EXTRA_TYMM = [
       ctx.fill();
       ctx.stroke();
 
-      // Breaker arm (closed vs open)
+      // Breaker arm (closed vs open) + brass terminals & status LED
+      ctx.fillStyle = '#fbbf24';
+      for (const tx of [pF1.x + 2, pF2.x - 2]) {
+        ctx.beginPath();
+        ctx.arc(tx, pF1.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = tripped ? PALETTE.red : PALETTE.emerald;
+      ctx.beginPath();
+      ctx.arc((pF1.x + pF2.x) * 0.5, pF1.y + 11, 2.8, 0, Math.PI * 2);
+      ctx.fill();
       ctx.strokeStyle = tripped ? PALETTE.red : PALETTE.emerald;
       ctx.lineWidth = 3.2;
       ctx.beginPath();
@@ -3651,6 +3968,7 @@ export const GRADE10_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, -0.15, 22.8, '', 12.6);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -3848,7 +4166,7 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.roundRect(p1.x + 2, p1.y + 5, 3.5, ch - 10, 2);
         ctx.fill();
 
-        const narrowCard = cw < 150;
+        const narrowCard = cw < 236;
         const valInk = lab.isDark
           ? card.accent
           : (card.accent === PALETTE.emerald ? '#047857' : card.accent === PALETTE.amber ? '#b45309' : card.accent === PALETTE.cyan ? '#0e7490' : '#b91c1c');
@@ -3857,19 +4175,23 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.font = `700 ${narrowCard ? 7.2 : 8.8}px "Outfit", system-ui, sans-serif`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        drawRichCtxText(ctx, card.title, p1.x + 9, p1.y + ch * 0.26, Math.max(24, cw - 15));
+        drawRichCtxText(ctx, card.title, p1.x + 9, p1.y + ch * (narrowCard ? 0.22 : 0.26), Math.max(24, cw - 15));
 
         // Big numeric readout (JetBrains Mono)
         ctx.fillStyle = valInk;
-        ctx.font = `800 ${narrowCard ? 10.5 : 13.5}px "JetBrains Mono", monospace`;
-        drawRichCtxText(ctx, card.value, p1.x + 9, p1.y + ch * (narrowCard ? 0.64 : 0.56), Math.max(24, narrowCard ? cw - 15 : cw * 0.44));
+        ctx.font = `800 ${narrowCard ? 10.6 : 13.5}px "JetBrains Mono", monospace`;
+        drawRichCtxText(ctx, card.value, p1.x + 9, p1.y + ch * (narrowCard ? 0.50 : 0.56), Math.max(24, narrowCard ? cw - 16 : cw * 0.44));
 
-        // Status subtitle on right (desktop / tablet width)
-        if (!narrowCard) {
-          ctx.fillStyle = c.text;
+        // Status subtitle (stacked below value on compact cards, right-aligned on wide cards)
+        ctx.fillStyle = c.text;
+        if (narrowCard) {
+          ctx.font = '600 7.1px "Outfit", system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(card.sub, p1.x + 9, p1.y + ch * 0.76, Math.max(24, cw - 16));
+        } else {
           ctx.font = '600 8.5px "Outfit", system-ui, sans-serif';
           ctx.textAlign = 'right';
-          ctx.fillText(card.sub, p2.x - 10, p1.y + ch * 0.56, Math.max(24, cw * 0.52));
+          ctx.fillText(card.sub, p2.x - 10, p1.y + ch * 0.56, Math.max(24, cw * 0.50));
         }
 
         // Micro telemetry progress bar at bottom of card
@@ -4700,6 +5022,7 @@ export const GRADE10_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, -0.1, 22.8);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -5702,6 +6025,7 @@ export const GRADE10_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, -0.22, 21.8, '', 10.8);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -5774,10 +6098,55 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.stroke();
         ctx.setLineDash([]);
       }
-      // Left metallic tension clamp post at x = -9.4
+      // Left metallic tension clamp post, finial cap, bolted footing shoe & harmonic pulse exciter unit
       const pPostTop = lab.toScreen(-9.4, 3.2);
       const pPostBot = lab.toScreen(-9.4, -3.95);
       drawMetalPost(pPostTop.x - 10, pPostTop.y, 12, pPostBot.y - pPostTop.y, false);
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.roundRect(pPostTop.x - 13, pPostTop.y - 5, 18, 5.5, 2);
+      ctx.roundRect(pPostBot.x - 16, pPostBot.y - 7, 24, 7.5, [2.5, 2.5, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath();
+      ctx.arc(pPostBot.x - 11, pPostBot.y - 3.3, 1.7, 0, Math.PI * 2);
+      ctx.arc(pPostBot.x + 3, pPostBot.y - 3.3, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      // Vertical micro-graduated amplitude scale ticks tucked along right face of left post
+      ctx.strokeStyle = lab.isDark ? 'rgba(203, 213, 225, 0.36)' : 'rgba(51, 65, 85, 0.36)';
+      ctx.lineWidth = 0.9;
+      for (let ay = -3; ay <= 3.01; ay += 0.5) {
+        const ty = lab.toScreen(-9.4, ay).y;
+        const maj = Math.abs(ay % 1) < 0.01;
+        ctx.beginPath();
+        ctx.moveTo(pPostTop.x + 2, ty);
+        ctx.lineTo(pPostTop.x + (maj ? 8.5 : 5.2), ty);
+        ctx.stroke();
+      }
+      // Electromagnetic harmonic wave exciter housing & knurled tension collar at left terminal (y = 0)
+      const excG = ctx.createLinearGradient(pL.x - 26, pL.y - 16, pL.x - 2, pL.y + 16);
+      excG.addColorStop(0, '#475569');
+      excG.addColorStop(0.5, '#1e293b');
+      excG.addColorStop(1, '#0f172a');
+      ctx.fillStyle = excG;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(pL.x - 22, pL.y - 17, 16, 34, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+      ctx.lineWidth = 0.9;
+      for (let ly = -10; ly <= 10; ly += 4) {
+        ctx.beginPath(); ctx.moveTo(pL.x - 19, pL.y + ly); ctx.lineTo(pL.x - 9, pL.y + ly); ctx.stroke();
+      }
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath(); ctx.arc(pL.x - 14, pL.y - 13, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ca8a04';
+      ctx.fillRect(pL.x - 6, pL.y - 5, 6, 10);
 
       ctx.strokeStyle = lab.isDark ? '#7897a6' : '#656f83';
       ctx.lineWidth = 1.35;
@@ -5836,10 +6205,30 @@ export const GRADE10_EXTRA_TYMM = [
       if (isJunction) {
         drawTautWireRun(xBnd, 9.4, lab.isDark ? '#ffb473' : '#b65120', scenario === 'thin2thick');
 
-        // Right-hand anchor post at x = 9.4
+        // Right-hand anchor post with finial cap, bolted shoe & brass strain-relief collar
         const pRTop = lab.toScreen(9.4, 3.2);
         const pRBot = lab.toScreen(9.4, -3.95);
         drawMetalPost(pRTop.x - 2, pRTop.y, 12, pRBot.y - pRTop.y, false);
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.roundRect(pRTop.x - 5, pRTop.y - 5, 18, 5.5, 2);
+        ctx.roundRect(pRBot.x - 8, pRBot.y - 7, 24, 7.5, [2.5, 2.5, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(pRBot.x - 3, pRBot.y - 3.3, 1.7, 0, Math.PI * 2);
+        ctx.arc(pRBot.x + 11, pRBot.y - 3.3, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ca8a04';
+        ctx.strokeStyle = '#713f12';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.roundRect(pR.x - 4, pR.y - 6.5, 13, 13, 2);
+        ctx.fill();
+        ctx.stroke();
 
         // 3D Junction bead O
         lab.drawParticleSphere(xBnd, evalY(xBnd), clamp(7.2 / Math.max(1, lab.scale), 0.14, 0.30), PALETTE.amber, { glow: true });
@@ -6000,6 +6389,7 @@ export const GRADE10_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, -0.25, 22.8);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -6712,6 +7102,7 @@ export const GRADE10_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, -0.30, 21.9, '', 11.8);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -6737,8 +7128,29 @@ export const GRADE10_EXTRA_TYMM = [
       crustGrad.addColorStop(0, '#c9b48e');
       crustGrad.addColorStop(0.20, '#bba17e');
       crustGrad.addColorStop(1, '#715950');
+      // Soft atmospheric horizon sky strip above ground surface
+      const skyH = 26;
+      const atmoG = ctx.createLinearGradient(0, pCrustTL.y - skyH, 0, pCrustTL.y);
+      atmoG.addColorStop(0, lab.isDark ? 'rgba(14, 116, 144, 0)' : 'rgba(125, 211, 252, 0)');
+      atmoG.addColorStop(1, lab.isDark ? 'rgba(14, 116, 144, 0.24)' : 'rgba(125, 211, 252, 0.36)');
+      ctx.fillStyle = atmoG;
+      ctx.fillRect(pCrustTL.x, pCrustTL.y - skyH, crustW, skyH);
+
+      // Steel cross-section diorama tray outer frame lip
+      ctx.strokeStyle = lab.isDark ? '#475569' : '#64748b';
+      ctx.lineWidth = 3.2;
+      ctx.strokeRect(pCrustTL.x - 1.5, pCrustTL.y - 1.5, crustW + 3, crustH + 3);
+
       ctx.fillStyle = crustGrad;
       ctx.fillRect(pCrustTL.x, pCrustTL.y, crustW, crustH);
+
+      // Subtle layered turf & organic topsoil surface ribbon
+      const turfG = ctx.createLinearGradient(0, pCrustTL.y - 3, 0, pCrustTL.y + 6.5);
+      turfG.addColorStop(0, lab.isDark ? '#3f6212' : '#4d7c0f');
+      turfG.addColorStop(0.55, lab.isDark ? '#365314' : '#65a30d');
+      turfG.addColorStop(1, '#5c4033');
+      ctx.fillStyle = turfG;
+      ctx.fillRect(pCrustTL.x, pCrustTL.y - 2, crustW, 8);
 
       // Layer boundaries are a cross-section illustration; wave fronts use the model's fixed speeds.
       for (const [index, frac] of [0.28, 0.52, 0.76].entries()) {
@@ -6837,6 +7249,56 @@ export const GRADE10_EXTRA_TYMM = [
           ctx.stroke();
         }
       }
+
+      // Jagged oblique tectonic fault-line fracture trace crossing hypocenter focus
+      ctx.save();
+      const faultPts = [
+        [-28, -42], [-18, -25], [-9, -14], [0, 0], [11, 16], [19, 29], [31, 46]
+      ];
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.34)';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      faultPts.forEach(([dxF, dyF], i) => {
+        if (i === 0) ctx.moveTo(pHypo.x + dxF, pHypo.y + dyF);
+        else ctx.lineTo(pHypo.x + dxF, pHypo.y + dyF);
+      });
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(30, 18, 14, 0.78)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      // Secondary micro-splinter fracture branches
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(30, 18, 14, 0.56)';
+      ctx.beginPath();
+      ctx.moveTo(pHypo.x - 9, pHypo.y - 14); ctx.lineTo(pHypo.x + 6, pHypo.y - 24);
+      ctx.moveTo(pHypo.x + 11, pHypo.y + 16); ctx.lineTo(pHypo.x - 5, pHypo.y + 28);
+      ctx.stroke();
+      // Left borehole graduated ruler hatch marks (unlabeled mirror ticks)
+      ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.44)' : 'rgba(15, 23, 42, 0.40)';
+      ctx.lineWidth = 1;
+      for (let kmL = 5; kmL <= 60; kmL += 5) {
+        const dyL = pCrustTL.y + kmL * pxPerKm;
+        if (dyL < pCrustBR.y - 4) {
+          ctx.beginPath();
+          ctx.moveTo(pCrustTL.x, dyL);
+          ctx.lineTo(pCrustTL.x + (kmL % 15 === 0 ? 7 : 3.8), dyL);
+          ctx.stroke();
+        }
+      }
+      // Subtle horizontal sedimentary micro-bedding dashes across strata
+      ctx.strokeStyle = 'rgba(30, 20, 16, 0.14)';
+      ctx.lineWidth = 1;
+      for (let bi = 0; bi < 18; bi++) {
+        const bxB = pCrustTL.x + ((bi * 97 + 29) % Math.max(20, Math.round(crustW - 36))) + 10;
+        const byB = pCrustTL.y + ((bi * 53 + 19) % Math.max(18, Math.round(crustH - 22))) + 12;
+        ctx.beginPath();
+        ctx.moveTo(bxB, byB);
+        ctx.lineTo(bxB + 14 + (bi % 3) * 7, byB + (bi % 2 === 0 ? 1 : -1));
+        ctx.stroke();
+      }
+      ctx.restore();
 
       // Deterministic geological rock speckle & depth scale ticks along right wall of crust block
       ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';

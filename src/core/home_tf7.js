@@ -37,7 +37,9 @@ import {
   SIGNATURE_STAGES,
   SIGNATURE_WORKSHOP_LINKS,
   SIGNATURE_SCHOLARS,
-  getSignatureBenchMode
+  getSignatureBenchMode,
+  formatSignatureChapterLead,
+  formatSignatureDiscoverySummary
 } from './home_signature_atlas.js';
 
 const DAILY_SIM_CODE = 'FİZ.10.2.4';
@@ -638,13 +640,13 @@ function renderSignatureHeroDockMarkup(activeChapter, gradeCounts) {
   `;
 }
 
-function renderSignatureDiscoveryGateMarkup() {
+function renderSignatureDiscoveryGateMarkup(simCount) {
   const rows = SIGNATURE_DISCOVERY_ITEMS.map((item) => `
     <button type="button" class="sig-disc-row" role="listitem" data-open-discovery="${escapeHtml(item.id)}">
       <span class="sig-disc-ico">${DISCOVERY_MODE_ICONS[item.id] || ''}</span>
       <span class="sig-disc-text">
         <span class="sig-disc-name">${escapeHtml(item.title)}</span>
-        <span class="sig-disc-summary">${escapeHtml(item.summary)}</span>
+        <span class="sig-disc-summary">${escapeHtml(formatSignatureDiscoverySummary(item, simCount))}</span>
       </span>
       <span class="sig-disc-arrow" aria-hidden="true">${UI_ICONS.arrowRight}</span>
     </button>
@@ -831,7 +833,7 @@ export function createHomeTF7({
       const titleEl = homeEl.querySelector('#homeTitle');
       if (titleEl) titleEl.textContent = next.title;
       const leadEl = homeEl.querySelector('#tf7HeroLead');
-      if (leadEl) leadEl.textContent = next.lead;
+      if (leadEl) leadEl.textContent = formatSignatureChapterLead(next, (getSims?.() || []).length);
     }
     const attrEl = homeEl.querySelector('#sigChapterAttribution');
     if (attrEl) attrEl.textContent = next.attribution;
@@ -1294,7 +1296,7 @@ export function createHomeTF7({
     const leadEl = homeEl.querySelector('#tf7HeroLead');
     if (leadEl) {
       leadEl.textContent = isSignature
-        ? activeChapter.lead
+        ? formatSignatureChapterLead(activeChapter, (getSims?.() || []).length)
         : 'Değişkenleri değiştir, sonucu anlık grafiklerde izle ve formüllerin arkasındaki mantığı kendi gözünle gör. İster doğrudan bir deney aç ister aşağıdan sınıfına göre ilerle.';
     }
     const exploreLink = homeEl.querySelector('#btnHeroExplore');
@@ -1489,7 +1491,7 @@ export function createHomeTF7({
                 </button>
                 <button type="button" id="btnHeroSandbox" class="nav-item">
                   ${getCampusIconEmblem('sandbox', 'currentColor', 'sm')}
-                  <span>Serbest Lab</span>
+                  <span>Deneyap Atölyesi</span>
                 </button>
                 <button type="button" id="btnHomeMissions" class="nav-item">
                   ${getCampusIconEmblem('repair', 'currentColor', 'sm')}
@@ -1628,7 +1630,7 @@ export function createHomeTF7({
               ${renderSignatureHeroDockMarkup(initialChapter, sigGradeCounts)}
             </section>
 
-            ${renderSignatureDiscoveryGateMarkup()}
+            ${renderSignatureDiscoveryGateMarkup((getSims?.() || []).length)}
 
             <div class="tf7-toolbar-shell">
               <div class="tf7-wrap">

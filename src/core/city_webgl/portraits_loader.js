@@ -37,10 +37,19 @@ export function getScientistPortraitUrl(id) {
   return `assets/scientists/portraits/${encodeURIComponent(id)}.jpg`;
 }
 
+const PORTRAIT_PACK_SCRIPTS = [
+  'vendor/scientist-portraits-1.js',
+  'vendor/scientist-portraits-2.js',
+  'vendor/scientist-portraits-3.js',
+  'vendor/scientist-portraits-4.js',
+];
+
 export async function ensureScientistPortraitsForCanvas() {
   if (!isFileProtocol()) return null;
-  if (globalThis.__SCIENTIST_PORTRAITS__) return globalThis.__SCIENTIST_PORTRAITS__;
-  await loadClassicScriptOnce('vendor/scientist-portraits.js');
+  if (globalThis.__SCIENTIST_PORTRAITS__ && Object.keys(globalThis.__SCIENTIST_PORTRAITS__).length >= 50) {
+    return globalThis.__SCIENTIST_PORTRAITS__;
+  }
+  await Promise.all(PORTRAIT_PACK_SCRIPTS.map((rel) => loadClassicScriptOnce(rel)));
   return globalThis.__SCIENTIST_PORTRAITS__ || null;
 }
 
@@ -60,6 +69,6 @@ export async function ensureEkinCutoutForCanvas() {
 
 export function preloadScientistPortraits() {
   if (isFileProtocol()) {
-    void loadClassicScriptOnce('vendor/scientist-portraits.js');
+    PORTRAIT_PACK_SCRIPTS.forEach((rel) => void loadClassicScriptOnce(rel));
   }
 }

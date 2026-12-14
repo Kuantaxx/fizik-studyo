@@ -27,7 +27,7 @@ export const GRADE10_WAVES = [
     theme: 'Dalgalar',
     mode: '2d',
     supports3D: true,
-    title: 'Basit Sarkaç ve Yaylı Sistem',
+    title: 'Periyodik Hareketler: Basit Sarkaç ve Yay Sarkacı',
     skill: 'FBAB8 • Periyot, Frekans ve Eşzamanlılık',
     outcome: 'Titreşim, periyot (T), frekans (f) ve genlik (A) kavramlarını basit sarkaç ve yay-kütle osilatörü üzerinde karşılaştırarak açıklar.',
     context: 'Mekanik saat sarkacı ile süspansiyon yaylı kütlesinin periyodik hareketlerini yan yana eşzamanlı gözlemleyip aynı periyoda ayarlamak.',
@@ -73,6 +73,7 @@ export const GRADE10_WAVES = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.2, 12.5);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -472,7 +473,7 @@ export const GRADE10_WAVES = [
 
       const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      scene.add(_simPtLight);
+      vp.simRoot.add(_simPtLight);
       return { pendPivot, rod, bob, springCyl, massBox, massCollar, leftScreen, rightScreen };
     },
     update3D(vp, ctx3D, state) {
@@ -577,6 +578,7 @@ export const GRADE10_WAVES = [
     },
     render2D(lab, state) {
       lab.setView(6, 0, 14.5);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1291,6 +1293,7 @@ export const GRADE10_WAVES = [
     },
     render2D(lab, state) {
       lab.setView(0, 2.3, 14.5);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 

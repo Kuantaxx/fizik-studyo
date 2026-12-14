@@ -5,18 +5,19 @@
  *  - FİZ.11.1.4-destek : Tek Cisimde Newton Yasaları ve Yatay Sürtünme
  *  - FİZ.11.3.4-destek : Hazır Modelde Küresel Ayna ve Mercek Görüntüsü
  */
-import { clamp, fmt } from '../../core/math.js';
+import { clamp, fmt, solveHorizontalPull } from '../../core/math.js';
 import { drawRichCtxText } from '../../core/canvas2d.js';
 import {
   drawArrowPx,
   drawAtmosphere,
   drawBrassPin,
-  drawCard,
   drawContactShadow,
   drawMetalRect,
   drawOpticalRail,
   drawPill,
-  drawStatusLED,
+  drawShadedSphere,
+  drawStagePill,
+  drawStudioBoard,
   drawWoodBox,
   rgbaFromHex,
   rrect,
@@ -35,23 +36,6 @@ function richText(ctx, text, x, y, font, color, align = 'center', baseline = 'mi
   ctx.textBaseline = baseline;
   drawRichCtxText(ctx, String(text), x, y, maxW);
   ctx.restore();
-}
-
-function drawCornerRivets(ctx, f, inset = 8) {
-  drawBrassPin(ctx, f.x + inset, f.y + inset, 2.6, 'steel');
-  drawBrassPin(ctx, f.x + f.w - inset, f.y + inset, 2.6, 'steel');
-  drawBrassPin(ctx, f.x + inset, f.y + f.h - inset, 2.6, 'steel');
-  drawBrassPin(ctx, f.x + f.w - inset, f.y + f.h - inset, 2.6, 'steel');
-}
-
-function beginLabFrame(lab, opts = {}) {
-  lab.setView(0, 0, 15.2, '', 8.6);
-  const f = lab.drawScienceFrame(-7.26, 3.94, 7.26, -3.76, { radius: 14, ...opts });
-  const ctx = lab.ctx;
-  ctx.save();
-  rrect(ctx, f.x, f.y, f.w, f.h, 14);
-  ctx.clip();
-  return f;
 }
 
 function drawMidArrow(ctx, x1, y1, x2, y2, color, frac = 0.52, size = 6.2) {
@@ -105,7 +89,7 @@ export const GRADE11_SUPPORT_SIMS = [
     title: 'Özel Üçgenlerle Tek Vektörü Bileşenlerine Ayırma',
     formula: 'F_x = F · cosα  (komşu) ,  F_y = F · sinα  (karşı)',
     skill: 'FBAB10 • Tek Vektörü Özel Açılarla Dik Bileşenlerine Ayırma',
-    outcome: 'Eğik atış ve dinamik sorularına hazırlık olarak tek bir vektörü 30°, 37°, 45°, 53° ve 60° özel üçgen oranlarıyla x ve y bileşenlerine ayırır.',
+    outcome: 'İki boyutta sabit ivmeli hareket (eğik atış) ve dinamik sorularına hazırlık olarak tek bir vektörü 30°, 37°, 45°, 53° ve 60° özel üçgen oranlarıyla x ve y bileşenlerine ayırır.',
     context: 'İki boyutlu fizik problemlerinin ilk adımı, eğik bir hız veya kuvvet vektörünü özel dik üçgenlerle yatay ve düşey parçalara ayırmaktır.',
     guide: [
       'Açıya KOMŞU olan yatay kenar her zaman cosα ile çarpılır: F_x = F · cosα.',
@@ -161,11 +145,13 @@ export const GRADE11_SUPPORT_SIMS = [
     update(st, dt) {
       st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
     },
-    measure(st) {
-      const a = SPECIAL_ANGLES[String(st.angKey)] || SPECIAL_ANGLES['37'];
+    vectorComponents(st) {
+      const angle = SPECIAL_ANGLES[String(st.angKey)] || SPECIAL_ANGLES['37'];
       const mag = clamp(st.mag ?? 25, 5, 50);
-      const fx = mag * a.cos;
-      const fy = mag * a.sin;
+      return { angle, mag, fx: mag * angle.cos, fy: mag * angle.sin };
+    },
+    measure(st) {
+      const { angle: a, mag, fx, fy } = this.vectorComponents(st);
       const curveFn = (m) => m * a.cos;
       const secondaryFn = (m) => m * a.sin;
       return {
@@ -195,80 +181,70 @@ export const GRADE11_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
-      const a = SPECIAL_ANGLES[String(st.angKey)] || SPECIAL_ANGLES['37'];
-      const mag = clamp(st.mag ?? 25, 5, 50);
-      const fx = mag * a.cos;
-      const fy = mag * a.sin;
+      const { angle: a, mag, fx, fy } = this.vectorComponents(st);
       const trueRad = Math.atan2(a.sin, a.cos);
+      const compact = lab.height < 300 || lab.width < 540;
 
-      const f = beginLabFrame(lab, { accent: '#0ea5e9' });
-      drawAtmosphere(
-        ctx, f.x, f.y, f.w, f.h,
-        dark ? '#081222' : '#f0f9ff',
-        dark ? '#0f1d33' : '#f8fafc',
-        dark ? '#070f1d' : '#e0f2fe'
-      );
-
-      const compact = f.h < 300 || f.w < 540;
-      const pad = clamp(f.w * 0.018, 8, 14);
-      const leftW = (f.w - pad * 3) * 0.59;
-      const rightW = f.w - pad * 3 - leftW;
-      const topY = f.y + pad;
-      const hBox = f.h - pad * 2;
-      const lx = f.x + pad;
-
-      // Left panel: Precision drafting board projection
-      drawCard(ctx, lx, topY, leftW, hBox, dark, {
-        radius: 12,
-        title: `DİK ÜÇGEN İZDÜŞÜMÜ (α = ${a.deg}°${a.deg === 37 || a.deg === 53 ? ' ≈ ' + fmt((trueRad * 180) / Math.PI, 2) + '°' : ''})`,
-        accent: '#0ea5e9'
-      });
-
-      const ix = lx + 10;
-      const iy = topY + 28;
-      const iw = leftW - 20;
-      const ih = hBox - 38;
-      const ox = ix + (compact ? 38 : 48);
-      const oy = iy + ih - (compact ? 32 : 40);
-      const maxPx = Math.min(iw - (compact ? 94 : 116), ih - (compact ? 58 : 72));
-      const len = maxPx * (0.34 + (mag / 50) * 0.66);
+      // ---------- LEFT: Open-Stage Coordinate Grid & Vector Projection ----------
+      const pOrigin = lab.toScreen(-5.4, -2.55);
+      const pTopRight = lab.toScreen(1.0, 2.75);
+      const ox = pOrigin.x;
+      const oy = pOrigin.y;
+      const maxPx = Math.min(pTopRight.x - ox - 36, oy - pTopRight.y - 24);
+      const len = maxPx * mag / 50;
       const tx = ox + len * a.cos;
       const ty = oy - len * a.sin;
 
+      const panelX = ox - 34;
+      const panelY = oy - maxPx - 29;
+      const panelW = maxPx + 89;
+      const panelH = maxPx + 57;
       ctx.save();
-      rrect(ctx, ix, iy, iw, ih, 8);
-      ctx.fillStyle = dark ? 'rgba(6, 14, 26, 0.70)' : 'rgba(255, 255, 255, 0.88)';
+      ctx.fillStyle = dark ? '#203738' : '#e0ebdf';
+      ctx.strokeStyle = dark ? '#749b91' : '#789a88';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(panelX, panelY, panelW, panelH, 7);
       ctx.fill();
-      ctx.clip();
-
-      // Fine coordinate grid (10 N increments)
+      ctx.stroke();
+      ctx.fillStyle = '#3b5a56';
+      ctx.fillRect(panelX - 3, panelY + panelH - 4, panelW + 6, 9);
+      ctx.restore();
       const stepPx = maxPx / 5;
-      for (let i = 0; i <= 6; i++) {
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(245, 158, 11, 0.10)' : 'rgba(217, 119, 6, 0.12)';
+      ctx.lineWidth = 0.8;
+      ctx.setLineDash([3, 4]);
+      for (let i = 1; i <= 5; i++) {
+        ctx.beginPath();
+        ctx.arc(ox, oy, i * stepPx, -Math.PI * 0.5, 0);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.restore();
+      for (let i = 0; i <= 5; i++) {
         const gx = ox + i * stepPx;
         const gy = oy - i * stepPx;
         ctx.strokeStyle = dark ? 'rgba(56,189,248,0.14)' : 'rgba(14,165,233,0.15)';
         ctx.lineWidth = 0.9;
-        ctx.beginPath(); ctx.moveTo(gx, iy); ctx.lineTo(gx, oy); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ix + iw, gy); ctx.stroke();
-        if (i >= 1 && i <= 5) {
-          richText(ctx, `${i * 10}`, gx, oy + 10, `600 7.6px ${FONT_MONO}`, dark ? '#64748b' : '#64748b');
-          richText(ctx, `${i * 10}`, ox - 8, gy, `600 7.6px ${FONT_MONO}`, dark ? '#64748b' : '#64748b', 'right');
+        ctx.beginPath(); ctx.moveTo(gx, oy - maxPx); ctx.lineTo(gx, oy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + maxPx, gy); ctx.stroke();
+        if (i >= 1) {
+          richText(ctx, `${i * 10}`, gx, oy + 11, `600 7.6px ${FONT_MONO}`, dark ? '#64748b' : '#475569');
+          richText(ctx, `${i * 10}`, ox - 8, gy, `600 7.6px ${FONT_MONO}`, dark ? '#64748b' : '#475569', 'right');
         }
       }
 
-      // Translucent brass drafting protractor quadrant (0°–90°)
+      // Brass drafting protractor quadrant
       const protR = clamp(maxPx * 0.42, 34, 78);
       ctx.fillStyle = rgbaFromHex('#f59e0b', dark ? 0.08 : 0.09);
       ctx.strokeStyle = rgbaFromHex('#f59e0b', dark ? 0.36 : 0.44);
       ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.moveTo(ox, oy);
-      ctx.arc(ox, oy, protR, -Math.PI * 0.5, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, protR, -Math.PI * 0.5, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       for (let d = 0; d <= 90; d += 5) {
         const rad = -(d * Math.PI) / 180;
         const isMaj = d % 15 === 0;
@@ -281,51 +257,49 @@ export const GRADE11_SUPPORT_SIMS = [
         ctx.stroke();
       }
 
-      // Bold arrowed x and y axes
       const axisCol = dark ? 'rgba(226,232,240,0.72)' : 'rgba(30,41,59,0.74)';
       drawArrowPx(ctx, ox, oy, ox + maxPx + 24, oy, axisCol, 1.7, 6.2, { outline: false });
       drawArrowPx(ctx, ox, oy, ox, oy - maxPx - 18, axisCol, 1.7, 6.2, { outline: false });
-      richText(ctx, '+x (N)', ox + maxPx + 14, oy + 14, `700 8px ${FONT_MONO}`, axisCol);
+      richText(ctx, '+x (N)', ox + maxPx + 27, oy, `700 8px ${FONT_MONO}`, axisCol, 'left');
       richText(ctx, '+y (N)', ox + 16, oy - maxPx - 11, `700 8px ${FONT_MONO}`, axisCol);
 
-      // Shaded right triangle
-      ctx.fillStyle = rgbaFromHex('#0ea5e9', dark ? 0.14 : 0.12);
+      const triG = ctx.createLinearGradient(ox, oy, tx, ty);
+      triG.addColorStop(0, rgbaFromHex('#0ea5e9', dark ? 0.08 : 0.08));
+      triG.addColorStop(1, rgbaFromHex('#0ea5e9', dark ? 0.28 : 0.22));
+      ctx.fillStyle = triG;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(tx, oy); ctx.lineTo(tx, ty); ctx.closePath(); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(tx, oy); ctx.lineTo(tx, ty); ctx.closePath();
+      ctx.clip();
+      ctx.strokeStyle = rgbaFromHex('#38bdf8', dark ? 0.16 : 0.14);
+      ctx.lineWidth = 0.85;
       ctx.beginPath();
-      ctx.moveTo(ox, oy);
-      ctx.lineTo(tx, oy);
-      ctx.lineTo(tx, ty);
-      ctx.closePath();
-      ctx.fill();
+      for (let d = -maxPx; d < maxPx * 2; d += 11) {
+        ctx.moveTo(ox + d, oy);
+        ctx.lineTo(ox + d + maxPx, oy - maxPx);
+      }
+      ctx.stroke();
+      ctx.restore();
 
-      // Right-angle corner square
-      const sq = clamp(len * 0.10, 7, 12);
+      const sq = Math.min(12, len * 0.10, (tx - ox) * 0.45, (oy - ty) * 0.45);
       ctx.strokeStyle = dark ? '#e2e8f0' : '#0f172a';
       ctx.lineWidth = 1.3;
       ctx.strokeRect(tx - sq, oy - sq, sq, sq);
 
-      // Dual dashed projection lines
       ctx.save();
       ctx.setLineDash([4.5, 3.5]);
       ctx.strokeStyle = rgbaFromHex('#22c55e', 0.56);
       ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(ox, ty); ctx.lineTo(tx, ty); ctx.stroke();
       ctx.restore();
-      // Ghost F_y along y-axis
       drawArrowPx(ctx, ox, oy, ox, ty, rgbaFromHex('#22c55e', 0.42), 2.1, 6, { outline: false });
 
-      // True-angle highlight sector (matches atan2(a.sin, a.cos) identically!)
       const arcR = clamp(len * 0.27, 20, 38);
       ctx.fillStyle = rgbaFromHex('#f59e0b', 0.22);
-      ctx.beginPath();
-      ctx.moveTo(ox, oy);
-      ctx.arc(ox, oy, arcR, -trueRad, 0);
-      ctx.closePath();
-      ctx.fill();
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, arcR, -trueRad, 0); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 2.1;
-      ctx.beginPath();
-      ctx.arc(ox, oy, arcR, -trueRad, 0);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(ox, oy, arcR, -trueRad, 0); ctx.stroke();
       richText(
         ctx,
         `${a.deg}°`,
@@ -335,112 +309,70 @@ export const GRADE11_SUPPORT_SIMS = [
         toneColor('#f59e0b', dark)
       );
 
-      // Component & resultant vectors
       drawArrowPx(ctx, ox, oy, tx, oy, '#0ea5e9', 3.4, 8.5);
       drawArrowPx(ctx, tx, oy, tx, ty, '#22c55e', 3.4, 8.5);
       drawArrowPx(ctx, ox, oy, tx, ty, '#ef4444', 3.9, 9.6);
+      ctx.fillStyle = dark ? '#99d6e0' : '#298392';
+      ctx.fillRect(tx - 2, oy + 2, 4, 6);
+      ctx.fillStyle = dark ? '#87e2bf' : '#247b5b';
+      ctx.fillRect(ox - 8, ty - 2, 6, 4);
       drawBrassPin(ctx, ox, oy, 4.0, 'brass');
 
-      // Clamped non-overlapping labels
-      const pFs = compact ? 8.2 : 9.6;
-      drawPill(ctx, clamp((ox + tx) * 0.5, ix + 44, ix + iw - 44), clamp(oy + 21, iy + 12, iy + ih - 10), `F_x = ${fmt(fx, 1)} N`, '#0ea5e9', dark, { fontSize: pFs, height: 18, padX: 6, mono: true });
-      drawPill(ctx, clamp(tx + (compact ? 38 : 48), ox + 52, ix + iw - 44), clamp((oy + ty) * 0.5, iy + 14, oy - 12), `F_y = ${fmt(fy, 1)} N`, '#22c55e', dark, { fontSize: pFs, height: 18, padX: 6, mono: true });
-      drawPill(ctx, clamp((ox + tx) * 0.5 - 26, ix + 44, ix + iw - 44), clamp((oy + ty) * 0.5 - 15, iy + 12, oy - 20), `F = ${fmt(mag, 0)} N`, '#ef4444', dark, { fontSize: pFs, height: 19, padX: 7, mono: true });
-      ctx.restore();
+      const fxW = lab.toWorld((ox + tx) * 0.5, oy + 18);
+      lab.queueLabel(`F_x = ${fmt(fx, 1)} N`, fxW.x, fxW.y, { color: toneColor('#0ea5e9', dark), size: 10.5, bold: true });
+      const fyW = lab.toWorld(tx + 14, (oy + ty) * 0.5);
+      lab.queueLabel(`F_y = ${fmt(fy, 1)} N`, fyW.x + 0.7, fyW.y, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
+      const fW = lab.toWorld((ox + tx) * 0.5 - 18, (oy + ty) * 0.5 - 14);
+      lab.queueLabel(`F = ${fmt(mag, 0)} N`, fW.x, fW.y, { color: toneColor('#ef4444', dark), size: 10.5, bold: true });
 
-      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(14,165,233,0.28)';
-      ctx.lineWidth = 1.1;
-      rrect(ctx, ix, iy, iw, ih, 8);
-      ctx.stroke();
+      // Interactive handle on vector tip for magnitude
+      const tipW = lab.toWorld(tx, ty);
+      lab.registerHandle('mag', tipW.x, tipW.y, (wx, wy) => {
+        const sc = lab.toScreen(wx, wy);
+        const dPx = Math.hypot(sc.x - ox, oy - sc.y);
+        const frac = clamp(dPx / maxPx, 0, 1);
+        st.mag = clamp(Math.round((frac * 50) / 5) * 5, 5, 50);
+      }, { color: '#ef4444', radius: 9, hint: `Vektör büyüklüğü F = ${fmt(mag, 0)} N` });
 
-      // Right cheat card with drawn mini labeled special triangle geometry figure
-      const rx = lx + leftW + pad;
-      drawCard(ctx, rx, topY, rightW, hBox, dark, {
-        radius: 12,
-        title: `ÖZEL ÜÇGEN KARTI · ${a.tri.toUpperCase()}`,
-        accent: '#0284c7'
-      });
-
-      const triBoxY = topY + 29;
-      const triBoxH = clamp(hBox * 0.33, 66, 118);
-      rrect(ctx, rx + 10, triBoxY, rightW - 20, triBoxH, 8);
-      ctx.fillStyle = dark ? 'rgba(7, 15, 29, 0.65)' : 'rgba(241, 245, 249, 0.85)';
-      ctx.fill();
-      ctx.strokeStyle = dark ? 'rgba(245,158,11,0.34)' : 'rgba(217,119,6,0.36)';
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-
-      // Oriented miniature right triangle scaled to a.cos & a.sin
-      const maxTw = rightW - 96;
-      const maxTh = triBoxH - 30;
+      // ---------- RIGHT: Oriented Special Right Triangle & Ratios on Open Stage ----------
+      const pTriBase = lab.toScreen(2.5, 0.25);
+      const maxTw = lab.scale * 3.4;
+      const maxTh = lab.scale * 2.5;
       const mScale = Math.min(maxTw / a.cos, maxTh / a.sin);
       const tw = a.cos * mScale;
       const th = a.sin * mScale;
-      const t0x = rx + (rightW - tw) * 0.5 - 4;
-      const t0y = triBoxY + triBoxH - 16;
+      const t0x = pTriBase.x;
+      const t0y = pTriBase.y;
       const t1x = t0x + tw;
       const t1y = t0y;
       const t2x = t1x;
       const t2y = t0y - th;
 
       ctx.fillStyle = rgbaFromHex('#f59e0b', dark ? 0.14 : 0.12);
-      ctx.beginPath();
-      ctx.moveTo(t0x, t0y); ctx.lineTo(t1x, t1y); ctx.lineTo(t2x, t2y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(t0x, t0y); ctx.lineTo(t1x, t1y); ctx.lineTo(t2x, t2y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(t0x, t0y); ctx.lineTo(t1x, t1y); ctx.stroke();
-      ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(t1x, t1y); ctx.lineTo(t2x, t2y); ctx.stroke();
-      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(t0x, t0y); ctx.lineTo(t2x, t2y); ctx.stroke();
-      ctx.strokeStyle = dark ? '#e2e8f0' : '#0f172a'; ctx.lineWidth = 1.1;
-      ctx.strokeRect(t1x - 7, t1y - 7, 7, 7);
+      ctx.strokeStyle = dark ? '#e2e8f0' : '#0f172a'; ctx.lineWidth = 1.2;
+      ctx.strokeRect(t1x - 8, t1y - 8, 8, 8);
 
-      // Angle markers inside mini triangle
-      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(t0x, t0y, 15, -trueRad, 0); ctx.stroke();
-      richText(ctx, `${a.deg}°`, t0x + 21, t0y - 6, `700 8px ${FONT_MONO}`, toneColor('#f59e0b', dark));
-      richText(ctx, `${90 - a.deg}°`, t2x - 10, t2y + 13, `600 7.4px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569');
-      // Symbolic side ratios (3k-4k-5k, k-k√3-2k, k-k-k√2)
-      richText(ctx, a.adjLbl, (t0x + t1x) * 0.5, t0y + 9, `700 8.6px ${FONT_MONO}`, toneColor('#0ea5e9', dark));
-      richText(ctx, a.oppLbl, t1x + 7, (t1y + t2y) * 0.5, `700 8.6px ${FONT_MONO}`, toneColor('#22c55e', dark), 'left');
-      richText(ctx, a.hypLbl, (t0x + t2x) * 0.5 - 12, (t0y + t2y) * 0.5 - 6, `700 8.8px ${FONT_MONO}`, toneColor('#ef4444', dark));
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(t0x, t0y, 17, -trueRad, 0); ctx.stroke();
+      richText(ctx, `${a.deg}°`, t0x + 24, t0y - 7, `700 8.5px ${FONT_MONO}`, toneColor('#f59e0b', dark));
+      richText(ctx, `${90 - a.deg}°`, t2x - 11, t2y + 15, `600 7.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569');
+      richText(ctx, a.adjLbl, (t0x + t1x) * 0.5, t0y + 12, `700 9.5px ${FONT_MONO}`, toneColor('#0ea5e9', dark));
+      richText(ctx, a.oppLbl, t1x + 9, (t1y + t2y) * 0.5, `700 9.5px ${FONT_MONO}`, toneColor('#22c55e', dark), 'left');
+      richText(ctx, a.hypLbl, (t0x + t2x) * 0.5 - 14, (t0y + t2y) * 0.5 - 8, `700 9.8px ${FONT_MONO}`, toneColor('#ef4444', dark));
 
-      // cos & sin ratio cards
-      const boxes = [
-        { head: `cos ${a.deg}° = Komşu / Hipotenüs`, val: a.cosTxt, calc: `F_x = ${fmt(mag, 0)} × ${fmt(a.cos, 2)} = ${fmt(fx, 1)} N`, col: '#0ea5e9' },
-        { head: `sin ${a.deg}° = Karşı / Hipotenüs`, val: a.sinTxt, calc: `F_y = ${fmt(mag, 0)} × ${fmt(a.sin, 2)} = ${fmt(fy, 1)} N`, col: '#22c55e' }
-      ];
-      const footH = 26;
-      const boxStartY = triBoxY + triBoxH + 8;
-      const boxGap = compact ? 6 : 8;
-      const boxH = clamp((topY + hBox - footH - 12 - boxStartY - boxGap) / 2, 38, 66);
-      boxes.forEach((b, i) => {
-        const by = boxStartY + i * (boxH + boxGap);
-        ctx.fillStyle = rgbaFromHex(b.col, dark ? 0.16 : 0.11);
-        ctx.strokeStyle = b.col;
-        ctx.lineWidth = 1.4;
-        rrect(ctx, rx + 10, by, rightW - 20, boxH, 8);
-        ctx.fill();
-        ctx.stroke();
-        richText(ctx, b.head, rx + 17, by + boxH * 0.25, `700 ${compact ? 7.8 : 9.2}px ${FONT_UI}`, toneColor(b.col, dark), 'left', 'middle', rightW - 32);
-        richText(ctx, b.val, rx + 17, by + boxH * 0.53, `600 ${compact ? 7.8 : 9.1}px ${FONT_MONO}`, dark ? '#cbd5e1' : '#334155', 'left', 'middle', rightW - 32);
-        richText(ctx, b.calc, rx + 17, by + boxH * 0.81, `700 ${compact ? 8.2 : 9.8}px ${FONT_MONO}`, dark ? '#f8fafc' : '#0f172a', 'left', 'middle', rightW - 32);
-      });
+      lab.queueLabel(`${a.tri}`, 4.3, 3.0, { color: toneColor('#f59e0b', dark), size: 11.5, bold: true });
+      lab.queueLabel(`F_x = ${fmt(mag, 0)}·cos${a.deg}° = ${fmt(fx, 1)} N`, 4.3, -0.85, { color: toneColor('#0ea5e9', dark), size: 10.5, bold: true });
+      lab.queueLabel(`F_y = ${fmt(mag, 0)}·sin${a.deg}° = ${fmt(fy, 1)} N`, 4.3, -1.55, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
 
-      drawPill(
-        ctx,
-        rx + rightW * 0.5,
-        topY + hBox - 19,
-        `Sağlama: √(${fmt(fx, 1)}² + ${fmt(fy, 1)}²) = ${fmt(Math.hypot(fx, fy), 1)} N`,
-        '#f59e0b',
-        dark,
-        { fontSize: compact ? 7.8 : 8.9, height: 20, mono: true }
-      );
-
-      drawCornerRivets(ctx, f);
-      ctx.restore();
+      drawStagePill(lab, 'top', `Dik Üçgen İzdüşümü · α = ${a.deg}° (${a.tri})`, '#0ea5e9', dark, { fontSize: 9.8, height: 21 });
+      drawStagePill(lab, 'bottom', `Sağlama: √(${fmt(fx, 1)}² + ${fmt(fy, 1)}²) = ${fmt(Math.hypot(fx, fy), 1)} N`, '#f59e0b', dark, { fontSize: 9.4, height: 20, mono: true });
     }
   },
 
@@ -482,7 +414,7 @@ export const GRADE11_SUPPORT_SIMS = [
     ],
     controls: [
       { id: 'mass', label: 'Cisim kütlesi (m)', min: 1, max: 10, step: 1, default: 4, unit: 'kg' },
-      { id: 'fPull', label: 'Yatay çekme (F)', min: 0, max: 80, step: 2, default: 32, unit: 'N' },
+      { id: 'fPull', label: 'Yatay çekme (F)', min: 0, max: 80, step: 1, default: 32, unit: 'N' },
       { id: 'mu', label: 'Sürtünme katsayısı (μ)', min: 0, max: 0.6, step: 0.05, default: 0.3, unit: '' }
     ],
     presets: [
@@ -508,15 +440,7 @@ export const GRADE11_SUPPORT_SIMS = [
       st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
     },
     measure(st) {
-      const m = clamp(st.mass ?? 4, 1, 10);
-      const fp = clamp(st.fPull ?? 32, 0, 80);
-      const mu = clamp(st.mu ?? 0.3, 0, 0.6);
-      const nForce = m * 10;
-      const fMax = mu * nForce;
-      const moving = fp > fMax + 1e-6;
-      const fs = moving ? fMax : fp;
-      const fNet = moving ? fp - fMax : 0;
-      const acc = fNet / m;
+      const { m, fp, nForce, fMax, moving, fs, fNet, acc } = solveHorizontalPull(st);
       const curveFn = (fVal) => (fVal <= fMax ? 0 : (fVal - fMax) / m);
       const b = sampleBounds(curveFn, 0, 80, [0, acc]);
       return {
@@ -546,73 +470,51 @@ export const GRADE11_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
-      const m = clamp(st.mass ?? 4, 1, 10);
-      const fp = clamp(st.fPull ?? 32, 0, 80);
-      const mu = clamp(st.mu ?? 0.3, 0, 0.6);
-      const nForce = m * 10;
-      const fMax = mu * nForce;
-      const moving = fp > fMax + 1e-6;
-      const fs = moving ? fMax : fp;
-      const fNet = moving ? fp - fMax : 0;
-      const acc = fNet / m;
+      const { m, fp, mu, nForce, fMax, moving, fs, fNet, acc } = solveHorizontalPull(st);
       const isIce = mu < 0.005;
       const isRough = mu >= 0.395;
+      const compact = lab.height < 300 || lab.width < 540;
 
-      const f = beginLabFrame(lab, { accent: moving ? '#0ea5e9' : '#f59e0b' });
-      drawAtmosphere(
-        ctx, f.x, f.y, f.w, f.h,
-        dark ? '#081222' : '#f0f9ff',
-        dark ? '#0f1d33' : '#f8fafc',
-        dark ? '#070f1d' : '#e0f2fe'
-      );
-
-      const compact = f.h < 300 || f.w < 540;
-      const pad = clamp(f.w * 0.018, 8, 14);
-      const topH = (f.h - pad * 3) * 0.66;
-      const botH = f.h - pad * 3 - topH;
-      const x0 = f.x + pad;
-      const w0 = f.w - pad * 2;
-
-      drawCard(ctx, x0, f.y + pad, w0, topH, dark, {
-        radius: 12,
-        title: 'SERBEST CİSİM DİYAGRAMI · DİNAMOMETRELİ TEK CİSİM',
-        accent: '#0ea5e9'
-      });
-
-      // Top-right status + g = 10 m/s² badges
-      const badgeY = f.y + pad + (compact ? 14 : 15);
-      drawPill(ctx, x0 + w0 - 12, badgeY, 'g = 10 m/s²', '#94a3b8', dark, { fontSize: compact ? 7.6 : 8.5, height: 17, padX: 6, mono: true, align: 'right' });
-      drawPill(
-        ctx,
-        x0 + w0 - (compact ? 78 : 90),
-        badgeY,
-        isIce ? 'SÜRTÜNMESİZ BUZ' : (moving ? 'KİNETİK · İVMELİ' : 'STATİK · DURGUN'),
-        moving ? '#0ea5e9' : '#f59e0b',
-        dark,
-        { fontSize: compact ? 7.6 : 8.5, height: 17, padX: 7, dot: true, align: 'right' }
-      );
-
-      const floorX = x0 + 14;
-      const floorW = w0 - 28;
+      const pFloorL = lab.toScreen(-7.0, -0.85);
+      const pFloorR = lab.toScreen(7.0, -0.85);
+      const floorX = pFloorL.x;
+      const floorW = pFloorR.x - pFloorL.x;
       const floorH = compact ? 15 : 19;
-      const groundY = f.y + pad + topH * 0.67;
+      const groundY = pFloorL.y;
 
-      // Material-reactive horizontal track surface
+      // Cross-section of a belt material tester with idler rollers below the contact plane.
+      ctx.fillStyle = '#345454';
+      ctx.beginPath();
+      ctx.roundRect(floorX - 3, groundY + floorH - 2, floorW + 6, 20, 4);
+      ctx.fill();
+      for (const fraction of [0.08, 0.29, 0.50, 0.71, 0.92]) {
+        const x = floorX + fraction * floorW;
+        const y = groundY + floorH + 7;
+        const angle = moving ? (st.t || 0) * (4 + acc * 0.3) : 0;
+        ctx.fillStyle = '#97b2a9';
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3a5551';
+        ctx.beginPath();
+        ctx.moveTo(x - 3.7 * Math.cos(angle), y - 3.7 * Math.sin(angle));
+        ctx.lineTo(x + 3.7 * Math.cos(angle), y + 3.7 * Math.sin(angle));
+        ctx.stroke();
+      }
+
       ctx.save();
       rrect(ctx, floorX, groundY, floorW, floorH, 4);
       const fg = ctx.createLinearGradient(0, groundY, 0, groundY + floorH);
       if (isIce) {
-        fg.addColorStop(0, '#bae6fd');
-        fg.addColorStop(0.5, '#7dd3fc');
-        fg.addColorStop(1, '#0284c7');
+        fg.addColorStop(0, '#bae6fd'); fg.addColorStop(0.5, '#7dd3fc'); fg.addColorStop(1, '#0284c7');
       } else if (isRough) {
-        fg.addColorStop(0, dark ? '#57534e' : '#a8a29e');
-        fg.addColorStop(1, dark ? '#292524' : '#78716c');
+        fg.addColorStop(0, dark ? '#57534e' : '#a8a29e'); fg.addColorStop(1, dark ? '#292524' : '#78716c');
       } else {
-        fg.addColorStop(0, dark ? '#475569' : '#cbd5e1');
-        fg.addColorStop(1, dark ? '#1e293b' : '#94a3b8');
+        fg.addColorStop(0, dark ? '#475569' : '#cbd5e1'); fg.addColorStop(1, dark ? '#1e293b' : '#94a3b8');
       }
       ctx.fillStyle = fg;
       ctx.fill();
@@ -623,21 +525,15 @@ export const GRADE11_SUPPORT_SIMS = [
         ctx.fillStyle = 'rgba(255,255,255,0.45)';
         for (let sx = floorX - scroll; sx < floorX + floorW + 40; sx += 44) {
           ctx.beginPath();
-          ctx.moveTo(sx, groundY);
-          ctx.lineTo(sx + 16, groundY);
-          ctx.lineTo(sx + 6, groundY + floorH);
-          ctx.lineTo(sx - 10, groundY + floorH);
-          ctx.closePath();
-          ctx.fill();
+          ctx.moveTo(sx, groundY); ctx.lineTo(sx + 16, groundY);
+          ctx.lineTo(sx + 6, groundY + floorH); ctx.lineTo(sx - 10, groundY + floorH);
+          ctx.closePath(); ctx.fill();
         }
       } else {
         ctx.strokeStyle = dark ? 'rgba(148,163,184,0.34)' : 'rgba(51,65,85,0.35)';
         ctx.lineWidth = 1.3;
         for (let gx = floorX + 34 - scroll; gx < floorX + floorW + 20; gx += 34) {
-          ctx.beginPath();
-          ctx.moveTo(gx, groundY);
-          ctx.lineTo(gx - 8, groundY + floorH);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(gx, groundY); ctx.lineTo(gx - 8, groundY + floorH); ctx.stroke();
         }
         if (isRough) {
           ctx.fillStyle = dark ? 'rgba(231,229,228,0.42)' : 'rgba(41,37,36,0.46)';
@@ -648,19 +544,21 @@ export const GRADE11_SUPPORT_SIMS = [
         }
       }
       ctx.restore();
+
       richText(
         ctx,
         isIce ? 'Buz yüzey (μ = 0)' : isRough ? `Pürüzlü zemin (μ = ${fmt(mu, 2)})` : `Mat laboratuvar yüzeyi (μ = ${fmt(mu, 2)})`,
-        floorX + 6,
-        groundY + floorH + 9,
-        `600 7.9px ${FONT_UI}`,
+        floorX + 8,
+        groundY + floorH + 29,
+        `600 8.2px ${FONT_UI}`,
         dark ? '#94a3b8' : '#475569',
         'left'
       );
 
-      // Beveled wooden crate shifted slightly left to give dynamometer + pull arrow room
-      const cx = x0 + w0 * 0.42;
-      const side = clamp((compact ? 48 : 58) + m * (compact ? 2.6 : 3.6), 50, 92);
+      // Wooden crate at x = -1.2 world
+      const pCrate = lab.toScreen(-1.2, -0.85);
+      const cx = pCrate.x;
+      const side = clamp((compact ? 48 : 60) + m * (compact ? 2.6 : 3.6), 52, 96);
       const bh = side * 0.78;
       const bx = cx - side * 0.5;
       const by = groundY - bh;
@@ -668,86 +566,72 @@ export const GRADE11_SUPPORT_SIMS = [
 
       drawContactShadow(ctx, cx, groundY + 1.5, side * 0.52, 3.8, 0.32);
       drawWoodBox(ctx, bx, by, side, bh, { tone: 'spruce', radius: 6, grains: 7, cleats: true, shadow: 0 });
-      // Recessed dark mass placard on crate face
       const plW = Math.min(side - 14, 52);
       rrect(ctx, cx - plW * 0.5, midY - 10, plW, 20, 4);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
       ctx.fill();
       richText(ctx, `${fmt(m, 0)} kg`, cx, midY + 0.5, `800 ${compact ? 9.5 : 11.5}px ${FONT_MONO}`, '#fef3c7');
 
-      // Attached calibrated brass spring dynamometer hooked to right wall of crate
+      // Calibrated brass spring dynamometer hooked to right wall of crate
       const pullFrac = clamp(fp / 80, 0, 1);
       const hookX = bx + side;
       const dynX = hookX + 12;
-      const dynW = clamp(w0 * 0.175, 80, 128);
+      const dynW = clamp(floorW * 0.175, 80, 128);
       const dynH = compact ? 18 : 22;
       const rodExt = pullFrac * (compact ? 14 : 22);
       const ringX = dynX + dynW + rodExt + 6;
 
-      // Brass eye-hook connecting crate to dynamometer casing
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(hookX, midY);
-      ctx.lineTo(dynX, midY);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(hookX, midY); ctx.lineTo(dynX, midY); ctx.stroke();
       drawBrassPin(ctx, hookX + 1, midY, 3.2, 'brass');
 
-      // Outer cylindrical brass housing
       drawMetalRect(ctx, dynX, midY - dynH * 0.5, dynW, dynH, { tone: 'brass', radius: 5, rivets: false });
-      // Dark slotted scale window
       const winX = dynX + 9;
       const winW = dynW - 18;
       const winH = dynH * 0.46;
       rrect(ctx, winX, midY - winH * 0.5, winW, winH, 2.5);
       ctx.fillStyle = '#09111f';
       ctx.fill();
-      // Fine N graduations
       ctx.strokeStyle = 'rgba(226,232,240,0.45)';
       ctx.lineWidth = 0.8;
       for (let tN = 0; tN <= 8; tN++) {
         const tx = winX + (tN / 8) * winW;
-        ctx.beginPath();
-        ctx.moveTo(tx, midY - winH * 0.5);
-        ctx.lineTo(tx, midY - winH * 0.5 + (tN % 2 === 0 ? 4 : 2.5));
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(tx, midY - winH * 0.5); ctx.lineTo(tx, midY - winH * 0.5 + (tN % 2 === 0 ? 4 : 2.5)); ctx.stroke();
       }
-      // Internal helical coil stretching visibly with fPull
+      const thresholdX = winX + 4 + clamp(fMax / 80, 0, 1) * (winW - 8);
+      ctx.fillStyle = '#f4c886';
+      ctx.beginPath();
+      ctx.moveTo(thresholdX, midY - winH * 0.5 + 3);
+      ctx.lineTo(thresholdX - 3, midY - winH * 0.5 - 1);
+      ctx.lineTo(thresholdX + 3, midY - winH * 0.5 - 1);
+      ctx.closePath();
+      ctx.fill();
       const ptrX = winX + 4 + pullFrac * (winW - 8);
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.moveTo(winX + 1, midY);
-      const nCoils = 7;
-      for (let i = 0; i < nCoils; i++) {
-        const sx = winX + 1 + ((ptrX - winX - 1) * (i + 0.5)) / nCoils;
+      for (let i = 0; i < 7; i++) {
+        const sx = winX + 1 + ((ptrX - winX - 1) * (i + 0.5)) / 7;
         ctx.lineTo(sx, midY + (i % 2 === 0 ? -winH * 0.30 : winH * 0.30));
       }
       ctx.lineTo(ptrX, midY);
       ctx.stroke();
-      // Sliding red indicator pointer
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(ptrX - 1.5, midY - winH * 0.55, 3, winH * 1.1);
 
-      // Sliding chrome draw-rod & pull ring extending right
       drawMetalRect(ctx, dynX + dynW, midY - 2, rodExt + 3, 4, { tone: 'steel', radius: 1.5, bevel: false });
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(ringX, midY, 5.2, 0, Math.PI * 2);
-      ctx.stroke();
-      richText(ctx, `Dinamometre: ${fmt(fp, 0)} N`, dynX + dynW * 0.5, midY + dynH * 0.5 + 9, `600 7.6px ${FONT_MONO}`, toneColor('#f59e0b', dark));
+      ctx.beginPath(); ctx.arc(ringX, midY, 5.2, 0, Math.PI * 2); ctx.stroke();
 
-      // Accurate FBD arrow anchors:
-      // N anchored at contact base pointing up (slight -4px x offset so shaft stays distinct from G)
-      // G anchored at crate center pointing down (+4px x offset)
-      // F anchored at pull ring pointing right
-      // f_s anchored at bottom-left contact surface pointing left
-      const vLenUp = clamp(bh + 18 + nForce * (compact ? 0.28 : 0.44), bh + 22, groundY - (f.y + pad + 38));
-      const vLenDn = clamp(bh * 0.5 + 16 + nForce * (compact ? 0.16 : 0.24), bh * 0.5 + 18, f.y + pad + topH - midY - 12);
-      const maxPullArrow = Math.max(18, x0 + w0 - ringX - 18);
+      // FBD Arrows
+      const vLenUp = clamp(bh + 18 + nForce * (compact ? 0.28 : 0.44), bh + 22, 145);
+      const vLenDn = clamp(bh * 0.5 + 16 + nForce * (compact ? 0.16 : 0.24), bh * 0.5 + 18, 86);
+      const maxPullArrow = Math.max(18, floorX + floorW - ringX - 18);
       const pLen = clamp(pullFrac * maxPullArrow, 0, maxPullArrow);
-      const maxFricArrow = Math.max(18, bx - x0 - 18);
+      const maxFricArrow = Math.max(18, bx - floorX - 18);
       const sLen = clamp((fs / 60) * maxFricArrow, 0, maxFricArrow);
 
       drawArrowPx(ctx, cx - 5, groundY, cx - 5, groundY - vLenUp, '#22c55e', 3.1, 7.6);
@@ -755,71 +639,37 @@ export const GRADE11_SUPPORT_SIMS = [
       drawBrassPin(ctx, cx - 5, groundY, 2.5, 'emerald');
       drawBrassPin(ctx, cx + 5, midY, 2.5, 'brass');
 
-      drawPill(ctx, cx + 42, Math.max(f.y + pad + 42, groundY - vLenUp + 12), `N = ${fmt(nForce, 0)} N`, '#22c55e', dark, { fontSize: compact ? 8.3 : 9.4, height: 18, padX: 6, mono: true });
-      drawPill(ctx, cx + 46, Math.min(f.y + pad + topH - 13, groundY + floorH + 9), `G = ${fmt(nForce, 0)} N`, '#f59e0b', dark, { fontSize: compact ? 8.3 : 9.4, height: 18, padX: 6, mono: true });
+      const nW = lab.toWorld(cx - 5, groundY - vLenUp - 6);
+      lab.queueLabel(`N = ${fmt(nForce, 0)} N`, nW.x, nW.y + 0.2, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
+      const gW = lab.toWorld(cx + 5, midY + vLenDn + 10);
+      lab.queueLabel(`G = ${fmt(nForce, 0)} N`, gW.x, gW.y - 0.15, { color: toneColor('#f59e0b', dark), size: 10.5, bold: true });
 
       if (pLen > 3) {
         drawArrowPx(ctx, ringX + 4, midY, ringX + 4 + pLen, midY, '#0ea5e9', 3.5, 8.2);
-        drawPill(
-          ctx,
-          clamp(ringX + 4 + pLen * 0.5, ringX + 34, x0 + w0 - 44),
-          midY - 19,
-          `F = ${fmt(fp, 0)} N`,
-          '#0ea5e9',
-          dark,
-          { fontSize: compact ? 8.3 : 9.5, height: 18, padX: 6, mono: true }
-        );
+        const pW = lab.toWorld(ringX + 4 + pLen * 0.5, midY - 16);
+        lab.queueLabel(`F = ${fmt(fp, 0)} N`, pW.x, pW.y + 0.2, { color: toneColor('#0ea5e9', dark), size: 10.5, bold: true });
       }
       if (sLen > 3) {
         drawArrowPx(ctx, bx, groundY - 2, bx - sLen, groundY - 2, '#ef4444', 3.3, 7.8);
-        drawPill(
-          ctx,
-          clamp(bx - sLen * 0.5, x0 + 46, bx - 34),
-          groundY - 22,
-          `f_s = ${fmt(fs, 1)} N`,
-          '#ef4444',
-          dark,
-          { fontSize: compact ? 8.3 : 9.5, height: 18, padX: 6, mono: true }
-        );
+        const fW = lab.toWorld(bx - sLen * 0.5, groundY - 18);
+        lab.queueLabel(`f_s = ${fmt(fs, 1)} N`, fW.x, fW.y + 0.25, { color: toneColor('#ef4444', dark), size: 10.5, bold: true });
       }
 
-      // Bottom 3-step guided solution strip
-      const sty = f.y + pad * 2 + topH;
-      const cw = (w0 - pad * 2) / 3;
-      const cols = [
-        { t: '1. ADIM: N = m·g', v: `${fmt(m, 0)} × 10 = ${fmt(nForce, 0)} N`, s: 'Düşey denge', c: '#22c55e' },
-        { t: '2. ADIM: f_max = μ·N', v: `${fmt(mu, 2)} × ${fmt(nForce, 0)} = ${fmt(fMax, 1)} N`, s: `Etkiyen f_s = ${fmt(fs, 1)} N`, c: '#ef4444' },
-        { t: '3. ADIM: a = F_net / m', v: `${fmt(fNet, 1)} / ${fmt(m, 0)} = ${fmt(acc, 2)} m/s²`, s: moving ? 'Sağa hızlanıyor →' : 'Durgun (a = 0)', c: '#0ea5e9' }
-      ];
-      cols.forEach((c, i) => {
-        const cxBox = x0 + i * (cw + pad);
-        drawCard(ctx, cxBox, sty, cw, botH, dark, { radius: 10, title: c.t, accent: c.c });
-        richText(
-          ctx,
-          c.v,
-          cxBox + cw * 0.5,
-          sty + botH * 0.56,
-          `700 ${clamp(cw * 0.056, 8.8, 12.6)}px ${FONT_MONO}`,
-          dark ? '#f8fafc' : '#0f172a',
-          'center',
-          'middle',
-          cw - 14
-        );
-        richText(
-          ctx,
-          c.s,
-          cxBox + cw * 0.5,
-          sty + botH * 0.81,
-          `600 ${compact ? 8.2 : 9.6}px ${FONT_UI}`,
-          toneColor(c.c, dark),
-          'center',
-          'middle',
-          cw - 14
-        );
-      });
+      // Interactive handle on dynamometer pull ring
+      const ringW = lab.toWorld(ringX, midY);
+      lab.registerHandle('fPull', ringW.x, ringW.y, (wx) => {
+        const sx = lab.toScreen(wx, 0).x;
+        const frac = clamp((sx - (dynX + dynW + 6)) / (compact ? 14 : 22), 0, 1);
+        st.fPull = clamp(Math.round((frac * 80) / 2) * 2, 0, 80);
+      }, { color: '#0ea5e9', radius: 9, hint: `Çekme kuvveti F = ${fmt(fp, 0)} N` });
 
-      drawCornerRivets(ctx, f);
-      ctx.restore();
+      // Bottom 3-step guided solution labels on open stage
+      lab.queueLabel(`1) N = m·g = ${fmt(nForce, 0)} N`, -4.6, -2.55, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
+      lab.queueLabel(`2) f_max = ${fmt(fMax, 1)} N · f_s = ${fmt(fs, 1)} N`, 0.0, -2.55, { color: toneColor('#ef4444', dark), size: 10.5, bold: true });
+      lab.queueLabel(`3) a = ${fmt(fNet, 1)}/${fmt(m, 0)} = ${fmt(acc, 2)} m/s²`, 4.6, -2.55, { color: toneColor('#0ea5e9', dark), size: 10.5, bold: true });
+
+      drawStagePill(lab, 'top', `${isIce ? 'SÜRTÜNMESİZ BUZ' : (moving ? 'KİNETİK · İVMELİ' : 'STATİK · DURGUN')}  (g = 10 m/s²)`, moving ? '#0ea5e9' : '#f59e0b', dark, { fontSize: 9.8, height: 21, dot: true });
+      drawStagePill(lab, 'bottom', moving ? `F_net = ${fmt(fp, 0)} − ${fmt(fMax, 1)} = ${fmt(fNet, 1)} N → a = ${fmt(acc, 2)} m/s²` : `F ≤ f_max (${fmt(fMax, 1)} N) → Cisim durgun (a = 0)`, moving ? '#22c55e' : '#f59e0b', dark, { fontSize: 9.4, height: 20, mono: true });
     }
   },
 
@@ -840,7 +690,7 @@ export const GRADE11_SUPPORT_SIMS = [
     title: 'Hazır Modelde Küresel Ayna ve Mercek Görüntüsü',
     formula: '1/f = 1/d_c + 1/d_g  ,  m = −d_g / d_c',
     skill: 'FBAB5 • Hazır Özel Işın Modelinden Görüntü Özelliklerini Okuma',
-    outcome: 'Çukur ayna ve ince kenarlı mercekte dört temel konum (3f, 2f, 1,5f, 0,6f) için hazır özel ışınları izleyerek görüntünün tür, yön ve boyunu belirler.',
+    outcome: 'Çukur ayna ve yakınsak (ince kenarlı) mercekte dört temel konum (3f, 2f, 1,5f, 0,6f) için hazır özel ışınları izleyerek görüntünün tür, yön ve boyunu belirler.',
     context: 'İnce kenarlı mercek ve çukur ayna aynı görüntü kurallarına uyar: tek fark aynanın ışığı yansıtması, merceğin ise diğer tarafa kırmasıdır.',
     guide: [
       '1. Özel Işın (Sarı): Asal eksene paralel gelir; odak noktası F’den geçecek şekilde yansır / kırılır.',
@@ -941,6 +791,8 @@ export const GRADE11_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const optic = st.optic === 'lens' ? 'lens' : 'concave';
@@ -950,33 +802,21 @@ export const GRADE11_SUPPORT_SIMS = [
       const dgMult = k / (k - 1);
       const m = -dgMult / k;
       const isVirtual = dgMult < 0;
+      const compact = lab.height < 300 || lab.width < 540;
 
-      const f = beginLabFrame(lab, { accent: '#0ea5e9' });
-      drawAtmosphere(
-        ctx, f.x, f.y, f.w, f.h,
-        dark ? '#070f1d' : '#f8fafc',
-        dark ? '#0d1a2e' : '#f0f9ff',
-        dark ? '#060c18' : '#e2f1fd'
-      );
-
-      // Optical breadboard metric dot grid (26 px pitch)
-      ctx.fillStyle = dark ? 'rgba(148,163,184,0.12)' : 'rgba(14,116,144,0.12)';
-      for (let gx = f.x + 18; gx < f.x + f.w - 14; gx += 26) {
-        for (let gy = f.y + 38; gy < f.y + f.h - 46; gy += 26) {
-          ctx.fillRect(gx, gy, 1.5, 1.5);
-        }
-      }
-
-      const compact = f.h < 300 || f.w < 540;
-      const railY = f.y + f.h - (compact ? 48 : 58);
-      const topLim = f.y + (compact ? 36 : 42);
-      const ox = f.x + f.w * 0.50;
-      const oy = topLim + (railY - topLim) * 0.50;
-      const fPx = clamp((f.w - (compact ? 96 : 140)) / 6.2, 46, 126);
-      const availHalfY = Math.min(oy - topLim, railY - oy - 6);
+      const pRailL = lab.toScreen(-7.0, -2.55);
+      const pRailR = lab.toScreen(7.0, -2.55);
+      const pAxis = lab.toScreen(0, 0.15);
+      const pTop = lab.toScreen(0, 3.3);
+      const railY = pRailL.y;
+      const topLim = pTop.y;
+      const ox = pAxis.x;
+      const oy = pAxis.y;
+      const fPx = (pRailR.x - pRailL.x - 16) * focal / 150;
+      const availHalfY = Math.min(oy - topLim, railY - oy - 8);
       const elH = clamp(availHalfY * 0.90, 48, 138);
 
-      // EXACT UNCLAMPED optical height so rays are strictly straight & intersect precisely at imgY!
+      // EXACT UNCLAMPED optical height
       const objH = clamp(
         Math.min(elH * 0.50, (availHalfY - 22) / Math.max(1, Math.abs(m))),
         11,
@@ -985,82 +825,73 @@ export const GRADE11_SUPPORT_SIMS = [
       const objX = ox - k * fPx;
       const imgX = optic === 'concave' ? ox - dgMult * fPx : ox + dgMult * fPx;
       const objTipY = oy - objH;
-      const imgY = oy - objH * m; // Never clamped!
+      const imgY = oy - objH * m;
 
-      // Optical bench horizontal rail
-      drawOpticalRail(ctx, f.x + 18, f.x + f.w - 18, railY, compact ? 11 : 14, dark, 32);
+      drawOpticalRail(ctx, pRailL.x, pRailR.x, railY, compact ? 11 : 14, dark, 32);
+      const railH = compact ? 11 : 14;
+      drawMetalRect(ctx, pRailL.x - 5, railY - 4, 8, railH + 8, { tone: 'dark', radius: 2 });
+      drawMetalRect(ctx, pRailR.x - 3, railY - 4, 8, railH + 8, { tone: 'dark', radius: 2 });
+      for (const footX of [pRailL.x + 18, pRailR.x - 18]) {
+        drawMetalRect(ctx, footX - 6, railY + railH, 12, 9, { tone: 'steel', dir: 'h', radius: 1 });
+        drawMetalRect(ctx, footX - 13, railY + railH + 8, 26, 4, { tone: 'dark', radius: 2 });
+        drawBrassPin(ctx, footX, railY + railH + 4, 2.3);
+      }
 
-      // Vertical F / 2F / 3F hairline reference markers
+      const region = [ox - (k + 0.12) * fPx, ox - (k - 0.12) * fPx];
+      ctx.fillStyle = '#62b298';
+      ctx.fillRect(region[0], railY - 5, region[1] - region[0], 5);
+      ctx.fillStyle = '#a997d8';
+      ctx.fillRect(imgX - 7, railY - 5, 14, 5);
+
       for (const mult of [-3, -2, -1, 1, 2, 3]) {
         const mx = ox + mult * fPx;
-        if (mx < f.x + 22 || mx > f.x + f.w - 22) continue;
+        if (mx < pRailL.x + 8 || mx > pRailR.x - 8) continue;
         ctx.save();
         ctx.setLineDash([2.5, 4]);
         ctx.strokeStyle = Math.abs(mult) === 1
           ? rgbaFromHex('#f59e0b', dark ? 0.30 : 0.36)
           : (dark ? 'rgba(148,163,184,0.14)' : 'rgba(100,116,139,0.18)');
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(mx, topLim + 4);
-        ctx.lineTo(mx, railY);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mx, topLim + 4); ctx.lineTo(mx, railY); ctx.stroke();
         ctx.restore();
       }
 
-      // Principal optical axis
       ctx.strokeStyle = dark ? 'rgba(226,232,240,0.52)' : 'rgba(30,41,59,0.54)';
       ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(f.x + 18, oy);
-      ctx.lineTo(f.x + f.w - 18, oy);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pRailL.x, oy); ctx.lineTo(pRailR.x, oy); ctx.stroke();
 
-      // Focal & center dots + labels
       for (const mult of [-3, -2, -1, 1, 2, 3]) {
         const mx = ox + mult * fPx;
-        if (mx < f.x + 22 || mx > f.x + f.w - 22) continue;
+        if (mx < pRailL.x + 8 || mx > pRailR.x - 8) continue;
         const isF = Math.abs(mult) === 1;
         ctx.fillStyle = isF ? '#f59e0b' : '#94a3b8';
-        ctx.beginPath();
-        ctx.arc(mx, oy, isF ? 3.8 : 2.7, 0, Math.PI * 2);
-        ctx.fill();
-        const lbl = isF ? 'F' : `${Math.abs(mult)}F`;
-        richText(ctx, lbl, mx, oy + 12, `700 ${compact ? 7.8 : 9}px ${FONT_MONO}`, isF ? toneColor('#f59e0b', dark) : (dark ? '#94a3b8' : '#475569'));
+        ctx.beginPath(); ctx.arc(mx, oy, isF ? 3.8 : 2.7, 0, Math.PI * 2); ctx.fill();
+        richText(ctx, isF ? 'F' : `${Math.abs(mult)}F`, mx, oy + 12, `700 ${compact ? 7.8 : 9}px ${FONT_MONO}`, isF ? toneColor('#f59e0b', dark) : (dark ? '#94a3b8' : '#475569'));
       }
 
-      // Element mounting pedestal down to optical rail
       drawMetalRect(ctx, ox - 4, oy + elH - 2, 8, Math.max(4, railY - (oy + elH - 2)), { tone: 'steel', dir: 'h', radius: 1 });
       drawMetalRect(ctx, ox - 14, railY - 4, 28, 5, { tone: 'dark', radius: 2 });
+      drawBrassPin(ctx, ox + 9, railY - 1.5, 2.6);
+      drawMetalRect(ctx, ox - 9, oy - elH - 5, 18, 6, { tone: 'dark', radius: 2 });
+      drawMetalRect(ctx, ox - 9, oy + elH - 1, 18, 6, { tone: 'dark', radius: 2 });
 
-      // Paraxial optical reference plane hairline (where thin-lens/paraxial rays refract/reflect)
       ctx.save();
       ctx.setLineDash([4, 4]);
       ctx.strokeStyle = rgbaFromHex('#38bdf8', dark ? 0.35 : 0.42);
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(ox, oy - elH);
-      ctx.lineTo(ox, oy + elH);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox, oy - elH); ctx.lineTo(ox, oy + elH); ctx.stroke();
       ctx.restore();
 
-      // Silvered hatched concave mirror OR shaded bi-convex glass lens
       if (optic === 'concave') {
         const curveDepth = 9;
-        // Diagonal silver backing hatching
         ctx.strokeStyle = dark ? 'rgba(148,163,184,0.58)' : 'rgba(71,85,105,0.62)';
         ctx.lineWidth = 1.1;
-        const nHatch = 14;
-        for (let i = 0; i <= nHatch; i++) {
-          const u = i / nHatch;
-          const hy = oy - elH + u * (2 * elH);
+        for (let i = 0; i <= 14; i++) {
+          const hy = oy - elH + (i / 14) * (2 * elH);
           const norm = (hy - oy) / elH;
           const hx = ox + (1 - norm * norm) * curveDepth - curveDepth * 0.45;
-          ctx.beginPath();
-          ctx.moveTo(hx + 2, hy);
-          ctx.lineTo(hx + 9, hy - 5);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(hx + 2, hy); ctx.lineTo(hx + 9, hy - 5); ctx.stroke();
         }
-        // Metallic backing spine
         ctx.strokeStyle = dark ? '#64748b' : '#334155';
         ctx.lineWidth = 5.5;
         ctx.lineCap = 'round';
@@ -1068,7 +899,6 @@ export const GRADE11_SUPPORT_SIMS = [
         ctx.moveTo(ox - curveDepth * 0.45 + 2, oy - elH);
         ctx.quadraticCurveTo(ox + curveDepth * 1.55 + 2, oy, ox - curveDepth * 0.45 + 2, oy + elH);
         ctx.stroke();
-        // Specular reflective cyan glass edge
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 3.2;
         ctx.beginPath();
@@ -1091,28 +921,14 @@ export const GRADE11_SUPPORT_SIMS = [
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        // Diagonal lens glass specular highlight streak
-        ctx.save();
-        ctx.clip();
-        ctx.fillStyle = 'rgba(255,255,255,0.26)';
-        ctx.beginPath();
-        ctx.moveTo(ox - halfThick * 0.45, oy - elH * 0.72);
-        ctx.lineTo(ox - halfThick * 0.08, oy - elH * 0.72);
-        ctx.lineTo(ox - halfThick * 0.40, oy + elH * 0.32);
-        ctx.lineTo(ox - halfThick * 0.72, oy + elH * 0.32);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
       }
 
-      // Clipped ray chamber so outgoing diverging virtual rays stay cleanly framed
       ctx.save();
       ctx.beginPath();
-      ctx.rect(f.x + 14, topLim, f.w - 28, railY - topLim);
+      ctx.rect(pRailL.x - 10, topLim, pRailR.x - pRailL.x + 20, railY - topLim);
       ctx.clip();
 
       const focusX = optic === 'concave' ? ox - fPx : ox + fPx;
-      // Ray 1 (amber): parallel from object tip to paraxial plane ox, then through focusX
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 2.15;
       ctx.beginPath();
@@ -1126,14 +942,11 @@ export const GRADE11_SUPPORT_SIMS = [
       } else {
         const dx1 = focusX - ox;
         const dy1 = oy - objTipY;
-        const end1X = ox + dx1 * 2.8;
-        const end1Y = objTipY + dy1 * 2.8;
-        ctx.lineTo(end1X, end1Y);
+        ctx.lineTo(ox + dx1 * 2.8, objTipY + dy1 * 2.8);
         ctx.stroke();
         drawMidArrow(ctx, ox, objTipY, focusX, oy, '#f59e0b', 0.58, 5.8);
       }
 
-      // Ray 2 (cyan): object tip through vertex/optical center (ox, oy)
       ctx.strokeStyle = '#0ea5e9';
       ctx.lineWidth = 2.0;
       ctx.beginPath();
@@ -1146,14 +959,11 @@ export const GRADE11_SUPPORT_SIMS = [
         drawMidArrow(ctx, ox, oy, imgX, imgY, '#0ea5e9', 0.56, 5.6);
       } else {
         const dir = optic === 'concave' ? -1 : 1;
-        const end2X = ox + dir * 2.8 * fPx;
-        const end2Y = oy + (objH / k) * 2.8;
-        ctx.lineTo(end2X, end2Y);
+        ctx.lineTo(ox + dir * 2.8 * fPx, oy + (objH / k) * 2.8);
         ctx.stroke();
         drawMidArrow(ctx, objX, objTipY, ox, oy, '#0ea5e9', 0.50, 5.6);
         drawMidArrow(ctx, ox, oy, ox + dir * fPx, oy + objH / k, '#0ea5e9', 0.62, 5.6);
 
-        // Straight collinear dashed back-extensions converging identically at (imgX, imgY)
         ctx.save();
         ctx.setLineDash([5, 4]);
         ctx.strokeStyle = rgbaFromHex('#f59e0b', 0.78);
@@ -1165,63 +975,37 @@ export const GRADE11_SUPPORT_SIMS = [
       }
       ctx.restore();
 
-      // Exact intersection focus ring at image tip
       ctx.fillStyle = rgbaFromHex('#a855f7', 0.30);
       ctx.beginPath(); ctx.arc(imgX, imgY, 6.5, 0, Math.PI * 2); ctx.fill();
 
-      // Object green arrow with subtle glowing candle-flame tip accent (upright visual cue)
       drawArrowPx(ctx, objX, oy, objX, objTipY, '#22c55e', 3.6, 8);
       ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.ellipse(objX, objTipY - 2.2, 2.3, 3.8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      drawPill(ctx, clamp(objX, f.x + 36, f.x + f.w - 36), Math.max(topLim + 4, objTipY - 14), 'Cisim', '#22c55e', dark, { fontSize: compact ? 8 : 9.2, height: 17, padX: 6 });
+      ctx.beginPath(); ctx.ellipse(objX, objTipY - 2.2, 2.3, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+      const objW = lab.toWorld(objX, objTipY - 12);
+      lab.queueLabel('Cisim', objW.x, objW.y + 0.25, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
 
-      // Image purple arrow (solid for real, dashed shaft feel via soft alpha glow for virtual)
       if (isVirtual) {
         ctx.save();
         ctx.setLineDash([4, 3]);
         ctx.strokeStyle = '#a855f7';
         ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.moveTo(imgX, oy);
-        ctx.lineTo(imgX, imgY + 6);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(imgX, oy); ctx.lineTo(imgX, imgY + 6); ctx.stroke();
         ctx.restore();
         drawArrowPx(ctx, imgX, imgY + 12, imgX, imgY, '#a855f7', 3.2, 8.2, { outline: false });
       } else {
         drawArrowPx(ctx, imgX, oy, imgX, imgY, '#a855f7', 3.8, 8.5);
       }
-      // Subtle inverted/upright flame dot showing orientation unambiguously
       const flameDir = imgY < oy ? -1 : 1;
       ctx.fillStyle = rgbaFromHex('#fde047', isVirtual ? 0.72 : 0.92);
-      ctx.beginPath();
-      ctx.ellipse(imgX, imgY + flameDir * 2.2, 2.2, 3.5, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.ellipse(imgX, imgY + flameDir * 2.2, 2.2, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+      const imgW = lab.toWorld(imgX, imgY + flameDir * 14);
+      lab.queueLabel(isVirtual ? `Sanal (${fmt(Math.abs(m), 1)}×)` : `Gerçek (${fmt(Math.abs(m), 1)}×)`, imgW.x, imgW.y, {
+        color: toneColor('#a855f7', dark), size: 10.5, bold: true
+      });
 
-      drawPill(
-        ctx,
-        clamp(imgX, f.x + 50, f.x + f.w - 50),
-        clamp(imgY + flameDir * 14, topLim + 5, railY - 10),
-        isVirtual ? `Sanal (${fmt(Math.abs(m), 1)}×)` : `Gerçek (${fmt(Math.abs(m), 1)}×)`,
-        '#a855f7',
-        dark,
-        { fontSize: compact ? 8 : 9.1, height: 17, padX: 6, mono: true }
-      );
-
-      // Top title pill + compact formula badge
-      drawPill(ctx, f.x + 14, f.y + 19, `${optic === 'concave' ? 'Çukur Ayna' : 'İnce Kenarlı Mercek'} · ${z.label}`, '#0ea5e9', dark, { fontSize: compact ? 8.1 : 9.8, height: 21, align: 'left' });
-      drawPill(ctx, f.x + f.w - 14, f.y + 19, `1/f = 1/d_c + 1/d_g  (f=${fmt(focal, 0)} cm)`, '#f59e0b', dark, { fontSize: compact ? 7.7 : 9, height: 20, mono: true, align: 'right' });
-
-      // Bottom 3 property chips below optical rail
-      const chipY = f.y + f.h - (compact ? 17 : 20);
-      drawPill(ctx, f.x + f.w * 0.20, chipY, `Tür: ${isVirtual ? 'SANAL' : 'GERÇEK'}`, isVirtual ? '#a855f7' : '#22c55e', dark, { fontSize: compact ? 8.3 : 9.8, height: 20 });
-      drawPill(ctx, f.x + f.w * 0.50, chipY, `Yön: ${m >= 0 ? 'DÜZ' : 'TERS'}`, '#0ea5e9', dark, { fontSize: compact ? 8.3 : 9.8, height: 20 });
+      drawStagePill(lab, 'top', `${optic === 'concave' ? 'Çukur Ayna' : 'İnce Kenarlı Mercek'} · ${z.label} (f=${fmt(focal, 0)} cm)`, '#0ea5e9', dark, { fontSize: 9.8, height: 21 });
       const sizeWord = Math.abs(Math.abs(m) - 1) < 0.05 ? 'EŞİT (1×)' : Math.abs(m) > 1 ? `BÜYÜK (${fmt(Math.abs(m), 1)}×)` : `KÜÇÜK (${fmt(Math.abs(m), 1)}×)`;
-      drawPill(ctx, f.x + f.w * 0.80, chipY, `Boy: ${sizeWord}`, '#f59e0b', dark, { fontSize: compact ? 8.3 : 9.8, height: 20 });
-
-      drawCornerRivets(ctx, f);
-      ctx.restore();
+      drawStagePill(lab, 'bottom', `Tür: ${isVirtual ? 'SANAL' : 'GERÇEK'}  ·  Yön: ${m >= 0 ? 'DÜZ' : 'TERS'}  ·  Boy: ${sizeWord}`, isVirtual ? '#a855f7' : '#22c55e', dark, { fontSize: 9.4, height: 20 });
     }
   }
 ];

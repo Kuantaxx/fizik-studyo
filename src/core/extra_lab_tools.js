@@ -200,12 +200,62 @@ export function initOfflinePwaSupport(showToast) {
   let deferredInstallPrompt = null;
   let offlineReady = false;
 
+  const packs = new Map();
+  let mediaBusy = false;
+  function refreshMedia(download) {
+    const worker = navigator.serviceWorker?.controller;
+    if (!worker || !pill || mediaBusy || typeof MessageChannel === 'undefined') return;
+    const channel = new MessageChannel();
+    const finish = (failed) => {
+      clearTimeout(timer);
+      channel.port1.close();
+      mediaBusy = false;
+      for (const button of packs.values()) {
+        button.disabled = button.dataset.ready === 'true' || navigator.onLine === false;
+      }
+      if (download) showToast?.(failed ? 'İndirme tamamlanamadı. Bağlantıyı ve boş alanı kontrol edin.' : 'Çevrimdışı içerik hazır.');
+    };
+    mediaBusy = true;
+    let timer = setTimeout(() => finish(true), 30000);
+    channel.port1.onmessage = ({ data }) => {
+      if (data.done || data.error) return finish(data.error);
+      clearTimeout(timer);
+      timer = setTimeout(() => finish(true), 30000);
+      const { id, ready, total } = data;
+      const title = id === 'campus' ? 'Kampüs görselleri ve modelleri' : 'Ses kayıtları';
+      if (!packs.has(id)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'tb-install-btn';
+        button.addEventListener('click', event => {
+          event.stopPropagation();
+          refreshMedia(id);
+        });
+        pill.before(button);
+        packs.set(id, button);
+      }
+      const button = packs.get(id);
+      const complete = ready === total;
+      const action = complete ? 'hazır' : download === id ? 'indiriliyor' : 'indir';
+      button.dataset.ready = String(complete);
+      button.disabled = true;
+      button.textContent = `${id === 'campus' ? 'Kampüs' : 'Sesler'} · ${action} (${ready}/${total})`;
+      button.title = `${title} · ${id === 'campus' ? '16' : '71'} MB'a kadar`;
+      button.setAttribute('aria-label', button.title + ' · ' + button.textContent);
+    };
+    worker.postMessage({ type: 'offline-media', download }, [channel.port2]);
+  }
+  pill?.closest('details')?.addEventListener('toggle', event => {
+    if (event.target.open && offlineReady) refreshMedia();
+  });
+
   const syncNetwork = () => {
     if (!pill) return;
     const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
     pill.hidden = online && !offlineReady;
-    pill.textContent = online ? 'Çevrimdışı hazır' : (offlineReady ? 'Çevrimdışı mod' : 'Bağlantı yok');
+    pill.textContent = online ? 'Deneyler çevrimdışı hazır' : (offlineReady ? 'Çevrimdışı mod' : 'Bağlantı yok');
     pill.classList.toggle('is-offline', !online);
+    if (offlineReady) refreshMedia();
   };
   syncNetwork();
 
@@ -356,7 +406,7 @@ export function initOfflinePwaSupport(showToast) {
 export function exportLessonPackageJSON(codes, activeSimCode, simState) {
   const payload = {
     app: 'TYMM Fizik Laboratuvarı',
-    version: '9.46.17',
+    version: '9.46.78',
     exportedAt: new Date().toISOString(),
     bookmarks: codes || [],
     activeSimCode: activeSimCode || null,

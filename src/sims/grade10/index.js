@@ -29,7 +29,7 @@ export const GRADE10_SIMS = [
     .filter(sim => Object.hasOwn(TYMM_G10_EXTRA_OUTCOMES, sim.code))
     .map(sim => ({ ...sim, outcomeCode: TYMM_G10_EXTRA_OUTCOMES[sim.code], supplementary: true })),
   ...GRADE10_CURRICULUM_ADDITIONS.filter(sim => sim.code === 'FİZ.10.3.4-olcum'),
-  ...GRADE10_ENRICHMENT_SIMS,
+  ...GRADE10_ENRICHMENT_SIMS.filter(sim => sim.grade === 10),
   ...GRADE10_ENRICHMENT_EXTRA_SIMS,
   ...GRADE10_SUPPORT_SIMS
 ];

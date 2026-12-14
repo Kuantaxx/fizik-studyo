@@ -914,6 +914,35 @@ export class LabViewport3D {
     this.stageRim.position.y = -0.017;
     this.stageGroup.add(this.stageRim);
 
+    // Flush metal rings mark the edge of the pedestal without obstructing the apparatus.
+    const inlayGeometry = new THREE.RingGeometry(stageRadius - 0.25, stageRadius - 0.218, 96);
+    inlayGeometry.rotateX(-Math.PI / 2);
+    this._exhibitInlay = new THREE.Mesh(inlayGeometry, new THREE.MeshStandardMaterial({
+      color: 0x879597,
+      metalness: 0.54,
+      roughness: 0.31,
+      envMapIntensity: 0.66
+    }));
+    this._exhibitInlay.position.y = -0.015;
+    this._exhibitInlay.visible = Boolean(this.exhibitStyle);
+    this.stageGroup.add(this._exhibitInlay);
+
+    const seams = [];
+    for (let index = 0; index < 72; index++) {
+      const angle = index * Math.PI / 36;
+      const inner = stageRadius - (index % 6 === 0 ? 0.52 : 0.4);
+      const outer = stageRadius - 0.29;
+      seams.push(Math.cos(angle) * inner, -0.014, Math.sin(angle) * inner,
+        Math.cos(angle) * outer, -0.014, Math.sin(angle) * outer);
+    }
+    const seamGeometry = new THREE.BufferGeometry();
+    seamGeometry.setAttribute('position', new THREE.Float32BufferAttribute(seams, 3));
+    this._exhibitSeams = new THREE.LineSegments(seamGeometry, new THREE.LineBasicMaterial({
+      color: 0x879597, transparent: true, opacity: 0.48, depthWrite: false
+    }));
+    this._exhibitSeams.visible = Boolean(this.exhibitStyle);
+    this.stageGroup.add(this._exhibitSeams);
+
     // Subtle Spatial Reference Grid Overlay (blends cleanly with pedestal)
     this.grid = new THREE.GridHelper(12, 24, 0x64748b, 0x94a3b8);
     this.grid.position.y = -0.013;
@@ -956,6 +985,64 @@ export class LabViewport3D {
       this.grid.material.depthWrite = false;
       this.grid.material.needsUpdate = true;
     }
+  }
+
+  setExhibitStyle(style) {
+    this.exhibitStyle = style;
+    this._applyExhibitFinish();
+  }
+
+  _exhibitBackdrop(theme) {
+    if (typeof document === 'undefined') return null;
+    const style = this.exhibitStyle;
+    const key = [theme.canvas, theme.light, style.id].join('|');
+    if (this._exhibitBackdropKey === key) return this._exhibitBackdropTexture;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 192;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const pool = ctx.createRadialGradient(128, 48, 2, 128, 72, 160);
+    pool.addColorStop(0, theme.light ? style.lightWall : style.darkWall);
+    pool.addColorStop(1, theme.canvas);
+    ctx.fillStyle = pool;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    this._exhibitBackdropTexture?.dispose();
+    this._exhibitBackdropTexture = this._applyColorSpace(new this.THREE.CanvasTexture(canvas));
+    this._exhibitBackdropKey = key;
+    return this._exhibitBackdropTexture;
+  }
+
+  _applyExhibitFinish() {
+    if (!this.exhibitStyle || !this.scene || !this.THREE) return;
+    const theme = getStudioTheme(this.theme);
+    const cfg = THEME_CONFIGS[this.theme] || (theme.light ? THEME_CONFIGS.daylight : THEME_CONFIGS.midnight);
+    const contrast = typeof document !== 'undefined' && document.documentElement.dataset.a11yContrast === 'more';
+    const metal = new this.THREE.Color(theme.light ? this.exhibitStyle.darkMetal : this.exhibitStyle.lightMetal);
+    const wall = new this.THREE.Color(theme.light ? this.exhibitStyle.lightWall : this.exhibitStyle.darkWall);
+    if (this._exhibitInlay) this._exhibitInlay.visible = !contrast;
+    if (contrast) {
+      this.scene.background = new this.THREE.Color(theme.canvas);
+      this.scene.fog?.color.set(theme.canvas);
+      this._roomFloor?.material.color.set(theme.canvas);
+      this.stageFloor?.material.color.setHex(cfg.floorTint);
+      this.stageRim?.material.color.setHex(cfg.rimTint);
+      this.rim?.color.setHex(cfg.rimColor);
+      if (this._exhibitSeams) this._exhibitSeams.visible = false;
+      return;
+    }
+    const room = new this.THREE.Color(theme.canvas).lerp(wall, 0.42);
+    this.scene.background = this._exhibitBackdrop(theme) ?? room;
+    this.scene.fog?.color.copy(room);
+    this._roomFloor?.material.color.copy(room);
+    this.stageFloor?.material.color.setHex(cfg.floorTint).lerp(wall, 0.16);
+    this.stageRim?.material.color.setHex(cfg.rimTint).lerp(metal, theme.light ? 0.23 : 0.50);
+    this._exhibitInlay?.material.color.copy(metal);
+    if (this._exhibitSeams) {
+      this._exhibitSeams.visible = true;
+      this._exhibitSeams.material.color.copy(metal);
+    }
+    this.rim?.color.setHex(cfg.rimColor).lerp(metal, 0.29);
   }
 
   setTheme(theme) {
@@ -1027,6 +1114,7 @@ export class LabViewport3D {
       this._studioBayWall.material.color.set(themeTokens.canvas);
       this._studioBayWall.material.needsUpdate = true;
     }
+    this._applyExhibitFinish();
     if (this._inspectBarEl) {
       this._inspectBarEl.dataset.theme = isLight ? 'light' : 'dark';
     }
@@ -1479,6 +1567,9 @@ export class LabViewport3D {
       this._dragCleanup = null;
     }
     this.clear();
+    this._exhibitBackdropTexture?.dispose();
+    this._exhibitBackdropTexture = null;
+    this._exhibitBackdropKey = null;
     if (this._envRT) { this._envRT.dispose?.(); this._envRT = null; }
     if (this._pmremGenerator) { this._pmremGenerator.dispose?.(); this._pmremGenerator = null; }
     if (this._floorTextures) {

@@ -192,7 +192,7 @@ export function createExperimentReportController({
       modeLabel, screenLabel, time, graphLabel, graphTitle } = data;
     const timeLabel = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(time);
 
-    const pollSnap = typeof window !== 'undefined' ? window.__tymmLastClassroomPoll__ : null;
+    const { pollSnap } = data;
     const hasPoll = pollSnap && (!pollSnap.simCode || pollSnap.simCode === sim.code) && pollSnap.total > 0;
     const pollHtml = hasPoll ? `
       <section class="rpt-poll-card" aria-label="Sınıf İçi Ön Tahmin Dağılımı">

@@ -149,51 +149,174 @@ function fitWaveLinks(THREE, links, markers, visible = true) {
   });
 }
 
+function buildDualTimingTrack(vp, root) {
+  const { THREE } = vp;
+  const deckMat = customMat(vp, { color: 0x253b42, roughness: 0.86, metalness: 0.08 });
+  const stripeMat = [
+    customMat(vp, { color: 0x83cfe9, roughness: 0.55 }),
+    customMat(vp, { color: 0xe6a580, roughness: 0.55 })
+  ];
+  const dark = pbrMat(vp, 'darkSteel');
+  const laneGeo = vp.track(new THREE.BoxGeometry(7.25, 0.09, 0.66));
+  const stripeGeo = vp.track(new THREE.BoxGeometry(7.22, 0.005, 0.027));
+  const tileGeo = vp.track(new THREE.BoxGeometry(0.066, 0.006, 0.08));
+  const poleGeo = vp.track(new THREE.BoxGeometry(0.042, 0.30, 0.042));
+  const headGeo = vp.track(new THREE.BoxGeometry(0.105, 0.082, 0.083));
+  for (const [index, z] of [-0.35, 0.35].entries()) {
+    const lane = new THREE.Mesh(laneGeo, deckMat);
+    lane.position.set(0, 0.045, z);
+    lane.receiveShadow = true;
+    root.add(lane);
+    for (const edge of [-0.30, 0.30]) {
+      const stripe = new THREE.Mesh(stripeGeo, stripeMat[index]);
+      stripe.position.set(0, 0.094, z + edge);
+      root.add(stripe);
+    }
+    for (const x of [-3.40, 3.23]) {
+      for (let row = 0; row < 6; row++) {
+        for (let col = 0; col < 3; col++) {
+          const tile = new THREE.Mesh(tileGeo, (row + col) % 2 ? dark : stripeMat[index]);
+          tile.position.set(x + col * 0.066, 0.096, z + (row - 2.5) * 0.08);
+          root.add(tile);
+        }
+      }
+      const pole = new THREE.Mesh(poleGeo, dark);
+      pole.position.set(x, 0.24, z - 0.30);
+      const head = new THREE.Mesh(headGeo, stripeMat[index]);
+      head.position.set(x, 0.41, z - 0.30);
+      root.add(pole, head);
+    }
+  }
+}
+
+function buildEncoderBed(vp, root) {
+  const { THREE } = vp;
+  const aluminum = pbrMat(vp, 'steel');
+  const mount = pbrMat(vp, 'darkSteel');
+  const bed = new THREE.Mesh(vp.track(new THREE.BoxGeometry(7.2, 0.085, 0.92)), aluminum);
+  bed.position.y = 0.0425;
+  bed.receiveShadow = true;
+  root.add(bed);
+  const strip = new THREE.Mesh(vp.track(new THREE.BoxGeometry(7.0, 0.007, 0.13)), mount);
+  strip.position.set(0, 0.089, 0.37);
+  root.add(strip);
+  const tickGeo = vp.track(new THREE.BoxGeometry(0.012, 0.007, 0.10));
+  const ink = customMat(vp, { color: 0x72d3c1, roughness: 0.62 });
+  for (let i = 0; i <= 72; i++) {
+    const tick = new THREE.Mesh(tickGeo, ink);
+    tick.position.set(-3.5 + i * 7 / 72, 0.095, 0.37);
+    tick.scale.z = i % 6 === 0 ? 1 : 0.5;
+    root.add(tick);
+  }
+}
+
+function paintKinematicsTraces(displays, st, motion) {
+  const series = [
+    ['x (m)', motion.positionAt, Math.min(0, motion.min), Math.max(0, motion.max), '#8bbcff'],
+    ['v (m/s)', motion.velocityAt, Math.min(0, st.v0, motion.velocityAt(st.tMax)),
+      Math.max(0, st.v0, motion.velocityAt(st.tMax)), '#8ae6d0'],
+    ['a (m/s²)', () => st.a, Math.min(-1, st.a), Math.max(1, st.a), '#ffd096']
+  ];
+  series.forEach(([label, fn, min, max, color], index) => {
+    const value = fn(st.simT);
+    displays[index]?.paint([st.v0, st.a, st.simT.toFixed(2)].join('/'), g => {
+      const y = number => 201 - (number - min) / Math.max(1, max - min) * 122;
+      g.font = '600 26px system-ui';
+      g.fillStyle = '#dce9e9';
+      g.fillText(label, 30, 48);
+      g.fillStyle = color;
+      g.textAlign = 'right';
+      g.fillText(fmt(value, 2), 480, 48);
+      g.textAlign = 'left';
+      g.strokeStyle = '#4a666d';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(34, 79); g.lineTo(34, 201); g.lineTo(478, 201);
+      g.moveTo(34, y(0)); g.lineTo(478, y(0));
+      g.stroke();
+      g.strokeStyle = color;
+      g.lineWidth = 4;
+      g.beginPath();
+      for (let sample = 0; sample <= 32; sample++) {
+        const t = st.tMax * sample / 32;
+        if (sample === 0) g.moveTo(34, y(fn(t)));
+        else g.lineTo(34 + 444 * sample / 32, y(fn(t)));
+      }
+      g.stroke();
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(34 + 444 * st.simT / st.tMax, y(value), 7, 0, Math.PI * 2);
+      g.fill();
+      g.font = '17px system-ui';
+      g.fillText('0', 32, 229);
+      g.textAlign = 'right';
+      g.fillText(fmt(st.tMax, 0) + ' s', 480, 229);
+      g.textAlign = 'left';
+    });
+  });
+}
+
 export function createGrade10Rig3D(sim) {
   const code = sim?.code || '';
 
   // ── FİZ.10.1.1 / 10.1.2 / 10.1.3: Doğrusal Hareket Pistleri ──
   if (code === 'FİZ.10.1.1' || code === 'FİZ.10.1.2' || code === 'FİZ.10.1.3') {
     const isDual = code === 'FİZ.10.1.1';
+    const isAnalyzer = code === 'FİZ.10.1.3';
     return {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([0.25, 3.15, 7.4], [0, 0.86, 0]);
-        addBench(vp, 7.8, 2.4, 0);
+        vp.setCamera(isDual ? [1.3, 3.1, 7.85] : [0.7, 2.9, 7.9], [0, 0.88, 0]);
+        addBench(vp, 7.8, isAnalyzer ? 2.75 : 2.4, 0);
         const root = new THREE.Group();
         vp.simRoot.add(root);
 
-        makeTrackRail(vp, root, 7.2, 1.6, isDual ? 2 : 1);
-        const cA = makeStandardCar3D(vp, 0x3b82f6, { length: 0.96, forward: '+x', contactAO: true });
-        const cB = makeStandardCar3D(vp, 0xef4444, { length: 0.96, forward: '+x', contactAO: true });
-        cB.group.visible = isDual;
-        root.add(cA.group, cB.group);
-        const display = addInstrumentDisplay(vp, root, [0.14, 1.80, -0.50], 2.75, 0.96);
-        const cabinet = new THREE.Mesh(vp.track(new THREE.BoxGeometry(2.55, 0.91, 0.09)), pbrMat(vp, 'darkSteel'));
-        cabinet.position.set(0.14, 1.8, -0.69);
-        const supportGeo = vp.track(new THREE.BoxGeometry(0.073, 1.40, 0.078));
-        const footGeo = vp.track(new THREE.BoxGeometry(0.28, 0.055, 0.30));
-        for (const x of [-0.67, 0.93]) {
-          const support = new THREE.Mesh(supportGeo, pbrMat(vp, 'steel'));
-          support.position.set(x, 0.70, -0.69);
-          const foot = new THREE.Mesh(footGeo, pbrMat(vp, 'darkSteel'));
-          foot.position.set(x, 0.03, -0.69);
-          root.add(support, foot);
+        let originGate = null;
+        if (isDual) buildDualTimingTrack(vp, root);
+        else if (isAnalyzer) buildEncoderBed(vp, root);
+        else {
+          makeTrackRail(vp, root, 7.2, 1.15, 1);
+          originGate = new THREE.Group();
+          root.add(originGate);
+          const yoke = pbrMat(vp, 'steel');
+          const postGeo = vp.track(new THREE.BoxGeometry(0.075, 0.56, 0.075));
+          for (const z of [-0.52, 0.52]) {
+            const post = new THREE.Mesh(postGeo, yoke);
+            post.position.set(0, 0.35, z);
+            originGate.add(post);
+          }
+          const rail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.075, 0.07, 1.11)), yoke);
+          rail.position.set(0, 0.64, 0);
+          originGate.add(rail);
         }
-        root.add(cabinet);
+
+        const cA = isDual
+          ? makeStandardCar3D(vp, 0x3b82f6, { length: 0.96, forward: '+x', contactAO: true })
+          : makeLabCart(vp, isAnalyzer ? 0x138981 : 0x5944ac);
+        const cB = isDual ? makeStandardCar3D(vp, 0xef4444, { length: 0.96, forward: '+x', contactAO: true }) : null;
+        root.add(cA.group);
+        if (cB) root.add(cB.group);
+        const display = isAnalyzer ? null : addInstrumentDisplay(vp, root, [0.14, 1.46, -0.78], 2.65, 0.90);
+        const displays = isAnalyzer
+          ? [-2.28, 0, 2.28].map(x => addInstrumentDisplay(vp, root, [x, 1.46, -0.80], 2.10, 0.99))
+          : [];
+        const frameGeo = vp.track(new THREE.BoxGeometry(isAnalyzer ? 6.86 : 2.72, 0.10, 0.11));
+        const frame = new THREE.Mesh(frameGeo, pbrMat(vp, 'darkSteel'));
+        frame.position.set(0, 0.94, -0.89);
+        root.add(frame);
         const arrV = vp.makeArrow3D(0x10b981, 0.032);
         const arrA = vp.makeArrow3D(isDual ? 0xe56b4b : 0xf59e0b, 0.028);
         const benchLight = new THREE.PointLight(0xfbbf24, 0.55, 4.5);
         benchLight.position.set(0, 2.0, 1.1);
         root.add(benchLight);
-        return { root, carA: cA.group, carB: cB.group, wheelsA: cA.wheels, wheelsB: cB.wheels, wheelR: cA.wheelR, arrV, arrA, display };
+        return { root, carA: cA.group, carB: cB?.group, wheelsA: cA.wheels, wheelsB: cB?.wheels, wheelR: cA.wheelR, arrV, arrA, display, displays, originGate };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.carA) return;
         const t = st.simT || 0;
         const wR = ctx.wheelR || 0.11;
-        const screen = (heading, first, second) => ctx.display.paint([heading, first, second].join('/'), g => {
+        const screen = (heading, first, second) => ctx.display?.paint([heading, first, second].join('/'), g => {
           g.fillStyle = '#ebf8f7'; g.font = '600 34px system-ui'; g.fillText(heading, 23, 47);
           g.fillStyle = '#7de8d7'; g.font = '500 29px system-ui'; g.fillText(first, 23, 103);
           g.fillStyle = '#ffbf8b'; g.fillText(second, 23, 151);
@@ -218,17 +341,21 @@ export function createGrade10Rig3D(sim) {
           ctx.arrA.set([xB, 0.55, 0.35], [clamp(st.vB * 0.07, -1.6, 1.6), 0, 0]);
           screen('İki araç', `Mavi · ${fmt(st.vA, 1)} m/s`, `Kırmızı · ${fmt(st.vB, 1)} m/s`);
         } else {
-          const { x, v, min, max } = constantAcceleration(st);
+          const motion = constantAcceleration(st);
+          const { x, v, min, max } = motion;
           const range = Math.max(12, max - min);
           const scale = 6.4 / range;
-          const px = (x - (min + max) / 2) * scale;
+          const center = (min + max) / 2;
+          const px = (x - center) * scale;
+          if (ctx.originGate) ctx.originGate.position.x = -center * scale;
           const dir = Math.abs(v) > 0.05 ? (v < 0 ? -1 : 1) : ((st.v0 ?? 1) < 0 ? -1 : 1);
           ctx.carA.position.set(px, 0.09, 0);
           ctx.carA.rotation.y = dir < 0 ? Math.PI : 0;
           if (ctx.wheelsA) ctx.wheelsA.forEach((w) => { w.rotation.z = -(x * scale * dir) / wR; });
           ctx.arrV.set([px, 0.55, 0], [clamp(v * 0.05, -1.8, 1.8), 0, 0]);
           ctx.arrA.set([px, 0.85, 0], [clamp((st.a || 0) * 0.18, -1.5, 1.5), 0, 0]);
-          screen(`Konum ${fmt(x, 1)} m`, `Hız ${fmt(v, 1)} m/s`, `İvme ${fmt(st.a, 1)} m/s²`);
+          if (isAnalyzer) paintKinematicsTraces(ctx.displays, st, motion);
+          else screen(`Konum ${fmt(x, 1)} m`, `Hız ${fmt(v, 1)} m/s`, `İvme ${fmt(st.a, 1)} m/s²`);
         }
       },
       render3D(vp, ctx, st) { return this.update3D(vp, ctx, st); }
@@ -239,6 +366,7 @@ export function createGrade10Rig3D(sim) {
   if (code === 'FİZ.11.1.1' || code === 'FİZ.11.1.2' || code === 'FİZ.11.1.2-dusey' || code === 'FİZ.11.1.1-vakum') {
     const pairedGates = code === 'FİZ.11.1.1';
     const sampledGates = code === 'FİZ.11.1.2';
+    const isLaunch = code === 'FİZ.11.1.2-dusey';
     const isVac = code === 'FİZ.11.1.1-vakum';
     return {
       setup3D(vp) {
@@ -249,28 +377,63 @@ export function createGrade10Rig3D(sim) {
         const root = new THREE.Group();
         vp.simRoot.add(root);
 
-        // Cast-iron drop tower stand & graduated steel column + top brass release arm
-        const towerFoot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.65, 0.12, 1.45)), pbrMat(vp, 'castIron'));
-        towerFoot.position.set(-0.35, 0.06, 0);
-        addContactAO(vp, root, -0.35, 0.004, 0, 2.1, 1.8);
-        const column = new THREE.Group();
-        const colGeometry = vp.track(new THREE.BoxGeometry(0.10, 3.25, 0.12));
-        const colMaterial = pbrMat(vp, 'steel');
-        for (const z of [-0.24, 0.24]) {
-          const col = new THREE.Mesh(colGeometry, colMaterial);
-          col.position.set(-0.95, 1.65, z);
-          col.castShadow = true;
-          column.add(col);
+        const steel = pbrMat(vp, 'steel');
+        const dark = pbrMat(vp, 'darkSteel');
+        const metrology = customMat(vp, { color: 0x285959, roughness: 0.53, metalness: 0.34 });
+        const stand = new THREE.Group();
+        const part = (shape, material, x, y, z, parent = stand) => {
+          const mesh = new THREE.Mesh(vp.track(shape), material);
+          mesh.position.set(x, y, z);
+          mesh.castShadow = mesh.receiveShadow = true;
+          parent.add(mesh);
+          return mesh;
+        };
+        const box = (w, h, d, m, x, y, z, parent) =>
+          part(new THREE.BoxGeometry(w, h, d), m, x, y, z, parent);
+        const cylinder = (r, h, m, x, y, z, parent) =>
+          part(new THREE.CylinderGeometry(r, r, h, 24), m, x, y, z, parent);
+        let carriage;
+        let pointer;
+        if (pairedGates) {
+          // Open gantry with two optical arms. The test body stays between the uprights.
+          box(2.3, 0.11, 1.38, dark, 0, 0.055, 0);
+          for (const x of [-0.96, 0.96]) {
+            box(0.11, 3.22, 0.14, steel, x, 1.66, -0.27);
+            box(0.30, 0.10, 0.53, dark, x, 0.16, -0.27);
+            box(0.035, 3.0, 0.027, metrology, x, 1.68, -0.186);
+          }
+          box(2.04, 0.12, 0.21, dark, 0, 3.24, -0.27);
+          box(1.92, 0.035, 0.13, steel, 0, 0.30, -0.46);
+        } else if (sampledGates) {
+          // Metrology rack with sliding release and four separate optical head mounts.
+          box(1.70, 0.12, 1.28, dark, -0.44, 0.06, 0);
+          box(0.44, 3.25, 0.38, metrology, -0.99, 1.68, -0.21);
+          for (const z of [-0.02, 0.04]) box(0.035, 3.07, 0.025, steel, -0.89, 1.68, z);
+          box(0.54, 0.10, 0.48, dark, -0.99, 3.29, -0.21);
+          box(0.57, 0.14, 0.52, dark, -0.99, 0.18, -0.21);
+        } else if (isLaunch) {
+          // Adjustable vertical launcher on a lead screw with a separate height rail.
+          box(2.36, 0.10, 1.34, dark, 0, 0.05, 0);
+          box(0.22, 3.16, 0.16, steel, -0.93, 1.65, -0.15);
+          cylinder(0.034, 3.03, pbrMat(vp, 'brass'), -0.72, 1.67, -0.09);
+          const screwPitch = vp.track(new THREE.TorusGeometry(0.044, 0.007, 6, 16));
+          for (let tier = 0; tier < 28; tier++) {
+            const coil = new THREE.Mesh(screwPitch, dark);
+            coil.rotation.x = Math.PI / 2;
+            coil.position.set(-0.72, 0.25 + tier * 0.106, -0.09);
+            stand.add(coil);
+          }
+          box(0.07, 2.92, 0.09, metrology, 0.85, 1.6, -0.13);
+          carriage = new THREE.Group();
+          box(0.34, 0.16, 0.25, dark, -0.74, 0, -0.08, carriage);
+          box(0.62, 0.07, 0.18, steel, -0.34, 0, -0.04, carriage);
+          cylinder(0.22, 0.16, dark, 0, 0, 0, carriage);
+          cylinder(0.13, 0.18, pbrMat(vp, 'brass'), 0, 0.01, 0, carriage);
+          stand.add(carriage);
+          pointer = box(0.19, 0.024, 0.092, pbrMat(vp, 'brass'), 0.77, 0, -0.065);
         }
-        const braceGeometry = vp.track(new THREE.BoxGeometry(0.047, 0.66, 0.064));
-        for (let i = 0; i < 6; i++) {
-          const support = new THREE.Mesh(braceGeometry, pbrMat(vp, 'darkSteel'));
-          support.position.set(-0.95, 0.35 + i * 0.53, 0);
-          support.rotation.x = (i % 2 === 0 ? 1 : -1) * 0.78;
-          column.add(support);
-        }
-        const colRuler = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(0.12, 3.0)), pbrMat(vp, 'ruler'));
-        colRuler.position.set(-0.95, 1.65, 0.308);
+        root.add(stand);
+
         const release = new THREE.Group();
         const topArm = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.15, 0.09, 0.14)), pbrMat(vp, 'darkSteel'));
         topArm.position.set(-0.42, 0.14, 0);
@@ -331,6 +494,20 @@ export function createGrade10Rig3D(sim) {
         addContactAO(vp, tubeGrp, 0, 0.004, 0, 2.0, 2.0);
         tubeGrp.add(vacBase, botFlange, tube, topFlange, topCap, vacValve, pumpPipe);
         const ringMaterial = customMat(vp, { color: 0x5f7e88, roughness: 0.34, metalness: 0.32 });
+        const pump = new THREE.Group();
+        const housing = customMat(vp, { color: 0x274f5c, metalness: 0.25, roughness: 0.5 });
+        box(0.88, 0.33, 0.52, housing, 1.24, 0.22, -0.33, pump);
+        box(1.02, 0.066, 0.62, dark, 1.24, 0.06, -0.33, pump);
+        for (let fin = 0; fin < 7; fin++) box(0.018, 0.16, 0.35, steel, 0.91 + fin * 0.067, 0.27, -0.29, pump);
+        const hoseCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.79, 0.22, 0),
+          new THREE.Vector3(1.18, 0.56, 0.03),
+          new THREE.Vector3(1.48, 0.52, -0.16),
+          new THREE.Vector3(1.49, 0.37, -0.34)
+        ]);
+        const hose = new THREE.Mesh(vp.track(new THREE.TubeGeometry(hoseCurve, 20, 0.034, 8, false)), dark);
+        pump.add(hose);
+        tubeGrp.add(pump);
         const railGeo = vp.track(new THREE.CylinderGeometry(0.035, 0.035, 3.0, 12));
         for (const [x,z] of [[-0.62,-0.54],[0.62,-0.54]]) {
           const rail = new THREE.Mesh(railGeo, ringMaterial);
@@ -348,14 +525,15 @@ export function createGrade10Rig3D(sim) {
         }
         tubeGrp.add(tubeRelease);
         tubeGrp.visible = isVac;
-        for (const item of [towerFoot, catcher, catcherRing, column, colRuler, release]) item.visible = !isVac;
+        for (const item of [catcher, catcherRing]) item.visible = !isVac;
+        release.visible = !isVac && !isLaunch;
 
         const mkGate = (colHex) => {
           const g = new THREE.Group();
           const ring = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.42, 0.035, 10, 28)), pbrMat(vp, 'darkSteel'));
           ring.rotation.x = Math.PI / 2;
           const bracket = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.60, 0.072, 0.12)), pbrMat(vp, 'steel'));
-          bracket.position.x = -0.69;
+          bracket.position.x = pairedGates ? -0.56 : -0.69;
           const rayMat = vp.track(new THREE.MeshBasicMaterial({ color: colHex, toneMapped: false }));
           const ray = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.82, 0.017, 0.017)), rayMat);
           g.add(ring, bracket, ray);
@@ -367,9 +545,9 @@ export function createGrade10Rig3D(sim) {
         const towerLight = new THREE.PointLight(0x38bdf8, 0.55, 4.2);
         towerLight.position.set(0.8, 2.4, 1.0);
 
-        root.add(towerFoot, catcher, catcherRing, column, colRuler, release, ball, feather, tubeGrp, towerLight);
+        root.add(catcher, catcherRing, release, ball, feather, tubeGrp, towerLight);
         const arrV = vp.makeArrow3D(0x10b981, 0.03);
-        return { root, ball, feather, release, tubeRelease, gates, gauge, display, arrV };
+        return { root, ball, feather, release, tubeRelease, gates, gauge, display, arrV, carriage, pointer, stand, pump };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.ball) return;
@@ -390,7 +568,8 @@ export function createGrade10Rig3D(sim) {
           const peak = st.h0 + Math.max(0, st.v0) ** 2 / (2 * g);
           const heightScale = 2.65 / Math.max(1, peak);
           ctx.ball.position.set(0, floor + ballRadius + y * heightScale, 0);
-          ctx.release.position.y = floor + 2 * ballRadius + st.h0 * heightScale;
+          ctx.carriage.position.y = floor + 0.09 + st.h0 * heightScale;
+          ctx.pointer.position.y = ctx.ball.position.y;
           ctx.arrV.set([0.35, ctx.ball.position.y, 0], [0, clamp(v * 0.04, -1.2, 1.2), 0]);
           display('Düşey atış', `Yükseklik ${fmt(y, 1)} m`, `Hız ${fmt(v, 1)} m/s`);
           return;
@@ -419,7 +598,7 @@ export function createGrade10Rig3D(sim) {
           ctx.gauge.needle.rotation.z = isVacOn ? 1.2 : -1.2;
           display(isVacOn ? 'Vakum tüpü' : 'Hava dolu tüp', `Bilye ${fmt(yBall, 1)} m`, `Tüy  ${fmt(yF, 1)} m`);
         } else {
-          display('Fotokapı kulesi', `${fmt(t, 2)} s   •   g ${fmt(g, 2)} m/s²`, `Yükseklik ${fmt(yBall, 1)} m`);
+          display(sampledGates ? 'Yer çekimi ölçümü' : 'İki fotokapı', `${fmt(t, 2)} s   •   g ${fmt(g, 2)} m/s²`, `Yükseklik ${fmt(yBall, 1)} m`);
         }
       },
       render3D(vp, ctx, st) { return this.update3D(vp, ctx, st); }
@@ -437,9 +616,21 @@ export function createGrade10Rig3D(sim) {
         const root = new THREE.Group();
         vp.simRoot.add(root);
 
-        const plenum = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(1.24, 1.32, 0.22, 32)), pbrMat(vp, 'castIron'));
-        plenum.position.y = 0.11;
-        addContactAO(vp, root, 0, 0.004, 0, 2.8, 2.8);
+        const ductMat = pbrMat(vp, 'darkSteel', 0x43645e);
+        const duct = (dims, coords, material = ductMat) => {
+          const mesh = new THREE.Mesh(vp.track(new THREE.BoxGeometry(...dims)), material);
+          mesh.position.fromArray(coords);
+          mesh.castShadow = mesh.receiveShadow = true;
+          root.add(mesh);
+          return mesh;
+        };
+        duct([2.60, 0.25, 2.49], [0, 0.125, 0]);
+        addContactAO(vp, root, 0, 0.004, 0, 3.04, 2.86);
+        duct([0.41, 2.89, 0.40], [-1.55, 1.58, -0.84]);
+        for (const y of [0.28, 2.94]) {
+          duct([1.02, 0.41, 0.40], [-1.22, y, -0.84]);
+          duct([0.43, 0.43, 0.44], [-1.56, y, -0.84]);
+        }
         const fan = new THREE.Group();
         const rotorHub = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.16, 0.17, 0.11, 18)), pbrMat(vp, 'brass'));
         fan.add(rotorHub);
@@ -455,28 +646,27 @@ export function createGrade10Rig3D(sim) {
           fan.add(mount);
         }
         fan.position.y = 0.29;
-        const botFlange = new THREE.Mesh(vp.track(new THREE.TorusGeometry(1.16, 0.045, 10, 36)), pbrMat(vp, 'brass'));
-        botFlange.rotation.x = Math.PI / 2;
-        botFlange.position.y = 0.24;
-        const tunnel = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(1.15, 1.15, 2.7, 28, 1, true)), pbrMat(vp, 'glass'));
-        tunnel.position.y = 1.59;
-        const topFlange = botFlange.clone();
-        topFlange.position.y = 2.94;
-        const frameGeo = vp.track(new THREE.CylinderGeometry(0.047, 0.047, 2.71, 12));
+        const glazing = customMat(vp, {color: 0xa8dacf, opacity: 0.18, transparent: true,
+          depthWrite: false, roughness: 0.16, side: THREE.DoubleSide});
+        for (const side of [-1, 1]) {
+          duct([0.019, 2.68, 2.08], [side * 1.10, 1.62, 0], glazing).castShadow = false;
+          duct([2.20, 2.68, 0.019], [0, 1.62, side * 1.08], glazing).castShadow = false;
+        }
         const frameMat = pbrMat(vp, 'steel');
-        for (const a of [0.26, 1.92, 3.56, 5.22]) {
-          const support = new THREE.Mesh(frameGeo, frameMat);
-          support.position.set(1.17 * Math.cos(a), 1.59, 1.17 * Math.sin(a));
-          root.add(support);
+        for (const x of [-1.12, 1.12]) {
+          for (const z of [-1.08, 1.08]) {
+            duct([0.050, 2.72, 0.052], [x, 1.62, z], frameMat);
+          }
+          for (const y of [0.28, 2.96]) duct([0.11, 0.075, 2.24], [x, y, 0], frameMat);
+          for (const y of [1.14, 2.15]) {
+            duct([0.121, 0.061, 0.089], [x * 0.96, y, -0.68], pbrMat(vp, 'brass'));
+          }
         }
-        const ventSlot = vp.track(new THREE.BoxGeometry(0.035, 0.082, 0.086));
-        for (let i = 0; i < 21; i++) {
-          const angle = i * (Math.PI * 2 / 21);
-          const vent = new THREE.Mesh(ventSlot, pbrMat(vp, 'darkSteel', 0x12232e));
-          vent.position.set(1.28 * Math.cos(angle), 0.125, 1.28 * Math.sin(angle));
-          vent.rotation.y = -angle;
-          root.add(vent);
+        for (const y of [0.28, 2.96]) {
+          for (const z of [-1.10, 1.10]) duct([2.26, 0.067, 0.08], [0, y, z], frameMat);
         }
+        const vents = pbrMat(vp, 'darkSteel', 0x1c3136);
+        for (let i = -6; i <= 6; i++) duct([0.098, 0.095, 0.02], [i * 0.18, 0.128, 1.252], vents);
 
         addLabPowerSupply(vp, root, -1.95, 0, 0.35, 0.35);
         addJumperCable(vp, root, [-1.7, 0.15, 0.65], [-1.15, 0.14, 0.25], 0.12, 0xef4444);
@@ -500,7 +690,7 @@ export function createGrade10Rig3D(sim) {
           root.add(p);
           return p;
         });
-        root.add(plenum, fan, botFlange, tunnel, topFlange, rig);
+        root.add(fan, rig);
         const display = addInstrumentDisplay(vp, root, [1.84, 2.15, 0.56], 1.68, 0.78);
         const screenPost = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.067, 1.77, 0.08)), frameMat);
         screenPost.position.set(1.84, 0.885, 0.51);
@@ -512,7 +702,7 @@ export function createGrade10Rig3D(sim) {
         const benchLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
         benchLight.position.set(0, 2.1, 1.1);
         root.add(benchLight);
-        return { root, rig, canopy, fan, cords, streamPts, arrG, arrFd, display };
+        return { root, rig, canopy, fan, cords, streamPts, arrG, arrFd, display, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.rig) return;
@@ -531,10 +721,10 @@ export function createGrade10Rig3D(sim) {
         ctx.fan.rotation.y = st.flowOffset * Math.PI * 2;
         ctx.arrG.set([0, 1.05, 0], [0, -clamp(G * 0.0012, 0.35, 1.1), 0]);
         ctx.arrFd.set([0, 1.9, 0], [0, clamp(Fd / Math.max(1, G) * clamp(G * 0.0012, 0.35, 1.1), 0, 1.1), 0]);
-        const flowSpd = 0.6 + ((st.v || 0) / Math.max(1, vLim)) * 1.4;
-        ctx.streamPts.forEach((p, idx) => {
-          const u = ((Number(st.t || 0) * flowSpd + idx / 12) % 1);
-          p.position.set(Math.cos(idx * 2.3) * 0.8, 0.26 + u * 2.5, Math.sin(idx * 2.3) * 0.8);
+        ctx.streamPts.forEach((particle, index) => {
+          const u = (st.flowOffset + index / ctx.streamPts.length) % 1;
+          particle.visible = st.v > 0.01;
+          particle.position.set(Math.cos(index * 2.3) * 0.8, 0.34 + u * 2.53, Math.sin(index * 2.3) * 0.8);
         });
         const speed = fmt(st.v, 1);
         const limit = fmt(vLim, 1);
@@ -554,7 +744,7 @@ export function createGrade10Rig3D(sim) {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([0, 3.2, 6.4], [0, 0.7, 0]);
+        vp.setCamera([1.30, 3.44, 7.26], [0, 1.03, 0], 1.10);
         addBench(vp, 7.6, 2.4, 0);
         const root = new THREE.Group();
         vp.simRoot.add(root);
@@ -621,7 +811,12 @@ export function createGrade10Rig3D(sim) {
           addSolid(vp.track(new THREE.CylinderGeometry(0.036, 0.044, 1.56, 12)), steelMat, rx, 0.81, -1.00);
           addContactAO(vp, root, rx, 0.004, -1.00, 0.36, 0.36);
         }
-        const readout = addInstrumentDisplay(vp, root, [0, 1.86, -0.94], 2.62, 0.62);
+        const readout = addInstrumentDisplay(vp, root, [0.38, 2.25, -0.78], 3.62, 1.51);
+
+        const travel = addSolid(vp.track(new THREE.BoxGeometry(1, 0.015, 0.095)),
+          customMat(vp, { color: 0x5acdb0, emissive: 0x308b78, emissiveIntensity: 0.44 }), -2.6, 0.103, 0.47, root, false);
+        const projectionX = vp.makeArrow3D(0xf794a1, 0.023, { overlay: true });
+        const projectionY = vp.makeArrow3D(0xc0a1f3, 0.023, { overlay: true });
 
         // Reinforced industrial walnut lab crate with steel corner irons, straps, rivets & brass skids
         const crate = new THREE.Group();
@@ -680,7 +875,7 @@ export function createGrade10Rig3D(sim) {
         const benchLight = new THREE.PointLight(0xf59e0b, 0.55, 4.5);
         benchLight.position.set(0, 2.0, 1.1);
         root.add(benchLight);
-        return { root, crate, dynPivot, forceNeedle: forceGauge?.needle, readout, arrF, arrN, arrG, arrFric };
+        return { root, crate, travel, projectionX, projectionY, dynPivot, skipStudioPerimeter: true, forceNeedle: forceGauge?.needle, readout, arrF, arrN, arrG, arrFric };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.crate) return;
@@ -697,22 +892,44 @@ export function createGrade10Rig3D(sim) {
           ctx.forceNeedle.rotation.z = 2.0 - clamp(Number(st.F || 0) / 120, 0, 1) * 4.0;
         }
         const workJ = Fx * xVal;
-        const fNet = Fx + friction;
-        ctx.readout?.paint(`${workJ.toFixed(1)}|${fNet.toFixed(1)}`, g => {
+        const frictionJ = friction * xVal;
+        const kinetic = 0.5 * st.m * st.v ** 2;
+        const progress = clamp(xVal / 12, 0, 1);
+        ctx.travel.visible = progress > 0;
+        ctx.travel.scale.x = 5.2 * progress;
+        ctx.travel.position.x = -2.6 + 2.6 * progress;
+        ctx.readout?.paint([workJ, frictionJ, kinetic, Fx, friction, progress].map(v => v.toFixed(2)).join('/'), g => {
           g.textAlign = 'left';
-          g.font = '650 32px system-ui';
-          g.fillStyle = '#e0f2fe';
-          g.fillText(`İş  W = ${fmt(workJ, 1)} J`, 22, 52);
-          g.font = '550 30px system-ui';
-          g.fillStyle = '#fde68a';
-          g.fillText(`Fₓ = ${fmt(Fx, 1)} N`, 22, 102);
-          g.textAlign = 'right';
-          g.fillStyle = '#86efac';
-          g.fillText(`Fₙₑₜ = ${fmt(fNet, 1)} N`, 490, 102);
+          g.font = '650 24px system-ui';
+          g.fillStyle = '#a6dacf';
+          g.fillText('KUVVET – YOL', 20, 42);
+          const x = 23, w = 236, y = 115;
+          g.fillStyle = '#db788a';
+          g.fillRect(x, y - Fx * 0.56, w * progress, Fx * 0.56);
+          g.fillStyle = '#daab71';
+          g.fillRect(x, y, w * progress, -friction * 0.56);
+          g.strokeStyle = '#88aba8';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x + w, y);
+          g.stroke();
+          g.font = '600 20px system-ui';
+          g.fillStyle = '#cce4dc';
+          g.fillText(`Δx  ${fmt(xVal, 2)} m`, x, 192);
+          g.font = '650 24px system-ui';
+          g.fillStyle = '#f6a5b0';
+          g.fillText(`W₁  ${fmt(workJ, 1)} J`, 284, 64, 200);
+          g.fillStyle = '#f4cca1';
+          g.fillText(`Wₛ  ${fmt(frictionJ, 1)} J`, 284, 115, 200);
+          g.fillStyle = '#a0ead1';
+          g.fillText(`Eₖ  ${fmt(kinetic, 1)} J`, 284, 168, 200);
         });
         const scale = 0.015;
         const gLen = clamp(G * scale, 0.24, 0.64);
         ctx.arrF.set([bx + 0.45, 0.41, 0], [Fx * scale, Fy * scale, 0]);
+        ctx.projectionX.set([bx + 0.45, 0.41, 0], [Fx * scale, 0, 0]);
+        ctx.projectionY.set([bx + 0.45 + Fx * scale, 0.41, 0], [0, Fy * scale, 0]);
         ctx.arrG.set([bx, 0.68, 0.38], [0, -gLen, 0]);
         ctx.arrN.set([bx, 0.65, 0], [0, N * scale, 0]);
         ctx.arrFric.set([bx - 0.45, 0.14, 0], [friction * scale, 0, 0]);
@@ -1273,7 +1490,7 @@ export function createGrade10Rig3D(sim) {
         const rMats = rColors.map((col) => {
           const g = new THREE.Group();
           // Yalıtkan destek ayakları (masa üstüne basan)
-          const footL = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.032, 0.045, yW - 0.04, 10)), pbrMat(vp, 'rubber'));
+          const footL = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.032, 0.045, yW - 0.04, 10)), pbrMat(vp, 'darkSteel', 0x1e293b));
           footL.position.set(-0.34, -(yW * 0.5) + 0.02, 0);
           const footR = footL.clone();
           footR.position.x = 0.34;

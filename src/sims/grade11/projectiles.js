@@ -283,7 +283,7 @@ export const GRADE11_PROJECTILES = [
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Düşey Atış · Farklı İlk Hızlar',
+    title: 'İlk Hızlı Serbest Düşme (Düşey Atış)',
     skill: 'FBAB8 • Kinematik Analiz · Tepe Noktası ve Simetri',
     outcome: 'Yalnızca yer çekimi etkisinde düşey doğrultuda hareket eden cisimlerin ilk hızlarına göre konum ve hız değişimlerini karşılaştırır.',
     context: 'Kulede ilk hızı yukarı yönlü, sıfır ve aşağı yönlü olan cisimlerin konum, hız ve ivmelerini gözlemleyin.',
@@ -302,7 +302,7 @@ export const GRADE11_PROJECTILES = [
     controls: [
       { id: 'v0', label: 'İlk Hız', min: -20, max: 30, step: 1, default: 20, unit: 'm/s' },
       { id: 'h0', label: 'Kule Yüksekliği', min: 0, max: 40, step: 1, default: 10, unit: 'm' },
-      { id: 'g', label: 'Yer çekimi İvmesi', min: 1.6, max: 25, step: 0.2, default: 10.0, unit: 'm/s²' }
+      { id: 'g', label: 'Yer çekimi İvmesi', min: 1.6, max: 25, step: 0.01, default: 10.0, unit: 'm/s²' }
     ],
     presets: [
       { label: 'Yukarı Yönlü İlk Hız', values: { v0: 20, h0: 10, g: 10.0 } },
@@ -470,7 +470,7 @@ export const GRADE11_PROJECTILES = [
       ctx.fill();
       ctx.restore();
 
-      // Machined anodized-steel lattice acceleration tower on the left
+      // Cantilever launcher on a lead-screw elevation stand.
       const towerX = -topH * 0.22;
       const towerW = Math.max(1.2, topH * 0.085);
       if (st.h0 > 0.2) {
@@ -479,58 +479,28 @@ export const GRADE11_PROJECTILES = [
         const pw = Math.max(10, towerW * lab.scale);
         const ph = Math.max(4, pBot.y - pTop.y);
         ctx.save();
-        // Footing contact AO shadow
-        const fAO = ctx.createRadialGradient(pBot.x, pBot.y + 1, 4, pBot.x, pBot.y + 1, pw * 0.88);
-        fAO.addColorStop(0, isDark ? 'rgba(0, 0, 0, 0.56)' : 'rgba(15, 23, 42, 0.28)');
-        fAO.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = fAO;
-        traceEllipse(pBot.x, pBot.y + 1, pw * 0.88, 5);
-        ctx.fill();
-
-        // Tower main frame with elevation shadow
-        ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.48)' : 'rgba(15, 23, 42, 0.22)';
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetX = 4;
-        ctx.shadowOffsetY = 4;
-        const tGrad = ctx.createLinearGradient(pTop.x - pw * 0.5, 0, pTop.x + pw * 0.5, 0);
-        tGrad.addColorStop(0, '#0f172a');
-        tGrad.addColorStop(0.28, '#64748b');
-        tGrad.addColorStop(0.62, '#334155');
-        tGrad.addColorStop(1, '#0f172a');
-        ctx.fillStyle = tGrad;
-        ctx.beginPath();
-        ctx.roundRect(pTop.x - pw * 0.5, pTop.y, pw, ph, 2);
-        ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 0;
-
+        const left = pTop.x - pw * 0.5;
+        const post = ctx.createLinearGradient(left, 0, left + pw, 0);
+        post.addColorStop(0, '#29444d');
+        post.addColorStop(0.26, '#97aab2');
+        post.addColorStop(0.68, '#425c67');
+        post.addColorStop(1, '#16282f');
+        ctx.fillStyle = post;
+        ctx.fillRect(left, pTop.y, pw, ph);
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(pTop.x - pw * 0.5, pTop.y, pw, ph, 2);
+        ctx.rect(left, pTop.y, pw, ph);
         ctx.clip();
-        // Vertical left highlight flange + clipped truss cross-bracing & horizontal diaphragms
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-        ctx.fillRect(pTop.x - pw * 0.5 + 1.5, pTop.y, Math.max(2, pw * 0.16), ph);
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.36)';
-        ctx.lineWidth = 1.25;
-        const bays = Math.max(1, Math.round(ph / 30));
-        const bayH = ph / bays;
-        for (let b = 0; b < bays; b++) {
-          const y1 = pTop.y + b * bayH;
-          const y2 = y1 + bayH;
-          ctx.beginPath();
-          ctx.moveTo(pTop.x - pw * 0.44, y1);
-          ctx.lineTo(pTop.x + pw * 0.44, y2);
-          ctx.moveTo(pTop.x + pw * 0.44, y1);
-          ctx.lineTo(pTop.x - pw * 0.44, y2);
-          if (b > 0) {
-            ctx.moveTo(pTop.x - pw * 0.48, y1);
-            ctx.lineTo(pTop.x + pw * 0.48, y1);
-          }
-          ctx.stroke();
+        ctx.fillStyle = '#101c22';
+        ctx.fillRect(left + pw * 0.34, pTop.y, pw * 0.32, ph);
+        ctx.strokeStyle = '#c6a476';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let yy = pTop.y + 3; yy < pBot.y; yy += 5) {
+          ctx.moveTo(left + pw * 0.37, yy);
+          ctx.lineTo(left + pw * 0.64, yy + 2);
         }
+        ctx.stroke();
         ctx.restore();
 
         ctx.strokeStyle = isDark ? 'rgba(203, 213, 225, 0.58)' : '#475569';
@@ -902,6 +872,22 @@ export const GRADE11_PROJECTILES = [
       ctx.lineWidth = 2.4;
       ctx.strokeRect(pTL.x, pTL.y, tw, th);
 
+      // A divided optical sight protects the glass without implying a partition in the chamber.
+      for (const x of [pTL.x - 5, pBR.x + 5]) {
+        const rail = ctx.createLinearGradient(x - 2, 0, x + 3, 0);
+        rail.addColorStop(0, '#355661');
+        rail.addColorStop(0.5, '#a7d1d7');
+        rail.addColorStop(1, '#2a4d57');
+        ctx.fillStyle = rail;
+        ctx.fillRect(x - 2, pTL.y + 7, 5, Math.max(1, th - 14));
+      }
+      const sight = ctx.createLinearGradient(pTL.x, 0, pBR.x, 0);
+      sight.addColorStop(0, 'transparent');
+      sight.addColorStop(0.5, isVac ? 'rgba(119,223,219,.50)' : 'rgba(155,181,191,.60)');
+      sight.addColorStop(1, 'transparent');
+      ctx.fillStyle = sight;
+      ctx.fillRect(pTL.x, pBR.y - 5, tw, 2);
+
       // Top & Bottom Anodized Steel Sealing Flanges with Brass Bolts & Electromagnetic Release Coils
       const flangeH = 12;
       const flGrad = ctx.createLinearGradient(pTL.x - 10, 0, pBR.x + 10, 0);
@@ -918,7 +904,60 @@ export const GRADE11_PROJECTILES = [
       ctx.fill();
       ctx.stroke();
 
-      // Brass vacuum valve & pipe on lower left of chamber
+      // Compressed dark-rubber O-ring vacuum sealing gasket lips flush against glass cylinder ends
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(pTL.x - 2, pTL.y + flangeH * 0.36, tw + 4, 3.2);
+      ctx.fillRect(pTL.x - 2, pBR.y - flangeH * 0.7 - 3, tw + 4, 3.2);
+
+      // Machined hex flange bolt stud rows across top & bottom sealing caps
+      for (let bi = 0; bi < 7; bi++) {
+        const bx = (pTL.x - 4) + ((pBR.x + 4) - (pTL.x - 4)) * (bi / 6);
+        for (const by of [pTL.y, pBR.y - 2.4]) {
+          ctx.fillStyle = '#eab308';
+          ctx.strokeStyle = '#422006';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Secondary narrow right-side borosilicate cylindrical specular highlight & metric altitude hatch ticks
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.fillRect(pBR.x - 11, pTL.y + 10, 4.5, Math.max(0, th - 20));
+      ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.28)' : 'rgba(15, 23, 42, 0.28)';
+      ctx.lineWidth = 0.9;
+      for (let ti = 1; ti < 10; ti++) {
+        const ty = (pBR.y - 10) + ((pTL.y + 10) - (pBR.y - 10)) * (ti / 10);
+        const maj = ti % 5 === 0;
+        ctx.beginPath();
+        ctx.moveTo(pBR.x - 1, ty);
+        ctx.lineTo(pBR.x - (maj ? 11 : 6), ty);
+        ctx.stroke();
+      }
+
+      // Dual upper electromagnetic drop-release solenoid coils with copper wire windings
+      for (const sgn of [-1, 1]) {
+        const sxC = (pTL.x + pBR.x) * 0.5 + sgn * Math.min(tw * 0.25, 42);
+        const syC = pTL.y + flangeH * 0.4 + 2;
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.roundRect(sxC - 11, syC, 22, 11, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.2;
+        for (let wy = 3; wy <= 8.5; wy += 2.6) {
+          ctx.beginPath(); ctx.moveTo(sxC - 8.5, syC + wy); ctx.lineTo(sxC + 8.5, syC + wy); ctx.stroke();
+        }
+        ctx.fillStyle = t > 0.01 ? '#22c55e' : '#ef4444';
+        ctx.beginPath(); ctx.arc(sxC + 7.5, syC - 4, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Brass vacuum evacuation manifold valve & T-handle on lower left of chamber
       ctx.fillStyle = '#d97706';
       ctx.fillRect(pTL.x - 24, pBR.y - 34, 14, 7);
       ctx.strokeStyle = '#fef08a';
@@ -929,6 +968,74 @@ export const GRADE11_PROJECTILES = [
       ctx.moveTo(pTL.x - 23, pBR.y - 43);
       ctx.lineTo(pTL.x - 11, pBR.y - 43);
       ctx.stroke();
+
+      // Flexible braided evacuation hose looping into compact benchtop rotary-vane vacuum pump
+      const pumpW = 58;
+      const pumpH = 34;
+      const pumpX = pTL.x - 94;
+      const pumpY = pBR.y - pumpH - 2;
+      ctx.strokeStyle = lab.isDark ? '#334155' : '#475569';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pTL.x - 24, pBR.y - 30.5);
+      ctx.bezierCurveTo(pTL.x - 42, pBR.y - 30, pTL.x - 40, pumpY - 12, pumpX + pumpW - 14, pumpY - 2);
+      ctx.stroke();
+      ctx.strokeStyle = isVac ? 'rgba(56, 189, 248, 0.52)' : 'rgba(148, 163, 184, 0.48)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([3, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Rubber isolation feet
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(pumpX + 6, pBR.y - 3.5, 11, 3.8);
+      ctx.fillRect(pumpX + pumpW - 17, pBR.y - 3.5, 11, 3.8);
+      // Chrome carry handle atop pump motor
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(pumpX + 11, pumpY);
+      ctx.lineTo(pumpX + 14, pumpY - 8);
+      ctx.lineTo(pumpX + 34, pumpY - 8);
+      ctx.lineTo(pumpX + 37, pumpY);
+      ctx.stroke();
+      // Cast-metal rotary pump chassis
+      const pmGrad = ctx.createLinearGradient(pumpX, pumpY, pumpX, pumpY + pumpH);
+      pmGrad.addColorStop(0, lab.isDark ? '#475569' : '#94a3b8');
+      pmGrad.addColorStop(0.55, lab.isDark ? '#1e293b' : '#475569');
+      pmGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = pmGrad;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.roundRect(pumpX, pumpY, pumpW, pumpH, 4);
+      ctx.fill();
+      ctx.stroke();
+      // Cooling radiator ribs on left half
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.lineWidth = 1.4;
+      for (let fy = pumpY + 7; fy <= pumpY + pumpH - 7; fy += 4.5) {
+        ctx.beginPath(); ctx.moveTo(pumpX + 5, fy); ctx.lineTo(pumpX + 27, fy); ctx.stroke();
+      }
+      // Miniature circular analog vacuum Bourdon dial gauge (low vacuum left when isVac, atm right otherwise)
+      const gX = pumpX + pumpW - 15;
+      const gY = pumpY + 15;
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(gX, gY, 8.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const needleA = isVac ? Math.PI * 1.18 : -Math.PI * 0.18;
+      ctx.strokeStyle = isVac ? '#0284c7' : '#dc2626';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(gX, gY);
+      ctx.lineTo(gX + Math.cos(needleA) * 6.2, gY + Math.sin(needleA) * 6.2);
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(gX, gY, 1.5, 0, Math.PI * 2); ctx.fill();
+      // Pump active status pilot LED
+      ctx.fillStyle = isVac ? '#22d3ee' : '#64748b';
+      ctx.beginPath(); ctx.arc(pumpX + pumpW - 15, pumpY + pumpH - 5.5, 2.2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
       // Photogate laser sensor modules at y = 0.4 m
@@ -1100,12 +1207,13 @@ export const GRADE11_PROJECTILES = [
    * ========================================================================= */
   {
     code: 'FİZ.11.1.3-egik',
+    photogateX: s => s.v0 * Math.cos(deg2rad(s.theta)) * s.tLocal,
     outcomeCode: 'FİZ.11.1.3',
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'Eğik Atış · İki Boyutta Sabit İvmeli Hareket',
+    title: 'İki Boyutta Sabit İvmeli Hareket (Eğik Atış)',
     skill: 'FBAB9 • Matematiksel Modelleme',
     outcome: 'Yalnızca yer çekimi etkisiyle gerçekleşen iki boyutlu hareketin yatay ve düşey bileşenlerini karşılaştırır.',
     context: 'Balistik fırlatıcı, su fıskiyeleri ve spor toplarının havadaki parabolik yörüngesi.',
@@ -1126,7 +1234,7 @@ export const GRADE11_PROJECTILES = [
       { id: 'v0', label: 'İlk Hız', min: 6, max: 28, step: 0.5, default: 18, unit: 'm/s' },
       { id: 'theta', label: 'İlk Hızın Yatayla Açısı', min: 10, max: 85, step: 1, default: 45, unit: '°' },
       { id: 'h0', label: 'İlk Yükseklik', min: 0, max: 10, step: 0.5, default: 0, unit: 'm' },
-      { id: 'g', label: 'Yer çekimi İvmesi', min: 1.6, max: 25, step: 0.2, default: 10.0, unit: 'm/s²' }
+      { id: 'g', label: 'Yer çekimi İvmesi', min: 1.6, max: 25, step: 0.01, default: 10.0, unit: 'm/s²' }
     ],
     presets: [
       { label: 'Aynı Seviyede 45°', values: { v0: 18, theta: 45, h0: 0 } },
@@ -1190,6 +1298,88 @@ export const GRADE11_PROJECTILES = [
 
       // Photorealistic laboratory track bench
       lab.drawLabBench(0, -10, Math.max(20, rangeX + 12), { thickness: worldW * 0.028, ticks: true });
+
+      // Orthogonal calibration panel frames the complete parabola.
+      const frameTL = lab.toScreen(0, hMax + clearance * 0.55);
+      const frameBR = lab.toScreen(rangeX, 0);
+      if (frameBR.x - frameTL.x > 45) {
+        ctx.save();
+        ctx.fillStyle = lab.isDark ? '#202d35' : '#edf2ed';
+        ctx.fillRect(frameTL.x, frameTL.y, frameBR.x - frameTL.x, frameBR.y - frameTL.y);
+        ctx.beginPath();
+        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = lab.isDark ? '#3a4e53' : '#c0ceca';
+        for (let i = 1; i < 8; i++) {
+          const px = frameTL.x + (frameBR.x - frameTL.x) * i / 8;
+          ctx.moveTo(px, frameTL.y);
+          ctx.lineTo(px, frameBR.y);
+        }
+        for (let i = 1; i < 5; i++) {
+          const py = frameTL.y + (frameBR.y - frameTL.y) * i / 5;
+          ctx.moveTo(frameTL.x, py);
+          ctx.lineTo(frameBR.x, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Machined launcher anchor flange, bench photogates & calibrated landing pad
+      ctx.save();
+      const origP = lab.toScreen(0, 0);
+      const flG = ctx.createLinearGradient(0, origP.y - 7, 0, origP.y + 1);
+      flG.addColorStop(0, lab.isDark ? '#64748b' : '#94a3b8');
+      flG.addColorStop(0.55, lab.isDark ? '#334155' : '#64748b');
+      flG.addColorStop(1, lab.isDark ? '#0f172a' : '#334155');
+      ctx.fillStyle = flG;
+      ctx.beginPath();
+      ctx.roundRect(origP.x - 32, origP.y - 6, 64, 7, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(30, 41, 59, 0.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      for (const dx of [-24, -12, 12, 24]) {
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(origP.x + dx, origP.y - 2.6, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+      // Cushioned landing target pad at horizontal range
+      const landP = lab.toScreen(rangeX, 0);
+      const padHalf = clamp(rangeX * 0.055 * lab.scale, 18, 42);
+      const padG = ctx.createLinearGradient(0, landP.y - 6, 0, landP.y);
+      padG.addColorStop(0, lab.isDark ? '#1e293b' : '#475569');
+      padG.addColorStop(1, lab.isDark ? '#0f172a' : '#1e293b');
+      ctx.fillStyle = padG;
+      ctx.beginPath();
+      ctx.roundRect(landP.x - padHalf, landP.y - 6, padHalf * 2, 6, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(56, 189, 248, 0.58)' : 'rgba(2, 132, 199, 0.68)';
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+      for (let ti = -3; ti <= 3; ti++) {
+        const tx = landP.x + (ti / 3.3) * (padHalf - 4);
+        ctx.strokeStyle = ti === 0 ? '#f59e0b' : 'rgba(226, 232, 240, 0.55)';
+        ctx.lineWidth = ti === 0 ? 1.8 : 1;
+        ctx.beginPath();
+        ctx.moveTo(tx, landP.y - 6);
+        ctx.lineTo(tx, landP.y - (ti === 0 ? 0.5 : 2.6));
+        ctx.stroke();
+      }
+      // Subtle low-profile bench timing markers
+      for (const frac of [0.25, 0.5, 0.75]) {
+        const gp = lab.toScreen(rangeX * frac, 0);
+        if (Math.abs(gp.x - origP.x) < 38 || Math.abs(gp.x - landP.x) < padHalf + 8) continue;
+        ctx.fillStyle = lab.isDark ? '#334155' : '#64748b';
+        ctx.fillRect(gp.x - 3.5, gp.y - 14, 7, 14);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(gp.x, gp.y - 11.5, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
       // Machined steel truss pedestal if h0 > 0
       if (st.h0 > 0.05) {
@@ -1366,29 +1556,23 @@ export const GRADE11_PROJECTILES = [
       const root = new THREE.Group();
       vp.simRoot.add(root);
 
-      // Grounded ballistic range track, recessed millimeter scale & distance marker pegs
-      addContactAO(vp, root, 0.1, 0.004, 0, 9.25, 1.02);
-      const trackBed = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.96, 0.032, 0.68)), darkMat);
-      trackBed.position.set(0.1, 0.016, 0);
-      trackBed.castShadow = true;
+      // Flush sensor tiles under the entire trajectory and a calibrated range strip.
+      addContactAO(vp, root, 0.1, 0.004, 0, 9.28, 1.18);
+      const bedMat = pbrMat(vp, 'darkSteel');
+      const sensorMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x315759, roughness: 0.67 }));
+      const sensorGeo = vp.track(new THREE.BoxGeometry(0.49, 0.012, 0.48));
+      const trackBed = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.96, 0.045, 0.93)), bedMat);
+      trackBed.position.set(0.1, 0.0225, 0);
       trackBed.receiveShadow = true;
-      const rangeBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.76, 0.024, 0.42)), pbrMat(vp, 'ruler'));
-      rangeBar.position.set(0.1, 0.038, 0);
-      rangeBar.receiveShadow = true;
-      const railGeo = vp.track(new THREE.BoxGeometry(8.92, 0.028, 0.042));
-      const railF = new THREE.Mesh(railGeo, steelMat); railF.position.set(0.1, 0.042, 0.31);
-      const railB = new THREE.Mesh(railGeo, steelMat); railB.position.set(0.1, 0.042, -0.31);
-      root.add(trackBed, rangeBar, railF, railB);
-
-      const pegGeo = vp.track(new THREE.CylinderGeometry(0.018, 0.022, 0.09, 10));
-      const pegCapGeo = vp.track(new THREE.SphereGeometry(0.026, 10, 8));
-      for (let x = -4; x <= 4; x++) {
-        const peg = new THREE.Mesh(pegGeo, darkMat);
-        peg.position.set(x, 0.075, 0.31);
-        const cap = new THREE.Mesh(pegCapGeo, x % 2 === 0 ? brassMat : steelMat);
-        cap.position.set(x, 0.125, 0.31);
-        root.add(peg, cap);
+      root.add(trackBed);
+      for (let index = 0; index < 16; index++) {
+        const tile = new THREE.Mesh(sensorGeo, sensorMat);
+        tile.position.set(-4.12 + index * 0.56, 0.051, 0);
+        root.add(tile);
       }
+      const rangeBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.76, 0.009, 0.19)), pbrMat(vp, 'ruler'));
+      rangeBar.position.set(0.1, 0.051, 0.34);
+      root.add(rangeBar);
 
       // Framed rear calibration grid stanchions anchored cleanly behind firing plane
       const framePostGeo = vp.track(new THREE.CylinderGeometry(0.038, 0.042, 4.26, 14));
@@ -1406,6 +1590,14 @@ export const GRADE11_PROJECTILES = [
         finial.position.set(fx, 4.30, -0.44);
         root.add(shoe, post, finial);
       }
+      const screen = new THREE.Mesh(
+        vp.track(new THREE.PlaneGeometry(8.10, 4.18)),
+        vp.track(new THREE.MeshStandardMaterial({
+          color: 0x39575d, roughness: 0.86, side: THREE.DoubleSide
+        }))
+      );
+      screen.position.set(0, 2.15, -0.47);
+      root.add(screen);
       const topRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.16, 0.05, 0.05)), steelMat);
       topRail.position.set(0, 4.27, -0.44);
       topRail.castShadow = true;
@@ -1565,7 +1757,7 @@ export const GRADE11_PROJECTILES = [
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.ball) return;
-      const g = CONST.g;
+      const g = Number.isFinite(st.g) ? st.g : CONST.g;
       const rad = (st.theta * Math.PI) / 180;
       const v0x = st.v0 * Math.cos(rad);
       const v0y = st.v0 * Math.sin(rad);
@@ -1696,6 +1888,7 @@ export const TERMINAL_SPEED_SIM = {
   },
   render2D(lab, st) {
     lab.setView(0, -0.15, 11.5, '', 9.5);
+    lab.drawStudioBay({ mode: 'mechanics' });
     const ctx = lab.ctx;
     const rho = 1.225;
     const G = st.m * CONST.g;
@@ -1713,11 +1906,26 @@ export const TERMINAL_SPEED_SIM = {
     const s = lab.scale;
     const vFraction = clamp(st.v / vLim, 0, 1);
 
-    lab.drawLabBench(-4.48, -4.10, 4.10, { thickness: 0.27, material: 'steel' });
-    lab.drawBlock(-2.72, -4.27, 0.82, 0.41, { color: '#3d5265' });
-    lab.drawBlock(2.72, -4.27, 0.82, 0.41, { color: '#3d5265' });
-    lab.drawBlock(0, -3.88, 6.30, 0.98, { color: '#35495d' });
-    lab.drawBlock(0, 3.56, 6.60, 0.35, { color: '#526b7e' });
+    lab.drawLabBench(-4.48, -4.16, 4.16, { thickness: 0.24, material: 'steel' });
+    lab.drawBlock(-2.58, -4.27, 0.66, 0.40, { color: '#3e6462' });
+    lab.drawBlock(2.58, -4.27, 0.66, 0.40, { color: '#3e6462' });
+    const route = [[-2.3, 3.54], [-3.86, 3.54], [-3.86, -3.83], [-1.16, -3.83]];
+    const returnPath = route.map(([x, y]) => lab.toScreen(x, y));
+    ctx.save();
+    ctx.lineJoin = 'round';
+    for (const [width, color] of [[0.39, '#233e43'], [0.27, '#5f8580']]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(2, width * s);
+      ctx.beginPath();
+      for (const [index, point] of returnPath.entries()) {
+        if (index === 0) ctx.moveTo(point.x, point.y);
+        else ctx.lineTo(point.x, point.y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    lab.drawBlock(0, -3.88, 6.30, 0.98, { color: '#34585b' });
+    lab.drawBlock(0, 3.56, 6.60, 0.35, { color: '#5a8580' });
 
     const fan = lab.toScreen(0, -3.89);
     const fanR = 0.37 * s;
@@ -1778,6 +1986,17 @@ export const TERMINAL_SPEED_SIM = {
         ctx.fillRect(tick.x, tick.y, -Math.sign(wxPos) * 0.19 * s, 1);
       }
     });
+
+    // Pressure tap pairs lie either side of the canopy plane.
+    for (const y of [1.62, -1.40]) {
+      for (const side of [-1, 1]) {
+        const tap = lab.toScreen(side * (wallX - 0.13), y);
+        ctx.fillStyle = '#b48b5a';
+        ctx.fillRect(tap.x - 0.09 * s, tap.y - 0.035 * s, 0.18 * s, 0.07 * s);
+        ctx.fillStyle = lab.isDark ? '#c6f5e5' : '#356b5a';
+        ctx.fillRect(tap.x - 0.027 * s, tap.y - 0.027 * s, 0.054 * s, 0.054 * s);
+      }
+    }
 
     // Bottom turbine fan honeycomb grille
     ctx.fillStyle = '#1e293b';

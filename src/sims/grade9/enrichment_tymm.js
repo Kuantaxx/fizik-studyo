@@ -92,7 +92,7 @@ function syncBallastState(st) {
   return st.curDepth;
 }
 
-function evalBallastAt(st, depthM) {
+export function evalBallastAt(st, depthM) {
   const comp = st.model === 'fish';
   const d = clamp(depthM, 0, 30);
   const waterRho = Number(st.waterRho ?? 1025);
@@ -260,6 +260,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 26, 'birim', 15.2);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveScaledVectors(st.k1, st.angA, st.k2, st.angB, st.k3, st.angC);
@@ -492,7 +493,11 @@ export const GRADE9_ENRICHMENT_SIMS = [
           drawPill(ctx, (p0.x + pRx.x) * 0.5, pRx.y + (s.ry >= 0 ? 15 : -15), `Rₓ=${fmt(s.rx, 1)}`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 7, mono: true });
         }
         if (Math.abs(s.ry) > 0.25) {
-          drawPill(ctx, pRx.x + (s.rx >= 0 ? 34 : -34), (pRx.y + pR.y) * 0.5, `Rᵧ=${fmt(s.ry, 1)}`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 7, mono: true });
+          const rightLimit = (typeof pBR !== 'undefined' && typeof pTL !== 'undefined')
+            ? (pBR.x - clamp((pBR.x - pTL.x) * 0.30, 178, 240) - 22)
+            : (lab.width - (lab.insets?.right || 0) - 220);
+          const ryPlaceLeft = s.rx < 0 || pRx.x + 64 > rightLimit;
+          drawPill(ctx, pRx.x + (ryPlaceLeft ? -34 : 34), (pRx.y + pR.y) * 0.5, `Rᵧ=${fmt(s.ry, 1)}`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 7, mono: true });
         }
 
         // Resultant azimuth angle wedge
@@ -873,6 +878,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 13, '', 7.6);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const comp = st.model === 'fish';
@@ -1783,6 +1789,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 14, '', 8.0);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveWallThermal(st.mat, st.insCm, st.tIn, st.tOut);

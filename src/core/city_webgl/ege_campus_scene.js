@@ -1,11 +1,11 @@
 /**
- * Ege-IX Lite 3D Physics Campus Scene Controller
+ * Ege XVI · 3D Physics Campus Scene Controller
  * Loads assets/models/ege9_lite.glb via offline loadCityGLB and drives
  * sky dome, lighting moods (day/dusk/night), articulated monorail,
  * wind turbines, dynamic wave pool, cruising boats, TUA dish, observatory dome,
  * and camera-facing waving Turkish flag.
  */
-import { loadCityGLB } from './postfx_and_glb.js';
+import { getGLBDecoderPaths, loadCityGLB, setGLBDecoderPaths, ensureLocalMeshoptDecoder } from './postfx_and_glb.js';
 
 function camFromSpherical(label, x, y, z, d, a, b, fov = 22) {
   return {
@@ -20,11 +20,19 @@ function camFromSpherical(label, x, y, z, d, a, b, fov = 22) {
   };
 }
 
+export const TY100_SITE = Object.freeze({
+  origin: [134, 3.12, -4],
+  target: [130, 8.2, -4],
+  entrance: [116, 3.2, -4]
+});
+
 export const EGE_PRESETS = {
-  genel:  { label: 'Kampüs',              pos: [0, 175.1, 452.3], target: [0, 0, -2.5], fov: 21 },
+  genel:  { label: 'Kampüs',              pos: [0, 175.1, 452.3], target: [0, 0, -2.5], fov: 22 },
   ters:   camFromSpherical('Ters Açı',              0,    5,   0,   587, 0.63, 1.96, 22),
   kus:    camFromSpherical('Kuşbakışı',             0,    0, -20,  1090, 1.23, 0.038, 22),
-  meydan: camFromSpherical('Meydan',                0,   10,   3,   191, 0.46, 0.13, 23),
+  meydan: camFromSpherical('Ay Yıldız Meydanı', 0, 2.5, 3.35, 184, .65, 0, 29),
+  meydanYakin: camFromSpherical('Meydan · Yakın Plan', 7, 3.6, 30, 43, .26, .29, 43),
+  meydanKus: camFromSpherical('Ay Yıldız Meydanı · Kuşbakışı', 0, 2.4, 3.35, 164, 1.56, 0, 31),
   saat:   camFromSpherical('Saat Kulesi',         -82,   18, -91,   197, 0.34, 1.19, 23),
   gozlem: camFromSpherical('Gözlemevi',           107,   20, -108,  214, 0.41, -0.3, 23),
   dalga:  camFromSpherical('Dalga Havuzu',        -72,    9,  101,  208, 0.59, 0.21, 23),
@@ -32,23 +40,37 @@ export const EGE_PRESETS = {
   tren:   camFromSpherical('Tren',                -18,   12,  103,   98, 0.24, 0.25, 24),
   muze:   camFromSpherical('Bilim Müzesi',       -148,   15, -104,   98, 0.31, 0.47, 24),
   tua:    camFromSpherical('Türkiye Uzay Ajansı',  49,   13, -178,  114, 0.32, -0.15, 24),
-  lab:    camFromSpherical('Serbest Lab',         -60,   10, -160,   98, 0.473, -0.18, 24)
+  lab:    camFromSpherical('Deneyap Atölyesi',         -60,   10, -160,   98, 0.473, -0.18, 24),
+  ty100:  camFromSpherical('Türkiye Yüzyılı Teknoloji Merkezi', ...TY100_SITE.target, 104, .37, -.86, 30)
 };
 
 export const EGE_LANDMARKS = [
   { prefix: 'Bilim Müzesi',        cityId: 'museum',  preset: 'muze',   eyebrow: 'Bilim Tarihi',      title: 'Bilim Müzesi',            desc: 'Katlanmış çatı, V-kolonlu cephe ve 3B etkileşimli bilim sergileri.' },
-  { prefix: 'Türkiye Uzay Ajansı', cityId: 'tua',     preset: 'tua',    eyebrow: 'Uzay & Görevler',   title: 'Türkiye Uzay Ajansı',     desc: 'Hareketli parabolik uydu anteni, güneş çatısı ve uzay teknolojileri merkezi.' },
-  { prefix: 'TUA_Anten',           cityId: 'tua',     preset: 'tua',    eyebrow: 'Uzay & Görevler',   title: 'Türkiye Uzay Ajansı',     desc: 'Hareketli parabolik uydu anteni, güneş çatısı ve uzay teknolojileri merkezi.' },
-  { prefix: 'Serbest Lab',         cityId: 'sandbox', preset: 'lab',    eyebrow: 'Açık Tasarım',      title: 'Serbest Lab',             desc: 'Testere dişli güneş çatılı açık deney ve tasarım laboratuvarı.' },
+  { prefix: 'Türkiye Uzay Ajansı', cityId: 'tua',     preset: 'tua',    eyebrow: 'Uzay & Görevler',   title: 'Türkiye Uzay Ajansı',     desc: 'Hareketli uydu anteni ve beş etkileşimli istasyonlu Görev Kontrol Merkezi.' },
+  { prefix: 'TUA_Anten',           cityId: 'tua',     preset: 'tua',    eyebrow: 'Uzay & Görevler',   title: 'Türkiye Uzay Ajansı',     desc: 'Hareketli uydu anteni ve beş etkileşimli istasyonlu Görev Kontrol Merkezi.' },
+  { prefix: 'Deneyap Atölyesi',    cityId: 'sandbox', preset: 'lab',    eyebrow: 'Açık Tasarım',      title: 'Deneyap Atölyesi',        desc: 'Testere dişli güneş çatılı açık deney ve tasarım atölyesi.' },
   { prefix: 'Saat Kulesi',         cityId: 'grade9',  preset: 'saat',   eyebrow: '9. Sınıf Kampüsü',  title: 'Saat Kulesi ve Mekanik',  desc: 'Hareket, kuvvet, enerji ve temel ölçüm laboratuvarları.' },
   { prefix: 'Dalga Havuzu',        cityId: 'grade10', preset: 'dalga',  eyebrow: '10. Sınıf Kampüsü', title: 'Dalga Havuzu ve Optik',   desc: 'Canlı yüzey dalgaları, girişim, kırınım ve elektrik deneyleri.' },
   { prefix: 'Dalga_Yuzeyi',        cityId: 'grade10', preset: 'dalga',  eyebrow: '10. Sınıf Kampüsü', title: 'Dalga Havuzu ve Optik',   desc: 'Canlı yüzey dalgaları, girişim, kırınım ve elektrik deneyleri.' },
   { prefix: 'Gozlemevi',           cityId: 'grade11', preset: 'gozlem', eyebrow: '11. Sınıf Kampüsü', title: 'Gözlemevi ve Alanlar',    desc: 'Döner bakır kubbe, çekim alanları, tork ve elektromanyetizma.' },
   { prefix: 'Halka',               cityId: 'grade12', preset: 'halka',  eyebrow: '12. Sınıf Kampüsü', title: 'Halka Araştırma Merkezi', desc: 'Çembersel hareket, dalga mekaniği ve modern fizik simülasyonları.' },
-  { prefix: 'Meydan',              cityId: null,      preset: 'meydan', eyebrow: 'Kampüs Merkezi',    title: 'Merkez Meydan ve Amfi',   desc: 'Dört köprü ve monoray hattıyla tüm laboratuvarların buluşma noktası.' },
-  { prefix: 'Bayrak_Kumas',        cityId: null,      preset: 'meydan', eyebrow: 'Kampüs Merkezi',    title: 'Merkez Meydan ve Amfi',   desc: 'Dört köprü ve monoray hattıyla tüm laboratuvarların buluşma noktası.' },
-  { prefix: 'Iskele',              cityId: 'grade9',  preset: 'saat',   eyebrow: 'Kıyı Yapısı',       title: 'Tarihi İskele',           desc: 'Kaldırma kuvveti, basınç ve akışkanlar için kıyı istasyonu.' }
+  { prefix: 'Meydan',              cityId: null,      preset: 'meydan', eyebrow: 'Kampüs Merkezi',    title: 'Ay Yıldız Meydanı',   desc: 'Beyaz hilal ve beş köşeli yıldız, kırmızı havuz yüzeyinin üzerinde yükselir.' },
+  { prefix: 'Bayrak_Kumas',        cityId: null,      preset: 'meydan', eyebrow: 'Kampüs Merkezi',    title: 'Ay Yıldız Meydanı',   desc: 'Beyaz hilal ve beş köşeli yıldız, kırmızı havuz yüzeyinin üzerinde yükselir.' },
+  { prefix: 'TY100_Pavilion',      cityId: 'ty100',   preset: 'ty100',  eyebrow: 'Millî Teknoloji Sergisi', title: 'Türkiye Yüzyılı Teknoloji Merkezi', desc: 'Kıyıdaki çelik tonozlu sergi hangarında 11 millî teknoloji projesini incele.' }
 ];
+
+// GLB extras survive changes to display names. Legacy exports still use names.
+const destinations = new Map();
+for (const item of EGE_LANDMARKS) {
+  const id = item.cityId ?? item.preset;
+  if (!destinations.has(id)) destinations.set(id, item);
+}
+export function resolveCampusLandmark(name, campusId) {
+  if (destinations.has(campusId)) return destinations.get(campusId);
+  const clean = (name || '').normalize('NFC').replace(/_/g, ' ');
+  if (/^Serbest Lab( |$)/.test(clean)) return destinations.get('sandbox');
+  return EGE_LANDMARKS.find(item => clean.startsWith(item.prefix.replace(/_/g, ' '))) ?? null;
+}
 
 function createEgeMoods(THREE) {
   return {
@@ -57,13 +79,13 @@ function createEgeMoods(THREE) {
       mid:    new THREE.Color('#8ec3e4'),
       horiz:  new THREE.Color('#d7eaf3'),
       fog:    new THREE.Color('#cde3ee'),
-      fogD:   0.00054,
+      fogD:   0.00063,
       sunCol: new THREE.Color('#fff8ec'),
-      sunInt: 2.15,
+      sunInt: 3.05,
       sunPos: new THREE.Vector3(-235, 295, 130),
       hemiS:  new THREE.Color('#dceeff'),
       hemiG:  new THREE.Color('#d8ccb8'),
-      hemiI:  1.24,
+      hemiI:  1.52,
       envI:   0.24,
       exp:    0.98,
       winEm:  new THREE.Color('#ffcf86'),
@@ -71,7 +93,10 @@ function createEgeMoods(THREE) {
       accent: 0.0,
       stars:  0.0,
       seaCol: new THREE.Color('#ffffff'),
-      seaR:   0.25
+      seaR:   0.34,
+      flagMult:  1.00,
+      flagTint:  new THREE.Vector3(1.0, 1.0, 1.0),
+      flagNight: 0.0
     },
     dusk: {
       zenith: new THREE.Color('#27416f'),
@@ -92,7 +117,10 @@ function createEgeMoods(THREE) {
       accent: 1.4,
       stars:  0.22,
       seaCol: new THREE.Color('#ffdcc4'),
-      seaR:   0.20
+      seaR:   0.20,
+      flagMult:  0.94,
+      flagTint:  new THREE.Vector3(1.04, 0.95, 0.88),
+      flagNight: 0.45
     },
     night: {
       zenith: new THREE.Color('#071022'),
@@ -113,18 +141,23 @@ function createEgeMoods(THREE) {
       accent: 3.4,
       stars:  0.95,
       seaCol: new THREE.Color('#6f96b4'),
-      seaR:   0.18
+      seaR:   0.18,
+      flagMult:  0.88,
+      flagTint:  new THREE.Vector3(1.02, 0.98, 0.95),
+      flagNight: 1.0
     }
   };
 }
 
 function makeSeaNormalMap(THREE) {
-  const S = 128;
+  const S = 256;
   const h = new Float32Array(S * S);
   const waves = [
     [2, 1, 0.35, 0.2], [-1, 3, 0.28, 1.4], [4, -2, 0.20, 2.7],
     [-3, -4, 0.16, 0.9], [6, 3, 0.11, 3.8], [-5, 6, 0.09, 5.1],
-    [9, -5, 0.06, 1.9], [-8, -7, 0.05, 4.2]
+    [9, -5, 0.06, 1.9], [-8, -7, 0.05, 4.2],
+    [3,17,.035,1.32], [-8,27,.028,3.24], [11,47,.019,2.2], [-17,56,.012,1.9],
+    [2,-37,.024,2.7], [23,19,.018,.37]
   ];
   for (let y = 0; y < S; y++) {
     const v = (y / S) * Math.PI * 2;
@@ -135,11 +168,17 @@ function makeSeaNormalMap(THREE) {
       h[y * S + x] = val;
     }
   }
+  // Add deterministic short capillary ripples without a second normal map.
+  let seed = 1729;
+  for (let i = 0; i < h.length; i++) {
+    seed = (Math.imul(1664525,seed) + 1013904223) >>> 0;
+    h[i] += (seed / 4294967296 - .5) * .104;
+  }
   const c = document.createElement('canvas');
   c.width = S; c.height = S;
   const ctx = c.getContext('2d');
   const img = ctx.createImageData(S, S);
-  const strength = 2.1;
+  const strength = 2.9;
   for (let y = 0; y < S; y++) {
     const ym = (y - 1 + S) % S;
     const yp = (y + 1) % S;
@@ -160,8 +199,447 @@ function makeSeaNormalMap(THREE) {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(42, 42);
+  tex.repeat.set(19, 31);
   return tex;
+}
+
+function makeSolarRoughnessMap(THREE) {
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const ctx = c.getContext('2d');
+  const cellsPerSide = 12; // 2x2 module frame, 6x6 silicon cells each
+  const cell = S / cellsPerSide;
+  for (let gy = 0; gy < cellsPerSide; gy++) {
+    for (let gx = 0; gx < cellsPerSide; gx++) {
+      const h = Math.sin(gx * 41.3 + gy * 97.7) * 43758.5453;
+      const jitter = h - Math.floor(h);
+      const rough = Math.round((0.62 + jitter * 0.08) * 255);
+      ctx.fillStyle = `rgb(${rough},${rough},${rough})`;
+      ctx.fillRect(Math.floor(gx * cell), Math.floor(gy * cell), Math.ceil(cell), Math.ceil(cell));
+    }
+  }
+  // Rougher matte grid joints & 2x2 module frames prevent metallic edge sparkle at grazing angles
+  ctx.fillStyle = 'rgb(219,219,219)';
+  for (let i = 0; i < cellsPerSide; i++) {
+    const p = Math.round(i * cell);
+    ctx.fillRect(p, 0, 1, S);
+    ctx.fillRect(0, p, S, 1);
+  }
+  ctx.fillStyle = 'rgb(230,230,230)';
+  for (const p of [0, S / 2 - 1, S - 1]) {
+    ctx.fillRect(p, 0, 2, S);
+    ctx.fillRect(0, p, S, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.flipY = false;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  if (THREE.LinearMipmapLinearFilter) tex.minFilter = THREE.LinearMipmapLinearFilter;
+  if (THREE.LinearFilter) tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildTuaExterior(THREE) {
+  const group = new THREE.Group();
+  group.name = 'Türkiye Uzay Ajansı | Görev Kontrol Merkezi';
+  const ceramic = new THREE.MeshStandardMaterial({ color: 0xdadbd3, roughness: 0.70 });
+  const frame = new THREE.MeshStandardMaterial({ color: 0x26343b, metalness: 0.38, roughness: 0.55 });
+  const glass = new THREE.MeshStandardMaterial({
+    color: 0x315766, metalness: 0.52, roughness: 0.22, emissive: 0x74b6ad, emissiveIntensity: 0.06
+  });
+  const copper = new THREE.MeshStandardMaterial({ color: 0xa97052, metalness: 0.37, roughness: 0.58 });
+  const solar = new THREE.MeshStandardMaterial({ color: 0x1d3658, roughness: 0.73, metalness: 0.26 });
+  const guide = new THREE.MeshStandardMaterial({ color: 0x9dd7cd, emissive: 0x79d2c7, emissiveIntensity: 0.20 });
+  const box = (mat, width, height, depth, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mat === ceramic || mat === copper;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+  // The entrance aligns with the existing south promenade.
+  box(frame, 52, 0.9, 41, 49.5, 4.53, -177.3);
+  box(glass, 49.4, 10.8, 34.4, 49.5, 10.25, -177.3);
+  box(ceramic, 52, 1.3, 38, 49.5, 15.75, -177.6);
+  box(ceramic, 18.3, 1.05, 37.7, 34.5, 16.9, -178.6);
+  box(frame, 20, 2.65, 21, 60.2, 17.36, -182.8);
+  box(ceramic, 20.9, 0.52, 22.1, 60.2, 18.94, -182.8);
+  box(frame, 5.8, 0.37, 25.2, 46.7, 16.55, -178.3);
+  box(glass, 5.22, 0.11, 24.7, 46.7, 16.78, -178.3);
+  for (const z of [-189.4, -185, -180.6, -176.2, -171.8, -167.4]) {
+    box(frame, 5.32, 0.09, 0.13, 46.7, 16.88, z);
+  }
+
+  box(ceramic, 16.9, 0.55, 8, 60.2, 4.95, -156.65);
+  for (const [y, z, depth] of [[4.18, -151.9, 4.0], [4.51, -152.25, 2.56], [4.84, -152.55, 1.38]]) {
+    box(ceramic, 12.8, 0.35, depth, 60.2, y, z);
+  }
+  box(copper, 15.8, 0.92, 7.8, 60.2, 9.35, -156.1);
+  box(ceramic, 1.02, 4.1, 5.0, 52.5, 7.15, -156.98);
+  box(ceramic, 1.02, 4.1, 5.0, 67.9, 7.15, -156.98);
+  box(frame, 8.25, 4.2, 0.40, 60.2, 7.0, -159.8);
+  box(glass, 7.6, 3.55, 0.28, 60.2, 7, -159.49);
+  box(guide, 12.9, 0.14, 0.14, 60.2, 8.83, -152.26);
+  box(frame, 0.14, 3.6, 0.20, 60.2, 7, -159.26);
+  box(guide, 0.13, 0.065, 6.7, 54.3, 5.24, -157.05);
+  box(guide, 0.13, 0.065, 6.7, 66.1, 5.24, -157.05);
+
+  for (const x of [26, 30, 34, 38, 42, 46, 50, 70.6, 73.3]) {
+    const fin = box(ceramic, 0.55, 9.7, 2.35, x, 10.38, -159.6);
+    fin.rotation.y = (x < 52 ? -1 : 1) * 0.18;
+  }
+  for (const y of [8.25, 12.45]) {
+    box(frame, 27.1, 0.12, 0.17, 37.5, y, -160.0);
+    box(frame, 5.8, 0.12, 0.17, 71.3, y, -160.0);
+  }
+  for (const z of [-166, -171.4, -176.8, -182.2, -187.6, -193.0]) {
+    for (const x of [24.4, 74.6]) box(ceramic, 2.45, 9.7, 0.62, x, 10.38, z);
+  }
+  for (const z of [-185, -180.7, -176.4, -172.1]) {
+    const row = box(solar, 14.0, 0.22, 2.9, 34.5, 17.93, z);
+    row.rotation.x = -0.12;
+    for (const x of [28, 31.25, 34.5, 37.75, 41]) {
+      const rail = box(frame, 0.06, 0.08, 2.9, x, 18.06, z);
+      rail.rotation.x = -0.12;
+    }
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 256;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#1a2d35';
+  context.fillRect(0, 0, 768, 256);
+  context.fillStyle = '#e7e9de';
+  context.font = '700 62px sans-serif';
+  context.fillText('Türkiye Uzay Ajansı', 38, 113);
+  context.fillStyle = '#a6dfd5';
+  context.font = '500 39px sans-serif';
+  context.fillText('Görev Kontrol Merkezi', 40, 181);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(16.8, 5.6), new THREE.MeshBasicMaterial({ map: texture }));
+  sign.position.set(60.2, 12.1, -159.98);
+  group.add(sign);
+
+  return {
+    group,
+    setGlow(value) {
+      glass.emissiveIntensity = 0.06 + value * 0.32;
+      guide.emissiveIntensity = 0.24 + value * 0.75;
+    },
+    dispose() {
+      group.traverse(obj => obj.geometry?.dispose());
+      for (const material of [ceramic, frame, glass, copper, solar, guide, sign.material]) material.dispose();
+      texture.dispose();
+    }
+  };
+}
+
+function buildTy100Exterior(THREE) {
+  const group = new THREE.Group();
+  group.name = 'TY100_Pavilion';
+  const geos = [];
+  const mats = [];
+  const texs = [];
+  const emissiveMats = [];
+  const trackGeo = (g) => { geos.push(g); return g; };
+  const trackMat = (m) => { mats.push(m); return m; };
+  const trackTex = (t) => { texs.push(t); return t; };
+
+  const makeFasciaTex = () => {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 160;
+    const ctx = c.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, 1024, 0);
+    bg.addColorStop(0, '#18141c');
+    bg.addColorStop(0.5, '#301018');
+    bg.addColorStop(1, '#18141c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1024, 160);
+
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, 0, 14, 160);
+    ctx.fillRect(1010, 0, 14, 160);
+    ctx.strokeStyle = '#e8c987';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(18, 10, 988, 140);
+
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(42, 32, 118, 96);
+    ctx.strokeStyle = '#e8c987';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(42, 32, 118, 96);
+    ctx.fillStyle = '#faf6ef';
+    ctx.font = '800 50px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('100', 101, 82);
+
+    ctx.fillStyle = '#faf6ef';
+    ctx.font = '800 58px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('TÜRKİYE YÜZYILI', 562, 66);
+
+    ctx.fillStyle = '#e8c987';
+    ctx.font = '700 24px ui-monospace, monospace';
+    ctx.fillText('TEKNOLOJİ MERKEZİ', 562, 118);
+
+    const tex = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return trackTex(tex);
+  };
+
+  const bodyMat = trackMat(new THREE.MeshStandardMaterial({ color: '#1b1d26', roughness: 0.48, metalness: 0.42 }));
+  const goldMat = trackMat(new THREE.MeshStandardMaterial({ color: '#d8b46a', roughness: 0.34, metalness: 0.72 }));
+  const crimsonMat = trackMat(new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.42, metalness: 0.25 }));
+  const steelMat = trackMat(new THREE.MeshStandardMaterial({ color: '#2b303c', roughness: 0.55, metalness: 0.65 }));
+  const fasciaTex = makeFasciaTex();
+  const fasciaFaceMat = trackMat(new THREE.MeshStandardMaterial({
+    map: fasciaTex,
+    emissive: new THREE.Color('#ffffff'),
+    emissiveMap: fasciaTex,
+    emissiveIntensity: 0.14,
+    roughness: 0.38,
+    metalness: 0.08
+  }));
+  emissiveMats.push({ mat: fasciaFaceMat, baseEmissive: 0.14, maxEmissive: 0.78 });
+
+  const addCorniceSign = (x, y, z, w, h, d, rotY) => {
+    const sg = new THREE.Group();
+    sg.position.set(x, y, z);
+    sg.rotation.y = rotY;
+    const box = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w, h, d)), bodyMat);
+    const topRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w + 0.24, 0.14, d + 0.08)), goldMat);
+    topRail.position.y = h * 0.5 + 0.05;
+    const botRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w + 0.24, 0.14, d + 0.08)), goldMat);
+    botRail.position.y = -h * 0.5 - 0.05;
+    const sideGeo = trackGeo(new THREE.BoxGeometry(0.14, h + 0.24, d + 0.08));
+    const leftRail = new THREE.Mesh(sideGeo, goldMat);
+    leftRail.position.x = -w * 0.5 - 0.05;
+    const rightRail = new THREE.Mesh(sideGeo, goldMat);
+    rightRail.position.x = w * 0.5 + 0.05;
+    const face = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(w - 0.28, h - 0.24)), fasciaFaceMat);
+    face.position.z = d * 0.5 + 0.015;
+    const legGeo = trackGeo(new THREE.BoxGeometry(0.18, 1.35, 0.18));
+    const legOff = w * 0.34;
+    const legL = new THREE.Mesh(legGeo, steelMat);
+    legL.position.set(-legOff, -h * 0.5 - 0.62, -0.14);
+    const legR = new THREE.Mesh(legGeo, steelMat);
+    legR.position.set(legOff, -h * 0.5 - 0.62, -0.14);
+    sg.add(box, topRail, botRail, leftRail, rightRail, face, legL, legR);
+    sg.traverse((ch) => { if (ch.isMesh) { ch.castShadow = false; ch.receiveShadow = ch !== face; } });
+    group.add(sg);
+  };
+
+  // The foyer faces the bay, with the two grade campuses at the ends of the promenade.
+  group.position.set(...TY100_SITE.origin);
+  group.rotation.y = -Math.PI / 2;
+  const concrete = trackMat(new THREE.MeshStandardMaterial({ color: '#c9bda7', roughness: .89 }));
+  const limestone = trackMat(new THREE.MeshStandardMaterial({ color: '#ede1cd', roughness: .83 }));
+  const roofSteel = trackMat(new THREE.MeshStandardMaterial({ color: '#b2bdc2', roughness: .39, metalness: .34 }));
+  const smokeGlass = trackMat(new THREE.MeshStandardMaterial({
+    color: '#6fa5b8', roughness: .24, metalness: .18, transparent: true, opacity: .57, depthWrite: false
+  }));
+  const smokedBack = trackMat(new THREE.MeshStandardMaterial({ color: '#273a42', roughness: .61 }));
+  const warmLine = trackMat(new THREE.MeshStandardMaterial({
+    color: '#f0c78e', emissive: new THREE.Color('#ffb662'), roughness: .4
+  }));
+  emissiveMats.push({ mat: warmLine, baseEmissive: .08, maxEmissive: 1.65 });
+
+  function box(w, h, d, x, y, z, mat, shadows = false) {
+    const mesh = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w, h, d)), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = shadows;
+    mesh.receiveShadow = !mat.transparent;
+    group.add(mesh);
+    return mesh;
+  }
+
+  // A low waterfront terrace with connections to the headlands on either side.
+  box(39, 3.8, 29, -1, -2.17, -.9, concrete, true);
+  box(39.7, .28, 33.5, -1, -.13, 1.5, limestone);
+  box(36, .47, 25, 0, .22, -1, limestone);
+  box(17, .20, 3.4, 0, .43, 13, limestone);
+  for (let i = 0; i < 4; i++) box(11, .22, .48, 0, .44 - i * .125, 15.0 + i * .43, concrete);
+
+  for (const side of [-1, 1]) {
+    // A shallow slope reaches the shores without putting a support in the monorail's path.
+    const shore = side < 0 ? 49 : 51;
+    const deckWidth = 5.2;
+    const spanLength = shore - 19;
+    const deckAngle = Math.atan2(-side * .86, spanLength);
+    const deckX = side * (shore + 19) / 2;
+    const deck = box(Math.hypot(spanLength, .86), .31, deckWidth, deckX, -.52, 6.1, concrete, true);
+    deck.rotation.z = deckAngle;
+    for (const z of [3.62, 8.58]) {
+      const topRail = box(spanLength, .095, .095, deckX, .62, z, steelMat);
+      topRail.rotation.z = deckAngle;
+      for (let j = 0; j < 13; j++) {
+        const t = j / 12;
+        box(.071, 1.02, .071, side * (19 + t * spanLength), .50 - t * .86, z, steelMat);
+      }
+    }
+    for (const d of [26, 39]) {
+      box(1.42, 3.02, 2.9, side * d, -1.94, 6.1, concrete, true);
+      box(2.04, .22, 3.6, side * d, -.48 - (d - 19) / spanLength * .86, 6.1, limestone);
+    }
+    box(3.1, .30, 5.7, side * shore, -.96, 6.1, limestone);
+  }
+  for (const [lo, hi] of [[-20.6, -7.5], [7.5, 18.5]]) {
+    box(hi-lo, .10, .10, (lo+hi)*.5, .99, 18.16, steelMat);
+    for (let x = lo; x <= hi+.02; x += (hi-lo)/Math.ceil((hi-lo)/2.2)) {
+      box(.067, 1, .067, x, .5, 18.16, steelMat);
+    }
+  }
+
+  const eaves = 7.1;
+  const span = 16.7;
+  const profile = x => eaves + 5.25 * Math.sqrt(Math.max(0, 1 - (x / span) ** 2));
+  function roofPanel(x0, x1, z0, z1, mat, offset = 0) {
+    const g = trackGeo(new THREE.BufferGeometry());
+    g.setAttribute('position', new THREE.Float32BufferAttribute([
+      x0, profile(x0) + offset, z0, x0, profile(x0) + offset, z1,
+      x1, profile(x1) + offset, z1, x1, profile(x1) + offset, z0
+    ], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.computeVertexNormals();
+    const panel = new THREE.Mesh(g, mat);
+    panel.castShadow = !mat.transparent;
+    panel.receiveShadow = !mat.transparent;
+    group.add(panel);
+  }
+  const archSegments = 20;
+  for (let i = 0; i < archSegments; i++) {
+    const x0 = -span + i * span * 2 / archSegments;
+    const x1 = x0 + span * 2 / archSegments;
+    const skylight = i === 5 || i === 6 || i === 13 || i === 14;
+    roofPanel(x0, x1, -14, 12.5, skylight ? smokeGlass : roofSteel);
+    box(.056, .085, 26.8, x0, profile(x0) + .05, -.68, steelMat);
+  }
+  for (const z of [-13.55, -7, 0, 6.3, 12.25]) {
+    for (let i = 0; i < archSegments; i++) {
+      const x0 = -span + i * span * 2 / archSegments;
+      const x1 = x0 + span * 2 / archSegments;
+      const dy = profile(x1) - profile(x0);
+      box(Math.hypot(x1 - x0, dy) + .085, .19, .23, (x0 + x1) * .5, (profile(x0) + profile(x1)) * .5 - .09, z, steelMat).rotation.z =
+        Math.atan2(dy, x1 - x0);
+    }
+  }
+  // End glazing and facade mullions. A separate solid rear wall gives the lobby depth.
+  box(33.3, 7.1, .56, 0, 3.8, -13.65, smokedBack, true);
+  for (const x of [-16.6, 16.6]) {
+    box(.43, 6.95, 25.2, x, 3.79, -.72, smokedBack, true);
+    for (let i = 0; i < 11; i++) box(.47, 6.5, .14, x + Math.sign(x) * .28, 3.75, -12.2 + 2.3*i, limestone);
+  }
+  for (let i = -7; i <= 7; i++) {
+    const x = i * 2.2;
+    const top = Math.min(profile(x-1.1), profile(x+1.1)) - .08;
+    box(2.12, top-.42, .13, x, (top+.42)*.5, 11.94, smokeGlass);
+    box(.075, top-.4, .27, x-1.08, (top+.40)*.5, 12.02, steelMat);
+    if (Math.abs(i) > 2) {
+      box(.20, 7.12, .53, x-.95, 3.88, 12.34, i % 2 ? goldMat : limestone);
+    } else {
+      box(.06, 3.05, .25, x, 1.98, 12.12, steelMat);
+      box(2.05, .06, .25, x, 3.52, 12.12, steelMat);
+    }
+  }
+  box(32.9, .15, .32, 0, 6.98, 12.08, roofSteel);
+  box(19, .40, 4.8, 0, 4.38, 13.3, bodyMat, true);
+  box(18.65, .075, .12, 0, 4.23, 15.65, warmLine);
+  for (const x of [-8.6, 8.6]) box(.32, 3.95, .49, x, 2.43, 14.55, goldMat);
+  addCorniceSign(0, 5.56, 12.25, 18.8, 1.76, .30, 0);
+
+  // A turbine stage is visible from the promenade through the central foyer.
+  box(10.2, .65, 5.1, 0, .74, 8.1, limestone);
+  const ring = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(2.48, .17, 7, 48)), roofSteel);
+  ring.position.set(3.6, 5.92, 9.12);
+  group.add(ring);
+  for (let i = 0; i < 13; i++) {
+    const a = i * Math.PI * 2 / 13;
+    box(.24, 1.92, .16, 3.6 + Math.sin(a) * 1.48, 5.92 + Math.cos(a) * 1.48, 9.12, i % 3 ? roofSteel : goldMat).rotation.z = -a + .26;
+  }
+  const hub = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(.63, .63, .42, 18)), steelMat);
+  hub.rotation.x = Math.PI * .5;
+  hub.position.set(3.6, 5.92, 9.22);
+  box(.40, 3.22, .4, 3.6, 2.55, 8.59, steelMat);
+  group.add(hub);
+  for (const x of [-13.8, 13.8]) {
+    box(3, .36, 1.2, x, .57, 15.1, limestone);
+    box(2.9, .24, 1.07, x, .83, 15.1, crimsonMat);
+    box(.065, 1.83, .065, x, 1.13, 15.8, steelMat);
+    box(.48, .16, .16, x, 2.03, 15.8, warmLine);
+  }
+
+  let light = null;
+  if (THREE.PointLight) {
+    light = new THREE.PointLight('#ffe1ae', 0, 45, 1.25);
+    light.position.set(0, 5.1, 10.9);
+    group.add(light);
+  }
+
+  // Merge static surfaces with equal material and shadow settings to keep the hangar cheap to draw.
+  group.updateMatrixWorld(true);
+  const inverse = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const batches = new Map();
+  group.traverse(child => {
+    if (!child.isMesh) return;
+    const key = child.material.id + '/' + Number(child.castShadow) + '/' + Number(child.receiveShadow);
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(child);
+  });
+  for (const meshes of batches.values()) {
+    if (meshes.length < 2) continue;
+    const { material, castShadow, receiveShadow } = meshes[0];
+    const vertices = [], normals = [], uv = [];
+    for (const mesh of meshes) {
+      const transform = new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
+      const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+      source.applyMatrix4(transform);
+      const { position, normal, uv: texCoord } = source.attributes;
+      for (let i = 0; i < position.count; i++) {
+        vertices.push(position.getX(i), position.getY(i), position.getZ(i));
+        normals.push(normal.getX(i), normal.getY(i), normal.getZ(i));
+        uv.push(texCoord?.getX(i) ?? 0, texCoord?.getY(i) ?? 0);
+      }
+      source.dispose();
+      mesh.removeFromParent();
+    }
+    const geo = trackGeo(new THREE.BufferGeometry());
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const merged = new THREE.Mesh(geo, material);
+    merged.castShadow = castShadow;
+    merged.receiveShadow = receiveShadow;
+    group.add(merged);
+  }
+
+  return {
+    group,
+    setGlow(g) {
+      const clamped = Math.max(0, Math.min(1, g));
+      if (light) light.intensity = clamped * 210;
+      for (const em of emissiveMats) {
+        em.mat.emissiveIntensity = em.baseEmissive + (em.maxEmissive - em.baseEmissive) * clamped;
+      }
+    },
+    dispose() {
+      for (const g of geos) g.dispose?.();
+      for (const m of mats) m.dispose?.();
+      for (const t of texs) t.dispose?.();
+      geos.length = 0;
+      mats.length = 0;
+      texs.length = 0;
+      emissiveMats.length = 0;
+    }
+  };
 }
 
 function makeWakeMesh(THREE) {
@@ -183,6 +661,78 @@ function makeWakeMesh(THREE) {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(-16.5, 0.14, 0);
   return m;
+}
+
+function createFlagMaterial(THREE, isCrest, dayMood) {
+  const uniforms = {
+    uBase:       { value: isCrest ? new THREE.Vector3(1.18, 1.18, 1.18) : new THREE.Vector3(0.58, 0.004, 0.011) },
+    uMult:       { value: dayMood.flagMult },
+    uTint:       { value: dayMood.flagTint.clone() },
+    uNight:      { value: dayMood.flagNight },
+    uFogColor:   { value: dayMood.fog.clone() },
+    uFogDensity: { value: dayMood.fogD }
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    side: THREE.DoubleSide,
+    fog: false,
+    toneMapped: true,
+    polygonOffset: isCrest,
+    polygonOffsetFactor: isCrest ? -1 : 0,
+    polygonOffsetUnits: isCrest ? -1 : 0,
+    vertexShader: `
+      varying vec3 vLocalNormal;
+      varying float vAlong;
+      varying float vHeight;
+      varying float vSideZ;
+      varying float vFogDepth;
+      void main() {
+        vLocalNormal = normal;
+        vAlong = clamp((position.x - 0.158) / 8.64, 0.0, 1.0);
+        vHeight = clamp((position.y + 8.32) / 8.32, 0.0, 1.0);
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vFogDepth = -mvPos.z;
+        vec3 plusZView = normalMatrix * vec3(0.0, 0.0, 1.0);
+        vSideZ = dot(plusZView, -mvPos.xyz) >= 0.0 ? 1.0 : -1.0;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uBase;
+      uniform float uMult;
+      uniform vec3 uTint;
+      uniform float uNight;
+      uniform vec3 uFogColor;
+      uniform float uFogDensity;
+      varying vec3 vLocalNormal;
+      varying float vAlong;
+      varying float vHeight;
+      varying float vSideZ;
+      varying float vFogDepth;
+      void main() {
+        float sideZ = vSideZ >= 0.0 ? 1.0 : -1.0;
+        vec3 rawN = gl_FrontFacing ? vLocalNormal : -vLocalNormal;
+        float nLen = length(rawN);
+        vec3 n = nLen > 1e-4 ? (rawN / nLen) : vec3(0.0, 0.0, sideZ);
+        vec3 lKey = normalize(vec3(-0.74, 0.36, 0.57 * sideZ));
+        vec3 lFill = normalize(vec3(0.55, -0.30, 0.78 * sideZ));
+        float nd1 = max(dot(n, lKey), 0.0);
+        float nd2 = max(dot(n, lFill), 0.0);
+        float foldShade = 0.34 + 0.72 * nd1 + 0.12 * nd2 + pow(nd1, 4.0) * 0.06;
+        float hoist = mix(0.84, 1.0, smoothstep(0.0, 0.12, vAlong));
+        float uplight = mix(1.0, 1.08 - 0.14 * vHeight, uNight);
+        vec3 col = uBase * (foldShade * hoist * uplight * uMult) * uTint;
+        float fogArg = uFogDensity * vFogDepth;
+        float fogFactor = clamp((1.0 - exp(-fogArg * fogArg)) * 0.72, 0.0, 0.85);
+        col = mix(col, uFogColor, fogFactor);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+  });
+  mat.name = isCrest ? 'flag_crest' : 'flag_cloth';
+  return { mat, uniforms };
 }
 
 function createSkyDome(THREE, dayMood) {
@@ -266,29 +816,60 @@ const EGE_QUALITY_PRESETS = {
 };
 
 const HOVER_SKIP_MATS = new Set(['grass', 'leaf', 'sea', 'wavepool', 'fenestra', 'curtain', 'glass', 'canopy', 'headlight', 'taillight']);
+const RED_PLAZA_WATER = 'Meydan kırmızı havuz yüzeyi';
+const PLAZA_DETAIL_DISTANCE = 205;
+const PLAZA_BASE_MESHES = [
+  'Meydan Saksılar', 'Meydan Saksı Bordürleri', 'Meydan Çam Gövdeleri', 'Meydan Çam Taçları', 'Meydan Bankları'
+];
 
-export async function createEgeCampusScene(THREE, { scene, renderer, camera, glbUrl, quality = null, shadowMapSize = 2048, lowQuality = false, onProgress = null }) {
+function recolorLegacyPlaza(root) {
+  const basin = root.getObjectByName('Meydan Su Aynası');
+  const original = basin?.children.find(child => child.isMesh)?.material;
+  if (original?.name !== 'Meydan koyu havuz yüzeyi') return [];
+  const surfaces = [
+    [[basin.name], RED_PLAZA_WATER, 0xc31831, .83],
+    [['Meydan Hilal', 'Meydan Hilal Taş Döşeme', 'Meydan Yıldız', 'Meydan Yıldız Taş Döşeme'], 'Meydan beyaz taş', 0xf9f9f8, .8],
+    [['Meydan Yürüyüş Bağlantıları'], 'Meydan kırmızı yürüyüş döşemesi', 0xb7172d, .79],
+    [['Meydan Havuz Deseni'], 'Meydan havuz bordür çizgisi', 0xa81e30, .57]
+  ];
+  return surfaces.map(([names, name, color, roughness]) => {
+    const mat = original.clone();
+    mat.name = name;
+    mat.color.setHex(color);
+    mat.roughness = roughness;
+    mat.metalness = 0;
+    for (const meshName of names) {
+      root.getObjectByName(meshName)?.traverse(mesh => {
+        if (mesh.isMesh) mesh.material = mat;
+      });
+    }
+    return mat;
+  });
+}
+
+export async function createEgeCampusScene(THREE, { scene, renderer, camera, glbUrl, quality = null, shadowMapSize = 2048, lowQuality = false, onProgress = null, onNearDetailReady = null }) {
   let currentQuality = (quality && EGE_QUALITY_PRESETS[quality]) ? quality : ((lowQuality || (Number(shadowMapSize) || 2048) <= 1024) ? 'medium' : 'high');
   const initPreset = EGE_QUALITY_PRESETS[currentQuality];
   let shadowsEnabled = initPreset.shadowEnabled;
   let resolvedShadowSize = quality ? initPreset.shadowMapSize : Math.max(512, Math.min(2048, Number(shadowMapSize) || initPreset.shadowMapSize));
   let isLowQuality = initPreset.lowQuality || Boolean(lowQuality && !quality);
   let currentAnisotropy = initPreset.anisotropy;
+  if (!getGLBDecoderPaths().meshoptPath) {
+    setGLBDecoderPaths({ meshoptPath: 'vendor/decoders/meshopt/' });
+  }
+  void ensureLocalMeshoptDecoder();
+  const root = await loadCityGLB(THREE, glbUrl, { onProgress });
   if (renderer?.shadowMap) renderer.shadowMap.enabled = shadowsEnabled;
   const MOODS = createEgeMoods(THREE);
   const day = MOODS.day;
 
   scene.fog = new THREE.FogExp2(day.fog.clone(), day.fogD);
   const hasSceneEnvIntensity = 'environmentIntensity' in scene;
-  let envRT = null;
-  if (THREE.PMREMGenerator && THREE.RoomEnvironment) {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    envRT = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04);
-    scene.environment = envRT.texture;
-    if (hasSceneEnvIntensity) scene.environmentIntensity = day.envI;
-    pmrem.dispose();
-  }
-
+  // Analytic sky reflections avoid constructing an indoor PMREM for an outdoor scene.
+  const shadowAuto = renderer.shadowMap.autoUpdate;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  let lastShadow = -Infinity;
   const sky = createSkyDome(THREE, day);
   scene.add(sky.mesh);
 
@@ -305,26 +886,31 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   scene.add(hemi);
 
   const accents = [
-    new THREE.PointLight('#ffca7a', 0, 125, 1.3),
+    new THREE.PointLight('#ffe4ce', 0, 145, 1.3),
     new THREE.PointLight('#ffd08a', 0, 115, 1.3),
     new THREE.PointLight('#ffbe73', 0, 115, 1.3),
     new THREE.PointLight('#9ed8ff', 0, 110, 1.3)
   ];
-  accents[0].position.set(0, 26, 3);
+  const [plazaLight] = accents;
+  plazaLight.position.set(0, 40, 3);
   accents[1].position.set(-94, 42, -86);
   accents[2].position.set(108, 36, -109);
   accents[3].position.set(-145, 24, -104);
   accents.forEach((l) => scene.add(l));
 
-  const root = await loadCityGLB(THREE, glbUrl, { onProgress });
   const extras = root.userData?.gltfExtras || {};
+  const legacyPlazaMaterials = recolorLegacyPlaza(root);
 
   const seaNormal = makeSeaNormalMap(THREE);
+  const solarRoughnessMap = makeSolarRoughnessMap(THREE);
+  const maxGpuAniso = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() || 8);
+  const getSolarAnisotropy = () => Math.min(maxGpuAniso, currentQuality === 'high' ? 8 : 4);
   const rotors = [];
   const trainCars = [];
   const docked = [];
   const cruisers = [];
   const flagMeshes = [];
+  const flagMats = [];
   const glassMats = new Set();
   const envMats = new Map();
   const sceneMeshes = [];
@@ -337,6 +923,78 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   let shadowTriangles = 0;
   let shadowSkippedTriangles = 0;
   let seaMat = null;
+  const night = { value: 0 };
+  const seaTime = { value: 0 };
+  const surfaceDetail = { value: isLowQuality ? 0 : 1 };
+  const foliageMaterials = new Map();
+  const detailTargets = ['meydan','saat','gozlem','halka','dalga','muze','tua','lab']
+    .map(preset => new THREE.Vector3(...EGE_PRESETS[preset].target));
+  let closeGroves = null;
+  let pendingGroves = false;
+  let groveLoadFailed = false;
+  let campusDisposed = false;
+  let plazaLandscape = null;
+  let pendingPlaza = false;
+  let plazaLoadFailed = false;
+  const plazaCenter = new THREE.Vector3(...EGE_PRESETS.meydan.target);
+  const plazaBaseMeshes = PLAZA_BASE_MESHES.map(name => root.getObjectByName(name)).filter(Boolean);
+  function updatePlazaLandscape(cam) {
+    if (!cam || campusDisposed || plazaLoadFailed || !plazaBaseMeshes.length) return;
+    const radius = plazaLandscape?.group.visible ? PLAZA_DETAIL_DISTANCE + 14 : PLAZA_DETAIL_DISTANCE;
+    const close = plazaCenter.distanceToSquared(cam.position) < radius ** 2;
+    if (plazaLandscape) {
+      if (plazaLandscape.group.visible === close) return;
+      plazaLandscape.group.visible = close;
+      for (const mesh of plazaBaseMeshes) mesh.visible = !close;
+      if (shadowsEnabled) renderer.shadowMap.needsUpdate = true;
+      return;
+    }
+    if (!close || pendingPlaza) return;
+    const atlas = foliageMaterials.keys().next().value;
+    if (!atlas) return;
+    pendingPlaza = true;
+    void import('./campus_near_trees.js').then(({ createPlazaLandscape }) => {
+      if (campusDisposed) return;
+      const pavingAtlas = root.getObjectByName('Meydan Çevre Yolu')
+        ?.children.find(child => child.isMesh)?.material?.map ?? null;
+      plazaLandscape = createPlazaLandscape(THREE, atlas, night, pavingAtlas);
+      scene.add(plazaLandscape.group);
+      updatePlazaLandscape(cam);
+      onNearDetailReady?.();
+    }).catch(error => {
+      plazaLoadFailed = true;
+      console.warn('Meydan peyzajı yüklenemedi:', error);
+    }).finally(() => { pendingPlaza = false; });
+  }
+  let lastGroveCamera = new THREE.Vector3(Infinity, Infinity, Infinity);
+  const updateNearGroves = cam => {
+    if (!cam || campusDisposed || groveLoadFailed) return;
+    if (closeGroves) {
+      if (lastGroveCamera.distanceToSquared(cam.position) < 1) return;
+      lastGroveCamera.copy(cam.position);
+      for (const { center, group } of closeGroves.groves) {
+        const cutoff = group.visible ? 163 : 149;
+        group.visible = center.distanceToSquared(cam.position) < cutoff * cutoff;
+      }
+      return;
+    }
+    if (pendingGroves || !detailTargets.some(target => target.distanceToSquared(cam.position) < 149 ** 2)) return;
+    const atlas = foliageMaterials.keys().next().value;
+    if (!atlas) return;
+    pendingGroves = true;
+    void import('./campus_near_trees.js').then(({ createNearGroves }) => {
+      if (campusDisposed) return;
+      closeGroves = createNearGroves(THREE, atlas, night);
+      for (const { group } of closeGroves.groves) scene.add(group);
+      updateNearGroves(cam);
+      onNearDetailReady?.();
+    }).catch(error => {
+      groveLoadFailed = true;
+      console.warn('Yakın plan ağaçları yüklenemedi:', error);
+    }).finally(() => { pendingGroves = false; });
+  };
+  const domeMaterials = new Map();
+  const detailedWater = { value: isLowQuality ? 0 : 1 };
   let dome = null;
   let tuaDish = null;
   let flagObj = null;
@@ -349,8 +1007,8 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   };
 
   const shouldSkipShadowCast = (obj, geo, matName) => {
-    if (matName === 'sea' || matName === 'wavepool' || matName === 'canopy' || matName === 'headlight' || matName === 'taillight') return true;
-    if (matName === 'grass' || matName === 'rock') return true;
+    if (matName === 'sea' || matName === 'wavepool' || matName === 'canopy' || matName === 'headlight' || matName === 'taillight' || matName === 'flag_crest') return true;
+    if (matName === 'grass' || matName === 'rock' || matName === 'solar') return true;
     if (isLowQuality && matName === 'leaf') return true;
     const nodeName = obj.name || obj.parent?.name || '';
     if (/^(Yamac|Sahil|Kiyilar)_/.test(nodeName)) return true;
@@ -367,6 +1025,12 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     }
     return false;
   };
+
+  // Keep the foundation, landscaping and animated antenna. Exclude old façades from batching.
+  if (typeof document !== 'undefined' && root.getObjectByName('TUA_Anten')) {
+    const replaced = root.children.filter(obj => /^Türkiye Uzay Ajansı_(curtain|solar|sign1|plain|grain)$/.test(obj.name));
+    for (const obj of replaced) root.remove(obj);
+  }
 
   root.traverse((obj) => {
     if (/^TurbinRotor_\d+$/.test(obj.name)) rotors.push(obj);
@@ -389,6 +1053,13 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
           const nAttr = new THREE.BufferAttribute(new Float32Array(pArr.length), 3);
           if (THREE.DynamicDrawUsage) nAttr.setUsage(THREE.DynamicDrawUsage);
           ch.geometry.setAttribute('normal', nAttr);
+          if (THREE.ShaderMaterial) {
+            const isCrest = ch.material?.name === 'grain';
+            // Dedicated cloth-fold shader avoids ACES whiteout from nearby plaza point lights at night
+            const fm = createFlagMaterial(THREE, isCrest, day);
+            ch.material = fm.mat;
+            flagMats.push(fm);
+          }
           flagMeshes.push({ geo: ch.geometry, base: pArr.slice(), norm: nAttr });
         }
       });
@@ -408,25 +1079,67 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
 
     if (obj.isMesh) {
       const geo = obj.geometry;
-      const mat = obj.material;
+      let mat = obj.material;
+      if (dome && obj.parent === dome && mat?.isMeshStandardMaterial) {
+        let copper = domeMaterials.get(mat);
+        if (!copper) {
+          copper = mat.clone();
+          copper.roughness = .46;
+          copper.onBeforeCompile = shader => {
+            shader.uniforms.uCopperSky = sky.uniforms.uHoriz;
+            shader.uniforms.uCampusNight = night;
+            shader.vertexShader = 'varying vec3 vDomePosition;\n' + shader.vertexShader.replace(
+              '#include <begin_vertex>', '#include <begin_vertex>\n vDomePosition = position;'
+            );
+            shader.fragmentShader = 'varying vec3 vDomePosition; uniform vec3 uCopperSky; uniform float uCampusNight;\n' + shader.fragmentShader;
+            shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+              float copperMask = smoothstep(.021,.085,diffuseColor.r-diffuseColor.b);
+              float angle = atan(vDomePosition.z,vDomePosition.x);
+              float band = .5+.5*sin(angle*13. + vDomePosition.y*.12);
+              float tarnish = .5+.5*sin(dot(vDomePosition,vec3(2.03,2.83,-1.09)));
+              float grazing = pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+              vec3 copperLight = vec3(.26,.14,.072)*(.4+.6*band) + uCopperSky*.12;
+              outgoingLight *= mix(1.,.89+.12*band+.07*tarnish,copperMask);
+              outgoingLight += copperLight*grazing*copperMask*(1.-.93*uCampusNight);
+              #include <opaque_fragment>
+            `);
+          };
+          domeMaterials.set(mat, copper);
+        }
+        mat = obj.material = copper;
+      }
       const matName = mat && mat.name;
 
       if (matName === 'leaf') {
-        const leafMat = new THREE.MeshBasicMaterial({
-          map: mat.map,
-          alphaTest: 0.62,
-          side: THREE.DoubleSide,
-          vertexColors: true
-        });
-        leafMat.onBeforeCompile = (shader) => {
-          shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <map_fragment>',
-            `#include <map_fragment>
-            vec3 green = diffuseColor.rgb;
-            float leafShade = dot(green, vec3(.299,.587,.114));
-            diffuseColor.rgb = mix(vec3(leafShade), green, .82) * vec3(1.06, 1.04, 1.) + vec3(.006,.009,.009);`
-          );
-        };
+        let leafMat = foliageMaterials.get(mat.map);
+        if (!leafMat) {
+          leafMat = new THREE.MeshBasicMaterial({
+            map: mat.map,
+            alphaTest: 0.62,
+            side: THREE.DoubleSide,
+            vertexColors: true
+          });
+          leafMat.name = 'leaf';
+          leafMat.onBeforeCompile = shader => {
+            shader.uniforms.uCampusNight = night;
+            shader.vertexShader = 'varying vec3 vFoliageWorld;\n' + shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\n vFoliageWorld = (modelMatrix * vec4(position,1.)).xyz;'
+            );
+            shader.fragmentShader = 'uniform float uCampusNight; varying vec3 vFoliageWorld;\n' + shader.fragmentShader;
+            shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+              #include <map_fragment>
+              vec3 green = diffuseColor.rgb;
+              float value = dot(green, vec3(.299,.587,.114));
+              float grove = .5+.29*sin(dot(vFoliageWorld.xz,vec2(.073,.063)))+
+                .21*sin(dot(vFoliageWorld.xz,vec2(-.159,.132)));
+              vec3 foliage = mix(vec3(.87,.98,.86),vec3(1.13,1.04,.84),grove);
+              diffuseColor.rgb = mix(vec3(value),green,.83)*foliage*(.87+.2*smoothstep(.04,.28,value));
+              diffuseColor.rgb *= mix(vec3(1.),vec3(.075,.12,.22),uCampusNight);
+            `);
+          };
+          foliageMaterials.set(mat.map, leafMat);
+        }
         obj.material = leafMat;
         const skipLeafShadow = !shadowsEnabled || shouldSkipShadowCast(obj, geo, matName);
         obj.castShadow = !skipLeafShadow;
@@ -441,18 +1154,72 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
       if (!geo.attributes.normal) geo.computeVertexNormals();
       const skipShadow = !shadowsEnabled || shouldSkipShadowCast(obj, geo, matName);
       obj.castShadow = !skipShadow;
-      obj.receiveShadow = matName !== 'headlight' && matName !== 'taillight';
+      obj.receiveShadow = matName !== 'headlight' && matName !== 'taillight' && matName !== 'flag_cloth' && matName !== 'flag_crest';
       const meshTris = countGeoTris(geo);
       sceneMeshes.push({ obj, geo, baseMat: mat, matName, isLeaf: false, tris: meshTris });
       if (skipShadow) { shadowSkipped += 1; shadowSkippedTriangles += meshTris; }
       else { shadowCasters += 1; shadowTriangles += meshTris; }
 
-      if (mat?.map) mat.map.anisotropy = currentAnisotropy;
+      if (mat?.map) mat.map.anisotropy = matName === 'solar' ? getSolarAnisotropy() : currentAnisotropy;
       let baseEnv = 1.0;
-      if (matName === 'sea') {
+      if (matName === RED_PLAZA_WATER) {
+        mat.onBeforeCompile = shader => {
+          shader.uniforms.uBasinTime = seaTime;
+          shader.uniforms.uBasinSky = sky.uniforms.uHoriz;
+          shader.vertexShader = 'varying vec2 vBasin;\n' + shader.vertexShader.replace(
+            '#include <begin_vertex>', '#include <begin_vertex>\n vBasin = (modelMatrix * vec4(position,1.)).xz;'
+          );
+          shader.fragmentShader = 'varying vec2 vBasin; uniform float uBasinTime; uniform vec3 uBasinSky;\n' + shader.fragmentShader;
+          shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+            float wave = sin(dot(vBasin,vec2(3.47,4.01))+.71*uBasinTime) *
+              sin(dot(vBasin,vec2(-4.24,2.33))+.37*uBasinTime);
+            float graze = 1. - abs(dot(normal,normalize(vViewPosition)));
+            outgoingLight = mix(outgoingLight*(.96+.072*wave),uBasinSky,.026+.08*graze*graze);
+            #include <opaque_fragment>
+          `);
+        };
+      } else if (matName === 'sea') {
         seaMat = mat;
+        // Keep the shallow-water tint anchored to the shore. Move only the waves.
+        mat.onBeforeCompile = (shader) => {
+          shader.uniforms.uOceanTime = seaTime;
+          shader.uniforms.uOceanSky = sky.uniforms.uHoriz;
+          shader.uniforms.uOceanDetail = detailedWater;
+          shader.fragmentShader = 'uniform vec3 uOceanSky; uniform float uOceanTime, uOceanDetail;\n' + shader.fragmentShader;
+          shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+            #if defined(USE_MAP) && defined(USE_NORMALMAP)
+              vec2 uvSea = vNormalMapUv;
+              vec2 rippleUv = vNormalMapUv * vec2(2.86, 1.68) + uOceanTime*vec2(.015,-.026);
+              vec2 flow = texture2D(normalMap, uvSea).rg - .5;
+              float chop = flow.x + flow.y*.44;
+              if (uOceanDetail > .5) {
+                vec2 crossSea = mat2(.84,.54,-.54,.84)*uvSea * vec2(1.87,2.61) + flow*.17 + vec2(.034,-.056)*uOceanTime;
+                chop += (texture2D(normalMap,crossSea).g - .5)*.82;
+                vec2 ripple = texture2D(normalMap,rippleUv+flow*.32).rg-.5;
+                chop += ripple.x*1.35 + ripple.y*.83;
+              }
+              vec2 km = (vMapUv-.5)*382.;
+              float farWater = smoothstep(162.,200.,max(abs(km.x),abs(km.y)));
+              vec2 windBands = mat2(.94,-.34,.34,.94)*km;
+              float offshore = texture2D(normalMap,windBands*vec2(.010,.054)+uOceanTime*vec2(.007,-.004)).g;
+              vec3 deep = mix(vec3(.014,.092,.151),vec3(.026,.137,.197),offshore) * diffuse;
+              diffuseColor.rgb = mix(texture2D(map,km/400.+.5+flow*.002).rgb*diffuse,deep,farWater);
+              float fine = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+              chop += (fine-.5)*.162;
+              diffuseColor.rgb *= vec3(.72,.765,.755) * (1. + .95*chop);
+              diffuseColor.rgb += diffuse * vec3(.32,.39,.43) * smoothstep(.23,.54,chop);
+            #else
+              #include <map_fragment>
+            #endif
+          `).replace('#include <opaque_fragment>', `
+            float grazing = pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+            outgoingLight = mix(outgoingLight,uOceanSky,.003+.114*grazing);
+            #include <opaque_fragment>
+          `);
+        };
         mat.normalMap = seaNormal;
-        mat.normalScale = new THREE.Vector2(0.35, 0.35);
+        mat.metalness = .035;
+        mat.normalScale = new THREE.Vector2(0.38, 0.41);
         baseEnv = 1.15;
         mat.envMapIntensity = baseEnv;
         mat.needsUpdate = true;
@@ -460,9 +1227,70 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
         baseEnv = 0.72;
         mat.envMapIntensity = baseEnv;
         glassMats.add(mat);
+        mat.roughness = matName === 'glass' ? .21 : .29;
+        if (matName !== 'glass') {
+          mat.onBeforeCompile = (shader) => {
+            shader.uniforms.uCampusNight = night;
+            shader.vertexShader = 'varying vec3 vFacade;\n' + shader.vertexShader.replace(
+              '#include <begin_vertex>', '#include <begin_vertex>\n vFacade = (modelMatrix * vec4(position,1.)).xyz;'
+            );
+            shader.fragmentShader = 'varying vec3 vFacade; uniform float uCampusNight;\n' + shader.fragmentShader;
+            shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+              #include <color_fragment>
+              #ifdef USE_MAP
+                float facadeNear = 1. - smoothstep(62.,153.,length(vViewPosition));
+                if (facadeNear > .01) {
+                  vec2 pane = fract(vMapUv*vec2(8.,4.));
+                  vec2 frameEdge = min(pane,1.-pane);
+                  float sash = 1.-smoothstep(.012,.028,abs(pane.x-.5));
+                  float sill = 1.-smoothstep(.014,.039,abs(pane.y-.84));
+                  float jamb = 1.-smoothstep(.017,.047,min(frameEdge.x,frameEdge.y));
+                  float frameMask = max(jamb,max(sash,sill*.66));
+                  float shade = .86 + .14*smoothstep(.06,.18,pane.y)*smoothstep(.035,.13,frameEdge.x);
+                  float curtain = smoothstep(.71,.87,pane.y)*(.4+.6*sin(pane.x*31.4)*sin(pane.x*31.4));
+                  diffuseColor.rgb *= mix(1.,shade,facadeNear);
+                  diffuseColor.rgb = mix(diffuseColor.rgb,diffuseColor.rgb+vec3(.034,.033,.029),curtain*.32*facadeNear);
+                  diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.074,.089,.099),frameMask*facadeNear*.68);
+                }
+              #endif
+            `).replace('#include <emissivemap_fragment>',  `
+              #include <emissivemap_fragment>
+              vec3 cell = floor(vFacade / vec3(4.6,3.9,4.6));
+              float room = fract(sin(dot(cell, vec3(12.9898,78.233,37.719))) * 43758.5453);
+              totalEmissiveRadiance *= mix(.029,.98,step(.44,room)) * (.52+.48*room);
+              totalEmissiveRadiance *= mix(vec3(.69,.85,1.3),vec3(1.,.84,.65),room);
+            `).replace('#include <opaque_fragment>', `
+              vec3 ray = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+              float sky = smoothstep(-.04,.6,ray.y);
+              float edge = 1. - abs(dot(normal,normalize(vViewPosition)));
+              vec3 tint = mix(vec3(.025,.061,.055),vec3(.26,.46,.64), sky);
+              outgoingLight = mix(outgoingLight,tint,(.18+.41*edge*edge)*(1.-.92*uCampusNight));
+              #include <opaque_fragment>
+            `);
+          };
+        }
       } else if (matName === 'solar') {
-        baseEnv = 0.26;
-        mat.envMapIntensity = baseEnv;
+        // Anti-reflective monocrystalline finish: dampens indoor RoomEnvironment glare, moire & coplanar roof flicker
+        baseEnv = 0.08;
+        if (mat.roughnessMap !== solarRoughnessMap) {
+          const solarAniso = getSolarAnisotropy();
+          solarRoughnessMap.anisotropy = solarAniso;
+          if (mat.color?.set) mat.color.set('#b0bacc');
+          mat.roughness = 1.0;
+          mat.roughnessMap = solarRoughnessMap;
+          mat.metalness = 0.06;
+          mat.envMapIntensity = baseEnv;
+          mat.polygonOffset = true;
+          mat.polygonOffsetFactor = -2;
+          mat.polygonOffsetUnits = -2;
+          if (mat.map) {
+            mat.map.anisotropy = solarAniso;
+            if (THREE.LinearMipmapLinearFilter) mat.map.minFilter = THREE.LinearMipmapLinearFilter;
+            if (THREE.LinearFilter) mat.map.magFilter = THREE.LinearFilter;
+            mat.map.needsUpdate = true;
+          }
+          mat.needsUpdate = true;
+        }
       } else if (matName === 'metal') {
         baseEnv = 1.0;
         mat.envMapIntensity = baseEnv;
@@ -471,12 +1299,103 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
         baseEnv = 1.45;
         mat.envMapIntensity = baseEnv;
       } else if (matName === 'wavepool') {
+        mat.onBeforeCompile = shader => {
+          shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+            #include <color_fragment>
+            float grain = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+            float crest = smoothstep(.24,.85,diffuseColor.r);
+            diffuseColor.rgb *= .82 + .28*grain;
+            diffuseColor.rgb += vec3(.76,.87,.95)*crest*smoothstep(.45,.9,grain);
+          `);
+        };
         mat.roughness = 0.24;
         mat.metalness = 0.08;
         baseEnv = 1.1;
         mat.envMapIntensity = baseEnv;
       } else if (mat && typeof mat.envMapIntensity === 'number') {
         baseEnv = mat.envMapIntensity;
+      }
+      if (mat?.map && ['grass', 'stone', 'grain', 'rock'].includes(matName)) {
+        const rock = matName === 'rock';
+        const ashlar = matName === 'stone';
+        const grass = matName === 'grass';
+        mat.onBeforeCompile = shader => {
+          shader.uniforms.uSurfaceDetail = surfaceDetail;
+          shader.vertexShader = 'varying vec3 vCampusSurface;\n' + shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\n vCampusSurface = (modelMatrix * vec4(position,1.)).xyz;'
+          );
+          shader.fragmentShader = 'varying vec3 vCampusSurface; uniform float uSurfaceDetail;\n' + shader.fragmentShader;
+          shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+            #include <map_fragment>
+            float grainDetail = .5;
+            #ifdef USE_MAP
+              vec3 surfaceTint = diffuse;
+              vec3 surface = vCampusSurface;
+              vec3 surfaceAxis = normalize(abs(cross(dFdx(surface),dFdy(surface))) + 1e-6);
+              ${rock ? `
+                vec3 weights = pow(surfaceAxis,vec3(4.));
+                weights /= weights.x+weights.y+weights.z;
+                vec3 rockColor = texture2D(map,surface.zy*.18).rgb*weights.x +
+                  texture2D(map,surface.xz*.18).rgb*weights.y +
+                  texture2D(map,surface.xy*.18).rgb*weights.z;
+                diffuseColor.rgb = surfaceTint*rockColor;
+              ` : `
+                if (surfaceAxis.y > .93) {
+                  diffuseColor.rgb = surfaceTint*texture2D(map,surface.xz*.124).rgb;
+                }
+                ${ashlar ? `
+                  float nearStone = 1.-smoothstep(68.,148.,length(vViewPosition));
+                  if (nearStone > .01) {
+                    vec3 facing = pow(surfaceAxis,vec3(5.));
+                    facing /= facing.x+facing.y+facing.z;
+                    vec3 masonryTint = texture2D(map,surface.zy*.21).rgb*facing.x+
+                      texture2D(map,surface.xz*.21).rgb*facing.y+
+                      texture2D(map,surface.xy*.21).rgb*facing.z;
+                    diffuseColor.rgb = mix(diffuseColor.rgb,surfaceTint*masonryTint,nearStone*.88);
+                  }
+                ` : ''}
+
+              `}
+              if (uSurfaceDetail > .5) {
+                vec2 fineUV = (surfaceAxis.y > .76 ? surface.xz : surfaceAxis.x > surfaceAxis.z ? surface.zy : surface.xy) * .67;
+                vec3 fineColor = texture2D(map,fineUV).rgb;
+                grainDetail = dot(fineColor,vec3(.2126,.7152,.0722));
+                diffuseColor.rgb *= .84+.29*grainDetail;
+              }
+              ${ashlar ? `
+                float wallNear = 1.-smoothstep(53.,142.,length(vViewPosition));
+                if (wallNear > .01) {
+                  float around = surfaceAxis.x > surfaceAxis.z ? surface.z : surface.x;
+                  float course = surface.y / .45;
+                  vec2 brickCell = vec2(around / 1.16 + mod(floor(course),2.)*.5,course);
+                  vec2 seam = min(fract(brickCell),1.-fract(brickCell));
+                  vec2 aa = max(fwidth(brickCell),vec2(.001));
+                  vec2 line = 1.-smoothstep(vec2(.009,.018),vec2(.009,.018)+aa,seam);
+                  float mortar = max(line.x,line.y) * (1.-smoothstep(.1,.29,surfaceAxis.y));
+                  float block = sin(dot(floor(brickCell),vec2(12.91,4.13)));
+                  diffuseColor.rgb *= 1.-wallNear*(.18*mortar+.047*block*(1.-surfaceAxis.y));
+                  grainDetail *= 1.-mortar*.42*wallNear;
+                }
+              ` : ''}
+              float surfaceVariation = .5+.29*sin(dot(surface,vec3(.18,.27,.15)))+
+                .21*sin(dot(surface,vec3(-.47,.11,.41)));
+              diffuseColor.rgb *= mix(${grass ? 'vec3(.79,.88,.73),vec3(1.15,1.09,.90)' : 'vec3(.86,.91,.95),vec3(1.06,1.025,.96)'},surfaceVariation);
+            #endif
+          `).replace('#include <normal_fragment_maps>', `
+            #include <normal_fragment_maps>
+            if (uSurfaceDetail > .5) {
+              vec3 dx = dFdx(vViewPosition);
+              vec3 dy = dFdy(vViewPosition);
+              vec3 sx = cross(dy,normal);
+              vec3 sy = cross(normal,dx);
+              float det = dot(dx,sx);
+              vec3 relief = (dFdx(grainDetail)*sx+dFdy(grainDetail)*sy)*sign(det);
+              normal = normalize(max(abs(det),1e-7)*normal + relief*${rock ? '.10' : grass ? '.055' : '.038'});
+            }
+          `);
+        };
+        mat.customProgramCacheKey = () => 'campus-surface-' + matName;
       }
       if (mat && typeof mat.envMapIntensity === 'number' && !envMats.has(mat)) {
         envMats.set(mat, baseEnv);
@@ -487,6 +1406,10 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   rotors.sort((a, b) => a.name.localeCompare(b.name));
   trainCars.sort((a, b) => a.name.localeCompare(b.name));
   cruisers.sort((a, b) => a.name.localeCompare(b.name));
+  const ty100Exterior = typeof document !== 'undefined' ? buildTy100Exterior(THREE) : null;
+  if (ty100Exterior) root.add(ty100Exterior.group);
+  const tuaExterior = typeof document !== 'undefined' && tuaDish ? buildTuaExterior(THREE) : null;
+  if (tuaExterior) root.add(tuaExterior.group);
   scene.add(root);
   root.updateMatrixWorld?.(true);
   root.traverse((obj) => {
@@ -542,7 +1465,10 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     accent: day.accent,
     stars: day.stars,
     seaCol: day.seaCol.clone(),
-    seaR: day.seaR
+    seaR: day.seaR,
+    flagMult: day.flagMult,
+    flagTint: day.flagTint.clone(),
+    flagNight: day.flagNight
   };
 
   function applyMood(alpha) {
@@ -567,6 +1493,9 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     curMood.stars += (m.stars - curMood.stars) * alpha;
     curMood.seaCol.lerp(m.seaCol, alpha);
     curMood.seaR += (m.seaR - curMood.seaR) * alpha;
+    curMood.flagMult += (m.flagMult - curMood.flagMult) * alpha;
+    curMood.flagTint.lerp(m.flagTint, alpha);
+    curMood.flagNight += (m.flagNight - curMood.flagNight) * alpha;
 
     sky.uniforms.uZenith.value.copy(curMood.zenith);
     sky.uniforms.uMid.value.copy(curMood.mid);
@@ -581,6 +1510,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     sun.color.copy(curMood.sunCol);
     sun.intensity = curMood.sunInt;
     sun.position.copy(curMood.sunPos);
+    if (shadowsEnabled) renderer.shadowMap.needsUpdate = true;
     hemi.color.copy(curMood.hemiS);
     hemi.groundColor.copy(curMood.hemiG);
     hemi.intensity = curMood.hemiI;
@@ -596,7 +1526,18 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
       gm.emissive.copy(curMood.winEm);
       gm.emissiveIntensity = curMood.winInt;
     }
-    for (const al of accents) al.intensity = curMood.accent * 140;
+    for (const light of accents) light.intensity = curMood.accent * (light === plazaLight ? 175 : 140);
+    const flagGlow = Math.max(0, Math.min(1, curMood.accent / 3.4));
+    for (const fm of flagMats) {
+      fm.uniforms.uMult.value = curMood.flagMult;
+      fm.uniforms.uTint.value.copy(curMood.flagTint);
+      fm.uniforms.uNight.value = curMood.flagNight;
+      fm.uniforms.uFogColor.value.copy(curMood.fog);
+      fm.uniforms.uFogDensity.value = curMood.fogD;
+    }
+    night.value = curMood.flagNight;
+    ty100Exterior?.setGlow?.(flagGlow);
+    tuaExterior?.setGlow(flagGlow);
     if (seaMat) {
       seaMat.color.copy(curMood.seaCol);
       seaMat.roughness = curMood.seaR;
@@ -627,6 +1568,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     let hiMat = highlightMats.get(baseMat);
     if (!hiMat) {
       hiMat = baseMat.clone();
+      hiMat.onBeforeCompile = baseMat.onBeforeCompile;
       const isDark = moodTarget !== 'day';
       hiMat.emissive.set(isDark ? '#ffd28a' : '#38bdf8');
       hiMat.emissiveIntensity = isDark ? 0.28 : 0.22;
@@ -665,7 +1607,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
 
   function setQuality(nextLevel) {
     const preset = EGE_QUALITY_PRESETS[nextLevel];
-    if (!preset) return currentQuality;
+    if (!preset || nextLevel === currentQuality) return currentQuality;
     const prevShadows = shadowsEnabled;
     const prevSize = resolvedShadowSize;
     const prevAniso = currentAnisotropy;
@@ -673,6 +1615,8 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     shadowsEnabled = preset.shadowEnabled;
     resolvedShadowSize = preset.shadowMapSize;
     isLowQuality = preset.lowQuality;
+    detailedWater.value = isLowQuality ? 0 : 1;
+    surfaceDetail.value = detailedWater.value;
     currentAnisotropy = preset.anisotropy;
 
     if (renderer?.shadowMap) renderer.shadowMap.enabled = shadowsEnabled;
@@ -698,8 +1642,13 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
       if (mat && !updatedMats.has(mat)) {
         updatedMats.add(mat);
         if (!item.isLeaf && mat.map && prevAniso !== currentAnisotropy) {
-          mat.map.anisotropy = currentAnisotropy;
+          const targetAniso = item.matName === 'solar' ? getSolarAnisotropy() : currentAnisotropy;
+          mat.map.anisotropy = targetAniso;
           mat.map.needsUpdate = true;
+          if (item.matName === 'solar' && mat.roughnessMap) {
+            mat.roughnessMap.anisotropy = targetAniso;
+            mat.roughnessMap.needsUpdate = true;
+          }
         }
         if (!item.isLeaf && prevShadows !== shadowsEnabled) {
           mat.needsUpdate = true;
@@ -726,9 +1675,31 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   const tmpLook = new THREE.Vector3();
   const boatPos = new THREE.Vector3();
   const boatTan = new THREE.Vector3();
-  const trainBaseOffset = track ? track.length * 0.765 : 0;
+  const trainBaseOffset = track ? track.length * 0.277 : 0;
+  let flagTime = 0;
+  const cameraFrustum = new THREE.Frustum();
+  const viewProjection = new THREE.Matrix4();
+  const poolBounds = waveMesh ? new THREE.Box3().setFromObject(waveMesh).expandByScalar(3) : null;
+  const poolUV = waveMesh?.geometry.attributes.uv;
+  const poolEnvelope = poolUV ? Float32Array.from({ length: poolUV.count }, (_, i) => {
+    const u = poolUV.getX(i);
+    return Math.sin(Math.min(1, u * 4.5) * Math.PI * .5) * (1 - Math.pow(u, 5));
+  }) : null;
+
+  function poolIsVisible() {
+    if (!camera || !poolBounds) return true;
+    camera.updateMatrixWorld();
+    viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    return cameraFrustum.setFromProjectionMatrix(viewProjection).intersectsBox(poolBounds);
+  }
 
   function stepScene(t, windMult = 1) {
+    // Camera motion alone does not change a directional shadow map.
+    if (shadowsEnabled && (t < lastShadow || t - lastShadow >= (isLowQuality ? .24 : .105))) {
+      renderer.shadowMap.needsUpdate = true;
+      lastShadow = t;
+    }
+    flagTime = t;
     stepFrame += 1;
     const updateDynamicNormals = !isLowQuality || (stepFrame & 1) === 1;
     for (let i = 0; i < rotors.length; i++) {
@@ -745,6 +1716,8 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
         car.lookAt(tmpLook);
       }
     }
+    const flagWind = Math.min(1.8, Math.max(0.4, windMult));
+    const flagGust = 0.88 + 0.18 * Math.sin(t * 1.15) + 0.08 * Math.sin(t * 2.35);
     for (const fm of flagMeshes) {
       const attr = fm.geo.attributes.position;
       const arr = attr.array;
@@ -753,22 +1726,24 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
         const bx = base[i];
         const by = base[i + 1];
         const bz = base[i + 2];
-        const u = Math.max(0, bx / 8.64);
-        const amp = Math.pow(u, 1.35) * 0.42 * Math.min(1.6, windMult);
-        const p1 = u * 6.0 - t * 3.8 * windMult - by * 0.14;
-        const p2 = u * 11.5 - t * 6.2 * windMult;
-        const w = Math.sin(p1) + 0.2 * Math.sin(p2);
-        arr[i] = bx - u * u * 0.08;
-        arr[i + 1] = by + Math.sin(u * 3.0 - t * 2.2) * u * 0.08;
-        arr[i + 2] = bz + w * amp;
+        const u = Math.max(0, (bx - 0.158) / 8.64);
+        const env = Math.pow(u, 1.12) * flagWind * flagGust;
+        const p1 = u * 6.8 - t * 4.6 * windMult - by * 0.19;
+        const p2 = u * 12.6 - t * 7.8 * windMult + by * 0.11;
+        const p3 = u * 19.0 - t * 11.2 * windMult;
+        const w = Math.sin(p1) + 0.30 * Math.sin(p2) + 0.10 * u * Math.sin(p3);
+        const lift = Math.sin(u * 4.4 - t * 3.4 * windMult - by * 0.08) + 0.32 * Math.sin(u * 8.6 - t * 6.1 * windMult);
+        arr[i] = bx - u * u * (0.28 + 0.22 * w * w) * Math.min(1.5, flagWind);
+        arr[i + 1] = by + lift * env * 0.36;
+        arr[i + 2] = bz + w * env * 0.92;
       }
       attr.needsUpdate = true;
-      if (updateDynamicNormals) fm.geo.computeVertexNormals();
+      fm.geo.computeVertexNormals();
     }
     if (dome) dome.rotation.y = Math.sin(t * 0.15) * 0.58;
     if (tuaDish) tuaDish.rotation.y = Math.sin(t * 0.22 + 0.8) * 0.35;
 
-    if (waveMesh) {
+    if (waveMesh && (t === 0 || poolIsVisible())) {
       const pAttr = waveMesh.geometry.attributes.position;
       const uvAttr = waveMesh.geometry.attributes.uv;
       const cAttr = waveMesh.geometry.attributes.color;
@@ -777,7 +1752,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
         for (let i = 0; i < pAttr.count; i++) {
           const u = uvAttr.getX(i);
           const v = uvAttr.getY(i);
-          const env = Math.sin(Math.min(1, u * 4.5) * Math.PI * 0.5) * (1 - Math.pow(u, 5));
+          const env = poolEnvelope[i];
           const phase = u * 27.5 - t * 3.2 + 0.42 * Math.sin(v * 10.5 + t * 0.7) + 0.14 * Math.sin(v * 23 - u * 8);
           const s = Math.sin(phase);
           const crest = Math.pow((s + 1) * 0.5, 3.6) * env;
@@ -799,7 +1774,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     }
 
     seaNormal.offset.set(t * 0.018, -t * 0.012);
-    if (seaMat && seaMat.map) seaMat.map.offset.set(t * 0.0012, -t * 0.0008);
+    seaTime.value = t;
 
     for (const d of docked) {
       d.obj.position.y = d.baseY + Math.sin(t * 1.45 + d.phase) * 0.09;
@@ -824,21 +1799,21 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   }
 
   function updateFlagFacing(cam = camera) {
+    updateNearGroves(cam);
+    updatePlazaLandscape(cam);
     if (!flagObj || !cam) return;
     const dx = cam.position.x - flagObj.position.x;
     const dz = cam.position.z - flagObj.position.z;
-    flagObj.rotation.y = Math.atan2(-dx, -dz);
+    // Slight oblique angle + gentle wind sway so Z-axis cloth folds stay legible against telephoto FOV
+    const sway = 0.24 + Math.sin(flagTime * 0.95) * 0.08;
+    flagObj.rotation.y = Math.atan2(dx, dz) + sway;
   }
 
   function findLandmark(obj) {
     let cur = obj;
     while (cur && cur !== root) {
-      if (cur.name) {
-        const clean = cur.name.replace(/_/g, ' ');
-        for (const lm of EGE_LANDMARKS) {
-          if (cur.name.startsWith(lm.prefix) || clean.startsWith(lm.prefix.replace(/_/g, ' '))) return lm;
-        }
-      }
+      const target = resolveCampusLandmark(cur.name, cur.userData?.campusId);
+      if (target && !(target.cityId === 'ty100' && cur.name?.startsWith('Iskele'))) return target;
       cur = cur.parent;
     }
     return null;
@@ -914,14 +1889,29 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
       shadowTriangles,
       shadowSkippedTriangles,
       pickMeshCount: pickEntries.length,
-      hoverGroupCount: landmarkMeshGroups.size
+      hoverGroupCount: landmarkMeshGroups.size,
+      plazaLandscapeVisible: plazaLandscape?.group.visible ?? false,
+      visibleGroves: closeGroves?.groves.filter(({ group }) => group.visible).length ?? 0
     }),
     dispose() {
+      campusDisposed = true;
+      closeGroves?.dispose();
+      plazaLandscape?.dispose();
+      for (const material of legacyPlazaMaterials) material.dispose();
       setHoveredLandmark(null);
       for (const hiMat of highlightMats.values()) hiMat.dispose?.();
       highlightMats.clear();
       seaNormal.dispose();
-      envRT?.dispose?.();
+      solarRoughnessMap.dispose();
+      for (const fm of flagMats) fm.mat.dispose?.();
+      flagMats.length = 0;
+      ty100Exterior?.dispose?.();
+      tuaExterior?.dispose();
+      renderer.shadowMap.autoUpdate = shadowAuto;
+      scene.remove(root, sky.mesh, sun, hemi, ...accents);
+      sun.shadow.dispose();
+      for (const mat of foliageMaterials.values()) mat.dispose();
+      for (const mat of domeMaterials.values()) mat.dispose();
       sky.mesh.geometry?.dispose?.();
       sky.mesh.material?.dispose?.();
     }

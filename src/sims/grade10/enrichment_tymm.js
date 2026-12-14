@@ -1,33 +1,17 @@
 /**
  * TYMM Fizik Laboratuvarı — 10. Sınıf Zenginleştirme / Derinleşme Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik 10. Sınıf Zenginleştirme Alanları & Öğretmen Kılavuz Kitabı:
- *  - FİZ.10.1.2-zengin : Gezegenlerde Çekim İvmesi ve Hareketli Referans
+ *  - FİZ.11.1.2-zengin : Gezegenlerde Çekim İvmesi ve Hareketli Referans (11. sınıf havuzuna aktarılır)
  *  - FİZ.10.3.3-zengin : Sıcaklığın Dirence Etkisi ve Direnç Renk Kodları
  *  - FİZ.10.3.4-zengin : Wheatstone (Vitston) Köprüsü Dengesi
  *  - FİZ.10.3.5-zengin : ★ EMK (ε), İç Dirençli Üreteç ve Batarya Süresi (Fen Lisesi)
  *  - FİZ.10.4.6-zengin : Gerilmiş Müzik Teli: Frekans ve Harmonikler
  */
-import { clamp, fmt } from '../../core/math.js';
+import { clamp, fmt, solveDropFrame } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawGlassSlab, drawMetalRect, drawPill, drawResistorSymbol, drawShadedSphere, drawStatusLED, drawWirePath, drawWoodBox, mixHex, rgbaFromHex, rrect, sampleBounds, toneColor } from '../enrichment_helpers.js';
 
 /* ---------- 1. Planetary gravity & moving reference frame ---------- */
-const PLANETS = {
-  moon: { name: 'Ay', g: 1.62, sky: '#090d16', ground: '#64748b', accent: '#cbd5e1' },
-  mars: { name: 'Mars', g: 3.72, sky: '#2c1410', ground: '#b45309', accent: '#fb923c' },
-  earth: { name: 'Dünya', g: 9.81, sky: '#0c4a6e', ground: '#15803d', accent: '#38bdf8' },
-  jupiter: { name: 'Jüpiter', g: 24.79, sky: '#2e1d12', ground: '#92400e', accent: '#fbbf24' }
-};
-
-function solveDropFrame(planetKey, h, vCart) {
-  const p = PLANETS[planetKey] || PLANETS.earth;
-  const tFall = Math.sqrt((2 * h) / p.g);
-  const vyHit = p.g * tFall;
-  const vHit = Math.hypot(vCart, vyHit);
-  const range = vCart * tFall;
-  return { p, tFall, vyHit, vHit, range };
-}
-
 /* ---------- 2. Temperature coefficient of resistance & color bands ---------- */
 const CONDUCTORS = {
   copper: { name: 'Bakır (Cu)', alpha: 0.00393, color: '#ea580c' },
@@ -134,17 +118,17 @@ function solveString(matKey, lengthM, tensionN, harmonic) {
 
 export const GRADE10_ENRICHMENT_SIMS = [
   /* =========================================================================
-   * 1. FİZ.10.1.2-zengin — Gezegenlerde Çekim İvmesi ve Hareketli Referans
+   * 1. FİZ.11.1.2-zengin — Gezegenlerde Çekim İvmesi ve Hareketli Referans
    * ========================================================================= */
   {
-    code: 'FİZ.10.1.2-zengin',
-    outcomeCode: 'FİZ.10.1.2',
+    code: 'FİZ.11.1.2-zengin',
+    outcomeCode: 'FİZ.11.1.2',
     supplementary: true,
     enrichment: true,
     enrichmentOnly: true,
     fenLisesi: false,
-    enrichmentRef: 'TYMM 10.1 / MEB 10. Sınıf Zenginleştirme Kitabı (Etkinlik 1.1 & 1.3): Gezegenlerde çekim ve hareketli referans',
-    grade: 10,
+    enrichmentRef: 'TYMM 11.1 Kuvvet ve Hareket — Zenginleştirme: Gezegenlerde çekim ivmesi ve hareketli referans',
+    grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
@@ -152,7 +136,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     formula: 'h = ½gt²  |  x = v₀·t  |  v = √(v₀² + (gt)²)',
     skill: 'FBAB7 • Farklı Referans Sistemlerinde Düşme Hareketi Analizi',
     outcome: 'Farklı çekim ivmesine sahip gök cisimlerinde serbest düşme süresini karşılaştırır; sabit hızlı araçtan bırakılan cismin araç referansında düşey, yer referansında parabolik yörünge izlediğini gösterir.',
-    context: 'MEB 10. Sınıf Zenginleştirme Kılavuz Kitabı Etkinlik 1.1 ve 1.3 doğrultusunda, Ay, Mars, Dünya ve Jüpiter’de sabit v₀ hızıyla giden vagon direğinden bırakılan topun iki farklı gözlemciye göre hareketi.',
+    context: 'TYMM 11.1 Kuvvet ve Hareket zenginleştirmesi doğrultusunda, Ay, Mars, Dünya ve Jüpiter’de sabit v₀ hızıyla giden vagon direğinden bırakılan topun iki farklı gözlemciye göre hareketi.',
     guide: [
       'Aynı h = 15 m yüksekliğinde Ay (1,62 m/s²) ile Jüpiter (24,79 m/s²) arasında geçiş yapıp düşme sürelerini karşılaştır.',
       'Vagon hızını v₀ = 0’dan 10 m/s’ye artır: düşme süresi t’nin hiç değişmediğini ve topun her zaman vagonun tam taban işaretine düştüğünü gözlemle.',
@@ -244,6 +228,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 16, '', 9.0);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveDropFrame(st.planet, st.h, st.vCart);
@@ -390,11 +375,26 @@ export const GRADE10_ENRICHMENT_SIMS = [
       drawMetalRect(ctx, fx, gndY - 7, fw, 6, { tone: 'steel', radius: 0, bevel: true });
 
       // Horizontal range mapping for Earth-observer view (left of inset camera)
-      const dropHWorld = clamp(1.8 + (st.h / 40) * 3.1, 1.9, 4.9);
+      const dropHWorld = st.h * 0.168;
       const deckYWorld = -1.96;
       const startXW = -5.65;
-      const maxTrackW = 8.4;
-      const xSpanW = s.range > 0.1 ? Math.min(maxTrackW, 1.8 + (s.range / Math.max(12, s.range)) * 5.8) : 0;
+      const xScale = 0.126;
+      const xSpanW = s.range * xScale;
+      ctx.save();
+      ctx.strokeStyle = '#d0e4df';
+      ctx.fillStyle = '#f1f8ed';
+      ctx.textAlign = 'center';
+      ctx.font = '650 10px system-ui';
+      ctx.beginPath();
+      for (let i = 0; i <= 65; i += 5) {
+        const tick = lab.toScreen(startXW + xScale * i, -2.46);
+        const major = i % 10 === 0;
+        ctx.moveTo(tick.x, tick.y);
+        ctx.lineTo(tick.x, tick.y - (major ? 10 : 5));
+        if (major) ctx.fillText(`${i} m`, tick.x, tick.y + 12);
+      }
+      ctx.stroke();
+      ctx.restore();
       const cartXW = startXW + xSpanW * frac;
       const ballYW = deckYWorld + dropHWorld * (1 - frac * frac);
 
@@ -687,6 +687,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 14.4, '', 8.2);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveTempResistance(st.mat, st.r0, st.tempC);
@@ -961,7 +962,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     theme: 'Elektrik',
     mode: '2d',
     supports3D: false,
-    title: 'Wheatstone (Vitston) Köprüsü ve Bilinmeyen Direnç',
+    title: 'Wheatstone Köprüsü ve Bilinmeyen Direnç',
     formula: 'Denge: R₁ · Rₓ = R₂ · R₃   ⇒   I_G = 0  ve  V_A = V_B',
     skill: 'FBAB10 • Köprü Devresi Dengeleme ve Hassas Direnç Ölçümü',
     outcome: 'Dört dirençli Wheatstone köprüsünde galvanometre akımının sıfırlandığı denge koşulunu (R₁/R₂ = R₃/Rₓ) deneysel olarak bulur ve bilinmeyen direnci hesaplar.',
@@ -1036,6 +1037,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveWheatstone(st.V, st.r1, st.r2, st.r3, st.rx);
@@ -1119,13 +1121,16 @@ export const GRADE10_ENRICHMENT_SIMS = [
         ctx.stroke();
         drawBrassPin(ctx, pt.x, pt.y, 6.2, tone);
       }
-      drawPill(ctx, pA.x - 42, pA.y, `A · ${fmt(s.va, 2)}V`, PALETTE.amber, dark, { fontSize: 9.6, height: 19, padX: 6, mono: true });
-      drawPill(ctx, pB.x + 42, pB.y, `B · ${fmt(s.vb, 2)}V`, PALETTE.amber, dark, { fontSize: 9.6, height: 19, padX: 6, mono: true });
-
-      // Right telemetry stack: Digital balance meter + cross-product condition card
+      // Right telemetry stack bounds computed before placing node B pill
       const sideW = clamp((pBR.x - pTL.x) * 0.28, 178, 224);
       const sideX = pBR.x - sideW - 18;
       const sideY = pTL.y + 32;
+      drawPill(ctx, pA.x - 42, pA.y, `A · ${fmt(s.va, 2)}V`, PALETTE.amber, dark, { fontSize: 9.6, height: 19, padX: 6, mono: true });
+      if (pB.x + 78 > sideX) {
+        drawPill(ctx, Math.min(pB.x, sideX - 42), pB.y - 24, `B · ${fmt(s.vb, 2)}V`, PALETTE.amber, dark, { fontSize: 9.0, height: 18, padX: 5, mono: true });
+      } else {
+        drawPill(ctx, pB.x + 42, pB.y, `B · ${fmt(s.vb, 2)}V`, PALETTE.amber, dark, { fontSize: 9.6, height: 19, padX: 6, mono: true });
+      }
       drawDigitalMeter(ctx, sideX, sideY, sideW, 84, {
         title: 'KÖPRÜ AKIMI I_G',
         value: (s.iG >= 0 ? '+' : '') + fmt(s.iG * 1000, 1),
@@ -1279,6 +1284,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveInternalBattery(st.emf, st.rInt, st.rLoad, st.capAh);
@@ -1575,6 +1581,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.0, '', 8.4);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveString(st.mat, st.length, st.tension, st.harmonic);

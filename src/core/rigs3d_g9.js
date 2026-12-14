@@ -11,7 +11,7 @@ import {
   addRetortStand, addOpticalPost, orientCylinderSegment,
   addDialGauge, addCalibratedMass, addLabPowerSupply, addJumperCable,
   addOpticalLantern, addBindingPostPair, makeDragKnob, addInstrumentDisplay, makeTrail3D,
-  makeStandardCar3D
+  makeStandardCar3D, makeHelixSpring
 } from './rigs3d_helpers.js';
 import { addCornerBolts, createKnurledThumbscrew } from './machine_pbr.js';
 
@@ -385,7 +385,7 @@ export function createGrade9Rig3D(sim) {
           const deckTop = 0.49;
           const cableH = Math.max(0.18, cableTop - deckTop);
           [-0.42, 0.42].forEach((cz) => {
-            const hanger = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.014, 0.014, cableH, 8)), pbrMat(vp, 'emerald'));
+            const hanger = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.014, 0.014, cableH, 8)), pbrMat(vp, 'steel', 0x10b981));
             hanger.position.set(hx, deckTop + cableH * 0.5, cz);
             g0.add(hanger);
           });
@@ -512,7 +512,7 @@ export function createGrade9Rig3D(sim) {
         const laserBeam = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.055, 0.055, 3.1, 14)), laserBeamMat);
         laserBeam.rotation.z = Math.PI / 2;
         laserBeam.position.set(0.62, 1.05, 0);
-        const laserTarget = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.22, 1.05, 1.05)), pbrMat(vp, 'slate'));
+        const laserTarget = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.22, 1.05, 1.05)), pbrMat(vp, 'darkSteel'));
         laserTarget.position.set(2.25, 1.05, 0);
         const screenStand = laserStand.clone();
         screenStand.position.x = 2.25;
@@ -1433,26 +1433,59 @@ export function createGrade9Rig3D(sim) {
         );
         root.add(wheel, rimDot);
 
-        // Back-Left: 1. Pure Linear Translation Cart
+        // Back-Left: 1. Pure Linear Translation Air-Track Glider (tekerleksiz kayan kızak — saf öteleme)
         const backRail = makeTrackRail(vp, root, 3.1, 0.58, 0);
         backRail.position.set(-1.75, 0, -0.78);
-        const transCart = makeStandardCar3D(vp, 0x3b82f6, { length: 0.76, forward: '+x', contactAO: true });
-        root.add(transCart.group);
-
-        // Back-Right: 2. Harmonic Vibration Pendulum (mounted squarely on retort arm tip at x=1.96, y=2.025)
-        addRetortStand(vp, root, 1.45, 0, -0.82, 2.25, 1);
-        const pendPivot = new THREE.Group();
-        pendPivot.position.set(1.96, 2.025, -0.82);
-        const pendHub = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.058, 14, 12)), pbrMat(vp, 'brass'));
-        const pendRod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.024, 0.024, 1.15, 10)), makeCordMat(vp, 0x1e293b));
-        pendRod.position.y = -0.575;
-        const pendBob = new THREE.Mesh(
-          vp.track(new THREE.SphereGeometry(0.145, 20, 16)),
-          customMat(vp, { color: 0x6366f1, emissive: 0x4f46e5, emissiveIntensity: 0.35, roughness: 0.25 })
+        const transGlider = new THREE.Group();
+        const gliderBody = new THREE.Mesh(
+          vp.track(new THREE.BoxGeometry(0.74, 0.24, 0.42)),
+          customMat(vp, { color: 0x2563eb, roughness: 0.30, metalness: 0.25 })
         );
-        pendBob.position.y = -1.15;
-        pendPivot.add(pendHub, pendRod, pendBob);
-        root.add(pendPivot);
+        gliderBody.position.y = 0.16;
+        const gliderCap = new THREE.Mesh(
+          vp.track(new THREE.BoxGeometry(0.56, 0.07, 0.34)),
+          pbrMat(vp, 'steel')
+        );
+        gliderCap.position.y = 0.31;
+        const gliderSkidL = new THREE.Mesh(
+          vp.track(new THREE.BoxGeometry(0.68, 0.04, 0.08)),
+          pbrMat(vp, 'darkSteel')
+        );
+        gliderSkidL.position.set(0, 0.02, -0.15);
+        const gliderSkidR = gliderSkidL.clone();
+        gliderSkidR.position.z = 0.15;
+        const gliderPin = new THREE.Mesh(
+          vp.track(new THREE.SphereGeometry(0.048, 12, 10)),
+          pbrMat(vp, 'brass')
+        );
+        gliderPin.position.y = 0.37;
+        const gliderArrow = vp.makeArrow3D(new THREE.Vector3(0, 0.24, 0), new THREE.Vector3(0.58, 0.24, 0), 0x60a5fa, 0.025);
+        transGlider.add(gliderBody, gliderCap, gliderSkidL, gliderSkidR, gliderPin, gliderArrow.group);
+        const gliderAO = addContactAO(vp, root, -2.85, 0.112, -0.78, 0.78, 0.44);
+        root.add(transGlider);
+
+        // Back-Right: 2. Düşey Yay Sarkacı (Titreşim — retort stand kolu ucunda x=1.96, y=2.025)
+        addRetortStand(vp, root, 1.45, 0, -0.82, 2.25, 1);
+        const springHook = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.058, 14, 12)), pbrMat(vp, 'brass'));
+        springHook.position.set(1.96, 2.025, -0.82);
+        const springMesh = makeHelixSpring(vp, 10, 0.145, 0.022, 0xcbd5e1);
+        springMesh.position.set(1.96, 2.025 - 0.50, -0.82);
+        const springMass = new THREE.Group();
+        const massCyl = new THREE.Mesh(
+          vp.track(new THREE.CylinderGeometry(0.17, 0.17, 0.26, 20)),
+          customMat(vp, { color: 0x6366f1, emissive: 0x4f46e5, emissiveIntensity: 0.32, roughness: 0.25, metalness: 0.2 })
+        );
+        const massPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.045, 12, 10)), pbrMat(vp, 'brass'));
+        massPin.position.y = 0.14;
+        springMass.add(massCyl, massPin);
+        springMass.position.set(1.96, 2.025 - 1.13, -0.82);
+        const eqRing = new THREE.Mesh(
+          vp.track(new THREE.TorusGeometry(0.21, 0.012, 8, 28)),
+          customMat(vp, { color: 0x94a3b8, roughness: 0.4, transparent: true, opacity: 0.55 })
+        );
+        eqRing.rotation.x = Math.PI / 2;
+        eqRing.position.set(1.96, 2.025 - 1.13, -0.82);
+        root.add(springHook, springMesh, springMass, eqRing);
 
         const cycloidTrail = makeTrail3D(vp, 220, 0xf87171);
         vp.addSceneLabel('Öteleme', [-1.75, 0.63, -0.78], '#9ecfff');
@@ -1461,7 +1494,7 @@ export function createGrade9Rig3D(sim) {
         const studioLight = new THREE.PointLight(0xfbbf24, 0.60, 5.2);
         studioLight.position.set(0, 2.45, 1.35);
         root.add(studioLight);
-        return { root, wheel, wheelAO, rimDot, transCart, pendPivot, cycloidTrail, prevPhi: -1 };
+        return { root, wheel, wheelAO, rimDot, transGlider, gliderAO, springMesh, springMass, cycloidTrail, prevPhi: -1 };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.wheel) return;
@@ -1501,12 +1534,17 @@ export function createGrade9Rig3D(sim) {
           ctx.prevPhi = phi;
         }
 
-        // The cart body translates along its own rail while the wheel moves along the foreground rail.
+        // Tekerleksiz hava rayı kızağı yalnızca doğrusal öteleme yapar.
         const cartU = Math.min(1, rawR * phi / 12);
-        ctx.transCart.group.position.set(-2.85 + cartU * 2.2, 0.11, -0.78);
+        const gx3 = -2.85 + cartU * 2.2;
+        ctx.transGlider.position.set(gx3, 0.11, -0.78);
+        if (ctx.gliderAO) ctx.gliderAO.position.x = gx3;
 
-        // Back-Right: Harmonic Pendulum
-        ctx.pendPivot.rotation.z = 0.44 * Math.cos(Math.sqrt(9.80665 / 1.5) * t);
+        // Back-Right: Düşey Yay Sarkacı (Titreşim)
+        const springLen = 1.00 + 0.32 * Math.cos(4.2 * t);
+        ctx.springMesh.scale.y = springLen;
+        ctx.springMesh.position.y = 2.025 - springLen * 0.5;
+        ctx.springMass.position.y = 2.025 - springLen - 0.13;
       },
       render3D(vp, ctx, st) { return this.update3D(vp, ctx, st); }
     };

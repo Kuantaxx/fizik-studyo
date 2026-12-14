@@ -2,10 +2,10 @@
 /**
  * Extracts embedded base64 portrait modules into:
  *   1. Binary image files under assets/ (loaded lazily on demand over HTTP/HTTPS).
- *   2. Classic offline script wrappers under vendor/ (loaded lazily via <script> under file://
+ *   2. Split classic offline script wrappers under vendor/ (loaded lazily via <script> under file://
  *      so WebGL CanvasTexture draws are never tainted by cross-origin file:// restrictions).
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -27,6 +27,9 @@ async function run() {
   mkdirSync(portraitsDir, { recursive: true });
 
   const portraits = sciMod.SCIENTIST_PORTRAITS || {};
+  const packs = Array.isArray(sciMod.SCIENTIST_PORTRAIT_PACKS) && sciMod.SCIENTIST_PORTRAIT_PACKS.length
+    ? sciMod.SCIENTIST_PORTRAIT_PACKS
+    : [portraits];
   const manifest = {};
   let sciBytes = 0;
 
@@ -38,12 +41,15 @@ async function run() {
     sciBytes += buffer.byteLength;
   }
 
-  // Lazy classic-script fallback strictly for file:// CanvasTexture safety
-  writeFileSync(
-    resolve(rootDir, 'vendor/scientist-portraits.js'),
-    `globalThis.__SCIENTIST_PORTRAITS__=${JSON.stringify(portraits)};\n`,
-    'utf8'
-  );
+  // Split lazy classic-script wrappers strictly for file:// CanvasTexture safety
+  rmSync(resolve(rootDir, 'vendor/scientist-portraits.js'), { force: true });
+  packs.forEach((pack, idx) => {
+    writeFileSync(
+      resolve(rootDir, `vendor/scientist-portraits-${idx + 1}.js`),
+      `Object.assign(globalThis.__SCIENTIST_PORTRAITS__=globalThis.__SCIENTIST_PORTRAITS__||{},${JSON.stringify(pack)});\n`,
+      'utf8'
+    );
+  });
 
   // Extract Ekin cutout & avatar
   let ekinBytes = 0;
@@ -68,7 +74,7 @@ async function run() {
   );
 
   console.log(
-    `Extracted ${Object.keys(manifest).length} scientist portraits (${(sciBytes / 1024).toFixed(1)} KB raw) ` +
+    `Extracted ${Object.keys(manifest).length} scientist portraits across ${packs.length} packs (${(sciBytes / 1024).toFixed(1)} KB raw) ` +
     `and Ekin assets (${(ekinBytes / 1024).toFixed(1)} KB raw).`
   );
 }

@@ -8,7 +8,7 @@
  * - FİZ.11.3.8-dispersiyon: Prizmada Beyaz Işığın Renklere Ayrılması
  * - FİZ.11.3.10-goz: Göz Kusurları ve Merceklerle Düzeltme
  */
-import { CONST, clamp, fmt } from '../../core/math.js';
+import { CONST, parallelWireForces, transmissionLine, calcEyeOptics, clamp, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawGlassSlab, drawMetalRect, drawPill, drawShadedSphere, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
 
@@ -68,31 +68,6 @@ function raySegmentIntersect(ox, oy, dx, dy, ax, ay, bx, by) {
     return { t, u, x: ox + t * dx, y: oy + t * dy };
   }
   return null;
-}
-
-function calcEyeOptics(eyeType, objDist, diopter) {
-  const dObj = Math.max(0.25, objDist);
-  const invObj = 1 / dObj;
-  const pRetina = 60.0; // Normal gözde retina odak gücü (Diyoptri)
-  let pTotal;
-  if (eyeType === 'myopia') {
-    // Miyop gözde optik güç fazladır; uzak noktanın (33 cm) içindeki yakın cisimlere uyumla net odaklanır
-    const excess = Math.max(0, 3.0 - invObj);
-    pTotal = pRetina + excess + diopter;
-  } else if (eyeType === 'hyperopia') {
-    // Hipermetrop gözde kırma gücü yetersizdir; odak retinanın arkasına düşer
-    pTotal = pRetina - 2.5 - invObj + diopter;
-  } else {
-    // Normal göz uyum yeteneği ile gözlüksüz her mesafeyi retinaya odaklar
-    pTotal = pRetina + diopter;
-  }
-  const sRetMm = 1000 / pRetina; // 16.67 mm
-  const sImgMm = 1000 / Math.max(30, pTotal);
-  const offsetMm = sImgMm - sRetMm; // < 0: retina önü, > 0: retina arkası
-  let idealDiopter = 0;
-  if (eyeType === 'myopia') idealDiopter = -Math.max(0, 3.0 - invObj);
-  else if (eyeType === 'hyperopia') idealDiopter = 2.5 + invObj;
-  return { pTotal, sRetMm, sImgMm, offsetMm, idealDiopter };
 }
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
@@ -232,6 +207,7 @@ export const GRADE11_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 12.8, 'm', 6.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
@@ -264,16 +240,13 @@ export const GRADE11_EXTRA_SIMS = [
         0.58
       );
 
-      // Recessed concrete architectural elevator hoistway shaft
-      const shaftW = clamp(fw * 0.44, 240, 310);
+      // Draw the moving shaft behind an open instrument cage.
+      const shaftW = clamp(fw * 0.46, 240, 320);
       const shaftX = fx + fw * 0.42 - shaftW * 0.5;
-      const shG = ctx.createLinearGradient(shaftX, 0, shaftX + shaftW, 0);
-      shG.addColorStop(0, dark ? '#050912' : '#64748b');
-      shG.addColorStop(0.14, dark ? '#111827' : '#94a3b8');
-      shG.addColorStop(0.86, dark ? '#111827' : '#94a3b8');
-      shG.addColorStop(1, dark ? '#050912' : '#64748b');
-      ctx.fillStyle = shG;
+      ctx.fillStyle = dark ? '#10242a' : '#c5d3cd';
       ctx.fillRect(shaftX, fy, shaftW, fh);
+      ctx.fillStyle = dark ? '#163037' : '#dae5de';
+      ctx.fillRect(shaftX + 20, fy, shaftW - 40, fh);
 
       // Scrolling horizontal floor slabs & illuminated level tags synced to st.shaftOffset
       const floorStep = 74;
@@ -296,7 +269,6 @@ export const GRADE11_EXTRA_SIMS = [
       const cabH = clamp(fh * 0.62, 206, 250);
       const cabX = cabCenterX - cabW * 0.5;
       const cabY = fy + fh * 0.56 - cabH * 0.5;
-      const pulWX = lab.toWorld ? lab.toWorld(cabCenterX, fy + 34).x : -1.0;
 
       drawMetalRect(ctx, shaftX - 8, fy, shaftW + 16, 16, { tone: 'anodized', radius: 2, rivets: true });
       // Braided steel suspension cables (slack wavy cue in free fall!)
@@ -316,30 +288,18 @@ export const GRADE11_EXTRA_SIMS = [
       drawBrassPin(ctx, cabCenterX, fy + 26, 4.5, 'brass');
       drawMetalRect(ctx, cabCenterX - 24, cabY - 9, 48, 10, { tone: 'brass', radius: 3, bevel: true });
 
-      // Illuminated brushed-steel cutaway elevator cabin
       drawContactShadow(ctx, cabCenterX, cabY + cabH + 8, cabW * 0.46, 7, 0.36);
-      const cabBg = ctx.createLinearGradient(0, cabY, 0, cabY + cabH);
-      cabBg.addColorStop(0, dark ? '#1e293b' : '#f8fafc');
-      cabBg.addColorStop(0.22, dark ? '#162033' : '#f1f5f9');
-      cabBg.addColorStop(1, dark ? '#0f172a' : '#e2e8f0');
-      ctx.fillStyle = cabBg;
-      rrect(ctx, cabX, cabY, cabW, cabH, 10);
-      ctx.fill();
-
-      // Warm recessed ceiling LED dome light cone inside cabin
-      const lightG = ctx.createRadialGradient(cabCenterX, cabY + 12, 4, cabCenterX, cabY + 42, cabW * 0.56);
-      lightG.addColorStop(0, dark ? 'rgba(254, 249, 195, 0.32)' : 'rgba(254, 240, 138, 0.28)');
-      lightG.addColorStop(1, 'rgba(254, 249, 195, 0)');
-      ctx.fillStyle = lightG;
-      ctx.fillRect(cabX + 6, cabY + 6, cabW - 12, cabH - 12);
-      ctx.fillStyle = '#fef9c3';
-      rrect(ctx, cabCenterX - 36, cabY + 6, 72, 4.5, 2);
-      ctx.fill();
-
-      // Outer cabin structural metallic frame border + digital direction transom
-      ctx.strokeStyle = isFreeFall ? '#ef4444' : (dark ? '#94a3b8' : '#475569');
-      ctx.lineWidth = 4;
-      rrect(ctx, cabX, cabY, cabW, cabH, 10);
+      drawGlassSlab(ctx, cabX, cabY, cabW, cabH, {
+        tint: '#50ad9e', radius: 7, dark, opacity: 0.72
+      });
+      drawMetalRect(ctx, cabX - 3, cabY - 3, cabW + 6, 11, { tone: 'anodized', radius: 3, rivets: true });
+      drawMetalRect(ctx, cabX - 3, cabY + cabH - 4, cabW + 6, 10, { tone: 'anodized', radius: 3, rivets: true });
+      const dividerX = cabCenterX;
+      ctx.strokeStyle = dark ? '#659b93' : '#557e77';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(dividerX, cabY + 21);
+      ctx.lineTo(dividerX, cabY + cabH - 17);
       ctx.stroke();
 
       // Top external direction indicator display above shaft door
@@ -354,7 +314,7 @@ export const GRADE11_EXTRA_SIMS = [
       const sclX = cabCenterX + cabW * 0.24;
       const ceilInY = cabY + 11;
       const floorInY = cabY + cabH - 8;
-      const stretchFrac = clamp(ratio / 1.7, 0.04, 1);
+      const stretchFrac = clamp(apparentWeight / (120 * (G + 6)), 0, 1);
       const floatGap = isFreeFall ? 14 : 0;
 
       // 1) Hanging acrylic tubular spring dynamometer (left side of cabin)
@@ -383,6 +343,9 @@ export const GRADE11_EXTRA_SIMS = [
         const ty = tubeTop + 12 + (k / 5) * (tubeH - 22);
         ctx.beginPath(); ctx.moveTo(dynX + 7, ty); ctx.lineTo(dynX + 12, ty); ctx.stroke();
       }
+      const staticMark = tubeTop + 18 + (realWeight / (120 * (G + 6))) * (tubeH - 24);
+      ctx.fillStyle = dark ? '#e4d7a5' : '#755d27';
+      ctx.fillRect(dynX + 10, staticMark, 10, 2);
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(dynX - 10, ptrY - 2, 20, 4);
       // Hanging rod + machined brass weight cylinder
@@ -591,13 +554,11 @@ export const GRADE11_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 12.6, 'cm', 6.4);
+      lab.drawStudioBay({ mode: 'electricity' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
-      const dMeters = Math.max(0.02, st.d / 100);
-      const fPerL = (MU0 * Math.abs(st.I1) * Math.abs(st.I2)) / (2 * Math.PI * dMeters);
-      const totalF = fPerL * st.L;
-      const product = st.I1 * st.I2;
+      const { fPerL, totalF, product, deflection } = parallelWireForces(st);
       const isAttract = product > 0;
       const isRepel = product < 0;
 
@@ -605,14 +566,21 @@ export const GRADE11_EXTRA_SIMS = [
       const halfSpan = clamp(0.85 + (st.d / 20) * 3.15, 1.1, 4.0);
       const x1 = -halfSpan;
       const x2 = halfSpan;
-      const yTop = 2.25;
-      const yBot = -2.25;
+      const yTop = 1.33 + 0.23 * st.L;
+      const yBot = -yTop;
 
-      // Etkileşim bükülme miktarı (çekmede içe, itmede dışa)
-      const bowMag = clamp(Math.sqrt(fPerL * 1000) * 0.42, 0, 0.72);
-      const bowSign = isAttract ? 1 : isRepel ? -1 : 0;
-      const ctrlX1 = x1 + bowSign * bowMag;
-      const ctrlX2 = x2 - bowSign * bowMag;
+      // Side tension towers keep the insulating clamps aligned while their span changes.
+      lab.drawLabBench(yBot - 0.19, -5.36, 5.36, { thickness: 0.24, material: 'steel' });
+      for (const side of [-1, 1]) {
+        const tower = lab.toScreen(side * 4.79, yTop + 0.19);
+        const foot = lab.toScreen(side * 4.79, yBot);
+        drawMetalRect(ctx, tower.x - 6, tower.y, 12, foot.y - tower.y + 4,
+          { tone: 'anodized', radius: 3, rivets: true });
+      }
+      const bowMag = Math.abs(deflection);
+      const bowSign = Math.sign(deflection);
+      const ctrlX1 = x1 + deflection;
+      const ctrlX2 = x2 - deflection;
 
       // Teller arası manyetik basınç yoğunluğu dolgusu (zıt akımda güçlenir/iter, aynı akımda zayıflar/çeker)
       const pGapTL = lab.toScreen(x1, yTop - 0.12);
@@ -895,10 +863,8 @@ export const GRADE11_EXTRA_SIMS = [
     },
     measure(st) {
       const dMeters = Math.max(0.02, st.d / 100);
-      const fPerL = (MU0 * Math.abs(st.I1) * Math.abs(st.I2)) / (2 * Math.PI * dMeters);
-      const totalF = fPerL * st.L;
+      const { fPerL, totalF, product: prod } = parallelWireForces(st);
       const b1At2 = (MU0 * Math.abs(st.I1)) / (2 * Math.PI * dMeters);
-      const prod = st.I1 * st.I2;
       const interaction = prod > 0 ? 'Çekme' : prod < 0 ? 'İtme' : 'Yok';
       const maxCurveY = Math.max(
         0.5,
@@ -1035,6 +1001,7 @@ export const GRADE11_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 13.0, 'm', 6.8);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
@@ -1048,13 +1015,27 @@ export const GRADE11_EXTRA_SIMS = [
       const railHalfH = clamp(0.85 + st.L * 0.82, 1.0, 1.92);
       const rodX = clamp(st.rodX, railLeft + 0.65, railRight - 0.32);
 
-      // Armored PCB panel base with steel corner mounting fasteners
-      lab.drawCircuitPanel(-6.05, 3.08, 6.05, -2.98);
-      const pTLP = lab.toScreen(-6.05, 3.08);
-      const pBRP = lab.toScreen(6.05, -2.98);
-      for (const [bx, by] of [[pTLP.x + 12, pTLP.y + 12], [pBRP.x - 12, pTLP.y + 12], [pTLP.x + 12, pBRP.y - 12], [pBRP.x - 12, pBRP.y - 12]]) {
-        drawBrassPin(ctx, bx, by, 4.2, 'steel');
+      const panelTop = lab.toScreen(-5.72, 2.92);
+      const panelEnd = lab.toScreen(5.55, -2.78);
+      ctx.save();
+      ctx.fillStyle = dark ? '#243d40' : '#dce9df';
+      ctx.strokeStyle = dark ? '#527771' : '#8eaaa0';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(panelTop.x, panelTop.y, panelEnd.x - panelTop.x, panelEnd.y - panelTop.y, 7);
+      ctx.fill();
+      ctx.stroke();
+      const zero = lab.toScreen(0, -railHalfH - 0.36);
+      ctx.strokeStyle = dark ? '#91b5ab' : '#52776e';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let grade = -4; grade <= 4; grade++) {
+        const tick = lab.toScreen(grade, -railHalfH - 0.36);
+        ctx.moveTo(tick.x, zero.y);
+        ctx.lineTo(tick.x, zero.y + (grade === 0 ? 8 : 4));
       }
+      ctx.stroke();
+      ctx.restore();
 
       // Luminous magnetic field chamber highlighting the active flux region
       const pFL = lab.toScreen(railLeft + 0.35, railHalfH + 0.42);
@@ -1140,12 +1121,12 @@ export const GRADE11_EXTRA_SIMS = [
       drawDimBracket(ctx, pRRTop.x + 22, pRLTop.y, pRRTop.x + 22, pRLBot.y, `L = ${fmt(st.L, 1)} m`, PALETTE.cyan, dark, 0);
 
       const mW = 116;
-      const topMY = pTLP.y + 10;
-      drawDigitalMeter(ctx, pBRP.x - mW * 3 - 34, topMY, mW, 52, { title: 'EMK (ε = BvL)', value: fmt(emf, 2), unit: 'V', accent: PALETTE.amber, dark, radius: 8 });
-      drawDigitalMeter(ctx, pBRP.x - mW * 2 - 26, topMY, mW, 52, { title: 'AKIM (I)', value: fmt(current, 2), unit: 'A', accent: PALETTE.emerald, dark, radius: 8 });
-      drawDigitalMeter(ctx, pBRP.x - mW - 18, topMY, mW, 52, { title: 'GÜÇ (P = I²R)', value: fmt(power, 1), unit: 'W', accent: PALETTE.red, dark, radius: 8 });
+      const topMY = panelTop.y + 10;
+      drawDigitalMeter(ctx, panelEnd.x - mW * 3 - 34, topMY, mW, 52, { title: 'EMK (ε = BvL)', value: fmt(emf, 2), unit: 'V', accent: PALETTE.amber, dark, radius: 8 });
+      drawDigitalMeter(ctx, panelEnd.x - mW * 2 - 26, topMY, mW, 52, { title: 'AKIM (I)', value: fmt(current, 2), unit: 'A', accent: PALETTE.emerald, dark, radius: 8 });
+      drawDigitalMeter(ctx, panelEnd.x - mW - 18, topMY, mW, 52, { title: 'GÜÇ (P = I²R)', value: fmt(power, 1), unit: 'W', accent: PALETTE.red, dark, radius: 8 });
 
-      drawPill(ctx, pTLP.x + 26, topMY + 18, `B = ${fmt(st.B, 1)} T (${isInto ? '⊗ Sayfa İçi' : '⊙ Sayfa Dışı'}) · ${st.mode === 'const' ? 'Sabit Hızlı Çekme' : 'Lenz Frenlemesi'}`, bTint, dark, { align: 'left', fontSize: 9.8, height: 21, dot: true });
+      drawPill(ctx, panelTop.x + 26, topMY + 18, `B = ${fmt(st.B, 1)} T (${isInto ? '⊗ Sayfa İçi' : '⊙ Sayfa Dışı'}) · ${st.mode === 'const' ? 'Sabit Hızlı Çekme' : 'Lenz Frenlemesi'}`, bTint, dark, { align: 'left', fontSize: 9.8, height: 21, dot: true });
       lab.registerScrubHandle(
         'rail_v0',
         0.4,
@@ -1273,17 +1254,15 @@ export const GRADE11_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 14.4, 'm', 6.8);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
-      const vGenKv = 10;
-      const vLineKv = vGenKv * st.ratio;
-      const iLineA = (st.P_plant * 1e6) / (vLineKv * 1e3);
-      const rawLossMw = (iLineA * iLineA * st.R_line) / 1e6;
-      const pLossMw = Math.min(st.P_plant, rawLossMw);
-      const pDelivMw = Math.max(0, st.P_plant - pLossMw);
-      const eff = st.P_plant > 0 ? (pDelivMw / st.P_plant) * 100 : 0;
-      const lossFrac = clamp(pLossMw / Math.max(1, st.P_plant), 0, 1);
+      const vLineKv = 10 * st.ratio;
+      const line = transmissionLine(st.P_plant, vLineKv, st.R_line);
+      const { current: iLineA, loss: pLossMw, delivered: pDelivMw } = line;
+      const eff = 100 * line.efficiency;
+      const lossFrac = 1 - line.efficiency;
       const smokeT = Number(st.smokeT) || 0;
       const pulseT = Number(st.pulseT) || 0;
 
@@ -1448,13 +1427,15 @@ export const GRADE11_EXTRA_SIMS = [
       // 5) Right city skyline whose glowing illuminated windows scale with delivered efficiency
       const cityX = fx + fw - 122;
       const bldgs = [[0, 68, 22], [24, 96, 26], [52, 58, 20], [74, 82, 26]];
-      const glowA = clamp(0.10 + (eff / 100) * 0.90, 0.1, 1);
+      const glowA = line.efficiency;
       for (const [bxO, bh, bw] of bldgs) {
         const bx = cityX + bxO;
         drawMetalRect(ctx, bx, gndY - bh, bw, bh, { tone: 'dark', radius: 2 });
-        ctx.fillStyle = `rgba(254, 240, 138, ${glowA})`;
         for (let wy = gndY - bh + 8; wy < gndY - 10; wy += 11) {
           for (let wx = bx + 4; wx < bx + bw - 6; wx += 8) {
+            ctx.fillStyle = '#425161';
+            ctx.fillRect(wx, wy, 4.5, 6);
+            ctx.fillStyle = `rgba(254, 240, 138, ${glowA})`;
             ctx.fillRect(wx, wy, 4.5, 6);
           }
         }
@@ -1464,9 +1445,22 @@ export const GRADE11_EXTRA_SIMS = [
       ctx.font = '600 9px "JetBrains Mono", monospace'; ctx.fillStyle = '#6ee7b7';
       ctx.fillText(`${fmt(pDelivMw, 1)} MW (%${fmt(eff, 0)})`, cityX + 50, gndY + 27);
 
-      // Overhead digital SCADA readout gauges
-      const mW = clamp(fw * 0.21, 132, 168);
-      const gap = 10;
+      // The destination and heating segments partition the generated power.
+      const bandW = Math.min(fw * 0.38, 220);
+      const bandX = (py1X + py2X - bandW) / 2;
+      const bandY = Math.min(gndY - 14, yWire + 69);
+      const deliveredW = bandW * line.efficiency;
+      ctx.fillStyle = '#fc9a75';
+      ctx.fillRect(bandX, bandY, bandW, 8);
+      ctx.fillStyle = '#61dcb1';
+      ctx.fillRect(bandX, bandY, deliveredW, 8);
+      ctx.font = '650 10px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = dark ? '#efede5' : '#142c31';
+      ctx.fillText(line.overloaded ? 'Şehre güç ulaşmıyor' : 'Şehre ulaşan güç / Isı kaybı', bandX + bandW / 2, bandY + 22, bandW);
+
+      const gap = Math.min(10, fw * 0.025);
+      const mW = Math.min((fw - 4 * gap) / 3, 168);
       const startMX = fx + (fw - (mW * 3 + gap * 2)) * 0.5;
       drawDigitalMeter(ctx, startMX, fy + 14, mW, 56, { title: 'HAT GERİLİMİ', value: fmt(vLineKv, 0), unit: 'kV', accent: PALETTE.cyan, dark, radius: 8 });
       drawDigitalMeter(ctx, startMX + mW + gap, fy + 14, mW, 56, { title: 'ISI KAYBI (I²R)', value: fmt(pLossMw, 1), unit: 'MW', accent: lineCol, dark, radius: 8 });
@@ -1518,12 +1512,9 @@ export const GRADE11_EXTRA_SIMS = [
     },
     measure(st) {
       const vLineKv = 10 * st.ratio;
-      const iLineA = (st.P_plant * 1e6) / (vLineKv * 1e3);
-      const rawLossMw = (iLineA * iLineA * st.R_line) / 1e6;
-      const overloaded = rawLossMw >= st.P_plant;
-      const pLossMw = Math.min(st.P_plant, rawLossMw);
-      const pDelivMw = Math.max(0, st.P_plant - pLossMw);
-      const eff = st.P_plant > 0 ? (pDelivMw / st.P_plant) * 100 : 0;
+      const { current: iLineA, loss: pLossMw, efficiency, overloaded } =
+        transmissionLine(st.P_plant, vLineKv, st.R_line);
+      const eff = efficiency * 100;
       return {
         metrics: [
           { label: 'İletim Gerilimi', value: fmt(vLineKv, 0), unit: 'kV' },
@@ -1542,10 +1533,7 @@ export const GRADE11_EXTRA_SIMS = [
           yMin: 0,
           yMax: st.P_plant,
           color: PALETTE.red,
-          curveFn: (vKv) => {
-            const I = (st.P_plant * 1e6) / (Math.max(10, vKv) * 1e3);
-            return Math.min(st.P_plant, (I * I * st.R_line) / 1e6);
-          },
+          curveFn: vKv => transmissionLine(st.P_plant, Math.max(10, vKv), st.R_line).loss,
           point: { x: clamp(vLineKv, 20, 400), y: pLossMw }
         }
       };
@@ -1891,7 +1879,7 @@ export const GRADE11_EXTRA_SIMS = [
     title: 'Göz Kusurları ve Merceklerle Düzeltme',
     relatedCodes: ['FİZ.11.3.9', 'FİZ.11.3.4'],
     skill: 'FBAB11 • Bilimsel Muhakeme ve Problem Çözme',
-    outcome: 'Miyop ve hipermetrop göz kusurlarında ışınların retinaya göre nerede odaklandığını analiz eder; uygun kalın kenarlı veya ince kenarlı gözlük merceği seçerek görüntüyü retina üzerine odaklar.',
+    outcome: 'Miyop ve hipermetrop göz kusurlarında ışınların retinaya göre nerede odaklandığını analiz eder; uygun ıraksak (kalın kenarlı) veya yakınsak (ince kenarlı) gözlük merceği seçerek görüntüyü retina üzerine odaklar.',
     context: 'İnsan gözünün anatomik kesitinde kornea, göz merceği, retina ve düzeltici gözlük merceğinin ışın yolu.',
     steps: [
       'Tahmin Et: Miyop ve hipermetrop gözlerde görüntü retinanın neresinde oluşur ve bunu düzeltmek için hangi tür mercek gerekir?',
@@ -1944,6 +1932,7 @@ export const GRADE11_EXTRA_SIMS = [
     update() {},
     render2D(lab, st) {
       lab.setView(0, 0, 14.0, 'cm', 6.8);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
@@ -1961,6 +1950,37 @@ export const GRADE11_EXTRA_SIMS = [
       // Odak noktasının görsel x konumu (mm sapması görsel ölçeğe çevrilir)
       const axialSpan = retinaX - lensX;
       const focusX = clamp(retinaX + (opt.offsetMm / opt.sRetMm) * axialSpan * 1.35, lensX + 0.55, retinaX + 1.85);
+
+      // The signed displacement scale uses the same retinal datum as the rays.
+      const datumY = -2.67;
+      const offsetScale = axialSpan * 1.35 / opt.sRetMm;
+      const datum = lab.toScreen(retinaX, datumY);
+      const scaleLeft = lab.toScreen(retinaX - 3 * offsetScale, datumY);
+      const scaleRight = lab.toScreen(retinaX + 3 * offsetScale, datumY);
+      ctx.save();
+      ctx.strokeStyle = '#8cb0b4';
+      ctx.fillStyle = dark ? '#cde1dd' : '#2f5561';
+      ctx.textAlign = 'center';
+      ctx.font = '600 10px system-ui';
+      ctx.beginPath();
+      ctx.moveTo(scaleLeft.x, datum.y);
+      ctx.lineTo(scaleRight.x, datum.y);
+      for (let i = -3; i <= 3; i++) {
+        const p = lab.toScreen(retinaX + i * offsetScale, datumY);
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x, p.y + (i === 0 ? 9 : 5));
+        ctx.fillText(i === 0 ? 'Retina' : `${i > 0 ? '+' : ''}${i}`, p.x, p.y + 20);
+      }
+      ctx.stroke();
+      const pointer = lab.toScreen(focusX, datumY);
+      ctx.fillStyle = isSharp ? '#67ddb6' : '#ffb477';
+      ctx.beginPath();
+      ctx.moveTo(pointer.x, pointer.y + 2);
+      ctx.lineTo(pointer.x - 5, pointer.y - 7);
+      ctx.lineTo(pointer.x + 5, pointer.y - 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
 
       const pEyeC = lab.toScreen(eyeCenterX, 0);
       const rxPx = eyeRX * lab.scale;

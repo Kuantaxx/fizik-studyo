@@ -142,9 +142,12 @@
   {
     "id": "feryal-ozel",
     "file": "k_16203132_manset.jpg (MEB / kullanıcı tarafından sağlanan kaynak)",
-    "license": "Yeniden yayınlama izni doğrulanmadı",
+    "license": "Kullanıcı onayıyla MEB kaynağından eklendi (yeniden dağıtım öncesi telif kontrolü önerilir)",
     "sourceUrl": "https://ectal.meb.k12.tr/meb_iys_dosyalar/17/08/964253/resimler/2021_03/k_16203132_manset.jpg",
-    "included": false
+    "included": true,
+    "ok": true,
+    "bytes": 57962,
+    "approvedByUser": true
   },
   {
     "id": "arsimet",

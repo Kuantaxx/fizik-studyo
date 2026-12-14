@@ -11,18 +11,16 @@ import { clamp, fmt } from '../../core/math.js';
 import { drawRichCtxText } from '../../core/canvas2d.js';
 import {
   drawArrowPx,
-  drawAtmosphere,
   drawBrassPin,
-  drawCard,
   drawContactShadow,
-  drawDigitalMeter,
   drawDimBracket,
   drawGlassSlab,
   drawMetalRect,
   drawPill,
+  drawStagePill,
+  drawStudioBoard,
   drawResistorSymbol,
   drawShadedSphere,
-  drawStatusLED,
   drawWirePath,
   drawWoodBox,
   rgbaFromHex,
@@ -42,23 +40,6 @@ function richText(ctx, text, x, y, font, color, align = 'center', baseline = 'mi
   ctx.textBaseline = baseline;
   drawRichCtxText(ctx, String(text), x, y, maxW);
   ctx.restore();
-}
-
-function drawCornerRivets(ctx, f, inset = 8) {
-  drawBrassPin(ctx, f.x + inset, f.y + inset, 2.6, 'steel');
-  drawBrassPin(ctx, f.x + f.w - inset, f.y + inset, 2.6, 'steel');
-  drawBrassPin(ctx, f.x + inset, f.y + f.h - inset, 2.6, 'steel');
-  drawBrassPin(ctx, f.x + f.w - inset, f.y + f.h - inset, 2.6, 'steel');
-}
-
-function beginLabFrame(lab, opts = {}) {
-  lab.setView(0, 0, 15.2, '', 8.6);
-  const f = lab.drawScienceFrame(-7.26, 3.94, 7.26, -3.76, { radius: 14, ...opts });
-  const ctx = lab.ctx;
-  ctx.save();
-  rrect(ctx, f.x, f.y, f.w, f.h, 14);
-  ctx.clip();
-  return f;
 }
 
 function drawSafeCircuitBoard(lab, x, y, w, h, dark) {
@@ -217,7 +198,8 @@ function drawCurvedTorqueArc(ctx, cx, cy, r, isCCW, strength, color, label, dark
   ctx.fill();
 
   const midA = (startA + endA) * 0.5;
-  richText(ctx, label, cx + Math.cos(midA) * (r + 16), cy + Math.sin(midA) * (r + 10), `700 8.2px ${FONT_MONO}`, toneColor(color, dark));
+  const lblY = cy + Math.sin(midA) * (r + 22) + 8;
+  richText(ctx, label, cx + Math.cos(midA) * (r + 24), lblY, `700 8.0px ${FONT_MONO}`, toneColor(color, dark));
   ctx.restore();
 }
 
@@ -325,6 +307,8 @@ export const GRADE12_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const f1 = clamp(st.fLeft ?? 20, 5, 40);
@@ -335,42 +319,26 @@ export const GRADE12_SUPPORT_SIMS = [
       const tRight = f2 * d2;
       const tNet = tLeft - tRight;
       const balanced = Math.abs(tNet) < 0.05;
+      const compact = lab.height < 300 || lab.width < 540;
 
-      const f = beginLabFrame(lab, { accent: balanced ? '#22c55e' : '#0ea5e9' });
-      drawAtmosphere(
-        ctx, f.x, f.y, f.w, f.h,
-        dark ? '#081222' : '#f0f9ff',
-        dark ? '#0f1d33' : '#f8fafc',
-        dark ? '#070f1d' : '#e0f2fe'
-      );
+      lab.drawLabBench(-2.90, -7.4, 7.4);
 
-      // Faint technical backdrop dot grid
-      ctx.fillStyle = dark ? 'rgba(148,163,184,0.08)' : 'rgba(14,116,144,0.08)';
-      for (let gx = f.x + 24; gx < f.x + f.w - 16; gx += 26) {
-        for (let gy = f.y + 38; gy < f.y + f.h * 0.78; gy += 26) {
-          ctx.fillRect(gx, gy, 1.3, 1.3);
-        }
-      }
-
-      const compact = f.h < 300 || f.w < 540;
-      const cx = f.x + f.w * 0.5;
-      const mH = compact ? 42 : 52;
-      const my = f.y + f.h - mH - (compact ? 8 : 12);
-      const benchH = compact ? 13 : 18;
-      const benchY = my - benchH - (compact ? 8 : 12);
-      const pedH = clamp(f.h * 0.19, 36, 72);
+      const pBench = lab.toScreen(0, -2.90);
+      const pTopLim = lab.toScreen(0, 3.25);
+      const cx = pBench.x;
+      const benchY = pBench.y;
+      const pedH = clamp(lab.scale * 2.05, 48, 86);
       const pivY = benchY - pedH;
-      const unitPx = clamp((f.w * 0.78) / 10.6, 28, 72);
+      const availStageW = Math.max(240, lab.width - (lab.insets?.left || 0) - (lab.insets?.right || 0));
+      const unitPx = clamp((availStageW * 0.84) / 10.6, 26, 72);
       const tiltRad = clamp(-tNet * 0.0020, -0.18, 0.18);
 
-      // Subtle oak laboratory workbench base
-      drawWoodBox(ctx, f.x + 18, benchY, f.w - 36, benchH, { tone: 'oak', radius: 4, grains: 5, cleats: false, shadow: 4 });
       drawContactShadow(ctx, cx, benchY + 2, 54, 5, 0.36);
 
       // Horizontal equilibrium reference hairline
       ctx.save();
       ctx.setLineDash([6, 5]);
-      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.28)' : 'rgba(71,85,105,0.28)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.32)' : 'rgba(71,85,105,0.32)';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(cx - 5.4 * unitPx, pivY);
@@ -378,7 +346,7 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.stroke();
       ctx.restore();
 
-      // Heavy cast-metal triangular fulcrum pedestal bolted to oak bench
+      // Cast-metal triangular fulcrum pedestal bolted to bench
       const baseHalf = compact ? 28 : 38;
       const pedG = ctx.createLinearGradient(cx - baseHalf, pivY, cx + baseHalf, benchY);
       pedG.addColorStop(0, '#64748b');
@@ -425,7 +393,6 @@ export const GRADE12_SUPPORT_SIMS = [
       const beamH = compact ? 13 : 16;
       drawMetalRect(ctx, -beamHalf, -beamH * 0.5, beamHalf * 2, beamH, { tone: 'steel', radius: 4, rivets: true, rivetInset: 6 });
 
-      // Meter graduations (-5 m to +5 m)
       for (let m = -10; m <= 10; m++) {
         const xm = (m * 0.5) * unitPx;
         const whole = m % 2 === 0;
@@ -440,20 +407,17 @@ export const GRADE12_SUPPORT_SIMS = [
         }
       }
 
-      // Lever-arm brackets under the beam
       const lX = -d1 * unitPx;
       const rX = d2 * unitPx;
       drawDimBracket(ctx, lX, beamH * 0.5 + 22, 0, beamH * 0.5 + 22, `d₁=${fmt(d1, 1)}m`, toneColor('#0ea5e9', dark), dark);
       drawDimBracket(ctx, 0, beamH * 0.5 + 22, rX, beamH * 0.5 + 22, `d₂=${fmt(d2, 1)}m`, toneColor('#f59e0b', dark), dark);
 
-      // Perpendicular (90°) pneumatic actuators rotating WITH the beam (unambiguous α = 90°)
-      const maxAct = clamp(pivY - f.y - (compact ? 48 : 66), 44, 102);
+      const maxAct = clamp(pivY - pTopLim.y - (compact ? 42 : 58), 44, 108);
       const lLen = clamp(32 + (f1 / 40) * (maxAct - 32), 32, maxAct);
       const rLen = clamp(32 + (f2 / 40) * (maxAct - 32), 32, maxAct);
       drawPneumaticActuator(ctx, lX, -beamH * 0.5, lLen, '#0ea5e9', `F₁=${fmt(f1, 0)} N`, compact, dark);
       drawPneumaticActuator(ctx, rX, -beamH * 0.5, rLen, '#f59e0b', `F₂=${fmt(f2, 0)} N`, compact, dark);
 
-      // Bolted center brass bearing + green KM pip
       drawBrassPin(ctx, 0, 0, compact ? 5.6 : 7.0, 'brass');
       ctx.fillStyle = '#22c55e';
       ctx.beginPath();
@@ -461,49 +425,36 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.fill();
       ctx.restore();
 
-      // Top status pill
-      drawPill(
-        ctx,
-        cx,
-        f.y + (compact ? 17 : 21),
+      // Interactive handles for dLeft and dRight on the beam
+      const cosT = Math.cos(tiltRad);
+      const sinT = Math.sin(tiltRad);
+      const lHandleW = lab.toWorld(cx + (-d1 * unitPx) * cosT, pivY + (-d1 * unitPx) * sinT);
+      const rHandleW = lab.toWorld(cx + (d2 * unitPx) * cosT, pivY + (d2 * unitPx) * sinT);
+      const pivW = lab.toWorld(cx, pivY);
+      const unitW = unitPx / lab.scale;
+      lab.registerHandle('dLeft', lHandleW.x, lHandleW.y, (wx) => {
+        const dNew = (pivW.x - wx) / Math.max(0.2, unitW);
+        st.dLeft = clamp(Math.round(dNew * 2) / 2, 1, 5);
+      }, { color: '#0ea5e9', radius: 8.5, hint: `Sol uzaklık d₁ = ${fmt(d1, 1)} m` });
+      lab.registerHandle('dRight', rHandleW.x, rHandleW.y, (wx) => {
+        const dNew = (wx - pivW.x) / Math.max(0.2, unitW);
+        st.dRight = clamp(Math.round(dNew * 2) / 2, 1, 5);
+      }, { color: '#f59e0b', radius: 8.5, hint: `Sağ uzaklık d₂ = ${fmt(d2, 1)} m` });
+
+      drawStagePill(lab, 'top',
         balanced
           ? 'DENGEDE (τ₁ = τ₂) · KM tam destek üzerinde'
           : (tNet > 0 ? '↺ SAAT YÖNÜNÜN TERSİNE DÖNER (τ₁ > τ₂)' : '↻ SAAT YÖNÜNDE DÖNER (τ₂ > τ₁)'),
         balanced ? '#22c55e' : '#f59e0b',
         dark,
-        { fontSize: compact ? 8.3 : 10.0, height: compact ? 20 : 23, dot: true }
+        { fontSize: compact ? 8.3 : 9.8, height: compact ? 20 : 22, dot: true }
       );
-
-      // 3 crisp recessed bottom digital meters
-      const gapM = compact ? 8 : 14;
-      const mW = (f.w - 32 - gapM * 2) / 3;
-      drawDigitalMeter(ctx, f.x + 16, my, mW, mH, {
-        title: `SOL TORK (${fmt(f1, 0)}·${fmt(d1, 1)})`,
-        value: fmt(tLeft, 1),
-        unit: 'N·m',
-        accent: '#0ea5e9',
-        dark,
-        radius: 7
-      });
-      drawDigitalMeter(ctx, f.x + 16 + mW + gapM, my, mW, mH, {
-        title: 'NET TORK (τ₁ − τ₂)',
-        value: fmt(tNet, 1),
-        unit: 'N·m',
-        accent: balanced ? '#22c55e' : '#ef4444',
-        dark,
-        radius: 7
-      });
-      drawDigitalMeter(ctx, f.x + 16 + (mW + gapM) * 2, my, mW, mH, {
-        title: `SAĞ TORK (${fmt(f2, 0)}·${fmt(d2, 1)})`,
-        value: fmt(tRight, 1),
-        unit: 'N·m',
-        accent: '#f59e0b',
-        dark,
-        radius: 7
-      });
-
-      drawCornerRivets(ctx, f);
-      ctx.restore();
+      drawStagePill(lab, 'bottom',
+        `τ₁ = ${fmt(tLeft, 1)} N·m (+)   ·   τ₂ = ${fmt(tRight, 1)} N·m (−)   ·   τ_net = ${fmt(tNet, 1)} N·m`,
+        balanced ? '#22c55e' : '#0ea5e9',
+        true,
+        { fontSize: compact ? 8.1 : 9.4, height: 20, mono: true }
+      );
     }
   },
 
@@ -608,6 +559,8 @@ export const GRADE12_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const sp = SPRING_DATA[String(st.springKey)] || SPRING_DATA.mid;
@@ -615,47 +568,30 @@ export const GRADE12_SUPPORT_SIMS = [
       const fVal = idx * 5;
       const xM = fVal / sp.k;
       const xCm = xM * 100;
+      const compact = lab.height < 300 || lab.width < 540;
 
-      const f = beginLabFrame(lab, { accent: sp.color });
-      drawAtmosphere(
-        ctx, f.x, f.y, f.w, f.h,
-        dark ? '#081222' : '#f0f9ff',
-        dark ? '#0f1d33' : '#f8fafc',
-        dark ? '#070f1d' : '#e0f2fe'
-      );
+      lab.drawLabBench(-3.05, -7.4, 7.4);
 
-      const compact = f.h < 300 || f.w < 540;
-      const pad = clamp(f.w * 0.017, 8, 14);
-      const leftW = (f.w - pad * 3) * 0.36;
-      const rightW = f.w - pad * 3 - leftW;
-      const topY = f.y + pad;
-      const hBox = f.h - pad * 2;
-      const lx = f.x + pad;
-
-      // Left: Laboratory retort stand + vertical cm ruler + 3D helical spring + stacked brass slotted discs
-      drawCard(ctx, lx, topY, leftW, hBox, dark, {
-        radius: 12,
-        title: 'STATİF, YAY VE CETVEL',
-        accent: sp.color
-      });
-
-      const baseY = topY + hBox - (compact ? 22 : 28);
+      // ---------- LEFT STAGE: Laboratory Retort Stand, cm Ruler, Spring & Brass Slotted Discs ----------
+      const pStandL = lab.toScreen(-6.75, 2.85);
+      const pStandR = lab.toScreen(-1.55, -3.00);
+      const lx = pStandL.x;
+      const leftW = pStandR.x - pStandL.x;
+      const baseY = pStandR.y - (compact ? 12 : 16);
       const poleX = lx + clamp(leftW * 0.16, 20, 34);
       const scx = lx + leftW * 0.45;
       const rulerX = lx + leftW * 0.70;
       const rulerW = compact ? 22 : 27;
-      const armY = topY + (compact ? 38 : 46);
+      const armY = pStandL.y + 8;
 
-      // Oak retort base + brushed steel vertical pole + top crossbar & bosshead clamp
       drawContactShadow(ctx, lx + leftW * 0.48, baseY + 12, leftW * 0.40, 4, 0.30);
-      drawWoodBox(ctx, lx + 12, baseY, leftW - 24, compact ? 12 : 16, { tone: 'walnut', radius: 4, grains: 4, cleats: false, shadow: 3 });
+      drawWoodBox(ctx, lx + 8, baseY, leftW - 16, compact ? 12 : 16, { tone: 'walnut', radius: 4, grains: 4, cleats: false, shadow: 3 });
       drawMetalRect(ctx, poleX - 3.5, armY - 8, 7, baseY - armY + 8, { tone: 'steel', dir: 'h', radius: 2 });
       drawMetalRect(ctx, poleX - 4, armY - 4, rulerX + rulerW * 0.45 - poleX, 7.5, { tone: 'aluminum', radius: 2 });
       drawMetalRect(ctx, poleX - 7.5, armY - 7.5, 15, 15, { tone: 'dark', radius: 3 });
       drawBrassPin(ctx, poleX, armY, 2.7, 'brass');
       drawBrassPin(ctx, scx, armY + 3.5, 2.5, 'steel');
 
-      // Spring unloaded zero hook reference & cm scale (0..130 cm so soft yay 125 cm fits comfortably)
       const hookTopY = armY + 5;
       const baseLen = clamp((baseY - hookTopY) * 0.18, 22, 46);
       const zeroY = hookTopY + baseLen;
@@ -665,7 +601,6 @@ export const GRADE12_SUPPORT_SIMS = [
       const pxPerCm = rulerLenPx / maxScaleCm;
       const endY = zeroY + xCm * pxPerCm;
 
-      // Vertical beveled brass-edged centimeter ruler zeroed precisely at zeroY
       drawMetalRect(ctx, rulerX, zeroY - 6, rulerW, rulerLenPx + 12, { tone: 'brass', dir: 'h', radius: 2.5 });
       ctx.fillStyle = dark ? '#fefce8' : '#ffffff';
       ctx.fillRect(rulerX + 1.5, zeroY - 4, rulerW - 3, rulerLenPx + 8);
@@ -685,7 +620,6 @@ export const GRADE12_SUPPORT_SIMS = [
       }
       richText(ctx, 'cm', rulerX + rulerW * 0.5, zeroY - 12, `700 6.8px ${FONT_MONO}`, dark ? '#fde68a' : '#78350f');
 
-      // Zero dashed reference line from unloaded hook to ruler 0 cm
       ctx.save();
       ctx.setLineDash([3, 3]);
       ctx.strokeStyle = dark ? 'rgba(148,163,184,0.5)' : 'rgba(71,85,105,0.5)';
@@ -696,7 +630,6 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.stroke();
       ctx.restore();
 
-      // 3D dual-pass shaded helical spring via lab.drawSpring
       const pTop = lab.toWorld(scx, hookTopY);
       const pEnd = lab.toWorld(scx, endY);
       const coilW = sp.k === 100 ? 0.38 : sp.k === 50 ? 0.32 : 0.27;
@@ -711,7 +644,6 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.stroke();
       }
 
-      // Red horizontal pointer needle attached to moving hook pointing cleanly to ruler reading
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 1.9;
       ctx.beginPath();
@@ -726,7 +658,6 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.closePath();
       ctx.fill();
 
-      // Vertical hanger rod + individually stacked glossy brass 0.5 kg (5 N) slotted discs
       const discH = compact ? 5.6 : 7.4;
       const discW = compact ? 28 : 36;
       const stackH = idx * discH;
@@ -750,32 +681,46 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.fill();
         ctx.stroke();
       }
-      // Hanger pan foot
       drawMetalRect(ctx, scx - discW * 0.5 - 2, endY + 7 + stackH, discW + 4, 3.2, { tone: 'steel', radius: 1 });
       richText(ctx, `${idx}×5N = ${fVal} N`, scx, Math.min(baseY - 6, endY + 17 + stackH), `700 ${compact ? 7.0 : 8.1}px ${FONT_MONO}`, dark ? '#fde68a' : '#78350f');
 
-      // Right: 5-row dataset table + embedded F–x scatter/best-fit sparkline + digital meter
-      const rx = lx + leftW + pad;
-      drawCard(ctx, rx, topY, rightW, hBox, dark, {
-        radius: 12,
-        title: `HAZIR VERİ SETİ · ${sp.label.toUpperCase()}`,
-        accent: '#0ea5e9'
-      });
+      // Interactive handle on mass hanger to select rowIdx
+      const panW = lab.toWorld(scx, endY + 7 + stackH);
+      const zeroW = lab.toWorld(scx, zeroY).y;
+      const botLimW = lab.toWorld(scx, baseY - 20).y;
+      lab.registerHandle('rowIdx', panW.x, panW.y, (_wx, wy) => {
+        const frac = (zeroW - wy) / Math.max(0.5, zeroW - botLimW);
+        st.rowIdx = clamp(Math.round(1 + frac * 4), 1, 5);
+      }, { color: sp.color, radius: 8.5, hint: `Ölçüm satırı: ${idx} / 5 (${fVal} N)` });
 
-      const mH = compact ? 38 : 48;
-      const sparkH = compact ? 64 : 84;
-      const tableTop = topY + (compact ? 29 : 34);
-      const tableBot = topY + hBox - mH - sparkH - 22;
+      // ---------- RIGHT STAGE: 5-Row Dataset Table + F–x Collinearity Sparkline ----------
+      const pRightL = lab.toScreen(-0.85, 2.85);
+      const pRightR = lab.toScreen(6.90, -2.85);
+      const rx = pRightL.x;
+      const ry = pRightL.y;
+      const rightW = pRightR.x - pRightL.x;
+      const hBox = pRightR.y - pRightL.y;
+
+      const sparkH = compact ? 76 : 104;
+      const tableBot = ry + hBox - sparkH - 12;
+
+      ctx.fillStyle = dark ? 'rgba(6, 15, 28, 0.56)' : 'rgba(255, 255, 255, 0.78)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.14)';
+      ctx.lineWidth = 1.1;
+      rrect(ctx, rx, ry, rightW, tableBot - ry, 10);
+      ctx.fill();
+      ctx.stroke();
+
       const colsX = [0.09, 0.23, 0.40, 0.58, 0.79].map((p) => rx + rightW * p);
       const headers = ['#', 'm (kg)', 'F (N)', 'x (cm / m)', 'F / x'];
-      const hy = tableTop + 6;
+      const hy = ry + 15;
       headers.forEach((h, i) => {
         richText(ctx, h, colsX[i], hy, `700 ${compact ? 7.4 : 8.7}px ${FONT_UI}`, dark ? '#94a3b8' : '#475569');
       });
 
-      const rowH = Math.max(15, (tableBot - hy - 10) / 5);
+      const rowH = Math.max(17, (tableBot - hy - 14) / 5);
       for (let i = 1; i <= 5; i++) {
-        const yy = hy + 10 + (i - 0.5) * rowH;
+        const yy = hy + 12 + (i - 0.5) * rowH;
         const active = i === idx;
         ctx.fillStyle = active
           ? rgbaFromHex(sp.color, dark ? 0.28 : 0.18)
@@ -798,26 +743,25 @@ export const GRADE12_SUPPORT_SIMS = [
         richText(ctx, `${fmt(sp.k, 0)} N/m`, colsX[4], yy, rFont, toneColor(sp.color, dark));
       }
 
-      // Embedded F–x scatter & best-fit collinearity sparkline confirming constant slope k
-      const spX = rx + 12;
-      const spY = tableBot + 6;
-      const spW = rightW - 24;
-      ctx.fillStyle = dark ? 'rgba(6,14,26,0.68)' : 'rgba(255,255,255,0.86)';
-      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(14,165,233,0.24)';
-      ctx.lineWidth = 1;
-      rrect(ctx, spX, spY, spW, sparkH, 7);
+      // Embedded F–x scatter & best-fit collinearity sparkline
+      const spX = rx;
+      const spY = tableBot + 10;
+      const spW = rightW;
+      ctx.fillStyle = dark ? 'rgba(6,14,26,0.72)' : 'rgba(255,255,255,0.88)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.24)' : 'rgba(14,165,233,0.24)';
+      ctx.lineWidth = 1.1;
+      rrect(ctx, spX, spY, spW, sparkH, 9);
       ctx.fill();
       ctx.stroke();
 
-      const pgX = spX + 34;
-      const pgY = spY + sparkH - 16;
-      const pgW = spW - 48;
-      const pgH = sparkH - 28;
-      const xMaxM = 1.25; // fixed physical axis so softer/stiffer slope visually tilts steeper!
+      const pgX = spX + 36;
+      const pgY = spY + sparkH - 18;
+      const pgW = spW - 52;
+      const pgH = sparkH - 32;
+      const xMaxM = 1.25;
       const psx = (xm) => pgX + (xm / xMaxM) * pgW;
       const psy = (fv) => pgY - (fv / 28) * pgH;
 
-      // Subtle axes
       ctx.strokeStyle = dark ? 'rgba(203,213,225,0.55)' : 'rgba(51,65,85,0.58)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -826,7 +770,6 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.lineTo(pgX + pgW, pgY);
       ctx.stroke();
 
-      // Ghost comparison lines for the other two springs so slope contrast is instant
       for (const [key, item] of Object.entries(SPRING_DATA)) {
         if (key === String(st.springKey)) continue;
         ctx.save();
@@ -840,9 +783,8 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.restore();
       }
 
-      // Active best-fit line F = k · x + all 5 measured scatter dots
       ctx.strokeStyle = sp.color;
-      ctx.lineWidth = 2.3;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(psx(0), psy(0));
       ctx.lineTo(psx(25 / sp.k), psy(25));
@@ -854,26 +796,17 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.strokeStyle = dark ? '#0b1526' : '#ffffff';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(psx(rxm), psy(rf), i === idx ? 4.4 : 2.9, 0, Math.PI * 2);
+        ctx.arc(psx(rxm), psy(rf), i === idx ? 4.6 : 3.0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
-      richText(ctx, 'F (N)', pgX - 4, pgY - pgH + 4, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
+      richText(ctx, 'F (N)', pgX, pgY - pgH - 8, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'center');
       richText(ctx, '25', pgX - 4, psy(25), `600 6.5px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
-      richText(ctx, 'x (m) · 0 → 1,25', pgX + pgW, pgY + 9, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
-      richText(ctx, `Eğim = ${sp.k} N/m (doğrusal)`, pgX + pgW - 2, spY + 9, `700 ${compact ? 6.8 : 7.8}px ${FONT_MONO}`, toneColor(sp.color, dark), 'right');
+      richText(ctx, 'x (m) · 0 → 1,25', pgX + pgW, pgY + 10, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
+      richText(ctx, `Eğim = ${sp.k} N/m (doğrusal)`, pgX + pgW - 2, spY + 11, `700 ${compact ? 7.0 : 8.2}px ${FONT_MONO}`, toneColor(sp.color, dark), 'right');
 
-      drawDigitalMeter(ctx, rx + 12, topY + hBox - mH - 9, rightW - 24, mH, {
-        title: 'SEÇİLİ SATIRDA EĞİM (k = F / x)',
-        value: `${fmt(fVal, 0)} / ${fmt(xM, 2)} = ${fmt(sp.k, 0)}`,
-        unit: 'N/m',
-        accent: sp.color,
-        dark,
-        radius: 7
-      });
-
-      drawCornerRivets(ctx, f);
-      ctx.restore();
+      drawStagePill(lab, 'top', `${sp.label} · ${idx}. Satır: F = ${fmt(fVal, 0)} N , x = ${fmt(xCm, 0)} cm (${fmt(xM, 2)} m)`, sp.color, dark, { fontSize: 9.4, height: 21, mono: true });
+      drawStagePill(lab, 'bottom', `Seçili Satırda Eğim k = F / x = ${fmt(fVal, 0)} / ${fmt(xM, 2)} = ${fmt(sp.k, 0)} N/m`, sp.color, true, { fontSize: 9.3, height: 20, mono: true });
     }
   },
 
@@ -971,6 +904,8 @@ export const GRADE12_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'waves' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const lam = clamp(st.lambdaNm ?? 560, 400, 700);
@@ -979,39 +914,28 @@ export const GRADE12_SUPPORT_SIMS = [
       const dxMm = ((lam * 1e-9 * L) / (d * 1e-3)) * 1000;
       const lightHex = wavelengthHex(lam);
       const t = st.t || 0;
+      const compact = lab.height < 300 || lab.width < 540;
 
-      const f = beginLabFrame(lab, { accent: lightHex });
-      drawAtmosphere(
-        ctx, f.x, f.y, f.w, f.h,
-        dark ? '#07101f' : '#f1f5f9',
-        dark ? '#0e1a2e' : '#e2e8f0',
-        dark ? '#060c18' : '#dbeafe'
-      );
-
-      const compact = f.h < 300 || f.w < 540;
-      const pad = clamp(f.w * 0.014, 6, 12);
-      const tankW = (f.w - pad * 4) * 0.43;
-      const midW = (f.w - pad * 4) * 0.23;
-      const scrW = f.w - pad * 4 - tankW - midW;
-      const topY = f.y + pad;
-      const hBox = f.h - pad * 2;
-      const lx = f.x + pad;
-
-      // Left: True animated 2-source scalar ripple tank wavefield (with headless fallback)
-      drawCard(ctx, lx, topY, tankW, hBox, dark, {
-        radius: 11,
-        title: '1. SU LEĞENİ (İKİ KAYNAK)',
-        accent: '#0ea5e9'
-      });
-      const tx = lx + 9;
-      const ty = topY + 29;
-      const tw = tankW - 18;
-      const th = hBox - 40;
+      // ---------- LEFT STAGE: Animated 2-Source Ripple Tank ----------
+      const pTankL = lab.toScreen(-7.0, 2.95);
+      const pTankR = lab.toScreen(-0.75, -2.95);
+      const tx = pTankL.x;
+      const ty = pTankL.y;
+      const tw = pTankR.x - pTankL.x;
+      const th = pTankR.y - pTankL.y;
       const sepFrac = clamp(0.18 + ((d - 0.15) / 0.45) * 0.30, 0.18, 0.48);
       const s1y = ty + th * (0.5 - sepFrac * 0.5);
       const s2y = ty + th * (0.5 + sepFrac * 0.5);
       const sx0 = tx + Math.max(18, tw * 0.11);
-      const lamFrac = 0.068 + ((lam - 400) / 300) * 0.062; // wavelength relative to tank width
+      const lamFrac = 0.068 + ((lam - 400) / 300) * 0.062;
+
+      richText(ctx, '1. SU LEĞENİ (İKİ KAYNAK)', tx + tw * 0.5, ty - 11, `700 ${compact ? 7.6 : 8.8}px ${FONT_UI}`, toneColor('#0ea5e9', dark));
+
+      // Su leğeni dış alüminyum şasi ve köşe bağlantı braketleri
+      drawMetalRect(ctx, tx - 5, ty - 5, tw + 10, th + 10, { tone: 'dark', radius: 10 });
+      for (const [bxC, byC] of [[tx - 2, ty - 2], [tx + tw - 4, ty - 2], [tx - 2, ty + th - 4], [tx + tw - 4, ty + th - 4]]) {
+        drawBrassPin(ctx, bxC + 3, byC + 3, 2.4);
+      }
 
       ctx.save();
       rrect(ctx, tx, ty, tw, th, 8);
@@ -1042,7 +966,6 @@ export const GRADE12_SUPPORT_SIMS = [
             const val = (Math.cos(kWave * r1 - omegaT) * env1 + Math.cos(kWave * r2 - omegaT) * env2) * 0.5;
             const ampAbs = Math.abs(val);
             const crest = Math.max(0, val);
-            // Rich teal-navy trough to sunlit aqua constructive crest
             data[ptr++] = Math.round(5 + crest * 120 + (crest > 0.72 ? (crest - 0.72) * 280 : 0));
             data[ptr++] = Math.round(24 + ampAbs * 115 + crest * 98);
             data[ptr++] = Math.round(48 + ampAbs * 135 + crest * 72);
@@ -1052,7 +975,6 @@ export const GRADE12_SUPPORT_SIMS = [
         octx.putImageData(img, 0, 0);
         ctx.drawImage(canvas, tx, ty, tw, th);
       } else {
-        // Headless fallback: crisp concentric wavefront rings + central katar/düğüm lines
         const ringStep = clamp(tw * lamFrac, 10, 26);
         const phase = (t * 26) % ringStep;
         for (const sy of [s1y, s2y]) {
@@ -1066,7 +988,6 @@ export const GRADE12_SUPPORT_SIMS = [
         }
       }
 
-      // Subtle centerline katar (A₀) & first nodal guide overlays on right half of tank
       ctx.save();
       ctx.setLineDash([4, 4]);
       ctx.strokeStyle = 'rgba(34,197,94,0.52)';
@@ -1077,7 +998,6 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.stroke();
       ctx.restore();
 
-      // Barrier strip holding twin brass wave oscillators K₁ and K₂
       drawMetalRect(ctx, tx, ty, Math.max(8, sx0 - tx - 3), th, { tone: 'dark', dir: 'h' });
       drawBrassPin(ctx, sx0, s1y, 4.8, 'brass');
       drawBrassPin(ctx, sx0, s2y, 4.8, 'brass');
@@ -1086,54 +1006,61 @@ export const GRADE12_SUPPORT_SIMS = [
       richText(ctx, 'Merkez Katarı', tx + tw - 5, ty + th * 0.5 - 8, `700 7.1px ${FONT_UI}`, '#86efac', 'right');
       ctx.restore();
 
-      ctx.strokeStyle = dark ? 'rgba(56,189,248,0.40)' : 'rgba(2,132,199,0.45)';
-      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = dark ? 'rgba(56,189,248,0.42)' : 'rgba(2,132,199,0.48)';
+      ctx.lineWidth = 1.5;
       rrect(ctx, tx, ty, tw, th, 8);
       ctx.stroke();
 
-      // Middle: Analogy bridge cards
-      const mx = lx + tankW + pad;
-      drawCard(ctx, mx, topY, midW, hBox, dark, {
-        radius: 11,
-        title: 'ANALOJİ',
-        accent: '#f59e0b'
-      });
+      // Interactive handle on K₁ to adjust slit/source separation d
+      const k1W = lab.toWorld(sx0, s1y);
+      const midTankW = lab.toWorld(sx0, ty + th * 0.5).y;
+      const topTankW = lab.toWorld(sx0, ty).y;
+      lab.registerHandle('slitMm', k1W.x, k1W.y, (_wx, wy) => {
+        const sep = ((wy - midTankW) / Math.max(0.4, topTankW - midTankW));
+        const dNew = 0.15 + ((sep - 0.18) / 0.30) * 0.45;
+        st.slitMm = clamp(Math.round(dNew * 20) / 20, 0.15, 0.6);
+      }, { color: '#fbbf24', radius: 8.5, hint: `Yarık aralığı d = ${fmt(d, 2)} mm` });
+
+      // ---------- MIDDLE STAGE: Open-Stage Analogy Bridge Chips ----------
+      const pMidL = lab.toScreen(-0.35, 2.75);
+      const pMidR = lab.toScreen(2.70, -2.75);
+      const mx = pMidL.x;
+      const mw = pMidR.x - pMidL.x;
+      const mh = pMidR.y - pMidL.y;
+      richText(ctx, 'ANALOJİ', mx + mw * 0.5, ty - 11, `700 ${compact ? 7.6 : 8.8}px ${FONT_UI}`, toneColor('#f59e0b', dark));
+
       const pairs = [
         { a: 'K₁ ve K₂', b: 'Çift yarık (d)', c: '#0ea5e9' },
         { a: 'Tepe + Tepe', b: 'Aydınlık saçak', c: '#22c55e' },
         { a: 'Tepe + Çukur', b: 'Karanlık saçak', c: '#64748b' },
         { a: 'Katar aralığı', b: `Δx=${fmt(dxMm, 2)}mm`, c: '#f59e0b' }
       ];
-      const pGap = compact ? 5 : 8;
-      const pH = clamp((hBox - 42 - pGap * 3) / 4, 28, 56);
+      const pGap = compact ? 6 : 10;
+      const pH = clamp((mh - pGap * 3) / 4, 30, 60);
       pairs.forEach((p, i) => {
-        const py = topY + 31 + i * (pH + pGap);
+        const py = pMidL.y + i * (pH + pGap);
         ctx.fillStyle = rgbaFromHex(p.c, dark ? 0.18 : 0.12);
         ctx.strokeStyle = p.c;
         ctx.lineWidth = 1.25;
-        rrect(ctx, mx + 7, py, midW - 14, pH, 7);
+        rrect(ctx, mx, py, mw, pH, 8);
         ctx.fill();
         ctx.stroke();
-        richText(ctx, p.a, mx + midW * 0.5, py + pH * 0.34, `700 ${compact ? 7.3 : 8.7}px ${FONT_UI}`, dark ? '#f1f5f9' : '#0f172a', 'center', 'middle', midW - 22);
-        richText(ctx, `⇄ ${p.b}`, mx + midW * 0.5, py + pH * 0.72, `700 ${compact ? 7.1 : 8.4}px ${FONT_UI}`, toneColor(p.c, dark), 'center', 'middle', midW - 22);
+        richText(ctx, p.a, mx + mw * 0.5, py + pH * 0.34, `700 ${compact ? 7.3 : 8.8}px ${FONT_UI}`, dark ? '#f1f5f9' : '#0f172a', 'center', 'middle', mw - 12);
+        richText(ctx, `⇄ ${p.b}`, mx + mw * 0.5, py + pH * 0.72, `700 ${compact ? 7.1 : 8.4}px ${FONT_UI}`, toneColor(p.c, dark), 'center', 'middle', mw - 12);
       });
 
-      // Right: Young double-slit intensity screen + synced cos² intensity trace curve
-      const rx = mx + midW + pad;
-      drawCard(ctx, rx, topY, scrW, hBox, dark, {
-        radius: 11,
-        title: '2. IŞIK EKRANI',
-        accent: lightHex
-      });
-
-      const innerPad = compact ? 9 : 12;
-      const ey = topY + 30;
-      const eh = hBox - (compact ? 62 : 70);
-      const totalInnerW = scrW - innerPad * 2;
+      // ---------- RIGHT STAGE: Young Double-Slit Screen + cos² Intensity Profile ----------
+      const pScrL = lab.toScreen(3.10, 2.95);
+      const pScrR = lab.toScreen(7.00, -2.95);
+      const ey = pScrL.y;
+      const eh = pScrR.y - pScrL.y;
+      const totalInnerW = pScrR.x - pScrL.x;
       const bandW = totalInnerW * 0.68;
       const traceW = totalInnerW - bandW - 6;
-      const ex = rx + innerPad;
+      const ex = pScrL.x;
       const traceX = ex + bandW + 6;
+
+      richText(ctx, '2. IŞIK EKRANI (cos²)', ex + totalInnerW * 0.5, ey - 11, `700 ${compact ? 7.6 : 8.8}px ${FONT_UI}`, toneColor(lightHex, dark));
 
       ctx.save();
       rrect(ctx, ex, ey, bandW, eh, 6);
@@ -1153,7 +1080,6 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.fillRect(ex + 1, ey + i * sliceH, bandW - 2, sliceH + 0.7);
       }
 
-      // Subtle A₀, A₁, K₁ fringe labels directly on left margin
       const markFringe = (y, lbl, col) => {
         if (y < ey + 8 || y > ey + eh - 8) return;
         ctx.strokeStyle = rgbaFromHex(col, 0.78);
@@ -1162,7 +1088,7 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.moveTo(ex + 2, y);
         ctx.lineTo(ex + 12, y);
         ctx.stroke();
-        richText(ctx, lbl, ex + 14, y, `700 6.9px ${FONT_MONO}`, col, 'left');
+        richText(ctx, lbl, ex + 14, y, `700 7.0px ${FONT_MONO}`, col, 'left');
       };
       markFringe(midY, 'A₀', '#ffffff');
       markFringe(midY - dxPx, 'A₁', '#fef08a');
@@ -1174,12 +1100,10 @@ export const GRADE12_SUPPORT_SIMS = [
       rrect(ctx, ex, ey, bandW, eh, 6);
       ctx.stroke();
 
-      // Vertical Δx bracket when fringes are wide enough
       if (dxPx >= 17 && midY + dxPx < ey + eh - 6) {
         drawDimBracket(ctx, ex + bandW - 14, midY, ex + bandW - 14, midY + dxPx, 'Δx', '#ffffff', true, 0);
       }
 
-      // Subtle right-edge cos²(φ/2) optical intensity profile graph
       ctx.fillStyle = dark ? 'rgba(3,7,18,0.68)' : 'rgba(15,23,42,0.84)';
       rrect(ctx, traceX, ey, traceW, eh, 5);
       ctx.fill();
@@ -1198,20 +1122,10 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.strokeStyle = lightHex;
       ctx.lineWidth = 1.6;
       ctx.stroke();
-      richText(ctx, 'I', traceX + traceW * 0.5, ey + 8, `700 7.0px ${FONT_MONO}`, '#e2e8f0');
+      richText(ctx, 'I', traceX + traceW * 0.5, ey + 9, `700 7.2px ${FONT_MONO}`, '#e2e8f0');
 
-      drawPill(
-        ctx,
-        rx + scrW * 0.5,
-        topY + hBox - (compact ? 14 : 17),
-        `Δx=${fmt(dxMm, 2)}mm · ${fmt(lam, 0)}nm`,
-        lightHex,
-        dark,
-        { fontSize: compact ? 7.2 : 8.7, height: compact ? 17 : 20, padX: 6, mono: true }
-      );
-
-      drawCornerRivets(ctx, f);
-      ctx.restore();
+      drawStagePill(lab, 'top', `λ = ${fmt(lam, 0)} nm · d = ${fmt(d, 2)} mm · L = ${fmt(L, 1)} m`, lightHex, dark, { fontSize: 9.6, height: 21, mono: true });
+      drawStagePill(lab, 'bottom', `Saçak Genişliği Δx = λ·L / d = ${fmt(dxMm, 2)} mm`, lightHex, true, { fontSize: 9.4, height: 20, mono: true });
     }
   },
 
@@ -1232,7 +1146,7 @@ export const GRADE12_SUPPORT_SIMS = [
     title: 'Fotoelektrik Analojisi: GSM Faturası ve 1 Kuruş (Planck)',
     formula: 'E_foton = n·(1 kr) ↔ h·f ,  E_k = E_foton − E₀  (Para üstü)',
     skill: 'FBAB5 • Kuantumlu Enerji ve Eşik Koşulunu Günlük Analojiyle Kavrama',
-    outcome: 'Fotoelektrik olaydaki eşik enerjisini (E₀) GSM faturası minimum ödeme tutarına, Planck sabitini (h) ise 1 kuruşluk en küçük para birimine benzeterek elektron kopma koşulunu açıklar.',
+    outcome: 'Fotoelektrik etkideki (fotoelektrik olay) eşik enerjisini (E₀) GSM faturası minimum ödeme tutarına, Planck sabitini (h) ise 1 kuruşluk en küçük para birimine benzeterek elektron kopma koşulunu açıklar.',
     context: 'Bir GSM hattını açtırmak için tek seferde minimum fatura tutarı ödenmelidir; 10 kişinin ayrı ayrı eksik ödeme yapması hattı açmaz. Fotonlar da enerjilerini tek tek aktarır!',
     guide: [
       '1 Kuruş ↔ Planck sabiti (h): Ödeme yalnızca 1 kuruşun tam katlarıyla (kesikli/kuantumlu) yapılır.',
@@ -1316,6 +1230,8 @@ export const GRADE12_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const coins = clamp(st.coins ?? 375, 50, 600);
@@ -1324,84 +1240,63 @@ export const GRADE12_SUPPORT_SIMS = [
       const unlocked = coins >= bill;
       const changeKr = unlocked ? coins - bill : 0;
       const eK = changeKr / 100;
-      const speedNorm = eK > 0 ? Math.sqrt(eK / 4.5) : 0; // strictly proportional to √E_k
+      const speedNorm = eK > 0 ? Math.sqrt(eK / 4.5) : 0;
       const phHex = photonEnergyHex(coins);
       const t = st.t || 0;
+      const compact = lab.height < 300 || lab.width < 540;
 
-      const f = beginLabFrame(lab, { accent: unlocked ? '#22c55e' : '#f59e0b' });
-      drawAtmosphere(
-        ctx, f.x, f.y, f.w, f.h,
-        dark ? '#081222' : '#f0f9ff',
-        dark ? '#0f1d33' : '#f8fafc',
-        dark ? '#070f1d' : '#e0f2fe'
-      );
+      lab.drawLabBench(-2.95, -7.4, 7.4);
 
-      const compact = f.h < 300 || f.w < 540;
-      const pad = clamp(f.w * 0.017, 8, 14);
-      const colW = (f.w - pad * 3) * 0.5;
-      const topY = f.y + pad;
-      const hBox = f.h - pad * 2;
-      const lx = f.x + pad;
+      // ---------- LEFT STAGE: GSM Payment Comparison Bars + 1 Kuruş Coin Stack ----------
+      const pL = lab.toScreen(-6.9, 2.90);
+      const pR = lab.toScreen(-0.35, -2.80);
+      const recX = pL.x;
+      const recY = pL.y;
+      const recW = pR.x - pL.x;
+      const recH = pR.y - pL.y;
 
-      // Left: Stylized GSM payment terminal / receipt panel + copper 1-kuruş coin stack + comparison bars
-      drawCard(ctx, lx, topY, colW, hBox, dark, {
-        radius: 12,
-        title: 'GÜNLÜK ANALOJİ · GSM ÖDEME TERMİNALİ',
-        accent: '#f59e0b'
-      });
-      drawStatusLED(ctx, lx + colW - 15, topY + 13, 3.1, unlocked ? '#22c55e' : '#ef4444', true, dark);
+      drawStudioBoard(ctx, recX, recY, recW, recH, dark, { radius: 10, accent: '#f59e0b', grid: true, gridStep: 20, pins: !compact });
 
-      const recX = lx + 12;
-      const recY = topY + 30;
-      const recW = colW - 24;
-      const recH = hBox * (compact ? 0.56 : 0.55);
-      ctx.fillStyle = dark ? 'rgba(6, 15, 28, 0.72)' : '#ffffff';
-      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.16)';
-      ctx.lineWidth = 1.1;
-      rrect(ctx, recX, recY, recW, recH, 8);
-      ctx.fill();
-      ctx.stroke();
+      richText(ctx, 'GSM FATURA ANALOJİSİ (1 kr ↔ h)', recX + recW * 0.5, recY + 14, `700 ${compact ? 7.8 : 9.0}px ${FONT_UI}`, toneColor('#f59e0b', dark));
 
-      // Copper 1-kuruş stacked coin graphic in top-right corner of receipt
-      const coinCx = recX + recW - (compact ? 24 : 30);
-      const stackBaseY = recY + (compact ? 30 : 38);
+      // Copper 1-kuruş stacked coin graphic in top-right corner
+      const coinCx = recX + recW - (compact ? 26 : 32);
+      const stackBaseY = recY + (compact ? 42 : 52);
       const stackN = clamp(Math.round(coins / 100), 1, 6);
       for (let c = 0; c < stackN; c++) {
-        const cy = stackBaseY - c * 3.1;
+        const cy = stackBaseY - c * 3.3;
         ctx.fillStyle = '#9a3412';
         ctx.beginPath();
-        ctx.ellipse(coinCx, cy + 1.3, 10, 3.6, 0, 0, Math.PI * 2);
+        ctx.ellipse(coinCx, cy + 1.3, 10.5, 3.8, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ea580c';
         ctx.strokeStyle = '#fed7aa';
         ctx.lineWidth = 0.6;
         ctx.beginPath();
-        ctx.ellipse(coinCx, cy, 10, 3.6, 0, 0, Math.PI * 2);
+        ctx.ellipse(coinCx, cy, 10.5, 3.8, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
-      richText(ctx, '1 kr ↔ h', coinCx, stackBaseY + 10, `700 ${compact ? 6.5 : 7.4}px ${FONT_MONO}`, toneColor('#f97316', dark));
+      richText(ctx, '1 kr ↔ h', coinCx, stackBaseY + 11, `700 ${compact ? 6.8 : 7.8}px ${FONT_MONO}`, toneColor('#f97316', dark));
 
-      // Comparison bars (Min. Fatura / Ödeme / Para Üstü)
-      const barAreaW = recW - (compact ? 58 : 74);
-      const barTop = recY + (compact ? 19 : 24);
-      const barMaxH = Math.max(36, recH - (compact ? 40 : 48));
-      const barW = clamp(barAreaW * 0.25, 24, 52);
+      const barAreaW = recW - (compact ? 60 : 76);
+      const barTop = recY + (compact ? 32 : 40);
+      const barMaxH = Math.max(44, recH - (compact ? 58 : 70));
+      const barW = clamp(barAreaW * 0.25, 24, 54);
 
-      // Dashed threshold line at billKurus across chart
       const threshY = barTop + barMaxH - (bill / 600) * barMaxH;
       ctx.save();
       ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = rgbaFromHex('#ef4444', 0.68);
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = rgbaFromHex('#ef4444', 0.72);
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(recX + 10, threshY);
-      ctx.lineTo(recX + barAreaW + 6, threshY);
+      ctx.moveTo(recX + 12, threshY);
+      ctx.lineTo(recX + barAreaW + 8, threshY);
       ctx.stroke();
       ctx.restore();
 
       const drawBar = (x, val, label, color) => {
-        const bh = Math.max(3, (val / 600) * barMaxH);
+        const bh = Math.max(4, (val / 600) * barMaxH);
         const by = barTop + barMaxH - bh;
         const bg = ctx.createLinearGradient(x, by, x, barTop + barMaxH);
         bg.addColorStop(0, color);
@@ -1409,61 +1304,32 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.fillStyle = bg;
         rrect(ctx, x, by, barW, bh, 5);
         ctx.fill();
-        richText(ctx, `${fmt(val, 0)}`, x + barW * 0.5, by - 7, `700 ${compact ? 7.4 : 8.7}px ${FONT_MONO}`, dark ? '#f8fafc' : '#0f172a');
-        richText(ctx, label, x + barW * 0.5, barTop + barMaxH + 10, `600 ${compact ? 7.0 : 8.2}px ${FONT_UI}`, dark ? '#94a3b8' : '#475569');
+        richText(ctx, `${fmt(val, 0)}`, x + barW * 0.5, by - 8, `700 ${compact ? 7.6 : 9.0}px ${FONT_MONO}`, dark ? '#f8fafc' : '#0f172a');
+        richText(ctx, label, x + barW * 0.5, barTop + barMaxH + 12, `600 ${compact ? 7.2 : 8.5}px ${FONT_UI}`, dark ? '#cbd5e1' : '#334155');
       };
-      drawBar(recX + 12 + barAreaW * 0.02, bill, 'Min. E₀', '#ef4444');
-      drawBar(recX + 12 + barAreaW * 0.34, coins, 'Ödeme', phHex);
-      drawBar(recX + 12 + barAreaW * 0.66, changeKr, 'Para Üstü', '#22c55e');
+      const payBarX = recX + 14 + barAreaW * 0.34;
+      drawBar(recX + 14 + barAreaW * 0.02, bill, 'Min. E₀', '#ef4444');
+      drawBar(payBarX, coins, 'Ödeme', phHex);
+      drawBar(recX + 14 + barAreaW * 0.66, changeKr, 'Para Üstü', '#22c55e');
 
-      drawPill(
-        ctx,
-        lx + colW * 0.5,
-        recY + recH + (compact ? 17 : 23),
-        unlocked ? `HAT AÇILDI · Para üstü: ${fmt(changeKr, 0)} kr` : `YETERSİZ · ${fmt(bill - coins, 0)} kr eksik`,
-        unlocked ? '#22c55e' : '#ef4444',
-        dark,
-        { fontSize: compact ? 7.8 : 9.4, height: compact ? 19 : 23, dot: true }
-      );
+      // Interactive handle on Ödeme bar top
+      const payTopY = barTop + barMaxH - Math.max(4, (coins / 600) * barMaxH);
+      const payW = lab.toWorld(payBarX + barW * 0.5, payTopY);
+      const barBotW = lab.toWorld(payBarX, barTop + barMaxH).y;
+      const barTopLimW = lab.toWorld(payBarX, barTop).y;
+      lab.registerHandle('coins', payW.x, payW.y, (_wx, wy) => {
+        const frac = (wy - barBotW) / Math.max(0.4, barTopLimW - barBotW);
+        st.coins = clamp(Math.round((frac * 600) / 25) * 25, 50, 600);
+      }, { color: phHex, radius: 8.5, hint: `Ödeme (1 kr adedi) = ${fmt(coins, 0)} kr` });
 
-      richText(
-        ctx,
-        '1 kuruş = Planck sabiti (h) kesikli enerji paketi',
-        lx + colW * 0.5,
-        topY + hBox - (compact ? 25 : 32),
-        `600 ${compact ? 7.5 : 8.9}px ${FONT_UI}`,
-        dark ? '#cbd5e1' : '#334155',
-        'center',
-        'middle',
-        colW - 22
-      );
-      richText(
-        ctx,
-        'Ayrı fotonların eksik enerjisi birleştirilemez!',
-        lx + colW * 0.5,
-        topY + hBox - (compact ? 12 : 16),
-        `700 ${compact ? 7.4 : 8.6}px ${FONT_UI}`,
-        toneColor('#f59e0b', dark),
-        'center',
-        'middle',
-        colW - 22
-      );
+      // ---------- RIGHT STAGE: Shaded Glass Vacuum Photocell Tube + E_k Analog Gauge ----------
+      const pTubeL = lab.toScreen(0.25, 2.90);
+      const pTubeR = lab.toScreen(6.90, -0.05);
+      const tubeX = pTubeL.x;
+      const tubeY = pTubeL.y;
+      const tubeW = pTubeR.x - pTubeL.x;
+      const tubeH = pTubeR.y - pTubeL.y;
 
-      // Right: Shaded glass vacuum photocell tube housing cathode + anode
-      const rx = lx + colW + pad;
-      drawCard(ctx, rx, topY, colW, hBox, dark, {
-        radius: 12,
-        title: 'FİZİK KARŞILIĞI · VAKUM FOTOSEL TÜPÜ',
-        accent: '#0ea5e9'
-      });
-
-      const mH = compact ? 42 : 52;
-      const tubeX = rx + 12;
-      const tubeY = topY + 32;
-      const tubeW = colW - 24;
-      const tubeH = hBox - mH - 52;
-
-      // Glass vacuum envelope
       drawGlassSlab(ctx, tubeX, tubeY, tubeW, tubeH, { tint: '#38bdf8', radius: clamp(tubeH * 0.22, 16, 36), dark, opacity: dark ? 0.14 : 0.22, streaks: true });
 
       const plateX = tubeX + tubeW * 0.41;
@@ -1472,15 +1338,13 @@ export const GRADE12_SUPPORT_SIMS = [
       const plateH = tubeH - 36;
       const anodeX = tubeX + tubeW - (compact ? 20 : 25);
 
-      // Brushed steel cathode emitter (left inside tube) & copper anode collector (right inside tube)
       drawMetalRect(ctx, plateX, plateY, plateW, plateH, { tone: 'steel', dir: 'h', radius: 3, rivets: true, rivetInset: 5 });
       drawMetalRect(ctx, anodeX, plateY + 6, 8, plateH - 12, { tone: 'copper', dir: 'h', radius: 2 });
-      richText(ctx, 'Katot (−)', plateX + plateW * 0.5, plateY - 8, `700 ${compact ? 6.6 : 7.6}px ${FONT_UI}`, dark ? '#cbd5e1' : '#334155');
-      richText(ctx, 'Anot (+)', anodeX + 4, plateY - 8, `700 ${compact ? 6.6 : 7.6}px ${FONT_UI}`, toneColor('#f97316', dark));
+      richText(ctx, 'Katot (−)', plateX + plateW * 0.5, plateY - 8, `700 ${compact ? 6.8 : 7.8}px ${FONT_UI}`, dark ? '#cbd5e1' : '#334155');
+      richText(ctx, 'Anot (+)', anodeX + 4, plateY - 8, `700 ${compact ? 6.8 : 7.8}px ${FONT_UI}`, toneColor('#f97316', dark));
 
-      // Spectral wavy photon wavepackets hitting cathode + ejected electrons with drift speed ∝ √E_k
       const uPh = (t * 1.05) % 1;
-      const cycles = 2.0 + ((coins - 50) / 550) * 3.6; // higher frequency → shorter wavelength ripples
+      const cycles = 2.0 + ((coins - 50) / 550) * 3.6;
       const pktLen = clamp((plateX - tubeX) * 0.34, 18, 34);
       const driftSpan = Math.max(16, anodeX - (plateX + plateW + 10) - 8);
 
@@ -1489,7 +1353,6 @@ export const GRADE12_SUPPORT_SIMS = [
         const phLead = tubeX + 10 + pktLen + ((uPh + i * 0.14) % 1) * Math.max(8, plateX - tubeX - pktLen - 13);
         const phTail = phLead - pktLen;
 
-        // Sinusoidal wavy photon packet colored monotonically by energy
         ctx.strokeStyle = phHex;
         ctx.lineWidth = 2.1;
         ctx.beginPath();
@@ -1503,7 +1366,6 @@ export const GRADE12_SUPPORT_SIMS = [
           else ctx.lineTo(px, py);
         }
         ctx.stroke();
-        // Tiny arrowhead tip on photon wavepacket
         ctx.fillStyle = phHex;
         ctx.beginPath();
         ctx.moveTo(phLead + 3.5, yRow);
@@ -1514,7 +1376,6 @@ export const GRADE12_SUPPORT_SIMS = [
 
         if (unlocked) {
           if (eK <= 1e-6) {
-            // Exact threshold (coins === bill): detached e⁻ hovers right next to cathode with v = 0
             const hoverY = yRow + Math.sin(t * 3 + i) * 1.0;
             const eX = plateX + plateW + 11;
             drawShadedSphere(ctx, eX, hoverY, compact ? 4.8 : 5.8, '#38bdf8', { glow: 0.35 });
@@ -1523,7 +1384,6 @@ export const GRADE12_SUPPORT_SIMS = [
               richText(ctx, 'v = 0', eX + 11, hoverY, `700 7.0px ${FONT_MONO}`, toneColor('#22c55e', dark), 'left');
             }
           } else {
-            // Drift velocity strictly proportional to √E_k (speedNorm)
             const uE = (t * speedNorm * 1.35 + i * 0.19) % 1;
             const eX = plateX + plateW + 10 + uE * driftSpan;
             const vecLen = clamp(speedNorm * (compact ? 20 : 30), 5, compact ? 20 : 30);
@@ -1534,26 +1394,19 @@ export const GRADE12_SUPPORT_SIMS = [
             richText(ctx, 'e⁻', eX, yRow + 0.4, `800 ${compact ? 6.4 : 7.4}px ${FONT_UI}`, '#0f172a');
           }
         } else {
-          // Bound electron trembling slightly inside cathode metal lattice
           const jx = plateX + plateW * 0.5 + Math.sin(t * 9 + i) * 0.9;
           drawShadedSphere(ctx, jx, yRow, compact ? 3.8 : 4.5, '#64748b');
         }
       }
+
       richText(ctx, `h·f = ${fmt(coins / 100, 2)} eV`, tubeX + (plateX - tubeX) * 0.5, tubeY + tubeH - 9, `700 ${compact ? 6.8 : 7.8}px ${FONT_MONO}`, toneColor(phHex, dark));
       richText(ctx, unlocked ? `v ∝ √E_k (${fmt(speedNorm * 100, 0)}%)` : 'Elektron kopmaz', (plateX + plateW + anodeX) * 0.5, tubeY + tubeH - 9, `700 ${compact ? 6.6 : 7.6}px ${FONT_MONO}`, unlocked ? toneColor('#22c55e', dark) : '#94a3b8');
 
-      drawDigitalMeter(ctx, rx + 12, topY + hBox - mH - 10, colW - 24, mH, {
-        title: unlocked ? `KOPAN ELEKTRON: ${nPh} ADET` : 'KOPAN ELEKTRON: 0 ADET',
-        value: `E_k = ${fmt(eK, 2)}`,
-        unit: 'eV',
-        sub: `E_f (${fmt(coins / 100, 2)}) − E₀ (${fmt(bill / 100, 2)})`,
-        accent: unlocked ? '#22c55e' : '#ef4444',
-        dark,
-        radius: 7
-      });
+      // Bottom-right Analog Kinetic Energy Gauge
+      lab.drawAnalogGauge(3.60, -1.65, 1.18, eK, 4.5, 'Kinetik Enerji E_k', 'eV', unlocked ? '#22c55e' : '#ef4444', false);
 
-      drawCornerRivets(ctx, f);
-      ctx.restore();
+      drawStagePill(lab, 'top', unlocked ? `HAT AÇILDI · Para üstü: ${fmt(changeKr, 0)} kr → E_k = ${fmt(eK, 2)} eV` : `YETERSİZ BAKİYE · ${fmt(bill - coins, 0)} kr eksik (Fotonlar birleşemez)`, unlocked ? '#22c55e' : '#ef4444', dark, { fontSize: 9.5, height: 21, dot: unlocked });
+      drawStagePill(lab, 'bottom', `Kopan Elektron: ${unlocked ? nPh : 0} adet  ·  E_f = ${fmt(coins / 100, 2)} eV  ·  E₀ = ${fmt(bill / 100, 2)} eV`, phHex, true, { fontSize: 9.2, height: 20, mono: true });
     }
   },
 
@@ -1604,7 +1457,7 @@ export const GRADE12_SUPPORT_SIMS = [
           { value: 'reverse', label: 'Ters Bağlama (+ → Katot N)' }
         ]
       },
-      { id: 'voltage', label: 'Pil gerilimi (V)', min: 0, max: 6, step: 0.2, default: 3.0, unit: 'V' },
+      { id: 'voltage', label: 'Pil gerilimi (V)', min: 0, max: 6, step: 0.1, default: 3.0, unit: 'V' },
       { id: 'resistor', label: 'Koruma direnci (R)', min: 50, max: 300, step: 25, default: 100, unit: 'Ω' }
     ],
     presets: [
@@ -1666,6 +1519,8 @@ export const GRADE12_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const forward = st.bias !== 'reverse';
@@ -1674,35 +1529,15 @@ export const GRADE12_SUPPORT_SIMS = [
       const conducting = forward && v > 0.7;
       const iMa = conducting ? ((v - 0.7) / res) * 1000 : 0;
       const t = st.t || 0;
+      const compact = lab.height < 300 || lab.width < 540;
 
-      const f = beginLabFrame(lab, { accent: conducting ? '#22c55e' : '#ef4444' });
-      drawAtmosphere(
-        ctx, f.x, f.y, f.w, f.h,
-        dark ? '#081222' : '#f0f9ff',
-        dark ? '#0f1d33' : '#f8fafc',
-        dark ? '#070f1d' : '#e0f2fe'
-      );
-
-      const compact = f.h < 300 || f.w < 540;
-      const pad = clamp(f.w * 0.015, 7, 12);
-      const topH = (f.h - pad * 3) * 0.64;
-      const botH = f.h - pad * 3 - topH;
-      const x0 = f.x + pad;
-      const y0 = f.y + pad;
-      const w0 = f.w - pad * 2;
-
-      // Top panel: Electrical diode + lamp circuit with magnified P–N junction cutaway
-      drawCard(ctx, x0, y0, w0, topH, dark, {
-        radius: 11,
-        title: forward ? 'ELEKTRİK DEVRESİ · DÜZ BAĞLAMA (+ → ANOT P)' : 'ELEKTRİK DEVRESİ · TERS BAĞLAMA (+ → KATOT N)',
-        accent: conducting ? '#22c55e' : '#ef4444'
-      });
-      drawStatusLED(ctx, x0 + w0 - 15, y0 + 13, 3.2, conducting ? '#22c55e' : '#ef4444', true, dark);
-
-      const bx = x0 + 10;
-      const by = y0 + 27;
-      const bw = w0 - 20;
-      const bh = topH - 36;
+      // ---------- TOP STAGE: Electrical Diode + Lamp Circuit + Analog Ammeter ----------
+      const pTopL = lab.toScreen(-7.0, 3.15);
+      const pTopR = lab.toScreen(3.35, -0.35);
+      const bx = pTopL.x;
+      const by = pTopL.y;
+      const bw = pTopR.x - pTopL.x;
+      const bh = pTopR.y - pTopL.y;
       drawSafeCircuitBoard(lab, bx, by, bw, bh, dark);
 
       const toW = (sx, sy) => {
@@ -1710,8 +1545,8 @@ export const GRADE12_SUPPORT_SIMS = [
         return [p.x, p.y];
       };
 
-      const cxL = bx + clamp(bw * 0.11, 32, 68);
-      const cxR = bx + bw - clamp(bw * 0.12, 36, 74);
+      const cxL = bx + clamp(bw * 0.12, 34, 68);
+      const cxR = bx + bw - clamp(bw * 0.13, 38, 74);
       const cyT = by + clamp(bh * 0.21, 24, 42);
       const cyB = by + bh - clamp(bh * 0.18, 22, 34);
       const bMidY = (cyT + cyB) * 0.5;
@@ -1725,13 +1560,11 @@ export const GRADE12_SUPPORT_SIMS = [
       const wireTopR = conducting ? '#22c55e' : (dark ? '#64748b' : '#475569');
       const wireRet = conducting ? (dark ? '#38bdf8' : '#0284c7') : (dark ? '#64748b' : '#475569');
 
-      // Circuit wiring in world coordinates
       drawWirePath(lab, [toW(cxL, bMidY - batH * 0.5 - 4), toW(cxL, cyT), toW(dMidX - dHalf, cyT)], '#ef4444', 3.0);
       drawWirePath(lab, [toW(dMidX + dHalf, cyT), toW(cxR, cyT), toW(cxR, bMidY - lampR)], wireTopR, 3.0);
       drawWirePath(lab, [toW(cxR, bMidY + lampR), toW(cxR, cyB), toW(dMidX + rHalf, cyB)], wireRet, 3.0);
       drawWirePath(lab, [toW(dMidX - rHalf, cyB), toW(cxL, cyB), toW(cxL, bMidY + batH * 0.5)], wireRet, 3.0);
 
-      // Clockwise conventional current chevrons strictly when conducting
       if (conducting) {
         const chevSpd = clamp(0.45 + iMa * 0.045, 0.45, 3.0);
         lab.drawCurrentChevrons([toW(cxL, bMidY - batH * 0.5 - 6), toW(cxL, cyT), toW(dMidX - dHalf - 4, cyT)], chevSpd, '#fde047', t);
@@ -1740,7 +1573,7 @@ export const GRADE12_SUPPORT_SIMS = [
         lab.drawCurrentChevrons([toW(dMidX - rHalf - 4, cyB), toW(cxL, cyB), toW(cxL, bMidY + batH * 0.5 + 4)], chevSpd, '#fde047', t);
       }
 
-      // Vertical cylindrical DC battery on left rail (+ brass nub on TOP, − base on BOTTOM)
+      // Vertical cylindrical DC battery on left rail
       const batTop = bMidY - batH * 0.5;
       const capH = batH * 0.34;
       const bodyG = ctx.createLinearGradient(cxL - batW * 0.5, 0, cxL + batW * 0.5, 0);
@@ -1762,7 +1595,6 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.lineWidth = 1;
       rrect(ctx, cxL - batW * 0.5, batTop, batW, batH, 3.5);
       ctx.stroke();
-      // Top brass (+) button nub
       ctx.fillStyle = '#eab308';
       ctx.strokeStyle = '#713f12';
       ctx.lineWidth = 0.8;
@@ -1772,6 +1604,13 @@ export const GRADE12_SUPPORT_SIMS = [
       richText(ctx, '+', cxL, batTop + capH * 0.52, `800 9.0px ${FONT_MONO}`, '#fef2f2');
       richText(ctx, '−', cxL, batTop + batH - (batH - capH) * 0.44, `800 9.4px ${FONT_MONO}`, '#e2e8f0');
       drawPill(ctx, cxL + (compact ? 32 : 40), bMidY, `${fmt(v, 1)} V`, '#ef4444', dark, { fontSize: compact ? 7.6 : 9.0, height: 17, padX: 6, mono: true });
+
+      // Interactive handle on battery to adjust voltage
+      const batWPos = lab.toWorld(cxL, bMidY);
+      lab.registerHandle('voltage', batWPos.x, batWPos.y, (_wx, wy) => {
+        const vNew = 3.0 + (wy - 1.4) * 1.6;
+        st.voltage = clamp(Math.round(vNew * 5) / 5, 0, 6);
+      }, { color: '#ef4444', radius: 9, hint: `Pil gerilimi V = ${fmt(v, 1)} V` });
 
       // Precision P–N Diode schematic symbol on top rail
       const triH = compact ? 11 : 15;
@@ -1809,13 +1648,12 @@ export const GRADE12_SUPPORT_SIMS = [
         dark ? '#e2e8f0' : '#1e293b'
       );
 
-      // Magnified P–N Junction cutaway inset nested cleanly inside the upper circuit center
+      // Magnified P–N Junction cutaway inset
       const jW = clamp((cxR - cxL) * 0.48, 126, 260);
       const jH = clamp((cyB - cyT) * 0.44, 34, 58);
       const jX = dMidX - jW * 0.5;
       const jY = bMidY - jH * 0.5 + 1;
 
-      // Dashed callout rays linking diode symbol to magnified P–N junction
       ctx.save();
       ctx.setLineDash([3, 3]);
       ctx.strokeStyle = dark ? 'rgba(148,163,184,0.42)' : 'rgba(71,85,105,0.42)';
@@ -1839,20 +1677,16 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.save();
       rrect(ctx, jX, jY, jW, jH, 6);
       ctx.clip();
-      // Left semiconductor region
       ctx.fillStyle = rgbaFromHex(leftCol, dark ? 0.24 : 0.18);
       ctx.fillRect(jX, jY, jW * 0.5, jH);
-      // Right semiconductor region
       ctx.fillStyle = rgbaFromHex(rightCol, dark ? 0.24 : 0.18);
       ctx.fillRect(jX + jW * 0.5, jY, jW * 0.5, jH);
-      // Central shaded depletion (nötr / fakirleşmiş) barrier zone
       ctx.fillStyle = dark ? 'rgba(15,23,42,0.82)' : 'rgba(100,116,139,0.42)';
       ctx.fillRect(dMidX - deplW * 0.5, jY, deplW, jH);
       ctx.strokeStyle = conducting ? 'rgba(34,197,94,0.65)' : 'rgba(239,68,68,0.68)';
       ctx.lineWidth = 1.2;
       ctx.strokeRect(dMidX - deplW * 0.5, jY, deplW, jH);
 
-      // Mobile majority carriers (+ holes in P, − electrons in N) shifted away or toward junction
       const sideSpace = Math.max(8, (jW - deplW) * 0.5 - 8);
       const drift = conducting ? ((t * (14 + iMa * 0.45)) % 14) : 0;
       for (let c = 0; c < 4; c++) {
@@ -1908,7 +1742,6 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.arc(cxR, bMidY, lampR, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // Internal tungsten filament zigzag
       ctx.strokeStyle = conducting ? '#ffffff' : (dark ? '#64748b' : '#475569');
       ctx.lineWidth = conducting ? 1.8 : 1.2;
       ctx.beginPath();
@@ -1920,7 +1753,6 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.stroke();
       richText(ctx, conducting ? `${fmt(iMa, 1)} mA` : 'SÖNÜK', cxR - lampR - 6, bMidY, `700 ${compact ? 7.2 : 8.4}px ${FONT_MONO}`, conducting ? toneColor('#eab308', dark) : '#94a3b8', 'right');
 
-      // Bottom protective resistor symbol
       const [wrL, wyB] = toW(dMidX - rHalf, cyB);
       const [wrR] = toW(dMidX + rHalf, cyB);
       drawResistorSymbol(lab, wrL, wyB, wrR, wyB, '', { color: '#f59e0b', peaks: 5, ampPx: compact ? 5.8 : 7.6 });
@@ -1931,23 +1763,20 @@ export const GRADE12_SUPPORT_SIMS = [
       drawBrassPin(ctx, cxL, cyB, 3.0, 'brass');
       drawBrassPin(ctx, cxR, cyB, 3.0, 'brass');
 
-      // Bottom panel: Glass cutaway water pipe with bolted brass flanges + spring-loaded check-valve flap
-      const botY = y0 + topH + pad;
-      drawCard(ctx, x0, botY, w0, botH, dark, {
-        radius: 11,
-        title: 'ANALOJİ · YAYLI TEK YÖNLÜ SU ÇEKVALFİ',
-        accent: '#0ea5e9'
-      });
+      // Top-right Analog Current Gauge
+      lab.drawAnalogGauge(5.30, 1.40, 1.38, iMa, 110, 'Devre Akımı', 'mA', conducting ? '#22c55e' : '#ef4444', false);
 
-      const pipeX = x0 + clamp(w0 * 0.05, 20, 42);
-      const pipeW = w0 - clamp(w0 * 0.10, 40, 84);
-      const pipeH = clamp(botH * 0.42, 24, 42);
-      const pipeY = botY + botH * 0.61;
-      const pTop = pipeY - pipeH * 0.5;
+      // ---------- BOTTOM STAGE: Glass Cutaway Water Pipe + Spring Check-Valve Analogy ----------
+      const pPipeL = lab.toScreen(-6.6, -1.25);
+      const pPipeR = lab.toScreen(6.6, -3.15);
+      const pipeX = pPipeL.x;
+      const pipeW = pPipeR.x - pPipeL.x;
+      const pipeH = clamp(pPipeR.y - pPipeL.y, 28, 48);
+      const pTop = pPipeL.y;
+      const pipeY = pTop + pipeH * 0.5;
       const vx = pipeX + pipeW * 0.5;
       const openFrac = conducting ? clamp((v - 0.7) / 5.3, 0.22, 1.0) : 0;
 
-      // Inlet & outlet pressure-tinted water fill inside cutaway pipe
       const highCol = dark ? 'rgba(14,165,233,0.52)' : 'rgba(56,189,248,0.58)';
       const lowCol = dark ? 'rgba(8,47,73,0.55)' : 'rgba(186,230,253,0.55)';
       ctx.fillStyle = conducting || forward ? highCol : lowCol;
@@ -1955,7 +1784,6 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.fillStyle = conducting || !forward ? highCol : lowCol;
       ctx.fillRect(vx, pTop + 2, pipeW * 0.5 - 6, pipeH - 4);
 
-      // Animated water streamlines strictly when check-valve is open
       if (conducting) {
         const dOff = (t * (28 + openFrac * 72)) % 22;
         ctx.save();
@@ -1972,21 +1800,16 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.restore();
       }
 
-      // Glass cutaway pipe shell
       drawGlassSlab(ctx, pipeX, pTop, pipeW, pipeH, { tint: '#38bdf8', radius: 4, dark, opacity: 0.16, streaks: true });
-
-      // Bolted brass end flanges
       for (const fx of [pipeX - 4, pipeX + pipeW - 6]) {
         drawMetalRect(ctx, fx, pTop - 5, 10, pipeH + 10, { tone: 'brass', radius: 2 });
         drawBrassPin(ctx, fx + 5, pTop - 1, 1.6, 'steel');
         drawBrassPin(ctx, fx + 5, pTop + pipeH + 1, 1.6, 'steel');
       }
 
-      // Mechanical valve seat stop tab (prevents flap from swinging leftward under reverse pressure!)
       ctx.fillStyle = dark ? '#94a3b8' : '#334155';
       ctx.fillRect(vx - 7, pTop + pipeH - 6, 7, 5);
 
-      // Compressing helical threshold spring behind flap (represents 0.7 V silicon barrier)
       const flapAngle = -openFrac * 1.12;
       const flapLen = pipeH - 5;
       const attachR = flapLen * 0.56;
@@ -2010,7 +1833,6 @@ export const GRADE12_SUPPORT_SIMS = [
       drawBrassPin(ctx, anchorX, anchorY, 2.1, 'brass');
       richText(ctx, 'Yay ↔ 0,7 V', anchorX + 6, anchorY, `700 ${compact ? 6.5 : 7.5}px ${FONT_MONO}`, toneColor('#f59e0b', dark), 'left');
 
-      // Hinged check-valve flap + brass pivot pin
       ctx.save();
       ctx.translate(vx, pTop + 2.5);
       ctx.rotate(flapAngle);
@@ -2020,7 +1842,6 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.restore();
       drawBrassPin(ctx, vx, pTop + 2.5, 3.6, 'brass');
 
-      // Pressure push direction arrows
       const arrowSpan = clamp(pipeW * 0.14, 34, 68);
       if (conducting) {
         drawArrowPx(ctx, vx - arrowSpan - 26, pipeY, vx - 24, pipeY, '#38bdf8', 2.8, 6.5);
@@ -2037,18 +1858,10 @@ export const GRADE12_SUPPORT_SIMS = [
         }
       }
 
-      drawPill(
-        ctx,
-        x0 + w0 - (compact ? 74 : 96),
-        botY + 14,
-        conducting ? `Kapak AÇIK · ${fmt(iMa, 1)} mA` : 'Kapak KAPALI · 0 mA',
-        conducting ? '#22c55e' : '#ef4444',
-        dark,
-        { fontSize: compact ? 7.2 : 8.8, height: compact ? 16 : 18, padX: 6, mono: true }
-      );
+      richText(ctx, 'TEKYÖNLÜ SU ÇEKVALFİ ANALOJİSİ', pipeX + pipeW * 0.5, pTop - 14, `700 8.5px ${FONT_UI}`, toneColor('#0ea5e9', dark));
 
-      drawCornerRivets(ctx, f);
-      ctx.restore();
+      drawStagePill(lab, 'top', forward ? `Düz Bağlama (+ → Anot P) · V = ${fmt(v, 1)} V · R = ${fmt(res, 0)} Ω` : `Ters Bağlama (+ → Katot N) · V = ${fmt(v, 1)} V · Akım Kesik`, conducting ? '#22c55e' : '#ef4444', dark, { fontSize: 9.6, height: 21, dot: conducting });
+      drawStagePill(lab, 'bottom', conducting ? `Kapak AÇIK · I = ${fmt(iMa, 1)} mA (Silisyum eşiği 0,7 V aşıldı)` : `Kapak KAPALI · I = 0,0 mA`, conducting ? '#22c55e' : '#ef4444', true, { fontSize: 9.3, height: 20, mono: true });
     }
   }
 ];

@@ -336,7 +336,7 @@ const INQUIRY_914 = [
   }
 ];
 
-function modeOf914(state) {
+export function modeOf914(state) {
   const cIdx = clamp(Math.round(Number(state?.center ?? 0)), 0, CENTERS_914.length - 1);
   return CENTERS_914[cIdx].mode;
 }
@@ -553,6 +553,7 @@ export const GRADE9_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.2, 16);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const isClassify = (state.activeScreen || 'classify') === 'classify';
@@ -1287,6 +1288,7 @@ export const GRADE9_EXTRA_TYMM = [
 
       if (state.activeScreen === 'reflect') {
         lab.setView(0, 0.2, 16);
+        lab.drawStudioBay({ mode: 'em' });
         const focus = state.reflectFocus || 'method';
         const focusMeta = focus === 'perseverance'
           ? { title: 'MERAK, SORGULAMA VE AZİM', body: meta.perseverance, accent: PALETTE.amber, prompt: 'Sen bir deneyde ölçüm aracın yetersiz kalsa ya da ilk tahminin tutmasa nasıl bir yol izlersin?' }
@@ -1367,6 +1369,7 @@ export const GRADE9_EXTRA_TYMM = [
       } else {
         lab.setView(0, 0.2, 16);
       }
+      lab.drawStudioBay({ mode: 'em' });
 
       lab.drawLabBench(-2.9, -7.8, 7.8, { thickness: 0.42, ticks: true });
 
@@ -2165,7 +2168,7 @@ export const GRADE9_EXTRA_TYMM = [
     mode: '2d',
     supports3D: true,
     enrichment: true,
-    title: 'Bilim Araştırma Merkezleri',
+    title: 'Bilimsel Araştırma Merkezleri ve Kariyer Keşfi',
     skill: 'KB2.8 • Sorgulama',
     outcome: 'Bilim ve teknoloji alanında faaliyet gösteren 8 resmî kurumda (ASELSAN, MTA, TENMAK, TUA, TÜBİTAK, CERN, ESA, NASA) fizik bilimiyle ilişkili görevleri, kaynak güvenilirliğini ve kariyer olanaklarını sorgulayabilme.',
     context: 'MEB TYMM kapsamındaki 8 bilim araştırma merkezinin her birini ayrı görev konsolunda incele: ASELSAN radarı, MTA sismik yer altı araştırması, TENMAK radyasyon zırhı, TUA ve TÜBİTAK uydu yörüngesi, CERN çarpıştırıcısı, ESA ve NASA kaçış yörüngesi. İkinci sekmede kariyer eşleştirme ve kaynak doğruluğunu test et.',
@@ -2298,6 +2301,7 @@ export const GRADE9_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.05, 15.6);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -3705,6 +3709,7 @@ export const GRADE9_EXTRA_TYMM = [
     render2D(lab, state) {
       const narrow = lab.width - lab.insets.left - lab.insets.right < 610;
       lab.setView(0, 0, narrow ? 12.2 : 16.2, '', narrow ? 14.0 : 8.2);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const { ctx, colors: c } = lab;
       const dIdx = clamp(Math.round(Number(state.derived) || 0), 0, DERIVED_921.length - 1);
       const d = DERIVED_921[dIdx];
@@ -3905,21 +3910,21 @@ export const GRADE9_EXTRA_TYMM = [
     grade: 9,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Hareket Türleri ve Yuvarlanma',
+    title: 'Hareket Türleri (Öteleme, Dönme, Titreşim ve Yuvarlanma)',
     skill: 'FBAB2 • Sınıflandırma',
     outcome: 'Öteleme, dönme ve titreşim hareketlerini karşılaştırır ve bir cismin birden fazla hareket türü yapabileceğini gözlemler.',
-    context: 'Rayda ilerleyen araba, salınan sarkaç ve yuvarlanan tekerlek aynı düzenekte üç hareket örneği sunar.',
+    context: 'Hava rayında kayan kızak, düşey yay sarkacı ve yuvarlanan tekerlek aynı düzenekte üç hareket örneği sunar.',
     steps: [
       'Tahmin Et: Bir cisim aynı anda birden fazla hareket türü yapabilir mi? Yuvarlanan bir tekerleğin kenarındaki noktanın izleyeceği yolu kafanda çiz.',
-      'Gözle: Tekerlek yarıçapını ve dönüşünü değiştirerek merkez noktası ile kenar işaretinin izlediği yörüngeleri, araba ve sarkaçla karşılaştır.',
+      'Gözle: Tekerlek yarıçapını ve dönüşünü değiştirerek merkez noktası ile kenar işaretinin izlediği yörüngeleri, hava rayı kızağı ve yay sarkacıyla karşılaştır.',
       'Açıkla: Öteleme, dönme ve titreşim hareketlerini ayırt et; yuvarlanmanın neden bileşik bir hareket olduğunu kenar noktasının iziyle açıkla.'
     ],
     misconception: 'Bir cisim aynı anda yalnızca bir hareket türü yapabilir sanılabilir. Yuvarlanan tekerlek hem döner hem ötelenir.',
     boundary: 'Tekerlek yatay rayda kaymadan yuvarlanır. Kırmızı işaret tekerleğin kenarındaki aynı noktayı gösterir.',
     legend: [
       { color: PALETTE.red, label: 'Tekerlek işareti' },
-      { color: PALETTE.blue, label: 'Ray arabası' },
-      { color: PALETTE.indigo, label: 'Sarkaç' }
+      { color: PALETTE.blue, label: 'Ray kızağı' },
+      { color: PALETTE.indigo, label: 'Yay sarkacı' }
     ],
     controls: [
       { id: 'radius', label: 'Tekerlek Yarıçapı', min: 0.6, max: 1.6, step: 0.1, default: 1.0, unit: 'm' },
@@ -3955,6 +3960,7 @@ export const GRADE9_EXTRA_TYMM = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.7, 17.3, '', 8.9);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -3971,6 +3977,34 @@ export const GRADE9_EXTRA_TYMM = [
       lab.drawCircuitPanel(0.25, 4.78, 8.12, 1.42);
       lab.drawCircuitPanel(-8.12, 1.13, 8.12, -3.38);
       lab.drawLabBench(yGround, -7.78, 7.78, { thickness: 0.29, ticks: true, material: 'steel' });
+      // Alt yuvarlanma rayı uç stoperleri ve başlangıç optik fotokapı kemeri
+      ctx.save();
+      for (const sxB of [-7.55, 7.55]) {
+        const pb = lab.toScreen(sxB, yGround);
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(pb.x - 6, pb.y - 16, 12, 16, [2.5, 2.5, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(pb.x + (sxB < 0 ? 4 : -6), pb.y - 13, 2, 10);
+      }
+      const pGate0 = lab.toScreen(xStart, yGround);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pGate0.x - 6, pGate0.y);
+      ctx.lineTo(pGate0.x - 6, pGate0.y - 26);
+      ctx.lineTo(pGate0.x + 6, pGate0.y - 26);
+      ctx.lineTo(pGate0.x + 6, pGate0.y);
+      ctx.stroke();
+      ctx.fillStyle = phi > 0.08 ? '#22c55e' : '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(pGate0.x, pGate0.y - 26, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
       ctx.save();
       // Contact shadow under rolling wheel
@@ -3998,6 +4032,45 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.restore();
       }
       lab.drawPulley(cx, cy, R, phi);
+      // Merkez öteleme hızı oku (v_KM) ve dönüş yönü yayı (ω)
+      {
+        const pc = lab.toScreen(cx, cy);
+        const rPxW = R * lab.scale;
+        ctx.save();
+        // Kütle merkezi öteleme oku
+        const arrLen = clamp(R * w * 14, 24, 58);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.fillStyle = '#38bdf8';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(pc.x, pc.y);
+        ctx.lineTo(pc.x + arrLen, pc.y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(pc.x + arrLen + 6, pc.y);
+        ctx.lineTo(pc.x + arrLen - 2, pc.y - 4);
+        ctx.lineTo(pc.x + arrLen - 2, pc.y + 4);
+        ctx.closePath();
+        ctx.fill();
+        // Saat yönünde dönüş oku yayı
+        const arcR = Math.max(12, rPxW * 0.56);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.fillStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pc.x, pc.y, arcR, -Math.PI * 0.72, -Math.PI * 0.16);
+        ctx.stroke();
+        const aEnd = -Math.PI * 0.16;
+        const ax = pc.x + Math.cos(aEnd) * arcR;
+        const ay = pc.y + Math.sin(aEnd) * arcR;
+        ctx.beginPath();
+        ctx.moveTo(ax + 3, ay + 5);
+        ctx.lineTo(ax - 5, ay + 1);
+        ctx.lineTo(ax + 1, ay - 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Rim reflector point P (starts at bottom at phi = 0) with luminous LED halo
       const px = xStart + R * (phi - Math.sin(phi));
@@ -4014,64 +4087,186 @@ export const GRADE9_EXTRA_TYMM = [
       ctx.fill();
       ctx.restore();
 
-      // Top-left comparison: Pure Translation (Öteleme) on anodized linear rail with stroboscopic markers
+      // Top-left comparison: Pure Translation (Öteleme) — tekerleksiz hava rayı kızağı (saf öteleme)
       const transY = 2.08;
-      lab.drawLabBench(transY, -7.58, -0.83, { thickness: 0.22, ticks: true, material: 'steel' });
+      lab.drawLabBench(transY, -7.58, -0.83, { thickness: 0.24, ticks: true, material: 'steel' });
       const cartX = -6.0 + (cx - xStart) / 3;
-      // Stroboscopic equal-spacing trail dots behind cart
       ctx.save();
-      for (let g = -5.6; g < cartX - 0.5; g += 0.7) {
-        const gp = lab.toScreen(g, transY + 0.35);
-        ctx.fillStyle = 'rgba(59, 130, 246, 0.35)';
+      // Hava rayı uç stoperleri ve sol hava pompası besleme hortumu
+      const pAirL = lab.toScreen(-7.42, transY);
+      const pAirR = lab.toScreen(-0.98, transY);
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      for (const pxEnd of [pAirL.x, pAirR.x]) {
         ctx.beginPath();
-        ctx.arc(gp.x, gp.y, 4, 0, Math.PI * 2);
+        ctx.roundRect(pxEnd - 4.5, pAirL.y - 11, 9, 11, [2, 2, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Hava yastığı mikro delik hattı
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.55)';
+      for (let hx = pAirL.x + 10; hx < pAirR.x - 8; hx += 12) {
+        ctx.beginPath();
+        ctx.arc(hx, pAirL.y + 2, 0.9, 0, Math.PI * 2);
         ctx.fill();
       }
+      // Stroboskopik eşit aralıklı hayalet izler (yalnızca öteleme)
+      for (let g = -5.85; g < cartX - 0.65; g += 0.68) {
+        const gp = lab.toScreen(g, transY + 0.34);
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.22)';
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.42)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.roundRect(gp.x - 10, gp.y - 6, 20, 12, 2.5);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Tekerleksiz alüminyum hava-rayı kızağı (V-kızak pabuçları + mavi anodize gövde + hız oku)
+      const pSledC = lab.toScreen(cartX, transY + 0.36);
+      const sledW = clamp(1.24 * lab.scale, 36, 62);
+      const sledH = clamp(0.48 * lab.scale, 15, 24);
+      const pBaseY = lab.toScreen(cartX, transY).y;
+      // İnce cyan hava yastığı film parıltısı
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.45)';
+      ctx.fillRect(pSledC.x - sledW * 0.46, pBaseY - 2, sledW * 0.92, 2);
+      // PTFE kayma pabuçları
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(pSledC.x - sledW * 0.42, pBaseY - 5, sledW * 0.24, 3.5);
+      ctx.fillRect(pSledC.x + sledW * 0.18, pBaseY - 5, sledW * 0.24, 3.5);
+      // Ana kızak gövdesi (aerodinamik eğimli metalik blok)
+      const slG = ctx.createLinearGradient(0, pBaseY - 5 - sledH, 0, pBaseY - 5);
+      slG.addColorStop(0, '#60a5fa');
+      slG.addColorStop(0.45, '#2563eb');
+      slG.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = slG;
+      ctx.strokeStyle = '#bfdbfe';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(pSledC.x - sledW * 0.5, pBaseY - 5);
+      ctx.lineTo(pSledC.x - sledW * 0.38, pBaseY - 5 - sledH);
+      ctx.lineTo(pSledC.x + sledW * 0.38, pBaseY - 5 - sledH);
+      ctx.lineTo(pSledC.x + sledW * 0.5, pBaseY - 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Kütle merkezi pini ve doğrusal öteleme hız oku
+      const cmY = pBaseY - 5 - sledH * 0.5;
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(pSledC.x, cmY, 3, 0, Math.PI * 2);
+      ctx.fill();
+      const vArrow = 24;
+      ctx.strokeStyle = '#93c5fd';
+      ctx.fillStyle = '#93c5fd';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pSledC.x + 5, cmY);
+      ctx.lineTo(pSledC.x + 5 + vArrow, cmY);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pSledC.x + 10 + vArrow, cmY);
+      ctx.lineTo(pSledC.x + 3 + vArrow, cmY - 3.5);
+      ctx.lineTo(pSledC.x + 3 + vArrow, cmY + 3.5);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
-      lab.drawCart(cartX, transY, 1.22, 0.46, { style: 'road', color: PALETTE.blue, wheelAngle: 0 });
       lab.queueLabel('Öteleme', -4.2, 4.27, { color: c.text, bold: true, plain: true });
 
-      // Top-right comparison: Vibration (Titreşim - Harmonic Pendulum with equilibrium axis & sweep envelope)
+      // Top-right comparison: Vibration (Titreşim - Düşey Yay Sarkacı)
       const pivX = 4.1;
       const pivY = 3.74;
-      const Lpend = 1.50;
-      const thPend = 0.44 * Math.cos(Math.sqrt(CONST.g / Lpend) * t);
-      const bx = pivX + Lpend * Math.sin(thPend);
-      const by = pivY - Lpend * Math.cos(thPend);
+      const L0 = 0.92;
+      const ampSpr = 0.34;
+      const omegaVib = 4.2;
+      const yOff = ampSpr * Math.cos(omegaVib * t);
+      const Lnow = L0 + yOff;
+      const by = pivY - Lnow;
       const pendBase = 1.80;
       lab.drawBlock(pivX, pendBase, 4.65, 0.18, { color: '#455f70' });
       for (const side of [-1, 1]) {
         lab.drawBlock(pivX + side * 1.93, (pendBase + pivY) * 0.5, 0.15, pivY - pendBase, { color: '#667e8f' });
       }
       lab.drawBlock(pivX, pivY + 0.03, 4.03, 0.15, { color: '#455f70' });
-      // Dashed vertical equilibrium axis + swing arc
-      const pEqT = lab.toScreen(pivX, pivY);
-      const pEqB = lab.toScreen(pivX, pivY - Lpend);
+      // Sağ yanda dikey genlik cetveli ve denge seviyesi (y₀)
       ctx.save();
+      const pEqL = lab.toScreen(pivX - 0.85, pivY - L0);
+      const pEqR = lab.toScreen(pivX + 1.15, pivY - L0);
       ctx.setLineDash([4, 4]);
       ctx.strokeStyle = c.axis;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.moveTo(pEqT.x, pEqT.y);
-      ctx.lineTo(pEqB.x, pEqB.y);
+      ctx.moveTo(pEqL.x, pEqL.y);
+      ctx.lineTo(pEqR.x, pEqR.y);
       ctx.stroke();
+      ctx.setLineDash([]);
+      const pMinY = lab.toScreen(pivX + 0.92, pivY - (L0 - ampSpr));
+      const pMaxY = lab.toScreen(pivX + 0.92, pivY - (L0 + ampSpr));
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.55)' : 'rgba(51, 65, 85, 0.50)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pMinY.x, pMinY.y - 4);
+      ctx.lineTo(pMinY.x, pMaxY.y + 4);
+      ctx.stroke();
+      for (const frac of [0, 0.25, 0.5, 0.75, 1]) {
+        const ty = pMinY.y + frac * (pMaxY.y - pMinY.y);
+        ctx.beginPath();
+        ctx.moveTo(pMinY.x - 4, ty);
+        ctx.lineTo(pMinY.x + (frac === 0.5 ? 6 : 3.5), ty);
+        ctx.stroke();
+      }
+      // Genlik sınır bantları
       ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
-      ctx.beginPath();
-      ctx.arc(pEqT.x, pEqT.y, Lpend * lab.scale, Math.PI * 0.5 - 0.44, Math.PI * 0.5 + 0.44);
-      ctx.stroke();
+      ctx.setLineDash([2, 3]);
+      for (const pyLim of [pMinY.y, pMaxY.y]) {
+        ctx.beginPath();
+        ctx.moveTo(pEqL.x + 12, pyLim);
+        ctx.lineTo(pMinY.x, pyLim);
+        ctx.stroke();
+      }
       ctx.restore();
-      lab.drawCord(pivX, pivY, bx, by, lab.isDark ? '#bdc7df' : '#405771');
+      // Helisel yay ve üst bağlantı halkası
+      lab.drawSpring(pivX, pivY - 0.04, pivX, by + 0.20, 10, 0.34, lab.isDark ? '#cbd5e1' : '#475569');
       lab.drawCircuitTerminal(pivX, pivY, '#aabec9');
-      const bp = lab.toScreen(bx, by);
+      // Asılı kütle (indiyo-metalik silindirik ağırlık + pirinç askı pimi + titreşim hız oku)
+      const bp = lab.toScreen(pivX, by);
       ctx.save();
-      const radius = clamp(0.26 * lab.scale, 4, 16);
-      const bobG = ctx.createRadialGradient(bp.x - radius * 0.29, bp.y - radius * 0.32, 0, bp.x, bp.y, radius);
+      const mw = clamp(0.62 * lab.scale, 18, 30);
+      const mh = clamp(0.42 * lab.scale, 13, 21);
+      const bobG = ctx.createLinearGradient(bp.x - mw * 0.5, bp.y - mh * 0.5, bp.x + mw * 0.5, bp.y + mh * 0.5);
       bobG.addColorStop(0, '#a5b4fc');
-      bobG.addColorStop(0.55, PALETTE.indigo);
+      bobG.addColorStop(0.45, PALETTE.indigo);
       bobG.addColorStop(1, '#312e81');
       ctx.fillStyle = bobG;
+      ctx.strokeStyle = '#c7d2fe';
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.arc(bp.x, bp.y, radius, 0, Math.PI * 2);
+      ctx.roundRect(bp.x - mw * 0.5, bp.y - mh * 0.45, mw, mh, 4);
       ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y - mh * 0.45, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      // Anlık düşey titreşim hız oku
+      const vyNorm = -Math.sin(omegaVib * t);
+      if (Math.abs(vyNorm) > 0.14) {
+        const vLen = vyNorm * 18;
+        ctx.strokeStyle = '#c4b5fd';
+        ctx.fillStyle = '#c4b5fd';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(bp.x - mw * 0.72, bp.y);
+        ctx.lineTo(bp.x - mw * 0.72, bp.y + vLen);
+        ctx.stroke();
+        const dirY = vLen > 0 ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(bp.x - mw * 0.72, bp.y + vLen + dirY * 5);
+        ctx.lineTo(bp.x - mw * 0.72 - 3.2, bp.y + vLen - dirY * 1.5);
+        ctx.lineTo(bp.x - mw * 0.72 + 3.2, bp.y + vLen - dirY * 1.5);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
       lab.queueLabel('Titreşim', pivX, 4.27, { color: c.text, bold: true, plain: true });
       lab.queueLabel('Öteleme ve dönme', 0, -2.97, { color: c.text, bold: true, plain: true });
@@ -4093,11 +4288,11 @@ export const GRADE9_EXTRA_TYMM = [
       const mode = { 0.75: 'Yavaş', 1.5: 'Orta', 3: 'Hızlı' }[w] ?? 'Orta';
       return {
         metrics: [
-          { label: 'Araba Gövdesi', value: 'Öteleme', unit: '' },
-          { label: 'Sarkaç', value: 'Titreşim', unit: '' },
+          { label: 'Kızak Gövdesi', value: 'Öteleme', unit: '' },
+          { label: 'Yay Sarkacı', value: 'Titreşim', unit: '' },
           { label: 'Tekerlek', value: 'Öteleme ve dönme', unit: '' }
         ],
-        headers: ['Tekerlek dönüşü', 'Araba gövdesi', 'Sarkaç', 'Tekerlek'],
+        headers: ['Tekerlek dönüşü', 'Kızak gövdesi', 'Yay sarkacı', 'Tekerlek'],
         row: [mode, 'Öteleme', 'Titreşim', 'Öteleme ve dönme'],
         plot: {
           title: 'Tekerlek Kenarı (Dönme+Öteleme) ve Gövde Hızı',
@@ -4109,7 +4304,7 @@ export const GRADE9_EXTRA_TYMM = [
           yMax: 2.25,
           color: PALETTE.amber,
           primaryLabel: 'Tekerlek noktası (1 + sin ωt)',
-          secondaryLabel: 'Araba gövdesi (sabit v₀)',
+          secondaryLabel: 'Kızak gövdesi (sabit v₀)',
           secondaryColor: PALETTE.blue,
           curveFn: (t) => 1 + Math.sin(w * t),
           secondaryFn: () => 1,
@@ -4126,7 +4321,7 @@ export const GRADE9_EXTRA_TYMM = [
     grade: 9,
     theme: 'Akışkanlar',
     mode: '2d',
-    title: 'Pascal İlkesi ve Hidrolik',
+    title: 'Sıvılarda Basıncın Günlük Hayat Uygulamaları (Pascal İlkesi ve Hidrolik)',
     skill: 'KB2.8 • Sorgulama',
     outcome: 'Kapalı bir kaptaki sıkıştırılamaz sıvıya uygulanan basıncın sıvının her noktasına aynen iletildiğini (Pascal İlkesi) ve hidrolik sistemlerde kuvvet kazancının işten kazanç sağlamadığını analiz eder.',
     context: 'Oto servislerindeki hidrolik araç krikolarında küçük pistona uygulanan kuvvetin büyük pistonda nasıl katlanarak kaldırma kuvvetine dönüştüğünü inceleyin.',
@@ -4163,6 +4358,7 @@ export const GRADE9_EXTRA_TYMM = [
     update() {},
     render2D(lab, state) {
       lab.setView(0, 0.66, 13.7, '', 8.6);
+      lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -4347,7 +4543,7 @@ export const GRADE9_EXTRA_TYMM = [
     grade: 9,
     theme: 'Akışkanlar',
     mode: '2d',
-    title: 'Kaldırma Kuvvetinin Kökeni',
+    title: 'Kaldırma Kuvveti ve Sıvı Basınç Kuvveti İlişkisi',
     skill: 'KB2.10 • Çıkarım Yapma',
     outcome: 'Sıvı içindeki bir cisme etki eden kaldırma kuvvetinin, alt ve üst yüzeylere etki eden hidrostatik basınç kuvvetlerinin farkından kaynaklandığını kanıtlar.',
     context: 'Sıvı içine tamamen batırılmış bir dikdörtgen prizmanın yan yüzeylerindeki basınç kuvvetlerinin birbirini sıfırladığını, alt yüzeydeki daha büyük basıncın ise net yukarı yönlü kaldırma kuvveti oluşturduğunu gözlemleyin.',
@@ -4390,6 +4586,7 @@ export const GRADE9_EXTRA_TYMM = [
     update() {},
     render2D(lab, state) {
       lab.setView(0, 0.0, 14.5);
+      lab.drawStudioBay({ mode: 'fluids' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -4411,13 +4608,22 @@ export const GRADE9_EXTRA_TYMM = [
       const fluidHex = rho >= 1200 ? '#8b5cf6' : rho <= 850 ? '#eab308' : '#0ea5e9';
       lab.drawLabBench(tankBotY, -7.4, 7.4, { thickness: 0.42, ticks: true });
 
-      // Contact shadow under tank
+      // Contact shadow under tank + tezgah ayakları
       const tSh = lab.toScreen(tankCX, tankBotY);
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
       ctx.beginPath();
       ctx.ellipse(tSh.x, tSh.y + 1, (tankW * 0.51) * lab.scale, 6, 0, 0, Math.PI * 2);
       ctx.fill();
+      for (const fx of [-6.4, 5.8]) {
+        const pf = lab.toScreen(fx, tankBotY - 0.42);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(pf.x - 10, pf.y, 20, 7);
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(pf.x, pf.y + 3.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
 
       lab.drawGlassBeaker(tankCX, tankBotY, tankW, tankH, (surfY - tankBotY) / tankH, fluidHex);
@@ -4428,6 +4634,7 @@ export const GRADE9_EXTRA_TYMM = [
       const blockBotY = blockTopY - H * visScaleY;
       const blockW = clamp(2.15 * Math.sqrt(A), 0.96, 2.2);
       const cy = (blockTopY + blockBotY) * 0.5;
+      lab.drawCord(tankCX, surfY + 0.55, tankCX, blockTopY, '#94a3b8');
       lab.drawBlock(tankCX, cy, blockW, H * visScaleY, { color: PALETTE.slate, label: 'Prizma' });
 
       // Translucent immersion tint over prism body
@@ -4561,7 +4768,7 @@ export const GRADE9_EXTRA_TYMM = [
       lab.queueLabel(`h₁ = ${fmt(h1, 1)} m`, lblDimX, (surfY + blockTopY) * 0.5, { color: PALETTE.amber, plain: true });
       lab.queueLabel(`H = ${fmt(H, 1)} m`, lblDimX, cy, { color: c.text, plain: true });
       lab.queueLabel(`h₂ = ${fmt(h1 + H, 1)} m`, lblDimX, blockBotY - 0.22, { color: PALETTE.emerald, plain: true });
-      lab.queueLabel('F_sol = F_sağ  →  ΣF_x = 0', lblDimX - 0.15, -2.45, { color: PALETTE.blue, plain: true });
+      lab.queueLabel('F_sol = F_sağ  →  ΣFₓ = 0', lblDimX - 0.15, -2.45, { color: PALETTE.blue, plain: true });
       lab.queueLabel(`Net Kaldırma: ${fmt(fK / 1000, 2)} kN`, tankCX, 3.68, { color: PALETTE.amber });
     },
     measure(state) {
@@ -4666,6 +4873,7 @@ export const GRADE9_EXTRA_TYMM = [
     render2D(lab, state) {
       const compact = lab.width < 650;
       lab.setView(0, -0.1, compact ? 9.8 : 16, '', compact ? 12 : 7.8);
+      lab.drawStudioBay({ mode: 'heat' });
       const { ctx } = lab;
       const heat = state.power * state.timeS;
       const scale = TEMPERATURE_SCALES[state.tempScale] ?? TEMPERATURE_SCALES['°C'];
@@ -4834,6 +5042,7 @@ export const GRADE9_EXTRA_TYMM = [
     render2D(lab, state) {
       const compact = lab.width < 640;
       lab.setView(0, compact ? -0.45 : 0, compact ? 9.1 : 15.7, '', compact ? 12.1 : 8.1);
+      lab.drawStudioBay({ mode: 'heat' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const st = solveWaterPhase(state.mass, state.qKJ);
@@ -4862,20 +5071,116 @@ export const GRADE9_EXTRA_TYMM = [
       const hpG = ctx.createLinearGradient(hpL.x, hpL.y, hpL.x, hpR.y);
       hpG.addColorStop(0, lab.isDark ? '#475569' : '#cbd5e1');
       hpG.addColorStop(1, lab.isDark ? '#1e293b' : '#475569');
+      // Rear retort support stand rod & cork-lined beaker stabilizing clamp on left of hotplate
+      const pRodB = lab.toScreen(bx - 2.38, -2.35 + offsetY);
+      const pRodT = lab.toScreen(bx - 2.38, 2.58 + offsetY);
+      const rodG = ctx.createLinearGradient(pRodB.x - 3.5, 0, pRodB.x + 3.5, 0);
+      rodG.addColorStop(0, '#334155');
+      rodG.addColorStop(0.45, '#e2e8f0');
+      rodG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(pRodB.x - 14, pRodB.y - 6.5, 28, 6.5, [2.5, 2.5, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = rodG;
+      ctx.fillRect(pRodB.x - 3.2, pRodT.y, 6.4, Math.max(10, pRodB.y - pRodT.y - 6));
+      // Lower stabilizing clamp arm embracing beaker neck + upper thermometer bosshead collar
+      for (const [cyW, armToW] of [[0.95, bx - 1.9], [2.22, bx - 0.55]]) {
+        const pCl = lab.toScreen(bx - 2.38, cyW + offsetY);
+        const pArm = lab.toScreen(armToW, cyW + offsetY);
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.roundRect(pCl.x - 6, pCl.y - 5, 12, 10, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(pCl.x + 6, pCl.y);
+        ctx.lineTo(pArm.x, pArm.y);
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath(); ctx.arc(pCl.x - 7.5, pCl.y, 2.3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      const hpW = hpR.x - hpL.x;
+      const hpH = Math.max(18, hpR.y - hpL.y);
+      // Rubber leveling feet beneath hotplate chassis
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(hpL.x + 12, hpR.y - 2, 14, 4);
+      ctx.fillRect(hpR.x - 26, hpR.y - 2, 14, 4);
+      // Raised brushed ceramic heating deck plate
+      const deckG = ctx.createLinearGradient(hpL.x + 6, 0, hpR.x - 6, 0);
+      deckG.addColorStop(0, lab.isDark ? '#64748b' : '#e2e8f0');
+      deckG.addColorStop(0.5, lab.isDark ? '#94a3b8' : '#f8fafc');
+      deckG.addColorStop(1, lab.isDark ? '#475569' : '#cbd5e1');
+      ctx.fillStyle = deckG;
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(hpL.x + 6, hpL.y - 4.5, hpW - 12, 6, [2.5, 2.5, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+
       ctx.fillStyle = hpG;
       ctx.strokeStyle = c.metalLight;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(hpL.x, hpL.y, hpR.x - hpL.x, hpR.y - hpL.y, 6);
+      ctx.roundRect(hpL.x, hpL.y, hpW, hpH, 6);
       ctx.fill();
       ctx.stroke();
+
+      // Recessed control fascia band with dual rotary dials, cooling vents & power/heat pilot LEDs
+      const midY = hpL.y + hpH * 0.54;
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.52)' : 'rgba(30, 41, 59, 0.16)';
+      ctx.beginPath();
+      ctx.roundRect(hpL.x + 9, hpL.y + 4, hpW - 18, Math.max(10, hpH - 8), 3);
+      ctx.fill();
+      const knobR = clamp(hpH * 0.27, 4.2, 6.8);
+      for (const [kFrac, kAng] of [[0.18, state.qKJ > 0 ? -0.45 : -2.2], [0.34, -1.35]]) {
+        const kx = hpL.x + hpW * kFrac;
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(kx, midY, knobR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(kx, midY);
+        ctx.lineTo(kx + Math.cos(kAng) * (knobR - 1.5), midY + Math.sin(kAng) * (knobR - 1.5));
+        ctx.stroke();
+      }
+      // Front ventilation louver slits
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(15, 23, 42, 0.34)';
+      ctx.lineWidth = 1;
+      for (let vi = 0; vi < 5; vi++) {
+        const vx = hpL.x + hpW * (0.49 + vi * 0.048);
+        ctx.beginPath(); ctx.moveTo(vx, midY - 4); ctx.lineTo(vx, midY + 4); ctx.stroke();
+      }
+      // Illuminated green power switch & amber thermal pilot LED
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.roundRect(hpR.x - 36, midY - 3.2, 9, 6.4, 1.5); ctx.fill();
+      ctx.fillStyle = state.qKJ > 0 ? '#fb923c' : '#64748b';
+      ctx.beginPath(); ctx.arc(hpR.x - 19, midY, 3.0, 0, Math.PI * 2); ctx.fill();
+
       if (state.qKJ > 0) {
+        // Soft radiant amber thermal aura kissing beaker underside
+        const glowG = ctx.createRadialGradient((hpL.x + hpR.x) * 0.5, hpL.y - 2, 4, (hpL.x + hpR.x) * 0.5, hpL.y - 2, hpW * 0.44);
+        glowG.addColorStop(0, 'rgba(251, 146, 60, 0.42)');
+        glowG.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.fillStyle = glowG;
+        ctx.fillRect(hpL.x + 6, hpL.y - 16, hpW - 12, 16);
         ctx.strokeStyle = '#fb923c';
         ctx.lineWidth = 3;
         ctx.beginPath();
         for (let k = 0; k <= 6; k++) {
           const cx = lerp(hpL.x + 14, hpR.x - 14, k / 6);
-          const cy = hpL.y + (k % 2 === 0 ? -1 : 2);
+          const cy = hpL.y - 1.5 + (k % 2 === 0 ? -1.2 : 1.8);
           if (k === 0) ctx.moveTo(cx, cy);
           else ctx.lineTo(cx, cy);
         }
@@ -5035,7 +5340,7 @@ export const GRADE9_EXTRA_TYMM = [
         metrics: [
           { label: 'Sıcaklık', value: fmt(st.T, 1), unit: '°C' },
           { label: 'Hâl / Evre', value: st.phase.split(' (')[0], unit: '' },
-          { label: 'Aktarılan Isı', value: fmt(st.heatKJ, 1), unit: 'kJ' },
+          { label: 'Aktarılan Isı', value: fmt(st.heatKJ, 1), unit: 'kJ', energyKind: 'eHeat', joules: st.heatKJ * 1000 },
           { label: 'Sıvı Oranı', value: fmt(st.fWater * 100, 0), unit: '%' },
           { label: 'Buhar Oranı', value: fmt(st.fSteam * 100, 0), unit: '%' },
           { label: 'Buzun Erime Isısı (0 °C)', value: fmt(st.Q2, 1), unit: 'kJ' },
@@ -5131,6 +5436,7 @@ export const GRADE9_EXTRA_TYMM = [
     render2D(lab, state) {
       const compact = lab.width - lab.insets.left - lab.insets.right < 465;
       lab.setView(0, compact ? 0.65 : 0.25, 14.5, '', compact ? 10.4 : 9.65);
+      lab.drawStudioBay({ mode: 'heat' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -5437,7 +5743,7 @@ export const GRADE9_EXTRA_TYMM = [
       return {
         metrics: [
           { label: 'Denge Sıcaklığı', value: fmt(Td, 1), unit: '°C' },
-          { label: 'Aktarılan Isı', value: fmt(qTransfer / 1000, 1), unit: 'kJ' },
+          { label: 'Aktarılan Isı', value: fmt(qTransfer / 1000, 1), unit: 'kJ', energyKind: 'eHeat', joules: qTransfer },
           { label: 'Sıcak Cisim', value: fmt(curT1, 1), unit: '°C' },
           { label: 'Soğuk Su', value: fmt(curT2, 1), unit: '°C' }
         ],
@@ -5531,6 +5837,7 @@ export const GRADE9_EXTRA_TYMM = [
     update() {},
     render2D(lab, state) {
       lab.setView(0, 0.2, 16);
+      lab.drawStudioBay({ mode: 'heat' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const mode = clamp(Math.round(Number(state.modeIdx) || 0), 0, 2);

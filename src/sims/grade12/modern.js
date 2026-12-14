@@ -76,7 +76,7 @@ export const GRADE12_MODERN = [
     supports3D: true,
     title: 'Siyah Cisim Işıması ve Planck',
     skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
-    outcome: 'Siyah cisim ışıması deney verilerini inceleyerek klasik kuramın morötesi bölgede neden başarısız olduğunu, Planck’ın kesikli enerji kuantumu hipotezini ve Planck sabitinin fotoelektrik olayla bağlantısını açıklar.',
+    outcome: 'Siyah cisim ışıması deney verilerini inceleyerek klasik kuramın morötesi bölgede neden başarısız olduğunu, Planck’ın kesikli enerji kuantumu hipotezini ve Planck sabitinin fotoelektrik etkiyle (fotoelektrik olay) bağlantısını açıklar.',
     context: 'Isıtılmış bir oyuk fırın, akkor ampul filamanı veya yıldız yüzeyi sıcaklığı arttıkça rengini koyu kırmızıdan turuncuya, beyaza ve mavi-beyaza çevirir; klasik fizik bu tayfın kısa dalga boyu ucunu açıklayamamıştır.',
     steps: [
       'Tahmin Et: Bir cismin sıcaklığı arttırıldığında yaydığı en güçlü ışığın dalga boyu kırmızıya mı, yoksa mavi/morötesine mi kayar?',
@@ -159,6 +159,7 @@ export const GRADE12_MODERN = [
     render2D(lab, state) {
       const compact = lab.width < 650 && lab.height >= lab.width * 0.65;
       lab.setView(0, compact ? -0.34 : -0.05, compact ? 9.5 : 12.6, '', compact ? 10.65 : 7.4);
+      lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -971,7 +972,7 @@ export const GRADE12_MODERN = [
     grade: 12,
     theme: 'Madde ve Doğası',
     mode: '2d',
-    title: 'Fotoelektrik Olayı Deneyi',
+    title: 'Fotoelektrik Etki ve Foton (Fotoelektrik Olayı)',
     skill: 'FBAB7 • Deney Tasarımı',
     outcome: 'Metal yüzeyden elektron sökülmesi için eşik dalga boyu/frekansını, maksimum kinetik enerjiyi ve kesme gerilimini deneysel olarak analiz eder.',
     context: 'Güneş panelleri, fotoselli kapılar ve dijital kamera sensörleri ışığın tanecikli foton doğasına dayanan fotoelektrik olayla çalışır.',
@@ -1056,6 +1057,7 @@ export const GRADE12_MODERN = [
     },
     render2D(lab, state) {
       lab.setView(0, -0.22, 10.8);
+      lab.drawStudioBay({ mode: 'modern' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const { metal: mInfo, ekMax, currentMA } = photoelectricReading(state);
@@ -1374,7 +1376,7 @@ export const GRADE12_MODERN = [
     grade: 12,
     theme: 'Madde ve Doğası',
     mode: '2d',
-    title: 'Fotoelektrik Uygulamaları',
+    title: 'Fotoelektrik Etkinin Uygulamaları',
     skill: 'FBAB13 • Bilimsel Sorgulama',
     outcome: 'Fotosel kapı, fotovoltaik güneş paneli ve akıllı sokak aydınlatması düzeneklerini inceleyerek fotoelektrik etkinin günlük teknoloji uygulamalarındaki çalışma ilkelerini değerlendirir.',
     context: 'Otomatik açılan alışveriş merkezi kapıları, çatılardaki güneş panelleri ve hava karardığında kendiliğinden yanan sokak lambaları ışık enerjisinin elektrik sinyaline dönüştürülmesine dayanır.',
@@ -1493,6 +1495,7 @@ export const GRADE12_MODERN = [
     },
     render2D(lab, state) {
       lab.setView(0, -0.1, 12.6);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const info = this._computeApp(state);

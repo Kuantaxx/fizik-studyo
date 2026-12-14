@@ -1477,3 +1477,96 @@ html[data-theme="midnight"] #sandboxLabModal .sb-tab[aria-selected="true"] {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================================
+   MOBILE HEADER BUTTON LAYOUT POLISH (v9.46.30)
+   Stacks Deneyap Atolyesi 2D/3D modal header actions neatly without overflow.
+   ============================================================================ */
+@media (max-width: 720px) {
+  #sandboxLabModal .sb-header {
+    position: relative;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px;
+  }
+
+  #sandboxLabModal .sb-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-right: 44px;
+  }
+
+  #sandboxLabModal .sb-title {
+    font-size: 14.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #sandboxLabModal .sb-close {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    right: 10px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0;
+  }
+
+  #sandboxLabModal .sb-header-actions {
+    flex: 1 1 100%;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-inline-start: 0;
+  }
+
+  #sandboxLabModal .sb-preset {
+    flex: 1 1 100%;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 5px;
+  }
+
+  #sandboxLabModal #sbPreset {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #sandboxLabModal .sb-files {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  #sandboxLabModal .sb-files summary {
+    width: 100%;
+    justify-content: center;
+    min-height: 38px;
+  }
+
+  #sandboxLabModal .sb-filemenu {
+    left: 0;
+    right: auto;
+    width: min(260px, calc(100vw - 20px));
+    max-height: 55dvh;
+    overflow-y: auto;
+  }
+
+  #sandboxLabModal .sb-panel-toggle {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 38px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 420px) {
+  #sandboxLabModal .sb-preset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #sandboxLabModal #sbPreset {
+    grid-column: 1 / -1;
+  }
+}

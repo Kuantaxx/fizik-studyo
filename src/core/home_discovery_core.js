@@ -6,6 +6,23 @@
 // 4. Vaka çöz (Tersine mühendislik dedektifliği)
 // ============================================================================
 import { measureRichText, drawRichCtxText, formatMathHTML } from './canvas2d.js';
+import {
+  DENSITY_METALS,
+  HALFLIFE_OPTS,
+  SPRING_OPTS,
+  DENSE_MATERIALS,
+  downloadCsvFile,
+  drawBernoulliOhmPair,
+  drawDopplerShiftPair,
+  drawBigPlanckScene,
+  drawDenseAirScene,
+  drawAtomDuelHalf,
+  drawOrbitsDuelHalf,
+  drawBuoyancyDuelHalf,
+  drawDensityCase,
+  drawHalfLifeCase,
+  drawSpringCase
+} from './home_discovery_extras.js';
 
 export function getStudioPalette(isDark) {
   if (isDark) {
@@ -129,6 +146,85 @@ export function hexAlpha(hex, alpha) {
   const g = (n >> 8) & 255;
   const b = n & 255;
   return `rgba(${r}, ${g}, ${b}, ${clamp(alpha, 0, 1).toFixed(3)})`;
+}
+
+const DISCOVERY_PROGRESS_KEY = 'fizik_studyo_discovery_progress_v1';
+const DEFAULT_DISCOVERY_PROGRESS = {
+  schemaVersion: 1,
+  forensicsSolved: 0,
+  forensicsAttempts: 0,
+  forensicsStreak: 0,
+  forensicsBestStreak: 0,
+  forensicsTimedBest: 0,
+  duelVotes: {},
+  collideGoals: {},
+  breakGoals: {},
+  sketchSolved: {},
+  motionBestMatch: 0
+};
+
+function freshDiscoveryProgress() {
+  return {
+    ...DEFAULT_DISCOVERY_PROGRESS,
+    duelVotes: {},
+    collideGoals: {},
+    breakGoals: {},
+    sketchSolved: {}
+  };
+}
+
+export function loadDiscoveryProgress() {
+  try {
+    const raw = typeof globalThis !== 'undefined' && globalThis.localStorage
+      ? globalThis.localStorage.getItem(DISCOVERY_PROGRESS_KEY)
+      : null;
+    if (!raw) return freshDiscoveryProgress();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return freshDiscoveryProgress();
+    return {
+      schemaVersion: 1,
+      forensicsSolved: Math.max(0, Number(parsed.forensicsSolved) || 0),
+      forensicsAttempts: Math.max(0, Number(parsed.forensicsAttempts) || 0),
+      forensicsStreak: Math.max(0, Number(parsed.forensicsStreak) || 0),
+      forensicsBestStreak: Math.max(0, Number(parsed.forensicsBestStreak) || 0),
+      forensicsTimedBest: Math.max(0, Number(parsed.forensicsTimedBest) || 0),
+      duelVotes: parsed.duelVotes && typeof parsed.duelVotes === 'object' ? { ...parsed.duelVotes } : {},
+      collideGoals: parsed.collideGoals && typeof parsed.collideGoals === 'object' ? { ...parsed.collideGoals } : {},
+      breakGoals: parsed.breakGoals && typeof parsed.breakGoals === 'object' ? { ...parsed.breakGoals } : {},
+      sketchSolved: parsed.sketchSolved && typeof parsed.sketchSolved === 'object' ? { ...parsed.sketchSolved } : {},
+      motionBestMatch: clamp(Math.round(Number(parsed.motionBestMatch) || 0), 0, 100)
+    };
+  } catch {
+    return freshDiscoveryProgress();
+  }
+}
+
+export function saveDiscoveryProgress(patch) {
+  const cur = loadDiscoveryProgress();
+  const next = {
+    ...cur,
+    ...(patch && typeof patch === 'object' ? patch : {}),
+    duelVotes: patch?.duelVotes ? { ...patch.duelVotes } : cur.duelVotes,
+    collideGoals: patch?.collideGoals ? { ...patch.collideGoals } : cur.collideGoals,
+    breakGoals: patch?.breakGoals ? { ...patch.breakGoals } : cur.breakGoals,
+    sketchSolved: patch?.sketchSolved ? { ...patch.sketchSolved } : cur.sketchSolved,
+    schemaVersion: 1
+  };
+  try {
+    globalThis?.localStorage?.setItem(DISCOVERY_PROGRESS_KEY, JSON.stringify(next));
+  } catch {
+    // Storage quota or private-mode fallback
+  }
+  return next;
+}
+
+export function resetDiscoveryProgress() {
+  try {
+    globalThis?.localStorage?.removeItem(DISCOVERY_PROGRESS_KEY);
+  } catch {
+    // Storage quota or private-mode fallback
+  }
+  return freshDiscoveryProgress();
 }
 
 export function isReducedMotion() {
@@ -606,9 +702,29 @@ function renderDividerRail(ctx, midX, h, p) {
   ctx.stroke();
 }
 
+const EXTRA_GFX = {
+  fmtTR,
+  clamp,
+  hexAlpha,
+  drawRoundRect,
+  drawStageBackdrop,
+  drawSphere,
+  drawGlowBeam,
+  drawTaperedTrail,
+  drawHelicalSpring,
+  drawArrow,
+  drawCanvasPill,
+  drawRipple,
+  renderDividerRail
+};
+
 // ============================================================================
 // 1. ÇARPIŞTIR — İki yasayı ortak eksende eşzamanlı izle
 // ============================================================================
+
+export function discoveryLinkTitle(getSims, code) {
+  return getSims?.()?.find(sim => sim.code === code)?.title || 'İlgili deney';
+}
 
 const COLLIDE_PAIRS = [
   {
@@ -622,10 +738,9 @@ const COLLIDE_PAIRS = [
     step: 0.1,
     def: 1.7,
     unit: ' rad/s',
+    goalText: 'Periyodu 2,00 s altına indir (ω ≥ 3,2 rad/s).',
     leftCode: 'FİZ.11.1.9',
-    leftName: 'Çembersel Hareket',
-    rightCode: 'FİZ.12.1.4',
-    rightName: 'Harmonik Hareket'
+    rightCode: 'FİZ.10.4.1',
   },
   {
     id: 'optics-wave',
@@ -638,14 +753,13 @@ const COLLIDE_PAIRS = [
     step: 0.05,
     def: 1.55,
     unit: '',
+    goalText: 'Kırılma açısını θ₂ ≤ 22° değerine indir.',
     leftCode: 'FİZ.11.3.5',
-    leftName: 'Snell Yasası',
     rightCode: 'FİZ.12.3.2',
-    rightName: 'Su Dalgaları'
   },
   {
     id: 'drop-proj',
-    label: 'Yatay atış ↔ Düşme',
+    label: '2B sabit ivmeli ↔ Düşme',
     insight: 'Yatay hız ne kadar artarsa artsın yerçekimi yalnız düşeyi çeker; iki küre aynı anda çarpar.',
     hint: 'Sahneye tıklayarak bırakışı hemen tekrarla.',
     paramLabel: 'Yatay hız vₓ',
@@ -654,10 +768,9 @@ const COLLIDE_PAIRS = [
     step: 1,
     def: 15,
     unit: ' m/s',
+    goalText: 'Yatay menzili 50 m üzerine çıkar.',
     leftCode: 'FİZ.11.1.3',
-    leftName: 'Yatay Atış',
     rightCode: 'FİZ.11.1.3-egik',
-    rightName: 'Eğik Atış'
   },
   {
     id: 'spring-lc',
@@ -670,23 +783,58 @@ const COLLIDE_PAIRS = [
     step: 0.05,
     def: 0.6,
     unit: ' Hz',
+    goalText: 'Frekansı f ≥ 1,00 Hz yapıp B enerjisini %85 üstünde gör.',
     leftCode: 'FİZ.10.2.4',
-    leftName: 'Enerji Korunumu',
     rightCode: 'FİZ.11.2.11',
-    rightName: 'Faraday İndüksiyon'
+  },
+  {
+    id: 'bernoulli-ohm',
+    label: 'Bernoulli ↔ Ohm devresi',
+    insight: 'Borudaki basınç farkı gerilime, debi akıma, kesit daralması dirence karşılık gelir; daralma hızı artırıp statik basıncı düşürür.',
+    hint: 'Sahneyi sürükleyerek sürücü farkı (ΔP / V) değiştir.',
+    paramLabel: 'Daralma oranı A₁/A₂',
+    min: 1.0,
+    max: 3.0,
+    step: 0.1,
+    def: 1.9,
+    unit: '×',
+    goalText: 'Daralma oranını ≥ 2,5× yapıp sürücüyü ≥ %60 seviyesine çıkar.',
+    leftCode: 'FİZ.9.3.7',
+    rightCode: 'FİZ.10.3.3',
+  },
+  {
+    id: 'doppler-shift',
+    label: 'Ses Doppler ↔ Işık kayması',
+    insight: 'Kaynak gözlemciye yaklaştıkça dalga cepheleri sıkışır (tiz ses / maviye kayma); uzaklaştıkça açılır (pes ses / kızıla kayma).',
+    hint: 'Sahneyi yatay sürükleyerek yaklaşma/uzaklaşma oranını ayarla.',
+    paramLabel: 'Hız oranı β (v/c)',
+    min: -0.65,
+    max: 0.65,
+    step: 0.05,
+    def: -0.35,
+    unit: '',
+    goalText: 'Güçlü yaklaşmayla maviye kayma oluştur (β ≤ −0,50).',
+    leftCode: 'FİZ.12.3.2',
+    rightCode: 'FİZ.12.3.3',
   }
 ];
 
-export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpenSimCode }) {
+export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, getSims, onOpenSimCode, onProgressChange }) {
   let p = getStudioPalette(initDark);
   let pair = COLLIDE_PAIRS[0];
   let param = pair.def;
   let incidenceDeg = 38;
+  let dropHeight = 20;
+  let flowDrive = 55;
+  let sourceF0 = 440;
+  let completedGoals = loadDiscoveryProgress().collideGoals;
   let phase = 0.65;
   let t = 0.85;
   let dropT = 0;
+  let timeScale = 1;
   let paused = false;
   let dragging = false;
+  const pinnedLogs = [];
   let raf = 0;
   let lastTs = 0;
   let tick = 0;
@@ -713,13 +861,45 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
         </div>
         <input id="sdCollideRange" class="sd-range" type="range" />
       </div>
+      <div class="sd-slider-row" data-sub-row>
+        <div class="sd-slider-head">
+          <label for="sdCollideSubRange" data-sub-label></label>
+          <output class="sd-mono" data-sub-val></output>
+        </div>
+        <input id="sdCollideSubRange" class="sd-range" type="range" />
+      </div>
+      <div class="sd-seg-row" data-speed-row role="group" aria-label="Zaman hızı">
+        <button type="button" class="sd-seg" data-speed="0.25">0,25×</button>
+        <button type="button" class="sd-seg" data-speed="0.5">0,5×</button>
+        <button type="button" class="sd-seg active" data-speed="1">1×</button>
+        <button type="button" class="sd-seg" data-speed="1.5">1,5×</button>
+      </div>
       <div class="sd-actions">
         <button type="button" class="sd-btn ghost" data-toggle-play>Duraklat</button>
+        <button type="button" class="sd-btn ghost" data-step title="Bir küçük zaman adımı ilerlet">Adım</button>
         <button type="button" class="sd-btn ghost" data-reset>Sıfırla</button>
       </div>
     </div>
     <div class="sd-group">
+      <div class="sd-label-row">
+        <span class="sd-label">Anlık ölçüm</span>
+        <button type="button" class="sd-mini-btn" data-pin-log>+ Kaydet</button>
+      </div>
       <dl class="sd-metrics" data-readouts></dl>
+      <div class="sd-mission-card" data-mission-card>
+        <span class="sd-mission-tag" data-mission-tag>Görev</span>
+        <span data-mission-text></span>
+      </div>
+      <div class="sd-log-wrap" data-log-wrap hidden>
+        <div class="sd-label-row">
+          <span class="sd-label">Kayıtlar</span>
+          <div class="sd-sub-actions">
+            <button type="button" class="sd-mini-btn" data-export-log>CSV</button>
+            <button type="button" class="sd-mini-btn" data-clear-log>Temizle</button>
+          </div>
+        </div>
+        <div class="sd-log-table" data-log-list></div>
+      </div>
     </div>
     <div class="sd-group">
       <p class="sd-note" data-insight></p>
@@ -732,8 +912,21 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
   const labelEl = panelEl.querySelector('[data-param-label]');
   const valEl = panelEl.querySelector('[data-param-val]');
   const rangeEl = panelEl.querySelector('#sdCollideRange');
+  const subLabelEl = panelEl.querySelector('[data-sub-label]');
+  const subValEl = panelEl.querySelector('[data-sub-val]');
+  const subRangeEl = panelEl.querySelector('#sdCollideSubRange');
+  const speedRowEl = panelEl.querySelector('[data-speed-row]');
   const playBtn = panelEl.querySelector('[data-toggle-play]');
+  const stepBtn = panelEl.querySelector('[data-step]');
   const resetBtn = panelEl.querySelector('[data-reset]');
+  const pinLogBtn = panelEl.querySelector('[data-pin-log]');
+  const exportLogBtn = panelEl.querySelector('[data-export-log]');
+  const clearLogBtn = panelEl.querySelector('[data-clear-log]');
+  const logWrapEl = panelEl.querySelector('[data-log-wrap]');
+  const missionCardEl = panelEl.querySelector('[data-mission-card]');
+  const missionTagEl = panelEl.querySelector('[data-mission-tag]');
+  const missionTextEl = panelEl.querySelector('[data-mission-text]');
+  const logListEl = panelEl.querySelector('[data-log-list]');
   const readoutsEl = panelEl.querySelector('[data-readouts]');
   const insightEl = panelEl.querySelector('[data-insight]');
   const linksEl = panelEl.querySelector('[data-links]');
@@ -748,20 +941,122 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
     return `${fmtTR(param, digits)}${pair.unit}`;
   }
 
+  function syncMissionUI() {
+    const done = Boolean(completedGoals[pair.id]);
+    missionCardEl.classList.toggle('is-done', done);
+    missionTagEl.textContent = done ? 'Tamamlandı' : 'Görev';
+    missionTextEl.innerHTML = formatMathHTML(pair.goalText || '');
+    pairListEl.querySelectorAll('[data-pair-id]').forEach((b) => {
+      b.classList.toggle('is-done', Boolean(completedGoals[b.dataset.pairId]));
+    });
+  }
+
+  function checkCollideMission() {
+    if (completedGoals[pair.id]) return;
+    let met = false;
+    if (pair.id === 'shm-circle') met = param >= 3.2;
+    else if (pair.id === 'optics-wave') {
+      const d2 = (Math.asin(clamp(Math.sin((incidenceDeg * Math.PI) / 180) / param, -1, 1)) * 180) / Math.PI;
+      met = d2 <= 22;
+    } else if (pair.id === 'drop-proj') {
+      met = param * Math.sqrt((2 * dropHeight) / 9.81) >= 50;
+    } else if (pair.id === 'spring-lc') {
+      met = param >= 1.0 && Math.sin(phase) * Math.sin(phase) >= 0.85;
+    } else if (pair.id === 'bernoulli-ohm') {
+      met = param >= 2.5 && flowDrive >= 60;
+    } else if (pair.id === 'doppler-shift') {
+      met = param <= -0.5;
+    }
+    if (!met) return;
+    completedGoals = { ...completedGoals, [pair.id]: true };
+    saveDiscoveryProgress({ collideGoals: completedGoals });
+    syncMissionUI();
+    onProgressChange?.();
+  }
+
+  function getSubSpec() {
+    const phaseDeg = Math.round((((phase * 180) / Math.PI) % 360 + 360) % 360);
+    if (pair.id === 'optics-wave') return { label: 'Geliş açısı θ₁', min: 8, max: 72, step: 1, val: Math.round(incidenceDeg), text: `${Math.round(incidenceDeg)}°` };
+    if (pair.id === 'drop-proj') return { label: 'Yükseklik H', min: 10, max: 45, step: 5, val: dropHeight, text: `${dropHeight} m` };
+    if (pair.id === 'bernoulli-ohm') return { label: 'Sürücü fark ΔP / V', min: 15, max: 100, step: 5, val: flowDrive, text: `%${Math.round(flowDrive)}` };
+    if (pair.id === 'doppler-shift') return { label: 'Kaynak frekansı f₀', min: 220, max: 880, step: 20, val: sourceF0, text: `${Math.round(sourceF0)} Hz` };
+    return { label: 'Faz açısı φ', min: 0, max: 355, step: 5, val: phaseDeg, text: `${phaseDeg}°` };
+  }
+
+  function syncSubSlider() {
+    const s = getSubSpec();
+    subLabelEl.innerHTML = formatMathHTML(s.label);
+    subRangeEl.min = String(s.min);
+    subRangeEl.max = String(s.max);
+    subRangeEl.step = String(s.step);
+    subRangeEl.value = String(s.val);
+    subValEl.textContent = s.text;
+  }
+
+  function renderLogs() {
+    const rows = pinnedLogs.filter((r) => r.pairId === pair.id);
+    logWrapEl.hidden = rows.length === 0;
+    logListEl.innerHTML = rows
+      .map((r, i) => `<div class="sd-log-row"><span class="sd-mono">#${i + 1}</span><span>${escHtml(r.summary)}</span></div>`)
+      .join('');
+  }
+
+  function captureLog() {
+    let summary = '';
+    if (pair.id === 'shm-circle') {
+      const T = (Math.PI * 2) / param;
+      const deg = Math.round((((phase * 180) / Math.PI) % 360 + 360) % 360);
+      summary = `ω=${fmtTR(param, 1)} · T=${fmtTR(T, 2)} s · φ=${deg}° · y=${fmtTR(-Math.sin(phase), 2)} R`;
+    } else if (pair.id === 'optics-wave') {
+      const r1 = (incidenceDeg * Math.PI) / 180;
+      const d2 = (Math.asin(clamp(Math.sin(r1) / param, -1, 1)) * 180) / Math.PI;
+      summary = `n=${fmtTR(param, 2)} · θ₁=${Math.round(incidenceDeg)}° → θ₂=${fmtTR(d2, 1)}°`;
+    } else if (pair.id === 'drop-proj') {
+      const tHit = Math.sqrt((2 * dropHeight) / 9.81);
+      summary = `H=${dropHeight} m · vₓ=${param} m/s · t=${fmtTR(tHit, 2)} s · R=${fmtTR(param * tHit, 1)} m`;
+    } else if (pair.id === 'bernoulli-ohm') {
+      const v1 = 0.8 + (flowDrive / 100) * 1.4;
+      const v2 = v1 * param;
+      const pDrop = clamp((v2 * v2 - v1 * v1) * 5.2, 0, 92);
+      summary = `A₁/A₂=${fmtTR(param, 1)}× · ΔP=%${Math.round(flowDrive)} · v₂=${fmtTR(v2, 2)} m/s · ΔP_dar=−${fmtTR(pDrop, 1)} kPa`;
+    } else if (pair.id === 'doppler-shift') {
+      const fObs = sourceF0 / Math.max(0.25, 1 + param);
+      const lambdaShift = Math.round(550 * Math.sqrt((1 + param) / Math.max(0.2, 1 - param)));
+      summary = `β=${fmtTR(param, 2)} · f₀=${sourceF0} Hz → f=${Math.round(fObs)} Hz · λ=${lambdaShift} nm`;
+    } else {
+      const q = Math.cos(phase);
+      summary = `f=${fmtTR(param, 2)} Hz · E=%${Math.round(q * q * 100)} · B=%${Math.round((1 - q * q) * 100)}`;
+    }
+    pinnedLogs.push({ pairId: pair.id, summary });
+    const same = pinnedLogs.filter((r) => r.pairId === pair.id);
+    if (same.length > 8) {
+      const rmIdx = pinnedLogs.findIndex((r) => r.pairId === pair.id);
+      if (rmIdx !== -1) pinnedLogs.splice(rmIdx, 1);
+    }
+    renderLogs();
+  }
+
   function syncUI() {
-    pairListEl.querySelectorAll('[data-pair-id]').forEach((b) => b.classList.toggle('active', b.dataset.pairId === pair.id));
+    pairListEl.querySelectorAll('[data-pair-id]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.pairId === pair.id);
+      b.classList.toggle('is-done', Boolean(completedGoals[b.dataset.pairId]));
+    });
+    syncMissionUI();
+    speedRowEl.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', Number(b.dataset.speed) === timeScale));
     labelEl.innerHTML = formatMathHTML(pair.paramLabel);
     rangeEl.min = String(pair.min);
     rangeEl.max = String(pair.max);
     rangeEl.step = String(pair.step);
     rangeEl.value = String(param);
     valEl.innerHTML = formatMathHTML(fmtParam());
+    syncSubSlider();
+    renderLogs();
     insightEl.textContent = pair.insight;
-    hintEl.textContent = pair.hint;
+    hintEl.textContent = pair.id === 'spring-lc' ? 'Sol kütleyi yukarı-aşağı sürükleyerek salınım fazını elle ayarla.' : pair.hint;
     playBtn.textContent = paused ? 'Sürdür' : 'Duraklat';
     linksEl.innerHTML = `
-      <button type="button" class="sd-text-link" data-open-code="${escHtml(pair.leftCode)}">${escHtml(pair.leftName)} →</button>
-      <button type="button" class="sd-text-link" data-open-code="${escHtml(pair.rightCode)}">${escHtml(pair.rightName)} →</button>
+      <button type="button" class="sd-text-link" data-open-code="${escHtml(pair.leftCode)}">${escHtml(discoveryLinkTitle(getSims, pair.leftCode))} →</button>
+      <button type="button" class="sd-text-link" data-open-code="${escHtml(pair.rightCode)}">${escHtml(discoveryLinkTitle(getSims, pair.rightCode))} →</button>
     `;
   }
 
@@ -795,7 +1090,7 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
       ]);
     } else if (pair.id === 'drop-proj') {
       const g = 9.81;
-      const H = 20;
+      const H = dropHeight;
       const tHit = Math.sqrt((2 * H) / g);
       const cur = Math.min(dropT, tHit);
       const y = 0.5 * g * cur * cur;
@@ -804,19 +1099,55 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
         { k: 'İnilen yol', v: `${fmtTR(y, 1)} m`, c: p.amber },
         { k: 'Yatay menzil', v: `${fmtTR(param * cur, 1)} m`, c: p.cyan }
       ]);
+    } else if (pair.id === 'bernoulli-ohm') {
+      const v1 = 0.8 + (flowDrive / 100) * 1.4;
+      const v2 = v1 * param;
+      const pThroat = clamp(100 - (v2 * v2 - v1 * v1) * 5.2, 8, 100);
+      const volts = (flowDrive / 100) * 12;
+      const curA = volts / (1.2 + param * 1.8);
+      readoutsEl.innerHTML = renderMetricsHtml([
+        { k: 'Boğaz hızı v₂', v: `${fmtTR(v2, 2)} m/s`, c: p.cyan },
+        { k: 'Boğaz basıncı', v: `${fmtTR(pThroat, 0)} kPa`, c: p.rose },
+        { k: 'Eşdeğer akım', v: `${fmtTR(curA, 2)} A`, c: p.amber }
+      ]);
+    } else if (pair.id === 'doppler-shift') {
+      const fObs = sourceF0 / Math.max(0.25, 1 + param);
+      const z = Math.sqrt((1 + param) / Math.max(0.2, 1 - param)) - 1;
+      const lambdaNm = Math.round(550 * (1 + z));
+      readoutsEl.innerHTML = renderMetricsHtml([
+        { k: 'Algılanan f', v: `${Math.round(fObs)} Hz`, c: param < 0 ? p.cyan : param > 0 ? p.rose : p.emerald },
+        { k: 'Tayf dalga boyu', v: `${lambdaNm} nm`, c: p.amber },
+        { k: 'Kayma z', v: `${z >= 0 ? '+' : ''}${fmtTR(z, 2)}`, c: p.ink }
+      ]);
     } else {
       const q = Math.cos(phase);
       const i = -Math.sin(phase);
+      const T = 1 / param;
       readoutsEl.innerHTML = renderMetricsHtml([
-        { k: 'Potansiyel / E', v: `${Math.round(q * q * 100)}%`, c: p.amber },
-        { k: 'Kinetik / B', v: `${Math.round(i * i * 100)}%`, c: p.cyan }
+        { k: 'Potansiyel / E', v: `%${Math.round(q * q * 100)}`, c: p.amber },
+        { k: 'Kinetik / B', v: `%${Math.round(i * i * 100)}`, c: p.cyan },
+        { k: 'Periyot T', v: `${fmtTR(T, 2)} s`, c: p.ink }
       ]);
+    }
+    if (!dragging && (pair.id === 'shm-circle' || pair.id === 'spring-lc') && typeof document !== 'undefined' && document.activeElement !== subRangeEl) {
+      const deg = Math.round((((phase * 180) / Math.PI) % 360 + 360) % 360);
+      subRangeEl.value = String(Math.min(355, deg));
+      subValEl.textContent = `${deg}°`;
     }
   }
 
   function render() {
     if (!ctx) return;
     const midX = w * 0.5;
+
+    if (pair.id === 'bernoulli-ohm') {
+      drawBernoulliOhmPair(ctx, w, h, p, { ratio: param, drive: flowDrive, t }, EXTRA_GFX);
+      return;
+    }
+    if (pair.id === 'doppler-shift') {
+      drawDopplerShiftPair(ctx, w, h, p, { beta: param, f0: sourceF0, t }, EXTRA_GFX);
+      return;
+    }
 
     if (pair.id === 'shm-circle') {
       const cy = h * 0.37;
@@ -1117,7 +1448,7 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
       drawRichCtxText(ctx, `Sığ · λ₂ = ${fmtTR(1 / param, 2)}λ₁`, midX + 26, midY + 18);
     } else if (pair.id === 'drop-proj') {
       const g = 9.81;
-      const H = 20;
+      const H = dropHeight;
       const tHit = Math.sqrt((2 * H) / g);
       const topY = 84;
       const floorY = h - 58;
@@ -1418,7 +1749,29 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
       paused = false;
       playBtn.textContent = 'Duraklat';
       render();
+    } else if (pair.id === 'spring-lc') {
+      const midY = h * 0.38;
+      const amp = Math.min(h * 0.14, 76);
+      const norm = clamp((y - midY) / Math.max(24, amp), -1, 1);
+      phase = Math.acos(norm);
+      syncSubSlider();
+      updateReadouts(true);
+      render();
+    } else if (pair.id === 'bernoulli-ohm') {
+      flowDrive = clamp(Math.round((1 - y / Math.max(1, h)) * 100 / 5) * 5, 15, 100);
+      syncSubSlider();
+      updateReadouts(true);
+      render();
+    } else if (pair.id === 'doppler-shift') {
+      const localU = x < w * 0.5 ? x / Math.max(1, w * 0.5) : (x - w * 0.5) / Math.max(1, w * 0.5);
+      param = clamp(Math.round(((localU - 0.5) * 1.3) / 0.05) * 0.05, -0.65, 0.65);
+      rangeEl.value = String(param);
+      valEl.innerHTML = formatMathHTML(fmtParam());
+      updateReadouts(true);
+      render();
     }
+    if (pair.id === 'shm-circle' || pair.id === 'optics-wave') syncSubSlider();
+    checkCollideMission();
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -1427,7 +1780,7 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
     handlePointer(e);
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (dragging && (pair.id === 'shm-circle' || pair.id === 'optics-wave')) handlePointer(e);
+    if (dragging && pair.id !== 'drop-proj') handlePointer(e);
   });
   const endDrag = () => { dragging = false; };
   canvas.addEventListener('pointerup', endDrag);
@@ -1441,18 +1794,78 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
     param = Number(rangeEl.value);
     valEl.innerHTML = formatMathHTML(fmtParam());
     if (pair.id === 'drop-proj') dropT = 0;
+    checkCollideMission();
     updateReadouts(true);
     render();
   });
-  playBtn.addEventListener('click', () => {
+  function advanceStep(dt) {
+    t += dt;
+    if (pair.id === 'shm-circle' && !dragging) phase += param * dt;
+    else if (pair.id === 'spring-lc' && !dragging) {
+      phase += Math.PI * 2 * param * dt;
+      checkCollideMission();
+    } else if (pair.id === 'drop-proj') {
+      dropT += dt;
+      const tHit = Math.sqrt((2 * dropHeight) / 9.81);
+      if (dropT > tHit + 0.95) dropT = 0;
+    }
+  }
+
+  function togglePause() {
     paused = !paused;
     playBtn.textContent = paused ? 'Sürdür' : 'Duraklat';
+  }
+
+  subRangeEl.addEventListener('input', () => {
+    const v = Number(subRangeEl.value);
+    if (pair.id === 'optics-wave') incidenceDeg = v;
+    else if (pair.id === 'drop-proj') { dropHeight = v; dropT = 0; }
+    else if (pair.id === 'bernoulli-ohm') flowDrive = v;
+    else if (pair.id === 'doppler-shift') sourceF0 = v;
+    else { phase = (v * Math.PI) / 180; paused = true; playBtn.textContent = 'Sürdür'; }
+    syncSubSlider();
+    checkCollideMission();
+    updateReadouts(true);
+    render();
+  });
+  speedRowEl.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-speed]');
+    if (!b) return;
+    timeScale = Number(b.dataset.speed) || 1;
+    speedRowEl.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('active', x === b));
+  });
+  playBtn.addEventListener('click', togglePause);
+  stepBtn.addEventListener('click', () => {
+    paused = true;
+    playBtn.textContent = 'Sürdür';
+    advanceStep(0.08 * timeScale);
+    updateReadouts(true);
+    render();
+  });
+  pinLogBtn.addEventListener('click', captureLog);
+  exportLogBtn.addEventListener('click', () => {
+    const rows = pinnedLogs.filter((r) => r.pairId === pair.id);
+    if (!rows.length) return;
+    downloadCsvFile(`carpistir-${pair.id}.csv`, [
+      'No;Cift;Olcum',
+      ...rows.map((r, i) => `${i + 1};"${pair.label.replace(/"/g, '""')}";"${r.summary.replace(/"/g, '""')}"`)
+    ]);
+  });
+  clearLogBtn.addEventListener('click', () => {
+    for (let i = pinnedLogs.length - 1; i >= 0; i--) {
+      if (pinnedLogs[i].pairId === pair.id) pinnedLogs.splice(i, 1);
+    }
+    renderLogs();
   });
   resetBtn.addEventListener('click', () => {
     param = pair.def;
     incidenceDeg = 38;
+    dropHeight = 20;
+    flowDrive = 55;
+    sourceF0 = 440;
     phase = 0.65;
     dropT = 0;
+    timeScale = 1;
     paused = false;
     syncUI();
     updateReadouts(true);
@@ -1466,15 +1879,8 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
   function loop(ts) {
     const dt = lastTs ? clamp((ts - lastTs) / 1000, 0, 0.05) : 0.016;
     lastTs = ts;
-    if (!paused && !isReducedMotion()) {
-      t += dt;
-      if (pair.id === 'shm-circle' && !dragging) phase += param * dt;
-      else if (pair.id === 'spring-lc') phase += Math.PI * 2 * param * dt;
-      else if (pair.id === 'drop-proj') {
-        dropT += dt;
-        const tHit = Math.sqrt(40 / 9.81);
-        if (dropT > tHit + 0.95) dropT = 0;
-      }
+    if (!paused) {
+      advanceStep(dt * timeScale);
       updateReadouts(false);
     }
     render();
@@ -1508,8 +1914,15 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
       }
     },
     resize,
+    togglePause,
     setTheme(nextDark) {
       p = getStudioPalette(nextDark);
+      updateReadouts(true);
+      render();
+    },
+    refresh() {
+      completedGoals = loadDiscoveryProgress().collideGoals;
+      syncUI();
       updateReadouts(true);
       render();
     },
@@ -1524,19 +1937,28 @@ export function createLawColliderMod({ stageEl, panelEl, isDark: initDark, onOpe
 // 2. DOĞAYI BOZ — Evrensel sabitleri saptır
 // ============================================================================
 
-const BREAK_MODES = [
+export const BREAK_MODES = [
   {
     id: 'gravity-exp',
     label: '1/rⁿ yörüngesi',
     insight: 'Evrende yalnız α = 2 için yörüngeler kapalı elips kalır; ufak sapma gezegeni rozete, çökmeye veya kaçışa iter.',
-    hint: 'Uzayda bir noktaya tıklayıp gezegeni oradan fırlat.',
+    hint: 'Uzaya tıkla veya sürükleyerek gezegenin fırlatma hız vektörünü belirle.',
     paramLabel: 'Kuvvet üssü α',
     min: 1.45,
     max: 3.15,
     step: 0.05,
     natural: 2.0,
     def: 2.35,
-    unit: ''
+    unit: '',
+    presets: [
+      { label: '1,70 Rozet', val: 1.7 },
+      { label: '2,00 Elips', val: 2.0 },
+      { label: '2,40 Spiral', val: 2.4 },
+      { label: '3,00 Çöküş', val: 3.0 }
+    ],
+    goalText: 'α = 2,00 değerine getirip kararlı Kepler yörüngesini kur.',
+    quickLabel: 'Dairesel hızla fırlat',
+    simCode: 'FİZ.11.1.9',
   },
   {
     id: 'inv-gravity',
@@ -1549,7 +1971,16 @@ const BREAK_MODES = [
     step: 1,
     natural: 9.8,
     def: -8,
-    unit: ' m/s²'
+    unit: ' m/s²',
+    presets: [
+      { label: '−12 Ters', val: -12 },
+      { label: '0 Uzay', val: 0 },
+      { label: '+2 Ay', val: 2 },
+      { label: '+10 Dünya', val: 10 }
+    ],
+    goalText: 'g = 0 m/s² ayarlayıp ağırlıksız boşluğu gözlemle.',
+    quickLabel: 'Yerçekimini ters çevir (±g)',
+    simCode: 'FİZ.11.1.1-vakum',
   },
   {
     id: 'slow-light',
@@ -1562,7 +1993,16 @@ const BREAK_MODES = [
     step: 0.01,
     natural: 0.05,
     def: 0.72,
-    unit: ' c'
+    unit: ' c',
+    presets: [
+      { label: '0,10 c', val: 0.1 },
+      { label: '0,50 c', val: 0.5 },
+      { label: '0,87 c (γ≈2)', val: 0.87 },
+      { label: '0,94 c', val: 0.94 }
+    ],
+    goalText: 'Lorentz çarpanını γ ≥ 2,00× seviyesine çıkar (v ≥ 0,87 c).',
+    quickLabel: 'Saatleri eşitle (t = 0)',
+    simCode: 'FİZ.12.3.2',
   },
   {
     id: 'neg-friction',
@@ -1575,12 +2015,69 @@ const BREAK_MODES = [
     step: 0.05,
     natural: 0.2,
     def: -0.35,
-    unit: ''
+    unit: '',
+    presets: [
+      { label: '−0,50 Enerji', val: -0.5 },
+      { label: '0 Buz', val: 0 },
+      { label: '+0,20 Normal', val: 0.2 },
+      { label: '+0,55 Fren', val: 0.55 }
+    ],
+    goalText: 'μ = 0 seçerek sürtünmesiz buz hattını yakala.',
+    quickLabel: 'Diski yeniden it',
+    simCode: 'FİZ.10.2.4',
+  },
+  {
+    id: 'big-planck',
+    label: 'Dev Planck sabiti',
+    insight: 'Planck sabiti büyüdükçe makroskobik parçacıkların de Broglie dalga boyu uzar; tek yarıktan geçerken geniş kırınım deseni oluşur.',
+    hint: 'Sahneye tıklayarak fazladan kuantum parçacık demeti gönder.',
+    paramLabel: 'Planck ölçeği h / h₀',
+    min: 0.15,
+    max: 3.0,
+    step: 0.05,
+    natural: 0.15,
+    def: 1.45,
+    unit: '×',
+    presets: [
+      { label: '0,15× Klasik', val: 0.15 },
+      { label: '0,80× Dar', val: 0.8 },
+      { label: '1,60× Dalga', val: 1.6 },
+      { label: '2,80× Bulanık', val: 2.8 }
+    ],
+    goalText: 'h ≥ 2,40× değerinde en az 25 dedektör vuruşu topla.',
+    quickLabel: 'Histogramı temizle',
+    simCode: 'FİZ.12.3.4'
+  },
+  {
+    id: 'dense-air',
+    label: 'Yoğun atmosfer',
+    insight: 'Ortam özkütlesi arttıkça kaldırma kuvveti Fₖ = ρ·V_batan·g büyür; önce mantar, ardından buz ve daha yoğun cisimler havada asılı kalır.',
+    hint: 'Sahneye tıklayarak dört küreyi yeniden yüzeyden bırak.',
+    paramLabel: 'Ortam yoğunluğu ρ',
+    min: 0,
+    max: 1400,
+    step: 20,
+    natural: 0,
+    def: 420,
+    unit: ' kg/m³',
+    presets: [
+      { label: '0 Vakum', val: 0 },
+      { label: '260 Mantar', val: 260 },
+      { label: '1000 Su', val: 1000 },
+      { label: '1350 Tuzlu', val: 1350 }
+    ],
+    goalText: 'Hem mantarı hem buzu yüzdür (ρ ≥ 920 kg/m³).',
+    quickLabel: 'Küreleri yeniden bırak',
+    simCode: 'FİZ.9.3.5',
   }
 ];
 
-export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
+export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark, getSims, onOpenSimCode, onProgressChange }) {
   let p = getStudioPalette(initDark);
+  let showVectors = true;
+  let completedGoals = loadDiscoveryProgress().breakGoals;
+  const qState = { bins: new Array(28).fill(0), hits: 0, particles: [], spawnT: 0 };
+  const floaters = DENSE_MATERIALS.map(() => ({ y: 0.14, vy: 0, subFrac: 0.5 }));
   let mode = BREAK_MODES[0];
   let param = mode.def;
   let raf = 0;
@@ -1591,6 +2088,10 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
   let w = 900;
   let h = 600;
 
+  let paused = false;
+  let timeScale = 1;
+  let aimDrag = null;
+  let ghostOrbit = [];
   const orb = { x: 1.32, y: 0, vx: 0, vy: 0.84, trail: [], crashed: false, escaped: false, burst: 0 };
   const balls = [];
   const ripples = [];
@@ -1620,16 +2121,36 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
         </div>
         <input id="sdBreakRange" class="sd-range" type="range" />
       </div>
+      <div class="sd-chips" data-presets></div>
+      <div class="sd-seg-row" data-speed-row role="group" aria-label="Zaman hızı">
+        <button type="button" class="sd-seg" data-speed="0.25">0,25×</button>
+        <button type="button" class="sd-seg" data-speed="0.5">0,5×</button>
+        <button type="button" class="sd-seg active" data-speed="1">1×</button>
+        <button type="button" class="sd-seg" data-speed="2">2×</button>
+      </div>
       <div class="sd-actions">
-        <button type="button" class="sd-btn ghost" data-natural>Doğal değer</button>
+        <button type="button" class="sd-btn ghost" data-toggle-play>Duraklat</button>
+        <button type="button" class="sd-btn ghost" data-step>Adım</button>
+        <button type="button" class="sd-btn ghost" data-natural>Doğal</button>
         <button type="button" class="sd-btn ghost" data-reset>Sıfırla</button>
+      </div>
+      <div class="sd-actions">
+        <button type="button" class="sd-btn ghost is-full" data-quick></button>
+        <button type="button" class="sd-btn ghost active" data-toggle-vectors aria-pressed="true">Vektörler</button>
       </div>
     </div>
     <div class="sd-group">
       <dl class="sd-metrics" data-readouts></dl>
+      <div class="sd-mission-card" data-break-mission>
+        <span class="sd-mission-tag" data-break-mission-tag>Görev</span>
+        <span data-break-mission-text></span>
+      </div>
     </div>
     <div class="sd-group">
       <p class="sd-note" data-insight></p>
+      <div class="sd-link-stack">
+        <button type="button" class="sd-text-link" data-open-sim></button>
+      </div>
     </div>
     <p class="sd-hint" data-hint></p>
   `;
@@ -1638,8 +2159,18 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
   const labelEl = panelEl.querySelector('[data-param-label]');
   const valEl = panelEl.querySelector('[data-param-val]');
   const rangeEl = panelEl.querySelector('#sdBreakRange');
+  const presetsEl = panelEl.querySelector('[data-presets]');
+  const speedRowEl = panelEl.querySelector('[data-speed-row]');
+  const playBtn = panelEl.querySelector('[data-toggle-play]');
+  const stepBtn = panelEl.querySelector('[data-step]');
   const natBtn = panelEl.querySelector('[data-natural]');
   const resetBtn = panelEl.querySelector('[data-reset]');
+  const quickBtn = panelEl.querySelector('[data-quick]');
+  const vectorsBtn = panelEl.querySelector('[data-toggle-vectors]');
+  const missionCardEl = panelEl.querySelector('[data-break-mission]');
+  const missionTagEl = panelEl.querySelector('[data-break-mission-tag]');
+  const missionTextEl = panelEl.querySelector('[data-break-mission-text]');
+  const openSimBtn = panelEl.querySelector('[data-open-sim]');
   const readoutsEl = panelEl.querySelector('[data-readouts]');
   const insightEl = panelEl.querySelector('[data-insight]');
   const hintEl = panelEl.querySelector('[data-hint]');
@@ -1648,19 +2179,42 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
     (m) => `<button type="button" class="sd-choice" data-mode-id="${m.id}">${formatMathHTML(m.label)}</button>`
   ).join('');
 
-  function resetOrbit(nx = 1.32, ny = 0) {
-    const r = clamp(Math.hypot(nx, ny), 0.48, 2.05);
-    const ux = nx / (Math.hypot(nx, ny) || 1);
-    const uy = ny / (Math.hypot(nx, ny) || 1);
-    const vCirc = Math.sqrt(1 / Math.pow(r, 1.0)) * 0.96;
+  function computeCircularSpeed(r, alpha = param) {
+    return Math.sqrt(1 / Math.pow(Math.max(0.3, r), alpha - 1));
+  }
+
+  function buildKeplerGhost(x0, y0, vx0, vy0) {
+    const pts = [[x0, y0]];
+    let gx = x0, gy = y0, gvx = vx0, gvy = vy0;
+    const hdt = 0.018;
+    for (let i = 0; i < 380; i++) {
+      const r = Math.hypot(gx, gy);
+      if (r < 0.21 || r > 3.6) break;
+      const mag = 1 / (r * r);
+      gvx += (-mag * gx / r) * hdt;
+      gvy += (-mag * gy / r) * hdt;
+      gx += gvx * hdt;
+      gy += gvy * hdt;
+      if (i % 2 === 0) pts.push([gx, gy]);
+    }
+    ghostOrbit = pts;
+  }
+
+  function resetOrbit(nx = 1.32, ny = 0, customVx = null, customVy = null, exactCircular = false) {
+    const rawR = Math.hypot(nx, ny);
+    const r = clamp(rawR || 1.32, 0.48, 2.05);
+    const ux = rawR ? nx / rawR : 1;
+    const uy = rawR ? ny / rawR : 0;
+    const vCirc = computeCircularSpeed(r, param) * (exactCircular ? 1.0 : 0.95);
     orb.x = ux * r;
     orb.y = uy * r;
-    orb.vx = -uy * vCirc;
-    orb.vy = ux * vCirc;
+    orb.vx = customVx !== null ? customVx : -uy * vCirc;
+    orb.vy = customVy !== null ? customVy : ux * vCirc;
     orb.trail = [[orb.x, orb.y]];
     orb.crashed = false;
     orb.escaped = false;
     orb.burst = 0;
+    buildKeplerGhost(orb.x, orb.y, orb.vx, orb.vy);
   }
 
   function seedBalls() {
@@ -1688,19 +2242,91 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
     puck.rightHit = 0;
   }
 
+  function resetQuantum() {
+    qState.bins.fill(0);
+    qState.hits = 0;
+    qState.particles.length = 0;
+    qState.spawnT = 0;
+  }
+
+  function spawnQuantumParticle() {
+    if (qState.particles.length > 36) qState.particles.shift();
+    qState.particles.push({ u: 0, yNorm: (Math.random() - 0.5) * 0.04, vyNorm: 0, passed: false });
+  }
+
+  function sampleDiffractionY(hScale) {
+    const sigma = 0.04 + hScale * 0.095;
+    for (let tries = 0; tries < 24; tries++) {
+      const dy = (Math.random() * 2 - 1);
+      const arg = (dy / Math.max(0.05, sigma)) * Math.PI * 0.85;
+      const env = Math.abs(arg) < 0.001 ? 1 : Math.pow(Math.sin(arg) / arg, 2);
+      if (Math.random() <= env) return dy;
+    }
+    return (Math.random() - 0.5) * sigma;
+  }
+
+  function resetFloaters() {
+    for (const fl of floaters) {
+      fl.y = 0.08;
+      fl.vy = 0;
+      fl.subFrac = 0.5;
+    }
+  }
+
+  function syncMissionUI() {
+    const done = Boolean(completedGoals[mode.id]);
+    missionCardEl.classList.toggle('is-done', done);
+    missionTagEl.textContent = done ? 'Tamamlandı' : 'Görev';
+    missionTextEl.innerHTML = formatMathHTML(mode.goalText || '');
+    modeListEl.querySelectorAll('[data-mode-id]').forEach((b) => {
+      b.classList.toggle('is-done', Boolean(completedGoals[b.dataset.modeId]));
+    });
+  }
+
+  function checkBreakMission() {
+    if (completedGoals[mode.id]) return;
+    let met = false;
+    if (mode.id === 'gravity-exp') met = Math.abs(param - 2.0) < 0.02 && !orb.crashed && !orb.escaped;
+    else if (mode.id === 'inv-gravity') met = param === 0;
+    else if (mode.id === 'slow-light') {
+      const beta = clamp(param, 0.05, 0.94);
+      met = 1 / Math.sqrt(1 - beta * beta) >= 2.0;
+    } else if (mode.id === 'neg-friction') met = Math.abs(param) < 0.01;
+    else if (mode.id === 'big-planck') met = param >= 2.4 && qState.hits >= 25;
+    else if (mode.id === 'dense-air') met = param >= 920;
+    if (!met) return;
+    completedGoals = { ...completedGoals, [mode.id]: true };
+    saveDiscoveryProgress({ breakGoals: completedGoals });
+    syncMissionUI();
+    onProgressChange?.();
+  }
+
   function fmtParam() {
     const d = mode.step < 0.1 ? 2 : 0;
     return `${fmtTR(param, d)}${mode.unit}`;
   }
 
   function syncUI() {
-    modeListEl.querySelectorAll('[data-mode-id]').forEach((b) => b.classList.toggle('active', b.dataset.modeId === mode.id));
+    modeListEl.querySelectorAll('[data-mode-id]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.modeId === mode.id);
+      b.classList.toggle('is-done', Boolean(completedGoals[b.dataset.modeId]));
+    });
+    vectorsBtn.classList.toggle('active', showVectors);
+    vectorsBtn.setAttribute('aria-pressed', String(showVectors));
+    syncMissionUI();
     labelEl.innerHTML = formatMathHTML(mode.paramLabel);
     rangeEl.min = String(mode.min);
     rangeEl.max = String(mode.max);
     rangeEl.step = String(mode.step);
     rangeEl.value = String(clamp(param, mode.min, mode.max));
     valEl.innerHTML = formatMathHTML(fmtParam());
+    presetsEl.innerHTML = (mode.presets || [])
+      .map((pr) => `<button type="button" class="sd-chip${Math.abs(param - pr.val) < 0.015 ? ' active' : ''}" data-preset-val="${pr.val}">${escHtml(pr.label)}</button>`)
+      .join('');
+    speedRowEl.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', Number(b.dataset.speed) === timeScale));
+    playBtn.textContent = paused ? 'Sürdür' : 'Duraklat';
+    quickBtn.textContent = mode.quickLabel || 'Uygula';
+    openSimBtn.textContent = `${discoveryLinkTitle(getSims, mode.simCode)} →`;
     insightEl.textContent = mode.insight;
     hintEl.textContent = mode.hint;
   }
@@ -1851,6 +2477,42 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
         if (waves.length > 18) waves.shift();
       }
       for (const wv of waves) wv.r += cPx * dt;
+    } else if (mode.id === 'big-planck') {
+      qState.spawnT += dt;
+      while (qState.spawnT >= 0.085) {
+        qState.spawnT -= 0.085;
+        spawnQuantumParticle();
+      }
+      for (let i = qState.particles.length - 1; i >= 0; i--) {
+        const pt = qState.particles[i];
+        pt.u += dt * 0.72;
+        if (!pt.passed && pt.u >= 0.36) {
+          pt.passed = true;
+          const targetY = sampleDiffractionY(param);
+          pt.vyNorm = (targetY - pt.yNorm) / ((1 - 0.36) / 0.72);
+        }
+        pt.yNorm += pt.vyNorm * dt;
+        if (pt.u >= 1) {
+          const f = clamp((pt.yNorm + 1) * 0.5, 0, 0.999);
+          const idx = Math.floor(f * qState.bins.length);
+          qState.bins[idx] += 1;
+          qState.hits += 1;
+          qState.particles.splice(i, 1);
+          checkBreakMission();
+        }
+      }
+    } else if (mode.id === 'dense-air') {
+      const densNorm = clamp(param / 1400, 0, 1);
+      floaters.forEach((fl, idx) => {
+        const mat = DENSE_MATERIALS[idx];
+        fl.subFrac = clamp(fl.y * 5.2 + 0.45, 0, 1);
+        const acc = (1 - (param / mat.rho) * fl.subFrac) * 0.96;
+        const drag = (0.15 + densNorm * 3.9) * fl.vy;
+        fl.vy += (acc - drag) * dt;
+        fl.y += fl.vy * dt;
+        if (fl.y > 1) { fl.y = 1; fl.vy *= -0.22; }
+        if (fl.y < -0.04) { fl.y = -0.04; fl.vy *= -0.35; }
+      });
     } else {
       const trackL = 56;
       const trackR = w - 56;
@@ -1898,6 +2560,20 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
         { k: 'Görünen boy', v: `%${Math.round(100 / gamma)}`, c: p.cyan },
         { k: 'Gemi zamanı', v: `${fmtTR(shipClock, 1)} s`, c: p.emerald }
       ]);
+    } else if (mode.id === 'big-planck') {
+      const spreadPct = Math.round(clamp((0.04 + param * 0.095) * 180, 8, 99));
+      readoutsEl.innerHTML = renderMetricsHtml([
+        { k: 'Planck ölçeği', v: `${fmtTR(param, 2)}×`, c: p.violet },
+        { k: 'Saçılma genişliği', v: `%${spreadPct}`, c: p.amber },
+        { k: 'Dedektör vuruşu', v: String(qState.hits), c: p.cyan }
+      ]);
+    } else if (mode.id === 'dense-air') {
+      const floatCount = DENSE_MATERIALS.filter((m) => param >= m.rho).length;
+      readoutsEl.innerHTML = renderMetricsHtml([
+        { k: 'Ortam ρ', v: `${Math.round(param)} kg/m³`, c: p.cyan },
+        { k: 'Yüzen cisim', v: `${floatCount} / ${DENSE_MATERIALS.length}`, c: floatCount > 0 ? p.emerald : p.ink3 },
+        { k: 'Suya oranı', v: `${fmtTR(param / 1000, 2)}×`, c: p.amber }
+      ]);
     } else {
       readoutsEl.innerHTML = renderMetricsHtml([
         { k: 'Sürtünme μ', v: fmtTR(param, 2), c: param < 0 ? p.rose : param === 0 ? p.cyan : p.emerald },
@@ -1910,6 +2586,14 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
     if (!ctx) return;
     const broken = Math.abs(param - mode.natural) > mode.step * 0.7;
 
+    if (mode.id === 'big-planck') {
+      drawBigPlanckScene(ctx, w, h, p, { hScale: param, qState, showVectors, t }, EXTRA_GFX);
+      return;
+    }
+    if (mode.id === 'dense-air') {
+      drawDenseAirScene(ctx, w, h, p, { rhoFluid: param, floaters, showVectors, t }, EXTRA_GFX);
+      return;
+    }
     if (mode.id === 'gravity-exp') {
       const cx = w * 0.5;
       const cy = h * 0.5;
@@ -1944,6 +2628,24 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
       ctx.stroke();
       ctx.setLineDash([]);
 
+      // Dashed Kepler (alpha = 2) reference ghost trajectory from launch state
+      if (broken && ghostOrbit.length > 2) {
+        ctx.save();
+        ctx.strokeStyle = hexAlpha(p.emerald, p.isDark ? 0.28 : 0.34);
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([4, 5]);
+        ctx.beginPath();
+        ghostOrbit.forEach(([ox, oy], i) => {
+          const sx = cx + ox * sc;
+          const sy = cy + oy * sc;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
       // Luminous fading orbital ribbon
       if (orb.trail.length > 1) {
         const screenPts = orb.trail.map(([ox, oy]) => [cx + ox * sc, cy + oy * sc]);
@@ -1971,8 +2673,13 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
         const dx = cx - px;
         const dy = cy - py;
         const d = Math.hypot(dx, dy) || 1;
-        const fLen = clamp(42 / Math.pow(d / sc, param * 0.55), 14, 66);
-        drawArrow(ctx, px, py, px + (dx / d) * fLen, py + (dy / d) * fLen, hexAlpha(p.rose, 0.72), 1.4, 5);
+        if (showVectors) {
+          const fLen = clamp(42 / Math.pow(d / sc, param * 0.55), 14, 66);
+          drawArrow(ctx, px, py, px + (dx / d) * fLen, py + (dy / d) * fLen, hexAlpha(p.rose, 0.8), 1.7, 5.5);
+          const vMag = Math.hypot(orb.vx, orb.vy) || 1;
+          const vLen = clamp(vMag * 34, 16, 62);
+          drawArrow(ctx, px, py, px + (orb.vx / vMag) * vLen, py + (orb.vy / vMag) * vLen, hexAlpha(p.cyan, 0.85), 1.7, 5.5);
+        }
         // Star-oriented lit planet
         const lightAng = Math.atan2(cy - py, cx - px);
         drawSphere(ctx, px, py, 9.5, p.cyan, p.cyanLight, p.cyanDark, p, 0.72, lightAng);
@@ -1988,6 +2695,16 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
           : Math.abs(param - 2) < 0.02
             ? 'Kararlı Kepler yörüngesi (α = 2,00)'
             : `Açık rozet yörüngesi (α = ${fmtTR(param, 2)})`;
+      if (aimDrag) {
+        const ax = cx + aimDrag.nx * sc;
+        const ay = cy + aimDrag.ny * sc;
+        drawSphere(ctx, ax, ay, 8.5, p.cyan, '#FFFFFF', p.cyanDark, p, 0.85);
+        drawArrow(ctx, ax, ay, aimDrag.curX, aimDrag.curY, p.emerald, 2.2, 8);
+        const launchV = Math.hypot(aimDrag.vx, aimDrag.vy);
+        const vc = computeCircularSpeed(Math.hypot(aimDrag.nx, aimDrag.ny), param);
+        drawCanvasPill(ctx, clamp(aimDrag.curX + 12, 20, w - 160), clamp(aimDrag.curY - 16, 56, h - 40), `v = ${fmtTR(launchV / Math.max(0.01, vc), 2)} v_c`, p.emerald, p);
+      }
+
       drawCanvasPill(ctx, 26, 22, status, broken ? p.amber : p.emerald, p);
     } else if (mode.id === 'inv-gravity') {
       const pad = 34;
@@ -2025,6 +2742,17 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
         if (b.trail.length > 2) drawTaperedTrail(ctx, b.trail, p[b.key], b.r * 0.34, p);
         const cap = b.key[0].toUpperCase() + b.key.slice(1);
         drawSphere(ctx, b.x, b.y, b.r, p[b.key], p[`${b.key}Light`] || '#FFFFFF', p[`${b.key}Dark`] || p.bg, p, 0.42);
+        if (showVectors) {
+          const spd = Math.hypot(b.vx, b.vy);
+          if (spd > 14) {
+            const vl = clamp(spd * 0.13, 12, 40);
+            drawArrow(ctx, b.x, b.y, b.x + (b.vx / spd) * vl, b.y + (b.vy / spd) * vl, hexAlpha(p.ink, 0.65), 1.3, 4.5);
+          }
+          if (Math.abs(param) >= 1) {
+            const gl = clamp(Math.abs(param) * 1.9, 10, 32);
+            drawArrow(ctx, b.x, b.y, b.x, b.y + Math.sign(param) * gl, hexAlpha(gCol, 0.8), 1.5, 4.5);
+          }
+        }
         void cap;
       }
 
@@ -2158,9 +2886,13 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
 
       if (puck.trail.length > 2) drawTaperedTrail(ctx, puck.trail, col, 10, p);
       drawSphere(ctx, px, cy, 20, col, p.isDark ? '#FFFFFF' : p.metalLight, p.metalDark, p, 0.68);
-      if (Math.abs(puck.v) > 8) {
+      if (showVectors && Math.abs(puck.v) > 8) {
         const dir = puck.v >= 0 ? 1 : -1;
         drawArrow(ctx, px, cy, px + dir * clamp(Math.abs(puck.v) * 0.11, 26, 110), cy, p.ink, 1.8, 7);
+        if (Math.abs(param) > 0.01) {
+          const fDir = param > 0 ? -dir : dir;
+          drawArrow(ctx, px, cy + 28, px + fDir * clamp(Math.abs(param) * 95, 18, 66), cy + 28, param > 0 ? p.rose : p.emerald, 1.8, 6);
+        }
       }
 
       const scH = clamp(h * 0.24, 96, 138);
@@ -2194,8 +2926,11 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
     const y = e.clientY - rect.top;
     if (mode.id === 'gravity-exp') {
       const sc = Math.min(w, h) * 0.25;
-      resetOrbit((x - w * 0.5) / sc, (y - h * 0.5) / sc);
-      updateReadouts(true);
+      const nx = (x - w * 0.5) / sc;
+      const ny = (y - h * 0.5) / sc;
+      aimDrag = { startX: x, startY: y, curX: x, curY: y, nx, ny, vx: 0, vy: 0, dragged: false };
+      canvas.setPointerCapture?.(e.pointerId);
+      render();
     } else if (mode.id === 'inv-gravity') {
       const keys = ['cyan', 'amber', 'emerald', 'violet', 'rose'];
       balls.push({
@@ -2209,9 +2944,104 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
       });
       if (balls.length > 26) balls.shift();
       updateReadouts(true);
+    } else if (mode.id === 'big-planck') {
+      for (let i = 0; i < 6; i++) spawnQuantumParticle();
+      render();
+    } else if (mode.id === 'dense-air') {
+      resetFloaters();
+      render();
     } else if (mode.id === 'neg-friction') {
-      puck.v = (puck.v >= 0 ? 1 : -1) * 260;
+      const dir = x >= puck.x * w ? 1 : -1;
+      puck.v = dir * Math.max(260, Math.min(680, Math.abs(x - puck.x * w) * 1.4));
     }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!aimDrag || mode.id !== 'gravity-exp') return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const dx = x - aimDrag.startX;
+    const dy = y - aimDrag.startY;
+    aimDrag.curX = x;
+    aimDrag.curY = y;
+    aimDrag.dragged = Math.hypot(dx, dy) > 10;
+    const sc = Math.min(w, h) * 0.25;
+    aimDrag.vx = clamp((dx / sc) * 1.15, -2.4, 2.4);
+    aimDrag.vy = clamp((dy / sc) * 1.15, -2.4, 2.4);
+    render();
+  });
+  const finishAim = () => {
+    if (!aimDrag) return;
+    const d = aimDrag;
+    aimDrag = null;
+    if (d.dragged) resetOrbit(d.nx, d.ny, d.vx, d.vy, false);
+    else resetOrbit(d.nx, d.ny, null, null, false);
+    paused = false;
+    playBtn.textContent = 'Duraklat';
+    updateReadouts(true);
+    render();
+  };
+  canvas.addEventListener('pointerup', finishAim);
+  canvas.addEventListener('pointercancel', finishAim);
+
+  presetsEl.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-preset-val]');
+    if (!b) return;
+    param = Number(b.dataset.presetVal);
+    if (mode.id === 'gravity-exp') resetOrbit(1.32, 0, null, null, Math.abs(param - 2) < 0.02);
+    if (mode.id === 'big-planck') resetQuantum();
+    checkBreakMission();
+    syncUI();
+    updateReadouts(true);
+    render();
+  });
+  vectorsBtn.addEventListener('click', () => {
+    showVectors = !showVectors;
+    syncUI();
+    render();
+  });
+  speedRowEl.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-speed]');
+    if (!b) return;
+    timeScale = Number(b.dataset.speed) || 1;
+    speedRowEl.querySelectorAll('[data-speed]').forEach((x) => x.classList.toggle('active', x === b));
+  });
+  function togglePause() {
+    paused = !paused;
+    playBtn.textContent = paused ? 'Sürdür' : 'Duraklat';
+  }
+  playBtn.addEventListener('click', togglePause);
+  stepBtn.addEventListener('click', () => {
+    paused = true;
+    playBtn.textContent = 'Sürdür';
+    update(0.06 * timeScale);
+    updateReadouts(true);
+    render();
+  });
+  quickBtn.addEventListener('click', () => {
+    if (mode.id === 'gravity-exp') {
+      resetOrbit(orb.crashed || orb.escaped ? 1.32 : orb.x, orb.crashed || orb.escaped ? 0 : orb.y, null, null, true);
+    } else if (mode.id === 'inv-gravity') {
+      param = param === 0 ? -9.8 : -param;
+    } else if (mode.id === 'slow-light') {
+      worldClock = 0;
+      shipClock = 0;
+      waves.length = 0;
+    } else if (mode.id === 'big-planck') {
+      resetQuantum();
+    } else if (mode.id === 'dense-air') {
+      resetFloaters();
+    } else {
+      puck.v = (puck.v >= 0 ? -1 : 1) * 300;
+    }
+    paused = false;
+    checkBreakMission();
+    syncUI();
+    updateReadouts(true);
+    render();
+  });
+  openSimBtn.addEventListener('click', () => {
+    if (mode.simCode) onOpenSimCode?.(mode.simCode);
   });
 
   modeListEl.addEventListener('click', (e) => {
@@ -2221,6 +3051,8 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
     param = mode.def;
     if (mode.id === 'gravity-exp') resetOrbit();
     if (mode.id === 'inv-gravity' && !balls.length) seedBalls();
+    if (mode.id === 'big-planck') resetQuantum();
+    if (mode.id === 'dense-air') resetFloaters();
     if (mode.id === 'neg-friction') resetPuck();
     syncUI();
     updateReadouts(true);
@@ -2230,12 +3062,15 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
     param = Number(rangeEl.value);
     valEl.innerHTML = formatMathHTML(fmtParam());
     if (mode.id === 'gravity-exp' && (orb.crashed || orb.escaped)) resetOrbit();
+    checkBreakMission();
     updateReadouts(true);
     render();
   });
   natBtn.addEventListener('click', () => {
     param = clamp(mode.natural, mode.min, mode.max);
     if (mode.id === 'gravity-exp') resetOrbit();
+    if (mode.id === 'big-planck') resetQuantum();
+    checkBreakMission();
     syncUI();
     updateReadouts(true);
     render();
@@ -2247,6 +3082,8 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
     waves.length = 0;
     worldClock = 0;
     shipClock = 0;
+    resetQuantum();
+    resetFloaters();
     resetPuck();
     syncUI();
     updateReadouts(true);
@@ -2256,8 +3093,8 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
   function loop(ts) {
     const dt = lastTs ? clamp((ts - lastTs) / 1000, 0, 0.045) : 0.016;
     lastTs = ts;
-    if (!isReducedMotion()) {
-      update(dt);
+    if (!paused && !aimDrag) {
+      update(dt * timeScale);
       updateReadouts(false);
     }
     render();
@@ -2295,8 +3132,15 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
       }
     },
     resize,
+    togglePause,
     setTheme(nextDark) {
       p = getStudioPalette(nextDark);
+      updateReadouts(true);
+      render();
+    },
+    refresh() {
+      completedGoals = loadDiscoveryProgress().breakGoals;
+      syncUI();
       updateReadouts(true);
       render();
     },
@@ -2311,7 +3155,7 @@ export function createLawBreakerMod({ stageEl, panelEl, isDark: initDark }) {
 // 3. DÜELLO — Tarihsel rakip teorileri canlı test et
 // ============================================================================
 
-const DUELS = [
+export const DUELS = [
   {
     id: 'fall',
     label: 'Galileo vs. Aristoteles',
@@ -2324,8 +3168,7 @@ const DUELS = [
     def: 6,
     unit: '×',
     verdict: 'Hava direnci kaldırıldığında ağır küre ile hafif bilye aynı anda tabana iner.',
-    simCode: 'FİZ.11.1.3',
-    simLabel: 'Serbest düşme ve atış'
+    simCode: 'FİZ.11.1.1-vakum',
   },
   {
     id: 'vision',
@@ -2340,7 +3183,6 @@ const DUELS = [
     unit: '%',
     verdict: 'Mumu %0’a indirdiğinde görüntü silinir; göz kendi ışığını üretmez, gelen ışığı odaklar.',
     simCode: 'FİZ.11.3.5',
-    simLabel: 'Işık ve kırılma'
   },
   {
     id: 'light-nature',
@@ -2355,7 +3197,6 @@ const DUELS = [
     unit: ' μm',
     verdict: 'Çift yarık perdesinde iki şerit değil çoklu aydınlık-karanlık girişim saçakları oluşur.',
     simCode: 'FİZ.12.3.2',
-    simLabel: 'Dalga girişimi'
   },
   {
     id: 'current',
@@ -2369,17 +3210,63 @@ const DUELS = [
     def: 60,
     unit: ' km',
     verdict: 'Uzun hatta transformatörsüz düşük gerilim yüksek I²R ısı kaybına yol açar; şehir kararır.',
-    simCode: 'FİZ.11.2.11',
-    simLabel: 'Alternatif akım ve indüksiyon'
+    simCode: 'FİZ.11.2.13-iletim',
+  },
+  {
+    id: 'atom',
+    label: 'Bohr vs. Rutherford',
+    a: { name: 'Niels Bohr', years: '1885–1962', portrait: 'assets/scientists/portraits/niels-bohr.jpg', tag: 'Kuantumlu kararlı yörünge' },
+    b: { name: 'Ernest Rutherford', years: '1871–1937', portrait: 'assets/scientists/portraits/rutherford.jpg', tag: 'Klasik ivmeli ışıma' },
+    paramLabel: 'Enerji düzeyi n',
+    min: 1,
+    max: 4,
+    step: 1,
+    def: 2,
+    unit: '',
+    verdict: 'Klasik elektrodinamiğe göre ivmeli elektron çekirdeğe çökerdi; Bohr’un kesikli düzeyleri kararlı atomu ve çizgi spektrumlarını açıkladı.',
+    simCode: 'FİZ.12.4.7'
+  },
+  {
+    id: 'orbits',
+    label: 'Kepler vs. Batlamyus',
+    a: { name: 'Johannes Kepler', years: '1571–1630', portrait: 'assets/scientists/portraits/kepler.jpg', tag: 'Odakta Güneş, eliptik yörünge' },
+    b: { name: 'Batlamyus', years: 'MS 100–170', initials: 'BA', tag: 'Yer merkezli ilmek (episikl)' },
+    paramLabel: 'Dışmerkezlik e',
+    min: 0,
+    max: 0.65,
+    step: 0.05,
+    def: 0.4,
+    unit: '',
+    verdict: 'Tek bir elips ve eşit zamanda eşit alan yasası, gezegenlerin hız değişimini onlarca episikl eklemeden hassas biçimde öngörür.',
+    simCode: 'FİZ.12.1.6'
+  },
+  {
+    id: 'buoyancy',
+    label: 'Arşimet vs. Kütle yanılgısı',
+    a: { name: 'Arşimet', years: 'MÖ 287–212', portrait: 'assets/scientists/portraits/arsimet.jpg', tag: 'Yüzme özkütleye bağlıdır' },
+    b: { name: 'Kütle yanılgısı', years: 'Yaygın sezgi', initials: 'KY', tag: 'Ağır cisim daima batar' },
+    paramLabel: 'Sıvı yoğunluğu ρ',
+    min: 400,
+    max: 1600,
+    step: 50,
+    def: 1000,
+    unit: ' kg/m³',
+    verdict: 'Yüzme veya batmayı toplam kütle değil, cismin ortalama özkütlesi ile sıvının özkütlesinin oranı belirler.',
+    simCode: 'FİZ.9.3.5',
   }
 ];
 
-export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, onOpenSimCode }) {
+export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, getSims, onOpenSimCode, onProgressChange }) {
   let p = getStudioPalette(initDark);
   let duel = DUELS[0];
   let param = duel.def;
+  let paused = false;
+  let airDragOn = false;
+  let votes = loadDiscoveryProgress().duelVotes;
   let t = 0;
   let fallT = 0;
+  let photonFlash = 0;
+  let collapseT = 0;
   let raf = 0;
   let lastTs = 0;
   let ctx = null;
@@ -2405,11 +3292,16 @@ export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, o
 
   panelEl.innerHTML = `
     <div class="sd-group">
-      <div class="sd-label">Karşılaşma</div>
+      <div class="sd-label-row">
+        <span class="sd-label">Karşılaşma</span>
+        <span class="sd-mono" data-duel-score>0 / ${DUELS.length}</span>
+      </div>
       <div class="sd-choices" data-duel-list></div>
     </div>
     <div class="sd-group">
+      <div class="sd-label" data-vote-label>Tahminini seç</div>
       <div class="sd-duel-pair" data-rivals></div>
+      <p class="sd-feedback" data-vote-feedback></p>
     </div>
     <div class="sd-group">
       <div class="sd-slider-row">
@@ -2419,9 +3311,21 @@ export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, o
         </div>
         <input id="sdDuelRange" class="sd-range" type="range" />
       </div>
+      <div class="sd-actions">
+        <button type="button" class="sd-btn ghost" data-toggle-play>Duraklat</button>
+        <button type="button" class="sd-btn ghost" data-replay hidden>Tekrar bırak</button>
+        <button type="button" class="sd-btn ghost" data-air-drag aria-pressed="false" hidden>Hava: Vakum</button>
+        <button type="button" class="sd-btn ghost" data-photon-btn hidden>Foton gönder</button>
+      </div>
+    </div>
+    <div class="sd-group">
+      <dl class="sd-metrics" data-metrics></dl>
     </div>
     <div class="sd-group">
       <p class="sd-note" data-verdict></p>
+      <div class="sd-actions">
+        <button type="button" class="sd-btn ghost" data-reveal-verdict>Sonucu aç</button>
+      </div>
       <div class="sd-link-stack">
         <button type="button" class="sd-text-link" data-open-sim></button>
       </div>
@@ -2429,11 +3333,24 @@ export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, o
   `;
 
   const listEl = panelEl.querySelector('[data-duel-list]');
+  const scoreEl = panelEl.querySelector('[data-duel-score]');
+  const voteLabelEl = panelEl.querySelector('[data-vote-label]');
+  const voteFeedbackEl = panelEl.querySelector('[data-vote-feedback]');
   const rivalsEl = panelEl.querySelector('[data-rivals]');
   const labelEl = panelEl.querySelector('[data-param-label]');
   const valEl = panelEl.querySelector('[data-param-val]');
   const rangeEl = panelEl.querySelector('#sdDuelRange');
+  const playBtn = panelEl.querySelector('[data-toggle-play]');
+  const replayBtn = panelEl.querySelector('[data-replay]');
+  const airDragBtn = panelEl.querySelector('[data-air-drag]');
+  const photonBtn = panelEl.querySelector('[data-photon-btn]');
+  function fmtDuelParam() {
+    const d = duel.step < 0.1 ? 2 : duel.step < 1 ? 1 : 0;
+    return `${fmtTR(param, d)}${duel.unit}`;
+  }
+  const metricsEl = panelEl.querySelector('[data-metrics]');
   const verdictEl = panelEl.querySelector('[data-verdict]');
+  const revealBtn = panelEl.querySelector('[data-reveal-verdict]');
   const openBtn = panelEl.querySelector('[data-open-sim]');
 
   listEl.innerHTML = DUELS.map(
@@ -2447,32 +3364,131 @@ export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, o
     return `<span class="sd-duel-monogram" aria-hidden="true">${escHtml(person.initials || '?')}</span>`;
   }
 
+  function updateDuelMetrics() {
+    if (duel.id === 'fall') {
+      const durH = 1.5;
+      const durGal = airDragOn ? 1.5 * (1 + Math.min(0.45, (param - 1) * 0.04)) : 1.5;
+      const durAri = 1.5 * Math.sqrt(param * 0.65);
+      metricsEl.innerHTML = renderMetricsHtml([
+        { k: 'Ortam', v: airDragOn ? 'Hava direnci' : 'Vakum', c: airDragOn ? p.amber : p.cyan },
+        { k: 'Ağır cisim t', v: `${fmtTR(durH, 2)} s`, c: p.ink },
+        { k: 'Sol fark Δt', v: `+${fmtTR(durGal - durH, 2)} s`, c: p.emerald },
+        { k: 'Sağ fark Δt', v: `+${fmtTR(durAri - durH, 2)} s`, c: p.rose }
+      ]);
+    } else if (duel.id === 'vision') {
+      metricsEl.innerHTML = renderMetricsHtml([
+        { k: 'Kaynak ışığı', v: `%${Math.round(param)}`, c: p.amber },
+        { k: 'Yansıyan sinyal', v: `%${Math.round(param)}`, c: p.emerald },
+        { k: 'Karanlıkta görüş', v: param === 0 ? 'Yok' : 'Var', c: p.cyan }
+      ]);
+    } else if (duel.id === 'light-nature') {
+      const fringeMm = ((550e-9 * 1.5) / (param * 1e-6)) * 1000;
+      const bands = Math.max(3, Math.round(11 - param * 0.1));
+      metricsEl.innerHTML = renderMetricsHtml([
+        { k: 'Yarık aralığı d', v: `${Math.round(param)} μm`, c: p.cyan },
+        { k: 'Saçak Δx', v: `${fmtTR(fringeMm, 1)} mm`, c: p.emerald },
+        { k: 'Aydınlık saçak', v: `~${bands} şerit`, c: p.amber },
+        { k: 'Tanecik tahmini', v: '2 şerit', c: p.rose }
+      ]);
+    } else if (duel.id === 'atom') {
+      const n = Math.round(param);
+      const energy = -13.6 / (n * n);
+      const rAng = 0.529 * n * n;
+      metricsEl.innerHTML = renderMetricsHtml([
+        { k: 'Yörünge n', v: String(n), c: p.cyan },
+        { k: 'Enerji Eₙ', v: `${fmtTR(energy, 2)} eV`, c: p.emerald },
+        { k: 'Yarıçap rₙ', v: `${fmtTR(rAng, 2)} Å`, c: p.amber },
+        { k: 'Klasik ömür', v: '~10⁻¹¹ s', c: p.rose }
+      ]);
+    } else if (duel.id === 'orbits') {
+      const vRatio = (1 + param) / Math.max(0.2, 1 - param);
+      metricsEl.innerHTML = renderMetricsHtml([
+        { k: 'Dışmerkezlik e', v: fmtTR(param, 2), c: p.cyan },
+        { k: 'v_enberi / v_enöte', v: `${fmtTR(vRatio, 2)}×`, c: p.emerald },
+        { k: 'Kepler modeli', v: '1 elips', c: p.amber },
+        { k: 'Batlamyus', v: 'Çoklu ilmek', c: p.rose }
+      ]);
+    } else if (duel.id === 'buoyancy') {
+      const hullFloats = param >= 750;
+      const woodFloats = param >= 600;
+      metricsEl.innerHTML = renderMetricsHtml([
+        { k: 'Sıvı ρ', v: `${Math.round(param)} kg/m³`, c: p.cyan },
+        { k: 'Boş çelik tekne', v: hullFloats ? 'Yüzer' : 'Batar', c: hullFloats ? p.emerald : p.rose },
+        { k: 'Ahşap blok', v: woodFloats ? 'Yüzer' : 'Batar', c: woodFloats ? p.emerald : p.rose },
+        { k: 'Belirleyici', v: 'Ortalama ρ', c: p.amber }
+      ]);
+    } else {
+      const dcLoss = clamp(Math.round((param / 100) * 86), 8, 92);
+      const acLoss = clamp((param / 100) * 3.8, 0.2, 4.5);
+      metricsEl.innerHTML = renderMetricsHtml([
+        { k: 'Hat uzunluğu', v: `${Math.round(param)} km`, c: p.ink },
+        { k: 'AC ısı kaybı', v: `%${fmtTR(acLoss, 1)}`, c: p.emerald },
+        { k: 'DC ısı kaybı', v: `%${dcLoss}`, c: p.rose },
+        { k: 'Ulaşan güç (AC)', v: `%${fmtTR(100 - acLoss, 1)}`, c: p.cyan }
+      ]);
+    }
+  }
+
   function syncUI() {
-    listEl.querySelectorAll('[data-duel-id]').forEach((b) => b.classList.toggle('active', b.dataset.duelId === duel.id));
-    rivalsEl.innerHTML = [
-      { person: duel.a, col: p.emerald, role: 'Doğrulanan' },
-      { person: duel.b, col: p.rose, role: 'Karşı sav' }
-    ]
-      .map(
-        ({ person, col, role }) => `
-        <div class="sd-duel-row">
+    const vote = votes[duel.id] || null;
+    const revealed = Boolean(vote);
+    const doneCount = DUELS.filter((d) => Boolean(votes[d.id])).length;
+    const correctCount = DUELS.filter((d) => votes[d.id] === 'a').length;
+    scoreEl.textContent = `${doneCount} / ${DUELS.length} (${correctCount} doğru)`;
+    listEl.querySelectorAll('[data-duel-id]').forEach((b) => {
+      const id = b.dataset.duelId;
+      b.classList.toggle('active', id === duel.id);
+      b.classList.toggle('is-done', Boolean(votes[id]));
+    });
+    voteLabelEl.textContent = revealed ? 'Deney sonucu' : 'Hangi sav deneyle doğrulanır?';
+    const sides = [
+      { key: 'a', person: duel.a, col: revealed ? p.emerald : p.cyan, role: revealed ? 'Doğrulanan' : 'Sol sav' },
+      { key: 'b', person: duel.b, col: revealed ? p.rose : p.amber, role: revealed ? 'Karşı sav' : 'Sağ sav' }
+    ];
+    rivalsEl.innerHTML = sides
+      .map(({ key, person, col, role }) => {
+        let cls = 'sd-duel-row is-pickable';
+        if (revealed) {
+          if (key === 'a') cls += ' is-correct';
+          else if (vote === 'b') cls += ' is-wrong';
+        }
+        return `
+        <button type="button" class="${cls}" data-vote="${key}"${revealed ? ' disabled' : ''}>
           ${avatarHtml(person)}
-          <div class="sd-duel-meta">
-            <div class="sd-duel-name">${escHtml(person.name)}</div>
-            <div class="sd-duel-tag" style="color:${col}">${escHtml(person.tag)}</div>
-          </div>
+          <span class="sd-duel-meta">
+            <span class="sd-duel-name">${escHtml(person.name)}</span>
+            <span class="sd-duel-tag" style="color:${col}">${escHtml(person.tag)}</span>
+          </span>
           <span class="sd-duel-year">${escHtml(role)}</span>
-        </div>`
-      )
+        </button>`;
+      })
       .join('');
+    voteFeedbackEl.classList.toggle('is-ok', vote === 'a');
+    voteFeedbackEl.classList.toggle('is-err', vote === 'b');
+    voteFeedbackEl.textContent = vote === 'a'
+      ? `Doğru tahmin! ${duel.a.name} deneyle örtüştü.`
+      : vote === 'b'
+        ? `Deney farklı söylüyor: ${duel.a.name} modeli gözlemle uyuştu.`
+        : '';
     labelEl.innerHTML = formatMathHTML(duel.paramLabel);
     rangeEl.min = String(duel.min);
     rangeEl.max = String(duel.max);
     rangeEl.step = String(duel.step);
     rangeEl.value = String(param);
-    valEl.innerHTML = formatMathHTML(`${fmtTR(param, 0)}${duel.unit}`);
-    verdictEl.innerHTML = formatMathHTML(duel.verdict);
-    openBtn.textContent = `${duel.simLabel} →`;
+    valEl.innerHTML = formatMathHTML(fmtDuelParam());
+    playBtn.textContent = paused ? 'Sürdür' : 'Duraklat';
+    replayBtn.hidden = duel.id !== 'fall';
+    airDragBtn.hidden = duel.id !== 'fall';
+    photonBtn.hidden = duel.id !== 'atom';
+    airDragBtn.classList.toggle('active', airDragOn);
+    airDragBtn.setAttribute('aria-pressed', String(airDragOn));
+    airDragBtn.textContent = airDragOn ? 'Hava: Açık' : 'Hava: Vakum';
+    verdictEl.innerHTML = revealed
+      ? formatMathHTML(duel.id === 'fall' && airDragOn ? 'Hava ortamında hafif cisim dirençten daha çok etkilenir; vakuma dönünce iki küre aynı anda düşer.' : duel.verdict)
+      : 'Yukarıdaki iki bilim insanından birini seçerek tahminini kilitle veya sahnedeki sürgüyle deneyi gözlemle.';
+    revealBtn.textContent = revealed ? 'Tahmini sıfırla' : 'Sonucu aç';
+    openBtn.textContent = `${discoveryLinkTitle(getSims, duel.simCode)} →`;
+    updateDuelMetrics();
   }
 
   function drawMedallion(x, y, person, color) {
@@ -2552,7 +3568,9 @@ export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, o
     const heavyR = clamp(12 + param * 0.9, 13, 21);
     const lightR = 8;
     const durHeavy = 1.5;
-    const durLight = isGalileo ? 1.5 : 1.5 * Math.sqrt(param * 0.65);
+    const durLight = isGalileo
+      ? (airDragOn ? 1.5 * (1 + Math.min(0.45, (param - 1) * 0.04)) : 1.5)
+      : 1.5 * Math.sqrt(param * 0.65);
     const fH = clamp(fallT / durHeavy, 0, 1);
     const fL = clamp(fallT / durLight, 0, 1);
     const y0 = jarTop + 34;
@@ -2592,7 +3610,13 @@ export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, o
     ctx.font = '400 11px "JetBrains Mono", monospace';
     ctx.fillStyle = col;
     ctx.textAlign = 'center';
-    ctx.fillText(isGalileo ? 'Δt = 0,00 s · Eşzamanlı' : `Gecikme: +${fmtTR(durLight - durHeavy, 2)} s`, x0 + sw * 0.5, jarBot + 32);
+    ctx.fillText(
+      isGalileo
+        ? (airDragOn ? `Hava gecikmesi: +${fmtTR(durLight - durHeavy, 2)} s` : 'Δt = 0,00 s · Eşzamanlı')
+        : `Gecikme: +${fmtTR(durLight - durHeavy, 2)} s`,
+      x0 + sw * 0.5,
+      jarBot + 32
+    );
   }
 
   function drawVisionHalf(x0, sw, isHaytham) {
@@ -2940,6 +3964,16 @@ export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, o
     } else if (duel.id === 'light-nature') {
       drawLightHalf(0, midX, true);
       drawLightHalf(midX, w - midX, false);
+    } else if (duel.id === 'atom') {
+      const n = Math.round(param);
+      drawAtomDuelHalf(ctx, w, h, 0, midX, p, true, { targetN: n, t, photonFlash, collapseT }, EXTRA_GFX);
+      drawAtomDuelHalf(ctx, w, h, midX, w - midX, p, false, { targetN: n, t, photonFlash, collapseT }, EXTRA_GFX);
+    } else if (duel.id === 'orbits') {
+      drawOrbitsDuelHalf(ctx, w, h, 0, midX, p, true, { ecc: param, t }, EXTRA_GFX);
+      drawOrbitsDuelHalf(ctx, w, h, midX, w - midX, p, false, { ecc: param, t }, EXTRA_GFX);
+    } else if (duel.id === 'buoyancy') {
+      drawBuoyancyDuelHalf(ctx, w, h, 0, midX, p, true, { rhoLiquid: param, t }, EXTRA_GFX);
+      drawBuoyancyDuelHalf(ctx, w, h, midX, w - midX, p, false, { rhoLiquid: param, t }, EXTRA_GFX);
     } else {
       drawCurrentHalf(0, midX, true);
       drawCurrentHalf(midX, w - midX, false);
@@ -2950,29 +3984,94 @@ export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, o
     drawMedallion(midX + 38, 42, duel.b, p.rose);
   }
 
+  function togglePause() {
+    paused = !paused;
+    playBtn.textContent = paused ? 'Sürdür' : 'Duraklat';
+  }
+  rivalsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('[data-vote]');
+    if (!btn || votes[duel.id]) return;
+    votes = { ...votes, [duel.id]: btn.dataset.vote };
+    saveDiscoveryProgress({ duelVotes: votes });
+    if (duel.id === 'fall') fallT = 0;
+    syncUI();
+    onProgressChange?.();
+    render();
+  });
+  revealBtn.addEventListener('click', () => {
+    const next = { ...votes };
+    if (next[duel.id]) delete next[duel.id];
+    else next[duel.id] = 'revealed';
+    votes = next;
+    saveDiscoveryProgress({ duelVotes: votes });
+    syncUI();
+    onProgressChange?.();
+    render();
+  });
+  playBtn.addEventListener('click', togglePause);
+  replayBtn.addEventListener('click', () => {
+    fallT = 0;
+    paused = false;
+    playBtn.textContent = 'Duraklat';
+    render();
+  });
+  airDragBtn.addEventListener('click', () => {
+    airDragOn = !airDragOn;
+    fallT = 0;
+    syncUI();
+    render();
+  });
+  photonBtn.addEventListener('click', () => {
+    if (duel.id !== 'atom') return;
+    param = param < 4 ? Math.round(param) + 1 : 1;
+    photonFlash = 1;
+    collapseT = 0;
+    paused = false;
+    syncUI();
+    render();
+  });
   listEl.addEventListener('click', (e) => {
     const btn = e.target.closest?.('[data-duel-id]');
     if (!btn) return;
     duel = DUELS.find((d) => d.id === btn.dataset.duelId) || DUELS[0];
     param = duel.def;
     fallT = 0;
+    photonFlash = 0;
+    collapseT = 0;
     syncUI();
     render();
   });
   rangeEl.addEventListener('input', () => {
+    const prev = param;
     param = Number(rangeEl.value);
-    valEl.innerHTML = formatMathHTML(`${fmtTR(param, 0)}${duel.unit}`);
+    valEl.innerHTML = formatMathHTML(fmtDuelParam());
     if (duel.id === 'fall') fallT = 0;
+    if (duel.id === 'atom' && prev !== param) photonFlash = 1;
+    updateDuelMetrics();
     render();
   });
   openBtn.addEventListener('click', () => onOpenSimCode?.(duel.simCode));
-  canvas.addEventListener('pointerdown', () => { if (duel.id === 'fall') fallT = 0; });
+  canvas.addEventListener('pointerdown', () => {
+    if (duel.id === 'fall') {
+      fallT = 0;
+      paused = false;
+      playBtn.textContent = 'Duraklat';
+    } else if (duel.id === 'atom') {
+      photonFlash = 1;
+      collapseT = 0;
+      paused = false;
+      playBtn.textContent = 'Duraklat';
+      render();
+    }
+  });
 
   function loop(ts) {
     const dt = lastTs ? clamp((ts - lastTs) / 1000, 0, 0.05) : 0.016;
     lastTs = ts;
-    if (!isReducedMotion()) {
+    if (!paused) {
       t += dt;
+      if (photonFlash > 0) photonFlash = Math.max(0, photonFlash - dt * 1.45);
+      if (duel.id === 'atom') collapseT += dt;
       if (duel.id === 'fall') {
         fallT += dt;
         const maxDur = 1.5 * Math.sqrt(param * 0.65) + 0.9;
@@ -3009,8 +4108,14 @@ export function createHistoricalDuelsMod({ stageEl, panelEl, isDark: initDark, o
       }
     },
     resize,
+    togglePause,
     setTheme(nextDark) {
       p = getStudioPalette(nextDark);
+      syncUI();
+      render();
+    },
+    refresh() {
+      votes = loadDiscoveryProgress().duelVotes;
       syncUI();
       render();
     },
@@ -3029,7 +4134,10 @@ const CASE_TYPES = [
   { id: 'brake', label: 'Fren izi · μ' },
   { id: 'planet', label: 'Gizli gezegen · g' },
   { id: 'circuit', label: 'Kara kutu devre' },
-  { id: 'optics', label: 'Perdeli optik oda' }
+  { id: 'optics', label: 'Perdeli optik oda' },
+  { id: 'density', label: 'Taşırma · özkütle' },
+  { id: 'halflife', label: 'Yarı ömür · t₁/₂' },
+  { id: 'spring', label: 'Gizli yay · k' }
 ];
 
 const CIRCUIT_OPTS = [
@@ -3054,13 +4162,33 @@ const PLANETS = [
   { name: 'Jüpiter', g: 24.8, tint: '#F59E0B' }
 ];
 
-export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
+export function createForensicsMod({ stageEl, panelEl, isDark: initDark, getSims, onOpenSimCode, onProgressChange }) {
   let p = getStudioPalette(initDark);
+  const savedProg = loadDiscoveryProgress();
   let kind = 'optics';
   let state = null;
-  let score = 0;
+  let score = savedProg.forensicsSolved;
+  let attempts = savedProg.forensicsAttempts;
+  let streak = savedProg.forensicsStreak;
+  let bestStreak = savedProg.forensicsBestStreak;
+  let timedBest = savedProg.forensicsTimedBest || 0;
+  let timedActive = false;
+  let timedLeft = 90;
+  let timedScore = 0;
+  let timedAttempts = 0;
   let voltage = 6.5;
   let beamShift = 0;
+  let planetProbeT = 1.6;
+  let immerseFrac = 0;
+  let probeTime = 0;
+  let probeMass = 1.0;
+  let springPhase = 4;
+  let caseAnim = 1;
+  let hintOpen = false;
+  let circuitSamples = [];
+  let halfLifeSamples = [];
+  let springSamples = [];
+  let opticsDrag = false;
   let reveal = 0;
   let t = 0;
   let raf = 0;
@@ -3082,6 +4210,7 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
         <span class="sd-mono" data-score>0 çözüldü</span>
       </div>
       <div class="sd-choices" data-case-list></div>
+      <div class="sd-timer-pill" data-timer-pill hidden></div>
     </div>
     <div class="sd-group" data-probe-wrap hidden>
       <div class="sd-slider-row">
@@ -3091,14 +4220,31 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
         </div>
         <input id="sdProbeRange" class="sd-range" type="range" />
       </div>
+      <div class="sd-actions" data-circuit-actions hidden>
+        <button type="button" class="sd-btn ghost" data-log-vi>+ (V, I) ölçümü al</button>
+        <button type="button" class="sd-btn ghost" data-clear-vi>Temizle</button>
+      </div>
+      <div class="sd-log-table" data-vi-table hidden></div>
+    </div>
+    <div class="sd-group" data-replay-wrap hidden>
+      <button type="button" class="sd-btn ghost is-full" data-replay-case>Olayı tekrar canlandır</button>
     </div>
     <div class="sd-group">
       <p class="sd-note" data-prompt></p>
+      <div class="sd-hint-box" data-clue-box hidden></div>
       <div class="sd-quiz" data-options></div>
       <p class="sd-feedback" data-feedback></p>
     </div>
     <div class="sd-group">
-      <button type="button" class="sd-btn ghost is-full" data-new-case>Yeni rastgele vaka</button>
+      <div class="sd-actions">
+        <button type="button" class="sd-btn ghost" data-toggle-clue>İpucu</button>
+        <button type="button" class="sd-btn ghost" data-random-case>Karışık vaka</button>
+        <button type="button" class="sd-btn primary" data-new-case>Yeni vaka</button>
+      </div>
+      <button type="button" class="sd-btn ghost is-full" data-timed-btn>90 sn Sınama başlat</button>
+      <div class="sd-link-stack" data-sim-wrap hidden>
+        <button type="button" class="sd-text-link" data-open-sim></button>
+      </div>
     </div>
   `;
 
@@ -3110,8 +4256,40 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
   const probeRange = panelEl.querySelector('#sdProbeRange');
   const promptEl = panelEl.querySelector('[data-prompt]');
   const optionsEl = panelEl.querySelector('[data-options]');
+  const circuitActionsEl = panelEl.querySelector('[data-circuit-actions]');
+  const logViBtn = panelEl.querySelector('[data-log-vi]');
+  const clearViBtn = panelEl.querySelector('[data-clear-vi]');
+  const viTableEl = panelEl.querySelector('[data-vi-table]');
+  const replayWrap = panelEl.querySelector('[data-replay-wrap]');
+  const replayCaseBtn = panelEl.querySelector('[data-replay-case]');
+  const clueBoxEl = panelEl.querySelector('[data-clue-box]');
+  const clueBtn = panelEl.querySelector('[data-toggle-clue]');
+  const simWrapEl = panelEl.querySelector('[data-sim-wrap]');
+  const openSimBtn = panelEl.querySelector('[data-open-sim]');
   const feedbackEl = panelEl.querySelector('[data-feedback]');
   const newBtn = panelEl.querySelector('[data-new-case]');
+  const randomBtn = panelEl.querySelector('[data-random-case]');
+  const timedBtn = panelEl.querySelector('[data-timed-btn]');
+  const timerPillEl = panelEl.querySelector('[data-timer-pill]');
+
+  function syncTimerUI() {
+    if (timedActive) {
+      const secs = Math.max(0, Math.ceil(timedLeft));
+      const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      timerPillEl.hidden = false;
+      timerPillEl.textContent = `⏱ ${mm}:${ss} · Tur: ${timedScore}/${timedAttempts} · Rekor: ${timedBest}`;
+      timedBtn.textContent = '90 sn Sınamayı durdur';
+      timedBtn.classList.add('active');
+    } else {
+      timerPillEl.hidden = timedBest <= 0 && timedAttempts === 0;
+      timerPillEl.textContent = timedAttempts > 0
+        ? `Tur bitti: ${timedScore}/${timedAttempts} doğru · Rekor: ${timedBest}`
+        : `90 sn rekoru: ${timedBest} doğru`;
+      timedBtn.textContent = '90 sn Sınama başlat';
+      timedBtn.classList.remove('active');
+    }
+  }
 
   listEl.innerHTML = CASE_TYPES.map(
     (c) => `<button type="button" class="sd-choice" data-case-id="${c.id}">${formatMathHTML(c.label)}</button>`
@@ -3130,6 +4308,11 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
   function buildCase(nextKind) {
     kind = nextKind;
     reveal = 0;
+    hintOpen = false;
+    circuitSamples = [];
+    halfLifeSamples = [];
+    springSamples = [];
+    caseAnim = 0;
     if (kind === 'brake') {
       const mus = [0.25, 0.4, 0.6, 0.8];
       const mu = pick(mus);
@@ -3143,10 +4326,14 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
         solved: false,
         chosen: null,
         prompt: `Başlangıç hızı ${v0} m/s olan araç ${fmtTR(d, 1)} m kayarak durdu. Sürtünme katsayısı μ kaçtır?`,
+        clue: `İş–enerji teoremi: ½ m v₀² = μ m g d → μ = v₀² / (2 g d). Burada v₀² = ${v0 * v0}, 2gd ≈ ${fmtTR(2 * 9.81 * d, 0)}.`,
         explain: `μ = v₀² / (2 g d) = ${fmtTR(mu, 2)}`,
+        simCode: 'FİZ.10.2.4',
         options: mus.map((m) => ({ id: String(m), label: `μ = ${fmtTR(m, 2)}` }))
       };
       probeWrap.hidden = true;
+      replayWrap.hidden = false;
+      circuitActionsEl.hidden = true;
     } else if (kind === 'planet') {
       const target = pick(PLANETS);
       const tEnd = 1.6;
@@ -3160,27 +4347,118 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
         solved: false,
         chosen: null,
         prompt: `Serbest bırakılan sonda ${fmtTR(tEnd, 1)} s sonunda ${fmtTR(dist, 1)} m düştü. Hangi gök cismindesin?`,
+        clue: `Serbest düşme: h = ½ g t² → g = 2 h / t². t² = ${fmtTR(tEnd * tEnd, 2)} s² değerini kullan.`,
         explain: `g = 2 h / t² = ${fmtTR(target.g, 2)} m/s² (${target.name})`,
+        simCode: 'FİZ.11.1.1-vakum',
         options: shuffle([target, ...others]).map((pl) => ({ id: pl.name, label: `${pl.name} (${fmtTR(pl.g, 2)} m/s²)` }))
       };
-      probeWrap.hidden = true;
+      planetProbeT = tEnd;
+      probeWrap.hidden = false;
+      replayWrap.hidden = false;
+      circuitActionsEl.hidden = true;
+      probeLabel.textContent = 'İnceleme zamanı t';
+      probeRange.min = '0';
+      probeRange.max = String(tEnd);
+      probeRange.step = '0.08';
+      probeRange.value = String(tEnd);
+      probeVal.textContent = `${fmtTR(tEnd, 2)} s`;
     } else if (kind === 'circuit') {
       const target = pick(CIRCUIT_OPTS);
       state = {
         answer: target.id,
         solved: false,
         chosen: null,
-        prompt: 'Gerilimi tarayıp I–V karakteristiğine bak; mühürlü kutudaki devre elemanı hangisi?',
+        prompt: 'Gerilimi tarayıp en az 2–3 (V, I) ölçümü kaydet; mühürlü kutudaki devre elemanı hangisi?',
+        clue: 'R = V / I oranı sabitse omik direnç, ~2,2 V sonrası dik yükseliyorsa diyot, voltajla eğim azalıyorsa akkor flamandır.',
         explain: `Kutu içeriği: ${target.label}.`,
+        simCode: 'FİZ.10.3.3',
         options: CIRCUIT_OPTS
       };
       probeWrap.hidden = false;
+      replayWrap.hidden = true;
+      circuitActionsEl.hidden = false;
       probeLabel.textContent = 'Test gerilimi V';
       probeRange.min = '0';
       probeRange.max = '12';
       probeRange.step = '0.2';
       probeRange.value = String(voltage);
       probeVal.textContent = `${fmtTR(voltage, 1)} V`;
+      logViBtn.textContent = '+ (V, I) ölçümü al';
+    } else if (kind === 'density') {
+      const target = pick(DENSITY_METALS);
+      const volCm3 = pick([40, 50, 60, 80, 100]);
+      immerseFrac = 0;
+      const massG = Math.round(target.rho * volCm3);
+      state = {
+        target,
+        volCm3,
+        answer: target.id,
+        solved: false,
+        chosen: null,
+        prompt: 'Bloğu suya indirip taşan hacim ile dinamometredeki gerilme azalmasını karşılaştır; gizli metal hangisi?',
+        clue: `Özkütle: ρ = m / V. Havadaki ağırlıktan m ≈ ${massG} g, tam batışta taşan hacim V = ${volCm3} cm³ okunur.`,
+        explain: `${target.name}: ρ = ${fmtTR(target.rho, 1)} g/cm³ (V = ${volCm3} cm³, m ≈ ${massG} g).`,
+        simCode: 'FİZ.9.3.5-tasirma',
+        options: DENSITY_METALS.map((m) => ({ id: m.id, label: `${m.name} (${fmtTR(m.rho, 1)} g/cm³)` }))
+      };
+      probeWrap.hidden = false;
+      replayWrap.hidden = true;
+      circuitActionsEl.hidden = true;
+      probeLabel.textContent = 'Daldırma oranı';
+      probeRange.min = '0';
+      probeRange.max = '100';
+      probeRange.step = '5';
+      probeRange.value = '0';
+      probeVal.textContent = '%0';
+    } else if (kind === 'halflife') {
+      const target = pick(HALFLIFE_OPTS);
+      probeTime = 0;
+      state = {
+        halfLife: target.hours,
+        answer: target.id,
+        solved: false,
+        chosen: null,
+        prompt: 'Zamanı tarayıp en az 2 (t, N) ölçümü kaydet; başlangıçta 1000 çekirdekli izotopun yarı ömrü kaç saattir?',
+        clue: 'Çekirdek sayısı 1000 → 500 değerine düştüğü an doğrudan bir yarı ömre (t₁/₂), 250 ise 2·t₁/₂ değerine eşittir.',
+        explain: `t₁/₂ = ${target.hours} saat (t = ${target.hours} saatte N = 500).`,
+        simCode: 'FİZ.12.4.8-radyoaktivite',
+        options: HALFLIFE_OPTS
+      };
+      probeWrap.hidden = false;
+      replayWrap.hidden = true;
+      circuitActionsEl.hidden = false;
+      probeLabel.textContent = 'Geçen süre t';
+      probeRange.min = '0';
+      probeRange.max = '16';
+      probeRange.step = '0.5';
+      probeRange.value = '0';
+      probeVal.textContent = '0,0 saat';
+      logViBtn.textContent = '+ (t, N) ölçümü al';
+    } else if (kind === 'spring') {
+      const target = pick(SPRING_OPTS);
+      probeMass = 1.0;
+      springPhase = 0;
+      state = {
+        k: target.k,
+        answer: target.id,
+        solved: false,
+        chosen: null,
+        prompt: 'Farklı kütleler asıp (x, F) ölçümlerini tabloya ekle; Hooke yasasından gizli yay sabiti k kaç N/m?',
+        clue: 'Hooke yasası: F = m·g = k·x → k = F / x (g = 9,81 m/s², x metre cinsinden).',
+        explain: `k = F / x = ${target.k} N/m.`,
+        simCode: 'FİZ.10.4.1',
+        options: SPRING_OPTS
+      };
+      probeWrap.hidden = false;
+      replayWrap.hidden = true;
+      circuitActionsEl.hidden = false;
+      probeLabel.textContent = 'Asılı kütle m';
+      probeRange.min = '0.2';
+      probeRange.max = '4.0';
+      probeRange.step = '0.2';
+      probeRange.value = '1';
+      probeVal.textContent = '1,0 kg';
+      logViBtn.textContent = '+ (x, F) ölçümü al';
     } else {
       const target = pick(OPTIC_OPTS);
       beamShift = 0;
@@ -3188,11 +4466,15 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
         answer: target.id,
         solved: false,
         chosen: null,
-        prompt: 'Beş paralel lazer ışınının çıkış desenini incele; kapağın altında hangi optik eleman var?',
+        prompt: 'Beş paralel lazer ışınını yukarı-aşağı sürükleyip çıkış desenini incele; kapağın altında hangi optik eleman var?',
+        clue: 'Işınlar bir noktada toplanıyorsa ince kenarlı mercek, dışa açılıyorsa kalın kenarlı mercek, renklere ayrılıyorsa prizma, geri dönüyorsa aynadır.',
         explain: `Gizli eleman: ${target.label}.`,
+        simCode: target.id === 'prism' ? 'FİZ.11.3.8' : 'FİZ.11.3.5',
         options: OPTIC_OPTS
       };
       probeWrap.hidden = false;
+      replayWrap.hidden = true;
+      circuitActionsEl.hidden = true;
       probeLabel.textContent = 'Işın yüksekliği';
       probeRange.min = '-36';
       probeRange.max = '36';
@@ -3204,32 +4486,79 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
     render();
   }
 
+  function renderViTable() {
+    if (kind === 'circuit') {
+      viTableEl.hidden = circuitSamples.length === 0;
+      viTableEl.innerHTML = circuitSamples
+        .map((s) => `<div class="sd-log-row"><span class="sd-mono">${fmtTR(s.v, 1)} V</span><span class="sd-mono">${fmtTR(s.a, 2)} A</span><span class="sd-mono">${s.a > 0.02 ? `R=${fmtTR(s.v / s.a, 1)} Ω` : '∞ Ω'}</span></div>`)
+        .join('');
+    } else if (kind === 'halflife') {
+      viTableEl.hidden = halfLifeSamples.length === 0;
+      viTableEl.innerHTML = halfLifeSamples
+        .map((s) => `<div class="sd-log-row"><span class="sd-mono">${fmtTR(s.t, 1)} sa</span><span class="sd-mono">${Math.round(s.n)} N</span><span class="sd-mono">%${fmtTR(s.n / 10, 1)}</span></div>`)
+        .join('');
+    } else if (kind === 'spring') {
+      viTableEl.hidden = springSamples.length === 0;
+      viTableEl.innerHTML = springSamples
+        .map((s) => `<div class="sd-log-row"><span class="sd-mono">${fmtTR(s.m, 1)} kg</span><span class="sd-mono">${fmtTR(s.f, 1)} N</span><span class="sd-mono">x=${fmtTR(s.x * 100, 1)} cm</span></div>`)
+        .join('');
+    } else {
+      viTableEl.hidden = true;
+      viTableEl.innerHTML = '';
+    }
+  }
+
   function syncUI() {
     listEl.querySelectorAll('[data-case-id]').forEach((b) => b.classList.toggle('active', b.dataset.caseId === kind));
-    scoreEl.textContent = `${score} çözüldü`;
+    syncTimerUI();
+    const acc = attempts > 0 ? ` · %${Math.round((score / attempts) * 100)}` : '';
+    scoreEl.textContent = streak >= 2 ? `${score} doğru · Seri ${streak}` : `${score} doğru${acc}`;
+    clueBoxEl.hidden = !hintOpen || !state.clue;
+    clueBoxEl.innerHTML = state.clue ? formatMathHTML(state.clue) : '';
+    clueBtn.textContent = hintOpen ? 'İpucunu gizle' : 'İpucu';
+    simWrapEl.hidden = !state.chosen || !state.simCode;
+    if (state.simCode) openSimBtn.textContent = `${discoveryLinkTitle(getSims, state.simCode)} →`;
+    renderViTable();
     promptEl.textContent = state.prompt;
     optionsEl.innerHTML = state.options
       .map((o) => {
         let cls = 'sd-quiz-btn';
         if (state.chosen) {
-          if (o.id === state.answer) cls += ' is-right';
+          if (o.id === state.answer) cls += ' is-correct';
           else if (o.id === state.chosen) cls += ' is-wrong';
         }
         return `<button type="button" class="${cls}" data-ans="${escHtml(o.id)}"${state.chosen ? ' disabled' : ''}>${formatMathHTML(o.label)}</button>`;
       })
       .join('');
+    feedbackEl.classList.toggle('is-ok', Boolean(state.chosen && state.solved));
+    feedbackEl.classList.toggle('is-err', Boolean(state.chosen && !state.solved));
     feedbackEl.innerHTML = state.chosen ? formatMathHTML(state.solved ? `Doğru. ${state.explain}` : `Yaklaştın. ${state.explain}`) : '';
   }
 
   function render() {
     if (!ctx || !state) return;
 
+    if (kind === 'density') {
+      drawDensityCase(ctx, w, h, p, { state, immerseFrac, reveal }, EXTRA_GFX);
+      return;
+    }
+    if (kind === 'halflife') {
+      drawHalfLifeCase(ctx, w, h, p, { state, probeTime, samples: halfLifeSamples, reveal }, EXTRA_GFX);
+      return;
+    }
+    if (kind === 'spring') {
+      drawSpringCase(ctx, w, h, p, { state, probeMass, springPhase, samples: springSamples, reveal }, EXTRA_GFX);
+      return;
+    }
+
     if (kind === 'brake') {
       const cy = h * 0.52;
       const roadH = 148;
       const startX = 88;
       const frac = clamp(state.d / 138, 0.28, 0.92);
-      const endX = startX + (w - 220) * frac;
+      const stopX = startX + (w - 220) * frac;
+      const easeBrake = 1 - Math.pow(1 - clamp(caseAnim, 0, 1), 2);
+      const endX = startX + (stopX - startX) * easeBrake;
 
       drawStageBackdrop(ctx, w, h, p, [[endX + 46, cy, 180, p.amber, 0.14]], false);
 
@@ -3316,7 +4645,7 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
       ctx.font = '500 12px "JetBrains Mono", monospace';
       ctx.fillStyle = p.ink;
       ctx.textAlign = 'center';
-      ctx.fillText(`d = ${fmtTR(state.d, 1)} m`, (startX + endX) * 0.5, dimY + 24);
+      ctx.fillText(`d = ${fmtTR(state.d * easeBrake, 1)} m`, (startX + Math.max(startX + 44, endX)) * 0.5, dimY + 24);
 
       drawCanvasPill(ctx, 26, 22, `Fren başlangıcı v₀ = ${state.v0} m/s · g = 9,81 m/s²`, p.cyan, p);
     } else if (kind === 'planet') {
@@ -3381,7 +4710,26 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
           drawSphere(ctx, cx, sy - 4, 11.5, tint, '#FFFFFF', p.metalDark, p, 0.78);
         }
       }
-      drawCanvasPill(ctx, 26, 22, state.chosen ? `${state.target.name} · g = ${fmtTR(state.target.g, 2)} m/s²` : 'Stroboskop düşüş kaydı (bilinmeyen gezegen)', tint, p);
+      const activeT = clamp(Math.min(planetProbeT, state.tEnd * caseAnim), 0, state.tEnd);
+      const activeH = 0.5 * state.target.g * activeT * activeT;
+      const activeV = state.target.g * activeT;
+      const pyProbe = topY + Math.pow(activeT / state.tEnd, 2) * span;
+      ctx.strokeStyle = p.amber;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 118, pyProbe);
+      ctx.lineTo(cx + 118, pyProbe);
+      ctx.stroke();
+      drawSphere(ctx, cx, pyProbe, 7, p.amber, '#FFFFFF', p.amberDark, p, 0.9);
+      drawCanvasPill(
+        ctx,
+        Math.min(w - 220, cx + 122),
+        clamp(pyProbe - 14, 58, h - 42),
+        `t=${fmtTR(activeT, 2)} s · h=${fmtTR(activeH, 1)} m · v=${fmtTR(activeV, 1)} m/s`,
+        p.amber,
+        p
+      );
+      drawCanvasPill(ctx, 26, 22, state.chosen ? `${state.target.name} · g = ${fmtTR(state.target.g, 2)} m/s²` : 'Stroboskop düşüş kaydı · Zamanı tara', tint, p);
     } else if (kind === 'circuit') {
       const boxX = w * 0.08;
       const boxW = Math.min(w * 0.29, 230);
@@ -3468,6 +4816,15 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
         pts.push([ox + (v / 12) * pw, oy - (a / 4.2) * ph]);
       }
       drawTaperedTrail(ctx, pts, p.cyan, 2.8, p);
+      for (const sp of circuitSamples) {
+        const sx = ox + (sp.v / 12) * pw;
+        const sy = oy - (sp.a / 4.2) * ph;
+        ctx.strokeStyle = p.amber;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 6.2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       const tip = pts[pts.length - 1];
       drawSphere(ctx, tip[0], tip[1], 5.5, p.cyan, '#FFFFFF', p.cyanDark, p, 0.9);
 
@@ -3618,33 +4975,189 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
     if (kind === 'circuit') {
       voltage = v;
       probeVal.textContent = `${fmtTR(v, 1)} V`;
+    } else if (kind === 'planet') {
+      planetProbeT = v;
+      caseAnim = 1;
+      probeVal.textContent = `${fmtTR(v, 2)} s`;
+    } else if (kind === 'density') {
+      immerseFrac = clamp(v / 100, 0, 1);
+      probeVal.textContent = `%${Math.round(v)}`;
+    } else if (kind === 'halflife') {
+      probeTime = v;
+      probeVal.textContent = `${fmtTR(v, 1)} saat`;
+    } else if (kind === 'spring') {
+      probeMass = v;
+      springPhase = 0;
+      probeVal.textContent = `${fmtTR(v, 1)} kg`;
     } else {
       beamShift = v;
       probeVal.textContent = `${Math.round(v)} mm`;
     }
     render();
   });
+  logViBtn.addEventListener('click', () => {
+    if (!state) return;
+    if (kind === 'circuit') {
+      const a = evalCurrent(state.answer, voltage);
+      circuitSamples.push({ v: voltage, a });
+      if (circuitSamples.length > 6) circuitSamples.shift();
+      circuitSamples.sort((x, y) => x.v - y.v);
+    } else if (kind === 'halflife') {
+      const n = 1000 * Math.pow(0.5, probeTime / state.halfLife);
+      halfLifeSamples.push({ t: probeTime, n });
+      if (halfLifeSamples.length > 6) halfLifeSamples.shift();
+      halfLifeSamples.sort((x, y) => x.t - y.t);
+    } else if (kind === 'spring') {
+      const f = probeMass * 9.81;
+      const x = f / state.k;
+      springSamples.push({ m: probeMass, f, x });
+      if (springSamples.length > 6) springSamples.shift();
+      springSamples.sort((x1, x2) => x1.m - x2.m);
+    } else {
+      return;
+    }
+    renderViTable();
+    render();
+  });
+  clearViBtn.addEventListener('click', () => {
+    circuitSamples = [];
+    halfLifeSamples = [];
+    springSamples = [];
+    renderViTable();
+    render();
+  });
+  replayCaseBtn.addEventListener('click', () => {
+    caseAnim = 0;
+    if (kind === 'planet' && state) {
+      planetProbeT = state.tEnd;
+      probeRange.value = String(state.tEnd);
+      probeVal.textContent = `${fmtTR(state.tEnd, 2)} s`;
+    }
+    render();
+  });
+  clueBtn.addEventListener('click', () => {
+    hintOpen = !hintOpen;
+    syncUI();
+  });
+  openSimBtn.addEventListener('click', () => {
+    if (state?.simCode) onOpenSimCode?.(state.simCode);
+  });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (kind === 'optics') {
+      opticsDrag = true;
+      canvas.setPointerCapture?.(e.pointerId);
+      const r = canvas.getBoundingClientRect();
+      beamShift = clamp(Math.round(((e.clientY - r.top) - h * 0.5) / 2) * 2, -36, 36);
+      probeRange.value = String(beamShift);
+      probeVal.textContent = `${beamShift} mm`;
+      render();
+    } else if (kind === 'brake' || kind === 'planet') {
+      caseAnim = 0;
+      render();
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!opticsDrag || kind !== 'optics') return;
+    const r = canvas.getBoundingClientRect();
+    beamShift = clamp(Math.round(((e.clientY - r.top) - h * 0.5) / 2) * 2, -36, 36);
+    probeRange.value = String(beamShift);
+    probeVal.textContent = `${beamShift} mm`;
+    render();
+  });
+  const endOpticsDrag = () => { opticsDrag = false; };
+  canvas.addEventListener('pointerup', endOpticsDrag);
+  canvas.addEventListener('pointercancel', endOpticsDrag);
   optionsEl.addEventListener('click', (e) => {
     const btn = e.target.closest?.('[data-ans]');
     if (!btn || state.chosen) return;
     state.chosen = btn.dataset.ans;
     state.solved = state.chosen === state.answer;
-    if (state.solved) score++;
+    attempts += 1;
+    if (state.solved) {
+      score += 1;
+      streak += 1;
+      if (streak > bestStreak) bestStreak = streak;
+    } else {
+      streak = 0;
+    }
+    if (timedActive) {
+      timedAttempts += 1;
+      if (state.solved) {
+        timedScore += 1;
+        if (timedScore > timedBest) timedBest = timedScore;
+      }
+    }
+    saveDiscoveryProgress({
+      forensicsSolved: score,
+      forensicsAttempts: attempts,
+      forensicsStreak: streak,
+      forensicsBestStreak: bestStreak,
+      forensicsTimedBest: timedBest
+    });
     syncUI();
+    onProgressChange?.();
     render();
   });
-  newBtn.addEventListener('click', () => buildCase(kind));
+  function pickRandomKind() {
+    const pool = CASE_TYPES.filter((c) => c.id !== kind);
+    return pick(pool.length ? pool : CASE_TYPES).id;
+  }
+  newBtn.addEventListener('click', () => buildCase(timedActive ? pickRandomKind() : kind));
+  randomBtn.addEventListener('click', () => buildCase(pickRandomKind()));
+  timedBtn.addEventListener('click', () => {
+    if (timedActive) {
+      timedActive = false;
+      if (timedScore > timedBest) {
+        timedBest = timedScore;
+        saveDiscoveryProgress({ forensicsTimedBest: timedBest });
+        onProgressChange?.();
+      }
+      syncTimerUI();
+    } else {
+      timedActive = true;
+      timedLeft = 90;
+      timedScore = 0;
+      timedAttempts = 0;
+      buildCase(pickRandomKind());
+    }
+  });
 
+  let lastTimerSec = 90;
   function loop(ts) {
     const dt = lastTs ? clamp((ts - lastTs) / 1000, 0, 0.05) : 0.016;
     lastTs = ts;
     t += dt;
+    let dirty = false;
+    if (timedActive) {
+      timedLeft = Math.max(0, timedLeft - dt);
+      const sec = Math.ceil(timedLeft);
+      if (sec !== lastTimerSec) {
+        lastTimerSec = sec;
+        syncTimerUI();
+      }
+      if (timedLeft <= 0) {
+        timedActive = false;
+        if (timedScore > timedBest) {
+          timedBest = timedScore;
+          saveDiscoveryProgress({ forensicsTimedBest: timedBest });
+          onProgressChange?.();
+        }
+        syncTimerUI();
+      }
+    }
+    if ((kind === 'brake' || kind === 'planet') && caseAnim < 1) {
+      caseAnim = Math.min(1, caseAnim + dt * (kind === 'brake' ? 0.78 : 0.65));
+      dirty = true;
+    }
+    if (kind === 'spring' && springPhase < 3.6) {
+      springPhase += dt;
+      dirty = true;
+    }
     if (state?.chosen && reveal < 1) {
       reveal = Math.min(1, reveal + dt * 2.8);
-      render();
-    } else if (kind === 'brake' || kind === 'optics') {
-      void t;
+      dirty = true;
     }
+    if (dirty) render();
     raf = window.requestAnimationFrame(loop);
   }
 
@@ -3678,7 +5191,22 @@ export function createForensicsMod({ stageEl, panelEl, isDark: initDark }) {
       p = getStudioPalette(nextDark);
       render();
     },
+    refresh() {
+      const fresh = loadDiscoveryProgress();
+      score = fresh.forensicsSolved;
+      attempts = fresh.forensicsAttempts;
+      streak = fresh.forensicsStreak;
+      bestStreak = fresh.forensicsBestStreak;
+      timedBest = fresh.forensicsTimedBest;
+      if (!timedActive) {
+        timedScore = 0;
+        timedAttempts = 0;
+      }
+      syncUI();
+      render();
+    },
     destroy() {
+      timedActive = false;
       if (raf) window.cancelAnimationFrame(raf);
       raf = 0;
     }

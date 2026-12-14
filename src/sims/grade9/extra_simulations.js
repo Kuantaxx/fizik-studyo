@@ -397,6 +397,7 @@ export const GRADE9_EXTRA_SIMS = [
     render2D(lab, st) {
       // World units in cm: x in [-47, 47], y in [-40, 74]
       lab.setView(0, 17, 94, 'cm', 114);
+      lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const isDark = lab.isDark;
 
@@ -870,6 +871,7 @@ export const GRADE9_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, -0.35, 14, 'm', 11.9);
+      lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const isDark = lab.isDark;
       const S = (wx, wy) => lab.toScreen(wx, wy);
@@ -1378,6 +1380,7 @@ export const GRADE9_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0.15, -0.3, 14.8, 'm', 10.6);
+      lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const isDark = lab.isDark;
       const S = (wx, wy) => lab.toScreen(wx, wy);
@@ -1495,7 +1498,41 @@ export const GRADE9_EXTRA_SIMS = [
       const scale2Read = tare2 + curGOut;
 
       // Photorealistic Oak Lab Bench directly beneath both scales and dry staging spot
-      lab.drawLabBench(benchY, -6.8, 7.1, { thickness: 0.38 });
+      lab.drawLabBench(benchY, -6.8, 7.1, { thickness: 0.38, ticks: true });
+
+      // Brushed stainless anti-spill tray strip under both scales & staging coaster pad
+      ctx.save();
+      const trL = S(-4.95, benchY);
+      const trR = S(4.9, benchY);
+      const trW = Math.max(80, trR.x - trL.x);
+      const trG = ctx.createLinearGradient(0, trL.y - 5, 0, trL.y + 1);
+      trG.addColorStop(0, isDark ? '#64748b' : '#cbd5e1');
+      trG.addColorStop(0.55, isDark ? '#334155' : '#94a3b8');
+      trG.addColorStop(1, isDark ? '#0f172a' : '#475569');
+      ctx.fillStyle = trG;
+      ctx.beginPath();
+      ctx.roundRect(trL.x, trL.y - 4.5, trW, 5.5, [2.5, 2.5, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(30, 41, 59, 0.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      for (let ti = 0; ti < 6; ti++) {
+        const bx = trL.x + 12 + ((trW - 24) * ti) / 5;
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(bx, trL.y - 1.8, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const padC = S(benchObjX, benchY);
+      const padHalf = Math.max(22, side * sc * 0.62);
+      ctx.fillStyle = isDark ? '#1e293b' : '#475569';
+      ctx.beginPath();
+      ctx.roundRect(padC.x - padHalf, padC.y - 4.5, padHalf * 2, 5, [2, 2, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.5)' : 'rgba(2, 132, 199, 0.58)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
 
       ctx.save();
 
@@ -2123,6 +2160,7 @@ export const GRADE9_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0.2, 14, 'm', 9.8);
+      lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const isDark = lab.isDark;
       const S = (wx, wy) => lab.toScreen(wx, wy);
@@ -2598,6 +2636,7 @@ export const GRADE9_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 13.6, 'm', 9.8);
+      lab.drawStudioBay({ mode: 'heat' });
       const ctx = lab.ctx;
       const isDark = lab.isDark;
       const S = (wx, wy) => lab.toScreen(wx, wy);
@@ -2627,18 +2666,96 @@ export const GRADE9_EXTRA_SIMS = [
       jacketGrad.addColorStop(0, isDark ? '#1e293b' : '#94a3b8');
       jacketGrad.addColorStop(0.5, isDark ? '#334155' : '#cbd5e1');
       jacketGrad.addColorStop(1, isDark ? '#0f172a' : '#64748b');
-      drawRoundedRect(ctx, pOuterTL.x, pOuterTL.y, pOuterBR.x - pOuterTL.x, pOuterBR.y - pOuterTL.y, 12);
+      const outW = pOuterBR.x - pOuterTL.x;
+      const outH = pOuterBR.y - pOuterTL.y;
+      // Soft contact shadow & 4 rubber isolation feet grounding calorimeter on oak bench
+      ctx.fillStyle = isDark ? 'rgba(2, 6, 23, 0.44)' : 'rgba(15, 23, 42, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(pOuterTL.x + outW * 0.5, pOuterBR.y + 1, outW * 0.52, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#090d16';
+      for (const fFrac of [0.14, 0.86]) {
+        const fx = pOuterTL.x + outW * fFrac;
+        ctx.fillRect(fx - 10, pOuterBR.y - 3.5, 20, 4.5);
+      }
+
+      // Dual bolted anodized aluminum side carry handles hugging calorimeter exterior walls
+      const hMidY = pOuterTL.y + outH * 0.42;
+      for (const [edgeX, dir] of [[pOuterTL.x, -1], [pOuterBR.x, 1]]) {
+        ctx.strokeStyle = isDark ? '#94a3b8' : '#475569';
+        ctx.lineWidth = 4.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(edgeX, hMidY - 26);
+        ctx.lineTo(edgeX + dir * 13, hMidY - 22);
+        ctx.lineTo(edgeX + dir * 13, hMidY + 22);
+        ctx.lineTo(edgeX, hMidY + 26);
+        ctx.stroke();
+        ctx.strokeStyle = isDark ? '#e2e8f0' : '#cbd5e1';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(edgeX + dir * 2, hMidY - 26, 2.1, 0, Math.PI * 2);
+        ctx.arc(edgeX + dir * 2, hMidY + 26, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawRoundedRect(ctx, pOuterTL.x, pOuterTL.y, outW, outH, 12);
       ctx.fillStyle = jacketGrad;
       ctx.fill();
       ctx.strokeStyle = isDark ? '#64748b' : '#475569';
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Inner cutaway chamber background
+      // Inner cutaway thermal polyurethane foam insulation lining with diagonal cross-hatching
       const pInTL = S(cX - cW * 0.5 - 0.12, cTop);
       const pInBR = S(cX + cW * 0.5 + 0.12, cBot - 0.08);
+      const wallL = Math.max(4, pInTL.x - pOuterTL.x - 4);
+      const wallR = Math.max(4, pOuterBR.x - pInBR.x - 4);
+      const wallB = Math.max(4, pOuterBR.y - pInBR.y - 4);
+      ctx.save();
+      ctx.fillStyle = isDark ? 'rgba(217, 179, 108, 0.24)' : 'rgba(217, 160, 74, 0.30)';
+      ctx.fillRect(pOuterTL.x + 4, pInTL.y + 4, wallL, pOuterBR.y - pInTL.y - 8);
+      ctx.fillRect(pInBR.x, pInTL.y + 4, wallR, pOuterBR.y - pInTL.y - 8);
+      ctx.fillRect(pInTL.x, pInBR.y, pInBR.x - pInTL.x, wallB);
+      ctx.strokeStyle = isDark ? 'rgba(253, 224, 71, 0.22)' : 'rgba(146, 64, 14, 0.26)';
+      ctx.lineWidth = 0.85;
+      for (let hy = pInTL.y + 10; hy < pOuterBR.y - 6; hy += 9) {
+        ctx.beginPath();
+        ctx.moveTo(pOuterTL.x + 4.5, hy); ctx.lineTo(pInTL.x - 0.5, hy - 5.5);
+        ctx.moveTo(pInBR.x + 0.5, hy - 5.5); ctx.lineTo(pOuterBR.x - 4.5, hy);
+        ctx.stroke();
+      }
+      for (let hx = pInTL.x + 6; hx < pInBR.x - 4; hx += 11) {
+        ctx.beginPath();
+        ctx.moveTo(hx, pOuterBR.y - 4.5); ctx.lineTo(hx + 6, pInBR.y + 0.5);
+        ctx.stroke();
+      }
+      // Subtle stepped stainless collar flange lip & brass rim latch clasps at cutaway top
+      const lipG = ctx.createLinearGradient(pOuterTL.x - 4, 0, pOuterBR.x + 4, 0);
+      lipG.addColorStop(0, '#475569');
+      lipG.addColorStop(0.5, '#e2e8f0');
+      lipG.addColorStop(1, '#334155');
+      ctx.fillStyle = lipG;
+      ctx.strokeStyle = isDark ? '#94a3b8' : '#475569';
+      ctx.lineWidth = 1;
+      ctx.fillRect(pOuterTL.x - 3, pOuterTL.y - 2, wallL + 8, 6.5);
+      ctx.strokeRect(pOuterTL.x - 3, pOuterTL.y - 2, wallL + 8, 6.5);
+      ctx.fillRect(pInBR.x - 1, pOuterTL.y - 2, wallR + 8, 6.5);
+      ctx.strokeRect(pInBR.x - 1, pOuterTL.y - 2, wallR + 8, 6.5);
+      ctx.fillStyle = '#ca8a04';
+      ctx.fillRect(pOuterTL.x - 5.5, pOuterTL.y + 5, 5, 11);
+      ctx.fillRect(pOuterBR.x + 0.5, pOuterTL.y + 5, 5, 11);
+      ctx.restore();
+
+      // Inner cutaway chamber background with reflective silver radiation-shield liner bevel
       ctx.fillStyle = isDark ? '#0b1322' : '#f8fafc';
       ctx.fillRect(pInTL.x, pInTL.y, pInBR.x - pInTL.x, pInBR.y - pInTL.y);
+      ctx.strokeStyle = isDark ? '#94a3b8' : '#64748b';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(pInTL.x, pInTL.y, pInBR.x - pInTL.x, pInBR.y - pInTL.y);
 
       // Arşimet ilkesi: su içinde serbestçe yüzen buz erirken batan hacmi (m_buz/ρ_su) oluşan suyun hacmine eşittir;
       // dolayısıyla sıvı yüzeyi yüksekliği toplam kütleye (mTotal = mWater + mIce) bağlıdır ve buz erirken DEĞİŞMEZ!
@@ -2848,7 +2965,7 @@ export const GRADE9_EXTRA_SIMS = [
           { label: 'Denge Sıcaklığı', value: fmt(eq.tEq, 1), unit: '°C' },
           { label: 'Anlık Buz Kütlesi', value: fmt(mIceCurr, 2), unit: 'kg' },
           { label: 'Anlık Su Kütlesi', value: fmt(mWaterCurr, 2), unit: 'kg' },
-          { label: 'Aktarılan Isı', value: fmt(eq.qExchanged, 1), unit: 'kJ' }
+          { label: 'Aktarılan Isı', value: fmt(eq.qExchanged, 1), unit: 'kJ', energyKind: 'eHeat', joules: eq.qExchanged * 1000 }
         ],
         headers: ['Su (kg)', 'T_su (°C)', 'Buz (kg)', 'T_buz (°C)', 'T_denge (°C)', 'Son Buz (kg)', 'Durum'],
         row: [fmt(st.mWater, 1), fmt(st.tWater, 0), fmt(st.mIce, 2), fmt(st.tIce, 0), fmt(eq.tEq, 1), fmt(eq.mIceFinal, 2), eq.regimeLabel],

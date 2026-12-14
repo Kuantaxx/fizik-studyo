@@ -2,7 +2,7 @@
  * TYMM Fizik Laboratuvarı v2 — 11. Sınıf Ek Simülasyonlar B (Optik)
  * FİZ.11.3.1, FİZ.11.3.3, FİZ.11.3.6, FİZ.11.3.7, FİZ.11.3.8, FİZ.11.3.10
  */
-import { clamp, deg2rad, rad2deg, fmt, solveSnell, solveOptics } from '../../core/math.js';
+import { clamp, deg2rad, rad2deg, fmt, solveSnell, solveOptics, sphericalMirrorSurface, sphericalMirrorRays, apparentDepthState } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { addBench, addInstrumentDisplay, addOpticalLantern, addOpticalPost,
   orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
@@ -15,6 +15,7 @@ const DEPTH_MEDIA = {
 
 const FIBER_LENGTH = 9;
 const FIBER_CORE_RADIUS = 0.85;
+const FIBER_CLAD_RADIUS = 1.12;
 
 function fiberOptics(state) {
   const entry = deg2rad(state.alphaIn);
@@ -26,6 +27,34 @@ function fiberOptics(state) {
   const reachesEnd = !reachesWall || wall.isTIR;
   const status = !reachesWall ? 'Doğrudan geçiş' : (wall.isTIR ? 'Tam yansıma' : 'Kabuğa kaçak');
   return { entry, slope, incidence, wall, reachesWall, reachesEnd, status };
+}
+
+function traceFiber(slope, wall) {
+  const points = [[0, 0]];
+  let x = 0, y = 0, sign = 1;
+  let contacts = 0;
+  for (let step = 0; step < 10; step++) {
+    const edge = sign * FIBER_CORE_RADIUS;
+    const advance = Math.abs(edge - y) / Math.max(1e-9, slope);
+    if (x + advance >= FIBER_LENGTH) {
+      points.push([FIBER_LENGTH, y + sign * (FIBER_LENGTH - x) * slope]);
+      break;
+    }
+    x += advance;
+    y = edge;
+    points.push([x, y]);
+    contacts++;
+    if (!wall.isTIR) {
+      const dx = Math.sin(wall.radR);
+      const dy = Math.cos(wall.radR);
+      const travel = Math.min(1.15, (FIBER_LENGTH - x) / Math.max(dx, 1e-9),
+        (FIBER_CLAD_RADIUS - FIBER_CORE_RADIUS) / Math.max(dy, 1e-9));
+      points.push([x + dx * travel, y + sign * dy * travel]);
+      break;
+    }
+    sign *= -1;
+  }
+  return { points, contacts };
 }
 
 function clipRaySeg(x0, y0, x1, y1, xMin, xMax, yMin, yMax) {
@@ -340,13 +369,144 @@ function drawDispersionRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+function prismSpectrum(st) {
+  const apex = st.apex ?? 60;
+  const theta1 = st.theta1 ?? 58;
+  const recombine = Number(st.recombine) === 1;
+  const apexRad = deg2rad(apex);
+  const th1Rad = deg2rad(theta1);
+  const p1CenterX = recombine ? -2.2 : -1.4;
+  const pH = 3.1;
+  const halfBase = pH * Math.tan(apexRad / 2);
+  const yTop = 1.55;
+  const yBot = yTop - pH;
+
+  const P1Top = { x: p1CenterX, y: yTop };
+  const P1BL = { x: p1CenterX - halfBase, y: yBot };
+  const P1BR = { x: p1CenterX + halfBase, y: yBot };
+
+  const hitFrac = clamp(st.hitFrac ?? 0.56, 0.22, 0.84);
+  const hit1 = {
+    x: P1BL.x + (P1Top.x - P1BL.x) * hitFrac,
+    y: P1BL.y + (P1Top.y - P1BL.y) * hitFrac
+  };
+
+  const inAngle = -apexRad / 2 + th1Rad;
+  const inDx = Math.cos(inAngle);
+  const inDy = Math.sin(inAngle);
+
+  const maxDistX = inDx > 0.08 ? (hit1.x - (-6.05)) / inDx : 3.4;
+  const srcDist = clamp(st.srcDist ?? 2.9, 1.5, Math.min(3.8, Math.max(1.6, maxDistX)));
+  const srcX = hit1.x - inDx * srcDist;
+  const srcY = hit1.y - inDy * srcDist;
+  const screenX = recombine ? 5.45 : 2.60;
+
+  const p2CenterX = p1CenterX + halfBase * 1.48 + 0.55;
+  const P2Bot = { x: p2CenterX, y: yBot - 0.1 };
+  const P2TL = { x: p2CenterX - halfBase, y: yTop - 0.1 };
+  const P2TR = { x: p2CenterX + halfBase, y: yTop - 0.1 };
+
+  const screenHits = [];
+  const rays = [];
+  const addRay = (x1, y1, x2, y2, style) => rays.push({ x1, y1, x2, y2, style });
+  for (const ray of DISPERSION_RAYS) {
+    const res = dispersionRayDeviation(st.material, ray.lambda, theta1, apex);
+    const insideAngle = -apexRad / 2 + res.r1;
+    const idx = Math.cos(insideAngle);
+    const idy = Math.sin(insideAngle);
+
+    const hit2 = dispersionSegmentIntersect(hit1.x, hit1.y, idx, idy, P1Top.x, P1Top.y, P1BR.x, P1BR.y)
+      || dispersionSegmentIntersect(hit1.x, hit1.y, idx, idy, P1BL.x, P1BL.y, P1BR.x, P1BR.y);
+    if (!hit2) continue;
+
+    addRay(hit1.x, hit1.y, hit2.x, hit2.y, {
+      color: ray.color,
+      width: 1.9,
+      chevron: false
+    });
+
+    if (res.tir) {
+      const reflAngle = apexRad - insideAngle - Math.PI;
+      addRay(hit2.x, hit2.y, hit2.x + Math.cos(reflAngle) * 1.4, hit2.y + Math.sin(reflAngle) * 1.4, {
+        color: ray.color,
+        width: 1.8,
+        dashed: true,
+        chevron: false
+      });
+      continue;
+    }
+
+    const outAngle = apexRad / 2 - res.theta2;
+    const odx = Math.cos(outAngle);
+    const ody = Math.sin(outAngle);
+
+    if (recombine) {
+      const hit3 = dispersionSegmentIntersect(hit2.x, hit2.y, odx, ody, P2TL.x, P2TL.y, P2Bot.x, P2Bot.y);
+      if (hit3) {
+        addRay(hit2.x, hit2.y, hit3.x, hit3.y, {
+          color: ray.color,
+          width: 2.0,
+          chevron: false
+        });
+        const hit4 = dispersionSegmentIntersect(hit3.x, hit3.y, idx, idy, P2TR.x, P2TR.y, P2Bot.x, P2Bot.y);
+        if (hit4) {
+          addRay(hit3.x, hit3.y, hit4.x, hit4.y, {
+            color: ray.color,
+            width: 2.0,
+            chevron: false
+          });
+          const tScr = (screenX - hit4.x) / Math.max(0.05, inDx);
+          const endY = hit4.y + tScr * inDy;
+          addRay(hit4.x, hit4.y, screenX, endY, {
+            color: '#f8fafc',
+            width: 2.8,
+            chevron: ray.lambda === 532
+          });
+          screenHits.push({ y: endY, color: '#ffffff' });
+          continue;
+        }
+      }
+    }
+
+    let endX = screenX;
+    let endY = hit2.y;
+    if (odx > 0.05) {
+      const tScr = (screenX - hit2.x) / odx;
+      endY = hit2.y + tScr * ody;
+      if (endY < -2.75) {
+        const tB = (-2.75 - hit2.y) / ody;
+        endX = hit2.x + tB * odx;
+        endY = -2.75;
+      } else if (endY > 2.75) {
+        const tT = (2.75 - hit2.y) / ody;
+        endX = hit2.x + tT * odx;
+        endY = 2.75;
+      } else {
+        screenHits.push({ y: endY, color: ray.color });
+      }
+    } else {
+      endX = hit2.x + odx * 2.5;
+      endY = hit2.y + ody * 2.5;
+    }
+
+    addRay(hit2.x, hit2.y, endX, endY, {
+      color: ray.color,
+      width: 2.2,
+      chevron: ray.lambda === 532
+    });
+  }
+
+  return { P1Top, P1BL, P1BR, P2Bot, P2TL, P2TR, hit1, inAngle,
+    inDx, inDy, srcX, srcY, srcDist, screenX, apexRad, rays, screenHits };
+}
+
 const PRISM_SYSTEM_SIM = {
   code: 'FİZ.11.3.8',
   grade: 11,
   theme: 'Optik',
   mode: '2d',
   supports3D: true,
-  title: 'Prizmalar: Işın Yolu ve Renklere Ayrılma',
+  title: 'Prizmalar ve Birleşik Sistemlerde Işın Yolu',
   skill: 'FBAB11 • Tümdengelimsel Akıl Yürütme',
   outcome: 'Tek renkli ışının tek ve birleşik prizmalarda kırılma ve tam yansıma yolunu, beyaz ışığın ise cam prizmada renklere ayrılmasını ve ters ikinci prizma ile yeniden birleşmesini analiz eder.',
   context: 'Tek veya birleşik cam prizmalarda ışın yolu izleme ile taç cam, flint cam ve elmas prizmalarda beyaz ışığın tayf renklerine ayrılması.',
@@ -386,7 +546,7 @@ const PRISM_SYSTEM_SIM = {
       { value: 'single', label: 'Tek prizma' }, { value: 'aligned', label: 'Aynı yönlü iki prizma' }, { value: 'opposed', label: 'Ters yönlü iki prizma' }
     ] },
     { id: 'angle', screen: 'prisms', label: 'Giriş yönü (yatayla)', min: -18, max: 18, step: 1, default: 0, unit: '°' },
-    { id: 'n', screen: 'prisms', label: 'Cam kırılma indisi', min: 1.15, max: 1.75, step: 0.05, default: 1.35 },
+    { id: 'n', screen: 'prisms', label: 'Cam kırılma indisi', min: 1.15, max: 1.75, step: 0.01, default: 1.35 },
     {
       id: 'material',
       screen: 'dispersion',
@@ -442,6 +602,7 @@ const PRISM_SYSTEM_SIM = {
     const screen = st.activeScreen || 'prisms';
     if (screen === 'dispersion') {
       lab.setView(0, 0, 14.0, 'cm', 6.8);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const mat = DISPERSION_MATERIALS[st.material] || DISPERSION_MATERIALS.flint;
@@ -458,38 +619,8 @@ const PRISM_SYSTEM_SIM = {
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      const apexRad = deg2rad(apex);
-      const th1Rad = deg2rad(theta1);
-      const p1CenterX = recombine ? -2.2 : -1.4;
-      const pH = 3.1;
-      const halfBase = pH * Math.tan(apexRad / 2);
-      const yTop = 1.55;
-      const yBot = yTop - pH;
-
-      const P1Top = { x: p1CenterX, y: yTop };
-      const P1BL = { x: p1CenterX - halfBase, y: yBot };
-      const P1BR = { x: p1CenterX + halfBase, y: yBot };
-
-      const hitFrac = clamp(st.hitFrac ?? 0.56, 0.22, 0.84);
-      const hit1 = {
-        x: P1BL.x + (P1Top.x - P1BL.x) * hitFrac,
-        y: P1BL.y + (P1Top.y - P1BL.y) * hitFrac
-      };
-
-      const inAngle = -apexRad / 2 + th1Rad;
-      const inDx = Math.cos(inAngle);
-      const inDy = Math.sin(inAngle);
-
-      const maxDistX = inDx > 0.08 ? (hit1.x - (-6.05)) / inDx : 3.4;
-      const srcDist = clamp(st.srcDist ?? 2.9, 1.5, Math.min(3.8, Math.max(1.6, maxDistX)));
-      const srcX = hit1.x - inDx * srcDist;
-      const srcY = hit1.y - inDy * srcDist;
-      const screenX = 5.45;
-
-      const p2CenterX = p1CenterX + halfBase * 1.48 + 0.55;
-      const P2Bot = { x: p2CenterX, y: yBot - 0.1 };
-      const P2TL = { x: p2CenterX - halfBase, y: yTop - 0.1 };
-      const P2TR = { x: p2CenterX + halfBase, y: yTop - 0.1 };
+      const { P1Top, P1BL, P1BR, P2Bot, P2TL, P2TR, hit1, inAngle, inDx, inDy, srcX, srcY,
+        srcDist, screenX, apexRad, rays, screenHits } = prismSpectrum(st);
 
       const drawPrismPoly = (A, B, C) => {
         const sA = lab.toScreen(A.x, A.y);
@@ -535,8 +666,21 @@ const PRISM_SYSTEM_SIM = {
       });
       lab.drawLaserHousing(srcX, srcY, inAngle, '#f8fafc', 1.0);
 
-      const pScrT = lab.toScreen(screenX, 2.55);
-      const pScrB = lab.toScreen(screenX, -2.55);
+      for (const [i, x] of [P1Top.x, P2Bot.x].entries()) {
+        if (i && !recombine) break;
+        const p = lab.toScreen(x, -2.50);
+        ctx.save();
+        ctx.fillStyle = '#536b74';
+        ctx.beginPath();
+        ctx.roundRect(p.x - 26, p.y - 6, 52, 12, 3);
+        ctx.fill();
+        ctx.fillStyle = '#9bc7c0';
+        ctx.fillRect(p.x - 1, p.y - 5, 2, 10);
+        ctx.restore();
+      }
+
+      const pScrT = lab.toScreen(screenX, 2.75);
+      const pScrB = lab.toScreen(screenX, -2.75);
       ctx.save();
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 5;
@@ -547,93 +691,7 @@ const PRISM_SYSTEM_SIM = {
       ctx.stroke();
       ctx.restore();
 
-      const screenHits = [];
-      for (const ray of DISPERSION_RAYS) {
-        const res = dispersionRayDeviation(st.material, ray.lambda, theta1, apex);
-        const insideAngle = -apexRad / 2 + res.r1;
-        const idx = Math.cos(insideAngle);
-        const idy = Math.sin(insideAngle);
-
-        const hit2 = dispersionSegmentIntersect(hit1.x, hit1.y, idx, idy, P1Top.x, P1Top.y, P1BR.x, P1BR.y)
-          || dispersionSegmentIntersect(hit1.x, hit1.y, idx, idy, P1BL.x, P1BL.y, P1BR.x, P1BR.y);
-        if (!hit2) continue;
-
-        lab.drawLightRay(hit1.x, hit1.y, hit2.x, hit2.y, {
-          color: ray.color,
-          width: 1.9,
-          chevron: false
-        });
-
-        if (res.tir) {
-          const reflAngle = apexRad - insideAngle - Math.PI;
-          lab.drawLightRay(hit2.x, hit2.y, hit2.x + Math.cos(reflAngle) * 1.4, hit2.y + Math.sin(reflAngle) * 1.4, {
-            color: ray.color,
-            width: 1.8,
-            dashed: true,
-            chevron: false
-          });
-          continue;
-        }
-
-        const outAngle = apexRad / 2 - res.theta2;
-        const odx = Math.cos(outAngle);
-        const ody = Math.sin(outAngle);
-
-        if (recombine) {
-          const hit3 = dispersionSegmentIntersect(hit2.x, hit2.y, odx, ody, P2TL.x, P2TL.y, P2Bot.x, P2Bot.y);
-          if (hit3) {
-            lab.drawLightRay(hit2.x, hit2.y, hit3.x, hit3.y, {
-              color: ray.color,
-              width: 2.0,
-              chevron: false
-            });
-            const hit4 = dispersionSegmentIntersect(hit3.x, hit3.y, idx, idy, P2TR.x, P2TR.y, P2Bot.x, P2Bot.y);
-            if (hit4) {
-              lab.drawLightRay(hit3.x, hit3.y, hit4.x, hit4.y, {
-                color: ray.color,
-                width: 2.0,
-                chevron: false
-              });
-              const tScr = (screenX - hit4.x) / Math.max(0.05, inDx);
-              const endY = hit4.y + tScr * inDy;
-              lab.drawLightRay(hit4.x, hit4.y, screenX, endY, {
-                color: '#f8fafc',
-                width: 2.8,
-                chevron: ray.lambda === 532
-              });
-              screenHits.push({ y: endY, color: '#ffffff' });
-              continue;
-            }
-          }
-        }
-
-        let endX = screenX;
-        let endY = hit2.y;
-        if (odx > 0.05) {
-          const tScr = (screenX - hit2.x) / odx;
-          endY = hit2.y + tScr * ody;
-          if (endY < -2.75) {
-            const tB = (-2.75 - hit2.y) / ody;
-            endX = hit2.x + tB * odx;
-            endY = -2.75;
-          } else if (endY > 2.75) {
-            const tT = (2.75 - hit2.y) / ody;
-            endX = hit2.x + tT * odx;
-            endY = 2.75;
-          } else {
-            screenHits.push({ y: endY, color: ray.color });
-          }
-        } else {
-          endX = hit2.x + odx * 2.5;
-          endY = hit2.y + ody * 2.5;
-        }
-
-        lab.drawLightRay(hit2.x, hit2.y, endX, endY, {
-          color: ray.color,
-          width: 2.2,
-          chevron: ray.lambda === 532
-        });
-      }
+      for (const { x1, y1, x2, y2, style } of rays) lab.drawLightRay(x1, y1, x2, y2, style);
 
       for (const sh of screenHits) {
         const ps = lab.toScreen(screenX, sh.y);
@@ -670,8 +728,8 @@ const PRISM_SYSTEM_SIM = {
       const spreadDeg = (!redRes.tir && !violetRes.tir) ? (violetRes.devDeg - redRes.devDeg) : null;
 
       lab.queueLabel(
-        recombine
-          ? `${mat.label} · Ters Prizma ile Beyaz Işık Yeniden Birleşti`
+        recombine && screenHits.some(hit => hit.color === '#ffffff')
+          ? `${mat.label} · Ters Prizma Çıkışı`
           : spreadDeg !== null
             ? `${mat.label} · Açısal Ayrışma: ${fmt(spreadDeg, 2)}°`
             : `${mat.label} · Tam Yansıma Sınırı Aşıldı`,
@@ -688,9 +746,26 @@ const PRISM_SYSTEM_SIM = {
     const reflected = lab.isDark ? '#fcd34d' : '#92400e';
     const benchY = -2.66;
     lab.setView(-0.2, 0, 15.8, '', 7.2);
+    lab.drawStudioBay({ mode: 'optics' });
     const result = tracePrisms(st);
     lab.drawCircuitPanel(-7.57, 3.18, 7.10, -3.27);
-    lab.drawLabBench(benchY, -7.01, 6.61, { thickness: 0.26, ticks: false, material: 'steel' });
+    lab.drawLabBench(benchY, -7.01, 6.61, { thickness: 0.26, ticks: true, material: 'steel' });
+    ctx.save();
+    for (const endX of [-6.86, 6.46]) {
+      const pe = lab.toScreen(endX, benchY);
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(pe.x - 5, pe.y - 11, 10, 11, [2, 2, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(pe.x, pe.y - 5.5, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
     const referenceStart = lab.toScreen(-6, -0.25);
     const referenceEnd = lab.toScreen(6.65, -0.25);
     ctx.save();
@@ -768,6 +843,132 @@ const PRISM_SYSTEM_SIM = {
     if (result.reflections) {
       lab.queueLabel(`Tam yansıma ${result.reflections}`, 0.3, -2.85, { color: reflected, bold: true });
     }
+  },
+  setup3D(vp) {
+    const THREE = vp.THREE;
+    if (!THREE) return {};
+    vp.setCamera([1.1, 6.8, 6.15], [0, 0.66, 0], 1.06);
+    addBench(vp, 8.7, 4.9, 0);
+    const root = vp.simRoot;
+    const scale = 0.51, axis = 0.82;
+    const steel = pbrMat(vp, 'steel'), iron = pbrMat(vp, 'darkSteel'), brass = pbrMat(vp, 'brass');
+    const box = (size, color, x, y, z) => {
+      const mesh = new THREE.Mesh(vp.track(new THREE.BoxGeometry(...size)), color);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = mesh.receiveShadow = true;
+      root.add(mesh);
+      return mesh;
+    };
+    box([7.86, 0.15, 3.80], iron, 0, 0.095, 0);
+    for (const z of [-1.75, 1.75]) box([7.70, 0.035, 0.11], steel, 0, 0.185, z);
+    const prisms = [0, 1].map(() => {
+      const foot = box([0.98, 0.085, 1.32], steel, 0, 0.207, 0);
+      const glass = new THREE.Mesh(new THREE.BufferGeometry(), vp.track(new THREE.MeshPhysicalMaterial({
+        color: 0x87d1e1, transparent: true, opacity: 0.51, roughness: 0.17, depthWrite: false
+      })));
+      glass.renderOrder = 3;
+      const edges = new THREE.LineSegments(new THREE.BufferGeometry(), vp.track(new THREE.LineBasicMaterial({ color: 0xa4dcdf })));
+      root.add(glass, edges);
+      return { foot, glass, edges, key: '' };
+    });
+    const beamGeo = vp.track(new THREE.CylinderGeometry(0.015, 0.015, 1, 10));
+    const beams = Array.from({ length: 40 }, () => {
+      const mesh = new THREE.Mesh(beamGeo, vp.track(new THREE.MeshBasicMaterial({ color: 0xf6faff })));
+      mesh.renderOrder = 5;
+      root.add(mesh);
+      return mesh;
+    });
+    const spotGeo = vp.track(new THREE.SphereGeometry(0.049, 12, 10));
+    const spots = Array.from({ length: 12 }, () => {
+      const mesh = new THREE.Mesh(spotGeo, vp.track(new THREE.MeshBasicMaterial({ color: 0xffffff })));
+      root.add(mesh);
+      return mesh;
+    });
+    const source = addOpticalLantern(vp, root, -3.15, axis, 0, 0xf8fafc).group;
+    const sourceFoot = box([0.40, 0.09, 0.53], brass, 0, 0.22, 0);
+    const sourceStand = box([0.09, 0.51, 0.10], iron, 0, 0.46, 0);
+    const screenPlate = box([0.05, 0.78, 3.06], pbrMat(vp, 'ceramic'), 5.45 * scale, 0.80, 0);
+    const screenBase = box([0.24, 0.18, 3.14], brass, 5.45 * scale, 0.29, 0);
+    const display = addInstrumentDisplay(vp, root, [0.58, 1.95, -1.48], 3.10, 0.95);
+    return { scale, axis, prisms, beams, spots, source, sourceFoot, sourceStand, screenPlate, screenBase,
+      display, skipStudioPerimeter: true };
+  },
+  update3D(vp, ctx, st) {
+    if (!ctx?.prisms) return;
+    const THREE = vp.THREE;
+    const { scale, axis } = ctx;
+    const dispersion = st.activeScreen === 'dispersion';
+    const spectrum = dispersion ? prismSpectrum(st) : null;
+    const result = dispersion ? null : tracePrisms(st);
+    const triangles = spectrum ? [
+      [spectrum.P1Top, spectrum.P1BL, spectrum.P1BR],
+      ...(Number(st.recombine) === 1 ? [[spectrum.P2Bot, spectrum.P2TL, spectrum.P2TR]] : [])
+    ].map(triangle => triangle.map(({ x, y }) => [x, y])) : result.prisms;
+    ctx.prisms.forEach((prism, index) => {
+      const vertices = triangles[index];
+      prism.glass.visible = prism.foot.visible = prism.edges.visible = Boolean(vertices);
+      if (!vertices) return;
+      const key = vertices.flat().join('/');
+      if (key === prism.key) return;
+      const shape = new THREE.Shape(vertices.map(([x, y]) => new THREE.Vector2(x * scale, y * scale)));
+      prism.glass.geometry.dispose();
+      prism.edges.geometry.dispose();
+      prism.glass.geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.81, bevelEnabled: false });
+      prism.glass.geometry.rotateX(-Math.PI / 2);
+      prism.glass.geometry.translate(0, 0.235, 0);
+      prism.edges.geometry = new THREE.EdgesGeometry(prism.glass.geometry);
+      prism.foot.position.x = vertices[2][0] * scale;
+      prism.key = key;
+    });
+
+    const x = spectrum?.srcX ?? -6, y = spectrum?.srcY ?? -0.25;
+    const angle = spectrum?.inAngle ?? deg2rad(st.angle);
+    ctx.source.rotation.y = angle;
+    ctx.source.position.set(x * scale - 0.24 * Math.cos(angle), axis, -y * scale + 0.24 * Math.sin(angle));
+    ctx.sourceFoot.position.x = ctx.sourceStand.position.x = ctx.source.position.x;
+    ctx.sourceFoot.position.z = ctx.sourceStand.position.z = ctx.source.position.z;
+
+    const segments = spectrum ? [
+      [x, y, spectrum.hit1.x, spectrum.hit1.y, '#f6faff'],
+      ...spectrum.rays.map(ray => [ray.x1, ray.y1, ray.x2, ray.y2, ray.style.color])
+    ] : result.segments.map(([[x1, y1], [x2, y2]], index) => {
+      const end = clipRaySeg(x1, y1, x2, y2, -6.68, 6.68, -2.51, 2.6);
+      return [x1, y1, end.x, end.y, result.interfaces[index - 1]?.reflected ? '#ffc772' : '#79efd0'];
+    });
+    ctx.beams.forEach((beam, index) => {
+      const ray = segments[index];
+      beam.visible = Boolean(ray);
+      if (!ray) return;
+      const [x1, y1, x2, y2, color] = ray;
+      beam.material.color.setStyle(color);
+      orientCylinderSegment(THREE, beam, x1 * scale, axis, -y1 * scale, x2 * scale, axis, -y2 * scale, 1);
+    });
+    ctx.screenPlate.visible = ctx.screenBase.visible = dispersion;
+    if (dispersion) ctx.screenPlate.position.x = ctx.screenBase.position.x = spectrum.screenX * scale;
+    const markers = spectrum ? spectrum.screenHits.map(hit => [spectrum.screenX, hit.y, hit.color])
+      : result.interfaces.map(({ point, reflected }) => [...point, reflected ? '#ffc772' : '#c3ffed']);
+    ctx.spots.forEach((spot, index) => {
+      const mark = markers[index];
+      spot.visible = Boolean(mark);
+      if (!mark) return;
+      const [mx, my, color] = mark;
+      spot.material.color.setStyle(color);
+      spot.position.set(mx * scale - (dispersion ? 0.031 : 0), axis, -my * scale);
+    });
+    const readings = this.measure(st);
+    ctx.display.paint([dispersion, ...readings.row].join('/'), g => {
+      g.fillStyle = '#a0e1d7';
+      g.font = '650 23px system-ui';
+      g.fillText(dispersion ? readings.row[0] : 'PRİZMA DÜZENEĞİ', 23, 45);
+      g.fillStyle = '#edfaf1';
+      g.font = '650 36px system-ui';
+      g.fillText(dispersion ? (readings.row.at(-1) === '—' ? 'Tam yansıma' : `Tayf açıklığı  ${readings.row.at(-1)}°`) :
+        result.exitAngle === null ? 'Çıkış ışını yok' : `Çıkış  ${fmt(result.exitAngle, 1)}°`, 23, 96, 460);
+      g.fillStyle = '#f5cc8f';
+      g.font = '550 20px system-ui';
+      g.fillText(dispersion ? `Perdedeki ışınlar  ${markers.length}` :
+        `Girilen prizma  ${result.visited}   ·   Tam yansıma  ${result.reflections}`, 23, 137, 463);
+    });
   },
   measure(st) {
     if ((st.activeScreen || 'prisms') === 'dispersion') {
@@ -858,7 +1059,7 @@ export const GRADE11_EXTRA_B = [
     grade: 11,
     theme: 'Optik',
     mode: '2d',
-    title: 'Işık Akısı ve Aydınlanma',
+    title: 'Işık Şiddeti, Işık Akısı ve Aydınlanma',
     skill: 'FBAB8 • Fotometrik Ters Kare Analizi',
     outcome: 'Noktasal ışık kaynağının toplam ışık akısı ve perde üzerindeki aydınlanma şiddeti arasındaki ilişkileri analiz eder.',
     context: 'Optik ray üzerinde hareket ettirilen fotometre perdesiyle mesafe ve yüzey açısına bağlı lüks (lx) ölçümü.',
@@ -897,19 +1098,41 @@ export const GRADE11_EXTRA_B = [
       st.pulseT = ((st.pulseT || 0) + dt * 0.65) % 1000;
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 11.0);
+      lab.setView(0.1, 0.1, 12.6);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
-      const srcX = -3.4;
-      const scrX = srcX + st.d * 1.75;
+      const srcX = -3.88;
+      const distanceScale = 1.85;
+      const scrX = srcX + st.d * distanceScale;
       const rad = deg2rad(st.alpha);
       const E = (st.I / (st.d * st.d)) * Math.cos(rad);
 
       // Graduated optical bench rail & precision sliding carrier mounts
-      lab.drawLabBench(-2.05, -5.0, 5.0, { thickness: 0.35, ticks: true });
-      drawOpticalBenchMountB(lab, srcX, -0.58, -2.05, { stemW: 5, riderW: 24 });
-      drawOpticalBenchMountB(lab, scrX, 0, -2.05, { stemW: 6, riderW: 28 });
+      lab.drawLabBench(-2.27, -5.4, 5.25, { thickness: 0.35, ticks: false });
+      const scaleLeft = lab.toScreen(srcX, -2.00);
+      const scaleRight = lab.toScreen(srcX + 4.2 * distanceScale, -2.00);
+      ctx.save();
+      ctx.strokeStyle = '#d5bc84';
+      ctx.beginPath();
+      ctx.moveTo(scaleLeft.x, scaleLeft.y);
+      ctx.lineTo(scaleRight.x, scaleRight.y);
+      for (let i = 0; i <= 40; i++) {
+        const p = lab.toScreen(srcX + i * distanceScale / 10, -2.00);
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x, p.y - (i % 10 === 0 ? 9 : 4));
+        if (i % 10 === 0) {
+          ctx.fillStyle = '#f4dfae';
+          ctx.font = '650 10px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${i / 10} m`, p.x, p.y + 14);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+      drawOpticalBenchMountB(lab, srcX, -0.58, -2.27, { stemW: 5, riderW: 24 });
+      drawOpticalBenchMountB(lab, scrX, 0, -2.27, { stemW: 6, riderW: 28 });
 
       // Optical bench axis
       const pAL = lab.toScreen(-5.0, 0);
@@ -925,7 +1148,7 @@ export const GRADE11_EXTRA_B = [
       ctx.restore();
 
       // Tilted screen geometry centered at (scrX, 0)
-      const halfH = 1.65;
+      const halfH = 1.35;
       // Screen normal points toward (-cos α, sin α); screen tangent is (sin α, cos α)
       const tx = Math.sin(rad);
       const ty = Math.cos(rad);
@@ -991,6 +1214,16 @@ export const GRADE11_EXTRA_B = [
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
+      // A calibrated detector sits at the rotation pivot, on the optical axis.
+      const center = lab.toScreen(scrX, 0);
+      ctx.fillStyle = '#183e4c';
+      ctx.strokeStyle = '#a4ead9';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(center.x, center.y, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
       // Surface normal at screen center
       const nx = -Math.cos(rad) * 1.45;
       const ny = Math.sin(rad) * 1.45;
@@ -1009,10 +1242,11 @@ export const GRADE11_EXTRA_B = [
         lab.drawAngleArc(scrX, 0, 1.05, Math.PI - rad, Math.PI, 'α', PALETTE.emerald);
       }
 
-      lab.queueLabel('Perde (E)', scrX, -halfH - 0.55, { color: PALETTE.cyan });
+      lab.queueLabel(`Fotometre  ${fmt(E, 2)} lx`, scrX, 2.24, { color: PALETTE.cyan });
+      lab.queueLabel(`d = ${fmt(st.d, 2)} m`, (scrX + srcX) * 0.5, -2.92, { color: PALETTE.amber });
 
       lab.registerHandle('screen', scrX, 0, (wx) => {
-        st.d = Number(clamp((wx - srcX) / 1.75, 0.6, 4.0).toFixed(2));
+        st.d = Number(clamp((wx - srcX) / distanceScale, 0.6, 4.0).toFixed(2));
         if (st.syncUI) st.syncUI();
       }, { radius: 16, color: PALETTE.cyan });
     },
@@ -1116,15 +1350,56 @@ export const GRADE11_EXTRA_B = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 12.5);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const isConcave = st.mirrorType === 'concave';
       const f = st.fMag;
       const R = 2 * f;
+      const focus = isConcave ? -f : f;
+      const halfAperture = 1.6;
       const housingScale = clamp(lab.scale * 0.023, 0.44, 1);
 
-      // Graduated optical bench rail
+      // Graduated optical bench rail + end-stop bumpers, leveling feet & mirror top/bottom gimbal clamps
       lab.drawLabBench(-2.6, -6.0, 6.0, { thickness: 0.34, ticks: true });
+      {
+        const pRL = lab.toScreen(-6.0, -2.6);
+        const pRR = lab.toScreen(6.0, -2.6);
+        const pRB = lab.toScreen(-6.0, -2.94);
+        const rH = Math.max(8, pRB.y - pRL.y);
+        ctx.save();
+        for (const [ex, sgn] of [[pRL.x, -1], [pRR.x, 1]]) {
+          const bx = sgn < 0 ? ex - 6 : ex - 4;
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.roundRect(bx, pRL.y - 5, 10, rH + 7, 2.5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#eab308';
+          ctx.beginPath(); ctx.arc(bx + 5, pRL.y + rH * 0.5, 2, 0, Math.PI * 2); ctx.fill();
+        }
+        for (const fx of [-4.4, 4.4]) {
+          const pf = lab.toScreen(fx, -2.94);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(pf.x - 4.5, pf.y, 9, 8);
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.roundRect(pf.x - 13, pf.y + 8, 26, 5, [2.5, 2.5, 0, 0]); ctx.fill();
+        }
+        // Ayna tepe ve alt gimbal tutucu çeneleri
+        const rimX = sphericalMirrorSurface(focus, halfAperture);
+        const pMT = lab.toScreen(rimX, halfAperture);
+        const pMB = lab.toScreen(rimX, -halfAperture);
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 0.95;
+        ctx.beginPath();
+        ctx.roundRect(pMT.x - 8, pMT.y - 5, 16, 8, 2);
+        ctx.roundRect(pMB.x - 9, pMB.y - 3, 18, 8, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(pMT.x - 2.5, pMT.y - 8.5, 5, 3.8);
+        ctx.restore();
+      }
 
       // Optical axis & subtle curvature circle arc centered at M
       const pAL = lab.toScreen(-6.0, 0);
@@ -1151,8 +1426,26 @@ export const GRADE11_EXTRA_B = [
       ctx.stroke();
       ctx.restore();
 
-      // Photorealistic silvered spherical mirror at vertex (0, 0)
-      lab.drawPhotorealisticMirror(0, 0, 4.8, isConcave ? 'concave' : 'convex', { benchY: -2.6 });
+      // The surface and each reflection point use the same spherical cross-section.
+      const mountX = sphericalMirrorSurface(focus, halfAperture);
+      drawOpticalBenchMountB(lab, mountX, -halfAperture, -2.6, { stemW: 8, riderW: 30 });
+      const points = Array.from({ length: 33 }, (_, i) => {
+        const y = -halfAperture + 2 * halfAperture * i / 32;
+        return lab.toScreen(sphericalMirrorSurface(focus, y), y);
+      });
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const [offset, thickness, color] of [[6, 10, '#304652'], [2, 6, '#83a8b6'], [0, 2.5, '#e2faff']]) {
+        ctx.beginPath();
+        for (const [i, pt] of points.entries()) {
+          if (i === 0) ctx.moveTo(pt.x + offset, pt.y);
+          else ctx.lineTo(pt.x + offset, pt.y);
+        }
+        ctx.lineWidth = thickness;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+      }
+      ctx.restore();
 
       // Key points: F, M, T + R = 2f dimension bracket below axis
       const fx = isConcave ? -f : f;
@@ -1176,87 +1469,17 @@ export const GRADE11_EXTRA_B = [
       ctx.restore();
       lab.queueLabel(`R = 2f = ${fmt(R, 1)} m`, mx * 0.5, brY - 0.30, { color: PALETTE.amber, size: 11 });
 
-      const show = (k) => st.rayMode === 'all' || st.rayMode === k;
-
-      // 1. Parallel ray at y = 1.45 with anodized laser diode emitter & focal caustic glow
-      if (show('parallel')) {
-        const yP = 1.45;
-        lab.drawLightRay(-5.4, yP, 0, yP, { color: PALETTE.red });
-        lab.drawLaserHousing(-5.4, yP, 0, PALETTE.red, housingScale);
-        if (isConcave) {
-          // Reflects through (-f, 0)
-          const slope = (0 - yP) / (-f - 0);
-          const rEnd = clipRaySeg(0, yP, -5.2, yP + slope * -5.2, -5.8, 0, -2.55, 3.0);
-          lab.drawLightRay(0, yP, rEnd.x, rEnd.y, { color: PALETTE.red });
-          // Glowing caustic spot at real focus F
-          const pF = lab.toScreen(-f, 0);
-          ctx.save();
-          const cGlow = ctx.createRadialGradient(pF.x, pF.y, 1, pF.x, pF.y, 18);
-          cGlow.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
-          cGlow.addColorStop(0.45, 'rgba(239, 68, 68, 0.35)');
-          cGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
-          ctx.fillStyle = cGlow;
-          ctx.beginPath();
-          ctx.arc(pF.x, pF.y, 18, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        } else {
-          // Diverges as if from (+f, 0)
-          const slope = (yP - 0) / (0 - f);
-          const rEnd = clipRaySeg(0, yP, -4.8, yP + slope * -4.8, -5.8, 0, -2.55, 3.0);
-          lab.drawLightRay(0, yP, rEnd.x, rEnd.y, { color: PALETTE.red });
-          lab.drawLightRay(0, yP, f, 0, { color: PALETTE.red, dashed: true });
-        }
-      }
-
-      // 2. Ray through / toward F
-      if (show('focus')) {
-        const yHit = -1.1;
-        if (isConcave) {
-          const slope = (yHit - 0) / (0 - -f);
-          const sy = slope * (-4.8 + f);
-          lab.drawLightRay(-4.8, sy, 0, yHit, { color: PALETTE.emerald });
-          lab.drawLaserHousing(-4.8, sy, Math.atan2(yHit - sy, 4.8), PALETTE.emerald, housingScale);
-          lab.drawLightRay(0, yHit, -5.2, yHit, { color: PALETTE.emerald });
-        } else {
-          const slope = (0 - yHit) / (f - 0);
-          const sy = yHit + slope * -4.8;
-          lab.drawLightRay(-4.8, sy, 0, yHit, { color: PALETTE.emerald });
-          lab.drawLaserHousing(-4.8, sy, Math.atan2(yHit - sy, 4.8), PALETTE.emerald, housingScale);
-          lab.drawLightRay(0, yHit, f, 0, { color: PALETTE.emerald, dashed: true });
-          lab.drawLightRay(0, yHit, -5.2, yHit, { color: PALETTE.emerald });
-        }
-      }
-
-      // 3. Ray through / toward M (reflects straight back on itself!)
-      if (show('center')) {
-        const yHit = 0.72;
-        if (isConcave) {
-          const slope = (yHit - 0) / (0 - -R);
-          const sy = slope * (-5.2 + R);
-          lab.drawLightRay(-5.2, sy, 0, yHit, { color: PALETTE.amber });
-          lab.drawLightRay(0, yHit, -5.2, sy, { color: PALETTE.amber });
-          lab.drawLaserHousing(-5.2, sy, Math.atan2(yHit - sy, 5.2), PALETTE.amber, housingScale);
-        } else {
-          const slope = (0 - yHit) / (R - 0);
-          const sy = yHit + slope * -5.0;
-          lab.drawLightRay(-5.0, sy, 0, yHit, { color: PALETTE.amber });
-          lab.drawLightRay(0, yHit, -5.0, sy, { color: PALETTE.amber });
-          lab.drawLightRay(0, yHit, R, 0, { color: PALETTE.amber, dashed: true });
-          lab.drawLaserHousing(-5.0, sy, Math.atan2(yHit - sy, 5.0), PALETTE.amber, housingScale);
-        }
-      }
-
-      // 4. Ray to vertex T(0,0) (symmetric reflection with equal angle arcs)
-      if (show('vertex')) {
-        const vAng = Math.atan2(1.35, 4.4);
-        lab.drawLightRay(-4.4, 1.35, 0, 0, { color: PALETTE.violet });
-        lab.drawLightRay(0, 0, -4.4, -1.35, { color: PALETTE.violet });
-        lab.drawLaserHousing(-4.4, 1.35, -vAng, PALETTE.violet, housingScale);
-        if (st.rayMode === 'vertex') {
-          lab.drawAngleArc(0, 0, 1.2, Math.PI - vAng, Math.PI, 'θ', PALETTE.violet);
-          lab.drawAngleArc(0, 0, 1.2, Math.PI, Math.PI + vAng, 'θ', PALETTE.violet);
-        }
+      const colors = { parallel: PALETTE.red, focus: PALETTE.emerald, center: PALETTE.amber, vertex: PALETTE.violet };
+      for (const { id, start, hit, end, extension } of sphericalMirrorRays(focus)) {
+        if (st.rayMode !== 'all' && st.rayMode !== id) continue;
+        const color = colors[id];
+        const startClipped = clipRaySeg(...hit, ...start, -5.8, 5.8, -2.55, 2.75);
+        const endClipped = clipRaySeg(...hit, ...end, -5.8, 5.8, -2.55, 2.75);
+        const aim = Math.atan2(hit[1] - startClipped.y, hit[0] - startClipped.x);
+        lab.drawLightRay(startClipped.x, startClipped.y, ...hit, { color, chevron: true });
+        lab.drawLightRay(...hit, endClipped.x, endClipped.y, { color, chevron: true });
+        lab.drawLaserHousing(startClipped.x, startClipped.y, aim, color, housingScale);
+        if (extension) lab.drawLightRay(...hit, ...extension, { color, dashed: true });
       }
 
       // Direct drag handle on focal point F to adjust focal length f
@@ -1360,10 +1583,11 @@ export const GRADE11_EXTRA_B = [
     },
     render2D(lab, st) {
       lab.setView(0, -0.74, 13.15, '', 8.0);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const med = DEPTH_MEDIA[st.medium] || DEPTH_MEDIA.water;
-      const hApp = st.hReal * (st.nObs / med.n);
+      const { apparent: hApp, surfaceOffset: xs, emergentSlope: outSlopeX } = apparentDepthState(st.hReal, st.nObs, med.n);
 
       // Lab bench base under transparent medium tank
       lab.drawLabBench(-4.4, -5.8, 5.8, { thickness: 0.32 });
@@ -1371,6 +1595,7 @@ export const GRADE11_EXTRA_B = [
       // Studio glass aquarium tank (y < 0) with multi-stop depth gradient & glass bevels
       const pTL = lab.toScreen(-5.8, 0);
       const pBR = lab.toScreen(5.8, -4.4);
+      const datum = lab.toScreen(5.18, 0);
       const tankW = pBR.x - pTL.x;
       const tankH = pBR.y - pTL.y;
       ctx.save();
@@ -1489,13 +1714,26 @@ export const GRADE11_EXTRA_B = [
       ctx.stroke();
       ctx.restore();
 
-      // Two symmetric paraxial rays from real object (0, -hReal) to surface (±xs, 0)
-      const xs = Math.min(0.35, st.hReal * 0.14 * Math.min(1, st.nObs / med.n));
-      const incidence = rad2deg(Math.atan2(xs, st.hReal));
-      const refraction = solveSnell(med.n, st.nObs, incidence);
-      const outSlopeX = Math.tan(refraction.radR);
-      const rayAppDepth = xs / outSlopeX;
+      // Instrument scale is zeroed at the medium surface.
+      ctx.save();
+      ctx.strokeStyle = '#9dbfbe';
+      ctx.fillStyle = lab.isDark ? '#d3ede8' : '#20424b';
+      ctx.textAlign = 'right';
+      ctx.font = '600 10px system-ui';
+      ctx.beginPath();
+      ctx.moveTo(datum.x, datum.y);
+      ctx.lineTo(datum.x, pBR.y - 8);
+      for (let tick = 0; tick <= 20; tick++) {
+        const mark = lab.toScreen(5.18, -tick / 5);
+        const major = tick % 5 === 0;
+        ctx.moveTo(mark.x, mark.y);
+        ctx.lineTo(mark.x - (major ? 10 : 5), mark.y);
+        if (major) ctx.fillText(`${tick / 5} m`, mark.x - 13, mark.y + 3);
+      }
+      ctx.stroke();
+      ctx.restore();
 
+      // Two symmetric paraxial rays from real object (0, -hReal) to surface (±xs, 0)
       for (const sgn of [-1, 1]) {
         const sx = sgn * xs;
         lab.drawLightRay(0, -st.hReal, sx, 0, { color: PALETTE.red });
@@ -1504,7 +1742,7 @@ export const GRADE11_EXTRA_B = [
         const topX = sx + sgn * outSlopeX * topY;
         lab.drawLightRay(sx, 0, topX, topY, { color: PALETTE.emerald });
         // Dashed backward extension to apparent image (0, -hApp)
-        lab.drawLightRay(sx, 0, 0, -rayAppDepth, { color: PALETTE.violet, dashed: true });
+        lab.drawLightRay(sx, 0, 0, -hApp, { color: PALETTE.violet, dashed: true });
       }
 
       const pReal = lab.toScreen(0, -st.hReal);
@@ -1606,7 +1844,7 @@ export const GRADE11_EXTRA_B = [
     },
     measure(st) {
       const med = DEPTH_MEDIA[st.medium] || DEPTH_MEDIA.water;
-      const hApp = st.hReal * (st.nObs / med.n);
+      const { apparent: hApp } = apparentDepthState(st.hReal, st.nObs, med.n);
       const shift = st.hReal - hApp;
       return {
         metrics: [
@@ -1689,11 +1927,12 @@ export const GRADE11_EXTRA_B = [
     },
     render2D(lab, st) {
       lab.setView(-0.25, 0, 13.7, '', 6);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const xStart = -3.8;
       const xEnd = xStart + FIBER_LENGTH;
       const coreH = FIBER_CORE_RADIUS;
-      const cladH = 1.55;
+      const cladH = FIBER_CLAD_RADIUS;
 
       // Optical bench rail + fiber cradle mounts under fiber optic assembly
       lab.drawLabBench(-2.25, -5.6, 5.8, { thickness: 0.32, ticks: true });
@@ -1730,6 +1969,20 @@ export const GRADE11_EXTRA_B = [
       ctx.strokeStyle = PALETTE.cyan;
       ctx.lineWidth = 2.2;
       ctx.strokeRect(pCoreTL.x, pCoreTL.y, coreW, corePxH);
+
+      // Etched witness marks let the viewer compare contact points along the cable.
+      ctx.strokeStyle = '#719491';
+      ctx.lineWidth = 1.3;
+      for (let i = 0; i <= FIBER_LENGTH; i++) {
+        const top = lab.toScreen(xStart + i, cladH);
+        const bottom = lab.toScreen(xStart + i, -cladH);
+        for (const [point, dir] of [[top, 1], [bottom, -1]]) {
+          ctx.beginPath();
+          ctx.moveTo(point.x, point.y);
+          ctx.lineTo(point.x, point.y + dir * 7);
+          ctx.stroke();
+        }
+      }
 
       // Translucent emerald Acceptance Cone (±α_max = ±arcsin(NA)) at fiber entrance
       const na = st.nCore > st.nClad ? Math.sqrt(st.nCore * st.nCore - st.nClad * st.nClad) : 0;
@@ -1808,52 +2061,27 @@ export const GRADE11_EXTRA_B = [
         if (st.syncUI) st.syncUI();
       }, { radius: 18, color: PALETTE.amber, hint: 'Giriş Açısı (α)' });
 
-      // Propagate ray inside core + collect vertices for animated optical signal pulses
-      let cx = xStart;
-      let cy = 0;
-      let dirY = 1;
-      const rayPts = [[laserX, laserY], [xStart, 0]];
-
-      for (let bounce = 0; bounce < 10 && cx < xEnd; bounce++) {
-        const targetY = dirY > 0 ? coreH : -coreH;
-        const dxToWall = Math.abs(targetY - cy) / slope;
-        if (cx + dxToWall >= xEnd) {
-          const endY = cy + dirY * (xEnd - cx) * slope;
-          lab.drawLightRay(cx, cy, xEnd, endY, { color: rayColor });
-          rayPts.push([xEnd, endY]);
-          break;
+      const trace = traceFiber(slope, wallSnell);
+      const rayPts = [[laserX, laserY], ...trace.points.map(([x, y]) => [xStart + x, y])];
+      for (let index = 1; index < rayPts.length - 1; index++) {
+        lab.drawLightRay(...rayPts[index], ...rayPts[index + 1], { color: rayColor });
+      }
+      if (trace.contacts > 0) {
+        const [contactX, contactY] = rayPts[2];
+        const top = lab.toScreen(contactX, contactY + 0.37);
+        const bottom = lab.toScreen(contactX, contactY - 0.34);
+        ctx.save();
+        ctx.strokeStyle = lab.colors.axis;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(top.x, top.y);
+        ctx.lineTo(bottom.x, bottom.y);
+        ctx.stroke();
+        ctx.restore();
+        if (!reachesEnd) {
+          const [lastX, lastY] = rayPts.at(-1);
+          lab.queueLabel('Kabuğa sızıntı', lastX, lastY + 0.30, { color: PALETTE.red });
         }
-        const nx = cx + dxToWall;
-        lab.drawLightRay(cx, cy, nx, targetY, { color: rayColor });
-        rayPts.push([nx, targetY]);
-
-        // Wall normal dashed line at first bounce point
-        if (bounce === 0) {
-          const pN1 = lab.toScreen(nx, targetY + 0.55);
-          const pN2 = lab.toScreen(nx, targetY - 0.65);
-          ctx.save();
-          ctx.strokeStyle = lab.colors.axis;
-          ctx.setLineDash([4, 3]);
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(pN1.x, pN1.y);
-          ctx.lineTo(pN2.x, pN2.y);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        if (!wallSnell.isTIR) {
-          // Ray leaks out into cladding!
-          const leakRad = wallSnell.radR != null ? wallSnell.radR : deg2rad(60);
-          const leakDx = Math.sin(leakRad) * 1.4;
-          const leakDy = dirY * Math.cos(leakRad) * 1.4;
-          lab.drawLightRay(nx, targetY, nx + leakDx, targetY + leakDy, { color: PALETTE.red });
-          lab.queueLabel('Kaçak Işın', nx + leakDx * 0.6, targetY + dirY * 0.95, { color: PALETTE.red });
-          break;
-        }
-        cx = nx;
-        cy = targetY;
-        dirY = -dirY;
       }
 
       // Animated luminous optical data pulses flowing along the TIR ray path
@@ -1938,25 +2166,34 @@ export const GRADE11_EXTRA_B = [
       const root = vp.simRoot;
       const axis = 1.32;
       addBench(vp, 9.06, 2.64, 0);
-      const radius = FIBER_CORE_RADIUS * (6.4 / FIBER_LENGTH);
+      const sceneScale = 6.4 / FIBER_LENGTH;
+      const cladRadius = FIBER_CLAD_RADIUS * sceneScale;
       const steel = pbrMat(vp, 'darkSteel');
       const copper = pbrMat(vp, 'brass');
-      const tube = (rho, material) => {
-        const mesh = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(rho, rho, 6.4, 48, 1, true)), material);
+      const tube = (rho, material, start = 0, angle = Math.PI * 2) => {
+        const mesh = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(rho, rho, 6.4, 48, 1, true, start, angle)), material);
         mesh.rotation.z = Math.PI / 2;
         mesh.position.y = axis;
         root.add(mesh);
       };
-      tube(radius, vp.track(new THREE.MeshStandardMaterial({ color: 0x39b8d4, transparent: true,
+      tube(FIBER_CORE_RADIUS * sceneScale, vp.track(new THREE.MeshStandardMaterial({ color: 0x39b8d4, transparent: true,
         opacity: 0.15, roughness: 0.18, depthWrite: false, side: THREE.DoubleSide })));
-      tube(0.78, vp.track(new THREE.MeshStandardMaterial({ color: 0x718dbe, transparent: true,
-        opacity: 0.13, roughness: 0.20, depthWrite: false, side: THREE.DoubleSide })));
+      tube(cladRadius, vp.track(new THREE.MeshStandardMaterial({ color: 0x718dbe, transparent: true,
+        opacity: 0.21, roughness: 0.2, depthWrite: false, side: THREE.DoubleSide })), Math.PI / 3, Math.PI * 1.27);
+      const ribGeo = vp.track(new THREE.TorusGeometry(cladRadius + 0.010, 0.029, 8, 40, Math.PI * 1.30));
+      for (const x of [-2.13, 0, 2.13]) {
+        const rib = new THREE.Mesh(ribGeo, steel);
+        rib.position.set(x, axis, 0);
+        rib.rotation.y = Math.PI / 2;
+        rib.rotation.z = -0.40;
+        root.add(rib);
+      }
       for (const x of [-2.72, 2.72]) {
         const rider = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.34, 0.13, 1.53)), steel);
         rider.position.set(x, 0.067, 0);
         const foot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.21, 0.46, 0.76)), steel);
         foot.position.set(x, 0.34, 0);
-        const clampRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.785, 0.044, 12, 40)), copper);
+        const clampRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(cladRadius + 0.035, 0.044, 12, 40)), copper);
         clampRing.position.set(x, axis, 0);
         clampRing.rotation.y = Math.PI / 2;
         root.add(rider, foot, clampRing);
@@ -1981,16 +2218,19 @@ export const GRADE11_EXTRA_B = [
       const pulseGeo = vp.track(new THREE.SphereGeometry(0.044, 12, 10));
       const pulses = Array.from({ length: 4 }, () => new THREE.Mesh(pulseGeo, vp.track(new THREE.MeshBasicMaterial({ color: 0xeafeff }))));
       root.add(incoming, ...beams, ...pulses);
-      const readout = addInstrumentDisplay(vp, root, [0.68, 2.47, 0.1], 2.54, 0.69);
+      const contact = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.065, 12, 10)),
+        vp.track(new THREE.MeshBasicMaterial({ color: 0xffc787 })));
+      root.add(contact);
+      const readout = addInstrumentDisplay(vp, root, [0.56, 2.60, 0.03], 3.17, 1.08);
       const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      scene.add(_simPtLight);
-      return { axis, radius, receiverMaterial, source, sourceStand, sourcePlate, material, incoming, beams, pulses, readout };
+      vp.simRoot.add(_simPtLight);
+      return { axis, sceneScale, contact, receiverMaterial, source, sourceStand, sourcePlate, material, incoming, beams, pulses, readout, skipStudioPerimeter: true };
     },
     update3D(vp, ctx, st) {
       if (!ctx?.beams) return;
       const { slope, wall, reachesEnd, entry, status } = fiberOptics(st);
-      const { axis, radius } = ctx;
+      const { axis, sceneScale } = ctx;
       ctx.material.color.setHex(reachesEnd ? 0x0fcc9c : 0xff594b);
       ctx.receiverMaterial.emissiveIntensity = reachesEnd ? 0.50 : 0;
       const inputX = -3.2 - 0.79 * Math.cos(entry);
@@ -2001,26 +2241,10 @@ export const GRADE11_EXTRA_B = [
       ctx.sourceStand.position.set(ctx.source.position.x, (ctx.source.position.y + 0.09) / 2, 0);
       ctx.sourcePlate.position.set(ctx.source.position.x, 0.084, 0);
       orientCylinderSegment(vp.THREE, ctx.incoming, inputX, inputY, 0, -3.2, axis, 0);
-      let x = -3.2;
-      let y = axis;
-      let sign = 1;
-      const points = [[x, y]];
-      for (let i = 0; i < 8; i++) {
-        const wallY = axis + sign * radius;
-        const advance = Math.abs(wallY - y) / Math.max(1e-8, slope);
-        if (x + advance >= 3.2) {
-          points.push([3.2, y + sign * (3.2 - x) * slope]);
-          break;
-        }
-        x += advance;
-        y = wallY;
-        points.push([x, y]);
-        if (!wall.isTIR) {
-          points.push([Math.min(3.2, x + Math.sin(wall.radR)), y + sign * Math.cos(wall.radR)]);
-          break;
-        }
-        sign *= -1;
-      }
+      const trace = traceFiber(slope, wall);
+      const points = trace.points.map(([x, y]) => [-3.2 + x * sceneScale, axis + y * sceneScale]);
+      ctx.contact.visible = trace.contacts > 0;
+      if (ctx.contact.visible) ctx.contact.position.set(...points[1], 0);
       let pathLength = 0;
       const spans = [];
       ctx.beams.forEach((beam, i) => {
@@ -2044,12 +2268,13 @@ export const GRADE11_EXTRA_B = [
       });
       const noTir = st.nCore <= st.nClad;
       ctx.readout.paint(`${status}|${st.alphaIn}|${st.nCore}|${st.nClad}`, g => {
-        g.font = '700 37px system-ui';
+        g.font = '700 28px system-ui';
         g.fillStyle = noTir ? '#fca5a5' : reachesEnd ? '#a9f3d9' : '#ffb4a7';
-        drawRichCtxText(g, noTir ? 'Uyarı: n₁ ≤ n₂ (Tam yansıma yok)' : status, 20, 58);
-        g.font = '640 31px system-ui';
+        drawRichCtxText(g, noTir ? 'Tam yansıma yok · n₁ ≤ n₂' : status, 20, 58);
+        g.font = '640 24px system-ui';
         g.fillStyle = '#d3ebf5';
-        g.fillText('Giriş: ' + st.alphaIn + '°   ·   ' + (reachesEnd ? 'Alıcı etkin' : 'Alıcıda sinyal yok'), 20, 115);
+        g.fillText(`Giriş  ${st.alphaIn}°  ·  ${reachesEnd ? 'Alıcı etkin' : 'Alıcıda sinyal yok'}`, 20, 95, 473);
+        g.fillText(`Çekirdek sınırına temas  ${trace.contacts}`, 20, 135, 473);
       });
     },
     render3D(vp, st) {
@@ -2068,7 +2293,7 @@ export const GRADE11_EXTRA_B = [
     mode: '2d',
     title: 'Merceklerde Görüntü ve Büyüteç',
     skill: 'Geometrik Optik Modelleme',
-    outcome: 'İnce ve kalın kenarlı merceklerde gerçek ters ve sanal düz (büyüteç) görüntü oluşumunu 3 asal ışınla analiz eder.',
+    outcome: 'Yakınsak (ince kenarlı) ve ıraksak (kalın kenarlı) merceklerde gerçek ters ve sanal düz (büyüteç) görüntü oluşumunu 3 asal ışınla analiz eder.',
     context: 'Büyüteç (dₒ < f), projeksiyon cihazı (f < dₒ < 2f) ve miyop gözlüğü (kalın kenarlı mercek) görüntü oluşumu.',
     steps: [
       'İnce kenarlı mercekte cismi odak ile mercek arasına (dₒ < f) getirerek büyüteç modunda düz, sanal ve büyütülmüş görüntüyü gözlemle.',
@@ -2121,6 +2346,7 @@ export const GRADE11_EXTRA_B = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 13.0);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const isConvex = st.lensType === 'convex';
@@ -2129,6 +2355,29 @@ export const GRADE11_EXTRA_B = [
 
       // Graduated optical bench rail
       lab.drawLabBench(-2.95, -6.4, 6.4, { thickness: 0.28, ticks: true, material: 'steel' });
+
+      // Illuminated target carriage and zeroed measurement strip.
+      const scaleStart = lab.toScreen(-5.70, -2.65);
+      const scaleEnd = lab.toScreen(5.70, -2.65);
+      ctx.save();
+      ctx.fillStyle = '#264c53';
+      ctx.fillRect(scaleStart.x, scaleStart.y - 10, scaleEnd.x - scaleStart.x, 16);
+      ctx.strokeStyle = '#a1c8bf';
+      ctx.beginPath();
+      for (let i = -22; i <= 22; i++) {
+        const p = lab.toScreen(i / 4, -2.65);
+        const major = i % 4 === 0;
+        ctx.moveTo(p.x, p.y + 2);
+        ctx.lineTo(p.x, p.y - (major ? 8 : 3));
+        if (major) {
+          ctx.fillStyle = '#d7e8df';
+          ctx.font = '600 10px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${i / 4}`, p.x, p.y - 11);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
 
       // Optical axis
       const pAL = lab.toScreen(-6.4, 0);
@@ -2154,6 +2403,11 @@ export const GRADE11_EXTRA_B = [
 
       // Photorealistic glowing wax candle object at -dObj
       const xObj = -st.dObj;
+      const lampX = Math.max(-6.12, xObj - 0.72);
+      const lampY = st.hObj * 0.47;
+      drawOpticalBenchMountB(lab, lampX, lampY, -2.95, { stemW: 6, riderW: 22 });
+      lab.drawLightRay(lampX, lampY, xObj, lampY, { color: PALETTE.amber, chevron: false });
+      lab.drawLaserHousing(lampX, lampY, 0, PALETTE.amber, 0.70);
       drawOpticalArrow(lab, xObj, st.hObj, { color: PALETTE.amber, label: 'Cisim', benchY: -2.95, time: st.t || 0 });
 
       // 3 Principal Rays using lab.drawLightRay (with clipped virtual extensions)
@@ -2195,6 +2449,18 @@ export const GRADE11_EXTRA_B = [
 
       // Draw Photorealistic Image candle if finite and within view
       if (!sol.atFocus && Math.abs(sol.dImg) <= 6.2 && Math.abs(sol.hImg) <= 3.1) {
+        if (sol.isReal) {
+          const a = lab.toScreen(sol.dImg, 0.22);
+          const b = lab.toScreen(sol.dImg, Math.min(-0.75, sol.hImg - 0.14));
+          ctx.save();
+          ctx.fillStyle = 'rgba(96, 186, 183, 0.16)';
+          ctx.strokeStyle = '#83bbb8';
+          ctx.beginPath();
+          ctx.roundRect(a.x - 12, a.y, 24, b.y - a.y, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
         drawOpticalArrow(lab, sol.dImg, sol.hImg, {
           color: sol.isReal ? PALETTE.emerald : PALETTE.violet,
           dashed: !sol.isReal,

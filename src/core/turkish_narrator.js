@@ -5,6 +5,8 @@
  * - TF-7 tasarım diline tam uyumlu kompakt yüzen sesli rehber çubuğu (#tf7NarratorBar).
  */
 
+import { RECORDED_LESSONS } from './recorded_lessons.js';
+
 const STYLE_ID = 'tf7-narrator-styles';
 const RATES = [0.85, 1.0, 1.15];
 function resolveStaticAudioDir(subdir) {
@@ -223,53 +225,61 @@ export function toSpokenTurkish(text) {
   return out;
 }
 
-// Splits after punctuation followed by whitespace without using lookbehind
-// (Safari < 16.4 throws a SyntaxError for `(?<=...)`, which used to break the
-// whole app because app.js imports this module statically).
-function splitAfterPunctuation(text, punctuationClass) {
-  const parts = [];
-  const re = new RegExp(`[${punctuationClass}]\\s+`, 'g');
-  let start = 0;
-  let match;
-  while ((match = re.exec(text)) !== null) {
-    parts.push(text.slice(start, match.index + 1));
-    start = match.index + match[0].length;
+// Prefer sentence boundaries. Keep a number and its following unit together.
+export function splitIntoChunks(text, maxLen = 190) {
+  const chunks = [];
+  let rest = text.trim();
+  while (rest.length > maxLen) {
+    const head = rest.slice(0, maxLen + 1);
+    let sentence = 0, clause = 0, word = 0;
+    for (const match of head.matchAll(/\s+/g)) {
+      const i = match.index;
+      if (/\d/.test(head[i - 1])) continue;
+      word = i;
+      if (/[.!?]/.test(head[i - 1])) sentence = i;
+      if (/[,;:]/.test(head[i - 1])) clause = i;
+    }
+    let cut = sentence || clause || word || head.lastIndexOf(' ');
+    if (cut <= 0) cut = maxLen;
+    if (/[\uD800-\uDBFF]/.test(rest[cut - 1])) cut--;
+    chunks.push(rest.slice(0, cut));
+    rest = rest.slice(cut).trimStart();
   }
-  parts.push(text.slice(start));
-  return parts.map((part) => part.trim()).filter(Boolean);
+  if (rest) chunks.push(rest);
+  return chunks;
 }
 
-function splitIntoChunks(text, maxLen = 190) {
-  const clean = String(text || '').trim();
-  if (!clean) return [];
-  const sentences = splitAfterPunctuation(clean, '.!?');
-  const chunks = [];
-  let buf = '';
-  for (const s of sentences) {
-    if (!s) continue;
-    if ((buf + ' ' + s).trim().length <= maxLen) {
-      buf = (buf ? `${buf} ${s}` : s).trim();
-    } else {
-      if (buf) chunks.push(buf);
-      if (s.length <= maxLen) {
-        buf = s;
-      } else {
-        const clauses = splitAfterPunctuation(s, ',;:');
-        let cbuf = '';
-        for (const c of clauses) {
-          if ((cbuf + ' ' + c).trim().length <= maxLen) {
-            cbuf = (cbuf ? `${cbuf} ${c}` : c).trim();
-          } else {
-            if (cbuf) chunks.push(cbuf);
-            cbuf = c;
-          }
-        }
-        buf = cbuf;
-      }
-    }
+export function recordingSlug(code) {
+  const legacyCode = ({
+    'FİZ.11.1.9-konik': 'FİZ.11.1.11-konik',
+    'FİZ.11.1.9-silindir': 'FİZ.11.1.11-silindir',
+    'FİZ.11.1.10-yatay': 'FİZ.11.1.11-yatay'
+  })[code];
+  return audioSlugForCode(legacyCode || code);
+}
+
+export function buildExperimentScript(sim) {
+  if (!sim) return 'Şu anda aktif bir fizik deneyi seçili değil.';
+  const parts = [];
+  if (sim.code) parts.push(`${sim.code}.`);
+  if (sim.title) parts.push(`${sim.title}.`);
+  const purpose = sim.desc || sim.purpose || sim.outcome || sim.summary;
+  if (purpose) parts.push(purpose);
+  if (sim.context) parts.push(sim.context);
+  if (sim.formula) parts.push(`Temel bağıntı: ${sim.formula}.`);
+
+  const rawSteps = Array.isArray(sim.guide)
+    ? sim.guide
+    : Array.isArray(sim.instructions)
+      ? sim.instructions
+      : Array.isArray(sim.steps)
+        ? sim.steps
+        : [];
+  const firstTwo = rawSteps.slice(0, 2).filter(Boolean);
+  if (firstTwo.length) {
+    parts.push(`Deney adımları: ${firstTwo.join(' ')}`);
   }
-  if (buf) chunks.push(buf);
-  return chunks;
+  return parts.join(' ');
 }
 
 function injectStyles() {
@@ -462,7 +472,7 @@ export function createTurkishNarratorController({
   let currentUtter = null;
   let speakTimer = null;
   let activeAudio = null;
-  let activeObjectUrl = null;
+  let cancelPlayback = null;
   let neuralVoiceMode = 'neural:tr-TR-EmelNeural';
   let liveNeuralEndpoint = null; // detected via /api/tts/health or local /health on open()
   let neuralProbeDone = false;
@@ -525,19 +535,7 @@ export function createTurkishNarratorController({
   }
 
   function cleanupAudio() {
-    if (activeAudio) {
-      try {
-        activeAudio.pause();
-        activeAudio.onended = null;
-        activeAudio.onerror = null;
-        activeAudio.src = '';
-      } catch (_err) {}
-      activeAudio = null;
-    }
-    if (activeObjectUrl) {
-      try { URL.revokeObjectURL(activeObjectUrl); } catch (_err) {}
-      activeObjectUrl = null;
-    }
+    cancelPlayback?.();
   }
 
   function announce(msg) {
@@ -624,7 +622,7 @@ export function createTurkishNarratorController({
     }
   }
 
-  function playAudioUrl(url, runId, caption, statusLabel) {
+  function playAudioUrl(url, runId, caption, statusLabel, onEnded) {
     return new Promise((resolve) => {
       if (runId !== speakRunId || typeof Audio === 'undefined') {
         resolve(false);
@@ -636,60 +634,73 @@ export function createTurkishNarratorController({
       audio.src = url;
       audio.playbackRate = rate;
       activeAudio = audio;
-      let settled = false;
-      const timer = setTimeout(() => {
-        cleanupAudio();
-        done(false);
-      }, 14000);
-      const done = (ok) => {
-        if (settled) return;
-        settled = true;
+      const current = () => runId === speakRunId && activeAudio === audio;
+      const timer = setTimeout(failed, 14000);
+      const release = () => {
         clearTimeout(timer);
-        resolve(ok);
+        audio.onplaying = audio.onended = audio.onerror = null;
+        if (activeAudio === audio) {
+          activeAudio = null;
+          cancelPlayback = null;
+        }
+        audio.pause();
+        audio.removeAttribute?.('src');
+        resolve(false);
       };
+      cancelPlayback = release;
+      function failed() {
+        if (!current()) return;
+        release();
+        isSpeaking = isPaused = false;
+        setStatus('Ses yüklenemedi');
+      }
       const markPlaying = () => {
-        if (runId !== speakRunId) { cleanupAudio(); done(false); return; }
+        if (!current()) return;
+        clearTimeout(timer);
         isSpeaking = true;
         isPaused = false;
         setStatus(statusLabel);
         setCaption(caption);
-        done(true);
+        resolve(true);
       };
       audio.onplaying = markPlaying;
       audio.onended = () => {
-        if (runId !== speakRunId) return;
-        cleanupAudio();
-        isSpeaking = false;
-        isPaused = false;
+        if (!current()) return;
+        release();
+        if (onEnded) {
+          onEnded();
+          return;
+        }
+        isSpeaking = isPaused = false;
         setStatus('Tamamlandı');
       };
-      audio.onerror = () => {
-        cleanupAudio();
-        done(false);
-      };
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.then === 'function') {
-        playPromise.then(markPlaying).catch(() => {
-          cleanupAudio();
-          done(false);
-        });
+      audio.onerror = failed;
+      try {
+        audio.play()?.then(markPlaying, failed);
+      } catch (_) {
+        failed();
       }
     });
   }
 
-  async function tryLocalNeuralServer(spokenText, runId, caption) {
-    if (!liveNeuralEndpoint) return false;
-    if (runId !== speakRunId) return false;
-    if (liveNeuralEndpoint.startsWith('/') && typeof window !== 'undefined' && window.location?.protocol === 'file:') {
-      return false;
-    }
-    const voiceId = neuralVoiceMode.startsWith('neural:')
-      ? neuralVoiceMode.slice('neural:'.length)
-      : 'tr-TR-EmelNeural';
+  async function tryLocalNeuralServer(spokenText, runId) {
+    const endpoint = liveNeuralEndpoint || await probeLiveNeuralEndpoint();
+    if (!endpoint || runId !== speakRunId) return false;
+    const voiceId = neuralVoiceMode.slice('neural:'.length);
     const label = voiceId.includes('Ahmet') ? 'Ahmet' : 'Emel';
-    const query = `?voice=${encodeURIComponent(voiceId)}&text=${encodeURIComponent(spokenText.slice(0, 650))}`;
-    // Direct <audio src="..."> playback preserves user-click gesture (avoids browser autoplay block after async fetch!)
-    return await playAudioUrl(`${liveNeuralEndpoint}${query}`, runId, caption, label);
+    const parts = splitIntoChunks(spokenText, 650);
+    async function playPart(index) {
+      if (runId !== speakRunId) return false;
+      const query = `?voice=${encodeURIComponent(voiceId)}&text=${encodeURIComponent(parts[index])}`;
+      const next = index + 1 < parts.length ? () => playPart(index + 1) : null;
+      const started = await playAudioUrl(endpoint + query, runId, parts[index], label, next);
+      if (runId !== speakRunId) return false;
+      if (!started && index > 0) {
+        return speakText(parts.slice(index).join(' '), 'Tarayıcı Sesi');
+      }
+      return started;
+    }
+    return parts.length > 0 && playPart(0);
   }
 
   function speakNext(runId, voiceFallbackIndex = 0) {
@@ -773,31 +784,6 @@ export function createTurkishNarratorController({
     return true;
   }
 
-  function buildExperimentScript() {
-    const sim = getActiveSim?.();
-    if (!sim) return 'Şu anda aktif bir fizik deneyi seçili değil.';
-    const parts = [];
-    if (sim.code) parts.push(`${sim.code}.`);
-    if (sim.title) parts.push(`${sim.title}.`);
-    const purpose = sim.desc || sim.purpose || sim.outcome || sim.summary;
-    if (purpose) parts.push(purpose);
-    if (sim.context) parts.push(sim.context);
-    if (sim.formula) parts.push(`Temel bağıntı: ${sim.formula}.`);
-
-    const rawSteps = Array.isArray(sim.guide)
-      ? sim.guide
-      : Array.isArray(sim.instructions)
-        ? sim.instructions
-        : Array.isArray(sim.steps)
-          ? sim.steps
-          : [];
-    const firstTwo = rawSteps.slice(0, 2).filter(Boolean);
-    if (firstTwo.length) {
-      parts.push(`Deney adımları: ${firstTwo.join(' ')}`);
-    }
-    return parts.join(' ');
-  }
-
   function buildMetricsScript() {
     const sim = getActiveSim?.();
     const state = getSimState?.();
@@ -828,7 +814,7 @@ export function createTurkishNarratorController({
     ensureBar();
     open();
     const sim = getActiveSim?.();
-    const script = buildExperimentScript();
+    const script = buildExperimentScript(sim);
     const spoken = toSpokenTurkish(script);
     const useSystemOnly = neuralVoiceMode.startsWith('sys:');
 
@@ -840,25 +826,28 @@ export function createTurkishNarratorController({
       setCaption(spoken);
       // 1) Pre-generated offline MP3 (EmelNeural or AhmetNeural)
       const staticDir = STATIC_AUDIO_DIRS[neuralVoiceMode];
-      if (staticDir) {
-        const mp3Url = new URL(`${audioSlugForCode(sim.code)}.mp3`, staticDir).href;
+      const slug = recordingSlug(sim.code);
+      const voice = neuralVoiceMode.includes('Ahmet') ? 'tr-ahmet' : 'tr';
+      if (staticDir && RECORDED_LESSONS[voice].includes(slug)) {
+        const mp3Url = new URL(`${slug}.mp3`, staticDir).href;
         const label = neuralVoiceMode.includes('Ahmet') ? 'Ahmet' : 'Emel';
         const played = await playAudioUrl(mp3Url, runId, spoken, label);
+        if (runId !== speakRunId) return false;
         if (played) {
           announce('Deney sesli olarak anlatılıyor.');
           return true;
         }
       }
       // 2) Live local TTS server (EmelNeural / AhmetNeural)
-      if (liveNeuralEndpoint) {
-        const streamed = await tryLocalNeuralServer(spoken, runId, spoken);
-        if (streamed) {
-          announce('Deney sesli olarak anlatılıyor.');
-          return true;
-        }
+      const streamed = await tryLocalNeuralServer(spoken, runId);
+      if (runId !== speakRunId) return false;
+      if (streamed) {
+        announce('Deney sesli olarak anlatılıyor.');
+        return true;
       }
     }
     // 3) Browser speechSynthesis fallback
+    if (!useSystemOnly) isSpeaking = false;
     const ok = speakText(script, 'Tarayıcı Sesi');
     if (ok) announce('Deney sesli rehberi başlatıldı.');
     return ok;
@@ -882,7 +871,8 @@ export function createTurkishNarratorController({
     isSpeaking = true;
     setStatus('Ses hazırlanıyor...');
     setCaption(spoken);
-    const streamed = await tryLocalNeuralServer(spoken, runId, spoken);
+    const streamed = await tryLocalNeuralServer(spoken, runId);
+    if (runId !== speakRunId) return false;
     if (streamed) {
       announce('Canlı ölçümler okunuyor.');
       return true;

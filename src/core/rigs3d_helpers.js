@@ -201,9 +201,21 @@ export function addBeakerWithFluid(vp, root, x, yBot, z, r = 0.72, h = 1.65, flu
   meniscus.rotation.x = Math.PI / 2;
   meniscus.position.y = 0.49;
   fluid.add(meniscus);
+  // Anti-slip rubber coaster mat & curved vertical optical glass specular streak
+  const coaster = new THREE.Mesh(
+    vp.track(new THREE.CylinderGeometry(r * 1.12, r * 1.16, 0.022, 32)),
+    pbrMat(vp, 'knurledSteel')
+  );
+  coaster.position.set(x, yBot + 0.009, z);
+  const sheenStreak = new THREE.Mesh(
+    vp.track(new THREE.CylinderGeometry(r * 1.014, r * 1.014, h * 0.80, 12, 1, true, -0.82, 0.24)),
+    customMat(vp, { color: 0xffffff, transparent: true, opacity: 0.20, roughness: 0.05, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide })
+  );
+  sheenStreak.position.set(x, yBot + h * 0.50, z);
+  sheenStreak.renderOrder = 4;
   const ao = addContactAO(vp, root, x, yBot + 0.004, z, r * 2.5, r * 2.5);
-  root.add(wall, topRim, botRim, ticks, fluid);
-  return { base: wall, wall, fluid, fluidMat, ao };
+  root.add(coaster, wall, topRim, botRim, ticks, sheenStreak, fluid);
+  return { base: wall, wall, fluid, fluidMat, ao, coaster };
 }
 
 /** Baked soft radial contact AO shadow decal eliminating floating-object look */
@@ -397,14 +409,28 @@ export function addDialGauge(vp, root, x, y, z, radius = 0.38, rotY = 0) {
   tail.position.y = -radius * 0.10;
   needle.add(blade, tail);
   needle.position.z = 0.072;
+  const innerFlange = new THREE.Mesh(vp.track(new THREE.TorusGeometry(radius * 0.96, 0.011, 8, 32)), pbrMat(vp, 'darkSteel'));
+  innerFlange.position.z = 0.066;
+  const screwGeo = vp.track(new THREE.CylinderGeometry(radius * 0.042, radius * 0.042, 0.018, 8));
+  screwGeo.rotateX?.(Math.PI / 2);
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI * 0.25 + (i * Math.PI) * 0.5;
+    const sc = new THREE.Mesh(screwGeo, pbrMat(vp, 'steel'));
+    sc.position.set(Math.cos(a) * radius * 1.03, Math.sin(a) * radius * 1.03, 0.078);
+    grp.add(sc);
+  }
   const cap = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(radius * 0.11, radius * 0.11, 0.034, 18)), brassMat);
   cap.rotation.x = Math.PI / 2;
   cap.position.z = 0.074;
-  grp.add(bezel, rearCase, lip, stemNut, face, needle, cap, glassCover);
+  grp.add(bezel, rearCase, lip, innerFlange, stemNut, face, needle, cap, glassCover);
   grp.position.set(x, y, z);
   grp.rotation.y = rotY;
   root.add(grp);
-  return { group: grp, needle };
+  const setFraction = (frac) => {
+    const f = clamp(Number(frac) || 0, 0, 1);
+    needle.rotation.z = (0.5 - f) * Math.PI * 1.42;
+  };
+  return { group: grp, needle, setFraction };
 }
 
 /** Lathe-turned CNC brass laboratory mass weight + knurled lifting collar + chamfered steel band */
@@ -610,19 +636,26 @@ export function makeDragKnob(vp, root, opts = {}) {
   const THREE = vp?.THREE;
   if (!THREE || !root) return null;
   const grp = new THREE.Group();
-  const r = opts.radius || 0.085;
+  const r = opts.radius || 0.068;
   const knob = new THREE.Mesh(
-    vp.track(new THREE.CylinderGeometry(r, r * 1.06, r * 1.08, 22)),
+    vp.track(new THREE.CylinderGeometry(r, r * 1.05, r * 1.04, 22)),
     pbrMat(vp, 'knurledBrass')
   );
   const cap = new THREE.Mesh(
-    vp.track(new THREE.CylinderGeometry(r * 0.86, r * 0.86, r * 0.2, 20)),
+    vp.track(new THREE.CylinderGeometry(r * 0.84, r * 0.84, r * 0.18, 20)),
     pbrMat(vp, 'brass')
   );
-  cap.position.y = r * 0.56;
+  cap.position.y = r * 0.54;
+  const ringMat = vp.track(new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    emissive: 0xd97706,
+    emissiveIntensity: 0.42,
+    roughness: 0.34,
+    metalness: 0.58
+  }));
   const ring = new THREE.Mesh(
-    vp.track(new THREE.TorusGeometry(r * 1.24, 0.012, 10, 26)),
-    pbrMat(vp, 'glow', 0xf59e0b)
+    vp.track(new THREE.TorusGeometry(r * 1.15, 0.0072, 10, 26)),
+    ringMat
   );
   ring.rotation.x = Math.PI / 2;
   grp.add(knob, cap, ring);
@@ -717,25 +750,68 @@ export function addInstrumentDisplay(vp, group, position, width, height = width 
       if (previous === key) return;
       previous = key;
       g.clearRect(0, 0, canvas.width, canvas.height);
-      // Figma Design System: Dark TelemetriKarti card (deep slate gradient + subtle border + teal accent stripe)
-      const bg = g.createLinearGradient(0, 0, 0, canvas.height);
-      bg.addColorStop(0, '#182433');
-      bg.addColorStop(1, '#0f172a');
+      const cw = canvas.width, ch = canvas.height;
+      const traceCard = (x, y, w, h, r) => {
+        g.beginPath();
+        if (typeof g.roundRect === 'function') {
+          g.roundRect(x, y, w, h, r);
+        } else {
+          g.moveTo(x + r, y);
+          g.lineTo(x + w - r, y);
+          g.quadraticCurveTo(x + w, y, x + w, y + r);
+          g.lineTo(x + w, y + h - r);
+          g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          g.lineTo(x + r, y + h);
+          g.quadraticCurveTo(x, y + h, x, y + h - r);
+          g.lineTo(x, y + r);
+          g.quadraticCurveTo(x, y, x + r, y);
+          g.closePath();
+        }
+      };
+      // Studio dark TelemetriKarti faceplate with ambient accent glow, glass gloss & micro-rivets
+      const bg = g.createLinearGradient(0, 0, 0, ch);
+      bg.addColorStop(0, '#1a283a');
+      bg.addColorStop(0.55, '#111c2d');
+      bg.addColorStop(1, '#0b1322');
       g.fillStyle = bg;
-      g.strokeStyle = '#35424d';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.roundRect(3, 3, canvas.width - 6, canvas.height - 6, 16);
+      g.strokeStyle = '#3d4f60';
+      g.lineWidth = 3.2;
+      traceCard(3, 3, cw - 6, ch - 6, 16);
       g.fill();
       g.stroke();
-      // Signature top teal accent bar (#2DD4BF)
       g.save();
-      g.beginPath();
-      g.roundRect(4, 4, canvas.width - 8, canvas.height - 8, 15);
+      traceCard(4, 4, cw - 8, ch - 8, 15);
       g.clip();
+      const topGlow = g.createLinearGradient(0, 4, 0, Math.min(54, ch * 0.42));
+      topGlow.addColorStop(0, 'rgba(45, 212, 191, 0.22)');
+      topGlow.addColorStop(1, 'rgba(45, 212, 191, 0)');
+      g.fillStyle = topGlow;
+      g.fillRect(4, 4, cw - 8, Math.min(54, ch * 0.42));
+      // Subtle diagonal glass glare wedge
+      g.fillStyle = 'rgba(255, 255, 255, 0.035)';
+      g.beginPath();
+      g.moveTo(4, 4);
+      g.lineTo(cw * 0.48, 4);
+      g.lineTo(cw * 0.24, ch - 4);
+      g.lineTo(4, ch - 4);
+      g.closePath();
+      g.fill();
+      // Signature top teal accent bar (#2DD4BF)
       g.fillStyle = '#2dd4bf';
-      g.fillRect(4, 4, canvas.width - 8, 6);
+      g.fillRect(4, 4, cw - 8, 6.5);
       g.restore();
+      // Inner anodized hairline lip
+      g.strokeStyle = 'rgba(226, 232, 240, 0.14)';
+      g.lineWidth = 1.2;
+      traceCard(6.5, 6.5, cw - 13, ch - 13, 13);
+      g.stroke();
+      // Delicate metallic corner rivet pins
+      g.fillStyle = 'rgba(148, 163, 184, 0.48)';
+      for (const [rx, ry] of [[15, 19], [cw - 15, 19], [15, ch - 14], [cw - 15, ch - 14]]) {
+        g.beginPath();
+        g.arc(rx, ry, 2.6, 0, Math.PI * 2);
+        g.fill();
+      }
       draw(g);
       texture.needsUpdate = true;
     }
@@ -964,4 +1040,524 @@ export function makeStandardCar3D(vp, bodyHex = 0x2563eb, opts = {}) {
   }
 
   return { group: root, wheels, wheelR, paintMat, taillightMat };
+}
+
+/** Null-safe procedural THREE.CanvasTexture builder tracked cleanly via vp.track() */
+export function makeRigCanvasTex(vp, w, h, drawFn, opts = {}) {
+  const THREE = vp?.THREE;
+  if (!THREE || typeof THREE.CanvasTexture !== 'function') return null;
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+  const canvas = document.createElement('canvas');
+  if (!canvas) return null;
+  canvas.width = w;
+  canvas.height = h;
+  const g = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+  if (!g) return null;
+  try {
+    drawFn(g, w, h);
+  } catch (_) {
+    return null;
+  }
+  const tex = vp.track(new THREE.CanvasTexture(canvas));
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  if (opts.repeatX || opts.repeatY) {
+    if (THREE.RepeatWrapping) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+    }
+    tex.repeat?.set?.(opts.repeatX || 1, opts.repeatY || 1);
+  }
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Anodized miter-framed laboratory display/grid board with corner brass fasteners & procedural texture face */
+export function addFramedBoard3D(vp, parent, w, h, d, tex, x, y, z, rotX = 0, rotY = 0, accentHex = 0x2dd4bf) {
+  const THREE = vp.THREE;
+  const grp = new THREE.Group();
+  const frameMat = pbrMat(vp, 'darkSteel');
+  const brassMat = pbrMat(vp, 'brass');
+  const railT = Math.max(0.032, Math.min(w, h) * 0.036);
+  const back = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w, h, d)), pbrMat(vp, 'castIron'));
+  back.castShadow = true;
+  back.receiveShadow = true;
+  grp.add(back);
+  const topRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w + railT, railT, d + 0.028)), frameMat);
+  topRail.position.y = h * 0.5;
+  const botRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w + railT, railT, d + 0.028)), frameMat);
+  botRail.position.y = -h * 0.5;
+  const leftRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(railT, h, d + 0.028)), frameMat);
+  leftRail.position.x = -w * 0.5;
+  const rightRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(railT, h, d + 0.028)), frameMat);
+  rightRail.position.x = w * 0.5;
+  const accentBar = new THREE.Mesh(
+    vp.track(new THREE.BoxGeometry(w - railT * 0.5, 0.016, 0.012)),
+    customMat(vp, { color: accentHex, emissive: accentHex, emissiveIntensity: 0.45, roughness: 0.28 })
+  );
+  accentBar.position.set(0, h * 0.5 - railT * 0.45, d * 0.5 + 0.012);
+  grp.add(topRail, botRail, leftRail, rightRail, accentBar);
+  const faceOpts = tex
+    ? { map: tex, roughness: 0.52, metalness: 0.06 }
+    : { color: 0x0f1b2d, roughness: 0.6, metalness: 0.08 };
+  const face = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(w - railT * 0.6, h - railT * 0.6)), customMat(vp, faceOpts));
+  face.position.z = d * 0.5 + 0.004;
+  grp.add(face);
+  const boltGeo = vp.track(new THREE.CylinderGeometry(railT * 0.28, railT * 0.28, 0.018, 6));
+  boltGeo.rotateX?.(Math.PI / 2);
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      const b = new THREE.Mesh(boltGeo, brassMat);
+      b.position.set(sx * (w * 0.5 - railT * 0.05), sy * (h * 0.5 - railT * 0.05), d * 0.5 + 0.018);
+      grp.add(b);
+    }
+  }
+  grp.position.set(x, y, z);
+  grp.rotation.set(rotX, rotY, 0);
+  parent.add(grp);
+  return { group: grp, face };
+}
+
+/** Extruded brushed-aluminum optical / kinematics metric rail with dark T-slot, rubber feet & graduated scale */
+export function addMetricRail3D(vp, parent, len, y = 0, z = 0, width = 0.28, ticks = 24) {
+  const THREE = vp.THREE;
+  const grp = new THREE.Group();
+  const body = new THREE.Mesh(vp.track(new THREE.BoxGeometry(len, 0.09, width)), pbrMat(vp, 'steel'));
+  body.position.y = 0.065;
+  body.receiveShadow = true;
+  const slot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(len - 0.04, 0.018, width * 0.26)), pbrMat(vp, 'darkSteel'));
+  slot.position.y = 0.106;
+  const tex = makeRigCanvasTex(vp, 512, 64, (g, w, h) => {
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#cbd5e1';
+    for (let i = 0; i <= ticks; i++) {
+      const x = 10 + (i / ticks) * (w - 20);
+      const major = i % 5 === 0;
+      g.fillRect(x - (major ? 1.2 : 0.6), 0, major ? 2.4 : 1.2, major ? 34 : 18);
+      if (major) {
+        g.font = 'bold 16px monospace';
+        g.textAlign = 'center';
+        g.fillText(String(i * 5), x, 54);
+      }
+    }
+  });
+  const scalePlane = new THREE.Mesh(
+    vp.track(new THREE.PlaneGeometry(len - 0.1, 0.062)),
+    customMat(vp, tex ? { map: tex, roughness: 0.42, metalness: 0.1 } : { color: 0x1e293b, roughness: 0.5 })
+  );
+  scalePlane.position.set(0, 0.065, width * 0.5 + 0.003);
+  grp.add(body, slot, scalePlane);
+  const capGeo = vp.track(new THREE.BoxGeometry(0.065, 0.125, width + 0.03));
+  const footGeo = vp.track(new THREE.CylinderGeometry(width * 0.34, width * 0.40, 0.036, 12));
+  for (const sx of [-1, 1]) {
+    const cap = new THREE.Mesh(capGeo, pbrMat(vp, 'darkSteel'));
+    cap.position.set(sx * (len * 0.5 + 0.025), 0.072, 0);
+    const foot = new THREE.Mesh(footGeo, pbrMat(vp, 'knurledSteel'));
+    foot.position.set(sx * (len * 0.42), 0.018, 0);
+    grp.add(cap, foot);
+  }
+  grp.position.set(0, y, z);
+  parent.add(grp);
+  addContactAO(vp, parent, 0, y + 0.004, z, len + 0.25, width + 0.28);
+  return grp;
+}
+
+/** Array of machined metallic cooling / condenser / evaporator heatsink fins */
+export function addCoolingFinStack3D(vp, parent, count, w, h, d, spacing, x, y, z, mat) {
+  const THREE = vp.THREE;
+  const grp = new THREE.Group();
+  const geo = vp.track(new THREE.BoxGeometry(w, h, d));
+  const span = (count - 1) * spacing;
+  for (let i = 0; i < count; i++) {
+    const fin = new THREE.Mesh(geo, mat);
+    fin.position.x = -span * 0.5 + i * spacing;
+    grp.add(fin);
+  }
+  grp.position.set(x, y, z);
+  parent.add(grp);
+  return grp;
+}
+
+/** Turned flange collar mount surrounded by hex brass anchor bolts */
+export function addCollarMount3D(vp, parent, r, h, x, y, z, mat, bolts = 6) {
+  const THREE = vp.THREE;
+  const grp = new THREE.Group();
+  const flange = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(r, r * 1.08, h, 20)), mat);
+  flange.position.y = h * 0.5;
+  const hub = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(r * 0.58, r * 0.64, h * 1.45, 16)), pbrMat(vp, 'darkSteel'));
+  hub.position.y = h * 0.9;
+  grp.add(flange, hub);
+  const bGeo = vp.track(new THREE.CylinderGeometry(Math.max(0.012, r * 0.11), Math.max(0.012, r * 0.11), h * 0.55, 6));
+  const bMat = pbrMat(vp, 'brass');
+  for (let i = 0; i < bolts; i++) {
+    const a = (i / bolts) * Math.PI * 2;
+    const b = new THREE.Mesh(bGeo, bMat);
+    b.position.set(Math.cos(a) * r * 0.78, h + h * 0.16, Math.sin(a) * r * 0.78);
+    grp.add(b);
+  }
+  grp.position.set(x, y, z);
+  parent.add(grp);
+  return grp;
+}
+
+/** Diagonal cross-braced steel lattice gantry truss tower */
+export function addTrussTower3D(vp, parent, x, yBot, z, w, h, mat, bays = 5) {
+  const THREE = vp.THREE;
+  const grp = new THREE.Group();
+  const hw = w * 0.5;
+  const legGeo = vp.track(new THREE.CylinderGeometry(0.018, 0.020, h, 8));
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const leg = new THREE.Mesh(legGeo, mat);
+      leg.position.set(sx * hw, h * 0.5, sz * hw);
+      grp.add(leg);
+    }
+  }
+  const bayH = h / bays;
+  const braceGeo = vp.track(new THREE.CylinderGeometry(0.009, 0.009, 1, 6));
+  const rungGeo = vp.track(new THREE.BoxGeometry(w, 0.016, 0.016));
+  for (let i = 0; i < bays; i++) {
+    const y0 = i * bayH;
+    const y1 = y0 + bayH;
+    const rF = new THREE.Mesh(rungGeo, mat);
+    rF.position.set(0, y1, hw);
+    const rB = new THREE.Mesh(rungGeo, mat);
+    rB.position.set(0, y1, -hw);
+    grp.add(rF, rB);
+    const d1 = new THREE.Mesh(braceGeo, mat);
+    orientCylinderSegment(THREE, d1, -hw, y0, hw, hw, y1, hw, 1);
+    const d2 = new THREE.Mesh(braceGeo, mat);
+    orientCylinderSegment(THREE, d2, hw, y0, -hw, -hw, y1, -hw, 1);
+    grp.add(d1, d2);
+  }
+  const cap = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w + 0.06, 0.036, w + 0.06)), pbrMat(vp, 'darkSteel'));
+  cap.position.y = h + 0.018;
+  const base = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w + 0.14, 0.045, w + 0.14)), pbrMat(vp, 'castIron'));
+  base.position.y = 0.022;
+  grp.add(cap, base);
+  grp.position.set(x, yBot, z);
+  parent.add(grp);
+  return grp;
+}
+
+/** Emissive translucent torus halo ring for fields, eddies, wavefronts & guides */
+export function addGlowingRing3D(vp, parent, r, tube, colorHex, opacity = 0.55, x = 0, y = 0, z = 0, rotX = Math.PI / 2) {
+  const THREE = vp.THREE;
+  const mat = customMat(vp, {
+    color: colorHex,
+    emissive: colorHex,
+    emissiveIntensity: 0.9,
+    transparent: true,
+    opacity,
+    roughness: 0.2,
+    depthWrite: false
+  });
+  const mesh = new THREE.Mesh(vp.track(new THREE.TorusGeometry(r, tube, 10, 36)), mat);
+  mesh.position.set(x, y, z);
+  mesh.rotation.x = rotX;
+  parent.add(mesh);
+  return { mesh, mat };
+}
+
+/**
+ * Mounts a compact, grounded benchtop live-telemetry console on 3D rigs that do not
+ * already include an in-scene instrument display sprite, keeping visual polish uniform.
+ */
+export function attachStudioTelemetryIfMissing(sim, vp, ctx, initialState) {
+  const THREE = vp?.THREE;
+  const host = vp?.simRoot || ctx?.root || ctx?.group;
+  if (!THREE || !host || !sim) return null;
+
+  let hasSprite = false;
+  const seen = new Set();
+  const scan = (node) => {
+    if (!node || hasSprite || seen.has(node)) return;
+    seen.add(node);
+    if (node.isSprite) { hasSprite = true; return; }
+    if (Array.isArray(node.children)) {
+      for (const ch of node.children) scan(ch);
+    }
+  };
+  scan(host);
+  if (ctx?.root) scan(ctx.root);
+  if (ctx?.group) scan(ctx.group);
+  if (hasSprite) return null;
+
+  const grp = new THREE.Group();
+  grp.name = "studioTelemetryConsole";
+  const castIron = pbrMat(vp, "castIron");
+  const darkSteel = pbrMat(vp, "darkSteel");
+  const brass = pbrMat(vp, "brass");
+  const steel = pbrMat(vp, "steel");
+  const glow = pbrMat(vp, "glow", 0x2dd4bf);
+
+  const base = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.92, 0.048, 0.34)), castIron);
+  base.position.set(0, 0.024, 0);
+  base.castShadow = true;
+  base.receiveShadow = true;
+  const step = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.80, 0.022, 0.24)), darkSteel);
+  step.position.set(0, 0.058, 0);
+  grp.add(base, step);
+
+  const boltGeo = vp.track(new THREE.CylinderGeometry(0.015, 0.015, 0.014, 6));
+  for (const bx of [-0.39, 0.39]) {
+    for (const bz of [-0.12, 0.12]) {
+      const bolt = new THREE.Mesh(boltGeo, brass);
+      bolt.position.set(bx, 0.053, bz);
+      grp.add(bolt);
+    }
+  }
+
+  const postGeo = vp.track(new THREE.CylinderGeometry(0.02, 0.022, 0.30, 14));
+  const collarGeo = vp.track(new THREE.CylinderGeometry(0.034, 0.036, 0.028, 16));
+  for (const px of [-0.28, 0.28]) {
+    const post = new THREE.Mesh(postGeo, brass);
+    post.position.set(px, 0.21, 0);
+    const cBot = new THREE.Mesh(collarGeo, steel);
+    cBot.position.set(px, 0.08, 0);
+    const cTop = new THREE.Mesh(collarGeo, steel);
+    cTop.position.set(px, 0.35, 0);
+    grp.add(post, cBot, cTop);
+  }
+
+  const bar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.86, 0.042, 0.048)), darkSteel);
+  bar.position.set(0, 0.37, 0);
+  const led = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.014, 10, 8)), glow);
+  led.position.set(-0.36, 0.37, 0.028);
+  grp.add(bar, led);
+  addContactAO(vp, grp, 0, 0.004, 0, 1.08, 0.48);
+
+  const display = addInstrumentDisplay(vp, grp, [0, 0.72, 0.015], 1.72, 0.64);
+  grp.position.set(2.38, 0.0, -1.08);
+  grp.rotation.y = -0.26;
+  host.add(grp);
+
+  const update = (st) => {
+    if (!display) return;
+    let metrics = [];
+    try {
+      const m = sim.measure?.(st || {});
+      if (Array.isArray(m?.metrics)) metrics = m.metrics.slice(0, 3);
+    } catch {}
+    const codeStr = String(sim.code || "LAB");
+    const rows = metrics.map((item) => {
+      const lbl = String(item?.label || "").slice(0, 20);
+      const val = String(item?.value ?? "—").slice(0, 12);
+      const unit = item?.unit ? ` ${String(item.unit).slice(0, 8)}` : "";
+      return [lbl, `${val}${unit}`];
+    });
+    const key = codeStr + "|" + rows.map(([l, v]) => `${l}=${v}`).join(";");
+    display.paint(key, (g) => {
+      const cw = 512;
+      g.fillStyle = "#2dd4bf";
+      g.font = "700 20px \"JetBrains Mono\", monospace";
+      g.textAlign = "left";
+      g.textBaseline = "middle";
+      g.fillText(codeStr, 26, 36);
+      const titleShort = String(sim.title || "").slice(0, 26);
+      if (titleShort) {
+        g.fillStyle = "#94a3b8";
+        g.font = "600 17px system-ui, sans-serif";
+        g.textAlign = "right";
+        g.fillText(titleShort, cw - 26, 36);
+      }
+      g.strokeStyle = "rgba(148, 163, 184, 0.22)";
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(24, 58);
+      g.lineTo(cw - 24, 58);
+      g.stroke();
+
+      if (rows.length === 0) {
+        g.fillStyle = "#e2e8f0";
+        g.font = "600 24px system-ui, sans-serif";
+        g.textAlign = "center";
+        g.fillText("Canlı Laboratuvar Düzeneği", cw * 0.5, 122);
+        return;
+      }
+      const colors = ["#38bdf8", "#34d399", "#fbbf24"];
+      rows.forEach(([lbl, val], idx) => {
+        const y = 88 + idx * 36;
+        g.fillStyle = "#cbd5e1";
+        g.font = "600 19px system-ui, sans-serif";
+        g.textAlign = "left";
+        g.fillText(lbl, 26, y, 240);
+        g.fillStyle = colors[idx % colors.length];
+        g.font = "700 22px \"JetBrains Mono\", monospace";
+        g.textAlign = "right";
+        g.fillText(val, cw - 26, y, 210);
+      });
+    });
+  };
+  update(initialState);
+  return { group: grp, display, update };
+}
+
+/**
+ * Mount a clean peripheral studio laboratory hardware frame (rear anodized accessory rail,
+ * front metric datum ruler with end stops, dual corner beacon stanchions, engraved CanvasTexture
+ * nameplate, and a compact balancing analog reference unit on lighter rigs) well outside the active
+ * experiment footprint so every 3D scene reads as a cohesive precision apparatus.
+ */
+export function attachStudioEnvironmentIfMissing(sim, vp, ctx) {
+  const THREE = vp?.THREE;
+  const host = vp?.simRoot || ctx?.root || ctx?.group;
+  if (!THREE || !host || !sim || ctx?.skipStudioPerimeter) return null;
+
+  let meshCount = 0;
+  let alreadyMounted = false;
+  const seen = new Set();
+  const walk = (node) => {
+    if (!node || seen.has(node)) return;
+    seen.add(node);
+    if (node.name === "studioHardwarePerimeter") { alreadyMounted = true; return; }
+    if (node.isMesh) meshCount++;
+    if (Array.isArray(node.children)) {
+      for (const ch of node.children) walk(ch);
+    }
+  };
+  walk(host);
+  if (ctx?.root) walk(ctx.root);
+  if (ctx?.group) walk(ctx.group);
+  if (alreadyMounted) return null;
+
+  const theme = `${sim.theme || ""} ${sim.title || ""}`.toLocaleLowerCase("tr");
+  const accentHex = /optik|ayna|mercek|prizma|kırılma|göz|teleskop/.test(theme) ? 0x06b6d4
+    : /dalga|ses|deprem|kırınım|girişim|ultrason/.test(theme) ? 0x38bdf8
+    : /akışkan|sıvı|basınç|barometre|kaldırma|pascal|bernoulli|venturi|planör/.test(theme) ? 0x0ea5e9
+    : /ısı|sıcaklık|termometre|kalorimetre|hâl|genleşme/.test(theme) ? 0xf97316
+    : /elektrik|manyet|devre|lamba|ohm|sigorta|akım|mıknatıs|bobin|indüksiyon|transformatör|alternatör|motor|coulomb/.test(theme) ? 0x10b981
+    : /atom|fotoelektrik|nükleer|fisyon|füzyon|röntgen|lazer|süperiletken|planck|yarı iletken|diyot|transistör/.test(theme) ? 0xa78bfa
+    : 0xf59e0b;
+
+  const grp = new THREE.Group();
+  grp.name = "studioHardwarePerimeter";
+  const darkSteel = pbrMat(vp, "darkSteel");
+  const steel = pbrMat(vp, "steel");
+  const castIron = pbrMat(vp, "castIron");
+  const brass = pbrMat(vp, "brass");
+  const rulerMat = pbrMat(vp, "ruler");
+  const glow = pbrMat(vp, "glow", accentHex);
+
+  // Rear modular accessory rail along back bench perimeter (z = -1.52)
+  const rearRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.6, 0.042, 0.068)), darkSteel);
+  rearRail.position.set(0, 0.095, -1.52);
+  const rearTrim = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.52, 0.012, 0.018)), glow);
+  rearTrim.position.set(0, 0.118, -1.488);
+  grp.add(rearRail, rearTrim);
+
+  const footGeo = vp.track(new THREE.BoxGeometry(0.16, 0.028, 0.16));
+  const stemGeo = vp.track(new THREE.CylinderGeometry(0.022, 0.026, 0.085, 12));
+  const boltGeo = vp.track(new THREE.CylinderGeometry(0.014, 0.014, 0.014, 6));
+  for (const rx of [-2.45, -0.82, 0.82, 2.45]) {
+    const foot = new THREE.Mesh(footGeo, castIron);
+    foot.position.set(rx, 0.014, -1.52);
+    const stem = new THREE.Mesh(stemGeo, steel);
+    stem.position.set(rx, 0.056, -1.52);
+    const bolt = new THREE.Mesh(boltGeo, brass);
+    bolt.position.set(rx, 0.122, -1.52);
+    grp.add(foot, stem, bolt);
+  }
+
+  // Dual low-profile rear corner optical/status alignment stanchions
+  const towerGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.042, 0.34, 14));
+  const collarGeo = vp.track(new THREE.CylinderGeometry(0.046, 0.046, 0.028, 16));
+  const capGeo = vp.track(new THREE.SphereGeometry(0.026, 12, 10));
+  for (const sx of [-2.82, 2.82]) {
+    const base = new THREE.Mesh(footGeo, castIron);
+    base.position.set(sx, 0.014, -1.52);
+    const tower = new THREE.Mesh(towerGeo, darkSteel);
+    tower.position.set(sx, 0.19, -1.52);
+    const collar = new THREE.Mesh(collarGeo, brass);
+    collar.position.set(sx, 0.34, -1.52);
+    const cap = new THREE.Mesh(capGeo, glow);
+    cap.position.set(sx, 0.375, -1.52);
+    grp.add(base, tower, collar, cap);
+  }
+
+  // Front inlaid metric datum ruler strip & anodized end bumpers (z = 1.32)
+  const frontRuler = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.1, 0.012, 0.095)), rulerMat);
+  frontRuler.position.set(0, 0.008, 1.32);
+  grp.add(frontRuler);
+  const bumpGeo = vp.track(new THREE.BoxGeometry(0.14, 0.036, 0.13));
+  for (const bx of [-2.62, 2.62]) {
+    const bump = new THREE.Mesh(bumpGeo, darkSteel);
+    bump.position.set(bx, 0.018, 1.32);
+    const pin = new THREE.Mesh(boltGeo, brass);
+    pin.position.set(bx, 0.041, 1.32);
+    grp.add(bump, pin);
+  }
+
+  // Compact engraved brass-bezel apparatus nameplate at front-left corner
+  const plateGrp = new THREE.Group();
+  plateGrp.position.set(-2.36, 0.0, 1.10);
+  plateGrp.rotation.y = 0.24;
+  const plateBase = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.76, 0.032, 0.22)), castIron);
+  plateBase.position.y = 0.016;
+  plateGrp.add(plateBase);
+  const doc = globalThis.document;
+  if (doc?.createElement && typeof THREE.CanvasTexture === "function") {
+    const cv = doc.createElement("canvas");
+    cv.width = 256;
+    cv.height = 64;
+    const g = cv.getContext?.("2d");
+    if (g) {
+      g.fillStyle = "#0f172a";
+      g.fillRect(0, 0, 256, 64);
+      g.strokeStyle = `#${accentHex.toString(16).padStart(6, "0")}`;
+      g.lineWidth = 4;
+      g.strokeRect(3, 3, 250, 58);
+      g.fillStyle = "#f8fafc";
+      g.font = "700 22px monospace";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(String(sim.code || "TYMM LAB").slice(0, 18), 128, 33);
+    }
+    const tex = vp.track(new THREE.CanvasTexture(cv));
+    const face = new THREE.Mesh(
+      vp.track(new THREE.PlaneGeometry(0.70, 0.17)),
+      customMat(vp, { map: tex, roughness: 0.35, metalness: 0.15 })
+    );
+    face.rotation.x = -Math.PI * 0.36;
+    face.position.set(0, 0.056, 0.01);
+    plateGrp.add(face);
+  }
+  grp.add(plateGrp);
+
+  // Add a compact analog bench calibration gauge module at back-left on lighter rigs (<68 meshes)
+  if (meshCount < 68) {
+    const unit = new THREE.Group();
+    unit.position.set(-2.46, 0.0, -1.08);
+    unit.rotation.y = 0.28;
+    const chassis = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.68, 0.38, 0.34)), castIron);
+    chassis.position.y = 0.21;
+    const bezel = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.62, 0.32, 0.025)), darkSteel);
+    bezel.position.set(0, 0.21, 0.168);
+    const dialRim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.115, 0.014, 10, 24)), brass);
+    dialRim.position.set(-0.11, 0.22, 0.184);
+    const dial = new THREE.Mesh(vp.track(new THREE.CircleGeometry(0.108, 22)), pbrMat(vp, "dialFace"));
+    dial.position.set(-0.11, 0.22, 0.182);
+    const knob = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.044, 0.048, 0.045, 16)), pbrMat(vp, "knurledBrass"));
+    knob.rotation.x = Math.PI * 0.5;
+    knob.position.set(0.17, 0.25, 0.195);
+    const led = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.016, 10, 8)), glow);
+    led.position.set(0.17, 0.33, 0.188);
+    unit.add(chassis, bezel, dialRim, dial, knob, led);
+    for (const fx of [-0.27, 0.27]) {
+      for (const fz of [-0.12, 0.12]) {
+        const pad = new THREE.Mesh(boltGeo, steel);
+        pad.position.set(fx, 0.01, fz);
+        unit.add(pad);
+      }
+      const term = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.016, 0.016, 0.04, 10)), brass);
+      term.rotation.x = Math.PI * 0.5;
+      term.position.set(0.11 + (fx > 0 ? 0.11 : 0), 0.12, 0.19);
+      unit.add(term);
+    }
+    addContactAO(vp, unit, 0, 0.004, 0, 0.84, 0.48);
+    grp.add(unit);
+  }
+
+  host.add(grp);
+  return grp;
 }

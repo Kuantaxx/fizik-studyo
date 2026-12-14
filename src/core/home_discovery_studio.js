@@ -4,6 +4,8 @@
 
 import {
   escHtml,
+  loadDiscoveryProgress,
+  resetDiscoveryProgress,
   createLawColliderMod,
   createLawBreakerMod,
   createHistoricalDuelsMod,
@@ -15,6 +17,7 @@ import {
   createRealityOverlayMod
 } from './home_discovery_interactive.js';
 import { DISCOVERY_MODE_ICONS } from './home_signature_atlas.js';
+import { canonicalSimCode, REVISED_SIM_CODES } from '../sims/index.js';
 
 export const DISCOVERY_MODES = [
   { id: 'collide', label: 'Çarpıştır', subtitle: 'İki yasayı yan yana izle', factory: createLawColliderMod },
@@ -22,9 +25,13 @@ export const DISCOVERY_MODES = [
   { id: 'duels', label: 'Düello', subtitle: 'Rakip teorileri sına', factory: createHistoricalDuelsMod },
   { id: 'forensics', label: 'Vaka çöz', subtitle: 'Kanıttan yasayı çıkar', factory: createForensicsMod },
   { id: 'sketch', label: 'Çiz ve bırak', subtitle: 'Rampa, ayna ve yük', factory: createInkPhysicsMod },
-  { id: 'metro', label: 'Metro', subtitle: '148 deneylik ağ', factory: createPhysicsMetroMod },
+  { id: 'metro', label: 'Metro', subtitle: 'Bağlantılı deney ağı', factory: createPhysicsMetroMod },
   { id: 'reality', label: 'Gerçek dünya', subtitle: 'Ses, video ve sensör', factory: createRealityOverlayMod }
 ];
+
+function normalizeSimCode(code) {
+  return String(code || '').trim().replace(/İ/g, 'I').toUpperCase();
+}
 
 export function resolveDiscoveryModeId(modeId) {
   const clean = String(modeId || '').trim().toLowerCase();
@@ -37,6 +44,7 @@ export function createHomeDiscoveryStudio({
   getSims,
   getVisitedCodes,
   onSelectSim,
+  onMissingSimCode,
   onModeChange,
   initialDark = true
 }) {
@@ -63,6 +71,14 @@ export function createHomeDiscoveryStudio({
   let resizeRafB = 0;
   const instances = new Map();
 
+  function formatModeSubtitle(mode) {
+    if (mode.id === 'metro') {
+      const count = (getSims?.() || []).length;
+      if (count > 0) return `${count} deneylik ağ`;
+    }
+    return mode.subtitle;
+  }
+
   hostEl.innerHTML = `
     <div class="sd-shell" data-sd-shell>
       <nav class="sd-rail" aria-label="Keşif modülleri">
@@ -80,11 +96,19 @@ export function createHomeDiscoveryStudio({
             >
               <span class="sd-tab-ico">${DISCOVERY_MODE_ICONS[m.id] || ''}</span>
               <span class="sd-tab-copy">
-                <span class="sd-tab-title">${escHtml(m.label)}</span>
-                <span class="sd-tab-sub">${escHtml(m.subtitle)}</span>
+                <span class="sd-tab-head"><span class="sd-tab-title">${escHtml(m.label)}</span><span class="sd-tab-badge" data-sd-badge="${m.id}" hidden></span></span>
+                <span class="sd-tab-sub">${escHtml(formatModeSubtitle(m))}</span>
               </span>
             </button>
           `).join('')}
+        </div>
+        <div class="sd-rail-foot" data-sd-rail-foot>
+          <div class="sd-label-row">
+            <span class="sd-label">Keşif görevleri</span>
+            <span class="sd-mono" data-sd-total-prog>0 / 24</span>
+          </div>
+          <div class="sd-progress-track" aria-hidden="true"><div class="sd-progress-fill" data-sd-total-bar></div></div>
+          <button type="button" class="sd-rail-reset" data-sd-reset-progress>İlerlemeyi sıfırla</button>
         </div>
       </nav>
       <div class="sd-deck" data-sd-deck></div>
@@ -108,9 +132,91 @@ export function createHomeDiscoveryStudio({
     });
   }
 
+  function setBadge(id, text, show) {
+    const el = hostEl.querySelector(`[data-sd-badge="${id}"]`);
+    if (!el) return;
+    el.hidden = !show;
+    if (show) el.textContent = text;
+  }
+
+  function syncModeBadges() {
+    const prog = loadDiscoveryProgress();
+    const collideDone = Object.values(prog.collideGoals || {}).filter(Boolean).length;
+    const breakDone = Object.values(prog.breakGoals || {}).filter(Boolean).length;
+    const duelCount = Object.keys(prog.duelVotes || {}).length;
+    const sketchDone = Object.values(prog.sketchSolved || {}).filter(Boolean).length;
+    const sims = getSims?.() || [];
+    const visited = getVisitedCodes?.() || new Set();
+    const metroDone = sims.filter((s) => visited.has(s.code)).length;
+
+    setBadge('collide', `${collideDone}/6`, collideDone > 0);
+    setBadge('break-laws', `${breakDone}/6`, breakDone > 0);
+    setBadge('duels', `${duelCount}/7`, duelCount > 0);
+    setBadge('forensics', String(prog.forensicsSolved), prog.forensicsSolved > 0);
+    setBadge('sketch', `${sketchDone}/5`, sketchDone > 0);
+    setBadge('metro', `${metroDone}/${sims.length}`, sims.length > 0 && metroDone > 0);
+    setBadge('reality', `%${prog.motionBestMatch}`, prog.motionBestMatch > 0);
+
+    const totalDone = collideDone + breakDone + duelCount + sketchDone;
+    const totalMax = 24;
+    const totalEl = hostEl.querySelector('[data-sd-total-prog]');
+    const barEl = hostEl.querySelector('[data-sd-total-bar]');
+    if (totalEl) totalEl.textContent = `${totalDone} / ${totalMax}`;
+    if (barEl) barEl.style.width = `${Math.round((totalDone / totalMax) * 100)}%`;
+  }
+
+  let resetArmed = false;
+  let resetTimer = 0;
+  const resetBtnEl = hostEl.querySelector('[data-sd-reset-progress]');
+  resetBtnEl?.addEventListener('click', () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      resetBtnEl.classList.add('is-armed');
+      resetBtnEl.textContent = 'Emin misin? Tekrar tıkla';
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        resetArmed = false;
+        resetBtnEl.classList.remove('is-armed');
+        resetBtnEl.textContent = 'İlerlemeyi sıfırla';
+      }, 4000);
+      return;
+    }
+    window.clearTimeout(resetTimer);
+    resetArmed = false;
+    resetBtnEl.classList.remove('is-armed');
+    resetBtnEl.textContent = 'İlerlemeyi sıfırla';
+    resetDiscoveryProgress();
+    for (const entry of instances.values()) {
+      entry.ctrl.refresh?.();
+    }
+    syncModeBadges();
+  });
+
+  function syncModeSubtitles() {
+    tabsList.forEach((tab) => {
+      const meta = DISCOVERY_MODES.find((m) => m.id === tab.dataset.sdTab);
+      const subEl = tab.querySelector('.sd-tab-sub');
+      if (meta && subEl) subEl.textContent = formatModeSubtitle(meta);
+    });
+    syncModeBadges();
+  }
+
   function openSimCode(code) {
-    const match = (getSims?.() || []).find((s) => s.code === code);
-    if (match) onSelectSim?.(match);
+    const raw = String(code || '').trim();
+    if (!raw) return;
+    const sims = getSims?.() || [];
+    const norm = normalizeSimCode(raw);
+    const revisedKey = [...REVISED_SIM_CODES.keys()].find((key) => normalizeSimCode(key) === norm);
+    const canonical = canonicalSimCode(revisedKey ?? raw);
+    const normCanonical = normalizeSimCode(canonical);
+    const match = sims.find(
+      (s) => s.code === raw || normalizeSimCode(s.code) === norm || normalizeSimCode(s.code) === normCanonical
+    );
+    if (match) {
+      onSelectSim?.(match);
+    } else {
+      onMissingSimCode?.(raw);
+    }
   }
 
   function ensureInstance(id) {
@@ -135,7 +241,8 @@ export function createHomeDiscoveryStudio({
       getSims,
       getVisitedCodes,
       onSelectSim: (sim) => onSelectSim?.(sim),
-      onOpenSimCode: openSimCode
+      onOpenSimCode: openSimCode,
+      onProgressChange: syncModeBadges
     });
     const entry = { pane, ctrl, meta };
     instances.set(meta.id, entry);
@@ -148,6 +255,7 @@ export function createHomeDiscoveryStudio({
       entry.pane.hidden = !isAct;
       if (isAct && running && !document.hidden) {
         entry.ctrl.start?.();
+        entry.ctrl.refresh?.();
       } else {
         entry.ctrl.stop?.();
         entry.ctrl.stopStreams?.();
@@ -211,6 +319,7 @@ export function createHomeDiscoveryStudio({
 
   function start() {
     running = true;
+    syncModeSubtitles();
     ensureInstance(activeId);
     syncActivePlayback();
     scheduleResize();
@@ -251,6 +360,7 @@ export function createHomeDiscoveryStudio({
   }
 
   function destroy() {
+    window.clearTimeout(resetTimer);
     stop();
     ro?.disconnect();
     document.removeEventListener('visibilitychange', onVisChange);
@@ -269,6 +379,8 @@ export function createHomeDiscoveryStudio({
     setInspectorOpen,
     isInspectorOpen: () => inspectorOpen,
     focusActiveTab,
+    toggleActivePause: () => instances.get(activeId)?.ctrl.togglePause?.(),
+    getActiveCanvas: () => instances.get(activeId)?.pane.querySelector('canvas') || null,
     resize: () => instances.get(activeId)?.ctrl.resize?.(),
     destroy
   };

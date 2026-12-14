@@ -118,7 +118,9 @@ export function validateWorkshopFile(doc, keys, limit=30) {
   const notes=typeof doc.notes==='string'?doc.notes.slice(0,4000):'';
   const rows=Array.isArray(doc.rows)?doc.rows.slice(0,300).filter(row=>row && Number.isFinite(row.t) && row.t>=0 &&
     Number.isFinite(row.value) && typeof row.label==='string' && typeof row.unit==='string').map(row=>({
-      t:row.t,value:row.value,label:row.label.slice(0,80),unit:row.unit.slice(0,20)
+      t:row.t,value:row.value,label:row.label.slice(0,80),unit:row.unit.slice(0,20),
+      ...(tab==='circuit' && Number.isInteger(row.componentId) && row.componentId>0 && row.componentId<=1e6
+        ? {componentId:row.componentId} : {})
     })):[];
   return {tab,setup,notes,rows,preset:typeof doc.preset==='string'?doc.preset:''};
 }

@@ -11,6 +11,13 @@ import { addBench, addBindingPostPair, addContactAO, addInstrumentDisplay, addJu
  * PhET-Grade Laboratory Apparatus & Glowing Field Helpers (Grade 11 E&M)
  * ============================================================================ */
 
+function idealTransformer(st) {
+  const ratio = st.Ns / st.Np;
+  const Vs = st.Vp * ratio;
+  const Is = Vs / st.RL;
+  return { ratio, Vs, Is, Ip: Is * ratio, P: Vs * Is };
+}
+
 function drawMagnetPoleShoe(lab, wx, wy, wWorld, hWorld, pole, benchY) {
   const bottom = wy - hWorld / 2;
   const footY = benchY + 0.12;
@@ -291,7 +298,7 @@ export const GRADE11_EM = [
     grade: 11,
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
-    title: 'Coulomb Yasası ve Yükler',
+    title: 'Elektriksel Kuvvet (Coulomb Yasası)',
     skill: 'FBAB8 • Ters Kare Analizi',
     outcome: 'İki noktasal yük arasındaki elektrostatik kuvvetin yük büyüklükleri ve uzaklığın karesi ile ilişkisini belirler.',
     context: 'Sürüklenebilir noktasal yükler arasındaki etki-tepki (Coulomb) kuvvet çifti.',
@@ -338,53 +345,49 @@ export const GRADE11_EM = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 10.5);
+      lab.drawStudioBay({ mode: 'electricity' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
       const x1 = -st.d * 0.5;
       const x2 = st.d * 0.5;
 
-      // Grounded graduated laboratory optical/electrostatic rail
       const benchY = -2.35;
-      lab.drawLabBench(benchY, -5.2, 5.2, { thickness: 0.34, ticks: true });
+      lab.drawLabBench(benchY - 0.10, -5.05, 5.05, { thickness: 0.24, material: 'steel' });
+      const railStart = lab.toScreen(-3.50, benchY);
+      const railEnd = lab.toScreen(3.50, benchY);
+      ctx.save();
+      const railWidth = railEnd.x - railStart.x;
+      ctx.fillStyle = '#355657';
+      ctx.beginPath();
+      ctx.roundRect(railStart.x, railStart.y - 7, railWidth, 11, 3);
+      ctx.fill();
+      ctx.fillStyle = '#b2c9bc';
+      for (let i = -6; i <= 6; i++) {
+        const mark = lab.toScreen(i * 0.5, benchY);
+        ctx.fillRect(mark.x, mark.y - 4, 1, i % 2 === 0 ? 7 : 4);
+      }
 
-      // Insulated borosilicate-glass laboratory pedestals under q1 and q2
-      [x1, x2].forEach((qx) => {
-        const pTop = lab.toScreen(qx, -0.30);
-        const pBot = lab.toScreen(qx, benchY);
-        ctx.save();
-        const rodGrad = ctx.createLinearGradient(pTop.x - 5, 0, pTop.x + 5, 0);
-        rodGrad.addColorStop(0, 'rgba(148, 163, 184, 0.32)');
-        rodGrad.addColorStop(0.35, 'rgba(224, 242, 254, 0.65)');
-        rodGrad.addColorStop(1, 'rgba(56, 189, 248, 0.22)');
-        ctx.fillStyle = rodGrad;
-        ctx.fillRect(pTop.x - 4.5, pTop.y, 9, pBot.y - pTop.y);
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(pTop.x - 4.5, pTop.y, 9, pBot.y - pTop.y);
-        // Brass electrode collar at top of glass insulator rod
-        const colGrad = ctx.createLinearGradient(pTop.x - 8, 0, pTop.x + 8, 0);
-        colGrad.addColorStop(0, '#78350f');
-        colGrad.addColorStop(0.45, '#fde047');
-        colGrad.addColorStop(1, '#713f12');
-        ctx.fillStyle = colGrad;
+      for (const x of [x1, x2]) {
+        const foot = lab.toScreen(x, benchY);
+        const tip = lab.toScreen(x, -0.29);
+        ctx.fillStyle = '#43666a';
         ctx.beginPath();
-        ctx.roundRect(pTop.x - 7, pTop.y - 3, 14, 7, 2);
+        ctx.roundRect(foot.x - 9, foot.y - 11, 18, 9, 3);
         ctx.fill();
-        // Brass sliding rail base
-        ctx.fillStyle = '#475569';
-        ctx.strokeStyle = '#94a3b8';
-        ctx.beginPath();
-        ctx.roundRect(pBot.x - 16, pBot.y - 8, 32, 8, [3, 3, 0, 0]);
-        ctx.fill();
-        ctx.stroke();
-        // Brass lock thumbscrew on carriage
-        ctx.fillStyle = '#eab308';
-        ctx.beginPath();
-        ctx.arc(pBot.x + 8, pBot.y - 4, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
+        ctx.fillStyle = lab.isDark ? '#86acaa' : '#73968d';
+        ctx.fillRect(tip.x - 2.5, tip.y, 5, foot.y - tip.y - 9);
+        for (const y of [-0.55, -0.82, -1.09]) {
+          const insulator = lab.toScreen(x, y);
+          ctx.fillStyle = '#c5d7ce';
+          ctx.fillRect(insulator.x - 4.5, insulator.y, 9, 2);
+        }
+        ctx.fillStyle = '#c9a771';
+        ctx.fillRect(tip.x - 5, tip.y - 2, 10, 5);
+        ctx.fillStyle = '#f2d393';
+        ctx.fillRect(foot.x - 1, foot.y - 10, 2, 7);
+      }
+      ctx.restore();
 
       // Glowing dipole/repulsive electric field streamlines with animated charge flow
       drawGlowingElectricStreamlines(
@@ -426,7 +429,7 @@ export const GRADE11_EM = [
       ctx.lineTo(b2.x, b2.y + 6);
       ctx.stroke();
       ctx.restore();
-      lab.queueLabel(`d`, 0, by - 0.38, { color: PALETTE.amber });
+      lab.queueLabel(`d = ${fmt(st.d, 2)} m`, 0, by - 0.38, { color: PALETTE.amber });
 
       // Force calculation
       const q1C = st.q1 * 1e-6;
@@ -454,9 +457,12 @@ export const GRADE11_EM = [
       const gaugeMax = Math.max(100, Math.ceil(fMilliN / 50) * 50 * 1.25);
       lab.drawAnalogGauge(3.85, 1.95, 0.78, fMilliN, gaugeMax, 'Kuvvet (F)', 'mN', PALETTE.emerald, false);
 
-      drawChargeSphere(lab, x1, 0, st.q1, 'q₁');
-      drawChargeSphere(lab, x2, 0, st.q2, 'q₂');
-
+      const symbolRadius = Math.min(19, Math.max(4, (p2.x - p1.x) * 0.42));
+      for (const [x, charge, offset, label] of [[x1, st.q1, -0.18, 'q₁'], [x2, st.q2, 0.18, 'q₂']]) {
+        const color = charge > 0 ? PALETTE.red : charge < 0 ? PALETTE.blue : PALETTE.slate;
+        lab.drawMechanicsBody(x, 0, 0, { color, label: charge > 0 ? '+' : charge < 0 ? '−' : '0', minPx: symbolRadius });
+        lab.queueLabel(label, x + offset, -0.62, { color });
+      }
       // Draggable handles for q1 and q2
       lab.registerHandle('q1', x1, 0, (wx) => {
         const clampedX = clamp(wx, -3.0, -0.3);
@@ -511,7 +517,7 @@ export const GRADE11_EM = [
     grade: 11,
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
-    title: 'Bileşke Elektrik Alanı (2B)',
+    title: 'Elektriksel Alan (2B Bileşke)',
     skill: 'FBAB9 • Alan Haritalama',
     outcome: 'Birden fazla noktasal yükün uzayda oluşturduğu bileşke elektrik alanı üst üste binme ilkesiyle belirler.',
     context: 'Elektrik dipolü ve eş işaretli yük çiftinin 2B alan dağılımı ve sürüklenebilir ölçüm ucu.',
@@ -554,15 +560,52 @@ export const GRADE11_EM = [
       st.q2x = 2.2;
     },
     update() {},
+    fieldAt(st, x = st.px, y = st.py) {
+      return probeField([{ x: -2.2, y: 0, q: st.q1 }, { x: 2.2, y: 0, q: st.q2 }], x, y);
+    },
     render2D(lab, st) {
       lab.setView(0, -0.15, 11.5, '', 7.85);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const compact = lab.scale < 42;
       const fieldInk = lab.isDark ? '#72d8ed' : '#237991';
-      lab.drawCircuitPanel(-5.38, 3.63, 5.38, -3.38);
+
 
       const plotTL = lab.toScreen(-5.13, 3.15);
       const plotBR = lab.toScreen(5.13, -2.76);
+      const w = plotBR.x - plotTL.x;
+      const h = plotBR.y - plotTL.y;
+      ctx.save();
+      ctx.fillStyle = lab.isDark ? '#233c40' : '#dcebe3';
+      ctx.strokeStyle = lab.isDark ? '#57877f' : '#709b8c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(plotTL.x - 7, plotTL.y - 8, w + 14, h + 16, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = lab.isDark ? '#405e60' : '#b0cbbf';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      for (let i = -5; i <= 5; i++) {
+        const p = lab.toScreen(i, 0);
+        ctx.moveTo(p.x, plotTL.y);
+        ctx.lineTo(p.x, plotBR.y);
+      }
+      for (let i = -2; i <= 3; i++) {
+        const p = lab.toScreen(0, i);
+        ctx.moveTo(plotTL.x, p.y);
+        ctx.lineTo(plotBR.x, p.y);
+      }
+      ctx.stroke();
+      const crosshair = lab.toScreen(st.px, st.py);
+      ctx.setLineDash([3, 5]);
+      ctx.strokeStyle = lab.isDark ? '#d9ab6f' : '#91683a';
+      ctx.beginPath();
+      ctx.moveTo(crosshair.x, plotBR.y);
+      ctx.lineTo(crosshair.x, crosshair.y);
+      ctx.lineTo(plotTL.x, crosshair.y);
+      ctx.stroke();
+      ctx.restore();
       ctx.save();
       ctx.beginPath();
       ctx.rect(plotTL.x, plotTL.y, plotBR.x - plotTL.x, plotBR.y - plotTL.y);
@@ -572,7 +615,7 @@ export const GRADE11_EM = [
       const x2 = 2.2, y2 = 0;
 
       const charges = [{ x: x1, y: y1, q: st.q1 }, { x: x2, y: y2, q: st.q2 }];
-      const calcEAt = (wx, wy) => probeField(charges, wx, wy);
+      const calcEAt = (wx, wy) => this.fieldAt(st, wx, wy);
 
       // Glowing electric field streamlines beneath the vector field grid
       drawGlowingElectricStreamlines(
@@ -683,8 +726,7 @@ export const GRADE11_EM = [
       }, { radius: 18, color: PALETTE.amber });
     },
     measure(st) {
-      const charges = [{ x: -2.2, y: 0, q: st.q1 }, { x: 2.2, y: 0, q: st.q2 }];
-      const p = probeField(charges, st.px, st.py);
+      const p = this.fieldAt(st);
       const eKV = p ? Math.hypot(p.ex, p.ey) / 1000 : null;
       const angDeg = eKV > 1e-12 ? rad2deg(Math.atan2(p.ey, p.ex)) : null;
       const yMax = Math.max(10, (CONST.k_e * 1e-9 * (Math.abs(st.q1) + Math.abs(st.q2)))
@@ -709,7 +751,7 @@ export const GRADE11_EM = [
           yMax,
           color: PALETTE.emerald,
           curveFn: (xv) => {
-            const field = probeField(charges, xv, st.py);
+            const field = this.fieldAt(st, xv, st.py);
             return field ? Math.hypot(field.ex, field.ey) / 1000 : NaN;
           },
           point: p ? { x: st.px, y: eKV } : null
@@ -769,10 +811,22 @@ export const GRADE11_EM = [
     render2D(lab, st) {
       const portrait = lab.width - lab.insets.left - lab.insets.right < 560;
       lab.setView(portrait ? 0 : -0.36, portrait ? -0.35 : 0, portrait ? 9.6 : 10.95, 'm', portrait ? 10.3 : 8.5);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const p0 = lab.toScreen(0, 0);
       const sign = Math.sign(st.I);
-      lab.drawCircuitPanel(-3.76, 3.70, 3.76, -3.70);
+      const platter = 3.92 * lab.scale;
+      ctx.fillStyle = lab.isDark ? '#263f42' : '#d5e5dd';
+      ctx.strokeStyle = lab.isDark ? '#6a938c' : '#7c9f93';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const angle = (i + 0.5) * Math.PI / 4;
+        ctx.lineTo(p0.x + platter * Math.cos(angle), p0.y + platter * Math.sin(angle));
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
       // Engraved orientation and center line remain stationary when current is reversed.
       ctx.save();
@@ -890,15 +944,24 @@ export const GRADE11_EM = [
       const cyW = st.r * Math.sin(angRad);
       const pc = lab.toScreen(cxW, cyW);
 
-      // Radius dashed caliper line with midpoint label
+      // The radial carrier gives the compass a physical radius reference.
+      const armAngle = -angRad;
+      const armLength = 3.54 * lab.scale;
       ctx.save();
-      ctx.strokeStyle = PALETTE.amber;
-      ctx.globalAlpha = 0.65;
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([4, 4]);
+      ctx.translate(p0.x, p0.y);
+      ctx.rotate(armAngle);
+      ctx.fillStyle = lab.isDark ? '#365953' : '#83a49a';
       ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(pc.x, pc.y);
+      ctx.roundRect(lab.scale * 0.36, -3.5, armLength - lab.scale * 0.36, 7, 3);
+      ctx.fill();
+      ctx.strokeStyle = lab.isDark ? '#bad6ca' : '#355c51';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let radius = 0.5; radius <= 3.5; radius += 0.25) {
+        const x = radius * lab.scale;
+        ctx.moveTo(x, -2.5);
+        ctx.lineTo(x, radius % 0.5 === 0 ? 2.5 : 0.1);
+      }
       ctx.stroke();
       ctx.restore();
       if (st.r >= 0.85) {
@@ -1065,10 +1128,11 @@ export const GRADE11_EM = [
       addBench(vp, 8.65, 8.35, tableY);
       // Circular Oersted compass platen, brass protractor rim, pedestal & 6 radial leveling feet
       const deck = addSolid(
-        vp.track(new THREE.CylinderGeometry(3.67, 3.73, 0.18, 72)),
+        vp.track(new THREE.CylinderGeometry(4.03, 4.08, 0.11, 8)),
         vp.track(new THREE.MeshStandardMaterial({ color: 0x223843, roughness: 0.87 })),
-        0, 0.063, 0
+        0, 0.097, 0
       );
+      deck.rotation.y = Math.PI / 8;
       const rim = addSolid(vp.track(new THREE.TorusGeometry(3.70, 0.075, 12, 72)), brass, 0, 0.11, 0);
       rim.rotation.x = Math.PI / 2;
       const base = addSolid(vp.track(new THREE.CylinderGeometry(3.06, 3.16, 0.46, 72)), iron, 0, -0.25, 0);
@@ -1154,6 +1218,15 @@ export const GRADE11_EM = [
         }
       }
 
+      const radialArm = new THREE.Group();
+      addSolid(vp.track(new THREE.BoxGeometry(3.23, 0.036, 0.113)), chassis, 1.94, 0.177, 0, radialArm);
+      const gradGeo = vp.track(new THREE.BoxGeometry(0.013, 0.005, 0.087));
+      for (let r = 0.5; r <= 3.5; r += 0.25) {
+        const tick = addSolid(gradGeo, steel, r, 0.198, 0, radialArm, false);
+        tick.scale.z = r % 0.5 === 0 ? 1 : 0.56;
+      }
+      root.add(radialArm);
+
       // Precision brass pocket compass probe with bezel rim, cardinal ticks, glass cover & moving AO
       const casing = new THREE.Group();
       addSolid(vp.track(new THREE.CylinderGeometry(0.285, 0.30, 0.05, 32)), chassis, 0, -0.02, 0, casing);
@@ -1190,8 +1263,8 @@ export const GRADE11_EM = [
       const readout = addInstrumentDisplay(vp, root, [0.10, 0.44, -3.34], 2.23, 0.69);
       const _simPtLight = new THREE.PointLight(0xfef08a, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      scene.add(_simPtLight);
-      return { deck, base, psu, iArrow, bArrow, casing, needle, rings, chevrons, readout };
+      vp.simRoot.add(_simPtLight);
+      return { deck, base, psu, iArrow, bArrow, casing, needle, rings, chevrons, radialArm, readout, skipStudioPerimeter: true };
     },
     update3D(vp, ctx, st) {
       if (!ctx?.casing) return;
@@ -1214,7 +1287,8 @@ export const GRADE11_EM = [
       const pz = -st.r * Math.sin(rad);
       const tx = -Math.sin(rad) * dir;
       const tz = -Math.cos(rad) * dir;
-      ctx.casing.position.set(px, 0.20, pz);
+      ctx.radialArm.rotation.y = rad;
+      ctx.casing.position.set(px, 0.24, pz);
       ctx.needle.rotation.y = Math.atan2(-tz, tx);
       ctx.needle.visible = dir !== 0;
       ctx.bArrow.set([px, 0.31, pz], [tx * 0.86, 0, tz * 0.86]);
@@ -1246,7 +1320,7 @@ export const GRADE11_EM = [
     theme: 'Elektrik ve Manyetizma',
     mode: '3d',
     supports3D: true,
-    title: 'Manyetik Alanda Motor Torku',
+    title: 'Elektrik Motorunun Çalışma Prensibi ve Manyetik Kuvvet',
     skill: 'FBAB9 • Bilimsel Model Oluşturma',
     outcome: 'Düzgün manyetik alan içinde üzerinden akım geçen iletken çerçevenin kenarlarına etki eden zıt yönlü manyetik kuvvet çiftinin dönme etkisini ve komütatörün sürekli dönüşteki rolünü analiz eder.',
     context: 'Elektrik motorlarında sabit mıknatıs kutupları arasına yerleştirilen akım taşıyan dikdörtgen çerçeve, karşılıklı kenarlara etki eden kuvvet çiftiyle döner ve yarım halka komütatör sayesinde aynı yönde dönmeyi sürdürür.',
@@ -1325,6 +1399,7 @@ export const GRADE11_EM = [
     },
     render2D(lab, st) {
       lab.setView(0, -0.35, 12.4);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const A = 0.02;
       const tauMax = st.N * st.B * st.I * A;
@@ -1335,9 +1410,19 @@ export const GRADE11_EM = [
       const cy = 0.35;
       const animT = st.t || 0;
 
-      // Grounded laboratory workbench
       const benchY = -3.35;
-      lab.drawLabBench(benchY, -6.0, 6.0, { thickness: 0.36, material: 'steel' });
+      lab.drawLabBench(benchY, -6, 6, { thickness: 0.30, material: 'steel' });
+      const left = lab.toScreen(-3.46, 2.06);
+      const right = lab.toScreen(3.46, -1.94);
+      ctx.save();
+      ctx.fillStyle = lab.isDark ? '#20363a' : '#d8e8df';
+      ctx.strokeStyle = lab.isDark ? '#567972' : '#86a094';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(left.x, left.y, right.x - left.x, right.y - left.y, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
 
       // Brushed metallic Alnico stator pole shoes (N on left, S on right -> uniform B along +x)
       drawMagnetPoleShoe(lab, -4.3, cy, 1.35, 3.6, 'N', benchY);
@@ -1396,6 +1481,23 @@ export const GRADE11_EM = [
       ctx.arc(pO.x, pO.y, rLoop * lab.scale, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Optical pickup and shaft encoder travel with the same angle used by the torque graph.
+      const encoderR = clamp(lab.scale * 0.68, 25, 51);
+      ctx.strokeStyle = lab.isDark ? '#a2bfb7' : '#557d71';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const offset = st.theta + i * Math.PI / 12;
+        const short = i % 6 === 0 ? 5 : 2.5;
+        ctx.moveTo(pO.x + (encoderR - short) * Math.cos(offset), pO.y + (encoderR - short) * Math.sin(offset));
+        ctx.lineTo(pO.x + encoderR * Math.cos(offset), pO.y + encoderR * Math.sin(offset));
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#6e8e82';
+      ctx.beginPath();
+      ctx.roundRect(pO.x + encoderR - 3, pO.y - 7, 11, 14, 2.5);
+      ctx.fill();
 
       // 3D-shaded copper armature cross-bar connecting active conductor arms A & B
       const barAng = Math.atan2(pB.y - pA.y, pB.x - pA.x);
@@ -1679,6 +1781,27 @@ export const GRADE11_EM = [
       rotorGroup.add(commGroup, slipGroup);
       root.add(rotorGroup);
 
+      // A keyed encoder disk on the shaft makes angle and direction visible.
+      const encoder = new THREE.Group();
+      encoder.position.z = 1.48;
+      const codeDisk = addSolid(vp.track(new THREE.CylinderGeometry(0.345, 0.345, 0.049, 44)),
+        pbrMat(vp, 'darkSteel', 0x3e635d), 0, 0, 0, encoder);
+      codeDisk.rotation.x = Math.PI / 2;
+      const slotGeo = vp.track(new THREE.BoxGeometry(0.025, 0.052, 0.005));
+      for (let i = 0; i < 24; i++) {
+        const angle = i * Math.PI / 12;
+        const slot = addSolid(slotGeo, i === 0 ? brassMat : steelMat,
+          0.30 * Math.cos(angle), 0.30 * Math.sin(angle), 0.029, encoder, false);
+        slot.rotation.z = angle - Math.PI / 2;
+      }
+      rotorGroup.add(encoder);
+      const gateMat = customMat(vp, { color: 0x46716c, roughness: 0.46, metalness: 0.20 });
+      addSolid(vp.track(new THREE.BoxGeometry(0.16, 0.22, 0.10)), gateMat, 0.41, rotorY, 1.48);
+      addSolid(vp.track(new THREE.BoxGeometry(0.12, 0.06, 0.15)), gateMat, 0.41, rotorY + 0.09, 1.48);
+      const encoderLed = addSolid(vp.track(new THREE.SphereGeometry(0.026, 10, 8)),
+        customMat(vp, { color: 0x95ccb6, emissive: 0x75aa95, emissiveIntensity: 0.2 }),
+        0.407, rotorY + 0.108, 1.55, root, false);
+
       // Live Lorentz force couple arrows on the two active arms
       const arrowF1 = vp.makeArrow3D(0xef4444, 0.036);
       const arrowF2 = vp.makeArrow3D(0xef4444, 0.036);
@@ -1689,7 +1812,7 @@ export const GRADE11_EM = [
       const _simPtLight = new THREE.PointLight(0xfef08a, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
       root.add(_simPtLight);
-      return { rotorGroup, loops, commGroup, slipGroup, arrowF1, arrowF2, arrowI1, arrowI2, readout };
+      return { rotorGroup, loops, commGroup, slipGroup, arrowF1, arrowF2, arrowI1, arrowI2, readout, encoder, encoderLed, skipStudioPerimeter: true };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.rotorGroup) return;
@@ -1697,6 +1820,7 @@ export const GRADE11_EM = [
       const hasComm = st.komutator !== 'kapali';
       const showVec = vp?.showVectors !== false;
       ctx.rotorGroup.rotation.z = -theta;
+      ctx.encoderLed.material.emissiveIntensity = 0.20 + 0.73 * Math.pow(Math.abs(Math.cos(12 * theta)), 7);
       if (ctx.commGroup) ctx.commGroup.visible = hasComm;
       if (ctx.slipGroup) ctx.slipGroup.visible = !hasComm;
 
@@ -1723,14 +1847,17 @@ export const GRADE11_EM = [
 
       const tau = hasComm ? tauMax * Math.abs(cosT) : tauMax * cosT;
       const tauStr = fmt(tau, 3);
-      ctx.readout?.paint(`${hasComm}|${tauStr}`, g => {
+      const rpm = fmt(st.omega * 30 / Math.PI, 0);
+      ctx.readout?.paint(`${hasComm}|${tauStr}|${rpm}`, g => {
         g.textAlign = 'left';
         g.font = '700 33px system-ui';
         g.fillStyle = hasComm ? '#86efac' : '#fcd34d';
         g.fillText(hasComm ? 'Komütatör Aktif' : 'Komütatörsüz (Salınım)', 20, 52);
         g.font = '650 38px system-ui';
         g.fillStyle = '#e2e8f0';
-        g.fillText(`Tork  ${tauStr} N·m`, 20, 110);
+        g.fillText(`Tork  ${tauStr} N·m`, 20, 100);
+        g.font = '550 25px system-ui';
+        g.fillText(`${rpm} dev/dk`, 20, 132);
       });
     },
     measure(st) {
@@ -1837,16 +1964,32 @@ export const GRADE11_EM = [
     },
     render2D(lab, st) {
       lab.setView(0, -0.1, 13.6);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
 
-      const Vs = st.Vp * (st.Ns / st.Np);
-      const Is = Vs / st.RL;
-      const Ip = Is * (st.Ns / st.Np);
-      const P = Vs * Is;
+      const { Vs, Is, Ip, P } = idealTransformer(st);
       const flux = Math.sin(st.phase);
       const iWave = Math.cos(st.phase);
 
-      // 1. Photorealistic Laminated Silicon-Steel Core with pulsating magnetic flux Φ(t)
+      lab.drawLabBench(-3.05, -6.4, 6.2, { thickness: 0.44, ticks: false });
+      lab.drawBlock(0, -2.78, 11.7, 0.26, { color: '#406561' });
+      for (const x of [-4.85, 0, 4.55]) {
+        lab.drawBlock(x, -2.54, x === 0 ? 4.85 : 2.45, 0.21, { color: '#6b8580' });
+      }
+      const stripStart = lab.toScreen(-3.25, 3.28);
+      const stripEnd = lab.toScreen(3.25, 2.54);
+      ctx.save();
+      ctx.fillStyle = '#132c30';
+      ctx.strokeStyle = '#74a49b';
+      ctx.beginPath();
+      ctx.roundRect(stripStart.x, stripStart.y, stripEnd.x - stripStart.x, stripEnd.y - stripStart.y, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      lab.queueLabel(`GİRİŞ  ${fmt(st.Vp, 1)} V`, -1.86, 2.91, { color: PALETTE.amber });
+      lab.queueLabel(`ÇIKIŞ  ${fmt(Vs, 1)} V`, 1.86, 2.91, { color: PALETTE.emerald });
+
+      // Physically closed laminated core with alternating magnetic flux.
       const outerW = 4.5, outerH = 3.5, legW = 0.88;
       lab.drawLaminatedCore(0, 0.25, outerW, outerH, legW, {
         flux,
@@ -1893,9 +2036,6 @@ export const GRADE11_EM = [
         ctx.stroke();
         ctx.restore();
       };
-
-      // Photorealistic oak laboratory workbench under apparatus
-      lab.drawLabBench(-3.05, -6.4, 6.2, { thickness: 0.44, ticks: false });
 
       // Primary leads (AC Source red/black terminals at y = 0.25 ± 2.15*0.25 -> 0.7875 / -0.2875,
       // with return path routed in series through the analog primary ammeter I_p)
@@ -1963,14 +2103,10 @@ export const GRADE11_EM = [
       }, { radius: 24, color: PALETTE.emerald, hint: '⇄ R_L' });
     },
     measure(st) {
-      const Vs = st.Vp * (st.Ns / st.Np);
-      const Is = Vs / st.RL;
-      const P = Vs * Is;
-      const Ip = P / st.Vp;
+      const { ratio, Vs, Is, Ip, P } = idealTransformer(st);
       const typeTxt = st.Ns > st.Np ? 'Yükseltici' : st.Ns < st.Np ? 'Alçaltıcı' : 'Eşit Sarım';
 
       const detail = st.lesson === 'advanced';
-      const ratio = st.Ns / st.Np;
       const metrics = [
         { label: 'İkincil Gerilim (Etkin)', value: fmt(Vs, 1), unit: 'V' },
         { label: 'Birincil Akım (Etkin)', value: fmt(Ip, 2), unit: 'A' },
@@ -2013,7 +2149,7 @@ export const GRADE11_EM = [
     setup3D(vp) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([3.05, 3.42, 6.65], [0, 0.58, 0], 1.14);
+      vp.setCamera([3.15, 3.28, 7.5], [0, 0.91, 0], 1.10);
       const root = vp.simRoot;
       addBench(vp, 7.4, 2.95, -0.99);
       const base = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.15, 0.20, 1.43)), pbrMat(vp, 'darkSteel'));
@@ -2034,7 +2170,13 @@ export const GRADE11_EM = [
       const powerA = [-2.53, -0.78, 0.73], powerB = [-2.77, -0.78, 0.73];
       addJumperCable(vp, root, powerA, [-1.5, -0.15, 0.45], 0.09, 0xf59e0b);
       addJumperCable(vp, root, powerB, [-1.5, 1.39, 0.45], 0.23, 0xbc373b);
-      const readout = addInstrumentDisplay(vp, root, [2.35, 1.82, 0.34], 1.80, 0.52);
+      const readout = addInstrumentDisplay(vp, root, [0, 2.83, 0.15], 3.56, 1.34);
+      const supportGeo = vp.track(new THREE.BoxGeometry(0.055, 0.56, 0.055));
+      for (const x of [-1.36, 1.36]) {
+        const support = new THREE.Mesh(supportGeo, pbrMat(vp, 'darkSteel'));
+        support.position.set(x, 2.16, -0.01);
+        root.add(support);
+      }
       const bulbStand = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.18, 0.24, 1.27, 22)), pbrMat(vp, 'darkSteel'));
       bulbStand.position.set(2.55, -0.36, 0);
       const fitting = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.18, 0.18, 0.24, 22)), pbrMat(vp, 'brass'));
@@ -2042,18 +2184,32 @@ export const GRADE11_EM = [
       root.add(bulbStand, fitting);
       addJumperCable(vp, root, [1.5, -0.15, 0.45], [2.45, 0.04, 0.18], 0.16, 0x35b592);
       addJumperCable(vp, root, [1.5, 1.39, 0.45], [2.65, 0.15, 0.18], 0.25, 0x16839e);
-      const coreMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.35 }));
-      const leftLeg = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.6, 2.8, 0.6)), coreMat);
-      leftLeg.position.set(-1.5, 0.6, 0);
-      const rightLeg = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.6, 2.8, 0.6)), coreMat);
-      rightLeg.position.set(1.5, 0.6, 0);
-      const topBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(3.6, 0.6, 0.6)), coreMat);
-      topBar.position.set(0, 1.7, 0);
-      const botBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(3.6, 0.6, 0.6)), coreMat);
-      botBar.position.set(0, -0.5, 0);
+      // Each stamping is a single frame around a common magnetic circuit.
+      const frame = new THREE.Shape();
+      frame.moveTo(-1.8, -0.8);
+      frame.lineTo(1.8, -0.8);
+      frame.lineTo(1.8, 2);
+      frame.lineTo(-1.8, 2);
+      frame.closePath();
+      const window = new THREE.Path();
+      window.moveTo(-1.2, -0.2);
+      window.lineTo(-1.2, 1.4);
+      window.lineTo(1.2, 1.4);
+      window.lineTo(1.2, -0.2);
+      window.closePath();
+      frame.holes.push(window);
+      const lamination = vp.track(new THREE.ExtrudeGeometry(frame, { depth: 0.037, bevelEnabled: false }));
+      const plates = new THREE.Group();
+      for (let i = 0; i < 14; i++) {
+        const plate = new THREE.Mesh(lamination, pbrMat(vp, i % 2 === 0 ? 'steel' : 'darkSteel'));
+        plate.position.z = -0.3 + i * 0.043;
+        plate.castShadow = plate.receiveShadow = true;
+        plates.add(plate);
+      }
+      const fluxArrows = [-0.51, 1.72].map(() => vp.makeArrow3D(0x37bdde, 0.025));
       const pCoil = new THREE.Group();
       const sCoil = new THREE.Group();
-      const ringGeo = vp.track(new THREE.TorusGeometry(0.45, 0.045, 10, 24));
+      const ringGeo = vp.track(new THREE.TorusGeometry(0.51, 0.032, 10, 30));
       const pMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.5, roughness: 0.3 }));
       const sMat = vp.track(new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.5, roughness: 0.3 }));
       const maxTurns = 22;
@@ -2072,11 +2228,11 @@ export const GRADE11_EM = [
       const loadBulbMat = vp.track(new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 0.6, roughness: 0.2 }));
       const loadBulb = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.28, 18, 16)), loadBulbMat);
       loadBulb.position.set(2.55, 0.6, 0);
-      vp.simRoot.add(leftLeg, rightLeg, topBar, botBar, pCoil, sCoil, loadBulb);
+      root.add(plates, pCoil, sCoil, loadBulb);
       const _simPtLight = new THREE.PointLight(0xfef08a, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      scene.add(_simPtLight);
-      return { pCoil, sCoil, pRings, sRings, loadBulbMat, readout, lastNp: -1, lastNs: -1 };
+      vp.simRoot.add(_simPtLight);
+      return { pRings, sRings, plates, fluxArrows, loadBulbMat, readout, lastNp: -1, lastNs: -1, skipStudioPerimeter: true };
     },
     update3D(vp, ctx, st) {
       if (!ctx || !ctx.pRings) return;
@@ -2101,17 +2257,35 @@ export const GRADE11_EM = [
         syncPool(ctx.sRings, 1.5, st.Ns);
         ctx.lastNs = st.Ns;
       }
-      const secondary = st.Vp * st.Ns / st.Np;
-      const power = secondary ** 2 / st.RL;
-      ctx.loadBulbMat.emissiveIntensity = clamp(Math.log10(1 + power) * 0.65, 0, 2.8);
-      const val = fmt(secondary, 1);
-      ctx.readout.paint(val + '|' + st.Np + '|' + st.Ns, g => {
-        g.font = '700 38px system-ui';
-        g.fillStyle = '#e4f9ff';
-        g.fillText('Sekonder gerilim', 19, 53);
-        g.font = '650 47px system-ui';
-        g.fillStyle = '#94e8d7';
-        g.fillText(val + ' V', 19, 113);
+      const { Vs, Ip, Is, P, ratio } = idealTransformer(st);
+      ctx.loadBulbMat.emissiveIntensity = clamp(Math.log10(1 + P) * 0.65, 0, 2.8);
+      const flux = Math.sin(st.phase);
+      ctx.fluxArrows.forEach((arrow, index) => {
+        const direction = index === 0 ? -flux : flux;
+        arrow.set([-0.39 * direction, index === 0 ? -0.51 : 1.72, 0.37], [0.78 * direction, 0, 0]);
+        arrow.group.visible = Math.abs(flux) > 0.025;
+      });
+      const readout = [fmt(st.Vp, 1), fmt(Vs, 1), fmt(Ip, 2), fmt(Is, 2), fmt(ratio, 2), st.Np, st.Ns];
+      ctx.readout.paint(readout.join('/'), g => {
+        g.fillStyle = '#6b938b';
+        g.fillRect(253, 24, 2, 139);
+        for (const [x, color, label, volts, amps, turns] of [
+          [20, '#f3bb76', 'GİRİŞ', readout[0], readout[2], st.Np],
+          [273, '#8ae9c4', 'ÇIKIŞ', readout[1], readout[3], st.Ns]
+        ]) {
+          g.fillStyle = color;
+          g.font = '650 23px system-ui';
+          g.fillText(`${label} · ${turns} sarım`, x, 53, 221);
+          g.font = '700 44px system-ui';
+          g.fillText(`${volts} V`, x, 111, 220);
+          g.fillStyle = '#e2efe8';
+          g.font = '550 24px system-ui';
+          g.fillText(`${amps} A`, x, 152, 218);
+        }
+        g.fillStyle = '#a7c8be';
+        g.font = '550 19px system-ui';
+        g.textAlign = 'center';
+        g.fillText(`N₂/N₁ = ${readout[4]}`, 256, 181);
       });
     },
     render3D(vp, st) {

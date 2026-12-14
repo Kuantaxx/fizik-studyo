@@ -278,6 +278,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveBallistic(st.mGram, st.mBlock, st.v0, st.length);
@@ -622,7 +623,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         metrics: [
           { label: 'Eşdeğer k_eş', value: fmt(s.kEq, 1), unit: 'N/m' },
           { label: 'Toplam Uzama (Δx)', value: fmt(s.xEq * 100, 1), unit: 'cm' },
-          { label: 'Depolanan E_p', value: fmt(s.ep, 2), unit: 'J' },
+          { label: 'Depolanan E_p', value: fmt(s.ep, 2), unit: 'J', energyKind: 'eSpring', joules: s.ep },
           { label: 'Ağırlık (mg)', value: fmt(s.force, 1), unit: 'N' }
         ],
         headers: ['Bağlama', 'k_eş (N/m)', 'm (kg)', 'Δx (cm)', 'F₁ / F₂ (N)', 'E_p (J)'],
@@ -650,6 +651,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveSprings(st.config, st.k1, st.k2, st.k3, st.mass);
@@ -977,6 +979,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveVehicleEff(st.driveMode, st.energyIn, st.regenPct);
@@ -1098,7 +1101,17 @@ export const GRADE12_ENRICHMENT_SIMS = [
 
         // Glowing cyan regenerative braking feedback ribbon for EV
         if (isEv && regenGain > 0.4) {
-          drawPill(ctx, barX + barW, y + 22, `↺ Rejeneratif Fren Geri Kazanımı: +%${fmt(regenGain, 1)}`, PALETTE.cyan, dark, { align: 'right', fontSize: 9.4, height: 19, padX: 7 });
+          const regenCompact = barW < 430;
+          const regenTxt = regenCompact
+            ? `↺ Rejen: +%${fmt(regenGain, 1)}`
+            : `↺ Rejeneratif Fren Geri Kazanımı: +%${fmt(regenGain, 1)}`;
+          drawPill(ctx, barX + barW, y + 22, regenTxt, PALETTE.cyan, dark, {
+            align: 'right',
+            fontSize: regenCompact ? 8.2 : 9.4,
+            height: regenCompact ? 17 : 19,
+            padX: regenCompact ? 6 : 7,
+            maxWidth: Math.max(84, barW - 190)
+          });
         }
 
         // Right recessed digital efficiency readout tile
@@ -1190,7 +1203,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
     theme: 'Dalgalar',
     mode: '2d',
     supports3D: false,
-    title: 'Işık Polarizasyonu ve Malus Yasası',
+    title: 'Elektromanyetik Dalgaların Polarizasyonu (Malus Yasası)',
     formula: 'I₁ = ½I₀  |  I = I₁·cos²θ  |  3 Filtre: I₃ = ½I₀·cos²θ₂·cos²(θ₃ − θ₂)',
     skill: 'FBAB10 • Enine Elektromanyetik Dalga Kutuplanması ve Şiddet Hesabı',
     outcome: 'Polarizasyon olayının ışığın enine dalga doğasını kanıtladığını kavrar; ardışık kutuplayıcı filtrelerden geçen ışık şiddetini Malus yasasıyla hesaplar ve üç polarizör paradoksunu açıklar.',
@@ -1271,6 +1284,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.6, '', 8.6);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveMalus(st.i0, st.useMid, st.ang2, st.ang3);
@@ -1633,6 +1647,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveNpn(st.vbb, st.vcc, st.rbKohm, st.rcOhm, st.beta);

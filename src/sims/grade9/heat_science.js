@@ -287,7 +287,7 @@ export const GRADE9_HEAT_SCIENCE = [
     grade: 9,
     theme: 'Fizik Bilimi ve Kariyer Keşfi',
     mode: '2d',
-    title: 'Fizik Biliminin Doğası',
+    title: 'Fizik Bilimi ve Diğer Disiplinler',
     skill: 'FBAB10 • Tümevarımsal Akıl Yürütme',
     outcome: 'Fizik biliminin astronomi, biyoloji, görsel sanatlar, kimya, matematik ve müzik gibi disiplinlerle ilişkilerini belirleyerek fizik biliminin tanımına tümevarımsal akıl yürütmeyle ulaşır.',
     context: 'Gözümüzün odaklanması, gitar telinin tizleşmesi, yıldırım sesinin gecikmesi ve gezegen yörüngeleri hangi ortak temel bilimin alanıdır?',
@@ -392,6 +392,7 @@ export const GRADE9_HEAT_SCIENCE = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.2, 16);
+      lab.drawStudioBay({ mode: 'mechanics' });
       if (state.activeScreen === 'disciplines') {
         renderDisciplines911(lab, state);
         return;
@@ -946,6 +947,7 @@ export const GRADE9_HEAT_SCIENCE = [
     },
     render2D(lab, state) {
       lab.setView(-0.2, -0.18, 15.9, '', 8.25);
+      lab.drawStudioBay({ mode: 'heat' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1135,7 +1137,7 @@ export const GRADE9_HEAT_SCIENCE = [
         metrics: [
           { label: 'Kap A Sıcaklığı', value: fmt(tA, 1), unit: '°C' },
           { label: 'Kap B Sıcaklığı', value: fmt(tB, 1), unit: '°C' },
-          { label: 'Aktarılan Isı / Kap', value: fmt(heatKJ, 1), unit: 'kJ' },
+          { label: 'Aktarılan Isı / Kap', value: fmt(heatKJ, 1), unit: 'kJ', energyKind: 'eHeat', joules: heatKJ * 1000 },
           { label: 'İç Enerji Artışı / Kap', value: fmt(heatKJ, 1), unit: 'kJ' }
         ],
         headers: ['Q (kJ)', 'm_A (kg)', 'T_A (°C)', 'm_B (kg)', 'c_B (J/(kg·K))', 'T_B (°C)'],
@@ -1169,7 +1171,7 @@ export const GRADE9_HEAT_SCIENCE = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: true,
-    title: 'Katılarda Isı İletimi',
+    title: 'Katı Maddelerde Isı İletim Hızı',
     skill: 'KB2.15 • Yansıtma',
     outcome: 'Katılarda ısı iletim hızını değiştiren koşulları gözlem verileriyle açıklar ve günlük yaşamdaki yalıtım seçimlerini değerlendirir.',
     context: 'Binalarda ısı yalıtımı tasarımında yalıtım köpüğü, ahşap, tuğla, cam, beton ve çelik duvarların kışın ısı kaybını nasıl etkilediğini karşılaştırmak.',
@@ -1234,6 +1236,7 @@ export const GRADE9_HEAT_SCIENCE = [
     render2D(lab, state) {
       const compact = lab.width < 640;
       lab.setView(0, -0.45, 17.4, '', 10.2);
+      lab.drawStudioBay({ mode: 'thermo' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1260,6 +1263,15 @@ export const GRADE9_HEAT_SCIENCE = [
       // Soft contact shadow along oak bench beneath conduction apparatus
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
       ctx.fillRect(hotL.x + 2, hotR.y - 1, coldR.x - hotL.x - 4, 5);
+      // Tezgah sabitleme kelepçeleri ve pirinç cıvatalar
+      for (const cxB of [hotL.x + 12, hotR.x - 12, coldL.x + 12, coldR.x - 12]) {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(cxB - 6, hotR.y - 5, 12, 6);
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(cxB, hotR.y - 2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Hot chamber background & borosilicate chamber frame
       ctx.fillStyle = lab.isDark ? 'rgba(239, 68, 68, 0.22)' : 'rgba(239, 68, 68, 0.13)';
@@ -1587,7 +1599,7 @@ export const GRADE9_HEAT_SCIENCE = [
       const display = addInstrumentDisplay(vp, root, [0, 3.54, -0.65], 3.33, 1.12);
       const _simPtLight = new THREE.PointLight(0xfb923c, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      group.add(_simPtLight);
+      vp.simRoot.add(_simPtLight);
       return { sample, faceMat, heatColor, coldColor, hot, cold, fluxArrows, textures, display, material: null };
     },
     update3D(vp, ctx, state) {

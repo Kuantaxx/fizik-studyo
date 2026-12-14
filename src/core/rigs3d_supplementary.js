@@ -2,7 +2,7 @@
  * Bespoke 3D Apparatus Rigs — 21 Supplementary TYMM Curriculum Experiments
  * Grades 9 (6), 10 (6), 11 (8), 12 (1)
  */
-import { conicalPendulum } from './math.js';
+import { CONST, conicalPendulum, fmt, parallelWireForces, transmissionLine, calcEyeOptics, ROAD_SURFACES } from './math.js';
 import {
   clamp, lerp, deg2rad, pbrMat, customMat, makeCordMat, addBench,
   makeHelixSpring, makeWheel3D, addBeakerWithFluid, addContactAO,
@@ -1232,7 +1232,7 @@ export function createSupplementaryRig3D(sim) {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([0.2, 3.2, 6.8], [0, 0.45, 0]);
+        vp.setCamera([1.30, 4.85, 9.45], [0, 0.56, 0], 1.08);
         addBench(vp, 12.2, 3.0, -0.14);
         const root = new THREE.Group();
         getRootParent(vp).add(root);
@@ -1274,11 +1274,32 @@ export function createSupplementaryRig3D(sim) {
         skidL.position.set(-4, 0.01, -0.28);
         skidR.position.set(-4, 0.01, 0.28);
 
+        const strip = (color, z) => {
+          const segment = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1, 0.018, 0.16)),
+            customMat(vp, { color, emissive: color, emissiveIntensity: 0.25, roughness: 0.70 }));
+          segment.position.set(0, 0.012, z);
+          root.add(segment);
+          return segment;
+        };
+        const reactStrip = strip(0xedb55e, 0.73);
+        const brakeStrip = strip(0xe57465, 0.73);
+        const markers = [0x54c7b6, 0xf6bb63, 0xe87668].map(color => {
+          const group = new THREE.Group();
+          const marker = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.045, 0.016, 0.94)), pbrMat(vp, 'steel'));
+          marker.position.y = 0.02;
+          const led = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.058, 12, 10)),
+            customMat(vp, { color, emissive: color, emissiveIntensity: 0.42 }));
+          led.position.set(0, 0.19, 0.92);
+          group.add(marker, led);
+          root.add(group);
+          return group;
+        });
+        const dash = addInstrumentDisplay(vp, root, [0.12, 2.30, -0.46], 4.08, 1.43);
         root.add(road, car.group, obsGrp, skidL, skidR);
         const _rigPtLight = new THREE.PointLight(0x38bdf8, 0.85, 8);
         _rigPtLight.position.set(1.6, 2.6, 2.2);
         root.add(_rigPtLight);
-        return { root, roadMat, car, obsGrp, obsBeaconMat, skidL, skidR };
+        return { root, roadMat, car, obsGrp, obsBeaconMat, skidL, skidR, reactStrip, brakeStrip, markers, dash, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
@@ -1289,8 +1310,7 @@ export function createSupplementaryRig3D(sim) {
         const obstacleDist = clamp(Number(st.obstacleDist ?? 45), 20, 100);
         const t = Number(st.t || 0);
 
-        // Match 2D exact braking decelerations: dry 7.5, wet 4.2, ice 1.6 m/s²
-        const aBrake = surface === 'ice' ? 1.6 : surface === 'wet' ? 4.2 : 7.5;
+        const aBrake = (ROAD_SURFACES[surface] || ROAD_SURFACES.dry).decel;
         if (surface === 'ice') {
           ctx.roadMat.color.setHex(0x93c5fd);
           ctx.roadMat.roughness = 0.12;
@@ -1316,13 +1336,13 @@ export function createSupplementaryRig3D(sim) {
           distM = dReact + (v0 * v0) / (2 * aBrake);
         }
         const stopCap = Math.max(0, obstacleDist - 1.8);
-        const hit = Boolean(st.collided) || distM >= stopCap;
+        const hit = Boolean(st.collided);
         distM = Math.min(distM, stopCap);
 
         const scaleX = 9.0 / 110;
         const startX = -4.6;
         const carX = clamp(startX + distM * scaleX, startX, 4.7);
-        const obsX = clamp(startX + obstacleDist * scaleX + 0.55, -2.5, 4.9);
+        const obsX = startX + stopCap * scaleX + 0.63;
         ctx.car.group.position.x = carX;
         ctx.obsGrp.position.x = obsX;
 
@@ -1337,9 +1357,37 @@ export function createSupplementaryRig3D(sim) {
         if (showSkid) {
           ctx.skidL.scale.set(skidLen, 1, 1);
           ctx.skidR.scale.set(skidLen, 1, 1);
-          ctx.skidL.position.x = brakeStartX + skidLen * 0.5 - 0.25;
-          ctx.skidR.position.x = brakeStartX + skidLen * 0.5 - 0.25;
+          ctx.skidL.position.x = brakeStartX + skidLen * 0.5 - 0.26;
+          ctx.skidR.position.x = ctx.skidL.position.x;
         }
+
+        const brakeDistance = v0 ** 2 / (2 * aBrake);
+        const reactionMax = startX + Math.min(dReact, stopCap) * scaleX;
+        const expectedStop = startX + Math.min(dReact + brakeDistance, stopCap) * scaleX;
+        const placeStrip = (strip, begin, end) => {
+          strip.visible = end > begin;
+          strip.scale.x = end - begin;
+          strip.position.x = (begin + end) / 2;
+        };
+        placeStrip(ctx.reactStrip, startX, reactionMax);
+        placeStrip(ctx.brakeStrip, reactionMax, expectedStop);
+        ctx.markers[0].position.x = startX;
+        ctx.markers[1].position.x = reactionMax;
+        ctx.markers[2].position.x = expectedStop;
+        const status = hit ? 'Çarpışma' : st.stopped ? 'Durdu' : st.phase === 'brake' ? 'Frenleme' : 'Tepki süresi';
+        ctx.dash.paint([status, st.v, dReact, brakeDistance].join('/'), g => {
+          g.fillStyle = '#9ad8d4';
+          g.font = '650 23px system-ui';
+          g.fillText(status, 22, 46);
+          g.fillStyle = hit ? '#ffab91' : '#e6f8ef';
+          g.font = '700 37px system-ui';
+          g.fillText(`${fmt(st.v, 1)} m/s`, 22, 106);
+          g.fillStyle = '#f3c682';
+          g.font = '560 21px system-ui';
+          g.fillText(`Tepki  ${fmt(dReact, 1)} m`, 22, 151, 226);
+          g.fillStyle = '#efa295';
+          g.fillText(`Fren  ${fmt(brakeDistance, 1)} m`, 259, 151, 228);
+        });
 
         ctx.obsBeaconMat.color.setHex(hit ? 0xef4444 : 0x10b981);
         ctx.obsBeaconMat.emissive.setHex(hit ? 0xdc2626 : 0x059669);
@@ -1911,7 +1959,7 @@ export function createSupplementaryRig3D(sim) {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([2.8, 2.4, 5.9], [0, 1.75, 0]);
+        vp.setCamera([2.9, 2.55, 6.6], [0, 2.13, 0]);
         addBench(vp, 6.2, 3.2, 0);
         const root = new THREE.Group();
         getRootParent(vp).add(root);
@@ -1933,6 +1981,16 @@ export function createSupplementaryRig3D(sim) {
         cable.castShadow = true;
         root.add(topBeam, hoistWheel, cable);
 
+        const shaftFloors = new THREE.Group();
+        const lintel = vp.track(new THREE.BoxGeometry(2.54, 0.058, 0.33));
+        const shaftSteel = pbrMat(vp, 'darkSteel', 0x315956);
+        for (let i = 0; i <= 5; i++) {
+          const floor = new THREE.Mesh(lintel, shaftSteel);
+          floor.position.set(0, 0.36 + i * 0.76, -0.96);
+          shaftFloors.add(floor);
+        }
+        root.add(shaftFloors);
+
         // Elevator cabin group
         const cabin = new THREE.Group();
         const floor = new THREE.Mesh(vp.track(new THREE.BoxGeometry(2.1, 0.12, 1.6)), pbrMat(vp, 'castIron'));
@@ -1952,102 +2010,120 @@ export function createSupplementaryRig3D(sim) {
             cabin.add(pillar);
           }
         }
-        // Ceiling dynamometer mount + high-contrast tempered dark-steel spring + side-mounted dial + link rod
-        const dynoBracket = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.12, 0.14, 0.10, 18)), pbrMat(vp, 'brass'));
-        dynoBracket.position.set(0, 1.96, 0);
-        const dialArm = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.56, 0.045, 0.06)), pbrMat(vp, 'brass'));
-        dialArm.position.set(0.28, 1.92, 0.02);
-        const dial = addDialGauge(vp, cabin, 0.56, 1.72, 0.06, 0.24, 0);
-        const spring = makeHelixSpring(vp, 7, 0.11, 0.022, 0x334155);
-        const hookRod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.020, 0.020, 1, 10)), makeCordMat(vp, 0x1e293b));
-        const mass = addCalibratedMass(vp, cabin, 0, 0.55, 0, 0.52, 0.42, 0.52, 0xd97706);
-
-        cabin.add(floor, ceiling, roofShackle, backWall, dynoBracket, dialArm, spring, hookRod);
+        // Keep the load cell and suspended mass visible side by side.
+        const dynX = -0.52;
+        const scaleX = 0.54;
+        const glass = new THREE.Mesh(
+          vp.track(new THREE.CylinderGeometry(0.15, 0.15, 0.88, 24, 1, true)),
+          customMat(vp, { color: 0x83c9ba, transparent: true, opacity: 0.23, depthWrite: false, roughness: 0.18, side: THREE.DoubleSide })
+        );
+        glass.position.set(dynX, 1.47, 0);
+        const spring = makeHelixSpring(vp, 7, 0.105, 0.017, 0xd8ae74);
+        const hookRod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.017, 0.017, 1, 10)), makeCordMat(vp, 0x1e293b));
+        const mass = addCalibratedMass(vp, cabin, dynX, 0.55, 0, 0.44, 0.37, 0.44, 0xd97706);
+        const platform = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.76, 0.13, 0.72)), shaftSteel);
+        platform.position.set(scaleX, 0.125, 0);
+        const platformLoad = addCalibratedMass(vp, cabin, scaleX, 0.19, 0, 0.43, 0.33, 0.43, 0x4080a5);
+        const scaleReadout = addInstrumentDisplay(vp, cabin, [scaleX, 0.18, 0.41], 0.72, 0.28);
+        const springReadout = addInstrumentDisplay(vp, cabin, [dynX, 1.86, 0.32], 0.72, 0.28);
+        cabin.add(floor, ceiling, roofShackle, backWall, glass, platform, spring, hookRod);
         root.add(cabin);
         const _rigPtLight = new THREE.PointLight(0xfff7ed, 0.85, 8);
         _rigPtLight.position.set(1.6, 2.6, 2.2);
         root.add(_rigPtLight);
-        return { root, cabin, cable, hoistWheel, spring, hookRod, dial, mass };
+        return { root, cabin, cable, hoistWheel, shaftFloors, spring, hookRod, mass, platformLoad, scaleReadout, springReadout };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
         const st = state || {};
         const m = clamp(Number(st.m ?? 60), 10, 120);
         const a = clamp(Number(st.a ?? 2.6), -9.81, 6.0);
-        const dir = st.motionDir === 'down' ? -1 : 1;
-        const t = Number(st.t || 0);
-
-        const cabY = 1.05 + Math.sin(t * 1.15 * dir) * 0.65;
+        const cabY = 1.04;
         ctx.cabin.position.y = cabY;
-        if (ctx.hoistWheel) ctx.hoistWheel.rotation.z = cabY * 3.5;
+        ctx.hoistWheel.rotation.z = st.pulleyAngle || 0;
+        ctx.shaftFloors.position.y = -((st.shaftOffset || 0) / 2.4) * 0.76;
+        const freeFall = a <= -CONST.g + 0.12;
+        ctx.cable.visible = !freeFall;
         orientCylinderSegment(vp.THREE, ctx.cable, 0, 4.30, 0, 0, cabY + 2.16, 0, 1);
 
-        const apparentW = Math.max(0, m * (9.81 + a));
-        const wFrac = clamp(apparentW / 1800, 0, 1);
-        const spTop = 1.92;
-        const spLen = 0.26 + wFrac * 0.56;
+        const apparentW = Math.max(0, m * (CONST.g + a));
+        const wFrac = clamp(apparentW / (120 * (CONST.g + 6)), 0, 1);
+        const spTop = 1.91;
+        const spLen = 0.22 + wFrac * 0.62;
         const spBot = spTop - spLen;
         ctx.spring.scale.set(1, spLen, 1);
-        ctx.spring.position.set(0, spTop - spLen * 0.5, 0);
+        ctx.spring.position.set(-0.52, spTop - spLen * 0.5, 0);
 
         const mScale = lerp(0.65, 1.25, (m - 10) / 110);
         ctx.mass.group.scale.setScalar(mScale);
-        const massY = Math.max(0.08, spBot - 0.14 - 0.58 * mScale);
+        ctx.platformLoad.group.scale.setScalar(mScale);
+        const massY = spBot - 0.12 - 0.53 * mScale;
         ctx.mass.group.position.y = massY;
-        const massTopY = massY + 0.56 * mScale;
-        orientCylinderSegment(vp.THREE, ctx.hookRod, 0, spBot, 0, 0, massTopY, 0, 1);
-        ctx.dial.needle.rotation.z = lerp(1.15, -1.15, wFrac);
+        ctx.platformLoad.group.position.y = 0.19 + (freeFall ? 0.13 : 0);
+        const massTopY = massY + 0.53 * mScale;
+        orientCylinderSegment(vp.THREE, ctx.hookRod, -0.52, spBot, 0, -0.52, massTopY, 0, 1);
+
+        for (const [display, reading] of [
+          [ctx.scaleReadout, (apparentW / CONST.g).toFixed(1) + ' kg'],
+          [ctx.springReadout, apparentW.toFixed(1) + ' N']
+        ]) {
+          display.paint(reading, g => {
+            g.fillStyle = '#e0f5ee';
+            g.textAlign = 'center';
+            g.font = '650 92px system-ui';
+            g.fillText(reading, 256, 148, 455);
+          });
+        }
       },
       render3D(vp, ctx, state, dt) { return this.update3D(vp, ctx, state, dt); }
     };
   }
 
-  // 14. FİZ.11.1.11-yatay: Dairesel Pist + Bordürler + Dönen Araç
-  if (code === 'FİZ.11.1.11-yatay') {
+  // 14. FİZ.11.1.10-yatay: Dairesel Pist + Bordürler + Dönen Araç
+  if (code === 'FİZ.11.1.10-yatay') {
     return {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([0, 4.8, 6.2], [0, 0.2, 0]);
+        vp.setCamera([0, 6.7, 7.5], [0, 0.05, 0]);
         const root = new THREE.Group();
         getRootParent(vp).add(root);
 
-        const ground = new THREE.Mesh(
-          vp.track(new THREE.CylinderGeometry(3.65, 3.78, 0.16, 56)),
-          customMat(vp, { color: 0x1e293b, roughness: 0.82 })
-        );
-        ground.position.y = -0.08;
-
-        // Subtle green infield disk
-        const infield = new THREE.Mesh(
-          vp.track(new THREE.CylinderGeometry(1.15, 1.15, 0.02, 40)),
-          customMat(vp, { color: 0x15803d, roughness: 0.9 })
-        );
-        infield.position.y = 0.005;
-
-        // Alternating red & white racing curb segments around outer perimeter
-        const curbGrp = new THREE.Group();
-        const redCurb = customMat(vp, { color: 0xdc2626, roughness: 0.5 });
-        const whiteCurb = customMat(vp, { color: 0xf8fafc, roughness: 0.45 });
-        const curbSegs = 28;
-        const arcLen = (Math.PI * 2) / curbSegs;
-        for (let i = 0; i < curbSegs; i++) {
-          const seg = new THREE.Mesh(
-            vp.track(new THREE.TorusGeometry(3.46, 0.065, 8, 8, arcLen * 0.88)),
-            i % 2 === 0 ? redCurb : whiteCurb
-          );
-          seg.rotation.x = Math.PI / 2;
-          seg.rotation.z = i * arcLen;
-          seg.position.y = 0.035;
-          curbGrp.add(seg);
+        const track = new THREE.Group();
+        const apron = new THREE.Mesh(vp.track(new THREE.BoxGeometry(3.22, 0.10, 3.22)),
+          customMat(vp, { color: 0x43564a, roughness: 0.91 }));
+        apron.position.y = -0.054;
+        apron.receiveShadow = true;
+        const asphalt = new THREE.Mesh(vp.track(new THREE.RingGeometry(0.88, 1.12, 96)),
+          customMat(vp, { color: 0x29343c, roughness: 0.87, side: THREE.DoubleSide }));
+        asphalt.rotation.x = -Math.PI / 2;
+        asphalt.position.y = 0.005;
+        asphalt.receiveShadow = true;
+        const edgeMaterial = customMat(vp, { color: 0xe0dcc0, roughness: 0.85, side: THREE.DoubleSide });
+        for (const radius of [0.88, 1.12]) {
+          const edge = new THREE.Mesh(vp.track(new THREE.RingGeometry(radius - 0.004, radius + 0.004, 96)), edgeMaterial);
+          edge.rotation.x = -Math.PI / 2;
+          edge.position.y = 0.010;
+          track.add(edge);
         }
-
-        const trackRing = new THREE.Mesh(
-          vp.track(new THREE.TorusGeometry(2.1, 0.045, 10, 56)),
-          customMat(vp, { color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.5 })
-        );
-        trackRing.rotation.x = Math.PI / 2;
-        trackRing.position.y = 0.02;
+        const stripeMat = vp.track(new THREE.LineBasicMaterial({color: 0xbdad84}));
+        const stripePoints = [];
+        for (let i = 0; i < 24; i++) {
+          const angle = i * Math.PI / 12;
+          stripePoints.push(new THREE.Vector3(Math.cos(angle) * 1.14, 0.011, Math.sin(angle) * 1.14),
+            new THREE.Vector3(Math.cos(angle) * 1.43, 0.011, Math.sin(angle) * 1.43));
+          const turn = angle + 0.09;
+          stripePoints.push(new THREE.Vector3(Math.cos(angle), 0.011, Math.sin(angle)),
+            new THREE.Vector3(Math.cos(turn), 0.011, Math.sin(turn)));
+        }
+        const markings = new THREE.LineSegments(vp.track(new THREE.BufferGeometry().setFromPoints(stripePoints)), stripeMat);
+        const trailGeo = vp.track(new THREE.BufferGeometry());
+        trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(90 * 3), 3));
+        trailGeo.setDrawRange(0, 0);
+        const trail = new THREE.Line(trailGeo, vp.track(new THREE.LineBasicMaterial({ color: 0xf3a45f })));
+        trail.frustumCulled = false;
+        track.add(apron, asphalt, markings);
+        root.add(track, trail);
 
         const pylonBase = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.22, 0.28, 0.10, 20)), pbrMat(vp, 'castIron'));
         pylonBase.position.y = 0.05;
@@ -2066,50 +2142,46 @@ export function createSupplementaryRig3D(sim) {
         );
 
         const car = makeSimpleCar(vp, 0xe11d48, 0.76);
-        root.add(ground, infield, curbGrp, trackRing, pylonBase, pylon, beacon, radiusLine, car.group);
+        root.add(pylonBase, pylon, beacon, radiusLine, car.group);
         const _rigPtLight = new THREE.PointLight(0x38bdf8, 0.85, 8);
         _rigPtLight.position.set(1.6, 2.6, 2.2);
         root.add(_rigPtLight);
-        return { root, trackRing, infield, radiusLine, car };
+        const statusDisplay = addInstrumentDisplay(vp, root, [0, 0.11, -2.80], 1.52, 0.52);
+        return { root, track, asphalt, trailGeo, radiusLine, car, statusDisplay, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
         const st = state || {};
-        const r = clamp(Number(st.r ?? 50), 20, 100);
-        const v = clamp(Number(st.v ?? 16), 5, 35);
-        const mu = clamp(Number(st.mu ?? 0.7), 0.15, 0.95);
-        const t = Number(st.t || 0);
-
-        const visR = lerp(1.25, 2.85, (r - 20) / 80);
-        ctx.trackRing.scale.setScalar(visR / 2.1);
-        if (ctx.infield) ctx.infield.scale.set((visR * 0.72) / 1.15, 1, (visR * 0.72) / 1.15);
-
-        const vMax = Math.sqrt(mu * 9.81 * r);
-        const skidding = v > vMax;
-        ctx.trackRing.material.color.setHex(skidding ? 0xef4444 : 0x10b981);
-        ctx.trackRing.material.emissive.setHex(skidding ? 0xdc2626 : 0x059669);
-
-        const omegaVis = (v / r) * 3.8;
-        const ang = t * omegaVis;
-        const drift = skidding ? clamp(((v - vMax) / 15) * 0.55, 0, 0.65) : 0;
-        const curR = visR + drift;
-        const cx = Math.cos(ang) * curR;
-        const cz = Math.sin(ang) * curR;
-
-        ctx.car.group.position.set(cx, 0, cz);
-        ctx.car.group.rotation.y = -ang - Math.PI / 2 - (skidding ? 0.35 : 0);
-        ctx.car.wheels.forEach((w) => { w.rotation.z = -(ang * curR) / ctx.car.wheelR; });
-        if (ctx.car.taillightMat) ctx.car.taillightMat.emissiveIntensity = skidding ? 2.8 : 1.55;
-        if (ctx.radiusLine) {
-          orientCylinderSegment(vp.THREE, ctx.radiusLine, 0, 0.18, 0, cx, 0.18, cz, 1);
-        }
+        const visR = lerp(1.82, 2.25, (st.r - 20) / 80);
+        const scale = visR / st.r;
+        ctx.track.scale.set(visR, 1, visR);
+        ctx.asphalt.material.color.setHex(st.mu <= 0.25 ? 0x597792 : st.mu <= 0.45 ? 0x465d69 : 0x29343c);
+        const x = scale * st.carX;
+        const z = -scale * st.carY;
+        ctx.car.group.position.set(x, 0, z);
+        ctx.car.group.rotation.y = Math.atan2(st.vy, st.vx);
+        ctx.car.wheels.forEach(wheel => { wheel.rotation.z = -(st.t || 0) * st.v * scale / ctx.car.wheelR; });
+        if (ctx.car.taillightMat) ctx.car.taillightMat.emissiveIntensity = st.skidding ? 2.8 : 1.55;
+        const safeSpeed = Math.sqrt(st.mu * CONST.g * st.r).toFixed(2);
+        ctx.statusDisplay.paint(safeSpeed + st.skidding, display => {
+          display.font = '650 33px system-ui';
+          display.fillStyle = st.skidding ? '#ffbe93' : '#a5ebc7';
+          display.fillText(st.skidding ? 'Savrulma' : 'Yörüngede', 23, 69);
+          display.fillStyle = '#eef8f4';
+          display.fillText('Sınır: ' + safeSpeed + ' m/s', 23, 126);
+        });
+        const positions = ctx.trailGeo.attributes.position;
+        st.skidTrail.forEach((point, i) => positions.setXYZ(i, point.x * scale, 0.025, -point.y * scale));
+        positions.needsUpdate = true;
+        ctx.trailGeo.setDrawRange(0, st.skidTrail.length);
+        orientCylinderSegment(vp.THREE, ctx.radiusLine, 0, 0.18, 0, x, 0.18, z, 1);
       },
       render3D(vp, ctx, state, dt) { return this.update3D(vp, ctx, state, dt); }
     };
   }
 
-  // 15. FİZ.11.1.11-konik: Konik Sarkaç + Şeffaf Koni Zarfi + Yörünge & Açı Göstergesi
-  if (code === 'FİZ.11.1.11-konik') {
+  // 15. FİZ.11.1.9-konik: Konik Sarkaç + Şeffaf Koni Zarfi + Yörünge & Açı Göstergesi
+  if (code === 'FİZ.11.1.9-konik') {
     return {
       setup3D(vp) {
         const THREE = vp.THREE;
@@ -2119,18 +2191,24 @@ export function createSupplementaryRig3D(sim) {
         const root = new THREE.Group();
         getRootParent(vp).add(root);
 
-        // Heavy cast-iron pedestal + brass ring + dark brushed-steel vertical mast + rotary swivel turret
-        const base = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.46, 0.56, 0.14, 28)), pbrMat(vp, 'castIron'));
-        base.position.y = 0.07;
-        base.castShadow = true;
-        const baseTrim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.47, 0.022, 10, 32)), pbrMat(vp, 'brass'));
-        baseTrim.rotation.x = Math.PI / 2;
-        baseTrim.position.y = 0.14;
-        addContactAO(vp, root, 0, 0.004, 0, 1.4, 1.4);
-
-        const pole = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.052, 0.062, 2.86, 20)), pbrMat(vp, 'darkSteel'));
-        pole.position.y = 1.48;
-        pole.castShadow = true;
+        const gantry = new THREE.Group();
+        const frameMat = pbrMat(vp, 'darkSteel', 0x3b675c);
+        const framePart = (size, x, y, z, material = frameMat) => {
+          const part = new THREE.Mesh(vp.track(new THREE.BoxGeometry(...size)), material);
+          part.position.set(x, y, z);
+          part.castShadow = part.receiveShadow = true;
+          gantry.add(part);
+          return part;
+        };
+        for (const x of [-2.48, 2.48]) {
+          framePart([0.52, 0.095, 1.04], x, 0.0475, -0.46);
+          framePart([0.14, 2.99, 0.23], x, 1.58, -0.52);
+          framePart([0.24, 0.16, 0.28], x, 3.08, -0.52, pbrMat(vp, 'steel'));
+          addContactAO(vp, root, x, 0.004, -0.46, 0.72, 1.20);
+        }
+        framePart([5.25, 0.125, 0.25], 0, 3.12, -0.52);
+        framePart([0.22, 0.10, 0.70], 0, 3.06, -0.27, pbrMat(vp, 'steel'));
+        root.add(gantry);
         const turretCollar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.11, 0.12, 0.12, 22)), pbrMat(vp, 'brass'));
         turretCollar.position.y = 2.88;
         const cap = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.095, 18, 14)), pbrMat(vp, 'brass'));
@@ -2215,29 +2293,23 @@ export function createSupplementaryRig3D(sim) {
         );
         trailArc.rotation.x = Math.PI / 2;
 
-        // 4 brass leveling feet, rotary bearing collar & benchtop calibration plate
-        const footGeo = vp.track(new THREE.CylinderGeometry(0.065, 0.082, 0.04, 14));
-        [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]].forEach(([fx, fz]) => {
-          const foot = new THREE.Mesh(footGeo, pbrMat(vp, 'brass'));
-          foot.position.set(fx, 0.02, fz);
-          root.add(foot);
-        });
-        const bearingCollar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.095, 0.095, 0.09, 20)), pbrMat(vp, 'brass'));
-        bearingCollar.position.set(0, 2.82, 0);
-        const calPlate = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(1.45, 1.48, 0.018, 40)), pbrMat(vp, 'darkSteel'));
-        calPlate.position.set(0, 0.015, 0);
+        const calPlate = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(2.40, 2.43, 0.028, 64)), frameMat);
+        calPlate.position.y = 0.021;
         calPlate.receiveShadow = true;
-        [0.82, 1.28].forEach((rad, idx) => {
-          const calRing = new THREE.Mesh(vp.track(new THREE.TorusGeometry(rad, 0.011, 8, 44)), pbrMat(vp, idx === 0 ? 'brass' : 'steel'));
-          calRing.rotation.x = Math.PI / 2;
-          calRing.position.set(0, 0.028, 0);
-          root.add(calRing);
-        });
+        for (const radius of [0.67, 1.34, 2.01, 2.35]) {
+          const ring = new THREE.Mesh(vp.track(new THREE.TorusGeometry(radius, 0.008, 6, 64)), pbrMat(vp, 'steel'));
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 0.040;
+          root.add(ring);
+        }
+        const marker = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.073, 0.073, 0.014, 20)), arcDotMat);
+        const projection = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.006, 0.006, 1, 8)), ribMat);
+        root.add(projection, marker);
         const bobLight = new THREE.PointLight(0xf97316, 0.65, 3.0);
         bobLight.position.set(0.6, 1.5, 0);
 
-        root.add(base, baseTrim, pole, turretCollar, bearingCollar, cap, calPlate, coneMesh, cord, radiusRod, centerCollar, angleGrp, bob, orbitRing, trailArc, bobLight);
-        return { root, coneMesh, coneRibs, cord, radiusRod, centerCollar, angleGrp, angleDots, bob, orbitRing, trailArc, bobLight };
+        root.add(turretCollar, cap, calPlate, coneMesh, cord, radiusRod, centerCollar, angleGrp, bob, orbitRing, trailArc, bobLight);
+        return { root, coneMesh, coneRibs, cord, radiusRod, centerCollar, angleGrp, angleDots, bob, orbitRing, trailArc, bobLight, marker, projection };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
@@ -2247,7 +2319,7 @@ export function createSupplementaryRig3D(sim) {
         const m = clamp(Number(st.m ?? 1.5), 0.5, 4.0);
         const { theta, orbiting } = conicalPendulum({ L, omega, m });
         const apexY = 2.92;
-        const visL = lerp(1.25, 2.35, (L - 1.0) / 2.5);
+        const visL = 0.67 * L;
         const r = visL * Math.sin(theta);
         const h = Math.max(0.18, visL * Math.cos(theta));
         const y = apexY - h;
@@ -2258,6 +2330,10 @@ export function createSupplementaryRig3D(sim) {
         ctx.bob.position.set(bx, y, bz);
         ctx.bob.scale.setScalar(lerp(0.76, 1.32, (m - 0.5) / 3.5));
         orientCylinderSegment(vp.THREE, ctx.cord, 0, apexY, 0, bx, y, bz, 1);
+
+        ctx.marker.position.set(bx, 0.049, bz);
+        ctx.projection.visible = orbiting;
+        if (orbiting) orientCylinderSegment(vp.THREE, ctx.projection, bx, 0.053, bz, bx, y, bz, 1);
 
         const showCone = orbiting && r > 0.08;
         ctx.coneMesh.visible = showCone;
@@ -2305,8 +2381,8 @@ export function createSupplementaryRig3D(sim) {
     };
   }
 
-  // 16. FİZ.11.1.11-silindir: Döner Rotor Silindiri + Kaburgalı Cam Tambur + İç Duvardaki Blok
-  if (code === 'FİZ.11.1.11-silindir') {
+  // 16. FİZ.11.1.9-silindir: Döner Rotor Silindiri + Kaburgalı Cam Tambur + İç Duvardaki Blok
+  if (code === 'FİZ.11.1.9-silindir') {
     return {
       setup3D(vp) {
         const THREE = vp.THREE;
@@ -2330,19 +2406,26 @@ export function createSupplementaryRig3D(sim) {
           return m;
         };
 
-        // Tiered motor stator housing, 12 cooling fins, brass flange bolts & leveling feet
-        addSolid(vp.track(new THREE.CylinderGeometry(1.80, 1.92, 0.07, 40)), dark, 0, 0.035, 0);
-        addContactAO(vp, root, 0, 0.004, 0, 4.1, 4.1);
-        const motorBase = addSolid(vp.track(new THREE.CylinderGeometry(1.5, 1.75, 0.24, 36)), iron, 0, 0.17, 0);
-        const statorRim = addSolid(vp.track(new THREE.TorusGeometry(1.62, 0.038, 10, 42)), brass, 0, 0.27, 0, root, false);
-        statorRim.rotation.x = Math.PI / 2;
-        const finGeo = vp.track(new THREE.BoxGeometry(0.05, 0.20, 0.14));
-        const boltGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.04, 6));
-        for (let i = 0; i < 12; i++) {
-          const a = (i * Math.PI * 2) / 12;
-          const fin = addSolid(finGeo, steel, Math.cos(a) * 1.66, 0.17, Math.sin(a) * 1.66, root, false);
-          fin.rotation.y = -a + Math.PI / 2;
-          if (i % 3 === 0) addSolid(boltGeo, brass, Math.cos(a) * 1.76, 0.08, Math.sin(a) * 1.76, root, false);
+        // Belt drive and bearing are visible through the open lower frame.
+        const body = pbrMat(vp, 'darkSteel', 0x315854);
+        addSolid(vp.track(new THREE.BoxGeometry(4.08, 0.10, 3.58)), body, -0.25, 0.051, 0);
+        addContactAO(vp, root, -0.25, 0.004, 0, 4.28, 3.74);
+        const motorGeo = vp.track(new THREE.CylinderGeometry(0.27, 0.29, 0.25, 24));
+        addSolid(motorGeo, body, -1.78, 0.23, 0, root, true);
+        const drivePulleys = [];
+        for (const x of [-1.78, 0]) {
+          const wheel = new THREE.Group();
+          const radius = x === 0 ? 0.43 : 0.26;
+          addSolid(vp.track(new THREE.CylinderGeometry(radius, radius, 0.055, 28)), brass, 0, 0, 0, wheel);
+          addSolid(vp.track(new THREE.BoxGeometry(radius * 1.7, 0.012, 0.045)), steel, 0, 0.035, 0, wheel);
+          wheel.position.set(x, 0.31, 0);
+          root.add(wheel);
+          drivePulleys.push(wheel);
+        }
+        const beltGeo = vp.track(new THREE.BoxGeometry(1.79, 0.032, 0.046));
+        for (const side of [-1, 1]) {
+          const belt = addSolid(beltGeo, dark, -0.89, 0.31, side * 0.34);
+          belt.rotation.y = -side * 0.09;
         }
 
         // Left variable-speed drive controller & analog tachometer gauge
@@ -2364,7 +2447,7 @@ export function createSupplementaryRig3D(sim) {
         const readout = addInstrumentDisplay(vp, root, [2.24, 2.15, 0.32], 1.62, 0.62);
 
         const rotorGrp = new THREE.Group();
-        rotorGrp.position.y = 0.29;
+        rotorGrp.position.y = 0.39;
         // Central rotating steel drive spindle with brass collars
         addSolid(vp.track(new THREE.CylinderGeometry(0.08, 0.10, 2.35, 18)), dark, 0, 1.15, 0, rotorGrp);
         addSolid(vp.track(new THREE.CylinderGeometry(0.16, 0.18, 0.12, 18)), brass, 0, 0.12, 0, rotorGrp, false);
@@ -2408,12 +2491,16 @@ export function createSupplementaryRig3D(sim) {
         addSolid(vp.track(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 12)), copper, 0, 0.24, 0, block, false);
         block.position.set(1.16, 1.25, 0);
 
+        const travelRail = addSolid(vp.track(new THREE.BoxGeometry(1.97, 0.045, 0.12)), pbrMat(vp, 'ruler'), 2.07, 1.33, 0.43);
+        travelRail.rotation.z = Math.PI / 2;
+        const levelMarker = addSolid(vp.track(new THREE.ConeGeometry(0.064, 0.12, 4)), copper, 1.97, 1.70, 0.50);
+        levelMarker.rotation.z = -Math.PI / 2;
         rotorGrp.add(drum, block);
         root.add(rotorGrp);
         const _rigPtLight = new THREE.PointLight(0x38bdf8, 0.85, 8);
         _rigPtLight.position.set(1.6, 2.6, 2.2);
         root.add(_rigPtLight);
-        return { root, rotorGrp, block, blockMat, tachNeedle: tachDial.needle, readout };
+        return { root, rotorGrp, block, blockMat, drivePulleys, levelMarker, tachNeedle: tachDial.needle, readout };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
@@ -2422,20 +2509,24 @@ export function createSupplementaryRig3D(sim) {
         const omega = clamp(Number(st.omega ?? 2.8), 1.0, 4.5);
         const mu = clamp(Number(st.mu ?? 0.45), 0.2, 0.8);
         const m = clamp(Number(st.m ?? 60), 20, 100);
-        const t = Number(st.t || 0);
-
+        const spin = st.spin || 0;
         const rScale = lerp(0.75, 1.32, (r - 2.0) / 4.0);
         ctx.rotorGrp.scale.set(rScale, 1, rScale);
-        ctx.rotorGrp.rotation.y = t * omega * 1.4;
+        ctx.rotorGrp.rotation.y = -spin;
+        ctx.drivePulleys[0].rotation.y = -1.65 * spin;
+        ctx.drivePulleys[1].rotation.y = -spin;
 
-        const omegaMin = Math.sqrt(9.81 / (mu * r));
+        const omegaMin = Math.sqrt(CONST.g / (mu * r));
         const sticks = omega >= omegaMin;
         ctx.blockMat.color.setHex(sticks ? 0x10b981 : 0xef4444);
 
         const mScale = lerp(0.78, 1.22, (m - 20) / 80);
         ctx.block.scale.set(mScale / rScale, mScale, mScale / rScale);
-        const targetY = sticks ? 1.35 : Math.max(0.24, 1.35 - (t % 2.2) * 0.72);
-        ctx.block.position.set(1.18, targetY, 0);
+        const atRestY = 0.09 + 0.22 * mScale;
+        const progress = clamp(-(st.yOffset || 0) / 2.1, 0, 1);
+        const targetY = lerp(1.35, atRestY, progress);
+        ctx.block.position.set(1.35 - 0.17 * mScale / rScale, targetY, 0);
+        ctx.levelMarker.position.y = ctx.rotorGrp.position.y + targetY;
 
         if (ctx.tachNeedle) ctx.tachNeedle.rotation.z = lerp(1.15, -1.15, (omega - 1.0) / 3.5);
         ctx.readout?.paint(`${omega.toFixed(1)}|${sticks}`, (g) => {
@@ -2462,34 +2553,28 @@ export function createSupplementaryRig3D(sim) {
         const root = new THREE.Group();
         getRootParent(vp).add(root);
 
-        const botBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(3.2, 0.16, 0.55)), pbrMat(vp, 'castIron'));
-        botBar.position.y = 0.08;
-        addContactAO(vp, root, 0, 0.004, 0, 3.6, 0.85);
-        const topBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(3.2, 0.14, 0.55)), pbrMat(vp, 'castIron'));
-        topBar.position.y = 2.65;
-        // Graduated distance ruler along botBar + 2 brass power terminal posts
-        const rulerBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(2.6, 0.02, 0.12)), pbrMat(vp, 'ruler'));
-        rulerBar.position.set(0, 0.17, 0.20);
-        [-1.18, 1.18].forEach((tx, idx) => {
-          const term = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.055, 0.055, 0.12, 14)), pbrMat(vp, idx === 0 ? 'copper' : 'brass'));
-          term.position.set(tx, 0.20, 0.18);
-          root.add(term);
+        const frameMat = customMat(vp, { color: 0x3d625d, roughness: 0.51, metalness: 0.27 });
+        const box = (size, position, material, parent = root) => {
+          const m = new THREE.Mesh(vp.track(new THREE.BoxGeometry(...size)), material);
+          m.position.fromArray(position);
+          m.castShadow = m.receiveShadow = true;
+          parent.add(m);
+          return m;
+        };
+        box([3.69, 0.10, 0.83], [0, 0.050, 0], frameMat);
+        box([3.46, 0.01, 0.17], [0, 0.106, 0.29], pbrMat(vp, 'ruler'));
+        addContactAO(vp, root, 0, 0.004, 0, 3.82, 1.02);
+        const topBar = box([3.65, 0.083, 0.35], [0, 2.41, 0], frameMat);
+        const colL = box([0.13, 1, 0.25], [-1.71, 1.19, -0.10], frameMat);
+        const colR = box([0.13, 1, 0.25], [1.71, 1.19, -0.10], frameMat);
+        const contactMat = pbrMat(vp, 'ceramic');
+        const terminalGeo = vp.track(new THREE.CylinderGeometry(0.083, 0.085, 0.089, 16));
+        const terminals = Array.from({ length: 4 }, () => {
+          const socket = new THREE.Mesh(terminalGeo, contactMat);
+          root.add(socket);
+          return socket;
         });
-        // Solid vertical gantry columns + top/bottom brackets grounding topBar to botBar
-        const gantryColGeo = vp.track(new THREE.CylinderGeometry(0.065, 0.075, 1, 16));
-        const colL = new THREE.Mesh(gantryColGeo, pbrMat(vp, 'darkSteel'));
-        const colR = new THREE.Mesh(gantryColGeo, pbrMat(vp, 'darkSteel'));
-        colL.castShadow = true;
-        colR.castShadow = true;
-        const collarGeo = vp.track(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 16));
-        const colFootL = new THREE.Mesh(collarGeo, pbrMat(vp, 'brass'));
-        colFootL.position.set(-1.42, 0.20, 0);
-        const colFootR = new THREE.Mesh(collarGeo, pbrMat(vp, 'brass'));
-        colFootR.position.set(1.42, 0.20, 0);
-        const magLight = new THREE.PointLight(0x38bdf8, 0.55, 3.6);
-        magLight.position.set(0, 1.4, 1.1);
-        root.add(botBar, topBar, rulerBar, colL, colR, colFootL, colFootR, magLight);
-
+        const forceMeter = addInstrumentDisplay(vp, root, [1.47, 2.03, -0.62], 1.45, 0.62);
         const mkWire = (col) => {
           const segs = [];
           const mat = customMat(vp, { color: col, roughness: 0.25, metalness: 0.78 });
@@ -2512,7 +2597,7 @@ export function createSupplementaryRig3D(sim) {
 
         const w1 = mkWire(0xd97706);
         const w2 = mkWire(0x0284c7);
-        return { root, topBar, colL, colR, w1, w2 };
+        return { root, topBar, colL, colR, w1, w2, terminals, forceMeter, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
@@ -2521,46 +2606,51 @@ export function createSupplementaryRig3D(sim) {
         const I2 = clamp(Number(st.I2 ?? 12), -20, 20);
         const d = clamp(Number(st.d ?? 6), 2, 20);
         const L = clamp(Number(st.L ?? 2), 0.5, 4);
-        const t = Number(st.t || 0);
-
-        const halfD = lerp(0.32, 1.15, (d - 2) / 18);
+        const { fPerL, totalF, product, deflection } = parallelWireForces({ I1, I2, d, L });
+        const halfD = clamp(0.85 + (d / 20) * 3.15, 1.1, 4) * 0.36;
         const hVis = lerp(1.35, 2.55, (L - 0.5) / 3.5);
-        ctx.topBar.position.y = 0.16 + hVis;
-        if (ctx.colL && ctx.colR) {
-          ctx.colL.scale.set(1, hVis, 1);
-          ctx.colR.scale.set(1, hVis, 1);
-          ctx.colL.position.set(-1.42, 0.16 + hVis * 0.5, 0);
-          ctx.colR.position.set(1.42, 0.16 + hVis * 0.5, 0);
+        const floor = 0.16;
+        ctx.topBar.position.y = floor + hVis;
+        for (const col of [ctx.colL, ctx.colR]) {
+          col.scale.y = hVis;
+          col.position.y = floor + hVis * 0.5;
         }
+        ctx.terminals.forEach((socket, index) => {
+          socket.position.set((index % 2 === 0 ? -1 : 1) * halfD, index < 2 ? floor : floor + hVis, 0);
+        });
+        const bendMag = deflection * 0.36;
+        const direction = product === 0 ? 'Kuvvet yok' : product > 0 ? 'Çekme' : 'İtme';
+        ctx.forceMeter.paint([direction, fPerL, totalF].join('/'), g => {
+          g.fillStyle = '#d4efe5';
+          g.font = '650 31px system-ui';
+          g.fillText(direction, 21, 49);
+          g.fillStyle = '#ffe2a9';
+          g.fillText(`${(fPerL * 1000).toFixed(3)} mN/m`, 21, 104);
+          g.fillText(`${(totalF * 1000).toFixed(2)} mN`, 21, 155);
+        });
 
-        // Same direction -> attract (+1 toward center); opposite -> repel (-1 away)
-        const forceDir = I1 * I2 >= 0 ? 1 : -1;
-        const bendMag = clamp((Math.abs(I1 * I2) / (d * 22)) * 0.28, 0, halfD * 0.58) * forceDir;
-
-        const updateWire = (w, baseX, signSide, curI) => {
+        const updateWire = (w, baseX, signSide, curI, phase) => {
           const n = w.segs.length;
           for (let i = 0; i < n; i++) {
             const u0 = i / n;
             const u1 = (i + 1) / n;
             const y0 = 0.16 + u0 * hVis;
             const y1 = 0.16 + u1 * hVis;
-            const x0 = baseX + signSide * bendMag * Math.sin(Math.PI * u0);
-            const x1 = baseX + signSide * bendMag * Math.sin(Math.PI * u1);
+            const x0 = baseX + signSide * bendMag * 2 * u0 * (1 - u0);
+            const x1 = baseX + signSide * bendMag * 2 * u1 * (1 - u1);
             orientCylinderSegment(vp.THREE, w.segs[i], x0, y0, 0, x1, y1, 0, 1);
           }
-          const dir = curI >= 0 ? 1 : -1;
-          const spd = Math.abs(curI) * 0.08;
           w.beads.forEach((b, idx) => {
             b.visible = Math.abs(curI) > 0.2;
-            const raw = (idx / w.beads.length + dir * t * spd) % 1;
+            const raw = (idx / w.beads.length + phase) % 1;
             const u = raw < 0 ? raw + 1 : raw;
-            const x = baseX + signSide * bendMag * Math.sin(Math.PI * u);
+            const x = baseX + signSide * bendMag * 2 * u * (1 - u);
             b.position.set(x, 0.16 + u * hVis, 0);
           });
         };
 
-        updateWire(ctx.w1, -halfD, 1, I1);
-        updateWire(ctx.w2, halfD, -1, I2);
+        updateWire(ctx.w1, -halfD, 1, I1, st.phase1 || 0);
+        updateWire(ctx.w2, halfD, -1, I2, st.phase2 || 0);
       },
       render3D(vp, ctx, state, dt) { return this.update3D(vp, ctx, state, dt); }
     };
@@ -2577,25 +2667,27 @@ export function createSupplementaryRig3D(sim) {
         const root = new THREE.Group();
         getRootParent(vp).add(root);
 
-        const basePlate = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.05, 0.025, 2.05)), pbrMat(vp, 'darkSteel'));
-        basePlate.position.set(0, 0.0125, 0);
+        const basePlate = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.05, 0.065, 2.16)), pbrMat(vp, 'darkSteel', 0x3a6059));
+        basePlate.position.set(0, 0.034, 0);
         addContactAO(vp, root, 0, 0.004, 0, 5.2, 2.1);
         const railRuler = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.6, 0.016, 0.14)), pbrMat(vp, 'ruler'));
-        railRuler.position.set(0, 0.012, 1.15);
+        railRuler.position.set(0, 0.070, 1.00);
         root.add(basePlate, railRuler);
 
         const railMat = customMat(vp, { color: 0xb45309, roughness: 0.25, metalness: 0.82 });
         const railF = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.052, 0.052, 4.6, 14)), railMat);
         railF.rotation.z = Math.PI / 2;
         const railB = railF.clone();
-        const endRail = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.052, 0.052, 1.4, 14)), railMat);
-        endRail.rotation.x = Math.PI / 2;
-        endRail.position.set(-2.3, 0.30, 0);
-        for (const bz of [-0.6, 0.6]) {
-          const post = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.068, 0.078, 0.12, 14)), pbrMat(vp, 'brass'));
-          post.position.set(-2.3, 0.30, bz);
-          root.add(post);
-        }
+        const endLinks = [-1, 1].map(() => {
+          const link = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.041, 0.041, 1, 14)), railMat);
+          root.add(link);
+          return link;
+        });
+        const fieldArea = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(1, 1)),
+          customMat(vp, { color: 0x63b7bb, opacity: 0.30, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+        fieldArea.rotation.x = -Math.PI / 2;
+        fieldArea.position.y = 0.100;
+        root.add(fieldArea);
 
         // Grounded insulating rail standoffs supporting both parallel copper rails
         const standoffs = [];
@@ -2624,6 +2716,7 @@ export function createSupplementaryRig3D(sim) {
 
         const bulb = makeLabBulb(vp, root, -2.3, 0, 0);
         addContactAO(vp, root, -2.3, 0.004, 0, 0.72, 0.72);
+        const readout = addInstrumentDisplay(vp, root, [-0.33, 1.63, -1.12], 1.78, 0.68);
         const bulbLight = new THREE.PointLight(0xfbbf24, 0.2, 3.8);
         bulbLight.position.set(-2.3, 0.65, 0);
 
@@ -2652,8 +2745,8 @@ export function createSupplementaryRig3D(sim) {
           return m;
         });
 
-        root.add(railF, railB, endRail, rod, shoeF, shoeB, bulbLight);
-        return { root, railF, railB, endRail, standoffs, rod, shoeF, shoeB, bulb, bulbLight, bArrows, bMat, curBeads };
+        root.add(railF, railB, rod, shoeF, shoeB, bulbLight);
+        return { root, railF, railB, endLinks, fieldArea, standoffs, rod, shoeF, shoeB, bulb, bulbLight, bArrows, bMat, curBeads, readout, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
@@ -2673,7 +2766,10 @@ export function createSupplementaryRig3D(sim) {
         if (ctx.standoffs) {
           ctx.standoffs.forEach((s) => { s.mesh.position.z = s.side * halfW; });
         }
-        ctx.endRail.scale.set(1, (halfW * 2) / 1.4, 1);
+        ctx.endLinks.forEach((link, index) => {
+          const side = index === 0 ? -1 : 1;
+          orientCylinderSegment(vp.THREE, link, -2.3, 0.30, side * halfW, -2.3, 0.22, side * 0.11, 1);
+        });
         ctx.rod.scale.set(1, (halfW * 2 + 0.32) / 1.65, 1);
 
         // Sync directly with 2D state when finite; exact Lenz decay tau = m*R/(B^2*L^2) fallback
@@ -2695,10 +2791,24 @@ export function createSupplementaryRig3D(sim) {
         if (ctx.shoeF) ctx.shoeF.position.set(xRod, 0.30, halfW);
         if (ctx.shoeB) ctx.shoeB.position.set(xRod, 0.30, -halfW);
 
+        const enclosedLength = xRod + 2.3;
+        ctx.fieldArea.position.x = -2.3 + enclosedLength / 2;
+        ctx.fieldArea.scale.set(enclosedLength, halfW * 2, 1);
+        ctx.fieldArea.material.color.setHex(bDir === 'in' ? 0x62adb1 : 0xa286ce);
         const emf = B * L * vCur;
         const I = emf / R;
-        ctx.bulb.filMat.emissiveIntensity = clamp(I * 0.55, 0.05, 2.4);
-        if (ctx.bulbLight) ctx.bulbLight.intensity = clamp(I * 0.45, 0.08, 1.8);
+        ctx.bulb.filMat.emissiveIntensity = clamp(I * 0.55, 0, 2.4);
+        if (ctx.bulbLight) ctx.bulbLight.intensity = clamp(I * 0.45, 0, 1.8);
+
+        ctx.readout.paint([emf, I, vCur].map(n => n.toFixed(2)).join('/'), g => {
+          g.font = '650 32px system-ui';
+          g.fillStyle = '#e4f2ed';
+          g.fillText(`Sürat  ${vCur.toFixed(2)} m/s`, 22, 49);
+          g.fillStyle = '#bfe7d5';
+          g.fillText(`EMK   ${emf.toFixed(2)} V`, 22, 99);
+          g.fillStyle = '#f1cf91';
+          g.fillText(`Akım  ${I.toFixed(2)} A`, 22, 149);
+        });
 
         const bScale = lerp(0.55, 1.35, (B - 0.2) / 1.8);
         ctx.bArrows.forEach((a) => {
@@ -2759,7 +2869,7 @@ export function createSupplementaryRig3D(sim) {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([0.5, 2.8, 6.8], [0, 1.1, 0]);
+        vp.setCamera([3.4, 3.45, 8.4], [0, 1.45, 0], 1.10);
         addBench(vp, 8.2, 2.8, 0);
         const root = new THREE.Group();
         getRootParent(vp).add(root);
@@ -2799,14 +2909,34 @@ export function createSupplementaryRig3D(sim) {
           root.add(fin1);
         }
 
-        // Two HV transmission towers with concrete plinths, cross-arm braces & ceramic insulator bushings
+        const readout = addInstrumentDisplay(vp, root, [0, 3.02, -0.08], 3.82, 1.42);
+        const latticeGeo = vp.track(new THREE.CylinderGeometry(0.022, 0.022, 1, 6));
+        const latticeMat = pbrMat(vp, 'steel');
+        const braceBetween = (a, b) => {
+          const brace = new THREE.Mesh(latticeGeo, latticeMat);
+          orientCylinderSegment(THREE, brace, ...a, ...b, 1);
+          root.add(brace);
+        };
+
+        // Open steel lattice exposes the bracing and both suspended cables.
         for (const tx of [-0.95, 0.95]) {
           addContactAO(vp, root, tx, 0.004, 0, 0.75, 0.75);
           const plinth = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.46, 0.14, 0.46)), pbrMat(vp, 'castIron'));
           plinth.position.set(tx, 0.07, 0);
-          const mast = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.06, 0.16, 2.2, 4)), pbrMat(vp, 'darkSteel'));
-          mast.position.set(tx, 1.1, 0);
-          mast.castShadow = true;
+          const feet = [[-1,-1], [1,-1], [1,1], [-1,1]];
+          const joint = (corner, band) => {
+            const [x, z] = feet[corner];
+            const width = 0.18 - band * 0.028;
+            return [tx + x * width, 0.12 + band * 0.51, z * width];
+          };
+          for (let corner = 0; corner < 4; corner++) {
+            braceBetween(joint(corner, 0), joint(corner, 4));
+            for (let band = 0; band < 4; band++) {
+              const next = (corner + 1) % 4;
+              braceBetween(joint(corner, band + 1), joint(next, band + 1));
+              braceBetween(joint(corner, band), joint(next, band + 1));
+            }
+          }
           const warnRing = new THREE.Mesh(
             vp.track(new THREE.TorusGeometry(0.12, 0.018, 8, 16)),
             customMat(vp, { color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.45 })
@@ -2815,7 +2945,7 @@ export function createSupplementaryRig3D(sim) {
           warnRing.position.set(tx, 1.28, 0);
           const arm = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.09, 0.08, 0.98)), pbrMat(vp, 'darkSteel'));
           arm.position.set(tx, 1.95, 0);
-          root.add(plinth, mast, warnRing, arm);
+          root.add(plinth, warnRing, arm);
           for (const wz of [-0.36, 0.36]) {
             const ins = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.045, 0.055, 0.14, 12)), pbrMat(vp, 'ceramic', 0x0ea5e9));
             ins.position.set(tx, 1.92, wz);
@@ -2900,7 +3030,7 @@ export function createSupplementaryRig3D(sim) {
         lossLight.position.set(0, 1.85, 0.45);
 
         root.add(plant, trafo1, trafo2, house, roof, chimney, door, win, winSide, houseLight, lossLight);
-        return { root, lineMat, pulses, winMat, houseLight, lossLight };
+        return { root, readout, lineMat, pulses, winMat, houseLight, lossLight, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
@@ -2908,20 +3038,34 @@ export function createSupplementaryRig3D(sim) {
         const P = clamp(Number(st.P_plant ?? 50), 10, 100); // MW
         const ratio = clamp(Number(st.ratio ?? 15), 2, 40);
         const R = clamp(Number(st.R_line ?? 10), 2, 40);
-        const t = Number(st.t || 0);
-
-        const vLine = 10 * ratio; // kV scale
-        const I = (P * 1000) / Math.max(10, vLine);
-        const pLoss = (I * I * R) / 1e6;
-        const lossFrac = clamp(pLoss / Math.max(1, P), 0, 0.95);
+        const t = Number(st.pulseT || 0);
+        const vLine = 10 * ratio;
+        const line = transmissionLine(P, vLine, R);
+        const lossFrac = 1 - line.efficiency;
 
         ctx.lineMat.emissiveIntensity = lossFrac * 2.2;
-        ctx.winMat.emissiveIntensity = clamp((1 - lossFrac) * 1.4, 0.1, 1.5);
-        if (ctx.houseLight) ctx.houseLight.intensity = clamp((1 - lossFrac) * 1.15, 0.08, 1.25);
-        if (ctx.lossLight) ctx.lossLight.intensity = clamp(lossFrac * 1.45, 0.05, 1.5);
+        ctx.winMat.emissiveIntensity = line.efficiency * 1.4;
+        ctx.houseLight.intensity = line.efficiency * 1.15;
+        ctx.lossLight.intensity = lossFrac * 1.45;
+        ctx.readout.paint([P, ratio, R].join('/'), g => {
+          g.fillStyle = '#e3eeeb';
+          g.font = '650 30px system-ui';
+          g.fillText(`HAT  ${vLine} kV  ·  ${fmt(line.current, 0)} A`, 22, 46, 468);
+          g.font = '550 24px system-ui';
+          g.fillStyle = '#8ce6b9';
+          g.fillText(`Şehir  ${fmt(line.delivered, 2)} MW`, 22, 94, 230);
+          g.fillStyle = '#ffb08c';
+          g.fillText(`Isı  ${fmt(line.loss, 2)} MW`, 272, 94, 218);
+          g.fillRect(22, 117, 468, 13);
+          g.fillStyle = '#8ce6b9';
+          g.fillRect(22, 117, 468 * line.efficiency, 13);
+          g.fillStyle = '#d4e2df';
+          g.font = '550 21px system-ui';
+          g.fillText(line.overloaded ? 'Hat bu gücü taşıyamıyor' : `Verim  %${fmt(100 * line.efficiency, 1)}`, 22, 168, 468);
+        });
 
         ctx.pulses.forEach((p, idx) => {
-          const u = (p.phase + t * 0.55) % 1;
+          const u = (p.phase + t) % 1;
           const x = lerp(-2.05, 2.05, u);
           let y = 1.95;
           const wz = idx % 2 === 0 ? -0.36 : 0.36;
@@ -2951,7 +3095,7 @@ export function createSupplementaryRig3D(sim) {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([0.4, 2.2, 5.8], [0, 1.15, 0]);
+        vp.setCamera([-0.4, 2.68, 6.38], [0, 1.32, 0], 1.09);
         addBench(vp, 6.8, 2.6, 0);
         const root = new THREE.Group();
         getRootParent(vp).add(root);
@@ -3017,7 +3161,7 @@ export function createSupplementaryRig3D(sim) {
         const eyeGrp = new THREE.Group();
         eyeGrp.position.set(1.25, 1.15, 0);
         const sclera = new THREE.Mesh(
-          vp.track(new THREE.SphereGeometry(0.95, 32, 24)),
+          vp.track(new THREE.SphereGeometry(0.95, 40, 24, Math.PI, Math.PI)),
           customMat(vp, {
             color: 0x93c5fd,
             roughness: 0.22,
@@ -3057,11 +3201,10 @@ export function createSupplementaryRig3D(sim) {
         eyeLens.scale.set(0.38, 1.15, 1.15);
         eyeLens.position.x = -0.76;
         const retina = new THREE.Mesh(
-          vp.track(new THREE.CircleGeometry(0.54, 28)),
+          vp.track(new THREE.SphereGeometry(0.925, 40, 18, Math.PI, Math.PI, 0, 0.74).rotateZ(-Math.PI / 2)),
           customMat(vp, { color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.45, side: THREE.DoubleSide })
         );
-        retina.rotation.y = -Math.PI / 2;
-        retina.position.x = 0.92;
+        retina.position.x = 0;
         const choroidRim = new THREE.Mesh(
           vp.track(new THREE.TorusGeometry(0.55, 0.024, 8, 28)),
           customMat(vp, { color: 0x991b1b, roughness: 0.45 })
@@ -3087,8 +3230,30 @@ export function createSupplementaryRig3D(sim) {
           return m;
         });
 
+        const focusScale = new THREE.Group();
+        const steel = pbrMat(vp, 'steel');
+        const brass = pbrMat(vp, 'brass');
+        const track = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.86, 0.033, 0.16)), pbrMat(vp, 'darkSteel'));
+        focusScale.add(track);
+        const tickGeo = vp.track(new THREE.BoxGeometry(0.012, 0.012, 0.083));
+        const zeroGeo = vp.track(new THREE.BoxGeometry(0.020, 0.013, 0.136));
+        const ticks = Array.from({ length: 7 }, (_, i) => {
+          const tick = new THREE.Mesh(i === 3 ? zeroGeo : tickGeo, i === 3 ? brass : steel);
+          tick.position.y = 0.021;
+          focusScale.add(tick);
+          return tick;
+        });
+        const cursor = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.037, 0.079, 16)),
+          customMat(vp, { color: 0x55debb, emissive: 0x199573, emissiveIntensity: 0.9 }));
+        cursor.rotation.z = Math.PI;
+        cursor.position.y = 0.089;
+        focusScale.add(cursor);
+        focusScale.position.set(2.17, 0.22, 0.43);
+        const display = addInstrumentDisplay(vp, root, [0.15, 2.62, 0.08], 2.78, 0.96);
+        root.add(focusScale);
+
         root.add(objArrow, eyeGrp, focusDot, focusLight);
-        return { root, objArrow, specConvex, specConcave, eyeGrp, sclera, eyeOutline, opticNerve, nerveCollar, retina, choroidRim, focusDot, focusLight, rays };
+        return { root, objArrow, specConvex, specConcave, eyeGrp, sclera, eyeOutline, opticNerve, nerveCollar, retina, choroidRim, focusDot, focusLight, rays, focusScale, cursor, ticks, display, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
@@ -3108,15 +3273,31 @@ export function createSupplementaryRig3D(sim) {
         if (ctx.opticNerve) ctx.opticNerve.position.x = 0.94 * eyeScaleX + 0.18;
         if (ctx.nerveCollar) ctx.nerveCollar.position.x = 0.94 * eyeScaleX + 0.02;
         const retinaX = 1.25 + 0.92 * eyeScaleX;
-        ctx.retina.position.x = 0.92 * eyeScaleX;
+        ctx.retina.scale.x = eyeScaleX;
         if (ctx.choroidRim) ctx.choroidRim.position.x = 0.92 * eyeScaleX;
 
-        // Effective focus X: myopia focuses before retina, hyperopia behind; diopter shifts it
-        const baseFocusOffset = eyeType === 'myopia' ? -0.42 : eyeType === 'hyperopia' ? 0.36 : 0;
-        const focusX = clamp(retinaX + baseFocusOffset - diopter * 0.11, 1.15, 2.75);
+        const opt = calcEyeOptics(eyeType, objDist, diopter);
+        const lensX = 0.49;
+        const offsetScale = (retinaX - lensX) * 1.35 / opt.sRetMm;
+        const focusX = retinaX + opt.offsetMm * offsetScale;
+        const onRetina = Math.abs(opt.offsetMm) <= 0.18;
         ctx.focusDot.position.set(focusX, 1.15, 0);
+        ctx.focusScale.position.x = retinaX;
+        ctx.ticks.forEach((tick, index) => { tick.position.x = (index - 3) * offsetScale; });
+        ctx.cursor.position.x = focusX - retinaX;
+        ctx.cursor.material.color.setHex(onRetina ? 0x55debb : 0xffad6b);
+        ctx.display.paint([eyeType, objDist, diopter].join('/'), g => {
+          g.fillStyle = '#96d9d4';
+          g.font = '650 26px system-ui';
+          g.fillText(eyeType === 'myopia' ? 'MİYOP GÖZ' : eyeType === 'hyperopia' ? 'HİPERMETROP GÖZ' : 'NORMAL GÖZ', 22, 45);
+          g.fillStyle = onRetina ? '#a6edbe' : '#f9bb91';
+          g.font = '700 36px system-ui';
+          g.fillText(onRetina ? 'Net · Retina üzerinde' : opt.offsetMm < 0 ? 'Retina önü' : 'Retina arkası', 22, 104, 460);
+          g.fillStyle = '#e5f0eb';
+          g.font = '550 22px system-ui';
+          g.fillText(`Odak sapması  ${fmt(opt.offsetMm, 2)} mm`, 23, 148);
+        });
 
-        const onRetina = Math.abs(focusX - retinaX) < 0.12;
         ctx.focusDot.material.color.setHex(onRetina ? 0x10b981 : 0xef4444);
         ctx.focusDot.material.emissive.setHex(onRetina ? 0x10b981 : 0xdc2626);
         if (ctx.focusLight) {
@@ -3126,7 +3307,6 @@ export function createSupplementaryRig3D(sim) {
 
         // Rays refract at spectacle plane (x = -0.25): diverge for diopter < 0, converge for diopter > 0
         const specX = -0.25;
-        const lensX = 0.47;
         const yObjTop = 1.48;
         const yObjBot = 0.82;
         const ySpecTop = 1.44;
@@ -3844,6 +4024,15 @@ export function createSupplementaryRig3D(sim) {
         box(0.08, 0.12, 1.34, castMat, 1.71, 0.15, 0, craneGrp);
         addContactAO(vp, craneGrp, 0.45, 0.004, 0, 2.86, 1.76);
 
+        const stripe = pbrMat(vp, 'brass', 0xbca071);
+        for (let i = 0; i < 10; i++) {
+          const tape = box(0.035, 0.009, 0.12, stripe, -0.62 + i * 0.238, 0.214, 0.712, craneGrp);
+          tape.rotation.y = -Math.PI / 5;
+        }
+        for (const x of [-0.88, 1.77]) {
+          box(0.092, 0.36, 0.092, darkMat, x, 0.25, 0.80, craneGrp);
+          box(0.11, 0.042, 0.11, craneMat, x, 0.444, 0.80, craneGrp);
+        }
         const ironLoad = new THREE.Group();
         box(1.15, 0.18, 0.72, pbrMat(vp, 'steel', 0x475569), 0, 0, 0, ironLoad);
         box(0.82, 0.08, 0.24, steelMat, -0.08, 0.11, -0.14, ironLoad);
@@ -3861,7 +4050,15 @@ export function createSupplementaryRig3D(sim) {
         const relayGrp = new THREE.Group();
         box(5.6, 0.14, 2.2, castMat, 0, 0.07, 0, relayGrp);
         addContactAO(vp, relayGrp, 0, 0.004, 0, 5.92, 2.52);
-        box(5.36, 0.025, 1.96, pbrMat(vp, 'slate'), 0, 0.148, 0, relayGrp);
+        box(5.36, 0.025, 1.96, pbrMat(vp, 'darkSteel'), 0, 0.148, 0, relayGrp);
+        const guideMat = customMat(vp, { color: 0x49736f, metalness: 0.24, roughness: 0.52 });
+        box(2.64, 0.036, 1.81, guideMat, -1.24, 0.18, 0, relayGrp);
+        box(1.96, 0.036, 1.81, pbrMat(vp, 'darkSteel', 0x694d39), 1.39, 0.18, 0, relayGrp);
+        const relayShield = box(2.52, 1.67, 0.024,
+          customMat(vp, { color: 0x86c6ba, transparent: true, opacity: 0.21, depthWrite: false, roughness: 0.18 }),
+          -1.23, 1.05, -0.81, relayGrp);
+        relayShield.castShadow = false;
+        for (const x of [-2.50, 0.04]) box(0.052, 1.67, 0.049, guideMat, x, 1.05, -0.81, relayGrp);
         for (const rx of [-2.56, 2.56]) {
           for (const rz of [-0.88, 0.88]) {
             cyl(0.04, 0.044, 0.036, 6, brassMat, rx, 0.172, rz, relayGrp);
@@ -3891,12 +4088,15 @@ export function createSupplementaryRig3D(sim) {
         armPivot.position.set(-2.15, 1.68, 0);
         box(2.55, 0.11, 0.22, pbrMat(vp, 'steel', 0x64748b), 1.25, 0, 0, armPivot);
         box(0.56, 0.06, 0.28, darkMat, 1.0, -0.075, 0, armPivot);
-        cyl(0.07, 0.07, 0.055, 14, copperMat, 2.48, -0.075, 0, armPivot);
+        const movingContact = cyl(0.07, 0.07, 0.055, 14, copperMat, 2.48, -0.075, 0, armPivot);
         relayGrp.add(armPivot);
 
         cyl(0.20, 0.24, 0.08, 18, ceramicMat, 0.35, 0.19, 0, relayGrp);
         cyl(0.10, 0.12, 1.48, 16, brassMat, 0.35, 0.82, 0, relayGrp);
-        cyl(0.075, 0.075, 0.055, 14, copperMat, 0.35, 1.58, 0, relayGrp);
+        const fixedContact = cyl(0.075, 0.075, 0.055, 14, copperMat, 0.35, 1.58, 0, relayGrp);
+        const contact = movingContact.position;
+        const contactHeight = fixedContact.position.y + 0.055 - armPivot.position.y;
+        const closedAngle = Math.asin(contactHeight / Math.hypot(contact.x, contact.y)) - Math.atan2(contact.y, contact.x);
 
         cyl(0.39, 0.44, 0.10, 22, ceramicMat, 1.85, 0.20, 0, relayGrp);
         cyl(0.26, 0.30, 0.35, 20, brassMat, 1.85, 0.38, 0, relayGrp);
@@ -3922,7 +4122,7 @@ export function createSupplementaryRig3D(sim) {
         const _rigPtLight = new THREE.PointLight(0x38bdf8, 0.85, 8);
         _rigPtLight.position.set(1.6, 2.6, 2.2);
         root.add(_rigPtLight);
-        return { root, craneGrp, relayGrp, cordL, cordR, magGrp, fieldRing, ironLoad, armPivot, bulbMat, display };
+        return { root, craneGrp, relayGrp, cordL, cordR, magGrp, fieldRing, ironLoad, armPivot, movingContact, fixedContact, closedAngle, bulbMat, display, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
@@ -3938,15 +4138,15 @@ export function createSupplementaryRig3D(sim) {
           ctx.fieldRing.visible = active;
           orientCylinderSegment(vp.THREE, ctx.cordL, 0.26, 3.04, 0, 0.26, magY + 0.32, 0, 1);
           orientCylinderSegment(vp.THREE, ctx.cordR, 0.64, 3.04, 0, 0.64, magY + 0.32, 0, 1);
-          ctx.ironLoad.position.set(0.45, active ? magY - 0.56 : 0.24, 0);
+          ctx.ironLoad.position.set(0.45, active ? magY - 0.59 : 0.21, 0);
           ctx.ironLoad.rotation.z = active ? 0 : -0.06;
         } else {
-          ctx.armPivot.rotation.z = active ? -0.06 : 0.22;
+          ctx.armPivot.rotation.z = active ? ctx.closedAngle : 0.22;
           ctx.bulbMat.emissiveIntensity = active ? 1.65 : 0.06;
         }
         if (ctx.display) {
           const modeLabel = isCrane ? 'Hurda vinci' : 'Elektromekanik röle';
-          const statusLabel = active ? 'Bobin enerjili · Aktif' : 'Devre açık · Kapalı';
+          const statusLabel = isCrane ? (active ? 'Yük tutuluyor' : 'Yük bırakıldı') : (active ? 'Kontak kapalı' : 'Kontak açık');
           ctx.display.paint(`${modeLabel}|${active}`, (g) => {
             g.fillStyle = '#e4f9ff';
             g.font = '700 32px system-ui';
@@ -3954,248 +4154,6 @@ export function createSupplementaryRig3D(sim) {
             g.fillStyle = active ? '#4ade80' : '#fca5a5';
             g.font = '600 34px system-ui';
             g.fillText(statusLabel, 22, 108);
-          });
-        }
-      },
-      render3D(vp, ctx, state, dt) { return this.update3D(vp, ctx, state, dt); }
-    };
-  }
-
-  // 26. FİZ.11.3.8: Prizmalarda Işın Yolu ve Renk Ayrışması (3B Optik Tezgâh + Üçgen Cam Prizmalar + Tayf)
-  if (code === 'FİZ.11.3.8') {
-    return {
-      setup3D(vp) {
-        const THREE = vp.THREE;
-        if (!THREE) return {};
-        vp.setCamera([0.4, 2.8, 6.4], [0.2, 1.15, 0]);
-        addBench(vp, 7.6, 3.0, 0);
-        const root = new THREE.Group();
-        getRootParent(vp).add(root);
-
-        const castMat = pbrMat(vp, 'castIron');
-        const darkMat = pbrMat(vp, 'darkSteel');
-        const steelMat = pbrMat(vp, 'steel');
-        const brassMat = pbrMat(vp, 'brass');
-        const copperMat = pbrMat(vp, 'copper');
-        const box = (w, h, d, mat, x, y, z, parent = root) => {
-          const m = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w, h, d)), mat);
-          m.position.set(x, y, z);
-          m.castShadow = m.receiveShadow = true;
-          parent.add(m);
-          return m;
-        };
-        const cyl = (rt, rb, h, seg, mat, x, y, z, parent = root, rx = 0, rz = 0) => {
-          const m = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(rt, rb, h, seg)), mat);
-          m.position.set(x, y, z);
-          if (rx) m.rotation.x = rx;
-          if (rz) m.rotation.z = rz;
-          m.castShadow = m.receiveShadow = true;
-          parent.add(m);
-          return m;
-        };
-
-        // Twin-rod precision optical bench rail, leveling cross-feet, ruler and end stops
-        addContactAO(vp, root, 0, 0.004, 0, 7.12, 0.88);
-        box(6.8, 0.10, 0.42, darkMat, 0, 0.05, 0);
-        box(6.92, 0.036, 0.50, castMat, 0, 0.018, 0);
-        cyl(0.018, 0.018, 6.72, 12, steelMat, 0, 0.112, -0.155, root, 0, Math.PI / 2);
-        cyl(0.018, 0.018, 6.72, 12, steelMat, 0, 0.112, 0.155, root, 0, Math.PI / 2);
-        box(6.48, 0.016, 0.12, pbrMat(vp, 'ruler'), 0, 0.095, 0.25);
-        for (const fx of [-3.05, 0, 3.05]) {
-          box(0.24, 0.055, 0.94, castMat, fx, 0.0275, 0);
-          cyl(0.048, 0.056, 0.036, 12, brassMat, fx, 0.065, -0.39);
-          cyl(0.048, 0.056, 0.036, 12, brassMat, fx, 0.065, 0.39);
-          addContactAO(vp, root, fx, 0.004, 0, 0.42, 1.12);
-        }
-        for (const ex of [-3.44, 3.44]) {
-          box(0.11, 0.16, 0.48, castMat, ex, 0.085, 0);
-          cyl(0.026, 0.026, 0.045, 8, brassMat, ex + Math.sign(ex) * 0.065, 0.10, 0, root, 0, Math.PI / 2);
-        }
-
-        // Pivoting collimated laser / white-light lantern on rail rider carriage
-        box(0.56, 0.08, 0.56, castMat, -2.9, 0.125, 0);
-        cyl(0.032, 0.032, 0.08, 12, brassMat, -2.9, 0.125, 0.31, root, Math.PI / 2, 0);
-        cyl(0.11, 0.13, 0.08, 16, brassMat, -2.9, 0.195, 0);
-        cyl(0.05, 0.06, 1.15, 16, darkMat, -2.9, 0.68, 0);
-        const lantern = new THREE.Group();
-        lantern.position.set(-2.9, 1.25, 0);
-        cyl(0.16, 0.18, 0.72, 20, castMat, 0, 0, 0, lantern, 0, Math.PI / 2);
-        for (const rx of [-0.24, -0.14, -0.04, 0.06, 0.16]) {
-          const fin = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.185, 0.014, 8, 22)), darkMat);
-          fin.rotation.y = Math.PI / 2;
-          fin.position.x = rx;
-          fin.castShadow = fin.receiveShadow = true;
-          lantern.add(fin);
-        }
-        cyl(0.175, 0.175, 0.06, 18, darkMat, -0.37, 0, 0, lantern, 0, Math.PI / 2);
-        cyl(0.055, 0.055, 0.07, 14, brassMat, -0.42, 0, 0, lantern, 0, Math.PI / 2);
-        cyl(0.13, 0.13, 0.08, 18, brassMat, 0.38, 0, 0, lantern, 0, Math.PI / 2);
-        cyl(0.148, 0.132, 0.045, 18, copperMat, 0.43, 0, 0, lantern, 0, Math.PI / 2);
-        const srcLed = new THREE.Mesh(
-          vp.track(new THREE.SphereGeometry(0.022, 10, 8)),
-          customMat(vp, { color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 1.05 })
-        );
-        srcLed.position.set(-0.28, 0.19, 0);
-        lantern.add(srcLed);
-
-        // Precision triangular crystal glass prisms on brass rotary goniometer carriages
-        const tickGeo = vp.track(new THREE.BoxGeometry(0.022, 0.026, 0.075));
-        const makePrism = (xPos) => {
-          const g = new THREE.Group();
-          box(0.76, 0.085, 0.64, castMat, 0, 0.122, 0, g);
-          cyl(0.032, 0.032, 0.085, 12, brassMat, 0, 0.122, 0.35, g, Math.PI / 2, 0);
-          cyl(0.42, 0.48, 0.12, 24, brassMat, 0, 0.21, 0, g);
-          for (let i = 0; i < 8; i++) {
-            const a = (i / 8) * Math.PI * 2;
-            const tk = new THREE.Mesh(tickGeo, steelMat);
-            tk.position.set(Math.sin(a) * 0.43, 0.276, Math.cos(a) * 0.43);
-            tk.rotation.y = a;
-            tk.castShadow = tk.receiveShadow = true;
-            g.add(tk);
-          }
-          cyl(0.08, 0.10, 0.36, 16, darkMat, 0, 0.44, 0, g);
-          cyl(0.16, 0.18, 0.055, 18, brassMat, 0, 0.625, 0, g);
-          const platen = cyl(0.38, 0.40, 0.036, 18, castMat, 0, 0.658, 0, g);
-          void platen;
-          const tri = new THREE.Mesh(
-            vp.track(new THREE.CylinderGeometry(0.68, 0.68, 1.05, 3)),
-            customMat(vp, { color: 0xbae6fd, roughness: 0.08, metalness: 0.12, transparent: true, opacity: 0.44, depthWrite: false })
-          );
-          // Orient triangular cross-section in the XY refraction plane (apex +Y, depth along Z) so horizontal rays refract downward toward base
-          tri.position.y = 1.18;
-          tri.rotation.set(-Math.PI / 2, 0, 0);
-          tri.renderOrder = 2;
-          // Crisp wireframe edges on glass prism
-          const edges = new THREE.LineSegments(
-            vp.track(new THREE.EdgesGeometry(tri.geometry)),
-            vp.track(new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }))
-          );
-          edges.position.copy(tri.position);
-          edges.rotation.copy(tri.rotation);
-          g.add(tri, edges);
-          g.position.x = xPos;
-          root.add(g);
-          return { g, tri, edges };
-        };
-
-        const prism1 = makePrism(-0.65);
-        const prism2 = makePrism(0.95);
-
-        // Framed white matte projection screen on right with bolted base & rear diagonal struts
-        box(0.45, 0.10, 1.45, castMat, 2.85, 0.10, 0);
-        addContactAO(vp, root, 2.85, 0.004, 0, 0.72, 1.72);
-        for (const sz of [-0.58, 0.58]) {
-          cyl(0.03, 0.034, 0.032, 6, brassMat, 2.98, 0.165, sz);
-          const strut = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.018, 0.018, 1, 8)), steelMat);
-          strut.castShadow = strut.receiveShadow = true;
-          orientCylinderSegment(THREE, strut, 3.04, 0.15, sz, 2.88, 1.24, sz);
-          root.add(strut);
-          cyl(0.038, 0.038, 0.05, 12, brassMat, 2.85, 2.255, sz * 1.32);
-        }
-        box(0.08, 2.05, 1.55, customMat(vp, { color: 0xf8fafc, roughness: 0.65 }), 2.85, 1.15, 0);
-        box(0.11, 0.075, 1.66, darkMat, 2.85, 2.195, 0);
-        box(0.11, 0.075, 1.66, darkMat, 2.85, 0.145, 0);
-        box(0.11, 2.12, 0.065, darkMat, 2.85, 1.17, -0.795);
-        box(0.11, 2.12, 0.065, darkMat, 2.85, 1.17, 0.795);
-        box(0.22, 0.035, 1.62, castMat, 2.74, 2.21, 0);
-
-        // Shared rear-center optics telemetry display mounted on grounded twin stanchions
-        const display = addInstrumentDisplay(vp, root, [0.15, 2.38, -1.08], 2.28, 0.54);
-        for (const dx of [-0.62, 0.92]) {
-          box(0.28, 0.05, 0.24, castMat, dx, 0.025, -1.10);
-          addContactAO(vp, root, dx, 0.004, -1.10, 0.42, 0.36);
-          cyl(0.024, 0.028, 2.08, 12, steelMat, dx, 1.07, -1.10);
-          box(0.16, 0.04, 0.08, brassMat, dx, 2.11, -1.09);
-        }
-        cyl(0.016, 0.016, 1.52, 10, darkMat, 0.15, 1.02, -1.10, root, 0, Math.PI / 2);
-
-        // Incident white/monochromatic beam + 7 spectral dispersion rays + recombined exit beam
-        const rayGeo = vp.track(new THREE.CylinderGeometry(0.024, 0.024, 1, 10));
-        const inRayMat = customMat(vp, { color: 0xfef9c3, emissive: 0xfacc15, emissiveIntensity: 1.0 });
-        const inRay = new THREE.Mesh(rayGeo, inRayMat);
-        const midRay = new THREE.Mesh(rayGeo, inRayMat);
-        const recombRayMat = customMat(vp, { color: 0xf8fafc, emissive: 0xfef08a, emissiveIntensity: 1.1 });
-        const recombRay = new THREE.Mesh(rayGeo, recombRayMat);
-
-        const specColors = [0xef4444, 0xf97316, 0xeab308, 0x22c55e, 0x06b6d4, 0x3b82f6, 0x8b5cf6];
-        const specRays = specColors.map((hex) => {
-          const mat = customMat(vp, { color: hex, emissive: hex, emissiveIntensity: 1.1 });
-          const m = new THREE.Mesh(rayGeo, mat);
-          root.add(m);
-          return m;
-        });
-
-        root.add(lantern, inRay, midRay, recombRay);
-        const _rigPtLight = new THREE.PointLight(0x38bdf8, 0.85, 8);
-        _rigPtLight.position.set(1.6, 2.6, 2.2);
-        root.add(_rigPtLight);
-        return { root, lantern, prism1, prism2, inRay, inRayMat, midRay, recombRay, specRays, display };
-      },
-      update3D(vp, ctx, state) {
-        if (!ctx?.root) return;
-        const st = state || {};
-        const isDisp = st.activeScreen === 'dispersion';
-        const layout = st.layout || 'opposed';
-        const recombine = Number(st.recombine) === 1;
-        const showSecond = isDisp ? recombine : layout !== 'single';
-        const angDeg = isDisp ? clamp((Number(st.theta1 ?? 58) - 55) * 0.5, -15, 15) : clamp(Number(st.angle ?? 0), -18, 18);
-        const nVal = isDisp
-          ? (st.material === 'diamond' ? 1.85 : st.material === 'crown' ? 1.52 : 1.65)
-          : clamp(Number(st.n ?? 1.35), 1.15, 1.75);
-
-        ctx.lantern.rotation.z = deg2rad(angDeg);
-        ctx.prism2.g.visible = showSecond;
-        const invertSecond = isDisp ? true : layout === 'opposed';
-        // Euler XYZ: rotation.x = -PI/2 puts apex at +Y (upright); +PI/2 flips apex to -Y (inverted)
-        ctx.prism2.tri.rotation.set(invertSecond ? Math.PI / 2 : -Math.PI / 2, 0, 0);
-        ctx.prism2.tri.position.y = invertSecond ? 1.36 : 1.18;
-        ctx.prism2.edges.rotation.copy(ctx.prism2.tri.rotation);
-        ctx.prism2.edges.position.copy(ctx.prism2.tri.position);
-
-        const y0 = 1.25;
-        const yHit1 = clamp(y0 + Math.tan(deg2rad(angDeg)) * 2.1, 0.72, 1.78);
-        ctx.inRayMat.color.setHex(isDisp ? 0xf8fafc : 0x10b981);
-        ctx.inRayMat.emissive.setHex(isDisp ? 0xfef08a : 0x059669);
-        orientCylinderSegment(vp.THREE, ctx.inRay, -2.52, y0, 0, -0.95, yHit1, 0, 1);
-
-        const dev = (nVal - 1.0) * 0.52;
-        const yExit1 = clamp(yHit1 - dev * 0.55, 0.55, 1.75);
-        orientCylinderSegment(vp.THREE, ctx.midRay, -0.95, yHit1, 0, -0.35, yExit1, 0, 1);
-
-        const yMidRecomb = clamp(yExit1 - dev * 0.65, 0.42, 1.88);
-        if (ctx.recombRay) {
-          ctx.recombRay.visible = isDisp && showSecond;
-          if (ctx.recombRay.visible) {
-            orientCylinderSegment(vp.THREE, ctx.recombRay, 1.18, yMidRecomb, 0, 2.80, yMidRecomb, 0, 1);
-          }
-        }
-
-        ctx.specRays.forEach((ray, i) => {
-          if (isDisp) {
-            ray.visible = true;
-            const spread = (i - 3) * (nVal - 1.2) * 0.14;
-            const endX = showSecond ? 0.95 : 2.80;
-            const endY = clamp(yExit1 - dev * 0.65 - spread * (showSecond ? 0.65 : 1.25), 0.30, 2.05);
-            orientCylinderSegment(vp.THREE, ray, -0.35, yExit1, 0, endX, endY, 0, 1);
-          } else {
-            ray.visible = i === 3;
-            if (i === 3) {
-              const targetX = 2.80;
-              const targetY = clamp(showSecond && invertSecond ? yHit1 : yExit1 - dev * 0.95, 0.35, 2.05);
-              orientCylinderSegment(vp.THREE, ray, -0.35, yExit1, 0, targetX, targetY, 0, 1);
-            }
-          }
-        });
-        if (ctx.display) {
-          const title = isDisp ? 'Renk ayrışması' : 'Prizmada kırılma';
-          const info = `n = ${nVal.toFixed(2)} · ${showSecond ? '2 prizma' : '1 prizma'}`;
-          ctx.display.paint(`${title}|${info}`, (g) => {
-            g.fillStyle = '#e4f9ff';
-            g.font = '700 32px system-ui';
-            g.fillText(title, 22, 48);
-            g.fillStyle = '#7dd3fc';
-            g.font = '600 34px system-ui';
-            g.fillText(info, 22, 104);
           });
         }
       },

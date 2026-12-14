@@ -1,6 +1,6 @@
 # Fizik Stüdyo
 
-Fizik Stüdyo, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik programına yönelik 148 etkileşimli deney sunar. Deney kataloğundan 2B ve 3B düzeneklere, serbest laboratuvara, fizik şehrine ve Bilim Tarihi Müzesi'ne ulaşabilirsiniz.
+Fizik Stüdyo, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik programına yönelik 174 etkileşimli deney sunar. Deney kataloğundan 2B ve 3B düzeneklere, serbest laboratuvara, fizik şehrine ve Bilim Tarihi Müzesi'ne ulaşabilirsiniz.
 
 ## Uygulamayı açma
 
@@ -9,7 +9,7 @@ Fizik Stüdyo, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik pr
 - **Yerel ağ** · Aynı ağdaki bir telefondan erişmek için Mac'te `./Fizik-Stüdyo.command --lan --no-open` çalıştırıp terminalde yazan adresi açın.
 - **Geliştirme sunucusu** · Proje kökünde `python3 -m http.server 8080` çalıştırıp [yerel adresi](http://127.0.0.1:8080/) açın.
 
-Tarayıcı HTTPS veya localhost üzerinden ilk çevrimiçi yüklemeyi tamamlayınca uygulama kabuğu ve deneyler çevrimdışı önbelleğe alınır. Ses kayıtları kullanıldıkça indirilir. Kamera, bazı cihaz sensörleri ve WebXR için tarayıcının güvenli bağlantı ve donanım koşulları geçerlidir. Sınıf yoklamasında aynı tarayıcı profilindeki sekmeler eşzamanlanır.
+Tarayıcı HTTPS veya localhost üzerinden ilk çevrimiçi yüklemeyi tamamlayınca uygulama kabuğu ve deneyler çevrimdışı önbelleğe alınır. Deney ekranındaki menüden kampüs varlıklarını ve mevcut ses kayıtlarını ayrıca indirebilirsiniz. İndirme sayacı her grubun çevrimdışı durumunu gösterir. İndirmediğiniz içerikler ilk kullanımda alınır. Hazır MP3 bulunmayan deneylerde Türkçe anlatım, yapılandırılmış ses hizmetine veya tarayıcının Türkçe ses desteğine bağlıdır. Kamera, bazı cihaz sensörleri ve WebXR için tarayıcının güvenli bağlantı ve donanım koşulları geçerlidir. Sınıf yoklamasında aynı tarayıcı profilindeki sekmeler eşzamanlanır.
 
 ## Geliştirme ve doğrulama
 
@@ -40,6 +40,8 @@ Vercel dağıtımı statik HTML, CSS ve JavaScript kullanır. Dağıtım ayarlar
 | [vendor](vendor) | Yerel tarayıcı paketi, kütüphaneler ve yazı tipleri |
 | [scripts](scripts) | Ses üretim betikleri ve isteğe bağlı yerel seslendirme sunucusu |
 | [tests](tests) | Sayısal doğrulama, katalog ve tarayıcı testleri |
+
+Sesli rehberin güncel metinlerini `node scripts/narration_manifest.mjs` ile ağ bağlantısı olmadan inceleyebilirsiniz. İsteğe bağlı `scripts/generate_tr_audio.py` betiği çalıştırıldığında metinleri harici ses hizmetine gönderir. MP3 ekledikten sonra `npm run build` ile kayıt listesini ve çevrimdışı dosya özetlerini yenileyin.
 
 Yeni bir deney eklerken ilgili sınıf dizininde simülasyonu tanımlayın, sınıfın `index.js` dosyası üzerinden kayda ekleyin ve katalog ile fizik testlerini çalıştırın.
 

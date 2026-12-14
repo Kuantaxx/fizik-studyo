@@ -1,6 +1,7 @@
 /**
  * Free-form canvas laboratory with independent experiment benches.
  */
+import { CONST } from './math.js';
 import { formatMathHTML } from './canvas2d.js';
 import { experimentLibrary, blackbodyReading, CATHODES, createGasState, gasPressure, gasGeometry, volumeAtPiston,
   createQuantumState, makeQuantumElement, linkedTubes, photoelectricSignal, configureQuantum,
@@ -26,6 +27,7 @@ import { renderHeat3D, renderGas3D, renderQuantum3D } from './sandbox_3d_thermal
 
 const MODAL_ID = 'sandboxLabModal';
 const CIRCUIT_GRID = 28;
+export const RESISTANCE_RANGE = Object.freeze([1, 500, 1]);
 const CIRCUIT_HALF = 28;
 const PIXELS_PER_METER = 40;
 const OPTICS_PIXELS_PER_METER = 100;
@@ -499,7 +501,13 @@ function componentResistance(comp) {
   return null;
 }
 
-function circuitBranchResistance(comp) {
+function capacitanceFarads(comp) {
+  return Math.max(1e-6, (comp.capacitance ?? 100) * 1e-6);
+}
+
+function circuitBranchResistance(comp, dt = 0) {
+  // Backward Euler companion: Vab = Vc(previous) + (ESR + dt/C) Iab.
+  if (comp.type === 'capacitor') return componentResistance(comp) + dt / capacitanceFarads(comp);
   if (comp.type === 'voltmeter') return 10e6;
   if (comp.type === 'ammeter') return .01;
   if (comp.type === 'switch') return comp.closed ? .01 : null;
@@ -507,6 +515,16 @@ function circuitBranchResistance(comp) {
 }
 
 function solveCircuitMNA(c, dt = 0) {
+  // Limit integration error on fast RC transients without tying stability to display FPS.
+  const steps = dt > 0 && c.components.some(comp => comp.type === 'capacitor')
+    ? Math.min(48, Math.ceil(dt / 0.001)) : 1;
+  for (let i = 0; i < steps; i++) {
+    solveCircuitStep(c, dt / steps, i === steps - 1);
+    if (c.solution.fault) break;
+  }
+}
+
+function solveCircuitStep(c, dt, finalStep) {
   const sol = {
     shortCircuit: false,
     fault: false,
@@ -658,7 +676,7 @@ function solveCircuitMNA(c, dt = 0) {
     c.components.forEach((comp) => {
       const na = termNode[termToIdx.get(termKey(comp.id, 'a'))];
       const nb = termNode[termToIdx.get(termKey(comp.id, 'b'))];
-      const resistance = circuitBranchResistance(comp);
+      const resistance = circuitBranchResistance(comp, dt);
       if (na === nb) return;
       if (comp.type === 'current') {
         const va = nodeToVar.get(na), vb = nodeToVar.get(nb);
@@ -746,7 +764,7 @@ function solveCircuitMNA(c, dt = 0) {
     const va = vNode[termNode[idxA]];
     const vb = vNode[termNode[idxB]];
     const dv = findIsl(termNode[idxA]) === findIsl(termNode[idxB]) ? vb - va : null;
-    const resistance = circuitBranchResistance(comp);
+    const resistance = circuitBranchResistance(comp, dt);
     let currentAB = 0;
     if (vBranchMap.has(comp.id)) currentAB = vBranchMap.get(comp.id);
     else if (comp.type === 'current') currentAB = comp.current ?? 0;
@@ -755,7 +773,7 @@ function solveCircuitMNA(c, dt = 0) {
     else if (resistance !== null) currentAB = (va - vb) / resistance;
 
     if (comp.type === 'capacitor' && dt > 0 && dv !== null) {
-      const capF = Math.max(1e-6, (comp.capacitance ?? 100) * 1e-6);
+      const capF = capacitanceFarads(comp);
       comp.vc = clamp((comp.vc ?? 0) + (currentAB * dt) / capF, -40, 40);
     }
 
@@ -769,6 +787,8 @@ function solveCircuitMNA(c, dt = 0) {
     termInjected[idxB] += currentAB;
     termInjected[idxA] -= currentAB;
   });
+
+  if (!finalStep) return;
 
   // Use equal cable resistances to visualize current sharing inside each ideal node.
   const nodeTerms = new Map();
@@ -2855,6 +2875,151 @@ function renderThermalCurve(canvas, fl, pal) {
  * MAIN MODAL CONTROLLER
  * ========================================================================== */
 
+export function circuitMetric(circuit, selectedPreset) {
+  if (circuit.solution.fault) return null;
+  const item = circuit.components.find(part => part.id === circuit.selectedCompId);
+  const reading = circuit.solution.compResults.get(item?.id);
+  if (reading && !reading.invalid) {
+    const componentId = item.id;
+    if (item.type === 'capacitor') return { componentId, label:'Kondansatör gerilimi', value:item.vc ?? 0, unit:'V' };
+    if (item.type === 'ammeter') return { componentId, label:'Ampermetre akımı', value:reading.i, unit:'A' };
+    if (item.type === 'voltmeter') return { componentId, label:'Voltmetre gerilimi', value:reading.dv, unit:'V' };
+    if (item.type === 'bulb') return { componentId, label:'Ampul gücü', value:reading.power, unit:'W' };
+    if (item.type === 'resistor' && selectedPreset === 'ohm') return { componentId, label:'Direnç akımı', value:reading.i, unit:'A' };
+  }
+  const count = circuit.components.filter(c => c.type === 'battery' || c.type === 'current').length;
+  if (!count) return null;
+  return { label: count > 1 ? 'Kaynak akımı büyüklükleri toplamı' : 'Kaynak akımı büyüklüğü',
+    value: circuit.solution.totalSourceCurrent, unit:'A' };
+}
+
+function metricName(row) {
+  return row.componentId == null ? row.label : `${row.label} #${row.componentId}`;
+}
+
+export function appendMetricSample(samples, metric, time) {
+  const last = samples?.at(-1);
+  if (last?.label !== metric.label || last?.componentId !== metric.componentId) samples = [];
+  const point = {t:time, ...metric};
+  if (samples.at(-1)?.t === time) samples[samples.length-1] = point;
+  else {
+    samples.push(point);
+    if (samples.length > 110) samples.shift();
+  }
+  return samples;
+}
+
+function phototubeMeasurement(quantum) {
+  const selected = quantum.elements.find(item => item.id === quantum.selectedId);
+  const {tubes, links} = linkedTubes(quantum);
+  const tube = selected?.type === 'source'
+    ? links.find(link => link.source === selected)?.tube
+    : tubes.find(item => item === selected) || tubes[0];
+  if (!tube) return null;
+  const sources = links.filter(link => link.tube === tube).map(link => link.source);
+  // The shortest active wavelength determines the maximum energy of the emitted electrons.
+  const source = sources.filter(s => s.intensity > 0).sort((a,b) => a.wavelength - b.wavelength)[0];
+  return {tube, source, reading: photoelectricSignal(tube, sources)};
+}
+
+export function photoelectricPlot(quantum) {
+  const measurement = phototubeMeasurement(quantum);
+  if (!measurement) return null;
+  const {tube, source, reading} = measurement;
+  const [name, work] = CATHODES[tube.metal];
+  const nmTHz = CONST.c / 1000;
+  const curveFn = f => photoelectricSignal(tube, [{wavelength:nmTHz / f, intensity:100}]).maxEnergy;
+  return {
+    title: `Fotoelektrik (${name} · Φ=${work.toFixed(2)} eV)`,
+    xLabel:'Frekans (THz)', yLabel:'E_k,max (eV)', color:'#a78bfa',
+    xMin:300, xMax:1700, yMin:0, yMax:Math.max(3, curveFn(1700) * 1.1),
+    curveFn, point:source ? {x:nmTHz / source.wavelength, y:reading.maxEnergy} : null,
+  };
+}
+
+export function fieldDistancePlot(fields) {
+  const {electric, magnetic} = fieldChannels(fields);
+  const useB = magnetic && (fields.showMagnetic || !electric);
+  const sources = fields.items.filter(it => useB ? it.type === 'wire' || it.type === 'magnet' : it.type.startsWith('charge'));
+  const target = sources.find(it => it.id === fields.selectedId) || sources[0];
+  if (!target) return null;
+  const dx = fields.probe.x - target.x, dy = fields.probe.y - target.y;
+  const dist = Math.hypot(dx, dy);
+  const ux = dist ? dx/dist : 1, uy = dist ? dy/dist : 0;
+  const curveFn = r => {
+    const field = sampleFieldsAt(fields, target.x + r*ux*PIXELS_PER_METER, target.y + r*uy*PIXELS_PER_METER);
+    if (useB) return field.validB ? field.bmag * 1000 : NaN;
+    return field.validE ? field.emag : NaN;
+  };
+  const x = dist / PIXELS_PER_METER, y = curveFn(x);
+  const xMax = Math.max(8, x * 1.05);
+  const peak = Array.from({length:101}, (_,i) => curveFn(xMax*i/100)).filter(Number.isFinite);
+  return {
+    title: (sources.length > 1 ? 'Bileşke ' : '') + (useB ? 'Manyetik Alan – Uzaklık' : 'Elektrik Alan – Uzaklık'),
+    xLabel:'Uzaklık r (m)', yLabel:useB ? 'B (µT)' : 'E (kN/C)', color:useB ? '#38bdf8' : '#34d399',
+    xMin:0, xMax, yMin:0, yMax:Math.max(0.001, ...peak, Number.isFinite(y) ? y : 0) * 1.08,
+    curveFn, point:Number.isFinite(y) ? {x,y} : null,
+  };
+}
+
+export function heatPreviewPlot(heat) {
+  const curveFn = t => readHeat(heat, t).waterTemp;
+  return {
+    title:'Su sıcaklığı T(t)', xLabel:'Süre (s)', yLabel:'Sıcaklık (°C)', color:'#fb923c',
+    xMin:0, xMax:Math.max(90, heat.t), yMin:0, yMax:105,
+    curveFn, point:{x:heat.t, y:curveFn(heat.t)},
+  };
+}
+
+export function opticalImagePlot(optics) {
+  const selected = optics.elements.find(el => el.id === optics.selectedId);
+  const isLens = el => ['convex','concave','mirror_concave'].includes(el.type);
+  const lens = selected && isLens(selected) ? selected : optics.elements.find(isLens);
+  if (!lens) return null;
+  const mirror = lens.type === 'mirror_concave';
+  const f = (lens.type === 'concave' ? -1 : 1) * Math.max(40, Math.abs(lens.f || 110)) / OPTICS_PIXELS_PER_METER;
+  const object = selected?.type === 'object' ? selected : optics.elements.find(el => el.type === 'object');
+  const dx = object ? (lens.x - object.x) / OPTICS_PIXELS_PER_METER : null;
+  const distance = mirror && object ? Math.abs(dx) : dx;
+  const curveFn = d => Math.abs(d-f) < 1e-9 ? NaN : f*d/(d-f);
+  const point = distance > 0 && Number.isFinite(curveFn(distance)) ? {x:distance, y:curveFn(distance)} : null;
+  return {
+    title:mirror ? 'Çukur Ayna (d_i – d_o)' : 'İnce Mercek (d_i – d_o)',
+    xLabel:'Cisim uzaklığı d_o (m)', yLabel:'Görüntü d_i (m)', color:'#f472b6',
+    xMin:0, xMax:Math.max(4.5, distance || 0), yMin:-6, yMax:6,
+    curveFn, point,
+  };
+}
+
+// Keep transient baselines outside workshop files. Replaced components and sources
+// automatically get a new baseline after preset changes, imports, undo or redo.
+const startingDynamics = new WeakMap();
+
+export function rememberDynamics(state) {
+  for (const item of state.components || state.sources || []) {
+    if (startingDynamics.has(item)) continue;
+    if (item.type === 'capacitor') startingDynamics.set(item, {vc:item.vc ?? 0});
+    else if (item.type === 'fuse') startingDynamics.set(item, {blown:!!item.blown});
+    else if (state.sources) startingDynamics.set(item, {x:item.x, y:item.y, vx:item.vx, vy:item.vy});
+  }
+}
+
+export function rewindDynamics(state) {
+  for (const item of state.components || state.sources || []) {
+    const initial = startingDynamics.get(item);
+    if (initial) Object.assign(item, initial);
+    startingDynamics.delete(item);
+  }
+  if (state.components) {
+    state.phase = 0;
+    solveCircuitMNA(state);
+  } else if (state.sources) {
+    state.t = 0;
+    state.probe.history = [];
+    waveRenderCache.delete(state);
+  }
+}
+
 export function createSandboxLabController({ showToast } = {}) {
   let modalEl = null;
   let canvas2d = null;
@@ -4146,7 +4311,7 @@ export function createSandboxLabController({ showToast } = {}) {
         } else if (sel.type === 'ldr') {
           addSlider(card, 'Bağıl Işık Şiddeti', sel.light, 0, 100, 1, '%', (v) => { sel.light = v; solveCircuitMNA(circuit); });
         } else if (sel.type === 'resistor' || sel.type === 'bulb') {
-          addSlider(card, 'Direnç (R)', sel.resistance, 1, 100, 1, 'Ω', (v) => {
+          addSlider(card, 'Direnç (R)', sel.resistance, ...RESISTANCE_RANGE, 'Ω', (v) => {
             sel.resistance = v;
             solveCircuitMNA(circuit);
           });
@@ -4605,13 +4770,7 @@ export function createSandboxLabController({ showToast } = {}) {
 
 
   function selectedPhototubeReading() {
-    const selected=quantum.elements.find(item=>item.id===quantum.selectedId);
-    const {tubes,links}=linkedTubes(quantum);
-    const tube=selected?.type==='source'
-      ? links.find(link=>link.source===selected)?.tube
-      : tubes.find(item=>item===selected) || tubes[0];
-    if(!tube)return null;
-    return photoelectricSignal(tube,links.filter(link=>link.tube===tube).map(link=>link.source));
+    return phototubeMeasurement(quantum)?.reading;
   }
 
   function updateLiveInspectorStats(pal) {
@@ -4697,20 +4856,7 @@ export function createSandboxLabController({ showToast } = {}) {
   }
 
   function sampleMetric() {
-    if (activeTab === 'circuit') {
-      if (circuit.solution.fault || !circuit.components.some(c => c.type === 'battery' || c.type === 'current')) return null;
-      const item = circuit.components.find(part => part.id === circuit.selectedCompId);
-      const reading = circuit.solution.compResults.get(item?.id);
-      if (reading && !reading.invalid) {
-        if (item.type === 'ammeter') return {label:'Ampermetre akımı', value:reading.i, unit:'A'};
-        if (item.type === 'voltmeter') return {label:'Voltmetre gerilimi', value:reading.dv, unit:'V'};
-        if (item.type === 'bulb') return {label:'Ampul gücü', value:reading.power, unit:'W'};
-        if (item.type === 'resistor' && selectedPreset === 'ohm') return {label:'Direnç akımı', value:reading.i, unit:'A'};
-      }
-      const multipleSources = circuit.components.filter(c => c.type === 'battery' || c.type === 'current').length > 1;
-      return { label: multipleSources ? 'Kaynak akımı büyüklükleri toplamı' : 'Kaynak akımı büyüklüğü',
-        value: circuit.solution.totalSourceCurrent, unit: 'A' };
-    }
+    if (activeTab === 'circuit') return circuitMetric(circuit, selectedPreset);
     if(activeTab==='optics') return optics.lastStats.exitAngle == null ? null : {label:'Işın yönü',value:normalizeDeg(-optics.lastStats.exitAngle),unit:'°'};
     if(activeTab==='mechanics') {
       const b=mechanics.blocks.find(x=>x.id===mechanics.selectedId)||mechanics.blocks[0];
@@ -4770,16 +4916,20 @@ export function createSandboxLabController({ showToast } = {}) {
     const readings=records.get(activeTab)||[];
     list.replaceChildren(...readings.slice(-10).reverse().map(row=>{
       const tr=document.createElement('tr');
-      tr.innerHTML=`<td>${row.t.toFixed(2)}</td><td>${row.label}</td><td class="sb-mono">${Number(row.value.toPrecision(5))} ${row.unit}</td>`;
+      tr.insertCell().textContent = row.t.toFixed(2);
+      tr.insertCell().textContent = metricName(row);
+      const value = tr.insertCell();
+      value.className = 'sb-mono';
+      value.textContent = `${Number(row.value.toPrecision(5))} ${row.unit}`;
       return tr;
     }));
     if(!readings.length) {
       const tr=document.createElement('tr'); tr.innerHTML='<td colspan="3">Henüz ölçüm yok.</td>'; list.appendChild(tr);
     }
     if (regEl) {
-      const lastUnit = readings.at(-1)?.unit;
-      const sameUnit = lastUnit ? readings.filter(r => r.unit === lastUnit) : [];
-      const fit = sameUnit.length >= 2 ? linearRegression(sameUnit) : null;
+      const last = readings.at(-1);
+      const matching = last ? readings.filter(r => r.unit === last.unit && r.label === last.label && r.componentId === last.componentId) : [];
+      const fit = matching.length >= 2 ? linearRegression(matching) : null;
       regEl.hidden = !fit;
       if (fit) regEl.textContent = `Doğrusal uyum: y = ${fit.m.toPrecision(3)}t ${fit.b >= 0 ? '+' : '−'} ${Math.abs(fit.b).toPrecision(3)}  •  R² = ${fit.r2.toFixed(3)}`;
     }
@@ -4811,11 +4961,7 @@ export function createSandboxLabController({ showToast } = {}) {
       live.lastElementChild.textContent=number;
     }
     const time=clocks.get(activeTab)||0;
-    let samples=recentSamples.get(activeTab)||[];
-    if (samples.at(-1)?.label!==metric.label) samples=[];
-    const point={t:time,...metric};
-    if(samples.at(-1)?.t===time) samples[samples.length-1]=point;
-    else {samples.push(point);if(samples.length>110)samples.shift();}
+    const samples = appendMetricSample(recentSamples.get(activeTab), metric, time);
     recentSamples.set(activeTab,samples);
     if(!chart?.clientWidth) return;
     const theme = document.documentElement.dataset.theme;
@@ -4863,13 +5009,13 @@ export function createSandboxLabController({ showToast } = {}) {
           curveFn: v => (v > 1.8 ? (v - 1.8) / 15 : v * 1e-6), point: { x: -reading.dv, y: reading.i },
         }, theme);
       } else if (sel && sel.type === 'capacitor') {
-        const vcSeries = samples.length ? samples.map(p => ({ t: p.t, y: sel.vc ?? 0 })) : [{ t: time, y: sel.vc ?? 0 }];
+        const vcSeries = samples.map(p => ({ t: p.t, y: p.value }));
         const ys = vcSeries.map(p => p.y);
         const min = Math.min(0, ...ys), max = Math.max(12, ...ys);
         drawOscilloscope(chart, {
           title: 'Kondansatör Gerilimi Vc(t)', xLabel: 'Süre (s)', yLabel: 'Vc (V)', color: '#38bdf8',
           xMin: vcSeries[0].t, xMax: Math.max(vcSeries[0].t + 1, time), yMin: min - 1, yMax: max + 1,
-          series: vcSeries, point: { x: time, y: sel.vc ?? 0 },
+          series: vcSeries, point: { x: time, y: metric.value },
         }, theme);
       } else if (sel && ['resistor', 'bulb', 'thermistor', 'ldr', 'fuse'].includes(sel.type) && reading && !reading.invalid) {
         const resistance = Math.max(0.01, componentResistance(sel));
@@ -4929,24 +5075,9 @@ export function createSandboxLabController({ showToast } = {}) {
         }, theme);
       }
     } else if (activeTab === 'optics') {
-      const el = optics.elements.find(e => e.id === optics.selectedId)
-        || optics.elements.find(e => ['convex', 'concave', 'mirror_concave'].includes(e.type));
-      if (el && ['convex', 'concave', 'mirror_concave'].includes(el.type)) {
-        const fM = (el.type === 'concave' ? -Math.abs(el.f || 120) : Math.abs(el.f || 125)) / OPTICS_PIXELS_PER_METER;
-        const src = optics.elements.find(e => ['laser', 'laser3', 'white'].includes(e.type));
-        const doM = src ? clamp(Math.abs(el.x - src.x) / OPTICS_PIXELS_PER_METER, 0.25, 4.5) : null;
-        const diFn = d => {
-          const denom = d - fM;
-          if (Math.abs(denom) < 0.08) return clamp((fM * d) / (denom >= 0 ? 0.08 : -0.08), -6, 6);
-          return clamp((fM * d) / denom, -6, 6);
-        };
-        drawOscilloscope(chart, {
-          title: el.type === 'mirror_concave' ? 'Çukur Ayna (d_i – d_o)' : 'İnce Mercek (d_i – d_o)',
-          xLabel: 'Cisim uzaklığı d_o (m)', yLabel: 'Görüntü d_i (m)', color: '#f472b6',
-          xMin: 0.25, xMax: 4.5, yMin: -6, yMax: 6,
-          curveFn: diFn,
-          point: doM != null ? { x: doM, y: diFn(doM) } : null,
-        }, theme);
+      const plot = opticalImagePlot(optics);
+      if (plot) {
+        drawOscilloscope(chart, plot, theme);
       } else {
         const ys = samples.map(x => x.value);
         const min = Math.min(...ys), max = Math.max(...ys);
@@ -4958,30 +5089,9 @@ export function createSandboxLabController({ showToast } = {}) {
         }, theme);
       }
     } else if (activeTab === 'fields') {
-      const { electric, magnetic } = fieldChannels(fields);
-      const useB = magnetic && (fields.showMagnetic || !electric);
-      const target = fields.items.find(it => it.id === fields.selectedId)
-        || fields.items.find(it => (useB ? (it.type === 'wire' || it.type === 'magnet') : (it.type === 'charge_pos' || it.type === 'charge_neg')));
-      if (target) {
-        const distM = clamp(Math.hypot(fields.probe.x - target.x, fields.probe.y - target.y) / PIXELS_PER_METER, 0.35, 8);
-        if (useB) {
-          const refI = Math.abs(target.current ?? 8);
-          const bFn = r => (0.2 * Math.max(1, refI)) / Math.max(0.35, r);
-          drawOscilloscope(chart, {
-            title: 'Manyetik Alan – Uzaklık', xLabel: 'Uzaklık r (m)', yLabel: 'B (µT)', color: '#38bdf8',
-            xMin: 0.35, xMax: 8, yMin: 0, yMax: Math.max(2, bFn(0.35) * 1.08),
-            curveFn: bFn, point: { x: distM, y: fields.probe.bmag * 1000 },
-          }, theme);
-        } else {
-          const refQ = Math.abs(target.q ?? 5);
-          const eFn = r => (8.99 * Math.max(1, refQ)) / (r * r);
-          drawOscilloscope(chart, {
-            title: 'Elektrik Alan – Uzaklık', xLabel: 'Uzaklık r (m)', yLabel: 'E (kN/C)', color: '#34d399',
-            xMin: 0.4, xMax: 8, yMin: 0, yMax: Math.max(5, eFn(0.4) * 1.05),
-            curveFn: eFn, point: { x: distM, y: fields.probe.emag },
-          }, theme);
-        }
-      }
+      const plot = fieldDistancePlot(fields);
+      if (plot) drawOscilloscope(chart, plot, theme);
+      else chart.getContext('2d').clearRect(0, 0, chart.width, chart.height);
     } else if (activeTab === 'heat') {
       if (samples.length > 2) {
         const ys = samples.map(x => x.value);
@@ -4993,18 +5103,7 @@ export function createSandboxLabController({ showToast } = {}) {
           series: samples.map(p => ({ t: p.t, y: p.value })), point: { x: time, y: metric.value },
         }, theme);
       } else {
-        const tStart = heat.waterTemp ?? 22;
-        const tEnv = heat.roomTemp ?? 22;
-        const coolFn = t => tEnv + (tStart - tEnv) * Math.exp(-0.04 * t);
-        const heatFn = t => Math.min(100, tStart + t * 0.85);
-        const isCooling = heat.mode === 'cooling';
-        const fn = isCooling ? coolFn : heatFn;
-        drawOscilloscope(chart, {
-          title: isCooling ? 'Soğuma Eğrisi T(t)' : 'Isınma Eğrisi T(t)',
-          xLabel: 'Süre (s)', yLabel: 'Sıcaklık (°C)', color: '#fb923c',
-          xMin: 0, xMax: 90, yMin: 0, yMax: 105,
-          curveFn: fn, point: { x: clamp(heat.t, 0, 90), y: metric.value },
-        }, theme);
+        drawOscilloscope(chart, heatPreviewPlot(heat), theme);
       }
     } else if (activeTab === 'quantum') {
       const furnace = quantum.elements.find(e => e.id === quantum.selectedId && e.type === 'furnace')
@@ -5025,20 +5124,8 @@ export function createSandboxLabController({ showToast } = {}) {
           point: { x: clamp(peakNm, 250, 2000), y: 100 },
         }, theme);
       } else {
-        const tube = quantum.elements.find(e => e.id === quantum.selectedId && e.type === 'tube')
-          || quantum.elements.find(e => e.type === 'tube');
-        const src = quantum.elements.find(e => e.type === 'source');
-        const cathode = CATHODES[tube?.metal || 'sodium'] || CATHODES.sodium;
-        const phi = cathode.workFn ?? 2.28;
-        const hEvHz = 4.1357e-3;
-        const ekFn = fThz => Math.max(0, hEvHz * fThz - phi);
-        const curF = src ? (299792.458 / Math.max(180, src.wavelength || 400)) : 750;
-        drawOscilloscope(chart, {
-          title: `Fotoelektrik (${cathode.name} · Φ=${phi.toFixed(2)} eV)`,
-          xLabel: 'Frekans (THz)', yLabel: 'E_k,max (eV)', color: '#a78bfa',
-          xMin: 300, xMax: 1500, yMin: 0, yMax: Math.max(3, ekFn(1500) * 1.1),
-          curveFn: ekFn, point: { x: clamp(curF, 300, 1500), y: ekFn(curF) },
-        }, theme);
+        const plot = photoelectricPlot(quantum);
+        if (plot) drawOscilloscope(chart, plot, theme);
       }
     } else {
       const ys = samples.map(x => x.value);
@@ -5103,10 +5190,14 @@ export function createSandboxLabController({ showToast } = {}) {
     if(name==='play') paused=!paused;
     if(name==='step') {paused=true;tick=true;}
     if(name==='rewind') {
-      paused=true;clocks.set(activeTab,0);recentSamples.delete(activeTab);
+      paused=true;tick=false;clocks.set(activeTab,0);recentSamples.delete(activeTab);
       if(activeTab==='mechanics') resetMechanicsDynamic(mechanics);
       else if ('t' in states[activeTab]) states[activeTab].t=0;
-      if(activeTab==='waves') waves.probe.history=[];
+      if (activeTab === 'waves' || activeTab === 'circuit') {
+        rewindDynamics(states[activeTab]);
+        renderInspector();
+        lastInspectorTick = -Infinity;
+      }
       if(activeTab==='fluids') {
         for (const block of fluids.blocks) {
           const initial=fluids.startPositions.get(block.id);
@@ -5211,7 +5302,7 @@ export function createSandboxLabController({ showToast } = {}) {
       const readings=records.get(activeTab)||[];
       if(!readings.length){toast('Önce ölçüm kaydet.');return;}
       const q=v=>'"'+String(v).replaceAll('"','""')+'"';
-      const rows=readings.map(p=>[p.t.toFixed(4),p.label,p.value.toPrecision(8),p.unit].map(q).join(','));
+      const rows=readings.map(p=>[p.t.toFixed(4),metricName(p),p.value.toPrecision(8),p.unit].map(q).join(','));
       download('\ufeff'+['Zaman (s),Ölçüm,Değer,Birim',...rows].join('\r\n'),`olcum-${activeTab}.csv`,'text/csv;charset=utf-8');
     }
     updateWorkbench();
@@ -5853,7 +5944,10 @@ export function createSandboxLabController({ showToast } = {}) {
     lastTime=now;
     const dt=tick?1/60:paused?0:elapsed*speed;
     tick=false;
-    if(dt) clocks.set(activeTab,(clocks.get(activeTab)||0)+dt);
+    if (dt) {
+      if (activeTab === 'waves' || activeTab === 'circuit') rememberDynamics(states[activeTab]);
+      clocks.set(activeTab,(clocks.get(activeTab)||0)+dt);
+    }
     const pal = getSandbox2DPalette();
     const v=viewTransform();
     let geom;
@@ -5874,7 +5968,18 @@ export function createSandboxLabController({ showToast } = {}) {
       }
       geom=stepFluids(fluids,canvasW,canvasH,0);
     } else if (activeTab === 'circuit' && dt > 0 && circuit.components.some(c => c.type === 'capacitor')) {
+      // RC transients can finish before the inspector refreshes (135 ms).
+      const before = circuitMetric(circuit, selectedPreset);
+      const time = clocks.get('circuit');
       solveCircuitMNA(circuit, dt);
+      const after = circuitMetric(circuit, selectedPreset);
+      if (before && after && Number.isFinite(before.value) && Number.isFinite(after.value)) {
+        let samples = recentSamples.get('circuit');
+        if (!samples?.length || samples.at(-1).componentId !== before.componentId) {
+          samples = appendMetricSample(samples, before, time - dt);
+        }
+        recentSamples.set('circuit', appendMetricSample(samples, after, time));
+      }
     } else if (activeTab === 'heat') heat.t += dt;
     else if (activeTab === 'gas') gas.t += dt;
     else if (activeTab === 'quantum') quantum.t += dt;
@@ -6115,7 +6220,7 @@ export function createSandboxLabController({ showToast } = {}) {
               </svg>
             </div>
             <div class="sb-brand-copy">
-              <h2 class="sb-title" id="sbHeading">Serbest Lab</h2>
+              <h2 class="sb-title" id="sbHeading">Deneyap Atölyesi</h2>
               <div class="sb-renderer-switch" id="sbRendererBadge" role="group" aria-label="Görünüm modu">
                 <button type="button" class="sb-renderer-btn" data-renderer-mode="2d" aria-pressed="false" title="2 boyutlu yüksek çözünürlüklü tezgâh">2B</button>
                 <button type="button" class="sb-renderer-btn is-active" data-renderer-mode="3d" aria-pressed="true" title="3 boyutlu tezgâh">3B</button>

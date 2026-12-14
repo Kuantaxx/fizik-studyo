@@ -516,6 +516,11 @@ html[data-theme="monochrome-pure"] {
   box-sizing: border-box !important;
 }
 
+.app-topbar .tb-home-pill[hidden],
+.app-topbar .tb-focus-pill[hidden] {
+  display: none !important;
+}
+
 @media (max-width: 1360px) {
   .app-topbar .tb-home-pill,
   .app-topbar .tb-focus-pill {
@@ -3653,4 +3658,158 @@ html[data-a11y-contrast="more"] .tf7-cm-dialog :where(button, input):focus-visib
   outline-offset: 2px !important;
 }
 
+/* ============================================================================
+   MOBILE BUTTON & TRANSPORT BAR POLISH (v9.46.30)
+   Restores compact single-row action scroll on .app-topbar, keeps dropdowns
+   unclipped inside the viewport, respects safe areas on .transport-bar and
+   lifts the Ekin-Fiz floating button above the transport bar.
+   ============================================================================ */
+@media (max-width: 650px) {
+  .app-topbar {
+    padding: max(4px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) 5px max(6px, env(safe-area-inset-left, 0px)) !important;
+    gap: 5px 6px !important;
+    overflow: visible !important;
+  }
 
+  .app-topbar .topbar-left {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+
+  .app-topbar .topbar-right {
+    flex: 1 1 0%;
+    min-width: 0;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: center;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 4px !important;
+    padding-bottom: 0;
+  }
+
+  .app-topbar .topbar-right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-topbar .topbar-right > * {
+    flex-shrink: 0;
+  }
+
+  .app-topbar .sim-menu > summary {
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+
+  .app-topbar .sim-menu[open] > .sim-menu-panel {
+    position: fixed !important;
+    top: calc(var(--live-header-height, 94px) + 6px) !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    bottom: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    max-height: min(64dvh, 480px) !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sim-screen-tabs {
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    max-width: calc(100vw - 16px) !important;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sim-screen-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sim-screen-tabs button,
+  .sim-screen-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .transport-bar,
+  body.smartboard-mode .transport-bar {
+    left: max(6px, env(safe-area-inset-left, 0px)) !important;
+    right: max(6px, env(safe-area-inset-right, 0px)) !important;
+    bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
+    max-width: none !important;
+    padding: 4px 5px !important;
+    gap: 4px !important;
+    border-radius: 14px !important;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .transport-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .transport-bar:has(.sim-menu[open]) {
+    overflow: visible !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .transport-bar .sim-menu[open] > .sim-menu-panel {
+    position: fixed !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    bottom: calc(max(6px, env(safe-area-inset-bottom, 0px)) + 56px) !important;
+    top: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    max-height: min(56dvh, 400px) !important;
+    overflow-y: auto;
+  }
+
+  .transport-bar .t-btn,
+  .transport-bar .sim-menu > summary {
+    min-height: 40px !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .transport-speed-pill {
+    height: 40px;
+    padding: 0 6px;
+    flex-shrink: 0;
+  }
+
+  .character-guide-btn,
+  #characterGuideTrigger,
+  .ekin-fiz-fab,
+  .ef-toggle {
+    bottom: calc(max(6px, env(safe-area-inset-bottom, 0px)) + 58px) !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .transport-speed-pill .transport-speed-lbl,
+  .transport-speed-pill > svg {
+    display: none;
+  }
+
+  .transport-bar .t-btn,
+  .transport-bar .sim-menu > summary {
+    padding: 0 7px !important;
+    font-size: 11.5px !important;
+  }
+}

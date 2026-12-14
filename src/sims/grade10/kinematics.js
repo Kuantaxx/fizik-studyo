@@ -21,29 +21,63 @@ function drawTrackReading(lab, x, y, radius, value, limit, label, unit, color, s
   lab.drawAnalogGauge(x, y, radius, value, limit, label, unit, color, signed);
 }
 
-function drawTestLane(lab, left, right, deck, depth) {
-  const { ctx, isDark } = lab;
-  const start = lab.toScreen(left, deck);
-  const end = lab.toScreen(right, deck - depth);
-  const width = end.x - start.x;
-  const height = end.y - start.y;
-  const asphalt = ctx.createLinearGradient(0, start.y, 0, end.y);
-  asphalt.addColorStop(0, isDark ? '#53647a' : '#647287');
-  asphalt.addColorStop(0.28, isDark ? '#303f53' : '#4a5a70');
-  asphalt.addColorStop(1, isDark ? '#1b2635' : '#364559');
+function drawTimingStraight(lab, left, right, y, depth, stripe) {
+  const { ctx } = lab;
+  const p = lab.toScreen(left, y);
+  const end = lab.toScreen(right, y - depth);
+  const w = end.x - p.x;
+  const h = end.y - p.y;
   ctx.save();
+  const asphalt = ctx.createLinearGradient(0, p.y, 0, end.y + 3);
+  asphalt.addColorStop(0, '#526164');
+  asphalt.addColorStop(0.13, '#293b3f');
+  asphalt.addColorStop(0.78, '#202d32');
+  asphalt.addColorStop(1, '#101b20');
+  ctx.fillStyle = '#10191c';
+  ctx.fillRect(p.x + 2, p.y + 3, w, h + 3);
   ctx.fillStyle = asphalt;
-  ctx.fillRect(start.x, start.y, width, height);
-  ctx.strokeStyle = isDark ? '#8296ad' : '#54677e';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(start.x, start.y, width, height);
-  ctx.strokeStyle = '#dce6ee';
-  ctx.globalAlpha = 0.55;
-  ctx.setLineDash([9, 7]);
-  ctx.beginPath();
-  ctx.moveTo(start.x + 3, start.y + height * 0.60);
-  ctx.lineTo(end.x - 3, start.y + height * 0.60);
-  ctx.stroke();
+  ctx.fillRect(p.x, p.y, w, h);
+  ctx.fillStyle = stripe;
+  ctx.fillRect(p.x, p.y + 0.5, w, 1);
+  ctx.globalAlpha = 0.65;
+  ctx.fillRect(p.x, end.y - 1, w, 1);
+  const flag = Math.min(4, h / 4);
+  for (const x of [p.x + 9, end.x - 9 - 3 * flag]) {
+    for (let col = 0; col < 3; col++) {
+      for (let row = 0; row < 4; row++) {
+        ctx.fillStyle = (col + row) % 2 ? '#192428' : '#f4f5ec';
+        ctx.fillRect(x + col * flag, p.y + row * flag, flag, flag);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawDynamicsRail(lab, left, right, deck, depth) {
+  const { ctx } = lab;
+  const p = lab.toScreen(left, deck);
+  const end = lab.toScreen(right, deck - depth);
+  const w = end.x - p.x;
+  const h = end.y - p.y;
+  if (w <= 0 || h <= 0) return;
+  ctx.save();
+  const aluminum = ctx.createLinearGradient(0, p.y, 0, end.y);
+  aluminum.addColorStop(0, '#e0e8e8');
+  aluminum.addColorStop(0.16, '#91a5aa');
+  aluminum.addColorStop(0.32, '#394e56');
+  aluminum.addColorStop(0.55, '#23353c');
+  aluminum.addColorStop(0.69, '#879aa0');
+  aluminum.addColorStop(1, '#416068');
+  ctx.fillStyle = '#142128';
+  ctx.fillRect(p.x, p.y + 4, w, h + 2);
+  ctx.fillStyle = aluminum;
+  ctx.fillRect(p.x, p.y, w, h);
+  ctx.fillStyle = '#c9a675';
+  ctx.fillRect(p.x, p.y + h * 0.75, w, 1);
+  ctx.fillStyle = '#142128';
+  for (let x = p.x + 13; x < end.x - 8; x += 21) {
+    ctx.fillRect(x, p.y + h * 0.26, 3, Math.max(1, h * 0.19));
+  }
   ctx.restore();
 }
 
@@ -53,10 +87,11 @@ export const GRADE10_KINEMATICS = [
    * ========================================================================= */
   {
     code: 'FİZ.10.1.1',
+    photogateX: s => s.vA * s.simT,
     grade: 10,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Sabit Hızlı Doğrusal Hareket',
+    title: 'Yatay Doğrultuda Sabit Hızlı Hareket',
     skill: 'FBAB9 • Modelleme ve Grafik Okuma',
     outcome: 'Yatay doğrultuda sabit hızlı hareket eden cisimlerin konum-zaman ve hız-zaman ilişkilerini matematiksel model ve grafiklerle açıklar.',
     context: 'Doğrusal bir test pistinde farklı ilk konumlardan ve farklı sabit hızlarla yola çıkan A ve B otonom araçlarının karşılaşma veya yakalama noktasını öngörmek.',
@@ -124,9 +159,9 @@ export const GRADE10_KINEMATICS = [
       const upper = 18 * u;
       const inset = 20 * u;
       lab.setView((trackMin + trackMax) * 0.5, 6 * u, span + 2 * inset, 'm');
-
-      // Two parallel test lanes show equal x coordinates at the same horizontal position.
-      for (const lane of [0, upper]) drawTestLane(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, lane, 4.8 * u);
+      // Each lane has its own timing strip, with the same world origin on both lanes.
+      drawTimingStraight(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, 0, 4.8 * u, '#77c9ee');
+      drawTimingStraight(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, upper, 4.8 * u, '#f5a781');
 
       ctx.save();
       // Subtle stroboscopic motion trails behind Cart A & Cart B (every 0.6 s)
@@ -279,10 +314,11 @@ export const GRADE10_KINEMATICS = [
    * ========================================================================= */
   {
     code: 'FİZ.10.1.2',
+    photogateX: s => constantAcceleration(s).x,
     grade: 10,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Sabit İvmeli Doğrusal Hareket ve Grafikleri',
+    title: 'İvme ve Hız Değişimi (Bir Boyutta Sabit İvmeli Hareket)',
     skill: 'FBAB8 • Deneysel Veri ve Eğim Analizi',
     outcome: 'Sabit ivmeli doğrusal harekette konum-zaman, hız-zaman ve ivme-zaman denklemlerini ve grafiklerini ilişkilendirir.',
     context: 'Bir elektrikli aracın kalkış ivmelenmesini veya frenleme sırasında yavaşlayıp durmasını eşit zaman aralıklı konum izleriyle incelemek.',
@@ -336,12 +372,34 @@ export const GRADE10_KINEMATICS = [
       const trackRight = center + span * 0.5 + 10 * u;
       lab.setView(center, 2 * u, span + 44 * u, 'm');
       const { ctx, colors: c } = lab;
-      drawTestLane(lab, trackLeft, trackRight, 0, 4.8 * u);
+      drawDynamicsRail(lab, trackLeft, trackRight, 0, 4.8 * u);
       ctx.save();
 
-      // Origin x = 0 optical start gate arch
+      // Başlangıç optik fotokapı kemeri (x = 0) ve pist uç tamponları
+      for (const endX of [trackLeft + 2 * u, trackRight - 2 * u]) {
+        const pe = lab.toScreen(endX, 0);
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(pe.x - 6, pe.y - 16, 12, 16, [2.5, 2.5, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(pe.x + (endX < 0 ? 3 : -5), pe.y - 13, 2, 10);
+      }
       const pO0 = lab.toScreen(0, 0);
       const pO1 = lab.toScreen(0, 12 * u);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(pO0.x - 7, pO0.y - 5, 14, 5);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(pO0.x - 5, pO0.y - 5);
+      ctx.lineTo(pO0.x - 5, pO1.y);
+      ctx.lineTo(pO0.x + 5, pO1.y);
+      ctx.lineTo(pO0.x + 5, pO0.y - 5);
+      ctx.stroke();
       ctx.strokeStyle = PALETTE.blue;
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 4]);
@@ -353,6 +411,10 @@ export const GRADE10_KINEMATICS = [
       ctx.fillStyle = PALETTE.blue;
       ctx.beginPath();
       ctx.arc(pO1.x, pO1.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(pO0.x, pO1.y - 7, 2.5, 0, Math.PI * 2);
       ctx.fill();
 
       // Highlighted displacement ribbon Δx along track from 0 to x
@@ -447,7 +509,7 @@ export const GRADE10_KINEMATICS = [
       lab.queueLabel(regime, center, 28 * u, { color: regimeColor });
       ctx.restore();
 
-      lab.drawCart(x, 0, 16 * u, 6.1 * u, { style: 'road', color: PALETTE.indigo, travel: x });
+      lab.drawCart(x, 0, 16 * u, 6.1 * u, { color: PALETTE.indigo, travel: x });
       lab.queueLabel('x = 0', 0, 14.5 * u, { color: PALETTE.blue });
 
       // Live velocity & acceleration vectors
@@ -626,53 +688,56 @@ export const GRADE10_KINEMATICS = [
       ctx.lineWidth = 1.4;
       ctx.fillRect(pPadL.x, pPadL.y, pPadR.x - pPadL.x, pPadR.y - pPadL.y);
       ctx.strokeRect(pPadL.x, pPadL.y, pPadR.x - pPadL.x, pPadR.y - pPadL.y);
-      // Yellow caution stripe along pad top
+      // Yellow caution stripe, rubber impact ribs & optical bottom photogate sensor
       ctx.strokeStyle = PALETTE.amber;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(pPadL.x + 2, pPadL.y + 1.5);
       ctx.lineTo(pPadR.x - 2, pPadL.y + 1.5);
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.lineWidth = 1.1;
+      for (let rx = pPadL.x + 8; rx < pPadR.x - 6; rx += 9) {
+        ctx.beginPath(); ctx.moveTo(rx, pPadL.y + 3); ctx.lineTo(rx, pPadR.y - 1.5); ctx.stroke();
+      }
+      // Alt optik fotokapı alıcı-verici direkleri
+      for (const sgn of [-1, 1]) {
+        const pxG = lab.toScreen(sgn * 4.4, 0);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.fillRect(pxG.x - 3, pxG.y - 18, 6, 18);
+        ctx.strokeRect(pxG.x - 3, pxG.y - 18, 6, 18);
+        ctx.fillStyle = y <= 1.6 ? '#22c55e' : '#ef4444';
+        ctx.beginPath(); ctx.arc(pxG.x, pxG.y - 14, 1.9, 0, Math.PI * 2); ctx.fill();
+      }
 
-      // Realistic extruded aluminum Galileo Drop Tower on left (top deck aligned with release boom)
+      // Open timing tower. Separate upright columns keep the release and receiver visible.
       const pTopL = lab.toScreen(-16, boomY);
       const pBotR = lab.toScreen(-8, 0);
       const towerW = pBotR.x - pTopL.x;
       const towerH = pBotR.y - pTopL.y;
-
-      // Brushed aluminum vertical frame backdrop
-      const towerGrad = ctx.createLinearGradient(pTopL.x, 0, pBotR.x, 0);
-      towerGrad.addColorStop(0, lab.isDark ? '#1e293b' : '#cbd5e1');
-      towerGrad.addColorStop(0.22, lab.isDark ? '#334155' : '#e2e8f0');
-      towerGrad.addColorStop(0.5, lab.isDark ? '#0f172a' : '#f1f5f9');
-      towerGrad.addColorStop(0.78, lab.isDark ? '#334155' : '#e2e8f0');
-      towerGrad.addColorStop(1, lab.isDark ? '#1e293b' : '#94a3b8');
-      ctx.fillStyle = towerGrad;
-      ctx.fillRect(pTopL.x, pTopL.y, towerW, towerH);
-
-      // Diagonal aluminum cross-bracing struts inside tower
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(71, 85, 105, 0.34)';
-      ctx.lineWidth = 1.5;
-      const bayStep = Math.max(4, H / Math.max(2, Math.round(H / 7.5)));
-      for (let by = 0; by < H - 0.1; by += bayStep) {
-        const yNext = Math.min(H, by + bayStep);
-        const pBL = lab.toScreen(-15.6, by);
-        const pBR = lab.toScreen(-8.4, by);
-        const pTL = lab.toScreen(-15.6, yNext);
-        const pTR = lab.toScreen(-8.4, yNext);
-        ctx.beginPath();
-        ctx.moveTo(pBL.x, pBL.y); ctx.lineTo(pTR.x, pTR.y);
-        ctx.moveTo(pBR.x, pBR.y); ctx.lineTo(pTL.x, pTL.y);
-        ctx.moveTo(pBL.x, pBL.y); ctx.lineTo(pBR.x, pBR.y);
-        ctx.stroke();
+      const steelWidth = Math.max(2, towerW * 0.17);
+      for (const x of [pTopL.x, pBotR.x - steelWidth]) {
+        const steel = ctx.createLinearGradient(x, 0, x + steelWidth, 0);
+        steel.addColorStop(0, '#28424a');
+        steel.addColorStop(0.38, '#bbd2d5');
+        steel.addColorStop(1, '#41606a');
+        ctx.fillStyle = steel;
+        ctx.fillRect(x, pTopL.y, steelWidth, towerH);
       }
+      for (let height = 0; height <= H; height += 5) {
+        const joint = lab.toScreen(-16, height);
+        ctx.fillStyle = '#243740';
+        ctx.fillRect(joint.x, joint.y - 2, towerW, 4);
+        ctx.fillStyle = '#abc5c9';
+        ctx.fillRect(joint.x + 2, joint.y - 1, towerW - 4, 1);
+      }
+      const scale = lab.toScreen(-7.25, H);
+      ctx.fillStyle = '#a5c4c7';
+      ctx.fillRect(scale.x, scale.y, 2, pBotR.y - scale.y);
 
-      // Twin heavy aluminum side rails
-      ctx.strokeStyle = c.metalLight;
-      ctx.lineWidth = 2.4;
-      ctx.strokeRect(pTopL.x, pTopL.y, towerW, towerH);
-
-      // Bolted tower base flange on bench
+      // Bolted tower base flange on bench + brass anchor bolts
       const pFlangeL = lab.toScreen(-17.8, 1.4);
       const pFlangeR = lab.toScreen(-6.2, 0);
       ctx.fillStyle = c.metalDark;
@@ -680,6 +745,12 @@ export const GRADE10_KINEMATICS = [
       ctx.strokeStyle = c.metalLight;
       ctx.lineWidth = 1.4;
       ctx.strokeRect(pFlangeL.x, pFlangeL.y, pFlangeR.x - pFlangeL.x, pFlangeR.y - pFlangeL.y);
+      ctx.fillStyle = '#eab308';
+      for (const fFrac of [0.14, 0.86]) {
+        ctx.beginPath();
+        ctx.arc(pFlangeL.x + (pFlangeR.x - pFlangeL.x) * fFrac, (pFlangeL.y + pFlangeR.y) * 0.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Cantilever aluminum release boom + electromagnetic drop head seated flush on top of sphere at y = H + 2r
       const pArm1 = lab.toScreen(-8, boomY);
@@ -933,11 +1004,12 @@ export const GRADE10_KINEMATICS = [
    * ========================================================================= */
   {
     code: 'FİZ.11.1.3',
+    photogateX: s => s.v0x * s.simT,
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'Yatay Atış · İki Boyutta Sabit İvmeli Hareket',
+    title: 'İki Boyutta Sabit İvmeli Hareket (Yatay Atış)',
     skill: 'FBAB8 • İki Boyutta Hareketin Bağımsızlığı',
     outcome: 'Yalnızca yer çekimi etkisindeki hareketi yatayda sabit hızlı ve düşeyde sabit ivmeli hareketin bileşimi olarak modeller.',
     context: 'Aynı yükseklikten biri yatay ilk hızla harekete başlayan (A), diğeri serbest bırakılan (B) iki kürenin düşey konumlarını ve yere ulaşma zamanlarını karşılaştırın.',
@@ -957,7 +1029,7 @@ export const GRADE10_KINEMATICS = [
     controls: [
       { id: 'v0x', label: 'Yatay İlk Hız', min: 5, max: 32, step: 1, default: 18, unit: 'm/s' },
       { id: 'H', label: 'Kule Yüksekliği', min: 15, max: 55, step: 1, default: 35, unit: 'm' },
-      { id: 'g', label: 'Yer Çekimi', min: 1.6, max: 15, step: 0.2, default: 10.0, unit: 'm/s²' }
+      { id: 'g', label: 'Yer Çekimi', min: 1.6, max: 15, step: 0.01, default: 10.0, unit: 'm/s²' }
     ],
     presets: [
       { label: 'Yatay İlk Hız', values: { v0x: 18, H: 35, g: 9.8 } },
@@ -1005,6 +1077,92 @@ export const GRADE10_KINEMATICS = [
       const vy = -state.g * t;
 
       lab.drawLabBench(0, -18, worldW, { thickness: worldW * 0.028, ticks: true });
+
+      // The comparison screen marks equal heights for the launched and dropped balls.
+      const screenTL = lab.toScreen(-5.3, state.H);
+      const screenBR = lab.toScreen(R, 0);
+      const plateW = screenBR.x - screenTL.x;
+      if (plateW > 35) {
+        ctx.save();
+        const panel = ctx.createLinearGradient(0, screenTL.y, 0, screenBR.y);
+        panel.addColorStop(0, lab.isDark ? '#19333d' : '#ebf4f4');
+        panel.addColorStop(1, lab.isDark ? '#152629' : '#dbeae8');
+        ctx.fillStyle = panel;
+        ctx.fillRect(screenTL.x, screenTL.y, plateW, screenBR.y - screenTL.y);
+        ctx.strokeStyle = lab.isDark ? '#34505a' : '#b2c7c9';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        for (let level = 0; level <= 4; level++) {
+          const py = lab.toScreen(0, state.H * level / 4).y;
+          ctx.moveTo(screenTL.x, py);
+          ctx.lineTo(screenBR.x, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Launch tower anchor plinth, optical start gate & cushioned landing target mat
+      ctx.save();
+      const baseL = lab.toScreen(-11.8, 0);
+      const baseR = lab.toScreen(-0.4, 0);
+      const baseW = Math.max(24, baseR.x - baseL.x);
+      const plinthG = ctx.createLinearGradient(0, baseL.y - 8, 0, baseL.y + 2);
+      plinthG.addColorStop(0, lab.isDark ? '#64748b' : '#94a3b8');
+      plinthG.addColorStop(0.5, lab.isDark ? '#334155' : '#64748b');
+      plinthG.addColorStop(1, lab.isDark ? '#0f172a' : '#334155');
+      ctx.fillStyle = plinthG;
+      ctx.beginPath();
+      ctx.roundRect(baseL.x, baseL.y - 7, baseW, 8, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(30, 41, 59, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      for (let bi = 0; bi < 6; bi++) {
+        const bx = baseL.x + 6 + ((baseW - 12) * bi) / 5;
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(bx, baseL.y - 3, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+      // Cushioned landing target strip centered at predicted range R
+      const padL = lab.toScreen(Math.max(1.5, R - 4.4), 0);
+      const padR = lab.toScreen(R + 4.4, 0);
+      const padW = Math.max(28, padR.x - padL.x);
+      const padG = ctx.createLinearGradient(0, padL.y - 6, 0, padL.y);
+      padG.addColorStop(0, lab.isDark ? '#1e293b' : '#475569');
+      padG.addColorStop(1, lab.isDark ? '#0f172a' : '#1e293b');
+      ctx.fillStyle = padG;
+      ctx.beginPath();
+      ctx.roundRect(padL.x, padL.y - 6, padW, 6, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(56, 189, 248, 0.6)' : 'rgba(14, 165, 233, 0.72)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      for (let si = -3; si <= 3; si++) {
+        const sx = (padL.x + padR.x) * 0.5 + (si / 3.4) * (padW * 0.46);
+        ctx.strokeStyle = si === 0 ? '#f59e0b' : 'rgba(226, 232, 240, 0.55)';
+        ctx.lineWidth = si === 0 ? 1.8 : 1;
+        ctx.beginPath();
+        ctx.moveTo(sx, padL.y - 6);
+        ctx.lineTo(sx, padL.y - (si === 0 ? 0.5 : 2.5));
+        ctx.stroke();
+      }
+      // Two low-profile bench photogate reference stanchions
+      for (const gx of [Math.max(3, R * 0.35), Math.max(6, R * 0.7)]) {
+        const gp = lab.toScreen(gx, 0);
+        ctx.fillStyle = lab.isDark ? '#475569' : '#64748b';
+        ctx.fillRect(gp.x - 4, gp.y - 18, 8, 18);
+        ctx.fillStyle = lab.isDark ? '#0f172a' : '#1e293b';
+        ctx.fillRect(gp.x - 2, gp.y - 16, 4, 13);
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(gp.x, gp.y - 15, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
       // Realistic steel-truss launch tower & launcher platform on bench
       const pTL = lab.toScreen(-11, state.H);
@@ -1237,20 +1395,30 @@ export const GRADE10_KINEMATICS = [
         box(0.05, 0.018, 0.16, brass, startX - 1.055, hy, 0.15);
       }
 
-      // Landing track, dual chrome guide rails, index clamps and cushioned right end-stop
-      box(6.94, 0.055, 0.57, frame, 0.30, 0.0275, 0);
-      box(6.94, 0.034, 0.036, cast, 0.30, 0.048, -0.295);
-      box(6.94, 0.034, 0.036, cast, 0.30, 0.048, 0.295);
-      cyl(0.014, 0.014, 6.86, 10, steel, 0.30, 0.068, -0.245, root, 0, Math.PI / 2);
-      cyl(0.014, 0.014, 6.86, 10, steel, 0.30, 0.068, 0.245, root, 0, Math.PI / 2);
-      box(6.58, 0.015, 0.18, pbrMat(vp, 'ruler'), 0.27, 0.063, 0.28);
-      for (const tx of [-2.4, -1.6, -0.8, 0.0, 0.8, 1.6, 2.4, 3.2]) {
-        box(0.045, 0.062, 0.05, brass, tx, 0.034, -0.325);
+      // Flat scoring mat and a narrow row of height-comparison fiducials.
+      const mat = customMat(vp, { color: 0x26474c, roughness: 0.91 });
+      const markings = customMat(vp, { color: 0x9ac5c9, roughness: 0.76 });
+      box(6.94, 0.042, 0.78, mat, 0.30, 0.021, 0);
+      box(6.72, 0.005, 0.018, markings, 0.30, 0.046, -0.32);
+      box(6.72, 0.005, 0.018, markings, 0.30, 0.046, 0.32);
+      for (let tick = 0; tick <= 40; tick++) {
+        const tx = -3.12 + 6.83 * tick / 40;
+        const length = tick % 5 === 0 ? 0.15 : 0.06;
+        box(0.013, 0.005, length, markings, tx, 0.046, 0.31 - length / 2);
       }
-      box(0.14, 0.19, 0.62, cast, 3.74, 0.115, 0);
-      box(0.045, 0.14, 0.50, rubber, 3.65, 0.115, 0);
-      cyl(0.024, 0.024, 0.05, 8, brass, 3.82, 0.14, -0.20, root, 0, Math.PI / 2);
-      cyl(0.024, 0.024, 0.05, 8, brass, 3.82, 0.14, 0.20, root, 0, Math.PI / 2);
+      const backdrop = new THREE.Group();
+      const grid = [];
+      for (let level = 0; level <= 4; level++) {
+        grid.push(0, 0, 0, 0, 0, 0);
+      }
+      const guideGeometry = vp.track(new THREE.BufferGeometry());
+      guideGeometry.setAttribute('position', new THREE.Float32BufferAttribute(grid, 3));
+      const heightLines = new THREE.LineSegments(guideGeometry, vp.track(new THREE.LineBasicMaterial({
+        color: 0x79aeb9, transparent: true, opacity: 0.48
+      })));
+      heightLines.frustumCulled = false;
+      backdrop.add(heightLines);
+      root.add(backdrop);
 
       // Free-fall impact pad with rubber bullseye and brass target ring
       box(0.65, 0.055, 0.48, frame, startX, 0.0275, laneZ);
@@ -1364,7 +1532,7 @@ export const GRADE10_KINEMATICS = [
       const _simPtLight = new THREE.PointLight(0xfff7ed, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
       root.add(_simPtLight);
-      return { THREE, startX, laneZ, ballR, posts, braces, launch, stop, ballA, ballB, ballAAO, guide, trail, hLine, display, arrowVx, arrowVy, arrowV };
+      return { THREE, startX, laneZ, ballR, posts, braces, launch, stop, ballA, ballB, ballAAO, guide, trail, hLine, heightLines, display, arrowVx, arrowVy, arrowV };
     },
     update3D(vp, ctx, state) {
       if (!ctx?.ballA) return;
@@ -1408,6 +1576,13 @@ export const GRADE10_KINEMATICS = [
       };
       const geometryKey = `${H}|${g}|${v0x}`;
       if (ctx.geometryKey !== geometryKey) {
+        const grid = ctx.heightLines.geometry.attributes.position;
+        for (let level = 0; level <= 4; level++) {
+          const y = datum + H * scale * level / 4;
+          grid.setXYZ(level * 2, ctx.startX - 0.25, y, -0.4);
+          grid.setXYZ(level * 2 + 1, ctx.startX + range * scale, y, -0.4);
+        }
+        grid.needsUpdate = true;
         updateArc(ctx.guide, flight);
         ctx.geometryKey = geometryKey;
       }

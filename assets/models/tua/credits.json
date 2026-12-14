@@ -1,0 +1,34 @@
+{
+  "models": "Türkiye Uzay Ajansı Görev Kontrol Merkezi için özgün, temsili eğitim modelleri.",
+  "references": [
+    {
+      "files": ["earth.glb"],
+      "credit": "Solar System Scope, INOVE",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://www.solarsystemscope.com/textures/",
+      "sourceMaps": ["https://www.solarsystemscope.com/textures/download/2k_earth_daymap.jpg"],
+      "changes": "Doku küresel GLB modeline uygulandı ve dosyaya gömüldü."
+    },
+    {
+      "files": ["moon.glb"],
+      "credit": "NASA Scientific Visualization Studio, Ernie Wright ve Lunar Reconnaissance Orbiter ekipleri",
+      "source": "https://svs.gsfc.nasa.gov/4720/",
+      "sourceMaps": [
+        "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg",
+        "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_3_8bit.jpg"
+      ],
+      "changes": "Renk haritası GLB modeline gömüldü. Yükseklik farkları sergi ölçeğinde görünür olacak şekilde belirginleştirildi."
+    },
+    {
+      "files": ["imece.glb"],
+      "source": "https://uzay.tubitak.gov.tr/imece/",
+      "credit": "TÜBİTAK UZAY, İMECE görsel referansı"
+    },
+    {
+      "files": ["turksat-6a.glb"],
+      "source": "https://uzay.tubitak.gov.tr/turksat-6a/",
+      "credit": "TÜBİTAK UZAY, Türksat 6A görsel referansı"
+    }
+  ]
+}

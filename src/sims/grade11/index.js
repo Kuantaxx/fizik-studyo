@@ -11,6 +11,7 @@ import { GRADE11_EXTRA_B } from './extra_tymm_b.js';
 import { GRADE11_PROJECTILES, TERMINAL_SPEED_SIM } from './projectiles.js';
 import { GRADE10_KINEMATICS } from '../grade10/kinematics.js';
 import { GRADE10_EXTRA_TYMM } from '../grade10/extra_tymm.js';
+import { GRADE10_ENRICHMENT_SIMS } from '../grade10/enrichment_tymm.js';
 import { GRADE11_ENRICHMENT_SIMS } from './enrichment_tymm.js';
 import { GRADE11_ENRICHMENT_EXTRA_SIMS } from './enrichment_tymm_extra.js';
 import { GRADE11_SUPPORT_SIMS } from './support_tymm.js';
@@ -18,9 +19,9 @@ import { GRADE11_SUPPORT_SIMS } from './support_tymm.js';
 export { GRADE11_EXTRA_A, GRADE11_EXTRA_B };
 
 const TYMM_G11_CIRCULAR_OUTCOMES = {
-  'FİZ.11.1.11-yatay': 'FİZ.11.1.10',
-  'FİZ.11.1.11-konik': 'FİZ.11.1.9',
-  'FİZ.11.1.11-silindir': 'FİZ.11.1.9'
+  'FİZ.11.1.10-yatay': 'FİZ.11.1.10',
+  'FİZ.11.1.9-konik': 'FİZ.11.1.9',
+  'FİZ.11.1.9-silindir': 'FİZ.11.1.9'
 };
 
 const TYMM_G11_EXTRA_OUTCOMES = {
@@ -47,6 +48,7 @@ export const GRADE11_SIMS = [
   ...GRADE11_EXTRA_SIMS
     .filter(sim => Object.hasOwn(TYMM_G11_EXTRA_OUTCOMES, sim.code))
     .map(sim => ({ ...sim, outcomeCode: TYMM_G11_EXTRA_OUTCOMES[sim.code], supplementary: true })),
+  ...GRADE10_ENRICHMENT_SIMS.filter(sim => sim.grade === 11),
   ...GRADE11_ENRICHMENT_SIMS,
   ...GRADE11_ENRICHMENT_EXTRA_SIMS,
   ...GRADE11_SUPPORT_SIMS

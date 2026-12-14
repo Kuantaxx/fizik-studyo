@@ -24,7 +24,7 @@ export const ATOM_STRUCTURE_SIM = {
   theme: 'Madde ve Doğası',
   mode: '2d',
   supports3D: true,
-  title: 'Atomun Yapısı ve Temel Parçacıklar',
+  title: 'Modern Atom Teorisi ve Atomun Yapısı',
   skill: 'FBAB9 • Bilgiyi Yapılandırma',
   outcome: 'Kuark, proton, nötron, elektron ve atom arasındaki ilişkileri bir model üzerinde açıklar.',
   context: 'Hidrojen, helyum ve lityum modellerinde çekirdeği ve elektron bölgesini karşılaştırın. Nötr atomdan bir elektron ayrıldığında nelerin değiştiğini inceleyin. Feza Gürsey ve Asım Orhan Barut gibi Türk kuramsal fizikçilerin temel parçacık ve simetri alanlarındaki öncü katkıları da atomaltı fiziğin gelişiminde önemli yer tutar.',
@@ -68,6 +68,7 @@ export const ATOM_STRUCTURE_SIM = {
     const availableHeight = lab.height - lab.insets.top - lab.insets.bottom;
     const portrait = availableWidth < availableHeight * 1.12;
     lab.setView(0, 0.1, portrait ? 8.8 : 14.2, '', portrait ? 10.6 : 6.9);
+    lab.drawStudioBay({ mode: 'heat' });
     const { ctx } = lab;
     const centerX = portrait ? 0 : -3.45;
     const centerY = portrait ? 2.25 : 0.1;
@@ -542,7 +543,7 @@ export const ATOM_STRUCTURE_SIM = {
     });
     const _simPtLight = new THREE.PointLight(0xfb923c, 0.9, 10);
     _simPtLight.position.set(1.8, 2.8, 2.4);
-    scene.add(_simPtLight);
+    vp.simRoot.add(_simPtLight);
     return { base, nucleons, proton, neutron, shell, orbitRings, electronBeads, display };
   },
   update3D(vp, context, state) {

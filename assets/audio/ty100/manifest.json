@@ -1,0 +1,37 @@
+[
+  {
+    "id": "overview",
+    "name": "Türkiye Yüzyılı Teknoloji Merkezi — Salon Tanıtımı",
+    "text": "Türkiye Yüzyılı Teknoloji Merkezine hoş geldiniz. Bu salonda mobilite, havacılık, denizcilik, enerji ve altyapı alanlarında öne çıkan altı mühendislik projesini bir arada inceliyorsunuz. Sol galeride Togg T10X, millî muharip uçak KAAN ve Bayraktar Kızılelma; sağ galeride TCG Anadolu, Akkuyu Nükleer Güç Santrali ve 1915 Çanakkale Köprüsü yer alır. Her durakta hem sesli ve görsel anlatımı izleyebilir hem de canlı fizik hesaplayıcısıyla parametreleri değiştirebilirsiniz."
+  },
+  {
+    "id": "togg",
+    "name": "Togg T10X",
+    "text": "Togg T10X, Bursa Gemlik tesislerinde üretilen ve 2023 yılında yollara çıkan, Türkiye’nin doğuştan elektrikli yerli otomobilidir. 160 kilovat, yani 218 beygir güç üreten elektrik motoru ve tabana yayılan 52,4 ile 88,5 kilovatsaat batarya seçenekleri sayesinde ağırlık merkezi aşağı iner, viraj dengesi güçlenir. Yavaşlama sırasında motor jeneratör gibi çalışarak Faraday-Lenz indüksiyonuyla kinetik enerjiyi yeniden bataryaya aktarır. Kinetik enerji süratin karesiyle büyüdüğü için hız kontrolü menzili doğrudan belirler."
+  },
+  {
+    "id": "kaan",
+    "name": "MMU KAAN",
+    "text": "Millî Muharip Uçak KAAN, TUSAŞ tarafından geliştirilen ve ilk uçuşunu 21 Şubat 2024 tarihinde gerçekleştiren çift motorlu beşinci nesil savaş uçağıdır. Dışa eğimli ikiz kuyrukları, gövde içine gizlenen silah yuvaları ve kırımlı köşeli hatları radar kesit alanını küçültür. Uçak yükseldikçe hava yoğunluğu ve ses hızı azalır. Ses hızı aşıldığında, yani Mach sayısı biri geçtiğinde basınç dalgaları, sinüs alfa eşittir bir bölü Mach açılı konik bir şok cephesinde birleşir."
+  },
+  {
+    "id": "kizilelma",
+    "name": "Bayraktar Kızılelma",
+    "text": "Bayraktar Kızılelma, Baykar tarafından geliştirilen ve ilk uçuşunu 14 Aralık 2022 tarihinde yapan jet motorlu insansız muharip hava aracıdır. Ön kanard yüzeyleri ile kırpık delta kanat geometrisi, uçağa yüksek çeviklik ve kısa pistli gemilerden kalkış kabiliyeti kazandırır. Uçuşta hava sürati ve hücum açısı arttıkça kanat alt ve üst yüzeyi arasındaki basınç farkından doğan taşıma kuvveti büyür; ancak hücum açısı kritik sınırı aşarsa akım ayrılarak tutunma kaybı riski doğar."
+  },
+  {
+    "id": "anadolu",
+    "name": "TCG Anadolu",
+    "text": "TCG Anadolu, 2023 yılında hizmete giren, L-400 borda numaralı, 231 metre uzunluğunda ve yaklaşık 27 bin 436 ton deplasmanlı çok maksatlı amfibi hücum gemisidir. Baş bölümündeki 12 derece eğimli ski-jump rampası, hava araçlarının kısa uçuş güvertesinde hızla tırmanma açısı kazanmasına yardımcı olur. Geminin suda dengeye gelmesini Arşimet ilkesi belirler: yer değiştiren deniz suyunun ağırlığı gemi ağırlığına eşitlenene dek gövde batar; bu yüzden daha tuzlu ve yoğun olan Akdeniz’de gemi biraz daha az batar."
+  },
+  {
+    "id": "akkuyu",
+    "name": "Akkuyu NGS",
+    "text": "Mersin Gülnar’da inşa edilen Akkuyu Nükleer Güç Santrali, Türkiye’nin ilk nükleer elektrik üretim projesidir. Dört adet VVER-1200 basınçlı su reaktörü devreye alındığında toplam 4 bin 800 megavat elektrik kurulu güçle hava koşullarından bağımsız, kesintisiz baz yük enerji üretimi hedeflenir. Çekirdek içindeki kontrollü uranyum fisyonu yüksek ısı açığa çıkarır; kapalı devre buhar üreteci, türbin ve alternatör zinciriyle ısıl enerjinin yaklaşık yüzde 37,5’i elektriğe dönüştürülür."
+  },
+  {
+    "id": "canakkale",
+    "name": "1915 Çanakkale Köprüsü",
+    "text": "Lapseki ile Gelibolu’yu birleştiren 1915 Çanakkale Köprüsü, 18 Mart 2022 tarihinde açılmıştır. Cumhuriyetin yüzüncü yılını simgeleyen 2 bin 23 metrelik orta açıklığıyla dünyanın en uzun asma köprüsüdür; kırmızı çelik kuleleri ise 18 Mart’a atıfla 318 metre yüksekliğe ulaşır. Düzgün yayılı tabliye yükü parabolik ana kablolarda yatay çekme kuvveti doğurur, kuleler ise düşey yükü temele aktarır. İkiz kutu aerodinamik tabliye kesiti, Çanakkale Boğazı’nın sert rüzgârlarında kararlılık sağlar."
+  }
+]

@@ -244,7 +244,7 @@ export const GRADE9_FLUIDS = [
     grade: 9,
     theme: 'Akışkanlar',
     mode: '2d',
-    title: 'Katı Basıncı ve Zemin Çökmesi',
+    title: 'Basınç ve Yüzey Alanı (Katı Basıncı)',
     skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
     outcome: 'Katı bir cismin zemine uyguladığı basıncın dik kuvvet ile doğru, temas yüzey alanı ile ters orantılı olduğunu analiz eder.',
     context: 'Kar ayakkabısının kara batmaması veya bıçağın keskin yüzeyinin küçük olması gibi günlük olayları sünger zemin üzerindeki çökme miktarını gözlemleyerek incelemek.',
@@ -280,6 +280,7 @@ export const GRADE9_FLUIDS = [
     update() {},
     render2D(lab, state) {
       lab.setView(0, 0.3, 15);
+      lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -968,6 +969,7 @@ export const GRADE9_FLUIDS = [
     update() {},
     render2D(lab, state) {
       lab.setView(0.7, 0.1, 19.8);
+      lab.drawStudioBay({ mode: 'fluids' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -975,6 +977,18 @@ export const GRADE9_FLUIDS = [
       const baseTop = -2.25;
       const surfaceY = 2.25; // total fluid height = 4.5 world units representing 2.0 m
       const mToW = (surfaceY - baseTop) / 2.0; // 2.25 world units per meter
+      lab.drawLabBench(baseBottom, -7.2, 7.2, { thickness: 0.36, ticks: true, material: 'steel' });
+      ctx.save();
+      for (const fx of [-6.0, 6.0]) {
+        const pf = lab.toScreen(fx, baseBottom - 0.36);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(pf.x - 10, pf.y, 20, 7);
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(pf.x, pf.y + 3.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
       // Fluid tint by density (top bright -> bottom deeper hydrostatic glow)
       const fluidTop = state.density >= 10000
@@ -1516,6 +1530,7 @@ export const GRADE9_FLUIDS = [
     update() {},
     render2D(lab, state) {
       lab.setView(0.5, 0.8, 17.5, '', 10);
+      lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1768,7 +1783,7 @@ export const GRADE9_FLUIDS = [
     theme: 'Akışkanlar',
     mode: '2d',
     supports3D: true,
-    title: 'Arşimet Kaldırma Kuvveti',
+    title: 'Kaldırma Kuvvetini Etkileyen Değişkenler (Arşimet İlkesi)',
     skill: 'FBAB7 • Deney Yapma',
     outcome: 'Kaldırma kuvvetinin batan hacim ve sıvı özkütlesine bağlı olduğunu ve taşan sıvının ağırlığına eşit olduğunu doğrular.',
     context: 'Bir cismin sıvıda yüzme, askıda kalma ve batma durumlarını özkütle karşılaştırmasıyla incelemek ve dinamometre gerilmesinin daldırma oranıyla nasıl değiştiğini gözlemlemek.',
@@ -1788,7 +1803,7 @@ export const GRADE9_FLUIDS = [
     controls: [
       { id: 'volL', label: 'Cisim Hacmi', min: 0.5, max: 4.0, step: 0.5, default: 2.0, unit: 'L' },
       { id: 'rhoObj', label: 'Cisim Özkütlesi', min: 300, max: 3200, step: 20, default: 1600, unit: 'kg/m³' },
-      { id: 'rhoFluid', label: 'Sıvı Özkütlesi', min: 600, max: 2000, step: 20, default: 1000, unit: 'kg/m³' },
+      { id: 'rhoFluid', label: 'Sıvı Özkütlesi', min: 600, max: 2000, step: 10, default: 1000, unit: 'kg/m³' },
       { id: 'immersion', label: 'Daldırma Oranı', min: 0, max: 100, step: 5, default: 100, unit: '%', preserveOnFinish: true, visibleWhen: (st) => st.suspendMode === 'dynamo' },
       {
         id: 'suspendMode',
@@ -2035,6 +2050,7 @@ export const GRADE9_FLUIDS = [
     },
     render2D(lab, state) {
       lab.setView(0.75, 0.35, 17.8);
+      lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -2064,6 +2080,46 @@ export const GRADE9_FLUIDS = [
       const tankSh = lab.toScreen(tankCX, groundY);
       const bkSh = lab.toScreen(3.7, groundY);
       ctx.save();
+      // Stainless drip catch tray with raised rim, leveling pads & back-wall hydrometer ruler bar
+      const trayL = lab.toScreen(tankL - 0.55, groundY);
+      const trayR = lab.toScreen(5.25, groundY);
+      const trayW = Math.max(80, trayR.x - trayL.x);
+      const trayG = ctx.createLinearGradient(0, trayL.y - 6, 0, trayL.y + 2);
+      trayG.addColorStop(0, lab.isDark ? '#64748b' : '#cbd5e1');
+      trayG.addColorStop(0.5, lab.isDark ? '#334155' : '#94a3b8');
+      trayG.addColorStop(1, lab.isDark ? '#0f172a' : '#475569');
+      ctx.fillStyle = trayG;
+      ctx.beginPath();
+      ctx.roundRect(trayL.x, trayL.y - 5, trayW, 6, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(203, 213, 225, 0.48)' : 'rgba(30, 41, 59, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      for (let ti = 0; ti < 6; ti++) {
+        const rx = trayL.x + 12 + ((trayW - 24) * ti) / 5;
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(rx, trayL.y - 2, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const mastX = tankL - 0.36;
+      const mBot = lab.toScreen(mastX, groundY);
+      const mTop = lab.toScreen(mastX, tankTop + 0.55);
+      const mG = ctx.createLinearGradient(mBot.x - 4, 0, mBot.x + 4, 0);
+      mG.addColorStop(0, lab.isDark ? '#334155' : '#64748b');
+      mG.addColorStop(0.45, lab.isDark ? '#cbd5e1' : '#f1f5f9');
+      mG.addColorStop(1, lab.isDark ? '#1e293b' : '#475569');
+      ctx.fillStyle = mG;
+      ctx.fillRect(mTop.x - 3.5, mTop.y, 7, mBot.y - mTop.y - 4);
+      ctx.strokeStyle = lab.isDark ? 'rgba(15, 23, 42, 0.6)' : 'rgba(30, 41, 59, 0.45)';
+      ctx.lineWidth = 0.8;
+      for (let ki = 1; ki <= 8; ki++) {
+        const ky = mBot.y - 6 - ((mBot.y - mTop.y - 12) * ki) / 9;
+        ctx.beginPath();
+        ctx.moveTo(mTop.x - 3, ky);
+        ctx.lineTo(mTop.x + (ki % 2 === 0 ? 3 : 0.5), ky);
+        ctx.stroke();
+      }
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
       ctx.beginPath();
       ctx.ellipse(tankSh.x, tankSh.y + 1, (tankW * 0.52) * lab.scale, 6, 0, 0, Math.PI * 2);
@@ -2815,7 +2871,7 @@ export const GRADE9_FLUIDS = [
     theme: 'Akışkanlar',
     mode: '2d',
     supports3D: true,
-    title: 'Bernoulli ve Venturi Borusu',
+    title: 'Akışkanlarda Sürat–Basınç İlişkisi: Bernoulli İlkesi (Venturi Borusu)',
     skill: 'FBAB10 • Tümevarımsal Akıl Yürütme',
     outcome: 'Kesit alanı daralan akışkan borusunda akış hızının arttığını ve buna bağlı olarak statik basıncın düştüğünü analiz eder.',
     context: 'Venturi akış ölçerde boru daraldığında çeper basıncının ve suyun süratinin nasıl değişeceğini tahmin edin, sonra ölçüm göstergelerini okuyun.',
@@ -2871,6 +2927,7 @@ export const GRADE9_FLUIDS = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.5, 18);
+      lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -3301,7 +3358,7 @@ export const GRADE9_FLUIDS = [
       const display = addInstrumentDisplay(vp, root, [0, 3.52, -0.3], 3.29, 0.74);
       const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      scene.add(_simPtLight);
+      vp.simRoot.add(_simPtLight);
       return { pipe, fluid, outlines, tracks, tracers, display, axial, radial, yCenter, halfSpan, lastDiameter: null };
     },
     update3D(_vp, ctx, state) {

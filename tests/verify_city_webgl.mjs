@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 import {
   createCanvasTexturePool,
@@ -65,16 +66,20 @@ function check(name, fn) {
   pendingChecks.push({ name, fn });
 }
 
-check('extracted 49 scientist portraits + Ekin assets + classic wrappers', () => {
+check('extracted 50 scientist portraits + Ekin assets + classic wrappers', () => {
   const dir = resolve(root, 'assets/scientists/portraits');
   assert.ok(existsSync(dir), 'assets/scientists/portraits directory missing');
   const jpgs = readdirSync(dir).filter((f) => f.endsWith('.jpg'));
-  assert.equal(jpgs.length, 49, `Expected 49 portrait jpgs, found ${jpgs.length}`);
+  assert.equal(jpgs.length, 50, `Expected 50 portrait jpgs, found ${jpgs.length}`);
   assert.ok(statSync(resolve(root, 'assets/ekin_cutout.png')).size > 100000);
   assert.ok(statSync(resolve(root, 'assets/ekin_avatar.jpg')).size > 1000);
-  assert.ok(statSync(resolve(root, 'vendor/scientist-portraits.js')).size > 1000000);
+  for (const idx of [1, 2, 3, 4]) {
+    assert.ok(statSync(resolve(root, `vendor/scientist-portraits-${idx}.js`)).size > 200000);
+    assert.ok(statSync(resolve(root, `src/core/city_webgl/portraits/pack_${idx}.js`)).size > 200000);
+  }
   assert.ok(statSync(resolve(root, 'vendor/ekin-portrait.js')).size > 100000);
   assert.ok(existsSync(resolve(root, 'src/core/city_webgl/scientist_portraits_data.js')));
+  assert.ok(statSync(resolve(root, 'src/core/city_webgl/scientist_portraits_data.js')).size < 4096);
   assert.ok(existsSync(resolve(root, 'src/core/ekin_portrait_data.js')));
   assert.equal(getScientistPortraitUrl('ibn-heysem'), 'assets/scientists/portraits/ibn-heysem.jpg');
   assert.equal(getEkinCutoutUrl(), 'assets/ekin_cutout.png');
@@ -657,6 +662,7 @@ function createMinimalInstancingTHREE() {
     clone() {
       const copy = new Object3D();
       copy.name = this.name;
+      copy.userData = structuredClone(this.userData);
       copy.isMesh = this.isMesh;
       copy.geometry = this.geometry;
       copy.material = this.material;
@@ -973,7 +979,9 @@ check('home_city_webgl, sw.js, vercel.json & package.json wire InstancedMesh and
   assert.ok(citySrc.includes('resolveAutoLightingMode'));
   assert.ok(citySrc.includes('btnCityCleanView'));
   assert.ok(citySrc.includes('btnCitySnapshot'));
-  assert.ok(citySrc.includes('btnCityAmbient'));
+  assert.ok(!citySrc.includes('btnCityAmbient'));
+  assert.ok(citySrc.includes('Kısayollar'));
+  assert.ok(citySrc.includes('Kamera Açısı'));
   assert.ok(citySrc.includes('city-pin-bar'));
   assert.ok(!existsSync(resolve(rootDir, 'src/core/city_webgl/shaders_env.js')));
   const tuaPath = resolve(rootDir, 'src/core/city_webgl/tua_mission_center_3d.js');
@@ -982,7 +990,7 @@ check('home_city_webgl, sw.js, vercel.json & package.json wire InstancedMesh and
   assert.ok(!tuaSrc.includes('localStorage'), 'tua_mission_center_3d.js must not call raw localStorage');
   assert.ok(citySrc.includes("./city_webgl/tua_mission_center_3d.js"));
   assert.ok(citySrc.includes('btnCityEnterTua3D'));
-  assert.ok(citySrc.includes('FİZ.12.1.6-kepler'));
+  assert.ok(citySrc.includes('FİZ.11.1.9'));
   assert.ok(swSrc.includes('./src/core/city_webgl/tua_mission_center_3d.js'));
   assert.ok(tuaSrc.includes('TUA_QUESTS'));
   assert.ok(tuaSrc.includes('drawLiveTelemetryScreen'));
@@ -997,6 +1005,184 @@ check('home_city_webgl, sw.js, vercel.json & package.json wire InstancedMesh and
   assert.ok(citySrc.includes('cityShortcutsModal'));
   assert.ok(citySrc.includes('TUA_LINKED_SCIENTISTS'));
   assert.ok(swSrc.includes('./src/core/city_webgl/sandbox_lab_3d.js'));
+  assert.ok(swSrc.includes('./vendor/decoders/meshopt/meshopt_decoder.js'));
+  const tyPath = resolve(rootDir, 'src/core/city_webgl/ty100_pavilion_3d.js');
+  assert.ok(existsSync(tyPath), 'ty100_pavilion_3d.js missing');
+  const tySrc = readFileSync(tyPath, 'utf8');
+  assert.doesNotMatch(tySrc, /\blocalStorage\b/, 'ty100_pavilion_3d.js must not call raw localStorage');
+  assert.doesNotMatch(citySrc, /import\s+[^;]*ty100_pavilion_3d\.js/, 'ty100_pavilion_3d.js must stay lazily split');
+  assert.match(citySrc, /import\(\s*['"]\.\/city_webgl\/ty100_pavilion_3d\.js['"]\s*\)/);
+  assert.ok(citySrc.includes('btnCityEnterTy1003D'));
+  assert.ok(egeSrc.includes('TY100_Pavilion'));
+  assert.ok(swSrc.includes('./src/core/city_webgl/ty100_pavilion_3d.js'));
+});
+
+check('campus IDs survive display name changes and legacy lab exports', async () => {
+  const { resolveCampusLandmark } = await import('../src/core/city_webgl/ege_campus_scene.js');
+  const file = readFileSync(resolve(root, 'assets/models/ege9_lite.glb'));
+  const { nodes } = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)));
+  const ids = new Set();
+  for (const node of nodes) {
+    const id = node.extras?.campusId;
+    const legacy = resolveCampusLandmark(node.name);
+    if (legacy) assert.equal(id, legacy.cityId ?? legacy.preset, node.name);
+    if (!id) continue;
+    const result = resolveCampusLandmark('renamed', id);
+    assert.equal(result?.cityId ?? result?.preset, id);
+    ids.add(id);
+  }
+  assert.deepEqual(ids, new Set(['grade9','grade10','grade11','grade12','ty100','tua','museum','sandbox','meydan']));
+  assert.equal(resolveCampusLandmark('Serbest Lab_sign2').cityId, 'sandbox');
+  assert.equal(resolveCampusLandmark('Deneyap Atölyesi_stone').cityId, 'sandbox');
+  assert.equal(resolveCampusLandmark('Su_sea'), null);
+});
+
+check('pure-JS meshopt decoder is CSP-safe, auto-loads via meshoptPath, and decodes ege9_lite.glb', async () => {
+  const decPath = resolve(root, 'vendor/decoders/meshopt/meshopt_decoder.js');
+  assert.ok(existsSync(decPath), 'vendor/decoders/meshopt/meshopt_decoder.js missing');
+  const decSrc = readFileSync(decPath, 'utf8');
+  assert.ok(Buffer.byteLength(decSrc, 'utf8') < 30 * 1024, 'meshopt_decoder.js unexpectedly large');
+  assert.doesNotMatch(decSrc, /WebAssembly/, 'meshopt_decoder.js must stay pure-JS (no WebAssembly under strict CSP)');
+  assert.doesNotMatch(decSrc, /\beval\s*\(/, 'meshopt_decoder.js must not call eval()');
+  assert.doesNotMatch(decSrc, /\bFunction\s*\(/, 'meshopt_decoder.js must not call Function()');
+
+  const glbRaw = readFileSync(resolve(root, 'assets/models/ege9_lite.glb'));
+  const info = inspectGLBExtensions(glbRaw);
+  assert.equal(info.version, 2);
+  assert.ok(info.extensionsUsed.includes('EXT_meshopt_compression'));
+  assert.ok(info.extensionsRequired.includes('EXT_meshopt_compression'));
+  assert.ok(info.meshCount >= 144);
+  assert.ok(info.materialCount >= 20);
+  assert.equal(info.imageCount, 13);
+
+  // Extract first compressed POSITION accessor & bufferView from ege9_lite.glb for real round-trip via loadCityGLB
+  const jsonLen = glbRaw.readUInt32LE(12);
+  const gltf = JSON.parse(glbRaw.subarray(20, 20 + jsonLen).toString('utf8').replace(/\0+$/, ''));
+  assert.equal(gltf.meshes.filter(m => m.name.startsWith('Kiyi kayalari ')).length, 4);
+  assert.ok(gltf.meshes.some(m => m.name.startsWith('Kiyidaki fistık')));
+  const activeCampusNames = gltf.scenes[gltf.scene].nodes.map(i => gltf.nodes[i].name);
+  assert.ok(activeCampusNames.includes('Meydan Hilal'));
+  assert.ok(activeCampusNames.includes('Meydan Yıldız'));
+  assert.ok(activeCampusNames.includes('Yaya kopruleri_stone'));
+  assert.ok(!activeCampusNames.includes('Meydan_plain'));
+  const binStart = 28 + jsonLen;
+  const posAcc = gltf.accessors[gltf.meshes[0].primitives[0].attributes.POSITION];
+  const posBv = gltf.bufferViews[posAcc.bufferView];
+  const ext = posBv.extensions?.EXT_meshopt_compression;
+  assert.ok(ext, 'Expected EXT_meshopt_compression on ege9_lite.glb POSITION bufferView');
+  const encSlice = new Uint8Array(glbRaw.buffer, glbRaw.byteOffset + binStart + (ext.byteOffset || 0), ext.byteLength);
+  const singleBuf = buildSyntheticGLB(
+    {
+      asset: { version: '2.0' },
+      extensionsUsed: ['EXT_meshopt_compression'],
+      extensionsRequired: ['EXT_meshopt_compression'],
+      buffers: [{ byteLength: encSlice.byteLength }],
+      bufferViews: [{
+        buffer: 0,
+        byteLength: posBv.byteLength,
+        extensions: { EXT_meshopt_compression: { ...ext, buffer: 0, byteOffset: 0 } }
+      }],
+      accessors: [{ bufferView: 0, componentType: posAcc.componentType, count: posAcc.count, type: posAcc.type }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      nodes: [{ mesh: 0, extras: { campusId: 'sandbox' } }],
+      scenes: [{ nodes: [0] }],
+      scene: 0
+    },
+    encSlice
+  );
+
+  const T = createMinimalInstancingTHREE();
+  const prevFetch = globalThis.fetch;
+  const prevDoc = globalThis.document;
+  const prevDecoder = globalThis.MeshoptDecoder;
+  const appended = [];
+  try {
+    delete globalThis.MeshoptDecoder;
+    clearCityGLBCache({ disposeDecoders: true });
+    setGLBDecoderPaths({ meshoptPath: 'vendor/decoders/meshopt/' });
+    globalThis.document = {
+      head: {
+        appendChild(el) {
+          appended.push(el);
+          const sb = { Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array, Float32Array, DataView, ArrayBuffer, Math, Error, Promise };
+          sb.globalThis = sb;
+          vm.runInNewContext(decSrc, sb);
+          globalThis.MeshoptDecoder = sb.MeshoptDecoder;
+          queueMicrotask(() => el.listeners.load?.forEach((fn) => fn()));
+          return el;
+        }
+      },
+      createElement() {
+        return { src: '', async: false, dataset: {}, listeners: {}, addEventListener(t, fn) { (this.listeners[t] ||= []).push(fn); }, remove() {} };
+      }
+    };
+    globalThis.fetch = async () => ({ ok: true, status: 200, arrayBuffer: async () => singleBuf });
+    const model = await loadCityGLB(T, 'assets/models/ege9_lite.glb');
+    assert.equal(model.children[0].userData.campusId, 'sandbox');
+    assert.equal(appended.length, 1);
+    assert.equal(appended[0].src, 'vendor/decoders/meshopt/meshopt_decoder.js');
+    const posAttr = model.children[0].children[0].geometry.attributes.position;
+    assert.equal(posAttr.count, posAcc.count);
+    assert.ok(Number.isFinite(posAttr.array[0]));
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+    if (prevDecoder === undefined) delete globalThis.MeshoptDecoder;
+    else globalThis.MeshoptDecoder = prevDecoder;
+    clearCityGLBCache({ disposeDecoders: true });
+    setGLBDecoderPaths({ dracoPath: '', meshoptPath: '', ktx2Path: '' });
+  }
+});
+
+check('ty100_pavilion_3d physics calculators return finite domain-accurate results', async () => {
+  const mod = await import('../src/core/city_webgl/ty100_pavilion_3d.js');
+  assert.equal(mod.TY100_PROJECTS.length, 17);
+  for (const id of ['imece', 'yenisakarya', 'yusufeli', 'mikromobilite', 'sifiratik', 'surdtarim']) {
+    assert.ok(mod.TY100_PROJECTS.some((project) => project.id === id));
+    const model = readFileSync(resolve(root, `assets/ty100/models/${id}.glb`));
+    assert.equal(model.subarray(0, 4).toString(), 'glTF');
+    for (const voice of ['emel', 'ahmet']) {
+      assert.ok(existsSync(resolve(root, `assets/audio/ty100/${voice}/${id}.mp3`)));
+    }
+  }
+  const toggLow = mod.computeToggMetrics(60, 20, 'std');
+  const toggHigh = mod.computeToggMetrics(120, 30, 'long');
+  assert.ok(toggHigh.ekKJ > toggLow.ekKJ * 3.5 && toggHigh.recoveredKJ > 0 && toggHigh.estRangeKm > 0);
+  const kaanSub = mod.computeKaanMetrics(0.8, 10);
+  const kaanSup = mod.computeKaanMetrics(1.6, 10);
+  assert.equal(kaanSub.machAngleDeg, null);
+  assert.ok(kaanSup.machAngleDeg > 35 && kaanSup.machAngleDeg < 42);
+  assert.ok(kaanSup.speedKmh > kaanSub.speedKmh * 1.9);
+  const kizLow = mod.computeKizilelmaMetrics(4, 150);
+  const kizStall = mod.computeKizilelmaMetrics(17, 150);
+  assert.ok(kizLow.liftKN > 0 && kizLow.stallRisk === false && kizStall.stallRisk === true);
+  const anaFresh = mod.computeAnadoluMetrics(2000, 'fresh');
+  const anaMed = mod.computeAnadoluMetrics(2000, 'med');
+  assert.ok(anaFresh.dispVolM3 > anaMed.dispVolM3 && anaFresh.draftDeltaCm > anaMed.draftDeltaCm);
+  const akk2 = mod.computeAkkuyuMetrics(2, 100);
+  const akk4 = mod.computeAkkuyuMetrics(4, 100);
+  assert.equal(akk4.powerMWe, 4800);
+  assert.ok(akk4.thermalMWt > akk4.powerMWe * 2.5 && Math.abs(akk4.annualTWh - akk2.annualTWh * 2) < 1e-6);
+  const canLow = mod.computeCanakkaleMetrics(200, 10);
+  const canHigh = mod.computeCanakkaleMetrics(400, 40);
+  assert.ok(Math.abs(canHigh.horizMN - canLow.horizMN * 2) < 1e-6 && canHigh.perCableMN * 2 === canHigh.totalTensionMN);
+  assert.ok(canHigh.windFactor > canLow.windFactor);
+  const satLeo = mod.computeTurksatMetrics(680, 0);
+  const satGeo = mod.computeTurksatMetrics(35786, 10);
+  assert.ok(satLeo.velKms > satGeo.velKms && satGeo.isGeo === true && satGeo.periodHours > 23 && satGeo.periodHours < 25);
+  const karDirect = mod.computeKarapinarMetrics(1000, 0, 21);
+  const karAngled = mod.computeKarapinarMetrics(1000, 45, 21);
+  assert.ok(karDirect.powerMW > karAngled.powerMW && karDirect.dailyMWh > 0);
+  const hurSub = mod.computeHurjetMetrics(0.85, 9);
+  const hurSup = mod.computeHurjetMetrics(1.4, 9);
+  assert.ok(hurSub.machAngleDeg === null && hurSup.machAngleDeg > 40 && hurSup.trueSpeedKmh > hurSub.trueSpeedKmh);
+  const gokIdle = mod.computeGokbeyMetrics(80, 6);
+  const gokFull = mod.computeGokbeyMetrics(105, 10);
+  assert.ok(gokFull.liftKn > gokIdle.liftKn && gokFull.tailForceKn > gokIdle.tailForceKn);
+  const tcgSlow = mod.computeTcgIstanbulMetrics(12, 2);
+  const tcgFast = mod.computeTcgIstanbulMetrics(24, 2);
+  assert.ok(Math.abs(tcgFast.powerMw - tcgSlow.powerMw * 8) < 1e-6 && tcgFast.dopplerHz > tcgSlow.dopplerHz);
 });
 
 for (const { name, fn } of pendingChecks) {

@@ -15,6 +15,7 @@ export function createDiscoveryPage({
   getSims,
   getVisitedCodes,
   onSelectSim,
+  onMissingSimCode,
   onClose,
   onToggleTheme,
   onModeChange,
@@ -46,7 +47,7 @@ export function createDiscoveryPage({
   let btnFs = null;
 
   function isNativeFullscreen() {
-    return Boolean(typeof document !== 'undefined' && document.fullscreenElement && rootEl.contains(document.fullscreenElement) || document.fullscreenElement === rootEl);
+    return Boolean(typeof document !== 'undefined' && document.fullscreenElement && (rootEl.contains(document.fullscreenElement) || document.fullscreenElement === rootEl));
   }
 
   function isFullscreenActive() {
@@ -134,7 +135,25 @@ export function createDiscoveryPage({
   }
 
   function onKeyDown(e) {
-    if (!openState || e.key !== 'Escape') return;
+    if (!openState) return;
+    const tag = e.target?.tagName;
+    const isInteractiveFocus = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || e.target?.isContentEditable;
+    if (!isInteractiveFocus && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-7]$/.test(e.key)) {
+      const targetMode = DISCOVERY_MODES[Number(e.key) - 1];
+      if (targetMode) {
+        e.preventDefault();
+        studio?.openMode?.(targetMode.id);
+      }
+      return;
+    }
+    if (e.key === ' ' || e.code === 'Space') {
+      if (!isInteractiveFocus) {
+        e.preventDefault();
+        studio?.toggleActivePause?.();
+      }
+      return;
+    }
+    if (e.key !== 'Escape') return;
     if (isFullscreenActive()) {
       e.preventDefault();
       exitFullscreen();
@@ -163,6 +182,7 @@ export function createDiscoveryPage({
           </div>
         </div>
         <div class="dp-topbar-actions">
+          <button type="button" id="btnDiscoverySnapshot" class="dp-tool-btn" aria-label="Sahneyi PNG olarak indir" title="Sahneyi PNG olarak indir">PNG Al</button>
           <button type="button" id="btnDiscoveryPanel" class="dp-tool-btn" aria-expanded="true"></button>
           <button type="button" id="btnDiscoveryTheme" class="dp-tool-btn" aria-pressed="${isDark}"></button>
           <button type="button" id="btnDiscoveryFullscreen" class="dp-tool-btn" aria-pressed="false"></button>
@@ -183,11 +203,24 @@ export function createDiscoveryPage({
       getSims,
       getVisitedCodes,
       onSelectSim,
+      onMissingSimCode,
       onModeChange: handleModeChanged,
       initialDark: isDark
     });
 
     btnBack?.addEventListener('click', () => onClose?.());
+    rootEl.querySelector('#btnDiscoverySnapshot')?.addEventListener('click', () => {
+      const cvs = studio?.getActiveCanvas?.();
+      if (!cvs || typeof cvs.toDataURL !== 'function') return;
+      try {
+        const a = document.createElement('a');
+        a.href = cvs.toDataURL('image/png');
+        a.download = `kesif-${currentModeId || 'sahne'}.png`;
+        a.click();
+      } catch {
+        // Tainted canvas guard
+      }
+    });
     btnPanel?.addEventListener('click', () => {
       studio?.setInspectorOpen(!studio.isInspectorOpen());
       syncPanelButton();

@@ -246,18 +246,29 @@ export class PhotogateSystem {
     this.prevT = null;
   }
 
+  moveGate(id, x) {
+    const key = id === 'photogate_A' ? 'gateAx' : 'gateBx';
+    if (!Number.isFinite(x) || this[key] === x) return;
+    this[key] = x;
+    this.resetMeasurements();
+  }
+
   step(sim, state, dt = 0) {
     if (!this.active || !sim || !state) return;
     if (this.flashA > 0) this.flashA = Math.max(0, this.flashA - dt * 2.2);
     if (this.flashB > 0) this.flashB = Math.max(0, this.flashB - dt * 2.2);
-    const body = extractPrimaryBody(sim, state);
-    const xNow = body.x;
-    const tNow = num(state.t, 0);
+    const xNow = sim.photogateX?.(state);
+    const tNow = state.simT ?? state.tLocal ?? state.t;
+    if (!Number.isFinite(xNow) || !Number.isFinite(tNow)) {
+      this.resetMeasurements();
+      return;
+    }
+    if (this.prevT !== null && tNow < this.prevT) this.resetMeasurements();
     if (this.prevBodyX !== null && this.prevT !== null && tNow > this.prevT && xNow !== this.prevBodyX) {
       const checkGate = (gx) => {
         const dPrev = this.prevBodyX - gx;
         const dCurr = xNow - gx;
-        if ((dPrev <= 0 && dCurr > 0) || (dPrev >= 0 && dCurr < 0) || (Math.abs(dCurr) < 0.02 && Math.abs(dPrev) >= 0.02)) {
+        if ((dPrev < 0 && dCurr >= 0) || (dPrev > 0 && dCurr <= 0) || dPrev === 0) {
           const frac = clamp((gx - this.prevBodyX) / (xNow - this.prevBodyX), 0, 1);
           return this.prevT + frac * (tNow - this.prevT);
         }
@@ -324,14 +335,19 @@ export function drawPhotogates2D(lab, pg) {
       ctx.fill();
     }
 
-    // Label pill above bottom post
+    // Label pill above bottom post (clamped inside playable insets)
+    const ins = lab.insets || { top: 8, right: 8, bottom: 8, left: 8 };
+    const minStageX = ins.left + 6;
+    const maxStageX = Math.max(minStageX + 80, lab.width - ins.right - 6);
+    const minStageY = ins.top + 6;
+    const maxStageY = Math.max(minStageY + 40, lab.height - ins.bottom - 6);
     const tag = crossT !== null ? `${label} · ${fmt(crossT, 2)}s` : `${label} (x=${fmt(gx, 1)})`;
     ctx.fillStyle = lab.isDark ? 'rgba(9,13,22,0.92)' : 'rgba(255,255,255,0.95)';
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.3;
-    const tw = Math.max(78, tag.length * 6.8 + 14);
-    const bx = clamp(pBot.x - tw / 2, 6, Math.max(6, lab.width - tw - 6));
-    const by = pBot.y + 11;
+    const tw = Math.min(maxStageX - minStageX, Math.max(78, tag.length * 6.8 + 14));
+    const bx = clamp(pBot.x - tw / 2, minStageX, Math.max(minStageX, maxStageX - tw));
+    const by = clamp(pBot.y + 11, minStageY, Math.max(minStageY, maxStageY - 21));
     ctx.beginPath();
     ctx.roundRect(bx, by, tw, 21, 6);
     ctx.fill();
@@ -339,10 +355,10 @@ export function drawPhotogates2D(lab, pg) {
     ctx.fillStyle = color;
     drawRichText(ctx, tag, bx + tw / 2, by + 11, 10, '700', 'center');
     ctx.restore();
+    lab.addObstacle?.(bx, by, tw, 21);
 
     lab.registerHandle(id, gx, (topW + botW) * 0.5, (nwx) => {
-      if (id === 'photogate_A') pg.gateAx = clamp(nwx, -18, 18);
-      else pg.gateBx = clamp(nwx, -18, 18);
+      pg.moveGate(id, nwx);
     }, { color, radius: 15, hint: `${label} ⇄` });
   };
 
@@ -350,9 +366,14 @@ export function drawPhotogates2D(lab, pg) {
   drawGate('photogate_B', pg.gateBx, 'Kapı B', '#8b5cf6', pg.flashB, pg.crossB);
 
   // Connecting bridge card between Gate A and Gate B
+  const insB = lab.insets || { top: 8, right: 8, bottom: 8, left: 8 };
+  const bMinX = insB.left + 8;
+  const bMaxX = Math.max(bMinX + 120, lab.width - insB.right - 8);
+  const bMinY = insB.top + 8;
+  const bMaxY = Math.max(bMinY + 32, lab.height - insB.bottom - 8);
   const pA = lab.toScreen(pg.gateAx, topW);
   const pB = lab.toScreen(pg.gateBx, topW);
-  const midX = clamp((pA.x + pB.x) * 0.5, 115, Math.max(115, lab.width - 115));
+  const midX = (pA.x + pB.x) * 0.5;
   const dx = Math.abs(pg.gateBx - pg.gateAx);
   const txt = pg.lastDeltaT !== null
     ? `Δx = ${fmt(dx, 2)} m · Δt = ${fmt(pg.lastDeltaT, 2)} s · v_ort = ${fmt(pg.lastSpeed, 2)} m/s`
@@ -366,9 +387,9 @@ export function drawPhotogates2D(lab, pg) {
   ctx.lineTo(pB.x, pB.y);
   ctx.stroke();
 
-  const cw = Math.min(lab.width - 24, Math.max(210, txt.length * 6.3 + 18));
-  const rx = clamp(midX - cw / 2, 8, Math.max(8, lab.width - cw - 8));
-  const ry = Math.max(8, pA.y - 30);
+  const cw = Math.min(bMaxX - bMinX, Math.max(210, txt.length * 6.3 + 18));
+  const rx = clamp(midX - cw / 2, bMinX, Math.max(bMinX, bMaxX - cw));
+  const ry = clamp(pA.y - 30, bMinY, Math.max(bMinY, bMaxY - 22));
   ctx.fillStyle = lab.isDark ? 'rgba(9,13,22,0.92)' : 'rgba(255,255,255,0.95)';
   ctx.strokeStyle = '#8b5cf6';
   ctx.lineWidth = 1.4;
@@ -376,6 +397,7 @@ export function drawPhotogates2D(lab, pg) {
   ctx.roundRect(rx, ry, cw, 22, 6);
   ctx.fill();
   ctx.stroke();
+  lab.addObstacle?.(rx, ry, cw, 22);
   ctx.fillStyle = lab.isDark ? '#f8fafc' : '#0f172a';
   drawRichText(ctx, txt, rx + cw / 2, ry + 11, 10, '700', 'center');
   ctx.restore();
@@ -392,6 +414,7 @@ function clonePlainValue(val, depth = 0, seen = null) {
   if (s.has(val)) return undefined;
   if (val.isObject3D || val.nodeType) return undefined;
   s.add(val);
+  if (val instanceof Set) return new Set(Array.from(val, item => clonePlainValue(item, depth + 1, s)));
   if (Array.isArray(val)) {
     const len = Math.min(val.length, 512);
     const out = new Array(len);
@@ -529,91 +552,18 @@ export class TimelineRecorder {
  * FEATURE 8: Live Energy Conversion Breakdown (Ek, Ep, Eyay, Eısı, Etop)
  * ============================================================================ */
 
-export function computeEnergyBreakdown(sim, state, metrics = [], tracker = null) {
-  if (!sim || !state) return { available: false };
-
-  let ek = 0;
-  let ep = 0;
-  let eSpring = 0;
-  let eHeat = 0;
-  let eElec = 0;
-  let explicitAny = false;
-
-  for (const it of (metrics || [])) {
-    const lbl = String(it.label || '').toLocaleLowerCase('tr-TR');
-    const unit = String(it.unit || '');
-    const v = parseMetricNum(it.value);
-    if (v === null || v < 0) continue;
-    const scale = unit.includes('kJ') ? 1000 : 1;
-    if (lbl.includes('kinetik')) { ek = v * scale; explicitAny = true; }
-    else if (lbl.includes('yay') && lbl.includes('pot')) { eSpring = v * scale; explicitAny = true; }
-    else if (lbl.includes('potansiyel')) { ep = v * scale; explicitAny = true; }
-    else if (lbl.includes('ısı') || lbl.includes('kayıp')) { eHeat = v * scale; explicitAny = true; }
-    else if (lbl.includes('elektrik') && unit.includes('J')) { eElec = v * scale; explicitAny = true; }
+// Only model-declared energy components contribute. Labels, reference
+// constants and historical peaks are not measurements of dissipated heat.
+export function computeEnergyBreakdown(sim, state, metrics = []) {
+  const parts = { ek: 0, ep: 0, eSpring: 0, eHeat: 0, eElec: 0 };
+  let available = false;
+  for (const { energyKind, joules } of metrics) {
+    if (!Object.hasOwn(parts, energyKind) || !Number.isFinite(joules) || joules < 0) continue;
+    parts[energyKind] += joules;
+    available = true;
   }
-
-  // Analytical fallback from simState when explicit energy metrics aren't emitted
-  if (!explicitAny) {
-    const g = num(state.g, CONST.g);
-    const m = Math.max(0, num(state.m1 ?? state.m ?? state.mass, NaN));
-    const speed1 = Number.isFinite(num(state.vx, NaN)) || Number.isFinite(num(state.vy, NaN))
-      ? Math.hypot(num(state.vx, 0), num(state.vy, 0))
-      : Math.abs(num(state.v ?? state.v1, 0));
-    if (Number.isFinite(m) && m > 0) {
-      ek = 0.5 * m * speed1 * speed1;
-      const m2 = num(state.m2, 0);
-      const v2 = Math.abs(num(state.v2 ?? state.vx2, 0));
-      if (m2 > 0) ek += 0.5 * m2 * v2 * v2;
-
-      const h = num(state.y ?? state.h ?? state.hNow ?? state.h0, NaN);
-      if (Number.isFinite(h) && h > 0) ep = m * g * h;
-    }
-
-    const kSp = num(state.k, NaN);
-    const dx = num(state.x ?? state.dx ?? state.stretch ?? state.extension, NaN);
-    if (Number.isFinite(kSp) && kSp > 0 && Number.isFinite(dx)) {
-      eSpring = 0.5 * kSp * dx * dx;
-      if (Number.isFinite(m) && Number.isFinite(num(state.v, NaN))) {
-        ek = 0.5 * m * Math.pow(num(state.v, 0), 2);
-      }
-    }
-
-    // Electrical Joule energy P * t
-    if (sim.theme === 'Elektrik' || sim.theme === 'Elektrik ve Manyetizma') {
-      const V = num(state.V ?? state.eps, NaN);
-      const R = num(state.R, NaN);
-      const t = Math.max(0, num(state.simT ?? state.tLocal ?? state.t, 0));
-      if (Number.isFinite(V) && Number.isFinite(R) && R > 0 && t > 0) {
-        eElec = ((V * V) / R) * t;
-      }
-    }
-  }
-
-  const mechNow = ek + ep + eSpring;
-  if (tracker) {
-    if (tracker.simCode !== sim.code || num(state.simT ?? state.tLocal ?? state.t, 0) <= 0.001) {
-      tracker.simCode = sim.code;
-      tracker.peakTotal = Math.max(mechNow + eHeat + eElec, 0);
-    } else if (eHeat === 0 && mechNow < tracker.peakTotal && tracker.peakTotal > 1e-4) {
-      eHeat = Math.max(0, tracker.peakTotal - mechNow);
-    } else {
-      tracker.peakTotal = Math.max(tracker.peakTotal || 0, mechNow + eHeat + eElec);
-    }
-  }
-
-  const total = Math.max(mechNow + eHeat + eElec, tracker?.peakTotal || 0);
-  const relevantTheme = ['Enerji', 'Kuvvet ve Hareket', 'Elektrik', 'Elektrik ve Manyetizma', 'Madde ve Doğası'].includes(sim.theme);
-  const available = explicitAny || (relevantTheme && total > 1e-4);
-
-  return {
-    available,
-    ek,
-    ep,
-    eSpring,
-    eHeat,
-    eElec,
-    total: Math.max(total, 1e-6)
-  };
+  const total = Object.values(parts).reduce((sum, value) => sum + value, 0);
+  return { available, ...parts, total };
 }
 
 /* ============================================================================

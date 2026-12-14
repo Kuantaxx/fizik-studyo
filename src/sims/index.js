@@ -24,7 +24,11 @@ export const REVISED_SIM_CODES = new Map([
   ['FİZ.11.1.3-eğik', 'FİZ.11.1.3-egik'],
   ['FİZ.10.1.7', 'FİZ.11.1.8'],
   ['FİZ.11.3.8-dispersiyon', 'FİZ.11.3.8'],
-  ['FİZ.9.2.6-parkur', 'FİZ.9.2.6']
+  ['FİZ.9.2.6-parkur', 'FİZ.9.2.6'],
+  ['FİZ.10.1.2-zengin', 'FİZ.11.1.2-zengin'],
+  ['FİZ.11.1.11-yatay', 'FİZ.11.1.10-yatay'],
+  ['FİZ.11.1.11-konik', 'FİZ.11.1.9-konik'],
+  ['FİZ.11.1.11-silindir', 'FİZ.11.1.9-silindir']
 ]);
 
 const MERGED_DUPLICATE_CODES = new Set([
@@ -148,34 +152,34 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.9.3.5-tasirma': 'Taşırma Kabı ve Kaldırma Kuvveti',
   'FİZ.9.3.7-kanat': 'Bernoulli İlkesi: Kanat ve Çatı',
   'FİZ.9.4.4-buzsu': 'Buz–Su Karışımında Isıl Denge',
-  'FİZ.10.1.2': 'Sabit İvmeli Doğrusal Hareket',
-  'FİZ.10.1.3': 'Sabit İvmeli Hareket Grafikleri',
+  'FİZ.10.1.2': 'İvme ve Hız Değişimi (Bir Boyutta Sabit İvmeli Hareket)',
+  'FİZ.10.1.3': 'Yatay Doğrultuda Sabit İvmeli Hareket Grafikleri',
   'FİZ.10.3.4-lamba': 'Lamba Parlaklığı ve Elektriksel Güç',
   'FİZ.10.3.4-olcum': 'Ampermetre ve Voltmetre Bağlantısı',
   'FİZ.10.4.6-ses': 'Ses Dalgaları ve Rezonans',
   'FİZ.11.1.1': 'Serbest Düşme',
   'FİZ.11.1.1-vakum': 'Vakumda Serbest Düşme',
   'FİZ.11.1.2': 'Yer Çekimi İvmesi Ölçümü',
-  'FİZ.11.1.2-dusey': 'Düşey Atış',
-  'FİZ.11.1.3': 'Yatay Atış (İki Boyutta Sabit İvmeli Hareket)',
-  'FİZ.11.1.3-egik': 'Eğik Atış',
+  'FİZ.11.1.2-dusey': 'İlk Hızlı Serbest Düşme (Düşey Atış)',
+  'FİZ.11.1.3': 'İki Boyutta Sabit İvmeli Hareket (Yatay Atış)',
+  'FİZ.11.1.3-egik': 'İki Boyutta Sabit İvmeli Hareket (Eğik Atış)',
   'FİZ.11.1.5-asansor': 'Asansörde Dinamometre',
   'FİZ.11.1.6': 'Statik ve Kinetik Sürtünme',
-  'FİZ.11.1.7': 'Sürtünme ve Temas Alanı',
-  'FİZ.11.1.11-yatay': 'Yatay Viraj',
-  'FİZ.11.1.11-konik': 'Konik Sarkaç',
-  'FİZ.11.1.11-silindir': 'Döner Silindir',
+  'FİZ.11.1.7': 'Sürtünme Kuvvetinin Matematiksel Modeli (Temas Alanı)',
+  'FİZ.11.1.10-yatay': 'Düzgün Çembersel Hareket: Yatay Viraj',
+  'FİZ.11.1.9-konik': 'Düzgün Çembersel Hareket: Konik Sarkaç',
+  'FİZ.11.1.9-silindir': 'Düzgün Çembersel Hareket: Döner Silindir',
   'FİZ.11.2.8-paralel': 'Paralel Teller Arası Manyetik Kuvvet',
   'FİZ.11.2.11-ray': 'Manyetik Alanda Kayan Çubuk',
   'FİZ.11.2.13-iletim': 'Elektrik İletim Hattı ve Transformatör',
   'FİZ.11.3.3': 'Küresel Aynalar: 4 Temel Özel Işın',
   'FİZ.11.3.4': 'Küresel Aynalar: Odak Keşfi ve Görüntü',
-  'FİZ.11.3.8': 'Prizmalarda Işın Yolu ve Renkler',
+  'FİZ.11.3.8': 'Prizmalar ve Birleşik Sistemlerde Işın Yolu',
   'FİZ.11.3.9': 'Mercekler: Odak Keşfi ve Görüntü',
   'FİZ.11.3.10': 'Mercekler: Görüntü Hesabı ve Büyüteç',
   'FİZ.11.3.10-goz': 'Göz Kusurları ve Mercekler',
-  'FİZ.12.2.1': 'Hooke Yasası: Yay Sabiti Keşfi',
-  'FİZ.12.2.2': 'Hooke Yasası: Germe–Sıkıştırma ve Enerji'
+  'FİZ.12.2.1': 'Yay Sabiti Deneyi (Hooke Yasası)',
+  'FİZ.12.2.2': 'Yay Sabitinin Matematiksel Modeli (Hooke Yasası)'
 };
 
 function normalizeTymmMeta(sim) {
@@ -204,3 +208,85 @@ export const ALL_SIMS = [
     const [gb, tb, ob] = parseTymmCode(curriculumCode(b));
     return (ga - gb) || (ta - tb) || (oa - ob) || (Number(Boolean(a.outcomeCode)) - Number(Boolean(b.outcomeCode)));
   });
+
+const ENV_PRESET_GROUPS = [
+  {
+    key: 'gravity',
+    label: 'Ortam (g)',
+    matchIds: ['g', 'gravity'],
+    presets: [
+      { label: 'Dünya (9,81)', value: 9.81 },
+      { label: 'Sınav (10)', value: 10 },
+      { label: 'Ay (1,62)', value: 1.62 },
+      { label: 'Mars (3,72)', value: 3.72 },
+      { label: 'Jüpiter (24,79)', value: 24.79 }
+    ]
+  },
+  {
+    key: 'fluid',
+    label: 'Sıvı Ortamı',
+    matchIds: ['rhoFluid', 'fluidDensity', 'liquidDensity'],
+    presets: [
+      { label: 'Su', valueKgM3: 1000 },
+      { label: 'Yağ', valueKgM3: 800 },
+      { label: 'Cıva', valueKgM3: 13600 },
+      { label: 'Alkol', valueKgM3: 790 }
+    ]
+  },
+  {
+    key: 'medium',
+    label: 'Kırıcı Ortam',
+    matchIds: ['n2', 'n'],
+    presets: [
+      { label: 'Hava (1,00)', value: 1.0 },
+      { label: 'Su (1,33)', value: 1.33 },
+      { label: 'Cam (1,52)', value: 1.52 },
+      { label: 'Elmas (2,42)', value: 2.42 }
+    ]
+  }
+];
+
+export function isControlVisible(ctrl, state) {
+  if (!ctrl) return false;
+  const activeScr = state?.activeScreen;
+  if (ctrl.screen && activeScr && activeScr !== 'combined' && ctrl.screen !== activeScr) {
+    return false;
+  }
+  if (typeof ctrl.visibleWhen === 'function') {
+    try {
+      return Boolean(ctrl.visibleWhen(state));
+    } catch {
+      return true;
+    }
+  }
+  return true;
+}
+
+export function resolveEnvPresetMatches(sim, state = {}) {
+  if (!sim || !Array.isArray(sim.controls)) return [];
+  const visibleControls = sim.controls.filter(c => isControlVisible(c, state));
+  const matches = [];
+  for (const grp of ENV_PRESET_GROUPS) {
+    const ctrl = visibleControls.find((c) => grp.matchIds.includes(c.id));
+    if (!ctrl) continue;
+    if (ctrl.type === 'select') {
+      const opts = (ctrl.options || []).map((o) => ({ label: o.label, value: o.value }));
+      if (opts.length >= 2) matches.push({ grp, ctrl, options: opts });
+      continue;
+    }
+    const min = Number(ctrl.min);
+    const max = Number(ctrl.max);
+    const step = Number(ctrl.step) || 0.01;
+    const isGCm3 = grp.key === 'fluid' && ((ctrl.unit && ctrl.unit.includes('g/cm')) || max <= 30);
+    const options = [];
+    for (const p of grp.presets) {
+      const raw = grp.key === 'fluid' ? (isGCm3 ? p.valueKgM3 / 1000 : p.valueKgM3) : p.value;
+      // A named material or planet must match its value exactly on the control grid.
+      if (!Number.isFinite(raw) || raw < min || raw > max) continue;
+      const ticks = (raw - min) / step;
+      if (Math.abs(ticks - Math.round(ticks)) < 1e-8) options.push({ label: p.label, value: raw });
+    }
+    if (options.length >= 2) matches.push({ grp, ctrl, options });
+  }
+  return matches;
+}

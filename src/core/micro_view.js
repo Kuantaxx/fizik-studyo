@@ -97,6 +97,7 @@ export function drawMicroscopicOverlay2D(lab, sim, state, topic) {
   const x0 = Math.max(14 + insetL, width - insetR - boxW - 16);
   const y0 = Math.max(16, insetT + 14);
   const r = 12;
+  lab.addObstacle?.(x0, y0, boxW, boxH);
 
   const t = resolveNumber(state, ['t', 'time'], performance.now() * 0.001);
 

@@ -1,8 +1,9 @@
 TYMM Fizik Laboratuvarı — Pardus ve ETAP Çevrimdışı Kurulum Kılavuzu
 ====================================================================
 
-Uygulama tüm simülasyonları (148 deney), yazı tiplerini, 3B modelleri ve
-Türkçe seslendirmeleri yerel olarak içerir; internet bağlantısı gerektirmez.
+Uygulama tüm simülasyonları, yazı tiplerini, 3B modelleri ve
+mevcut Türkçe ses kayıtlarını yerel olarak içerir. Hazır kaydı bulunmayan
+deneylerde çevrimdışı anlatım için cihazda Türkçe sistem sesi gerekir.
 
 Uyumlu Sistemler
 ----------------

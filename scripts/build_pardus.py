@@ -68,7 +68,7 @@ Version=1.0
 Type=Application
 Name=TYMM Fizik Laboratuvarı
 GenericName=Etkileşimli Fizik Simülasyonları
-Comment=9-12. sınıf 148 etkileşimli fizik deneyi (çevrimdışı)
+Comment=9-12. sınıflar için etkileşimli fizik deneyleri (çevrimdışı)
 Exec="$DIR/Fizik-Studyo-Pardus.sh"
 Icon=$APP_ID
 Terminal=false
@@ -346,8 +346,8 @@ def build_deb(version: str, app_files: list[tuple[str, Path]], mtime: int) -> Pa
         'Depends: python3 (>= 3.8)\n'
         'Recommends: chromium | chromium-browser | firefox-esr | firefox | xdg-utils\n'
         'Description: TYMM Fizik Laboratuvari cevrimdisi simulasyon uygulamasi\n'
-        ' 9-12. sinif fizik ogretim programiyla uyumlu 148 etkilesimli 2B/3B\n'
-        ' fizik deneyi, canli grafikler, Sokratik gorevler ve yerel Turkce\n'
+        ' 9-12. sinif fizik ogretim programiyla uyumlu etkilesimli 2B/3B\n'
+        ' fizik deneyleri, canli grafikler, Sokratik gorevler ve yerel Turkce\n'
         ' seslendirmeler iceren Pardus / ETAP akilli tahta uygulamasi.\n'
     ).encode('utf-8')
     md5sums_bytes = ''.join(sorted(md5_lines)).encode('utf-8')

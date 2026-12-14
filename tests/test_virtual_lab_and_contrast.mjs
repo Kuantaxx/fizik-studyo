@@ -17,6 +17,10 @@ const chrome = spawn(chromeBin, [
   '--enable-unsafe-swiftshader',
   '--use-angle=swiftshader',
   '--no-first-run',
+  '--disable-extensions',
+  '--disable-background-networking',
+  '--disable-gpu-compositing',
+  '--disable-popup-blocking',
   `--user-data-dir=${chromeProfile}`,
   'about:blank'
 ], { stdio: 'ignore' });
@@ -48,6 +52,10 @@ async function waitForTab() {
       ws.send(JSON.stringify({ id: mid, method, params }));
     });
 
+    ws.addEventListener('close', () => {
+      for (const { reject } of pending.values()) reject(new Error('Chrome connection closed during test'));
+      pending.clear();
+    });
     ws.addEventListener('message', (ev) => {
       const m = JSON.parse(ev.data.toString());
       if (m.id && pending.has(m.id)) {
@@ -213,7 +221,10 @@ async function waitForTab() {
     }
 
     await evaluate(`document.querySelector('.view-mode-btn[data-view="3d"]')?.click()`);
-    await new Promise(r => setTimeout(r, 400));
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline && await evaluate(`document.getElementById('viewport3D')?.getAttribute('aria-busy') === 'true'`)) {
+      await new Promise(r => setTimeout(r, 100));
+    }
     const toggleCheckAfter = await evaluate(`({
       viewMode: window.__appState__.viewMode,
       vp3dActive: document.getElementById('viewport3D')?.classList.contains('active')
@@ -227,6 +238,7 @@ async function waitForTab() {
     const regressions = await evaluate(`(async () => {
       const { LabViewport3D } = await import('./src/core/engine3d.js');
       const vp = new LabViewport3D(document.createElement('div'));
+      if (!(await vp.ensureReady())) throw new Error('The 3D regression viewport failed to initialize');
       const init = (code, overrides = {}) => {
         vp.clear();
         const sim = __ALL_SIMS__.find(s => s.code === code);
@@ -258,6 +270,16 @@ async function waitForTab() {
         const hud = atwood.context.hud.sprite;
         const atwoodReadoutUpdated = hud.position.toArray().every(Number.isFinite)
           && hud.material.map.version > 1;
+        const inertia = init('FİZ.11.1.4', { lawMode: 'first', v0: 4.5, muK: 0 });
+        inertia.sim.update(inertia.state, 1);
+        inertia.sim.update3D(vp, inertia.context, inertia.state, 1);
+        const inertiaStationMatches = inertia.state.v === 4.5 && !inertia.context.pulleyStation.visible
+          && inertia.context.straightStation.visible && !inertia.context.sledB.visible;
+        const reaction = init('FİZ.11.1.4', { lawMode: 'third', m1: 6, m2: 2, fPush: 24 });
+        reaction.sim.update(reaction.state, 1);
+        reaction.sim.update3D(vp, reaction.context, reaction.state, 1);
+        const reactionStationMatches = reaction.context.sledA.position.x === reaction.state.x1 * 0.52
+          && reaction.context.sledB.position.x === reaction.state.x2 * 0.52 && reaction.context.sledB.visible;
         const atom = init('FİZ.12.4.7', { atom: 'li', charge: 'positive' });
         const atomShowsNucleons = atom.context.nucleons.filter(mesh => mesh.visible).length === 7
           && atom.context.nucleons.filter(mesh => mesh.visible && mesh.material === atom.context.proton).length === 3
@@ -272,13 +294,472 @@ async function waitForTab() {
         motion.state.simT = 3;
         motion.sim.update3D(vp, motion.context, motion.state, 0);
         const zeroAcceleration = motion.context.carA.position.x === x && !motion.context.arrV.group.visible;
+        const race = init('FİZ.10.1.1', { vA: 12, vB: 6, xB0: 36 });
+        race.sim.update(race.state, 1);
+        race.sim.update3D(vp, race.context, race.state, 1);
+        const raceRow = race.sim.measure(race.state).row;
+        const timedLanes = raceRow[3] === '12.0' && raceRow[4] === '42.0'
+          && Math.abs(race.context.carA.position.x - (-3.2 + 6.4 * 12 / 120)) < 1e-8
+          && Math.abs(race.context.carB.position.x - (-3.2 + 6.4 * 42 / 120)) < 1e-8
+          && race.context.carA.position.z !== race.context.carB.position.z;
+        const analyzer = init('FİZ.10.1.3', { v0: 4, a: 2, tMax: 6 });
+        const initialDisplays = analyzer.context.displays.map(display => display.sprite.material.map.version);
+        analyzer.sim.update(analyzer.state, 1);
+        analyzer.sim.update3D(vp, analyzer.context, analyzer.state, 1);
+        const threeKinematicsTraces = analyzer.context.displays.length === 3
+          && analyzer.context.displays.every((display, index) => display.sprite.material.map.version > initialDisplays[index]);
+        const drop = init('FİZ.11.1.1');
+        const gravity = init('FİZ.11.1.2');
+        const distinctDropTowers = drop.context.gates.length === 2 && gravity.context.gates.length === 4;
+        const vacuum = init('FİZ.11.1.1-vakum', { vacuum: 1 });
+        vacuum.state.tLocal = 0.5;
+        vacuum.sim.update3D(vp, vacuum.context, vacuum.state, 0);
+        const equalVacuumHeight = Math.abs(vacuum.context.ball.position.y - vacuum.context.feather.position.y) < 1e-8;
+        vacuum.state.vacuum = 0;
+        vacuum.sim.update3D(vp, vacuum.context, vacuum.state, 0);
+        const pumpComparison = equalVacuumHeight && vacuum.context.pump.children.length > 8
+          && vacuum.context.ball.position.y < vacuum.context.feather.position.y;
+        const lowGravity = init('FİZ.11.1.3-egik', { v0: 18, theta: 45, h0: 0, g: 3.72 });
+        lowGravity.state.tLocal = 1;
+        lowGravity.sim.update3D(vp, lowGravity.context, lowGravity.state, 0);
+        const horizontalSpeed = 18 * Math.cos(Math.PI / 4);
+        const range = horizontalSpeed * 2 * horizontalSpeed / 3.72;
+        const apexY = horizontalSpeed ** 2 / (2 * 3.72);
+        const projection = Math.min(8 / Math.max(range, 12), 3.94 / apexY);
+        const angleUsesSelectedGravity = Math.abs(lowGravity.context.ball.position.y
+          - (0.24 + (horizontalSpeed - 0.5 * 3.72) * projection)) < 1e-8;
+        const friction = init('FİZ.11.1.6', { fApp: 20 });
+        const readout = friction.context.thresholdReadout.sprite.material.map.version;
+        friction.state.fApp = 70;
+        friction.sim.update3D(vp, friction.context, friction.state, 0);
+        const thresholdResponds = friction.context.thresholdReadout.sprite.material.map.version > readout;
+        const contact = init('FİZ.11.1.7', { orient: 'narrow' });
+        const contactScale = contact.context.block.scale;
+        const contactAreaMatches = Math.abs(contactScale.x * 1.15 * contactScale.z * 0.48 / 4 - 0.06) < 1e-8;
+        const ramp = init('FİZ.11.1.5', { alpha: 20, muS: 0.55, muK: 0.4 });
+        ramp.sim.update(ramp.state, 0.25);
+        const fixedBlock = ramp.state.s === 0 && ramp.state.a === 0;
+        ramp.state.alpha = 45;
+        ramp.sim.onControlChange(ramp.state);
+        ramp.sim.update(ramp.state, 0.25);
+        ramp.sim.update3D(vp, ramp.context, ramp.state, 0.25);
+        const rampTracksLoad = fixedBlock && ramp.state.s > 0
+          && Math.abs(ramp.context.rampGroup.rotation.z - Math.PI / 4) < 1e-8
+          && Math.abs(ramp.context.jackSaddle.position.x - ramp.context.jackPillar.position.x) < 1e-8
+          && Math.abs(ramp.context.box.position.x - (5.2 - 0.6 * ramp.state.s)) < 1e-8;
+        const elevator = init('FİZ.11.1.5-asansor', { m: 60, a: 2.6 });
+        const stretchedSpring = elevator.context.spring.scale.y;
+        elevator.state.a = -9.81;
+        elevator.sim.update3D(vp, elevator.context, elevator.state, 0);
+        const elevatorShowsFreeFall = elevator.sim.measure(elevator.state).row.slice(-2).every(value => Number(value) === 0)
+          && elevator.context.spring.scale.y < stretchedSpring && !elevator.context.cable.visible
+          && elevator.context.platformLoad.group.position.y > 0.19;
+        const conical = init('FİZ.11.1.9-konik', { L: 2.2, omega: 1.8 });
+        const suspended = !conical.context.orbitRing.visible && conical.context.bob.position.x === 0;
+        conical.state.omega = 3;
+        conical.sim.update3D(vp, conical.context, conical.state, 0);
+        const conicalProjectionMatches = suspended && conical.context.orbitRing.visible
+          && conical.context.marker.position.x === conical.context.bob.position.x
+          && conical.context.marker.position.z === conical.context.bob.position.z;
+        const rotor = init('FİZ.11.1.9-silindir', { r: 3.5, omega: 1.6, mu: 0.45 });
+        rotor.sim.update(rotor.state, 0.25);
+        rotor.sim.update3D(vp, rotor.context, rotor.state, 0.25);
+        const slidesWithModel = rotor.state.yOffset < 0 && rotor.context.block.position.y < 1.35;
+        rotor.state.omega = 2.8;
+        rotor.sim.onControlChange(rotor.state);
+        rotor.sim.update3D(vp, rotor.context, rotor.state, 0);
+        const rotorFollowsModel = slidesWithModel && rotor.context.block.position.y === 1.35
+          && rotor.context.rotorGrp.rotation.y === -rotor.state.spin;
+        const turn = init('FİZ.11.1.10-yatay', { r: 50, v: 15, mu: 0.20 });
+        turn.sim.update(turn.state, 0.25);
+        turn.sim.update3D(vp, turn.context, turn.state, 0.25);
+        const carTracksSkid = turn.state.skidding && turn.context.trailGeo.drawRange.count === 2
+          && !vp.simRoot.getObjectByName('studioHardwarePerimeter')
+          && Math.abs(turn.context.car.group.position.x - turn.state.carX * turn.context.track.scale.x / 50) < 1e-8
+          && Math.abs(turn.context.car.group.position.z + turn.state.carY * turn.context.track.scale.x / 50) < 1e-8;
+        const bank = init('FİZ.11.1.10', { theta: 38, r: 40, v: 6, muS: 0.20 });
+        const uphillSupportFollows = bank.context.jacks[2].ram.scale.y > bank.context.jacks[0].ram.scale.y
+          && Math.abs(bank.context.bankGroup.rotation.z - 38 * Math.PI / 180) < 1e-8
+          && bank.context.arrFriction.group.visible;
+        const abs = init('FİZ.11.1.10-zengin', { speedKmh: 100, muS: 0.5 });
+        const [absStop, lockedStop] = abs.context.brakingLanes.map(lane => lane.stop.position.x + 2.28);
+        const absLanesShareScale = lockedStop > absStop && Math.abs(absStop / lockedStop - 0.72) < 1e-8;
+        const terminal = init('FİZ.11.1.8', { A: 3.6, Cd: 1.35 });
+        const quietTunnel = terminal.context.streamPts.every(particle => !particle.visible);
+        terminal.sim.update(terminal.state, 60);
+        terminal.sim.update3D(vp, terminal.context, terminal.state, 60);
+        const tunnelMatchesTerminalSpeed = quietTunnel && terminal.context.streamPts.every(particle => particle.visible)
+          && Number(terminal.sim.measure(terminal.state).metrics[3].value) === 0 && terminal.context.arrFd.group.visible;
+        const pull = init('FİZ.11.1.4-destek', { mass: 4, fPull: 12, mu: 0.3 });
+        const thresholdAligned = Math.abs(pull.context.threshold.position.x - pull.context.forceNeedle.position.x) < 1e-8
+          && !pull.context.accA.visible;
+        pull.state.fPull = 32;
+        pull.sim.update3D(vp, pull.context, pull.state, 0);
+        const supportPullMatches = thresholdAligned && pull.context.accA.visible
+          && Number(pull.sim.measure(pull.state).row.at(-1)) === 5;
+        const special = init('FİZ.11.1.3-destek', { mag: 25, angKey: '53' });
+        const vectorComponentsAligned = Math.abs(special.context.xCursor.position.x - special.context.ox - 15 * 0.044) < 1e-8
+          && Math.abs(special.context.yCursor.position.y - special.context.oy - 20 * 0.044) < 1e-8;
+        const roadTunnel = init('FİZ.11.1.9-zengin', { radius: 65, mu: 1, clA: 0, mass: 800 });
+        const unloadedTunnel = !roadTunnel.context.downArr.visible && !roadTunnel.context.rearWingGrp.visible
+          && roadTunnel.context.bodyGrp.position.y === 0;
+        roadTunnel.state.clA = 3;
+        roadTunnel.sim.update3D(vp, roadTunnel.context, roadTunnel.state, 0);
+        const roadTunnelModelsLoad = unloadedTunnel && roadTunnel.context.rearWingGrp.visible
+          && roadTunnel.context.downArr.visible && roadTunnel.context.bodyGrp.position.y < 0;
+        const platformShot = init('FİZ.11.1.3-zengin', { h0: 0, vRel: 18, angle: 90, vCart: 8 });
+        platformShot.state.t = 1.1;
+        platformShot.sim.update3D(vp, platformShot.context, platformShot.state, 0);
+        const cartFrameMatches = platformShot.context.cartTrace.visible
+          && Math.abs(platformShot.context.proj.position.x - platformShot.context.launcher.position.x) < 1e-8
+          && Number(platformShot.sim.measure(platformShot.state).row[4]) === 0;
         const charge = init('FİZ.11.2.1', { q1: 0 });
         const zeroCharge = !charge.context.arr1.group.visible && !charge.context.arr2.group.visible;
+        Object.assign(charge.state, {q1: 4, q2: -6, d: 0.6});
+        charge.sim.update3D(vp, charge.context, charge.state, 0);
+        const calibratedElectrodeGap = Math.abs(charge.context.q2.position.x - charge.context.q1.position.x - 0.54) < 1e-8
+          && charge.context.q1.geometry.parameters.radius * 2 < 0.54 && charge.context.arr1.group.visible;
+        const field = init('FİZ.11.2.2', { q1: 4, q2: 4, px: 0, py: 0 });
+        const cancelledField = !field.context.arrNet.group.visible
+          && field.context.arr1.group.visible && field.context.arr2.group.visible;
+        field.state.px = -2.1;
+        field.sim.update3D(vp, field.context, field.state, 0);
+        const fieldProbeRespectsClearance = cancelledField && !field.context.arrNet.group.visible
+          && !field.context.arr1.group.visible && !field.context.arr2.group.visible
+          && field.sim.measure(field.state).row.at(-1) === '—';
+        const shield = init('FİZ.11.2.3', { E0: 30, cageIntact: 1, rCage: 2.3 });
+        const shieldedSensor = shield.context.cage.visible && !shield.context.intArr.group.visible
+          && Math.abs(shield.context.cage.scale.x - 0.55 * 2.3) < 1e-8;
+        shield.state.cageIntact = 0;
+        shield.sim.update3D(vp, shield.context, shield.state, 0);
+        const cageControlsReading = shieldedSensor && !shield.context.cage.visible && shield.context.intArr.group.visible;
+        const magnets = init('FİZ.11.2.4', { config: 'repel', dist: 2.2, mStrength: 3.5 });
+        const midpointCancels = !magnets.context.sensors[0].needle.visible && Number(magnets.sim.measure(magnets.state).row[3]) === 0;
+        magnets.state.config = 'attract';
+        magnets.sim.update3D(vp, magnets.context, magnets.state, 0);
+        const magnetCompassMatches = midpointCancels && magnets.context.sensors[0].needle.visible
+          && Math.abs(magnets.context.sensors[0].needle.rotation.y) < 1e-8;
+        const wire = init('FİZ.11.2.5', { I: 12, r: 1.2, angleDeg: 90 });
+        const alignedCarrier = Math.abs(wire.context.radialArm.rotation.y - Math.PI / 2) < 1e-8
+          && Math.abs(wire.context.casing.position.z + 1.2) < 1e-8;
+        const oldNeedle = wire.context.needle.rotation.y;
+        wire.state.I = -12;
+        wire.sim.update3D(vp, wire.context, wire.state, 0);
+        const compassCarrierWorks = alignedCarrier && Math.abs(Math.cos(wire.context.needle.rotation.y - oldNeedle) + 1) < 1e-8;
+        const parallel = init('FİZ.11.2.8-paralel', { I1: 12, I2: 12, d: 6, L: 2 });
+        const bendToward = parallel.context.w1.segs[5].position.x > parallel.context.terminals[0].position.x;
+        parallel.state.I2 = -12;
+        parallel.sim.update3D(vp, parallel.context, parallel.state, 0);
+        const parallelWireBends = bendToward && parallel.context.w1.segs[5].position.x < parallel.context.terminals[0].position.x;
+        const coil = init('FİZ.11.2.6', { I: 4, N: 400, L: 0.25 });
+        const initialProbeLight = coil.context.led.material.emissiveIntensity;
+        coil.state.L = 0.50;
+        coil.sim.update3D(vp, coil.context, coil.state, 0);
+        const coilDensityAffectsProbe = coil.context.led.material.emissiveIntensity < initialProbeLight
+          && Number(coil.sim.measure(coil.state).row[4]) === 4.02;
+        const relay = init('FİZ.11.2.7', { device: 'relay', powered: 1 });
+        vp.simRoot.updateMatrixWorld(true);
+        const movingCenter = relay.context.movingContact.getWorldPosition(new THREE.Vector3());
+        const fixedCenter = relay.context.fixedContact.getWorldPosition(new THREE.Vector3());
+        const relayContactsMeet = Math.abs(movingCenter.y - fixedCenter.y - 0.055) < 1e-8
+          && relay.context.bulbMat.emissiveIntensity > 1;
+        const forceWire = init('FİZ.11.2.8', { B: 1, I: 4, L: 0.6, theta: 0 });
+        const parallelNoForce = !forceWire.context.arrowF.group.visible && forceWire.context.forcePointer.position.z === 0.18;
+        forceWire.state.theta = 90;
+        forceWire.sim.update3D(vp, forceWire.context, forceWire.state, 0);
+        const magneticForceTracksAngle = parallelNoForce && forceWire.context.arrowF.group.visible
+          && Math.abs(forceWire.context.forcePointer.position.z - 0.18 + 0.67 * Math.tanh(2.4 / 4)) < 1e-8;
+        const motor = init('FİZ.11.2.9', { I: 4, N: 60, B: 0.8, komutator: 'acik' });
+        motor.state.theta = Math.PI;
+        motor.sim.update3D(vp, motor.context, motor.state, 0);
+        const rectifiedTorque = Number(motor.sim.measure(motor.state).row[4]) > 0
+          && motor.context.commGroup.visible && !motor.context.slipGroup.visible;
+        motor.state.komutator = 'kapali';
+        motor.sim.update3D(vp, motor.context, motor.state, 0);
+        const rotorShowsCommutation = rectifiedTorque && Number(motor.sim.measure(motor.state).row[4]) < 0
+          && !motor.context.commGroup.visible && motor.context.slipGroup.visible
+          && Math.abs(motor.context.rotorGroup.rotation.z + Math.PI) < 1e-8;
+        const flux = init('FİZ.11.2.10', { B: 1, A: 0.10, thetaDeg: 90 });
+        const projectionIsEdgeOn = !flux.context.fill.visible && flux.context.collapse.visible
+          && Number(flux.sim.measure(flux.state).row[3]) === 0;
+        flux.state.thetaDeg = 180;
+        flux.sim.update3D(vp, flux.context, flux.state, 0);
+        const fluxProjectionMatches = projectionIsEdgeOn && flux.context.fill.visible
+          && flux.context.fill.scale.x === 1 && Number(flux.sim.measure(flux.state).row[3]) === -100;
+        const induction = init('FİZ.11.2.11', { N: 200, B0: 0.5, vMag: 2 });
+        induction.state.xMag = -1.0;
+        induction.sim.update3D(vp, induction.context, induction.state, 0);
+        const energizedCoil = induction.context.poleLights.every(pole => pole.visible)
+          && induction.context.bulb.material.emissiveIntensity > 0;
+        induction.state.vMag = 0;
+        induction.sim.update3D(vp, induction.context, induction.state, 0);
+        const inductionNeedsMotion = energizedCoil && induction.context.poleLights.every(pole => !pole.visible)
+          && induction.context.bulb.material.emissiveIntensity === 0 && !induction.context.arrInd.group.visible;
+        const lenzRail = init('FİZ.11.2.11-ray', { mode: 'lenz', B: 1, L: 0.6, R: 2 });
+        lenzRail.state.v = 0;
+        lenzRail.sim.update3D(vp, lenzRail.context, lenzRail.state, 0);
+        const stoppingCutsCurrent = lenzRail.context.bulbLight.intensity === 0
+          && lenzRail.context.curBeads.every(bead => !bead.visible)
+          && Math.abs(lenzRail.context.fieldArea.scale.x - lenzRail.context.rod.position.x - 2.3) < 1e-8;
+        const alternator = init('FİZ.11.2.12', { freq: 1.5, B: 0.5, N: 100 });
+        const alt = alternator.context;
+        const lampOffAtZero = alt.lampMat.emissiveIntensity === 0 && alt.acNeedle.rotation.z === 0;
+        alternator.state.phase = Math.PI / 2;
+        alternator.sim.update3D(vp, alt, alternator.state);
+        const peak = alternator.sim.measure(alternator.state).plot.point.y;
+        const needleAtPeak = alt.acNeedle.rotation.z;
+        const lampAtPeak = alt.lampMat.emissiveIntensity;
+        alternator.state.freq *= 2;
+        alternator.sim.update3D(vp, alt, alternator.state);
+        const alternatorTracksVoltage = lampOffAtZero && peak > 0
+          && alternator.sim.measure(alternator.state).plot.point.y === 2 * peak
+          && alt.acNeedle.rotation.z < needleAtPeak && alt.lampMat.emissiveIntensity > lampAtPeak
+          && alt.rotorGroup.rotation.y === Math.PI && alt.rotorGroup.scale.x === 1
+          && alt.windingLayers[0].visible && !alt.windingLayers[1].visible;
+        const transformer = init('FİZ.11.2.13', { Vp: 120, Np: 200, Ns: 400, RL: 60, lesson: 'advanced' });
+        const tf = transformer.context;
+        const fixedVoltage = transformer.sim.measure(transformer.state).plot.point.y;
+        const loadedLamp = tf.loadBulbMat.emissiveIntensity;
+        transformer.state.RL = 120;
+        transformer.state.phase = Math.PI / 2;
+        transformer.sim.update3D(vp, tf, transformer.state);
+        const transformerRespectsLoad = fixedVoltage === 240
+          && transformer.sim.measure(transformer.state).plot.point.y === fixedVoltage
+          && tf.loadBulbMat.emissiveIntensity < loadedLamp && tf.plates.children.length === 14
+          && tf.fluxArrows.every(arrow => arrow.group.visible)
+          && tf.pRings.filter(ring => ring.visible).length < tf.sRings.filter(ring => ring.visible).length;
+        const grid = init('FİZ.11.2.13-iletim', { P_plant: 50, ratio: 4, R_line: 10 });
+        const firstLoss = grid.sim.measure(grid.state).plot.point.y;
+        grid.state.ratio = 8;
+        grid.sim.update3D(vp, grid.context, grid.state);
+        const diminishedLoss = grid.sim.measure(grid.state).plot.point.y;
+        const litCity = grid.context.houseLight.intensity > 0;
+        Object.assign(grid.state, { P_plant: 100, ratio: 2, R_line: 40 });
+        grid.sim.update3D(vp, grid.context, grid.state);
+        const gridDeliversRemainingPower = litCity && Math.abs(firstLoss - diminishedLoss * 4) < 1e-10
+          && grid.sim.measure(grid.state).plot.point.y === 100 && grid.context.houseLight.intensity === 0;
+        const photometry = init('FİZ.11.3.1', { I: 160, d: 1.6, alpha: 0 });
+        const baseLux = photometry.sim.measure(photometry.state).plot.point.y;
+        const photometer = photometry.context;
+        const detectorPosition = photometer.screen.position.x;
+        photometry.state.d *= 2;
+        photometry.sim.update3D(vp, photometer, photometry.state);
+        const distanceIsCalibrated = Math.abs(photometer.screen.position.x - detectorPosition - 1.6 * photometer.metersToScene) < 1e-9
+          && photometry.sim.measure(photometry.state).plot.point.y === baseLux / 4;
+        photometry.state.alpha = 60;
+        photometry.sim.update3D(vp, photometer, photometry.state);
+        const photometerTracksTilt = distanceIsCalibrated && Math.abs(photometer.screen.rotation.y - Math.PI / 3) < 1e-9
+          && Math.abs(photometry.sim.measure(photometry.state).plot.point.y - baseLux / 8) < 1e-9;
+        const scoped = init('FİZ.11.3.2', { activeScreen: 'periscope', mirrorTilt: 45, tubeHeight: 2.6 });
+        const scope = scoped.context.periscope;
+        const bothRaysExit = scope.root.visible && !scoped.context.mirrorBench.visible
+          && scope.beams.every(beam => beam.every(segment => segment.group.visible));
+        scoped.state.mirrorTilt = 30;
+        scoped.state.tubeHeight = 3.4;
+        scoped.sim.update3D(vp, scoped.context, scoped.state);
+        const periscopeUsesBothMirrors = bothRaysExit && scope.beams.every(beam => !beam[2].group.visible)
+          && scoped.sim.measure(scoped.state).row[4] === 'Duvara Çarpıyor';
+        const spherical = init('FİZ.11.3.3', { mirrorType: 'convex', fMag: 2.6, rayMode: 'parallel' });
+        const curved = spherical.context;
+        const virtualRayMatches = curved.specialRays[0].extension.visible
+          && Math.abs(curved.specialRays[0].extension.geometry.attributes.position.getX(1) - curved.focalPin.position.x) < 1e-6
+          && Math.abs(curved.centerPin.position.x - 2 * curved.focalPin.position.x) < 1e-8
+          && curved.specialRays.slice(1).every(ray => !ray.incoming.group.visible && !ray.outgoing.group.visible);
+        spherical.state.mirrorType = 'concave';
+        spherical.sim.update3D(vp, curved, spherical.state);
+        const sphericalMirrorSharesRayGeometry = virtualRayMatches && curved.focalPin.position.x < 0
+          && !curved.specialRays[0].extension.visible && curved.specialRays[0].outgoing.group.visible;
+        const snell = init('FİZ.11.3.5', { thetaI: 30, n1: 1.5, n2: 1 });
+        const refractionDetector = snell.context;
+        const glassToAir = refractionDetector.trDetector.visible && refractionDetector.criticalDetector.visible
+          && Math.abs((refractionDetector.trDetector.position.x / refractionDetector.sensorR) - 0.75) < 1e-8;
+        snell.state.thetaI = 52;
+        snell.sim.update3D(vp, refractionDetector, snell.state);
+        const totalInternalReflection = !refractionDetector.trDetector.visible && !refractionDetector.trRay.group.visible
+          && refractionDetector.refDetector.visible && refractionDetector.criticalDetector.visible;
+        Object.assign(snell.state, { n1: 1, n2: 1, thetaI: 30 });
+        snell.sim.update3D(vp, refractionDetector, snell.state);
+        const snellDetectorMatchesInterface = glassToAir && totalInternalReflection && refractionDetector.trDetector.visible
+          && !refractionDetector.criticalDetector.visible && snell.sim.measure(snell.state).plot.point.y > 29.999;
+        const slabRefraction = init('FİZ.11.3.5-zengin', { incDeg: 45, medium: 'glass', thickCm: 6 });
+        const cell = slabRefraction.context;
+        const shift = slabRefraction.sim.measure(slabRefraction.state).plot.point.y;
+        const visualShift = cell.witness[0].position.distanceTo(cell.witness[1].position);
+        const parallelExit = Math.abs(cell.rIn.quaternion.dot(cell.rOut.quaternion)) > 0.999999;
+        slabRefraction.state.thickCm = 12;
+        slabRefraction.sim.update3D(vp, cell, slabRefraction.state);
+        const thicknessDoublesShift = Math.abs(slabRefraction.sim.measure(slabRefraction.state).plot.point.y - 2 * shift) < 1e-8
+          && Math.abs(cell.witness[0].position.distanceTo(cell.witness[1].position) - 2 * visualShift) < 1e-8;
+        slabRefraction.state.incDeg = 0;
+        slabRefraction.sim.update3D(vp, cell, slabRefraction.state);
+        const refractometerTracksShift = parallelExit && thicknessDoublesShift
+          && Math.abs(visualShift - shift * 0.13) < 1e-8 && !cell.shiftArr.visible
+          && slabRefraction.sim.measure(slabRefraction.state).plot.point.y === 0;
+        const depth = init('FİZ.11.3.6', { medium: 'diamond', hReal: 3.6, nObs: 1 });
+        const depthRig = depth.context;
+        const depthsAgree = depthRig.appCoin.position.y > depthRig.realCoin.position.y
+          && depthRig.beams.every(({ ghost }) =>
+            Math.abs(ghost.geometry.attributes.position.getY(1) - depthRig.appCoin.position.y) < 1e-6);
+        Object.assign(depth.state, { medium: 'water', nObs: 1.5 });
+        depth.sim.update3D(vp, depthRig, depth.state);
+        const depthReversesWithIndex = depthsAgree && depthRig.appCoin.position.y < depthRig.realCoin.position.y
+          && depthRig.ptrApp.position.y === depthRig.appCoin.position.y;
+        const fiber = init('FİZ.11.3.7', { nCore: 1.56, nClad: 1.36, alphaIn: 22 });
+        const fiberRig = fiber.context;
+        const guided = fiberRig.contact.visible && fiberRig.receiverMaterial.emissiveIntensity > 0
+          && fiber.sim.measure(fiber.state).row.at(-1) === 'Tam yansıma';
+        Object.assign(fiber.state, { nCore: 1.5, nClad: 1.44, alphaIn: 45 });
+        fiber.sim.update3D(vp, fiberRig, fiber.state);
+        const leaks = fiberRig.contact.visible && fiberRig.receiverMaterial.emissiveIntensity === 0
+          && fiber.sim.measure(fiber.state).row.at(-1) === 'Kabuğa kaçak';
+        fiber.state.alphaIn = 5;
+        fiber.sim.update3D(vp, fiberRig, fiber.state);
+        const fiberShowsActualRoute = guided && leaks && !fiberRig.contact.visible
+          && fiberRig.receiverMaterial.emissiveIntensity > 0 && fiber.sim.measure(fiber.state).row.at(-1) === 'Doğrudan geçiş';
+        const prism = init('FİZ.11.3.8', { activeScreen: 'prisms', layout: 'single', n: 1.45, angle: 0 });
+        const prismRig = prism.context;
+        const oneGlass = prismRig.prisms[0].glass.visible && !prismRig.prisms[1].glass.visible && !prismRig.screenPlate.visible;
+        Object.assign(prism.state, { activeScreen: 'dispersion', material: 'flint', theta1: 58, apex: 60, recombine: 0 });
+        prism.sim.update3D(vp, prismRig, prism.state);
+        const spectrumColors = new Set(prismRig.beams.filter(ray => ray.visible).map(ray => ray.material.color.getHex()));
+        const prismModelsBothScreens = oneGlass && prismRig.screenPlate.visible && spectrumColors.size === 8
+          && prismRig.spots.filter(spot => spot.visible).length > 0;
+        const lensBench = init('FİZ.11.3.9', { activeScreen: 'rays', lensType: 'convex', f: 1.8 });
+        const lensParts = lensBench.context;
+        const explorationMode = lensParts.discoveryPins.every(pin => pin.visible) && !lensParts.fPinR.visible
+          && lensParts.laserOut.group.visible && !lensParts.objBox.visible;
+        Object.assign(lensBench.state, { activeScreen: 'image', dObj: 2.7, hObj: 0.65 });
+        lensBench.sim.update3D(vp, lensParts, lensBench.state);
+        const projectsOntoScreen = lensParts.imgCarrier.visible && Math.abs(lensParts.imgCarrier.position.x - 5.4) < 1e-8;
+        lensBench.state.dObj = 1.8;
+        lensBench.sim.update3D(vp, lensParts, lensBench.state);
+        const lensShowsDiscoveryAndFocus = explorationMode && projectsOntoScreen && !lensParts.imgCarrier.visible
+          && !lensParts.imgBox.visible && !lensParts.rayVirtual.visible;
+        const magnifier = init('FİZ.11.3.10', { lensType: 'convex', fMag: 1.8, dObj: 0.6, hObj: 0.6 });
+        const magnifierBench = magnifier.context;
+        const measuredMagnification = magnifier.sim.measure(magnifier.state).plot.point.y;
+        const magnifiedVirtual = magnifierBench.img.visible && !magnifierBench.imgPost.visible &&
+          magnifierBench.extensions[0].visible && Math.abs(measuredMagnification - 1.5) < 1e-8;
+        Object.assign(magnifier.state, { fMag: 1.6, dObj: 4.0 });
+        magnifier.sim.update3D(vp, magnifierBench, magnifier.state);
+        const magnifierShowsCorrectImage = magnifiedVirtual && magnifierBench.imgScreen.visible &&
+          !magnifierBench.extensions[0].visible && magnifierBench.img.rotation.z === Math.PI &&
+          magnifierBench.focusIndicators.every(({ pick, multiplier }) => Math.abs(pick.position.x - multiplier * 1.6 * 0.52) < 1e-8);
+        const eye = init('FİZ.11.3.10-goz', { eyeType: 'myopia', objDist: 4, diopter: 0 });
+        const eyeRig = eye.context;
+        const myopicFocus = eyeRig.focusDot.position.x < eyeRig.focusScale.position.x && !eyeRig.specConcave.visible;
+        eye.state.diopter = -2.75;
+        eye.sim.update3D(vp, eyeRig, eye.state);
+        const correctiveLensFocuses = eyeRig.focusDot.position.x === eyeRig.focusScale.position.x && eyeRig.specConcave.visible;
+        Object.assign(eye.state, { eyeType: 'hyperopia', objDist: 1, diopter: 0 });
+        eye.sim.update3D(vp, eyeRig, eye.state);
+        const hyperopicFocus = eyeRig.focusDot.position.x > eyeRig.focusScale.position.x;
+        eye.state.diopter = 3.5;
+        eye.sim.update3D(vp, eyeRig, eye.state);
+        const eyeFocusMatchesRetina = myopicFocus && correctiveLensFocuses && hyperopicFocus
+          && eyeRig.cursor.position.x === 0 && eyeRig.specConvex.visible;
+        const instrument = init('FİZ.11.3.10-zengin', { inst: 'telescope', f1: 60, f2: 5, tube: 16 });
+        const opticsRig = instrument.context;
+        const telescopeAgrees = !opticsRig.slide.visible && opticsRig.collar.visible && opticsRig.opticalModel.magAbs === 12
+          && Math.abs((opticsRig.l2.position.x - opticsRig.focusRing.position.x) /
+            (opticsRig.l2.position.x - opticsRig.l1.position.x) - 5 / 65) < 1e-8;
+        Object.assign(instrument.state, { inst: 'microscope', f1: 40, f2: 5, tube: 16 });
+        instrument.sim.update3D(vp, opticsRig, instrument.state);
+        const compoundOpticsUsesSharedFocus = telescopeAgrees && opticsRig.slide.visible && !opticsRig.collar.visible
+          && opticsRig.opticalModel.magAbs === 40 && instrument.sim.measure(instrument.state).plot.point.y === 40
+          && opticsRig.rays.every(ray => Math.abs(ray[3].quaternion.dot(opticsRig.rays[0][3].quaternion)) > 0.999999);
+        const prepared = init('FİZ.11.3.4-destek', { optic: 'lens', zone: '0.6', focal: 25 });
+        const preparedRig = prepared.context;
+        const virtualOnly = !preparedRig.screen.visible && preparedRig.dashed.every(ray => ray.visible)
+          && preparedRig.ray1b.position.x > 0
+          && Math.abs(preparedRig.dashed[0].geometry.attributes.position.getX(1) + 37.5 * 0.037) < 1e-6;
+        Object.assign(prepared.state, { optic: 'concave', zone: '1.5' });
+        prepared.sim.update3D(vp, preparedRig, prepared.state);
+        const preparedOpticsShowsCorrectSide = virtualOnly && preparedRig.screen.visible &&
+          Math.abs(preparedRig.screen.position.x + 75 * 0.037) < 1e-8 && preparedRig.dashed.every(ray => !ray.visible);
+        const planetaryDrop = init('FİZ.11.1.2-zengin', { planet: 'moon', h: 15, vCart: 4 });
+        const planetaryRig = planetaryDrop.context;
+        planetaryDrop.state.dropTime = 1;
+        planetaryDrop.sim.update3D(vp, planetaryRig, planetaryDrop.state, 0);
+        const measuredHeight = planetaryDrop.sim.measure(planetaryDrop.state).plot.point.y;
+        const synchronousFrames = planetaryRig.ball.position.x === planetaryRig.rig.position.x &&
+          planetaryRig.ball.position.y === planetaryRig.refBall.position.y &&
+          Math.abs((planetaryRig.ball.position.y - planetaryRig.bottom) / planetaryRig.hScale - measuredHeight) < 1e-9;
+        planetaryDrop.state.planet = 'jupiter';
+        planetaryDrop.sim.update3D(vp, planetaryRig, planetaryDrop.state, 0);
+        const planetaryDropUsesSharedTime = synchronousFrames && planetaryRig.refBall.position.x === planetaryRig.refX
+          && Math.abs(planetaryRig.ball.position.y - (planetaryRig.bottom + (15 - 24.79 / 2) * planetaryRig.hScale)) < 1e-8;
+        const materialTest = init('FİZ.11.2.4-zengin', { mat: 'ferro', bExt: 50, tempC: 30 });
+        const materialRig = materialTest.context;
+        const alignedAtRoomTemp = materialRig.response.mRel > 0.8 && materialRig.response.order > 0.8;
+        materialTest.state.tempC = 820;
+        materialTest.sim.update3D(vp, materialRig, materialTest.state);
+        const curieWeakensAlignment = materialRig.response.mRel < 0.1 && materialRig.response.order < 0.12;
+        Object.assign(materialTest.state, { mat: 'dia', tempC: 30, bExt: 70 });
+        materialTest.sim.update3D(vp, materialRig, materialTest.state);
+        const diamagneticOpposes = materialRig.response.mRel < 0 && materialRig.response.order < 0 &&
+          materialRig.response.mRel === materialTest.sim.measure(materialTest.state).plot.point.y;
+        materialTest.state.bExt = 0;
+        materialTest.sim.update3D(vp, materialRig, materialTest.state);
+        const magneticMaterialMatchesField = alignedAtRoomTemp && curieWeakensAlignment && diamagneticOpposes
+          && materialRig.fields.every(({ wire }) => !wire.visible);
+        const detector = init('FİZ.11.2.11-zengin', { scanX: 0, depth: 8, freqKHz: 14, condIdx: 9 });
+        const detectorRig = detector.context;
+        const centeredSignal = detectorRig.response.signalMv;
+        const detectedShallow = detectorRig.detected && detectorRig.receiverMat.emissiveIntensity > 0.4
+          && centeredSignal === detector.sim.measure(detector.state).plot.point.y;
+        detector.state.depth = 25;
+        detector.sim.update3D(vp, detectorRig, detector.state);
+        const weakerAtDepth = detectorRig.response.signalMv < centeredSignal && !detectorRig.detected
+          && detectorRig.depthPointer.position.y === detectorRig.target.position.y;
+        detector.state.scanX = 20;
+        detector.sim.update3D(vp, detectorRig, detector.state);
+        const positive = detectorRig.response.signalMv;
+        detector.state.scanX = -20;
+        detector.sim.update3D(vp, detectorRig, detector.state);
+        const metalDetectorUsesMeasuredSignal = detectedShallow && weakerAtDepth && positive === detectorRig.response.signalMv;
+        const cyclist = init('FİZ.10.1.1-destek', { x0: 10, speed: 6, timeS: 5 });
+        const cyclistRig = cyclist.context;
+        const traveledTrack = Math.abs(cyclistRig.swept.scale.x - 30 / 140 * 5.5) < 1e-8 &&
+          Math.abs(cyclistRig.bike.position.x - (-2.75 + 40 / 140 * 5.5)) < 1e-8;
+        cyclist.state.timeS = 0;
+        cyclist.sim.update3D(vp, cyclistRig, cyclist.state);
+        const cyclistStartsAtIntercept = traveledTrack && !cyclistRig.swept.visible && cyclistRig.bike.position.x === cyclistRig.flag.position.x &&
+          cyclist.sim.measure(cyclist.state).plot.point.y === 10;
+        const braking = init('FİZ.10.1.3-fren', { surface: 'dry', v0: 20, tReact: 0.6, obstacleDist: 50 });
+        const brakeRig = braking.context;
+        const brakeZonesCorrect = Math.abs(brakeRig.reactStrip.scale.x - 12 * 9 / 110) < 1e-8
+          && Math.abs(brakeRig.brakeStrip.scale.x - (400 / 15) * 9 / 110) < 1e-8;
+        Object.assign(braking.state, { surface: 'ice', v0: 22, tReact: 0.8, obstacleDist: 70, x: 68.2, collided: true, t: 3, phase: 'brake' });
+        braking.sim.update3D(vp, brakeRig, braking.state);
+        const brakingShowsRealPhase = brakeZonesCorrect && brakeRig.skidL.visible && brakeRig.brakeStrip.visible
+          && brakeRig.obsBeaconMat.color.getHex() === 0xef4444
+          && Math.abs(brakeRig.markers[2].position.x - brakeRig.car.group.position.x) < 1e-8;
+        const pursuit = init('FİZ.10.1.3-zengin', { xA0: 20, vA: 10, vB0: 2, aB: 2, timeS: 4 });
+        const pursuitRig = pursuit.context;
+        const equalSpeedDifferentPosition = pursuitRig.carA.group.position.x > pursuitRig.carB.group.position.x &&
+          pursuit.sim.measure(pursuit.state).row[4] === '10.0';
+        Object.assign(pursuit.state, { xA0: 16, vA: 10, vB0: 4, aB: 2, timeS: 8 });
+        pursuit.sim.update3D(vp, pursuitRig, pursuit.state);
+        const pursuitShowsActualMeeting = equalSpeedDifferentPosition && pursuitRig.meetPin.visible &&
+          pursuitRig.carA.group.position.x === pursuitRig.carB.group.position.x &&
+          pursuitRig.meetPin.position.x === pursuitRig.carB.group.position.x;
         const fuse = init('FİZ.10.3.6', { oven: 1500, iron: 1200, kettle: 0, I_fuse: 16 });
         const fuseStaysClosed = fuse.context.lever.rotation.x < 0;
         const mirror = init('FİZ.11.3.4', { activeScreen: 'rays' });
-        const onlySelectedRay = mirror.context.parallel.every(r => r.incident.group.visible && r.reflected.group.visible)
-          && !mirror.context.objBox.visible;
+        const laserOnly = mirror.context.laserIncident.group.visible && mirror.context.laserReflected.group.visible
+          && mirror.context.parallel.every(r => !r.incident.group.visible && !r.reflected.group.visible)
+          && !mirror.context.focusPin.visible && mirror.context.pins.every(pin => pin.visible);
+        Object.assign(mirror.state, { rayMode: 'parallel', pointMode: 'reveal' });
+        mirror.sim.update3D(vp, mirror.context, mirror.state);
+        const onlySelectedRay = laserOnly && mirror.context.parallel.every(r => r.incident.group.visible && r.reflected.group.visible)
+          && !mirror.context.objBox.visible && !mirror.context.laserIncident.group.visible && mirror.context.focusPin.visible;
+        Object.assign(mirror.state, { activeScreen: 'image', dObj: 5.4, hObj: 1.3 });
+        mirror.sim.update3D(vp, mirror.context, mirror.state);
+        const realImageHasScreen = mirror.context.projection.visible && !mirror.context.rayVirtual.visible;
+        mirror.state.dObj = 1.3;
+        mirror.sim.update3D(vp, mirror.context, mirror.state);
+        const mirrorProjectionMatches = realImageHasScreen && !mirror.context.projection.visible && mirror.context.rayVirtual.visible;
         const plane = init('FİZ.11.3.2', { activeScreen: 'combined' });
         const planeShowsBothExperiments = plane.context.rayIn.group.visible
           && plane.context.imageRays.every(ray => ray.extension.visible)
@@ -318,13 +799,13 @@ async function waitForTab() {
           particle.position.y === 0.67 && (i === 0 || particle.position.x > particles[i - 1].position.x)
         );
         return {
-          emFieldsMatch, waveFitsPortrait, trackShowsPath, atwoodReadoutUpdated, atomShowsNucleons, waterAgreesWithPlot, zeroAcceleration,
-          zeroCharge, fuseStaysClosed, onlySelectedRay, planeShowsBothExperiments, quakeWaitsForArrival,
+          emFieldsMatch, waveFitsPortrait, trackShowsPath, atwoodReadoutUpdated, inertiaStationMatches, reactionStationMatches, atomShowsNucleons, waterAgreesWithPlot, zeroAcceleration,
+          timedLanes, threeKinematicsTraces, distinctDropTowers, pumpComparison, angleUsesSelectedGravity,
+          thresholdResponds, contactAreaMatches, rampTracksLoad, elevatorShowsFreeFall, conicalProjectionMatches, rotorFollowsModel, carTracksSkid, uphillSupportFollows, absLanesShareScale, tunnelMatchesTerminalSpeed, supportPullMatches, vectorComponentsAligned, roadTunnelModelsLoad, cartFrameMatches, zeroCharge, calibratedElectrodeGap, fieldProbeRespectsClearance, cageControlsReading, magnetCompassMatches, compassCarrierWorks, parallelWireBends, coilDensityAffectsProbe, relayContactsMeet, magneticForceTracksAngle, rotorShowsCommutation, fluxProjectionMatches, inductionNeedsMotion, stoppingCutsCurrent, alternatorTracksVoltage, transformerRespectsLoad, gridDeliversRemainingPower, photometerTracksTilt, periscopeUsesBothMirrors, sphericalMirrorSharesRayGeometry, snellDetectorMatchesInterface, refractometerTracksShift, depthReversesWithIndex, fiberShowsActualRoute, prismModelsBothScreens, lensShowsDiscoveryAndFocus, magnifierShowsCorrectImage, eyeFocusMatchesRetina, compoundOpticsUsesSharedFocus, preparedOpticsShowsCorrectSide, planetaryDropUsesSharedTime, magneticMaterialMatchesField, metalDetectorUsesMeasuredSignal, cyclistStartsAtIntercept, brakingShowsRealPhase, pursuitShowsActualMeeting, fuseStaysClosed, onlySelectedRay, mirrorProjectionMatches, planeShowsBothExperiments, quakeWaitsForArrival,
           fixedPulseAnchored, freeEndMoves, waveMatchesWavelength, longitudinalParticlesKeepOrder
         };
       } finally {
-        vp.clear();
-        vp.renderer.dispose();
+        vp.dispose();
       }
     })()`);
     console.log('3D regressions:', JSON.stringify(regressions));
@@ -514,6 +995,9 @@ async function waitForTab() {
       const wide = geometry('2');
       const narrow = geometry('12');
       document.getElementById('btnOpenGraph').click();
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (document.activeElement !== document.getElementById('simGraphHeading')) throw Error('Graph focus missing');
+      document.getElementById('btnOpenMeasurementTable').click();
       const tableOpens = !document.getElementById('inquiryModal').classList.contains('hidden') &&
         document.getElementById('tab-data').classList.contains('active');
       document.getElementById('btnCloseInquiry').click();
@@ -613,6 +1097,67 @@ async function waitForTab() {
       || graphInspection.values.length < 2 || graphInspection.values.includes('—') || !graphInspection.modeResets) {
       throw new Error('Graph inspection or notebook focus regression: ' + JSON.stringify(graphInspection));
     }
+
+    console.log('--- Timeline, energy, keyboard tracking and two-tab classroom reports ---');
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await evaluate(`(async () => {
+      const q = selector => document.querySelector(selector);
+      const click = selector => q(selector).click();
+      const load = code => __loadSimulation__(__ALL_SIMS__.find(s => s.code === code), null, '2d');
+      const assert = (ok, message) => { if (!ok) throw Error(message); };
+      load('FİZ.11.1.1');
+      q('#splitSpeedSelect').value = '1';
+      q('#splitSpeedSelect').dispatchEvent(new Event('change'));
+      for (let i = 0; i < 30; ++i) click('#btnStep');
+      if (!__appState__.timelineOpen) click('#btnToggleTimeline');
+      click('#btnStepBack');
+      assert(__appState__.simState.simT > 0.85 && __appState__.simState.simT < 1, 'Timeline reset instead of seeking');
+      click('#btnToggleTimeline');
+      load('FİZ.9.2.4');
+      assert(q('#btnToggleEnergy').disabled, 'Angle counted as heat');
+      load('FİZ.9.4.3');
+      if (!__appState__.energyHudOpen) click('#btnToggleEnergy');
+      assert(q('#energyHud').innerText.includes('240.00 kJ'), 'Reference heat replaced measured heat');
+      click('#btnToggleEnergy');
+      load('FİZ.10.3.1');
+      click('#btnOpenVideoTracker');
+      const key = (el, key, code) => el.dispatchEvent(new KeyboardEvent('keydown', {key, code, bubbles:true, cancelable:true}));
+      q('#btnVtClear').focus();
+      assert(key(q('#btnVtClear'), ' ', 'Space'), 'Button space key captured');
+      assert(q('#btnVtUpload').tabIndex === 0, 'Upload inaccessible');
+      const canvas = q('#vtStageCanvas');
+      canvas.focus();
+      key(canvas, 'ArrowRight', 'ArrowRight');
+      key(canvas, 'Enter', 'Enter');
+      assert(q('#vtCursor').textContent.includes('361') && q('#vtTableBody tr'), 'Keyboard mark missing');
+      click('#btnCloseVideoTracker');
+      click('#btnOpenClassroomPoll');
+      const url = q('[data-cls-link]').value;
+      click('[data-cls-close]');
+      const student = window.open(url);
+      const wait = async check => {
+        for (let i=0; i<120; ++i) {
+          if (check()) return;
+          await new Promise(resolve => setTimeout(resolve, 250));
+        }
+        throw Error('No classroom acknowledgement');
+      };
+      try {
+        await wait(() => student.document.querySelector('[data-stu-choice]'));
+        student.document.querySelector('[data-stu-choice]').click();
+        student.document.querySelector('[data-stu-submit]').click();
+        await wait(() => student.document.body.innerText.includes('Yanıtınız kaydedildi'));
+      } finally { student.close(); }
+      click('#btnExportReport');
+      assert(q('.rpt-poll-card')?.textContent.includes('Toplam 1'), 'Report omitted received vote');
+      click('#btnCloseReportModal');
+      click('#btnOpenClassroomPoll');
+      click('[data-cls-reset]');
+      click('[data-cls-close]');
+      click('#btnExportReport');
+      assert(!q('.rpt-poll-card'), 'Report retained previous round');
+      click('#btnCloseReportModal');
+    })()`);
 
     console.log('--- TEST 13: Unknown link notice and service-worker offline startup ---');
     await send('Page.navigate', { url: new URL('index.html?sim=FIZ.99.99.99', baseUrl).href });

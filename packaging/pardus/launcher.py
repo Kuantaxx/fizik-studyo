@@ -301,8 +301,13 @@ def is_same_server(host: str, port: int, identity: bytes) -> bool:
 
 def detect_lan_ip(explicit_ip: str) -> str:
     if explicit_ip and explicit_ip != 'auto':
-        ipaddress.ip_address(explicit_ip)
-        return explicit_ip
+        candidate = ipaddress.IPv4Address(explicit_ip)
+        if candidate.is_unspecified or candidate.is_loopback or candidate.is_multicast or int(candidate) == 0xffffffff:
+            raise ValueError('Paylaşılabilir bir IPv4 adresi gerekli.')
+        # Only advertise an address assigned to this machine.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.bind((str(candidate), 0))
+        return str(candidate)
     for target in (('10.255.255.255', 1), ('192.168.1.1', 1), ('172.16.0.1', 1)):
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
@@ -327,7 +332,7 @@ def detect_lan_ip(explicit_ip: str) -> str:
                     continue
         except (OSError, subprocess.SubprocessError):
             pass
-    return DEFAULT_HOST
+    raise ValueError("LAN IPv4 adresi bulunamadı")
 
 
 def bind_server(host: str, preferred_port: int | None, handler_cls, identity: bytes):
@@ -460,8 +465,8 @@ def main(argv=None) -> int:
     if args.lan is not None:
         try:
             display_host = detect_lan_ip(args.lan)
-        except ValueError:
-            print(f'Hata: Geçersiz IP adresi: {args.lan}', file=sys.stderr)
+        except (OSError, ValueError):
+            print('Hata: Yerel ağ paylaşımı için bu cihaza ait geçerli bir IPv4 adresi gerekli.', file=sys.stderr)
             return 2
 
     identity = sha256(f'{APP_ID}:{bind_host}:{root_dir}'.encode('utf-8')).hexdigest().encode('ascii')

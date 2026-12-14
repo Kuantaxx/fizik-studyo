@@ -1,4 +1,5 @@
-import { curriculumLabel } from '../sims/index.js';
+import { craneLift } from './math.js';
+import { curriculumLabel, isControlVisible } from '../sims/index.js';
 import { formatMathHTML } from './canvas2d.js';
 
 /**
@@ -146,7 +147,7 @@ const MISSIONS = [
       const theta = Number(st.theta);
       const v0 = Number(st.v0);
       const h0 = Number(st.h0 ?? 0);
-      return Number.isFinite(theta) && Math.abs(theta - 45) <= 1 && v0 >= 20 && h0 <= 0.5;
+      return theta === 45 && v0 >= 20 && h0 === 0;
     }
   },
   {
@@ -372,12 +373,9 @@ const MISSIONS = [
     badgeIcon: 'W',
     brief: 'Kule vinçte kütle, yükseklik ve motor gücünü ayarlayarak en az 200 kJ kaldırma işini 8,0 s veya daha kısa sürede tamamla.',
     check(st) {
-      const m = Number(st.m);
-      const h = Number(st.h);
-      const P = Number(st.P);
-      if (!(m > 0 && h > 0 && P > 0)) return false;
-      const workJ = m * 9.81 * h;
-      return workJ >= 200000 && workJ / P <= 8.0;
+      if (!st.finished || !(st.simT > 0 && st.simT <= 8)) return false;
+      const { Wnow, tTotal } = craneLift(st);
+      return st.simT >= tTotal && Wnow >= 200000;
     }
   },
   {
@@ -1909,8 +1907,8 @@ const MISSIONS = [
   {
     id: 'm_10_jupiter_drop',
     evidenceControls: ['planet', 'h'],
-    code: 'FİZ.10.1.2-zengin',
-    grade: 10,
+    code: 'FİZ.11.1.2-zengin',
+    grade: 11,
     title: 'Jüpiter’de Hızlı Düşüş',
     badgeName: 'Gezegen Pilotu',
     badgeIcon: '♃',
@@ -2131,7 +2129,7 @@ const MISSIONS = [
   {
     id: 'm_11_conical_fast',
     evidenceControls: ['L', 'omega'],
-    code: 'FİZ.11.1.11-konik',
+    code: 'FİZ.11.1.9-konik',
     grade: 11,
     title: 'Geniş Açılı Konik Sarkaç',
     badgeName: 'Konik Dinamikçi',
@@ -2145,7 +2143,7 @@ const MISSIONS = [
   {
     id: 'm_11_rotor_slip',
     evidenceControls: ['r', 'omega', 'mu'],
-    code: 'FİZ.11.1.11-silindir',
+    code: 'FİZ.11.1.9-silindir',
     grade: 11,
     title: 'Silindirde Kritik Kayma Sınırı',
     badgeName: 'Rotor Analisti',
@@ -2161,7 +2159,7 @@ const MISSIONS = [
   {
     id: 'm_11_flat_curve_skid',
     evidenceControls: ['r', 'v', 'mu'],
-    code: 'FİZ.11.1.11-yatay',
+    code: 'FİZ.11.1.10-yatay',
     grade: 11,
     title: 'Yatay Viraj Güvenlik Sınırı',
     badgeName: 'Sürüş Fizikçisi',
@@ -2409,7 +2407,7 @@ const invariantMetrics = new Map([
   ['FİZ.9.4.6:thickCm', 'Sıcaklık Farkı'],
   ['FİZ.9.4.6-zengin:tIn', 'Toplam R'],
   ['FİZ.10.1.1:vB', 'A Konumu'],
-  ['FİZ.10.1.2-zengin:vCart', 'Düşme Süresi (t)'],
+  ['FİZ.11.1.2-zengin:vCart', 'Düşme Süresi (t)'],
   ['FİZ.10.1.3:v0', 'Hız Değişimi'],
   ['FİZ.10.1.3-fren:tReact', 'Fren Mesafesi'],
   ['FİZ.10.2.2:h', 'Kaldırma Hızı'],
@@ -2433,10 +2431,10 @@ const invariantMetrics = new Map([
   ['FİZ.11.1.5-asansor:a', 'Gerçek Ağırlık'],
   ['FİZ.11.1.7:muK', 'Normal Kuvvet'],
   ['FİZ.11.1.9:r', 'Periyot'],
-  ['FİZ.11.1.11-konik:L', 'Periyot'],
-  ['FİZ.11.1.11-silindir:r', 'Ağırlık (mg)'],
+  ['FİZ.11.1.9-konik:L', 'Periyot'],
+  ['FİZ.11.1.9-silindir:r', 'Ağırlık (mg)'],
   ['FİZ.11.1.10:theta', 'Gerekli Merkezcil İvme'],
-  ['FİZ.11.1.11-yatay:v', 'Güvenli Sınır (v_max)'],
+  ['FİZ.11.1.10-yatay:v', 'Güvenli Sınır (v_max)'],
   ['FİZ.11.2.3:E0', 'İç Alan'],
   ['FİZ.11.2.6:I', 'Sarım Yoğunluğu'],
   ['FİZ.11.2.8-paralel:L', 'Birim Uzunluk Kuvveti'],
@@ -2494,7 +2492,7 @@ export function generateYksQuestionsForSim(sim, rawState, attempt = 0) {
 
   const defaults = buildSafeState(sim, { activeScreen: activeScreen?.id });
   const controls = getNumericControls(sim).filter(control =>
-    control.max > control.min && (control.visibleWhen?.(defaults) ?? true));
+    control.max > control.min && isControlVisible(control, defaults));
   const fixed = new Intl.NumberFormat('tr-TR', { maximumSignificantDigits: 7, useGrouping: false });
   const display = value => Math.abs(value) >= 1e7 || (value && Math.abs(value) < 1e-4)
     ? value.toExponential(3).replace('.', ',')
@@ -2968,9 +2966,9 @@ export function createSocraticMissionsController({
   }
 
   function getPrimaryPair(sim, st) {
-    const numCtrls = getNumericControls(sim);
+    const numCtrls = getNumericControls(sim).filter(c => isControlVisible(c, st));
     const ctrl = numCtrls.find(item => item.id === sim?.inquiryPair?.control)
-      || numCtrls[0] || sim?.controls?.[0] || null;
+      || numCtrls[0] || sim?.controls?.find(c => isControlVisible(c, st)) || null;
     const ctrlKey = getControlKey(ctrl);
     const varVal = ctrlKey ? st[ctrlKey] : undefined;
     const measured = safeMeasure(sim, st);

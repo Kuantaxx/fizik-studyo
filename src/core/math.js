@@ -237,6 +237,116 @@ export function gravityWavePhaseSpeed(frequency, depth) {
 }
 
 // Required force balance for circular motion in the bank's cross-section, per unit mass.
+/** Air-core induction coil with a 0.01 m² loop and 5 Ω load. */
+export function inductionCoilState(st, position = st.xMag ?? 0) {
+  const width = 1.25;
+  const resistance = 5;
+  const profile = 1 + (position / width) ** 2;
+  const phi = st.B0 * 0.01 / profile ** 1.5;
+  const fluxSlope = -3 * position * st.B0 * 0.01 / (width ** 2 * profile ** 2.5);
+  const emf = -st.N * fluxSlope * st.vMag;
+  return { phi, fluxSlope, emf, current: emf / resistance,
+    force: -((st.N * fluxSlope) ** 2) / resistance * st.vMag };
+}
+
+/** Parallel conductors with separation in centimeters and length in meters. */
+export function parallelWireForces({ I1, I2, d, L }) {
+  const distance = Math.max(0.02, d / 100);
+  const product = I1 * I2;
+  const fPerL = (CONST.mu0 * Math.abs(product)) / (2 * Math.PI * distance);
+  const deflection = Math.sign(product) * clamp(Math.sqrt(fPerL * 1000) * 0.42, 0, 0.72);
+  return { fPerL, totalF: fPerL * L, product, deflection };
+}
+
+/** Projectile range and flight time in the ground and translating cart frames. */
+export function solveMovingProjectile(h0, vRel, angleDeg, vCart) {
+  const g = CONST.g;
+  const rawCos = Math.cos(deg2rad(angleDeg));
+  const vxRel = Math.abs(rawCos) < 1e-10 ? 0 : vRel * rawCos;
+  const vy0 = vRel * Math.sin(deg2rad(angleDeg));
+  const vxRaw = vCart + vxRel;
+  const vxGround = Math.abs(vxRaw) < 1e-10 ? 0 : vxRaw;
+  const tFlight = (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * h0)) / g;
+  const xGround = vxGround * tFlight;
+  const xRel = vxRel * tFlight;
+  const hMax = h0 + (vy0 * vy0) / (2 * g);
+  const vyImpact = vy0 - g * tFlight;
+  const vImpact = Math.hypot(vxGround, vyImpact);
+  return { vxRel, vxGround, vy0, tFlight, xGround, xRel, hMax, vImpact };
+}
+
+/** Cornering balance for the rolling-road aerodynamics experiment. */
+export function solveRaceCar(radiusM, mu, clA, massKg) {
+  const rho = 1.225;
+  const g = CONST.g;
+  const denom = massKg / radiusM - 0.5 * mu * rho * clA;
+  const vMax = Math.sqrt((mu * massKg * g) / Math.max(denom, 0.5));
+  const vNoAero = Math.sqrt(mu * g * radiusM);
+  const downforceN = 0.5 * rho * clA * vMax * vMax;
+  const normalN = massKg * g + downforceN;
+  const latG = (vMax * vMax) / (radiusM * g);
+  return {
+    vMax,
+    vMaxKmh: vMax * 3.6,
+    vNoAero,
+    vNoAeroKmh: vNoAero * 3.6,
+    downforceN,
+    normalN,
+    latG,
+    gainKmh: (vMax - vNoAero) * 3.6
+  };
+}
+
+/** Horizontal pull exercise with one friction coefficient and classroom gravity. */
+export function solveHorizontalPull({ mass, fPull, mu }) {
+  const m = clamp(mass ?? 4, 1, 10);
+  const fp = clamp(fPull ?? 32, 0, 80);
+  const friction = clamp(mu ?? 0.3, 0, 0.6);
+  const nForce = m * CONST.g10;
+  const fMax = friction * nForce;
+  const moving = fp > fMax + 1e-6;
+  const fs = moving ? fMax : fp;
+  const fNet = moving ? fp - fMax : 0;
+  return { m, fp, mu: friction, nForce, fMax, moving, fs, fNet, acc: fNet / m };
+}
+
+/** Banked turn and paired straight-line braking distances for the driver-training exhibit. */
+export function solveBankedTurn(radius, angleDeg, muS, speedKmh) {
+  const g = CONST.g;
+  const th = deg2rad(angleDeg);
+  const sT = Math.sin(th);
+  const cT = Math.cos(th);
+  const v = speedKmh / 3.6;
+
+  const vIdeal = Math.sqrt(Math.max(0, g * radius * Math.tan(th)));
+  const minNum = sT - muS * cT;
+  const minDen = cT + muS * sT;
+  const vMin = minNum > 0 ? Math.sqrt((g * radius * minNum) / minDen) : 0;
+
+  const maxNum = sT + muS * cT;
+  const maxDen = Math.max(0.05, cT - muS * sT);
+  const vMax = Math.sqrt((g * radius * maxNum) / maxDen);
+
+  const vIdealKmh = vIdeal * 3.6;
+  const vMinKmh = vMin * 3.6;
+  const vMaxKmh = vMax * 3.6;
+
+  const mass = 1200; // kg temsili binek araç
+  // Pozitif fReq: eğim aşağısına (viraj içine) doğru gereken sürtünme
+  const fReq = mass * ((v * v / radius) * cT - g * sT);
+  const nForce = mass * (g * cT + (v * v / radius) * sT);
+  const fMax = muS * nForce;
+
+  const status = v > vMax ? 'out' : v < vMin ? 'in' : 'safe';
+  const muK = Math.max(0.08, muS * 0.72);
+  const dAbs = (v * v) / (2 * muS * g);
+  const dLocked = (v * v) / (2 * muK * g);
+  const savedM = dLocked - dAbs;
+
+  const brakingScaleM = Math.max(25, Math.ceil(dLocked / 25) * 25);
+  return { v, vIdealKmh, vMinKmh, vMaxKmh, mass, fReq, nForce, fMax, status, muK, dAbs, dLocked, savedM, brakingScaleM };
+}
+
 export function bankedTurnBalance({ theta, r, v, muS }) {
   const safeR = Math.max(1e-4, Number(r) || 1);
   // Keep the bank angle away from the 90° singularity where tan(θ) and the
@@ -502,4 +612,272 @@ export function ledCircuit(voltage, gap) {
   const depletionRatio = Math.min(2.0, Math.sqrt(Math.max(0.0625, 1 - junctionVoltage / (safeGap * 0.85))));
   const currentMA = amps * 1000;
   return { currentMA, junctionVoltage, depletionRatio, lit: currentMA > 0.3 };
+}
+
+
+/** Ideal power transmission with ohmic line losses, in MW, kV and amperes. */
+export function transmissionLine(power, voltage, resistance) {
+  const current = power * 1000 / voltage;
+  const rawLoss = current ** 2 * resistance / 1e6;
+  const loss = Math.min(power, rawLoss);
+  const delivered = power - loss;
+  return { current, loss, delivered, efficiency: power > 0 ? delivered / power : 0, overloaded: rawLoss >= power };
+}
+
+/** Ray from the upper mirror of a cutaway periscope to the fixed 45° mirror. */
+export function periscopeRay(alpha, height, offset = 0) {
+  const yTop = height / 2;
+  const yBot = -yTop;
+  const first = [-offset / Math.tan(alpha), yTop + offset];
+  const down = [Math.cos(2 * alpha), -Math.sin(2 * alpha)];
+  const t = -(first[0] + first[1] - yBot) / (down[0] + down[1]);
+  const second = [first[0] + t * down[0], first[1] + t * down[1]];
+  const hitsLower = t > 0 && Math.hypot(second[0], second[1] - yBot) <= 0.86 && Math.abs(second[0]) <= 0.76;
+  const exit = [-down[1], -down[0]];
+  return { first, down, second, exit, hitsLower };
+}
+
+/** Spherical sagitta measured from the vertex, with focus in scene coordinates. */
+export function sphericalMirrorSurface(focus, height) {
+  const radius = 2 * Math.abs(focus);
+  return Math.sign(focus) * (radius - Math.sqrt(radius * radius - height * height));
+}
+
+/** Principal rays use the paraxial focal construction shown in the lesson. */
+export function sphericalMirrorRays(focus) {
+  return [[1.25, 'parallel'], [-1.03, 'focus'], [0.62, 'center'], [0, 'vertex']].map(([y, id]) => {
+    const x = sphericalMirrorSurface(focus, y);
+    const fromX = -4.5;
+    const toX = -4.8;
+    const focusSlope = y / (x - focus);
+    const centerSlope = y / (x - 2 * focus);
+    const inputSlope = { parallel: 0, focus: focusSlope, center: centerSlope, vertex: -0.31 }[id];
+    const outputSlope = { parallel: focusSlope, focus: 0, center: centerSlope, vertex: 0.31 }[id];
+    const start = [fromX, y + (fromX - x) * inputSlope];
+    const hit = [x, y];
+    const end = [toX, y + (toX - x) * outputSlope];
+    const extension = focus < 0 || id === 'vertex' ? null : [id === 'center' ? 2 * focus : focus, 0];
+    return { id, start, hit, end, extension };
+  });
+}
+
+const SLAB_MEDIA = {
+  water: { name: 'Saf Su', n: 1.33, brix: '0 °Bx', fill: 'rgba(56,189,248,0.28)', edge: '#0284c7' },
+  sugar20: { name: 'Şeker Çözeltisi (%20)', n: 1.36, brix: '20 °Bx', fill: 'rgba(34,211,238,0.32)', edge: '#0891b2' },
+  sugar50: { name: 'Şeker Çözeltisi (%50)', n: 1.42, brix: '50 °Bx', fill: 'rgba(16,185,129,0.28)', edge: '#059669' },
+  glass: { name: 'Crown Cam', n: 1.52, brix: 'Katı', fill: 'rgba(99,102,241,0.26)', edge: '#4f46e5' },
+  flint: { name: 'Flint Cam', n: 1.65, brix: 'Katı', fill: 'rgba(139,92,246,0.28)', edge: '#7c3aed' },
+  diamond: { name: 'Elmas', n: 2.42, brix: 'Kristal', fill: 'rgba(244,114,182,0.24)', edge: '#db2777' }
+};
+
+export function solveParallelSlab(medKey, incDeg, thickCm) {
+  const med = SLAB_MEDIA[medKey] || SLAB_MEDIA.glass;
+  const iRad = deg2rad(incDeg);
+  const sinR = clamp(Math.sin(iRad) / med.n, -1, 1);
+  const rRad = Math.asin(sinR);
+  const rDeg = rad2deg(rRad);
+  const cosR = Math.max(0.05, Math.cos(rRad));
+  const dCm = thickCm * (Math.sin(iRad - rRad) / cosR);
+  const pathCm = thickCm / cosR;
+  const speed10e8 = 3.0 / med.n;
+  return { med, iRad, rRad, rDeg, dCm, pathCm, speed10e8 };
+}
+
+/** Near-normal apparent depth and the rays used to mark its virtual position. */
+export function apparentDepthState(depth, observerIndex, mediumIndex) {
+  const apparent = depth * observerIndex / mediumIndex;
+  const surfaceOffset = Math.min(0.35, depth * 0.14 * Math.min(1, observerIndex / mediumIndex));
+  return { apparent, surfaceOffset, emergentSlope: surfaceOffset / apparent };
+}
+
+export function calcEyeOptics(eyeType, objDist, diopter) {
+  const dObj = Math.max(0.25, objDist);
+  const invObj = 1 / dObj;
+  const pRetina = 60.0; // Normal gözde retina odak gücü (Diyoptri)
+  let pTotal;
+  if (eyeType === 'myopia') {
+    // Miyop gözde optik güç fazladır; uzak noktanın (33 cm) içindeki yakın cisimlere uyumla net odaklanır
+    const excess = Math.max(0, 3.0 - invObj);
+    pTotal = pRetina + excess + diopter;
+  } else if (eyeType === 'hyperopia') {
+    // Hipermetrop gözde kırma gücü yetersizdir; odak retinanın arkasına düşer
+    pTotal = pRetina - 2.5 - invObj + diopter;
+  } else {
+    // Normal göz uyum yeteneği ile gözlüksüz her mesafeyi retinaya odaklar
+    pTotal = pRetina + diopter;
+  }
+  const sRetMm = 1000 / pRetina; // 16.67 mm
+  const sImgMm = 1000 / Math.max(30, pTotal);
+  const offsetMm = sImgMm - sRetMm; // < 0: retina önü, > 0: retina arkası
+  let idealDiopter = 0;
+  if (eyeType === 'myopia') idealDiopter = -Math.max(0, 3.0 - invObj);
+  else if (eyeType === 'hyperopia') idealDiopter = 2.5 + invObj;
+  return { pTotal, sRetMm, sImgMm, offsetMm, idealDiopter };
+}
+
+export function solveCompoundOptic(inst, f1Raw, f2Cm, tubeCm) {
+  const isScope = inst === 'telescope';
+  // Teleskopta f_obj = 20–80 cm, mikroskopta f_obj = 1,0–4,0 cm (gerçekçi odak ölçekleri)
+  const fObjCm = isScope ? f1Raw : f1Raw / 20;
+  const magObj = isScope ? 1 : tubeCm / fObjCm;
+  const magEye = isScope ? 1 : 25 / f2Cm;
+  const magAbs = isScope ? fObjCm / f2Cm : magObj * magEye;
+  const totalLenCm = isScope ? fObjCm + f2Cm : fObjCm + tubeCm + f2Cm;
+  const objDistCm = isScope ? Infinity : (fObjCm * (fObjCm + tubeCm)) / tubeCm;
+  return { isScope, fObjCm, magObj, magEye, magAbs, totalLenCm, objDistCm };
+}
+
+const PLANETS = {
+  moon: { name: 'Ay', g: 1.62, sky: '#090d16', ground: '#64748b', accent: '#cbd5e1' },
+  mars: { name: 'Mars', g: 3.72, sky: '#2c1410', ground: '#b45309', accent: '#fb923c' },
+  earth: { name: 'Dünya', g: 9.81, sky: '#0c4a6e', ground: '#15803d', accent: '#38bdf8' },
+  jupiter: { name: 'Jüpiter', g: 24.79, sky: '#2e1d12', ground: '#92400e', accent: '#fbbf24' }
+};
+
+export function solveDropFrame(planetKey, h, vCart) {
+  const p = PLANETS[planetKey] || PLANETS.earth;
+  const tFall = Math.sqrt((2 * h) / p.g);
+  const vyHit = p.g * tFall;
+  const vHit = Math.hypot(vCart, vyHit);
+  const range = vCart * tFall;
+  return { p, tFall, vyHit, vHit, range };
+}
+
+const MAG_MATERIALS = {
+  dia: {
+    name: 'Bizmut (Diyamanyetik)',
+    short: 'Diyamanyetik',
+    curieC: null,
+    chiText: 'χ ≈ −1,66 × 10⁻⁴',
+    tint: '#bae6fd',
+    darkTint: '#0c4a6e',
+    accent: '#06b6d4',
+    deflect: -0.26
+  },
+  para: {
+    name: 'Alüminyum (Paramanyetik)',
+    short: 'Paramanyetik',
+    curieC: null,
+    chiText: 'χ ≈ +2,2 × 10⁻⁵',
+    tint: '#fde68a',
+    darkTint: '#78350f',
+    accent: '#f59e0b',
+    deflect: 0.24
+  },
+  ferro: {
+    name: 'Demir (Ferromanyetik)',
+    short: 'Ferromanyetik',
+    curieC: 770,
+    chiText: 'χ ≫ 1 (T_C = 770 °C)',
+    tint: '#cbd5e1',
+    darkTint: '#334155',
+    accent: '#10b981',
+    deflect: 0.78
+  },
+  nickel: {
+    name: 'Nikel (Ferromanyetik)',
+    short: 'Ferromanyetik',
+    curieC: 358,
+    chiText: 'χ ≫ 1 (T_C = 358 °C)',
+    tint: '#ddd6fe',
+    darkTint: '#4c1d95',
+    accent: '#8b5cf6',
+    deflect: 0.68
+  }
+};
+
+export function solveMagMaterial(matKey, bExtMt, tempC) {
+  const mat = MAG_MATERIALS[matKey] || MAG_MATERIALS.ferro;
+  const tempK = tempC + 273.15;
+  const bFrac = clamp(bExtMt / 100, 0, 1);
+  let mRel = 0;
+  let muR = 1;
+  let phaseLabel = mat.short;
+  let deflect = mat.deflect * bFrac;
+  let order = 0;
+
+  if (matKey === 'dia') {
+    mRel = -0.22 * bFrac;
+    muR = 0.99983;
+    deflect = -0.28 * (0.25 + 0.75 * bFrac);
+    order = -0.45 * bFrac;
+  } else if (matKey === 'para') {
+    const curieFactor = 298.15 / tempK;
+    mRel = 0.36 * bFrac * curieFactor;
+    muR = 1 + 0.000022 * curieFactor;
+    deflect = 0.25 * bFrac * curieFactor;
+    order = 0.42 * bFrac * curieFactor;
+  } else {
+    const tcK = mat.curieC + 273.15;
+    if (tempC < mat.curieC) {
+      const sNow = Math.sqrt(Math.max(0, 1 - tempK / tcK));
+      const sRef = Math.sqrt(1 - 298.15 / tcK);
+      const sNorm = clamp(sNow / sRef, 0, 1);
+      const sat = Math.tanh(bExtMt / 18);
+      mRel = sNorm * sat;
+      const peakChi = matKey === 'ferro' ? 1200 : 480;
+      muR = 1 + (peakChi * sNorm) / (1 + bExtMt / 24);
+      deflect = mat.deflect * sNorm * (0.35 + 0.65 * sat);
+      order = sNorm * (0.18 + 0.82 * sat);
+      phaseLabel = 'Ferromanyetik (T < T_C)';
+    } else {
+      const cw = 65 / (tempC - mat.curieC + 65);
+      mRel = 0.16 * bFrac * cw;
+      muR = 1 + 0.003 * cw;
+      deflect = 0.16 * bFrac * cw;
+      order = 0.22 * bFrac * cw;
+      phaseLabel = 'Paramanyetik Faz (T ≥ T_C)';
+    }
+  }
+  const jitter = clamp((tempC - 20) / 880, 0.04, 1);
+  return { mat, mRel, muR, phaseLabel, deflect, order, jitter };
+}
+
+const COIL_RADIUS_M = 0.11;
+export function solveMetalDetector(scanCm, depthCm, freqKHz, condIdx) {
+  const rM = Math.hypot(scanCm / 100, depthCm / 100);
+  // Regularized quasi-static dipole-dipole coupling: (a² / (r² + a²))³ -> r⁻⁶ far-field decay (tx r⁻³ × rx r⁻³)
+  const ratio = rM / COIL_RADIUS_M;
+  const coupling = 1 / Math.pow(1 + ratio * ratio, 3);
+  const signalMv = clamp(280 * (condIdx / 10) * (freqKHz / 12) * coupling, 0, 260);
+  // Inductive RL eddy-current phase shift φ = atan(ωL / R)
+  const phaseDeg = rad2deg(Math.atan(0.22 * freqKHz * condIdx));
+  const targetName = condIdx < 2.5
+    ? 'Mineral / Demir Oksit'
+    : condIdx < 5.5
+      ? 'Demir / Çelik'
+      : condIdx < 8.0
+        ? 'Alüminyum / Pirinç'
+        : 'Bakır / Gümüş Cevheri';
+  return { rCm: rM * 100, coupling, signalMv, phaseDeg, targetName };
+}
+
+export const ROAD_SURFACES = {
+  dry: { name: 'Kuru Asfalt', decel: 7.5, roadColor: '#2c323b', sheen: 0.0, tag: 'Yüksek Tutuş' },
+  wet: { name: 'Islak Asfalt', decel: 4.2, roadColor: '#273647', sheen: 0.25, tag: 'Orta Tutuş' },
+  ice: { name: 'Buzlu Yol', decel: 1.6, roadColor: '#5c85a6', sheen: 0.48, tag: 'Düşük Tutuş' }
+};
+
+export function solveMultiMotion(xA0, vA, vB0, aB, timeS) {
+  const xA = xA0 + vA * timeS;
+  const xB = vB0 * timeS + 0.5 * aB * timeS * timeS;
+  const vB = vB0 + aB * timeS;
+  const gap = xB - xA;
+  const alwaysTogether = Math.abs(xA0) < 1e-6 && Math.abs(vB0 - vA) < 1e-6 && aB <= 1e-6;
+  const startsSideBySideBAhead = Math.abs(xA0) < 1e-6 && (vB0 > vA + 1e-6 || (Math.abs(vB0 - vA) <= 1e-6 && aB > 1e-6));
+  let meetT = null;
+  if (alwaysTogether || startsSideBySideBAhead) {
+    meetT = 0;
+  } else if (aB > 1e-6) {
+    const b = vB0 - vA;
+    const c = -xA0;
+    const disc = b * b - 4 * (0.5 * aB) * c;
+    if (disc >= 0) {
+      const t1 = (-b + Math.sqrt(disc)) / aB;
+      if (t1 >= 0 && t1 <= 30) meetT = t1;
+    }
+  } else if (vB0 > vA + 1e-6) {
+    meetT = xA0 / (vB0 - vA);
+  }
+  return { xA, xB, vB, gap, meetT, alwaysTogether, startsSideBySideBAhead };
 }

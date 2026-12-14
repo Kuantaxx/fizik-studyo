@@ -77,7 +77,7 @@ export const GRADE9_VECTORS_MOTION = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: '2B Vektör Toplama',
+    title: 'Vektörlerin Toplanması ve Bileşenlerine Ayrılması',
     skill: 'FBAB10 • Tümevarımsal Akıl Yürütme',
     outcome: 'İki boyutlu kartezyen koordinat sisteminde vektörlerin bileşkesini uç uca ekleme, paralelkenar ve dik bileşenlere ayırma yöntemleriyle belirler.',
     context: 'Bir halatla çekme deneyinde farklı doğrultulardaki iki kuvvetin birlikte etkisini geometrik yöntemlerle bulun.',
@@ -150,6 +150,7 @@ export const GRADE9_VECTORS_MOTION = [
           Math.max(22, xMax - xMin + 4), '', Math.max(12.4, yMax - yMin + 4)];
       }
       lab.setView(...state.vectorFrame);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const isDark = lab.isDark;
@@ -171,6 +172,50 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.beginPath();
       ctx.arc(pO.x, pO.y, ambientR, 0, Math.PI * 2);
       ctx.fill();
+
+      // Radial brushed-steel force-table leveling brackets with brass thumbscrews
+      for (const deg of [45, 135, 225, 315]) {
+        const ra = (deg * Math.PI) / 180;
+        const bx = pO.x + Math.cos(ra) * (tableR + bezelW + 6);
+        const by = pO.y + Math.sin(ra) * (tableR + bezelW + 6);
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(ra);
+        const brG = ctx.createLinearGradient(-10, -8, 12, 8);
+        brG.addColorStop(0, isDark ? '#475569' : '#94a3b8');
+        brG.addColorStop(1, isDark ? '#1e293b' : '#475569');
+        ctx.fillStyle = brG;
+        ctx.beginPath();
+        ctx.roundRect(-10, -7.5, 21, 15, 4);
+        ctx.fill();
+        ctx.strokeStyle = isDark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(30, 41, 59, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(3.5, 0, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.fillStyle = isDark ? '#e2e8f0' : '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(3.5, 0, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      // Subtle outer alignment vernier ticks around the force table collar
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(51, 65, 85, 0.24)';
+      ctx.lineWidth = 1;
+      for (let di = 0; di < 12; di++) {
+        const da = (di * Math.PI) / 6;
+        const r1 = tableR + bezelW + 1;
+        const r2 = r1 + (di % 3 === 0 ? 7 : 4);
+        ctx.beginPath();
+        ctx.moveTo(pO.x + Math.cos(da) * r1, pO.y + Math.sin(da) * r1);
+        ctx.lineTo(pO.x + Math.cos(da) * r2, pO.y + Math.sin(da) * r2);
+        ctx.stroke();
+      }
 
       // Brushed metallic outer protractor bezel with soft elevation shadow
       ctx.save();
@@ -265,7 +310,12 @@ export const GRADE9_VECTORS_MOTION = [
         ctx.stroke();
       }
 
-      // Outer subtle degree badges at 45° intervals when scale gives comfortable spacing
+      // Outer subtle degree badges at 45° intervals strictly inside playable insets
+      const insV = lab.insets || { top: 8, right: 8, bottom: 8, left: 8 };
+      const inPlayable = (px, py, mx = 16, my = 10) => (
+        px >= insV.left + mx && px <= lab.width - insV.right - mx &&
+        py >= insV.top + my && py <= lab.height - insV.bottom - my
+      );
       if (tableR >= 110) {
         ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
         ctx.textAlign = 'center';
@@ -274,7 +324,9 @@ export const GRADE9_VECTORS_MOTION = [
         for (const deg of [45, 135, 225, 315]) {
           const rad = deg2rad(deg);
           const lblR = tableR + bezelW + 13;
-          ctx.fillText(`${deg}°`, pO.x + Math.cos(rad) * lblR, pO.y - Math.sin(rad) * lblR);
+          const lx = pO.x + Math.cos(rad) * lblR;
+          const ly = pO.y - Math.sin(rad) * lblR;
+          if (inPlayable(lx, ly, 18, 10)) ctx.fillText(`${deg}°`, lx, ly);
         }
       }
 
@@ -288,14 +340,18 @@ export const GRADE9_VECTORS_MOTION = [
         ctx.arc(pO.x, pO.y, rPx, 0, Math.PI * 2);
         ctx.stroke();
         if (lab.scale >= 14 && (rN === 4 || rN === 8)) {
-          ctx.save();
-          ctx.setLineDash([]);
-          ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
-          ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.52)' : 'rgba(71, 85, 105, 0.52)';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'top';
-          ctx.fillText(`${rN}N`, pO.x + rPx * 0.707 + 2, pO.y + rPx * 0.707 + 1);
-          ctx.restore();
+          const rxLbl = pO.x + rPx * 0.707 + 2;
+          const ryLbl = pO.y + rPx * 0.707 + 1;
+          if (inPlayable(rxLbl + 8, ryLbl + 5, 10, 8)) {
+            ctx.save();
+            ctx.setLineDash([]);
+            ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
+            ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.52)' : 'rgba(71, 85, 105, 0.52)';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText(`${rN}N`, rxLbl, ryLbl);
+            ctx.restore();
+          }
         }
       }
       ctx.setLineDash([]);
@@ -706,7 +762,7 @@ export const GRADE9_VECTORS_MOTION = [
 
       const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      g.add(_simPtLight);
+      vp.simRoot.add(_simPtLight);
       return { arrowA, arrowB, arrowBGhost, arrowR, arrowRx, arrowRy, clampA, clampB, clampR, deckRadius, guideGeo, guidePos, labels, sc };
     },
     update3D(vp, ctx, state) {
@@ -822,7 +878,7 @@ export const GRADE9_VECTORS_MOTION = [
     grade: 9,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Skaler ve Vektörel Büyüklükler',
+    title: 'Skaler ve Vektörel Nicelikler',
     skill: 'KB2.7 • Karşılaştırma',
     outcome: 'Fiziksel nicelikleri skaler ve vektörel olarak sınıflandırır; skaler toplam ile vektörel bileşke arasındaki farkı karşılaştırır.',
     context: 'İki kütleyi dijital teraziye koyduğumuzda yönün önemi yoktur (skaler toplama), ancak kuvvet masasında iki ipin arasındaki açı değiştiğinde bileşke kuvvet dramatik biçimde değişir (vektörel toplama).',
@@ -868,6 +924,7 @@ export const GRADE9_VECTORS_MOTION = [
     render2D(lab, state) {
       const compact = lab.width - lab.insets.left - lab.insets.right < 460;
       lab.setView(0, 0.2, 22);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1182,6 +1239,7 @@ export const GRADE9_VECTORS_MOTION = [
    * ========================================================================= */
   {
     code: 'FİZ.9.2.3',
+    photogateX: s => s.x,
     grade: 9,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
@@ -1244,6 +1302,7 @@ export const GRADE9_VECTORS_MOTION = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.6, 20);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1479,7 +1538,7 @@ export const GRADE9_VECTORS_MOTION = [
     grade: 9,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Yol, Yer Değiştirme ve Hız',
+    title: 'Hareketin Temel Kavramları (Konum, Yol, Yer Değiştirme, Sürat, Hız)',
     skill: 'FBAB10 • Tümevarımsal Akıl Yürütme',
     outcome: 'Konumu bir referans noktasına göre açıklar, alınan yolu yer değiştirmeden ve sürati hızdan ayırt eder. Hızın yönü değiştiğinde sürat sabit olsa bile ivme bulunduğunu gözlemler.',
     context: 'Dairesel bir atletizm pistinde P₁ noktasından harekete başlayan bir aracın izlediği yay uzunluğu (alınan yol) ile başlangıç-bitiş arasındaki en kısa yönlü doğru (yer değiştirme) karşılaştırması.',
@@ -1553,6 +1612,7 @@ export const GRADE9_VECTORS_MOTION = [
     render2D(lab, state) {
       const R = state.radius;
       lab.setView(0, 0, 15, '', Math.max(12, 2 * R + 3.2));
+      lab.drawStudioBay({ mode: 'mechanics' });
       lab.drawAxes('x (m)', 'y (m)');
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -1564,14 +1624,71 @@ export const GRADE9_VECTORS_MOTION = [
 
       // Full circular track road with outer/inner curbs & asphalt shading
       ctx.save();
-      // Soft translucent inner circular disc tint
-      ctx.fillStyle = lab.isDark ? 'rgba(56, 189, 248, 0.045)' : 'rgba(15, 107, 99, 0.04)';
+      // Soft translucent inner brushed-turntable metallic platter & compass hairlines
+      const rInDisc = Math.max(4, rPx - road / 2);
+      const discGrad = ctx.createRadialGradient(cp.x - rInDisc * 0.2, cp.y - rInDisc * 0.2, 4, cp.x, cp.y, rInDisc);
+      discGrad.addColorStop(0, lab.isDark ? 'rgba(56, 189, 248, 0.08)' : 'rgba(15, 107, 99, 0.065)');
+      discGrad.addColorStop(0.7, lab.isDark ? 'rgba(30, 41, 59, 0.09)' : 'rgba(148, 163, 184, 0.08)');
+      discGrad.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.16)' : 'rgba(100, 116, 139, 0.11)');
+      ctx.fillStyle = discGrad;
       ctx.beginPath();
-      ctx.arc(cp.x, cp.y, Math.max(4, rPx - road / 2), 0, Math.PI * 2);
+      ctx.arc(cp.x, cp.y, rInDisc, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(71, 85, 105, 0.14)';
+      ctx.lineWidth = 0.85;
+      for (const frac of [0.42, 0.68, 0.86]) {
+        if (rInDisc * frac > 14) {
+          ctx.beginPath();
+          ctx.arc(cp.x, cp.y, rInDisc * frac, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      for (let deg = 30; deg < 360; deg += 30) {
+        if (deg % 90 === 0) continue;
+        const radH = (deg * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.moveTo(cp.x + Math.cos(radH) * Math.min(20, rInDisc * 0.25), cp.y - Math.sin(radH) * Math.min(20, rInDisc * 0.25));
+        ctx.lineTo(cp.x + Math.cos(radH) * rInDisc, cp.y - Math.sin(radH) * rInDisc);
+        ctx.stroke();
+      }
+
+      // Recessed anodized outer protractor bezel halo ring + fine 5-deg minor ticks
+      const rTickIn = rPx + road / 2 + 2.5;
+      ctx.strokeStyle = lab.isDark ? 'rgba(30, 41, 59, 0.45)' : 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, rTickIn + 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(71, 85, 105, 0.28)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, rTickIn + 8.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(100, 116, 139, 0.18)';
+      ctx.lineWidth = 0.7;
+      for (let deg = 0; deg < 360; deg += 5) {
+        if (deg % 15 === 0) continue;
+        const radM = (deg * Math.PI) / 180;
+        ctx.beginPath();
+        ctx.moveTo(cp.x + Math.cos(radM) * rTickIn, cp.y - Math.sin(radM) * rTickIn);
+        ctx.lineTo(cp.x + Math.cos(radM) * (rTickIn + 2.1), cp.y - Math.sin(radM) * (rTickIn + 2.1));
+        ctx.stroke();
+      }
+      // 4 brass cardinal alignment chevrons
+      ctx.fillStyle = lab.isDark ? 'rgba(245, 158, 11, 0.72)' : 'rgba(180, 83, 9, 0.72)';
+      for (const deg of [0, 90, 180, 270]) {
+        const radC = (deg * Math.PI) / 180;
+        ctx.save();
+        ctx.translate(cp.x + Math.cos(radC) * (rTickIn + 10.5), cp.y - Math.sin(radC) * (rTickIn + 10.5));
+        ctx.rotate(-radC);
+        ctx.beginPath();
+        ctx.moveTo(-3.2, 0); ctx.lineTo(2.4, -2.5); ctx.lineTo(2.4, 2.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Delicate outer protractor degree ticks every 15 deg
-      const rTickIn = rPx + road / 2 + 2.5;
       for (let deg = 0; deg < 360; deg += 15) {
         const radT = (deg * Math.PI) / 180;
         const isMajor = deg % 45 === 0;
@@ -1634,6 +1751,18 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.arc(cp.x, cp.y, Math.max(rPx * 0.7, rPx - road / 2), 0, Math.PI * 2);
       ctx.stroke();
 
+      // Alternating calibrated FIA-style safety curb accent segments along inner & outer rims
+      ctx.strokeStyle = lab.isDark ? 'rgba(248, 113, 113, 0.36)' : 'rgba(185, 28, 28, 0.34)';
+      ctx.lineWidth = 2.3;
+      ctx.setLineDash([8, 10]);
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, rPx + road / 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, Math.max(rPx * 0.7, rPx - road / 2), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
       // Centerline dashed lane marking
       ctx.strokeStyle = c.axis;
       ctx.lineWidth = 1.4;
@@ -1642,6 +1771,57 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.arc(cp.x, cp.y, rPx, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Checkered start/finish timing line & optical gate bollards at angle 0 deg (R, 0)
+      const sfCols = 4;
+      const sfRows = 2;
+      const cellW = road / sfCols;
+      const cellH = 3.2;
+      const sfLeft = cp.x + rPx - road * 0.5;
+      for (let r = 0; r < sfRows; r++) {
+        for (let col = 0; col < sfCols; col++) {
+          ctx.fillStyle = (r + col) % 2 === 0 ? 'rgba(248, 250, 252, 0.86)' : 'rgba(15, 23, 42, 0.82)';
+          ctx.fillRect(sfLeft + col * cellW, cp.y - cellH + r * cellH, cellW, cellH);
+        }
+      }
+      for (const side of [-1, 1]) {
+        const bx = cp.x + rPx + side * (road * 0.5 + 3.8);
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.arc(bx, cp.y, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(bx, cp.y, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Machined brass central surveyor pedestal hub collar with 6 micro-rivets at origin
+      const hubG = ctx.createRadialGradient(cp.x - 2, cp.y - 2, 1, cp.x, cp.y, 9.5);
+      hubG.addColorStop(0, '#fef08a');
+      hubG.addColorStop(0.55, '#ca8a04');
+      hubG.addColorStop(1, '#713f12');
+      ctx.fillStyle = lab.isDark ? '#1e293b' : '#cbd5e1';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = hubG;
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#334155';
+      for (let ri = 0; ri < 6; ri++) {
+        const ra = (ri * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.arc(cp.x + Math.cos(ra) * 7.4, cp.y + Math.sin(ra) * 7.4, 0.95, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Highlighted traveled arc trail (path length s) with soft luminous glow
       ctx.strokeStyle = PALETTE.cyan;

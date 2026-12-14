@@ -108,6 +108,7 @@ export const WAVE_MEDIA_SIM = {
   },
   render2D(lab, state) {
     lab.setView(0, 0, 13.8, '', 7.7);
+    lab.drawStudioBay({ mode: 'wave' });
     const { lanes, t, timeScale, timeUnit } = compareMedia(state);
     const { ctx, colors } = lab;
     const left = -4.9;

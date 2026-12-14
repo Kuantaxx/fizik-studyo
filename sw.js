@@ -2,7 +2,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `tymm-fizik:${scope}:`;
 // Change this revision whenever a precached file changes.
-const cacheName = `${cachePrefix}9.46.17`;
+const cacheName = `${cachePrefix}9.46.78`;
 const OFFLINE_FILES = [
   './',
   './index.html',
@@ -23,6 +23,7 @@ const OFFLINE_FILES = [
   './css/sandbox_circuit.css',
   './vendor/three-lab-bundle.js',
   './vendor/Three-LICENSE.txt',
+  './vendor/decoders/meshopt/meshopt_decoder.js',
   './src/core/app.js',
   './src/core/dialog_focus.js',
   './src/core/micro_view.js',
@@ -32,6 +33,7 @@ const OFFLINE_FILES = [
   './src/core/home_ambient_fx.js',
   './src/core/home_signature_atlas.js',
   './src/core/home_discovery_core.js',
+  './src/core/home_discovery_extras.js',
   './src/core/home_discovery_interactive.js',
   './src/core/home_discovery_page.js',
   './src/core/home_discovery_studio.js',
@@ -40,11 +42,14 @@ const OFFLINE_FILES = [
   './src/core/city_webgl/museum_interior_3d.js',
   './src/core/city_webgl/tua_mission_center_3d.js',
   './src/core/city_webgl/sandbox_lab_3d.js',
+  './src/core/city_webgl/ty100_pavilion_3d.js',
+  './src/core/city_webgl/ty100_new_exhibits.js',
   './src/core/city_webgl/portraits_loader.js',
   './src/core/city_webgl/city_store.js',
   './src/core/city_webgl/city_hud_shell.js',
   './src/core/city_webgl/postfx_and_glb.js',
   './src/core/city_webgl/ege_campus_scene.js',
+  './src/core/city_webgl/campus_near_trees.js',
   './src/core/city_webgl/perf_optimizer.js',
   './src/core/city_webgl/campus_icons.js',
   './src/core/city_webgl/smartboard_and_touch.js',
@@ -53,6 +58,7 @@ const OFFLINE_FILES = [
   './src/core/engine3d.js',
   './src/core/machine_pbr.js',
   './src/core/canvas2d.js',
+  './src/core/exhibit_style.js',
   './src/core/math.js',
   './src/core/oscilloscope.js',
   './src/core/lab_tools.js',
@@ -67,6 +73,9 @@ const OFFLINE_FILES = [
   './src/core/video_tracker.js',
   './src/core/repair_challenges.js',
   './src/core/turkish_narrator.js',
+  './src/core/recorded_lessons.js',
+  './assets/offline-media.json',
+  './vendor/esm/app.js',
   './src/core/ar_and_classroom.js',
   './src/core/rigs3d_registry.js',
   './src/core/rigs3d_helpers.js',
@@ -76,6 +85,9 @@ const OFFLINE_FILES = [
   './src/core/rigs3d_g12.js',
   './src/core/rigs3d_supplementary.js',
   './src/core/rigs3d_enrichment.js',
+  './src/core/rigs3d_tymm_support.js',
+  './src/core/rigs3d_tymm_enrichment_a.js',
+  './src/core/rigs3d_tymm_enrichment_b.js',
   './src/core/audio_fx.js',
   './src/core/sandbox_lab.js',
   './src/core/sandbox_curriculum_presets.js',
@@ -179,6 +191,8 @@ self.addEventListener('install', (event) => {
       const slice = urls.slice(i, i + concurrency);
       await Promise.all(slice.map((url) => cache.add(new Request(url, { cache: 'reload' }))));
     }
+    await cacheModules(cache, new URL('vendor/esm/app.js', scope).href);
+    await preserveMedia(cache);
     if (typeof self.skipWaiting === 'function') await self.skipWaiting();
   })());
 });
@@ -233,16 +247,17 @@ async function audioResponse(request, key, cache) {
 }
 
 const lazyPortraitPrefix = new URL('assets/scientists/portraits/', scope).href;
+const lazyTy100Prefix = new URL('assets/ty100/', scope).href;
 const lazyEkinPrefix = new URL('assets/ekin_', scope).href;
 const lazyModelsPrefix = new URL('assets/models/', scope).href;
 const lazyDecodersPrefix = new URL('vendor/decoders/', scope).href;
 const lazyEsmPrefix = new URL('vendor/esm/', scope).href;
 const audioPrefix = new URL('assets/audio/', scope).href;
 
-async function cacheFirstAsset(request, key, cache) {
+async function cacheFirstAsset(request, key, cache, reload = false) {
   const cached = await cache.match(key);
   if (cached) return cached;
-  const response = await fetch(request);
+  const response = await fetch(reload ? new Request(request, { cache: 'reload' }) : request);
   if (response && response.status === 200) {
     try {
       await cache.put(key, response.clone());
@@ -253,22 +268,69 @@ async function cacheFirstAsset(request, key, cache) {
   return response;
 }
 
-async function networkFirstDocument(request, key, cache) {
-  try {
-    const response = await fetch(request.url, { cache: 'no-cache' });
-    if (response && response.status === 200) {
-      try {
-        await cache.put(key, response.clone());
-      } catch (error) {
-        console.warn('[sw] Could not update cached document:', key, error);
-      }
-      return response;
+// Pin the entry and its split modules to the shell that references them.
+async function cacheModules(cache, url, seen = new Set()) {
+  if (seen.has(url)) return;
+  seen.add(url);
+  if (!offlineURLs.has(url)) await cache.add(new Request(url, { cache: 'reload' }));
+  const code = await (await cache.match(url)).text();
+  const imports = code.matchAll(/(?:from\s*|import\s*\(?\s*)["'](\.\/[a-z0-9_]+-[A-Z0-9]{8}\.js)["']/g);
+  await Promise.all(Array.from(imports, ([, path]) => cacheModules(cache, new URL(path, url).href, seen)));
+}
+
+async function mediaManifest(cache) {
+  const response = await cache.match(new URL('assets/offline-media.json', scope).href);
+  return response.json();
+}
+
+// Migrate only downloaded, byte-identical assets. A changed recording must not
+// silently keep playing an earlier lesson after an upgrade.
+async function preserveMedia(cache) {
+  const hashes = await mediaManifest(cache);
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(cachePrefix) || name === cacheName) continue;
+    const previous = await caches.open(name);
+    for (const { url } of await previous.keys()) {
+      if (!url.startsWith(scope)) continue;
+      const expected = hashes[url.slice(scope.length)];
+      if (!expected || await cache.match(url)) continue;
+      const response = await previous.match(url);
+      if (!response || response.status !== 200) continue;
+      const digest = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
+      const actual = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+      if (actual === expected) await cache.put(url, response);
     }
-    return (await cache.match(key)) || response;
-  } catch {
-    return (await cache.match(key)) || Response.error();
   }
 }
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'offline-media' || !event.ports[0]) return;
+  const port = event.ports[0];
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    const paths = Object.keys(await mediaManifest(cache));
+    const packs = {
+      campus: paths.filter(path => path.startsWith('assets/models/') || path.startsWith('assets/ty100/') || path.startsWith('assets/scientists/')),
+      audio: paths.filter(path => path.endsWith('.mp3'))
+    };
+    const present = new Set((await cache.keys()).map(request => request.url));
+    for (const [id, files] of Object.entries(packs)) {
+      const missing = files.map(path => new URL(path, scope).href).filter(url => !present.has(url));
+      let ready = files.length - missing.length;
+      const report = () => port.postMessage({ id, ready, total: files.length });
+      report();
+      if (event.data.download !== id) continue;
+      for (let i = 0; i < missing.length; i += 4) {
+        await Promise.all(missing.slice(i, i + 4).map(async url => {
+          await cache.add(new Request(url, { cache: 'reload' }));
+          ready++;
+        }));
+        report();
+      }
+    }
+    port.postMessage({ done: true });
+  })().catch(() => port.postMessage({ error: true })));
+});
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -278,11 +340,14 @@ self.addEventListener('fetch', (event) => {
   url.search = '';
   url.hash = '';
   const key = url.href;
-  const isNavigation = request.mode === 'navigate';
   const isAudioAsset = key.startsWith(audioPrefix) && url.pathname.endsWith('.mp3');
+  const isCampusDisplayAsset = key === new URL('assets/models/ege9_lite.glb', scope).href ||
+    key === new URL('assets/models/ege-campus-preview.webp', scope).href;
   const isLazyCityAsset =
     (key.startsWith(lazyPortraitPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||
+    (key.startsWith(lazyTy100Prefix) && /\.(glb|jpe?g|png|webp|json)$/i.test(url.pathname)) ||
     (key.startsWith(lazyEkinPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||
+    isCampusDisplayAsset ||
     (key.startsWith(lazyModelsPrefix) && /\.(glb|ktx2)$/i.test(url.pathname)) ||
     (key.startsWith(lazyDecodersPrefix) && /\.(js|wasm)$/i.test(url.pathname)) ||
     (key.startsWith(lazyEsmPrefix) && /-[A-Z0-9]{8}\.js$/.test(url.pathname));
@@ -292,8 +357,8 @@ self.addEventListener('fetch', (event) => {
     const cache = await caches.open(cacheName);
     try {
       if (isAudioAsset) return await audioResponse(request, key, cache);
-      if (isLazyCityAsset) return await cacheFirstAsset(request, key, cache);
-      if (isNavigation) return await networkFirstDocument(request, key, cache);
+      if (isLazyCityAsset) return await cacheFirstAsset(request, key, cache, isCampusDisplayAsset);
+      // Never replace a single live shell resource while another release installs.
       return (await cache.match(key)) || await fetch(request);
     } catch {
       return Response.error();

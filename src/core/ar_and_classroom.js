@@ -1118,29 +1118,26 @@ export function createClassroomSessionModal({ getActiveSim, onAnnounce } = {}) {
     return modalEl;
   }
 
-  function renderTeacherView() {
+  function getPollSnapshot() {
     const { question, options, correctIdx, explanation } = teacherQuestion;
     const keys = OPTION_KEYS.slice(0, options.length);
     const total = keys.reduce((acc, key) => acc + votes[key], 0);
-    // Publish latest class poll snapshot so Printable Student Worksheet (Deney Föyü) can embed it seamlessly!
-    if (typeof window !== 'undefined') {
-      const activeSim = getActiveSim?.();
-      window.__tymmLastClassroomPoll__ = {
-        simCode: activeSim?.code || '',
-        sessionCode,
-        question,
-        total,
-        revealCorrect,
-        correctIdx,
-        options: keys.map((key, idx) => ({
-          key,
-          text: options[idx] || '',
-          count: votes[key] || 0,
-          pct: total > 0 ? Math.round(((votes[key] || 0) / total) * 100) : 0,
-          color: OPTION_COLORS[key]
-        }))
-      };
-    }
+    return {
+      simCode: lastSimCode, sessionCode, round, question, total, revealCorrect, correctIdx, explanation,
+      options: keys.map((key, idx) => ({
+        key,
+        text: options[idx] || '',
+        count: votes[key],
+        pct: total > 0 ? Math.round(votes[key] / total * 100) : 0,
+        color: OPTION_COLORS[key]
+      }))
+    };
+  }
+
+  function renderTeacherView() {
+    const { question, options, correctIdx, explanation } = teacherQuestion;
+    const keys = OPTION_KEYS.slice(0, options.length);
+    const { total } = getPollSnapshot();
     const barsHtml = keys.map((key, idx) => {
       const count = votes[key] || 0;
       const pct = total > 0 ? Math.round((count / total) * 100) : 0;
@@ -1464,6 +1461,7 @@ export function createClassroomSessionModal({ getActiveSim, onAnnounce } = {}) {
     open,
     close,
     isOpen: () => Boolean(modalEl?.hasAttribute('open')),
+    getPollSnapshot,
     getSessionCode: () => sessionCode,
     getVotes: () => ({ ...votes }),
     recordVote,

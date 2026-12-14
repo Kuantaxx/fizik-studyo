@@ -77,6 +77,7 @@ export const GRADE12_MECHANICS = [
     },
     render2D(lab, state) {
       lab.setView(0, -0.2, 8.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -493,10 +494,11 @@ export const GRADE12_MECHANICS = [
   // =========================================================================
   {
     code: 'FİZ.12.1.3',
+    photogateX: s => s.x1,
     grade: 12,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'İtme ve Çizgisel Momentum',
+    title: 'İtme (İmpuls) ve Momentum Değişimi',
     skill: 'FBAB8 • Analiz ve Çıkarım',
     outcome: '1B esnek ve esnek olmayan çarpışmalarda itme-momentum ilişkisini ve toplam çizgisel momentumun korunumunu doğrular.',
     context: 'Sürtünmesiz hava rayında çarpışan iki araba, dış net kuvvet sıfır olduğundan çarpışma türü ne olursa olsun toplam momentumu korur.',
@@ -603,6 +605,7 @@ export const GRADE12_MECHANICS = [
     },
     render2D(lab, state) {
       lab.setView(0, 0.5, 13.4);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1142,7 +1145,7 @@ export const GRADE12_MECHANICS = [
           { label: '2. Momentum', value: fmt(p2, 1), unit: 'kg·m/s' },
           { label: 'Toplam Momentum', value: fmt(pTot, 1), unit: 'kg·m/s' },
           { label: 'İtme', value: fmt(jLive, 1), unit: 'N·s' },
-          { label: 'Kinetik Enerji', value: fmt(ekNow, 1), unit: 'J' },
+          { label: 'Kinetik Enerji', value: fmt(ekNow, 1), unit: 'J', energyKind: 'ek', joules: ekNow },
           { label: 'Ort. İtme Kuvveti', value: fmt(fAvgLive, 0), unit: 'N' }
         ],
         headers: ['e', 'v₁ (m/s)', 'v₂ (m/s)', 'P_top (kg·m/s)', '|J| (N·s)', 'Eₖ (J)'],
@@ -1205,6 +1208,7 @@ export const GRADE12_MECHANICS = [
     },
     render2D(lab, state) {
       lab.setView(0.4, 0, 10.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const I0 = 0.8;
@@ -1242,6 +1246,53 @@ export const GRADE12_MECHANICS = [
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
+
+      // Corner anodized mounting lugs with brass socket bolts & right optical encoder head
+      for (const lugDeg of [45, 135, 225, 315]) {
+        const la = deg2rad(lugDeg);
+        const lx = cp.x + Math.cos(la) * (R + 15);
+        const ly = cp.y + Math.sin(la) * (R + 15);
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(la);
+        ctx.fillStyle = lab.isDark ? '#334155' : '#64748b';
+        ctx.beginPath();
+        ctx.roundRect(-8, -7, 16, 14, 4);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(1.5, 0, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.7)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-0.3, 0); ctx.lineTo(3.3, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+      const encX = cp.x + R + 10;
+      const encG = ctx.createLinearGradient(encX, cp.y - 11, encX + 18, cp.y + 11);
+      encG.addColorStop(0, '#475569');
+      encG.addColorStop(1, '#0f172a');
+      ctx.fillStyle = encG;
+      ctx.beginPath();
+      ctx.roundRect(encX, cp.y - 10, 17, 20, 3);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.arc(encX + 8.5, cp.y - 4, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(encX + 8.5, cp.y + 4, 1.8, 0, Math.PI * 2);
+      ctx.fill();
 
       // Degree tick marks every 15 deg around stationary bezel
       for (let deg = 0; deg < 360; deg += 15) {
@@ -1541,7 +1592,7 @@ export const GRADE12_MECHANICS = [
       const readout = addInstrumentDisplay(vp, vp.simRoot, [1.79, 1.18, -1.91], 1.68, 0.67);
       const _simPtLight = new THREE.PointLight(0xfff7ed, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      scene.add(_simPtLight);
+      vp.simRoot.add(_simPtLight);
       return { rotor, mass1, mass2, ring, arrowL, arrowOmega, arrowV1, arrowV2, readout };
     },
     update3D(vp, ctx3D, state) {
@@ -1596,7 +1647,7 @@ export const GRADE12_MECHANICS = [
           { label: 'Eksene uzaklık', value: fmt((state?.r ?? 1.5), 2), unit: 'm' },
           { label: 'Eylemsizlik Momenti (I)', value: fmt(I, 2), unit: 'kg·m²' },
           { label: 'Dönme hızı', value: fmt(omega, 2), unit: 'rad/s' },
-          { label: 'Dönme Kinetik Enerjisi', value: fmt(eRot, 1), unit: 'J' },
+          { label: 'Dönme Kinetik Enerjisi', value: fmt(eRot, 1), unit: 'J', energyKind: 'ek', joules: eRot },
           { label: 'Açısal momentum', value: 'Korunuyor', unit: '' }
         ],
         headers: ['Eksene uzaklık (m)', 'Kütle (kg)', 'I (kg·m²)', 'Dönme hızı (rad/s)', 'E_dönme (J)'],
@@ -1626,7 +1677,7 @@ export const GRADE12_MECHANICS = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: true,
-    title: 'Mekanik Enerjinin Korunumu (Yay ve Eğik Düzlem)',
+    title: 'Enerjinin Dönüşümü ve Korunumu (Yay ve Eğik Düzlem)',
     skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
     outcome: 'Sürtünmesiz ve sürtünmeli eğrisel yörünge boyunca potansiyel, kinetik ve ısıl enerji dönüşümlerini ölçerek mekanik enerjinin korunumunu analiz eder.',
     context: 'Eğrisel bir kaykay pistinde veya sarkaç düzeneğinde serbest bırakılan cisim alçalırken hızlanır, yükselirken yavaşlar; sürtünme varsa mekanik enerjinin bir kısmı ısıya dönüşür.',
@@ -1754,6 +1805,7 @@ export const GRADE12_MECHANICS = [
     },
     render2D(lab, state) {
       lab.setView(0.55, 1.55, 11.8);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const a = this._trackA;
@@ -1785,19 +1837,67 @@ export const GRADE12_MECHANICS = [
       ctx.setLineDash([]);
       ctx.restore();
 
-      // Track support struts under both wings of the parabolic rail
+      // Track truss support struts with cross-bracing, upper rail yokes & bolted baseplates
       ctx.save();
+      for (const [xA, xB] of [[-3.1, -1.9], [1.9, 3.1]]) {
+        const pAT = lab.toScreen(xA, a * xA * xA + 0.02);
+        const pAB = lab.toScreen(xA, -0.32);
+        const pBT = lab.toScreen(xB, a * xB * xB + 0.02);
+        const pBB = lab.toScreen(xB, -0.32);
+        const midY = pBT.y + (pBB.y - pBT.y) * 0.22;
+        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.52)' : 'rgba(51, 65, 85, 0.56)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(pAT.x, midY); ctx.lineTo(pBB.x, pBB.y - 4);
+        ctx.moveTo(pBT.x, midY); ctx.lineTo(pAB.x, pAB.y - 4);
+        ctx.moveTo(pAT.x, midY); ctx.lineTo(pBT.x, midY);
+        ctx.stroke();
+      }
       for (const sx of [-3.1, -1.9, 1.9, 3.1]) {
         const sy = a * sx * sx;
         const pTop = lab.toScreen(sx, sy);
         const pBot = lab.toScreen(sx, -0.32);
         const strutGrad = ctx.createLinearGradient(pTop.x - 4, 0, pTop.x + 4, 0);
         strutGrad.addColorStop(0, '#334155');
-        strutGrad.addColorStop(0.45, '#94a3b8');
+        strutGrad.addColorStop(0.45, '#cbd5e1');
         strutGrad.addColorStop(1, '#1e293b');
         ctx.fillStyle = strutGrad;
-        ctx.fillRect(pTop.x - 3.5, pTop.y, 7, pBot.y - pTop.y);
+        ctx.fillRect(pTop.x - 3.6, pTop.y + 2, 7.2, Math.max(0, pBot.y - pTop.y - 6));
+        // Machined upper rail saddle yoke clamp
+        ctx.fillStyle = '#475569';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.roundRect(pTop.x - 7, pTop.y + 1, 14, 7, 2);
+        ctx.fill();
+        ctx.stroke();
+        // Bolted cast-steel anchor baseplate on bench
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.roundRect(pBot.x - 12, pBot.y - 6.5, 24, 6.5, [2.5, 2.5, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(pBot.x - 7.5, pBot.y - 3.2, 1.7, 0, Math.PI * 2);
+        ctx.arc(pBot.x + 7.5, pBot.y - 3.2, 1.7, 0, Math.PI * 2);
+        ctx.fill();
       }
+      // Center equilibrium optical photogate bracket at bottom of parabolic trough (x = 0)
+      const pCtrTop = lab.toScreen(0, 0);
+      const pCtrBot = lab.toScreen(0, -0.32);
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(pCtrBot.x - 14, pCtrTop.y + 4, 28, Math.max(8, pCtrBot.y - pCtrTop.y - 4), [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.arc(pCtrBot.x, (pCtrTop.y + pCtrBot.y) * 0.5 + 2, 2.4, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
       // Precision metallic U-shaped track rail
@@ -1827,6 +1927,41 @@ export const GRADE12_MECHANICS = [
       ctx.lineWidth = 3.5;
       traceTrack();
       ctx.stroke();
+      // Graduated engraved distance tick pips along parabolic track arc
+      ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.34)' : 'rgba(15, 23, 42, 0.36)';
+      ctx.lineWidth = 1;
+      for (let tx = -3.0; tx <= 3.01; tx += 0.5) {
+        const ty = a * tx * tx;
+        const slope = 2 * a * tx;
+        const lenN = Math.hypot(-slope, 1);
+        const nx = -slope / lenN;
+        const ny = 1 / lenN;
+        const p1 = lab.toScreen(tx - nx * 0.14, ty - ny * 0.14);
+        const p2 = lab.toScreen(tx - nx * (Math.abs(tx % 1) < 0.01 ? 0.27 : 0.20), ty - ny * (Math.abs(tx % 1) < 0.01 ? 0.27 : 0.20));
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+      // Anodized end-stop safety bumper caps at left & right rail termini
+      for (const sgn of [-1, 1]) {
+        const tx = sgn * xMaxTrack;
+        const ty = a * tx * tx;
+        const pt = lab.toScreen(tx, ty);
+        const ang = Math.atan2(-2 * a * tx, 1);
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(-4.5, -10, 9, 20, 2.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-2, -6.5, 4, 13);
+        ctx.restore();
+      }
       ctx.restore();
 
       // Starting height dashed reference line & draggable handle on left track
@@ -2157,9 +2292,9 @@ export const GRADE12_MECHANICS = [
 
       return {
         metrics: [
-          { label: 'Potansiyel Enerji', value: fmt(ePot, 1), unit: 'J' },
-          { label: 'Kinetik Enerji', value: fmt(eKin, 1), unit: 'J' },
-          { label: 'Isıl Kayıp', value: fmt(eTherm, 1), unit: 'J' },
+          { label: 'Potansiyel Enerji', value: fmt(ePot, 1), unit: 'J', energyKind: 'ep', joules: ePot },
+          { label: 'Kinetik Enerji', value: fmt(eKin, 1), unit: 'J', energyKind: 'ek', joules: eKin },
+          { label: 'Isıl Kayıp', value: fmt(eTherm, 1), unit: 'J', energyKind: 'eHeat', joules: eTherm },
           { label: 'Mekanik Enerji', value: fmt(eMech, 1), unit: 'J' },
           { label: 'Anlık Sürat', value: fmt(vt, 2), unit: 'm/s' }
         ],

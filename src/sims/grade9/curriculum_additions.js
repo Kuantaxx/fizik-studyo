@@ -273,6 +273,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0.1, 16);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const L = clamp(Number(st.length) || 1.0, 0.4, 2.4);
@@ -307,6 +308,74 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       const pBob = lab.toScreen(bobX, bobY);
 
       ctx.save();
+      // Vertical brushed-aluminum calibration meter-stick anchored beside retort rod
+      const pRulTop = lab.toScreen(-4.32, 2.48);
+      const pRulBot = lab.toScreen(-4.32, -3.18);
+      const rulH = Math.max(20, pRulBot.y - pRulTop.y);
+      const rulG = ctx.createLinearGradient(pRulTop.x - 4.5, 0, pRulTop.x + 4.5, 0);
+      rulG.addColorStop(0, lab.isDark ? '#475569' : '#94a3b8');
+      rulG.addColorStop(0.5, lab.isDark ? '#cbd5e1' : '#f1f5f9');
+      rulG.addColorStop(1, lab.isDark ? '#334155' : '#64748b');
+      ctx.fillStyle = rulG;
+      ctx.strokeStyle = lab.isDark ? '#64748b' : '#475569';
+      ctx.lineWidth = 0.9;
+      ctx.fillRect(pRulTop.x - 4.5, pRulTop.y, 9, rulH);
+      ctx.strokeRect(pRulTop.x - 4.5, pRulTop.y, 9, rulH);
+      ctx.fillStyle = '#ca8a04';
+      ctx.fillRect(pRulTop.x - 5.2, pRulTop.y - 2, 10.4, 4);
+      ctx.fillRect(pRulTop.x - 5.2, pRulBot.y - 3, 10.4, 3.5);
+      ctx.strokeStyle = lab.isDark ? '#0f172a' : '#334155';
+      ctx.lineWidth = 0.85;
+      for (let i = 0; i <= 28; i++) {
+        const ty = pRulBot.y - 5 - (i / 28) * (rulH - 10);
+        const maj = i % 5 === 0;
+        ctx.beginPath();
+        ctx.moveTo(pRulTop.x + 4.2, ty);
+        ctx.lineTo(pRulTop.x + (maj ? -1.5 : 1.0), ty);
+        ctx.stroke();
+      }
+
+      // Benchtop U-shaped infrared optical photogate beneath equilibrium vertical
+      const pBenchEq = lab.toScreen(pivotX, -3.18);
+      const gateTriggered = Math.abs(bobX - pivotX) < 0.24;
+      const pgBaseG = ctx.createLinearGradient(0, pBenchEq.y - 11, 0, pBenchEq.y);
+      pgBaseG.addColorStop(0, '#475569');
+      pgBaseG.addColorStop(1, '#0f172a');
+      ctx.fillStyle = pgBaseG;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(pBenchEq.x - 22, pBenchEq.y - 10, 44, 10, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      // Left & right IR turret arms + glowing emitter lenses
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.beginPath();
+      ctx.roundRect(pBenchEq.x - 20, pBenchEq.y - 28, 7, 19, [2, 2, 0, 0]);
+      ctx.roundRect(pBenchEq.x + 13, pBenchEq.y - 28, 7, 19, [2, 2, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = gateTriggered ? '#ef4444' : 'rgba(239, 68, 68, 0.42)';
+      ctx.lineWidth = gateTriggered ? 2.0 : 1.1;
+      ctx.setLineDash(gateTriggered ? [] : [3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(pBenchEq.x - 13, pBenchEq.y - 22);
+      ctx.lineTo(pBenchEq.x + 13, pBenchEq.y - 22);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = gateTriggered ? '#22d3ee' : '#22c55e';
+      ctx.beginPath();
+      ctx.arc(pBenchEq.x, pBenchEq.y - 5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      // Brass flange bolts + side BNC socket jack
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath();
+      ctx.arc(pBenchEq.x - 15, pBenchEq.y - 5, 1.5, 0, Math.PI * 2);
+      ctx.arc(pBenchEq.x + 15, pBenchEq.y - 5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(pBenchEq.x + 21.5, pBenchEq.y - 7.5, 5, 5);
+
       // Reference vertical dashed line & amplitude arc
       ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(71, 85, 105, 0.35)';
       ctx.setLineDash([5, 4]);
@@ -387,10 +456,24 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       ctx.fillStyle = bobG;
       ctx.strokeStyle = '#fef3c7';
       ctx.lineWidth = 1.6;
+      // Machined brass screw-eyelet bail connecting cord to bob top
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(pBob.x, pBob.y - rPx - 2.2, 3.1, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = bobG;
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(pBob.x, pBob.y, rPx, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      // Crisp upper-left metallic specular highlight dot
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+      ctx.beginPath();
+      ctx.ellipse(pBob.x - rPx * 0.34, pBob.y - rPx * 0.34, rPx * 0.22, rPx * 0.13, -0.65, 0, Math.PI * 2);
+      ctx.fill();
 
       // Benchtop Digital Chronometer Unit harmonized with okul-lab & midnight
       const pChrono = lab.toScreen(3.9, 0.35);
@@ -398,18 +481,81 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       const ch = 178;
       const cx0 = pChrono.x - cw * 0.5;
       const cy0 = pChrono.y - ch * 0.5;
-      // Top tactile start/stop and reset crown push-buttons
+      // Shielded coaxial BNC sync cable linking photogate to benchtop chronometer
+      const benchScrY = lab.toScreen(0, -3.18).y;
+      const bncX = cx0 + 28;
+      const bncY = cy0 + ch + 2;
+      ctx.strokeStyle = lab.isDark ? '#334155' : '#475569';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(pBenchEq.x + 26, pBenchEq.y - 5);
+      ctx.bezierCurveTo(pBenchEq.x + 88, pBenchEq.y - 2, bncX - 42, benchScrY + 1, bncX, bncY + 2);
+      ctx.stroke();
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(255, 255, 255, 0.38)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(bncX - 3.5, cy0 + ch - 1, 7, 6);
+
+      // Brushed-steel tilt-stand cradle legs & rubber leveling feet grounding chronometer on bench
+      if (benchScrY > cy0 + ch + 4) {
+        const legH = benchScrY - (cy0 + ch);
+        for (const [lxTop, lxBot] of [[cx0 + 44, cx0 + 30], [cx0 + cw - 44, cx0 + cw - 30]]) {
+          ctx.strokeStyle = lab.isDark ? '#64748b' : '#475569';
+          ctx.lineWidth = 5.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(lxTop, cy0 + ch - 1);
+          ctx.lineTo(lxBot, benchScrY - 3);
+          ctx.stroke();
+          ctx.strokeStyle = lab.isDark ? '#cbd5e1' : '#94a3b8';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.roundRect(lxBot - 11, benchScrY - 5, 22, 5, [2.5, 2.5, 0, 0]);
+          ctx.fill();
+        }
+        // Horizontal stabilizer crossbar strut between cradle legs
+        const barY = cy0 + ch + legH * 0.56;
+        ctx.strokeStyle = lab.isDark ? '#475569' : '#64748b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx0 + 37, barY);
+        ctx.lineTo(cx0 + cw - 37, barY);
+        ctx.stroke();
+      }
+
+      // Top tactile start/stop and reset crown push-buttons with knurled grip grooves
       ctx.fillStyle = lab.isDark ? '#14b8a6' : '#0f6b63';
       ctx.beginPath(); ctx.roundRect(cx0 + 28, cy0 - 7, 30, 8, [3, 3, 0, 0]); ctx.fill();
       ctx.fillStyle = lab.isDark ? '#475569' : '#94a3b8';
       ctx.beginPath(); ctx.roundRect(cx0 + cw - 58, cy0 - 7, 30, 8, [3, 3, 0, 0]); ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.lineWidth = 0.8;
+      for (let gx = 4; gx <= 26; gx += 4.4) {
+        ctx.beginPath();
+        ctx.moveTo(cx0 + 28 + gx, cy0 - 6); ctx.lineTo(cx0 + 28 + gx, cy0 - 1);
+        ctx.moveTo(cx0 + cw - 58 + gx, cy0 - 6); ctx.lineTo(cx0 + cw - 58 + gx, cy0 - 1);
+        ctx.stroke();
+      }
       // Subtle elevation shadow + chassis
       ctx.fillStyle = lab.isDark ? 'rgba(2, 6, 23, 0.38)' : 'rgba(15, 31, 35, 0.07)';
       ctx.beginPath(); ctx.roundRect(cx0, cy0 + 3, cw, ch, 12); ctx.fill();
       ctx.fillStyle = lab.isDark ? '#0f1928' : '#ffffff';
-      ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.16)' : '#c6d5d2';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.22)' : '#b4c7c3';
+      ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.roundRect(cx0, cy0, cw, ch, 12); ctx.fill(); ctx.stroke();
+      // Recessed corner chassis micro-screws
+      for (const [sxC, syC] of [
+        [cx0 + 8, cy0 + 8], [cx0 + cw - 8, cy0 + 8],
+        [cx0 + 8, cy0 + ch - 8], [cx0 + cw - 8, cy0 + ch - 8]
+      ]) {
+        ctx.fillStyle = lab.isDark ? '#475569' : '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(sxC, syC, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Header + subtle phase-synced active LED indicator
       const ledOn = Math.cos(theta * 3) > 0;

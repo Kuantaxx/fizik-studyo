@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { CONST, rk4Step, solveDryFriction, solveSnell, solveOptics, constantAcceleration, liquidHeating, solveWaterPhase, calorimeter } from '../src/core/math.js';
 import { computeCurveFit } from '../src/core/lab_tools.js';
 import { LabCanvas2D } from '../src/core/canvas2d.js';
+import { exhibitStyle, EXHIBIT_STYLES } from '../src/core/exhibit_style.js';
 import { generateYksQuestionsForSim } from '../src/core/socratic_missions.js';
 import { ALL_SIMS, REVISED_SIM_CODES, curriculumCode, curriculumCodes } from '../src/sims/index.js';
 import { buildPhysicsSolution, generateSweepValues } from '../src/core/formula_and_sweep.js';
@@ -124,6 +125,9 @@ import { buildPhysicsSolution, generateSweepValues } from '../src/core/formula_a
 // ---------------------------------------------------------------------------
 // 2. Mock 2D Canvas & 3D Viewport for Full-Pool Simulation Audit
 // ---------------------------------------------------------------------------
+const configuredFinishes = new Set(ALL_SIMS.map(sim => exhibitStyle(sim).id));
+assert.deepEqual(configuredFinishes, new Set(Object.keys(EXHIBIT_STYLES)));
+
 function makeMockCanvas() {
   const validateGeometry = (...args) => {
     assert.ok(args.filter((arg) => typeof arg === 'number').every(Number.isFinite));
@@ -213,6 +217,7 @@ for (const sim of ALL_SIMS) {
 
       assert.equal(typeof sim.render2D, 'function', `${sim.code}: missing 2D renderer`);
       for (const lab of [lab2D, narrowLab]) {
+        lab.exhibitStyle = exhibitStyle(sim);
         lab.beginFrame();
         sim.render2D(lab, state);
         lab.endFrame();
@@ -261,11 +266,11 @@ assert.ok(Math.abs(motion.point.y - 160) < 1e-8);
 assert.ok(motion.yMax >= motion.secondaryFn(motion.xMax));
 
 {
-  const pendulum = runExperiment('FİZ.11.1.11-konik', { L: 1, omega: 1.8, m: 1.5 }, 1);
+  const pendulum = runExperiment('FİZ.11.1.9-konik', { L: 1, omega: 1.8, m: 1.5 }, 1);
   const solution = buildPhysicsSolution(pendulum.sim, pendulum.st, pendulum.m);
   assert.equal(pendulum.m.metrics.find(metric => metric.label === 'Periyot').value, '—');
   assert.match(solution.steps[1].math, /14\.7 N/);
-  const rotating = runExperiment('FİZ.11.1.11-konik', {}, 1);
+  const rotating = runExperiment('FİZ.11.1.9-konik', {}, 1);
   assert.equal(rotating.m.metrics.find(metric => metric.label === 'Periyot').value, '2.09');
 
   const fiber = runExperiment('FİZ.11.3.7', { nCore: 1.4, nClad: 1.54 });
@@ -619,7 +624,7 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
     assert.ok(!sim.enrichment && !sim.enrichmentOnly, `${sim.code} must stay distinct from enrichment`);
   }
   assert.deepEqual([9, 10, 11, 12].map(grade => ALL_SIMS.filter(sim => sim.grade === grade).length),
-    [40, 40, 54, 40]);
+    [40, 39, 55, 40]);
 
   const standaloneOutcomeCodes = ['FİZ.10.1.3', 'FİZ.11.1.7', 'FİZ.11.3.3', 'FİZ.11.3.10', 'FİZ.12.2.2'];
   for (const code of standaloneOutcomeCodes) {

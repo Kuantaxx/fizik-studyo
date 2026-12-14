@@ -1706,6 +1706,8 @@ export function createGrade12Rig3D(sim) {
           street.add(lightCone);
           const lampSensor = box(street, [0.24, 0.18, 0.15], -0.78, 1.27, 0.10, sensor.clone());
           vp.track(lampSensor.material);
+          addDialGauge(vp, root, -2.35, 0.46, 0.36, 0.30, 0.32);
+          addBindingPostPair(vp, root, -2.52, -2.18, 0.04, 0.72);
           const meter = addInstrumentDisplay(vp, root, [1.35, 2.21, 0], 1.78, 0.87);
           const sensorLight = new THREE.PointLight(0xfbbf24, 0.55, 4.5);
           sensorLight.position.set(0, 2.1, 1.1);

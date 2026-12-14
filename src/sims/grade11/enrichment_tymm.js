@@ -6,173 +6,11 @@
  *  - FİZ.11.3.5-zengin  : Paralel Yüzlü Ortamda Yanal Kayma ve Refraktometre
  *  - FİZ.11.3.10-zengin : ★ Birleşik Optik Sistem: Kepler Teleskobu ve Mikroskop (Fen Lisesi)
  */
-import { CONST, clamp, fmt } from '../../core/math.js';
+import { CONST, clamp, fmt, solveBankedTurn, solveParallelSlab, solveCompoundOptic, solveMagMaterial } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { DEG, drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawGlassSlab, drawMetalRect, drawOpticalRail, drawPill, drawShadedSphere, mixHex, rgbaFromHex, rrect, safeFrac, sampleBounds, toneColor } from '../enrichment_helpers.js';
 
-/* ---------- 1. Banked curve with static friction + ABS braking ---------- */
-function solveBankedTurn(radius, angleDeg, muS, speedKmh) {
-  const g = CONST.g;
-  const th = angleDeg * DEG;
-  const sT = Math.sin(th);
-  const cT = Math.cos(th);
-  const v = speedKmh / 3.6;
-
-  const vIdeal = Math.sqrt(Math.max(0, g * radius * Math.tan(th)));
-  const minNum = sT - muS * cT;
-  const minDen = cT + muS * sT;
-  const vMin = minNum > 0 ? Math.sqrt((g * radius * minNum) / minDen) : 0;
-
-  const maxNum = sT + muS * cT;
-  const maxDen = Math.max(0.05, cT - muS * sT);
-  const vMax = Math.sqrt((g * radius * maxNum) / maxDen);
-
-  const vIdealKmh = vIdeal * 3.6;
-  const vMinKmh = vMin * 3.6;
-  const vMaxKmh = vMax * 3.6;
-
-  const mass = 1200; // kg temsili binek araç
-  // Pozitif fReq: eğim aşağısına (viraj içine) doğru gereken sürtünme
-  const fReq = mass * ((v * v / radius) * cT - g * sT);
-  const nForce = mass * (g * cT + (v * v / radius) * sT);
-  const fMax = muS * nForce;
-
-  const status = v > vMax ? 'out' : v < vMin ? 'in' : 'safe';
-  const muK = Math.max(0.08, muS * 0.72);
-  const dAbs = (v * v) / (2 * muS * g);
-  const dLocked = (v * v) / (2 * muK * g);
-  const savedM = dLocked - dAbs;
-
-  return { v, vIdealKmh, vMinKmh, vMaxKmh, mass, fReq, nForce, fMax, status, muK, dAbs, dLocked, savedM };
-}
-
 /* ---------- 2. Magnetic materials (dia / para / ferro + Curie) ---------- */
-const MAG_MATERIALS = {
-  dia: {
-    name: 'Bizmut (Diyamanyetik)',
-    short: 'Diyamanyetik',
-    curieC: null,
-    chiText: 'χ ≈ −1,66 × 10⁻⁴',
-    tint: '#bae6fd',
-    darkTint: '#0c4a6e',
-    accent: PALETTE.cyan,
-    deflect: -0.26
-  },
-  para: {
-    name: 'Alüminyum (Paramanyetik)',
-    short: 'Paramanyetik',
-    curieC: null,
-    chiText: 'χ ≈ +2,2 × 10⁻⁵',
-    tint: '#fde68a',
-    darkTint: '#78350f',
-    accent: PALETTE.amber,
-    deflect: 0.24
-  },
-  ferro: {
-    name: 'Demir (Ferromanyetik)',
-    short: 'Ferromanyetik',
-    curieC: 770,
-    chiText: 'χ ≫ 1 (T_C = 770 °C)',
-    tint: '#cbd5e1',
-    darkTint: '#334155',
-    accent: PALETTE.emerald,
-    deflect: 0.78
-  },
-  nickel: {
-    name: 'Nikel (Ferromanyetik)',
-    short: 'Ferromanyetik',
-    curieC: 358,
-    chiText: 'χ ≫ 1 (T_C = 358 °C)',
-    tint: '#ddd6fe',
-    darkTint: '#4c1d95',
-    accent: PALETTE.violet,
-    deflect: 0.68
-  }
-};
-
-function solveMagMaterial(matKey, bExtMt, tempC) {
-  const mat = MAG_MATERIALS[matKey] || MAG_MATERIALS.ferro;
-  const tempK = tempC + 273.15;
-  const bFrac = clamp(bExtMt / 100, 0, 1);
-  let mRel = 0;
-  let muR = 1;
-  let phaseLabel = mat.short;
-  let deflect = mat.deflect * bFrac;
-  let order = 0;
-
-  if (matKey === 'dia') {
-    mRel = -0.22 * bFrac;
-    muR = 0.99983;
-    deflect = -0.28 * (0.25 + 0.75 * bFrac);
-    order = -0.45 * bFrac;
-  } else if (matKey === 'para') {
-    const curieFactor = 298.15 / tempK;
-    mRel = 0.36 * bFrac * curieFactor;
-    muR = 1 + 0.000022 * curieFactor;
-    deflect = 0.25 * bFrac * curieFactor;
-    order = 0.42 * bFrac * curieFactor;
-  } else {
-    const tcK = mat.curieC + 273.15;
-    if (tempC < mat.curieC) {
-      const sNow = Math.sqrt(Math.max(0, 1 - tempK / tcK));
-      const sRef = Math.sqrt(1 - 298.15 / tcK);
-      const sNorm = clamp(sNow / sRef, 0, 1);
-      const sat = Math.tanh(bExtMt / 18);
-      mRel = sNorm * sat;
-      const peakChi = matKey === 'ferro' ? 1200 : 480;
-      muR = 1 + (peakChi * sNorm) / (1 + bExtMt / 24);
-      deflect = mat.deflect * sNorm * (0.35 + 0.65 * sat);
-      order = sNorm * (0.18 + 0.82 * sat);
-      phaseLabel = 'Ferromanyetik (T < T_C)';
-    } else {
-      const cw = 65 / (tempC - mat.curieC + 65);
-      mRel = 0.16 * bFrac * cw;
-      muR = 1 + 0.003 * cw;
-      deflect = 0.16 * bFrac * cw;
-      order = 0.22 * bFrac * cw;
-      phaseLabel = 'Paramanyetik Faz (T ≥ T_C)';
-    }
-  }
-  const jitter = clamp((tempC - 20) / 880, 0.04, 1);
-  return { mat, mRel, muR, phaseLabel, deflect, order, jitter };
-}
-
-/* ---------- 3. Parallel-sided slab lateral displacement ---------- */
-const SLAB_MEDIA = {
-  water: { name: 'Saf Su', n: 1.33, brix: '0 °Bx', fill: 'rgba(56,189,248,0.28)', edge: '#0284c7' },
-  sugar20: { name: 'Şeker Çözeltisi (%20)', n: 1.36, brix: '20 °Bx', fill: 'rgba(34,211,238,0.32)', edge: '#0891b2' },
-  sugar50: { name: 'Şeker Çözeltisi (%50)', n: 1.42, brix: '50 °Bx', fill: 'rgba(16,185,129,0.28)', edge: '#059669' },
-  glass: { name: 'Crown Cam', n: 1.52, brix: 'Katı', fill: 'rgba(99,102,241,0.26)', edge: '#4f46e5' },
-  flint: { name: 'Flint Cam', n: 1.65, brix: 'Katı', fill: 'rgba(139,92,246,0.28)', edge: '#7c3aed' },
-  diamond: { name: 'Elmas', n: 2.42, brix: 'Kristal', fill: 'rgba(244,114,182,0.24)', edge: '#db2777' }
-};
-
-function solveParallelSlab(medKey, incDeg, thickCm) {
-  const med = SLAB_MEDIA[medKey] || SLAB_MEDIA.glass;
-  const iRad = incDeg * DEG;
-  const sinR = clamp(Math.sin(iRad) / med.n, -1, 1);
-  const rRad = Math.asin(sinR);
-  const rDeg = rRad / DEG;
-  const cosR = Math.max(0.05, Math.cos(rRad));
-  const dCm = thickCm * (Math.sin(iRad - rRad) / cosR);
-  const pathCm = thickCm / cosR;
-  const speed10e8 = 3.0 / med.n;
-  return { med, iRad, rRad, rDeg, dCm, pathCm, speed10e8 };
-}
-
-/* ---------- 4. Compound optical instrument (Kepler telescope / microscope) ---------- */
-function solveCompoundOptic(inst, f1Raw, f2Cm, tubeCm) {
-  const isScope = inst === 'telescope';
-  // Teleskopta f_obj = 20–80 cm, mikroskopta f_obj = 1,0–4,0 cm (gerçekçi odak ölçekleri)
-  const fObjCm = isScope ? f1Raw : f1Raw / 20;
-  const magObj = isScope ? 1 : tubeCm / fObjCm;
-  const magEye = isScope ? 1 : 25 / f2Cm;
-  const magAbs = isScope ? fObjCm / f2Cm : magObj * magEye;
-  const totalLenCm = isScope ? fObjCm + f2Cm : fObjCm + tubeCm + f2Cm;
-  const objDistCm = isScope ? Infinity : (fObjCm * (fObjCm + tubeCm)) / tubeCm;
-  return { isScope, fObjCm, magObj, magEye, magAbs, totalLenCm, objDistCm };
-}
-
 export const GRADE11_ENRICHMENT_SIMS = [
   /* =========================================================================
    * 1. FİZ.11.1.10-zengin — Sürtünmeli Eğimli Viraj ve ABS Fren (★ Fen Lisesi)
@@ -216,7 +54,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       { id: 'radius', label: 'Viraj Yarıçapı (R)', min: 40, max: 220, step: 10, default: 100, unit: 'm' },
       { id: 'angle', label: 'Eğim Açısı (θ)', min: 0, max: 30, step: 1, default: 12, unit: '°' },
       { id: 'muS', label: 'Statik Sürtünme (μₛ)', min: 0.15, max: 0.90, step: 0.05, default: 0.50, unit: '' },
-      { id: 'speedKmh', label: 'Araç Hızı (v)', min: 30, max: 200, step: 5, default: 100, unit: 'km/h' }
+      { id: 'speedKmh', label: 'Araç Hızı (v)', min: 30, max: 200, step: 1, default: 100, unit: 'km/h' }
     ],
     presets: [
       { label: 'Kuru Otoyol (Güvenli)', values: { radius: 100, angle: 12, muS: 0.50, speedKmh: 100 } },
@@ -276,6 +114,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveBankedTurn(st.radius, st.angle, st.muS, st.speedKmh);
@@ -500,48 +339,41 @@ export const GRADE11_ENRICHMENT_SIMS = [
       ctx.textAlign = 'right';
       ctx.fillText(`maks ${fmt(s.vMaxKmh, 0)} km/sa`, barX + barW, barY + 30);
 
-      // Bottom asphalt-lane ABS vs locked-wheel emergency braking comparison strip
-      const absX = fx + 16, absY = baseLineY + 12, absW = fw - 32, absH = Math.max(64, fy + fh - baseLineY - 22);
-      drawCard(ctx, absX, absY, absW, absH, true, { radius: 9, border: 'rgba(148,163,184,0.32)', title: `Acil Fren Karşılaştırması · ABS Avantajı: ${fmt(s.savedM, 1)} m daha kısa`, accent: PALETTE.emerald });
-      const laneX = absX + 106;
-      const laneW = Math.max(80, absW - 190);
-      const maxD = Math.max(10, s.dLocked);
-      const wAbs = Math.max(12, (s.dAbs / maxD) * laneW);
-      const wLock = Math.max(12, (s.dLocked / maxD) * laneW);
-      const yL1 = absY + 38, yL2 = absY + 58;
-
-      ctx.font = '700 9.6px "Outfit", sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#6ee7b7';
-      drawRichCtxText(ctx, `ABS (μₛ=${fmt(st.muS, 2)})`, laneX - 10, yL1 + 8);
-      ctx.fillStyle = '#fda4af';
-      drawRichCtxText(ctx, `Kilitli (μₖ=${fmt(s.muK, 2)})`, laneX - 10, yL2 + 8);
-
-      ctx.fillStyle = 'rgba(15,23,42,0.75)';
-      rrect(ctx, laneX, yL1 - 1, laneW, 12, 4); ctx.fill();
-      rrect(ctx, laneX, yL2 - 1, laneW, 12, 4); ctx.fill();
-      const gA = ctx.createLinearGradient(laneX, 0, laneX + wAbs, 0);
-      gA.addColorStop(0, '#059669'); gA.addColorStop(1, '#34d399');
-      ctx.fillStyle = gA;
-      rrect(ctx, laneX, yL1, wAbs, 10, 4); ctx.fill();
-      const gL = ctx.createLinearGradient(laneX, 0, laneX + wLock, 0);
-      gL.addColorStop(0, '#b91c1c'); gL.addColorStop(1, '#fb7185');
-      ctx.fillStyle = gL;
-      rrect(ctx, laneX, yL2, wLock, 10, 4); ctx.fill();
-      // Dark double skid marks over locked braking bar
-      ctx.strokeStyle = 'rgba(15,23,42,0.45)';
-      ctx.lineWidth = 1.4;
-      ctx.setLineDash([7, 3]);
-      ctx.beginPath(); ctx.moveTo(laneX + 4, yL2 + 3.2); ctx.lineTo(laneX + wLock - 4, yL2 + 3.2);
-      ctx.moveTo(laneX + 4, yL2 + 6.8); ctx.lineTo(laneX + wLock - 4, yL2 + 6.8); ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.font = '700 10px "JetBrains Mono", monospace';
+      // Two brake-test lanes share the same surveyed start and distance scale.
+      const absX = fx + 16, absY = baseLineY + 8, absW = fw - 32, absH = Math.max(70, fy + fh - baseLineY - 17);
+      drawCard(ctx, absX, absY, absW, absH, true, { radius: 9, border: 'rgba(148,163,184,0.32)', title: 'Fren Deneyi', accent: PALETTE.emerald });
+      const laneX = absX + 86;
+      const laneW = Math.max(24, absW - 146);
+      const positions = [[s.dAbs, 'ABS', '#72c9ad'], [s.dLocked, 'Kilitli', '#e9977c']];
+      ctx.font = '650 10px system-ui, sans-serif';
+      for (const [index, [distance, label, color]] of positions.entries()) {
+        const laneY = absY + 31 + index * 17;
+        const endX = laneX + laneW * distance / s.brakingScaleM;
+        ctx.textAlign = 'right';
+        ctx.fillStyle = color;
+        ctx.fillText(label, laneX - 9, laneY + 4);
+        ctx.fillStyle = '#2d454d';
+        ctx.fillRect(laneX, laneY - 5, laneW, 10);
+        ctx.fillStyle = '#aebfba';
+        for (let tick = 0; tick <= 4; tick++) ctx.fillRect(laneX + laneW * tick / 4, laneY - 5, 1, 10);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(laneX, laneY - 2);
+        ctx.lineTo(endX, laneY - 2);
+        ctx.moveTo(laneX, laneY + 2);
+        ctx.lineTo(endX, laneY + 2);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.fillRect(endX - 2, laneY - 6, 4, 12);
+        ctx.textAlign = 'left';
+        ctx.fillText(`${fmt(distance, 1)} m`, laneX + laneW + 8, laneY + 4);
+      }
+      ctx.fillStyle = '#c2d0cd';
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#a7f3d0';
-      ctx.fillText(`${fmt(s.dAbs, 1)} m`, laneX + laneW + 10, yL1 + 8.5);
-      ctx.fillStyle = '#fecdd3';
-      ctx.fillText(`${fmt(s.dLocked, 1)} m`, laneX + laneW + 10, yL2 + 8.5);
+      ctx.fillText('0', laneX, absY + 63);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${s.brakingScaleM} m`, laneX + laneW, absY + 63);
 
       drawPill(ctx, fx + 14, fy + 22, `Zemin: ${roadKind === 'ice' ? 'Buzlu' : roadKind === 'wet' ? 'Islak' : 'Kuru Asfalt'} (μₛ = ${fmt(st.muS, 2)})`, roadKind === 'ice' ? PALETTE.cyan : roadKind === 'wet' ? PALETTE.amber : PALETTE.emerald, dark, { align: 'left', fontSize: 10.2, height: 22, dot: true });
 
@@ -702,6 +534,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.0, '', 8.4);
+      lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveMagMaterial(st.mat, st.bExt, st.tempC);
@@ -750,11 +583,11 @@ export const GRADE11_ENRICHMENT_SIMS = [
       drawMetalRect(ctx, midX - 42, benchY - 7, 84, 8, { tone: 'steel', radius: 2.5 });
 
       // Smooth deflected external magnetic field streamlines (multi-pass glow + directional arrowheads)
-      const bVis = clamp(st.bExt / 100, 0.12, 1);
+      const bVis = clamp(st.bExt / 100, 0, 1);
       const lineCount = 7;
       const xStart = poleLX + poleW;
       const xEnd = poleRX;
-      for (let i = 0; i < lineCount; i++) {
+      for (let i = 0; bVis > 0 && i < lineCount; i++) {
         const u = (i - (lineCount - 1) * 0.5) / ((lineCount - 1) * 0.5); // -1 .. +1
         const yEdge = midY + u * (poleH * 0.45);
         const pull = s.deflect * u * (poleH * 0.34);
@@ -879,6 +712,22 @@ export const GRADE11_ENRICHMENT_SIMS = [
       rrect(ctx, barX, barY, barW, barH, 11);
       ctx.stroke();
 
+      // Replaceable specimen cassette on the heater.
+      for (const x of [barX + 5, barX + barW - 12]) {
+        drawMetalRect(ctx, x, barY + 6, 8, barH - 12, { tone: 'steel', dir: 'h', radius: 2, bevel: true });
+      }
+      const heaterX = midX - barW * 0.28;
+      const heaterW = barW * 0.56;
+      const heaterY = barY + barH + 7;
+      drawMetalRect(ctx, heaterX, heaterY, heaterW, 11, { tone: 'anodized', radius: 3, bevel: true });
+      ctx.fillStyle = rgbaFromHex('#f18153', 0.12 + heatFrac * 0.78);
+      ctx.fillRect(heaterX + 4, heaterY + 3, (heaterW - 8) * heatFrac, 5);
+      if (s.mat.curieC) {
+        const threshold = heaterX + 4 + (heaterW - 8) * (s.mat.curieC - 25) / 875;
+        ctx.fillStyle = '#ffe2b0';
+        ctx.fillRect(threshold, heaterY + 1, 2, 9);
+      }
+
       // Induced pole pills on left/right faces of specimen when external B > 2 mT
       if (st.bExt > 2) {
         const leftPol = s.order < 0 ? 'n' : 's';
@@ -921,7 +770,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
 
       drawPill(
         ctx, lab.toScreen(0, -3.74).x, lab.toScreen(0, -3.74).y,
-        `Faz: ${s.phaseLabel}  ·  M_bağıl = ${s.mRel >= 0 ? '+' : ''}${fmt(s.mRel, 2)}  ·  ${s.deflect < -0.05 ? 'Alan çizgilerini hafifçe iter' : s.deflect > 0.35 ? 'Alan çizgilerini içine yoğunlaştırır' : 'Alan çizgilerini zayıfça toplar'}`,
+        `Faz: ${s.phaseLabel}  ·  M_bağıl = ${s.mRel >= 0 ? '+' : ''}${fmt(s.mRel, 2)}  ·  ${st.bExt === 0 ? 'Dış alan kapalı' : s.deflect < -0.05 ? 'Alan çizgilerini hafifçe iter' : s.deflect > 0.35 ? 'Alan çizgilerini içine yoğunlaştırır' : 'Alan çizgilerini zayıfça toplar'}`,
         s.mat.accent, dark, { fontSize: 10.4, height: 24 }
       );
       ctx.restore();
@@ -1051,6 +900,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveParallelSlab(st.medium, st.incDeg, st.thickCm);
@@ -1078,7 +928,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
 
       // Horizontal optical parallel slab geometry centered slightly left of refractometer LCD
       const cxW = -1.25;
-      const halfT = clamp(0.45 + (st.thickCm / 12) * 1.25, 0.5, 1.72);
+      const halfT = st.thickCm * 0.13;
       const slabX1W = cxW - 4.55;
       const slabX2W = cxW + 4.35;
       const sTL = lab.toScreen(slabX1W, halfT);
@@ -1091,6 +941,10 @@ export const GRADE11_ENRICHMENT_SIMS = [
       drawGlassSlab(ctx, sTL.x, sTL.y, slabW, slabH, { tint: s.med.edge, radius: 5, dark, opacity: 0.96, streaks: true });
       drawMetalRect(ctx, sTL.x - 10, sTL.y + 4, 11, slabH - 8, { tone: 'brass', dir: 'h', radius: 2.5, bevel: true });
       drawMetalRect(ctx, sBR.x - 1, sTL.y + 4, 11, slabH - 8, { tone: 'brass', dir: 'h', radius: 2.5, bevel: true });
+      for (const x of [sTL.x + 19, sBR.x - 19]) {
+        drawMetalRect(ctx, x - 6, sTL.y - 15, 12, slabH + 30, { tone: 'anodized', radius: 2, bevel: true });
+        for (const y of [sTL.y, sBR.y]) drawBrassPin(ctx, x, y, 3.0);
+      }
 
       // Exact ray coordinates in world units
       const entryX = cxW - 0.85;
@@ -1098,7 +952,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       const tWorld = 2 * halfT;
       const exitX = entryX + tWorld * Math.tan(s.rRad);
       const exitY = -halfT;
-      const rayLen = 2.55;
+      const rayLen = Math.min(2.5, (3.08 - halfT) / Math.max(0.2, Math.cos(s.iRad)));
       const srcX = entryX - rayLen * Math.sin(s.iRad);
       const srcY = entryY + rayLen * Math.cos(s.iRad);
       const outX = exitX + rayLen * Math.sin(s.iRad);
@@ -1179,6 +1033,19 @@ export const GRADE11_ENRICHMENT_SIMS = [
         const footX = entryX + proj * dxU;
         const footY = entryY + proj * dyU;
         const pFoot = lab.toScreen(footX, footY);
+        ctx.save();
+        ctx.strokeStyle = '#8cebc0';
+        ctx.lineWidth = 1.6;
+        const length = Math.hypot(pFoot.x - pEx.x, pFoot.y - pEx.y);
+        const nx = -(pFoot.y - pEx.y) / length;
+        const ny = (pFoot.x - pEx.x) / length;
+        for (const p of [pEx, pFoot]) {
+          ctx.beginPath();
+          ctx.moveTo(p.x - nx * 7, p.y - ny * 7);
+          ctx.lineTo(p.x + nx * 7, p.y + ny * 7);
+          ctx.stroke();
+        }
+        ctx.restore();
         drawArrowPx(ctx, pEx.x, pEx.y, pFoot.x, pFoot.y, PALETTE.emerald, 2.4, 6.5, { outline: true });
         drawPill(ctx, (pEx.x + pFoot.x) * 0.5 + 28, (pEx.y + pFoot.y) * 0.5 - 6, `d=${fmt(s.dCm, 2)} cm`, PALETTE.emerald, dark, { fontSize: 9.8, height: 19, padX: 6, mono: true });
       }
@@ -1297,7 +1164,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
     theme: 'Optik',
     mode: '2d',
     supports3D: false,
-    title: 'Birleşik Optik Sistem: Kepler Teleskobu ve Mikroskop',
+    title: 'Birleşik Optik Sistem: Teleskop (Kepler) ve Mikroskop',
     formula: 'Teleskop: |M| = f_obj / f_ok  |  Mikroskop: |M| ≈ (Δ / f_obj)·(25 / f_ok)',
     skill: 'FBAB8 • İki İnce Kenarlı Mercekle Açısal Büyütme Modelleme',
     outcome: 'Objektif ve göz merceğinden (oküler) oluşan Kepler teleskobu ile bileşik mikroskopta ara gerçek görüntünün ikinci mercek için cisim işlevi görmesini ve toplam büyütmenin odak uzaklıklarına bağlılığını analiz eder.',
@@ -1379,6 +1246,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 15.6, '', 8.6);
+      lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveCompoundOptic(st.inst, st.f1, st.f2, st.tube);
@@ -1441,6 +1309,11 @@ export const GRADE11_ENRICHMENT_SIMS = [
       ctx.stroke();
       ctx.restore();
 
+      if (s.isScope) {
+        drawMetalRect(ctx, objPx.x - 40, axisY - 51, 34, 11, { tone: 'anodized', radius: 3, bevel: true });
+        drawMetalRect(ctx, objPx.x - 40, axisY + 40, 34, 11, { tone: 'anodized', radius: 3, bevel: true });
+      }
+
       // Principal optical axis dashed line
       ctx.save();
       ctx.setLineDash([6, 4]);
@@ -1467,11 +1340,9 @@ export const GRADE11_ENRICHMENT_SIMS = [
       drawRider(eyePx.x, eyeH, `Oküler (f₂=${fmt(st.f2, 1)}cm)`);
 
       // Intermediate real image horizontal screen location
-      const ratioF = s.isScope
-        ? clamp(s.fObjCm / Math.max(1, s.fObjCm + st.f2), 0.52, 0.84)
-        : clamp((s.fObjCm + st.tube) / Math.max(1, s.totalLenCm), 0.60, 0.84);
+      const ratioF = (s.totalLenCm - st.f2) / s.totalLenCm;
       const focusX = objPx.x + (eyePx.x - objPx.x) * ratioF;
-      const imgTipY = axisY + clamp(16 + (s.isScope ? 14 : Math.min(26, s.magObj * 2.1)), 16, 40);
+      const imgTipY = axisY + Math.min(15 + (s.isScope ? 9 : s.magObj * 1.5), (eyePx.x - focusX) * 0.67);
 
       // Multi-pass volumetric optical rays (parallel tilted starlight for telescope; bright specimen cone for microscope)
       const drawRay = (pts, color) => {
@@ -1488,7 +1359,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
         ctx.restore();
       };
 
-      const fEyePx = Math.max(26, eyePx.x - focusX);
+      const fEyePx = eyePx.x - focusX;
       const outSlope = (imgTipY - axisY) / fEyePx;
 
       if (s.isScope) {
@@ -1498,12 +1369,14 @@ export const GRADE11_ENRICHMENT_SIMS = [
           const yObj = axisY + dy;
           const yEye = imgTipY + ((imgTipY - yObj) / Math.max(18, focusX - objPx.x)) * (eyePx.x - focusX);
           const yOutR = yEye - outSlope * 62;
-          drawRay([[railL - 8, yInL], [objPx.x, yObj], [focusX, imgTipY], [eyePx.x, clamp(yEye, axisY - eyeH * 0.45, axisY + eyeH * 0.45)], [eyePx.x + 62, clamp(yOutR, axisY - 68, axisY + 68)]], col);
+          drawRay([[railL - 8, yInL], [objPx.x, yObj], [focusX, imgTipY], [eyePx.x, yEye], [eyePx.x + 62, yOutR]], col);
         }
       } else {
         // Microscope glass specimen stage + warm glowing condenser lamp on left of objective
-        const specX = objPx.x - 86;
-        const specTopY = axisY - 14;
+        const specX = objPx.x - s.objDistCm * (eyePx.x - objPx.x) / s.totalLenCm;
+        const specTopY = axisY - (imgTipY - axisY) / s.magObj;
+        drawMetalRect(ctx, specX - 32, axisY + 39, 41, 12, { tone: 'steel', radius: 3, bevel: true });
+        drawMetalRect(ctx, specX - 8, axisY - 36, 6, 76, { tone: 'steel', radius: 2 });
         const lampG = ctx.createRadialGradient(specX - 24, axisY, 2, specX - 24, axisY, 30);
         lampG.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
         lampG.addColorStop(1, 'rgba(254, 240, 138, 0)');
@@ -1518,7 +1391,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
           const yObj = axisY + dy;
           const yEye = imgTipY + ((imgTipY - yObj) / Math.max(18, focusX - objPx.x)) * (eyePx.x - focusX);
           const yOutR = yEye - outSlope * 62;
-          drawRay([[specX, specTopY], [objPx.x, yObj], [focusX, imgTipY], [eyePx.x, clamp(yEye, axisY - eyeH * 0.45, axisY + eyeH * 0.45)], [eyePx.x + 62, clamp(yOutR, axisY - 68, axisY + 68)]], col);
+          drawRay([[specX, specTopY], [objPx.x, yObj], [focusX, imgTipY], [eyePx.x, yEye], [eyePx.x + 62, yOutR]], col);
         }
       }
 

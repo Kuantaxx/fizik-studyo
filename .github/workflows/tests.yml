@@ -14,7 +14,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run check:version
       - run: npm run test:unit
       - run: node tests/verify_deployment.mjs
       - run: npm run build
-      - run: git diff --exit-code -- vendor/app-bundle.js vendor/esm
+      - name: Check all generated browser files, including new chunks
+        run: |
+          git status --porcelain --untracked-files=all -- vendor/app-bundle.js vendor/esm
+          test -z "$(git status --porcelain --untracked-files=all -- vendor/app-bundle.js vendor/esm)"

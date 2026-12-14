@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
 """
-TYMM Fizik Stüdyo — 126 Deney İçin Stüdyo Kalitesinde Nöral Türkçe MP3 Üretici
+TYMM Fizik Stüdyo — Stüdyo Kalitesinde Nöral Türkçe MP3 Üretici
 Kullanım: python3 scripts/generate_tr_audio.py [--voice tr-TR-EmelNeural]
 """
 import argparse
 import asyncio
 import json
 import os
+import subprocess
 import sys
 import edge_tts
-
-MANIFEST_PATH = os.path.join('assets', 'audio', 'tr', 'manifest.json')
-OUT_DIR = os.path.join('assets', 'audio', 'tr')
-
 
 async def synth_one(sem, item, voice, out_dir, force):
     out_path = os.path.join(out_dir, item['file'])
@@ -35,18 +32,15 @@ async def synth_one(sem, item, voice, out_dir, force):
 async def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--voice', default='tr-TR-EmelNeural')
-    parser.add_argument('--out-dir', default=OUT_DIR)
+    parser.add_argument('--out-dir')
     parser.add_argument('--force', action='store_true')
     parser.add_argument('--concurrency', type=int, default=6)
     args = parser.parse_args()
 
-    if not os.path.exists(MANIFEST_PATH):
-        print(f'Manifest bulunamadı: {MANIFEST_PATH}', file=sys.stderr)
-        sys.exit(1)
-
-    with open(MANIFEST_PATH, 'r', encoding='utf-8') as f:
-        items = json.load(f)
-
+    items = json.loads(subprocess.check_output(['node', 'scripts/narration_manifest.mjs']))
+    if not args.out_dir:
+        folder = 'tr-ahmet' if args.voice == 'tr-TR-AhmetNeural' else 'tr'
+        args.out_dir = os.path.join('assets', 'audio', folder)
     os.makedirs(args.out_dir, exist_ok=True)
     sem = asyncio.Semaphore(max(1, args.concurrency))
     tasks = [synth_one(sem, item, args.voice, args.out_dir, args.force) for item in items]

@@ -12,10 +12,11 @@ export const GRADE10_ENERGY = [
    * ========================================================================= */
   {
     code: 'FİZ.10.2.1',
+    photogateX: s => s.x,
     grade: 10,
     theme: 'Enerji',
     mode: '2d',
-    title: 'Mekanik İş ve Net Kuvvet',
+    title: 'İş ve Kuvvet–Yer Değiştirme Grafiği',
     skill: 'FBAB9 • İş-Enerji Teoremi ve Serbest Cisim Diyagramı',
     outcome: 'Hareket doğrultusundaki kuvvet bileşeni ile yer değiştirme arasındaki ilişkiden mekanik işi ve net işin kinetik enerji değişimiyle ilişkisini deneysel olarak çıkarır.',
     context: 'Yatayla θ açısı yapan bir halatla çekilen endüstriyel bir sandığın üzerindeki tüm kuvvetleri, Coulomb kuru sürtünmesini ve yapılan mekanik işi analiz etmek.',
@@ -86,6 +87,7 @@ export const GRADE10_ENERGY = [
     },
     render2D(lab, state) {
       lab.setView(6, 2.2, 16.5);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -131,6 +133,19 @@ export const GRADE10_ENERGY = [
       const by = bh * 0.5;
 
       lab.drawBlock(bx, by, bw, bh, { color: PALETTE.blue, label: `${state.m} kg` });
+
+      for (const corner of [-1, 1]) {
+        const p = lab.toScreen(bx + corner * 0.69, by);
+        ctx.fillStyle = '#344651';
+        ctx.fillRect(p.x - 3, p.y - bh * lab.scale * 0.49, 6, bh * lab.scale * 0.98);
+        for (const rim of [-1, 1]) {
+          const point = lab.toScreen(bx + corner * 0.69, by + rim * 0.42);
+          ctx.fillStyle = '#c7a279';
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
       // Subtle thermal friction glow at base when sliding with friction
       if (res.isSliding && state.mu > 0.01 && state.v > 0.05) {
@@ -231,11 +246,9 @@ export const GRADE10_ENERGY = [
       ctx.fillStyle = PALETTE.amber;
       ctx.fillRect(pStop.x - 9, pStop.y + 4, 4, Math.max(6, (pStopBase.y - pStop.y) - 8));
 
-      // Glowing work-energy status bar above crate showing W_net = E_k
-      const WF = res.Fx * state.x;
-      const Wnet = Math.max(0, res.fNet * state.x);
-      const pBarTL = lab.toScreen(1.2, 4.75);
-      const pBarBR = lab.toScreen(8.8, 3.85);
+      // The rectangles encode the signed area below each force curve.
+      const pBarTL = lab.toScreen(0.62, 5.05);
+      const pBarBR = lab.toScreen(8.42, 3.30);
       const bwPx = pBarBR.x - pBarTL.x;
       const bhPx = pBarBR.y - pBarTL.y;
       ctx.fillStyle = c.pillBg;
@@ -244,22 +257,27 @@ export const GRADE10_ENERGY = [
       lab._roundRect(ctx, pBarTL.x, pBarTL.y, bwPx, bhPx, 8);
       ctx.fill();
       ctx.stroke();
-
-      const maxJ = Math.max(100, state.F * state.xMax);
-      const wFrac = clamp(WF / maxJ, 0, 1);
-      const ekFrac = clamp(Wnet / maxJ, 0, 1);
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.18)';
-      ctx.fillRect(pBarTL.x + 76, pBarTL.y + 10, bwPx - 90, 9);
-      ctx.fillRect(pBarTL.x + 76, pBarTL.y + 25, bwPx - 90, 9);
-
-      ctx.fillStyle = PALETTE.red;
-      ctx.fillRect(pBarTL.x + 76, pBarTL.y + 10, (bwPx - 90) * wFrac, 9);
-      ctx.fillStyle = PALETTE.emerald;
-      ctx.fillRect(pBarTL.x + 76, pBarTL.y + 25, (bwPx - 90) * ekFrac, 9);
-
+      const graphX = pBarTL.x + 14;
+      const graphW = bwPx * 0.51;
+      const centerY = pBarTL.y + bhPx * 0.59;
+      const areaW = graphW * state.x / state.xMax;
+      const forceScale = bhPx * 0.38 / 120;
+      ctx.fillStyle = 'rgba(251, 113, 133, .52)';
+      ctx.fillRect(graphX, centerY - res.Fx * forceScale, areaW, res.Fx * forceScale);
+      ctx.fillStyle = 'rgba(248, 183, 108, .60)';
+      ctx.fillRect(graphX, centerY, areaW, -res.friction * forceScale);
+      ctx.strokeStyle = c.axis;
+      ctx.beginPath();
+      ctx.moveTo(graphX, centerY);
+      ctx.lineTo(graphX + graphW, centerY);
+      ctx.stroke();
       ctx.fillStyle = c.text;
-      drawRichText(ctx, `W_F: ${fmt(WF, 0)} J`, pBarTL.x + 10, pBarTL.y + 14, 9.5, '700', 'left');
-      drawRichText(ctx, `Eₖ: ${fmt(Wnet, 0)} J`, pBarTL.x + 10, pBarTL.y + 29, 9.5, '700', 'left');
+      ctx.font = '650 10px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText('Kuvvet – yol', graphX, pBarTL.y + 13);
+      ctx.fillText(`W₁ ${fmt(res.Fx * state.x, 0)} J`, pBarTL.x + bwPx * 0.60, pBarTL.y + bhPx * 0.32);
+      ctx.fillText(`Wₛ ${fmt(res.friction * state.x, 0)} J`, pBarTL.x + bwPx * 0.60, pBarTL.y + bhPx * 0.56);
+      ctx.fillText(`Eₖ ${fmt(0.5 * state.m * state.v ** 2, 0)} J`, pBarTL.x + bwPx * 0.60, pBarTL.y + bhPx * 0.81);
       ctx.restore();
 
       // Live analog dynamometer dial in upper-right clear zone
@@ -303,7 +321,7 @@ export const GRADE10_ENERGY = [
           { label: 'Net Kuvvet', value: fmt(res.fNet, 1), unit: 'N' },
           { label: 'Kuvvet İşi', value: fmt(WF, 1), unit: 'J' },
           { label: 'Net İş', value: fmt(Wnet, 1), unit: 'J' },
-          { label: 'Kinetik Enerji', value: fmt(Ek, 1), unit: 'J' }
+          { label: 'Kinetik Enerji', value: fmt(Ek, 1), unit: 'J', energyKind: 'ek', joules: Ek }
         ],
         headers: ['Δx (m)', 'Fₓ (N)', 'f (N)', 'F_net (N)', 'W_net (J)', 'Eₖ (J)'],
         row: [fmt(state.x, 2), fmt(res.Fx, 1), fmt(Math.abs(res.friction), 1), fmt(res.fNet, 1), fmt(Wnet, 1), fmt(Ek, 1)],
@@ -332,6 +350,7 @@ export const GRADE10_ENERGY = [
    * ========================================================================= */
   {
     code: 'FİZ.10.2.4',
+    photogateX: s => s.x,
     grade: 10,
     theme: 'Enerji',
     mode: '2d',
@@ -439,6 +458,7 @@ export const GRADE10_ENERGY = [
     },
     render2D(lab, state) {
       lab.setView(1.6, 2.3, 14.5);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const isDark = lab.isDark;
@@ -965,9 +985,9 @@ export const GRADE10_ENERGY = [
         metrics: [
           { label: 'Yükseklik', value: fmt(y, 2), unit: 'm' },
           { label: 'Sürat', value: fmt(v, 2), unit: 'm/s' },
-          { label: 'Potansiyel', value: fmt(Ep, 1), unit: 'J' },
-          { label: 'Kinetik', value: fmt(Ek, 1), unit: 'J' },
-          { label: 'Isıl Enerji Artışı', value: fmt(Etherm, 1), unit: 'J' },
+          { label: 'Potansiyel', value: fmt(Ep, 1), unit: 'J', energyKind: 'ep', joules: Ep },
+          { label: 'Kinetik', value: fmt(Ek, 1), unit: 'J', energyKind: 'ek', joules: Ek },
+          { label: 'Isıl Enerji Artışı', value: fmt(Etherm, 1), unit: 'J', energyKind: 'eHeat', joules: Etherm },
           { label: 'Toplam Enerji', value: fmt(Etot, 1), unit: 'J' },
           { label: 'Sürtünme (μ)', value: fmt(state.mu, 2), unit: '' },
           { label: 'Mekanik Enerji Azalması', value: fmt(lossPct, 1), unit: '%' }

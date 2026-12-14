@@ -3044,3 +3044,20 @@ html[data-a11y-contrast="more"] #tf7Home :where(a, button, input, [tabindex]):fo
   outline-offset: 2px;
 }
 
+/* MOBILE NAV BUTTON GUARD (v9.46.30) */
+@media (max-width: 720px) {
+  #tf7Home .tf7-nav-utils {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  #tf7Home .tf7-nav-links {
+    gap: 4px;
+    overscroll-behavior-x: contain;
+  }
+
+  #tf7Home .tf7-nav-links > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}

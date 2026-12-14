@@ -201,6 +201,7 @@ export const GRADE12_WAVES_EM = [
     },
     render2D(lab, state) {
       lab.setView(0, -0.1, 12.6);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
 
       const tankL = -5.4;
@@ -610,7 +611,7 @@ export const GRADE12_WAVES_EM = [
     theme: 'Dalgalar',
     mode: '2d',
     supports3D: true,
-    title: 'Tek Yarıkta Işık Kırınımı',
+    title: 'Işıkta Kırınım (Tek Yarık Deneyi)',
     skill: 'FBAB7 • Deney Yapma',
     outcome: 'Tek renkli ışığın dar bir yarıktan geçerken oluşturduğu kırınım desenini ve merkezî aydınlık saçak genişliğinin yarık genişliği, dalga boyu ve ekran uzaklığına bağlılığını deneyle belirler.',
     context: 'Lazer ışığı mikrometrik tek yarıktan geçirildiğinde ekranda keskin bir gölge yerine merkezde en geniş ve en parlak ana saçak ile yanlarda azalan parlaklıkta kırınım saçakları oluşturur.',
@@ -655,6 +656,7 @@ export const GRADE12_WAVES_EM = [
     },
     render2D(lab, state) {
       lab.setView(0.75, 0, 13, '', 6.9);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -917,10 +919,10 @@ export const GRADE12_WAVES_EM = [
 
       const ctx3D = { rail, laserPost, laserBody, surf, surfGeo, surfMat, barrierTop, barrierBot, laserEmitMat, inputBeamMat, inputGlowMat, screen, fringes, readout };
       this._ctx3D = ctx3D;
+      const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
+      _simPtLight.position.set(1.8, 2.8, 2.4);
+      vp.simRoot.add(_simPtLight);
       return ctx3D;
-    const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
-    _simPtLight.position.set(1.8, 2.8, 2.4);
-    scene.add(_simPtLight);
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D || !ctx3D.surfGeo) return;
@@ -1012,9 +1014,9 @@ export const GRADE12_WAVES_EM = [
     theme: 'Dalgalar',
     mode: '3d',
     supports3D: true,
-    title: 'Elektromanyetik Dalga Tayfı',
+    title: 'Elektromanyetik Dalga Spektrumu (Tayfı)',
     skill: 'FBAB2 • Sınıflandırma',
-    outcome: 'Elektromanyetik tayftaki dalgaları dalga boyu, frekans, enerji ve kullanım alanlarına göre sınıflandırır; 3B modelde elektrik ve manyetik alanların yayılma yönüne dikliğini inceler.',
+    outcome: 'Elektromanyetik spektrumdaki (tayftaki) dalgaları dalga boyu, frekans, enerji ve kullanım alanlarına göre sınıflandırır; 3B modelde elektrik ve manyetik alanların yayılma yönüne dikliğini inceler.',
     context: 'Radyo dalgalarından gama ışınlarına kadar tüm elektromanyetik dalgalar boşlukta aynı süratle yayılan dik elektrik ve manyetik alan salınımlarıdır; ancak dalga boyu, frekans ve foton enerjileri bakımından farklı tayf gruplarına ayrılırlar.',
     steps: [
       'Tahmin Et: Boşlukta radyo dalgaları, görünür ışık ve X ışınlarından hangisi daha hızlı yayılır? Enerjileri nasıl sıralanır?',
@@ -1250,7 +1252,7 @@ export const GRADE12_WAVES_EM = [
       });
       const _simPtLight = new THREE.PointLight(0x93c5fd, 0.9, 10);
       _simPtLight.position.set(1.8, 2.8, 2.4);
-      scene.add(_simPtLight);
+      vp.simRoot.add(_simPtLight);
       return { yCenter, xMin, xMax, xs, arrowsE, arrowsB, eGeo, bGeo, curvePts, sheets, display, bandMat, txCharge };
     },
     update3D(vp, ctx3D, state) {
@@ -1310,6 +1312,7 @@ export const GRADE12_WAVES_EM = [
     },
     render2D(lab, state) {
       lab.setView(0, -0.1, 12.6);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const c = lab.colors;
       const band = SPECTRUM_BANDS[state.spektrumBand] || SPECTRUM_BANDS.gorunur;
@@ -1332,10 +1335,58 @@ export const GRADE12_WAVES_EM = [
       ctx.fillStyle = bgGrad;
       ctx.strokeStyle = '#475569';
       ctx.lineWidth = 1.8;
+      // Anodized outer chamber chassis bezel + recessed corner brackets
+      const bezelGrad = ctx.createLinearGradient(chTL.x, chTL.y, chBR.x, chBR.y);
+      bezelGrad.addColorStop(0, lab.isDark ? '#475569' : '#64748b');
+      bezelGrad.addColorStop(0.5, lab.isDark ? '#1e293b' : '#334155');
+      bezelGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = bezelGrad;
       ctx.beginPath();
-      ctx.roundRect(chTL.x, chTL.y, chW, chH, 10);
+      ctx.roundRect(chTL.x - 6, chTL.y - 6, chW + 12, chH + 12, 13);
+      ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(51, 65, 85, 0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      ctx.fillStyle = bgGrad;
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(chTL.x, chTL.y, chW, chH, 9);
       ctx.fill();
       ctx.stroke();
+
+      // Diagonal borosilicate viewing-glass specular sheen
+      const sheenGrad = ctx.createLinearGradient(chTL.x, chTL.y, chTL.x + chW * 0.42, chTL.y + chH * 0.55);
+      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+      sheenGrad.addColorStop(0.55, 'rgba(226, 232, 240, 0.025)');
+      sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = sheenGrad;
+      ctx.beginPath();
+      ctx.moveTo(chTL.x + 9, chTL.y + 1);
+      ctx.lineTo(chTL.x + chW * 0.36, chTL.y + 1);
+      ctx.lineTo(chTL.x + chW * 0.14, chTL.y + chH - 1);
+      ctx.lineTo(chTL.x + 9, chTL.y + chH - 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4 machined corner hex mounting bolts on bezel
+      for (const [bx, by] of [
+        [chTL.x + 6, chTL.y + 6], [chBR.x - 6, chTL.y + 6],
+        [chTL.x + 6, chBR.y - 6], [chBR.x - 6, chBR.y - 6]
+      ]) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bx - 2, by - 1);
+        ctx.lineTo(bx + 2, by + 1);
+        ctx.stroke();
+      }
 
       // Subtle oscilloscope reference grid inside wave chamber
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
@@ -1368,12 +1419,78 @@ export const GRADE12_WAVES_EM = [
       ctx.fill();
       ctx.globalAlpha = 1;
 
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 3.2;
+      // Shielded RF oscillator generator pedestal anchored to chamber floor
+      const genW = 30;
+      const genTopY = Math.min(chBR.y - 22, antP.y + 42);
+      const genH = Math.max(20, chBR.y - genTopY - 2);
+      const genGrad = ctx.createLinearGradient(antP.x - genW * 0.5, genTopY, antP.x + genW * 0.5, genTopY);
+      genGrad.addColorStop(0, '#334155');
+      genGrad.addColorStop(0.45, '#64748b');
+      genGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = genGrad;
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.moveTo(antP.x, antP.y - 36);
-      ctx.lineTo(antP.x, antP.y + 36);
+      ctx.roundRect(antP.x - genW * 0.5, genTopY, genW, genH, [4, 4, 1, 1]);
+      ctx.fill();
       ctx.stroke();
+      // Cooling louver slots & dual status indicator LEDs
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.lineWidth = 1.2;
+      for (let ly = genTopY + 10; ly < chBR.y - 6; ly += 4.5) {
+        ctx.beginPath();
+        ctx.moveTo(antP.x - 9, ly);
+        ctx.lineTo(antP.x + 9, ly);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.arc(antP.x - 7, genTopY + 5, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = band.colorCss;
+      ctx.beginPath(); ctx.arc(antP.x + 7, genTopY + 5, 2, 0, Math.PI * 2); ctx.fill();
+      // Coaxial brass feed bushing
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(antP.x - 4.5, genTopY - 5, 9, 5.5);
+
+      // Expanding RF emission pulse arcs radiating rightward from dipole
+      for (let ri = 0; ri < 3; ri++) {
+        const prog = ((state.phase / (Math.PI * 2)) + ri / 3) % 1;
+        const rad = 12 + prog * 34;
+        ctx.strokeStyle = band.colorCss;
+        ctx.globalAlpha = (1 - prog) * 0.45;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(antP.x, antP.y, rad, -0.58, 0.58);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // Stepped chrome dipole antenna rods + ribbed ceramic feed insulators
+      const rodGrad = ctx.createLinearGradient(antP.x - 2.5, 0, antP.x + 2.5, 0);
+      rodGrad.addColorStop(0, '#64748b');
+      rodGrad.addColorStop(0.5, '#f8fafc');
+      rodGrad.addColorStop(1, '#334155');
+      ctx.fillStyle = rodGrad;
+      ctx.fillRect(antP.x - 2.2, antP.y - 38, 4.4, genTopY - 4 - (antP.y - 38));
+      for (const off of [-24, -15, 15, 24]) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.roundRect(antP.x - 5.2, antP.y + off - 2.2, 10.4, 4.4, 1.8);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Brass corona end-cap spheres
+      for (const capY of [antP.y - 39, antP.y + 37]) {
+        const capG = ctx.createRadialGradient(antP.x - 1.2, capY - 1.2, 0.6, antP.x, capY, 4.4);
+        capG.addColorStop(0, '#fef08a');
+        capG.addColorStop(0.6, '#d97706');
+        capG.addColorStop(1, '#78350f');
+        ctx.fillStyle = capG;
+        ctx.beginPath();
+        ctx.arc(antP.x, capY, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       // Oscillating dipole charge dot
       ctx.fillStyle = band.colorCss;
       ctx.beginPath();
@@ -1382,6 +1499,67 @@ export const GRADE12_WAVES_EM = [
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.4;
       ctx.stroke();
+
+      // Opposite right-side RF/optical receiver horn & photodiode detector assembly
+      const rxP = lab.toScreen(xEnd + 0.24, baseY);
+      const rxPostG = ctx.createLinearGradient(rxP.x + 1, 0, rxP.x + 8, 0);
+      rxPostG.addColorStop(0, '#334155');
+      rxPostG.addColorStop(0.5, '#cbd5e1');
+      rxPostG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = rxPostG;
+      ctx.fillRect(rxP.x + 2, rxP.y + 10, 6, Math.max(8, chBR.y - rxP.y - 16));
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.roundRect(rxP.x - 7, chBR.y - 8, 24, 6.5, [2.5, 2.5, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      // Flared conical collector horn
+      const hornG = ctx.createLinearGradient(0, rxP.y - 19, 0, rxP.y + 19);
+      hornG.addColorStop(0, '#94a3b8');
+      hornG.addColorStop(0.45, '#475569');
+      hornG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = hornG;
+      ctx.beginPath();
+      ctx.moveTo(rxP.x - 10, rxP.y - 19);
+      ctx.lineTo(rxP.x + 2, rxP.y - 9);
+      ctx.lineTo(rxP.x + 2, rxP.y + 9);
+      ctx.lineTo(rxP.x - 10, rxP.y + 19);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // Active glowing receiver photodiode aperture ellipse
+      const rxGlow = ctx.createRadialGradient(rxP.x - 8, rxP.y, 1, rxP.x - 8, rxP.y, 18);
+      rxGlow.addColorStop(0, band.colorCss);
+      rxGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rxGlow;
+      ctx.globalAlpha = 0.42 + 0.22 * Math.abs(Math.sin(k * xEnd - state.phase));
+      ctx.beginPath();
+      ctx.arc(rxP.x - 8, rxP.y, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = band.colorCss;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(rxP.x - 10, rxP.y, 3.6, 17.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Shielded detector body + 3 micro signal pips
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(rxP.x + 1, rxP.y - 11, 13, 22, 3);
+      ctx.fill();
+      ctx.stroke();
+      ['#22c55e', '#38bdf8', band.colorCss].forEach((col, idx) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(rxP.x + 4.5, rxP.y - 6.5 + idx * 5.2, 6, 2.8);
+      });
 
       // Propagation axis c
       const axL = lab.toScreen(xStart, baseY);

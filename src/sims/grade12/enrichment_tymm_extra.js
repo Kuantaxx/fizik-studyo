@@ -10,12 +10,11 @@ import {
   drawArrowPx,
   drawAtmosphere,
   drawBrassPin,
-  drawCard,
   drawContactShadow,
-  drawDigitalMeter,
-  drawGlassSlab,
   drawMetalRect,
   drawPill,
+  drawStagePill,
+  drawStudioBoard,
   rgbaFromHex,
   rrect,
   sampleBounds,
@@ -36,23 +35,6 @@ function richText(ctx, text, x, y, font, color, align = 'center', baseline = 'mi
   ctx.textBaseline = baseline;
   drawRichCtxText(ctx, String(text), x, y, maxW);
   ctx.restore();
-}
-
-function drawCornerRivets(ctx, f, inset = 8) {
-  drawBrassPin(ctx, f.x + inset, f.y + inset, 2.6, 'steel');
-  drawBrassPin(ctx, f.x + f.w - inset, f.y + inset, 2.6, 'steel');
-  drawBrassPin(ctx, f.x + inset, f.y + f.h - inset, 2.6, 'steel');
-  drawBrassPin(ctx, f.x + f.w - inset, f.y + f.h - inset, 2.6, 'steel');
-}
-
-function beginLabFrame(lab, opts = {}) {
-  lab.setView(0, 0, 15.2, '', 8.6);
-  const f = lab.drawScienceFrame(-7.26, 3.94, 7.26, -3.76, { radius: 14, ...opts });
-  const ctx = lab.ctx;
-  ctx.save();
-  rrect(ctx, f.x, f.y, f.w, f.h, 14);
-  ctx.clip();
-  return f;
 }
 
 /* ---------- 1. Water rocket 80-step adiabatic expansion + quadratic drag solver ---------- */
@@ -266,6 +248,8 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       };
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const wf = clamp(st.waterFrac ?? 0.35, 0.1, 0.75);
@@ -274,33 +258,61 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       const dry = clamp(st.dryMassG ?? 110, 60, 220);
       const r = solveWaterRocket(pBar, wf, noz, dry);
       const t = st.t || 0;
+      const compact = lab.height < 300 || lab.width < 540;
 
-      const f = beginLabFrame(lab, { accent: '#38bdf8' });
-      drawAtmosphere(ctx, f.x, f.y, f.w, f.h, dark ? '#071122' : '#93c5fd', dark ? '#11223d' : '#dbeafe', dark ? '#0a1220' : '#f0f9ff');
+      // Atmospheric launch-range sky-to-stratosphere clipped canvas & gantry truss backdrop
+      const pGnd = lab.toScreen(0, -2.95);
+      const pTop = lab.toScreen(0, 3.25);
+      const pLeft = lab.toScreen(-7.2, 3.25);
+      const pRight = lab.toScreen(7.2, -2.95);
+      const groundY = pGnd.y;
+      const skyTop = pTop.y;
+      const rangeW = pRight.x - pLeft.x;
+      const rangeH = groundY - skyTop + 18;
+      ctx.save();
+      rrect(ctx, pLeft.x, skyTop - 16, rangeW, rangeH, 12);
+      ctx.clip();
+      drawAtmosphere(ctx, pLeft.x, skyTop - 16, rangeW, rangeH,
+        dark ? '#040b18' : '#0369a1',
+        dark ? '#0d2545' : '#38bdf8',
+        dark ? '#1e3a5f' : '#e0f2fe', 0.55);
+      for (let c = 0; c < 4; c++) {
+        const cx = pLeft.x + (((c * 0.27 * rangeW) + t * (4 + c * 1.1)) % (rangeW + 90)) - 45;
+        const cy = skyTop + 18 + (c % 2) * 26;
+        ctx.fillStyle = dark ? 'rgba(226, 232, 240, 0.07)' : 'rgba(255, 255, 255, 0.68)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 38, 8.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 18, cy + 2, 24, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const gtX = lab.toScreen(-4.15, 0).x;
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(30, 41, 59, 0.34)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(gtX - 9, groundY); ctx.lineTo(gtX - 7, skyTop + 14);
+      ctx.moveTo(gtX + 9, groundY); ctx.lineTo(gtX + 7, skyTop + 14);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      for (let gy = skyTop + 20; gy < groundY - 12; gy += 16) {
+        ctx.beginPath();
+        ctx.moveTo(gtX - 8, gy); ctx.lineTo(gtX + 8, gy + 16);
+        ctx.moveTo(gtX + 8, gy); ctx.lineTo(gtX - 8, gy + 16);
+        ctx.stroke();
+      }
+      ctx.restore();
+      lab.drawGround(-2.95, -7.4, 7.4);
 
-      const compact = f.h < 300 || f.w < 540;
-      const pad = clamp(f.w * 0.018, 8, 14);
-      const leftW = (f.w - pad * 3) * 0.44;
-      const rightW = f.w - pad * 3 - leftW;
-      const topY = f.y + pad;
-      const hBox = f.h - pad * 2;
-      const mH = compact ? 42 : 48;
-
-      // ---------- LEFT: Cutaway 2 L PET Bottle + Bourdon Pressure Gauge ----------
-      drawCard(ctx, f.x + pad, topY, leftW, hBox, dark, {
-        radius: 12,
-        title: 'ROKET KESİTİ (2 L PET ŞİŞE)',
-        accent: '#38bdf8'
-      });
-
-      const bcx = f.x + pad + leftW * 0.47;
-      const bW = clamp(leftW * 0.27, 44, 72);
-      const bH = clamp(hBox * 0.44, 96, 174);
-      const bTop = topY + hBox * 0.20;
+      // ---------- LEFT STAGE: Cutaway 2 L PET Bottle + Bourdon Analog Gauge ----------
+      const pBot = lab.toScreen(-3.1, 2.35);
+      const pBotBase = lab.toScreen(-3.1, -1.25);
+      const bcx = pBot.x;
+      const bTop = pBot.y;
+      const bH = Math.max(88, pBotBase.y - pBot.y);
+      const bW = clamp(lab.scale * 1.48, 48, 78);
       const neckH = 14;
       const nozPx = clamp(8 + (noz - 8) * 0.95, 8, 22);
 
-      // Tapered aerodynamic nose cone with seam specular
+      // Nose cone
       const noseGrad = ctx.createLinearGradient(bcx - bW * 0.5, 0, bcx + bW * 0.5, 0);
       noseGrad.addColorStop(0, '#f87171');
       noseGrad.addColorStop(0.42, '#dc2626');
@@ -317,7 +329,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       ctx.fill();
       ctx.stroke();
 
-      // Trapezoidal shaded stabilizer fins
+      // Stabilizer fins
       const finGrad = ctx.createLinearGradient(bcx - bW * 0.9, 0, bcx + bW * 0.9, 0);
       finGrad.addColorStop(0, '#d97706');
       finGrad.addColorStop(0.5, '#fbbf24');
@@ -337,7 +349,6 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.stroke();
       }
 
-      // Clipped transparent bottle body + tapered lower neck
       const traceBottle = () => {
         ctx.beginPath();
         ctx.moveTo(bcx - bW * 0.5, bTop + 10);
@@ -353,16 +364,17 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
 
       const totalH = bH + neckH;
       const airH = totalH * (1 - wf);
+      const surfY = bTop + airH;
       ctx.save();
       traceBottle();
-      ctx.fillStyle = dark ? 'rgba(15,23,42,0.72)' : 'rgba(255,255,255,0.74)';
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.72)' : 'rgba(255,255,255,0.78)';
       ctx.fill();
       ctx.clip();
 
       // Pressurized air tint + shimmer particles
       ctx.fillStyle = rgbaFromHex('#f59e0b', clamp(0.14 + (pBar / 6) * 0.28, 0.14, 0.42));
       ctx.fillRect(bcx - bW * 0.6, bTop, bW * 1.2, airH);
-      ctx.strokeStyle = rgbaFromHex('#fef3c7', 0.32);
+      ctx.strokeStyle = rgbaFromHex('#fef3c7', 0.34);
       ctx.lineWidth = 1;
       const shimCount = Math.round(2 + pBar * 0.8);
       for (let i = 0; i < shimCount; i++) {
@@ -379,7 +391,6 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       wGrad.addColorStop(0.45, '#38bdf8');
       wGrad.addColorStop(1, '#0369a1');
       ctx.fillStyle = wGrad;
-      const surfY = bTop + airH;
       ctx.beginPath();
       ctx.moveTo(bcx - bW * 0.6, surfY);
       for (let k = 0; k <= 12; k++) {
@@ -392,13 +403,11 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       ctx.closePath();
       ctx.fill();
 
-      // Vertical PET glass glare streak
       ctx.fillStyle = 'rgba(255,255,255,0.24)';
       rrect(ctx, bcx - bW * 0.37, bTop + 6, Math.max(4, bW * 0.13), bH - 18, 3);
       ctx.fill();
       ctx.restore();
 
-      // Bottle glass rim stroke + neck collar + rubber stopper nozzle
       traceBottle();
       ctx.strokeStyle = dark ? 'rgba(226,232,240,0.68)' : 'rgba(51,65,85,0.72)';
       ctx.lineWidth = 1.6;
@@ -406,37 +415,29 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       drawMetalRect(ctx, bcx - nozPx * 0.65, bTop + bH + neckH - 2, nozPx * 1.3, 4.5, { tone: 'steel', radius: 1.5 });
       drawMetalRect(ctx, bcx - nozPx * 0.52, bTop + bH + neckH + 2, nozPx * 1.04, 6.5, { tone: 'dark', radius: 2 });
 
-      // Miniature analog Bourdon pressure gauge plumbed to upper air chamber
-      const gx = f.x + pad + Math.min(34, leftW * 0.15);
-      const gy = bTop + 26;
-      const gR = compact ? 15 : 19;
+      // Pressure pipe connecting Bourdon gauge to air chamber
+      const pGauge = lab.toScreen(-5.55, 1.25);
       ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 3.0;
       ctx.beginPath();
-      ctx.moveTo(gx + gR - 1, gy);
-      ctx.lineTo(bcx - bW * 0.5, gy);
+      ctx.moveTo(pGauge.x + 28, pGauge.y);
+      ctx.lineTo(bcx - bW * 0.5, bTop + 26);
       ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(gx, gy, gR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      const gAng = (135 + (pBar / 6.5) * 270) * (Math.PI / 180);
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(gx, gy);
-      ctx.lineTo(gx + Math.cos(gAng) * (gR * 0.76), gy + Math.sin(gAng) * (gR * 0.76));
-      ctx.stroke();
-      drawBrassPin(ctx, gx, gy, 2.2, 'brass');
-      richText(ctx, `${fmt(pBar, 1)}b`, gx, gy + gR + 8, `700 7.6px ${FONT_MONO}`, toneColor('#f59e0b', dark));
+      lab.drawAnalogGauge(-5.55, 1.25, 1.08, pBar, 6.0, 'Basınç ΔP', 'bar', '#f59e0b', false);
 
-      // Multi-layer foamy water exhaust jet + spray droplets
+      // Interactive handle on water meniscus inside bottle
+      const meniscusW = lab.toWorld(bcx, surfY);
+      const topBottleW = lab.toWorld(bcx, bTop).y;
+      const botBottleW = lab.toWorld(bcx, bTop + totalH).y;
+      lab.registerHandle('waterFrac', meniscusW.x, meniscusW.y, (_wx, wy) => {
+        const frac = (wy - botBottleW) / Math.max(0.4, topBottleW - botBottleW);
+        st.waterFrac = clamp(Math.round(frac * 20) / 20, 0.1, 0.75);
+      }, { color: '#38bdf8', radius: 8.5, hint: `Su doluluk oranı f_w = %${fmt(wf * 100, 0)}` });
+
+      // Foamy water exhaust jet + spray droplets down toward ground
       const jetStart = bTop + bH + neckH + 8;
-      const maxJet = Math.max(18, topY + hBox - mH - 16 - jetStart);
-      const jetLen = clamp(16 + r.vExitPeak * 1.35, 16, maxJet);
+      const maxJet = Math.max(20, groundY - jetStart - 4);
+      const jetLen = clamp(18 + r.vExitPeak * 1.5, 18, maxJet);
       const pulse = Math.sin(t * 28) * 3.2;
       const jGrad = ctx.createLinearGradient(bcx, jetStart, bcx, jetStart + jetLen);
       jGrad.addColorStop(0, 'rgba(224,242,254,0.95)');
@@ -450,7 +451,6 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       ctx.lineTo(bcx + nozPx * 0.45, jetStart);
       ctx.closePath();
       ctx.fill();
-      // Spray beads
       ctx.fillStyle = 'rgba(224,242,254,0.75)';
       for (let d = 0; d < 4; d++) {
         const dp = (t * 4.5 + d * 0.25) % 1;
@@ -462,85 +462,53 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
 
       // Action-reaction impulse arrows (+F rocket vs −Δp_su jet)
       const ax = bcx + bW * 0.88;
-      if (ax < f.x + pad + leftW - 14) {
-        drawArrowPx(ctx, ax, bTop + bH * 0.42, ax, bTop + bH * 0.42 - 32, '#22c55e', 2.7, 6.5);
-        richText(ctx, '+F', ax, bTop + bH * 0.42 - 40, `700 8.4px ${FONT_MONO}`, toneColor('#22c55e', dark));
-        drawArrowPx(ctx, ax, bTop + bH * 0.78, ax, bTop + bH * 0.78 + 30, '#38bdf8', 2.7, 6.5);
-        richText(ctx, '−Δp_su', ax, bTop + bH * 0.78 + 38, `700 7.6px ${FONT_MONO}`, toneColor('#38bdf8', dark));
-      }
+      drawArrowPx(ctx, ax, bTop + bH * 0.38, ax, bTop + bH * 0.38 - 34, '#22c55e', 2.8, 6.5);
+      richText(ctx, '+F', ax, bTop + bH * 0.38 - 42, `700 8.8px ${FONT_MONO}`, toneColor('#22c55e', dark));
+      drawArrowPx(ctx, ax, bTop + bH * 0.78, ax, bTop + bH * 0.78 + 32, '#38bdf8', 2.8, 6.5);
+      richText(ctx, '−Δp_su', ax, bTop + bH * 0.78 + 40, `700 8.0px ${FONT_MONO}`, toneColor('#38bdf8', dark));
 
-      // Inside volume percentages
       richText(ctx, `Hava %${fmt((1 - wf) * 100, 0)}`, bcx, bTop + clamp(airH * 0.5, 12, bH - 28), `700 8.5px ${FONT_MONO}`, dark ? '#fef3c7' : '#78350f');
       if (bH - airH > 18) {
         richText(ctx, `Su %${fmt(wf * 100, 0)}`, bcx, bTop + airH + (totalH - airH) * 0.44, `700 8.5px ${FONT_MONO}`, '#f8fafc');
       }
-
       if (r.mRem > 0.01) {
-        drawPill(ctx, f.x + pad + leftW * 0.5, topY + hBox - mH - 22, `Artık su: ${fmt(r.mRem * 1000, 0)} g`, '#ef4444', dark, { fontSize: 8.2, height: 18, mono: true });
+        drawPill(ctx, bcx, groundY - 14, `Artık su: ${fmt(r.mRem * 1000, 0)} g`, '#ef4444', dark, { fontSize: 8.2, height: 18, mono: true });
       }
 
-      drawDigitalMeter(ctx, f.x + pad + 10, topY + hBox - mH - 10, leftW - 20, mH, {
-        title: 'BASINÇ / NOZUL / KÜTLE',
-        value: `${fmt(pBar, 2)} bar`,
-        unit: `· Ø${fmt(noz, 0)} mm`,
-        accent: '#f59e0b',
-        dark
-      });
-
-      // ---------- RIGHT: Vertical Altitude Launch Tower + Adiabatic P-Drop Sparkline ----------
-      const rx = f.x + pad * 2 + leftW;
-      drawCard(ctx, rx, topY, rightW, hBox, dark, {
-        radius: 12,
-        title: 'DÜŞEY FIRLATMA VE İRTİFA CETVELİ',
-        accent: '#22c55e'
-      });
-
-      const padY = topY + hBox - mH - 24;
-      const skyTop = topY + 36;
+      // ---------- RIGHT STAGE: Open-Stage Altitude Launch Tower & Ruler ----------
+      const pTowerL = lab.toScreen(0.35, 0);
+      const pTowerR = lab.toScreen(6.95, 0);
+      const rulerX = pTowerL.x + 28;
       const altScaleMax = Math.max(40, Math.ceil(r.hMax / 20) * 20 + 10);
-      const yOfH = (hm) => padY - clamp(hm / altScaleMax, 0, 1) * (padY - skyTop);
+      const yOfH = (hm) => groundY - clamp(hm / altScaleMax, 0, 1) * (groundY - skyTop);
 
-      // Soft sky gradient insert
-      rrect(ctx, rx + 12, skyTop - 4, rightW - 24, padY - skyTop + 10, 8);
-      const skyG = ctx.createLinearGradient(0, skyTop, 0, padY);
-      skyG.addColorStop(0, dark ? 'rgba(6,16,34,0.86)' : 'rgba(125,211,252,0.45)');
-      skyG.addColorStop(1, dark ? 'rgba(15,34,58,0.55)' : 'rgba(240,249,255,0.72)');
-      ctx.fillStyle = skyG;
-      ctx.fill();
-
-      // Horizontal altitude guide lines & vertical ruler
-      const rulerX = rx + 50;
-      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.45)' : 'rgba(71,85,105,0.5)';
-      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.48)' : 'rgba(71,85,105,0.52)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(rulerX, skyTop);
-      ctx.lineTo(rulerX, padY);
+      ctx.lineTo(rulerX, groundY);
       ctx.stroke();
       for (let i = 0; i <= 4; i++) {
         const hv = (altScaleMax * i) / 4;
         const yy = yOfH(hv);
-        ctx.strokeStyle = dark ? 'rgba(148,163,184,0.14)' : 'rgba(71,85,105,0.14)';
+        ctx.strokeStyle = dark ? 'rgba(148,163,184,0.16)' : 'rgba(71,85,105,0.16)';
         ctx.beginPath();
         ctx.moveTo(rulerX, yy);
-        ctx.lineTo(rx + rightW - 18, yy);
+        ctx.lineTo(pTowerR.x - 10, yy);
         ctx.stroke();
         richText(ctx, `${fmt(hv, 0)}m`, rulerX - 6, yy, `600 8.5px ${FONT_MONO}`, dark ? '#cbd5e1' : '#334155', 'right');
       }
 
-      // Ground pad + miniature steel launch gantry mast
-      ctx.fillStyle = dark ? '#14532d' : '#22c55e';
-      rrect(ctx, rx + 12, padY, rightW - 24, 9, 4);
-      ctx.fill();
-      const rcx = rx + rightW * 0.44;
+      const rcx = pTowerL.x + (pTowerR.x - pTowerL.x) * 0.34;
+      drawContactShadow(ctx, rcx, groundY + 1, 20, 3.2, 0.32);
       ctx.strokeStyle = dark ? '#94a3b8' : '#475569';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.moveTo(rcx - 16, padY);
-      ctx.lineTo(rcx - 16, padY - 34);
-      ctx.lineTo(rcx - 8, padY - 34);
+      ctx.moveTo(rcx - 18, groundY);
+      ctx.lineTo(rcx - 18, groundY - 38);
+      ctx.lineTo(rcx - 8, groundY - 38);
       ctx.stroke();
 
-      // Peak altitude banner line
       const peakY = yOfH(r.hMax);
       ctx.save();
       ctx.setLineDash([6, 4]);
@@ -548,37 +516,13 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(rulerX, peakY);
-      ctx.lineTo(rx + rightW - 18, peakY);
+      ctx.lineTo(pTowerR.x - 10, peakY);
       ctx.stroke();
       ctx.restore();
-      drawPill(ctx, rx + rightW * 0.71, clamp(peakY - 12, skyTop + 10, padY - 22), `H_max = ${fmt(r.hMax, 1)} m`, '#22c55e', dark, { fontSize: 9.2, height: 20, mono: true });
+      const peakW = lab.toWorld(rcx + 56, clamp(peakY - 12, skyTop + 10, groundY - 22));
+      lab.queueLabel(`H_max = ${fmt(r.hMax, 1)} m`, peakW.x, peakW.y, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
 
-      // Embedded miniature adiabatic P-drop curve sparkline in lower-right sky corner
-      if (!compact && r.pTrace.length >= 2) {
-        const sw = 88;
-        const sh = 42;
-        const sx0 = rx + rightW - sw - 18;
-        const sy0 = padY - sh - 10;
-        ctx.fillStyle = dark ? 'rgba(8,16,30,0.78)' : 'rgba(255,255,255,0.86)';
-        ctx.strokeStyle = rgbaFromHex('#f59e0b', 0.42);
-        ctx.lineWidth = 1;
-        rrect(ctx, sx0, sy0, sw, sh, 5);
-        ctx.fill();
-        ctx.stroke();
-        richText(ctx, 'ΔP (PV^1,4)', sx0 + sw * 0.5, sy0 + 8, `700 6.8px ${FONT_MONO}`, toneColor('#f59e0b', dark));
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 1.7;
-        ctx.beginPath();
-        r.pTrace.forEach((pv, i) => {
-          const px = sx0 + 7 + (i / (r.pTrace.length - 1)) * (sw - 14);
-          const py = sy0 + sh - 6 - clamp(pv / 6.0, 0, 1) * (sh - 20);
-          if (i === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        });
-        ctx.stroke();
-      }
-
-      // Animated water-rocket ascent/descent with mist trail
+      // Animated flying rocket
       const u = (t % 3.6) / 3.6;
       const hFrac = 4 * u * (1 - u);
       const curH = r.hMax * hFrac;
@@ -586,15 +530,14 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       const isBurning = u < 0.16 && r.vBurnout > 0.5;
       ctx.save();
       ctx.setLineDash([3, 4]);
-      ctx.strokeStyle = rgbaFromHex(isBurning ? '#38bdf8' : '#cbd5e1', 0.55);
+      ctx.strokeStyle = rgbaFromHex(isBurning ? '#38bdf8' : '#cbd5e1', 0.58);
       ctx.lineWidth = isBurning ? 2.4 : 1.4;
       ctx.beginPath();
-      ctx.moveTo(rcx, padY);
+      ctx.moveTo(rcx, groundY);
       ctx.lineTo(rcx, ry);
       ctx.stroke();
       ctx.restore();
 
-      drawContactShadow(ctx, rcx, padY + 4, 14, 3, 0.25 * (1 - hFrac * 0.65));
       ctx.fillStyle = '#f8fafc';
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1.1;
@@ -618,24 +561,36 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.fill();
       }
 
-      const halfM = (rightW - 30) * 0.5;
-      drawDigitalMeter(ctx, rx + 10, topY + hBox - mH - 10, halfM, mH, {
-        title: 'ORT. / TEPE İTKİ',
-        value: `${fmt(r.thrustN, 0)} N`,
-        unit: `(pik ${fmt(r.peakThrustN, 0)})`,
-        accent: '#22c55e',
-        dark
-      });
-      drawDigitalMeter(ctx, rx + 20 + halfM, topY + hBox - mH - 10, halfM, mH, {
-        title: 'YANMA SONU HIZ',
-        value: `${fmt(r.vBurnout, 1)}`,
-        unit: 'm/s',
-        accent: '#38bdf8',
-        dark
-      });
+      // Analog Burnout Speed Gauge + Adiabatic Pressure Curve Sparkline on right
+      lab.drawAnalogGauge(5.35, 1.55, 1.18, r.vBurnout, 65, 'Yanma Sonu Hız', 'm/s', '#38bdf8', false);
 
-      drawCornerRivets(ctx, f);
-      ctx.restore();
+      if (!compact && r.pTrace.length >= 2) {
+        const pSp = lab.toScreen(4.15, -1.35);
+        const sw = 104;
+        const sh = 48;
+        const sx0 = pSp.x;
+        const sy0 = pSp.y;
+        ctx.fillStyle = dark ? 'rgba(8,16,30,0.78)' : 'rgba(255,255,255,0.86)';
+        ctx.strokeStyle = rgbaFromHex('#f59e0b', 0.44);
+        ctx.lineWidth = 1;
+        rrect(ctx, sx0, sy0, sw, sh, 6);
+        ctx.fill();
+        ctx.stroke();
+        richText(ctx, 'ΔP (PV^1,4)', sx0 + sw * 0.5, sy0 + 9, `700 7.2px ${FONT_MONO}`, toneColor('#f59e0b', dark));
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        r.pTrace.forEach((pv, i) => {
+          const px = sx0 + 8 + (i / (r.pTrace.length - 1)) * (sw - 16);
+          const py = sy0 + sh - 7 - clamp(pv / 6.0, 0, 1) * (sh - 22);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+      }
+
+      drawStagePill(lab, 'top', `2 L PET · f_w = %${fmt(wf * 100, 0)} · Ø${fmt(noz, 0)} mm · m_d = ${fmt(dry, 0)} g`, '#38bdf8', dark, { fontSize: 9.6, height: 21, mono: true });
+      drawStagePill(lab, 'bottom', `Ort. İtki = ${fmt(r.thrustN, 0)} N (Pik ${fmt(r.peakThrustN, 0)} N)  ·  H_max = ${fmt(r.hMax, 1)} m`, '#22c55e', true, { fontSize: 9.4, height: 20, mono: true });
     }
   },
 
@@ -740,6 +695,8 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       };
     },
     render2D(lab, st) {
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const fMHz = clamp(st.freqMHz ?? 5, 2, 12);
@@ -748,54 +705,45 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       const z2 = clamp(st.zTarget ?? 3.2, 1.4, 7.8);
       const r = solveUltrasound(fMHz, dCm, z1, z2);
       const t = st.t || 0;
+      const compact = lab.height < 300 || lab.width < 540;
 
-      const f = beginLabFrame(lab, { accent: '#22c55e' });
-      drawAtmosphere(ctx, f.x, f.y, f.w, f.h, dark ? '#070f1b' : '#eef3f8', dark ? '#0e1b2d' : '#e2ebf4', dark ? '#080e19' : '#d5e2ef');
-
-      const pad = clamp(f.w * 0.016, 8, 12);
-      const topH = (f.h - pad * 3) * 0.54;
-      const botH = f.h - pad * 3 - topH;
-      const x0 = f.x + pad;
-      const w0 = f.w - pad * 2;
-
-      // ---------- TOP: Handheld PZT Ultrasound Probe + Striated Tissue Cutaway ----------
-      drawCard(ctx, x0, f.y + pad, w0, topH, dark, {
-        radius: 11,
-        title: `PİEZOELEKTRİK TRANSDÜSER · Δx ≈ ${fmt(r.axialResMm, 2)} mm (ELEKTRİK ⇄ SES)`,
-        accent: '#38bdf8'
-      });
-
-      const compact = f.h < 300 || f.w < 540;
-      const stripY = f.y + pad + (compact ? 26 : 34);
-      const stripH = Math.max(24, topH - (compact ? 38 : 54));
+      // ---------- TOP STAGE: Handheld PZT Ultrasound Probe + Striated Tissue Cutaway ----------
+      const pTopL = lab.toScreen(-7.0, 3.15);
+      const pTopR = lab.toScreen(7.0, 0.35);
+      const stripY = pTopL.y;
+      const stripH = pTopR.y - pTopL.y;
       const midY = stripY + stripH * 0.5;
-      const probeX = x0 + 28;
-      const probeW = clamp(w0 * 0.145, 76, 114);
+      const xStartStage = pTopL.x;
+      const wStage = pTopR.x - pTopL.x;
+
+      const probeX = xStartStage + 26;
+      const probeW = clamp(wStage * 0.145, 76, 114);
       const gelW = 10;
       const tissueX = probeX + probeW + gelW;
-      const tissueW = Math.max(60, w0 - (tissueX - x0) - 16);
+      const tissueW = Math.max(80, wStage - (tissueX - xStartStage) - 8);
       const ifaceX = tissueX + clamp((dCm / 20) * tissueW, 18, Math.max(20, tissueW - 24));
+
+      drawStudioBoard(ctx, xStartStage - 8, stripY - 8, wStage + 12, stripH + 28, dark, { radius: 10, accent: '#14b8a6', grid: false, pins: !compact });
 
       // Coiled strain-relief cable entering probe from left
       ctx.strokeStyle = dark ? '#64748b' : '#334155';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(x0 + 6, midY + 4);
-      ctx.quadraticCurveTo(x0 + 18, midY - 6, probeX + 2, midY);
+      ctx.moveTo(xStartStage - 6, midY + 5);
+      ctx.quadraticCurveTo(xStartStage + 12, midY - 8, probeX + 2, midY);
       ctx.stroke();
 
       // Clipped striated tissue cutaway window
       ctx.save();
-      rrect(ctx, tissueX, stripY, tissueW, stripH, 6);
+      rrect(ctx, tissueX, stripY, tissueW, stripH, 8);
       ctx.clip();
-      // Soft tissue 1 (striated pink-rose muscle look)
       const t1G = ctx.createLinearGradient(0, stripY, 0, stripY + stripH);
       t1G.addColorStop(0, dark ? '#3b192b' : '#fbcfe8');
       t1G.addColorStop(0.5, dark ? '#4c1d36' : '#fce7f3');
       t1G.addColorStop(1, dark ? '#351627' : '#f9a8d4');
       ctx.fillStyle = t1G;
       ctx.fillRect(tissueX, stripY, ifaceX - tissueX, stripH);
-      ctx.strokeStyle = dark ? 'rgba(244,114,182,0.14)' : 'rgba(190,24,93,0.12)';
+      ctx.strokeStyle = dark ? 'rgba(244,114,182,0.16)' : 'rgba(190,24,93,0.14)';
       ctx.lineWidth = 1;
       for (let sy = stripY + 10; sy < stripY + stripH; sy += 11) {
         ctx.beginPath();
@@ -803,7 +751,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.quadraticCurveTo((tissueX + ifaceX) * 0.5, sy + 3, ifaceX, sy);
         ctx.stroke();
       }
-      // Target tissue 2 (dense ivory cortical bone if Z₂ > 5, else violet-slate organ)
+
       const isBone = z2 > 5.0;
       const isMatched = r.rp < 1e-4;
       ctx.fillStyle = isMatched
@@ -813,9 +761,9 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
           : (dark ? '#2b2450' : '#ddd6fe');
       ctx.fillRect(ifaceX, stripY, tissueX + tissueW - ifaceX, stripH);
 
-      // Acoustic interface boundary line (faint when Z₁ ≈ Z₂)
-      ctx.strokeStyle = isMatched ? rgbaFromHex('#f59e0b', 0.25) : '#f59e0b';
-      ctx.lineWidth = isMatched ? 1.2 : 2.6;
+      // Acoustic interface boundary line
+      ctx.strokeStyle = isMatched ? rgbaFromHex('#f59e0b', 0.28) : '#f59e0b';
+      ctx.lineWidth = isMatched ? 1.3 : 2.8;
       if (isMatched) ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(ifaceX, stripY);
@@ -823,10 +771,10 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Curved ultrasonic wave packets whose arc spacing shrinks strictly as freqMHz rises!
+      // Curved ultrasonic wave packets
       const u = (t * 0.85) % 1;
       const arcSpacing = clamp(12.5 - fMHz * 0.78, 3.0, 10.5);
-      const pktRad = Math.max(4, stripH * 0.30);
+      const pktRad = Math.max(6, stripH * 0.30);
       const drawArcPacket = (wx, dir, color, alpha) => {
         if (alpha <= 0.02) return;
         ctx.strokeStyle = rgbaFromHex(color, alpha);
@@ -857,9 +805,9 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       ctx.restore();
 
       // Tissue border + bottom cm depth ruler
-      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.32)' : 'rgba(71,85,105,0.4)';
-      ctx.lineWidth = 1.2;
-      rrect(ctx, tissueX, stripY, tissueW, stripH, 6);
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.38)' : 'rgba(71,85,105,0.45)';
+      ctx.lineWidth = 1.3;
+      rrect(ctx, tissueX, stripY, tissueW, stripH, 8);
       ctx.stroke();
       for (let cm = 0; cm <= 20; cm += 4) {
         const gx = tissueX + (cm / 20) * tissueW;
@@ -869,10 +817,10 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.moveTo(gx, stripY + stripH);
         ctx.lineTo(gx, stripY + stripH + 4);
         ctx.stroke();
-        richText(ctx, `${cm}cm`, gx, stripY + stripH + 11, `600 7.6px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569');
+        richText(ctx, `${cm} cm`, gx, stripY + stripH + 12, `600 7.6px ${FONT_MONO}`, dark ? '#cbd5e1' : '#334155');
       }
 
-      // Bulbous cyan acoustic coupling gel bead (Z_jel ≈ 1,5 MRayl)
+      // Bulbous cyan acoustic coupling gel bead
       const insetP = Math.min(12, stripH * 0.16);
       const insetC = Math.min(16, stripH * 0.22);
       const gelG = ctx.createLinearGradient(probeX + probeW, 0, tissueX, 0);
@@ -883,10 +831,9 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       rrect(ctx, probeX + probeW - 1, stripY + insetP, gelW + 2, Math.max(6, stripH - insetP * 2), 4);
       ctx.fill();
 
-      // Contoured ergonomic transducer housing + backing damping block + glowing PZT wafer
+      // Contoured transducer housing + backing damping block + glowing PZT wafer
       const vib = Math.sin(t * (18 + fMHz * 2.5)) * 1.9;
       drawMetalRect(ctx, probeX, stripY + insetP, probeW - 14, Math.max(8, stripH - insetP * 2), { tone: 'dark', radius: 6, rivets: !compact });
-      // Hatched acoustic backing block inside housing
       ctx.strokeStyle = 'rgba(148,163,184,0.28)';
       ctx.lineWidth = 1;
       for (let hy = stripY + insetP + 6; hy < stripY + stripH - insetP - 4; hy += 6) {
@@ -895,31 +842,38 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.lineTo(probeX + probeW - 22, hy);
         ctx.stroke();
       }
-      // Vibrating gold PZT piezoceramic crystal wafer
       drawMetalRect(ctx, probeX + probeW - 14, stripY + insetC, 13 + vib, Math.max(6, stripH - insetC * 2), { tone: 'brass', radius: 2 });
-      richText(ctx, 'Sönüm.', probeX + (probeW - 14) * 0.5, midY - 6, `700 7.5px ${FONT_UI}`, '#cbd5e1');
+      richText(ctx, 'Sönüm.', probeX + (probeW - 14) * 0.5, midY - 6, `700 7.6px ${FONT_UI}`, '#cbd5e1');
       richText(ctx, '±V PZT', probeX + (probeW - 14) * 0.5, midY + 7, `700 7.8px ${FONT_MONO}`, '#fde68a');
 
-      richText(ctx, `Z₁=${fmt(z1, 2)} MRayl · d=${fmt(dCm, 1)} cm`, clamp((tissueX + ifaceX) * 0.5, tissueX + 56, tissueX + tissueW - 56), stripY + 12, `700 8.5px ${FONT_MONO}`, dark ? '#fce7f3' : '#831843');
-      richText(ctx, `Z₂=${fmt(z2, 1)}`, clamp((ifaceX + tissueX + tissueW) * 0.5, ifaceX + 24, tissueX + tissueW - 24), stripY + 12, `700 8.5px ${FONT_MONO}`, isBone ? '#0f172a' : (dark ? '#ede9fe' : '#4c1d95'));
-      drawPill(ctx, clamp(ifaceX, tissueX + 66, tissueX + tissueW - 66), stripY + stripH - 13, `R_I=%${fmt(r.reflPct, 1)} · |R_p|=%${fmt(r.rp * 100, 1)}`, '#f59e0b', true, { fontSize: 8.3, height: 18, mono: true });
+      const wZ1 = lab.toWorld(clamp((tissueX + ifaceX) * 0.5, tissueX + 52, tissueX + tissueW - 52), stripY + 14);
+      const wZ2 = lab.toWorld(clamp((ifaceX + tissueX + tissueW) * 0.5, ifaceX + 26, tissueX + tissueW - 26), stripY + 14);
+      lab.queueLabel(`Z₁ = ${fmt(z1, 2)} MRayl · d = ${fmt(dCm, 1)} cm`, wZ1.x, wZ1.y, { color: dark ? '#fce7f3' : '#831843', size: 9.5, bold: true });
+      lab.queueLabel(`Z₂ = ${fmt(z2, 1)}`, wZ2.x, wZ2.y, { color: isBone ? '#0f172a' : (dark ? '#ede9fe' : '#4c1d95'), size: 9.5, bold: true });
+      drawPill(ctx, clamp(ifaceX, tissueX + 68, tissueX + tissueW - 68), stripY + stripH - 14, `R_I=%${fmt(r.reflPct, 1)} · |R_p|=%${fmt(r.rp * 100, 1)}`, '#f59e0b', true, { fontSize: 8.3, height: 18, mono: true });
 
-      // ---------- BOTTOM: Phosphor-Green CRT A-Mode Oscilloscope with RF Packets & Envelope ----------
-      const by = f.y + pad * 2 + topH;
-      drawCard(ctx, x0, by, w0, botH, dark, {
-        radius: 11,
-        title: `A-MODU OSİLOSKOP · Yankı Genliği = |R_p|·10^(−A/20) = %${fmt(r.echoAmpPct, 1)}`,
-        accent: '#22c55e'
-      });
+      // Interactive handle on acoustic interface boundary to drag depthCm
+      const ifaceW = lab.toWorld(ifaceX, midY);
+      const tissStartW = lab.toWorld(tissueX, midY).x;
+      const tissEndW = lab.toWorld(tissueX + tissueW, midY).x;
+      lab.registerHandle('depthCm', ifaceW.x, ifaceW.y, (wx) => {
+        const frac = (wx - tissStartW) / Math.max(0.5, tissEndW - tissStartW);
+        st.depthCm = clamp(Math.round((frac * 20) * 2) / 2, 2, 18);
+      }, { color: '#f59e0b', radius: 9, hint: `Hedef derinliği d = ${fmt(dCm, 1)} cm` });
 
-      const ox = x0 + 20;
-      const oy = by + (compact ? 25 : 30);
-      const ow = Math.max(60, w0 - 40);
-      const oh = Math.max(28, botH - (compact ? 36 : 50));
+      // ---------- BOTTOM STAGE: CRT A-Mode Oscilloscope + Analog Echo Amplitude Gauge ----------
+      const pScopeTL = lab.toScreen(-7.0, -0.35);
+      const pScopeBR = lab.toScreen(3.35, -3.55);
+      const ox = pScopeTL.x;
+      const oy = pScopeTL.y;
+      const ow = pScopeBR.x - pScopeTL.x;
+      const oh = pScopeBR.y - pScopeTL.y;
+
+      drawMetalRect(ctx, ox - 5, oy - 5, ow + 10, oh + 10, { tone: 'dark', radius: 10, rivets: true, rivetInset: 5 });
       ctx.fillStyle = '#03120b';
-      rrect(ctx, ox, oy, ow, oh, 8);
+      rrect(ctx, ox, oy, ow, oh, 7);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(34,197,94,0.22)';
+      ctx.strokeStyle = 'rgba(34,197,94,0.24)';
       ctx.lineWidth = 0.9;
       for (let i = 1; i < 8; i++) {
         const gx = ox + (ow * i) / 8;
@@ -930,17 +884,17 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.beginPath(); ctx.moveTo(ox, gy); ctx.lineTo(ox + ow, gy); ctx.stroke();
       }
 
-      const baseY = oy + oh * 0.54;
-      const halfAmp = oh * 0.40;
+      const baseY = oy + oh * 0.56;
+      const halfAmp = oh * 0.38;
       const maxUs = 260;
       const txOf = (us) => ox + 20 + clamp(us / maxUs, 0, 1) * (ow - 38);
       const xStart = txOf(0);
       const echoX = txOf(r.tofUs);
 
-      // Dashed round-trip exponential attenuation envelope 10^(-0.5·f·c·t / 20)
+      // Dashed round-trip exponential attenuation envelope
       ctx.save();
       ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = 'rgba(245,158,11,0.48)';
+      ctx.strokeStyle = 'rgba(245,158,11,0.52)';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       for (let i = 0; i <= 80; i++) {
@@ -955,13 +909,12 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       ctx.stroke();
       ctx.restore();
 
-      // RF packet width narrows & carrier oscillation speeds up as freqMHz rises (true axial resolution!)
       const sigmaPx = clamp(9.5 - fMHz * 0.58, 2.2, 8.2);
       const kCarrier = 0.45 + fMHz * 0.16;
       const echoAmpPx = r.rp < 1e-4 ? 0 : clamp((r.echoAmpPct / 100) * halfAmp * 1.35, 1.5, halfAmp);
 
       ctx.strokeStyle = '#22c55e';
-      ctx.lineWidth = 1.9;
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
       const samples = 240;
       for (let i = 0; i <= samples; i++) {
@@ -978,20 +931,22 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       }
       ctx.stroke();
 
-      // Caliper bar measuring round-trip time t_yankı
       if (echoX - xStart > 26 && r.rp >= 1e-4) {
         const calY = oy + 12;
         drawArrowPx(ctx, echoX, calY, xStart, calY, '#38bdf8', 1.3, 4.5);
         drawArrowPx(ctx, xStart, calY, echoX, calY, '#38bdf8', 1.3, 4.5);
-        richText(ctx, `t = ${fmt(r.tofUs, 1)} µs → d = ${fmt(dCm, 1)} cm`, clamp((xStart + echoX) * 0.5, ox + 78, ox + ow - 78), calY + 9, `700 8px ${FONT_MONO}`, '#7dd3fc');
+        richText(ctx, `t = ${fmt(r.tofUs, 1)} µs → d = ${fmt(dCm, 1)} cm`, clamp((xStart + echoX) * 0.5, ox + 78, ox + ow - 78), calY + 10, `700 8px ${FONT_MONO}`, '#7dd3fc');
       }
 
-      richText(ctx, '0 µs', xStart + 10, oy + oh - 8, `600 8px ${FONT_MONO}`, '#86efac');
-      richText(ctx, r.rp < 1e-4 ? 'Yankı yok (Z₁ = Z₂)' : `Yankı: ${fmt(r.tofUs, 1)} µs`, clamp(echoX, ox + 62, ox + ow - 62), oy + oh - 8, `700 8px ${FONT_MONO}`, r.rp < 1e-4 ? '#fbbf24' : '#86efac');
-      richText(ctx, '260 µs', ox + ow - 22, oy + oh - 8, `600 8px ${FONT_MONO}`, '#86efac');
+      richText(ctx, '0 µs', xStart + 10, oy + oh - 9, `600 8px ${FONT_MONO}`, '#86efac');
+      richText(ctx, r.rp < 1e-4 ? 'Yankı yok (Z₁ = Z₂)' : `Yankı: ${fmt(r.tofUs, 1)} µs`, clamp(echoX, ox + 62, ox + ow - 62), oy + oh - 9, `700 8px ${FONT_MONO}`, r.rp < 1e-4 ? '#fbbf24' : '#86efac');
+      richText(ctx, '260 µs', ox + ow - 22, oy + oh - 9, `600 8px ${FONT_MONO}`, '#86efac');
 
-      drawCornerRivets(ctx, f);
-      ctx.restore();
+      // Right: Analog Echo Amplitude Gauge
+      lab.drawAnalogGauge(5.35, -1.90, 1.38, r.echoAmpPct, 100, 'Yankı Genliği', '%', r.rp < 1e-4 ? '#f59e0b' : '#22c55e', false);
+
+      drawStagePill(lab, 'top', `f = ${fmt(fMHz, 1)} MHz · λ = ${fmt(r.lambdaMm, 2)} mm · Eksenel Çözünürlük Δx ≈ ${fmt(r.axialResMm, 2)} mm`, '#38bdf8', dark, { fontSize: 9.6, height: 21, mono: true });
+      drawStagePill(lab, 'bottom', `A-Modu Yankı = |R_p|·10^(−A/20) = %${fmt(r.echoAmpPct, 1)}  (Kayıp: −${fmt(r.attenDb, 1)} dB)`, '#22c55e', true, { fontSize: 9.3, height: 20, mono: true });
     }
   }
 ];

@@ -7,6 +7,9 @@
  *  2. createParamSweepModal({ getActiveSim, getSimState, computeCurveFit, onPushRows, onAnnounce })
  *     -> { open, close }
  */
+import { isControlVisible } from '../sims/index.js';
+import { modeOf914 } from '../sims/grade9/extra_tymm.js';
+import { evalBallastAt } from '../sims/grade9/enrichment_tymm.js';
 import { formatMathHTML, drawRichCtxText } from './canvas2d.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
@@ -68,22 +71,6 @@ function parseNumericMetric(raw) {
   if (!/^[+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(norm)) return NaN;
   const n = Number(norm);
   return Number.isFinite(n) ? n : NaN;
-}
-
-function isControlVisible(ctrl, state) {
-  if (!ctrl) return false;
-  const activeScr = state?.activeScreen;
-  if (ctrl.screen && activeScr && activeScr !== 'combined' && ctrl.screen !== activeScr) {
-    return false;
-  }
-  if (typeof ctrl.visibleWhen === 'function') {
-    try {
-      return Boolean(ctrl.visibleWhen(state));
-    } catch {
-      return true;
-    }
-  }
-  return true;
 }
 
 function isNumericControl(ctrl) {
@@ -695,7 +682,7 @@ export function buildPhysicsSolution(sim, state, measure) {
     const H = numCtrl(state, 'H', 45);
     const g = numCtrl(state, 'g', 10);
     const tFlight = Math.sqrt((2 * Math.max(0, H)) / Math.max(0.1, g));
-    const tEff = Math.min(t, tFlight);
+    const tEff = Math.min(numCtrl(state, 'simT', t), tFlight);
     const dh = 0.5 * g * tEff * tEff;
     const vNow = g * tEff;
     const vHit = Math.sqrt(2 * g * Math.max(0, H));
@@ -814,6 +801,30 @@ export function buildPhysicsSolution(sim, state, measure) {
   if (code === 'FİZ.11.1.4') {
     const m1 = numCtrl(state, 'm1', 4);
     const m2 = numCtrl(state, 'm2', 2.5);
+    if (state.lawMode === 'first') {
+      const v0 = numCtrl(state, 'v0', 4);
+      const muK = numCtrl(state, 'muK', 0.25);
+      const elapsed = numCtrl(state, 'simT');
+      const v = numCtrl(state, 'v', Math.max(0, v0 - muK * g0 * elapsed));
+      const a = numCtrl(state, 'a', v > 1e-6 ? -muK * g0 : 0);
+      return {
+        formula: 'ΣF = m·a   |   ΣF = 0 ise hız sabittir',
+        steps: [
+          { label: 'Anlık Hız', math: `v = max(0, ${fmt(v0)} − ${fmt(muK)} × ${fmt(g0)} × ${fmt(elapsed)}) = ${fmt(v)} m/s` },
+          { label: v > 1e-6 ? 'Hareket Sırasında' : 'Durduktan Sonra', math: `a = ${fmt(a)} m/s²   |   |ΣF| = m₁·|a| = ${fmt(m1 * Math.abs(a))} N` }
+        ]
+      };
+    }
+    if (state.lawMode === 'third') {
+      const force = numCtrl(state, 'fPush', 25);
+      return {
+        formula: 'F₁→₂ = −F₂→₁   |   |a| = |F| / m',
+        steps: [
+          { label: 'Birinci Cisim (Sola)', math: `|a₁| = ${fmt(force)} / ${fmt(m1)} = ${fmt(force / m1)} m/s²` },
+          { label: 'İkinci Cisim (Sağa)', math: `|a₂| = ${fmt(force)} / ${fmt(m2)} = ${fmt(force / m2)} m/s²` }
+        ]
+      };
+    }
     const muS = numCtrl(state, 'muS', 0.35);
     const muK = numCtrl(state, 'muK', 0.25);
     const muKEff = Math.min(muK, muS);
@@ -891,7 +902,7 @@ export function buildPhysicsSolution(sim, state, measure) {
     };
   }
 
-  // --- 11.1.9 / 11.1.10 / 11.1.11: Çembersel Hareket & Virajlar ---
+  // --- 11.1.9 / 11.1.10: Düzgün Çembersel Hareket & Virajlar ---
   if (code === 'FİZ.11.1.9') {
     const r = numCtrl(state, 'r', 2.4);
     const omega = numCtrl(state, 'omega', 2);
@@ -935,7 +946,7 @@ export function buildPhysicsSolution(sim, state, measure) {
     };
   }
 
-  if (code === 'FİZ.11.1.11-yatay') {
+  if (code === 'FİZ.11.1.10-yatay') {
     const r = numCtrl(state, 'r', 50);
     const v = numCtrl(state, 'v', 16);
     const mu = numCtrl(state, 'mu', 0.7);
@@ -952,7 +963,7 @@ export function buildPhysicsSolution(sim, state, measure) {
     };
   }
 
-  if (code === 'FİZ.11.1.11-konik') {
+  if (code === 'FİZ.11.1.9-konik') {
     const L = numCtrl(state, 'L', 2.2);
     const omega = numCtrl(state, 'omega', 3);
     const m = numCtrl(state, 'm', 1.5);
@@ -975,7 +986,7 @@ export function buildPhysicsSolution(sim, state, measure) {
     };
   }
 
-  if (code === 'FİZ.11.1.11-silindir') {
+  if (code === 'FİZ.11.1.9-silindir') {
     const r = numCtrl(state, 'r', 3.5);
     const omega = numCtrl(state, 'omega', 2.8);
     const mu = numCtrl(state, 'mu', 0.45);
@@ -2215,17 +2226,38 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.9.1.1') {
-    const intensity = numCtrl(state, 'intensity', 75);
-    const panelDist = Math.max(0.2, numCtrl(state, 'panelDist', 1.2));
-    const distKm = numCtrl(state, 'distance', 3);
-    const relFlux = (intensity / 100) / (panelDist * panelDist);
-    return {
-      formula: 'I ∝ P / d²   |   Enerji Dönüşümü: E_giriş = E_faydalı + E_kayıp',
-      steps: [
-        { label: 'Bağıl Işınım Akısı', math: `I_bağıl = (${fmt(intensity, 0)}/100) / (${fmt(panelDist)})² = ${fmt(relFlux, 3)}` },
-        { label: 'Model Parametreleri', math: `Işınım = %${fmt(intensity, 0)}  |  Mesafe = ${fmt(panelDist)} m  |  Ölçek = ${fmt(distKm, 1)} km` }
-      ]
-    };
+    if (state.activeScreen === 'disciplines') {
+      return { formula: 'Olayı açıklayan fiziksel ilkeyi ilgili disiplinle eşleştir.', steps: [] };
+    }
+    const row = (measure ?? sim.measure(state)).row;
+    switch (Number(state.sceneIdx ?? 0)) {
+      case 1: {
+        const distance = state.distance * 1000;
+        return {
+          formula: 't = d / v',
+          steps: [
+            { label: 'Işığın Ulaşım Süresi', math: `t = ${distance} m / c ≈ ${row[1]} µs` },
+            { label: 'Sesin Ulaşım Süresi', math: `t = ${distance} m / (${CONST.c_sound_air} m/s) ≈ ${row[2]} s` }
+          ]
+        };
+      }
+      case 2:
+        return {
+          formula: 'Sabit basınçta ρ_iç · T_iç = ρ_dış · T_dış',
+          steps: [
+            { label: 'İç Havanın Özkütlesi', math: `ρ_iç = 1.20 × 293.15 / (${row[0]} + 273.15) ≈ ${row[1]} kg/m³` },
+            { label: 'Özkütle Farkı', math: `Δρ = ρ_dış − ρ_iç ≈ ${row[2]} kg/m³` }
+          ]
+        };
+      default:
+        return {
+          formula: 'P ∝ I / d²',
+          steps: [
+            { label: 'Temsili Panel Gücü', math: `P = 420 × (${row[0]} / 100) / (${row[1]})² ≈ ${row[2]} W` },
+            { label: 'Türbin Devri', math: `n ≈ ${row[3]} dev/dk` }
+          ]
+        };
+    }
   }
 
   if (code === 'FİZ.9.1.1-yontem') {
@@ -2272,17 +2304,46 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.9.1.4') {
-    const radarKm = numCtrl(state, 'radarKm', 200);
-    const beamTeV = numCtrl(state, 'beamTeV', 8.5);
-    const rocketVel = numCtrl(state, 'rocketVel', 10.6);
-    const tEchoMs = ((2 * radarKm * 1e3) / 3e8) * 1e3;
-    return {
-      formula: 'R_radar = c·Δt / 2   |   v_kaçış = √(2GM/R) ≈ 11.2 km/s',
-      steps: [
-        { label: 'Radar Gidiş-Dönüş Süresi', math: `Δt = 2×${fmt(radarKm, 0)} km / c = ${fmt(tEchoMs, 3)} ms` },
-        { label: 'Araştırma Ölçekleri', math: `CERN Demet: ${fmt(beamTeV, 1)} TeV  |  Roket Hızı: ${fmt(rocketVel, 1)} km/s` }
-      ]
-    };
+    if (state.activeScreen === 'inquiry') {
+      return { formula: 'Kararını kurumun çalışma alanı ve kaynak güvenilirliği ile gerekçelendir.', steps: [] };
+    }
+    const row = (measure ?? sim.measure(state)).row;
+    const mode = modeOf914(state);
+    switch (mode) {
+      case 'geo':
+        return {
+          formula: 't = 2d / v_P',
+          steps: [{ label: 'Sismik Yankı Süresi', math: `t = 2 × ${row[1]} km / (${row[2]} km/s) ≈ ${row[3]} s` }]
+        };
+      case 'orbit':
+        return {
+          formula: 'v = √(GM / r)   |   T = 2πr / v',
+          steps: [
+            { label: 'Yörünge Hızı', math: `r = R_Dünya + ${row[1]} km   ⇒   v ≈ ${row[2]} km/s` },
+            { label: 'Yörünge Periyodu', math: `T ≈ ${row[3]} dk` }
+          ]
+        };
+      case 'shield':
+        return {
+          formula: 'Geçen oran = 100 · exp(−0.58 · x)',
+          steps: [{ label: 'Temsili Soğurma', math: `x = ${row[1]} cm   ⇒   geçen %${row[2]}, soğurulan %${row[3]}` }]
+        };
+      case 'lhc':
+        return {
+          formula: 'Bu modelde iz sayısı çarpışma enerjisi ve sensör hassasiyetiyle artar.',
+          steps: [{ label: 'Temsili Parçacık İzleri', math: `E = ${row[1]} TeV   ⇒   ${row[2]} iz` }]
+        };
+      case 'space':
+        return {
+          formula: 'v_kaçış = √(2GM / R)',
+          steps: [{ label: 'Kaçış Hızı Oranı', math: `100 × ${row[1]} / 11.19 ≈ %${row[2]}` }]
+        };
+      case 'radar':
+        return {
+          formula: 'R = c·Δt / 2',
+          steps: [{ label: 'Radar Gidiş-Dönüş Süresi', math: `Δt = 2 × ${row[1]} km / c ≈ ${fmt(2e6 * Number(row[1]) / CONST.c, 3)} ms` }]
+        };
+    }
   }
 
   if (code === 'FİZ.9.2.1') {
@@ -2924,33 +2985,20 @@ export function buildPhysicsSolution(sim, state, measure) {
 
   if (code === 'FİZ.9.3.5-zengin') {
     const isFish = state?.model === 'fish';
-    const ballast = Math.max(0, Math.min(100, numCtrl(state, 'ballast', 46)));
-    const depth = Math.max(0, Math.min(30, Number.isFinite(state?.depthNow) ? state.depthNow : numCtrl(state, 'depth', 10)));
+    const depth = numCtrl(state, 'curDepth', numCtrl(state, 'depth', 10));
     const rho = numCtrl(state, 'waterRho', 1025);
-    const hullMass = 820;
-    const hullVol = 1.0;
-    const maxTank = 0.42;
-    const fill = ballast / 100;
-    const pAtm = CONST.P_atm;
-    const pAbs = pAtm + rho * CONST.g * depth;
-    const pRatio = pAbs / pAtm;
-    const subFrac = Math.max(0.25, Math.min(1, (depth + 0.65) / 2.25));
-    const vDisp = isFish
-      ? (hullVol - maxTank) + (maxTank * (1 - fill)) / pRatio
-      : hullVol * (depth >= 1.6 ? 1 : subFrac);
-    const mWater = isFish ? 0.08 * maxTank * rho : fill * maxTank * rho;
-    const mTot = hullMass + mWater;
-    const weight = (mTot * CONST.g) / 1000;
-    const fB = (rho * vDisp * CONST.g) / 1000;
-    const acc = ((fB - weight) * 1000) / mTot;
+    const s = evalBallastAt(state, depth);
+    const acc = Math.abs(s.effAcc) < 0.005 ? 0 : s.effAcc;
     return {
       formula: isFish
         ? 'P = P₀ + ρgh   |   P·V_kese = sabit   |   F_k = ρ · V_batan · g'
-        : 'm_top = m_gövde + m_safra   |   F_k = ρ · V_gövde · g   |   a = (F_k − G) / m_top',
+        : 'm_top = m_gövde + m_safra   |   F_k = ρ · V_batan · g',
       steps: [
-        { label: 'Mutlak Dış Basınç', math: `P = 101325 + ${fmt(rho, 0)}·${fmt(CONST.g, 2)}·${fmt(depth, 1)} = ${fmt(pAbs / 1000, 1)} kPa (${fmt(pRatio, 2)} atm)` },
-        { label: 'Kaldırma Kuvveti ve Ağırlık', math: `F_k = ${fmt(fB, 2)} kN (V = ${fmt(vDisp, 3)} m³)   |   G = ${fmt(mTot, 0)}·${fmt(CONST.g, 2)} = ${fmt(weight, 2)} kN` },
-        { label: 'Net Düşey İvme', math: `a = (F_k − G) / m_top = ${acc >= 0 ? '+' : ''}${fmt(acc, 2)} m/s²` }
+        { label: 'Mutlak Dış Basınç', math: `P = ${CONST.P_atm} + ${fmt(rho, 0)}·${fmt(CONST.g)}·${fmt(s.depthM, 3)} ≈ ${fmt(s.pAbs / 1000, 1)} kPa (${fmt(s.pAbs / CONST.P_atm)} atm)` },
+        { label: 'Kaldırma Kuvveti ve Ağırlık', math: `F_k = ${fmt(s.effBuoyant / 1000)} kN (V_batan = ${fmt(s.effVDisp, 3)} m³)   |   G = ${fmt(s.weight / 1000)} kN` },
+        { label: 'Net Düşey İvme', math: s.onBottom
+          ? `N = G − F_k = ${fmt(s.normal / 1000)} kN   |   a = (F_k + N − G) / m_top = 0 m/s²`
+          : `a = (F_k − G) / m_top = ${fmt(acc)} m/s²` }
       ]
     };
   }
@@ -2986,7 +3034,7 @@ export function buildPhysicsSolution(sim, state, measure) {
     };
   }
 
-  if (code === 'FİZ.10.1.2-zengin') {
+  if (code === 'FİZ.11.1.2-zengin') {
     const planets = {
       moon: { name: 'Ay', g: 1.62 },
       mars: { name: 'Mars', g: 3.72 },

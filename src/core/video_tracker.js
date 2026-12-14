@@ -305,7 +305,7 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
   let mode = 'demo'; // 'demo' | 'video'
   let videoEl = null;
   let videoObjectUrl = null;
-  let videoName = 'Örnek Eğik Atış Videosu';
+  let videoName = 'Örnek 2B Hareket (Eğik Atış) Videosu';
 
   const stageW = 720;
   const stageH = 420;
@@ -326,6 +326,18 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
   // Tracked points: { t, px, py } (px, py in stage coordinate space 720x420)
   let points = [];
   let openerEl = null;
+  let cursorX = stageW / 2;
+  let cursorY = stageH / 2;
+
+  function markPoint(px, py) {
+    const t = mode === 'video' && videoEl ? (videoEl.currentTime || 0) : currentTime;
+    points.push({ t, px, py });
+    updateDataPanel();
+    renderStage();
+    onAnnounce?.(points.length + '. nokta kaydedildi.');
+    if (autoStepOnClick && !playing) stepFrame(1);
+  }
+
 
   function onKeyDown(ev) {
     if (!isOpen) return;
@@ -337,7 +349,25 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
     }
     if (trapDialogTabKey(ev, modalEl)) return;
     const tag = (ev.target?.tagName || '').toUpperCase();
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(tag)) return;
+    if (ev.target?.id === 'vtStageCanvas') {
+      const step = ev.shiftKey ? 10 : 1;
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        markPoint(cursorX, cursorY);
+        return;
+      }
+      if (ev.key.startsWith('Arrow')) {
+        ev.preventDefault();
+        const dx = Number(ev.key === 'ArrowRight') - Number(ev.key === 'ArrowLeft');
+        const dy = Number(ev.key === 'ArrowDown') - Number(ev.key === 'ArrowUp');
+        cursorX = clamp(cursorX + dx * step, 0, stageW - 1);
+        cursorY = clamp(cursorY + dy * step, 0, stageH - 1);
+        modalEl.querySelector('#vtCursor').textContent = cursorX + ', ' + cursorY + ' px';
+        renderStage();
+        return;
+      }
+    }
     if (ev.code === 'Space') {
       ev.preventDefault();
       togglePlay();
@@ -450,7 +480,7 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
     fpsSampleToken += 1;
     playing = false;
     mode = 'demo';
-    videoName = 'Örnek Eğik Atış Videosu (g = 9.81 m/s²)';
+    videoName = 'Örnek 2B Hareket (Eğik Atış) Videosu (g = 9.81 m/s²)';
     duration = DEMO_DURATION;
     scalePxPerM = DEMO_SCALE_PX_PER_M;
     currentTime = 0;
@@ -465,7 +495,7 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
     syncScrubberUI();
     updateDataPanel();
     renderStage();
-    onAnnounce?.('Örnek Eğik Atış Videosu yüklendi. Topun üzerine tıklayarak kare kare izleyin.');
+    onAnnounce?.('Örnek 2B Hareket (Eğik Atış) Videosu yüklendi. Topun üzerine tıklayarak kare kare izleyin.');
   }
 
   function startFpsSampling() {
@@ -694,6 +724,22 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
       ctx.fillStyle = '#F59E0B';
       ctx.fillText(`#${num}`, p.px + 10, p.py - 7);
     });
+
+    if (document.activeElement === canvas) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cursorX - 9, cursorY);
+      ctx.lineTo(cursorX + 9, cursorY);
+      ctx.moveTo(cursorX, cursorY - 9);
+      ctx.lineTo(cursorX, cursorY + 9);
+      ctx.strokeStyle = '#07110f';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // HUD timecode overlay
     const frameIdx = Math.round(currentTime * (mode === 'video' ? videoFps : DEMO_FPS));
@@ -932,16 +978,14 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
         <div class="tf7-vt-body">
           <div class="tf7-vt-left">
             <div class="tf7-vt-toolbar">
-              <label class="tf7-vt-btn" style="display:inline-flex;align-items:center;gap:6px;">
-                <span>Video Yükle</span>
-                <input type="file" id="vtFileInput" accept="video/*,.mp4,.webm,.mov" style="display:none;" />
-              </label>
-              <button type="button" id="btnVtDemo" class="tf7-vt-btn primary">Örnek Eğik Atış Videosu</button>
+              <button type="button" id="btnVtUpload" class="tf7-vt-btn">Video Yükle</button>
+              <input type="file" id="vtFileInput" aria-label="Video seç" accept="video/*,.mp4,.webm,.mov" hidden />
+              <button type="button" id="btnVtDemo" class="tf7-vt-btn primary">Örnek 2B Hareket (Eğik Atış) Videosu</button>
               <button type="button" id="btnVtClear" class="tf7-vt-btn">Noktaları Temizle</button>
               <button type="button" id="btnVtCsv" class="tf7-vt-btn">CSV İndir</button>
             </div>
             <div class="tf7-vt-stage-wrap">
-              <canvas id="vtStageCanvas" class="tf7-vt-canvas" width="${stageW}" height="${stageH}"></canvas>
+              <canvas id="vtStageCanvas" tabindex="0" aria-label="Hareket izleme alanı" aria-describedby="vtKeys" class="tf7-vt-canvas" width="${stageW}" height="${stageH}"></canvas>
             </div>
             <div class="tf7-vt-toolbar">
               <button type="button" id="btnVtPlay" class="tf7-vt-btn">Oynat</button>
@@ -961,7 +1005,8 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
               <input type="range" id="vtScrubber" min="0" max="${DEMO_DURATION}" step="0.005" value="0" style="flex:1;accent-color:var(--tf7-orange,#0F6B63);" />
             </div>
             <div class="tf7-vt-hint">
-              İpucu: Hareket eden cismin merkezine tıklayın; her tıklamada (t, x, y) kaydedilir ve regresyon anında güncellenir.
+              Cismin merkezine tıklayın veya <span id="vtKeys">izleme alanında oklarla ilerleyip Enter ile nokta ekleyin. Shift ile 10 piksel ilerleyin.</span>
+              <output id="vtCursor" aria-label="İşaretçi konumu">${cursorX}, ${cursorY} px</output>
             </div>
           </div>
 
@@ -1009,6 +1054,7 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
     `;
 
     root.querySelector('#btnCloseVideoTracker')?.addEventListener('click', close);
+    root.querySelector('#btnVtUpload').addEventListener('click', () => root.querySelector('#vtFileInput').click());
     root.querySelector('#vtFileInput')?.addEventListener('change', (ev) => {
       const f = ev.target?.files?.[0];
       if (f) handleFileUpload(f);
@@ -1060,17 +1106,16 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
     });
 
     const canvas = root.querySelector('#vtStageCanvas');
-    canvas?.addEventListener('click', (ev) => {
+    canvas.addEventListener('focus', renderStage);
+    canvas.addEventListener('blur', renderStage);
+    canvas.addEventListener('click', (ev) => {
       const rect = canvas.getBoundingClientRect();
       const px = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * stageW;
       const py = ((ev.clientY - rect.top) / Math.max(1, rect.height)) * stageH;
-      const t = mode === 'video' && videoEl ? (videoEl.currentTime || 0) : currentTime;
-      points.push({ t, px, py });
-      updateDataPanel();
-      renderStage();
-      if (autoStepOnClick && !playing) {
-        stepFrame(1);
-      }
+      cursorX = clamp(Math.round(px), 0, stageW - 1);
+      cursorY = clamp(Math.round(py), 0, stageH - 1);
+      root.querySelector('#vtCursor').textContent = cursorX + ', ' + cursorY + ' px';
+      markPoint(px, py);
     });
   }
 

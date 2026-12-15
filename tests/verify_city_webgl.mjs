@@ -981,7 +981,7 @@ check('home_city_webgl, sw.js, vercel.json & package.json wire InstancedMesh and
   assert.ok(citySrc.includes('btnCitySnapshot'));
   assert.ok(!citySrc.includes('btnCityAmbient'));
   assert.ok(citySrc.includes('Kısayollar'));
-  assert.ok(citySrc.includes('Kamera Açısı'));
+  assert.ok(citySrc.includes('btnCityMobileTools'));
   assert.ok(citySrc.includes('city-pin-bar'));
   assert.ok(!existsSync(resolve(rootDir, 'src/core/city_webgl/shaders_env.js')));
   const tuaPath = resolve(rootDir, 'src/core/city_webgl/tua_mission_center_3d.js');

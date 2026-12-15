@@ -1343,6 +1343,17 @@ export function createHomeCityWebGL({
       globalSearchResultsEl?.classList.remove('open');
       globalSearchResultsEl?.setAttribute('aria-hidden', 'true');
     }
+    const rail = shellEl?.querySelector('#cityLiveTools');
+    const toggleBtn = shellEl?.querySelector('#btnCityMobileTools');
+    if (rail?.classList.contains('mobile-open')
+      && !rail.contains(ev.target)
+      && !toggleBtn?.contains(ev.target)) {
+      rail.classList.remove('mobile-open');
+      if (toggleBtn) {
+        toggleBtn.setAttribute('aria-expanded', 'false');
+        toggleBtn.textContent = 'Araçlar ▴';
+      }
+    }
   }
 
   function onWindowResize() {
@@ -1464,8 +1475,8 @@ export function createHomeCityWebGL({
           </div>
         </header>
 
-        <!-- KAMPÜS ARAÇLARI (Sade ve Eğitim Odaklı) -->
-        <button type="button" id="btnCityMobileTools" class="city-mobile-tools-toggle" aria-expanded="false" aria-controls="cityLiveTools">Araçlar ▾</button>
+        <!-- KAMPÜS ARAÇLARI (Sade Alt-Sol Açılır Menü) -->
+        <button type="button" id="btnCityMobileTools" class="city-mobile-tools-toggle" aria-expanded="false" aria-controls="cityLiveTools" title="Kampüs araçlarını aç/kapat">Araçlar ▴</button>
         <div id="cityLiveTools" class="city-live-tools" role="toolbar" aria-label="Kampüs Araçları">
           <button type="button" id="btnCityQuality" class="city-tool-pill active" aria-pressed="true" title="Grafik kalitesini Düşük / Orta / Yüksek arasında değiştir (Q)">
             <span class="ctp-dot"></span>Kalite: Yüksek
@@ -1477,48 +1488,8 @@ export function createHomeCityWebGL({
             <span class="ctp-dot"></span>Kalem / Lazer
           </button>
           <button type="button" id="btnCitySnapshot" class="city-tool-pill" title="3B sahne ve çizimleri PNG olarak indir">Görüntü Al</button>
-          <button type="button" id="btnCityPhotoMode" class="city-tool-pill" aria-pressed="false" title="Kartpostal & Lens ayarlı Fotoğraf Modu (P)">
-            <span class="ctp-dot"></span>Fotoğraf
-          </button>
           <button type="button" id="btnCityCleanView" class="city-tool-pill" aria-pressed="false" title="Arayüzü gizle / temiz sunum görünümü (H)">
             <span class="ctp-dot"></span>Gizle
-          </button>
-          <details id="cityCamMenu" class="city-cam-menu">
-            <summary id="btnCityCamMenu" class="city-tool-pill" aria-label="Kamera açıları ve sürüş modları" title="Kamera açıları, Yürüyüş, Drone, Monoray ve Tekne modları"><span>Kamera Açısı</span><span class="city-cam-caret" aria-hidden="true">▸</span></summary>
-            <div class="city-cam-popover" role="menu" aria-label="Kamera açıları">
-              <div class="city-cam-section">Keşif &amp; Sürüş Modları</div>
-              <button type="button" class="city-cam-item active" role="menuitem" data-cam-mode="orbit" aria-pressed="true">Orbit (Genel)</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-mode="walk" aria-pressed="false">Yürüyüş Modu (V)</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-mode="drone" aria-pressed="false">Serbest Drone</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-mode="train" aria-pressed="false">Monoray Yolculuğu (M)</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-mode="boat" aria-pressed="false">Körfez Tekne Turu</button>
-              <div class="city-cam-section">Hazır Açılar</div>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-preset="genel">Kampüs (Genel)</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-preset="ters">Ters Açı</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-preset="kus">Kuşbakışı</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-preset="meydanKus">Ay Yıldız Meydanı · Kuşbakışı</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-preset="meydan">Meydan</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-preset="meydanYakin">Meydan · Yakın Plan</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-cam-preset="tren">Monoray Tren</button>
-            </div>
-          </details>
-          <details id="cityWeatherMenu" class="city-cam-menu">
-            <summary id="btnCityWeatherMenu" class="city-tool-pill" aria-label="Hava durumu" title="Dinamik hava durumu ve atmosfer"><span>Hava: Açık</span><span class="city-cam-caret" aria-hidden="true">▸</span></summary>
-            <div class="city-cam-popover" role="menu" aria-label="Hava durumu seçimi">
-              <button type="button" class="city-cam-item active" role="menuitem" data-weather-mode="clear" aria-pressed="true">Açık Ege Göğü</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-weather-mode="wind" aria-pressed="false">Kuvvetli Rüzgâr</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-weather-mode="rain" aria-pressed="false">Sağanak Yağmur</button>
-              <button type="button" class="city-cam-item" role="menuitem" data-weather-mode="fog" aria-pressed="false">Kıyı Sisi</button>
-            </div>
-          </details>
-          <button type="button" id="btnCityPhysicsLayer" class="city-tool-pill" aria-pressed="false" title="Canlı 3B hız, merkezcil ivme, kaldırma kuvveti ve rüzgâr vektör katmanı (L)">
-            <span class="ctp-dot"></span>Fizik Katmanı
-          </button>
-          <button type="button" id="btnCitySound" class="city-tool-pill" aria-pressed="false" title="3B mekânsal şehir sesi ve etkileşim efektlerini aç/kapat">
-            <span class="ctp-dot"></span>3B Ses
-          </button>
-          <button type="button" id="btnCityQuests" class="city-tool-pill" aria-pressed="false" title="Saha Görevleri, 3B Bilim Kartları ve Canlı Fizik Kontrolleri">
-            <span class="ctp-dot"></span>Görevler <span id="cityQuestBtnBadge" class="city-quest-badge">0/6</span>
           </button>
           <button type="button" id="btnCityTour" class="city-tool-pill" aria-pressed="false" title="Otomatik rehberli kampüs turunu başlat / durdur (T)">
             <span class="ctp-dot"></span>Tur
@@ -2885,7 +2856,7 @@ export function createHomeCityWebGL({
       if (!rail) return;
       const open = rail.classList.toggle('mobile-open');
       ev.currentTarget.setAttribute('aria-expanded', String(open));
-      ev.currentTarget.textContent = open ? 'Araçlar ▴' : 'Araçlar ▾';
+      ev.currentTarget.textContent = open ? 'Araçlar ▾' : 'Araçlar ▴';
     });
     minimapCanvasEl?.addEventListener('click', handleMinimapClick);
     deferredGlobalSearch = createDeferredScheduler(renderGlobalSearch);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { blackbodyReading, relativeBlackbodySpectrum, gasPressure, gasGeometry, volumeAtPiston, photoelectricSignal, createQuantumState, configureQuantum, linkedTubes, experimentLibrary } from '../src/core/sandbox_experiments.js';
 import { solveCircuitMNA, componentResistance, sampleFieldsAt, traceOpticsRay, prepareWaveBarriers, evalWaveField, stepMechanics, hydrostaticPressure, buoyantForce, createFluidsState, stepFluids } from '../src/core/sandbox_lab.js';
 import { validateWorkshopFile } from '../src/core/sandbox_save.js';
+import { evaluateSpectrumTube, evaluateSolidState, evaluateNuclear, evaluatePlasma } from '../src/core/sandbox_modern_benches.js';
 
 const near = (actual, expected, epsilon = 1e-6) => assert.ok(Math.abs(actual-expected) <= epsilon, `${actual} ≠ ${expected}`);
 near(gasPressure(10,300,0.5),124.71693927);
@@ -176,7 +177,35 @@ const doc={version:1,tab:'gas',setup:{volume:12,temperature:300,amount:0.4,mode:
 assert.equal(validateWorkshopFile(doc,keys).setup.volume,12);
 assert.throws(()=>validateWorkshopFile({...doc,setup:{...doc.setup,volume:0}},keys));
 assert.throws(()=>validateWorkshopFile({...doc,tab:'__proto__'},keys));
-for (const [tab, key] of [['optics','diverging'],['optics','concaveMirror'],['mechanics','freefall'],['waves','antiphase'],['fluids','pressure'],['quantum','flux']]) {
+for (const [tab, key] of [['optics','diverging'],['optics','concaveMirror'],['mechanics','freefall'],['waves','antiphase'],['fluids','pressure'],['quantum','flux'],['quantum','atom_spectrum'],['solidstate','ybco_meissner'],['nuclear','shielding_compare'],['plasma','mass_spectrometer']]) {
   assert.ok(experimentLibrary[tab].some(([id])=>id===key));
 }
-console.log('Sandbox gas, radiation, photoelectric effect, circuits, optics, waves, fields, mechanics and file validation passed.');
+// KAMYONET Modern & Advanced Sub-Branch Physics Invariants
+const hTube = evaluateSpectrumTube({ gas: 'hydrogen', voltage: 14 });
+assert.equal(hTube.excited, true);
+near(hTube.strongest.nm, 656.3, 0.1);
+assert.equal(evaluateSpectrumTube({ gas: 'hydrogen', voltage: 5 }).excited, false);
+
+const ybcoCold = evaluateSolidState({ material: 'ybco', temperature: 77, fieldB: 0.3, voltage: 3, light: 0 });
+assert.equal(ybcoCold.superconducting, true);
+near(ybcoCold.R, 0);
+const ybcoWarm = evaluateSolidState({ material: 'ybco', temperature: 120, fieldB: 0.3, voltage: 3, light: 0 });
+assert.equal(ybcoWarm.superconducting, false);
+assert.ok(ybcoWarm.R > 0);
+const siCold = evaluateSolidState({ material: 'silicon', temperature: 250, fieldB: 0, voltage: 3, light: 0 });
+const siHot = evaluateSolidState({ material: 'silicon', temperature: 450, fieldB: 0, voltage: 3, light: 0 });
+assert.ok(siHot.R < siCold.R);
+const cuCold = evaluateSolidState({ material: 'copper', temperature: 200, fieldB: 0, voltage: 3, light: 0 });
+const cuHot = evaluateSolidState({ material: 'copper', temperature: 450, fieldB: 0, voltage: 3, light: 0 });
+assert.ok(cuHot.R > cuCold.R);
+
+const alphaPaper = evaluateNuclear({ sourceType: 'alpha', halfLife: 10, initialNuclei: 1000, shields: [{ id: 1, type: 'paper', x: 400, thicknessMm: 1 }], detectorX: 740, t: 0 });
+assert.ok(alphaPaper.transmission < 0.01);
+const halfDecay = evaluateNuclear({ sourceType: 'gamma', halfLife: 10, initialNuclei: 1000, shields: [], detectorX: 740, t: 10 });
+near(halfDecay.remainingNuclei, 500, 1e-6);
+
+const pl = evaluatePlasma({ particles: ['proton', 'deuteron', 'neutron'], accelKv: 24, fieldB: 0.14, fieldE: 0, t: 0 });
+const [pTr, dTr, nTr] = pl.tracks;
+assert.ok(dTr.radiusCm > pTr.radiusCm * 1.35);
+assert.equal(Number.isFinite(nTr.radiusCm), false);
+console.log('Sandbox gas, radiation, photoelectric effect, circuits, optics, waves, fields, mechanics, KAMYONET modern benches and file validation passed.');

@@ -370,7 +370,7 @@ export const GRADE10_ELECTRICITY = [
     mode: '2d',
     supports3D: true,
     title: 'Basit Devre ve Su Tesisatı',
-    skill: 'KB2.16.3 • Analojik Akıl Yürütme',
+    skill: 'FBAB9 • Devre Analojisiyle Akıl Yürütme (KB2.16.3)',
     outcome: 'Su tesisatıyla benzetim kurarak potansiyel farkı, akım şiddetini ve direnci tanımlar.',
     context: 'Kapalı bir tesisatta pompa, elektrik devresindeki üretece karşılık gelir. Boru daralmasıyla elektriksel direncin, debiyle akım şiddetinin benzerliklerini inceleyin.',
     steps: [
@@ -592,7 +592,7 @@ export const GRADE10_ELECTRICITY = [
     init(st) { st.phase = 0; },
     update(st, dt) { st.phase += batteryPack(st.connection, st.R).current * dt; },
     render2D(lab, st) {
-      lab.setView(0, 0, 11.3, '', 7.8);
+      lab.setView(0, 0, 10.4, '', 7.1);
       lab.drawStudioBay({ mode: 'em' });
       const { colors } = lab;
       const { parallel, opposed, voltage, current, cellCurrent, hours } = batteryPack(st.connection, st.R);
@@ -725,7 +725,7 @@ export const GRADE10_ELECTRICITY = [
       state.qTotal += I * dt;
     },
     render2D(lab, state) {
-      lab.setView(0, -0.37, 13.8, '', 10.5);
+      lab.setView(0, -0.25, 12.6, '', 9.9);
       lab.drawStudioBay({ mode: 'em' });
       const compact = lab.width - lab.insets.left - lab.insets.right < 530;
       const ctx = lab.ctx;
@@ -733,8 +733,8 @@ export const GRADE10_ELECTRICITY = [
       const I = state.V / state.R;
       const P = state.V * I;
 
-      // Laboratory workbench & insulated acrylic circuit breadboard chassis
-      lab.drawLabBench(-3.1, -6.4, 6.4, { thickness: 0.30, ticks: false, material: 'steel' });
+      // Laboratory workbench cleanly supporting the entire circuit & readout assembly
+      lab.drawLabBench(compact ? -5.08 : -4.75, -6.4, 6.4, { thickness: 0.30, ticks: false, material: 'steel' });
 
       lab.drawCircuitPanel(-5.6, 4.55, 5.6, -3.1);
 

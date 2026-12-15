@@ -14,7 +14,7 @@ import { drawOscilloscope } from './oscilloscope.js';
 import { validateWorkshopFile } from './sandbox_save.js';
 import { CIRCUIT_INSTRUMENTS, drawApparatusBench, drawPatchCable, drawBindingPost, drawCircuitInstrument,
   drawOpticalMount, drawFieldApparatus, drawMechanicalBlock, drawTankFrame, drawLabToolPreview,
-  drawConcaveMirror, drawSpring, drawWaveActuator, drawProbeTip, drawMaterialSample,
+  drawConcaveMirror, drawConvexMirror, drawSpring, drawWaveActuator, drawProbeTip, drawMaterialSample,
   drawMechanicalRamp, drawTankLiquid, drawFieldCompassFace, getSandbox2DPalette, drawViewportBackdrop,
   drawVectorArrow, drawCurrentChevron, drawPillBadge, withAlpha,
   drawPulleySystem, drawWaveShallowZone } from './sandbox_apparatus.js';
@@ -24,6 +24,12 @@ import { ensureThree, getThree, preloadThree } from './three_loader.js';
 import { renderCircuit3D, renderOptics3D } from './sandbox_3d_circuit_optics.js';
 import { renderMechanics3D, renderWaves3D, renderFields3D, renderFluids3D } from './sandbox_3d_classical.js';
 import { renderHeat3D, renderGas3D, renderQuantum3D } from './sandbox_3d_thermal.js';
+import {
+  ATOMIC_GASES, evaluateSpectrumTube,
+  SOLID_MATERIALS, createSolidState, configureSolidState, evaluateSolidState, solidStatePlot, renderSolidState2D, renderSolidState3D,
+  NUCLEAR_SOURCES, NUCLEAR_SHIELDS, createNuclearState, configureNuclearState, evaluateNuclear, nuclearDecayPlot, renderNuclear2D, renderNuclear3D,
+  PARTICLE_SPECIES, createPlasmaState, configurePlasmaState, evaluatePlasma, plasmaPlot, renderPlasma2D, renderPlasma3D,
+} from './sandbox_modern_benches.js';
 
 const MODAL_ID = 'sandboxLabModal';
 const CIRCUIT_GRID = 28;
@@ -36,7 +42,23 @@ const WORK_WIDTH = 900;
 const WORK_HEIGHT = 520;
 const STORAGE_KEY = 'fizik-studyo-serbest-lab-v1';
 const RENDERER_STORAGE_KEY = 'fizik-studyo-serbest-lab-renderer-v1';
+const APPEARANCE_STORAGE_KEY = 'fizik-studyo-serbest-lab-appearance-v1';
 const MAX_ITEMS = 30;
+
+function readSavedAppearance() {
+  try {
+    const saved = localStorage.getItem(APPEARANCE_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {}
+  const t = globalThis.document?.documentElement?.dataset?.theme || '';
+  return ['midnight', 'chalkboard', 'blueprint'].includes(t) ? 'dark' : 'light';
+}
+
+function saveAppearance(mode) {
+  try {
+    if (mode === 'light' || mode === 'dark') localStorage.setItem(APPEARANCE_STORAGE_KEY, mode);
+  } catch {}
+}
 
 function readSavedRendererMode() {
   try {
@@ -54,17 +76,46 @@ function saveRendererMode(mode) {
 }
 
 
-const BENCH_TABS = [
-  { id: 'circuit', label: 'Elektrik' },
-  { id: 'optics', label: 'Optik' },
-  { id: 'mechanics', label: 'Mekanik' },
-  { id: 'waves', label: 'Dalga' },
-  { id: 'fields', label: 'Alanlar' },
-  { id: 'fluids', label: 'Sıvılar' },
-  { id: 'heat', label: 'Isı ve Sıcaklık' },
-  { id: 'gas', label: 'Gazlar' },
-  { id: 'quantum', label: 'Modern Fizik' },
+const PHYSICS_BRANCHES = [
+  { id: 'mechanics', label: 'Mekanik', full: 'Mekanik', tabs: ['mechanics', 'fluids', 'waves'] },
+  { id: 'em', label: 'Elektromanyetizma', full: 'Elektromanyetizma', tabs: ['circuit', 'fields'] },
+  { id: 'optics', label: 'Optik', full: 'Optik', tabs: ['optics'] },
+  { id: 'thermo', label: 'Termodinamik', full: 'Termodinamik', tabs: ['heat', 'gas'] },
+  { id: 'atom', label: 'Atom', full: 'Atom Fiziği', tabs: ['quantum'] },
+  { id: 'solidstate', label: 'Katıhâl', full: 'Katıhâl Fiziği', tabs: ['solidstate'] },
+  { id: 'nuclear', label: 'Nükleer', full: 'Nükleer Fizik', tabs: ['nuclear'] },
+  { id: 'plasma', label: 'Yüksek Enerji', full: 'Yüksek Enerji ve Plazma Fiziği', tabs: ['plasma'] },
 ];
+
+const BENCH_TABS = [
+  { id: 'circuit', label: 'Elektrik Devreleri', branch: 'em' },
+  { id: 'optics', label: 'Optik', branch: 'optics' },
+  { id: 'mechanics', label: 'Kuvvet & Hareket', branch: 'mechanics' },
+  { id: 'waves', label: 'Mekanik Dalgalar', branch: 'mechanics' },
+  { id: 'fields', label: 'Elektrik & Manyetik Alan', branch: 'em' },
+  { id: 'fluids', label: 'Akışkanlar', branch: 'mechanics' },
+  { id: 'heat', label: 'Isı ve Sıcaklık', branch: 'thermo' },
+  { id: 'gas', label: 'İdeal Gazlar', branch: 'thermo' },
+  { id: 'quantum', label: 'Atom Fiziği', branch: 'atom' },
+  { id: 'solidstate', label: 'Katıhâl Fiziği', branch: 'solidstate' },
+  { id: 'nuclear', label: 'Nükleer Fizik', branch: 'nuclear' },
+  { id: 'plasma', label: 'Yüksek Enerji & Plazma', branch: 'plasma' },
+];
+
+const BENCH_FULL_LABELS = {
+  circuit: 'Elektromanyetizma · Elektrik Devreleri',
+  optics: 'Optik · Işık ve Görüntü',
+  mechanics: 'Mekanik · Kuvvet ve Hareket',
+  waves: 'Mekanik · Dalga Havuzu',
+  fields: 'Elektromanyetizma · Elektrik ve Manyetik Alan',
+  fluids: 'Mekanik · Akışkanlar',
+  heat: 'Termodinamik · Isı ve Hal Değişimi',
+  gas: 'Termodinamik · İdeal Gazlar',
+  quantum: 'Atom Fiziği · Fotoelektrik, Işıma ve Atom Tayfı',
+  solidstate: 'Katıhâl Fiziği · Yarı İletken, Band Aralığı ve Süper İletkenlik',
+  nuclear: 'Nükleer Fizik · Radyoaktivite, Zırhlama ve Yarı Ömür',
+  plasma: 'Yüksek Enerji ve Plazma Fiziği · Parçacık Hızlandırıcı',
+};
 
 const BENCH_GUIDES = {
   circuit: 'Uçları kabloyla birleştir, akım ve gerilimi ölç.',
@@ -75,46 +126,73 @@ const BENCH_GUIDES = {
   fluids: 'Numuneleri sıvıya bırak, basıncı ve kaldırma kuvvetini ölç.',
   heat: 'Düzeneği seç, sıcaklığın zamanla değişimini izle.',
   gas: 'Pistonu sürükle, basıncın hacimle nasıl değiştiğini izle.',
-  quantum: 'Işığı katoda hizala veya fırının ışıma tayfını ölç.',
+  quantum: 'Işığı katoda hizala, fırının ışıma tayfını ya da gaz boşalma çizgilerini incele.',
+  solidstate: 'Numuneyi seç, sıcaklığı değiştirerek band aralığı ile Meissner süper iletkenliğini gözlemle.',
+  nuclear: 'α, β⁻ veya γ kaynağı seç; kâğıt, alüminyum, kurşun zırh ekleyip Geiger sayımı ile yarı ömrü ölç.',
+  plasma: 'Parçacık demetlerini seç; B ve E alanlarıyla Lorentz sapması ve Wien hız seçiciyi test et.',
 };
 
 const TOOL_PURPOSE = {
-  battery: 'Gerilim uygular', resistor: 'Akımı sınırlar', bulb: 'Harcanan güce göre parlar',
+  battery: 'Gerilim uygular', resistor: 'Akımı sınırlar', rheostat: 'Sürgülü ayarlı direnç (1–500 Ω)', bulb: 'Harcanan güce göre parlar',
   switch: 'Devreyi açar ve kapatır', ammeter: 'Seri koldaki akımı ölçer',
   voltmeter: 'İki uç arasındaki gerilimi ölçer', current: 'Sabit akım verir',
   thermistor: 'Isındıkça direnci azalır', ldr: 'Aydınlandıkça direnci azalır',
-  led: 'Tek yönlü ışık yayan diyot (~1,8 V)', fuse: 'Aşırı akımda devreyi keser', capacitor: 'Yük ve enerji depolar (RC)',
+  led: 'Tek yönlü ışık yayan diyot (~1,8 V)', diode: 'Tek yönlü silisyum diyot (~0,7 V)',
+  motor: 'Akıma ve yöne bağlı döner (12 Ω)', buzzer: 'Akımda ses dalgası üretir (30 Ω)',
+  fuse: 'Aşırı akımda devreyi keser', capacitor: 'Yük ve enerji depolar (RC)',
   laser: 'Tek ışın gönderir', white: 'Renklerin ayrışmasını gösterir',
   laser3: 'Paralel ışınlar gönderir', convex: 'Işınları odakta toplar',
   concave: 'Işınları dağıtır', mirror_flat: 'Işını yansıtır', mirror_concave: 'Yansıyan ışınları toplar',
+  mirror_convex: 'Yansıyan ışınları dağıtır (sanal odak)', aperture: 'Ortası açık diyafram / ince yarık',
+  filter: 'Yalnızca seçilen rengi geçirir',
   prism: 'Işığı renklere ayırır', blocker: 'Işını durdurur', slab: 'Işını kırarak kaydırır',
   screen: 'Işının düştüğü yeri gösterir', object: 'Gerçek/sanal görüntü boyutunu gösterir',
-  block: 'Hareketi gözlemlemek için kütle ekler', ramp: 'Eğim ve sürtünmeyi değiştirir',
+  block: 'Hareketi gözlemlemek için kütle ekler', heavy_block: '6 kg yüksek eylemsizlikli çelik kütle',
+  launch_block: 'Başlangıç hızıyla (v₀ = 6 m/s) fırlatılır',
+  ramp: 'Eğim ve sürtünmeyi değiştirir',
   spring: 'Bloğa geri çağırıcı kuvvet uygular', force: 'Bloğa yönlü kuvvet uygular',
   pulley: 'Atwood veya sarkaç ipi bağlar', pendulum: 'İp ucunda salınım oluşturur',
-  actuator: 'Havuzda dalga üretir', barrier: 'Yarıkta kırınım oluşturur', probe: 'Ölçüm noktasını başlangıca alır',
+  actuator: 'Havuzda dairesel dalga üretir', plane: 'Paralel düzlem dalga cephesi üretir',
+  barrier: 'Yarıkta kırınım oluşturur', probe: 'Ölçüm noktasını başlangıca alır',
   shallow: 'Sığ bölgede dalga hızını düşürür (kırılma)', doppler: 'Hareketli dalga kaynağı (Doppler)',
   charge_pos: 'Dışa yönelen elektrik alanı üretir', charge_neg: 'İçe yönelen elektrik alanı üretir',
-  magnet: 'Kutupları çevresinde alan oluşturur', wire: 'Akımla manyetik alan oluşturur',
+  plate: 'Düzgün alan için yüklü paralel levha',
+  magnet: 'Kutupları çevresinde alan oluşturur', coil: 'Akımla güçlü eksenel manyetik alan üretir',
+  wire: 'Akımla manyetik alan oluşturur',
   compass: 'Alan probunu başlangıca alır',
   sensor: 'Gaz basıncını ölçer', thermometer: 'Gaz sıcaklığını ölçer', molecules: 'Tanecik hareketini gösterir',
   heating: 'Isıtıcı gücünün etkisini izle', exchange: 'Metal ile suyun sıcaklıklarını karşılaştır',
   iceMelt: 'Erime süresince sıcaklığı izle', cooling: 'Ortamla ısı alışverişini ölç',
   source: 'Katoda ayarlanabilir ışık gönderir', tube: 'Fotoelektrik akımı ölçer',
-  furnace: 'Sıcaklığa bağlı ışıma tayfı verir',
+  furnace: 'Sıcaklığa bağlı ışıma tayfı verir', spectrum: 'H, He, Ne, Na, Hg atom çizgi tayfı üretir',
+  ybco: 'T_c = 92 K yüksek sıcaklıklı süper iletken', niobium: 'T_c = 9,25 K metalik süper iletken',
+  silicon: 'E_g = 1,12 eV saf yarı iletken kristal', silicon_n: 'Fosfor katkılı — fazla elektron (N-tipi)',
+  silicon_p: 'Bor katkılı — fazla deşik (P-tipi)', germanium: 'E_g = 0,67 eV dar bantlı yarı iletken',
+  copper: 'Sıcaklıkla direnci artan iletken metal', quartz: 'E_g = 9,0 eV geniş bantlı yalıtkan',
+  alpha: 'He²⁺ (q = +2e, m = 4 u) ağır iyon / alfa', beta: 'Hızlı elektron demeti, Al levhada zayıflar',
+  gamma: 'Yüksek enerjili foton, kurşunda üstel zayıflar',
+  paper: 'Alfa ışınlarını tamamen durdurur', aluminum: 'Beta ışınlarını durduran metal zırh', lead: 'Gama ışınlarını yüksek yoğunlukla zırhlar', concrete: 'Kalın yapısal radyasyon zırhı',
+  proton: 'q = +1e, m = 1,00 u pozitif çekirdek', deuteron: 'q = +1e, m = 2,01 u hidrojen izotopu',
+  electron: 'q = −1e hafif negatif parçacık', positron: 'q = +1e elektronun antiparçacığı', neutron: 'q = 0 yüksüz, manyetik alanda sapmaz',
 };
 
 const TOOL_NAMES = {
   laser: 'Lazer', white: 'Beyaz ışık kaynağı', laser3: 'Üçlü ışık kaynağı',
   convex: 'İnce kenarlı mercek', concave: 'Kalın kenarlı mercek', mirror_flat: 'Düzlem ayna',
-  mirror_concave: 'Çukur ayna', prism: 'Cam prizma', blocker: 'Opak engel', slab: 'Cam levha',
-  screen: 'Görüntü ekranı', object: 'Cisim oku', block: 'Kütle bloğu', ramp: 'Eğik düzlem', spring: 'Yay', force: 'Kuvvet oku',
+  mirror_concave: 'Çukur ayna', mirror_convex: 'Tümsek ayna', aperture: 'Diyafram / Yarık', filter: 'Renk filtresi',
+  prism: 'Cam prizma', blocker: 'Opak engel', slab: 'Cam levha',
+  screen: 'Görüntü ekranı', object: 'Cisim oku', block: 'Kütle bloğu', heavy_block: 'Ağır çelik blok', launch_block: 'Atış cismi (v₀)',
+  ramp: 'Eğik düzlem', spring: 'Yay', force: 'Kuvvet oku',
   pulley: 'Makara (Atwood)', pendulum: 'Basit sarkaç',
-  actuator: 'Dalga kaynağı', barrier: 'Bariyer', shallow: 'Sığlık bölgesi', doppler: 'Hareketli kaynak',
-  charge_pos: 'Pozitif yük', charge_neg: 'Negatif yük',
-  magnet: 'Çubuk mıknatıs', wire: 'Akım taşıyan tel', source: 'Işık kaynağı',
-  tube: 'Fotoelektrik tüp', furnace: 'Siyah cisim fırını', thermistor: 'NTC termistör',
-  led: 'LED diyot', fuse: 'Sigorta', capacitor: 'Kondansatör',
+  actuator: 'Dalga kaynağı', plane: 'Düzlem dalga üreteci', barrier: 'Bariyer', shallow: 'Sığlık bölgesi', doppler: 'Hareketli kaynak',
+  charge_pos: 'Pozitif yük', charge_neg: 'Negatif yük', plate: 'Yüklü levha',
+  magnet: 'Çubuk mıknatıs', coil: 'Bobin (Solenoid)', wire: 'Akım taşıyan tel', source: 'Işık kaynağı',
+  tube: 'Fotoelektrik tüp', furnace: 'Siyah cisim fırını', spectrum: 'Gaz boşalma tayf tüpü', thermistor: 'NTC termistör',
+  led: 'LED diyot', diode: 'Silisyum diyot', rheostat: 'Reosta', motor: 'DC Motor', buzzer: 'Zil / Buzzer', fuse: 'Sigorta', capacitor: 'Kondansatör',
+  ybco: 'YBCO (Süper İletken)', niobium: 'Niyobyum (Süper İletken)', silicon: 'Saf Silisyum (i-Si)', silicon_n: 'N-Tipi Silisyum', silicon_p: 'P-Tipi Silisyum', germanium: 'Germanyum (Yarı İletken)', quartz: 'Kuartz (Yalıtkan)',
+  alpha: 'Alfa Kaynağı (α)', beta: 'Beta Kaynağı (β⁻)', gamma: 'Gama Kaynağı (γ)',
+  paper: 'Kâğıt Zırh', lead: 'Kurşun Blok', concrete: 'Beton Duvar',
+  proton: 'Proton (p⁺)', deuteron: 'Döteron (²H⁺)', electron: 'Elektron (e⁻)', positron: 'Pozitron (e⁺)', neutron: 'Nötron (n⁰)',
 };
 
 const BASE_BENCH_EXPERIMENTS = { ...experimentLibrary, heat: HEAT_EXPERIMENTS };
@@ -131,20 +209,27 @@ export const SANDBOX_SNAPSHOT_KEYS = {
   fluids: ['nextId','blocks','selectedId','fluidKey','fluidMass','fluidTemp','probeDepth','thermal'],
   heat: HEAT_STATE_KEYS,
   gas: ['volume','temperature','amount','mode','sensor','thermometer','molecules'],
-  quantum: ['nextId','elements','selectedId']
+  quantum: ['nextId','elements','selectedId'],
+  solidstate: ['material','temperature','fieldB','voltage','light'],
+  nuclear: ['nextId','sourceType','halfLife','initialNuclei','shields','detectorX','selectedId'],
+  plasma: ['particles','accelKv','fieldB','fieldE'],
 };
 
 const FLUID_TYPES = {
   water: { id: 'water', name: 'Su', rho: 1000, c: 4184, colorTop: 'rgba(14, 165, 233, 0.44)', colorBot: 'rgba(3, 105, 161, 0.72)', line: '#38bdf8' },
   oil: { id: 'oil', name: 'Zeytinyağı', rho: 910, c: 2000, colorTop: 'rgba(245, 158, 11, 0.42)', colorBot: 'rgba(180, 83, 9, 0.68)', line: '#fbbf24' },
+  glycerin: { id: 'glycerin', name: 'Gliserin', rho: 1260, c: 2430, colorTop: 'rgba(167, 139, 250, 0.36)', colorBot: 'rgba(109, 40, 217, 0.62)', line: '#a78bfa' },
   mercury: { id: 'mercury', name: 'Cıva', rho: 13600, c: 140, colorTop: 'rgba(203, 213, 225, 0.76)', colorBot: 'rgba(71, 85, 105, 0.92)', line: '#e2e8f0' },
 };
 
 const MATERIAL_PRESETS = {
+  cork: { key: 'cork', name: 'Mantar', rho: 240, c: 1800, color: '#c89b62', stroke: '#f3d5a5', defaultTemp: 22, defaultMass: 0.4 },
   wood: { key: 'wood', name: 'Ahşap', rho: 650, c: 1700, color: '#b45309', stroke: '#f59e0b', defaultTemp: 22, defaultMass: 1.2 },
   ice: { key: 'ice', name: 'Buz', rho: 917, c: 2100, color: '#bae6fd', stroke: '#38bdf8', defaultTemp: -5, defaultMass: 1.0 },
+  brick: { key: 'brick', name: 'Tuğla', rho: 2000, c: 840, color: '#b94a36', stroke: '#f29e84', defaultTemp: 24, defaultMass: 1.8 },
   aluminum: { key: 'aluminum', name: 'Alüminyum', rho: 2700, c: 897, color: '#94a3b8', stroke: '#e2e8f0', defaultTemp: 65, defaultMass: 1.5 },
   iron: { key: 'iron', name: 'Demir', rho: 7870, c: 450, color: '#475569', stroke: '#94a3b8', defaultTemp: 90, defaultMass: 2.0 },
+  copper: { key: 'copper', name: 'Bakır', rho: 8960, c: 385, color: '#d97745', stroke: '#fed7aa', defaultTemp: 75, defaultMass: 2.2 },
   gold: { key: 'gold', name: 'Altın', rho: 19300, c: 129, color: '#eab308', stroke: '#fef08a', defaultTemp: 80, defaultMass: 2.5 },
 };
 
@@ -488,10 +573,13 @@ function gaussianElimination(A, b) {
 }
 
 function componentResistance(comp) {
-  if (comp.type === 'resistor' || comp.type === 'bulb') return Math.max(0.5, comp.resistance ?? 10);
+  if (comp.type === 'resistor' || comp.type === 'bulb' || comp.type === 'rheostat') return Math.max(0.5, comp.resistance ?? 10);
+  if (comp.type === 'motor') return Math.max(2, comp.resistance ?? 12);
+  if (comp.type === 'buzzer') return 30;
   if (comp.type === 'fuse') return comp.blown ? 1e9 : 0.05;
   if (comp.type === 'capacitor') return 0.5;
   if (comp.type === 'led') return comp._conducting ? 15 : 1e6;
+  if (comp.type === 'diode') return comp._conducting ? 8 : 1e6;
   if (comp.type === 'thermistor') {
     const tempC = clamp(comp.temp ?? 25, -50, 300);
     const r = 47 * Math.exp(3400 * (1 / (tempC + 273.15) - 1 / 298.15));
@@ -665,7 +753,7 @@ function solveCircuitStep(c, dt, finalStep) {
 
   let vNode = new Array(numNodes).fill(0);
   const vBranchMap = new Map();
-  const hasNonlinear = c.components.some((comp) => comp.type === 'led' || comp.type === 'fuse');
+  const hasNonlinear = c.components.some((comp) => comp.type === 'led' || comp.type === 'diode' || comp.type === 'fuse');
   const maxPasses = hasNonlinear ? 8 : 1;
 
   for (let pass = 0; pass < maxPasses; pass++) {
@@ -694,9 +782,10 @@ function solveCircuitStep(c, dt, finalStep) {
         A[va][vb] -= g;
         A[vb][va] -= g;
       }
-      if (comp.type === 'led' && comp._conducting) {
-        if (va !== undefined) z[va] += g * 1.8;
-        if (vb !== undefined) z[vb] -= g * 1.8;
+      if ((comp.type === 'led' || comp.type === 'diode') && comp._conducting) {
+        const vf = comp.type === 'diode' ? 0.7 : 1.8;
+        if (va !== undefined) z[va] += g * vf;
+        if (vb !== undefined) z[vb] -= g * vf;
       } else if (comp.type === 'capacitor') {
         const vc = comp.vc ?? 0;
         if (va !== undefined) z[va] += g * vc;
@@ -737,8 +826,9 @@ function solveCircuitStep(c, dt, finalStep) {
       const nb = termNode[termToIdx.get(termKey(comp.id, 'b'))];
       const va = vNode[na];
       const vb = vNode[nb];
-      if (comp.type === 'led') {
-        const shouldConduct = (va - vb) > 1.8;
+      if (comp.type === 'led' || comp.type === 'diode') {
+        const vf = comp.type === 'diode' ? 0.7 : 1.8;
+        const shouldConduct = (va - vb) > vf;
         if (Boolean(comp._conducting) !== shouldConduct) {
           comp._conducting = shouldConduct;
           changed = true;
@@ -754,6 +844,15 @@ function solveCircuitStep(c, dt, finalStep) {
     }
     if (!changed) break;
   }
+  for (const comp of c.components) {
+    if (comp.type !== 'current' || Math.abs(comp.current ?? 0) <= 1e-9) continue;
+    const va = vNode[termNode[termToIdx.get(termKey(comp.id, 'a'))]];
+    const vb = vNode[termNode[termToIdx.get(termKey(comp.id, 'b'))]];
+    if (!Number.isFinite(va) || !Number.isFinite(vb) || Math.abs(vb - va) > 1000) {
+      setFault('Akım kaynağının dönüş yolu kesildi (sigorta attı veya ters diyot devreyi kesti).');
+      return;
+    }
+  }
   vNode.forEach((voltage, node) => sol.nodeVoltages.set(node, voltage));
 
   // Extract signed component currents and passive-sign-convention power.
@@ -768,7 +867,7 @@ function solveCircuitStep(c, dt, finalStep) {
     let currentAB = 0;
     if (vBranchMap.has(comp.id)) currentAB = vBranchMap.get(comp.id);
     else if (comp.type === 'current') currentAB = comp.current ?? 0;
-    else if (comp.type === 'led' && comp._conducting && resistance !== null) currentAB = (va - vb - 1.8) / resistance;
+    else if ((comp.type === 'led' || comp.type === 'diode') && comp._conducting && resistance !== null) currentAB = (va - vb - (comp.type === 'diode' ? 0.7 : 1.8)) / resistance;
     else if (comp.type === 'capacitor' && resistance !== null) currentAB = (va - vb - (comp.vc ?? 0)) / resistance;
     else if (resistance !== null) currentAB = (va - vb) / resistance;
 
@@ -781,6 +880,7 @@ function solveCircuitStep(c, dt, finalStep) {
     const source = comp.type === 'battery' || comp.type === 'current';
     sol.compResults.set(comp.id, { i: currentAB, dv, power: Math.abs(signedPower), signedPower });
     if (source) sol.totalSourceCurrent += Math.abs(currentAB);
+    else if (comp.type === 'capacitor' && signedPower < 0) sol.totalSourceCurrent += Math.abs(currentAB);
     else sol.totalPower += signedPower;
 
     // Current entering wire network at pin b is +currentAB; at pin a is -currentAB
@@ -1046,6 +1146,42 @@ function intersectRayConcaveArc(ox, oy, dx, dy, el) {
   return best;
 }
 
+function intersectRayConvexArc(ox, oy, dx, dy, el) {
+  const f = Math.max(40, Math.abs(el.f || 110));
+  const R = 2 * f;
+  const rad = degToRad(el.angle);
+  const nx = Math.cos(rad);
+  const ny = Math.sin(rad);
+  const cx = el.x + nx * R;
+  const cy = el.y + ny * R;
+  const fx = ox - cx;
+  const fy = oy - cy;
+  const b = 2 * (fx * dx + fy * dy);
+  const c = fx * fx + fy * fy - R * R;
+  const disc = b * b - 4 * c;
+  if (disc < 0) return null;
+  const sqrtD = Math.sqrt(disc);
+  const maxHalfAngle = Math.min(Math.asin(clamp(el.halfLen / R, 0.1, 0.92)), 0.78);
+  const baseAngle = Math.atan2(-ny, -nx);
+  const candidates = [(-b - sqrtD) * 0.5, (-b + sqrtD) * 0.5];
+  let best = null;
+  for (let i = 0; i < candidates.length; i++) {
+    const t = candidates[i];
+    if (t <= 1e-3) continue;
+    const hx = ox + t * dx;
+    const hy = oy + t * dy;
+    const ang = Math.atan2(hy - cy, hx - cx);
+    let diff = ang - baseAngle;
+    while (diff > Math.PI) diff -= 2 * Math.PI;
+    while (diff < -Math.PI) diff += 2 * Math.PI;
+    if (Math.abs(diff) <= maxHalfAngle && (!best || t < best.t)) {
+      const nLen = Math.hypot(hx - cx, hy - cy) || 1;
+      best = { t, x: hx, y: hy, nx: (hx - cx) / nLen, ny: (hy - cy) / nLen };
+    }
+  }
+  return best;
+}
+
 function traceOpticsRay(ox, oy, dx, dy, elements, w, h, color = '#fb7185', nPrism = 1.5145, insidePrismId = null, depth = 1) {
   const segments = [];
   const pts = [{ x: ox, y: oy }];
@@ -1068,6 +1204,9 @@ function traceOpticsRay(ox, oy, dx, dy, elements, w, h, color = '#fb7185', nPris
 
       if (el.type === 'mirror_concave') {
         const hit = intersectRayConcaveArc(curX, curY, curDx, curDy, el);
+        if (hit && (!closest || hit.t < closest.t)) closest = { ...hit, el };
+      } else if (el.type === 'mirror_convex') {
+        const hit = intersectRayConvexArc(curX, curY, curDx, curDy, el);
         if (hit && (!closest || hit.t < closest.t)) closest = { ...hit, el };
       } else if (el.type === 'prism' || el.type === 'slab') {
         const angle = degToRad(el.angle);
@@ -1113,6 +1252,37 @@ function traceOpticsRay(ox, oy, dx, dy, elements, w, h, color = '#fb7185', nPris
     if (el.type === 'blocker' || el.type === 'screen') {
       screenHit = el.type === 'screen';
       break;
+    } else if (el.type === 'aperture') {
+      const hLocal = (closest.x - el.x) * closest.tx + (closest.y - el.y) * closest.ty;
+      const gap = Math.max(12, el.halfLen * 0.30);
+      if (Math.abs(hLocal) > gap) break;
+    } else if (el.type === 'filter') {
+      const fMap = { red: '#ef4444', green: '#22c55e', blue: '#3b82f6' };
+      const targetCol = fMap[el.filterColor || 'red'] || '#ef4444';
+      const isWhite = color === '#fef3c7' || color === '#ffffff' || color === '#fb7185';
+      if (isWhite && color !== '#fb7185') {
+        const sub = traceOpticsRay(closest.x + curDx * 1.1, closest.y + curDy * 1.1, curDx, curDy, elements, w, h, targetCol, nPrism, curInside, depth + 1);
+        segments.push(...sub.segments);
+        interactions += sub.interactions;
+        spectralExit = sub.exitAngle;
+        break;
+      }
+      if (color === '#fb7185' && (el.filterColor || 'red') === 'red') {
+        // Red laser passes red filter
+      } else if (color !== targetCol) {
+        break;
+      }
+    } else if (el.type === 'mirror_convex') {
+      const dot = curDx * closest.nx + curDy * closest.ny;
+      if (dot >= 0) break;
+      curDx -= 2 * dot * closest.nx;
+      curDy -= 2 * dot * closest.ny;
+      const ext = clamp(Math.abs(el.f || 110) * 1.35, 110, 240);
+      segments.push({
+        pts: [{ x: closest.x, y: closest.y }, { x: closest.x - curDx * ext, y: closest.y - curDy * ext }],
+        color,
+        virtual: true,
+      });
     } else if (el.type === 'mirror_flat') {
       const dot = curDx * closest.ax + curDy * closest.ay;
       curDx -= 2 * dot * closest.ax;
@@ -1344,7 +1514,7 @@ function renderOpticsCanvas(ctx, w, h, opt, pal) {
     ctx.translate(el.x, el.y);
     ctx.rotate(degToRad(el.angle));
 
-    drawOpticalMount(ctx, el.type, el.halfLen, isSel);
+    drawOpticalMount(ctx, el.type, el.halfLen, isSel, el.filterColor);
     if (el.type === 'convex' || el.type === 'concave') {
       const signedFocus = el.type === 'convex' ? el.f : -el.f;
       drawFocalDot(ctx, -signedFocus, 0, 'F', pal);
@@ -1357,16 +1527,23 @@ function renderOpticsCanvas(ctx, w, h, opt, pal) {
       drawFocalDot(ctx, -f, 0, 'F', pal);
       drawFocalDot(ctx, -R, 0, 'M', pal);
     }
+    if (el.type === 'mirror_convex') {
+      const f = Math.max(40, Math.abs(el.f || 110));
+      const R = 2 * f;
+      drawConvexMirror(ctx, el.halfLen, R, isSel);
+      drawFocalDot(ctx, f, 0, 'F', pal);
+      drawFocalDot(ctx, R, 0, 'M', pal);
+    }
     ctx.restore();
   });
-  // Image arrow from thin-lens / concave-mirror equation when an object arrow is present
-  const lens = opt.elements.find((e) => e.type === 'convex' || e.type === 'concave' || e.type === 'mirror_concave');
+  // Image arrow from thin-lens / spherical-mirror equation when an object arrow is present
+  const lens = opt.elements.find((e) => e.type === 'convex' || e.type === 'concave' || e.type === 'mirror_concave' || e.type === 'mirror_convex');
   if (lens) {
     for (const obj of opt.elements) {
       if (obj.type !== 'object') continue;
-      const isMirror = lens.type === 'mirror_concave';
+      const isMirror = lens.type === 'mirror_concave' || lens.type === 'mirror_convex';
       const fVal = Math.max(40, Math.abs(lens.f || 110));
-      const fSigned = lens.type === 'concave' ? -fVal : fVal;
+      const fSigned = (lens.type === 'concave' || lens.type === 'mirror_convex') ? -fVal : fVal;
       const dx = lens.x - obj.x;
       const d_o = isMirror ? Math.abs(dx) : dx;
       if (Math.abs(d_o) <= 4 || Math.abs(d_o - fSigned) <= 2) continue;
@@ -2037,13 +2214,13 @@ function evalWaveField(wv,x,y,barriers) {
     }
     if(!barrier) {
       const dx=x-source.x, dy=y-source.y;
-      const r=Math.hypot(dx,dy);
+      const r=source.plane ? Math.abs(dx) : Math.hypot(dx,dy);
       let doppler=1;
       if ((source.vx||source.vy) && r>1e-3) {
         const vr=((source.vx||0)*dx+(source.vy||0)*dy)/r;
         doppler=1/clamp(1-vr/Math.max(20,wv.waveSpeed),0.35,2.5);
       }
-      field+=source.amp*amplitude(r)*Math.sin(kBase*nZone*doppler*r+phase);
+      field+=source.amp*(source.plane ? 0.85 : amplitude(r))*Math.sin(kBase*nZone*doppler*r+phase);
       continue;
     }
     // Each aperture contributes secondary wavelets. This is a qualitative 2D model.
@@ -2214,7 +2391,25 @@ function renderWavesCanvas(ctx, w, h, wv, pal, dt) {
   });
 
   wv.sources.forEach((source, index) => {
-    drawWaveActuator(ctx, source.x, source.y, source.id === wv.selectedId, `S${index + 1}`, wv.t * source.freq);
+    if (source.plane) {
+      const sel = source.id === wv.selectedId;
+      ctx.save();
+      ctx.strokeStyle = sel ? '#f59e0b' : '#38bdf8';
+      ctx.lineWidth = sel ? 6 : 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(source.x, 32);
+      ctx.lineTo(source.x, h - 32);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(source.x - 1, 36);
+      ctx.lineTo(source.x - 1, h - 36);
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawWaveActuator(ctx, source.x, source.y, source.id === wv.selectedId, source.plane ? `D${index + 1}` : `S${index + 1}`, wv.t * source.freq);
   });
 
   // Update & draw probe
@@ -2276,6 +2471,31 @@ function sampleFieldsAt(fd, x, y) {
       validB &&= !item.moment;
       continue;
     }
+    if (item.type === 'plate') {
+      const ang = degToRad(item.angle || 0);
+      const tx = -Math.sin(ang), ty = Math.cos(ang);
+      const qSub = (item.q ?? 5) / 5;
+      for (const off of [-44, -22, 0, 22, 44]) {
+        const px = (x - (item.x + tx * off)) / PIXELS_PER_METER;
+        const py = (y - (item.y + ty * off)) / PIXELS_PER_METER;
+        const pr2 = px * px + py * py;
+        if (pr2 < 0.14 ** 2) { validE &&= !qSub; continue; }
+        const pr = Math.sqrt(pr2);
+        const k = 8.9875517923 * qSub / (pr2 * pr);
+        ex += k * px; ey += k * py;
+      }
+      continue;
+    }
+    if (item.type === 'coil') {
+      if (r2 < (38 / PIXELS_PER_METER) ** 2) { validB &&= !item.current; continue; }
+      const angle = degToRad(item.angle || 0);
+      const mom = (item.current ?? 6) * 1.6;
+      const mx = mom * Math.cos(angle), my = mom * Math.sin(angle);
+      const proj = (mx * dx + my * dy) / r2;
+      const scale = 1e-4 / (r2 * Math.sqrt(r2));
+      bx += scale * (3 * proj * dx - mx); by += scale * (3 * proj * dy - my);
+      continue;
+    }
     const r = Math.sqrt(r2);
     if (item.type.startsWith('charge')) {
       const k=8.9875517923 * item.q / (r2*r); // µC → kN/C
@@ -2296,8 +2516,8 @@ function sampleFieldsAt(fd, x, y) {
 
 function fieldChannels(state) {
   return {
-    electric:state.items.some(item=>item.type.startsWith('charge')),
-    magnetic:state.items.some(item=>item.type==='magnet'||item.type==='wire')
+    electric:state.items.some(item=>item.type.startsWith('charge') || item.type==='plate'),
+    magnetic:state.items.some(item=>item.type==='magnet'||item.type==='wire'||item.type==='coil')
   };
 }
 
@@ -2371,9 +2591,20 @@ function getFieldStreamlines(fd, w, h, useB) {
     if (pts.length > 3) lines.push(pts);
   };
   if (!useB) {
-    const pos = fd.items.filter(it => it.type === 'charge_pos');
-    const seeds = pos.length ? pos : fd.items.filter(it => it.type === 'charge_neg');
+    const pos = fd.items.filter(it => it.type === 'charge_pos' || (it.type === 'plate' && (it.q ?? 5) > 0));
+    const seeds = pos.length ? pos : fd.items.filter(it => it.type === 'charge_neg' || (it.type === 'plate' && (it.q ?? 5) < 0));
     for (const it of seeds) {
+      if (it.type === 'plate') {
+        const ang = degToRad(it.angle || 0);
+        const nx = Math.cos(ang), ny = Math.sin(ang);
+        const tx = -ny, ty = nx;
+        const sign = (it.q ?? 5) >= 0 ? 1 : -1;
+        for (const off of [-42, -21, 0, 21, 42]) {
+          trace(it.x + tx * off + nx * 12, it.y + ty * off + ny * 12, sign);
+          trace(it.x + tx * off - nx * 12, it.y + ty * off - ny * 12, sign);
+        }
+        continue;
+      }
       const n = 10;
       const sign = it.type === 'charge_pos' ? 1 : -1;
       for (let i = 0; i < n; i++) {
@@ -2383,8 +2614,8 @@ function getFieldStreamlines(fd, w, h, useB) {
     }
   } else {
     for (const it of fd.items) {
-      if (it.type === 'magnet') {
-        const rad = degToRad(it.angle || 0);
+      if (it.type === 'magnet' || it.type === 'coil') {
+        const rad = degToRad(it.angle || 0) + (it.type === 'coil' && (it.current ?? 6) < 0 ? Math.PI : 0);
         const nx = it.x + Math.cos(rad) * 38;
         const ny = it.y + Math.sin(rad) * 38;
         for (let i = -4; i <= 4; i++) {
@@ -2973,18 +3204,18 @@ export function heatPreviewPlot(heat) {
 
 export function opticalImagePlot(optics) {
   const selected = optics.elements.find(el => el.id === optics.selectedId);
-  const isLens = el => ['convex','concave','mirror_concave'].includes(el.type);
+  const isLens = el => ['convex','concave','mirror_concave','mirror_convex'].includes(el.type);
   const lens = selected && isLens(selected) ? selected : optics.elements.find(isLens);
   if (!lens) return null;
-  const mirror = lens.type === 'mirror_concave';
-  const f = (lens.type === 'concave' ? -1 : 1) * Math.max(40, Math.abs(lens.f || 110)) / OPTICS_PIXELS_PER_METER;
+  const mirror = lens.type === 'mirror_concave' || lens.type === 'mirror_convex';
+  const f = (lens.type === 'concave' || lens.type === 'mirror_convex' ? -1 : 1) * Math.max(40, Math.abs(lens.f || 110)) / OPTICS_PIXELS_PER_METER;
   const object = selected?.type === 'object' ? selected : optics.elements.find(el => el.type === 'object');
   const dx = object ? (lens.x - object.x) / OPTICS_PIXELS_PER_METER : null;
-  const distance = mirror && object ? Math.abs(dx) : dx;
+  const distance = object ? (mirror ? dx : Math.abs(dx)) : null;
   const curveFn = d => Math.abs(d-f) < 1e-9 ? NaN : f*d/(d-f);
   const point = distance > 0 && Number.isFinite(curveFn(distance)) ? {x:distance, y:curveFn(distance)} : null;
   return {
-    title:mirror ? 'Çukur Ayna (d_i – d_o)' : 'İnce Mercek (d_i – d_o)',
+    title: lens.type === 'mirror_convex' ? 'Tümsek Ayna (d_i – d_o)' : mirror ? 'Çukur Ayna (d_i – d_o)' : 'İnce Mercek (d_i – d_o)',
     xLabel:'Cisim uzaklığı d_o (m)', yLabel:'Görüntü d_i (m)', color:'#f472b6',
     xMin:0, xMax:Math.max(4.5, distance || 0), yMin:-6, yMax:6,
     curveFn, point,
@@ -3040,6 +3271,7 @@ export function createSandboxLabController({ showToast } = {}) {
   let dataView = 'measurements';
   let hintEl = null;
   let tabBtns = [];
+  const branchLastTab = new Map();
 
   let openState = false;
   let activeTab = 'circuit';
@@ -3062,6 +3294,11 @@ export function createSandboxLabController({ showToast } = {}) {
   let protractorMode = false;
   let protractor = null;
   let smartGuides = [];
+  let labelsVisible = true;
+  let teacherGoal = '';
+  let mobileTab = 'parameters';
+  let sbAppearance = readSavedAppearance();
+  const paletteGroupOpen = new Map();
   const records = new Map();
   const clocks = new Map();
   const notes = new Map();
@@ -3081,10 +3318,14 @@ export function createSandboxLabController({ showToast } = {}) {
   const gas = createGasState();
   const quantum = createQuantumState();
   const heat = createHeatState();
-  const states = { circuit, optics, mechanics, waves, fields, fluids, heat, gas, quantum };
+  const solidstate = createSolidState();
+  const nuclear = createNuclearState();
+  const plasma = createPlasmaState();
+  const states = { circuit, optics, mechanics, waves, fields, fluids, heat, gas, quantum, solidstate, nuclear, plasma };
   const layouts = {
     circuit: ['components', 'wires'], optics: ['elements'], mechanics: ['blocks','ramps','springs','forces','pulleys'],
-    waves: ['sources', 'barriers', 'zones'], fields: ['items'], fluids: ['blocks'], quantum: ['elements'], heat: [], gas: []
+    waves: ['sources', 'barriers', 'zones'], fields: ['items'], fluids: ['blocks'], quantum: ['elements'],
+    heat: [], gas: [], solidstate: [], nuclear: ['shields'], plasma: []
   };
   const snapshotKeys = SANDBOX_SNAPSHOT_KEYS;
 
@@ -3101,7 +3342,8 @@ export function createSandboxLabController({ showToast } = {}) {
 
   function restore(tab, data) {
     const makers = { circuit:createCircuitState, optics:createOpticsState, mechanics:createMechanicsState,
-      waves:createWavesState, fields:createFieldsState, fluids:createFluidsState, heat:createHeatState, gas:createGasState, quantum:createQuantumState };
+      waves:createWavesState, fields:createFieldsState, fluids:createFluidsState, heat:createHeatState, gas:createGasState, quantum:createQuantumState,
+      solidstate:createSolidState, nuclear:createNuclearState, plasma:createPlasmaState };
     Object.assign(states[tab], makers[tab](), structuredClone(data));
     if (tab === 'circuit') solveCircuitMNA(circuit);
     if (tab === 'fluids') fluids.fluidMass=Math.min(fluids.fluidMass,0.014*FLUID_TYPES[fluids.fluidKey].rho);
@@ -3168,7 +3410,8 @@ export function createSandboxLabController({ showToast } = {}) {
     modalEl.querySelector('.sb-stock').hidden = !shown;
     const control=modalEl.querySelector('.sb-panel-toggle');
     control.setAttribute('aria-expanded',String(shown));
-    control.textContent=shown?'Tezgâha odaklan':'Panelleri aç';
+    control.textContent=shown?'Odak':'Paneller';
+    control.title=shown?'Tezgâha odaklan (panelleri gizle)':'Ekipman ve veri panellerini aç';
     resizeCanvas();
   }
 
@@ -3188,15 +3431,50 @@ export function createSandboxLabController({ showToast } = {}) {
     modalEl.querySelector('[data-action="ruler"]').setAttribute('aria-pressed', String(rulerMode));
     modalEl.querySelector('[data-action="protractor"]')?.setAttribute('aria-pressed', String(protractorMode));
     const count = (records.get(activeTab) || []).length;
-    modalEl.querySelector('[data-action="record"]').textContent = count ? `Ölçümü kaydet (${count})` : 'Ölçümü kaydet';
+    modalEl.querySelector('[data-action="record"]').textContent = count ? `Kaydet (${count})` : 'Kaydet';
+    const measBtn = modalEl.querySelector('[data-inspector-view="measurements"]');
+    if (measBtn) measBtn.textContent = count ? `Ölçümler (${count})` : 'Ölçümler';
+    const tools3d = modalEl.querySelector('.sb-3d-tools');
+    if (tools3d) tools3d.hidden = !use3D();
+    const labelBtn = modalEl.querySelector('[data-action="toggle-labels"]');
+    if (labelBtn) labelBtn.setAttribute('aria-pressed', String(labelsVisible));
+    syncAppearanceUI();
     const fit = modalEl.querySelector('#sbZoom');
     const zoomLabel = cameraRegion ? 'Odak' : `${Math.round(zoom * 100)}%`;
     fit.textContent = zoomLabel;
     fit.setAttribute('aria-label', `${zoomLabel} · Tüm tezgâhı sığdır`);
-    modalEl.querySelector('[data-action="focus-circuit"]').hidden = activeTab !== 'circuit';
-    modalEl.querySelector('[data-action="focus-circuit"]').disabled = !circuit.components.length;
+    const focusBtn = modalEl.querySelector('[data-action="focus-circuit"]');
+    if (focusBtn) {
+      focusBtn.hidden = activeTab !== 'circuit';
+      focusBtn.disabled = !circuit.components.length;
+    }
     const presetReset = modalEl.querySelector('[data-action="preset"]');
     if (presetReset) presetReset.disabled = !modalEl.querySelector('#sbPreset')?.value;
+  }
+
+  function syncAppearanceUI() {
+    if (!modalEl) return;
+    modalEl.dataset.sbAppearance = sbAppearance;
+    const btn = modalEl.querySelector('#sbAppearanceBtn');
+    if (!btn) return;
+    const isDark = sbAppearance === 'dark';
+    btn.setAttribute('aria-pressed', String(isDark));
+    btn.title = isDark ? 'Açık endüstriyel moda geç' : 'Koyu endüstriyel moda geç';
+    btn.setAttribute('aria-label', btn.title);
+    btn.innerHTML = isDark
+      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  }
+
+  function syncGroupCollapseButton() {
+    const btn = modalEl?.querySelector('[data-action="toggle-all-groups"]');
+    if (!btn || !paletteEl) return;
+    const groups = [...paletteEl.querySelectorAll('details.sb-pal-accordion')];
+    btn.hidden = groups.length < 2;
+    if (btn.hidden) return;
+    const anyOpen = groups.some((g) => g.open);
+    btn.textContent = anyOpen ? 'Daralt' : 'Aç';
+    btn.title = anyOpen ? 'Tüm ekipman gruplarını kapat' : 'Tüm ekipman gruplarını aç';
   }
 
   function currentExperiment() {
@@ -3207,14 +3485,20 @@ export function createSandboxLabController({ showToast } = {}) {
     if (!modalEl) return;
     const heading = modalEl.querySelector('#sbBenchHeading');
     const guide = modalEl.querySelector('#sbBenchGuide');
+    const stageHeading = modalEl.querySelector('.sb-stage-heading');
     const baseLabel = BENCH_LABELS[activeTab] || activeTab;
+    const fullLabel = BENCH_FULL_LABELS[activeTab] || baseLabel;
     const meta = getCurriculumPreset(selectedPreset);
     if (meta && meta.tab === activeTab) {
       if (heading) heading.textContent = `${baseLabel} · ${meta.code}`;
-      if (guide) guide.textContent = `${meta.title} — ${meta.guide}`;
+      const gTxt = `${meta.title} — ${meta.guide}`;
+      if (guide) guide.textContent = gTxt;
+      if (stageHeading) stageHeading.title = `${fullLabel} · ${gTxt}`;
     } else {
       if (heading) heading.textContent = baseLabel;
-      if (guide) guide.textContent = BENCH_GUIDES[activeTab] || '';
+      const gTxt = BENCH_GUIDES[activeTab] || '';
+      if (guide) guide.textContent = gTxt;
+      if (stageHeading) stageHeading.title = `${fullLabel} — ${gTxt}`;
     }
   }
 
@@ -3255,7 +3539,7 @@ export function createSandboxLabController({ showToast } = {}) {
     const w = portrait ? 520 : canvasW;
     const h = portrait ? 650 : canvasH;
     const {left,top,width,height} = cameraRegion ?? {left:0,top:0,width:w,height:h};
-    const scale = Math.min(viewW / width, viewH / height) * zoom;
+    const scale = Math.min(viewW / Math.max(200, width - 16), viewH / Math.max(160, height - 14)) * zoom;
     return {w,h,scale,x:(viewW-width*scale)/2-left*scale+panX,y:(viewH-height*scale)/2-top*scale+panY};
   }
 
@@ -3420,6 +3704,9 @@ export function createSandboxLabController({ showToast } = {}) {
       gas.mode = preset === 'pressure' ? 'temperature' : preset === 'amount' ? 'amount' : 'volume';
       gas.running = true;
     } else if (tab==='quantum') configureQuantum(quantum,preset);
+    else if (tab==='solidstate') configureSolidState(solidstate,preset);
+    else if (tab==='nuclear') configureNuclearState(nuclear,preset);
+    else if (tab==='plasma') configurePlasmaState(plasma,preset);
     presets.set(tab,preset);
     selectedPreset=preset;
     if(modalEl) {
@@ -3464,6 +3751,7 @@ export function createSandboxLabController({ showToast } = {}) {
           <button type="button" class="sb-btn" data-circuit-tool="connect" aria-pressed="false">Kablo bağla</button>
           <button type="button" class="sb-btn" data-circuit-tool="cut" aria-pressed="false">Kablo çıkar</button>
           <button type="button" class="sb-btn" data-circuit-tool="parts">Eleman ekle</button>
+          <button type="button" class="sb-btn" data-action="focus-circuit">Devreye odaklan</button>
           <output class="sb-circuit-count" aria-label="Kablo sayısı"></output>
         </div>
         <div class="sb-circuit-edit">
@@ -3484,6 +3772,9 @@ export function createSandboxLabController({ showToast } = {}) {
         if (!tool) return;
         if (tool === 'parts') {
           setPanel('tools');
+          mobileTab = 'stock';
+          modalEl.dataset.mobileTab = 'stock';
+          modalEl.querySelectorAll('#sbMobileNav [data-mobile-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mobileTab === 'stock')));
           paletteEl.querySelector('button')?.focus();
           return;
         }
@@ -3654,6 +3945,34 @@ export function createSandboxLabController({ showToast } = {}) {
     const grid = document.createElement('div');
     grid.className = 'sb-pal-grid';
 
+    const addGroup = (groupId, title, buttons, defaultOpen = true) => {
+      const key = `${activeTab}:${groupId}`;
+      const isOpen = paletteGroupOpen.has(key) ? paletteGroupOpen.get(key) : defaultOpen;
+      const details = document.createElement('details');
+      details.className = 'sb-pal-accordion';
+      details.dataset.groupId = groupId;
+      details.open = isOpen;
+      const summary = document.createElement('summary');
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = title;
+      const meta = document.createElement('span');
+      meta.className = 'sb-acc-meta';
+      const countSpan = document.createElement('span');
+      countSpan.className = 'sb-acc-count';
+      countSpan.textContent = String(buttons.length);
+      meta.appendChild(countSpan);
+      summary.append(labelSpan, meta);
+      const body = document.createElement('div');
+      body.className = 'sb-pal-acc-body';
+      for (const btn of buttons) body.appendChild(btn);
+      details.append(summary, body);
+      details.addEventListener('toggle', () => {
+        paletteGroupOpen.set(key, details.open);
+        syncGroupCollapseButton();
+      });
+      grid.appendChild(details);
+    };
+
     if (activeTab === 'circuit') {
       addTitle('Devre Elemanları');
       const spawnComp = (type) => {
@@ -3673,7 +3992,7 @@ export function createSandboxLabController({ showToast } = {}) {
           rot: 0,
           voltage: type === 'battery' ? 12 : 0,
           current: 0.3, temp: 25, light: 50,
-          resistance: type === 'resistor' ? 20 : type === 'bulb' ? 15 : 0,
+          resistance: type === 'resistor' ? 20 : type === 'rheostat' ? 50 : type === 'bulb' ? 15 : type === 'motor' ? 12 : type === 'buzzer' ? 30 : 0,
           closed: true,
           rating: type === 'fuse' ? 1.5 : undefined,
           blown: type === 'fuse' ? false : undefined,
@@ -3687,9 +4006,14 @@ export function createSandboxLabController({ showToast } = {}) {
         solveCircuitMNA(circuit);
         renderInspector();
       };
-      const instruments = ['battery','resistor','bulb','switch','ammeter','voltmeter','current','thermistor','ldr','led','fuse','capacitor'];
-      for (const type of instruments) {
-        grid.appendChild(makeBtn(toolName(type), () => spawnComp(type), '', type));
+      const groups = [
+        ['sources', 'Kaynaklar', ['battery', 'current'], true],
+        ['parts', 'Devre Elemanları', ['resistor', 'rheostat', 'bulb', 'switch', 'motor', 'buzzer', 'fuse', 'capacitor'], true],
+        ['semi', 'Yarı İletken & Sensörler', ['diode', 'led', 'thermistor', 'ldr'], true],
+        ['meters', 'Ölçüm Aletleri', ['ammeter', 'voltmeter'], true],
+      ];
+      for (const [gid, groupTitle, instruments, openDef] of groups) {
+        addGroup(gid, groupTitle, instruments.map((type) => makeBtn(toolName(type), () => spawnComp(type), '', type)), openDef);
       }
       paletteEl.appendChild(grid);
       addDivider();
@@ -3733,25 +4057,35 @@ export function createSandboxLabController({ showToast } = {}) {
           y: clamp(canvasH * 0.5 + (Math.random() - 0.5) * 100, 60, canvasH - 60),
           angle: 0,
           index: 1.5,
-          f: type === 'convex' || type === 'concave' ? 120 : type === 'mirror_concave' ? 110 : 0,
+          f: type === 'convex' || type === 'concave' ? 120 : (type === 'mirror_concave' || type === 'mirror_convex') ? 110 : 0,
+          filterColor: type === 'filter' ? 'red' : undefined,
           halfLen: (type.startsWith('laser') || type==='white') ? 28 : type === 'prism' ? 46 : type === 'object' ? 46 : 68,
         };
         optics.elements.push(item);
         optics.selectedId = item.id;
         renderInspector();
       };
-      grid.appendChild(makeBtn('+ Lazer', () => spawnOpt('laser'), '', 'laser'));
-      grid.appendChild(makeBtn('+ Beyaz Işık', () => spawnOpt('white'), '', 'white'));
-      grid.appendChild(makeBtn("+ 3'lü Işın", () => spawnOpt('laser3'), '', 'laser3'));
-      grid.appendChild(makeBtn('+ İnce kenarlı mercek', () => spawnOpt('convex'), '', 'convex'));
-      grid.appendChild(makeBtn('+ Kalın kenarlı mercek', () => spawnOpt('concave'), '', 'concave'));
-      grid.appendChild(makeBtn('+ Düzlem Ayna', () => spawnOpt('mirror_flat'), '', 'mirror_flat'));
-      grid.appendChild(makeBtn('+ Çukur Ayna', () => spawnOpt('mirror_concave'), '', 'mirror_concave'));
-      grid.appendChild(makeBtn('+ Prizma (RGB)', () => spawnOpt('prism'), '', 'prism'));
-      grid.appendChild(makeBtn('+ Engel', () => spawnOpt('blocker'), '', 'blocker'));
-      grid.appendChild(makeBtn('+ Cam Levha', () => spawnOpt('slab'), '', 'slab'));
-      grid.appendChild(makeBtn('+ Görüntü Ekranı', () => spawnOpt('screen'), '', 'screen'));
-      grid.appendChild(makeBtn('+ Cisim Oku', () => spawnOpt('object'), '', 'object'));
+      addGroup('opt-sources', 'Işık Kaynakları', [
+        makeBtn('+ Lazer', () => spawnOpt('laser'), '', 'laser'),
+        makeBtn('+ Beyaz Işık', () => spawnOpt('white'), '', 'white'),
+        makeBtn("+ 3'lü Işın", () => spawnOpt('laser3'), '', 'laser3'),
+      ], true);
+      addGroup('opt-lenses', 'Mercek ve Aynalar', [
+        makeBtn('+ İnce kenarlı mercek', () => spawnOpt('convex'), '', 'convex'),
+        makeBtn('+ Kalın kenarlı mercek', () => spawnOpt('concave'), '', 'concave'),
+        makeBtn('+ Düzlem Ayna', () => spawnOpt('mirror_flat'), '', 'mirror_flat'),
+        makeBtn('+ Çukur Ayna', () => spawnOpt('mirror_concave'), '', 'mirror_concave'),
+        makeBtn('+ Tümsek Ayna', () => spawnOpt('mirror_convex'), '', 'mirror_convex'),
+      ], true);
+      addGroup('opt-other', 'Prizma, Filtre ve Ekran', [
+        makeBtn('+ Prizma (RGB)', () => spawnOpt('prism'), '', 'prism'),
+        makeBtn('+ Cam Levha', () => spawnOpt('slab'), '', 'slab'),
+        makeBtn('+ Renk Filtresi', () => spawnOpt('filter'), '', 'filter'),
+        makeBtn('+ Diyafram / Yarık', () => spawnOpt('aperture'), '', 'aperture'),
+        makeBtn('+ Engel', () => spawnOpt('blocker'), '', 'blocker'),
+        makeBtn('+ Görüntü Ekranı', () => spawnOpt('screen'), '', 'screen'),
+        makeBtn('+ Cisim Oku', () => spawnOpt('object'), '', 'object'),
+      ], true);
       paletteEl.appendChild(grid);
       addDivider();
       const row = document.createElement('div');
@@ -3777,83 +4111,115 @@ export function createSandboxLabController({ showToast } = {}) {
     } else if (activeTab === 'mechanics') {
       addTitle('Mekanik Parçalar');
       const floorY = canvasH - 42;
-      grid.appendChild(makeBtn('+ Kütle Bloğu', () => {
-        if (mechanics.blocks.length >= MAX_ITEMS) return toast('Cisim sınırına ulaştın.');
-        const colors = ['#10b981', '#38bdf8', '#f59e0b', '#a855f7', '#ec4899'];
-        const x = clamp(canvasW * 0.45 + (Math.random() - 0.5) * 160, 50, canvasW - 50);
-        const y = floorY - 22;
-        const b = {
-          id: mechanics.nextId++, x, y, initX: x, initY: y,
-          vx: 0, vy: 0, ax: 0, ay: 0, mass: 2.5, size: 40,
-          color: colors[mechanics.blocks.length % colors.length], trail: [],
-        };
-        mechanics.blocks.push(b);
-        mechanics.selectedId = b.id;
-        renderInspector();
-      }, '', 'block'));
-      grid.appendChild(makeBtn('+ Eğik Düzlem', () => {
-        if (mechanics.ramps.length >= MAX_ITEMS) return toast('Eğik düzlem sınırına ulaştın.');
-        const r = {
-          id: mechanics.nextId++,
-          x: clamp(canvasW * 0.2 + mechanics.ramps.length * 60, 40, canvasW - 220),
-          y: floorY, width: 210, angle: 25, mu: 0.12,
-        };
-        mechanics.ramps.push(r);
-        mechanics.selectedId = r.id;
-        renderInspector();
-      }, '', 'ramp'));
-      grid.appendChild(makeBtn('+ Yay', () => {
-        if (mechanics.springs.length >= MAX_ITEMS) return toast('Yay sınırına ulaştın.');
-        const target = mechanics.blocks.find((b) => b.id === mechanics.selectedId) || mechanics.blocks[0] || null;
-        const sp = {
-          id: mechanics.nextId++,
-          x: target ? clamp(target.x + 120, 40, canvasW - 30) : canvasW * 0.72,
-          y: target ? target.y : floorY - 22,
-          k: 60, restLen: 110, attachedBlockId: target ? target.id : null,
-        };
-        mechanics.springs.push(sp);
-        mechanics.selectedId = sp.id;
-        renderInspector();
-      }, '', 'spring'));
-      grid.appendChild(makeBtn('+ Kuvvet Oku', () => {
-        if (mechanics.forces.length >= MAX_ITEMS) return toast('Kuvvet sınırına ulaştın.');
-        const target = mechanics.blocks.find((b) => b.id === mechanics.selectedId) || mechanics.blocks[0] || null;
-        const f = {
-          id: mechanics.nextId++,
-          x: target ? target.x : canvasW * 0.5,
-          y: target ? target.y : canvasH * 0.5,
-          mag: 30, angle: 0, attachedBlockId: target ? target.id : null,
-        };
-        mechanics.forces.push(f);
-        mechanics.selectedId = f.id;
-        renderInspector();
-      }, '', 'force'));
-      grid.appendChild(makeBtn('+ Makara (Atwood)', () => {
-        if ((mechanics.pulleys || []).length >= MAX_ITEMS || mechanics.blocks.length >= MAX_ITEMS - 1) return toast('Eleman sınırına ulaştın.');
-        mechanics.pulleys ??= [];
-        const px = clamp(canvasW * 0.52 + (Math.random() - 0.5) * 140, 90, canvasW - 90);
-        const py = 92;
-        const bA = { id: mechanics.nextId++, x: px - 18, y: py + 110, initX: px - 18, initY: py + 110, vx: 0, vy: 0, ax: 0, ay: 0, mass: 2.0, size: 34, color: '#10b981', trail: [] };
-        const bB = { id: mechanics.nextId++, x: px + 18, y: py + 110, initX: px + 18, initY: py + 110, vx: 0, vy: 0, ax: 0, ay: 0, mass: 3.5, size: 38, color: '#38bdf8', trail: [] };
-        const p = { id: mechanics.nextId++, x: px, y: py, radius: 18, ropeLen: 220, blockAId: bA.id, blockBId: bB.id };
-        mechanics.blocks.push(bA, bB);
-        mechanics.pulleys.push(p);
-        mechanics.selectedId = p.id;
-        renderInspector();
-      }, '', 'pulley'));
-      grid.appendChild(makeBtn('+ Basit Sarkaç', () => {
-        if ((mechanics.pulleys || []).length >= MAX_ITEMS || mechanics.blocks.length >= MAX_ITEMS) return toast('Eleman sınırına ulaştın.');
-        mechanics.pulleys ??= [];
-        const px = clamp(canvasW * 0.45 + (Math.random() - 0.5) * 140, 90, canvasW - 90);
-        const py = 86;
-        const len = 175;
-        const bA = { id: mechanics.nextId++, x: px + len * 0.65, y: py + len * 0.75, initX: px + len * 0.65, initY: py + len * 0.75, vx: 0, vy: 0, ax: 0, ay: 0, mass: 2.0, size: 32, color: '#f59e0b', trail: [] };
-        const p = { id: mechanics.nextId++, x: px, y: py, radius: 12, ropeLen: len, blockAId: bA.id, blockBId: null };
-        mechanics.blocks.push(bA);
-        mechanics.pulleys.push(p);
-        mechanics.selectedId = p.id;
-        renderInspector();
-      }, '', 'pendulum'));
+      const mechBodyBtns = [
+        makeBtn('+ Kütle Bloğu', () => {
+          if (mechanics.blocks.length >= MAX_ITEMS) return toast('Cisim sınırına ulaştın.');
+          const colors = ['#10b981', '#38bdf8', '#f59e0b', '#a855f7', '#ec4899'];
+          const x = clamp(canvasW * 0.45 + (Math.random() - 0.5) * 160, 50, canvasW - 50);
+          const y = floorY - 22;
+          const b = {
+            id: mechanics.nextId++, x, y, initX: x, initY: y,
+            vx: 0, vy: 0, ax: 0, ay: 0, mass: 2.5, size: 40,
+            color: colors[mechanics.blocks.length % colors.length], trail: [],
+          };
+          mechanics.blocks.push(b);
+          mechanics.selectedId = b.id;
+          renderInspector();
+        }, '', 'block'),
+        makeBtn('+ Ağır Çelik Blok (6 kg)', () => {
+          if (mechanics.blocks.length >= MAX_ITEMS) return toast('Cisim sınırına ulaştın.');
+          const x = clamp(canvasW * 0.55 + (Math.random() - 0.5) * 140, 56, canvasW - 56);
+          const y = floorY - 26;
+          const b = {
+            id: mechanics.nextId++, x, y, initX: x, initY: y,
+            vx: 0, vy: 0, ax: 0, ay: 0, mass: 6.0, size: 48,
+            color: '#64748b', trail: [],
+          };
+          mechanics.blocks.push(b);
+          mechanics.selectedId = b.id;
+          renderInspector();
+        }, '', 'heavy_block'),
+        makeBtn('+ Atış Cismi (v₀)', () => {
+          if (mechanics.blocks.length >= MAX_ITEMS) return toast('Cisim sınırına ulaştın.');
+          const x = clamp(canvasW * 0.20, 48, canvasW - 120);
+          const y = Math.max(82, floorY - 140);
+          const b = {
+            id: mechanics.nextId++, x, y, initX: x, initY: y,
+            vx: 6, vy: 0, initVx: 6, initVy: 0, ax: 0, ay: 0, mass: 1.5, size: 32,
+            color: '#f0622d', trail: [],
+          };
+          mechanics.blocks.push(b);
+          mechanics.selectedId = b.id;
+          renderInspector();
+        }, '', 'launch_block'),
+        makeBtn('+ Eğik Düzlem', () => {
+          if (mechanics.ramps.length >= MAX_ITEMS) return toast('Eğik düzlem sınırına ulaştın.');
+          const r = {
+            id: mechanics.nextId++,
+            x: clamp(canvasW * 0.2 + mechanics.ramps.length * 60, 40, canvasW - 220),
+            y: floorY, width: 210, angle: 25, mu: 0.12,
+          };
+          mechanics.ramps.push(r);
+          mechanics.selectedId = r.id;
+          renderInspector();
+        }, '', 'ramp'),
+      ];
+      const mechSysBtns = [
+        makeBtn('+ Yay', () => {
+          if (mechanics.springs.length >= MAX_ITEMS) return toast('Yay sınırına ulaştın.');
+          const target = mechanics.blocks.find((b) => b.id === mechanics.selectedId) || mechanics.blocks[0] || null;
+          const sp = {
+            id: mechanics.nextId++,
+            x: target ? clamp(target.x + 120, 40, canvasW - 30) : canvasW * 0.72,
+            y: target ? target.y : floorY - 22,
+            k: 60, restLen: 110, attachedBlockId: target ? target.id : null,
+          };
+          mechanics.springs.push(sp);
+          mechanics.selectedId = sp.id;
+          renderInspector();
+        }, '', 'spring'),
+        makeBtn('+ Kuvvet Oku', () => {
+          if (mechanics.forces.length >= MAX_ITEMS) return toast('Kuvvet sınırına ulaştın.');
+          const target = mechanics.blocks.find((b) => b.id === mechanics.selectedId) || mechanics.blocks[0] || null;
+          const f = {
+            id: mechanics.nextId++,
+            x: target ? target.x : canvasW * 0.5,
+            y: target ? target.y : canvasH * 0.5,
+            mag: 30, angle: 0, attachedBlockId: target ? target.id : null,
+          };
+          mechanics.forces.push(f);
+          mechanics.selectedId = f.id;
+          renderInspector();
+        }, '', 'force'),
+        makeBtn('+ Makara (Atwood)', () => {
+          if ((mechanics.pulleys || []).length >= MAX_ITEMS || mechanics.blocks.length >= MAX_ITEMS - 1) return toast('Eleman sınırına ulaştın.');
+          mechanics.pulleys ??= [];
+          const px = clamp(canvasW * 0.52 + (Math.random() - 0.5) * 140, 90, canvasW - 90);
+          const py = 92;
+          const bA = { id: mechanics.nextId++, x: px - 18, y: py + 110, initX: px - 18, initY: py + 110, vx: 0, vy: 0, ax: 0, ay: 0, mass: 2.0, size: 34, color: '#10b981', trail: [] };
+          const bB = { id: mechanics.nextId++, x: px + 18, y: py + 110, initX: px + 18, initY: py + 110, vx: 0, vy: 0, ax: 0, ay: 0, mass: 3.5, size: 38, color: '#38bdf8', trail: [] };
+          const p = { id: mechanics.nextId++, x: px, y: py, radius: 18, ropeLen: 220, blockAId: bA.id, blockBId: bB.id };
+          mechanics.blocks.push(bA, bB);
+          mechanics.pulleys.push(p);
+          mechanics.selectedId = p.id;
+          renderInspector();
+        }, '', 'pulley'),
+        makeBtn('+ Basit Sarkaç', () => {
+          if ((mechanics.pulleys || []).length >= MAX_ITEMS || mechanics.blocks.length >= MAX_ITEMS) return toast('Eleman sınırına ulaştın.');
+          mechanics.pulleys ??= [];
+          const px = clamp(canvasW * 0.45 + (Math.random() - 0.5) * 140, 90, canvasW - 90);
+          const py = 86;
+          const len = 175;
+          const bA = { id: mechanics.nextId++, x: px + len * 0.65, y: py + len * 0.75, initX: px + len * 0.65, initY: py + len * 0.75, vx: 0, vy: 0, ax: 0, ay: 0, mass: 2.0, size: 32, color: '#f59e0b', trail: [] };
+          const p = { id: mechanics.nextId++, x: px, y: py, radius: 12, ropeLen: len, blockAId: bA.id, blockBId: null };
+          mechanics.blocks.push(bA);
+          mechanics.pulleys.push(p);
+          mechanics.selectedId = p.id;
+          renderInspector();
+        }, '', 'pendulum'),
+      ];
+      addGroup('mech-body', 'Cisim ve Yüzey', mechBodyBtns, true);
+      addGroup('mech-sys', 'Kuvvet ve Sistemler', mechSysBtns, true);
       paletteEl.appendChild(grid);
       addDivider();
       const row = document.createElement('div');
@@ -3888,63 +4254,79 @@ export function createSandboxLabController({ showToast } = {}) {
       }, 'is-danger is-center'));
     } else if (activeTab === 'waves') {
       addTitle('Dalga Havuzu');
-      grid.appendChild(makeBtn('+ Dalga Kaynağı', () => {
-        if (waves.sources.length >= 5) {
-          toast('En fazla 5 dalga kaynağı ekleyebilirsin.');
-          return;
-        }
-        const s = {
-          id: waves.nextId++,
-          x: clamp(canvasW * 0.3 + (Math.random() - 0.5) * 100, 45, canvasW - 45),
-          y: clamp(canvasH * 0.5 + (Math.random() - 0.5) * 140, 45, canvasH - 45),
-          freq: 2.2, amp: 1.0, phaseDeg: 0,
-        };
-        waves.sources.push(s);
-        waves.selectedId = s.id;
-        renderInspector();
-      }, '', 'actuator'));
-      grid.appendChild(makeBtn('+ Bariyer / Yarık', () => {
-        if (waves.barriers.length >= MAX_ITEMS) return toast('Bariyer sınırına ulaştın.');
-        const bar = {
-          id: waves.nextId++,
-          x: canvasW * 0.55, y: canvasH * 0.5,
-          len: Math.min(220, canvasH * 0.6), angle: 90,
-          slits: 2, slitGap: 68, slitWidth: 24,
-        };
-        waves.barriers.push(bar);
-        waves.selectedId = bar.id;
-        renderInspector();
-      }, '', 'barrier'));
-      grid.appendChild(makeBtn('+ Sığlık Bölgesi', () => {
-        waves.zones ??= [];
-        if (waves.zones.length >= 6) return toast('En fazla 6 sığlık bölgesi ekleyebilirsin.');
-        const z = {
-          id: waves.nextId++,
-          x: clamp(canvasW * 0.52, 40, canvasW - 220),
-          y: clamp(canvasH * 0.28, 36, canvasH - 180),
-          w: 170, h: 150, n: 1.55,
-        };
-        waves.zones.push(z);
-        waves.selectedId = z.id;
-        renderInspector();
-      }, '', 'shallow'));
-      grid.appendChild(makeBtn('+ Hareketli Kaynak (Doppler)', () => {
-        if (waves.sources.length >= 5) return toast('En fazla 5 dalga kaynağı ekleyebilirsin.');
-        const s = {
-          id: waves.nextId++,
-          x: clamp(canvasW * 0.25, 45, canvasW - 45),
-          y: clamp(canvasH * 0.5, 45, canvasH - 45),
-          freq: 2.2, amp: 1.0, phaseDeg: 0, vx: 42, vy: 0,
-        };
-        waves.sources.push(s);
-        waves.selectedId = s.id;
-        renderInspector();
-      }, '', 'doppler'));
-      grid.appendChild(makeBtn('Dalga probunu ortala', () => {
-        waves.probe.x = canvasW * 0.72;
-        waves.probe.y = canvasH * 0.5;
-        waves.probe.history = [];
-      }, '', 'probe'));
+      addGroup('wave-src', 'Kaynaklar', [
+        makeBtn('+ Dalga Kaynağı', () => {
+          if (waves.sources.length >= 5) {
+            toast('En fazla 5 dalga kaynağı ekleyebilirsin.');
+            return;
+          }
+          const s = {
+            id: waves.nextId++,
+            x: clamp(canvasW * 0.3 + (Math.random() - 0.5) * 100, 45, canvasW - 45),
+            y: clamp(canvasH * 0.5 + (Math.random() - 0.5) * 140, 45, canvasH - 45),
+            freq: 2.2, amp: 1.0, phaseDeg: 0,
+          };
+          waves.sources.push(s);
+          waves.selectedId = s.id;
+          renderInspector();
+        }, '', 'actuator'),
+        makeBtn('+ Hareketli Kaynak (Doppler)', () => {
+          if (waves.sources.length >= 5) return toast('En fazla 5 dalga kaynağı ekleyebilirsin.');
+          const s = {
+            id: waves.nextId++,
+            x: clamp(canvasW * 0.25, 45, canvasW - 45),
+            y: clamp(canvasH * 0.5, 45, canvasH - 45),
+            freq: 2.2, amp: 1.0, phaseDeg: 0, vx: 42, vy: 0,
+          };
+          waves.sources.push(s);
+          waves.selectedId = s.id;
+          renderInspector();
+        }, '', 'doppler'),
+        makeBtn('+ Düzlem Dalga', () => {
+          if (waves.sources.length >= 5) return toast('En fazla 5 dalga kaynağı ekleyebilirsin.');
+          const s = {
+            id: waves.nextId++,
+            x: clamp(canvasW * 0.16, 48, canvasW - 60),
+            y: canvasH * 0.5,
+            freq: 2.0, amp: 1.0, phaseDeg: 0, plane: true,
+          };
+          waves.sources.push(s);
+          waves.selectedId = s.id;
+          renderInspector();
+        }, '', 'plane'),
+      ], true);
+      addGroup('wave-env', 'Engel ve Ölçüm', [
+        makeBtn('+ Bariyer / Yarık', () => {
+          if (waves.barriers.length >= MAX_ITEMS) return toast('Bariyer sınırına ulaştın.');
+          const bar = {
+            id: waves.nextId++,
+            x: canvasW * 0.55, y: canvasH * 0.5,
+            len: Math.min(220, canvasH * 0.6), angle: 90,
+            slits: 2, slitGap: 68, slitWidth: 24,
+          };
+          waves.barriers.push(bar);
+          waves.selectedId = bar.id;
+          renderInspector();
+        }, '', 'barrier'),
+        makeBtn('+ Sığlık Bölgesi', () => {
+          waves.zones ??= [];
+          if (waves.zones.length >= 6) return toast('En fazla 6 sığlık bölgesi ekleyebilirsin.');
+          const z = {
+            id: waves.nextId++,
+            x: clamp(canvasW * 0.52, 40, canvasW - 220),
+            y: clamp(canvasH * 0.28, 36, canvasH - 180),
+            w: 170, h: 150, n: 1.55,
+          };
+          waves.zones.push(z);
+          waves.selectedId = z.id;
+          renderInspector();
+        }, '', 'shallow'),
+        makeBtn('Dalga probunu ortala', () => {
+          waves.probe.x = canvasW * 0.72;
+          waves.probe.y = canvasH * 0.5;
+          waves.probe.history = [];
+        }, '', 'probe'),
+      ], true);
       paletteEl.appendChild(grid);
       addDivider();
       paletteEl.appendChild(makeBtn('Seçiliyi Sil', () => {
@@ -3973,24 +4355,30 @@ export function createSandboxLabController({ showToast } = {}) {
           type,
           x: clamp(canvasW * 0.5 + (Math.random() - 0.5) * 160, 50, canvasW - 50),
           y: clamp(canvasH * 0.5 + (Math.random() - 0.5) * 120, 50, canvasH - 50),
-          q: type === 'charge_pos' ? 5 : type === 'charge_neg' ? -5 : 0,
+          q: type === 'charge_pos' ? 5 : type === 'charge_neg' ? -5 : type === 'plate' ? 8 : 0,
           angle: 0,
           moment: type === 'magnet' ? 6 : 0,
-          current: type === 'wire' ? 6 : 0,
+          current: (type === 'wire' || type === 'coil') ? 6 : 0,
         };
         fields.items.push(it);
         fields.selectedId = it.id;
         renderPalette();
         renderInspector();
       };
-      grid.appendChild(makeBtn('+ Pozitif yük', () => spawnFd('charge_pos'), '', 'charge_pos'));
-      grid.appendChild(makeBtn('+ Negatif yük', () => spawnFd('charge_neg'), '', 'charge_neg'));
-      grid.appendChild(makeBtn('+ Çubuk Mıknatıs', () => spawnFd('magnet'), '', 'magnet'));
-      grid.appendChild(makeBtn('+ Akım taşıyan tel', () => spawnFd('wire'), '', 'wire'));
-      grid.appendChild(makeBtn('Alan probunu ortala', () => {
-        fields.probe.x = canvasW * 0.5;
-        fields.probe.y = canvasH * 0.3;
-      }, '', 'compass'));
+      addGroup('field-elec', 'Elektrik Kaynakları', [
+        makeBtn('+ Pozitif yük', () => spawnFd('charge_pos'), '', 'charge_pos'),
+        makeBtn('+ Negatif yük', () => spawnFd('charge_neg'), '', 'charge_neg'),
+        makeBtn('+ Yüklü Levha', () => spawnFd('plate'), '', 'plate'),
+      ], true);
+      addGroup('field-mag', 'Manyetizma ve Prob', [
+        makeBtn('+ Çubuk Mıknatıs', () => spawnFd('magnet'), '', 'magnet'),
+        makeBtn('+ Akım taşıyan tel', () => spawnFd('wire'), '', 'wire'),
+        makeBtn('+ Bobin (Solenoid)', () => spawnFd('coil'), '', 'coil'),
+        makeBtn('Alan probunu ortala', () => {
+          fields.probe.x = canvasW * 0.5;
+          fields.probe.y = canvasH * 0.3;
+        }, '', 'compass'),
+      ], true);
       paletteEl.appendChild(grid);
       const {electric,magnetic}=fieldChannels(fields);
       const showMagnetic=magnetic&&(!electric||fields.showMagnetic);
@@ -4005,7 +4393,7 @@ export function createSandboxLabController({ showToast } = {}) {
       row.className = 'sb-btn-row';
       row.appendChild(makeBtn('Döndür (+30°)', () => {
         const sel = fields.items.find((i) => i.id === fields.selectedId);
-        if (sel && sel.type === 'magnet') {
+        if (sel && (sel.type === 'magnet' || sel.type === 'coil' || sel.type === 'plate')) {
           sel.angle = (sel.angle - 30) % 360;
           renderInspector();
         }
@@ -4042,20 +4430,25 @@ export function createSandboxLabController({ showToast } = {}) {
         fluids.selectedId = b.id;
         renderInspector();
       };
-      grid.appendChild(makeBtn('+ Ahşap Blok', () => spawnMat('wood'), '', 'wood'));
-      grid.appendChild(makeBtn('+ Buz', () => spawnMat('ice'), '', 'ice'));
-      grid.appendChild(makeBtn('+ Alüminyum', () => spawnMat('aluminum'), '', 'aluminum'));
-      grid.appendChild(makeBtn('+ Demir', () => spawnMat('iron'), '', 'iron'));
-      grid.appendChild(makeBtn('+ Altın', () => spawnMat('gold'), '', 'gold'));
+      addGroup('fluid-samples', 'Katı Numuneler', [
+        makeBtn('+ Mantar', () => spawnMat('cork'), '', 'cork'),
+        makeBtn('+ Ahşap Blok', () => spawnMat('wood'), '', 'wood'),
+        makeBtn('+ Buz', () => spawnMat('ice'), '', 'ice'),
+        makeBtn('+ Tuğla', () => spawnMat('brick'), '', 'brick'),
+        makeBtn('+ Alüminyum', () => spawnMat('aluminum'), '', 'aluminum'),
+        makeBtn('+ Demir', () => spawnMat('iron'), '', 'iron'),
+        makeBtn('+ Bakır', () => spawnMat('copper'), '', 'copper'),
+        makeBtn('+ Altın', () => spawnMat('gold'), '', 'gold'),
+      ], true);
       paletteEl.appendChild(grid);
       addDivider();
       addTitle('Sıvı Türü');
       const seg = document.createElement('div');
-      seg.className = 'sb-seg';
-      ['water', 'oil', 'mercury'].forEach((k) => {
+      seg.className = 'sb-seg sb-seg-fluids';
+      ['water', 'oil', 'glycerin', 'mercury'].forEach((k) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.textContent = k === 'water' ? 'Su' : k === 'oil' ? 'Yağ' : 'Cıva';
+        b.textContent = FLUID_TYPES[k].name;
         if (fluids.fluidKey === k) b.classList.add('is-active');
         b.addEventListener('click', () => {
           const before = snapshot();
@@ -4087,40 +4480,144 @@ export function createSandboxLabController({ showToast } = {}) {
       paletteEl.appendChild(row);
     } else if (activeTab === 'gas') {
       addTitle('Piston ve ölçüm araçları');
-      for(const [field,label] of [['sensor','Manometre'],['thermometer','Termometre'],['molecules','Tanecikler']]) {
+      addGroup('gas-tools', 'Ölçüm ve Görünüm', [['sensor','Manometre'],['thermometer','Termometre'],['molecules','Tanecikler']].map(([field,label]) => {
         const button=makeBtn(label,()=>{gas[field]=!gas[field];renderPalette();renderInspector();},gas[field]?'is-toggle-on':'',field);
         button.setAttribute('aria-pressed',String(gas[field]));
-        grid.appendChild(button);
-      }
+        return button;
+      }), true);
       paletteEl.appendChild(grid);
     } else if (activeTab === 'heat') {
-      addTitle('Düzenek Araçları');
+      addTitle('Isı Deney Düzenekleri');
+      addGroup('heat-setups', 'Hazır Isı Deneyleri', HEAT_EXPERIMENTS.map(([id, label]) => {
+        const toolKey = id === 'ice' ? 'iceMelt' : id;
+        const btn = makeBtn(label, () => {
+          loadExperiment('heat', id);
+          paused = true;
+          clocks.set('heat', 0);
+          renderPalette();
+          renderInspector();
+        }, heat.mode === id ? 'is-toggle-on' : '', toolKey);
+        btn.setAttribute('aria-pressed', String(heat.mode === id));
+        return btn;
+      }), true);
+      paletteEl.appendChild(grid);
+      addDivider();
       paletteEl.appendChild(makeBtn('Düzeneği Sıfırla', () => {
         loadExperiment('heat', heat.mode || 'heating');
         paused = true;
         clocks.set('heat', 0);
+        renderPalette();
         renderInspector();
       }, 'is-center'));
     } else if (activeTab === 'quantum') {
-      addTitle('Işık ve madde araçları');
-      for(const [type,label] of [['source','+ Işık Kaynağı'],['tube','+ Fotoelektrik Tüp'],['furnace','+ Siyah Cisim Fırını']]) {
-        grid.appendChild(makeBtn(label,()=>{
+      addTitle('Atom ve ışıma araçları');
+      addGroup('quantum-tools', 'Atom, Işıma ve Tayf', [
+        ['source','+ Işık Kaynağı'],
+        ['tube','+ Fotoelektrik Tüp'],
+        ['furnace','+ Siyah Cisim Fırını'],
+        ['spectrum','+ Gaz Tayf Tüpü (H/He/Na)'],
+      ].map(([type,label]) =>
+        makeBtn(label,()=>{
           if(quantum.elements.length>=MAX_ITEMS) return toast('Eleman sınırına ulaştın.');
           const x=type==='source'?190:type==='tube'?680:450;
-          const y=125+(quantum.elements.filter(e=>e.type===type).length%3)*125;
+          const y=135+(quantum.elements.filter(e=>e.type===type).length%3)*135;
           const item=makeQuantumElement(type,quantum.nextId++,x,y);
           quantum.elements.push(item);
           quantum.selectedId=item.id;
           renderInspector();
-        }, '', type));
-      }
+        }, '', type)
+      ), true);
       paletteEl.appendChild(grid);
       addDivider();
       paletteEl.appendChild(makeBtn('Seçiliyi Sil',()=>removeSelection(),'is-danger'));
       paletteEl.appendChild(makeBtn('Temizle',()=>{quantum.elements=[];quantum.selectedId=null;renderInspector();},'is-danger'));
+    } else if (activeTab === 'solidstate') {
+      addTitle('Katıhâl Numuneleri');
+      addGroup('ss-materials', 'Malzeme Numuneleri', Object.entries(SOLID_MATERIALS).map(([key, mat]) => {
+        const b = makeBtn(mat.name, () => {
+          solidstate.material = key;
+          renderPalette();
+          renderInspector();
+        }, solidstate.material === key ? 'is-toggle-on' : '', key);
+        b.setAttribute('aria-pressed', String(solidstate.material === key));
+        return b;
+      }), true);
+      addGroup('ss-cryo', 'Sıcaklık Kısayolları', [
+        ['Sıvı Helyum (4 K)', 4],
+        ['Sıvı Azot (77 K)', 77],
+        ['Oda Sıcaklığı (300 K)', 300],
+        ['Yüksek Sıcaklık (500 K)', 500],
+      ].map(([label, temp]) => makeBtn(label, () => {
+        solidstate.temperature = temp;
+        renderInspector();
+      }, Math.abs(solidstate.temperature - temp) < 4 ? 'is-toggle-on is-center' : 'is-center')), true);
+      paletteEl.appendChild(grid);
+    } else if (activeTab === 'nuclear') {
+      addTitle('Radyoaktivite ve Zırhlama');
+      addGroup('nuc-sources', 'Radyoaktif Kaynaklar', Object.entries(NUCLEAR_SOURCES).map(([key, src]) => {
+        const b = makeBtn(src.name, () => {
+          nuclear.sourceType = key;
+          nuclear.halfLife = src.halfLife;
+          nuclear.t = 0;
+          clocks.set('nuclear', 0);
+          renderPalette();
+          renderInspector();
+        }, nuclear.sourceType === key ? 'is-toggle-on' : '', key);
+        b.setAttribute('aria-pressed', String(nuclear.sourceType === key));
+        return b;
+      }), true);
+      addGroup('nuc-shields', 'Zırh Plakaları Ekle', Object.entries(NUCLEAR_SHIELDS).map(([key, sh]) =>
+        makeBtn(`+ ${sh.name}`, () => {
+          if (nuclear.shields.length >= 6) return toast('En fazla 6 zırh plakası yerleştirebilirsin.');
+          const x = clamp(320 + nuclear.shields.length * 76, 230, nuclear.detectorX - 65);
+          const item = { id: nuclear.nextId++, type: key, x, thicknessMm: sh.defaultMm };
+          nuclear.shields.push(item);
+          nuclear.selectedId = item.id;
+          renderInspector();
+        }, '', key)
+      ), true);
+      paletteEl.appendChild(grid);
+      addDivider();
+      const row = document.createElement('div');
+      row.className = 'sb-btn-row';
+      row.appendChild(makeBtn('Zırhı Sil', () => removeSelection(), 'is-danger is-center'));
+      row.appendChild(makeBtn('Zırhları Temizle', () => { nuclear.shields = []; nuclear.selectedId = null; renderInspector(); }, 'is-danger is-center'));
+      paletteEl.appendChild(row);
+    } else if (activeTab === 'plasma') {
+      addTitle('Parçacık Demetleri');
+      addGroup('plasma-beams', 'Parçacık Türleri (Aç/Kapat)', Object.entries(PARTICLE_SPECIES).map(([key, sp]) => {
+        const active = (plasma.particles || []).includes(key);
+        const b = makeBtn(sp.name, () => {
+          const list = new Set(plasma.particles || []);
+          if (list.has(key) && list.size > 1) list.delete(key);
+          else list.add(key);
+          plasma.particles = [...list];
+          renderPalette();
+          renderInspector();
+        }, active ? 'is-toggle-on' : '', key);
+        b.setAttribute('aria-pressed', String(active));
+        return b;
+      }), true);
+      paletteEl.appendChild(grid);
+      addDivider();
+      paletteEl.appendChild(makeBtn('B Yönünü Ters Çevir (⊗ ↔ ⊙)', () => {
+        plasma.fieldB = Number((-plasma.fieldB).toFixed(3));
+        renderInspector();
+        toast(`Manyetik alan ters çevrildi: B = ${plasma.fieldB.toFixed(2)} T`);
+      }, 'is-center'));
+      paletteEl.appendChild(makeBtn('Wien Dengesi Kur (E = vB)', () => {
+        const info = evaluatePlasma(plasma);
+        const p = info.primary;
+        if (p && Math.abs(plasma.fieldB) > 0.01) {
+          plasma.fieldE = clamp(Math.round((p.speed * plasma.fieldB) / 1000), -600, 600);
+          renderInspector();
+          toast(`Wien dengesi ayarlandı: E = ${plasma.fieldE} kV/m`);
+        }
+      }, 'is-center'));
     }
     grid.scrollLeft = scroll;
     updateTrayControls();
+    syncGroupCollapseButton();
   }
 
   function removeSelection() {
@@ -4225,13 +4722,14 @@ export function createSandboxLabController({ showToast } = {}) {
       ];
     }
     if (activeTab === 'waves') return [
-      ...waves.sources.map(item => [item, (item.vx || item.vy) ? 'doppler' : 'actuator', 'waves_src']),
+      ...waves.sources.map(item => [item, item.plane ? 'plane' : (item.vx || item.vy) ? 'doppler' : 'actuator', 'waves_src']),
       ...waves.barriers.map(item => [item, 'barrier', 'waves_bar']),
       ...(waves.zones || []).map(item => [item, 'shallow', 'waves_zone']),
     ];
     if (activeTab === 'fields') return fields.items.map(item => [item, item.type, 'fields_item']);
     if (activeTab === 'fluids') return fluids.blocks.map(item => [item, item.matKey, 'fluids_block']);
     if (activeTab === 'quantum') return quantum.elements.map(item => [item, item.type, 'quantum']);
+    if (activeTab === 'nuclear') return (nuclear.shields || []).map(item => [item, item.type, 'nuclear_shield']);
     return [];
   }
 
@@ -4244,8 +4742,11 @@ export function createSandboxLabController({ showToast } = {}) {
   }
 
   function toolPurpose(type) {
-    const sample = MATERIAL_PRESETS[type];
-    return sample ? `${sample.rho.toLocaleString('tr-TR')} kg/m³` : TOOL_PURPOSE[type];
+    if (activeTab === 'fluids') {
+      const sample = MATERIAL_PRESETS[type];
+      if (sample) return `${sample.rho.toLocaleString('tr-TR')} kg/m³`;
+    }
+    return TOOL_PURPOSE[type] || '';
   }
 
   function updateObjectPicker() {
@@ -4315,6 +4816,16 @@ export function createSandboxLabController({ showToast } = {}) {
             sel.resistance = v;
             solveCircuitMNA(circuit);
           });
+        } else if (sel.type === 'rheostat') {
+          addSlider(card, 'Sürgü Direnci (R)', sel.resistance ?? 50, 1, 500, 1, 'Ω', (v) => {
+            sel.resistance = v;
+            solveCircuitMNA(circuit);
+          });
+        } else if (sel.type === 'motor') {
+          addSlider(card, 'Motor İç Direnci', sel.resistance ?? 12, 2, 60, 1, 'Ω', (v) => {
+            sel.resistance = v;
+            solveCircuitMNA(circuit);
+          });
         } else if (sel.type === 'fuse') {
           addSlider(card, 'Sigorta Eşiği', sel.rating ?? 1.5, 0.2, 5, 0.1, 'A', (v) => {
             sel.rating = v;
@@ -4374,7 +4885,7 @@ export function createSandboxLabController({ showToast } = {}) {
           card.appendChild(readings);
         }
         addTitle(toolName(sel.type), measurements);
-        if (['battery','current','ammeter','voltmeter','bulb','switch','led','fuse','capacitor'].includes(sel.type)) {
+        if (['battery','current','ammeter','voltmeter','bulb','switch','led','diode','rheostat','motor','buzzer','fuse','capacitor'].includes(sel.type)) {
           const model = document.createElement('p');
           model.className = 'sb-empty-note';
           model.textContent = {
@@ -4383,8 +4894,12 @@ export function createSandboxLabController({ showToast } = {}) {
             ammeter:'Seri bağla. İç direnç 0,01 Ω.',
             voltmeter:'Paralel bağla. Giriş direnci 10 MΩ.',
             bulb:'Sabit dirençli ampul modeli.',
+            rheostat:'1 Ω – 500 Ω arası sürekli ayarlanabilir sürgülü reosta.',
             switch:'Temas direnci 0,01 Ω.',
+            diode:'Silisyum diyot modeli: tek yönlü iletim eşiği ~0,7 V (A → B).',
             led:'Doğrusal olmayan diyot modeli: iletim eşiği ~1,8 V (A → B).',
+            motor:'DC motor modeli: geçen akımın yönüne ve büyüklüğüne göre döner (Başlat ile izle).',
+            buzzer:'Elektromanyetik zil / buzzer (30 Ω): |I| > 50 mA olduğunda ses halkaları yayar.',
             fuse:'Akım eşiği aşıldığında devreyi keser.',
             capacitor:'RC zaman adımlı sığaç modeli (başlat ile şarj/deşarj izlenir).'
           }[sel.type];
@@ -4424,8 +4939,26 @@ export function createSandboxLabController({ showToast } = {}) {
         if (sel.type === 'slab') {
           addSlider(card,'Camın Kırılma İndisi',sel.index ?? 1.5,1.1,2.2,0.01,'',(v)=>{sel.index=v;});
         }
-        if (sel.type === 'convex' || sel.type === 'concave' || sel.type === 'mirror_concave') {
+        if (sel.type === 'convex' || sel.type === 'concave' || sel.type === 'mirror_concave' || sel.type === 'mirror_convex') {
           addSlider(card, 'Odak Uzaklığı (f)', sel.f, 40, 240, 5, 'cm', (v) => { sel.f = v; });
+        }
+        if (sel.type === 'filter') {
+          const seg = document.createElement('div');
+          seg.className = 'sb-seg';
+          [['red', 'Kırmızı'], ['green', 'Yeşil'], ['blue', 'Mavi']].forEach(([col, lbl]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = lbl;
+            if ((sel.filterColor || 'red') === col) b.classList.add('is-active');
+            b.addEventListener('click', () => {
+              const before = snapshot();
+              sel.filterColor = col;
+              renderInspector();
+              remember(before);
+            });
+            seg.appendChild(b);
+          });
+          card.appendChild(seg);
         }
         if (sel.type === 'object') {
           addSlider(card, 'Cisim Boyu', sel.halfLen || 46, 18, 90, 2, 'px', (v) => { sel.halfLen = v; });
@@ -4491,8 +5024,8 @@ export function createSandboxLabController({ showToast } = {}) {
         addSlider(card, 'Frekans (f)', selS.freq, 0.5, 4.5, 0.1, 'Hz', (v) => { selS.freq = v; });
         addSlider(card, 'Genlik (A)', selS.amp, 0.2, 2.0, 0.1, '', (v) => { selS.amp = v; });
         addSlider(card, 'Faz (φ)', selS.phaseDeg, 0, 360, 15, '°', (v) => { selS.phaseDeg = v; });
-        addSlider(card, 'Hız X (Doppler)', selS.vx || 0, -65, 65, 2, 'px/s', (v) => { selS.vx = v; });
-        addSlider(card, 'Hız Y (Doppler)', selS.vy || 0, -65, 65, 2, 'px/s', (v) => { selS.vy = v; });
+        addSlider(card, 'Hız X (Doppler)', (selS.vx || 0) / PIXELS_PER_METER, -1.6, 1.6, 0.05, 'm/s', (v) => { selS.vx = v * PIXELS_PER_METER; });
+        addSlider(card, 'Hız Y (Doppler)', (selS.vy || 0) / PIXELS_PER_METER, -1.6, 1.6, 0.05, 'm/s', (v) => { selS.vy = v * PIXELS_PER_METER; });
       } else if (selB) {
         const seg = document.createElement('div');
         seg.className = 'sb-seg';
@@ -4554,6 +5087,12 @@ export function createSandboxLabController({ showToast } = {}) {
           addSlider(card, 'Manyetik Dipol Momenti', sel.moment, 0, 12, 1, 'A·m²', (v) => { sel.moment = v; });
         } else if (sel.type === 'wire') {
           addSlider(card, 'Tel Akımı (I)', sel.current, -10, 10, 1, 'A', (v) => { sel.current = v; });
+        } else if (sel.type === 'coil') {
+          addSlider(card, 'Bobin açısı (+x ekseninden)', normalizeDeg(-sel.angle), 0, 360, 5, '°', (v) => { sel.angle = -v; });
+          addSlider(card, 'Bobin Akımı (I)', sel.current ?? 6, -12, 12, 1, 'A', (v) => { sel.current = v; });
+        } else if (sel.type === 'plate') {
+          addSlider(card, 'Levha açısı (+x ekseninden)', normalizeDeg(-sel.angle), 0, 360, 5, '°', (v) => { sel.angle = -v; });
+          addSlider(card, 'Levha Yükü (q)', sel.q ?? 8, -15, 15, 1, 'μC', (v) => { sel.q = v; });
         }
       } else {
         const p = document.createElement('div');
@@ -4664,18 +5203,57 @@ export function createSandboxLabController({ showToast } = {}) {
         addSlider(parameters,'Anot Gerilimi',item.voltage,-5,5,0.1,'V',(v)=>{item.voltage=v;});
       } else if (item?.type==='furnace') {
         addSlider(parameters,'Fırın Sıcaklığı',item.temperature,1500,8000,10,'K',(v)=>{item.temperature=v;});
+      } else if (item?.type==='spectrum') {
+        const picker = document.createElement('select');
+        picker.setAttribute('aria-label', 'Gaz Türü');
+        for (const [id, g] of Object.entries(ATOMIC_GASES)) picker.add(new Option(`${g.name} · Eşik ${g.thresholdV} V`, id));
+        picker.value = item.gas || 'hydrogen';
+        picker.addEventListener('change', () => { const before = snapshot(); item.gas = picker.value; remember(before); });
+        parameters.appendChild(picker);
+        addSlider(parameters, 'Uyarılma Gerilimi', item.voltage ?? 14, 0, 26, 0.5, 'V', (v) => { item.voltage = v; });
       }
       if (item) measurements.appendChild(createReadoutGrid([
-        {label:item.type==='furnace'?'Tepe dalga boyu':'Fotoakım',val:'—',id:'q_primary',cls:'is-accent'},
-        {label:item.type==='furnace'?'Yüzeyden yayılan güç / alan':'En büyük kinetik enerji',val:'—',id:'q_secondary',wide:true},
-        ...(item.type==='furnace' ? [] : [{label:'Durdurma gerilimi',val:'—',id:'q_stop',wide:true}])
+        {label:item.type==='furnace'?'Tepe dalga boyu':item.type==='spectrum'?'Baskın tayf çizgisi':'Fotoakım',val:'—',id:'q_primary',cls:'is-accent'},
+        {label:item.type==='furnace'?'Yüzeyden yayılan güç / alan':item.type==='spectrum'?'Foton enerjisi (hc/λ)':'En büyük kinetik enerji',val:'—',id:'q_secondary',wide:true},
+        ...(item.type==='furnace' || item.type==='spectrum' ? [] : [{label:'Durdurma gerilimi',val:'—',id:'q_stop',wide:true}])
       ]));
-      if (item && item.type !== 'furnace') {
+      if (item && item.type !== 'furnace' && item.type !== 'spectrum') {
         const note = document.createElement('p');
         note.className = 'sb-empty-note';
         note.textContent = 'Modelde %100 foton akısı, kaynak başına 12 mA doyum akımına karşılık gelir.';
         measurements.appendChild(note);
       }
+    } else if (activeTab === 'solidstate') {
+      addSlider(parameters, 'Sıcaklık (T)', solidstate.temperature, 4, 600, 1, 'K', (v) => { solidstate.temperature = v; });
+      addSlider(parameters, 'Manyetik Alan (B)', solidstate.fieldB, 0, 2.0, 0.05, 'T', (v) => { solidstate.fieldB = v; });
+      addSlider(parameters, 'Uygulanan Gerilim (V)', solidstate.voltage, 0.5, 12, 0.5, 'V', (v) => { solidstate.voltage = v; });
+      addSlider(parameters, 'Işık Şiddeti (Fotokond.)', solidstate.light, 0, 100, 5, '%', (v) => { solidstate.light = v; });
+      measurements.appendChild(createReadoutGrid([
+        { label: 'Direnç (R)', val: '—', id: 'ss_r', cls: 'is-accent' },
+        { label: 'Durum', val: '—', id: 'ss_state' },
+        { label: 'Yasak Band / T_c', val: '—', id: 'ss_band', wide: true },
+      ]));
+    } else if (activeTab === 'nuclear') {
+      addSlider(parameters, 'Yarı Ömür (T₁/₂)', nuclear.halfLife, 2, 60, 1, 's', (v) => { nuclear.halfLife = v; });
+      addSlider(parameters, 'Başlangıç Çekirdeği (N₀)', nuclear.initialNuclei, 100, 2000, 100, '', (v) => { nuclear.initialNuclei = v; });
+      const selSh = (nuclear.shields || []).find((s) => s.id === nuclear.selectedId);
+      if (selSh) {
+        addSlider(parameters, `${(NUCLEAR_SHIELDS[selSh.type]?.name || 'Zırh')} Kalınlığı`, selSh.thicknessMm, 0.5, 80, 0.5, 'mm', (v) => { selSh.thicknessMm = v; });
+      }
+      measurements.appendChild(createReadoutGrid([
+        { label: 'Geiger Sayımı', val: '—', id: 'nuc_cpm', cls: 'is-accent' },
+        { label: 'Geçirgenlik', val: '—', id: 'nuc_tr' },
+        { label: 'Kalan Çekirdek N(t)', val: '—', id: 'nuc_rem', wide: true },
+      ]));
+    } else if (activeTab === 'plasma') {
+      addSlider(parameters, 'Hızlandırıcı Gerilim (V)', plasma.accelKv, 1, 50, 1, 'kV', (v) => { plasma.accelKv = v; });
+      addSlider(parameters, 'Manyetik Alan (B)', plasma.fieldB, -1.5, 1.5, 0.02, 'T', (v) => { plasma.fieldB = v; });
+      addSlider(parameters, 'Elektrik Alanı (E · Wien)', plasma.fieldE, -600, 600, 10, 'kV/m', (v) => { plasma.fieldE = v; });
+      measurements.appendChild(createReadoutGrid([
+        { label: 'Sapma Yarıçapı (r)', val: '—', id: 'pl_r', cls: 'is-accent' },
+        { label: 'Giriş Hızı (v)', val: '—', id: 'pl_v' },
+        { label: 'Siklotron Frekansı', val: '—', id: 'pl_fc', wide: true },
+      ]));
     }
     if (activeTab === 'mechanics') {
       const block=mechanics.blocks.find(b=>b.id===mechanics.selectedId);
@@ -4691,8 +5269,12 @@ export function createSandboxLabController({ showToast } = {}) {
     const chart=document.createElement('canvas');
     chart.className='sb-analysis-plot';
     chart.setAttribute('aria-label','Canlı deney grafiği');
-    graph.prepend(chart);
+    const graphFit = document.createElement('div');
+    graphFit.className = 'sb-regression-pill sb-graph-fit';
+    graphFit.hidden = true;
+    graph.prepend(chart, graphFit);
     renderMissions(parameters);
+    updateNotebook();
   }
 
   function benchMissions(tab) {
@@ -4703,7 +5285,7 @@ export function createSandboxLabController({ showToast } = {}) {
       ],
       optics: [
         { id: 'o1', text: 'Işını ekrana veya merceğe düşür', check: () => optics.lastStats.interactions >= 1 },
-        { id: 'o2', text: 'Cisim okuyla görüntü oluştur', check: () => optics.elements.some(e => e.type === 'object') && optics.elements.some(e => ['convex','concave','mirror_concave'].includes(e.type)) },
+        { id: 'o2', text: 'Cisim okuyla görüntü oluştur', check: () => optics.elements.some(e => e.type === 'object') && optics.elements.some(e => ['convex','concave','mirror_concave','mirror_convex'].includes(e.type)) },
       ],
       mechanics: [
         { id: 'm1', text: 'Bir cismi harekete geçir', check: () => mechanics.blocks.some(b => Math.hypot(b.vx, b.vy) > 0.3) },
@@ -4728,7 +5310,19 @@ export function createSandboxLabController({ showToast } = {}) {
         { id: 'g1', text: 'Pistonu sıkıştırıp > 200 kPa elde et', check: () => gasPressure(gas.volume, gas.temperature, gas.amount) > 200 },
       ],
       quantum: [
-        { id: 'q1', text: 'Fotoakım veya fırın tayfı ölç', check: () => (selectedPhototubeReading()?.current ?? 0) > 0.1 || quantum.elements.some(e => e.type === 'furnace') },
+        { id: 'q1', text: 'Fotoakım, fırın veya atom tayfı ölç', check: () => (selectedPhototubeReading()?.current ?? 0) > 0.1 || quantum.elements.some(e => e.type === 'furnace' || e.type === 'spectrum') },
+      ],
+      solidstate: [
+        { id: 'ss1', text: 'Süper iletken fazda Meissner kaldırmayı gözlemle', check: () => evaluateSolidState(solidstate).superconducting },
+        { id: 'ss2', text: 'Yarı iletkende sıcaklığı artırıp direncin düşmesini izle', check: () => ['silicon', 'germanium'].includes(solidstate.material) && solidstate.temperature > 340 },
+      ],
+      nuclear: [
+        { id: 'n1', text: 'Zırh plakasıyla sayımı %50 altına düşür', check: () => evaluateNuclear(nuclear).transmission < 0.5 },
+        { id: 'n2', text: 'Başlat ile en az 1 yarı ömür (T₁/₂) gözlemle', check: () => nuclear.t >= nuclear.halfLife },
+      ],
+      plasma: [
+        { id: 'p1', text: 'Aynı alanda en az 2 farklı parçacığı karşılaştır', check: () => (plasma.particles || []).length >= 2 },
+        { id: 'p2', text: 'Wien hız seçici için elektrik alanı (E) uygula', check: () => Math.abs(plasma.fieldE) >= 20 },
       ],
     };
     return list[tab] || [];
@@ -4750,7 +5344,7 @@ export function createSandboxLabController({ showToast } = {}) {
       const done = Boolean(m.check());
       li.dataset.missionId = m.id;
       li.className = done ? 'is-done' : '';
-      li.textContent = `${done ? '✓' : '○'} ${m.text}`;
+      li.textContent = m.text;
       ul.appendChild(li);
     }
     card.appendChild(ul);
@@ -4764,8 +5358,136 @@ export function createSandboxLabController({ showToast } = {}) {
       if (!li) continue;
       const done = Boolean(m.check());
       li.classList.toggle('is-done', done);
-      li.textContent = `${done ? '✓' : '○'} ${m.text}`;
+      if (li.textContent !== m.text) li.textContent = m.text;
     }
+  }
+
+  function formatMetricNumber(val) {
+    if (!Number.isFinite(val)) return '—';
+    const abs = Math.abs(val);
+    if (abs < 1e-9) return '0.00';
+    if (abs >= 100) return val.toFixed(1);
+    return val.toFixed(2);
+  }
+
+  function computePedagogyHint() {
+    if (activeTab === 'circuit') {
+      if (circuit.solution.fault) {
+        return { tone: 'warn', text: circuit.solution.shortMsg || 'Devrede kısa devre veya çelişkili kaynak bağlantısı var.' };
+      }
+      const blownFuse = circuit.components.find(c => c.type === 'fuse' && c.blown);
+      if (blownFuse) {
+        return { tone: 'warn', text: 'Sigorta akım sınırını aştığı için attı; direnci artırıp sigortayı yenileyebilirsin.' };
+      }
+      const openSwitch = circuit.components.find(c => c.type === 'switch' && !c.closed);
+      if (openSwitch && circuit.solution.totalSourceCurrent < 0.005) {
+        return { tone: 'info', text: 'Anahtar açık olduğu için akım geçmiyor. Devreyi kapatmak için anahtara tıkla.' };
+      }
+      const reverseLed = circuit.components.find(c => {
+        if (c.type !== 'led' || c._conducting) return false;
+        const r = circuit.solution.compResults.get(c.id);
+        return r && !r.invalid && Math.abs(r.dv) > 0.15;
+      });
+      if (reverseLed) {
+        return { tone: 'info', text: 'LED ters kutuplanmış veya 1,8 V eşik geriliminin altında; pil yönünü ya da gerilimi kontrol et.' };
+      }
+      const hasVoltmeter = circuit.components.some(c => c.type === 'voltmeter');
+      const hasBattery = circuit.components.some(c => c.type === 'battery' && Math.abs(c.voltage) > 0.2);
+      if (hasVoltmeter && hasBattery && circuit.wires.length >= 2 && circuit.solution.totalSourceCurrent < 0.002 && !openSwitch) {
+        return { tone: 'info', text: 'Voltmetre devreye seri bağlanırsa yüksek iç direnci akımı keser; ölçülecek elemana paralel bağla.' };
+      }
+      return null;
+    }
+    if (activeTab === 'optics') {
+      const obj = optics.elements.find(e => e.type === 'object');
+      const convex = optics.elements.find(e => e.type === 'convex');
+      if (obj && convex && Math.abs(obj.x - convex.x) < convex.f * 0.98) {
+        return { tone: 'info', text: 'Cisim odak içinde (d < f): Mercek arkasında düz ve büyük sanal görüntü oluşur.' };
+      }
+      if (optics.elements.some(e => ['laser', 'laser3', 'white'].includes(e.type)) && optics.elements.length > 1 && optics.lastStats.interactions === 0) {
+        return { tone: 'info', text: 'Işın henüz optik elemanlara isabet etmiyor; kaynağı veya merceği hizala.' };
+      }
+      return null;
+    }
+    if (activeTab === 'fluids') {
+      const sel = fluids.blocks.find(b => b.id === fluids.selectedId) || fluids.blocks[0];
+      if (sel) {
+        const mat = MATERIAL_PRESETS[sel.matKey];
+        const fl = FLUID_TYPES[fluids.fluidKey];
+        if (mat && fl) {
+          if (mat.rho > fl.rho) {
+            return { tone: 'info', text: `${mat.name} (${mat.rho} kg/m³) > ${fl.name} (${fl.rho} kg/m³): Ağırlık kaldırma kuvvetinden büyük, cisim batar.` };
+          }
+          return { tone: 'info', text: `${mat.name} (${mat.rho} kg/m³) < ${fl.name} (${fl.rho} kg/m³): Cisim yoğunluk oranında batarak yüzer.` };
+        }
+      }
+      return null;
+    }
+    if (activeTab === 'gas') {
+      if (gas.mode === 'volume') return { tone: 'info', text: 'Boyle Yasası (T, n sabit): Hacmi küçültünce basınç ters orantılı artar (P·V sabit).' };
+      if (gas.mode === 'temperature') return { tone: 'info', text: 'Gay-Lussac Yasası (V, n sabit): Sıcaklık arttıkça basınç doğru orantılı yükselir.' };
+      return { tone: 'info', text: 'Avogadro İlkesi (V, T sabit): Mol sayısı arttıkça kap duvarına çarpma ve basınç artar.' };
+    }
+    if (activeTab === 'solidstate') {
+      const info = evaluateSolidState(solidstate);
+      if (info.superconducting) return { tone: 'info', text: `T < T_c (${info.mat.tc} K) ve B < B_c: Direnç sıfırlandı ve manyetik akı dışlandı (Meissner etkisi).` };
+      if (info.mat.kind === 'semiconductor') return { tone: 'info', text: `Yarı iletkenlerde (E_g = ${info.mat.eg} eV) sıcaklık ve ışık arttıkça iletkenlik bandına geçen elektron sayısı artar, direnç düşer.` };
+      if (info.mat.kind === 'metal') return { tone: 'info', text: 'Metaller ısınınca örgü titreşimleri arttığı için elektron saçılması ve direnç yükselir.' };
+      return null;
+    }
+    if (activeTab === 'nuclear') {
+      const info = evaluateNuclear(nuclear);
+      if (info.srcKey === 'alpha' && info.transmission < 0.05) return { tone: 'info', text: 'Alfa (⁴He) parçacıkları büyük kütle ve +2e yük nedeniyle ince bir kâğıt tabakasında bile tamamen durdurulur.' };
+      if (info.srcKey === 'gamma') return { tone: 'info', text: 'Gama fotonları yüksüzdür ve yüksek giriciliğe sahiptir; zayıflatmak için yoğun kurşun veya kalın beton gerekir.' };
+      return null;
+    }
+    if (activeTab === 'plasma') {
+      if (Math.abs(plasma.fieldE) >= 20 && Math.abs(plasma.fieldB) > 0.02) {
+        return { tone: 'info', text: 'Wien Hız Seçici: qE = qvB sağlandığında (v = E/B) net Lorentz kuvveti sıfırlanır ve parçacık sapmadan ilerler.' };
+      }
+      return { tone: 'info', text: 'Lorentz Kuvveti (r = mv / |q|B): Kütlesi büyük parçacık daha geniş yarıçapla döner, nötron (q=0) sapmaz.' };
+    }
+    return null;
+  }
+
+  let lastPedagogyKey = '';
+  function updatePedagogyHint() {
+    const el = modalEl?.querySelector('#sbPedagogyHint');
+    if (!el) return;
+    const hint = computePedagogyHint();
+    const key = hint ? `${hint.tone}:${hint.text}` : '';
+    if (key === lastPedagogyKey) return;
+    lastPedagogyKey = key;
+    if (!hint) {
+      el.hidden = true;
+      el.textContent = '';
+      return;
+    }
+    el.hidden = false;
+    el.dataset.tone = hint.tone;
+    el.textContent = hint.text;
+  }
+
+  function updateTeacherGoalBanner() {
+    const el = modalEl?.querySelector('#sbTeacherGoal');
+    if (!el) return;
+    if (!teacherGoal) {
+      el.hidden = true;
+      el.replaceChildren();
+      return;
+    }
+    el.hidden = false;
+    const badge = document.createElement('strong');
+    badge.textContent = 'Öğretmen Görevi:';
+    const text = document.createElement('span');
+    text.textContent = teacherGoal;
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'sb-goal-dismiss';
+    dismiss.setAttribute('aria-label', 'Görev notunu gizle');
+    dismiss.textContent = '×';
+    dismiss.addEventListener('click', () => { teacherGoal = ''; updateTeacherGoalBanner(); });
+    el.replaceChildren(badge, text, dismiss);
   }
 
 
@@ -4789,17 +5511,37 @@ export function createSandboxLabController({ showToast } = {}) {
       setStat('gas_p',`${p.toFixed(2)} kPa`);
       setStat('gas_pv',`${(p*gas.volume).toFixed(1)} J`);
     } else if(activeTab==='quantum') {
-      const item=quantum.elements.find(e=>e.id===quantum.selectedId && e.type==='furnace');
-      if(item) {
-        const {peakNm, exitanceKw} = blackbodyReading(item.temperature);
+      const selItem=quantum.elements.find(e=>e.id===quantum.selectedId);
+      if(selItem?.type==='furnace') {
+        const {peakNm, exitanceKw} = blackbodyReading(selItem.temperature);
         setStat('q_primary',`${peakNm.toFixed(1)} nm`);
         setStat('q_secondary',`${exitanceKw.toFixed(1)} kW/m²`);
+      } else if (selItem?.type==='spectrum') {
+        const sp = evaluateSpectrumTube(selItem);
+        setStat('q_primary', sp.excited ? `${sp.strongest.nm} nm` : 'Eşik altı');
+        setStat('q_secondary', sp.excited ? `${sp.photonEv.toFixed(2)} eV` : `≥ ${sp.gas.thresholdV} V gerekli`);
       } else {
         const r=selectedPhototubeReading();
         setStat('q_primary',r?`${r.current.toFixed(2)} mA`:'—');
         setStat('q_secondary',r?.stoppingVoltage != null ? `${r.maxEnergy.toFixed(2)} eV` : '—');
         setStat('q_stop',r?.stoppingVoltage != null ? `${r.stoppingVoltage.toFixed(2)} V` : '—');
       }
+    } else if (activeTab === 'solidstate') {
+      const info = evaluateSolidState(solidstate);
+      setStat('ss_r', info.superconducting ? '0.000 Ω' : info.R > 1e5 ? '> 100 kΩ' : `${info.R.toFixed(2)} Ω`);
+      setStat('ss_state', info.superconducting ? 'Süper İletken' : info.mat.kind === 'semiconductor' ? 'Yarı İletken' : info.mat.kind === 'metal' ? 'Normal Metal' : 'Yalıtkan');
+      setStat('ss_band', info.mat.tc ? `T_c = ${info.mat.tc} K` : `E_g = ${info.mat.eg.toFixed(2)} eV`);
+    } else if (activeTab === 'nuclear') {
+      const info = evaluateNuclear(nuclear);
+      setStat('nuc_cpm', `${info.cpm} CPM`);
+      setStat('nuc_tr', `%${(info.transmission * 100).toFixed(1)}`);
+      setStat('nuc_rem', `${Math.round(info.remainingNuclei)} / ${nuclear.initialNuclei}`);
+    } else if (activeTab === 'plasma') {
+      const info = evaluatePlasma(plasma);
+      const p = info.primary;
+      setStat('pl_r', p && Number.isFinite(p.radiusCm) ? `${p.radiusCm.toFixed(1)} cm` : '∞ (Sapmasız)');
+      setStat('pl_v', p ? `${(p.speed / 1e6).toFixed(2)} Mm/s` : '—');
+      setStat('pl_fc', p && p.cyclotronMHz > 0 ? `${p.cyclotronMHz.toFixed(2)} MHz` : '0 MHz');
     } else if (activeTab === 'circuit') {
       const sel = circuit.components.find((c) => c.id === circuit.selectedCompId);
       if (sel) {
@@ -4839,14 +5581,14 @@ export function createSandboxLabController({ showToast } = {}) {
       setStat('w_state', stateTxt);
     } else if (activeTab === 'fields') {
       setStat('f_e', fields.probe.validE ? `${fields.probe.emag.toFixed(2)} kN/C` : '—');
-      setStat('f_b', fields.probe.validB ? `${(fields.probe.bmag*1000).toFixed(3)} µT` : '—');
+      setStat('f_b', fields.probe.validB ? `${(fields.probe.bmag*1000).toFixed(2)} µT` : '—');
       setStat('f_ang', fields.probe.angleDeg == null ? '—' : `${fields.probe.angleDeg.toFixed(1)}°`);
     } else if (activeTab === 'fluids') {
       renderThermalCurve(inspectorEl.querySelector('[data-mini-canvas="fluids"]'), fluids, pal);
       const sel = fluids.blocks.find((b) => b.id === fluids.selectedId);
       const {depth,value} = pressureReading(fluids,fluidTankGeometry(fluids,canvasW,canvasH));
-      setStat('fl_p',`${value.toFixed(3)} kPa`);
-      setStat('fl_h',`${depth.toFixed(3)} m`);
+      setStat('fl_p',`${value.toFixed(2)} kPa`);
+      setStat('fl_h',`${depth.toFixed(2)} m`);
       setStat('fl_weight',sel?`${sel.weight.toFixed(2)} N`:'—');
       setStat('fl_tf', `${fluids.fluidTemp.toFixed(1)} °C`);
       setStat('fl_teq', `${fluids.tEq.toFixed(1)} °C`);
@@ -4876,8 +5618,26 @@ export function createSandboxLabController({ showToast } = {}) {
     }
     if(activeTab==='heat') return heatReadouts(heat)[0];
     if(activeTab==='gas') return {label:'Basınç',value:gasPressure(gas.volume,gas.temperature,gas.amount),unit:'kPa'};
+    if(activeTab==='solidstate') {
+      const info = evaluateSolidState(solidstate);
+      return {label:'Direnç', value: info.R > 1e5 ? 1e5 : info.R, unit:'Ω'};
+    }
+    if(activeTab==='nuclear') {
+      const info = evaluateNuclear(nuclear);
+      return {label:'Geiger sayımı', value: info.cpm, unit:'CPM'};
+    }
+    if(activeTab==='plasma') {
+      const info = evaluatePlasma(plasma);
+      const p = info.primary;
+      if (p && Number.isFinite(p.radiusCm)) return {label:'Sapma yarıçapı', value: p.radiusCm, unit:'cm'};
+      return p ? {label:'Giriş hızı', value: p.speed / 1e6, unit:'Mm/s'} : null;
+    }
     const item=quantum.elements.find(e=>e.id===quantum.selectedId);
     if(item?.type==='furnace') return {label:'Tayf tepe dalga boyu',value:blackbodyReading(item.temperature).peakNm,unit:'nm'};
+    if(item?.type==='spectrum') {
+      const sp = evaluateSpectrumTube(item);
+      return {label:'Baskın tayf çizgisi', value: sp.strongest.nm, unit:'nm'};
+    }
     const reading=selectedPhototubeReading();
     return reading?{label:'Fotoakım',value:reading.current,unit:'mA'}:null;
   }
@@ -4920,18 +5680,19 @@ export function createSandboxLabController({ showToast } = {}) {
       tr.insertCell().textContent = metricName(row);
       const value = tr.insertCell();
       value.className = 'sb-mono';
-      value.textContent = `${Number(row.value.toPrecision(5))} ${row.unit}`;
+      value.textContent = `${formatMetricNumber(row.value)} ${row.unit}`;
       return tr;
     }));
     if(!readings.length) {
       const tr=document.createElement('tr'); tr.innerHTML='<td colspan="3">Henüz ölçüm yok.</td>'; list.appendChild(tr);
     }
-    if (regEl) {
-      const last = readings.at(-1);
-      const matching = last ? readings.filter(r => r.unit === last.unit && r.label === last.label && r.componentId === last.componentId) : [];
-      const fit = matching.length >= 2 ? linearRegression(matching) : null;
-      regEl.hidden = !fit;
-      if (fit) regEl.textContent = `Doğrusal uyum: y = ${fit.m.toPrecision(3)}t ${fit.b >= 0 ? '+' : '−'} ${Math.abs(fit.b).toPrecision(3)}  •  R² = ${fit.r2.toFixed(3)}`;
+    const last = readings.at(-1);
+    const matching = last ? readings.filter(r => r.unit === last.unit && r.label === last.label && r.componentId === last.componentId) : [];
+    const fit = matching.length >= 2 ? linearRegression(matching) : null;
+    const fitText = fit ? `Doğrusal uyum: y = ${fit.m.toPrecision(3)}t ${fit.b >= 0 ? '+' : '−'} ${Math.abs(fit.b).toPrecision(3)}  •  R² = ${fit.r2.toFixed(3)}` : '';
+    for (const pill of inspectorEl.querySelectorAll('.sb-regression-pill')) {
+      pill.hidden = !fit;
+      if (fit) pill.textContent = fitText;
     }
     inspectorEl.querySelector('[data-log-clear]').disabled=!readings.length;
   }
@@ -4952,7 +5713,7 @@ export function createSandboxLabController({ showToast } = {}) {
       return;
     }
     const label = activeTab === 'circuit' && metric.label === 'Kaynak akımı büyüklüğü' ? 'Kaynak akımı' : metric.label;
-    const rounded = activeTab === 'gas' ? metric.value.toFixed(2) : Number(metric.value.toPrecision(5));
+    const rounded = formatMetricNumber(metric.value);
     const number = activeTab === 'circuit' ? formatCircuitValue(metric.value, metric.unit) : `${rounded} ${metric.unit}`;
     const readout=`${label} ${number}`;
     if (live.title!==readout) {
@@ -4964,7 +5725,7 @@ export function createSandboxLabController({ showToast } = {}) {
     const samples = appendMetricSample(recentSamples.get(activeTab), metric, time);
     recentSamples.set(activeTab,samples);
     if(!chart?.clientWidth) return;
-    const theme = document.documentElement.dataset.theme;
+    const theme = sbAppearance === 'dark' ? 'midnight' : 'okul-lab';
     if (activeTab === 'gas') {
       const values = {
         volume: [3, 30, 'Hacim (L)', v => gasPressure(v, gas.temperature, gas.amount)],
@@ -5105,6 +5866,12 @@ export function createSandboxLabController({ showToast } = {}) {
       } else {
         drawOscilloscope(chart, heatPreviewPlot(heat), theme);
       }
+    } else if (activeTab === 'solidstate') {
+      drawOscilloscope(chart, solidStatePlot(solidstate), theme);
+    } else if (activeTab === 'nuclear') {
+      drawOscilloscope(chart, nuclearDecayPlot(nuclear), theme);
+    } else if (activeTab === 'plasma') {
+      drawOscilloscope(chart, plasmaPlot(plasma), theme);
     } else if (activeTab === 'quantum') {
       const furnace = quantum.elements.find(e => e.id === quantum.selectedId && e.type === 'furnace')
         || quantum.elements.find(e => e.type === 'furnace');
@@ -5159,7 +5926,8 @@ export function createSandboxLabController({ showToast } = {}) {
 
   function exportFile() {
     return {version:1,tab:activeTab,setup:snapshot(),preset:selectedPreset,
-      rows:records.get(activeTab)||[],notes:notes.get(activeTab)||''};
+      rows:records.get(activeTab)||[],notes:notes.get(activeTab)||'',
+      ...(teacherGoal ? { goal: teacherGoal } : {})};
   }
 
   function applyFile(doc) {
@@ -5170,12 +5938,69 @@ export function createSandboxLabController({ showToast } = {}) {
     presets.set(file.tab,file.preset);
     records.set(file.tab,file.rows);
     notes.set(file.tab,file.notes);
+    teacherGoal = file.goal || '';
     paused=true;
     clocks.set(file.tab,0);
     recentSamples.delete(file.tab);
     switchTab(file.tab);
+    updateTeacherGoalBanner();
     remember(before);
     toast('Düzenek açıldı.');
+  }
+
+  function printLabReport() {
+    if (use3D()) webgl.render(() => draw3D(0, activeTab === 'fluids' ? stepFluids(fluids, canvasW, canvasH, 0) : undefined));
+    let snapshotUrl = '';
+    try { snapshotUrl = canvas.toDataURL('image/png'); } catch {}
+    const readings = records.get(activeTab) || [];
+    const noteText = (notes.get(activeTab) || '').trim();
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const benchTitle = BENCH_FULL_LABELS[activeTab] || BENCH_LABELS[activeTab] || activeTab;
+    const presetMeta = getCurriculumPreset(selectedPreset);
+    const presetTitle = presetMeta ? `${presetMeta.code} — ${presetMeta.title}` : (currentExperiment()?.[1] || 'Serbest Düzenek');
+    const last = readings.at(-1);
+    const matching = last ? readings.filter(r => r.unit === last.unit && r.label === last.label && r.componentId === last.componentId) : [];
+    const fit = matching.length >= 2 ? linearRegression(matching) : null;
+    const fitHtml = fit ? `<p class="fit">Doğrusal uyum: y = ${fit.m.toPrecision(3)}t ${fit.b >= 0 ? '+' : '−'} ${Math.abs(fit.b).toPrecision(3)} &nbsp;•&nbsp; R² = ${fit.r2.toFixed(3)}</p>` : '';
+    const rowsHtml = readings.length
+      ? readings.map((r, i) => `<tr><td>${i + 1}</td><td>${r.t.toFixed(2)} s</td><td>${esc(metricName(r))}</td><td>${esc(formatMetricNumber(r.value))} ${esc(r.unit)}</td></tr>`).join('')
+      : '<tr><td colspan="4">Henüz ölçüm kaydedilmedi.</td></tr>';
+    const goalHtml = teacherGoal ? `<div class="goal"><strong>Öğretmen Görevi:</strong> ${esc(teacherGoal)}</div>` : '';
+    const html = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Deney Raporu — ${esc(benchTitle)}</title>
+      <style>
+        body{font-family:system-ui,-apple-system,sans-serif;color:#0f172a;max-width:860px;margin:24px auto;padding:0 20px;line-height:1.5}
+        header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f6b63;padding-bottom:10px;margin-bottom:16px}
+        h1{margin:0;font-size:20px;color:#0f6b63} .meta{font-size:12px;color:#475569;text-align:right}
+        .goal{padding:10px 12px;border-left:4px solid #0f6b63;background:#f0fdfa;margin:0 0 14px;font-size:13px}
+        figure{margin:0 0 16px;text-align:center} figure img{max-width:100%;max-height:360px;border:1px solid #cbd5e1;border-radius:8px}
+        h2{font-size:15px;margin:16px 0 8px;color:#0f172a}
+        table{width:100%;border-collapse:collapse;font-size:12.5px} th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left} th{background:#f1f5f9}
+        .fit{font-family:ui-monospace,monospace;font-size:12.5px;color:#0f6b63;font-weight:600;margin:8px 0}
+        .notes{white-space:pre-wrap;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;min-height:48px;font-size:13px}
+        footer{margin-top:24px;padding-top:10px;border-top:1px solid #e2e8f0;font-size:11.5px;color:#64748b;display:flex;justify-content:space-between}
+        @media print{body{margin:0}}
+      </style></head><body>
+      <header><div><h1>Deneyap Atölyesi — Deney Raporu</h1><div>${esc(benchTitle)} · ${esc(presetTitle)}</div></div>
+      <div class="meta">Tarih: ${new Date().toLocaleDateString('tr-TR')}<br>Öğrenci: ________________________</div></header>
+      ${goalHtml}
+      ${snapshotUrl ? `<figure><img src="${snapshotUrl}" alt="Deney düzeneği görüntüsü"></figure>` : ''}
+      <h2>Ölçüm Tablosu</h2>
+      <table><thead><tr><th>#</th><th>Zaman</th><th>Ölçüm</th><th>Değer</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      ${fitHtml}
+      <h2>Gözlem ve Sonuç Notları</h2>
+      <div class="notes">${esc(noteText || '—')}</div>
+      <footer><span>TYMM Fizik Laboratuvarı · Deneyap Atölyesi</span><span>© 2026 Uzm. Fiz. Öğr. Hasan BOZKURT</span></footer>
+      <script>window.addEventListener('load',()=>setTimeout(()=>window.print(),180));</script>
+      </body></html>`;
+    const win = window.open('', '_blank', 'width=940,height=780');
+    if (!win) {
+      download(html, `deney-raporu-${activeTab}.html`, 'text/html;charset=utf-8');
+      toast('Açılır pencere engellendi; rapor HTML olarak indirildi.');
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
   }
 
   function action(name) {
@@ -5219,6 +6044,29 @@ export function createSandboxLabController({ showToast } = {}) {
       zoom = nextZoom;
     }
     if(name==='fit') resetCamera();
+    if(name==='cam-top' && use3D()) webgl.fit({ region: cameraRegion, angle: 'top' });
+    if(name==='cam-iso' && use3D()) webgl.fit({ region: cameraRegion });
+    if(name==='toggle-labels') {
+      labelsVisible = !labelsVisible;
+      if (use3D()) webgl.setLabelsVisible(labelsVisible);
+    }
+    if(name==='toggle-appearance') {
+      sbAppearance = sbAppearance === 'dark' ? 'light' : 'dark';
+      saveAppearance(sbAppearance);
+      syncAppearanceUI();
+      lastInspectorTick = -Infinity;
+      return;
+    }
+    if(name==='toggle-all-groups') {
+      const groups = [...(paletteEl?.querySelectorAll('details.sb-pal-accordion') || [])];
+      const nextOpen = !groups.some((g) => g.open);
+      for (const g of groups) {
+        g.open = nextOpen;
+        if (g.dataset.groupId) paletteGroupOpen.set(`${activeTab}:${g.dataset.groupId}`, nextOpen);
+      }
+      syncGroupCollapseButton();
+      return;
+    }
     if(name==='focus-circuit') focusCircuit();
     if(name==='pan') {
       panMode=!panMode; rulerMode=false; protractorMode=false;
@@ -5279,6 +6127,17 @@ export function createSandboxLabController({ showToast } = {}) {
           toast('Panoya kopyalama izni alınamadı.');
         }
       }, 'image/png');
+    }
+    if (name === 'print-report') {
+      printLabReport();
+      return;
+    }
+    if (name === 'share-task') {
+      const entered = window.prompt('Öğrenciye gösterilecek tek satırlık görev notunu yaz:', teacherGoal || '');
+      if (entered === null) return;
+      teacherGoal = entered.trim().slice(0, 280);
+      updateTeacherGoalBanner();
+      name = 'share-link';
     }
     if (name === 'share-link') {
       try {
@@ -5439,9 +6298,20 @@ export function createSandboxLabController({ showToast } = {}) {
       return;
     }
     if (activeTab==='quantum') {
-      const item=[...quantum.elements].reverse().find(e=>Math.abs(pos.x-e.x)<(e.type==='furnace'?163:76) && Math.abs(pos.y-e.y)<(e.type==='furnace'?87:58));
+      const item=[...quantum.elements].reverse().find(e=>Math.abs(pos.x-e.x)<(e.type==='furnace'?163:e.type==='spectrum'?152:76) && Math.abs(pos.y-e.y)<(e.type==='furnace'?87:e.type==='spectrum'?74:58));
       quantum.selectedId=item?.id??null;
       if(item)drag={tab:'quantum',item,ox:dragPos.x-item.x,oy:dragPos.y-item.y};
+      renderInspector();
+      return;
+    }
+    if (activeTab==='nuclear') {
+      if (Math.abs(pos.x - nuclear.detectorX) < 46 && Math.abs(pos.y - canvasH * 0.48) < 50) {
+        drag = { tab: 'nuclear_det', ox: dragPos.x - nuclear.detectorX };
+        return;
+      }
+      const sh = [...(nuclear.shields || [])].reverse().find(s => Math.abs(pos.x - s.x) < 26 && Math.abs(pos.y - canvasH * 0.48) < 76);
+      nuclear.selectedId = sh?.id ?? null;
+      if (sh) drag = { tab: 'nuclear_shield', item: sh, ox: dragPos.x - sh.x };
       renderInspector();
       return;
     }
@@ -5511,7 +6381,7 @@ export function createSandboxLabController({ showToast } = {}) {
         const y = -dx * Math.sin(angle) + dy * Math.cos(angle);
         const source = el.type.startsWith('laser') || el.type === 'white';
         const inside = el.type === 'prism' ? Math.hypot(x, y) <= el.halfLen + 5
-          : Math.abs(x) <= (source ? 37 : el.type === 'mirror_concave' ? 56 : 28)
+          : Math.abs(x) <= (source ? 37 : (el.type === 'mirror_concave' || el.type === 'mirror_convex') ? 56 : 28)
             && Math.abs(y) <= (source ? 32 : el.halfLen + 8);
         if (inside) {
           optics.selectedId = el.id;
@@ -5632,6 +6502,8 @@ export function createSandboxLabController({ showToast } = {}) {
         const x = dx * Math.cos(angle) + dy * Math.sin(angle);
         const y = -dx * Math.sin(angle) + dy * Math.cos(angle);
         const hitItem = it.type === 'magnet' ? Math.abs(x) <= 47 && Math.abs(y) <= 22
+          : it.type === 'coil' ? Math.abs(x) <= 46 && Math.abs(y) <= 24
+          : it.type === 'plate' ? Math.abs(x) <= 18 && Math.abs(y) <= 62
           : Math.abs(dx) <= 26 && Math.abs(dy) <= 24;
         if (hitItem) {
           fields.selectedId = it.id;
@@ -5754,9 +6626,13 @@ export function createSandboxLabController({ showToast } = {}) {
       item.x = clamp(snap(x, CIRCUIT_GRID), CIRCUIT_GRID * 2, canvasW - CIRCUIT_GRID * 2);
       item.y = clamp(snap(y, CIRCUIT_GRID), CIRCUIT_GRID * 2, canvasH - CIRCUIT_GRID * 2);
     } else if (type === 'quantum') {
-      const pad = item.type === 'furnace' ? 165 : 70;
+      const pad = item.type === 'furnace' ? 165 : item.type === 'spectrum' ? 156 : 70;
       item.x = clamp(sx, pad, canvasW - pad);
       item.y = clamp(sy, 83, canvasH - 83);
+    } else if (type === 'nuclear_shield') {
+      item.x = clamp(sx, 210, nuclear.detectorX - 48);
+    } else if (type === 'nuclear_det') {
+      nuclear.detectorX = clamp(sx, 260, canvasW - 76);
     } else if (type === 'optics') {
       item.x = clamp(sx, 36, canvasW - 36);
       item.y = clamp(sy, 36, canvasH - 36);
@@ -5910,7 +6786,7 @@ export function createSandboxLabController({ showToast } = {}) {
     } else if (activeTab === 'fluids') {
       const pressure = pressureReading(fluids,geom);
       const fluid = FLUID_TYPES[fluids.fluidKey];
-      const color = {water:'#3a98af',oil:'#b99232',mercury:'#80959e'}[fluids.fluidKey];
+      const color = {water:'#3a98af',oil:'#b99232',glycerin:'#8b6ec4',mercury:'#80959e'}[fluids.fluidKey];
       renderFluids3D(v,fluids,{ geometry:geom, pressure,
         probe:{x:geom.tankRight-55,y:geom.waterY+pressure.depth*FLUID_PX_PER_M},
         liquid:{name:fluid.name,rho:fluid.rho,color} });
@@ -5920,6 +6796,12 @@ export function createSandboxLabController({ showToast } = {}) {
       renderGas3D(v,gas,{geometry:gasGeometry(gas.volume),pressure:gasPressure(gas.volume,gas.temperature,gas.amount)});
     } else if (activeTab === 'quantum') {
       renderQuantum3D(v,quantum,linkedTubes(quantum));
+    } else if (activeTab === 'solidstate') {
+      renderSolidState3D(v,solidstate);
+    } else if (activeTab === 'nuclear') {
+      renderNuclear3D(v,nuclear);
+    } else if (activeTab === 'plasma') {
+      renderPlasma3D(v,plasma);
     }
     if (ruler) {
       const a = v.world(ruler.x,ruler.y,10);
@@ -5967,22 +6849,35 @@ export function createSandboxLabController({ showToast } = {}) {
         for(let i=0;i<steps;i++)stepFluids(fluids,canvasW,canvasH,dt/steps,dragged);
       }
       geom=stepFluids(fluids,canvasW,canvasH,0);
-    } else if (activeTab === 'circuit' && dt > 0 && circuit.components.some(c => c.type === 'capacitor')) {
-      // RC transients can finish before the inspector refreshes (135 ms).
-      const before = circuitMetric(circuit, selectedPreset);
-      const time = clocks.get('circuit');
-      solveCircuitMNA(circuit, dt);
-      const after = circuitMetric(circuit, selectedPreset);
-      if (before && after && Number.isFinite(before.value) && Number.isFinite(after.value)) {
-        let samples = recentSamples.get('circuit');
-        if (!samples?.length || samples.at(-1).componentId !== before.componentId) {
-          samples = appendMetricSample(samples, before, time - dt);
+    } else if (activeTab === 'circuit' && dt > 0) {
+      for (const comp of circuit.components) {
+        if (comp.type === 'motor') {
+          const r = circuit.solution.compResults.get(comp.id);
+          if (r && Number.isFinite(r.i) && Math.abs(r.i) > 0.01) {
+            comp._spin = ((comp._spin || 0) + r.i * dt * 10) % (Math.PI * 2);
+          }
         }
-        recentSamples.set('circuit', appendMetricSample(samples, after, time));
+      }
+      if (circuit.components.some(c => c.type === 'capacitor')) {
+        // RC transients can finish before the inspector refreshes (135 ms).
+        const before = circuitMetric(circuit, selectedPreset);
+        const time = clocks.get('circuit');
+        solveCircuitMNA(circuit, dt);
+        const after = circuitMetric(circuit, selectedPreset);
+        if (before && after && Number.isFinite(before.value) && Number.isFinite(after.value)) {
+          let samples = recentSamples.get('circuit');
+          if (!samples?.length || samples.at(-1).componentId !== before.componentId) {
+            samples = appendMetricSample(samples, before, time - dt);
+          }
+          recentSamples.set('circuit', appendMetricSample(samples, after, time));
+        }
       }
     } else if (activeTab === 'heat') heat.t += dt;
     else if (activeTab === 'gas') gas.t += dt;
     else if (activeTab === 'quantum') quantum.t += dt;
+    else if (activeTab === 'solidstate') solidstate.t += dt;
+    else if (activeTab === 'nuclear') nuclear.t += dt;
+    else if (activeTab === 'plasma') plasma.t += dt;
     if (use3D()) webgl.render(() => draw3D(dt, geom));
     else if (ctx) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -6006,6 +6901,12 @@ export function createSandboxLabController({ showToast } = {}) {
         renderGas(ctx, canvasW, canvasH, gas, pal);
       } else if (activeTab === 'quantum') {
         renderQuantum(ctx, canvasW, canvasH, quantum, pal);
+      } else if (activeTab === 'solidstate') {
+        renderSolidState2D(ctx, canvasW, canvasH, solidstate, pal);
+      } else if (activeTab === 'nuclear') {
+        renderNuclear2D(ctx, canvasW, canvasH, nuclear, pal);
+      } else if (activeTab === 'plasma') {
+        renderPlasma2D(ctx, canvasW, canvasH, plasma, pal);
       }
       if (ruler) {
         const dx = ruler.endX - ruler.x;
@@ -6134,6 +7035,7 @@ export function createSandboxLabController({ showToast } = {}) {
       updateLiveInspectorStats(pal);
       updateAnalysis();
       updateMissionsStatus();
+      updatePedagogyHint();
       modalEl.querySelector('#sbClock').textContent=`${(clocks.get(activeTab)||0).toFixed(2)} s`;
     }
     rafId=requestAnimationFrame(frame);
@@ -6147,7 +7049,7 @@ export function createSandboxLabController({ showToast } = {}) {
     orbitDrag = null;
     lastInspectorTick = -Infinity;
     modalEl.dataset.bench = valid;
-    modalEl.querySelector('#sbBenchHeading').textContent = BENCH_TABS.find(tab => tab.id === valid).label;
+    modalEl.querySelector('#sbBenchHeading').textContent = BENCH_FULL_LABELS[valid] || BENCH_LABELS[valid] || valid;
     modalEl.querySelector('#sbBenchGuide').textContent = BENCH_GUIDES[valid];
     modalEl.querySelector('#sbBenchSelect').value = valid;
     setPanel(panelMode);
@@ -6176,11 +7078,32 @@ export function createSandboxLabController({ showToast } = {}) {
       nodes.push(curGroup);
     }
     listing.replaceChildren(...nodes);
+    const branch = PHYSICS_BRANCHES.find((b) => b.tabs.includes(valid)) || PHYSICS_BRANCHES[0];
+    branchLastTab.set(branch.id, valid);
     tabBtns.forEach((btn) => {
-      const selected=btn.dataset.tab===valid;
+      const selected = btn.dataset.branch === branch.id;
       btn.classList.toggle('is-active', selected);
-      btn.setAttribute('aria-pressed',String(selected));
+      btn.setAttribute('aria-pressed', String(selected));
     });
+    const subTabs = modalEl.querySelector('#sbSubTabs');
+    modalEl.dataset.hasSubtabs = String(branch.tabs.length > 1);
+    if (subTabs) {
+      if (branch.tabs.length > 1) {
+        subTabs.hidden = false;
+        subTabs.replaceChildren(...branch.tabs.map((tid) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `sb-sub-tab${tid === valid ? ' is-active' : ''}`;
+          btn.dataset.tab = tid;
+          btn.setAttribute('aria-pressed', String(tid === valid));
+          btn.textContent = BENCH_LABELS[tid] || tid;
+          return btn;
+        }));
+      } else {
+        subTabs.hidden = true;
+        subTabs.replaceChildren();
+      }
+    }
     ensureTabInitialized(valid);
     focusCircuit();
     selectedPreset=presets.get(valid)||'';
@@ -6206,8 +7129,11 @@ export function createSandboxLabController({ showToast } = {}) {
     modalEl.tabIndex=-1;
     modalEl.dataset.panel=panelMode;
 
-    const tabsHtml = BENCH_TABS.map(
-      (t) => `<button type="button" class="sb-tab" data-tab="${t.id}">${t.label}</button>`
+    const tabsHtml = PHYSICS_BRANCHES.map(
+      (b) => `<button type="button" class="sb-tab" data-branch="${b.id}" title="${b.full}">${b.label}</button>`
+    ).join('');
+    const benchSelectHtml = PHYSICS_BRANCHES.map(
+      (b) => `<optgroup label="${b.full}">${b.tabs.map((tid) => `<option value="${tid}">${BENCH_LABELS[tid] || tid}</option>`).join('')}</optgroup>`
     ).join('');
 
     modalEl.innerHTML = `
@@ -6225,18 +7151,15 @@ export function createSandboxLabController({ showToast } = {}) {
                 <button type="button" class="sb-renderer-btn" data-renderer-mode="2d" aria-pressed="false" title="2 boyutlu yüksek çözünürlüklü tezgâh">2B</button>
                 <button type="button" class="sb-renderer-btn is-active" data-renderer-mode="3d" aria-pressed="true" title="3 boyutlu tezgâh">3B</button>
               </div>
+              <button type="button" id="sbAppearanceBtn" class="sb-btn sb-appearance-btn" data-action="toggle-appearance" aria-pressed="false" title="Açık / koyu mod değiştir"></button>
             </div>
           </div>
           <div class="sb-bench-nav">
-            <nav class="sb-tabs" aria-label="Deney tezgâhları">${tabsHtml}</nav>
-            <select id="sbBenchSelect" aria-label="Deney tezgâhı">${BENCH_TABS.map(t=>`<option value="${t.id}">${t.label}</option>`).join('')}</select>
+            <nav class="sb-tabs" aria-label="Fiziğin alt dalları">${tabsHtml}</nav>
+            <select id="sbBenchSelect" aria-label="Deney tezgâhı">${benchSelectHtml}</select>
           </div>
           <div class="sb-header-actions">
-            <div class="sb-preset">
-              <select id="sbPreset" aria-label="Hazır düzenek"></select>
-              <button type="button" id="sbCatalogBtn" class="sb-btn sb-catalog-btn" aria-expanded="false" aria-controls="sbCatalogPanel" title="Tüm müfredat deney düzeneklerinde ara">Müfredat (${CURRICULUM_PRESETS.length})</button>
-              <button type="button" data-action="preset" class="sb-btn" aria-label="Seçili düzeneği sıfırla" title="Seçili düzeneği sıfırla">Sıfırla</button>
-            </div>
+            <button type="button" id="sbCatalogBtn" class="sb-btn sb-catalog-btn" aria-expanded="false" aria-controls="sbCatalogPanel" title="Tüm müfredat deney düzeneklerinde ara">Hazır Deneyler</button>
             <details class="sb-files">
               <summary>Dosya</summary>
               <div class="sb-filemenu">
@@ -6245,13 +7168,15 @@ export function createSandboxLabController({ showToast } = {}) {
                 <button type="button" data-action="export">Düzenek indir (.json)</button>
                 <button type="button" data-action="import">Düzenek aç (.json)</button>
                 <button type="button" data-action="csv">Ölçümleri indir (.csv)</button>
+                <button type="button" data-action="print-report">Deney raporu yazdır / PDF</button>
                 <button type="button" data-action="image">Sahneyi indir (.png)</button>
                 <button type="button" data-action="copy-image">Görüntüyü panoya kopyala</button>
                 <button type="button" data-action="share-link">Paylaşım bağlantısı kopyala</button>
+                <button type="button" data-action="share-task">Öğretmen göreviyle paylaş</button>
               </div>
             </details>
             <input type="file" id="sbImport" accept=".json,application/json" hidden>
-            <button type="button" class="sb-btn sb-panel-toggle" data-action="toggle-panel" aria-controls="sbSidePanel sbStock" aria-expanded="true" title="Ekipmanı ve deney verilerini göster veya gizle">Tezgâha odaklan</button>
+            <button type="button" class="sb-btn sb-panel-toggle" data-action="toggle-panel" aria-controls="sbSidePanel sbStock" aria-expanded="true" title="Tezgâha odaklan (panelleri gizle)">Odak</button>
             <button type="button" class="sb-close" id="sbCloseBtn" aria-label="Kapat" title="Kapat (Esc)">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
@@ -6284,6 +7209,7 @@ export function createSandboxLabController({ showToast } = {}) {
           <aside class="sb-stock" id="sbStock" aria-labelledby="sbStockHeading">
             <div class="sb-side-heading">
               <h3 id="sbStockHeading">Ekipman</h3>
+              <button type="button" class="sb-btn sb-acc-toggle-all" data-action="toggle-all-groups" hidden>Daralt</button>
               <div class="sb-tray-controls" hidden>
                 <button type="button" class="sb-btn" data-action="stock-prev" aria-label="Önceki ekipman" title="Önceki ekipman">‹</button>
                 <button type="button" class="sb-btn" data-action="stock-next" aria-label="Sonraki ekipman" title="Sonraki ekipman">›</button>
@@ -6294,14 +7220,23 @@ export function createSandboxLabController({ showToast } = {}) {
           <div class="sb-workspace">
             <div class="sb-stage-heading">
               <div class="sb-stage-title-wrap">
-                <h3 id="sbBenchHeading"></h3>
+                <div class="sb-stage-title-row">
+                  <h3 id="sbBenchHeading"></h3>
+                  <div class="sb-sub-tabs" id="sbSubTabs" role="group" aria-label="Alt tezgâhlar" hidden></div>
+                </div>
                 <p id="sbBenchGuide"></p>
               </div>
               <div class="sb-stage-telemetry">
+                <div class="sb-preset">
+                  <select id="sbPreset" aria-label="Hazır düzenek"></select>
+                  <button type="button" data-action="preset" class="sb-btn" aria-label="Seçili düzeneği sıfırla" title="Seçili düzeneği sıfırla">Sıfırla</button>
+                </div>
                 <output class="sb-stage-readout" id="sbStageReadout" aria-live="off"><span>Ölçüm</span><b>—</b></output>
-                <button type="button" data-action="record" class="sb-btn sb-record" disabled>Ölçümü kaydet</button>
+                <button type="button" data-action="record" class="sb-btn sb-record" title="Anlık ölçümü tabloya kaydet" disabled>Kaydet</button>
               </div>
             </div>
+            <div id="sbTeacherGoal" class="sb-teacher-goal" hidden></div>
+            <div id="sbCircuitButtons" class="sb-circuit-bar" hidden></div>
             <div id="sbCircuitTools" class="sb-circuit-tools" hidden></div>
             <div class="sb-stage">
               <div class="sb-viewport">
@@ -6311,16 +7246,58 @@ export function createSandboxLabController({ showToast } = {}) {
               </div>
             </div>
           </div>
-          <aside class="sb-side-panel" id="sbSidePanel" aria-label="Deney paneli">
-            <div class="sb-side-heading">
-              <h3>Deney verileri</h3>
-              <button type="button" class="sb-btn sb-panel-close" data-action="toggle-panel" aria-label="Panelleri gizle">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              </button>
+          <div class="sb-command-area sb-stage-hud">
+            <div class="sb-hud-heading"><span>Deney Kontrolleri</span></div>
+            <div class="sb-transport" role="group" aria-label="Deney kontrolleri">
+              <div class="sb-command-primary">
+                <button type="button" data-action="play" class="sb-btn is-primary"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg> <span>Başlat</span></button>
+                <output id="sbClock" aria-live="off">0.00 s</output>
+                <select id="sbSpeed" aria-label="Deney zaman hızı">
+                  <option value="0.25">0,25×</option><option value="0.5">0,5×</option>
+                  <option value="1" selected>1×</option><option value="2">2×</option>
+                </select>
+                <button type="button" data-action="step" class="sb-btn" title="1/60 saniye ilerle">+Δt</button>
+                <button type="button" data-action="rewind" class="sb-btn">Başa al</button>
+                <div class="sb-edit-tools" role="group" aria-label="Düzenleme">
+                  <button type="button" data-action="undo" class="sb-btn" aria-label="Geri al" title="Geri al"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
+                  <button type="button" data-action="redo" class="sb-btn" aria-label="Yinele" title="Yinele"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
+                </div>
+              </div>
+              <div class="sb-more">
+                <button type="button" class="sb-more-toggle" aria-expanded="false" aria-controls="sbMoreMenu" aria-label="Görünüm ve deney kontrolleri" title="Görünüm ve deney kontrolleri"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+                <div class="sb-more-menu" id="sbMoreMenu">
+                  <div class="sb-viewport-tools" role="group" aria-label="Sahne araçları">
+                    <button type="button" class="sb-btn" data-action="pan" aria-pressed="false">Kaydır</button>
+                    <button type="button" class="sb-btn" data-action="ruler" aria-pressed="false">Cetvel</button>
+                    <button type="button" class="sb-btn" data-action="protractor" aria-pressed="false">Açıölçer</button>
+                    <button type="button" class="sb-btn" data-action="zoom-out" aria-label="Uzaklaştır">−</button>
+                    <button type="button" class="sb-btn" data-action="fit" id="sbZoom" aria-label="Tüm tezgâhı sığdır">100%</button>
+                    <button type="button" class="sb-btn" data-action="zoom-in" aria-label="Yakınlaştır">+</button>
+                  </div>
+                  <div class="sb-3d-tools" role="group" aria-label="3B Kamera ve Etiketler">
+                    <button type="button" class="sb-btn" data-action="cam-top" title="Üstten dik bakış">Üstten</button>
+                    <button type="button" class="sb-btn" data-action="cam-iso" title="Standart 3B izometrik açı">3B Açı</button>
+                    <button type="button" class="sb-btn" data-action="toggle-labels" aria-pressed="true" title="3B parça etiketlerini göster/gizle">Etiket</button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <label class="sb-object-picker" hidden>Seçili nesne
-              <select id="sbObjectSelect"></select>
-            </label>
+          </div>
+          <nav class="sb-mobile-nav" id="sbMobileNav" aria-label="Mobil panel seçimi">
+            <button type="button" data-mobile-tab="stock" aria-pressed="false">Ekipman</button>
+            <button type="button" data-mobile-tab="parameters" aria-pressed="true">Ayarlar</button>
+            <button type="button" data-mobile-tab="measurements" aria-pressed="false">Ölçüm</button>
+            <button type="button" data-mobile-tab="graph" aria-pressed="false">Grafik</button>
+            <button type="button" data-mobile-tab="journal" aria-pressed="false">Günlük</button>
+          </nav>
+          <aside class="sb-side-panel" id="sbSidePanel" aria-label="Deney paneli">
+            <div class="sb-side-heading sb-data-heading">
+              <h3>Veriler</h3>
+              <label class="sb-object-picker" hidden>
+                <select id="sbObjectSelect" aria-label="Seçili nesne"></select>
+              </label>
+            </div>
+            <div id="sbPedagogyHint" class="sb-pedagogy-hint" role="status" aria-live="polite" hidden></div>
             <div class="sb-inspector" id="sbInspector" aria-label="Değişkenler ve veriler">
               <nav class="sb-inspector-nav" aria-label="Ayar ve veri panelleri">
                 <button type="button" data-inspector-view="parameters" aria-controls="sbParameters">Değişkenler</button>
@@ -6332,43 +7309,6 @@ export function createSandboxLabController({ showToast } = {}) {
               <section id="sbMeasurements" class="sb-inspector-pane" aria-label="Ölçümler" hidden></section>
               <section id="sbGraph" class="sb-inspector-pane" aria-label="Grafik" hidden></section>
               <section id="sbJournal" class="sb-inspector-pane sb-notebook" aria-label="Deney günlüğü" hidden></section>
-            </div>
-            <div class="sb-command-area">
-              <div class="sb-transport" role="group" aria-label="Deney kontrolleri">
-                <div id="sbCircuitButtons" hidden></div>
-                <div class="sb-command-controls">
-                  <div class="sb-command-primary">
-                    <button type="button" data-action="play" class="sb-btn is-primary"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg> <span>Başlat</span></button>
-                    <output id="sbClock" aria-live="off">0.00 s</output>
-                    <select id="sbSpeed" aria-label="Deney zaman hızı">
-                      <option value="0.25">0,25×</option><option value="0.5">0,5×</option>
-                      <option value="1" selected>1×</option><option value="2">2×</option>
-                    </select>
-                  </div>
-                  <div class="sb-more">
-                    <button type="button" class="sb-more-toggle" aria-expanded="false" aria-controls="sbMoreMenu" aria-label="Görünüm ve deney kontrolleri" title="Görünüm ve deney kontrolleri"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
-                    <div class="sb-more-menu" id="sbMoreMenu">
-                      <div class="sb-time-tools" role="group" aria-label="Deney zamanı">
-                        <button type="button" data-action="step" class="sb-btn" title="1/60 saniye ilerle">+Δt</button>
-                        <button type="button" data-action="rewind" class="sb-btn">Başa al</button>
-                        <div class="sb-edit-tools" role="group" aria-label="Düzenleme">
-                          <button type="button" data-action="undo" class="sb-btn" aria-label="Geri al" title="Geri al"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
-                          <button type="button" data-action="redo" class="sb-btn" aria-label="Yinele" title="Yinele"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
-                        </div>
-                      </div>
-                      <div class="sb-viewport-tools" role="group" aria-label="Sahne araçları">
-                        <button type="button" class="sb-btn" data-action="pan" aria-pressed="false">Kaydır</button>
-                        <button type="button" class="sb-btn" data-action="ruler" aria-pressed="false">Cetvel</button>
-                        <button type="button" class="sb-btn" data-action="protractor" aria-pressed="false">Açıölçer</button>
-                        <button type="button" class="sb-btn" data-action="zoom-out" aria-label="Uzaklaştır">−</button>
-                        <button type="button" class="sb-btn" data-action="fit" id="sbZoom" aria-label="Tüm tezgâhı sığdır">100%</button>
-                        <button type="button" class="sb-btn" data-action="zoom-in" aria-label="Yakınlaştır">+</button>
-                      </div>
-                      <button type="button" class="sb-btn" data-action="focus-circuit" hidden>Devreye odaklan</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
           </aside>
         </div>
@@ -6406,10 +7346,22 @@ export function createSandboxLabController({ showToast } = {}) {
     tabBtns = Array.from(modalEl.querySelectorAll('.sb-tab'));
 
     tabBtns.forEach((btn) => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      btn.addEventListener('click', () => {
+        const branch = PHYSICS_BRANCHES.find((b) => b.id === btn.dataset.branch);
+        if (!branch) return;
+        switchTab(branchLastTab.get(branch.id) || branch.tabs[0]);
+      });
+    });
+    modalEl.querySelector('#sbSubTabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tab]');
+      if (!btn || btn.dataset.tab === activeTab) return;
+      switchTab(btn.dataset.tab);
     });
 
     setPanel('settings');
+    modalEl.dataset.mobileTab = mobileTab;
+    syncAppearanceUI();
+    if (use3D()) webgl.setLabelsVisible(labelsVisible);
     const applySelectedPreset = (chosen) => {
       if (!chosen) {
         updateWorkbench();
@@ -6550,6 +7502,14 @@ export function createSandboxLabController({ showToast } = {}) {
       if (!catalogPanel.hidden && !e.target.closest('#sbCatalogPanel') && !e.target.closest('#sbCatalogBtn')) setCatalogOpen(false);
       const view=e.target.closest('[data-inspector-view]');
       if(view){setInspectorView(view.dataset.inspectorView);return;}
+      const mob=e.target.closest('#sbMobileNav [data-mobile-tab]');
+      if(mob){
+        mobileTab = mob.dataset.mobileTab;
+        modalEl.dataset.mobileTab = mobileTab;
+        modalEl.querySelectorAll('#sbMobileNav [data-mobile-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mobileTab === mobileTab)));
+        if (mobileTab !== 'stock') setInspectorView(mobileTab);
+        return;
+      }
       if(e.target.closest('[data-open-measurements]')){
         dataView='measurements';setPanel('analysis');setInspectorView(dataView);return;
       }
@@ -6742,7 +7702,10 @@ export function createSandboxLabController({ showToast } = {}) {
     clearInteractionState();
     renderCircuitTools();
     applyRendererCanvas();
-    if (use3D()) webgl.setBench(activeTab);
+    if (use3D()) {
+      webgl.setBench(activeTab);
+      webgl.setLabelsVisible(labelsVisible);
+    }
     resizeCanvas();
     if (activeTab === 'circuit' && circuit.components.length) focusCircuit();
     else resetCamera();
@@ -6755,6 +7718,9 @@ export function createSandboxLabController({ showToast } = {}) {
   function finishOpen(initialTab, initialPreset = null) {
     modalEl.classList.add('is-open');
     setPanel('settings');
+    modalEl.dataset.mobileTab = mobileTab;
+    syncAppearanceUI();
+    if (use3D()) webgl.setLabelsVisible(labelsVisible);
     setMore(false);
     modalEl.focus();
     requestAnimationFrame(() => {

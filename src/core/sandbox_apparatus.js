@@ -217,39 +217,40 @@ function getTexturePattern(ctx, kind) {
 
 export function getSandbox2DPalette() {
   const themeName = globalThis.document?.documentElement?.dataset?.theme || 'okul-lab';
+  const sbMode = globalThis.document?.getElementById?.('sandboxLabModal')?.dataset?.sbAppearance;
   const t = getStudioTheme(themeName);
-  const light = Boolean(t.light);
-  const isProjector = themeName === 'projector';
+  const isProjector = themeName === 'projector' && !sbMode;
+  const light = sbMode ? sbMode === 'light' : Boolean(t.light);
   return {
-    themeName,
+    themeName: sbMode === 'dark' ? 'midnight' : sbMode === 'light' ? 'okul-lab' : themeName,
     light,
-    accent: t.accent || (light ? '#0f6b63' : '#14b8a6'),
-    bg: t.canvas || (light ? '#f1f5f4' : '#0a0f18'),
-    bgGrad: t.elevated || (light ? '#e6efed' : '#121c2c'),
-    surface: t.surface || (light ? '#ffffff' : '#111827'),
-    surfaceAlt: t.elevated || (light ? '#f3f7f6' : '#162133'),
-    border: t.border || (light ? 'rgba(15, 31, 35, 0.12)' : 'rgba(226, 232, 240, 0.12)'),
-    borderStrong: t.borderStrong || (light ? '#b7c7c4' : 'rgba(148, 163, 184, 0.30)'),
+    accent: light ? '#e25420' : '#f0622d',
+    bg: light ? '#eaedf1' : '#13161b',
+    bgGrad: light ? '#dfe3e8' : '#1a1e25',
+    surface: light ? '#f5f6f8' : '#191d24',
+    surfaceAlt: light ? '#e7eaee' : '#21262f',
+    border: light ? 'rgba(17, 20, 24, 0.12)' : 'rgba(255, 255, 255, 0.09)',
+    borderStrong: light ? 'rgba(17, 20, 24, 0.22)' : 'rgba(255, 255, 255, 0.16)',
     gridMinor: isProjector
       ? 'rgba(15, 23, 42, 0.08)'
       : light
-        ? 'rgba(15, 76, 72, 0.048)'
-        : 'rgba(148, 163, 184, 0.055)',
+        ? 'rgba(24, 29, 36, 0.055)'
+        : 'rgba(255, 255, 255, 0.048)',
     gridMajor: isProjector
       ? 'rgba(15, 23, 42, 0.18)'
       : light
-        ? 'rgba(15, 76, 72, 0.105)'
-        : 'rgba(148, 163, 184, 0.125)',
-    gridDot: light ? 'rgba(15, 76, 72, 0.18)' : 'rgba(148, 163, 184, 0.22)',
-    text: t.text || (light ? '#0f1f23' : '#f3f6fa'),
-    textMuted: t.muted || (light ? '#24383d' : '#b6c5d8'),
-    pillBg: light ? '#ffffff' : '#0d1726',
-    pillBorder: light ? '#bfd0cc' : 'rgba(148, 163, 184, 0.36)',
-    pillText: light ? '#0f1f23' : '#f1f5f9',
-    selection: light ? '#d97706' : '#fbbf24',
-    selectionGlow: light ? 'rgba(217, 119, 6, 0.24)' : 'rgba(251, 191, 36, 0.28)',
-    groundFill: isProjector ? '#e2e8f0' : light ? '#d8ba90' : '#26303d',
-    groundLine: isProjector ? '#0f172a' : light ? '#7c5d36' : '#64748b',
+        ? 'rgba(24, 29, 36, 0.115)'
+        : 'rgba(255, 255, 255, 0.105)',
+    gridDot: light ? 'rgba(24, 29, 36, 0.18)' : 'rgba(255, 255, 255, 0.18)',
+    text: light ? '#121417' : '#f1f3f5',
+    textMuted: light ? '#4b535e' : '#a9b1bc',
+    pillBg: light ? '#f7f8fa' : '#14171c',
+    pillBorder: light ? 'rgba(17, 20, 24, 0.22)' : 'rgba(255, 255, 255, 0.18)',
+    pillText: light ? '#121417' : '#f1f3f5',
+    selection: light ? '#e25420' : '#ff7b47',
+    selectionGlow: light ? 'rgba(226, 84, 32, 0.22)' : 'rgba(240, 98, 45, 0.28)',
+    groundFill: isProjector ? '#e2e8f0' : light ? '#d5d8de' : '#232730',
+    groundLine: isProjector ? '#0f172a' : light ? '#5f6772' : '#6c7482',
     fontSans: FONT_SANS,
     fontMono: FONT_MONO,
   };
@@ -1076,11 +1077,15 @@ export const CIRCUIT_INSTRUMENTS = {
   battery: ['DC kaynak', 27, 38],
   current: ['Akım kaynağı', 26, 36],
   resistor: ['Direnç', 25, 24],
+  rheostat: ['Reosta', 27, 25],
   thermistor: ['NTC', 25, 26],
   ldr: ['Fotodirenç', 25, 26],
   switch: ['Anahtar', 25, 26],
   bulb: ['Ampul', 25, 27],
   led: ['LED diyot', 25, 26],
+  diode: ['Diyot', 25, 24],
+  motor: ['DC Motor', 26, 27],
+  buzzer: ['Zil / Buzzer', 25, 26],
   fuse: ['Sigorta', 25, 24],
   capacitor: ['Kondansatör', 25, 26],
   ammeter: ['Ampermetre', 27, 34],
@@ -1143,6 +1148,9 @@ function valueFor(comp, readout, resistance) {
   if (comp.type === 'switch') return comp.closed ? 'Kapalı' : 'Açık';
   if (comp.type === 'bulb') return readout.invalid ? '—' : `${readout.power.toFixed(2)} W`;
   if (comp.type === 'led') return readout.invalid ? '—' : (readout.i > 0.001 ? `${(readout.i * 1000).toFixed(0)} mA` : 'Kesim');
+  if (comp.type === 'diode') return readout.invalid ? '—' : (readout.i > 0.001 ? `${readout.i.toFixed(2)} A` : 'Kesim');
+  if (comp.type === 'motor') return readout.invalid ? '—' : `${Math.round(Math.abs(readout.i) * 420)} rpm`;
+  if (comp.type === 'buzzer') return readout.invalid ? '—' : (Math.abs(readout.i) > 0.05 ? 'Sesli' : 'Sessiz');
   if (comp.type === 'fuse') return comp.blown ? 'Attı!' : `${(comp.rating ?? 1).toFixed(1)} A`;
   if (comp.type === 'capacitor') return `${(comp.vc ?? 0).toFixed(1)} V`;
   return `${resistance < 10 ? resistance.toFixed(1) : Math.round(resistance)} Ω`;
@@ -1443,6 +1451,57 @@ export function drawCircuitInstrument(ctx, comp, readout, resistance, selected, 
         plate(ctx, -1.6, -8, 3.2, 16, 1, `rgba(56, 189, 248, ${(chg * 0.55).toFixed(3)})`);
       }
       print(ctx, `${Math.round(comp.capacitance ?? 220)}µF`, 0, -14.5, '#cbd5e1', 7.5, 'center', FONT_MONO, 700);
+    } else if (comp.type === 'rheostat') {
+      // Wire-wound sliding rheostat with copper coil & orange wiper cursor
+      stroke(ctx, '#cbd5e1', 1.7, [[-19, 4], [19, 4]]);
+      plate(ctx, -14, -1, 28, 10, 3, linear(ctx, 0, -1, 0, 9, [[0, '#d97706'], [0.5, '#92400e'], [1, '#451a03']]), '#fbbf24', 0.8);
+      for (let rx = -11; rx <= 11; rx += 3.2) stroke(ctx, '#fde68a', 0.9, [[rx, -1], [rx, 9]]);
+      const frac = clamp(((comp.resistance ?? 50) - 1) / 499, 0, 1);
+      const wx = -11 + frac * 22;
+      stroke(ctx, '#94a3b8', 1.6, [[-15, -9], [15, -9]]);
+      plate(ctx, wx - 3.5, -13, 7, 7, 1.5, '#f0622d', '#fed7aa', 0.8);
+      stroke(ctx, '#fbbf24', 1.5, [[wx, -6], [wx, -1]]);
+    } else if (comp.type === 'diode') {
+      stroke(ctx, '#cbd5e1', 1.8, [[-18, 0], [-10, 0]]);
+      stroke(ctx, '#cbd5e1', 1.8, [[10, 0], [18, 0]]);
+      plate(ctx, -10, -5.5, 20, 11, 2, linear(ctx, 0, -5.5, 0, 5.5, [[0, '#475569'], [0.5, '#1e293b'], [1, '#090d16']]), '#94a3b8', 0.9);
+      plate(ctx, 5, -5.2, 3.2, 10.4, 0.5, '#e2e8f0');
+      const on = !readout.invalid && readout.i > 0.001;
+      shape(ctx, [[-4.5, -3.5], [3, 0], [-4.5, 3.5]], on ? '#38bdf8' : '#94a3b8');
+      print(ctx, '+', -14, -8.5, '#f87171', 8, 'center', FONT_MONO, 700);
+      print(ctx, '−', 14, -8.5, '#94a3b8', 8, 'center', FONT_MONO, 700);
+    } else if (comp.type === 'motor') {
+      stroke(ctx, '#cbd5e1', 1.8, [[-19, 0], [-11, 0]]);
+      stroke(ctx, '#cbd5e1', 1.8, [[11, 0], [19, 0]]);
+      const housing = ctx.createRadialGradient(-3, -3, 1, 0, 0, 12.5);
+      housing.addColorStop(0, '#94a3b8');
+      housing.addColorStop(0.6, '#475569');
+      housing.addColorStop(1, '#1e293b');
+      disk(ctx, 0, 0, 12, housing, '#cbd5e1', 1.1);
+      const spin = (comp._spin ?? 0);
+      ctx.save();
+      ctx.rotate(spin);
+      for (let b = 0; b < 3; b++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        plate(ctx, -1.6, -9.5, 3.2, 9.5, 1.2, !readout.invalid && Math.abs(readout.i) > 0.01 ? '#f0622d' : '#cbd5e1');
+      }
+      ctx.restore();
+      disk(ctx, 0, 0, 3.2, '#fbbf24', '#451a03', 0.7);
+      print(ctx, 'M', 0, -15, '#cbd5e1', 7.5, 'center', FONT_MONO, 700);
+    } else if (comp.type === 'buzzer') {
+      stroke(ctx, '#cbd5e1', 1.8, [[-18, 0], [-10, 0]]);
+      stroke(ctx, '#cbd5e1', 1.8, [[10, 0], [18, 0]]);
+      const active = !readout.invalid && Math.abs(readout.i) > 0.05;
+      if (active) {
+        const pulse = (((typeof performance !== 'undefined' ? performance.now() : Date.now()) * 0.002) % 1 + 1) % 1;
+        for (const off of [0, 0.5]) {
+          const t = (pulse + off) % 1;
+          disk(ctx, 0, 0, 10 + t * 14, null, `rgba(251, 191, 36, ${(0.75 * (1 - t)).toFixed(2)})`, 1.4);
+        }
+      }
+      disk(ctx, 0, 0, 10.5, '#1e293b', active ? '#fbbf24' : '#94a3b8', 1.2);
+      disk(ctx, 0, 0, 4.2, active ? '#f59e0b' : '#475569');
+      disk(ctx, 0, 0, 1.8, '#090d16');
     }
   }
   ctx.restore();
@@ -1467,7 +1526,7 @@ export function drawCircuitInstrument(ctx, comp, readout, resistance, selected, 
   });
 }
 
-export function drawOpticalMount(ctx, type, half, selected) {
+export function drawOpticalMount(ctx, type, half, selected, filterColor = 'red') {
   const edge = selected ? '#fbbf24' : '#94a3b8';
   if (type === 'laser' || type === 'laser3' || type === 'white') {
     const height = type === 'laser3' ? 58 : 34;
@@ -1523,12 +1582,29 @@ export function drawOpticalMount(ctx, type, half, selected) {
     return true;
   }
 
-  if (type === 'screen' || type === 'blocker' || type === 'slab') {
+  if (type === 'screen' || type === 'blocker' || type === 'slab' || type === 'aperture' || type === 'filter') {
     const hx = type === 'slab' ? 19 : 7.5;
     ctx.save();
     if (selected) selectionRing(ctx, -hx, -half, hx * 2, half * 2, 4, true);
 
-    if (type === 'slab') {
+    if (type === 'aperture') {
+      const gap = Math.max(12, half * 0.30);
+      const body = linear(ctx, -hx, 0, hx, 0, [[0, '#475569'], [0.3, '#1e293b'], [1, '#090d16']]);
+      plate(ctx, -hx, -half, hx * 2, half - gap, 2.5, body, edge, 1.2);
+      plate(ctx, -hx, gap, hx * 2, half - gap, 2.5, body, edge, 1.2);
+      stroke(ctx, '#fbbf24', 1.5, [[-hx, -gap], [hx, -gap]]);
+      stroke(ctx, '#fbbf24', 1.5, [[-hx, gap], [hx, gap]]);
+    } else if (type === 'filter') {
+      const tint = filterColor || 'red';
+      const fCols = {
+        red: ['rgba(239, 68, 68, 0.58)', '#f87171'],
+        green: ['rgba(34, 197, 94, 0.56)', '#4ade80'],
+        blue: ['rgba(59, 130, 246, 0.58)', '#60a5fa'],
+      };
+      const [fillCol, strokeCol] = fCols[tint] || fCols.red;
+      plate(ctx, -hx + 1, -half, (hx - 1) * 2, half * 2, 3, fillCol, selected ? '#fbbf24' : strokeCol, 1.8);
+      stroke(ctx, 'rgba(255, 255, 255, 0.45)', 1.2, [[-hx + 2.5, -half + 4], [-hx + 2.5, half - 4]]);
+    } else if (type === 'slab') {
       const glass = linear(ctx, -hx, -half, hx, half, [
         [0, 'rgba(224, 242, 254, 0.48)'],
         [0.25, 'rgba(56, 189, 248, 0.20)'],
@@ -1818,6 +1894,63 @@ export function drawConcaveMirror(ctx, half, radius, selected) {
   ctx.restore();
 }
 
+export function drawConvexMirror(ctx, half, radius, selected) {
+  const aperture = Math.min(Math.asin(clamp(half / radius, 0.1, 0.92)), 0.78);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.62)';
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  const steps = Math.max(7, Math.round((half * 2) / 14));
+  for (let i = 1; i < steps; i++) {
+    const a = Math.PI - aperture + (2 * aperture * i) / steps;
+    const bx = radius + Math.cos(a) * (radius - 9);
+    const by = Math.sin(a) * (radius - 9);
+    const nx = -Math.cos(a);
+    const ny = -Math.sin(a);
+    const tx = -ny;
+    const ty = nx;
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + nx * 7 - tx * 6, by + ny * 7 - ty * 6);
+  }
+  ctx.stroke();
+
+  if (selected) {
+    ctx.beginPath();
+    ctx.arc(radius, 0, radius - 3, Math.PI - aperture, Math.PI + aperture);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)';
+    ctx.lineWidth = 16;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(radius, 0, radius - 5.5, Math.PI - aperture, Math.PI + aperture);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 7.5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(radius, 0, radius - 2, Math.PI - aperture, Math.PI + aperture);
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
+  ctx.lineWidth = 4.2;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(radius, 0, radius, Math.PI - aperture, Math.PI + aperture);
+  ctx.strokeStyle = linear(ctx, 0, -half, 0, half, [
+    [0, '#94a3b8'], [0.28, '#f8fafc'], [0.5, '#ffffff'], [0.75, '#cbd5e1'], [1, '#64748b'],
+  ]);
+  ctx.lineWidth = 3.6;
+  ctx.stroke();
+
+  for (const dir of [-1, 1]) {
+    const cx = radius - Math.cos(aperture) * (radius - 3.5);
+    const cy = Math.sin(aperture) * (radius - 3.5) * dir;
+    screw(ctx, cx, cy, 3.3, false);
+  }
+  ctx.restore();
+}
+
 export function drawFieldApparatus(ctx, item, selected, pal = null) {
   const themePal = pal || getSandbox2DPalette();
   const dark = !themePal.light;
@@ -1851,6 +1984,32 @@ export function drawFieldApparatus(ctx, item, selected, pal = null) {
     print(ctx, 'N', pw * 0.25, 1.2, 'rgba(15, 23, 42, 0.45)', 13, 'center', FONT_MONO, 800);
     print(ctx, 'S', -pw * 0.25, 0.2, '#ffffff', 13, 'center', FONT_MONO, 800);
     print(ctx, 'N', pw * 0.25, 0.2, '#ffffff', 13, 'center', FONT_MONO, 800);
+  } else if (item.type === 'coil') {
+    ctx.rotate((item.angle || 0) * Math.PI / 180);
+    const cw = 76;
+    const ch = 34;
+    if (selected) selectionRing(ctx, -cw * 0.5, -ch * 0.5, cw, ch, 6, dark);
+    plate(ctx, -cw * 0.5, -ch * 0.5 + 4, cw, ch - 8, 4, '#334155', '#94a3b8', 1.1);
+    for (let cx = -cw * 0.38; cx <= cw * 0.38; cx += 9.5) {
+      const cu = linear(ctx, cx - 3, -ch * 0.5, cx + 3, ch * 0.5, [[0, '#fef3c7'], [0.45, '#d97706'], [1, '#78350f']]);
+      plate(ctx, cx - 3.2, -ch * 0.5, 6.4, ch, 3, cu, '#451a03', 0.7);
+    }
+    const cur = item.current ?? 6;
+    print(ctx, cur >= 0 ? 'S' : 'N', -cw * 0.44, 0, '#93c5fd', 9.5, 'center', FONT_MONO, 800);
+    print(ctx, cur >= 0 ? 'N' : 'S', cw * 0.44, 0, '#fca5a5', 9.5, 'center', FONT_MONO, 800);
+    drawPillBadge(ctx, `Bobin · ${cur} A`, 0, ch * 0.5 + 14, { dark, color: '#f59e0b', size: 10, mono: true, selected });
+  } else if (item.type === 'plate') {
+    ctx.rotate((item.angle || 0) * Math.PI / 180);
+    const pw = 14;
+    const ph = 116;
+    const pos = (item.q ?? 5) >= 0;
+    const col = pos ? '#ef4444' : '#3b82f6';
+    if (selected) selectionRing(ctx, -pw * 0.5, -ph * 0.5, pw, ph, 4, dark);
+    plate(ctx, -pw * 0.5, -ph * 0.5, pw, ph, 3.5, linear(ctx, -pw * 0.5, 0, pw * 0.5, 0, [[0, shadeColor(col, 24)], [0.5, col], [1, shadeColor(col, -25)]]), '#e2e8f0', 1.1);
+    for (let py = -ph * 0.36; py <= ph * 0.36; py += ph * 0.18) {
+      print(ctx, pos ? '+' : '−', 0, py, '#ffffff', 10.5, 'center', FONT_MONO, 800);
+    }
+    drawPillBadge(ctx, `${pos ? '+' : ''}${item.q ?? 5} µC`, 0, ph * 0.5 + 14, { dark, color: col, size: 10, mono: true, selected });
   } else {
     const positive = item.type === 'charge_pos';
     const wire = item.type === 'wire';
@@ -2375,10 +2534,13 @@ export function drawProbeTip(ctx, x, y, color = '#fbbf24') {
 }
 
 const SAMPLE_FINISH = {
+  cork: ['#f3d5a5', '#c89b62', '#8c6239', '#5c3d1e'],
   wood: ['#d9ad7c', '#9a6133', '#593318', '#451a03'],
   ice: ['#f0f9ff', '#bae6fdcc', '#7dd3fcb0', '#0284c7'],
+  brick: ['#f29e84', '#b94a36', '#7c2d1e', '#45140c'],
   aluminum: ['#f1f5f9', '#cbd5e1', '#64748b', '#334155'],
   iron: ['#94a3b8', '#475569', '#1e293b', '#0f172a'],
+  copper: ['#fed7aa', '#d97745', '#9a3412', '#5c1d0a'],
   gold: ['#fef9c3', '#eab308', '#a16207', '#713f12'],
 };
 
@@ -2683,14 +2845,17 @@ export function drawLabToolPreview(ctx, bench, type) {
     );
   } else if (bench === 'optics') {
     if (type === 'mirror_concave') drawConcaveMirror(ctx, 32, 66, false);
-    else drawOpticalMount(ctx, type, 32, false);
+    else if (type === 'mirror_convex') drawConvexMirror(ctx, 32, 66, false);
+    else drawOpticalMount(ctx, type, 32, false, type === 'filter' ? 'red' : undefined);
   } else if (bench === 'fields' && type !== 'compass') {
-    ctx.scale(0.88, 0.88);
-    drawFieldApparatus(ctx, { type, x: 0, y: type === 'magnet' ? 0 : -8, current: 6, q: type === 'charge_pos' ? 5 : -5 }, false, PREVIEW_DARK_PAL);
+    ctx.scale(type === 'plate' ? 0.56 : 0.86, type === 'plate' ? 0.56 : 0.86);
+    drawFieldApparatus(ctx, { type, x: 0, y: type === 'magnet' || type === 'coil' ? -4 : type === 'plate' ? 0 : -8, current: 6, q: type === 'charge_neg' ? -5 : 5 }, false, PREVIEW_DARK_PAL);
   } else if (bench === 'fluids') {
     drawMaterialSample(ctx, 0, 0, 48, type, false);
-  } else if (type === 'block') {
-    drawMechanicalBlock(ctx, 0, 0, 44, '#10b981', false, PREVIEW_DARK_PAL);
+  } else if (type === 'block' || type === 'heavy_block' || type === 'launch_block') {
+    const col = type === 'heavy_block' ? '#64748b' : type === 'launch_block' ? '#f0622d' : '#10b981';
+    drawMechanicalBlock(ctx, 0, 0, type === 'heavy_block' ? 48 : 42, col, false, PREVIEW_DARK_PAL);
+    if (type === 'launch_block') drawVectorArrow(ctx, -4, 0, 32, 0, '#fbbf24', { dark: true, width: 3.2, headLen: 10 });
   } else if (type === 'ramp') {
     drawMechanicalRamp(ctx, -34, 21, 68, 43, false, PREVIEW_DARK_PAL);
   } else if (type === 'spring') {
@@ -2701,9 +2866,14 @@ export function drawLabToolPreview(ctx, bench, type) {
     drawPulleySystem(ctx, { x: 0, y: -6, radius: 14 }, { x: type === 'pendulum' ? 14 : -14, y: 24, size: 14 }, type === 'pendulum' ? null : { x: 14, y: 24, size: 14 }, false, PREVIEW_DARK_PAL);
   } else if (type === 'shallow') {
     drawWaveShallowZone(ctx, { x: -34, y: -20, w: 68, h: 40, n: 1.45 }, false);
-  } else if (type === 'actuator' || type === 'doppler') {
-    ctx.scale(1.45, 1.45);
-    drawWaveActuator(ctx, 0, 0, false, type === 'doppler' ? 'D' : 'S', 0.25);
+  } else if (type === 'actuator' || type === 'doppler' || type === 'plane') {
+    if (type === 'plane') {
+      plate(ctx, -8, -26, 12, 52, 3, linear(ctx, -8, 0, 4, 0, [[0, '#38bdf8'], [1, '#0369a1']]), '#bae6fd', 1.1);
+      for (const x of [12, 22, 32]) stroke(ctx, 'rgba(56, 189, 248, 0.72)', 2, [[x, -22], [x, 22]]);
+    } else {
+      ctx.scale(1.45, 1.45);
+      drawWaveActuator(ctx, 0, 0, false, type === 'doppler' ? 'D' : 'S', 0.25);
+    }
   } else if (type === 'barrier') {
     for (const [start, end] of [[-29, -15], [-7, 7], [15, 29]]) {
       plate(ctx, -5.5, start, 11, end - start, 2.5, linear(ctx, -5.5, 0, 5.5, 0, [[0, '#e2e8f0'], [0.5, '#64748b'], [1, '#1e293b']]), '#cbd5e1', 0.9);
@@ -2745,6 +2915,37 @@ export function drawLabToolPreview(ctx, bench, type) {
   } else if (type === 'furnace') {
     ctx.scale(0.68, 0.68);
     drawFurnaceAperture(ctx, 0, 0, 4400);
+  } else if (type === 'spectrum') {
+    plate(ctx, -36, -24, 72, 48, 8, '#0f172a', '#e879f9', 1.4);
+    plate(ctx, -28, -12, 56, 10, 5, 'rgba(232,121,249,0.75)', '#f5d0fe', 0.9);
+    for (const [lx, col] of [[-18, '#a855f7'], [-8, '#3b82f6'], [4, '#22d3ee'], [20, '#ef4444']]) {
+      stroke(ctx, col, 2.6, [[lx, 4], [lx, 18]]);
+    }
+  } else if (bench === 'solidstate') {
+    const colors = { ybco: '#38bdf8', niobium: '#22d3ee', silicon: '#f59e0b', silicon_n: '#38bdf8', silicon_p: '#f472b6', germanium: '#fb923c', copper: '#c87542', quartz: '#cbd5e1' };
+    const c = colors[type] || '#38bdf8';
+    plate(ctx, -26, 4, 52, 16, 4, '#334155', c, 1.4);
+    if (type === 'ybco' || type === 'niobium') {
+      plate(ctx, -18, -22, 18, 12, 2, '#ef4444', '#fff', 0.8);
+      plate(ctx, 0, -22, 18, 12, 2, '#2563eb', '#fff', 0.8);
+    } else {
+      for (const bx of [-16, -4, 8]) disk(ctx, bx + 4, -10, 4.5, c);
+    }
+  } else if (bench === 'nuclear') {
+    const srcCols = { alpha: '#f97316', beta: '#38bdf8', gamma: '#c084fc' };
+    const shCols = { paper: '#e2e8f0', aluminum: '#94a3b8', lead: '#475569', concrete: '#78716c' };
+    if (srcCols[type]) {
+      plate(ctx, -26, -18, 52, 36, 7, '#1e293b', srcCols[type], 1.6);
+      print(ctx, type === 'alpha' ? 'α' : type === 'beta' ? 'β⁻' : 'γ', 0, 1, srcCols[type], 18, 'center', FONT_MONO, 700);
+    } else {
+      plate(ctx, -10, -26, 20, 52, 3, shCols[type] || '#64748b', '#cbd5e1', 1.2);
+    }
+  } else if (bench === 'plasma') {
+    const pCols = { proton: '#f97316', deuteron: '#facc15', alpha: '#4ade80', electron: '#38bdf8', positron: '#f472b6', neutron: '#cbd5e1' };
+    const pSym = { proton: 'p⁺', deuteron: '²H⁺', alpha: 'α²⁺', electron: 'e⁻', positron: 'e⁺', neutron: 'n⁰' };
+    const col = pCols[type] || '#38bdf8';
+    disk(ctx, 0, 0, 20, '#0f172a', col, 2);
+    print(ctx, pSym[type] || 'q', 0, 1, col, 14, 'center', FONT_MONO, 700);
   }
   ctx.restore();
 }

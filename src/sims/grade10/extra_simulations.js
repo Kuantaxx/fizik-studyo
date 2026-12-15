@@ -1203,7 +1203,7 @@ export const GRADE10_EXTRA_SIMS = [
       st.phase += clamp(current * 16, 4, 140) * dt;
     },
     render2D(lab, st) {
-      lab.setView(0, 0.1, 10.6, '', 5.8);
+      lab.setView(0, 0.1, 9.6, '', 5.3);
       lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -1396,7 +1396,7 @@ export const GRADE10_EXTRA_SIMS = [
     mode: '2d',
     title: 'Lamba Parlaklığı, Elektriksel Güç ve Kısa Devre',
     relatedCodes: ['FİZ.10.3.4', 'FİZ.10.3.3'],
-    skill: 'KB2.7 • Devre Analizi ve Güç Karşılaştırma',
+    skill: 'FBAB8 • Devre Analizi ve Güç Karşılaştırma (KB2.7)',
     outcome: 'Seri, paralel ve birleşik (karışık) bağlı devrelerde özdeş lambaların parlaklıklarını elektriksel güç üzerinden karşılaştırır; anahtar açma-kapama ve kısa devre olaylarının devredeki lamba parlaklıklarına etkisini açıklar.',
     context: 'Çok lambalı devrelerde parlaklık değişimleri, kısa devre etkisi ve elektriksel enerji tüketiminin izlenmesi.',
     steps: [
@@ -1467,7 +1467,7 @@ export const GRADE10_EXTRA_SIMS = [
       st.energyJ += sol.pTotal * dt;
     },
     render2D(lab, st) {
-      lab.setView(0, 0.05, 12.2, '', 7.2);
+      lab.setView(0, 0.05, 10.8, '', 6.3);
       lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
       const dark = lab.isDark;

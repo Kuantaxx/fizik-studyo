@@ -7,6 +7,9 @@ package-lock.json
 tests
 scripts
 preview_home
+inceleme
+packaging
+*.command
 Fizik-Stüdyo.command
 vendor/app-bundle.js
 vendor/scientist-portraits-*.js
@@ -16,6 +19,7 @@ src/core/city_webgl/portraits/
 src/core/ekin_portrait_data.js
 assets/audio/tr/manifest.json
 assets/audio/museum/manifest.json
+assets/audio/ty100/manifest.json
 *.md
 .DS_Store
 * 2.*

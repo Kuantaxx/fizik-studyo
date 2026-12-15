@@ -119,11 +119,14 @@ export const GRADE11_CIRCULAR_EXTRA = [
       const isSafe = st.v <= vMax && !st.skidding;
 
       ctx.save();
-      const apron = rPx * 1.61;
-      ctx.fillStyle = lab.isDark ? '#354742' : '#b8c6b9';
+      const apron = rPx * 1.54;
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(255, 255, 255, 0.36)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.roundRect(c.x - apron, c.y - apron, apron * 2, apron * 2, 13);
+      ctx.roundRect(c.x - apron, c.y - apron, apron * 2, apron * 2, 14);
       ctx.fill();
+      ctx.stroke();
 
       // Marked runoff surrounds a single asphalt lane with surveyed entry and exit lines.
       ctx.lineWidth = roadW;

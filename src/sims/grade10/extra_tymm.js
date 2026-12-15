@@ -387,14 +387,14 @@ export const GRADE10_EXTRA_TYMM = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     title: 'Yatay Doğrultuda Sabit İvmeli Hareket Grafikleri',
-    skill: 'FBAB • Çoklu Grafik Temsili ve Alan-Eğim İlişkisi',
+    skill: 'FBAB8 • Çoklu Grafik Temsili ve Alan–Eğim İlişkisi',
     outcome: 'Sabit ivmeli hareket eden cismin konum-zaman, hız-zaman ve ivme-zaman grafiklerini eşzamanlı olarak çizer; eğim ve alan ilişkilerini yorumlar.',
     context: 'Bir laboratuvar aracının doğrusal pistteki hareketini x-t, v-t ve a-t grafikleri üzerinde anlık teğet eğimi ve taralı alanlarla eşzamanlı incelemek.',
     steps: [
-      'İlk hız (v₀) ve sabit ivme (a) değerlerini ayarlayarak aracın pist üzerindeki hareketini başlatın.',
-      'x-t grafiğindeki teğet doğrusunun eğiminin v-t grafiğindeki anlık hız değerine eşit olduğunu gözlemleyin.',
-      'v-t grafiği altında t anına kadar taranan alanın aracın yer değiştirmesine (Δx) eşit olduğunu doğrulayın.',
-      'Negatif ivme seçerek yavaşlama ve yön değiştirme anında v-t grafiğinin zaman eksenini kestiği noktayı inceleyin.'
+      'Tahmin Et: İlk hız (v₀) ve sabit ivme (a) değerlerini ayarlayarak aracın pist üzerindeki hareketini başlatın.',
+      'Gözle: x-t grafiğindeki teğet doğrusunun eğiminin v-t grafiğindeki anlık hız değerine eşit olduğunu gözlemleyin.',
+      'Açıkla: v-t grafiği altında t anına kadar taranan alanın aracın yer değiştirmesine (Δx) eşit olduğunu doğrulayın.',
+      'Açıkla: Negatif ivme seçerek yavaşlama ve yön değiştirme anında v-t grafiğinin zaman eksenini kestiği noktayı inceleyin.'
     ],
     misconception: 'v-t grafiği altında kalan alan her zaman pozitif yol verir yanılgısı; hız negatifken zaman ekseni altında kalan alan negatif yer değiştirmeyi temsil eder.',
     boundary: 'İvme tüm hareket boyunca sabit kabul edilir; sürtünme ve hava direnci ihmal edilmiştir.',
@@ -1620,24 +1620,29 @@ export const GRADE10_EXTRA_TYMM = [
       const progress = clamp(Wnow / Math.max(1, Wtot), 0, 1);
       const centerX = top.x + gaugeW / 2;
       ctx.save();
-      ctx.fillStyle = '#102f38';
-      ctx.strokeStyle = '#577985';
-      ctx.lineWidth = 1;
+      const darkG = lab.isDark;
+      ctx.fillStyle = darkG ? '#102f38' : 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeStyle = darkG ? '#577985' : '#cbd5e1';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(top.x, top.y, gaugeW, gaugeH, 6);
+      ctx.roundRect(top.x, top.y, gaugeW, gaugeH, 8);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#395967';
-      ctx.fillRect(centerX - barW / 2, barTop, barW, barH);
-      ctx.fillStyle = '#ffc66d';
-      ctx.fillRect(centerX - barW / 2, barTop + barH * (1 - progress), barW, barH * progress);
-      ctx.fillStyle = '#e3f0f1';
+      ctx.fillStyle = darkG ? '#395967' : '#e2e8f0';
+      ctx.beginPath();
+      ctx.roundRect(centerX - barW / 2, barTop, barW, barH, 4);
+      ctx.fill();
+      ctx.fillStyle = darkG ? '#ffc66d' : '#f59e0b';
+      ctx.beginPath();
+      ctx.roundRect(centerX - barW / 2, barTop + barH * (1 - progress), barW, Math.max(2, barH * progress), 4);
+      ctx.fill();
+      ctx.fillStyle = darkG ? '#e3f0f1' : '#0f172a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '650 11px system-ui, sans-serif';
       ctx.fillText('Yapılan iş', centerX, top.y + gaugeH * 0.12, gaugeW - pad * 2);
       ctx.fillText(`${fmt(Wnow / 1000, 1)} kJ`, centerX, top.y + gaugeH * 0.80, gaugeW - pad * 2);
-      ctx.fillStyle = '#b3cbd1';
+      ctx.fillStyle = darkG ? '#b3cbd1' : '#475569';
       ctx.font = '600 9px system-ui, sans-serif';
       ctx.fillText(`/ ${fmt(Wtot / 1000, 1)} kJ`, centerX, top.y + gaugeH * 0.92, gaugeW - pad * 2);
       ctx.restore();
@@ -2057,6 +2062,8 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.fillStyle = lab.isDark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(71, 85, 105, 0.42)';
         ctx.beginPath(); ctx.arc(rvX, rvY, 1.9, 0, Math.PI * 2); ctx.fill();
       }
+      ctx.beginPath();
+      ctx.roundRect(stTL.x, stTL.y, stBR.x - stTL.x, stBR.y - stTL.y, 10);
       ctx.clip();
       // Recessed studio viewport glass reflection & bolted corner gusset accents
       const vpW = Math.max(4, stBR.x - stTL.x);
@@ -3492,7 +3499,7 @@ export const GRADE10_EXTRA_TYMM = [
       state.phase += dt;
     },
     render2D(lab, state) {
-      lab.setView(0, 0, 19.6, '', 10.7);
+      lab.setView(0, 0, 17.6, '', 9.6);
       lab.drawStudioBay({ mode: 'em' });
       const { V, R1, R2, R3, conn } = state;
       const { I, voltages, currents } = resistorNetwork(state);

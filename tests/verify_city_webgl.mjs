@@ -1185,6 +1185,188 @@ check('ty100_pavilion_3d physics calculators return finite domain-accurate resul
   assert.ok(Math.abs(tcgFast.powerMw - tcgSlow.powerMw * 8) < 1e-6 && tcgFast.dopplerHz > tcgSlow.dopplerHz);
 });
 
+check('license-free CC0/NASA PBR GLB library assets parse cleanly with PBR maps and valid credits.json', async () => {
+  const creditsPath = resolve(root, 'assets/models/cc0/credits.json');
+  assert.ok(existsSync(creditsPath), 'Expected assets/models/cc0/credits.json');
+  const credits = JSON.parse(readFileSync(creditsPath, 'utf8'));
+  assert.ok(Array.isArray(credits.models) && credits.models.length >= 14, 'Expected at least 14 CC0/NASA models');
+  for (const entry of credits.models) {
+    const filePath = resolve(root, entry.file);
+    assert.ok(existsSync(filePath), `Missing CC0 GLB: ${entry.file}`);
+    const bytes = readFileSync(filePath);
+    const meta = inspectGLBExtensions(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    assert.equal(meta.extensionsRequired.length, 0, `${entry.file} must not require external compressed decoders`);
+    const jlen = bytes.readUInt32LE(12);
+    const gltf = JSON.parse(bytes.subarray(20, 20 + jlen).toString('utf8'));
+    assert.ok(Array.isArray(gltf.meshes) && gltf.meshes.length >= 1, `${entry.file} must contain at least 1 mesh`);
+  }
+});
+
+check('TY100 has complete Emel/Ahmet MP3 coverage, clean licenses, and 3D interiors handle context loss & disposal', async () => {
+  const expectedAudio = [
+    'overview', 'togg', 'kaan', 'kizilelma', 'anadolu', 'akkuyu', 'canakkale',
+    'turksat6a', 'karapinar', 'hurjet', 'gokbey', 'tcgistanbul',
+    'imece', 'yenisakarya', 'yusufeli', 'mikromobilite', 'sifiratik', 'surdtarim'
+  ];
+  for (const voice of ['emel', 'ahmet']) {
+    for (const id of expectedAudio) {
+      assert.ok(existsSync(resolve(root, `assets/audio/ty100/${voice}/${id}.mp3`)), `Missing TY100 audio ${voice}/${id}.mp3`);
+    }
+  }
+  const tyLic = readFileSync(resolve(root, 'assets/ty100/licenses.json'), 'utf8');
+  assert.doesNotMatch(tyLic, /lisans belirtilmemiş/i, 'TY100 licenses.json must not contain unspecified licenses');
+  const citySrc = readFileSync(resolve(root, 'src/core/home_city_webgl.js'), 'utf8');
+  assert.match(citySrc, /museumInteriorCtrl\.dispose\?\.\(\)/, 'Inactive 3D interiors must be disposed on switch');
+  for (const f of ['src/core/city_webgl/tua_mission_center_3d.js', 'src/core/city_webgl/sandbox_lab_3d.js']) {
+    const src = readFileSync(resolve(root, f), 'utf8');
+    assert.match(src, /webglcontextlost/, `${f} must handle webglcontextlost`);
+    assert.match(src, /forceContextLoss/, `${f} must call forceContextLoss on dispose`);
+  }
+});
+
+check('game-craft city modules (camera rig, living world, spatial audio, quests) work cleanly and stay offline-cached', async () => {
+  const { CAMERA_MODES, createCityCameraRig } = await import('../src/core/city_webgl/city_camera_rig.js');
+  const { WORLD_COLLECTIBLES } = await import('../src/core/city_webgl/city_living_world.js');
+  const { createCitySpatialAudio } = await import('../src/core/city_webgl/city_spatial_audio.js');
+  const { CITY_FIELD_QUESTS, createCityQuestTracker, resolveExplorerRank } = await import('../src/core/city_webgl/city_game_quests.js');
+
+  assert.equal(WORLD_COLLECTIBLES.length, 8);
+  assert.equal(CITY_FIELD_QUESTS.length, 8);
+  assert.equal(resolveExplorerRank(0), 'Kampüs Kaşifi');
+  assert.equal(resolveExplorerRank(800), 'Ege Bilim Ustası');
+
+  // Quest progression & card collection via versioned storage (no raw localStorage)
+  const questsSrc = readFileSync(resolve(root, 'src/core/city_webgl/city_game_quests.js'), 'utf8');
+  assert.doesNotMatch(questsSrc, /\blocalStorage\b/, 'city_game_quests.js must not call raw localStorage');
+  clearVersionedStorageCache();
+  const tracker = createCityQuestTracker({ storageKey: 'test_city_quests_unit_v1' });
+  tracker.reset();
+  assert.equal(tracker.getSnapshot().xp, 0);
+  const doneWind = tracker.advanceQuest('wind_power', 1, { absolute: true });
+  assert.equal(doneWind?.id, 'wind_power');
+  assert.equal(tracker.getSnapshot().xp, 120);
+  tracker.recordCardCollected(WORLD_COLLECTIBLES[0]);
+  tracker.recordCardCollected(WORLD_COLLECTIBLES[1]);
+  const third = tracker.recordCardCollected(WORLD_COLLECTIBLES[2]);
+  assert.equal(third.completedQuest?.id, 'card_hunter');
+  assert.equal(tracker.getSnapshot().collectedCards.length, 3);
+  tracker.reset();
+
+  // Headless spatial audio safety
+  const audio = createCitySpatialAudio();
+  audio.setEnabled(true);
+  audio.setPlaying(true);
+  audio.updateSpatial({ camPos: { x: 0, y: 20, z: 100 }, windEff: 1.5, weatherMode: 'rain', lightingMode: 'night' });
+  audio.playHoverTick();
+  audio.playCollectCard();
+  audio.dispose();
+
+  // Camera rig arc transition & walk/train/boat/drone mode switching
+  class V3 {
+    constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+    set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
+    copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; return this; }
+    add(v) { this.x += v.x; this.y += v.y; this.z += v.z; return this; }
+    addVectors(a, b) { this.x = a.x + b.x; this.y = a.y + b.y; this.z = a.z + b.z; return this; }
+    addScaledVector(v, s) { this.x += v.x * s; this.y += v.y * s; this.z += v.z * s; return this; }
+    multiplyScalar(s) { this.x *= s; this.y *= s; this.z *= s; return this; }
+    divideScalar(s) { this.x /= s; this.y /= s; this.z /= s; return this; }
+    length() { return Math.hypot(this.x, this.y, this.z); }
+    lengthSq() { return this.x * this.x + this.y * this.y + this.z * this.z; }
+    normalize() { const l = this.length() || 1; return this.divideScalar(l); }
+    distanceTo(v) { return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z); }
+    lerp(v, a) { this.x += (v.x - this.x) * a; this.y += (v.y - this.y) * a; this.z += (v.z - this.z) * a; return this; }
+    lerpVectors(a, b, t) { this.x = a.x + (b.x - a.x) * t; this.y = a.y + (b.y - a.y) * t; this.z = a.z + (b.z - a.z) * t; return this; }
+    crossVectors(a, b) {
+      this.x = a.y * b.z - a.z * b.y;
+      this.y = a.z * b.x - a.x * b.z;
+      this.z = a.x * b.y - a.y * b.x;
+      return this;
+    }
+    applyQuaternion() { return this; }
+  }
+  class FakeEuler {
+    constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+    set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
+    setFromQuaternion() { return this; }
+  }
+  const fakeCam = {
+    position: new V3(0, 100, 300),
+    quaternion: { setFromEuler() {} },
+    fov: 22,
+    updateProjectionMatrix() {},
+    getWorldDirection(t) { return t.set(0, 0, -1); },
+    lookAt() {}
+  };
+  const fakeControls = { enabled: true, target: new V3(0, 0, 0), update() {} };
+  let nearReported = null;
+  const rig = createCityCameraRig(
+    { Vector3: V3, Euler: FakeEuler },
+    {
+      camera: fakeCam,
+      controls: fakeControls,
+      destinations: [{ id: 'grade9', name: '9. Sınıf Kampüsü', pos: [-82, 0, -91], walkSpawn: [-82, 3.2, -62], walkYaw: 0.1 }],
+      onNearbyChange: (d) => { nearReported = d; }
+    }
+  );
+  rig.flyTo([20, 40, 60], [0, 5, 0], 28, 0.6);
+  assert.equal(rig.isTransitioning(), true);
+  for (let i = 0; i < 60; i++) rig.update(1 / 60, i / 60);
+  assert.equal(rig.isTransitioning(), false);
+  assert.ok(fakeCam.position.distanceTo(new V3(20, 40, 60)) < 1e-2);
+  rig.setMode(CAMERA_MODES.WALK, { destinationId: 'grade9' });
+  assert.equal(rig.getMode(), CAMERA_MODES.WALK);
+  assert.equal(fakeControls.enabled, false);
+  rig.update(1 / 60, 1);
+  assert.equal(nearReported?.id, 'grade9');
+  rig.setMode(CAMERA_MODES.TRAIN);
+  assert.equal(rig.toggleTrainView(), 'pov');
+  rig.setMode(CAMERA_MODES.ORBIT);
+  assert.equal(fakeControls.enabled, true);
+  rig.dispose();
+
+  // Verify wiring in home_city_webgl.js, ege_campus_scene.js, and sw.js
+  const citySrc = readFileSync(resolve(root, 'src/core/home_city_webgl.js'), 'utf8');
+  const egeSrc = readFileSync(resolve(root, 'src/core/city_webgl/ege_campus_scene.js'), 'utf8');
+  const swSrc = readFileSync(resolve(root, 'sw.js'), 'utf8');
+  assert.ok(citySrc.includes('createCityPostComposer'));
+  assert.ok(citySrc.includes('createCityCameraRig'));
+  assert.ok(citySrc.includes('createCityLivingWorld'));
+  assert.ok(citySrc.includes('createCitySpatialAudio'));
+  assert.ok(citySrc.includes('createCityQuestTracker'));
+  assert.ok(citySrc.includes('createCityPhysicsLayer'));
+  assert.ok(egeSrc.includes('sampleFlagPos'));
+  assert.ok(egeSrc.includes('hoverFresnel'));
+  assert.ok(egeSrc.includes('focusShadowTarget'));
+  for (const modFile of ['city_camera_rig.js', 'city_living_world.js', 'city_spatial_audio.js', 'city_game_quests.js', 'interior_game_enhancer.js', 'tua_space_exhibits.js', 'city_physics_layer.js']) {
+    assert.ok(swSrc.includes(`./src/core/city_webgl/${modFile}`), `sw.js missing ${modFile}`);
+  }
+
+  // Verify shared interior game-craft enhancer & enriched TUA exhibits
+  const { INTERIOR_COLLECTIBLES } = await import('../src/core/city_webgl/interior_game_enhancer.js');
+  const { TUA_EXTRA_EXHIBITS } = await import('../src/core/city_webgl/tua_space_exhibits.js');
+  assert.equal(INTERIOR_COLLECTIBLES.tua.length, 6);
+  assert.equal(INTERIOR_COLLECTIBLES.museum.length, 6);
+  assert.equal(INTERIOR_COLLECTIBLES.ty100.length, 6);
+  assert.equal(INTERIOR_COLLECTIBLES.sandbox.length, 6);
+  assert.deepEqual(Object.keys(TUA_EXTRA_EXHIBITS).sort(), ['eva', 'orrery', 'rover', 'telescope']);
+  const enhSrc = readFileSync(resolve(root, 'src/core/city_webgl/interior_game_enhancer.js'), 'utf8');
+  assert.doesNotMatch(enhSrc, /\blocalStorage\b/, 'interior_game_enhancer.js must not call raw localStorage');
+  for (const f of ['tua_mission_center_3d.js', 'museum_interior_3d.js', 'ty100_pavilion_3d.js', 'sandbox_lab_3d.js']) {
+    const src = readFileSync(resolve(root, `src/core/city_webgl/${f}`), 'utf8');
+    assert.ok(src.includes('createInteriorGameEnhancer'), `${f} must wire createInteriorGameEnhancer`);
+  }
+
+  // Verify 5th Faraday Induction workbench math & track-snapped photogates
+  const { LAB_STATIONS, computeFaradayEmf } = await import('../src/core/city_webgl/sandbox_lab_3d.js');
+  assert.equal(LAB_STATIONS.length, 5);
+  assert.ok(LAB_STATIONS.some((s) => s.id === 'faraday' && s.key === '5'));
+  const fmLow = computeFaradayEmf(100, 1.0, 0.5, Math.PI / 2);
+  const fmHigh = computeFaradayEmf(200, 1.0, 0.5, Math.PI / 2);
+  assert.ok(fmLow.emfPeakV > 0 && Math.abs(fmHigh.emfPeakV - fmLow.emfPeakV * 2) < 1e-6, 'Faraday EMF must scale linearly with N');
+  assert.ok(egeSrc.includes('sampleTrack'), 'ege_campus_scene.js must expose sampleTrack for photogate alignment');
+});
+
 for (const { name, fn } of pendingChecks) {
   try {
     await fn();

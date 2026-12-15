@@ -3,11 +3,6 @@ import { CONST, deg2rad, gravityWavePhaseSpeed, rad2deg, solveSnell } from './ma
 
 const MODES = [
   {
-    id: 'projectile', label: 'Atış Yörüngesi', simCode: 'FİZ.11.1.3-egik',
-    paramLabel: 'Atış açısı', min: 15, max: 75, step: 1, defaultVal: 45, unit: '°',
-    description: 'Yatay uzaklık ve yükseklik grafiği. Kesikli çizgi yörüngeyi, ok hızın yönünü gösterir. Hava direnci ihmal edilir.'
-  },
-  {
     id: 'prism', label: 'Işık Prizması', simCode: 'FİZ.12.3.6',
     paramLabel: 'Geliş açısı', min: 18, max: 62, step: 1, defaultVal: 38, unit: '°',
     description: 'Beyaz ışığın cam prizmada kırılması. Kesikli çizgi giriş yüzeyinin normalidir. Kırmızı, yeşil ve mor ışınlar ayrı ayrı izlenir.'
@@ -16,6 +11,11 @@ const MODES = [
     id: 'waves', label: 'Dalga Girişimi', simCode: 'FİZ.12.3.2',
     paramLabel: 'Frekans', min: 1.2, max: 3.6, step: 0.1, defaultVal: 2.2, unit: ' Hz',
     description: 'Eş fazlı iki kaynağın dalga tepeleri, yüzey gerilimi ihmal edilerek modellenir. Orta çizgi yapıcı girişimi, noktalı çizgiler sönüm düğümlerini gösterir.'
+  },
+  {
+    id: 'projectile', label: 'Atış Yörüngesi', simCode: 'FİZ.11.1.3-egik',
+    paramLabel: 'Atış açısı', min: 15, max: 75, step: 1, defaultVal: 45, unit: '°',
+    description: 'Yatay uzaklık ve yükseklik grafiği. Kesikli çizgi yörüngeyi, ok hızın yönünü gösterir. Hava direnci ihmal edilir.'
   }
 ];
 
@@ -93,7 +93,7 @@ function tracePrism(angle, wavelength) {
 }
 
 export function createHomeHeroSim({
-  canvas, tabsWrap, sliderEl, paramNameEl, paramValEl, readoutEl, openFullBtn, onOpenSimCode
+  canvas, tabsWrap, sliderEl, paramNameEl, paramValEl, readoutEl, codeEl, openFullBtn, surfaceRoot, onOpenSimCode
 } = {}) {
   const ctx = canvas?.getContext('2d');
   if (!ctx) return null;
@@ -105,6 +105,7 @@ export function createHomeHeroSim({
   let mode = MODES[0];
   let model;
   let active = false;
+  let dragging = false;
   let rafId = 0;
   let startedAt;
   let time = 0;
@@ -180,6 +181,7 @@ export function createHomeHeroSim({
       if (selected) panel.setAttribute('aria-labelledby', tab.id);
     }
     canvas.setAttribute('aria-label', mode.description);
+    if (codeEl) codeEl.textContent = mode.simCode;
     openFullBtn?.setAttribute('aria-label', `Deneyi aç (${mode.label})`);
     updateModel();
   }
@@ -413,19 +415,75 @@ export function createHomeHeroSim({
     }
   }
 
+  function resolveBenchTheme() {
+    const base = getStudioTheme();
+    const surfaceDark = surfaceRoot
+      ? surfaceRoot.dataset.surface === 'dark'
+      : !base.light;
+    if (!surfaceDark) {
+      return {
+        ...base,
+        light: true,
+        canvas: '#FAFBFB',
+        surface: '#F3F6F5',
+        elevated: '#E2E7E5',
+        text: '#111A1C',
+        graphAxis: '#3A4B4F',
+        graphGrid: 'rgba(8, 83, 79, 0.10)',
+        graphPrimary: '#08534F',
+        graphSecondary: '#8F6819'
+      };
+    }
+    return {
+      ...base,
+      light: false,
+      canvas: '#0E171C',
+      surface: '#142027',
+      elevated: '#192730',
+      text: '#EEF3F2',
+      graphAxis: '#A3B6BC',
+      graphGrid: 'rgba(76, 224, 214, 0.10)',
+      graphPrimary: '#4CE0D6',
+      graphSecondary: '#D8AD55'
+    };
+  }
+
+  function drawMillimeterGrid(theme) {
+    const step = 28;
+    ctx.save();
+    ctx.strokeStyle = theme.graphGrid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = step; x < width; x += step) {
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, height);
+    }
+    for (let y = step; y < height; y += step) {
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(width, y + 0.5);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function draw() {
     if (width < 170 || height < 120) return;
-    const theme = getStudioTheme();
+    const theme = resolveBenchTheme();
     ctx.fillStyle = theme.canvas;
     ctx.fillRect(0, 0, width, height);
-    if (mode.id === 'projectile') drawProjectile(theme);
-    else if (mode.id === 'prism') drawPrism(theme);
-    else drawWaves(theme);
+    if (mode.id === 'prism') {
+      drawMillimeterGrid(theme);
+      drawPrism(theme);
+    } else if (mode.id === 'projectile') {
+      drawProjectile(theme);
+    } else {
+      drawWaves(theme);
+    }
   }
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     width = rect.width;
     height = rect.height;
     const pixelW = Math.max(1, Math.round(width * dpr));
@@ -485,13 +543,78 @@ export function createHomeHeroSim({
     updateModel();
     draw();
   });
+
+  // Direct pointer/touch manipulation right on the optical bench canvas
+  function applyCanvasPointer(event) {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    let raw;
+    if (mode.id === 'prism') {
+      // Vertical drag on left side tilts incident beam naturally
+      raw = mode.min + (1 - ny) * (mode.max - mode.min);
+    } else if (mode.id === 'projectile') {
+      raw = mode.min + (1 - ny) * (mode.max - mode.min);
+    } else {
+      raw = mode.min + nx * (mode.max - mode.min);
+    }
+    const stepped = Math.round(raw / mode.step) * mode.step;
+    const clamped = Math.max(mode.min, Math.min(mode.max, Number(stepped.toFixed(2))));
+    if (clamped !== values.get(mode.id)) {
+      stopMotion();
+      values.set(mode.id, clamped);
+      updateModel();
+      draw();
+    }
+  }
+
+  canvas.style.touchAction = 'none';
+  canvas.style.cursor = 'grab';
+  canvas.addEventListener('pointerdown', (event) => {
+    dragging = true;
+    canvas.style.cursor = 'grabbing';
+    try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
+    applyCanvasPointer(event);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (!dragging) return;
+    applyCanvasPointer(event);
+  });
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    canvas.style.cursor = 'grab';
+    try { canvas.releasePointerCapture(event.pointerId); } catch (_) {}
+    if (mode.id !== 'prism') playOnce();
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
   openFullBtn?.addEventListener('click', () => onOpenSimCode?.(mode.simCode));
   motion.addEventListener('change', () => {
     if (active) playOnce();
   });
 
+  let inView = true;
   const resizeObserver = new ResizeObserver(resize);
   const themeObserver = new MutationObserver(draw);
+  const visibilityObserver = typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver((entries) => {
+      const visibleNow = Boolean(entries[0]?.isIntersecting);
+      if (visibleNow === inView) return;
+      inView = visibleNow;
+      if (!active) return;
+      if (inView && !document.hidden) playOnce();
+      else stopMotion(false);
+    }, { threshold: 0.05 })
+    : null;
+  const onDocVisibility = () => {
+    if (!active) return;
+    if (document.hidden) stopMotion(false);
+    else if (inView) playOnce();
+  };
+
   renderMode(mode);
   document.fonts?.ready.then(() => { if (active) draw(); });
 
@@ -500,14 +623,24 @@ export function createHomeHeroSim({
       if (active) return;
       active = true;
       resizeObserver.observe(canvas);
+      visibilityObserver?.observe(canvas);
+      document.addEventListener('visibilitychange', onDocVisibility);
       themeObserver.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-a11y-palette', 'data-a11y-contrast'] });
+      if (surfaceRoot) {
+        themeObserver.observe(surfaceRoot, { attributes: true, attributeFilter: ['data-surface'] });
+      }
       resize();
-      playOnce();
+      if (inView && !document.hidden) playOnce();
+    },
+    redraw() {
+      if (active) draw();
     },
     stop() {
       active = false;
       stopMotion();
       resizeObserver.disconnect();
+      visibilityObserver?.disconnect();
+      document.removeEventListener('visibilitychange', onDocVisibility);
       themeObserver.disconnect();
     }
   };

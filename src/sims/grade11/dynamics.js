@@ -1145,8 +1145,8 @@ export const GRADE11_DYNAMICS = [
       }
     },
     render2D(lab, st) {
-      // Generous bottom headroom so G vector never clips into ground/off-screen!
-      lab.setView(0, 1.4, 13.0);
+      // Balanced framing with generous bottom headroom so G vector never clips off-screen
+      lab.setView(0, 1.35, 11.4, '', 7.4);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -1723,10 +1723,10 @@ export const GRADE11_DYNAMICS = [
       const diskR = 4.0 * lab.scale;
       ctx.save();
 
-      // The tracking surface extends beyond the circular motion plate.
-      ctx.fillStyle = lab.isDark ? '#233b41' : '#cfdbd5';
-      ctx.strokeStyle = lab.isDark ? '#527272' : '#809b92';
-      ctx.lineWidth = 2;
+      // Translucent calibrated tracking deck harmonized with the checkered grid
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(255, 255, 255, 0.36)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 107, 99, 0.24)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       for (let i = 0; i < 8; i++) {
         const angle = ((i + 0.5) / 4) * Math.PI;

@@ -3,6 +3,7 @@
  * Crafted with Anatomy precision hardware + Machine Skill physical materials.
  */
 import { addCornerBolts, addHexBoltCircle, createKnurledThumbscrew } from './machine_pbr.js';
+import { loadCityGLB, normalizeGLBToBox } from './city_webgl/postfx_and_glb.js';
 
 export function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
@@ -1525,6 +1526,7 @@ export function attachStudioEnvironmentIfMissing(sim, vp, ctx) {
   grp.add(plateGrp);
 
   // Add a compact analog bench calibration gauge module at back-left on lighter rigs (<68 meshes)
+  let fallbackUnit = null;
   if (meshCount < 68) {
     const unit = new THREE.Group();
     unit.position.set(-2.46, 0.0, -1.08);
@@ -1556,6 +1558,35 @@ export function attachStudioEnvironmentIfMissing(sim, vp, ctx) {
     }
     addContactAO(vp, unit, 0, 0.004, 0, 0.84, 0.48);
     grp.add(unit);
+    fallbackUnit = unit;
+  }
+
+  // Asynchronously mount a topic-matched CC0 PBR scientific instrument GLB at back-left studio corner
+  if (typeof window !== "undefined" && window.location?.protocol !== "file:") {
+    const propSpec = /optik|ayna|mercek|prizma|kırılma|göz|teleskop/.test(theme)
+      ? { file: "vintage_microscope.glb", size: 0.56, rotY: 0.42 }
+      : /ısı|sıcaklık|termometre|kalorimetre|hâl|genleşme/.test(theme)
+        ? { file: "bunsen_burner.glb", size: 0.48, rotY: 0.3 }
+        : /akışkan|sıvı|basınç|barometre|kaldırma|pascal|bernoulli|venturi/.test(theme)
+          ? { file: "chemistry_set.glb", size: 0.56, rotY: 0.28 }
+          : /elektrik|manyet|devre|lamba|ohm|sigorta|akım|mıknatıs|bobin|indüksiyon|transformatör|alternatör|motor|coulomb/.test(theme)
+            ? { file: "brass_compass.glb", size: 0.40, rotY: 0.35 }
+            : /atom|fotoelektrik|nükleer|fisyon|füzyon|röntgen|lazer|süperiletken|planck|yarı iletken|diyot|transistör/.test(theme)
+              ? { file: "industrial_microscope.glb", size: 0.56, rotY: 0.38 }
+              : { file: "pocket_watch.glb", size: 0.34, rotY: 0.3 };
+    const propUrl = new URL(`assets/models/cc0/${propSpec.file}`, document.baseURI).href;
+    void loadCityGLB(THREE, propUrl, { cache: false }).then((raw) => {
+      if (!grp.parent || (vp.simRoot && grp.parent !== vp.simRoot)) return;
+      const fitted = normalizeGLBToBox(THREE, raw, {
+        targetSize: propSpec.size,
+        fitBy: "max",
+        anchor: "bottom",
+        rotY: propSpec.rotY
+      });
+      fitted.position.set(-2.46, 0.0, -1.08);
+      if (fallbackUnit) fallbackUnit.visible = false;
+      grp.add(fitted);
+    }).catch(() => {});
   }
 
   host.add(grp);

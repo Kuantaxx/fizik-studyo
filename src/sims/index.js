@@ -209,6 +209,44 @@ export const ALL_SIMS = [
     return (ga - gb) || (ta - tb) || (oa - ob) || (Number(Boolean(a.outcomeCode)) - Number(Boolean(b.outcomeCode)));
   });
 
+// Spiral curriculum cross-links (9 -> 10 -> 11 -> 12) enriching relatedCodes for every simulation
+const SPIRAL_THEME_ANCHORS = {
+  'Fizik Bilimi ve Kariyer Keşfi': ['FİZ.9.1.1', 'FİZ.9.1.2', 'FİZ.9.2.1'],
+  'Kuvvet ve Hareket': ['FİZ.9.2.4', 'FİZ.10.1.3', 'FİZ.11.1.4', 'FİZ.12.1.3'],
+  'Akışkanlar': ['FİZ.9.3.2', 'FİZ.9.3.5', 'FİZ.9.3.7'],
+  'Enerji': ['FİZ.9.4.1', 'FİZ.10.2.4', 'FİZ.12.2.5'],
+  'Elektrik': ['FİZ.10.3.3', 'FİZ.10.3.4', 'FİZ.11.2.1'],
+  'Elektrik ve Manyetizma': ['FİZ.10.3.3', 'FİZ.11.2.4', 'FİZ.11.2.11'],
+  'Dalgalar': ['FİZ.10.4.2', 'FİZ.10.4.5', 'FİZ.12.3.3'],
+  'Optik': ['FİZ.11.3.2', 'FİZ.11.3.5', 'FİZ.12.3.6'],
+  'Madde ve Doğası': ['FİZ.12.4.1', 'FİZ.12.4.2', 'FİZ.12.4.7']
+};
+const VALID_CODES = new Set(ALL_SIMS.map((s) => s.code));
+for (let i = 0; i < ALL_SIMS.length; i++) {
+  const sim = ALL_SIMS[i];
+  const links = new Set((sim.relatedCodes || []).filter((c) => c !== sim.code && VALID_CODES.has(c)));
+  // Link outcome siblings (e.g. core <-> destek / zengin / variant)
+  const baseOut = curriculumCode(sim);
+  if (baseOut !== sim.code && VALID_CODES.has(baseOut)) links.add(baseOut);
+  for (const other of ALL_SIMS) {
+    if (other.code !== sim.code && curriculumCode(other) === baseOut && links.size < 4) {
+      links.add(other.code);
+    }
+  }
+  // Link adjacent same-grade/same-theme neighbor + vertical spiral anchor
+  for (const neighbor of [ALL_SIMS[i - 1], ALL_SIMS[i + 1]]) {
+    if (neighbor && neighbor.grade === sim.grade && neighbor.theme === sim.theme && links.size < 4) {
+      links.add(neighbor.code);
+    }
+  }
+  for (const anchor of (SPIRAL_THEME_ANCHORS[sim.theme] || [])) {
+    if (anchor !== sim.code && VALID_CODES.has(anchor) && links.size < 4) {
+      links.add(anchor);
+    }
+  }
+  sim.relatedCodes = [...links].slice(0, 4);
+}
+
 const ENV_PRESET_GROUPS = [
   {
     key: 'gravity',

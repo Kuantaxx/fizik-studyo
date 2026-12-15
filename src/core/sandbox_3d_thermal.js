@@ -1,5 +1,6 @@
 import { CONST, clamp, wavelengthToColor } from './math.js';
 import { CATHODES, blackbodyReading, photoelectricSignal, relativeBlackbodySpectrum } from './sandbox_experiments.js';
+import { buildSpectrumTube3D, updateSpectrumTube3D } from './sandbox_modern_benches.js';
 
 const WATER = '#4babc4';
 const BLACK = '#23282c';
@@ -573,8 +574,9 @@ export function renderQuantum3D(view, state, { links }) {
   for (const item of state.elements) {
     const station = view.node(`quantum-${item.type}-${item.id}`, group => {
       group.userData.device = item.type === 'source' ? quantumSource(view, group)
-        : item.type === 'tube' ? vacuumTube(view, group) : furnace(view, group);
-      const target = item.type === 'furnace' ? [332, 177] : item.type === 'tube' ? [153, 130] : [136, 105];
+        : item.type === 'tube' ? vacuumTube(view, group)
+        : item.type === 'spectrum' ? buildSpectrumTube3D(view, group) : furnace(view, group);
+      const target = item.type === 'furnace' ? [332, 177] : item.type === 'spectrum' ? [286, 134] : item.type === 'tube' ? [153, 130] : [136, 105];
       group.userData.selection = view.box(group, target[0], .8, target[1], view.material('#c68238', .5, .35), 0, .7, 3);
     });
     view.place(station, item.x, item.y);
@@ -594,6 +596,8 @@ export function renderQuantum3D(view, state, { links }) {
       view.text(device.display, `${reading.current.toFixed(2)} mA`);
       view.text(device.name, CATHODES[item.metal][0]);
       runElectrons(device, item, sources, state.t);
+    } else if (item.type === 'spectrum') {
+      updateSpectrumTube3D(view, device, item);
     } else updateFurnace(view, device, item.temperature);
   }
   for (const { source, tube } of links) updateBeam(view, source, tube);

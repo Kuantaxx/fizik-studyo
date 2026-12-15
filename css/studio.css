@@ -3294,8 +3294,6 @@ body.inspector-closed .stage-touch-controls {
   #simGuideModal .guide-poe-opts { grid-template-columns: minmax(0, 1fr); }
 }
 
-.studio-toast { z-index: 90; }
-
 /* CURVE FIT & ERROR BARS TOOLBAR */
 .fit-toolbar {
   display: flex;
@@ -4926,6 +4924,17 @@ body[data-view-mode="split"] .probe3d-hud {
 .rpt-table th, .rpt-table td { padding: 6px 8px; border: 1px solid var(--border-subtle); text-align: left; }
 .rpt-table th { background: var(--bg-canvas); font-weight: 600; }
 .rpt-empty { font-size: 0.8rem; color: var(--text-muted); }
+.rpt-mode-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 2px; }
+.rpt-tab-pane { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.rpt-tab-pane[hidden] { display: none !important; }
+.rpt-karne-grades h4 { margin: 0 0 8px; font-size: 0.84rem; }
+.rpt-karne-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rpt-karne-row { padding: 8px 10px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-canvas); }
+.rpt-karne-row-top { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 6px; }
+.rpt-karne-track { height: 7px; border-radius: 999px; background: var(--border-subtle); overflow: hidden; }
+.rpt-karne-track > span { display: block; height: 100%; border-radius: 999px; background: var(--accent, #0f6b63); }
+.rpt-karne-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 10px; font-size: 0.78rem; color: var(--text-muted); }
+.rpt-sign-line { margin-top: 26px; border-bottom: 1px solid var(--border-subtle); }
 .rpt-actions { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 
 @media (max-width: 480px) {
@@ -4984,7 +4993,8 @@ body[data-view-mode="split"] .probe3d-hud {
     box-shadow: none;
     border: none;
   }
-  .rpt-sheet > .modal-head, .rpt-actions { display: none !important; }
+  .rpt-sheet > .modal-head, .rpt-actions, .rpt-mode-tabs { display: none !important; }
+  .rpt-tab-pane[hidden] { display: none !important; }
   .rpt-body, .rpt-printable { display: block; overflow: visible; margin: 0; padding: 0; border: 0; }
   .rpt-media-grid, .rpt-metrics-strip, .rpt-table-wrap { margin-top: 10px; }
   .rpt-head-bar, .rpt-img-card, .rpt-metric, .rpt-table tr { break-inside: avoid; }

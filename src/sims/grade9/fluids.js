@@ -1481,7 +1481,7 @@ export const GRADE9_FLUIDS = [
     theme: 'Akışkanlar',
     mode: '2d',
     title: 'Açık Hava Basıncı ve Barometre',
-    skill: 'KB2.10 • Çıkarım Yapma',
+    skill: 'FBAB10 • Açık Hava Basıncı Çıkarımı (KB2.10)',
     outcome: 'Açık hava basıncının rakım arttıkça nasıl değiştiğini ve borunun eğimi değişse bile dikey sıvı yüksekliğinin neden sabit kaldığını gözlemler.',
     context: 'Torricelli barometresinde sıvı sütununun yüksekliğini farklı rakım, eğim ve sıvılar için karşılaştırın.',
     steps: [

@@ -1,13 +1,16 @@
 const types = {
-  circuit: new Set(['battery','resistor','bulb','switch','ammeter','voltmeter','current','thermistor','ldr','led','fuse','capacitor']),
-  optics: new Set(['laser','laser3','white','convex','concave','mirror_flat','mirror_concave','prism','blocker','screen','slab','object']),
-  fields: new Set(['charge_pos','charge_neg','magnet','wire']),
-  quantum: new Set(['source','tube','furnace'])
+  circuit: new Set(['battery','resistor','bulb','switch','ammeter','voltmeter','current','thermistor','ldr','led','fuse','capacitor','rheostat','diode','motor','buzzer']),
+  optics: new Set(['laser','laser3','white','convex','concave','mirror_flat','mirror_concave','mirror_convex','prism','blocker','screen','slab','object','aperture','filter']),
+  fields: new Set(['charge_pos','charge_neg','magnet','wire','coil','plate']),
+  quantum: new Set(['source','tube','furnace','spectrum']),
+  nuclear: new Set(['paper','aluminum','lead','concrete'])
 };
-const flags=new Set(['closed','blown','sensor','thermometer','molecules','showElectric','showMagnetic','thermal']);
+const flags=new Set(['closed','blown','sensor','thermometer','molecules','showElectric','showMagnetic','thermal','plane']);
 const strings={
-  fluidKey:['water','oil','mercury'], matKey:['wood','ice','aluminum','iron','gold'],
-  metal:['sodium','cesium','zinc','platinum'], material:['aluminum','iron','copper']
+  fluidKey:['water','oil','glycerin','mercury'], matKey:['cork','wood','ice','brick','aluminum','iron','copper','gold'],
+  metal:['sodium','cesium','zinc','platinum'], material:['aluminum','iron','copper','ybco','niobium','silicon','silicon_n','silicon_p','germanium','quartz'],
+  filterColor:['red','green','blue'], gas:['hydrogen','helium','neon','sodium','mercury'],
+  sourceType:['alpha','beta','gamma']
 };
 const bounds={
   nextId:[1,1e6], selectedId:[1,1e6], selectedCompId:[1,1e6], selectedWireId:[1,1e6],
@@ -20,22 +23,24 @@ const bounds={
   f:[0,1000],halfLen:[10,230],index:[1,2.5],mag:[0,500],freq:[0.1,20],amp:[0,10],phaseDeg:[-360,360],
   len:[20,620],slits:[0,4],slitGap:[10,220],slitWidth:[5,150],waveSpeed:[20,220],
   q:[-100,100],moment:[0,30],temp:[-50,300],fluidTemp:[-50,300],fluidMass:[0.1,220],probeDepth:[0,1],
-  fSub:[0,1],fk:[0,300000],weight:[0,1500],volume:[3,30],temperature:[150,8000],amount:[0.05,2],
-  wavelength:[180,850],intensity:[0,100],massA:[0.10,1],massB:[0.02,1],tempA:[5,95],tempB:[0,95],power:[200,2400],conductance:[1,90]
+  fSub:[0,1],fk:[0,300000],weight:[0,1500],volume:[3,30],temperature:[4,8000],amount:[0.05,2],
+  wavelength:[180,850],intensity:[0,100],massA:[0.10,1],massB:[0.02,1],tempA:[5,95],tempB:[0,95],power:[200,2400],conductance:[1,90],
+  fieldB:[-2.5,2.5],fieldE:[-800,800],accelKv:[0.5,60],halfLife:[1,120],initialNuclei:[50,5000],thicknessMm:[0.1,120],detectorX:[220,860]
 };
 const arrays={
  circuit:{components:['id','type','x','y','rot','voltage','resistance','current','temp','light','closed','blown','rating','capacitance','vc'],wires:['id','from','to']},
- optics:{elements:['id','type','x','y','angle','f','halfLen','index']},
+ optics:{elements:['id','type','x','y','angle','f','halfLen','index','filterColor']},
  mechanics:{blocks:['id','x','y','initX','initY','vx','vy','ax','ay','initVx','initVy','mass','size','color','trail'],
   ramps:['id','x','y','width','angle','mu'],springs:['id','x','y','k','restLen','attachedBlockId'],forces:['id','x','y','mag','angle','attachedBlockId'],
   pulleys:['id','x','y','radius','ropeLen','blockAId','blockBId']},
- waves:{sources:['id','x','y','freq','amp','phaseDeg','vx','vy'],barriers:['id','x','y','len','angle','slits','slitGap','slitWidth'],
+ waves:{sources:['id','x','y','freq','amp','phaseDeg','vx','vy','plane'],barriers:['id','x','y','len','angle','slits','slitGap','slitWidth'],
   zones:['id','x','y','w','h','n']},
  fields:{items:['id','type','x','y','q','angle','moment','current']},
  fluids:{blocks:['id','matKey','x','y','vy','mass','temp','size','fSub','fk','weight']},
- quantum:{elements:['id','type','x','y','wavelength','intensity','metal','voltage','temperature']}, gas:{}, heat:{}
+ quantum:{elements:['id','type','x','y','wavelength','intensity','metal','voltage','temperature','gas']}, gas:{}, heat:{},
+ solidstate:{}, nuclear:{shields:['id','type','x','thicknessMm']}, plasma:{}
 };
-const optional = new Set(['index','temp','light','current','blown','rating','capacitance','vc','pulleys','zones','vx','vy','initVx','initVy','muFloor','restitution','waveSpeed','showElectric','showMagnetic','probeDepth','thermal']);
+const optional = new Set(['index','temp','light','current','blown','rating','capacitance','vc','pulleys','zones','vx','vy','initVx','initVy','muFloor','restitution','waveSpeed','showElectric','showMagnetic','probeDepth','thermal','filterColor','plane','gas']);
 const integer = new Set(['id','nextId','selectedId','selectedCompId','selectedWireId','attachedBlockId','blockAId','blockBId','slits']);
 const fail=()=>{throw new Error('Dosyadaki düzenek alanları geçerli değil.');};
 function object(value) {
@@ -60,12 +65,17 @@ function readField(value,key,tab) {
     const modes=tab==='heat'?['heating','exchange','ice','cooling']:['volume','temperature','amount'];
     return modes.includes(value)?value:fail();
   }
+  if (key==='particles') {
+    const allowed = new Set(['proton','deuteron','alpha','electron','positron','neutron']);
+    if (!Array.isArray(value) || value.length > 6 || !value.every(p => allowed.has(p))) fail();
+    return [...value];
+  }
   if (strings[key]) return strings[key].includes(value)?value:fail();
   if (flags.has(key)) return typeof value==='boolean'?value:fail();
   if (value===null && (key.startsWith('selected')||key==='attachedBlockId'||key==='blockAId'||key==='blockBId')) return null;
   const limit=bounds[key];
   if (!limit || !Number.isFinite(value) || value<limit[0] || value>limit[1] || (integer.has(key)&&!Number.isInteger(value))) fail();
-  if (key==='temperature' && (tab==='gas' ? value>1000 : value<1500)) fail();
+  if (key==='temperature' && (tab==='gas' ? (value<150 || value>1000) : tab==='solidstate' ? (value<4 || value>600) : value<1500)) fail();
   return value;
 }
 
@@ -114,6 +124,10 @@ export function validateWorkshopFile(doc, keys, limit=30) {
     for(const part of [...setup.springs,...setup.forces]) {
       if(part.attachedBlockId!==null && !parts.has(part.attachedBlockId)) part.attachedBlockId=null;
     }
+    for(const pulley of setup.pulleys || []) {
+      if(pulley.blockAId!==null && !parts.has(pulley.blockAId)) pulley.blockAId=null;
+      if(pulley.blockBId!==null && !parts.has(pulley.blockBId)) pulley.blockBId=null;
+    }
   }
   const notes=typeof doc.notes==='string'?doc.notes.slice(0,4000):'';
   const rows=Array.isArray(doc.rows)?doc.rows.slice(0,300).filter(row=>row && Number.isFinite(row.t) && row.t>=0 &&
@@ -122,5 +136,6 @@ export function validateWorkshopFile(doc, keys, limit=30) {
       ...(tab==='circuit' && Number.isInteger(row.componentId) && row.componentId>0 && row.componentId<=1e6
         ? {componentId:row.componentId} : {})
     })):[];
-  return {tab,setup,notes,rows,preset:typeof doc.preset==='string'?doc.preset:''};
+  const goal=typeof doc.goal==='string'?doc.goal.trim().slice(0,280):'';
+  return {tab,setup,notes,rows,preset:typeof doc.preset==='string'?doc.preset:'',...(goal?{goal}:{})};
 }

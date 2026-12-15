@@ -172,9 +172,9 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       'Düşük basınçta aşırı su doldurulursa iç basınç su bitmeden 1 atm’ye iner ve şişede kalan artık su roketi ağırlaştırır.'
     ],
     steps: [
-      'Su doluluk oranını 0,10’dan 0,75’e kaydırarak 80 adımlı adyabatik çözücünün ürettiği tepe irtifa noktasını bulun.',
-      'Basıncı 2,0 bar ve su oranını 0,70 yapın; iç basıncın su bitmeden tükendiğini ve şişede kalan artık suyu gözlemleyin.',
-      'Boş kütleyi (m_d) 180 g’dan 80 g’a düşürerek hafif gövdenin irtifa üzerindeki etkisini kaydedin.'
+      'Tahmin Et: Su doluluk oranını 0,10’dan 0,75’e kaydırarak 80 adımlı adyabatik çözücünün ürettiği tepe irtifa noktasını bulun.',
+      'Gözle: Basıncı 2,0 bar ve su oranını 0,70 yapın; iç basıncın su bitmeden tükendiğini ve şişede kalan artık suyu gözlemleyin.',
+      'Açıkla: Boş kütleyi (m_d) 180 g’dan 80 g’a düşürerek hafif gövdenin irtifa üzerindeki etkisini kaydedin.'
     ],
     misconception: 'Roketin içine ne kadar çok su doldurulursa o kadar yükseğe çıkacağını sanmak; su itici kütledir ancak itki enerjisini sıkışmış hava depolar.',
     boundary: '2 L PET şişe (Ø110 mm) için 80 adımlı sayısal adyabatik genleşme (γ = 1,4), Bernoulli su jeti (C_d = 0,88) ve analitik karesel hava sürüklemesi (C_D = 0,45; ρ_hava = 1,225 kg/m³) uygulanır; artık hava itkisi ihmal edilir.',
@@ -620,9 +620,9 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       'Şiddet (enerji) yansıması R_I = ((Z₂ − Z₁)/(Z₂ + Z₁))², A-modu ekranda ölçülen basınç/gerilim genliği yansıması ise |R_p| = |Z₂ − Z₁|/(Z₂ + Z₁)’dir. Z₁ = Z₂ olduğunda yankı sıfırlanır.'
     ],
     steps: [
-      'Hedef empedansını 1,6 (dokuyla eş) yapıp yansımanın R_I = %0 ve A-modu yankı pikinin tamamen düzleştiğini doğrulayın.',
-      'Hedef empedansını 7,8 (kemik) değerine çıkarıp güçlü akustik yansımayı ve iletilen dalganın zayıflamasını izleyin.',
-      'Frekansı 3 MHz (derin karın probu) ile 10 MHz (yüzeysel prob) arasında değiştirip dalga paketlerinin sıklaşmasını ve zayıflama zarfının (10^(−A/20)) dikleşmesini inceleyin.'
+      'Tahmin Et: Hedef empedansını 1,6 (dokuyla eş) yapıp yansımanın R_I = %0 ve A-modu yankı pikinin tamamen düzleştiğini doğrulayın.',
+      'Gözle: Hedef empedansını 7,8 (kemik) değerine çıkarıp güçlü akustik yansımayı ve iletilen dalganın zayıflamasını izleyin.',
+      'Açıkla: Frekansı 3 MHz (derin karın probu) ile 10 MHz (yüzeysel prob) arasında değiştirip dalga paketlerinin sıklaşmasını ve zayıflama zarfının (10^(−A/20)) dikleşmesini inceleyin.'
     ],
     misconception: 'Ultrason cihazının elektromanyetik dalga (radyasyon) gönderdiğini veya şiddet yansıma oranı R_I ile gerilim/basınç genliği oranının |R_p| aynı olduğunu sanmak.',
     boundary: 'Yumuşak dokuda ses hızı c = 1540 m/s ve zayıflama α = 0,5 dB/(cm·MHz) kabul edilir. Geri dönen A-modu basınç genliği |R_p|·10^(−A_dB/20) bağıntısıyla şiddetten (R_I) ayrı hesaplanır.',

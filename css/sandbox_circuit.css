@@ -1,9 +1,11 @@
 /* Serbest Lab — Circuit Wiring & Analysis Bar */
 #sandboxLabModal #sbCircuitButtons {
-  flex: 1 0 100%;
+  flex: none;
   min-width: 0;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--sb-border);
+  padding: 5px 10px;
+  border: 1px solid var(--sb-border);
+  border-radius: 12px;
+  background: var(--sb-surface);
 }
 
 #sandboxLabModal .sb-circuit-tools-row {
@@ -67,14 +69,25 @@
 
 @media (max-width: 640px) {
   #sandboxLabModal #sbCircuitButtons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    display: block;
+    padding: 4px 7px;
+  }
+  #sandboxLabModal .sb-circuit-tools-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 5px;
+  }
+  #sandboxLabModal .sb-circuit-tools-row::-webkit-scrollbar {
+    display: none;
   }
   #sandboxLabModal .sb-circuit-count {
     margin-inline-start: auto;
+    flex: none;
   }
   #sandboxLabModal .sb-circuit-tools-row .sb-btn {
-    min-height: 36px;
+    min-height: 28px;
+    padding: 3px 8px;
+    flex: none;
   }
 }

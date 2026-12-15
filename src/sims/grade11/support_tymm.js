@@ -97,9 +97,9 @@ export const GRADE11_SUPPORT_SIMS = [
       'Sağlamasını Pisagor ile yapabilirsiniz: F_x² + F_y² = F².'
     ],
     steps: [
-      '37° ve F = 10 N seçin; 3–4–5 üçgeninin 2 katı olarak F_x = 8 N ve F_y = 6 N olduğunu görün.',
-      'Açıyı 53°’ye çevirin; büyük bileşenin yataydan düşeye geçtiğini (F_x = 6 N, F_y = 8 N) fark edin.',
-      'Açıyı 45° yapıp iki bileşenin birbirine eşitlendiğini (F_x = F_y) doğrulayın.'
+      'Tahmin Et: 37° ve F = 10 N seçin; 3–4–5 üçgeninin 2 katı olarak F_x = 8 N ve F_y = 6 N olduğunu görün.',
+      'Gözle: Açıyı 53°’ye çevirin; büyük bileşenin yataydan düşeye geçtiğini (F_x = 6 N, F_y = 8 N) fark edin.',
+      'Açıkla: Açıyı 45° yapıp iki bileşenin birbirine eşitlendiğini (F_x = F_y) doğrulayın.'
     ],
     misconception: 'sin ve cos oranlarını karıştırmak (ör. 37°’de komşu kenara 0,6 yazmak) veya F_x + F_y toplamının F’ye eşit olmasını beklemek.',
     boundary: 'Lise ders kitaplarındaki standart 3–4–5 yaklaşımı (37° ≈ 36,87° için cos = 0,8, sin = 0,6; 53° ≈ 53,13° için cos = 0,6, sin = 0,8) kullanılır; çizimdeki açı yayı vektör doğrultusuyla tam çakışır.',
@@ -204,9 +204,9 @@ export const GRADE11_SUPPORT_SIMS = [
       const panelW = maxPx + 89;
       const panelH = maxPx + 57;
       ctx.save();
-      ctx.fillStyle = dark ? '#203738' : '#e0ebdf';
-      ctx.strokeStyle = dark ? '#749b91' : '#789a88';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.28)' : 'rgba(255, 255, 255, 0.45)';
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 107, 99, 0.24)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.roundRect(panelX, panelY, panelW, panelH, 7);
       ctx.fill();
@@ -401,9 +401,9 @@ export const GRADE11_SUPPORT_SIMS = [
       'Adım 3 (İvme): F > f_max olduğunda F_net = F − f_max ve a = F_net / m hesaplanır.'
     ],
     steps: [
-      'm = 4 kg, μ = 0,30 iken f_max = 12 N değerini görün; F = 10 N yapıp cismin neden geri gitmeyip durduğunu (f_s = 10 N, F_net = 0) fark edin.',
-      'Çekme kuvvetini F = 32 N’a çıkarın: F_net = 32 − 12 = 20 N ve a = 20 / 4 = 5 m/s² adımını ve dinamometrenin uzamasını doğrulayın.',
-      'Sürtünmeyi μ = 0 (buz zemin) yapıp ivmenin doğrudan F/m olduğunu gözlemleyin.'
+      'Tahmin Et: m = 4 kg, μ = 0,30 iken f_max = 12 N değerini görün; F = 10 N yapıp cismin neden geri gitmeyip durduğunu (f_s = 10 N, F_net = 0) fark edin.',
+      'Gözle: Çekme kuvvetini F = 32 N’a çıkarın: F_net = 32 − 12 = 20 N ve a = 20 / 4 = 5 m/s² adımını ve dinamometrenin uzamasını doğrulayın.',
+      'Açıkla: Sürtünmeyi μ = 0 (buz zemin) yapıp ivmenin doğrudan F/m olduğunu gözlemleyin.'
     ],
     misconception: 'Çekme kuvveti f_max’tan küçükken cismin sürtünme yönünde geriye doğru ivmeleneceğini sanmak; statik sürtünme hareket başlatmaz.',
     boundary: 'Zihinden adımlı hesaplamayı desteklemek için g = 10 m/s² alınmış ve statik/kinetik sürtünme katsayısı tek μ ile sadeleştirilmiştir.',
@@ -470,7 +470,7 @@ export const GRADE11_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.setView(0, -0.35, 13.0, '', 7.4);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -698,9 +698,9 @@ export const GRADE11_SUPPORT_SIMS = [
       'Işınların kendileri kesişiyorsa görüntü GERÇEK ve TERS; kesikli uzantıları kesişiyorsa SANAL ve DÜZ olur.'
     ],
     steps: [
-      'Çukur aynada bölgeyi 3f → 2f → 1,5f olarak odağa yaklaştırın; görüntünün uzaklaşıp büyüdüğünü gözlemleyin.',
-      'Bölgeyi 0,6f (odak içi) seçerek ışınların kendilerinin değil uzantılarının kesiştiğini ve düz–büyük (2,5×) görüntü oluştuğunu görün.',
-      'Aynı bölgede “İnce Kenarlı Mercek”e geçin; uzaklık ve büyütme sayılarının çukur aynayla birebir aynı kaldığını fark edin.'
+      'Tahmin Et: Çukur aynada bölgeyi 3f → 2f → 1,5f olarak odağa yaklaştırın; görüntünün uzaklaşıp büyüdüğünü gözlemleyin.',
+      'Gözle: Bölgeyi 0,6f (odak içi) seçerek ışınların kendilerinin değil uzantılarının kesiştiğini ve düz–büyük (2,5×) görüntü oluştuğunu görün.',
+      'Açıkla: Aynı bölgede “İnce Kenarlı Mercek”e geçin; uzaklık ve büyütme sayılarının çukur aynayla birebir aynı kaldığını fark edin.'
     ],
     misconception: 'Gerçek görüntünün düz, sanal görüntünün ters olduğunu sanmak veya d_c = 2f noktasında görüntünün büyüdüğünü düşünmek.',
     boundary: 'İnce mercek ve paraksiyal küresel ayna yaklaşımında tanımsız d_c = f odağı dışındaki 4 standart ders kitabı bölgesi sunulur; çizimde cisim ve görüntü ölçeği kırpılmadan birebir geometrik oranla verilir.',
@@ -791,7 +791,7 @@ export const GRADE11_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.setView(0, -0.25, 12.8, '', 7.2);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -1006,6 +1006,29 @@ export const GRADE11_SUPPORT_SIMS = [
       drawStagePill(lab, 'top', `${optic === 'concave' ? 'Çukur Ayna' : 'İnce Kenarlı Mercek'} · ${z.label} (f=${fmt(focal, 0)} cm)`, '#0ea5e9', dark, { fontSize: 9.8, height: 21 });
       const sizeWord = Math.abs(Math.abs(m) - 1) < 0.05 ? 'EŞİT (1×)' : Math.abs(m) > 1 ? `BÜYÜK (${fmt(Math.abs(m), 1)}×)` : `KÜÇÜK (${fmt(Math.abs(m), 1)}×)`;
       drawStagePill(lab, 'bottom', `Tür: ${isVirtual ? 'SANAL' : 'GERÇEK'}  ·  Yön: ${m >= 0 ? 'DÜZ' : 'TERS'}  ·  Boy: ${sizeWord}`, isVirtual ? '#a855f7' : '#22c55e', dark, { fontSize: 9.4, height: 20 });
+
+      const zoneKeys = ['3', '2', '1.5', '0.6'];
+      const objHandleW = lab.toWorld(objX, (oy + objTipY) * 0.5);
+      lab.registerHandle(
+        'support_optic_obj',
+        objHandleW.x,
+        objHandleW.y,
+        (wx) => {
+          const sx = lab.toScreen(wx, objHandleW.y).x;
+          const ratio = (ox - sx) / Math.max(12, fPx);
+          let best = '3';
+          let bestDist = Infinity;
+          for (const zk of zoneKeys) {
+            const d = Math.abs(ratio - Number(zk));
+            if (d < bestDist) { bestDist = d; best = zk; }
+          }
+          if (st.zone !== best) {
+            st.zone = best;
+            st.syncUI?.();
+          }
+        },
+        { radius: 20, color: '#22c55e', hint: '⇄ Cismi bölgeye sürükle' }
+      );
     }
   }
 ];

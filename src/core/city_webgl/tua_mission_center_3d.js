@@ -1,7 +1,15 @@
 /** Interactive Türkiye Uzay Ajansı Görev Kontrol Merkezi. */
-import { loadCityGLB } from './postfx_and_glb.js';
+import { createCityPostComposer, loadCityGLB, normalizeGLBToBox } from './postfx_and_glb.js';
 import { detectDevicePerfProfile } from './smartboard_and_touch.js';
 import { getThree } from '../three_loader.js';
+import { createInteriorGameEnhancer, readInteriorGamepad } from './interior_game_enhancer.js';
+import {
+  TUA_EXTRA_EXHIBITS,
+  createTuaSpaceExhibits,
+  makeAerospaceFloorTexture,
+  makeAerospaceWallTexture,
+  makeSpaceWindowTexture
+} from './tua_space_exhibits.js';
 
 const MU_EARTH = 3.986004418e14; // m^3 / s^2
 const R_EARTH_KM = 6371;
@@ -482,21 +490,63 @@ function makeAzimuthRingTexture(THREE) {
   return tex;
 }
 
-function makeScreenTexture(THREE, { title, subtitle, accent, kind }) {
+function makeConsoleDeckTexture(THREE, accentHex) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#07111f';
+  const g = ctx.createLinearGradient(0, 0, 512, 256);
+  g.addColorStop(0, '#18222f');
+  g.addColorStop(1, '#101822');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 256);
+  // Subtle recessed dark-glass keypad zones
+  ctx.fillStyle = 'rgba(8, 14, 24, 0.85)';
+  ctx.fillRect(24, 42, 210, 174);
+  ctx.fillRect(256, 42, 232, 174);
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 42, 210, 174);
+  ctx.strokeRect(256, 42, 232, 174);
+  // Illuminated flight-control tactile switches
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 5; col++) {
+      const lit = (row + col) % 4 === 0;
+      ctx.fillStyle = lit ? accentHex : 'rgba(100, 116, 139, 0.34)';
+      ctx.fillRect(38 + col * 37, 62 + row * 36, 26, 20);
+    }
+  }
+  // Right status telemetry strip
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(272, 62, 198, 6);
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+    ctx.fillRect(272, 90 + i * 28, 120 + (i % 2) * 52, 12);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeScreenTexture(THREE, { title, subtitle, accent, kind }) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.scale(2, 2);
+  const bg = ctx.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0, '#09172a');
+  bg.addColorStop(1, '#040b16');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 256);
 
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.10)';
   ctx.lineWidth = 1;
   for (let x = 24; x < 512; x += 32) { ctx.beginPath(); ctx.moveTo(x, 48); ctx.lineTo(x, 236); ctx.stroke(); }
   for (let y = 56; y < 236; y += 28) { ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(492, y); ctx.stroke(); }
 
   ctx.fillStyle = accent;
-  ctx.fillRect(0, 0, 512, 6);
+  ctx.fillRect(0, 0, 512, 5);
   ctx.font = '700 22px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#f8fafc';
   ctx.fillText(title, 22, 36);
@@ -532,7 +582,7 @@ function makeScreenTexture(THREE, { title, subtitle, accent, kind }) {
     ctx.quadraticCurveTo(180, 74, 472, 108);
     ctx.stroke();
     ctx.font = '600 14px ui-monospace, monospace';
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#e2e8f0';
     ctx.fillText('Δv HEDEFİ: ≥ 8,9 km/s', 32, 98);
     ctx.fillText('KÁRMÁN HATTI: 100 km', 32, 124);
     ctx.fillText('KAÇIŞ HIZI: 11,2 km/s', 32, 150);
@@ -554,7 +604,7 @@ function makeScreenTexture(THREE, { title, subtitle, accent, kind }) {
     }
     ctx.stroke();
     ctx.font = '600 13px ui-monospace, monospace';
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#e2e8f0';
     ctx.fillText('LEO: ~2 ms   GEO: ~240 ms   AY: ~1,28 sn', 28, 228);
   } else if (kind === 'power') {
     for (let i = 0; i < 6; i++) {
@@ -563,7 +613,7 @@ function makeScreenTexture(THREE, { title, subtitle, accent, kind }) {
       ctx.fillRect(36 + i * 72, 206 - h, 48, h);
     }
     ctx.font = '600 13px ui-monospace, monospace';
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#e2e8f0';
     ctx.fillText('P = Pmax · I · cos(θ)   |   G = m · g', 30, 232);
   } else {
     const rows = [
@@ -587,12 +637,20 @@ function makeScreenTexture(THREE, { title, subtitle, accent, kind }) {
     });
   }
 
+  // Subtle top-left diagonal monitor glass highlight
+  const sheen = ctx.createLinearGradient(0, 0, 260, 180);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.07)');
+  sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, 512, 256);
+
   ctx.strokeStyle = accent;
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, 510, 254);
 
   const tex = new THREE.CanvasTexture(c);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }
@@ -741,6 +799,7 @@ export function createTuaMissionCenter3D({
 }) {
   let openState = false;
   let webglReady = false;
+  let contextLost = false;
   let animId = 0;
 
   let overlayEl = null;
@@ -832,6 +891,22 @@ export function createTuaMissionCenter3D({
   const consoleBeacons = new Map();
   const consoleAnchors = new Map();
   let projVec = null;
+  let postComposer = null;
+  let tuaExhibits = null;
+  let gameEnhancer = null;
+  let activeExhibitId = null;
+  let hohmannGroup = null;
+  let hohmannShip = null;
+  let hohmannFlame = null;
+  let hohmannActive = false;
+  let hohmannPhase = 0;
+  let hohmannA = 2.6;
+  let hohmannB = 2.4;
+  let hohmannC = 0.5;
+  const pressedKeys = new Set();
+  let walkFwdVec = null;
+  let walkRightVec = null;
+  let walkStepAccum = 0;
 
   const camTween = {
     active: false,
@@ -915,7 +990,7 @@ export function createTuaMissionCenter3D({
       <aside class="tua3d-panel" id="tuaStationPanel" aria-label="İstasyon kontrol paneli"></aside>
 
       <div class="tua3d-status" id="tuaStatusSr" role="status" aria-live="polite"></div>
-      <div class="tua3d-hint">Sürükle: Döndür · Tekerlek: Yakınlaş · 1–5: İstasyonlar · R: Salon · Esc: Çık</div>
+      <div class="tua3d-hint">WASD: Salonda Gez · Sürükle: Döndür · 1–5: İstasyonlar · Sergilere &amp; 3B Kartlara Tıkla · R: Salon · Esc: Çık</div>
     `;
 
     hostEl.appendChild(overlayEl);
@@ -940,6 +1015,26 @@ export function createTuaMissionCenter3D({
       });
       pinsLayerEl.appendChild(btn);
       stationPins.set(s.id, btn);
+    }
+    const extraPinSpecs = [
+      { id: 'orrery', label: 'Güneş Sistemi', accent: '#f59e0b' },
+      { id: 'eva', label: 'EVA Giysisi', accent: '#22d3ee' },
+      { id: 'rover', label: 'AYAP-1 Ay Aracı', accent: '#a78bfa' },
+      { id: 'telescope', label: 'Uzay Teleskobu', accent: '#10b981' }
+    ];
+    for (const ex of extraPinSpecs) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tua3d-pin';
+      btn.dataset.exhibitId = ex.id;
+      btn.style.setProperty('--st-accent', ex.accent);
+      btn.innerHTML = `<span class="tua3d-pin-dot"></span><span>${escapeHtml(ex.label)}</span>`;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        focusExtraExhibit(ex.id);
+      });
+      pinsLayerEl.appendChild(btn);
+      stationPins.set(`ex:${ex.id}`, btn);
     }
 
     overlayEl.querySelectorAll('[data-tua-station]').forEach((btn) => {
@@ -1180,8 +1275,9 @@ export function createTuaMissionCenter3D({
       btn.setAttribute('aria-selected', String(act));
     });
     for (const [id, pin] of stationPins) {
-      pin.classList.toggle('active', id === activeStationId);
-      pin.classList.toggle('is-hovered', id === hoveredStationId);
+      const isEx = id.startsWith('ex:');
+      pin.classList.toggle('active', isEx ? id === `ex:${activeExhibitId}` : id === activeStationId);
+      pin.classList.toggle('is-hovered', !isEx && id === hoveredStationId);
     }
   }
 
@@ -1286,7 +1382,10 @@ export function createTuaMissionCenter3D({
           <div class="tua3d-metric"><span>Periyot (T)</span><strong id="tuaPerVal">${fmtPeriod(m.periodSec)}</strong></div>
           <div class="tua3d-metric"><span>Çekim (g)</span><strong id="tuaGravVal">${fmtNum(m.gravity, 2)} m/s²</strong></div>
         </div>
-        <p class="tua3d-note" id="tuaOrbitNote">${escapeHtml(note)}</p>
+        <div class="tua3d-btn-row">
+          <button type="button" class="tua3d-primary-btn" id="btnTuaHohmann">${hohmannActive ? 'Hohmann Transferini Durdur' : 'Hohmann Transferi (LEO → GEO)'}</button>
+        </div>
+        <p class="tua3d-note" id="tuaOrbitNote">${escapeHtml(hohmannActive ? 'Eliptik Hohmann transferi: Yerberide Δv₁ ≈ +2,40 km/s, yerötede Δv₂ ≈ +1,46 km/s itkiyle minimum yakıtla LEO’dan GEO’ya çıkılır.' : note)}</p>
         ${renderSimLinksHtml(st.simCodes)}
       `;
     } else if (st.id === 'launch') {
@@ -1485,6 +1584,18 @@ export function createTuaMissionCenter3D({
       panelEl.querySelectorAll('[data-orbit-preset]').forEach((b) => b.classList.remove('active'));
     });
 
+    panelEl.querySelector('#btnTuaHohmann')?.addEventListener('click', () => {
+      hohmannActive = !hohmannActive;
+      hohmannPhase = 0;
+      if (hohmannGroup) hohmannGroup.visible = hohmannActive;
+      gameEnhancer?.foley?.selectChime?.();
+      if (hohmannActive) {
+        gameEnhancer?.addTrauma?.(0.16);
+        announce('Hohmann LEO → GEO eliptik transfer yörüngesi başlatıldı.');
+      }
+      renderPanel();
+    });
+
     panelEl.querySelector('#tuaAngleRange')?.addEventListener('input', (ev) => {
       state.launchAngle = Number(ev.target.value);
       panelEl.querySelector('#tuaAngleVal').textContent = `${state.launchAngle}°`;
@@ -1652,21 +1763,126 @@ export function createTuaMissionCenter3D({
     });
   }
 
+  function renderExtraExhibitPanel(ex) {
+    if (!panelEl || !ex) return;
+    panelEl.classList.add('open');
+    let interactiveHtml = '';
+    if (ex.id === 'orrery' && tuaExhibits) {
+      const spd = tuaExhibits.getOrrerySpeed?.() ?? 1.0;
+      interactiveHtml = `
+        <div class="tua3d-card-box">
+          <span class="tua3d-sec-label">Canlı Yörünge Kontrolü</span>
+          <label class="tua3d-slider-row">
+            <span>Yörünge Zaman Hızı · <strong id="tuaOrrerySpdVal">${spd.toFixed(1)}×</strong></span>
+            <input type="range" id="tuaOrrerySpdRange" min="0.2" max="4.0" step="0.2" value="${spd.toFixed(1)}" />
+          </label>
+        </div>
+      `;
+    } else if (ex.id === 'rover' && tuaExhibits) {
+      const driving = Boolean(tuaExhibits.isRoverDriving?.());
+      interactiveHtml = `
+        <div class="tua3d-card-box">
+          <span class="tua3d-sec-label">Canlı Krater Sürüş Testi</span>
+          <button type="button" class="tua3d-primary-btn" id="btnTuaRoverDrive">${driving ? 'Sürüş Testini Durdur' : 'AYAP-1 Sürüş Testini Başlat'}</button>
+        </div>
+      `;
+    } else if (ex.id === 'telescope' && tuaExhibits) {
+      const curTgt = tuaExhibits.getTelescopeTarget?.() || 'orion';
+      const targets = tuaExhibits.TELE_TARGETS || {};
+      const activeInfo = targets[curTgt];
+      interactiveHtml = `
+        <div class="tua3d-card-box">
+          <span class="tua3d-sec-label">Hedef Gök Cismine Yönlendir</span>
+          <div class="tua3d-chips">
+            ${Object.entries(targets).map(([k, info]) => `
+              <button type="button" class="tua3d-chip ${k === curTgt ? 'active' : ''}" data-tele-target="${k}">${escapeHtml(info.label)}</button>
+            `).join('')}
+          </div>
+          ${activeInfo ? `<p class="tua3d-note" style="margin-top:6px">Uzaklık: <strong>${escapeHtml(activeInfo.dist)}</strong></p>` : ''}
+        </div>
+      `;
+    }
+    panelEl.innerHTML = `
+      <div class="tua3d-panel-head" style="--st-accent:${ex.accent}">
+        <div>
+          <span class="tua3d-eyebrow">${escapeHtml(ex.eyebrow)}</span>
+          <h3>${escapeHtml(ex.title)}</h3>
+        </div>
+        <button type="button" class="tua3d-panel-close" id="btnTuaPanelClose" aria-label="Paneli kapat">✕</button>
+      </div>
+      <div class="tua3d-panel-body">
+        <p class="tua3d-note">${escapeHtml(ex.summary)}</p>
+        ${interactiveHtml}
+        <div class="tua3d-card-box">
+          <span class="tua3d-sec-label">Fizik İlkesi</span>
+          <p class="tua3d-note">${escapeHtml(ex.physics)}</p>
+        </div>
+        <div class="tua3d-card-box">
+          <span class="tua3d-sec-label">Öne Çıkan Bilgiler</span>
+          <ul class="tua3d-fact-list">
+            ${ex.facts.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}
+          </ul>
+        </div>
+        ${renderSimLinksHtml(ex.simCodes)}
+      </div>
+    `;
+    panelEl.querySelector('#btnTuaPanelClose')?.addEventListener('click', () => focusOverview());
+    panelEl.querySelector('#tuaOrrerySpdRange')?.addEventListener('input', (ev) => {
+      const val = parseFloat(ev.target.value) || 1;
+      tuaExhibits?.setOrrerySpeed?.(val);
+      const lbl = panelEl.querySelector('#tuaOrrerySpdVal');
+      if (lbl) lbl.textContent = `${val.toFixed(1)}×`;
+    });
+    panelEl.querySelector('#btnTuaRoverDrive')?.addEventListener('click', () => {
+      const next = !tuaExhibits?.isRoverDriving?.();
+      tuaExhibits?.setRoverDrive?.(next);
+      gameEnhancer?.foley?.selectChime?.();
+      if (next) gameEnhancer?.addTrauma?.(0.12);
+      renderExtraExhibitPanel(ex);
+    });
+    panelEl.querySelectorAll('[data-tele-target]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tuaExhibits?.setTelescopeTarget?.(btn.dataset.teleTarget);
+        gameEnhancer?.foley?.selectChime?.();
+        renderExtraExhibitPanel(ex);
+      });
+    });
+    bindSimLinks(panelEl);
+  }
+
+  function focusExtraExhibit(exhibitId) {
+    const ex = TUA_EXTRA_EXHIBITS[exhibitId];
+    if (!ex) return;
+    activeStationId = null;
+    activeExhibitId = ex.id;
+    syncTabs();
+    renderExtraExhibitPanel(ex);
+    flyTo(ex.camPos, ex.camTarget);
+    gameEnhancer?.foley?.selectChime?.();
+    gameEnhancer?.setFocusRing?.(ex.camTarget, parseInt(ex.accent.replace('#', ''), 16) || 0x38bdf8);
+    announce(`${ex.title} sergisi inceleniyor.`);
+  }
+
   function focusStation(stationId) {
     const st = STATION_BY_ID.get(stationId);
     if (!st) return;
+    activeExhibitId = null;
     activeStationId = st.id;
     syncTabs();
     renderPanel();
     flyTo(st.camPos, st.camTarget);
+    gameEnhancer?.foley?.selectChime?.();
+    gameEnhancer?.setFocusRing?.(st.camTarget, parseInt(st.accent.replace('#', ''), 16) || 0x38bdf8);
     announce(`${st.label} istasyonu seçildi.`);
   }
 
   function focusOverview() {
     activeStationId = null;
+    activeExhibitId = null;
     syncTabs();
     renderPanel();
     flyTo(OVERVIEW_CAM.pos, OVERVIEW_CAM.target);
+    gameEnhancer?.setFocusRing?.(null);
     announce('Komuta odası genel görünümüne dönüldü.');
   }
 
@@ -1716,49 +1932,69 @@ export function createTuaMissionCenter3D({
     group.rotation.y = rotY;
 
     group.name = `TUA istasyonu · ${station.label}`;
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x243239, metalness: 0.35, roughness: 0.57 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xdadbd3, metalness: 0.13, roughness: 0.68 });
+    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x1b2736, metalness: 0.56, roughness: 0.34 });
+    const titaniumMat = new THREE.MeshStandardMaterial({ color: 0x2c3e52, metalness: 0.68, roughness: 0.28 });
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xd4a06a, metalness: 0.80, roughness: 0.26 });
 
-    const footing = new THREE.Mesh(new THREE.BoxGeometry(3.32, 0.09, 1.66), metalMat);
-    footing.position.y = 0.045;
+    // Stepped dark-aerospace pedestal base & brushed titanium side cheeks
+    const footing = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.10, 1.72), carbonMat);
+    footing.position.y = 0.05;
     group.add(footing);
-    for (const lx of [-1.31, 1.31]) {
-      const side = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.88, 1.09), trimMat);
-      side.position.set(lx, 0.46, 0.035);
+    for (const lx of [-1.32, 1.32]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.86, 1.12), titaniumMat);
+      side.position.set(lx, 0.48, 0.04);
       group.add(side);
+      const sideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.84, 0.04), bronzeMat);
+      sideTrim.position.set(lx, 0.48, 0.61);
+      group.add(sideTrim);
     }
-    const apron = new THREE.Mesh(new THREE.BoxGeometry(2.37, 0.155, 1.05), metalMat);
-    apron.position.set(0, 0.82, 0.065);
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(2.40, 0.72, 0.92), carbonMat);
+    apron.position.set(0, 0.48, -0.04);
     group.add(apron);
 
-    const top = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.115, 1.36), trimMat);
+    // Sculpted dark metallic worktop with inlaid backlit control deck
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3.22, 0.11, 1.40), titaniumMat);
     top.position.set(0, 0.96, 0.08);
     group.add(top);
 
-    const beaconMat = new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.68 });
-    const beacon = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.045, 0.05), beaconMat);
-    beacon.position.set(0, 0.96, 0.74);
+    const deckTex = makeConsoleDeckTexture(THREE, screenSpec.accent || '#38bdf8');
+    const deckOverlay = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.75, 0.58),
+      new THREE.MeshBasicMaterial({ map: deckTex })
+    );
+    deckOverlay.rotation.x = -Math.PI / 2;
+    deckOverlay.position.set(-0.46, 1.018, 0.34);
+    group.add(deckOverlay);
+
+    const beaconMat = new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.82 });
+    const beacon = new THREE.Mesh(new THREE.BoxGeometry(2.88, 0.032, 0.035), beaconMat);
+    beacon.position.set(0, 0.96, 0.785);
     group.add(beacon);
     consoleBeacons.set(stationId, beaconMat);
 
+    // Sleek angled metallic display housing + HD 1024x512 telemetry glass
     const scrTex = makeScreenTexture(THREE, screenSpec);
     const scrMat = new THREE.MeshBasicMaterial({ map: scrTex });
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.95), scrMat);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 0.96), scrMat);
     screen.position.set(-0.32, 1.56, -0.34);
     screen.rotation.x = -0.14;
     group.add(screen);
 
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.02, 1.06, 0.06), metalMat);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.04, 1.08, 0.065), carbonMat);
     frame.position.set(-0.32, 1.56, -0.38);
     frame.rotation.x = -0.14;
     group.add(frame);
+    const frameCap = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.035, 0.08), bronzeMat);
+    frameCap.position.set(-0.32, 2.10, -0.45);
+    frameCap.rotation.x = -0.14;
+    group.add(frameCap);
 
     const floorPad = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.08, 0.05),
-      new THREE.MeshBasicMaterial({ color: accentHex, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
+      new THREE.PlaneGeometry(3.14, 0.045),
+      new THREE.MeshBasicMaterial({ color: accentHex, side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
     );
     floorPad.rotation.x = -Math.PI / 2;
-    floorPad.position.set(0, 0.021, 0.90);
+    floorPad.position.set(0, 0.022, 0.92);
     group.add(floorPad);
 
     scene.add(group);
@@ -1767,23 +2003,80 @@ export function createTuaMissionCenter3D({
     return group;
   }
 
+  let envRT = null;
+  function buildTuaEnvironment() {
+    if (!THREE?.PMREMGenerator || !renderer || !scene) return;
+    let pmrem = null;
+    let envScene = null;
+    try {
+      pmrem = new THREE.PMREMGenerator(renderer);
+      envScene = new THREE.Scene();
+      const shell = new THREE.Mesh(
+        new THREE.BoxGeometry(30, 16, 34),
+        new THREE.MeshBasicMaterial({ color: 0x162436, side: THREE.BackSide })
+      );
+      const topSoftbox = new THREE.Mesh(
+        new THREE.PlaneGeometry(18, 26),
+        new THREE.MeshBasicMaterial({ color: 0xdbeeff })
+      );
+      topSoftbox.rotation.x = Math.PI / 2;
+      topSoftbox.position.y = 7.8;
+      const warmFillA = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, 6),
+        new THREE.MeshBasicMaterial({ color: 0xf7dec0, side: THREE.DoubleSide })
+      );
+      warmFillA.rotation.y = Math.PI / 2;
+      warmFillA.position.set(-14.5, 4.0, 0);
+      const coolFillB = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, 6),
+        new THREE.MeshBasicMaterial({ color: 0x8fd4ff, side: THREE.DoubleSide })
+      );
+      coolFillB.rotation.y = -Math.PI / 2;
+      coolFillB.position.set(14.5, 4.0, 0);
+      const floorBounce = new THREE.Mesh(
+        new THREE.PlaneGeometry(28, 32),
+        new THREE.MeshBasicMaterial({ color: 0x2c3c4e })
+      );
+      floorBounce.rotation.x = -Math.PI / 2;
+      floorBounce.position.y = -7.8;
+      envScene.add(shell, topSoftbox, warmFillA, coolFillB, floorBounce);
+      envRT?.dispose?.();
+      envRT = pmrem.fromScene(envScene, 0.04);
+      scene.environment = envRT.texture;
+    } catch (_) {
+      envRT = null;
+    } finally {
+      if (envScene) disposeMissionMeshes(envScene);
+      pmrem?.dispose?.();
+    }
+  }
+
   function buildScene() {
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x16303e);
-    scene.fog = new THREE.Fog(0x162b36, 35, 64);
+    scene.background = new THREE.Color(0x0d1b2a);
+    scene.fog = new THREE.Fog(0x0d1b2a, 34, 72);
+    buildTuaEnvironment();
 
     const hall = new THREE.Group();
     hall.name = 'TUA Görev Kontrol Salonu';
     scene.add(hall);
-    const ceramic = new THREE.MeshStandardMaterial({ color: 0xdadbd3, roughness: 0.76 });
-    const hullMat = new THREE.MeshStandardMaterial({ color: 0x26343b, metalness: 0.30, roughness: 0.56 });
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x60706e, metalness: 0.14, roughness: 0.73 });
-    const copper = new THREE.MeshStandardMaterial({ color: 0xa97052, metalness: 0.33, roughness: 0.52 });
+    const wallTex = makeAerospaceWallTexture(THREE);
+    const ceramic = new THREE.MeshStandardMaterial({ map: wallTex, color: 0xc2d4e8, metalness: 0.36, roughness: 0.48 });
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x233344, metalness: 0.56, roughness: 0.36 });
+    const floorTex = makeAerospaceFloorTexture(THREE);
+    const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, metalness: 0.26, roughness: 0.36 });
+    const copper = new THREE.MeshStandardMaterial({ color: 0xd4a06a, metalness: 0.78, roughness: 0.26 });
+    const spaceWinTex = makeSpaceWindowTexture(THREE);
     const pane = new THREE.MeshStandardMaterial({
-      color: 0x547b89, roughness: 0.30, metalness: 0.35, emissive: 0x447686, emissiveIntensity: 0.38
+      map: spaceWinTex,
+      roughness: 0.20,
+      metalness: 0.14,
+      emissive: 0x1e4e7c,
+      emissiveMap: spaceWinTex,
+      emissiveIntensity: 0.82
     });
-    const overhead = new THREE.MeshBasicMaterial({ color: 0xe3f4ee });
-    const routeLight = new THREE.MeshBasicMaterial({ color: 0x8fd2c7 });
+    const overhead = new THREE.MeshBasicMaterial({ color: 0xdbeeff });
+    const routeLight = new THREE.MeshBasicMaterial({ color: 0x5bc0f8 });
     const box = (material, size, position) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
       mesh.position.set(...position);
@@ -1791,13 +2084,21 @@ export function createTuaMissionCenter3D({
       return mesh;
     };
 
-    scene.add(new THREE.HemisphereLight(0xc3e5ef, 0x7b7268, 2.0));
-    const key = new THREE.DirectionalLight(0xfff1db, 2.4);
-    key.position.set(4, 8, 9);
+    scene.add(new THREE.HemisphereLight(0xd8ecff, 0x3b4a5c, 1.55));
+    const key = new THREE.DirectionalLight(0xfff4e2, 2.15);
+    key.position.set(5, 9, 10);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0xa2cfde, 1.1);
-    rim.position.set(-8, 5, -8);
+    const rim = new THREE.DirectionalLight(0x9bd3f5, 1.25);
+    rim.position.set(-8, 6, -9);
     scene.add(rim);
+    const earthSpot = new THREE.PointLight(0x7dd3fc, 2.6, 12);
+    earthSpot.position.set(0, 5.6, 2.2);
+    scene.add(earthSpot);
+    const galleryFillL = new THREE.PointLight(0xfde6c4, 1.4, 16);
+    galleryFillL.position.set(-7.5, 4.8, 1.5);
+    const galleryFillR = new THREE.PointLight(0xd8f0ff, 1.4, 16);
+    galleryFillR.position.set(7.5, 4.8, 1.5);
+    scene.add(galleryFillL, galleryFillR);
 
     box(floorMat, [24.4, 0.34, 30], [0, -0.17, 0]);
     box(hullMat, [4.15, 0.02, 29.4], [0, 0.007, 0]);
@@ -1840,10 +2141,9 @@ export function createTuaMissionCenter3D({
     box(hullMat, [0.096, 4.24, 0.23], [0, 2.20, 14.36]);
     box(ceramic, [6, 4.38, 0.44], [0, 7.06, 14.78]);
     for (const side of [-1, 1]) {
-      for (const z of [-10.9, 8.7]) {
-        box(hullMat, [2.45, 0.44, 0.77], [side * 9.13, 0.22, z]);
-        box(copper, [2.53, 0.12, 0.84], [side * 9.13, 0.48, z]);
-      }
+      // Sleek rear visitor benches only at z = -10.9 (south alcoves at z = +8.4 house AYAP-1 Rover & Space Telescope)
+      box(hullMat, [2.45, 0.44, 0.77], [side * 9.13, 0.22, -10.9]);
+      box(copper, [2.53, 0.10, 0.82], [side * 9.13, 0.48, -10.9]);
     }
 
     const missionSeal = new THREE.Mesh(new THREE.CircleGeometry(4.0, 72),
@@ -1923,18 +2223,64 @@ export function createTuaMissionCenter3D({
     );
     earthPivot.add(earthClouds);
 
+    // True GLSL Fresnel Rayleigh Scattering Atmosphere Shell around Earth
     const atmo = new THREE.Mesh(
-      new THREE.SphereGeometry(1.54, 32, 20),
-      new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
+      new THREE.SphereGeometry(1.56, 48, 32),
+      new THREE.ShaderMaterial({
         transparent: true,
-        opacity: 0.14,
-        side: THREE.BackSide,
+        depthWrite: false,
         blending: THREE.AdditiveBlending,
-        depthWrite: false
+        side: THREE.BackSide,
+        vertexShader: `
+          varying vec3 vN;
+          varying vec3 vV;
+          void main() {
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vN = normalize(normalMatrix * normal);
+            vV = normalize(-mv.xyz);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vN;
+          varying vec3 vV;
+          void main() {
+            float rim = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 2.4);
+            vec3 col = mix(vec3(0.14, 0.58, 0.98), vec3(0.62, 0.90, 1.0), rim);
+            gl_FragColor = vec4(col, rim * 0.72);
+          }
+        `
       })
     );
     earthTilt.add(atmo);
+
+    // Soft additive holographic projection beam rising from plinth emitter to Earth
+    const holoCone = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.38, 1.88, 1.65, 40, 1, true),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          varying vec2 vUv;
+          void main() {
+            float fade = smoothstep(1.0, 0.0, vUv.y) * smoothstep(0.0, 0.14, vUv.y);
+            float scan = 0.85 + 0.15 * sin(vUv.y * 42.0);
+            gl_FragColor = vec4(0.18, 0.72, 0.98, fade * 0.11 * scan);
+          }
+        `
+      })
+    );
+    holoCone.position.y = 1.48;
+    tableGroup.add(holoCone);
 
     // İMECE (sun-synchronous inclined LEO ring)
     const imeceR = altToVisualRadius(680);
@@ -2000,6 +2346,43 @@ export function createTuaMissionCenter3D({
     customPivot.add(customSat);
     customRingRadius = geoR;
     systemRoot.add(customRing, customPivot);
+
+    // Interactive Hohmann Transfer Orbit (exact tangent ellipse connecting LEO imeceR -> GEO geoR)
+    hohmannA = (imeceR + geoR) * 0.5;
+    hohmannC = (geoR - imeceR) * 0.5;
+    hohmannB = Math.sqrt(imeceR * geoR);
+    hohmannGroup = new THREE.Group();
+    const hPts = [];
+    for (let i = 0; i <= 72; i++) {
+      const ang = (i / 72) * Math.PI * 2;
+      hPts.push(new THREE.Vector3(Math.cos(ang) * hohmannA - hohmannC, 0, Math.sin(ang) * hohmannB));
+    }
+    const hCurve = new THREE.CatmullRomCurve3(hPts, true);
+    const hTube = new THREE.Mesh(
+      new THREE.TubeGeometry(hCurve, 72, 0.018, 6, true),
+      new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.85 })
+    );
+    const burnMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+    const perigeeBurn = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), burnMat);
+    perigeeBurn.position.set(imeceR, 0, 0);
+    const apogeeBurn = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), burnMat);
+    apogeeBurn.position.set(-geoR, 0, 0);
+    hohmannShip = new THREE.Group();
+    const shipCore = new THREE.Mesh(
+      new THREE.ConeGeometry(0.07, 0.22, 10),
+      new THREE.MeshBasicMaterial({ color: 0x34d399 })
+    );
+    shipCore.rotation.x = Math.PI / 2;
+    hohmannFlame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.055, 0.20, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.9 })
+    );
+    hohmannFlame.rotation.x = -Math.PI / 2;
+    hohmannFlame.position.z = -0.18;
+    hohmannShip.add(shipCore, hohmannFlame);
+    hohmannGroup.add(hTube, perigeeBurn, apogeeBurn, hohmannShip);
+    hohmannGroup.visible = hohmannActive;
+    earthTilt.add(hohmannGroup);
 
     scene.add(tableGroup);
     consoleAnchors.set('orbit', new THREE.Vector3(0, 4.45, 0));
@@ -2067,6 +2450,19 @@ export function createTuaMissionCenter3D({
     rocketMount.add(launchRocket);
     launchDesk.add(rocketMount);
 
+    // Mount NASA Public Domain Saturn V showcase rocket beside the launch pad on the console
+    if (typeof window !== 'undefined' && window.location?.protocol !== 'file:') {
+      const owningScene = scene;
+      const saturnUrl = new URL('assets/models/cc0/saturn_v.glb', document.baseURI).href;
+      void loadCityGLB(THREE, saturnUrl, { cache: false }).then((raw) => {
+        if (scene !== owningScene || !launchDesk?.parent) return;
+        const fitted = normalizeGLBToBox(THREE, raw, { targetSize: 0.95, fitBy: 'height', anchor: 'bottom', rotY: 0.35 });
+        fitted.position.set(-1.12, 1.02, 0.14);
+        launchDesk.add(fitted);
+        tagPickable(fitted, 'launch');
+      }).catch(() => {});
+    }
+
     // Console B: Comms & Spectrum + rotating 3D parabolic dish & RF pulses
     const commsDesk = buildConsoleDesk('comms', 0xf59e0b, {
       title: 'HABERLEŞME & TAYF',
@@ -2109,6 +2505,19 @@ export function createTuaMissionCenter3D({
     }
     commsDesk.add(commsDishHead);
 
+    // Mount CC0 PBR vintage spacecraft telemetry instrument on the comms console desk
+    if (typeof window !== 'undefined' && window.location?.protocol !== 'file:') {
+      const owningScene = scene;
+      const instUrl = new URL('assets/models/cc0/spacecraft_instrument.glb', document.baseURI).href;
+      void loadCityGLB(THREE, instUrl, { cache: false }).then((raw) => {
+        if (scene !== owningScene || !commsDesk?.parent) return;
+        const fitted = normalizeGLBToBox(THREE, raw, { targetSize: 0.44, fitBy: 'max', anchor: 'bottom', rotY: 0.25 });
+        fitted.position.set(-1.10, 1.02, 0.14);
+        commsDesk.add(fitted);
+        tagPickable(fitted, 'comms');
+      }).catch(() => {});
+    }
+
     // Console C: Solar Power Wing & 3D Gravity Drop Tube
     const powerDesk = buildConsoleDesk('power', 0x10b981, {
       title: 'GÜÇ & KÜTLEÇEKİM',
@@ -2141,6 +2550,19 @@ export function createTuaMissionCenter3D({
     solarLampLight = new THREE.PointLight(0xfef08a, 2.2, 4.5);
     solarLampLight.position.set(0.84, 2.42, 0.16);
     powerDesk.add(solarLampLight);
+
+    // Mount CC0 PBR Edison lightbulb fixture on the power console desk
+    if (typeof window !== 'undefined' && window.location?.protocol !== 'file:') {
+      const owningScene = scene;
+      const bulbUrl = new URL('assets/models/cc0/lightbulb.glb', document.baseURI).href;
+      void loadCityGLB(THREE, bulbUrl, { cache: false }).then((raw) => {
+        if (scene !== owningScene || !powerDesk?.parent) return;
+        const fitted = normalizeGLBToBox(THREE, raw, { targetSize: 0.26, fitBy: 'height', anchor: 'bottom', rotY: 0 });
+        fitted.position.set(-1.14, 1.02, 0.16);
+        powerDesk.add(fitted);
+        tagPickable(fitted, 'power');
+      }).catch(() => {});
+    }
 
     // Glass free-fall drop tube standing next to solar panel
     const tubeGlass = new THREE.Mesh(
@@ -2178,9 +2600,47 @@ export function createTuaMissionCenter3D({
       kind: 'missions'
     });
 
+    // Enriched 3D Space Exhibits: Solar System Orrery, EVA Suit, AYAP-1 Rover, Space Telescope, Operator Consoles, ISS Truss
+    tuaExhibits = createTuaSpaceExhibits(THREE, { scene, hall });
+    consoleAnchors.set('ex:orrery', new THREE.Vector3(-9.3, 3.25, -1.8));
+    consoleAnchors.set('ex:eva', new THREE.Vector3(9.3, 3.65, -1.8));
+    consoleAnchors.set('ex:rover', new THREE.Vector3(-8.6, 2.55, 8.4));
+    consoleAnchors.set('ex:telescope', new THREE.Vector3(8.6, 2.85, 8.4));
+
+    // Shared Game-Craft Enhancer: 6 Collectible 3D Space Holocards, Diegetic Ring, Foley SFX, Trauma Shake
+    gameEnhancer = createInteriorGameEnhancer(THREE, {
+      hallId: 'tua',
+      hallLabel: 'TUA Uzay Ajansı',
+      scene,
+      overlayEl,
+      ringRadius: 1.85,
+      ringY: 0.036,
+      proximityRadius: 3.1,
+      cardScale: 0.15,
+      prefersReducedMotion
+    });
+
     syncSolarVisuals();
     syncCommsBandVisuals();
     updateCustomOrbitGeometry();
+  }
+
+  function onContextLost(e) {
+    e.preventDefault();
+    contextLost = true;
+    if (animId) {
+      cancelAnimationFrame(animId);
+      animId = 0;
+    }
+  }
+
+  function onContextRestored() {
+    contextLost = false;
+    handleResize();
+    if (openState && webglReady && !animId) {
+      clock?.getDelta();
+      animate();
+    }
   }
 
   function initWebGL() {
@@ -2218,10 +2678,20 @@ export function createTuaMissionCenter3D({
 
     buildScene();
 
+    try {
+      postComposer = createCityPostComposer(THREE, renderer, scene, camera);
+      postComposer.setLightingMode('dusk');
+      postComposer.setEnabled(!profile.isPhone);
+    } catch (_) {
+      postComposer = null;
+    }
+
     canvasEl.addEventListener('pointerdown', onPointerDown);
     canvasEl.addEventListener('pointermove', onPointerMove, { passive: true });
     canvasEl.addEventListener('pointerup', onPointerUp, { passive: true });
     canvasEl.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    canvasEl.addEventListener('webglcontextlost', onContextLost);
+    canvasEl.addEventListener('webglcontextrestored', onContextRestored);
 
     if (typeof ResizeObserver !== 'undefined') {
       resizeObs = new ResizeObserver(handleResize);
@@ -2244,6 +2714,7 @@ export function createTuaMissionCenter3D({
     camera.fov = 52 + 34 * Math.max(0, 1 - camera.aspect);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    postComposer?.setSize?.(w, h, renderer.getPixelRatio());
   }
 
   function pickStation(ev) {
@@ -2254,7 +2725,12 @@ export function createTuaMissionCenter3D({
     const y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera({ x, y }, camera);
     const hits = raycaster.intersectObjects(pickMeshes, false);
-    return hits[0]?.object?.userData?.tuaStationId || null;
+    if (hits[0]?.object?.userData?.tuaStationId) return { kind: 'station', id: hits[0].object.userData.tuaStationId };
+    if (tuaExhibits?.pickTargets?.length) {
+      const exHits = raycaster.intersectObjects(tuaExhibits.pickTargets, false);
+      if (exHits[0]?.object?.userData?.tuaExhibitId) return { kind: 'exhibit', id: exHits[0].object.userData.tuaExhibitId };
+    }
+    return null;
   }
 
   function onPointerDown(ev) {
@@ -2270,18 +2746,31 @@ export function createTuaMissionCenter3D({
       if (canvasEl) canvasEl.style.cursor = 'grabbing';
       return;
     }
-    const next = pickStation(ev);
+    const nextHit = pickStation(ev);
+    const next = nextHit?.kind === 'station' ? nextHit.id : null;
     if (next !== hoveredStationId) {
       hoveredStationId = next;
       syncTabs();
-      if (canvasEl) canvasEl.style.cursor = next ? 'pointer' : 'grab';
+      if (nextHit) gameEnhancer?.foley?.hoverTick?.();
     }
+    if (canvasEl) canvasEl.style.cursor = nextHit ? 'pointer' : 'grab';
   }
 
   function onPointerUp(ev) {
     if (ptrMoved) return;
+    if (gameEnhancer && raycaster && camera && canvasEl) {
+      const rect = canvasEl.getBoundingClientRect();
+      if (rect.width && rect.height) {
+        raycaster.setFromCamera({
+          x: ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+          y: -((ev.clientY - rect.top) / rect.height) * 2 + 1
+        }, camera);
+        if (gameEnhancer.pickCard(raycaster)) return;
+      }
+    }
     const hit = pickStation(ev);
-    if (hit) focusStation(hit);
+    if (hit?.kind === 'station') focusStation(hit.id);
+    else if (hit?.kind === 'exhibit') focusExtraExhibit(hit.id);
   }
 
   function onPointerLeave() {
@@ -2292,16 +2781,21 @@ export function createTuaMissionCenter3D({
     if (canvasEl) canvasEl.style.cursor = 'grab';
   }
 
+  function onKeyUp(ev) {
+    pressedKeys.delete(ev.code);
+  }
+
   function onKeyDown(ev) {
     if (!openState) return;
     const tag = ev.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    pressedKeys.add(ev.code);
 
     if (ev.key === 'Escape') {
       ev.stopPropagation();
       if (questsOpen) toggleQuestsPopover(false);
-      else if (activeStationId) focusOverview();
+      else if (activeStationId || activeExhibitId) focusOverview();
       else close(true);
       return;
     }
@@ -2312,6 +2806,11 @@ export function createTuaMissionCenter3D({
       ev.preventDefault();
       toggleSimPaused();
     } else {
+      const extraKeys = { '6': 'orrery', '7': 'eva', '8': 'rover', '9': 'telescope' };
+      if (extraKeys[ev.key]) {
+        focusExtraExhibit(extraKeys[ev.key]);
+        return;
+      }
       const match = STATIONS.find((s) => s.key === ev.key);
       if (match) focusStation(match.id);
     }
@@ -2358,12 +2857,49 @@ export function createTuaMissionCenter3D({
 
     if (camTween.active && camera && controls) {
       camTween.t = Math.min(1, camTween.t + dt / camTween.dur);
-      const ease = 1 - Math.pow(1 - camTween.t, 3);
+      const u = camTween.t;
+      const ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
       camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
+      // Gentle cinematic arc lift on transitions
+      camera.position.y += Math.sin(ease * Math.PI) * 0.45;
       controls.target.lerpVectors(camTween.startTarget, camTween.endTarget, ease);
       if (camTween.t >= 1) camTween.active = false;
     }
+    // WASD / Arrow / Gamepad smooth exploration through TUA Mission Hall
+    const gp = readInteriorGamepad();
+    const fwdIn = (pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp') ? 1 : 0)
+      - (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown') ? 1 : 0)
+      - (gp?.moveY || 0);
+    const sideIn = (pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight') ? 1 : 0)
+      - (pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft') ? 1 : 0)
+      + (gp?.moveX || 0);
+    if ((Math.abs(fwdIn) > 0.01 || Math.abs(sideIn) > 0.01) && camera && controls) {
+      camTween.active = false;
+      if (!walkFwdVec) walkFwdVec = new THREE.Vector3();
+      if (!walkRightVec) walkRightVec = new THREE.Vector3();
+      camera.getWorldDirection(walkFwdVec);
+      walkFwdVec.y = 0;
+      if (walkFwdVec.lengthSq() > 1e-5) walkFwdVec.normalize();
+      else walkFwdVec.set(0, 0, -1);
+      walkRightVec.crossVectors(walkFwdVec, camera.up).normalize();
+      const sprint = pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight') || gp?.sprint;
+      const speed = sprint ? 8.2 : 5.0;
+      const mag = Math.max(1, Math.hypot(fwdIn, sideIn));
+      const dx = ((walkFwdVec.x * fwdIn + walkRightVec.x * sideIn) / mag) * speed * dt;
+      const dz = ((walkFwdVec.z * fwdIn + walkRightVec.z * sideIn) / mag) * speed * dt;
+      camera.position.x += dx;
+      camera.position.z += dz;
+      controls.target.x += dx;
+      controls.target.z += dz;
+      walkStepAccum += Math.hypot(dx, dz);
+      if (walkStepAccum >= 1.8) {
+        walkStepAccum = 0;
+        gameEnhancer?.foley?.footstep?.(sprint);
+      }
+    }
     updateRoomCamera();
+    tuaExhibits?.update?.(dt, clock.elapsedTime, { reduced });
+    gameEnhancer?.update?.(dt, clock.elapsedTime, { camera, checkCamProximity: true });
 
     if (!simPaused && !reduced) {
       simTime += dt * simSpeed;
@@ -2384,6 +2920,22 @@ export function createTuaMissionCenter3D({
       if (commsDishHead) {
         commsDishHead.rotation.y = Math.sin(simTime * 0.45) * 0.55 - 0.35;
       }
+      if (hohmannActive && hohmannShip) {
+        // Kepler 2nd Law visual: faster angular motion near perigee (cos > 0), slower at apogee
+        const angRate = 0.72 + 0.52 * Math.cos(hohmannPhase);
+        hohmannPhase = (hohmannPhase + dt * simSpeed * angRate) % (Math.PI * 2);
+        const hx = Math.cos(hohmannPhase) * hohmannA - hohmannC;
+        const hz = Math.sin(hohmannPhase) * hohmannB;
+        const tx = -Math.sin(hohmannPhase) * hohmannA;
+        const tz = Math.cos(hohmannPhase) * hohmannB;
+        hohmannShip.position.set(hx, 0, hz);
+        hohmannShip.rotation.y = Math.atan2(tx, tz);
+        if (hohmannFlame) {
+          const nearBurn = Math.abs(Math.sin(hohmannPhase)) < 0.24;
+          hohmannFlame.visible = nearBurn;
+          if (nearBurn) hohmannFlame.scale.setScalar(0.85 + Math.random() * 0.4);
+        }
+      }
     }
 
     // Console beacon subtle pulse for hovered / active console
@@ -2403,7 +2955,10 @@ export function createTuaMissionCenter3D({
         }
         if (Math.ceil(state.launchCountdown) !== prevCeil) {
           if (state.launchCountdown > 0) sfx.countdown();
-          else sfx.launch(state.launchResult?.outcome === 'orbit' || state.launchResult?.outcome === 'escape');
+          else {
+            sfx.launch(state.launchResult?.outcome === 'orbit' || state.launchResult?.outcome === 'escape');
+            gameEnhancer?.addTrauma?.(0.32);
+          }
           if (activeStationId === 'launch') {
             const btn = panelEl?.querySelector('#btnTuaLaunch');
             if (btn) btn.textContent = state.launchCountdown > 0 ? `T-${Math.ceil(state.launchCountdown)}…` : 'Uçuş Sürüyor…';
@@ -2479,7 +3034,10 @@ export function createTuaMissionCenter3D({
     if (telemetryDirty || (!simPaused && telemetryTimer >= 0.2)) {
       drawLiveTelemetryScreen();
     }
-    renderer.render(scene, camera);
+    if (!contextLost) {
+      if (postComposer && postComposer.isEnabled?.()) postComposer.render();
+      else renderer.render(scene, camera);
+    }
     updatePins();
   }
 
@@ -2489,6 +3047,7 @@ export function createTuaMissionCenter3D({
     overlayEl.hidden = false;
     openState = true;
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
     initWebGL();
     handleResize();
     syncSimControls();
@@ -2510,6 +3069,8 @@ export function createTuaMissionCenter3D({
     if (!openState && overlayEl?.hidden) return;
     openState = false;
     window.removeEventListener('keydown', onKeyDown, true);
+    window.removeEventListener('keyup', onKeyUp, true);
+    pressedKeys.clear();
     if (animId) {
       cancelAnimationFrame(animId);
       animId = 0;
@@ -2528,8 +3089,19 @@ export function createTuaMissionCenter3D({
       canvasEl.removeEventListener('pointermove', onPointerMove);
       canvasEl.removeEventListener('pointerup', onPointerUp);
       canvasEl.removeEventListener('pointerleave', onPointerLeave);
+      canvasEl.removeEventListener('webglcontextlost', onContextLost);
+      canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
     }
+    tuaExhibits?.dispose?.();
+    tuaExhibits = null;
+    gameEnhancer?.dispose?.();
+    gameEnhancer = null;
+    postComposer?.dispose?.();
+    postComposer = null;
+    envRT?.dispose?.();
+    envRT = null;
     if (scene) {
+      scene.environment = null;
       disposeMissionMeshes(scene);
       scene.clear?.();
     }

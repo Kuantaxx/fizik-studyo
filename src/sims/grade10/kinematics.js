@@ -157,8 +157,8 @@ export const GRADE10_KINEMATICS = [
       const span = trackMax - trackMin;
       const u = span / 132;
       const upper = 18 * u;
-      const inset = 20 * u;
-      lab.setView((trackMin + trackMax) * 0.5, 6 * u, span + 2 * inset, 'm');
+      const inset = 11 * u;
+      lab.setView((trackMin + trackMax) * 0.5, 4 * u, span + 2 * inset, 'm');
       // Each lane has its own timing strip, with the same world origin on both lanes.
       drawTimingStraight(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, 0, 4.8 * u, '#77c9ee');
       drawTimingStraight(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, upper, 4.8 * u, '#f5a781');
@@ -370,7 +370,7 @@ export const GRADE10_KINEMATICS = [
       const u = span / 106;
       const trackLeft = center - span * 0.5 - 10 * u;
       const trackRight = center + span * 0.5 + 10 * u;
-      lab.setView(center, 2 * u, span + 44 * u, 'm');
+      lab.setView(center, 1.5 * u, span + 28 * u, 'm');
       const { ctx, colors: c } = lab;
       drawDynamicsRail(lab, trackLeft, trackRight, 0, 4.8 * u);
       ctx.save();
@@ -663,7 +663,7 @@ export const GRADE10_KINEMATICS = [
       }
     },
     render2D(lab, state) {
-      lab.setView(0, 31, 122);
+      lab.setView(3, 27, 94, '', 72);
       const ctx = lab.ctx;
       const c = lab.colors;
 

@@ -268,7 +268,7 @@ const MISSIONS = [
     brief: 'Dalga boyunu eşik dalga boyunun altına düşürerek katottan elektron kopar ve pozitif fotoakım (I > 0 mA) ölç.',
     check(st, measured) {
       const iPhoto = findMetricNum(measured, 'fotoakım');
-      const ek = findMetricNum(measured, 'e_k');
+      const ek = findMetricNum(measured, 'eₖ,max');
       return Number.isFinite(iPhoto) && iPhoto > 0 && (!Number.isFinite(ek) || ek > 0);
     }
   },
@@ -2381,6 +2381,348 @@ const MISSIONS = [
     check(st) {
       return st.bozunma === 'alfa' && Number(st.yariOmur) >= 6.0;
     }
+  },
+  {
+    id: 'm_9_vec_345_support',
+    evidenceControls: ['ax', 'ay', 'bx', 'by'],
+    code: 'FİZ.9.2.4-destek',
+    grade: 9,
+    title: 'Kareli Düzlemde 3–4–5 Bileşkesi',
+    badgeName: 'Vektör Çizicisi',
+    badgeIcon: '↗',
+    brief: 'İki dik vektörü bileşke büyüklüğü R = 5 birim olacak biçimde ayarla (ör. A = (3,0) ve B = (0,4)).',
+    check(st) {
+      const rx = Number(st.ax) + Number(st.bx);
+      const ry = Number(st.ay) + Number(st.by);
+      return Math.abs(Math.hypot(rx, ry) - 5) < 0.05 && (Number(st.ax) !== 0 || Number(st.ay) !== 0) && (Number(st.bx) !== 0 || Number(st.by) !== 0);
+    }
+  },
+  {
+    id: 'm_9_gps_uturn',
+    evidenceControls: ['turnAngle'],
+    code: 'FİZ.9.2.6-zengin',
+    grade: 9,
+    title: 'U-Dönüşünde Sıfır Yer Değiştirme',
+    badgeName: 'GPS Analisti',
+    badgeIcon: '🧭',
+    brief: 'Sapma açısını 180° (veya −180°) yaparak ortalama sürat sıfırdan büyükken ortalama hızın sıfıra indiğini kanıtla.',
+    check(st) {
+      return Math.abs(Math.abs(Number(st.turnAngle)) - 180) < 2;
+    }
+  },
+  {
+    id: 'm_9_cup_coins',
+    evidenceControls: ['coins', 'cupAreaCm2'],
+    code: 'FİZ.9.3.5-destek',
+    grade: 9,
+    title: 'Yüzen Bardakta Arşimet Dengesi',
+    badgeName: 'Kaldırma Gözlemcisi',
+    badgeIcon: '⚖',
+    brief: 'Bardağa en az 12 madenî para ekleyip taban alanını 30 cm² veya üzerine çıkararak batma derinliğini dengele.',
+    check(st) {
+      return Number(st.coins) >= 12 && Number(st.cupAreaCm2) >= 30;
+    }
+  },
+  {
+    id: 'm_9_glider_range',
+    evidenceControls: ['aoa', 'aspectRatio'],
+    code: 'FİZ.9.3.7-zengin',
+    grade: 9,
+    title: 'Yüksek Süzülme Oranlı Planör',
+    badgeName: 'Aerodinamik Tasarımcı',
+    badgeIcon: '✈',
+    brief: 'Kanat açıklık oranını AR ≥ 14 ve hücum açısını 4°–8° aralığında tutarak en uzun süzülme menziline ulaş.',
+    check(st) {
+      return Number(st.aspectRatio) >= 14 && Number(st.aoa) >= 4 && Number(st.aoa) <= 8;
+    }
+  },
+  {
+    id: 'm_9_bernoulli_papers',
+    evidenceControls: ['blowSpeed', 'gapCm'],
+    code: 'FİZ.9.3.7-destek',
+    grade: 9,
+    title: 'İki Kâğıdı Birbirine Yaklaştır',
+    badgeName: 'Bernoulli Kaşifi',
+    badgeIcon: '💨',
+    brief: 'Üfleme hızını en az 14 m/s değerine çıkarıp aralığı 4 cm veya altına indirerek güçlü basınç düşüşü oluştur.',
+    check(st) {
+      return Number(st.blowSpeed) >= 14 && Number(st.gapCm) <= 4;
+    }
+  },
+  {
+    id: 'm_9_fahrenheit_scale',
+    evidenceControls: ['xFreeze', 'xSpan'],
+    code: 'FİZ.9.4.2-zengin',
+    grade: 9,
+    title: 'Fahrenheit Ölçeğini Tasarla',
+    badgeName: 'Termometre Ustası',
+    badgeIcon: '🌡',
+    brief: 'Donma noktasını 32 °X ve bölme sayısını 180 yaparak Fahrenheit ölçeğini sıfırdan kur.',
+    check(st) {
+      return Number(st.xFreeze) === 32 && Number(st.xSpan) === 180;
+    }
+  },
+  {
+    id: 'm_9_heatpump_cop',
+    evidenceControls: ['outT', 'roomT'],
+    code: 'FİZ.9.4.5-zengin',
+    grade: 9,
+    title: 'Yüksek COP Değerli Isı Pompası',
+    badgeName: 'Termodinamik Mühendisi',
+    badgeIcon: '♨',
+    brief: 'Dış sıcaklığı en az 10 °C ve oda sıcaklığını 20 °C veya altında tutarak sıcaklık farkını azalt ve COP verimini yükselt.',
+    check(st) {
+      return Number(st.outT) >= 10 && Number(st.roomT) <= 20;
+    }
+  },
+  {
+    id: 'm_10_graph_slope',
+    evidenceControls: ['speed', 'x0'],
+    code: 'FİZ.10.1.1-destek',
+    grade: 10,
+    title: 'Dik Eğimli Konum–Zaman Doğrusu',
+    badgeName: 'Grafik Okuyucu',
+    badgeIcon: '📈',
+    brief: 'Başlangıç konumunu x₀ ≥ 15 m ve hızı v ≥ 10 m/s seçerek doğrunun kesim noktası ile eğimini gözlemle.',
+    check(st) {
+      return Number(st.x0) >= 15 && Number(st.speed) >= 10;
+    }
+  },
+  {
+    id: 'm_10_multi_catchup',
+    evidenceControls: ['aB', 'timeS'],
+    code: 'FİZ.10.1.3-zengin',
+    grade: 10,
+    title: 'İvmeli Araçla Yetişme Anı',
+    badgeName: 'Kinematik Stratejisti',
+    badgeIcon: '🏎',
+    brief: 'B aracının ivmesini a_B ≥ 3,0 m/s² yap ve gözlem anını t ≥ 6 s değerine getirerek B aracının A aracını geçişini yakala.',
+    check(st) {
+      return Number(st.aB) >= 3.0 && Number(st.timeS) >= 6;
+    }
+  },
+  {
+    id: 'm_10_led_saving',
+    evidenceControls: ['efficacy', 'sensorPct'],
+    code: 'FİZ.10.2.5-zengin',
+    grade: 10,
+    title: 'Akıllı Sınıfta LED Tasarrufu',
+    badgeName: 'Yeşil Enerji Lideri',
+    badgeIcon: '💡',
+    brief: 'Işık etkinliğini ≥ 100 lm/W (LED) ve gün ışığı sensörü katkısını ≥ %30 yaparak yıllık tüketimi en aza indir.',
+    check(st) {
+      return Number(st.efficacy) >= 100 && Number(st.sensorPct) >= 30;
+    }
+  },
+  {
+    id: 'm_10_parallel_support',
+    evidenceControls: ['conn', 'cells'],
+    code: 'FİZ.10.3.4-destek',
+    grade: 10,
+    title: 'Paralel Bağlantıda Eşdeğer Direnç',
+    badgeName: 'Devre Kaşifi',
+    badgeIcon: '⚡',
+    brief: 'Bağlama türünü Sade Paralel seçip en az 3 pil bağlayarak kollardaki gerilimin eşit kaldığını doğrula.',
+    check(st) {
+      return st.conn === 'parallel' && Number(st.cells) >= 3;
+    }
+  },
+  {
+    id: 'm_10_oscillator_sync',
+    evidenceControls: ['gravity', 'mass'],
+    code: 'FİZ.10.4.1-zengin',
+    grade: 10,
+    title: 'Ay’da Sarkaç ve Yay Farkı',
+    badgeName: 'Salınım Analisti',
+    badgeIcon: '⏱',
+    brief: 'Çekim ivmesini g ≤ 2,0 m/s² (Ay) yapıp yay sarkacı periyodunun değişmediğini, basit sarkacın yavaşladığını gözlemle.',
+    check(st) {
+      return Number(st.gravity) <= 2.0;
+    }
+  },
+  {
+    id: 'm_10_wave_grid_measure',
+    evidenceControls: ['lambdaCm', 'ampCm'],
+    code: 'FİZ.10.4.2-destek',
+    grade: 10,
+    title: 'Milimetrik Kâğıtta Dalga Ölçümü',
+    badgeName: 'Dalga Ölçümcüsü',
+    badgeIcon: '〰',
+    brief: 'Dalga boyunu λ = 6 cm ve genliği A ≥ 2,5 cm ayarlayarak iki tepe arası mesafeyi ızgaradan oku.',
+    check(st) {
+      return Math.abs(Number(st.lambdaCm) - 6) < 0.2 && Number(st.ampCm) >= 2.5;
+    }
+  },
+  {
+    id: 'm_11_galilei_vertical',
+    evidenceControls: ['angle', 'vCart'],
+    code: 'FİZ.11.1.3-zengin',
+    grade: 11,
+    title: 'Galilei Referans Çerçevesi',
+    badgeName: 'Referans Gözlemcisi',
+    badgeIcon: '🚂',
+    brief: 'Atış açısını 90° ve araba hızını v_araba ≥ 10 m/s yaparak topun yere göre parabol izlerken arabaya geri düştüğünü gör.',
+    check(st) {
+      return Number(st.angle) === 90 && Number(st.vCart) >= 10;
+    }
+  },
+  {
+    id: 'm_11_special_triangle',
+    evidenceControls: ['angKey', 'mag'],
+    code: 'FİZ.11.1.3-destek',
+    grade: 11,
+    title: '3–4–5 ve 53° Bileşen Ayrımı',
+    badgeName: 'Bileşen Ustası',
+    badgeIcon: '📐',
+    brief: 'Açıyı 53° ve büyüklüğü en az 25 N seçerek düşey bileşenin yatay bileşenden büyük olduğunu doğrula.',
+    check(st) {
+      return String(st.angKey) === '53' && Number(st.mag) >= 25;
+    }
+  },
+  {
+    id: 'm_11_newton_ice',
+    evidenceControls: ['mu', 'fPull'],
+    code: 'FİZ.11.1.4-destek',
+    grade: 11,
+    title: 'Sürtünmesiz Zemin İvmelenmesi',
+    badgeName: 'Dinamik Kaşifi',
+    badgeIcon: '🧊',
+    brief: 'Sürtünme katsayısını μ = 0 (buz zemin) yapıp çekme kuvvetini F ≥ 40 N seçerek net kuvvetin doğrudan ivme ürettiğini doğrula.',
+    check(st) {
+      return Number(st.mu) <= 0.01 && Number(st.fPull) >= 40;
+    }
+  },
+  {
+    id: 'm_11_f1_downforce',
+    evidenceControls: ['clA', 'mu'],
+    code: 'FİZ.11.1.9-zengin',
+    grade: 11,
+    title: 'Yüksek Bastırma Kuvvetli Viraj',
+    badgeName: 'Pist Mühendisi',
+    badgeIcon: '🏁',
+    brief: 'Bastırma parametresini C_L·A ≥ 2,5 m² ve lastik tutunmasını μ ≥ 1,0 yaparak kritik viraj süratini yükselt.',
+    check(st) {
+      return Number(st.clA) >= 2.5 && Number(st.mu) >= 1.0;
+    }
+  },
+  {
+    id: 'm_11_metal_detector',
+    evidenceControls: ['scanX', 'depth', 'condIdx'],
+    code: 'FİZ.11.2.11-zengin',
+    grade: 11,
+    title: 'Yüksek İletkenlikli Cevheri Bul',
+    badgeName: 'Girdap Akımı Dedektifi',
+    badgeIcon: '🧲',
+    brief: 'Başlığı hedefin tam üstüne (|x| ≤ 3 cm) getir, derinliği ≤ 8 cm ve iletkenliği ≥ 8 yapıp tepe sinyalini yakala.',
+    check(st) {
+      return Math.abs(Number(st.scanX)) <= 3 && Number(st.depth) <= 8 && Number(st.condIdx) >= 8;
+    }
+  },
+  {
+    id: 'm_11_optic_magnifier_support',
+    evidenceControls: ['optic', 'zone'],
+    code: 'FİZ.11.3.4-destek',
+    grade: 11,
+    title: 'Odak İçinde Sanal Büyüteç Görüntüsü',
+    badgeName: 'Optik Rehberi',
+    badgeIcon: '🔍',
+    brief: 'İnce kenarlı merceği seçip cismi odak içine (0,6f) alarak düz, sanal ve büyütülmüş görüntüyü oluştur.',
+    check(st) {
+      return st.optic === 'lens' && String(st.zone) === '0.6';
+    }
+  },
+  {
+    id: 'm_12_torque_support',
+    evidenceControls: ['fLeft', 'dLeft', 'fRight', 'dRight'],
+    code: 'FİZ.12.1.1-destek',
+    grade: 12,
+    title: 'Farklı Kollarla Dönme Dengesi',
+    badgeName: 'Denge Mühendisi',
+    badgeIcon: '⚖',
+    brief: 'Sol ve sağ kuvvet kolları farklı (d_sol ≠ d_sağ) iken F_sol·d_sol = F_sağ·d_sağ olacak biçimde çubuğu tam dengele.',
+    check(st) {
+      const tL = Number(st.fLeft) * Number(st.dLeft);
+      const tR = Number(st.fRight) * Number(st.dRight);
+      return Number(st.dLeft) !== Number(st.dRight) && Math.abs(tL - tR) < 0.1;
+    }
+  },
+  {
+    id: 'm_12_water_rocket',
+    evidenceControls: ['waterFrac', 'pressureBar'],
+    code: 'FİZ.12.1.4-zengin',
+    grade: 12,
+    title: 'En Yüksek İrtifalı Su Roketi',
+    badgeName: 'Roket Tasarımcısı',
+    badgeIcon: '🚀',
+    brief: 'Basıncı en az 5,0 bar ve su doluluk oranını 0,30–0,45 optimum aralığında tutarak roketi zirveye taşı.',
+    check(st) {
+      return Number(st.pressureBar) >= 5.0 && Number(st.waterFrac) >= 0.30 && Number(st.waterFrac) <= 0.45;
+    }
+  },
+  {
+    id: 'm_12_hooke_table_support',
+    evidenceControls: ['springKey', 'rowIdx'],
+    code: 'FİZ.12.2.1-destek',
+    grade: 12,
+    title: 'Sert Yayda Doğrusal Eğim Kanıtı',
+    badgeName: 'Hooke Analisti',
+    badgeIcon: '🌀',
+    brief: 'Sert yayı seçip ölçüm satırını 5. kademeye getirerek F/x oranının her satırda sabit kaldığını doğrula.',
+    check(st) {
+      return st.springKey === 'stiff' && Number(st.rowIdx) >= 5;
+    }
+  },
+  {
+    id: 'm_12_young_support',
+    evidenceControls: ['lambdaNm', 'slitMm'],
+    code: 'FİZ.12.3.3-destek',
+    grade: 12,
+    title: 'Geniş Saçak Aralığı Oluştur',
+    badgeName: 'Girişim Uzmanı',
+    badgeIcon: '🌈',
+    brief: 'Kırmızıya yakın dalga boyu (λ ≥ 640 nm) ve dar yarık aralığı (d ≤ 0,20 mm) seçerek saçak aralığını maksimuma yaklaştır.',
+    check(st) {
+      return Number(st.lambdaNm) >= 640 && Number(st.slitMm) <= 0.20;
+    }
+  },
+  {
+    id: 'm_12_ultrasound_bone',
+    evidenceControls: ['zTarget', 'freqMHz'],
+    code: 'FİZ.12.3.7-zengin',
+    grade: 12,
+    title: 'Kemik Arayüzünde Güçlü Eko',
+    badgeName: 'Akustik Görüntüleme Uzmanı',
+    badgeIcon: '🩺',
+    brief: 'Hedef akustik empedansını Z ≥ 7,0 MRayl (kemik) yaparak yüksek yansıma katsayısını gözlemle.',
+    check(st) {
+      return Number(st.zTarget) >= 7.0;
+    }
+  },
+  {
+    id: 'm_12_gsm_threshold',
+    evidenceControls: ['coins', 'billKurus'],
+    code: 'FİZ.12.4.2-destek',
+    grade: 12,
+    title: 'Eşik Enerjisini Aşan Kuantum Paketi',
+    badgeName: 'Kuantum Analoji Ustası',
+    badgeIcon: '🪙',
+    brief: 'Ödenen miktarı fatura eşiğinin en az 150 kr üzerine çıkararak fazla enerjinin kinetik enerjiye (para üstüne) dönüştüğünü göster.',
+    check(st) {
+      return Number(st.coins) - Number(st.billKurus) >= 150;
+    }
+  },
+  {
+    id: 'm_12_diode_reverse_support',
+    evidenceControls: ['bias', 'voltage'],
+    code: 'FİZ.12.4.4-destek',
+    grade: 12,
+    title: 'Ters Bağlantıda Tek Yönlü Valf',
+    badgeName: 'Yarı İletken Kaşifi',
+    badgeIcon: '🔌',
+    brief: 'Ters bağlama moduna geçip gerilimi V ≥ 4 V yaparak diyotun akımı kapattığını kanıtla.',
+    check(st) {
+      return st.bias === 'reverse' && Number(st.voltage) >= 4;
+    }
   }
 ];
 
@@ -2490,7 +2832,13 @@ export function generateYksQuestionsForSim(sim, rawState, attempt = 0) {
     });
   }
 
-  const defaults = buildSafeState(sim, { activeScreen: activeScreen?.id });
+  const selectOverrides = { activeScreen: activeScreen?.id };
+  for (const c of sim.controls || []) {
+    if (c.type === 'select' && rawState && rawState[c.id] !== undefined) {
+      selectOverrides[c.id] = rawState[c.id];
+    }
+  }
+  const defaults = buildSafeState(sim, selectOverrides);
   const controls = getNumericControls(sim).filter(control =>
     control.max > control.min && isControlVisible(control, defaults));
   const fixed = new Intl.NumberFormat('tr-TR', { maximumSignificantDigits: 7, useGrouping: false });

@@ -445,9 +445,9 @@ export const GRADE9_EXTRA_TYMM = [
       { id: 'explore', label: '2. 8 Alt Dalı Keşfet' }
     ],
     steps: [
-      'a) Nitelik Belirle: Sınıflandır sekmesinde etiketlenmemiş bir olay seç; düzeneği izleyip ayırt edici fiziksel niteliği belirle.',
-      'b) Ayrıştır ve Etiketle: Olayı 8 resmî alt daldan biriyle eşleştir; özellikle Atom ↔ Nükleer, Atom ↔ Katı Hâl ve MR ↔ PET ayrımına dikkat et.',
-      'c) Gruplandır: 8 Alt Dalı Keşfet sekmesine geçip her alt dalın iki farklı günlük yaşam örneğini karşılaştır.'
+      'Tahmin Et: Nitelik Belirle: Sınıflandır sekmesinde etiketlenmemiş bir olay seç; düzeneği izleyip ayırt edici fiziksel niteliği belirle.',
+      'Gözle: Ayrıştır ve Etiketle: Olayı 8 resmî alt daldan biriyle eşleştir; özellikle Atom ↔ Nükleer, Atom ↔ Katı Hâl ve MR ↔ PET ayrımına dikkat et.',
+      'Açıkla: Gruplandır: 8 Alt Dalı Keşfet sekmesine geçip her alt dalın iki farklı günlük yaşam örneğini karşılaştır.'
     ],
     misconception: 'Atom fiziği ile nükleer fizik (ve MR ile PET) sık karıştırılır: lazer ve molekül dizilimi elektron geçişlerine dayandığı için Atom Fiziği; çekirdek ışıması kullanan PET ise Nükleer Fizik alanıdır (MR güçlü manyetik alanla çalışır, Elektromanyetizma).',
     boundary: 'Kapsam MEB TYMM’deki 8 alt dalla sınırlıdır; düzenekler 9. sınıf düzeyinde nitel çalışma ilkelerini gösterir, yapay sayısal performans eğrisi üretilmez.',
@@ -1181,7 +1181,7 @@ export const GRADE9_EXTRA_TYMM = [
     theme: 'Fizik Bilimi ve Kariyer Keşfi',
     mode: '2d',
     title: 'Bilime Yön Verenler',
-    skill: 'KB2.15 • Yansıtma',
+    skill: 'FBAB12 • Bilimsel Bilgiye Yansıtma (KB2.15)',
     outcome: 'Fizik bilimine katkıda bulunmuş bilim insanlarının (İbnülheysem, Hâzinî, Isaac Newton, Albert Einstein ile Galileo ve El-Cezerî) çalışmalarını ve deneyimlerini inceleyerek çıkarım yapabilme ve yansıtabilme.',
     context: 'Altı bilim insanının tarihî düzeneklerini etkileşimli olarak çalıştır (★ MEB TYMM çekirdek dörtlüsü): Galileo’nun eğik düzlemi, El-Cezerî’nin su çarkı, Newton’ın prizması, İbnülheysem’in karanlık odası, Hâzinî’nin Hikmet Terazisi ve Einstein’ın fotoelektrik tüpü.',
     screens: [
@@ -1189,9 +1189,9 @@ export const GRADE9_EXTRA_TYMM = [
       { id: 'reflect', label: '2. Deneyim ve Yansıtma (KB2.15)' }
     ],
     steps: [
-      'a) İncele: Keşif Masasında özellikle ★ ile işaretli İbnülheysem, Hâzinî, Newton ve Einstein düzeneklerini (ek olarak Galileo ve El-Cezerî) çalıştır.',
-      'b) Çıkarım Yap: Her düzenekte kontrol değişkenini değiştirerek elde edilen gerçek fiziksel ilişkiyi (Snell ayrışması, alaşım özkütlesi, eşik frekansı, ters görüntü, 1:3:5:7) gözlemle.',
-      'c) Değerlendir: İkinci sekmeye geçip bilim insanlarının yöntem, azim ve günlük yaşam katkılarını karşılaştır.'
+      'Tahmin Et: İncele: Keşif Masasında özellikle ★ ile işaretli İbnülheysem, Hâzinî, Newton ve Einstein düzeneklerini (ek olarak Galileo ve El-Cezerî) çalıştır.',
+      'Gözle: Çıkarım Yap: Her düzenekte kontrol değişkenini değiştirerek elde edilen gerçek fiziksel ilişkiyi (Snell ayrışması, alaşım özkütlesi, eşik frekansı, ters görüntü, 1:3:5:7) gözlemle.',
+      'Açıkla: Değerlendir: İkinci sekmeye geçip bilim insanlarının yöntem, azim ve günlük yaşam katkılarını karşılaştır.'
     ],
     misconception: 'Bilimsel yasaların tek seferde değişmez kurallar olarak bulunduğu sanılır; oysa fizik bilgisi farklı kültür ve dönemlerdeki bilim insanlarının gözlem, hipotez ve tekrarlanabilir deneyleriyle birikerek gelişir.',
     boundary: 'Düzenekler tarihî çalışmaların öğretim amaçlı modelleridir. Galileo küresi kaymadan yuvarlanır; Newton prizması yoğun flint cam (n_K = 1,613; n_M = 1,652) için çift kırılmalı Snell yasasını; Hâzinî altın–gümüş (19,32 / 10,49 g/cm³) karışımını; Einstein sodyum katodu (φ = 2,30 eV) kullanır.',
@@ -2169,7 +2169,7 @@ export const GRADE9_EXTRA_TYMM = [
     supports3D: true,
     enrichment: true,
     title: 'Bilimsel Araştırma Merkezleri ve Kariyer Keşfi',
-    skill: 'KB2.8 • Sorgulama',
+    skill: 'FBAB1 • Bilimsel Sorgulama ve Kurum İncelemesi (KB2.8)',
     outcome: 'Bilim ve teknoloji alanında faaliyet gösteren 8 resmî kurumda (ASELSAN, MTA, TENMAK, TUA, TÜBİTAK, CERN, ESA, NASA) fizik bilimiyle ilişkili görevleri, kaynak güvenilirliğini ve kariyer olanaklarını sorgulayabilme.',
     context: 'MEB TYMM kapsamındaki 8 bilim araştırma merkezinin her birini ayrı görev konsolunda incele: ASELSAN radarı, MTA sismik yer altı araştırması, TENMAK radyasyon zırhı, TUA ve TÜBİTAK uydu yörüngesi, CERN çarpıştırıcısı, ESA ve NASA kaçış yörüngesi. İkinci sekmede kariyer eşleştirme ve kaynak doğruluğunu test et.',
     screens: [
@@ -2177,9 +2177,9 @@ export const GRADE9_EXTRA_TYMM = [
       { id: 'inquiry', label: '2. Kariyer ve Kaynak Sorgula (KB2.8)' }
     ],
     steps: [
-      'a) İncele: 8 kurumun (ASELSAN, MTA, TENMAK, TUA, TÜBİTAK, CERN, ESA, NASA) görev alanlarını ve fizik temelli meslek rollerini ayrı ayrı dene.',
-      'b) Sorgula: İkinci sekmede El-Cezerî, Nikola Tesla ve Marie Curie’nin uzmanlıklarını çağdaş kurumlarla eşleştir.',
-      'c) Doğruluk Değerlendir: Birincil kurum kaynakları (.gov.tr, home.cern, esa.int, nasa.gov) ile doğrulanmamış sosyal medya iddialarını ayırt et.'
+      'Tahmin Et: İncele: 8 kurumun (ASELSAN, MTA, TENMAK, TUA, TÜBİTAK, CERN, ESA, NASA) görev alanlarını ve fizik temelli meslek rollerini ayrı ayrı dene.',
+      'Gözle: Sorgula: İkinci sekmede El-Cezerî, Nikola Tesla ve Marie Curie’nin uzmanlıklarını çağdaş kurumlarla eşleştir.',
+      'Açıkla: Doğruluk Değerlendir: Birincil kurum kaynakları (.gov.tr, home.cern, esa.int, nasa.gov) ile doğrulanmamış sosyal medya iddialarını ayırt et.'
     ],
     misconception: 'Fizik okuyanların yalnızca teorik masa başı işler yaptığı sanılır; oysa uydu mühendisliği, jeofizik sismik arama, radar sistemleri, radyasyon güvenliği, parçacık dedektörleri ve uzay uçuş dinamiği doğrudan uygulamalı fizik kariyerleridir.',
     boundary: 'Çekirdek kapsam MEB TYMM’deki 8 kurumla sınırlıdır (ASELSAN, MTA, TENMAK, TUA, TÜBİTAK, CERN, ESA, NASA). Zenginleştirme kapsamında HAVELSAN ve ROKETSAN’daki fizik/mühendislik kariyerleri de araştırılabilir. Yörünge dairesel (v_kaçış ≈ 11,19 km/s), üst kabuk P-dalgası hızı v_P = 5,2 km/s alınmıştır; yer örnekleme (GSD), iz sayısı, radar hedefleri ve geçiş oranı temsili değerlerdir.',
@@ -3883,7 +3883,7 @@ export const GRADE9_EXTRA_TYMM = [
           { label: 'Sınıf', value: 'Türetilmiş', unit: '' }
         ],
         headers: ['Nicelik', 'm (kg)', 'L (m)', 't (s)', `Sonuç (${d.symbol})`],
-        row: [d.name, fmt(state.mVal, 0), fmt(state.lVal, 1), fmt(state.tVal, 1), fmt(val, 2)],
+        row: [d.name, d.expM === 0 ? '—' : fmt(state.mVal, 0), fmt(state.lVal, 1), fmt(state.tVal, 1), fmt(val, 2)],
         plot: {
           title: `${d.name} – Zaman`,
           xLabel: 'Zaman (s)',
@@ -4322,7 +4322,7 @@ export const GRADE9_EXTRA_TYMM = [
     theme: 'Akışkanlar',
     mode: '2d',
     title: 'Sıvılarda Basıncın Günlük Hayat Uygulamaları (Pascal İlkesi ve Hidrolik)',
-    skill: 'KB2.8 • Sorgulama',
+    skill: 'FBAB4 • Basınç Uygulamalarını Sorgulama (KB2.8)',
     outcome: 'Kapalı bir kaptaki sıkıştırılamaz sıvıya uygulanan basıncın sıvının her noktasına aynen iletildiğini (Pascal İlkesi) ve hidrolik sistemlerde kuvvet kazancının işten kazanç sağlamadığını analiz eder.',
     context: 'Oto servislerindeki hidrolik araç krikolarında küçük pistona uygulanan kuvvetin büyük pistonda nasıl katlanarak kaldırma kuvvetine dönüştüğünü inceleyin.',
     steps: [
@@ -4544,7 +4544,7 @@ export const GRADE9_EXTRA_TYMM = [
     theme: 'Akışkanlar',
     mode: '2d',
     title: 'Kaldırma Kuvveti ve Sıvı Basınç Kuvveti İlişkisi',
-    skill: 'KB2.10 • Çıkarım Yapma',
+    skill: 'FBAB10 • Kaldırma ve Basınç Kuvveti Çıkarımı (KB2.10)',
     outcome: 'Sıvı içindeki bir cisme etki eden kaldırma kuvvetinin, alt ve üst yüzeylere etki eden hidrostatik basınç kuvvetlerinin farkından kaynaklandığını kanıtlar.',
     context: 'Sıvı içine tamamen batırılmış bir dikdörtgen prizmanın yan yüzeylerindeki basınç kuvvetlerinin birbirini sıfırladığını, alt yüzeydeki daha büyük basıncın ise net yukarı yönlü kaldırma kuvveti oluşturduğunu gözlemleyin.',
     steps: [
@@ -4860,6 +4860,9 @@ export const GRADE9_EXTRA_TYMM = [
         state.finished = false;
       } else if (id === 'preset' || id === 'timeS') {
         state.finished = true;
+      } else if (state.timeS >= 150) {
+        state.timeS = 0;
+        state.finished = false;
       }
     },
     update(state, dt) {
@@ -5026,6 +5029,9 @@ export const GRADE9_EXTRA_TYMM = [
         state.finished = false;
       } else if (id === 'preset' || id === 'qKJ') {
         state.finished = true;
+      } else if (state.qKJ >= solveWaterPhase(state.mass, state.qKJ).limitKJ) {
+        state.qKJ = 0;
+        state.finished = false;
       }
     },
     update(state, dt) {
@@ -5260,8 +5266,9 @@ export const GRADE9_EXTRA_TYMM = [
       const mapT = (temp) => gBR.y - 23 - (temp + 25) / (maxT + 25) * (gH - 38);
 
       ctx.save();
-      ctx.fillStyle = '#101e2c';
-      ctx.strokeStyle = '#648096';
+      const darkCard = lab.isDark;
+      ctx.fillStyle = darkCard ? '#101e2c' : 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeStyle = darkCard ? '#648096' : '#cbd5e1';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.roundRect(gTL.x, gTL.y, gW, gH, 8);
@@ -5270,19 +5277,21 @@ export const GRADE9_EXTRA_TYMM = [
 
       const limits = [0, st.Q1, st.Q1 + st.Q2, st.Q1 + st.Q2 + st.Q3,
         st.Q1 + st.Q2 + st.Q3 + st.Q4, st.limitKJ];
-      const colors = ['#759af6', '#77e3eb', '#58a9ee', '#ffd089', '#fa996f'];
+      const colors = darkCard
+        ? ['#759af6', '#77e3eb', '#58a9ee', '#ffd089', '#fa996f']
+        : ['#2563eb', '#0891b2', '#0284c7', '#d97706', '#ea580c'];
       ctx.font = '600 9px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'right';
       for (const temp of [0, 100]) {
         const y = mapT(temp);
-        ctx.strokeStyle = '#3c5268';
+        ctx.strokeStyle = darkCard ? '#3c5268' : 'rgba(100, 116, 139, 0.28)';
         ctx.setLineDash([3, 4]);
         ctx.beginPath();
         ctx.moveTo(mapQ(0), y);
         ctx.lineTo(mapQ(st.limitKJ), y);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = '#dce9f8';
+        ctx.fillStyle = darkCard ? '#dce9f8' : '#334155';
         ctx.fillText(`${temp}°`, mapQ(0) - 5, y + 3);
       }
       for (let i = 0; i < colors.length; i++) {
@@ -5290,27 +5299,32 @@ export const GRADE9_EXTRA_TYMM = [
         const from = limits[i];
         const to = Math.min(limits[i + 1], st.limitKJ);
         ctx.strokeStyle = colors[i];
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(mapQ(from), mapT(solveWaterPhase(state.mass, from).T));
         ctx.lineTo(mapQ(to), mapT(solveWaterPhase(state.mass, to).T));
         ctx.stroke();
       }
-      ctx.fillStyle = '#dce9f8';
+      ctx.fillStyle = darkCard ? '#dce9f8' : '#334155';
       ctx.fillText(`${fmt(st.limitKJ, 0)} kJ`, mapQ(st.limitKJ), gBR.y - 7);
       ctx.textAlign = 'left';
       ctx.fillText('0', mapQ(0), gBR.y - 7);
       if (Math.abs(st.T) < 0.05 && st.fIce > 0.01 && st.fWater > 0.01) {
-        ctx.fillStyle = '#77e3eb';
+        ctx.fillStyle = darkCard ? '#77e3eb' : '#0e7490';
         ctx.fillText('Erime Platosu (0 °C sabit)', mapQ(st.Q1) + 4, mapT(0) - 6);
       } else if (Math.abs(st.T - 100) < 0.05 && st.fWater > 0.01 && st.fSteam > 0.01) {
-        ctx.fillStyle = '#ffd089';
+        ctx.fillStyle = darkCard ? '#ffd089' : '#b45309';
         ctx.fillText('Kaynama Platosu (100 °C sabit)', mapQ(st.Q1 + st.Q2 + st.Q3) + 4, mapT(100) - 6);
       }
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = darkCard ? '#ffffff' : '#0f172a';
       ctx.beginPath();
-      ctx.arc(mapQ(st.heatKJ), mapT(st.T), 4.2, 0, Math.PI * 2);
+      ctx.arc(mapQ(st.heatKJ), mapT(st.T), 4.4, 0, Math.PI * 2);
       ctx.fill();
+      if (!darkCard) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
       ctx.restore();
 
       lab.queueLabel(st.phase, bx, 2.7 + offsetY, { color: PALETTE.amber });
@@ -5778,7 +5792,7 @@ export const GRADE9_EXTRA_TYMM = [
     theme: 'Enerji',
     mode: '2d',
     title: 'Isı Aktarım Yolları',
-    skill: 'KB2.5 • Sınıflandırma',
+    skill: 'FBAB2 • Isı Aktarım Yollarını Sınıflandırma (KB2.5)',
     outcome: 'Isı aktarımını, maddesel ortam ve madde hareketi gerektirip gerektirmediğine bakarak iletim, konveksiyon ve ışıma olarak sınıflandırır.',
     context: 'Metal çubukta molekülden moleküle iletimle ısı geçişini, ısınan sıvıda konveksiyon akım halkalarını ve kızgın küreden boşluğa yayılan elektromanyetik ışıma gücünü tek laboratuvarda inceleyin.',
     steps: [

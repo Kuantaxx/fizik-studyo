@@ -1,4 +1,5 @@
 import { CONST, clamp, fmt, wavelengthToColor } from './math.js';
+import { renderSpectrumTube2D } from './sandbox_modern_benches.js';
 import {
   drawApparatusBench,
   drawMeter,
@@ -70,7 +71,30 @@ export const experimentLibrary = {
     ['stopping', 'Durdurma gerilimi'],
     ['metals', 'İki metal karşılaştırması'],
     ['flux', 'Foton akısı ve fotoakım'],
-    ['wien', 'Siyah cisim tayfı']
+    ['wien', 'Siyah cisim tayfı'],
+    ['atom_spectrum', 'Atom tayfı (Balmer serisi)']
+  ],
+  solidstate: [
+    ['ybco_meissner', 'YBCO süper iletken ve Meissner'],
+    ['silicon_temp', 'Yarı iletken sıcaklık ve band'],
+    ['doping_pn', 'N-tipi / P-tipi katkılı yarı iletken'],
+    ['metal_vs_semi', 'Metal direnç–sıcaklık ilişkisi'],
+    ['niobium_cryo', 'Niyobyum kritik sıcaklık']
+  ],
+  nuclear: [
+    ['shielding_compare', 'α, β, γ giricilik ve zırhlama'],
+    ['half_life_decay', 'Radyoaktif yarı ömür (T₁/₂)'],
+    ['c14_dating', 'Karbon-14 yaş tayini (β⁻)'],
+    ['i131_medical', 'Tıpta İyot-131 ve kurşun koruma'],
+    ['gamma_lead', 'Gama ışınının kurşunda zayıflaması'],
+    ['beta_aluminum', 'Beta ışınının alüminyumda durdurulması']
+  ],
+  plasma: [
+    ['mass_spectrometer', 'Kütle spektrometresi (p⁺ / ²H⁺ / n⁰)'],
+    ['matter_antimatter', 'Madde–antimadde (e⁻ ve e⁺)'],
+    ['velocity_selector', 'Wien hız seçici (E = vB)'],
+    ['cyclotron_orbit', 'Siklotron dairesel yörüngesi'],
+    ['tokamak_plasma', 'Manyetik kuşatma (Plazma halkası)']
   ]
 };
 
@@ -102,7 +126,7 @@ export function createQuantumState() {
 }
 
 export function makeQuantumElement(type, id, x, y, values = {}) {
-  return { id, type, x, y, wavelength: 365, intensity: 80, metal: 'sodium', voltage: 0, temperature: 4200, ...values };
+  return { id, type, x, y, wavelength: 365, intensity: 80, metal: 'sodium', voltage: type === 'spectrum' ? 14 : 0, temperature: 4200, gas: 'hydrogen', ...values };
 }
 
 export function photoelectricSignal(tube, sources) {
@@ -133,6 +157,10 @@ export function linkedTubes(state) {
 export function configureQuantum(state, preset) {
   const make = (type, x, y, values) => makeQuantumElement(type, state.nextId++, x, y, values);
   if (preset === 'wien') state.elements = [make('furnace', 450, 265, { temperature: 5800 })];
+  else if (preset === 'atom_spectrum') state.elements = [
+    make('spectrum', 260, 260, { gas: 'hydrogen', voltage: 14 }),
+    make('spectrum', 640, 260, { gas: 'sodium', voltage: 10 }),
+  ];
   else if (preset === 'metals') state.elements = [
     make('source', 185, 178, { wavelength: 300 }), make('tube', 665, 178),
     make('source', 185, 358, { wavelength: 300 }), make('tube', 665, 358, { metal: 'zinc' })
@@ -590,6 +618,8 @@ export function renderQuantum(ctx, w, h, state, pal) {
         mono: true,
         selected: isSel,
       });
+    } else if (item.type === 'spectrum') {
+      renderSpectrumTube2D(ctx, item, isSel, state.t);
     } else {
       // Insulated blackbody cavity furnace with live OLED Planck curve & visible spectrum backdrop
       const { peakNm: peak } = blackbodyReading(item.temperature);

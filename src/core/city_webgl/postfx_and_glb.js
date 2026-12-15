@@ -188,8 +188,15 @@ export function createCityPostComposer(THREE, renderer, scene, camera) {
       uniform sampler2D tDiffuse;
       uniform float uThreshold;
       varying vec2 vUv;
+      vec3 safeHdr(vec3 c) {
+        return vec3(
+          (c.r >= 0.0 && c.r < 65000.0) ? c.r : 0.0,
+          (c.g >= 0.0 && c.g < 65000.0) ? c.g : 0.0,
+          (c.b >= 0.0 && c.b < 65000.0) ? c.b : 0.0
+        );
+      }
       void main() {
-        vec3 c = texture2D(tDiffuse, vUv).rgb;
+        vec3 c = min(safeHdr(texture2D(tDiffuse, vUv).rgb), vec3(12.0));
         float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
         float soft = smoothstep(uThreshold, uThreshold + 0.45, luma);
         gl_FragColor = vec4(c * soft, 1.0);
@@ -213,12 +220,20 @@ export function createCityPostComposer(THREE, renderer, scene, camera) {
       uniform sampler2D tDiffuse;
       uniform vec2 uDir;
       varying vec2 vUv;
+      vec3 safeSample(vec2 uv) {
+        vec3 c = texture2D(tDiffuse, uv).rgb;
+        return vec3(
+          (c.r >= 0.0 && c.r < 65000.0) ? c.r : 0.0,
+          (c.g >= 0.0 && c.g < 65000.0) ? c.g : 0.0,
+          (c.b >= 0.0 && c.b < 65000.0) ? c.b : 0.0
+        );
+      }
       void main() {
-        vec3 sum = texture2D(tDiffuse, vUv).rgb * 0.227027;
-        sum += texture2D(tDiffuse, vUv + uDir * 1.384615).rgb * 0.316216;
-        sum += texture2D(tDiffuse, vUv - uDir * 1.384615).rgb * 0.316216;
-        sum += texture2D(tDiffuse, vUv + uDir * 3.230769).rgb * 0.070270;
-        sum += texture2D(tDiffuse, vUv - uDir * 3.230769).rgb * 0.070270;
+        vec3 sum = safeSample(vUv) * 0.227027;
+        sum += safeSample(vUv + uDir * 1.384615) * 0.316216;
+        sum += safeSample(vUv - uDir * 1.384615) * 0.316216;
+        sum += safeSample(vUv + uDir * 3.230769) * 0.070270;
+        sum += safeSample(vUv - uDir * 3.230769) * 0.070270;
         gl_FragColor = vec4(sum, 1.0);
       }
     `,
@@ -275,14 +290,22 @@ export function createCityPostComposer(THREE, renderer, scene, camera) {
         return mix(low, high, step(vec3(0.0031308), clamped));
       }
 
+      vec3 safeHdr(vec3 c) {
+        return vec3(
+          (c.r >= 0.0 && c.r < 65000.0) ? c.r : 0.0,
+          (c.g >= 0.0 && c.g < 65000.0) ? c.g : 0.0,
+          (c.b >= 0.0 && c.b < 65000.0) ? c.b : 0.0
+        );
+      }
+
       void main() {
-        vec3 sceneCol = texture2D(tScene, vUv).rgb;
+        vec3 sceneCol = safeHdr(texture2D(tScene, vUv).rgb);
         // Run FXAA only when MSAA is unavailable to avoid double anti-aliasing cost
         if (uUseFxaa > 0.5) {
-          vec3 rgbNW = texture2D(tScene, vUv + vec2(-uTexel.x, -uTexel.y)).rgb;
-          vec3 rgbNE = texture2D(tScene, vUv + vec2( uTexel.x, -uTexel.y)).rgb;
-          vec3 rgbSW = texture2D(tScene, vUv + vec2(-uTexel.x,  uTexel.y)).rgb;
-          vec3 rgbSE = texture2D(tScene, vUv + vec2( uTexel.x,  uTexel.y)).rgb;
+          vec3 rgbNW = safeHdr(texture2D(tScene, vUv + vec2(-uTexel.x, -uTexel.y)).rgb);
+          vec3 rgbNE = safeHdr(texture2D(tScene, vUv + vec2( uTexel.x, -uTexel.y)).rgb);
+          vec3 rgbSW = safeHdr(texture2D(tScene, vUv + vec2(-uTexel.x,  uTexel.y)).rgb);
+          vec3 rgbSE = safeHdr(texture2D(tScene, vUv + vec2( uTexel.x,  uTexel.y)).rgb);
 
           float lM = luma(sceneCol);
           float lNW = luma(rgbNW);
@@ -297,14 +320,14 @@ export function createCityPostComposer(THREE, renderer, scene, camera) {
             float dirReduce = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
             float rcpDirMin = 1.0 / (min(abs(dir.x), abs(dir.y)) + dirReduce);
             dir = clamp(dir * rcpDirMin, vec2(-4.0), vec2(4.0)) * uTexel;
-            vec3 rgbA = 0.5 * (texture2D(tScene, vUv + dir * (1.0/3.0 - 0.5)).rgb + texture2D(tScene, vUv + dir * (2.0/3.0 - 0.5)).rgb);
-            vec3 rgbB = rgbA * 0.5 + 0.25 * (texture2D(tScene, vUv + dir * -0.5).rgb + texture2D(tScene, vUv + dir * 0.5).rgb);
+            vec3 rgbA = 0.5 * (safeHdr(texture2D(tScene, vUv + dir * (1.0/3.0 - 0.5)).rgb) + safeHdr(texture2D(tScene, vUv + dir * (2.0/3.0 - 0.5)).rgb));
+            vec3 rgbB = rgbA * 0.5 + 0.25 * (safeHdr(texture2D(tScene, vUv + dir * -0.5).rgb) + safeHdr(texture2D(tScene, vUv + dir * 0.5).rgb));
             float lB = luma(rgbB);
             sceneCol = (lB < lMin || lB > lMax) ? rgbA : rgbB;
           }
         }
 
-        vec3 bloom = texture2D(tBloom, vUv).rgb;
+        vec3 bloom = safeHdr(texture2D(tBloom, vUv).rgb);
         vec3 hdr = (sceneCol + bloom * uBloomStrength) * uExposure;
         vec3 mapped = acesFilm(hdr);
 
@@ -694,6 +717,11 @@ export function clearCityGLBCache({ dispose = false, disposeDecoders = false } =
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           for (const mat of mats) {
             mat?.map?.dispose?.();
+            mat?.normalMap?.dispose?.();
+            mat?.roughnessMap?.dispose?.();
+            mat?.metalnessMap?.dispose?.();
+            mat?.aoMap?.dispose?.();
+            mat?.emissiveMap?.dispose?.();
             mat?.dispose?.();
           }
         });
@@ -701,7 +729,38 @@ export function clearCityGLBCache({ dispose = false, disposeDecoders = false } =
     }
   }
   glbTemplateCache.clear();
+  glbRawBufferCache.clear();
   if (disposeDecoders) clearGLBExtensionDecoders({ dispose: true });
+}
+
+const MAX_GLB_BUFFER_CACHE = 24;
+const glbRawBufferCache = new Map();
+
+async function fetchCityGLBBuffer(url, onProgress = null) {
+  const cached = glbRawBufferCache.get(url);
+  if (cached) {
+    glbRawBufferCache.delete(url);
+    glbRawBufferCache.set(url, cached);
+    const buf = await cached;
+    onProgress?.({ phase: 'download', loaded: buf.byteLength, total: buf.byteLength, percent: 100 });
+    return buf;
+  }
+  const promise = (async () => {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`GLB HTTP ${resp.status}: ${url}`);
+    return readResponseBuffer(resp, onProgress);
+  })();
+  glbRawBufferCache.set(url, promise);
+  while (glbRawBufferCache.size > MAX_GLB_BUFFER_CACHE) {
+    const oldestKey = glbRawBufferCache.keys().next().value;
+    glbRawBufferCache.delete(oldestKey);
+  }
+  try {
+    return await promise;
+  } catch (err) {
+    if (glbRawBufferCache.get(url) === promise) glbRawBufferCache.delete(url);
+    throw err;
+  }
 }
 
 const glbProgressListeners = new Map();
@@ -811,9 +870,7 @@ function getMissingCompressedExtensions(requiredExts) {
 }
 
 async function parseCityGLB(THREE, url, onProgress = null) {
-  const resp = await fetch(url);
-  if (!resp.ok) throw new Error(`GLB HTTP ${resp.status}: ${url}`);
-  const buffer = await readResponseBuffer(resp, onProgress);
+  const buffer = await fetchCityGLBBuffer(url, onProgress);
   if (typeof onProgress === 'function') {
     onProgress({ phase: 'parse', loaded: buffer.byteLength, total: buffer.byteLength, percent: 100 });
     if (typeof onProgress.hasListeners !== 'function' || onProgress.hasListeners()) {
@@ -905,11 +962,32 @@ async function parseCityGLB(THREE, url, onProgress = null) {
     };
   };
 
-  // Decode embedded PNG/JPEG textures if present (skip raw image/ktx2, handled via KHR_texture_basisu below)
+  // Determine which image indices require sRGB (baseColor / emissive) vs linear (normal / metallicRoughness / occlusion)
+  const srgbTexIndices = new Set();
+  const linearTexIndices = new Set();
+  for (const m of (gltf.materials || [])) {
+    if (m.pbrMetallicRoughness?.baseColorTexture?.index != null) srgbTexIndices.add(m.pbrMetallicRoughness.baseColorTexture.index);
+    if (m.emissiveTexture?.index != null) srgbTexIndices.add(m.emissiveTexture.index);
+    if (m.normalTexture?.index != null) linearTexIndices.add(m.normalTexture.index);
+    if (m.pbrMetallicRoughness?.metallicRoughnessTexture?.index != null) linearTexIndices.add(m.pbrMetallicRoughness.metallicRoughnessTexture.index);
+    if (m.occlusionTexture?.index != null) linearTexIndices.add(m.occlusionTexture.index);
+  }
+  const linearOnlyImageSources = new Set();
+  if (Array.isArray(gltf.textures)) {
+    gltf.textures.forEach((texDef, texIdx) => {
+      const src = texDef.extensions?.EXT_texture_webp?.source ?? texDef.source;
+      if (src != null && linearTexIndices.has(texIdx) && !srgbTexIndices.has(texIdx)) {
+        linearOnlyImageSources.add(src);
+      }
+    });
+  }
+
+  // Decode embedded PNG/JPEG/WebP textures if present (skip raw image/ktx2, handled via KHR_texture_basisu below)
   const imageTextures = [];
   const imageLoadPromises = [];
   if (Array.isArray(gltf.images)) {
-    for (const imgDef of gltf.images) {
+    for (let imgIdx = 0; imgIdx < gltf.images.length; imgIdx++) {
+      const imgDef = gltf.images[imgIdx];
       if (imgDef.bufferView == null || imgDef.mimeType === 'image/ktx2') {
         imageTextures.push(null);
         continue;
@@ -922,7 +1000,11 @@ async function parseCityGLB(THREE, url, onProgress = null) {
       tex.flipY = false;
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      if (linearOnlyImageSources.has(imgIdx)) {
+        if (THREE.NoColorSpace !== undefined) tex.colorSpace = THREE.NoColorSpace;
+      } else if (THREE.SRGBColorSpace) {
+        tex.colorSpace = THREE.SRGBColorSpace;
+      }
       const loadDone = new Promise((resolve) => {
         img.onload = () => {
           const finish = () => {
@@ -973,38 +1055,72 @@ async function parseCityGLB(THREE, url, onProgress = null) {
     }
   }
 
+  const applyTexSlot = (texInfo, isLinear = false) => {
+    const idx = texInfo?.index;
+    if (idx == null) return null;
+    let tex = resolvedTextures[idx] || null;
+    if (!tex) return null;
+    const transform = texInfo?.extensions?.KHR_texture_transform;
+    const needsColorSpaceOverride = isLinear && THREE.NoColorSpace !== undefined && tex.colorSpace !== THREE.NoColorSpace;
+    if (transform || needsColorSpaceOverride) {
+      tex = typeof tex.clone === 'function' ? tex.clone() : tex;
+      if (needsColorSpaceOverride) tex.colorSpace = THREE.NoColorSpace;
+      if (transform) {
+        tex.offset?.fromArray?.(transform.offset || [0, 0]);
+        tex.repeat?.fromArray?.(transform.scale || [1, 1]);
+        tex.rotation = transform.rotation || 0;
+      }
+      tex.needsUpdate = true;
+    }
+    return tex;
+  };
+
   const materials = (gltf.materials || []).map((m) => {
     const pbr = m.pbrMetallicRoughness || {};
     const bc = pbr.baseColorFactor || [1, 1, 1, 1];
     const em = m.emissiveFactor || [0, 0, 0];
-    const baseTexIdx = pbr.baseColorTexture?.index;
     const params = {
       color: new THREE.Color(bc[0], bc[1], bc[2]),
-      map: baseTexIdx != null ? (resolvedTextures[baseTexIdx] || null) : null,
+      map: applyTexSlot(pbr.baseColorTexture, false),
       transparent: m.alphaMode === 'BLEND' || bc[3] < 0.99,
       alphaTest: m.alphaMode === 'MASK' ? (m.alphaCutoff ?? 0.5) : 0,
       opacity: bc[3],
       side: m.doubleSided ? THREE.DoubleSide : THREE.FrontSide
     };
-    const transform = pbr.baseColorTexture?.extensions?.KHR_texture_transform;
-    if (params.map && transform) {
-      params.map = params.map.clone();
-      params.map.offset.fromArray(transform.offset || [0, 0]);
-      params.map.repeat.fromArray(transform.scale || [1, 1]);
-      params.map.rotation = transform.rotation || 0;
-      params.map.needsUpdate = true;
-    }
     let mat;
     if (m.extensions?.KHR_materials_unlit && THREE.MeshBasicMaterial) {
       mat = new THREE.MeshBasicMaterial(params);
     } else {
+      const mrTex = applyTexSlot(pbr.metallicRoughnessTexture, true);
+      const normTex = applyTexSlot(m.normalTexture, true);
+      const aoTex = applyTexSlot(m.occlusionTexture, true);
+      const emTex = applyTexSlot(m.emissiveTexture, false);
       const pbrParams = {
         ...params,
-        roughness: pbr.roughnessFactor ?? 0.65,
-        metalness: pbr.metallicFactor ?? 0.15,
+        roughness: pbr.roughnessFactor ?? (mrTex ? 1.0 : 0.65),
+        metalness: pbr.metallicFactor ?? (mrTex ? 1.0 : 0.15),
         emissive: new THREE.Color(em[0], em[1], em[2]),
         emissiveIntensity: m.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1
       };
+      if (mrTex) {
+        pbrParams.roughnessMap = mrTex;
+        pbrParams.metalnessMap = mrTex;
+      }
+      if (normTex) {
+        pbrParams.normalMap = normTex;
+        const ns = m.normalTexture?.scale ?? 1;
+        if (THREE.Vector2) pbrParams.normalScale = new THREE.Vector2(ns, ns);
+      }
+      if (aoTex) {
+        pbrParams.aoMap = aoTex;
+        pbrParams.aoMapIntensity = m.occlusionTexture?.strength ?? 1;
+      }
+      if (emTex) {
+        pbrParams.emissiveMap = emTex;
+        if (em[0] === 0 && em[1] === 0 && em[2] === 0) {
+          pbrParams.emissive = new THREE.Color(1, 1, 1);
+        }
+      }
       const clearcoat = m.extensions?.KHR_materials_clearcoat;
       mat = clearcoat && THREE.MeshPhysicalMaterial
         ? new THREE.MeshPhysicalMaterial({
@@ -1061,6 +1177,12 @@ async function parseCityGLB(THREE, url, onProgress = null) {
     if (prim.attributes.TEXCOORD_0 != null) {
       const d = await getAccessorData(prim.attributes.TEXCOORD_0);
       geo.setAttribute('uv', new THREE.BufferAttribute(d.array, d.itemSize, d.normalized));
+    }
+    if (prim.attributes.TEXCOORD_1 != null) {
+      const d = await getAccessorData(prim.attributes.TEXCOORD_1);
+      geo.setAttribute('uv1', new THREE.BufferAttribute(d.array, d.itemSize, d.normalized));
+    } else if (geo.attributes?.uv && !geo.attributes?.uv1) {
+      geo.setAttribute('uv1', geo.attributes.uv);
     }
     if (prim.attributes.COLOR_0 != null) {
       const d = await getAccessorData(prim.attributes.COLOR_0);
@@ -1171,4 +1293,33 @@ export async function attachOptionalGLB(
   } catch {
     return null;
   }
+}
+
+/**
+ * Normalizes a loaded GLB hierarchy inside a wrapper Group so its largest dimension
+ * (or height when `fitBy = 'height'`) matches `targetSize`, centered on X/Z, with
+ * its bounding-box bottom resting flush at y = 0 (or vertically centered if `anchor = 'center'`).
+ */
+export function normalizeGLBToBox(THREE, model, { targetSize = 1, fitBy = 'max', anchor = 'bottom', rotY = 0 } = {}) {
+  const wrapper = new THREE.Group();
+  wrapper.name = `normalized_${model.name || 'glb'}`;
+  model.updateMatrixWorld?.(true);
+  if (THREE.Box3 && THREE.Vector3) {
+    const box = new THREE.Box3().setFromObject(model);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const ref = fitBy === 'height'
+      ? Math.max(1e-5, size.y)
+      : Math.max(1e-5, size.x, size.y, size.z);
+    const scale = targetSize / ref;
+    model.scale.multiplyScalar(scale);
+    model.position.x -= center.x * scale;
+    model.position.z -= center.z * scale;
+    model.position.y -= (anchor === 'center' ? center.y : box.min.y) * scale;
+  }
+  if (rotY) wrapper.rotation.y = rotY;
+  wrapper.add(model);
+  return wrapper;
 }

@@ -404,9 +404,10 @@ export const GRADE12_MODERN = [
       const ph = Math.max(10, pBR.y - pTL.y);
 
       ctx.save();
-      ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.90)' : 'rgba(15, 23, 42, 0.94)';
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 1.8;
+      const darkPl = lab.isDark;
+      ctx.fillStyle = darkPl ? 'rgba(9, 14, 28, 0.90)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = darkPl ? '#475569' : '#cbd5e1';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.roundRect(pTL.x, pTL.y, pw, ph, 10);
       ctx.fill();
@@ -446,30 +447,30 @@ export const GRADE12_MODERN = [
         ctx.lineTo(xThr, gy0);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = '#67e8f9';
+        ctx.fillStyle = darkPl ? '#67e8f9' : '#0e7490';
         ctx.font = '700 8.5px "JetBrains Mono", monospace';
         ctx.textAlign = xThr > gx0 + gw * 0.72 ? 'right' : 'left';
         drawRichCtxText(ctx, `λ₀=${Math.round(lambda0)} nm`, xThr + (xThr > gx0 + gw * 0.72 ? -5 : 5), gy0 - 6);
       }
 
       // Axes & labels
-      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeStyle = darkPl ? '#94a3b8' : '#475569';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.moveTo(gx0, gy0 - gh); ctx.lineTo(gx0, gy0); ctx.lineTo(gx0 + gw, gy0);
       ctx.stroke();
 
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = darkPl ? '#e2e8f0' : '#0f172a';
       ctx.font = '700 10px "Outfit", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(state.modelModu === 'karsilastir' ? 'Planck ve Rayleigh–Jeans' : 'Planck tayfı', pTL.x + pw * 0.5, pTL.y + 13, Math.max(1, pw - 8));
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = darkPl ? '#cbd5e1' : '#334155';
       ctx.font = '600 9px "JetBrains Mono", monospace';
       ctx.fillText('Dalga Boyu (nm)', gx0 + gw * 0.5, pBR.y - 8);
       const visLabelX = (xVisL + xVisR) * 0.5;
       const showVisLabel = gw > 200;
       if (showVisLabel) {
-        ctx.fillStyle = '#f1f5f9';
+        ctx.fillStyle = darkPl ? '#f1f5f9' : '#1e293b';
         ctx.fillText('Görünür', visLabelX, gy0 - gh + 10);
       }
 
@@ -619,8 +620,8 @@ export const GRADE12_MODERN = [
         const phCol = photonColorForNm(peakNm);
 
         ctx.save();
-        ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.92)' : 'rgba(15, 23, 42, 0.94)';
-        ctx.strokeStyle = emits ? 'rgba(34, 211, 238, 0.58)' : 'rgba(148, 163, 184, 0.35)';
+        ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.92)' : 'rgba(255, 255, 255, 0.96)';
+        ctx.strokeStyle = emits ? 'rgba(14, 165, 233, 0.55)' : (lab.isDark ? 'rgba(148, 163, 184, 0.35)' : '#cbd5e1');
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.roundRect(cTL.x, cTL.y, cw, ch, 8);
@@ -668,7 +669,7 @@ export const GRADE12_MODERN = [
         const maxTxtW = Math.max(20, cBR.x - textX - 10);
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = emits ? '#67e8f9' : '#fde68a';
+        ctx.fillStyle = emits ? (lab.isDark ? '#67e8f9' : '#0369a1') : (lab.isDark ? '#fde68a' : '#b45309');
         if (maxTxtW < 340) {
           const lineFont = cw < 320 ? '700 8.5px "JetBrains Mono", monospace' : '700 9px "JetBrains Mono", monospace';
           const lineGap = Math.max(5.5, Math.min(7.5, ch * 0.21));

@@ -2,7 +2,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `tymm-fizik:${scope}:`;
 // Change this revision whenever a precached file changes.
-const cacheName = `${cachePrefix}9.46.78`;
+const cacheName = `${cachePrefix}9.46.80`;
 const OFFLINE_FILES = [
   './',
   './index.html',
@@ -14,9 +14,9 @@ const OFFLINE_FILES = [
   './css/studio-presentation.css',
   './css/studio-experiment.css',
   './css/home-tf7.css',
+  './css/home-optik.css',
   './css/home-tf7-designs.css',
   './css/home-signature.css',
-  './css/home-discovery-page.css',
   './css/home-city-webgl.css',
   './css/workspace-tf7.css',
   './css/sandbox.css',
@@ -32,11 +32,6 @@ const OFFLINE_FILES = [
   './src/core/home_designs_catalog.js',
   './src/core/home_ambient_fx.js',
   './src/core/home_signature_atlas.js',
-  './src/core/home_discovery_core.js',
-  './src/core/home_discovery_extras.js',
-  './src/core/home_discovery_interactive.js',
-  './src/core/home_discovery_page.js',
-  './src/core/home_discovery_studio.js',
   './src/core/home_city_webgl.js',
   './src/core/city_webgl/special_campuses.js',
   './src/core/city_webgl/museum_interior_3d.js',
@@ -53,6 +48,13 @@ const OFFLINE_FILES = [
   './src/core/city_webgl/perf_optimizer.js',
   './src/core/city_webgl/campus_icons.js',
   './src/core/city_webgl/smartboard_and_touch.js',
+  './src/core/city_webgl/city_camera_rig.js',
+  './src/core/city_webgl/city_living_world.js',
+  './src/core/city_webgl/city_spatial_audio.js',
+  './src/core/city_webgl/city_game_quests.js',
+  './src/core/city_webgl/interior_game_enhancer.js',
+  './src/core/city_webgl/tua_space_exhibits.js',
+  './src/core/city_webgl/city_physics_layer.js',
   './src/core/catalogue.js',
   './src/core/design_tokens.js',
   './src/core/engine3d.js',
@@ -99,6 +101,7 @@ const OFFLINE_FILES = [
   './src/core/sandbox_experiments.js',
   './src/core/sandbox_save.js',
   './src/core/sandbox_heat.js',
+  './src/core/sandbox_modern_benches.js',
   './src/core/socratic_missions.js',
   './src/core/companion_ekin_fiz.js',
   './src/core/fiz_mascot.js',
@@ -161,6 +164,8 @@ const OFFLINE_FILES = [
   './assets/scientists/licenses.html',
   './assets/bench_oak.jpg',
   './assets/brushed_steel.jpg',
+  './assets/ekin_avatar.jpg',
+  './assets/ekin_cutout.png',
   './assets/rcd_human.svg',
   './assets/rcd_human_shock.svg',
   './assets/lab/graphite.webp',

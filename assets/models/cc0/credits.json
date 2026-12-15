@@ -1,0 +1,161 @@
+{
+  "description": "Fizik Stüdyo 3B sahneleri için lisanssız (CC0 1.0 / Kamu Malı) yüksek kaliteli PBR glTF 2.0 (.glb) modelleri.",
+  "totalFiles": 14,
+  "totalBytes": 13055440,
+  "models": [
+    {
+      "file": "assets/models/cc0/vintage_microscope.glb",
+      "assetId": "vintage_microscope",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/vintage_microscope",
+      "bytes": 831368,
+      "triangles": 20631,
+      "usage": "Bilim Tarihi Müzesi (optik/mikroskopi vitrinleri) ve 3B optik düzenekleri"
+    },
+    {
+      "file": "assets/models/cc0/industrial_microscope.glb",
+      "assetId": "industrial_microscope",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/industrial_microscope",
+      "bytes": 725344,
+      "triangles": 16598,
+      "usage": "3B Fizik Laboratuvarı tezgahı ve modern fizik vitrinleri"
+    },
+    {
+      "file": "assets/models/cc0/chemistry_set.glb",
+      "assetId": "chemistry_set",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/chemistry_set",
+      "bytes": 1372704,
+      "triangles": 41958,
+      "usage": "Bilim Tarihi Müzesi (atom/kimya vitrinleri) ve 3B Fizik Laboratuvarı"
+    },
+    {
+      "file": "assets/models/cc0/bunsen_burner.glb",
+      "assetId": "bunsen_burner",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/bunsen_burner",
+      "bytes": 357496,
+      "triangles": 8434,
+      "usage": "Bilim Tarihi Müzesi (termodinamik vitrinleri) ve 3B Fizik Laboratuvarı"
+    },
+    {
+      "file": "assets/models/cc0/magnifying_glass.glb",
+      "assetId": "magnifying_glass_01",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/magnifying_glass_01",
+      "bytes": 221884,
+      "triangles": 7240,
+      "usage": "Bilim Tarihi Müzesi (optik vitrinleri) ve 3B Fizik Laboratuvarı optik tezgahı"
+    },
+    {
+      "file": "assets/models/cc0/brass_compass.glb",
+      "assetId": "seadogs_compass",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/seadogs_compass",
+      "bytes": 531008,
+      "triangles": 11645,
+      "usage": "Bilim Tarihi Müzesi (manyetizma/seyir vitrinleri)"
+    },
+    {
+      "file": "assets/models/cc0/vintage_camera.glb",
+      "assetId": "Camera_01",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/Camera_01",
+      "bytes": 1119136,
+      "triangles": 26987,
+      "usage": "Bilim Tarihi Müzesi (optik/ışık vitrinleri)"
+    },
+    {
+      "file": "assets/models/cc0/binoculars.glb",
+      "assetId": "binoculars",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/binoculars",
+      "bytes": 727556,
+      "triangles": 19248,
+      "usage": "Bilim Tarihi Müzesi (astronomi/gözlem vitrinleri)"
+    },
+    {
+      "file": "assets/models/cc0/pocket_watch.glb",
+      "assetId": "vintage_pocket_watch",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/vintage_pocket_watch",
+      "bytes": 542284,
+      "triangles": 16098,
+      "usage": "Bilim Tarihi Müzesi (zaman/mekanik/görelilik vitrinleri)"
+    },
+    {
+      "file": "assets/models/cc0/spacecraft_instrument.glb",
+      "assetId": "vintage_spacecraft_instrument",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/vintage_spacecraft_instrument",
+      "bytes": 1872588,
+      "triangles": 13279,
+      "usage": "Bilim Tarihi Müzesi ve TUA Uzay Görev Kontrol Merkezi telemetri konsolu"
+    },
+    {
+      "file": "assets/models/cc0/lightbulb.glb",
+      "assetId": "lightbulb_01",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/lightbulb_01",
+      "bytes": 199908,
+      "triangles": 4372,
+      "usage": "Bilim Tarihi Müzesi (elektrik vitrinleri) ve TUA Güç istasyonu ışık kaynağı"
+    },
+    {
+      "file": "assets/models/cc0/desk_lamp.glb",
+      "assetId": "desk_lamp_arm_01",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/desk_lamp_arm_01",
+      "bytes": 859620,
+      "triangles": 24102,
+      "usage": "3B Fizik Laboratuvarı çalışma tezgahı lambası"
+    },
+    {
+      "file": "assets/models/cc0/grandfather_clock.glb",
+      "assetId": "vintage_grandfather_clock_01",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceUrl": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+      "bytes": 487684,
+      "triangles": 8582,
+      "usage": "Bilim Tarihi Müzesi ana galeri mimari sarkaçlı saati"
+    },
+    {
+      "file": "assets/models/cc0/saturn_v.glb",
+      "assetId": "Saturn V",
+      "provider": "NASA 3D Resources",
+      "license": "Public Domain (U.S. Government Work)",
+      "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "sourceUrl": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Saturn%20V",
+      "bytes": 859068,
+      "triangles": 34814,
+      "usage": "TUA Uzay Görev Kontrol Merkezi fırlatma istasyonu roket modeli"
+    }
+  ]
+}

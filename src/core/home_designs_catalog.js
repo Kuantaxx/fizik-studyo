@@ -1,539 +1,297 @@
 // ============================================================================
-// TYMM Fizik — 2B Ana Sayfa İmza Tasarımı ve 20 Alternatif Tema Kataloğu
-// Varsayılan imza deneyim (Spektrum Lab) + 4 kategori, 8 yapısal düzen
+// TYMM Fizik — 10 Seçkin 2B Ana Sayfa Teması Kataloğu
+// Varsayılan: #30 Hibrit 3B Kampüs + 9 özel mimari tema (menüden tek tıkla geçiş)
+// Tüm temalarda canlı optik düzenek ve keşif modülü bölümü kapalıdır.
 // ============================================================================
 
-export const SIGNATURE_HOME_DESIGN_ID = 'spektrum-lab';
-export const HOME_DESIGN_STORAGE_KEY = 'tymm_home_design_v5';
-export const HOME_TONE_STORAGE_KEY = 'tymm_home_tone_override_v3';
-export const DEFAULT_HOME_DESIGN_ID = 'tf7-bento';
+export const SIGNATURE_HOME_DESIGN_ID = 'hibrit-kampus';
+export const HOME_DESIGN_STORAGE_KEY = 'tymm_home_design_v7';
+export const HOME_TONE_STORAGE_KEY = 'tymm_home_tone_override_v5';
+export const DEFAULT_HOME_DESIGN_ID = 'hibrit-kampus';
 
-export const CLASSIC_TF7_DESIGNS = [
-  {
+export const HOME_DESIGNS = Object.freeze([
+  Object.freeze({
     index: 0,
-    num: 'TF7',
-    id: 'tf7-bento',
-    name: 'Bento Kampüs',
-    shortName: 'tf7 · Bento',
-    category: 'klasik',
+    num: '01',
+    id: 'hibrit-kampus',
+    isSignature: true,
+    isClassic: false,
+    name: 'Hibrit 3B Kampüs',
+    shortName: '3B Kampüs',
+    group: 'Grup F · Varsayılan',
+    category: 'gozlemevi',
+    defaultSurface: 'dark',
+    archetype: 'hibrit',
+    legacyLayout: 'optik',
+    fx: 'none',
+    fxLabel: '3B kampüs penceresi',
+    fontStyle: 'display',
+    description: 'Tam ekran 3B Fizik Şehri üzerinde yüzen koyu buzlu cam Ekin & FİZ ve 3B mekân vitrini.',
+    swatches: ['#091216', '#4CE0D6', '#E6B85C']
+  }),
+  Object.freeze({
+    index: 1,
+    num: '02',
+    id: 'sokratik-rehber',
+    isSignature: true,
+    isClassic: false,
+    name: 'Sokratik Rehber Konsolu',
+    shortName: 'Sokratik Rehber',
+    group: 'Grup B',
+    category: 'karakter',
+    defaultSurface: 'light',
+    archetype: 'sokratik',
+    legacyLayout: 'optik',
+    fx: 'none',
+    fxLabel: 'Rehber konsolu',
+    fontStyle: 'display',
+    description: 'Adaçayı yeşili ve çam tonlarında Ekin & FİZ soru-rehber konsolu odaklı sakin tasarım.',
+    swatches: ['#EDF3EF', '#143A30', '#B4691E']
+  }),
+  Object.freeze({
+    index: 2,
+    num: '03',
+    id: 'mese-tezgah',
+    isSignature: true,
+    isClassic: false,
+    name: 'Meşe Laboratuvar Tezgâhı',
+    shortName: 'Meşe Tezgâh',
+    group: 'Grup B',
+    category: 'karakter',
+    defaultSurface: 'light',
+    archetype: 'mese',
+    legacyLayout: 'optik',
+    fx: 'none',
+    fxLabel: 'Doğal meşe tezgâh',
+    fontStyle: 'serif',
+    description: 'Doğal meşe ahşap tezgâh üzerinde parşömen deney föyleri, pirinç detaylar ve petrol vurgular.',
+    swatches: ['#6B4A2E', '#FAF4E6', '#0F5E58']
+  }),
+  Object.freeze({
+    index: 3,
+    num: '04',
+    id: 'milimetrik-foy',
+    isSignature: true,
+    isClassic: false,
+    name: 'Milimetrik Laboratuvar Föyü',
+    shortName: 'Milimetrik Föy',
+    group: 'Grup C',
+    category: 'muhendislik',
+    defaultSurface: 'light',
+    archetype: 'foy',
+    legacyLayout: 'optik',
+    fx: 'none',
+    fxLabel: 'Kareli defter',
+    fontStyle: 'serif',
+    description: 'Açık krem milimetrik kareli defter kâğıdı, mavi mürekkep ve renkli sınıf ayraç çizgileri.',
+    swatches: ['#FBF9F2', '#1D4ED8', '#B45309']
+  }),
+  Object.freeze({
+    index: 4,
+    num: '05',
+    id: 'muze-galeri',
+    isSignature: true,
+    isClassic: false,
+    name: 'Bilim Müzesi Galeri Koridoru',
+    shortName: 'Müze Galerisi',
+    group: 'Grup D',
+    category: 'muze',
+    defaultSurface: 'light',
+    archetype: 'galeri',
+    legacyLayout: 'optik',
+    fx: 'none',
+    fxLabel: 'Sergi kaideleri',
+    fontStyle: 'serif',
+    description: 'Kireçtaşı galeri duvarı, bronz vurgular ve üç sergileme kaidesi üzerinde küratöryel akış.',
+    swatches: ['#F4F1EA', '#1C4B42', '#8B6914']
+  }),
+  Object.freeze({
+    index: 5,
+    num: '06',
+    id: 'iki-kanatli-ansiklopedi',
+    isSignature: true,
+    isClassic: false,
+    name: 'İki Kanatlı Ansiklopedi Açılımı',
+    shortName: 'Ansiklopedi',
+    group: 'Grup D',
+    category: 'muze',
+    defaultSurface: 'light',
+    archetype: 'kodeks',
+    legacyLayout: 'optik',
+    fx: 'none',
+    fxLabel: 'Çift sayfa kodeks',
+    fontStyle: 'serif',
+    description: 'Cilt gölgeli açık iki sayfalık kitap düzeni, kitap kâğıdı dokusu ve yakut bordo vurgular.',
+    swatches: ['#FAF7F0', '#8C2D2D', '#1B5E57']
+  }),
+  Object.freeze({
+    index: 6,
+    num: '07',
+    id: 'optik-cam-bento',
+    isSignature: true,
+    isClassic: false,
+    name: 'Asimetrik Optik Cam Bento',
+    shortName: 'Optik Bento',
+    group: 'Grup E',
+    category: 'moduler',
     defaultSurface: 'light',
     archetype: 'bento',
-    legacyLayout: 'bento',
+    legacyLayout: 'optik',
     fx: 'none',
-    fxLabel: 'Klasik yüzey',
+    fxLabel: 'Modüler cam ızgara',
     fontStyle: 'display',
-    isClassic: true,
-    description: 'Orijinal tf7 modüler Bento kampüs düzeni.',
-    swatches: ['#f4f7f6', '#ffffff', '#0f766e', '#ea580c']
-  },
-  {
-    index: 1,
-    num: 'TF7',
-    id: 'tf7-observatory',
-    name: 'Gözlemevi Kokpiti',
-    shortName: 'tf7 · Gözlemevi',
-    category: 'klasik',
-    defaultSurface: 'dark',
-    archetype: 'observatory',
-    legacyLayout: 'observatory',
-    fx: 'none',
-    fxLabel: 'Klasik yüzey',
-    fontStyle: 'display',
-    isClassic: true,
-    description: 'Orijinal tf7 koyu gözlemevi kokpiti düzeni.',
-    swatches: ['#0b1220', '#111b2e', '#14b8a6', '#f59e0b']
-  },
-  {
-    index: 2,
-    num: 'TF7',
-    id: 'tf7-workspace',
-    name: 'Çalışma Alanı',
-    shortName: 'tf7 · Çalışma',
-    category: 'klasik',
+    description: 'Kristal açık gri ve indigo tonlarında yüksek yoğunluklu asimetrik cam bento ızgarası.',
+    swatches: ['#E8EDF4', '#4338CA', '#0D9488']
+  }),
+  Object.freeze({
+    index: 7,
+    num: '08',
+    id: 'akilli-baslatici',
+    isSignature: true,
+    isClassic: false,
+    name: 'Odaklanmış Akıllı Başlatıcı',
+    shortName: 'Akıllı Başlatıcı',
+    group: 'Grup E',
+    category: 'moduler',
     defaultSurface: 'light',
-    archetype: 'workspace',
-    legacyLayout: 'workspace',
+    archetype: 'baslatici',
+    legacyLayout: 'optik',
     fx: 'none',
-    fxLabel: 'Klasik yüzey',
+    fxLabel: 'Merkez arama',
     fontStyle: 'display',
-    isClassic: true,
-    description: 'Orijinal tf7 kenar çubuklu çalışma alanı düzeni.',
-    swatches: ['#f4f7f6', '#ffffff', '#0f766e', '#0284c7']
-  }
-];
+    description: 'Sıfır dikkat dağıtıcı: Merkezde dev arama kartı, Ekin & FİZ ve altında 3B mekânlar.',
+    swatches: ['#F3F6FA', '#1D4ED8', '#059669']
+  }),
+  Object.freeze({
+    index: 8,
+    num: '09',
+    id: 'neo-brutalist-zine',
+    isSignature: true,
+    isClassic: false,
+    name: 'Neo-Brutalist Akademik Zine',
+    shortName: 'Neo-Brutalist',
+    group: 'Grup F',
+    category: 'ozel',
+    defaultSurface: 'light',
+    archetype: 'brutalist',
+    legacyLayout: 'optik',
+    fx: 'none',
+    fxLabel: 'Sert baskı',
+    fontStyle: 'display',
+    description: 'Kalın siyah çerçeveler, sert ofset gölgeler, laboratuvar sarısı, mercan ve kobalt enerjisi.',
+    swatches: ['#FDF9EE', '#F7D749', '#2563EB']
+  }),
+  Object.freeze({
+    index: 9,
+    num: '10',
+    id: 'anadolu-traverten',
+    isSignature: true,
+    isClassic: false,
+    name: 'Anadolu Traverten & Terracotta',
+    shortName: 'Traverten',
+    group: 'Grup F',
+    category: 'ozel',
+    defaultSurface: 'light',
+    archetype: 'traverten',
+    legacyLayout: 'optik',
+    fx: 'none',
+    fxLabel: 'Doğal taş atölye',
+    fontStyle: 'serif',
+    description: '3B Traverten Türkiye Rölyefi ile tam uyumlu sıcak taş, pişmiş toprak ve zeytin yeşili atölye.',
+    swatches: ['#F5EDE2', '#B94A2B', '#2D5A47']
+  }),
+  Object.freeze({
+    index: 10,
+    num: '11',
+    id: 'eink-baski',
+    isSignature: true,
+    isClassic: false,
+    name: 'E-Ink Akademik Baskı Modu',
+    shortName: 'E-Ink Baskı',
+    group: 'Grup F',
+    category: 'ozel',
+    defaultSurface: 'light',
+    archetype: 'eink',
+    legacyLayout: 'optik',
+    fx: 'none',
+    fxLabel: 'Saf kâğıt',
+    fontStyle: 'serif',
+    description: 'Projektör ve güneşli sınıflarda jilet gibi okunan saf kâğıt, saf siyah ve tek zümrüt vurgu.',
+    swatches: ['#FAF9F5', '#111111', '#0D6B5F']
+  })
+]);
+
+export const OPTIK_TEZGAH_DESIGN = HOME_DESIGNS[0];
+export const CLASSIC_TF7_DESIGNS = HOME_DESIGNS;
+export const ALL_HOME_DESIGNS = HOME_DESIGNS;
 
 export const HOME_CATEGORIES = [
-  { key: 'all', label: 'Tümü' },
-  { key: 'gozlemevi', label: 'Gözlemevi' },
-  { key: 'donanim', label: 'Donanım' },
-  { key: 'miras', label: 'Miras ve Atölye' },
-  { key: 'mimari', label: 'Mimari ve Stüdyo' }
+  { key: 'all', label: 'Tümü' }
 ];
 
 export const HOME_ARCHETYPES = {
-  cockpit: {
-    key: 'cockpit',
-    label: 'Öne Çıkanlı',
-    desc: 'Tam genişlik üst çubuk, dengeli giriş ve 2 sütunlu öne çıkan ilk kart'
-  },
-  'dual-console': {
-    key: 'dual-console',
-    label: 'İkili Panel',
-    desc: 'Çerçeveli giriş ve rehber panelleri, keskin kenarlı 3 sütunlu katalog'
-  },
-  rail: {
-    key: 'rail',
-    label: 'Sol Ray',
-    desc: 'Sabit sol sınıf rayı, kompakt giriş bandı ve düzenli ızgara'
-  },
-  'cinema-center': {
-    key: 'cinema-center',
-    label: 'Merkez Başlık',
-    desc: 'Ortalanmış tipografik giriş ve altında yatay rehber şeridi'
-  },
-  'reversed-hero': {
-    key: 'reversed-hero',
-    label: 'Ters Bölünme',
-    desc: 'Solda Ekin ve FİZ rehber paneli, sağda ana başlık ve eylemler'
-  },
-  bento: {
-    key: 'bento',
-    label: 'Modüler Bento',
-    desc: 'Hızlı aramalı modüler giriş ve üçlü kısayol satırı'
-  },
-  'showcase-2col': {
-    key: 'showcase-2col',
-    label: '2 Sütun Geniş',
-    desc: 'Daha geniş deney önizlemeleri sunan ferah iki sütunlu yerleşim'
-  },
-  'compact-4col': {
-    key: 'compact-4col',
-    label: '4 Sütun Dizin',
-    desc: 'Hızlı tarama için açıklaması gizlenmiş yoğun dört sütunlu katalog'
-  }
+  hibrit: { key: 'hibrit', label: 'Hibrit 3B Kampüs', desc: 'Tam ekran 3B şehir sahnesi ve yüzen cam paneller' },
+  sokratik: { key: 'sokratik', label: 'Sokratik Rehber', desc: 'Ekin & FİZ soru-rehber odaklı sakin yerleşim' },
+  mese: { key: 'mese', label: 'Meşe Laboratuvar Tezgâhı', desc: 'Doğal meşe ahşap tezgâh, parşömen föyler ve pirinç çerçeveler' },
+  foy: { key: 'foy', label: 'Milimetrik Föy', desc: 'Kareli laboratuvar defteri ve renkli ayraçlar' },
+  galeri: { key: 'galeri', label: 'Müze Galerisi', desc: 'Kireçtaşı sergi koridoru ve üçlü kaide vitrini' },
+  kodeks: { key: 'kodeks', label: 'Ansiklopedi Açılımı', desc: 'Cilt gölgeli çift sayfa akademik kodeks' },
+  bento: { key: 'bento', label: 'Optik Cam Bento', desc: 'Asimetrik modüler cam bento ızgarası' },
+  baslatici: { key: 'baslatici', label: 'Akıllı Başlatıcı', desc: 'Merkezde dev arama ve hızlı erişim kartları' },
+  brutalist: { key: 'brutalist', label: 'Neo-Brutalist Zine', desc: 'Kalın çerçeve, sert gölge ve canlı baskı' },
+  traverten: { key: 'traverten', label: 'Anadolu Traverten', desc: 'Doğal taş, pişmiş toprak ve zeytin yeşili' },
+  eink: { key: 'eink', label: 'E-Ink Baskı', desc: 'Yüksek kontrastlı saf kâğıt okunurluk modu' }
 };
 
 export const LEGACY_LAYOUT_DEFAULT_DESIGN = {
-  observatory: 'tf7-observatory',
-  'rasathane-tezgah': SIGNATURE_HOME_DESIGN_ID,
-  workspace: 'tf7-workspace',
-  bento: 'tf7-bento'
+  'optik-tezgah': DEFAULT_HOME_DESIGN_ID,
+  observatory: DEFAULT_HOME_DESIGN_ID,
+  'rasathane-tezgah': DEFAULT_HOME_DESIGN_ID,
+  workspace: DEFAULT_HOME_DESIGN_ID,
+  bento: 'optik-cam-bento',
+  'spektrum-lab': DEFAULT_HOME_DESIGN_ID,
+  'tf7-bento': DEFAULT_HOME_DESIGN_ID
 };
 
-export const HOME_DESIGNS = [
-  {
-    index: 0,
-    num: '00',
-    id: SIGNATURE_HOME_DESIGN_ID,
-    isSignature: true,
-    name: 'Mizan Galerisi',
-    shortName: 'Mizan',
-    category: 'gozlemevi',
-    defaultSurface: 'dark',
-    archetype: 'cockpit',
-    legacyLayout: 'observatory',
-    fx: 'prism-dispersion',
-    fxLabel: 'Stüdyo galerisi ve ayrı keşif sayfası',
-    fontStyle: 'display',
-    description: 'Derin Rasathane koyu ve Müze Taşı açık yüzeyli ferah galeri; yedi keşif modülü ayrı tam ekran sayfada.',
-    swatches: ['#07110F', '#0C1A17', '#D8AD55', '#4CE0D6']
-  },
-  {
-    index: 0,
-    num: '01',
-    id: 'kandilli-gozlemevi',
-    name: 'Kandilli Arduvaz',
-    shortName: 'Kandilli',
-    category: 'gozlemevi',
-    defaultSurface: 'dark',
-    archetype: 'cockpit',
-    legacyLayout: 'observatory',
-    fx: 'orbital-telemetry',
-    fxLabel: 'Kepler yörüngeleri',
-    fontStyle: 'display',
-    description: 'Mat koyu arduvaz zemin, kırık beyaz metin ve soluk mineral yeşil vurgu.',
-    swatches: ['#101419', '#171d24', '#6ab8a8', '#c8a86b']
-  },
-  {
-    index: 1,
-    num: '02',
-    id: 'fircalanmis-celik',
-    name: 'Mat Alüminyum',
-    shortName: 'Alüminyum',
-    category: 'mimari',
-    defaultSurface: 'light',
-    archetype: 'dual-console',
-    legacyLayout: 'observatory',
-    fx: 'chladni-plate',
-    fxLabel: 'Chladni düğüm çizgileri',
-    fontStyle: 'display',
-    description: 'Fırçalanmış açık alüminyum tonu, antrasit yazı ve sinyal turuncusu vurgu.',
-    swatches: ['#e8eaec', '#f7f8f9', '#a63208', '#272c32']
-  },
-  {
-    index: 2,
-    num: '03',
-    id: 'seramik-muze-galeri',
-    name: 'Traverten Galeri',
-    shortName: 'Traverten',
-    category: 'mimari',
-    defaultSurface: 'light',
-    archetype: 'showcase-2col',
-    legacyLayout: 'observatory',
-    fx: 'double-slit',
-    fxLabel: 'Çift yarık dalga cepheleri',
-    fontStyle: 'serif',
-    description: 'Sıcak traverten kağıt yüzeyi, tırnaklı başlıklar ve koyu mühür kırmızısı.',
-    swatches: ['#efeae1', '#faf8f3', '#84201c', '#634f34']
-  },
-  {
-    index: 3,
-    num: '04',
-    id: 'bento-kampus-pro',
-    name: 'Aydınlık Kampüs',
-    shortName: 'Kampüs',
-    category: 'mimari',
-    defaultSurface: 'light',
-    archetype: 'bento',
-    legacyLayout: 'bento',
-    fx: 'venturi-streamlines',
-    fxLabel: 'Venturi akım çizgileri',
-    fontStyle: 'display',
-    description: 'Sınıf ve akıllı tahta için nötr kırık beyaz zemin ve derin petrol yeşili.',
-    swatches: ['#f2f4f5', '#ffffff', '#0e5b63', '#96381e']
-  },
-  {
-    index: 4,
-    num: '05',
-    id: 'mavi-kopya',
-    name: 'Prusya Siyanotip',
-    shortName: 'Siyanotip',
-    category: 'donanim',
-    defaultSurface: 'dark',
-    archetype: 'rail',
-    legacyLayout: 'workspace',
-    fx: 'blueprint-vectors',
-    fxLabel: 'Vektör izdüşümleri',
-    fontStyle: 'display',
-    description: 'Kareli teknik ozalit mavisi, soğuk beyaz tipografi ve mat hardal çizgiler.',
-    swatches: ['#11253a', '#17304a', '#e5b958', '#dce8f5']
-  },
-  {
-    index: 5,
-    num: '06',
-    id: 'kara-tahta-derslik',
-    name: 'Mat Kara Tahta',
-    shortName: 'Kara Tahta',
-    category: 'miras',
-    defaultSurface: 'dark',
-    archetype: 'rail',
-    legacyLayout: 'workspace',
-    fx: 'standing-waves',
-    fxLabel: 'Duran dalga harmonikleri',
-    fontStyle: 'serif',
-    description: 'Derslik yeşili mat tahta yüzeyi, tebeşir beyazı metin ve soluk sarı vurgu.',
-    swatches: ['#15241e', '#1c2f27', '#dfc06b', '#a8cad8']
-  },
-  {
-    index: 6,
-    num: '07',
-    id: 'ceviz-pirinc-atoly',
-    name: 'Ceviz ve Pirinç',
-    shortName: 'Ceviz & Pirinç',
-    category: 'miras',
-    defaultSurface: 'dark',
-    archetype: 'showcase-2col',
-    legacyLayout: 'observatory',
-    fx: 'pendulum-wave',
-    fxLabel: 'Sarkaç dizisi',
-    fontStyle: 'serif',
-    description: 'Koyu ceviz rengi zemin, sıcak krem okuma metni ve mat pirinç aksan.',
-    swatches: ['#18120e', '#221a14', '#d6aa5a', '#dfd1b8']
-  },
-  {
-    index: 7,
-    num: '08',
-    id: 'buzul-fizik-evi',
-    name: 'Kuzey Eskiz',
-    shortName: 'Kuzey Eskiz',
-    category: 'mimari',
-    defaultSurface: 'light',
-    archetype: 'bento',
-    legacyLayout: 'bento',
-    fx: 'crystal-lattice',
-    fxLabel: 'Kübik kristal kafes',
-    fontStyle: 'display',
-    description: 'Serin gri-mavi eskiz kağıdı, beyaz kartlar ve koyu kobalt vurgu.',
-    swatches: ['#edf1f5', '#fafcfd', '#1a467a', '#295b6e']
-  },
-  {
-    index: 8,
-    num: '09',
-    id: 'cern-dedektor',
-    name: 'Grafit Konsol',
-    shortName: 'Grafit',
-    category: 'donanim',
-    defaultSurface: 'dark',
-    archetype: 'dual-console',
-    legacyLayout: 'observatory',
-    fx: 'bubble-chamber',
-    fxLabel: 'İz odası eğrileri',
-    fontStyle: 'display',
-    description: 'Renksiz koyu grafit paneller, yüksek kontrastlı beyaz ve mat amber vurgu.',
-    swatches: ['#121315', '#1a1c20', '#dfa645', '#9fb0c4']
-  },
-  {
-    index: 9,
-    num: '10',
-    id: 'prizma-karanlik-oda',
-    name: 'Mürekkep Baskı',
-    shortName: 'Mürekkep',
-    category: 'gozlemevi',
-    defaultSurface: 'light',
-    archetype: 'cinema-center',
-    legacyLayout: 'observatory',
-    fx: 'prism-dispersion',
-    fxLabel: 'Üçgen prizma kırılması',
-    fontStyle: 'serif',
-    description: 'Kitap baskı kağıdı, çini siyahı başlıklar ve ölçülü çivit detaylar.',
-    swatches: ['#f6f4ef', '#ffffff', '#1b2b4b', '#5a6270']
-  },
-  {
-    index: 10,
-    num: '11',
-    id: 'cezeri-usturlap',
-    name: 'Fildişi Yazma',
-    shortName: 'Fildişi',
-    category: 'miras',
-    defaultSurface: 'light',
-    archetype: 'reversed-hero',
-    legacyLayout: 'observatory',
-    fx: 'astrolabe-gears',
-    fxLabel: 'Dişli ve usturlap yayları',
-    fontStyle: 'serif',
-    description: 'Mat fildişi kağıt tonu, koyu mürekkep kahvesi ve yanık kehribar vurgu.',
-    swatches: ['#f1eadc', '#faf6ee', '#704210', '#185a56']
-  },
-  {
-    index: 11,
-    num: '12',
-    id: 'osiloskop-crt',
-    name: 'Koyu Adaçayı',
-    shortName: 'Adaçayı',
-    category: 'donanim',
-    defaultSurface: 'dark',
-    archetype: 'rail',
-    legacyLayout: 'workspace',
-    fx: 'oscilloscope-lissajous',
-    fxLabel: 'Lissajous eğrisi',
-    fontStyle: 'display',
-    description: 'Koyu mat füme-yeşil gövde ve göz yormayan yumuşak adaçayı çizgileri.',
-    swatches: ['#101512', '#171f1a', '#7cc79a', '#b3c478']
-  },
-  {
-    index: 12,
-    num: '13',
-    id: 'lazer-optik-masasi',
-    name: 'Karbon Optik',
-    shortName: 'Karbon',
-    category: 'donanim',
-    defaultSurface: 'dark',
-    archetype: 'showcase-2col',
-    legacyLayout: 'observatory',
-    fx: 'laser-diffraction',
-    fxLabel: 'Tek yarık kırınım zarfı',
-    fontStyle: 'display',
-    description: 'Düz mat karbon siyahı, nötr gri kenarlıklar ve yumuşatılmış kırmızı vurgu.',
-    swatches: ['#121213', '#1b1b1d', '#e87a76', '#a7aeb8']
-  },
-  {
-    index: 13,
-    num: '14',
-    id: 'devre-anakart',
-    name: 'Milimetrik Defter',
-    shortName: 'Milimetrik',
-    category: 'donanim',
-    defaultSurface: 'light',
-    archetype: 'compact-4col',
-    legacyLayout: 'observatory',
-    fx: 'pcb-pulses',
-    fxLabel: 'Ortogonal bağlantı yolları',
-    fontStyle: 'display',
-    description: 'İnce kareli açık defter kağıdı, koyu laboratuvar yeşili ve mat bakır.',
-    swatches: ['#f0f2ed', '#fafbf8', '#19553b', '#7d5010']
-  },
-  {
-    index: 14,
-    num: '15',
-    id: 'kuantum-kriyostat',
-    name: 'Sıcak Obsidyen',
-    shortName: 'Obsidyen',
-    category: 'gozlemevi',
-    defaultSurface: 'dark',
-    archetype: 'cockpit',
-    legacyLayout: 'observatory',
-    fx: 'bohr-spectral',
-    fxLabel: 'Bohr enerji kabukları',
-    fontStyle: 'display',
-    description: 'Sıcak siyah mat yüzey, dengeli gri hiyerarşi ve soluk pirinç-altın ton.',
-    swatches: ['#111112', '#1a1a1c', '#d4ae6a', '#95b7c9']
-  },
-  {
-    index: 15,
-    num: '16',
-    id: 'tesla-bobini',
-    name: 'Kireçtaşı Stüdyo',
-    shortName: 'Kireçtaşı',
-    category: 'donanim',
-    defaultSurface: 'light',
-    archetype: 'bento',
-    legacyLayout: 'bento',
-    fx: 'magnetic-dipole',
-    fxLabel: 'Manyetik dipol çizgileri',
-    fontStyle: 'display',
-    description: 'Açık sıcak taş grisi, keskin yüzey ayrımı ve derin çivit mavisi.',
-    swatches: ['#ecebe7', '#f9f8f6', '#2e3d74', '#7a4524']
-  },
-  {
-    index: 16,
-    num: '17',
-    id: 'kutup-manyetosfer',
-    name: 'Koyu Petrol',
-    shortName: 'Petrol',
-    category: 'gozlemevi',
-    defaultSurface: 'dark',
-    archetype: 'cinema-center',
-    legacyLayout: 'observatory',
-    fx: 'aurora-curtain',
-    fxLabel: 'Harmonik alan konturları',
-    fontStyle: 'display',
-    description: 'Düşük doygunluklu koyu petrol zemini, kırık beyaz ve soluk deniz grisi.',
-    swatches: ['#0f171b', '#162228', '#78bfa8', '#92b4c7']
-  },
-  {
-    index: 17,
-    num: '18',
-    id: 'anadolu-gozlem-evi',
-    name: 'Anadolu Kumtaşı',
-    shortName: 'Kumtaşı',
-    category: 'miras',
-    defaultSurface: 'light',
-    archetype: 'reversed-hero',
-    legacyLayout: 'observatory',
-    fx: 'gravity-lensing',
-    fxLabel: 'Bükülen jeodezik ızgara',
-    fontStyle: 'serif',
-    description: 'Soluk kumtaşı zemin, koyu kahverengi metin ve pişmiş toprak vurgusu.',
-    swatches: ['#f0e7dc', '#faf5ef', '#82351b', '#264d56']
-  },
-  {
-    index: 18,
-    num: '19',
-    id: 'solar-korona',
-    name: 'Bazalt ve Bakır',
-    shortName: 'Bazalt',
-    category: 'gozlemevi',
-    defaultSurface: 'dark',
-    archetype: 'cockpit',
-    legacyLayout: 'observatory',
-    fx: 'solar-corona',
-    fxLabel: 'Işınsal güneş şeması',
-    fontStyle: 'display',
-    description: 'Sıcak koyu bazalt tonu, bej okuma yazıları ve mat yanık bakır vurgu.',
-    swatches: ['#15110f', '#201a17', '#e28f54', '#d9b56e']
-  },
-  {
-    index: 19,
-    num: '20',
-    id: 'derin-okyanus-akustik',
-    name: 'Deniz Haritası',
-    shortName: 'Harita',
-    category: 'gozlemevi',
-    defaultSurface: 'light',
-    archetype: 'compact-4col',
-    legacyLayout: 'observatory',
-    fx: 'sonar-bathymetry',
-    fxLabel: 'Eş derinlik eğrileri',
-    fontStyle: 'display',
-    description: 'Hidrografi kağıdı tonu, koyu lacivert metin ve derin deniz mavisi vurgu.',
-    swatches: ['#ecf0f1', '#f9fbfb', '#104a61', '#8b3630']
-  }
-];
-
-HOME_DESIGNS.forEach((design, idx) => {
-  design.index = idx;
-});
-
-export const ALL_HOME_DESIGNS = [...CLASSIC_TF7_DESIGNS, ...HOME_DESIGNS];
-const DESIGN_BY_ID = new Map(ALL_HOME_DESIGNS.map((d) => [d.id, d]));
-
 export function getHomeDesignById(id) {
-  if (!id || typeof id !== 'string') return null;
-  return DESIGN_BY_ID.get(id) || null;
+  if (!id) return null;
+  const key = String(id).trim();
+  const direct = HOME_DESIGNS.find((d) => d.id === key);
+  if (direct) return direct;
+  const mappedId = LEGACY_LAYOUT_DEFAULT_DESIGN[key];
+  if (mappedId) return HOME_DESIGNS.find((d) => d.id === mappedId) || HOME_DESIGNS[0];
+  return null;
 }
 
 export function getHomeDesign(idOrLegacy) {
-  if (typeof idOrLegacy === 'string') {
-    const exact = DESIGN_BY_ID.get(idOrLegacy);
-    if (exact) return exact;
-    const mappedId = LEGACY_LAYOUT_DEFAULT_DESIGN[idOrLegacy];
-    if (mappedId && DESIGN_BY_ID.has(mappedId)) {
-      return DESIGN_BY_ID.get(mappedId);
-    }
-  }
-  return DESIGN_BY_ID.get(DEFAULT_HOME_DESIGN_ID) || CLASSIC_TF7_DESIGNS[0];
+  return getHomeDesignById(idOrLegacy) || HOME_DESIGNS[0];
 }
 
 export function stepHomeDesign(currentId, delta = 1) {
-  const current = getHomeDesign(currentId);
-  const len = ALL_HOME_DESIGNS.length;
-  const curIdx = ALL_HOME_DESIGNS.findIndex((d) => d.id === current.id);
-  const nextIndex = (((curIdx < 0 ? 0 : curIdx) + delta) % len + len) % len;
-  return ALL_HOME_DESIGNS[nextIndex];
+  const cur = getHomeDesign(currentId);
+  const idx = (cur.index + delta + HOME_DESIGNS.length) % HOME_DESIGNS.length;
+  return HOME_DESIGNS[idx];
 }
 
-export function pickRandomHomeDesign(currentId) {
-  const current = getHomeDesign(currentId);
-  const len = ALL_HOME_DESIGNS.length;
-  if (len <= 1) return current;
-  const curIdx = ALL_HOME_DESIGNS.findIndex((d) => d.id === current.id);
-  let nextIndex = curIdx;
-  while (nextIndex === curIdx) {
-    nextIndex = Math.floor(Math.random() * len);
-  }
-  return ALL_HOME_DESIGNS[nextIndex];
+export function pickRandomHomeDesign(excludeId) {
+  const pool = HOME_DESIGNS.filter((d) => d.id !== excludeId);
+  return pool[Math.floor(Math.random() * pool.length)] || HOME_DESIGNS[0];
 }
 
 export function getHomeCategoryCounts() {
-  const counts = { all: HOME_DESIGNS.length };
-  for (const cat of HOME_CATEGORIES) {
-    if (cat.key !== 'all') counts[cat.key] = 0;
-  }
-  for (const design of HOME_DESIGNS) {
-    counts[design.category] = (counts[design.category] || 0) + 1;
-  }
-  return counts;
+  return { all: HOME_DESIGNS.length };
 }
 
 export function getHomeSurfaceCounts() {
   let light = 0;
   let dark = 0;
-  for (const design of HOME_DESIGNS) {
-    if (design.defaultSurface === 'light') light++;
-    else dark++;
-  }
+  HOME_DESIGNS.forEach((d) => {
+    if (d.defaultSurface === 'dark') dark += 1;
+    else light += 1;
+  });
   return { light, dark };
 }
 
-export function filterHomeDesigns(category = 'all', query = '') {
-  const cat = category || 'all';
-  const q = String(query || '').trim().toLocaleLowerCase('tr');
-  return HOME_DESIGNS.filter((d) => {
-    if (cat !== 'all' && d.category !== cat) return false;
-    if (!q) return true;
-    const archLabel = HOME_ARCHETYPES[d.archetype]?.label || '';
-    const surfaceLabel = d.defaultSurface === 'light' ? 'açık aydınlık' : 'koyu';
-    const hay = `${d.num} ${d.name} ${d.description} ${d.fxLabel} ${archLabel} ${surfaceLabel}`.toLocaleLowerCase('tr');
-    return hay.includes(q);
-  });
+export function filterHomeDesigns() {
+  return HOME_DESIGNS;
 }

@@ -90,7 +90,7 @@ function drawWorkPanel(lab, left, top, right, bottom, title, rows, opts = {}) {
   const fontSize = clamp(w * 0.075, 8, 12);
   const headingH = fontSize * 1.75;
   const rowH = (h - headingH - pad * 0.5) / rows.length;
-  const lightCard = Boolean(opts.matchTheme && !lab.isDark);
+  const lightCard = opts.matchTheme !== false && !lab.isDark;
   const rad = Math.max(2, Math.min(9, h / 8));
 
   ctx.save();
@@ -1822,13 +1822,13 @@ export const GRADE12_EXTRA_TYMM = [
     theme: 'Enerji',
     mode: '2d',
     title: 'Yay Sabitinin Matematiksel Modeli (Hooke Yasası)',
-    skill: 'Modelleme',
+    skill: 'FBAB9 • Yay Sabitinin Matematiksel Modellemesi',
     outcome: 'Esnek bir yaya uygulanan kuvvet ile uzama/sıkışma miktarı arasındaki doğrusal ilişkiyi analiz eder ve yay sabitini (k) F-x grafiğinin eğiminden belirler.',
     context: 'Araç süspansiyonları, dinamometreler ve hassas tartılar esneklik sınırları içinde Hooke Yasası’na göre çalışır.',
     steps: [
-      'a) Gözlemleme: Bloğu sürükleyerek yayı denge konumundan (x = 0) sağa çekin (+x) ve sola sıkıştırın (−x); geri çağırıcı kuvvet vektörünün her zaman denge konumuna yöneldiğini gözlemleyin.',
-      'b) İlişkilendirme: Yay sabiti k’yı 40 N/m’den 160 N/m’ye çıkararak aynı uzama için gereken kuvvetin artışını karşılaştırın.',
-      'c) Çıkarım Yapma: Kuvvet-uzama grafiğinin eğiminden yay sabiti ile geri çağırıcı kuvvet arasındaki doğrusal ilişkiyi genelleştirin.'
+      'Tahmin Et: Gözlemleme: Bloğu sürükleyerek yayı denge konumundan (x = 0) sağa çekin (+x) ve sola sıkıştırın (−x); geri çağırıcı kuvvet vektörünün her zaman denge konumuna yöneldiğini gözlemleyin.',
+      'Gözle: İlişkilendirme: Yay sabiti k’yı 40 N/m’den 160 N/m’ye çıkararak aynı uzama için gereken kuvvetin artışını karşılaştırın.',
+      'Açıkla: Çıkarım Yapma: Kuvvet-uzama grafiğinin eğiminden yay sabiti ile geri çağırıcı kuvvet arasındaki doğrusal ilişkiyi genelleştirin.'
     ],
     misconception: 'Geri çağırıcı kuvvet ifadesindeki eksi işaretinin kuvvetin küçük olduğu anlamına geldiği sanılır; oysa eksi işareti geri çağırıcı kuvvetin uzama vektörüne daima zıt yönlü olduğunu gösterir.',
     boundary: 'Yay kütlesiz ve ideal kabul edilmiştir; uzama miktarı yayın esneklik sınırı içinde kalır.',
@@ -1997,8 +1997,9 @@ export const GRADE12_EXTRA_TYMM = [
       const gw = gBR.x - gTL.x;
       const gh = gBR.y - gTL.y;
       ctx.save();
-      ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.88)' : 'rgba(15, 23, 42, 0.92)';
-      ctx.strokeStyle = '#475569';
+      const darkHooke = lab.isDark;
+      ctx.fillStyle = darkHooke ? 'rgba(9, 14, 28, 0.88)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = darkHooke ? '#475569' : '#cbd5e1';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(gTL.x, gTL.y, gw, gh, 8);
@@ -2011,7 +2012,7 @@ export const GRADE12_EXTRA_TYMM = [
       const headingHeight = clamp(gh * 0.27, 11, 20);
       const plotW = gw - insetX * 2;
       const plotH = gh - headingHeight - 9;
-      ctx.strokeStyle = '#64748b';
+      ctx.strokeStyle = darkHooke ? '#64748b' : '#94a3b8';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(gTL.x + insetX, midY); ctx.lineTo(gBR.x - insetX, midY);
@@ -2037,11 +2038,11 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.beginPath();
       ctx.arc(dotX, dotY, clamp(gh * 0.065, 2, 4.5), 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = darkHooke ? '#ffffff' : '#0f172a';
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = darkHooke ? '#e2e8f0' : '#0f172a';
       ctx.font = '700 9.5px "Outfit", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`F–x   k = ${fmt(state.k, 0)} N/m`, midX, gTL.y + headingHeight * 0.76, gw - 10);
@@ -5699,6 +5700,15 @@ export const GRADE12_EXTRA_TYMM = [
           yMin: 3,
           yMax: 21,
           color: dev.color,
+          curveFn: (xPos) => {
+            const clamped = clamp(xPos, 1, DEVICE_KEYS.length);
+            const i0 = Math.min(DEVICE_KEYS.length - 1, Math.max(0, Math.floor(clamped) - 1));
+            const i1 = Math.min(DEVICE_KEYS.length - 1, i0 + 1);
+            const frac = clamped - (i0 + 1);
+            const y0 = Math.log10(IMAGING_DEVICES[DEVICE_KEYS[i0]].freqHz);
+            const y1 = Math.log10(IMAGING_DEVICES[DEVICE_KEYS[i1]].freqHz);
+            return y0 + (y1 - y0) * frac;
+          },
           referencePoints: DEVICE_KEYS.map((key, index) => ({ x: index + 1, y: Math.log10(IMAGING_DEVICES[key].freqHz) })),
           point: { x: Math.max(1, idx), y: Math.log10(dev.freqHz) }
         }
@@ -5774,12 +5784,14 @@ export const GRADE12_EXTRA_TYMM = [
       const depHalf = 0.48 * depletionRatio;
 
       if (state.lesson !== 'junction') {
-        const panel = [[-4.55, 1.92], [4.55, -1.83]];
+        lab.setView(0, 0.25, 9.8, '', 6.5);
+        const panel = [[-4.55, 1.98], [4.55, -1.88]];
         lab.drawCircuitPanel(...panel[0], ...panel[1]);
         const wire = [[-3.45, 0.65], [-0.65, 0.65], [0.70, 0.65], [3.45, 0.65], [3.45, -1.08], [-3.45, -1.08], [-3.45, 0.65]];
         ctx.save();
-        ctx.strokeStyle = lit ? c.axis : c.textMuted;
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = lit ? (lab.isDark ? '#e2e8f0' : '#334155') : c.textMuted;
+        ctx.lineWidth = 2.8;
+        ctx.lineJoin = 'round';
         ctx.beginPath();
         for (let i = 0; i < wire.length; i++) {
           const p = lab.toScreen(...wire[i]);
@@ -5787,6 +5799,49 @@ export const GRADE12_EXTRA_TYMM = [
           else ctx.lineTo(p.x, p.y);
         }
         ctx.stroke();
+
+        // Luminous radial halo around LED when forward-biased and conducting
+        const ledCenter = lab.toScreen(0.0, 0.65);
+        if (lit) {
+          const haloR = clamp(lab.scale * 1.35, 36, 86);
+          const halo = ctx.createRadialGradient(ledCenter.x, ledCenter.y, 4, ledCenter.x, ledCenter.y, haloR);
+          halo.addColorStop(0, lab._withAlpha(ledColor, 0.65));
+          halo.addColorStop(0.45, lab._withAlpha(ledColor, 0.22));
+          halo.addColorStop(1, lab._withAlpha(ledColor, 0));
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(ledCenter.x, ledCenter.y, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Subtle epoxy circular LED package ring around diode symbol
+        ctx.strokeStyle = lit ? ledColor : (lab.isDark ? 'rgba(148,163,184,0.35)' : 'rgba(71,85,105,0.32)');
+        ctx.fillStyle = lit ? lab._withAlpha(ledColor, 0.14) : (lab.isDark ? 'rgba(148,163,184,0.06)' : 'rgba(15,23,42,0.04)');
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(ledCenter.x, ledCenter.y, clamp(lab.scale * 0.72, 22, 46), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Animated current flow dots along closed loop when conducting
+        if (lit) {
+          const segs = [
+            [[-3.45, -1.08], [-3.45, 0.65]],
+            [[-3.45, 0.65], [3.45, 0.65]],
+            [[3.45, 0.65], [3.45, -1.08]],
+            [[3.45, -1.08], [-3.45, -1.08]]
+          ];
+          ctx.fillStyle = PALETTE.amber;
+          for (const [aPt, bPt] of segs) {
+            for (let k = 0; k < 3; k++) {
+              const u = (state.tFlow + k / 3) % 1;
+              const dp = lab.toScreen(lerp(aPt[0], bPt[0], u), lerp(aPt[1], bPt[1], u));
+              ctx.beginPath();
+              ctx.arc(dp.x, dp.y, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
         const tip = lab.toScreen(0.48, 0.65);
         const top = lab.toScreen(-0.46, 1.16);
         const bottom = lab.toScreen(-0.46, 0.14);
@@ -5806,16 +5861,14 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.lineTo(cathodeBottom.x, cathodeBottom.y);
         ctx.stroke();
         ctx.restore();
-        lab.drawBlock(2.18, 0.65, 1.0, 0.39, { color: '#966934' });
-        lab.drawBlock(-2.50, -1.08, 1.12, 0.58, { color: '#334155' });
+        lab.drawBlock(2.18, 0.65, 1.06, 0.42, { color: '#b4834b', label: '100 Ω' });
+        lab.drawBlock(-2.50, -1.08, 1.32, 0.62, { color: '#334155', label: `${fmt(state.voltage, 1)} V` });
         const fwdBias = state.voltage >= 0;
-        lab.queueLabel(fwdBias ? '+' : '−', -3.22, -0.78, { color: fwdBias ? PALETTE.red : PALETTE.blue, bold: true });
-        lab.queueLabel(fwdBias ? '−' : '+', -1.78, -0.78, { color: fwdBias ? PALETTE.blue : PALETTE.red, bold: true });
-        lab.queueLabel('100 Ω', 2.18, 1.30);
-        lab.queueLabel(`${fmt(state.voltage, 1)} V`, -2.50, -1.08, { color: c.text });
+        lab.queueLabel(fwdBias ? '+' : '−', -3.32, -0.78, { color: fwdBias ? PALETTE.red : PALETTE.blue, bold: true });
+        lab.queueLabel(fwdBias ? '−' : '+', -1.68, -0.78, { color: fwdBias ? PALETTE.blue : PALETTE.red, bold: true });
         lab.queueLabel('Anot', -1.27, 0.15);
         lab.queueLabel('Katot', 1.30, 0.15);
-        lab.queueLabel(lit ? 'LED ışık yayıyor' : 'LED sönük', 0, 2.78, { bold: true });
+        lab.queueLabel(lit ? 'LED ışık yayıyor' : 'LED sönük', 0, 2.48, { color: lit ? ledColor : c.text, bold: true });
         if (lit) {
           lab.drawLightRay(-0.35, 1.25, -0.01, 2.16, { color: ledColor });
           lab.drawLightRay(0.32, 1.23, 0.84, 2.11, { color: ledColor });
@@ -5832,17 +5885,6 @@ export const GRADE12_EXTRA_TYMM = [
             state.syncUI?.();
           },
           { radius: 22, color: PALETTE.amber, axis: 'x', hint: '⇄ Gerilim V', getValue: () => state.voltage }
-        );
-        lab.registerScrubHandle(
-          'led_eg',
-          0,
-          0.65,
-          (_dxPx, dyPx, startVal) => {
-            const base = Number.isFinite(startVal) ? startVal : state.Eg;
-            state.Eg = clamp(Math.round((base - dyPx / 120) * 20) / 20, 1.7, 3.1);
-            state.syncUI?.();
-          },
-          { radius: 20, color: ledColor, axis: 'y', hint: '↕ Bant aralığı E_g', getValue: () => state.Eg }
         );
         return;
       }
@@ -5975,15 +6017,16 @@ export const GRADE12_EXTRA_TYMM = [
       const bBR = lab.toScreen(-2.65, 1.63);
       const bw = bBR.x - bTL.x;
       const bh = bBR.y - bTL.y;
-      ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.88)' : 'rgba(15, 23, 42, 0.92)';
-      ctx.strokeStyle = '#475569';
+      const darkBand = lab.isDark;
+      ctx.fillStyle = darkBand ? 'rgba(9, 14, 28, 0.88)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = darkBand ? '#475569' : '#cbd5e1';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.roundRect(bTL.x, bTL.y, bw, bh, 8);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = darkBand ? '#e2e8f0' : '#0f172a';
       ctx.font = '700 9px "Outfit", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`Bant aralığı · ${fmt(state.Eg, 2)} eV`, bTL.x + bw * 0.5, bTL.y + bh * 0.19, bw - 8);
@@ -6338,8 +6381,9 @@ export const GRADE12_EXTRA_TYMM = [
       const pw = pBR.x - pTL.x;
       const ph = pBR.y - pTL.y;
       ctx.save();
-      ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.90)' : 'rgba(15, 23, 42, 0.94)';
-      ctx.strokeStyle = '#475569';
+      const darkRt = lab.isDark;
+      ctx.fillStyle = darkRt ? 'rgba(9, 14, 28, 0.90)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = darkRt ? '#475569' : '#cbd5e1';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.roundRect(pTL.x, pTL.y, pw, ph, 10);
@@ -6352,7 +6396,7 @@ export const GRADE12_EXTRA_TYMM = [
       const gh = ph - 54;
 
       // Grid
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.strokeStyle = darkRt ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.18)';
       ctx.lineWidth = 1;
       for (let i = 1; i <= 4; i++) {
         const y = gy0 - (gh * i) / 4;
@@ -6366,7 +6410,7 @@ export const GRADE12_EXTRA_TYMM = [
       // Shaded superconducting region (T < T_c)
       const cutoff = mat.Tc * Math.sqrt(Math.max(0, 1 - state.fieldB / mat.upper));
       const xTc = gx0 + cutoff / 140 * gw;
-      ctx.fillStyle = `${mat.color}1e`;
+      ctx.fillStyle = `${mat.color}22`;
       ctx.fillRect(gx0, gy0 - gh, xTc - gx0, gh);
       ctx.strokeStyle = mat.color;
       ctx.setLineDash([4, 3]);
@@ -6377,7 +6421,7 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.setLineDash([]);
 
       // Axes
-      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeStyle = darkRt ? '#94a3b8' : '#475569';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.moveTo(gx0, gy0 - gh); ctx.lineTo(gx0, gy0); ctx.lineTo(gx0 + gw, gy0);
@@ -6404,15 +6448,15 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.beginPath();
       ctx.arc(dotX, dotY, 5.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = darkRt ? '#ffffff' : '#0f172a';
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = darkRt ? '#e2e8f0' : '#0f172a';
       ctx.font = '700 10px "Outfit", sans-serif';
       ctx.textAlign = 'center';
       drawRichCtxText(ctx, `Direnç – Sıcaklık (${mat.name})`, pTL.x + pw * 0.5, pTL.y + 15, Math.max(24, pw - 12));
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = darkRt ? '#94a3b8' : '#475569';
       ctx.font = '600 8.5px "JetBrains Mono", monospace';
       ctx.fillText('Sıcaklık T (K)', gx0 + gw * 0.5, pBR.y - 8);
       ctx.restore();

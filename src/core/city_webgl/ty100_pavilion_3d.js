@@ -4,6 +4,7 @@
  */
 import { NEW_TY100_PROJECTS } from './ty100_new_exhibits.js';
 import { createCityPostComposer, loadCityGLB } from './postfx_and_glb.js';
+import { createInteriorGameEnhancer, readInteriorGamepad } from './interior_game_enhancer.js';
 import { detectDevicePerfProfile } from './smartboard_and_touch.js';
 import { getThree } from '../three_loader.js';
 import { pickBestTurkishVoice, toSpokenTurkish } from '../turkish_narrator.js';
@@ -142,33 +143,33 @@ const TY100_PHOTO_META = Object.freeze({
   }),
   mikromobilite: Object.freeze({
     src: 'assets/ty100/photos/mikromobilite.jpg',
-    posX: 0.54,
-    posY: 0.68,
-    cssPos: '54% 68%',
-    credit: 'Türkiye Yüzyılı',
-    license: 'Resmî proje fotoğrafı',
-    source: 'https://www.turkiyeyuzyili.com/assets/img/projeler/45_3.jpg',
-    caption: 'Mavi bisiklet şeridinde ilerleyen bisikletliler'
+    posX: 0.50,
+    posY: 0.55,
+    cssPos: '50% 55%',
+    credit: '1998alexkane · Wikimedia Commons',
+    license: 'CC0 1.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Quantiassta%C3%9Fe_bike_lane.jpg',
+    caption: 'Bisiklet yolu ve şehir içi mikromobilite şeridi'
   }),
   sifiratik: Object.freeze({
     src: 'assets/ty100/photos/sifiratik.jpg',
-    posX: 0.71,
-    posY: 0.59,
-    cssPos: '71% 59%',
-    credit: 'Türkiye Yüzyılı',
-    license: 'Resmî proje fotoğrafı',
-    source: 'https://www.turkiyeyuzyili.com/assets/img/projeler/17_2.jpg',
-    caption: 'Beş gözlü geri dönüşüm toplama ünitesi'
+    posX: 0.50,
+    posY: 0.55,
+    cssPos: '50% 55%',
+    credit: 'Peulle · Wikimedia Commons',
+    license: 'CC0 1.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Recycling_bins_Drammen.jpg',
+    caption: 'Ayrıştırılmış geri dönüşüm atık toplama üniteleri'
   }),
   surdtarim: Object.freeze({
     src: 'assets/ty100/photos/surdtarim.jpg',
     posX: 0.50,
-    posY: 0.53,
-    cssPos: '50% 53%',
-    credit: 'Türkiye Yüzyılı',
-    license: 'Resmî proje fotoğrafı',
-    source: 'https://www.turkiyeyuzyili.com/assets/img/projeler/29_3.jpg',
-    caption: 'Havadan görüntülenen paralel ekim parselleri'
+    posY: 0.50,
+    cssPos: '50% 50%',
+    credit: 'W.carter · Wikimedia Commons',
+    license: 'CC0 1.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Small_greenhouse_with_grapevines_escaping.jpg',
+    caption: 'Sürdürülebilir sera ve tarımsal yetiştirme alanı'
   })
 });
 
@@ -6010,6 +6011,8 @@ export function createTy100Pavilion3D({
   let resizeObs = null;
   let envRT = null;
   let postComposer = null;
+  let ty100GameEnhancer = null;
+  let ty100StepAccum = 0;
   let dustMotes = null;
   let shadowRefreshAccum = 0;
   let vpW = 0;
@@ -6125,6 +6128,7 @@ export function createTy100Pavilion3D({
     const title = lightboxEl.querySelector('#ty100LbTitle');
     const credit = lightboxEl.querySelector('#ty100LbCredit');
     if (img) {
+      img.hidden = false;
       img.src = resolveTy100AssetUrl(meta.src);
       img.alt = meta.caption || proj.title;
     }
@@ -6812,7 +6816,7 @@ export function createTy100Pavilion3D({
       <aside class="ty3d-panel" id="ty100ProjectPanel" aria-label="Proje görsel, sesli ve fizik paneli"></aside>
       <div class="ty3d-lightbox" id="ty100Lightbox" role="dialog" aria-modal="true" aria-labelledby="ty100LbTitle" aria-hidden="true" hidden>
         <div class="ty3d-lightbox-dialog">
-          <img id="ty100LbImg" class="ty3d-lightbox-img" src="" alt="" />
+          <img id="ty100LbImg" class="ty3d-lightbox-img" alt="" hidden />
           <div class="ty3d-lightbox-bar">
             <div>
               <strong id="ty100LbTitle"></strong>
@@ -8534,6 +8538,19 @@ export function createTy100Pavilion3D({
     // stays crisp and avoids outdoor day-mode bloom/exposure lift.
     postComposer = null;
 
+    ty100GameEnhancer?.dispose?.();
+    ty100GameEnhancer = createInteriorGameEnhancer(THREE, {
+      hallId: 'ty100',
+      hallLabel: 'Teknoloji Merkezi',
+      scene,
+      overlayEl,
+      ringRadius: 1.85,
+      ringY: 0.045,
+      proximityRadius: 3.4,
+      cardScale: 0.25,
+      prefersReducedMotion
+    });
+
     canvasEl.addEventListener('pointerdown', onPointerDown);
     canvasEl.addEventListener('pointermove', onPointerMove, { passive: true });
     canvasEl.addEventListener('pointerup', onPointerUp, { passive: true });
@@ -8597,8 +8614,21 @@ export function createTy100Pavilion3D({
 
   function onPointerUp(ev) {
     if (ptrMoved) return;
+    if (ty100GameEnhancer && raycaster && camera && canvasEl) {
+      const rect = canvasEl.getBoundingClientRect();
+      if (rect.width && rect.height) {
+        raycaster.setFromCamera({
+          x: ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+          y: -((ev.clientY - rect.top) / rect.height) * 2 + 1
+        }, camera);
+        if (ty100GameEnhancer.pickCard(raycaster)) return;
+      }
+    }
     const hit = pickProject(ev);
-    if (hit) focusProject(hit);
+    if (hit) {
+      ty100GameEnhancer?.foley?.selectChime?.();
+      focusProject(hit);
+    }
   }
 
   function onPointerLeave() {
@@ -8743,36 +8773,44 @@ export function createTy100Pavilion3D({
 
     if (camTween.active && camera && controls) {
       camTween.t = Math.min(1, camTween.t + dt / camTween.dur);
-      const ease = 1 - Math.pow(1 - camTween.t, 3);
+      const u = camTween.t;
+      const ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
       camera.position.lerpVectors(camTween.startPos, camTween.endPos, ease);
+      camera.position.y += Math.sin(ease * Math.PI) * 0.35;
       controls.target.lerpVectors(camTween.startTarget, camTween.endTarget, ease);
       if (camTween.t >= 1) camTween.active = false;
     }
-    if (pressedKeys.size > 0 && camera && controls && THREE) {
-      const fwd = (pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp') ? 1 : 0)
-        - (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown') ? 1 : 0);
-      const strafe = (pressedKeys.has('KeyD') ? 1 : 0) - (pressedKeys.has('KeyA') ? 1 : 0);
-      if (fwd !== 0 || strafe !== 0) {
-        if (!walkFwdVec) walkFwdVec = new THREE.Vector3();
-        if (!walkRightVec) walkRightVec = new THREE.Vector3();
-        camera.getWorldDirection(walkFwdVec);
-        walkFwdVec.y = 0;
-        if (walkFwdVec.lengthSq() > 1e-6) walkFwdVec.normalize();
-        else walkFwdVec.set(0, 0, -1);
-        walkRightVec.crossVectors(walkFwdVec, camera.up).normalize();
-        const speed = (pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight')) ? 9.5 : 5.6;
-        const step = speed * dt / Math.hypot(fwd, strafe);
-        const dx = (walkFwdVec.x * fwd + walkRightVec.x * strafe) * step;
-        const dz = (walkFwdVec.z * fwd + walkRightVec.z * strafe) * step;
-        const walkLimitX = HALL.halfWidth - 1.8;
-        const nextX = Math.max(-walkLimitX, Math.min(walkLimitX, camera.position.x + dx));
-        const nextZ = Math.max(HALL.minZ + 2, Math.min(ENTRY_CAM.pos[2], camera.position.z + dz));
-        const adx = nextX - camera.position.x;
-        const adz = nextZ - camera.position.z;
-        camera.position.x = nextX;
-        camera.position.z = nextZ;
-        controls.target.x += adx;
-        controls.target.z += adz;
+    const gp = readInteriorGamepad();
+    const fwd = (pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp') ? 1 : 0)
+      - (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown') ? 1 : 0)
+      - (gp?.moveY || 0);
+    const strafe = (pressedKeys.has('KeyD') ? 1 : 0) - (pressedKeys.has('KeyA') ? 1 : 0) + (gp?.moveX || 0);
+    if ((Math.abs(fwd) > 0.01 || Math.abs(strafe) > 0.01) && camera && controls && THREE) {
+      if (!walkFwdVec) walkFwdVec = new THREE.Vector3();
+      if (!walkRightVec) walkRightVec = new THREE.Vector3();
+      camera.getWorldDirection(walkFwdVec);
+      walkFwdVec.y = 0;
+      if (walkFwdVec.lengthSq() > 1e-6) walkFwdVec.normalize();
+      else walkFwdVec.set(0, 0, -1);
+      walkRightVec.crossVectors(walkFwdVec, camera.up).normalize();
+      const sprint = pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight') || gp?.sprint;
+      const speed = sprint ? 9.5 : 5.6;
+      const step = speed * dt / Math.max(1, Math.hypot(fwd, strafe));
+      const dx = (walkFwdVec.x * fwd + walkRightVec.x * strafe) * step;
+      const dz = (walkFwdVec.z * fwd + walkRightVec.z * strafe) * step;
+      const walkLimitX = HALL.halfWidth - 1.8;
+      const nextX = Math.max(-walkLimitX, Math.min(walkLimitX, camera.position.x + dx));
+      const nextZ = Math.max(HALL.minZ + 2, Math.min(ENTRY_CAM.pos[2], camera.position.z + dz));
+      const adx = nextX - camera.position.x;
+      const adz = nextZ - camera.position.z;
+      camera.position.x = nextX;
+      camera.position.z = nextZ;
+      controls.target.x += adx;
+      controls.target.z += adz;
+      ty100StepAccum += Math.hypot(adx, adz);
+      if (ty100StepAccum >= 2.0) {
+        ty100StepAccum = 0;
+        ty100GameEnhancer?.foley?.footstep?.(sprint);
       }
     }
 
@@ -8876,6 +8914,18 @@ export function createTy100Pavilion3D({
     }
 
     updateHallCamera();
+    if (ty100GameEnhancer) {
+      const focusId = hoveredProjectId || activeProjectId;
+      const focusAnchor = focusId ? projectAnchors.get(focusId) : null;
+      if (focusAnchor) {
+        const focusProj = TY100_BY_ID.get(focusId);
+        const hex = focusProj?.accent ? parseInt(focusProj.accent.replace('#', ''), 16) : 0x38bdf8;
+        ty100GameEnhancer.setFocusRing(focusAnchor, hex);
+      } else {
+        ty100GameEnhancer.setFocusRing(null);
+      }
+      ty100GameEnhancer.update(dt, simTime, { camera, checkCamProximity: true });
+    }
     if (isSpeaking) updateCaptionProgress();
     storyDrawAccum += dt;
     if ((panelMediaMode === 'diagram' || activeProjectId === 'yusufeli') && storyCanvasEl && activeProjectId && storyDrawAccum >= 0.05) {
@@ -8991,6 +9041,8 @@ export function createTy100Pavilion3D({
       canvasEl.removeEventListener('webglcontextlost', onContextLost);
       canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
     }
+    ty100GameEnhancer?.dispose?.();
+    ty100GameEnhancer = null;
     postComposer?.dispose?.();
     postComposer = null;
     envRT?.dispose?.();

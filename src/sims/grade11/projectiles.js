@@ -1304,11 +1304,11 @@ export const GRADE11_PROJECTILES = [
       const frameBR = lab.toScreen(rangeX, 0);
       if (frameBR.x - frameTL.x > 45) {
         ctx.save();
-        ctx.fillStyle = lab.isDark ? '#202d35' : '#edf2ed';
+        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.16)' : 'rgba(255, 255, 255, 0.24)';
         ctx.fillRect(frameTL.x, frameTL.y, frameBR.x - frameTL.x, frameBR.y - frameTL.y);
         ctx.beginPath();
         ctx.lineWidth = 0.8;
-        ctx.strokeStyle = lab.isDark ? '#3a4e53' : '#c0ceca';
+        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 107, 99, 0.12)';
         for (let i = 1; i < 8; i++) {
           const px = frameTL.x + (frameBR.x - frameTL.x) * i / 8;
           ctx.moveTo(px, frameTL.y);

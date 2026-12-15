@@ -31,7 +31,22 @@ for (const fps of [25, 30, 60]) {
 }
 
 // L02, L03: a charged capacitor alone suffices. Voltage history is per component.
-const rc = build('FİZ.12.4.8-radyoaktivite');
+const rc = {
+  nextId: 8,
+  components: [
+    { id: 1, type: 'capacitor', x: 252, y: 252, rot: 270, voltage: 0, resistance: 0, closed: true, capacitance: 1000, vc: 16 },
+    { id: 2, type: 'resistor', x: 504, y: 154, rot: 0, voltage: 0, resistance: 180, closed: true },
+    { id: 3, type: 'voltmeter', x: 504, y: 350, rot: 180, voltage: 0, resistance: 0, closed: true },
+  ],
+  wires: [
+    { id: 4, from: { compId: 1, pin: 'b' }, to: { compId: 2, pin: 'a' } },
+    { id: 5, from: { compId: 2, pin: 'b' }, to: { compId: 1, pin: 'a' } },
+    { id: 6, from: { compId: 1, pin: 'b' }, to: { compId: 3, pin: 'b' } },
+    { id: 7, from: { compId: 1, pin: 'a' }, to: { compId: 3, pin: 'a' } },
+  ],
+  selectedCompId: 1,
+  selectedWireId: null,
+};
 solveCircuitMNA(rc);
 assert.equal(circuitMetric(rc).unit, 'V');
 const initial = appendMetricSample([], circuitMetric(rc), 0);
@@ -149,4 +164,55 @@ for (const {id,tab} of CURRICULUM_PRESETS) {
     assert.ok(item.resistance >= min && item.resistance <= max && (item.resistance-min)%step === 0, id);
   }
 }
-console.log('Laboratory, discovery and city regressions L01–L11 passed.');
+
+// L12: current-source compliance fault, discharging capacitor power, optics mirror/lens symmetry, pulley ref cleanup.
+{
+  const blownLoop = {
+    components: [
+      { id: 1, type: 'current', current: 5 },
+      { id: 2, type: 'fuse', rating: 1, blown: false },
+      { id: 3, type: 'resistor', resistance: 2 }
+    ],
+    wires: [
+      { id: 1, from: { compId: 1, pin: 'b' }, to: { compId: 2, pin: 'a' } },
+      { id: 2, from: { compId: 2, pin: 'b' }, to: { compId: 3, pin: 'a' } },
+      { id: 3, from: { compId: 3, pin: 'b' }, to: { compId: 1, pin: 'a' } }
+    ]
+  };
+  solveCircuitMNA(blownLoop, 0.016);
+  assert.equal(blownLoop.solution.fault, true);
+
+  const disLoop = {
+    components: [
+      { id: 1, type: 'capacitor', capacitance: 1000, vc: 10 },
+      { id: 2, type: 'resistor', resistance: 10 }
+    ],
+    wires: [
+      { id: 1, from: { compId: 1, pin: 'a' }, to: { compId: 2, pin: 'a' } },
+      { id: 2, from: { compId: 1, pin: 'b' }, to: { compId: 2, pin: 'b' } }
+    ]
+  };
+  solveCircuitMNA(disLoop, 0.016);
+  assert.ok(disLoop.solution.totalPower > 0.1);
+
+  const lensRight = { selectedId: 1, elements: [{ id: 1, type: 'convex', x: 400, f: 100 }, { id: 2, type: 'object', x: 600 }] };
+  assert.ok(opticalImagePlot(lensRight).point !== null);
+  const mirrorBack = { selectedId: 1, elements: [{ id: 1, type: 'mirror_concave', x: 400, f: 100 }, { id: 2, type: 'object', x: 600 }] };
+  assert.equal(opticalImagePlot(mirrorBack).point, null);
+
+  const { validateWorkshopFile } = await import('../src/core/sandbox_save.js');
+  const parsed = validateWorkshopFile({
+    version: 1,
+    tab: 'mechanics',
+    setup: {
+      nextId: 5, muFloor: 0.2,
+      blocks: [{ id: 1, x: 200, y: 300, initX: 200, initY: 300, vx: 0, vy: 0, ax: 0, ay: 0, mass: 2, size: 40, color: '#3b82f6', trail: [] }],
+      springs: [], forces: [],
+      pulleys: [{ id: 2, x: 400, y: 100, radius: 18, ropeLen: 200, blockAId: 999, blockBId: 888 }]
+    }
+  }, { mechanics: ['nextId', 'muFloor', 'blocks', 'springs', 'forces', 'pulleys'] });
+  assert.equal(parsed.setup.pulleys[0].blockAId, null);
+  assert.equal(parsed.setup.pulleys[0].blockBId, null);
+}
+
+console.log('Laboratory, discovery and city regressions L01–L12 passed.');

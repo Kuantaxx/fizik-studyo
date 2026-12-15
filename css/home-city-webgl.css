@@ -1419,6 +1419,7 @@ input.city-drawer-search:focus-visible {
   outline: none;
 }
 
+.city-global-search:focus-within,
 .city-global-search:has(input:focus-visible) {
   outline: 2px solid var(--city-focus, #0F6B63);
   outline-offset: 2px;
@@ -5351,33 +5352,45 @@ input.city-drawer-search:focus-visible {
 
 .city-cam-popover {
   position: absolute;
-  top: 0;
+  top: -8px;
   left: calc(100% + 10px);
-  min-width: 172px;
+  min-width: 218px;
+  max-height: min(62vh, 430px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: var(--city-z-popover);
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 6px;
+  gap: 2px;
+  padding: 7px;
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.94);
-  border: 1px solid rgba(148, 163, 184, 0.34);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 14px 30px rgba(2, 6, 23, 0.48);
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 16px 36px rgba(2, 6, 23, 0.56);
+}
+
+#cityCamMenu > .city-cam-popover {
+  top: -136px;
+  max-height: min(74vh, 480px);
 }
 
 @media (max-width: 820px) {
   .city-cam-menu {
     width: auto;
   }
-  .city-cam-popover {
-    top: calc(100% + 6px);
+  .city-cam-popover,
+  #cityCamMenu > .city-cam-popover {
+    top: auto;
+    bottom: calc(100% + 8px);
+    transform: none;
     left: 0;
+    max-height: 54vh;
   }
 }
 
-.city-cam-item {
+.city-cam-popover .city-cam-item {
   width: 100%;
   text-align: left;
   padding: 7px 10px;
@@ -5388,12 +5401,19 @@ input.city-drawer-search:focus-visible {
   font-family: var(--city-sans);
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.city-cam-item:hover {
-  background: rgba(56, 189, 248, 0.22);
-  color: #fff;
+.city-cam-popover .city-cam-item:hover {
+  background: rgba(56, 189, 248, 0.24);
+  color: #ffffff;
+}
+
+.city-cam-popover .city-cam-item.active {
+  background: rgba(20, 184, 166, 0.30);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.60);
 }
 
 .city-tour-bar {
@@ -7837,6 +7857,8 @@ input.city-drawer-search:focus-visible {
 
   .city-shell .city-live-tools .city-cam-popover {
     position: static;
+    transform: none;
+    max-height: none;
     width: 100%;
     margin-top: 6px;
     box-shadow: none;
@@ -8306,4 +8328,832 @@ input.city-drawer-search:focus-visible {
   .ty3d-exit-btn {
     margin-left: auto;
   }
+}
+
+
+/* ============================================================================
+ * GAME-CRAFT HUD: FIELD QUESTS, LIVE PHYSICS CONTROLS, WALK/RIDE BAR & TOASTS
+ * ============================================================================ */
+
+.city-quests-panel[hidden],
+.city-mode-hud[hidden],
+.city-near-prompt[hidden],
+.city-touch-joy[hidden] {
+  display: none;
+}
+
+.city-cam-section {
+  padding: 6px 10px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+.city-cam-section:first-child {
+  border-top: none;
+  margin-top: 0;
+}
+
+.city-quest-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-family: var(--city-mono);
+  font-weight: 700;
+  background: var(--city-subtle);
+  color: var(--city-ink);
+}
+
+.city-tool-pill.active .city-quest-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: inherit;
+}
+
+.city-quests-panel {
+  position: absolute;
+  top: 72px;
+  left: 168px;
+  width: min(336px, calc(100vw - 188px));
+  max-height: calc(100vh - 154px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: var(--city-z-popover, 26);
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--city-surface-strong);
+  border: 1px solid var(--city-seam);
+  box-shadow: 0 18px 42px rgba(8, 22, 34, 0.24);
+  backdrop-filter: blur(var(--city-glass-blur-md, 14px));
+  -webkit-backdrop-filter: blur(var(--city-glass-blur-md, 14px));
+  color: var(--city-ink);
+}
+
+.cqp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.cqp-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--city-accent);
+  text-transform: uppercase;
+}
+
+.cqp-head h3 {
+  margin: 2px 0 2px;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.cqp-sub {
+  margin: 0;
+  font-size: 12px;
+  font-family: var(--city-mono);
+  color: var(--city-ink-muted);
+}
+
+.cqp-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--city-ink-muted);
+  margin: 10px 0 6px;
+}
+
+.cqp-physics-box {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: var(--city-subtle);
+  border: 1px solid var(--city-seam);
+  margin-bottom: 10px;
+}
+
+.cqp-physics-box .cqp-section-title {
+  margin-top: 0;
+}
+
+.cqp-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--city-ink-2);
+}
+
+.cqp-slider-row strong {
+  font-family: var(--city-mono);
+  color: var(--city-ink);
+  font-weight: 600;
+}
+
+.cqp-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--city-accent);
+  cursor: pointer;
+}
+
+.cqp-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 6px;
+}
+
+.city-quests-panel .cqp-action-btn {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--city-accent);
+  color: var(--city-accent-ink, #ffffff);
+  font-size: 12px;
+  font-weight: 600;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.city-quests-panel .cqp-action-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.city-quests-panel .cqp-action-btn.cqp-action-alt {
+  background: var(--city-surface);
+  color: var(--city-ink);
+  border-color: var(--city-seam-strong);
+}
+
+.city-quests-panel .city-tour-btn,
+.city-mode-hud .city-tour-btn {
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.city-quests-panel .city-tour-btn:hover,
+.city-mode-hud .city-tour-btn:hover {
+  background: rgba(15, 23, 42, 0.98);
+  color: #ffffff;
+}
+
+.cqp-quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cq-item {
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: var(--city-subtle);
+  border: 1px solid var(--city-seam);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.cq-item.is-done {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.11);
+}
+
+.cq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.cq-xp {
+  font-family: var(--city-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--city-accent);
+  white-space: nowrap;
+}
+
+.cq-item.is-done .cq-xp {
+  color: #10b981;
+}
+
+.cq-desc {
+  margin: 4px 0 6px;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: var(--city-ink-muted);
+}
+
+.cq-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.cq-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--city-surface);
+  border: 1px solid var(--city-seam);
+  color: var(--city-ink-2);
+  font-weight: 600;
+}
+
+.cq-prog {
+  font-family: var(--city-mono);
+  font-weight: 600;
+  color: var(--city-ink-2);
+}
+
+/* Walk / Drone / Monorail / Boat Active HUD Bar */
+.city-mode-hud {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  z-index: var(--city-z-hud-mid, 10);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: var(--city-surface-strong);
+  border: 1px solid var(--city-seam-strong);
+  box-shadow: 0 14px 32px rgba(8, 22, 34, 0.22);
+  backdrop-filter: blur(var(--city-glass-blur, 12px));
+  -webkit-backdrop-filter: blur(var(--city-glass-blur, 12px));
+  color: var(--city-ink);
+  max-width: calc(100vw - 24px);
+}
+
+.cmh-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cmh-meta strong {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--city-accent);
+}
+
+.cmh-meta span {
+  font-size: 11.5px;
+  color: var(--city-ink-muted);
+}
+
+.cmh-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Walk Mode Proximity Gate Prompt */
+.city-near-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 146px;
+  transform: translateX(-50%);
+  z-index: var(--city-z-hud-mid, 10);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--city-accent);
+  background: var(--city-surface-strong);
+  color: var(--city-ink);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgba(15, 107, 99, 0.28);
+  backdrop-filter: blur(10px);
+}
+
+.city-near-prompt kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--city-accent);
+  color: var(--city-accent-ink, #fff);
+  font-family: var(--city-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Virtual Touch Joystick (Mobile / Smartboard Walk & Drone) */
+.city-touch-joy {
+  position: absolute;
+  left: 22px;
+  bottom: 92px;
+  z-index: var(--city-z-hud-mid, 10);
+  touch-action: none;
+  user-select: none;
+}
+
+.ctj-base {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ctj-knob {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--city-accent);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  will-change: transform;
+}
+
+/* Achievement & Collectible Holocard Toast */
+.city-game-toast {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translate(-50%, -14px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: var(--city-z-overlay, 30);
+  min-width: 260px;
+  max-width: min(420px, calc(100vw - 28px));
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: var(--city-surface-strong);
+  border: 1px solid var(--city-accent);
+  box-shadow: 0 16px 38px rgba(8, 22, 34, 0.28);
+  backdrop-filter: blur(14px);
+  color: var(--city-ink);
+  transition: opacity 0.25s ease, transform 0.25s var(--city-ease);
+}
+
+.city-game-toast.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.cgt-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--city-accent);
+  text-transform: uppercase;
+}
+
+.cgt-title {
+  display: block;
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+.cgt-body {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--city-ink-muted);
+}
+
+/* Hide game HUD cleanly in Clean Presentation View */
+.city-shell.city-clean-view .city-quests-panel,
+.city-shell.city-clean-view .city-mode-hud,
+.city-shell.city-clean-view .city-near-prompt,
+.city-shell.city-clean-view .city-touch-joy {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .city-quests-panel {
+    top: 108px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: 62dvh;
+  }
+
+  .city-mode-hud {
+    bottom: 72px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+
+
+/* ============================================================================
+ * SHARED 3D INTERIOR GAME-CRAFT HUD (TUA, MUSEUM, TY100)
+ * ============================================================================ */
+
+.interior-game-pill {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: var(--city-z-popover, 26);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.90);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.42);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.interior-game-pill[data-hall="museum"],
+.interior-game-pill[data-hall="ty100"] {
+  left: auto;
+  right: 16px;
+}
+
+.interior-game-pill[data-hall="museum"] {
+  border-color: rgba(251, 191, 36, 0.42);
+}
+
+.interior-game-pill .ige-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+}
+
+.interior-game-pill[data-hall="museum"] .ige-dot {
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+}
+
+.interior-game-pill .ige-count {
+  font-family: var(--city-mono, monospace);
+  color: #f1f5f9;
+  white-space: nowrap;
+}
+
+.interior-game-pill .ige-sound-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  background: rgba(30, 41, 59, 0.85);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.interior-game-pill .ige-sound-btn.active {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #ffffff;
+}
+
+.interior-game-toast {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translate(-50%, -14px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: var(--city-z-modal, 40);
+  min-width: 260px;
+  max-width: min(440px, calc(100vw - 28px));
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(14px);
+  color: #f8fafc;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.interior-game-toast.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.interior-game-toast .ige-t-ey {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  text-transform: uppercase;
+}
+
+.interior-game-toast .ige-t-ti {
+  display: block;
+  font-size: 14px;
+  margin-top: 2px;
+  color: #ffffff;
+}
+
+.interior-game-toast .ige-t-bo {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.42;
+  color: #cbd5e1;
+}
+
+.tua3d-fact-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+@media (max-width: 720px) {
+  .interior-game-pill {
+    left: 10px;
+    right: auto;
+    bottom: 66px;
+    font-size: 10.5px;
+    padding: 5px 8px 5px 10px;
+  }
+}
+
+
+/* ============================================================================
+ * UNIFIED EXPLORER PASSPORT & PHOTO / POSTCARD STUDIO MODE
+ * ============================================================================ */
+
+.cqp-pass-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.city-quests-panel .cqp-pass-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--city-seam);
+  background: var(--city-surface);
+  color: var(--city-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.city-quests-panel .cqp-pass-chip:hover {
+  border-color: var(--city-accent);
+  transform: translateY(-1px);
+}
+
+.city-quests-panel .cqp-pass-chip strong {
+  font-family: var(--city-mono);
+  color: var(--city-accent);
+  font-size: 11px;
+}
+
+.city-quests-panel .cqp-pass-chip.is-complete {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.city-quests-panel .cqp-pass-chip.is-complete strong {
+  color: #10b981;
+}
+
+.city-photo-bar[hidden] {
+  display: none;
+}
+
+.city-photo-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: var(--city-z-overlay, 30);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.40);
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.52);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #f8fafc;
+  max-width: calc(100vw - 24px);
+  flex-wrap: wrap;
+}
+
+.city-photo-bar .cpb-lens {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.city-photo-bar .cpb-lens strong {
+  font-family: var(--city-mono);
+  color: #38bdf8;
+  min-width: 30px;
+}
+
+.city-photo-bar .cpb-lens input[type="range"] {
+  width: 112px;
+  accent-color: #14b8a6;
+}
+
+.city-photo-bar .cpb-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.city-photo-bar .cqp-action-btn {
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 0;
+  background: #0f6b63;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.city-photo-bar .city-tour-btn {
+  background: rgba(30, 41, 59, 0.92);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.city-photo-flash {
+  position: absolute;
+  inset: 0;
+  z-index: var(--city-z-modal, 40);
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.city-photo-flash.active {
+  animation: cityShutterFlash 0.36s ease-out;
+}
+
+@keyframes cityShutterFlash {
+  0% { opacity: 0.72; }
+  100% { opacity: 0; }
+}
+
+.city-shell.city-photo-mode > .city-live-tools,
+.city-shell.city-photo-mode > .city-labels-layer,
+.city-shell.city-photo-mode > .city-minimap-wrap,
+.city-shell.city-photo-mode > .city-dock,
+.city-shell.city-photo-mode > .city-drawer,
+.city-shell.city-photo-mode > .city-hover-tip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+
+/* 3D Physics Vector Layer Legend & Photo Lighting Pills */
+.city-physics-legend[hidden] {
+  display: none;
+}
+
+.city-physics-legend {
+  position: absolute;
+  bottom: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--city-z-hud-mid, 10);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.90);
+  border: 1px solid rgba(56, 189, 248, 0.38);
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.44);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #f1f5f9;
+  font-size: 11.5px;
+  font-weight: 600;
+  max-width: calc(100vw - 24px);
+}
+
+.city-physics-legend .cpl-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(148, 163, 184, 0.32);
+}
+
+.city-physics-legend .cpl-live {
+  font-family: var(--city-mono);
+  font-size: 11px;
+  color: #38bdf8;
+  white-space: nowrap;
+}
+
+.city-physics-legend .cpl-speed-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.city-physics-legend .cpl-spd-btn {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0;
+  font-family: var(--city-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.city-physics-legend .cpl-spd-btn:hover {
+  border-color: rgba(56, 189, 248, 0.72);
+  color: #ffffff;
+}
+
+.city-physics-legend .cpl-spd-btn.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.lab3d-scope {
+  display: block;
+  width: 100%;
+  height: 84px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  background: #09111f;
+  margin: 4px 0 10px;
+}
+
+.city-physics-legend .cpl-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.city-physics-legend .cpl-item i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.city-photo-bar .cpb-light-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.city-shell.city-clean-view .city-physics-legend,
+.city-shell.city-photo-mode .city-physics-legend {
+  opacity: 0;
+  pointer-events: none;
 }

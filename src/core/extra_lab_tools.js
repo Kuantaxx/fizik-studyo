@@ -240,7 +240,7 @@ export function initOfflinePwaSupport(showToast) {
       button.dataset.ready = String(complete);
       button.disabled = true;
       button.textContent = `${id === 'campus' ? 'Kampüs' : 'Sesler'} · ${action} (${ready}/${total})`;
-      button.title = `${title} · ${id === 'campus' ? '16' : '71'} MB'a kadar`;
+      button.title = `${title} · ${id === 'campus' ? '35' : '74'} MB'a kadar`;
       button.setAttribute('aria-label', button.title + ' · ' + button.textContent);
     };
     worker.postMessage({ type: 'offline-media', download }, [channel.port2]);
@@ -406,7 +406,7 @@ export function initOfflinePwaSupport(showToast) {
 export function exportLessonPackageJSON(codes, activeSimCode, simState) {
   const payload = {
     app: 'TYMM Fizik Laboratuvarı',
-    version: '9.46.78',
+    version: '9.46.80',
     exportedAt: new Date().toISOString(),
     bookmarks: codes || [],
     activeSimCode: activeSimCode || null,

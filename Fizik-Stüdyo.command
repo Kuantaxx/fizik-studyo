@@ -63,6 +63,9 @@ class StudioServer(ThreadingHTTPServer):
 
 class StudioHandler(SimpleHTTPRequestHandler):
     def allowed_path(self):
+        raw_path = urlparse(self.path).path or ''
+        if raw_path.startswith('//') or '\x00' in raw_path or '..' in raw_path.split('/'):
+            return False
         try:
             path = Path(self.translate_path(self.path)).resolve()
         except (ValueError, OSError):
@@ -78,7 +81,11 @@ class StudioHandler(SimpleHTTPRequestHandler):
         return parts[0] in PUBLIC_DIRS and all(not part.startswith('.') for part in parts)
 
     def send_head(self):
-        path = (urlparse(self.path).path or '').lower()
+        raw_path = urlparse(self.path).path or ''
+        if raw_path.startswith('//') or '\x00' in raw_path or '..' in raw_path.split('/'):
+            self.send_error(404)
+            return None
+        path = raw_path.lower()
         self._no_cache = path in ('', '/') or path.endswith(('.html', '.js', '.mjs', '.css', '.json', '.webmanifest'))
         return super().send_head()
 
@@ -143,7 +150,7 @@ class StudioHandler(SimpleHTTPRequestHandler):
                 self.send_error(503, 'edge_tts not installed')
                 return
             qs = parse_qs(parsed.query)
-            text = (qs.get('text', [''])[0] or '').strip()[:900]
+            text = (qs.get('text', [''])[0] or '').strip()[:2400]
             voice = qs.get('voice', ['tr-TR-EmelNeural'])[0]
             if voice not in TTS_VOICES:
                 voice = 'tr-TR-EmelNeural'

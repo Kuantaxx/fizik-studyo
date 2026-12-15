@@ -92,7 +92,7 @@ class NeuralTTSHandler(BaseHTTPRequestHandler):
             return
 
         qs = parse_qs(parsed.query)
-        text = (qs.get('text', [''])[0] or '').strip()[:900]
+        text = (qs.get('text', [''])[0] or '').strip()[:2400]
         voice = qs.get('voice', ['tr-TR-EmelNeural'])[0]
         if voice not in ALLOWED_VOICES:
             voice = 'tr-TR-EmelNeural'

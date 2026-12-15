@@ -104,9 +104,9 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       'x–t grafiğinde eğrilerin kesişme noktası araçların yan yana geldiği (x_A = x_B) anı, eğriye çizilen teğetin eğimi ise anlık hızı (v_B) gösterir.'
     ],
     steps: [
-      'Ön ayarlardan “Yetişme Anı”nı seçin ve v–t grafiğindeki yamuk alanın (B) dikdörtgen alan + x₀ (A) toplamına eşitliğini görün.',
-      'Aynı hız anına (t = (v_A − v_0B)/a_B) gelin ve x–t grafiğindeki düşey farkın maksimum olduğunu fark edin.',
-      'İvmeyi a_B = 0 yapıp v_0B > v_A seçerek iki sabit hızlı aracın doğrusal x–t kesişimini inceleyin.'
+      'Tahmin Et: Ön ayarlardan “Yetişme Anı”nı seçin ve v–t grafiğindeki yamuk alanın (B) dikdörtgen alan + x₀ (A) toplamına eşitliğini görün.',
+      'Gözle: Aynı hız anına (t = (v_A − v_0B)/a_B) gelin ve x–t grafiğindeki düşey farkın maksimum olduğunu fark edin.',
+      'Açıkla: İvmeyi a_B = 0 yapıp v_0B > v_A seçerek iki sabit hızlı aracın doğrusal x–t kesişimini inceleyin.'
     ],
     misconception: 'Hız–zaman (v–t) grafiklerinin kesiştiği anda iki aracın yan yana geldiğini düşünmek; kesişim yalnızca hızların eşitlendiğini gösterir.',
     boundary: 'Tek boyutta sürtünmesiz ve ivmenin sabit kaldığı [0, 10 s] aralığındaki hareket modellenir.',
@@ -194,7 +194,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       };
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.setView(0, 0, 14.6, '', 8.2);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -537,9 +537,9 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       'Gün ışığı ve hareket sensörleri gereksiz açık kalma süresini azaltarak toplam tasarrufu daha da büyütür.'
     ],
     steps: [
-      'Işık etkinliğini 12 lm/W (akkor) düzeyinden 96 lm/W (LED) düzeyine çıkarın ve atık ısı dalgaları ile güç tüketiminin nasıl düştüğünü izleyin.',
-      'Gün ışığı/hareket sensörünü %0’dan %30’a çıkararak pencereden giren gün ışığı desteğini ve yıllık kWh / CO₂ kazancını okuyun.',
-      'Işık akısını 1200 lm yapıp okul sınıfı (16 armatür) için yıllık tüketim eğrisini karşılaştırın.'
+      'Tahmin Et: Işık etkinliğini 12 lm/W (akkor) düzeyinden 96 lm/W (LED) düzeyine çıkarın ve atık ısı dalgaları ile güç tüketiminin nasıl düştüğünü izleyin.',
+      'Gözle: Gün ışığı/hareket sensörünü %0’dan %30’a çıkararak pencereden giren gün ışığı desteğini ve yıllık kWh / CO₂ kazancını okuyun.',
+      'Açıkla: Işık akısını 1200 lm yapıp okul sınıfı (16 armatür) için yıllık tüketim eğrisini karşılaştırın.'
     ],
     misconception: 'Watt değeri büyük olan lambanın her zaman daha parlak ışık verdiğini veya bir LED lambanın elektriğin %80–100’ünü görünür ışığa çevirdiğini sanmak.',
     boundary: 'Karbon emisyon katsayısı 0,42 kg CO₂/kWh; beyaz ışık ışıma verimi geniş tayflı beyaz ışık kuramsal üst sınırı 330 lm/W (tek renkli 555 nm yeşil: 683 lm/W) referans alınarak hesaplanır.',
@@ -613,7 +613,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       };
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.setView(0, -0.1, 13.4, '', 7.6);
       lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -686,14 +686,14 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       }
       drawMetalRect(ctx, bx - 16, by - 4, bw + 32, 6, { tone: 'steel', radius: 2 });
 
-      // Interior room box
-      const lampColor = efficacy < 25 ? '#fb923c' : efficacy < 56 ? '#fde047' : efficacy < 90 ? '#fef9c3' : '#e0f2fe';
-      const glowAlpha = clamp(0.16 + (lumens / 1600) * 0.24, 0.16, 0.40);
+      // Interior room box (shaded architectural interior so light cones shine clearly in both light and dark themes)
+      const lampColor = efficacy < 25 ? '#fb923c' : efficacy < 56 ? '#fde047' : efficacy < 90 ? '#fef08a' : '#bae6fd';
+      const glowAlpha = clamp(0.24 + (lumens / 1600) * 0.28, 0.24, 0.52);
       ctx.save();
       rrect(ctx, bx, by + 2, bw, bh, 4);
       const wallGrad = ctx.createLinearGradient(0, by, 0, by + bh);
-      wallGrad.addColorStop(0, dark ? '#0c1626' : '#f8fafc');
-      wallGrad.addColorStop(1, dark ? '#142238' : '#e2e8f0');
+      wallGrad.addColorStop(0, dark ? '#0c1626' : '#1e293b');
+      wallGrad.addColorStop(1, dark ? '#142238' : '#334155');
       ctx.fillStyle = wallGrad;
       ctx.fill();
       ctx.clip();
@@ -701,8 +701,8 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       // Whiteboard on back classroom wall
       const wbW = bw * 0.44;
       const wbH = bh * 0.28;
-      ctx.fillStyle = dark ? 'rgba(226,232,240,0.10)' : 'rgba(255,255,255,0.92)';
-      ctx.strokeStyle = dark ? '#475569' : '#94a3b8';
+      ctx.fillStyle = dark ? 'rgba(226,232,240,0.12)' : 'rgba(241,245,249,0.22)';
+      ctx.strokeStyle = dark ? '#475569' : '#64748b';
       ctx.lineWidth = 1.4;
       rrect(ctx, bx + bw * 0.34, by + bh * 0.36, wbW, wbH, 3);
       ctx.fill();
@@ -916,9 +916,9 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       'İki sistemin eşzamanlı (senkron) salınması için L/g = m/k koşulu sağlanmalıdır.'
     ],
     steps: [
-      'Kütleyi (m) 0,5 kg’dan 2,5 kg’a çıkarın; yayın yavaşladığını, basit sarkacın ise aynı periyotla salındığını gözlemleyin.',
-      'Çekim ivmesini g = 1,6 m/s² (Ay) yapın; sarkacın çok yavaşladığını, yaylı kütlenin yalnızca x₀ uzamasının azalıp periyodunun sabit kaldığını doğrulayın.',
-      'Grafikte mavi doğrunun (T²_sarkaç) turuncu yatay çizgiyi (T²_yay) kestiği L değerine getirerek iki salınıcıyı eşzamanlayın.'
+      'Tahmin Et: Kütleyi (m) 0,5 kg’dan 2,5 kg’a çıkarın; yayın yavaşladığını, basit sarkacın ise aynı periyotla salındığını gözlemleyin.',
+      'Gözle: Çekim ivmesini g = 1,6 m/s² (Ay) yapın; sarkacın çok yavaşladığını, yaylı kütlenin yalnızca x₀ uzamasının azalıp periyodunun sabit kaldığını doğrulayın.',
+      'Açıkla: Grafikte mavi doğrunun (T²_sarkaç) turuncu yatay çizgiyi (T²_yay) kestiği L değerine getirerek iki salınıcıyı eşzamanlayın.'
     ],
     misconception: 'Daha ağır cisim asıldığında basit sarkacın daha hızlı (veya daha yavaş) salınacağını ve Ay’da yaylı sarkacın periyodunun artacağını düşünmek.',
     boundary: 'Sürtünmesiz ortamda, kütlesiz ideal yay ve basit sarkaçta küçük salınım genliği (θ_max = 0,20 rad ≈ 11,5°; küçük açı hatası < %0,25) kullanılır.',
@@ -995,7 +995,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       };
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.setView(0, -0.1, 13.4, '', 7.6);
       lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const dark = lab.isDark;

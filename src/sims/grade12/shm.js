@@ -301,9 +301,10 @@ export const GRADE12_SHM = [
       const pw = pBR.x - pTL.x;
       const ph = pBR.y - pTL.y;
       ctx.save();
-      ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.86)' : 'rgba(15, 23, 42, 0.90)';
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 1.8;
+      const darkPlot = lab.isDark;
+      ctx.fillStyle = darkPlot ? 'rgba(9, 14, 28, 0.86)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = darkPlot ? '#475569' : '#cbd5e1';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.roundRect(pTL.x, pTL.y, pw, ph, 8);
       ctx.fill();
@@ -315,7 +316,7 @@ export const GRADE12_SHM = [
       const gh = ph - 48;
 
       // Grid lines
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.strokeStyle = darkPlot ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.18)';
       ctx.lineWidth = 1;
       for (let i = 1; i <= 4; i++) {
         const y = gy0 - (gh * i) / 4;
@@ -327,14 +328,14 @@ export const GRADE12_SHM = [
       }
 
       // Axes
-      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeStyle = darkPlot ? '#94a3b8' : '#475569';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(gx0, gy0 - gh); ctx.lineTo(gx0, gy0); ctx.lineTo(gx0 + gw, gy0);
       ctx.stroke();
 
       // Axis labels
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = darkPlot ? '#cbd5e1' : '#0f172a';
       ctx.font = '700 10px "Outfit", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Kuvvet – Uzanım Grafiği', pTL.x + pw * 0.5, pTL.y + 14);

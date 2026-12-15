@@ -229,9 +229,9 @@ export const GRADE12_SUPPORT_SIMS = [
       'Sol tork (saat yönünün tersi, +) ile sağ tork (saat yönü, −) eşitlendiğinde çubuk yatay dengede kalır.'
     ],
     steps: [
-      'Varsayılan ayarda 20 N × 3 m = 30 N × 2 m = 60 N·m dengesini görün.',
-      'Sağdaki kuvveti 4 m’ye kaydırın ve çubuğun hangi yöne döndüğünü net torkun işaretinden okuyun.',
-      'F_sol = 15 N, d_sol = 4 m yapıp sağda F_sağ = 20 N ile dengeyi sağlayan uzaklığı (3 m) bulun.'
+      'Tahmin Et: Varsayılan ayarda 20 N × 3 m = 30 N × 2 m = 60 N·m dengesini görün.',
+      'Gözle: Sağdaki kuvveti 4 m’ye kaydırın ve çubuğun hangi yöne döndüğünü net torkun işaretinden okuyun.',
+      'Açıkla: F_sol = 15 N, d_sol = 4 m yapıp sağda F_sağ = 20 N ile dengeyi sağlayan uzaklığı (3 m) bulun.'
     ],
     misconception: 'Daha büyük kuvvetin uzaklıktan bağımsız olarak tahterevalliyi her zaman kendi tarafına eğeceğini sanmak.',
     boundary: 'Yalnızca destek noktası tam ortada (KM üzerinde) olan ağırlığı dengeli türdeş çubuk ve çubuğa bağlı 90° dik kuvvet uygulayıcılar incelenir.',
@@ -307,7 +307,7 @@ export const GRADE12_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
-      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.setView(0, -0.55, 13.0, '', 7.2);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -483,9 +483,9 @@ export const GRADE12_SUPPORT_SIMS = [
       'Daha sert yay (büyük k), aynı 15 N kuvvet altında daha az uzar.'
     ],
     steps: [
-      'Ölçüm satırını 1’den 5’e kaydırın; sağdaki tabloda F ve x değişse de F/x sütununun hep 50 N/m kaldığını görün.',
-      'Yumuşak (20 N/m) ve sert (100 N/m) yay arasında geçiş yapıp aynı ağırlıkta (15 N) uzama miktarını karşılaştırın.',
-      'Metre–santimetre dönüşümünü (0,30 m = 30 cm) kontrol ederek N/m biriminin nasıl elde edildiğini inceleyin.'
+      'Tahmin Et: Ölçüm satırını 1’den 5’e kaydırın; sağdaki tabloda F ve x değişse de F/x sütununun hep 50 N/m kaldığını görün.',
+      'Gözle: Yumuşak (20 N/m) ve sert (100 N/m) yay arasında geçiş yapıp aynı ağırlıkta (15 N) uzama miktarını karşılaştırın.',
+      'Açıkla: Metre–santimetre dönüşümünü (0,30 m = 30 cm) kontrol ederek N/m biriminin nasıl elde edildiğini inceleyin.'
     ],
     misconception: 'Yaya daha ağır cisim asıldığında yay sabiti k’nın büyüdüğünü sanmak veya F/x hesaplarken cm değerini metreye çevirmeyi unutmak.',
     boundary: 'Tüm hazır ölçüm noktaları yayın esneklik sınırı içindedir ve g = 10 m/s² kabul edilir.',
@@ -835,9 +835,9 @@ export const GRADE12_SUPPORT_SIMS = [
       'Dalga boyu (λ) veya perde uzaklığı (L) büyüdükçe hem katarlar hem ışık saçakları aynı anda genişler; yarık aralığı (d) büyüdükçe sıklaşır.'
     ],
     steps: [
-      'Dalga boyunu 420 nm (mor) → 680 nm (kırmızı) yapıp soldaki su halkalarının ve sağdaki saçakların birlikte genişlediğini izleyin.',
-      'Yarık/kaynak aralığını (d) 0,20 mm’den 0,55 mm’ye çıkararak iki desenin de eşzamanlı sıklaştığını görün.',
-      'Ortadaki eşleştirme kartından katar/düğüm ile aydınlık/karanlık karşılıklarını kontrol edin.'
+      'Tahmin Et: Dalga boyunu 420 nm (mor) → 680 nm (kırmızı) yapıp soldaki su halkalarının ve sağdaki saçakların birlikte genişlediğini izleyin.',
+      'Gözle: Yarık/kaynak aralığını (d) 0,20 mm’den 0,55 mm’ye çıkararak iki desenin de eşzamanlı sıklaştığını görün.',
+      'Açıkla: Ortadaki eşleştirme kartından katar/düğüm ile aydınlık/karanlık karşılıklarını kontrol edin.'
     ],
     misconception: 'Işığın çift yarıktan geçince ekranda yalnızca 2 aydınlık çizgi oluşturacağını veya yarık aralığı büyüyünce saçakların genişleyeceğini sanmak.',
     boundary: 'Eş fazlı iki özdeş kaynak için küçük açı yaklaşımı (Δx = λL/d) kullanılır; sol su leğeni görsel ölçekle senkronize edilmiştir.',
@@ -1154,9 +1154,9 @@ export const GRADE12_SUPPORT_SIMS = [
       'Para Üstü ↔ Kinetik Enerji (E_k = E_f − E₀): Artan tutar elektronun kinetik enerjisine dönüşür (sürati √E_k ile orantılıdır). Gelen kişi (foton) sayısı yalnızca açılan hat (elektron) sayısını artırır.'
     ],
     steps: [
-      'Ödenen kuruşu 200 kr (fatura 250 kr’nin altında) yapın; kişi/foton sayısını 5’e çıkarsanız bile hiç elektron kopmadığını görün.',
-      'Ödenen kuruşu 250 kr’ye (tam eşik) getirin; elektron kopar ancak para üstü (E_k = 0, v = 0) olur.',
-      'Ödenen kuruşu 400 kr yapıp para üstünün 150 kr (E_k = 1,50 eV) olduğunu ve foton sayısının E_k’yi değil yalnızca kopan elektron sayısını artırdığını doğrulayın.'
+      'Tahmin Et: Ödenen kuruşu 200 kr (fatura 250 kr’nin altında) yapın; kişi/foton sayısını 5’e çıkarsanız bile hiç elektron kopmadığını görün.',
+      'Gözle: Ödenen kuruşu 250 kr’ye (tam eşik) getirin; elektron kopar ancak para üstü (E_k = 0, v = 0) olur.',
+      'Açıkla: Ödenen kuruşu 400 kr yapıp para üstünün 150 kr (E_k = 1,50 eV) olduğunu ve foton sayısının E_k’yi değil yalnızca kopan elektron sayısını artırdığını doğrulayın.'
     ],
     misconception: 'Eşik altındaki çok parlak (çok fotonlu) ışığın enerjisini biriktirip elektron koparacağını veya ışık şiddetinin elektronun kinetik enerjisini artıracağını sanmak.',
     boundary: 'Pedagojik ölçeklemede 1 kuruş = 0,01 eV enerji paketi olarak alınmıştır; klasik tek foton–tek elektron etkileşimi gösterilir ve elektron sürati v ∝ √E_k olarak ölçeklenir.',
@@ -1435,9 +1435,9 @@ export const GRADE12_SUPPORT_SIMS = [
       'Ters bağlama (+ → Katot N, − → Anot P): Diyot içindeki nötr (fakirleşmiş) bölge genişler, tek yönlü kapak sıkıca kapanır ve I = 0 kalır.'
     ],
     steps: [
-      '“Düz Bağlama” seçiliyken gerilimi 0,2 V → 0,6 V → 3,0 V olarak artırın; P–N eklemindeki nötr bölgenin daraldığını ve lambanın 0,7 V sonrası yandığını görün.',
-      'Bağlantıyı “Ters Bağlama”ya çevirin; gerilimi 6 V’a çıkardıkça nötr bölgenin genişlediğini, lambanın sönük kaldığını ve alttaki su çekvalfinin kapandığını izleyin.',
-      'Koruma direncini 100 Ω’dan 200 Ω’a çıkararak düz bağlamadaki akımın yarıya indiğini doğrulayın.'
+      'Tahmin Et: “Düz Bağlama” seçiliyken gerilimi 0,2 V → 0,6 V → 3,0 V olarak artırın; P–N eklemindeki nötr bölgenin daraldığını ve lambanın 0,7 V sonrası yandığını görün.',
+      'Gözle: Bağlantıyı “Ters Bağlama”ya çevirin; gerilimi 6 V’a çıkardıkça nötr bölgenin genişlediğini, lambanın sönük kaldığını ve alttaki su çekvalfinin kapandığını izleyin.',
+      'Açıkla: Koruma direncini 100 Ω’dan 200 Ω’a çıkararak düz bağlamadaki akımın yarıya indiğini doğrulayın.'
     ],
     misconception: 'Diyotun normal bir direnç gibi her iki yönde de akım geçirdiğini veya ters bağlanınca lambanın sadece daha sönük yandığını sanmak.',
     boundary: 'Silisyum diyot için parçalı doğrusal eşik modeli (V_eşik = 0,7 V) kullanılır; ters kırılma gerilimi (Zener/çığ) kapsam dışındadır.',

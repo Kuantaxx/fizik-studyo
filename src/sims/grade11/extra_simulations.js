@@ -1018,9 +1018,9 @@ export const GRADE11_EXTRA_SIMS = [
       const panelTop = lab.toScreen(-5.72, 2.92);
       const panelEnd = lab.toScreen(5.55, -2.78);
       ctx.save();
-      ctx.fillStyle = dark ? '#243d40' : '#dce9df';
-      ctx.strokeStyle = dark ? '#527771' : '#8eaaa0';
-      ctx.lineWidth = 1.5;
+      ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(255, 255, 255, 0.40)';
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.roundRect(panelTop.x, panelTop.y, panelEnd.x - panelTop.x, panelEnd.y - panelTop.y, 7);
       ctx.fill();

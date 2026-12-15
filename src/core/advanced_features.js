@@ -177,13 +177,123 @@ export function createExperimentReportController({
   closeBtn,
   bodyEl,
   getReportData,
+  getProgressSummary,
   onToast,
   openDialog,
   closeDialog
 }) {
   let openerEl = null;
 
-  function open() {
+  function readStorageJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' && 'data' in parsed ? parsed.data : parsed;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function buildKarneHtml(sim) {
+    const summary = typeof getProgressSummary === 'function' ? getProgressSummary() : null;
+    const allSims = Array.isArray(summary?.allSims) ? summary.allSims : [];
+    const visitedArr = Array.isArray(summary?.visitedCodes)
+      ? summary.visitedCodes
+      : (readStorageJson('tymm_visited_sims_v3', []) || []);
+    const visitedSet = new Set(visitedArr);
+    const badges = readStorageJson('tymm_badges', []);
+    const repairSolved = readStorageJson('tymm_repair_solved_v1', []);
+    const passport = readStorageJson('fizik_studyo_museum_passport_v1', { visited: [], solvedQuests: [] });
+    const tuaQuests = readStorageJson('fizik_tua_quests_v1', []);
+    const ty100Visited = readStorageJson('fizik_ty100_visited_v1', []);
+
+    const grades = [9, 10, 11, 12].map((g) => {
+      const inGrade = allSims.filter((s) => Number(s.grade) === g);
+      const done = inGrade.filter((s) => visitedSet.has(s.code)).length;
+      const total = inGrade.length || 1;
+      const pct = Math.round((done / total) * 100);
+      return { grade: g, done, total: inGrade.length, pct };
+    });
+    const totalSims = allSims.length || 174;
+    const totalDone = visitedSet.size;
+    const overallPct = Math.round((totalDone / Math.max(1, totalSims)) * 100);
+    const museumVisitedCount = Array.isArray(passport?.visited) ? passport.visited.length : 0;
+    const museumQuestCount = Array.isArray(passport?.solvedQuests) ? passport.solvedQuests.length : 0;
+    const badgeCount = Array.isArray(badges) ? badges.length : 0;
+    const repairCount = Array.isArray(repairSolved) ? repairSolved.length : 0;
+    const tuaCount = Array.isArray(tuaQuests) ? tuaQuests.length : 0;
+    const ty100Count = Array.isArray(ty100Visited) ? ty100Visited.length : 0;
+
+    const completedList = allSims
+      .filter((s) => visitedSet.has(s.code))
+      .slice(-18)
+      .reverse();
+
+    return `
+      <div class="rpt-printable" id="rptKarneSheet">
+        <div class="rpt-head-bar">
+          <div class="rpt-head-brand">
+            <img src="assets/icon_app.svg" alt="" class="rpt-brand-icon" width="44" height="44" />
+            <div>
+              <div class="rpt-kicker">MEB TYMM Fizik Laboratuvarı · Öğrenci Öğrenme Karnesi</div>
+              <h3 class="rpt-title">9–12. Sınıf Fizik Deney ve Keşif İlerleme Raporu</h3>
+              <p class="rpt-outcome">Tamamlanan simülasyonlar, Sokratik görev rozetleri, arıza laboratuvarı ve 3B kampüs keşif özeti.</p>
+            </div>
+          </div>
+          <div class="rpt-date">${new Date().toLocaleDateString('tr-TR')}</div>
+        </div>
+
+        <div class="rpt-student-meta">
+          <label class="rpt-field"><span>Öğrenci Adı Soyadı</span><input type="text" id="rptKarneName" placeholder="Ad Soyad…" /></label>
+          <label class="rpt-field"><span>Sınıf / Şube</span><input type="text" id="rptKarneClass" placeholder="${sim?.grade ? `${sim.grade}/A` : '10/A'}" /></label>
+          <label class="rpt-field"><span>Okul / Öğretmen</span><input type="text" id="rptKarneSchool" placeholder="Okul adı…" /></label>
+        </div>
+
+        <div class="rpt-metrics-strip">
+          <div class="rpt-metric"><span>Genel TYMM İlerlemesi</span><strong>${totalDone} / ${totalSims} <span class="rpt-unit">(%${overallPct})</span></strong></div>
+          <div class="rpt-metric"><span>Sokratik Görev Rozetleri</span><strong>${badgeCount} <span class="rpt-unit">rozet</span></strong></div>
+          <div class="rpt-metric"><span>Hata Avcısı Görevleri</span><strong>${repairCount} <span class="rpt-unit">çözüldü</span></strong></div>
+          <div class="rpt-metric"><span>3B Bilim Müzesi</span><strong>${museumVisitedCount} / 50 <span class="rpt-unit">(${museumQuestCount} görev)</span></strong></div>
+          <div class="rpt-metric"><span>TUA &amp; TY100 Kampüs</span><strong>${tuaCount} TUA · ${ty100Count} TY100</strong></div>
+        </div>
+
+        <section class="rpt-karne-grades">
+          <h4>Sınıf Bazlı Kazanım Tamamlama</h4>
+          <div class="rpt-karne-grid">
+            ${grades.map((g) => `
+              <div class="rpt-karne-row">
+                <div class="rpt-karne-row-top">
+                  <strong>${g.grade}. Sınıf Fiziği</strong>
+                  <span>${g.done} / ${g.total} deney (%${g.pct})</span>
+                </div>
+                <div class="rpt-karne-track"><span style="width:${g.pct}%"></span></div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <div class="rpt-table-wrap">
+          <h4>Son İncelenen Deneyler (${totalDone} Toplam)</h4>
+          ${completedList.length > 0 ? `
+            <table class="rpt-table">
+              <thead><tr><th scope="col">Kazanım Kodu</th><th scope="col">Sınıf</th><th scope="col">Deney Başlığı</th><th scope="col">Tema</th></tr></thead>
+              <tbody>${completedList.map((s) => `
+                <tr><td>${escapeHTML(s.code)}</td><td>${escapeHTML(s.grade)}. Sınıf</td><td>${formatReportMath(s.title)}</td><td>${escapeHTML(s.theme || '—')}</td></tr>
+              `).join('')}</tbody>
+            </table>
+          ` : '<p class="rpt-empty">Henüz tamamlanmış deney kaydı bulunmuyor. Deneyleri açıp keşfettikçe karneniz otomatik güncellenir.</p>'}
+        </div>
+
+        <div class="rpt-karne-sign">
+          <div><span>Öğrenci İmzası</span><div class="rpt-sign-line"></div></div>
+          <div><span>Fizik Öğretmeni Değerlendirmesi &amp; İmza</span><div class="rpt-sign-line"></div></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function open(initialTab = 'sheet') {
     if (!modalEl || !bodyEl) return;
     const data = getReportData();
     if (!data) return;
@@ -215,93 +325,117 @@ export function createExperimentReportController({
       </section>
     ` : '';
 
-    bodyEl.innerHTML = `
-      <div class="rpt-printable" id="rptPrintableSheet">
-        <div class="rpt-head-bar">
-          <div class="rpt-head-brand">
-            <img src="assets/icon_app.svg" alt="" class="rpt-brand-icon" width="44" height="44" />
-            <div>
-              <div class="rpt-kicker">MEB TYMM Fizik Laboratuvarı · Öğrenci Deney Föyü</div>
-              <h3 class="rpt-title">${escapeHTML(sim.code)} — ${formatReportMath(sim.title)}</h3>
-              <p class="rpt-outcome">${formatReportMath(sim.outcome || '')}</p>
-              <p class="rpt-context">${[modeLabel, screenLabel, `Deney süresi ${timeLabel} s`].filter(Boolean).map(escapeHTML).join(' · ')}</p>
+    let currentTab = initialTab === 'karne' ? 'karne' : 'sheet';
+
+    const renderTab = () => {
+      const sheetHtml = `
+        <div class="rpt-printable" id="rptPrintableSheet">
+          <div class="rpt-head-bar">
+            <div class="rpt-head-brand">
+              <img src="assets/icon_app.svg" alt="" class="rpt-brand-icon" width="44" height="44" />
+              <div>
+                <div class="rpt-kicker">MEB TYMM Fizik Laboratuvarı · Öğrenci Deney Föyü</div>
+                <h3 class="rpt-title">${escapeHTML(sim.code)} — ${formatReportMath(sim.title)}</h3>
+                <p class="rpt-outcome">${formatReportMath(sim.outcome || '')}</p>
+                <p class="rpt-context">${[modeLabel, screenLabel, `Deney süresi ${timeLabel} s`].filter(Boolean).map(escapeHTML).join(' · ')}</p>
+              </div>
             </div>
+            <div class="rpt-date">${new Date().toLocaleDateString('tr-TR')}</div>
           </div>
-          <div class="rpt-date">${new Date().toLocaleDateString('tr-TR')}</div>
+
+          <div class="rpt-student-meta">
+            <label class="rpt-field"><span>Öğrenci Adı Soyadı</span><input type="text" id="rptStudentName" placeholder="Ad Soyad…" /></label>
+            <label class="rpt-field"><span>Sınıf / Şube</span><input type="text" id="rptStudentClass" placeholder="${sim.grade ? `${sim.grade}/A` : '10/A'}" /></label>
+            <label class="rpt-field"><span>Okul No</span><input type="text" id="rptStudentNo" placeholder="—" /></label>
+          </div>
+
+          ${pollHtml}
+
+          <div class="rpt-media-grid">
+            ${stageImg ? `<figure class="rpt-img-card"><figcaption>Deney düzeneği · ${escapeHTML(modeLabel)}</figcaption><img src="${stageImg}" alt="${escapeHTML(modeLabel)} deney sahnesi" /></figure>` : ''}
+            ${scopeImg ? `<figure class="rpt-img-card"><figcaption>${formatReportMath(graphLabel)} · ${formatReportMath(graphTitle)}</figcaption><img src="${scopeImg}" alt="${escapeHTML(graphLabel + ' — ' + graphTitle)}" /></figure>` : ''}
+          </div>
+
+          <div class="rpt-metrics-strip">
+            ${metrics.map((it) => `
+              <div class="rpt-metric">
+                <span>${formatReportMath(it.label)}</span>
+                <strong>${formatReportMath(it.value)}${it.unit ? ` <span class="rpt-unit">${formatReportMath(it.unit)}</span>` : ''}</strong>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="rpt-table-wrap">
+            <h4>Kaydedilen Ölçüm Tablosu (${rows.length} Kayıt)</h4>
+            ${rows.length > 0 ? `
+              <div class="rpt-table-scroll" tabindex="0" aria-label="Kaydedilen ölçüm tablosu">
+                <table class="rpt-table">
+                  <thead><tr>${headers.map((h) => `<th scope="col">${formatReportMath(h)}</th>`).join('')}</tr></thead>
+                  <tbody>${rows.map((r) => `<tr>${r.map((cell) => `<td>${formatReportMath(cell)}</td>`).join('')}</tr>`).join('')}</tbody>
+                </table>
+              </div>
+            ` : '<p class="rpt-empty">Henüz ölçüm kaydedilmedi — sahnedeki “Ölçümü kaydet” düğmesiyle veri ekleyebilirsiniz.</p>'}
+          </div>
+
+          <section class="rpt-notes-section">
+            <h4>Gözlem, Hipotez Değerlendirmesi ve Sonuç</h4>
+            <textarea id="rptStudentNotes" class="rpt-notes-input" rows="3" placeholder="Deneyden elde ettiğiniz fiziksel sonucu ve hipotezinizle karşılaştırmasını buraya yazın (yazdırırken otomatik olarak A4 föye basılır)…"></textarea>
+            <div id="rptStudentNotesPrint" class="rpt-notes-print" aria-hidden="true"></div>
+          </section>
+        </div>
+      `;
+
+      bodyEl.innerHTML = `
+        <div class="rpt-mode-tabs" role="tablist" aria-label="Rapor görünümü">
+          <button type="button" role="tab" class="t-btn${currentTab === 'sheet' ? ' primary' : ''}" data-rpt-tab="sheet" aria-selected="${currentTab === 'sheet'}">Deney Föyü</button>
+          <button type="button" role="tab" class="t-btn${currentTab === 'karne' ? ' primary' : ''}" data-rpt-tab="karne" aria-selected="${currentTab === 'karne'}">Öğrenme Karnesi (A4)</button>
         </div>
 
-        <div class="rpt-student-meta">
-          <label class="rpt-field"><span>Öğrenci Adı Soyadı</span><input type="text" id="rptStudentName" placeholder="Ad Soyad…" /></label>
-          <label class="rpt-field"><span>Sınıf / Şube</span><input type="text" id="rptStudentClass" placeholder="${sim.grade ? `${sim.grade}/A` : '10/A'}" /></label>
-          <label class="rpt-field"><span>Okul No</span><input type="text" id="rptStudentNo" placeholder="—" /></label>
+        ${currentTab === 'karne' ? buildKarneHtml(sim) : sheetHtml}
+
+        <div class="rpt-actions">
+          <button type="button" class="t-btn primary" id="btnPrintReport">A4 Yazdır / PDF Kaydet</button>
+          ${currentTab === 'sheet' ? '<button type="button" class="t-btn" id="btnDownloadReportImg">Sahne Görüntüsünü İndir</button>' : ''}
         </div>
+      `;
 
-        ${pollHtml}
+      bodyEl.querySelectorAll('[data-rpt-tab]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const next = b.getAttribute('data-rpt-tab') || 'sheet';
+          if (next === currentTab) return;
+          currentTab = next;
+          renderTab();
+        });
+      });
 
-        <div class="rpt-media-grid">
-          ${stageImg ? `<figure class="rpt-img-card"><figcaption>Deney düzeneği · ${escapeHTML(modeLabel)}</figcaption><img src="${stageImg}" alt="${escapeHTML(modeLabel)} deney sahnesi" /></figure>` : ''}
-          ${scopeImg ? `<figure class="rpt-img-card"><figcaption>${formatReportMath(graphLabel)} · ${formatReportMath(graphTitle)}</figcaption><img src="${scopeImg}" alt="${escapeHTML(graphLabel + ' — ' + graphTitle)}" /></figure>` : ''}
-        </div>
-
-        <div class="rpt-metrics-strip">
-          ${metrics.map((it) => `
-            <div class="rpt-metric">
-              <span>${formatReportMath(it.label)}</span>
-              <strong>${formatReportMath(it.value)}${it.unit ? ` <span class="rpt-unit">${formatReportMath(it.unit)}</span>` : ''}</strong>
-            </div>
-          `).join('')}
-        </div>
-
-        <div class="rpt-table-wrap">
-          <h4>Kaydedilen Ölçüm Tablosu (${rows.length} Kayıt)</h4>
-          ${rows.length > 0 ? `
-            <div class="rpt-table-scroll" tabindex="0" aria-label="Kaydedilen ölçüm tablosu">
-              <table class="rpt-table">
-                <thead><tr>${headers.map((h) => `<th scope="col">${formatReportMath(h)}</th>`).join('')}</tr></thead>
-                <tbody>${rows.map((r) => `<tr>${r.map((cell) => `<td>${formatReportMath(cell)}</td>`).join('')}</tr>`).join('')}</tbody>
-              </table>
-            </div>
-          ` : '<p class="rpt-empty">Henüz ölçüm kaydedilmedi — sahnedeki “Ölçümü kaydet” düğmesiyle veri ekleyebilirsiniz.</p>'}
-        </div>
-
-        <section class="rpt-notes-section">
-          <h4>Gözlem, Hipotez Değerlendirmesi ve Sonuç</h4>
-          <textarea id="rptStudentNotes" class="rpt-notes-input" rows="3" placeholder="Deneyden elde ettiğiniz fiziksel sonucu ve hipotezinizle karşılaştırmasını buraya yazın (yazdırırken otomatik olarak A4 föye basılır)…"></textarea>
-          <div id="rptStudentNotesPrint" class="rpt-notes-print" aria-hidden="true"></div>
-        </section>
-      </div>
-
-      <div class="rpt-actions">
-        <button type="button" class="t-btn primary" id="btnPrintReport">A4 Yazdır / PDF Kaydet</button>
-        <button type="button" class="t-btn" id="btnDownloadReportImg">Sahne Görüntüsünü İndir</button>
-      </div>
-    `;
-
-    const notesInput = bodyEl.querySelector('#rptStudentNotes');
-    const notesPrint = bodyEl.querySelector('#rptStudentNotesPrint');
-    const syncNotesPrint = () => {
-      if (notesPrint) {
-        notesPrint.textContent = notesInput?.value?.trim() || '';
-      }
-    };
-    notesInput?.addEventListener('input', syncNotesPrint);
-    syncNotesPrint();
-
-    bodyEl.querySelector('#btnPrintReport')?.addEventListener('click', async () => {
+      const notesInput = bodyEl.querySelector('#rptStudentNotes');
+      const notesPrint = bodyEl.querySelector('#rptStudentNotesPrint');
+      const syncNotesPrint = () => {
+        if (notesPrint) {
+          notesPrint.textContent = notesInput?.value?.trim() || '';
+        }
+      };
+      notesInput?.addEventListener('input', syncNotesPrint);
       syncNotesPrint();
-      const images = Array.from(bodyEl.querySelectorAll('img'));
-      await Promise.allSettled(images.map(image => image.decode()));
-      window.print();
-    });
 
-    bodyEl.querySelector('#btnDownloadReportImg')?.addEventListener('click', () => {
-      if (!stageImg) return;
-      const a = document.createElement('a');
-      a.href = stageImg;
-      a.download = `${(sim.code || 'deney').replace(/\s+/g, '_')}_rapor.png`;
-      a.click();
-      onToast?.('Deney sahne görüntüsü indirildi');
-    });
+      bodyEl.querySelector('#btnPrintReport')?.addEventListener('click', async () => {
+        syncNotesPrint();
+        const images = Array.from(bodyEl.querySelectorAll('img'));
+        await Promise.allSettled(images.map(image => image.decode()));
+        window.print();
+      });
+
+      bodyEl.querySelector('#btnDownloadReportImg')?.addEventListener('click', () => {
+        if (!stageImg) return;
+        const a = document.createElement('a');
+        a.href = stageImg;
+        a.download = `${(sim.code || 'deney').replace(/\s+/g, '_')}_rapor.png`;
+        a.click();
+        onToast?.('Deney sahne görüntüsü indirildi');
+      });
+    };
+
+    renderTab();
     const preferredFocus = closeBtn || bodyEl.querySelector('#btnPrintReport');
     if (typeof openDialog === 'function') {
       openDialog(modalEl, preferredFocus);

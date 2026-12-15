@@ -10,6 +10,8 @@
  * - Stateless module (no direct browser storage access) and zero external GLB/CDN dependencies.
  */
 import { detectDevicePerfProfile } from './smartboard_and_touch.js';
+import { loadCityGLB, normalizeGLBToBox } from './postfx_and_glb.js';
+import { createInteriorGameEnhancer, readInteriorGamepad } from './interior_game_enhancer.js';
 import { getThree } from '../three_loader.js';
 
 const G_DEFAULT = 9.81;
@@ -72,6 +74,17 @@ export const LAB_STATIONS = Object.freeze([
     camTarget: [3.8, 1.55, 1.9],
     pinPos: [3.8, 3.0, 1.9],
     simCodes: ['FİZ.12.2.2', 'FİZ.12.2.1', 'FİZ.12.2.3', 'FİZ.12.2.2-zengin']
+  },
+  {
+    id: 'faraday',
+    key: '5',
+    short: 'İndüksiyon',
+    label: 'Faraday & İndüksiyon Bobini',
+    accent: '#0ea5e9',
+    camPos: [0, 2.85, 3.35],
+    camTarget: [0, 1.32, -0.35],
+    pinPos: [0, 2.48, -0.35],
+    simCodes: ['FİZ.11.2.11', 'FİZ.11.2.10', 'FİZ.11.2.6', 'FİZ.11.2.12']
   }
 ]);
 
@@ -146,8 +159,39 @@ export function computeSpringMetrics(k, massKg, ampM = 0.14, g = G_DEFAULT) {
   return { k: stiffness, massKg: m, stretchM, omega, periodSec, freqHz, energyJ, maxForceN };
 }
 
+export function computeFaradayEmf(turns = 150, freqHz = 0.85, fieldT = 0.65, phaseRad = 0, loadOhm = 12) {
+  const N = Math.max(10, Math.min(500, Number(turns) || 150));
+  const f = Math.max(0.05, Math.min(5, Number(freqHz) || 0.85));
+  const B = Math.max(0.05, Math.min(2.5, Number(fieldT) || 0.65));
+  const R = Math.max(1, Number(loadOhm) || 12);
+  const areaM2 = 0.0045;
+  const omega = 2 * Math.PI * f;
+  const fluxMaxWb = B * areaM2;
+  const emfPeakV = N * fluxMaxWb * omega;
+  const emfInstV = emfPeakV * Math.sin(phaseRad);
+  const currentA = emfInstV / R;
+  const powerW = Math.abs(emfInstV * currentA);
+  return {
+    turns: N,
+    freqHz: f,
+    fieldT: B,
+    loadOhm: R,
+    omega,
+    fluxMaxMwb: fluxMaxWb * 1000,
+    emfPeakV,
+    emfInstV,
+    currentA,
+    powerW,
+    normalizedEmf: emfPeakV > 1e-6 ? emfInstV / emfPeakV : 0
+  };
+}
+
 function fmt(val, digits = 2) {
   return Number(val).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 }
 
 function escapeHtml(str) {
@@ -238,6 +282,58 @@ function makeChalkboardTexture(THREE) {
     ctx.font = '16px system-ui, sans-serif';
     ctx.fillText(b.sub, b.x, b.y + 72);
   }
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 17px monospace';
+  ctx.fillText('5 · FARADAY İNDÜKSİYON YASASI', 52, 412);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 29px Georgia, serif';
+  ctx.fillText('ε = −N · (ΔΦ / Δt)    |    I = ε / R', 52, 452);
+  ctx.fillStyle = 'rgba(226,232,240,0.78)';
+  ctx.font = '16px system-ui, sans-serif';
+  ctx.fillText('Mıknatıs hızlandıkça manyetik akı değişim hızı ve ampul parlaklığı artar (Lenz Yasası).', 52, 480);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeGalvanometerTexture(THREE) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 192;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, 256, 192);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(6, 6, 244, 180);
+  ctx.beginPath();
+  ctx.arc(128, 152, 92, Math.PI * 1.15, Math.PI * 1.85);
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  for (let i = -4; i <= 4; i++) {
+    const a = -Math.PI * 0.5 + i * 0.24;
+    const x1 = 128 + Math.cos(a) * 80;
+    const y1 = 152 + Math.sin(a) * 80;
+    const x2 = 128 + Math.cos(a) * 95;
+    const y2 = 152 + Math.sin(a) * 95;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = i === 0 ? '#0ea5e9' : (i < 0 ? '#ef4444' : '#10b981');
+    ctx.lineWidth = i === 0 ? 3 : 2;
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#ef4444';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText('−', 36, 98);
+  ctx.fillStyle = '#0f172a';
+  ctx.fillText('0', 121, 52);
+  ctx.fillStyle = '#10b981';
+  ctx.fillText('+', 206, 98);
+  ctx.fillStyle = '#475569';
+  ctx.font = 'bold 14px monospace';
+  ctx.fillText('GALVANOMETRE (mV)', 52, 174);
   const tex = new THREE.CanvasTexture(c);
   tex.needsUpdate = true;
   return tex;
@@ -322,6 +418,7 @@ export function createSandboxLab3D({
 }) {
   let openState = false;
   let webglReady = false;
+  let contextLost = false;
   let animId = 0;
 
   let overlayEl = null;
@@ -365,7 +462,14 @@ export function createSandboxLab3D({
     springMass: 1.4,
     springDamp: false,
     springPhase: 0,
-    springAmp: 0.22
+    springAmp: 0.22,
+    faradayTurns: 160,
+    faradayFreq: 0.85,
+    faradayField: 0.7,
+    faradayAuto: true,
+    faradayPhase: 0,
+    faradayPulseVel: 0,
+    faradayPulsePos: 0
   };
 
   // 3D dynamic refs
@@ -389,6 +493,12 @@ export function createSandboxLab3D({
   let springCoil = null;
   let springWeight = null;
   let springAnchorY = 0;
+  let faradayMagnet = null;
+  let faradayBulbMat = null;
+  let faradayHaloMat = null;
+  let faradayRingMats = [];
+  let faradayNeedle = null;
+  const faradayScopeHistory = new Array(96).fill(0);
 
   let camTween = null;
   let projVec = null;
@@ -464,7 +574,7 @@ export function createSandboxLab3D({
 
       <aside class="lab3d-panel" id="labStationPanel" aria-label="Deney tezgâhı kontrol paneli"></aside>
       <div class="lab3d-status" id="labStatusSr" role="status" aria-live="polite"></div>
-      <div class="lab3d-hint">Sürükle: Döndür · Tekerlek: Yakınlaş · 1–4: Tezgâhlar · Boşluk: Duraklat · R: Salon · Esc: Çık</div>
+      <div class="lab3d-hint">WASD: Gez · Sürükle: Döndür · 1–5: Tezgâhlar · Boşluk: Duraklat · R: Salon · Esc: Çık</div>
     `;
 
     hostEl.appendChild(overlayEl);
@@ -733,12 +843,41 @@ export function createSandboxLab3D({
         </div>
         <p class="lab3d-note">Yay sabiti büyüdükçe salınım hızlanır ve denge uzaması küçülür; kütle arttıkça periyot √m oranında uzar.</p>
       `;
+    } else if (st.id === 'faraday') {
+      const fm = computeFaradayEmf(state.faradayTurns, state.faradayFreq, state.faradayField, state.faradayPhase);
+      body = `
+        <div class="lab3d-field">
+          <label for="labFarTurns"><span>Sarım Sayısı (N)</span><strong id="labFarTurnsVal">${state.faradayTurns} sarım</strong></label>
+          <input id="labFarTurns" type="range" min="40" max="300" step="10" value="${state.faradayTurns}" />
+        </div>
+        <div class="lab3d-field">
+          <label for="labFarFreq"><span>Salınım Frekansı (f)</span><strong id="labFarFreqVal">${fmt(state.faradayFreq, 2)} Hz</strong></label>
+          <input id="labFarFreq" type="range" min="0.2" max="2.0" step="0.05" value="${state.faradayFreq}" />
+        </div>
+        <div class="lab3d-field">
+          <label for="labFarField"><span>Manyetik Alan (B)</span><strong id="labFarFieldVal">${fmt(state.faradayField, 2)} T</strong></label>
+          <input id="labFarField" type="range" min="0.2" max="1.2" step="0.05" value="${state.faradayField}" />
+        </div>
+        <div class="lab3d-metrics">
+          <div class="lab3d-metric"><span>Anlık EMK (ε)</span><strong id="labFarEmf">${fmt(fm.emfInstV, 2)} V</strong></div>
+          <div class="lab3d-metric"><span>Tepe EMK (εₘₐₖₛ)</span><strong id="labFarPeak">${fmt(fm.emfPeakV, 2)} V</strong></div>
+          <div class="lab3d-metric"><span>Akım (I)</span><strong id="labFarCurr">${fmt(fm.currentA * 1000, 0)} mA</strong></div>
+          <div class="lab3d-metric"><span>Ampul Gücü (P)</span><strong id="labFarPow">${fmt(fm.powerW, 2)} W</strong></div>
+        </div>
+        <div class="lab3d-sec-label">Canlı Osiloskop · ε(t) İndüksiyon Dalga Formu</div>
+        <canvas id="labFaradayScope" class="lab3d-scope" width="280" height="84" aria-label="Canlı indüksiyon EMK osiloskop grafiği"></canvas>
+        <div class="lab3d-btn-row">
+          <button type="button" class="lab3d-primary-btn" id="btnLabFarPulse">Mıknatıs Darbesi (İt/Çek)</button>
+          <button type="button" class="lab3d-ghost-btn${state.faradayAuto ? ' active' : ''}" id="btnLabFarAuto">${state.faradayAuto ? 'Salınım: Açık' : 'Salınım: Kapalı'}</button>
+        </div>
+        <p class="lab3d-note">Mıknatıs bobine girerken ve çıkarken galvanometre ibresi zıt yönlere sapar (Lenz Yasası); hız ve sarım arttıkça ampul parlar.</p>
+      `;
     }
 
     panelEl.innerHTML = `
       <div class="lab3d-panel-head">
         <div>
-          <span class="lab3d-eyebrow">İSTASYON ${st.key} / 4</span>
+          <span class="lab3d-eyebrow">İSTASYON ${st.key} / ${LAB_STATIONS.length}</span>
           <h2>${escapeHtml(st.label)}</h2>
         </div>
         <button type="button" class="lab3d-panel-close" id="btnLabPanelClose" aria-label="Paneli kapat">✕</button>
@@ -897,7 +1036,45 @@ export function createSandboxLab3D({
       state.springDamp = !state.springDamp;
       renderPanel();
     });
+
+    // Faraday Induction
+    const refreshFaraday = () => {
+      const fm = computeFaradayEmf(state.faradayTurns, state.faradayFreq, state.faradayField, state.faradayPhase);
+      const mapTxt = {
+        '#labFarTurnsVal': `${state.faradayTurns} sarım`,
+        '#labFarFreqVal': `${fmt(state.faradayFreq, 2)} Hz`,
+        '#labFarFieldVal': `${fmt(state.faradayField, 2)} T`,
+        '#labFarPeak': `${fmt(fm.emfPeakV, 2)} V`
+      };
+      for (const [sel, txt] of Object.entries(mapTxt)) {
+        const el = panelEl.querySelector(sel);
+        if (el) el.textContent = txt;
+      }
+    };
+    panelEl.querySelector('#labFarTurns')?.addEventListener('input', (ev) => { state.faradayTurns = Number(ev.target.value); refreshFaraday(); });
+    panelEl.querySelector('#labFarFreq')?.addEventListener('input', (ev) => { state.faradayFreq = Number(ev.target.value); refreshFaraday(); });
+    panelEl.querySelector('#labFarField')?.addEventListener('input', (ev) => { state.faradayField = Number(ev.target.value); refreshFaraday(); });
+    panelEl.querySelector('#btnLabFarAuto')?.addEventListener('click', () => {
+      state.faradayAuto = !state.faradayAuto;
+      renderPanel();
+    });
+    panelEl.querySelector('#btnLabFarPulse')?.addEventListener('click', () => {
+      state.faradayAuto = false;
+      state.faradayPulsePos = state.faradayPulsePos >= 0 ? -0.58 : 0.58;
+      state.faradayPulseVel = state.faradayPulsePos < 0 ? 4.4 : -4.4;
+      labGameEnhancer?.foley?.selectChime?.();
+      labGameEnhancer?.addTrauma?.(0.14);
+      announce('Mıknatıs bobin içinden hızla geçirildi.');
+      renderPanel();
+    });
   }
+
+  let labGameEnhancer = null;
+  let labDustPoints = null;
+  let labStepAccum = 0;
+  const pressedKeys = new Set();
+  let walkFwdVec = null;
+  let walkRightVec = null;
 
   function focusStation(stationId) {
     const st = STATION_BY_ID.get(stationId);
@@ -906,6 +1083,8 @@ export function createSandboxLab3D({
     syncTabs();
     renderPanel();
     flyTo(st.camPos, st.camTarget, 0.68);
+    labGameEnhancer?.foley?.selectChime?.();
+    labGameEnhancer?.setFocusRing?.(st.camTarget, parseInt(st.accent.replace('#', ''), 16) || 0x059669);
     announce(`${st.label} seçildi.`);
   }
 
@@ -914,6 +1093,7 @@ export function createSandboxLab3D({
     syncTabs();
     renderPanel();
     flyTo(OVERVIEW_CAM.pos, OVERVIEW_CAM.target, 0.72);
+    labGameEnhancer?.setFocusRing?.(null);
     announce('3B Fizik Atölyesi genel görünümü.');
   }
 
@@ -1182,9 +1362,178 @@ export function createSandboxLab3D({
     sprBase.add(springWeight);
     tagPickable(sprBase, 'spring');
 
+    // 5. Faraday & Electromagnetic Induction centerpiece workbench (0, -0.35)
+    const farBase = buildWorkbenchBase(0, -0.35, 2.35, 1.35, 0x0ea5e9, 'faraday');
+    // Twin brass guide rails for bar magnet
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xca8a04, roughness: 0.3, metalness: 0.8 });
+    for (const rz of [-0.08, 0.08]) {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.42, 10), railMat);
+      rail.rotation.z = Math.PI / 2;
+      rail.position.set(-0.08, 1.18, rz);
+      farBase.add(rail);
+    }
+    for (const rx of [-0.78, 0.62]) {
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.28), trimMat);
+      cap.position.set(rx, 1.11, 0);
+      farBase.add(cap);
+    }
+    // Acrylic hollow core tube + multi-turn helical copper solenoid coil
+    const coreTube = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.165, 0.165, 0.54, 24, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.34, roughness: 0.18, side: THREE.DoubleSide })
+    );
+    coreTube.rotation.z = Math.PI / 2;
+    coreTube.position.set(-0.08, 1.24, 0);
+    farBase.add(coreTube);
+
+    const coilPts = [];
+    const coilTurns = 18;
+    const coilSteps = 180;
+    for (let i = 0; i <= coilSteps; i++) {
+      const u = i / coilSteps;
+      const ang = u * coilTurns * Math.PI * 2;
+      coilPts.push(new THREE.Vector3(-0.33 + u * 0.50, 1.24 + Math.cos(ang) * 0.185, Math.sin(ang) * 0.185));
+    }
+    const coilMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coilPts), 200, 0.014, 7, false),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.26, metalness: 0.88 })
+    );
+    farBase.add(coilMesh);
+
+    // Induced current glow rings around coil
+    faradayRingMats = [];
+    for (const rx of [-0.24, -0.08, 0.08]) {
+      const rMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.18 });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.011, 8, 28), rMat);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(rx, 1.24, 0);
+      farBase.add(ring);
+      faradayRingMats.push(rMat);
+    }
+
+    // Sliding N/S Bar Magnet + 3D magnetic flux loop rings
+    faradayMagnet = new THREE.Group();
+    faradayMagnet.position.set(-0.08, 1.24, 0);
+    const poleN = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.10, 0.10),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.35 })
+    );
+    poleN.position.x = -0.11;
+    const poleS = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.10, 0.10),
+      new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.35 })
+    );
+    poleS.position.x = 0.11;
+    faradayMagnet.add(poleN, poleS);
+    const fluxMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.38 });
+    for (let k = 0; k < 2; k++) {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.008, 6, 28), fluxMat);
+      loop.scale.set(1.35, 0.72, 1);
+      loop.rotation.x = k === 0 ? 0.45 : -0.45;
+      faradayMagnet.add(loop);
+    }
+    farBase.add(faradayMagnet);
+
+    // Glowing incandescent bulb on ceramic socket (right side)
+    const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.12, 18), trimMat);
+    socket.position.set(0.84, 1.05, 0.16);
+    farBase.add(socket);
+    faradayBulbMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.25,
+      transparent: true,
+      opacity: 0.88,
+      roughness: 0.15
+    });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 16), faradayBulbMat);
+    bulb.position.set(0.84, 1.21, 0.16);
+    farBase.add(bulb);
+    faradayHaloMat = new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.1,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const bulbHalo = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), faradayHaloMat);
+    bulbHalo.position.set(0.84, 1.21, 0.16);
+    farBase.add(bulbHalo);
+
+    // 3D Analog Galvanometer with swinging Lenz-Law needle (back-left)
+    const galvBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.16), trimMat);
+    galvBox.position.set(-0.78, 1.18, -0.36);
+    galvBox.rotation.y = 0.28;
+    farBase.add(galvBox);
+    const galvFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.40, 0.29),
+      new THREE.MeshBasicMaterial({ map: makeGalvanometerTexture(THREE) })
+    );
+    galvFace.position.set(0, 0, 0.082);
+    galvBox.add(galvFace);
+    faradayNeedle = new THREE.Group();
+    faradayNeedle.position.set(0, -0.09, 0.09);
+    const needleMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.012, 0.16, 0.008),
+      new THREE.MeshBasicMaterial({ color: 0xef4444 })
+    );
+    needleMesh.position.y = 0.08;
+    faradayNeedle.add(needleMesh);
+    galvBox.add(faradayNeedle);
+
+    // Copper connecting leads from solenoid to bulb & galvanometer
+    const wireMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.35, metalness: 0.8 });
+    const leadRight = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.016, 0.016), wireMat);
+    leadRight.position.set(0.46, 1.005, 0.16);
+    const leadLeft = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.016, 0.016), wireMat);
+    leadLeft.position.set(-0.42, 1.005, -0.26);
+    farBase.add(leadRight, leadLeft);
+    tagPickable(farBase, 'faraday');
+
     benchAnchors.clear();
     for (const s of LAB_STATIONS) {
       benchAnchors.set(s.id, new THREE.Vector3(...s.pinPos));
+    }
+
+    // Mount curated license-free (CC0 1.0) PBR scientific instruments onto workbench corners
+    if (typeof window !== 'undefined' && window.location?.protocol !== 'file:') {
+      const owningScene = scene;
+      const mountLabProp = (file, parent, pos, targetSize, rotY, stationId) => {
+        const url = new URL(`assets/models/cc0/${file}`, document.baseURI).href;
+        void loadCityGLB(THREE, url, { cache: false }).then((raw) => {
+          if (scene !== owningScene || !parent?.parent) return;
+          const fitted = normalizeGLBToBox(THREE, raw, { targetSize, fitBy: 'max', anchor: 'bottom', rotY });
+          fitted.position.set(pos[0], pos[1], pos[2]);
+          parent.add(fitted);
+          if (stationId) tagPickable(fitted, stationId);
+        }).catch(() => {});
+      };
+      mountLabProp('desk_lamp.glb', pendBase, [-1.14, 0.99, -0.48], 0.62, 0.55, 'pendulum');
+      mountLabProp('pocket_watch.glb', pendBase, [1.08, 0.99, 0.46], 0.22, -0.35, 'pendulum');
+      mountLabProp('industrial_microscope.glb', optBase, [1.14, 0.99, -0.72], 0.56, -0.45, 'optics');
+      mountLabProp('magnifying_glass.glb', optBase, [-1.08, 0.99, 0.72], 0.30, 0.5, 'optics');
+      mountLabProp('bunsen_burner.glb', rampBase, [1.18, 0.99, -0.46], 0.42, -0.3, 'ramp');
+      mountLabProp('desk_lamp.glb', rampBase, [-1.18, 0.99, -0.46], 0.58, 0.45, 'ramp');
+      mountLabProp('chemistry_set.glb', sprBase, [0.84, 0.99, -0.36], 0.54, -0.25, 'spring');
+      mountLabProp('vintage_microscope.glb', sprBase, [-0.94, 0.99, -0.36], 0.52, 0.4, 'spring');
+    }
+  }
+
+  function onContextLost(e) {
+    e.preventDefault();
+    contextLost = true;
+    if (animId) {
+      cancelAnimationFrame(animId);
+      animId = 0;
+    }
+  }
+
+  function onContextRestored() {
+    contextLost = false;
+    handleResize();
+    if (openState && webglReady && !animId) {
+      clock?.getDelta();
+      animate();
     }
   }
 
@@ -1222,10 +1571,40 @@ export function createSandboxLab3D({
     clock = new THREE.Clock();
     buildScene();
 
+    // Sunlit workshop dust motes drifting under the sawtooth skylights
+    const dustCount = 96;
+    const dPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dPos[i * 3] = (Math.random() - 0.5) * 14;
+      dPos[i * 3 + 1] = 1.2 + Math.random() * 4.5;
+      dPos[i * 3 + 2] = (Math.random() - 0.5) * 11;
+    }
+    const dGeo = new THREE.BufferGeometry();
+    dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+    const dMat = new THREE.PointsMaterial({ color: 0xfef3c7, size: 0.065, transparent: true, opacity: 0.45, depthWrite: false });
+    labDustPoints = new THREE.Points(dGeo, dMat);
+    scene.add(labDustPoints);
+
+    // Shared Game-Craft Enhancer: 6 Collectible 3D Lab Holocards, Diegetic Ring, Foley SFX, Trauma Shake
+    labGameEnhancer?.dispose?.();
+    labGameEnhancer = createInteriorGameEnhancer(THREE, {
+      hallId: 'sandbox',
+      hallLabel: 'Deneyap Atölyesi',
+      scene,
+      overlayEl,
+      ringRadius: 1.65,
+      ringY: 0.035,
+      proximityRadius: 2.9,
+      cardScale: 0.22,
+      prefersReducedMotion
+    });
+
     canvasEl.addEventListener('pointerdown', onPointerDown);
     canvasEl.addEventListener('pointermove', onPointerMove);
     canvasEl.addEventListener('pointerup', onPointerUp);
     canvasEl.addEventListener('pointerleave', onPointerLeave);
+    canvasEl.addEventListener('webglcontextlost', onContextLost);
+    canvasEl.addEventListener('webglcontextrestored', onContextRestored);
     window.addEventListener('resize', handleResize);
     if (typeof ResizeObserver !== 'undefined') {
       resizeObs = new ResizeObserver(handleResize);
@@ -1266,6 +1645,7 @@ export function createSandboxLab3D({
     const hit = pickStation(ev);
     if (hit !== hoveredStationId) {
       hoveredStationId = hit;
+      if (hit) labGameEnhancer?.foley?.hoverTick?.();
       if (canvasEl) canvasEl.style.cursor = hit ? 'pointer' : 'grab';
       syncTabs();
     }
@@ -1273,6 +1653,16 @@ export function createSandboxLab3D({
 
   function onPointerUp(ev) {
     if (ptrMoved) return;
+    if (labGameEnhancer && raycaster && camera && canvasEl) {
+      const rect = canvasEl.getBoundingClientRect();
+      if (rect.width && rect.height) {
+        raycaster.setFromCamera({
+          x: ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+          y: -((ev.clientY - rect.top) / rect.height) * 2 + 1
+        }, camera);
+        if (labGameEnhancer.pickCard(raycaster)) return;
+      }
+    }
     const hit = pickStation(ev);
     if (hit) focusStation(hit);
   }
@@ -1283,11 +1673,16 @@ export function createSandboxLab3D({
     syncTabs();
   }
 
+  function onKeyUp(ev) {
+    pressedKeys.delete(ev.code);
+  }
+
   function onKeyDown(ev) {
     if (!openState) return;
     const tag = ev.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    pressedKeys.add(ev.code);
     if (ev.key === 'Escape') {
       ev.stopPropagation();
       if (activeStationId) focusOverview();
@@ -1330,12 +1725,54 @@ export function createSandboxLab3D({
 
     if (camTween && camera && controls) {
       camTween.t = Math.min(1, camTween.t + rawDt / camTween.dur);
-      const ease = 1 - Math.pow(1 - camTween.t, 3);
+      const u = camTween.t;
+      const ease = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
       camera.position.lerpVectors(camTween.fromPos, camTween.toPos, ease);
+      camera.position.y += Math.sin(ease * Math.PI) * 0.32;
       controls.target.lerpVectors(camTween.fromTgt, camTween.toTgt, ease);
       if (camTween.t >= 1) camTween = null;
     }
+    // WASD / Arrow / Gamepad workshop stroll
+    const gp = readInteriorGamepad();
+    const fwdIn = (pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp') ? 1 : 0)
+      - (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown') ? 1 : 0)
+      - (gp?.moveY || 0);
+    const sideIn = (pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight') ? 1 : 0)
+      - (pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft') ? 1 : 0)
+      + (gp?.moveX || 0);
+    if ((Math.abs(fwdIn) > 0.01 || Math.abs(sideIn) > 0.01) && camera && controls) {
+      camTween = null;
+      if (!walkFwdVec) walkFwdVec = new THREE.Vector3();
+      if (!walkRightVec) walkRightVec = new THREE.Vector3();
+      camera.getWorldDirection(walkFwdVec);
+      walkFwdVec.y = 0;
+      if (walkFwdVec.lengthSq() > 1e-5) walkFwdVec.normalize();
+      else walkFwdVec.set(0, 0, -1);
+      walkRightVec.crossVectors(walkFwdVec, camera.up).normalize();
+      const sprint = pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight') || gp?.sprint;
+      const speed = sprint ? 7.4 : 4.6;
+      const mag = Math.max(1, Math.hypot(fwdIn, sideIn));
+      const dx = ((walkFwdVec.x * fwdIn + walkRightVec.x * sideIn) / mag) * speed * rawDt;
+      const dz = ((walkFwdVec.z * fwdIn + walkRightVec.z * sideIn) / mag) * speed * rawDt;
+      const nx = Math.max(-7.6, Math.min(7.6, camera.position.x + dx));
+      const nz = Math.max(-6.4, Math.min(10.8, camera.position.z + dz));
+      const adx = nx - camera.position.x;
+      const adz = nz - camera.position.z;
+      camera.position.x = nx;
+      camera.position.z = nz;
+      controls.target.x += adx;
+      controls.target.z += adz;
+      labStepAccum += Math.hypot(adx, adz);
+      if (labStepAccum >= 1.7) {
+        labStepAccum = 0;
+        labGameEnhancer?.foley?.footstep?.(sprint);
+      }
+    }
     controls?.update?.();
+    if (labDustPoints && !prefersReducedMotion()) {
+      labDustPoints.rotation.y = (clock?.elapsedTime || 0) * 0.035;
+    }
+    labGameEnhancer?.update?.(rawDt, clock?.elapsedTime || simTime, { camera, checkCamProximity: true });
 
     for (const [id, mat] of benchBeacons) {
       mat.opacity = id === activeStationId ? 1 : (id === hoveredStationId ? 0.9 : 0.42);
@@ -1370,6 +1807,8 @@ export function createSandboxLab3D({
           state.rampPos = 1;
           state.rampVel = 0;
           state.rampActive = false;
+          labGameEnhancer?.addTrauma?.(0.20);
+          labGameEnhancer?.foley?.selectChime?.();
         }
         syncRampVisuals();
       }
@@ -1390,7 +1829,86 @@ export function createSandboxLab3D({
       springWeight.scale.set(wScale, 0.85 + state.springMass * 0.05, wScale);
     }
 
-    renderer.render(scene, camera);
+    // 4. Faraday & Electromagnetic Induction live magnet, bulb glow, galvanometer & oscilloscope
+    if (faradayMagnet) {
+      const omega = 2 * Math.PI * state.faradayFreq;
+      let instNorm = 0;
+      let magOffsetX = 0;
+      if (state.faradayAuto) {
+        state.faradayPhase += dt * omega;
+        magOffsetX = Math.cos(state.faradayPhase) * 0.42;
+        instNorm = Math.sin(state.faradayPhase);
+      } else {
+        if (dt > 0) {
+          state.faradayPulsePos += state.faradayPulseVel * dt;
+          state.faradayPulseVel *= Math.exp(-3.4 * dt);
+          if (state.faradayPulsePos > 0.58) { state.faradayPulsePos = 0.58; state.faradayPulseVel = 0; }
+          if (state.faradayPulsePos < -0.58) { state.faradayPulsePos = -0.58; state.faradayPulseVel = 0; }
+        }
+        magOffsetX = state.faradayPulsePos;
+        const nearCoil = Math.exp(-((magOffsetX * 3.8) ** 2));
+        instNorm = Math.max(-1.4, Math.min(1.4, (-state.faradayPulseVel / 3.2) * nearCoil));
+      }
+      faradayMagnet.position.x = -0.08 + magOffsetX;
+
+      const fm = computeFaradayEmf(state.faradayTurns, state.faradayFreq, state.faradayField, state.faradayPhase);
+      const instEmfV = state.faradayAuto ? fm.emfInstV : fm.emfPeakV * instNorm;
+      const instCurrA = instEmfV / fm.loadOhm;
+      const instPowW = Math.abs(instEmfV * instCurrA);
+      const glow = Math.min(1, Math.abs(instEmfV) / 4.2);
+
+      if (faradayBulbMat) faradayBulbMat.emissiveIntensity = 0.15 + glow * 3.2;
+      if (faradayHaloMat) faradayHaloMat.opacity = 0.04 + glow * 0.48;
+      for (let i = 0; i < faradayRingMats.length; i++) {
+        faradayRingMats[i].opacity = 0.1 + glow * 0.78;
+        faradayRingMats[i].color.setHex(instEmfV >= 0 ? 0x10b981 : 0xf43f5e);
+      }
+      if (faradayNeedle) {
+        const targetAngle = Math.max(-0.98, Math.min(0.98, -(instEmfV / Math.max(2.5, fm.emfPeakV)) * 0.92));
+        faradayNeedle.rotation.z += (targetAngle - faradayNeedle.rotation.z) * Math.min(1, rawDt * 14);
+      }
+
+      if (dt > 0) {
+        faradayScopeHistory.shift();
+        faradayScopeHistory.push(Math.max(-1.2, Math.min(1.2, instEmfV / Math.max(2.5, fm.emfPeakV))));
+      }
+      if (activeStationId === 'faraday' && panelEl) {
+        const eEl = panelEl.querySelector('#labFarEmf');
+        const cEl = panelEl.querySelector('#labFarCurr');
+        const pEl = panelEl.querySelector('#labFarPow');
+        if (eEl) eEl.textContent = `${fmt(instEmfV, 2)} V`;
+        if (cEl) cEl.textContent = `${fmt(instCurrA * 1000, 0)} mA`;
+        if (pEl) pEl.textContent = `${fmt(instPowW, 2)} W`;
+        const scope = panelEl.querySelector('#labFaradayScope');
+        if (scope) {
+          const ctx = scope.getContext('2d');
+          if (ctx) {
+            const w = scope.width;
+            const h = scope.height;
+            ctx.fillStyle = '#09111f';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(56,189,248,0.18)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, h * 0.5);
+            ctx.lineTo(w, h * 0.5);
+            ctx.stroke();
+            ctx.beginPath();
+            for (let i = 0; i < faradayScopeHistory.length; i++) {
+              const x = (i / (faradayScopeHistory.length - 1)) * w;
+              const y = h * 0.5 - faradayScopeHistory[i] * (h * 0.40);
+              if (i === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    if (!contextLost) renderer.render(scene, camera);
     updatePins();
   }
 
@@ -1400,6 +1918,7 @@ export function createSandboxLab3D({
     overlayEl.hidden = false;
     openState = true;
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
     initWebGL();
     handleResize();
     syncControlsUI();
@@ -1418,6 +1937,8 @@ export function createSandboxLab3D({
     if (!openState && overlayEl?.hidden) return;
     openState = false;
     window.removeEventListener('keydown', onKeyDown, true);
+    window.removeEventListener('keyup', onKeyUp, true);
+    pressedKeys.clear();
     if (animId) {
       cancelAnimationFrame(animId);
       animId = 0;
@@ -1436,20 +1957,33 @@ export function createSandboxLab3D({
       canvasEl.removeEventListener('pointermove', onPointerMove);
       canvasEl.removeEventListener('pointerup', onPointerUp);
       canvasEl.removeEventListener('pointerleave', onPointerLeave);
+      canvasEl.removeEventListener('webglcontextlost', onContextLost);
+      canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
     }
+    labGameEnhancer?.dispose?.();
+    labGameEnhancer = null;
+    labDustPoints = null;
+    faradayMagnet = null;
+    faradayBulbMat = null;
+    faradayHaloMat = null;
+    faradayRingMats = [];
+    faradayNeedle = null;
     if (scene) {
       scene.traverse((obj) => {
         obj.geometry?.dispose?.();
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
           if (!m) continue;
-          m.map?.dispose?.();
+          for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
+            m[k]?.dispose?.();
+          }
           m.dispose?.();
         }
       });
     }
     controls?.dispose?.();
     renderer?.dispose?.();
+    renderer?.forceContextLoss?.();
     pickables.length = 0;
     benchBeacons.clear();
     benchAnchors.clear();

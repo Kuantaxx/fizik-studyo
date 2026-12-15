@@ -38,7 +38,7 @@ export const FUNDAMENTAL_FORCES_SIM = {
   mode: '2d',
   supports3D: true,
   title: 'Doğadaki Dört Temel Kuvvet',
-  skill: 'KB2.7 • Karşılaştırma',
+  skill: 'FBAB2 • Temel Kuvvetleri Karşılaştırma (KB2.7)',
   outcome: 'Dört temel etkileşimi etkili oldukları ölçeklere ve gözlenen olaylara göre karşılaştırır.',
   context: 'Çekirdek, elektrik yükleri, beta bozunması ve Dünya–Ay örneklerini sırayla inceleyin.',
   steps: [

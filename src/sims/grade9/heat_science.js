@@ -1172,7 +1172,7 @@ export const GRADE9_HEAT_SCIENCE = [
     mode: '2d',
     supports3D: true,
     title: 'Katı Maddelerde Isı İletim Hızı',
-    skill: 'KB2.15 • Yansıtma',
+    skill: 'FBAB12 • Isı İletim Hızı ve Yansıtma (KB2.15)',
     outcome: 'Katılarda ısı iletim hızını değiştiren koşulları gözlem verileriyle açıklar ve günlük yaşamdaki yalıtım seçimlerini değerlendirir.',
     context: 'Binalarda ısı yalıtımı tasarımında yalıtım köpüğü, ahşap, tuğla, cam, beton ve çelik duvarların kışın ısı kaybını nasıl etkilediğini karşılaştırmak.',
     steps: [

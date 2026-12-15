@@ -3,22 +3,162 @@
  * Zero external dependencies. Clean Pointer Events support for smartboards, Apple Pencil, tablets, and mobile.
  */
 
+import { createVersionedStorage } from './city_store.js';
+
+export const SHARED_3D_QUALITY_KEY = 'fizik_studyo_3d_quality_v1';
+const LEGACY_MUSEUM_QUALITY_KEY = 'fizik_studyo_museum_quality_v1';
+
+export const SHARED_3D_QUALITY_PRESETS = Object.freeze({
+  high:     { label: 'Yüksek',  maxDpr: 2.0,  shadowMapSize: 2048, defaultPostFx: true,  shadowsEnabled: true },
+  balanced: { label: 'Dengeli', maxDpr: 1.25, shadowMapSize: 1024, defaultPostFx: false, shadowsEnabled: true },
+  board:    { label: 'Tahta',   maxDpr: 1.0,  shadowMapSize: 1024, defaultPostFx: false, shadowsEnabled: false }
+});
+
+const shared3DQualityStorage = createVersionedStorage(SHARED_3D_QUALITY_KEY, {
+  version: 1,
+  fallback: () => null,
+  migrate: (raw) => (SHARED_3D_QUALITY_PRESETS[raw] ? raw : null)
+});
+
+const legacyMuseumQualityStorage = createVersionedStorage(LEGACY_MUSEUM_QUALITY_KEY, {
+  version: 1,
+  fallback: () => null,
+  migrate: (raw) => (SHARED_3D_QUALITY_PRESETS[raw] ? raw : null)
+});
+
+export function getShared3DQualityMode() {
+  if (typeof window === 'undefined') return null;
+  const val = shared3DQualityStorage.read();
+  if (val && SHARED_3D_QUALITY_PRESETS[val]) return val;
+  const legacyVal = legacyMuseumQualityStorage.read();
+  return legacyVal && SHARED_3D_QUALITY_PRESETS[legacyVal] ? legacyVal : null;
+}
+
+export function setShared3DQualityMode(mode) {
+  if (!SHARED_3D_QUALITY_PRESETS[mode]) return null;
+  shared3DQualityStorage.write(mode);
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent('fizik:3d-quality-changed', { detail: { mode } }));
+    } catch (_) {}
+  }
+  return mode;
+}
+
+let _cachedEtapSession = null;
+
+export function getSmartboardLaunchHints() {
+  if (typeof window === 'undefined') {
+    return { isEtap: false, isBoardParam: false, boardTier: null, qualityHint: null };
+  }
+  if (_cachedEtapSession) return _cachedEtapSession;
+  let isEtap = false;
+  let isBoardParam = false;
+  let boardTier = null;
+  let qualityHint = null;
+  try {
+    const params = new URLSearchParams(window.location?.search || '');
+    if (params.get('etap') === '1') isEtap = true;
+    if (params.get('board') === '1' || isEtap) isBoardParam = true;
+    const tier = (params.get('tier') || '').toLowerCase();
+    if (tier === 'faz1' || tier === 'faz2' || tier === 'faz3') boardTier = tier;
+    const q = (params.get('quality') || '').toLowerCase();
+    if (SHARED_3D_QUALITY_PRESETS[q]) qualityHint = q;
+  } catch (_) {}
+  _cachedEtapSession = { isEtap, isBoardParam, boardTier, qualityHint };
+  return _cachedEtapSession;
+}
+
 export function detectDevicePerfProfile() {
   if (typeof window === 'undefined') {
-    return { isTouch: false, isPhone: false, isTablet: false, maxDpr: 1.5, shadowMapSize: 2048, defaultPostFx: true };
+    return {
+      isTouch: false,
+      isPhone: false,
+      isTablet: false,
+      isSmartboard: false,
+      isEtap: false,
+      is4K: false,
+      boardTier: null,
+      maxDpr: 1.5,
+      shadowMapSize: 2048,
+      defaultPostFx: true,
+      shadowsEnabled: true,
+      qualityMode: 'high'
+    };
   }
   const w = window.innerWidth || 1280;
+  const screenW = Math.max(w, window.screen?.width || 0);
   const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
   const hasTouch = coarse || ('ontouchstart' in window) || ((navigator.maxTouchPoints || 0) > 0);
-  const lowCores = (navigator.hardwareConcurrency || 8) <= 4;
+  const cores = navigator.hardwareConcurrency || 8;
+  const lowCores = cores <= 4;
+  const memGb = Number(navigator.deviceMemory) || 0;
   const isPhone = w <= 680;
-  const isTablet = !isPhone && (w <= 1080 || hasTouch);
+  const hints = getSmartboardLaunchHints();
+  const is4K = w >= 2560 || screenW >= 3000;
+  const isSmartboard = Boolean(hints.isEtap || hints.isBoardParam || (!isPhone && w >= 1200 && hasTouch));
+  const isTablet = !isPhone && !isSmartboard && (w <= 1080 || hasTouch);
 
-  const maxDpr = isPhone ? 1.0 : (isTablet || lowCores ? 1.15 : 1.5);
-  const shadowMapSize = (isPhone || isTablet || lowCores) ? 1024 : 2048;
-  const defaultPostFx = !isPhone && !(isTablet && lowCores);
+  const boardTier = hints.boardTier || (
+    isSmartboard
+      ? ((memGb > 0 && memGb <= 4) || cores <= 2 ? 'faz1' : (is4K || (memGb >= 12 && cores >= 8) ? 'faz3' : 'faz2'))
+      : null
+  );
 
-  return { isTouch: hasTouch, isPhone, isTablet, maxDpr, shadowMapSize, defaultPostFx };
+  let maxDpr = isPhone ? 1.0 : (isTablet || lowCores ? 1.15 : 1.5);
+  let shadowMapSize = (isPhone || isTablet || lowCores) ? 1024 : 2048;
+  let defaultPostFx = !isPhone && !(isTablet && lowCores);
+  let shadowsEnabled = !isPhone;
+  let qualityMode = isPhone ? 'board' : ((isTablet || lowCores) ? 'balanced' : 'high');
+
+  if (isSmartboard) {
+    if (boardTier === 'faz1') {
+      qualityMode = 'board';
+      maxDpr = 1.0;
+      shadowMapSize = 512;
+      defaultPostFx = false;
+      shadowsEnabled = false;
+    } else if (boardTier === 'faz3' || is4K) {
+      // Cap effective 3D buffer on 4K Faz 3 panels so Intel UHD/Iris stays at 60 FPS
+      qualityMode = 'balanced';
+      maxDpr = Math.min(1.15, w >= 2560 ? 1.0 : 1.15);
+      shadowMapSize = 1024;
+      defaultPostFx = false;
+      shadowsEnabled = true;
+    } else {
+      qualityMode = 'balanced';
+      maxDpr = 1.15;
+      shadowMapSize = 1024;
+      defaultPostFx = false;
+      shadowsEnabled = true;
+    }
+  }
+
+  const userMode = getShared3DQualityMode() || hints.qualityHint;
+  if (userMode && SHARED_3D_QUALITY_PRESETS[userMode]) {
+    const p = SHARED_3D_QUALITY_PRESETS[userMode];
+    qualityMode = userMode;
+    const cap = isPhone ? 1.25 : (is4K && isSmartboard ? 1.25 : 2.0);
+    maxDpr = Math.min(cap, p.maxDpr);
+    shadowMapSize = (boardTier === 'faz1' && userMode === 'board') ? 512 : p.shadowMapSize;
+    defaultPostFx = !isPhone && boardTier !== 'faz1' && p.defaultPostFx;
+    shadowsEnabled = p.shadowsEnabled;
+  }
+
+  return {
+    isTouch: hasTouch,
+    isPhone,
+    isTablet,
+    isSmartboard,
+    isEtap: hints.isEtap,
+    is4K,
+    boardTier,
+    maxDpr,
+    shadowMapSize,
+    defaultPostFx,
+    shadowsEnabled,
+    qualityMode
+  };
 }
 
 /**

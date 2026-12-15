@@ -53,11 +53,21 @@ function wireMesh(view, group, radius, color, points) {
   return view.path(group, points, radius, view.material(color, .42, .05));
 }
 
-function opticalGlass(view, thickness, color = '#d4edff') {
+function opticalGlass(view, thickness, color = '#9ee4ff') {
+  void thickness;
   return new view.THREE.MeshPhysicalMaterial({
-    color, roughness: .085, metalness: 0, transmission: .82, ior: 1.49,
-    thickness, clearcoat: 1, clearcoatRoughness: .07, transparent: false,
-    attenuationColor: '#9ccbd2', attenuationDistance: 240, envMapIntensity: 1.18,
+    color,
+    roughness: .08,
+    metalness: .06,
+    transparent: true,
+    opacity: .44,
+    depthWrite: false,
+    clearcoat: 1,
+    clearcoatRoughness: .05,
+    emissive: '#38bdf8',
+    emissiveIntensity: .18,
+    envMapIntensity: 1.35,
+    side: view.THREE.DoubleSide,
   });
 }
 
@@ -269,6 +279,78 @@ function assembleCapacitor(view, group) {
   return glowMat;
 }
 
+function assembleRheostat(view, group) {
+  const brass = view.material('#c29448', .32, .75);
+  const copper = view.material('#b45309', .38, .66);
+  const dark = view.material('#232932', .64, .28);
+  const bar = view.material('#cbd5e1', .26, .88);
+  for (const sx of [-19, 19]) view.box(group, 4, 15, 14, dark, sx, 15, 0);
+  const core = view.cylinder(group, 7.2, 7.2, 34, copper, 0, 14.5, 0);
+  core.rotation.z = Math.PI / 2;
+  for (let x = -14; x <= 14; x += 3.5) {
+    const ring = addMesh(view, group, new view.THREE.TorusGeometry(7.35, .42, 6, 18), brass, x, 14.5, 0);
+    ring.rotation.y = Math.PI / 2;
+  }
+  const rail = view.cylinder(group, 1.3, 1.3, 40, bar, 0, 24.5, 0);
+  rail.rotation.z = Math.PI / 2;
+  const wiper = new view.THREE.Group();
+  wiper.position.set(0, 24.5, 0);
+  view.box(wiper, 7.5, 6.2, 9.5, view.material('#f0622d', .42, .12), 0, 1.2, 0);
+  view.box(wiper, 2.2, 5.5, 4.5, brass, 0, -4.2, 0);
+  group.add(wiper);
+  return wiper;
+}
+
+function assembleDiode(view, group) {
+  const lead = view.material('#cbd5e1', .26, .88);
+  const body = view.material('#1e242c', .62, .22);
+  const band = view.material('#e2e8f0', .28, .82);
+  for (const sx of [-1, 1]) {
+    view.box(group, 12, 1.6, 1.6, lead, sx * 16, 12, 0);
+    view.cylinder(group, .9, .9, 5.5, lead, sx * 10, 9.5, 0);
+  }
+  const cyl = view.cylinder(group, 5.4, 5.4, 18, body, 0, 13.5, 0);
+  cyl.rotation.z = Math.PI / 2;
+  const stripe = view.cylinder(group, 5.55, 5.55, 3.2, band, 5.4, 13.5, 0);
+  stripe.rotation.z = Math.PI / 2;
+  const indMat = new view.THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 0, roughness: .25 });
+  const ring = addMesh(view, group, new view.THREE.TorusGeometry(5.8, .45, 6, 18), indMat, -2, 13.5, 0);
+  ring.rotation.y = Math.PI / 2;
+  ring.castShadow = false;
+  return indMat;
+}
+
+function assembleMotor(view, group) {
+  const steel = view.material('#94a3b8', .32, .84);
+  const dark = view.material('#2b333e', .58, .36);
+  const brass = view.material('#c29448', .3, .78);
+  const bladeMat = view.material('#f0622d', .38, .18);
+  view.cylinder(group, 13.5, 14.2, 14, dark, 0, 14.5, 0);
+  view.cylinder(group, 12.2, 12.2, 2.2, steel, 0, 22, 0);
+  const rotor = new view.THREE.Group();
+  rotor.position.set(0, 26.5, 0);
+  view.cylinder(rotor, 2.2, 2.2, 8, brass, 0, -2, 0);
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3;
+    const blade = view.box(rotor, 14, 1.6, 4.2, bladeMat, Math.cos(a) * 7.5, 1.5, Math.sin(a) * 7.5);
+    blade.rotation.y = -a;
+  }
+  group.add(rotor);
+  return rotor;
+}
+
+function assembleBuzzer(view, group) {
+  const dark = view.material('#1b2028', .65, .18);
+  const brass = view.material('#d97706', .34, .68);
+  view.cylinder(group, 12.5, 13.2, 13, dark, 0, 14, 0);
+  view.cylinder(group, 4.2, 4.2, 1.4, brass, 0, 20.8, 0);
+  const waveMat = new view.THREE.MeshBasicMaterial({ color: '#fbbf24', transparent: true, opacity: 0, depthWrite: false });
+  const wave = addMesh(view, group, new view.THREE.TorusGeometry(15.5, 1.1, 8, 28), waveMat, 0, 23, 0);
+  wave.rotation.x = Math.PI / 2;
+  wave.castShadow = false;
+  return { wave, waveMat };
+}
+
 function buildCircuitPart(view, group, type) {
   const [name, halfX, halfY] = CIRCUIT_INSTRUMENTS[type];
   const instrument = Boolean(INSTRUMENT_COLORS[type]);
@@ -295,6 +377,10 @@ function buildCircuitPart(view, group, type) {
     led: type === 'led' ? assembleLed(view, group) : null,
     fuse: type === 'fuse' ? assembleFuse(view, group) : null,
     capacitor: type === 'capacitor' ? assembleCapacitor(view, group) : null,
+    rheostat: type === 'rheostat' ? assembleRheostat(view, group) : null,
+    diode: type === 'diode' ? assembleDiode(view, group) : null,
+    motor: type === 'motor' ? assembleMotor(view, group) : null,
+    buzzer: type === 'buzzer' ? assembleBuzzer(view, group) : null,
     name, hudLabel: view.label(hud, name, 87, 13.2, 0, 3.8, 0), hud,
   };
 }
@@ -307,6 +393,9 @@ function circuitValue(comp, reading, resistance) {
   if (comp.type === 'voltmeter') return reading.invalid ? '—' : `${reading.dv.toFixed(2)} V`;
   if (comp.type === 'bulb') return reading.invalid ? '—' : `${reading.power.toFixed(2)} W`;
   if (comp.type === 'led') return reading.invalid ? '—' : (reading.i > 0.001 ? `${(reading.i * 1000).toFixed(0)} mA` : 'Kesim');
+  if (comp.type === 'diode') return reading.invalid ? '—' : (reading.i > 0.001 ? `${reading.i.toFixed(2)} A` : 'Kesim');
+  if (comp.type === 'motor') return reading.invalid ? '—' : `${Math.round(Math.abs(reading.i) * 420)} rpm`;
+  if (comp.type === 'buzzer') return reading.invalid ? '—' : (Math.abs(reading.i) > 0.05 ? 'Sesli' : 'Sessiz');
   if (comp.type === 'fuse') return comp.blown ? 'Attı!' : `${(comp.rating ?? 1).toFixed(1)} A`;
   if (comp.type === 'capacitor') return `${(comp.vc ?? 0).toFixed(1)} V`;
   return `${resistance < 10 ? resistance.toFixed(1) : Math.round(resistance)} Ω`;
@@ -328,7 +417,7 @@ function positionCircuitPart(view, circuit, data, comp, connected) {
   view.place(group, comp.x, comp.y);
   group.rotation.y = -rotation;
   group.userData.labPoint = { x: comp.x, y: comp.y };
-  const { posts, selection, lcd, bands, lever, bulb, led, fuse, capacitor, name, hud, hudLabel } = group.userData.parts;
+  const { posts, selection, lcd, bands, lever, bulb, led, fuse, capacitor, rheostat, diode, motor, buzzer, name, hud, hudLabel } = group.userData.parts;
   const reading = circuit.solution.compResults.get(comp.id) ?? { invalid: true };
   const resistance = data.resistance(comp);
   const value = circuitValue(comp, reading, resistance);
@@ -353,6 +442,23 @@ function positionCircuitPart(view, circuit, data, comp, connected) {
   if (capacitor) {
     const chargeFrac = Math.min(1, Math.abs(comp.vc ?? 0) / 12);
     capacitor.emissiveIntensity = chargeFrac * 1.35;
+  }
+  if (rheostat) {
+    const frac = Math.max(0, Math.min(1, ((comp.resistance ?? 50) - 1) / 499));
+    rheostat.position.x = -14 + frac * 28;
+  }
+  if (diode) {
+    diode.emissiveIntensity = !reading.invalid && reading.i > 0.001 ? 1.4 : 0;
+  }
+  if (motor) {
+    motor.rotation.y = comp._spin ?? 0;
+  }
+  if (buzzer) {
+    const active = !reading.invalid && Math.abs(reading.i) > 0.05;
+    const pulse = ((circuit.phase || 0) * 0.08) % 1;
+    buzzer.waveMat.opacity = active ? 0.78 * (1 - pulse) : 0;
+    const s = 0.7 + pulse * 0.9;
+    buzzer.wave.scale.set(s, s, 1);
   }
   for (const [index, pin] of CIRCUIT_TERMINALS.entries()) {
     const post = posts[index];
@@ -540,8 +646,8 @@ function buildOpticalElement(view, group, el) {
       geom.translate(0, Y_BEAM + h / 2, 0);
       addMesh(view, group, geom, glassMat).castShadow = false;
     }
-    view.box(group, 10, 4, span + 8, brass, 0, Y_BEAM - h / 2 - 2, 0);
-    view.box(group, 10, 4, span + 8, brass, 0, Y_BEAM + h / 2 + 2, 0);
+    view.box(group, 6, 3.2, span + 6, brass, 0, Y_BEAM - h / 2 - 1.8, 0);
+    view.box(group, 6, 3.2, span + 6, brass, 0, Y_BEAM + h / 2 + 1.8, 0);
     const signedF = el.type === 'convex' ? Math.max(40, Math.abs(el.f || 120)) : -Math.max(40, Math.abs(el.f || 120));
     for (const [fx, txt] of [[-signedF, 'F'], [signedF, "F'"]]) {
       const peg = view.cylinder(group, 3, 3.4, 3, brass, fx, 1.8, 0);
@@ -595,6 +701,68 @@ function buildOpticalElement(view, group, el) {
       tag.userData.labNoPick = true;
     }
     group.userData.selection = selectionBase(view, group, 44, halfLen * 2 + 10);
+    return;
+  }
+
+  if (el.type === 'mirror_convex') {
+    makeOpticalMountBase(view, group, 30, Math.min(48, halfLen * .9));
+    const f = Math.max(40, Math.abs(el.f || 110));
+    const R = 2 * f;
+    const maxA = Math.min(Math.asin(Math.min(.92, Math.max(.1, halfLen / R))), .78);
+    const segs = 20;
+    const shape = new view.THREE.Shape();
+    for (let i = 0; i <= segs; i++) {
+      const a = Math.PI - maxA + (2 * maxA * i) / segs;
+      const x = R + R * Math.cos(a);
+      const z = R * Math.sin(a);
+      if (i === 0) shape.moveTo(x, z);
+      else shape.lineTo(x, z);
+    }
+    for (let i = segs; i >= 0; i--) {
+      const a = Math.PI - maxA + (2 * maxA * i) / segs;
+      const x = R + (R - 6) * Math.cos(a);
+      const z = (R - 6) * Math.sin(a);
+      shape.lineTo(x, z);
+    }
+    shape.closePath();
+    const geom = new view.THREE.ExtrudeGeometry(shape, { depth: 44, bevelEnabled: false, curveSegments: 16 });
+    geom.rotateX(Math.PI / 2);
+    geom.translate(0, Y_BEAM + 22, 0);
+    addMesh(view, group, geom, view.material('#dbeafe', .08, .94));
+    for (const [fx, txt] of [[f, 'F'], [R, 'M']]) {
+      const peg = view.cylinder(group, 3, 3.4, 3, brass, fx, 1.8, 0);
+      peg.userData.labNoPick = true;
+      const tag = view.label(group, txt, 18, 12, fx, 4.2, 13);
+      tag.userData.labNoPick = true;
+    }
+    group.userData.selection = selectionBase(view, group, 44, halfLen * 2 + 10);
+    return;
+  }
+
+  if (el.type === 'aperture') {
+    makeOpticalMountBase(view, group, 26, Math.min(48, halfLen * .9));
+    const gap = Math.max(12, halfLen * 0.30);
+    const wing = Math.max(8, halfLen - gap);
+    const jawMat = view.material('#1a222b', .84, .12);
+    for (const s of [-1, 1]) {
+      view.box(group, 6, 48, wing, jawMat, 0, Y_BEAM, s * (gap + wing * 0.5));
+    }
+    view.box(group, 8, 4, halfLen * 2 + 4, housingMat, 0, Y_BEAM - 25, 0);
+    group.userData.selection = selectionBase(view, group, 24, halfLen * 2 + 10);
+    return;
+  }
+
+  if (el.type === 'filter') {
+    makeOpticalMountBase(view, group, 26, Math.min(48, halfLen * .9));
+    const span = halfLen * 2;
+    const fCol = el.filterColor === 'green' ? '#22c55e' : el.filterColor === 'blue' ? '#3b82f6' : '#ef4444';
+    const fMat = new view.THREE.MeshPhysicalMaterial({
+      color: fCol, emissive: fCol, emissiveIntensity: .26,
+      roughness: .08, metalness: 0, clearcoat: 1, transparent: true, opacity: .52, depthWrite: false, side: view.THREE.DoubleSide,
+    });
+    view.box(group, 5, 46, span, fMat, 0, Y_BEAM, 0).castShadow = false;
+    view.box(group, 8, 4, span + 4, housingMat, 0, Y_BEAM - 25, 0);
+    group.userData.selection = selectionBase(view, group, 24, span + 10);
     return;
   }
 
@@ -655,7 +823,8 @@ export function renderOptics3D(view, state, data) {
   for (const el of state.elements) {
     const fKey = Math.round(el.f || 0);
     const hKey = Math.round(el.halfLen || 0);
-    const group = view.node(`optics:el:${el.id}:${el.type}:${hKey}:${fKey}`, node => buildOpticalElement(view, node, el));
+    const cKey = el.filterColor || '';
+    const group = view.node(`optics:el:${el.id}:${el.type}:${hKey}:${fKey}:${cKey}`, node => buildOpticalElement(view, node, el));
     view.place(group, el.x, el.y);
     group.rotation.y = -((el.angle ?? 0) * Math.PI) / 180;
     group.userData.labPoint = { x: el.x, y: el.y };
@@ -707,7 +876,7 @@ export function renderOptics3D(view, state, data) {
     }
   });
 
-  const lens = state.elements.find(e => e.type === 'convex' || e.type === 'concave' || e.type === 'mirror_concave');
+  const lens = state.elements.find(e => e.type === 'convex' || e.type === 'concave' || e.type === 'mirror_concave' || e.type === 'mirror_convex');
   if (!lens) return;
   const addGuideRay = (parent, aArr, bArr, mat, radius = 0.95) => {
     const a = new THREE.Vector3(...aArr);
@@ -724,9 +893,9 @@ export function renderOptics3D(view, state, data) {
   const axisY = Y_BEAM - 20;
   for (const obj of state.elements) {
     if (obj.type !== 'object') continue;
-    const isMirror = lens.type === 'mirror_concave';
+    const isMirror = lens.type === 'mirror_concave' || lens.type === 'mirror_convex';
     const fVal = Math.max(40, Math.abs(lens.f || 110));
-    const fSigned = lens.type === 'concave' ? -fVal : fVal;
+    const fSigned = (lens.type === 'concave' || lens.type === 'mirror_convex') ? -fVal : fVal;
     const dx = lens.x - obj.x;
     const dO = isMirror ? Math.abs(dx) : dx;
     if (Math.abs(dO) <= 4 || Math.abs(dO - fSigned) <= 2) continue;

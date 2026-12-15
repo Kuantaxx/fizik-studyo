@@ -1755,7 +1755,7 @@ body.compact-inspector #controlCard .ctrl-row,
   height: 32px;
   padding: 0 8px 0 10px;
   border-radius: 10px;
-  color: var(--tf7-ink-1);
+  color: var(--tf7-ink);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -1767,7 +1767,7 @@ body.compact-inspector #controlCard .ctrl-row,
 }
 
 .transport-speed-pill .transport-speed-lbl {
-  color: var(--tf7-ink-2);
+  color: var(--tf7-mut);
   font-weight: 500;
 }
 
@@ -3659,35 +3659,148 @@ html[data-a11y-contrast="more"] .tf7-cm-dialog :where(button, input):focus-visib
 }
 
 /* ============================================================================
-   MOBILE BUTTON & TRANSPORT BAR POLISH (v9.46.30)
-   Restores compact single-row action scroll on .app-topbar, keeps dropdowns
-   unclipped inside the viewport, respects safe areas on .transport-bar and
-   lifts the Ekin-Fiz floating button above the transport bar.
+   ALL-VIEWPORT MOBILE & TABLET SIMULATION WORKSPACE OPTIMIZATION (v9.46.80)
+   Covers:
+   - Tablet Landscape (901px–1180px): 1024×768 iPad landscape spacing
+   - Tablet Portrait & Phone Landscape (651px–900px): 768×1024, 667×375, 844×390
+   - Phones Portrait (<= 650px): 360×640, 375×667, 390×844, 430×932
+   - Short Landscape Viewports (max-height: 500px): maximum canvas height
+   Eliminates topbar clipping, tab text overlap, transport bar dead-zone
+   collisions, and preserves comfortable touch targets with zero overflow.
    ============================================================================ */
-@media (max-width: 650px) {
+
+/* Restore active experiment capsule visibility on multi-screen & compact views */
+.app-topbar .topbar-center,
+body.has-screen-tabs .app-topbar .topbar-center {
+  display: flex !important;
+}
+
+/* Tablet Landscape (901px–1180px, e.g. 1024×768 iPad Landscape) */
+@media (min-width: 901px) and (max-width: 1180px) {
   .app-topbar {
-    padding: max(4px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) 5px max(6px, env(safe-area-inset-left, 0px)) !important;
-    gap: 5px 6px !important;
+    grid-template-columns: auto minmax(150px, 1fr) auto !important;
+    gap: 6px !important;
+    padding: 0 8px !important;
+  }
+
+  .app-topbar .topbar-left,
+  .app-topbar .topbar-right {
+    gap: 4px !important;
+  }
+
+  .app-topbar .sim-menu > summary {
+    padding: 0 9px !important;
+    font-size: 12px !important;
+  }
+
+  .stage-legend {
+    top: calc(var(--live-header-height, var(--topbar-h)) + 74px) !important;
+    max-width: min(360px, calc((100vw - var(--inspector-w)) * 0.44)) !important;
+    gap: 4px !important;
+  }
+
+  body.has-screen-tabs .stage-legend {
+    top: calc(var(--live-header-height, var(--topbar-h)) + 108px) !important;
+  }
+
+  .stage-legend .legend-pill {
+    padding: 3px 7px !important;
+    font-size: 11px !important;
+  }
+
+  .transport-bar {
+    left: calc((100vw - var(--inspector-w)) * 0.5 + 14px) !important;
+    max-width: calc(100vw - var(--inspector-w) - 28px) !important;
+    padding: 4px 6px !important;
+    gap: 3px !important;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .transport-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .transport-bar > * {
+    flex: 0 0 auto;
+  }
+
+  .transport-bar .t-btn,
+  .transport-bar .sim-menu > summary {
+    padding: 0 7px !important;
+    font-size: 11.5px !important;
+    gap: 4px !important;
+  }
+
+  .transport-bar #btnPlayPause {
+    min-width: 74px !important;
+  }
+
+  .transport-bar .transport-speed-pill {
+    padding: 0 5px !important;
+    gap: 3px !important;
+  }
+
+  .transport-bar .transport-speed-pill .transport-speed-lbl {
+    display: none !important;
+  }
+
+  .stage-zoom-capsule {
+    bottom: 66px !important;
+  }
+
+  .character-guide-btn,
+  #characterGuideTrigger,
+  .ekin-fiz-fab,
+  .ef-toggle {
+    bottom: 106px !important;
+  }
+}
+
+/* Tablet Portrait, Phone Landscape & All Compact Viewports (<= 900px) */
+@media (max-width: 900px) {
+  .app-topbar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: auto !important;
+    min-height: 46px !important;
+    padding: max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 4px max(8px, env(safe-area-inset-left, 0px)) !important;
+    gap: 5px !important;
     overflow: visible !important;
   }
 
+  .app-topbar .topbar-left,
+  .app-topbar .topbar-center,
+  .app-topbar .topbar-right {
+    height: auto !important;
+  }
+
   .app-topbar .topbar-left {
-    flex: 0 0 auto;
-    gap: 4px;
+    flex: 0 0 auto !important;
+    gap: 4px !important;
+  }
+
+  .app-topbar .topbar-center {
+    flex: 1 1 110px !important;
+    min-width: 92px !important;
+    width: auto !important;
   }
 
   .app-topbar .topbar-right {
-    flex: 1 1 0%;
-    min-width: 0;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
     flex-wrap: nowrap !important;
-    justify-content: flex-start !important;
-    align-items: center;
+    justify-content: flex-end !important;
+    align-items: center !important;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     gap: 4px !important;
-    padding-bottom: 0;
+    padding-bottom: 0 !important;
   }
 
   .app-topbar .topbar-right::-webkit-scrollbar {
@@ -3695,60 +3808,254 @@ html[data-a11y-contrast="more"] .tf7-cm-dialog :where(button, input):focus-visib
   }
 
   .app-topbar .topbar-right > * {
-    flex-shrink: 0;
+    flex: 0 0 auto;
+  }
+
+  /* Avoid duplicate theme button on compact viewports (#btnQuickTheme + Öğretmen > Renk modu remain) */
+  .app-topbar .ws-theme-menu {
+    display: none !important;
+  }
+
+  .app-topbar .tb-home-pill,
+  .app-topbar .tb-focus-pill,
+  .app-topbar .topbar-search-pill {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    padding: 0 !important;
+  }
+
+  .app-topbar .view-mode-switch {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 2px !important;
+    gap: 1px !important;
+    margin-inline-end: 0 !important;
+  }
+
+  .app-topbar .view-mode-btn {
+    min-width: 28px !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 7px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+  }
+
+  .app-topbar .topbar-quick-actions {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    padding: 2px !important;
+    gap: 1px !important;
+  }
+
+  .app-topbar .topbar-quick-actions .rail-btn,
+  .app-topbar .topbar-quick-actions .tb-pill-btn {
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    padding: 0 !important;
+  }
+
+  .app-topbar .topbar-quick-actions .tb-quick-sep {
+    margin: 0 2px !important;
+    height: 16px !important;
   }
 
   .app-topbar .sim-menu > summary {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    min-width: 0 !important;
     padding: 0 8px !important;
     font-size: 12px !important;
-    white-space: nowrap;
+    white-space: nowrap !important;
+  }
+
+  .app-topbar #btnReopenControls {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    width: auto !important;
+    min-width: 34px !important;
+    padding: 0 8px !important;
+    gap: 5px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  .app-topbar .topbar-catalog-capsule {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    padding: 2px !important;
+  }
+
+  .app-topbar .topbar-catalog-capsule .tb-catalog-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    padding: 0 6px !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+  }
+
+  .app-topbar .topbar-catalog-capsule .tb-catalog-btn > svg:first-child {
+    flex-shrink: 0;
+  }
+
+  .app-topbar .topbar-catalog-capsule .tb-catalog-btn .code-badge {
+    flex-shrink: 0;
+    font-size: 10.5px !important;
+    padding: 2px 5px !important;
+  }
+
+  .app-topbar .topbar-catalog-capsule .tb-catalog-btn .sim-name {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    -webkit-line-clamp: unset !important;
   }
 
   .app-topbar .sim-menu[open] > .sim-menu-panel {
     position: fixed !important;
-    top: calc(var(--live-header-height, 94px) + 6px) !important;
+    top: calc(var(--live-header-height, 52px) + 6px) !important;
     left: max(8px, env(safe-area-inset-left, 0px)) !important;
     right: max(8px, env(safe-area-inset-right, 0px)) !important;
     bottom: auto !important;
     width: auto !important;
     min-width: 0 !important;
-    max-width: none !important;
+    max-width: min(440px, calc(100vw - 16px)) !important;
+    margin-inline: auto !important;
     max-height: min(64dvh, 480px) !important;
     overflow-y: auto;
     overscroll-behavior: contain;
+    z-index: 95 !important;
   }
 
+  /* Screen Tabs: full natural width per tab, zero text collision, crisp scroll */
   .sim-screen-tabs {
     left: max(8px, env(safe-area-inset-left, 0px)) !important;
     right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    top: calc(var(--live-header-height, 50px) + 6px) !important;
+    width: fit-content !important;
     max-width: calc(100vw - 16px) !important;
-    overflow-x: auto;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    overflow-x: auto !important;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    padding: 3px !important;
+    gap: 4px !important;
+    border-radius: 10px !important;
   }
 
   .sim-screen-tabs::-webkit-scrollbar {
     display: none;
   }
 
+  .sim-screen-tabs .screen-tab-btn,
   .sim-screen-tabs button,
   .sim-screen-tab {
-    flex-shrink: 0;
-    white-space: nowrap;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    min-height: 32px !important;
+    padding: 5px 11px !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    border-radius: 7px !important;
   }
 
-  .transport-bar,
-  body.smartboard-mode .transport-bar {
-    left: max(6px, env(safe-area-inset-left, 0px)) !important;
-    right: max(6px, env(safe-area-inset-right, 0px)) !important;
-    bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+  /* Telemetry HUD: aligned cleanly to left edge since tool rail moves into Araçlar */
+  #telemetryHud,
+  .telemetry-hud,
+  .energy-hud {
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: auto !important;
+    width: min(420px, calc(100vw - 16px)) !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+
+  #btnToggleTelemetry {
+    min-height: 36px !important;
+    padding-inline: 10px !important;
+  }
+
+  /* Stage Touch Controls: neatly centered horizontal ribbon above transport bar */
+  .stage-touch-controls {
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 54px) !important;
     transform: none !important;
-    max-width: none !important;
-    padding: 4px 5px !important;
-    gap: 4px !important;
+    width: fit-content !important;
+    max-width: calc(100vw - 16px) !important;
+    margin-inline: auto !important;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px !important;
+    padding: 2px 0 !important;
+  }
+
+  .stage-touch-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stage-touch-controls .touch-chip {
+    flex: 0 0 auto !important;
+    padding: 3px 6px !important;
+    gap: 5px !important;
+  }
+
+  .stage-touch-controls .touch-step-btn {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+  }
+
+  /* Bottom Transport Bar: fixes 651px–900px dead-zone collision completely */
+  .transport-bar,
+  body.inspector-closed .transport-bar,
+  body.focus-mode .transport-bar,
+  body.smartboard-mode .transport-bar {
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+    bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+    width: fit-content !important;
+    max-width: calc(100vw - 16px) !important;
+    margin-inline: auto !important;
+    transform: none !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 4px 6px !important;
+    gap: 5px !important;
     border-radius: 14px !important;
-    overflow-x: auto;
+    overflow-x: auto !important;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -3764,6 +4071,38 @@ html[data-a11y-contrast="more"] .tf7-cm-dialog :where(button, input):focus-visib
     -webkit-backdrop-filter: none !important;
   }
 
+  .transport-bar > .t-btn,
+  .transport-bar > .sim-menu,
+  .transport-bar > .transport-speed-pill,
+  body.smartboard-mode .transport-bar > .t-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  .transport-bar > .t-btn,
+  .transport-bar .sim-menu > summary,
+  body.smartboard-mode .transport-bar > .t-btn {
+    min-height: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    padding: 0 11px !important;
+    font-size: 12.5px !important;
+    line-height: 1 !important;
+  }
+
+  .transport-bar #btnPlayPause {
+    min-width: 82px !important;
+  }
+
+  .transport-bar #btnRecordPoint {
+    white-space: nowrap !important;
+  }
+
+  .transport-speed-pill {
+    height: 40px !important;
+    padding: 0 7px !important;
+  }
+
   .transport-bar .sim-menu[open] > .sim-menu-panel {
     position: fixed !important;
     left: max(8px, env(safe-area-inset-left, 0px)) !important;
@@ -3772,24 +4111,11 @@ html[data-a11y-contrast="more"] .tf7-cm-dialog :where(button, input):focus-visib
     top: auto !important;
     width: auto !important;
     min-width: 0 !important;
-    max-width: none !important;
+    max-width: min(440px, calc(100vw - 16px)) !important;
+    margin-inline: auto !important;
     max-height: min(56dvh, 400px) !important;
     overflow-y: auto;
-  }
-
-  .transport-bar .t-btn,
-  .transport-bar .sim-menu > summary {
-    min-height: 40px !important;
-    padding: 0 8px !important;
-    font-size: 12px !important;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .transport-speed-pill {
-    height: 40px;
-    padding: 0 6px;
-    flex-shrink: 0;
+    z-index: 95 !important;
   }
 
   .character-guide-btn,
@@ -3799,17 +4125,416 @@ html[data-a11y-contrast="more"] .tf7-cm-dialog :where(button, input):focus-visib
     bottom: calc(max(6px, env(safe-area-inset-bottom, 0px)) + 58px) !important;
     left: max(8px, env(safe-area-inset-left, 0px)) !important;
   }
+
+  /* Tactile Mobile Inspector Bottom Sheet */
+  #controlCard.inspector-panel {
+    border-radius: 16px !important;
+    left: max(8px, env(safe-area-inset-left, 0px)) !important;
+    right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  }
+
+  #controlCard.inspector-panel.collapsed {
+    transform: translateY(calc(100% + 100px)) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  #controlCard input[type="range"]::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    margin-top: -7px;
+  }
+
+  #controlCard input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+  }
 }
 
-@media (max-width: 520px) {
+/* Phones Portrait & Compact Widths (<= 650px: 360×640, 375×667, 390×844, 430×932) */
+@media (max-width: 650px) {
+  .app-topbar {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    padding: max(4px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) 5px max(6px, env(safe-area-inset-left, 0px)) !important;
+    gap: 5px 5px !important;
+  }
+
+  /* Row 1: Navigation + View Mode on Left, Active Experiment Capsule fills remaining width */
+  .app-topbar .topbar-left {
+    order: 1 !important;
+    flex: 0 0 auto !important;
+    gap: 3px !important;
+  }
+
+  .app-topbar .topbar-center {
+    order: 2 !important;
+    flex: 1 1 104px !important;
+    min-width: 96px !important;
+    width: auto !important;
+  }
+
+  /* Row 2: Full-width balanced action strip — zero right-edge clipping even on 360px */
+  .app-topbar .topbar-right {
+    order: 3 !important;
+    flex: 1 0 100% !important;
+    width: 100% !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+    padding-top: 1px;
+  }
+
+  .app-topbar .tb-home-pill,
+  .app-topbar .tb-focus-pill,
+  .app-topbar .topbar-search-pill {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+  }
+
+  .app-topbar .view-mode-switch {
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+
+  .app-topbar .view-mode-btn {
+    min-width: 25px !important;
+    min-height: 26px !important;
+    height: 26px !important;
+    padding: 0 5px !important;
+    font-size: 10.5px !important;
+  }
+
+  .app-topbar .topbar-catalog-capsule {
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+  }
+
+  .app-topbar .topbar-catalog-capsule .tb-catalog-btn {
+    height: 26px !important;
+    min-height: 26px !important;
+    max-height: 26px !important;
+    padding: 0 5px !important;
+    gap: 4px !important;
+  }
+
+  .app-topbar .topbar-catalog-capsule .tb-catalog-btn > svg:first-child {
+    width: 13px;
+    height: 13px;
+  }
+
+  .app-topbar .topbar-quick-actions {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+  }
+
+  .app-topbar .sim-menu > summary {
+    padding: 0 7px !important;
+    font-size: 11.5px !important;
+  }
+
+  .app-topbar #btnReopenControls {
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+    width: auto !important;
+    min-width: 34px !important;
+    background: var(--tf7-panel2) !important;
+    border: 1px solid var(--tf7-seam) !important;
+  }
+
+  .app-topbar #btnReopenControls.active {
+    background: var(--tf7-active-bg) !important;
+    color: var(--tf7-active-fg) !important;
+    border-color: var(--tf7-active-bg) !important;
+  }
+
+  .app-topbar #btnReopenControls .compact-parameters-label {
+    display: inline !important;
+    font-size: 11.5px !important;
+  }
+
+  .app-topbar #btnReopenControls > svg {
+    display: none !important;
+  }
+
+  /* Compact transport bar: all 5 phone controls fit cleanly across 360px–650px */
+  .transport-bar,
+  body.inspector-closed .transport-bar,
+  body.focus-mode .transport-bar,
+  body.smartboard-mode .transport-bar {
+    padding: 4px 5px !important;
+    gap: 4px !important;
+  }
+
+  .transport-bar > .t-btn,
+  .transport-bar .sim-menu > summary,
+  body.smartboard-mode .transport-bar > .t-btn {
+    min-height: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    padding: 0 9px !important;
+    font-size: 12px !important;
+  }
+
+  .transport-bar #btnPlayPause {
+    min-width: 72px !important;
+  }
+
   .transport-speed-pill .transport-speed-lbl,
   .transport-speed-pill > svg {
     display: none;
   }
+}
 
-  .transport-bar .t-btn,
-  .transport-bar .sim-menu > summary {
+/* Narrow Android & iPhone SE Phones (<= 400px: 360×640, 375×667, 390×844) */
+@media (max-width: 380px) {
+  .app-topbar .topbar-catalog-capsule .tb-catalog-btn .sim-name {
+    display: none !important;
+  }
+
+  .app-topbar .topbar-catalog-capsule .tb-catalog-btn {
+    justify-content: center !important;
+  }
+}
+
+@media (max-width: 400px) {
+  .app-topbar .topbar-quick-actions .rail-btn,
+  .app-topbar .topbar-quick-actions .tb-pill-btn {
+    width: 29px !important;
+    min-width: 29px !important;
+  }
+
+  .app-topbar .sim-menu > summary {
+    padding: 0 6px !important;
+    font-size: 11px !important;
+  }
+
+  .app-topbar #btnReopenControls {
+    padding: 0 7px !important;
+    font-size: 11px !important;
+  }
+
+  .transport-bar,
+  body.inspector-closed .transport-bar,
+  body.focus-mode .transport-bar,
+  body.smartboard-mode .transport-bar {
+    gap: 3px !important;
+    padding: 3px 4px !important;
+  }
+
+  .transport-bar > .t-btn,
+  .transport-bar .sim-menu > summary,
+  body.smartboard-mode .transport-bar > .t-btn {
     padding: 0 7px !important;
     font-size: 11.5px !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+  }
+
+  .transport-bar #btnPlayPause {
+    min-width: 64px !important;
+  }
+
+  .transport-bar #recordCountBadge {
+    display: none !important;
+  }
+}
+
+/* Short Landscape Phones (e.g., 667×375, 740×360, 844×390) — maximize stage height */
+@media (max-width: 900px) and (max-height: 500px) {
+  .app-topbar {
+    flex-wrap: nowrap !important;
+    min-height: 40px !important;
+    padding: 2px max(6px, env(safe-area-inset-right, 0px)) 2px max(6px, env(safe-area-inset-left, 0px)) !important;
+    gap: 4px !important;
+  }
+
+  .app-topbar .topbar-left {
+    order: 1 !important;
+    flex: 0 0 auto !important;
+  }
+
+  .app-topbar .topbar-center {
+    order: 2 !important;
+    flex: 1 1 88px !important;
+    min-width: 76px !important;
+  }
+
+  .app-topbar .topbar-right {
+    order: 3 !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+    justify-content: flex-end !important;
+  }
+
+  .app-topbar .tb-home-pill,
+  .app-topbar .tb-focus-pill,
+  .app-topbar .topbar-search-pill,
+  .app-topbar .topbar-catalog-capsule,
+  .app-topbar .topbar-quick-actions,
+  .app-topbar .view-mode-switch,
+  .app-topbar .sim-menu > summary,
+  .app-topbar #btnReopenControls {
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+  }
+
+  .app-topbar .topbar-quick-actions .rail-btn,
+  .app-topbar .topbar-quick-actions .tb-pill-btn {
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    max-height: 24px !important;
+  }
+
+  .app-topbar .view-mode-btn {
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 5px !important;
+    font-size: 10.5px !important;
+  }
+
+  .app-topbar .topbar-catalog-capsule .tb-catalog-btn {
+    height: 24px !important;
+    min-height: 24px !important;
+    max-height: 24px !important;
+  }
+
+  .sim-screen-tabs {
+    top: calc(var(--live-header-height, 36px) + 4px) !important;
+    padding: 2px !important;
+    gap: 3px !important;
+  }
+
+  .sim-screen-tabs .screen-tab-btn,
+  .sim-screen-tabs button,
+  .sim-screen-tab {
+    min-height: 26px !important;
+    padding: 3px 9px !important;
+    font-size: 11px !important;
+  }
+
+  /* Ultra-slim 1-line inline telemetry strip so the physics apparatus gets >=55% stage height */
+  #telemetryHud,
+  .telemetry-hud {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: fit-content !important;
+    max-width: calc(100vw - 16px) !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #telemetryHud .telemetry-toolbar {
+    border-bottom: none !important;
+    border-inline-end: 1px solid var(--tf7-seam);
+    flex-shrink: 0;
+  }
+
+  #btnToggleTelemetry {
+    min-height: 30px !important;
+    padding-inline: 8px !important;
+  }
+
+  #btnToggleTelemetry .telemetry-title {
+    font-size: 11.5px !important;
+  }
+
+  #telemetryHud #metricsGrid {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    max-height: 32px !important;
+    padding: 2px 6px !important;
+    gap: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none;
+  }
+
+  #telemetryHud #metricsGrid::-webkit-scrollbar {
+    display: none;
+  }
+
+  #telemetryHud .metric-box {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    gap: 4px !important;
+    flex: 0 0 auto !important;
+    padding: 0 8px !important;
+    white-space: nowrap !important;
+  }
+
+  #telemetryHud .metric-lbl {
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
+  }
+
+  #telemetryHud .metric-val {
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  .stage-touch-controls {
+    bottom: calc(max(4px, env(safe-area-inset-bottom, 0px)) + 44px) !important;
+  }
+
+  .stage-touch-controls .touch-chip {
+    padding: 2px 5px !important;
+    gap: 4px !important;
+    font-size: 11px !important;
+  }
+
+  .stage-touch-controls .touch-step-btn {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+  }
+
+  .transport-bar,
+  body.inspector-closed .transport-bar,
+  body.focus-mode .transport-bar,
+  body.smartboard-mode .transport-bar {
+    bottom: max(4px, env(safe-area-inset-bottom, 0px)) !important;
+    padding: 3px 5px !important;
+    gap: 4px !important;
+    min-height: 36px !important;
+  }
+
+  .transport-bar > .t-btn,
+  .transport-bar .sim-menu > summary,
+  body.smartboard-mode .transport-bar > .t-btn {
+    min-height: 32px !important;
+    height: 32px !important;
+    min-width: 34px !important;
+    padding: 0 9px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Landscape side-sheet inspector: clean slide-off when collapsed */
+  #controlCard.inspector-panel {
+    top: calc(var(--live-header-height, 42px) + 4px) !important;
+    left: auto !important;
+    right: max(6px, env(safe-area-inset-right, 0px)) !important;
+    bottom: calc(max(4px, env(safe-area-inset-bottom, 0px)) + 44px) !important;
+    width: clamp(220px, 41vw, 310px) !important;
+    max-height: none !important;
+  }
+
+  #controlCard.inspector-panel.collapsed {
+    transform: translateX(calc(100% + 24px)) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
 }

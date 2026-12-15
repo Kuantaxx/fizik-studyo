@@ -118,4 +118,42 @@ with patch('socket.socket') as sock:
     assert m['detect_lan_ip']('192.168.1.9') == '192.168.1.9'
     sock.return_value.__enter__.return_value.bind.assert_called_once_with(('192.168.1.9', 0))
 `]);
+
+// D08. Narrator micro-unit pronunciation, full-step scripts, and launcher security headers.
+assert.match(toSpokenTurkish('Kuvvet: 25 µN, Alan: 12 μT'), /mikronewton.*mikrotesla/);
+const sampleWithThreeSteps = ALL_SIMS.find(s => Array.isArray(s.steps) && s.steps.length >= 3 && !s.guide);
+assert.ok(sampleWithThreeSteps && buildExperimentScript(sampleWithThreeSteps).includes(sampleWithThreeSteps.steps[2]));
+const pardusLauncher = read('packaging/pardus/launcher.py');
+assert.match(pardusLauncher, /X-Frame-Options',\s*'SAMEORIGIN'/);
+assert.doesNotMatch(pardusLauncher, /script-src 'self' 'unsafe-inline'/);
+const macLauncher = read('Fizik-Stüdyo.command');
+assert.match(macLauncher, /raw_path\.startswith\('\/\/'\)/);
+
+// D09. Pardus ETAP 19/23 packaging & FATİH Faz 1/2/3 launcher hardware profile checks.
+const buildPardusSrc = read('scripts/build_pardus.py');
+assert.match(buildPardusSrc, /Depends: python3 \(>= 3\.7\)/, 'ETAP 19 requires Python 3.7 compatibility');
+assert.match(buildPardusSrc, /\/etc\/skel\/Masaüstü/, 'ETAP postinst must deploy /etc/skel/Masaüstü shortcut');
+assert.match(read('packaging/pardus/tymm-fizik-laboratuvari.desktop'), /X-Pardus-ETAP=true/);
+execFileSync('python3', ['-B', '-c', `
+import runpy, tempfile
+from pathlib import Path
+m = runpy.run_path('packaging/pardus/launcher.py')
+faz1 = m['detect_board_tier']('faz1')
+assert faz1['tier'] == 'faz1' and faz1['quality'] == 'board' and faz1['low_ram'] is True
+faz2 = m['detect_board_tier']('faz2')
+assert faz2['tier'] == 'faz2' and faz2['quality'] == 'balanced' and faz2['low_ram'] is False
+faz3 = m['detect_board_tier']('faz3')
+assert faz3['tier'] == 'faz3' and faz3['quality'] == 'balanced'
+url = m['build_launch_url']('http://127.0.0.1:8080/', True, faz1)
+assert 'etap=1' in url and 'tier=faz1' in url and 'quality=board' in url
+with tempfile.TemporaryDirectory() as td:
+    import os
+    os.environ['XDG_DATA_HOME'] = td
+    prof = m['get_firefox_profile_dir'](True)
+    user_js = (Path(prof) / 'user.js').read_text(encoding='utf-8')
+    assert 'media.autoplay.default' in user_js
+    assert 'browser.gesture.swipe.left' in user_js
+    assert 'webgl.force-enabled' in user_js
+`]);
+
 console.log('Distribution checks passed for ' + manifest.length + ' lesson scripts, cancellation, packaging and LAN.');

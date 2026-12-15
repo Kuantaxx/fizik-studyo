@@ -19,8 +19,32 @@ body.smartboard-mode #controlCard .ctrl-label,
 body.smartboard-mode #controlCard .slider-label { font-size: 15px; }
 body.smartboard-mode #controlCard .slider-val,
 body.smartboard-mode #controlCard output { font-size: 15px; }
-body.smartboard-mode #controlCard input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -8px; }
-body.smartboard-mode #controlCard input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+body.smartboard-mode #controlCard input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; }
+body.smartboard-mode #controlCard input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; }
+body.smartboard-mode #controlCard input[type="range"] { min-height: 36px; touch-action: none; }
+body.smartboard-mode .preset-chip { min-height: 40px; padding-inline: 12px; font-size: 13.5px; }
+
+/* Pardus ETAP 19/23 & FATİH IR Touchscreen Ergonomics */
+body.smartboard-mode,
+body.etap-mode {
+  overscroll-behavior: none;
+}
+body.smartboard-mode :is(.app-topbar, .transport-bar, .stage-tool-rail, #controlCard),
+body.etap-mode :is(.app-topbar, .transport-bar, .stage-tool-rail, #controlCard) {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+body.smartboard-mode :is(#canvas2D, #viewport3D, .oscilloscope-canvas),
+body.etap-mode :is(#canvas2D, #viewport3D, .oscilloscope-canvas) {
+  touch-action: none;
+}
+
+/* FATİH Faz 1 (4 GB RAM / Intel HD 3000) — disable costly glass blur passes for 60 FPS */
+body.etap-faz1 :is(.app-topbar, .transport-bar, .telemetry-hud, .stage-tool-rail, .inspector-panel, .stage-legend) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 
 @media (min-width: 901px) {
   body.smartboard-mode .stage-legend {

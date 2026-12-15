@@ -21,7 +21,7 @@ import sys
 import threading
 import time
 from urllib.error import URLError
-from urllib.parse import unquote, urlparse
+from urllib.parse import urlencode, unquote, urlparse
 from urllib.request import urlopen
 
 APP_ID = 'tymm-fizik-laboratuvari'
@@ -113,6 +113,7 @@ def make_handler(root_dir: Path, identity: bytes, tracker: ActivityTracker):
 
         def _send_security_headers(self):
             self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('X-Frame-Options', 'SAMEORIGIN')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.send_header(
                 'Permissions-Policy',
@@ -121,7 +122,7 @@ def make_handler(root_dir: Path, identity: bytes, tracker: ActivityTracker):
             )
             self.send_header(
                 'Content-Security-Policy',
-                "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                "default-src 'self'; script-src 'self' 'sha256-NvLqg7sa9HUlTP8WfdaFT44Dt5mX9YaDyt7576wkfUw=' 'sha256-uMOR++NmTKkiCKAQC7vVE15LUO6uJ6q7GbKozVfNYgE=' 'sha256-h3k2OM4m3sgXSp/lFtZE/qEje10HwwrDh9H36YhNHGI='; "
                 "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
                 "media-src 'self' blob:; font-src 'self'; "
                 "connect-src 'self' blob:; worker-src 'self' blob:; "
@@ -350,11 +351,150 @@ def bind_server(host: str, preferred_port: int | None, handler_cls, identity: by
     return server, server.server_address[1]
 
 
+def detect_etap_environment() -> bool:
+    """Detect Pardus ETAP 19 / ETAP 23 interactive smartboard environments."""
+    if os.environ.get('FIZIK_STUDYO_ETAP') == '1':
+        return True
+    desktop = (
+        os.environ.get('XDG_CURRENT_DESKTOP', '') + ' ' +
+        os.environ.get('DESKTOP_SESSION', '')
+    ).lower()
+    if 'etap' in desktop:
+        return True
+    for marker in ('/etc/etap-release', '/usr/share/etap', '/etc/pardus/etap'):
+        if Path(marker).exists():
+            return True
+    for tool in ('etap-panel', 'eta-panel', 'eta-keyboard', 'etap-admin', 'eta-register'):
+        if shutil.which(tool):
+            return True
+    try:
+        os_rel = Path('/etc/os-release').read_text(encoding='utf-8', errors='ignore').lower()
+        if 'pardus' in os_rel and 'etap' in os_rel:
+            return True
+    except OSError:
+        pass
+    return False
+
+
+def _read_total_ram_mib() -> int:
+    try:
+        for line in Path('/proc/meminfo').read_text(encoding='utf-8', errors='ignore').splitlines():
+            if line.startswith('MemTotal:'):
+                parts = line.split()
+                if len(parts) >= 2 and parts[1].isdigit():
+                    return int(parts[1]) // 1024
+    except OSError:
+        pass
+    return 0
+
+
+def _read_gpu_summary() -> str:
+    lspci = shutil.which('lspci')
+    if lspci:
+        try:
+            out = subprocess.check_output([lspci], text=True, timeout=1.5, stderr=subprocess.DEVNULL)
+            gpu_lines = [
+                line.lower() for line in out.splitlines()
+                if 'vga' in line.lower() or '3d controller' in line.lower() or 'display controller' in line.lower()
+            ]
+            if gpu_lines:
+                return ' | '.join(gpu_lines)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return ''
+
+
+def detect_board_tier(explicit_tier: str = 'auto') -> dict:
+    """Classify FATİH smartboard hardware generation (Faz 1 / Faz 2 / Faz 3) safely."""
+    if explicit_tier in ('faz1', 'faz2', 'faz3'):
+        quality_map = {'faz1': 'board', 'faz2': 'balanced', 'faz3': 'balanced'}
+        return {
+            'tier': explicit_tier,
+            'quality': quality_map[explicit_tier],
+            'low_ram': explicit_tier == 'faz1',
+            'ram_mib': _read_total_ram_mib(),
+            'cores': os.cpu_count() or 2,
+        }
+    ram_mib = _read_total_ram_mib()
+    cores = os.cpu_count() or 4
+    gpu = _read_gpu_summary()
+
+    # FATİH Faz 1: Vestel Intel i3-2330M (Sandy Bridge), 4 GB RAM, Intel HD 3000
+    is_legacy_igpu = any(
+        token in gpu for token in (
+            '2nd generation core', '3rd generation core', 'sandy bridge', 'ivy bridge',
+            'hd graphics 2000', 'hd graphics 3000', 'hd graphics 2500', 'hd graphics 4000',
+            'llvmpipe', 'softpipe'
+        )
+    )
+    if (0 < ram_mib <= 5120) or is_legacy_igpu or cores <= 2:
+        return {'tier': 'faz1', 'quality': 'board', 'low_ram': True, 'ram_mib': ram_mib, 'cores': cores}
+
+    # FATİH Faz 2: Vestel Intel i3-4000M / i5, 8 GB RAM, Intel HD 4600 (Haswell)
+    is_mid_igpu = any(
+        token in gpu for token in (
+            '4th generation core', 'haswell', 'hd graphics 4400', 'hd graphics 4600',
+            'broadwell', 'hd graphics 520', 'hd graphics 530'
+        )
+    )
+    if (0 < ram_mib <= 10240) or is_mid_igpu or cores <= 4:
+        return {'tier': 'faz2', 'quality': 'balanced', 'low_ram': False, 'ram_mib': ram_mib, 'cores': cores}
+
+    # FATİH Faz 3 / Faz 3+: Arçelik / Aidata OPS i5/i7, 16 GB RAM, 4K UHD panel
+    return {'tier': 'faz3', 'quality': 'balanced', 'low_ram': False, 'ram_mib': ram_mib, 'cores': cores}
+
+
+def build_launch_url(base_url: str, is_etap: bool, board_info: dict | None = None) -> str:
+    if not is_etap and not board_info:
+        return base_url
+    params = {}
+    if is_etap:
+        params['etap'] = '1'
+        params['board'] = '1'
+    if board_info:
+        if board_info.get('tier'):
+            params['tier'] = str(board_info['tier'])
+        if board_info.get('quality'):
+            params['quality'] = str(board_info['quality'])
+    if not params:
+        return base_url
+    sep = '&' if '?' in base_url else '?'
+    return f'{base_url}{sep}{urlencode(params)}'
+
+
 def get_profile_dir() -> Path:
     xdg_data = os.environ.get('XDG_DATA_HOME')
     base = Path(xdg_data) if xdg_data else (Path.home() / '.local' / 'share')
     profile = base / APP_ID / 'browser-profile'
     profile.mkdir(parents=True, exist_ok=True)
+    return profile
+
+
+def get_firefox_profile_dir(software_webgl: bool = False) -> Path:
+    """Create an isolated Firefox ESR profile tuned for Pardus ETAP smartboards."""
+    xdg_data = os.environ.get('XDG_DATA_HOME')
+    base = Path(xdg_data) if xdg_data else (Path.home() / '.local' / 'share')
+    profile = base / APP_ID / 'firefox-profile'
+    profile.mkdir(parents=True, exist_ok=True)
+    prefs = [
+        '// Auto-generated by TYMM Fizik Laboratuvarı Pardus ETAP launcher',
+        'user_pref("browser.shell.checkDefaultBrowser", false);',
+        'user_pref("browser.tabs.warnOnClose", false);',
+        'user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);',
+        'user_pref("datareporting.policy.dataSubmissionEnabled", false);',
+        'user_pref("media.autoplay.default", 0);',
+        'user_pref("dom.w3c_touch_events.enabled", 1);',
+        'user_pref("browser.gesture.swipe.left", "");',
+        'user_pref("browser.gesture.swipe.right", "");',
+        'user_pref("apz.overscroll.enabled", false);',
+        'user_pref("ui.osk.enabled", true);',
+    ]
+    if software_webgl:
+        prefs.append('user_pref("webgl.force-enabled", true);')
+    try:
+        (profile / 'user.js').write_text('\n'.join(prefs) + '\n', encoding='utf-8')
+    except OSError:
+        pass
     return profile
 
 
@@ -372,7 +512,7 @@ def notify_missing_browser(url: str):
         subprocess.Popen(['kdialog', '--title', APP_TITLE, '--sorry', msg])
 
 
-def launch_browser(url: str, mode: str, software_webgl: bool):
+def launch_browser(url: str, mode: str, software_webgl: bool, is_etap: bool = False, low_ram: bool = False):
     if not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
         print(f'Grafik oturumu algılanmadı. Tarayıcıdan şu adresi açın: {url}', flush=True)
         return None
@@ -394,8 +534,14 @@ def launch_browser(url: str, mode: str, software_webgl: bool):
             '--disable-translate',
             '--metrics-recording-only',
             '--touch-events=enabled',
+            '--overscroll-history-navigation=0',
+            '--disable-pinch',
             '--autoplay-policy=no-user-gesture-required',
         ]
+        if os.environ.get('WAYLAND_DISPLAY'):
+            cmd.append('--ozone-platform-hint=auto')
+        if low_ram:
+            cmd.extend(['--disable-dev-shm-usage', '--renderer-process-limit=2'])
         if mode == 'kiosk':
             cmd.append('--kiosk')
         elif mode == 'fullscreen':
@@ -414,8 +560,14 @@ def launch_browser(url: str, mode: str, software_webgl: bool):
         binary = shutil.which(candidate)
         if not binary:
             continue
-        flag = '--kiosk' if mode in ('kiosk', 'fullscreen') else '--new-window'
-        return subprocess.Popen([binary, flag, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ff_profile = get_firefox_profile_dir(software_webgl=software_webgl)
+        cmd = [binary, '--no-remote', '--profile', str(ff_profile)]
+        if mode == 'kiosk' or (mode == 'fullscreen' and not is_etap):
+            cmd.extend(['--kiosk', url])
+        else:
+            # On Pardus ETAP, keep ETAP Kalem & Sanal Klavye panel accessible unless --kiosk is explicitly requested
+            cmd.extend(['--new-window', url])
+        return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     xdg_open = shutil.which('xdg-open')
     if xdg_open:
@@ -428,7 +580,7 @@ def launch_browser(url: str, mode: str, software_webgl: bool):
 def parse_args(argv):
     parser = argparse.ArgumentParser(
         prog=APP_ID,
-        description=f'{APP_TITLE} — Pardus ve ETAP etkileşimli tahtalar için çevrimdışı başlatıcı.',
+        description=f'{APP_TITLE} — Pardus ETAP 19/23 etkileşimli tahtalar için çevrimdışı başlatıcı.',
     )
     parser.add_argument('--app-dir', type=Path, default=Path(__file__).resolve().parent, help='Uygulama kök klasörü')
     parser.add_argument('--port', type=int, default=None, help='Yerel HTTP bağlantı noktası (varsayılan: 8080–8099)')
@@ -439,6 +591,14 @@ def parse_args(argv):
         default=None,
         metavar='IP',
         help='Sınıf içi yerel ağ paylaşımını etkinleştir (isteğe bağlı IP belirtilebilir)',
+    )
+    parser.add_argument('--etap', action='store_true', help='Pardus ETAP akıllı tahta arayüzünü zorunlu etkinleştir')
+    parser.add_argument('--faz1', action='store_true', help='FATİH Faz 1 (4 GB RAM / Intel HD 3000) hafif donanım kipi')
+    parser.add_argument(
+        '--board-tier',
+        choices=('auto', 'faz1', 'faz2', 'faz3'),
+        default='auto',
+        help='Tahta donanım profili (varsayılan: auto — RAM/CPU/GPU otomatik algılanır)',
     )
     mode_group = parser.add_mutually_exclusive_group()
     mode_group.add_argument('--fullscreen', action='store_true', help='Tam ekran akıllı tahta kipinde aç')
@@ -460,6 +620,11 @@ def main(argv=None) -> int:
         print(f'Hata: index.html bulunamadı ({root_dir})', file=sys.stderr)
         return 1
 
+    explicit_tier = 'faz1' if args.faz1 else args.board_tier
+    is_etap = bool(args.etap or args.faz1 or args.board_tier != 'auto' or detect_etap_environment())
+    board_info = detect_board_tier(explicit_tier) if (is_etap or explicit_tier != 'auto') else None
+    low_ram = bool(board_info and board_info.get('low_ram'))
+
     bind_host = '0.0.0.0' if args.lan is not None else DEFAULT_HOST
     display_host = DEFAULT_HOST
     if args.lan is not None:
@@ -479,14 +644,15 @@ def main(argv=None) -> int:
         print(f'Hata: {bind_host}:{args.port} bağlantı noktası açılamadı ({exc}).', file=sys.stderr)
         return 1
 
-    local_url = f'http://{DEFAULT_HOST}:{port}/'
+    local_base_url = f'http://{DEFAULT_HOST}:{port}/'
+    local_url = build_launch_url(local_base_url, is_etap=is_etap, board_info=board_info)
     share_url = f'http://{display_host}:{port}/'
 
     if server is None:
         print(f'{APP_TITLE} zaten çalışıyor: {share_url}', flush=True)
         if not args.no_open:
             mode = 'kiosk' if args.kiosk else ('fullscreen' if args.fullscreen else ('windowed' if args.windowed else 'maximized'))
-            launch_browser(local_url, mode, args.software_webgl)
+            launch_browser(local_url, mode, args.software_webgl, is_etap=is_etap, low_ram=low_ram)
         return 0
 
     stop_event = threading.Event()
@@ -500,7 +666,8 @@ def main(argv=None) -> int:
     thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.25}, daemon=True)
     thread.start()
 
-    print(f'{APP_TITLE} yerel sunucusu hazır: {local_url}', flush=True)
+    tier_note = f" [ETAP · {board_info['tier'].upper()} · kalite={board_info['quality']}]" if is_etap and board_info else ''
+    print(f'{APP_TITLE} yerel sunucusu hazır{tier_note}: {local_url}', flush=True)
     if args.lan is not None:
         print(f'Sınıf ağı (LAN) adresi: {share_url}', flush=True)
 
@@ -508,7 +675,7 @@ def main(argv=None) -> int:
     launched_at = time.monotonic()
     if not args.no_open:
         mode = 'kiosk' if args.kiosk else ('fullscreen' if args.fullscreen else ('windowed' if args.windowed else 'maximized'))
-        browser_proc = launch_browser(local_url, mode, args.software_webgl)
+        browser_proc = launch_browser(local_url, mode, args.software_webgl, is_etap=is_etap, low_ram=low_ram)
 
     try:
         handed_off = False

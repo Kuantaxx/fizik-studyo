@@ -311,9 +311,9 @@ export const GRADE10_SUPPORT_SIMS = [
       'Adım 3 (Hız = eğim): Üçgendeki dikey değişimi (Δx) yatay süreye (Δt) bölerek sabit hızı bulun.'
     ],
     steps: [
-      'Gözlem anını t = 2, 4, 6 ve 8 s’ye getirip grafikteki noktanın sağdaki tablo satırıyla eşleştiğini izleyin.',
-      'Başlangıç konumunu x₀ = 15 m yapın; doğrunun yukarı kaydığını ama eğiminin (hızın) değişmediğini fark edin.',
-      'Hızı 4 m/s’den 10 m/s’ye çıkarıp eğim üçgeninin nasıl dikleştiğini inceleyin.'
+      'Tahmin Et: Gözlem anını t = 2, 4, 6 ve 8 s’ye getirip grafikteki noktanın sağdaki tablo satırıyla eşleştiğini izleyin.',
+      'Gözle: Başlangıç konumunu x₀ = 15 m yapın; doğrunun yukarı kaydığını ama eğiminin (hızın) değişmediğini fark edin.',
+      'Açıkla: Hızı 4 m/s’den 10 m/s’ye çıkarıp eğim üçgeninin nasıl dikleştiğini inceleyin.'
     ],
     misconception: 'x–t grafiğinin yokuş yukarı bir yol olduğunu sanmak veya hızı bulurken x₀ değerini çıkarmadan doğrudan x/t bölmek.',
     boundary: 'Tek yönde sabit hızlı doğrusal hareket (a = 0) için 0–10 s aralığı modellenir.',
@@ -760,9 +760,9 @@ export const GRADE10_SUPPORT_SIMS = [
       'Paralel bağlantıda iki direnç de aynı pil uçlarına bağlıdır (V₁ = V₂ = V_top); ana kol akımı kollara ayrılır (I₁ + I₂ = I_ana).'
     ],
     steps: [
-      'Önce “Sade Seri” seçiliyken I₁, I₂ ve I_ana değerlerinin eşit, V₁ + V₂ toplamının ise pile eşit olduğunu doğrulayın.',
-      'Şimdi “Sade Paralel”e geçin; eşdeğer direncin en küçük dirençten bile küçük olduğunu ve V₁ = V₂ = V_top kaldığını görün.',
-      'Pil sayısını 1’den 4’e çıkararak ana kol akımının doğrusal arttığını grafikten okuyun.'
+      'Tahmin Et: Önce “Sade Seri” seçiliyken I₁, I₂ ve I_ana değerlerinin eşit, V₁ + V₂ toplamının ise pile eşit olduğunu doğrulayın.',
+      'Gözle: Şimdi “Sade Paralel”e geçin; eşdeğer direncin en küçük dirençten bile küçük olduğunu ve V₁ = V₂ = V_top kaldığını görün.',
+      'Açıkla: Pil sayısını 1’den 4’e çıkararak ana kol akımının doğrusal arttığını grafikten okuyun.'
     ],
     misconception: 'Paralel kol eklendikçe toplam direncin artacağını sanmak veya seri devrede ilk dirençten sonra akımın “tükenip” azaldığını düşünmek.',
     boundary: 'İdeal kablolar ve iç dirençsiz 6 V düz seri özdeş üreteçlerle yalnızca iki dirençli sade devreler incelenir.',
@@ -1020,6 +1020,31 @@ export const GRADE10_SUPPORT_SIMS = [
 
       drawStagePill(lab, 'top', conn === 'series' ? 'Sade Seri Devre (Tek Akım Yolu)' : 'Sade Paralel Devre (İki Kol)', '#0ea5e9', dark, { fontSize: 10, height: 21 });
       drawStagePill(lab, 'bottom', `Ohm: V / R_eş = ${fmt(r.v, 0)} V / ${fmt(r.rEq, 2)} Ω = ${fmt(r.iTot, 2)} A`, '#22c55e', dark, { fontSize: 9.4, height: 20, mono: true });
+
+      const batW = lab.toWorld(midX, yTop);
+      lab.registerScrubHandle(
+        'support_cells',
+        batW.x,
+        batW.y,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : cells;
+          st.cells = clamp(Math.round(base + dxPx / 48), 1, 4);
+          st.syncUI?.();
+        },
+        { radius: 22, color: '#ef4444', axis: 'x', hint: '⇄ Pil sayısı (6 V)', getValue: () => cells }
+      );
+      const r1W = lab.toWorld(conn === 'series' ? (xL + (xR - xL) * 0.30) : midX, conn === 'series' ? (by + bh * 0.64) : (by + bh * 0.52));
+      lab.registerScrubHandle(
+        'support_r1',
+        r1W.x,
+        r1W.y,
+        (dxPx, _dyPx, startVal) => {
+          const base = Number.isFinite(startVal) ? startVal : r1;
+          st.r1 = clamp(Math.round(base + dxPx / 26), 2, 12);
+          st.syncUI?.();
+        },
+        { radius: 20, color: '#f59e0b', axis: 'x', hint: '⇄ R₁ direnci (Ω)', getValue: () => r1 }
+      );
     }
   },
 
@@ -1048,9 +1073,9 @@ export const GRADE10_SUPPORT_SIMS = [
       'Genlik (A), tepeden çukura tüm yükseklik DEĞİLDİR; ortadaki denge ekseninden yalnızca bir tepeye olan dikey uzaklıktır.'
     ],
     steps: [
-      'Dalga boyunu λ = 4 cm yapıp ilk tepeden (x = 0 cm) ikinci tepeye (x = 4 cm) kadar 4 büyük kare sayın.',
-      'Aynı ölçümü iki çukur arasında (x = 2 cm → x = 6 cm) tekrarlayıp yine 4 cm olduğunu doğrulayın.',
-      'Genliği A = 2,5 cm’ye çıkarın; tepeden çukura yüksekliğin 5 cm (2A), genliğin ise 2,5 cm (A) olduğunu ve dalga boyunun değişmediğini görün.'
+      'Tahmin Et: Dalga boyunu λ = 4 cm yapıp ilk tepeden (x = 0 cm) ikinci tepeye (x = 4 cm) kadar 4 büyük kare sayın.',
+      'Gözle: Aynı ölçümü iki çukur arasında (x = 2 cm → x = 6 cm) tekrarlayıp yine 4 cm olduğunu doğrulayın.',
+      'Açıkla: Genliği A = 2,5 cm’ye çıkarın; tepeden çukura yüksekliğin 5 cm (2A), genliğin ise 2,5 cm (A) olduğunu ve dalga boyunun değişmediğini görün.'
     ],
     misconception: 'Genliği tepeden çukura toplam yükseklik (2A) olarak okumak veya bir tepe ile hemen yanındaki çukur arasındaki mesafeyi (λ/2) dalga boyu sanmak.',
     boundary: 'Kare saymayı kolaylaştırmak için enine sinüs dalgasının t = 0 anlık fotoğrafı (y = A·cos(2πx/λ)) 12 cm × 8 cm ölçekli ızgarada gösterilir.',

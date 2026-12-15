@@ -878,11 +878,12 @@ export const GRADE12_MECHANICS = [
       const pW = Math.max(20, pBR.x - pTL.x);
       const pH = Math.max(20, pBR.y - pTL.y);
       ctx.save();
+      const darkHud = lab.isDark;
       const panelGrad = ctx.createLinearGradient(pTL.x, pTL.y, pTL.x, pBR.y);
-      panelGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
-      panelGrad.addColorStop(1, 'rgba(30, 41, 59, 0.88)');
+      panelGrad.addColorStop(0, darkHud ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)');
+      panelGrad.addColorStop(1, darkHud ? 'rgba(30, 41, 59, 0.88)' : 'rgba(241, 245, 249, 0.95)');
       ctx.fillStyle = panelGrad;
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+      ctx.strokeStyle = darkHud ? 'rgba(56, 189, 248, 0.32)' : '#cbd5e1';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(pTL.x, pTL.y, pW, pH, 10);
@@ -891,7 +892,7 @@ export const GRADE12_MECHANICS = [
 
       const zTop = lab.toScreen(originX, panelY + 0.72);
       const zBot = lab.toScreen(originX, panelY - 0.56);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.strokeStyle = darkHud ? 'rgba(148, 163, 184, 0.45)' : 'rgba(71, 85, 105, 0.38)';
       ctx.setLineDash([4, 4]);
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -900,12 +901,12 @@ export const GRADE12_MECHANICS = [
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = darkHud ? '#cbd5e1' : '#334155';
       ctx.font = '700 8.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
       ctx.fillText(pW > 260 ? 'MOMENTUM KORUNUMU (kg·m/s)' : (pW > 165 ? 'MOMENTUM (kg·m/s)' : 'MOMENTUM'), pTL.x + 10, pTL.y + 12);
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = darkHud ? '#34d399' : '#047857';
       ctx.fillText(`Σp = ${fmt(pTot, 1)}`, pBR.x - 10, pTL.y + 12);
       ctx.restore();
 
@@ -948,23 +949,24 @@ export const GRADE12_MECHANICS = [
       const iH = Math.max(20, iBR.y - iTL.y);
 
       ctx.save();
+      const darkImp = lab.isDark;
       const impGrad = ctx.createLinearGradient(iTL.x, iTL.y, iTL.x, iBR.y);
-      impGrad.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
-      impGrad.addColorStop(1, 'rgba(30, 41, 59, 0.88)');
+      impGrad.addColorStop(0, darkImp ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)');
+      impGrad.addColorStop(1, darkImp ? 'rgba(30, 41, 59, 0.88)' : 'rgba(241, 245, 249, 0.95)');
       ctx.fillStyle = impGrad;
-      ctx.strokeStyle = state.collided ? 'rgba(245, 158, 11, 0.58)' : 'rgba(148, 163, 184, 0.30)';
+      ctx.strokeStyle = state.collided ? 'rgba(245, 158, 11, 0.58)' : (darkImp ? 'rgba(148, 163, 184, 0.30)' : '#cbd5e1');
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(iTL.x, iTL.y, iW, iH, 10);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = darkImp ? '#cbd5e1' : '#334155';
       ctx.font = '700 8.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
       ctx.fillText(iW > 200 ? 'F–t İTME GRAFİĞİ' : (iW > 145 ? 'F–t İTME' : 'F–t'), iTL.x + 10, iTL.y + 12);
       ctx.textAlign = 'right';
-      ctx.fillStyle = state.collided ? '#fbbf24' : '#7dd3fc';
+      ctx.fillStyle = state.collided ? (darkImp ? '#fbbf24' : '#b45309') : (darkImp ? '#7dd3fc' : '#0369a1');
       ctx.fillText(iW > 120 ? `|J| = ${fmt(jMag, 1)} N·s` : `|J|=${fmt(jMag, 1)}`, iBR.x - 10, iTL.y + 12);
 
       const gx0 = iTL.x + 14;
@@ -1458,8 +1460,9 @@ export const GRADE12_MECHANICS = [
       const pw = pBR.x - pTL.x;
       const ph = pBR.y - pTL.y;
       ctx.save();
-      ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.84)' : 'rgba(15, 23, 42, 0.90)';
-      ctx.strokeStyle = '#475569';
+      const darkCab = lab.isDark;
+      ctx.fillStyle = darkCab ? 'rgba(9, 14, 28, 0.84)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = darkCab ? '#475569' : '#cbd5e1';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.roundRect(pTL.x, pTL.y, pw, ph, 10);
@@ -1467,21 +1470,21 @@ export const GRADE12_MECHANICS = [
       ctx.stroke();
 
       const narrowCab = pw < 150;
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = darkCab ? '#e2e8f0' : '#0f172a';
       ctx.font = `700 ${narrowCab ? '8.2' : '10.5'}px "Outfit", sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillText(narrowCab ? 'Açısal Momentum' : 'Açısal Momentum Korunumu', pTL.x + pw * 0.5, pTL.y + 15);
 
       const rows = [
-        { lbl: narrowCab ? 'r' : 'Eksene uzaklık', val: `${fmt((state?.r ?? 1.5), 2)} m`, frac: (state?.r ?? 1.5) / 2, col: PALETTE.cyan },
-        { lbl: narrowCab ? 'ω' : 'Dönme hızı', val: `${fmt(omega, 2)} rad/s`, frac: clamp(omega / 18, 0.04, 1), col: PALETTE.orange }
+        { lbl: narrowCab ? 'r' : 'Eksene uzaklık', val: `${fmt((state?.r ?? 1.5), 2)} m`, frac: (state?.r ?? 1.5) / 2, col: darkCab ? PALETTE.cyan : '#0284c7' },
+        { lbl: narrowCab ? 'ω' : 'Dönme hızı', val: `${fmt(omega, 2)} rad/s`, frac: clamp(omega / 18, 0.04, 1), col: darkCab ? PALETTE.orange : '#ea580c' }
       ];
       const bx0 = pTL.x + (narrowCab ? 8 : 14);
       const bw = pw - (narrowCab ? 16 : 28);
       const rowFont = narrowCab ? '8.2' : '9.5';
       rows.forEach((row, idx) => {
         const ry = pTL.y + 34 + idx * 32;
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = darkCab ? '#cbd5e1' : '#334155';
         ctx.font = `600 ${rowFont}px "Outfit", sans-serif`;
         ctx.textAlign = 'left';
         ctx.fillText(row.lbl, bx0, ry);
@@ -1491,7 +1494,7 @@ export const GRADE12_MECHANICS = [
         ctx.fillText(row.val, bx0 + bw, ry);
 
         // Bar track
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.fillStyle = darkCab ? 'rgba(148, 163, 184, 0.16)' : '#e2e8f0';
         ctx.beginPath();
         ctx.roundRect(bx0, ry + 5, bw, 9, 4);
         ctx.fill();
@@ -2043,16 +2046,17 @@ export const GRADE12_MECHANICS = [
       };
 
       ctx.save();
-      ctx.fillStyle = lab.isDark ? 'rgba(13, 19, 32, 0.94)' : 'rgba(24, 34, 52, 0.94)';
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-      ctx.lineWidth = 1;
+      const darkBar = lab.isDark;
+      ctx.fillStyle = darkBar ? 'rgba(13, 19, 32, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = darkBar ? 'rgba(148, 163, 184, 0.28)' : '#cbd5e1';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.roundRect(panTL.x, panTL.y, pw, ph, 8);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = '500 10px "Outfit", sans-serif';
+      ctx.fillStyle = darkBar ? '#e2e8f0' : '#0f172a';
+      ctx.font = '600 10px "Outfit", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Enerji Dağılımı (J)', panTL.x + pw * 0.5, panTL.y + 16);
 
@@ -2073,7 +2077,7 @@ export const GRADE12_MECHANICS = [
         const frac = clamp(b.val / e0, 0, 1);
         const bh = Math.max(2, frac * barMaxH);
 
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.fillStyle = darkBar ? 'rgba(148, 163, 184, 0.14)' : '#e2e8f0';
         ctx.beginPath();
         ctx.roundRect(cx - barW * 0.5, barBaseY - barMaxH, barW, barMaxH, 3);
         ctx.fill();
@@ -2083,7 +2087,7 @@ export const GRADE12_MECHANICS = [
         ctx.roundRect(cx - barW * 0.5, barBaseY - bh, barW, bh, 3);
         ctx.fill();
 
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = darkBar ? '#cbd5e1' : '#334155';
         ctx.font = '500 9px "JetBrains Mono", monospace';
         ctx.fillText(`${fmt(b.val, 0)}`, cx, barBaseY - bh - 6);
         ctx.fillText(b.lbl, cx, panBotY - 10);

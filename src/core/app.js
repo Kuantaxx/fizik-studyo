@@ -5,6 +5,7 @@ import { exhibitStyle, getTopicCategory } from './exhibit_style.js';
 import { LabCanvas2D, formatMathHTML } from './canvas2d.js';
 import { LabViewport3D } from './engine3d.js';
 import { ensureThree, getThree, preloadThree } from './three_loader.js';
+import { getSmartboardLaunchHints, getShared3DQualityMode, setShared3DQualityMode } from './city_webgl/smartboard_and_touch.js';
 import { drawOscilloscope, drawTimeSeriesOscilloscope } from './oscilloscope.js';
 import { supportsMicroView, drawMicroscopicOverlay2D } from './micro_view.js';
 import {
@@ -32,25 +33,16 @@ import {
 } from './advanced_features.js';
 import { catalogueMetadata, catalogueViewLabel, createCatalogueMatcher } from './catalogue.js';
 import { createLabAudioEngine } from './audio_fx.js';
-import { createSandboxLabController } from './sandbox_lab.js';
 import { createSocraticMissionsController } from './socratic_missions.js';
 import { createEkinFizCompanion } from './companion_ekin_fiz.js';
 import { createHomeHeroSim } from './home_hero_sim.js';
-import {
-  createCanvasVideoRecorder,
-  createConceptMapModal
-} from './studio_power_tools.js';
-import { createLiveSensorsModal } from './live_sensors.js';
 import { createVideoTrackerModal } from './video_tracker.js';
-import { createChallengeHubModal } from './repair_challenges.js';
 import { createTurkishNarratorController } from './turkish_narrator.js';
 import { createARLabController, createClassroomSessionModal } from './ar_and_classroom.js';
 import { createFormulaSolverPanel, createParamSweepModal } from './formula_and_sweep.js';
 import { createEventSnapController, createPinNotesController, createCommandPalette } from './stage_ux_tools.js';
 import { createHomeTF7 } from './home_tf7.js';
 import { HOME_DESIGN_STORAGE_KEY, HOME_TONE_STORAGE_KEY, getHomeDesign } from './home_designs_catalog.js';
-import { createDiscoveryPage } from './home_discovery_page.js';
-import { DISCOVERY_MODES } from './home_discovery_studio.js';
 import {
   announceA11y,
   initUnitConverterDrawer,
@@ -1234,33 +1226,16 @@ function ensureHomeShowcase10() {
   return homeShowcaseCtrl;
 }
 
+function syncDiscoveryReturnButton() {}
+function clearDiscoveryReturn() {}
+function parseDiscoveryHash() { return { isDiscovery: false, modeId: null }; }
+function openDiscoveryPage() {}
+function closeDiscoveryPage() {}
 let discoveryPageCtrl = null;
 let lastDiscoveryMode = 'collide';
 let discoveryReturnMode = null;
 let guideOpenedFromDiscovery = false;
-let discoveryReturnFocusEl = null;
-
-function syncDiscoveryReturnButton() {
-  const btn = dom.btnBackToDiscovery;
-  if (!btn) return;
-  if (!discoveryReturnMode) {
-    btn.hidden = true;
-    return;
-  }
-  const meta = DISCOVERY_MODES.find((m) => m.id === discoveryReturnMode);
-  const modeTitle = meta?.label || 'Keşif';
-  const label = `Keşif Laboratuvarına Dön · ${modeTitle}`;
-  btn.hidden = false;
-  btn.title = label;
-  btn.setAttribute('aria-label', label);
-  if (dom.btnBackToDiscoveryLabel) dom.btnBackToDiscoveryLabel.textContent = modeTitle;
-}
-
-function clearDiscoveryReturn() {
-  discoveryReturnMode = null;
-  guideOpenedFromDiscovery = false;
-  syncDiscoveryReturnButton();
-}
+let ignoreNextDiscoveryHash = false;
 
 function stopActiveExperimentMedia() {
   setPlayState(false);
@@ -1268,145 +1243,6 @@ function stopActiveExperimentMedia() {
   arLabCtrl?.stop?.();
   narratorCtrl?.stop?.(true);
   if (videoRecorderCtrl?.isRecording?.()) videoRecorderCtrl.stop();
-}
-let discoveryHomeScrollTop = 0;
-let ignoreNextDiscoveryHash = false;
-
-function parseDiscoveryHash(rawHash) {
-  const clean = String(rawHash || '').replace(/^#/, '').trim();
-  if (!clean) return { isDiscovery: false, modeId: null };
-  const lower = clean.toLocaleLowerCase('en');
-  if (lower === 'kesif' || lower === 'kesif/') {
-    return { isDiscovery: true, modeId: lastDiscoveryMode };
-  }
-  if (lower.startsWith('kesif/')) {
-    const rawMode = clean.slice(6).split(/[/?#]/)[0];
-    try {
-      return { isDiscovery: true, modeId: decodeURIComponent(rawMode) || lastDiscoveryMode };
-    } catch (_) {
-      return { isDiscovery: true, modeId: rawMode || lastDiscoveryMode };
-    }
-  }
-  return { isDiscovery: false, modeId: null };
-}
-
-function resolveDiscoveryDarkSurface() {
-  if (homeShowcaseCtrl?.getSurfaceDark) return homeShowcaseCtrl.getSurfaceDark();
-  try {
-    const design = getHomeDesign(localStorage.getItem(HOME_DESIGN_STORAGE_KEY));
-    const baseDark = design.defaultSurface === 'dark';
-    const inv = localStorage.getItem(HOME_TONE_STORAGE_KEY) === 'inverted';
-    return inv ? !baseDark : baseDark;
-  } catch (_) {
-    return false;
-  }
-}
-
-function setDiscoveryHash(modeId) {
-  if (typeof window === 'undefined') return;
-  const targetHash = `#kesif/${encodeURIComponent(modeId || 'collide')}`;
-  if (window.location.hash === targetHash) return;
-  ignoreNextDiscoveryHash = true;
-  window.location.hash = targetHash.slice(1);
-  setTimeout(() => { ignoreNextDiscoveryHash = false; }, 0);
-}
-
-function clearDiscoveryHash() {
-  if (typeof window === 'undefined') return;
-  if (!parseDiscoveryHash(window.location.hash).isDiscovery) return;
-  ignoreNextDiscoveryHash = true;
-  try {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  } catch (_) {
-    window.location.hash = '';
-  }
-  setTimeout(() => { ignoreNextDiscoveryHash = false; }, 0);
-}
-
-function ensureDiscoveryPage() {
-  if (discoveryPageCtrl) return discoveryPageCtrl;
-  const rootEl = document.getElementById('discoveryView');
-  if (!rootEl) return null;
-  discoveryPageCtrl = createDiscoveryPage({
-    rootEl,
-    getSims: () => ALL_SIMS,
-    getVisitedCodes: () => {
-      const raw = typeof loadVisitedSims === 'function' ? loadVisitedSims() : [];
-      return raw instanceof Set ? raw : new Set(Array.isArray(raw) ? raw : []);
-    },
-    onSelectSim: (sim) => {
-      const sourceMode = discoveryPageCtrl?.getMode?.() || lastDiscoveryMode;
-      discoveryReturnMode = sourceMode;
-      guideOpenedFromDiscovery = !appState.muteGuidePopup;
-      closeDiscoveryPage({ restoreHome: false, pushHash: true });
-      selectSimulation(sim);
-      if (appState.muteGuidePopup) {
-        guideOpenedFromDiscovery = false;
-        syncDiscoveryReturnButton();
-      }
-    },
-    onMissingSimCode: (code) => showToast(`İlgili deney bulunamadı: ${code}`),
-    onClose: () => closeDiscoveryPage({ restoreHome: true, pushHash: true }),
-    onToggleTheme: (nextDark) => {
-      discoveryPageCtrl?.setTheme(nextDark);
-      homeShowcaseCtrl?.setSurfaceDark?.(nextDark);
-    },
-    onModeChange: (meta) => {
-      if (!meta?.id) return;
-      lastDiscoveryMode = meta.id;
-      if (discoveryPageCtrl?.isOpen?.()) setDiscoveryHash(lastDiscoveryMode);
-    },
-    initialDark: resolveDiscoveryDarkSurface()
-  });
-  if (typeof window !== 'undefined') window.__discoveryPage__ = discoveryPageCtrl;
-  return discoveryPageCtrl;
-}
-
-function openDiscoveryPage(modeId = lastDiscoveryMode, { pushHash = true, triggerEl = null, focusBack = false } = {}) {
-  const ctrl = ensureDiscoveryPage();
-  if (!ctrl) return;
-  clearDiscoveryReturn();
-  const alreadyOpen = ctrl.isOpen();
-  homeCityOpenSeq += 1;
-  homeCityCtrl?.close?.();
-  lab3DHomeCtrl?.stop?.();
-  homeShowcaseCtrl?.stop?.();
-  homeHeroSim?.stop?.();
-  if (!alreadyOpen) {
-    discoveryReturnFocusEl = triggerEl || document.activeElement;
-    discoveryHomeScrollTop = dom.homeView?.scrollTop || 0;
-  }
-  if (dom.homeView) {
-    dom.homeView.classList.add('hidden');
-    dom.homeView.setAttribute('aria-hidden', 'true');
-    if ('inert' in dom.homeView) dom.homeView.inert = true;
-  }
-  document.body.classList.add('home-open');
-  setExperimentWorkspaceInactive(true);
-  ctrl.setTheme(resolveDiscoveryDarkSurface());
-  ctrl.open(modeId || lastDiscoveryMode, { focusBack: focusBack && !alreadyOpen, silentMode: true });
-  lastDiscoveryMode = ctrl.getMode();
-  if (pushHash) setDiscoveryHash(lastDiscoveryMode);
-}
-
-function closeDiscoveryPage({ restoreHome = false, pushHash = true } = {}) {
-  const wasOpen = Boolean(discoveryPageCtrl?.isOpen?.());
-  discoveryPageCtrl?.close?.();
-  if (pushHash) clearDiscoveryHash();
-  if (!restoreHome) return;
-  if (dom.homeView) {
-    dom.homeView.removeAttribute('aria-hidden');
-    if ('inert' in dom.homeView) dom.homeView.inert = false;
-  }
-  openClassicCatalog();
-  if (dom.homeView && wasOpen) {
-    dom.homeView.scrollTop = discoveryHomeScrollTop;
-  }
-  const targetFocus = discoveryReturnFocusEl;
-  discoveryReturnFocusEl = null;
-  if (targetFocus && targetFocus.isConnected && typeof targetFocus.focus === 'function') {
-    targetFocus.focus({ preventScroll: true });
-  }
 }
 
 let homeCityCtrl = null;
@@ -3989,18 +3825,34 @@ function bindEvents() {
   const btnTopNextSim = document.getElementById('btnTopNextSim');
   btnTopPrevSim?.addEventListener('click', () => navigateSim(-1));
   btnTopNextSim?.addEventListener('click', () => navigateSim(1));
-  videoRecorderCtrl = createCanvasVideoRecorder({
-    getActiveCanvas: () => {
-      if (appState.viewMode === '3d') return dom.viewport3D?.querySelector('canvas') || dom.canvas2D;
-      return dom.canvas2D;
-    },
-    getSimCode: () => appState.activeSim?.code || 'fizik_lab',
-    buttonEl: btnRecordVideo,
-    onAnnounce: (msg) => {
-      announceA11y?.(msg);
-      showToast(msg);
+  let _videoRecorderInst = null;
+  let _videoRecorderPromise = null;
+  const ensureVideoRecorder = () => {
+    if (_videoRecorderInst) return Promise.resolve(_videoRecorderInst);
+    if (!_videoRecorderPromise) {
+      _videoRecorderPromise = import('./studio_power_tools.js').then(({ createCanvasVideoRecorder }) => {
+        _videoRecorderInst = createCanvasVideoRecorder({
+          getActiveCanvas: () => {
+            if (appState.viewMode === '3d') return dom.viewport3D?.querySelector('canvas') || dom.canvas2D;
+            return dom.canvas2D;
+          },
+          getSimCode: () => appState.activeSim?.code || 'fizik_lab',
+          buttonEl: btnRecordVideo,
+          onAnnounce: (msg) => {
+            announceA11y?.(msg);
+            showToast(msg);
+          }
+        });
+        return _videoRecorderInst;
+      });
     }
-  });
+    return _videoRecorderPromise;
+  };
+  videoRecorderCtrl = {
+    isRecording: () => Boolean(_videoRecorderInst?.isRecording?.()),
+    stop: () => _videoRecorderInst?.stop?.(),
+    toggle: () => { void ensureVideoRecorder().then((c) => c.toggle()); }
+  };
   const triggerRecord = () => {
     videoRecorderCtrl.toggle();
   };
@@ -4287,39 +4139,65 @@ function bindEvents() {
       });
     }
   });
-  const conceptMapModal = createConceptMapModal({
-    sims: ALL_SIMS,
-    getActiveCode: () => appState.activeSim?.code || '',
-    onSelectSim: (code) => {
-      const target = ALL_SIMS.find((s) => s.code === code);
-      if (target) loadSimulation(target);
+  let _conceptMapInst = null;
+  let _conceptMapPromise = null;
+  const conceptMapModal = {
+    open: () => {
+      if (_conceptMapInst) return _conceptMapInst.open();
+      if (!_conceptMapPromise) {
+        _conceptMapPromise = import('./studio_power_tools.js').then(({ createConceptMapModal }) => {
+          _conceptMapInst = createConceptMapModal({
+            sims: ALL_SIMS,
+            getActiveCode: () => appState.activeSim?.code || '',
+            onSelectSim: (code) => {
+              const target = ALL_SIMS.find((s) => s.code === code);
+              if (target) loadSimulation(target);
+            }
+          });
+          return _conceptMapInst;
+        });
+      }
+      void _conceptMapPromise.then((m) => m.open());
     }
-  });
+  };
   const triggerConceptMap = () => {
     document.getElementById('studentToolsMenu')?.removeAttribute('open');
     conceptMapModal.open();
   };
   btnOpenConceptMap?.addEventListener('click', triggerConceptMap);
 
-  // #1 Mikrofon FFT & İvmeölçer/Eğim Köprüsü
-  const liveSensorsModal = createLiveSensorsModal({
-    getActiveSim: () => appState.activeSim,
-    getSimState: () => appState.simState,
-    onApplyControl: (controlId, value) => {
-      if (!appState.simState || !appState.activeSim) return;
-      appState.simState[controlId] = value;
-      if (typeof appState.activeSim.onControlChange === 'function') {
-        appState.activeSim.onControlChange(appState.simState, controlId, appState.playing);
+  // #1 Mikrofon FFT & İvmeölçer/Eğim Köprüsü (Lazy-loaded)
+  let _liveSensorsInst = null;
+  let _liveSensorsPromise = null;
+  const liveSensorsModal = {
+    open: () => {
+      if (_liveSensorsInst) return _liveSensorsInst.open();
+      if (!_liveSensorsPromise) {
+        _liveSensorsPromise = import('./live_sensors.js').then(({ createLiveSensorsModal }) => {
+          _liveSensorsInst = createLiveSensorsModal({
+            getActiveSim: () => appState.activeSim,
+            getSimState: () => appState.simState,
+            onApplyControl: (controlId, value) => {
+              if (!appState.simState || !appState.activeSim) return;
+              appState.simState[controlId] = value;
+              if (typeof appState.activeSim.onControlChange === 'function') {
+                appState.activeSim.onControlChange(appState.simState, controlId, appState.playing);
+              }
+              syncControlsFromState(true);
+              updateMetricsAndPlot();
+              requestRender(2);
+            },
+            onAnnounce: (msg) => {
+              announceA11y?.(msg);
+              showToast(msg);
+            }
+          });
+          return _liveSensorsInst;
+        });
       }
-      syncControlsFromState(true);
-      updateMetricsAndPlot();
-      requestRender(2);
-    },
-    onAnnounce: (msg) => {
-      announceA11y?.(msg);
-      showToast(msg);
+      void _liveSensorsPromise.then((m) => m.open());
     }
-  });
+  };
   document.getElementById('btnOpenLiveSensors')?.addEventListener('click', () => {
     document.getElementById('studentToolsMenu')?.removeAttribute('open');
     liveSensorsModal.open();
@@ -4338,19 +4216,32 @@ function bindEvents() {
     videoTrackerModal.open();
   });
 
-  // #3 Bozuk Düzeneği Tamir Et + #10 Günlük Fizik Bulmacası & Sertifika
-  const challengeHubModal = createChallengeHubModal({
-    sims: ALL_SIMS,
-    getActiveSim: () => appState.activeSim,
-    getSimState: () => appState.simState,
-    onLoadChallenge: (sim, brokenValues) => {
-      if (sim) loadSimulation(sim, brokenValues);
-    },
-    onAnnounce: (msg) => {
-      announceA11y?.(msg);
-      showToast(msg);
+  // #3 Bozuk Düzeneği Tamir Et + #10 Günlük Fizik Bulmacası & Sertifika (Lazy-loaded)
+  let _challengeHubInst = null;
+  let _challengeHubPromise = null;
+  const challengeHubModal = {
+    open: (tab) => {
+      if (_challengeHubInst) return _challengeHubInst.open(tab);
+      if (!_challengeHubPromise) {
+        _challengeHubPromise = import('./repair_challenges.js').then(({ createChallengeHubModal }) => {
+          _challengeHubInst = createChallengeHubModal({
+            sims: ALL_SIMS,
+            getActiveSim: () => appState.activeSim,
+            getSimState: () => appState.simState,
+            onLoadChallenge: (sim, brokenValues) => {
+              if (sim) loadSimulation(sim, brokenValues);
+            },
+            onAnnounce: (msg) => {
+              announceA11y?.(msg);
+              showToast(msg);
+            }
+          });
+          return _challengeHubInst;
+        });
+      }
+      void _challengeHubPromise.then((m) => m.open(tab));
     }
-  });
+  };
   document.getElementById('btnOpenChallenges')?.addEventListener('click', () => {
     document.getElementById('studentToolsMenu')?.removeAttribute('open');
     challengeHubModal.open();
@@ -4570,7 +4461,6 @@ function bindEvents() {
       { label: 'Olay Tetikleyici Modunu Değiştir', subtitle: 'Tepe, dönüm, çarpışma veya hal değişiminde duraklat / ağır çekim', keywords: 'olay tetikleyici snap tepe ağır çekim duraklat', run: cycleEventSnapMode },
       { label: 'Sahneye Sabit Öğretmen Notu Ekle', subtitle: 'Sahne üzerine tıklayarak paylaşılabilir not pini yerleştir', keywords: 'not pin öğretmen açıklama etiket', run: togglePinNotes },
       { label: 'Türkçe Sesli Deney Rehberi', subtitle: 'Emel / Ahmet doğal Türkçe sesli rehberi aç/kapat', keywords: 'ses sesli rehber emel ahmet oku anlat', run: toggleNarratorUI },
-      { label: 'Keşif Laboratuvarı', subtitle: 'Çarpıştır, Doğayı boz, Düello, Vaka çöz, Çiz ve bırak, Metro ve Gerçek dünya', keywords: 'keşif laboratuvar modül çarpıştır doğayı boz düello vaka metro çiz gerçek dünya', run: () => { stopActiveExperimentMedia(); openDiscoveryPage(lastDiscoveryMode, { pushHash: true }); } },
       { label: '9→12 TYMM Kavram Haritası', subtitle: 'Sınıflar arası dikey kazanım ve kavram ağı', keywords: 'kavram harita tymm müfredat', run: triggerConceptMap },
       { label: 'Tamir Görevleri & Sertifika', subtitle: 'Bozuk düzeneği tamir et, günlük bulmaca ve sertifika', keywords: 'tamir görev bulmaca sertifika ödül', run: () => challengeHubModal.open() },
       { label: 'Deneyap Atölyesi', subtitle: 'Mekanik, elektrik devresi, optik ve ısı serbest deney masası', keywords: 'deneyap atölye serbest sandbox laboratuvar devre', run: () => document.getElementById('btnOpenSandbox')?.click() },
@@ -5068,7 +4958,7 @@ function bindEvents() {
 
   const presentationActions = document.getElementById('presentationActions');
   const presentationExit = document.getElementById('btnPresentationExit');
-  const setPresentation = (on) => {
+  const setPresentation = (on, { focus = true } = {}) => {
     appState.smartboardMode = on;
     document.body.classList.toggle('smartboard-mode', on);
     dom.btnSmartboardMode.classList.toggle('active', on);
@@ -5076,11 +4966,22 @@ function bindEvents() {
     presentationActions.hidden = !on;
     handleResize();
     updateMetricsAndPlot();
-    if (on) presentationExit.focus({ preventScroll: true });
-    else document.querySelector('#teacherToolsMenu summary')?.focus({ preventScroll: true });
+    if (focus) {
+      if (on) presentationExit.focus({ preventScroll: true });
+      else document.querySelector('#teacherToolsMenu summary')?.focus({ preventScroll: true });
+    }
   };
   dom.btnSmartboardMode.addEventListener('click', () => setPresentation(!appState.smartboardMode));
   presentationExit.addEventListener('click', () => setPresentation(false));
+  const boardHints = getSmartboardLaunchHints();
+  if (boardHints.isEtap || boardHints.isBoardParam) {
+    document.body.classList.add('etap-mode');
+    if (boardHints.boardTier === 'faz1') document.body.classList.add('etap-faz1');
+    if (boardHints.qualityHint && !getShared3DQualityMode()) {
+      setShared3DQualityMode(boardHints.qualityHint);
+    }
+    setPresentation(true, { focus: false });
+  }
   document.getElementById('btnPresentationShare').addEventListener('click', () => {
     if (appState.activeSim) openShareDialog(appState.activeSim);
   });
@@ -5355,7 +5256,23 @@ function initAdvancedStudioFeatures() {
 
 
 
-  sandboxLabCtrl = createSandboxLabController({ showToast });
+  let _sandboxLabInst = null;
+  let _sandboxLabPromise = null;
+  const ensureSandboxLab = () => {
+    if (_sandboxLabInst) return Promise.resolve(_sandboxLabInst);
+    if (!_sandboxLabPromise) {
+      _sandboxLabPromise = import('./sandbox_lab.js').then(({ createSandboxLabController }) => {
+        _sandboxLabInst = createSandboxLabController({ showToast });
+        return _sandboxLabInst;
+      });
+    }
+    return _sandboxLabPromise;
+  };
+  sandboxLabCtrl = {
+    open: (tab) => { void ensureSandboxLab().then((c) => c.open(tab)); },
+    openForSim: (code) => { void ensureSandboxLab().then((c) => c.openForSim(code)); },
+    close: () => _sandboxLabInst?.close?.()
+  };
   const updateBadgeDot = () => {
     const dot = document.getElementById('socraticBadgeCount');
     if (!dot || !socraticMissionsCtrl) return;
@@ -5552,6 +5469,7 @@ function initAdvancedStudioFeatures() {
     closeBtn: document.getElementById('btnCloseReportModal'),
     bodyEl: document.getElementById('reportModalBody'),
     getReportData: getExperimentReportData,
+    getProgressSummary: () => ({ allSims: ALL_SIMS, visitedCodes: loadVisitedSims() }),
     onToast: showToast,
     openDialog: showStudioDialog,
     closeDialog: hideStudioDialog

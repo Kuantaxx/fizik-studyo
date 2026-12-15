@@ -178,7 +178,7 @@ export const GRADE11_EXTRA_A = [
     mode: '2d',
     supports3D: true,
     title: 'Elektromıknatısların Kullanım Alanları',
-    skill: 'KB2.6 • Bilgi Toplama',
+    skill: 'FBAB1 • Elektromıknatıs Uygulamalarında Bilgi Toplama (KB2.6)',
     outcome: 'Elektromıknatısların kullanım alanlarına ilişkin kaynak bulur, bilgiyi doğrular ve kaydeder.',
     context: 'Bir hurda vinci demir parçalarını tutar ve bırakır. Elektromekanik rölede ise bobin, yaylı bir hareketli parçayı çekerek başka bir devrenin kontağını kapatır.',
     steps: [
@@ -277,28 +277,71 @@ export const GRADE11_EXTRA_A = [
           ctx.fill();
           ctx.restore();
         }
-        lab.drawBlock(-3.58, -0.18, 0.34, 4.45, { color: '#eab308' });
-        lab.drawBlock(-1.12, 1.97, 5.56, 0.34, { color: '#eab308' });
-        lab.drawBlock(-3.57, -2.42, 1.45, 0.28, { color: '#334155' });
-        // Power status LED box on crane mast
-        lab.drawBlock(-3.58, -0.45, 0.56, 0.56, { color: '#1e293b' });
+        // Industrial truss gantry mast & boom with diagonal cross-bracing
+        const drawTrussSegment = (x1, y1, x2, y2, thickness, segments) => {
+          const p1 = lab.toScreen(x1, y1);
+          const p2 = lab.toScreen(x2, y2);
+          const dx = p2.x - p1.x, dy = p2.y - p1.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = (-dy / len) * thickness * 0.5;
+          const ny = (dx / len) * thickness * 0.5;
+          ctx.save();
+          // Outer steel chords
+          ctx.strokeStyle = lab.isDark ? '#eab308' : '#ca8a04';
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p1.x + nx, p1.y + ny); ctx.lineTo(p2.x + nx, p2.y + ny);
+          ctx.moveTo(p1.x - nx, p1.y - ny); ctx.lineTo(p2.x - nx, p2.y - ny);
+          ctx.stroke();
+          // Zig-zag interior lattice
+          ctx.strokeStyle = lab.isDark ? 'rgba(250, 204, 21, 0.72)' : 'rgba(161, 98, 7, 0.78)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let i = 0; i <= segments; i++) {
+            const u = i / segments;
+            const px = p1.x + dx * u + (i % 2 === 0 ? nx : -nx);
+            const py = p1.y + dy * u + (i % 2 === 0 ? ny : -ny);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        };
+        // Concrete/steel pedestal base + diagonal gusset knee brace
+        lab.drawLabBench(-2.68, -5.2, 4.6, { thickness: 0.28, ticks: false, material: 'steel' });
+        drawTrussSegment(-3.58, -2.35, -3.58, 2.02, 22, 10);
+        drawTrussSegment(-3.82, 1.97, 1.85, 1.97, 20, 12);
+        // Diagonal steel corner strut from mast to boom
+        const pMastKnee = lab.toScreen(-3.36, 0.72);
+        const pBoomKnee = lab.toScreen(-2.05, 1.84);
+        ctx.save();
+        ctx.strokeStyle = lab.isDark ? '#facc15' : '#a16207';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(pMastKnee.x, pMastKnee.y); ctx.lineTo(pBoomKnee.x, pBoomKnee.y); ctx.stroke();
+        ctx.restore();
+        lab.drawBlock(-3.57, -2.42, 1.55, 0.34, { color: '#334155' });
+        // Control cabinet with power status LED on crane mast
+        lab.drawBlock(-3.58, -0.45, 0.64, 0.68, { color: '#1e293b' });
         const pLed = lab.toScreen(-3.58, -0.45);
         ctx.save();
         ctx.fillStyle = active ? '#10b981' : '#ef4444';
+        ctx.shadowColor = active ? '#10b981' : '#ef4444';
+        ctx.shadowBlur = 8;
         ctx.beginPath();
-        ctx.arc(pLed.x, pLed.y, 6, 0, Math.PI * 2);
+        ctx.arc(pLed.x, pLed.y, 5.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
-        lab.drawBlock(craneX, 1.69, 1.24, 0.34, { color: '#334155' });
-        lab.drawPulley(craneX, 1.51, 0.2);
-        lab.drawCord(craneX - 0.18, 1.51, craneX - 0.18, magnetY + 0.24, '#1e293b');
-        lab.drawCord(craneX + 0.18, 1.51, craneX + 0.18, magnetY + 0.24, '#1e293b');
-        lab.drawBlock(craneX, magnetY - 0.18, 0.72, 0.84, { color: steel });
-        lab.drawCopperCoil(craneX, magnetY - 0.16, 0.76, 0.54, 10);
-        lab.drawBlock(craneX, magnetBottom + 0.1, 1.62, 0.22, { color: active ? '#0284c7' : '#364655' });
-        lab.drawBlock(craneX, active ? magnetBottom - 0.18 : -2.21, 1.28, 0.36, { color: '#475569', angleRad: active ? 0 : -0.08 });
-        for (const [x, y, width, angle] of [[-1.58, -2.33, 0.75, 0.16], [1.46, -2.34, 0.68, -0.17], [2.1, -2.34, 0.31, 0.21]]) {
-          lab.drawBlock(x, y, width, 0.21, { color: '#64748b', angleRad: angle });
+        // Motorized trolley carriage on boom
+        lab.drawBlock(craneX, 1.72, 1.32, 0.36, { color: '#334155' });
+        lab.drawPulley(craneX, 1.51, 0.22);
+        lab.drawCord(craneX - 0.18, 1.51, craneX - 0.18, magnetY + 0.24, '#475569');
+        lab.drawCord(craneX + 0.18, 1.51, craneX + 0.18, magnetY + 0.24, '#475569');
+        lab.drawBlock(craneX, magnetY - 0.18, 0.78, 0.88, { color: steel });
+        lab.drawCopperCoil(craneX, magnetY - 0.16, 0.82, 0.56, 11);
+        lab.drawBlock(craneX, magnetBottom + 0.1, 1.72, 0.26, { color: active ? '#0284c7' : '#364655' });
+        lab.drawBlock(craneX, active ? magnetBottom - 0.18 : -2.21, 1.38, 0.38, { color: '#475569', label: 'Fe', angleRad: active ? 0 : -0.06 });
+        for (const [x, y, width, angle] of [[-1.58, -2.33, 0.78, 0.14], [1.46, -2.34, 0.72, -0.15], [2.15, -2.34, 0.38, 0.18]]) {
+          lab.drawBlock(x, y, width, 0.23, { color: '#64748b', angleRad: angle });
         }
         lab.drawBlock(0.13, -2.57, 4.94, 0.19, { color: '#334155' });
         lab.queueLabel('Elektromıknatıs Bobini', 2.28, magnetY - 0.24, { color: colors.text });
@@ -322,9 +365,9 @@ export const GRADE11_EXTRA_A = [
         const panel = lab.toScreen(-4.73, 2.28);
         const end = lab.toScreen(4.48, -2.46);
         ctx.save();
-        ctx.fillStyle = lab.isDark ? '#263b3e' : '#dce9e1';
-        ctx.strokeStyle = lab.isDark ? '#6c9990' : '#829e93';
-        ctx.lineWidth = 1.5;
+        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.38)';
+        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.roundRect(panel.x, panel.y, end.x - panel.x, end.y - panel.y, 7);
         ctx.fill();
@@ -716,13 +759,13 @@ export const GRADE11_EXTRA_A = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     title: 'Sürtünme Kuvvetinin Matematiksel Modeli (Temas Alanı)',
-    skill: 'Değişken Kontrolü',
+    skill: 'FBAB6 • Değişken Kontrolü ve Sürtünme Modeli',
     outcome: 'Kinetik sürtünme kuvvetinin temas yüzey alanından bağımsız olduğunu, yalnızca normal kuvvet ve yüzey cinsine bağlı olduğunu deneysel olarak kanıtlar.',
     context: 'Aynı dikdörtgenler prizması bloğun geniş, orta ve dar yüzeyleri üzerinde sabit hızla çekilmesi.',
     steps: [
-      'Bloğu sırasıyla Geniş (0.24 m²), Orta (0.12 m²) ve Dar (0.06 m²) yüzeyi üzerine yerleştir.',
-      'Temas alanı 4 kat küçülürken taban basıncının 4 kat arttığını, ancak sabit hızla çeken dinamometre kuvveti ve kinetik sürtünme değerinin hiç değişmediğini gözlemle.',
-      'Kütle veya sürtünme katsayısını değiştirerek kinetik sürtünmenin yalnızca normal kuvvete ve yüzeylerin cinsine bağlı olduğunu doğrula.'
+      'Tahmin Et: Bloğu sırasıyla Geniş (0.24 m²), Orta (0.12 m²) ve Dar (0.06 m²) yüzeyi üzerine yerleştir.',
+      'Gözle: Temas alanı 4 kat küçülürken taban basıncının 4 kat arttığını, ancak sabit hızla çeken dinamometre kuvveti ve kinetik sürtünme değerinin hiç değişmediğini gözlemle.',
+      'Açıkla: Kütle veya sürtünme katsayısını değiştirerek kinetik sürtünmenin yalnızca normal kuvvete ve yüzeylerin cinsine bağlı olduğunu doğrula.'
     ],
     misconception: 'Yüzey alanı genişledikçe sürtünme kuvvetinin artacağı sanılır. Oysa alan büyüdükçe birim alana düşen basınç aynı oranda azalır; toplam gerçek mikroskopik temas alanı ve kinetik sürtünme kuvveti sabit kalır.',
     boundary: 'Sert kuru yüzeyler için Amontons-Coulomb kuru sürtünme modeli geçerlidir.',
@@ -1247,11 +1290,11 @@ export const GRADE11_EXTRA_A = [
       const pPlateL = left, pPlateR = right;
       const plateH = bottom.y - left.y;
       ctx.save();
-      ctx.fillStyle = lab.isDark ? '#25393d' : '#dbe8df';
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.38)';
       ctx.beginPath();
-      ctx.roundRect(left.x - 12, left.y - 8, right.x - left.x + 24, plateH + 16, 7);
+      ctx.roundRect(left.x - 12, left.y - 8, right.x - left.x + 24, plateH + 16, 9);
       ctx.fill();
-      ctx.strokeStyle = lab.isDark ? '#52746f' : '#93a99e';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
       ctx.stroke();
       for (const [side, p, shade] of [[-1, left, '#a7534f'], [1, right, '#466a90']]) {
         ctx.fillStyle = shade;
@@ -1576,9 +1619,9 @@ export const GRADE11_EXTRA_A = [
       const { c1, c2, poles, fieldAt } = this.fieldMap(st);
       const upper = lab.toScreen(-5.64, 3.24);
       const lower = lab.toScreen(5.64, -2.12);
-      ctx.fillStyle = lab.isDark ? '#203b41' : '#d5e6df';
-      ctx.strokeStyle = lab.isDark ? '#6a998d' : '#799b8e';
-      ctx.lineWidth = 1.4;
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.38)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.roundRect(upper.x, upper.y, lower.x - upper.x, lower.y - upper.y, 7);
       ctx.fill();
@@ -1843,9 +1886,9 @@ export const GRADE11_EXTRA_A = [
       const panelTop = lab.toScreen(-3.47, 1.82);
       const panelFloor = lab.toScreen(3.47, -1.56);
       ctx.save();
-      ctx.fillStyle = lab.isDark ? '#213c40' : '#d8e6dd';
-      ctx.strokeStyle = lab.isDark ? '#587c72' : '#7e9c8e';
-      ctx.lineWidth = 1.4;
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.38)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.roundRect(panelTop.x, panelTop.y, panelFloor.x - panelTop.x, panelFloor.y - panelTop.y, 8);
       ctx.fill();
@@ -2001,9 +2044,10 @@ export const GRADE11_EXTRA_A = [
       const railW = railBoxBR.x - railBoxTL.x;
       const railH = railBoxBR.y - railBoxTL.y;
       ctx.save();
-      ctx.fillStyle = lab.isDark ? 'rgba(9, 14, 28, 0.85)' : 'rgba(15, 23, 42, 0.9)';
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 1.5;
+      const darkRail = lab.isDark;
+      ctx.fillStyle = darkRail ? 'rgba(9, 14, 28, 0.85)' : 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeStyle = darkRail ? '#475569' : '#cbd5e1';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.roundRect(railBoxTL.x, railBoxTL.y, railBoxBR.x - railBoxTL.x, railBoxBR.y - railBoxTL.y, 7);
       ctx.fill();
@@ -2013,14 +2057,14 @@ export const GRADE11_EXTRA_A = [
       const rMidX = (railBoxTL.x + railBoxBR.x) * 0.5;
       const railGap = Math.min(12, railH * 0.18);
       const railPad = railW * 0.12;
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = darkRail ? '#cbd5e1' : '#334155';
       ctx.font = '700 10px "Outfit", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('Ray sapması', rMidX, railBoxTL.y + railH * 0.24, railW * 0.86);
 
       // Parallel conductive rails
-      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeStyle = darkRail ? '#94a3b8' : '#64748b';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(railBoxTL.x + railPad, rMidY - railGap); ctx.lineTo(railBoxBR.x - railPad, rMidY - railGap);
@@ -2797,9 +2841,9 @@ export const GRADE11_EXTRA_A = [
       const panelTop = lab.toScreen(-3.72, 2.08);
       const panelEnd = lab.toScreen(1.89, -1.63);
       ctx.save();
-      ctx.fillStyle = lab.isDark ? '#284248' : '#dce9e2';
-      ctx.strokeStyle = lab.isDark ? '#6b9292' : '#85a599';
-      ctx.lineWidth = 1.3;
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.38)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.roundRect(panelTop.x, panelTop.y, panelEnd.x - panelTop.x, panelEnd.y - panelTop.y, 6);
       ctx.fill();
@@ -3530,9 +3574,9 @@ export const GRADE11_EXTRA_A = [
       const testZone = lab.toScreen(cx - 1.55, cy + 1.38);
       const testEnd = lab.toScreen(cx + 1.55, cy - 1.48);
       ctx.save();
-      ctx.fillStyle = lab.isDark ? '#264340' : '#d7e9de';
-      ctx.strokeStyle = lab.isDark ? '#648982' : '#91afa1';
-      ctx.lineWidth = 1.3;
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.38)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.roundRect(testZone.x, testZone.y, testEnd.x - testZone.x, testEnd.y - testZone.y, 6);
       ctx.fill();

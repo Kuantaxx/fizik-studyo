@@ -199,12 +199,21 @@ export function toSpokenTurkish(text) {
   out = out.replace(/W\/m²/gi, 'watt bölü metrekare');
   out = out.replace(/\bN\/m\b/g, 'newton bölü metre');
   out = out.replace(/°C/g, ' santigrat derece');
+  out = out.replace(/[μµ]T\b/g, ' mikrotesla ');
+  out = out.replace(/[μµ]N\b/g, ' mikronewton ');
+  out = out.replace(/[μµ]A\b/g, ' mikroamper ');
+  out = out.replace(/[μµ]C\b/g, ' mikrokulon ');
+  out = out.replace(/[μµ]F\b/g, ' mikrofarad ');
+  out = out.replace(/[μµ]V\b/g, ' mikrovolt ');
+  out = out.replace(/[μµ]W\b/g, ' mikrowatt ');
+  out = out.replace(/[μµ]m\b/g, ' mikrometre ');
+  out = out.replace(/[μµ]s\b/g, ' mikrosaniye ');
 
   // Matematik ve fizik sembolleri
   out = out.replace(/Ω/g, ' ohm ');
   out = out.replace(/Δ/g, 'delta ');
   out = out.replace(/λ/g, ' lambda ');
-  out = out.replace(/μ/g, ' mü ');
+  out = out.replace(/[μµ]/g, ' mü ');
   out = out.replace(/θ/g, ' teta ');
   out = out.replace(/π/g, ' pi ');
   out = out.replace(/√/g, 'karekök ');
@@ -219,8 +228,10 @@ export function toSpokenTurkish(text) {
   out = out.replace(/°/g, ' derece');
 
   // Tipografi temizliği
+  out = out.replace(/:\s*[–—](?=\s|$|[.,;])/g, ': ölçüm yok');
   out = out.replace(/[•|]/g, ', ');
   out = out.replace(/\s*[–—]\s*/g, ', ');
+  out = out.replace(/^,\s*/, '');
   out = out.replace(/\s+/g, ' ').trim();
   return out;
 }
@@ -275,9 +286,9 @@ export function buildExperimentScript(sim) {
       : Array.isArray(sim.steps)
         ? sim.steps
         : [];
-  const firstTwo = rawSteps.slice(0, 2).filter(Boolean);
-  if (firstTwo.length) {
-    parts.push(`Deney adımları: ${firstTwo.join(' ')}`);
+  const allSteps = rawSteps.filter(Boolean);
+  if (allSteps.length) {
+    parts.push(`Deney adımları: ${allSteps.join(' ')}`);
   }
   return parts.join(' ');
 }
@@ -990,7 +1001,6 @@ export function createTurkishNarratorController({
     isOpenState = true;
     if (barEl) barEl.classList.add('is-open');
     refreshVoices();
-    probeLiveNeuralEndpoint();
     onStateChange?.(true);
   }
 

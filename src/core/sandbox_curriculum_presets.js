@@ -369,12 +369,53 @@ function mkQuantum(elementsSpec, selectIdx = 0) {
       wavelength: clamp(e.wavelength ?? 365, 180, 850),
       intensity: clamp(e.intensity ?? 80, 0, 100),
       metal: e.metal ?? 'sodium',
-      voltage: clamp(e.voltage ?? 0, -40, 40),
+      voltage: clamp(e.voltage ?? (e.type === 'spectrum' ? 14 : 0), -40, 40),
       temperature: clamp(e.temperature ?? 5200, 1500, 8000),
+      ...(e.gas ? { gas: e.gas } : {}),
     }));
     const selectedId = elements[clamp(selectIdx, 0, elements.length - 1)]?.id ?? null;
     return { nextId, elements, selectedId };
   };
+}
+
+function mkSolidState(spec) {
+  return () => ({
+    material: spec.material ?? 'ybco',
+    temperature: clamp(spec.temperature ?? 77, 4, 600),
+    fieldB: clamp(spec.fieldB ?? 0.35, 0, 2.0),
+    voltage: clamp(spec.voltage ?? 3.0, 0.5, 12),
+    light: clamp(spec.light ?? 0, 0, 100),
+  });
+}
+
+function mkNuclear(spec) {
+  return () => {
+    let nextId = 1;
+    const shields = (spec.shields || []).map((s) => ({
+      id: nextId++,
+      type: s.type,
+      x: clamp(s.x ?? 450, 220, 700),
+      thicknessMm: clamp(s.thicknessMm ?? 4, 0.5, 80),
+    }));
+    return {
+      nextId,
+      sourceType: spec.sourceType ?? 'gamma',
+      halfLife: clamp(spec.halfLife ?? 16, 2, 60),
+      initialNuclei: clamp(spec.initialNuclei ?? 1000, 100, 2000),
+      shields,
+      detectorX: clamp(spec.detectorX ?? 740, 260, 840),
+      selectedId: shields.length ? shields[shields.length - 1].id : null,
+    };
+  };
+}
+
+function mkPlasma(spec) {
+  return () => ({
+    particles: [...(spec.particles || ['proton', 'deuteron', 'neutron'])],
+    accelKv: clamp(spec.accelKv ?? 24, 1, 50),
+    fieldB: clamp(spec.fieldB ?? 0.14, -1.5, 1.5),
+    fieldE: clamp(spec.fieldE ?? 0, -600, 600),
+  });
 }
 
 function entry(code, grade, tab, mode, title, guide, build) {
@@ -2114,63 +2155,41 @@ export const CURRICULUM_PRESETS = [
       select: 'ledFwd',
     })),
 
-  entry('FİZ.12.4.5', 12, 'fields', 'model', 'Süper İletkenlik ve Manyetik Kaldırma (Meissner Etkisi)',
-    'Kavramsal model: Zıt kutuplu iki düşey mıknatıs arasında manyetik itme ve alan dışlama (sıfır alan) bölgesini ölç.',
-    mkFields({
-      items: [
-        { type: 'magnet', x: 450, y: 170, angle: 90, moment: 11 },
-        { type: 'magnet', x: 450, y: 350, angle: 270, moment: 11 },
-      ],
-      probe: [450, 260],
-      magnetic: true,
-    })),
+  entry('FİZ.12.4.5', 12, 'solidstate', 'native', 'Süper İletkenlik ve Manyetik Kaldırma (Meissner Etkisi)',
+    'YBCO süper iletkenini 77 K sıvı azot sıcaklığında incele; sıcaklığı 92 K kritik değerinin üzerine çıkararak direncin ve Meissner kaldırmanın değişimini ölç.',
+    mkSolidState({ material: 'ybco', temperature: 77, fieldB: 0.35, voltage: 3.0, light: 0 })),
 
-  entry('FİZ.12.4.6', 12, 'fields', 'model', 'Standart Model ve Parçacıklar',
-    'Kavramsal model: Protonun uud (+2/3, +2/3, −1/3 oranlı +4, +4, −2) kuark yük toplamının uzak alanını ölç.',
-    mkFields({
-      items: [
-        { type: 'charge_pos', x: 395, y: 225, q: 4 },
-        { type: 'charge_pos', x: 505, y: 225, q: 4 },
-        { type: 'charge_neg', x: 450, y: 315, q: -2 },
-      ],
-      probe: [640, 260],
-      magnetic: false,
-    })),
+  entry('FİZ.12.4.6', 12, 'plasma', 'native', 'Standart Model ve Parçacıklar',
+    'Proton (p⁺), döteron (²H⁺), elektron (e⁻), pozitron (e⁺) ve yüksüz nötronun (n⁰) aynı manyetik alandaki Lorentz sapma yarıçaplarını kıyasla.',
+    mkPlasma({ particles: ['proton', 'deuteron', 'electron', 'positron', 'neutron'], accelKv: 24, fieldB: 0.14, fieldE: 0 })),
 
-  entry('FİZ.12.4.7', 12, 'fields', 'model', 'Modern Atom Teorisi ve Atomun Yapısı',
-    'Kavramsal model: Merkezde +12 çekirdek ve çevresinde dört −3 elektron yüküyle nötr atom dış alanını gözlemle.',
-    mkFields({
-      items: [
-        { type: 'charge_pos', x: 450, y: 260, q: 12 },
-        { type: 'charge_neg', x: 315, y: 260, q: -3 },
-        { type: 'charge_neg', x: 585, y: 260, q: -3 },
-        { type: 'charge_neg', x: 450, y: 125, q: -3 },
-        { type: 'charge_neg', x: 450, y: 395, q: -3 },
-      ],
-      probe: [690, 260],
-      magnetic: false,
-    })),
-
-  entry('FİZ.12.4.8', 12, 'quantum', 'model', 'Nükleer Enerji: Fisyon ve Füzyon',
-    'Kavramsal model: Aşırı sıcak yıldız/füzyon ışımasını (7800 K) ve yüksek enerjili kısa dalga fotonu (185 nm) incele.',
+  entry('FİZ.12.4.7', 12, 'quantum', 'native', 'Modern Atom Teorisi ve Atomun Yapısı',
+    'Hidrojen (Balmer serisi) ve Helyum gaz boşalma tüplerinde uyarılma gerilimini değiştirerek kesikli atom çizgi tayflarını gözlemle.',
     mkQuantum([
-      { type: 'furnace', x: 575, y: 265, temperature: 7800 },
-      { type: 'source', x: 185, y: 265, wavelength: 185, intensity: 100 },
+      { type: 'spectrum', x: 260, y: 260, gas: 'hydrogen', voltage: 14 },
+      { type: 'spectrum', x: 640, y: 260, gas: 'helium', voltage: 22 },
     ], 0)),
 
-  entry('FİZ.12.4.8-radyoaktivite', 12, 'circuit', 'model', 'Nükleer Enerji ve Radyasyon (Radyoaktif Bozunma ve Yarı Ömür)',
-    'Kavramsal model: Yüklü kondansatörün (16 V) direnç üzerinden üstel RC boşalması yarı ömür yasasıyla özdeştir.',
-    mkCircuit({
-      components: [
-        { k: 'cap', type: 'capacitor', x: 252, y: 252, rot: 270, capacitance: 1000, vc: 16 },
-        { k: 'res', type: 'resistor', x: 504, y: 154, rot: 0, resistance: 180 },
-        { k: 'vm', type: 'voltmeter', x: 504, y: 350, rot: 180 },
+  entry('FİZ.12.4.8', 12, 'nuclear', 'native', 'Nükleer Enerji: Fisyon, Füzyon ve Radyasyon Zırhlama',
+    'Kobalt-60 (γ), Stronsiyum-90 (β⁻) ve Polonyum-210 (α) kaynaklarının kâğıt, alüminyum ve kurşun zırhlardaki geçirgenliğini Geiger sayacıyla ölç.',
+    mkNuclear({
+      sourceType: 'gamma',
+      halfLife: 16,
+      initialNuclei: 1000,
+      shields: [
+        { type: 'paper', x: 330, thicknessMm: 1 },
+        { type: 'aluminum', x: 465, thicknessMm: 4 },
+        { type: 'lead', x: 600, thicknessMm: 12 },
       ],
-      wires: [
-        ['cap', 'b', 'res', 'a'], ['res', 'b', 'cap', 'a'],
-        ['cap', 'b', 'vm', 'b'], ['cap', 'a', 'vm', 'a'],
-      ],
-      select: 'cap',
+    })),
+
+  entry('FİZ.12.4.8-radyoaktivite', 12, 'nuclear', 'native', 'Nükleer Enerji ve Radyasyon (Radyoaktif Bozunma ve Yarı Ömür)',
+    'Başlat ile 1000 çekirdekli radyoaktif numunenin her T₁/₂ süresinde yarıya düşüşünü (N(t) = N₀·(1/2)^(t/T₁/₂)) canlı bozunma grafiğinden izle.',
+    mkNuclear({
+      sourceType: 'alpha',
+      halfLife: 8,
+      initialNuclei: 1000,
+      shields: [],
     })),
 ];
 

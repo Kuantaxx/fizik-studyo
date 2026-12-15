@@ -76,11 +76,20 @@ Categories=Education;Physics;Science;
 Keywords=fizik;tymm;laboratuvar;simülasyon;deney;meb;etap;pardus;
 StartupNotify=true
 StartupWMClass=$APP_ID
-Actions=Fullscreen;ShareLAN;SoftwareWebGL;
+X-Pardus-ETAP=true
+Actions=ETAPBoard;Faz1Light;Fullscreen;ShareLAN;SoftwareWebGL;
+
+[Desktop Action ETAPBoard]
+Name=Akıllı Tahta Kipi (Pardus ETAP)
+Exec="$DIR/Fizik-Studyo-Pardus.sh" --etap
+
+[Desktop Action Faz1Light]
+Name=Faz 1 / Hafif Donanım Kipi
+Exec="$DIR/Fizik-Studyo-Pardus.sh" --faz1
 
 [Desktop Action Fullscreen]
-Name=Tam Ekran (Akıllı Tahta)
-Exec="$DIR/Fizik-Studyo-Pardus.sh" --fullscreen
+Name=Tam Ekran
+Exec="$DIR/Fizik-Studyo-Pardus.sh" --etap --fullscreen
 
 [Desktop Action ShareLAN]
 Name=Sınıf Ağıyla Paylaş (LAN)
@@ -88,7 +97,7 @@ Exec="$DIR/Fizik-Studyo-Pardus.sh" --lan
 
 [Desktop Action SoftwareWebGL]
 Name=Uyumlu 3B Kipi (Yazılımsal WebGL)
-Exec="$DIR/Fizik-Studyo-Pardus.sh" --software-webgl
+Exec="$DIR/Fizik-Studyo-Pardus.sh" --etap --software-webgl
 EOF
   chmod 0755 "$target"
 }
@@ -128,12 +137,42 @@ printf 'Uygulama menüsü kısayolu oluşturuldu: %s\\n' "$APP_DIR/$APP_ID.deskt
 
 POSTINST_SH = """#!/bin/sh
 set -e
+DESKTOP_SRC="/usr/share/applications/tymm-fizik-laboratuvari.desktop"
 if [ "$1" = "configure" ]; then
   if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q /usr/share/applications || true
   fi
   if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+  fi
+  # Pardus ETAP 19/23: place trusted desktop shortcut in /etc/skel (future teacher/EBA accounts)
+  # and existing /home/*/Masaüstü directories so teachers find it immediately on the smartboard.
+  if [ -f "$DESKTOP_SRC" ]; then
+    for skel_desk in "/etc/skel/Masaüstü" "/etc/skel/Desktop"; do
+      if [ -d "$skel_desk" ] || [ "$skel_desk" = "/etc/skel/Masaüstü" ]; then
+        mkdir -p "$skel_desk" 2>/dev/null || true
+        if [ -d "$skel_desk" ]; then
+          cp -f "$DESKTOP_SRC" "$skel_desk/tymm-fizik-laboratuvari.desktop" 2>/dev/null || true
+          chmod 0755 "$skel_desk/tymm-fizik-laboratuvari.desktop" 2>/dev/null || true
+        fi
+      fi
+    done
+    for home_dir in /home/*; do
+      [ -d "$home_dir" ] || continue
+      user_name="$(basename "$home_dir")"
+      for desk_name in "Masaüstü" "Desktop"; do
+        desk_dir="$home_dir/$desk_name"
+        if [ -d "$desk_dir" ]; then
+          target="$desk_dir/tymm-fizik-laboratuvari.desktop"
+          cp -f "$DESKTOP_SRC" "$target" 2>/dev/null || true
+          chmod 0755 "$target" 2>/dev/null || true
+          chown "$user_name:$user_name" "$target" 2>/dev/null || true
+          if command -v gio >/dev/null 2>&1; then
+            su -s /bin/sh "$user_name" -c "gio set '$target' metadata::trusted true" 2>/dev/null || true
+          fi
+        fi
+      done
+    done
   fi
 fi
 exit 0
@@ -142,6 +181,11 @@ exit 0
 POSTRM_SH = """#!/bin/sh
 set -e
 if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+  rm -f "/etc/skel/Masaüstü/tymm-fizik-laboratuvari.desktop" "/etc/skel/Desktop/tymm-fizik-laboratuvari.desktop" 2>/dev/null || true
+  for home_dir in /home/*; do
+    [ -d "$home_dir" ] || continue
+    rm -f "$home_dir/Masaüstü/tymm-fizik-laboratuvari.desktop" "$home_dir/Desktop/tymm-fizik-laboratuvari.desktop" 2>/dev/null || true
+  done
   if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q /usr/share/applications || true
   fi
@@ -343,12 +387,12 @@ def build_deb(version: str, app_files: list[tuple[str, Path]], mtime: int) -> Pa
         'Architecture: all\n'
         'Maintainer: TYMM Fizik Laboratuvari <noreply@localhost>\n'
         f'Installed-Size: {installed_kb}\n'
-        'Depends: python3 (>= 3.8)\n'
-        'Recommends: chromium | chromium-browser | firefox-esr | firefox | xdg-utils\n'
-        'Description: TYMM Fizik Laboratuvari cevrimdisi simulasyon uygulamasi\n'
-        ' 9-12. sinif fizik ogretim programiyla uyumlu etkilesimli 2B/3B\n'
-        ' fizik deneyleri, canli grafikler, Sokratik gorevler ve yerel Turkce\n'
-        ' seslendirmeler iceren Pardus / ETAP akilli tahta uygulamasi.\n'
+        'Depends: python3 (>= 3.7)\n'
+        'Recommends: firefox-esr | firefox | chromium | chromium-browser | xdg-utils\n'
+        'Description: TYMM Fizik Laboratuvari — Pardus ETAP 19/23 akilli tahta surumu\n'
+        ' 9-12. sinif fizik ogretim programiyla uyumlu 174 etkilesimli 2B/3B\n'
+        ' deney, canli grafikler, Sokratik gorevler ve yerel Turkce seslendirmeler\n'
+        ' iceren FATIH Faz 1 / Faz 2 / Faz 3 uyumlu cevrimdisi fizik laboratuvari.\n'
     ).encode('utf-8')
     md5sums_bytes = ''.join(sorted(md5_lines)).encode('utf-8')
 

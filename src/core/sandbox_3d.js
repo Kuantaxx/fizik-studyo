@@ -7,6 +7,7 @@ const FINISHES = {
   circuit: '#354a47', optics: '#272d35', mechanics: '#3e454e',
   waves: '#334553', fields: '#394852', fluids: '#344451',
   heat: '#424951', gas: '#45545d', quantum: '#303842',
+  solidstate: '#2c3540', nuclear: '#2c313a', plasma: '#1e2633',
 };
 
 export function createSandbox3D(container) {
@@ -31,9 +32,40 @@ export function createSandbox3D(container) {
   container.prepend(canvas);
 
   const scene = new THREE.Scene();
+  function isDarkStudioBackdrop(hex) {
+    const sbMode = globalThis.document?.getElementById?.('sandboxLabModal')?.dataset?.sbAppearance;
+    if (sbMode === 'dark') return true;
+    if (sbMode === 'light') return false;
+    const c = new THREE.Color(hex || '#14171c');
+    return (c.r * 0.299 + c.g * 0.587 + c.b * 0.114) < 0.5;
+  }
+  function makeBackdropTexture(dark) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 512;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, 512);
+    if (dark) {
+      grad.addColorStop(0, '#0f1115');
+      grad.addColorStop(0.52, '#171b21');
+      grad.addColorStop(1, '#222730');
+    } else {
+      grad.addColorStop(0, '#cfd4dc');
+      grad.addColorStop(0.54, '#e0e4ea');
+      grad.addColorStop(1, '#eef0f4');
+    }
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 512);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
   let backdrop = getStudioTheme().bench;
-  scene.background = new THREE.Color(backdrop);
-  scene.fog = new THREE.FogExp2(backdrop, .00032);
+  let darkBackdrop = isDarkStudioBackdrop(backdrop);
+  let backdropTex = makeBackdropTexture(darkBackdrop);
+  scene.background = backdropTex;
+  scene.fog = new THREE.FogExp2(darkBackdrop ? '#171b21' : '#dfe3e9', .00024);
+  let labelsVisible = true;
   const root = new THREE.Group();
   const furniture = new THREE.Group();
   scene.add(root, furniture);
@@ -102,14 +134,24 @@ export function createSandbox3D(container) {
     map.anisotropy = Math.min(8, maxAniso);
     map.minFilter = THREE.LinearMipmapLinearFilter;
     map.magFilter = THREE.LinearFilter;
-    const mat = new THREE.MeshBasicMaterial({map, transparent:true, depthWrite:false, toneMapped:false});
+    const mat = new THREE.MeshBasicMaterial({map, transparent:true, depthWrite:false, depthTest:false, toneMapped:false});
     mat.userData.labOwned = true;
     const item = mesh(group, new THREE.PlaneGeometry(w,h),mat,x,y,z);
     item.castShadow = item.receiveShadow = false;
+    item.renderOrder = 30;
+    item.visible = labelsVisible;
     if (facing === 'up') item.rotation.x = -Math.PI / 2;
     item.userData.labLabel = surface;
+    item.userData.isLabLabel = true;
     text(item, value);
     return item;
+  }
+
+  function setLabelsVisible(next) {
+    labelsVisible = Boolean(next);
+    root.traverse((obj) => {
+      if (obj.userData?.isLabLabel) obj.visible = labelsVisible;
+    });
   }
 
   function text(item, value) {
@@ -209,11 +251,11 @@ export function createSandbox3D(container) {
     const optionsRegion = options.region ?? null;
     const bounds = optionsRegion ?? {left:0,top:0,width:900,height:520};
     const [x,y,z] = world(bounds.left+bounds.width/2,bounds.top+bounds.height/2);
-    target.set(x,vertical?Math.max(92,y-60):({optics:38,heat:62,gas:44,quantum:40}[bench] ?? 12),z);
-    if (bench === 'mechanics') target.y = 133;
-    if (bench === 'fluids') target.y = 172;
-    azimuth = portrait ? (vertical ? .22 : -.36) : (vertical ? .25 : -.24);
-    elevation = vertical ? .39 : ({ circuit:1.04,optics:.91,waves:1.02,fields:1.02,heat:.67,gas:.78,quantum:.76 }[bench] ?? .9);
+    target.set(x,vertical?Math.max(92,y-60):({optics:20,heat:44,gas:28,quantum:22,solidstate:26,nuclear:22,plasma:16}[bench] ?? 10),z);
+    if (bench === 'mechanics') target.y = 128;
+    if (bench === 'fluids') target.y = 166;
+    azimuth = portrait ? (vertical ? .20 : -.28) : (vertical ? .18 : -.12);
+    elevation = vertical ? .36 : ({ circuit:1.08,optics:1.00,waves:1.06,fields:1.06,heat:.78,gas:.86,quantum:.94,solidstate:.92,nuclear:.94,plasma:1.06 }[bench] ?? .96);
     if (options.angle === 'top') {
       azimuth = 0;
       elevation = vertical ? .06 : Math.PI / 2 - .022;
@@ -221,12 +263,12 @@ export function createSandbox3D(container) {
       azimuth = vertical ? .83 : .64;
       elevation = vertical ? .22 : .38;
     }
-    const focusWidth = vertical ? ({ mechanics:660,fluids:685 }[bench]) : bounds.width;
-    const focusHeight = vertical ? (bench==='mechanics'?320:430) : bounds.height * Math.sin(elevation) + (bench==='heat'?146:80);
+    const focusWidth = vertical ? ({ mechanics:630,fluids:650 }[bench]) : bounds.width * 0.97;
+    const focusHeight = vertical ? (bench==='mechanics'?310:410) : bounds.height * Math.sin(elevation) + (bench==='heat'?108:36);
     const halfVertical = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
     const widthDistance = focusWidth/(2*halfVertical*Math.max(.35,camera.aspect));
     const heightDistance = focusHeight/(2*halfVertical);
-    const zoomFill = portrait ? .93 : 1.02;
+    const zoomFill = portrait ? .96 : 1.06;
     fittedDistance = Math.max(widthDistance,heightDistance) / zoomFill;
     distance = fittedDistance;
     cameraUpdate();
@@ -319,10 +361,17 @@ export function createSandbox3D(container) {
   function render(draw) {
     if (contextLost) return;
     const nextBackdrop = getStudioTheme().bench;
-    if (nextBackdrop !== backdrop) {
+    const nextDark = isDarkStudioBackdrop(nextBackdrop);
+    if (nextBackdrop !== backdrop || nextDark !== darkBackdrop) {
       backdrop = nextBackdrop;
-      scene.background.set(backdrop);
-      scene.fog.color.set(backdrop);
+      if (nextDark !== darkBackdrop) {
+        darkBackdrop = nextDark;
+        backdropTex?.dispose();
+        backdropTex = makeBackdropTexture(darkBackdrop);
+        scene.background = backdropTex;
+        scene.fog.color.set(darkBackdrop ? '#171b21' : '#dfe3e9');
+        if (floorMat) floorMat.color.set(darkBackdrop ? '#14171c' : '#d5dae0');
+      }
     }
     active.clear();
     draw();
@@ -399,7 +448,8 @@ export function createSandbox3D(container) {
     box(chassis,38,7,42,material('#17242a',.75),x,-163,z);
   }
   for (const x of [-374,374]) box(chassis,21,19,400,frame,x,-113,0);
-  box(furniture,4600,8,4300,material('#24313b',.84),0,-171,0);
+  const floorMat = material(darkBackdrop ? '#14171c' : '#d5dae0', .86);
+  box(furniture,4600,8,4300,floorMat,0,-171,0);
 
   function dispose() {
     canvas.removeEventListener('webglcontextlost', onContextLost);
@@ -414,13 +464,15 @@ export function createSandbox3D(container) {
     for (const mat of materials.values()) mat.dispose();
     materials.clear();
     environmentMap.dispose();
+    backdropTex?.dispose();
     renderer.dispose();
     canvas.remove();
   }
 
   fit();
   return {THREE,canvas,root,node,material,box,cylinder,label,text,path,setPath,place,world,pick,pointAt,
-    fit,resize,orbit,zoomBy,pan,aimAt,clear,setBench,render,dispose, scale:()=>height/(2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))};
+    fit,resize,orbit,zoomBy,pan,aimAt,clear,setBench,render,dispose,setLabelsVisible,getLabelsVisible:()=>labelsVisible,
+    scale:()=>height/(2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))};
 }
 
 export async function createSandbox3DAsync(container) {

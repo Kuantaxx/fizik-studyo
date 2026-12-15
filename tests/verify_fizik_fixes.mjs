@@ -142,4 +142,38 @@ for (const overrides of [{ theta: 46 }, { theta: 44 }, { h0: 0.5 }, { v0: 19 }])
   assert.equal(award(setup('11.1.3-egik', { v0: 20, ...overrides })), null);
 }
 
-console.log('F01–F09 passed across ' + ALL_SIMS.length + ' simulations and their screens.');
+// F10 — formula/sim alignment, simT clock consistency, YKS active select preservation, and self-advancing restart.
+{
+  const speed921 = setup('9.2.1', { derived: 4, mVal: 20, lVal: 8, tVal: 2 });
+  assert.equal(speed921.measure().row[1], '—');
+  assert.match(speed921.math(), /4 m\/s/);
+  assert.doesNotMatch(speed921.math(), /m = 20/);
+
+  const tfCoreA = setup('11.2.13', { lesson: 'core', RL: 60 });
+  const tfCoreB = setup('11.2.13', { lesson: 'core', RL: 200 });
+  assert.deepEqual(tfCoreA.measure().row, tfCoreB.measure().row);
+  assert.equal(tfCoreA.math(), tfCoreB.math());
+
+  assert.doesNotMatch(setup('11.3.2', { activeScreen: 'periscope', thetaI: 75 }).math(), /75°/);
+  assert.doesNotMatch(setup('12.3.6', { viewMode: 'rgb', lambda: 750 }).math(), /750 nm/);
+  assert.doesNotMatch(setup('12.1.4', { mode: 'central_elastic', impactB: 1.2 }).math(), /b = 1\.2/);
+
+  for (const [code, ctrl, val] of [['10.1.1', 'vA', 18], ['10.1.2', 'v0', 10], ['10.1.3', 'a', 4], ['11.1.3', 'v0x', 24]]) {
+    const run = setup(code);
+    run.advance(60);
+    run.state[ctrl] = val;
+    run.sim.onControlChange(run.state, ctrl, false);
+    const fresh = setup(code, { [ctrl]: val });
+    assert.equal(run.math(), fresh.math(), `Stale clock in ${code}`);
+  }
+
+  const sc913 = setup('9.1.3', { scientist: 1, activeScreen: 'lab' });
+  const q913 = generateYksQuestionsForSim(sc913.sim, sc913.state);
+  assert.ok(!q913.some(q => q.id.endsWith('_angleDeg')), 'Hidden angleDeg leaked into YKS question');
+
+  const h942 = setup('9.4.2', { timeS: 150 });
+  h942.sim.onControlChange(h942.state, 'power', true);
+  assert.equal(h942.state.timeS, 0);
+}
+
+console.log('F01–F10 passed across ' + ALL_SIMS.length + ' simulations and their screens.');

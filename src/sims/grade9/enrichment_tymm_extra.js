@@ -137,9 +137,9 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       'Yolculuğun ikinci yarısında araç Δθ kadar döndüğünde ortalama sürat sabit kalır; ancak ortalama hız büyüklüğü |v⃗_ort| = v·|cos(Δθ/2)| kadar azalır.'
     ],
     steps: [
-      'Sapma açısını 0° yapın; doğrusal rotada ortalama sürat ile ortalama hız büyüklüğünün eşit olduğunu doğrulayın.',
-      'Sapma açısını 90° yapın ve GPS haritasında 2 bacaklı rota ile doğrudan yer değiştirme vektörünü karşılaştırın.',
-      'Sapma açısını 180° (U-dönüşü) yapıp sürat 90 km/h iken ortalama hızın neden 0 km/h olduğunu açıklayın.'
+      'Tahmin Et: Sapma açısını 0° yapın; doğrusal rotada ortalama sürat ile ortalama hız büyüklüğünün eşit olduğunu doğrulayın.',
+      'Gözle: Sapma açısını 90° yapın ve GPS haritasında 2 bacaklı rota ile doğrudan yer değiştirme vektörünü karşılaştırın.',
+      'Açıkla: Sapma açısını 180° (U-dönüşü) yapıp sürat 90 km/h iken ortalama hızın neden 0 km/h olduğunu açıklayın.'
     ],
     misconception: 'Sabit 90 km/h gösteren bir otomobil viraj döndüğünde veya geri geldiğinde ortalama hızının da 90 km/h kaldığını sanmak.',
     boundary: 'Dönüşün yolculuğun tam ortasında anlık gerçekleştiği ve aracın sabit süratle yatay düzlemde hareket ettiği ideal modeldir.',
@@ -509,9 +509,9 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       'Menzil R = h · (L/D) olduğundan, bırakma yüksekliğini iki katına çıkarmak aynı kanat ayarında menzili iki katına çıkarır.'
     ],
     steps: [
-      'Hücum açısını 0° ile 14° arasında tarayarak grafikte menzilin zirve yaptığı en iyi (optimum) açıyı bulun.',
-      'Kanat açıklık oranını (AR) 4’ten 16’ya çıkarın ve süzülme açısının (γ) nasıl yataylaştığını gözlemleyin.',
-      'Sağ üstteki kuvvet dengesi üçgeninde F_L ⊥ v⃗, F_D ∥ −v⃗ ve F⃗_L + F⃗_D + m⃗g = 0 ilişkisini inceleyin.'
+      'Tahmin Et: Hücum açısını 0° ile 14° arasında tarayarak grafikte menzilin zirve yaptığı en iyi (optimum) açıyı bulun.',
+      'Gözle: Kanat açıklık oranını (AR) 4’ten 16’ya çıkarın ve süzülme açısının (γ) nasıl yataylaştığını gözlemleyin.',
+      'Açıkla: Sağ üstteki kuvvet dengesi üçgeninde F_L ⊥ v⃗, F_D ∥ −v⃗ ve F⃗_L + F⃗_D + m⃗g = 0 ilişkisini inceleyin.'
     ],
     misconception: 'Hücum açısını sürekli büyütmenin kaldırmayı artırdığı için planörü her zaman daha uzağa götüreceğini veya kaldırmanın her zaman tam düşey yukarı olduğunu düşünmek.',
     boundary: 'Tutunma kaybı (stall ≈ 14°–15°) öncesi 0°–14° doğrusal kaldırma bölgesinde, durgun havada kararlı süzülme (F⃗_L + F⃗_D + m⃗g = 0) kabulü yapılır.',
@@ -900,9 +900,9 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       'Eşit hacimsel genleşmede (ΔV = A·Δh) kılcal boru kesit alanı (A) yarıya indirilirse sıvı sütununun yükselme miktarı Δh iki katına çıkar; sağdaki büyüteç bunu doğrudan gösterir.'
     ],
     steps: [
-      'Donma noktasını 32, bölme sayısını 180 yaparak Fahrenheit ölçeğini kendi elinizle elde edin.',
-      'Bölme sayısını 80’den 160’a çıkarın ve aynı 25 °C sıcaklıkta °X değerinin ve grafik eğiminin nasıl değiştiğini inceleyin.',
-      'Kılcal boru kesitini 0,5 mm² ile 2,0 mm² arasında değiştirip sağdaki +10 °C büyüteç penceresinde sıvı yükselme farkını (Δh) karşılaştırın.'
+      'Tahmin Et: Donma noktasını 32, bölme sayısını 180 yaparak Fahrenheit ölçeğini kendi elinizle elde edin.',
+      'Gözle: Bölme sayısını 80’den 160’a çıkarın ve aynı 25 °C sıcaklıkta °X değerinin ve grafik eğiminin nasıl değiştiğini inceleyin.',
+      'Açıkla: Kılcal boru kesitini 0,5 mm² ile 2,0 mm² arasında değiştirip sağdaki +10 °C büyüteç penceresinde sıvı yükselme farkını (Δh) karşılaştırın.'
     ],
     misconception: '40 °C sıcaklığın 20 °C’nin iki katı kadar “sıcak” olduğunu sanmak; oranlama yalnızca mutlak Kelvin (K) ölçeğinde geçerlidir.',
     boundary: 'Cıva −38,8 °C’de donup etanol 78,4 °C’de kaynadığı için, −40 °C ile +140 °C aralığında doğrusal genleşen kırmızı boyalı geniş aralıklı silikon termometre sıvısı (−50 °C..+200 °C) modellenmiştir.',
@@ -1164,9 +1164,9 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       'Dış hava soğudukça T_H − T_C farkı büyür, kompresör daha çok iş yapar ve COP düşer.'
     ],
     steps: [
-      'Oda sıcaklığını hedef sıcaklığın (22 °C) üzerine çıkarın; bimetal şeridin aşağı bükülüp ayar vidasından ayrılarak devreyi nasıl kestiğini izleyin.',
-      'Termostat ayar vidasını (T_H) değiştirip vidanın fiziksel temas yüksekliğinin nasıl kaydığını görün.',
-      'Oda sıcaklığını 18 °C’ye alıp dış sıcaklığı 12 °C’den −12 °C’ye indirin; 4 bileşenli çevrimde COP ve elektrik tüketimini karşılaştırın.'
+      'Tahmin Et: Oda sıcaklığını hedef sıcaklığın (22 °C) üzerine çıkarın; bimetal şeridin aşağı bükülüp ayar vidasından ayrılarak devreyi nasıl kestiğini izleyin.',
+      'Gözle: Termostat ayar vidasını (T_H) değiştirip vidanın fiziksel temas yüksekliğinin nasıl kaydığını görün.',
+      'Açıkla: Oda sıcaklığını 18 °C’ye alıp dış sıcaklığı 12 °C’den −12 °C’ye indirin; 4 bileşenli çevrimde COP ve elektrik tüketimini karşılaştırın.'
     ],
     misconception: 'COP = 3,5 değerinin enerjinin korunumuna aykırı (%350 verim) olduğunu sanmak; ısı pompası ısı üretmez, dışarıdan içeri taşır.',
     boundary: 'Gerçek çevrim etkinlik katsayısı ideal Carnot sınırının %45’i olarak modellenmiş ve [1,2; 7,5] aralığında sınırlandırılmıştır.',

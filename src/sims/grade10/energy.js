@@ -86,7 +86,7 @@ export const GRADE10_ENERGY = [
       }
     },
     render2D(lab, state) {
-      lab.setView(6, 2.2, 16.5);
+      lab.setView(6, 1.45, 15.4);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -217,9 +217,9 @@ export const GRADE10_ENERGY = [
       }
 
       // Gravity G (bottom face) and Normal N (top face)
-      lab.drawVector(bx, by - bh * 0.5, 0, -clamp(res.G * fScale, 0.4, 3.6), { color: PALETTE.orange, label: 'G' });
+      lab.drawVector(bx, by - bh * 0.5, 0, -clamp(res.G * fScale, 0.4, 2.35), { color: PALETTE.orange, label: 'G' });
       if (res.N > 0.5) {
-        lab.drawVector(bx, by + bh * 0.5, 0, clamp(res.N * fScale, 0.4, 3.6), { color: PALETTE.emerald, label: 'N' });
+        lab.drawVector(bx, by + bh * 0.5, 0, clamp(res.N * fScale, 0.4, 2.35), { color: PALETTE.emerald, label: 'N' });
       }
 
       // Friction vector at base

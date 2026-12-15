@@ -48,9 +48,9 @@ export const GRADE9_SUPPORT_SIMS = [
       'Adım 3: Başlangıç noktası (0, 0)’dan B⃗’nin ucuna çizilen ok bileşke vektör R⃗’dir.'
     ],
     steps: [
-      '“Rehber adımı” sürgüsünü 1 → 2 → 3 sırasıyla kaydırarak uç uca ekleme ve paralel taşıma sırasını izleyin.',
-      'A⃗ = (3, 0) ve B⃗ = (0, 4) yapıp kareleri sayarak 3–4–5 dik üçgeninde |R⃗| = 5 br olduğunu görün.',
-      'B_x değerini negatif seçerek zıt yönlü yatay bileşenlerin birbirinden çıkarıldığını doğrulayın.'
+      'Tahmin Et: “Rehber adımı” sürgüsünü 1 → 2 → 3 sırasıyla kaydırarak uç uca ekleme ve paralel taşıma sırasını izleyin.',
+      'Gözle: A⃗ = (3, 0) ve B⃗ = (0, 4) yapıp kareleri sayarak 3–4–5 dik üçgeninde |R⃗| = 5 br olduğunu görün.',
+      'Açıkla: B_x değerini negatif seçerek zıt yönlü yatay bileşenlerin birbirinden çıkarıldığını doğrulayın.'
     ],
     misconception: 'Bileşke vektörü son vektörün ucundan başlangıca doğru (ters yönde) çizmek veya yönlere bakmadan uzunlukları doğrudan toplamak.',
     boundary: 'İki boyutta tam sayılı birim kare koordinatları içinde yalnızca iki vektör toplanır.',
@@ -333,9 +333,9 @@ export const GRADE9_SUPPORT_SIMS = [
       'Bardak taban alanı genişletilirse aynı ağırlıkta daha az derine batar; ancak batan hacim (V_batan) değişmez.'
     ],
     steps: [
-      'Para sayısını 0’dan 10’a çıkarın; bardağın daha derine battığını ve taşma kabındaki su miktarının tam eklenen kütle kadar arttığını gözlemleyin.',
-      'Sağdaki dijital terazide G_taşan değerini soldaki toplam ağırlıkla (G_bardak + G_para) karşılaştırın.',
-      'Bardak taban alanını 20 cm²’den 40 cm²’ye çıkararak batma derinliği (h_batan) azalırken kaldırma kuvvetinin neden değişmediğini fark edin.'
+      'Tahmin Et: Para sayısını 0’dan 10’a çıkarın; bardağın daha derine battığını ve taşma kabındaki su miktarının tam eklenen kütle kadar arttığını gözlemleyin.',
+      'Gözle: Sağdaki dijital terazide G_taşan değerini soldaki toplam ağırlıkla (G_bardak + G_para) karşılaştırın.',
+      'Açıkla: Bardak taban alanını 20 cm²’den 40 cm²’ye çıkararak batma derinliği (h_batan) azalırken kaldırma kuvvetinin neden değişmediğini fark edin.'
     ],
     misconception: 'Yüzen cisim daha derine battığında kaldırma kuvvetinin ağırlıktan büyük hâle geldiğini veya taban alanı büyüyünce kaldırma kuvvetinin arttığını sanmak.',
     boundary: 'Bardak hacmi 360 cm³ ve su yoğunluğu ρ_su = 1,0 g/cm³ (g = 9,81 m/s²) alınmıştır; tüm ayarlarda toplam kütle 340 g altında kalarak yüzme koşulu korunur.',
@@ -780,9 +780,9 @@ export const GRADE9_SUPPORT_SIMS = [
       'Adım 3: Dışarıdaki daha büyük açık hava basıncı (P_dış = 101 325 Pa), iki kâğıdı birbirine doğru iter!'
     ],
     steps: [
-      'Üfleme hızını 0 m/s’de tutarak iç ve dış basınç oklarının eşit (101 325 Pa) olduğunu ve kâğıtların dik durduğunu görün.',
-      'Üfleme hızını kademeli olarak 12 m/s’ye çıkarın; kâğıtların arasındaki akış çizgilerinin sıklaştığını ve yaprakların içeri büküldüğünü izleyin.',
-      'Üfleme hızını 6 m/s’den 12 m/s’ye (2 katına) çıkarıp basınç düşüşü ΔP’nin 4 katına çıktığını doğrulayın.'
+      'Tahmin Et: Üfleme hızını 0 m/s’de tutarak iç ve dış basınç oklarının eşit (101 325 Pa) olduğunu ve kâğıtların dik durduğunu görün.',
+      'Gözle: Üfleme hızını kademeli olarak 12 m/s’ye çıkarın; kâğıtların arasındaki akış çizgilerinin sıklaştığını ve yaprakların içeri büküldüğünü izleyin.',
+      'Açıkla: Üfleme hızını 6 m/s’den 12 m/s’ye (2 katına) çıkarıp basınç düşüşü ΔP’nin 4 katına çıktığını doğrulayın.'
     ],
     misconception: 'İki kâğıdın arasına üflenen havanın onları dışa doğru itip ayıracağını sanmak.',
     boundary: 'Oda sıcaklığında sıkıştırılamaz hava (ρ = 1,225 kg/m³) ve her biri 15 cm × 21 cm (A = 0,0315 m²) yarım kâğıt için idealleştirilmiş Bernoulli bağıntısı (ΔP ≈ ½ρv²) kullanılır; gerçek deneyde jet sürüklenmesi (entrainment) ve Coandă yüzey eğriliği de yaklaşmaya ek katkı sağlar.',

@@ -496,6 +496,30 @@ function fieldMarker(view, group, type) {
     selectionBox(view, group, 93, 28, 40, 16);
     return;
   }
+  if (type === 'coil') {
+    const copper = view.material('#c26828', .32, .74);
+    view.box(group, 80, 5, 36, body, 0, 5);
+    const core = view.cylinder(group, 12, 12, 66, steel, 0, 21);
+    core.rotation.z = Math.PI / 2;
+    for (let x = -28; x <= 28; x += 8) {
+      const turn = new view.THREE.Mesh(new view.THREE.TorusGeometry(14.5, 2.2, 8, 22), copper);
+      turn.position.set(x, 21, 0);
+      turn.rotation.y = Math.PI / 2;
+      turn.castShadow = true;
+      group.add(turn);
+    }
+    group.userData.readout = view.label(group, '', 54, 13, 0, 41, 0);
+    selectionBox(view, group, 86, 40, 40, 20);
+    return;
+  }
+  if (type === 'plate') {
+    const pMat = view.material('#c04a42', .36, .62);
+    view.box(group, 14, 5, 120, body, 0, 4);
+    group.userData.plateBody = view.box(group, 8, 44, 114, pMat, 0, 28);
+    group.userData.readout = view.label(group, '', 48, 13, 0, 54, 0);
+    selectionBox(view, group, 26, 54, 126, 26);
+    return;
+  }
   const positive = type === 'charge_pos';
   view.cylinder(group, 25, 27, 7, body, 0, 3.5);
   view.cylinder(group, 21, 25, 3, steel, 0, 8);
@@ -607,9 +631,12 @@ export function renderFields3D(view, state, data) {
   for (const item of state.items) {
     const group = equip(view, `fields:item:${item.id}:${item.type}`, item,
       node => fieldMarker(view, node, item.type), item.id === state.selectedId);
-    if (item.type === 'magnet') group.rotation.y = -radians(item.angle);
-    if (group.userData.readout) view.text(group.userData.readout, item.type === 'wire'
-      ? `I ${item.current.toFixed(1)} A` : `${item.q.toFixed(1)} μC`);
+    if (item.type === 'magnet' || item.type === 'coil' || item.type === 'plate') group.rotation.y = -radians(item.angle);
+    if (group.userData.plateBody) {
+      group.userData.plateBody.material = view.material((item.q ?? 5) >= 0 ? '#c04a42' : '#2b5391', .36, .62);
+    }
+    if (group.userData.readout) view.text(group.userData.readout, (item.type === 'wire' || item.type === 'coil')
+      ? `I ${(item.current ?? 0).toFixed(1)} A` : `${(item.q ?? 0) >= 0 ? '+' : ''}${(item.q ?? 0).toFixed(1)} μC`);
     if (group.userData.state) view.text(group.userData.state, item.current >= 0 ? '⊙' : '⊗');
   }
   const probe = equip(view, 'fields:probe', state.probe, node => makeFieldProbe(view, node));
@@ -621,10 +648,13 @@ export function renderFields3D(view, state, data) {
 }
 
 const FLUID_MATERIALS = {
+  cork: { name: 'Mantar', color: '#c89b62', roughness: .84, metalness: .01, transparent: false },
   wood: { name: 'Ahşap', color: '#b45309', roughness: .72, metalness: .02, transparent: false },
   ice: { name: 'Buz', color: '#bae6fd', roughness: .16, metalness: .05, transparent: true, opacity: .78 },
+  brick: { name: 'Tuğla', color: '#b94a36', roughness: .88, metalness: .02, transparent: false },
   aluminum: { name: 'Alüminyum', color: '#b4c2ca', roughness: .28, metalness: .84, transparent: false },
   iron: { name: 'Demir', color: '#536270', roughness: .42, metalness: .78, transparent: false },
+  copper: { name: 'Bakır', color: '#d97745', roughness: .26, metalness: .88, transparent: false },
   gold: { name: 'Altın', color: '#eab308', roughness: .20, metalness: .92, transparent: false },
 };
 

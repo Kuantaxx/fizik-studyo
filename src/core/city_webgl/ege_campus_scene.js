@@ -670,7 +670,10 @@ function createFlagMaterial(THREE, isCrest, dayMood) {
     uTint:       { value: dayMood.flagTint.clone() },
     uNight:      { value: dayMood.flagNight },
     uFogColor:   { value: dayMood.fog.clone() },
-    uFogDensity: { value: dayMood.fogD }
+    uFogDensity: { value: dayMood.fogD },
+    uTime:       { value: 0.0 },
+    uWind:       { value: 1.0 },
+    uGust:       { value: 1.0 }
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -681,16 +684,40 @@ function createFlagMaterial(THREE, isCrest, dayMood) {
     polygonOffsetFactor: isCrest ? -1 : 0,
     polygonOffsetUnits: isCrest ? -1 : 0,
     vertexShader: `
+      uniform float uTime;
+      uniform float uWind;
+      uniform float uGust;
       varying vec3 vLocalNormal;
       varying float vAlong;
       varying float vHeight;
       varying float vSideZ;
       varying float vFogDepth;
+
+      vec3 sampleFlagPos(vec3 basePos) {
+        float u = max(0.0, (basePos.x - 0.158) / 8.64);
+        float flagWind = clamp(uWind, 0.4, 2.2);
+        float env = pow(max(u, 1e-4), 1.12) * flagWind * uGust;
+        float p1 = u * 6.8 - uTime * 4.6 * uWind - basePos.y * 0.19;
+        float p2 = u * 12.6 - uTime * 7.8 * uWind + basePos.y * 0.11;
+        float p3 = u * 19.0 - uTime * 11.2 * uWind;
+        float w = sin(p1) + 0.30 * sin(p2) + 0.10 * u * sin(p3);
+        float lift = sin(u * 4.4 - uTime * 3.4 * uWind - basePos.y * 0.08) + 0.32 * sin(u * 8.6 - uTime * 6.1 * uWind);
+        return vec3(
+          basePos.x - u * u * (0.28 + 0.22 * w * w) * min(1.5, flagWind),
+          basePos.y + lift * env * 0.36,
+          basePos.z + w * env * 0.92
+        );
+      }
+
       void main() {
-        vLocalNormal = normal;
-        vAlong = clamp((position.x - 0.158) / 8.64, 0.0, 1.0);
-        vHeight = clamp((position.y + 8.32) / 8.32, 0.0, 1.0);
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vec3 displaced = sampleFlagPos(position);
+        vec3 dx = sampleFlagPos(position + vec3(0.08, 0.0, 0.0)) - displaced;
+        vec3 dy = sampleFlagPos(position + vec3(0.0, 0.08, 0.0)) - displaced;
+        vec3 analyticN = cross(dx, dy);
+        vLocalNormal = length(analyticN) > 1e-5 ? normalize(analyticN) : normal;
+        vAlong = clamp((displaced.x - 0.158) / 8.64, 0.0, 1.0);
+        vHeight = clamp((displaced.y + 8.32) / 8.32, 0.0, 1.0);
+        vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
         vFogDepth = -mvPos.z;
         vec3 plusZView = normalMatrix * vec3(0.0, 0.0, 1.0);
         vSideZ = dot(plusZView, -mvPos.xyz) >= 0.0 ? 1.0 : -1.0;
@@ -718,7 +745,7 @@ function createFlagMaterial(THREE, isCrest, dayMood) {
         vec3 lFill = normalize(vec3(0.55, -0.30, 0.78 * sideZ));
         float nd1 = max(dot(n, lKey), 0.0);
         float nd2 = max(dot(n, lFill), 0.0);
-        float foldShade = 0.34 + 0.72 * nd1 + 0.12 * nd2 + pow(nd1, 4.0) * 0.06;
+        float foldShade = 0.34 + 0.72 * nd1 + 0.12 * nd2 + pow(max(nd1, 0.0), 4.0) * 0.06;
         float hoist = mix(0.84, 1.0, smoothstep(0.0, 0.12, vAlong));
         float uplight = mix(1.0, 1.08 - 0.14 * vHeight, uNight);
         vec3 col = uBase * (foldShade * hoist * uplight * uMult) * uTint;
@@ -881,6 +908,9 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   sun.shadow.bias = -0.0002;
   sun.shadow.normalBias = 0.12;
   scene.add(sun);
+  scene.add(sun.target);
+  const shadowFocusCenter = new THREE.Vector3(0, 0, 0);
+  let shadowFocusSpan = 220;
 
   const hemi = new THREE.HemisphereLight(day.hemiS, day.hemiG, day.hemiI);
   scene.add(hemi);
@@ -925,7 +955,16 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   let seaMat = null;
   const night = { value: 0 };
   const seaTime = { value: 0 };
+  const leafWind = { value: 1.0 };
   const surfaceDetail = { value: isLowQuality ? 0 : 1 };
+  let weatherFogMult = 1.0;
+  let weatherWetness = 0.0;
+  const physicsControls = {
+    windScale: 1.0,
+    waveFreq: 1.0,
+    waveAmp: 1.0,
+    trainSpeed: 1.0
+  };
   const foliageMaterials = new Map();
   const detailTargets = ['meydan','saat','gozlem','halka','dalga','muze','tua','lab']
     .map(preset => new THREE.Vector3(...EGE_PRESETS[preset].target));
@@ -1097,7 +1136,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
               float angle = atan(vDomePosition.z,vDomePosition.x);
               float band = .5+.5*sin(angle*13. + vDomePosition.y*.12);
               float tarnish = .5+.5*sin(dot(vDomePosition,vec3(2.03,2.83,-1.09)));
-              float grazing = pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+              float grazing = pow(clamp(1.-abs(dot(normalize(normal),normalize(vViewPosition))), 0.0, 1.0), 2.);
               vec3 copperLight = vec3(.26,.14,.072)*(.4+.6*band) + uCopperSky*.12;
               outgoingLight *= mix(1.,.89+.12*band+.07*tarnish,copperMask);
               outgoingLight += copperLight*grazing*copperMask*(1.-.93*uCampusNight);
@@ -1122,9 +1161,17 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
           leafMat.name = 'leaf';
           leafMat.onBeforeCompile = shader => {
             shader.uniforms.uCampusNight = night;
-            shader.vertexShader = 'varying vec3 vFoliageWorld;\n' + shader.vertexShader.replace(
+            shader.uniforms.uLeafTime = seaTime;
+            shader.uniforms.uLeafWind = leafWind;
+            shader.vertexShader = 'uniform float uLeafTime; uniform float uLeafWind; varying vec3 vFoliageWorld;\n' + shader.vertexShader.replace(
               '#include <begin_vertex>',
-              '#include <begin_vertex>\n vFoliageWorld = (modelMatrix * vec4(position,1.)).xyz;'
+              `#include <begin_vertex>
+               vec3 fWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+               float swayAmp = clamp((fWorld.y - 3.6) * 0.032, 0.0, 0.24) * uLeafWind;
+               float swayPhase = uLeafTime * (1.45 + 0.45 * min(2.2, uLeafWind)) + fWorld.x * 0.19 + fWorld.z * 0.17;
+               transformed.x += sin(swayPhase) * swayAmp;
+               transformed.z += cos(swayPhase * 0.83) * swayAmp * 0.72;
+               vFoliageWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`
             );
             shader.fragmentShader = 'uniform float uCampusNight; varying vec3 vFoliageWorld;\n' + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
@@ -1212,7 +1259,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
               #include <map_fragment>
             #endif
           `).replace('#include <opaque_fragment>', `
-            float grazing = pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+            float grazing = pow(clamp(1.-abs(dot(normalize(normal),normalize(vViewPosition))), 0.0, 1.0), 3.);
             outgoingLight = mix(outgoingLight,uOceanSky,.003+.114*grazing);
             #include <opaque_fragment>
           `);
@@ -1334,7 +1381,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
               vec3 surface = vCampusSurface;
               vec3 surfaceAxis = normalize(abs(cross(dFdx(surface),dFdy(surface))) + 1e-6);
               ${rock ? `
-                vec3 weights = pow(surfaceAxis,vec3(4.));
+                vec3 weights = pow(max(surfaceAxis, vec3(1e-4)), vec3(4.));
                 weights /= weights.x+weights.y+weights.z;
                 vec3 rockColor = texture2D(map,surface.zy*.18).rgb*weights.x +
                   texture2D(map,surface.xz*.18).rgb*weights.y +
@@ -1347,7 +1394,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
                 ${ashlar ? `
                   float nearStone = 1.-smoothstep(68.,148.,length(vViewPosition));
                   if (nearStone > .01) {
-                    vec3 facing = pow(surfaceAxis,vec3(5.));
+                    vec3 facing = pow(max(surfaceAxis, vec3(1e-4)), vec3(5.));
                     facing /= facing.x+facing.y+facing.z;
                     vec3 masonryTint = texture2D(map,surface.zy*.21).rgb*facing.x+
                       texture2D(map,surface.xz*.21).rgb*facing.y+
@@ -1505,11 +1552,13 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     sky.uniforms.uStars.value = curMood.stars;
     if (scene.fog) {
       scene.fog.color.copy(curMood.fog);
-      scene.fog.density = curMood.fogD;
+      scene.fog.density = curMood.fogD * weatherFogMult;
     }
     sun.color.copy(curMood.sunCol);
-    sun.intensity = curMood.sunInt;
-    sun.position.copy(curMood.sunPos);
+    sun.intensity = curMood.sunInt * (1 - weatherWetness * 0.22);
+    sun.position.copy(curMood.sunPos).add(shadowFocusCenter);
+    sun.target.position.copy(shadowFocusCenter);
+    sun.target.updateMatrixWorld();
     if (shadowsEnabled) renderer.shadowMap.needsUpdate = true;
     hemi.color.copy(curMood.hemiS);
     hemi.groundColor.copy(curMood.hemiG);
@@ -1540,7 +1589,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     tuaExterior?.setGlow(flagGlow);
     if (seaMat) {
       seaMat.color.copy(curMood.seaCol);
-      seaMat.roughness = curMood.seaR;
+      seaMat.roughness = Math.max(0.08, curMood.seaR - weatherWetness * 0.09);
     }
     moodSettled = alpha >= 1 || (
       Math.abs(curMood.sunInt - m.sunInt) < 1e-4 &&
@@ -1568,10 +1617,23 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     let hiMat = highlightMats.get(baseMat);
     if (!hiMat) {
       hiMat = baseMat.clone();
-      hiMat.onBeforeCompile = baseMat.onBeforeCompile;
+      const prevCompile = baseMat.onBeforeCompile;
+      hiMat.onBeforeCompile = (shader, ren) => {
+        if (typeof prevCompile === 'function') prevCompile(shader, ren);
+        shader.uniforms.uHoverTime = seaTime;
+        shader.uniforms.uHoverDark = night;
+        shader.fragmentShader = 'uniform float uHoverTime; uniform float uHoverDark;\n' + shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `float hoverFresnel = pow(clamp(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.8);
+           vec3 hoverRimCol = mix(vec3(0.95, 0.97, 1.0), vec3(1.0, 0.92, 0.74), uHoverDark);
+           outgoingLight += hoverRimCol * hoverFresnel * 0.14;
+           #include <opaque_fragment>`
+        );
+      };
+      hiMat.customProgramCacheKey = () => `hover_rim_${baseMat.customProgramCacheKey?.() || baseMat.name || 'std'}`;
       const isDark = moodTarget !== 'day';
-      hiMat.emissive.set(isDark ? '#ffd28a' : '#38bdf8');
-      hiMat.emissiveIntensity = isDark ? 0.28 : 0.22;
+      hiMat.emissive.set(isDark ? '#ffe4b5' : '#e2e8f0');
+      hiMat.emissiveIntensity = isDark ? 0.08 : 0.05;
       if (!hasSceneEnvIntensity && typeof baseMat.envMapIntensity === 'number') {
         hiMat.envMapIntensity = baseMat.envMapIntensity;
       }
@@ -1676,7 +1738,12 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   const boatPos = new THREE.Vector3();
   const boatTan = new THREE.Vector3();
   const trainBaseOffset = track ? track.length * 0.277 : 0;
+  let trainDistance = trainBaseOffset;
+  let lastStepT = 0;
+  const trainLeadPos = new THREE.Vector3();
+  const trainLeadTan = new THREE.Vector3(1, 0, 0);
   let flagTime = 0;
+  let lastWindEff = 1.0;
   const cameraFrustum = new THREE.Frustum();
   const viewProjection = new THREE.Matrix4();
   const poolBounds = waveMesh ? new THREE.Box3().setFromObject(waveMesh).expandByScalar(3) : null;
@@ -1693,52 +1760,90 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     return cameraFrustum.setFromProjectionMatrix(viewProjection).intersectsBox(poolBounds);
   }
 
+  function focusShadowTarget(centerArrOrVec, span = 220) {
+    if (!shadowsEnabled) return;
+    const clampedSpan = Math.max(70, Math.min(240, Number(span) || 220));
+    const cx = centerArrOrVec ? (Array.isArray(centerArrOrVec) ? centerArrOrVec[0] : centerArrOrVec.x) : 0;
+    const cz = centerArrOrVec ? (Array.isArray(centerArrOrVec) ? centerArrOrVec[2] : centerArrOrVec.z) : 0;
+    const tx = Math.max(-140, Math.min(140, Number.isFinite(cx) ? cx : 0));
+    const tz = Math.max(-140, Math.min(140, Number.isFinite(cz) ? cz : 0));
+    if (
+      Math.abs(tx - shadowFocusCenter.x) < 4
+      && Math.abs(tz - shadowFocusCenter.z) < 4
+      && Math.abs(clampedSpan - shadowFocusSpan) < 8
+    ) return;
+    shadowFocusCenter.set(tx, 0, tz);
+    shadowFocusSpan = clampedSpan;
+    sun.shadow.camera.left = -clampedSpan;
+    sun.shadow.camera.right = clampedSpan;
+    sun.shadow.camera.top = clampedSpan;
+    sun.shadow.camera.bottom = -clampedSpan;
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.position.copy(curMood.sunPos).add(shadowFocusCenter);
+    sun.target.position.copy(shadowFocusCenter);
+    sun.target.updateMatrixWorld();
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  function setWeatherVisuals(mode = 'clear') {
+    const nextFog = mode === 'fog' ? 2.55 : (mode === 'rain' ? 1.55 : (mode === 'wind' ? 1.15 : 1.0));
+    const nextWet = mode === 'rain' ? 1.0 : (mode === 'fog' ? 0.35 : 0.0);
+    weatherFogMult = nextFog;
+    weatherWetness = nextWet;
+    moodSettled = false;
+    if (scene.fog) scene.fog.density = curMood.fogD * weatherFogMult;
+    if (seaMat) seaMat.roughness = Math.max(0.08, curMood.seaR - weatherWetness * 0.09);
+  }
+
+  function setPhysicsControls(partial = {}) {
+    if (Number.isFinite(partial.windScale)) physicsControls.windScale = Math.max(0.2, Math.min(3.0, partial.windScale));
+    if (Number.isFinite(partial.waveFreq)) physicsControls.waveFreq = Math.max(0.4, Math.min(2.4, partial.waveFreq));
+    if (Number.isFinite(partial.waveAmp)) physicsControls.waveAmp = Math.max(0.3, Math.min(2.0, partial.waveAmp));
+    if (Number.isFinite(partial.trainSpeed)) physicsControls.trainSpeed = Math.max(0.0, Math.min(2.5, partial.trainSpeed));
+    return { ...physicsControls };
+  }
+
   function stepScene(t, windMult = 1) {
     // Camera motion alone does not change a directional shadow map.
     if (shadowsEnabled && (t < lastShadow || t - lastShadow >= (isLowQuality ? .24 : .105))) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = t;
     }
+    const stepDt = t > lastStepT ? Math.min(0.1, t - lastStepT) : (t === 0 ? 0 : 1 / 60);
+    lastStepT = t;
+    const effWind = Math.max(0.25, Math.min(3.2, windMult * physicsControls.windScale));
+    lastWindEff = effWind;
+    leafWind.value = effWind;
     flagTime = t;
     stepFrame += 1;
     const updateDynamicNormals = !isLowQuality || (stepFrame & 1) === 1;
     for (let i = 0; i < rotors.length; i++) {
-      rotors[i].rotation.z = -(t * (1.28 + i * 0.13) * windMult + i * 1.15);
+      rotors[i].rotation.z -= stepDt * (1.28 + i * 0.13) * effWind;
     }
     if (track && trainCars.length) {
-      const headS = trainBaseOffset + t * 14.5;
+      trainDistance += stepDt * 14.5 * physicsControls.trainSpeed;
       for (let i = 0; i < trainCars.length; i++) {
-        const s = headS - (trainCars.length - 1 - i) * carSpacing;
+        const s = trainDistance - (trainCars.length - 1 - i) * carSpacing;
         track.sample(s, tmpPos, tmpTan);
         const car = trainCars[i];
         car.position.copy(tmpPos);
         tmpLook.subVectors(tmpPos, tmpTan);
         car.lookAt(tmpLook);
+        if (i === trainCars.length - 1) {
+          trainLeadPos.copy(tmpPos);
+          trainLeadTan.copy(tmpTan).normalize();
+        }
       }
     }
-    const flagWind = Math.min(1.8, Math.max(0.4, windMult));
     const flagGust = 0.88 + 0.18 * Math.sin(t * 1.15) + 0.08 * Math.sin(t * 2.35);
-    for (const fm of flagMeshes) {
-      const attr = fm.geo.attributes.position;
-      const arr = attr.array;
-      const base = fm.base;
-      for (let i = 0; i < arr.length; i += 3) {
-        const bx = base[i];
-        const by = base[i + 1];
-        const bz = base[i + 2];
-        const u = Math.max(0, (bx - 0.158) / 8.64);
-        const env = Math.pow(u, 1.12) * flagWind * flagGust;
-        const p1 = u * 6.8 - t * 4.6 * windMult - by * 0.19;
-        const p2 = u * 12.6 - t * 7.8 * windMult + by * 0.11;
-        const p3 = u * 19.0 - t * 11.2 * windMult;
-        const w = Math.sin(p1) + 0.30 * Math.sin(p2) + 0.10 * u * Math.sin(p3);
-        const lift = Math.sin(u * 4.4 - t * 3.4 * windMult - by * 0.08) + 0.32 * Math.sin(u * 8.6 - t * 6.1 * windMult);
-        arr[i] = bx - u * u * (0.28 + 0.22 * w * w) * Math.min(1.5, flagWind);
-        arr[i + 1] = by + lift * env * 0.36;
-        arr[i + 2] = bz + w * env * 0.92;
+    if (flagMats.length) {
+      // GPU vertex shader drives cloth displacement + exact analytic normals (zero per-frame CPU vertex loop)
+      for (let i = 0; i < flagMats.length; i++) {
+        const u = flagMats[i].uniforms;
+        u.uTime.value = t;
+        u.uWind.value = effWind;
+        u.uGust.value = flagGust;
       }
-      attr.needsUpdate = true;
-      fm.geo.computeVertexNormals();
     }
     if (dome) dome.rotation.y = Math.sin(t * 0.15) * 0.58;
     if (tuaDish) tuaDish.rotation.y = Math.sin(t * 0.22 + 0.8) * 0.35;
@@ -1748,19 +1853,21 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
       const uvAttr = waveMesh.geometry.attributes.uv;
       const cAttr = waveMesh.geometry.attributes.color;
       if (pAttr && uvAttr && cAttr) {
+        const wFreq = physicsControls.waveFreq;
+        const wAmp = physicsControls.waveAmp;
         const scaleC = cAttr.normalized ? 1 : (cAttr.array instanceof Uint8Array ? 255 : 1);
         for (let i = 0; i < pAttr.count; i++) {
           const u = uvAttr.getX(i);
           const v = uvAttr.getY(i);
           const env = poolEnvelope[i];
-          const phase = u * 27.5 - t * 3.2 + 0.42 * Math.sin(v * 10.5 + t * 0.7) + 0.14 * Math.sin(v * 23 - u * 8);
+          const phase = u * (27.5 * wFreq) - t * (3.2 * wFreq) + 0.42 * Math.sin(v * 10.5 + t * 0.7) + 0.14 * Math.sin(v * 23 - u * 8);
           const s = Math.sin(phase);
           const crest = Math.pow((s + 1) * 0.5, 3.6) * env;
           const ripple = Math.sin(phase * 2.0 + v * 7.0) * 0.045;
-          pAttr.setY(i, 3.24 + crest * 0.78 + ripple);
+          pAttr.setY(i, 3.24 + (crest * 0.78 + ripple) * wAmp);
 
           const shore = Math.max(0, (u - 0.84) / 0.16);
-          const foam = Math.min(1, Math.pow(Math.max(0, crest - 0.32) / 0.62, 1.5) + shore * (0.45 + 0.35 * Math.sin(t * 2.6 + v * 9)));
+          const foam = Math.min(1, Math.pow(Math.max(0, crest * wAmp - 0.30) / 0.62, 1.5) + shore * (0.45 + 0.35 * Math.sin(t * 2.6 + v * 9)));
           const mid = Math.min(1, (s + 1) * 0.5);
           const r = Math.min(1, (0.025 + mid * 0.095) * (1 - foam) + 0.88 * foam);
           const g = Math.min(1, (0.28 + mid * 0.24) * (1 - foam) + 0.98 * foam);
@@ -1867,9 +1974,39 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     pickFromRay,
     setQuality,
     setHoveredLandmark,
+    focusShadowTarget,
+    setWeatherVisuals,
+    setPhysicsControls,
+    getPhysicsControls: () => ({ ...physicsControls }),
     getQuality: () => currentQuality,
     getTrainLeadCar: () => trainCars[trainCars.length - 1] || trainCars[0] || null,
+    sampleTrack: (s, outPos, outTan) => (track ? track.sample(s, outPos, outTan) : null),
+    getTrainTelemetry: () => ({
+      speedMs: +(14.5 * physicsControls.trainSpeed).toFixed(1),
+      speedFactor: physicsControls.trainSpeed,
+      distance: trainDistance,
+      trackLength: track ? Math.round(track.length) : 0,
+      pos: trainLeadPos,
+      tangent: trainLeadTan
+    }),
+    getWindTelemetry: () => {
+      const windMs = +(7.2 * lastWindEff).toFixed(1);
+      // Betz-bounded realistic turbine park output (P ~ v^3 capped at rated capacity)
+      const perTurbineKw = Math.min(2400, Math.round(4.6 * Math.pow(windMs, 3)));
+      const rotorCount = Math.max(1, rotors.length);
+      return {
+        windMs,
+        rotorCount,
+        totalMw: +((perTurbineKw * rotorCount) / 1000).toFixed(2)
+      };
+    },
+    getRotorPositions: () => rotors.map((r) => {
+      const p = new THREE.Vector3();
+      r.getWorldPosition(p);
+      return p;
+    }),
     getCruiser: (i = 0) => cruisers[i] || null,
+    getCruiserCount: () => cruisers.length,
     getStats: () => ({
       rotors: rotors.length,
       trainCars: trainCars.length,
@@ -1908,7 +2045,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
       ty100Exterior?.dispose?.();
       tuaExterior?.dispose();
       renderer.shadowMap.autoUpdate = shadowAuto;
-      scene.remove(root, sky.mesh, sun, hemi, ...accents);
+      scene.remove(root, sky.mesh, sun, sun.target, hemi, ...accents);
       sun.shadow.dispose();
       for (const mat of foliageMaterials.values()) mat.dispose();
       for (const mat of domeMaterials.values()) mat.dispose();

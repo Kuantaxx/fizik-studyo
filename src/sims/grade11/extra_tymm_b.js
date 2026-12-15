@@ -1289,13 +1289,13 @@ export const GRADE11_EXTRA_B = [
     theme: 'Optik',
     mode: '2d',
     title: 'Küresel Aynalarda Özel Işınlar',
-    skill: 'Geometrik Işın İzleme',
+    skill: 'FBAB9 • Geometrik Işın İzleme ve Optik Modelleme',
     outcome: 'Çukur ve tümsek aynalarda odak uzaklığı, merkez (M), tepe noktası (T) ve dört temel özel ışının yansıma kurallarını analiz eder.',
     context: 'Optik bankta çukur (yakınsak) ve tümsek (ıraksak) küresel aynaların özel ışın yansıma diyagramları.',
     steps: [
-      'Çukur ayna seçiliyken asal eksene paralel gelen ışının gerçek odaktan geçtiğini, merkezin odak uzaklığının iki katı konumunda yer aldığını gözlemle.',
-      'Işın modunu "Merkez" ve "Tepe Noktası" seçeneklerine alarak normal doğrultudaki geri yansımayı ve simetrik tepe yansımasını incele.',
-      'Ayna türünü "Tümsek Ayna" yaparak paralel gelen ışının ayna arkasındaki sanal odaktan (F) geliyormuş gibi ıraksadığını doğrula.'
+      'Tahmin Et: Çukur ayna seçiliyken asal eksene paralel gelen ışının gerçek odaktan geçtiğini, merkezin odak uzaklığının iki katı konumunda yer aldığını gözlemle.',
+      'Gözle: Işın modunu "Merkez" ve "Tepe Noktası" seçeneklerine alarak normal doğrultudaki geri yansımayı ve simetrik tepe yansımasını incele.',
+      'Açıkla: Ayna türünü "Tümsek Ayna" yaparak paralel gelen ışının ayna arkasındaki sanal odaktan (F) geliyormuş gibi ıraksadığını doğrula.'
     ],
     misconception: 'Tümsek aynada ışınların gerçekten ayna arkasındaki odak noktasından geçtiği sanılır. Oysa ışınlar ayna ön yüzeyinden ıraksayarak yansır; yalnızca kesikli geri uzantıları sanal odakta kesişir.',
     boundary: 'Paraksiyel (küçük açıklık açılı) küresel ayna yaklaşımı geçerlidir; küresel sapma ihmal edilir.',
@@ -1864,6 +1864,7 @@ export const GRADE11_EXTRA_B = [
           yMin: 0,
           yMax: st.hReal * Math.max(1.15, st.nObs * 1.1),
           color: PALETTE.violet,
+          curveFn: (nVal) => apparentDepthState(st.hReal, st.nObs, Math.max(1.0, nVal)).apparent,
           point: { x: med.n, y: hApp }
         }
       };
@@ -2292,13 +2293,13 @@ export const GRADE11_EXTRA_B = [
     theme: 'Optik',
     mode: '2d',
     title: 'Merceklerde Görüntü ve Büyüteç',
-    skill: 'Geometrik Optik Modelleme',
+    skill: 'FBAB9 • Merceklerde Geometrik Optik Modelleme',
     outcome: 'Yakınsak (ince kenarlı) ve ıraksak (kalın kenarlı) merceklerde gerçek ters ve sanal düz (büyüteç) görüntü oluşumunu 3 asal ışınla analiz eder.',
     context: 'Büyüteç (dₒ < f), projeksiyon cihazı (f < dₒ < 2f) ve miyop gözlüğü (kalın kenarlı mercek) görüntü oluşumu.',
     steps: [
-      'İnce kenarlı mercekte cismi odak ile mercek arasına (dₒ < f) getirerek büyüteç modunda düz, sanal ve büyütülmüş görüntüyü gözlemle.',
-      'Cismi odağın dışına (dₒ > f) sürükleyerek merceğin diğer tarafında gerçek ve ters görüntü oluşumunu incele.',
-      'Mercek türünü "Kalın Kenarlı" yaparak cismin her konumda daima odak-mercek arasında düz, sanal ve küçük görüntü oluşturduğunu doğrula.'
+      'Tahmin Et: İnce kenarlı mercekte cismi odak ile mercek arasına (dₒ < f) getirerek büyüteç modunda düz, sanal ve büyütülmüş görüntüyü gözlemle.',
+      'Gözle: Cismi odağın dışına (dₒ > f) sürükleyerek merceğin diğer tarafında gerçek ve ters görüntü oluşumunu incele.',
+      'Açıkla: Mercek türünü "Kalın Kenarlı" yaparak cismin her konumda daima odak-mercek arasında düz, sanal ve küçük görüntü oluşturduğunu doğrula.'
     ],
     misconception: 'İnce kenarlı merceğin her zaman büyütülmüş ve düz görüntü oluşturduğu sanılır. Oysa düz ve büyütülmüş büyüteç görüntüsü yalnızca cisim odak uzaklığı içindeyken (dₒ < f) oluşur.',
     boundary: 'İnce mercek yaklaşımı geçerlidir; mercek kalınlığı ihmal edilir ve asal eksene yakın ışınlar tek odakta toplanır.',

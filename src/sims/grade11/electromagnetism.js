@@ -14,7 +14,8 @@ import { addBench, addBindingPostPair, addContactAO, addInstrumentDisplay, addJu
 function idealTransformer(st) {
   const ratio = st.Ns / st.Np;
   const Vs = st.Vp * ratio;
-  const Is = Vs / st.RL;
+  const RL = st.lesson === 'advanced' ? st.RL : 60;
+  const Is = Vs / RL;
   return { ratio, Vs, Is, Ip: Is * ratio, P: Vs * Is };
 }
 
@@ -576,14 +577,14 @@ export const GRADE11_EM = [
       const w = plotBR.x - plotTL.x;
       const h = plotBR.y - plotTL.y;
       ctx.save();
-      ctx.fillStyle = lab.isDark ? '#233c40' : '#dcebe3';
-      ctx.strokeStyle = lab.isDark ? '#57877f' : '#709b8c';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(255, 255, 255, 0.42)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 107, 99, 0.24)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(plotTL.x - 7, plotTL.y - 8, w + 14, h + 16, 7);
+      ctx.roundRect(plotTL.x - 7, plotTL.y - 8, w + 14, h + 16, 9);
       ctx.fill();
       ctx.stroke();
-      ctx.strokeStyle = lab.isDark ? '#405e60' : '#b0cbbf';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 107, 99, 0.11)';
       ctx.lineWidth = 0.8;
       ctx.beginPath();
       for (let i = -5; i <= 5; i++) {
@@ -816,9 +817,9 @@ export const GRADE11_EM = [
       const p0 = lab.toScreen(0, 0);
       const sign = Math.sign(st.I);
       const platter = 3.92 * lab.scale;
-      ctx.fillStyle = lab.isDark ? '#263f42' : '#d5e5dd';
-      ctx.strokeStyle = lab.isDark ? '#6a938c' : '#7c9f93';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(255, 255, 255, 0.42)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 107, 99, 0.24)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       for (let i = 0; i < 8; i++) {
         const angle = (i + 0.5) * Math.PI / 4;
@@ -1415,9 +1416,9 @@ export const GRADE11_EM = [
       const left = lab.toScreen(-3.46, 2.06);
       const right = lab.toScreen(3.46, -1.94);
       ctx.save();
-      ctx.fillStyle = lab.isDark ? '#20363a' : '#d8e8df';
-      ctx.strokeStyle = lab.isDark ? '#567972' : '#86a094';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.36)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.24)' : 'rgba(15, 107, 99, 0.20)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.roundRect(left.x, left.y, right.x - left.x, right.y - left.y, 8);
       ctx.fill();
@@ -2097,10 +2098,12 @@ export const GRADE11_EM = [
         if (st.syncUI) st.syncUI();
       }, { radius: 30, color: PALETTE.amber, hint: '⇄ Vₚ' });
 
-      lab.registerScrubHandle('tf_rl', 4.55, 1.18, (dx, dy) => {
-        st.RL = clamp(Math.round((st.RL + (dx - dy) * 0.6) / 10) * 10, 10, 200);
-        if (st.syncUI) st.syncUI();
-      }, { radius: 24, color: PALETTE.emerald, hint: '⇄ R_L' });
+      if (st.lesson === 'advanced') {
+        lab.registerScrubHandle('tf_rl', 4.55, 1.18, (dx, dy) => {
+          st.RL = clamp(Math.round((st.RL + (dx - dy) * 0.6) / 10) * 10, 10, 200);
+          if (st.syncUI) st.syncUI();
+        }, { radius: 24, color: PALETTE.emerald, hint: '⇄ R_L' });
+      }
     },
     measure(st) {
       const { ratio, Vs, Is, Ip, P } = idealTransformer(st);

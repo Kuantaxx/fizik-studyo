@@ -601,7 +601,7 @@ export const GRADE9_VECTORS_MOTION = [
     setup3D(vp) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([3.0, 8.6, 7.30], [0, 0.15, 0], 1.12);
+      vp.setCamera([3.2, 9.6, 8.4], [0, 0.1, 0], 1.12);
 
       // The fixed 20 N scale includes the largest supported resultant.
       const sc = 0.24;
@@ -879,7 +879,7 @@ export const GRADE9_VECTORS_MOTION = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     title: 'Skaler ve Vektörel Nicelikler',
-    skill: 'KB2.7 • Karşılaştırma',
+    skill: 'FBAB2 • Nicelikleri Sınıflandırma ve Karşılaştırma (KB2.7)',
     outcome: 'Fiziksel nicelikleri skaler ve vektörel olarak sınıflandırır; skaler toplam ile vektörel bileşke arasındaki farkı karşılaştırır.',
     context: 'İki kütleyi dijital teraziye koyduğumuzda yönün önemi yoktur (skaler toplama), ancak kuvvet masasında iki ipin arasındaki açı değiştiğinde bileşke kuvvet dramatik biçimde değişir (vektörel toplama).',
     steps: [
@@ -1301,7 +1301,7 @@ export const GRADE9_VECTORS_MOTION = [
       advanceForceCart(state, netForce / state.mass, dt);
     },
     render2D(lab, state) {
-      lab.setView(0, 0.6, 20);
+      lab.setView(0, 0.6, 15.8);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -1595,6 +1595,9 @@ export const GRADE9_VECTORS_MOTION = [
         state.finished = state.motionMode === 'auto' && state.angleDeg >= 360;
       } else if (id === 'angleDeg') {
         state.finished = state.angleDeg >= 360;
+      } else if (state.motionMode === 'auto' && state.angleDeg >= 360) {
+        state.angleDeg = 0;
+        state.finished = false;
       }
     },
     update(state, dt) {
@@ -1611,7 +1614,7 @@ export const GRADE9_VECTORS_MOTION = [
     },
     render2D(lab, state) {
       const R = state.radius;
-      lab.setView(0, 0, 15, '', Math.max(12, 2 * R + 3.2));
+      lab.setView(0, 0, Math.max(11.0, 2 * R + 3.0), '', Math.max(9.6, 2 * R + 2.4));
       lab.drawStudioBay({ mode: 'mechanics' });
       lab.drawAxes('x (m)', 'y (m)');
       const ctx = lab.ctx;

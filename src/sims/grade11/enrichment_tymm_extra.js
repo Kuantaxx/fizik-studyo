@@ -65,9 +65,9 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       'v_araç negatif seçilip v₀cosα değerini tam iptal ettiğinde top yerdeki gözlemciye göre doğrudan düşey hareket yapar.'
     ],
     steps: [
-      '“Dikey Yukarı (α=90° · Galilei)” ön ayarını seçin ve topun hareketli aracın tam düşey ekseninde yükselip tekrar namluya düştüğünü izleyin.',
-      '“Düşey İptal” ön ayarını seçip geriye doğru fırlatılan topun yerdeki gözlemciye göre nasıl dümdüz düştüğünü gözlemleyin.',
-      'Atış yüksekliğini h₀ = 0 m’den 36 m’ye çıkarın; grafikte yere göre maksimum menzil açısının 45°’nin altına kaydığını görün.'
+      'Tahmin Et: “Dikey Yukarı (α=90° · Galilei)” ön ayarını seçin ve topun hareketli aracın tam düşey ekseninde yükselip tekrar namluya düştüğünü izleyin.',
+      'Gözle: “Düşey İptal” ön ayarını seçip geriye doğru fırlatılan topun yerdeki gözlemciye göre nasıl dümdüz düştüğünü gözlemleyin.',
+      'Açıkla: Atış yüksekliğini h₀ = 0 m’den 36 m’ye çıkarın; grafikte yere göre maksimum menzil açısının 45°’nin altına kaydığını görün.'
     ],
     misconception: 'Hareketli araçtan dikey yukarı atılan cismin aracın gerisine düşeceğini veya uçuş süresinin aracın hızına bağlı olarak uzadığını sanmak.',
     boundary: 'Hava direnci ihmal edilir; yer çekimi ivmesi g = 9,81 m/s² sabit alınır.',
@@ -165,9 +165,9 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       const groundY = pGnd.y;
       const topY = pTop.y;
       const panelW = pR.x - pL.x;
-      ctx.fillStyle = dark ? '#182f37' : '#dbece5';
-      ctx.strokeStyle = dark ? '#5a8b84' : '#81a69a';
-      ctx.lineWidth = 1.5;
+      ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.34)';
+      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.roundRect(pL.x - 10, topY - 15, panelW + 20, groundY - topY + 17, 9);
       ctx.fill();
@@ -367,9 +367,9 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       'Bastırma kuvveti hızın karesiyle (v²) arttığından özellikle hızlı ve geniş virajlarda fark belirginleşir.'
     ],
     steps: [
-      'Bastırma parametresini C_L·A = 0 m² yapıp kanatsız araçta kütleyi değiştirerek viraj hızının değişmediğini doğrulayın.',
-      'C_L·A değerini 2,5 m²’ye çıkarıp arka ters kanadın havayı yukarı saptırmasını ve downforce (kN) artışını gözlemleyin.',
-      'Lastik sürtünmesini ıslak pist (μ = 0,45) değerine çekerek aerodinamik + lastik etkileşimini inceleyin.'
+      'Tahmin Et: Bastırma parametresini C_L·A = 0 m² yapıp kanatsız araçta kütleyi değiştirerek viraj hızının değişmediğini doğrulayın.',
+      'Gözle: C_L·A değerini 2,5 m²’ye çıkarıp arka ters kanadın havayı yukarı saptırmasını ve downforce (kN) artışını gözlemleyin.',
+      'Açıkla: Lastik sürtünmesini ıslak pist (μ = 0,45) değerine çekerek aerodinamik + lastik etkileşimini inceleyin.'
     ],
     misconception: 'Aracı yola daha iyi bastırmak için içine ağır kurşun blok koymanın ters kanatla aynı viraj hızını sağlayacağını düşünmek.',
     boundary: 'Yatay (eğimsiz) kuru/ıslak pistte ρ = 1,225 kg/m³ ve payda (m/r − ½μρC_LA) > 0 bölgesindeki kararlı dönüş modellenir.',
@@ -1549,9 +1549,9 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       'İletkendeki girdap akımı RL devresi gibi davranır; faz kayması φ = arctan(ωL/R) yüksek iletkenlikli metallerde (bakır, gümüş) büyüyerek hedef ayrımı sağlar.'
     ],
     steps: [
-      'Başlığı x = −30 cm’den +30 cm’ye kaydırarak gömülü cevherin tam üstündeki sinyal pikini ve LED çubuk göstergesini izleyin.',
-      'Derinliği 8 cm’den 18 cm’ye çıkarıp dipol–dipol (1 + (r/a)²)⁻³ yasasının sinyali ne kadar dramatik zayıflattığını ölçün.',
-      'İletkenliği 1,5 (mineral) ile 9,0 (bakır/gümüş) arasında değiştirerek sağ üstteki faz ayrım kadranında (φ) ibrenin geçişini inceleyin.'
+      'Tahmin Et: Başlığı x = −30 cm’den +30 cm’ye kaydırarak gömülü cevherin tam üstündeki sinyal pikini ve LED çubuk göstergesini izleyin.',
+      'Gözle: Derinliği 8 cm’den 18 cm’ye çıkarıp dipol–dipol (1 + (r/a)²)⁻³ yasasının sinyali ne kadar dramatik zayıflattığını ölçün.',
+      'Açıkla: İletkenliği 1,5 (mineral) ile 9,0 (bakır/gümüş) arasında değiştirerek sağ üstteki faz ayrım kadranında (φ) ibrenin geçişini inceleyin.'
     ],
     misconception: 'Metal dedektörlerinin yalnızca mıknatısın çektiği demir gibi ferromanyetik metalleri algılayabildiğini veya sinyalin derinlikle 1/r gibi yavaş azaldığını sanmak.',
     boundary: 'Homojen, manyetik olmayan kuru toprakta küçük küresel iletken hedef ve a = 11 cm arama bobini için düzenlileştirilmiş dipol–dipol indüksiyon yasası (uzakta ~ r⁻⁶) ve RL faz kayması φ = arctan(ωL/R) kullanılır.',

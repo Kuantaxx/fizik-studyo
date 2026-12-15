@@ -19,6 +19,7 @@ const lessonPath = resolve(rootDir, 'src/core/extra_lab_tools.js');
 const indexPath = resolve(rootDir, 'index.html');
 const swPath = resolve(rootDir, 'sw.js');
 const vercelPath = resolve(rootDir, 'vercel.json');
+const pardusLauncherPath = resolve(rootDir, 'packaging/pardus/launcher.py');
 
 const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
 const version = pkg.version;
@@ -49,12 +50,19 @@ const nextVercel = origVercel.replace(
   `$1 ${expectedHashes.join(' ')}`
 );
 
+const origLauncher = readFileSync(pardusLauncherPath, 'utf8');
+const nextLauncher = origLauncher.replace(
+  /(script-src 'self')(?: 'sha256-[^']+')*/,
+  `$1 ${expectedHashes.join(' ')}`
+);
+
 const drifted = syncOfflineMedia(rootDir, checkOnly);
 if (lockChanged) drifted.push('package-lock.json');
 if (nextLesson !== origLesson) drifted.push('src/core/extra_lab_tools.js');
 if (nextIndex !== origIndex) drifted.push('index.html');
 if (nextSw !== origSw) drifted.push('sw.js');
 if (nextVercel !== origVercel) drifted.push('vercel.json');
+if (nextLauncher !== origLauncher) drifted.push('packaging/pardus/launcher.py');
 
 if (checkOnly) {
   if (drifted.length > 0) {
@@ -71,6 +79,7 @@ if (checkOnly) {
   if (nextIndex !== origIndex) writeFileSync(indexPath, nextIndex, 'utf8');
   if (nextSw !== origSw) writeFileSync(swPath, nextSw, 'utf8');
   if (nextVercel !== origVercel) writeFileSync(vercelPath, nextVercel, 'utf8');
+  if (nextLauncher !== origLauncher) writeFileSync(pardusLauncherPath, nextLauncher, 'utf8');
   console.log(
     drifted.length > 0
       ? `Synchronized version ${version} & CSP hashes in: ${drifted.join(', ')}`

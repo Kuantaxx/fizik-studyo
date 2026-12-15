@@ -6,6 +6,7 @@
 
 import { clamp } from './math.js';
 import { ensureThree, getThree } from './three_loader.js';
+import { detectDevicePerfProfile } from './city_webgl/smartboard_and_touch.js';
 import { drawRichText, measureRichText } from './canvas2d.js';
 import { getStudioTheme } from './design_tokens.js';
 import {
@@ -239,15 +240,25 @@ export class LabViewport3D {
     this.camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.1, 120);
     this.camera.position.set(5.6, 4.0, 6.8);
 
+    const perf = detectDevicePerfProfile();
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !perf.isPhone,
       alpha: false,
       preserveDrawingBuffer: false,
       powerPreference: 'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perf.maxDpr || 2));
+    this.renderer.shadowMap.enabled = perf.shadowsEnabled !== false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this._onQualityChange = () => {
+      if (!this.renderer) return;
+      const next = detectDevicePerfProfile();
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, next.maxDpr || 2));
+      this.renderer.shadowMap.enabled = next.shadowsEnabled !== false;
+      this.renderer.shadowMap.needsUpdate = true;
+      this.render();
+    };
+    window.addEventListener('fizik:3d-quality-changed', this._onQualityChange);
     this.renderer.localClippingEnabled = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -1299,7 +1310,14 @@ export class LabViewport3D {
       }
     }
 
-    const mat = this.track(usePhysical ? new PhysicalMat(opts) : new THREE.MeshStandardMaterial(opts));
+    const canPhysical = usePhysical && PhysicalMat && PhysicalMat !== THREE.MeshStandardMaterial;
+    if (!canPhysical) {
+      delete opts.clearcoat;
+      delete opts.clearcoatRoughness;
+      delete opts.reflectivity;
+      delete opts.ior;
+    }
+    const mat = this.track(canPhysical ? new PhysicalMat(opts) : new THREE.MeshStandardMaterial(opts));
     mat.userData = mat.userData || {};
     mat.userData._machineEnhanced = true;
     if (kind === 'water') mat.userData.preferredRenderOrder = 1;
@@ -1617,6 +1635,10 @@ export class LabViewport3D {
       }
       this._onContextLost = null;
       this._onContextRestored = null;
+      if (this._onQualityChange) {
+        window.removeEventListener('fizik:3d-quality-changed', this._onQualityChange);
+        this._onQualityChange = null;
+      }
       this.renderer.dispose?.();
       this.renderer.domElement?.remove?.();
       this.renderer = null;

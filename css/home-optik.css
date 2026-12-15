@@ -1,0 +1,2637 @@
+/* ============================================================================
+   TYMM FİZİK LABORATUVARI — 10 SEÇKİN 2B ANASAYFA TEMA SİSTEMİ
+   Varsayılan: #30 Hibrit 3B Kampüs + 9 özel mimari tema (menüden anlık geçiş)
+   Canlı optik düzenek ve keşif modülü bölümü tüm temalarda kapalıdır.
+   Vitrin/Dizin üst filtre satırıyla birleşiktir; Dizin görselleri HiDPI nettir.
+   ============================================================================ */
+
+#tf7Home.campus-hybrid-home {
+  /* Base tokens (Default: #30 Hibrit 3B Kampüs — Dark Glass) */
+  --bg-page: #091216;
+  --bg-lower: #091216;
+  --surface: #0F1C23;
+  --surface-hover: #14242D;
+  --well: #0B161C;
+  --glass-bg: rgba(9, 18, 24, 0.78);
+  --glass-bg-strong: rgba(8, 16, 22, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.20);
+  --glass-border-hi: rgba(76, 224, 214, 0.44);
+  --border: #1F323D;
+  --border-strong: #2E4857;
+  --ink-1: #F4F8FA;
+  --ink-2: #B0C5D1;
+  --ink-3: #7A95A5;
+  --accent: #4CE0D6;
+  --accent-soft: rgba(76, 224, 214, 0.14);
+  --accent-ink: #061518;
+  --brass: #E6B85C;
+  --brass-soft: rgba(230, 184, 92, 0.16);
+  --brass-border: rgba(230, 184, 92, 0.44);
+
+  --ekin-stage-bg: radial-gradient(circle at 50% 24%, rgba(76, 224, 214, 0.22) 0%, rgba(7, 15, 20, 0.56) 76%);
+  --scrim-bg:
+    radial-gradient(ellipse 60% 52% at 50% 45%, rgba(7, 15, 20, 0.18) 0%, rgba(7, 15, 20, 0.68) 100%),
+    linear-gradient(180deg, rgba(6, 13, 18, 0.56) 0%, rgba(6, 13, 18, 0.22) 45%, rgba(9, 18, 22, 0.94) 94%, #091216 100%);
+  --center-title-ink: #FFFFFF;
+  --center-sub-ink: rgba(244, 248, 250, 0.92);
+  --center-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+  --panel-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+  --panel-blur: blur(12px);
+  --display-font: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --g9: #5BA3E6;
+  --g10: #4CE0D6;
+  --g11: #E6B85C;
+  --g12: #B794F4;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg-page);
+  color: var(--ink-1);
+  min-height: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Inverted Daylight mode for Hibrit 3B Kampüs */
+#tf7Home.campus-hybrid-home[data-design="hibrit-kampus"][data-surface="light"] {
+  --bg-page: #F4EFE7;
+  --bg-lower: #F4EFE7;
+  --surface: #FCF9F4;
+  --surface-hover: #F1E9DC;
+  --well: #ECE4D7;
+  --glass-bg: rgba(252, 249, 244, 0.86);
+  --glass-bg-strong: rgba(252, 249, 244, 0.94);
+  --glass-border: rgba(45, 36, 26, 0.16);
+  --glass-border-hi: rgba(15, 94, 88, 0.42);
+  --border: #D6CBB9;
+  --border-strong: #BBA990;
+  --ink-1: #1A1714;
+  --ink-2: #4E453B;
+  --ink-3: #726658;
+  --accent: #0F5E58;
+  --accent-soft: rgba(15, 94, 88, 0.11);
+  --accent-ink: #FFFFFF;
+  --brass: #9C6414;
+  --brass-soft: rgba(156, 100, 20, 0.12);
+  --brass-border: rgba(156, 100, 20, 0.36);
+
+  --ekin-stage-bg: radial-gradient(circle at 50% 24%, rgba(255, 252, 245, 0.85) 0%, rgba(232, 223, 208, 0.72) 78%);
+  --scrim-bg:
+    radial-gradient(ellipse 62% 52% at 50% 44%, rgba(20, 16, 12, 0.16) 0%, rgba(20, 16, 12, 0.56) 100%),
+    linear-gradient(180deg, rgba(20, 16, 12, 0.44) 0%, rgba(20, 16, 12, 0.22) 52%, rgba(244, 239, 231, 0.94) 94%, #F4EFE7 100%);
+  --center-title-ink: #FFFFFF;
+  --center-sub-ink: rgba(255, 252, 246, 0.95);
+  --center-shadow: 0 3px 22px rgba(15, 11, 7, 0.82);
+
+  --g9: #255894;
+  --g10: #0F5E58;
+  --g11: #9C6414;
+  --g12: #62429A;
+}
+
+/* ============================================================================
+   SHARED NON-BACKDROP LIGHT THEME BASE (Themes 02–10)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home:not([data-design="hibrit-kampus"]) .campus-backdrop {
+  display: none;
+}
+
+#tf7Home.campus-hybrid-home:not([data-design="hibrit-kampus"]) {
+  --panel-blur: none;
+  --center-shadow: none;
+  --g9: #255894;
+  --g10: #0F5E58;
+  --g11: #9C6414;
+  --g12: #62429A;
+}
+
+#tf7Home.campus-hybrid-home:not([data-design="hibrit-kampus"]) .campus-window,
+#tf7Home.campus-hybrid-home:not([data-design="hibrit-kampus"]) .campus-window-inner {
+  min-height: auto;
+}
+
+#tf7Home.campus-hybrid-home:not([data-design="hibrit-kampus"]) .campus-window-inner {
+  padding-bottom: 26px;
+}
+
+#tf7Home.campus-hybrid-home:not([data-design="hibrit-kampus"]) .campus-eyebrow {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
+
+#tf7Home.campus-hybrid-home:not([data-design="hibrit-kampus"]) .campus-title {
+  color: var(--ink-1);
+  text-shadow: none;
+}
+
+#tf7Home.campus-hybrid-home:not([data-design="hibrit-kampus"]) .campus-lead {
+  color: var(--ink-2);
+  text-shadow: none;
+}
+
+/* Generic Dark Inversion for Themes 02–10 when user toggles Gece Modu */
+#tf7Home.campus-hybrid-home:not([data-design="hibrit-kampus"])[data-surface="dark"] {
+  --bg-page: #0D1419;
+  --bg-lower: #0D1419;
+  --surface: #131E26;
+  --surface-hover: #1A2832;
+  --well: #0E171E;
+  --glass-bg: #131E26;
+  --glass-bg-strong: #131E26;
+  --glass-border: #253846;
+  --glass-border-hi: rgba(76, 224, 214, 0.45);
+  --border: #223440;
+  --border-strong: #324C5E;
+  --ink-1: #F2F7FA;
+  --ink-2: #ADC1CF;
+  --ink-3: #7A94A6;
+  --accent: #4CE0D6;
+  --accent-soft: rgba(76, 224, 214, 0.14);
+  --accent-ink: #07161A;
+  --brass: #E6B85C;
+  --brass-soft: rgba(230, 184, 92, 0.16);
+  --brass-border: rgba(230, 184, 92, 0.44);
+  --ekin-stage-bg: radial-gradient(circle at 50% 24%, rgba(76, 224, 214, 0.18) 0%, #0E171E 78%);
+}
+
+/* ============================================================================
+   02 — SOKRATİK REHBER KONSOLU (Grup B · Adaçayı & Çam Yeşili)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home[data-design="sokratik-rehber"][data-surface="light"] {
+  --bg-page: #EDF3EF;
+  --bg-lower: #E6EFE9;
+  --surface: #FFFFFF;
+  --surface-hover: #F4F8F5;
+  --well: #F2F7F4;
+  --glass-bg: #FFFFFF;
+  --glass-bg-strong: #FFFFFF;
+  --glass-border: #C4D6CA;
+  --glass-border-hi: #143A30;
+  --border: #C4D6CA;
+  --border-strong: #9CB8A6;
+  --ink-1: #122620;
+  --ink-2: #466158;
+  --ink-3: #688379;
+  --accent: #143A30;
+  --accent-soft: rgba(20, 58, 48, 0.10);
+  --accent-ink: #FFFFFF;
+  --brass: #B4691E;
+  --brass-soft: rgba(180, 105, 30, 0.11);
+  --brass-border: rgba(180, 105, 30, 0.36);
+  --ekin-stage-bg: linear-gradient(180deg, #E3EEE7 0%, #D2E3D9 100%);
+  --panel-shadow: 0 10px 28px rgba(20, 58, 48, 0.08);
+  --r-md: 12px;
+  --r-lg: 16px;
+}
+
+@media (min-width: 1121px) {
+  #tf7Home.campus-hybrid-home[data-design="sokratik-rehber"] .campus-stage {
+    grid-template-columns: minmax(0, 1.18fr) 390px;
+    grid-template-areas:
+      "center worlds"
+      "ekin worlds";
+    align-items: stretch;
+  }
+  #tf7Home.campus-hybrid-home[data-design="sokratik-rehber"] .campus-centerpiece {
+    grid-area: center;
+    align-items: flex-start;
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 22px 26px;
+    box-shadow: var(--panel-shadow);
+  }
+  #tf7Home.campus-hybrid-home[data-design="sokratik-rehber"] .campus-search-bar {
+    max-width: none;
+  }
+  #tf7Home.campus-hybrid-home[data-design="sokratik-rehber"] .campus-hero-actions {
+    justify-content: flex-start;
+  }
+  #tf7Home.campus-hybrid-home[data-design="sokratik-rehber"] .campus-ekin-pod {
+    grid-area: ekin;
+    display: grid;
+    grid-template-columns: 235px minmax(0, 1fr);
+  }
+  #tf7Home.campus-hybrid-home[data-design="sokratik-rehber"] .campus-ekin-stage {
+    height: 100%;
+    min-height: 196px;
+    border-bottom: none;
+    border-right: 1px solid var(--border);
+  }
+  #tf7Home.campus-hybrid-home[data-design="sokratik-rehber"] .campus-worlds-pod {
+    grid-area: worlds;
+    justify-content: space-between;
+  }
+  #tf7Home.campus-hybrid-home[data-design="sokratik-rehber"] .campus-world-plate {
+    height: 164px;
+  }
+}
+
+/* ============================================================================
+   03 — MEŞE LABORATUVAR TEZGÂHI (Grup B · Doğal Meşe, Parşömen & Pirinç)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home[data-design="mese-tezgah"][data-surface="light"] {
+  --bg-page: #3B281B;
+  --bg-lower: #F3EAD7;
+  --surface: #FFFDF7;
+  --surface-hover: #F7EFE0;
+  --well: #EFE5D1;
+  --glass-bg: rgba(250, 244, 230, 0.96);
+  --glass-bg-strong: #FFFDF7;
+  --glass-border: #C7AD82;
+  --glass-border-hi: #0F5E58;
+  --border: #D4C2A3;
+  --border-strong: #B8862D;
+  --ink-1: #211811;
+  --ink-2: #574636;
+  --ink-3: #786350;
+  --accent: #0F5E58;
+  --accent-soft: rgba(15, 94, 88, 0.11);
+  --accent-ink: #FFFFFF;
+  --brass: #9C6E1F;
+  --brass-soft: rgba(184, 134, 45, 0.14);
+  --brass-border: rgba(184, 134, 45, 0.52);
+  --ekin-stage-bg: linear-gradient(180deg, #F3E9D4 0%, #E6D8BC 100%);
+  --panel-shadow: 0 16px 34px rgba(20, 12, 5, 0.34);
+  --display-font: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="mese-tezgah"] .campus-window {
+  background:
+    linear-gradient(180deg, rgba(30, 18, 9, 0.36) 0%, rgba(20, 11, 5, 0.52) 88%, rgba(35, 22, 12, 0.72) 100%),
+    url('../assets/bench_oak.jpg') center/cover no-repeat;
+}
+
+#tf7Home.campus-hybrid-home[data-design="mese-tezgah"][data-surface="dark"] .campus-window {
+  background:
+    linear-gradient(180deg, rgba(16, 10, 6, 0.72) 0%, rgba(12, 8, 5, 0.84) 100%),
+    url('../assets/bench_oak.jpg') center/cover no-repeat;
+}
+
+#tf7Home.campus-hybrid-home[data-design="mese-tezgah"] .campus-hud {
+  border: 1.5px solid var(--border-strong) !important;
+}
+
+#tf7Home.campus-hybrid-home[data-design="mese-tezgah"] .campus-centerpiece {
+  background: var(--glass-bg);
+  border: 1.5px solid var(--border-strong);
+  border-top: 3px solid var(--brass);
+  border-radius: var(--r-lg);
+  padding: 24px 22px;
+  box-shadow: var(--panel-shadow);
+}
+
+/* ============================================================================
+   04 — MİLİMETRİK LABORATUVAR FÖYÜ (Grup C · Kareli Defter & Mavi Mürekkep)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home[data-design="milimetrik-foy"][data-surface="light"] {
+  --bg-page: #FBF9F2;
+  --bg-lower: #F7F4EA;
+  --surface: #FFFFFF;
+  --surface-hover: #F4F7FC;
+  --well: #F4F1E6;
+  --glass-bg: rgba(255, 255, 255, 0.94);
+  --glass-bg-strong: #FFFFFF;
+  --glass-border: #B9C7D8;
+  --glass-border-hi: #1D4ED8;
+  --border: #C4D0DF;
+  --border-strong: #8FA5C2;
+  --ink-1: #1C2430;
+  --ink-2: #4A596E;
+  --ink-3: #6C7D94;
+  --accent: #1D4ED8;
+  --accent-soft: rgba(29, 78, 216, 0.10);
+  --accent-ink: #FFFFFF;
+  --brass: #B45309;
+  --brass-soft: rgba(180, 83, 9, 0.11);
+  --brass-border: rgba(180, 83, 9, 0.38);
+  --ekin-stage-bg: #EEF3FA;
+  --panel-shadow: 4px 4px 0 rgba(28, 36, 48, 0.10);
+  --display-font: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="milimetrik-foy"] .campus-window {
+  background-image:
+    linear-gradient(rgba(29, 78, 216, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(29, 78, 216, 0.07) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="milimetrik-foy"] .campus-hud,
+#tf7Home.campus-hybrid-home[data-design="milimetrik-foy"] .campus-ekin-pod,
+#tf7Home.campus-hybrid-home[data-design="milimetrik-foy"] .campus-worlds-pod {
+  border-left: 4px solid var(--accent) !important;
+}
+
+/* ============================================================================
+   04 — BİLİM MÜZESİ GALERİ KORİDORU (Grup D · Kireçtaşı & Bronz 3 Kaide)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home[data-design="muze-galeri"][data-surface="light"] {
+  --bg-page: #F4F1EA;
+  --bg-lower: #EFECE3;
+  --surface: #FCFBF8;
+  --surface-hover: #F2EEE5;
+  --well: #ECE8DD;
+  --glass-bg: #FCFBF8;
+  --glass-bg-strong: #FCFBF8;
+  --glass-border: #D4CEC1;
+  --glass-border-hi: #1C4B42;
+  --border: #D4CEC1;
+  --border-strong: #B6AD9B;
+  --ink-1: #1C231F;
+  --ink-2: #535A55;
+  --ink-3: #767D77;
+  --accent: #1C4B42;
+  --accent-soft: rgba(28, 75, 66, 0.10);
+  --accent-ink: #FFFFFF;
+  --brass: #8B6914;
+  --brass-soft: rgba(139, 105, 20, 0.11);
+  --brass-border: rgba(139, 105, 20, 0.36);
+  --ekin-stage-bg: linear-gradient(180deg, #EFEBE1 0%, #E3DDD0 100%);
+  --panel-shadow: 0 12px 30px rgba(28, 35, 31, 0.07);
+  --display-font: 'Fraunces', Georgia, serif;
+  --r-sm: 3px;
+  --r-md: 5px;
+  --r-lg: 6px;
+}
+
+@media (min-width: 1121px) {
+  #tf7Home.campus-hybrid-home[data-design="muze-galeri"] .campus-stage {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  #tf7Home.campus-hybrid-home[data-design="muze-galeri"] .campus-centerpiece {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--brass);
+    border-radius: var(--r-lg);
+    padding: 24px 22px;
+    justify-content: center;
+    box-shadow: var(--panel-shadow);
+  }
+}
+
+/* ============================================================================
+   05 — İKİ KANATLI ANSİKLOPEDİ AÇILIMI (Grup D · Cilt Gölgeli Çift Sayfa)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"][data-surface="light"] {
+  --bg-page: #E4DDD0;
+  --bg-lower: #EFE9DC;
+  --surface: #FAF7F0;
+  --surface-hover: #F2ECDF;
+  --well: #F0EADE;
+  --glass-bg: #FAF7F0;
+  --glass-bg-strong: #FAF7F0;
+  --glass-border: #CFC5B4;
+  --glass-border-hi: #8C2D2D;
+  --border: #CFC5B4;
+  --border-strong: #B4A792;
+  --ink-1: #1A2228;
+  --ink-2: #52575C;
+  --ink-3: #75797E;
+  --accent: #8C2D2D;
+  --accent-soft: rgba(140, 45, 45, 0.10);
+  --accent-ink: #FFFFFF;
+  --brass: #1B5E57;
+  --brass-soft: rgba(27, 94, 87, 0.10);
+  --brass-border: rgba(27, 94, 87, 0.36);
+  --ekin-stage-bg: #EFE9DC;
+  --panel-shadow: 0 18px 42px rgba(26, 34, 40, 0.14);
+  --display-font: 'Fraunces', Georgia, serif;
+  --r-sm: 2px;
+  --r-md: 4px;
+  --r-lg: 6px;
+}
+
+@media (min-width: 1121px) {
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-stage {
+    position: relative;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "center worlds"
+      "ekin worlds";
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-lg);
+    box-shadow: var(--panel-shadow);
+    overflow: hidden;
+  }
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-stage::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 38px;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, rgba(26, 34, 40, 0.12), rgba(26, 34, 40, 0.03), transparent);
+    pointer-events: none;
+    z-index: 4;
+  }
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-centerpiece {
+    grid-area: center;
+    align-items: flex-start;
+    text-align: left;
+    padding: 24px 32px 14px 28px;
+    border-right: 1px solid var(--border);
+  }
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-ekin-pod {
+    grid-area: ekin;
+    border: none !important;
+    border-top: 1px solid var(--border) !important;
+    border-right: 1px solid var(--border) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    display: grid;
+    grid-template-columns: 205px minmax(0, 1fr);
+  }
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-ekin-stage {
+    height: 100%;
+    min-height: 185px;
+    border-bottom: none;
+    border-right: 1px solid var(--border);
+  }
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-worlds-pod {
+    grid-area: worlds;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 24px 28px 24px 32px;
+    justify-content: space-between;
+  }
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-plate {
+    height: 170px;
+  }
+}
+
+/* ============================================================================
+   06 — ASİMETRİK OPTİK CAM BENTO (Grup E · Kristal Gri & İndigo)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home[data-design="optik-cam-bento"][data-surface="light"] {
+  --bg-page: #E8EDF4;
+  --bg-lower: #E8EDF4;
+  --surface: #FFFFFF;
+  --surface-hover: #F4F6FC;
+  --well: #F2F5FA;
+  --glass-bg: #FFFFFF;
+  --glass-bg-strong: #FFFFFF;
+  --glass-border: #CFD8E6;
+  --glass-border-hi: #4338CA;
+  --border: #CFD8E6;
+  --border-strong: #A8B8D0;
+  --ink-1: #111827;
+  --ink-2: #4B5563;
+  --ink-3: #6B7280;
+  --accent: #4338CA;
+  --accent-soft: rgba(67, 56, 202, 0.10);
+  --accent-ink: #FFFFFF;
+  --brass: #0D9488;
+  --brass-soft: rgba(13, 148, 136, 0.11);
+  --brass-border: rgba(13, 148, 136, 0.36);
+  --ekin-stage-bg: linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%);
+  --panel-shadow: 0 10px 26px rgba(67, 56, 202, 0.08);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+}
+
+@media (min-width: 1121px) {
+  #tf7Home.campus-hybrid-home[data-design="optik-cam-bento"] .campus-stage {
+    grid-template-columns: 335px minmax(0, 1fr) 410px;
+    align-items: stretch;
+    gap: 14px;
+  }
+  #tf7Home.campus-hybrid-home[data-design="optik-cam-bento"] .campus-centerpiece {
+    background: linear-gradient(155deg, #FFFFFF 0%, #EEF2FF 100%);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 24px 22px;
+    justify-content: center;
+    box-shadow: var(--panel-shadow);
+  }
+  #tf7Home.campus-hybrid-home[data-design="optik-cam-bento"][data-surface="dark"] .campus-centerpiece {
+    background: var(--surface);
+  }
+}
+
+/* ============================================================================
+   07 — ODAKLANMIŞ AKILLI BAŞLATICI (Grup E · İnci Beyazı & Safir Spotlight)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home[data-design="akilli-baslatici"][data-surface="light"] {
+  --bg-page: #F3F6FA;
+  --bg-lower: #F3F6FA;
+  --surface: #FFFFFF;
+  --surface-hover: #F1F5FB;
+  --well: #F1F5F9;
+  --glass-bg: #FFFFFF;
+  --glass-bg-strong: #FFFFFF;
+  --glass-border: #D7E0EC;
+  --glass-border-hi: #1D4ED8;
+  --border: #D7E0EC;
+  --border-strong: #B0C0D6;
+  --ink-1: #0F172A;
+  --ink-2: #475569;
+  --ink-3: #64748B;
+  --accent: #1D4ED8;
+  --accent-soft: rgba(29, 78, 216, 0.10);
+  --accent-ink: #FFFFFF;
+  --brass: #059669;
+  --brass-soft: rgba(5, 150, 105, 0.11);
+  --brass-border: rgba(5, 150, 105, 0.36);
+  --ekin-stage-bg: linear-gradient(180deg, #EEF4FF 0%, #E0EAFF 100%);
+  --panel-shadow: 0 20px 50px rgba(29, 78, 216, 0.09);
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="akilli-baslatici"][data-surface="light"] .campus-window {
+  background: radial-gradient(ellipse 70% 50% at 50% 0%, #DBEAFE 0%, #F3F6FA 62%);
+}
+
+@media (min-width: 1121px) {
+  #tf7Home.campus-hybrid-home[data-design="akilli-baslatici"] .campus-stage {
+    max-width: 1160px;
+    width: 100%;
+    margin: 4px auto 0;
+    grid-template-columns: 350px minmax(0, 1fr);
+    grid-template-areas:
+      "ekin center"
+      "worlds worlds";
+    align-items: stretch;
+    gap: 16px;
+  }
+  #tf7Home.campus-hybrid-home[data-design="akilli-baslatici"] .campus-ekin-pod {
+    grid-area: ekin;
+  }
+  #tf7Home.campus-hybrid-home[data-design="akilli-baslatici"] .campus-centerpiece {
+    grid-area: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 28px 30px;
+    justify-content: center;
+    align-items: flex-start;
+    text-align: left;
+    box-shadow: var(--panel-shadow);
+  }
+  #tf7Home.campus-hybrid-home[data-design="akilli-baslatici"] .campus-search-bar {
+    max-width: none;
+    height: 52px;
+    border: 2px solid var(--accent) !important;
+  }
+  #tf7Home.campus-hybrid-home[data-design="akilli-baslatici"] .campus-hero-actions {
+    justify-content: flex-start;
+  }
+  #tf7Home.campus-hybrid-home[data-design="akilli-baslatici"] .campus-worlds-pod {
+    grid-area: worlds;
+  }
+  #tf7Home.campus-hybrid-home[data-design="akilli-baslatici"] .campus-worlds-stack {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+  }
+  #tf7Home.campus-hybrid-home[data-design="akilli-baslatici"] .campus-world-plate {
+    height: 152px;
+  }
+}
+
+/* ============================================================================
+   08 — NEO-BRUTALİST AKADEMİK ZİNE (Grup F · Sarı + Mercan + Kobalt + Sert Gölge)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] {
+  --bg-page: #FDF9EE;
+  --bg-lower: #FDF9EE;
+  --surface: #FFFFFF;
+  --surface-hover: #FFF6CC;
+  --well: #F7F1E1;
+  --glass-bg: #FFFFFF;
+  --glass-bg-strong: #FFFFFF;
+  --glass-border: #111111;
+  --glass-border-hi: #111111;
+  --border: #111111;
+  --border-strong: #111111;
+  --ink-1: #111111;
+  --ink-2: #2E2E2E;
+  --ink-3: #4A4A4A;
+  --accent: #2563EB;
+  --accent-soft: #DBEAFE;
+  --accent-ink: #FFFFFF;
+  --brass: #B45309;
+  --brass-soft: #F7D749;
+  --brass-border: #111111;
+  --ekin-stage-bg: #F7D749;
+  --panel-shadow: 5px 5px 0 #111111;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 4px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .campus-hud {
+  background: #F7D749 !important;
+  border: 2.5px solid #111111 !important;
+  box-shadow: 5px 5px 0 #111111 !important;
+}
+
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .campus-ekin-pod {
+  background: #FF6B4A !important;
+  border: 2.5px solid #111111 !important;
+  box-shadow: 6px 6px 0 #111111 !important;
+}
+
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .campus-ekin-console .spine-speaker,
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .campus-ekin-console .spine-msg {
+  color: #111111;
+}
+
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .campus-worlds-pod,
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .home-card,
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .studio-dossier,
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .hall-plaque,
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .campus-search-bar {
+  border: 2px solid #111111 !important;
+  box-shadow: 4px 4px 0 #111111 !important;
+}
+
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .campus-cta-primary,
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .hud-city-cta {
+  border: 2px solid #111111 !important;
+  box-shadow: 3px 3px 0 #111111 !important;
+}
+
+/* ============================================================================
+   09 — ANADOLU TRAVERTEN & TERRACOTTA (Grup F · Doğal Taş & Pişmiş Toprak)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home[data-design="anadolu-traverten"][data-surface="light"] {
+  --bg-page: #F5EDE2;
+  --bg-lower: #EFE5D7;
+  --surface: #FCF8F2;
+  --surface-hover: #F2E7D8;
+  --well: #ECE1D1;
+  --glass-bg: #FCF8F2;
+  --glass-bg-strong: #FCF8F2;
+  --glass-border: #D7C6B2;
+  --glass-border-hi: #B94A2B;
+  --border: #D7C6B2;
+  --border-strong: #BDA78D;
+  --ink-1: #241B15;
+  --ink-2: #5D4C40;
+  --ink-3: #7E6A5C;
+  --accent: #B94A2B;
+  --accent-soft: rgba(185, 74, 43, 0.11);
+  --accent-ink: #FFFFFF;
+  --brass: #2D5A47;
+  --brass-soft: rgba(45, 90, 71, 0.12);
+  --brass-border: rgba(45, 90, 71, 0.36);
+  --ekin-stage-bg: linear-gradient(180deg, #F3E6D6 0%, #E5D4BD 100%);
+  --panel-shadow: 0 12px 30px rgba(36, 27, 21, 0.08);
+  --display-font: 'Fraunces', Georgia, serif;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="anadolu-traverten"][data-surface="light"] .campus-window {
+  background: linear-gradient(180deg, #F7F0E6 0%, #EDE1D1 100%);
+}
+
+/* ============================================================================
+   10 — E-INK AKADEMİK BASKI MODU (Grup F · Saf Kâğıt & Jilet Okunurluk)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home[data-design="eink-baski"][data-surface="light"] {
+  --bg-page: #FAF9F5;
+  --bg-lower: #FAF9F5;
+  --surface: #FFFFFF;
+  --surface-hover: #F2F1EB;
+  --well: #F3F2EC;
+  --glass-bg: #FFFFFF;
+  --glass-bg-strong: #FFFFFF;
+  --glass-border: #1A1A1A;
+  --glass-border-hi: #0D6B5F;
+  --border: #262626;
+  --border-strong: #111111;
+  --ink-1: #111111;
+  --ink-2: #363938;
+  --ink-3: #555958;
+  --accent: #0D6B5F;
+  --accent-soft: #E6F2F0;
+  --accent-ink: #FFFFFF;
+  --brass: #111111;
+  --brass-soft: #EFEFE9;
+  --brass-border: #111111;
+  --ekin-stage-bg: #F2F0E8;
+  --panel-shadow: none;
+  --display-font: 'Fraunces', Georgia, serif;
+  --r-sm: 2px;
+  --r-md: 2px;
+  --r-lg: 2px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="eink-baski"] .glass-panel,
+#tf7Home.campus-hybrid-home[data-design="eink-baski"] .campus-cta-primary {
+  box-shadow: none !important;
+}
+
+/* ============================================================================
+   CORE RESET & SHARED COMPONENT STYLES (ALL 10 THEMES)
+   ============================================================================ */
+#tf7Home.campus-hybrid-home *,
+#tf7Home.campus-hybrid-home *::before,
+#tf7Home.campus-hybrid-home *::after {
+  box-sizing: border-box;
+}
+
+#tf7Home.campus-hybrid-home [hidden] {
+  display: none !important;
+}
+
+/* Neutralize legacy home-tf7.css flex ordering & sizing overrides */
+#tf7Home.campus-hybrid-home #tf7Hero,
+#tf7Home.campus-hybrid-home #tf7Rack,
+#tf7Home.campus-hybrid-home .tf7-footer,
+#tf7Home.campus-hybrid-home .campus-lower-inner > * {
+  order: 0 !important;
+  flex: none !important;
+  min-width: 0;
+}
+
+#tf7Home.campus-hybrid-home :where(button, a, input):focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+#tf7Home.campus-hybrid-home .glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--panel-shadow);
+}
+
+/* ============================================================================
+   A. HERO CAMPUS / THEME WINDOW
+   ============================================================================ */
+.campus-window {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.campus-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.campus-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 46%;
+  display: block;
+}
+
+.campus-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim-bg);
+}
+
+.campus-window-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: 16px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+/* Floating Top Command HUD */
+.campus-hud {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 14px;
+}
+
+.hud-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink-1);
+  flex-shrink: 0;
+}
+
+.hud-brand svg {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.hud-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.hud-brand-text strong {
+  font-family: var(--display-font);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--accent);
+}
+
+.hud-brand-text span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.69rem;
+  color: var(--ink-2);
+}
+
+.hud-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.hud-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.hud-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 0.81rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+
+.hud-nav-btn:hover {
+  background: var(--accent-soft);
+  color: var(--ink-1);
+}
+
+.hud-nav-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--glass-border-hi);
+  color: var(--accent);
+}
+
+.hud-nav-resume {
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
+
+.hud-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* 10-Theme Selector Menu (#tf7DesignSwitcher) */
+.campus-theme-dd {
+  position: relative;
+}
+
+.hud-theme-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  background: var(--well);
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hud-theme-trigger:hover {
+  border-color: var(--accent);
+}
+
+.theme-trigger-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  flex-shrink: 0;
+}
+
+.theme-trigger-lbl strong {
+  font-weight: 700;
+  color: var(--ink-1);
+}
+
+.theme-trigger-chev {
+  transition: transform 150ms;
+  color: var(--ink-2);
+}
+
+.campus-theme-dd.is-open .theme-trigger-chev {
+  transform: rotate(180deg);
+}
+
+#tf7Home.campus-hybrid-home .campus-theme-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  width: 312px;
+  max-height: min(74vh, 520px);
+  overflow-y: auto;
+  display: none;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink-1);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.36);
+}
+
+#tf7Home.campus-hybrid-home .campus-theme-dd.is-open .campus-theme-menu {
+  display: flex;
+}
+
+.dd-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--ink-3);
+}
+
+.dd-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 5px;
+}
+
+#tf7Home.campus-hybrid-home .tf7-dd-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-1);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#tf7Home.campus-hybrid-home .tf7-dd-opt:hover {
+  background: var(--surface-hover);
+  border-color: var(--border);
+}
+
+#tf7Home.campus-hybrid-home .tf7-dd-opt.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.dd-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.dd-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+}
+
+.dd-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dd-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dd-group {
+  font-size: 0.67rem;
+  color: var(--ink-3);
+}
+
+.dd-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--brass);
+}
+
+.hud-lamp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  background: var(--well);
+  color: var(--ink-1);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hud-lamp-btn:hover {
+  border-color: var(--brass-border);
+}
+
+.hud-lamp-btn .tf7-theme-ico {
+  display: inline-flex;
+  color: var(--brass);
+}
+
+.hud-city-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hud-city-cta:hover {
+  filter: brightness(1.06);
+}
+
+/* 3-Zone Adaptive Hero Stage */
+.campus-stage {
+  display: grid;
+  grid-template-columns: 334px minmax(0, 1fr) 396px;
+  align-items: center;
+  gap: 20px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Left Wing: Ekin & FİZ Kampüs Rehberi */
+.campus-ekin-pod {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 3px solid var(--accent) !important;
+  min-width: 0;
+}
+
+.campus-ekin-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 204px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--glass-border);
+  background: var(--ekin-stage-bg);
+}
+
+.spine-reticle {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  top: 50%;
+  left: 44%;
+  transform: translate(-50%, -50%);
+  color: var(--accent);
+  pointer-events: none;
+}
+
+.spine-ekin-img {
+  position: relative;
+  z-index: 2;
+  width: auto;
+  height: 250px;
+  max-width: none;
+  object-fit: contain;
+  object-position: top center;
+  transform: translate(-28px, 6px);
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.25));
+  pointer-events: none;
+  user-select: none;
+}
+
+.spine-fiz-figure {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  z-index: 3;
+  width: 82px;
+  height: 104px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.30));
+  animation: campusFizHover 4.4s ease-in-out infinite;
+}
+
+.spine-fiz-figure svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes campusFizHover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.spine-floor-shadow {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 78%;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.24), transparent 72%);
+  pointer-events: none;
+}
+
+.campus-ekin-console {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px 14px 15px;
+}
+
+.spine-ekin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spine-speaker {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.spine-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border: 1px solid var(--brass-border);
+  border-radius: 4px;
+  background: var(--brass-soft);
+  color: var(--brass);
+}
+
+.spine-msg {
+  margin: 0;
+  font-size: 0.79rem;
+  line-height: 1.46;
+  color: var(--ink-2);
+}
+
+.spine-dials {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+#tf7Home.campus-hybrid-home .ef-grade-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 7px 3px;
+  border: 1px solid var(--glass-border);
+  border-top-width: 3px;
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--ink-1);
+  font-family: inherit;
+  white-space: normal;
+  cursor: pointer;
+  transition: border-color 140ms, background-color 140ms;
+}
+
+#tf7Home.campus-hybrid-home .ef-grade-btn[data-ef-grade="9"] { border-top-color: var(--g9); }
+#tf7Home.campus-hybrid-home .ef-grade-btn[data-ef-grade="10"] { border-top-color: var(--g10); }
+#tf7Home.campus-hybrid-home .ef-grade-btn[data-ef-grade="11"] { border-top-color: var(--g11); }
+#tf7Home.campus-hybrid-home .ef-grade-btn[data-ef-grade="12"] { border-top-color: var(--g12); }
+
+#tf7Home.campus-hybrid-home .ef-grade-btn strong {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+#tf7Home.campus-hybrid-home .ef-grade-btn span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+#tf7Home.campus-hybrid-home .ef-grade-btn:hover {
+  border-color: var(--brass-border);
+  background: var(--surface-hover);
+}
+
+#tf7Home.campus-hybrid-home .ef-grade-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+#tf7Home.campus-hybrid-home .ef-grade-btn.active span {
+  color: var(--accent-ink);
+  opacity: 0.85;
+}
+
+.spine-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#tf7Home.campus-hybrid-home .ef-topic-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: 5px;
+  background: var(--well);
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 0.71rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#tf7Home.campus-hybrid-home .ef-topic-chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Centerpiece Window */
+.campus-centerpiece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 12px 8px;
+  min-width: 0;
+}
+
+.campus-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(8, 16, 22, 0.76);
+  border: 1px solid rgba(230, 184, 92, 0.56);
+  color: #F4CB73;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.campus-title {
+  margin: 0;
+  font-family: var(--display-font);
+  font-size: clamp(2.1rem, 3.2vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--center-title-ink);
+  text-shadow: var(--center-shadow);
+}
+
+.campus-lead {
+  margin: 0;
+  max-width: 470px;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: var(--center-sub-ink);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+}
+
+.campus-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: var(--r-md) !important;
+  background: var(--glass-bg-strong) !important;
+}
+
+.campus-search-bar svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+#tf7Home.campus-hybrid-home .campus-search-bar input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.campus-search-bar input::placeholder {
+  color: var(--ink-2);
+}
+
+.campus-search-bar kbd {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  padding: 2px 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: 4px;
+  color: var(--ink-2);
+}
+
+.campus-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.campus-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+}
+
+.campus-cta-primary:hover {
+  filter: brightness(1.07);
+}
+
+.campus-cta-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: var(--r-md) !important;
+  color: var(--ink-1);
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.campus-cta-ghost:hover {
+  border-color: var(--brass-border) !important;
+  color: var(--accent);
+}
+
+/* Right Wing: 3B Fizik Şehri + Bilim Tarihi Müzesi + Quick Trio */
+.campus-worlds-pod {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 13px;
+  border-top: 3px solid var(--brass) !important;
+  min-width: 0;
+}
+
+.worlds-pod-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.worlds-pod-kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--brass);
+}
+
+.worlds-pod-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.worlds-pod-link:hover {
+  border-color: var(--brass-border);
+  color: var(--brass);
+}
+
+.campus-worlds-stack {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+}
+
+.campus-world-plate {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 146px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #0B1419;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms, transform 150ms;
+}
+
+.campus-world-plate:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.campus-world-plate img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.campus-world-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, rgba(6, 12, 16, 0.08) 25%, rgba(6, 12, 16, 0.88) 100%);
+  color: #F4F8FA;
+}
+
+.campus-world-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #4CE0D6;
+}
+
+.campus-world-title {
+  font-family: var(--display-font);
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.campus-world-cap {
+  font-size: 0.73rem;
+  line-height: 1.3;
+  color: rgba(244, 248, 250, 0.85);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Compact 3-Card Quick Trio (.tf7-bento-row — preserves exact 3 inline SVGs!) */
+#tf7Home.campus-hybrid-home .tf7-bento-row.campus-quick-trio {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0 !important;
+}
+
+#tf7Home.campus-hybrid-home .bento-tile.campus-trio-card {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 8px 6px !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: var(--r-sm) !important;
+  background: var(--well) !important;
+  box-shadow: none !important;
+  color: var(--ink-1) !important;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+
+#tf7Home.campus-hybrid-home .bento-tile.campus-trio-card:hover {
+  border-color: var(--brass-border) !important;
+  background: var(--surface-hover) !important;
+  transform: none !important;
+}
+
+#tf7Home.campus-hybrid-home .campus-trio-card .bento-tile-copy {
+  position: static !important;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+#tf7Home.campus-hybrid-home .campus-trio-card .bento-tile-kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  color: var(--accent) !important;
+}
+
+#tf7Home.campus-hybrid-home .campus-trio-card .bento-tile-title {
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--ink-1) !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#tf7Home.campus-hybrid-home .campus-trio-card .bento-tile-art {
+  position: static !important;
+  inset: auto !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  height: 40px !important;
+  margin-top: 2px;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: none;
+}
+
+#tf7Home.campus-hybrid-home .campus-trio-card .bento-art-svg {
+  width: 78px !important;
+  height: 40px !important;
+  display: block;
+}
+
+/* ============================================================================
+   B. LOWER SEAMLESS DECK (174 DENEY + LIVE DOSSIER + 5x2 BİLİME YÖN VERENLER)
+   ============================================================================ */
+.campus-lower-deck {
+  background: var(--bg-lower);
+  border-top: 1px solid var(--border);
+  padding: 32px 24px 48px;
+}
+
+.campus-lower-inner {
+  max-width: 1420px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+
+.ws-specimen-bench,
+.ws-hall-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.ws-bench-header,
+.ws-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ws-bench-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.ws-sec-title {
+  margin: 0;
+  font-family: var(--display-font);
+  font-size: clamp(1.3rem, 1.8vw, 1.62rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-1);
+}
+
+.ws-sec-note {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-2);
+}
+
+.ws-count-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  color: var(--brass);
+}
+
+/* UNIFIED GRADE FILTER + VİTRİN / DİZİN BAR (NEVER STRANDED ALONE!) */
+.ws-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.ws-grade-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ws-view-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  gap: 3px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.ws-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ws-view-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.ws-unit-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+#tf7Home.campus-hybrid-home .home-grade-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 0.81rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#tf7Home.campus-hybrid-home .home-grade-btn:hover {
+  border-color: var(--accent);
+}
+
+#tf7Home.campus-hybrid-home .home-grade-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+#tf7Home.campus-hybrid-home .home-grade-btn .g-cnt {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+#tf7Home.campus-hybrid-home .unit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#tf7Home.campus-hybrid-home .unit-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Master-Detail Specimen Grid + Sticky Live Lab Dossier */
+.ws-master-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 18px;
+}
+
+.ws-specimen-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* CRISP HORIZONTAL DİZİN (LIST) VIEW — ZERO PIXELATION ACROSS ALL 10 THEMES! */
+.ws-specimen-grid[data-view="list"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+#tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .home-card {
+  display: grid !important;
+  grid-template-columns: 248px minmax(0, 1fr) !important;
+  grid-template-rows: 1fr auto;
+  align-items: stretch;
+}
+
+#tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .unit-screen {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  aspect-ratio: 16 / 9;
+  border-bottom: none;
+  border-right: 1px solid var(--border);
+}
+
+#tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .unit-canvas-slot {
+  width: 100%;
+  height: 100%;
+}
+
+#tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .unit-body {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 13px 16px 6px;
+  min-width: 0;
+}
+
+#tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .unit-foot {
+  grid-column: 2;
+  grid-row: 2;
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .unit-title {
+  font-size: 0.98rem;
+}
+
+#tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .unit-desc {
+  -webkit-line-clamp: 2;
+  font-size: 0.81rem;
+}
+
+#tf7Home.campus-hybrid-home .home-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-1);
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: none;
+  transition: border-color 150ms, background-color 150ms;
+}
+
+#tf7Home.campus-hybrid-home .home-card:hover,
+#tf7Home.campus-hybrid-home .home-card:focus-within {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+  transform: none;
+}
+
+#tf7Home.campus-hybrid-home .home-card-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background: var(--well);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+#tf7Home.campus-hybrid-home .home-card-thumb canvas.unit-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#tf7Home.campus-hybrid-home .home-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#tf7Home.campus-hybrid-home .home-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+#tf7Home.campus-hybrid-home .home-card-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+#tf7Home.campus-hybrid-home .home-card-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--ink-1);
+}
+
+#tf7Home.campus-hybrid-home .home-card-desc {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.42;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#tf7Home.campus-hybrid-home .home-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+#tf7Home.campus-hybrid-home .home-card-theme {
+  font-size: 0.71rem;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#tf7Home.campus-hybrid-home .home-card-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+#tf7Home.campus-hybrid-home .home-card:hover .home-card-launch {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+#tf7Home.campus-hybrid-home .home-card-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+#tf7Home.campus-hybrid-home .home-card-pin.pinned {
+  color: var(--brass);
+  border-color: var(--brass-border);
+  background: var(--brass-soft);
+}
+
+/* Sticky Live Lab Dossier Inspector */
+.studio-dossier {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 16px;
+  border: 1px solid var(--border-strong);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.dossier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dossier-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.dossier-grade {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--ink-2);
+}
+
+.dossier-title {
+  margin: 0;
+  font-family: var(--display-font);
+  font-size: 1.04rem;
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--ink-1);
+}
+
+.dossier-theme {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--brass);
+}
+
+.dossier-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.dossier-lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.67rem;
+  color: var(--ink-3);
+}
+
+.dossier-text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.dossier-launch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  margin-top: 4px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Full 5x2 Hall of Physics Pioneers Wall */
+.hall-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hall-plaque {
+  display: flex;
+  flex-direction: column;
+  padding: 7px;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-1);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 150ms, background-color 150ms;
+}
+
+.hall-plaque:hover {
+  border-color: var(--brass-border);
+  background: var(--surface-hover);
+}
+
+.hall-plaque-media {
+  display: block;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--well);
+}
+
+.hall-plaque-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.hall-plaque-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 3px 4px;
+}
+
+.hall-plaque-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.hall-plaque-years {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.67rem;
+  color: var(--brass);
+}
+
+.hall-plaque-field {
+  font-size: 0.67rem;
+  color: var(--ink-3);
+}
+
+.hall-plaque-name {
+  font-size: 0.89rem;
+  font-weight: 700;
+}
+
+.hall-plaque-sim {
+  font-size: 0.72rem;
+  line-height: 1.32;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Platform Download Strip & Colophon Footer */
+.ws-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.ws-footer-apps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.ws-footer-apps-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.ws-footer-apps-head strong {
+  font-family: var(--display-font);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink-1);
+}
+
+.ws-footer-apps-head span {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+
+.ws-store-badges {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.store-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: #0B1218;
+  color: #F4F8FA;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 150ms, transform 150ms, background-color 150ms;
+}
+
+.store-badge:hover {
+  border-color: var(--accent);
+  background: #111D26;
+  transform: translateY(-1px);
+}
+
+#tf7Home.campus-hybrid-home[data-design="neo-brutalist-zine"][data-surface="light"] .store-badge {
+  border: 2px solid #111111;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #111111;
+}
+
+#tf7Home.campus-hybrid-home[data-design="eink-baski"][data-surface="light"] .store-badge {
+  background: #FFFFFF;
+  color: #111111;
+  border: 1.5px solid #111111;
+  border-radius: 2px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="eink-baski"][data-surface="light"] .store-badge-sub {
+  color: #444444;
+}
+
+.store-badge-ico {
+  flex-shrink: 0;
+  display: block;
+}
+
+.store-badge-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.store-badge-sub {
+  font-size: 0.64rem;
+  color: rgba(244, 248, 250, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.store-badge-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-footer-dl-note {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--well);
+  color: var(--ink-1);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.ws-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.ws-footer-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ws-footer-left svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.ws-footer-copyright {
+  font-weight: 600;
+  color: var(--ink-1);
+  letter-spacing: -0.01em;
+}
+
+.ws-footer-right {
+  display: inline-flex;
+  gap: 16px;
+}
+
+.ws-footer-link {
+  color: var(--ink-2);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.ws-footer-link:hover {
+  color: var(--accent);
+}
+
+#tf7Home.campus-hybrid-home .rack-empty {
+  grid-column: 1 / -1;
+  padding: 32px 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  text-align: center;
+}
+
+/* ============================================================================
+   RESPONSIVE ADAPTATION (ALL 10 THEMES · Smartboard · Tablet · Mobile)
+   ============================================================================ */
+@media (max-width: 1340px) {
+  .campus-stage {
+    grid-template-columns: 300px minmax(0, 1fr) 346px;
+    gap: 14px;
+  }
+
+  .ws-specimen-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-height: 760px) and (min-width: 1121px) {
+  .campus-window-inner {
+    padding: 12px 18px 16px;
+    gap: 12px;
+  }
+
+  .campus-ekin-stage {
+    height: 168px;
+  }
+
+  .spine-ekin-img {
+    height: 206px;
+  }
+
+  .spine-fiz-figure {
+    width: 70px;
+    height: 88px;
+  }
+
+  .campus-world-plate {
+    height: 124px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .campus-window,
+  .campus-window-inner {
+    min-height: auto;
+  }
+
+  .campus-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .campus-centerpiece {
+    order: -1;
+    padding: 14px 4px 6px;
+  }
+
+  .campus-ekin-pod {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+
+  .campus-ekin-stage {
+    height: 100%;
+    min-height: 190px;
+    border-bottom: none;
+    border-right: 1px solid var(--glass-border);
+  }
+
+  .campus-worlds-stack {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+  }
+
+  .ws-master-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-dossier {
+    display: none;
+  }
+
+  .hall-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ws-store-badges {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  .campus-hud {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .hud-nav {
+    order: 3;
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid var(--glass-border);
+  }
+}
+
+@media (max-width: 720px) {
+  .campus-window-inner {
+    padding: 12px 12px 18px;
+  }
+
+  .hud-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .campus-theme-dd {
+    flex: 1 1 auto;
+  }
+
+  .hud-theme-trigger {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  #tf7Home.campus-hybrid-home .campus-theme-menu {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+
+  .campus-ekin-pod {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .campus-ekin-stage {
+    height: 170px;
+    min-height: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--glass-border);
+  }
+
+  .spine-dials {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .campus-worlds-stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #tf7Home.campus-hybrid-home .tf7-bento-row.campus-quick-trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .campus-lower-deck {
+    padding: 24px 12px 36px;
+  }
+
+  .ws-filter-bar {
+    align-items: flex-start;
+  }
+
+  .ws-view-toggle {
+    margin-left: 0;
+  }
+
+  .ws-specimen-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .home-card {
+    grid-template-columns: 146px minmax(0, 1fr) !important;
+  }
+
+  #tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .unit-screen {
+    min-height: 92px;
+  }
+
+  #tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .unit-body {
+    padding: 8px 10px 4px;
+  }
+
+  #tf7Home.campus-hybrid-home .ws-specimen-grid[data-view="list"] .unit-foot {
+    padding: 6px 10px 8px;
+  }
+
+  .hall-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+
+  .hall-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hall-plaque {
+    flex: 0 0 196px;
+    scroll-snap-align: start;
+  }
+
+  .ws-store-badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ws-footer-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spine-fiz-figure {
+    animation: none !important;
+    transform: none !important;
+  }
+  #tf7Home.campus-hybrid-home * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

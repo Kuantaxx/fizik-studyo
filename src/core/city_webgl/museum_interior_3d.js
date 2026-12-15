@@ -19,14 +19,15 @@ import {
   TUA_LINKED_SCIENTISTS,
   getScientistCategory
 } from './special_campuses.js';
-import { detectDevicePerfProfile } from './smartboard_and_touch.js';
+import { detectDevicePerfProfile, setShared3DQualityMode } from './smartboard_and_touch.js';
 import {
   getScientistPortraitUrl,
   ensureScientistPortraitsForCanvas
 } from './portraits_loader.js';
 import { createVersionedStorage } from './city_store.js';
 import { createCanvasTexturePool } from './perf_optimizer.js';
-import { createCityPostComposer } from './postfx_and_glb.js';
+import { clearCityGLBCache, createCityPostComposer, loadCityGLB, normalizeGLBToBox } from './postfx_and_glb.js';
+import { createInteriorGameEnhancer, readInteriorGamepad } from './interior_game_enhancer.js';
 import { ensureThree, getThree } from '../three_loader.js';
 import { pickBestTurkishVoice, toSpokenTurkish } from '../turkish_narrator.js';
 
@@ -58,6 +59,89 @@ const MUSEUM_QUALITY_PRESETS = Object.freeze({
   balanced: { label: 'Dengeli', maxDpr: 1.35, bloom: false, shadows: true, spots: 2, dust: true, desc: 'Bloom kapalı, net ve akıcı görüntü' },
   board: { label: 'Tahta', maxDpr: 1, bloom: false, shadows: false, spots: 0, dust: false, desc: 'Akıllı tahta ve hafif cihazlar için yüksek hız' }
 });
+
+// License-free (CC0 1.0 Poly Haven) PBR GLB upgrades for matching museum scientist vitrines
+const MUSEUM_CC0_GLB_MAP = Object.freeze({
+  'cabir-bin-hayyan': { file: 'chemistry_set.glb', size: 0.36, rotY: 0.3 },
+  'marie-curie':      { file: 'chemistry_set.glb', size: 0.36, rotY: -0.25 },
+  'boyle':            { file: 'chemistry_set.glb', size: 0.35, rotY: 0.45 },
+  'rutherford':       { file: 'industrial_microscope.glb', size: 0.38, rotY: -0.35 },
+  'lise-meitner':     { file: 'industrial_microscope.glb', size: 0.38, rotY: 0.35 },
+  'niels-bohr':       { file: 'industrial_microscope.glb', size: 0.37, rotY: -0.2 },
+  'aziz-sancar':      { file: 'vintage_microscope.glb', size: 0.38, rotY: 0.35 },
+  'ibn-rusd':         { file: 'vintage_microscope.glb', size: 0.38, rotY: -0.3 },
+  'rontgen':          { file: 'vintage_microscope.glb', size: 0.38, rotY: 0.2 },
+  'ibnul-heysem':     { file: 'magnifying_glass.glb', size: 0.35, rotY: 0.4 },
+  'el-kindi':         { file: 'magnifying_glass.glb', size: 0.35, rotY: -0.35 },
+  'newton':           { file: 'vintage_camera.glb', size: 0.36, rotY: 0.32 },
+  'max-planck':       { file: 'vintage_camera.glb', size: 0.35, rotY: -0.32 },
+  'galileo':          { file: 'binoculars.glb', size: 0.35, rotY: 0.35 },
+  'kepler':           { file: 'binoculars.glb', size: 0.35, rotY: -0.3 },
+  'ulug-bey':         { file: 'binoculars.glb', size: 0.35, rotY: 0.25 },
+  'ali-kuscu':        { file: 'binoculars.glb', size: 0.35, rotY: -0.25 },
+  'el-fergani':       { file: 'binoculars.glb', size: 0.35, rotY: 0.15 },
+  'el-battani':       { file: 'binoculars.glb', size: 0.35, rotY: -0.15 },
+  'piri-reis':        { file: 'brass_compass.glb', size: 0.33, rotY: 0.25 },
+  'faraday':          { file: 'brass_compass.glb', size: 0.33, rotY: -0.35 },
+  'ampere':           { file: 'brass_compass.glb', size: 0.33, rotY: 0.45 },
+  'coulomb':          { file: 'brass_compass.glb', size: 0.33, rotY: -0.2 },
+  'einstein':         { file: 'pocket_watch.glb', size: 0.32, rotY: 0.3 },
+  'huygens':          { file: 'pocket_watch.glb', size: 0.32, rotY: -0.3 },
+  'takiyuddin':       { file: 'pocket_watch.glb', size: 0.32, rotY: 0.2 },
+  'ibn-sina':         { file: 'pocket_watch.glb', size: 0.32, rotY: -0.2 },
+  'joule':            { file: 'bunsen_burner.glb', size: 0.36, rotY: 0.25 },
+  'kelvin':           { file: 'bunsen_burner.glb', size: 0.36, rotY: -0.25 },
+  'pascal':           { file: 'bunsen_burner.glb', size: 0.35, rotY: 0.35 },
+  'ohm':              { file: 'lightbulb.glb', size: 0.34, rotY: 0.0 },
+  'tesla':            { file: 'lightbulb.glb', size: 0.34, rotY: 0.25 },
+  'maxwell':          { file: 'spacecraft_instrument.glb', size: 0.35, rotY: 0.35 },
+  'feryal-ozel':      { file: 'spacecraft_instrument.glb', size: 0.35, rotY: -0.35 },
+  'hawking':          { file: 'spacecraft_instrument.glb', size: 0.35, rotY: 0.25 },
+  'richard-feynman':  { file: 'spacecraft_instrument.glb', size: 0.35, rotY: -0.25 },
+  'feza-gursey':      { file: 'spacecraft_instrument.glb', size: 0.35, rotY: 0.15 }
+});
+
+const _museumCC0Queue = [];
+let _museumCC0Active = 0;
+const MUSEUM_CC0_CONCURRENCY = 2;
+
+function _pumpMuseumCC0Queue() {
+  while (_museumCC0Active < MUSEUM_CC0_CONCURRENCY && _museumCC0Queue.length > 0) {
+    const job = _museumCC0Queue.shift();
+    if (!job || !job.isStillValid() || !job.artifactGroup?.parent) continue;
+    _museumCC0Active += 1;
+    void loadCityGLB(job.THREE, job.url, { cache: job.useCache }).then((rawModel) => {
+      if (!job.isStillValid() || !job.artifactGroup?.parent) return;
+      const fitted = normalizeGLBToBox(job.THREE, rawModel, {
+        targetSize: job.spec.size,
+        fitBy: 'max',
+        anchor: 'bottom',
+        rotY: job.spec.rotY || 0
+      });
+      fitted.position.y = 0.036;
+      fitted.userData.isCC0Exhibit = true;
+      for (let i = 2; i < job.artifactGroup.children.length; i++) {
+        job.artifactGroup.children[i].visible = false;
+      }
+      job.artifactGroup.add(fitted);
+      job.artifactGroup.userData.updateExhibit = (dt) => {
+        fitted.rotation.y += dt * 0.32;
+      };
+    }).catch(() => {}).finally(() => {
+      _museumCC0Active = Math.max(0, _museumCC0Active - 1);
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(_pumpMuseumCC0Queue);
+      else _pumpMuseumCC0Queue();
+    });
+  }
+}
+
+function upgradeMuseumArtifactWithGLB(THREE, artifactGroup, sc, isStillValid, useCache = true) {
+  const spec = MUSEUM_CC0_GLB_MAP[sc?.id];
+  if (!spec || typeof window === 'undefined' || window.location?.protocol === 'file:') return;
+  const url = new URL(`assets/models/cc0/${spec.file}`, document.baseURI).href;
+  _museumCC0Queue.push({ THREE, artifactGroup, spec, url, isStillValid, useCache });
+  _pumpMuseumCC0Queue();
+}
 const SCIENTIST_BY_ID = new Map(SCIENCE_MUSEUM_SCIENTISTS.map((s) => [s.id, s]));
 const SCIENTIST_INDEX_BY_ID = new Map(SCIENCE_MUSEUM_SCIENTISTS.map((s, idx) => [s.id, idx]));
 const FIRST_WORLD_SCIENTIST_IDX = SCIENCE_MUSEUM_SCIENTISTS.findIndex((s) => s.origin === 'world');
@@ -2738,6 +2822,8 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
   let camera = null;
   let renderer = null;
   let postComposer = null;
+  let museumGameEnhancer = null;
+  let museumStepAccum = 0;
   let skylightRef = null;
   let deviceProfileRef = null;
   let activeSpotLimit = 3;
@@ -3126,7 +3212,10 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
 
   function applyQualityMode(nextMode, { persist = true, notify = false } = {}) {
     qualityMode = MUSEUM_QUALITY_PRESETS[nextMode] ? nextMode : 'balanced';
-    if (persist) qualityStorage.write(qualityMode);
+    if (persist) {
+      qualityStorage.write(qualityMode);
+      setShared3DQualityMode(qualityMode);
+    }
     const preset = MUSEUM_QUALITY_PRESETS[qualityMode];
     activeSpotLimit = deviceProfileRef?.isPhone ? 0 : preset.spots;
 
@@ -3231,6 +3320,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     pivot.add(stageBase, stageRim, artifact);
     pivot.position.y = -0.58;
     iScene.add(pivot);
+    upgradeMuseumArtifactWithGLB(THREE, artifact, sc, () => Boolean(inspectState && inspectState.scene === iScene), false);
 
     const state = {
       renderer: iRenderer,
@@ -4078,7 +4168,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
           <button type="button" id="btnMuseumCardClose" class="m3d-card-close" aria-label="Kapat">✕</button>
         </div>
         <div class="m3d-card-hero">
-          <img id="m3dPortraitImg" class="m3d-portrait-img" alt="" decoding="async" />
+          <img id="m3dPortraitImg" class="m3d-portrait-img" alt="" decoding="async" style="display:none" />
           <div>
             <h2 id="m3dName" class="m3d-name"></h2>
             <div id="m3dField" class="m3d-field"></div>
@@ -4661,6 +4751,18 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     raycaster = new THREE.Raycaster();
     clock = new THREE.Clock();
     shadowRefreshAccum = 0;
+    museumGameEnhancer?.dispose?.();
+    museumGameEnhancer = createInteriorGameEnhancer(THREE, {
+      hallId: 'museum',
+      hallLabel: 'Bilim Tarihi Müzesi',
+      scene,
+      overlayEl,
+      ringRadius: 1.55,
+      ringY: 0.04,
+      proximityRadius: 3.4,
+      cardScale: 0.26,
+      prefersReducedMotion: () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    });
 
     // Soft, balanced natural-cream gallery lighting with gentle contrast
     const hemi = new THREE.HemisphereLight(0xfaf4ea, 0x5c5249, 0.68);
@@ -5904,6 +6006,8 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
 
         const artifact = createMiniatureExhibit(THREE, sc, brassMat, accentMat, glassCaseMat, darkBrassMat);
         artifact.position.set(0, 0.868, vitZ);
+        const owningScene = scene;
+        upgradeMuseumArtifactWithGLB(THREE, artifact, sc, () => !isDisposed && scene === owningScene);
 
         grp.add(
           scallop, frameBack, canvasMesh, outerFrame, innerFillet,
@@ -5941,6 +6045,21 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
 
     placeWallGallery(tiList, -1);
     placeWallGallery(wList, 1);
+
+    // Mount two architectural CC0 PBR grandfather clocks flanking the grand gallery entrance
+    if (typeof window !== 'undefined' && window.location?.protocol !== 'file:') {
+      const owningScene = scene;
+      const clockUrl = new URL('assets/models/cc0/grandfather_clock.glb', document.baseURI).href;
+      void loadCityGLB(THREE, clockUrl, { cache: true }).then((clockRaw) => {
+        if (isDisposed || scene !== owningScene) return;
+        for (const [cx, cz, ry] of [[-7.2, 6.2, Math.PI * 0.65], [7.2, 6.2, -Math.PI * 0.65]]) {
+          const clone = clockRaw.clone(true);
+          const fitted = normalizeGLBToBox(THREE, clone, { targetSize: 2.55, fitBy: 'height', anchor: 'bottom', rotY: ry });
+          fitted.position.set(cx, 0, cz);
+          owningScene.add(fitted);
+        }
+      }).catch(() => {});
+    }
   }
 
   function renderMinimap() {
@@ -6314,14 +6433,18 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     const x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
     const y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera({ x, y }, camera);
+    if (museumGameEnhancer?.pickCard?.(raycaster)) return;
     const hits = raycaster.intersectObjects(pickMeshes, false);
     if (hits.length && typeof hits[0].object.userData.exhibitIndex === 'number') {
+      museumGameEnhancer?.foley?.selectChime?.();
       stopAudio(true);
       focusExhibit(hits[0].object.userData.exhibitIndex);
     } else if (hits.length && hits[0].object.userData.pickRole === 'foucault') {
+      museumGameEnhancer?.foley?.selectChime?.();
       stopAudio(true);
       openFoucaultCard();
     } else if (hits.length && hits[0].object.userData.pickRole === 'armillary') {
+      museumGameEnhancer?.foley?.selectChime?.();
       stopAudio(true);
       openArmillaryCard();
     }
@@ -6520,20 +6643,34 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       applyCameraPose();
     } else {
       const has = (c) => camState.keys.has(c) || camState.virtualKeys.has(c);
-      const fwd = (has('KeyW') || has('ArrowUp') ? 1 : 0) - (has('KeyS') || has('ArrowDown') ? 1 : 0);
-      const strafe = (has('KeyD') || has('ArrowRight') ? 1 : 0) - (has('KeyA') || has('ArrowLeft') ? 1 : 0);
-      if (fwd !== 0 || strafe !== 0) {
-        const spd = has('ShiftLeft') || has('ShiftRight') ? 11.5 : 6.4;
+      const gp = readInteriorGamepad();
+      if (gp && (Math.abs(gp.lookX) > 0.01 || Math.abs(gp.lookY) > 0.01)) {
+        camState.yaw -= gp.lookX * 1.8 * dt;
+        camState.pitch = Math.max(-0.55, Math.min(0.65, camState.pitch - gp.lookY * 1.3 * dt));
+        applyCameraPose();
+      }
+      const fwd = (has('KeyW') || has('ArrowUp') ? 1 : 0) - (has('KeyS') || has('ArrowDown') ? 1 : 0) - (gp?.moveY || 0);
+      const strafe = (has('KeyD') || has('ArrowRight') ? 1 : 0) - (has('KeyA') || has('ArrowLeft') ? 1 : 0) + (gp?.moveX || 0);
+      if (Math.abs(fwd) > 0.01 || Math.abs(strafe) > 0.01) {
+        const sprint = has('ShiftLeft') || has('ShiftRight') || gp?.sprint;
+        const spd = sprint ? 11.5 : 6.4;
         const sinY = Math.sin(camState.yaw);
         const cosY = Math.cos(camState.yaw);
         let mx = -sinY * fwd + cosY * strafe;
         let mz = -cosY * fwd - sinY * strafe;
-        const mag = Math.hypot(mx, mz) || 1;
+        const mag = Math.max(1, Math.hypot(mx, mz));
         mx /= mag; mz /= mag;
-        const [rx, rz] = resolveWalkCollisions(camState.x + mx * spd * dt, camState.z + mz * spd * dt);
+        const stepDx = mx * spd * dt;
+        const stepDz = mz * spd * dt;
+        const [rx, rz] = resolveWalkCollisions(camState.x + stepDx, camState.z + stepDz);
         camState.x = rx;
         camState.z = rz;
         camState.y = 2.05 + Math.sin(elapsed * 8.2) * 0.032;
+        museumStepAccum += Math.hypot(stepDx, stepDz);
+        if (museumStepAccum >= 2.1) {
+          museumStepAccum = 0;
+          museumGameEnhancer?.foley?.footstep?.(sprint);
+        }
         applyCameraPose();
       }
     }
@@ -6625,6 +6762,14 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     }
 
     updatePooledSpotlights(dt);
+    if (museumGameEnhancer) {
+      if (bestIdx >= 0 && exhibitNodes[bestIdx]?.worldPos) {
+        museumGameEnhancer.setFocusRing(exhibitNodes[bestIdx].worldPos, 0xfbbf24);
+      } else {
+        museumGameEnhancer.setFocusRing(null);
+      }
+      museumGameEnhancer.update(dt, elapsed, { camera, checkCamProximity: true });
+    }
 
     if (postComposer) {
       postComposer.render();
@@ -6739,6 +6884,8 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       canvasEl.removeEventListener('webglcontextlost', onContextLost);
       canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
     }
+    museumGameEnhancer?.dispose?.();
+    museumGameEnhancer = null;
     if (scene) {
       const disposedGeos = new Set();
       const disposedMats = new Set();
@@ -6776,6 +6923,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         }
       }
       scene.clear?.();
+      clearCityGLBCache();
     }
     optionalLoadedTextures.length = 0;
     portraitTexturePool.clear();

@@ -33,5 +33,30 @@
     "id": "canakkale",
     "name": "1915 Çanakkale Köprüsü",
     "text": "Lapseki ile Gelibolu’yu birleştiren 1915 Çanakkale Köprüsü, 18 Mart 2022 tarihinde açılmıştır. Cumhuriyetin yüzüncü yılını simgeleyen 2 bin 23 metrelik orta açıklığıyla dünyanın en uzun asma köprüsüdür; kırmızı çelik kuleleri ise 18 Mart’a atıfla 318 metre yüksekliğe ulaşır. Düzgün yayılı tabliye yükü parabolik ana kablolarda yatay çekme kuvveti doğurur, kuleler ise düşey yükü temele aktarır. İkiz kutu aerodinamik tabliye kesiti, Çanakkale Boğazı’nın sert rüzgârlarında kararlılık sağlar."
+  },
+  {
+    "id": "turksat6a",
+    "name": "Türksat 6A",
+    "text": "Türksat 6A, Türkiye’nin yerli ve millî imkânlarla geliştirilen ilk haberleşme uydusudur ve Temmuz 2024’te uzaya fırlatılmıştır. 35 bin 786 kilometre irtifadaki yer sabit yörüngede Dünya ile aynı açısal hızla döndüğü için yer istasyonlarından gökyüzünde hep aynı noktada görünür. Yörünge sürati kütleçekimi ile merkezcil ivmenin dengesinden hesaplanır; açılır güneş panelleri ise güneş ışınımını elektrik enerjisine dönüştürerek uydu sistemlerini besler."
+  },
+  {
+    "id": "karapinar",
+    "name": "Karapınar GES",
+    "text": "Konya’daki Karapınar Güneş Enerjisi Santrali, 1.350 megavat pik kurulu gücü ve 3 milyonu aşkın paneliyle Türkiye’nin yenilenebilir enerji dönüşümünün simge tesislerinden biridir. Yarı iletken güneş hücrelerine düşen fotonlar fotoelektrik etkiyle elektronları harekete geçirir ve doğru akım üretir. Güneş ışınlarının geliş açısı dikleştikçe birim alana düşen ışınım kosinüs yasasıyla artar; tek eksenli takip sistemleri bu açıyı gün boyu en verimli aralıkta tutar."
+  },
+  {
+    "id": "hurjet",
+    "name": "HÜRJET",
+    "text": "TUSAŞ tarafından geliştirilen HÜRJET, Türkiye’nin ilk yerli ve millî jet motorlu süpersonik eğitim uçağıdır. 25 Nisan 2023’te ilk uçuşunu başarıyla tamamlayan HÜRJET, 1,4 Mach hıza ve yaklaşık 13.700 metre servis tavanına ulaşabilir. Yükseldikçe hava sıcaklığı ve yoğunluğu düştüğünden ses hızı da azalır; bu nedenle yüksek irtifada ses duvarını aşmak için gereken gerçek sürat deniz seviyesine göre daha düşüktür."
+  },
+  {
+    "id": "gokbey",
+    "name": "T625 GÖKBEY",
+    "text": "T625 GÖKBEY, Türkiye’nin zorlu coğrafya ve yüksek irtifa görevleri için geliştirdiği çift motorlu genel maksat helikopteridir. 5 palalı ana rotor havayı aşağı iterek kaldırma kuvveti üretirken, açısal momentumun korunumu gereği gövdeyi ters yönde döndürmeye çalışır. Kuyruk rotoru bu tepki torkunu tam olarak dengeleyerek helikopterin havada sabit yönelimde askıda kalmasını sağlar."
+  },
+  {
+    "id": "tcgistanbul",
+    "name": "TCG İstanbul",
+    "text": "MİLGEM projesinin beşinci gemisi ve ilk millî fırkateynimiz TCG İstanbul, 113,2 metre uzunluğa ve 3.100 ton deplasmana sahiptir. Denizde sürtünme ve dalga direnci hızın karesiyle arttığı için geminin hızını iki katına çıkarmak yaklaşık sekiz kat daha fazla tahrik gücü gerektirir. Entegre direğindeki CENK-S AESA radarı ise elektromanyetik dalgaların Doppler frekans kaymasından yararlanarak hedeflerin hızını ve yönünü anlık hesaplar."
   }
 ]

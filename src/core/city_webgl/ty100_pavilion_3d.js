@@ -104,12 +104,12 @@ const TY100_PHOTO_META = Object.freeze({
   karapinar: Object.freeze({
     src: 'assets/ty100/photos/karapinar.jpg',
     posX: 0.50,
-    posY: 0.52,
-    cssPos: '50% 52%',
-    credit: 'Contains modified Copernicus Sentinel data 2025',
-    license: 'Copernicus Sentinel',
-    source: 'https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_36SWG_20250606_1_L2A',
-    caption: 'Karapınar GES — Sentinel-2B uydu görüntüsü, 6 Haziran 2025'
+    posY: 0.50,
+    cssPos: '50% 50%',
+    credit: 'TYMM Fizik Stüdyosu',
+    license: 'Özgün Görsel',
+    source: '',
+    caption: 'Karapınar GES — Konya güneş enerjisi santrali hava görünümü'
   }),
   hurjet: Object.freeze({
     src: 'assets/ty100/photos/hurjet.jpg',

@@ -788,8 +788,8 @@ export const GRADE11_DYNAMICS = [
         ctx.restore();
 
         const pairLbl = lab.width < 460
-          ? `Etki–Tepki · |F₁→₂| = |F₂→₁| = ${fmt(fPush, 0)} N`
-          : `Etki–Tepki Çifti · |F₁→₂| = |F₂→₁| = ${fmt(fPush, 0)} N (Farklı cisimlere etkir)`;
+          ? `Kuvvet büyüklüğü ${fmt(fPush, 0)} N`
+          : `Kuvvet büyüklüğü ${fmt(fPush, 0)} N`;
         lab.queueLabel(pairLbl, 0, 2.95, { color: PALETTE.emerald });
         lab.drawAnalogGauge(-2.2, -1.6, 0.88, fPush, 60, 'F₂→₁', 'N', PALETTE.blue, false);
         lab.drawAnalogGauge(2.2, -1.6, 0.88, fPush, 60, 'F₁→₂', 'N', PALETTE.orange, false);
@@ -1102,7 +1102,7 @@ export const GRADE11_DYNAMICS = [
         'Cismin kütlesine'
       ],
       correct: 3,
-      explanation: 'Net kuvvet cismin kütlesiyle orantılı olduğu için ivme hesaplanırken kütleler birbirini dengeler; dolayısıyla sürtünmesiz eğik düzlemde ivme kütleden bağımsızdır.'
+      explanation: 'Diğer ayarları sabit tutup yalnızca kütleyi değiştir. İvme ölçümlerini karşılaştır.'
     },
     init(st) {
       st.s = 0;
@@ -1609,7 +1609,7 @@ export const GRADE11_DYNAMICS = [
     title: 'Düzgün Çembersel Hareket: Yörünge ve Hız Vektörü',
     relatedCodes: ['FİZ.11.1.10'],
     skill: 'FBAB9 • Kavramsal Muhakeme',
-    outcome: 'Döner tabladaki diskin ve eğimli virajdaki aracın yörüngelerini karşılaştırır. Hız vektörünün her iki yörüngeye de teğet olduğunu, ip koptuğunda diskin aynı doğrultuda hareket ettiğini açıklar.',
+    outcome: 'Farklı koşullarda dönen bir cismin yörüngesini, hız ve kuvvet yönlerini inceler.',
     context: 'Yatay döner tabla üzerinde iple bağlı diskin çembersel hareketi ve ipin kesilmesi deneyi.',
     steps: [
       'Tahmin Et: Yatay düzlemde çembersel hareket yapan cismin ipi koptuğunda cisim merkezden dışa doğru mu, yoksa teğet yönde mi fırlar?',

@@ -261,15 +261,15 @@ function makeChalkboardTexture(THREE) {
 
   ctx.fillStyle = '#a7f3d0';
   ctx.font = 'bold 26px system-ui, sans-serif';
-  ctx.fillText('DENEYAP ATÖLYESİ · TEMEL BAĞINTILAR', 46, 56);
+  ctx.fillText('DENEYAP ATÖLYESİ · ARAŞTIRMA SORULARI', 46, 56);
   ctx.fillStyle = 'rgba(167,243,208,0.45)';
   ctx.fillRect(46, 70, 932, 2);
 
   const blocks = [
-    { x: 52, y: 128, color: '#6ee7b7', title: '1 · BASİT SARKAÇ', eq: 'T = 2π √(L / g)', sub: 'Küçük açılarda periyot kütleden bağımsızdır.' },
-    { x: 540, y: 128, color: '#7dd3fc', title: '2 · SNELL YASASI', eq: 'n₁ · sin θ₁ = n₂ · sin θ₂', sub: 'n₁ > n₂ ve θ₁ > θc ise tam yansıma gerçekleşir.' },
-    { x: 52, y: 278, color: '#fcd34d', title: '3 · EĞİK DÜZLEM', eq: 'a = g · (sin θ − μ · cos θ)', sub: 'F∥ ≤ μ · FN iken blok dengede kalır.' },
-    { x: 540, y: 278, color: '#c4b5fd', title: '4 · HOOKE & YAY', eq: 'F = −k · x    |    T = 2π √(m / k)', sub: 'Esneklik potansiyel enerjisi: Ep = ½ · k · x²' }
+    { x: 52, y: 128, color: '#6ee7b7', title: '1 · BASİT SARKAÇ', question: 'Periyodu ne etkiler?', sub: 'İp boyunu koru ve farklı kütleleri karşılaştır.' },
+    { x: 540, y: 128, color: '#7dd3fc', title: '2 · SNELL YASASI', question: 'Işın nasıl ilerler?', sub: 'Geliş açısını değiştir ve ışının izini çiz.' },
+    { x: 52, y: 278, color: '#fcd34d', title: '3 · EĞİK DÜZLEM', question: 'Blok ne zaman kayar?', sub: 'Yüzeyi aynı tut ve eğimi adım adım değiştir.' },
+    { x: 540, y: 278, color: '#c4b5fd', title: '4 · HOOKE & YAY', question: 'Yay ne kadar uzar?', sub: 'Aynı yaya farklı yükler as ve uzamayı ölç.' }
   ];
   for (const b of blocks) {
     ctx.fillStyle = b.color;
@@ -277,7 +277,7 @@ function makeChalkboardTexture(THREE) {
     ctx.fillText(b.title, b.x, b.y);
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 31px Georgia, serif';
-    ctx.fillText(b.eq, b.x, b.y + 42);
+    ctx.fillText(b.question, b.x, b.y + 42);
     ctx.fillStyle = 'rgba(226,232,240,0.78)';
     ctx.font = '16px system-ui, sans-serif';
     ctx.fillText(b.sub, b.x, b.y + 72);
@@ -287,10 +287,10 @@ function makeChalkboardTexture(THREE) {
   ctx.fillText('5 · FARADAY İNDÜKSİYON YASASI', 52, 412);
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 29px Georgia, serif';
-  ctx.fillText('ε = −N · (ΔΦ / Δt)    |    I = ε / R', 52, 452);
+  ctx.fillText('Bobindeki akım nasıl değişir?', 52, 452);
   ctx.fillStyle = 'rgba(226,232,240,0.78)';
   ctx.font = '16px system-ui, sans-serif';
-  ctx.fillText('Mıknatıs hızlandıkça manyetik akı değişim hızı ve ampul parlaklığı artar (Lenz Yasası).', 52, 480);
+  ctx.fillText('Mıknatısı bobine farklı süratlerle yaklaştır. Her denemede ampulün parlaklığını karşılaştır.', 52, 480);
   const tex = new THREE.CanvasTexture(c);
   tex.needsUpdate = true;
   return tex;
@@ -1596,6 +1596,10 @@ export function createSandboxLab3D({
       ringY: 0.035,
       proximityRadius: 2.9,
       cardScale: 0.22,
+      enableCollectibles: false,
+      enableHud: false,
+      enableFocusRing: false,
+      enableSound: false,
       prefersReducedMotion
     });
 

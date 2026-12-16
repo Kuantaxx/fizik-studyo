@@ -5989,7 +5989,7 @@ export function createSandboxLabController({ showToast } = {}) {
       ${fitHtml}
       <h2>Gözlem ve Sonuç Notları</h2>
       <div class="notes">${esc(noteText || '—')}</div>
-      <footer><span>TYMM Fizik Laboratuvarı · Deneyap Atölyesi</span><span>© 2026 Uzm. Fiz. Öğr. Hasan BOZKURT</span></footer>
+      <footer><span>TYMM Sanal Fizik Laboratuvarı · Deneyap Atölyesi</span><span>© 2026 Uzm. Fiz. Öğr. Hasan BOZKURT</span></footer>
       <script>window.addEventListener('load',()=>setTimeout(()=>window.print(),180));</script>
       </body></html>`;
     const win = window.open('', '_blank', 'width=940,height=780');

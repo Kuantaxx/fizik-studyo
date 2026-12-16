@@ -730,14 +730,14 @@ export const GRADE11_PROJECTILES = [
     mode: '2d',
     title: 'Vakum Tüpünde Tüy–Gülle Deneyi',
     skill: 'FBAB7 • Kontrollü Deney · Hava Direnci ve Gezegenler',
-    outcome: 'Hava direnci yokken farklı kütleli cisimlerin aynı yer çekimi ivmesiyle düştüğünü ve farklı gezegenlerde düşüş süresinin değiştiğini kavrar.',
+    outcome: 'Farklı kütlelerdeki cisimlerin düşüş sürelerini hava ve vakum ortamlarında karşılaştırır.',
     context: 'Vakumlanmış cam tüpte tüy ile demir bilyenin serbest düşme karşılaştırması ve fotokapı zaman ölçümü.',
     steps: [
       'Tahmin Et: Havasız bir cam tüpte aynı anda bırakılan ağır bilye ile tüy yere nasıl ulaşır? Gezegen değişirse süre farkı oluşur mu?',
       'Gözle: Tüp ortamını hava ve vakum arasında değiştir; farklı gezegen ve yüksekliklerde iki cismin düşüş sürelerini karşılaştır.',
-      'Açıkla: Havada tüyün geri kalma nedenini ve vakumda tüm cisimlerin kütleden bağımsız aynı ivmeyle düşmesini açıkla.'
+      'Açıkla: Ortam değiştiğinde iki cismin düşüş süreleri için hangi sonuçlara ulaştın? İki ölçümle gerekçelendir.'
     ],
-    misconception: 'Ağır cisimlerin her zaman hafif cisimlerden daha hızlı düştüğü sanılır. Oysa kütleler arası farkı oluşturan hava direncidir; vakumda tüm cisimler kütlelerinden bağımsız olarak aynı g ivmesiyle düşer.',
+    misconception: 'Kütlenin etkisini araştırırken ortamı da değiştirirsen sonuçları nasıl yorumlarsın?',
     boundary: 'Vakumda basınç 0 Pa kabul edilir. Hava doluyken tüye karesel hava direnci uygulanır. Güllenin seçilen boyut ve hız aralığında hava direnci ihmal edilir.',
     legend: [
       { color: PALETTE.slate, label: 'Demir Bilye' },
@@ -784,7 +784,7 @@ export const GRADE11_PROJECTILES = [
         'İkisinin de yere çarpma momentumu eşittir.'
       ],
       correct: 1,
-      explanation: 'Vakumda hava direnci yoktur. Serbest düşmede ivme kütleden bağımsız olarak yer çekimi ivmesine eşittir; bu nedenle ikisi de aynı anda tabana ulaşır.'
+      explanation: 'Aynı yükseklik ve gezegende önce hava, sonra vakum için iki cismin varış sürelerini karşılaştır.'
     },
     init(st) {
       st.tLocal = 0;
@@ -1834,12 +1834,12 @@ export const TERMINAL_SPEED_SIM = {
   mode: '2d',
   title: 'Limit Hız ve Hava Direnci',
   skill: 'FBAB8 • Bilimsel Çıkarım',
-  outcome: 'Hava direnci etkisinde düşen cismin hızı arttıkça sürüklenme kuvvetinin ağırlığa eşitlenip limit hıza ulaştığını analiz eder.',
+  outcome: 'Hava direnci olan bir ortamda düşen cismin kuvvet, hız ve ivme verilerini ilişkilendirir.',
   context: 'Düşey rüzgâr tünelinde paraşütçü veya aerodinamik kapsülün limit hız dengesi.',
   steps: [
     'Tahmin Et: Hava direnci altında düşen bir cisim limit hıza ulaştığında havada durur mu, yoksa hareketine nasıl devam eder?',
     'Gözle: Kütle, kesit alanı ve sürüklenme katsayısını değiştirerek ağırlık, hava direnci oklarını ve hız–zaman grafiğini izle.',
-    'Açıkla: Limit hız anında net kuvvet ve ivmenin neden sıfır olduğunu, hızın sabit kaldığını kuvvet dengesiyle açıkla.'
+    'Açıkla: Limit hız çevresinde hız, net kuvvet ve ivme ölçümlerini karşılaştır. Okların yönlerini nasıl yorumlarsın?'
   ],
   misconception: 'Limit hıza ulaşan cismin havada durduğu veya hızının sıfırlandığı sanılır. Oysa limit hızda net kuvvet ve ivme sıfırlanır; cisim sabit maksimum hızla (v_lim) aşağı inmeye devam eder.',
   boundary: 'Hava yoğunluğu 1.225 kg/m³ sabit kabul edilir; yüksek hızlarda karesel hava direnci modeli geçerlidir.',

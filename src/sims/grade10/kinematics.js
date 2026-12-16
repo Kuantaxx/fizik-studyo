@@ -325,7 +325,7 @@ export const GRADE10_KINEMATICS = [
     steps: [
       'Tahmin Et: Negatif ivmeye sahip bir cisim her zaman yavaşlar mı? Hem pozitif hem negatif ilk hız için önce tahmin yap.',
       'Gözle: İlk hız ve ivmeye aynı işaretli ve zıt işaretli değerler verip hız vektörü ile grafik eğimlerinin nasıl değiştiğini gözlemle.',
-      'Açıkla: Hızlanma ve yavaşlamanın yalnızca ivmenin işaretine değil, hız ve ivme vektörlerinin göreli yönüne bağlı olduğunu açıkla.'
+      'Açıkla: Hız ve ivmenin yönlerini karşılaştır. Hangi denemelerde sürat arttı veya azaldı?'
     ],
     misconception: 'Negatif ivme her zaman yavaşlama anlamına gelir yanılgısı; cismin hızı da negatifse negatif ivme cismin negatif yönde hızlanmasını sağlar.',
     boundary: 'İvme sabittir ve hava direnci ihmal edilir. Aracın boyu şematiktir; merkez konumu pist ölçeğini izler.',
@@ -600,14 +600,14 @@ export const GRADE10_KINEMATICS = [
     mode: '2d',
     title: 'Serbest Düşme (h–t ve v–t Analizi)',
     skill: 'FBAB7 • Deney Tasarlama ve Zamanlama',
-    outcome: 'Hava direncinin ihmal edildiği ortamda serbest düşen cismin hareketini yer çekimi ivmesi (g) ve fotokapı zaman ölçümleriyle analiz eder.',
-    context: 'Galileo’nun Pisa Kulesi deneyini modern lazer fotokapı sensörleriyle tekrarlayarak düşme yüksekliği ile geçen zamanın karesi arasındaki ilişkiyi ve yer çekimi ivmesini deneysel olarak keşfetmek.',
+    outcome: 'Hava direncinin ihmal edildiği bir ortamda düşme hareketini ölçümlerle inceler.',
+    context: 'Galileo’nun düşme deneyini fotokapı sensörleriyle tekrarla. Farklı kütlelerdeki cisimlerin geçişlerini incele.',
     steps: [
       'Tahmin Et: Hava direncinin ihmal edildiği ortamda düşen bir cismin eşit aralıklarla yerleştirilmiş üst ve alt fotokapıdan geçiş hızları nasıl değişir?',
       'Gözle: Bırakma yüksekliği, fotokapı konumları ve ortamı değiştirerek geçiş süreleri ile hız okumalarını kaydet.',
       'Açıkla: Serbest düşmede hızın ve alınan yolun zamanla nasıl arttığını, hava direncinin hareketi nasıl etkilediğini açıkla.'
     ],
-    misconception: 'Ağır cisimler hafif cisimlerden daha hızlı düşer yanılgısı; hava direnci yoksa tüm cisimler kütleden bağımsız aynı g ivmesiyle düşer.',
+    misconception: 'İki cismin düşüşünü karşılaştırmak için hangi başlangıç koşullarını aynı seçmelisin?',
     boundary: 'Hava direnci ve Dünya’nın dönmesinden kaynaklanan Coriolis etkisi ihmal edilmiştir; g yükseklik boyunca sabit alınır.',
     legend: [
       { color: PALETTE.emerald, label: 'Anlık Hız' },
@@ -1016,7 +1016,7 @@ export const GRADE10_KINEMATICS = [
     steps: [
       'Tahmin Et: Aynı yükseklikten yatayda daha hızlı fırlatılan bir cisim havada daha uzun süre mi kalır, yoksa yalnızca daha uzağa mı düşer?',
       'Gözle: Kule yüksekliğini sabit tutup yatay ilk hızı değiştir; uçuş süresi, menzil ve yatay/düşey hız bileşenlerini kaydet.',
-      'Açıkla: Yatay ve düşey hareket bileşenlerinin birbirinden bağımsız olduğunu, uçuş süresini ve menzili belirleyen etkenleri açıkla.'
+      'Açıkla: Yatay ve düşey bileşenler için hangi ilişkiyi önerirsin? İki farklı atıştan kanıt kullan.'
     ],
     misconception: 'Yatayda daha hızlı fırlatılan cisim havada daha uzun süre kalır yanılgısı; uçuş süresi yalnızca düşey yüksekliğe ve yer çekimi ivmesine bağlıdır.',
     boundary: 'Hava sürtünmesi ve Dünya’nın eğriliği ihmal edilmiştir; yatayda ivme sıfır, düşeyde yer çekimi ivmesi etkilidir.',
@@ -1038,7 +1038,7 @@ export const GRADE10_KINEMATICS = [
     ],
     probe: {
       question: 'Aynı H yüksekliğinden A cismi 20 m/s yatay hızla fırlatılırken B cismi serbest bırakılıyor. Hava direnci önemsizse yere ulaşma süreleri t_A ve t_B nasıl ilişkilidir?',
-      options: ['t_A = t_B', 'Kütlelere bağlıdır', 't_A > t_B', 't_A < t_B'],
+      options: ['Aynı anda ulaşırlar.', 'Kütlelere bağlıdır.', 'B önce ulaşır.', 'A önce ulaşır.'],
       correct: 0,
       explanation: 'Yatay ve düşey hareketler birbirinden bağımsızdır. Her iki cismin de düşey ilk hızı sıfır ve düşey ivmesi aynı olduğundan yere aynı sürede ulaşırlar.'
     },

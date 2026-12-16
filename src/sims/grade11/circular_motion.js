@@ -20,18 +20,18 @@ export const GRADE11_CIRCULAR_EXTRA = [
     title: 'Düzgün Çembersel Hareket: Yatay Viraj',
     relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10'],
     skill: 'FBAB9 • Bilimsel Muhakeme ve Modelleme',
-    outcome: 'Yatay düzlemdeki virajda aracın güvenle dönebilmesi için gerekli merkezcil kuvveti statik sürtünme kuvvetinin sağladığını analiz eder; yol koşulu, yarıçap ve sürat arasındaki ilişkiyi açıklar.',
+    outcome: 'Yatay bir virajda savrulma sınırını etkileyen değişkenleri deney verileriyle araştırır.',
     context: 'Kuru, ıslak ve buzlu yatay virajda aracın savrulma sınırının belirlenmesi.',
     steps: [
       'Tahmin Et: Yatay virajı güvenle dönebilecek en büyük sürat aracın kütlesi iki katına çıktığında artar mı, azalır mı, aynı mı kalır?',
       'Gözle: Araç kütlesini, ardından viraj yarıçapı ve statik sürtünme katsayısını değiştirip savrulma sınır süratini kaydet.',
-      'Açıkla: Yatay virajda merkezcil kuvveti statik sürtünmenin sağladığını ve sınır süratte kütlenin neden sadeleştiğini açıkla.'
+      'Açıkla: Hangi denemelerde sınır sürati değişti? İki kaydı karşılaştırarak kuvvet oklarının yönünü yorumla.'
     ],
-    misconception: 'Virajda aracın dışa doğru savrulmasının sebebinin "merkezkaç kuvveti" olduğu sanılır. Gerçekte dışa iten bir kuvvet yoktur; statik sürtünme gerekli merkezcil kuvveti karşılayamadığında araç eylemsizlik gereği yörüngeye teğet doğrultuda düz gitmek ister.',
+    misconception: 'Kütleyi karşılaştırdığın iki denemede diğer ayarları nasıl sabit tutarsın?',
     boundary: 'Yol yataydır; yuvarlanma direnci ve hava direnci ihmal edilir, statik sürtünme katsayısı sabittir.',
     legend: [
       { color: PALETTE.emerald, label: 'Çizgisel Hız' },
-      { color: PALETTE.red, label: 'Statik Sürtünme (Merkezcil)' },
+      { color: PALETTE.red, label: 'Statik Sürtünme' },
       { color: PALETTE.amber, label: 'Savrulma İzi' }
     ],
     controls: [
@@ -41,9 +41,9 @@ export const GRADE11_CIRCULAR_EXTRA = [
       { id: 'm', label: 'Araç Kütlesi', min: 800, max: 2400, step: 100, default: 1200, unit: 'kg' }
     ],
     presets: [
-      { label: 'Kuru Asfalt (Güvenli)', values: { r: 50, v: 16, mu: 0.70, m: 1200 } },
-      { label: 'Islak Yol (Sınır)', values: { r: 50, v: 14, mu: 0.40, m: 1200 } },
-      { label: 'Buzlu Viraj (Savrulma)', values: { r: 50, v: 15, mu: 0.20, m: 1200 } }
+      { label: 'Kuru Asfalt', values: { r: 50, v: 16, mu: 0.70, m: 1200 } },
+      { label: 'Islak Yol', values: { r: 50, v: 14, mu: 0.40, m: 1200 } },
+      { label: 'Buzlu Viraj', values: { r: 50, v: 15, mu: 0.20, m: 1200 } }
     ],
     probe: {
       question: 'Yatay bir virajda aracın savrulmadan dönebileceği en büyük sürat aracın kütlesi iki katına çıkarılırsa nasıl değişir?',
@@ -54,7 +54,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
         'Yarıya düşer.'
       ],
       correct: 0,
-      explanation: 'Gerekli merkezcil kuvvet m·v²/r ve maksimum statik sürtünme μₛ·m·g olduğundan kütle (m) her iki tarafta sadeleşir; güvenli hız yalnızca μₛ, g ve r değerlerine bağlıdır.'
+      explanation: 'Aynı yol ve virajda iki farklı kütle için savrulmanın başladığı süratleri karşılaştır.'
     },
     init(st) {
       st.angle = -Math.PI * 0.65;
@@ -172,7 +172,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       ctx.fillStyle = lab.isDark ? '#6ee7b7' : '#064e3b';
       ctx.font = '700 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`r = ${fmt(st.r, 0)} m`, (c.x + pCar.x) * 0.5, (c.y + pCar.y) * 0.5 - 8);
+      ctx.fillText(`Yarıçap ${fmt(st.r, 0)} m`, (c.x + pCar.x) * 0.5, (c.y + pCar.y) * 0.5 - 8);
 
       // Center telemetry pylon marker
       ctx.fillStyle = '#0f172a';
@@ -232,12 +232,9 @@ export const GRADE11_CIRCULAR_EXTRA = [
         );
       }
 
-      // Status readout (explicitly highlights mass cancellation)
       const roadLabel = st.mu <= 0.25 ? 'Buzlu' : st.mu <= 0.45 ? 'Islak' : 'Kuru Asfalt';
       lab.queueLabel(
-        isSafe
-          ? `Güvenli Dönüş (${roadLabel}) · v_max = ${fmt(vMax, 1)} m/s · m = ${fmt(st.m, 0)} kg (m sadeleşir)`
-          : `Savrulma! Sürat (${fmt(st.v, 0)} m/s) > v_max (${fmt(vMax, 1)} m/s) · m = ${fmt(st.m, 0)} kg (m sadeleşir)`,
+        `${roadLabel} · ${isSafe ? 'Virajda' : 'Savruluyor'} · ${fmt(st.v, 0)} m/s`,
         0,
         st.r * 1.24,
         { color: isSafe ? PALETTE.emerald : PALETTE.red }
@@ -322,19 +319,19 @@ export const GRADE11_CIRCULAR_EXTRA = [
     title: 'Düzgün Çembersel Hareket: Konik Sarkaç',
     relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10'],
     skill: 'FBAB9 • Matematiksel Modelleme',
-    outcome: 'Konik sarkaçta ip gerilmesinin düşey bileşeninin ağırlığı dengelediğini, yatay bileşeninin ise merkezcil kuvveti sağladığını analiz eder; açısal hız arttıkça koni açısının büyüdüğünü açıklar.',
-    context: 'Tavana asılı bir kütlenin yatay düzlemde çembersel yörünge çizerek koni oluşturması.',
+    outcome: 'Kütle, ip uzunluğu ve açısal hızın koni açısı ve ip gerilmesiyle ilişkisini ölçüm sonuçlarıyla araştırır.',
+    context: 'Bir döner salıncağın koltuğuna farklı yükler yerleştiriyorsun. Hangi ölçümleri karşılaştırırsın?',
     steps: [
       'Tahmin Et: Konik sarkaçta ip uzunluğu ve açısal hız sabit tutulurken asılan cismin kütlesi iki katına çıkarılırsa koni açısı değişir mi?',
-      'Gözle: Önce kütleyi değiştirip açıyı ve ip gerilmesini kaydet; ardından ip uzunluğu ve açısal hızı artırarak denge açısını izle.',
-      'Açıkla: Koni açısının neden kütleden bağımsız olduğunu, merkezcil kuvvetin ip gerilmesinin hangi bileşeninden sağlandığını açıkla.'
+      'Gözle: İp uzunluğunu ve açısal hızı sabit tut. İki farklı kütle için koni açısını, yörünge yarıçapını ve ip gerilmesini kaydet.',
+      'Açıkla: Hangi ölçümler tahminini destekliyor? Yeni bir kütle için tahminini nasıl sınarsın?'
     ],
-    misconception: 'Daha ağır bir cisim asıldığında koni açısının küçüleceği düşünülür. Oysa kütle hem ağırlıkta hem de merkezcil kuvvette yer aldığından sadeleşir; koni açısı yalnızca açısal hız, ip uzunluğu ve yer çekimi ivmesine bağlıdır.',
-    boundary: 'İp esnemez ve kütlesizdir. Hava direnci ihmal edilir. Kritik açısal hızda veya altında kütle dikeyde asılı durur.',
+    misconception: 'Her denemede tek bir ayarı değiştirdiğinden nasıl emin olursun?',
+    boundary: 'İp esnemez ve kütlesizdir. Hava direnci ihmal edilir.',
     legend: [
       { color: PALETTE.amber, label: 'İp Gerilmesi (T)' },
-      { color: PALETTE.red, label: 'Merkezcil Bileşen (T·sinθ)' },
-      { color: PALETTE.blue, label: 'Ağırlık (mg)' }
+      { color: PALETTE.red, label: 'Merkezcil Kuvvet (Fₘ)' },
+      { color: PALETTE.blue, label: 'Ağırlık (G)' }
     ],
     controls: [
       { id: 'L', label: 'İp Uzunluğu', min: 1.0, max: 3.5, step: 0.1, default: 2.2, unit: 'm' },
@@ -342,9 +339,9 @@ export const GRADE11_CIRCULAR_EXTRA = [
       { id: 'm', label: 'Kütle', min: 0.5, max: 4.0, step: 0.5, default: 1.5, unit: 'kg' }
     ],
     presets: [
-      { label: 'Dar Koni (Yavaş)', values: { L: 2.2, omega: 2.2, m: 1.5 } },
-      { label: 'Orta Açı (45° civarı)', values: { L: 2.2, omega: 2.5, m: 1.5 } },
-      { label: 'Geniş Koni (Hızlı)', values: { L: 2.2, omega: 4.6, m: 2.0 } }
+      { label: '2,2 rad/s', values: { L: 2.2, omega: 2.2, m: 1.5 } },
+      { label: '2,5 rad/s', values: { L: 2.2, omega: 2.5, m: 1.5 } },
+      { label: '4,6 rad/s', values: { L: 2.2, omega: 4.6, m: 1.5 } }
     ],
     probe: {
       question: 'Konik sarkaçta ip uzunluğu ve açısal hız sabit tutulup cismin kütlesi iki katına çıkarılırsa koni açısı θ nasıl değişir?',
@@ -355,7 +352,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
         'Sıfır olur.'
       ],
       correct: 2,
-      explanation: 'Düşey denge T·cosθ = m·g ve yatay merkezcil denklem T·sinθ = m·ω²·L·sinθ olduğundan cosθ = g / (ω²·L) elde edilir; açı kütleden bağımsızdır.'
+      explanation: 'İki kütle için koni açısını ve ip gerilmesini ayrı ayrı karşılaştır. Tahminini hangi ölçüme dayandırdın?'
     },
     init(st) {
       st.phi = 0.5;
@@ -368,7 +365,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       lab.setView(0, -1.25, 8.8, 'm', 6.4);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
-      const { theta, radius: r, orbiting, criticalOmega } = conicalPendulum(st);
+      const { theta, radius: r, orbiting } = conicalPendulum(st);
       const drop = st.L * Math.cos(theta);
       const tilt = 0.28; // 2.5D isometric-like foreshortening of horizontal orbit
 
@@ -750,7 +747,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       // 8. Force vectors scaled proportionally with mass m (θ and ω_kritik remain independent)
       if (lab.showVectors) {
         const mgLen = 0.96 * mScale;
-        lab.drawVector(bobX, bobY, 0, -mgLen, { color: PALETTE.blue, label: 'mg' });
+        lab.drawVector(bobX, bobY, 0, -mgLen, { color: PALETTE.blue, label: 'G' });
         const tDirX = (pivot.x - bobX) / Math.max(0.1, st.L);
         const tDirY = (pivot.y - bobY) / Math.max(0.1, st.L);
         const tLen = Math.min(st.L * 0.72, mgLen / Math.max(0.32, Math.cos(theta)));
@@ -760,15 +757,6 @@ export const GRADE11_CIRCULAR_EXTRA = [
         }
       }
 
-      const thetaDeg = rad2deg(theta);
-      lab.queueLabel(
-        !orbiting
-          ? `Dikey denge (ω ≤ ${fmt(criticalOmega, 2)} rad/s) · m = ${fmt(st.m, 1)} kg (m sadeleşir)`
-          : `Koni Açısı θ = ${fmt(thetaDeg, 1)}° · r = ${fmt(r, 2)} m · m = ${fmt(st.m, 1)} kg (m sadeleşir)`,
-        0,
-        1.72,
-        { color: orbiting ? PALETTE.emerald : PALETTE.amber }
-      );
       ctx.restore();
       lab.registerScrubHandle(
         'cone_len',
@@ -836,19 +824,19 @@ export const GRADE11_CIRCULAR_EXTRA = [
     title: 'Düzgün Çembersel Hareket: Döner Silindir',
     relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10', 'FİZ.11.1.10-yatay'],
     skill: 'FBAB9 • Kuvvet Analizi ve Modelleme',
-    outcome: 'Döner silindirin iç duvarındaki cismin düşmemesi için merkeze yönelik normal kuvvetin oluşturduğu statik sürtünmenin ağırlığı dengelemesi gerektiğini açıklar.',
+    outcome: 'Döner silindirde cismin hareketini gözlemler ve kuvvet oklarını kullanarak yorumlar.',
     context: 'Tabanı açılan lunapark döner silindirinde (rotor) cismin duvarda kaymadan kalması.',
     steps: [
       'Tahmin Et: Döner silindirde taban çekildiğinde cismin düşmesini engelleyen ve merkezcil ivmeyi sağlayan kuvvetler hangileridir?',
       'Gözle: Silindir yarıçapı, açısal hız, duvar sürtünmesi ve kütleyi değiştirerek kayma sınırını ve normal/sürtünme oklarını incele.',
-      'Açıkla: Eylemsiz çerçevede dışa doğru bir kuvvet olmadığını; normal kuvvetin merkezcil etkiyi, sürtünmenin ağırlığı dengelediğini açıkla.'
+      'Açıkla: Cismin kaydığı ve kaymadığı iki denemede hangi kuvvetler farklıydı? Kuvvet oklarını kullanarak yorumla.'
     ],
-    misconception: 'Cismi duvara yapıştıran şeyin dışarı doğru bir "merkezkaç kuvveti" olduğu düşünülür. Gerçekte silindir duvarı cismi merkeze doğru iter (normal kuvvet N); bu sıkışma yukarı yönlü statik sürtünme kuvvetini doğurarak ağırlığı dengeler.',
+    misconception: 'Cismin hareket yönüyle duvarın uyguladığı kuvvetin yönünü nasıl ayırt edersin?',
     boundary: 'Silindir düşey eksen etrafında sabit açısal hızla döner; hava direnci ihmal edilir.',
     legend: [
-      { color: PALETTE.cyan, label: 'Normal Kuvvet (N = Fₘ)' },
+      { color: PALETTE.cyan, label: 'Normal Kuvvet (N)' },
       { color: PALETTE.emerald, label: 'Statik Sürtünme (fₛ)' },
-      { color: PALETTE.blue, label: 'Ağırlık (mg)' }
+      { color: PALETTE.blue, label: 'Ağırlık (G)' }
     ],
     controls: [
       { id: 'r', label: 'Silindir Yarıçapı', min: 2.0, max: 6.0, step: 0.5, default: 3.5, unit: 'm' },
@@ -857,9 +845,9 @@ export const GRADE11_CIRCULAR_EXTRA = [
       { id: 'm', label: 'Kütle', min: 20, max: 100, step: 10, default: 60, unit: 'kg' }
     ],
     presets: [
-      { label: 'Duvarda Sabit (Güvenli)', values: { r: 3.5, omega: 2.8, mu: 0.45, m: 60 } },
-      { label: 'Kritik Sınır', values: { r: 3.5, omega: 2.5, mu: 0.45, m: 60 } },
-      { label: 'Yavaş Dönüş (Kayma)', values: { r: 3.5, omega: 1.6, mu: 0.45, m: 60 } }
+      { label: '2,8 rad/s', values: { r: 3.5, omega: 2.8, mu: 0.45, m: 60 } },
+      { label: '2,5 rad/s', values: { r: 3.5, omega: 2.5, mu: 0.45, m: 60 } },
+      { label: '1,6 rad/s', values: { r: 3.5, omega: 1.6, mu: 0.45, m: 60 } }
     ],
     probe: {
       question: 'Döner silindirde cismin düşmemesi için gerekli en küçük açısal hızda merkezcil kuvveti hangi kuvvet sağlar?',
@@ -870,7 +858,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
         'Duvarın uyguladığı normal kuvvet (N)'
       ],
       correct: 3,
-      explanation: 'Silindir duvarı cismi merkeze doğru iter; bu normal kuvvet N = m·ω²·r merkezcil kuvvettir ve yukarı yönlü sürtünme fₛ ≤ μₛ·N ağırlığı dengeler.'
+      explanation: 'Kuvvet oklarından hangisi merkeze doğru? Taban açıldığında hangi koşullarda kayma gözlüyorsun?'
     },
     init(st) {
       st.spin = 0;
@@ -1289,15 +1277,13 @@ export const GRADE11_CIRCULAR_EXTRA = [
         const mgLen = 1.15 * mScale;
         const nLen = clamp((st.omega * st.omega * st.r) / G, 0.35, 2.0) * 0.92 * mScale;
         const fsLen = pinned ? mgLen : mgLen * ((st.mu * st.omega * st.omega * st.r) / G);
-        lab.drawVector(bx, by, 0, -mgLen, { color: PALETTE.blue, label: 'mg' });
+        lab.drawVector(bx, by, 0, -mgLen, { color: PALETTE.blue, label: 'G' });
         lab.drawVector(bx, by, 0, fsLen, { color: PALETTE.emerald, label: 'f_s' });
         lab.drawVector(bx, by, -nLen, 0, { color: PALETTE.cyan, label: 'N' });
       }
 
       lab.queueLabel(
-        pinned
-          ? `Duvarda Tutunuyor · ω_min = ${fmt(wMin, 2)} rad/s · m = ${fmt(st.m, 0)} kg (m sadeleşir)`
-          : `Aşağı Kayıyor! ω (${fmt(st.omega, 1)}) < ω_min (${fmt(wMin, 2)} rad/s) · m = ${fmt(st.m, 0)} kg (m sadeleşir)`,
+        pinned ? 'Duvarda tutunuyor' : 'Aşağı kayıyor',
         0,
         4.22,
         { color: pinned ? PALETTE.emerald : PALETTE.red }
@@ -1338,11 +1324,11 @@ export const GRADE11_CIRCULAR_EXTRA = [
         metrics: [
           { label: 'Normal Kuvvet (N)', value: fmt(N, 0), unit: 'N' },
           { label: 'Maks. Sürtünme', value: fmt(fsMax, 0), unit: 'N' },
-          { label: 'Ağırlık (mg)', value: fmt(mg, 0), unit: 'N' },
+          { label: 'Ağırlık (G)', value: fmt(mg, 0), unit: 'N' },
           { label: 'Kritik ω_min', value: fmt(wMin, 2), unit: 'rad/s' },
           { label: 'Durum', value: pinned ? 'Tutunuyor' : 'Kayıyor', unit: '' }
         ],
-        headers: ['r (m)', 'ω (rad/s)', 'μₛ', 'N (N)', 'fₛ,max (N)', 'mg (N)', 'Durum'],
+        headers: ['r (m)', 'ω (rad/s)', 'μₛ', 'N (N)', 'fₛ,max (N)', 'G (N)', 'Durum'],
         row: [fmt(st.r, 1), fmt(st.omega, 1), fmt(st.mu, 2), fmt(N, 0), fmt(fsMax, 0), fmt(mg, 0), pinned ? 'Tutunuyor' : 'Kayıyor'],
         plot: {
           title: 'Maksimum Sürtünme Kuvveti – Açısal Hız',
@@ -1372,18 +1358,18 @@ export const GRADE11_CIRCULAR_EXTRA = [
     title: 'Düşey Düzlemde Çembersel Hareket',
     relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10', 'FİZ.12.2.5'],
     skill: 'Enerji ve Kuvvet Sentezi',
-    outcome: 'Düşey düzlemdeki çembersel yörüngede cismin süratinin ve ip gerilmesinin konuma bağlı olarak değiştiğini, tepe noktasından geçebilmek için kritik bir minimum hız gerektiğini analiz eder.',
+    outcome: 'Düşey çemberde hareketi izleyerek sürat, konum ve ip gerilmesi arasındaki ilişkiyi araştırır.',
     context: 'Düşey düzlemde ip ucunda veya lunapark rayında dönen cismin en alt ve en üst noktalardaki gerilme analizi.',
     steps: [
-      'Başlangıç süratini kritik değerin üzerinde seçerek en alt noktada gerilmenin en büyük, en üst noktada en küçük olduğunu gözlemle.',
-      'Alt nokta süratini kritik sınırın altına indirip cismin tepeye ulaşamadan yörüngeden ayrıldığını incele.',
+      'Tahmin Et: Bir tam tur boyunca ip gerilmesinin nasıl değişmesini beklersin?',
+      'Gözle: İki farklı başlangıç sürati seç. Her denemede cismin izlediği yolu ve ulaşabildiği yüksekliği kaydet.',
       'Canlı grafikte ip gerilmesinin 0° (en alt) ile 180° (en üst) arasındaki değişimini karşılaştır.'
     ],
-    misconception: 'Düşey çemberde ip gerilmesinin her noktada eşit olduğu sanılır. Oysa ağırlık en altta merkezcil kuvvete zıt, en üstte ise aynı yöndedir; ayrıca cisim yükseldikçe sürati azaldığından tepe noktasında gerilme belirgin biçimde düşer.',
-    boundary: 'Sürtünme ve hava direnci ihmal edilir; mekanik enerji korunur.',
+    misconception: 'Aynı çemberde iki farklı konum için hız ve gerilme oklarını karşılaştır. Hangi farkları gözlemledin?',
+    boundary: 'Sürtünme ve hava direnci ihmal edilir.',
     legend: [
       { color: PALETTE.amber, label: 'İp Gerilmesi / Ray Tepkisi (T)' },
-      { color: PALETTE.blue, label: 'Ağırlık (mg)' },
+      { color: PALETTE.blue, label: 'Ağırlık (G)' },
       { color: PALETTE.emerald, label: 'Anlık Hız (v)' }
     ],
     controls: [
@@ -1392,20 +1378,20 @@ export const GRADE11_CIRCULAR_EXTRA = [
       { id: 'm', label: 'Kütle', min: 0.5, max: 4.0, step: 0.5, default: 1.5, unit: 'kg' }
     ],
     presets: [
-      { label: 'Tam Tur (Rahat)', values: { r: 2.5, v0: 13.0, m: 1.5 } },
-      { label: 'Tepe Kritik Sınırı', values: { r: 2.5, v0: 11.5, m: 1.5 } },
-      { label: 'İp Gevşer / Ayrılır', values: { r: 2.5, v0: 8.5, m: 1.5 } }
+      { label: '13 m/s', values: { r: 2.5, v0: 13.0, m: 1.5 } },
+      { label: '11,5 m/s', values: { r: 2.5, v0: 11.5, m: 1.5 } },
+      { label: '8,5 m/s', values: { r: 2.5, v0: 8.5, m: 1.5 } }
     ],
     probe: {
-      question: 'Sürtünmesiz düşey çembersel rayda dönen bir cismin yörüngeyi terk etmeden en üst noktadan geçebilmesi için tepe noktasındaki en küçük sürati ne olmalıdır?',
+      question: 'Başlangıç süratini değiştirerek tam tur sınırına yaklaştığında tepe noktasındaki ip gerilmesi için ne öngörürsün?',
       options: [
-        'Sıfır olmalıdır.',
-        '√(g·r) olmalıdır; bu anda ray tepkisi (veya ip gerilmesi) sıfıra iner.',
-        '√(2·g·r) olmalıdır.',
-        'Cismin kütlesine göre değişir.'
+        'Alt noktadaki değerine yaklaşır.',
+        'Sıfıra yaklaşır.',
+        'Ağırlığın iki katına yaklaşır.',
+        'Her süratte aynı kalır.'
       ],
       correct: 1,
-      explanation: 'Tepe noktasında merkezcil denklem T + m·g = m·v²/r olur. T = 0 kritik sınırında v_tepe,min = √(g·r) bulunur.'
+      explanation: 'Tam turu tamamlayan iki denemede tepe noktasındaki gerilmeleri karşılaştır. Başlangıç süratini küçük adımlarla değiştirerek tahminini sına.'
     },
     init(st) {
       st.phi = 0; // 0 = bottom, PI = top
@@ -1541,7 +1527,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       // Vectors
       if (lab.showVectors) {
         const mgLen = st.r * 0.34;
-        lab.drawVector(st.x, st.y, 0, -mgLen, { color: PALETTE.blue, label: 'mg' });
+        lab.drawVector(st.x, st.y, 0, -mgLen, { color: PALETTE.blue, label: 'G' });
         const vScale = (st.r * 0.42) / Math.max(8, st.v0);
         lab.drawVector(st.x, st.y, st.vx * vScale, st.vy * vScale, { color: PALETTE.emerald, label: 'v' });
         if (!st.detached) {
@@ -1552,11 +1538,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
         }
       }
 
-      const statusMsg = completes
-        ? `Tam Çembersel Tur · Alt Nokta v₀,min = ${fmt(v0Min, 1)} m/s`
-        : st.detached
-          ? `Yörüngeden Ayrıldı! Tam tur için v₀ ≥ ${fmt(v0Min, 1)} m/s`
-          : `Alt Yarıda Salınım · Tam tur için v₀ ≥ ${fmt(v0Min, 1)} m/s`;
+      const statusMsg = st.detached ? 'Yörüngeden ayrıldı' : `Başlangıç sürati ${fmt(st.v0, 1)} m/s`;
       lab.queueLabel(
         statusMsg,
         0,

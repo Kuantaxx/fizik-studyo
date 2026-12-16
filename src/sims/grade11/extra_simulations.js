@@ -241,8 +241,11 @@ export const GRADE11_EXTRA_SIMS = [
       );
 
       // Draw the moving shaft behind an open instrument cage.
-      const shaftW = clamp(fw * 0.46, 240, 320);
-      const shaftX = fx + fw * 0.42 - shaftW * 0.5;
+      const narrowElev = fw < 540;
+      const sideW = clamp(fw * 0.29, narrowElev ? Math.min(138, fw * 0.36) : 178, 224);
+      const sideX = fx + fw - sideW - 14;
+      const shaftW = clamp(fw * 0.46, narrowElev ? Math.min(196, fw - sideW - 36) : 240, 320);
+      const shaftX = narrowElev ? fx + 12 : fx + fw * 0.42 - shaftW * 0.5;
       ctx.fillStyle = dark ? '#10242a' : '#c5d3cd';
       ctx.fillRect(shaftX, fy, shaftW, fh);
       ctx.fillStyle = dark ? '#163037' : '#dae5de';
@@ -402,10 +405,8 @@ export const GRADE11_EXTRA_SIMS = [
       }
 
       // Right recessed digital studio telemetry stack
-      const sideW = clamp(fw * 0.29, 178, 224);
-      const sideX = fx + fw - sideW - 14;
       drawDigitalMeter(ctx, sideX, fy + 16, sideW, 74, {
-        title: 'GÖRÜNÜR AĞIRLIK (T = N)',
+        title: 'GÖRÜNÜR AĞIRLIK',
         value: fmt(apparentWeight, 0),
         unit: 'N',
         sub: `Baskül: ${fmt(apparentMass, 1)} kg (${fmt(ratio, 2)} g)`,
@@ -414,7 +415,7 @@ export const GRADE11_EXTRA_SIMS = [
         radius: 9
       });
       drawDigitalMeter(ctx, sideX, fy + 102, sideW, 66, {
-        title: 'GERÇEK AĞIRLIK (mg)',
+        title: 'GERÇEK AĞIRLIK',
         value: fmt(realWeight, 0),
         unit: 'N',
         sub: `m = ${fmt(st.m, 0)} kg · g = ${fmt(G, 2)} m/s²`,
@@ -422,11 +423,11 @@ export const GRADE11_EXTRA_SIMS = [
         dark,
         radius: 9
       });
-      drawCard(ctx, sideX, fy + 180, sideW, 74, dark, { title: 'Dinamik Denklem', accent: stColor, radius: 10 });
+      drawCard(ctx, sideX, fy + 180, sideW, 74, dark, { title: 'Ölçüm karşılaştırması', accent: stColor, radius: 10 });
       ctx.font = '700 10.6px "JetBrains Mono", monospace';
       ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
       ctx.textAlign = 'center';
-      ctx.fillText('N = m · (g + a)', sideX + sideW * 0.5, fy + 218);
+      ctx.fillText('Baskül ve ağırlık', sideX + sideW * 0.5, fy + 218);
       ctx.font = '600 9.4px "Outfit", sans-serif';
       ctx.fillStyle = toneColor(stColor, dark);
       ctx.fillText(stateText, sideX + sideW * 0.5, fy + 240);
@@ -1073,22 +1074,52 @@ export const GRADE11_EXTRA_SIMS = [
       drawContactShadow(ctx, (pRLTop.x + pRRTop.x) * 0.5, pRLBot.y + 8, (pRRTop.x - pRLTop.x) * 0.5, 4, 0.26);
       drawMetalRect(ctx, pRLTop.x - 4, pRLTop.y - 5, pRRTop.x - pRLTop.x + 8, 10, { tone: 'brass', radius: 3, bevel: true });
       drawMetalRect(ctx, pRLTop.x - 4, pRLBot.y - 5, pRRTop.x - pRLTop.x + 8, 10, { tone: 'brass', radius: 3, bevel: true });
-      drawMetalRect(ctx, pRLTop.x - 5, pRLTop.y - 5, 10, pRLBot.y - pRLTop.y + 10, { tone: 'brass', dir: 'h', radius: 3, bevel: true });
+      // Left vertical return busbar routed in series through the E27 load lamp socket (never shorting across the bulb!)
+      const bulbR = 0.52;
+      const bulbX = railLeft - 0.12;
+      const bulbY = 0.36;
+      const sockY = bulbY - bulbR * 1.42;
+      const sockL = bulbX - bulbR * 0.80;
+      const sockR = bulbX + bulbR * 0.80;
+      const pSockL = lab.toScreen(sockL, sockY);
+      const pSockR = lab.toScreen(sockR, sockY);
+      const pBusL = lab.toScreen(sockL - 0.24, sockY);
+      const pBusTop = lab.toScreen(sockL - 0.24, railHalfH);
+      const pBusR = lab.toScreen(sockR + 0.24, sockY);
+      const pBusBot = lab.toScreen(sockR + 0.24, -railHalfH);
+      ctx.save();
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pRLTop.x, pRLTop.y);
+      ctx.lineTo(pBusTop.x, pBusTop.y);
+      ctx.lineTo(pBusL.x, pBusL.y);
+      ctx.lineTo(pSockL.x, pSockL.y);
+      ctx.moveTo(pSockR.x, pSockR.y);
+      ctx.lineTo(pBusR.x, pBusR.y);
+      ctx.lineTo(pBusBot.x, pBusBot.y);
+      ctx.lineTo(pRLBot.x, pRLBot.y);
+      ctx.stroke();
+      ctx.restore();
 
       // Live induced current chevrons (Faraday + Lenz: B into page + moving right -> CCW around loop)
       if (current > 0.04) {
         const chSpd = clamp(current * 0.42, 0.25, 3.2);
         const ph = (Number(st.currentPhase) || 0) * 0.55;
         if (isInto) {
-          lab.drawCurrentChevrons([[rodX, -railHalfH], [rodX, railHalfH], [railLeft, railHalfH], [railLeft, -railHalfH], [rodX, -railHalfH]], chSpd, PALETTE.amber, ph);
+          lab.drawCurrentChevrons([[rodX, -railHalfH], [rodX, railHalfH], [railLeft, railHalfH], [sockL - 0.24, railHalfH], [sockL - 0.24, sockY]], chSpd, PALETTE.amber, ph);
+          lab.drawCurrentChevrons([[sockR + 0.24, sockY], [sockR + 0.24, -railHalfH], [railLeft, -railHalfH], [rodX, -railHalfH]], chSpd, PALETTE.amber, ph);
         } else {
-          lab.drawCurrentChevrons([[rodX, railHalfH], [rodX, -railHalfH], [railLeft, -railHalfH], [railLeft, railHalfH], [rodX, railHalfH]], chSpd, PALETTE.amber, ph);
+          lab.drawCurrentChevrons([[rodX, railHalfH], [rodX, -railHalfH], [railLeft, -railHalfH], [sockR + 0.24, -railHalfH], [sockR + 0.24, sockY]], chSpd, PALETTE.amber, ph);
+          lab.drawCurrentChevrons([[sockL - 0.24, sockY], [sockL - 0.24, railHalfH], [railLeft, railHalfH], [rodX, railHalfH]], chSpd, PALETTE.amber, ph);
         }
       }
 
-      // Glowing incandescent load lamp seated directly on left vertical return busbar
+      // Glowing incandescent load lamp wired in series on left return path
       const bright = clamp(power / 18, 0, 1.2);
-      lab.drawIncandescentBulb(railLeft - 0.65, 0, 0.56, bright, { label: `R=${fmt(st.R, 1)}Ω` });
+      lab.drawIncandescentBulb(bulbX, bulbY, bulbR, bright, { label: `R=${fmt(st.R, 1)}Ω` });
       drawBrassPin(ctx, pRLTop.x, pRLTop.y, 5.4, 'brass');
       drawBrassPin(ctx, pRLBot.x, pRLBot.y, 5.4, 'brass');
 
@@ -1122,9 +1153,9 @@ export const GRADE11_EXTRA_SIMS = [
 
       const mW = 116;
       const topMY = panelTop.y + 10;
-      drawDigitalMeter(ctx, panelEnd.x - mW * 3 - 34, topMY, mW, 52, { title: 'EMK (ε = BvL)', value: fmt(emf, 2), unit: 'V', accent: PALETTE.amber, dark, radius: 8 });
+      drawDigitalMeter(ctx, panelEnd.x - mW * 3 - 34, topMY, mW, 52, { title: 'EMK', value: fmt(emf, 2), unit: 'V', accent: PALETTE.amber, dark, radius: 8 });
       drawDigitalMeter(ctx, panelEnd.x - mW * 2 - 26, topMY, mW, 52, { title: 'AKIM (I)', value: fmt(current, 2), unit: 'A', accent: PALETTE.emerald, dark, radius: 8 });
-      drawDigitalMeter(ctx, panelEnd.x - mW - 18, topMY, mW, 52, { title: 'GÜÇ (P = I²R)', value: fmt(power, 1), unit: 'W', accent: PALETTE.red, dark, radius: 8 });
+      drawDigitalMeter(ctx, panelEnd.x - mW - 18, topMY, mW, 52, { title: 'GÜÇ', value: fmt(power, 1), unit: 'W', accent: PALETTE.red, dark, radius: 8 });
 
       drawPill(ctx, panelTop.x + 26, topMY + 18, `B = ${fmt(st.B, 1)} T (${isInto ? '⊗ Sayfa İçi' : '⊙ Sayfa Dışı'}) · ${st.mode === 'const' ? 'Sabit Hızlı Çekme' : 'Lenz Frenlemesi'}`, bTint, dark, { align: 'left', fontSize: 9.8, height: 21, dot: true });
       lab.registerScrubHandle(
@@ -1211,7 +1242,7 @@ export const GRADE11_EXTRA_SIMS = [
     steps: [
       'Tahmin Et: Elektrik enerjisini uzak şehirlere taşırken gerilimi yükseltmek tellerdeki ısı kaybını artırır mı, azaltır mı?',
       'Gözle: Santral gücü ve hat direncini sabit tutup yükseltici oranını artırarak hat akımını ve güç kaybı yüzdesini kaydet.',
-      'Açıkla: Gerilim k katına çıkınca hat akımının ve I²R ısı kaybının nasıl azaldığını gerçek şebeke iletimiyle ilişkilendirerek açıkla.'
+      'Açıkla: İletim gerilimini değiştirince hat akımı ve ısı kaybı için neler gözledin? Bir hat tasarımı öner.'
     ],
     misconception: 'Elektrik hatlarında gerilimin yükseltilmesinin tellerdeki ısı kaybını artıracağı düşünülür. Oysa aynı güç yüksek gerilimle taşındığında hattan geçen akım küçülür; tel direncinde ısıya dönüşen kayıp akımla çok hızlı arttığı için gerilimi yükseltmek enerji kaybını büyük ölçüde azaltır.',
     boundary: 'Transformatörler ideal kabul edilir; hat üzerindeki tepkin kayıplar ve korona boşalmaları ihmal edilir, yalnızca omik ısınma kaybı hesaplanır.',
@@ -1329,13 +1360,14 @@ export const GRADE11_EXTRA_SIMS = [
       drawMetalRect(ctx, plX + 24, gndY - 50, 56, 50, { tone: 'anodized', radius: 3, bevel: true });
       ctx.fillStyle = '#fde047';
       for (let wx = 0; wx < 3; wx++) ctx.fillRect(plX + 33 + wx * 15, gndY - 36, 9, 11);
-      ctx.font = '700 10.6px "Outfit", sans-serif';
+      const narrowGrid = fw < 540;
+      ctx.font = narrowGrid ? '700 8.5px "Outfit", sans-serif' : '700 10.6px "Outfit", sans-serif';
       ctx.fillStyle = '#f8fafc';
       ctx.textAlign = 'center';
-      ctx.fillText('SANTRAL', plX + 46, gndY + 15);
-      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.fillText('SANTRAL', narrowGrid ? plX + 32 : plX + 46, gndY + 15);
+      ctx.font = narrowGrid ? '600 8.2px "JetBrains Mono", monospace' : '600 10px "JetBrains Mono", monospace';
       ctx.fillStyle = '#fde68a';
-      ctx.fillText(`${st.P_plant} MW · 10 kV`, plX + 46, gndY + 27);
+      ctx.fillText(narrowGrid ? `${st.P_plant}MW` : `${st.P_plant} MW · 10 kV`, narrowGrid ? plX + 32 : plX + 46, gndY + 27);
 
       // 2) Step-Up (left) & Step-Down (right) Substation Transformers using LabCanvas2D iron cores
       const tUpXW = -3.75, tDnXW = 3.55;
@@ -1343,14 +1375,14 @@ export const GRADE11_EXTRA_SIMS = [
       lab.drawCopperCoil(tUpXW - 0.56, -1.22, 0.26, 0.72, 4);
       lab.drawCopperCoil(tUpXW + 0.56, -1.22, 0.26, 0.72, clamp(Math.round(4 + st.ratio * 0.2), 5, 11));
       const pTUp = lab.toScreen(tUpXW, -1.85);
-      ctx.font = '700 10px "Outfit", sans-serif'; ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'center';
-      ctx.fillText(`Yükseltici (×${st.ratio})`, pTUp.x, gndY + 15);
+      ctx.font = narrowGrid ? '700 8.5px "Outfit", sans-serif' : '700 10px "Outfit", sans-serif'; ctx.fillStyle = '#e0f2fe'; ctx.textAlign = 'center';
+      ctx.fillText(narrowGrid ? `×${st.ratio}` : `Yükseltici (×${st.ratio})`, pTUp.x, gndY + 15);
 
       lab.drawLaminatedCore(tDnXW, -1.22, 1.38, 1.18, 0.25);
       lab.drawCopperCoil(tDnXW - 0.56, -1.22, 0.26, 0.72, clamp(Math.round(4 + st.ratio * 0.2), 5, 11));
       lab.drawCopperCoil(tDnXW + 0.56, -1.22, 0.26, 0.72, 4);
       const pTDn = lab.toScreen(tDnXW, -1.85);
-      ctx.fillText('Alçaltıcı → 230 V', pTDn.x, gndY + 15);
+      ctx.fillText(narrowGrid ? '→230V' : 'Alçaltıcı → 230 V', pTDn.x, gndY + 15);
 
       // 3) Twin tapered steel lattice high-voltage transmission pylons
       const py1X = lab.toScreen(-1.75, 0).x;

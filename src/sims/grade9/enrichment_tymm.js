@@ -8,6 +8,7 @@
 import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { DEG, drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawMetalRect, drawPill, drawShadedSphere, drawStatusLED, mixHex, rgbaFromHex, rrect, sampleBounds, toneColor } from '../enrichment_helpers.js';
+import { drawSkyBackdrop, drawInstrumentPill } from './g9_visual_kit.js';
 
 /* ---------- 1. Scaled 3-vector solver ---------- */
 function solveScaledVectors(k1, angA, k2, angB, k3, angC) {
@@ -189,7 +190,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
     formula: 'R⃗ = k₁A⃗ + k₂B⃗ + k₃C⃗  |  Rₓ = ΣkᵢAᵢcosθᵢ  |  R = √(Rₓ² + R_y²)',
     skill: 'FBAB10 • Reel Sayıyla Ölçeklenen Çoklu Vektör Toplama',
     outcome: 'Bileşke vektör hesaplanırken pozitif ve negatif reel sayılarla çarpılmış üç vektörü uç uca ekleme ve bileşenlerine ayırma yöntemleriyle toplar.',
-    context: 'TYMM 9.2 zenginleştirme kapsamında, |A|=4 br, |B|=3 br ve |C|=3 br temel vektörlerinin reel katsayılarla (k₁, k₂, k₃) ölçeklenip ters çevrilmesiyle oluşan bileşke vektör R⃗ incelenir.',
+    context: 'Üç farklı vektörün katsayılarını ve açılarını ayarlayarak bileşkenin yönünü ve büyüklüğünü araştırıyorsun.',
     guide: [
       'k₁ katsayısını pozitiften negatife (-1,5 gibi) çek: k₁A⃗ vektörünün doğrultusunu koruyup yönünü 180° ters çevirdiğini gözlemle.',
       'Uç uca ekleme çokgeni üzerinde başlangıçtan son okun ucuna uzanan yeşil R⃗ bileşkesinin bileşen toplamlarıyla (Rₓ, R_y) birebir örtüştüğünü doğrula.',
@@ -197,15 +198,15 @@ export const GRADE9_ENRICHMENT_SIMS = [
     ],
     steps: [
       'Tahmin Et: k₂’yi +1’den −1’e çevirdiğinde bileşke vektörün büyüklüğü artar mı, azalır mı?',
-      'Gözle: k₁, k₂, k₃ katsayılarını ve açıları değiştirerek çokgen zinciri ile R–k₁ grafiğini izle.',
+      'Gözle: B vektörünün açısını önce 0°, sonra 180° seç. Diğer ayarları sabit tutup bileşkeyi karşılaştır.',
       'Açıkla: Bir vektörü negatif reel sayıyla çarpmanın yön ve bileşen işaretlerini nasıl etkilediğini ifade et.'
     ],
     misconception: 'Bir vektör negatif bir sayıyla çarpıldığında büyüklüğünün negatif olduğu düşünülür. Oysa vektörün büyüklüğü her zaman sıfır veya pozitiftir; eksi işareti yalnızca vektörün yönünü 180° ters çevirir.',
     boundary: 'Temel büyüklükler |A| = 4 br, |B| = 3 br ve |C| = 3 br olarak sabitlenmiştir; düzlemsel (2B) kartezyen koordinat sistemi kullanılır.',
     legend: [
-      { color: PALETTE.red, label: 'k₁·A⃗ (|A|=4 br)' },
-      { color: PALETTE.blue, label: 'k₂·B⃗ (|B|=3 br)' },
-      { color: PALETTE.amber, label: 'k₃·C⃗ (|C|=3 br)' },
+      { color: PALETTE.red, label: 'A vektörü' },
+      { color: PALETTE.blue, label: 'B vektörü' },
+      { color: PALETTE.amber, label: 'C vektörü' },
       { color: PALETTE.emerald, label: 'Bileşke R⃗' }
     ],
     controls: [
@@ -223,7 +224,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
       { label: 'Ters Yönlü İptal', values: { k1: 1.5, angA: 30, k2: -2, angB: 30, k3: 0, angC: 0 } }
     ],
     probe: {
-      question: 'A⃗ = (4, 0) br ve B⃗ = (0, 3) br ise R⃗ = 1,5A⃗ − 2B⃗ bileşke vektörünün büyüklüğü kaç birimdir?',
+      question: 'A vektörü 4 birim sağa, B vektörü 3 birim yukarı yöneliyor. A’yı 1,5 katına, B’yi ters yönde 2 katına çıkarırsan yeni bileşkenin büyüklüğü kaç birim olur?',
       options: ['0 br', '6 br', '8,49 br', '12 br'],
       correct: 2,
       explanation: '1,5A⃗ = (6, 0) br ve −2B⃗ = (0, −6) br olur. R = √(6² + (−6)²) = √72 ≈ 8,49 br bulunur.'
@@ -570,12 +571,12 @@ export const GRADE9_ENRICHMENT_SIMS = [
       drawBrassPin(ctx, p0.x, p0.y, 5.6, 'brass');
 
       // Top-left scale indicator pill (compact on narrow viewports)
-      const hdrTxt = lab.width < 1040 ? 'R⃗ = k₁A⃗ + k₂B⃗ + k₃C⃗' : 'Uç Uca Ekleme · R⃗ = k₁A⃗ + k₂B⃗ + k₃C⃗';
+      const hdrTxt = lab.width < 1040 ? 'Bileşke vektör' : 'Uç Uca Ekleme';
       drawPill(ctx, frame.x + 14, frame.y + 22, hdrTxt, PALETTE.cyan, dark, { align: 'left', fontSize: 10.4, height: 22, dot: true });
 
       // Right studio telemetry sidebar: twin backlit LCD digital meters + vector components table
-      const sideW = clamp(frame.w * 0.27, 176, 218);
-      const sideX = frame.x + frame.w - sideW - 14;
+      const sideW = clamp(frame.w * 0.255, 168, 212);
+      const sideX = frame.x + frame.w - sideW - 12;
       const sideY = frame.y + 14;
       const meterGap = 8;
       const meterW = (sideW - meterGap) * 0.5;
@@ -726,7 +727,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
     steps: [
       'Tahmin Et: Esnek hava keseli bir balık daha derine indiğinde gaz pompalamazsa dengesi nasıl bozulur?',
       'Gözle: Her iki modda derinlik ve doluluk sürgülerini değiştirip kuvvet oklarını ve basınç ölçeri izle.',
-      'Açıkla: Denizaltının ağırlığını, balığın ise öncelikle toplam hacmini değiştirerek aynı ρ_ort = ρ_sıvı şartını nasıl sağladığını açıkla.'
+      'Açıkla: Denizaltı ve balık hangi koşullarda yüzüyor, batıyor veya askıda kalıyor? Kütle ve hacim kayıtlarını karşılaştır.'
     ],
     misconception: 'Derinliğe inildikçe suya tamamen batmış rijit bir denizaltıya etki eden kaldırma kuvvetinin arttığı sanılır. Oysa alt ve üst yüzeylere etki eden basınçlar aynı miktarda arttığı için basınç farkı ve dolayısıyla F_k derinlikten bağımsızdır (esnek gaz kesesi sıkışmadığı sürece).',
     boundary: 'Sıvı sıkıştırılamaz kabul edilir; gövde kuru kütlesi 820 kg, toplam referans hacmi 1,00 m³ ve tank/kese kapasitesi 0,42 m³ alınmıştır.',
@@ -1668,9 +1669,9 @@ export const GRADE9_ENRICHMENT_SIMS = [
       const stateTxt = s.onBottom
         ? `DİPTE (30.0 m · G > F_k · N = ${fmt(s.normal / 1000, 2)} kN)`
         : (s.surfaced && Math.abs(s.effFNet) < 160)
-          ? 'YÜZEYDE DENGEDE (Kısmen Batık · F_k = G)'
+          ? 'Yüzeyde dengede'
           : Math.abs(s.effFNet) < 120
-            ? 'ASKIDA DENGE (F_k ≈ G · ρ_ort ≈ ρ_sıvı)'
+            ? 'Askıda'
             : s.effFNet > 0
               ? `YUKARI ÇIKAR (F_k > G · a = +${fmt(s.effAcc, 2)} m/s²)${Math.abs(vy) < 0.02 ? ' · Başlat' : ''}`
               : `AŞAĞI DALAR (G > F_k · a = ${fmt(s.effAcc, 2)} m/s²)${Math.abs(vy) < 0.02 ? ' · Başlat' : ''}`;
@@ -1719,7 +1720,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
     boundary: 'Kararlı tek boyutlu ısı iletimi (Fourier yasası) modellenmiştir; tuğla 20 cm (k=0,60 W/mK), iç/dış sıva 2,5 cm (k=0,87 W/mK) ve yüzey dirençleri toplamı 0,17 m²K/W alınmıştır.',
     legend: [
       { color: PALETTE.red, label: 'Sıcaklık Profili T(x)' },
-      { color: PALETTE.amber, label: 'Isı Akısı (q = P/A)' },
+      { color: PALETTE.amber, label: 'Isı Akısı' },
       { color: PALETTE.emerald, label: 'Yalıtım Tasarrufu (%)' }
     ],
     controls: [
@@ -1842,6 +1843,18 @@ export const GRADE9_ENRICHMENT_SIMS = [
         outHot ? (dark ? '#1c0d04' : '#fed7aa') : outCold ? (dark ? '#020617' : '#cbd5e1') : (dark ? '#091220' : '#cbd5e1'),
         0.58
       );
+      if (outCold) {
+        ctx.save();
+        ctx.globalAlpha = dark ? 0.34 : 0.42;
+        drawSkyBackdrop(ctx, x4 - 2, fy, fx + fw - x4 + 4, fh, {
+          mode: 'winter',
+          t: phase,
+          dark,
+          horizonFrac: 0.78,
+          radius: 0
+        });
+        ctx.restore();
+      }
 
       // Indoor finned steel radiator + soft rising warm convection ribbons
       const radW = Math.min(72, Math.max(38, (x0 - fx) * 0.42));
@@ -2159,9 +2172,15 @@ export const GRADE9_ENRICHMENT_SIMS = [
 
       // Top zone pills & twin studio LCD meters in header band
       const headY = fy + (wallTopY - 22 - fy) * 0.5;
-      drawPill(ctx, fx + 14, headY, `İÇ ORTAM · ${fmt(st.tIn, 0)} °C`, inWarm ? PALETTE.orange : PALETTE.cyan, dark, { align: 'left', fontSize: 10.4, height: 22, dot: true });
-      drawPill(ctx, fx + fw - 14, headY, `DIŞ ORTAM · ${fmt(st.tOut, 0)} °C`, outCold ? PALETTE.cyan : PALETTE.amber, dark, { align: 'right', fontSize: 10.4, height: 22, dot: true });
-      drawPill(ctx, (x0 + x4) * 0.5, headY, `${s.mat.name}  ·  ΔT = ${fmt(Math.abs(st.tIn - st.tOut), 0)} °C`, PALETTE.violet, dark, { fontSize: 10.2, height: 22 });
+      const narrowWall = fw < 540;
+      if (narrowWall) {
+        drawPill(ctx, fx + 10, headY, `İÇ · ${fmt(st.tIn, 0)}°C`, inWarm ? PALETTE.orange : PALETTE.cyan, dark, { align: 'left', fontSize: 9.2, height: 19, dot: true });
+        drawPill(ctx, fx + fw - 10, headY, `DIŞ · ${fmt(st.tOut, 0)}°C`, outCold ? PALETTE.cyan : PALETTE.amber, dark, { align: 'right', fontSize: 9.2, height: 19, dot: true });
+      } else {
+        drawPill(ctx, fx + 14, headY, `İÇ ORTAM · ${fmt(st.tIn, 0)} °C`, inWarm ? PALETTE.orange : PALETTE.cyan, dark, { align: 'left', fontSize: 10.4, height: 22, dot: true });
+        drawPill(ctx, fx + fw - 14, headY, `DIŞ ORTAM · ${fmt(st.tOut, 0)} °C`, outCold ? PALETTE.cyan : PALETTE.amber, dark, { align: 'right', fontSize: 10.4, height: 22, dot: true });
+        drawPill(ctx, (x0 + x4) * 0.5, headY, `${s.mat.name}  ·  ΔT = ${fmt(Math.abs(st.tIn - st.tOut), 0)} °C`, PALETTE.violet, dark, { fontSize: 10.2, height: 22 });
+      }
 
       // Bottom concrete band dimension bracket for insulation thickness
       if (wIns > 0) {

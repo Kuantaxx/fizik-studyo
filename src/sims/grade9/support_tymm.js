@@ -7,6 +7,7 @@
  */
 import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichText } from '../../core/canvas2d.js';
+import { drawInstrumentPill } from './g9_visual_kit.js';
 import {
   DEG,
   drawBrassPin,
@@ -49,15 +50,15 @@ export const GRADE9_SUPPORT_SIMS = [
     ],
     steps: [
       'Tahmin Et: “Rehber adımı” sürgüsünü 1 → 2 → 3 sırasıyla kaydırarak uç uca ekleme ve paralel taşıma sırasını izleyin.',
-      'Gözle: A⃗ = (3, 0) ve B⃗ = (0, 4) yapıp kareleri sayarak 3–4–5 dik üçgeninde |R⃗| = 5 br olduğunu görün.',
-      'Açıkla: B_x değerini negatif seçerek zıt yönlü yatay bileşenlerin birbirinden çıkarıldığını doğrulayın.'
+      'Gözle: A vektörünü 3 birim sağa, B vektörünü 4 birim yukarı çiz. Başlangıç ile bitiş arasındaki uzaklığı ölç.',
+      'Açıkla: B vektörünün yatay bileşenini sola yönelt. Bileşke nasıl değişti? Çizimini kullanarak açıkla.'
     ],
     misconception: 'Bileşke vektörü son vektörün ucundan başlangıca doğru (ters yönde) çizmek veya yönlere bakmadan uzunlukları doğrudan toplamak.',
     boundary: 'İki boyutta tam sayılı birim kare koordinatları içinde yalnızca iki vektör toplanır.',
     legend: [
       { color: '#ef4444', label: '1. Vektör (A⃗)' },
       { color: '#0ea5e9', label: '2. Vektör (B⃗)' },
-      { color: '#22c55e', label: 'Bileşke (R⃗ = A⃗ + B⃗)' }
+      { color: '#22c55e', label: 'Bileşke' }
     ],
     controls: [
       { id: 'stepNo', label: 'Rehber adımı (1–3)', min: 1, max: 3, step: 1, default: 3, unit: '. adım' },
@@ -73,7 +74,7 @@ export const GRADE9_SUPPORT_SIMS = [
       { label: 'Adım 1’den Başla', values: { stepNo: 1, ax: 3, ay: 1, bx: 1, by: 2 } }
     ],
     probe: {
-      question: 'A⃗ = (4, 0) br ve B⃗ = (−1, 4) br iki vektörünün bileşkesi R⃗ = A⃗ + B⃗ kaç birimdir?',
+      question: 'Önce 4 birim sağa, ardından 1 birim sola ve 4 birim yukarı ilerle. Başlangıç ve bitiş noktaları arasındaki uzaklık kaç birimdir?',
       options: ['3 br', '4 br', '5 br', '9 br'],
       correct: 2,
       explanation: 'R_x = 4 + (−1) = 3 br, R_y = 0 + 4 = 4 br olur. |R⃗| = √(3² + 4²) = 5 br bulunur.'
@@ -161,7 +162,7 @@ export const GRADE9_SUPPORT_SIMS = [
         ctx.stroke();
       }
       ctx.restore();
-      // 3-step visual progress dot indicator tucked neatly on top-right board rim
+      // 3-step visual progress dot indicator & current step badge tucked neatly on top-right board rim
       for (let s = 1; s <= 3; s++) {
         const sx = bBR.x - 18 - (3 - s) * 18;
         const sy = bTL.y + 18;
@@ -169,6 +170,11 @@ export const GRADE9_SUPPORT_SIMS = [
         const col = s === 1 ? PALETTE.red : s === 2 ? PALETTE.cyan : PALETTE.emerald;
         drawShadedSphere(ctx, sx, sy, active ? 5.2 : 3.8, active ? col : '#475569', { glow: s === stepNo ? 0.85 : 0 });
       }
+      drawInstrumentPill(ctx, bTL.x + 16, bTL.y + 20, 'Adım', stepNo === 1 ? '1/3: A⃗ Çizimi' : stepNo === 2 ? '2/3: Uç Uca B⃗' : '3/3: Bileşke R⃗', {
+        accent: stepNo === 1 ? PALETTE.red : stepNo === 2 ? PALETTE.cyan : PALETTE.emerald,
+        dark,
+        align: 'left'
+      });
       lab.drawAxes('x (br)', 'y (br)');
 
       const p0 = lab.toScreen(0, 0);
@@ -276,7 +282,7 @@ export const GRADE9_SUPPORT_SIMS = [
         if (rx !== 0 || ry !== 0) {
           lab.drawVector(0, 0, rx, ry, { color: PALETTE.emerald, label: `R⃗ (${rx}, ${ry}) = ${fmt(rMag, 2)} br`, width: 4.0 });
         } else {
-          lab.queueLabel('R⃗ = (0, 0) · Sıfır Vektör', 0, -0.7, { color: PALETTE.emerald, size: 11, bold: true });
+          lab.queueLabel('Sıfır vektör', 0, -0.7, { color: PALETTE.emerald, size: 11, bold: true });
         }
       }
 
@@ -325,7 +331,7 @@ export const GRADE9_SUPPORT_SIMS = [
     title: 'Yüzen Bardağa Madenî Para Ekleme (Kaldırma Kuvveti)',
     formula: 'F_k = G_bardak + G_para = G_taşan = ρ_su · V_batan · g',
     skill: 'FBAB5 • Yüzen Cisimde Ağırlık, Batan Hacim ve Taşan Sıvıyı İlişkilendirme',
-    outcome: 'Su yüzeyinde yüzen plastik bardağa madenî paralar ekleyerek batan hacmin, taşan suyun ve kaldırma kuvvetinin toplam ağırlıkla eşit arttığını gözlemler.',
+    outcome: 'Yüzen bir bardağın yükünü değiştirerek taşan su miktarını ve batma derinliğini karşılaştırır.',
     context: 'Gemiler yük aldıkça suya biraz daha gömülür. Daha çok su yer değiştirdiği için kaldırma kuvveti artar ve gemi yeni dengede yüzmeye devam eder.',
     guide: [
       'Bardak yüzdüğü sürece yukarı yönlü kaldırma kuvveti (F_k), aşağı yönlü toplam ağırlığa (G_bardak + G_para) her zaman eşittir.',
@@ -333,16 +339,16 @@ export const GRADE9_SUPPORT_SIMS = [
       'Bardak taban alanı genişletilirse aynı ağırlıkta daha az derine batar; ancak batan hacim (V_batan) değişmez.'
     ],
     steps: [
-      'Tahmin Et: Para sayısını 0’dan 10’a çıkarın; bardağın daha derine battığını ve taşma kabındaki su miktarının tam eklenen kütle kadar arttığını gözlemleyin.',
-      'Gözle: Sağdaki dijital terazide G_taşan değerini soldaki toplam ağırlıkla (G_bardak + G_para) karşılaştırın.',
-      'Açıkla: Bardak taban alanını 20 cm²’den 40 cm²’ye çıkararak batma derinliği (h_batan) azalırken kaldırma kuvvetinin neden değişmediğini fark edin.'
+      'Tahmin Et: Bardağa para eklediğinde batma derinliği ve taşan su miktarı için ne beklersin?',
+      'Gözle: Sağdaki terazide taşan sıvının ağırlığını, soldaki bardak ve paranın toplam ağırlığıyla karşılaştırın.',
+      'Açıkla: Taban alanını iki katına çıkarınca batma derinliği ve taşan su nasıl değişti?'
     ],
     misconception: 'Yüzen cisim daha derine battığında kaldırma kuvvetinin ağırlıktan büyük hâle geldiğini veya taban alanı büyüyünce kaldırma kuvvetinin arttığını sanmak.',
     boundary: 'Bardak hacmi 360 cm³ ve su yoğunluğu ρ_su = 1,0 g/cm³ (g = 9,81 m/s²) alınmıştır; tüm ayarlarda toplam kütle 340 g altında kalarak yüzme koşulu korunur.',
     legend: [
       { color: '#22c55e', label: 'Kaldırma kuvveti (F_k)' },
       { color: '#ef4444', label: 'Toplam ağırlık (G_top)' },
-      { color: '#0ea5e9', label: 'Taşan su (G_taşan = F_k)' }
+      { color: '#0ea5e9', label: 'Taşan su' }
     ],
     controls: [
       { id: 'coins', label: 'Madenî para sayısı', min: 0, max: 20, step: 1, default: 6, unit: 'adet' },
@@ -393,7 +399,7 @@ export const GRADE9_SUPPORT_SIMS = [
         ],
         headers: ['Para (adet)', 'm_top (g)', 'G_top (N)', 'F_k (N)', 'V_taşan (cm³)', 'h_batan (cm)'],
         row: [String(coins), fmt(mTotalG, 0), fmt(fkN, 2), fmt(fkN, 2), fmt(vSub, 0), fmt(hSubCm, 1)],
-        note: `Eşitlik korunuyor: G_bardak + G_para = ${fmt(fkN, 2)} N = F_k = G_taşan (${fmt(vSub, 0)} mL su).`,
+        note: `Ağırlık ${fmt(fkN, 2)} N · Taşan su ${fmt(vSub, 0)} mL`,
         plot: {
           title: 'Para Sayısına Göre Kaldırma Kuvveti (Doğrusal Artış)',
           xLabel: 'Madenî para sayısı (adet)',
@@ -403,7 +409,7 @@ export const GRADE9_SUPPORT_SIMS = [
           yMin: 0,
           yMax: Math.max(b.yMax, 1),
           curveFn,
-          seriesLabel: 'F_k = G_bardak + N·G_para',
+          seriesLabel: 'Kaldırma kuvveti',
           point: { x: coins, y: curveFn(coins), label: `${fmt(fkN, 2)} N` }
         }
       };
@@ -502,7 +508,15 @@ export const GRADE9_SUPPORT_SIMS = [
         ctx.stroke();
       }
       ctx.restore();
-      // Luminous surface meniscus ribbon
+      // Luminous surface meniscus ribbon + anlık yüzme kuvveti etiketi
+      {
+        const pFk = lab.toScreen(-7.2, 4.0);
+        drawInstrumentPill(ctx, pFk.x, pFk.y, 'Arşimet Dengesi', `${coins} para · h_batan=${fmt(hSubCm, 2)} cm · Fₖ=${fmt(fkN, 2)} N`, {
+          accent: PALETTE.cyan,
+          dark,
+          align: 'left'
+        });
+      }
       ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -747,7 +761,7 @@ export const GRADE9_SUPPORT_SIMS = [
         size: 11,
         bold: true
       });
-      lab.queueLabel(`G_bardak (${fmt(cupG, 0)} g) + ${coins}×${fmt(coinG, 0)} g = ${fmt(mTotalG, 0)} g`, -2.3, 3.2, {
+      lab.queueLabel(`Toplam kütle ${fmt(mTotalG, 0)} g`, -2.3, 3.2, {
         color: PALETTE.emerald,
         size: 11,
         bold: true
@@ -780,9 +794,9 @@ export const GRADE9_SUPPORT_SIMS = [
       'Adım 3: Dışarıdaki daha büyük açık hava basıncı (P_dış = 101 325 Pa), iki kâğıdı birbirine doğru iter!'
     ],
     steps: [
-      'Tahmin Et: Üfleme hızını 0 m/s’de tutarak iç ve dış basınç oklarının eşit (101 325 Pa) olduğunu ve kâğıtların dik durduğunu görün.',
+      'Tahmin Et: Üflemeden önce iki taraftaki basınçlar ve kâğıtların konumları için ne öngörüyorsun?',
       'Gözle: Üfleme hızını kademeli olarak 12 m/s’ye çıkarın; kâğıtların arasındaki akış çizgilerinin sıklaştığını ve yaprakların içeri büküldüğünü izleyin.',
-      'Açıkla: Üfleme hızını 6 m/s’den 12 m/s’ye (2 katına) çıkarıp basınç düşüşü ΔP’nin 4 katına çıktığını doğrulayın.'
+      'Açıkla: Üfleme hızını 6 m/s’den 12 m/s’ye çıkar. İki denemedeki basınç farklarını karşılaştır.'
     ],
     misconception: 'İki kâğıdın arasına üflenen havanın onları dışa doğru itip ayıracağını sanmak.',
     boundary: 'Oda sıcaklığında sıkıştırılamaz hava (ρ = 1,225 kg/m³) ve her biri 15 cm × 21 cm (A = 0,0315 m²) yarım kâğıt için idealleştirilmiş Bernoulli bağıntısı (ΔP ≈ ½ρv²) kullanılır; gerçek deneyde jet sürüklenmesi (entrainment) ve Coandă yüzey eğriliği de yaklaşmaya ek katkı sağlar.',
@@ -836,10 +850,10 @@ export const GRADE9_SUPPORT_SIMS = [
         headers: ['v (m/s)', 'P_dış (Pa)', 'P_iç (Pa)', 'ΔP (Pa)', 'F_net (N)'],
         row: [fmt(v, 0), '101325', fmt(pIn, 1), fmt(dP, 1), fmt(fNet, 2)],
         note: v === 0
-          ? 'Her iki tarafta hava durgun olduğu için P_iç = P_dış ve kâğıtlar birbirine paralel duruyor.'
+          ? 'İki kâğıdın konumunu karşılaştır.'
           : `Aradaki hava ${fmt(v, 0)} m/s hızlandığından ideal Bernoulli farkı ΔP = ${fmt(dP, 1)} Pa olur; dış basınç kâğıtları ${fmt(fNet, 2)} N ile içe itiyor.`,
         plot: {
-          title: 'Üfleme Hızına Göre Basınç Düşüşü (ΔP = ½ρv²)',
+          title: 'Üfleme Hızı ve Basınç Farkı',
           xLabel: 'Üfleme hızı v (m/s)',
           yLabel: 'Basınç farkı ΔP (Pa)',
           xMin: 0,
@@ -847,7 +861,7 @@ export const GRADE9_SUPPORT_SIMS = [
           yMin: 0,
           yMax: Math.max(b.yMax, 40),
           curveFn,
-          seriesLabel: 'ΔP = P_dış − P_iç',
+          seriesLabel: 'Basınç farkı',
           point: { x: v, y: curveFn(v), label: `${fmt(dP, 1)} Pa` }
         }
       };
@@ -935,6 +949,14 @@ export const GRADE9_SUPPORT_SIMS = [
 
       // Volumetric tapered Bernoulli jet core + animated curved streamline ribbons + velocity tracers
       if (v > 0.2) {
+        {
+          const pBer = lab.toScreen(6.8, 3.9);
+          drawInstrumentPill(ctx, pBer.x, pBer.y, 'Bernoulli', `ΔP = ${fmt(dP, 1)} Pa · F_çekme = ${fmt(fNet, 2)} N`, {
+            accent: PALETTE.blue,
+            dark,
+            align: 'right'
+          });
+        }
         const fracV = clamp(v / 18, 0, 1);
         const jetCore = ctx.createLinearGradient(pBar.x, pNozBot.y, pBar.x, pBot.y + 12);
         jetCore.addColorStop(0, rgbaFromHex('#e0f2fe', 0.36 * fracV));

@@ -919,7 +919,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.restore();
 
       const pBot = lab.toScreen(0, -3.68);
-      drawPill(ctx, pBot.x, pBot.y, `R(T) = R₀[1 + α(T − 20)] = ${fmt(s.rT, 2)} Ω  ·  ${s.mat.alpha < 0 ? 'NTC: Isındıkça direnç düşer' : 'PTC Metal: Isındıkça direnç artar'}`, s.mat.alpha < 0 ? PALETTE.emerald : PALETTE.amber, dark, { fontSize: 10.5, height: 24 });
+      drawPill(ctx, pBot.x, pBot.y, `Direnç ${fmt(s.rT, 2)} Ω · ${s.mat.alpha < 0 ? 'NTC: Isındıkça direnç düşer' : 'PTC Metal: Isındıkça direnç artar'}`, s.mat.alpha < 0 ? PALETTE.emerald : PALETTE.amber, dark, { fontSize: 10.5, height: 24 });
       lab.registerScrubHandle(
         'rt_temp',
         -2.4,
@@ -965,7 +965,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     title: 'Wheatstone Köprüsü ve Bilinmeyen Direnç',
     formula: 'Denge: R₁ · Rₓ = R₂ · R₃   ⇒   I_G = 0  ve  V_A = V_B',
     skill: 'FBAB10 • Köprü Devresi Dengeleme ve Hassas Direnç Ölçümü',
-    outcome: 'Dört dirençli Wheatstone köprüsünde galvanometre akımının sıfırlandığı denge koşulunu (R₁/R₂ = R₃/Rₓ) deneysel olarak bulur ve bilinmeyen direnci hesaplar.',
+    outcome: 'Wheatstone köprüsünde farklı dirençlerle dengeyi araştırır ve ölçümlerinden bilinmeyen direnci tahmin eder.',
     context: 'MEB 10. Sınıf Zenginleştirme Kılavuz Kitabı kapsamında, sensörlerde ve hassas direnç ölçümünde kullanılan Wheatstone köprüsünün canlı düğüm gerilimi ve galvanometre tepkisi.',
     guide: [
       'Ayarlı direnç R₃’ü değiştirerek merkezdeki galvanometre ibresini tam sıfıra (I_G = 0 mA) getir.',
@@ -973,7 +973,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       'Denge bozulduğunda galvanometre akımının yüksek potansiyelden düşük potansiyele nasıl yön değiştirdiğini izle.'
     ],
     steps: [
-      'Tahmin Et: R₁ = 10 Ω, R₂ = 20 Ω ve Rₓ = 30 Ω iken köprüyü dengelemek için R₃ kaç Ω olmalıdır?',
+      'Tahmin Et: Birinci direnç 10 ohm, ikinci direnç 20 ohm ve bilinmeyen direnç 30 ohm iken köprüyü dengelemek için üçüncü direnç kaç ohm olmalıdır?',
       'Gözle: R₃ sürgüsünü tararken I_G–R₃ grafiğinin sıfır eksenini kestiği noktayı bul.',
       'Açıkla: Kaynak gerilimi V artırıldığında dengedeki bir köprünün dengesi neden bozulmaz?'
     ],
@@ -1015,7 +1015,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
         metrics: [
           { label: 'Galvanometre (I_G)', value: `${s.iG >= 0 ? '+' : ''}${fmt(s.iG * 1000, 1)}`, unit: 'mA' },
           { label: 'V_A − V_B', value: `${s.vDiff >= 0 ? '+' : ''}${fmt(s.vDiff, 2)}`, unit: 'V' },
-          { label: 'Hesaplanan Rₓ', value: fmt(s.rxBalanced, 1), unit: 'Ω' },
+          { label: 'Ayarlı direnç', value: fmt(st.r3, 1), unit: 'Ω' },
           { label: 'Eşdeğer R_eş', value: fmt(s.rEq, 2), unit: 'Ω' }
         ],
         headers: ['R₁ (Ω)', 'R₂ (Ω)', 'R₃ (Ω)', 'Rₓ (Ω)', 'I_G (mA)', 'V_A−V_B (V)'],
@@ -1143,15 +1143,15 @@ export const GRADE10_ENRICHMENT_SIMS = [
       });
 
       const cY = sideY + 98;
-      const p1 = st.r1 * st.rx;
-      const p2 = st.r2 * st.r3;
-      drawCard(ctx, sideX, cY, sideW, 134, dark, { title: 'Çapraz Çarpım Kontrolü', accent: s.balanced ? PALETTE.emerald : PALETTE.cyan, radius: 10 });
+      const p1 = s.va;
+      const p2 = s.vb;
+      drawCard(ctx, sideX, cY, sideW, 134, dark, { title: 'Düğüm Gerilimleri', accent: s.balanced ? PALETTE.emerald : PALETTE.cyan, radius: 10 });
       ctx.font = '600 10.6px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
       ctx.fillStyle = dark ? '#bae6fd' : '#0369a1';
-      drawRichCtxText(ctx, `R₁·Rₓ = ${fmt(p1, 0)}`, sideX + 12, cY + 46);
+      drawRichCtxText(ctx, `A noktası ${fmt(p1, 2)} V`, sideX + 12, cY + 46);
       ctx.fillStyle = dark ? '#fde68a' : '#b45309';
-      drawRichCtxText(ctx, `R₂·R₃ = ${fmt(p2, 0)}`, sideX + 12, cY + 68);
+      drawRichCtxText(ctx, `B noktası ${fmt(p2, 2)} V`, sideX + 12, cY + 68);
       const maxP = Math.max(1, p1, p2);
       const barW = sideW - 24;
       ctx.fillStyle = dark ? 'rgba(15,23,42,0.75)' : 'rgba(203,213,225,0.6)';
@@ -1164,10 +1164,10 @@ export const GRADE10_ENRICHMENT_SIMS = [
 
       ctx.font = '700 10.2px "JetBrains Mono", monospace';
       ctx.fillStyle = toneColor(PALETTE.emerald, dark);
-      drawRichCtxText(ctx, `Denge Rₓ* = ${fmt(s.rxBalanced, 1)} Ω`, sideX + 12, cY + 118);
+      drawRichCtxText(ctx, `Galvanometre ${fmt(s.iG * 1000, 1)} mA`, sideX + 12, cY + 118);
 
       const pBot = lab.toScreen(0, -3.82);
-      drawPill(ctx, pBot.x, pBot.y, s.balanced ? `KÖPRÜ DENGEDE (I_G ≈ 0 · R₁·Rₓ = R₂·R₃) · R_eş = ${fmt(s.rEq, 1)} Ω` : `DENGESİZ · I_G = ${fmt(s.iG * 1000, 1)} mA (${s.iG > 0 ? 'A → B' : 'B → A'}) · I_top = ${fmt(s.iTotal * 1000, 0)} mA`, s.balanced ? PALETTE.emerald : PALETTE.orange, dark, { fontSize: 10.5, height: 24 });
+      drawPill(ctx, pBot.x, pBot.y, s.balanced ? `Köprü dengede · Eşdeğer direnç ${fmt(s.rEq, 1)} Ω` : `DENGESİZ · I_G = ${fmt(s.iG * 1000, 1)} mA (${s.iG > 0 ? 'A → B' : 'B → A'}) · I_top = ${fmt(s.iTotal * 1000, 0)} mA`, s.balanced ? PALETTE.emerald : PALETTE.orange, dark, { fontSize: 10.5, height: 24 });
       lab.registerScrubHandle(
         'wb_r3',
         -2.6,
@@ -1213,23 +1213,23 @@ export const GRADE10_ENRICHMENT_SIMS = [
     title: 'EMK (ε), İç Dirençli Üreteç ve Batarya Süresi',
     formula: 'I = ε / (R + r)  |  V_uç = ε − I·r  |  P_yük = I²·R  |  t = Q / I',
     skill: 'FBAB10 • Gerçek Üreteç Modelleme ve Maksimum Güç Aktarımı',
-    outcome: 'İç dirençli (r) bir üreteçte elektromotor kuvvet (ε) ile uç gerilimi (V_uç) arasındaki farkı hesaplar; yük direncine aktarılan maksimum gücün R = r iken elde edildiğini ve batarya ömrünü analiz eder.',
-    context: 'TYMM 10.3 yıldızlı zenginleştirme kapsamında, gerçek pil içindeki iç direnç kaybı (I·r), maksimum güç aktarımı teoremi (R = r) ve mAh/Ah cinsinden batarya çalışma süresi incelenir.',
+    outcome: 'Pilin iç direnciyle yük direncini ayrı ayrı değiştirerek gerilim, güç ve verim ölçümlerini yorumlar.',
+    context: 'Farklı yüklerle çalıştırılan bir pilin uç gerilimini, verdiği gücü ve çalışma süresini araştırıyorsun.',
     guide: [
       'Yük direnci R’yi küçült: devre akımı I arttıkça pilin uç gerilimi V_uç = ε − I·r değerinin nasıl düştüğünü voltmetrede izle.',
       'R = r yaptığında P_yük–R grafiğinde kırmızı noktanın tam zirveye (maksimum güç aktarımı, verim %50) ulaştığını doğrula.',
       'R’yi artırarak enerji veriminin η = R/(R+r) yükseldiğini ve batarya tükenme süresinin uzadığını karşılaştır.'
     ],
     steps: [
-      'Tahmin Et: İç direnci r = 2 Ω olan 12 V’luk bir pil, hangi dış dirence en büyük elektriksel gücü aktarır?',
+      'Tahmin Et: İç direnci 2 ohm olan 12 voltluk bir pil, hangi dış dirence en büyük elektriksel gücü aktarır?',
       'Gözle: R sürgüsünü 0,5 Ω’dan 16 Ω’a tarayarak uç gerilimini, yük gücünü ve verimi kaydet.',
-      'Açıkla: Maksimum güç aktarımında verimin neden yalnızca %50 olduğunu enerji paylaşımıyla açıkla.'
+      'Açıkla: Hangi yükte en yüksek gücü ölçtün? Aynı ayardaki verimi başka bir yükle karşılaştır.'
     ],
     misconception: 'Bir pilin uçları arasındaki gerilimin devreye bağlı dirençten bağımsız olarak hep etiket değerine (ε) eşit olduğu sanılır. Gerçek pillerde akım çekildikçe iç dirençte I·r kadar gerilim düşer ve uç gerilimi azalır.',
     boundary: 'Sabit iç dirençli doğrusal DC üreteç modeli kullanılır; batarya geriliminin deşarj sonundaki ani düşüşü ihmal edilir.',
     legend: [
-      { color: PALETTE.red, label: 'Pil İç Kaybı (I²·r)' },
-      { color: PALETTE.emerald, label: 'Yük Gücü (I²·R)' },
+      { color: PALETTE.red, label: 'Pil İç Kaybı' },
+      { color: PALETTE.emerald, label: 'Yük Gücü' },
       { color: PALETTE.blue, label: 'Uç Gerilimi (V_uç)' }
     ],
     controls: [
@@ -1239,7 +1239,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       { id: 'capAh', label: 'Batarya Kapasitesi (Q)', min: 1, max: 20, step: 1, default: 6, unit: 'Ah' }
     ],
     presets: [
-      { label: 'Maksimum Güç (R = r)', values: { emf: 12, rInt: 2, rLoad: 2, capAh: 6 } },
+      { label: 'Yük denemesi', values: { emf: 12, rInt: 2, rLoad: 2, capAh: 6 } },
       { label: 'Yüksek Verim (R ≫ r)', values: { emf: 12, rInt: 1, rLoad: 12, capAh: 6 } },
       { label: 'Ağır Yük / Gerilim Çöküşü', values: { emf: 12, rInt: 3, rLoad: 1, capAh: 6 } },
       { label: 'Büyük Akü (20 Ah)', values: { emf: 12, rInt: 0.5, rLoad: 4, capAh: 20 } }
@@ -1269,7 +1269,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
         headers: ['ε (V)', 'r (Ω)', 'R (Ω)', 'I (A)', 'V_uç (V)', 'P_yük (W)', 'Verim (%)'],
         row: [fmt(st.emf, 0), fmt(st.rInt, 1), fmt(st.rLoad, 1), fmt(s.i, 2), fmt(s.vTerm, 2), fmt(s.pLoad, 1), fmt(s.eff, 0)],
         plot: {
-          title: 'Yük Gücü P_yük – Yük Direnci R (Zirve: R = r)',
+          title: 'Yük Gücü ve Yük Direnci',
           xLabel: 'Yük Direnci R (Ω)',
           yLabel: 'Yük Gücü P_yük (W)',
           xMin: 0.5,
@@ -1317,8 +1317,14 @@ export const GRADE10_ENRICHMENT_SIMS = [
       // Insulated circuit rails
       drawWirePath(lab, [[-5.85, 1.46], [-4.9, 1.46]], PALETTE.cyan, 3.0);
       drawWirePath(lab, [[-4.1, 1.46], [-3.45, 1.46]], PALETTE.amber, 3.0);
+      const rLoadBulb = 0.44;
+      const loadBulbX = 0.85;
+      const loadBulbY = -1.65 + rLoadBulb * 1.42;
+      const loadSockL = loadBulbX - rLoadBulb * 0.80;
+      const loadSockR = loadBulbX + rLoadBulb * 0.80;
       drawWirePath(lab, [[-1.65, 1.46], [2.05, 1.46], [2.05, -1.65]], PALETTE.red, 3.0);
-      drawWirePath(lab, [[2.05, -1.65], [-0.45, -1.65]], PALETTE.red, 3.0);
+      drawWirePath(lab, [[2.05, -1.65], [loadSockR, -1.65]], PALETTE.red, 3.0);
+      drawWirePath(lab, [[loadSockL, -1.65], [-0.45, -1.65]], PALETTE.red, 3.0);
       drawWirePath(lab, [[-2.55, -1.65], [-5.85, -1.65], [-5.85, 1.46]], PALETTE.cyan, 3.0);
 
       // Live current flow chevrons scaled by loop current I
@@ -1342,12 +1348,12 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.textAlign = 'center';
       ctx.fillText(`ε = ${fmt(st.emf, 1)} V`, cX - 2, cY + 34);
 
-      drawResistorSymbol(lab, -3.45, 1.46, -1.65, 1.46, `r = ${fmt(st.rInt, 1)} Ω`, { color: PALETTE.orange, labelSide: -1, tempFrac: heatFrac });
+      drawResistorSymbol(lab, -3.45, 1.46, -1.65, 1.46, `r = ${fmt(st.rInt, 1)} Ω`, { color: PALETTE.orange, labelSide: 1, tempFrac: heatFrac });
 
       // External load resistor R + glowing incandescent brightness indicator lamp tapped on load side
       const loadGlow = clamp(s.pLoad / Math.max(1, s.pMax), 0, 1);
       drawResistorSymbol(lab, -2.55, -1.65, -0.45, -1.65, `R_yük = ${fmt(st.rLoad, 1)} Ω`, { color: PALETTE.emerald, labelSide: 1 });
-      lab.drawIncandescentBulb(0.85, -1.65, 0.44, loadGlow, { label: '' });
+      lab.drawIncandescentBulb(loadBulbX, loadBulbY, rLoadBulb, loadGlow, { label: '' });
 
       // Brass terminal binding posts + Voltmeter tap across battery terminals
       const tMinus = lab.toScreen(-5.85, 1.46);
@@ -1374,7 +1380,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
         radius: 8
       });
       drawDigitalMeter(ctx, sideX + halfW + 8, sideY, halfW, 64, {
-        title: 'İÇ DÜŞÜM I·r',
+        title: 'İÇ GERİLİM DÜŞÜMÜ',
         value: fmt(s.vDrop, 2),
         unit: 'V',
         accent: PALETTE.orange,
@@ -1438,9 +1444,8 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.textAlign = 'right';
       ctx.fillText(`${fmt(s.hours, 1)} sa`, sideX + sideW - 12, cellY + 17);
 
-      const matched = Math.abs(st.rLoad - st.rInt) / Math.max(0.1, st.rInt) < 0.08;
       const pBot = lab.toScreen(0, -3.82);
-      drawPill(ctx, pBot.x, pBot.y, `I = ${fmt(s.i, 2)} A  ·  V_uç = ε − I·r = ${fmt(s.vTerm, 2)} V  ·  ${matched ? 'R_yük ≈ r · MAKSİMUM GÜÇ AKTARIMI!' : `P_maks = ${fmt(s.pMax, 1)} W (R = ${fmt(st.rInt, 1)} Ω)`}`, matched ? PALETTE.emerald : PALETTE.cyan, dark, { fontSize: 10.5, height: 24 });
+      drawPill(ctx, pBot.x, pBot.y, `Akım ${fmt(s.i, 2)} A · Uç gerilimi ${fmt(s.vTerm, 2)} V · Yük gücü ${fmt(s.pLoad, 1)} W`, PALETTE.cyan, dark, { fontSize: 10.5, height: 24 });
       lab.registerScrubHandle(
         'emf_rload',
         0.4,
@@ -1496,7 +1501,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     steps: [
       'Tahmin Et: Aynı telde bir oktav yukarı (2f) çıkmak için kuvvet F kaç katına çıkarılmalıdır?',
       'Gözle: L, F, tel cinsi ve n parametrelerini değiştirip duran dalga biçimini ve nota adını izle.',
-      'Açıkla: Bas tellerin neden daha kalın ve bakır/bronz sarımlı üretildiğini v = √(F/μ) bağıntısıyla açıkla.'
+      'Açıkla: Gerilimi sabit tutup tel türünü değiştir. Ölçümlerinden yola çıkarak bir bas teli seçimini gerekçelendir.'
     ],
     misconception: 'Telin gerginliği iki katına çıkarıldığında ses frekansının da iki katına çıkacağı sanılır. Frekans kuvvetin kareköküyle orantılı olduğundan (f ∝ √F) 2 kat kuvvet frekansı yaklaşık 1,41 kat artırır.',
     boundary: 'İdeal esnek, düzgün kesitli ve iki ucu sabit tel kabul edilmiştir; hava sönümlemesi ihmal edilir.',
@@ -1816,7 +1821,8 @@ export const GRADE10_ENRICHMENT_SIMS = [
       drawDimBracket(ctx, nutPx.x, benchY + 26, brPx.x, benchY + 26, `L = ${fmt(st.length, 2)} m  ·  λ = ${fmt(s.lambda, 2)} m`, PALETTE.cyan, dark, 0);
 
       // Twin studio chromatic tuner digital LCD readouts along top-right
-      const tW = clamp(frame.w * 0.17, 108, 134);
+      const narrow1046 = frame.w < 560;
+      const tW = clamp(frame.w * 0.17, narrow1046 ? 86 : 108, 134);
       const tY = frame.y + 16;
       drawDigitalMeter(ctx, frame.x + frame.w - tW * 2 - 24, tY, tW, 64, {
         title: 'FREKANS',
@@ -1836,7 +1842,11 @@ export const GRADE10_ENRICHMENT_SIMS = [
         radius: 9
       });
 
-      drawPill(ctx, frame.x + 14, frame.y + 24, `${s.mat.name}  ·  Kırmızı: Düğüm (${s.n + 1})  ·  Yeşil: Karın (${s.n})`, PALETTE.cyan, dark, { align: 'left', fontSize: 10.2, height: 22, dot: true });
+      if (narrow1046) {
+        drawPill(ctx, frame.x + 10, frame.y + 22, s.mat.name.split(' ')[0], PALETTE.cyan, dark, { align: 'left', fontSize: 9.0, height: 19, dot: true, maxWidth: Math.max(70, frame.w - tW * 2 - 44) });
+      } else {
+        drawPill(ctx, frame.x + 14, frame.y + 24, `${s.mat.name}  ·  Kırmızı: Düğüm (${s.n + 1})  ·  Yeşil: Karın (${s.n})`, PALETTE.cyan, dark, { align: 'left', fontSize: 10.2, height: 22, dot: true });
+      }
 
       ctx.restore();
       ctx.save();

@@ -1,7 +1,13 @@
+import { prepareCourseTrial } from '../sims/course_projects.js';
 /**
  * TYMM Fizik Laboratuvarı — Main Spatial Floating Studio Controller
  */
+import { prepareTrial } from '../sims/grade9/unit_projects.js';
+import { createScienceFair, PROJECTS } from './science_fair.js';
+import { mountStudySheet, restoreStudy } from './study_sheet.js';
 import { exhibitStyle, getTopicCategory } from './exhibit_style.js';
+import { renderSafetySigns } from './safety_signs.js';
+import { bindFontScaleControls } from './ui_font_scale.js';
 import { LabCanvas2D, formatMathHTML } from './canvas2d.js';
 import { LabViewport3D } from './engine3d.js';
 import { ensureThree, getThree, preloadThree } from './three_loader.js';
@@ -39,7 +45,7 @@ import { createHomeHeroSim } from './home_hero_sim.js';
 import { createVideoTrackerModal } from './video_tracker.js';
 import { createTurkishNarratorController } from './turkish_narrator.js';
 import { createARLabController, createClassroomSessionModal } from './ar_and_classroom.js';
-import { createFormulaSolverPanel, createParamSweepModal } from './formula_and_sweep.js';
+import { createParamSweepModal } from './formula_and_sweep.js';
 import { createEventSnapController, createPinNotesController, createCommandPalette } from './stage_ux_tools.js';
 import { createHomeTF7 } from './home_tf7.js';
 import { HOME_DESIGN_STORAGE_KEY, HOME_TONE_STORAGE_KEY, getHomeDesign } from './home_designs_catalog.js';
@@ -49,7 +55,7 @@ import {
   initOfflinePwaSupport,
   exportLessonPackageJSON
 } from './extra_lab_tools.js';
-import { ALL_SIMS, resolveEnvPresetMatches, LEGACY_SIM_CODES, PREVIOUS_SIM_CODES, REVISED_SIM_CODES, canonicalSimCode, curriculumCode, curriculumLabel, enrichmentBadgeText, supportBadgeText } from '../sims/index.js';
+import { ALL_SIMS, resolveEnvPresetMatches, LEGACY_SIM_CODES, PREVIOUS_SIM_CODES, REVISED_SIM_CODES, canonicalSimCode, evidenceQuestion, curriculumCode, curriculumLabel, enrichmentBadgeText, supportBadgeText } from '../sims/index.js';
 
 if (typeof window !== 'undefined') {
   window.__ALL_SIMS__ = ALL_SIMS;
@@ -89,24 +95,24 @@ function saveLessonPlan(list) {
 
 function loadVisitedSims() { return loadSavedSimList('tymm_visited_sims'); }
 
+let lastVisitedSimCodeMemory = '';
+
 function getLastVisitedSimCode() {
   try {
     const last = canonicalSimCode(readCatalogueValue('tymm_last_sim', value => value, (code, aliases) => aliases.get(code) ?? code));
-    return catalogueCodes.has(last) ? last : '';
-  } catch (_) {
-    return '';
-  }
+    if (catalogueCodes.has(last)) return last;
+  } catch (_) {}
+  return catalogueCodes.has(lastVisitedSimCodeMemory) ? lastVisitedSimCodeMemory : '';
 }
 
 function recordVisitedSimulation(simOrCode) {
   const code = typeof simOrCode === 'string' ? simOrCode.trim() : simOrCode?.code;
   if (!code) return;
+  lastVisitedSimCodeMemory = code;
   try {
-    const visited = loadVisitedSims();
-    if (!visited.includes(code)) {
-      visited.push(code);
-      localStorage.setItem('tymm_visited_sims_v3', JSON.stringify(visited));
-    }
+    const visited = loadVisitedSims().filter((c) => c !== code);
+    visited.push(code);
+    localStorage.setItem('tymm_visited_sims_v3', JSON.stringify(visited));
     localStorage.setItem('tymm_last_sim_v3', code);
   } catch (_) {}
   if (lab3DHomeCtrl) syncLab3DResumePill();
@@ -167,7 +173,6 @@ const dom = {
   guideGravityBox: document.getElementById('guideGravityBox'),
   guideGravityText: document.getElementById('guideGravityText'),
   guideSteps: document.getElementById('guideSteps'),
-  chkMuteGuide: document.getElementById('chkMuteGuide'),
   btnCloseGuide: document.getElementById('btnCloseGuide'),
   btnGuideEnter: document.getElementById('btnGuideEnter'),
   btnGuideStart: document.getElementById('btnGuideStart'),
@@ -223,6 +228,8 @@ const dom = {
   themeSelect: document.getElementById('themeSelect'),
   btnFocusMode: document.getElementById('btnFocusMode'),
   legendDock: document.getElementById('legendDock'),
+  safetySignsHud: document.getElementById('safetySignsHud'),
+  guideSafetySigns: document.getElementById('guideSafetySigns'),
   stageTouchControls: document.getElementById('stageTouchControls'),
   telemetryHud: document.getElementById('telemetryHud'),
   btnToggleTelemetry: document.getElementById('btnToggleTelemetry'),
@@ -327,7 +334,6 @@ let videoRecorderCtrl = null;
 let narratorCtrl = null;
 let arLabCtrl = null;
 let classroomSessionModal = null;
-let formulaSolverCtrl = null;
 let paramSweepModal = null;
 let eventSnapCtrl = null;
 let pinNotesCtrl = null;
@@ -347,7 +353,8 @@ const appState = {
   homeGrade: 'all',
   homeTheme: 'all',
   homeSearch: '',
-  muteGuidePopup: false,
+  learningMode: 'simulation',
+  skipModeChoice: false,
   activeSim: null,
   simState: {},
   ctx3D: null,
@@ -648,92 +655,20 @@ const TOPIC_LABELS = {
   mechanics: 'Mekanik'
 };
 
-const CARD_BANNER_SVGS = {
-  optics: `<svg viewBox="0 0 280 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <defs>
-      <linearGradient id="prismGlass" x1="100" y1="12" x2="176" y2="78" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#e0f2fe"/>
-        <stop offset="55%" stop-color="#bae6fd"/>
-        <stop offset="100%" stop-color="#7dd3fc"/>
-      </linearGradient>
-    </defs>
-    <line x1="20" y1="54" x2="114" y2="43" stroke="#f59e0b" stroke-width="2.4"/>
-    <polygon points="140 12 102 78 178 78" fill="url(#prismGlass)" stroke="#0284c7" stroke-width="1.8"/>
-    <polygon points="140 12 102 78 134 78" fill="#ffffff" fill-opacity="0.35"/>
-    <line x1="154" y1="36" x2="258" y2="16" stroke="#ef4444" stroke-width="2.2"/>
-    <line x1="156" y1="41" x2="260" y2="30" stroke="#f97316" stroke-width="2.2"/>
-    <line x1="158" y1="46" x2="262" y2="45" stroke="#eab308" stroke-width="2.2"/>
-    <line x1="159" y1="51" x2="262" y2="60" stroke="#10b981" stroke-width="2.2"/>
-    <line x1="160" y1="56" x2="258" y2="75" stroke="#3b82f6" stroke-width="2.2"/>
-  </svg>`,
-  electricity: `<svg viewBox="0 0 280 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="44" y="24" width="192" height="50" rx="9" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
-    <rect x="64" y="14" width="24" height="32" rx="4" fill="#1e293b"/>
-    <rect x="64" y="14" width="24" height="10" rx="2" fill="#d97706"/>
-    <path d="M88 30 H126" stroke="#dc2626" stroke-width="2"/>
-    <circle cx="144" cy="30" r="14" fill="#fef08a" stroke="#eab308" stroke-width="1.8"/>
-    <path d="M138 31 Q144 20 150 31" stroke="#ca8a04" stroke-width="1.8"/>
-    <path d="M158 30 H212 V62 H178" stroke="#1e293b" stroke-width="2"/>
-    <path d="M104 62 L112 54 L120 70 L128 54 L136 70 L144 54 L152 70 L160 54 L168 62" stroke="#0284c7" stroke-width="2"/>
-    <path d="M76 46 V62 H104" stroke="#1e293b" stroke-width="2"/>
-  </svg>`,
-  magnetism: `<svg viewBox="0 0 280 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <ellipse cx="140" cy="48" rx="96" ry="34" stroke="#94a3b8" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="5 4"/>
-    <ellipse cx="140" cy="48" rx="70" ry="24" stroke="#64748b" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="4 3"/>
-    <ellipse cx="140" cy="48" rx="44" ry="14" stroke="#0284c7" stroke-opacity="0.7" stroke-width="1.5"/>
-    <rect x="82" y="34" width="58" height="28" rx="5" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>
-    <rect x="140" y="34" width="58" height="28" rx="5" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.5"/>
-    <text x="111" y="53" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle">N</text>
-    <text x="169" y="53" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle">S</text>
-  </svg>`,
-  waves: `<svg viewBox="0 0 280 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <line x1="20" y1="48" x2="260" y2="48" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"/>
-    <path d="M20 48 Q44 12 68 48 T116 48 T164 48 T212 48 T260 48" stroke="#0d9488" stroke-width="2.4"/>
-    <path d="M20 48 Q44 84 68 48 T116 48 T164 48 T212 48 T260 48" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
-    <circle cx="68" cy="48" r="4" fill="#0d9488"/>
-    <circle cx="164" cy="48" r="4" fill="#0d9488"/>
-    <circle cx="212" cy="48" r="4" fill="#0284c7"/>
-  </svg>`,
-  fluids: `<svg viewBox="0 0 280 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M84 40 Q112 33 140 40 T196 40 V78 H84 Z" fill="#bae6fd" fill-opacity="0.65"/>
-    <path d="M84 40 Q112 33 140 40 T196 40" stroke="#0284c7" stroke-width="2"/>
-    <path d="M82 14 v60 a6 6 0 0 0 6 6 h104 a6 6 0 0 0 6-6 V14" stroke="#475569" stroke-width="2"/>
-    <rect x="120" y="34" width="40" height="28" rx="5" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
-    <line x1="140" y1="30" x2="140" y2="12" stroke="#0284c7" stroke-width="2.2"/>
-    <polyline points="134 18 140 11 146 18" stroke="#0284c7" stroke-width="2.2"/>
-  </svg>`,
-  thermo: `<svg viewBox="0 0 280 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="92" y="14" width="68" height="68" rx="8" fill="#e0f2fe" fill-opacity="0.6" stroke="#64748b" stroke-width="1.8"/>
-    <rect x="96" y="28" width="60" height="10" rx="2" fill="#64748b"/>
-    <rect x="122" y="10" width="8" height="18" rx="2" fill="#475569"/>
-    <path d="M108 74 Q112 62 108 52 M126 74 Q130 62 126 52 M144 74 Q148 62 144 52" stroke="#ef4444" stroke-width="2"/>
-    <rect x="178" y="20" width="12" height="46" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
-    <circle cx="184" cy="70" r="9" fill="#ef4444" stroke="#b91c1c" stroke-width="1.5"/>
-    <rect x="181" y="36" width="6" height="32" rx="3" fill="#ef4444"/>
-  </svg>`,
-  modern: `<svg viewBox="0 0 280 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <ellipse cx="140" cy="48" rx="58" ry="19" transform="rotate(25 140 48)" stroke="#6366f1" stroke-width="1.8"/>
-    <ellipse cx="140" cy="48" rx="58" ry="19" transform="rotate(-25 140 48)" stroke="#0284c7" stroke-width="1.8"/>
-    <ellipse cx="140" cy="48" rx="58" ry="19" transform="rotate(90 140 48)" stroke="#94a3b8" stroke-width="1.5"/>
-    <circle cx="140" cy="48" r="8" fill="#4f46e5"/>
-    <circle cx="192" cy="59" r="4" fill="#0ea5e9"/>
-    <circle cx="90" cy="34" r="4" fill="#6366f1"/>
-  </svg>`,
-  mechanics: `<svg viewBox="0 0 280 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <line x1="28" y1="76" x2="252" y2="76" stroke="#cbd5e1" stroke-width="2"/>
-    <path d="M44 76 L176 24 L176 76 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="1.8"/>
-    <g transform="rotate(-21.5 118 44)">
-      <rect x="102" y="23" width="32" height="20" rx="4" fill="#0284c7" stroke="#0369a1" stroke-width="1.5"/>
-      <line x1="136" y1="33" x2="178" y2="33" stroke="#f59e0b" stroke-width="2.2"/>
-      <polyline points="172 28 179 33 172 38" stroke="#f59e0b" stroke-width="2.2"/>
-    </g>
-    <path d="M198 74 Q220 20 244 74" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3"/>
-    <circle cx="220" cy="47" r="5" fill="#0ea5e9"/>
-  </svg>`
+const CARD_BANNER_IMAGES = {
+  optics: 'assets/stations/station-optics.jpg',
+  electricity: 'assets/lab/circuit-hardware.webp',
+  magnetism: 'assets/stations/station-magnetism.jpg',
+  waves: 'assets/stations/station-waves.jpg',
+  fluids: 'assets/stations/station-fluids.jpg',
+  thermo: 'assets/stations/station-heat.jpg',
+  modern: 'assets/stations/station-career.jpg',
+  mechanics: 'assets/stations/station-motion.jpg'
 };
 
 function getCardVisualBannerSVG(topic) {
-  return CARD_BANNER_SVGS[topic] || CARD_BANNER_SVGS.mechanics;
+  const src = CARD_BANNER_IMAGES[topic] || CARD_BANNER_IMAGES.mechanics;
+  return `<img class="card-banner-img" src="${src}" alt="" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block" />`;
 }
 
 function syncActiveTextbookUI(grade) {
@@ -1144,7 +1079,7 @@ function renderLab3DTeacherPlanBody() {
 const experimentWorkspace = document.querySelectorAll([
   '.skip-link[href="#stageRoot"]', '#stageRoot', '.app-topbar', '#simScreenTabs', '.stage-tool-rail',
   '#telemetryHud', '#stopwatchHud', '#drawToolbar', '#instrumentHud', '#timelineBar',
-  '#stageTouchControls', '#controlCard', '.transport-bar'
+  '#safetySignsHud', '#stageTouchControls', '#controlCard', '.transport-bar'
 ].join(', '));
 
 function setExperimentWorkspaceInactive(inactive) {
@@ -1184,6 +1119,25 @@ function renderHomeSidebarHighlights() {
   });
 }
 
+function visitStation(code) {
+  setLearningMode('task', false);
+  if (pendingSimToLoad) closeGuideModal({ restoreDiscovery: false });
+  closeHomeView();
+  syncDiscoveryReturnButton();
+  if (document.body.classList.contains('focus-mode')) dom.btnFocusMode.click();
+  loadSimulation(ALL_SIMS.find(sim => sim.code === code));
+  setInspectorGraphOnly(false);
+  setInspectorOpen(true);
+  handleResize();
+  dom.controlsList.querySelector('.fair-switch')?.focus();
+}
+
+const fairs = new Map(PROJECTS.map(project => [project.id || project.unit, createScienceFair(visitStation, () => {
+  const sim = appState.activeSim;
+  if (sim?.study && (sim.projectUnit || 1) === (project.id || project.unit)) loadSimulation(sim);
+}, project)]));
+const fairFor = sim => fairs.get(sim.projectUnit || 1);
+
 let homeShowcaseCtrl = null;
 function ensureHomeShowcase10() {
   if (!homeShowcaseCtrl) {
@@ -1195,16 +1149,28 @@ function ensureHomeShowcase10() {
         getAppState: () => appState,
         getVisitedSims: () => (typeof loadVisitedSims === 'function' ? loadVisitedSims() : []),
         onSelectSim: (sim) => selectSimulation(sim),
+        onOpenFair: unit => {
+          homeShowcaseCtrl.stopGuideAudio();
+          fairs.get(unit).open();
+        },
         onTogglePlan: (code) => {
           toggleLessonPlan(code);
           homeShowcaseCtrl?.render();
         },
-        onOpenSandbox: () => sandboxLabCtrl?.open?.(),
-        onOpenMissions: () => socraticMissionsCtrl?.open?.('missions'),
+        onOpenSandbox: () => {
+          homeShowcaseCtrl.stopGuideAudio();
+          sandboxLabCtrl?.open?.();
+        },
+        onOpenMissions: () => {
+          homeShowcaseCtrl.stopGuideAudio();
+          socraticMissionsCtrl?.open?.('missions');
+        },
         onOpenDiscovery: (modeId, opts) => openDiscoveryPage(modeId, opts),
         onSurfaceChange: (isDark) => discoveryPageCtrl?.setTheme?.(isDark),
         onOpenCity: () => openCityHomepage(),
         onOpenMuseum: () => openMuseumHomepage(),
+        onOpenTua: () => openTuaHomepage(),
+        onOpenTy100: () => openTy100Homepage(),
         onPreloadCity: () => preloadHomeCity(),
         onPreloadMuseum: () => preloadHomeMuseum(),
         onToggleTheme: () => toggleThemeExternal?.(),
@@ -1214,7 +1180,7 @@ function ensureHomeShowcase10() {
         },
         getLastVisitedSim: () => {
           const code = getLastVisitedSimCode();
-          return ALL_SIMS.find((item) => item.code === code) || appState.activeSim || null;
+          return ALL_SIMS.find((item) => item.code === code) || null;
         },
         getCatalogueMetadata: (sim) => catalogueMetadata(sim),
         getCatalogueViewLabel: (sim) => catalogueViewLabel(sim),
@@ -1254,6 +1220,16 @@ function ensureHomeCityCss() {
   const link = document.getElementById('homeCityStylesheet');
   if (link && link.media !== 'all') {
     link.media = 'all';
+  }
+}
+
+function ensureSandboxCss() {
+  if (typeof document === 'undefined') return;
+  for (const id of ['sandboxStylesheet', 'sandboxCircuitStylesheet']) {
+    const link = document.getElementById(id);
+    if (link && link.media !== 'all') {
+      link.media = 'all';
+    }
   }
 }
 
@@ -1381,6 +1357,44 @@ async function openMuseumHomepage() {
   } catch (err) {
     if (seq !== homeCityOpenSeq) return;
     recoverCityModuleLoadError('3B Bilim Müzesi', err);
+  }
+}
+
+async function openTuaHomepage() {
+  const seq = ++homeCityOpenSeq;
+  closeDiscoveryPage({ restoreHome: false, pushHash: true });
+  ensureHomeCityCss();
+  lab3DHomeCtrl?.stop?.();
+  homeShowcaseCtrl?.stop?.();
+  homeHeroSim?.stop?.();
+  try {
+    const ctrl = await ensureHomeCityWebGL();
+    if (seq !== homeCityOpenSeq || !ctrl) return;
+    clearCityReloadRetry();
+    setExperimentWorkspaceInactive(true);
+    ctrl.openTua?.('overview');
+  } catch (err) {
+    if (seq !== homeCityOpenSeq) return;
+    recoverCityModuleLoadError('Uzay Ajansı 3B', err);
+  }
+}
+
+async function openTy100Homepage() {
+  const seq = ++homeCityOpenSeq;
+  closeDiscoveryPage({ restoreHome: false, pushHash: true });
+  ensureHomeCityCss();
+  lab3DHomeCtrl?.stop?.();
+  homeShowcaseCtrl?.stop?.();
+  homeHeroSim?.stop?.();
+  try {
+    const ctrl = await ensureHomeCityWebGL();
+    if (seq !== homeCityOpenSeq || !ctrl) return;
+    clearCityReloadRetry();
+    setExperimentWorkspaceInactive(true);
+    ctrl.openTy100?.(null);
+  } catch (err) {
+    if (seq !== homeCityOpenSeq) return;
+    recoverCityModuleLoadError('Teknoloji Müzesi 3B', err);
   }
 }
 
@@ -1559,7 +1573,7 @@ function handleLab3DSceneAction(actionId) {
     const sim = ALL_SIMS[Math.abs(dayIndex) % ALL_SIMS.length];
     if (sim) {
       showToast(`Günün Deneyi başlatılıyor: ${sim.code} — ${sim.title}`);
-      openGuideModal(sim);
+      selectSimulation(sim);
     }
     return;
   }
@@ -1628,9 +1642,38 @@ function closeHomeView() {
   requestRender(2);
 }
 
+function renderExperimentSteps(list, sim) {
+  const steps = sim.steps?.length ? sim.steps : sim.inquiry?.steps;
+  const instructions = steps?.length ? steps : [
+    'Deneyde değiştireceğin ayarı seç ve sonucu tahmin et.',
+    'Deneyi çalıştır ve ölçümleri izle.',
+    'Bir ayarı değiştirerek deneyi tekrarla ve sonuçları karşılaştır.'
+  ];
+  list.replaceChildren(...instructions.map((step, index) => {
+    const li = document.createElement('li');
+    const prefix = String.fromCharCode(97 + index) + ') ';
+    const text = step.startsWith(prefix) ? step.slice(prefix.length) : step;
+    const phase = text.match(/^(Tahmin Et|Gözle(?: \(Kontrollü Deney\))?|Açıkla):\s*/);
+    li.innerHTML = formatMathHTML(phase ? text.slice(phase[0].length) : text);
+    if (phase) {
+      const heading = document.createElement('strong');
+      heading.textContent = phase[1] + ' ';
+      li.prepend(heading);
+    }
+    return li;
+  }));
+}
+
 function openGuideModal(sim, shared = null, resume = false) {
   if (!dom.simGuideModal || !sim) return;
   pendingSimToLoad = sim;
+  const fairGuide = document.getElementById('guideFair');
+  fairGuide.hidden = !sim.study;
+  if (sim.study) {
+    const fair = fairFor(sim);
+    fairGuide.textContent = fair.project.name + ' · ' + fair.project.stations.length + ' istasyonu keşfet →';
+    fairGuide.onclick = () => fair.open();
+  }
   pendingSharedExperiment = shared;
   resumeGuidedExperiment = resume;
   if (dom.guideCode) dom.guideCode.textContent = curriculumLabel(sim);
@@ -1640,9 +1683,6 @@ function openGuideModal(sim, shared = null, resume = false) {
     const routeParts = [];
     if (sim.enrichmentRef) routeParts.push(sim.enrichmentRef);
     if (sim.supportRef) routeParts.push(sim.supportRef);
-    if (sim.grade === 12) {
-      routeParts.push('TYMM 12. sınıf programı için hazırlık. 2026–2027’de bu sınıfta önceki öğretim programı uygulanıyor.');
-    }
     curriculumRoute.textContent = routeParts.join(' · ');
     curriculumRoute.hidden = !curriculumRoute.textContent;
   }
@@ -1665,6 +1705,9 @@ function openGuideModal(sim, shared = null, resume = false) {
   }
   if (dom.guideTitle) dom.guideTitle.innerHTML = formatMathHTML(sim.title);
   if (dom.guideOutcome) dom.guideOutcome.innerHTML = formatMathHTML(sim.outcome || '');
+  if (dom.guideSafetySigns) {
+    renderSafetySigns(dom.guideSafetySigns, sim, { compact: false, tooltipPlacement: 'bottom' });
+  }
 
   if (dom.guideContext) {
     dom.guideContext.innerHTML = formatMathHTML(sim.context || 'Bu deneyde değişkenleri değiştirerek fiziksel yasaları ve korunum ilkelerini keşfedeceksiniz.');
@@ -1672,7 +1715,7 @@ function openGuideModal(sim, shared = null, resume = false) {
 
   if (dom.guideMisconception && dom.guideMisconceptionBox) {
     if (sim.misconception) {
-      dom.guideMisconception.innerHTML = formatMathHTML(sim.misconception);
+      dom.guideMisconception.innerHTML = formatMathHTML(evidenceQuestion(sim));
       dom.guideMisconceptionBox.classList.remove('hidden');
     } else {
       dom.guideMisconceptionBox.classList.add('hidden');
@@ -1694,24 +1737,7 @@ function openGuideModal(sim, shared = null, resume = false) {
     }
   }
 
-  if (dom.guideSteps) {
-    dom.guideSteps.innerHTML = '';
-    const rawSteps = (sim.steps && sim.steps.length)
-      ? sim.steps
-      : (sim.inquiry && sim.inquiry.steps && sim.inquiry.steps.length)
-        ? sim.inquiry.steps
-        : [
-            'Sahne altından veya sağ panelden değişkenleri ayarlayın.',
-            'Üstteki ölçüm kutularından ve grafikten anlık değişimleri izleyin.',
-            '"Deneyi Başlat" ile çalıştırın, istediğiniz anda duraklatıp ölçüm alın.'
-          ];
-    rawSteps.slice(0, 4).forEach((st, index) => {
-      const li = document.createElement('li');
-      const prefix = `${String.fromCharCode(97 + index)}) `;
-      li.innerHTML = formatMathHTML(st.startsWith(prefix) ? st.slice(prefix.length) : st);
-      dom.guideSteps.appendChild(li);
-    });
-  }
+  if (dom.guideSteps) renderExperimentSteps(dom.guideSteps, sim);
   const sourceList = document.getElementById('guideSources');
   const sources = [
     { label: 'MEB · Güncel TYMM Fizik Dersi Öğretim Programı', url: 'https://tymm.meb.gov.tr/ogretim-programlari/ders/fizik-dersi' },
@@ -1749,7 +1775,7 @@ function openGuideModal(sim, shared = null, resume = false) {
       dom.guideScreenCards.innerHTML = '';
       appState.pendingScreen = resume || shared
         ? appState.simState.activeScreen
-        : sim.screens[0].id;
+        : (taskModeEnabled() && sim.study && fairFor(sim).store.data.drafts[sim.code]?.values.screen) || sim.screens[0].id;
 
       sim.screens.forEach((scr) => {
         const card = document.createElement('div');
@@ -1860,22 +1886,67 @@ function selectSimulation(sim) {
   }
   if (!sim || typeof sim !== 'object') return;
   document.getElementById('catalogLinkNotice').hidden = true;
-  if (appState.muteGuidePopup) {
+  chooseExperimentMode(sim);
+}
+
+function chooseExperimentMode(sim) {
+  homeShowcaseCtrl?.stopGuideAudio();
+  const dialog = document.getElementById('modeChooser');
+  const open = mode => {
     closeHomeView();
-    loadSimulation(sim);
-    setPlayState(false);
-  } else {
-    openGuideModal(sim);
+    const same = appState.activeSim === sim && Boolean(appState.simState);
+    if (!appState.smartboardMode) setLearningMode(mode, Boolean(same));
+    if (!same) loadSimulation(sim);
+  };
+  if (appState.smartboardMode || appState.skipModeChoice) {
+    open(appState.learningMode);
+    return;
   }
+  const project = sim.study && fairFor(sim).project;
+  const station = project && project.stations.find(s => s.code === sim.code);
+  dialog.querySelector('#modeGrade').textContent = sim.grade + '. sınıf · ' + sim.theme + ' · ' + curriculumLabel(sim);
+  dialog.querySelector('#modeExperiment').innerHTML = formatMathHTML(sim.title);
+  renderExperimentSteps(dialog.querySelector('#modeSteps'), sim);
+  const background = dialog.querySelector('#modeBackground');
+  background.open = false;
+  background.hidden = !(sim.context || sim.outcome);
+  dialog.querySelector('#modeScenario').innerHTML = formatMathHTML(sim.context || '');
+  dialog.querySelector('#modeGoal').innerHTML = formatMathHTML(sim.outcome || '');
+  dialog.querySelector('#modeTaskHint').textContent = station
+    ? project.name + ' · ' + (station.index + 1) + '. istasyonda kanıt topla ve portfolyonu oluştur.'
+    : 'Deneye özel hedefi incele, ölçüm yap ve sonucunu kontrol et.';
+  const remember = dialog.querySelector('input');
+  remember.checked = false;
+  dialog.querySelector('.mode-close').onclick = () => dialog.close();
+  for (const button of dialog.querySelectorAll('[data-choose]')) {
+    const image = button.querySelector('img');
+    const src = `assets/lab/units/${sim.grade}-${sim.curriculumUnit}-${button.dataset.choose}.webp`;
+    if (image.getAttribute('src') !== src) {
+      image.onerror = () => {
+        image.onerror = null;
+        image.src = image.dataset.fallback;
+      };
+      image.src = src;
+    }
+    button.onclick = () => {
+      appState.skipModeChoice = remember.checked;
+      dialog.close();
+      open(button.dataset.choose);
+    };
+  }
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  dialog.querySelector('[data-choose="simulation"]').focus({ preventScroll: true });
 }
 
 function resumeLastExperiment(sim) {
-  if (appState.activeSim !== sim || !appState.simState) {
-    selectSimulation(sim);
-    return;
-  }
+  if (!sim) return;
   document.getElementById('catalogLinkNotice').hidden = true;
   closeHomeView();
+  if (appState.activeSim !== sim || !appState.simState) {
+    loadSimulation(sim);
+    setPlayState(false);
+  }
   handleResize();
   dom.btnOpenCatalog.focus({ preventScroll: true });
 }
@@ -2036,6 +2107,83 @@ function buildStageTouchControls(sim) {
   });
 }
 
+function taskModeEnabled() {
+  return appState.learningMode === 'task' && !appState.smartboardMode;
+}
+
+function showTaskPanel() {
+  if (document.body.classList.contains('focus-mode')) dom.btnFocusMode.click();
+  setInspectorGraphOnly(false);
+  if (dom.controlCard.dataset.inspectorTab === 'graph') {
+    document.querySelector('[data-inspector-tab="all"]')?.click();
+  }
+  setInspectorOpen(true);
+  dom.controlsList.parentElement.scrollTop = 0;
+  handleResize();
+}
+
+// A mode change replaces only the controls. Reloading a simulation would reset
+// the clock, plots, measurement table, selected screen and annotations.
+function setLearningMode(mode, refresh = true) {
+  if (appState.smartboardMode) document.getElementById('btnPresentationExit').click();
+  const changed = appState.learningMode !== mode;
+  appState.learningMode = mode;
+  document.body.dataset.learningMode = mode;
+  for (const button of document.querySelectorAll('[data-learning]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.learning === mode));
+  }
+  if (!refresh || !appState.activeSim) return;
+  if (changed) buildControlsUI(appState.activeSim);
+  if (taskModeEnabled()) showTaskPanel();
+  else handleResize();
+}
+
+function mountMission(sim) {
+  const mission = socraticMissionsCtrl?.missionFor(sim.code);
+  if (!mission || mission.study) return;
+  const card = document.createElement(sim.study ? 'details' : 'section');
+  card.className = 'mission-card';
+  const title = document.createElement(card.tagName === 'DETAILS' ? 'summary' : 'strong');
+  title.textContent = (card.tagName === 'DETAILS' ? 'Ek görev · ' : '') + mission.title;
+  const brief = document.createElement('p');
+  brief.textContent = mission.brief;
+  const verify = document.createElement('button');
+  verify.type = 'button';
+  verify.textContent = 'Ölç ve görevi kontrol et';
+  verify.addEventListener('click', recordCurrentMeasurement);
+  const result = document.createElement('div');
+  result.className = 'mission-result';
+  result.setAttribute('role', 'status');
+  if (mission.earned) result.textContent = '✓ Rozet kazanıldı · ' + mission.badgeName;
+  card.append(title, brief);
+  card.append(verify);
+  card.append(result);
+  dom.controlsList.prepend(card);
+}
+
+function syncMissionResult(sim) {
+  const result = dom.controlsList.querySelector('.mission-result');
+  const mission = socraticMissionsCtrl?.missionFor(sim.code);
+  if (result && mission) result.textContent = mission.earned
+    ? '✓ Rozet kazanıldı · ' + mission.badgeName
+    : 'Ölçüm kaydedildi. Hedefe ulaşmak için ayarlarını yeniden dene.';
+}
+
+function syncPresentationPrompt() {
+  const prompt = document.getElementById('presentationPrompt');
+  const sim = appState.activeSim;
+  const predict = document.body.classList.contains('predicting');
+  const task = document.body.classList.contains('projecting-task');
+  prompt.hidden = !sim || (!predict && !task);
+  if (prompt.hidden) return;
+  const mission = socraticMissionsCtrl.missionFor(sim.code);
+  const station = sim.study && fairFor(sim).project.stations.find(s => s.code === sim.code);
+  prompt.querySelector('strong').textContent = task ? (station?.title || mission.title) : 'Önce tahmin et';
+  prompt.querySelector('p').textContent = task ? (station?.brief || mission.brief) : sim.steps[0].replace(/^Tahmin Et:\s*/i, '');
+}
+
+let refreshStudySheet;
+
 function buildControlsUI(sim) {
   dom.controlsList.innerHTML = '';
   const setSliderFill = (inp, val, min, max) => {
@@ -2088,6 +2236,25 @@ function buildControlsUI(sim) {
     }
     dom.controlsList.appendChild(row);
   });
+
+  refreshStudySheet = null;
+  if (taskModeEnabled()) {
+    if (sim.study) restoreStudy(sim, appState.simState, fairFor(sim).store);
+    mountMission(sim);
+    refreshStudySheet = mountStudySheet(dom.controlsList, sim, appState.simState,
+      id => setSimScreen(sim, id),
+      () => socraticMissionsCtrl?.checkMissionLive(sim.measure(appState.simState)), fairFor(sim), trial => {
+        setPlayState(false, false);
+        if (sim.grade > 9) {
+          if (trial.screen) setSimScreen(sim, trial.screen);
+          prepareCourseTrial(sim, appState.simState, trial);
+        } else prepareTrial(sim, appState.simState, trial);
+        photogates?.resetMeasurements?.();
+        timeline?.reset?.(appState.simState, appState.visibleMetrics, 0);
+        syncControlsFromState();
+        requestRender(2);
+      });
+  }
 
   // Presets (always re-initialize cleanly with preset values so kinematic/collision sims immediately run!)
   dom.presetsRow.innerHTML = '';
@@ -2196,6 +2363,7 @@ function syncControlsFromState(refreshMeasurements = true) {
       }
     }
   });
+  refreshStudySheet?.();
   syncEnvPresetBarState(sim);
   if (refreshMeasurements) updateMetricsAndPlot();
 }
@@ -2237,7 +2405,7 @@ function renderInquiryModal(sim) {
   dom.modalTitle.innerHTML = formatMathHTML(sim.title);
   dom.modalOutcome.innerHTML = formatMathHTML(sim.outcome || '');
   dom.modalContext.innerHTML = formatMathHTML(sim.context || '');
-  dom.modalMisconception.innerHTML = formatMathHTML(sim.misconception || '');
+  dom.modalMisconception.innerHTML = formatMathHTML(evidenceQuestion(sim));
   dom.modalBoundary.innerHTML = formatMathHTML(sim.boundary || '');
   dom.modalSteps.innerHTML = (sim.steps || []).map((s) => `<li>${formatMathHTML(s)}</li>`).join('');
 
@@ -2256,11 +2424,10 @@ function renderInquiryModal(sim) {
         const allBtns = dom.probeOptions.querySelectorAll('.probe-opt-btn');
         allBtns.forEach((b, bi) => {
           b.classList.remove('correct', 'wrong');
-          if (bi === p.correct) b.classList.add('correct');
-          else if (bi === idx) b.classList.add('wrong');
+          if (bi === idx) b.classList.add(idx === p.correct ? 'correct' : 'wrong');
         });
         dom.probeFeedback.classList.remove('hidden');
-        dom.probeFeedback.innerHTML = (idx === p.correct ? 'Doğru. ' : 'Tekrar değerlendir: ') + formatMathHTML(p.explanation || '');
+        dom.probeFeedback.innerHTML = (idx === p.correct ? 'Doğru. ' : 'Tekrar değerlendir. ') + formatMathHTML(evidenceQuestion(sim));
       });
       dom.probeOptions.appendChild(btn);
     });
@@ -2335,7 +2502,10 @@ function recordCurrentMeasurement() {
   const m = sim.measure(appState.simState);
   useMeasurementGroup(m);
   appendMeasurement(m);
-  socraticMissionsCtrl?.checkMissionLive(m);
+  if (taskModeEnabled()) {
+    socraticMissionsCtrl?.checkMissionLive(m);
+    syncMissionResult(sim);
+  }
   renderDataTable(m);
   updateMetricsAndPlot(m);
   return m;
@@ -2509,8 +2679,11 @@ function showSimLoadErrorBanner(sim, urlOverrides, viewMode) {
   });
 }
 
-function loadSimulation(sim, urlOverrides = null, viewMode = null) {
+function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls = false) {
   if (!sim) return;
+  if (taskModeEnabled() && sim.study && !resetControls) {
+    urlOverrides = { ...fairFor(sim).store.data.drafts[sim.code]?.values, ...urlOverrides };
+  }
   if (!dom.homeView || dom.homeView.classList.contains('hidden')) {
     recordVisitedSimulation(sim.code);
   }
@@ -2561,6 +2734,7 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null) {
   });
   try {
     if (typeof sim.init === 'function') sim.init(st);
+
     document.getElementById('simLoadErrorBanner')?.remove();
   } catch (err) {
     console.error('Simülasyon başlatılamadı:', err);
@@ -2605,8 +2779,14 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null) {
 
   buildScreenTabsUI(sim);
   buildControlsUI(sim);
+  if (appState.smartboardMode) syncPresentationPrompt();
+  if (taskModeEnabled()) showTaskPanel();
+  dom.controlsList.parentElement.scrollTop = 0;
   syncPoePill();
   renderLegend(sim);
+  if (dom.safetySignsHud) {
+    renderSafetySigns(dom.safetySignsHud, sim, { compact: true, tooltipPlacement: 'bottom' });
+  }
   renderInquiryModal(sim);
   renderDataTable();
   appState._catalogRendered = false;
@@ -3001,6 +3181,7 @@ function updateMetricsAndPlot(m, forceTimeSample = false) {
     const modeSelector = dom.graphEmpty.parentElement.querySelector('.graph-mode-seg');
     modeSelector.hidden = !hasPlot;
     if (dom.btnGhostGraph) dom.btnGhostGraph.hidden = !hasPlot;
+    document.getElementById('btnPresentationGraph').textContent = hasPlot ? 'Grafiği büyüt' : 'Veri tablosu';
     document.getElementById('simGraphHeading').textContent = hasPlot ? 'Canlı grafik' : 'Veri tablosu';
     document.getElementById('graphButtonLabel').textContent = hasPlot ? 'Grafik' : 'Veriler';
   }
@@ -3028,7 +3209,6 @@ function updateMetricsAndPlot(m, forceTimeSample = false) {
   syncEnergyHud(sim, appState.simState, items);
   syncObserverFrameUI(sim, appState.simState, items);
   syncTimelineUI();
-  formulaSolverCtrl?.refresh(m);
   audioEngine.update(sim, appState.simState, m, appState.playing);
   labAudioFx.syncSimulationAudio(sim, appState.simState, appState.playing);
   return m;
@@ -3423,8 +3603,9 @@ function handleResize() {
     topbar?.bottom || 0,
     tabs?.bottom || 0,
     focus ? 0 : visibleBox(dom.telemetryHud)?.bottom || 0,
-    focus ? 0 : visibleBox(dom.legendDock)?.bottom || 0
-  ) + 8);
+    focus ? 0 : visibleBox(dom.legendDock)?.bottom || 0,
+    focus ? 0 : visibleBox(dom.safetySignsHud)?.bottom || 0
+  ) + 4);
   const barsTop = stageBottomBars.reduce((topmost, el) => {
     if (focus && el === dom.stageTouchControls) return topmost;
     return Math.min(topmost, visibleBox(el)?.top ?? h);
@@ -3432,10 +3613,10 @@ function handleResize() {
   const inspector = visibleBox(dom.controlCard);
   const bottom = Math.ceil(h - Math.min(barsTop, inspectorOpen && bottomInspector && inspector
     ? h - (dom.controlCard.offsetHeight + parseFloat(getComputedStyle(dom.controlCard).bottom))
-    : h) + 8);
+    : h) + 4);
   const rail = compact ? null : visibleBox(sceneToolGroup);
-  const left = focus ? 16 : (rail ? Math.ceil(Math.max(54, rail.right + 5)) : 16);
-  const right = inspectorOpen && !bottomInspector ? dom.controlCard.offsetWidth + 12 : 12;
+  const left = focus ? 8 : (rail ? Math.ceil(Math.max(48, rail.right + 4)) : 8);
+  const right = inspectorOpen && !bottomInspector ? dom.controlCard.offsetWidth + 6 : 8;
   const split = appState.viewMode === 'split';
   let pane2D = { x: 0, y: 0, width: w, height: h };
   let pane3D = pane2D;
@@ -3560,11 +3741,28 @@ function openShareDialog(sim) {
   showStudioDialog(dom.qrShareModal);
 }
 
+function renderCatalogRecentStrip() {
+  const strip = document.getElementById('catalogRecentStrip');
+  if (!strip) return;
+  const visited = loadVisitedSims().slice(-5).reverse();
+  const sims = visited.map((c) => ALL_SIMS.find((s) => s.code === c)).filter(Boolean);
+  if (!sims.length) {
+    strip.hidden = true;
+    strip.innerHTML = '';
+    return;
+  }
+  strip.hidden = false;
+  strip.innerHTML = `<span class="catalog-recent-lbl">Son:</span>` + sims.map((s) =>
+    `<button type="button" class="catalog-recent-chip" data-recent-sim="${escapeHTML(s.code)}" title="${escapeHTML(s.title)}">${escapeHTML(s.title)}</button>`
+  ).join('');
+}
+
 function openCatalog() {
   if (!appState._catalogRendered) {
     renderCatalog();
     appState._catalogRendered = true;
   }
+  renderCatalogRecentStrip();
   dom.catalogBackdrop.classList.remove('hidden');
   dom.btnOpenCatalog.setAttribute('aria-expanded', 'true');
   showStudioDialog(dom.catalogDrawer, dom.catalogSearch);
@@ -3583,10 +3781,23 @@ function navigateSim(delta) {
   const next = idx < 0
     ? (delta < 0 ? list.at(-1) : list[0])
     : list[(idx + delta + list.length) % list.length];
-  loadSimulation(next);
+  selectSimulation(next);
 }
 
 function bindEvents() {
+  const chooser = document.getElementById('modeChooser');
+  chooser.addEventListener('keydown', event => event.stopPropagation());
+  chooser.querySelector('#modeBackground').addEventListener('toggle', event => {
+    if (chooser.open && event.target.open) event.target.scrollIntoView({ block: 'nearest' });
+  });
+  document.querySelectorAll('[data-learning]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.dataset.learning === appState.learningMode && appState.activeSim) {
+        appState.skipModeChoice = false;
+        chooseExperimentMode(appState.activeSim);
+      } else setLearningMode(button.dataset.learning);
+    });
+  });
   let _resizeRaf = 0;
   const scheduleLayout = () => {
     if (_resizeRaf) return;
@@ -3719,11 +3930,7 @@ function bindEvents() {
       if (e.target === dom.simGuideModal) closeGuideModal();
     });
   }
-  if (dom.chkMuteGuide) {
-    dom.chkMuteGuide.addEventListener('change', () => {
-      appState.muteGuidePopup = dom.chkMuteGuide.checked;
-    });
-  }
+
   dom.btnGuideEnter?.addEventListener('click', () => enterGuidedExperiment(false));
   dom.btnGuideStart?.addEventListener('click', () => enterGuidedExperiment(true));
 
@@ -4128,6 +4335,7 @@ function bindEvents() {
     const frame = btnExpandGraph.closest('.graph-frame');
     if (!frame) return;
     const expanded = frame.classList.toggle('is-expanded');
+    document.getElementById('btnPresentationGraph').textContent = expanded ? 'Grafiği küçült' : 'Grafiği büyüt';
     btnExpandGraph.setAttribute('aria-pressed', String(expanded));
     btnExpandGraph.textContent = expanded ? '✕' : '⤢';
     btnExpandGraph.title = expanded ? 'Grafiği Küçült (Esc)' : 'Grafiği Büyüt ve Kalemle Not Al';
@@ -4151,7 +4359,7 @@ function bindEvents() {
             getActiveCode: () => appState.activeSim?.code || '',
             onSelectSim: (code) => {
               const target = ALL_SIMS.find((s) => s.code === code);
-              if (target) loadSimulation(target);
+              if (target) selectSimulation(target);
             }
           });
           return _conceptMapInst;
@@ -4323,33 +4531,6 @@ function bindEvents() {
     classroomSessionModal.open('teacher', teacherMenu?.querySelector('summary'));
   });
 
-  // #2 Canlı Adım Adım Formül Çözücü
-  const btnToggleFormulaSolver = document.getElementById('btnToggleFormulaSolver');
-  const btnQuickFormula = document.getElementById('btnQuickFormula');
-  const syncFormulaSolverUI = () => {
-    const open = Boolean(formulaSolverCtrl?.isOpen?.());
-    [btnToggleFormulaSolver, btnQuickFormula].forEach((b) => {
-      b?.classList.toggle('active', open);
-      b?.setAttribute('aria-pressed', String(open));
-    });
-  };
-  formulaSolverCtrl = createFormulaSolverPanel({
-    getActiveSim: () => appState.activeSim,
-    getSimState: () => appState.simState,
-    onAnnounce: (msg) => {
-      announceA11y?.(msg);
-      showToast(msg);
-      syncFormulaSolverUI();
-    }
-  });
-  const toggleFormulaSolver = () => {
-    document.getElementById('studentToolsMenu')?.removeAttribute('open');
-    formulaSolverCtrl.toggle();
-    syncFormulaSolverUI();
-  };
-  btnToggleFormulaSolver?.addEventListener('click', toggleFormulaSolver);
-  btnQuickFormula?.addEventListener('click', toggleFormulaSolver);
-
   // #4 Otomatik Parametre Süpürücü
   paramSweepModal = createParamSweepModal({
     getActiveSim: () => appState.activeSim,
@@ -4450,17 +4631,13 @@ function bindEvents() {
     sims: ALL_SIMS,
     onSelectSim: (code) => {
       const target = ALL_SIMS.find((s) => s.code === code);
-      if (target) {
-        closeHomeView();
-        loadSimulation(target);
-      }
+      if (target) selectSimulation(target);
     },
     actions: [
-      { label: 'Adım Adım Formül Çözücü', subtitle: 'Verilenler → Bağıntı → Sonuç canlı çözüm paneli', keywords: 'formül denklem çözüm sayısal', run: toggleFormulaSolver },
       { label: 'Otomatik Parametre Süpürücü', subtitle: 'Seçilen sürgüyü 5–10 adımda tarayıp grafik ve R² çıkar', keywords: 'süpür sweep tarama regresyon grafik', run: () => paramSweepModal.open() },
       { label: 'Olay Tetikleyici Modunu Değiştir', subtitle: 'Tepe, dönüm, çarpışma veya hal değişiminde duraklat / ağır çekim', keywords: 'olay tetikleyici snap tepe ağır çekim duraklat', run: cycleEventSnapMode },
       { label: 'Sahneye Sabit Öğretmen Notu Ekle', subtitle: 'Sahne üzerine tıklayarak paylaşılabilir not pini yerleştir', keywords: 'not pin öğretmen açıklama etiket', run: togglePinNotes },
-      { label: 'Türkçe Sesli Deney Rehberi', subtitle: 'Emel / Ahmet doğal Türkçe sesli rehberi aç/kapat', keywords: 'ses sesli rehber emel ahmet oku anlat', run: toggleNarratorUI },
+      { label: 'Türkçe Sesli Deney Rehberi', subtitle: 'Ekin / Ahmet doğal Türkçe sesli rehberi aç/kapat', keywords: 'ses sesli rehber ekin ahmet oku anlat', run: toggleNarratorUI },
       { label: '9→12 TYMM Kavram Haritası', subtitle: 'Sınıflar arası dikey kazanım ve kavram ağı', keywords: 'kavram harita tymm müfredat', run: triggerConceptMap },
       { label: 'Tamir Görevleri & Sertifika', subtitle: 'Bozuk düzeneği tamir et, günlük bulmaca ve sertifika', keywords: 'tamir görev bulmaca sertifika ödül', run: () => challengeHubModal.open() },
       { label: 'Deneyap Atölyesi', subtitle: 'Mekanik, elektrik devresi, optik ve ısı serbest deney masası', keywords: 'deneyap atölye serbest sandbox laboratuvar devre', run: () => document.getElementById('btnOpenSandbox')?.click() },
@@ -4478,7 +4655,7 @@ function bindEvents() {
       { label: 'Renk Modu: Blueprint', subtitle: 'Mühendislik teknik çizim mavi baskı yüzeyi', keywords: 'tema blueprint mavi baskı teknik çizim cad renk modu', run: () => applyTheme('blueprint', true) },
       { label: 'Renk Modu: Monokrom', subtitle: 'Yüksek kontrastlı saf siyah-beyaz odak modu', keywords: 'tema monokrom siyah beyaz odak achromatic renk modu', run: () => applyTheme('monochrome-pure', true) },
       { label: 'Yüksek Kontrast (AAA) Aç / Kapat', subtitle: 'Aktif temadan bağımsız 7:1+ kontrast ve belirgin kenarlıklar', keywords: 'yüksek kontrast aaa erişilebilirlik kenarlık contrast', run: () => document.getElementById('btnToggleHighContrast')?.click() },
-      { label: 'Akıllı Tahta Sunum Modu', subtitle: 'Sınıf tahtası için büyük yazı ve tam ekran görünüm', keywords: 'akıllı tahta sunum tam ekran', run: () => document.getElementById('btnSmartboardMode')?.click() },
+      { label: 'Ders Sunumu · Akıllı Tahta', subtitle: 'Sınıf tahtası için büyük yazı ve tam ekran görünüm', keywords: 'akıllı tahta sunum tam ekran', run: () => document.getElementById('btnSmartboardMode')?.click() },
       { label: 'Odak Görünümü', subtitle: 'Panelleri gizleyip deney sahnesini büyüt', shortcut: 'Z', keywords: 'odak focus sade', run: () => dom.btnFocusMode?.click() }
     ]
   });
@@ -4570,6 +4747,10 @@ function bindEvents() {
       toggleThemeExternal();
     });
   }
+  bindFontScaleControls(document);
+  window.addEventListener('tymm:fontscale', () => {
+    requestRender(2);
+  });
 
   if (wsThemeMenu) {
     wsThemeMenu.addEventListener('click', (event) => {
@@ -4609,9 +4790,29 @@ function bindEvents() {
     });
   }
 
+  const inspectorViewTabs = document.getElementById('inspectorViewTabs');
+  const setInspectorTab = (tab = 'all') => {
+    if (!dom.controlCard) return;
+    dom.controlCard.dataset.inspectorTab = tab;
+    inspectorViewTabs?.querySelectorAll('[data-inspector-tab]').forEach((btn) => {
+      const isAct = btn.dataset.inspectorTab === tab;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-selected', String(isAct));
+    });
+    const scrollEl = dom.controlCard.querySelector('.inspector-scroll');
+    if (scrollEl) scrollEl.scrollTop = 0;
+  };
+  inspectorViewTabs?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-inspector-tab]');
+    if (!btn) return;
+    setInspectorGraphOnly(false);
+    setInspectorTab(btn.dataset.inspectorTab || 'all');
+    handleResize();
+  });
+
   document.getElementById('btnGraphParameters').addEventListener('click', () => {
     setInspectorGraphOnly(false);
-    dom.controlCard.querySelector('.inspector-scroll').scrollTop = 0;
+    setInspectorTab('all');
     dom.btnReopenControls.focus();
     handleResize();
   });
@@ -4658,7 +4859,7 @@ function bindEvents() {
   dom.btnReset.addEventListener('click', () => {
     if (appState.activeSim) {
       const { activeScreen } = appState.simState;
-      loadSimulation(appState.activeSim, { activeScreen }, appState.viewMode);
+      loadSimulation(appState.activeSim, { activeScreen }, appState.viewMode, true);
     }
   });
 
@@ -4709,6 +4910,7 @@ function bindEvents() {
     });
     menu.addEventListener('click', event => {
       if (!event.target.closest('.sim-menu-panel button')) return;
+      if (event.target.closest('.tb-font-ctrl')) return;
       const hadFocus = menu.contains(document.activeElement);
       menu.open = false;
       if (hadFocus) summary.focus();
@@ -4779,6 +4981,44 @@ function bindEvents() {
       syncGhostGraphUI();
       updateMetricsAndPlot();
     });
+  });
+
+  document.getElementById('catalogRecentStrip')?.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-recent-sim]');
+    if (!chip) return;
+    const sim = ALL_SIMS.find((s) => s.code === chip.dataset.recentSim);
+    if (sim) {
+      closeCatalog();
+      selectSimulation(sim);
+    }
+  });
+
+  dom.catalogDrawer?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const items = [...(dom.catalogList?.querySelectorAll('button') || [])].filter((el) => !el.hidden);
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    e.preventDefault();
+    if (e.key === 'ArrowDown') {
+      (items[idx + 1] || items[0]).focus();
+    } else {
+      (items[idx - 1] || items[items.length - 1]).focus();
+    }
+  });
+
+  document.getElementById('btnExportGraphPng')?.addEventListener('click', () => {
+    const annotSave = document.getElementById('btnGraphAnnotSave');
+    if (annotSave) {
+      annotSave.click();
+      return;
+    }
+    const scope = document.getElementById('scopeCanvas');
+    if (!scope) return;
+    const a = document.createElement('a');
+    a.href = scope.toDataURL('image/png');
+    a.download = `${(appState.activeSim?.code || 'fizik-grafik').replace(/[^a-zA-Z0-9._-]/g, '_')}.png`;
+    a.click();
+    showToast('Canlı grafik PNG olarak indirildi');
   });
 
   dom.btnGhostGraph?.addEventListener('click', () => {
@@ -4958,12 +5198,63 @@ function bindEvents() {
 
   const presentationActions = document.getElementById('presentationActions');
   const presentationExit = document.getElementById('btnPresentationExit');
+  const predictButton = document.getElementById('btnPresentationPredict');
+  const taskButton = document.getElementById('btnPresentationTask');
+  const graphButton = document.getElementById('btnPresentationGraph');
+  function presentPrompt(kind) {
+    if (kind && btnExpandGraph.getAttribute('aria-pressed') === 'true') btnExpandGraph.click();
+    const predicting = kind === 'predict';
+    const showingTask = kind === 'task';
+    document.body.classList.toggle('predicting', predicting);
+    document.body.classList.toggle('projecting-task', showingTask);
+    predictButton.setAttribute('aria-pressed', String(predicting));
+    predictButton.textContent = predicting ? 'Sonuçları göster' : 'Sonuçları gizle';
+    taskButton.setAttribute('aria-pressed', String(showingTask));
+    taskButton.textContent = showingTask ? 'Görevi kapat' : 'Görevi göster';
+    syncPresentationPrompt();
+    handleResize();
+  }
+  predictButton.onclick = () => presentPrompt(document.body.classList.contains('predicting') ? '' : 'predict');
+  taskButton.onclick = () => presentPrompt(document.body.classList.contains('projecting-task') ? '' : 'task');
+  graphButton.onclick = () => {
+    presentPrompt('');
+    if (!dom.graphEmpty.hidden) {
+      openMeasurementTable();
+      return;
+    }
+    setInspectorOpen(true);
+    if (dom.controlCard.dataset.inspectorTab === 'controls') setInspectorTab('all');
+    setInspectorGraphOnly(window.matchMedia('(max-width: 900px)').matches);
+    handleResize();
+    btnExpandGraph.click();
+    btnExpandGraph.focus({ preventScroll: true });
+  };
+  let previousPanel;
   const setPresentation = (on, { focus = true } = {}) => {
+    if (appState.smartboardMode === on) return;
+    document.getElementById('teacherToolsMenu').open = false;
+    if (on) {
+      previousPanel = { open: !dom.controlCard.classList.contains('collapsed'),
+        graph: dom.controlCard.classList.contains('graph-only'), tab: dom.controlCard.dataset.inspectorTab || 'all',
+        focus: document.body.classList.contains('focus-mode'), draw: annotationLayer.active };
+      if (previousPanel.focus) dom.btnFocusMode.click();
+      setInspectorGraphOnly(false);
+      setInspectorTab('all');
+    } else {
+      if (btnExpandGraph.getAttribute('aria-pressed') === 'true') btnExpandGraph.click();
+      presentPrompt('');
+      setInspectorGraphOnly(previousPanel.graph);
+      setInspectorTab(previousPanel.tab);
+      setInspectorOpen(previousPanel.open);
+      if (previousPanel.focus !== document.body.classList.contains('focus-mode')) dom.btnFocusMode.click();
+      if (previousPanel.draw !== annotationLayer.active) setDrawMode(previousPanel.draw);
+    }
     appState.smartboardMode = on;
     document.body.classList.toggle('smartboard-mode', on);
     dom.btnSmartboardMode.classList.toggle('active', on);
     dom.btnSmartboardMode.setAttribute('aria-pressed', String(on));
     presentationActions.hidden = !on;
+    if (appState.activeSim && appState.learningMode === 'task') buildControlsUI(appState.activeSim);
     handleResize();
     updateMetricsAndPlot();
     if (focus) {
@@ -5147,7 +5438,7 @@ function bindEvents() {
   }
 
   document.addEventListener('keydown', e => {
-    if (classroomSessionModal?.isOpen()) return;
+    if (classroomSessionModal?.isOpen() || e.target.closest?.('.fair-dialog, #modeChooser')) return;
     const panel = [...dialogOpeners.keys()].at(-1);
     if (!panel) return;
     if (e.key === 'Escape') {
@@ -5259,6 +5550,7 @@ function initAdvancedStudioFeatures() {
   let _sandboxLabInst = null;
   let _sandboxLabPromise = null;
   const ensureSandboxLab = () => {
+    ensureSandboxCss();
     if (_sandboxLabInst) return Promise.resolve(_sandboxLabInst);
     if (!_sandboxLabPromise) {
       _sandboxLabPromise = import('./sandbox_lab.js').then(({ createSandboxLabController }) => {
@@ -5291,7 +5583,7 @@ function initAdvancedStudioFeatures() {
     onOpenRandomSim: () => {
       if (!ALL_SIMS.length) return;
       const sim = ALL_SIMS[Math.floor(Math.random() * ALL_SIMS.length)];
-      if (sim) openGuideModal(sim);
+      if (sim) selectSimulation(sim);
     },
     onOpenDailySim: () => {
       handleLab3DSceneAction('smartboard');
@@ -5356,7 +5648,7 @@ function initAdvancedStudioFeatures() {
     onOpenSimCode: (code) => {
       const normalize = (c) => String(c || '').replace(/İ/g, 'I').toUpperCase();
       const sim = ALL_SIMS.find((s) => s.code === code || normalize(s.code) === normalize(code));
-      if (sim) openGuideModal(sim);
+      if (sim) selectSimulation(sim);
     }
   });
   socraticMissionsCtrl = createSocraticMissionsController({
@@ -5365,7 +5657,11 @@ function initAdvancedStudioFeatures() {
     getAllSims: () => ALL_SIMS,
     selectSimByCode: (code) => {
       const sim = ALL_SIMS.find((s) => s.code === code);
-      if (sim) selectSimulation(sim);
+      if (!sim) return;
+      closeHomeView();
+      setLearningMode('task', appState.activeSim === sim);
+      if (appState.activeSim !== sim) loadSimulation(sim);
+      showTaskPanel();
     },
     showToast,
     onBadgeEarned: () => updateBadgeDot(),
@@ -5578,11 +5874,10 @@ if (ALL_SIMS.length > 0) {
     Object.hasOwn(shared.overrides, control.id) && !direct?.controls.some(item => item.id === control.id)));
   const targetSim = matchedPrevious ?? direct ?? previous[0];
   if (targetSim) {
-    const requestedScreen = shared.overrides.screen || shared.overrides.activeScreen;
     closeHomeView();
     loadSimulation(targetSim, shared.overrides, shared.viewMode);
     setPlayState(false);
-    if (!pollLink && (shared.poe || (targetSim.screens && !targetSim.screens.some(({ id }) => id === requestedScreen)))) {
+    if (!pollLink && shared.poe) {
       openGuideModal(targetSim, shared);
     }
   } else {
@@ -5601,7 +5896,12 @@ if (ALL_SIMS.length > 0) {
       const grade = route.get('sinif');
       const showCatalogue = route.get('gorunum') === 'katalog';
       const hashRoute = parseDiscoveryHash(window.location.hash);
-      if (hashRoute.isDiscovery) {
+      const project = fairs.get(route.get('proje') || Number(route.get('senlik')));
+      if (project) {
+        appState.homeGrade = String(project.project.grade || 9);
+        openClassicCatalog();
+        project.open();
+      } else if (hashRoute.isDiscovery) {
         ensureHomeShowcase10();
         openDiscoveryPage(hashRoute.modeId, { pushHash: false, focusBack: true });
       } else if (showCatalogue) {

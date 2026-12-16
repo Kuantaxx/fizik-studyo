@@ -194,16 +194,30 @@ export const SIGNATURE_STAGES = Object.freeze([
   Object.freeze({
     action: 'city',
     title: '3B Fizik Şehri',
-    caption: 'Traverten Türkiye rölyefi, Erzurum gözlemevi ve açık hava deney durakları.',
+    caption: 'Etkileşimli binalarda deney istasyonlarını gez',
     image: 'assets/home/turkiye-relief-stage.jpg',
-    alt: 'Traverten masa üzerinde Türkiye fiziksel rölyef modeli, güneş kulesi, gözlemevi ve uydu düzeneği',
+    alt: '3B Fizik Şehri görünümü',
   }),
   Object.freeze({
     action: 'museum',
     title: 'Bilim Tarihi Müzesi',
-    caption: "El-Cezeri'nin düzeneklerinden optik aletlere etkileşimli salonlar.",
+    caption: 'Tarihsel düzenekler ve bilim insanı galerisi',
     image: 'assets/home/cezeri-book-stage.jpg',
-    alt: 'Açık pirinç ciltli El-Cezeri yazması üzerinde halkalı küre ve ışığı tayfa ayıran cam prizma',
+    alt: 'Bilim Tarihi Müzesi görünümü',
+  }),
+  Object.freeze({
+    action: 'tua',
+    title: 'Uzay Ajansı 3B',
+    caption: 'Görev merkezi, uydu yörüngeleri ve uzay fiziği',
+    image: 'assets/home/tua-space-stage.jpg',
+    alt: 'Uzay Ajansı 3B görünümü',
+  }),
+  Object.freeze({
+    action: 'ty100',
+    title: 'Teknoloji Müzesi 3B',
+    caption: 'Mühendislik, havacılık ve modern teknoloji galerisi',
+    image: 'assets/home/tech-museum-stage.jpg',
+    alt: 'Teknoloji Müzesi 3B görünümü',
   }),
 ]);
 

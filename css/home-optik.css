@@ -1,6 +1,6 @@
 /* ============================================================================
-   TYMM FİZİK LABORATUVARI — 10 SEÇKİN 2B ANASAYFA TEMA SİSTEMİ
-   Varsayılan: #30 Hibrit 3B Kampüs + 9 özel mimari tema (menüden anlık geçiş)
+   TYMM FİZİK LABORATUVARI — 11 SEÇKİN 2B ANASAYFA TEMA SİSTEMİ
+   Varsayılan: #01 İki Kanatlı Ansiklopedi Açılımı + 10 özel mimari tema
    Canlı optik düzenek ve keşif modülü bölümü tüm temalarda kapalıdır.
    Vitrin/Dizin üst filtre satırıyla birleşiktir; Dizin görselleri HiDPI nettir.
    ============================================================================ */
@@ -385,148 +385,1090 @@
 }
 
 /* ============================================================================
-   05 — İKİ KANATLI ANSİKLOPEDİ AÇILIMI (Grup D · Cilt Gölgeli Çift Sayfa)
+   01 — İKİ KANATLI ANSİKLOPEDİ AÇILIMI (Varsayılan · Editoryal Kodeks Sistemi)
    ============================================================================ */
-#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"][data-surface="light"] {
-  --bg-page: #E4DDD0;
-  --bg-lower: #EFE9DC;
-  --surface: #FAF7F0;
-  --surface-hover: #F2ECDF;
-  --well: #F0EADE;
-  --glass-bg: #FAF7F0;
-  --glass-bg-strong: #FAF7F0;
-  --glass-border: #CFC5B4;
-  --glass-border-hi: #8C2D2D;
-  --border: #CFC5B4;
-  --border-strong: #B4A792;
-  --ink-1: #1A2228;
-  --ink-2: #52575C;
-  --ink-3: #75797E;
-  --accent: #8C2D2D;
-  --accent-soft: rgba(140, 45, 45, 0.10);
-  --accent-ink: #FFFFFF;
-  --brass: #1B5E57;
-  --brass-soft: rgba(27, 94, 87, 0.10);
-  --brass-border: rgba(27, 94, 87, 0.36);
-  --ekin-stage-bg: #EFE9DC;
-  --panel-shadow: 0 18px 42px rgba(26, 34, 40, 0.14);
-  --display-font: 'Fraunces', Georgia, serif;
-  --r-sm: 2px;
-  --r-md: 4px;
-  --r-lg: 6px;
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] {
+  --display-font: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, 'Times New Roman', serif;
+  --sans: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"][data-surface="light"] {
+  --bg-page: #E5DEC9;
+  --bg-lower: #EFE9DB;
+  --surface: #FBF8F1;
+  --surface-hover: #F3ECE0;
+  --well: #F2EBDD;
+  --glass-bg: #FBF8F1;
+  --glass-bg-strong: #FFFDF8;
+  --glass-border: #D4CBB8;
+  --glass-border-hi: #82242A;
+  --border: #D4CBB8;
+  --border-strong: #B6A991;
+  --ink-1: #182026;
+  --ink-2: #4A5258;
+  --ink-3: #6D747A;
+  --accent: #82242A;
+  --accent-soft: rgba(130, 36, 42, 0.09);
+  --accent-ink: #FFFDF9;
+  --brass: #175950;
+  --brass-soft: rgba(23, 89, 80, 0.09);
+  --brass-border: rgba(23, 89, 80, 0.34);
+  --codex-gilt: #B08B42;
+  --codex-cover: #5A2427;
+  --codex-page-edge: #E9DFCC;
+  --codex-page-edge-2: #DDD1B9;
+  --codex-img-outline: rgba(0, 0, 0, 0.12);
+  --codex-gutter-shadow: linear-gradient(90deg,
+    transparent 0%,
+    rgba(28, 22, 16, 0.04) 18%,
+    rgba(28, 22, 16, 0.14) 39%,
+    rgba(24, 18, 12, 0.28) 49%,
+    rgba(16, 12, 8, 0.36) 50%,
+    rgba(255, 253, 248, 0.72) 52.5%,
+    rgba(28, 22, 16, 0.12) 63%,
+    rgba(28, 22, 16, 0.03) 82%,
+    transparent 100%);
+  --codex-pages-bg: linear-gradient(90deg,
+    #F3ECDD 0%,
+    #FBF8F1 7%,
+    #FFFDF8 24%,
+    #FBF8F1 44%,
+    #EFE6D5 50%,
+    #FBF8F1 55%,
+    #FFFDF8 76%,
+    #FBF8F1 93%,
+    #F3ECDD 100%);
+  --ekin-stage-bg: radial-gradient(circle at 50% 24%, #FAF5EA 0%, #EBE2CE 82%);
+  --panel-shadow:
+    0 5px 0 -1px var(--codex-page-edge),
+    0 8px 0 -1px var(--codex-cover),
+    0 24px 52px rgba(28, 22, 14, 0.22);
+
+  /* Grade codex bookmark palette (Light) */
+  --g9: #1F518A;
+  --g10: #155E54;
+  --g11: #965B12;
+  --g12: #5D3C94;
+  --grade-active-ink: #FFFDF9;
+
+  /* Bridge home-tf7.css tokens so catalog cards & controls harmonize */
+  --bg-surface: var(--surface);
+  --bg-muted: var(--well);
+  --bg-screen: #EDE5D4;
+  --text-primary: var(--ink-1);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --accent-text: var(--accent);
+  --accent-border: rgba(130, 36, 42, 0.34);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"][data-surface="dark"] {
+  --bg-page: #111417;
+  --bg-lower: #14181C;
+  --surface: #191F24;
+  --surface-hover: #20272E;
+  --well: #13181D;
+  --glass-bg: #191F24;
+  --glass-bg-strong: #1E252B;
+  --glass-border: #2B333A;
+  --glass-border-hi: #D6646B;
+  --border: #2B333A;
+  --border-strong: #3E4852;
+  --ink-1: #F2ECE0;
+  --ink-2: #B9B1A2;
+  --ink-3: #878074;
+  --accent: #D6646B;
+  --accent-soft: rgba(214, 100, 107, 0.14);
+  --accent-ink: #160A0B;
+  --brass: #5CC4B4;
+  --brass-soft: rgba(92, 196, 180, 0.13);
+  --brass-border: rgba(92, 196, 180, 0.36);
+  --codex-gilt: #C9A65B;
+  --codex-cover: #2C1D20;
+  --codex-page-edge: #242B32;
+  --codex-page-edge-2: #1E242A;
+  --codex-img-outline: rgba(255, 255, 255, 0.12);
+  --codex-gutter-shadow: linear-gradient(90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.18) 18%,
+    rgba(0, 0, 0, 0.44) 39%,
+    rgba(0, 0, 0, 0.62) 49%,
+    rgba(0, 0, 0, 0.68) 50%,
+    rgba(255, 255, 255, 0.07) 53%,
+    rgba(0, 0, 0, 0.24) 64%,
+    rgba(0, 0, 0, 0.05) 82%,
+    transparent 100%);
+  --codex-pages-bg: linear-gradient(90deg,
+    #161B20 0%,
+    #191F24 8%,
+    #1E252B 25%,
+    #191F24 44%,
+    #12161A 50%,
+    #191F24 55%,
+    #1E252B 75%,
+    #191F24 92%,
+    #161B20 100%);
+  --ekin-stage-bg: radial-gradient(circle at 50% 24%, #222B32 0%, #13181D 84%);
+  --panel-shadow:
+    0 5px 0 -1px var(--codex-page-edge),
+    0 8px 0 -1px var(--codex-cover),
+    0 24px 52px rgba(0, 0, 0, 0.48);
+
+  /* Grade codex bookmark palette (Dark) */
+  --g9: #6BAEE8;
+  --g10: #5CC4B4;
+  --g11: #E3B358;
+  --g12: #B392EC;
+  --grade-active-ink: #101418;
+
+  --bg-surface: var(--surface);
+  --bg-muted: var(--well);
+  --bg-screen: #12171B;
+  --text-primary: var(--ink-1);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --accent-text: var(--accent);
+  --accent-border: rgba(214, 100, 107, 0.42);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"][data-surface="light"] .campus-window {
+  background:
+    radial-gradient(ellipse 84% 58% at 50% 18%, rgba(255, 252, 244, 0.56) 0%, transparent 72%),
+    linear-gradient(180deg, #E2DAC6 0%, #EAE3D1 64%, var(--bg-lower) 100%);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"][data-surface="dark"] .campus-window {
+  background:
+    radial-gradient(ellipse 82% 54% at 50% 16%, rgba(92, 196, 180, 0.06) 0%, transparent 68%),
+    linear-gradient(180deg, #0E1114 0%, #12161A 65%, var(--bg-lower) 100%);
+}
+
+/* Header Bar (Editorial Library Masthead) */
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-hud {
+  border-color: var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  box-shadow: 0 2px 10px rgba(24, 32, 38, 0.06);
+  min-height: 60px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-brand-text strong {
+  font-size: 1.08rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-brand-text span {
+  font-size: 0.78rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-nav-btn {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-theme-trigger,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-lamp-btn {
+  height: 38px;
+  font-size: 0.84rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-city-cta {
+  height: 38px;
+  padding: 0 15px;
+  font-size: 0.88rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-nav-btn,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-theme-trigger,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-lamp-btn,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-city-cta,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-cta-primary,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-cta-ghost,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .home-grade-btn,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit-pill,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-view-btn,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-launch-btn {
+  transition-property: transform, background-color, border-color, color, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] :is(.hud-nav-btn, .hud-city-cta, .campus-cta-primary, .campus-cta-ghost, .home-grade-btn, .dossier-launch-btn):active {
+  transform: scale(0.97);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-nav-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+/* Open-Book Two-Page Codex Spread (Desktop >= 1121px) */
 @media (min-width: 1121px) {
   #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-stage {
     position: relative;
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr auto;
     grid-template-areas:
-      "center worlds"
-      "ekin worlds";
+      "masthead worlds"
+      "ekin worlds"
+      "launcher worlds";
+    align-items: stretch;
     gap: 0;
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-lg);
-    box-shadow: var(--panel-shadow);
+    background: var(--codex-pages-bg);
+    border: 4px solid var(--codex-cover);
+    border-radius: 10px;
+    box-shadow:
+      inset 3px 0 0 var(--codex-page-edge),
+      inset 4px 0 0 var(--border-strong),
+      inset 7px 0 0 var(--codex-page-edge-2),
+      inset 8px 0 0 var(--border-strong),
+      inset 11px 0 0 var(--codex-page-edge),
+      inset 12px 0 0 var(--border),
+      inset -3px 0 0 var(--codex-page-edge),
+      inset -4px 0 0 var(--border-strong),
+      inset -7px 0 0 var(--codex-page-edge-2),
+      inset -8px 0 0 var(--border-strong),
+      inset -11px 0 0 var(--codex-page-edge),
+      inset -12px 0 0 var(--border),
+      var(--panel-shadow);
     overflow: hidden;
   }
+
+  /* Hanging silk bookmark ribbon from center spine */
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-stage::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 46px;
+    background: var(--accent);
+    box-shadow:
+      inset 2px 0 0 rgba(212, 175, 95, 0.55),
+      inset -2px 0 0 rgba(212, 175, 95, 0.55),
+      0 4px 10px rgba(0, 0, 0, 0.25);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  /* Pronounced central codex spine gutter crease */
   #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-stage::after {
     content: "";
     position: absolute;
     top: 0;
     bottom: 0;
     left: 50%;
-    width: 38px;
+    width: 76px;
     transform: translateX(-50%);
-    background: linear-gradient(90deg, transparent, rgba(26, 34, 40, 0.12), rgba(26, 34, 40, 0.03), transparent);
+    background: var(--codex-gutter-shadow);
     pointer-events: none;
     z-index: 4;
   }
-  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-centerpiece {
-    grid-area: center;
-    align-items: flex-start;
-    text-align: left;
-    padding: 24px 32px 14px 28px;
-    border-right: 1px solid var(--border);
-  }
+
   #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-ekin-pod {
     grid-area: ekin;
+    background: transparent !important;
     border: none !important;
-    border-top: 1px solid var(--border) !important;
     border-right: 1px solid var(--border) !important;
+    border-bottom: 1px solid var(--border) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
+    padding: 18px 0 18px 24px;
     display: grid;
-    grid-template-columns: 205px minmax(0, 1fr);
+    grid-template-columns: 256px minmax(0, 1fr);
+    min-height: 274px;
   }
+
   #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-ekin-stage {
     height: 100%;
-    min-height: 185px;
-    border-bottom: none;
-    border-right: 1px solid var(--border);
+    min-height: 268px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    box-shadow: inset 0 0 0 6px var(--surface), inset 0 0 0 7px var(--border);
   }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-reticle {
+    width: 244px;
+    height: 244px;
+    left: 46%;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-ekin-img {
+    height: 312px;
+    transform: translate(-34px, 4px);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-fiz-figure {
+    width: 108px;
+    height: 136px;
+    right: 14px;
+    bottom: 10px;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-floor-shadow {
+    width: 82%;
+    bottom: 10px;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-ekin-console {
+    padding: 6px 38px 6px 20px;
+    justify-content: space-between;
+    gap: 11px;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-centerpiece {
+    display: contents;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-search-bar {
+    max-width: none;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-hero-actions {
+    justify-content: flex-start;
+  }
+
   #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-worlds-pod {
     grid-area: worlds;
+    background: transparent !important;
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    padding: 24px 28px 24px 32px;
-    justify-content: space-between;
+    padding: 20px 36px 22px 44px;
+    align-self: stretch;
+    contain: size;
+    min-height: 0;
+    justify-content: flex-start;
+    gap: 12px;
   }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-worlds-stack {
+    flex: 1 1 auto;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    align-content: stretch;
+    gap: 8px;
+    min-height: 0;
+  }
+
   #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-plate {
-    height: 170px;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-plate img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-overlay {
+    padding: 9px 10px;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-title {
+    font-size: 0.9rem;
+    line-height: 1.18;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-cap {
+    font-size: 0.7rem;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-masthead {
+    grid-area: masthead;
+    align-items: flex-start;
+    text-align: left;
+    gap: 9px;
+    padding: 22px 36px 16px 32px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-masthead .campus-title {
+    white-space: nowrap;
+    font-size: clamp(1.5rem, 1.95vw, 1.98rem);
+    line-height: 1.12;
+    padding-bottom: 10px;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-masthead .campus-title::after {
+    width: 84px;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), #C99738);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-masthead .campus-eyebrow {
+    background: var(--accent);
+    color: #FFF6DC;
+    border-color: #C99738;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(130, 36, 42, 0.25);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-launcher-bar {
+    grid-area: launcher;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 42px 22px 32px;
+    border-right: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    background: linear-gradient(0deg, color-mix(in srgb, var(--brass) 8%, transparent), transparent);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-launcher-bar .campus-search-bar {
+    background: var(--surface) !important;
+    box-shadow: 0 3px 10px rgba(24, 32, 38, 0.10), inset 0 1px 2px rgba(24, 32, 38, 0.05);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-launcher-bar .campus-cta-primary {
+    background: linear-gradient(135deg, #A52839, #7A1826);
+    border-color: #C99738;
+    color: #FFF6DC;
+    box-shadow: 0 6px 16px rgba(130, 36, 42, 0.38);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-launcher-bar .campus-cta-ghost {
+    border: 1.5px solid var(--brass) !important;
+    background: color-mix(in srgb, var(--brass) 13%, var(--surface)) !important;
+    font-weight: 700;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn {
+    background: color-mix(in srgb, var(--grade-clr, var(--accent)) 11%, var(--surface));
+    box-shadow: 0 3px 8px rgba(24, 32, 38, 0.10);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--grade-clr, var(--accent)) 32%, transparent);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-ekin-stage {
+    background: radial-gradient(ellipse at 50% 62%, color-mix(in srgb, var(--brass) 20%, transparent), transparent 70%), var(--surface);
+    box-shadow: inset 0 0 0 6px var(--surface), inset 0 0 0 7px var(--brass-border), 0 4px 14px rgba(24, 32, 38, 0.12);
   }
 }
 
-/* ============================================================================
-   06 — ASİMETRİK OPTİK CAM BENTO (Grup E · Kristal Gri & İndigo)
-   ============================================================================ */
-#tf7Home.campus-hybrid-home[data-design="optik-cam-bento"][data-surface="light"] {
-  --bg-page: #E8EDF4;
-  --bg-lower: #E8EDF4;
-  --surface: #FFFFFF;
-  --surface-hover: #F4F6FC;
-  --well: #F2F5FA;
-  --glass-bg: #FFFFFF;
-  --glass-bg-strong: #FFFFFF;
-  --glass-border: #CFD8E6;
-  --glass-border-hi: #4338CA;
-  --border: #CFD8E6;
-  --border-strong: #A8B8D0;
-  --ink-1: #111827;
-  --ink-2: #4B5563;
-  --ink-3: #6B7280;
-  --accent: #4338CA;
-  --accent-soft: rgba(67, 56, 202, 0.10);
-  --accent-ink: #FFFFFF;
-  --brass: #0D9488;
-  --brass-soft: rgba(13, 148, 136, 0.11);
-  --brass-border: rgba(13, 148, 136, 0.36);
-  --ekin-stage-bg: linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%);
-  --panel-shadow: 0 10px 26px rgba(67, 56, 202, 0.08);
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+@media (min-width: 1121px) and (max-width: 1340px) {
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-masthead .campus-title {
+    font-size: clamp(1.36rem, 1.8vw, 1.72rem);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-ekin-pod {
+    grid-template-columns: 226px minmax(0, 1fr);
+    padding-left: 20px;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-ekin-img {
+    height: 286px;
+    transform: translate(-28px, 4px);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-fiz-figure {
+    width: 96px;
+    height: 122px;
+    right: 10px;
+  }
+}
+
+/* Codex Typography & Micro-Craft (All Viewports) */
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-eyebrow {
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  border-radius: var(--r-sm);
+  border-color: var(--brass-border);
+  background: var(--brass-soft);
+  color: var(--brass);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-title {
+  position: relative;
+  padding-bottom: 12px;
+  font-size: clamp(2.3rem, 3.3vw, 3.15rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 56px;
+  height: 2px;
+  background: var(--accent);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-lead {
+  font-size: 1.06rem;
+  text-wrap: pretty;
+  line-height: 1.56;
+  max-width: 48ch;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-search-bar {
+  height: 50px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md) !important;
+  box-shadow: inset 0 1px 2px rgba(24, 32, 38, 0.05);
+  transition-property: border-color, box-shadow, background-color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-search-bar input {
+  font-size: 0.96rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-search-bar kbd {
+  font-size: 0.8rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-search-bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-cta-primary {
+  height: 46px;
+  font-size: 0.95rem;
+  box-shadow: 0 4px 12px rgba(130, 36, 42, 0.22);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-cta-primary:hover {
+  box-shadow: 0 6px 16px rgba(130, 36, 42, 0.28);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-cta-ghost {
+  height: 46px;
+  font-size: 0.95rem;
+  background: var(--well);
+  border-color: var(--border-strong);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-cta-ghost:hover {
+  background: var(--surface-hover);
+  border-color: var(--brass) !important;
+  color: var(--brass);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .worlds-pod-kicker {
+  font-size: 0.8rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .worlds-pod-link {
+  padding: 4px 10px;
+  font-size: 0.82rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-plate {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  box-shadow: 0 4px 12px rgba(24, 32, 38, 0.08);
+  transition-property: transform, border-color, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: ease-out;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-plate img {
+  outline: 1px solid var(--codex-img-outline);
+  outline-offset: -1px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-plate:hover {
+  border-color: var(--accent);
+  box-shadow: 0 8px 20px rgba(24, 32, 38, 0.14);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-title {
+  letter-spacing: -0.01em;
+  font-size: 1.14rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .bento-tile.campus-trio-card {
+  border-color: var(--border) !important;
+  border-left: 2.5px solid var(--brass) !important;
+  transition-property: border-color, background-color, transform;
+  transition-duration: 140ms;
+  transition-timing-function: ease-out;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-trio-card .bento-tile-kicker {
+  font-size: 0.74rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-trio-card .bento-tile-title {
+  font-size: 0.85rem;
+  line-height: 1.28;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .bento-tile.campus-trio-card:hover {
+  border-color: var(--border-strong) !important;
+  border-left-color: var(--accent) !important;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-ekin-top {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-speaker {
+  font-family: var(--display-font);
+  font-size: 1.08rem;
+  letter-spacing: -0.01em;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-msg,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-text {
+  text-wrap: pretty;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-msg {
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+/* Grade-Colored Encyclopedia Bookmark Tabs in Ekin & FİZ Console */
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-dials {
+  gap: 7px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn[data-ef-grade="9"] { --grade-clr: var(--g9); }
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn[data-ef-grade="10"] { --grade-clr: var(--g10); }
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn[data-ef-grade="11"] { --grade-clr: var(--g11); }
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn[data-ef-grade="12"] { --grade-clr: var(--g12); }
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn {
+  position: relative;
+  overflow: hidden;
+  gap: 2px;
+  padding: 11px 6px 9px;
+  border: 1px solid var(--border);
+  border-top: 3.5px solid var(--grade-clr, var(--accent));
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink-1);
+  transition-property: transform, border-color, background-color, box-shadow, color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 7px;
+  width: 10px;
+  height: 14px;
+  background: var(--grade-clr, var(--accent));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn .spine-dial-bar {
+  display: none;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn .spine-dial-lbl {
+  font-family: var(--sans);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink-1);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn .spine-dial-cnt {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--grade-clr, var(--ink-2));
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn:hover {
+  border-color: var(--grade-clr, var(--accent));
+  background: var(--surface-hover);
+  box-shadow: 0 3px 10px rgba(24, 32, 38, 0.08);
+  transform: translateY(-1px);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn:active {
+  transform: scale(0.97);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn.active {
+  background: var(--grade-clr, var(--accent));
+  border-color: var(--grade-clr, var(--accent));
+  color: var(--grade-active-ink);
+  box-shadow: 0 4px 12px rgba(24, 32, 38, 0.14);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn.active .spine-dial-lbl,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn.active .spine-dial-cnt {
+  color: var(--grade-active-ink);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn.active .spine-dial-cnt {
+  opacity: 0.88;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-grade-btn.active::after {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ef-topic-chip {
+  height: 31px;
+  padding: 0 11px;
+  border-color: var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-size: 0.82rem;
+  transition-property: border-color, color, background-color;
+  transition-duration: 140ms;
+  transition-timing-function: ease-out;
+}
+
+/* Lower Deck Editorial Polish (Specimen Bench, Dossier, Scholar Plaques, Footer) */
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-lower-deck {
+  border-top: 1px solid var(--border-strong);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-sec-head {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+#tf7Home.campus-hybrid-home .ws-bench-header:not(.has-count) {
+  display: none;
+}
+
+#tf7Home.campus-hybrid-home .ws-bench-header.has-count {
+  padding-bottom: 6px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-sec-title {
+  font-size: clamp(1.5rem, 2.1vw, 1.85rem);
+  text-wrap: balance;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-count-pill {
+  font-size: 0.86rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .home-grade-btn {
+  height: 40px;
+  padding: 0 14px;
+  font-size: 0.9rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .fchip-count {
+  font-size: 0.8rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-view-btn {
+  height: 34px;
+  font-size: 0.86rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit-pill {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 0.84rem;
 }
 
 @media (min-width: 1121px) {
-  #tf7Home.campus-hybrid-home[data-design="optik-cam-bento"] .campus-stage {
-    grid-template-columns: 335px minmax(0, 1fr) 410px;
-    align-items: stretch;
-    gap: 14px;
-  }
-  #tf7Home.campus-hybrid-home[data-design="optik-cam-bento"] .campus-centerpiece {
-    background: linear-gradient(155deg, #FFFFFF 0%, #EEF2FF 100%);
-    border: 1px solid var(--border);
-    border-radius: var(--r-lg);
-    padding: 24px 22px;
-    justify-content: center;
-    box-shadow: var(--panel-shadow);
-  }
-  #tf7Home.campus-hybrid-home[data-design="optik-cam-bento"][data-surface="dark"] .campus-centerpiece {
-    background: var(--surface);
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-master-detail {
+    grid-template-columns: minmax(0, 1fr) 328px;
   }
 }
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-count-pill,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit-code,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-code,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-grade,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hall-plaque-years,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .fchip-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Grade-Colored Bookmark Chips in Deney Dolabı Filter Bar */
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .home-grade-btn[data-home-grade="9"] { --grade-clr: var(--g9); }
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .home-grade-btn[data-home-grade="10"] { --grade-clr: var(--g10); }
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .home-grade-btn[data-home-grade="11"] { --grade-clr: var(--g11); }
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .home-grade-btn[data-home-grade="12"] { --grade-clr: var(--g12); }
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] :is(
+  .home-grade-btn[data-home-grade="9"],
+  .home-grade-btn[data-home-grade="10"],
+  .home-grade-btn[data-home-grade="11"],
+  .home-grade-btn[data-home-grade="12"]
+) {
+  border-left: 4px solid var(--grade-clr);
+  padding-left: 11px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] :is(
+  .home-grade-btn[data-home-grade="9"],
+  .home-grade-btn[data-home-grade="10"],
+  .home-grade-btn[data-home-grade="11"],
+  .home-grade-btn[data-home-grade="12"]
+)::before {
+  content: "";
+  width: 7px;
+  height: 11px;
+  background: var(--grade-clr);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+  flex-shrink: 0;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] :is(
+  .home-grade-btn[data-home-grade="9"],
+  .home-grade-btn[data-home-grade="10"],
+  .home-grade-btn[data-home-grade="11"],
+  .home-grade-btn[data-home-grade="12"]
+):hover {
+  border-color: var(--grade-clr);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] :is(
+  .home-grade-btn[data-home-grade="9"],
+  .home-grade-btn[data-home-grade="10"],
+  .home-grade-btn[data-home-grade="11"],
+  .home-grade-btn[data-home-grade="12"]
+).active {
+  background: var(--grade-clr);
+  border-color: var(--grade-clr);
+  color: var(--grade-active-ink);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] :is(
+  .home-grade-btn[data-home-grade="9"],
+  .home-grade-btn[data-home-grade="10"],
+  .home-grade-btn[data-home-grade="11"],
+  .home-grade-btn[data-home-grade="12"]
+).active::before {
+  background: var(--grade-active-ink);
+  opacity: 0.72;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] :is(
+  .home-grade-btn[data-home-grade="9"],
+  .home-grade-btn[data-home-grade="10"],
+  .home-grade-btn[data-home-grade="11"],
+  .home-grade-btn[data-home-grade="12"]
+).active .fchip-count {
+  color: var(--grade-active-ink);
+  opacity: 0.88;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit.home-card[data-grade="9"] { --grade-clr: var(--g9); }
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit.home-card[data-grade="10"] { --grade-clr: var(--g10); }
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit.home-card[data-grade="11"] { --grade-clr: var(--g11); }
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit.home-card[data-grade="12"] { --grade-clr: var(--g12); }
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit.home-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--grade-clr, var(--border-strong));
+  border-radius: var(--r-md);
+  box-shadow: 0 2px 6px rgba(24, 32, 38, 0.04);
+  transition-property: transform, border-color, box-shadow, background-color;
+  transition-duration: 160ms;
+  transition-timing-function: ease-out;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-specimen-grid[data-view="list"] .unit.home-card {
+  border-top: 1px solid var(--border);
+  border-left: 4px solid var(--grade-clr, var(--accent));
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit.home-card:hover,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit.home-card:focus-within {
+  transform: translateY(-1px);
+  border-color: var(--grade-clr, var(--accent));
+  background: var(--surface-hover);
+  box-shadow: 0 8px 18px rgba(24, 32, 38, 0.09);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit-screen {
+  border-bottom: 1px solid var(--border);
+  outline: 1px solid var(--codex-img-outline);
+  outline-offset: -1px;
+}
+
+/* Tek sınıf göstergesi: üst kenar şeridi korunur, görsel üzerindeki ikinci ayraç kaldırıldı */
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit-screen::after {
+  display: none;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit-code {
+  font-size: calc(0.86rem * var(--ui-font-scale, 1));
+  color: var(--grade-clr, var(--accent));
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit-title {
+  font-family: var(--display-font);
+  font-size: calc(1.1rem * var(--ui-font-scale, 1));
+  line-height: 1.34;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit-title-btn {
+  font-family: var(--display-font);
+  font-size: calc(1.1rem * var(--ui-font-scale, 1));
+  line-height: 1.34;
+  color: var(--ink-1);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit-desc {
+  font-size: calc(0.95rem * var(--ui-font-scale, 1));
+  line-height: 1.54;
+  color: var(--ink-2);
+  text-wrap: pretty;
+  -webkit-line-clamp: 3;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .unit-foot {
+  border-top: 1px solid var(--border);
+  padding: 9px 15px 11px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .tag {
+  padding: 4px 10px;
+  font-size: calc(0.84rem * var(--ui-font-scale, 1));
+  background: var(--well);
+  border-color: var(--border);
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .home-card-launch {
+  height: 34px;
+  padding: 0 12px;
+  font-size: calc(0.86rem * var(--ui-font-scale, 1));
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .studio-dossier {
+  border-color: var(--border-strong);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--r-lg);
+  box-shadow: 0 8px 22px rgba(24, 32, 38, 0.07);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-code {
+  font-size: calc(0.88rem * var(--ui-font-scale, 1));
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-grade {
+  font-size: calc(0.82rem * var(--ui-font-scale, 1));
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-title {
+  font-size: calc(1.22rem * var(--ui-font-scale, 1));
+  line-height: 1.32;
+  text-wrap: balance;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-theme {
+  font-size: calc(0.88rem * var(--ui-font-scale, 1));
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-lbl {
+  font-size: calc(0.82rem * var(--ui-font-scale, 1));
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-text {
+  font-size: calc(0.96rem * var(--ui-font-scale, 1));
+  line-height: 1.58;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .dossier-launch-btn {
+  height: 44px;
+  font-size: 0.94rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hall-plaque {
+  padding: 8px;
+  border-color: var(--border);
+  border-radius: var(--r-md);
+  box-shadow: 0 2px 6px rgba(24, 32, 38, 0.04);
+  transition-property: transform, border-color, background-color, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hall-plaque:hover {
+  transform: translateY(-1px);
+  border-color: var(--brass-border);
+  box-shadow: 0 8px 18px rgba(24, 32, 38, 0.08);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hall-plaque-media {
+  outline: 1px solid var(--codex-img-outline);
+  outline-offset: -1px;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hall-plaque-years,
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hall-plaque-field {
+  font-size: 0.78rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hall-plaque-name {
+  font-family: var(--display-font);
+  font-size: 1.04rem;
+  letter-spacing: -0.01em;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hall-plaque-sim {
+  font-size: 0.83rem;
+  line-height: 1.4;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-footer-apps {
+  border-color: var(--border-strong);
+  box-shadow: 0 4px 14px rgba(24, 32, 38, 0.05);
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-footer-apps-head strong {
+  font-size: 1.08rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .ws-footer-apps-head span {
+  font-size: 0.88rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .store-badge-sub {
+  font-size: 0.74rem;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .store-badge-name {
+  font-size: 0.94rem;
+}
+
 
 /* ============================================================================
    07 — ODAKLANMIŞ AKILLI BAŞLATICI (Grup E · İnci Beyazı & Safir Spotlight)
@@ -923,6 +1865,7 @@
 }
 
 .hud-nav-resume {
+  display: none;
   border-color: var(--brass-border);
   color: var(--brass);
 }
@@ -1002,6 +1945,43 @@
 
 #tf7Home.campus-hybrid-home .campus-theme-dd.is-open .campus-theme-menu {
   display: flex;
+}
+
+.dd-appearance-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dd-appearance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dd-appearance-lbl {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.dd-appearance-controls .hud-lamp-btn {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 0.75rem;
+}
+
+.dd-appearance-controls .hud-font-ctrl {
+  height: 32px;
+}
+
+.dd-appearance-controls .hud-font-btn,
+.dd-appearance-controls .hud-font-val {
+  height: 26px;
 }
 
 .dd-menu-head {
@@ -1183,8 +2163,8 @@
   width: auto;
   height: 250px;
   max-width: none;
-  object-fit: contain;
-  object-position: top center;
+  aspect-ratio: 1 / 2;
+  flex: none;
   transform: translate(-28px, 6px);
   filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.25));
   pointer-events: none;
@@ -1203,6 +2183,57 @@
   justify-content: center;
   filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.30));
   animation: campusFizHover 4.4s ease-in-out infinite;
+}
+
+/* Register speech layers to the portraits, including while FİZ floats. */
+.guide-portrait {
+  position: relative;
+  height: 100%;
+  transform-origin: 38.5% 5%;
+  transition: transform .38s ease-out;
+}
+
+.guide-portrait img,
+#tf7Home #efHeroFiz .fiz-full-img {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  filter: none;
+}
+
+.guide-mouth,
+.guide-eyes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.guide-leds {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 9px #12ffff);
+}
+
+#tf7Home .spine-msg .is-speaking {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .campus-ekin-stage[data-speaker] .guide-portrait {
+    transform: scale(1.8);
+  }
+
+  .campus-ekin-stage[data-speaker="Ekin"] .guide-mouth,
+  .campus-ekin-stage[data-speaker="FİZ"] .guide-eyes {
+    visibility: visible;
+  }
 }
 
 .spine-fiz-figure svg {
@@ -1237,26 +2268,76 @@
 
 .spine-ekin-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
 .spine-speaker {
+  flex: 1 1 7rem;
   font-size: 0.84rem;
   font-weight: 700;
   color: var(--accent);
 }
 
-.spine-badge {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 2px 7px;
-  border: 1px solid var(--brass-border);
-  border-radius: 4px;
-  background: var(--brass-soft);
-  color: var(--brass);
+.ef-audio-controls {
+  display: flex;
+  flex-shrink: 0;
+  gap: 5px;
+}
+
+.ef-audio-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 11px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  line-height: 1.2;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ef-audio-controls .ef-audio-stop {
+  padding: 0 9px;
+  background: var(--surface);
+  color: var(--accent);
+}
+
+#dossierAudio {
+  flex: 1;
+  min-height: 42px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  color: var(--accent);
+  font-size: 0.92rem;
+}
+
+#dossierAudio:is(:hover, [data-state="playing"]) {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.ef-audio-controls button:hover { filter: brightness(1.1); }
+.ef-audio-controls button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ef-audio-controls [hidden],
+.ef-audio-controls [data-state="playing"] .ef-play,
+.ef-audio-controls button:not([data-state="playing"]) .ef-pause,
+.ef-audio-status:empty { display: none; }
+
+.ef-audio-status {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+}
+
+@media (pointer: coarse) {
+  .ef-audio-controls button { min-width: 44px; min-height: 44px; }
 }
 
 .spine-msg {
@@ -1359,6 +2440,16 @@
   gap: 14px;
   padding: 12px 8px;
   min-width: 0;
+}
+
+.campus-masthead,
+.campus-launcher-bar {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  width: 100%;
+  align-items: inherit;
+  text-align: inherit;
 }
 
 .campus-eyebrow {
@@ -1476,14 +2567,27 @@
   padding: 0 18px;
   border-radius: var(--r-md) !important;
   color: var(--ink-1);
+  font-family: inherit;
   font-size: 0.86rem;
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .campus-cta-ghost:hover {
   border-color: var(--brass-border) !important;
   color: var(--accent);
+}
+
+.campus-cta-resume {
+  border-color: var(--brass-border) !important;
+  background: var(--brass-soft) !important;
+  color: var(--ink-1);
+}
+
+.campus-cta-resume:hover {
+  border-color: var(--brass) !important;
+  color: var(--brass);
 }
 
 /* Right Wing: 3B Fizik Şehri + Bilim Tarihi Müzesi + Quick Trio */
@@ -1533,7 +2637,9 @@
 
 .campus-worlds-stack {
   display: grid;
-  grid-template-rows: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  align-content: center;
   gap: 10px;
 }
 
@@ -1541,7 +2647,8 @@
   position: relative;
   display: block;
   width: 100%;
-  height: 146px;
+  aspect-ratio: 16 / 9;
+  height: auto;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: var(--r-md);
@@ -1677,9 +2784,13 @@
   pointer-events: none;
 }
 
-#tf7Home.campus-hybrid-home .campus-trio-card .bento-art-svg {
-  width: 78px !important;
-  height: 40px !important;
+#tf7Home.campus-hybrid-home .campus-trio-card .bento-art-svg,
+#tf7Home.campus-hybrid-home .campus-trio-card .bento-art-img {
+  width: 72px !important;
+  aspect-ratio: 16 / 9;
+  height: auto !important;
+  object-fit: cover;
+  border-radius: 6px;
   display: block;
 }
 
@@ -2625,13 +3736,771 @@
   }
 }
 
+#tf7Home.campus-hybrid-home .visited-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #0F6B63;
+  background: rgba(15, 107, 99, 0.11);
+  border: 1px solid rgba(15, 107, 99, 0.24);
+  white-space: nowrap;
+}
+
+#tf7Home.campus-hybrid-home[data-surface="dark"] .visited-pill {
+  color: #5EEAD4;
+  background: rgba(45, 212, 191, 0.14);
+  border-color: rgba(45, 212, 191, 0.30);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .spine-fiz-figure {
+  .spine-fiz-figure,
+  #studioDossier,
+  #studioDossierBackdrop,
+  #tf7Home.campus-hybrid-home .home-card,
+  #tf7Home.campus-hybrid-home .home-card:hover {
     animation: none !important;
     transform: none !important;
   }
-  #tf7Home.campus-hybrid-home * {
+  #tf7Home.campus-hybrid-home *,
+  #tf7Home.campus-hybrid-home *::before,
+  #tf7Home.campus-hybrid-home *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+}
+
+@media (max-width: 1120px) {
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-masthead .campus-title {
+    white-space: normal;
+  }
+}
+
+/* ===== Gerçek Kitap Havası & Tam Sağ Sayfa Görselleri (Ansiklopedi, masaüstü) ===== */
+@media (min-width: 1121px) {
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-stage {
+    margin-bottom: 26px;
+    border-width: 5px;
+    border-radius: 6px 12px 12px 6px;
+    background:
+      repeating-linear-gradient(0deg, rgba(120, 90, 50, 0.028) 0 1px, transparent 1px 3px),
+      linear-gradient(90deg, transparent 0 28%, rgba(80, 55, 25, 0.10) 47%, rgba(60, 40, 18, 0.20) 49.8%, rgba(255, 253, 246, 0.35) 50.3%, rgba(80, 55, 25, 0.09) 53%, transparent 72% 100%),
+      var(--codex-pages-bg);
+    box-shadow:
+      inset 3px 0 0 var(--codex-page-edge),
+      inset 4px 0 0 var(--border-strong),
+      inset 7px 0 0 var(--codex-page-edge-2),
+      inset 8px 0 0 var(--border-strong),
+      inset 11px 0 0 var(--codex-page-edge),
+      inset 12px 0 0 var(--border),
+      inset -3px 0 0 var(--codex-page-edge),
+      inset -4px 0 0 var(--border-strong),
+      inset -7px 0 0 var(--codex-page-edge-2),
+      inset -8px 0 0 var(--border-strong),
+      inset -11px 0 0 var(--codex-page-edge),
+      inset -12px 0 0 var(--border),
+      inset 0 0 70px rgba(90, 60, 25, 0.12),
+      0 4px 0 -1px var(--codex-page-edge),
+      0 6px 0 -1px var(--border-strong),
+      0 9px 0 -2px var(--codex-page-edge-2),
+      0 11px 0 -2px var(--border-strong),
+      0 14px 0 -3px var(--codex-page-edge),
+      0 16px 0 -3px var(--codex-cover),
+      0 20px 0 -4px var(--codex-cover),
+      0 34px 46px -6px rgba(28, 18, 8, 0.38);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-masthead,
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-launcher-bar,
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-ekin-pod,
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-worlds-pod {
+    position: relative;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-ekin-pod {
+    min-height: 332px;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-worlds-pod {
+    padding: 12px 18px 24px 26px;
+    gap: 8px;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-worlds-stack {
+    width: 100%;
+    height: 100%;
+    flex: 1 1 auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    align-content: stretch;
+    gap: 8px;
+    justify-items: stretch;
+    align-items: stretch;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-worlds-pod::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 46px;
+    height: 46px;
+    background: linear-gradient(135deg, transparent 46%, rgba(40, 25, 10, 0.22) 49%, var(--codex-page-edge-2) 52%, var(--glass-bg-strong) 78%);
+    border-top-left-radius: 100% 100%;
+    box-shadow: -4px -4px 10px rgba(40, 25, 10, 0.16);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"][data-surface="dark"] .campus-worlds-pod::before {
+    background: linear-gradient(135deg, transparent 46%, rgba(0, 0, 0, 0.45) 49%, var(--codex-page-edge-2) 52%, var(--surface-hover) 82%);
+    box-shadow: -4px -4px 12px rgba(0, 0, 0, 0.42);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-launcher-bar::after,
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-worlds-pod::after {
+    position: absolute;
+    bottom: 5px;
+    font-family: var(--display-font);
+    font-style: italic;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    color: var(--codex-gilt);
+    pointer-events: none;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-launcher-bar::after {
+    content: "\2014  1  \2014";
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-worlds-pod::after {
+    content: "\2014  2  \2014";
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-masthead .campus-title {
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+    font-feature-settings: "liga", "dlig", "kern";
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-masthead .campus-lead {
+    font-style: italic;
+    color: var(--ink-2);
+  }
+
+  /* Sağ sayfa görselleri: sağ kitabın sayfasına enine ve boyuna tam oturur */
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-plate {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    aspect-ratio: auto;
+    margin-inline: 0;
+    border: 3px solid var(--glass-bg-strong);
+    outline: 1px solid var(--border-strong);
+    box-shadow: 0 6px 14px rgba(40, 25, 10, 0.26), 0 1px 0 rgba(255, 255, 255, 0.5);
+    border-radius: 4px;
+    background: var(--surface);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-plate img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    display: block;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-plate:hover {
+    transform: translateY(-2px);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-world-overlay {
+    padding: 10px 14px;
+    background: linear-gradient(180deg, transparent 46%, rgba(6, 12, 16, 0.86) 100%);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .spine-topics {
+    max-height: 70px;
+    overflow: hidden;
+  }
+
+  /* Sağ sayfada sadece iki resim kalsın; alt kısayol kartları kaldırıldı */
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .tf7-bento-row.campus-quick-trio {
+    display: none !important;
+  }
+
+  /* Sol sayfa butonları: 3 buton tek satırda dengeli ve okunaklı */
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-hero-actions {
+    gap: 8px;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-hero-actions > * {
+    padding: 0 13px;
+    height: 44px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-launcher-bar .campus-cta-resume {
+    border: 1.5px solid var(--g10) !important;
+    background: color-mix(in srgb, var(--g10) 11%, var(--surface)) !important;
+    color: var(--ink-1);
+    font-weight: 700;
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-launcher-bar .campus-cta-resume:hover {
+    background: color-mix(in srgb, var(--g10) 18%, var(--surface)) !important;
+    color: var(--g10);
+  }
+
+  #tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .campus-ekin-stage {
+    border: 1px solid var(--codex-gilt);
+    border-radius: 3px;
+  }
+}
+
+/* Anasayfa Üst Çubuk Yazı Boyutu Kontrolü ve Dar Masaüstü Uyum */
+#tf7Home.campus-hybrid-home .campus-hud {
+  font-size: 13.5px;
+}
+
+.hud-font-ctrl {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  background: var(--well);
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.hud-font-btn,
+.hud-font-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: calc(var(--r-md) - 3px);
+  background: transparent;
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms, color 140ms;
+}
+
+.hud-font-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  min-width: 40px;
+  padding: 0 5px;
+}
+
+.hud-font-btn:hover:not(:disabled),
+.hud-font-val:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.hud-font-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+#tf7Home.campus-hybrid-home[data-design="iki-kanatli-ansiklopedi"] .hud-font-ctrl {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+@media (min-width: 1121px) and (max-width: 1460px) {
+  .campus-hud {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .hud-brand {
+    gap: 7px;
+  }
+  .hud-brand-text strong {
+    font-size: 0.88rem;
+  }
+  .hud-brand-text span {
+    font-size: 0.68rem;
+  }
+  .hud-nav {
+    gap: 2px;
+  }
+  .hud-nav-btn {
+    padding: 0 7px;
+    font-size: 0.76rem;
+    height: 32px;
+  }
+  .hud-actions {
+    gap: 5px;
+  }
+  .hud-theme-trigger,
+  .hud-lamp-btn,
+  .hud-city-cta {
+    height: 32px;
+    padding: 0 8px;
+    font-size: 0.74rem;
+    gap: 5px;
+  }
+  .hud-font-ctrl {
+    height: 32px;
+  }
+  .hud-font-btn,
+  .hud-font-val {
+    height: 26px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+  .hud-font-val {
+    min-width: 34px;
+  }
+}
+
+@media (min-width: 1121px) and (max-width: 1360px) {
+  .hud-brand-text span {
+    display: none;
+  }
+  .hud-brand-text strong {
+    font-size: 0.84rem;
+  }
+  .hud-nav-btn {
+    padding: 0 6px;
+    font-size: 0.74rem;
+  }
+  .theme-trigger-prefix {
+    display: none;
+  }
+  .hud-lamp-btn .tf7-theme-lbl {
+    display: none;
+  }
+  .dd-appearance-controls .hud-lamp-btn .tf7-theme-lbl {
+    display: inline;
+  }
+}
+
+/* ================================================================
+   Vitrin Kart Hizalama, Tablet/Mobil Dossier Çekmecesi & ETAP Ergonomi
+   ================================================================ */
+
+/* 1. Vitrin kartlarında başlık/alt bilgi hizalama */
+.unit.home-card {
+  height: 100%;
+}
+
+.ws-specimen-grid:not([data-view="list"]) .unit-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.ws-specimen-grid:not([data-view="list"]) .unit-title {
+  min-height: 2.68em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.unit-foot {
+  margin-top: auto;
+}
+
+.unit-foot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* 2. Masaüstü varsayılanları (Önizle butonu ve dossier çekmecesi) */
+.home-card-preview {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-elevated, transparent);
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.home-card-preview:hover,
+.home-card-preview:focus-visible {
+  color: var(--ink-main);
+  border-color: var(--brass-border, var(--accent-blue));
+  background: var(--brass-soft, rgba(37, 99, 235, 0.08));
+}
+
+.dossier-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dossier-close-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-elevated, rgba(255, 255, 255, 0.08));
+  color: var(--ink-main);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.studio-dossier-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 12, 16, 0.56);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  z-index: 90;
+}
+
+.studio-dossier-backdrop[hidden] {
+  display: none;
+}
+
+@media (max-width: 1120px) {
+  .home-card-preview {
+    display: inline-flex;
+  }
+
+  .dossier-close-btn {
+    display: inline-flex;
+  }
+
+  #studioDossier.studio-dossier.is-sheet-open {
+    display: flex !important;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    top: auto;
+    max-height: 80vh;
+    overflow-y: auto;
+    z-index: 95;
+    box-shadow: 0 20px 52px rgba(0, 0, 0, 0.42);
+    animation: dossierSheetUp 0.2s ease-out;
+  }
+}
+
+@keyframes dossierSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 3. Mobil hero aksiyon butonları (2 sütun + birincil CTA tam genişlik) */
+@media (max-width: 720px) {
+  .campus-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .campus-hero-actions .campus-cta-primary {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  .campus-hero-actions .campus-cta-ghost {
+    justify-content: center;
+    padding: 0 10px;
+    min-height: 42px;
+  }
+}
+
+/* 4. Akıllı tahta (Pardus ETAP) ve dokunmatik ergonomi */
+.home-grade-btn {
+  min-height: 40px;
+}
+
+.unit-pill {
+  min-height: 34px;
+}
+
+@media (pointer: coarse) {
+  #tf7Home.campus-hybrid-home .hud-nav-btn,
+  #tf7Home.campus-hybrid-home .hud-theme-trigger,
+  #tf7Home.campus-hybrid-home .hud-city-cta,
+  #tf7Home.campus-hybrid-home .home-grade-btn,
+  #tf7Home.campus-hybrid-home .unit-pill,
+  #tf7Home.campus-hybrid-home .ws-view-btn,
+  #tf7Home.campus-hybrid-home .ef-topic-chip,
+  #tf7Home.campus-hybrid-home .home-card-launch,
+  #tf7Home.campus-hybrid-home .home-card-preview,
+  #tf7Home.campus-hybrid-home .dossier-close-btn {
+    min-height: 44px;
+  }
+
+  #tf7Home.campus-hybrid-home .dossier-close-btn {
+    min-width: 44px;
+  }
+}
+
+body.etap-mode #tf7Home.campus-hybrid-home .hud-nav-btn,
+body.etap-mode #tf7Home.campus-hybrid-home .hud-theme-trigger,
+body.etap-mode #tf7Home.campus-hybrid-home .hud-city-cta,
+body.etap-mode #tf7Home.campus-hybrid-home .home-grade-btn,
+body.etap-mode #tf7Home.campus-hybrid-home .unit-pill,
+body.etap-mode #tf7Home.campus-hybrid-home .ws-view-btn,
+body.etap-mode #tf7Home.campus-hybrid-home .ef-topic-chip,
+body.etap-mode #tf7Home.campus-hybrid-home .home-card-launch,
+body.etap-mode #tf7Home.campus-hybrid-home .home-card-preview,
+body.etap-mode #tf7Home.campus-hybrid-home .dossier-close-btn,
+body.smartboard-mode #tf7Home.campus-hybrid-home .hud-nav-btn,
+body.smartboard-mode #tf7Home.campus-hybrid-home .hud-theme-trigger,
+body.smartboard-mode #tf7Home.campus-hybrid-home .hud-city-cta,
+body.smartboard-mode #tf7Home.campus-hybrid-home .home-grade-btn,
+body.smartboard-mode #tf7Home.campus-hybrid-home .unit-pill,
+body.smartboard-mode #tf7Home.campus-hybrid-home .ws-view-btn,
+body.smartboard-mode #tf7Home.campus-hybrid-home .ef-topic-chip,
+body.smartboard-mode #tf7Home.campus-hybrid-home .home-card-launch,
+body.smartboard-mode #tf7Home.campus-hybrid-home .home-card-preview,
+body.smartboard-mode #tf7Home.campus-hybrid-home .dossier-close-btn {
+  min-height: 44px;
+}
+
+body.etap-mode #tf7Home.campus-hybrid-home .dossier-close-btn,
+body.smartboard-mode #tf7Home.campus-hybrid-home .dossier-close-btn {
+  min-width: 44px;
+}
+
+/* ==========================================================================
+ * 5-POINT HOMEPAGE POLISH: STICKY FILTER BAR, ENHANCED DOSSIER & SCHOLARS
+ * ========================================================================== */
+
+/* Sticky frosted filter bar for effortless grade/plan/recent switching */
+@media (min-width: 721px) {
+  #tf7Home.campus-hybrid-home .ws-filter-bar {
+    position: sticky;
+    top: 10px;
+    z-index: 25;
+    padding: 8px 10px;
+    margin: 0 -10px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(12px) saturate(135%);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    border: 1px solid color-mix(in srgb, var(--border-strong) 65%, transparent);
+    box-shadow: 0 8px 22px -14px rgba(15, 23, 42, 0.25);
+  }
+
+}
+
+@media (min-width: 1121px) {
+  #tf7Home.campus-hybrid-home .studio-dossier {
+    --dossier-top: 82px;
+    top: var(--dossier-top);
+    max-height: calc(100dvh - var(--dossier-top) - 12px);
+    overflow-y: auto;
+  }
+}
+
+@media (1121px <= width < calc(58rem + 390px)) {
+  #tf7Home.campus-hybrid-home .studio-dossier { --dossier-top: 132px; }
+}
+
+/* Grade-colored top accent + action footer on #studioDossier */
+#tf7Home.campus-hybrid-home .studio-dossier[data-grade="9"] { border-top-color: var(--g9, #0F6B63); }
+#tf7Home.campus-hybrid-home .studio-dossier[data-grade="10"] { border-top-color: var(--g10, #2563EB); }
+#tf7Home.campus-hybrid-home .studio-dossier[data-grade="11"] { border-top-color: var(--g11, #B45309); }
+#tf7Home.campus-hybrid-home .studio-dossier[data-grade="12"] { border-top-color: var(--g12, #7C3AED); }
+
+#tf7Home.campus-hybrid-home .dossier-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+#tf7Home.campus-hybrid-home .dossier-plan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-strong);
+  background: var(--well);
+  color: var(--ink-1);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+#tf7Home.campus-hybrid-home .dossier-plan-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+#tf7Home.campus-hybrid-home .dossier-plan-btn.is-planned {
+  background: color-mix(in srgb, #F59E0B 16%, var(--surface));
+  border-color: color-mix(in srgb, #F59E0B 55%, var(--border));
+  color: #B45309;
+}
+
+#tf7Home.campus-hybrid-home[data-surface="dark"] .dossier-plan-btn.is-planned {
+  color: #FCD34D;
+}
+
+/* Editorial refinement for Bilime Yön Verenler (#wsScholars) */
+#tf7Home.campus-hybrid-home #wsScholars .hall-grid > * {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.22);
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+#tf7Home.campus-hybrid-home #wsScholars .hall-grid > *:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong));
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.28);
+}
+
+/* Unified focus-visible & press feedback */
+#tf7Home.campus-hybrid-home .home-grade-btn:focus-visible,
+#tf7Home.campus-hybrid-home .ws-view-btn:focus-visible,
+#tf7Home.campus-hybrid-home .dossier-launch-btn:focus-visible,
+#tf7Home.campus-hybrid-home .dossier-plan-btn:focus-visible,
+#tf7Home.campus-hybrid-home .home-card-launch:focus-visible,
+#tf7Home.campus-hybrid-home .home-card-preview:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#tf7Home.campus-hybrid-home .home-grade-btn:active,
+#tf7Home.campus-hybrid-home .dossier-launch-btn:active,
+#tf7Home.campus-hybrid-home .dossier-plan-btn:active {
+  transform: scale(0.98);
+}
+
+/* Quick search topic chips below homepage search bar */
+#tf7Home.campus-hybrid-home .campus-quick-topics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: -2px;
+}
+
+#tf7Home.campus-hybrid-home .quick-topic-chip {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 4px 11px;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+#tf7Home.campus-hybrid-home .quick-topic-chip:hover,
+#tf7Home.campus-hybrid-home .quick-topic-chip:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  outline: none;
+}
+
+#tf7Home.campus-hybrid-home .quick-topic-chip:active {
+  transform: scale(0.97);
+}
+
+/* Nine filters and one paired view switch share the available row width. */
+#tf7Home.campus-hybrid-home .ws-filter-bar {
+  container: catalog-controls / inline-size;
+  align-items: stretch;
+  gap: 6px;
+}
+
+#tf7Home.campus-hybrid-home .ws-grade-rail { display: contents; }
+
+#tf7Home.campus-hybrid-home .ws-filter-bar :is(.home-grade-btn, .ws-view-toggle) {
+  flex: 1 1 calc(50% - 3px);
+  min-width: 0;
+  justify-content: center;
+  margin: 0;
+}
+
+#tf7Home.campus-hybrid-home .ws-filter-bar .home-grade-btn {
+  height: auto;
+  padding: 5px 6px;
+  font-size: 0.88rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#tf7Home.campus-hybrid-home .ws-filter-bar .ws-view-btn {
+  flex: 1;
+  justify-content: center;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+@container catalog-controls (width < 23rem) {
+  .ws-view-btn svg { display: none; }
+}
+
+@container catalog-controls (39rem <= width < 47rem) {
+  #tf7Home.campus-hybrid-home .ws-filter-bar :is(.home-grade-btn, .ws-view-toggle) {
+    flex-basis: calc(25% - 5px);
+  }
+}
+
+@container catalog-controls (47rem <= width < calc(58rem + 330px)) {
+  #tf7Home.campus-hybrid-home .ws-filter-bar :is(.home-grade-btn, .ws-view-toggle) {
+    flex-basis: calc(20% - 5px);
+  }
+}
+
+@container catalog-controls (width >= calc(58rem + 330px)) {
+  #tf7Home.campus-hybrid-home .ws-filter-bar :is(.home-grade-btn, .ws-view-toggle) {
+    flex-basis: auto;
+  }
+  #tf7Home.campus-hybrid-home .ws-filter-bar .home-grade-btn {
+    font-size: 0.83rem;
+    padding-inline: 9px;
+    white-space: nowrap;
+  }
+  #tf7Home.campus-hybrid-home .ws-filter-bar .ws-view-btn { padding-inline: 10px; }
 }

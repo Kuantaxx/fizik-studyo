@@ -93,7 +93,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Çoklu Hareketli ve Grafik Dönüşümü (x–t / v–t / a–t)',
+    title: 'Çoklu Hareketli ve Hareket Grafikleri',
     formula: 'x_A = x₀ + v_A·t ,  x_B = v_0B·t + ½a_B·t² ,  Δx = Alan(v–t)',
     skill: 'FBAB10 • Hareket Grafikleri Arasında Eşzamanlı Dönüşüm Yapma',
     outcome: 'Aynı yoldaki sabit hızlı ve sabit ivmeli iki hareketlinin a–t, v–t ve x–t grafiklerini eğim ve alan ilişkisiyle eşzamanlı dönüştürür.',
@@ -105,8 +105,8 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
     ],
     steps: [
       'Tahmin Et: Ön ayarlardan “Yetişme Anı”nı seçin ve v–t grafiğindeki yamuk alanın (B) dikdörtgen alan + x₀ (A) toplamına eşitliğini görün.',
-      'Gözle: Aynı hız anına (t = (v_A − v_0B)/a_B) gelin ve x–t grafiğindeki düşey farkın maksimum olduğunu fark edin.',
-      'Açıkla: İvmeyi a_B = 0 yapıp v_0B > v_A seçerek iki sabit hızlı aracın doğrusal x–t kesişimini inceleyin.'
+      'Gözle: İki aracın hızlarının eşit olduğu anı bul. Hemen öncesinde ve sonrasında araçlar arasındaki mesafeyi ölç.',
+      'Açıkla: B aracının ivmesini sıfırla ve başlangıç hızını A aracından büyük seç. Grafiklerdeki farkı nasıl açıklarsın?'
     ],
     misconception: 'Hız–zaman (v–t) grafiklerinin kesiştiği anda iki aracın yan yana geldiğini düşünmek; kesişim yalnızca hızların eşitlendiğini gösterir.',
     boundary: 'Tek boyutta sürtünmesiz ve ivmenin sabit kaldığı [0, 10 s] aralığındaki hareket modellenir.',
@@ -885,7 +885,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       rrect(ctx, pSplit.x + lW + 2, splitY, Math.max(4, sbW - lW - 2), 11, 3);
       ctx.fill();
 
-      drawStagePill(lab, 'top', `${fmt(lampCount, 0)} × ${fmt(lumens, 0)} lm = ${fmt(lampCount * lumens, 0)} lm · Tasarruf: %${fmt(r.savingPct, 0)}`, '#22c55e', dark, { fontSize: 9.8, height: 21, mono: true });
+      drawStagePill(lab, 'top', `Toplam ışık akısı ${fmt(lampCount * lumens, 0)} lm · Tasarruf %${fmt(r.savingPct, 0)}`, '#22c55e', dark, { fontSize: 9.8, height: 21, mono: true });
       drawStagePill(lab, 'bottom', `Kazanç: ${fmt(r.savedKwh, 0)} kWh/yıl  ·  CO₂: ${fmt(r.co2Kg, 0)} kg/yıl`, '#38bdf8', dark, { fontSize: 9.4, height: 20, mono: true });
     }
   },
@@ -905,7 +905,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Dalgalar',
     mode: '2d',
     supports3D: false,
-    title: 'Sarkaç ve Yay Periyodu Matematiksel Modeli (T²–L / T²–m)',
+    title: 'Sarkaç ve Yay Periyodu Deneyi',
     formula: 'T_sarkaç = 2π√(L/g) ,  T_yay = 2π√(m/k)',
     skill: 'FBAB10 • Periyot Bağımlılıklarını Doğrusallaştırarak (T²) Modelleme',
     outcome: 'Basit sarkaç ve yay–kütle sistemlerinin periyotlarının uzunluk, kütle, yay sabiti ve çekim ivmesine bağımlılığını karşılaştırır.',
@@ -916,15 +916,15 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       'İki sistemin eşzamanlı (senkron) salınması için L/g = m/k koşulu sağlanmalıdır.'
     ],
     steps: [
-      'Tahmin Et: Kütleyi (m) 0,5 kg’dan 2,5 kg’a çıkarın; yayın yavaşladığını, basit sarkacın ise aynı periyotla salındığını gözlemleyin.',
-      'Gözle: Çekim ivmesini g = 1,6 m/s² (Ay) yapın; sarkacın çok yavaşladığını, yaylı kütlenin yalnızca x₀ uzamasının azalıp periyodunun sabit kaldığını doğrulayın.',
-      'Açıkla: Grafikte mavi doğrunun (T²_sarkaç) turuncu yatay çizgiyi (T²_yay) kestiği L değerine getirerek iki salınıcıyı eşzamanlayın.'
+      'Tahmin Et: Kütleyi 0,5 kg’dan 2,5 kg’a çıkardığında iki sistemin salınım süreleri için tahminin ne olur?',
+      'Gözle: Dünya ve Ay ayarlarında her iki sistemin periyodunu ölç. Diğer ayarları koru.',
+      'Açıkla: Kütle, ip uzunluğu ve ortamın etkilerini nasıl ayırt edebilirsin? İki kayıtla açıkla.'
     ],
     misconception: 'Daha ağır cisim asıldığında basit sarkacın daha hızlı (veya daha yavaş) salınacağını ve Ay’da yaylı sarkacın periyodunun artacağını düşünmek.',
     boundary: 'Sürtünmesiz ortamda, kütlesiz ideal yay ve basit sarkaçta küçük salınım genliği (θ_max = 0,20 rad ≈ 11,5°; küçük açı hatası < %0,25) kullanılır.',
     legend: [
-      { color: '#38bdf8', label: 'Basit sarkaç (T² ∝ L)' },
-      { color: '#f59e0b', label: 'Yaylı sistem (L’den bağımsız)' },
+      { color: '#38bdf8', label: 'Basit sarkaç' },
+      { color: '#f59e0b', label: 'Yaylı sistem' },
       { color: '#22c55e', label: 'Seçili uzunluk L' }
     ],
     controls: [
@@ -936,7 +936,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
     presets: [
       { label: 'Dünya Standart (g=9,8)', values: { length: 1.0, gravity: 9.8, mass: 1.0, springK: 40 } },
       { label: 'Ay Yüzeyi (g=1,6)', values: { length: 1.0, gravity: 1.6, mass: 1.0, springK: 40 } },
-      { label: 'Eşzamanlı (L/g = m/k)', values: { length: 1.0, gravity: 10.0, mass: 2.0, springK: 20 } },
+      { label: 'İki sistemi karşılaştır', values: { length: 1.0, gravity: 10.0, mass: 2.0, springK: 20 } },
       { label: 'Ağır Kütle Testi', values: { length: 1.0, gravity: 9.8, mass: 2.8, springK: 40 } }
     ],
     probe: {
@@ -977,7 +977,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
         row: [fmt(L, 1), fmt(g, 1), fmt(r.tPend, 2), fmt(m, 1), fmt(k, 0), fmt(r.tSpring, 2)],
         note: Math.abs(ratio - 1) < 0.04
           ? 'İki salınıcı eşzamanlı! L/g ve m/k oranları çakıştığı için birlikte salınıyorlar.'
-          : `Yay statik uzaması x₀ = mg/k = ${fmt(r.eqExt, 2)} m’dir; ancak yayın periyodu g’den bağımsız kalır.`,
+          : `Denge konumundaki uzama ${fmt(r.eqExt, 2)} m. Farklı yer çekimi ayarlarında periyodu ölç.`,
         plot: {
           title: 'Doğrusallaştırılmış T²–L Grafiği',
           xLabel: 'İp uzunluğu L (m)',

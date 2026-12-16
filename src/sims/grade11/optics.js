@@ -585,7 +585,7 @@ export const GRADE11_OPTICS = [
         label: '1. Yansıma Yasası',
         icon: '🔦',
         kicker: 'IŞIN VE AÇI ANALİZİ',
-        desc: 'Gelme açısı ile yansıma açısının eşitliğini, normal doğrusunu ve lazer demetini ayna üzerinde bağımsız, berrak bir düzenekte inceleyin.'
+        desc: 'Gelme ve yansıma açılarını normal doğrusuna göre ölçerek karşılaştır.'
       },
       {
         id: 'image',

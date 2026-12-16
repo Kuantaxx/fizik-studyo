@@ -201,6 +201,11 @@ export function makeFizFullSvg(uid = 'hero', {
   className = '',
   standalone = false,
 } = {}) {
+  if (!standalone) {
+    const clsImg = ['fiz-svg', 'fiz-full-svg', 'fiz-full-img', `is-mood-${mood}`, animated ? 'is-animated' : '', className].filter(Boolean).join(' ');
+    const altAttr = decorative ? 'alt="" aria-hidden="true"' : 'alt="FİZ — Deney Robotu"';
+    return `<img class="${clsImg}" src="assets/fiz-question.webp" width="${width}" height="${height}" ${altAttr} decoding="async" style="width:${width}px;height:${height}px;object-fit:contain;display:block;" />`;
+  }
   const id = sanitizeUid(uid);
   const xmlns = standalone ? ' xmlns="http://www.w3.org/2000/svg"' : '';
   const a11y = decorative
@@ -713,6 +718,9 @@ export function makeFizAvatarSvg(uid = 'avatar', {
   size = 36,
   standalone = false,
 } = {}) {
+  if (!standalone) {
+    return `<img class="fiz-svg fiz-avatar-svg fiz-avatar-img is-mood-${mood}" src="assets/fiz-portrait.webp" width="${size}" height="${size}" alt="FİZ" decoding="async" />`;
+  }
   const id = sanitizeUid(uid);
   const xmlns = standalone ? ' xmlns="http://www.w3.org/2000/svg"' : '';
 
@@ -822,7 +830,10 @@ export function makeFizAvatarSvg(uid = 'avatar', {
 /**
  * Küçük 24×24px optik boy düğme simgesi (sadeleştirilmiş yüksek kontrastlı silüet).
  */
-export function makeFizCompactIconSvg(uid = 'ico', { size = 24 } = {}) {
+export function makeFizCompactIconSvg(uid = 'ico', { size = 24, standalone = false } = {}) {
+  if (!standalone) {
+    return `<img class="fiz-svg fiz-compact-svg fiz-compact-img" src="assets/fiz-portrait.webp" width="${size}" height="${size}" alt="" aria-hidden="true" decoding="async" />`;
+  }
   const id = sanitizeUid(uid);
   return `<svg class="fiz-svg fiz-compact-svg" viewBox="0 0 32 32" width="${size}" height="${size}" fill="none" aria-hidden="true">
   <defs>

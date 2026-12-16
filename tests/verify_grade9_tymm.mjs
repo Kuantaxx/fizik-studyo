@@ -1,3 +1,7 @@
+import { UNIT_PROJECTS, prepareTrial } from '../src/sims/grade9/unit_projects.js';
+import { createFairStore, portfolioHTML, STATIONS } from '../src/core/science_fair.js';
+import { studySheet, saveStudy, restoreStudy } from '../src/core/study_sheet.js';
+import { createSocraticMissionsController } from '../src/core/socratic_missions.js';
 import assert from 'node:assert/strict';
 import { GRADE9_SIMS } from '../src/sims/grade9/index.js';
 import { barometerTube } from '../src/sims/grade9/fluids.js';
@@ -136,4 +140,244 @@ const melting = experiment('4.3', { mass: 1.5, qKJ: 400 }).measure();
 assert.equal(melting.metrics[0].value, '0.0');
 assert.deepEqual(melting.metrics.slice(-2).map(item => item.value), ['501.0', '156.0']);
 
-console.log('Grade 9 TYMM inventory, vector zero, circular motion, barometry, buoyancy, Venturi and thermal regression checks passed.');
+function investigation(code) {
+  const { sim, state, measure } = experiment('1.' + code);
+  state.activeScreen = sim.screens[0].id;
+  const controller = createSocraticMissionsController({ getActiveSim: () => sim, getSimState: () => state });
+  const sheet = () => studySheet(sim, state);
+  const set = (id, value) => {
+    state[id] = value;
+    sim.onControlChange(state, id);
+  };
+  const check = () => controller.checkMissionLive(measure());
+  const finish = () => {
+    assert.equal(sheet().missing, '');
+    sheet().answers.fill('  ');
+    assert.equal(check(), null);
+    sheet().answers.fill('Gözlemimi örneklerle açıkladım.');
+    assert.match(sheet().text(), /Gözlemimi örneklerle/);
+    assert.equal(check().code, sim.code);
+    assert.equal(check(), null);
+  };
+  return { state, set, sheet, check, finish };
+}
+
+{
+  const { state, set, sheet, check, finish } = investigation(1);
+  set('panelDist', 1);
+  set('intensity', 100);
+  assert.equal(check(), null);
+  sheet().captureMeasurement();
+  sheet().captureMeasurement();
+  assert.equal(sheet().evidence.length, 1);
+  set('sceneIdx', 1);
+  sheet().captureMeasurement();
+  state.activeScreen = 'disciplines';
+  set('guessDisc', 1);
+  for (const i of [1, 2, 4]) {
+    set('caseIdx', i);
+    assert.equal(state.guessDisc, -1);
+    assert.ok(sheet().missing);
+    set('guessDisc', i);
+  }
+  assert.equal(sheet().evidence.length, 5);
+  finish();
+}
+
+{
+  const { state, set, sheet, check, finish } = investigation(2);
+  set('guessBranch', 2);
+  set('guessTrait', 0);
+  assert.equal(check(), null);
+  assert.equal(state.solvedExamples.size, 0);
+  set('guessTrait', 2);
+  for (const [index, branch] of [[1, 0], [11, 2]]) {
+    set('exampleIdx', index);
+    assert.equal(state.guessBranch, -1);
+    assert.ok(sheet().missing);
+    set('guessTrait', branch);
+    set('guessBranch', branch);
+  }
+  assert.equal(sheet().records.length, 2);
+  assert.match(sheet().records[0], /Olay 1:.*Olay 12:/);
+  finish();
+}
+
+{
+  const { state, set, sheet, check, finish } = investigation(3);
+  set('scientist', 5);
+  set('freq14', 8);
+  assert.equal(check(), null);
+  sheet().captureMeasurement();
+  set('freq14', 9);
+  sheet().captureMeasurement();
+  assert.ok(sheet().missing);
+  set('scientist', 3);
+  sheet().captureMeasurement();
+  state.activeScreen = 'reflect';
+  assert.match(sheet().text(), /İbnülheysem/);
+  finish();
+}
+
+{
+  const { state, set, sheet, check, finish } = investigation(4);
+  assert.equal(check(), null);
+  for (let i = 0; i < 8; i++) {
+    set('center', i);
+    state.activeScreen = 'inquiry';
+    assert.match(sheet().source.url, /^https:/);
+    assert.ok(sheet().reading.includes(sheet().key));
+    assert.equal(sheet().answers[0], '');
+    sheet().answers[0] = sheet().key;
+    assert.ok(sheet().missing);
+    set('inquiryChoice', (i + 3) % 4);
+    set('inquiryIdx', 1);
+    assert.equal(state.inquiryChoice, -1);
+    assert.ok(sheet().missing);
+    set('inquiryChoice', (i + 1) % 4);
+    assert.equal(sheet().missing, '');
+  }
+  set('center', 1);
+  assert.equal(sheet().answers[0], 'MTA');
+  assert.match(sheet().text(), /yankının dönüş süresi/);
+  finish();
+}
+
+
+// Reopen each station from serialized data. A draft must not silently change the submitted page.
+{
+  function memoryStorage() {
+    const items = new Map();
+    return {
+      getItem: key => items.get(key),
+      setItem: (key, value) => items.set(key, value),
+      removeItem: key => items.delete(key)
+    };
+  }
+  const session = memoryStorage();
+  const local = memoryStorage();
+  let store = createFairStore(session, local);
+  assert.equal(store.count, 0);
+  for (const { index, code } of STATIONS) {
+    assert.equal(store.next.code, code);
+    const { sim, state } = experiment('1.' + (index + 1));
+    state.activeScreen = sim.screens[0].id;
+    const work = () => studySheet(sim, state);
+    assert.equal(store.submit(code, work()), false);
+    if (index === 0) {
+      work().captureMeasurement();
+      state.sceneIdx = 2;
+      work().captureMeasurement();
+      state.solvedDiscs = new Set([1, 2, 5]);
+      state.activeScreen = 'disciplines';
+    } else if (index === 1) {
+      state.solvedExamples = new Set([0, 11, 1]);
+    } else if (index === 2) {
+      state.scientist = 2;
+      work().captureMeasurement();
+      state.scientist = 3;
+      work().captureMeasurement();
+      state.activeScreen = 'reflect';
+    } else {
+      state.center = 1;
+      state.cardProgress = new Map([[1, new Set([0, 1])]]);
+      state.activeScreen = 'inquiry';
+    }
+    work().answers.fill('Deneme <b> & Türkçe ' + index);
+    saveStudy(sim, state, store);
+    store = createFairStore(session, local);
+    const { values } = store.data.drafts[code];
+    const reopened = experiment('1.' + (index + 1), { ...values, activeScreen: values.screen }).state;
+    restoreStudy(sim, reopened, store);
+    const page = studySheet(sim, reopened);
+    assert.deepEqual(page.evidence, work().evidence);
+    assert.deepEqual(page.answers, work().answers);
+    assert.ok(store.submit(code, page, index ? 'Bağlantım ' + index : ''));
+    page.answers[0] = 'Yeni taslak';
+    assert.notEqual(store.data.entries[code].answers[0], page.answers[0]);
+    assert.equal(store.count, index + 1);
+  }
+  assert.equal(store.next, undefined);
+  assert.equal(createFairStore(memoryStorage(), local).count, 0);
+  store.data.author = 'Ada </div><script>test</script>';
+  store.data.reflection = 'Gözlemlerimi karşılaştırdım.';
+  store.remember(true);
+  const persisted = createFairStore(memoryStorage(), local);
+  assert.equal(persisted.count, 4);
+  const html = portfolioHTML(persisted.data);
+  assert.equal(html.match(/<section>/g).length, 4);
+  assert.match(html, /Bağlantım 3/);
+  assert.match(html, /Deneme &lt;b&gt; &amp; Türkçe 2/);
+  assert.match(html, /Gözlemlerimi karşılaştırdım/);
+  assert.doesNotMatch(html, /<script>/);
+  persisted.clear();
+  assert.equal(createFairStore(session, local).count, 0);
+
+  for (const project of UNIT_PROJECTS) {
+    const { unit, stations } = project;
+    assert.equal(stations.length, unit === 4 ? 6 : 7);
+    const projectStore = createFairStore(session, local, project);
+    assert.equal(projectStore.count, 0);
+    for (const station of stations) {
+      const { code, index } = station;
+      const { sim, state } = experiment(unit + '.' + (index + 1));
+      assert.equal(sim.code, code);
+      assert.equal(sim.projectUnit, unit);
+      assert.equal(projectStore.next.code, code);
+      const work = () => studySheet(sim, state);
+      assert.ok(work().missing);
+      assert.equal(projectStore.submit(code, work()), false);
+      for (const trial of work().trials) {
+        assert.ok(work().missing);
+        prepareTrial(sim, state, trial);
+        assert.equal(work().capture, trial.label, code);
+        work().captureMeasurement();
+        work().captureMeasurement();
+      }
+      assert.equal(work().missing, '');
+      assert.equal(work().evidence.length, station.trials.length);
+      assert.doesNotMatch(work().evidence.join(' '), /undefined|NaN|Infinity/);
+      if (code === 'FİZ.9.3.5') {
+        assert.match(work().evidence[0], /9\.81/);
+        prepareTrial(sim, state, { values: { ...work().trials.at(-1).values, rhoFluid: 800 } });
+        work().captureMeasurement();
+        assert.match(work().evidence.at(-1), /15\.70/);
+      }
+      if (code === 'FİZ.9.4.4') assert.match(work().evidence.at(-1), /41\.8/);
+      if (code === 'FİZ.9.2.7') assert.equal(state.rollT, 1);
+      assert.equal(work().ready, false);
+      work().answers.fill('Kararım <b> ' + code);
+      if (index) {
+        assert.ok(station.bridge);
+        assert.equal(projectStore.submit(code, work()), false);
+        assert.equal(createFairStore(memoryStorage(), local, project).submit(code, work(), 'Bağ'), false);
+      }
+      saveStudy(sim, state, projectStore);
+      const restored = createFairStore(session, local, project);
+      const reopened = experiment(unit + '.' + (index + 1), restored.data.drafts[code].values);
+      restoreStudy(sim, reopened.state, restored);
+      const page = studySheet(sim, reopened.state);
+      assert.deepEqual(page.evidence, work().evidence);
+      assert.equal(page.ready, true);
+      const cited = index ? projectStore.data.entries[stations[index - 1].code].evidence.at(-1) : '';
+      if (index) assert.equal(projectStore.submit(code, page, 'Bağlantı', 'Başka istasyon'), false);
+      assert.ok(projectStore.submit(code, page, index ? 'Bağlantı ' + index : '', cited));
+    }
+    assert.equal(projectStore.next, undefined);
+    assert.equal(projectStore.count, stations.length);
+    const report = portfolioHTML(projectStore.data, project);
+    assert.ok(report.includes(project.product));
+    assert.equal(report.match(/<section>/g).length, stations.length);
+    assert.equal(report.match(/Önceki istasyondan seçtiğim kanıt/g).length, stations.length - 1);
+    assert.match(report, /Kararım &lt;b&gt;/);
+    assert.ok(report.includes('Bağlantı ' + (stations.length - 1)));
+    assert.doesNotMatch(report, /undefined|FİZİK BİLİM ŞENLİĞİ/);
+    projectStore.remember(true);
+  }
+  createFairStore(session, local, UNIT_PROJECTS[1]).clear();
+  assert.deepEqual(UNIT_PROJECTS.map(project => createFairStore(session, local, project).count), [7, 0, 6]);
+  assert.equal(createFairStore(session, local).count, 0);
+  assert.ok(supplementarySims.every(sim => !sim.projectUnit));
+}
+
+console.log('Grade 9 TYMM inventory, four unit portfolios, unit 1 investigations, vector zero, circular motion, barometry, buoyancy, Venturi and thermal regression checks passed.');

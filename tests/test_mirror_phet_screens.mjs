@@ -114,6 +114,10 @@ async function waitForTab() {
 
     const modalCheck = await evaluate(`(() => {
       const modal = document.getElementById('simGuideModal');
+      if (!modal.classList.contains('hidden') || __appState__.learningMode !== 'simulation') {
+        throw new Error('A direct link must open the experiment in simulation mode');
+      }
+      document.getElementById('btnQuickGuide').click();
       const chooser = document.getElementById('guideScreenChooser');
       const cards = Array.from(document.querySelectorAll('.chooser-card'));
       return {
@@ -221,6 +225,7 @@ async function waitForTab() {
     console.log('\n--- TEST 5: Verify Spherical Mirrors (FİZ.11.3.4) PhET Screens ---');
     await evaluate(`(() => {
       window.__selectSimulation__('FİZ.11.3.4');
+      document.querySelector('#modeChooser[open] [data-choose="simulation"]').click();
     })()`);
     await new Promise(r => setTimeout(r, 400));
     // Click start sim in modal

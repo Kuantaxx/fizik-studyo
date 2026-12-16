@@ -718,9 +718,17 @@
   }
 }
 
-#tf7Home .fiz-full-svg .fiz-chassis {
+#tf7Home .fiz-full-svg .fiz-chassis,
+#tf7Home .fiz-full-img.is-animated {
   animation: fizLevitate 4.8s ease-in-out infinite;
   will-change: transform;
+}
+
+#tf7Home .fiz-full-img {
+  object-fit: contain;
+  filter: drop-shadow(0 12px 18px rgba(15, 23, 42, 0.22));
+  user-select: none;
+  pointer-events: none;
 }
 
 #tf7Home .fiz-full-svg .fiz-lev-ring {
@@ -2268,9 +2276,11 @@
   transition: transform 340ms var(--ease), opacity 220ms ease;
 }
 
-#tf7Home .bento-tile-art .bento-art-svg {
+#tf7Home .bento-tile-art .bento-art-svg,
+#tf7Home .bento-tile-art .bento-art-img {
   width: 100%;
   height: 100%;
+  object-fit: cover;
   display: block;
 }
 
@@ -3061,3 +3071,36 @@ html[data-a11y-contrast="more"] #tf7Home :where(a, button, input, [tabindex]):fo
     white-space: nowrap;
   }
 }
+
+/* Okunabilir Kart ve Küresel Yazı Boyutu Ölçekleme */
+#tf7Home .unit-code {
+  font-size: calc(13px * var(--ui-font-scale, 1));
+}
+
+#tf7Home .unit-title,
+#tf7Home .unit-title-btn {
+  font-size: calc(16.8px * var(--ui-font-scale, 1));
+  line-height: 1.32;
+}
+
+#tf7Home .unit-desc {
+  font-size: calc(14.2px * var(--ui-font-scale, 1));
+  line-height: 1.52;
+  -webkit-line-clamp: 3;
+}
+
+#tf7Home .tag {
+  font-size: calc(12.6px * var(--ui-font-scale, 1));
+}
+
+#tf7Home .visited-pill,
+#tf7Home .enrich-pill,
+#tf7Home .support-pill {
+  font-size: calc(11.8px * var(--ui-font-scale, 1));
+}
+
+#tf7Home .dossier-title { font-size: calc(18px * var(--ui-font-scale, 1)); }
+#tf7Home .dossier-code,
+#tf7Home .dossier-theme { font-size: calc(13.5px * var(--ui-font-scale, 1)); }
+#tf7Home .dossier-lbl { font-size: calc(12.5px * var(--ui-font-scale, 1)); }
+#tf7Home .dossier-text { font-size: calc(14.5px * var(--ui-font-scale, 1)); line-height: 1.58; }

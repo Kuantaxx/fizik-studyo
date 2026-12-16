@@ -122,7 +122,7 @@ def make_handler(root_dir: Path, identity: bytes, tracker: ActivityTracker):
             )
             self.send_header(
                 'Content-Security-Policy',
-                "default-src 'self'; script-src 'self' 'sha256-NvLqg7sa9HUlTP8WfdaFT44Dt5mX9YaDyt7576wkfUw=' 'sha256-uMOR++NmTKkiCKAQC7vVE15LUO6uJ6q7GbKozVfNYgE=' 'sha256-h3k2OM4m3sgXSp/lFtZE/qEje10HwwrDh9H36YhNHGI='; "
+                "default-src 'self'; script-src 'self' 'sha256-NvLqg7sa9HUlTP8WfdaFT44Dt5mX9YaDyt7576wkfUw=' 'sha256-uMOR++NmTKkiCKAQC7vVE15LUO6uJ6q7GbKozVfNYgE=' 'sha256-19HkaMGG+5XoJjZl+0fcPnanXVcd2G10bonQ8gD36pM='; "
                 "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
                 "media-src 'self' blob:; font-src 'self'; "
                 "connect-src 'self' blob:; worker-src 'self' blob:; "

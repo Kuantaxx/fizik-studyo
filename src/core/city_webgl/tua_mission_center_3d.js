@@ -2617,6 +2617,10 @@ export function createTuaMissionCenter3D({
       ringY: 0.036,
       proximityRadius: 3.1,
       cardScale: 0.15,
+      enableCollectibles: false,
+      enableHud: false,
+      enableFocusRing: false,
+      enableSound: false,
       prefersReducedMotion
     });
 

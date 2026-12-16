@@ -225,7 +225,7 @@ function decorateEnrichBRig3D(vp, root, code) {
       g.strokeStyle = 'rgba(245,158,11,0.20)';
       for (let y = 32; y < h - 32; y += 28) { g.beginPath(); g.moveTo(20, y); g.lineTo(w - 20, y); g.stroke(); }
       g.textAlign = 'center'; g.fillStyle = '#fde68a'; g.font = '700 20px monospace';
-      g.fillText('k_par = Σkᵢ  ·  1/k_ser = Σ(1/kᵢ)', w * 0.5, h - 18);
+      g.fillText('Yay düzenekleri', w * 0.5, h - 18);
     });
     addFramedBoard3D(vp, root, 3.16, 2.32, 0.045, gTex, 0, 1.48, -0.58, 0, 0, 0xf59e0b);
     return;
@@ -281,7 +281,7 @@ function decorateEnrichBRig3D(vp, root, code) {
       g.fillStyle = '#0c1828'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#facc15'; g.fillRect(0, 0, w, 10);
       g.fillStyle = '#fefce8'; g.font = '700 26px monospace'; g.textAlign = 'center';
-      g.fillText('I = I₀ · cos²θ', w * 0.5, 62);
+      g.fillText('Işık şiddeti', w * 0.5, 62);
     });
     addFramedBoard3D(vp, root, 1.56, 0.42, 0.03, mTex, 0, 0.18, 0.78, -0.55, 0, 0xfacc15);
     return;
@@ -972,7 +972,7 @@ export function createTymmEnrichmentRig3DB(sim) {
           ? -(0.18 + clA * 0.18)
           : sx > -0.22 ? -0.26 * (centerBoost / 0.58) : 0.22 * (centerBoost / 0.58);
       }
-      c.hud.show('YARIŞ ARACI BASTIRMA KUVVETİ', `v_max = ${fmt(vMax * 3.6, 0)} km/h (${fmt(vMax, 1)} m/s)`, `F_d = ${fmt(fDown / 1000, 1)} kN · C_L·A = ${fmt(clA, 2)}`, '#38bdf8');
+      c.hud.show('YARIŞ ARACI BASTIRMA KUVVETİ', `v_max = ${fmt(vMax * 3.6, 0)} km/h (${fmt(vMax, 1)} m/s)`, `F_d = ${fmt(fDown / 1000, 1)} kN · Kanat ayarı ${fmt(clA, 2)}`, '#38bdf8');
     });
   }
 
@@ -1225,7 +1225,7 @@ export function createTymmEnrichmentRig3DB(sim) {
       c.witness[1].position.set(px, 0.93, pz);
       setSeg(vp.THREE, c.shiftArr, ex, 0.93, ez, px, 0.93, pz);
       c.witness[0].visible = c.witness[1].visible = c.shiftArr.visible;
-      c.hud.show(optics.med.name, `n₂ = ${fmt(optics.med.n, 2)} · i = e = ${fmt(st.incDeg, 0)}°`,
+      c.hud.show(optics.med.name, `n₂ = ${fmt(optics.med.n, 2)} · Geliş ${fmt(st.incDeg, 0)}°`,
         `Yanal kayma  ${fmt(optics.dCm, 2)} cm`, '#5fdfa8');
     });
   }

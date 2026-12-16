@@ -506,7 +506,7 @@ export const GRADE11_EXTRA_A = [
     mode: '2d',
     title: 'Statik, Kinetik Sürtünme ve Temas Alanı',
     skill: 'FBAB8 • Veri ve Grafik Yorumlama',
-    outcome: 'Uygulanan kuvvet arttıkça statik sürtünme kuvvetinin eşik değere kadar arttığını, hareket başlayınca sabit kinetik sürtünmeye düştüğünü ve sürtünme kuvvetinin temas yüzey alanından bağımsız olduğunu analiz eder.',
+    outcome: 'Duran ve kayan cisimlerde sürtünme kuvvetini deneyle karşılaştırır.',
     context: 'Yatay düzlemde dinamometre ile çekilen kızağın harekete geçme eşiği, kayma sürtünmesi ve geniş/dar temas yüzeyi karşılaştırması.',
     steps: [
       'Tahmin Et: Masa üzerinde duran bir kızağa küçük bir kuvvet uyguladığında statik sürtünme her zaman maksimum değerinde midir?',
@@ -758,14 +758,14 @@ export const GRADE11_EXTRA_A = [
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Sürtünme Kuvvetinin Matematiksel Modeli (Temas Alanı)',
+    title: 'Sürtünme Kuvveti ve Temas Alanı',
     skill: 'FBAB6 • Değişken Kontrolü ve Sürtünme Modeli',
-    outcome: 'Kinetik sürtünme kuvvetinin temas yüzey alanından bağımsız olduğunu, yalnızca normal kuvvet ve yüzey cinsine bağlı olduğunu deneysel olarak kanıtlar.',
+    outcome: 'Farklı yüzey ve yüklerle yaptığı ölçümlerden sürtünme kuvveti için bir model önerir.',
     context: 'Aynı dikdörtgenler prizması bloğun geniş, orta ve dar yüzeyleri üzerinde sabit hızla çekilmesi.',
     steps: [
       'Tahmin Et: Bloğu sırasıyla Geniş (0.24 m²), Orta (0.12 m²) ve Dar (0.06 m²) yüzeyi üzerine yerleştir.',
-      'Gözle: Temas alanı 4 kat küçülürken taban basıncının 4 kat arttığını, ancak sabit hızla çeken dinamometre kuvveti ve kinetik sürtünme değerinin hiç değişmediğini gözlemle.',
-      'Açıkla: Kütle veya sürtünme katsayısını değiştirerek kinetik sürtünmenin yalnızca normal kuvvete ve yüzeylerin cinsine bağlı olduğunu doğrula.'
+      'Gözle: Kütleyi ve zemini aynı tutarak temas alanını değiştir. Basınç ve dinamometre ölçümlerini kaydet.',
+      'Açıkla: Kütleyi ve yüzey türünü ayrı ayrı değiştirdiğinde ne gözledin? Sürtünmeyi hangi verilerle açıklayabilirsin?'
     ],
     misconception: 'Yüzey alanı genişledikçe sürtünme kuvvetinin artacağı sanılır. Oysa alan büyüdükçe birim alana düşen basınç aynı oranda azalır; toplam gerçek mikroskopik temas alanı ve kinetik sürtünme kuvveti sabit kalır.',
     boundary: 'Sert kuru yüzeyler için Amontons-Coulomb kuru sürtünme modeli geçerlidir.',
@@ -1162,9 +1162,9 @@ export const GRADE11_EXTRA_A = [
       ctx.fillStyle = lab.isDark ? '#6ee7b7' : '#064e3b';
       ctx.font = '600 10px system-ui, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('N·cosθ', pNY.x + 6, (pCar.y + pNY.y) * 0.5);
+      ctx.fillText('Düşey bileşen', pNY.x + 6, (pCar.y + pNY.y) * 0.5);
       ctx.textAlign = 'center';
-      ctx.fillText('N·sinθ', (pNY.x + pNTip.x) * 0.5, pNY.y - 6);
+      ctx.fillText('Yatay bileşen', (pNY.x + pNTip.x) * 0.5, pNY.y - 6);
       ctx.restore();
       lab.drawVector(cx, cy, nx, ny, { color: PALETTE.emerald, label: 'N' });
       // Horizontal centripetal force F_m pointing left toward curve center
@@ -1269,7 +1269,7 @@ export const GRADE11_EXTRA_A = [
     ],
     probe: {
       question: 'Şiddetli bir düzgün dış elektrik alan (E₀) içine yerleştirilen kapalı, içi boş metal bir kürenin iç boşluğundaki net elektrik alan kaçtır?',
-      options: ['E₀', 'E₀ / 2', '2·E₀', '0'],
+      options: ['Dış alan kadar', 'Dış alanın yarısı', 'Dış alanın iki katı', 'Sıfır'],
       correct: 3,
       explanation: 'İletken yüzeydeki serbest yükler dış alana karşı koyacak biçimde yeniden dağılır ve elektrostatik dengede kapalı iletken boşluğun içinde net elektrik alan daima sıfır olur.'
     },
@@ -1535,7 +1535,7 @@ export const GRADE11_EXTRA_A = [
     steps: [
       'Tahmin Et: İki mıknatıs yaklaştırıldığında alan çizgileri birbirini kesebilir mi? Eş ve zıt kutuplar arasındaki desen nasıl farklılaşır?',
       'Gözle: Kutup yönelimini, mesafesini ve mıknatıs şiddetini değiştirerek pusula/alan çizgisi dağılımını gözlemle.',
-      'Açıkla: Alan çizgilerinin dışarıda N’den S’ye uzanan kapalı eğriler olduğunu ve çizgi sıklığının alan şiddetiyle ilişkisini açıkla.'
+      'Açıkla: Alan çizgilerinin yönü ve sıklığıyla ilgili hangi örüntüleri buldun? Farklı kutup düzenlerine çizerek uygula.'
     ],
     misconception: 'Manyetik alan çizgilerinin birbirini kesebileceği veya yalnızca mıknatısların dışında var olduğu sanılır. Oysa alan çizgileri asla kesişmez ve mıknatıs içinde S\'den N\'ye kapalı döngüler oluşturur.',
     boundary: 'Alan çizgileri nitel kutup modeliyle çizilir. Sayısal alan ve kuvvet, noktasal dipol yaklaşımına dayanır. Ortam havadır ve mıknatıslar özdeştir.',
@@ -1834,7 +1834,7 @@ export const GRADE11_EXTRA_A = [
     steps: [
       'Tahmin Et: Akım taşıyan bir tel manyetik alan çizgilerine paralel yerleştirildiğinde üzerine manyetik kuvvet etki eder mi?',
       'Gözle: Tel–alan açısını 0°’den 90°’ye değiştir; ardından akım, manyetik alan ve tel uzunluğunu oynatıp kuvvet vektörünü kaydet.',
-      'Açıkla: Manyetik kuvvetin neden açının sinüsüne bağlı olduğunu ve yönünün sağ el kuralıyla nasıl belirlendiğini açıkla.'
+      'Açıkla: Açı ile kuvvet büyüklüğü arasındaki ilişkiyi üç ölçümle yorumla. Akımın yönü değiştiğinde ne oldu?'
     ],
     misconception: 'Manyetik alan çizgileri yönünde akım geçen tele de kuvvet etki ettiği sanılır; oysa tel manyetik alan çizgilerine paralel konuma geldiğinde tele etki eden manyetik kuvvet sıfır olur.',
     boundary: 'Tel düzgün ve homojen manyetik alan bölgesinde yer alır; yer çekimi ve temas sürtünmesi kuvvet ölçümünden ayrıştırılmıştır.',
@@ -2282,7 +2282,7 @@ export const GRADE11_EXTRA_A = [
     steps: [
       'Tahmin Et: Bir akım makarasının sarım sayısını sabit tutup boyunu iki katına uzatırsan içindeki manyetik alan değişir mi?',
       'Gözle: Akım şiddeti, sarım sayısı ve makara uzunluğunu tek tek değiştirerek merkezdeki manyetik alan büyüklüğünü ve yönünü ölç.',
-      'Açıkla: Selenoid içindeki manyetik alanın yalnızca toplam sarıma değil, birim uzunluktaki sarım yoğunluğuna (N/L) bağlı olduğunu açıkla.'
+      'Açıkla: Bobinin uzunluğunu ve sarım sayısını ayrı ayrı değiştir. Hangi ayarlarda benzer alanlar ölçtün?'
     ],
     misconception: 'Selenoidin manyetik alanının yalnızca toplam sarım sayısına bağlı olduğu sanılır; oysa belirleyici olan birim uzunluğa düşen sarım sıklığıdır.',
     boundary: 'Uzun ideal selenoid yaklaşımı kullanılır; merkez eksenindeki düzgün alan hesaplanır.',
@@ -2789,7 +2789,7 @@ export const GRADE11_EXTRA_A = [
     steps: [
       'Tahmin Et: Çerçeve düzlemi manyetik alan çizgilerine paralel olduğunda manyetik akı en büyük değerinde midir, yoksa sıfır mıdır?',
       'Gözle: Normal–alan açısını 0°’den 90°’ye değiştir; ardından alan şiddeti ve çerçeve alanını oynatıp çerçeveden geçen çizgi sayısını ölç.',
-      'Açıkla: Akının neden yüzey normali ile alan arasındaki açının kosinüsüne bağlı olduğunu geometrik kesit üzerinden açıkla.'
+      'Açıkla: Farklı açılarda ölçtüğün akıyı yüzeyin alana göre konumuyla nasıl ilişkilendirirsin?'
     ],
     misconception: 'Çerçeve düzlemi manyetik alan çizgilerine paralel olduğunda akının en büyük olacağı sanılır; oysa bu konumda alan çizgileri çerçevenin içinden geçmediği için manyetik akı sıfırdır.',
     boundary: 'Mıknatıs kutupları arasındaki manyetik alan düzgün kabul edilmiştir; çerçeve tek sarımlı düzlemsel yüzey olarak modellenmiştir.',
@@ -3520,7 +3520,7 @@ export const GRADE11_EXTRA_A = [
     steps: [
       'Tahmin Et: Alternatörün dönme frekansını iki katına çıkardığında sinüs dalgasının yalnızca sıklığı mı artar, tepe gerilimi de değişir mi?',
       'Gözle: Dönme frekansı, manyetik alan ve sarım sayısını ayrı ayrı değiştirerek dalga biçiminin periyodunu ve genliğini kaydet.',
-      'Açıkla: Dönme hızı arttıkça akı değişim hızının da artması nedeniyle tepe emk’nin neden frekansla orantılı büyüdüğünü açıkla.'
+      'Açıkla: İki farklı dönüş hızında frekans ve tepe gerilimini karşılaştır. Yeni bir dönüş hızı için tahminini sına.'
     ],
     misconception: 'Alternatörün frekansı artırıldığında yalnızca dalganın sıklığının arttığı, genliğin sabit kalacağı sanılır. Oysa akı değişim hızı dönme sıklığıyla doğrudan arttığından frekans artışı gerilimin genliğini de doğrusal olarak artırır.',
     boundary: 'Düzgün manyetik alan, sabit yük direnci R = 10 Ω ve bobin alanı A = 0.025 m² kabul edilir.',

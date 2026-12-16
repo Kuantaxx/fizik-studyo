@@ -174,7 +174,7 @@ export const GRADE12_EXTRA_SIMS = [
       'Ortamı Dünya, Ay ve Mars arasında değiştirerek yay sarkacı ile basit sarkacın yer çekimine tepkisini karşılaştır.',
       'Basit sarkaç modunda başlangıç açısını büyük değerlere çıkararak küçük açı yaklaşımı ile gerçek salınım periyodu arasındaki farkı incele.'
     ],
-    misconception: 'Yay sarkacının periyodunun yer çekimi ivmesine bağlı olduğu ve basit sarkacın periyodunun asılan kütleye bağlı olduğu sıkça karıştırılır. Gerçekte yay sarkacının periyodu yer çekiminden bağımsızdır; basit sarkacın periyodu ise kütleden bağımsız olup ip uzunluğu ve yer çekimi ivmesine bağlıdır.',
+    misconception: 'Sarkacın periyodunu karşılaştırmak için hangi koşulları aynı tutarsın?',
     boundary: 'Yay kütlesiz ve ideal kabul edilir; sürtünme ve hava direnci ihmal edilmiştir. Basit sarkaçta büyük açılar için doğrusal olmayan tam hareket denklemi çözülür.',
     legend: [
       { color: PALETTE.emerald, label: 'Anlık Hız Vektörü' },
@@ -271,7 +271,7 @@ export const GRADE12_EXTRA_SIMS = [
         'İkisinin de periyodu değişmez.'
       ],
       correct: 1,
-      explanation: 'Yay sarkacının periyodu yalnızca cismin kütlesine ve yayın esneklik sabitine bağlı olduğundan yer çekimi değişiminden etkilenmez. Basit sarkaçta geri çağırıcı kuvvet ağırlıktan kaynaklandığı için Ay’daki daha küçük yer çekimi ivmesi salınımı yavaşlatır ve periyodu büyütür.'
+      explanation: 'Dünya ve Ay ayarlarında her sistemin on salınım süresini karşılaştır. Ölçümlerin tahminini destekliyor mu?'
     },
     init(st) {
       st.t = 0;
@@ -507,7 +507,7 @@ export const GRADE12_EXTRA_SIMS = [
       ctx.textAlign = 'left';
       ctx.fillText(isSpring ? 'UZANIM x(t) — OSİLOSKOP' : 'AÇI θ(t) — OSİLOSKOP', sideX + 10, scY + 15);
 
-      drawPill(ctx, fx + 14, fy + 22, isSpring ? 'Yay Sarkacı · T = 2π√(m/k) (g’den bağımsız)' : 'Basit Sarkaç · T = 2π√(L/g) (m’den bağımsız)', PALETTE.cyan, dark, { align: 'left', fontSize: 10, height: 22, dot: true });
+      drawPill(ctx, fx + 14, fy + 22, isSpring ? 'Yay Sarkacı' : 'Basit Sarkaç', PALETTE.cyan, dark, { align: 'left', fontSize: 10, height: 22, dot: true });
 
       ctx.restore();
       ctx.save();
@@ -1509,7 +1509,7 @@ export const GRADE12_EXTRA_SIMS = [
 
         drawDigitalMeter(ctx, fx + fw - 172, fy + 14, 158, 60, { title: 'SAÇILAN λ′', value: fmt(lamOut, 2), unit: 'pm', sub: `Gelen λ₀ = ${fmt(st.lambda0, 0)} pm`, accent: '#fb923c', dark: true, radius: 9 });
         drawDigitalMeter(ctx, fx + fw - 172, fy + 82, 158, 56, { title: 'DALGA BOYU FARKI Δλ', value: '+' + fmt(dLam, 2), unit: 'pm', accent: '#c084fc', dark: true, radius: 9 });
-        drawPill(ctx, fx + 14, fy + 22, 'Compton Saçılması · Δλ = (h/mₑc)(1 − cos θ)', '#c084fc', true, { align: 'left', fontSize: 10.2, height: 22, dot: true });
+        drawPill(ctx, fx + 14, fy + 22, 'Compton Saçılması', '#c084fc', true, { align: 'left', fontSize: 10.2, height: 22, dot: true });
       } else {
         // de Broglie electron double-slit diffraction chamber
         const V = Math.max(10, Number(st.voltaj) || 150);
@@ -1579,7 +1579,7 @@ export const GRADE12_EXTRA_SIMS = [
         ctx.stroke();
 
         drawDigitalMeter(ctx, fx + fw - 166, fy + 14, 152, 56, { title: 'de BROGLIE λ', value: fmt(lamPm, 1), unit: 'pm', sub: `V = ${fmt(V, 0)} V · d = ${fmt(dNm, 2)} nm`, accent: PALETTE.emerald, dark: true, radius: 8 });
-        drawPill(ctx, fx + 14, fy + 22, 'de Broglie Madde Dalgası · λ = h / √(2meV)', PALETTE.emerald, true, { align: 'left', fontSize: 10.2, height: 22, dot: true });
+        drawPill(ctx, fx + 14, fy + 22, 'de Broglie Madde Dalgası', PALETTE.emerald, true, { align: 'left', fontSize: 10.2, height: 22, dot: true });
       }
 
       ctx.restore();

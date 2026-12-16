@@ -9,7 +9,11 @@ Fizik Stüdyo, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik pr
 - **Yerel ağ** · Aynı ağdaki bir telefondan erişmek için Mac'te `./Fizik-Stüdyo.command --lan --no-open` çalıştırıp terminalde yazan adresi açın.
 - **Geliştirme sunucusu** · Proje kökünde `python3 -m http.server 8080` çalıştırıp [yerel adresi](http://127.0.0.1:8080/) açın.
 
-Tarayıcı HTTPS veya localhost üzerinden ilk çevrimiçi yüklemeyi tamamlayınca uygulama kabuğu ve deneyler çevrimdışı önbelleğe alınır. Deney ekranındaki menüden kampüs varlıklarını ve mevcut ses kayıtlarını ayrıca indirebilirsiniz. İndirme sayacı her grubun çevrimdışı durumunu gösterir. İndirmediğiniz içerikler ilk kullanımda alınır. Hazır MP3 bulunmayan deneylerde Türkçe anlatım, yapılandırılmış ses hizmetine veya tarayıcının Türkçe ses desteğine bağlıdır. Kamera, bazı cihaz sensörleri ve WebXR için tarayıcının güvenli bağlantı ve donanım koşulları geçerlidir. Sınıf yoklamasında aynı tarayıcı profilindeki sekmeler eşzamanlanır.
+HTTPS veya localhost üzerinden ilk çevrimiçi açılış tamamlanınca deneyler ve Ekin’in dokuz ana sayfa anlatımı çevrimdışı kullanıma hazır olur. Ekin yalnızca **Ekin’den dinle** seçildiğinde konuşur.
+
+174 deneyin Ekin ve Ahmet sesleriyle kaydedilmiş anlatımlarını internetsiz kullanmak için bir deney açın. **Araçlar → Sesler · indir** düğmesine basın ve sayacın **hazır** durumuna gelmesini bekleyin. Paketi indirmeden dinlediğiniz kayıtlar da tarayıcıda saklanır. Yerel proje klasöründen `index.html` açıldığında kayıtlar doğrudan diskten okunur. Canlı ölçümlerin seslendirilmesi için cihazın Türkçe sesi veya bir ses hizmeti gerekir.
+
+Kamera, bazı cihaz sensörleri ve WebXR için tarayıcının güvenli bağlantı ve donanım koşulları geçerlidir. Sınıf yoklamasında aynı tarayıcı profilindeki sekmeler eşzamanlanır.
 
 ## Geliştirme ve doğrulama
 
@@ -41,7 +45,19 @@ Vercel dağıtımı statik HTML, CSS ve JavaScript kullanır. Dağıtım ayarlar
 | [scripts](scripts) | Ses üretim betikleri ve isteğe bağlı yerel seslendirme sunucusu |
 | [tests](tests) | Sayısal doğrulama, katalog ve tarayıcı testleri |
 
-Sesli rehberin güncel metinlerini `node scripts/narration_manifest.mjs` ile ağ bağlantısı olmadan inceleyebilirsiniz. İsteğe bağlı `scripts/generate_tr_audio.py` betiği çalıştırıldığında metinleri harici ses hizmetine gönderir. MP3 ekledikten sonra `npm run build` ile kayıt listesini ve çevrimdışı dosya özetlerini yenileyin.
+Sesli rehberin metinlerini ağ bağlantısı olmadan incelemek için `node scripts/narration_manifest.mjs` çalıştırın. Ekin’in metinlerini görmek için `--ekin` ekleyin.
+
+Kayıtları yenilemek için Python ortamında `edge-tts`, Ekin’in duraklamalarını düzenlemek için de FFmpeg veya `imageio-ffmpeg` gerekir. Aşağıdaki üretim komutları, güncellenmesi gereken metinleri harici ses hizmetine gönderir. Son derleme metni ve dosya özetini kontrol eder. Eski metne ait kayıtlar oynatılmaz.
+
+```sh
+python3 scripts/generate_tr_audio.py --ekin
+python3 scripts/align_ekin.py
+python3 scripts/generate_tr_audio.py
+python3 scripts/generate_tr_audio.py --voice tr-TR-AhmetNeural
+npm run build
+```
+
+Ana sayfa kayıtları değiştiğinde `align_ekin.py` Türkçe metni son MP3 ile eşleştirir. Bu adım için Python 3.12 ortamında `python3 -m pip install torch==2.8.0 transformers==4.57.6 imageio-ffmpeg` kullanabilirsiniz. Betik ilk çalıştırmada [Türkçe konuşma modelini](https://huggingface.co/cahya/wav2vec2-base-turkish-cv8) indirir ve kayıtları yerel olarak işler. `--force` tüm zamanlamaları yeniler. Uygulama yalnızca `manifest.json` içindeki 20 ms aralıklı işaretleri kullanır. Normal derleme ve çevrimdışı oynatma için model gerekmez.
 
 Yeni bir deney eklerken ilgili sınıf dizininde simülasyonu tanımlayın, sınıfın `index.js` dosyası üzerinden kayda ekleyin ve katalog ile fizik testlerini çalıştırın.
 

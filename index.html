@@ -4,16 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f6b63" />
-  <meta name="description" content="9, 10, 11 ve 12. sınıf MEB TYMM fizik deneyleri, adım adım formül çözücü, Deneyap Atölyesi, akıllı tahta ve çevrimdışı kullanım." />
+  <meta name="description" content="9, 10, 11 ve 12. sınıf MEB TYMM fizik deneyleri, etkileşimli ölçümler, Deneyap Atölyesi, akıllı tahta ve çevrimdışı kullanım." />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="tr_TR" />
-  <meta property="og:title" content="TYMM Fizik Laboratuvarı — 9–12. Sınıf Etkileşimli Deneyler" />
+  <meta property="og:title" content="TYMM Sanal Fizik Laboratuvarı — 9–12. Sınıf Etkileşimli Deneyler" />
   <meta property="og:description" content="MEB TYMM 9–12. sınıf fizik simülasyonları, Deneyap Atölyesi ve Türkçe sesli deney rehberi." />
   <meta property="og:image" content="assets/og-preview.png" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="TYMM Fizik Laboratuvarı" />
+  <meta name="twitter:title" content="TYMM Sanal Fizik Laboratuvarı" />
   <meta name="twitter:description" content="9–12. sınıf MEB fizik kazanımları için deneyler." />
-  <title>TYMM Fizik Laboratuvarı — 9–12. Sınıf Etkileşimli Deneyler</title>
+  <title>TYMM Sanal Fizik Laboratuvarı — 9–12. Sınıf Etkileşimli Deneyler</title>
   <script>
     try {
       var st = localStorage.getItem('tymm_theme');
@@ -35,20 +35,22 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="assets/icon_app.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="css/studio.css?v=9.46.80" />
-  <link rel="stylesheet" href="css/catalog.css?v=9.46.80" />
-  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.80" />
-  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.80" />
-  <link rel="stylesheet" href="css/home-optik.css?v=9.46.80" />
-  <link id="homeDesignsStylesheet" rel="stylesheet" href="css/home-tf7-designs.css?v=9.46.80" disabled />
-  <link id="homeSignatureStylesheet" rel="stylesheet" href="css/home-signature.css?v=9.46.80" disabled />
-  <link id="homeCityStylesheet" rel="stylesheet" href="css/home-city-webgl.css?v=9.46.80" media="not all" />
-  <noscript><link rel="stylesheet" href="css/home-city-webgl.css?v=9.46.80" /></noscript>
-  <link rel="stylesheet" href="css/sandbox.css?v=9.46.80" />
-  <link rel="stylesheet" href="css/sandbox_circuit.css?v=9.46.80" />
-  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.80" />
-  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.80" />
-  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.80" />
+  <link rel="stylesheet" href="css/studio.css?v=9.46.98" />
+  <link rel="stylesheet" href="css/catalog.css?v=9.46.98" />
+  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.98" />
+  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.98" />
+  <link rel="stylesheet" href="css/home-optik.css?v=9.46.98" />
+  <link id="homeDesignsStylesheet" rel="stylesheet" href="css/home-tf7-designs.css?v=9.46.98" disabled />
+  <link id="homeSignatureStylesheet" rel="stylesheet" href="css/home-signature.css?v=9.46.98" disabled />
+  <link id="homeCityStylesheet" rel="stylesheet" href="css/home-city-webgl.css?v=9.46.98" media="not all" />
+  <noscript><link rel="stylesheet" href="css/home-city-webgl.css?v=9.46.98" /></noscript>
+  <link id="sandboxStylesheet" rel="stylesheet" href="css/sandbox.css?v=9.46.98" media="not all" />
+  <noscript><link rel="stylesheet" href="css/sandbox.css?v=9.46.98" /></noscript>
+  <link id="sandboxCircuitStylesheet" rel="stylesheet" href="css/sandbox_circuit.css?v=9.46.98" media="not all" />
+  <noscript><link rel="stylesheet" href="css/sandbox_circuit.css?v=9.46.98" /></noscript>
+  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.98" />
+  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.98" />
+  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.98" />
   <script>
     // Compatibility shims for older classroom browsers (Safari 14/iPadOS 14).
     if (!Object.hasOwn) {
@@ -152,7 +154,11 @@
         <button type="button" class="view-mode-btn" data-view="split" aria-pressed="false" title="2B ve 3B Yan Yana Görünüm">2B+3B</button>
         <button type="button" class="view-mode-btn" data-view="3d" aria-pressed="false" title="3 Boyutlu Stüdyo Görünümü">3B</button>
       </div>
-      <button type="button" id="btnQuickFocus" class="rail-btn tb-focus-pill" aria-pressed="false" title="Tam Ekran Odak Görünümü [Z]" aria-label="Odak Görünümünü Aç veya Kapat">
+      <div class="learning-switch" role="group" aria-label="Çalışma modu">
+        <button type="button" data-learning="simulation" aria-pressed="true" aria-label="Simülasyon Modu" title="Simülasyon Modu">Simülasyon<span> Modu</span></button>
+        <button type="button" data-learning="task" aria-pressed="false" aria-label="Görev Modu" title="Görev Modu">Görev<span> Modu</span></button>
+      </div>
+      <button type="button" id="btnQuickFocus"  class="rail-btn tb-focus-pill" aria-pressed="false" title="Tam Ekran Odak Görünümü [Z]" aria-label="Odak Görünümünü Aç veya Kapat">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
         </svg>
@@ -180,15 +186,19 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
       </div>
-      <div id="presentationActions" class="presentation-actions" role="group" aria-label="Akıllı tahta araçları" hidden>
-        <button type="button" id="btnPresentationDraw" class="t-btn" aria-pressed="false">Çizim</button>
-        <button type="button" id="btnPresentationShare" class="t-btn">Karekod</button>
-        <button type="button" id="btnPresentationExit" class="t-btn">Sunumu kapat</button>
-      </div>
     </div>
 
     <!-- Zone 3 (Right): Clear Labeled Pedagogical Pills + Theme + Menus + Right Panel Toggle -->
     <div class="topbar-right">
+      <div id="presentationActions" class="presentation-actions" role="group" aria-label="Ders Sunumu araçları" hidden>
+        <button type="button" id="btnPresentationPredict" class="t-btn" aria-pressed="false">Sonuçları gizle</button>
+        <button type="button" id="btnPresentationTask" class="t-btn" aria-pressed="false">Görevi göster</button>
+        <button type="button" id="btnPresentationGraph" class="t-btn">Grafiği büyüt</button>
+        <button type="button" id="btnPresentationDraw" class="t-btn" aria-pressed="false">Çizim</button>
+        <button type="button" id="btnPresentationShare" class="t-btn">Karekod</button>
+        <button type="button" id="btnPresentationExit" class="t-btn">Sunumu kapat</button>
+      </div>
+
       <div class="topbar-quick-actions" role="toolbar" aria-label="Hızlı Pedagojik Araçlar">
         <button type="button" id="btnQuickGuide" class="rail-btn tb-pill-btn" title="Deney Yönergesi &amp; Ön Tahmin [U]" aria-label="Deney Yönergesini Aç">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -196,31 +206,30 @@
           </svg>
           <span class="tb-pill-lbl">Yönerge</span>
         </button>
-        <button type="button" id="btnQuickFormula" class="rail-btn tb-pill-btn" aria-pressed="false" title="Canlı Adım Adım Formül Çözücü" aria-label="Canlı Adım Adım Formül Çözücüyü Aç veya Kapat">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 4H6l6 8-6 8h12"/>
-          </svg>
-          <span class="tb-pill-lbl">Formül</span>
-        </button>
         <button type="button" id="btnQuickNarrator" class="rail-btn tb-pill-btn" aria-pressed="false" title="Doğal Türkçe Sesli Deney Rehberi" aria-label="Türkçe Sesli Rehberi Aç veya Kapat">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
           </svg>
           <span class="tb-pill-lbl">Sesli</span>
         </button>
-        <span class="tb-quick-sep" aria-hidden="true"></span>
-        <button type="button" id="btnQuickTheme" class="rail-btn" aria-pressed="false" title="Açık / Koyu Tema Değiştir" aria-label="Açık ve Koyu Tema Arasında Geçiş Yap">
+        <button type="button" id="btnQuickTheme" class="rail-btn" aria-pressed="false" title="Açık / Koyu Tema Değiştir" aria-label="Açık ve Koyu Tema Arasında Geçiş Yap" hidden>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
           </svg>
         </button>
       </div>
       <details class="sim-menu ws-theme-menu" id="wsThemeMenu">
-        <summary id="wsThemeSummary" title="Renk modu: Sistem" aria-label="Renk modu seç">
+        <summary id="wsThemeSummary" title="Görünüm ve erişilebilirlik ayarları" aria-label="Görünüm ayarlarını aç">
           <span class="ws-theme-swatch" id="wsThemeSwatch" data-theme-mode="system" aria-hidden="true"></span>
           <span class="ws-theme-lbl" id="wsThemeLabel">Sistem</span>
         </summary>
-        <div class="sim-menu-panel ws-theme-panel" role="group" aria-label="Renk modları">
+        <div class="sim-menu-panel ws-theme-panel" role="group" aria-label="Görünüm ve erişilebilirlik ayarları">
+          <span class="sim-menu-heading">Yazı Boyutu</span>
+          <div class="tb-font-ctrl" role="group" aria-label="Yazı boyutu ayarı">
+            <button type="button" id="btnQuickFontDec" class="rail-btn tb-font-btn" data-font-step="-1" title="Yazıyı küçült" aria-label="Yazıyı küçült">A−</button>
+            <button type="button" id="btnQuickFontReset" class="rail-btn tb-font-val" data-font-reset="1" title="Varsayılan yazı boyutuna dön" aria-label="Yazı boyutunu sıfırla">100%</button>
+            <button type="button" id="btnQuickFontInc" class="rail-btn tb-font-btn" data-font-step="1" title="Yazıyı büyüt" aria-label="Yazıyı büyüt">A+</button>
+          </div>
           <span class="sim-menu-heading">Renk Modu</span>
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="system" aria-pressed="true"><span class="ws-theme-swatch" data-theme-mode="system" aria-hidden="true"></span><span>Sistem</span></button>
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="okul-lab" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="okul-lab" aria-hidden="true"></span><span>Açık</span></button>
@@ -230,8 +239,9 @@
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="blueprint" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="blueprint" aria-hidden="true"></span><span>Blueprint</span></button>
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="monochrome-pure" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="monochrome-pure" aria-hidden="true"></span><span>Monokrom</span></button>
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="midnight" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="midnight" aria-hidden="true"></span><span>Koyu</span></button>
-          <span class="sim-menu-heading">Kontrast</span>
-          <button type="button" class="tb-icon-btn ws-hc-opt" data-toggle-high-contrast="true" aria-pressed="false" title="Aktif renk modundan bağımsız WCAG AAA yüksek kontrast katmanı"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span>Yüksek kontrast</span></button>
+          <span class="sim-menu-heading">Erişilebilirlik</span>
+          <button type="button" id="btnToggleHighContrast" class="tb-icon-btn ws-hc-opt" data-toggle-high-contrast="true" aria-pressed="false" title="Aktif renk modundan bağımsız WCAG AAA yüksek kontrast katmanı" aria-label="Yüksek Kontrast Katmanını Aç veya Kapat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span>Yüksek kontrast (AAA)</span></button>
+          <button type="button" id="btnToggleColorblind" class="tb-icon-btn" aria-pressed="false" title="Renk Körü Dostu Yüksek Kontrast Palet (Okabe-Ito)" aria-label="Renk Körü Dostu Paleti Aç veya Kapat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Renk körü dostu palet</span></button>
         </div>
       </details>
       <details class="sim-menu" id="teacherToolsMenu">
@@ -249,11 +259,11 @@
             </svg>
             <span>Karekod ve bağlantı</span>
           </button>
-          <button type="button" id="btnSmartboardMode" class="tb-icon-btn" aria-pressed="false" title="Akıllı Tahta Sunum Modu" aria-label="Akıllı Tahta Sunum Modunu Aç veya Kapat">
+          <button type="button" id="btnSmartboardMode" class="tb-icon-btn" aria-pressed="false" title="Ders Sunumu · Akıllı tahta" aria-label="Ders Sunumu">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
             </svg>
-            <span>Akıllı tahta</span>
+            <span>Ders Sunumu</span>
           </button>
           <button type="button" id="btnSnapshot" class="rail-btn" title="Görüntü İndir">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -285,7 +295,7 @@
             </svg>
             <span>3B AR masaya yerleştir</span>
           </button>
-          <label class="sim-menu-field">Renk modu
+          <label class="sim-menu-field" hidden>Renk modu
             <select id="themeSelect" class="tb-select" aria-label="Renk Modu">
               <option value="system">Sistem</option>
               <option value="okul-lab" selected>Açık</option>
@@ -376,19 +386,7 @@
             <span>Video hareket analizi</span>
           </button>
 
-          <span class="sim-menu-heading">Görünüm &amp; Erişilebilirlik</span>
-          <button type="button" id="btnToggleHighContrast" class="tb-icon-btn" data-toggle-high-contrast="true" aria-pressed="false" title="Yüksek Kontrast Katmanı (WCAG AAA)" aria-label="Yüksek Kontrast Katmanını Aç veya Kapat">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>
-            </svg>
-            <span>Yüksek kontrast (AAA)</span>
-          </button>
-          <button type="button" id="btnToggleColorblind" class="tb-icon-btn" aria-pressed="false" title="Renk Körü Dostu Yüksek Kontrast Palet (Okabe-Ito)" aria-label="Renk Körü Dostu Paleti Aç veya Kapat">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-            </svg>
-            <span>Renk körü dostu palet</span>
-          </button>
+          <span class="sim-menu-heading">Ses</span>
           <button type="button" id="btnToggleAudio" class="tb-icon-btn" aria-pressed="false" title="Ses [S]" aria-keyshortcuts="S">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
@@ -426,6 +424,10 @@
       </button>
     </div>
   </header>
+
+  <section id="presentationPrompt" role="region" aria-live="polite" hidden>
+    <strong></strong><p></p>
+  </section>
 
   <!-- LEFT VERTICAL SCENE & MEASUREMENT TOOL RAIL (1-Click Access) -->
   <aside id="stageToolRail" class="stage-tool-rail" role="toolbar" aria-label="Sahne Katmanları ve Ölçüm Araçları">
@@ -605,6 +607,9 @@
   <!-- SUBTLE LEGEND STRIP (Bottom-Left inside open canvas) -->
   <div id="legendDock" class="stage-legend" aria-label="Gösterge Açıklamaları"></div>
 
+  <!-- MEB TYMM LABORATORY SAFETY SIGNS HUD -->
+  <section id="safetySignsHud" class="safety-signs-hud hidden" aria-label="Laboratuvar Güvenlik İşaretleri"></section>
+
   <!-- RIGHT DOCKED INSPECTOR PANEL (Flush Precision Sidebar on Desktop / Bottom Sheet on Small Screens) -->
   <aside id="controlCard" class="inspector-panel" aria-label="Kontroller ve Grafik">
     <div class="inspector-head">
@@ -620,8 +625,14 @@
       </button>
     </div>
 
+    <div id="inspectorViewTabs" class="inspector-view-tabs" role="tablist" aria-label="Sağ panel görünümü">
+      <button type="button" class="inspector-tab-btn active" role="tab" data-inspector-tab="all" aria-selected="true">Tümü</button>
+      <button type="button" class="inspector-tab-btn" role="tab" data-inspector-tab="controls" aria-selected="false">Kontroller</button>
+      <button type="button" class="inspector-tab-btn" role="tab" data-inspector-tab="graph" aria-selected="false">Grafik</button>
+    </div>
+
     <div class="inspector-scroll">
-      <section class="inspector-section" aria-label="Parametreler">
+      <section id="inspectorParamsSection" class="inspector-section" aria-label="Parametreler">
         <div id="controlsList" class="sliders-stack"></div>
         <div id="presetsRow" class="presets-row"></div>
         <div id="envPresetBar" class="env-preset-bar hidden" role="group" aria-label="Ortam ve Gezegen Seçici"></div>
@@ -631,6 +642,7 @@
         <div class="graph-head-row">
           <h2 class="section-title" id="simGraphHeading" tabindex="-1">Canlı grafik</h2>
           <div class="graph-head-actions">
+            <button type="button" id="btnExportGraphPng" class="ghost-graph-btn" title="Canlı grafiği PNG olarak indir" aria-label="Canlı grafiği PNG olarak indir">PNG</button>
             <button type="button" id="btnGhostGraph" class="ghost-graph-btn" aria-pressed="false" title="Mevcut eğriyi hayalet referans olarak sabitle">Sabitle</button>
             <div class="graph-mode-seg" role="group" aria-label="Grafik Modu">
               <button type="button" class="gmode-btn active" data-gmode="model" aria-pressed="true">Model</button>
@@ -777,6 +789,7 @@
       <button type="button" class="grade-pill" data-grade="11" aria-pressed="false">11. Sınıf</button>
       <button type="button" class="grade-pill" data-grade="12" aria-pressed="false">12. Sınıf</button>
     </nav>
+    <div id="catalogRecentStrip" class="catalog-recent-strip" hidden aria-label="Son incelenen deneyler"></div>
     <div class="catalog-summary">
       <span id="catalogResultCount" role="status"></span>
       <button type="button" class="t-btn" id="btnResetCatalogFilter" hidden>Filtreleri temizle</button>
@@ -811,7 +824,7 @@
           <div class="info-card">
             <h3>Günlük yaşam bağlamı</h3>
             <p id="modalContext"></p>
-            <h3 style="margin-top:16px;">Kavram yanılgısı</h3>
+            <h3 style="margin-top:16px;">Tahminini sına</h3>
             <p id="modalMisconception" class="callout-warn"></p>
           </div>
           <div class="info-card">
@@ -860,6 +873,38 @@
   </div>
 
   <!-- QUICK USAGE GUIDE POPUP (Shown concisely on each selected simulation) -->
+  <dialog id="modeChooser" aria-labelledby="modeExperiment" aria-describedby="modeQuestion">
+    <div class="mode-heading">
+      <div><small id="modeGrade"></small><h2 id="modeExperiment"></h2></div>
+      <button type="button" class="mode-close" aria-label="Kapat">×</button>
+    </div>
+    <p id="modeQuestion">Nasıl çalışmak istersin?</p>
+    <div class="mode-options" role="group" aria-labelledby="modeQuestion">
+      <button type="button" data-choose="simulation" autofocus>
+        <img data-fallback="assets/lab/mode-simulation.webp" alt="" width="1104" height="480">
+        <strong>Simülasyon Modu</strong>
+        <span>Ayarları değiştir, deneyi gözlemle ve kendi ölçümlerini yap.</span>
+        <b aria-hidden="true">→</b>
+      </button>
+      <button type="button" data-choose="task">
+        <img data-fallback="assets/lab/mode-task.webp" alt="" width="1104" height="480">
+        <strong>Görev Modu</strong>
+        <span id="modeTaskHint"></span>
+        <b aria-hidden="true">→</b>
+      </button>
+    </div>
+    <section class="mode-guide" aria-labelledby="modeGuideTitle">
+      <h3 id="modeGuideTitle">Deney yönergesi</h3>
+      <ol id="modeSteps"></ol>
+      <details id="modeBackground">
+        <summary>Senaryo ve öğrenme hedefi</summary>
+        <p id="modeScenario"></p>
+        <p id="modeGoal"></p>
+      </details>
+    </section>
+    <label class="mode-remember"><input type="checkbox"> Bu oturumda tekrar sorma</label>
+  </dialog>
+
   <div id="simGuideModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
     <div class="guide-sheet">
       <div class="guide-head">
@@ -877,6 +922,8 @@
         <div class="guide-lead-group">
           <h2 id="guideTitle" class="guide-title">Deney Başlığı</h2>
           <p id="guideOutcome" class="guide-outcome"></p>
+          <div id="guideSafetySigns" class="guide-safety-signs hidden" aria-label="Laboratuvar Güvenlik İşaretleri"></div>
+          <button type="button" class="fair-launch" id="guideFair" hidden>Fizik Bilim Şenliği · 4 istasyonu keşfet →</button>
           <p id="guideCurriculumRoute" class="guide-tip" hidden></p>
         </div>
 
@@ -913,7 +960,7 @@
           </div>
           <div class="guide-notes">
             <div id="guideMisconceptionBox" class="guide-misconception-box hidden">
-              <h3 class="guide-kicker">Kavram yanılgısı</h3>
+              <h3 class="guide-kicker">Tahminini sına</h3>
               <p id="guideMisconception" class="guide-misconception-text"></p>
             </div>
             <div id="guideGravityBox" class="guide-gravity-box hidden" role="note">
@@ -924,10 +971,6 @@
         </div>
       </div>
       <div class="guide-foot">
-        <label class="guide-check">
-          <input type="checkbox" id="chkMuteGuide" />
-          <span>Bu oturumda tekrar gösterme</span>
-        </label>
         <div class="guide-actions">
           <button type="button" id="btnGuideEnter" class="t-btn">Hazırla</button>
           <button type="button" id="btnGuideStart" class="t-btn primary">Deneyi Başlat</button>
@@ -1017,7 +1060,7 @@
 
     if (location.protocol === 'file:') {
       const s = document.createElement('script');
-      s.src = 'vendor/app-bundle.js?v=9.46.80';
+      s.src = 'vendor/app-bundle.js?v=9.46.98';
       s.onerror = () => {
         showStartupNotice(
           'Uygulama paketi yüklenemedi. Finder’da Fizik-Stüdyo.command dosyasını çift tıklayarak yerel sunucuyla açabilirsiniz.',
@@ -1026,10 +1069,10 @@
       };
       document.body.appendChild(s);
     } else {
-      import('./vendor/esm/app.js?v=9.46.80')
-        .catch(() => import('./src/core/app.js?v=9.46.80'))
+      import('./vendor/esm/app.js?v=9.46.98')
+        .catch(() => import('./src/core/app.js?v=9.46.98'))
         .catch((error) => {
-          console.error('TYMM Fizik Laboratuvarı başlatılamadı', error);
+          console.error('TYMM Sanal Fizik Laboratuvarı başlatılamadı', error);
           showStartupNotice('Uygulama dosyaları yüklenemedi. Sayfayı yeniden yükleyin.', 'Yeniden yükle', location.href);
         });
     }

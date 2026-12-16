@@ -9,8 +9,8 @@ import { SURFACE_AMPLITUDE, surfaceWaveParticle } from './wave_media.js';
 import { PALETTE, drawRichText, drawRichCtxText } from '../../core/canvas2d.js';
 
 const _rcdHumanAssets = {
-  normal: { src: 'assets/rcd_human.svg', img: null, loaded: false, failed: false },
-  shock: { src: 'assets/rcd_human_shock.svg', img: null, loaded: false, failed: false }
+  normal: { src: 'assets/rcd_human.png', img: null, loaded: false, failed: false },
+  shock: { src: 'assets/rcd_human_shock.png', img: null, loaded: false, failed: false }
 };
 function _loadRcdVariant(key, lab) {
   const entry = _rcdHumanAssets[key];
@@ -392,8 +392,8 @@ export const GRADE10_EXTRA_TYMM = [
     context: 'Bir laboratuvar aracının doğrusal pistteki hareketini x-t, v-t ve a-t grafikleri üzerinde anlık teğet eğimi ve taralı alanlarla eşzamanlı incelemek.',
     steps: [
       'Tahmin Et: İlk hız (v₀) ve sabit ivme (a) değerlerini ayarlayarak aracın pist üzerindeki hareketini başlatın.',
-      'Gözle: x-t grafiğindeki teğet doğrusunun eğiminin v-t grafiğindeki anlık hız değerine eşit olduğunu gözlemleyin.',
-      'Açıkla: v-t grafiği altında t anına kadar taranan alanın aracın yer değiştirmesine (Δx) eşit olduğunu doğrulayın.',
+      'Gözle: Aynı an için konum grafiğindeki teğetin eğimini ve hız grafiğinde okuduğun değeri kaydet.',
+      'Açıkla: Hız grafiğinin altındaki işaretli alanı yer değiştirme ölçümünle karşılaştır. Hangi ilişkiyi önerirsin?',
       'Açıkla: Negatif ivme seçerek yavaşlama ve yön değiştirme anında v-t grafiğinin zaman eksenini kestiği noktayı inceleyin.'
     ],
     misconception: 'v-t grafiği altında kalan alan her zaman pozitif yol verir yanılgısı; hız negatifken zaman ekseni altında kalan alan negatif yer değiştirmeyi temsil eder.',
@@ -737,8 +737,8 @@ export const GRADE10_EXTRA_TYMM = [
     mode: '2d',
     title: 'Yer Çekimi İvmesi (g) Ölçümü ve h–t²',
     skill: 'FBAB8 • Kütleden Bağımsızlık ve Doğrusallaştırma (h - t²)',
-    outcome: 'Serbest düşen cismin fotokapılardan geçiş sürelerini ölçerek yer çekimi ivmesini (g) h - t² grafiğinin eğiminden deneysel olarak tayin eder.',
-    context: 'Dikey bir deney kulesine yerleştirilen 4 lazer fotokapı sensörüyle düşme mesafesi ile zamanın karesi arasındaki doğrusal ilişkiyi kanıtlamak.',
+    outcome: 'Serbest düşen bir cismin fotokapılardan geçiş verilerini kullanarak yer çekimi ivmesini belirler.',
+    context: 'Bir deney kulesindeki dört fotokapıdan konum ve zaman ölçümleri alarak düşüş hareketini modelle.',
     steps: [
       'Tahmin Et: Kütlesi daha büyük bir küre bırakıldığında serbest düşme süresi kısalır mı? Yükseklik (h) ile t² arasında nasıl bir grafik beklersin?',
       'Gözle: Küre kütlesini, kule yüksekliğini ve ortam ivmesini değiştirerek düşüş süresi ve doğrusallaştırılmış grafik eğimini incele.',
@@ -4132,7 +4132,7 @@ export const GRADE10_EXTRA_TYMM = [
         },
         {
           x1: -3.45, x2: 3.45,
-          title: rcdTripped ? 'AÇMA ÖNCESİ FARK AKIMI (ΔI₀)' : 'FARK AKIMI (ΔI = I_faz − I_nötr)',
+          title: rcdTripped ? 'AÇMA ÖNCESİ FARK AKIMI (ΔI₀)' : 'FARK AKIMI',
           value: `${fmt(deltaShown, 1)} mA`,
           sub: !hasRCD ? 'Röle Devre Dışı' : (rcdTripped ? 'Anlık: 0.0 mA · 30 mA Aşıldı · Röle Açtı' : 'Eşik: 30 mA · İzleniyor'),
           accent: rcdTripped ? PALETTE.emerald : (deltaShown >= 30 ? PALETTE.red : PALETTE.cyan),
@@ -6356,7 +6356,7 @@ export const GRADE10_EXTRA_TYMM = [
       'Açıkla: Derinlik değişiminin kırılmaya nasıl yol açtığını ve frekansın neden yalnızca kaynağa bağlı kaldığını açıkla.'
     ],
     misconception: 'Su dalgası sığ ortama geçince frekansı azalır yanılgısı; frekans yalnızca dalga kaynağına bağlıdır ve ortam değişse de sabit kalır, değişen sürat ve dalga boyudur.',
-    boundary: 'Lise dalga leğeni sığ su modeli kullanılır: yayılma sürati yalnızca derinliğe bağlıdır (v = √(g·h)). Ortam sabitken frekans değiştiğinde sürat değişmez, dalga boyu λ = v/f ters orantılı değişir. 3B yüzeyin genliği şematiktir.',
+    boundary: 'Model sığ suda ilerleyen dalgalarla sınırlıdır. Su derinliği her bölge içinde sabit kabul edilir.',
     legend: [
       { color: PALETTE.cyan, label: '1. Ortam' },
       { color: PALETTE.emerald, label: '2. Ortam' },

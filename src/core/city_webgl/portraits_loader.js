@@ -57,14 +57,14 @@ export function getEkinCutoutUrl() {
   if (isFileProtocol() && globalThis.__EKIN_PORTRAIT__?.cutout) {
     return globalThis.__EKIN_PORTRAIT__.cutout;
   }
-  return 'assets/ekin_cutout.png';
+  return 'assets/ekin_cutout.webp';
 }
 
 export async function ensureEkinCutoutForCanvas() {
-  if (!isFileProtocol()) return 'assets/ekin_cutout.png';
+  if (!isFileProtocol()) return 'assets/ekin_cutout.webp';
   if (globalThis.__EKIN_PORTRAIT__?.cutout) return globalThis.__EKIN_PORTRAIT__.cutout;
   await loadClassicScriptOnce('vendor/ekin-portrait.js');
-  return globalThis.__EKIN_PORTRAIT__?.cutout || 'assets/ekin_cutout.png';
+  return globalThis.__EKIN_PORTRAIT__?.cutout || 'assets/ekin_cutout.webp';
 }
 
 export function preloadScientistPortraits() {

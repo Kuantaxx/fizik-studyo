@@ -186,7 +186,7 @@ export const GRADE10_EXTRA_SIMS = [
     steps: [
       'Tahmin Et: Aracın ilk süratini iki katına çıkardığında toplam durma mesafesi iki katına mı çıkar, yoksa daha fazla mı artar?',
       'Gözle: Tepki süresi ve yol yüzeyini sabit tutup sürati iki katına çıkar; ardından ıslak/buzlu zeminde tepki ve fren mesafelerini ayrı ayrı kaydet.',
-      'Açıkla: Tepki mesafesinin süratle doğrusal, fren mesafesinin ise süratin karesiyle arttığını hız–zaman grafiği üzerinden açıkla.'
+      'Açıkla: Sürati iki katına çıkardığın denemede tepki mesafesini ve fren mesafesini ayrı ayrı karşılaştır.'
     ],
     misconception: 'Sürücünün tehlikeyi gördüğü anda aracın hemen yavaşlamaya başladığı ve ilk sürat iki katına çıkınca durma mesafesinin de yalnızca iki katına çıkacağı düşünülür. Oysa tepki süresince araç sabit süratle ilerler, fren mesafesi ise ilk süratin karesiyle orantılı büyür.',
     boundary: 'Yol yatay ve düzdür; frenleme süresince yavaşlama ivmesi yol yüzeyine bağlı sabit bir değer alır, hava direnci ihmal edilir.',
@@ -1144,7 +1144,7 @@ export const GRADE10_EXTRA_SIMS = [
     title: 'İletkenin Direnci ve Reosta',
     relatedCodes: ['FİZ.10.3.3', 'FİZ.10.3.2'],
     skill: 'FBAB7 • Deney Tasarlama ve Değişken Kontrolü',
-    outcome: 'Bir iletkenin elektrik direncinin yapıldığı maddenin cinsine, uzunluğuna ve kesit alanına bağlı olduğunu deneysel olarak keşfeder; reosta sürgüsünün devre akımını ve lamba parlaklığını nasıl kontrol ettiğini açıklar.',
+    outcome: 'Telin türü, uzunluğu ve kesit alanıyla direnç ölçümleri arasındaki ilişkiyi araştırır.',
     context: 'Farklı metal tellerden yapılmış sürgülü reosta ile devredeki akım şiddetinin ve lamba parlaklığının ayarlanması.',
     steps: [
       'Tahmin Et: Aynı malzemeden daha kalın bir tel daha fazla madde içerdiğine göre direnci daha mı büyük olur, daha mı küçük?',
@@ -1236,8 +1236,8 @@ export const GRADE10_EXTRA_SIMS = [
       // Color-coded insulated laboratory wire loop
       drawWirePath(lab, [[leftX, 0.78], [leftX, topY], [rheoLeft, topY]], PALETTE.red, 3.1);
       drawWirePath(lab, [[sliderX, topY + 0.14], [sliderX, topY + 0.72], [rightX, topY + 0.72], [rightX, 0.74]], PALETTE.amber, 3.1);
-      drawWirePath(lab, [[rightX, -0.74], [rightX, botY], [0.55, botY]], PALETTE.cyan, 3.1);
-      drawWirePath(lab, [[-0.55, botY], [leftX, botY], [leftX, -0.78]], PALETTE.cyan, 3.1);
+      drawWirePath(lab, [[rightX, -0.74], [rightX, botY], [0.38, botY]], PALETTE.cyan, 3.1);
+      drawWirePath(lab, [[-0.38, botY], [leftX, botY], [leftX, -0.78]], PALETTE.cyan, 3.1);
 
       const chevronSpeed = 0.06;
       lab.drawCurrentChevrons([[leftX, 0.85], [leftX, topY], [rheoLeft, topY]], chevronSpeed, PALETTE.amber, st.phase);
@@ -1344,7 +1344,7 @@ export const GRADE10_EXTRA_SIMS = [
       const meterH = (bulbTopPx - meterMinY) < 62 ? 50 : 56;
       const meterY = Math.max(meterMinY, Math.min(midC.y - meterH * 0.5, bulbTopPx - meterH - 12));
       drawDigitalMeter(ctx, midC.x - 106, meterY, 212, meterH, {
-        title: `${mat.name.toUpperCase()} TEL (R = ρ·L/A)`,
+        title: `${mat.name.toUpperCase()} TEL`,
         value: fmt(rWire, 2),
         unit: 'Ω',
         sub: `I = ${fmt(current, 2)} A · P_lamba = ${fmt(current * current * rBulb, 1)} W`,
@@ -1950,11 +1950,18 @@ export const GRADE10_EXTRA_SIMS = [
       }
 
       // Top legend pills & center-point live digital LCD gauge
-      drawPill(ctx, fx + 14, fy + 22, `Atma 1 → (y₁=${a1 >= 0 ? '+' : ''}${fmt(a1, 1)})`, PALETTE.cyan, dark, { align: 'left', fontSize: 9.8, height: 21, dot: true });
-      drawPill(ctx, fx + 190, fy + 22, `← Atma 2 (y₂=${a2 >= 0 ? '+' : ''}${fmt(a2, 1)})`, PALETTE.violet, dark, { align: 'left', fontSize: 9.8, height: 21, dot: true });
+      const narrowPulse = fw < 540;
+      if (narrowPulse) {
+        drawPill(ctx, fx + 10, fy + 20, `Atma 1 → (${a1 >= 0 ? '+' : ''}${fmt(a1, 1)})`, PALETTE.cyan, dark, { align: 'left', fontSize: 9.0, height: 19, dot: true });
+        drawPill(ctx, fx + 10, fy + 43, `← Atma 2 (${a2 >= 0 ? '+' : ''}${fmt(a2, 1)})`, PALETTE.violet, dark, { align: 'left', fontSize: 9.0, height: 19, dot: true });
+      } else {
+        drawPill(ctx, fx + 14, fy + 22, `Atma 1 → (y₁=${a1 >= 0 ? '+' : ''}${fmt(a1, 1)})`, PALETTE.cyan, dark, { align: 'left', fontSize: 9.8, height: 21, dot: true });
+        drawPill(ctx, fx + 190, fy + 22, `← Atma 2 (y₂=${a2 >= 0 ? '+' : ''}${fmt(a2, 1)})`, PALETTE.violet, dark, { align: 'left', fontSize: 9.8, height: 21, dot: true });
+      }
 
       const yMid = evalSum(0);
-      drawDigitalMeter(ctx, fx + fw - 152, fy + 12, 138, 56, {
+      const meterW = narrowPulse ? 118 : 138;
+      drawDigitalMeter(ctx, fx + fw - meterW - (narrowPulse ? 10 : 14), fy + 12, meterW, 56, {
         title: 'ORTA NOKTA y(0)',
         value: (yMid >= 0 ? '+' : '') + fmt(yMid, 2),
         unit: 'br',
@@ -1965,7 +1972,7 @@ export const GRADE10_EXTRA_SIMS = [
       });
 
       if (overlap) {
-        drawPill(ctx, fx + fw * 0.5, fy + 24, constructive ? 'YAPICI GİRİŞİM (Güçlenme · y = y₁ + y₂)' : 'YIKICI GİRİŞİM (Sönümleme · y = y₁ + y₂)', resCol, dark, { fontSize: 10.4, height: 22 });
+        drawPill(ctx, fx + fw * 0.5, narrowPulse ? fy + 74 : fy + 50, constructive ? 'Girişim · Güçlenme' : 'Girişim · Sönümleme', resCol, dark, { fontSize: narrowPulse ? 9.4 : 10.4, height: narrowPulse ? 20 : 22 });
       }
 
       ctx.restore();

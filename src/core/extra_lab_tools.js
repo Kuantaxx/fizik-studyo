@@ -1,5 +1,6 @@
+import { AUDIO_PACK_MB } from './recorded_lessons.js';
 /**
- * TYMM Fizik Stüdyo — Features 4, 5, 6 Module:
+ * TYMM Sanal Fizik Laboratuvarı — Features 4, 5, 6 Module:
  *  4. Opt-in Hızlı Birim Çevirici ve Boyut Analizi Çekmecesi
  *  5. ARIA Erişilebilirlik Duyuru Kanalı
  *  6. PWA Çevrimdışı Paket Kaydı + Akıllı Tahta Yerel Sınıf Paketi (.json) Dışa/İçe Aktarım
@@ -240,7 +241,7 @@ export function initOfflinePwaSupport(showToast) {
       button.dataset.ready = String(complete);
       button.disabled = true;
       button.textContent = `${id === 'campus' ? 'Kampüs' : 'Sesler'} · ${action} (${ready}/${total})`;
-      button.title = `${title} · ${id === 'campus' ? '35' : '74'} MB'a kadar`;
+      button.title = `${title} · ${id === 'campus' ? '35' : AUDIO_PACK_MB} MB'a kadar`;
       button.setAttribute('aria-label', button.title + ' · ' + button.textContent);
     };
     worker.postMessage({ type: 'offline-media', download }, [channel.port2]);
@@ -289,7 +290,7 @@ export function initOfflinePwaSupport(showToast) {
           deferredInstallPrompt.prompt();
           const choice = await deferredInstallPrompt.userChoice;
           if (choice?.outcome === 'accepted') {
-            showToast?.('TYMM Fizik Laboratuvarı cihaza kuruluyor');
+            showToast?.('TYMM Sanal Fizik Laboratuvarı cihaza kuruluyor');
             btnInstall.classList.add('hidden');
           } else {
             showToast?.('Uygulama kurulumu iptal edildi');
@@ -307,7 +308,7 @@ export function initOfflinePwaSupport(showToast) {
       if (btnInstall) {
         btnInstall.classList.add('hidden');
       }
-      showToast?.('TYMM Fizik Laboratuvarı kuruldu.');
+      showToast?.('TYMM Sanal Fizik Laboratuvarı kuruldu.');
     });
 
     if ('serviceWorker' in navigator && window.isSecureContext && window.location?.protocol?.startsWith('http')) {
@@ -405,8 +406,8 @@ export function initOfflinePwaSupport(showToast) {
 
 export function exportLessonPackageJSON(codes, activeSimCode, simState) {
   const payload = {
-    app: 'TYMM Fizik Laboratuvarı',
-    version: '9.46.80',
+    app: 'TYMM Sanal Fizik Laboratuvarı',
+    version: '9.46.98',
     exportedAt: new Date().toISOString(),
     bookmarks: codes || [],
     activeSimCode: activeSimCode || null,

@@ -216,7 +216,7 @@ function decorateEnrichARig3D(vp, root, code) {
       g.fillStyle = '#38bdf8'; g.beginPath();
       g.moveTo(155, 132); g.quadraticCurveTo(235, 76, 365, 126); g.quadraticCurveTo(245, 140, 155, 132); g.fill();
       g.textAlign = 'center'; g.fillStyle = '#e0f2fe'; g.font = '700 22px monospace';
-      g.fillText('Menzil R = h · (L / D)', w * 0.5, 36);
+      g.fillText('Süzülme menzili', w * 0.5, 36);
     });
     addFramedBoard3D(vp, root, 4.5, 1.98, 0.05, aeroTex, 0.28, 1.24, -1.08, 0, 0, 0x38bdf8);
     addTrussTower3D(vp, root, 2.74, 0.06, -0.50, 0.14, 1.05, steel, 4);
@@ -291,7 +291,7 @@ function decorateEnrichARig3D(vp, root, code) {
       g.fillStyle = '#0b1929'; g.fillRect(0, 0, w, h);
       g.strokeStyle = '#22c55e'; g.lineWidth = 3; g.strokeRect(10, 10, w - 20, h - 20);
       g.textAlign = 'center'; g.fillStyle = '#86efac'; g.font = '700 26px monospace';
-      g.fillText('COP = Q_H / W', w * 0.5, 82);
+      g.fillText('Isı pompası', w * 0.5, 82);
       g.fillStyle = '#cbd5e1'; g.font = '600 19px system-ui';
       g.fillText('Bimetal Röle · Isı Pompası', w * 0.5, 134);
     });
@@ -382,7 +382,7 @@ function decorateEnrichARig3D(vp, root, code) {
       g.fillStyle = '#0b3b2c'; g.fillRect(92, 34, 264, 130);
       g.strokeStyle = '#cbd5e1'; g.lineWidth = 5; g.strokeRect(92, 34, 264, 130);
       g.fillStyle = '#d1fae5'; g.font = '700 22px monospace'; g.textAlign = 'center';
-      g.fillText('E = P · t  (kWh)', w * 0.5, 94);
+      g.fillText('Enerji (kWh)', w * 0.5, 94);
       g.font = '600 18px system-ui'; g.fillText('Akıllı Aydınlatma Sınıfı', w * 0.5, 132);
     });
     if (wTex) {
@@ -436,7 +436,7 @@ function decorateEnrichARig3D(vp, root, code) {
       g.beginPath(); g.moveTo(112, 144); g.lineTo(256, 36); g.lineTo(400, 144); g.lineTo(256, 252); g.closePath(); g.stroke();
       g.fillStyle = '#fef3c7'; g.font = '700 20px monospace'; g.textAlign = 'center';
       g.fillText('R₁', 162, 76); g.fillText('R₂', 350, 76); g.fillText('R₃', 162, 224); g.fillText('Rₓ', 350, 224);
-      g.fillStyle = '#5eead4'; g.font = '700 17px monospace'; g.fillText('R₁·Rₓ = R₂·R₃', 256, 276);
+      g.fillStyle = '#5eead4'; g.font = '700 17px monospace'; g.fillText('Dengeyi araştır', 256, 276);
     });
     if (pcbTex) {
       const top = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(4.48, 2.44)), customMat(vp, { map: pcbTex, roughness: 0.44, metalness: 0.14 }));
@@ -468,7 +468,7 @@ function decorateEnrichARig3D(vp, root, code) {
       g.fillStyle = '#0c1a24'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#10b981'; g.fillRect(0, 0, w, 10);
       g.fillStyle = '#ecfdf5'; g.font = '700 28px monospace'; g.textAlign = 'center';
-      g.fillText('V = ε − I·r', w * 0.5, 62);
+      g.fillText('Uç gerilimi', w * 0.5, 62);
     });
     addFramedBoard3D(vp, root, 1.48, 0.42, 0.03, tagTex, -1.35, 0.20, 0.72, -0.52, 0, 0x10b981);
     return;
@@ -486,14 +486,14 @@ function decorateEnrichARig3D(vp, root, code) {
       g.strokeStyle = 'rgba(245,158,11,0.34)'; g.lineWidth = 2;
       for (const r of [70, 130, 190]) { g.beginPath(); g.arc(w * 0.5, 16, r, 0.28 * Math.PI, 0.72 * Math.PI); g.stroke(); }
       g.fillStyle = '#fde68a'; g.font = '700 22px monospace'; g.textAlign = 'center';
-      g.fillText('T = 2π√(L/g)', w * 0.5, h - 22);
+      g.fillText('Basit sarkaç', w * 0.5, h - 22);
     });
     const sTex = makeRigCanvasTex(vp, 256, 256, (g, w, h) => {
       g.fillStyle = '#0b1628'; g.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(56,189,248,0.22)';
       for (let y = 24; y < h - 40; y += 22) { g.beginPath(); g.moveTo(22, y); g.lineTo(w - 22, y); g.stroke(); }
       g.fillStyle = '#7dd3fc'; g.font = '700 22px monospace'; g.textAlign = 'center';
-      g.fillText('T = 2π√(m/k)', w * 0.5, h - 22);
+      g.fillText('Yaylı sistem', w * 0.5, h - 22);
     });
     addFramedBoard3D(vp, root, 1.88, 1.98, 0.045, pTex, -1.12, 1.56, -0.56, 0, 0, 0xf59e0b);
     addFramedBoard3D(vp, root, 1.88, 1.98, 0.045, sTex, 1.12, 1.56, -0.56, 0, 0, 0x38bdf8);
@@ -1278,7 +1278,7 @@ export function createTymmEnrichmentRig3DA(sim) {
         c.atoms[i].position.set(-1.52 + i * 0.25, 0.56 + jit, -0.55 + Math.cos(c.phase + i) * jit * 0.5);
       }
       setNeedle(c.ohm, R / 900);
-      c.hud.show(`${name.toUpperCase()} · R(T) = R₀(1+αΔT)`, `R₀ = ${r0} Ω → R = ${fmt(R, 1)} Ω`, `T = ${fmt(T, 0)} °C · α = ${fmt(alpha * 1000, 2)}×10⁻³`, alpha < 0 ? '#38bdf8' : '#f59e0b');
+      c.hud.show(`${name.toUpperCase()} · Tel direnci`, `R₀ = ${r0} Ω → R = ${fmt(R, 1)} Ω`, `T = ${fmt(T, 0)} °C · α = ${fmt(alpha * 1000, 2)}×10⁻³`, alpha < 0 ? '#38bdf8' : '#f59e0b');
     });
   }
 

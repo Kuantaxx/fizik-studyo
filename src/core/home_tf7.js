@@ -1,3 +1,7 @@
+import { EKIN_MOUTH, FIZ_EYES, followGuide } from './home_speech.js';
+import { EKIN_GRADE_TIPS } from './ekin_tips.js';
+import { createTurkishNarratorController } from './turkish_narrator.js';
+import { PROJECTS } from './science_fair.js';
 // ============================================================================
 // TYMM Fizik — 2B Ana Sayfa Kontrolcüsü
 // 20 çevrimdışı tema, 8 düzen arketipi, 20 Canvas 2D fizik şeması
@@ -9,6 +13,7 @@ import { LabCanvas2D, formatMathHTML } from './canvas2d.js';
 import { getEkinCutoutUrl } from './city_webgl/portraits_loader.js';
 import { makeFizFullSvg } from './fiz_mascot.js';
 import { getCampusIconEmblem } from './city_webgl/campus_icons.js';
+import { bindFontScaleControls } from './ui_font_scale.js';
 import {
   SIGNATURE_HOME_DESIGN_ID,
   CLASSIC_TF7_DESIGNS,
@@ -83,7 +88,8 @@ const GRADE_CHIPS = [
   { key: '12', label: '12. Sınıf' },
   { key: 'enrichment', label: 'Zenginleştirme' },
   { key: 'support', label: 'Destekleme' },
-  { key: 'plan', label: '★ Ders Planım' }
+  { key: 'plan', label: '★ Ders Planım' },
+  { key: 'recent', label: 'Son İncelenenler' }
 ];
 
 const GRADE_VAR = {
@@ -95,7 +101,7 @@ const GRADE_VAR = {
   support: '#0EA5E9'
 };
 
-const FIZ_FULL_SVG = makeFizFullSvg('hero-default', { mood: 'idle', width: 128, height: 165, decorative: false, animated: true });
+const FIZ_FULL_SVG = makeFizFullSvg('hero-default', { mood: 'idle', width: 128, height: 165, decorative: false, animated: false });
 
 const SEARCH_ICON_SVG = `<svg class="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.8" stroke="currentColor" stroke-width="1.8"/><path d="M13.4 13.4L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 const ARROW_RIGHT_SVG = `<svg class="icon-arrow" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M3.5 8H12.5M9 4.5L12.5 8L9 11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -116,304 +122,9 @@ const BENTO_HERO_MOTIF_SVG = `<svg class="bento-hero-motif" viewBox="0 0 260 150
   <circle cx="194" cy="63" r="3.8" fill="var(--g10)" fill-opacity="0.72"/>
 </svg>`;
 
-const BENTO_DAILY_ART_SVG = `<svg class="bento-art-svg" viewBox="0 0 220 120" fill="none" aria-hidden="true">
-  <defs>
-    <radialGradient id="bdGlow" cx="62%" cy="54%" r="44%">
-      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.46"/>
-      <stop offset="55%" stop-color="#D97706" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#D97706" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="bdBase" x1="58" y1="68" x2="194" y2="108" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#9CA3AF"/>
-      <stop offset="48%" stop-color="#E5E7EB"/>
-      <stop offset="100%" stop-color="#6B7280"/>
-    </linearGradient>
-    <linearGradient id="bdBaseSide" x1="58" y1="88" x2="194" y2="112" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#374151"/>
-      <stop offset="100%" stop-color="#1F2937"/>
-    </linearGradient>
-    <linearGradient id="bdTower" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#52525B"/>
-      <stop offset="55%" stop-color="#27272A"/>
-      <stop offset="100%" stop-color="#18181B"/>
-    </linearGradient>
-    <linearGradient id="bdBrassHi" x1="36" y1="6" x2="216" y2="74" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#926C2C"/>
-      <stop offset="28%" stop-color="#F6DC9D"/>
-      <stop offset="54%" stop-color="#B98A3E"/>
-      <stop offset="78%" stop-color="#FCE7B2"/>
-      <stop offset="100%" stop-color="#7A5720"/>
-    </linearGradient>
-    <linearGradient id="bdBrassLo" x1="28" y1="12" x2="214" y2="86" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#614418"/>
-      <stop offset="45%" stop-color="#D7B067"/>
-      <stop offset="100%" stop-color="#4A3210"/>
-    </linearGradient>
-    <radialGradient id="bdSphere" cx="38%" cy="32%" r="64%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="20%" stop-color="#E5E7EB"/>
-      <stop offset="48%" stop-color="#52525B"/>
-      <stop offset="72%" stop-color="#1C1917"/>
-      <stop offset="88%" stop-color="#C29347"/>
-      <stop offset="100%" stop-color="#3F3F46"/>
-    </radialGradient>
-    <linearGradient id="bdLaser" x1="100" y1="82" x2="152" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.1"/>
-      <stop offset="45%" stop-color="#FDE68A" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="#F97316" stop-opacity="0.25"/>
-    </linearGradient>
-    <linearGradient id="bdPost" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#4B5563"/>
-      <stop offset="45%" stop-color="#CBD5E1"/>
-      <stop offset="100%" stop-color="#374151"/>
-    </linearGradient>
-  </defs>
-  <ellipse cx="132" cy="66" rx="84" ry="50" fill="url(#bdGlow)"/>
-  <ellipse cx="132" cy="96" rx="74" ry="18" fill="#090705" fill-opacity="0.34"/>
-  <!-- Anodized aluminum base -->
-  <polygon points="62,74 78,66 196,101 180,111" fill="url(#bdBase)" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="0.8"/>
-  <polygon points="62,74 180,111 180,116 62,79" fill="url(#bdBaseSide)"/>
-  <polygon points="180,111 196,101 196,106 180,116" fill="#4B5563"/>
-  <circle cx="75" cy="73" r="2.6" fill="#D4A44E" stroke="#5B4015" stroke-width="0.7"/>
-  <circle cx="182" cy="105" r="2.6" fill="#D4A44E" stroke="#5B4015" stroke-width="0.7"/>
-  <!-- Left & right machined rail stanchions -->
-  <rect x="77" y="34" width="12" height="40" rx="1.8" fill="url(#bdPost)"/>
-  <circle cx="77" cy="40" r="4.2" fill="#D4A44E" stroke="#5B4015" stroke-width="0.8"/>
-  <rect x="167" y="61" width="12" height="44" rx="1.8" fill="url(#bdPost)"/>
-  <!-- Rear photogate tower -->
-  <path d="M138 44 L152 38 L161 42 L161 78 L147 85 L138 80 Z" fill="url(#bdTower)" stroke="#A1A1AA" stroke-opacity="0.28" stroke-width="0.7"/>
-  <polygon points="138,44 152,38 161,42 147,48" fill="#71717A"/>
-  <circle cx="143" cy="59" r="5" fill="#F59E0B" fill-opacity="0.42"/>
-  <circle cx="143" cy="59" r="2.2" fill="#FEF3C7"/>
-  <!-- Rear curved brass rail -->
-  <path d="M46 -4 C84 18, 106 60, 141 64 C168 67, 190 48, 224 46" stroke="url(#bdBrassLo)" stroke-width="6.5" stroke-linecap="round"/>
-  <path d="M46 -5 C84 17, 106 59, 141 63 C168 66, 190 47, 224 45" stroke="url(#bdBrassHi)" stroke-width="2.4" stroke-linecap="round"/>
-  <!-- Amber photogate beam -->
-  <line x1="112" y1="77" x2="143" y2="59" stroke="url(#bdLaser)" stroke-width="2" stroke-linecap="round"/>
-  <!-- Mirror chrome tungsten sphere -->
-  <ellipse cx="129" cy="75" rx="10" ry="3.4" fill="#1C1917" fill-opacity="0.45"/>
-  <circle cx="128" cy="63" r="13.5" fill="url(#bdSphere)" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="0.7"/>
-  <ellipse cx="123" cy="57" rx="4.2" ry="2.5" transform="rotate(-26 123 57)" fill="#FFFFFF" fill-opacity="0.92"/>
-  <circle cx="136" cy="65" r="2.4" fill="#F59E0B" fill-opacity="0.65"/>
-  <!-- Front curved brass rail -->
-  <path d="M30 -2 C72 26, 95 72, 134 77 C165 81, 188 59, 224 57" stroke="url(#bdBrassLo)" stroke-width="7.2" stroke-linecap="round"/>
-  <path d="M30 -3.2 C72 24.8, 95 70.8, 134 75.8 C165 79.8, 188 57.8, 224 55.8" stroke="url(#bdBrassHi)" stroke-width="2.6" stroke-linecap="round"/>
-  <!-- Front photogate tower -->
-  <path d="M98 63 L111 57 L120 62 L120 97 L107 104 L98 99 Z" fill="url(#bdTower)" stroke="#A1A1AA" stroke-opacity="0.3" stroke-width="0.7"/>
-  <polygon points="98,63 111,57 120,62 107,68" fill="#71717A"/>
-  <circle cx="103" cy="79" r="2.1" fill="#27272A" stroke="#71717A" stroke-width="0.7"/>
-  <!-- Front clamp collar -->
-  <circle cx="171" cy="68" r="4.6" fill="#D4A44E" stroke="#5B4015" stroke-width="0.8"/>
-</svg>`;
-
-const BENTO_RESUME_ART_SVG = `<svg class="bento-art-svg" viewBox="0 0 220 120" fill="none" aria-hidden="true">
-  <defs>
-    <radialGradient id="brGlow" cx="68%" cy="46%" r="44%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.44"/>
-      <stop offset="55%" stop-color="#0284C7" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#0284C7" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="brGlass" x1="36" y1="60" x2="218" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1E293B" stop-opacity="0.78"/>
-      <stop offset="52%" stop-color="#334155" stop-opacity="0.62"/>
-      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.86"/>
-    </linearGradient>
-    <linearGradient id="brGlassEdge" x1="36" y1="64" x2="218" y2="76" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.65"/>
-      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.85"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.5"/>
-    </linearGradient>
-    <linearGradient id="brTiSide" x1="88" y1="62" x2="124" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#475569"/>
-      <stop offset="30%" stop-color="#F8FAFC"/>
-      <stop offset="58%" stop-color="#94A3B8"/>
-      <stop offset="86%" stop-color="#E2E8F0"/>
-      <stop offset="100%" stop-color="#334155"/>
-    </linearGradient>
-    <radialGradient id="brTiTop" cx="40%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="58%" stop-color="#CBD5E1"/>
-      <stop offset="100%" stop-color="#64748B"/>
-    </radialGradient>
-    <linearGradient id="brDarkSide" x1="124" y1="48" x2="156" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F172A"/>
-      <stop offset="38%" stop-color="#64748B"/>
-      <stop offset="72%" stop-color="#1E293B"/>
-      <stop offset="100%" stop-color="#090D16"/>
-    </linearGradient>
-    <linearGradient id="brPrism" x1="164" y1="26" x2="196" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.88"/>
-      <stop offset="48%" stop-color="#38BDF8" stop-opacity="0.34"/>
-      <stop offset="100%" stop-color="#F8FAFC" stop-opacity="0.78"/>
-    </linearGradient>
-    <linearGradient id="brBeam" x1="220" y1="30" x2="126" y2="96" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.95"/>
-      <stop offset="45%" stop-color="#38BDF8" stop-opacity="0.82"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <ellipse cx="144" cy="56" rx="80" ry="48" fill="url(#brGlow)"/>
-  <ellipse cx="136" cy="106" rx="76" ry="13" fill="#040B14" fill-opacity="0.36"/>
-  <!-- Aluminum extrusion rail frame & feet -->
-  <rect x="52" y="70" width="9" height="24" rx="1.5" fill="#1E293B" stroke="#64748B" stroke-opacity="0.45" stroke-width="0.7"/>
-  <rect x="112" y="96" width="11" height="20" rx="1.5" fill="#0F172A" stroke="#64748B" stroke-opacity="0.5" stroke-width="0.7"/>
-  <polygon points="56,77 116,105 222,58 222,66 116,113 56,85" fill="#0F172A" stroke="#475569" stroke-opacity="0.45" stroke-width="0.7"/>
-  <!-- Smoked glass micro-perforated plate -->
-  <polygon points="40,60 158,20 226,46 118,98" fill="url(#brGlass)" stroke="url(#brGlassEdge)" stroke-width="1.2"/>
-  <polygon points="40,60 118,98 118,103 40,65" fill="#0F172A" fill-opacity="0.75"/>
-  <polygon points="118,98 226,46 226,51 118,103" fill="#7DD3FC" fill-opacity="0.42"/>
-  <!-- Subtle air-jet matrix dots -->
-  <g fill="#E0F2FE" fill-opacity="0.32">
-    <circle cx="82" cy="60" r="1"/><circle cx="96" cy="55" r="1"/><circle cx="110" cy="50" r="1"/><circle cx="124" cy="45" r="1"/>
-    <circle cx="96" cy="67" r="1"/><circle cx="110" cy="62" r="1"/><circle cx="124" cy="57" r="1"/><circle cx="138" cy="52" r="1"/>
-    <circle cx="110" cy="74" r="1"/><circle cx="124" cy="69" r="1"/><circle cx="138" cy="64" r="1"/><circle cx="152" cy="59" r="1"/>
-    <circle cx="124" cy="81" r="1"/><circle cx="138" cy="76" r="1"/><circle cx="152" cy="71" r="1"/><circle cx="166" cy="66" r="1"/>
-  </g>
-  <!-- Collimated cyan beam -->
-  <path d="M222 30 L184 44 L168 48 L124 94" stroke="#38BDF8" stroke-opacity="0.28" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M222 30 L184 44 L168 48 L130 88" stroke="url(#brBeam)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Reflections beneath floating pucks -->
-  <ellipse cx="106" cy="72" rx="16" ry="7.5" fill="#CBD5E1" fill-opacity="0.18"/>
-  <ellipse cx="140" cy="59" rx="14.5" ry="6.8" fill="#0F172A" fill-opacity="0.42"/>
-  <!-- Dark anodized floating puck -->
-  <path d="M126 46 V54 C126 57.6 132.3 60.5 140 60.5 C147.7 60.5 154 57.6 154 54 V46 Z" fill="url(#brDarkSide)"/>
-  <ellipse cx="140" cy="46" rx="14" ry="6.2" fill="#334155" stroke="#CBD5E1" stroke-opacity="0.55" stroke-width="0.7"/>
-  <!-- Brushed titanium floating puck -->
-  <path d="M90 54 V63 C90 67 97.2 70.2 106 70.2 C114.8 70.2 122 67 122 63 V54 Z" fill="url(#brTiSide)"/>
-  <ellipse cx="106" cy="54" rx="16" ry="7.2" fill="url(#brTiTop)" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="0.8"/>
-  <ellipse cx="106" cy="54" rx="9" ry="3.8" stroke="#64748B" stroke-opacity="0.35" stroke-width="0.6"/>
-  <!-- Optical crystal prism -->
-  <polygon points="168,31 190,34 176,43" fill="#F0F9FF" fill-opacity="0.92" stroke="#FFFFFF" stroke-width="0.8"/>
-  <polygon points="168,31 176,43 176,63 168,51" fill="url(#brPrism)" stroke="#BAE6FD" stroke-width="0.8"/>
-  <polygon points="176,43 190,34 190,54 176,63" fill="#7DD3FC" fill-opacity="0.42" stroke="#E0F2FE" stroke-width="0.8"/>
-  <!-- Laser emitter barrel -->
-  <rect x="202" y="21" width="22" height="14" rx="3" transform="rotate(-18 202 21)" fill="#18181B" stroke="#64748B" stroke-width="0.8"/>
-  <circle cx="206" cy="34" r="3.4" fill="#38BDF8" stroke="#E0F2FE" stroke-width="0.9"/>
-</svg>`;
-
-const BENTO_CITY_ART_SVG = `<svg class="bento-art-svg" viewBox="0 0 220 120" fill="none" aria-hidden="true">
-  <defs>
-    <radialGradient id="bcGlow" cx="62%" cy="50%" r="46%">
-      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.42"/>
-      <stop offset="60%" stop-color="#0D9488" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="#0D9488" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="bcWater" x1="52" y1="62" x2="152" y2="104" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.62"/>
-      <stop offset="55%" stop-color="#0F5C56" stop-opacity="0.88"/>
-      <stop offset="100%" stop-color="#082F2C" stop-opacity="0.96"/>
-    </linearGradient>
-    <linearGradient id="bcLand" x1="86" y1="22" x2="206" y2="76" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#3F6258"/>
-      <stop offset="100%" stop-color="#1E3B34"/>
-    </linearGradient>
-    <linearGradient id="bcWallL" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#E2E8E6"/>
-      <stop offset="100%" stop-color="#9EB2AD"/>
-    </linearGradient>
-    <linearGradient id="bcWallR" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#CBD9D5"/>
-    </linearGradient>
-    <linearGradient id="bcDome" x1="138" y1="44" x2="168" y2="72" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F1F5F9"/>
-      <stop offset="36%" stop-color="#5EEAD4"/>
-      <stop offset="68%" stop-color="#0F4C47"/>
-      <stop offset="100%" stop-color="#082422"/>
-    </linearGradient>
-    <linearGradient id="bcSolar" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="100%" stop-color="#1E3A5F"/>
-    </linearGradient>
-  </defs>
-  <ellipse cx="136" cy="60" rx="82" ry="50" fill="url(#bcGlow)"/>
-  <ellipse cx="132" cy="101" rx="76" ry="15" fill="#031413" fill-opacity="0.46"/>
-  <!-- Isometric cutaway base plinth -->
-  <polygon points="44,62 132,20 216,58 130,104" fill="url(#bcLand)"/>
-  <polygon points="44,62 110,48 164,82 130,104" fill="url(#bcWater)"/>
-  <polygon points="44,62 130,104 130,111 44,69" fill="#0B2321"/>
-  <polygon points="44,62 130,104 130,108 44,66" fill="#2DD4BF" fill-opacity="0.24"/>
-  <polygon points="130,104 216,58 216,65 130,111" fill="#1C1917"/>
-  <!-- Harbor pier & tiny boat -->
-  <polygon points="62,64 84,54 89,56 67,67" fill="#E2E8F0"/>
-  <ellipse cx="83" cy="66" rx="4.5" ry="1.8" transform="rotate(-24 83 66)" fill="#FFFFFF"/>
-  <!-- Glowing petrol-teal campus walkways -->
-  <path d="M72 60 L114 48 L142 62 L176 47" stroke="#5EEAD4" stroke-opacity="0.88" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M112 72 L134 65 L154 77" stroke="#2DD4BF" stroke-opacity="0.72" stroke-width="1.4" stroke-linecap="round"/>
-  <!-- Rear left laboratory pavilion -->
-  <polygon points="94,35 122,22 146,32 118,45" fill="#F8FAFC"/>
-  <polygon points="94,35 118,45 118,57 94,47" fill="url(#bcWallL)"/>
-  <polygon points="118,45 146,32 146,44 118,57" fill="url(#bcWallR)"/>
-  <polygon points="103,33 121,25 136,31 118,39" fill="url(#bcSolar)" stroke="#E0F2FE" stroke-opacity="0.5" stroke-width="0.5"/>
-  <polygon points="98,41 115,48 115,52 98,45" fill="#FDE68A" fill-opacity="0.78"/>
-  <!-- Right solar pavilion -->
-  <polygon points="162,38 184,28 206,38 184,48" fill="#F8FAFC"/>
-  <polygon points="162,38 184,48 184,60 162,50" fill="url(#bcWallL)"/>
-  <polygon points="184,48 206,38 206,50 184,60" fill="url(#bcWallR)"/>
-  <polygon points="170,36 184,30 198,36 184,42" fill="url(#bcSolar)" stroke="#E0F2FE" stroke-opacity="0.5" stroke-width="0.5"/>
-  <polygon points="166,45 181,52 181,56 166,49" fill="#FDE68A" fill-opacity="0.75"/>
-  <!-- Glass skybridge -->
-  <polygon points="140,40 166,51 166,55 140,44" fill="#99F6E4" fill-opacity="0.58" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="0.5"/>
-  <!-- Foreground main physics hall -->
-  <polygon points="88,48 118,34 138,43 108,57" fill="#FFFFFF"/>
-  <polygon points="88,48 108,57 108,69 88,60" fill="url(#bcWallL)"/>
-  <polygon points="108,57 138,43 138,55 108,69" fill="url(#bcWallR)"/>
-  <polygon points="112,59 134,49 134,53 112,63" fill="#FDE68A" fill-opacity="0.86"/>
-  <!-- Domed titanium & petrol-teal observatory -->
-  <ellipse cx="152" cy="70" rx="16" ry="8" fill="#06211F" fill-opacity="0.45"/>
-  <path d="M138 61 V69 C138 72.8 144.3 76 152 76 C159.7 76 166 72.8 166 69 V61 Z" fill="#CBD5E1"/>
-  <path d="M138 61 A14 14 0 0 1 166 61 Z" fill="url(#bcDome)" stroke="#E2E8F0" stroke-opacity="0.65" stroke-width="0.7"/>
-  <path d="M148 47.6 C146 53, 146 58, 147 62 L152 62 C151 58, 151.5 52.5, 154 47.2 Z" fill="#0B1F1E" stroke="#F1F5F9" stroke-width="0.6"/>
-  <circle cx="150" cy="54" r="2.1" fill="#5EEAD4"/>
-  <!-- Miniature oak clusters -->
-  <g>
-    <circle cx="72" cy="52" r="4.2" fill="#2F6B4E"/><circle cx="71" cy="50.8" r="2.2" fill="#68A377"/>
-    <circle cx="176" cy="65" r="4.5" fill="#2F6B4E"/><circle cx="175" cy="63.6" r="2.4" fill="#68A377"/>
-    <circle cx="195" cy="57" r="4" fill="#285C43"/><circle cx="194" cy="55.8" r="2.1" fill="#68A377"/>
-    <circle cx="156" cy="27" r="3.8" fill="#285C43"/><circle cx="155" cy="25.8" r="2" fill="#68A377"/>
-  </g>
-</svg>`;
-
-const EKIN_GRADE_TIPS = {
-  all: {
-    speaker: 'Ekin ve FİZ — Genel Rehber',
-    badge: '9–12. Sınıf',
-    text: 'Merhaba! Ben Ekin, yanımdaki deney robotumuz FİZ. Aşağıdan sınıfını seç; üniteleri ve deney ipuçlarını hemen göstereyim.',
-    topics: ['Kuvvet ve Hareket', 'Elektrik', 'Optik', 'Dalgalar']
-  },
-  9: {
-    speaker: 'Ekin ve FİZ — 9. Sınıf',
-    badge: '9. Sınıf',
-    text: '9. sınıfta fizik biliminin çalışma alanlarını, hareketi, akışkanları ve enerjiyi incele. Sıvının yoğunluğunu değiştirip aynı cismin ne kadarının sıvıya battığını karşılaştır.'
-  },
-  10: {
-    speaker: 'Ekin ve FİZ — 10. Sınıf',
-    badge: '10. Sınıf',
-    text: '10. sınıfta hareket, enerji, elektrik ve dalgalar üzerine deneyler yap. Direnci sabit tutup gerilimi artırdığında devreden geçen akım nasıl değişiyor?'
-  },
-  11: {
-    speaker: 'Ekin ve FİZ — 11. Sınıf',
-    badge: '11. Sınıf',
-    text: '11. sınıfta çembersel hareketi, elektrik ve manyetik alanları, aynaları ve mercekleri incele. Bir cismin hızını sabit tutup yörünge yarıçapını değiştir. Merkezcil ivme nasıl değişiyor?'
-  },
-  12: {
-    speaker: 'Ekin ve FİZ — 12. Sınıf',
-    badge: '12. Sınıf',
-    text: '12. sınıfta momentum ve çarpışmaları, enerjiyi, dalga girişimini ve atom modellerini incele. Bir yayın uzama miktarını iki katına çıkardığında depolanan enerji kaç katına çıkıyor?'
-  },
-  enrichment: {
-    speaker: 'Ekin ve FİZ — Zenginleştirme',
-    badge: 'Derinleşme',
-    text: 'MEB Türkiye Yüzyılı Maarif Modeli farklılaştırma ve zenginleştirme alanlarına ait derinleşme simülasyonları burada toplanır. Yıldızlı (★ Fen Lisesi) rozeti Fen Lisesi programındaki zorunlu ileri konuları, Derinleşme+ ise zenginleştirme adımı içeren temel deneyleri gösterir.',
-    topics: ['Kuvvet ve Hareket', 'Elektrik', 'Optik', 'Dalgalar', 'Enerji']
-  },
-  support: {
-    speaker: 'Ekin ve FİZ — Destekleme',
-    badge: 'Rehberli',
-    text: 'MEB Türkiye Yüzyılı Maarif Modeli farklılaştırma (destekleme) alanındaki adım adım rehberli, sadeleştirilmiş ve günlük hayat analojili pekiştirme deneyleri burada toplanır. Temel kavramı kavradıktan sonra ilgili ana deneye geçebilirsin.',
-    topics: ['Kuvvet ve Hareket', 'Akışkanlar', 'Elektrik', 'Dalgalar', 'Optik', 'Madde ve Doğası']
-  }
-};
+const BENTO_DAILY_ART_SVG = `<img class="bento-art-img" src="assets/home/bento-daily.jpg" alt="" loading="lazy" decoding="async" />`;
+const BENTO_RESUME_ART_SVG = `<img class="bento-art-img" src="assets/home/bento-resume.jpg" alt="" loading="lazy" decoding="async" />`;
+const BENTO_CITY_ART_SVG = `<img class="bento-art-img" src="assets/home/bento-city.jpg" alt="" loading="lazy" decoding="async" />`;
 
 const DD_CHEVRON_SVG = '<svg class="tf7-dd-chev" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const DD_CHECK_SVG = '<svg class="tf7-dd-check" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -658,7 +369,6 @@ function renderSignatureDiscoveryGateMarkup(simCount) {
         <div class="sig-disc-visual">
           <div class="sig-disc-intro">
             <h2 id="sigDiscoveryGateTitle" class="sig-sec-title">Keşif Laboratuvarı</h2>
-            <p class="sig-sec-note">Yedi etkileşimli araç artık kendi tam ekran çalışma sayfasında açılır.</p>
           </div>
           <figure class="sig-disc-frame">
             <img src="${escapeHtml(SIGNATURE_DISCOVERY_GATE_IMAGE.src)}" alt="${escapeHtml(SIGNATURE_DISCOVERY_GATE_IMAGE.alt)}" loading="lazy" decoding="async" />
@@ -686,7 +396,6 @@ function renderSignatureStagesMarkup() {
         <img src="${escapeHtml(stage.image)}" alt="${escapeHtml(stage.alt)}" loading="lazy" decoding="async" />
         <span class="sig-stage-copy">
           <span class="sig-stage-title">${escapeHtml(stage.title)}</span>
-          <span class="sig-stage-caption">${escapeHtml(stage.caption)}</span>
         </span>
       </button>
     `;
@@ -707,7 +416,6 @@ function renderSignatureStagesMarkup() {
       <div class="tf7-wrap">
         <div class="sig-sec-head">
           <h2 id="sigStagesTitle" class="sig-sec-title">Üç boyutlu mekânlar</h2>
-          <p class="sig-sec-note">Türkiye rölyefi yerleşkesi ve etkileşimli bilim tarihi salonları</p>
         </div>
         <div class="sig-diptych">
           ${platesMarkup}
@@ -748,7 +456,6 @@ function renderSignatureLineageMarkup() {
         <div class="sig-sec-head">
           <div>
             <h2 id="sigLineageTitle" class="sig-sec-title">Bilime yön verenler</h2>
-            <p class="sig-sec-note">Bir bilim insanı seçerek ilgili deneyi doğrudan aç</p>
           </div>
           <div class="sig-lineage-nav" role="group" aria-label="Bilim insanları galerisini kaydır">
             <button type="button" class="sig-duel-jump" data-open-discovery="duels">Düelloda gör</button>
@@ -786,6 +493,7 @@ export function createHomeTF7({
   getVisitedCodes,
   getLastVisitedSim,
   onSelectSim,
+  onOpenFair,
   onTogglePlan,
   onOpenDiscovery,
   onSurfaceChange,
@@ -794,11 +502,18 @@ export function createHomeTF7({
   onResumeLastSim,
   onOpenCity,
   onOpenMuseum,
+  onOpenTua,
+  onOpenTy100,
   onPreloadCity,
   onPreloadMuseum,
   onToggleTheme
 }) {
   let mounted = false;
+  let guideNarrator = null;
+  let guideState = 'idle';
+  let guideSource = 'efHero';
+  let dossierHoverTimer;
+  let guideKey = 'all';
   let running = false;
   let homeEl = null;
   let activeDesign = getHomeDesign(readSavedDesignId());
@@ -862,6 +577,7 @@ export function createHomeTF7({
   }
 
   let activeDropdownEl = null;
+  let lastDossierTriggerEl = null;
 
   function closeAllThemeDropdowns({ restoreFocus = false } = {}) {
     if (!homeEl) {
@@ -1194,18 +910,86 @@ export function createHomeTF7({
     if (daily) onSelectSim?.(daily);
   }
 
+  function audioControls(prefix, target) {
+    return `
+      <div class="ef-audio-controls">
+        <button type="button" id="${prefix}Audio" data-state="idle" aria-describedby="${target}">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path class="ef-play" d="M3 2v12l11-6z"/>
+            <path class="ef-pause" d="M3 2h4v12H3zm6 0h4v12H9z"/>
+          </svg>
+          <span>Ekin’den dinle</span>
+        </button>
+        <button type="button" id="${prefix}Stop" class="ef-audio-stop" hidden aria-label="Anlatımı durdur" title="Anlatımı durdur">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2"/></svg>
+        </button>
+      </div>`;
+  }
+
+  let stopMotion;
+  function updateGuideAudio(state, audio) {
+    stopMotion?.();
+    stopMotion = state === 'playing' && guideSource === 'efHero'
+      ? followGuide(homeEl, audio, guideKey) : undefined;
+    guideState = state;
+    const player = homeEl.querySelector('#' + guideSource + 'Audio');
+    player.dataset.state = state;
+    const labels = { idle: 'Ekin’den dinle', loading: 'İptal et', playing: 'Duraklat', paused: 'Devam et', ended: 'Tekrar dinle', error: 'Tekrar dene' };
+    player.querySelector('span').textContent = labels[state];
+    homeEl.querySelector('#' + guideSource + 'Stop').hidden = state !== 'playing' && state !== 'paused';
+    homeEl.querySelector('#' + guideSource + 'AudioStatus').textContent = state === 'error'
+      ? 'Ses başlatılamadı. Cihazındaki Türkçe ses ayarlarını kontrol et.'
+      : state === 'loading' ? 'Ses hazırlanıyor…' : '';
+  }
+
+  function stopGuideAudio() {
+    if (guideState === 'idle') return;
+    if (guideState === 'ended' || guideState === 'error') updateGuideAudio('idle');
+    else guideNarrator.stop(true);
+  }
+
+  function toggleGuideAudio(source) {
+    if (source !== guideSource) {
+      stopGuideAudio();
+      guideSource = source;
+    }
+    if (guideState === 'loading') return stopGuideAudio();
+    if (guideState === 'playing' || guideState === 'paused') return guideNarrator.togglePause();
+    guideNarrator ??= createTurkishNarratorController({ onPlaybackChange: updateGuideAudio });
+    if (source === 'dossier') {
+      const code = homeEl.querySelector('#btnDossierLaunch').dataset.dossierCode;
+      const sim = getSims?.()?.find(item => item.code === code);
+      if (sim) guideNarrator.narratePreview(sim);
+    } else {
+      const tip = EKIN_GRADE_TIPS[guideKey] || EKIN_GRADE_TIPS.all;
+      guideNarrator.narrateGuide(tip.text, guideKey);
+    }
+  }
+
+  function tipMarkup(tip, count) {
+    if (!tip.dialogue) return escapeHtml(tip.text.replace('{COUNT}', String(count)));
+    return tip.dialogue.map((line, i) => {
+      const label = line.speaker === tip.dialogue[i - 1]?.speaker ? ' '
+        : `${i ? '<br>' : ''}<strong>${escapeHtml(line.speaker)}</strong> · `;
+      return `<span data-turn="${i}">${label}${escapeHtml(line.text)}</span>`;
+    }).join('');
+  }
+
   function setEkinTip(gradeKey) {
     if (!homeEl) return;
     const key = String(gradeKey);
     const tip = EKIN_GRADE_TIPS[key] || EKIN_GRADE_TIPS.all;
     const spk = homeEl.querySelector('#efHeroSpeaker');
-    const badge = homeEl.querySelector('#efHeroBadge');
+    if (key !== guideKey) stopGuideAudio();
+    guideKey = key;
     const txt = homeEl.querySelector('#efHeroMessage');
     const topicsEl = homeEl.querySelector('#efHeroTopics');
     const sims = getSims?.() || [];
     if (spk) spk.textContent = tip.speaker;
-    if (badge) badge.textContent = tip.badge || '9–12. Sınıf';
-    if (txt) txt.textContent = tip.text.replace('{COUNT}', String(sims.length));
+    // Keep the active transcript spans attached when the catalogue refreshes.
+    if (txt && (!tip.dialogue || !txt.querySelector('[data-turn]'))) {
+      txt.innerHTML = tipMarkup(tip, sims.length);
+    }
     if (topicsEl) {
       const topics = tip.topics ?? [...new Set(sims.filter(sim => String(sim.grade) === key).map(sim => sim.theme))];
       topicsEl.innerHTML = topics
@@ -1219,7 +1003,7 @@ export function createHomeTF7({
     });
     const exploreLbl = homeEl.querySelector('#btnHeroExploreLabel');
     if (exploreLbl) {
-      exploreLbl.textContent = key === 'all'
+      exploreLbl.textContent = !/^\d+$/.test(key)
         ? 'Deney Dolabını Aç'
         : `${key}. Sınıf Deneyleri`;
     }
@@ -1228,7 +1012,7 @@ export function createHomeTF7({
       const nextMood = key === 'all' ? 'idle' : (key === 'plan' ? 'guiding' : 'active');
       if (fizHost.dataset.mood !== nextMood) {
         fizHost.dataset.mood = nextMood;
-        fizHost.innerHTML = makeFizFullSvg('hero-stage', { mood: nextMood, width: 128, height: 165, decorative: false, animated: true });
+        fizHost.innerHTML = makeFizFullSvg('hero-stage', { mood: nextMood, width: 128, height: 165, decorative: false, animated: false }) + FIZ_EYES;
       }
     }
   }
@@ -1389,7 +1173,9 @@ export function createHomeTF7({
     const gradeChipsMarkup = GRADE_CHIPS.map((g) => {
       const countBadge = g.key === 'plan'
         ? `<span class="fchip-count" id="homePlanCount">0</span>`
-        : `<span class="fchip-count">${countByGrade[g.key] ?? 0}</span>`;
+        : g.key === 'recent'
+          ? `<span class="fchip-count" id="homeRecentCount">0</span>`
+          : `<span class="fchip-count">${countByGrade[g.key] ?? 0}</span>`;
       return `<button type="button" class="fchip home-grade-btn" data-home-grade="${g.key}" aria-pressed="${g.key === 'all'}"><span>${g.label}</span>${countBadge}</button>`;
     }).join('');
 
@@ -1397,7 +1183,9 @@ export function createHomeTF7({
       const dot = GRADE_VAR[g.key] ? `<span class="grade-dot" style="--dot: ${GRADE_VAR[g.key]}" aria-hidden="true"></span>` : '';
       const countBadge = g.key === 'plan'
         ? `<span class="rail-count" data-rail-plan-count>0</span>`
-        : `<span class="rail-count">${countByGrade[g.key] ?? 0}</span>`;
+        : g.key === 'recent'
+          ? `<span class="rail-count" data-rail-recent-count>0</span>`
+          : `<span class="rail-count">${countByGrade[g.key] ?? 0}</span>`;
       return `<button type="button" class="rail-grade-btn" data-rail-grade="${g.key}" aria-pressed="${g.key === 'all'}"><span class="rail-grade-left">${dot}<span>${g.label}</span></span>${countBadge}</button>`;
     }).join('');
 
@@ -1455,11 +1243,10 @@ export function createHomeTF7({
 
     const stagesPlatesMarkup = SIGNATURE_STAGES.map((stage) => `
       <button type="button" class="campus-world-plate" data-portal-action="${escapeHtml(stage.action)}">
-        <img src="${escapeHtml(stage.image)}" alt="${escapeHtml(stage.alt)}" decoding="async" />
+        <img src="${escapeHtml(stage.image)}" alt="${escapeHtml(stage.alt)}" decoding="sync" fetchpriority="high" />
         <span class="campus-world-overlay">
-          <span class="campus-world-badge">${stage.action === 'city' ? '3B YERLEŞKE' : '3B MÜZE'}</span>
           <strong class="campus-world-title">${escapeHtml(stage.title)}</strong>
-          <span class="campus-world-cap">${escapeHtml(stage.caption)}</span>
+          ${stage.caption ? `<span class="campus-world-cap">${escapeHtml(stage.caption)}</span>` : ''}
         </span>
       </button>
     `).join('');
@@ -1503,7 +1290,7 @@ export function createHomeTF7({
               <a href="#tf7Hero" class="hud-brand" aria-label="TYMM Fizik başa dön">
                 ${BRAND_ASTROLABE_SVG}
                 <span class="hud-brand-text">
-                  <strong>TYMM Fizik Stüdyosu</strong>
+                  <strong>TYMM Sanal Fizik Laboratuvarı</strong>
                   <span>9–12. Sınıf Fizik</span>
                 </span>
               </a>
@@ -1517,28 +1304,41 @@ export function createHomeTF7({
               </nav>
 
               <div class="hud-actions">
-                <!-- 10-THEME SELECTOR MENU -->
+                <!-- UNIFIED APPEARANCE MENU (THEME + SURFACE + FONT SCALE) -->
                 <div id="tf7DesignSwitcher" class="tf7-theme-dd campus-theme-dd">
-                  <button type="button" class="tf7-dd-btn hud-theme-trigger" data-theme-dd-toggle="true" aria-haspopup="listbox" aria-expanded="false" title="Anasayfa temasını seç">
+                  <button type="button" class="tf7-dd-btn hud-theme-trigger" data-theme-dd-toggle="true" aria-haspopup="dialog" aria-expanded="false" title="Görünüm ayarları: Tema, gece modu ve yazı boyutu">
                     <span id="tf7ActiveThemeDot" class="theme-trigger-dot" style="background:${escapeHtml(activeDesign.swatches?.[1] || '#4CE0D6')}" aria-hidden="true"></span>
-                    <span class="theme-trigger-lbl">Tema: <strong id="tf7ActiveThemeName">${escapeHtml(activeDesign.shortName || activeDesign.name)}</strong></span>
+                    <span class="theme-trigger-lbl"><span class="theme-trigger-prefix">Görünüm: </span><strong id="tf7ActiveThemeName">${escapeHtml(activeDesign.shortName || activeDesign.name)}</strong></span>
                     <svg class="theme-trigger-chev" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
                   </button>
-                  <div class="tf7-dd-menu campus-theme-menu" role="listbox" aria-label="Anasayfa teması seçin">
+                  <div class="tf7-dd-menu campus-theme-menu" role="dialog" aria-label="Görünüm ve tema ayarları">
+                    <div class="dd-appearance-controls">
+                      <div class="dd-appearance-row">
+                        <span class="dd-appearance-lbl">Yüzey</span>
+                        <button type="button" id="btnHomeThemeToggle" class="hud-lamp-btn" aria-pressed="${initialSurface === 'dark'}" title="${initialSurface === 'dark' ? 'Gün ışığı temasına geç' : 'Karanlık kampüs moduna geç'}" aria-label="${initialSurface === 'dark' ? 'Gün ışığı temasına geç' : 'Karanlık kampüs moduna geç'}">
+                          <span class="tf7-theme-ico" aria-hidden="true">${initialSurface === 'dark' ? SUN_ICON_SVG : MOON_ICON_SVG}</span>
+                          <span class="tf7-theme-lbl">${initialSurface === 'dark' ? 'Gün Işığı' : 'Gece Modu'}</span>
+                        </button>
+                      </div>
+                      <div class="dd-appearance-row">
+                        <span class="dd-appearance-lbl">Yazı Boyutu</span>
+                        <div class="hud-font-ctrl" role="group" aria-label="Yazı boyutu ayarı">
+                          <button type="button" id="btnHomeFontDec" class="hud-font-btn" data-font-step="-1" title="Yazıyı küçült" aria-label="Yazıyı küçült">A−</button>
+                          <button type="button" id="btnHomeFontReset" class="hud-font-val" data-font-reset="1" title="Varsayılan yazı boyutuna dön (100%)" aria-label="Yazı boyutunu sıfırla">100%</button>
+                          <button type="button" id="btnHomeFontInc" class="hud-font-btn" data-font-step="1" title="Yazıyı büyüt" aria-label="Yazıyı büyüt">A+</button>
+                        </div>
+                      </div>
+                    </div>
                     <div class="dd-menu-head">
                       <span>Anasayfa Teması</span>
                       <span>Seç</span>
                     </div>
-                    <div class="dd-menu-list">
+                    <div class="dd-menu-list" role="listbox" aria-label="Anasayfa teması seçin">
                       ${themeOptionsMarkup}
                     </div>
                   </div>
                 </div>
 
-                <button type="button" id="btnHomeThemeToggle" class="hud-lamp-btn" aria-pressed="${initialSurface === 'dark'}" title="${initialSurface === 'dark' ? 'Gün ışığı temasına geç' : 'Karanlık kampüs moduna geç'}" aria-label="${initialSurface === 'dark' ? 'Gün ışığı temasına geç' : 'Karanlık kampüs moduna geç'}">
-                  <span class="tf7-theme-ico" aria-hidden="true">${initialSurface === 'dark' ? SUN_ICON_SVG : MOON_ICON_SVG}</span>
-                  <span class="tf7-theme-lbl">${initialSurface === 'dark' ? 'Gün Işığı' : 'Gece Modu'}</span>
-                </button>
                 <button type="button" id="btnHomeOpenCity" class="hud-city-cta">
                   ${getCampusIconEmblem('observatory', 'currentColor', 'sm')}
                   <span>3B Şehirde Yürü</span>
@@ -1555,17 +1355,15 @@ export function createHomeTF7({
                     <circle cx="120" cy="120" r="102" stroke="currentColor" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="3 6"/>
                     <circle cx="120" cy="120" r="70" stroke="currentColor" stroke-opacity="0.24" stroke-width="1"/>
                   </svg>
-                  <img
-                    src="${getEkinCutoutUrl()}"
-                    alt="Ekin — Lise Fizik Laboratuvar Rehberi"
-                    class="spine-ekin-img"
-                    width="512"
-                    height="1024"
-                    fetchpriority="high"
-                    decoding="async"
-                  />
+                  <div class="spine-ekin-img">
+                    <div class="guide-portrait">
+                      <img src="${getEkinCutoutUrl().startsWith('data:') ? getEkinCutoutUrl() : `${getEkinCutoutUrl()}?v=9.46.98`}" alt="Ekin — Lise Fizik Laboratuvar Rehberi"
+                        width="512" height="1024" fetchpriority="high" decoding="sync"/>
+                      ${EKIN_MOUTH}
+                    </div>
+                  </div>
                   <div class="spine-fiz-figure" id="efHeroFiz" data-mood="idle" title="FİZ — Deney Robotu">
-                    ${FIZ_FULL_SVG}
+                    ${FIZ_FULL_SVG}${FIZ_EYES}
                   </div>
                   <div class="spine-floor-shadow" aria-hidden="true"></div>
                 </div>
@@ -1573,10 +1371,11 @@ export function createHomeTF7({
                 <div class="campus-ekin-console">
                   <div class="spine-ekin-top">
                     <span id="efHeroSpeaker" class="spine-speaker">${escapeHtml(EKIN_GRADE_TIPS.all.speaker)}</span>
-                    <span id="efHeroBadge" class="spine-badge">9–12. Sınıf</span>
+                    ${audioControls('efHero', 'efHeroMessage')}
                   </div>
+                  <div id="efHeroAudioStatus" class="ef-audio-status" role="status"></div>
                   <p id="efHeroMessage" class="spine-msg" aria-live="polite">
-                    ${escapeHtml(EKIN_GRADE_TIPS.all.text.replace('{COUNT}', String(totalCount)))}
+                    ${tipMarkup(EKIN_GRADE_TIPS.all, totalCount)}
                   </p>
                   <div class="spine-dials" role="group" aria-label="Ekin ve FİZ hızlı sınıf seçimi">
                     ${gradeDialsMarkup}
@@ -1589,12 +1388,15 @@ export function createHomeTF7({
 
               <!-- CENTER WINDOW: TITLE · SEARCH · PRIMARY LAUNCHERS -->
               <div class="campus-centerpiece">
+                <div class="campus-masthead">
                 <span class="campus-eyebrow">MEB TYMM · 9–12. SINIF</span>
-                <h1 id="homeTitle" class="campus-title">TYMM Fizik<br/>Laboratuvarı</h1>
+                <h1 id="homeTitle" class="campus-title">TYMM Sanal Fizik Laboratuvarı</h1>
                 <p class="campus-lead">
                   Kavramları gözlemleyerek, deneyerek ve ölçerek öğren.
                 </p>
+                </div>
 
+                <div class="campus-launcher-bar">
                 <div class="campus-search-bar glass-panel">
                   ${SEARCH_ICON_SVG}
                   <input
@@ -1607,6 +1409,14 @@ export function createHomeTF7({
                   <kbd aria-hidden="true">/</kbd>
                 </div>
 
+                <div class="campus-quick-topics" role="group" aria-label="Hızlı konu aramaları">
+                  <button type="button" class="quick-topic-chip" data-quick-topic="Atış">Atışlar</button>
+                  <button type="button" class="quick-topic-chip" data-quick-topic="Optik">Optik</button>
+                  <button type="button" class="quick-topic-chip" data-quick-topic="Elektrik">Elektrik</button>
+                  <button type="button" class="quick-topic-chip" data-quick-topic="Dalga">Dalgalar</button>
+                  <button type="button" class="quick-topic-chip" data-quick-topic="Isı">Isı</button>
+                </div>
+
                 <div class="campus-hero-actions">
                   <button type="button" id="btnHeroDailySim" class="campus-cta-primary">
                     ${PLAY_ICON_SVG}
@@ -1615,13 +1425,17 @@ export function createHomeTF7({
                   <a id="btnHeroExplore" href="#tf7Rack" class="campus-cta-ghost glass-panel">
                     <span id="btnHeroExploreLabel">Deney Dolabını Aç</span>
                   </a>
+                  <button type="button" id="btnHeroResumeCard" class="campus-cta-ghost campus-cta-resume glass-panel" data-bento-resume="true">
+                    <span id="btnHeroResumeLabel">Kaldığım Yer</span>
+                  </button>
+                </div>
                 </div>
               </div>
 
               <!-- RIGHT WING: 3B FİZİK ŞEHRİ + BİLİM TARİHİ MÜZESİ VİTRİNİ -->
               <aside class="campus-worlds-pod glass-panel" aria-label="3B Fizik Şehri ve Bilim Tarihi Müzesi vitrini">
                 <div class="worlds-pod-head">
-                  <span class="worlds-pod-kicker">3B MEKÂNLAR VE VİTRİN</span>
+                  <span class="worlds-pod-kicker">3B MEKÂNLAR</span>
                   <button type="button" class="worlds-pod-link" data-portal-action="missions">
                     <span>Görevler</span>
                     ${UI_ICONS.arrowUpRight}
@@ -1652,7 +1466,7 @@ export function createHomeTF7({
                   <button type="button" class="bento-tile campus-trio-card is-city" data-portal-action="city">
                     <span class="bento-tile-copy">
                       <span class="bento-tile-kicker">3B Fizik Şehri</span>
-                      <strong class="bento-tile-title">Türkiye rölyefi yerleşkesi</strong>
+                      <strong class="bento-tile-title">Kampüs ve Müze</strong>
                     </span>
                     <span class="bento-tile-art" aria-hidden="true">${BENTO_CITY_ART_SVG}</span>
                   </button>
@@ -1669,7 +1483,7 @@ export function createHomeTF7({
             <section id="tf7Rack" class="ws-specimen-bench" aria-labelledby="homeCatalogTitle">
               <div class="ws-bench-header" id="tf7RackHead">
                 <div class="ws-bench-title-row">
-                  <h2 id="homeCatalogTitle" class="ws-sec-title" tabindex="-1">Deney Dolabı</h2>
+                  <h2 id="homeCatalogTitle" class="tf7-sr-only" tabindex="-1">Deney Dolabı</h2>
                   <div id="tf7Count" class="ws-count-pill" aria-live="polite" hidden></div>
                 </div>
               </div>
@@ -1687,17 +1501,29 @@ export function createHomeTF7({
 
               <div id="homeUnitPills" class="ws-unit-ribbon" role="group" aria-label="Ünite filtresi"></div>
 
+              <div id="homeProjects" hidden>
+                ${PROJECTS.map(p => `<button type="button" class="fair-launch" id="homeFair${p.id?.replace('.', '-') || (p.unit === 1 ? '' : p.unit)}" data-project="${p.id || p.unit}" hidden>
+                  <strong>${p.name}</strong><span>${p.grade || 9}. sınıf · ${p.unit}. ünite</span><span>${p.stations.length} istasyon · Portfolyom →</span>
+                </button>`).join('')}
+              </div>
               <div class="ws-master-detail">
                 <div id="homeGrid" class="ws-specimen-grid" role="list" data-view="${catalogView}"></div>
 
-                <!-- LIVE STICKY LAB DOSSIER INSPECTOR -->
+                <div id="studioDossierBackdrop" class="studio-dossier-backdrop" hidden></div>
+                <!-- LIVE STICKY LAB DOSSIER INSPECTOR (BOTTOM SHEET ON TABLET/MOBILE) -->
                 <aside id="studioDossier" class="studio-dossier" aria-label="Seçili deney dosyası">
                   <div class="dossier-head">
                     <span id="dossierCode" class="dossier-code">${escapeHtml(initialPreviewSim?.code || 'FİZ.10.2.4')}</span>
-                    <span id="dossierGrade" class="dossier-grade">${initialPreviewSim ? `${initialPreviewSim.grade}. Sınıf` : '10. Sınıf'}</span>
+                    <span class="dossier-head-right">
+                      <span id="dossierGrade" class="dossier-grade">${initialPreviewSim ? `${initialPreviewSim.grade}. Sınıf` : '10. Sınıf'}</span>
+                      <button type="button" id="btnDossierClose" class="dossier-close-btn" aria-label="Önizlemeyi kapat" title="Kapat">✕</button>
+                    </span>
                   </div>
                   <h3 id="dossierTitle" class="dossier-title">${escapeHtml(initialPreviewSim?.title || 'Mekanik Enerjinin Korunumu')}</h3>
                   <span id="dossierTheme" class="dossier-theme">${escapeHtml(initialPreviewSim?.theme || 'Enerji')}</span>
+
+                  ${audioControls('dossier', 'dossierTitle dossierContext')}
+                  <div id="dossierAudioStatus" class="ef-audio-status" role="status"></div>
 
                   <div class="dossier-block">
                     <span class="dossier-lbl">Kazanım ve Amaç</span>
@@ -1709,10 +1535,16 @@ export function createHomeTF7({
                     <p id="dossierContext" class="dossier-text">${escapeHtml(initialPreviewSim?.context || 'Deneyi açtığında canlı ölçüm tabloları, adım adım rehber ve 2B/3B görünüm hazır gelir.')}</p>
                   </div>
 
-                  <button type="button" id="btnDossierLaunch" class="dossier-launch-btn" data-dossier-code="${escapeHtml(initialPreviewSim?.code || DAILY_SIM_CODE)}">
-                    ${PLAY_ICON_SVG}
-                    <span>Deneyi Başlat</span>
-                  </button>
+                  <div class="dossier-actions">
+                    <button type="button" id="btnDossierLaunch" class="dossier-launch-btn" data-dossier-code="${escapeHtml(initialPreviewSim?.code || DAILY_SIM_CODE)}">
+                      ${PLAY_ICON_SVG}
+                      <span>Deneyi Başlat</span>
+                    </button>
+                    <button type="button" id="btnDossierPlan" class="dossier-plan-btn" data-dossier-code="${escapeHtml(initialPreviewSim?.code || DAILY_SIM_CODE)}" aria-pressed="false" title="Ders Planına Ekle / Çıkar">
+                      <span class="dossier-plan-star" aria-hidden="true">☆</span>
+                      <span class="dossier-plan-lbl">Ders Planım</span>
+                    </button>
+                  </div>
                 </aside>
               </div>
             </section>
@@ -1722,7 +1554,6 @@ export function createHomeTF7({
               <div class="ws-sec-head">
                 <div>
                   <h2 id="sigLineageTitle" class="ws-sec-title">Bilime Yön Verenler</h2>
-                  <p class="ws-sec-note">On bilim insanının mirası — herhangi bir plakaya dokunarak ilgili deneyi doğrudan aç.</p>
                 </div>
               </div>
               <div class="sig-lineage-track hall-grid" role="region" aria-label="Bilim insanları seçkisi">
@@ -1803,7 +1634,7 @@ export function createHomeTF7({
               <div class="ws-footer-bar">
                 <div class="ws-footer-left">
                   ${BRAND_ASTROLABE_SVG}
-                  <span>TYMM Fizik Stüdyosu · MEB 9–12. Sınıf</span>
+                  <span>TYMM Sanal Fizik Laboratuvarı · MEB 9–12. Sınıf</span>
                 </div>
                 <div class="ws-footer-copyright">© 2026 Uzm. Fiz. Öğr. Hasan BOZKURT</div>
                 <div class="ws-footer-right">
@@ -1826,6 +1657,59 @@ export function createHomeTF7({
     syncDesignChrome();
     bindEvents();
     setupCardObserver();
+  }
+
+  // Master-Detail Live Dossier Inspector (pure DOM update on hover/focus — 0 GPU cost)
+  function updateDossier(code) {
+    if (!code || !homeEl) return;
+    const sim = (getSims?.() || []).find((s) => s.code === code);
+    if (!sim) return;
+    const codeEl = homeEl.querySelector('#dossierCode');
+    const gradeEl = homeEl.querySelector('#dossierGrade');
+    const titleEl = homeEl.querySelector('#dossierTitle');
+    const themeEl = homeEl.querySelector('#dossierTheme');
+    const outEl = homeEl.querySelector('#dossierOutcome');
+    const ctxEl = homeEl.querySelector('#dossierContext');
+    const launchEl = homeEl.querySelector('#btnDossierLaunch');
+    const planEl = homeEl.querySelector('#btnDossierPlan');
+    const dossier = homeEl.querySelector('#studioDossier');
+    if (code !== launchEl.dataset.dossierCode) {
+      if (guideSource === 'dossier') stopGuideAudio();
+      dossier.scrollTop = 0;
+    }
+    if (codeEl) codeEl.textContent = getCurriculumLabel ? getCurriculumLabel(sim) : sim.code;
+    if (gradeEl) gradeEl.textContent = `${sim.grade}. Sınıf`;
+    if (titleEl) titleEl.innerHTML = formatMathHTML(sim.title);
+    if (themeEl) themeEl.textContent = sim.theme || 'Genel Fizik';
+    if (outEl) outEl.innerHTML = formatMathHTML(sim.outcome || sim.description || '');
+    if (ctxEl) ctxEl.innerHTML = formatMathHTML(sim.context || 'Deneyi başlattığında canlı grafik, ölçüm defteri ve 2B/3B görünüm hazır açılır.');
+    if (launchEl) launchEl.dataset.dossierCode = sim.code;
+    if (planEl) {
+      const st = getAppState?.() || {};
+      const inPlan = Array.isArray(st.lessonPlan) && st.lessonPlan.includes(sim.code);
+      planEl.dataset.dossierCode = sim.code;
+      planEl.setAttribute('aria-pressed', String(inPlan));
+      planEl.classList.toggle('is-planned', inPlan);
+      const starSpan = planEl.querySelector('.dossier-plan-star');
+      const lblSpan = planEl.querySelector('.dossier-plan-lbl');
+      if (starSpan) starSpan.textContent = inPlan ? '★' : '☆';
+      if (lblSpan) lblSpan.textContent = inPlan ? 'Planda' : 'Planla';
+    }
+    dossier.dataset.grade = String(sim.grade || '');
+  }
+
+  function closeDossierSheet({ restoreFocus = true } = {}) {
+    const dossier = homeEl.querySelector('#studioDossier');
+    const backdrop = homeEl.querySelector('#studioDossierBackdrop');
+    if (guideSource === 'dossier') stopGuideAudio();
+    const wasOpen = Boolean(dossier?.classList.contains('is-sheet-open'));
+    dossier?.classList.remove('is-sheet-open');
+    if (backdrop) backdrop.hidden = true;
+    const prev = lastDossierTriggerEl;
+    lastDossierTriggerEl = null;
+    if (restoreFocus && wasOpen && prev && document.body.contains(prev)) {
+      prev.focus?.({ preventScroll: true });
+    }
   }
 
   function bindEvents() {
@@ -1861,6 +1745,7 @@ export function createHomeTF7({
     homeEl.querySelector('#btnHeroDailySim')?.addEventListener('click', launchDailySim);
 
     homeEl.querySelector('#btnHomeThemeToggle')?.addEventListener('click', toggleSurfacePolarity);
+    bindFontScaleControls(homeEl);
 
     const STORE_BADGE_NOTES = {
       pardus: 'Pardus ETAP 19/23 akıllı tahtalar için .deb kurulum paketi ve taşınabilir sürüm dağıtım klasöründe hazırdır.',
@@ -2027,15 +1912,26 @@ export function createHomeTF7({
 
     homeEl.querySelectorAll('[data-portal-action]').forEach((card) => {
       const action = card.dataset.portalAction;
-      if (action === 'city') bindHoverPreload(card, onPreloadCity);
+      if (action === 'city' || action === 'tua' || action === 'ty100') bindHoverPreload(card, onPreloadCity);
       else if (action === 'museum') bindHoverPreload(card, onPreloadMuseum);
       card.addEventListener('click', () => {
         if (action === 'city') onOpenCity?.();
         else if (action === 'museum') onOpenMuseum?.();
+        else if (action === 'tua') onOpenTua?.();
+        else if (action === 'ty100') onOpenTy100?.();
         else if (action === 'sandbox') onOpenSandbox?.();
         else if (action === 'missions') onOpenMissions?.();
       });
     });
+
+    for (const prefix of ['efHero', 'dossier']) {
+      const play = homeEl.querySelector('#' + prefix + 'Audio');
+      play.addEventListener('click', () => toggleGuideAudio(prefix));
+      homeEl.querySelector('#' + prefix + 'Stop').addEventListener('click', () => {
+        stopGuideAudio();
+        play.focus({ preventScroll: true });
+      });
+    }
 
     // Ekin & FİZ quick grade picker
     homeEl.querySelectorAll('[data-ef-grade]').forEach((btn) => {
@@ -2053,6 +1949,17 @@ export function createHomeTF7({
       if (state) state.homeTheme = topic;
       renderUnitPills();
       renderRackGrid();
+      homeEl.querySelector('#tf7Rack')?.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'start'
+      });
+    });
+
+    homeEl.querySelector('.campus-quick-topics')?.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-quick-topic]');
+      if (!chip) return;
+      const q = chip.dataset.quickTopic || '';
+      applySearchValue(q);
       homeEl.querySelector('#tf7Rack')?.scrollIntoView({
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
         block: 'start'
@@ -2086,33 +1993,32 @@ export function createHomeTF7({
       btn.addEventListener('click', () => selectGrade(btn.dataset.railGrade || 'all'));
     });
 
-    // Master-Detail Live Dossier Inspector (pure DOM update on hover/focus — 0 GPU cost)
-    const updateDossier = (code) => {
-      if (!code || !homeEl) return;
-      const sim = (getSims?.() || []).find((s) => s.code === code);
-      if (!sim) return;
-      const codeEl = homeEl.querySelector('#dossierCode');
-      const gradeEl = homeEl.querySelector('#dossierGrade');
-      const titleEl = homeEl.querySelector('#dossierTitle');
-      const themeEl = homeEl.querySelector('#dossierTheme');
-      const outEl = homeEl.querySelector('#dossierOutcome');
-      const ctxEl = homeEl.querySelector('#dossierContext');
-      const launchEl = homeEl.querySelector('#btnDossierLaunch');
-      if (codeEl) codeEl.textContent = getCurriculumLabel ? getCurriculumLabel(sim) : sim.code;
-      if (gradeEl) gradeEl.textContent = `${sim.grade}. Sınıf`;
-      if (titleEl) titleEl.innerHTML = formatMathHTML(sim.title);
-      if (themeEl) themeEl.textContent = sim.theme || 'Genel Fizik';
-      if (outEl) outEl.innerHTML = formatMathHTML(sim.outcome || sim.description || '');
-      if (ctxEl) ctxEl.innerHTML = formatMathHTML(sim.context || 'Deneyi başlattığında canlı grafik, ölçüm defteri ve 2B/3B görünüm hazır açılır.');
-      if (launchEl) launchEl.dataset.dossierCode = sim.code;
+    const openDossierSheet = (code, triggerEl = null) => {
+      if (code) updateDossier(code);
       const dossier = homeEl.querySelector('#studioDossier');
-      if (dossier) dossier.dataset.grade = String(sim.grade || '');
+      const backdrop = homeEl.querySelector('#studioDossierBackdrop');
+      if (!dossier) return;
+      lastDossierTriggerEl = triggerEl || document.activeElement;
+      dossier.classList.add('is-sheet-open');
+      if (backdrop) backdrop.hidden = false;
+      homeEl.querySelector('#btnDossierClose')?.focus?.({ preventScroll: true });
     };
+
+    homeEl.querySelector('#btnDossierClose')?.addEventListener('click', () => closeDossierSheet({ restoreFocus: true }));
+    homeEl.querySelector('#studioDossierBackdrop')?.addEventListener('click', () => closeDossierSheet({ restoreFocus: true }));
 
     homeEl.querySelector('#btnDossierLaunch')?.addEventListener('click', (e) => {
       const code = e.currentTarget.dataset.dossierCode;
       const sim = (getSims?.() || []).find((s) => s.code === code);
+      closeDossierSheet({ restoreFocus: false });
       if (sim) onSelectSim?.(sim);
+    });
+
+    homeEl.querySelector('#btnDossierPlan')?.addEventListener('click', (e) => {
+      const code = e.currentTarget.dataset.dossierCode;
+      if (!code) return;
+      onTogglePlan?.(code);
+      updateDossier(code);
     });
 
     // Delegated card grid clicks + hover/focus dossier sync
@@ -2120,9 +2026,14 @@ export function createHomeTF7({
     if (grid) {
       grid.addEventListener('pointerover', (e) => {
         const card = e.target.closest('.home-card[data-sim-code]');
-        if (card) updateDossier(card.dataset.simCode);
+        if (!card || card.contains(e.relatedTarget) || e.pointerType === 'touch') return;
+        // Passing over another card on the way to the player should not change the selection.
+        clearTimeout(dossierHoverTimer);
+        dossierHoverTimer = setTimeout(() => updateDossier(card.dataset.simCode), 160);
       }, { passive: true });
+      grid.addEventListener('pointerleave', () => clearTimeout(dossierHoverTimer));
       grid.addEventListener('focusin', (e) => {
+        clearTimeout(dossierHoverTimer);
         const card = e.target.closest('.home-card[data-sim-code]');
         if (card) updateDossier(card.dataset.simCode);
       });
@@ -2132,6 +2043,14 @@ export function createHomeTF7({
           e.stopPropagation();
           const code = starBtn.dataset.planCode;
           if (code) onTogglePlan?.(code);
+          return;
+        }
+
+        const previewBtn = e.target.closest('.home-card-preview');
+        if (previewBtn) {
+          e.stopPropagation();
+          const code = previewBtn.dataset.previewCode || previewBtn.closest('.home-card')?.dataset.simCode;
+          if (code) openDossierSheet(code, previewBtn);
           return;
         }
 
@@ -2202,14 +2121,23 @@ export function createHomeTF7({
     const { sim: resumeSim, isResume } = getResumeOrSuggestedSim();
     const kickerEl = homeEl.querySelector('#bentoResumeKicker');
     const resumeTitle = homeEl.querySelector('#bentoResumeTitle');
-    if (kickerEl) kickerEl.textContent = isResume ? 'Kaldığın Yer' : 'Önerilen Deney';
+    if (kickerEl) kickerEl.textContent = isResume ? 'Kaldığım Yer' : 'Önerilen Deney';
     if (resumeTitle) resumeTitle.textContent = resumeSim ? resumeSim.title : 'Deney Seç';
     homeEl.querySelectorAll('[data-resume-kicker]').forEach((el) => {
-      el.textContent = isResume ? 'Kaldığın yer' : 'Önerilen deney';
+      el.textContent = isResume ? 'Kaldığım yer' : 'Önerilen deney';
     });
     homeEl.querySelectorAll('[data-resume-title]').forEach((el) => {
       el.textContent = resumeSim ? resumeSim.title : 'Deney seç';
     });
+    const heroResumeBtn = homeEl.querySelector('#btnHeroResumeCard');
+    if (heroResumeBtn) {
+      const resumeCode = resumeSim ? (getCurriculumLabel ? getCurriculumLabel(resumeSim) : resumeSim.code) : '';
+      const hint = isResume && resumeSim
+        ? `Kaldığım Yer: ${resumeCode} — ${resumeSim.title}`
+        : (resumeSim ? `Kaldığım Yer (önerilen: ${resumeCode} — ${resumeSim.title})` : 'Kaldığım Yer');
+      heroResumeBtn.title = hint;
+      heroResumeBtn.setAttribute('aria-label', hint);
+    }
   }
 
   function syncNavState() {
@@ -2233,11 +2161,18 @@ export function createHomeTF7({
     const activeGrade = String(state.homeGrade ?? 'all');
     setEkinTip(activeGrade);
     const planLen = Array.isArray(state.lessonPlan) ? state.lessonPlan.length : 0;
+    const readVisitedSims = getVisitedSims || getVisitedCodes;
+    const recentLen = Array.isArray(readVisitedSims?.()) ? readVisitedSims().length : 0;
 
     const planCountEl = homeEl.querySelector('#homePlanCount');
     if (planCountEl) planCountEl.textContent = String(planLen);
     homeEl.querySelectorAll('[data-rail-plan-count]').forEach((el) => {
       el.textContent = String(planLen);
+    });
+    const recentCountEl = homeEl.querySelector('#homeRecentCount');
+    if (recentCountEl) recentCountEl.textContent = String(recentLen);
+    homeEl.querySelectorAll('[data-rail-recent-count]').forEach((el) => {
+      el.textContent = String(recentLen);
     });
 
     homeEl.querySelectorAll('.home-grade-btn').forEach((btn) => {
@@ -2263,7 +2198,7 @@ export function createHomeTF7({
     const activeGrade = String(state.homeGrade ?? 'all');
     const activeTheme = state.homeTheme || 'all';
 
-    if (activeGrade === 'plan') {
+    if (activeGrade === 'plan' || activeGrade === 'recent') {
       container.innerHTML = '';
       return;
     }
@@ -2320,6 +2255,18 @@ export function createHomeTF7({
     const planSet = new Set(Array.isArray(state.lessonPlan) ? state.lessonPlan : []);
     const matcher = createCatalogueMatcher(state.homeSearch || '');
 
+    if (activeGrade === 'recent') {
+      const readVisitedSims = getVisitedSims || getVisitedCodes;
+      const visitedList = Array.isArray(readVisitedSims?.()) ? readVisitedSims() : [];
+      const simByCode = new Map(sims.map((s) => [s.code, s]));
+      const ordered = [];
+      for (let i = visitedList.length - 1; i >= 0; i -= 1) {
+        const sim = simByCode.get(visitedList[i]);
+        if (sim && matcher(sim)) ordered.push(sim);
+      }
+      return ordered;
+    }
+
     return sims.filter((s) => {
       if (activeGrade === 'plan') {
         if (!planSet.has(s.code)) return false;
@@ -2343,7 +2290,13 @@ export function createHomeTF7({
     if (!grid) return;
 
     const sims = getSims?.() || [];
+    clearTimeout(dossierHoverTimer);
     const filtered = getFilteredSims();
+    const selected = homeEl.querySelector('#btnDossierLaunch').dataset.dossierCode;
+    if (!filtered.some(sim => sim.code === selected)) {
+      if (filtered.length) updateDossier(filtered[0].code);
+      else if (guideSource === 'dossier') stopGuideAudio();
+    }
     const state = getAppState?.() || {};
     const planSet = new Set(Array.isArray(state.lessonPlan) ? state.lessonPlan : []);
     const readVisitedSims = getVisitedSims || getVisitedCodes;
@@ -2354,6 +2307,16 @@ export function createHomeTF7({
       (state.homeTheme || 'all') === 'all' &&
       !String(state.homeSearch || '').trim();
 
+    const projects = homeEl.querySelector('#homeProjects');
+    if (projects) {
+      const units = new Set(filtered.filter(sim => sim.study).map(sim => sim.projectUnit || 1));
+      projects.hidden = isUnfiltered || !units.size;
+      projects.querySelectorAll('[data-project]').forEach(button => {
+        const unit = button.dataset.project.includes('.') ? button.dataset.project : Number(button.dataset.project);
+        button.hidden = projects.hidden || !units.has(unit);
+        button.onclick = () => onOpenFair?.(unit);
+      });
+    }
     const countEl = homeEl.querySelector('#tf7Count');
     const headEl = homeEl.querySelector('#tf7RackHead');
     const isFiltered = filtered.length !== sims.length;
@@ -2370,13 +2333,23 @@ export function createHomeTF7({
     }
 
     if (!filtered.length) {
-      const isPlanEmpty = String(state.homeGrade) === 'plan' && !String(state.homeSearch || '').trim();
+      const noSearch = !String(state.homeSearch || '').trim();
+      const isPlanEmpty = String(state.homeGrade) === 'plan' && noSearch;
+      const isRecentEmpty = String(state.homeGrade) === 'recent' && noSearch;
+      const emptyTitle = isPlanEmpty
+        ? 'Ders planında henüz deney yok.'
+        : isRecentEmpty
+          ? 'Henüz incelediğin bir deney yok.'
+          : 'Aramayla eşleşen deney bulunamadı.';
+      const emptyBody = isPlanEmpty
+        ? 'Herhangi bir deney kartındaki yer imine basarak ders akışını oluşturabilirsin.'
+        : isRecentEmpty
+          ? 'Herhangi bir deneyi açtığında en son incelediklerin burada kronolojik olarak listelenir.'
+          : 'Farklı bir anahtar kelime dene veya sınıf/ünite filtrelerini sıfırla.';
       grid.innerHTML = `
         <div class="rack-empty" role="status">
-          <strong>${isPlanEmpty ? 'Ders planında henüz deney yok.' : 'Aramayla eşleşen deney bulunamadı.'}</strong>
-          <p>${isPlanEmpty
-            ? 'Herhangi bir deney kartındaki yer imine basarak ders akışını oluşturabilirsin.'
-            : 'Farklı bir anahtar kelime dene veya sınıf/ünite filtrelerini sıfırla.'}</p>
+          <strong>${emptyTitle}</strong>
+          <p>${emptyBody}</p>
           <button type="button" class="btn primary small" data-tf7-reset-filters>Filtreleri Sıfırla</button>
         </div>
       `;
@@ -2454,12 +2427,20 @@ export function createHomeTF7({
 
         <div class="unit-foot">
           <span class="tag">${escapeHtml(sim.theme || '')}</span>
-          <button
-            type="button"
-            class="unit-launch-link home-card-launch"
-            data-launch-code="${escapeHtml(sim.code)}"
-            aria-label="Deneyi aç: ${escapeHtml(sim.title)}"
-          ><span>Aç</span>${ARROW_RIGHT_SVG}</button>
+          <span class="unit-foot-actions">
+            <button
+              type="button"
+              class="home-card-preview"
+              data-preview-code="${escapeHtml(sim.code)}"
+              aria-label="Deneyi önizle: ${escapeHtml(sim.title)}"
+            >Önizle</button>
+            <button
+              type="button"
+              class="unit-launch-link home-card-launch"
+              data-launch-code="${escapeHtml(sim.code)}"
+              aria-label="Deneyi aç: ${escapeHtml(sim.title)}"
+            ><span>Aç</span>${ARROW_RIGHT_SVG}</button>
+          </span>
         </div>
       `;
 
@@ -2488,10 +2469,18 @@ export function createHomeTF7({
 
   function handleGlobalKeydown(e) {
     if (!running || !homeEl || !document.body.contains(homeEl)) return;
-    if (e.key === 'Escape' && activeDropdownEl) {
-      e.preventDefault();
-      closeAllThemeDropdowns({ restoreFocus: true });
-      return;
+    if (e.key === 'Escape') {
+      const openSheet = homeEl.querySelector('#studioDossier.is-sheet-open');
+      if (openSheet) {
+        e.preventDefault();
+        closeDossierSheet();
+        return;
+      }
+      if (activeDropdownEl) {
+        e.preventDefault();
+        closeAllThemeDropdowns({ restoreFocus: true });
+        return;
+      }
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = (document.activeElement?.tagName || '').toLowerCase();
@@ -2533,6 +2522,7 @@ export function createHomeTF7({
     ensureMounted();
     if (running) return;
     running = true;
+    window.addEventListener('pagehide', stopGuideAudio);
     heroBenchCtrl?.start?.();
     window.addEventListener('keydown', handleGlobalKeydown);
     document.addEventListener('pointerdown', handleDocumentPointerDown);
@@ -2541,6 +2531,9 @@ export function createHomeTF7({
   function stop() {
     if (!running) return;
     running = false;
+    clearTimeout(dossierHoverTimer);
+    window.removeEventListener('pagehide', stopGuideAudio);
+    stopGuideAudio();
     ambientFX?.stop();
     heroBenchCtrl?.stop?.();
     window.removeEventListener('keydown', handleGlobalKeydown);
@@ -2556,6 +2549,7 @@ export function createHomeTF7({
     render,
     start,
     stop,
+    stopGuideAudio,
     syncTheme,
     setLayout,
     setDesign,

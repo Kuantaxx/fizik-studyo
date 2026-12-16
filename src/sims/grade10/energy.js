@@ -23,7 +23,7 @@ export const GRADE10_ENERGY = [
     steps: [
       'Tahmin Et: Bir bloğu yatay düzlemde açılı bir iple çektiğinde uygulanan kuvvetin tamamı mı iş yapar? Açı 90° olursa ne olur?',
       'Gözle: Çekme kuvveti, açı, kütle ve sürtünme katsayısını değiştirerek uygulanan kuvvetin, sürtünmenin ve net kuvvetin yaptığı işleri karşılaştır.',
-      'Açıkla: İşin neden yalnızca hareket doğrultusundaki kuvvet bileşenine bağlı olduğunu ve net işin kinetik enerjiyle ilişkisini açıkla.'
+      'Açıkla: Kuvvetin yönünü değiştirdiğinde ölçtüğün iş nasıl değişti? Grafikle destekle.'
     ],
     misconception: 'Uygulanan kuvvetin tamamı iş yapar yanılgısı; yalnızca yer değiştirme doğrultusundaki kuvvet bileşeni mekanik iş yapar, yola dik kuvvet bileşenleri iş yapmaz.',
     boundary: 'F_y < G olduğu sürece blok yatay yüzeyle temasını korur; hava direnci ve halat kütlesi ihmal edilmiştir.',
@@ -46,7 +46,7 @@ export const GRADE10_ENERGY = [
       { label: 'Durağan Sınır', values: { F: 20, theta: 20, m: 12, mu: 0.4 } }
     ],
     probe: {
-      question: 'Yatayla 60° açı yapan 40 N büyüklüğündeki sabit kuvvetle sürtünmesiz yatay düzlemde 5 m çekilen bir blok üzerinde yapılan mekanik iş kaç Joule olur? (cos60° = 0,5)',
+      question: 'Yatayla 60° açı yapan 40 N büyüklüğündeki sabit kuvvetle sürtünmesiz yatay düzlemde 5 m çekilen bir blok üzerinde yapılan mekanik iş kaç joule olur?',
       options: ['50 J', '100 J', '173 J', '200 J'],
       correct: 1,
       explanation: 'Hareket doğrultusundaki yatay kuvvet bileşeni 40 · 0,5 = 20 N olduğundan 5 m boyunca yapılan mekanik iş 20 · 5 = 100 J olur.'
@@ -362,7 +362,7 @@ export const GRADE10_ENERGY = [
     steps: [
       'Tahmin Et: Eğrisel rayda kayan bloğun kütlesini iki katına çıkarırsan alt noktadaki hızı değişir mi? Sürtünme eklenirse toplam enerjiye ne olur?',
       'Gözle: Sürtünmesiz ortamda bırakma yüksekliğini ve kütleyi değiştir; sonra ray sürtünmesini açıp potansiyel, kinetik ve ısıl enerji çubuklarını izle.',
-      'Açıkla: Sürtünme varken mekanik enerjinin neden azaldığını ama toplam enerjinin neden korunduğunu gözlemlerinle açıkla.'
+      'Açıkla: Sürtünmeli ve sürtünmesiz denemelerde enerji kayıtlarını karşılaştır. Her bir enerji türü için ne gözledin?'
     ],
     misconception: 'Sürtünmeli ortamda toplam enerji yok olur yanılgısı; mekanik enerji azalır ancak sürtünme yoluyla ısı enerjisine dönüşerek toplam enerji daima korunur.',
     boundary: 'Parabolik raydaki cisim noktasal kütle olarak kayar. Dönme ve hava direnci ihmal edilir. Sürtünmeyle azalan mekanik enerji, cisim ve rayın toplam ısıl enerji artışı olarak gösterilir.',

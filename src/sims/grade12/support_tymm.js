@@ -218,10 +218,10 @@ export const GRADE12_SUPPORT_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Dik Kuvvetle Tork (τ = F·d) ve Kütle Merkezi',
+    title: 'Dik Kuvvetle Tork ve Kütle Merkezi',
     formula: 'τ = F · d  (α = 90°, sin 90° = 1) ,  Denge: F₁·d₁ = F₂·d₂',
     skill: 'FBAB10 • Dik Kuvvetlerle Tork Dengesini Adım Adım Kurma',
-    outcome: 'Düzgün türdeş çubukta kütle merkezinin geometrik orta nokta olduğunu görür ve yalnızca çubuğa dik (90°) uygulanan iki kuvvetin tork dengesini kurar.',
+    outcome: 'Bir çubuğa uygulanan kuvvetlerin ve uygulama noktalarının dengeye etkisini sınar.',
     context: 'Açılı kuvvetlere geçmeden önce tahterevalli üzerinde “Kuvvet × Dik Uzaklık” çarpımını ve türdeş çubuğun kendi ağırlığının tam ortadan etki ettiğini pekiştirir.',
     guide: [
       'Düzgün ve türdeş çubuğun kütle/ağırlık merkezi (KM) tam geometrik orta noktasıdır; destek orta noktadaysa çubuğun kendi ağırlığı tork oluşturmaz.',
@@ -229,9 +229,9 @@ export const GRADE12_SUPPORT_SIMS = [
       'Sol tork (saat yönünün tersi, +) ile sağ tork (saat yönü, −) eşitlendiğinde çubuk yatay dengede kalır.'
     ],
     steps: [
-      'Tahmin Et: Varsayılan ayarda 20 N × 3 m = 30 N × 2 m = 60 N·m dengesini görün.',
+      'Tahmin Et: İki farklı yükün çubuğun dengesini nasıl etkilemesini bekliyorsun?',
       'Gözle: Sağdaki kuvveti 4 m’ye kaydırın ve çubuğun hangi yöne döndüğünü net torkun işaretinden okuyun.',
-      'Açıkla: F_sol = 15 N, d_sol = 4 m yapıp sağda F_sağ = 20 N ile dengeyi sağlayan uzaklığı (3 m) bulun.'
+      'Açıkla: Solda destekten 4 metre uzağa 15 newtonluk kuvvet uygulayın. Sağda 20 newtonluk kuvvetle dengeyi hangi uzaklıkta sağlarsınız?'
     ],
     misconception: 'Daha büyük kuvvetin uzaklıktan bağımsız olarak tahterevalliyi her zaman kendi tarafına eğeceğini sanmak.',
     boundary: 'Yalnızca destek noktası tam ortada (KM üzerinde) olan ağırlığı dengeli türdeş çubuk ve çubuğa bağlı 90° dik kuvvet uygulayıcılar incelenir.',
@@ -290,7 +290,7 @@ export const GRADE12_SUPPORT_SIMS = [
         headers: ['F₁ (N)', 'd₁ (m)', 'τ₁ (N·m)', 'F₂ (N)', 'd₂ (m)', 'τ₂ (N·m)', 'τ_net'],
         row: [fmt(f1, 0), fmt(d1, 1), fmt(tLeft, 1), fmt(f2, 0), fmt(d2, 1), fmt(tRight, 1), fmt(tNet, 1)],
         note: balanced
-          ? `Torklar eşit (${fmt(tLeft, 1)} N·m = ${fmt(tRight, 1)} N·m): çubuk yatay dengededir.`
+          ? `Sol tork ${fmt(tLeft, 1)} N·m · Sağ tork ${fmt(tRight, 1)} N·m`
           : `Dengelemek için sağ uzaklığı d₂ = ${fmt(tLeft / f2, 2)} m yapabilirsiniz.`,
         plot: {
           title: 'Sağ Uzaklığa (d₂) Göre Net Tork',
@@ -301,7 +301,7 @@ export const GRADE12_SUPPORT_SIMS = [
           yMin: Math.min(-10, b.yMin),
           yMax: Math.max(10, b.yMax),
           curveFn,
-          seriesLabel: 'τ_net = F₁d₁ − F₂d₂',
+          seriesLabel: 'Net tork',
           point: { x: d2, y: curveFn(d2), label: `${fmt(tNet, 1)} N·m` }
         }
       };
@@ -443,7 +443,7 @@ export const GRADE12_SUPPORT_SIMS = [
 
       drawStagePill(lab, 'top',
         balanced
-          ? 'DENGEDE (τ₁ = τ₂) · KM tam destek üzerinde'
+          ? 'Dengede'
           : (tNet > 0 ? '↺ SAAT YÖNÜNÜN TERSİNE DÖNER (τ₁ > τ₂)' : '↻ SAAT YÖNÜNDE DÖNER (τ₂ > τ₁)'),
         balanced ? '#22c55e' : '#f59e0b',
         dark,
@@ -472,10 +472,10 @@ export const GRADE12_SUPPORT_SIMS = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: false,
-    title: 'Hazır Veri Tablosuyla Hooke Yasası ve Eğim = k',
+    title: 'Hazır Veri Tablosuyla Yay Deneyi',
     formula: 'F = k · x  ⇒  k = F / x  (F–x grafiğinin eğimi)',
     skill: 'FBAB8 • Hazır F–x Veri Setinden Yay Sabitini (k) Çıkarma',
-    outcome: 'Üç farklı yay için önceden ölçülmüş F–x veri tablosundaki her satırda F/x oranının sabit kaldığını ve yayın sertlik sabiti k’yı verdiğini doğrular.',
+    outcome: 'Üç yay için ölçülen kuvvet ve uzama verilerini grafiğe aktarır ve eğimleri karşılaştırır.',
     context: 'Doğrudan kuvvet ve uzama ölçümüyle tabloda F/x bölümünü yan yana görmek, Hooke yasasındaki doğrusal orantıyı ve eğim kavramını somutlaştırır.',
     guide: [
       'Her satırda asılan ağırlık 5 N (0,5 kg disk) artarken yayın uzaması da eşit aralıklarla artar.',
@@ -483,14 +483,14 @@ export const GRADE12_SUPPORT_SIMS = [
       'Daha sert yay (büyük k), aynı 15 N kuvvet altında daha az uzar.'
     ],
     steps: [
-      'Tahmin Et: Ölçüm satırını 1’den 5’e kaydırın; sağdaki tabloda F ve x değişse de F/x sütununun hep 50 N/m kaldığını görün.',
+      'Tahmin Et: Tabloyu incele. Bir sonraki satır için kuvvet ve uzama değerlerini tahmin et.',
       'Gözle: Yumuşak (20 N/m) ve sert (100 N/m) yay arasında geçiş yapıp aynı ağırlıkta (15 N) uzama miktarını karşılaştırın.',
-      'Açıkla: Metre–santimetre dönüşümünü (0,30 m = 30 cm) kontrol ederek N/m biriminin nasıl elde edildiğini inceleyin.'
+      'Açıkla: Uzamayı metre ve santimetreyle ifade et. Ölçü birimi değişince grafiğin eğimini nasıl yorumlarsın?'
     ],
     misconception: 'Yaya daha ağır cisim asıldığında yay sabiti k’nın büyüdüğünü sanmak veya F/x hesaplarken cm değerini metreye çevirmeyi unutmak.',
     boundary: 'Tüm hazır ölçüm noktaları yayın esneklik sınırı içindedir ve g = 10 m/s² kabul edilir.',
     legend: [
-      { color: '#0ea5e9', label: 'Doğrusal ilişki F = k·x' },
+      { color: '#0ea5e9', label: 'Kuvvet ve uzama' },
       { color: '#22c55e', label: 'Seçili tablo satırı' }
     ],
     controls: [
@@ -541,11 +541,11 @@ export const GRADE12_SUPPORT_SIMS = [
           { label: 'Uzama (x)', value: fmt(xM, 2), unit: `m (${fmt(xM * 100, 0)} cm)` },
           { label: 'Satır', value: `${idx} / 5`, unit: '' }
         ],
-        headers: ['Satır', 'Kütle (kg)', 'F (N)', 'x (cm)', 'x (m)', 'Eğim = F/x (N/m)'],
+        headers: ['Satır', 'Kütle (kg)', 'F (N)', 'x (cm)', 'x (m)', 'Eğim (N/m)'],
         row: [String(idx), fmt(idx * 0.5, 1), fmt(fVal, 0), fmt(xM * 100, 1), fmt(xM, 2), fmt(sp.k, 0)],
-        note: `Hesap: k = ${fmt(fVal, 0)} N / ${fmt(xM, 2)} m = ${fmt(sp.k, 0)} N/m. Tablodaki 5 satırın tamamı aynı oranı verir.`,
+        note: `Kuvvet ${fmt(fVal, 0)} N · Uzama ${fmt(xM, 2)} m. Diğer satırlarla karşılaştır.`,
         plot: {
-          title: 'Hazır Veri F–x Grafiği (Doğrunun Eğimi = k)',
+          title: 'Kuvvet ve Uzama Grafiği',
           xLabel: 'Uzama x (m)',
           yLabel: 'Kuvvet F (N)',
           xMin: 0,
@@ -553,7 +553,7 @@ export const GRADE12_SUPPORT_SIMS = [
           yMin: 0,
           yMax: 28,
           curveFn,
-          seriesLabel: `Eğim k = ${fmt(sp.k, 0)} N/m`,
+          seriesLabel: `Eğim ${fmt(sp.k, 0)} N/m`,
           point: { x: xM, y: curveFn(xM), label: `(${fmt(xM, 2)} m, ${fmt(fVal, 0)} N)` }
         }
       };
@@ -803,10 +803,10 @@ export const GRADE12_SUPPORT_SIMS = [
       richText(ctx, 'F (N)', pgX, pgY - pgH - 8, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'center');
       richText(ctx, '25', pgX - 4, psy(25), `600 6.5px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
       richText(ctx, 'x (m) · 0 → 1,25', pgX + pgW, pgY + 10, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
-      richText(ctx, `Eğim = ${sp.k} N/m (doğrusal)`, pgX + pgW - 2, spY + 11, `700 ${compact ? 7.0 : 8.2}px ${FONT_MONO}`, toneColor(sp.color, dark), 'right');
+      richText(ctx, `Eğim ${sp.k} N/m`, pgX + pgW - 2, spY + 11, `700 ${compact ? 7.0 : 8.2}px ${FONT_MONO}`, toneColor(sp.color, dark), 'right');
 
       drawStagePill(lab, 'top', `${sp.label} · ${idx}. Satır: F = ${fmt(fVal, 0)} N , x = ${fmt(xCm, 0)} cm (${fmt(xM, 2)} m)`, sp.color, dark, { fontSize: 9.4, height: 21, mono: true });
-      drawStagePill(lab, 'bottom', `Seçili Satırda Eğim k = F / x = ${fmt(fVal, 0)} / ${fmt(xM, 2)} = ${fmt(sp.k, 0)} N/m`, sp.color, true, { fontSize: 9.3, height: 20, mono: true });
+      drawStagePill(lab, 'bottom', `Seçili satır · ${fmt(fVal, 0)} N · ${fmt(xM, 2)} m`, sp.color, true, { fontSize: 9.3, height: 20, mono: true });
     }
   },
 
@@ -835,12 +835,12 @@ export const GRADE12_SUPPORT_SIMS = [
       'Dalga boyu (λ) veya perde uzaklığı (L) büyüdükçe hem katarlar hem ışık saçakları aynı anda genişler; yarık aralığı (d) büyüdükçe sıklaşır.'
     ],
     steps: [
-      'Tahmin Et: Dalga boyunu 420 nm (mor) → 680 nm (kırmızı) yapıp soldaki su halkalarının ve sağdaki saçakların birlikte genişlediğini izleyin.',
-      'Gözle: Yarık/kaynak aralığını (d) 0,20 mm’den 0,55 mm’ye çıkararak iki desenin de eşzamanlı sıklaştığını görün.',
+      'Tahmin Et: Dalga boyunu 420 nm’den 680 nm’ye getirirsen girişim deseni nasıl değişebilir?',
+      'Gözle: Kaynak aralığını iki katına çıkar. Ekranda ardışık aydınlık bölgeler arasındaki uzaklığı ölç.',
       'Açıkla: Ortadaki eşleştirme kartından katar/düğüm ile aydınlık/karanlık karşılıklarını kontrol edin.'
     ],
     misconception: 'Işığın çift yarıktan geçince ekranda yalnızca 2 aydınlık çizgi oluşturacağını veya yarık aralığı büyüyünce saçakların genişleyeceğini sanmak.',
-    boundary: 'Eş fazlı iki özdeş kaynak için küçük açı yaklaşımı (Δx = λL/d) kullanılır; sol su leğeni görsel ölçekle senkronize edilmiştir.',
+    boundary: 'Ekranın yarıklara göre uzakta olduğu ve açıların küçük olduğu kabul edilir.',
     legend: [
       { color: '#22c55e', label: 'Katar ↔ Aydınlık saçak' },
       { color: '#64748b', label: 'Düğüm ↔ Karanlık saçak' },
@@ -888,9 +888,9 @@ export const GRADE12_SUPPORT_SIMS = [
         ],
         headers: ['λ (nm)', 'd (mm)', 'L (m)', 'Δx (mm)'],
         row: [fmt(lam, 0), fmt(d, 2), fmt(L, 1), fmt(dxMm, 2)],
-        note: `Su leğenindeki ardışık iki katar arası mesafe ile ışık ekranındaki Δx = ${fmt(dxMm, 2)} mm aynı λ·L/d oranına uyar.`,
+        note: `Işık ekranında saçak aralığı ${fmt(dxMm, 2)} mm. Su leğenindeki ölçümle karşılaştır.`,
         plot: {
-          title: 'Dalga Boyuna Göre Saçak Genişliği (Δx = λL/d)',
+          title: 'Dalga Boyu ve Saçak Genişliği',
           xLabel: 'Dalga boyu λ (nm)',
           yLabel: 'Saçak genişliği Δx (mm)',
           xMin: 400,
@@ -1125,7 +1125,7 @@ export const GRADE12_SUPPORT_SIMS = [
       richText(ctx, 'I', traceX + traceW * 0.5, ey + 9, `700 7.2px ${FONT_MONO}`, '#e2e8f0');
 
       drawStagePill(lab, 'top', `λ = ${fmt(lam, 0)} nm · d = ${fmt(d, 2)} mm · L = ${fmt(L, 1)} m`, lightHex, dark, { fontSize: 9.6, height: 21, mono: true });
-      drawStagePill(lab, 'bottom', `Saçak Genişliği Δx = λ·L / d = ${fmt(dxMm, 2)} mm`, lightHex, true, { fontSize: 9.4, height: 20, mono: true });
+      drawStagePill(lab, 'bottom', `Saçak genişliği ${fmt(dxMm, 2)} mm`, lightHex, true, { fontSize: 9.4, height: 20, mono: true });
     }
   },
 
@@ -1154,9 +1154,9 @@ export const GRADE12_SUPPORT_SIMS = [
       'Para Üstü ↔ Kinetik Enerji (E_k = E_f − E₀): Artan tutar elektronun kinetik enerjisine dönüşür (sürati √E_k ile orantılıdır). Gelen kişi (foton) sayısı yalnızca açılan hat (elektron) sayısını artırır.'
     ],
     steps: [
-      'Tahmin Et: Ödenen kuruşu 200 kr (fatura 250 kr’nin altında) yapın; kişi/foton sayısını 5’e çıkarsanız bile hiç elektron kopmadığını görün.',
-      'Gözle: Ödenen kuruşu 250 kr’ye (tam eşik) getirin; elektron kopar ancak para üstü (E_k = 0, v = 0) olur.',
-      'Açıkla: Ödenen kuruşu 400 kr yapıp para üstünün 150 kr (E_k = 1,50 eV) olduğunu ve foton sayısının E_k’yi değil yalnızca kopan elektron sayısını artırdığını doğrulayın.'
+      'Tahmin Et: Fatura 250 kuruş iken 200 kuruş ödersen ne beklersin? Foton modeliyle ilişkilendir.',
+      'Gözle: Ödemeyi 250 ve 400 kuruş seçerek iki denemenin sonuçlarını kaydet.',
+      'Açıkla: Hangi koşullarda para üstü aldın? Bu benzetmede eşik enerjisini ne temsil edebilir?'
     ],
     misconception: 'Eşik altındaki çok parlak (çok fotonlu) ışığın enerjisini biriktirip elektron koparacağını veya ışık şiddetinin elektronun kinetik enerjisini artıracağını sanmak.',
     boundary: 'Pedagojik ölçeklemede 1 kuruş = 0,01 eV enerji paketi olarak alınmıştır; klasik tek foton–tek elektron etkileşimi gösterilir ve elektron sürati v ∝ √E_k olarak ölçeklenir.',
@@ -1216,7 +1216,7 @@ export const GRADE12_SUPPORT_SIMS = [
           ? `Fatura ödendi! Her foton bir elektron söktü (${ejected} adet) ve artan ${fmt(eK * 100, 0)} kr → ${fmt(eK, 2)} eV kinetik enerji oldu.`
           : `${fmt(bill - coins, 0)} kr eksik! ${nPh} foton gelse de paralar birleştirilemediği için elektron kopmaz.`,
         plot: {
-          title: 'Foton Enerjisine Göre Kinetik Enerji (E_k = E_f − E₀)',
+          title: 'Foton Enerjisi ve Kinetik Enerji',
           xLabel: 'Foton enerjisi E_f (eV)',
           yLabel: 'Kinetik enerji E_k (eV)',
           xMin: 0.5,
@@ -1224,7 +1224,7 @@ export const GRADE12_SUPPORT_SIMS = [
           yMin: 0,
           yMax: Math.max(b.yMax, 4),
           curveFn,
-          seriesLabel: 'Para üstü = max(0, E_f − E₀)',
+          seriesLabel: 'Artan enerji',
           point: { x: eF, y: curveFn(eF), label: `${fmt(eK, 2)} eV` }
         }
       };
@@ -1399,8 +1399,8 @@ export const GRADE12_SUPPORT_SIMS = [
         }
       }
 
-      richText(ctx, `h·f = ${fmt(coins / 100, 2)} eV`, tubeX + (plateX - tubeX) * 0.5, tubeY + tubeH - 9, `700 ${compact ? 6.8 : 7.8}px ${FONT_MONO}`, toneColor(phHex, dark));
-      richText(ctx, unlocked ? `v ∝ √E_k (${fmt(speedNorm * 100, 0)}%)` : 'Elektron kopmaz', (plateX + plateW + anodeX) * 0.5, tubeY + tubeH - 9, `700 ${compact ? 6.6 : 7.6}px ${FONT_MONO}`, unlocked ? toneColor('#22c55e', dark) : '#94a3b8');
+      richText(ctx, `Foton enerjisi ${fmt(coins / 100, 2)} eV`, tubeX + (plateX - tubeX) * 0.5, tubeY + tubeH - 9, `700 ${compact ? 6.8 : 7.8}px ${FONT_MONO}`, toneColor(phHex, dark));
+      richText(ctx, unlocked ? `Hız (%${fmt(speedNorm * 100, 0)})` : 'Elektron kopmaz', (plateX + plateW + anodeX) * 0.5, tubeY + tubeH - 9, `700 ${compact ? 6.6 : 7.6}px ${FONT_MONO}`, unlocked ? toneColor('#22c55e', dark) : '#94a3b8');
 
       // Bottom-right Analog Kinetic Energy Gauge
       lab.drawAnalogGauge(3.60, -1.65, 1.18, eK, 4.5, 'Kinetik Enerji E_k', 'eV', unlocked ? '#22c55e' : '#ef4444', false);
@@ -1435,9 +1435,9 @@ export const GRADE12_SUPPORT_SIMS = [
       'Ters bağlama (+ → Katot N, − → Anot P): Diyot içindeki nötr (fakirleşmiş) bölge genişler, tek yönlü kapak sıkıca kapanır ve I = 0 kalır.'
     ],
     steps: [
-      'Tahmin Et: “Düz Bağlama” seçiliyken gerilimi 0,2 V → 0,6 V → 3,0 V olarak artırın; P–N eklemindeki nötr bölgenin daraldığını ve lambanın 0,7 V sonrası yandığını görün.',
-      'Gözle: Bağlantıyı “Ters Bağlama”ya çevirin; gerilimi 6 V’a çıkardıkça nötr bölgenin genişlediğini, lambanın sönük kaldığını ve alttaki su çekvalfinin kapandığını izleyin.',
-      'Açıkla: Koruma direncini 100 Ω’dan 200 Ω’a çıkararak düz bağlamadaki akımın yarıya indiğini doğrulayın.'
+      'Tahmin Et: Düz bağlantıda gerilimi artırırken akım için ne öngörüyorsun?',
+      'Gözle: Ters bağlantıda aynı değerleri dene. Her gerilimde akımı kaydet.',
+      'Açıkla: Direnci iki katına çıkardığında ölçtüğün akımlar değişti mi? Karşılaştırmanı açıkla.'
     ],
     misconception: 'Diyotun normal bir direnç gibi her iki yönde de akım geçirdiğini veya ters bağlanınca lambanın sadece daha sönük yandığını sanmak.',
     boundary: 'Silisyum diyot için parçalı doğrusal eşik modeli (V_eşik = 0,7 V) kullanılır; ters kırılma gerilimi (Zener/çığ) kapsam dışındadır.',
@@ -1502,7 +1502,7 @@ export const GRADE12_SUPPORT_SIMS = [
         note: !forward
           ? 'Ters bağlama: tek yönlü valf kapalıdır, pil gerilimi artırılsa da akım geçmez.'
           : conducting
-            ? `Düz bağlama iletimde: I = (${fmt(v, 1)} − 0,7) / ${fmt(res, 0)} = ${fmt(iMa, 1)} mA.`
+            ? `Düz bağlantı · Akım ${fmt(iMa, 1)} mA`
             : `Pil gerilimi (${fmt(v, 1)} V) silisyum eşiğinin (0,7 V) altında; biraz daha artırın.`,
         plot: {
           title: 'Diyot Akım–Gerilim (I–V) Karakteristiği',

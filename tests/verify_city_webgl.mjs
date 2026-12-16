@@ -71,8 +71,8 @@ check('extracted 50 scientist portraits + Ekin assets + classic wrappers', () =>
   assert.ok(existsSync(dir), 'assets/scientists/portraits directory missing');
   const jpgs = readdirSync(dir).filter((f) => f.endsWith('.jpg'));
   assert.equal(jpgs.length, 50, `Expected 50 portrait jpgs, found ${jpgs.length}`);
-  assert.ok(statSync(resolve(root, 'assets/ekin_cutout.png')).size > 100000);
-  assert.ok(statSync(resolve(root, 'assets/ekin_avatar.jpg')).size > 1000);
+  assert.ok(statSync(resolve(root, 'assets/ekin_cutout.webp')).size > 100000);
+  assert.ok(statSync(resolve(root, 'assets/ekin_avatar.webp')).size > 1000);
   for (const idx of [1, 2, 3, 4]) {
     assert.ok(statSync(resolve(root, `vendor/scientist-portraits-${idx}.js`)).size > 200000);
     assert.ok(statSync(resolve(root, `src/core/city_webgl/portraits/pack_${idx}.js`)).size > 200000);
@@ -82,7 +82,7 @@ check('extracted 50 scientist portraits + Ekin assets + classic wrappers', () =>
   assert.ok(statSync(resolve(root, 'src/core/city_webgl/scientist_portraits_data.js')).size < 4096);
   assert.ok(existsSync(resolve(root, 'src/core/ekin_portrait_data.js')));
   assert.equal(getScientistPortraitUrl('ibn-heysem'), 'assets/scientists/portraits/ibn-heysem.jpg');
-  assert.equal(getEkinCutoutUrl(), 'assets/ekin_cutout.png');
+  assert.equal(getEkinCutoutUrl(), 'assets/ekin_cutout.webp');
 });
 
 check('no static portrait imports and dynamic splitting hooks in place', () => {

@@ -32,11 +32,11 @@ export const GRADE10_WAVES = [
     outcome: 'Titreşim, periyot (T), frekans (f) ve genlik (A) kavramlarını basit sarkaç ve yay-kütle osilatörü üzerinde karşılaştırarak açıklar.',
     context: 'Mekanik saat sarkacı ile süspansiyon yaylı kütlesinin periyodik hareketlerini yan yana eşzamanlı gözlemleyip aynı periyoda ayarlamak.',
     steps: [
-      'Tahmin Et: Basit sarkaç ile yay–kütle sisteminde kütleyi iki katına çıkarırsan hangisinin periyodu değişir, hangisininki sabit kalır?',
+      'Tahmin Et: Kütleyi iki katına çıkardığında basit sarkacın ve yaylı sistemin periyotları için ne beklersin?',
       'Gözle: İp uzunluğu, sarkaç kütlesi, yay kütlesi, yay sertliği ve genlikleri ayrı ayrı değiştirerek iki sistemin periyotlarını karşılaştır.',
       'Açıkla: Her iki salınım sisteminin periyodunu belirleyen ve etkilemeyen değişkenleri gözlem verilerinle özetle.'
     ],
-    misconception: 'Basit sarkacın periyodu ucuna asılan kütleye bağlıdır yanılgısı; küçük açılarda sarkaç periyodu kütleden bağımsızdır, oysa yaylı osilatörde periyot kütle ve yay sabitine bağlıdır.',
+    misconception: 'İki sistemde aynı süre boyunca saydığın salınımları nasıl karşılaştırırsın?',
     boundary: 'Sarkaç küçük açılarla salınır, yay idealdir ve sönüm ihmal edilir. Sarkaç uzanımı denge noktasından salınım yayı boyunca ölçülen işaretli mesafedir. Kütle boyutları şematiktir.',
     legend: [
       { color: PALETTE.amber, label: 'Basit Sarkaç' },

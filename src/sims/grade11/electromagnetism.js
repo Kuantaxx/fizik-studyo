@@ -301,12 +301,12 @@ export const GRADE11_EM = [
     mode: '2d',
     title: 'Elektriksel Kuvvet (Coulomb Yasası)',
     skill: 'FBAB8 • Ters Kare Analizi',
-    outcome: 'İki noktasal yük arasındaki elektrostatik kuvvetin yük büyüklükleri ve uzaklığın karesi ile ilişkisini belirler.',
+    outcome: 'Yük miktarları ve uzaklık ile elektriksel kuvvet arasındaki ilişkiyi deneyle araştırır.',
     context: 'Sürüklenebilir noktasal yükler arasındaki etki-tepki (Coulomb) kuvvet çifti.',
     steps: [
       'Tahmin Et: Yükü büyük olan q₁ cismi, yükü küçük olan q₂ cismine daha büyük mü elektriksel kuvvet uygular? Uzaklık 2 katına çıkarsa ne olur?',
       'Gözle: Yük büyüklüklerini, işaretlerini ve aralarındaki uzaklığı değiştirerek iki yüke etkiyen kuvvet vektörlerini karşılaştır.',
-      'Açıkla: Kuvvetlerin etki–tepki gereği neden daima eşit büyüklükte ve zıt yönlü olduğunu, ters kare yasasıyla birlikte açıkla.'
+      'Açıkla: İki yükün kuvvet oklarını karşılaştır. Uzaklığı iki katına çıkardığında gözlemlerin nasıl değişti?'
     ],
     misconception: 'Büyük yükün küçük yüke daha büyük kuvvet uyguladığı sanılır. Oysa Coulomb kuvveti bir etki-tepki çiftidir; iki yük birbirine daima eşit büyüklükte ve zıt yönde kuvvet uygular.',
     boundary: 'Yükler vakum/hava ortamında (kₑ ≈ 8.99×10⁹ N·m²/C²) ve noktasal kabul edilir.',
@@ -777,7 +777,7 @@ export const GRADE11_EM = [
     steps: [
       'Tahmin Et: Düz bir telden akım geçtiğinde çevresindeki manyetik alan telden dışa doğru mu, yoksa teli saran çemberler şeklinde mi oluşur?',
       'Gözle: Pusula açısını, uzaklığını ve akımın yön/şiddetini değiştirerek pusula iğnesinin sapma yönünü ve alan büyüklüğünü kaydet.',
-      'Açıkla: Sağ el kuralının pusula yönelimleriyle nasıl doğrulandığını ve alanın telden uzaklaştıkça nasıl azaldığını açıkla.'
+      'Açıkla: Akım yönünü ve pusulanın tele uzaklığını değiştirdiğinde ne gözledin? Bir yön kuralı öner.'
     ],
     misconception: 'Manyetik alan çizgilerinin elektrik alan gibi telden dışarı doğru ışınsal (radyal) yayıldığı sanılır. Oysa akım geçen telin manyetik alanı kapalı eşmerkezli çemberlerdir.',
     boundary: 'Tel sonsuz uzunlukta ve ince kabul edilir; yer manyetik alanı ihmal edilmiştir.',

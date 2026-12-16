@@ -57,18 +57,18 @@ function drawMidArrow(ctx, x1, y1, x2, y2, color, frac = 0.52, size = 6.2) {
 }
 
 const SPECIAL_ANGLES = {
-  '30': { deg: 30, cos: Math.sqrt(3) / 2, sin: 0.5, cosTxt: '√3/2 ≈ 0,87', sinTxt: '1/2 = 0,50', tri: '30°–60°–90°', adjLbl: 'k√3', oppLbl: 'k', hypLbl: '2k' },
-  '37': { deg: 37, cos: 0.8, sin: 0.6, cosTxt: '4/5 = 0,80', sinTxt: '3/5 = 0,60', tri: '3–4–5 Özel Üçgeni', adjLbl: '4k', oppLbl: '3k', hypLbl: '5k' },
-  '45': { deg: 45, cos: Math.SQRT1_2, sin: Math.SQRT1_2, cosTxt: '√2/2 ≈ 0,71', sinTxt: '√2/2 ≈ 0,71', tri: '45°–45°–90°', adjLbl: 'k', oppLbl: 'k', hypLbl: 'k√2' },
-  '53': { deg: 53, cos: 0.6, sin: 0.8, cosTxt: '3/5 = 0,60', sinTxt: '4/5 = 0,80', tri: '3–4–5 Özel Üçgeni', adjLbl: '3k', oppLbl: '4k', hypLbl: '5k' },
-  '60': { deg: 60, cos: 0.5, sin: Math.sqrt(3) / 2, cosTxt: '1/2 = 0,50', sinTxt: '√3/2 ≈ 0,87', tri: '30°–60°–90°', adjLbl: 'k', oppLbl: 'k√3', hypLbl: '2k' }
+  '30': { deg: 30, cos: Math.sqrt(3) / 2, sin: 0.5, tri: '30°–60°–90°' },
+  '37': { deg: 37, cos: 0.8, sin: 0.6, tri: '3–4–5 Özel Üçgeni' },
+  '45': { deg: 45, cos: Math.SQRT1_2, sin: Math.SQRT1_2, tri: '45°–45°–90°' },
+  '53': { deg: 53, cos: 0.6, sin: 0.8, tri: '3–4–5 Özel Üçgeni' },
+  '60': { deg: 60, cos: 0.5, sin: Math.sqrt(3) / 2, tri: '30°–60°–90°' }
 };
 
 const OPTIC_ZONES = {
-  '3': { k: 3.0, label: 'Merkezin dışı (d_c = 3f > 2f)', desc: 'Gerçek · Ters · Küçük' },
-  '2': { k: 2.0, label: 'Merkezde (d_c = 2f)', desc: 'Gerçek · Ters · Eşit boyda' },
-  '1.5': { k: 1.5, label: 'Odak–Merkez arası (d_c = 1,5f)', desc: 'Gerçek · Ters · Büyük' },
-  '0.6': { k: 0.6, label: 'Odak içi (d_c = 0,6f)', desc: 'Sanal · Düz · Büyük' }
+  '3': { k: 3.0, label: 'Merkezin dışı', desc: 'Gerçek · Ters · Küçük' },
+  '2': { k: 2.0, label: 'Merkezde', desc: 'Gerçek · Ters · Eşit boyda' },
+  '1.5': { k: 1.5, label: 'Odak–Merkez arası', desc: 'Gerçek · Ters · Büyük' },
+  '0.6': { k: 0.6, label: 'Odak içi', desc: 'Sanal · Düz · Büyük' }
 };
 
 export const GRADE11_SUPPORT_SIMS = [
@@ -97,16 +97,16 @@ export const GRADE11_SUPPORT_SIMS = [
       'Sağlamasını Pisagor ile yapabilirsiniz: F_x² + F_y² = F².'
     ],
     steps: [
-      'Tahmin Et: 37° ve F = 10 N seçin; 3–4–5 üçgeninin 2 katı olarak F_x = 8 N ve F_y = 6 N olduğunu görün.',
-      'Gözle: Açıyı 53°’ye çevirin; büyük bileşenin yataydan düşeye geçtiğini (F_x = 6 N, F_y = 8 N) fark edin.',
-      'Açıkla: Açıyı 45° yapıp iki bileşenin birbirine eşitlendiğini (F_x = F_y) doğrulayın.'
+      'Tahmin Et: Kuvvet 10 N ve açı 37° iken hangi bileşenin daha büyük olmasını bekliyorsun?',
+      'Gözle: Açıyı 53° yap. İki açı için yatay ve düşey bileşenleri kaydet.',
+      'Açıkla: Aynı deneyi 45° ile tekrarla. Ölçümlerin açıyla bileşenler arasında nasıl bir ilişki gösteriyor?'
     ],
     misconception: 'sin ve cos oranlarını karıştırmak (ör. 37°’de komşu kenara 0,6 yazmak) veya F_x + F_y toplamının F’ye eşit olmasını beklemek.',
-    boundary: 'Lise ders kitaplarındaki standart 3–4–5 yaklaşımı (37° ≈ 36,87° için cos = 0,8, sin = 0,6; 53° ≈ 53,13° için cos = 0,6, sin = 0,8) kullanılır; çizimdeki açı yayı vektör doğrultusuyla tam çakışır.',
+    boundary: 'Açı yatay eksenden ölçülür. Özel açılarda bileşenler yuvarlanmış değerlerle gösterilir.',
     legend: [
       { color: '#ef4444', label: 'Ana vektör (F⃗)' },
-      { color: '#0ea5e9', label: 'Yatay bileşen (F_x = F·cosα)' },
-      { color: '#22c55e', label: 'Düşey bileşen (F_y = F·sinα)' }
+      { color: '#0ea5e9', label: 'Yatay bileşen' },
+      { color: '#22c55e', label: 'Düşey bileşen' }
     ],
     controls: [
       {
@@ -115,11 +115,11 @@ export const GRADE11_SUPPORT_SIMS = [
         label: 'Özel açı (α)',
         default: '37',
         options: [
-          { value: '30', label: '30° (1 : √3 : 2)' },
+          { value: '30', label: '30°' },
           { value: '37', label: '37° (3–4–5 üçgeni)' },
-          { value: '45', label: '45° (1 : 1 : √2)' },
+          { value: '45', label: '45°' },
           { value: '53', label: '53° (3–4–5 üçgeni)' },
-          { value: '60', label: '60° (1 : √3 : 2)' }
+          { value: '60', label: '60°' }
         ]
       },
       { id: 'mag', label: 'Vektör büyüklüğü (F)', min: 5, max: 50, step: 5, default: 25, unit: 'N' }
@@ -131,7 +131,7 @@ export const GRADE11_SUPPORT_SIMS = [
       { label: '45° · 20 N (Eşit)', values: { angKey: '45', mag: 20 } }
     ],
     probe: {
-      question: 'Yatayla 53° açı yapan 25 N büyüklüğündeki kuvvetin yatay (F_x) ve düşey (F_y) bileşenleri kaç newtondur? (cos 53° = 0,6; sin 53° = 0,8)',
+      question: 'Yatayla 53° açı yapan 25 N büyüklüğündeki kuvvetin yatay (F_x) ve düşey (F_y) bileşenleri kaç newtondur?',
       options: ['20 N ve 15 N', '15 N ve 20 N', '12,5 N ve 12,5 N', '10 N ve 15 N'],
       correct: 1,
       explanation: 'F_x = 25 × cos 53° = 25 × 0,6 = 15 N; F_y = 25 × sin 53° = 25 × 0,8 = 20 N olur.'
@@ -159,11 +159,11 @@ export const GRADE11_SUPPORT_SIMS = [
           { label: 'Yatay F_x (cos)', value: fmt(fx, 1), unit: 'N' },
           { label: 'Düşey F_y (sin)', value: fmt(fy, 1), unit: 'N' },
           { label: 'Oranlar', value: `${fmt(a.cos, 2)} / ${fmt(a.sin, 2)}`, unit: '' },
-          { label: 'Sağlama √(F_x²+F_y²)', value: fmt(Math.hypot(fx, fy), 1), unit: 'N' }
+          { label: 'Kuvvet büyüklüğü', value: fmt(Math.hypot(fx, fy), 1), unit: 'N' }
         ],
-        headers: ['Üçgen', 'α (°)', 'F (N)', 'F_x = F·cosα', 'F_y = F·sinα'],
+        headers: ['Üçgen', 'α (°)', 'F (N)', 'Yatay bileşen', 'Düşey bileşen'],
         row: [a.tri, `${a.deg}°`, fmt(mag, 0), fmt(fx, 1), fmt(fy, 1)],
-        note: `${a.tri}: cos ${a.deg}° = ${a.cosTxt}, sin ${a.deg}° = ${a.sinTxt}.`,
+        note: 'Açıyı sabit tutup kuvveti değiştirdiğinde yatay ve düşey bileşenler nasıl değişiyor?',
         plot: {
           title: `${a.deg}° İçin F_x ve F_y Bileşen Doğruları`,
           xLabel: 'Ana vektör F (N)',
@@ -174,7 +174,7 @@ export const GRADE11_SUPPORT_SIMS = [
           yMax: 50,
           curveFn,
           secondaryFn,
-          seriesLabel: `F_x = F·cos${a.deg}°`,
+          seriesLabel: `Yatay bileşen`,
           secondaryLabel: `F_y = F·sin${a.deg}°`,
           point: { x: mag, y: curveFn(mag), label: `F_x=${fmt(fx, 1)} N` }
         }
@@ -363,16 +363,16 @@ export const GRADE11_SUPPORT_SIMS = [
       ctx.beginPath(); ctx.arc(t0x, t0y, 17, -trueRad, 0); ctx.stroke();
       richText(ctx, `${a.deg}°`, t0x + 24, t0y - 7, `700 8.5px ${FONT_MONO}`, toneColor('#f59e0b', dark));
       richText(ctx, `${90 - a.deg}°`, t2x - 11, t2y + 15, `600 7.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569');
-      richText(ctx, a.adjLbl, (t0x + t1x) * 0.5, t0y + 12, `700 9.5px ${FONT_MONO}`, toneColor('#0ea5e9', dark));
-      richText(ctx, a.oppLbl, t1x + 9, (t1y + t2y) * 0.5, `700 9.5px ${FONT_MONO}`, toneColor('#22c55e', dark), 'left');
-      richText(ctx, a.hypLbl, (t0x + t2x) * 0.5 - 14, (t0y + t2y) * 0.5 - 8, `700 9.8px ${FONT_MONO}`, toneColor('#ef4444', dark));
+      richText(ctx, 'F_x', (t0x + t1x) * 0.5, t0y + 12, `700 9.5px ${FONT_MONO}`, toneColor('#0ea5e9', dark));
+      richText(ctx, 'F_y', t1x + 9, (t1y + t2y) * 0.5, `700 9.5px ${FONT_MONO}`, toneColor('#22c55e', dark), 'left');
+      richText(ctx, 'F', (t0x + t2x) * 0.5 - 14, (t0y + t2y) * 0.5 - 8, `700 9.8px ${FONT_MONO}`, toneColor('#ef4444', dark));
 
       lab.queueLabel(`${a.tri}`, 4.3, 3.0, { color: toneColor('#f59e0b', dark), size: 11.5, bold: true });
-      lab.queueLabel(`F_x = ${fmt(mag, 0)}·cos${a.deg}° = ${fmt(fx, 1)} N`, 4.3, -0.85, { color: toneColor('#0ea5e9', dark), size: 10.5, bold: true });
-      lab.queueLabel(`F_y = ${fmt(mag, 0)}·sin${a.deg}° = ${fmt(fy, 1)} N`, 4.3, -1.55, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
+      lab.queueLabel(`Yatay ${fmt(fx, 1)} N`, 4.3, -0.85, { color: toneColor('#0ea5e9', dark), size: 10.5, bold: true });
+      lab.queueLabel(`Düşey ${fmt(fy, 1)} N`, 4.3, -1.55, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
 
       drawStagePill(lab, 'top', `Dik Üçgen İzdüşümü · α = ${a.deg}° (${a.tri})`, '#0ea5e9', dark, { fontSize: 9.8, height: 21 });
-      drawStagePill(lab, 'bottom', `Sağlama: √(${fmt(fx, 1)}² + ${fmt(fy, 1)}²) = ${fmt(Math.hypot(fx, fy), 1)} N`, '#f59e0b', dark, { fontSize: 9.4, height: 20, mono: true });
+      drawStagePill(lab, 'bottom', `Kuvvet büyüklüğü ${fmt(Math.hypot(fx, fy), 1)} N`, '#f59e0b', dark, { fontSize: 9.4, height: 20, mono: true });
     }
   },
 
@@ -401,16 +401,16 @@ export const GRADE11_SUPPORT_SIMS = [
       'Adım 3 (İvme): F > f_max olduğunda F_net = F − f_max ve a = F_net / m hesaplanır.'
     ],
     steps: [
-      'Tahmin Et: m = 4 kg, μ = 0,30 iken f_max = 12 N değerini görün; F = 10 N yapıp cismin neden geri gitmeyip durduğunu (f_s = 10 N, F_net = 0) fark edin.',
-      'Gözle: Çekme kuvvetini F = 32 N’a çıkarın: F_net = 32 − 12 = 20 N ve a = 20 / 4 = 5 m/s² adımını ve dinamometrenin uzamasını doğrulayın.',
-      'Açıkla: Sürtünmeyi μ = 0 (buz zemin) yapıp ivmenin doğrudan F/m olduğunu gözlemleyin.'
+      'Tahmin Et: Kütle 4 kg ve sürtünme katsayısı 0,30 iken 10 N kuvvet uygulandığında ne olmasını beklersin?',
+      'Gözle: Çekme kuvvetini 32 N’a çıkar. Sürtünme kuvvetini, net kuvveti ve ivmeyi kaydet.',
+      'Açıkla: Sürtünmeyi sıfırla. Önceki denemenle karşılaştırarak net kuvvet ve ivme arasında bir kural öner.'
     ],
     misconception: 'Çekme kuvveti f_max’tan küçükken cismin sürtünme yönünde geriye doğru ivmeleneceğini sanmak; statik sürtünme hareket başlatmaz.',
     boundary: 'Zihinden adımlı hesaplamayı desteklemek için g = 10 m/s² alınmış ve statik/kinetik sürtünme katsayısı tek μ ile sadeleştirilmiştir.',
     legend: [
       { color: '#0ea5e9', label: 'Çekme kuvveti (F)' },
       { color: '#ef4444', label: 'Sürtünme (f_s)' },
-      { color: '#22c55e', label: 'Normal kuvvet (N = mg)' }
+      { color: '#22c55e', label: 'Normal kuvvet' }
     ],
     controls: [
       { id: 'mass', label: 'Cisim kütlesi (m)', min: 1, max: 10, step: 1, default: 4, unit: 'kg' },
@@ -419,7 +419,7 @@ export const GRADE11_SUPPORT_SIMS = [
     ],
     presets: [
       { label: 'Durgun (F < f_max)', values: { mass: 4, fPull: 8, mu: 0.3 } },
-      { label: 'Hareket Eşiği (F = f_max)', values: { mass: 4, fPull: 12, mu: 0.3 } },
+      { label: 'Deneme 2', values: { mass: 4, fPull: 12, mu: 0.3 } },
       { label: 'İvmeli (a = 5 m/s²)', values: { mass: 4, fPull: 32, mu: 0.3 } },
       { label: 'Sürtünmesiz Buz (μ=0)', values: { mass: 5, fPull: 25, mu: 0 } }
     ],
@@ -448,12 +448,12 @@ export const GRADE11_SUPPORT_SIMS = [
           { label: 'İvme (a)', value: fmt(acc, 2), unit: 'm/s²' },
           { label: 'Net Kuvvet', value: fmt(fNet, 1), unit: 'N' },
           { label: 'Sürtünme (f_s)', value: fmt(fs, 1), unit: `N (maks ${fmt(fMax, 1)})` },
-          { label: 'Tepki (N = mg)', value: fmt(nForce, 0), unit: 'N' }
+          { label: 'Tepki kuvveti', value: fmt(nForce, 0), unit: 'N' }
         ],
-        headers: ['m (kg)', 'N = mg (N)', 'f_max (N)', 'F (N)', 'f_s (N)', 'F_net (N)', 'a (m/s²)'],
+        headers: ['m (kg)', 'Normal kuvvet (N)', 'f_max (N)', 'F (N)', 'f_s (N)', 'F_net (N)', 'a (m/s²)'],
         row: [fmt(m, 0), fmt(nForce, 0), fmt(fMax, 1), fmt(fp, 0), fmt(fs, 1), fmt(fNet, 1), fmt(acc, 2)],
         note: moving
-          ? `F > f_max olduğu için cisim sağa doğru a = ${fmt(fNet, 1)} / ${fmt(m, 0)} = ${fmt(acc, 2)} m/s² ivmeyle hızlanır.`
+          ? `İvme ${fmt(acc, 2)} m/s²`
           : `F ≤ f_max (${fmt(fMax, 1)} N): cisim durgun kalır ve sürtünme kuvveti uygulanan ${fmt(fp, 0)} N’a eşittir.`,
         plot: {
           title: 'Çekme Kuvvetine Göre İvme (a–F Grafiği)',
@@ -464,7 +464,7 @@ export const GRADE11_SUPPORT_SIMS = [
           yMin: 0,
           yMax: Math.max(b.yMax, 5),
           curveFn,
-          seriesLabel: 'a(F) = max(0, (F−μmg)/m)',
+          seriesLabel: 'Kuvvet ve ivme',
           point: { x: fp, y: curveFn(fp), label: `${fmt(acc, 2)} m/s²` }
         }
       };
@@ -664,12 +664,12 @@ export const GRADE11_SUPPORT_SIMS = [
       }, { color: '#0ea5e9', radius: 9, hint: `Çekme kuvveti F = ${fmt(fp, 0)} N` });
 
       // Bottom 3-step guided solution labels on open stage
-      lab.queueLabel(`1) N = m·g = ${fmt(nForce, 0)} N`, -4.6, -2.55, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
+      lab.queueLabel(`1) Normal kuvvet ${fmt(nForce, 0)} N`, -4.6, -2.55, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
       lab.queueLabel(`2) f_max = ${fmt(fMax, 1)} N · f_s = ${fmt(fs, 1)} N`, 0.0, -2.55, { color: toneColor('#ef4444', dark), size: 10.5, bold: true });
-      lab.queueLabel(`3) a = ${fmt(fNet, 1)}/${fmt(m, 0)} = ${fmt(acc, 2)} m/s²`, 4.6, -2.55, { color: toneColor('#0ea5e9', dark), size: 10.5, bold: true });
+      lab.queueLabel(`3) İvme ${fmt(acc, 2)} m/s²`, 4.6, -2.55, { color: toneColor('#0ea5e9', dark), size: 10.5, bold: true });
 
       drawStagePill(lab, 'top', `${isIce ? 'SÜRTÜNMESİZ BUZ' : (moving ? 'KİNETİK · İVMELİ' : 'STATİK · DURGUN')}  (g = 10 m/s²)`, moving ? '#0ea5e9' : '#f59e0b', dark, { fontSize: 9.8, height: 21, dot: true });
-      drawStagePill(lab, 'bottom', moving ? `F_net = ${fmt(fp, 0)} − ${fmt(fMax, 1)} = ${fmt(fNet, 1)} N → a = ${fmt(acc, 2)} m/s²` : `F ≤ f_max (${fmt(fMax, 1)} N) → Cisim durgun (a = 0)`, moving ? '#22c55e' : '#f59e0b', dark, { fontSize: 9.4, height: 20, mono: true });
+      drawStagePill(lab, 'bottom', moving ? `Net kuvvet ${fmt(fNet, 1)} N · İvme ${fmt(acc, 2)} m/s²` : `F ≤ f_max (${fmt(fMax, 1)} N) → Cisim durgun (a = 0)`, moving ? '#22c55e' : '#f59e0b', dark, { fontSize: 9.4, height: 20, mono: true });
     }
   },
 
@@ -698,8 +698,8 @@ export const GRADE11_SUPPORT_SIMS = [
       'Işınların kendileri kesişiyorsa görüntü GERÇEK ve TERS; kesikli uzantıları kesişiyorsa SANAL ve DÜZ olur.'
     ],
     steps: [
-      'Tahmin Et: Çukur aynada bölgeyi 3f → 2f → 1,5f olarak odağa yaklaştırın; görüntünün uzaklaşıp büyüdüğünü gözlemleyin.',
-      'Gözle: Bölgeyi 0,6f (odak içi) seçerek ışınların kendilerinin değil uzantılarının kesiştiğini ve düz–büyük (2,5×) görüntü oluştuğunu görün.',
+      'Tahmin Et: Çukur aynaya yaklaştıkça görüntünün konumu ve boyu için ne öngörüyorsun?',
+      'Gözle: Cismi odakla ayna arasına taşı. Işınları ve uzantılarını ayrı ayrı izle.',
       'Açıkla: Aynı bölgede “İnce Kenarlı Mercek”e geçin; uzaklık ve büyütme sayılarının çukur aynayla birebir aynı kaldığını fark edin.'
     ],
     misconception: 'Gerçek görüntünün düz, sanal görüntünün ters olduğunu sanmak veya d_c = 2f noktasında görüntünün büyüdüğünü düşünmek.',

@@ -1,24 +1,43 @@
 // ============================================================================
-// TYMM Fizik — 10 Seçkin 2B Ana Sayfa Teması Kataloğu
-// Varsayılan: #30 Hibrit 3B Kampüs + 9 özel mimari tema (menüden tek tıkla geçiş)
+// TYMM Fizik — 11 Seçkin 2B Ana Sayfa Teması Kataloğu
+// Varsayılan: #01 İki Kanatlı Ansiklopedi Açılımı + 10 özel mimari tema (menüden tek tıkla geçiş)
 // Tüm temalarda canlı optik düzenek ve keşif modülü bölümü kapalıdır.
 // ============================================================================
 
-export const SIGNATURE_HOME_DESIGN_ID = 'hibrit-kampus';
-export const HOME_DESIGN_STORAGE_KEY = 'tymm_home_design_v7';
+export const SIGNATURE_HOME_DESIGN_ID = 'iki-kanatli-ansiklopedi';
+export const HOME_DESIGN_STORAGE_KEY = 'tymm_home_design_v8';
 export const HOME_TONE_STORAGE_KEY = 'tymm_home_tone_override_v5';
-export const DEFAULT_HOME_DESIGN_ID = 'hibrit-kampus';
+export const DEFAULT_HOME_DESIGN_ID = 'iki-kanatli-ansiklopedi';
 
 export const HOME_DESIGNS = Object.freeze([
   Object.freeze({
     index: 0,
     num: '01',
+    id: 'iki-kanatli-ansiklopedi',
+    isSignature: true,
+    isClassic: false,
+    name: 'İki Kanatlı Ansiklopedi Açılımı',
+    shortName: 'Ansiklopedi',
+    group: 'Grup D · Varsayılan',
+    category: 'muze',
+    defaultSurface: 'light',
+    archetype: 'kodeks',
+    legacyLayout: 'optik',
+    fx: 'none',
+    fxLabel: 'Çift sayfa kodeks',
+    fontStyle: 'serif',
+    description: 'Cilt gölgeli açık iki sayfalık kitap düzeni, kitap kâğıdı dokusu ve yakut bordo vurgular.',
+    swatches: ['#FBF8F1', '#82242A', '#175950']
+  }),
+  Object.freeze({
+    index: 1,
+    num: '02',
     id: 'hibrit-kampus',
     isSignature: true,
     isClassic: false,
     name: 'Hibrit 3B Kampüs',
     shortName: '3B Kampüs',
-    group: 'Grup F · Varsayılan',
+    group: 'Grup F',
     category: 'gozlemevi',
     defaultSurface: 'dark',
     archetype: 'hibrit',
@@ -30,8 +49,8 @@ export const HOME_DESIGNS = Object.freeze([
     swatches: ['#091216', '#4CE0D6', '#E6B85C']
   }),
   Object.freeze({
-    index: 1,
-    num: '02',
+    index: 2,
+    num: '03',
     id: 'sokratik-rehber',
     isSignature: true,
     isClassic: false,
@@ -49,8 +68,8 @@ export const HOME_DESIGNS = Object.freeze([
     swatches: ['#EDF3EF', '#143A30', '#B4691E']
   }),
   Object.freeze({
-    index: 2,
-    num: '03',
+    index: 3,
+    num: '04',
     id: 'mese-tezgah',
     isSignature: true,
     isClassic: false,
@@ -68,8 +87,8 @@ export const HOME_DESIGNS = Object.freeze([
     swatches: ['#6B4A2E', '#FAF4E6', '#0F5E58']
   }),
   Object.freeze({
-    index: 3,
-    num: '04',
+    index: 4,
+    num: '05',
     id: 'milimetrik-foy',
     isSignature: true,
     isClassic: false,
@@ -87,8 +106,8 @@ export const HOME_DESIGNS = Object.freeze([
     swatches: ['#FBF9F2', '#1D4ED8', '#B45309']
   }),
   Object.freeze({
-    index: 4,
-    num: '05',
+    index: 5,
+    num: '06',
     id: 'muze-galeri',
     isSignature: true,
     isClassic: false,
@@ -104,25 +123,6 @@ export const HOME_DESIGNS = Object.freeze([
     fontStyle: 'serif',
     description: 'Kireçtaşı galeri duvarı, bronz vurgular ve üç sergileme kaidesi üzerinde küratöryel akış.',
     swatches: ['#F4F1EA', '#1C4B42', '#8B6914']
-  }),
-  Object.freeze({
-    index: 5,
-    num: '06',
-    id: 'iki-kanatli-ansiklopedi',
-    isSignature: true,
-    isClassic: false,
-    name: 'İki Kanatlı Ansiklopedi Açılımı',
-    shortName: 'Ansiklopedi',
-    group: 'Grup D',
-    category: 'muze',
-    defaultSurface: 'light',
-    archetype: 'kodeks',
-    legacyLayout: 'optik',
-    fx: 'none',
-    fxLabel: 'Çift sayfa kodeks',
-    fontStyle: 'serif',
-    description: 'Cilt gölgeli açık iki sayfalık kitap düzeni, kitap kâğıdı dokusu ve yakut bordo vurgular.',
-    swatches: ['#FAF7F0', '#8C2D2D', '#1B5E57']
   }),
   Object.freeze({
     index: 6,

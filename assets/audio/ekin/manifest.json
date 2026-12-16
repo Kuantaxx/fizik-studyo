@@ -1,0 +1,219 @@
+[
+  {
+    "code": "9",
+    "title": "Ekin ve FİZ — 9. Sınıf",
+    "slug": "9",
+    "file": "9.mp3",
+    "text": "Dokuzuncu sınıfta fizik biliminin çalışma alanlarını, hareketi, akışkanları ve enerjiyi incele. Sıvının yoğunluğunu değiştirip aynı cismin ne kadarının sıvıya battığını karşılaştır.",
+    "voice": "tr-TR-EmelNeural",
+    "rate": "+2%",
+    "pitch": "+3Hz",
+    "sha256": "b16064b266bc536276697d0aaca5fa8f8df30f52d63100e08816b5ad9cb4b445",
+    "filter": "silenceremove=stop_periods=-1:stop_duration=0.42:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035",
+    "motion": {
+      "step": 40,
+      "starts": [
+        0
+      ],
+      "levels": "0000004f62e9aeed6b608dd9006a40884a403b8dbbaa9a727a98329bca9bb888988886200003cdd8179206a7100008829a331aca9ac8cc6dc779bbbba628baa996498775100000000000002c9ffecefffffffeedddc79eec620066bb10009ffddeb598009babbcc729a7cdaa99840075ccd8ada1006a99518ba6425799520044100000000000000",
+      "cues": "._........_..do...k.u..z..u..n..c.u...s..ı.n.ı..f..t.a....f..i..z..i.k...bi..li..m.i.n..i.n...ç..a..l.ı.ş...m.a...a.l..a..n...l.a.r.ı.n..ı......_.._..h.a.r..e...k.e..t....i........_..._..a..k..ı..ş....k.a...n..l.a.r..ı....ve......e..n..e...r..j..i.y.i..i..n...c.e..l..e......_..................._...s..ı..v.ı.n.ı..n...y.o..ğ..u.n..lu..ğu.n.u...d.e..ğ.i..ş...t..i.r.i..p..._._...a....y.n.ı...c.i..s....m.i.n....n.e....k.a..d..a..rı.n.ı.n.....s..ı.v.ı.y.a...b.a..t....t.ı.ğı.n.ı..k..a...r..ş...ı.l..a...ş....t.ı..r....._...................._."
+    }
+  },
+  {
+    "code": "10",
+    "title": "Ekin ve FİZ — 10. Sınıf",
+    "slug": "10",
+    "file": "10.mp3",
+    "text": "Onuncu sınıfta hareket, enerji, elektrik ve dalgalar üzerine deneyler yap. Direnci sabit tutup gerilimi artırdığında devreden geçen akım nasıl değişiyor?",
+    "voice": "tr-TR-EmelNeural",
+    "rate": "+2%",
+    "pitch": "+3Hz",
+    "sha256": "1e14df66f5972dc9adef78a8ac9d7a3858791b004781f571860a7606e167804a",
+    "filter": "silenceremove=stop_periods=-1:stop_duration=0.42:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035",
+    "motion": {
+      "step": 40,
+      "starts": [
+        0
+      ],
+      "levels": "0000008efffd7b507cc800698aab804860000009accbbb8339a7200005bcfc00387a201bfa6efdc59c9c89739b999a49b9a9979aa77887100000000000009dffdd98910affe5a3006038100bc7b799abacca2068639a997aa57aa6994bb986a71398643028999840476389862217876400000000000000",
+      "cues": "._........_...o.n.u.n..c..u...s..ı.n.ı..f..t.a....ha.r.e...k..e..t......_..._..e..n...e....r..j...i........._...._..e.l..e.k...t....r.i..k....v.e....d..a...l..g.a...la..r..ü..z.e..ri.n..e..d.e...n..e.y..l..e..r....y.a...p....._.................._.d.i.r.e...n...c.i....s...a.....b.i..t..t.u..t..u..p...g.e..r.i..l.i..m.i....a...r..t..ı.r..d.ı.ğ.ı.n..d.a....d.e..v..re...d.e...n...g.e..ç...e..n...a..k..ı..m...n.a..s..ı..l...d.e.ğ..i..ş...i...y.o.r......_..................._."
+    }
+  },
+  {
+    "code": "11",
+    "title": "Ekin ve FİZ — 11. Sınıf",
+    "slug": "11",
+    "file": "11.mp3",
+    "text": "On birinci sınıfta çembersel hareketi, elektrik ve manyetik alanları, aynaları ve mercekleri incele. Bir cismin hızını sabit tutup yörünge yarıçapını değiştir. Merkezcil ivme nasıl değişiyor?",
+    "voice": "tr-TR-EmelNeural",
+    "rate": "+2%",
+    "pitch": "+3Hz",
+    "sha256": "8d784114761f3fe1f06b0f46d35c73fd21961035f509e964973cb1979834e439",
+    "filter": "silenceremove=stop_periods=-1:stop_duration=0.42:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035",
+    "motion": {
+      "step": 40,
+      "starts": [
+        0
+      ],
+      "levels": "000000bffedddcffe7911cda3049616baaaddb607b87899a4066007840000003bcff40086b7007fdfedcaaa30508a9bb998978b930003cfeddc9ac7ea8ebcccba479203a6aa99838968640000000000003ced858c407dbba69b49bbb700aefd5a2006057009fdaccabffec881282389857a985210053100000000000007eed31cfc747cca58ddfecccc9009a84aba82217997620000000000000",
+      "cues": "._........_...o..n....bi.r..i.n..c.i....s.ın..ı.f...t.a...ç...e...m..b.e..r...s..e..l...h.a.r.e...k..e..t...i......._........_...e.l.e..k...t....r.i.k.....v.e....m.a...ny..e..t..i.k...a..l.a..n...l.a.r..ı........_.._...a...y..n.a...la..r.ı....v.e....m.e..r...c..e..k..l.e.r.i..i..n...c..e..l.e......._..................._...b.i..r...c..i..s....m.i.n....h.ı...z..ı.n..ı....s..a......b.i..t..t.u.t..u..p...y..ö.r.ü..n...ge....y.a.r.ı..ç..a..p.ı..n.ı...d.e..ğ.i...ş...t..i..r....._...................._.m.e..r....k..e..z....c..i..l.....i..v...m.e....n.a..s...ı.l....d.e..ğ.i...ş...i..y.o..r......_..................._."
+    }
+  },
+  {
+    "code": "12",
+    "title": "Ekin ve FİZ — 12. Sınıf",
+    "slug": "12",
+    "file": "12.mp3",
+    "text": "On ikinci sınıfta momentum ve çarpışmaları, enerjiyi, dalga girişimini ve atom modellerini incele. Bir yayın uzama miktarını iki katına çıkardığında depolanan enerji kaç katına çıkıyor?",
+    "voice": "tr-TR-EmelNeural",
+    "rate": "+2%",
+    "pitch": "+3Hz",
+    "sha256": "e17011a12160e67ef74a82e2152c72b7b1b46ed857e039901bb481b9234679af",
+    "filter": "silenceremove=stop_periods=-1:stop_duration=0.42:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035",
+    "motion": {
+      "step": 40,
+      "starts": [
+        0
+      ],
+      "levels": "000000bffed816eff6a309cb600aaabbaba9505898aa228bb705336878a588400000009bddccb627aaa710000009fffa9f96d8a4248a9abb76fc75921bc99aa4ccb88bb898889649777510000000000007ffccefeed9486beeeceb3009bcca9aa52611819d60aba612019cca49b998c84c7079aa9a98438bbccc828318a72118702788222007a985200000000000000",
+      "cues": "._........_...o..n...i...k..i.n..c..i...s.ı.n..ı.f...ta....m.o...m.e..n...t..u.m....ve....ç..a...r..p.ı.ş....m.a.l.a.r..ı........_........_..e..n...e...r..j...i..y.i......._......_...d.a...l..g.a...g.i..r.i..ş..i..m.i.n..i.....v.e......a..t...o..m..m.o...d.e..l....l.e.ri.n.i...i.n...c.e..l.e......._..................._...b.i..r...y.a..y.ı..n...u...z.a..m.a..m.i..k..t..a.....r.ı..n.ı.....i...ki....ka...t.ı..n.a...ç..ı..k..a....r..d.ığı.n...da...d..e..p..o..l.a.n..a..n.....e..n..e...r..j..i...k..a...ç....k..a..t..ı.n..a...ç.ı..k..ı..y.o..r....._....................._."
+    }
+  },
+  {
+    "code": "all",
+    "title": "Ekin ve FİZ",
+    "slug": "all",
+    "file": "all.mp3",
+    "text": "Merhaba! Ben Ekin, bu da deney robotumuz Fiz. Merhaba! Deneye hazırım! Sağ sayfaya da bir göz at! Fizik Şehri'ni gez, Uzay Ajansı'nda bir göreve katıl. Bilim Tarihi Müzesi ve Teknoloji Müzesi de seni bekliyor. Peki, sen hangi sınıftasın? Sınıfını seç, ilk deneyini birlikte bulalım.",
+    "dialogue": [
+      {
+        "speaker": "Ekin",
+        "text": "Merhaba! Ben Ekin, bu da deney robotumuz Fiz.",
+        "voice": "en-US-AvaMultilingualNeural",
+        "rate": "+4%",
+        "pitch": "+0Hz",
+        "filter": "silenceremove=stop_periods=-1:stop_duration=0.29:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035,volume=1.6dB"
+      },
+      {
+        "speaker": "FİZ",
+        "text": "Merhaba! Deneye hazırım!",
+        "voice": "tr-TR-AhmetNeural",
+        "rate": "+3%",
+        "pitch": "+20Hz",
+        "filter": "silenceremove=stop_periods=-1:stop_duration=0.28:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035,asetrate=28800,aresample=24000,atempo=0.90,highpass=f=165,lowpass=f=7100,tremolo=f=68:d=0.85,aecho=0.85:0.88:12|23:0.32|0.18,volume=2.8dB"
+      },
+      {
+        "speaker": "Ekin",
+        "text": "Sağ sayfaya da bir göz at! Fizik Şehri'ni gez, Uzay Ajansı'nda bir göreve katıl. Bilim Tarihi Müzesi ve Teknoloji Müzesi de seni bekliyor.",
+        "voice": "en-US-AvaMultilingualNeural",
+        "rate": "+4%",
+        "pitch": "+0Hz",
+        "filter": "silenceremove=stop_periods=-1:stop_duration=0.29:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035,volume=1.6dB"
+      },
+      {
+        "speaker": "Ekin",
+        "text": "Peki, sen hangi sınıftasın? Sınıfını seç, ilk deneyini birlikte bulalım.",
+        "voice": "en-US-AvaMultilingualNeural",
+        "rate": "+4%",
+        "pitch": "+0Hz",
+        "filter": "silenceremove=stop_periods=-1:stop_duration=0.29:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035,volume=1.6dB"
+      }
+    ],
+    "voice": "en-US-AvaMultilingualNeural",
+    "rate": "+4%",
+    "pitch": "+0Hz",
+    "filter": "silenceremove=stop_periods=-1:stop_duration=0.42:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035",
+    "motion": {
+      "step": 40,
+      "starts": [
+        0,
+        3431,
+        5712,
+        14254
+      ],
+      "levels": "00005aed88a5db30000000002dfeaa412cc97200000008d7ff95debdd98c88e338aa500075100000000000000000058cdd888b878610000000002cedddca999924433200000000000000009ffc10efb15bc9ac8688646fd709a6200000000000496cb266bfa3798852acb8100000000000895fffef95eeb700797bc587656fcd9ab3276017310000000008eced806fffbb799a938a303885eb701860499de63878628604579206aa99b50027542000000000000005b602bda000000000001ffb86ba77a600994009710267200000000005dd719a8400eec2153000000007ef8012ffddddca7aba9500ee6789744330000000000",
+      "cues": "._....._..m.e..r..h.a..b.a......_............._..b.e...n...e..k...i...n......_........._..b.u..d..a.....d.e..n.e.y...ro...b.o..t..u..mu..z....f..i...z........_........................_................................_............_........................................._....................._.....s..a..ğ....s..a.y...f..ay.a..d.a....bi..r....g..ö...z.....a..t......._............_.f.i..z..i..k...ş...e.h..r.i..n.i...g...e....z......._............._...u..z...a.y...a...j..a...n..s...ı.n..da.....bi.r....g.ö.r..e..v.e...k..a..t..ı..l....._............._.b.i.l..i..m..t..a......ri..h.i..m.ü.z...e...s..i.....v.e.....t..e..k...n.o.l.o...j..i...mü..z..e..s..i..d.e...s..e.n.i...be..k...l.i.y.o..r......_...................._.p.e...k...i........_............_.....s..e..n....ha...n..gi....s.ı.n.ı.f...ta....s...ı.n....._............._...s.ı.n.ı.f..ı.n.ı....s....e...ç.........._.........._...i..l..k....d.e..n.e..yi.n.i...bi..r.li.k...t.e...b.u.l.a..l.ı..m...._............._."
+    },
+    "sha256": "8bee64b8f296be1ba29f5df55c98fa2c948e4809b8bfbb81add955d131b385f3"
+  },
+  {
+    "code": "enrichment",
+    "title": "Ekin ve FİZ — Zenginleştirme",
+    "slug": "enrichment",
+    "file": "enrichment.mp3",
+    "text": "Bir adım ileri gitmek ister misin? Yıldızlı deneyler fen lisesi programındaki ileri konuları içeriyor. Derinleşme artı rozetli deneylerde ise ek bir araştırma yapabilirsin.",
+    "voice": "tr-TR-EmelNeural",
+    "rate": "+2%",
+    "pitch": "+3Hz",
+    "sha256": "ecc8fc8518bb0919fa8b07d4d3562b744f0b2f1114ef73ae175c9aab6d48c3f1",
+    "filter": "silenceremove=stop_periods=-1:stop_duration=0.42:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035",
+    "motion": {
+      "step": 40,
+      "starts": [
+        0
+      ],
+      "levels": "0000003beefe7adc777cd7b55801aa71272005ccb99710056300000000000039ffc7fe848ba7ddaaaa8accb602ab9cba504a4057009b938b9998793049a69a680178877b89a60178588775200000000000005fdeffffd43afebdff90398dea5ec10785caaba98cbba48aa60049b6002cc3009ddebcb720169aabb34a66758840016620000000000000",
+      "cues": "._........_...b.i.r...a..d.ı...m...i.l..e.r.i...gi...t..m.e..k....i..s....t.e....r..m.i...s..i..n....._...................._..y..ı.l...d.ı..z...l.ı.....d.e..n.e..y...l..e..r....f..e...n...l.i....s..e..s..i....p..r.o..g..r.a..m.ı.n..d.a...k.i...i..l.e..ri....k.o..n.u..l.a..rı...i..ç...e.r..i..y.o...r......_..................._..d.e.r.i.n..l..e..ş....m.e......a...r.t...ı...r.o...z...e.t..l.i...d.e..n.e..y...l.e...r...d.e...i....s..e.............e...k....bi.r...a.r.a...ş...t.ı.r..m.a..y.a..p.a..b.i..l..i.r....s..i.n......_..................._."
+    }
+  },
+  {
+    "code": "support",
+    "title": "Ekin ve FİZ — Destekleme",
+    "slug": "support",
+    "file": "support.mp3",
+    "text": "Burada günlük hayattan örneklerle adım adım ilerleyebilirsin. Bir deney seç, önce ne olacağını tahmin et. Sonra gözlemlerini tahmininle karşılaştır.",
+    "voice": "tr-TR-EmelNeural",
+    "rate": "+2%",
+    "pitch": "+3Hz",
+    "sha256": "2695094e939734e207e62efe235bad08ff150a32501d59c59fbc2cb9da96ea4a",
+    "filter": "silenceremove=stop_periods=-1:stop_duration=0.42:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035",
+    "motion": {
+      "step": 40,
+      "starts": [
+        0
+      ],
+      "levels": "00000037effabeb58eeee8139deec400ab955acbba7007bcc99c64967bbb769997aaaa799947557620035400000000000017ddc7aeb9ba82009b80000000adff9dedffefd98838cca885079856888776200000000000000009ffeeec6dfea4becabaaa9aa605cc869aaa9aaa8149a95315798520034000000000000000",
+      "cues": "._........_...b.u.r.a...d.a.....g.ü..n..lü.k...h.a.y...a..t...t.a...n......ö..r.n.e..k....l.e...r...l.e......a.d.ı..m..a.d.ı..m..i.l..e..r...l.e.ye..bi..l..i..r...s..i..n...._...................._...bi...r....de...n.e..y....s....e...ç......._...._...ö..n...c.e....n..e....o..l..a..c..a..ğ.ı.nı...t..a...h...m.i..n.....e..t......._..................._....s..o.n..r.a....g..ö...z...l..e..m...le..r.i.n.i....t..a...h...m.i..n..i.n..l.e...k..a...r...ş..ı..l.a.....ş....t.ı.r....._...................._."
+    }
+  },
+  {
+    "code": "plan",
+    "title": "Ekin ve FİZ — Ders Planım",
+    "slug": "plan",
+    "file": "plan.mp3",
+    "text": "Ders planına eklediğin deneyleri burada bulabilirsin. Başlamadan önce bir tahminde bulun. Hangi ölçümle tahminini sınayabilirsin?",
+    "voice": "tr-TR-EmelNeural",
+    "rate": "+2%",
+    "pitch": "+3Hz",
+    "sha256": "d6ced7ff03ba231cfa56050745178d7581e7f5d1eeb1c173d3b88d1901ba648d",
+    "filter": "silenceremove=stop_periods=-1:stop_duration=0.42:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035",
+    "motion": {
+      "step": 40,
+      "starts": [
+        0
+      ],
+      "levels": "0000003cffe5000aafcdccdb7a107c68bcbb7cbabba8b8bb46acb5ba499bc6867971004640000000000000dfe525dded6cb99bbbc5cd6b606bb86aaaa7b848667640000000000004efddaeeb9ffd228effda06dea7abbbbaa91069aabb5967971004630000000000000",
+      "cues": "._........_...d.e...r..s.....p..l..a..n.ı..n.a....e.k...l.e..d.i.ğ.i.n...d.e..n.e..y..l.e..r.i....bu..r.a..d.a...b.u.l.a...b.i.l..i..r...s..i.n......_..................._..b.a...ş....l.a..m.a..d.a..n....ö...n..c..e...bi.r..t..a...h...m.i..n...de....b.u.l.u..n......_..................._.ha....n...gi.......ö...l..ç..ü..m...le....t..a....h..m..i..n..i.n..i...s..ı.n.a..y.a..b.i.l..i..r...s..i.n....._..................._."
+    }
+  },
+  {
+    "code": "recent",
+    "title": "Ekin ve FİZ — Son İncelenenler",
+    "slug": "recent",
+    "file": "recent.mp3",
+    "text": "Son incelediğin deneylerden birini yeniden aç. Bu kez tek bir ayarı değiştir ve yeni ölçümünü öncekiyle karşılaştır.",
+    "voice": "tr-TR-EmelNeural",
+    "rate": "+2%",
+    "pitch": "+3Hz",
+    "sha256": "9efb79a1fca489407ffc4904f80ac32223dce55998824b05a57f1b7dd51414cf",
+    "filter": "silenceremove=stop_periods=-1:stop_duration=0.42:stop_threshold=-50dB:stop_silence=0.04:detection=rms:window=0.035",
+    "motion": {
+      "step": 40,
+      "starts": [
+        0
+      ],
+      "levels": "00000000dfedeff6ecbd67ccbba9b9aba9accc86ba99899689989998739987456501100000000000004cc11ceb200bf8007dcddccb7948bbb822007a7327eea7effefefd4229cbbc969ab79801a8b916aa6324698520035100000000000000",
+      "cues": "._........._...s..o.n....i.n...c.e..l.e...di..ği..n...d.e..n..e.y...l..e..r...d..e..n.....bi..r.i.n..i...y.e.n..i..d.e...n.....a....ç........._..................._..b.u....k..e...z.....t..e..k....b.i.r..a...y.a..r.ı...d.e...ğ.i..ş....t..i..r......v.e....y..e..n..i...ö..l...ç..ü..m.ü..n.ü.....ö..n..c.e...k.i.y.l.e...k.a...r..ş...ı.l..a...ş.....t.ı..r...._...................._."
+    }
+  }
+]

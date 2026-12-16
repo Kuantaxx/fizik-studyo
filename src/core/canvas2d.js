@@ -785,8 +785,8 @@ export class LabCanvas2D {
     this.rulerUnit = rulerUnit;
     const effCX = centerWorldX + (this.frameOffsetWorld?.x || 0);
     const effCY = centerWorldY + (this.frameOffsetWorld?.y || 0);
-    const ins = this.insets || { top: 102, right: 344, bottom: 78, left: 20 };
-    const pad = this.width < 700 || this.height < 520 ? 8 : 12;
+    const ins = this.insets || { top: 96, right: 318, bottom: 72, left: 16 };
+    const pad = this.width < 700 || this.height < 520 ? 4 : 6;
     const usableW = Math.max(24, this.width - ins.left - ins.right - pad * 2);
     const usableH = Math.max(24, this.height - ins.top - ins.bottom - pad * 2);
     const scaleX = usableW / worldWidth;
@@ -5654,8 +5654,11 @@ export class LabCanvas2D {
     const maxX = Math.max(minX + 24, this.width - ins.right - 6);
     const minY = ins.top + 3;
     const maxY = Math.max(minY + 24, this.height - ins.bottom - 5);
+    const fontMul = (typeof window !== 'undefined' && Number.isFinite(window.__tymmFontScale))
+      ? clamp(window.__tymmFontScale, 0.90, 1.22)
+      : 1;
     const boxes = this._labels.map((label) => {
-      const baseSize = label.size || (label.isVector ? 12.5 : 11.5);
+      const baseSize = (label.size || (label.isVector ? 12.5 : 11.5)) * fontMul;
       const weight = label.bold || label.isVector ? '700' : '600';
       const padX = label.plain ? 3 : label.isVector ? 7 : 8;
       const availW = Math.max(16, maxX - minX - padX * 2);

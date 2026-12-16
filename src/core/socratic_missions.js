@@ -1,5 +1,6 @@
+import { studySheet } from './study_sheet.js';
 import { craneLift } from './math.js';
-import { curriculumLabel, isControlVisible } from '../sims/index.js';
+import { curriculumLabel, evidenceQuestion, isControlVisible } from '../sims/index.js';
 import { formatMathHTML } from './canvas2d.js';
 
 /**
@@ -1019,61 +1020,43 @@ const MISSIONS = [
   // 9. Sınıf (+10 → 24/24 çekirdek)
   {
     id: 'm_9_nature_power',
-    evidenceControls: ['sceneIdx', 'intensity', 'panelDist'],
     code: 'FİZ.9.1.1',
     grade: 9,
-    title: 'Güneş Panelinde 350 W',
+    title: 'Serginin açılış cümlesi',
     badgeName: 'Doğa Gözlemcisi',
     badgeIcon: '☀',
-    brief: 'İlk sahnede ışık şiddetini artırıp paneli kaynağa yaklaştırarak üretilen gücü en az 350 W düzeyine çıkar.',
-    check(st, measured) {
-      if (Number(st.sceneIdx) !== 0) return false;
-      const pMeas = findMetricNum(measured, 'üretilen güç');
-      return Number.isFinite(pMeas) && pMeas >= 350;
-    }
+    brief: 'İki farklı olaydan birer ölçüm ekle, üç disiplinle bağ kur ve kendi fizik tanımını yaz.',
+    study: true
   },
   {
     id: 'm_9_branch_match',
-    evidenceControls: ['guessTrait', 'guessBranch'],
     code: 'FİZ.9.1.2',
     grade: 9,
-    title: 'Alt Dalı Doğru Eşleştir',
+    title: 'Müzenin karışan etiketleri',
     badgeName: 'Sınıflandırıcı',
     badgeIcon: '❖',
-    brief: 'Gösterilen günlük yaşam olayının ayırt edici niteliğini ve fiziğin alt dalını doğru seçerek en az 1 eşleştirme tamamla.',
-    check(st, measured) {
-      const hit = findMetricNum(measured, 'doğru eşleştirme');
-      if (Number.isFinite(hit)) return hit >= 1;
-      const gb = Number(st.guessBranch);
-      const gt = Number(st.guessTrait);
-      return gb >= 0 && gt >= 0 && gb === Number(st.branch) && gt === Number(st.branch);
-    }
+    brief: 'Aynı dala ait iki olay ile farklı daldan bir olayı niteliklerine göre grupla ve gerekçeni yaz.',
+    study: true
   },
   {
     id: 'm_9_einstein_thresh',
-    evidenceControls: ['scientist', 'freq14'],
     code: 'FİZ.9.1.3',
     grade: 9,
-    title: 'Einstein ve Eşik Frekansı',
+    title: 'İki araştırmacı, iki yöntem',
     badgeName: 'Bilim Tarihçisi',
     badgeIcon: '✦',
-    brief: 'Albert Einstein deneyine geçip ışık frekansını eşik değerin üzerine (f ≥ 6,0×10¹⁴ Hz) çıkararak elektron kopar.',
-    check(st) {
-      return Math.round(Number(st.scientist)) === 5 && Number(st.freq14) >= 6.0;
-    }
+    brief: 'İki bilim insanının modellerinden birer ölçüm ekle. Yöntemlerini ve bir çalışmanın etkisini değerlendir.',
+    study: true
   },
   {
     id: 'm_9_radar_center',
-    evidenceControls: ['center', 'radarKm', 'precision'],
     code: 'FİZ.9.1.4',
     grade: 9,
-    title: 'Yüksek Hassasiyetli Radar',
+    title: 'Kariyer günü',
     badgeName: 'Araştırma Kâşifi',
     badgeIcon: '◎',
-    brief: 'İlk merkez sahnesinde radar menzilini en az 280 km’ye ve sensör hassasiyetini en az 4. seviyeye çıkar.',
-    check(st) {
-      return Math.round(Number(st.center)) === 0 && Number(st.radarKm) >= 280 && Number(st.precision) >= 4;
-    }
+    brief: 'Bir kuruma soru hazırla, kaynağını değerlendir, meslek ve kaynak kartlarından birer tane çöz. Meslekle fizik arasındaki bağı açıkla.',
+    study: true
   },
   {
     id: 'm_9_gravity_force',
@@ -2134,7 +2117,7 @@ const MISSIONS = [
     title: 'Geniş Açılı Konik Sarkaç',
     badgeName: 'Konik Dinamikçi',
     badgeIcon: '◬',
-    brief: 'İp uzunluğu L veya açısal hızı ω artırarak koni açısını θ ≥ 75,0° düzeyine çıkar.',
+    brief: 'En az 75° koni açısı elde et. Hangi ayarı değiştirdiğini ve ölçtüğün açıyı kaydet.',
     check(_st, measured) {
       const th = findMetricNum(measured, 'koni açısı');
       return Number.isFinite(th) && th >= 75.0;
@@ -2148,7 +2131,7 @@ const MISSIONS = [
     title: 'Silindirde Kritik Kayma Sınırı',
     badgeName: 'Rotor Analisti',
     badgeIcon: '◎',
-    brief: 'Açısal hızı veya sürtünme katsayısını düşürerek ω < ω_min kritik kayma koşulunu gözlemle.',
+    brief: 'Cismin kaymaya başladığı bir düzenek bul. Kaymadan önceki ve sonraki ölçümleri karşılaştır.',
     check(st, measured) {
       const wMin = findMetricNum(measured, 'kritik');
       const denom = Number(st.mu) * Number(st.r);
@@ -2164,7 +2147,7 @@ const MISSIONS = [
     title: 'Yatay Viraj Güvenlik Sınırı',
     badgeName: 'Sürüş Fizikçisi',
     badgeIcon: '↷',
-    brief: 'Araç hızını artırarak veya sürtünme/yarıçapı azaltarak v > v_max savrulma eşiğinin aşılmasını doğrula.',
+    brief: 'Aracın savrulduğu bir deneme yap. Tek bir ayarı değiştirerek iki durumu karşılaştır.',
     check(st, measured) {
       const vMaxMeas = findMetricNum(measured, 'güvenli sınır');
       const vMax = Number.isFinite(vMaxMeas) ? vMaxMeas : Math.sqrt(Number(st.mu) * 9.81 * Number(st.r));
@@ -2600,7 +2583,7 @@ const MISSIONS = [
     title: 'Yüksek Bastırma Kuvvetli Viraj',
     badgeName: 'Pist Mühendisi',
     badgeIcon: '🏁',
-    brief: 'Bastırma parametresini C_L·A ≥ 2,5 m² ve lastik tutunmasını μ ≥ 1,0 yaparak kritik viraj süratini yükselt.',
+    brief: 'Bastırma parametresini en az 2,5 m², lastik tutunmasını en az 1,0 seç. Viraj süratini önceki ölçümünle karşılaştır.',
     check(st) {
       return Number(st.clA) >= 2.5 && Number(st.mu) >= 1.0;
     }
@@ -2774,7 +2757,7 @@ const invariantMetrics = new Map([
   ['FİZ.11.1.7:muK', 'Normal Kuvvet'],
   ['FİZ.11.1.9:r', 'Periyot'],
   ['FİZ.11.1.9-konik:L', 'Periyot'],
-  ['FİZ.11.1.9-silindir:r', 'Ağırlık (mg)'],
+  ['FİZ.11.1.9-silindir:r', 'Ağırlık (G)'],
   ['FİZ.11.1.10:theta', 'Gerekli Merkezcil İvme'],
   ['FİZ.11.1.10-yatay:v', 'Güvenli Sınır (v_max)'],
   ['FİZ.11.2.3:E0', 'İç Alan'],
@@ -2789,7 +2772,7 @@ const invariantMetrics = new Map([
   ['FİZ.12.1.2:x1', 'Toplam Ağırlık ΣG'],
   ['FİZ.12.1.5:L', 'Dolu Küre (a₁)'],
   ['FİZ.12.2.1:kutle', 'Yay Sabiti'],
-  ['FİZ.12.2.2-zengin:k1', 'Ağırlık (mg)'],
+  ['FİZ.12.2.2-zengin:k1', 'Ağırlık (G)'],
   ['FİZ.12.2.4:v0', 'Sürtünme fₖ'],
   ['FİZ.12.2.5:m', 'Anlık Sürat'],
   ['FİZ.12.2.6:m', 'Verim (η)'],
@@ -2828,7 +2811,7 @@ export function generateYksQuestionsForSim(sim, rawState, attempt = 0) {
       question: nativeQ.question,
       options: nativeQ.options,
       correct: nativeQ.correct,
-      explain: nativeQ.explain || nativeQ.explanation || sim.outcome || ''
+      explain: evidenceQuestion(sim)
     });
   }
 
@@ -3260,6 +3243,11 @@ export function createSocraticMissionsController({
     }));
   }
 
+  function missionFor(code) {
+    const mission = MISSIONS.find(m => m.code === code);
+    if (mission) return { ...mission, earned: earnedBadges.has(mission.id) };
+  }
+
   function getBadgeCount() {
     return earnedBadges.size;
   }
@@ -3286,6 +3274,11 @@ export function createSocraticMissionsController({
     const matching = MISSIONS.filter((m) => m.code === sim.code && !earnedBadges.has(m.id));
     for (const mission of matching) {
       try {
+        if (mission.study) {
+          if (!sim.study || !studySheet(sim, rawSt).ready) continue;
+          awardMission(mission);
+          return mission;
+        }
         const changed = sim.controls.some(control => (!mission.evidenceControls || mission.evidenceControls.includes(control.id))
           && String(st[control.id]) !== String(control.default));
         if (changed && mission.check(st, measured)) {
@@ -3534,18 +3527,15 @@ export function createSocraticMissionsController({
 
       <div class="soc-card warn">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <h4 class="soc-h4">Kavram Yanılgısı Kontrolü</h4>
-          <button type="button" class="soc-btn sm" id="btnSocMisconception">Kavram Yanılgısı Kontrolü</button>
+          <h4 class="soc-h4">Tahminini sına</h4>
+          <button type="button" class="soc-btn sm" id="btnSocMisconception">Araştırma sorusu</button>
         </div>
         ${
           inq.showMisconception
             ? `
-          <p class="soc-p">
-            <b>Sokratik Soru:</b> Bu konuda öğrenciler sıkça bir yanılgıya düşer. Deneydeki ölçümlerine dayanarak kendi açıklamanı kurduktan sonra aşağıdaki bilimsel notu incele:
-          </p>
-          <p class="soc-p" style="color:var(--text-primary);">${formatMathHTML(sim.misconception || 'Değişkenler arasındaki ilişkiyi yalnızca ezberlemek yerine kontrol panelinden tek tek test et.')}</p>
+          <p class="soc-p">${formatMathHTML(evidenceQuestion(sim))}</p>
         `
-            : `<p class="soc-p">Yaygın bir kavram yanılgısına karşı kendi anlayışını sınamak için düğmeye tıkla.</p>`
+            : `<p class="soc-p">Yanıtını deney verileriyle sınamak için araştırma sorusunu aç.</p>`
         }
       </div>
 
@@ -3608,7 +3598,7 @@ export function createSocraticMissionsController({
                   <span class="soc-tag ${isEarned ? 'earned' : ''}">${isEarned ? escapeHTML(m.badgeName) : 'Bekliyor'}</span>
                 </div>
                 <h4 class="soc-h4">${formatMathHTML(m.title)}</h4>
-                <p class="soc-p" style="margin-top:0;">${formatMathHTML(m.brief)} Sonucu Deney Defteri'ne kaydet.</p>
+                <p class="soc-p" style="margin-top:0;">${formatMathHTML(m.brief)} ${m.study ? 'Ayarlar panelinde çalışmayı tamamla.' : "Sonucu Deney Defteri'ne kaydet."}</p>
                 <div class="soc-btn-row" style="margin-top:4px;">
                   <button type="button" class="soc-btn sm" data-goto-code="${escapeHTML(m.code)}">Deneye Git</button>
                   <button type="button" class="soc-btn sm primary" data-verify-id="${escapeHTML(m.id)}">Görevi Doğrula</button>
@@ -3663,7 +3653,7 @@ export function createSocraticMissionsController({
             .map((opt, idx) => {
               let cls = 'soc-yks-opt';
               if (yksAnswered !== null) {
-                if (idx === q.correct) cls += ' correct';
+                if (idx === yksAnswered && idx === q.correct) cls += ' correct';
                 else if (idx === yksAnswered && idx !== q.correct) cls += ' wrong';
               }
               return `
@@ -3712,7 +3702,7 @@ export function createSocraticMissionsController({
         <div class="soc-header">
           <div class="soc-title-wrap">
             <h3>Sokratik Asistan ve Görevler</h3>
-            <div class="soc-subtitle">${formatMathHTML(sim ? `${sim.code} — ${sim.title}` : 'TYMM Fizik Laboratuvarı')}</div>
+            <div class="soc-subtitle">${formatMathHTML(sim ? `${sim.code} — ${sim.title}` : 'TYMM Sanal Fizik Laboratuvarı')}</div>
           </div>
           <div class="soc-header-right">
             <span class="soc-badge-pill">${earnedBadges.size} / ${MISSIONS.length}</span>
@@ -3856,7 +3846,7 @@ export function createSocraticMissionsController({
           if (code) {
             selectSimByCode?.(code);
             close();
-            showToast?.(`${code} deneyine geçildi. Görevi tamamlamak için parametreleri ayarla.`);
+            showToast?.(`${code} deneyine geçildi. Ayarlar panelindeki yönergeleri izle.`);
           }
         });
       });
@@ -3868,14 +3858,14 @@ export function createSocraticMissionsController({
           const active = getActiveSim?.();
           if (!active || active.code !== m.code) {
             selectSimByCode?.(m.code);
-            showToast?.(`Önce ${m.code} deneyine geçildi. Kontrol panelinden hedefi ayarla ve tekrar doğrula.`);
+            showToast?.(`Önce ${m.code} deneyine geçildi. Ayarlar panelindeki yönergeleri izle.`);
             render();
             return;
           }
           if (earnedBadges.has(m.id)) {
             showToast?.(`Bu rozet kazanıldı: ${m.badgeName}`);
           } else {
-            showToast?.('Hedefe ulaşmak için ilgili değişkenleri ayarla ve Deney Defteri\'nde ölçüm kaydet.');
+            showToast?.(m.study ? 'Ayarlar panelindeki çalışmayı tamamla.' : 'Hedefe ulaşmak için ilgili değişkenleri ayarla ve Deney Defteri\'nde ölçüm kaydet.');
           }
         });
       });
@@ -3937,6 +3927,7 @@ export function createSocraticMissionsController({
     open,
     close,
     checkMissionLive,
+    missionFor,
     getBadges,
     getBadgeCount
   };

@@ -2904,7 +2904,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     fallback: () => false,
     migrate: (raw) => (typeof raw === 'boolean' ? raw : false)
   });
-  let ambientEnabled = ambientStorage.read();
+  let ambientEnabled = false;
   let ambientNodes = null;
   let ambientSuspendTimer = null;
 
@@ -2980,7 +2980,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       playBtn.innerHTML = isSpeaking ? '⏸ Rehberi Durdur' : '🔊 Rehberi Dinle';
     }
     if (voiceBtn) {
-      voiceBtn.textContent = audioVoice === 'emel' ? 'Emel (Doğal)' : 'Ahmet (Doğal)';
+      voiceBtn.textContent = audioVoice === 'emel' ? 'Ekin (Doğal)' : 'Ahmet (Doğal)';
     }
     if (rateBtn) {
       rateBtn.textContent = `${AUDIO_RATES[audioRateIdx]}×`;
@@ -3096,7 +3096,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     const startIdx = activeIndex >= 0 ? activeIndex : 0;
     focusExhibit(startIdx, { fromTour: true });
     const sc = SCIENCE_MUSEUM_SCIENTISTS[startIdx];
-    showToast(`🎧 Rehberli Tur Başladı (${audioVoice === 'emel' ? 'Emel' : 'Ahmet'} Doğal Ses)`);
+    showToast(`🎧 Rehberli Tur Başladı (${audioVoice === 'emel' ? 'Ekin' : 'Ahmet'} Doğal Ses)`);
     if (sc) {
       speakScientist(sc, () => {
         if (guidedTourActive) scheduleNextTourStop();
@@ -4142,7 +4142,6 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
           <span id="museum3DCounter" class="m3d-counter">0 / ${SCIENCE_MUSEUM_SCIENTISTS.length}</span>
           <button type="button" id="btnMuseumNext" class="m3d-btn" title="Sonraki Bilim İnsanı">▶</button>
           <button type="button" id="btnMuseumQuality" class="m3d-btn" title="Görüntü Kalitesi ve Bloom Ayarı"></button>
-          <button type="button" id="btnMuseumAmbient" class="m3d-btn m3d-icon-btn" title="Müze Ambiyans Sesini Aç" aria-label="Müze Ambiyans Sesini Aç" aria-pressed="false"></button>
           <button type="button" id="btnMuseumCleanHud" class="m3d-btn m3d-icon-btn" title="Sade Görünüm (H)" aria-label="Sade Görünüm" aria-pressed="false">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
@@ -4176,7 +4175,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         </div>
         <div class="m3d-audio-bar">
           <button type="button" id="btnMuseumSpeak" class="m3d-speak-btn">🔊 Rehberi Dinle</button>
-          <button type="button" id="btnMuseumVoice" class="m3d-audio-pill" title="Doğal Türkçe Ses Değiştir">Emel (Doğal)</button>
+          <button type="button" id="btnMuseumVoice" class="m3d-audio-pill" title="Doğal Türkçe Ses Değiştir">Ekin (Doğal)</button>
           <button type="button" id="btnMuseumRate" class="m3d-audio-pill" title="Okuma Hızı">1×</button>
         </div>
         <blockquote id="m3dQuote" class="m3d-quote"></blockquote>
@@ -4761,6 +4760,10 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       ringY: 0.04,
       proximityRadius: 3.4,
       cardScale: 0.26,
+      enableCollectibles: false,
+      enableHud: false,
+      enableFocusRing: false,
+      enableSound: false,
       prefersReducedMotion: () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     });
 

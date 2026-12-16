@@ -43,10 +43,10 @@ export const GRADE11_ENRICHMENT_SIMS = [
       'Açıkla: ABS fren sisteminin tekerleklerin kilitlenmesini önleyerek neden hem direksiyon hâkimiyetini koruduğunu hem de duruş mesafesini kısalttığını ifade et.'
     ],
     misconception: 'Eğimli virajda sürtünme kuvvetinin her zaman eğim aşağısına (viraj içine) etki ettiği sanılır. Oysa araç sürtünmesiz ideal hızdan daha yavaş giderse içeri kayma eğilimi gösterir ve statik sürtünme eğim yukarısına doğru etki eder.',
-    boundary: 'Araç noktasal kütle merkezi (1200 kg) olarak modellenmiş, devrilme eşiği ve aerodinamik bastırma ihmal edilmiştir. Kilitli tekerlek kinetik katsayısı μ_k = 0,72·μₛ alınmıştır.',
+    boundary: 'Araç sabit yarıçaplı eğimli bir virajda modellenir. Kayma sırasında kinetik sürtünme kullanılır.',
     legend: [
       { color: PALETTE.cyan, label: 'Yüzey Normali (N)' },
-      { color: PALETTE.orange, label: 'Ağırlık (mg)' },
+      { color: PALETTE.orange, label: 'Ağırlık (G)' },
       { color: PALETTE.amber, label: 'Statik Sürtünme (fₛ)' },
       { color: PALETTE.emerald, label: 'ABS Fren Mesafesi' }
     ],
@@ -63,7 +63,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       { label: 'Yüksek Hız Savrulma', values: { radius: 70, angle: 10, muS: 0.40, speedKmh: 135 } }
     ],
     probe: {
-      question: 'Sürtünmeli bir eğimli virajda araç, v_ideal = √(gR·tanθ) hızından daha yavaş ilerlerken aşağı (viraj içine) kaymıyorsa statik sürtünme kuvveti hangi yöndedir?',
+      question: 'Eğimli virajda ideal süratten daha yavaş giden bir araç virajın içine kaymıyorsa statik sürtünme kuvveti hangi yöndedir?',
       options: [
         'Eğim yüzeyi boyunca aşağı (viraj içine)',
         'Eğim yüzeyi boyunca yukarı (viraj dışına)',
@@ -248,7 +248,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
         // mg downward
         const mgL = clamp(s.mass * CONST.g * fPxScale, 32, 66);
         drawArrowPx(ctx, cmX, cmY, cmX, cmY + mgL, PALETTE.orange, 3.0, 8.5, { outline: true });
-        drawPill(ctx, cmX + 20, cmY + mgL - 6, 'mg', PALETTE.orange, dark, { fontSize: 9.6, height: 17, padX: 5 });
+        drawPill(ctx, cmX + 20, cmY + mgL - 6, 'G', PALETTE.orange, dark, { fontSize: 9.6, height: 17, padX: 5 });
 
         // Normal force N perpendicular to banked slope
         const nL = clamp(s.nForce * fPxScale, 34, 78);
@@ -456,7 +456,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       'Bizmut (diyamanyetik) seçeneğinde alan çizgilerinin numune dışına doğru hafifçe itildiğini ve indüklenen dipollerin B₀’a ters yöneldiğini incele.'
     ],
     steps: [
-      'Tahmin Et: Nikel (T_C = 358 °C) 450 °C’ye ısıtılırsa mıknatıs tarafından hâlâ kuvvetlice çekilir mi?',
+      'Tahmin Et: Nikel 450 santigrat dereceye ısıtılırsa mıknatıs tarafından hâlâ kuvvetlice çekilir mi?',
       'Gözle: Dört malzemede alan çizgisi yoğunluğu, dipol hizalanması ve M–B₀ eğrisini karşılaştır.',
       'Açıkla: Bağıl manyetik geçirgenliğin (μᵣ) 1’den küçük, 1’den biraz büyük ve 1’den çok büyük olmasının fiziksel anlamını açıkla.'
     ],
@@ -829,7 +829,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
     steps: [
       'Tahmin Et: Levha kalınlığı t iki katına çıkarıldığında (i ve n₂ sabit) yanal kayma d nasıl değişir?',
       'Gözle: Ortam kırıcılık indisini ve gelme açısını değiştirip kumpas göstergesini ve d–i grafiğini izle.',
-      'Açıkla: Paralel yüzlü ortamdan çıkan ışının doğrultusunun neden gelen ışınla aynı (sapma açısı 0°) olduğunu Snell yasasıyla göster.'
+      'Açıkla: Levhaya giren ve levhadan çıkan ışınların yönlerini karşılaştır. Kalınlık değişince ne gözledin?'
     ],
     misconception: 'Paralel yüzlü kalın bir camdan geçen ışının çıkış açısının gelme açısından farklı olacağı sanılır. İki yüzey paralel ve giriş–çıkış ortamları aynı (hava) olduğu için ikinci kırılma ilkini tam tersine çevirir; ışın yön değiştirmez, yalnızca paralel ötelenir.',
     boundary: 'Tek renkli (monokromatik) lazer ışını varsayıldığı için renk dağılması (dispersiyon) ve yüzey yansımaları gösterilmemiştir; dış ortam havadır (n₁ = 1,00).',
@@ -1111,7 +1111,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
         radius: 10
       });
 
-      drawPill(ctx, fx + 14, fy + 22, 'Snell Yasası · n₁ sin i = n₂ sin r (Çıkan ışın gelene paraleldir)', PALETTE.red, dark, { align: 'left', fontSize: 10, height: 22, dot: true });
+      drawPill(ctx, fx + 14, fy + 22, 'Cam levhada ışın yolu', PALETTE.red, dark, { align: 'left', fontSize: 10, height: 22, dot: true });
 
       ctx.restore();
       ctx.save();
@@ -1401,7 +1401,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       ctx.font = '700 9.4px "JetBrains Mono", monospace';
       ctx.fillStyle = toneColor(PALETTE.amber, dark);
       ctx.textAlign = 'center';
-      drawRichCtxText(ctx, s.isScope ? 'F₁ = F₂' : 'Ara Görüntü', focusX, axisY - 10);
+      drawRichCtxText(ctx, s.isScope ? 'Odaklar' : 'Ara Görüntü', focusX, axisY - 10);
 
       // Photorealistic curved Fresnel biconvex lenses mounted inside threaded bezel rings
       const drawBiconvex = (px, hL, thick, rimTone) => {

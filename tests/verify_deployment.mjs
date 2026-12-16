@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { build } from 'esbuild';
+import { ALL_SIMS } from '../src/sims/index.js';
 
 const source = readFileSync('sw.js', 'utf8');
 const entry = readFileSync('index.html', 'utf8').replace(/\r\n?/g, '\n');
@@ -36,6 +37,23 @@ for (const path of [
 for (const path of shell) {
   assert.ok(existsSync(path || '.'), `Offline asset missing on disk: ${path}`);
 }
+
+const guides = JSON.parse(readFileSync('assets/audio/ekin/manifest.json', 'utf8'));
+for (const guide of guides) {
+  assert.ok(shell.has('assets/audio/ekin/' + guide.file), 'Missing offline Ekin guide ' + guide.file);
+}
+
+const unitArt = new Set();
+for (const sim of ALL_SIMS) {
+  for (const mode of ['simulation', 'task']) {
+    const asset = `assets/lab/units/${sim.grade}-${sim.curriculumUnit}-${mode}.webp`;
+    assert.ok(shell.has(asset), `Missing unit illustration for ${sim.code} in ${mode}`);
+    unitArt.add(asset);
+  }
+}
+assert.equal(unitArt.size, 30);
+const artworkHashes = [...unitArt].map(path => createHash('sha256').update(readFileSync(path)).digest('hex'));
+assert.equal(new Set(artworkHashes).size, unitArt.size, 'Unit illustrations must be distinct');
 
 const csp = config.headers.flatMap((rule) => rule.headers)
   .find((header) => header.key === 'Content-Security-Policy').value;

@@ -311,8 +311,8 @@ export const GRADE10_SUPPORT_SIMS = [
       'Adım 3 (Hız = eğim): Üçgendeki dikey değişimi (Δx) yatay süreye (Δt) bölerek sabit hızı bulun.'
     ],
     steps: [
-      'Tahmin Et: Gözlem anını t = 2, 4, 6 ve 8 s’ye getirip grafikteki noktanın sağdaki tablo satırıyla eşleştiğini izleyin.',
-      'Gözle: Başlangıç konumunu x₀ = 15 m yapın; doğrunun yukarı kaydığını ama eğiminin (hızın) değişmediğini fark edin.',
+      'Tahmin Et: Aracın 2, 4, 6 ve 8. saniyelerdeki konumlarını tahmin et.',
+      'Gözle: Başlangıç konumunu 15 m yap. İki grafiğin başlangıç noktalarını ve eğimlerini karşılaştır.',
       'Açıkla: Hızı 4 m/s’den 10 m/s’ye çıkarıp eğim üçgeninin nasıl dikleştiğini inceleyin.'
     ],
     misconception: 'x–t grafiğinin yokuş yukarı bir yol olduğunu sanmak veya hızı bulurken x₀ değerini çıkarmadan doğrudan x/t bölmek.',
@@ -364,7 +364,7 @@ export const GRADE10_SUPPORT_SIMS = [
           { label: 'Eğim (Δx / Δt)', value: fmt(v, 0), unit: 'm/s' },
           { label: 'Başlangıç x₀', value: fmt(x0, 0), unit: 'm' }
         ],
-        headers: ['t (s)', 'x₀ (m)', 'Δx = v·t (m)', 'x(t) (m)', 'Eğim v (m/s)'],
+        headers: ['t (s)', 'x₀ (m)', 'Yer değiştirme (m)', 'x(t) (m)', 'Eğim v (m/s)'],
         row: [fmt(timeS, 0), fmt(x0, 0), fmt(dx, 0), fmt(xCur, 0), fmt(v, 0)],
         note: timeS === 0
           ? `t = 0 anında grafik dikey ekseni x₀ = ${fmt(x0, 0)} m noktasında keser.`
@@ -378,7 +378,7 @@ export const GRADE10_SUPPORT_SIMS = [
           yMin: 0,
           yMax: Math.max(b.yMax, 40),
           curveFn,
-          seriesLabel: `x(t) = ${fmt(x0, 0)} + ${fmt(v, 0)}t`,
+          seriesLabel: `Konum ve zaman`,
           point: { x: timeS, y: curveFn(timeS), label: `(${fmt(timeS, 0)}, ${fmt(xCur, 0)})` }
         }
       };
@@ -649,7 +649,7 @@ export const GRADE10_SUPPORT_SIMS = [
         ctx,
         gx0 + (compact ? 58 : 74),
         gyTop + 13,
-        `eğim = v = ${v} m/s`,
+        `Hız ${v} m/s`,
         '#22c55e',
         dark,
         { fontSize: compact ? 7.6 : 8.7, height: 17, padX: 7, mono: true }
@@ -731,7 +731,7 @@ export const GRADE10_SUPPORT_SIMS = [
       });
 
       drawStagePill(lab, 'top', `Bisiklet Yolu · t = ${timeS} s anında x = ${xCur} m`, '#0ea5e9', dark, { fontSize: 9.8, height: 21, mono: true });
-      drawStagePill(lab, 'bottom', `x = x₀ + v · t = ${x0} + ${v} · ${timeS} = ${xCur} m`, '#22c55e', dark, { fontSize: 9.4, height: 20, mono: true });
+      drawStagePill(lab, 'bottom', `Konum ${xCur} m`, '#22c55e', dark, { fontSize: 9.4, height: 20, mono: true });
     }
   },
 
@@ -752,7 +752,7 @@ export const GRADE10_SUPPORT_SIMS = [
     title: 'Temel Seri ve Paralel Devre (Rehberli Veri Tablosu)',
     formula: 'Seri: R_eş = R₁+R₂ ,  Paralel: 1/R_eş = 1/R₁+1/R₂ ,  V = I·R_eş',
     skill: 'FBAB10 • Sade Seri ve Paralel Devrede Akım–Gerilim Paylaşımını Ayırt Etme',
-    outcome: 'Birleşik (karışık) bağlantı ve ters pil olmadan yalnızca iki dirençli sade seri veya paralel devrelerde eşdeğer direnç, akım ve gerilim kurallarını karşılaştırır.',
+    outcome: 'Seri ve paralel devrelerde akım, gerilim ve direnç ölçümlerini karşılaştırır.',
     context: 'Devre çözümüne başlamadan önce “Seride akım aynı, paralelde gerilim aynı” temel ilkesini ve düz seri bağlı pillerin gerilimlerinin doğrudan toplandığını netleştirir.',
     guide: [
       'Düz seri bağlı özdeş pillerde toplam gerilim doğrudan toplanır: V_top = N × 6 V.',
@@ -760,9 +760,9 @@ export const GRADE10_SUPPORT_SIMS = [
       'Paralel bağlantıda iki direnç de aynı pil uçlarına bağlıdır (V₁ = V₂ = V_top); ana kol akımı kollara ayrılır (I₁ + I₂ = I_ana).'
     ],
     steps: [
-      'Tahmin Et: Önce “Sade Seri” seçiliyken I₁, I₂ ve I_ana değerlerinin eşit, V₁ + V₂ toplamının ise pile eşit olduğunu doğrulayın.',
-      'Gözle: Şimdi “Sade Paralel”e geçin; eşdeğer direncin en küçük dirençten bile küçük olduğunu ve V₁ = V₂ = V_top kaldığını görün.',
-      'Açıkla: Pil sayısını 1’den 4’e çıkararak ana kol akımının doğrusal arttığını grafikten okuyun.'
+      'Tahmin Et: İki direnci seri bağladığında farklı noktalarda ölçeceğin akımları tahmin et.',
+      'Gözle: Aynı dirençleri paralel bağla. Kol gerilimlerini ve eşdeğer direnci kaydet.',
+      'Açıkla: Pil sayısını değiştir. Seri ve paralel devrelerde ölçtüğün akım ve gerilimleri nasıl yorumlarsın?'
     ],
     misconception: 'Paralel kol eklendikçe toplam direncin artacağını sanmak veya seri devrede ilk dirençten sonra akımın “tükenip” azaldığını düşünmek.',
     boundary: 'İdeal kablolar ve iç dirençsiz 6 V düz seri özdeş üreteçlerle yalnızca iki dirençli sade devreler incelenir.',
@@ -827,8 +827,8 @@ export const GRADE10_SUPPORT_SIMS = [
         headers: ['Bağlantı', 'V_top (V)', 'R_eş (Ω)', 'I_ana (A)', 'I₁ / I₂ (A)', 'V₁ / V₂ (V)'],
         row: [conn === 'series' ? 'Seri' : 'Paralel', fmt(r.v, 0), fmt(r.rEq, 2), fmt(r.iTot, 2), `${fmt(r.i1, 2)} / ${fmt(r.i2, 2)}`, `${fmt(r.v1, 1)} / ${fmt(r.v2, 1)}`],
         note: conn === 'series'
-          ? `Seri kuralı sağlandı: I₁ = I₂ = ${fmt(r.iTot, 2)} A ve V₁ + V₂ = ${fmt(r.v1, 1)} + ${fmt(r.v2, 1)} = ${fmt(r.v, 1)} V.`
-          : `Paralel kuralı sağlandı: V₁ = V₂ = ${fmt(r.v, 0)} V ve I₁ + I₂ = ${fmt(r.i1, 2)} + ${fmt(r.i2, 2)} = ${fmt(r.iTot, 2)} A.`,
+          ? `Seri bağlantı · Akım ${fmt(r.iTot, 2)} A · Gerilimler ${fmt(r.v1, 1)} V ve ${fmt(r.v2, 1)} V · Toplam ${fmt(r.v, 1)} V`
+          : `Paralel bağlantı · Gerilim ${fmt(r.v, 0)} V · Kol akımları ${fmt(r.i1, 2)} A ve ${fmt(r.i2, 2)} A · Toplam ${fmt(r.iTot, 2)} A`,
         plot: {
           title: 'Düz Seri Pil Sayısına Göre Ana Kol Akımı',
           xLabel: '6 V pil sayısı (adet)',
@@ -838,7 +838,7 @@ export const GRADE10_SUPPORT_SIMS = [
           yMin: 0,
           yMax: Math.max(b.yMax, 4),
           curveFn,
-          seriesLabel: `I = (6N) / ${fmt(r.rEq, 2)} Ω`,
+          seriesLabel: `Akım · Direnç ${fmt(r.rEq, 2)} Ω`,
           point: { x: cells, y: curveFn(cells), label: `${fmt(r.iTot, 2)} A` }
         }
       };
@@ -1006,20 +1006,20 @@ export const GRADE10_SUPPORT_SIMS = [
         color: toneColor('#0ea5e9', dark), size: 11.5, bold: true
       });
       lab.queueLabel(
-        conn === 'series' ? `R_eş = ${fmt(r1, 0)} + ${fmt(r2, 0)} = ${fmt(r.rEq, 1)} Ω` : `R_eş = ${fmt(r.rEq, 2)} Ω`,
+        conn === 'series' ? `Eşdeğer direnç ${fmt(r.rEq, 1)} Ω` : `R_eş = ${fmt(r.rEq, 2)} Ω`,
         4.55, -1.05, { color: toneColor('#f59e0b', dark), size: 10.5, bold: true }
       );
       lab.queueLabel(
-        conn === 'series' ? `I₁ = I₂ = ${fmt(r.iTot, 2)} A` : `V₁ = V₂ = ${fmt(r.v, 0)} V`,
+        conn === 'series' ? `Akım ${fmt(r.iTot, 2)} A` : `Gerilim ${fmt(r.v, 0)} V`,
         4.55, -1.65, { color: toneColor('#22c55e', dark), size: 10.5 }
       );
       lab.queueLabel(
-        conn === 'series' ? `V₁ + V₂ = ${fmt(r.v1, 1)} + ${fmt(r.v2, 1)} = ${fmt(r.v, 0)} V` : `I₁ + I₂ = ${fmt(r.i1, 2)} + ${fmt(r.i2, 2)} = ${fmt(r.iTot, 2)} A`,
+        conn === 'series' ? `Gerilimler ${fmt(r.v1, 1)} V ve ${fmt(r.v2, 1)} V` : `Kol akımları ${fmt(r.i1, 2)} A ve ${fmt(r.i2, 2)} A`,
         4.55, -2.25, { color: toneColor('#38bdf8', dark), size: 10.5 }
       );
 
       drawStagePill(lab, 'top', conn === 'series' ? 'Sade Seri Devre (Tek Akım Yolu)' : 'Sade Paralel Devre (İki Kol)', '#0ea5e9', dark, { fontSize: 10, height: 21 });
-      drawStagePill(lab, 'bottom', `Ohm: V / R_eş = ${fmt(r.v, 0)} V / ${fmt(r.rEq, 2)} Ω = ${fmt(r.iTot, 2)} A`, '#22c55e', dark, { fontSize: 9.4, height: 20, mono: true });
+      drawStagePill(lab, 'bottom', `Gerilim ${fmt(r.v, 0)} V · Direnç ${fmt(r.rEq, 2)} Ω · Akım ${fmt(r.iTot, 2)} A`, '#22c55e', dark, { fontSize: 9.4, height: 20, mono: true });
 
       const batW = lab.toWorld(midX, yTop);
       lab.registerScrubHandle(
@@ -1065,7 +1065,7 @@ export const GRADE10_SUPPORT_SIMS = [
     title: 'Milimetrik Kâğıtta Dalga Boyu ve Genlik Ölçümü',
     formula: 'λ = d_tepe–tepe ,  A = y_denge–tepe ,  v = λ · f',
     skill: 'FBAB5 • Ölçekli Milimetrik Kâğıt Üzerinde Dalga Boyu ve Genlik Okuma',
-    outcome: 'Her büyük karesi 1 cm olan milimetrik kâğıt üzerindeki enine dalgada kareleri sayarak dalga boyunu (λ) ve genliği (A) doğrudan ölçer.',
+    outcome: 'Dalga grafiğindeki uzaklıkları ölçerek dalga boyunu ve genliği ayırt eder.',
     context: 'Dalga boyu ve genlik en çok grafikten veya kareli kâğıttan okunurken karıştırılır. Bu sabit ölçekli kâğıtta tepe–tepe ve denge–tepe aralıkları renkli ölçü oklarıyla gösterilir.',
     guide: [
       'Her kalın çizgili büyük kare 1 cm × 1 cm, orta çizgiler 0,5 cm, en ince kılavuzlar 0,2 cm’dir.',
@@ -1073,9 +1073,9 @@ export const GRADE10_SUPPORT_SIMS = [
       'Genlik (A), tepeden çukura tüm yükseklik DEĞİLDİR; ortadaki denge ekseninden yalnızca bir tepeye olan dikey uzaklıktır.'
     ],
     steps: [
-      'Tahmin Et: Dalga boyunu λ = 4 cm yapıp ilk tepeden (x = 0 cm) ikinci tepeye (x = 4 cm) kadar 4 büyük kare sayın.',
-      'Gözle: Aynı ölçümü iki çukur arasında (x = 2 cm → x = 6 cm) tekrarlayıp yine 4 cm olduğunu doğrulayın.',
-      'Açıkla: Genliği A = 2,5 cm’ye çıkarın; tepeden çukura yüksekliğin 5 cm (2A), genliğin ise 2,5 cm (A) olduğunu ve dalga boyunun değişmediğini görün.'
+      'Tahmin Et: Ardışık iki tepe arasındaki mesafeyi ve denge noktasından tepeye olan uzaklığı tahmin et.',
+      'Gözle: İki tepe arasını ve iki çukur arasını ayrı ayrı ölç.',
+      'Açıkla: Genliği 2,5 cm seç. Denge çizgisi, tepe ve çukur arasındaki uzaklıkları nasıl yorumlarsın?'
     ],
     misconception: 'Genliği tepeden çukura toplam yükseklik (2A) olarak okumak veya bir tepe ile hemen yanındaki çukur arasındaki mesafeyi (λ/2) dalga boyu sanmak.',
     boundary: 'Kare saymayı kolaylaştırmak için enine sinüs dalgasının t = 0 anlık fotoğrafı (y = A·cos(2πx/λ)) 12 cm × 8 cm ölçekli ızgarada gösterilir.',
@@ -1126,7 +1126,7 @@ export const GRADE10_SUPPORT_SIMS = [
           { label: 'Dalga Sürati (v)', value: fmt(v, 1), unit: 'cm/s' },
           { label: '12 cm’deki Dalga', value: fmt(waves, 2), unit: 'tam dalga' }
         ],
-        headers: ['λ (cm)', 'λ/2 (cm)', 'A (cm)', '2A (cm)', 'f (Hz)', 'v = λ·f (cm/s)'],
+        headers: ['λ (cm)', 'λ/2 (cm)', 'A (cm)', '2A (cm)', 'f (Hz)', 'Sürat (cm/s)'],
         row: [fmt(lam, 1), fmt(lam / 2, 2), fmt(amp, 1), fmt(2 * amp, 1), fmt(freq, 1), fmt(v, 1)],
         note: `1. tepe x = 0 cm, 2. tepe x = ${fmt(lam, 1)} cm’dedir. Aradaki fark = ${fmt(lam, 1)} büyük kare = ${fmt(lam, 1)} cm.`,
         plot: {
@@ -1138,7 +1138,7 @@ export const GRADE10_SUPPORT_SIMS = [
           yMin: 0,
           yMax: Math.max(b.yMax, 10),
           curveFn,
-          seriesLabel: `v = λ · ${fmt(freq, 1)} Hz`,
+          seriesLabel: `Frekans ${fmt(freq, 1)} Hz`,
           point: { x: lam, y: curveFn(lam), label: `${fmt(v, 1)} cm/s` }
         }
       };
@@ -1334,8 +1334,8 @@ export const GRADE10_SUPPORT_SIMS = [
         st.ampCm = clamp(Math.round(((wy - gyMid) / 0.78) * 2) / 2, 0.5, 3.0);
       }, { color: '#22c55e', radius: 9, hint: `Genlik A = ${fmt(amp, 1)} cm` });
 
-      drawStagePill(lab, 'top', '1 büyük kare = 1 cm · Denge → Tepe = A (Tepeden çukura 2A değil!)', dark ? '#0ea5e9' : '#16a34a', dark, { fontSize: 9.8, height: 21 });
-      drawStagePill(lab, 'bottom', `f = ${fmt(freq, 1)} Hz  ·  v = λ · f = ${fmt(speed, 1)} cm/s  ·  12 cm’de ${fmt(12 / lam, 2)} tam dalga`, '#0ea5e9', dark, { fontSize: 9.4, height: 20, mono: true });
+      drawStagePill(lab, 'top', 'Her büyük karenin kenarı 1 cm', dark ? '#0ea5e9' : '#16a34a', dark, { fontSize: 9.8, height: 21 });
+      drawStagePill(lab, 'bottom', `Frekans ${fmt(freq, 1)} Hz · Sürat ${fmt(speed, 1)} cm/s · 12 cm’de ${fmt(12 / lam, 2)} tam dalga`, '#0ea5e9', dark, { fontSize: 9.4, height: 20, mono: true });
     }
   }
 ];

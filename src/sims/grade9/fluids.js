@@ -5,6 +5,7 @@
 import { CONST, clamp, deg2rad, lerp, fmt, barometerColumn } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { addBench, addBeakerWithFluid, addInstrumentDisplay, customMat, makeHelixSpring, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
+import { drawSkyBackdrop, drawFlowStreamlines, drawInstrumentPill } from './g9_visual_kit.js';
 
 export function barometerTube(state) {
   const fluidRho = Number(state.fluidRho);
@@ -246,7 +247,7 @@ export const GRADE9_FLUIDS = [
     mode: '2d',
     title: 'Basınç ve Yüzey Alanı (Katı Basıncı)',
     skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
-    outcome: 'Katı bir cismin zemine uyguladığı basıncın dik kuvvet ile doğru, temas yüzey alanı ile ters orantılı olduğunu analiz eder.',
+    outcome: 'Basıncı etkileyen değişkenleri belirlemek için kuvvet ve temas alanı ölçümlerini karşılaştırır.',
     context: 'Kar ayakkabısının kara batmaması veya bıçağın keskin yüzeyinin küçük olması gibi günlük olayları sünger zemin üzerindeki çökme miktarını gözlemleyerek incelemek.',
     steps: [
       'Tahmin Et: Aynı kütleye sahip bir bloğu daha dar bir yüzeye koyarsan ağırlığı ve zemine yaptığı basınç nasıl değişir?',
@@ -838,6 +839,14 @@ export const GRADE9_FLUIDS = [
       const localCenterY = 1.25 - sink + blockH * 0.5;
       const bxW = hingeX + midAlongW * Math.cos(alpha) - localCenterY * Math.sin(alpha);
       const byW = hingeY + midAlongW * Math.sin(alpha) + localCenterY * Math.cos(alpha);
+      {
+        const pBadge = lab.toScreen(5.9, 3.65);
+        drawInstrumentPill(ctx, pBadge.x, pBadge.y, 'Katı Basıncı', `${fmt(P, 0)} Pa · N=${fmt(N, 1)} N`, {
+          accent: PALETTE.red,
+          dark: isDark,
+          align: 'right'
+        });
+      }
 
       // Direct drag handle on right edge of block to stretch/narrow contact area S on canvas
       const edgeX = bxW + (blockW * 0.5) * Math.cos(alpha);
@@ -907,12 +916,12 @@ export const GRADE9_FLUIDS = [
     mode: '2d',
     title: 'Sıvı Basıncı ve Bileşik Kaplar',
     skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
-    outcome: 'Durgun sıvılarda basıncın derinlik, sıvı özkütlesi ve yer çekimi ivmesi ile doğru orantılı olduğunu; kabın şekline bağlı olmadığını gösterir.',
+    outcome: 'Sıvı basıncını farklı kaplarda, derinliklerde ve ortamlarda ölçerek sonuçlarını yorumlar.',
     context: 'Farklı geometrilerdeki 4 bileşik kap (geniş silindir, dar boru, eğik boru, konik huni) tabandan birleşiktir. Basınç sondasını yatayda hareket ettirerek aynı derinlikte basıncın değişmediğini keşfedin.',
     steps: [
       'Tahmin Et: Aynı derinlikteki su basıncı geniş bir kapta mı, yoksa dar bir kapta mı daha büyüktür? Önce tahminini yaz.',
       'Gözle: Sondayı aynı derinlikte farklı şekilli kaplar arasında gezdir; ardından derinliği, sıvı türünü ve yer çekimini değiştirip ölçümleri karşılaştır.',
-      'Açıkla: Durgun sıvı basıncının hangi değişkenlere bağlı olduğunu, kabın şeklinden neden etkilenmediğini verilerinle açıkla.'
+      'Açıkla: Kabın şeklini, derinliği ve sıvı türünü ayrı ayrı değiştirdiğinde hangi sonuçlara ulaştın?'
     ],
     misconception: 'Geniş kapta daha fazla sıvı bulunduğu için aynı derinlikteki sıvı basıncının daha büyük olduğu sanılır (Hidrostatik Paradoks); oysa basınç yalnızca derinliğe, sıvı özkütlesine ve yer çekimine bağlıdır.',
     boundary: 'Sıkıştırılamaz, homojen ve durgun (statik) sıvı varsayılır; kılcallık ve yüzey gerilimi ihmal edilir.',
@@ -977,7 +986,6 @@ export const GRADE9_FLUIDS = [
       const baseTop = -2.25;
       const surfaceY = 2.25; // total fluid height = 4.5 world units representing 2.0 m
       const mToW = (surfaceY - baseTop) / 2.0; // 2.25 world units per meter
-      lab.drawLabBench(baseBottom, -7.2, 7.2, { thickness: 0.36, ticks: true, material: 'steel' });
       ctx.save();
       for (const fx of [-6.0, 6.0]) {
         const pf = lab.toScreen(fx, baseBottom - 0.36);
@@ -1261,6 +1269,18 @@ export const GRADE9_FLUIDS = [
       ctx.restore();
 
       lab.queueLabel('Eşit Sıvı Seviyesi', -5.8, surfaceY + 0.65, { color: PALETTE.cyan });
+      for (const [vx, nm] of [[-4.2, 'Geniş'], [-1.2, 'Dar'], [2.45, 'Eğik'], [4.9, 'Huni']]) {
+        lab.queueLabel(nm, vx, 3.24, { color: c.textMuted, plain: true, size: 10 });
+      }
+      {
+        const pRead = lab.toScreen(-7.2, 4.1);
+        const pKPa = (state.depth * state.density * state.gravity) / 1000;
+        drawInstrumentPill(ctx, pRead.x, pRead.y, 'Sıvı Basıncı', `h=${fmt(state.depth, 2)} m · ${fmt(pKPa, 2)} kPa`, {
+          accent: PALETTE.cyan,
+          dark: isDark,
+          align: 'left'
+        });
+      }
 
       // Pressure probe position clamped inside the 4 vessels' actual wall geometry at probeY
       const probeY = surfaceY - state.depth * mToW;
@@ -1482,12 +1502,12 @@ export const GRADE9_FLUIDS = [
     mode: '2d',
     title: 'Açık Hava Basıncı ve Barometre',
     skill: 'FBAB10 • Açık Hava Basıncı Çıkarımı (KB2.10)',
-    outcome: 'Açık hava basıncının rakım arttıkça nasıl değiştiğini ve borunun eğimi değişse bile dikey sıvı yüksekliğinin neden sabit kaldığını gözlemler.',
+    outcome: 'Açık hava basıncını ölçen bir düzeneğin farklı koşullardaki davranışını inceler.',
     context: 'Torricelli barometresinde sıvı sütununun yüksekliğini farklı rakım, eğim ve sıvılar için karşılaştırın.',
     steps: [
       'Tahmin Et: Bir barometre borusunu yana eğersen borudaki cıva sütununun dikey yüksekliği ve boru boyunca uzunluğu nasıl değişir?',
       'Gözle: Önce boru eğimini değiştir, ardından rakımı yükselt ve barometre sıvısını değiştirerek sütun yüksekliğini karşılaştır.',
-      'Açıkla: Dikey yüksekliğin neden yalnız açık hava basıncı ve sıvı özkütlesine bağlı olduğunu, cıva yerine su kullanılmasının etkisini yorumla.'
+      'Açıkla: Sıvıyı ve dış basıncı ayrı ayrı değiştirdiğinde sütun yüksekliğinde ne gözledin?'
     ],
     misconception: 'Barometre borusu yana eğildiğinde dikey cıva yüksekliğinin de azalacağı veya artacağı sanılır; oysa hidrostatik denge yalnızca dikey yüksekliğe bağlıdır.',
     boundary: 'Sıcaklığı sabit atmosfer varsayılır. Sıvının buhar basıncı ihmal edilir. Deniz seviyesinde cıva sütunu yaklaşık 76 cm olur. Su seçildiğinde daha uzun bir boru kendi ölçeğinde çizilir.',
@@ -1536,6 +1556,25 @@ export const GRADE9_FLUIDS = [
 
       const { pressure: P0, height: hMeters, length: colLenM, tubeLength: tubeLenM } = barometerTube(state);
       const tiltRad = deg2rad(state.tiltDeg);
+      // Üst atmosfer penceresi: rakıma göre dağ ufku ve atmosfer katmanı
+      {
+        const pWinTL = lab.toScreen(-7.8, 5.2);
+        const pWinBR = lab.toScreen(7.8, -0.3);
+        ctx.save();
+        ctx.globalAlpha = lab.isDark ? 0.42 : 0.48;
+        drawSkyBackdrop(ctx, pWinTL.x, pWinTL.y, pWinBR.x - pWinTL.x, pWinBR.y - pWinTL.y, {
+          mode: state.altitude > 1800 ? 'altitude' : 'daylight',
+          t: state.t || 0,
+          dark: lab.isDark,
+          radius: 10
+        });
+        ctx.restore();
+        drawInstrumentPill(ctx, pWinTL.x + 12, pWinTL.y + 18, 'Rakım', `${fmt(state.altitude, 0)} m · P₀=${fmt(P0 / 1000, 1)} kPa`, {
+          accent: PALETTE.blue,
+          dark: lab.isDark,
+          align: 'left'
+        });
+      }
 
       const basinY = -2.8;
       const poolSurfaceY = -1.75;
@@ -1785,7 +1824,7 @@ export const GRADE9_FLUIDS = [
     supports3D: true,
     title: 'Kaldırma Kuvvetini Etkileyen Değişkenler (Arşimet İlkesi)',
     skill: 'FBAB7 • Deney Yapma',
-    outcome: 'Kaldırma kuvvetinin batan hacim ve sıvı özkütlesine bağlı olduğunu ve taşan sıvının ağırlığına eşit olduğunu doğrular.',
+    outcome: 'Kaldırma kuvvetinin hangi değişkenlerden etkilendiğini deneyle araştırır.',
     context: 'Bir cismin sıvıda yüzme, askıda kalma ve batma durumlarını özkütle karşılaştırmasıyla incelemek ve dinamometre gerilmesinin daldırma oranıyla nasıl değiştiğini gözlemlemek.',
     steps: [
       'Tahmin Et: Su yüzeyinde yüzen bir bloğa etki eden kaldırma kuvveti ağırlığından büyük müdür, yoksa eşit midir?',
@@ -2162,6 +2201,32 @@ export const GRADE9_FLUIDS = [
       }
 
       lab.drawGlassBeaker(tankCX, groundY, tankW, tankH, clamp((visWaterY - groundY) / tankH, 0.08, 0.92), fluidHex, { label: 'Taşma Kabı' });
+      // Tank içinde yüzeye çıkan mikro kabarcıklar ve anlık denge durumu rozeti
+      if (curSubFrac > 0.05) {
+        const bt = state.t || 0;
+        const pBTL = lab.toScreen(tankL + 0.35, visWaterY - 0.15);
+        const pBBR = lab.toScreen(tankR - 0.35, groundY + 0.25);
+        ctx.save();
+        ctx.strokeStyle = lab.isDark ? 'rgba(224, 242, 254, 0.48)' : 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 1;
+        for (let b = 0; b < 6; b++) {
+          const u = ((bt * 0.24 + b * 0.19) % 1);
+          const bx = lerp(pBTL.x, pBBR.x, ((b * 37 + 13) % 100) / 100);
+          const by = lerp(pBBR.y, pBTL.y, u);
+          ctx.beginPath();
+          ctx.arc(bx, by, 1.5 + (b % 2), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      {
+        const pReg = lab.toScreen(tankL, 4.35);
+        drawInstrumentPill(ctx, pReg.x, pReg.y, 'Durum', regime, {
+          accent: state.rhoObj < state.rhoFluid ? PALETTE.amber : state.rhoObj === state.rhoFluid ? PALETTE.indigo : PALETTE.cyan,
+          dark: lab.isDark,
+          align: 'left'
+        });
+      }
 
       // Glass overflow spout emerging flush from right wall at waterY
       const sp1 = lab.toScreen(tankR, waterY);
@@ -2494,13 +2559,13 @@ export const GRADE9_FLUIDS = [
         ? 'Elde tutuluyor — kaba veya tezgaha bırakın'
         : snap.suspended
           ? ((state.dynProg ?? 0) <= 1e-4
-            ? `Havada asılı (T = G = ${fmt(G, 1)} N) — daldırın veya Başlat’a basın`
+            ? `Havada asılı · Gerilme ${fmt(G, 1)} N · Cismi daldır veya deneyi başlat`
             : !state.finished && (state.dynProg ?? 1) < 1
               ? 'Sıvıya daldırılıyor'
               : snap.slackCord
                 ? 'İp gevşek — cisim serbestçe yüzüyor'
                 : snap.hangingInAir
-                  ? `Havada asılı (T = G = ${fmt(G, 1)} N)`
+                  ? `Havada asılı · Gerilme ${fmt(G, 1)} N`
                   : 'DİNAMOMETRE DENGESİ')
           : snap.onBench
             ? (snap.overflowL > 0.02
@@ -2873,7 +2938,7 @@ export const GRADE9_FLUIDS = [
     supports3D: true,
     title: 'Akışkanlarda Sürat–Basınç İlişkisi: Bernoulli İlkesi (Venturi Borusu)',
     skill: 'FBAB10 • Tümevarımsal Akıl Yürütme',
-    outcome: 'Kesit alanı daralan akışkan borusunda akış hızının arttığını ve buna bağlı olarak statik basıncın düştüğünü analiz eder.',
+    outcome: 'Bir akışkanın sürati ile basıncı arasındaki ilişkiyi farklı kesitlerde araştırır.',
     context: 'Venturi akış ölçerde boru daraldığında çeper basıncının ve suyun süratinin nasıl değişeceğini tahmin edin, sonra ölçüm göstergelerini okuyun.',
     steps: [
       'Tahmin Et: Yatay borunun daralan boğazından geçen akışkanın hızı ve boru duvarına yaptığı basınç nasıl değişir?',
@@ -3003,14 +3068,26 @@ export const GRADE9_FLUIDS = [
       ctx.strokeStyle = slGrad;
       ctx.lineWidth = 1.6;
       for (const lane of [-0.55, 0, 0.55]) {
+        const lanePts = [];
         ctx.beginPath();
         for (let i = 0; i <= 60; i++) {
           const x = -7.5 + (15 * i) / 60;
           const p = lab.toScreen(x, pipeY + lane * halfHAt(x));
+          lanePts.push([p.x, p.y]);
           if (i === 0) ctx.moveTo(p.x, p.y);
           else ctx.lineTo(p.x, p.y);
         }
         ctx.stroke();
+        if (valid) {
+          drawFlowStreamlines(ctx, lanePts, {
+            t: state.t || 0,
+            speed: 38 + state.v1 * 18,
+            color: lane === 0 ? PALETTE.emerald : PALETTE.cyan,
+            width: 1.4,
+            alpha: 0.42,
+            chevrons: 3
+          });
+        }
       }
 
       // Cavitation vapor bubble cue inside throat when P2 < vapor pressure
@@ -3209,7 +3286,7 @@ export const GRADE9_FLUIDS = [
       if (!valid) {
         lab.queueLabel('Kavitasyon sınırı: Buharlaşma', 0, 3.3, { color: PALETTE.amber });
       } else if (lab.scale < 27) {
-        lab.queueLabel(`P₁ = P₃ ${fmt(P1 / 1000, 1)} · P₂ ${fmt(P2 / 1000, 1)} kPa`,
+        lab.queueLabel(`İlk kesit ${fmt(P1 / 1000, 1)} · Orta kesit ${fmt(P2 / 1000, 1)} kPa`,
           0, 4.58, { color: c.text, bold: true });
       }
 

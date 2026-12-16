@@ -163,10 +163,10 @@ export const GRADE12_WAVES_EM = [
     steps: [
       'Tahmin Et: Doğrusal su dalgaları dar bir yarıktan geçerken ne zaman belirgin biçimde bükülür? Geçiş sırasında dalga boyu veya frekans değişir mi?',
       'Gözle: Yarık genişliğini, dalga süratini (derinliği) ve kaynak frekansını değiştirerek λ/w oranına göre kırınım desenini izle.',
-      'Açıkla: Kırınımın gözlenme koşulunu (λ ≥ w) ve yarıktan geçen dalganın hız, frekans ve dalga boyunun neden değişmediğini açıkla.'
+      'Açıkla: Hangi açıklıkta dalgaların en belirgin biçimde yayıldığını gözledin? Dalga boyuyla karşılaştır.'
     ],
     misconception: 'Yarıktan geçen su dalgalarının dalga boyunun veya frekansının değiştiği ya da sabit derinlikte frekans artınca süratin arttığı sanılır; oysa sürat yalnızca derinliğe bağlıdır, frekans artınca dalga boyu kısalır (λ = v / f).',
-    boundary: 'Derinlik (v) sabit tutulduğunda yayılma sürati değişmez; frekans değiştiğinde dalga boyu λ = v/f ters orantılı olarak güncellenir. 2B görünüm Huygens dalgacıklarını, grafik uzak alanın bağıl şiddetini gösterir.',
+    boundary: 'Aynı su ortamında tek bir açıklıktan geçen dalgalar modellenir. Sönüm ihmal edilir.',
     legend: [
       { color: PALETTE.cyan, label: 'Gelen Dalga Cepheleri' },
       { color: '#38bdf8', label: 'Kırınıma Uğrayan Dalgalar' },
@@ -578,7 +578,7 @@ export const GRADE12_WAVES_EM = [
 
       return {
         metrics: [
-          { label: 'Dalga Boyu (λ = v/f)', value: fmt(effLambda, 2), unit: 'cm' },
+          { label: 'Dalga Boyu', value: fmt(effLambda, 2), unit: 'cm' },
           { label: 'Dalga Sürati (v)', value: fmt(speed, 2), unit: 'cm/s' },
           { label: 'Dalga Boyu / Yarık', value: fmt(ratio, 2), unit: '' },
           { label: 'İlk Minimum', value: minimumAngle === null ? 'Oluşmaz' : fmt(minimumAngle, 1), unit: minimumAngle === null ? '' : '°' },
@@ -618,7 +618,7 @@ export const GRADE12_WAVES_EM = [
     steps: [
       'Tahmin Et: Tek bir yarığı daralttıkça ekrandaki merkezî aydınlık saçak daralır mı, yoksa genişler mi?',
       'Gözle: Yarık genişliğini küçült; dalga boyu ve ekran uzaklığını değiştirip merkezî saçak genişliğini yan saçaklarla karşılaştır.',
-      'Açıkla: Dar yarığın neden daha geniş bir kırınım deseni ürettiğini ve bunun ışığın dalga modeliyle uyumunu açıkla.'
+      'Açıkla: Yarık genişliğiyle merkezî aydınlık bölgenin genişliği arasında nasıl bir ilişki var?'
     ],
     misconception: 'Yarık daraltıldıkça ekrandaki aydınlık bölgenin de daralacağı düşünülür; oysa ışık dalga özelliği gereği dar yarıktan daha geniş açıya kırılarak merkezî saçağı büyütür.',
     boundary: 'Fraunhofer uzak alan kırınım modeli kullanılmıştır. Düzenek çizimi şematiktir.',
@@ -1782,7 +1782,7 @@ export const GRADE12_WAVES_EM = [
         plot: {
           title: 'E ve cB Alan Bileşenleri',
           xLabel: 'Konum (görsel ölçek)',
-          yLabel: 'E = cB (V/m)',
+          yLabel: 'Elektrik alan (V/m)',
           xMin: -4,
           xMax: 4,
           yMin: -130,

@@ -720,7 +720,7 @@ export const CURRICULUM_PRESETS = [
     '88 °C sıcak suyun 20 °C ortama ısı aktararak soğuma eğrisini izle ve iletkenlik katsayısını değiştir.',
     mkHeat({ mode: 'cooling', massA: 0.30, massB: 0.12, tempA: 88, tempB: 20, conductance: 24 })),
 
-  entry('FİZ.9.4.5-zengin', 9, 'circuit', 'native', 'Bimetal Termostat ve Isı Pompası (COP) Modeli',
+  entry('FİZ.9.4.5-zengin', 9, 'circuit', 'native', 'Bimetal Termostat ve Isı Pompası',
     'NTC termistörün sıcaklığını artırdıkça direncinin düşüp lamba akımının arttığını gözlemle.',
     mkCircuit({
       components: [
@@ -789,7 +789,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.45,
     })),
 
-  entry('FİZ.10.1.3-zengin', 10, 'mechanics', 'native', 'Çoklu Hareketli ve Grafik Dönüşümü (x–t / v–t / a–t)',
+  entry('FİZ.10.1.3-zengin', 10, 'mechanics', 'native', 'Çoklu Hareketli ve Hareket Grafikleri',
     'Öndeki sabit hızlı (4 m/s) araç ile arkadan ivmelenen aracın karşılaşma noktasını karşılaştır.',
     mkMechanics({
       blocks: [
@@ -1122,7 +1122,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0,
     })),
 
-  entry('FİZ.10.4.1-zengin', 10, 'mechanics', 'native', 'Sarkaç ve Yay Periyodu Matematiksel Modeli (T²–L / T²–m)',
+  entry('FİZ.10.4.1-zengin', 10, 'mechanics', 'native', 'Sarkaç ve Yay Periyodu Deneyi',
     'Kısa (130 px) ve uzun (230 px) iki sarkacı birlikte bırakıp ip uzunluğu arttıkça periyodun büyümesini ölç.',
     mkMechanics({
       blocks: [
@@ -1374,7 +1374,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.45,
     })),
 
-  entry('FİZ.11.1.7', 11, 'mechanics', 'native', 'Sürtünme Kuvvetinin Matematiksel Modeli (Temas Alanı)',
+  entry('FİZ.11.1.7', 11, 'mechanics', 'native', 'Sürtünme Kuvveti ve Temas Alanı',
     'Aynı kütleli (3 kg) fakat farklı temas boyutlu (28 px ve 56 px) iki bloğun eşit sürtünmeyle aynı ivmeyi aldığını gör.',
     mkMechanics({
       blocks: [
@@ -1402,7 +1402,7 @@ export const CURRICULUM_PRESETS = [
     })),
 
   entry('FİZ.11.1.9-konik', 11, 'mechanics', 'model', 'Düzgün Çembersel Hareket: Konik Sarkaç',
-    'Kavramsal model: Geniş açıyla bırakılan farklı kütleli iki sarkaçta açının ve periyodun kütleden bağımsızlığını gör.',
+    'İki sarkacı aynı açıdan bırak. Farklı kütleler için açı ve periyot ölçümlerini karşılaştır.',
     mkMechanics({
       blocks: [
         { k: 'a', x: 378, y: 215, mass: 1.0, size: 26, color: '#10b981' },
@@ -1415,7 +1415,7 @@ export const CURRICULUM_PRESETS = [
     })),
 
   entry('FİZ.11.1.9-silindir', 11, 'mechanics', 'model', 'Düzgün Çembersel Hareket: Döner Silindir',
-    'Kavramsal model: Yüksek sürtünme katsayısında (mu = 0,65) normal kuvvet artışının kaymayı engellemesini incele.',
+    'Sürtünme katsayısını sabit tut. Dönüş hızını değiştirerek cismin hareketini izle.',
     mkMechanics({
       blocks: [{ k: 'a', x: 260, floor: true, mass: 2.5, size: 36, color: '#a855f7' }],
       forces: [
@@ -1446,7 +1446,7 @@ export const CURRICULUM_PRESETS = [
     })),
 
   entry('FİZ.11.1.10-yatay', 11, 'mechanics', 'model', 'Düzgün Çembersel Hareket: Yatay Viraj',
-    'Kavramsal model: Farklı kütleli iki bloğun mu = 0,55 zeminde eşit hızla aynı mesafede durduğunu (m sadeleşir) doğrula.',
+    'İki bloğu aynı zeminde eşit süratle hareket ettir. Kütlelerini ve durma mesafelerini karşılaştır.',
     mkMechanics({
       blocks: [
         { k: 'a', x: 110, floor: true, mass: 1.5, size: 30, vx: 7.5, color: '#38bdf8' },
@@ -1908,7 +1908,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.4,
     })),
 
-  entry('FİZ.12.2.2', 12, 'mechanics', 'native', 'Yay Sabitinin Matematiksel Modeli (Hooke Yasası)',
+  entry('FİZ.12.2.2', 12, 'mechanics', 'native', 'Yay Sabiti ve Geri Çağırıcı Kuvvet (Hooke Yasası)',
     'Sıkıştırılmış yay (x = 90 px) serbest bırakıldığında bloğun denge noktasındaki maksimum hızını kaydet.',
     mkMechanics({
       blocks: [{ k: 'a', x: 260, floor: true, mass: 2.0, size: 40, color: '#06b6d4' }],

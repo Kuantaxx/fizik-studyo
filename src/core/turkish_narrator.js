@@ -5,7 +5,8 @@
  * - TF-7 tasarım diline tam uyumlu kompakt yüzen sesli rehber çubuğu (#tf7NarratorBar).
  */
 
-import { RECORDED_LESSONS } from './recorded_lessons.js';
+import { EKIN_GRADE_TIPS } from './ekin_tips.js';
+import { AUDIO_REVISIONS } from './recorded_lessons.js';
 
 const STYLE_ID = 'tf7-narrator-styles';
 const RATES = [0.85, 1.0, 1.15];
@@ -20,11 +21,15 @@ function resolveStaticAudioDir(subdir) {
   }
 }
 
-const STATIC_AUDIO_DIRS = {
-  'neural:tr-TR-EmelNeural': resolveStaticAudioDir('tr'),
-  'neural:tr-TR-AhmetNeural': resolveStaticAudioDir('tr-ahmet')
-};
-const LOCAL_NEURAL_TTS_URLS = ['/api/tts', 'http://127.0.0.1:8787/tts'];
+function recordingUrl(folder, slug) {
+  const revision = AUDIO_REVISIONS[folder + '/' + slug];
+  if (!revision) return null;
+  const dir = resolveStaticAudioDir(folder);
+  if (!dir) return null;
+  const url = new URL(slug + '.mp3', dir);
+  if (url.protocol !== 'file:') url.searchParams.set('v', revision);
+  return url.href;
+}
 
 export function audioSlugForCode(code) {
   return String(code || '')
@@ -209,6 +214,17 @@ export function toSpokenTurkish(text) {
   out = out.replace(/[μµ]m\b/g, ' mikrometre ');
   out = out.replace(/[μµ]s\b/g, ' mikrosaniye ');
 
+  // Sayılardan sonra gelen birimleri aç, simge olarak kullanılan harfleri koru.
+  const units = { kg: 'kilogram', g: 'gram', cm: 'santimetre', mm: 'milimetre', m: 'metre',
+    nm: 'nanometre', N: 'newton', s: 'saniye', V: 'volt', W: 'vat', A: 'amper',
+    lm: 'lümen', K: 'kelvin', Hz: 'hertz', MHz: 'megahertz' };
+  out = out.replace(/(\d)\s*(kg|g|cm|mm|m|nm|N|s|V|W|A|lm|K|Hz|MHz)(?![\p{L}\d/])/gu,
+    (_, digit, unit) => digit + ' ' + units[unit]);
+  out = out.replace(/(metre|saniye|derece)[’'](den|dan|ye|ya|nin|nın|de|da|yi|yı)\b/gu, '$1$2');
+  out = out.replace(/(\d)\.(?=\d)/g, '$1,').replace(/CO₂/g, 'karbondioksit');
+  out = out.replace(/±/g, ' artı eksi ').replace(/−(?=\d)/g, ' eksi ');
+  out = out.replace(/([₀-₉])/g, (_, digit) => ' ' + '₀₁₂₃₄₅₆₇₈₉'.indexOf(digit));
+  out = out.replace(/→/g, ' ardından ').replace(/\b([A-Za-z])_([A-Za-zçğıöşü]+)/g, '$1 $2');
   // Matematik ve fizik sembolleri
   out = out.replace(/Ω/g, ' ohm ');
   out = out.replace(/Δ/g, 'delta ');
@@ -232,7 +248,7 @@ export function toSpokenTurkish(text) {
   out = out.replace(/[•|]/g, ', ');
   out = out.replace(/\s*[–—]\s*/g, ', ');
   out = out.replace(/^,\s*/, '');
-  out = out.replace(/\s+/g, ' ').trim();
+  out = out.replace(/\s+([,.?!])/g, '$1').replace(/\s+/g, ' ').trim();
   return out;
 }
 
@@ -269,27 +285,20 @@ export function recordingSlug(code) {
   return audioSlugForCode(legacyCode || code);
 }
 
+export function spokenGuideText(text) {
+  return toSpokenTurkish(text)
+    .replace(/^(9|10|11|12)\. sınıf/, (_, grade) => capitalizeTr(toTurkishOrdinal(grade)) + ' sınıf')
+    .replace(/FİZ/g, 'Fiz').replace(/’/g, "'").replace(/\+/g, ' artı');
+}
+
 export function buildExperimentScript(sim) {
   if (!sim) return 'Şu anda aktif bir fizik deneyi seçili değil.';
   const parts = [];
-  if (sim.code) parts.push(`${sim.code}.`);
-  if (sim.title) parts.push(`${sim.title}.`);
-  const purpose = sim.desc || sim.purpose || sim.outcome || sim.summary;
-  if (purpose) parts.push(purpose);
-  if (sim.context) parts.push(sim.context);
-  if (sim.formula) parts.push(`Temel bağıntı: ${sim.formula}.`);
-
-  const rawSteps = Array.isArray(sim.guide)
-    ? sim.guide
-    : Array.isArray(sim.instructions)
-      ? sim.instructions
-      : Array.isArray(sim.steps)
-        ? sim.steps
-        : [];
-  const allSteps = rawSteps.filter(Boolean);
-  if (allSteps.length) {
-    parts.push(`Deney adımları: ${allSteps.join(' ')}`);
-  }
+  if (sim.title) parts.push(sim.title.replace(/[.?!]?$/, match => match || '.'));
+  const introduction = sim.context || sim.desc || sim.purpose || sim.outcome || sim.summary;
+  if (introduction) parts.push(introduction);
+  const steps = (sim.steps || sim.instructions || sim.guide || []).filter(Boolean);
+  parts.push(...steps);
   return parts.join(' ');
 }
 
@@ -468,7 +477,8 @@ export function createTurkishNarratorController({
   getActiveSim,
   getSimState,
   onAnnounce,
-  onStateChange
+  onStateChange,
+  onPlaybackChange
 } = {}) {
   const synth = typeof globalThis !== 'undefined' ? globalThis.speechSynthesis : null;
   let barEl = null;
@@ -490,6 +500,7 @@ export function createTurkishNarratorController({
   let neuralProbePromise = null;
 
   async function probeLiveNeuralEndpoint() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
     if (neuralProbeDone) return liveNeuralEndpoint;
     if (neuralProbePromise) return neuralProbePromise;
     if (typeof fetch !== 'function') {
@@ -573,7 +584,8 @@ export function createTurkishNarratorController({
     return (hit || rankedVoices[0]).voice;
   }
 
-  function setStatus(text) {
+  function setStatus(text, state = isSpeaking ? (isPaused ? 'paused' : 'playing') : 'error') {
+    onPlaybackChange?.(state, activeAudio);
     if (!barEl) return;
     const statusEl = barEl.querySelector('[data-nar-status]');
     if (statusEl) statusEl.textContent = text;
@@ -591,12 +603,12 @@ export function createTurkishNarratorController({
     const select = barEl.querySelector('[data-nar-voice]');
     if (!select) return;
     const neuralOpts = [
-      { value: 'neural:tr-TR-EmelNeural', label: 'Emel (Kadın)' },
+      { value: 'neural:tr-TR-EmelNeural', label: 'Ekin (Kadın)' },
       { value: 'neural:tr-TR-AhmetNeural', label: 'Ahmet (Erkek)' }
     ];
     const sysOpts = rankedVoices.map((item) => ({
       value: `sys:${item.voice.voiceURI}`,
-      label: `Sistem · ${item.voice.name} (${item.tier})`
+      label: `Sistem · ${/\bemel(?:neural)?\b/i.test(item.voice.name) ? 'Ekin' : item.voice.name} (${item.tier})`
     }));
     const allOpts = [...neuralOpts, ...sysOpts];
     const current = neuralVoiceMode || 'neural:tr-TR-EmelNeural';
@@ -626,7 +638,7 @@ export function createTurkishNarratorController({
         // Ignore browser speech synthesis cancel errors
       }
     }
-    setStatus('Hazır');
+    setStatus('Hazır', 'idle');
     if (!silent) {
       setCaption('Sesli rehber durduruldu.');
       announce('Sesli rehber durduruldu.');
@@ -683,7 +695,7 @@ export function createTurkishNarratorController({
           return;
         }
         isSpeaking = isPaused = false;
-        setStatus('Tamamlandı');
+        setStatus('Tamamlandı', 'ended');
       };
       audio.onerror = failed;
       try {
@@ -698,7 +710,7 @@ export function createTurkishNarratorController({
     const endpoint = liveNeuralEndpoint || await probeLiveNeuralEndpoint();
     if (!endpoint || runId !== speakRunId) return false;
     const voiceId = neuralVoiceMode.slice('neural:'.length);
-    const label = voiceId.includes('Ahmet') ? 'Ahmet' : 'Emel';
+    const label = voiceId.includes('Ahmet') ? 'Ahmet' : 'Ekin';
     const parts = splitIntoChunks(spokenText, 650);
     async function playPart(index) {
       if (runId !== speakRunId) return false;
@@ -720,7 +732,7 @@ export function createTurkishNarratorController({
       currentUtter = null;
       isSpeaking = false;
       isPaused = false;
-      setStatus('Tamamlandı');
+      setStatus('Tamamlandı', 'ended');
       return;
     }
     const chunk = queue.shift();
@@ -742,7 +754,11 @@ export function createTurkishNarratorController({
     };
     utter.onerror = (ev) => {
       if (runId !== speakRunId) return;
-      if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
+      if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) {
+        isSpeaking = isPaused = false;
+        setStatus('Hazır', 'idle');
+        return;
+      }
       // Fallback to next available Turkish voice or system default if remote neural voice fails offline
       if (voiceFallbackIndex < rankedVoices.length) {
         queue.unshift(chunk);
@@ -821,10 +837,29 @@ export function createTurkishNarratorController({
     return `Canlı ölçümler. ${items.join('. ')}.`;
   }
 
+  // Read the current home guide without opening the experiment toolbar.
+  async function narrateGuide(text, key) {
+    stop(true);
+    const runId = speakRunId;
+    setStatus('Ses yükleniyor...', 'loading');
+    const spoken = spokenGuideText(text);
+    const local = EKIN_GRADE_TIPS[key]?.text === text && recordingUrl('ekin', key);
+    if (local) {
+      const played = await playAudioUrl(local, runId, spoken, 'Ekin');
+      if (played || runId !== speakRunId) return;
+    }
+    const streamed = await tryLocalNeuralServer(spoken, runId);
+    if (!streamed && runId === speakRunId) speakText(spoken);
+  }
+
   async function narrateExperiment() {
     ensureBar();
     open();
-    const sim = getActiveSim?.();
+    return narratePreview(getActiveSim?.());
+  }
+
+  // The catalogue uses the same lesson without opening the experiment toolbar.
+  async function narratePreview(sim) {
     const script = buildExperimentScript(sim);
     const spoken = toSpokenTurkish(script);
     const useSystemOnly = neuralVoiceMode.startsWith('sys:');
@@ -833,15 +868,14 @@ export function createTurkishNarratorController({
       stop(true);
       const runId = ++speakRunId;
       isSpeaking = true;
-      setStatus('Ses yükleniyor...');
+      setStatus('Ses yükleniyor...', 'loading');
       setCaption(spoken);
       // 1) Pre-generated offline MP3 (EmelNeural or AhmetNeural)
-      const staticDir = STATIC_AUDIO_DIRS[neuralVoiceMode];
       const slug = recordingSlug(sim.code);
       const voice = neuralVoiceMode.includes('Ahmet') ? 'tr-ahmet' : 'tr';
-      if (staticDir && RECORDED_LESSONS[voice].includes(slug)) {
-        const mp3Url = new URL(`${slug}.mp3`, staticDir).href;
-        const label = neuralVoiceMode.includes('Ahmet') ? 'Ahmet' : 'Emel';
+      const mp3Url = recordingUrl(voice, slug);
+      if (mp3Url) {
+        const label = neuralVoiceMode.includes('Ahmet') ? 'Ahmet' : 'Ekin';
         const played = await playAudioUrl(mp3Url, runId, spoken, label);
         if (runId !== speakRunId) return false;
         if (played) {
@@ -897,7 +931,10 @@ export function createTurkishNarratorController({
     if (!isSpeaking) return;
     if (activeAudio) {
       if (isPaused) {
-        activeAudio.play().catch(() => {});
+        const audio = activeAudio;
+        audio.play().catch(() => {
+          if (activeAudio === audio && !isPaused) audio.onerror?.();
+        });
         isPaused = false;
         setStatus('Devam ediyor');
       } else {
@@ -972,7 +1009,7 @@ export function createTurkishNarratorController({
         </div>
         <select class="tf7-nar-select" data-nar-voice aria-label="Türkçe ses seçimi"></select>
       </div>
-      <div class="tf7-nar-caption" data-nar-caption>Deneyin amacını, formülünü ve canlı ölçümlerini dinlemek için “Deneyi Anlat” veya “Ölçümleri Oku” düğmesine basın.</div>
+      <div class="tf7-nar-caption" data-nar-caption>Deney adımlarını ve canlı ölçümleri dinlemek için “Deneyi Anlat” veya “Ölçümleri Oku” düğmesine basın.</div>
     `;
 
     barEl.querySelector('[data-nar-exp]')?.addEventListener('click', narrateExperiment);
@@ -1048,6 +1085,8 @@ export function createTurkishNarratorController({
     close,
     toggle,
     isOpen,
+    narrateGuide,
+    narratePreview,
     narrateExperiment,
     narrateMetrics,
     togglePause,

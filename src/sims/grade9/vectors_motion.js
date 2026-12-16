@@ -5,6 +5,7 @@
 import { CONST, clamp, deg2rad, rad2deg, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { addContactAO, pbrMat } from '../../core/rigs3d_helpers.js';
+import { drawInstrumentPill } from './g9_visual_kit.js';
 
 const FORCE_CART_LIMIT = 7.2;
 const BUMPER_RESTITUTION = 0.45;
@@ -486,6 +487,21 @@ export const GRADE9_VECTORS_MOTION = [
         const normR = radR < 0 ? radR + Math.PI * 2 : radR;
         if (normR > 0.08 && normR < Math.PI * 2 - 0.08) {
           lab.drawAngleArc(0, 0, 2.05, 0, normR, 'θ_R', PALETTE.emerald);
+        }
+      }
+
+      // Kuvvet masası kenar makaraları ve merkez halkasına bağlanan çekme halatları
+      {
+        const pulWorldR = tableR / Math.max(10, lab.scale) + 0.56;
+        const pAx = pulWorldR * Math.cos(radA);
+        const pAy = pulWorldR * Math.sin(radA);
+        lab.drawCord(0, 0, pAx, pAy, isDark ? 'rgba(248, 113, 113, 0.38)' : 'rgba(220, 38, 38, 0.34)');
+        lab.drawPulley(pAx, pAy, 0.34, radA);
+        if (mode !== 'tip') {
+          const pBx = pulWorldR * Math.cos(radB);
+          const pBy = pulWorldR * Math.sin(radB);
+          lab.drawCord(0, 0, pBx, pBy, isDark ? 'rgba(96, 165, 250, 0.38)' : 'rgba(37, 99, 235, 0.34)');
+          lab.drawPulley(pBx, pBy, 0.34, radB);
         }
       }
 
@@ -992,19 +1008,21 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.fillText(`${fmt(mTot, 1)} kg`, baseP.x, baseP.y + 1, lcdW * 0.88);
       ctx.restore();
 
-      // Stainless steel weighing pan stem & plate with metallic sheen
-      const panY = -1.42;
+      // Stainless steel weighing pan stem, compression spring & plate with metallic sheen
+      const panDeflect = clamp(mTot * 0.015, 0, 0.24);
+      const panY = -1.36 - panDeflect;
       const stemTop = lab.toScreen(sx, panY);
       const stemBot = lab.toScreen(sx, -1.84);
       const panP1 = lab.toScreen(sx - 2.65, panY);
       const panP2 = lab.toScreen(sx + 2.65, panY);
+      lab.drawSpring(sx, -1.84, sx, panY, 6, 0.26, '#64748b');
       ctx.save();
       const stemGrad = ctx.createLinearGradient(stemTop.x - 7, 0, stemTop.x + 7, 0);
       stemGrad.addColorStop(0, '#475569');
       stemGrad.addColorStop(0.45, '#e2e8f0');
       stemGrad.addColorStop(1, '#334155');
       ctx.fillStyle = stemGrad;
-      ctx.fillRect(stemTop.x - 6, stemTop.y, 12, stemBot.y - stemTop.y);
+      ctx.fillRect(stemTop.x - 5, stemTop.y, 10, stemBot.y - stemTop.y);
 
       const panGrad = ctx.createLinearGradient(0, panP1.y - 5, 0, panP1.y + 5);
       panGrad.addColorStop(0, '#f8fafc');
@@ -1030,6 +1048,9 @@ export const GRADE9_VECTORS_MOTION = [
         color: PALETTE.orange,
         label: compact ? '2' : `${fmt(state.m2, 1)} kg`
       });
+      // Üst kancalı pirinç standart kütle halkaları
+      lab.drawCircuitTerminal(sx - 1.15, panY + h1 + 0.14, '#d97706');
+      lab.drawCircuitTerminal(sx + 1.15, panY + h2 + 0.14, '#ea580c');
       if (compact) {
         lab.queueLabel(`1: ${fmt(state.m1, 1)} kg · 2: ${fmt(state.m2, 1)} kg`, sx, 1.78, { color: c.text });
       }
@@ -1139,9 +1160,13 @@ export const GRADE9_VECTORS_MOTION = [
       const p2Wx = fx + pulR * Math.cos(rad);
       const p2Wy = fy + pulR * Math.sin(rad);
 
-      // Taut force cords running from center ring to rim pulleys
+      // Taut force cords running from center ring to rim pulleys + hanging weight indicators
       lab.drawCord(fx, fy, p1Wx, p1Wy, lab.isDark ? 'rgba(248, 113, 113, 0.55)' : 'rgba(220, 38, 38, 0.5)');
       lab.drawCord(fx, fy, p2Wx, p2Wy, lab.isDark ? 'rgba(96, 165, 250, 0.55)' : 'rgba(37, 99, 235, 0.5)');
+      lab.drawCord(p1Wx + 0.18, p1Wy, p1Wx + 0.18, p1Wy - 0.52, PALETTE.red);
+      lab.drawBlock(p1Wx + 0.18, p1Wy - 0.65, 0.36, 0.26 + state.F1 * 0.018, { color: PALETTE.red });
+      lab.drawCord(p2Wx, p2Wy - 0.18, p2Wx, p2Wy - 0.56, PALETTE.blue);
+      lab.drawBlock(p2Wx, p2Wy - 0.68, 0.36, 0.26 + state.F2 * 0.018, { color: PALETTE.blue });
       lab.drawPulley(p1Wx, p1Wy, 0.34, 0.25);
       lab.drawPulley(p2Wx, p2Wy, 0.34, rad);
 
@@ -1255,7 +1280,7 @@ export const GRADE9_VECTORS_MOTION = [
     misconception: 'Bir vektör negatif bir skaler (k < 0) ile çarpıldığında yalnızca büyüklüğünün küçüldüğü sanılır; oysa negatif skaler vektörün yönünü 180° ters çevirir.',
     boundary: 'Ray sürtünmesizdir. Ray uçlarındaki tampon çarpışmalarında geri sekme hızının büyüklüğü, çarpma hızının %45’idir. Kuvvet ve ivme grafiği tampon teması dışındaki hareketi gösterir.',
     legend: [
-      { color: PALETTE.red, label: 'k·F₁ Kuvveti' },
+      { color: PALETTE.red, label: 'Ölçeklenmiş kuvvet' },
       { color: PALETTE.blue, label: 'F₂ Kuvveti' },
       { color: PALETTE.emerald, label: 'Bileşke R' },
       { color: PALETTE.violet, label: 'Dengeleyici (-R)' }
@@ -1411,17 +1436,22 @@ export const GRADE9_VECTORS_MOTION = [
       }
       ctx.restore();
       const cordColor = lab.isDark ? 'rgba(203, 213, 225, 0.72)' : 'rgba(51, 65, 85, 0.72)';
+      const kf1 = state.k * state.F1;
+      const R = kf1 + state.F2;
       // Horizontal cords from cart left/right hooks to pulley top tangents
       lab.drawCord(state.x - 0.92, cordY, -9.0, cordY, cordColor);
       lab.drawCord(state.x + 0.92, cordY, 9.0, cordY, cordColor);
-      // Vertical hanging cord drops over outer pulley tangents
-      lab.drawCord(-9.0 - pulR, pulY, -9.0 - pulR, benchY + 0.24, cordColor);
-      lab.drawCord(9.0 + pulR, pulY, 9.0 + pulR, benchY + 0.24, cordColor);
+      // Vertical hanging cord drops over outer pulley tangents with proportional brass loads
+      const leftLoadH = clamp(0.28 + Math.abs(kf1) * 0.02, 0.28, 0.85);
+      const rightLoadH = clamp(0.28 + Math.abs(state.F2) * 0.02, 0.28, 0.85);
+      const leftDropY = clamp(-0.2 - Math.abs(kf1) * 0.04, benchY + 0.55, pulY - 0.7);
+      const rightDropY = clamp(-0.2 - Math.abs(state.F2) * 0.04, benchY + 0.55, pulY - 0.7);
+      lab.drawCord(-9.0 - pulR, pulY, -9.0 - pulR, leftDropY, cordColor);
+      lab.drawCord(9.0 + pulR, pulY, 9.0 + pulR, rightDropY, cordColor);
+      lab.drawBlock(-9.0 - pulR, leftDropY - leftLoadH * 0.5, 0.58, leftLoadH, { color: kf1 < 0 ? PALETTE.red : '#475569' });
+      lab.drawBlock(9.0 + pulR, rightDropY - rightLoadH * 0.5, 0.58, rightLoadH, { color: state.F2 > 0 ? PALETTE.blue : '#475569' });
       lab.drawPulley(-9.0, pulY, pulR, state.x / pulR);
       lab.drawPulley(9.0, pulY, pulR, state.x / pulR);
-
-      const kf1 = state.k * state.F1;
-      const R = kf1 + state.F2;
       // Scale arrows proportionally so extreme forces (up to 45 N) never overflow the viewport
       const maxF = Math.max(15, Math.abs(state.F1), Math.abs(kf1), Math.abs(state.F2), Math.abs(R));
       const fScale = Math.min(0.22, 4.6 / maxF);
@@ -1430,14 +1460,39 @@ export const GRADE9_VECTORS_MOTION = [
       lab.queueLabel(`Referans: F₁ = +${fmt(state.F1, 1)} N`, -6.2, 3.8, { color: c.textMuted });
       lab.drawVector(-7.8, 3.1, state.F1 * fScale, 0, { color: PALETTE.slate, label: 'F₁', width: 2.4 });
 
-      // Dynamics cart
+      // Dynamics cart + motion wake
       const cartY = trackY;
+      if (Math.abs(state.vx) > 0.15) {
+        const dir = Math.sign(state.vx);
+        for (let w = 1; w <= 3; w++) {
+          const wp = lab.toScreen(state.x - dir * (0.95 + w * 0.36), cartY + 0.36);
+          ctx.save();
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.42 - w * 0.10})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(wp.x, wp.y + (w - 2) * 5);
+          ctx.lineTo(wp.x - dir * 16, wp.y + (w - 2) * 5);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
       lab.drawCart(state.x, cartY, 1.9, 0.72, {
         style: 'road',
         color: '#2563eb',
         label: `${fmt(state.mass, 1)} kg`,
         travel: state.x
       });
+      if (state.equilibrant === 'on' || Math.abs(R) < 0.05) {
+        const pCol = lab.toScreen(state.x, cartY + 0.36);
+        ctx.save();
+        ctx.strokeStyle = PALETTE.violet;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(pCol.x, pCol.y, 17, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       const vOriginY = cartY + 0.76;
 
@@ -1445,7 +1500,7 @@ export const GRADE9_VECTORS_MOTION = [
       if (Math.abs(kf1) > 0.05) {
         lab.drawVector(state.x, vOriginY + 0.55, kf1 * fScale, 0, {
           color: PALETTE.red,
-          label: `k·F₁`,
+          label: 'F₁′',
           width: 3.1
         });
       }
@@ -1486,7 +1541,7 @@ export const GRADE9_VECTORS_MOTION = [
           state.k = clamp(Math.round(((wx - state.x) / denom) * 2) / 2, -2, 3);
           state.syncUI?.();
         },
-        { radius: 16, color: PALETTE.red, hint: 'k·F₁' }
+        { radius: 16, color: PALETTE.red, hint: 'Ölçeklenmiş kuvvet' }
       );
       lab.registerHandle(
         'f2_handle',
@@ -1512,7 +1567,7 @@ export const GRADE9_VECTORS_MOTION = [
           { label: 'Rayda İvme', value: fmt(a, 2), unit: 'm/s²' },
           { label: 'Araba Hızı', value: fmt(state.vx, 2), unit: 'm/s' }
         ],
-        headers: ['k', 'k·F₁ (N)', 'F₂ (N)', 'R (N)', 'F_net (N)', 'a (m/s²)', 'v (m/s)'],
+        headers: ['k', 'Ölçeklenmiş kuvvet (N)', 'F₂ (N)', 'R (N)', 'F_net (N)', 'a (m/s²)', 'v (m/s)'],
         row: [fmt(state.k, 1), fmt(kf1, 1), fmt(state.F2, 1), fmt(R, 1), fmt(fNet, 1), fmt(a, 2), fmt(state.vx, 2)],
         plot: {
           title: 'İvme – Skaler Katsayı',
@@ -1627,18 +1682,18 @@ export const GRADE9_VECTORS_MOTION = [
 
       // Full circular track road with outer/inner curbs & asphalt shading
       ctx.save();
-      // Soft translucent inner brushed-turntable metallic platter & compass hairlines
+      // Stadyum çim saha iç alanı ve terracotta atletizm pisti
       const rInDisc = Math.max(4, rPx - road / 2);
       const discGrad = ctx.createRadialGradient(cp.x - rInDisc * 0.2, cp.y - rInDisc * 0.2, 4, cp.x, cp.y, rInDisc);
-      discGrad.addColorStop(0, lab.isDark ? 'rgba(56, 189, 248, 0.08)' : 'rgba(15, 107, 99, 0.065)');
-      discGrad.addColorStop(0.7, lab.isDark ? 'rgba(30, 41, 59, 0.09)' : 'rgba(148, 163, 184, 0.08)');
-      discGrad.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.16)' : 'rgba(100, 116, 139, 0.11)');
+      discGrad.addColorStop(0, lab.isDark ? 'rgba(22, 101, 52, 0.36)' : 'rgba(187, 247, 208, 0.65)');
+      discGrad.addColorStop(0.75, lab.isDark ? 'rgba(20, 83, 45, 0.30)' : 'rgba(134, 239, 172, 0.55)');
+      discGrad.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.35)' : 'rgba(74, 222, 128, 0.42)');
       ctx.fillStyle = discGrad;
       ctx.beginPath();
       ctx.arc(cp.x, cp.y, rInDisc, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(71, 85, 105, 0.14)';
-      ctx.lineWidth = 0.85;
+      ctx.strokeStyle = lab.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 0.9;
       for (const frac of [0.42, 0.68, 0.86]) {
         if (rInDisc * frac > 14) {
           ctx.beginPath();
@@ -1737,15 +1792,15 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.arc(cp.x + 2, cp.y + 3, rPx, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Track asphalt body
-      ctx.strokeStyle = lab.isDark ? '#33465c' : '#8398a6';
+      // Terracotta tartan atletizm pisti gövdesi
+      ctx.strokeStyle = lab.isDark ? '#8c3b2b' : '#c86045';
       ctx.lineWidth = road;
       ctx.beginPath();
       ctx.arc(cp.x, cp.y, rPx, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Inner and outer metallic track curbs
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(71, 85, 105, 0.45)';
+      // İç ve dış beyaz stadyum pist çizgileri
+      ctx.strokeStyle = lab.isDark ? 'rgba(248, 250, 252, 0.55)' : 'rgba(255, 255, 255, 0.85)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(cp.x, cp.y, rPx + road / 2, 0, Math.PI * 2);
@@ -1754,15 +1809,15 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.arc(cp.x, cp.y, Math.max(rPx * 0.7, rPx - road / 2), 0, Math.PI * 2);
       ctx.stroke();
 
-      // Alternating calibrated FIA-style safety curb accent segments along inner & outer rims
-      ctx.strokeStyle = lab.isDark ? 'rgba(248, 113, 113, 0.36)' : 'rgba(185, 28, 28, 0.34)';
-      ctx.lineWidth = 2.3;
+      // Tartan kulvar işaret çizgileri
+      ctx.strokeStyle = lab.isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.52)';
+      ctx.lineWidth = 1.1;
       ctx.setLineDash([8, 10]);
       ctx.beginPath();
-      ctx.arc(cp.x, cp.y, rPx + road / 2, 0, Math.PI * 2);
+      ctx.arc(cp.x, cp.y, rPx + road * 0.24, 0, Math.PI * 2);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(cp.x, cp.y, Math.max(rPx * 0.7, rPx - road / 2), 0, Math.PI * 2);
+      ctx.arc(cp.x, cp.y, Math.max(rPx * 0.7, rPx - road * 0.24), 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
 
@@ -1865,10 +1920,11 @@ export const GRADE9_VECTORS_MOTION = [
       const p1y = 0;
       const p2x = R * Math.cos(phi);
       const p2y = R * Math.sin(phi);
+      const overlapStart = state.angleDeg < 20 || state.angleDeg > 340;
 
-      // Position vectors r1 and r2 from reference origin O
-      lab.drawVector(0, 0, p1x, p1y, { color: PALETTE.slate, label: 'r₁', width: 2.2 });
-      lab.drawVector(0, 0, p2x, p2y, { color: PALETTE.indigo, label: 'r₂', width: 2.4 });
+      // Position vectors r1 and r2 from reference origin O (0°/360° çakışmasını engelle)
+      lab.drawVector(0, 0, p1x, p1y, { color: PALETTE.slate, label: overlapStart ? '' : 'r₁', width: 2.2 });
+      lab.drawVector(0, 0, p2x, p2y, { color: PALETTE.indigo, label: overlapStart ? 'r₁ ≈ r₂' : 'r₂', width: 2.4 });
 
       // Displacement vector Δx from P1 to P2
       const dx = p2x - p1x;
@@ -1884,9 +1940,30 @@ export const GRADE9_VECTORS_MOTION = [
           color: PALETTE.amber, label: 'Anlık hız yönü', width: 3
         });
       }
-      if (state.angleDeg > 0) {
+      if (state.angleDeg > 8) {
         const midPhi = phi * 0.5;
         lab.queueLabel('s', (R + 0.78) * Math.cos(midPhi), (R + 0.78) * Math.sin(midPhi), { color: PALETTE.cyan });
+      }
+
+      // Yan yana canlı Sürat vs |Hız| karşılaştırma rozetleri
+      {
+        const sLen = R * phi;
+        const dispLen = 2 * R * Math.sin(phi * 0.5);
+        const tEl = state.motionMode === 'auto' ? state.duration * state.angleDeg / 360 : state.duration;
+        const spdTxt = tEl > 0 ? `${fmt(sLen / tEl, 2)} m/s` : '—';
+        const velTxt = tEl > 0 ? `${fmt(dispLen / tEl, 2)} m/s` : '—';
+        const pLeft = lab.toScreen(-R - 1.1, R + 0.9);
+        const pRight = lab.toScreen(R + 1.1, R + 0.9);
+        drawInstrumentPill(ctx, Math.max(14, pLeft.x), Math.max(16, pLeft.y), 'Sürat (s/t)', spdTxt, {
+          accent: PALETTE.cyan,
+          dark: lab.isDark,
+          align: 'left'
+        });
+        drawInstrumentPill(ctx, Math.min(lab.width - 14, pRight.x), Math.max(16, pRight.y), '|Hız| (Δx/t)', velTxt, {
+          accent: PALETTE.emerald,
+          dark: lab.isDark,
+          align: 'right'
+        });
       }
 
       // Start/Finish checkered line & beacon at P1

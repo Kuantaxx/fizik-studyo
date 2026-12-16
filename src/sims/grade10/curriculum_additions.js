@@ -449,7 +449,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       if (Math.abs(pL.x - pK.x) > 18) {
         drawMarker(pL, PALETTE.red, 'L (Çıkış)', -18);
       } else {
-        drawMarker(pL, PALETTE.emerald, 'K = L (Tam Karşı!)', -18);
+        drawMarker(pL, PALETTE.emerald, 'Karşı kıyı', -18);
       }
 
       // Drift Δx dimension bracket along top bank
@@ -549,7 +549,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       const pBanner = lab.toScreen(0, -3.15);
       const badgeMsg = Math.abs(sol.driftX) < 0.4
         ? `Tam Karşıya Çıkış! t = ${fmt(sol.tCross, 2)} s · Δx ≈ 0 m`
-        : `Geçiş Süresi t = ${fmt(sol.tCross, 2)} s (Akıntıdan Bağımsız) · Sürüklenme Δx = ${sol.driftX >= 0 ? '+' : ''}${fmt(sol.driftX, 1)} m`;
+        : `Geçiş süresi ${fmt(sol.tCross, 2)} s · Sürüklenme ${sol.driftX >= 0 ? '+' : ''}${fmt(sol.driftX, 1)} m`;
       drawBadge(ctx, pBanner.x, pBanner.y, badgeMsg, Math.abs(sol.driftX) < 0.4 ? PALETTE.emerald : PALETTE.cyan, dark);
 
       ctx.restore();
@@ -570,7 +570,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
     formula: 'I = V / R_eş  |  R_A = 0.05 Ω (Seri)  |  R_V = 10 000 Ω (Paralel)',
     skill: 'FBAB12 • Devre Ölçüm Aletlerini Doğru Bağlama ve Hata Analizi',
     outcome: 'Bir elektrik devresinde akım şiddetini ölçen ampermetrenin devreye seri, potansiyel farkı ölçen voltmetrenin devre elemanına paralel bağlanması gerektiğini iç dirençleri üzerinden açıklar; hatalı bağlantıların sonuçlarını analiz eder.',
-    context: 'İç direnci çok küçük olan ampermetre (R_A = 0.05 Ω) ile iç direnci çok büyük olan voltmetrenin (R_V = 10 kΩ) doğru ve hatalı bağlanma durumlarının canlı deney düzeneğinde karşılaştırılması.',
+    context: 'Ampermetre ve voltmetreyi farklı biçimlerde bağladığında ölçümler nasıl değişir?',
     guide: [
       'Doğru Bağlama modunda ampermetrenin ana kola seri, voltmetrenin lambaya paralel bağlandığını ve lambanın tam parlaklıkta yandığını gözlemle.',
       'Bağlantı türünü "Ampermetre Paralel — Hatalı!" yap: düşük iç dirençli ampermetrenin lambayı kısa devre yaptığını, akımın aşırı yükseldiğini ve lambanın söndüğünü incele.',
@@ -876,7 +876,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
     boundary: 'Dalga leğeninde derinlik her noktada sabittir; sönümlenme ve kenar yansımaları ihmal edilmiştir.',
     legend: [
       { color: PALETTE.cyan, label: 'Gerçek İlerleyen Su Dalgaları' },
-      { color: PALETTE.emerald, label: 'Durgun Görüntü (f_d = n·fₛ)' },
+      { color: PALETTE.emerald, label: 'Durgun Görüntü' },
       { color: PALETTE.amber, label: 'Ölçülen Dalga Boyu (λ)' }
     ],
     controls: [
@@ -951,12 +951,12 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       }
       return {
         metrics: [
-          { label: 'Ölçüm Frekansı (n·fₛ)', value: fmt(sol.fMeas, 1), unit: 'Hz' },
+          { label: 'Ölçüm Frekansı', value: fmt(sol.fMeas, 1), unit: 'Hz' },
           { label: 'Görünür Kayma (f_gör)', value: `${sol.fApparent >= 0 ? '+' : ''}${fmt(sol.fApparent, 2)}`, unit: 'Hz' },
           { label: 'Dalga Boyu (λ)', value: fmt(sol.lambdaCm, 2), unit: 'cm' },
           { label: 'Yayılma Hızı (v)', value: fmt(sol.vCm, 0), unit: 'cm/s' }
         ],
-        headers: ['f_d (Hz)', 'n', 'fₛ (Hz)', 'n·fₛ (Hz)', 'λ (cm)', 'v (cm/s)'],
+        headers: ['f_d (Hz)', 'n', 'fₛ (Hz)', 'Frekans (Hz)', 'λ (cm)', 'v (cm/s)'],
         row: [
           fmt(st.fWave, 1),
           String(sol.n),
@@ -1215,13 +1215,13 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       ctx.fillText(`Stroboskop (${sol.n} Yarık)`, pDisk.x, pDisk.y + diskR + 12);
       ctx.font = '600 10.5px "Outfit", system-ui, sans-serif';
       ctx.fillStyle = dark ? '#94a3b8' : '#475569';
-      drawRichCtxText(ctx, `f_ölç = n·fₛ = ${fmt(sol.fMeas, 1)} Hz`, pDisk.x, pDisk.y + diskR + 28);
+      drawRichCtxText(ctx, `Ölçülen frekans ${fmt(sol.fMeas, 1)} Hz`, pDisk.x, pDisk.y + diskR + 28);
 
       // Top / bottom status badge
       const pTopBadge = lab.toScreen(-1.85, 3.05);
       if (sol.isFrozen) {
         const frozenMsg = sol.isFundamental
-          ? `DURGUN GÖRÜNTÜ YAKALANDI! (f_d = n·fₛ = ${fmt(st.fWave, 1)} Hz)`
+          ? `Durgun görüntü · ${fmt(st.fWave, 1)} Hz`
           : `DURGUN GÖRÜNTÜ (Alt Harmonik k=${sol.kHarmonic} · Hedef fₛ = ${fmt(sol.fTargetStrob, 2)} Hz)`;
         drawBadge(ctx, pTopBadge.x, pTopBadge.y, frozenMsg, PALETTE.emerald, dark);
       } else {

@@ -1,3 +1,4 @@
+import { withProject } from './unit_projects.js';
 /**
  * 9. Sınıf TYMM Fizik Simülasyon Havuzu
  */
@@ -31,4 +32,4 @@ export const GRADE9_SIMS = [
   ...GRADE9_ENRICHMENT_SIMS,
   ...GRADE9_ENRICHMENT_EXTRA_SIMS,
   ...GRADE9_SUPPORT_SIMS
-];
+].map(withProject);

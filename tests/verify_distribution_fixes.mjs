@@ -2,19 +2,29 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { ALL_SIMS } from '../src/sims/index.js';
-import { RECORDED_LESSONS } from '../src/core/recorded_lessons.js';
+import { CURRENT_LESSONS, RECORDED_LESSONS, GUIDE_MOTION } from '../src/core/recorded_lessons.js';
 import { buildExperimentScript, createTurkishNarratorController, recordingSlug, splitIntoChunks, toSpokenTurkish } from '../src/core/turkish_narrator.js';
+import { lipTrack, lipPose } from '../src/core/home_speech.js';
 import { syncOfflineMedia } from '../scripts/offline_media.mjs';
 
-// D01. Every lesson has a complete script, including when no audio is installed.
+// D01. Every shipped lesson has a matching recording in both voices.
 const read = path => readFileSync(path, 'utf8');
 assert.deepEqual(syncOfflineMedia('.', true), []);
 const manifest = JSON.parse(execFileSync(process.execPath, ['scripts/narration_manifest.mjs']));
 assert.equal(manifest.length, ALL_SIMS.length);
 assert.equal(new Set(manifest.map(item => item.file)).size, ALL_SIMS.length);
+const transcripts = Object.fromEntries(Object.keys(CURRENT_LESSONS).map(folder => [
+  folder, new Map(JSON.parse(read('assets/audio/' + folder + '/manifest.json')).map(track => [track.slug, track]))
+]));
 for (const sim of ALL_SIMS) {
   const slug = recordingSlug(sim.code);
   const text = toSpokenTurkish(buildExperimentScript(sim));
+  for (const [folder, slugs] of Object.entries(CURRENT_LESSONS)) {
+    assert.ok(slugs.includes(slug), 'Missing current audio ' + folder + '/' + slug);
+    const script = transcripts[folder].get(slug);
+    assert.equal(script.voice, folder === 'tr' ? 'tr-TR-EmelNeural' : 'tr-TR-AhmetNeural');
+    assert.equal(script.text, text, 'Stale audio for ' + slug);
+  }
   assert.equal(manifest.find(item => item.file === slug + '.mp3')?.text, text);
   for (const [folder, slugs] of Object.entries(RECORDED_LESSONS)) {
     assert.equal(slugs.includes(slug), existsSync('assets/audio/' + folder + '/' + slug + '.mp3'));
@@ -35,19 +45,19 @@ globalThis.Audio = class {
   play() {
     calls.push(this);
     if (pending) return new Promise((_, reject) => { this.abort = reject; });
-    if (failStatic && this.src.endsWith('.mp3')) return Promise.reject(Error('Missing'));
+    if (failStatic && new URL(this.src, 'http://localhost').pathname.endsWith('.mp3')) return Promise.reject(Error('Missing'));
     return Promise.resolve();
   }
   pause() { this.abort?.(Error('Stopped')); }
 };
-let sim = ALL_SIMS.find(item => item.code === 'FİZ.9.2.4-zengin');
+let sim = ALL_SIMS.find(item => item.code === 'FİZ.9.2.6');
 const controller = () => createTurkishNarratorController({ getActiveSim: () => sim });
 const narrator = controller();
 assert.ok(await narrator.narrateExperiment());
 const chunks = [];
 while (calls.length) {
   const item = calls.shift();
-  if (item.src.endsWith('.mp3')) continue;
+  if (new URL(item.src, 'http://localhost').pathname.endsWith('.mp3')) continue;
   chunks.push(new URL(item.src, 'http://localhost').searchParams.get('text'));
   assert.ok(chunks.length < 20);
   item.onended();
@@ -74,11 +84,80 @@ assert.equal(await current, true);
 calls.at(-1).onended();
 narrator.destroy();
 assert.deepEqual(spoken, []);
+// Home narration is opt-in and can be interrupted before either audio source starts.
+const states = [];
+const guide = createTurkishNarratorController({ onPlaybackChange: state => states.push(state) });
+assert.deepEqual(states, []);
+const tips = JSON.parse(execFileSync(process.execPath, ['scripts/narration_manifest.mjs', '--ekin']));
+const { EKIN_GRADE_TIPS } = await import('../src/core/ekin_tips.js');
+const homeTracks = JSON.parse(read('assets/audio/ekin/manifest.json'));
+assert.deepEqual(homeTracks.filter(item => item.dialogue).map(item => item.code), ['all']);
+const welcome = homeTracks.find(item => item.code === 'all');
+assert.deepEqual(welcome.dialogue.map(line => line.speaker), ['Ekin', 'FİZ', 'Ekin', 'Ekin']);
+assert.equal(welcome.dialogue.map(line => line.text).join(' '), welcome.text);
+assert.notEqual(welcome.dialogue[0].voice, welcome.dialogue[1].voice);
+assert.equal(welcome.dialogue[0].voice, welcome.dialogue[2].voice);
+for (const place of ['Fizik Şehri', 'Uzay Ajansı', 'Bilim Tarihi Müzesi', 'Teknoloji Müzesi']) {
+  assert.ok(welcome.dialogue[2].text.includes(place));
+}
+// Turkish articulation cues must match the shipped transcript and exclude FİZ.
+function pose(letter) {
+  const track = lipTrack(`_....${letter}...._`);
+  return lipPose(track, 85);
+}
+for (const letter of 'mbp') assert.equal(pose(letter)[1], 0);
+for (const letter of 'fv') assert.equal(pose(letter)[1], pose(letter)[3]);
+assert.ok(pose('a')[1] > pose('e')[1] && pose('e')[1] > pose('i')[1]);
+assert.ok(pose('ü')[0] < pose('i')[0] && pose('u')[0] < pose('o')[0]);
+assert.ok(pose('ö')[2] > pose('ı')[2]);
+assert.equal(new Set([...'aeıioöuü'].map(c => pose(c).join(','))).size, 8);
+for (const { code, text, dialogue } of tips) {
+  const { levels, starts, step, cues } = GUIDE_MOTION[code];
+  const ekin = dialogue ? dialogue.filter(line => line.speaker === 'Ekin').map(l => l.text).join(' ') : text;
+  assert.equal(cues.replace(/[._]/g, ''), ekin.toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü]/g, ''));
+  assert.ok(Math.abs(cues.length * 20 - levels.length * step) <= step);
+  if (dialogue) assert.match(cues.slice(Math.ceil(starts[1]/20), Math.ceil(starts[2]/20)), /^[._]+$/);
+  const points = lipTrack(cues);
+  for (let i = 1; i < points.length; i++) {
+    assert.ok(points[i].time > points[i - 1].time);
+    assert.ok(lipPose(points, points[i].time).every(Number.isFinite));
+  }
+  assert.match(levels, /^[0-9a-f]+$/);
+  assert.ok(levels.includes('0') && levels.includes('f'));
+  assert.equal(starts.length, EKIN_GRADE_TIPS[code].dialogue?.length ?? 1);
+  assert.equal(starts[0], 0);
+  assert.ok(starts.every((time, i) => (!i || time > starts[i - 1]) && time < levels.length * step));
+  const tip = EKIN_GRADE_TIPS[code];
+  await guide.narrateGuide(tip.text, code);
+  const track = calls.at(-1);
+  assert.ok(new URL(track.src).pathname.endsWith('/assets/audio/ekin/' + code + '.mp3'));
+  assert.equal(states.at(-1), 'playing');
+  track.onended();
+  assert.equal(states.at(-1), 'ended');
+  assert.equal(homeTracks.find(item => item.code === code).text, text);
+}
+const interrupted = guide.narrateGuide('İlk mesaj');
+guide.stop(true);
+await interrupted;
+assert.equal(states.at(-1), 'idle');
+assert.deepEqual(spoken, []);
+await guide.narrateGuide('11. sınıfta çembersel hareket');
+assert.equal(new URL(calls.at(-1).src, 'http://localhost').searchParams.get('text'), 'On birinci sınıfta çembersel hareket');
+assert.equal(states.at(-1), 'playing');
+guide.togglePause();
+assert.equal(states.at(-1), 'paused');
+guide.togglePause();
+assert.equal(states.at(-1), 'playing');
+calls.at(-1).onended();
+assert.equal(states.at(-1), 'ended');
+guide.destroy();
 endpointAvailable = false;
 failStatic = true;
 const fallback = controller();
 assert.equal(await fallback.narrateExperiment(), true);
 assert.equal(spoken.length, 1);
+await fallback.narrateGuide('9. sınıfta hareket');
+assert.equal(spoken.at(-1), 'Dokuzuncu sınıfta hareket');
 fallback.destroy();
 
 // D03 and D04 are exercised by verify_deployment.mjs.

@@ -364,7 +364,9 @@ export const GRADE12_ENRICHMENT_SIMS = [
 
         // Dashed projection + crisp rise height bracket h
         if (restY - peakY > 14) {
-          const hBrX = Math.min(peakX + blkW * 0.72 + 24, fx + fw * 0.69);
+          const sideW_h = clamp(fw * 0.27, fw < 540 ? Math.min(140, fw * 0.36) : 178, 224);
+          const sideX_h = fx + fw - sideW_h - 14;
+          const hBrX = Math.min(peakX + blkW * 0.72 + 24, sideX_h - 42);
           ctx.save();
           ctx.setLineDash([4, 4]);
           ctx.strokeStyle = rgbaFromHex(PALETTE.emerald, 0.45);
@@ -469,7 +471,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       }
 
       // Right studio telemetry stack: digital ortak hız LCD + glossy Energy Budget card
-      const sideW = clamp(fw * 0.27, 178, 224);
+      const sideW = clamp(fw * 0.27, fw < 540 ? Math.min(140, fw * 0.36) : 178, 224);
       const sideX = fx + fw - sideW - 14;
       drawDigitalMeter(ctx, sideX, fy + 16, sideW, 68, {
         title: 'ORTAK ÇIKIŞ HIZI v_ort',
@@ -573,10 +575,10 @@ export const GRADE12_ENRICHMENT_SIMS = [
     steps: [
       'Tahmin Et: Aynı ağırlık asıldığında seri bağlı iki özdeş yay mı, paralel bağlı iki özdeş yay mı daha fazla enerji depolar?',
       'Gözle: Bağlama türünü ve yay sabitlerini değiştirip bireysel kuvvetleri (F₁, F₂, F₃) ve uzama miktarını incele.',
-      'Açıkla: Seri yaylarda kuvvetin, paralel yaylarda ise uzamanın neden ortak olduğunu denge şartıyla ifade et.'
+      'Açıkla: Seri ve paralel düzeneklerde her yay için kuvvetle uzamayı karşılaştır. Hangi örüntüyü buldun?'
     ],
     misconception: 'Seri bağlı yayların toplam direnç gibi k_eş = k₁ + k₂ şeklinde toplandığı sanılır. Yay sabitleri elektrik dirençlerinin tam tersidir: seri bağlama sistemi yumuşatır (1/k_eş = Σ1/kᵢ), paralel bağlama sertleştirir (k_eş = Σkᵢ).',
-    boundary: 'Yaylar kütleleri ihmal edilen ideal Hooke yaylarıdır (F = k·x); elastik sınır aşılmaz.',
+    boundary: 'Yaylar ideal kabul edilir ve esneklik sınırı aşılmaz.',
     legend: [
       { color: PALETTE.blue, label: 'k₁ Yayı' },
       { color: PALETTE.amber, label: 'k₂ Yayı' },
@@ -624,7 +626,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
           { label: 'Eşdeğer k_eş', value: fmt(s.kEq, 1), unit: 'N/m' },
           { label: 'Toplam Uzama (Δx)', value: fmt(s.xEq * 100, 1), unit: 'cm' },
           { label: 'Depolanan E_p', value: fmt(s.ep, 2), unit: 'J', energyKind: 'eSpring', joules: s.ep },
-          { label: 'Ağırlık (mg)', value: fmt(s.force, 1), unit: 'N' }
+          { label: 'Ağırlık (G)', value: fmt(s.force, 1), unit: 'N' }
         ],
         headers: ['Bağlama', 'k_eş (N/m)', 'm (kg)', 'Δx (cm)', 'F₁ / F₂ (N)', 'E_p (J)'],
         row: [
@@ -833,10 +835,10 @@ export const GRADE12_ENRICHMENT_SIMS = [
       ctx.stroke();
 
       const ruleTxt = st.config === 'series'
-        ? 'Seri: Kuvvet eşit (F₁=F₂=G), uzamalar toplanır (x_eş = x₁+x₂)'
+        ? 'Seri bağlantı · Her yay için kuvveti ve uzamayı karşılaştır.'
         : st.config === 'parallel'
-          ? 'Paralel: Uzama eşit (x₁=x₂), kuvvet paylaşılır (k_eş = k₁+k₂)'
-          : 'Karışık: Önce k₁₂ = k₁+k₂ toplanır, sonra k₃ ile seri birleştirilir';
+          ? 'Paralel bağlantı · Her yay için kuvveti ve uzamayı karşılaştır.'
+          : 'Karışık bağlantı · Üç yayın uzamalarını karşılaştır.';
       drawPill(ctx, lab.toScreen(0, -3.78).x, lab.toScreen(0, -3.78).y, `${ruleTxt} · Δx = ${fmt(s.xEq * 100, 1)} cm`, PALETTE.emerald, dark, { fontSize: 10.4, height: 24 });
       ctx.restore();
       const cfgList = ['series', 'parallel', 'mixed'];
@@ -1000,8 +1002,14 @@ export const GRADE12_ENRICHMENT_SIMS = [
       );
 
       // Header context strip
-      drawPill(ctx, fx + 16, fy + 22, `Parkur: ${s.p.name}  ·  Giriş Enerjisi: ${fmt(st.energyIn, 0)} kWh (≈ ${fmt(s.gasolineL, 1)} L benzin eşdeğeri)`, PALETTE.cyan, dark, { align: 'left', fontSize: 10.3, height: 22, dot: true });
-      drawPill(ctx, fx + fw - 16, fy + 22, `EV Avantajı: ${fmt(s.ratio, 2)}× daha verimli`, PALETTE.emerald, dark, { align: 'right', fontSize: 10.3, height: 22 });
+      const narrowEv = fw < 620;
+      if (narrowEv) {
+        drawPill(ctx, fx + 10, fy + 20, `${s.p.name} · ${fmt(st.energyIn, 0)} kWh`, PALETTE.cyan, dark, { align: 'left', fontSize: 9.2, height: 20, dot: true });
+        drawPill(ctx, fx + fw - 10, fy + 20, `EV ${fmt(s.ratio, 1)}×`, PALETTE.emerald, dark, { align: 'right', fontSize: 9.2, height: 20 });
+      } else {
+        drawPill(ctx, fx + 16, fy + 22, `Parkur: ${s.p.name}  ·  Giriş Enerjisi: ${fmt(st.energyIn, 0)} kWh (≈ ${fmt(s.gasolineL, 1)} L benzin eşdeğeri)`, PALETTE.cyan, dark, { align: 'left', fontSize: 10.3, height: 22, dot: true });
+        drawPill(ctx, fx + fw - 16, fy + 22, `EV Avantajı: ${fmt(s.ratio, 2)}× daha verimli`, PALETTE.emerald, dark, { align: 'right', fontSize: 10.3, height: 22 });
+      }
 
       const laneX = fx + 16;
       const laneW = fw - 32;
@@ -1244,7 +1252,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       { label: 'Üç Polarizör Paradoksu (I₀/8)', values: { i0: 100, useMid: 'on', ang2: 45, ang3: 90 } },
       { label: 'Çapraz Filtre (Tam Karanlık)', values: { i0: 100, useMid: 'off', ang2: 45, ang3: 90 } },
       { label: 'Paralel Filtreler (I₀/2)', values: { i0: 100, useMid: 'off', ang2: 0, ang3: 0 } },
-      { label: 'Malus 60° (cos²60° = ¼)', values: { i0: 160, useMid: 'off', ang2: 0, ang3: 60 } }
+      { label: 'Malus 60°', values: { i0: 160, useMid: 'off', ang2: 0, ang3: 60 } }
     ],
     probe: {
       question: 'Şiddeti I₀ = 160 W/m² olan polarize olmamış ışık, geçirme eksenleri 0°, 45° ve 90° olan üç ideal polarizörden sırasıyla geçerse çıkış şiddeti I₃ kaç W/m² olur?',
@@ -1516,7 +1524,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       const paradox = s.hasMid && st.ang3 === 90 && s.i3 > 1
         ? ' · 3 Filtre Paradoksu: Çapraz kutuplu düzenekten ışık geçti!'
         : (!s.hasMid && st.ang3 === 90 ? ' · Çapraz Kutuplu (90°): Tam Kararma!' : '');
-      drawPill(ctx, lab.toScreen(0, -3.78).x, lab.toScreen(0, -3.78).y, `Malus Yasası: I = I_g cos²θ  ·  I₃ = ${fmt(s.i3, 1)} W/m² (%${fmt(s.transPct, 1)})${paradox}`, s.i3 > 1 ? PALETTE.emerald : PALETTE.red, dark, { fontSize: 10.4, height: 24 });
+      drawPill(ctx, lab.toScreen(0, -3.78).x, lab.toScreen(0, -3.78).y, `Işık şiddeti ${fmt(s.i3, 1)} W/m² (%${fmt(s.transPct, 1)})${paradox}`, s.i3 > 1 ? PALETTE.emerald : PALETTE.red, dark, { fontSize: 10.4, height: 24 });
       ctx.restore();
       lab.registerScrubHandle(
         'pol_i0',
@@ -1594,7 +1602,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
     legend: [
       { color: PALETTE.cyan, label: 'Baz Akımı (I_B, μA)' },
       { color: PALETTE.emerald, label: 'Kollektör Akımı (I_C, mA)' },
-      { color: PALETTE.amber, label: 'Emiter Akımı (I_E = I_B + I_C)' }
+      { color: PALETTE.amber, label: 'Emiter Akımı' }
     ],
     controls: [
       { id: 'vbb', label: 'Baz Kaynağı (V_BB)', min: 0, max: 5.0, step: 0.1, default: 2.2, unit: 'V' },
@@ -1672,7 +1680,14 @@ export const GRADE12_ENRICHMENT_SIMS = [
       // Color-coded insulated PCB wire paths
       drawWirePath(lab, [[baseLX, -0.8], [baseLX, gndYW], [tX, gndYW], [tX, tY - 1.05]], PALETTE.cyan, 2.9);
       drawWirePath(lab, [[baseLX, 0.5], [baseLX, tY], [tX - 1.05, tY]], PALETTE.violet, 2.9);
-      drawWirePath(lab, [[tX, tY + 1.05], [tX, topYW], [colRX, topYW], [colRX, 0.72]], PALETTE.amber, 3.1);
+      const loadR = 0.44;
+      const loadSockY = 1.38;
+      const loadBulbY = loadSockY + loadR * 1.42;
+      const loadSockL = tX - loadR * 0.80;
+      const loadSockR = tX + loadR * 0.80;
+      const loadUpX = tX + 0.62;
+      drawWirePath(lab, [[tX, tY + 1.05], [tX, loadSockY - 0.18], [loadSockL - 0.16, loadSockY - 0.18], [loadSockL - 0.16, loadSockY], [loadSockL, loadSockY]], PALETTE.amber, 3.1);
+      drawWirePath(lab, [[loadSockR, loadSockY], [loadUpX, loadSockY], [loadUpX, topYW], [colRX, topYW], [colRX, 0.72]], PALETTE.amber, 3.1);
       drawWirePath(lab, [[colRX, -0.72], [colRX, gndYW], [tX, gndYW]], PALETTE.cyan, 3.0);
 
       // Live animated current flow chevrons scaled to I_B, I_C, and I_E
@@ -1682,7 +1697,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       }
       if (s.icMa > 0.1) {
         const icSpd = clamp(s.icMa / 12, 0.35, 3.6);
-        lab.drawCurrentChevrons([[colRX, 0.85], [colRX, topYW], [tX, topYW], [tX, tY + 1.15]], icSpd, PALETTE.amber, chPh);
+        lab.drawCurrentChevrons([[colRX, 0.85], [colRX, topYW], [loadUpX, topYW], [loadUpX, loadSockY]], icSpd, PALETTE.amber, chPh);
         lab.drawCurrentChevrons([[tX, tY - 1.05], [tX, gndYW], [colRX, gndYW], [colRX, -0.85]], icSpd, PALETTE.emerald, chPh);
       }
 
@@ -1692,11 +1707,11 @@ export const GRADE12_ENRICHMENT_SIMS = [
 
       // Shaded ceramic base & collector resistors
       drawResistorSymbol(lab, baseLX + 0.55, tY, tX - 1.15, tY, `R_B = ${fmt(st.rbKohm, 0)} kΩ`, { color: PALETTE.violet, labelSide: -1 });
-      drawResistorSymbol(lab, tX, topYW, colRX, topYW, `R_C = ${fmt(st.rcOhm, 0)} Ω`, { color: PALETTE.amber, labelSide: -1 });
+      drawResistorSymbol(lab, loadUpX, topYW, colRX, topYW, `R_C = ${fmt(st.rcOhm, 0)} Ω`, { color: PALETTE.amber, labelSide: -1 });
 
-      // Collector load incandescent lamp synced to I_C / I_C,sat
+      // Collector load incandescent lamp wired cleanly through its E27 socket posts
       const loadBright = s.icSatMa > 0 ? clamp(s.icMa / s.icSatMa, 0, 1) : 0;
-      lab.drawIncandescentBulb(tX, 1.82, 0.46, loadBright, { label: 'Yük' });
+      lab.drawIncandescentBulb(tX, loadBulbY, loadR, loadBright, { label: 'Yük' });
 
       // Glossy encapsulated TO-39 NPN transistor housing with glowing internal regime aura
       const tp = lab.toScreen(tX, tY);

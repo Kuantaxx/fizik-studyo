@@ -5,13 +5,10 @@
 import { CONST, clamp, lerp, fmt, sci, liquidHeating } from '../../core/math.js';
 import { PALETTE, drawRichText, drawRichCtxText } from '../../core/canvas2d.js';
 import { addBench, addInstrumentDisplay, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
+import { drawSkyBackdrop, drawFlowStreamlines, drawInstrumentPill } from './g9_visual_kit.js';
 
 const THUNDER_SCENE_UNITS_PER_KM = 1.65;
 const SOLAR_REF_POWER_W = 420; // W at 100% intensity and d = 1.0 m (inverse-square model)
-const SOLAR_GOAL_W = 250;
-const STORM_SAFE_KM = 3.0;
-const BALLOON_GOAL_M = 40;
-
 function solarOutputWatts(intensityPct, panelDistM) {
   const pFrac = clamp((Number(intensityPct) || 75) / 100, 0.15, 1.0);
   const d = clamp(Number(panelDistM) || 1.2, 1.0, 3.0);
@@ -95,9 +92,9 @@ const DISCIPLINES_911 = [
   {
     name: 'Kimya',
     short: 'Kimya',
-    prompt: 'Olay 4: Hâl değişimi ve atom bağ enerjileri',
-    phenomenon: 'Isıtılan buzun tanecik hareketi artar, bağlar zayıflar ve sıvıya dönüşür; atom elektronları enerji düzeyleri arasında geçer.',
-    clue: 'Isı, sıcaklık, özkütle değişimi ve atomik enerji etkileşimleri.',
+    prompt: 'Olay 4: Buzun erimesi ve taneciklerin düzeni',
+    phenomenon: 'Buz erirken çevreden enerji alır. Sabit basınçta saf buz ve su birlikte dengedeyken sıcaklık değişmez.',
+    clue: 'Isı aktarımı, hâl değişimi ve moleküller arası etkileşimler.',
     pillar: 'Madde – Enerji',
     color: PALETTE.amber
   },
@@ -148,6 +145,74 @@ function wrapCanvasLines(ctx, text, maxW) {
   return lines;
 }
 
+function drawDisciplineMiniIcon(ctx, x, y, idx, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (idx === 0) {
+    // Astronomi: orbit ring & star
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 9, 4.5, -0.35, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (idx === 1) {
+    // Biyoloji: eye + focal pupil
+    ctx.beginPath();
+    ctx.moveTo(-9, 0);
+    ctx.quadraticCurveTo(0, -6.5, 9, 0);
+    ctx.quadraticCurveTo(0, 6.5, -9, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (idx === 2) {
+    // Görsel Sanatlar: prism + beam
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(7.5, 6);
+    ctx.lineTo(-7.5, 6);
+    ctx.closePath();
+    ctx.stroke();
+  } else if (idx === 3) {
+    // Kimya: Erlenmeyer flask
+    ctx.beginPath();
+    ctx.moveTo(-2.5, -7);
+    ctx.lineTo(2.5, -7);
+    ctx.lineTo(2.5, -2);
+    ctx.lineTo(7.5, 6.5);
+    ctx.lineTo(-7.5, 6.5);
+    ctx.lineTo(-2.5, -2);
+    ctx.closePath();
+    ctx.stroke();
+  } else if (idx === 4) {
+    // Matematik: axes & curve
+    ctx.beginPath();
+    ctx.moveTo(-7, -6);
+    ctx.lineTo(-7, 6);
+    ctx.lineTo(7, 6);
+    ctx.moveTo(-5, 4);
+    ctx.quadraticCurveTo(0, 2, 6, -5);
+    ctx.stroke();
+  } else {
+    // Müzik: tuning fork / acoustic wave
+    ctx.beginPath();
+    ctx.moveTo(-4, -7);
+    ctx.lineTo(-4, -1);
+    ctx.arc(0, -1, 4, Math.PI, 0, true);
+    ctx.lineTo(4, -7);
+    ctx.moveTo(0, 3);
+    ctx.lineTo(0, 7);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function renderDisciplines911(lab, state) {
   const ctx = lab.ctx;
   const isDark = lab.isDark;
@@ -155,7 +220,6 @@ function renderDisciplines911(lab, state) {
   const guess = Number.isFinite(Number(state.guessDisc)) ? Math.round(Number(state.guessDisc)) : -1;
   const item = DISCIPLINES_911[caseIdx];
   const solved = state.solvedDiscs instanceof Set ? state.solvedDiscs : new Set();
-  if (guess === caseIdx) solved.add(caseIdx);
   const isCorrect = guess === caseIdx;
   const hasGuess = guess >= 0 && guess < DISCIPLINES_911.length;
 
@@ -165,7 +229,7 @@ function renderDisciplines911(lab, state) {
   const textSub = isDark ? '#cbd5e1' : '#334155';
 
   // Top phenomenon prompt card
-  const topCenter = lab.toScreen(0, 2.75);
+  const topCenter = lab.toScreen(0, 2.72);
   const cardW = Math.min(lab.width - 36, 700);
   const cardH = 82;
   ctx.save();
@@ -181,20 +245,20 @@ function renderDisciplines911(lab, state) {
   ctx.textBaseline = 'middle';
   ctx.font = '700 11px "Outfit", system-ui, sans-serif';
   ctx.fillStyle = PALETTE.cyan;
-  ctx.fillText(`OLAY KARTI ${caseIdx + 1} / 6  ·  İPUCU: ${item.clue.toUpperCase()}`, topCenter.x, topCenter.y - 24);
+  ctx.fillText(`OLAY KARTI ${caseIdx + 1} / 6  ·  İPUCU: ${item.clue.toUpperCase()}`, topCenter.x, topCenter.y - 23);
   ctx.font = '600 13px "Outfit", system-ui, sans-serif';
   ctx.fillStyle = textMain;
   const lines = wrapCanvasLines(ctx, item.phenomenon, cardW - 44).slice(0, 2);
   lines.forEach((ln, i) => ctx.fillText(ln, topCenter.x, topCenter.y + (lines.length === 1 ? 8 : i * 18)));
 
-  // Inductive mind-map: central hub + 6 official TYMM discipline nodes
-  const hub = lab.toScreen(0, -0.22);
+  // Inductive mind-map: central hub + 6 clickable TYMM discipline nodes
+  const hub = lab.toScreen(0, -0.25);
   const nodeCoords = [
-    [-4.65, 0.95], [-4.95, -0.22], [-4.65, -1.39],
-    [4.65, 0.95], [4.95, -0.22], [4.65, -1.39]
+    [-4.65, 0.98], [-5.0, -0.25], [-4.65, -1.48],
+    [4.65, 0.98], [5.0, -0.25], [4.65, -1.48]
   ];
-  const nodeW = Math.min(188, (lab.width - 260) / 2);
-  const nodeH = 48;
+  const nodeW = Math.min(204, (lab.width - 250) / 2);
+  const nodeH = 54;
 
   DISCIPLINES_911.forEach((disc, idx) => {
     const [wx, wy] = nodeCoords[idx];
@@ -205,11 +269,11 @@ function renderDisciplines911(lab, state) {
 
     ctx.save();
     ctx.strokeStyle = isSolved ? disc.color : edgeColor;
-    ctx.lineWidth = isSolved ? 2.4 : 1.3;
+    ctx.lineWidth = isSolved ? 2.6 : 1.3;
     if (!isSolved) ctx.setLineDash([5, 4]);
     ctx.beginPath();
     ctx.moveTo(np.x + (wx < 0 ? nodeW / 2 : -nodeW / 2), np.y);
-    ctx.lineTo(hub.x + (wx < 0 ? -78 : 78), hub.y);
+    ctx.lineTo(hub.x + (wx < 0 ? -80 : 80), hub.y);
     ctx.stroke();
     ctx.restore();
 
@@ -217,25 +281,40 @@ function renderDisciplines911(lab, state) {
       ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.12)')
       : (isPicked && !isCorrect ? (isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.12)') : bgCard);
     ctx.strokeStyle = isSolved ? disc.color : edgeColor;
-    ctx.lineWidth = isSolved || isPicked ? 2 : 1.2;
+    ctx.lineWidth = isSolved || isPicked ? 2.2 : 1.2;
     ctx.beginPath();
     ctx.roundRect(np.x - nodeW / 2, np.y - nodeH / 2, nodeW, nodeH, 10);
     ctx.fill();
     ctx.stroke();
 
-    ctx.textAlign = 'center';
-    ctx.font = '700 12px "Outfit", system-ui, sans-serif';
+    drawDisciplineMiniIcon(ctx, np.x - nodeW / 2 + 22, np.y, idx, disc.color);
+
+    ctx.textAlign = 'left';
+    ctx.font = '700 12.5px "Outfit", system-ui, sans-serif';
     ctx.fillStyle = textMain;
-    ctx.fillText(isSolved ? `✓ ${disc.short}` : disc.short, np.x, np.y - (isSolved ? 8 : 0));
+    ctx.fillText(isSolved ? `✓ ${disc.short}` : disc.short, np.x - nodeW / 2 + 40, np.y - (isSolved ? 8 : 0));
     if (isSolved) {
-      ctx.font = '500 10px "Outfit", system-ui, sans-serif';
+      ctx.font = '500 10.5px "Outfit", system-ui, sans-serif';
       ctx.fillStyle = textSub;
-      ctx.fillText(disc.pillar, np.x, np.y + 9);
+      ctx.fillText(disc.pillar, np.x - nodeW / 2 + 40, np.y + 10);
     }
+
+    const pick = lab.toWorld(np.x + nodeW / 2 - 16, np.y);
+    lab.registerHandle(`disc_pick_${idx}`, pick.x, pick.y, () => {}, {
+      radius: 22,
+      color: disc.color,
+      hint: `Seç: ${disc.short}`,
+      onRelease: () => {
+        state.guessDisc = idx;
+        if (!(state.solvedDiscs instanceof Set)) state.solvedDiscs = new Set();
+        if (idx === caseIdx) state.solvedDiscs.add(caseIdx);
+        state.syncUI?.();
+      }
+    });
   });
 
   // Central inductive definition hub
-  const hubR = 76;
+  const hubR = 78;
   ctx.fillStyle = isDark ? '#0f172a' : '#f0fdfa';
   ctx.strokeStyle = solved.size >= 3 ? PALETTE.emerald : borderMuted;
   ctx.lineWidth = 2.4;
@@ -246,7 +325,7 @@ function renderDisciplines911(lab, state) {
 
   if (solved.size > 0) {
     ctx.strokeStyle = PALETTE.emerald;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
     ctx.arc(hub.x, hub.y, hubR + 5, -Math.PI / 2, -Math.PI / 2 + (solved.size / 6) * Math.PI * 2);
     ctx.stroke();
@@ -259,20 +338,20 @@ function renderDisciplines911(lab, state) {
   ctx.font = '600 10.5px "Outfit", system-ui, sans-serif';
   ctx.fillStyle = textMain;
   const hubCopy = solved.size >= 3
-    ? 'Madde, enerji, uzay ve zaman arasındaki etkileşimleri inceleyen temel bilim.'
-    : `Tümevarım: ${solved.size}/6 bağ kuruldu. En az 3 olay eşleştirip tanımı aç.`;
+    ? 'Bu olayların ortak yanı ne? Kendi fizik tanımını yaz.'
+    : `Tümevarım: ${solved.size}/6 bağ kuruldu. Üç olayın ortak yönünü bul.`;
   wrapCanvasLines(ctx, hubCopy, hubR * 1.65).forEach((ln, i, arr) => {
     ctx.fillText(ln, hub.x, hub.y - 2 + (i - (arr.length - 1) / 2) * 13 + 12);
   });
 
   // Bottom feedback strip
-  const bot = lab.toScreen(0, -3.05);
+  const bot = lab.toScreen(0, -3.08);
   const stripW = Math.min(lab.width - 36, 680);
-  let stripText = 'Aşağıdaki seçiciden bu olayın doğrudan kesiştiği disiplini tahmin edin.';
+  let stripText = 'Yukarıdaki olayı incele ve tuvaldeki ilgili disiplin düğümüne tıkla.';
   if (isCorrect) {
     stripText = `✓ Doğru: ${item.name} · Ortak fizik ekseni: ${item.pillar}`;
   } else if (hasGuess) {
-    stripText = `Tekrar deneyin: ${DISCIPLINES_911[guess].short} yerine ipucundaki temel sürece odaklanın.`;
+    stripText = `Tekrar dene: ${DISCIPLINES_911[guess].short} yerine ipucundaki temel sürece odaklan.`;
   }
   drawMissionBadge911(ctx, bot.x, bot.y, stripW, stripText, isCorrect, isDark);
   ctx.restore();
@@ -290,15 +369,33 @@ export const GRADE9_HEAT_SCIENCE = [
     title: 'Fizik Bilimi ve Diğer Disiplinler',
     skill: 'FBAB10 • Tümevarımsal Akıl Yürütme',
     outcome: 'Fizik biliminin astronomi, biyoloji, görsel sanatlar, kimya, matematik ve müzik gibi disiplinlerle ilişkilerini belirleyerek fizik biliminin tanımına tümevarımsal akıl yürütmeyle ulaşır.',
-    context: 'Gözümüzün odaklanması, gitar telinin tizleşmesi, yıldırım sesinin gecikmesi ve gezegen yörüngeleri hangi ortak temel bilimin alanıdır?',
+    context: 'Okulun bilim sergisinde “Fizik nedir?” köşesini sen hazırlıyorsun. İki farklı olayı gözlemle. Bir müzisyen ve bir biyolog da bu köşede kendinden bir şey bulabilir mi?',
+    study(state, notes) {
+      const links = Array.from(state.solvedDiscs || [], i => DISCIPLINES_911[i]);
+      const item = DISCIPLINES_911[state.caseIdx];
+      const collecting = notes.size < 2;
+      return {
+        title: 'Serginin açılış cümlesi',
+        capture: state.activeScreen === 'events' ? SCENES_911[state.sceneIdx].name : null,
+        nextScreen: collecting ? 'events' : 'disciplines',
+        reading: state.activeScreen === 'disciplines' ? item.phenomenon : '',
+        records: links.map(d => d.short + ' · ' + d.phenomenon),
+        missing: !notes.size ? 'Bir ayarı değiştir. İki farklı olaydan birer ölçüm ekleyip sergi için fiziği tanımlayacaksın.'
+          : collecting ? 'Bir ölçüm ekledin. Olay Sahnesi menüsünden farklı bir olay seç ve ikinci ölçümü ekle.'
+          : links.length < 3 ? 'Disiplinler ve Tanım’da üç farklı olayı eşleştir. Şu an ' + links.length + '/3.'
+          : '',
+        prompts: ['İki gözleminde neler değişti? İki disiplin seçip gözlemlerinle bağlantılarını açıkla.', 'Bu örnekleri kapsayan fizik tanımını kendi cümlelerinle yaz.'],
+        review: 'Tanımın hem göz merceğini hem de bir gitar telini açıklamaya yer veriyor mu?'
+      };
+    },
     screens: [
       { id: 'events', label: '1. Doğa Olayları' },
       { id: 'disciplines', label: '2. Disiplinler ve Tanım' }
     ],
     steps: [
-      'Tahmin et: Yıldırım çaktığında ışığın mı yoksa sesin mi daha önce ulaşacağını ve uzaklık iki katına çıkınca gecikmenin nasıl değişeceğini öngör; ardından sahnede gözlemle.',
-      'Gözle: Güneş paneli ve sıcak hava balonunda kaynak şiddetini değiştirerek enerji dönüşümü ile özkütle farkını (Δρ) karşılaştır.',
-      'Açıkla (Tümevarım): "2. Disiplinler ve Tanım" sekmesinde 6 disipline ait olay kartlarını eşleştir; ortak eksenlerden yola çıkarak fizik bilimini kendi cümlelerinle tanımla.'
+      'Bir sahne seç. Tek bir ayarı değiştirdiğinde hangi büyüklüğün değişeceğini tahmin et.',
+      'İki farklı sahnede birer ölçümü çalışmana ekle. Sonra Disiplinler ve Tanım sekmesinde üç olay kartını eşleştir.',
+      'Gözlemlerinle kartların ortak yanlarını bul. Sergi için bir fizik tanımı yaz ve yeni bir örnekle sına.'
     ],
     misconception: 'Fiziğin yalnızca cansız cisimlerin itilip çekilmesiyle veya soyut hesaplamalarla ilgili olduğu sanılır; oysa fizik, müzikten biyolojiye kadar madde, enerji, uzay ve zaman arasındaki tüm etkileşimleri inceler.',
     boundary: '20 °C havada ses sürati 343 m/s, ışık sürati ~3×10⁸ m/s alınır. Güneş paneli çıkış gücü nitel ilişkiyi gösteren temsili bir değerdir; balon özkütlesi ideal gaz oranıyla hesaplanır.',
@@ -336,7 +433,7 @@ export const GRADE9_HEAT_SCIENCE = [
         type: 'select',
         default: -1,
         visibleWhen: (st) => st.activeScreen === 'disciplines',
-        options: [{ value: -1, label: '— Disiplin seçin —' }, ...DISCIPLINES_911.map((d, idx) => ({ value: idx, label: d.name }))]
+        options: [{ value: -1, label: '— Disiplin seçin —' }, ...DISCIPLINES_911.map((d, idx) => ({ value: idx, label: d.name })).sort((a, b) => a.label.localeCompare(b.label, 'tr'))]
       }
     ],
     presets: [
@@ -366,6 +463,7 @@ export const GRADE9_HEAT_SCIENCE = [
       if (id === 'guessDisc' || id === 'caseIdx') {
         if (!(state.solvedDiscs instanceof Set)) state.solvedDiscs = new Set();
         const cIdx = clamp(Math.round(Number(state.caseIdx) || 0), 0, DISCIPLINES_911.length - 1);
+        if (id === 'caseIdx') state.guessDisc = -1;
         if (Math.round(Number(state.guessDisc)) === cIdx) state.solvedDiscs.add(cIdx);
         return;
       }
@@ -408,42 +506,78 @@ export const GRADE9_HEAT_SCIENCE = [
       if (sIdx === 0) {
         const panelDist = clamp(Number(state.panelDist) || 1.2, 1.0, 3.0);
         const watts = solarOutputWatts(state.intensity, panelDist);
-        const goalMet = watts >= SOLAR_GOAL_W;
+
         const benchY = -3.10;
-        const panX = -2.68;
-        const panY = -1.44;
-        const motX = 2.77;
-        const motY = 0.27;
-        const angle = 0.33;
-        const panelHalf = 1.72;
+        const panX = -2.35;
+        const panY = -1.35;
+        const motX = 2.65;
+        const motY = 0.25;
+        const angle = 0.34;
+        const panelHalf = 1.68;
         const distNorm = (panelDist - 1.0) / 2.0;
-        const sunX = lerp(-4.55, -6.35, distNorm);
-        const sunY = lerp(1.55, 2.65, distNorm);
+        const sunX = lerp(-4.45, -6.45, distNorm);
+        const sunY = lerp(1.25, 2.55, distNorm);
         const pSun = lab.toScreen(sunX, sunY);
         const pPan = lab.toScreen(panX, panY);
         const pMot = lab.toScreen(motX, motY);
         const px = lab.scale;
-        lab.drawCircuitPanel(-7.74, 3.75, 7.74, -3.16);
-        lab.drawLabBench(benchY, -7.48, 7.48, { thickness: 0.33, ticks: true, material: 'steel' });
+
+        const bayTL = lab.toScreen(-7.7, 3.7);
+        const bayBR = lab.toScreen(7.7, -3.16);
+        drawSkyBackdrop(ctx, bayTL.x, bayTL.y, bayBR.x - bayTL.x, bayBR.y - bayTL.y, {
+          mode: 'daylight',
+          t,
+          dark: lab.isDark,
+          horizonFrac: 0.78
+        });
+        lab.drawLabBench(benchY, -7.48, 7.48, { thickness: 0.34, ticks: true, material: 'steel' });
 
         ctx.save();
-        const sunHalo = ctx.createRadialGradient(pSun.x, pSun.y, 0, pSun.x, pSun.y, px * 1.15);
-        sunHalo.addColorStop(0, '#ffdc63');
-        sunHalo.addColorStop(0.45, `rgba(250, 204, 21, ${0.3 + pFrac * 0.5})`);
+        // Slanted optical/solar guide rail for draggable light source
+        const railA = lab.toScreen(-6.6, 2.65);
+        const railB = lab.toScreen(-4.2, 1.08);
+        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.55)' : 'rgba(51, 65, 85, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(railA.x, railA.y);
+        ctx.lineTo(railB.x, railB.y);
+        ctx.stroke();
+
+        // Translucent 1/d² light cone from lamp onto photovoltaic cells
+        const pConeL = lab.toScreen(panX - panelHalf * Math.cos(angle), panY - panelHalf * Math.sin(angle));
+        const pConeR = lab.toScreen(panX + panelHalf * Math.cos(angle), panY + panelHalf * Math.sin(angle));
+        const coneG = ctx.createLinearGradient(pSun.x, pSun.y, pPan.x, pPan.y);
+        coneG.addColorStop(0, `rgba(253, 224, 71, ${(0.22 + pFrac * 0.34).toFixed(2)})`);
+        coneG.addColorStop(1, `rgba(250, 204, 21, ${(0.04 + (watts / 450) * 0.18).toFixed(2)})`);
+        ctx.fillStyle = coneG;
+        ctx.beginPath();
+        ctx.moveTo(pSun.x, pSun.y);
+        ctx.lineTo(pConeL.x, pConeL.y);
+        ctx.lineTo(pConeR.x, pConeR.y);
+        ctx.closePath();
+        ctx.fill();
+
+        const sunHalo = ctx.createRadialGradient(pSun.x, pSun.y, 0, pSun.x, pSun.y, px * 1.18);
+        sunHalo.addColorStop(0, '#fef08a');
+        sunHalo.addColorStop(0.45, `rgba(250, 204, 21, ${0.32 + pFrac * 0.52})`);
         sunHalo.addColorStop(1, 'rgba(245, 158, 11, 0)');
         ctx.fillStyle = sunHalo;
         ctx.beginPath();
-        ctx.arc(pSun.x, pSun.y, px * 1.15, 0, Math.PI * 2);
+        ctx.arc(pSun.x, pSun.y, px * 1.18, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#f5b91f';
+        ctx.strokeStyle = '#fef9c3';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(pSun.x, pSun.y, px * 0.38, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
 
-        // Rays land on the four cell columns as the panel and beam scale together.
+        // Photon ray packets landing on cell columns
         for (let r = 0; r < 4; r++) {
           const u = (r - 1.5) / 2;
-          const sx = sunX + 0.18 + u * 0.32;
+          const sx = sunX + 0.18 + u * 0.28;
           const sy = sunY - 0.22;
           const ex = panX + u * panelHalf * Math.cos(angle) - 0.13 * Math.sin(angle);
           const ey = panY + u * panelHalf * Math.sin(angle) + 0.13 * Math.cos(angle);
@@ -452,37 +586,43 @@ export const GRADE9_HEAT_SCIENCE = [
           const packet = lab.toScreen(lerp(sx, ex, phase), lerp(sy, ey, phase));
           ctx.fillStyle = '#fff7c0';
           ctx.beginPath();
-          ctx.arc(packet.x, packet.y, Math.max(1.5, px * 0.075), 0, Math.PI * 2);
+          ctx.arc(packet.x, packet.y, Math.max(1.8, px * 0.08), 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
 
-        lab.drawBlock(panX, (benchY + panY) / 2, 0.19, panY - benchY, { color: '#5d7683' });
-        lab.drawBlock(panX, benchY + 0.10, 0.91, 0.20, { color: '#35515e' });
+        lab.registerHandle('lamp_dist', sunX, sunY, (wx) => {
+          const n = clamp((wx - (-4.45)) / (-6.45 - (-4.45)), 0, 1);
+          state.panelDist = Math.round((1.0 + n * 2.0) * 10) / 10;
+          state.syncUI?.();
+        }, { color: PALETTE.amber, radius: 16 });
+
+        lab.drawBlock(panX, (benchY + panY) / 2, 0.20, panY - benchY, { color: '#5d7683' });
+        lab.drawBlock(panX, benchY + 0.10, 0.94, 0.20, { color: '#35515e' });
         lab.drawBlock(motX, (benchY + motY) / 2, 0.31, motY - benchY, { color: '#5d7683' });
-        lab.drawBlock(motX, benchY + 0.10, 0.97, 0.20, { color: '#35515e' });
+        lab.drawBlock(motX, benchY + 0.10, 0.98, 0.20, { color: '#35515e' });
 
         ctx.save();
         ctx.translate(pPan.x, pPan.y);
         ctx.rotate(-angle);
-        ctx.fillStyle = '#243e4a';
-        ctx.strokeStyle = '#b9d2df';
-        ctx.lineWidth = 1.8;
-        const panelH = px * 0.31;
+        ctx.fillStyle = '#1e3a4a';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        const panelH = px * 0.33;
         ctx.beginPath();
-        ctx.roundRect(-panelHalf * px, -panelH / 2, panelHalf * px * 2, panelH, 3);
+        ctx.roundRect(-panelHalf * px, -panelH / 2, panelHalf * px * 2, panelH, 4);
         ctx.fill();
         ctx.stroke();
         for (let i = 0; i < 8; i++) {
           const cellW = panelHalf * px / 4;
-          ctx.fillStyle = i % 2 ? '#266d9a' : '#3084ab';
-          ctx.fillRect(-panelHalf * px + i * cellW + 1.3, -panelH * 0.32, cellW - 2.6, panelH * 0.64);
+          ctx.fillStyle = i % 2 ? '#1d4ed8' : '#0284c7';
+          ctx.fillRect(-panelHalf * px + i * cellW + 1.5, -panelH * 0.34, cellW - 3, panelH * 0.68);
         }
         ctx.restore();
 
         const wireConfigs = [
-          { wireY: -2.48, wireColor: '#b45309', panOff: 0.28, motOff: -0.10 },
-          { wireY: -2.70, wireColor: '#264b5c', panOff: 0.52, motOff: 0.10 }
+          { wireY: -2.44, wireColor: '#dc2626', panOff: 0.28, motOff: -0.10 },
+          { wireY: -2.68, wireColor: '#2563eb', panOff: 0.52, motOff: 0.10 }
         ];
         for (const { wireY, wireColor, panOff, motOff } of wireConfigs) {
           const startX = panX + panOff * Math.cos(angle) + 0.14 * Math.sin(angle);
@@ -495,7 +635,8 @@ export const GRADE9_HEAT_SCIENCE = [
           ];
           ctx.save();
           ctx.strokeStyle = wireColor;
-          ctx.lineWidth = Math.max(1.4, px * 0.047);
+          ctx.lineWidth = Math.max(1.8, px * 0.052);
+          ctx.lineJoin = 'round';
           ctx.beginPath();
           joints.forEach(([x, y], i) => {
             const p = lab.toScreen(x, y);
@@ -503,13 +644,23 @@ export const GRADE9_HEAT_SCIENCE = [
             else ctx.lineTo(p.x, p.y);
           });
           ctx.stroke();
+          // Animated current electron pulse along red wire
+          if (wireColor === '#dc2626') {
+            const u = (t * (0.4 + watts / 350)) % 1;
+            const pulsePt = lab.toScreen(lerp(startX + 0.18, motX + motOff, u), wireY);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(pulsePt.x, pulsePt.y, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
           ctx.restore();
         }
 
+        // Rotor + aerodynamic fan blades + live breeze streamline chevrons
         ctx.save();
         ctx.translate(pMot.x, pMot.y);
         const rim = clamp(px * 0.11, 2, 7);
-        ctx.strokeStyle = '#587586';
+        ctx.strokeStyle = '#64748b';
         ctx.lineWidth = rim;
         ctx.beginPath();
         ctx.arc(0, 0, px * 1.34, 0, Math.PI * 2);
@@ -518,29 +669,42 @@ export const GRADE9_HEAT_SCIENCE = [
         for (let b = 0; b < 3; b++) {
           ctx.save();
           ctx.rotate(ang + (b * Math.PI * 2) / 3);
-          ctx.fillStyle = '#168b77';
+          ctx.fillStyle = '#0d9488';
           ctx.beginPath();
-          ctx.ellipse(px * 0.68, 0, px * 0.56, px * 0.16, 0.10, 0, Math.PI * 2);
+          ctx.ellipse(px * 0.68, 0, px * 0.56, px * 0.17, 0.10, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
-        ctx.fillStyle = '#22404c';
-        ctx.strokeStyle = '#c4e0df';
-        ctx.lineWidth = 1.7;
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(0, 0, px * 0.29, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
 
+        // Breeze streamlines pushed out right of rotor
+        for (let row = -1; row <= 1; row++) {
+          const pS0 = lab.toScreen(motX + 1.45, motY + row * 0.42);
+          const pS1 = lab.toScreen(motX + 2.65, motY + row * 0.52);
+          drawFlowStreamlines(ctx, [pS0, pS1], {
+            t,
+            speed: 0.9 + watts / 180,
+            color: PALETTE.emerald,
+            width: 1.6,
+            alpha: 0.62,
+            chevrons: 2
+          });
+        }
+
         const gaugeY = 1.52;
         const gaugeRadius = 1.02;
-        // Connect power-meter tap lead from motor pedestal cleanly into bottom of Güç wattmeter
         ctx.save();
-        const pTap0 = lab.toScreen(3.45, -2.55);
-        const pTap1 = lab.toScreen(5.62, -2.55);
-        const pTap2 = lab.toScreen(5.62, gaugeY - gaugeRadius);
-        ctx.strokeStyle = goalMet ? PALETTE.emerald : PALETTE.amber;
+        const pTap0 = lab.toScreen(3.35, -2.50);
+        const pTap1 = lab.toScreen(5.65, -2.50);
+        const pTap2 = lab.toScreen(5.65, gaugeY - gaugeRadius);
+        ctx.strokeStyle = PALETTE.amber;
         ctx.lineWidth = Math.max(1.8, px * 0.055);
         ctx.lineJoin = 'round';
         ctx.beginPath();
@@ -549,79 +713,131 @@ export const GRADE9_HEAT_SCIENCE = [
         ctx.lineTo(pTap2.x, pTap2.y);
         ctx.stroke();
         ctx.restore();
-        lab.drawAnalogGauge(5.62, gaugeY, gaugeRadius, watts, 450, 'Güç', 'W', goalMet ? PALETTE.emerald : PALETTE.amber, false);
+        lab.drawAnalogGauge(5.65, gaugeY, gaugeRadius, watts, 450, 'Güç', 'W', PALETTE.amber, false);
         const pBadge = lab.toScreen(-0.15, 3.68);
         drawMissionBadge911(
           ctx,
           pBadge.x,
           pBadge.y,
-          310,
-          goalMet
-            ? `✓ GÖREV BAŞARILI: ${fmt(watts, 0)} W ≥ ${SOLAR_GOAL_W} W (I ∝ 1/d²)`
-            : `◎ GÖREV: Güç ≥ ${SOLAR_GOAL_W} W Üret (${fmt(watts, 0)} W • Ayarlanıyor)`,
-          goalMet,
+          320,
+          'Paneli uzaklaştırınca motorun devri nasıl değişiyor?',
+          false,
           lab.isDark
         );
-        lab.queueLabel(`Işık (d=${fmt(panelDist, 1)} m, 1/d²=${fmt(1 / (panelDist * panelDist), 2)})`, sunX + 0.5, sunY + 0.95, { color: '#b45309' });
-        lab.queueLabel('Fotovoltaik panel', panX, -0.52, { color: PALETTE.blue });
-        lab.queueLabel('Motor ve pervane', 3.45, -1.65, { color: PALETTE.emerald });
+        const pPill = lab.toScreen(-2.35, -2.75);
+        drawInstrumentPill(ctx, pPill.x, pPill.y, 'Panel uzaklığı', `${fmt(panelDist, 1)} m`, {
+          accent: PALETTE.blue,
+          dark: lab.isDark
+        });
+        lab.queueLabel('Fotovoltaik Panel', panX, -0.42, { color: PALETTE.blue });
+        lab.queueLabel('Motor & Pervane', motX + 0.1, -1.65, { color: PALETTE.emerald });
       } else if (sIdx === 1) {
-        // SCENE 1: Lightning Flash vs Expanding Sonic Shockwave -> Observer Tower (Space & Time!)
-        const stormX = -4.8;
-        const stormY = 2.3;
+        // SCENE 1: Storm Diorama · Branching Lightning vs Acoustic Shockwaves -> Observatory
+        const stormX = -4.9;
+        const stormY = 2.35;
         const obsX = stormX + state.distance * THUNDER_SCENE_UNITS_PER_KM;
         const soundDelay = (state.distance * 1000) / CONST.c_sound_air;
-        const stormSafe = state.distance >= STORM_SAFE_KM;
+
         const cycle = t % Math.max(4.5, soundDelay + 1.5);
         const flashOn = cycle < 0.35;
         const waveR = cycle * CONST.c_sound_air / 1000 * THUNDER_SCENE_UNITS_PER_KM;
+
+        const bayTL = lab.toScreen(-7.7, 3.7);
+        const bayBR = lab.toScreen(7.7, -3.1);
+        drawSkyBackdrop(ctx, bayTL.x, bayTL.y, bayBR.x - bayTL.x, bayBR.y - bayTL.y, {
+          mode: 'storm',
+          t,
+          dark: lab.isDark,
+          horizonFrac: 0.72
+        });
 
         const pStorm = lab.toScreen(stormX, stormY);
         const pGround = lab.toScreen(stormX, -3.1);
         const pObs = lab.toScreen(obsX, -3.1);
 
         ctx.save();
-        // Storm cloud silhouette
-        ctx.fillStyle = lab.isDark ? '#334155' : '#64748b';
-        [[-36, 0, 26], [0, -10, 34], [38, 2, 25]].forEach(([ox, oy, rr]) => {
+        // Diagonal rain streaks under cloud
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
+        ctx.lineWidth = 1.2;
+        for (let r = 0; r < 14; r++) {
+          const rx = pStorm.x - 52 + ((r * 19) % 104);
+          const ry = pStorm.y + 22 + (((t * 160) + r * 31) % 115);
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 4, ry + 13);
+          ctx.stroke();
+        }
+
+        // Layered thundercloud
+        ctx.fillStyle = lab.isDark ? '#1e293b' : '#475569';
+        [[-40, 4, 28], [-12, -10, 36], [20, -6, 32], [44, 6, 24]].forEach(([ox, oy, rr]) => {
           ctx.beginPath();
           ctx.arc(pStorm.x + ox, pStorm.y + oy, rr, 0, Math.PI * 2);
           ctx.fill();
         });
 
-        // Instant lightning bolt (light reaches observer almost instantaneously!)
-        ctx.strokeStyle = flashOn ? '#fef08a' : 'rgba(250, 204, 21, 0.32)';
-        ctx.lineWidth = flashOn ? 4.5 : 2.0;
+        // Main jagged bolt + fork branch
+        ctx.strokeStyle = flashOn ? '#fef08a' : 'rgba(250, 204, 21, 0.38)';
+        ctx.lineWidth = flashOn ? 4.8 : 2.1;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(pStorm.x, pStorm.y + 18);
-        ctx.lineTo(pStorm.x - 16, pStorm.y + 72);
-        ctx.lineTo(pStorm.x + 12, pStorm.y + 92);
-        ctx.lineTo(pStorm.x - 8, pGround.y);
+        ctx.moveTo(pStorm.x, pStorm.y + 16);
+        ctx.lineTo(pStorm.x - 18, pStorm.y + 62);
+        ctx.lineTo(pStorm.x + 12, pStorm.y + 84);
+        ctx.lineTo(pStorm.x - 10, pStorm.y + 126);
+        ctx.lineTo(pStorm.x - 4, pGround.y);
+        ctx.stroke();
+        // Fork
+        ctx.lineWidth = flashOn ? 2.4 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(pStorm.x + 12, pStorm.y + 84);
+        ctx.lineTo(pStorm.x + 34, pStorm.y + 114);
+        ctx.lineTo(pStorm.x + 28, pStorm.y + 138);
         ctx.stroke();
 
-        // Expanding acoustic thunder shockwave ring traveling from strike point
+        // Ground distance ruler connecting strike point to tower
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pGround.x, pGround.y - 12);
+        ctx.lineTo(pObs.x, pObs.y - 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Multiple expanding acoustic wavefronts
         const rPx = waveR * lab.scale;
-        if (rPx > 6 && rPx < 680) {
-          ctx.strokeStyle = PALETTE.cyan;
-          ctx.lineWidth = 3.2;
-          ctx.globalAlpha = clamp(1 - rPx / 680, 0.15, 0.92);
-          ctx.beginPath();
-          ctx.arc(pStorm.x, pGround.y - 88, rPx, -Math.PI * 0.55, 0.08);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
+        for (let ring = 0; ring < 2; ring++) {
+          const rr = rPx - ring * 18;
+          if (rr > 8 && rr < 700) {
+            ctx.strokeStyle = ring === 0 ? PALETTE.cyan : '#7dd3fc';
+            ctx.lineWidth = ring === 0 ? 3.2 : 1.8;
+            ctx.globalAlpha = clamp(1 - rr / 700, 0.14, ring === 0 ? 0.92 : 0.55);
+            ctx.beginPath();
+            ctx.arc(pStorm.x, pGround.y - 68, rr, -Math.PI * 0.52, 0.12);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
         }
 
-        // Draggable Observatory Tower at obsX
+        // Meteorological Observatory Tower
         const hitSound = cycle >= soundDelay - 1e-9;
-        ctx.fillStyle = hitSound ? '#10b981' : '#475569';
-        ctx.fillRect(pObs.x - 12, pObs.y - 86, 24, 86);
+        ctx.fillStyle = hitSound ? '#065f46' : '#334155';
         ctx.strokeStyle = hitSound ? '#6ee7b7' : '#cbd5e1';
         ctx.lineWidth = 2;
-        ctx.strokeRect(pObs.x - 12, pObs.y - 86, 24, 86);
-        // Sensor dome
+        ctx.beginPath();
+        ctx.moveTo(pObs.x - 16, pObs.y);
+        ctx.lineTo(pObs.x - 10, pObs.y - 84);
+        ctx.lineTo(pObs.x + 10, pObs.y - 84);
+        ctx.lineTo(pObs.x + 16, pObs.y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Observatory dome + acoustic dish
         ctx.fillStyle = hitSound ? '#34d399' : '#38bdf8';
         ctx.beginPath();
-        ctx.arc(pObs.x, pObs.y - 88, 12, Math.PI, 0);
+        ctx.arc(pObs.x, pObs.y - 86, 13, Math.PI, 0);
         ctx.fill();
         ctx.restore();
 
@@ -631,26 +847,28 @@ export const GRADE9_HEAT_SCIENCE = [
           if (state.syncUI) state.syncUI();
         }, { color: PALETTE.cyan, radius: 16 });
 
-        const pBadge = lab.toScreen(0.2, 3.55);
+        const pBadge = lab.toScreen(-0.2, 3.55);
         drawMissionBadge911(
           ctx,
           pBadge.x,
           pBadge.y,
-          355,
-          stormSafe
-            ? `✓ GÜVENLİ MESAFE: d = 343·${fmt(soundDelay, 1)}s = ${fmt(state.distance, 1)} km (≥ 3.0 km)`
-            : `◎ FIRTINA UYARISI: d = ${fmt(state.distance, 1)} km (< 3.0 km • Uzaklaştır)`,
-          stormSafe,
+          365,
+          'Uzaklık iki katına çıkarsa ses gecikmesi ne olur?',
+          false,
           lab.isDark
         );
 
-        lab.drawAnalogGauge(5.8, 1.75, 0.94, Math.min(soundDelay, cycle), Math.max(5, soundDelay * 1.15), 'Ses Gecikmesi', 's', PALETTE.cyan, false);
-        lab.queueLabel(`Işık Anında • Δt = d / 343 = ${fmt(soundDelay, 2)} s`, -0.2, 2.55, { color: PALETTE.cyan });
-        lab.queueLabel(`Gözlem Kulesi (${fmt(state.distance, 1)} km)`, obsX, -0.35, { color: PALETTE.emerald });
+        const pTimer = lab.toScreen(0.2, 2.55);
+        drawInstrumentPill(ctx, pTimer.x, pTimer.y, 'Işık Anında · Ses Sayacı', `t = ${fmt(Math.min(soundDelay, cycle), 2)} s / ${fmt(soundDelay, 2)} s`, {
+          accent: PALETTE.cyan,
+          dark: lab.isDark
+        });
+        lab.drawAnalogGauge(5.8, 1.65, 0.94, Math.min(soundDelay, cycle), Math.max(5, soundDelay * 1.15), 'Ses Gecikmesi', 's', PALETTE.cyan, false);
+        lab.queueLabel(`Gözlem Kulesi (${fmt(state.distance, 1)} km)`, obsX, -0.15, { color: PALETTE.emerald });
       } else {
-        // SCENE 2: Hot-Air Balloon -> Thermal Agitation -> Density Drop -> Lift!
+        // SCENE 2: Hot-Air Balloon -> Altitude Sky + Inside vs Outside Air Density + Vectors
         const by = state.balloonY ?? lerp(-1.5, 2.0, clamp((pFrac - 0.25) / 0.75, 0, 1));
-        const visBy = lerp(-1.25, 1.15, clamp((by + 1.5) / 3.5, 0, 1));
+        const visBy = lerp(-1.25, 1.12, clamp((by + 1.5) / 3.5, 0, 1));
         const envR = 1.48 * lab.scale;
         const skirtDrop = 1.38 * lab.scale;
         const skirtHalf = 0.48 * lab.scale;
@@ -661,29 +879,36 @@ export const GRADE9_HEAT_SCIENCE = [
         const rhoIn = rhoOut * ((20 + 273.15) / (tempC + 273.15));
         const deltaRho = rhoOut - rhoIn;
         const altM = clamp((by + 1.5) * 45, 0, 160);
-        const goalMet = altM >= BALLOON_GOAL_M;
+
+
+        const bayTL = lab.toScreen(-7.7, 3.7);
+        const bayBR = lab.toScreen(7.7, -3.1);
+        drawSkyBackdrop(ctx, bayTL.x, bayTL.y, bayBR.x - bayTL.x, bayBR.y - bayTL.y, {
+          mode: 'altitude',
+          t,
+          dark: lab.isDark,
+          horizonFrac: 0.85
+        });
 
         ctx.save();
-        // Target 40 m dashed altitude reference line
-        const targetVisY = lerp(-1.25, 1.15, clamp((BALLOON_GOAL_M / 45) / 3.5, 0, 1));
-        const pGoalL = lab.toScreen(-3.6, targetVisY);
-        const pGoalR = lab.toScreen(3.8, targetVisY);
-        ctx.strokeStyle = goalMet ? 'rgba(16, 185, 129, 0.7)' : 'rgba(245, 158, 11, 0.7)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([6, 4]);
-        ctx.beginPath();
-        ctx.moveTo(pGoalL.x, pGoalL.y);
-        ctx.lineTo(pGoalR.x, pGoalR.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        // Denser cooler outside air molecules flanking balloon
+        ctx.fillStyle = lab.isDark ? 'rgba(125, 211, 252, 0.58)' : 'rgba(2, 132, 199, 0.42)';
+        for (let m = 0; m < 18; m++) {
+          const side = m % 2 === 0 ? -1 : 1;
+          const ax = pBal.x + side * (envR + 26 + (m * 11) % 72) + Math.sin(t * 1.4 + m) * 5;
+          const ay = pBal.y - 45 + ((m * 29) % 150) + Math.cos(t * 1.2 + m) * 4;
+          ctx.beginPath();
+          ctx.arc(ax, ay, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
-        // Balloon envelope with warm multi-stop studio gradient (world-scaled so basket never overlaps)
+        // Balloon envelope with warm vertical gore panels
         const envG = ctx.createRadialGradient(pBal.x - envR * 0.26, pBal.y - envR * 0.34, envR * 0.12, pBal.x, pBal.y, envR * 1.12);
         envG.addColorStop(0, '#fde047');
         envG.addColorStop(0.45, '#f97316');
         envG.addColorStop(1, '#991b1b');
         ctx.fillStyle = envG;
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.52)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(pBal.x, pBal.y, envR, Math.PI * 0.85, Math.PI * 0.15, false);
@@ -693,18 +918,29 @@ export const GRADE9_HEAT_SCIENCE = [
         ctx.fill();
         ctx.stroke();
 
-        // Agitated internal air molecules (faster with higher burner intensity!)
-        const molSpeed = 1.5 + pFrac * 5.0;
-        for (let m = 0; m < 14; m++) {
-          const mx = pBal.x + Math.sin(t * molSpeed + m * 2.1) * envR * 0.58;
-          const my = pBal.y + Math.cos(t * molSpeed * 0.85 + m * 1.7) * envR * 0.52;
-          ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+        // Envelope gore ribs
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.lineWidth = 1.2;
+        for (const frac of [-0.45, 0, 0.45]) {
           ctx.beginPath();
-          ctx.arc(mx, my, Math.max(2.4, lab.scale * 0.075), 0, Math.PI * 2);
+          ctx.moveTo(pBal.x, pBal.y - envR);
+          ctx.quadraticCurveTo(pBal.x + frac * envR * 1.4, pBal.y, pBal.x + frac * skirtHalf * 0.7, pBal.y + skirtDrop);
+          ctx.stroke();
+        }
+
+        // Sparse fast warm air molecules inside envelope
+        const molCount = Math.round(lerp(13, 7, (pFrac - 0.15) / 0.85));
+        const molSpeed = 1.8 + pFrac * 5.4;
+        for (let m = 0; m < molCount; m++) {
+          const mx = pBal.x + Math.sin(t * molSpeed + m * 2.1) * envR * 0.54;
+          const my = pBal.y + Math.cos(t * molSpeed * 0.85 + m * 1.7) * envR * 0.48;
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+          ctx.beginPath();
+          ctx.arc(mx, my, Math.max(2.6, lab.scale * 0.08), 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Burner flame jet seated neatly in the throat between basket and envelope
+        // Burner flame jet
         const throatGap = Math.max(8, pBask.y - (pBal.y + skirtDrop));
         const flameH = Math.min(throatGap * 0.82, (0.22 + pFrac * 0.34) * lab.scale + Math.sin(t * 16) * 2);
         ctx.fillStyle = '#fef08a';
@@ -712,7 +948,6 @@ export const GRADE9_HEAT_SCIENCE = [
         ctx.ellipse(pBal.x, pBal.y + skirtDrop + throatGap * 0.35, Math.max(4, lab.scale * 0.15), Math.max(4, flameH * 0.5), 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Rigging cords + wicker basket
         const baskW = 0.88 * lab.scale;
         const baskH = 0.56 * lab.scale;
         ctx.strokeStyle = lab.isDark ? '#cbd5e1' : '#475569';
@@ -733,23 +968,26 @@ export const GRADE9_HEAT_SCIENCE = [
         ctx.stroke();
         ctx.restore();
 
+        // Buoyancy vs Weight vectors on balloon center
+        const liftLen = 0.85 + deltaRho * 4.5;
+        lab.drawVector(-2.05, visBy + 0.45, 0, liftLen, { color: PALETTE.emerald, label: 'F_k' });
+        lab.drawVector(-2.55, visBy + 0.95, 0, -1.15, { color: PALETTE.red, label: 'G' });
+
         const pBadge = lab.toScreen(0, 3.62);
         drawMissionBadge911(
           ctx,
           pBadge.x,
           pBadge.y,
-          355,
-          goalMet
-            ? `✓ HEDEF İRTİFA AŞILDI: ${fmt(altM, 0)} m ≥ ${BALLOON_GOAL_M} m (Δρ=${fmt(deltaRho, 2)} kg/m³)`
-            : `◎ GÖREV: Balonu h ≥ ${BALLOON_GOAL_M} m Çıkar (${fmt(altM, 0)} m • Isıyı Artır)`,
-          goalMet,
+          365,
+          'İçerideki hava ısındığında özkütlesi nasıl değişir?',
+          false,
           lab.isDark
         );
 
-        lab.drawThermometer(-4.8, -2.5, 4.4, tempC, 0, 140);
-        lab.drawAnalogGauge(5.4, 1.4, 0.95, altM, 160, 'İrtifa', 'm', goalMet ? PALETTE.emerald : PALETTE.orange, false);
-        lab.queueLabel(`İç: ${fmt(tempC, 0)} °C • ρ_iç=${fmt(rhoIn, 2)}`, -4.8, 2.55, { color: PALETTE.orange });
-        lab.queueLabel(`Hedef ${BALLOON_GOAL_M} m`, 3.1, targetVisY + 0.28, { color: goalMet ? PALETTE.emerald : PALETTE.amber });
+        lab.drawThermometer(-4.95, -2.5, 4.4, tempC, 0, 140);
+        lab.drawAnalogGauge(5.45, 1.4, 0.95, altM, 160, 'İrtifa', 'm', PALETTE.orange, false);
+        lab.queueLabel(`İç: ${fmt(tempC, 0)} °C • ρ_iç=${fmt(rhoIn, 2)}`, -4.95, 2.55, { color: PALETTE.orange });
+
       }
 
       // Bottom 4-Pillar Physics Definition Strip
@@ -761,7 +999,7 @@ export const GRADE9_HEAT_SCIENCE = [
         const guess = Number.isFinite(Number(state.guessDisc)) ? Math.round(Number(state.guessDisc)) : -1;
         const item = DISCIPLINES_911[caseIdx];
         const solved = state.solvedDiscs instanceof Set ? state.solvedDiscs : new Set();
-        const count = solved.has(caseIdx) || guess === caseIdx ? Math.max(solved.size, guess === caseIdx ? 1 : 0) : solved.size;
+        const count = solved.size;
         const status = guess < 0 ? 'Tahmin bekleniyor' : (guess === caseIdx ? 'Doğru' : 'Tekrar dene');
         return {
           metrics: [
@@ -784,13 +1022,12 @@ export const GRADE9_HEAT_SCIENCE = [
         const panelDist = clamp(Number(state.panelDist) || 1.2, 1.0, 3.0);
         const watts = solarOutputWatts(state.intensity, panelDist);
         const rpm = Math.round(rotorAngularSpeed(watts) * 60 / (2 * Math.PI));
-        const goalMet = watts >= SOLAR_GOAL_W;
         return {
           metrics: [
             { label: 'Üretilen Güç', value: fmt(watts, 1), unit: 'W (temsili)' },
             { label: 'İlişkili Disiplin', value: 'Mühendislik', unit: '' },
             { label: 'Türbin Devri', value: String(rpm), unit: 'dev/dk' },
-            { label: 'Enerji Zinciri', value: goalMet ? 'Hedef ≥ 250 W' : 'Işık→Elk.→Har.', unit: '' }
+            { label: 'Enerji Zinciri', value: 'Işık → Elektrik → Hareket', unit: '' }
           ],
           headers: ['Şiddet (%)', 'Mesafe (m)', 'Temsili Güç (W)', 'Devir (dev/dk)'],
           row: [fmt(state.intensity, 0), fmt(panelDist, 1), fmt(watts, 1), String(rpm)],
@@ -1058,6 +1295,26 @@ export const GRADE9_HEAT_SCIENCE = [
 
         // Borosilicate graduated glass beaker with volumetric fluid & meniscus
         lab.drawGlassBeaker(cx, baseY, bw, bh, clamp(fillH / bh, 0.25, 0.90), fluidHex);
+        // Sıcaklık arttıkça hızlanan konveksiyon/ısı akış çizgileri
+        if (state.qKJ > 0) {
+          const pBotH = lab.toScreen(cx, baseY + 0.12);
+          const pTopH = lab.toScreen(cx, baseY + fillH - 0.15);
+          for (const ox of [-0.45, 0.45]) {
+            const pX = lab.toScreen(cx + ox, 0).x;
+            drawFlowStreamlines(ctx, [
+              [pX, pBotH.y],
+              [pX + (ox < 0 ? -6 : 6), (pBotH.y + pTopH.y) * 0.5],
+              [pX, pTopH.y]
+            ], {
+              t: state.t || 0,
+              speed: 18 + hotness * 42,
+              color: PALETTE.amber,
+              width: 1.5,
+              alpha: 0.46,
+              chevrons: 2
+            });
+          }
+        }
 
         // Moving 3D-shaded molecules inside liquid (kinetic energy scales with T)
         ctx.save();
@@ -1102,6 +1359,14 @@ export const GRADE9_HEAT_SCIENCE = [
       drawBeakerUnit(-3.75, state.mA, tA, state.molsA, PALETTE.red, 'Kap A • Su');
       const nameB = state.cB === 4184 ? 'Su' : state.cB === 2440 ? 'Alkol' : 'Yağ';
       drawBeakerUnit(2.85, state.mB, tB, state.molsB, PALETTE.blue, `Kap B · ${nameB}`);
+      {
+        const pComp = lab.toScreen(-0.45, 3.35);
+        drawInstrumentPill(ctx, pComp.x, pComp.y, 'Eşit Q → Farklı ΔT', `ΔT_A=${fmt(tA - 20, 1)}°C · ΔT_B=${fmt(tB - 20, 1)}°C`, {
+          accent: PALETTE.amber,
+          dark: lab.isDark,
+          align: 'center'
+        });
+      }
       const stopped = heatKJ < state.qKJ;
       lab.queueLabel(stopped ? `Sıvı sınırı · ${fmt(heatKJ, 1)} kJ / kap` : `${fmt(heatKJ, 1)} kJ / kap`,
         0, -3.92, { color: PALETTE.amber });
@@ -1430,29 +1695,32 @@ export const GRADE9_HEAT_SCIENCE = [
         ctx.fillText(`${Math.round(localT)}°`, pTop.x, pTop.y - 26);
       }
 
-      // Animated heat flux chevrons moving from Hot -> Cold
+      // Animated heat flux streamlines & chevrons moving from Hot -> Cold
       const rows = [-halfH * 0.55, 0, halfH * 0.55];
       const phase = state.fluxPhase || 0;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
       if (dT > 0) {
+        const xFL = lab.toScreen(-halfW + 0.15, 0).x;
+        const xFR = lab.toScreen(halfW - 0.15, 0).x;
         for (const ry of rows) {
-          for (let k = 0; k < 3; k++) {
-            const u = (phase + k / 3) % 1;
-            const wx = lerp(-halfW + 0.2, halfW - 0.2, u);
-            const sp = lab.toScreen(wx, ry);
-            ctx.globalAlpha = Math.sin(u * Math.PI);
-            ctx.beginPath();
-            ctx.moveTo(sp.x - 6, sp.y - 6);
-            ctx.lineTo(sp.x + 3, sp.y);
-            ctx.lineTo(sp.x - 6, sp.y + 6);
-            ctx.stroke();
-          }
+          const fy = lab.toScreen(0, ry).y;
+          drawFlowStreamlines(ctx, [[xFL, fy], [xFR, fy]], {
+            t: phase,
+            speed: clamp(P * 0.18 + 25, 24, 96),
+            color: '#ffffff',
+            width: 2.0,
+            alpha: 0.72,
+            chevrons: 3
+          });
         }
       }
-      ctx.globalAlpha = 1;
+      {
+        const pFourier = lab.toScreen(-7.8, halfH + 1.0);
+        drawInstrumentPill(ctx, pFourier.x, pFourier.y, 'Fourier Akısı', `k=${fmt(state.kMat, 2)} · ΔT=${fmt(dT, 0)}°C`, {
+          accent: P > 400 ? PALETTE.red : PALETTE.amber,
+          dark: lab.isDark,
+          align: 'left'
+        });
+      }
 
       // Dimension bracket for Δx below wall
       const dL = lab.toScreen(-halfW, -halfH - 1.0);

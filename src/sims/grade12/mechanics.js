@@ -508,7 +508,7 @@ export const GRADE12_MECHANICS = [
       'Açıkla: Dış net kuvvet sıfırken momentumun neden korunduğunu ve sabit itmede temas süresini artırmanın (tampon/hava yastığı) tepe kuvvetini nasıl düşürdüğünü açıkla.'
     ],
     misconception: 'Esnek olmayan çarpışmalarda kinetik enerji korunmaz; ancak dış net kuvvet sıfırsa toplam çizgisel momentum HER ZAMAN korunur.',
-    boundary: 'Hava rayı sürtünmesiz ve konum güncellemesi anlık çarpışma çözümüyle yapılır; F–t darbe eğrisi aynı itme alanını (|J| = |Δp|) veren yarım sinüs modeliyle gösterilir.',
+    boundary: 'Çarpışma süresince dış etkiler ihmal edilir. Kuvvet grafiği temas aralığını gösterir.',
     legend: [
       { color: PALETTE.blue, label: '1. Araba (p₁)' },
       { color: PALETTE.red, label: '2. Araba (p₂)' },

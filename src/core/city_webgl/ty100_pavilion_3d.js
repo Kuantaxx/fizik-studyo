@@ -106,7 +106,7 @@ const TY100_PHOTO_META = Object.freeze({
     posX: 0.50,
     posY: 0.50,
     cssPos: '50% 50%',
-    credit: 'TYMM Fizik Stüdyosu',
+    credit: 'TYMM Sanal Fizik Laboratuvarı',
     license: 'Özgün Görsel',
     source: '',
     caption: 'Karapınar GES — Konya güneş enerjisi santrali hava görünümü'
@@ -6215,7 +6215,7 @@ export function createTy100Pavilion3D({
 
   function updateAudioUI() {
     if (!overlayEl) return;
-    const voiceLabel = audioVoice === 'emel' ? 'Emel (Doğal)' : 'Ahmet (Doğal)';
+    const voiceLabel = audioVoice === 'emel' ? 'Ekin (Doğal)' : 'Ahmet (Doğal)';
     const rateLabel = `${AUDIO_RATES[audioRateIdx]}×`;
     const tourBtn = overlayEl.querySelector('#btnTyTour');
     if (tourBtn) {
@@ -6406,7 +6406,7 @@ export function createTy100Pavilion3D({
 
   function cycleVoice() {
     audioVoice = audioVoice === 'emel' ? 'ahmet' : 'emel';
-    const label = audioVoice === 'emel' ? 'Emel (Doğal)' : 'Ahmet (Doğal)';
+    const label = audioVoice === 'emel' ? 'Ekin (Doğal)' : 'Ahmet (Doğal)';
     showToast(`Ses rehberi: ${label}`);
     if (isSpeaking && speakingItemId) {
       const resumeId = speakingItemId;
@@ -6464,7 +6464,7 @@ export function createTy100Pavilion3D({
       tourQueue = [...ids];
       guidedTourActive = true;
       updateAudioUI();
-      showToast(`Rehberli tur başladı (${audioVoice === 'emel' ? 'Emel' : 'Ahmet'} Doğal Ses)`);
+      showToast(`Rehberli tur başladı (${audioVoice === 'emel' ? 'Ekin' : 'Ahmet'} Doğal Ses)`);
       speakItem('overview', () => {
         if (guidedTourActive) scheduleNextTourStop();
       });
@@ -6477,7 +6477,7 @@ export function createTy100Pavilion3D({
     guidedTourActive = true;
     focusProject(firstId, { fromTour: true });
     updateAudioUI();
-    showToast(`Rehberli tur başladı (${audioVoice === 'emel' ? 'Emel' : 'Ahmet'} Doğal Ses)`);
+    showToast(`Rehberli tur başladı (${audioVoice === 'emel' ? 'Ekin' : 'Ahmet'} Doğal Ses)`);
     speakItem(firstId, () => {
       if (guidedTourActive) scheduleNextTourStop();
     });
@@ -6791,12 +6791,12 @@ export function createTy100Pavilion3D({
 
       <section class="ty3d-caption-bar" id="ty100CaptionBar" aria-label="Canlı sesli anlatım altyazısı" aria-hidden="true">
         <div class="ty3d-caption-head">
-          <img class="ty3d-guide-avatar" id="ty100GuideAvatar" src="${escapeHtml(resolveTy100AssetUrl('assets/ekin_avatar.jpg'))}" alt="Sesli rehber" decoding="async" />
+          <img class="ty3d-guide-avatar" id="ty100GuideAvatar" src="${escapeHtml(resolveTy100AssetUrl('assets/ekin_avatar.webp'))}?v=9.46.98" alt="Sesli rehber" decoding="async" />
           <div class="ty3d-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
           <div class="ty3d-caption-meta">
             <strong id="ty100CaptionTitle">Türkiye Yüzyılı Teknoloji Merkezi</strong>
             <span class="ty3d-caption-tag" id="ty100CaptionStep">1/4 · Genel Bakış</span>
-            <span class="ty3d-caption-tag" id="ty100CaptionVoice">Emel (Doğal)</span>
+            <span class="ty3d-caption-tag" id="ty100CaptionVoice">Ekin (Doğal)</span>
           </div>
           <button type="button" class="ty3d-icon-btn" id="btnTyCapPrev" title="Önceki Sergi">◀</button>
           <button type="button" class="ty3d-icon-btn" id="btnTyCapStop" title="Anlatımı Durdur">⏸</button>
@@ -7344,7 +7344,7 @@ export function createTy100Pavilion3D({
         </div>
         <div class="ty3d-audio-bar">
           <button type="button" id="btnTySpeak" class="ty3d-speak-btn${speakingThis ? ' playing' : ''}">${speakingThis ? '⏸ Rehberi Durdur' : '🔊 Rehberi Dinle'}</button>
-          <button type="button" id="btnTyVoice" class="ty3d-audio-pill" title="Doğal Türkçe Ses Değiştir">${audioVoice === 'emel' ? 'Emel (Doğal)' : 'Ahmet (Doğal)'}</button>
+          <button type="button" id="btnTyVoice" class="ty3d-audio-pill" title="Doğal Türkçe Ses Değiştir">${audioVoice === 'emel' ? 'Ekin (Doğal)' : 'Ahmet (Doğal)'}</button>
           <button type="button" id="btnTyRate" class="ty3d-audio-pill" title="Okuma Hızı">${AUDIO_RATES[audioRateIdx]}×</button>
         </div>
         ${proj.quote ? `<blockquote class="ty3d-quote">“${escapeHtml(proj.quote)}”</blockquote>` : ''}
@@ -8548,6 +8548,10 @@ export function createTy100Pavilion3D({
       ringY: 0.045,
       proximityRadius: 3.4,
       cardScale: 0.25,
+      enableCollectibles: false,
+      enableHud: false,
+      enableFocusRing: false,
+      enableSound: false,
       prefersReducedMotion
     });
 

@@ -196,6 +196,7 @@ async function waitForTab() {
       // Switch simulation seamlessly
       await evaluate(`((code) => {
         window.__selectSimulation__(code);
+        document.querySelector('#modeChooser[open] [data-choose="simulation"]').click();
       })('${t.sim}')`);
       await new Promise(r => setTimeout(r, 400));
 
@@ -319,6 +320,7 @@ async function waitForTab() {
     console.log('\n--- TEST 6: Launch featured simulation from homepage ---');
     await evaluate(`(() => {
       document.getElementById('btnHeroDailySim').click();
+      document.querySelector('#modeChooser[open] [data-choose="simulation"]').click();
     })()`);
     await evaluate(`new Promise(r => setTimeout(r, 300))`);
     const dailyOpened = await evaluate(`(() => {
@@ -328,6 +330,94 @@ async function waitForTab() {
     })()`);
     if (!dailyOpened) throw new Error('Featured simulation button did not open simulation workspace.');
 
+    console.log('\n--- TEST 7: Student modes, portfolios and classroom presentation ---');
+    const modeCoverage = await evaluate(`(() => {
+      const state = window.__appState__;
+      const el = selector => document.querySelector(selector);
+      const click = selector => el(selector).click();
+      const mode = name => click('[data-learning="' + name + '"]');
+      const taskVisible = () => el('.mission-card, .study-sheet, .fair-switch');
+      const fail = msg => { throw new Error(state.activeSim.code + ' ' + msg); };
+      if (state.learningMode !== 'simulation' || taskVisible()) fail('must start in simulation');
+      const initialCode = state.activeSim.code;
+      const choose = code => window.__selectSimulation__(code);
+      choose('FİZ.10.1.1');
+      if (!el('#modeChooser').open || document.activeElement.dataset.choose !== 'simulation') fail('mode chooser default');
+      click('#modeChooser .mode-close');
+      if (el('#modeChooser').open || state.activeSim.code !== initialCode) fail('cancelled selection');
+      choose('FİZ.10.1.1');
+      if (!el('#modeTaskHint').textContent.includes('Kampüs Servisi')) fail('station context');
+      click('#modeChooser input');
+      click('[data-choose="task"]');
+      if (state.learningMode !== 'task' || !taskVisible()) fail('task selection');
+      choose('FİZ.10.1.2');
+      if (el('#modeChooser').open || state.activeSim.code !== 'FİZ.10.1.2' || !taskVisible()) fail('remember choice');
+      mode('task');
+      if (!el('#modeChooser').open) fail('reopen chooser');
+      click('[data-choose="simulation"]');
+      const codes = new Set();
+      for (const sim of window.__ALL_SIMS__) {
+        choose(sim);
+        const [, grade, unit] = sim.code.split('.');
+        for (const name of ['simulation', 'task']) {
+          const image = el('[data-choose="' + name + '"] img');
+          if (!image.src.endsWith('/units/' + grade + '-' + unit + '-' + name + '.webp')) fail(sim.code + ' wrong unit image');
+        }
+        const steps = sim.steps?.length ? sim.steps : sim.inquiry.steps;
+        const displayed = [...el('#modeSteps').children];
+        if (!el('#modeChooser').open || displayed.length !== steps.length ||
+            displayed.some(li => !li.innerText.trim() || !li.offsetWidth)) fail(sim.code + ' missing instructions');
+        if (el('#modeBackground').open || !el('#modeGoal').textContent || !el('#modeScenario').textContent) fail(sim.code + ' guide details');
+        if (el('#modeChooser').scrollWidth > el('#modeChooser').clientWidth + 1) fail(sim.code + ' chooser overflow');
+        click('#modeChooser .mode-close');
+        window.__loadSimulation__(sim, null, '2d');
+        const raw = state.simState;
+        const rows = state.recordedRows;
+        if (taskVisible()) fail('task leaked into simulation');
+        mode('task');
+        if (!taskVisible() || el('#controlCard').inert) fail('no visible task');
+        if (sim.study && !el('.fair-switch')) fail('no project');
+        mode('simulation');
+        if (raw !== state.simState || rows !== state.recordedRows || taskVisible()) fail('mode reset');
+        codes.add(sim.code);
+      }
+      const sim = window.__ALL_SIMS__.find(s => s.code === 'FİZ.10.1.1');
+      window.__loadSimulation__(sim);
+      const raw = state.simState;
+      mode('simulation');
+      const openingSteps = el('#modeSteps').textContent;
+      click('#modeBackground summary');
+      if (!el('#modeBackground').open) fail('scenario did not open');
+      click('[data-choose="simulation"]');
+      click('#btnQuickGuide');
+      if (!el('#guideSteps').offsetWidth || el('#guideSteps').textContent !== openingSteps) fail('guide should match chooser');
+      click('#btnCloseGuide');
+      const slider = el('#controlsList input[type=range]');
+      slider.value = slider.max;
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      click('#btnRecordPoint');
+      const fingerprint = () => JSON.stringify([state.simState.t, state.simState.activeScreen,
+        sim.controls.map(c => state.simState[c.id]), state.recordedRows, state.timeSeries]);
+      const before = fingerprint();
+      mode('task');
+      const field = el('.study-intro textarea');
+      field.value = 'Kişisel tahminim';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      mode('simulation');
+      mode('task');
+      if (fingerprint() !== before || raw !== state.simState || el('.study-intro textarea').value !== field.value) fail('lost work');
+      click('#btnSmartboardMode');
+      if (taskVisible()) fail('personal sheet visible on board');
+      click('#btnPresentationPredict');
+      if (getComputedStyle(el('#telemetryHud')).visibility !== 'hidden' || el('#presentationPrompt').hidden) fail('prediction curtain');
+      click('#btnPresentationTask');
+      if (el('#presentationPrompt').hidden || el('#presentationPrompt').textContent.includes(field.value)) fail('class task');
+      click('#btnPresentationExit');
+      if (!el('#presentationPrompt').hidden || el('.study-intro textarea').value !== field.value) fail('presentation restore');
+      return codes.size;
+    })()`);
+    if (modeCoverage !== await evaluate('window.__ALL_SIMS__.length')) throw new Error('Incomplete mode coverage');
+    console.log('  Both modes verified on ' + modeCoverage + ' experiments.');
     console.log('\n✅ ALL VERIFICATION CHECKS PASSED PERFECTLY!');
 
   } catch (err) {

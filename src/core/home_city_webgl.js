@@ -944,7 +944,7 @@ export function createHomeCityWebGL({
         ctx.fillStyle = '#94a3b8';
         ctx.font = '500 11.5px ui-monospace, monospace';
         const modeTag = lightingMode === 'night' ? 'GECE' : (lightingMode === 'dusk' ? 'GÜNBATIMI' : 'GÜNDÜZ');
-        ctx.fillText(`TYMM Fizik Stüdyo · ${modeTag}`, w - boxW - padX + 16, h - boxH - padY + 42);
+        ctx.fillText(`TYMM Sanal Fizik Laboratuvarı · ${modeTag}`, w - boxW - padX + 16, h - boxH - padY + 42);
         ctx.restore();
       }
       if (photoMode && shellEl) {

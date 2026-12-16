@@ -13,14 +13,14 @@
 import { loadCityGLB } from './postfx_and_glb.js';
 
 export const WORLD_COLLECTIBLES = Object.freeze([
-  { id: 'card-saat',   title: 'Galileo Zaman Ölçümü',     campusId: 'grade9',  pos: [-74, 9.2, -74],   color: '#0EA5E9', fact: 'Sarkaç periyodu küçük açılarda kütleden bağımsızdır: T = 2π√(L/g).' },
-  { id: 'card-dalga',  title: 'Huygens Dalga Cephesi',    campusId: 'grade10', pos: [-66, 8.6, 86],    color: '#F59E0B', fact: 'Su dalgalarının sürati sığ ortamda azalır, derin ortamda artar.' },
-  { id: 'card-gozlem', title: 'Kepler Yörünge Yasası',    campusId: 'grade11', pos: [96, 10.0, -92],   color: '#00B8D9', fact: 'Gezegenler eşit zaman aralıklarında eşit alanlar tarar.' },
-  { id: 'card-halka',  title: 'Merkezcil İvme Halkası',   campusId: 'grade12', pos: [74, 9.4, 88],     color: '#7C3AED', fact: 'Düzgün çembersel harekette ivme daima merkeze yöneliktir: a = v²/r.' },
-  { id: 'card-meydan', title: 'Ay Yıldız Optik Yansıma',  campusId: 'meydan',  pos: [14, 8.2, 16],     color: '#EF4444', fact: 'Durgun su yüzeyi düzgün (speküler) yansımayla ayna gibi davranır.' },
-  { id: 'card-muze',   title: 'İbn-i Heysem Optik',       campusId: 'museum',  pos: [-136, 9.0, -90],  color: '#D97706', fact: 'Işığın cisimlerden yansıyıp göze ulaştığını deneyle kanıtladı.' },
-  { id: 'card-tua',    title: 'Kaçış Hızı & Yörünge',     campusId: 'tua',     pos: [52, 9.6, -152],   color: '#38BDF8', fact: 'Dünya yüzeyinden kaçış hızı yaklaşık 11,2 km/s değerindedir.' },
-  { id: 'card-ty100',  title: 'Arşimet & Kıyı Mühendisliği', campusId: 'ty100', pos: [118, 8.8, -12],  color: '#10B981', fact: 'Yüzen gemilerin ağırlığı taşırdıkları sıvının ağırlığına eşittir.' }
+  { id: 'card-saat',   title: 'Galileo Zaman Ölçümü',     campusId: 'grade9',  pos: [-74, 9.2, -74],   color: '#0EA5E9', fact: 'İp uzunluğu aynıyken farklı kütlelerle ölçtüğün salınım sürelerini karşılaştır.' },
+  { id: 'card-dalga',  title: 'Huygens Dalga Cephesi',    campusId: 'grade10', pos: [-66, 8.6, 86],    color: '#F59E0B', fact: 'Su derinliği değiştiğinde dalganın sürati için ne gözledin?' },
+  { id: 'card-gozlem', title: 'Kepler Yörünge Yasası',    campusId: 'grade11', pos: [96, 10.0, -92],   color: '#00B8D9', fact: 'Gezegenin eşit sürelerde taradığı alanları karşılaştır.' },
+  { id: 'card-halka',  title: 'Merkezcil İvme Halkası',   campusId: 'grade12', pos: [74, 9.4, 88],     color: '#7C3AED', fact: 'Dönen bir cismin hız ve ivme okları hangi yönleri gösteriyor?' },
+  { id: 'card-meydan', title: 'Ay Yıldız Optik Yansıma',  campusId: 'meydan',  pos: [14, 8.2, 16],     color: '#EF4444', fact: 'Durgun ve dalgalı suda yansıyan görüntüleri karşılaştır.' },
+  { id: 'card-muze',   title: 'İbn-i Heysem Optik',       campusId: 'museum',  pos: [-136, 9.0, -90],  color: '#D97706', fact: 'Bir cismi görebilmek için ışığın hangi yolu izlemesi gerekir?' },
+  { id: 'card-tua',    title: 'Kaçış Hızı & Yörünge',     campusId: 'tua',     pos: [52, 9.6, -152],   color: '#38BDF8', fact: 'Bir cismin yörüngesini terk edebilmesi hangi koşullara bağlıdır?' },
+  { id: 'card-ty100',  title: 'Arşimet & Kıyı Mühendisliği', campusId: 'ty100', pos: [118, 8.8, -12],  color: '#10B981', fact: 'Yüklenen bir geminin su hattı ile taşan suyu karşılaştır.' }
 ]);
 
 export function createCityLivingWorld(THREE, {

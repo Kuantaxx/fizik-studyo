@@ -58,16 +58,16 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
     formula: 'v_x = v_araç + v₀cosα ,  t = (v₀y + √(v₀y² + 2gh₀))/g',
     skill: 'FBAB12 • İki Boyutlu Hareketi Göreli Referans Çerçevelerinde Çözümleme',
     outcome: 'Belirli bir yükseklikte sabit hızla ilerleyen araçtan iki boyutta sabit ivmeli hareket (eğik atış) yapan cismin yere ve araca göre yörüngesini, uçuş süresini ve menzilini hesaplar.',
-    context: 'Hareketli bir araçtan dikey yukarı (α = 90°) atılan top, hava direnci yoksa araçla aynı yatay hızı paylaştığından her an aracın tam üstünde kalır ve tekrar araca düşer; yerdeki gözlemci ise bir parabol görür.',
+    context: 'Hareketli bir araçta dikey olarak yukarı atılan topu düşün. Araçtaki bir yolcu ve yol kenarında bekleyen biri topun hareketini nasıl görür?',
     guide: [
       'Aracın yatay hızı (v_araç) cismin uçuş süresini (t) ve tepe yüksekliğini (H_max) değiştirmez; yalnızca yere göre yatay hızı ve menzili değiştirir.',
       'α = 90° seçildiğinde v₀cos90° = 0 olur; yeşil düşey araç referans ekseni hareket boyunca topun tam merkezinden geçer (Galilei göreliliği).',
       'v_araç negatif seçilip v₀cosα değerini tam iptal ettiğinde top yerdeki gözlemciye göre doğrudan düşey hareket yapar.'
     ],
     steps: [
-      'Tahmin Et: “Dikey Yukarı (α=90° · Galilei)” ön ayarını seçin ve topun hareketli aracın tam düşey ekseninde yükselip tekrar namluya düştüğünü izleyin.',
-      'Gözle: “Düşey İptal” ön ayarını seçip geriye doğru fırlatılan topun yerdeki gözlemciye göre nasıl dümdüz düştüğünü gözlemleyin.',
-      'Açıkla: Atış yüksekliğini h₀ = 0 m’den 36 m’ye çıkarın; grafikte yere göre maksimum menzil açısının 45°’nin altına kaydığını görün.'
+      'Tahmin Et: Dikey Yukarı ayarını seçin. Topun araca göre nereye düşeceğini tahmin edin.',
+      'Gözle: Düşey İptal ayarını seçin. Topun izlediği yolu araçtaki ve yerdeki gözlemci için karşılaştırın.',
+      'Açıkla: Atış yüksekliğini sıfırdan 36 metreye çıkarın. En uzun menzili hangi açıda elde ettiniz? Grafikten yararlanarak açıklayın.'
     ],
     misconception: 'Hareketli araçtan dikey yukarı atılan cismin aracın gerisine düşeceğini veya uçuş süresinin aracın hızına bağlı olarak uzadığını sanmak.',
     boundary: 'Hava direnci ihmal edilir; yer çekimi ivmesi g = 9,81 m/s² sabit alınır.',
@@ -359,17 +359,17 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
     title: 'Yarış Arabası Aerodinamiği: Bastırma Kuvveti (Downforce) ve Viraj Hızı',
     formula: 'F_d = ½ρ(C_L A)v² ,  μ_s(mg + F_d) = mv²/r',
     skill: 'FBAB12 • Bernoulli Bastırma Kuvvetini Çembersel Hareketle Birleştirme',
-    outcome: 'Yarış araçlarındaki ters kanatların oluşturduğu bastırma kuvvetinin (downforce) normal kuvveti ve maksimum güvenli viraj süratini nasıl artırdığını analiz eder.',
-    context: 'Uçak kanadının tersine yerleştirilen arka ve ön kanatlar, havayı alttan hızlandırarak Bernoulli ilkesiyle aracı asfalta bastırır ve havayı yukarı saptırır (etki–tepki).',
+    outcome: 'Yarış aracının kütlesi, kanat ayarı ve viraj sürati arasındaki ilişkiyi araştırır.',
+    context: 'Bir yarış takımında farklı kanat ayarlarının aynı virajdaki etkisini sınayacaksın.',
     guide: [
-      'Ağırlık eklemek sürtünmeyi artırsa da gereken merkezcil kuvveti (mv²/r) aynı oranda büyüttüğü için kanatsız viraj hızı v = √(μgr) kütleden bağımsızdır.',
-      'Aerodinamik bastırma kuvveti (F_d) kütleyi artırmadan yalnızca normal kuvveti N = mg + F_d büyütür; bu sayede çok yüksek yanal ivmelere (2–3 g) ulaşılır.',
-      'Bastırma kuvveti hızın karesiyle (v²) arttığından özellikle hızlı ve geniş virajlarda fark belirginleşir.'
+      'Kanat etkisini sıfırla. İki farklı kütleyle virajı dene.',
+      'Kütleyi sabit tutarak bu kez kanat ayarını değiştir.',
+      'Hangi denemelerde sınır sürati değişti? Ölçümlerini kullanarak açıkla.'
     ],
     steps: [
-      'Tahmin Et: Bastırma parametresini C_L·A = 0 m² yapıp kanatsız araçta kütleyi değiştirerek viraj hızının değişmediğini doğrulayın.',
-      'Gözle: C_L·A değerini 2,5 m²’ye çıkarıp arka ters kanadın havayı yukarı saptırmasını ve downforce (kN) artışını gözlemleyin.',
-      'Açıkla: Lastik sürtünmesini ıslak pist (μ = 0,45) değerine çekerek aerodinamik + lastik etkileşimini inceleyin.'
+      'Tahmin Et: Ters kanat ayarını sıfırla. Farklı kütlelerde viraj sürati için tahminin ne olur?',
+      'Gözle: Ters kanat ayarını 2,5 m² yap. İki farklı kütlede bastırma kuvvetini ve sınır süratini kaydet.',
+      'Açıkla: Aynı karşılaştırmayı ıslak pistte tekrarla. Hangi değişkenlerin etkisini gözledin?'
     ],
     misconception: 'Aracı yola daha iyi bastırmak için içine ağır kurşun blok koymanın ters kanatla aynı viraj hızını sağlayacağını düşünmek.',
     boundary: 'Yatay (eğimsiz) kuru/ıslak pistte ρ = 1,225 kg/m³ ve payda (m/r − ½μρC_LA) > 0 bölgesindeki kararlı dönüş modellenir.',
@@ -379,7 +379,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       { color: '#ef4444', label: 'Merkezcil sürtünme (F_s)' }
     ],
     controls: [
-      { id: 'clA', label: 'Ters kanat (C_L·A)', min: 0, max: 3.0, step: 0.25, default: 2.25, unit: 'm²' },
+      { id: 'clA', label: 'Ters kanat ayarı', min: 0, max: 3.0, step: 0.25, default: 2.25, unit: 'm²' },
       { id: 'radius', label: 'Viraj yarıçapı (r)', min: 25, max: 100, step: 5, default: 65, unit: 'm' },
       { id: 'mu', label: 'Sürtünme katsayısı (μ_s)', min: 0.4, max: 1.3, step: 0.05, default: 1.0, unit: '' },
       { id: 'mass', label: 'Araç kütlesi (m)', min: 700, max: 1400, step: 50, default: 800, unit: 'kg' }
@@ -423,12 +423,12 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
           { label: 'Bastırma (F_d)', value: fmt(r.downforceN / 1000, 2), unit: 'kN' },
           { label: 'Yanal İvme', value: fmt(r.latG, 2), unit: 'g' }
         ],
-        headers: ['C_L·A (m²)', 'Kanatsız (km/h)', 'Kanatlı (km/h)', 'F_d (kN)', 'N (kN)', 'Yanal (g)'],
+        headers: ['Kanat ayarı (m²)', 'Kanatsız (km/h)', 'Kanatlı (km/h)', 'F_d (kN)', 'N (kN)', 'Yanal (g)'],
         row: [fmt(clA, 2), fmt(r.vNoAeroKmh, 1), fmt(r.vMaxKmh, 1), fmt(r.downforceN / 1000, 2), fmt(r.normalN / 1000, 2), fmt(r.latG, 2)],
-        note: `Araç ağırlığı mg = ${fmt((mass * G) / 1000, 2)} kN iken maksimum hızda aerodinamik bastırma buna %${fmt((r.downforceN / (mass * G)) * 100, 0)} ek yük bindirir.`,
+        note: `Araç ağırlığı ${fmt((mass * G) / 1000, 2)} kN · Ek yük %${fmt((r.downforceN / (mass * G)) * 100, 0)}`,
         plot: {
-          title: 'Bastırma Katsayısına (C_L·A) Göre Viraj Hızı',
-          xLabel: 'Ters kanat C_L·A (m²)',
+          title: 'Bastırma Ayarı ve Viraj Sürati',
+          xLabel: 'Kanat ayarı (m²)',
           yLabel: 'Güvenli hız (km/h)',
           xMin: 0,
           xMax: 3.0,
@@ -1364,13 +1364,13 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       const nW = lab.toWorld(nxArr + 6, Math.max(54, roadY - nPx + 6));
       lab.queueLabel(`N = ${fmt(r.normalN / 1000, 1)} kN`, nW.x + 0.85, nW.y, { color: toneColor('#22c55e', dark), size: 10, bold: true });
       const mgW = lab.toWorld(carCx - 8 * s, roadY + mgPx);
-      lab.queueLabel(`mg = ${fmt((mass * G) / 1000, 1)} kN`, mgW.x, mgW.y - 0.35, { color: toneColor('#f59e0b', dark), size: 10, bold: true });
+      lab.queueLabel(`Ağırlık ${fmt((mass * G) / 1000, 1)} kN`, mgW.x, mgW.y - 0.35, { color: toneColor('#f59e0b', dark), size: 10, bold: true });
 
       const wingHandleW = lab.toWorld(wingX, wingBaseTop);
       lab.registerHandle('clA', wingHandleW.x, wingHandleW.y, (_wx, wy) => {
         const newClA = (wy + 0.25) * 1.1;
         st.clA = clamp(Math.round(newClA * 4) / 4, 0, 3.0);
-      }, { color: '#38bdf8', radius: 9, hint: `Ters kanat C_L·A = ${fmt(clA, 2)} m²` });
+      }, { color: '#38bdf8', radius: 9, hint: `Kanat ayarı ${fmt(clA, 2)} m²` });
 
       // ---------- RIGHT: Top-down Circular Racetrack + Analog Speed Gauge ----------
       const pTrackC = lab.toScreen(4.35, 1.35);
@@ -1549,8 +1549,8 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       'İletkendeki girdap akımı RL devresi gibi davranır; faz kayması φ = arctan(ωL/R) yüksek iletkenlikli metallerde (bakır, gümüş) büyüyerek hedef ayrımı sağlar.'
     ],
     steps: [
-      'Tahmin Et: Başlığı x = −30 cm’den +30 cm’ye kaydırarak gömülü cevherin tam üstündeki sinyal pikini ve LED çubuk göstergesini izleyin.',
-      'Gözle: Derinliği 8 cm’den 18 cm’ye çıkarıp dipol–dipol (1 + (r/a)²)⁻³ yasasının sinyali ne kadar dramatik zayıflattığını ölçün.',
+      'Tahmin Et: Başlığı soldan sağa kaydırırken sinyalin en güçlü olacağı konumu tahmin edin.',
+      'Gözle: Derinliği 8 santimetreden 18 santimetreye çıkarın. Aynı konumda aldığınız iki sinyali karşılaştırın.',
       'Açıkla: İletkenliği 1,5 (mineral) ile 9,0 (bakır/gümüş) arasında değiştirerek sağ üstteki faz ayrım kadranında (φ) ibrenin geçişini inceleyin.'
     ],
     misconception: 'Metal dedektörlerinin yalnızca mıknatısın çektiği demir gibi ferromanyetik metalleri algılayabildiğini veya sinyalin derinlikle 1/r gibi yavaş azaldığını sanmak.',
@@ -1606,7 +1606,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
         ],
         headers: ['x (cm)', 'd (cm)', 'r (cm)', 'f (kHz)', 'Sinyal (mV)', 'Faz (°)', 'Olası Hedef'],
         row: [fmt(scanX, 0), fmt(depth, 0), fmt(r.rCm, 1), fmt(freqKHz, 0), fmt(r.signalMv, 1), fmt(r.phaseDeg, 1), r.targetName],
-        note: `Faz açısı φ = arctan(ωL/R) → ${r.targetName}. Dipol–dipol etkileşimde sinyal uzak alanda r⁻⁶ hızıyla zayıflar (a = 11 cm).`,
+        note: `Faz açısı ${r.targetName}. Uzaklığı değiştirip sinyali karşılaştır.`,
         plot: {
           title: 'Yatay Tarama Boyunca İndüksiyon Sinyali (Dipol–Dipol)',
           xLabel: 'Başlık konumu x (cm)',

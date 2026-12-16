@@ -11,6 +11,7 @@
 import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { drawArrowPx, drawAtmosphere, drawBrassPin, drawContactShadow, drawDigitalMeter, drawDimBracket, drawPill, drawShadedSphere, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
+import { drawSkyBackdrop, drawInstrumentPill } from './g9_visual_kit.js';
 
 const G = CONST.g || 9.81;
 const P_ATM_STD = CONST.P_atm || 101325;
@@ -344,7 +345,7 @@ export const GRADE9_EXTRA_SIMS = [
     title: 'U-Borusu ve Birbirine Karışmayan Sıvılar',
     relatedCodes: ['FİZ.9.3.2', 'FİZ.9.3.3', 'FİZ.9.3.4-manometre'],
     skill: 'FBAB8 • Bilimsel Muhakeme ve Veri Analizi',
-    outcome: 'U-borusunda birbirine karışmayan iki sıvının denge koşulunu analiz eder; aynı sıvı içindeki yatay seviyelerde basıncın eşit, ayrım yüzeyinin üstündeki yatay seviyelerde ise basınçların farklı olduğunu kanıtlar.',
+    outcome: 'U borusundaki farklı sıvıların özkütlelerini ve denge yüksekliklerini karşılaştırır.',
     context: 'İki kollu cam U-borusunda yoğunlukları farklı iki sıvının denge yükseklikleri ve sürüklenebilir referans basınç seviyesi.',
     steps: [
       'Tahmin Et: U-borusunda birbirine karışmayan iki farklı sıvı dengedeyken hangi yatay seviyede iki koldaki basınçlar kesinlikle eşittir?',
@@ -437,7 +438,17 @@ export const GRADE9_EXTRA_SIMS = [
       ctx.fill();
       ctx.stroke();
 
-      // Mounted laboratory enameled graduation board behind the U-tube
+      // Mounted laboratory enameled graduation board behind the U-tube + üst denge rozeti
+      {
+        const pEq = S(-36, 68);
+        const h1P = st.rho1 * G * (h1Eq / 100);
+        const h2P = st.rho2 * G * (h2Eq / 100);
+        drawInstrumentPill(ctx, pEq.x, pEq.y, 'U-Boru Dengesi', `Sol ${fmt(h1P / 1000, 2)} kPa · Sağ ${fmt(h2P / 1000, 2)} kPa`, {
+          accent: PALETTE.cyan,
+          dark: isDark,
+          align: 'left'
+        });
+      }
       const bTL = S(-armX + tubeR + 0.8, topY - 2);
       const bBR = S(armX - tubeR - 0.8, bottomY - 2);
       const bw = Math.max(20, bBR.x - bTL.x);
@@ -948,12 +959,26 @@ export const GRADE9_EXTRA_SIMS = [
       drawRoundedRect(ctx, ucL.x, ucL.y - 7, ucR.x - ucL.x, 7, 2.5);
       ctx.fill();
 
-      // Gas color based on pressure
+      // Gas color based on pressure + gaz molekülleri kinetik titreşimi
       const pNorm = clamp((st.pGas - 40) / 120, 0, 1);
       const gasFill = isDark
         ? `rgba(${Math.round(56 + pNorm * 190)}, ${Math.round(189 - pNorm * 95)}, ${Math.round(248 - pNorm * 195)}, 0.28)`
         : `rgba(${Math.round(56 + pNorm * 190)}, ${Math.round(165 - pNorm * 85)}, ${Math.round(235 - pNorm * 185)}, 0.24)`;
       const gasDotColor = pNorm > 0.55 ? PALETTE.orange : PALETTE.cyan;
+      {
+        const pBulb = S(bulbX, bulbY);
+        const brPx = bulbR * sc * 0.72;
+        const gt = (st.t || 0) * (1.8 + pNorm * 3.2);
+        const nGas = Math.round(8 + pNorm * 12);
+        ctx.fillStyle = gasDotColor;
+        for (let gi = 0; gi < nGas; gi++) {
+          const ang = gi * 2.39996 + gt * (0.4 + (gi % 3) * 0.25);
+          const rr = brPx * (0.18 + 0.72 * (((gi * 37) % 100) / 100));
+          ctx.beginPath();
+          ctx.arc(pBulb.x + Math.cos(ang) * rr, pBulb.y + Math.sin(ang) * rr, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
       // Draw connecting glass neck from bulb to left U-tube arm
       const neckL = S(bulbX + bulbR * 0.88, bulbY);
@@ -1476,6 +1501,15 @@ export const GRADE9_EXTRA_SIMS = [
         : prog >= 0.999 && !st._dragging
           ? submergedFrac
           : clamp((vSpoutY - (objY - side * 0.5)) / side, 0, 1);
+      {
+        const pReg = S(-6.6, 3.85);
+        const regLbl = tethered && tetherTaut ? 'İple Bağlı Tam Batık' : st.rhoObj < st.rhoFluid ? 'Yüzüyor' : Math.abs(st.rhoObj - st.rhoFluid) < 1 ? 'Askıda' : 'Batıyor';
+        drawInstrumentPill(ctx, pReg.x, pReg.y, 'Taşırma Dengesi', `${regLbl} · Taşan: ${fmt(gOut, 1)} N`, {
+          accent: tethered ? PALETTE.violet : PALETTE.cyan,
+          dark: isDark,
+          align: 'left'
+        });
+      }
       const prevMaxSub = clamp(st.maxSubFrac || 0, 0, 1);
       const overflowFrac = Math.max(prevMaxSub, curSubFrac);
       st.maxSubFrac = overflowFrac;
@@ -2177,6 +2211,20 @@ export const GRADE9_EXTRA_SIMS = [
       const intensity = clamp(deltaP / 1400, 0.12, 1.0);
 
       ctx.save();
+      // Açık hava / rüzgâr tüneli gökyüzü katmanı
+      {
+        const pSkyTL = S(-7.6, 4.9);
+        const pSkyBR = S(7.6, -4.4);
+        ctx.save();
+        ctx.globalAlpha = isDark ? 0.34 : 0.44;
+        drawSkyBackdrop(ctx, pSkyTL.x, pSkyTL.y, pSkyBR.x - pSkyTL.x, pSkyBR.y - pSkyTL.y, {
+          mode: isRoof && st.vAir > 22 ? 'storm' : 'daylight',
+          t: st.flowT || 0,
+          dark: isDark,
+          radius: 10
+        });
+        ctx.restore();
+      }
 
       // Pressure color wash (Low pressure cool blue above, high pressure warm amber below)
       const pTopGlow = S(0, isRoof ? 1.55 : 1.05);
@@ -2645,6 +2693,14 @@ export const GRADE9_EXTRA_SIMS = [
       const state = evalIceWaterAtTime(st, st.simT);
       const { eq, tWaterCurr, tIceCurr, mIceCurr, mWaterCurr } = state;
       const mTotal = st.mWater + st.mIce;
+      {
+        const pEq = S(5.9, 3.7);
+        drawInstrumentPill(ctx, pEq.x, pEq.y, 'Buz–Su Dengesi', `T_son = ${fmt(eq.tEq, 1)} °C · Buz: ${fmt(mIceCurr, 2)} kg`, {
+          accent: mIceCurr > 0.01 ? PALETTE.cyan : PALETTE.emerald,
+          dark: isDark,
+          align: 'right'
+        });
+      }
 
       // Photorealistic oak lab bench beneath calorimeter & thermometer stand
       const benchY = -3.45;

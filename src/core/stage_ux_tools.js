@@ -520,11 +520,6 @@ function ensureStyles() {
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .tf7-cmd-formula {
-      font-family: var(--tf7-mono, 'Space Mono', ui-monospace, Menlo, monospace);
-      font-size: 10.5px;
-      color: var(--tf7-ink2, #32373D);
-    }
     .tf7-cmd-kbd {
       flex: 0 0 auto;
       font-family: var(--tf7-mono, 'Space Mono', ui-monospace, Menlo, monospace);
@@ -1434,7 +1429,7 @@ export function createCommandPalette({ sims = [], actions = [], onSelectSim } = 
     const formulaNorm = normalizeTR(formula);
     const extraNorm = normalizeTR(`${sim.outcome || ''} ${sim.skill || ''} ${sim.unit || ''}`);
     const full = `${codeNorm} ${titleNorm} ${gradeStr} ${themeNorm} ${formulaNorm} ${extraNorm}`.trim();
-    const entry = { codeNorm, titleNorm, themeNorm, formulaNorm, full, formula };
+    const entry = { codeNorm, titleNorm, themeNorm, formulaNorm, full };
     simIndexCache.set(sim, entry);
     return entry;
   }
@@ -1652,19 +1647,13 @@ export function createCommandPalette({ sims = [], actions = [], onSelectSim } = 
         const metaParts = [];
         if (s.grade !== undefined && s.grade !== null) metaParts.push(`${s.grade}. Sınıf`);
         if (s.theme) metaParts.push(s.theme);
-        const rawFormula = item.entry.formula
-          ? item.entry.formula.slice(0, 64).replace(/[_^]\{[^}]*$/, '')
-          : '';
-        const formulaSnippet = rawFormula
-          ? ` · <span class="tf7-cmd-formula">${formatMathHTML(rawFormula)}</span>`
-          : '';
         fragments.push(`
           <button type="button" class="tf7-cmd-item" role="option" data-cmd-idx="${idx}">
             <span class="tf7-cmd-item-main">
               <span class="tf7-cmd-badge">${escapeHTML(s.code || 'SİM')}</span>
               <span class="tf7-cmd-text">
                 <span class="tf7-cmd-title">${formatMathHTML(s.title || s.code || 'Deney')}</span>
-                <span class="tf7-cmd-sub">${formatMathHTML(metaParts.join(' · '))}${formulaSnippet}</span>
+                <span class="tf7-cmd-sub">${formatMathHTML(metaParts.join(' · '))}</span>
               </span>
             </span>
             <span class="tf7-cmd-kbd">AÇ</span>

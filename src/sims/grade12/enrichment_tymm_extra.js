@@ -620,7 +620,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       'Şiddet (enerji) yansıması R_I = ((Z₂ − Z₁)/(Z₂ + Z₁))², A-modu ekranda ölçülen basınç/gerilim genliği yansıması ise |R_p| = |Z₂ − Z₁|/(Z₂ + Z₁)’dir. Z₁ = Z₂ olduğunda yankı sıfırlanır.'
     ],
     steps: [
-      'Tahmin Et: Hedef empedansını 1,6 (dokuyla eş) yapıp yansımanın R_I = %0 ve A-modu yankı pikinin tamamen düzleştiğini doğrulayın.',
+      'Tahmin Et: Hedefin empedansını 1,6 seçersen nasıl bir yankı beklersin?',
       'Gözle: Hedef empedansını 7,8 (kemik) değerine çıkarıp güçlü akustik yansımayı ve iletilen dalganın zayıflamasını izleyin.',
       'Açıkla: Frekansı 3 MHz (derin karın probu) ile 10 MHz (yüzeysel prob) arasında değiştirip dalga paketlerinin sıklaşmasını ve zayıflama zarfının (10^(−A/20)) dikleşmesini inceleyin.'
     ],
@@ -678,7 +678,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         headers: ['f (MHz)', 'λ (mm)', 'd (cm)', 't (µs)', 'R_I (%)', '|R_p| (%)', 'Yankı Genl. (%)'],
         row: [fmt(fMHz, 1), fmt(r.lambdaMm, 2), fmt(dCm, 1), fmt(r.tofUs, 1), fmt(r.reflPct, 1), fmt(r.rp * 100, 1), fmt(r.echoAmpPct, 1)],
         note: r.rp < 1e-4
-          ? 'Z₁ = Z₂: akustik empedanslar eşit olduğu için arayüzden yankı yansımaz (R_I = %0, |R_p| = %0).'
+          ? 'İki ortamın empedansını değiştirerek yankıyı karşılaştır.'
           : `Eksenel çözünürlük Δx ≈ ${fmt(r.axialResMm, 2)} mm. Basınç genliği |R_p| = %${fmt(r.rp * 100, 1)}, gidiş–dönüş ${fmt(r.attenDb, 1)} dB kayıpla %${fmt(r.echoAmpPct, 1)} olarak okunur.`,
         plot: {
           title: 'Frekansa Göre Ultrason Dalga Boyu (Çözünürlük)',
@@ -689,7 +689,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
           yMin: 0,
           yMax: Math.max(b.yMax, 0.85),
           curveFn,
-          seriesLabel: 'λ = c / f (c = 1540 m/s)',
+          seriesLabel: 'Dokuda dalga boyu',
           point: { x: fMHz, y: curveFn(fMHz), label: `${fmt(r.lambdaMm, 2)} mm` }
         }
       };
@@ -939,14 +939,14 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       }
 
       richText(ctx, '0 µs', xStart + 10, oy + oh - 9, `600 8px ${FONT_MONO}`, '#86efac');
-      richText(ctx, r.rp < 1e-4 ? 'Yankı yok (Z₁ = Z₂)' : `Yankı: ${fmt(r.tofUs, 1)} µs`, clamp(echoX, ox + 62, ox + ow - 62), oy + oh - 9, `700 8px ${FONT_MONO}`, r.rp < 1e-4 ? '#fbbf24' : '#86efac');
+      richText(ctx, r.rp < 1e-4 ? 'Yankı yok' : `Yankı: ${fmt(r.tofUs, 1)} µs`, clamp(echoX, ox + 62, ox + ow - 62), oy + oh - 9, `700 8px ${FONT_MONO}`, r.rp < 1e-4 ? '#fbbf24' : '#86efac');
       richText(ctx, '260 µs', ox + ow - 22, oy + oh - 9, `600 8px ${FONT_MONO}`, '#86efac');
 
       // Right: Analog Echo Amplitude Gauge
       lab.drawAnalogGauge(5.35, -1.90, 1.38, r.echoAmpPct, 100, 'Yankı Genliği', '%', r.rp < 1e-4 ? '#f59e0b' : '#22c55e', false);
 
       drawStagePill(lab, 'top', `f = ${fmt(fMHz, 1)} MHz · λ = ${fmt(r.lambdaMm, 2)} mm · Eksenel Çözünürlük Δx ≈ ${fmt(r.axialResMm, 2)} mm`, '#38bdf8', dark, { fontSize: 9.6, height: 21, mono: true });
-      drawStagePill(lab, 'bottom', `A-Modu Yankı = |R_p|·10^(−A/20) = %${fmt(r.echoAmpPct, 1)}  (Kayıp: −${fmt(r.attenDb, 1)} dB)`, '#22c55e', true, { fontSize: 9.3, height: 20, mono: true });
+      drawStagePill(lab, 'bottom', `Yankı %${fmt(r.echoAmpPct, 1)} · Kayıp ${fmt(r.attenDb, 1)} dB`, '#22c55e', true, { fontSize: 9.3, height: 20, mono: true });
     }
   }
 ];

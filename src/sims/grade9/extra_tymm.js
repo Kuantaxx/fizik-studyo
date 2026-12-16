@@ -1,3 +1,4 @@
+import { drawBranchExample } from './branch_examples.js';
 import { FUNDAMENTAL_FORCES_SIM } from './fundamental_forces.js';
 /**
  * 9. Sınıf Fizik — Eksik MEB TYMM Simülasyonları (12 Modül)
@@ -7,6 +8,7 @@ import { FUNDAMENTAL_FORCES_SIM } from './fundamental_forces.js';
 import { CONST, clamp, lerp, deg2rad, fmt, sci, solveWaterPhase, calorimeter } from '../../core/math.js';
 import { PALETTE, drawRichText, drawRichCtxText, measureRichText } from '../../core/canvas2d.js';
 import { addBench, addInstrumentDisplay, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
+import { drawSkyBackdrop, drawGlassVessel, drawThermalSource, drawMicroLens, drawFlowStreamlines, drawInstrumentPill } from './g9_visual_kit.js';
 
 // Normal fusion point data: OpenStax University Physics Vol. 2, table 1.4.
 const ETHANOL_FUSION_KJ_PER_KG = 104;
@@ -45,7 +47,7 @@ const BRANCHES_912 = [
     device: 'Asma Köprü',
     trait: 'Kuvvet, hareket ve denge ilişkisi',
     distinction: 'Makro cisimlerin hareketi, sürati, dengesi ve etkiyen kuvvetleri inceler.',
-    examples: ['Asma köprü halatları', 'Gezegen yörüngeleri ve araç freni'],
+    examples: ['Asma köprü halatları', 'Gezegen yörüngeleri'],
     color: PALETTE.emerald,
     subBranches: ['Mekanik', 'Termodinamik']
   },
@@ -53,7 +55,7 @@ const BRANCHES_912 = [
     name: 'Termodinamik',
     device: 'Vakumlu Termos',
     trait: 'Isı aktarımı, sıcaklık ve ısıl denge',
-    distinction: 'Isı enerjisinin yayılması, sıcaklık değişimi ve ısı makinelerini inceler.',
+    distinction: 'Isı aktarımını, sıcaklık değişimini ve ısı makinelerini inceler.',
     examples: ['Vakumlu termos yalıtımı', 'Buzdolabı ve klima çevrimi'],
     color: PALETTE.orange,
     subBranches: ['Termodinamik', 'Katı Hâl Fiziği']
@@ -63,7 +65,7 @@ const BRANCHES_912 = [
     device: 'Manyetik Kaldırmalı Tren',
     trait: 'Elektrik akımı ve manyetik alan etkileşimi',
     distinction: 'Yüklü parçacık akışı, mıknatıslar, elektromıknatıs ve manyetik kuvvetleri inceler.',
-    examples: ['Manyetik kaldırmalı tren', 'Pusula ve elektrik motoru'],
+    examples: ['Manyetik kaldırmalı tren', 'Pusula iğnesinin sapması'],
     color: PALETTE.blue,
     subBranches: ['Elektromanyetizma', 'Mekanik', 'Katı Hâl Fiziği']
   },
@@ -72,7 +74,7 @@ const BRANCHES_912 = [
     device: 'Fiber Optik Hat',
     trait: 'Işığın yansıma, kırılma ve yayılması',
     distinction: 'Işığın madde ile etkileşimini, gölge, ayna, mercek ve tam yansımayı inceler.',
-    examples: ['Fiber optik veri hattı', 'Gözlük ve teleskop mercekleri'],
+    examples: ['Fiber optik veri hattı', 'Büyüteçte ışığın odaklanması'],
     color: PALETTE.cyan,
     subBranches: ['Optik', 'Elektromanyetizma']
   },
@@ -81,7 +83,7 @@ const BRANCHES_912 = [
     device: 'LED ve Mikroçip',
     trait: 'Kristal yapıdaki katıların iletkenliği',
     distinction: 'Tekil atom yerine çok sayıda atomun düzenli kristal örgüdeki elektriksel ve optik özelliklerini inceler.',
-    examples: ['LED ve yarı iletken mikroçip', 'Güneş gözesi ve akıllı cam'],
+    examples: ['LED ve yarı iletken mikroçip', 'Güneş gözesi'],
     color: PALETTE.indigo,
     subBranches: ['Katı Hâl Fiziği', 'Elektromanyetizma', 'Optik']
   },
@@ -90,7 +92,7 @@ const BRANCHES_912 = [
     device: 'Lazer Işın Kaynağı',
     trait: 'Atom yapısı ve elektron enerji geçişleri',
     distinction: 'Çekirdeğin içini değil, elektron dizilimini, uyarılmayı ve molekül bağlarını inceler.',
-    examples: ['Lazer ışın kaynağı', '3B yazıcı ve nanoteknoloji'],
+    examples: ['Lazer ışın kaynağı', 'Gazların çizgi tayfları'],
     color: PALETTE.violet,
     subBranches: ['Atom Fiziği', 'Optik']
   },
@@ -99,7 +101,7 @@ const BRANCHES_912 = [
     device: 'PET Radyoizotop Tarayıcı',
     trait: 'Atom çekirdeğinin yapısı ve ışıması',
     distinction: 'Radyoaktif bozunma, fisyon, füzyon ve çekirdek kaynaklı ışımaları inceler (MR elektromanyetizmadır, PET nükleer fiziktir).',
-    examples: ['PET radyoizotop tarama', 'Güneş çekirdeği ve yaş tayini'],
+    examples: ['PET radyoizotop tarama', 'Karbon-14 ile yaş tayini'],
     color: PALETTE.red,
     subBranches: ['Nükleer Fizik', 'Elektromanyetizma']
   },
@@ -108,7 +110,7 @@ const BRANCHES_912 = [
     device: 'Uzay İyon Motoru',
     trait: 'İyonlaşmış gaz (plazma) ve temel parçacıklar',
     distinction: 'Aşırı yüksek sıcaklıktaki iyonize gazları ve hızlandırıcılardaki atom altı çarpışmaları inceler.',
-    examples: ['Uzay iyon itki motoru', 'Kutup ışıkları ve parçacık hızlandırıcı'],
+    examples: ['Uzay iyon itki motoru', 'Kutup ışıkları'],
     color: PALETTE.amber,
     subBranches: ['Yüksek Enerji ve Plazma Fiziği', 'Elektromanyetizma']
   }
@@ -125,13 +127,13 @@ const EXAMPLES_912 = [
   { label: 'Olay 7: Çekirdek kaynaklı ışıma ile tıbbi görüntüleme', branch: 6, isSecondary: false, clue: 'Kararsız çekirdeklerin bozunmasıyla çıkan ışınlar halka dedektörde algılanıyor.' },
   { label: 'Olay 8: İyonlaşmış gaz püskürten uzay aracı itkisi', branch: 7, isSecondary: false, clue: 'Elektronlarından ayrılmış sıcak gaz bulutu nozuldan çok yüksek hızla fırlatılıyor.' },
   { label: 'Olay 9: Evlerdeki buzdolabı ve klima çevrimi', branch: 1, isSecondary: true, clue: 'Soğutucu akışkanın hâl değişimiyle kapalı bölmeden dışarıya ısı aktarılıyor.' },
-  { label: 'Olay 10: Miyop ve hipermetrop için gözlük merceği', branch: 3, isSecondary: true, clue: 'Kavisli cam yüzey, göze giren ışınların yönünü değiştirerek retina üzerine odaklıyor.' },
-  { label: 'Olay 11: Gezegenlerin yörüngede dolanması ve fren mesafesi', branch: 0, isSecondary: true, clue: 'Net kuvvet cismin hızını, yönünü ve durma uzaklığını belirliyor.' },
-  { label: 'Olay 12: Pusula iğnesinin sapması ve elektrik motoru', branch: 2, isSecondary: true, clue: 'Akım taşıyan tel çevresinde oluşan alan pusula iğnesini saptırıp bobini döndürüyor.' },
-  { label: 'Olay 13: Güneş gözesi ve leke tutmayan akıllı cam', branch: 4, isSecondary: true, clue: 'Silisyum kristal tabakaları ve özel yüzey dizilimleri enerji üretimi ve iticilik sağlıyor.' },
-  { label: 'Olay 14: Güneş merkezindeki enerji üretimi ve arkeolojik yaş tayini', branch: 6, isSecondary: true, clue: 'Hafif çekirdeklerin birleşmesi (füzyon) ve kararsız karbon çekirdeklerinin bozunması inceleniyor.' },
-  { label: 'Olay 15: 3B yazıcı hassasiyeti ve nano ölçekli molekül tasarımı', branch: 5, isSecondary: true, clue: 'Bireysel molekül dizilimi ve elektron bağları nano ölçekte kontrol ediliyor.' },
-  { label: 'Olay 16: Kutup ışıkları (aurora) ve hızlandırıcı deneyleri', branch: 7, isSecondary: true, clue: 'Yüksek enerjili yüklü parçacıklar üst atmosferdeki gazları iyonlaştırarak ışıtıyor.' }
+  { label: 'Olay 10: Büyüteçte paralel ışınların bir noktada toplanması', branch: 3, isSecondary: true, clue: 'Işık ışınları merceğin yüzeylerinde yön değiştirip bir noktada buluşuyor.' },
+  { label: 'Olay 11: Bir gezegenin Güneş çevresinde dolanması', branch: 0, isSecondary: true, clue: 'Güneş’in gezegene uyguladığı çekim kuvveti, hızın yönünü sürekli değiştiriyor.' },
+  { label: 'Olay 12: Akım geçen telin yanında pusula iğnesinin sapması', branch: 2, isSecondary: true, clue: 'Akım taşıyan tel çevresinde oluşan alan pusula iğnesini saptırıyor.' },
+  { label: 'Olay 13: Güneş gözesinde elektrik akımının oluşması', branch: 4, isSecondary: true, clue: 'Işık alan silisyum kristalindeki yük taşıyıcıları hareket ederek akım oluşturuyor.' },
+  { label: 'Olay 14: Karbon-14 ile arkeolojik yaş tayini', branch: 6, isSecondary: true, clue: 'Kararsız karbon çekirdekleri bozundukça örnekteki karbon-14 miktarı azalıyor.' },
+  { label: 'Olay 15: Hidrojen gazının belirli renklerde ışık yayması', branch: 5, isSecondary: true, clue: 'Uyarılmış hidrojen atomlarının elektronları daha düşük enerji düzeylerine inerken belirli renklerde ışık yayılıyor.' },
+  { label: 'Olay 16: Kutup ışıkları (aurora)', branch: 7, isSecondary: true, clue: 'Uzaydan gelen yüklü parçacıklar üst atmosferdeki tanecikleri uyarıyor. Bu tanecikler ışık yayıyor.' }
 ];
 
 const SCIENTISTS_913 = [
@@ -336,6 +338,47 @@ const INQUIRY_914 = [
   }
 ];
 
+// The first two cards use the student's institution. The remaining six are optional.
+const PROJECTS_914 = {
+  ASELSAN: ['bir haberleşme bağlantısında sesin iletimini', 'Sinyalin şiddeti ve parazit düzeyi', 'Sinyal kalitesi haberleşme ekibinin iletimi değerlendirmesine yardım eder.'],
+  MTA: ['yer altındaki bir tabakanın derinliğini', 'Dalganın hızı ve yankının dönüş süresi', 'Jeofizik mühendisi dalganın gidiş ve dönüş süresini ölçer. Derinlik tahmini için hız bilgisi de gerekir.'],
+  TENMAK: ['iki malzemenin ışımayı ne kadar azalttığını', 'Aynı koşullarda malzemeden önceki ve sonraki ölçümler', 'Malzemelerin etkisini karşılaştırırken diğer deney koşulları aynı tutulur.'],
+  TUA: ['bir uydunun Dünya çevresinde bir turu ne kadar sürede tamamladığını', 'Peş peşe iki turun başlangıç zamanları', 'Bir tam tur için geçen süre uydunun yörünge periyodudur.'],
+  TÜBİTAK: ['bir uydu görüntüsünün yerde ne kadar ayrıntı gösterdiğini', 'Bir pikselin yerde karşılık geldiği uzunluk', 'Uydu görüntüsünde bir pikselin kapladığı alan, ayırt edilebilen ayrıntıyla ilişkilidir.'],
+  CERN: ['bir çarpışmada oluşan yüklü parçacıkların hareketini', 'Parçacıkların dedektörde bıraktığı izler', 'Parçacık fizikçisi izlerin yönü ve eğriliği gibi gözlemlerden yararlanır.'],
+  ESA: ['bir uzay aracının izlediği yolu', 'Farklı zamanlardaki konum ölçümleri', 'Uçuş ekibi konumun zamanla nasıl değiştiğini inceleyerek hareketi değerlendirir.'],
+  NASA: ['bir uzay teleskobunun hangi renkleri ayırt edebildiğini', 'Algılayıcının yanıt verdiği ışık dalga boyları', 'Farklı renklerin dalga boyları farklıdır. Algılayıcı her dalga boyuna aynı yanıtı vermeyebilir.']
+};
+
+const INQUIRY_DECKS = CENTERS_914.map(({ shortName }, index) => {
+  const [topic, data, feedback] = PROJECTS_914[shortName];
+  const correct = (index + 3) % 4;
+  const options = [2, 3, 5].map(offset => PROJECTS_914[CENTERS_914[(index + offset) % CENTERS_914.length].shortName][1]);
+  options.splice(correct, 0, data);
+  const sources = [
+    'Kurumun bütün çalışanlarına ait toplam personel sayısı',
+    'Projenin kaynağı belirtilmemiş tanıtım görseli',
+    'Aynı meslekle ilgili başka bir kurumun iş ilanı'
+  ];
+  const sourceIndex = (index + 1) % 4;
+  sources.splice(sourceIndex, 0, shortName + ' proje ekibinin görevlerini açıklayan tarihli rapor');
+  return [
+    { tag: 'Meslek', prompt: shortName + ' için bir örnek çalışma düşün. Ekip ' + topic + ' araştırıyor. Hangi veri doğrudan işe yarar?', options, correct, feedback },
+    { tag: 'Kaynak', prompt: 'Bir paylaşımda bu çalışmayı ' + shortName + ' bünyesinde hangi meslek grubunun yaptığı yazıyor. Hangi belge iddiayı en doğrudan sınar?', options: sources, correct: sourceIndex,
+      feedback: 'Belge aynı kurumu, projeyi ve ekibin görevini belirtmeli. Yazarını ve tarihini de kontrol et.' },
+    ...INQUIRY_914
+  ];
+});
+
+function inquiry914(state) {
+  const center = clamp(Math.round(Number(state.center ?? 0)), 0, CENTERS_914.length - 1);
+  const cards = INQUIRY_DECKS[center];
+  const qIdx = clamp(Math.round(Number(state.inquiryIdx ?? 0)), 0, cards.length - 1);
+  if (!(state.cardProgress instanceof Map)) state.cardProgress = new Map();
+  if (!state.cardProgress.has(center)) state.cardProgress.set(center, new Set());
+  return { cards, qIdx, q: cards[qIdx], solved: state.cardProgress.get(center) };
+}
+
 export function modeOf914(state) {
   const cIdx = clamp(Math.round(Number(state?.center ?? 0)), 0, CENTERS_914.length - 1);
   return CENTERS_914[cIdx].mode;
@@ -439,15 +482,34 @@ export const GRADE9_EXTRA_TYMM = [
     title: 'Fiziğin Alt Dalları',
     skill: 'FBAB2 • Sınıflandırma',
     outcome: 'Fizik biliminin 8 alt dalını (Mekanik, Termodinamik, Elektromanyetizma, Optik, Katı Hâl Fiziği, Atom Fiziği, Nükleer Fizik, Yüksek Enerji ve Plazma Fiziği) niteliklerine göre ayrıştırıp gruplandırarak sınıflandırabilme.',
-    context: 'İpucu içermeyen 16 günlük yaşam ve teknoloji olayını incele: önce ayırt edici fiziksel niteliği seç, sonra fiziğin 8 resmî alt dalıyla eşleştir. İstediğinde ikinci sekmeden 8 alt dalın tamamını ikişer örneğiyle keşfedebilirsin.',
+    context: 'Bilim müzesinde etiketler karıştı. Raylara değmeden giden tren ile akımın saptırdığı pusula iğnesi aynı bölüme mi ait? Gördüğün nesneye değil, açıklamak istediğin olaya odaklan.',
+    study(state) {
+      const groups = new Map();
+      for (const i of state.solvedExamples || []) {
+        const ex = EXAMPLES_912[i];
+        if (!groups.has(ex.branch)) groups.set(ex.branch, []);
+        groups.get(ex.branch).push(ex.label);
+      }
+      const paired = [...groups.values()].some(items => items.length >= 2);
+      return {
+        title: 'Müzenin karışan etiketleri',
+        nextScreen: 'classify',
+        reading: state.activeScreen === 'classify' ? EXAMPLES_912[state.exampleIdx].clue : '',
+        records: [...groups].map(([i, items]) => BRANCHES_912[i].name + ' · ' + items.join(' / ')),
+        missing: !paired ? 'Aynı dala giren iki olayı bul. Hem nitelik hem dal doğru olmalı. İlk deneme için 1 ve 12’yi karşılaştır.'
+          : groups.size < 2 ? 'Şimdi farklı bir dala ait bir olay bul.' : '',
+        prompts: ['İki olayı hangi ortak özellik birleştiriyor? Üçüncü olayı neden ayrı grupladın?'],
+        review: 'Etiketleri silsen de gerekçenden hangi olayı nereye koyduğun anlaşılır mı?'
+      };
+    },
     screens: [
-      { id: 'classify', label: '1. Sınıflandır (FBAB2)' },
+      { id: 'classify', label: '1. Olayları Grupla' },
       { id: 'explore', label: '2. 8 Alt Dalı Keşfet' }
     ],
     steps: [
-      'Tahmin Et: Nitelik Belirle: Sınıflandır sekmesinde etiketlenmemiş bir olay seç; düzeneği izleyip ayırt edici fiziksel niteliği belirle.',
-      'Gözle: Ayrıştır ve Etiketle: Olayı 8 resmî alt daldan biriyle eşleştir; özellikle Atom ↔ Nükleer, Atom ↔ Katı Hâl ve MR ↔ PET ayrımına dikkat et.',
-      'Açıkla: Gruplandır: 8 Alt Dalı Keşfet sekmesine geçip her alt dalın iki farklı günlük yaşam örneğini karşılaştır.'
+      'Trenin havada kalması ve pusulanın sapması için birer açıklama öner.',
+      '1 ve 12. olayları incele. Her biri için önce niteliği, sonra ilgili dalı seç. Bir başka dal için üçüncü bir örnek bul.',
+      'Müze etiketlerini gerekçelendir. İstersen 16 olayın tümünü sekiz gruba ayır ve Keşfet sekmesinde karşılaştır.'
     ],
     misconception: 'Atom fiziği ile nükleer fizik (ve MR ile PET) sık karıştırılır: lazer ve molekül dizilimi elektron geçişlerine dayandığı için Atom Fiziği; çekirdek ışıması kullanan PET ise Nükleer Fizik alanıdır (MR güçlü manyetik alanla çalışır, Elektromanyetizma).',
     boundary: 'Kapsam MEB TYMM’deki 8 alt dalla sınırlıdır; düzenekler 9. sınıf düzeyinde nitel çalışma ilkelerini gösterir, yapay sayısal performans eğrisi üretilmez.',
@@ -476,7 +538,7 @@ export const GRADE9_EXTRA_TYMM = [
         visibleWhen: (st) => (st.activeScreen || 'classify') === 'classify',
         options: [
           { value: -1, label: 'Ayırt edici niteliği seç...' },
-          ...BRANCHES_912.map((b, idx) => ({ value: idx, label: b.trait }))
+          ...[3, 6, 0, 7, 1, 4, 2, 5].map(i => ({ value: i, label: BRANCHES_912[i].trait }))
         ]
       },
       {
@@ -528,7 +590,7 @@ export const GRADE9_EXTRA_TYMM = [
     },
     init(state) {
       state.phase = 0;
-      state.solvedExamples = new Set();
+      if (!(state.solvedExamples instanceof Set)) state.solvedExamples = new Set();
       const ex = EXAMPLES_912[clamp(Math.round(Number(state.exampleIdx ?? 0)), 0, EXAMPLES_912.length - 1)];
       if ((state.activeScreen || 'classify') === 'classify') {
         state.branch = ex.branch;
@@ -543,7 +605,7 @@ export const GRADE9_EXTRA_TYMM = [
         state.guessTrait = -1;
         state.guessBranch = -1;
       } else if (id === 'guessTrait' || id === 'guessBranch') {
-        if (Math.round(Number(state.guessBranch ?? -1)) === ex.branch) {
+        if (Number(state.guessBranch) === ex.branch && Number(state.guessTrait) === ex.branch) {
           state.solvedExamples.add(exIdx);
         }
       }
@@ -568,37 +630,60 @@ export const GRADE9_EXTRA_TYMM = [
 
       lab.drawLabBench(-2.95, -7.8, 7.8, { thickness: 0.42, ticks: true });
 
-      if (bIdx === 0) {
+      if (isClassify && ex.isSecondary) {
+        drawBranchExample(lab, bIdx, t);
+      } else if (bIdx === 0) {
+        const bayTL = lab.toScreen(-7.7, 3.7);
+        const bayBR = lab.toScreen(7.7, -2.95);
+        drawSkyBackdrop(ctx, bayTL.x, bayTL.y, bayBR.x - bayTL.x, bayBR.y - bayTL.y, {
+          mode: 'coast',
+          t,
+          dark: lab.isDark,
+          horizonFrac: 0.78
+        });
         const sway = Math.sin(t * (2 + pFrac * 3)) * (0.08 + pFrac * 0.28);
-        const pL = lab.toScreen(-5.6, -0.8);
-        const pR = lab.toScreen(3.8, -0.8);
-        const pTL = lab.toScreen(-3.6, 2.4);
-        const pTR = lab.toScreen(1.8, 2.4);
+        const pL = lab.toScreen(-5.8, -0.75);
+        const pR = lab.toScreen(4.2, -0.75);
+        const pTL = lab.toScreen(-3.6, 2.35);
+        const pTR = lab.toScreen(2.0, 2.35);
         const benchScreenY = lab.toScreen(0, -2.95).y;
         const midX = (pL.x + pR.x) * 0.5;
         const deckY = pL.y + sway * lab.scale;
         ctx.save();
+        // Water strait below bridge
+        const pWater = lab.toScreen(-7.6, -2.1);
+        ctx.fillStyle = lab.isDark ? 'rgba(14, 116, 144, 0.45)' : 'rgba(56, 189, 248, 0.36)';
+        ctx.fillRect(bayTL.x, pWater.y, bayBR.x - bayTL.x, benchScreenY - pWater.y);
+
         [pTL.x, pTR.x].forEach((tx) => {
           ctx.fillStyle = '#475569';
-          ctx.fillRect(tx - 8, pTL.y, 16, benchScreenY - pTL.y);
-          ctx.strokeStyle = '#94a3b8';
+          ctx.fillRect(tx - 9, pTL.y, 18, benchScreenY - pTL.y);
+          ctx.strokeStyle = '#cbd5e1';
           ctx.lineWidth = 1.6;
-          ctx.strokeRect(tx - 8, pTL.y, 16, benchScreenY - pTL.y);
+          ctx.strokeRect(tx - 9, pTL.y, 18, benchScreenY - pTL.y);
+          // Cross-bracing on bridge pylon
+          ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
+          ctx.beginPath();
+          ctx.moveTo(tx - 7, pTL.y + 12);
+          ctx.lineTo(tx + 7, pTL.y + 44);
+          ctx.moveTo(tx + 7, pTL.y + 12);
+          ctx.lineTo(tx - 7, pTL.y + 44);
+          ctx.stroke();
         });
         ctx.strokeStyle = PALETTE.emerald;
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = 3.4;
         ctx.beginPath();
         ctx.moveTo(pL.x, pL.y);
         ctx.lineTo(pTL.x, pTL.y);
-        ctx.quadraticCurveTo(midX, deckY - 10, pTR.x, pTR.y);
+        ctx.quadraticCurveTo(midX, deckY - 12, pTR.x, pTR.y);
         ctx.lineTo(pR.x, pR.y);
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.72)';
         ctx.lineWidth = 1.3;
         for (let i = 1; i <= 7; i++) {
           const u = i / 8;
           const cx = lerp(pTL.x, pTR.x, u);
-          const cyCab = (1 - u) * (1 - u) * pTL.y + 2 * (1 - u) * u * (deckY - 10) + u * u * pTR.y;
+          const cyCab = (1 - u) * (1 - u) * pTL.y + 2 * (1 - u) * u * (deckY - 12) + u * u * pTR.y;
           const sDeck = (cx - pL.x) / (pR.x - pL.x);
           const cyDeck = (1 - sDeck) * (1 - sDeck) * pL.y + 2 * (1 - sDeck) * sDeck * deckY + sDeck * sDeck * pR.y;
           ctx.beginPath();
@@ -606,23 +691,26 @@ export const GRADE9_EXTRA_TYMM = [
           ctx.lineTo(cx, cyDeck);
           ctx.stroke();
         }
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 6;
+        ctx.strokeStyle = lab.isDark ? '#e2e8f0' : '#334155';
+        ctx.lineWidth = 6.5;
         ctx.beginPath();
         ctx.moveTo(pL.x, pL.y);
         ctx.quadraticCurveTo(midX, deckY, pR.x, pR.y);
         ctx.stroke();
         ctx.restore();
         const uCar = (t * 0.25) % 1;
-        const carX = lerp(-5.0, 3.2, uCar);
-        const sCar = (carX - (-5.6)) / (3.8 - (-5.6));
-        const carY = -0.8 - sway * 2 * sCar * (1 - sCar) + 0.04;
+        const carX = lerp(-5.2, 3.6, uCar);
+        const sCar = (carX - (-5.8)) / (4.2 - (-5.8));
+        const carY = -0.75 - sway * 2 * sCar * (1 - sCar) + 0.04;
         lab.drawCart(carX, carY, 1.05, 0.42, { style: 'road', color: PALETTE.emerald, wheelAngle: t * 4 });
+        lab.drawVector(-2.7, 1.35, -0.75, 0.85, { color: PALETTE.amber, label: 'T_1' });
+        lab.drawVector(1.1, 1.35, 0.75, 0.85, { color: PALETTE.amber, label: 'T_2' });
+        lab.drawVector(carX, carY, 0, -0.85, { color: PALETTE.red, label: 'G' });
       } else if (bIdx === 1) {
-        const oTL = lab.toScreen(-3.2, 2.3);
+        const oTL = lab.toScreen(-3.4, 2.35);
         const oBR = lab.toScreen(1.4, -2.95);
-        const iTL = lab.toScreen(-2.6, 1.8);
-        const iBR = lab.toScreen(0.8, -2.55);
+        const iTL = lab.toScreen(-2.6, 1.65);
+        const iBR = lab.toScreen(0.6, -2.45);
         ctx.save();
         const shG = ctx.createLinearGradient(oTL.x, 0, oBR.x, 0);
         shG.addColorStop(0, '#334155');
@@ -632,28 +720,51 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.beginPath();
         ctx.roundRect(oTL.x, oTL.y, oBR.x - oTL.x, oBR.y - oTL.y, 18);
         ctx.fill();
+        // Cork/insulated screw cap
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect((oTL.x + oBR.x) * 0.5 - 42, oTL.y - 14, 84, 22, 6);
+        ctx.fill();
+        // Evacuated silvered vacuum gap
         ctx.fillStyle = '#090d16';
         ctx.beginPath();
         ctx.roundRect(oTL.x + 12, oTL.y + 16, (oBR.x - oTL.x) - 24, (oBR.y - oTL.y) - 28, 12);
         ctx.fill();
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(iTL.x - 4, iTL.y - 4, (iBR.x - iTL.x) + 8, (iBR.y - iTL.y) + 8);
+
+        // Hot liquid + rising convective shimmer
         const liqG = ctx.createLinearGradient(0, iTL.y, 0, iBR.y);
-        liqG.addColorStop(0, '#f97316');
+        liqG.addColorStop(0, '#fb923c');
         liqG.addColorStop(1, '#b91c1c');
         ctx.fillStyle = liqG;
         ctx.beginPath();
-        ctx.roundRect(iTL.x, iTL.y + 24, iBR.x - iTL.x, iBR.y - iTL.y - 24, 8);
+        ctx.roundRect(iTL.x, iTL.y + 20, iBR.x - iTL.x, iBR.y - iTL.y - 20, 8);
         ctx.fill();
         for (let k = 0; k < 14; k++) {
           const mx = lerp(iTL.x + 14, iBR.x - 14, (Math.sin(t * (2 + pFrac * 4) + k * 1.9) + 1) * 0.5);
-          const my = lerp(iTL.y + 38, iBR.y - 14, (Math.cos(t * (1.8 + pFrac * 3.6) + k * 2.3) + 1) * 0.5);
+          const my = lerp(iTL.y + 34, iBR.y - 14, (Math.cos(t * (1.8 + pFrac * 3.6) + k * 2.3) + 1) * 0.5);
           ctx.fillStyle = '#fef08a';
           ctx.beginPath();
           ctx.arc(mx, my, 3.6, 0, Math.PI * 2);
           ctx.fill();
         }
+        // Reflective IR arrows bouncing back off silver wall
+        for (const side of [-1, 1]) {
+          const rx = side < 0 ? iTL.x - 12 : iBR.x + 12;
+          const ry = (iTL.y + iBR.y) * 0.5;
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(rx - side * 8, ry - 12);
+          ctx.lineTo(rx, ry);
+          ctx.lineTo(rx - side * 8, ry + 12);
+          ctx.stroke();
+        }
         ctx.restore();
         lab.drawThermometer(-4.5, -2.3, 4.2, visualTemp, 0, 100);
-        lab.queueLabel('Vakum Yalıtım Boşluğu', -0.9, 2.75, { color: PALETTE.orange });
+        lab.queueLabel('Vakum Boşluğu + Gümüş Yansıtıcı', -1.0, 2.85, { color: PALETTE.orange });
       } else if (bIdx === 2) {
         const railY = -1.39;
         const railLeft = -6.75;
@@ -688,6 +799,10 @@ export const GRADE9_EXTRA_TYMM = [
           const energized = Math.abs(mid - trainX) < 2;
           ctx.fillStyle = energized ? '#28bad3' : '#47788d';
           ctx.fillRect(left.x, left.y, right.x - left.x, right.y - left.y);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 8px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(segment % 2 === 0 ? 'N' : 'S', (left.x + right.x) * 0.5, (left.y + right.y) * 0.5 + 3);
         }
 
         for (const offset of [-1.23, 0, 1.23]) {
@@ -695,7 +810,7 @@ export const GRADE9_EXTRA_TYMM = [
           const top = lab.toScreen(trainX + offset, bodyBottom);
           const curve = 0.34 * lab.scale;
           ctx.strokeStyle = lab.isDark ? '#72d5e9' : '#237f9d';
-          ctx.lineWidth = 1.25;
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
           ctx.moveTo(bottom.x, bottom.y);
           ctx.bezierCurveTo(bottom.x + curve, bottom.y, top.x + curve, top.y, top.x, top.y);
@@ -743,21 +858,28 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.fill();
         ctx.restore();
 
+        lab.drawVector(trainX, bodyBottom - 0.1, 0, 0.72, { color: PALETTE.cyan, label: 'F_m' });
         lab.queueLabel(isClassify ? 'Kaldırma rayı' : 'Manyetik ray', 0, -2.16, { color: c.text, plain: true });
         lab.queueLabel('Kaldırma boşluğu', 3.72, railY + 0.72, { color: PALETTE.blue });
       } else if (bIdx === 3) {
         const pL = lab.toScreen(-5.4, 0.2);
         const pR = lab.toScreen(3.4, 0.2);
         ctx.save();
-        ctx.strokeStyle = 'rgba(6, 182, 212, 0.24)';
-        ctx.lineWidth = 44;
+        // Outer protective cladding boundary + brighter optical core
+        ctx.strokeStyle = lab.isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(2, 132, 199, 0.14)';
+        ctx.lineWidth = 58;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(pL.x, pL.y);
         ctx.bezierCurveTo(pL.x + 140, pL.y - 95, pR.x - 140, pR.y + 95, pR.x, pR.y);
         ctx.stroke();
-        ctx.strokeStyle = PALETTE.cyan;
-        ctx.lineWidth = 2.0;
+
+        ctx.strokeStyle = 'rgba(6, 182, 212, 0.32)';
+        ctx.lineWidth = 40;
+        ctx.stroke();
+
+        ctx.strokeStyle = PALETTE.amber;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         for (let i = 0; i <= 36; i++) {
           const u = i / 36;
@@ -772,71 +894,111 @@ export const GRADE9_EXTRA_TYMM = [
           const u = (t * (0.45 + pFrac * 1.1) + k / 6) % 1;
           const x = (1 - u) ** 3 * pL.x + 3 * (1 - u) ** 2 * u * (pL.x + 140) + 3 * (1 - u) * u ** 2 * (pR.x - 140) + u ** 3 * pR.x;
           const y = (1 - u) ** 3 * pL.y + 3 * (1 - u) ** 2 * u * (pL.y - 95) + 3 * (1 - u) * u ** 2 * (pR.y + 95) + u ** 3 * pR.y + Math.sin(u * Math.PI * 10) * 14;
-          ctx.fillStyle = '#fde047';
+          ctx.fillStyle = '#fef08a';
           ctx.beginPath();
           ctx.arc(x, y, 5.2, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
         lab.drawLaserHousing(-5.6, 0.08, 0.55, PALETTE.cyan);
-        lab.queueLabel(isClassify ? 'Cam kablo içinde yansıyan ışık' : 'Fiber Optik Tam Yansıma', -1.0, 2.5, { color: PALETTE.cyan });
+        lab.queueLabel(isClassify ? 'Cam kablo içinde ardışık tam yansıma' : 'Fiber Optik (n_çekirdek > n_kılıf)', -1.0, 2.55, { color: PALETTE.cyan });
       } else if (bIdx === 4) {
-        const cTL = lab.toScreen(-4.4, 2.0);
-        const cBR = lab.toScreen(2.2, -1.9);
+        // Realistic p-n semiconductor diode crystal junction emitting light photons
+        const cTL = lab.toScreen(-4.8, 2.0);
+        const cBR = lab.toScreen(2.4, -1.9);
+        const midX = (cTL.x + cBR.x) * 0.5;
+        const w = cBR.x - cTL.x;
+        const h = cBR.y - cTL.y;
         ctx.save();
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = lab.isDark ? '#0f172a' : '#f8fafc';
         ctx.strokeStyle = PALETTE.indigo;
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.roundRect(cTL.x, cTL.y, cBR.x - cTL.x, cBR.y - cTL.y, 12);
+        ctx.roundRect(cTL.x, cTL.y, w, h, 12);
         ctx.fill();
         ctx.stroke();
-        const cols = ['#ef4444', '#10b981', '#3b82f6'];
-        for (let r = 0; r < 4; r++) {
-          for (let col = 0; col < 6; col++) {
-            const lx = lerp(cTL.x + 34, cBR.x - 34, col / 5);
-            const ly = lerp(cTL.y + 32, cBR.y - 32, r / 3);
-            const pulse = 0.45 + 0.55 * pFrac * (0.7 + 0.3 * Math.sin(t * 5 + r + col));
-            ctx.fillStyle = cols[(r + col) % 3];
-            ctx.globalAlpha = pulse;
+
+        // P-type & N-type crystal regions + depletion recombination zone
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+        ctx.fillRect(cTL.x + 8, cTL.y + 8, w * 0.44, h - 16);
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.14)';
+        ctx.fillRect(midX + 14, cTL.y + 8, w * 0.44 - 8, h - 16);
+        ctx.fillStyle = `rgba(16, 185, 129, ${(0.18 + pFrac * 0.25).toFixed(2)})`;
+        ctx.fillRect(midX - 14, cTL.y + 8, 28, h - 16);
+
+        // Crystal lattice holes (P) & drifting electrons (N) + emitted photons
+        for (let r = 0; r < 3; r++) {
+          const ly = lerp(cTL.y + 34, cBR.y - 34, r / 2);
+          for (let col = 0; col < 3; col++) {
+            const pxP = lerp(cTL.x + 34, midX - 28, col / 2) + Math.sin(t * 2 + r + col) * 4;
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.arc(lx, ly, 10 + pFrac * 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = '#ffffff';
+            ctx.arc(pxP, ly, 6.5, 0, Math.PI * 2);
+            ctx.stroke();
+
+            const pxN = lerp(midX + 28, cBR.x - 34, col / 2) - Math.cos(t * 2 + r + col) * 4;
+            ctx.fillStyle = '#38bdf8';
             ctx.beginPath();
-            ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
+            ctx.arc(pxN, ly, 6.5, 0, Math.PI * 2);
             ctx.fill();
           }
+          // Glowing photon emitted upward from junction
+          const uPh = (t * (0.7 + pFrac) + r * 0.33) % 1;
+          const phY = lerp(ly, cTL.y - 18, uPh);
+          ctx.fillStyle = r === 0 ? '#ef4444' : (r === 1 ? '#10b981' : '#3b82f6');
+          ctx.beginPath();
+          ctx.arc(midX + (r - 1) * 8, phY, 5.5, 0, Math.PI * 2);
+          ctx.fill();
         }
+        ctx.fillStyle = PALETTE.red;
+        ctx.font = '700 11px "Outfit", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('P-Tipi (+)', cTL.x + w * 0.24, cBR.y - 16);
+        ctx.fillStyle = PALETTE.blue;
+        ctx.fillText('N-Tipi (−)', cTL.x + w * 0.76, cBR.y - 16);
         ctx.restore();
-        lab.queueLabel(isClassify ? 'Yarı iletken ışık diyodu dizisi' : 'Mikroçip ve Işık Diyodu Dizisi', -1.1, 2.6, { color: PALETTE.indigo });
+        lab.queueLabel(isClassify ? 'Yarı iletken p-n kristal LED eklemi' : 'Katı Hâl Fiziği: p-n Kristal Diyot (LED)', -1.2, 2.6, { color: PALETTE.indigo });
       } else if (bIdx === 5) {
-        const cavL = lab.toScreen(-4.8, 1.4);
-        const cavR = lab.toScreen(1.4, -1.0);
+        // Laser optical resonator cavity with rear 100% mirror, front 95% mirror & excited electrons
+        const cavL = lab.toScreen(-5.0, 1.45);
+        const cavR = lab.toScreen(1.4, -1.05);
         ctx.save();
         ctx.fillStyle = 'rgba(139, 92, 246, 0.16)';
         ctx.strokeStyle = PALETTE.violet;
         ctx.lineWidth = 2.4;
         ctx.fillRect(cavL.x, cavL.y, cavR.x - cavL.x, cavR.y - cavL.y);
         ctx.strokeRect(cavL.x, cavL.y, cavR.x - cavL.x, cavR.y - cavL.y);
+        // Rear 100% silvered mirror & front 95% output coupler
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(cavL.x - 10, cavL.y - 6, 10, (cavR.y - cavL.y) + 12);
+        ctx.fillStyle = 'rgba(167, 139, 250, 0.55)';
+        ctx.fillRect(cavR.x, cavL.y - 6, 7, (cavR.y - cavL.y) + 12);
+
+        // Atoms jumping between E1 and E2
         for (let a = 0; a < 5; a++) {
-          const ax = lerp(cavL.x + 35, cavR.x - 35, a / 4);
-          const ay = (cavL.y + cavR.y) * 0.5 + Math.sin(a * 2.4) * 18;
+          const ax = lerp(cavL.x + 34, cavR.x - 34, a / 4);
+          const ay = (cavL.y + cavR.y) * 0.5 + Math.sin(t * 4 + a * 1.7) * 20;
           ctx.fillStyle = '#c4b5fd';
           ctx.beginPath();
-          ctx.arc(ax, ay, 7.5, 0, Math.PI * 2);
+          ctx.arc(ax, ay, 7, 0, Math.PI * 2);
           ctx.fill();
+          ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(ax, ay, 11 + Math.sin(t * 6 + a) * 2, 0, Math.PI * 2);
+          ctx.stroke();
         }
         ctx.restore();
-        lab.drawLightRay(-4.4, 0.2, 4.4, 0.2, { color: PALETTE.violet, width: 3.0 + pFrac * 2.5 });
-        lab.queueLabel(isClassify ? 'Tek renkli odaklanmış ışın tüpü' : 'Uyarılmış Atomlardan Lazer Işını', -1.0, 2.4, { color: PALETTE.violet });
+        lab.drawLightRay(-4.8, 0.2, 4.8, 0.2, { color: PALETTE.violet, width: 3.2 + pFrac * 2.5 });
+        lab.queueLabel(isClassify ? 'Eş fazlı uyarılmış ışın boşluğu' : 'Atom Fiziği: Uyarılmış Emisyon Lazeri', -1.0, 2.45, { color: PALETTE.violet });
       } else if (bIdx === 6) {
         const cp = lab.toScreen(-1.1, 0.2);
         const rPx = 2.15 * lab.scale;
         ctx.save();
+        // Detector gantry housing
         ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 22;
+        ctx.lineWidth = 26;
         ctx.beginPath();
         ctx.arc(cp.x, cp.y, rPx, 0, Math.PI * 2);
         ctx.stroke();
@@ -848,7 +1010,7 @@ export const GRADE9_EXTRA_TYMM = [
           const hit = Math.abs(Math.sin(a - gAng)) < 0.24;
           ctx.fillStyle = hit ? PALETTE.red : '#64748b';
           ctx.beginPath();
-          ctx.arc(dx, dy, hit ? 7.5 : 5, 0, Math.PI * 2);
+          ctx.arc(dx, dy, hit ? 7.8 : 5, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.strokeStyle = PALETTE.amber;
@@ -859,27 +1021,49 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.lineTo(cp.x + Math.cos(gAng) * rPx, cp.y + Math.sin(gAng) * rPx);
         ctx.stroke();
         ctx.setLineDash([]);
+        // Active radioisotope decay core + 511 keV label
         ctx.fillStyle = PALETTE.red;
         ctx.beginPath();
-        ctx.arc(cp.x, cp.y, 8, 0, Math.PI * 2);
+        ctx.arc(cp.x, cp.y, 9, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('γ (511 keV)', cp.x + Math.cos(gAng) * (rPx * 0.45), cp.y + Math.sin(gAng) * (rPx * 0.45) - 10);
         ctx.restore();
-        lab.queueLabel(isClassify ? 'Halka şeklinde tıbbi tarayıcı' : 'PET Radyoizotop Tarama Halkası', -1.1, 2.95, { color: PALETTE.red });
+        lab.queueLabel(isClassify ? 'Çift foton algılayan halka tarayıcı' : 'Nükleer Fizik: PET Çekirdek Işıması', -1.1, 2.95, { color: PALETTE.red });
       } else {
-        const noz = lab.toScreen(-2.6, 0.2);
+        const bayTL = lab.toScreen(-7.7, 3.7);
+        const bayBR = lab.toScreen(7.7, -2.95);
+        drawSkyBackdrop(ctx, bayTL.x, bayTL.y, bayBR.x - bayTL.x, bayBR.y - bayTL.y, {
+          mode: 'space',
+          t,
+          dark: true,
+          horizonFrac: 1
+        });
+        const noz = lab.toScreen(-2.4, 0.2);
         ctx.save();
-        const bG = ctx.createLinearGradient(noz.x - 110, noz.y - 46, noz.x, noz.y + 46);
+        const bG = ctx.createLinearGradient(noz.x - 115, noz.y - 46, noz.x, noz.y + 46);
         bG.addColorStop(0, '#475569');
         bG.addColorStop(0.5, '#cbd5e1');
         bG.addColorStop(1, '#1e293b');
         ctx.fillStyle = bG;
         ctx.beginPath();
-        ctx.roundRect(noz.x - 115, noz.y - 44, 115, 88, 10);
+        ctx.roundRect(noz.x - 120, noz.y - 44, 120, 88, 10);
         ctx.fill();
-        const plumeLen = (2.8 + pFrac * 3.0) * lab.scale;
+        // Magnetic accelerator rings around thruster nozzle
+        for (const ox of [-86, -54, -22]) {
+          ctx.strokeStyle = PALETTE.amber;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(noz.x + ox, noz.y - 48);
+          ctx.lineTo(noz.x + ox, noz.y + 48);
+          ctx.stroke();
+        }
+        const plumeLen = (3.0 + pFrac * 3.1) * lab.scale;
         const plG = ctx.createLinearGradient(noz.x, noz.y, noz.x + plumeLen, noz.y);
-        plG.addColorStop(0, 'rgba(186, 230, 253, 0.92)');
-        plG.addColorStop(0.35, 'rgba(56, 189, 248, 0.65)');
+        plG.addColorStop(0, 'rgba(186, 230, 253, 0.94)');
+        plG.addColorStop(0.35, 'rgba(56, 189, 248, 0.68)');
         plG.addColorStop(1, 'rgba(139, 92, 246, 0)');
         ctx.fillStyle = plG;
         ctx.beginPath();
@@ -889,8 +1073,8 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.lineTo(noz.x, noz.y + 26);
         ctx.closePath();
         ctx.fill();
-        for (let k = 0; k < 14; k++) {
-          const u = (t * (1.2 + pFrac * 2.4) + k / 14) % 1;
+        for (let k = 0; k < 16; k++) {
+          const u = (t * (1.2 + pFrac * 2.4) + k / 16) % 1;
           const px = noz.x + u * plumeLen;
           const py = noz.y + Math.sin(k * 3.1) * (18 * (1 - u * 0.5));
           ctx.fillStyle = '#ffffff';
@@ -908,7 +1092,6 @@ export const GRADE9_EXTRA_TYMM = [
         if (!(state.solvedExamples instanceof Set)) state.solvedExamples = new Set();
         const gTrait = Math.round(Number(state.guessTrait ?? -1));
         const gBranch = Math.round(Number(state.guessBranch ?? -1));
-        if (gBranch === ex.branch) state.solvedExamples.add(exIdx);
         const traitOk = gTrait === ex.branch;
         const branchOk = gBranch === ex.branch;
 
@@ -916,55 +1099,28 @@ export const GRADE9_EXTRA_TYMM = [
         const pHead = lab.toScreen(-0.3, 3.68);
         drawTymmPillBadge(ctx, pHead.x, pHead.y, ex.label, PALETTE.cyan, lab.isDark, true);
 
-        // Right-side observation cue card
-        const pCard = lab.toScreen(5.25, 1.0);
-        const cw = 188;
-        const ch = ex.isSecondary ? 148 : 122;
+        // Compact non-intrusive bottom-bench observation cue + branch dots
+        const solvedBranches = new Set([...state.solvedExamples].map((i) => EXAMPLES_912[i]?.branch));
+        const pCue = lab.toScreen(0, -2.56);
+        const cueW = Math.min(lab.width - 36, 620);
         ctx.save();
         ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.94)';
-        ctx.strokeStyle = branchOk ? PALETTE.emerald : (lab.isDark ? '#334155' : '#cbd5e1');
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = branchOk && traitOk ? PALETTE.emerald : (lab.isDark ? '#334155' : '#cbd5e1');
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.roundRect(pCard.x - cw * 0.5, pCard.y - ch * 0.5, cw, ch, 10);
+        ctx.roundRect(pCue.x - cueW * 0.5, pCue.y - 22, cueW, 42, 9);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = lab.isDark ? '#38bdf8' : '#0369a1';
-        ctx.font = '700 10px "Outfit", system-ui, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(ex.isSecondary ? 'GÜNLÜK YAŞAM ÖRNEĞİ (2/2)' : 'GÖZLEM İPUCU (1/2)', pCard.x - cw * 0.5 + 12, pCard.y - ch * 0.5 + 19);
-        ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#1e293b';
-        ctx.font = '500 11px "Outfit", system-ui, sans-serif';
-        const clueLines = wrapText91(ctx, ex.clue, cw - 24);
-        clueLines.slice(0, 4).forEach((ln, idx) => {
-          ctx.fillText(ln, pCard.x - cw * 0.5 + 12, pCard.y - ch * 0.5 + 38 + idx * 15);
-        });
-        if (ex.isSecondary) {
-          ctx.fillStyle = lab.isDark ? '#94a3b8' : '#475569';
-          ctx.font = 'italic 9.5px "Outfit", system-ui, sans-serif';
-          ctx.fillText('Soldaki düzenek aynı dalın', pCard.x - cw * 0.5 + 12, pCard.y + ch * 0.5 - 24);
-          ctx.fillText('laboratuvar modelidir.', pCard.x - cw * 0.5 + 12, pCard.y + ch * 0.5 - 11);
-        }
-        ctx.restore();
-
-        // Compact 8-branch progress dots bottom-right
-        const solvedBranches = new Set([...state.solvedExamples].map((i) => EXAMPLES_912[i]?.branch));
-        const pDots = lab.toScreen(5.25, -1.75);
-        ctx.save();
-        const progTxt = `Dal İlerlemesi: ${solvedBranches.size}/8 · ${state.solvedExamples.size}/16`;
-        ctx.font = '600 10px "Outfit", system-ui, sans-serif';
-        const progW = ctx.measureText(progTxt).width + 12;
-        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(255, 255, 255, 0.90)';
-        ctx.beginPath();
-        ctx.roundRect(pDots.x - progW * 0.5, pDots.y - 21, progW, 15, 5);
-        ctx.fill();
         ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#0f172a';
-        ctx.textAlign = 'center';
+        ctx.font = '600 11px "Outfit", system-ui, sans-serif';
+        ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(progTxt, pDots.x, pDots.y - 13.5);
+        drawRichCtxText(ctx, `İpucu: ${ex.clue}`, pCue.x - cueW * 0.5 + 14, pCue.y - 1, cueW - 140);
+        // Progress dots on right side of cue strip
         for (let i = 0; i < 8; i++) {
-          const dx = pDots.x + (i - 3.5) * 18;
+          const dx = pCue.x + cueW * 0.5 - 118 + i * 14;
           ctx.beginPath();
-          ctx.arc(dx, pDots.y + 4, 5.5, 0, Math.PI * 2);
+          ctx.arc(dx, pCue.y - 1, 4.5, 0, Math.PI * 2);
           ctx.fillStyle = solvedBranches.has(i) ? BRANCHES_912[i].color : (lab.isDark ? '#334155' : '#cbd5e1');
           ctx.fill();
         }
@@ -980,11 +1136,11 @@ export const GRADE9_EXTRA_TYMM = [
         } else if (branchOk) {
           fbText = traitOk
             ? `✓ Doğru sınıflandırma: ${info.name}! Yeni bir olay seçebilirsin.`
-            : `✓ Alt dal doğru (${info.name})! Ayırt edici niteliği de düzelt: ${info.trait}.`;
+            : 'Dal uygun. Bu olayı hangi fiziksel etkileşim açıklıyor? Niteliği yeniden seç.';
           fbOk = traitOk;
         } else if (gBranch !== -1) {
           if ((ex.branch === 5 && gBranch === 6) || (ex.branch === 6 && gBranch === 5)) {
-            fbText = '◎ Yaklaştın! İpucu: Elektron geçişleri Atom Fiziği; çekirdek ışıması Nükleer Fiziktir.';
+            fbText = '◎ Yaklaştın! Elektronun enerji düzeyi mi değişiyor, yoksa çekirdek mi dönüşüyor?';
           } else if ((ex.branch === 4 && gBranch === 5) || (ex.branch === 5 && gBranch === 4)) {
             fbText = '◎ İpucu: Düzenli kristal örgü Katı Hâl Fiziği; tekil atom/molekül geçişleri Atom Fiziğidir.';
           } else if ((ex.branch === 6 && gBranch === 2) || (ex.branch === 2 && gBranch === 6)) {
@@ -1058,11 +1214,12 @@ export const GRADE9_EXTRA_TYMM = [
       if (isClassify) {
         lab.registerScrubHandle(
           'branch_example',
-          -0.9,
-          -2.55,
+          -0.3,
+          3.17,
           (dxPx, _dyPx, startVal) => {
             const base = Number.isFinite(startVal) ? startVal : exIdx;
             const next = clamp(Math.round(base + dxPx / 48), 0, EXAMPLES_912.length - 1);
+            if (state.exampleIdx !== next) state.guessTrait = state.guessBranch = -1;
             state.exampleIdx = next;
             state.branch = EXAMPLES_912[next].branch;
             state.syncUI?.();
@@ -1103,7 +1260,6 @@ export const GRADE9_EXTRA_TYMM = [
         state.branch = ex.branch;
         const gTrait = Math.round(Number(state.guessTrait ?? -1));
         const gBranch = Math.round(Number(state.guessBranch ?? -1));
-        if (gBranch === ex.branch) state.solvedExamples.add(exIdx);
         const solvedBranches = new Set([...state.solvedExamples].map((i) => EXAMPLES_912[i]?.branch));
         const status = gBranch === -1
           ? 'Seçim Bekleniyor'
@@ -1181,20 +1337,34 @@ export const GRADE9_EXTRA_TYMM = [
     theme: 'Fizik Bilimi ve Kariyer Keşfi',
     mode: '2d',
     title: 'Bilime Yön Verenler',
-    skill: 'FBAB12 • Bilimsel Bilgiye Yansıtma (KB2.15)',
+    skill: 'KB2.15 • Yansıtma',
     outcome: 'Fizik bilimine katkıda bulunmuş bilim insanlarının (İbnülheysem, Hâzinî, Isaac Newton, Albert Einstein ile Galileo ve El-Cezerî) çalışmalarını ve deneyimlerini inceleyerek çıkarım yapabilme ve yansıtabilme.',
-    context: 'Altı bilim insanının tarihî düzeneklerini etkileşimli olarak çalıştır (★ MEB TYMM çekirdek dörtlüsü): Galileo’nun eğik düzlemi, El-Cezerî’nin su çarkı, Newton’ın prizması, İbnülheysem’in karanlık odası, Hâzinî’nin Hikmet Terazisi ve Einstein’ın fotoelektrik tüpü.',
+    context: 'Okul gazetesine “Bilim insanları aynı yoldan mı gider?” başlıklı bir yazı hazırlıyorsun. İki çalışma seç, kanıtlarını karşılaştır ve ilk fikrini yeniden değerlendir.',
+    study(state, notes) {
+      return {
+        title: 'İki araştırmacı, iki yöntem',
+        nextScreen: notes.size < 2 ? 'lab' : 'reflect',
+        reading: state.activeScreen === 'reflect'
+          ? SCIENTISTS_913[state.scientist][state.reflectFocus === 'method' ? 'work' : state.reflectFocus] : '',
+        capture: state.activeScreen === 'lab' ? SCIENTISTS_913[state.scientist].name : null,
+        records: [...notes.keys()].map(name => name + ' · ' + SCIENTISTS_913.find(person => person.name === name).method),
+        missing: notes.size < 2 ? 'Keşif Masası’nda iki farklı araştırmacının düzeneklerinden birer ölçüm ekle. Şu an ' + notes.size + '/2.'
+          : state.activeScreen !== 'reflect' ? 'Yöntemleri Karşılaştır sekmesinde iki çalışmanın kanıtlarını incele.' : '',
+        prompts: ['İki araştırmacı sorularını nasıl yanıtladı? Birer gözlemle yöntemlerini karşılaştır.', 'Hangi bulgu ilk fikrini destekledi ya da değiştirdi? Bir çalışmanın bugünkü etkisini açıkla.'],
+        review: 'Yorumun hangi gözleme dayanıyor? Aynı gözlemden başka bir sonuç çıkarılabilir mi?'
+      };
+    },
     screens: [
       { id: 'lab', label: '1. Keşif Masası' },
-      { id: 'reflect', label: '2. Deneyim ve Yansıtma (KB2.15)' }
+      { id: 'reflect', label: '2. Yöntemleri Karşılaştır' }
     ],
     steps: [
-      'Tahmin Et: İncele: Keşif Masasında özellikle ★ ile işaretli İbnülheysem, Hâzinî, Newton ve Einstein düzeneklerini (ek olarak Galileo ve El-Cezerî) çalıştır.',
-      'Gözle: Çıkarım Yap: Her düzenekte kontrol değişkenini değiştirerek elde edilen gerçek fiziksel ilişkiyi (Snell ayrışması, alaşım özkütlesi, eşik frekansı, ters görüntü, 1:3:5:7) gözlemle.',
-      'Açıkla: Değerlendir: İkinci sekmeye geçip bilim insanlarının yöntem, azim ve günlük yaşam katkılarını karşılaştır.'
+      'İki bilim insanı seç. Örneğin İbnülheysem ve Newton ışıkla ilgili aynı soruyu mu araştırmıştı?',
+      'Her düzenekte bir ayarı değiştir. Sonucu gözle ve çalışmana bir ölçüm ekle.',
+      'Yöntemleri Karşılaştır sekmesinde iki kişinin kanıtlarını ve çalışmalarının etkilerini incele. Gazete yazını tamamla.'
     ],
     misconception: 'Bilimsel yasaların tek seferde değişmez kurallar olarak bulunduğu sanılır; oysa fizik bilgisi farklı kültür ve dönemlerdeki bilim insanlarının gözlem, hipotez ve tekrarlanabilir deneyleriyle birikerek gelişir.',
-    boundary: 'Düzenekler tarihî çalışmaların öğretim amaçlı modelleridir. Galileo küresi kaymadan yuvarlanır; Newton prizması yoğun flint cam (n_K = 1,613; n_M = 1,652) için çift kırılmalı Snell yasasını; Hâzinî altın–gümüş (19,32 / 10,49 g/cm³) karışımını; Einstein sodyum katodu (φ = 2,30 eV) kullanır.',
+    boundary: 'Düzenekler tarihî çalışmaların öğretim amaçlı modelleridir. Galileo küresi kaymadan yuvarlanır; Newton prizması yoğun flint cam (n_K = 1,613; n_M = 1,652) için çift kırılmalı Snell yasasını; Hâzinî altın–gümüş (19,32 / 10,49 g/cm³) karışımını; Einstein’ın açıklamasını temsil eden model sodyum katodu (φ = 2,30 eV) kullanır.',
     sources: [
       { label: 'MEB TYMM — 9. Sınıf Fizik 1. Ünite (FİZ.9.1.3)', url: MEB_TYMM_U91_URL }
     ],
@@ -1297,7 +1467,7 @@ export const GRADE9_EXTRA_TYMM = [
           : { title: 'BİLİMSEL YÖNTEM VE KANIT', body: meta.work, accent: PALETTE.cyan, prompt: 'Bu çalışmayı tahmin veya söylentiden ayırıp bilimsel bilgi yapan temel adım hangisidir?' };
 
         const pC = lab.toScreen(0, 0.2);
-        const cw = 520;
+        const cw = Math.min(520, Math.max(280, lab.width - 24));
         const ch = 268;
         ctx.save();
         ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)';
@@ -1313,7 +1483,7 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.fillStyle = focusMeta.accent;
         ctx.font = '700 11px "Outfit", system-ui, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(`${meta.era} · ${meta.mebCore ? 'MEB TYMM ÇEKİRDEK ÖRNEĞİ ★' : 'EK TARİHÎ ÖRNEK'}`, lx, ly);
+        ctx.fillText(`${meta.era} · ${meta.mebCore ? 'PROGRAMDAKİ ÖRNEKLERDEN ★' : 'EK TARİHÎ ÖRNEK'}`, lx, ly);
         ly += 28;
         ctx.fillStyle = lab.isDark ? '#f8fafc' : '#0f172a';
         ctx.font = '700 22px "Outfit", system-ui, sans-serif';
@@ -1344,6 +1514,35 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.font = 'italic 12px "Outfit", system-ui, sans-serif';
         wrapText91(ctx, `Yansıtma Sorusu: ${focusMeta.prompt}`, cw - 76).slice(0, 2).forEach((ln, idx) => {
           ctx.fillText(ln, lx + 12, by + 20 + idx * 16);
+        });
+        ctx.restore();
+
+        // Chronological 6-scholar historical timeline bar below card
+        const pTime = lab.toScreen(0, -2.52);
+        const timeY = Math.max(pTime.y, pC.y + ch * 0.5 + 22);
+        const halfSpan = Math.min(210, Math.max(120, (lab.width - 56) * 0.5));
+        const compactTime = lab.width < 480;
+        const eraOrder = [3, 4, 1, 0, 2, 5]; // 965 -> 1077 -> 1136 -> 1564 -> 1643 -> 1879
+        ctx.save();
+        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(71, 85, 105, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pTime.x - halfSpan - 12, timeY);
+        ctx.lineTo(pTime.x + halfSpan + 12, timeY);
+        ctx.stroke();
+        eraOrder.forEach((sIdx, i) => {
+          const sx = pTime.x - halfSpan + (i * halfSpan * 2) / (eraOrder.length - 1);
+          const active = sIdx === scIdx;
+          ctx.fillStyle = active ? focusMeta.accent : (lab.isDark ? '#334155' : '#cbd5e1');
+          ctx.beginPath();
+          ctx.arc(sx, timeY, active ? 7 : 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = active ? (lab.isDark ? '#f8fafc' : '#0f172a') : (lab.isDark ? '#94a3b8' : '#64748b');
+          ctx.font = active
+            ? (compactTime ? '700 9.5px "Outfit", system-ui, sans-serif' : '700 10.5px "Outfit", system-ui, sans-serif')
+            : (compactTime ? '600 8.8px "Outfit", system-ui, sans-serif' : '600 9.5px "Outfit", system-ui, sans-serif');
+          ctx.textAlign = 'center';
+          ctx.fillText(SCIENTISTS_913[sIdx].shortName, sx, timeY + 18);
         });
         ctx.restore();
         const foci = ['method', 'perseverance', 'daily'];
@@ -1439,14 +1638,20 @@ export const GRADE9_EXTRA_TYMM = [
         }
         ctx.restore();
 
-        const oddLabels = ['1d', '3d', '5d', '7d'];
         [1 / 16, 4 / 16, 9 / 16, 16 / 16].forEach((u, idx) => {
           const bx = lerp(x1, x2, u) + Math.sin(ang) * 0.10;
           const by = lerp(y1, y2, u) + 0.61;
           const bell = lab.toScreen(bx, by);
           const r = clamp(scale * 0.12, 2.1, 8);
-          const ringing = Math.abs(sDist / L - u) < 0.035;
+          const ringing = Math.abs(sDist / L - u) < 0.04;
           ctx.save();
+          if (ringing) {
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(bell.x, bell.y, r + 6, Math.PI * 1.1, Math.PI * 1.9);
+            ctx.stroke();
+          }
           ctx.strokeStyle = '#986025';
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -1461,7 +1666,7 @@ export const GRADE9_EXTRA_TYMM = [
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-          const bellLbl = `${idx + 1}Δt (${oddLabels[idx]})`;
+          const bellLbl = `${fmt((idx + 1) * tMax / 4, 2)} s`;
           ctx.font = '700 9px "Inter", system-ui, sans-serif';
           const blW = ctx.measureText(bellLbl).width + 8;
           ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.90)';
@@ -1478,21 +1683,13 @@ export const GRADE9_EXTRA_TYMM = [
         const ballY = lerp(y1, y2, uBall) + Math.cos(ang) * ballRadius;
         lab.drawMechanicsBody(ballX, ballY, ballRadius, { color: '#b98748', minPx: 4 });
 
-        const dtStep = tMax / 4;
-        const sAt = (k) => 0.5 * aRamp * (k * dtStep) * (k * dtStep);
-        const segs = [1, 2, 3, 4].map((k) => sAt(k) - sAt(k - 1));
-        const d1 = segs[0];
-        const ratioStr = segs.map((d) => fmt(d / Math.max(1e-6, d1), 0)).join(' : ');
         const pBadge = lab.toScreen(3.4, Math.max(2.6, y1 + 0.1));
         const stripW = Math.min(310, Math.max(180, lab.width - 20));
         const stripX = clamp(pBadge.x, stripW * 0.5 + 10, lab.width - stripW * 0.5 - 10);
-        const stripText = lab.width < 520
-          ? `Tek Sayılar: ${ratioStr} (a=${fmt(aRamp, 2)} m/s²)`
-          : `Tek Sayılar Yasası: ${ratioStr} (d₁=${fmt(d1, 2)} m, a=${fmt(aRamp, 2)} m/s²)`;
-        drawTymmMissionStrip(ctx, stripX, pBadge.y, stripW, stripText, true, lab.isDark);
+        drawTymmMissionStrip(ctx, stripX, pBadge.y, stripW, 'Çanlar arasındaki süreleri karşılaştır.', false, lab.isDark);
         const headingY = Math.max(3.55, y1 + 1.06);
         lab.queueLabel('Galileo’nun eğik düzlemi (1638)', -1.2, headingY, { bold: true });
-        lab.queueLabel('Eşit sürelerde alınan yollar 1 : 3 : 5 : 7 oranında artar', (x1 + x2) * 0.5, -3.28, { color: c.text, plain: true });
+        lab.queueLabel('Eşit sürelerde alınan yollar arasında nasıl bir ilişki var?', (x1 + x2) * 0.5, -3.28, { color: c.text, plain: true });
       } else if (scIdx === 1) {
         const flow = clamp(Number(state.driveLevel ?? 70) / 100, 0, 1);
         const rpm = flow * 30.0;
@@ -1529,6 +1726,16 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.beginPath();
         ctx.arc(pW.x, pW.y, rPx, 0, Math.PI * 2);
         ctx.stroke();
+        // Notched brass escapement teeth on wheel rim
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        for (let g = 0; g < 16; g++) {
+          const ga = wheelAng + (g * Math.PI * 2) / 16;
+          ctx.beginPath();
+          ctx.moveTo(pW.x + Math.cos(ga) * (rPx - 5), pW.y + Math.sin(ga) * (rPx - 5));
+          ctx.lineTo(pW.x + Math.cos(ga) * (rPx + 6), pW.y + Math.sin(ga) * (rPx + 6));
+          ctx.stroke();
+        }
         for (let k = 0; k < 8; k++) {
           const a = wheelAng + (k * Math.PI * 2) / 8;
           const px = pW.x + Math.cos(a) * rPx;
@@ -1605,20 +1812,19 @@ export const GRADE9_EXTRA_TYMM = [
           width: 2.8,
           dashed: false
         });
+        const { devRedDeg, devVioletDeg, sepDeg } = newtonPrismDispersion(degVal);
         const colors = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#6366f1', '#a855f7'];
-        let yRed = 0;
-        let yViolet = 0;
+        const devSlope = Math.tan(deg2rad(clamp(devRedDeg, 5, 45))) * 0.25;
+        const spreadSlope = Math.tan(deg2rad(clamp(sepDeg * 2.4, 2, 24)));
         colors.forEach((col, i) => {
           const yOut = -0.02 - i * 0.045;
           const xOut = exitXAt(yOut);
-          const spread = (i - 3) * (0.12 + (state.angleDeg / 55) * 0.14);
-          const yHit = -0.35 - spread * 3.8;
-          if (i === 0) yRed = yHit;
-          if (i === colors.length - 1) yViolet = yHit;
-          lab.drawLightRay(xOut, yOut, 5.45, yHit, { color: col, width: 2.6, chevron: i === 3 });
+          const u = i / (colors.length - 1);
+          const rayDev = lerp(devSlope, devSlope + spreadSlope, u);
+          const yHit = yOut - rayDev * (5.45 - xOut);
+          lab.drawLightRay(xOut, yOut, 5.45, yHit, { color: col, width: 2.8, chevron: i === 3 });
         });
 
-        const { sepDeg } = newtonPrismDispersion(degVal);
         const pBadge = lab.toScreen(0.5, 2.88);
         drawTymmMissionStrip(
           ctx,
@@ -1735,7 +1941,7 @@ export const GRADE9_EXTRA_TYMM = [
           pBadge.x,
           pBadge.y,
           365,
-          `Doğrusal Işık → Ters Görüntü | M = dᵢ/dₒ = ${fmt(mag, 2)}× | hᵢ = ${fmt(hImgCm, 1)} cm`,
+          `Büyütme ${fmt(mag, 2)}× · Görüntü boyu ${fmt(hImgCm, 1)} cm`,
           true,
           lab.isDark
         );
@@ -1771,16 +1977,21 @@ export const GRADE9_EXTRA_TYMM = [
         const pIngot = lab.toScreen(lx, ly - 2.65);
         const pPan = lab.toScreen(rx, ry - 2.35);
 
-        // Glass water beaker on left
+        // Graduated glass water beaker on left (water rises with larger displaced volume)
         const pBeak = lab.toScreen(pivX - halfArm, -1.22);
-        const bw = 96;
-        const bh = 112;
+        const bw = 98;
+        const bh = 114;
+        const fillLvl = clamp(0.58 + (1 / rho) * 2.2, 0.62, 0.86);
+        drawGlassVessel(ctx, pBeak.x - bw * 0.48, pBeak.y - bh * 0.48, bw * 0.96, bh * 0.96, {
+          fillFrac: fillLvl,
+          fluidColor: 'rgba(14, 165, 233, 0.46)',
+          fluidTopColor: 'rgba(56, 189, 248, 0.72)',
+          t,
+          waveAmp: 1.5,
+          ticks: 4,
+          dark: lab.isDark
+        });
         ctx.save();
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
-        ctx.fillRect(pBeak.x - bw * 0.45, pBeak.y - bh * 0.34, bw * 0.90, bh * 0.80);
-        ctx.strokeStyle = lab.isDark ? '#bae6fd' : '#0284c7';
-        ctx.lineWidth = 2.2;
-        ctx.strokeRect(pBeak.x - bw * 0.46, pBeak.y - bh * 0.48, bw * 0.92, bh * 0.96);
 
         // Beam & pivot
         ctx.strokeStyle = '#f59e0b';
@@ -1997,16 +2208,17 @@ export const GRADE9_EXTRA_TYMM = [
         const dtStep = tMax / 4;
         const sAt = (k) => 0.5 * aRamp * (k * dtStep) * (k * dtStep);
         const segs = [1, 2, 3, 4].map((k) => sAt(k) - sAt(k - 1));
-        const ratioStr = segs.map((d) => fmt(d / Math.max(1e-6, segs[0]), 0)).join(' : ');
+        const distances = segs.map(d => fmt(d, 2));
         return {
           metrics: [
             { label: 'Bilim İnsanı', value: 'Galileo', unit: '' },
             { label: 'Rampa İvmesi', value: fmt(aRamp, 2), unit: 'm/s²' },
-            { label: 'Mesafe Oranı', value: ratioStr, unit: '' },
+            { label: 'Zaman aralığı', value: fmt(dtStep, 2), unit: 's' },
+            { label: 'Aralıklarda alınan yollar', value: distances.join(' · '), unit: 'm' },
             { label: 'Yöntem', value: 'Kontrollü Deney', unit: '' }
           ],
-          headers: ['Eğim (°)', 'İvme (m/s²)', 'Oran'],
-          row: [fmt(degVal, 0), fmt(aRamp, 2), ratioStr.replace(/\s+/g, '')],
+          headers: ['Eğim (°)', 'İvme (m/s²)', 'Zaman aralığı (s)', ...distances.map((_, i) => (i + 1) + '. aralıkta yol (m)')],
+          row: [fmt(degVal, 0), fmt(aRamp, 2), fmt(dtStep, 2), ...distances],
           plot: {
             title: 'Eğim Açısı – İvme',
             xLabel: 'Eğim Açısı (°)',
@@ -2035,7 +2247,7 @@ export const GRADE9_EXTRA_TYMM = [
           headers: ['Su Akışı (%)', 'Çark Hızı (dev/dk)', 'Kova Periyodu (s)'],
           row: [fmt(drive, 0), fmt(rpm, 1), fmt(tickSec, 2)],
           plot: {
-            title: 'Su Akışı – Çark Hızı (Orantılı Model)',
+            title: 'Su Akışı – Çark Hızı',
             xLabel: 'Su Akışı (%)',
             yLabel: 'Çark hızı (dev/dk)',
             xMin: 0,
@@ -2167,19 +2379,38 @@ export const GRADE9_EXTRA_TYMM = [
     theme: 'Fizik Bilimi ve Kariyer Keşfi',
     mode: '2d',
     supports3D: true,
-    enrichment: true,
     title: 'Bilimsel Araştırma Merkezleri ve Kariyer Keşfi',
-    skill: 'FBAB1 • Bilimsel Sorgulama ve Kurum İncelemesi (KB2.8)',
+    skill: 'KB2.8 • Sorgulama',
     outcome: 'Bilim ve teknoloji alanında faaliyet gösteren 8 resmî kurumda (ASELSAN, MTA, TENMAK, TUA, TÜBİTAK, CERN, ESA, NASA) fizik bilimiyle ilişkili görevleri, kaynak güvenilirliğini ve kariyer olanaklarını sorgulayabilme.',
-    context: 'MEB TYMM kapsamındaki 8 bilim araştırma merkezinin her birini ayrı görev konsolunda incele: ASELSAN radarı, MTA sismik yer altı araştırması, TENMAK radyasyon zırhı, TUA ve TÜBİTAK uydu yörüngesi, CERN çarpıştırıcısı, ESA ve NASA kaçış yörüngesi. İkinci sekmede kariyer eşleştirme ve kaynak doğruluğunu test et.',
+    context: 'Kariyer gününde bir araştırma ekibinin işini tanıtacaksın. Bir kurum seç. Orada hangi soruyu çözmek isterdin? Mesleğin fizikle ilişkisini hangi kaynaktan doğrulayabilirsin?',
+    study(state) {
+      const center = CENTERS_914[state.center];
+      const { cards, q: card, solved } = inquiry914(state);
+      return {
+        title: 'Kariyer günü · ' + center.shortName,
+        key: center.shortName,
+        nextScreen: 'inquiry',
+        reading: state.activeScreen === 'inquiry'
+          ? [card.prompt, ...card.options.map((opt, i) => 'ABCD'[i] + ') ' + opt)].join('\n') : '',
+        source: this.sources.find(item => item.label.startsWith(center.shortName)),
+        records: ['Örnek çalışma · ' + center.project, 'Örnek meslek · ' + center.role,
+          ...[...solved].map(i => cards[i].prompt + ' ' + cards[i].options[cards[i].correct])],
+        missing: state.activeScreen === 'centers' && solved.size === 0
+          ? 'Bir kurum seç. Aşağıya araştırma sorunu yaz ve kurumun yayınlarını incele.'
+          : !solved.has(0) ? 'Meslek ve Kaynak sekmesinde 1. kartı çöz. Hangi veri gerekli?'
+          : !solved.has(1) ? '2. kartı çöz. Hangi belge iddiayı doğrulamaya yardımcı olur?' : '',
+        prompts: ['Bu kurumda çalışan birine ne sormak isterdin?', 'İncelediğin yayının adı veya adresi', 'Soruna nasıl bir yanıt buldun? Bu kaynağa neden güvendin?', center.role + ' hangi işte hangi fizik bilgisini kullanır? Sen hangi becerini geliştirmek isterdin?'],
+        review: 'Kurumun yayımladığı bilgi ile kendi meslek yorumunu ayırabildin mi?'
+      };
+    },
     screens: [
-      { id: 'centers', label: '1. 8 Kurum ve Kariyer' },
-      { id: 'inquiry', label: '2. Kariyer ve Kaynak Sorgula (KB2.8)' }
+      { id: 'centers', label: '1. Kurum Seç' },
+      { id: 'inquiry', label: '2. Meslek ve Kaynak' }
     ],
     steps: [
-      'Tahmin Et: İncele: 8 kurumun (ASELSAN, MTA, TENMAK, TUA, TÜBİTAK, CERN, ESA, NASA) görev alanlarını ve fizik temelli meslek rollerini ayrı ayrı dene.',
-      'Gözle: Sorgula: İkinci sekmede El-Cezerî, Nikola Tesla ve Marie Curie’nin uzmanlıklarını çağdaş kurumlarla eşleştir.',
-      'Açıkla: Doğruluk Değerlendir: Birincil kurum kaynakları (.gov.tr, home.cern, esa.int, nasa.gov) ile doğrulanmamış sosyal medya iddialarını ayırt et.'
+      'Bir kurum seç ve orada çalışan birine sormak istediğin soruyu yaz.',
+      'Kurumun bir yayınını incele. Sayfanın adını, öğrendiğin bilgiyi ve güvenilirlik gerekçeni not al.',
+      'Meslek ve Kaynak sekmesindeki ilk iki kartı çöz. Bir fizik bilgisinin bu işte nasıl kullanıldığını açıkla ve kendine bir gelişim hedefi koy.'
     ],
     misconception: 'Fizik okuyanların yalnızca teorik masa başı işler yaptığı sanılır; oysa uydu mühendisliği, jeofizik sismik arama, radar sistemleri, radyasyon güvenliği, parçacık dedektörleri ve uzay uçuş dinamiği doğrudan uygulamalı fizik kariyerleridir.',
     boundary: 'Çekirdek kapsam MEB TYMM’deki 8 kurumla sınırlıdır (ASELSAN, MTA, TENMAK, TUA, TÜBİTAK, CERN, ESA, NASA). Zenginleştirme kapsamında HAVELSAN ve ROKETSAN’daki fizik/mühendislik kariyerleri de araştırılabilir. Yörünge dairesel (v_kaçış ≈ 11,19 km/s), üst kabuk P-dalgası hızı v_P = 5,2 km/s alınmıştır; yer örnekleme (GSD), iz sayısı, radar hedefleri ve geçiş oranı temsili değerlerdir.',
@@ -2218,11 +2449,13 @@ export const GRADE9_EXTRA_TYMM = [
       { id: 'precision', label: 'Sensör Hassasiyeti', min: 1, max: 5, step: 1, default: 3, unit: 'svy', visibleWhen: (st) => (st.activeScreen || 'centers') === 'centers' && ['orbit', 'lhc', 'radar'].includes(modeOf914(st)) },
       {
         id: 'inquiryIdx',
-        label: 'Sorgulama Kartı (6 Soru)',
+        label: 'Sorgulama Kartı',
         type: 'select',
         default: 0,
         visibleWhen: (st) => st.activeScreen === 'inquiry',
-        options: INQUIRY_914.map((q, idx) => ({ value: idx, label: `Kart ${idx + 1}: ${idx < 3 ? 'Kariyer' : 'Kaynak Doğruluğu'}` }))
+        options: INQUIRY_DECKS[0].map((q, idx) => ({
+          value: idx, label: idx < 2 ? (idx + 1) + '. ' + q.tag : 'Ek kart ' + (idx - 1) + ' · ' + (idx < 5 ? 'Kariyer' : 'Kaynak')
+        }))
       },
       {
         id: 'inquiryChoice',
@@ -2262,17 +2495,16 @@ export const GRADE9_EXTRA_TYMM = [
       state.angle = 0;
       state.time = 0;
       state.burst = 0;
-      state.solvedInquiry = new Set();
     },
     onControlChange(state, id) {
-      if (!(state.solvedInquiry instanceof Set)) state.solvedInquiry = new Set();
-      if (id === 'inquiryIdx') {
+      if (id === 'center' || id === 'preset') {
+        state.inquiryIdx = 0;
+        state.inquiryChoice = -1;
+      } else if (id === 'inquiryIdx') {
         state.inquiryChoice = -1;
       } else if (id === 'inquiryChoice') {
-        const qIdx = clamp(Math.round(Number(state.inquiryIdx ?? 0)), 0, INQUIRY_914.length - 1);
-        if (Math.round(Number(state.inquiryChoice ?? -1)) === INQUIRY_914[qIdx].correct) {
-          state.solvedInquiry.add(qIdx);
-        }
+        const { q, qIdx, solved } = inquiry914(state);
+        if (Number(state.inquiryChoice) === q.correct) solved.add(qIdx);
       }
     },
     update(state, dt) {
@@ -2306,11 +2538,8 @@ export const GRADE9_EXTRA_TYMM = [
       const c = lab.colors;
 
       if (state.activeScreen === 'inquiry') {
-        if (!(state.solvedInquiry instanceof Set)) state.solvedInquiry = new Set();
-        const qIdx = clamp(Math.round(Number(state.inquiryIdx ?? 0)), 0, INQUIRY_914.length - 1);
-        const q = INQUIRY_914[qIdx];
+        const { q, qIdx, cards, solved } = inquiry914(state);
         const choice = Math.round(Number(state.inquiryChoice ?? -1));
-        if (choice === q.correct) state.solvedInquiry.add(qIdx);
         const isRight = choice === q.correct;
 
         const pC = lab.toScreen(0, 0.15);
@@ -2330,7 +2559,7 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.fillStyle = PALETTE.cyan;
         ctx.font = '700 10.5px "Outfit", system-ui, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(`KART ${qIdx + 1}/6 · ${q.tag.toUpperCase()}   (Çözülen: ${state.solvedInquiry.size}/6)`, lx, ly);
+        ctx.fillText(`KART ${qIdx + 1}/${cards.length} · ${q.tag.toUpperCase()}   (Çözülen: ${solved.size}/${cards.length})`, lx, ly);
         ly += 22;
         ctx.fillStyle = lab.isDark ? '#f8fafc' : '#0f172a';
         ctx.font = '700 13.5px "Outfit", system-ui, sans-serif';
@@ -2354,7 +2583,18 @@ export const GRADE9_EXTRA_TYMM = [
           ctx.stroke();
           ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#1e293b';
           ctx.font = picked ? '700 11.5px "Outfit", system-ui, sans-serif' : '500 11.5px "Outfit", system-ui, sans-serif';
-          ctx.fillText(`${letters[i]}) ${opt}`, lx + 10, ly + 18);
+          ctx.fillText(`${letters[i]}) ${opt}`, lx + 10, ly + 18, cw - 90);
+          const point = lab.toWorld(lx + cw - 66, ly + 14);
+          lab.registerHandle(`inq_pick_${i}`, point.x, point.y, () => {}, {
+            radius: 16,
+            color: picked ? (isRight ? PALETTE.emerald : PALETTE.amber) : PALETTE.cyan,
+            hint: `Seç: ${letters[i]}`,
+            onRelease: () => {
+              state.inquiryChoice = i;
+              if (i === q.correct) solved.add(qIdx);
+              state.syncUI?.();
+            }
+          });
           ly += 34;
         });
 
@@ -2362,7 +2602,7 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.fillStyle = choice === -1 ? (lab.isDark ? '#94a3b8' : '#475569') : (isRight ? PALETTE.emerald : PALETTE.amber);
         ctx.font = '600 11px "Outfit", system-ui, sans-serif';
         const fbMsg = choice === -1
-          ? 'Sol paneldeki "Seçimin" menüsünden A–D arasında bir yanıt seç.'
+          ? 'Ayarlar panelindeki "Seçimin" menüsünden A–D arasında bir yanıt seç.'
           : `${isRight ? '✓ Doğru: ' : '◎ Tekrar dene: '}${q.feedback}`;
         wrapText91(ctx, fbMsg, cw - 48).slice(0, 2).forEach((ln, idx) => {
           ctx.fillText(ln, lx, fbY + idx * 14);
@@ -2374,7 +2614,9 @@ export const GRADE9_EXTRA_TYMM = [
           -2.85,
           (dxPx, _dyPx, startVal) => {
             const base = Number.isFinite(startVal) ? startVal : qIdx;
-            state.inquiryIdx = clamp(Math.round(base + dxPx / 48), 0, INQUIRY_914.length - 1);
+            const next = clamp(Math.round(base + dxPx / 48), 0, cards.length - 1);
+            if (state.inquiryIdx !== next) state.inquiryChoice = -1;
+            state.inquiryIdx = next;
             state.syncUI?.();
           },
           { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ Soru değiştir', getValue: () => qIdx }
@@ -2393,14 +2635,36 @@ export const GRADE9_EXTRA_TYMM = [
       lab.drawLabBench(-3.3, -7.6, 7.6, { thickness: 0.42, ticks: true });
 
       if (info.mode === 'orbit') {
-        // TÜBİTAK UZAY: Earth + ground-observation satellite + scanning swath cone
+        // Distinct scenarios: TUA (#3: Lunar orbital transfer) vs TÜBİTAK (#4: Earth-observation swath)
+        const isTua = cIdx === 3;
         const vOrb = orbitalSpeed(value);
         const swathKm = Math.round(120 + p * 680);
         const visR = lerp(1.75, 3.05, p);
-        const cp = lab.toScreen(-0.8, 0.15);
+        const cp = lab.toScreen(isTua ? -1.4 : -0.8, 0.15);
         const er = 1.08 * lab.scale;
 
         ctx.save();
+        if (isTua) {
+          // Lunar gateway target on upper-right for TUA National Space Mission
+          const pMoon = lab.toScreen(2.25, 1.85);
+          const mr = 0.42 * lab.scale;
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(cp.x + visR * lab.scale * 0.45, cp.y - visR * lab.scale * 0.85);
+          ctx.quadraticCurveTo(cp.x + 80, pMoon.y - 42, pMoon.x - mr, pMoon.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const mG = ctx.createRadialGradient(pMoon.x - 4, pMoon.y - 4, 2, pMoon.x, pMoon.y, mr);
+          mG.addColorStop(0, '#f8fafc');
+          mG.addColorStop(0.7, '#94a3b8');
+          mG.addColorStop(1, '#475569');
+          ctx.fillStyle = mG;
+          ctx.beginPath();
+          ctx.arc(pMoon.x, pMoon.y, mr, 0, Math.PI * 2);
+          ctx.fill();
+        }
         // Dashed orbit path
         ctx.strokeStyle = info.color;
         ctx.setLineDash([6, 5]);
@@ -2420,11 +2684,11 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.fill();
 
         // Satellite position
-        const sx = -0.8 + visR * Math.cos(ang);
+        const sx = (isTua ? -1.4 : -0.8) + visR * Math.cos(ang);
         const sy = 0.15 + visR * Math.sin(ang);
         const spSat = lab.toScreen(sx, sy);
 
-        // Translucent green ground-scan swath cone from satellite to Earth surface (sub-beams reflect precision)
+        // Translucent green ground-scan swath cone from satellite to Earth surface
         const coneHalfAngle = lerp(0.24, 0.46, p);
         const toEarthAng = Math.atan2(cp.y - spSat.y, cp.x - spSat.x);
         const distToSurface = Math.max(10, visR * lab.scale - er * 0.92);
@@ -2433,7 +2697,7 @@ export const GRADE9_EXTRA_TYMM = [
         const rightX = spSat.x + Math.cos(toEarthAng + coneHalfAngle) * distToSurface;
         const rightY = spSat.y + Math.sin(toEarthAng + coneHalfAngle) * distToSurface;
         const coneG = ctx.createLinearGradient(spSat.x, spSat.y, (leftX + rightX) / 2, (leftY + rightY) / 2);
-        coneG.addColorStop(0, 'rgba(16, 185, 129, 0.50)');
+        coneG.addColorStop(0, isTua ? 'rgba(239, 68, 68, 0.46)' : 'rgba(16, 185, 129, 0.50)');
         coneG.addColorStop(1, 'rgba(16, 185, 129, 0.10)');
         ctx.fillStyle = coneG;
         ctx.beginPath();
@@ -2442,7 +2706,7 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.lineTo(rightX, rightY);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = `rgba(110, 231, 183, ${(0.25 + prec * 0.1).toFixed(2)})`;
+        ctx.strokeStyle = isTua ? 'rgba(248, 113, 113, 0.65)' : `rgba(110, 231, 183, ${(0.25 + prec * 0.1).toFixed(2)})`;
         ctx.lineWidth = 1;
         for (let b = 0; b < prec; b++) {
           const fracB = prec === 1 ? 0 : (b / (prec - 1)) * 2 - 1;
@@ -2472,7 +2736,7 @@ export const GRADE9_EXTRA_TYMM = [
         // Spacecraft with gold foil bus & blue photovoltaic wings
         ctx.translate(spSat.x, spSat.y);
         ctx.rotate(-ang);
-        ctx.fillStyle = '#1d4ed8';
+        ctx.fillStyle = isTua ? '#dc2626' : '#1d4ed8';
         ctx.strokeStyle = '#93c5fd';
         ctx.lineWidth = 1.2;
         ctx.fillRect(-24, -4.5, 16, 9);
@@ -2490,6 +2754,7 @@ export const GRADE9_EXTRA_TYMM = [
         lab.drawAnalogGauge(5.1, 1.15, 1.05, vOrb, 8.5, 'Yörünge Hızı', 'km/s', info.color, false);
         lab.drawAnalogGauge(5.1, -1.45, 0.95, swathKm, 900, 'Tarama Genişliği', 'km', PALETTE.emerald, false);
         lab.drawVector(sx, sy, -Math.sin(ang) * 1.25, Math.cos(ang) * 1.25, { color: PALETTE.emerald, label: 'Hız' });
+        if (isTua) lab.queueLabel('Ay Hedef Yörüngesi', 2.25, 2.55, { color: PALETTE.emerald });
       } else if (info.mode === 'lhc') {
         // CERN: Superconducting accelerator ring + detector collision shower
         const visR = 2.45;
@@ -2931,13 +3196,47 @@ export const GRADE9_EXTRA_TYMM = [
 
         lab.drawAnalogGauge(5.3, 1.15, 1.05, tEcho, 5.0, 'Yansıma Süresi', 's', info.color, false);
         lab.drawAnalogGauge(5.3, -1.45, 0.95, depthKm, 12, 'Derinlik', 'km', PALETTE.amber, false);
+        // Live P-wave seismogram trace inset at top-right of geological cross-section
+        const pSeis = lab.toScreen(1.4, 2.75);
+        ctx.save();
+        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = PALETTE.orange;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.roundRect(pSeis.x - 86, pSeis.y - 24, 172, 48, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = PALETTE.cyan;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let sx = 0; sx <= 152; sx += 3) {
+          const u = sx / 152;
+          const env = Math.exp(-Math.pow((u - ((t * 0.45) % 1)) * 7, 2));
+          const sy = pSeis.y + 4 + Math.sin(sx * 0.55 - t * 14) * env * 12;
+          if (sx === 0) ctx.moveTo(pSeis.x - 76 + sx, sy);
+          else ctx.lineTo(pSeis.x - 76 + sx, sy);
+        }
+        ctx.stroke();
+        ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#334155';
+        ctx.font = '700 9px "Outfit", system-ui, sans-serif';
+        ctx.fillText('Sismogram (P-Dalgası)', pSeis.x - 76, pSeis.y - 12);
+        ctx.restore();
         lab.queueLabel('Sismik Kaynak', srcX, surfY + 0.85, { color: PALETTE.orange, plain: true });
         lab.queueLabel('Jeofon Dizisi', 0.4, surfY + 0.85, { color: PALETTE.cyan, plain: true });
         lab.queueLabel(`Yansıtıcı tabaka (${fmt(depthKm, 1)} km)`, -1.6, reflY - 0.35, { color: '#fef3c7', plain: true });
       }
 
       if (info.mode === 'space') {
-        // TUA / NASA-ESA: Earth Escape Velocity & Moon-Mars Transfer Mission
+        // ESA (#6: Deep-space icy-planet/asteroidal flyby) vs NASA (#7: Moon-Mars transfer)
+        const isEsa = cIdx === 6;
+        const bayTL = lab.toScreen(-7.7, 3.7);
+        const bayBR = lab.toScreen(7.7, -3.3);
+        drawSkyBackdrop(ctx, bayTL.x, bayTL.y, bayBR.x - bayTL.x, bayBR.y - bayTL.y, {
+          mode: 'space',
+          t,
+          dark: true,
+          horizonFrac: 1
+        });
         const vLaunch = value;
         const vEsc = 11.19;
         const vCirc = 7.91;
@@ -2946,7 +3245,7 @@ export const GRADE9_EXTRA_TYMM = [
         const pEarth = lab.toScreen(-4.1, -0.35);
         const pMoon = lab.toScreen(2.15, 1.45);
         const er = 1.05 * lab.scale;
-        const mr = 0.42 * lab.scale;
+        const mr = (isEsa ? 0.52 : 0.42) * lab.scale;
 
         ctx.save();
         // Earth with atmosphere glow
@@ -2966,11 +3265,17 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.arc(pEarth.x, pEarth.y, er, 0, Math.PI * 2);
         ctx.fill();
 
-        // Target Moon / Deep Space gateway
+        // Target Moon (NASA) or Deep-Space Ice World (ESA)
         const mG = ctx.createRadialGradient(pMoon.x - 5, pMoon.y - 5, 2, pMoon.x, pMoon.y, mr);
-        mG.addColorStop(0, '#f1f5f9');
-        mG.addColorStop(0.65, '#94a3b8');
-        mG.addColorStop(1, '#475569');
+        if (isEsa) {
+          mG.addColorStop(0, '#e0f2fe');
+          mG.addColorStop(0.6, '#38bdf8');
+          mG.addColorStop(1, '#1e3a8a');
+        } else {
+          mG.addColorStop(0, '#fed7aa');
+          mG.addColorStop(0.6, '#ea580c');
+          mG.addColorStop(1, '#7c2d12');
+        }
         ctx.fillStyle = mG;
         ctx.beginPath();
         ctx.arc(pMoon.x, pMoon.y, mr, 0, Math.PI * 2);
@@ -3030,51 +3335,19 @@ export const GRADE9_EXTRA_TYMM = [
         lab.drawAnalogGauge(5.3, 1.15, 1.05, vLaunch, 13, 'Fırlatma Hızı', 'km/s', escaped ? PALETTE.emerald : PALETTE.blue, false);
         lab.drawAnalogGauge(5.3, -1.45, 0.95, (vLaunch / vEsc) * 100, 120, 'Kaçış Oranı', '%', escaped ? PALETTE.emerald : PALETTE.amber, false);
         lab.queueLabel('Dünya', -4.1, -2.0, { color: PALETTE.cyan });
-        lab.queueLabel('Ay / Derin Uzay Hedefi', 2.15, 2.25, { color: PALETTE.amber });
+        lab.queueLabel(isEsa ? 'ESA Derin Uzay Hedefi' : 'NASA Ay–Mars Geçiş Hedefi', 2.15, 2.35, { color: PALETTE.amber });
       }
 
-      // Live Engineering Mission Goal Strip for all 5 Research Centers
-      let missionText = '';
-      let missionMet = false;
-      if (info.mode === 'orbit') {
-        const vOrb = orbitalSpeed(value);
-        const periodMin = (2 * Math.PI * (R_EARTH / 1000 + value) / vOrb) / 60;
-        missionMet = periodMin <= 125;
-        missionText = missionMet
-          ? `✓ GÖREV BAŞARILI: v=${fmt(vOrb, 2)} km/s • Periyot T=${fmt(periodMin, 0)} dk (≤ 125 dk)`
-          : `◎ HEDEF: Uydu Periyodu ≤ 125 dk Olsun (Şu an: ${fmt(periodMin, 0)} dk • İrtifayı Azalt)`;
-      } else if (info.mode === 'lhc') {
-        missionMet = value >= 12.0;
-        missionText = missionMet
-          ? `✓ GÖREV BAŞARILI: Çarpışma Enerjisi ${fmt(value, 1)} TeV ≥ 12.0 TeV`
-          : `◎ HEDEF: Çarpışma Enerjisini ≥ 12.0 TeV Yap (${fmt(value, 1)} TeV)`;
-      } else if (info.mode === 'radar') {
-        const detCnt = RADAR_TARGETS.filter(tg => tg.rFrac * RESEARCH_RANGES.radar.max <= value).length;
-        missionMet = value >= 220 && detCnt >= 3;
-        missionText = missionMet
-          ? `✓ GÖREV BAŞARILI: Menzil ${fmt(value, 0)} km • ${detCnt}/4 Hava Hedefi Tespit Edildi`
-          : `◎ HEDEF: Menzil ≥ 220 km ile En Az 3 Hedef Tespit Et (${detCnt}/4)`;
-      } else if (info.mode === 'geo') {
-        const tEcho = seismicEchoSec(value);
-        missionMet = value >= 4.0 && value <= 9.0;
-        missionText = missionMet
-          ? `✓ HEDEF BÖLGE: d = ${fmt(value, 1)} km → P-dalgası gidiş-dönüş t = ${fmt(tEcho, 2)} s`
-          : `◎ TARAMA: d = ${fmt(value, 1)} km (v_P = 5.2 km/s) → Yankı süresi t = ${fmt(tEcho, 2)} s`;
-      } else if (info.mode === 'shield') {
-        const doseRate = simulatedDoseRate(value);
-        missionMet = doseRate < 10;
-        missionText = missionMet
-          ? `✓ GÖREV BAŞARILI: Radyasyon Dozu %${fmt(doseRate, 1)} (< %10 Güvenli Sınır)`
-          : `◎ HEDEF: Zırhla Dozu %10 Altına İndir (Şu an: %${fmt(doseRate, 1)})`;
-      } else {
-        missionMet = value >= 11.19;
-        missionText = missionMet
-          ? `✓ GÖREV BAŞARILI: v=${fmt(value, 1)} km/s ≥ 11.2 km/s — Kaçış Yörüngesi Aktif!`
-          : `◎ HEDEF: Kaçış Hızına (v ≥ 11.2 km/s) Ulaş (${fmt(value, 1)} km/s)`;
-      }
-
+      const careerQuestion = {
+        orbit: 'Uydu ekibi için yörünge süresini bilmek neden önemli?',
+        lhc: 'Bir fizikçi parçacık izlerinden ne öğrenebilir?',
+        radar: 'Bir mühendis dalgalar hakkında ne bilmeli?',
+        geo: 'Jeofizik mühendisi yankı süresinden ne öğrenir?',
+        shield: 'Bir fizikçi farklı malzemeleri nasıl karşılaştırır?',
+        space: 'Uçuş ekibi neden hız ve yörüngeyi birlikte inceler?'
+      };
       const pMission = lab.toScreen(-0.4, -3.55);
-      drawTymmMissionStrip(ctx, pMission.x, pMission.y, 410, missionText, missionMet, lab.isDark);
+      drawTymmMissionStrip(ctx, pMission.x, pMission.y, 430, careerQuestion[info.mode], false, lab.isDark);
       lab.queueLabel(`${info.name} — ${info.role}`, -0.8, 3.75, { color: info.color });
       const cIdxNow = clamp(Math.round(Number(state.center ?? 0)), 0, 7);
       lab.registerScrubHandle(
@@ -3462,21 +3735,18 @@ export const GRADE9_EXTRA_TYMM = [
     },
     measure(state) {
       if (state.activeScreen === 'inquiry') {
-        if (!(state.solvedInquiry instanceof Set)) state.solvedInquiry = new Set();
-        const qIdx = clamp(Math.round(Number(state.inquiryIdx ?? 0)), 0, INQUIRY_914.length - 1);
-        const q = INQUIRY_914[qIdx];
+        const { q, qIdx, cards, solved } = inquiry914(state);
         const choice = Math.round(Number(state.inquiryChoice ?? -1));
-        if (choice === q.correct) state.solvedInquiry.add(qIdx);
         const status = choice === -1 ? 'Yanıt Bekleniyor' : (choice === q.correct ? 'Doğru' : 'Tekrar Dene');
         return {
           metrics: [
-            { label: 'Sorgulama Kartı', value: `${qIdx + 1} / 6`, unit: '' },
-            { label: 'Tema', value: qIdx < 3 ? 'Kariyer' : 'Kaynak Doğruluğu', unit: '' },
+            { label: 'Sorgulama Kartı', value: `${qIdx + 1} / ${cards.length}`, unit: '' },
+            { label: 'Tema', value: q.tag, unit: '' },
             { label: 'Durum', value: status, unit: '' },
-            { label: 'Doğru Sayısı', value: `${state.solvedInquiry.size} / 6`, unit: '' }
+            { label: 'Doğru Sayısı', value: `${solved.size} / ${cards.length}`, unit: '' }
           ],
           headers: ['Kart', 'Tür', 'Durum', 'Skor'],
-          row: [`Kart ${qIdx + 1}`, qIdx < 3 ? 'Kariyer' : 'Kaynak', status, `${state.solvedInquiry.size}/6`],
+          row: [`Kart ${qIdx + 1}`, q.tag, status, `${solved.size}/${cards.length}`],
           plot: undefined
         };
       }
@@ -3497,7 +3767,7 @@ export const GRADE9_EXTRA_TYMM = [
             { label: 'Yörünge Hızı', value: fmt(vOrb, 2), unit: 'km/s' },
             { label: 'Yörünge Periyodu', value: fmt(periodMin, 0), unit: 'dk' },
             { label: 'Yer Örnekleme (GSD)', value: fmt(gsdM, 2), unit: 'm (temsili)' },
-            { label: 'Görev (T ≤ 125 dk)', value: periodMin <= 125 ? 'Başarılı' : 'Ayarlanıyor', unit: '' }
+            { label: 'Örnek Meslek', value: info.role, unit: '' }
           ],
           headers: ['Kurum', 'Yükseklik (km)', 'Hız (km/s)', 'Periyot (dk)', 'GSD (m)'],
           row: [info.shortName, fmt(altKm, 0), fmt(vOrb, 2), fmt(periodMin, 0), fmt(gsdM, 2)],
@@ -3607,7 +3877,7 @@ export const GRADE9_EXTRA_TYMM = [
             { label: 'Kurşun Zırh', value: fmt(thickCm, 1), unit: 'cm' },
             { label: 'Geçen Doz Oranı', value: fmt(dosePct, 1), unit: '%' },
             { label: 'Soğurulan Oran', value: fmt(absorbedPct, 1), unit: '%' },
-            { label: 'Hedef (< %10)', value: dosePct < 10 ? 'Güvenli' : 'Zırhı Artır', unit: '' }
+            { label: 'Örnek Meslek', value: info.role, unit: '' }
           ],
           headers: ['Kurum', 'Kalınlık (cm)', 'Geçen (%)', 'Soğurulan (%)'],
           row: ['TENMAK', fmt(thickCm, 1), fmt(dosePct, 1), fmt(absorbedPct, 1)],
@@ -3636,7 +3906,7 @@ export const GRADE9_EXTRA_TYMM = [
           { label: 'Fırlatma Hızı', value: fmt(vLaunch, 1), unit: 'km/s' },
           { label: 'Kaçış Hızı Oranı', value: fmt(ratioPct, 1), unit: '%' },
           { label: 'Yörünge Rejimi', value: regime, unit: '' },
-          { label: 'Görev (≥ 11.2 km/s)', value: vLaunch >= vEsc ? 'Başarılı' : 'Hızı Artır', unit: '' }
+          { label: 'Örnek Meslek', value: info.role, unit: '' }
         ],
         headers: ['Kurum', 'Hız (km/s)', 'Kaçış Oranı (%)', 'Rejim'],
         row: [info.shortName, fmt(vLaunch, 1), fmt(ratioPct, 1), regime],
@@ -3736,6 +4006,10 @@ export const GRADE9_EXTRA_TYMM = [
       lab.queueLabel(`${d.name} · ${fmt(val, 2)} ${d.symbol}`, rigX, rigY + rigHalfH - 0.48,
         { color: d.color, bold: true, size: 13 });
 
+      const siBreakdown = ['kg·m/s²', 'kg/(m·s²)', 'kg·m²/s²', 'kg·m²/s³', 'm/s'][dIdx];
+      const siFormula = ['m·L / t²', 'm / (L·t²)', 'm·L² / t²', 'm·L² / t³', 'L / t'][dIdx];
+      const activeTerminals = [];
+
       FUNDAMENTAL_SI.forEach((item, i) => {
         const halfWidth = narrow ? 2.53 : 2.68;
         const halfHeight = narrow ? 0.53 : 0.34;
@@ -3747,38 +4021,105 @@ export const GRADE9_EXTRA_TYMM = [
         const bw = right.x - left.x;
         const bh = right.y - left.y;
         const on = active.has(i);
+        if (on && !narrow) activeTerminals.push({ x: x + halfWidth, y, name: item.symbol });
 
         ctx.save();
         ctx.fillStyle = on ? (lab.isDark ? '#17463f' : '#dcf3ee') : c.pillBg;
         ctx.strokeStyle = on ? accent : c.pillBorder;
-        ctx.lineWidth = on ? 1.2 : 0.75;
+        ctx.lineWidth = on ? 1.35 : 0.75;
         ctx.beginPath();
-        ctx.roundRect(left.x, left.y, bw, bh, 4);
+        ctx.roundRect(left.x, left.y, bw, bh, 5);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = on ? accent : c.textMuted;
-        ctx.beginPath();
-        ctx.arc(left.x + 7, mid.y, 2.6, 0, Math.PI * 2);
-        ctx.fill();
 
-        const textSize = clamp(lab.scale * (narrow ? 0.38 : 0.21), 8.5, 13.5);
+        // Mini SI alet ikonu (sol kenar)
+        const ix = left.x + 12;
+        const iy = mid.y;
+        ctx.strokeStyle = on ? accent : c.textMuted;
+        ctx.fillStyle = on ? accent : c.textMuted;
+        ctx.lineWidth = 1.25;
+        if (i === 0) {
+          ctx.beginPath(); ctx.moveTo(ix - 4, iy + 4); ctx.lineTo(ix + 4, iy + 4); ctx.lineTo(ix + 3, iy - 2); ctx.lineTo(ix - 3, iy - 2); ctx.closePath(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(ix, iy - 3.5, 1.8, Math.PI, 0); ctx.stroke();
+        } else if (i === 1) {
+          ctx.beginPath(); ctx.moveTo(ix, iy - 5); ctx.quadraticCurveTo(ix + 3.2, iy - 1, ix, iy + 1); ctx.quadraticCurveTo(ix - 3.2, iy - 1, ix, iy - 5); ctx.fill();
+          ctx.fillRect(ix - 2, iy + 1.5, 4, 3);
+        } else if (i === 2) {
+          ctx.beginPath(); ctx.moveTo(ix, iy - 4.5); ctx.lineTo(ix, iy + 2.5); ctx.stroke();
+          ctx.beginPath(); ctx.arc(ix, iy + 3.2, 2.2, 0, Math.PI * 2); ctx.fill();
+        } else if (i === 3) {
+          ctx.beginPath(); ctx.arc(ix, iy, 4.6, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(ix + 2.5, iy - 2.5); ctx.stroke();
+        } else if (i === 4) {
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const a = (k * Math.PI) / 3;
+            const hx = ix + Math.cos(a) * 4.2;
+            const hy = iy + Math.sin(a) * 4.2;
+            if (k === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
+          }
+          ctx.closePath(); ctx.stroke();
+        } else if (i === 5) {
+          ctx.strokeRect(ix - 5, iy - 2.2, 10, 4.4);
+          ctx.beginPath(); ctx.moveTo(ix - 2, iy - 2.2); ctx.lineTo(ix - 2, iy); ctx.moveTo(ix + 1, iy - 2.2); ctx.lineTo(ix + 1, iy + 0.5); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(ix, iy + 0.5, 4.3, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(ix, iy + 0.5); ctx.lineTo(ix, iy - 2.4); ctx.moveTo(ix - 1.5, iy - 4.8); ctx.lineTo(ix + 1.5, iy - 4.8); ctx.stroke();
+        }
+
+        const textSize = clamp(lab.scale * (narrow ? 0.37 : 0.205), 8.5, 13.0);
         const draw = (label, yPx, size, weight) => {
           ctx.font = `${weight} ${size}px system-ui, sans-serif`;
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
-          ctx.fillText(label, left.x + 14, yPx, Math.max(1, bw - 21));
+          ctx.fillText(label, left.x + 22, yPx, Math.max(1, bw - 30));
         };
         ctx.fillStyle = c.text;
         const name = `${item.name} (${item.unit})`;
         if (narrow || bw < 225) {
           draw(name, mid.y - bh * 0.23, textSize, 650);
           ctx.fillStyle = on ? accent : c.textMuted;
-          draw(item.tool, mid.y + bh * 0.22, textSize * 0.92, 500);
+          draw(item.tool, mid.y + bh * 0.22, textSize * 0.90, 500);
         } else {
           draw(`${name}   ·   ${item.tool}`, mid.y, textSize, 600);
         }
         ctx.restore();
       });
+
+      // Aktif SI ölçümlerini sağdaki deney tezgâhına bağlayan canlı kablo hatları
+      if (!narrow && activeTerminals.length > 0) {
+        const busX = rigX - rigHalfW;
+        const busYs = [rigY + 0.65, rigY, rigY - 0.65];
+        activeTerminals.forEach((term, idx) => {
+          const destY = busYs[idx % busYs.length];
+          const p0 = lab.toScreen(term.x, term.y);
+          const p1 = lab.toScreen(busX, destY);
+          const midX = (p0.x + p1.x) * 0.5;
+          drawFlowStreamlines(ctx, [
+            [p0.x, p0.y],
+            [midX, p0.y],
+            [midX, p1.y],
+            [p1.x, p1.y]
+          ], { t, speed: 46, color: accent, width: 2.2, alpha: 0.72, chevrons: 1 });
+          ctx.save();
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.arc(p0.x, p0.y, 3.2, 0, Math.PI * 2);
+          ctx.arc(p1.x, p1.y, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // Sağ panel üst köşesinde SI temel açılım rozeti
+      {
+        const pBadge = lab.toScreen(rigX, rigY + rigHalfH - 1.04);
+        drawInstrumentPill(ctx, pBadge.x, pBadge.y, 'SI Açılım', `${siBreakdown} (${siFormula})`, {
+          accent: d.color,
+          dark: lab.isDark,
+          align: 'center'
+        });
+      }
 
       const deck = rigY - 1.65;
       lab.drawLabBench(deck, rigX - rigHalfW + 0.35, rigX + rigHalfW - 0.35, { thickness: 0.22, material: 'steel' });
@@ -3802,11 +4143,21 @@ export const GRADE9_EXTRA_TYMM = [
         const right = lab.toScreen(rigX + 1.45, deck);
         const topFluid = lab.toScreen(rigX, pistonY);
         ctx.save();
-        ctx.fillStyle = lab.isDark ? '#945c28' : '#e8b35f';
+        const flG = ctx.createLinearGradient(0, topFluid.y, 0, right.y);
+        flG.addColorStop(0, lab.isDark ? '#d97706' : '#fbbf24');
+        flG.addColorStop(1, lab.isDark ? '#78350f' : '#d97706');
+        ctx.fillStyle = flG;
         ctx.fillRect(left.x, topFluid.y, right.x - left.x, right.y - topFluid.y);
         ctx.strokeStyle = c.metal;
         ctx.lineWidth = 2;
         ctx.strokeRect(left.x, left.y, right.x - left.x, right.y - left.y);
+        // Silindir yan ölçek çizgileri
+        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+        ctx.lineWidth = 1;
+        for (let k = 1; k <= 4; k++) {
+          const ty = lerp(right.y, left.y, k * 0.2);
+          ctx.beginPath(); ctx.moveTo(left.x + 2, ty); ctx.lineTo(left.x + 11, ty); ctx.stroke();
+        }
         ctx.restore();
         lab.drawBlock(rigX, pistonY + 0.10, 2.87, 0.20, { color: '#6e8897' });
         lab.drawBlock(rigX, pistonY + 0.60, 0.30, 1.0, { color: '#6e8897' });
@@ -4015,11 +4366,22 @@ export const GRADE9_EXTRA_TYMM = [
       ctx.fill();
       ctx.restore();
 
-      // Wheel body & cycloid locus traced by rim reflector point P
+      // Merkez doğrusal öteleme izi (kesikli camgöbeği) + kenar sikloid eğrisi
       if (phi > 0.04) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
-        ctx.lineWidth = 2.2;
+        const pCenterStart = lab.toScreen(xStart, cy);
+        const pCenterNow = lab.toScreen(cx, cy);
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(pCenterStart.x, pCenterStart.y);
+        ctx.lineTo(pCenterNow.x, pCenterNow.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         const stepsCyc = Math.max(12, Math.ceil(phi * 14));
         for (let i = 0; i <= stepsCyc; i++) {
@@ -4031,7 +4393,28 @@ export const GRADE9_EXTRA_TYMM = [
         ctx.stroke();
         ctx.restore();
       }
-      lab.drawPulley(cx, cy, R, phi);
+      // Kauçuk lastik dış çemberi ve tırtıllı diş izleri + metal jant
+      {
+        const pc = lab.toScreen(cx, cy);
+        const rPxW = R * lab.scale;
+        ctx.save();
+        ctx.strokeStyle = lab.isDark ? '#1e293b' : '#0f172a';
+        ctx.lineWidth = Math.max(4.5, rPxW * 0.16);
+        ctx.beginPath();
+        ctx.arc(pc.x, pc.y, Math.max(6, rPxW * 0.92), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = lab.isDark ? '#475569' : '#334155';
+        ctx.lineWidth = 1.6;
+        for (let k = 0; k < 12; k++) {
+          const a = -phi + (k * Math.PI) / 6;
+          ctx.beginPath();
+          ctx.moveTo(pc.x + Math.cos(a) * rPxW * 0.86, pc.y - Math.sin(a) * rPxW * 0.86);
+          ctx.lineTo(pc.x + Math.cos(a) * rPxW * 1.00, pc.y - Math.sin(a) * rPxW * 1.00);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      lab.drawPulley(cx, cy, R * 0.84, phi);
       // Merkez öteleme hızı oku (v_KM) ve dönüş yönü yayı (ω)
       {
         const pc = lab.toScreen(cx, cy);
@@ -4270,6 +4653,14 @@ export const GRADE9_EXTRA_TYMM = [
       ctx.restore();
       lab.queueLabel('Titreşim', pivX, 4.27, { color: c.text, bold: true, plain: true });
       lab.queueLabel('Öteleme ve dönme', 0, -2.97, { color: c.text, bold: true, plain: true });
+      {
+        const pRollPill = lab.toScreen(5.75, 0.68);
+        drawInstrumentPill(ctx, pRollPill.x, pRollPill.y, 'Bileşik İz', `φ=${fmt((phi * 180 / Math.PI) % 360, 0)}° · v=${fmt(R * w, 2)} m/s`, {
+          accent: PALETTE.red,
+          dark: lab.isDark,
+          align: 'right'
+        });
+      }
 
       lab.registerHandle(
         'wheel_radius',
@@ -4409,8 +4800,25 @@ export const GRADE9_EXTRA_TYMM = [
       };
       drawFluidRect(x1, w1, y1, yBot);
       drawFluidRect(x2, w2, y2, yBot);
-      // Connecting bottom channel
+      // Connecting bottom channel + canlı Pascal basınç iletim akış okları
       ctx.fillRect(chL.x, chL.y, chR.x - chL.x, chR.y - chL.y);
+      {
+        const pPipeL = lab.toScreen(x1, yBot + 0.36);
+        const pPipeR = lab.toScreen(x2, yBot + 0.36);
+        drawFlowStreamlines(ctx, [
+          [pPipeL.x, pPipeL.y - 12],
+          [pPipeL.x, pPipeL.y],
+          [pPipeR.x, pPipeR.y],
+          [pPipeR.x, pPipeR.y - 12]
+        ], {
+          t: state.t || 0,
+          speed: 36,
+          color: PALETTE.cyan,
+          width: 2.0,
+          alpha: 0.65,
+          chevrons: 3
+        });
+      }
 
       // Cylinder steel walls with open bottom connecting channel & brass top collars
       ctx.strokeStyle = c.metalLight;
@@ -4498,11 +4906,19 @@ export const GRADE9_EXTRA_TYMM = [
         if (state.syncUI) state.syncUI();
       }, { color: PALETTE.red, radius: 13 });
 
-      // Scalar pressure badge inside fluid
+      // Scalar pressure badge inside fluid + üst kazanç göstergesi
       lab.queueLabel(`Sıvı Basıncı: ${fmt(P / 1000, 1)} kPa`, -0.6, yBot + 0.38, { color: PALETTE.cyan });
       lab.queueLabel(`Kuvvet kazancı: ${fmt(gain, 1)} kat`, -3.18, 3.80, { color: PALETTE.amber });
       lab.queueLabel('Giriş pistonu', x1, -3.32, { color: c.text, plain: true });
       lab.queueLabel('Kaldırma pistonu', x2, -3.32, { color: c.text, plain: true });
+      {
+        const pGain = lab.toScreen(5.9, 3.8);
+        drawInstrumentPill(ctx, pGain.x, pGain.y, 'Pascal Çarpanı', `F₂ = ${fmt(f2, 0)} N (A₂/A₁=${fmt(gain, 1)}×)`, {
+          accent: PALETTE.emerald,
+          dark: lab.isDark,
+          align: 'right'
+        });
+      }
     },
     measure(state) {
       const P = state.f1 / state.a1;
@@ -4750,7 +5166,15 @@ export const GRADE9_EXTRA_TYMM = [
         }
         ctx.setLineDash([]);
         ctx.restore();
-        lab.queueLabel('Fₖ = F_alt − F_üst', 5.45, baseDiffY - 0.34, { color: PALETTE.amber, plain: true });
+        lab.queueLabel('Kaldırma kuvveti', 5.45, baseDiffY - 0.34, { color: PALETTE.amber, plain: true });
+      }
+      {
+        const pBuoyBadge = lab.toScreen(6.65, 3.35);
+        drawInstrumentPill(ctx, pBuoyBadge.x, pBuoyBadge.y, 'Net Kaldırma', `Kaldırma ${fmt(fK / 1000, 2)} kN`, {
+          accent: PALETTE.amber,
+          dark: lab.isDark,
+          align: 'right'
+        });
       }
 
       // Analog net buoyancy gauge cleanly above the vector difference column (zero overlap)
@@ -4768,7 +5192,7 @@ export const GRADE9_EXTRA_TYMM = [
       lab.queueLabel(`h₁ = ${fmt(h1, 1)} m`, lblDimX, (surfY + blockTopY) * 0.5, { color: PALETTE.amber, plain: true });
       lab.queueLabel(`H = ${fmt(H, 1)} m`, lblDimX, cy, { color: c.text, plain: true });
       lab.queueLabel(`h₂ = ${fmt(h1 + H, 1)} m`, lblDimX, blockBotY - 0.22, { color: PALETTE.emerald, plain: true });
-      lab.queueLabel('F_sol = F_sağ  →  ΣFₓ = 0', lblDimX - 0.15, -2.45, { color: PALETTE.blue, plain: true });
+      lab.queueLabel('Yatay kuvvetler', lblDimX - 0.15, -2.45, { color: PALETTE.blue, plain: true });
       lab.queueLabel(`Net Kaldırma: ${fmt(fK / 1000, 2)} kN`, tankCX, 3.68, { color: PALETTE.amber });
     },
     measure(state) {
@@ -4811,7 +5235,7 @@ export const GRADE9_EXTRA_TYMM = [
     mode: '2d',
     title: 'Öz Isı ve Isı Sığası',
     skill: 'FBAB10 • Tümevarımsal Akıl Yürütme',
-    outcome: 'Öz ısının ayırt edici bir özellik, ısı sığasının ise kütleye bağlı olduğunu kavrar; eşit ısı alan farklı maddelerin sıcaklık artış hızlarını karşılaştırır.',
+    outcome: 'Eşit süre ısıtılan farklı maddelerin sıcaklık değişimlerini kütle ve madde türü açısından karşılaştırır.',
     context: 'Eşit kütleli Su, Alüminyum, Demir ve Bakır numuneleri özdeş elektrikli ısıtıcılarla aynı süre ısıtıldığında, öz ısısı küçük olan metallerin sudan çok daha hızlı ısındığını canlı termometrelerle inceleyin.',
     steps: [
       'Tahmin Et: Aynı kütleye sahip farklı maddeler özdeş ısıtıcıyla aynı süre ısıtıldığında sıcaklığı en hızlı hangisi yükselir?',
@@ -4906,11 +5330,11 @@ export const GRADE9_EXTRA_TYMM = [
         const plateBottom = lab.toScreen(sampleX + 0.88, base);
         ctx.fillStyle = '#25384a';
         ctx.fillRect(plateTop.x, plateTop.y, plateBottom.x - plateTop.x, plateBottom.y - plateTop.y);
-        ctx.strokeStyle = heat > 0 ? '#efac66' : '#899bac';
-        ctx.beginPath();
-        ctx.moveTo(plateTop.x, plateTop.y);
-        ctx.lineTo(plateBottom.x, plateTop.y);
-        ctx.stroke();
+        drawThermalSource(ctx, plateTop.x + 4, plateTop.y - 4, (plateBottom.x - plateTop.x) - 8, 9, {
+          powerNorm: heat > 0 ? clamp(state.power / 1000, 0.25, 1) : 0,
+          t: state.t || 0,
+          kind: 'coil'
+        });
         ctx.restore();
 
         if (index === 0) lab.drawGlassBeaker(sampleX, base + 0.35, 1.64, 1.54, 0.57, sample.color);
@@ -4921,6 +5345,14 @@ export const GRADE9_EXTRA_TYMM = [
         lab.queueLabel(`${fmt(scale.convert(temp), 1)} ${scale.unit}`, sampleX, base + 2.36, { color: sample.color });
       });
       lab.queueLabel(`${fmt(heat / 1000, 1)} kJ / numune`, 0, compact ? 0.08 : -3.05, { color: PALETTE.amber });
+      {
+        const pRace = lab.toScreen(0, compact ? 4.95 : 2.92);
+        drawInstrumentPill(ctx, pRace.x, pRace.y, 'Özısı Yarışı', `m=${fmt(state.mass, 1)} kg · Q=${fmt(heat / 1000, 1)} kJ`, {
+          accent: PALETTE.orange,
+          dark: lab.isDark,
+          align: 'center'
+        });
+      }
 
       lab.registerScrubHandle(
         'heater_power',
@@ -4985,8 +5417,8 @@ export const GRADE9_EXTRA_TYMM = [
     mode: '2d',
     title: 'Hâl Değişimi ve Isınma Eğrisi',
     skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
-    outcome: 'Saf maddelerin hâl değişimi sırasında sıcaklığın sabit kaldığını gözlemler. Erime için gereken enerjiyi maddenin cinsine ve kütlesine göre karşılaştırır.',
-    context: '1 atm basınçta -20 °C sıcaklıktaki buza düzenli ısı vererek erime (0 °C) ve kaynama (100 °C) platolarında sıcaklığın neden sabit kaldığını ve faz oranlarını gözlemleyin.',
+    outcome: 'Isınma eğrisindeki farklı bölümleri inceleyerek maddenin sıcaklığını ve fiziksel hâlini yorumlar.',
+    context: 'Sabit atmosfer basıncında soğuk bir buz örneğine düzenli olarak ısı veriyorsun. Hangi anlarda farklı hâller gözlüyorsun?',
     steps: [
       'Tahmin Et: Buz erirken ya da su kaynarken ısı verilmeye devam edilirse sıcaklık ve iç enerji nasıl değişir?',
       'Gözle: Hedef ısıyı sıfırdan başlayarak kademeli artır ve ısınma eğrisindeki eğik ve yatay bölgeleri farklı kütleler için karşılaştır.',
@@ -5259,6 +5691,22 @@ export const GRADE9_EXTRA_TYMM = [
 
       const gTL = compact ? lab.toScreen(-3.72, -1.45) : lab.toScreen(0.15, 2.45);
       const gBR = compact ? lab.toScreen(3.72, -5.45) : lab.toScreen(6.95, -2.12);
+      if (!compact && gTL.y > 70) {
+        const lensPhase = st.T < -0.05 ? 'solid' : Math.abs(st.T) <= 0.05 && st.fIce > 0.01 ? 'melting' : st.fSteam > 0.01 ? 'gas' : 'liquid';
+        const phaseTxt = lensPhase === 'solid' ? 'Katı Kafes' : lensPhase === 'melting' ? 'Erime Platosu' : lensPhase === 'gas' ? 'Buhar / Gaz' : 'Sıvı Faz';
+        drawMicroLens(ctx, gBR.x - 36, Math.max(38, gTL.y - 48), 25, {
+          phase: lensPhase,
+          tempNorm: clamp((st.T + 20) / 140, 0, 1),
+          t,
+          dark: lab.isDark,
+          title: 'Molekül Fazı'
+        });
+        drawInstrumentPill(ctx, gTL.x, Math.max(24, gTL.y - 26), 'Hâl', `${phaseTxt} (${fmt(st.T, 1)} °C)`, {
+          accent: lensPhase === 'solid' ? PALETTE.cyan : lensPhase === 'gas' ? PALETTE.red : PALETTE.amber,
+          dark: lab.isDark,
+          align: 'left'
+        });
+      }
       const gW = gBR.x - gTL.x;
       const gH = gBR.y - gTL.y;
       const maxT = Math.max(110, solveWaterPhase(state.mass, st.limitKJ).T + 10);
@@ -5399,7 +5847,7 @@ export const GRADE9_EXTRA_TYMM = [
     steps: [
       'Tahmin Et: Farklı maddelerden sıcak bir cisim ile soğuk su karıştırıldığında denge sıcaklığı her zaman iki sıcaklığın tam ortası mı olur?',
       'Gözle: Sıcak maddenin türünü, kütleleri ve başlangıç sıcaklıklarını değiştirip son denge sıcaklığının hangi maddeye daha yakın çıktığını ölç.',
-      'Açıkla: Denge sıcaklığının ısı sığası büyük olan maddeye neden daha yakın olduğunu alınan–verilen ısı eşitliğiyle açıkla.'
+      'Açıkla: Denge sıcaklığını iki başlangıç sıcaklığıyla karşılaştır. Kütle ve madde türü için nasıl bir çıkarım yaparsın?'
     ],
     misconception: 'Farklı maddeler karıştırıldığında denge sıcaklığının her zaman başlangıç sıcaklıklarının tam ortası olacağı sanılır; oysa denge sıcaklığı ısı sığası (kütle ile öz ısı çarpımı) büyük olan maddenin sıcaklığına daha yakındır.',
     boundary: 'Kap yalıtımlıdır. İki numune kendi içinde eş sıcaklıklı kabul edilir ve aralarında sabit 950 W/K ısıl iletkenlik kullanılır. Kap çeperinin ısı sığası ihmal edilir.',
@@ -5576,7 +6024,15 @@ export const GRADE9_EXTRA_TYMM = [
         });
       }
 
-      // Keep the schematic heat-transfer rings within the calorimeter cutaway.
+      // Keep the schematic heat-transfer rings within the calorimeter cutaway + ısıl denge rozeti
+      {
+        const pEq = lab.toScreen(0, compact ? 5.28 : 4.78);
+        drawInstrumentPill(ctx, pEq.x, pEq.y, 'Isıl Denge', `T_denge = ${fmt(Td, 1)} °C · T₁=${fmt(curT1, 1)}° · T₂=${fmt(curT2, 1)}°`, {
+          accent: dTNow < 1.0 ? PALETTE.emerald : PALETTE.amber,
+          dark: lab.isDark,
+          align: 'center'
+        });
+      }
       if (dTNow > 0.6) {
         ctx.save();
         const cp = lab.toScreen(0, sampleCy);
@@ -5862,6 +6318,15 @@ export const GRADE9_EXTRA_TYMM = [
       lab.drawCircuitPanel(-7.85, 3.86, 7.85, -3.27);
       const methods = ['Katıda iletim', 'Sıvıda konveksiyon', 'Boşlukta ışıma'];
       lab.queueLabel(methods[mode], 0, 3.28, { color: c.text, plain: true, bold: true, size: 14 });
+      {
+        const pMod = lab.toScreen(7.45, 3.28);
+        const modeVal = mode === 0 ? `k=${state.kMat} · ΔT=${dT} K` : mode === 1 ? `Konveksiyon · ΔT=${dT} K` : `Vakum Işıma · T=${state.tHot} K`;
+        drawInstrumentPill(ctx, pMod.x, pMod.y, 'Mod', modeVal, {
+          accent: mode === 0 ? PALETTE.amber : mode === 1 ? PALETTE.cyan : PALETTE.red,
+          dark: lab.isDark,
+          align: 'right'
+        });
+      }
 
       if (mode === 0) {
         const rodHalf = 1.55 + state.length * 2.1;

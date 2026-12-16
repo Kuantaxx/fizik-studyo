@@ -1326,8 +1326,8 @@ export const GRADE12_EXTRA_TYMM = [
     supports3D: true,
     title: 'Eylemsizlik Momenti ve Yuvarlanma',
     skill: 'FBAB8 • Bilimsel Çıkarım',
-    outcome: 'Kütle dağılımının eylemsizlik momentini nasıl belirlediğini ve kaymadan yuvarlanan cisimlerin eğik düzlemdeki ivmelerinin geometriye bağlılığını keşfeder.',
-    context: 'Aynı eğik düzlemden aynı anda bırakılan dolu küre, dolu silindir, içi boş küre ve ince halkanın bitiş çizgisine varış sıralaması kütle veya yarıçaptan bağımsız olarak yalnızca kütle dağılımı geometrisine bağlıdır.',
+    outcome: 'Kütle dağılımının yuvarlanma hareketine etkisini farklı cisimler üzerinde inceler.',
+    context: 'Aynı eğik düzlemden dört farklı cismi birlikte bırakıyorsun. Bitiş sırasını nasıl öngörebilirsin?',
     steps: [
       'Tahmin Et: Aynı eğik düzlemden aynı anda bırakılan dolu küre, içi boş küre, silindir ve çemberden hangisi tabana önce ulaşır? Kütle sonucu değiştirir mi?',
       'Gözle: Önce yarışı izle; ardından kütle m, yarıçap R ve eğim açısı θ’yı değiştirerek sıralamanın ve sürelerin nasıl etkilendiğini kaydet.',
@@ -1821,12 +1821,12 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Enerji',
     mode: '2d',
-    title: 'Yay Sabitinin Matematiksel Modeli (Hooke Yasası)',
+    title: 'Yay Sabiti ve Geri Çağırıcı Kuvvet (Hooke Yasası)',
     skill: 'FBAB9 • Yay Sabitinin Matematiksel Modellemesi',
     outcome: 'Esnek bir yaya uygulanan kuvvet ile uzama/sıkışma miktarı arasındaki doğrusal ilişkiyi analiz eder ve yay sabitini (k) F-x grafiğinin eğiminden belirler.',
     context: 'Araç süspansiyonları, dinamometreler ve hassas tartılar esneklik sınırları içinde Hooke Yasası’na göre çalışır.',
     steps: [
-      'Tahmin Et: Gözlemleme: Bloğu sürükleyerek yayı denge konumundan (x = 0) sağa çekin (+x) ve sola sıkıştırın (−x); geri çağırıcı kuvvet vektörünün her zaman denge konumuna yöneldiğini gözlemleyin.',
+      'Tahmin Et: Bloğu denge konumundan önce sağa, sonra sola sürükleyin. Her durumda yayın bloğa uyguladığı kuvvet hangi yöne bakar?',
       'Gözle: İlişkilendirme: Yay sabiti k’yı 40 N/m’den 160 N/m’ye çıkararak aynı uzama için gereken kuvvetin artışını karşılaştırın.',
       'Açıkla: Çıkarım Yapma: Kuvvet-uzama grafiğinin eğiminden yay sabiti ile geri çağırıcı kuvvet arasındaki doğrusal ilişkiyi genelleştirin.'
     ],
@@ -2094,12 +2094,12 @@ export const GRADE12_EXTRA_TYMM = [
     mode: '2d',
     title: 'Esneklik Potansiyel Enerjisi',
     skill: 'FBAB9 • Modelleme',
-    outcome: 'Esneklik potansiyel enerjisinin F-x grafiğinin altındaki üçgen alanına eşit olduğunu ve fırlatma sırasında kinetik enerjiye dönüştüğünü doğrular.',
+    outcome: 'Farklı uzamalarda yayda depolanan enerjiyi kuvvet ve uzama grafiğiyle ilişkilendirir.',
     context: 'Yaylı fırlatıcılar, ok-yay mekanizmaları ve saat zemberekleri sıkışma/gerilme ile depolanan esneklik enerjisini kinetik enerjiye aktarır.',
     steps: [
       'Tahmin Et: Bir yayın sıkışma miktarını iki katına çıkarırsan depolanan esneklik potansiyel enerjisi iki katına mı, dört katına mı çıkar?',
       'Gözle: Yay sabiti k, sıkışma x₀ ve kütle m’yi değiştirerek depolanan enerjiyi ve bloğun kazandığı kinetik enerjiyi kaydet.',
-      'Açıkla: Kuvvet uzamayla arttığı için enerjinin x² ile ölçeklendiğini F–x grafiği altındaki üçgen alanıyla açıkla.'
+      'Açıkla: Uzamayı iki katına çıkardığında depolanan enerji nasıl değişti? Kuvvet grafiğiyle ilişkilendir.'
     ],
     misconception: 'Esneklik enerjisinin uzamayla doğrusal arttığı sanılır; oysa kuvvet uzamayla birlikte arttığı için yapılan iş F-x grafiği altındaki üçgen alanına eşittir ve uzamanın karesiyle orantılı artar.',
     boundary: 'Yatay düzlem sürtünmesizdir; blok yaydan x = 0 noktasında ayrılarak sabit hızla yoluna devam eder.',
@@ -2450,14 +2450,14 @@ export const GRADE12_EXTRA_TYMM = [
     mode: '2d',
     title: 'Sürtünme Kuvvetinin Yaptığı İş',
     skill: 'FBAB8 • Veri Analizi',
-    outcome: 'Kinetik sürtünme kuvvetinin yaptığı negatif işin cismin başlangıç kinetik enerjisini ısıl enerjiye dönüştürdüğünü ve durma mesafesinin nelere bağlı olduğunu doğrular.',
-    context: 'Otomobil fren mesafesi hızın karesiyle orantılıdır; hız iki katına çıktığında fren mesafesi 4 katına çıkar ve fren balataları ısınır.',
+    outcome: 'Sürtünmeli bir yüzeyde durma mesafesini ve enerji değişimini ölçüm verileriyle inceler.',
+    context: 'Yatay bir test pistinde farklı yükler ve başlangıç süratleriyle fren denemeleri yapıyorsun. Durma mesafesini hangi değişkenler etkileyebilir?',
     steps: [
-      'Tahmin Et: Aynı ilk süratle yatay yolda kayan ağır ve hafif iki araçtan aynı sürtünme katsayısında hangisi daha uzağa gidip durur?',
+      'Tahmin Et: Aynı yüzeyde aynı süratle harekete başlayan iki farklı kütle için nasıl bir durma mesafesi bekliyorsun?',
       'Gözle: İlk hız ve sürtünme katsayısını sabit tutup kütleyi değiştir; ardından ilk hızı iki katına çıkararak durma mesafesini ve ısıl kaybı kaydet.',
-      'Açıkla: Durma mesafesinde kütlenin neden sadeleştiğini, ancak ısıl enerji kaybının kütleye bağlı olduğunu iş–enerji teoremiyle açıkla.'
+      'Açıkla: İki denemede durma mesafesi ve ısıl enerji için hangi sonuçları elde ettin? Kütle ile süratin etkilerini ayrı ayrı yorumla.'
     ],
-    misconception: 'Daha ağır araçların aynı hız ve aynı sürtünme katsayısında daha uzun mesafede duracağı sanılır; oysa durma mesafesi kütleden bağımsızdır.',
+    misconception: 'Kütle ve sürati aynı anda değiştirirsen hangi sonuçları yorumlamak zorlaşır?',
     boundary: 'Yatay yüzeyde kinetik sürtünme katsayısı μₖ sabit kabul edilmiştir; hava direnci ihmal edilmiştir.',
     legend: [
       { color: PALETTE.blue, label: 'Hız Vektörü' },
@@ -2475,10 +2475,10 @@ export const GRADE12_EXTRA_TYMM = [
       { label: 'Buzlu Yol', values: { v0: 8.0, muK: 0.10, m: 4.0 } }
     ],
     probe: {
-      question: 'Islak Zemin önayarında sürtünme katsayısı μₖ = 0,25 ve ilk hız 10 m/s. Yatay zeminde ve g = 9,81 m/s² iken durma mesafesi yaklaşık kaç metredir?',
+      question: 'Islak zemin ayarında 10 m/s ilk süratle kaymaya başlayan cisim yaklaşık kaç metre sonra durur?',
       options: ['10,2 m', '20,4 m', '25,5 m', '40,8 m'],
       correct: 1,
-      explanation: 'Sürtünmenin oluşturduğu yavaşlama μₖ g = 2,4525 m/s² olur. Durma mesafesi 10² / (2 × 2,4525) ≈ 20,4 m çıkar.'
+      explanation: 'Islak zemin ayarını seç. Cisim durduğunda ölçtüğün mesafeyi tahmininle karşılaştır.'
     },
     init(state) {
       state.tSlide = 0;
@@ -4194,7 +4194,7 @@ export const GRADE12_EXTRA_TYMM = [
           { label: 'Oran Δs / λ', value: fmt(ratio, 2), unit: 'λ' },
           { label: 'Bağıl Genlik', value: fmt(amp, 2), unit: 'A_max' },
           { label: 'Kuramsal düğüm sayısı', value: String(nNodal), unit: 'çizgi' },
-          { label: 'Dalga Boyu (λ = v/f)', value: fmt(effLambda, 2), unit: 'cm' },
+          { label: 'Dalga Boyu', value: fmt(effLambda, 2), unit: 'cm' },
           { label: 'Dalga Sürati (v)', value: fmt(effV, 1), unit: 'cm/s' }
         ],
         headers: ['d (cm)', 'λ (cm)', 'Δs (cm)', 'Δs/λ', 'Düğüm Sayısı'],
@@ -6990,7 +6990,7 @@ export const GRADE12_EXTRA_TYMM = [
     sources: [{ label: 'ITER · Füzyonun fiziksel koşulları', url: 'https://www.iter.org/fusion-energy/making-fusion-work' }],
     skill: 'FBAB8 • Veri Analizi',
     outcome: 'U-235 çekirdek fisyonunda kontrol çubuklarının nötron çoğalma faktörüne etkisini ve D-T füzyonunda kütle açığından açığa çıkan enerjiyi karşılaştırır.',
-    context: 'Nükleer santraller U-235 fisyonunu k = 1 kritik dengede tutarak elektrik üretirken, Güneş, esas olarak proton-proton zinciriyle enerji yayar. Deneyin füzyon sahnesi ise laboratuvarda araştırılan döteryum-trityum tepkimesini gösterir.',
+    context: 'Bir nükleer santralde, Güneş’te ve bir füzyon laboratuvarında enerji nasıl açığa çıkıyor? Bu üç örnekte hangi çekirdekler tepkimeye giriyor?',
     steps: [
       'Tahmin Et: Fisyon ve füzyon tepkimelerinde açığa çıkan büyük enerji, toplam nükleon (proton + nötron) sayısının azalmasından mı gelir?',
       'Gözle: Fisyon modunda kontrol çubuğunu, füzyon modunda plazma sıcaklığını değiştirerek tepkime hızını, ürün çekirdeklerini ve enerji çıkışını izle.',

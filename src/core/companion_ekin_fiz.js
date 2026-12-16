@@ -7,21 +7,7 @@ import { formatMathHTML } from './canvas2d.js';
 import { makeFizAvatarSvg, makeFizCompactIconSvg } from './fiz_mascot.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
-export const EKIN_SVG = `
-<svg viewBox="0 0 48 48" width="34" height="34" fill="none" aria-hidden="true">
-  <circle cx="24" cy="24" r="24" fill="#edf3f1"/>
-  <path d="M10 46c1.6-7.6 6.4-11.5 14-11.5S36.4 38.4 38 46H10z" fill="#faf8f4" stroke="#2c2824" stroke-width="1.2" stroke-linejoin="round"/>
-  <path d="M20.5 34.5l3.5 7 3.5-7" fill="#0f6b63" stroke="#2c2824" stroke-width="1.1" stroke-linejoin="round"/>
-  <path d="M13.5 21.5c0-7.2 4.8-12.5 10.5-12.5s10.5 5.3 10.5 12.5v4.5c0 1.6-.8 2.8-1.8 3.4V24H15.3v5.4c-1-.6-1.8-1.8-1.8-3.4v-4.5z" fill="#322c26"/>
-  <rect x="16.5" y="13.5" width="15" height="17.5" rx="7.5" fill="#f2d5bc" stroke="#2c2824" stroke-width="1.2"/>
-  <rect x="17" y="18.6" width="6.2" height="4.8" rx="2" fill="#e6f5f3" fill-opacity="0.72" stroke="#0f6b63" stroke-width="1.2"/>
-  <rect x="24.8" y="18.6" width="6.2" height="4.8" rx="2" fill="#e6f5f3" fill-opacity="0.72" stroke="#0f6b63" stroke-width="1.2"/>
-  <line x1="23.2" y1="20.8" x2="24.8" y2="20.8" stroke="#0f6b63" stroke-width="1.2"/>
-  <circle cx="20.1" cy="21" r="1.1" fill="#2c2824"/>
-  <circle cx="27.9" cy="21" r="1.1" fill="#2c2824"/>
-  <path d="M21.2 26.2c1.5 1.1 4.1 1.1 5.6 0" stroke="#995d44" stroke-width="1.2" stroke-linecap="round"/>
-  <path d="M16 17.5c1.9-3.9 5.6-5.4 9-5.4 3.4 0 6.1 1.7 7 4.9-3-.5-5.5-2-7.6-3-2.5 1.4-5.2 2.7-8.4 3.5z" fill="#322c26"/>
-</svg>`;
+export const EKIN_SVG = `<img class="ef-char-img ef-ekin-img" src="assets/ekin_avatar.webp?v=9.46.98" width="36" height="36" alt="Ekin" decoding="async" />`;
 
 export const FIZ_SVG = makeFizAvatarSvg('default');
 
@@ -323,14 +309,16 @@ function injectCompanionStyles() {
       align-items: center;
       flex-shrink: 0;
     }
-    .ef-welcome-card .ef-duo-avatars svg {
+    .ef-welcome-card .ef-duo-avatars svg,
+    .ef-welcome-card .ef-duo-avatars img {
       width: 34px;
       height: 34px;
       border-radius: 50%;
       box-shadow: 0 0 0 2px #14171c;
       display: block;
+      object-fit: cover;
     }
-    .ef-welcome-card .ef-duo-avatars svg + svg {
+    .ef-welcome-card .ef-duo-avatars > * + * {
       margin-left: -10px;
     }
     .ef-welcome-card button {
@@ -446,7 +434,8 @@ function injectCompanionStyles() {
         width: 44px;
         height: 44px;
       }
-      .ef-welcome-card .ef-home-avatars svg {
+      .ef-welcome-card .ef-home-avatars svg,
+      .ef-welcome-card .ef-home-avatars img {
         width: 34px;
         height: 34px;
       }
@@ -573,7 +562,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
           <div class="ef-home-avatars">${EKIN_SVG}${makeFizAvatarSvg('home-modal', { mood: 'guiding', size: 42 })}</div>
           <div>
             <div style="font-size:16px;font-weight:500;">Ekin &amp; FİZ</div>
-            <div style="font-size:12.5px;color:var(--text-secondary);">TYMM Fizik Laboratuvarı · Deney Rehberi</div>
+            <div style="font-size:12.5px;color:var(--text-secondary);">TYMM Sanal Fizik Laboratuvarı · Deney Rehberi</div>
           </div>
         </div>
         <button type="button" class="ef-close" id="efHomeClose" aria-label="Rehberi kapat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>

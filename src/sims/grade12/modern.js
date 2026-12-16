@@ -76,12 +76,12 @@ export const GRADE12_MODERN = [
     supports3D: true,
     title: 'Siyah Cisim Işıması ve Planck',
     skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
-    outcome: 'Siyah cisim ışıması deney verilerini inceleyerek klasik kuramın morötesi bölgede neden başarısız olduğunu, Planck’ın kesikli enerji kuantumu hipotezini ve Planck sabitinin fotoelektrik etkiyle (fotoelektrik olay) bağlantısını açıklar.',
-    context: 'Isıtılmış bir oyuk fırın, akkor ampul filamanı veya yıldız yüzeyi sıcaklığı arttıkça rengini koyu kırmızıdan turuncuya, beyaza ve mavi-beyaza çevirir; klasik fizik bu tayfın kısa dalga boyu ucunu açıklayamamıştır.',
+    outcome: 'Farklı sıcaklıklarda ölçülen ışıma tayfını iki kuramsal modelle karşılaştırır.',
+    context: 'Farklı sıcaklıklardaki bir fırından yayılan ışığı incele. Tayf eğrileri arasında ne gibi farklar görüyorsun?',
     steps: [
       'Tahmin Et: Bir cismin sıcaklığı arttırıldığında yaydığı en güçlü ışığın dalga boyu kırmızıya mı, yoksa mavi/morötesine mi kayar?',
       'Gözle: Sıcaklığı 1800 K’den 8000 K’e çıkarıp Planck ve klasik eğrileri karşılaştır; inceleme düzeyinden fotoelektrik bağlantısını seçerek tepe foton enerjisini metal bağlanma enerjisiyle kıyasla.',
-      'Açıkla: Klasik kuramın kısa dalga boylarında neden başarısız olduğunu ve Planck sabitiyle tanımlanan kesikli enerji paketlerinin (E = h·f) fotoelektrik eşiği nasıl belirlediğini açıkla.'
+      'Açıkla: Klasik model ve Planck modeli hangi bölgelerde gözlemlerine daha yakın? İki sıcaklıktaki sonuçlarınla açıkla.'
     ],
     misconception: 'Siyah cismin siyah renkte olduğu veya yalnızca görünür ışık yaydığı sanılır; oysa ideal siyah cisim üzerine düşen tüm ışınımı soğurur ve sıcaklığına bağlı sürekli bir tayfta ışıma yapar.',
     enrichment: true,
@@ -980,7 +980,7 @@ export const GRADE12_MODERN = [
     steps: [
       'Tahmin Et: Elektron koparmayan bir ışık renginde ışık şiddetini artırırsan akım başlar mı? Kopma başladıktan sonra şiddet neyi değiştirir?',
       'Gözle: Katot metali, dalga boyu, ışık şiddeti ve üreteç gerilimini ayrı ayrı değiştirip fotoakımı ve kesme gerilimini kaydet.',
-      'Açıkla: Elektronun maksimum kinetik enerjisinin neden frekansa (dalga boyuna), akımın ise şiddete bağlı olduğunu foton modeliyle açıkla.'
+      'Açıkla: Frekansı ve ışık şiddetini ayrı ayrı değiştirdiğinde elektron sayısı ve enerjisi için hangi sonuçlara ulaştın?'
     ],
     misconception: 'Işık şiddetini artırmanın sökülen elektronların kinetik enerjisini artıracağı sanılır; oysa Eₖ,max yalnızca foton frekansına (λ) ve metalin bağlanma enerjisine (W₀) bağlıdır.',
     boundary: 'Tek renkli ışık ve düzgün elektrik alan kullanılır. Fotoelektronların başlangıç enerjileri 0 ile Eₖ,max arasında düzgün dağılır ve hareket elektrotlara dik kabul edilir. Fotoakım ölçeği şematiktir.',

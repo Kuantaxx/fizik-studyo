@@ -1535,7 +1535,7 @@ export const GRADE11_EXTRA_B = [
     mode: '2d',
     title: 'Görünür Derinlik ve Kırılma',
     skill: 'FBAB8 • Kırılma ve Algı Analizi',
-    outcome: 'Görünür derinliğin cisim ortamı ile gözlemci ortamının kırılma indislerine nasıl bağlı olduğunu ışın diyagramıyla açıklar.',
+    outcome: 'Farklı saydam ortamlarda bir cismin gerçek ve görünür derinliklerini karşılaştırır.',
     context: 'Havuz tabanındaki madeni paranın veya su altındaki balığın olduğundan daha sığ görünmesi.',
     steps: [
       'Tahmin Et: Havadan su içindeki bir cisme baktığında cismi gerçek konumundan daha mı derinde, yoksa daha mı yakında görürsün?',
@@ -1912,10 +1912,10 @@ export const GRADE11_EXTRA_B = [
     probe: {
       question: 'Bir fiber optik kabloda lazer ışınının çekirdek içinde tam iç yansımayla ilerleyebilmesi için hangi koşul mutlaka sağlanmalıdır?',
       options: [
-        'n_çekirdek = n_kabuk',
-        'Işın duvara tam dik (θ = 0°) gelmelidir',
-        'n_çekirdek < n_kabuk ve duvar gelme açısı θ < θ_c',
-        'n_çekirdek > n_kabuk ve duvar gelme açısı θ > θ_c'
+        'Çekirdek ve kılıfın kırılma indisleri eşit olmalıdır.',
+        'Işın duvara dik gelmelidir.',
+        'Çekirdeğin indisi daha küçük ve gelme açısı sınır açısının altında olmalıdır.',
+        'Çekirdeğin indisi daha büyük ve gelme açısı sınır açısının üstünde olmalıdır.'
       ],
       correct: 3,
       explanation: 'Tam yansıma yalnızca ışın daha yoğun ortamdan daha az yoğun ortama geçerken ve gelme açısı sınır açısından büyük olduğunda gerçekleşir.'

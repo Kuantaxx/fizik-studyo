@@ -198,7 +198,7 @@ function decorateSupportRig3D(vp, root, code) {
     }
     addCollarMount3D(vp, root, 0.14, 0.04, -1.75, 0, 0.24, castIron, 4);
     addCollarMount3D(vp, root, 0.14, 0.04, 1.75, 0, 0.24, castIron, 4);
-    addBenchPlaque(vp, root, 0, 0.17, 0.66, 1.48, 0.42, 'R = A + B', 'Uç Uca Ekleme', '#f59e0b');
+    addBenchPlaque(vp, root, 0, 0.17, 0.66, 1.48, 0.42, 'Bileşke', 'Uç Uca Ekleme', '#f59e0b');
     return;
   }
 
@@ -266,9 +266,9 @@ function decorateSupportRig3D(vp, root, code) {
       g.fillStyle = '#94a3b8'; g.font = '700 20px system-ui'; g.textAlign = 'center';
       g.fillText('ARŞİMET İLKESİ', w * 0.5, 48);
       g.fillStyle = '#2dd4bf'; g.font = '700 32px monospace';
-      g.fillText('Fₖ = ρ·V·g', w * 0.5, 112);
+      g.fillText('Kaldırma kuvveti', w * 0.5, 112);
       g.fillStyle = '#e2e8f0'; g.font = '600 19px system-ui';
-      g.fillText('Yüzme: Fₖ = G', w * 0.5, 166);
+      g.fillText('Yüzme', w * 0.5, 166);
     });
     addFramedBoard3D(vp, root, 1.18, 0.80, 0.05, chartTex, 2.08, 0.46, -0.22, 0, -0.32, 0x14b8a6);
     return;
@@ -297,7 +297,7 @@ function decorateSupportRig3D(vp, root, code) {
       }
       g.textAlign = 'center';
       g.fillStyle = '#e2e8f0'; g.font = '700 24px monospace';
-      g.fillText('P + ½ρv² = sabit', w * 0.5, 42);
+      g.fillText('Basınç ve sürat', w * 0.5, 42);
       g.fillStyle = '#38bdf8'; g.font = '700 18px system-ui';
       g.fillText('Hız ↑  →  İç Basınç ↓', w * 0.5, h - 22);
     });
@@ -401,7 +401,7 @@ function decorateSupportRig3D(vp, root, code) {
       }
       g.fillStyle = '#7dd3fc'; g.font = '700 18px monospace';
       g.fillText('+A', 12, 28); g.fillText('0', 12, h * 0.5 - 6); g.fillText('−A', 12, h - 14);
-      g.fillStyle = '#fbbf24'; g.fillText('v = λ · f', w - 108, 28);
+      g.fillStyle = '#fbbf24'; g.fillText('Dalga', w - 108, 28);
     });
     if (mmTex) {
       const ov = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(5.18, 2.22)), customMat(vp, { map: mmTex, roughness: 0.62 }));
@@ -453,7 +453,7 @@ function decorateSupportRig3D(vp, root, code) {
         }
       }
       g.textAlign = 'center'; g.fillStyle = '#e2e8f0'; g.font = '700 24px monospace';
-      g.fillText('τ = F · d   (F₁·d₁ = F₂·d₂)', cx, 42);
+      g.fillText('Dönme dengesi', cx, 42);
     });
     addFramedBoard3D(vp, root, 2.85, 1.56, 0.05, protTex, 0, 1.04, -0.78, 0, 0, 0x22c55e);
     addRiserColumn(vp, root, -1.05, 0, 0.26, -0.78, 0.038);
@@ -489,7 +489,7 @@ function decorateSupportRig3D(vp, root, code) {
         g.beginPath(); g.moveTo(16, p); g.lineTo(w - 16, p); g.stroke();
       }
       g.textAlign = 'center'; g.fillStyle = '#38bdf8'; g.font = '700 26px monospace';
-      g.fillText('k = F / Δx', w * 0.5, 42);
+      g.fillText('Yay deneyi', w * 0.5, 42);
       g.fillStyle = '#94a3b8'; g.font = '600 18px system-ui';
       g.fillText('Hazır Veri Çubukları', w * 0.5, 74);
     });
@@ -545,7 +545,7 @@ function decorateSupportRig3D(vp, root, code) {
         g.fillStyle = '#fde68a'; g.font = '600 15px monospace'; g.fillText(`${i * 100}`, 8, y + 5);
       }
       g.textAlign = 'center'; g.fillStyle = '#f8fafc'; g.font = '700 22px monospace';
-      g.fillText('E_foton = E₀ + E_k   (1 kr ↔ h)', w * 0.5, 28);
+      g.fillText('Foton enerjisi', w * 0.5, 28);
     });
     addFramedBoard3D(vp, root, 5.2, 2.12, 0.06, bTex, 0, 1.14, -1.12, 0, 0, 0xf59e0b);
     return;
@@ -757,7 +757,7 @@ export function createTymmSupportRig3D(sim) {
       const midY = c.cup.position.y + 0.5;
       setArrow(vp.THREE, c.arrG, -0.78, midY + 0.25, 0.35, -0.78, Math.max(0.2, midY + 0.25 - gN * fScale), 0.35);
       setArrow(vp.THREE, c.arrFk, 0.78, midY - 0.25, 0.35, 0.78, Math.min(2.65, midY - 0.25 + fkN * fScale), 0.35);
-      c.hud.show(sunk ? 'BARDAK BATTI!' : 'YÜZME DENGESİ (Fₖ = G)', `m = ${fmt(totalG, 0)} g · h = ${fmt(Math.min(draftCm, cupHeightCm), 1)} cm`, `G = ${fmt(gN, 2)} N · ${n} para`, sunk ? '#ef4444' : '#14b8a6');
+      c.hud.show(sunk ? 'BARDAK BATTI!' : 'YÜZME DENGESİ', `m = ${fmt(totalG, 0)} g · h = ${fmt(Math.min(draftCm, cupHeightCm), 1)} cm`, `G = ${fmt(gN, 2)} N · ${n} para`, sunk ? '#ef4444' : '#14b8a6');
     });
   }
 
@@ -1124,7 +1124,7 @@ export function createTymmSupportRig3D(sim) {
       const topY = c.cy + ampU + 0.18;
       setArrow(vp.THREE, c.lamArr, c1, topY, 0.12, c2, topY, 0.12);
       setArrow(vp.THREE, c.ampArr, c1, c.cy, 0.14, c1, c.cy + ampU, 0.14);
-      c.hud.show('ENİNE DALGA ÖLÇÜMÜ (v = λ·f)', `λ = ${fmt(lam, 1)} cm · A = ${fmt(amp, 1)} cm`, `f = ${fmt(freq, 1)} Hz · v = ${fmt(lam * freq, 1)} cm/s`, '#38bdf8');
+      c.hud.show('ENİNE DALGA ÖLÇÜMÜ', `λ = ${fmt(lam, 1)} cm · A = ${fmt(amp, 1)} cm`, `f = ${fmt(freq, 1)} Hz · v = ${fmt(lam * freq, 1)} cm/s`, '#38bdf8');
     });
   }
 
@@ -1498,7 +1498,7 @@ export function createTymmSupportRig3D(sim) {
         c.bars[i].position.y = c.bars[i].scale.y * 0.5;
         c.bars[i].userData.mat.color.setHex(i + 1 === row ? 0xf59e0b : i < row ? hex : 0x334155);
       }
-      c.hud.show(`HOOKE YASASI · ${lbl.toUpperCase()} YAY`, `F = ${fmt(F, 0)} N · Δx = ${fmt(xCm, 1)} cm`, `Eğim k = F/Δx = ${k} N/m`, '#38bdf8');
+      c.hud.show(`HOOKE YASASI · ${lbl.toUpperCase()} YAY`, `F = ${fmt(F, 0)} N · Δx = ${fmt(xCm, 1)} cm`, `Eğim ${k} N/m`, '#38bdf8');
     });
   }
 

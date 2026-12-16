@@ -3,6 +3,7 @@
  *  - #8: 3B AR Masaya Yerleştirme (WebXR + Canlı Kamera Üstü AR Modu)
  *  - #9: Sınıf İçi Canlı Oturum ve Dağılım Panosu
  */
+import { evidenceQuestion } from '../sims/index.js';
 import { formatMathHTML } from './canvas2d.js';
 
 const AR_STYLE_ID = 'tf7-ar-lab-styles';
@@ -883,7 +884,7 @@ function buildDefaultQuestion(sim) {
       question: String(probe.question),
       options: probe.options.map(String),
       correctIdx: probe.correct,
-      explanation: String(probe.explanation || '')
+      explanation: evidenceQuestion(sim)
     };
   }
 

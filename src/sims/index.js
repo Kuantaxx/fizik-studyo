@@ -1,3 +1,4 @@
+import { withCourseProject, buildCourseProjects } from './course_projects.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — Unified Modular Simulation Registry (Grades 9-12)
  * Sorted canonically by official MEB TYMM code: FİZ.<grade>.<unit>.<outcome>
@@ -113,6 +114,15 @@ export function curriculumCodes(sim) {
   return codes;
 }
 
+// Guides, polls and feedback should invite another observation without disclosing the solution.
+export function evidenceQuestion(sim) {
+  if (sim?.misconception?.endsWith('?')) return sim.misconception;
+  const control = sim?.controls?.find(c => c.label);
+  return control
+    ? `“${control.label}” için iki farklı ayar dene. Hangi gözlemin tahminini destekliyor veya değiştiriyor?`
+    : 'Tahminini hangi iki gözlemle sınayabilirsin?';
+}
+
 export function curriculumLabel(sim) {
   if (sim.enrichmentOnly) return `${curriculumCode(sim)} · Derinleşme`;
   if (sim.supportOnly) return `${curriculumCode(sim)} · Destekleme`;
@@ -165,7 +175,7 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.11.1.3-egik': 'İki Boyutta Sabit İvmeli Hareket (Eğik Atış)',
   'FİZ.11.1.5-asansor': 'Asansörde Dinamometre',
   'FİZ.11.1.6': 'Statik ve Kinetik Sürtünme',
-  'FİZ.11.1.7': 'Sürtünme Kuvvetinin Matematiksel Modeli (Temas Alanı)',
+  'FİZ.11.1.7': 'Sürtünme Kuvveti ve Temas Alanı',
   'FİZ.11.1.10-yatay': 'Düzgün Çembersel Hareket: Yatay Viraj',
   'FİZ.11.1.9-konik': 'Düzgün Çembersel Hareket: Konik Sarkaç',
   'FİZ.11.1.9-silindir': 'Düzgün Çembersel Hareket: Döner Silindir',
@@ -179,7 +189,7 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.11.3.10': 'Mercekler: Görüntü Hesabı ve Büyüteç',
   'FİZ.11.3.10-goz': 'Göz Kusurları ve Mercekler',
   'FİZ.12.2.1': 'Yay Sabiti Deneyi (Hooke Yasası)',
-  'FİZ.12.2.2': 'Yay Sabitinin Matematiksel Modeli (Hooke Yasası)'
+  'FİZ.12.2.2': 'Yay Sabiti ve Geri Çağırıcı Kuvvet (Hooke Yasası)'
 };
 
 function normalizeTymmMeta(sim) {
@@ -187,6 +197,7 @@ function normalizeTymmMeta(sim) {
   const officialTheme = OFFICIAL_TYMM_THEME[`${grade}.${unit}`];
   if (officialTheme) {
     sim.grade = grade;
+    sim.curriculumUnit = unit;
     sim.theme = officialTheme;
   }
   if (Object.hasOwn(TYMM_CLEAN_TITLES, sim.code)) {
@@ -203,11 +214,14 @@ export const ALL_SIMS = [
 ]
   .filter(sim => !MERGED_DUPLICATE_CODES.has(sim.code))
   .map(normalizeTymmMeta)
+  .map(withCourseProject)
   .sort((a, b) => {
     const [ga, ta, oa] = parseTymmCode(curriculumCode(a));
     const [gb, tb, ob] = parseTymmCode(curriculumCode(b));
     return (ga - gb) || (ta - tb) || (oa - ob) || (Number(Boolean(a.outcomeCode)) - Number(Boolean(b.outcomeCode)));
   });
+
+export const COURSE_PROJECTS = buildCourseProjects(ALL_SIMS);
 
 // Spiral curriculum cross-links (9 -> 10 -> 11 -> 12) enriching relatedCodes for every simulation
 const SPIRAL_THEME_ANCHORS = {

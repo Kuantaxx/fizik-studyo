@@ -162,10 +162,14 @@ export function createInteriorGameEnhancer(THREE, {
   ringY = 0.04,
   proximityRadius = 3.1,
   cardScale = 0.28,
+  enableCollectibles = true,
+  enableHud = true,
+  enableFocusRing = true,
+  enableSound = true,
   prefersReducedMotion = () => false,
   onCollect = null
 } = {}) {
-  const items = INTERIOR_COLLECTIBLES[hallId] || [];
+  const items = enableCollectibles ? (INTERIOR_COLLECTIBLES[hallId] || []) : [];
   const storage = createVersionedStorage(`fizik_interior_cards_${hallId}_v1`, {
     version: 1,
     fallback: () => ({ collected: [], xp: 0 })
@@ -175,6 +179,7 @@ export function createInteriorGameEnhancer(THREE, {
   let xp = Number.isFinite(saved.xp) ? saved.xp : 0;
 
   const foley = createFoleySynth();
+  if (!enableSound) foley.setEnabled(false);
   const root = new THREE.Group();
   root.name = `InteriorGameEnhancer_${hallId}`;
   scene?.add(root);
@@ -288,7 +293,7 @@ export function createInteriorGameEnhancer(THREE, {
     }, 4600);
   }
 
-  if (overlayEl && typeof document !== 'undefined') {
+  if (enableHud && overlayEl && typeof document !== 'undefined') {
     hudPillEl = document.createElement('div');
     hudPillEl.className = 'interior-game-pill';
     hudPillEl.dataset.hall = hallId;
@@ -367,7 +372,7 @@ export function createInteriorGameEnhancer(THREE, {
   }
 
   function setFocusRing(pos, accentHex = 0x38bdf8) {
-    if (!pos) {
+    if (!enableFocusRing || !pos) {
       ringActive = false;
       return;
     }

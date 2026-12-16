@@ -74,8 +74,8 @@ async function waitForTab() {
     await send('Network.enable');
     await send('Network.setCacheDisabled', { cacheDisabled: true });
 
-    async function evaluate(expression) {
-      const res = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    async function evaluate(expression, userGesture = false) {
+      const res = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture });
       if (res.exceptionDetails) {
         throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text || 'Evaluation failed');
       }
@@ -112,7 +112,12 @@ async function waitForTab() {
     await waitForAppReady();
     await new Promise(r => setTimeout(r, 600));
 
-    const vlabCheck = await evaluate(`(() => {
+    const vlabCheck = await evaluate(`(async () => {
+      const artwork = [...document.querySelectorAll('.tf7-bento-row .bento-tile-art img')];
+      await Promise.all(artwork.map(image => {
+        image.loading = 'eager';
+        return image.decode();
+      }));
       const homeView = document.getElementById('homeView');
       const gradeTabs = document.querySelectorAll('.home-grade-btn');
       const text = homeView?.textContent || '';
@@ -123,7 +128,7 @@ async function waitForTab() {
         hasClutterTemp: text.includes('21.4 °C') || text.includes('101.32 kPa'),
         hasClutterRetina: text.includes('2B Retina') || text.includes('WebGL Donanım'),
         hasClutterFBAB: text.includes('FBAB'),
-        bentoArtCount: document.querySelectorAll('.tf7-bento-row .bento-tile-art svg').length,
+        bentoArtCount: artwork.filter(image => image.naturalWidth > 0).length,
         missingPhotoRequests: performance.getEntriesByType('resource').filter(entry =>
           entry.name.includes('/assets/home/bento-') && entry.responseStatus === 404).length
       };
@@ -138,6 +143,75 @@ async function waitForTab() {
     }
     await captureScreenshot(`${artifactDir}/clean_studio_home_hub.png`);
 
+    for (const [width, expectedRows] of [[1280, 1], [1130, 2], [768, 2], [390, 5], [1440, 1]]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: width === 1440 ? 2 : 1, mobile: false });
+      const layout = await evaluate(`(async () => {
+        await document.fonts.ready;
+        const controls = [...document.querySelectorAll('.ws-filter-bar .home-grade-btn, .ws-filter-bar .ws-view-toggle')];
+        const rows = new Map();
+        for (const el of controls) rows.set(el.offsetTop, 1 + (rows.get(el.offsetTop) || 0));
+        return { rows: [...rows.values()], fits: controls.every(el => el.scrollWidth <= el.clientWidth + 1),
+          guide: document.querySelector('#efHeroAudio[data-state="idle"]')?.offsetWidth > 0 };
+      })()`);
+      if (!layout.guide || !layout.fits || layout.rows.length !== expectedRows || layout.rows.some(n => n !== 10 / expectedRows)) {
+        throw new Error('Home controls at ' + width + 'px: ' + JSON.stringify(layout));
+      }
+    }
+
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    // The dossier uses the selected lesson's recording, independently of the hero card.
+    await evaluate(`(async () => {
+      const OriginalAudio = window.Audio;
+      const tracks = [];
+      window.Audio = class extends OriginalAudio {
+        constructor() { super(); this.muted = true; tracks.push(this); }
+      };
+      const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const play = async (button, file) => {
+        button.click();
+        for (let i = 0; i < 60 && button.dataset.state !== 'playing'; i++) await delay(50);
+        const track = tracks.at(-1);
+        if (!track || track.paused || !new URL(track.currentSrc).pathname.endsWith(file) ||
+            tracks.filter(item => !item.paused).length !== 1) throw Error('Unexpected audio for ' + file + ' ' + button.dataset.state + ' ' + track?.currentSrc);
+      };
+      try {
+        const first = document.querySelector('.home-card[data-sim-code="FİZ.9.1.1"]');
+        first.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+        await delay(230);
+        if (tracks.length || btnDossierLaunch.dataset.dossierCode !== first.dataset.simCode) throw Error('Dossier hover');
+        await play(dossierAudio, '/tr/fiz-9-1-1.mp3');
+        dossierAudio.click();
+        if (!tracks.at(-1).paused || dossierAudio.dataset.state !== 'paused') throw Error('Dossier pause');
+        await play(dossierAudio, '/tr/fiz-9-1-1.mp3');
+        await play(efHeroAudio, '/ekin/all.mp3');
+        const stage = document.querySelector('.campus-ekin-stage');
+        const welcome = tracks.at(-1);
+        async function checkSpeaker(time, speaker) {
+          welcome.currentTime = time;
+          for (let i = 0; i < 40 && stage.dataset.speaker !== speaker; i++) await delay(25);
+          if (stage.dataset.speaker !== speaker || !efHeroMessage.querySelector('.is-speaking')) {
+            throw Error('Unexpected guide speaker at ' + time);
+          }
+        }
+        await checkSpeaker(1, 'Ekin');
+        await checkSpeaker(4, 'FİZ');
+        efHeroAudio.click();
+        if (stage.dataset.speaker || !welcome.paused) throw Error('Guide motion on pause');
+        efHeroAudio.click();
+        await checkSpeaker(6.5, 'Ekin');
+        await play(dossierAudio, '/tr/fiz-9-1-1.mp3');
+        if (stage.dataset.speaker || efHeroMessage.querySelector('.is-speaking')) throw Error('Stale guide animation');
+        document.querySelector('.home-card[data-sim-code="FİZ.9.1.1-yontem"] .home-card-launch').focus({preventScroll:true});
+        if (!tracks.at(-1).paused || dossierAudio.dataset.state !== 'idle') throw Error('Stale dossier narration');
+        await play(dossierAudio, '/tr/fiz-9-1-1-yontem.mp3');
+        dossierStop.click();
+        if (!tracks.at(-1).paused || dossierAudio.dataset.state !== 'idle') throw Error('Dossier stop');
+      } finally {
+        window.Audio = OriginalAudio;
+      }
+    })()`, true);
+
+    await send('Emulation.setFocusEmulationEnabled', { enabled: false });
     const scholarCheck = await evaluate(`(() => {
       __homeShowcase__.setDesign('spektrum-lab');
       const cards = document.querySelectorAll('.sig-lineage-track button[data-scholar-code]');
@@ -145,11 +219,13 @@ async function waitForTab() {
       for (const card of cards) {
         const sim = __ALL_SIMS__.find(item => item.code === card.dataset.scholarCode);
         card.querySelector('.sig-scholar-name').click();
-        if (!sim || document.getElementById('simGuideModal').classList.contains('hidden')
-          || document.getElementById('guideTitle').textContent !== sim.title) {
+        document.querySelector('#modeChooser[open] [data-choose="simulation"]').click();
+        if (!sim || __appState__.activeSim?.code !== sim.code
+          || !document.getElementById('simGuideModal').classList.contains('hidden')
+          || !document.getElementById('homeView').classList.contains('hidden')) {
           broken.push(card.dataset.scholarCode);
         }
-        document.getElementById('btnCloseGuide').click();
+        document.getElementById('btnGoHome').click();
       }
       __homeShowcase__.setDesign('tf7-bento');
       return { count: cards.length, broken };
@@ -189,7 +265,7 @@ async function waitForTab() {
     console.log('\n--- TEST 3: Launch FİZ.11.3.2 (Clean Labels, No Direct Formulas) ---');
     await evaluate(`window.__selectSimulation__('FİZ.11.3.2')`);
     await new Promise(r => setTimeout(r, 500));
-    await evaluate(`(document.getElementById('btnGuideStart') || document.getElementById('btnGuideEnter') || document.getElementById('btnCloseGuide'))?.click()`);
+    await evaluate(`document.querySelector('#modeChooser[open] [data-choose="simulation"]').click()`);
     await new Promise(r => setTimeout(r, 500));
 
     const simCheck = await evaluate(`({
@@ -207,7 +283,7 @@ async function waitForTab() {
       document.querySelector('.home-card-launch[data-launch-code="FİZ.11.3.4"]').click();
     })()`);
     await new Promise(r => setTimeout(r, 500));
-    await evaluate(`(document.getElementById('btnGuideStart') || document.getElementById('btnGuideEnter') || document.getElementById('btnCloseGuide'))?.click()`);
+    await evaluate(`document.querySelector('#modeChooser[open] [data-choose="simulation"]').click()`);
     await new Promise(r => setTimeout(r, 500));
 
     const toggleCheckBefore = await evaluate(`({
@@ -943,9 +1019,14 @@ async function waitForTab() {
       const earnedAtDefault = earned();
       state.a2 = 0.35;
       save.click();
-      return { earnedAtDefault, earnedAfterChange: earned() };
+      const earnedInSimulation = earned();
+      document.querySelector('[data-learning="task"]').click();
+      save.click();
+      const earnedAfterChange = earned();
+      document.querySelector('[data-learning="simulation"]').click();
+      return { earnedAtDefault, earnedInSimulation, earnedAfterChange };
     })()`);
-    if (badge.earnedAtDefault || !badge.earnedAfterChange) throw new Error(`Mission evidence check failed: ${JSON.stringify(badge)}`);
+    if (badge.earnedAtDefault || badge.earnedInSimulation || !badge.earnedAfterChange) throw new Error(`Mission evidence check failed: ${JSON.stringify(badge)}`);
 
     console.log('--- TEST 9: Hydraulic constriction follows the resistance control ---');
     const pipeCheck = await evaluate(`(async () => {
@@ -1172,6 +1253,15 @@ async function waitForTab() {
       if (!ready) await new Promise(resolve => setTimeout(resolve, 200));
     }
     if (!ready) throw new Error('Service worker did not take control');
+    // Prime one lesson in each voice through a range request, as an audio player would.
+    await evaluate(`(async () => {
+      for (const dir of ['tr', 'tr-ahmet']) {
+        const response = await fetch('assets/audio/' + dir + '/fiz-9-1-1.mp3', { headers: { Range: 'bytes=0-31' } });
+        if (response.status !== 206 || (await response.arrayBuffer()).byteLength !== 32) {
+          throw new Error('Audio range request failed for ' + dir);
+        }
+      }
+    })()`);
     await send('Network.clearBrowserCache');
     await send('Network.emulateNetworkConditions', {
       offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0
@@ -1181,6 +1271,32 @@ async function waitForTab() {
     if (!await evaluate("navigator.onLine === false && __appState__.activeSim.code === 'FİZ.11.1.9'")) {
       throw new Error('Offline experiment link did not open');
     }
+    await evaluate(`(async () => {
+      const ctx = new OfflineAudioContext(1, 1, 8000);
+      const manifest = await (await fetch('assets/offline-media.json')).json();
+      const guides = Object.keys(manifest).filter(name => name.startsWith('assets/audio/ekin/'));
+      if (guides.length !== 9) throw new Error('Ekin guides missing');
+      const paths = [...guides, 'assets/audio/tr/fiz-9-1-1.mp3', 'assets/audio/tr-ahmet/fiz-9-1-1.mp3'];
+      for (const path of paths) {
+        const recording = await fetch(path + '?v=' + manifest[path].slice(0, 12));
+        const data = await ctx.decodeAudioData(await recording.arrayBuffer());
+        if (data.duration < 5) throw new Error('Incomplete offline audio ' + path);
+      }
+    })()`);
+    if (!await evaluate(`(async () => {
+      const seen = new Set();
+      for (const sim of window.__ALL_SIMS__) {
+        const id = sim.grade + '-' + sim.curriculumUnit;
+        if (seen.has(id)) continue;
+        window.__selectSimulation__(sim);
+        const images = [...document.querySelectorAll('#modeChooser[open] img')];
+        await Promise.all(images.map(img => img.decode()));
+        if (images.length !== 2 || !images.every(img => img.naturalWidth > 0 && img.currentSrc.includes('/units/' + id + '-'))) return false;
+        document.getElementById('modeChooser').close();
+        seen.add(id);
+      }
+      return seen.size === 15;
+    })()`)) throw new Error('Missing mode illustrations offline');
 
     console.log('\n🎉 ALL CLEAN UI, TYMM, FORMULA-FREE & 2B/3B HYBRID TESTS PASSED!');
   } catch (err) {

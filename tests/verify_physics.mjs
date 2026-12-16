@@ -128,11 +128,15 @@ import { buildPhysicsSolution, generateSweepValues } from '../src/core/formula_a
 const configuredFinishes = new Set(ALL_SIMS.map(sim => exhibitStyle(sim).id));
 assert.deepEqual(configuredFinishes, new Set(Object.keys(EXHIBIT_STYLES)));
 
+// Track the text actually drawn as well as the labels passed to the plot and legend.
+const drawnText = new Set();
+const disclosedRule = /sadeleş(?:ir|ti)|kütleden bağımsız|\bmg\b|[∝√]|[=]\s*[a-zA-Zα-ωΔρ]|T·sinθ|1\/d²|1\s*:\s*3\s*:\s*5\s*:\s*7|(?:cos|sin)\s*\d+°\s*=/u;
 function makeMockCanvas() {
   const validateGeometry = (...args) => {
     assert.ok(args.filter((arg) => typeof arg === 'number').every(Number.isFinite));
   };
   const ctx = new Proxy({
+    fillText(text) { drawnText.add(String(text)); },
     arc(x, y, r, ...angles) {
       validateGeometry(x, y, r, ...angles);
       assert.ok(r >= 0, 'negative arc radius');
@@ -216,6 +220,7 @@ for (const sim of ALL_SIMS) {
       }
 
       assert.equal(typeof sim.render2D, 'function', `${sim.code}: missing 2D renderer`);
+      drawnText.clear();
       for (const lab of [lab2D, narrowLab]) {
         lab.exhibitStyle = exhibitStyle(sim);
         lab.beginFrame();
@@ -228,6 +233,15 @@ for (const sim of ALL_SIMS) {
       }
 
       const m = sim.measure(state);
+      const studentText = [
+        ...drawnText, sim.title, sim.context, sim.outcome, ...sim.steps, sim.probe.question,
+        ...sim.probe.options, ...(sim.legend || []).map(item => item.label),
+        ...(sim.presets || []).map(item => item.label), ...m.headers, ...m.metrics.flatMap(item => [item.label, item.value]),
+        m.plot?.title, m.plot?.xLabel, m.plot?.yLabel, m.plot?.seriesLabel
+      ];
+      for (const text of studentText) {
+        if (text) assert.doesNotMatch(String(text), disclosedRule, sim.code + ' · ' + text);
+      }
       assert.ok(Array.isArray(m.metrics) && m.metrics.length >= 2, `${sim.code}: measure().metrics missing`);
       m.metrics.forEach((mt) => {
         assert.ok(!String(mt.value).includes('NaN') && !String(mt.value).includes('undefined'), `${sim.code} (${cfg.name}): bad metric ${mt.label}=${mt.value}`);

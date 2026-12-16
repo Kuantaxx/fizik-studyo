@@ -1,5 +1,6 @@
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { addBench, addContactAO, addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
+import { drawInstrumentPill } from './g9_visual_kit.js';
 
 const forces = {
   strong: { label: 'Güçlü nükleer', example: 'Çekirdeğin bir arada kalması', range: 'Çok kısa', strength: 'Çekirdek ölçeğinde baskın' },
@@ -543,6 +544,37 @@ export const FUNDAMENTAL_FORCES_SIM = {
     }
     lab.queueLabel(`${item.label} · Menzil: ${item.range}`, 0, 1.92, { bold: true, color: accents[mode] });
     lab.queueLabel(item.example, 0, -1.78);
+    // Logaritmik menzil & göreceli şiddet kıyaslama cetveli
+    {
+      const scales = [
+        { k: 'strong', lbl: 'Güçlü', exp: '1', rng: '10⁻¹⁵ m' },
+        { k: 'electric', lbl: 'EM', exp: '10⁻²', rng: '∞' },
+        { k: 'weak', lbl: 'Zayıf', exp: '10⁻⁶', rng: '10⁻¹⁸ m' },
+        { k: 'gravity', lbl: 'Kütle', exp: '10⁻³⁹', rng: '∞' }
+      ];
+      const pBarL = lab.toScreen(-3.6, -2.28);
+      const pBarR = lab.toScreen(3.6, -2.28);
+      const stepW = (pBarR.x - pBarL.x) / scales.length;
+      ctx.save();
+      scales.forEach((sc, idx) => {
+        const on = sc.k === mode;
+        const bx = pBarL.x + idx * stepW + 3;
+        const bw = stepW - 6;
+        ctx.fillStyle = on ? (dark ? 'rgba(30, 41, 59, 0.92)' : 'rgba(255, 255, 255, 0.94)') : (dark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(241, 245, 249, 0.72)');
+        ctx.strokeStyle = on ? accents[sc.k] : (dark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.25)');
+        ctx.lineWidth = on ? 1.6 : 0.8;
+        ctx.beginPath();
+        ctx.roundRect(bx, pBarL.y - 11, bw, 22, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = on ? accents[sc.k] : (dark ? '#94a3b8' : '#475569');
+        ctx.font = `${on ? 700 : 500} 9.2px "JetBrains Mono", ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${sc.lbl} ${sc.exp} (${sc.rng})`, bx + bw * 0.5, pBarL.y, bw - 8);
+      });
+      ctx.restore();
+    }
     const forceOrder = ['strong', 'electric', 'weak', 'gravity'];
     const fIdx = Math.max(0, forceOrder.indexOf(mode));
     lab.registerScrubHandle(

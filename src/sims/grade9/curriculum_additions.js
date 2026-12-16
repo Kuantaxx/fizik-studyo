@@ -6,6 +6,7 @@
  */
 import { CONST, clamp, lerp, deg2rad, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawInstrumentPill } from './g9_visual_kit.js';
 
 const G = CONST.g || 9.81;
 
@@ -167,7 +168,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       'Gözle (Kontrollü Deney): Bir tam salınım ölç. Yalnızca hipotezindeki değişkeni değiştir ve bir tam salınım daha ölç.',
       'Açıkla: Kronometre duyarlılığını ±0.1 s, ±0.01 s ve ±0.001 s yapıp topladığın verilerle hipotezinin doğrulanıp doğrulanmadığını açıkla.'
     ],
-    misconception: 'Ağır sarkaçların daha hızlı (daha kısa periyotla) salınacağı sanılır; oysa yer çekimi ivmesi tüm kütlelere aynı etkiyi yaptığı için basit sarkacın periyodu kütleden bağımsızdır.',
+    misconception: 'Farklı kütlelerle ölçüm yaparken ip uzunluğunu ve bırakma açısını nasıl seçmelisin?',
     boundary: 'Ek (destekleyici) modül: Çekirdek MEB TYMM FİZ.9.1.1 kazanımına ek olarak kontrollü deney ve ölçme duyarlılığı pratiği sunar. Küçük açılar (θ ≤ 20°), sürtünmesiz ortam ve kütlesiz ip varsayılır; g = 9.81 m/s² alınır.',
     sources: [
       { label: 'MEB TYMM — 9. Sınıf Fizik 1. Ünite (FİZ.9.1.1)', url: 'https://tymm.meb.gov.tr/fizik-dersi/unite/43' }
@@ -258,7 +259,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         headers: ['İp Boyu L (m)', 'Kütle m (kg)', 'Açı θ (°)', 'Duyarlılık (s)', 'Ölçülen T (s)', 'Bağıl Hata (%)'],
         row: [fmt(L, 1), fmt(m, 1), fmt(ang, 0), String(res), fmt(tMeas, decimals), fmt(relErr, 2)],
         plot: {
-          title: 'Kontrollü Deney: İp Boyu – Periyot (T = 2π√(L/g))',
+          title: 'İp Boyu ve Periyot',
           xLabel: 'İp Boyu L (m)',
           yLabel: 'Periyot T (s)',
           xMin: 0.4,
@@ -566,18 +567,31 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       ctx.textAlign = 'center';
       ctx.fillText(`DİJİTAL KRONOMETRE (±${res} s)`, pChrono.x + 4, cy0 + 19);
 
-      // Recessed LCD readout screen
+      // Recessed LCD readout screen (live cycle stopwatch + locked cycle readout)
+      const cycleDone = (st.cycles || 0) >= 1;
+      const cycleFrac = clamp(((st.phase || 0) % (Math.PI * 2)) / (Math.PI * 2), 0, 1);
+      const liveElapsed = cycleFrac * tTrue;
+      const lcdVal = cycleDone ? tMeas : Math.round(liveElapsed / res) * res;
       ctx.fillStyle = lab.isDark ? '#062019' : '#ecfdf5';
-      ctx.strokeStyle = lab.isDark ? 'rgba(20, 184, 166, 0.55)' : '#86c5b8';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(cx0 + 16, cy0 + 30, cw - 32, 50, 7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = lab.isDark ? '#34d399' : '#0f5132';
-      ctx.font = '700 24px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(`${fmt(tMeas, decimals)} s`, pChrono.x, cy0 + 63);
+      ctx.strokeStyle = cycleDone
+        ? (lab.isDark ? 'rgba(52, 211, 153, 0.72)' : '#10b981')
+        : (lab.isDark ? 'rgba(20, 184, 166, 0.45)' : '#86c5b8');
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(cx0 + 16, cy0 + 30, cw - 32, 52, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = cycleDone
+        ? (lab.isDark ? '#34d399' : '#0f5132')
+        : (lab.isDark ? '#67e8f9' : '#0369a1');
+      ctx.font = '700 23px "JetBrains Mono", ui-monospace, Menlo, monospace';
+      ctx.fillText(`${fmt(lcdVal, decimals)} s`, pChrono.x, cy0 + 57);
+      // Cycle sweep progress bar at bottom edge of LCD
+      ctx.fillStyle = lab.isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(15, 23, 42, 0.08)';
+      ctx.fillRect(cx0 + 22, cy0 + 73, cw - 44, 4);
+      ctx.fillStyle = cycleDone ? PALETTE.emerald : PALETTE.cyan;
+      ctx.fillRect(cx0 + 22, cy0 + 73, (cw - 44) * (cycleDone ? 1 : cycleFrac), 4);
 
       ctx.fillStyle = c.text;
       ctx.font = '600 11px "Outfit", system-ui, sans-serif';
-      ctx.fillText(`Gerçek T = ${fmt(tTrue, 3)} s`, pChrono.x, cy0 + 101);
+      ctx.fillText(cycleDone ? `Gerçek T = ${fmt(tTrue, 3)} s (Kilitli)` : '1. Salınım ölçülüyor...', pChrono.x, cy0 + 101);
       ctx.fillStyle = relErr < 0.5 ? (lab.isDark ? '#34d399' : '#0f6b63') : PALETTE.amber;
       ctx.fillText(`Bağıl Hata: %${fmt(relErr, 2)}`, pChrono.x, cy0 + 120);
       ctx.fillStyle = lab.isDark ? '#94a3b8' : '#4c6268';
@@ -588,6 +602,24 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       ctx.fillStyle = c.text;
       ctx.fillText(`${variable} · Ölçüm ${trialCount}/2`, pChrono.x, cy0 + 160);
       ctx.restore();
+
+      // Compact benchtop Trial 1 vs Trial 2 comparison slip when a hypothesis is active
+      if (pendulumVariables[st.hypothesis] && st.referenceTrial) {
+        const unitMap = { mass: 'kg', length: 'm', angle: '°' };
+        const uStr = unitMap[st.hypothesis] || '';
+        const t1 = fmt(st.referenceTrial.value, st.hypothesis === 'angle' ? 0 : 1);
+        const t1Per = fmt(st.referenceTrial.ticks * res, decimals);
+        const curV = fmt(st[st.hypothesis], st.hypothesis === 'angle' ? 0 : 1);
+        const pSlip = lab.toScreen(3.9, -2.52);
+        drawInstrumentPill(
+          ctx,
+          pSlip.x,
+          pSlip.y,
+          `Deneme 1: ${t1}${uStr}→${t1Per}s`,
+          st.comparison ? `Deneme 2: ${curV}${uStr}→${fmt(tMeas, decimals)}s` : `${curV}${uStr} bekleniyor`,
+          { accent: st.comparison ? PALETTE.emerald : PALETTE.cyan, dark: lab.isDark }
+        );
+      }
 
       const pTop = lab.toScreen(0, lab.width < 520 ? 4.35 : 3.55);
       const complete = Boolean(st.comparison);
@@ -1014,7 +1046,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
           headers: ['Malzeme', 'L₀ (m)', 'ΔT (°C)', 'ΔL (mm)'],
           row: [mat.name, fmt(L0, 1), fmt(dT, 0), fmt(dLMm, 2)],
           plot: {
-            title: `Boyca Genleşme: ΔL = L₀·α·ΔT (${mat.name}, L₀=${fmt(L0, 1)} m)`,
+            title: `Boyca Genleşme · ${mat.name} · İlk boy ${fmt(L0, 1)} m`,
             xLabel: 'Sıcaklık Değişimi ΔT (°C)',
             yLabel: 'Boy Değişimi ΔL (mm)',
             xMin: -40,

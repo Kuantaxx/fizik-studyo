@@ -23,6 +23,7 @@ import {
   sampleBounds,
   toneColor
 } from '../enrichment_helpers.js';
+import { drawInstrumentPill } from './g9_visual_kit.js';
 
 const G = CONST.g;
 
@@ -137,9 +138,9 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       'Yolculuğun ikinci yarısında araç Δθ kadar döndüğünde ortalama sürat sabit kalır; ancak ortalama hız büyüklüğü |v⃗_ort| = v·|cos(Δθ/2)| kadar azalır.'
     ],
     steps: [
-      'Tahmin Et: Sapma açısını 0° yapın; doğrusal rotada ortalama sürat ile ortalama hız büyüklüğünün eşit olduğunu doğrulayın.',
+      'Tahmin Et: Düz rotada ortalama sürat ve ortalama hız büyüklüğü için hangi değerleri beklersin?',
       'Gözle: Sapma açısını 90° yapın ve GPS haritasında 2 bacaklı rota ile doğrudan yer değiştirme vektörünü karşılaştırın.',
-      'Açıkla: Sapma açısını 180° (U-dönüşü) yapıp sürat 90 km/h iken ortalama hızın neden 0 km/h olduğunu açıklayın.'
+      'Açıkla: Sapma açısını 180° seç. Dönüşten sonra yol ile yer değiştirmeyi ve iki ortalamayı karşılaştır.'
     ],
     misconception: 'Sabit 90 km/h gösteren bir otomobil viraj döndüğünde veya geri geldiğinde ortalama hızının da 90 km/h kaldığını sanmak.',
     boundary: 'Dönüşün yolculuğun tam ortasında anlık gerçekleştiği ve aracın sabit süratle yatay düzlemde hareket ettiği ideal modeldir.',
@@ -397,6 +398,22 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       const p1 = lab.toScreen(w1.x, w1.y);
       const p2 = lab.toScreen(w2.x, w2.y);
 
+      // Sağ GPS sahası üzerinde şehir blokları & sokak koordinat dokusu
+      {
+        const gL = lab.toScreen(-1.1, 4.1);
+        const gR = lab.toScreen(6.9, -4.1);
+        ctx.save();
+        ctx.strokeStyle = dark ? 'rgba(56, 189, 248, 0.08)' : 'rgba(15, 118, 110, 0.08)';
+        ctx.lineWidth = 1;
+        for (let k = 0; k <= 6; k++) {
+          const xk = gL.x + (gR.x - gL.x) * (k / 6);
+          const yk = gL.y + (gR.y - gL.y) * (k / 6);
+          ctx.beginPath(); ctx.moveTo(xk, gL.y); ctx.lineTo(xk, gR.y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(gL.x, yk); ctx.lineTo(gR.x, yk); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.14)';
       ctx.lineWidth = 1;
@@ -511,13 +528,13 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
     steps: [
       'Tahmin Et: Hücum açısını 0° ile 14° arasında tarayarak grafikte menzilin zirve yaptığı en iyi (optimum) açıyı bulun.',
       'Gözle: Kanat açıklık oranını (AR) 4’ten 16’ya çıkarın ve süzülme açısının (γ) nasıl yataylaştığını gözlemleyin.',
-      'Açıkla: Sağ üstteki kuvvet dengesi üçgeninde F_L ⊥ v⃗, F_D ∥ −v⃗ ve F⃗_L + F⃗_D + m⃗g = 0 ilişkisini inceleyin.'
+      'Açıkla: Hız ve kuvvet oklarının yönlerini karşılaştır. Dengede uçuşu gösteren bir kuvvet diyagramı çiz.'
     ],
     misconception: 'Hücum açısını sürekli büyütmenin kaldırmayı artırdığı için planörü her zaman daha uzağa götüreceğini veya kaldırmanın her zaman tam düşey yukarı olduğunu düşünmek.',
-    boundary: 'Tutunma kaybı (stall ≈ 14°–15°) öncesi 0°–14° doğrusal kaldırma bölgesinde, durgun havada kararlı süzülme (F⃗_L + F⃗_D + m⃗g = 0) kabulü yapılır.',
+    boundary: 'Durgun havada, motor kuvveti olmadan kararlı süzülüş modellenir.',
     legend: [
-      { color: '#22c55e', label: 'Kaldırma F_L ⊥ v⃗ (mg·cosγ)' },
-      { color: '#ef4444', label: 'Sürükleme F_D ∥ −v⃗ (mg·sinγ)' },
+      { color: '#22c55e', label: 'Kaldırma kuvveti' },
+      { color: '#ef4444', label: 'Sürükleme kuvveti' },
       { color: '#38bdf8', label: 'Süzülme yörüngesi' }
     ],
     controls: [
@@ -568,7 +585,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         ],
         headers: ['h (m)', 'α (°)', 'AR', 'C_L', 'C_D', 'L/D', 'Menzil (m)'],
         row: [fmt(h, 0), fmt(aoa, 1), fmt(ar, 0), fmt(r.cl, 2), fmt(r.cd, 3), fmt(r.ld, 1), fmt(r.rangeM, 1)],
-        note: `Süzülme hızı ≈ ${fmt(r.vCruise, 1)} m/s, çöküş ≈ ${fmt(r.vSink, 2)} m/s. Dengede F_L = ${fmt(r.liftN, 2)} N (⊥ v⃗), F_D = ${fmt(r.dragN, 2)} N (∥ −v⃗), mg = ${fmt(r.weightN, 2)} N.`,
+        note: `Süzülme ${fmt(r.vCruise, 1)} m/s · Çöküş ${fmt(r.vSink, 2)} m/s · Kaldırma ${fmt(r.liftN, 2)} N · Sürükleme ${fmt(r.dragN, 2)} N · Ağırlık ${fmt(r.weightN, 2)} N`,
         plot: {
           title: 'Hücum Açısına Göre Süzülme Menzili',
           xLabel: 'Hücum açısı α (°)',
@@ -807,7 +824,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       // Vectors on glider (in world coordinates)
       const vScale = 1.3;
       const gRad = r.glideRad;
-      lab.drawVector(gx, gy, 0, -vScale, { color: PALETTE.amber, label: 'mg', width: 2.6 });
+      lab.drawVector(gx, gy, 0, -vScale, { color: PALETTE.amber, label: 'G', width: 2.6 });
       lab.drawVector(gx, gy, Math.sin(gRad) * vScale * Math.cos(gRad), Math.cos(gRad) * vScale * Math.cos(gRad), {
         color: PALETTE.emerald,
         label: 'F_L ⊥ v⃗',
@@ -999,6 +1016,11 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       drawStudioBoard(ctx, compTL.x, compTL.y, compBR.x - compTL.x, compBR.y - compTL.y, dark, {
         radius: 12, accent: PALETTE.emerald, gridStep: 18, bolts: true, bezel: 4
       });
+      drawInstrumentPill(ctx, compBR.x - 10, compTL.y - 18, 'Ölçek', `°X = ${fmt(xFreeze, 0)} + ${fmt(xSpan / 100, 2)}·°C`, {
+        accent: PALETTE.red,
+        dark,
+        align: 'right'
+      });
       lab.drawLabBench(-3.4, -7.2, 7.2, { thickness: 0.45, material: 'oak' });
       // Bottom ambient thermal bath glow reflecting temperature (icy blue -> warm ember)
       const tNorm = clamp((tempC + 40) / 180, 0, 1);
@@ -1153,7 +1175,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: false,
-    title: 'Bimetal Termostat ve Isı Pompası (COP) Modeli',
+    title: 'Bimetal Termostat ve Isı Pompası',
     formula: 'COP_Carnot = T_H/(T_H − T_C) ,  Q_iç = Q_dış + W_el',
     skill: 'FBAB12 • Isıl Genleşme Anahtarı ve Isı Pompası Performans Analizi',
     outcome: 'Bimetal şeritli termostatın devreyi sıcaklığa göre açıp kapatmasını ve ısı pompasının dış ortamdan ısı taşıyarak sağladığı verim katsayısını (COP) analiz eder.',
@@ -1258,6 +1280,11 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       const thTL = lab.toScreen(-7.05, 2.50), thBR = lab.toScreen(-1.60, -3.45);
       drawStudioBoard(ctx, thTL.x, thTL.y, thBR.x - thTL.x, thBR.y - thTL.y, dark, {
         radius: 13, accent: r.heatingOn ? PALETTE.emerald : PALETTE.amber, gridStep: 20, bolts: true, bezel: 4
+      });
+      drawInstrumentPill(ctx, thTL.x + 8, thTL.y - 18, 'Isı Pompası', `COP=${fmt(r.cop ?? 3, 2)} · Q=${fmt(qNeed, 1)} kW`, {
+        accent: r.heatingOn ? PALETTE.emerald : PALETTE.amber,
+        dark,
+        align: 'left'
       });
       const outTL = lab.toScreen(-0.35, 2.95), wallMid = lab.toScreen(3.2, -3.45), inBR = lab.toScreen(6.85, -3.45);
       drawAtmosphere(ctx, outTL.x, outTL.y, wallMid.x - outTL.x, wallMid.y - outTL.y,

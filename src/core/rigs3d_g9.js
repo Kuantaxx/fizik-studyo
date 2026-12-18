@@ -1411,140 +1411,372 @@ export function createGrade9Rig3D(sim) {
     };
   }
 
-  // ── FİZ.9.2.7: Hareket Türleri ve Yuvarlanma (Öteleme, Titreşim ve Dönme) ──
+  // ── FİZ.9.2.7: Lunapark Hareket Haritası (Öteleme, Dönme ve Titreşim) ──
   if (code === 'FİZ.9.2.7') {
     return {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([0, 3.6, 6.8], [0, 0.95, 0]);
-        addBench(vp, 7.6, 3.2, 0);
+        vp.setCamera([0, 2.75, 6.4], [0, 1.25, 0]);
+        addBench(vp, 7.2, 3.0, 0);
         const root = new THREE.Group();
         vp.simRoot.add(root);
 
-        // Foreground: 3. Rolling Wheel + Red Rim Reflector P
-        const frontTrack = makeTrackRail(vp, root, 7.0, 0.78, 0);
-        frontTrack.position.z = 0.55;
-        const wheel = makeWheel3D(vp, 0.50, 0.15, 0xd4a44c);
-        const wheelAO = addContactAO(vp, root, -2.85, 0.112, 0.55, 0.85, 0.45);
+        const steelMat = pbrMat(vp, 'steel');
+        const darkMat = pbrMat(vp, 'darkSteel');
+        const ironMat = pbrMat(vp, 'castIron');
+        const brassMat = pbrMat(vp, 'brass');
+        const glassMat = pbrMat(vp, 'glass');
+
+        // ── 1) Teleferik Kabini (Öteleme) — Centered Hero ──
+        const gCable = new THREE.Group();
+        [[-2.55, 2.25], [2.55, 2.75]].forEach(([tx, ty]) => {
+          const foot = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.56, 0.16, 0.56)), ironMat);
+          foot.position.set(tx, 0.08, 0);
+          addContactAO(vp, gCable, tx, 0.004, 0, 0.85, 0.85);
+          const mast = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.07, 0.11, ty, 14)), darkMat);
+          mast.position.set(tx, 0.12 + ty * 0.5, 0);
+          mast.castShadow = true;
+          const cap = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.36, 0.10, 0.36)), brassMat);
+          cap.position.set(tx, ty + 0.08, 0);
+          const pulley = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 18)), brassMat);
+          pulley.rotation.x = Math.PI / 2;
+          pulley.position.set(tx, ty + 0.08, 0);
+          gCable.add(foot, mast, cap, pulley);
+        });
+        const cableTop = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.022, 0.022, 5.2, 10)), steelMat);
+        orientCylinderSegment(THREE, cableTop, -2.55, 2.33, 0, 2.55, 2.83, 0);
+        const cableLow = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.013, 0.013, 5.2, 8)), steelMat);
+        orientCylinderSegment(THREE, cableLow, -2.55, 2.21, 0, 2.55, 2.71, 0);
+        const cabin = new THREE.Group();
+        const cabBogie = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.32, 0.08, 0.14)), darkMat);
+        cabBogie.position.y = 0.42;
+        const cabArm = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.024, 0.024, 0.32, 10)), steelMat);
+        cabArm.position.y = 0.28;
+        const cabBody = new THREE.Mesh(
+          vp.track(new THREE.BoxGeometry(0.86, 0.48, 0.48)),
+          customMat(vp, { color: 0x0ea5e9, roughness: 0.24, metalness: 0.32 })
+        );
+        cabBody.castShadow = true;
+        const cabWin = new THREE.Mesh(
+          vp.track(new THREE.BoxGeometry(0.74, 0.22, 0.50)),
+          customMat(vp, { color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.45, roughness: 0.12 })
+        );
+        cabWin.position.y = 0.04;
+        const cabRoof = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.90, 0.06, 0.52)), darkMat);
+        cabRoof.position.y = 0.25;
+        const cabDot = new THREE.Mesh(
+          vp.track(new THREE.SphereGeometry(0.07, 14, 12)),
+          customMat(vp, { color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.1 })
+        );
+        cabDot.position.set(0, 0.29, 0.24);
+        cabin.add(cabBogie, cabArm, cabBody, cabWin, cabRoof, cabDot);
+        gCable.add(cableTop, cableLow, cabin);
+        root.add(gCable);
+
+        // ── 2) Dönme Dolap (Dönme) — Centered Hero ──
+        const gFerris = new THREE.Group();
+        const fCenterY = 1.68;
+        const fBase = new THREE.Mesh(vp.track(new THREE.BoxGeometry(2.15, 0.14, 1.15)), ironMat);
+        fBase.position.set(0, 0.07, 0);
+        addContactAO(vp, gFerris, 0, 0.004, 0, 2.5, 1.5);
+        const fLegGeo = vp.track(new THREE.CylinderGeometry(0.055, 0.075, 1.98, 12));
+        for (const zOff of [-0.26, 0.26]) {
+          const legL = new THREE.Mesh(fLegGeo, darkMat);
+          legL.position.set(-0.48, 0.90, zOff);
+          legL.rotation.z = -0.32;
+          legL.castShadow = true;
+          const legR = new THREE.Mesh(fLegGeo, darkMat);
+          legR.position.set(0.48, 0.90, zOff);
+          legR.rotation.z = 0.32;
+          legR.castShadow = true;
+          gFerris.add(legL, legR);
+        }
+        const fHub = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.18, 0.18, 0.66, 20)), brassMat);
+        fHub.rotation.x = Math.PI / 2;
+        fHub.position.set(0, fCenterY, 0);
+        const ferris = new THREE.Group();
+        ferris.position.set(0, fCenterY, 0);
+        const rimOuter = new THREE.Mesh(vp.track(new THREE.TorusGeometry(1.18, 0.044, 12, 48)), steelMat);
+        const rimInner = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.86, 0.026, 10, 40)), brassMat);
+        ferris.add(rimOuter, rimInner);
+        const bulbMat = customMat(vp, { color: 0xfef9c3, emissive: 0xfbbf24, emissiveIntensity: 1.2 });
+        for (let i = 0; i < 16; i++) {
+          const a = (i * Math.PI * 2) / 16;
+          const b = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.036, 8, 8)), bulbMat);
+          b.position.set(Math.cos(a) * 1.21, Math.sin(a) * 1.21, 0.05);
+          ferris.add(b);
+        }
+        const podColors = [0xf43f5e, 0x38bdf8, 0x22c55e, 0xf59e0b, 0xa855f7, 0x06b6d4, 0xfb7185, 0x84cc16];
+        const ferrisPods = [];
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI * 2) / 8;
+          const spoke = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.018, 0.018, 2.36, 8)), steelMat);
+          spoke.rotation.z = a - Math.PI / 2;
+          const podGrp = new THREE.Group();
+          podGrp.position.set(Math.cos(a) * 1.18, Math.sin(a) * 1.18, 0);
+          const pod = new THREE.Mesh(
+            vp.track(new THREE.BoxGeometry(0.28, 0.22, 0.26)),
+            customMat(vp, { color: podColors[i], roughness: 0.26, metalness: 0.22 })
+          );
+          pod.position.y = -0.14;
+          pod.castShadow = true;
+          const topCap = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.30, 0.05, 0.28)), darkMat);
+          topCap.position.y = -0.02;
+          podGrp.add(pod, topCap);
+          if (i === 0) {
+            const bcn = new THREE.Mesh(
+              vp.track(new THREE.SphereGeometry(0.07, 14, 12)),
+              customMat(vp, { color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 1.2 })
+            );
+            bcn.position.set(0, 0, 0.14);
+            podGrp.add(bcn);
+          }
+          ferris.add(spoke, podGrp);
+          ferrisPods.push(podGrp);
+        }
+        gFerris.add(fBase, fHub, ferris);
+        root.add(gFerris);
+
+        // ── 3) Yel Değirmeni (Dönme) — Centered Hero ──
+        const gMill = new THREE.Group();
+        const mBase = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.56, 0.64, 0.14, 24)), ironMat);
+        mBase.position.set(0, 0.07, 0);
+        addContactAO(vp, gMill, 0, 0.004, 0, 1.5, 1.5);
+        const mTower = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.28, 0.48, 2.05, 22)), pbrMat(vp, 'ceramic', 0xe2e8f0));
+        mTower.position.set(0, 1.12, 0);
+        mTower.castShadow = true;
+        const mRoof = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.42, 0.62, 22)), customMat(vp, { color: 0xb91c1c, roughness: 0.62 }));
+        mRoof.position.set(0, 2.44, 0);
+        mRoof.castShadow = true;
+        const mDoor = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.24, 0.44, 0.08)), customMat(vp, { color: 0x451a03, roughness: 0.78 }));
+        mDoor.position.set(0, 0.34, 0.44);
+        const mHub = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.11, 0.11, 0.22, 16)), brassMat);
+        mHub.rotation.x = Math.PI / 2;
+        mHub.position.set(0, 1.88, 0.32);
+        const millRotor = new THREE.Group();
+        millRotor.position.set(0, 1.88, 0.38);
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          const spar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.055, 1.24, 0.04)), pbrMat(vp, 'walnut'));
+          spar.position.set(Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0);
+          spar.rotation.z = a - Math.PI / 2;
+          const sail = new THREE.Mesh(
+            vp.track(new THREE.BoxGeometry(0.20, 0.96, 0.022)),
+            customMat(vp, { color: i === 0 ? 0xf59e0b : 0xfef3c7, roughness: 0.52 })
+          );
+          sail.position.set(Math.cos(a) * 0.68 - Math.sin(a) * 0.09, Math.sin(a) * 0.68 + Math.cos(a) * 0.09, 0.01);
+          sail.rotation.z = a - Math.PI / 2;
+          millRotor.add(spar, sail);
+        }
+        gMill.add(mBase, mTower, mRoof, mDoor, mHub, millRotor);
+        root.add(gMill);
+
+        // ── 4) Korsan Gondol (Titreşim) — Centered Hero ──
+        const gGondola = new THREE.Group();
+        const gBase = new THREE.Mesh(vp.track(new THREE.BoxGeometry(2.35, 0.14, 1.15)), ironMat);
+        gBase.position.set(0, 0.07, 0);
+        addContactAO(vp, gGondola, 0, 0.004, 0, 2.6, 1.45);
+        for (const xDir of [-1, 1]) {
+          for (const zOff of [-0.32, 0.32]) {
+            const leg = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.042, 0.058, 2.28, 10)), darkMat);
+            leg.position.set(xDir * 0.44, 1.15, zOff);
+            leg.rotation.z = xDir * 0.38;
+            leg.castShadow = true;
+            gGondola.add(leg);
+          }
+        }
+        const gAxle = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.075, 0.075, 0.82, 16)), brassMat);
+        gAxle.rotation.x = Math.PI / 2;
+        gAxle.position.set(0, 2.18, 0);
+        const gPiv = new THREE.Group();
+        gPiv.position.set(0, 2.18, 0);
+        for (const dx of [-0.34, 0.34]) {
+          const arm = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.028, 0.028, 1.42, 10)), steelMat);
+          arm.position.set(dx * 0.55, -0.71, 0);
+          arm.rotation.z = dx * -0.24;
+          gPiv.add(arm);
+        }
+        const gBoat = new THREE.Mesh(
+          vp.track(new THREE.BoxGeometry(1.38, 0.34, 0.46)),
+          customMat(vp, { color: 0x6d28d9, roughness: 0.28, metalness: 0.24 })
+        );
+        gBoat.position.y = -1.42;
+        gBoat.castShadow = true;
+        const gTrim = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.44, 0.055, 0.50)), brassMat);
+        gTrim.position.y = -1.26;
+        const gBow = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.22, 0.42, 10)), customMat(vp, { color: 0x4c1d95, roughness: 0.34 }));
+        gBow.rotation.z = -Math.PI / 2;
+        gBow.position.set(0.82, -1.36, 0);
+        const gStern = gBow.clone();
+        gStern.rotation.z = Math.PI / 2;
+        gStern.position.set(-0.82, -1.36, 0);
+        gPiv.add(gBoat, gTrim, gBow, gStern);
+        gGondola.add(gBase, gAxle, gPiv);
+        root.add(gGondola);
+
+        // ── 5) Yaylı Zıplama Kulesi (Titreşim) — Centered Hero ──
+        const gBungee = new THREE.Group();
+        const bBase = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.74, 0.84, 0.14, 28)), ironMat);
+        bBase.position.set(0, 0.07, 0);
+        const bShockPad = new THREE.Mesh(
+          vp.track(new THREE.CylinderGeometry(0.42, 0.46, 0.07, 24)),
+          customMat(vp, { color: 0x334155, roughness: 0.78, metalness: 0.12 })
+        );
+        bShockPad.position.set(0, 0.17, 0);
+        addContactAO(vp, gBungee, 0, 0.004, 0, 1.85, 1.85);
+        for (const dx of [-0.46, 0.46]) {
+          const col = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.050, 0.054, 2.55, 16)), steelMat);
+          col.position.set(dx, 1.35, 0);
+          col.castShadow = true;
+          const strut = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.022, 0.028, 1.15, 10)), darkMat);
+          strut.position.set(dx * 1.48, 0.62, 0);
+          strut.rotation.z = dx > 0 ? 0.34 : -0.34;
+          const eqCollar = new THREE.Mesh(
+            vp.track(new THREE.TorusGeometry(0.068, 0.016, 8, 20)),
+            customMat(vp, { color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.7 })
+          );
+          eqCollar.rotation.x = Math.PI / 2;
+          eqCollar.position.set(dx, 1.25, 0);
+          gBungee.add(col, strut, eqCollar);
+        }
+        const bCrown = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.26, 0.15, 0.44)), darkMat);
+        bCrown.position.set(0, 2.62, 0);
+        const bCrownTrim = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.10, 0.05, 0.46)), brassMat);
+        bCrownTrim.position.set(0, 2.62, 0);
+        const bAnchorCollar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.11, 0.13, 0.09, 18)), brassMat);
+        bAnchorCollar.position.set(0, 2.51, 0);
+        const springMesh = makeHelixSpring(vp, 11, 0.17, 0.030, 0xe2e8f0);
+        springMesh.position.set(0, 1.85, 0);
+        const bouncePod = new THREE.Group();
+        const podCore = new THREE.Mesh(
+          vp.track(new THREE.CylinderGeometry(0.29, 0.29, 0.40, 24)),
+          customMat(vp, { color: 0x7c3aed, emissive: 0x4f46e5, emissiveIntensity: 0.32, roughness: 0.22, metalness: 0.38 })
+        );
+        podCore.castShadow = true;
+        const podRingTop = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.30, 0.028, 10, 28)), brassMat);
+        podRingTop.rotation.x = Math.PI / 2;
+        podRingTop.position.y = 0.15;
+        const podRingBot = podRingTop.clone();
+        podRingBot.position.y = -0.15;
+        const podGlass = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 20)), glassMat);
+        podGlass.position.y = 0.02;
+        const podHook = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.06, 0.08, 0.08, 14)), brassMat);
+        podHook.position.y = 0.23;
+        bouncePod.add(podCore, podRingTop, podRingBot, podGlass, podHook);
+        for (const dx of [-0.46, 0.46]) {
+          const arm = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.22, 0.075, 0.12)), darkMat);
+          arm.position.set(dx * 0.72, 0, 0);
+          const sleeve = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.078, 0.078, 0.22, 16)), brassMat);
+          sleeve.position.set(dx, 0, 0);
+          bouncePod.add(arm, sleeve);
+        }
+        gBungee.add(bBase, bShockPad, bCrown, bCrownTrim, bAnchorCollar, springMesh, bouncePod);
+        root.add(gBungee);
+
+        // ── 6) Raylı Tren Tekerleği (Öteleme + Dönme) — Centered Hero ──
+        const gWheel = new THREE.Group();
+        makeTrackRail(vp, gWheel, 6.4, 0.86, 0);
+        const wheel = makeWheel3D(vp, 0.56, 0.18, 0xd4a44c);
+        const counterWeight = new THREE.Mesh(
+          vp.track(new THREE.BoxGeometry(0.32, 0.14, 0.12)),
+          customMat(vp, { color: 0xe11d48, roughness: 0.34, metalness: 0.42 })
+        );
+        counterWeight.position.set(0, 0.34, 0.03);
+        wheel.add(counterWeight);
+        const wheelAO = addContactAO(vp, gWheel, -2.5, 0.112, 0, 1.0, 0.52);
+
+        // Horizontal locomotive bogie axle-box gliding purely linearly above the hub
+        const wheelBogie = new THREE.Group();
+        const bogieBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.18, 0.10, 0.30)), darkMat);
+        bogieBar.position.set(0, 0.68, 0);
+        const bogieTrim = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.06, 0.035, 0.32)), brassMat);
+        bogieTrim.position.set(0, 0.74, 0);
+        const bogieFork = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.14, 0.68, 0.26)), steelMat);
+        bogieFork.position.set(0, 0.34, -0.02);
+        const centerDot = new THREE.Mesh(
+          vp.track(new THREE.SphereGeometry(0.082, 16, 14)),
+          customMat(vp, { color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.25 })
+        );
+        centerDot.position.set(0, 0, 0.14);
+        wheelBogie.add(bogieBar, bogieTrim, bogieFork, centerDot);
+
         const rimDot = new THREE.Mesh(
-          vp.track(new THREE.SphereGeometry(0.085, 16, 14)),
-          customMat(vp, { color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.2 })
+          vp.track(new THREE.SphereGeometry(0.088, 16, 14)),
+          customMat(vp, { color: 0xfb7185, emissive: 0xf43f5e, emissiveIntensity: 1.25 })
         );
-        root.add(wheel, rimDot);
+        const cycloidTrail = makeTrail3D(vp, 220, 0xfb7185);
+        const centerTrail = makeTrail3D(vp, 220, 0x38bdf8);
+        gWheel.add(wheel, wheelBogie, rimDot);
+        root.add(gWheel);
 
-        // Back-Left: 1. Pure Linear Translation Air-Track Glider (tekerleksiz kayan kızak — saf öteleme)
-        const backRail = makeTrackRail(vp, root, 3.1, 0.58, 0);
-        backRail.position.set(-1.75, 0, -0.78);
-        const transGlider = new THREE.Group();
-        const gliderBody = new THREE.Mesh(
-          vp.track(new THREE.BoxGeometry(0.74, 0.24, 0.42)),
-          customMat(vp, { color: 0x2563eb, roughness: 0.30, metalness: 0.25 })
-        );
-        gliderBody.position.y = 0.16;
-        const gliderCap = new THREE.Mesh(
-          vp.track(new THREE.BoxGeometry(0.56, 0.07, 0.34)),
-          pbrMat(vp, 'steel')
-        );
-        gliderCap.position.y = 0.31;
-        const gliderSkidL = new THREE.Mesh(
-          vp.track(new THREE.BoxGeometry(0.68, 0.04, 0.08)),
-          pbrMat(vp, 'darkSteel')
-        );
-        gliderSkidL.position.set(0, 0.02, -0.15);
-        const gliderSkidR = gliderSkidL.clone();
-        gliderSkidR.position.z = 0.15;
-        const gliderPin = new THREE.Mesh(
-          vp.track(new THREE.SphereGeometry(0.048, 12, 10)),
-          pbrMat(vp, 'brass')
-        );
-        gliderPin.position.y = 0.37;
-        const gliderArrow = vp.makeArrow3D(new THREE.Vector3(0, 0.24, 0), new THREE.Vector3(0.58, 0.24, 0), 0x60a5fa, 0.025);
-        transGlider.add(gliderBody, gliderCap, gliderSkidL, gliderSkidR, gliderPin, gliderArrow.group);
-        const gliderAO = addContactAO(vp, root, -2.85, 0.112, -0.78, 0.78, 0.44);
-        root.add(transGlider);
+        // Studio warm key & cool rim lighting
+        const warmKey = new THREE.PointLight(0xfbbf24, 0.72, 7.5);
+        warmKey.position.set(1.8, 3.2, 2.8);
+        const coolRim = new THREE.PointLight(0x38bdf8, 0.45, 7.2);
+        coolRim.position.set(-2.4, 2.6, -2.2);
+        root.add(warmKey, coolRim);
 
-        // Back-Right: 2. Düşey Yay Sarkacı (Titreşim — retort stand kolu ucunda x=1.96, y=2.025)
-        addRetortStand(vp, root, 1.45, 0, -0.82, 2.25, 1);
-        const springHook = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.058, 14, 12)), pbrMat(vp, 'brass'));
-        springHook.position.set(1.96, 2.025, -0.82);
-        const springMesh = makeHelixSpring(vp, 10, 0.145, 0.022, 0xcbd5e1);
-        springMesh.position.set(1.96, 2.025 - 0.50, -0.82);
-        const springMass = new THREE.Group();
-        const massCyl = new THREE.Mesh(
-          vp.track(new THREE.CylinderGeometry(0.17, 0.17, 0.26, 20)),
-          customMat(vp, { color: 0x6366f1, emissive: 0x4f46e5, emissiveIntensity: 0.32, roughness: 0.25, metalness: 0.2 })
-        );
-        const massPin = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.045, 12, 10)), pbrMat(vp, 'brass'));
-        massPin.position.y = 0.14;
-        springMass.add(massCyl, massPin);
-        springMass.position.set(1.96, 2.025 - 1.13, -0.82);
-        const eqRing = new THREE.Mesh(
-          vp.track(new THREE.TorusGeometry(0.21, 0.012, 8, 28)),
-          customMat(vp, { color: 0x94a3b8, roughness: 0.4, transparent: true, opacity: 0.55 })
-        );
-        eqRing.rotation.x = Math.PI / 2;
-        eqRing.position.set(1.96, 2.025 - 1.13, -0.82);
-        root.add(springHook, springMesh, springMass, eqRing);
-
-        const cycloidTrail = makeTrail3D(vp, 220, 0xf87171);
-        vp.addSceneLabel('Öteleme', [-1.75, 0.63, -0.78], '#9ecfff');
-        vp.addSceneLabel('Titreşim', [2.05, 2.6, -0.82], '#c4b5fd');
-        vp.addSceneLabel('Öteleme ve dönme', [0, 0.31, 1.35], '#fda4af');
-        const studioLight = new THREE.PointLight(0xfbbf24, 0.60, 5.2);
-        studioLight.position.set(0, 2.45, 1.35);
-        root.add(studioLight);
-        return { root, wheel, wheelAO, rimDot, transGlider, gliderAO, springMesh, springMass, cycloidTrail, prevPhi: -1 };
+        return {
+          root,
+          groups: { cable: gCable, ferris: gFerris, windmill: gMill, gondola: gGondola, bungee: gBungee, wheel: gWheel },
+          cabin, ferris, ferrisPods, millRotor, gPiv, springMesh, bouncePod,
+          wheel, wheelBogie, wheelAO, rimDot, cycloidTrail, centerTrail, prevPhi: -1
+        };
       },
       update3D(vp, ctx, st) {
-        if (!ctx?.wheel) return;
-        const rawR = Number(st.radius || 1.0);
-        const w = Number(st.omega || 1.5);
-        const t = Number(st.rollT || 0);
-        const phi = w * t;
-        // Exact non-slipping 2D->3D scale: 12.0 m 2D span -> 5.70 units 3D span
-        const scale2Dto3D = 5.70 / 12.0;
-        const R3 = rawR * scale2Dto3D;
-        const xStart = -2.85;
-        const yGround = 0.11;
-        const cx = clamp(xStart + R3 * phi, -2.85, 2.85);
-        const cy = yGround + R3;
+        if (!ctx?.groups) return;
+        const sel = st.selected || 'cable';
+        Object.entries(ctx.groups).forEach(([id, grp]) => { grp.visible = id === sel; });
+        const showWheelTrails = sel === 'wheel' && st.trailMode !== 'off';
+        if (ctx.cycloidTrail?.line) ctx.cycloidTrail.line.visible = showWheelTrails;
+        if (ctx.centerTrail?.line) ctx.centerTrail.line.visible = showWheelTrails;
 
-        ctx.wheel.scale.setScalar(R3 / 0.50);
-        ctx.wheel.position.set(cx, cy, 0.55);
-        ctx.wheel.rotation.z = -phi;
-        if (ctx.wheelAO) ctx.wheelAO.position.x = cx;
-
-        // Rim reflector P (starts at bottom at phi = 0, exact cycloid kinematics)
-        const px = xStart + R3 * (phi - Math.sin(phi));
-        const py = yGround + R3 * (1 - Math.cos(phi));
-        ctx.rimDot.position.set(px, py, 0.64);
-        if (phi < ctx.prevPhi || ctx.prevPhi < 0) {
-          ctx.cycloidTrail?.reset();
-          ctx.cycloidTrail?.push(xStart, yGround, 0.64);
-          ctx.prevPhi = 0;
-        }
-        if (phi > ctx.prevPhi) {
-          const samples = Math.max(1, Math.ceil((phi - ctx.prevPhi) / 0.15));
-          for (let i = 1; i <= samples; i++) {
-            const angle = lerp(ctx.prevPhi, phi, i / samples);
-            ctx.cycloidTrail?.push(xStart + R3 * (angle - Math.sin(angle)),
-              yGround + R3 * (1 - Math.cos(angle)), 0.64);
+        const t = Number(st.sceneT ?? st.t ?? 0);
+        if (sel === 'cable') {
+          const u = 0.5 - 0.5 * Math.cos(t * 0.78);
+          const cxCab = lerp(-2.0, 2.0, u);
+          const cyCab = lerp(2.33, 2.83, (cxCab + 2.55) / 5.1) - 0.42;
+          ctx.cabin.position.set(cxCab, cyCab, 0);
+        } else if (sel === 'ferris') {
+          const fAng = t * 0.72;
+          ctx.ferris.rotation.z = fAng;
+          for (const p of ctx.ferrisPods) p.rotation.z = -fAng;
+        } else if (sel === 'windmill') {
+          ctx.millRotor.rotation.z = -t * 1.25;
+        } else if (sel === 'gondola') {
+          ctx.gPiv.rotation.z = 0.64 * Math.sin(t * 1.9);
+        } else if (sel === 'bungee') {
+          const podY = 1.25 + 0.52 * Math.cos(t * 2.75);
+          ctx.bouncePod.position.set(0, podY, 0);
+          const topY = 2.48;
+          const sLen = Math.max(0.32, topY - (podY + 0.24));
+          ctx.springMesh.scale.y = sLen;
+          ctx.springMesh.position.set(0, topY - sLen * 0.5, 0);
+        } else if (sel === 'wheel') {
+          const R = 0.56;
+          const xStart = -2.6;
+          const phi = (t * 1.1) % (5.2 / R);
+          const wx = xStart + R * phi;
+          const wy = 0.11 + R;
+          ctx.wheel.position.set(wx, wy, 0);
+          ctx.wheel.rotation.z = -phi;
+          if (ctx.wheelBogie) ctx.wheelBogie.position.set(wx, wy, 0);
+          if (ctx.wheelAO) ctx.wheelAO.position.x = wx;
+          const px = xStart + R * (phi - Math.sin(phi));
+          const py = 0.11 + R * (1 - Math.cos(phi));
+          ctx.rimDot.position.set(px, py, 0.14);
+          if (phi < ctx.prevPhi || ctx.prevPhi < 0) {
+            ctx.cycloidTrail?.reset();
+            ctx.cycloidTrail?.push(xStart, 0.11, 0.14);
+            ctx.centerTrail?.reset();
+            ctx.centerTrail?.push(xStart, wy, 0.14);
+          } else if (phi !== ctx.prevPhi) {
+            ctx.cycloidTrail?.push(px, py, 0.14);
+            ctx.centerTrail?.push(wx, wy, 0.14);
           }
           ctx.prevPhi = phi;
         }
-
-        // Tekerleksiz hava rayı kızağı yalnızca doğrusal öteleme yapar.
-        const cartU = Math.min(1, rawR * phi / 12);
-        const gx3 = -2.85 + cartU * 2.2;
-        ctx.transGlider.position.set(gx3, 0.11, -0.78);
-        if (ctx.gliderAO) ctx.gliderAO.position.x = gx3;
-
-        // Back-Right: Düşey Yay Sarkacı (Titreşim)
-        const springLen = 1.00 + 0.32 * Math.cos(4.2 * t);
-        ctx.springMesh.scale.y = springLen;
-        ctx.springMesh.position.y = 2.025 - springLen * 0.5;
-        ctx.springMass.position.y = 2.025 - springLen - 0.13;
       },
       render3D(vp, ctx, st) { return this.update3D(vp, ctx, st); }
     };

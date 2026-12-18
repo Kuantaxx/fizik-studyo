@@ -21,29 +21,6 @@ export function getSliderControls(sim) {
   return (sim?.controls || []).filter((c) => c && c.type !== 'select' && typeof c.min === 'number' && typeof c.max === 'number');
 }
 
-export function readParam(sim, state, idx = 0, keywords = null, fallbackFrac = 0.5, excludeIds = []) {
-  const sliders = getSliderControls(sim);
-  let ctrl = null;
-  if (keywords && keywords.length) {
-    ctrl = sliders.find((c) => {
-      if (excludeIds.includes(c.id)) return false;
-      const hay = `${c.id} ${c.label}`.toLocaleLowerCase('tr-TR');
-      return keywords.some((kw) => hay.includes(kw));
-    });
-  }
-  if (!ctrl) {
-    ctrl = sliders.find((c, i) => i >= idx && !excludeIds.includes(c.id))
-      || sliders.find((c) => !excludeIds.includes(c.id))
-      || sliders[idx]
-      || null;
-  }
-  if (!ctrl) return { id: null, frac: fallbackFrac, val: fallbackFrac };
-  const raw = Number(state?.[ctrl.id]);
-  const val = Number.isFinite(raw) ? raw : Number(ctrl.default ?? ctrl.min);
-  const span = Math.max(1e-6, ctrl.max - ctrl.min);
-  return { id: ctrl.id, frac: clamp((val - ctrl.min) / span, 0, 1), val };
-}
-
 export function pbrMat(vp, kind, colorOverride) {
   if (typeof vp.pbr === 'function') return vp.pbr(kind, colorOverride);
   const THREE = vp.THREE;
@@ -190,7 +167,10 @@ export function addBeakerWithFluid(vp, root, x, yBot, z, r = 0.72, h = 1.65, flu
   ticks.position.set(x, yBot + h * 0.46, z);
   ticks.renderOrder = 3;
   const fluidMat = pbrMat(vp, 'water', fluidHex);
-  fluidMat.opacity = 0.68;
+  fluidMat.opacity = 0.78;
+  fluidMat.envMapIntensity = 0.48;
+  fluidMat.roughness = 0.25;
+  fluidMat.clearcoat = 0.25;
   fluidMat.userData.preferredRenderOrder = 1;
   const fluid = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(r * 0.94, r * 0.94, 1, 32)), fluidMat);
   fluid.position.set(x, yBot + h * 0.38, z);
@@ -742,7 +722,10 @@ export function addInstrumentDisplay(vp, group, position, width, height = width 
   const sprite = new THREE.Sprite(material);
   sprite.position.fromArray(position);
   sprite.scale.set(width, height, 1);
-  sprite.renderOrder = 10;
+  sprite.renderOrder = 20;
+  sprite.userData.instrumentDisplay = true;
+  // The readout is an annotation, so structural posts must not erase its text.
+  material.depthTest = false;
   group.add(sprite);
   let previous;
   return {
@@ -750,6 +733,7 @@ export function addInstrumentDisplay(vp, group, position, width, height = width 
     paint(key, draw) {
       if (previous === key) return;
       previous = key;
+      sprite.userData.reading = key;
       g.clearRect(0, 0, canvas.width, canvas.height);
       const cw = canvas.width, ch = canvas.height;
       const traceCard = (x, y, w, h, r) => {
@@ -1342,9 +1326,9 @@ export function attachStudioTelemetryIfMissing(sim, vp, ctx, initialState) {
     } catch {}
     const codeStr = String(sim.code || "LAB");
     const rows = metrics.map((item) => {
-      const lbl = String(item?.label || "").slice(0, 20);
-      const val = String(item?.value ?? "—").slice(0, 12);
-      const unit = item?.unit ? ` ${String(item.unit).slice(0, 8)}` : "";
+      const lbl = String(item?.label || "");
+      const val = String(item?.value ?? "—");
+      const unit = item?.unit ? ` ${String(item.unit)}` : "";
       return [lbl, `${val}${unit}`];
     });
     const key = codeStr + "|" + rows.map(([l, v]) => `${l}=${v}`).join(";");
@@ -1354,13 +1338,13 @@ export function attachStudioTelemetryIfMissing(sim, vp, ctx, initialState) {
       g.font = "700 20px \"JetBrains Mono\", monospace";
       g.textAlign = "left";
       g.textBaseline = "middle";
-      g.fillText(codeStr, 26, 36);
+      g.fillText(codeStr, 26, 36, 205);
       const titleShort = String(sim.title || "").slice(0, 26);
       if (titleShort) {
         g.fillStyle = "#94a3b8";
         g.font = "600 17px system-ui, sans-serif";
         g.textAlign = "right";
-        g.fillText(titleShort, cw - 26, 36);
+        g.fillText(titleShort, cw - 26, 36, 242);
       }
       g.strokeStyle = "rgba(148, 163, 184, 0.22)";
       g.lineWidth = 1.4;
@@ -1400,10 +1384,49 @@ export function attachStudioTelemetryIfMissing(sim, vp, ctx, initialState) {
  * nameplate, and a compact balancing analog reference unit on lighter rigs) well outside the active
  * experiment footprint so every 3D scene reads as a cohesive precision apparatus.
  */
+// A matte, single-sided reference grid gives glass, rays and water a dark
+// background. Orbiting behind the apparatus exposes the experiment again.
+const contrastBoards = new Set([
+  '9.4.1', '9.4.3', '9.4.4', '10.4.4-girisim', '11.3.4', '11.3.4-destek',
+  '11.3.9', '11.3.10', '11.3.10-goz', '11.3.10-zengin'
+]);
+
+function addReferenceBoard(vp, host, code) {
+  const T = vp.THREE;
+  if (!contrastBoards.has(code) || !T.PlaneGeometry || typeof document === 'undefined') return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 448;
+  const g = canvas.getContext('2d');
+  const wash = g.createLinearGradient(0, 0, 0, 448);
+  wash.addColorStop(0, '#142940');
+  wash.addColorStop(1, '#234862');
+  g.fillStyle = wash;
+  g.fillRect(0, 0, 1024, 448);
+  g.strokeStyle = '#87b4cc24';
+  g.beginPath();
+  for (let x = 0.5; x < 1024; x += 32) { g.moveTo(x, 0); g.lineTo(x, 448); }
+  for (let y = 0.5; y < 448; y += 32) { g.moveTo(0, y); g.lineTo(1024, y); }
+  g.stroke();
+  g.strokeStyle = '#527389';
+  g.lineWidth = 5;
+  g.strokeRect(4, 4, 1016, 440);
+  const map = vp.track(new T.CanvasTexture(canvas));
+  map.colorSpace = T.SRGBColorSpace;
+  const wide = code === '11.3.4' || code === '11.3.9';
+  const board = new T.Mesh(vp.track(new T.PlaneGeometry(wide ? 14 : 8, wide ? 5 : 3.5)),
+    vp.track(new T.MeshBasicMaterial({map, toneMapped: false})));
+  board.name = 'studioReferenceBoard';
+  board.position.set(0, wide ? 2.5 : 1.75, -1.48);
+  host.add(board);
+}
+
 export function attachStudioEnvironmentIfMissing(sim, vp, ctx) {
   const THREE = vp?.THREE;
   const host = vp?.simRoot || ctx?.root || ctx?.group;
-  if (!THREE || !host || !sim || ctx?.skipStudioPerimeter) return null;
+  if (!THREE || !host || !sim) return null;
+  addReferenceBoard(vp, host, sim.code?.slice(4));
+  if (ctx?.skipStudioPerimeter) return null;
 
   let meshCount = 0;
   let alreadyMounted = false;

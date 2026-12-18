@@ -841,12 +841,18 @@ export const GRADE12_MODERN = [
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D?.coreMat) return;
-      const plot = this.measure(state).plot;
+      const {plot, metrics} = this.measure(state);
       const compare = Boolean(plot.secondaryFn);
-      ctx3D.display.paint(`${state.T}:${compare}`, (g) => {
+      const photo = state.lesson === 'photoelectric';
+      ctx3D.display.paint([state.T, compare, state.lesson, photo && state.targetMetal].join('/'), (g) => {
         g.fillStyle = '#e2e8f0';
         g.font = '600 24px system-ui';
-        g.fillText('Tayf  ·  ' + fmt(plot.point.x, 0) + ' nm', 28, 39);
+        g.fillText('Tayf  ·  ' + fmt(plot.point.x, 0) + ' nm', 28, 39, 190);
+        g.fillStyle = '#fbbf24';
+        const detail = photo ? state.targetMetal + ' · Eₖ ' + metrics[4].value + ' eV'
+          : state.lesson === 'advanced' ? metrics[4].value + ' kW/m²'
+          : compare ? 'Planck + klasik' : 'Planck';
+        g.fillText(detail, 240, 39, 245);
         g.strokeStyle = '#64748b';
         g.strokeRect(30, 57, 450, 170);
         g.save();
@@ -867,6 +873,15 @@ export const GRADE12_MODERN = [
           g.stroke();
           g.setLineDash([]);
         };
+        if (photo) {
+          const threshold = xFor(CONST.hc_eVnm / (METALS[state.targetMetal] || METALS.Na).W0);
+          g.strokeStyle = '#fbbf24';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(threshold, 57);
+          g.lineTo(threshold, 227);
+          g.stroke();
+        }
         trace(plot.curveFn, '#5eead4', []);
         if (compare) trace(plot.secondaryFn, '#fb7185', [8, 6]);
         g.fillStyle = '#fbbf24';

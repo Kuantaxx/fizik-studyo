@@ -9,38 +9,44 @@ const D = Math.PI/180;
 const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i));
 
 function gauge({root,group,box,cyl,ring,ball,segment,rail,brass,metal,ink,cyan,amber,dark,vp}) {
-  const fixed=-2.12, scale=0.119;
+  const fixed=-2.12, scale=0.065; // world units per millimetre
   const cal=group(root), mic=group(root);
   for(const x of [-2.45,2.45]) {
     box(root,ink,x,0.09,-0.18,0.48,0.18,0.82);
     cyl(root,brass,x,0.22,-0.25,0.14,0.14);
     cyl(root,metal,x,1.08,-0.25,0.07,1.75);
   }
-  rail(cal,0,2.1,0,5.48,92);
+  // A vernier with n divisions spans exactly n−1 millimetres.
+  box(cal,metal,0.16,2.15,0,5.38,0.24,0.32);
+  repeat(76,i=>box(cal,ink,fixed+i*scale,2.12,0.17,0.009,i%5?0.09:0.165,0.012));
   box(cal,dark,-2.34,2.1,0,0.46,0.48,0.4);
   const slide=group(cal);
   for(const [parent,x,side] of [[cal,fixed,-1],[slide,0,1]]) {
-    box(parent,metal,x+side*0.115,1.55,0,0.23,1.32,0.26);
-    box(parent,brass,x+side*0.055,1.28,0,0.11,0.8,0.31);
+    box(parent,metal,x+side*0.115,1.39,0,0.23,1.62,0.26);
+    box(parent,brass,x+side*0.055,1.08,0,0.11,1.06,0.31);
     box(parent,metal,x+side*0.105,2.37,0,0.21,0.55,0.19);
   }
-  box(slide,ink,0.51,2.03,0,1.12,0.5,0.43);
+  box(slide,ink,0.38,1.95,0,0.86,0.24,0.29);
   cyl(slide,brass,0.64,2.4,0,0.115,0.22);
   const verniers=[20,50].map(n=>{
     const g=group(slide);
-    repeat(n+1,i=>box(g,i===0?amber:cyan,i/n,1.93,0.22,0.009,i%5?0.09:0.19,0.012));
+    const span=(n-1)*scale;
+    box(g,ink,span/2,1.94,0.16,span+0.12,0.18,0.055);
+    repeat(n+1,i=>box(g,i===0?amber:cyan,i*span/n,1.96,0.20,0.01,i%5?0.084:0.137,0.012));
     return g;
   });
   const thimble=group(mic);
   const spindle=cyl(mic,metal,0,1.47,0,0.1,1,'x');
   cyl(mic,brass,fixed-0.23,1.47,0,0.16,0.46,'x');
-  cyl(mic,metal,1.78,1.47,0,0.24,1.53,'x');
-  for(const x of [-2.5,1.2]) {
+  cyl(mic,metal,1.19,1.47,0,0.24,1.8,'x');
+  repeat(51,i=>box(mic,ink,0.39+i*scale/2,1.47+(i%2?-0.045:0.045),0.238,0.008,0.083,0.01));
+  box(mic,ink,1.21,1.47,0.243,1.68,0.015,0.01);
+  for(const x of [-2.5,0.17]) {
     box(mic,ink,x,1.02,0,0.32,1.24,0.38);
     cyl(mic,brass,x,1.47,0,0.23,0.38,'x');
   }
-  box(mic,ink,-0.65,0.45,0,3.7,0.36,0.38);
-  box(mic,cyan,-0.65,0.46,0.195,2.55,0.034,0.01);
+  box(mic,ink,-1.16,0.45,0,2.9,0.36,0.38);
+  box(mic,cyan,-1.16,0.46,0.195,2.25,0.034,0.01);
   cyl(thimble,dark,0,0,0,0.34,0.89,'x');
   cyl(thimble,brass,0.57,0,0,0.2,0.3,'x');
   repeat(50,i=>{
@@ -53,25 +59,28 @@ function gauge({root,group,box,cyl,ring,ball,segment,rail,brass,metal,ink,cyan,a
     wire:cyl(root,cyan,0,0,0,0.5,1.55,'z'), plate:box(root,metal,0,0,0,1,0.8,0.72)
   };
   const gap=segment(root,amber,0.016);
-  vp.registerDragHandle3D(slide,{controlId:'jawMm',label:'Çene açıklığı',axis:'x',minWorld:fixed+0.5*scale,maxWorld:fixed+25*scale,min:0.5,max:25,step:0.01,unit:'mm'});
-  return {slide,spindle,thimble,samples,update(st){
+  for(const handle of [slide,thimble]) vp.registerDragHandle3D(handle,{
+    controlId:'jawMm',label:'Çene açıklığı',axis:'bench-x',unit:'mm',
+    onDrag:(_pt,_vp,delta,start)=>clamp(Math.round((start+delta/scale)*100)/100,1,25)
+  });
+  return {slide,spindle,thimble,samples,verniers,update(st){
     const r=solveReading(st.tool,st.smoothJawMm ?? st.jawMm,st.sizeMm,st.precision);
     cal.visible=st.tool==='caliper'; mic.visible=!cal.visible;
     const x=fixed+r.effectiveJawMm*scale;
     slide.position.x=x;
     verniers[0].visible=r.divisions===20;
     verniers[1].visible=!verniers[0].visible;
-    spindle.scale.y=1.15-x;
-    spindle.position.x=(1.15+x)/2;
-    thimble.position.set(1.55+r.effectiveJawMm*0.026,1.47,0);
+    spindle.scale.y=0.19-x;
+    spindle.position.x=(0.19+x)/2;
+    thimble.position.set(0.835+r.effectiveJawMm*scale,1.47,0);
     thimble.rotation.x=2*Math.PI*r.effectiveJawMm/0.5;
-    const width=r.trueMm*scale;
+    const width=r.trueMm*scale, centerY=cal.visible?1.03:1.47;
     for(const [id,obj] of Object.entries(samples)) {
       obj.visible=st.object===id;
-      obj.position.set(fixed+width/2,1.47,0);
+      obj.position.set(fixed+width/2,centerY,0);
       obj.scale.set(width,id==='plate'?1:width,id==='sphere'?width:1);
     }
-    gap.setEnds([fixed+width,1.47,0.1],[x,1.47,0.1]);
+    gap.setEnds([fixed+width,centerY,0.1],[x,centerY,0.1]);
     return [cal.visible?'Kumpas · '+r.divisions+' bölme':'Mikrometre · 0,01 mm',r.formulaText+'   ·   '+(r.isContact?'Temas':'Açık')];
   }};
 }
@@ -144,7 +153,7 @@ function mechanics(k) {
   const {root,box,cyl,ball,rail,group,metal,brass,dark,amber,cyan,vp,sim}=k;
   const fall=sim.grade===11;
   const body=group(root);
-  const arrow=vp.makeArrow3D(0x20dffd,0.037);
+  const arrow=vp.makeArrow3D(fall?0x20dffd:0xe74725,0.055);
   if(fall) {
     for(const x of [-0.86,0.86]){
       cyl(root,metal,x,1.38,0,0.055,2.76);
@@ -179,7 +188,7 @@ function mechanics(k) {
   }};
 }
 
-function circuit({root,sim,box,cyl,ball,ring,segment,mat,ink,cyan,amber,brass,metal,dark,ivory,vp}) {
+function circuit({root,sim,label,box,cyl,ball,ring,segment,mat,ink,cyan,amber,brass,metal,dark,ivory,vp}) {
   const rl=sim.grade===11;
   box(root,ink,0,1.25,-0.31,5.55,2.48,0.17);
   for(const x of [-2.56,2.56]) {
@@ -209,6 +218,9 @@ function circuit({root,sim,box,cyl,ball,ring,segment,mat,ink,cyan,amber,brass,me
   const needle=segment(root,0xc92b26,0.017);
   cyl(root,ink,dialX,dialY,0.14,0.05,0.042,'z');
   const glow=mat(0xffbf49);
+  const meter=label(root,dialX,dialY-0.19,0.18,0.56,0.176,1,true);
+  const bands=[];
+  const colors=[0x17171a,0x803e25,0xd7222c,0xf07e14,0xffcf00,0x078747,0x214bba,0x78368a,0x888888,0xffffff];
   let blade,coil;
   if(rl){
     blade=segment(root,brass,0.052);
@@ -223,7 +235,7 @@ function circuit({root,sim,box,cyl,ball,ring,segment,mat,ink,cyan,amber,brass,me
   } else {
     wire(-1.85,1.94,1.65,1.94);
     cyl(root,glow,0,1.94,0,0.225,1.72,'x');
-    for(const x of [-0.8,-0.48,-0.2,0.34,0.81]) cyl(root,x>0?brass:dark,x,1.94,0,0.231,0.086,'x');
+    for(const x of [-0.61,-0.33,-0.05,0.62]) bands.push(cyl(root,mat(0xbf923c),x,1.94,0,0.231,0.086,'x'));
   }
   return {blade,needle,charges,update(st,m) {
     const open=rl && st.switchState==='open';
@@ -233,7 +245,15 @@ function circuit({root,sim,box,cyl,ball,ring,segment,mat,ink,cyan,amber,brass,me
       blade.setEnds([-1.85,1.94,0],open?[-1.08,2.44,0]:[-0.95,1.94,0]);
       coil.scale.x=coil.scale.z=0.76+0.15*Math.sqrt(st.inductance);
       glow.emissiveIntensity=open?clamp(Math.abs(solution.emf)/Math.max(4,st.voltage*0.6),0,1.35):0;
-    } else glow.emissiveIntensity=I/12;
+    } else {
+      glow.emissiveIntensity=I/12;
+      // Two significant digits and a black (×1) or gold (×0.1) multiplier.
+      const digits=st.res<10?10*st.res:st.res;
+      bands[0].material.color.setHex(colors[Math.floor(digits/10)]);
+      bands[1].material.color.setHex(colors[digits%10]);
+      bands[2].material.color.setHex(st.res<10?0xbf923c:colors[0]);
+    }
+    meter.write(rl?'|ε| V':'0–12 A');
     const fraction=rl?Math.abs(solution.emf)/Math.max(6,Math.ceil(st.voltage*1.2)):I/12;
     const a=(clamp(fraction,0,1)-0.5)*2.52;
     needle.setEnds([dialX,dialY,0.145],[dialX+0.32*Math.sin(a),dialY+0.32*Math.cos(a),0.145]);

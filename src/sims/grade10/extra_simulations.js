@@ -1,3 +1,4 @@
+import { pulsePair } from './wave_media.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — 10. Sınıf Ek Simülasyonlar
  * MEB TYMM 2024:
@@ -1821,22 +1822,9 @@ export const GRADE10_EXTRA_SIMS = [
       const ctx = lab.ctx;
       const dark = lab.isDark;
 
-      const speed = 2.6;
-      const startOffset = 2.35;
-      const cycleT = (2 * startOffset + 2.4) / speed;
-      const tMod = st.t % cycleT;
-      const c1 = -startOffset + speed * tMod;
-      const c2 = startOffset - speed * tMod;
-      const s1 = st.dir1 === 'up' ? 1 : -1;
-      const s2 = st.dir2 === 'up' ? 1 : -1;
-      const a1 = s1 * st.amp1;
-      const a2 = s2 * st.amp2;
-      const w = Math.max(0.35, st.width);
-      const evalP1 = (x) => a1 * Math.exp(-Math.pow((x - c1) / w, 2));
-      const evalP2 = (x) => a2 * Math.exp(-Math.pow((x - c2) / w, 2));
-      const evalSum = (x) => evalP1(x) + evalP2(x);
+      const { c1, c2, a1, a2, w, evalP1, evalP2, evalSum, constructive } = pulsePair(st);
+      const s1 = Math.sign(a1), s2 = Math.sign(a2);
       const overlap = Math.abs(c1 - c2) < w * 1.5;
-      const constructive = s1 === s2;
 
       const frame = lab.drawScienceFrame(-6.05, 3.12, 6.05, -2.95, { radius: 14 });
       const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
@@ -2008,21 +1996,7 @@ export const GRADE10_EXTRA_SIMS = [
       );
     },
     measure(st) {
-      const speed = 2.6;
-      const startOffset = 2.35;
-      const cycleT = (2 * startOffset + 2.4) / speed;
-      const tMod = st.t % cycleT;
-      const s1 = st.dir1 === 'up' ? 1 : -1;
-      const s2 = st.dir2 === 'up' ? 1 : -1;
-      const a1 = s1 * st.amp1;
-      const a2 = s2 * st.amp2;
-      const w = Math.max(0.35, st.width);
-
-      const yMidAt = (t) => {
-        const c1 = -startOffset + speed * t;
-        const c2 = startOffset - speed * t;
-        return a1 * Math.exp(-Math.pow(c1 / w, 2)) + a2 * Math.exp(-Math.pow(c2 / w, 2));
-      };
+      const { speed, cycleT, tMod, a1, a2, yMidAt, constructive } = pulsePair(st);
       const yNow = yMidAt(tMod);
       const peakOverlap = a1 + a2;
       const yBound = Math.max(2.2, Math.ceil((st.amp1 + st.amp2) * 1.15));
@@ -2031,11 +2005,11 @@ export const GRADE10_EXTRA_SIMS = [
         metrics: [
           { label: 'Orta Nokta Uzanımı', value: fmt(yNow, 2), unit: 'm' },
           { label: 'Çakışma Tepe Değeri', value: fmt(peakOverlap, 2), unit: 'm' },
-          { label: 'Girişim Türü', value: s1 === s2 ? 'Yapıcı' : 'Yıkıcı', unit: '' },
+          { label: 'Girişim Türü', value: constructive ? 'Yapıcı' : 'Yıkıcı', unit: '' },
           { label: 'Atma Sürati', value: fmt(speed, 1), unit: 'm/s' }
         ],
         headers: ['Zaman (s)', '1. Genlik (m)', '2. Genlik (m)', 'Orta Uzanım (m)', 'Girişim'],
-        row: [fmt(tMod, 2), fmt(a1, 1), fmt(a2, 1), fmt(yNow, 2), s1 === s2 ? 'Yapıcı' : 'Yıkıcı'],
+        row: [fmt(tMod, 2), fmt(a1, 1), fmt(a2, 1), fmt(yNow, 2), constructive ? 'Yapıcı' : 'Yıkıcı'],
         plot: {
           title: 'Orta Nokta Uzanımı – Zaman Grafiği',
           xLabel: 'Zaman (s)',

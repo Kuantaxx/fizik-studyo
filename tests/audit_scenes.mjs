@@ -1,4 +1,5 @@
 // Run in a browser against the locally served app. The page supplies the active catalogue.
+import { checkStudioModel, checkStudioInteractions } from './studio_parity.mjs';
 import { LabViewport3D } from '../src/core/engine3d.js';
 import { LabCanvas2D } from '../src/core/canvas2d.js';
 import { visibleOnScreen } from '../src/core/screen_visibility.js';
@@ -22,11 +23,16 @@ function snapshot3D(vp) {
     if (!obj.matrixWorld.elements.every(Number.isFinite)) throw Error('non-finite world transform ' + obj.name);
     values.push(...obj.matrixWorld.elements, obj.geometry.drawRange.count, p?.count);
     const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+    if (mat?.map?.isCanvasTexture) values.push(obj.name, obj.userData.reading);
     values.push(mat?.color?.getHex(), mat?.emissive?.getHex(), mat?.opacity, mat?.emissiveIntensity);
     if (p) {
       for (let i = 0; i < p.array.length; i++) {
         const val = p.array[i];
         if (!Number.isFinite(val)) throw Error('non-finite 3D vertex');
+        // Inactive buffer capacity can retain a longer trail from a previous run.
+        // Check all floats for finiteness, but compare only vertices submitted for drawing.
+        const {start,count} = obj.geometry.drawRange;
+        if (!obj.geometry.index && (i < start*p.itemSize || i >= (start+count)*p.itemSize)) continue;
         if (i < 3 || ((p.version || obj.isLine || obj.isPoints) && i % 51 === 0)) values.push(val);
       }
     }
@@ -54,6 +60,7 @@ export async function audit({ start = 0, end = 184, render = true } = {}) {
   const fillText = CanvasRenderingContext2D.prototype.fillText;
   let texts;
   CanvasRenderingContext2D.prototype.fillText = function(...args) {
+    if (this === ctx) trace.push('text', String(args[0]), ...args.slice(1));
     if (texts && this !== ctx) texts.push(String(args[0]));
     return fillText.apply(this, args);
   };
@@ -93,6 +100,7 @@ export async function audit({ start = 0, end = 184, render = true } = {}) {
                 return target[key];
               } });
               sim.update3D(vp, rig, tracked, dt);
+              checkStudioModel(row, rig, st, m);
               if (render && show) {
                 vp.render();
                 const gl = vp.renderer.getContext();
@@ -167,10 +175,24 @@ export async function audit({ start = 0, end = 184, render = true } = {}) {
           lab.resize(375, 610);
           if (sim.setup3D) vp.resize(300, 480);
           run({}, 73, true);
+          // A previously viewed preset must not leak transforms into a restored state.
+          lab.zoom = 1;
+          lab.insets = { top: 102, right: 344, bottom: 78, left: 20 };
+          lab.resize(960, 600);
+          if (sim.setup3D) vp.resize(480, 300);
+          const restored = draw(base, 0);
+          row.restoration = ['two','three','metrics'].filter(k => restored[k] !== paused[k]);
+          for (const k of row.restoration) {
+            const a=paused[k], b=restored[k];
+            let i=0;
+            while (i<a.length && a[i]===b[i]) i++;
+            row.diff = [a,b].map(s => s.slice(Math.max(0,i-66),i+84));
+          }
           // Shrinking a split pane at minimum zoom must not produce negative radii.
           lab.resize(96, 96);
           lab.zoom = 0.6;
           run({}, 37);
+          checkStudioInteractions(sim, vp, rig, initial, draw);
         } catch (e) {
           row.errors.push(String(e.stack || e).slice(0, 450));
         }

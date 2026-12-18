@@ -2,11 +2,28 @@
  * Bespoke, 100% Content-Matched 3D Apparatus Rigs — 11. Sınıf (14 non-native codes)
  */
 import {
-  clamp, lerp, deg2rad, pbrMat, customMat, makeCordMat, addBench, orientCylinderSegment,
-  makeHelixSpring, makeWheel3D, makeBarMagnet, addBeakerWithFluid, addContactAO,
-  addOpticalPost, addInsulatedPedestal, addDialGauge, addCalibratedMass,
-  addLabPowerSupply, addJumperCable, addOpticalLantern, addOpticsLens,
-  addBindingPostPair, makeDragKnob, addInstrumentDisplay, makeStandardCar3D
+  clamp,
+  deg2rad,
+  pbrMat,
+  customMat,
+  makeCordMat,
+  addBench,
+  orientCylinderSegment,
+  makeHelixSpring,
+  makeBarMagnet,
+  addBeakerWithFluid,
+  addContactAO,
+  addOpticalPost,
+  addInsulatedPedestal,
+  addDialGauge,
+  addCalibratedMass,
+  addLabPowerSupply,
+  addJumperCable,
+  addOpticalLantern,
+  addOpticsLens,
+  addBindingPostPair,
+  addInstrumentDisplay,
+  makeStandardCar3D
 } from './rigs3d_helpers.js';
 import { CONST, fmt, solveDryFriction, solveOptics, bankedTurnBalance, inductionCoilState, periscopeRay, sphericalMirrorSurface, sphericalMirrorRays, apparentDepthState } from './math.js';
 
@@ -538,7 +555,7 @@ export function createGrade11Rig3D(sim) {
       update3D(vp, ctx, st) {
         if (!ctx?.block) return;
         const bx = clamp((st.x ?? -1.5) * 0.55, -2.5, 2.0);
-        const orient = st.orient || 'wide';
+        const orient = comparesArea ? st.orient : st.contactFace;
         let w = 1.15, h = 0.65, d = 0.48;
         if (comparesArea) {
           // One fixed 4:2:1 block supplies contact areas in the same 4:2:1 ratio.
@@ -582,7 +599,7 @@ export function createGrade11Rig3D(sim) {
             g.fillRect(22 + 466 / 1.5, 64, 3, 28);
           });
         }
-        const pull = st.fApp ?? -friction;
+        const pull = comparesArea ? -friction : st.fApp;
         const pullLen = clamp(0.45 + (pull / 80) * 0.75, 0.4, 1.3);
         ctx.spring.scale.set(1, pullLen, 1);
         ctx.spring.position.set(bx + w * 0.5 + pullLen * 0.5, blockY, 0);

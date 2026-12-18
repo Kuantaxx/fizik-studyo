@@ -1,5 +1,6 @@
 import { drawBranchExample } from './branch_examples.js';
 import { FUNDAMENTAL_FORCES_SIM } from './fundamental_forces.js';
+import { MOTION_TYPES_SIM } from './motion_types.js';
 /**
  * 9. Sınıf Fizik — Eksik MEB TYMM Simülasyonları (12 Modül)
  * TYMM: FİZ.9.1.2, FİZ.9.1.3, FİZ.9.1.4, FİZ.9.2.1, FİZ.9.2.5, FİZ.9.2.7,
@@ -8,7 +9,8 @@ import { FUNDAMENTAL_FORCES_SIM } from './fundamental_forces.js';
 import { CONST, clamp, lerp, deg2rad, fmt, sci, solveWaterPhase, calorimeter } from '../../core/math.js';
 import { PALETTE, drawRichText, drawRichCtxText, measureRichText } from '../../core/canvas2d.js';
 import { addBench, addInstrumentDisplay, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
-import { drawSkyBackdrop, drawGlassVessel, drawThermalSource, drawMicroLens, drawFlowStreamlines, drawInstrumentPill } from './g9_visual_kit.js';
+import { drawSkyBackdrop, drawGlassVessel, drawThermalSource, drawMicroLens, drawFlowStreamlines, drawInstrumentPill, getStageLayout, drawStageHeader } from './g9_visual_kit.js';
+import { drawMetalRect, drawWoodBox, drawOpticalRail, drawGlassSlab, drawDigitalMeter, drawBrassPin, drawStatusLED, drawContactShadow, drawDimBracket, drawArrowPx, rgbaFromHex } from '../enrichment_helpers.js';
 
 // Normal fusion point data: OpenStax University Physics Vol. 2, table 1.4.
 const ETHANOL_FUSION_KJ_PER_KG = 104;
@@ -521,209 +523,378 @@ export const GRADE9_EXTRA_TYMM = [
     },
     init(state) {
       state.t = 0;
+      state.animT = 0;
     },
-    update() {},
+    update(state, dt) {
+      state.animT = (state.animT || 0) + Math.min(0.05, Math.max(0, Number(dt) || 0));
+    },
     render2D(lab, state) {
-      const narrow = lab.width - lab.insets.left - lab.insets.right < 610;
-      lab.setView(0, 0, narrow ? 12.2 : 16.2, '', narrow ? 14.0 : 8.2);
+      lab.setView(0, 0, 16.2, '', 8.6);
       lab.drawStudioBay({ mode: 'mechanics' });
       const { ctx, colors: c } = lab;
+      const dark = Boolean(lab.isDark);
       const dIdx = clamp(Math.round(Number(state.derived) || 0), 0, DERIVED_921.length - 1);
       const d = DERIVED_921[dIdx];
-      const val = state.mVal ** d.expM * state.lVal ** d.expL * state.tVal ** d.expT;
-      const t = state.t || 0;
-      const rigX = narrow ? 0 : 3.7;
-      const rigY = narrow ? -3.1 : 0;
-      const listX = narrow ? 0 : -4.4;
-      const listY = narrow ? 3.15 : 0;
-      const accent = lab.isDark ? '#65dcc5' : '#07695f';
+      const mVal = clamp(Number(state.mVal) || 5, 1, 20);
+      const lVal = clamp(Number(state.lVal) || 4, 1, 10);
+      const tVal = clamp(Number(state.tVal) || 2.0, 0.5, 5.0);
+      const val = mVal ** d.expM * lVal ** d.expL * tVal ** d.expT;
+      const t = state.animT || state.t || 0;
+      const accent = dark ? '#34d399' : '#059669';
 
       const active = new Set();
       if (d.expM !== 0) active.add(0);
       if (d.expL !== 0) active.add(5);
       if (d.expT !== 0) active.add(6);
 
-      const listHalfW = narrow ? 5.65 : 3.15;
-      const listHalfH = narrow ? 3.12 : 3.62;
-      const rigHalfW = narrow ? 5.65 : 3.65;
-      const rigHalfH = narrow ? 2.99 : 3.62;
-      lab.drawCircuitPanel(listX - listHalfW, listY + listHalfH, listX + listHalfW, listY - listHalfH);
-      lab.drawCircuitPanel(rigX - rigHalfW, rigY + rigHalfH, rigX + rigHalfW, rigY - rigHalfH);
-      lab.queueLabel('SI temel nicelikleri', listX, listY + listHalfH - 0.48, { plain: true, bold: true, size: 13 });
-      lab.queueLabel(`${d.name} · ${fmt(val, 2)} ${d.symbol}`, rigX, rigY + rigHalfH - 0.48,
-        { color: d.color, bold: true, size: 13 });
-
       const siBreakdown = ['kg·m/s²', 'kg/(m·s²)', 'kg·m²/s²', 'kg·m²/s³', 'm/s'][dIdx];
       const siFormula = ['m·L / t²', 'm / (L·t²)', 'm·L² / t²', 'm·L² / t³', 'L / t'][dIdx];
-      const activeTerminals = [];
 
-      FUNDAMENTAL_SI.forEach((item, i) => {
-        const halfWidth = narrow ? 2.53 : 2.68;
-        const halfHeight = narrow ? 0.53 : 0.34;
-        const x = narrow ? (i % 2 ? 2.73 : -2.73) : listX;
-        const y = listY + (narrow ? 1.70 - Math.floor(i / 2) * 1.18 : 2.34 - i * 0.81);
-        const left = lab.toScreen(x - halfWidth, y + halfHeight);
-        const right = lab.toScreen(x + halfWidth, y - halfHeight);
-        const mid = lab.toScreen(x, y);
-        const bw = right.x - left.x;
-        const bh = right.y - left.y;
-        const on = active.has(i);
-        if (on && !narrow) activeTerminals.push({ x: x + halfWidth, y, name: item.symbol });
+      // Unified Studio Stage Layout (matching flagship physics_six_worlds & motion_types)
+      const L = getStageLayout(lab, { headerH: 50, footerH: 64, padX: 16, padY: 10, gap: 10 });
+      const compact = L.body.w < 620 || L.body.h < 250;
+      const uScale = clamp(Math.min(L.body.w / 760, L.body.h / 285), 0.62, 1.30);
 
+      // 1) Flagship Studio Header
+      drawStageHeader(ctx, L.header, `${d.name} (${d.symbol}) · SI Ölçüm Tezgâhı`, {
+        subtitle: `Türetilmiş büyüklük = ${siBreakdown}  (${siFormula})`,
+        badge: `${fmt(val, 2)} ${d.symbol}`,
+        accent: d.color,
+        dark
+      });
+
+      // 2) Studio Atmospheric Spotlight & Recessed Lab Frame inside L.body
+      const { x: bx, y: by, w: bw, h: bh } = L.body;
+      ctx.save();
+      const spotG = ctx.createRadialGradient(bx + bw * 0.44, by + bh * 0.25, 16, bx + bw * 0.44, by + bh * 0.45, Math.max(bw, bh) * 0.72);
+      spotG.addColorStop(0, dark ? rgbaFromHex(d.color, 0.14) : rgbaFromHex(d.color, 0.08));
+      spotG.addColorStop(0.55, dark ? 'rgba(30,41,59,0.22)' : 'rgba(226,232,240,0.25)');
+      spotG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = spotG;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 12);
+      ctx.fill();
+      ctx.restore();
+
+      // Grounded Walnut Studio Workbench
+      const benchH = clamp(20 * uScale, 15, 24);
+      const benchY = by + bh - benchH - 8;
+      drawWoodBox(ctx, bx + 6, benchY, bw - 12, benchH, { tone: dark ? 'walnut' : 'spruce', radius: 5, grains: 8, cleats: true, shadow: 6 });
+      drawBrassPin(ctx, bx + 20, benchY + benchH * 0.5, 3, 'brass');
+      drawBrassPin(ctx, bx + bw - 20, benchY + benchH * 0.5, 3, 'brass');
+
+      // Helper: 2-pass 3D-shaded horizontal Bezier helical steel coil spring
+      const drawHorizHelixSpring = (x1, x2, cy, coils, amp) => {
+        const len = Math.max(18, x2 - x1);
+        const pitch = len / coils;
         ctx.save();
-        ctx.fillStyle = on ? (lab.isDark ? '#17463f' : '#dcf3ee') : c.pillBg;
-        ctx.strokeStyle = on ? accent : c.pillBorder;
-        ctx.lineWidth = on ? 1.35 : 0.75;
-        ctx.beginPath();
-        ctx.roundRect(left.x, left.y, bw, bh, 5);
-        ctx.fill();
-        ctx.stroke();
-
-        // Mini SI alet ikonu (sol kenar)
-        const ix = left.x + 12;
-        const iy = mid.y;
-        ctx.strokeStyle = on ? accent : c.textMuted;
-        ctx.fillStyle = on ? accent : c.textMuted;
-        ctx.lineWidth = 1.25;
-        if (i === 0) {
-          ctx.beginPath(); ctx.moveTo(ix - 4, iy + 4); ctx.lineTo(ix + 4, iy + 4); ctx.lineTo(ix + 3, iy - 2); ctx.lineTo(ix - 3, iy - 2); ctx.closePath(); ctx.stroke();
-          ctx.beginPath(); ctx.arc(ix, iy - 3.5, 1.8, Math.PI, 0); ctx.stroke();
-        } else if (i === 1) {
-          ctx.beginPath(); ctx.moveTo(ix, iy - 5); ctx.quadraticCurveTo(ix + 3.2, iy - 1, ix, iy + 1); ctx.quadraticCurveTo(ix - 3.2, iy - 1, ix, iy - 5); ctx.fill();
-          ctx.fillRect(ix - 2, iy + 1.5, 4, 3);
-        } else if (i === 2) {
-          ctx.beginPath(); ctx.moveTo(ix, iy - 4.5); ctx.lineTo(ix, iy + 2.5); ctx.stroke();
-          ctx.beginPath(); ctx.arc(ix, iy + 3.2, 2.2, 0, Math.PI * 2); ctx.fill();
-        } else if (i === 3) {
-          ctx.beginPath(); ctx.arc(ix, iy, 4.6, 0, Math.PI * 2); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(ix + 2.5, iy - 2.5); ctx.stroke();
-        } else if (i === 4) {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = dark ? '#334155' : '#475569';
+        ctx.lineWidth = Math.max(2.6, 3.6 * uScale);
+        for (let i = 0; i < coils; i++) {
+          const sx = x1 + i * pitch;
           ctx.beginPath();
-          for (let k = 0; k < 6; k++) {
-            const a = (k * Math.PI) / 3;
-            const hx = ix + Math.cos(a) * 4.2;
-            const hy = iy + Math.sin(a) * 4.2;
-            if (k === 0) ctx.moveTo(hx, hy); else ctx.lineTo(hx, hy);
-          }
-          ctx.closePath(); ctx.stroke();
-        } else if (i === 5) {
-          ctx.strokeRect(ix - 5, iy - 2.2, 10, 4.4);
-          ctx.beginPath(); ctx.moveTo(ix - 2, iy - 2.2); ctx.lineTo(ix - 2, iy); ctx.moveTo(ix + 1, iy - 2.2); ctx.lineTo(ix + 1, iy + 0.5); ctx.stroke();
+          ctx.moveTo(sx + pitch * 0.5, cy + amp);
+          ctx.bezierCurveTo(sx + pitch * 0.78, cy + amp, sx + pitch * 0.72, cy - amp, sx + pitch, cy - amp);
+          ctx.stroke();
+        }
+        for (let i = 0; i < coils; i++) {
+          const sx = x1 + i * pitch;
+          const cG = ctx.createLinearGradient(0, cy - amp, 0, cy + amp);
+          cG.addColorStop(0, '#f8fafc');
+          cG.addColorStop(0.45, '#94a3b8');
+          cG.addColorStop(1, '#334155');
+          ctx.strokeStyle = cG;
+          ctx.lineWidth = Math.max(3.0, 4.2 * uScale);
+          ctx.beginPath();
+          ctx.moveTo(sx, cy - amp);
+          ctx.bezierCurveTo(sx + pitch * 0.28, cy - amp, sx + pitch * 0.22, cy + amp, sx + pitch * 0.5, cy + amp);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+          ctx.lineWidth = 1.2 * uScale;
+          ctx.beginPath();
+          ctx.moveTo(sx + pitch * 0.06, cy - amp + 1.2);
+          ctx.bezierCurveTo(sx + pitch * 0.28, cy - amp + 1, sx + pitch * 0.24, cy + amp * 0.4, sx + pitch * 0.44, cy + amp * 0.6);
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      // Right-side Studio Digital Readout Console (anodized bezel, OLED digits, jacks)
+      const meterW = clamp(156 * uScale, 120, 182);
+      const meterH = clamp(98 * uScale, 78, 114);
+      const meterX = bx + bw - meterW - 18;
+      const meterY = benchY - meterH - 18 * uScale;
+      drawMetalRect(ctx, meterX + meterW * 0.5 - 8 * uScale, meterY + meterH - 2, 16 * uScale, 18 * uScale, { tone: 'dark', dir: 'h', radius: 2 });
+      drawMetalRect(ctx, meterX + meterW * 0.5 - 28 * uScale, benchY - 7 * uScale, 56 * uScale, 7 * uScale, { tone: 'dark', dir: 'v', radius: 3 });
+      drawContactShadow(ctx, meterX + meterW * 0.5, benchY + 1, 34 * uScale, 4, 0.34);
+      drawDigitalMeter(ctx, meterX, meterY, meterW, meterH, {
+        title: d.tool.toUpperCase(),
+        value: fmt(val, 2),
+        unit: d.symbol,
+        sub: siBreakdown,
+        accent: d.color,
+        dark,
+        ledOn: true,
+        jacks: true
+      });
+
+      // 3) FULL-SCALE HERO PHYSICAL APPARATUS ON WORKBENCH
+      const appL = bx + 22;
+      const appR = meterX - 24;
+      const appW = Math.max(180, appR - appL);
+      const appCx = (appL + appR) * 0.5;
+
+      if (dIdx === 0 || dIdx === 4) {
+        const railH = clamp(15 * uScale, 12, 18);
+        const railY = benchY - railH;
+        drawOpticalRail(ctx, appL, appR, railY, railH, dark, Math.max(18, Math.round(lVal * 4)));
+        drawDimBracket(ctx, appL + 18 * uScale, benchY + 2, appR - 18 * uScale, benchY + 2, `L = ${fmt(lVal, 1)} m`, '#38bdf8', dark, 6);
+
+        const cycle = (t * clamp(1.15 / tVal, 0.35, 2.2)) % 1;
+        const prog = dIdx === 0 ? cycle * cycle : cycle;
+        const spanPx = (0.38 + (lVal / 10) * 0.62) * (appW - 134 * uScale);
+        const carX = appL + 52 * uScale + prog * spanPx;
+        const carW = 86 * uScale;
+        const carH = 34 * uScale;
+        const wheelR = 11.5 * uScale;
+        const carBotY = railY - wheelR * 1.15;
+
+        if (dIdx === 0) {
+          const postX = appR - 22 * uScale;
+          drawMetalRect(ctx, postX - 11 * uScale, railY - 76 * uScale, 22 * uScale, 76 * uScale, { tone: 'steel', dir: 'h', radius: 4, bolts: true });
+          drawBrassPin(ctx, postX - 11 * uScale, carBotY - carH * 0.45, 4 * uScale, 'brass');
+          drawHorizHelixSpring(carX + carW * 0.5 + 4, postX - 14 * uScale, carBotY - carH * 0.45, 11, 7.5 * uScale);
         } else {
-          ctx.beginPath(); ctx.arc(ix, iy + 0.5, 4.3, 0, Math.PI * 2); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(ix, iy + 0.5); ctx.lineTo(ix, iy - 2.4); ctx.moveTo(ix - 1.5, iy - 4.8); ctx.lineTo(ix + 1.5, iy - 4.8); ctx.stroke();
+          const g1X = appL + 52 * uScale;
+          const g2X = g1X + spanPx;
+          [g1X, g2X].forEach((gx, gi) => {
+            const broken = Math.abs(carX - gx) < carW * 0.46;
+            drawMetalRect(ctx, gx - 6 * uScale, railY - 88 * uScale, 12 * uScale, 88 * uScale, { tone: 'anodized', dir: 'h', radius: 3 });
+            drawMetalRect(ctx, gx - 12 * uScale, railY - 94 * uScale, 24 * uScale, 12 * uScale, { tone: 'dark', dir: 'v', radius: 3 });
+            drawStatusLED(ctx, gx, railY - 88 * uScale, 3.8 * uScale, broken ? '#ef4444' : '#34d399', true, dark);
+            ctx.save();
+            ctx.strokeStyle = broken ? 'rgba(239,68,68,0.85)' : 'rgba(52,211,153,0.52)';
+            ctx.lineWidth = broken ? 2.4 : 1.6;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(gx, railY - 82 * uScale);
+            ctx.lineTo(gx, railY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = c.textMuted;
+            drawRichText(ctx, gi === 0 ? 'Fotosel A' : 'Fotosel B', gx, railY - 104 * uScale, Math.max(8.5, 9.5 * uScale), '700', 'center');
+            ctx.restore();
+          });
         }
 
-        const textSize = clamp(lab.scale * (narrow ? 0.37 : 0.205), 8.5, 13.0);
-        const draw = (label, yPx, size, weight) => {
-          ctx.font = `${weight} ${size}px system-ui, sans-serif`;
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(label, left.x + 22, yPx, Math.max(1, bw - 30));
-        };
-        ctx.fillStyle = c.text;
-        const name = `${item.name} (${item.unit})`;
-        if (narrow || bw < 225) {
-          draw(name, mid.y - bh * 0.23, textSize, 650);
-          ctx.fillStyle = on ? accent : c.textMuted;
-          draw(item.tool, mid.y + bh * 0.22, textSize * 0.90, 500);
+        drawContactShadow(ctx, carX, railY + 1, carW * 0.54, 4, 0.36);
+        drawMetalRect(ctx, carX - carW * 0.5, carBotY - carH, carW, carH, { tone: 'steel', dir: 'v', radius: 6, bolts: true });
+        ctx.save();
+        const stripeG = ctx.createLinearGradient(carX - carW * 0.45, carBotY - carH + 3, carX + carW * 0.45, carBotY - carH + 14 * uScale);
+        stripeG.addColorStop(0, d.color);
+        stripeG.addColorStop(1, rgbaFromHex(d.color, 0.55));
+        ctx.fillStyle = stripeG;
+        ctx.beginPath();
+        ctx.roundRect(carX - carW * 0.46, carBotY - carH + 4 * uScale, carW * 0.92, 10 * uScale, 3);
+        ctx.fill();
+        ctx.restore();
+        drawBrassPin(ctx, carX + carW * 0.5, carBotY - carH * 0.45, 3.6 * uScale, 'brass');
+
+        if (dIdx === 0) {
+          const mW = (32 + (mVal / 20) * 20) * uScale;
+          const mH = (18 + (mVal / 20) * 18) * uScale;
+          drawMetalRect(ctx, carX - mW * 0.5, carBotY - carH - mH, mW, mH, { tone: 'brass', dir: 'h', radius: 4 });
+          drawBrassPin(ctx, carX, carBotY - carH - mH - 3 * uScale, 4.2 * uScale, 'brass');
+          ctx.fillStyle = '#1e1b18';
+          drawRichText(ctx, `${mVal} kg`, carX, carBotY - carH - mH * 0.5, Math.max(8.5, 10 * uScale), '700', 'center');
+        }
+
+        [-carW * 0.33, carW * 0.33].forEach((wx) => {
+          ctx.save();
+          ctx.translate(carX + wx, railY - wheelR);
+          ctx.rotate(carX * 0.06);
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(0, 0, wheelR, 0, Math.PI * 2); ctx.fill();
+          const rimG = ctx.createRadialGradient(-2, -2, 1, 0, 0, wheelR * 0.78);
+          rimG.addColorStop(0, '#f8fafc');
+          rimG.addColorStop(0.6, '#94a3b8');
+          rimG.addColorStop(1, '#334155');
+          ctx.strokeStyle = rimG;
+          ctx.lineWidth = 2.4 * uScale;
+          ctx.beginPath(); ctx.arc(0, 0, wheelR * 0.72, 0, Math.PI * 2); ctx.stroke();
+          for (let s = 0; s < 4; s++) {
+            const sa = (s * Math.PI) / 4;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(sa) * -wheelR * 0.65, Math.sin(sa) * -wheelR * 0.65);
+            ctx.lineTo(Math.cos(sa) * wheelR * 0.65, Math.sin(sa) * wheelR * 0.65);
+            ctx.stroke();
+          }
+          drawBrassPin(ctx, 0, 0, 3 * uScale, 'brass');
+          ctx.restore();
+        });
+
+        const vecLen = clamp((dIdx === 0 ? val * 1.45 : val * 14) * uScale, 36 * uScale, 102 * uScale);
+        const vecY = carBotY - carH - (dIdx === 0 ? 48 : 22) * uScale;
+        drawArrowPx(ctx, carX, vecY, carX + vecLen, vecY, d.color, 3.2 * uScale, 9 * uScale, { glow: true });
+        ctx.fillStyle = d.color;
+        drawRichText(ctx, dIdx === 0 ? `F = ${fmt(val, 1)} N` : `v = ${fmt(val, 1)} m/s`, carX + vecLen * 0.5, vecY - 12 * uScale, Math.max(9.5, 11 * uScale), '700', 'center');
+      } else if (dIdx === 1) {
+        const cylW = clamp((92 + (lVal / 10) * 56) * uScale, 82, 162);
+        const cylH = clamp(128 * uScale, 98, 152);
+        const cylTop = benchY - cylH;
+        const compFrac = clamp(val / 28, 0.14, 0.70);
+        const fluidH = cylH * (0.80 - compFrac * 0.45) + Math.sin(t * 2.4) * 2.2 * uScale;
+        const pistonY = benchY - fluidH;
+
+        drawContactShadow(ctx, appCx, benchY + 1, cylW * 0.62, 5, 0.36);
+        drawMetalRect(ctx, appCx - cylW * 0.58, benchY - 10 * uScale, cylW * 1.16, 10 * uScale, { tone: 'dark', dir: 'v', radius: 3, bolts: true });
+
+        ctx.save();
+        const flG = ctx.createLinearGradient(appCx - cylW * 0.5, pistonY, appCx + cylW * 0.5, benchY - 10 * uScale);
+        flG.addColorStop(0, '#f59e0b');
+        flG.addColorStop(0.5, '#fbbf24');
+        flG.addColorStop(1, '#b45309');
+        ctx.fillStyle = flG;
+        ctx.fillRect(appCx - cylW * 0.47, pistonY, cylW * 0.94, benchY - 10 * uScale - pistonY);
+        ctx.restore();
+
+        drawGlassSlab(ctx, appCx - cylW * 0.5, cylTop, cylW, cylH - 8 * uScale, { tint: '#38bdf8', radius: 5, dark, opacity: 0.85, streaks: true });
+        drawMetalRect(ctx, appCx - cylW * 0.48, pistonY - 16 * uScale, cylW * 0.96, 16 * uScale, { tone: 'steel', dir: 'v', radius: 3 });
+        drawMetalRect(ctx, appCx - 8 * uScale, pistonY - 52 * uScale, 16 * uScale, 38 * uScale, { tone: 'aluminum', dir: 'h', radius: 2 });
+
+        const mW = (48 + (mVal / 20) * 28) * uScale;
+        const mH = (22 + (mVal / 20) * 14) * uScale;
+        drawMetalRect(ctx, appCx - mW * 0.5, pistonY - 52 * uScale - mH, mW, mH, { tone: 'brass', dir: 'h', radius: 4 });
+        ctx.fillStyle = '#1e1b18';
+        drawRichText(ctx, `${mVal} kg`, appCx, pistonY - 52 * uScale - mH * 0.5, Math.max(9, 10.5 * uScale), '700', 'center');
+        drawArrowPx(ctx, appCx, pistonY - 52 * uScale - mH - 34 * uScale, appCx, pistonY - 52 * uScale - mH - 4 * uScale, d.color, 3 * uScale, 8 * uScale, { glow: true });
+
+        ctx.save();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 4.5 * uScale;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(appCx + cylW * 0.5, benchY - 22 * uScale);
+        ctx.lineTo(meterX - 10, benchY - 22 * uScale);
+        ctx.lineTo(meterX - 10, meterY + meterH * 0.65);
+        ctx.lineTo(meterX, meterY + meterH * 0.65);
+        ctx.stroke();
+        ctx.restore();
+        drawBrassPin(ctx, appCx + cylW * 0.5, benchY - 22 * uScale, 4.5 * uScale, 'brass');
+      } else {
+        const postX = appCx - 92 * uScale;
+        const topY = by + 18 * uScale;
+        const pulX = appCx + 16 * uScale;
+        const pulY = topY + 24 * uScale;
+        const lift = 0.5 - 0.5 * Math.cos(t * clamp(2.6 / tVal, 0.7, 3.4));
+        const maxStroke = clamp((42 + (lVal / 10) * 56) * uScale, 36, Math.max(44, benchY - pulY - 64 * uScale));
+        const blockW = (52 + (mVal / 20) * 20) * uScale;
+        const blockH = (28 + (mVal / 20) * 14) * uScale;
+        const blockBotY = benchY - 6 * uScale - lift * maxStroke;
+        const blockTopY = blockBotY - blockH;
+
+        drawContactShadow(ctx, postX, benchY + 1, 26 * uScale, 4, 0.36);
+        drawContactShadow(ctx, pulX, benchY + 1, blockW * 0.45 * (1 - lift * 0.35), 4, 0.28 * (1 - lift * 0.4));
+        drawMetalRect(ctx, postX - 24 * uScale, benchY - 10 * uScale, 48 * uScale, 10 * uScale, { tone: 'dark', dir: 'v', radius: 3, bolts: true });
+        drawMetalRect(ctx, postX - 10 * uScale, topY, 20 * uScale, benchY - topY - 8 * uScale, { tone: 'steel', dir: 'h', radius: 3 });
+        drawMetalRect(ctx, postX - 14 * uScale, topY - 4 * uScale, (pulX - postX) + 42 * uScale, 16 * uScale, { tone: 'anodized', dir: 'v', radius: 4, bolts: true });
+        drawMetalRect(ctx, postX - 18 * uScale, topY + 18 * uScale, 36 * uScale, 28 * uScale, { tone: 'dark', dir: 'v', radius: 5, bolts: true });
+        drawStatusLED(ctx, postX - 8 * uScale, topY + 28 * uScale, 3.2 * uScale, '#34d399', true, dark);
+
+        ctx.save();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.8 * uScale;
+        ctx.beginPath();
+        ctx.moveTo(postX + 18 * uScale, pulY);
+        ctx.lineTo(pulX, pulY);
+        ctx.lineTo(pulX, blockTopY);
+        ctx.stroke();
+        ctx.translate(pulX, pulY);
+        ctx.rotate(lift * Math.PI * 2);
+        const pG = ctx.createRadialGradient(-3, -3, 2, 0, 0, 16 * uScale);
+        pG.addColorStop(0, '#fde68a');
+        pG.addColorStop(0.55, '#d97706');
+        pG.addColorStop(1, '#78350f');
+        ctx.fillStyle = pG;
+        ctx.beginPath(); ctx.arc(0, 0, 16 * uScale, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 4;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * -12 * uScale, Math.sin(a) * -12 * uScale);
+          ctx.lineTo(Math.cos(a) * 12 * uScale, Math.sin(a) * 12 * uScale);
+          ctx.stroke();
+        }
+        drawBrassPin(ctx, 0, 0, 4 * uScale, 'steel');
+        ctx.restore();
+
+        drawBrassPin(ctx, pulX, blockTopY - 3 * uScale, 4.2 * uScale, 'brass');
+        drawMetalRect(ctx, pulX - blockW * 0.5, blockTopY, blockW, blockH, { tone: 'brass', dir: 'h', radius: 5, bolts: true });
+        ctx.fillStyle = '#1e1b18';
+        drawRichText(ctx, `${mVal} kg`, pulX, blockTopY + blockH * 0.5, Math.max(9.5, 11 * uScale), '700', 'center');
+
+        drawDimBracket(ctx, pulX + blockW * 0.5 + 16 * uScale, benchY - 6 * uScale, pulX + blockW * 0.5 + 16 * uScale, benchY - 6 * uScale - maxStroke, `L = ${fmt(lVal, 1)} m`, '#38bdf8', dark, 12);
+      }
+
+      // 4) FLAGSHIP BOTTOM DOCK: 7 SI FUNDAMENTAL INSTRUMENT TILES (K-I-S-A-M-U-Z)
+      const gap = compact ? 4 : 7;
+      const tileW = (L.footer.w - gap * 6) / 7;
+      const liveValues = { 0: `${mVal} kg`, 5: `${fmt(lVal, 1)} m`, 6: `${fmt(tVal, 1)} s` };
+
+      FUNDAMENTAL_SI.forEach((item, i) => {
+        const tx = L.footer.x + i * (tileW + gap);
+        const ty = L.footer.y;
+        const th = L.footer.h;
+        const on = active.has(i);
+        ctx.save();
+        const tileG = ctx.createLinearGradient(tx, ty, tx, ty + th);
+        if (on) {
+          tileG.addColorStop(0, dark ? 'rgba(16,185,129,0.28)' : 'rgba(16,185,129,0.20)');
+          tileG.addColorStop(1, dark ? 'rgba(6,78,59,0.45)' : 'rgba(209,250,229,0.65)');
         } else {
-          draw(`${name}   ·   ${item.tool}`, mid.y, textSize, 600);
+          tileG.addColorStop(0, dark ? 'rgba(30,41,59,0.82)' : 'rgba(255,255,255,0.92)');
+          tileG.addColorStop(1, dark ? 'rgba(15,23,42,0.88)' : 'rgba(241,245,249,0.92)');
+        }
+        ctx.fillStyle = tileG;
+        ctx.strokeStyle = on ? accent : (dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.14)');
+        ctx.lineWidth = on ? 1.8 : 1;
+        ctx.beginPath();
+        ctx.roundRect(tx, ty, tileW, th, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        if (on) {
+          drawStatusLED(ctx, tx + tileW - 10, ty + 11, 3.2, accent, true, dark);
+          drawFlowStreamlines(ctx, [[tx + tileW * 0.5, ty], [tx + tileW * 0.5, benchY + benchH]], { t, speed: 34, color: accent, width: 2.2, alpha: 0.78, chevrons: 1 });
+        }
+
+        const cxTile = tx + tileW * 0.5;
+        ctx.save();
+        ctx.fillStyle = on ? (dark ? '#ecfdf5' : '#065f46') : c.text;
+        drawRichText(ctx, item.name, cxTile, ty + (compact ? 15 : 17), compact ? 8.2 : 10, '700', 'center');
+        ctx.fillStyle = on ? accent : c.textMuted;
+        drawRichText(ctx, on && liveValues[i] ? liveValues[i] : `(${item.unit})`, cxTile, ty + (compact ? 31 : 35), compact ? 8.8 : 11, '700', 'center');
+        if (!compact) {
+          ctx.fillStyle = c.textMuted;
+          drawRichText(ctx, item.tool, cxTile, ty + 51, 8.2, '500', 'center');
         }
         ctx.restore();
       });
 
-      // Aktif SI ölçümlerini sağdaki deney tezgâhına bağlayan canlı kablo hatları
-      if (!narrow && activeTerminals.length > 0) {
-        const busX = rigX - rigHalfW;
-        const busYs = [rigY + 0.65, rigY, rigY - 0.65];
-        activeTerminals.forEach((term, idx) => {
-          const destY = busYs[idx % busYs.length];
-          const p0 = lab.toScreen(term.x, term.y);
-          const p1 = lab.toScreen(busX, destY);
-          const midX = (p0.x + p1.x) * 0.5;
-          drawFlowStreamlines(ctx, [
-            [p0.x, p0.y],
-            [midX, p0.y],
-            [midX, p1.y],
-            [p1.x, p1.y]
-          ], { t, speed: 46, color: accent, width: 2.2, alpha: 0.72, chevrons: 1 });
-          ctx.save();
-          ctx.fillStyle = accent;
-          ctx.beginPath();
-          ctx.arc(p0.x, p0.y, 3.2, 0, Math.PI * 2);
-          ctx.arc(p1.x, p1.y, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        });
-      }
-
-      // Sağ panel üst köşesinde SI temel açılım rozeti
-      {
-        const pBadge = lab.toScreen(rigX, rigY + rigHalfH - 1.04);
-        drawInstrumentPill(ctx, pBadge.x, pBadge.y, 'SI Açılım', `${siBreakdown} (${siFormula})`, {
-          accent: d.color,
-          dark: lab.isDark,
-          align: 'center'
-        });
-      }
-
-      const deck = rigY - 1.65;
-      lab.drawLabBench(deck, rigX - rigHalfW + 0.35, rigX + rigHalfW - 0.35, { thickness: 0.22, material: 'steel' });
-      if (dIdx === 0 || dIdx === 4) {
-        const cycle = (t * clamp(1.2 / state.tVal, 0.4, 2.6)) % 1;
-        const carX = rigX + lerp(-2.45, 0.42, dIdx === 0 ? cycle * cycle : cycle);
-        lab.drawCart(carX, deck, 1.22, 0.54, { style: 'road', color: d.color, label: dIdx === 0 ? `${state.mVal} kg` : '', wheelAngle: carX * 2 });
-        const mastX = rigX + 1.73;
-        lab.drawBlock(mastX, deck + 0.13, 1.04, 0.26, { color: '#355569' });
-        lab.drawBlock(mastX, deck + 0.78, 0.27, 1.28, { color: '#728896' });
-        if (dIdx === 0) {
-          lab.drawSpring(carX + 0.60, deck + 0.24, mastX - 0.135, deck + 0.24, 11, 0.2, '#607c88');
-          lab.drawVector(carX + 0.44, deck + 0.90, clamp(val * 0.04, 0.38, 0.92), 0, { color: d.color, label: 'F' });
-        } else {
-          lab.drawBlock(mastX - 0.38, deck + 1.28, 0.94, 0.21, { color: '#2b4f67' });
-          lab.drawVector(carX + 0.62, deck + 0.93, clamp(val * 0.20, 0.39, 0.92), 0, { color: d.color, label: 'v' });
-        }
-      } else if (dIdx === 1) {
-        const pistonY = rigY + 0.34 - clamp(val / 25, 0.15, 0.75) * 1.05 + Math.sin(t * 2) * 0.06;
-        const left = lab.toScreen(rigX - 1.45, rigY + 0.54);
-        const right = lab.toScreen(rigX + 1.45, deck);
-        const topFluid = lab.toScreen(rigX, pistonY);
-        ctx.save();
-        const flG = ctx.createLinearGradient(0, topFluid.y, 0, right.y);
-        flG.addColorStop(0, lab.isDark ? '#d97706' : '#fbbf24');
-        flG.addColorStop(1, lab.isDark ? '#78350f' : '#d97706');
-        ctx.fillStyle = flG;
-        ctx.fillRect(left.x, topFluid.y, right.x - left.x, right.y - topFluid.y);
-        ctx.strokeStyle = c.metal;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(left.x, left.y, right.x - left.x, right.y - left.y);
-        // Silindir yan ölçek çizgileri
-        ctx.strokeStyle = 'rgba(255,255,255,0.42)';
-        ctx.lineWidth = 1;
-        for (let k = 1; k <= 4; k++) {
-          const ty = lerp(right.y, left.y, k * 0.2);
-          ctx.beginPath(); ctx.moveTo(left.x + 2, ty); ctx.lineTo(left.x + 11, ty); ctx.stroke();
-        }
-        ctx.restore();
-        lab.drawBlock(rigX, pistonY + 0.10, 2.87, 0.20, { color: '#6e8897' });
-        lab.drawBlock(rigX, pistonY + 0.60, 0.30, 1.0, { color: '#6e8897' });
-        lab.drawVector(rigX, pistonY + 1.62, 0, -0.61, { color: d.color, label: 'F' });
-      } else {
-        const lift = 0.5 - 0.5 * Math.cos(t * clamp(3.0 / state.tVal, 0.8, 4.0));
-        const loadY = rigY + lerp(-1.19, 0.53, lift);
-        lab.drawBlock(rigX - 1.94, deck + 1.47, 0.30, 2.94, { color: '#6e8897' });
-        lab.drawBlock(rigX - 1.03, deck + 2.95, 2.12, 0.21, { color: '#4c6576' });
-        lab.drawCord(rigX, deck + 2.61, rigX, loadY + 0.305, c.metal);
-        lab.drawPulley(rigX, deck + 2.61, 0.39, lift * Math.PI * 2);
-        lab.drawBlock(rigX, loadY, 1.12, 0.61, { color: d.color, label: `${state.mVal} kg` });
-      }
-
-      lab.queueLabel(d.tool, rigX, rigY - rigHalfH + 0.56, { color: c.text, plain: true, bold: true });
+      // 5) Direct Manipulation Scrub Handles
+      const wDerived = lab.toWorld(bx + 42, by + 40);
+      const wMass = lab.toWorld(appCx, benchY - 76 * uScale);
+      const wLen = lab.toWorld(appCx, benchY - 12 * uScale);
+      const wTime = lab.toWorld(meterX + meterW * 0.5, meterY + meterH * 0.5);
       lab.registerScrubHandle(
         'si_derived',
-        listX,
-        listY - listHalfH + 0.56,
+        wDerived.x,
+        wDerived.y,
         (_dxPx, dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : dIdx;
           state.derived = clamp(Math.round(base + dyPx / 48), 0, DERIVED_921.length - 1);
@@ -733,8 +904,8 @@ export const GRADE9_EXTRA_TYMM = [
       );
       lab.registerScrubHandle(
         'si_mass',
-        rigX,
-        rigY,
+        wMass.x,
+        wMass.y,
         (_dxPx, dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : state.mVal;
           state.mVal = clamp(Math.round(base - dyPx / 10), 1, 20);
@@ -744,8 +915,8 @@ export const GRADE9_EXTRA_TYMM = [
       );
       lab.registerScrubHandle(
         'si_length',
-        rigX,
-        rigY - 1.55,
+        wLen.x,
+        wLen.y,
         (dxPx, _dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : state.lVal;
           state.lVal = clamp(Math.round((base + dxPx / 20) * 2) / 2, 1, 10);
@@ -755,8 +926,8 @@ export const GRADE9_EXTRA_TYMM = [
       );
       lab.registerScrubHandle(
         'si_time',
-        rigX + 2.1,
-        rigY + 1.1,
+        wTime.x,
+        wTime.y,
         (dxPx, _dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : state.tVal;
           state.tVal = clamp(Math.round((base + dxPx / 32) * 2) / 2, 0.5, 5.0);
@@ -800,464 +971,8 @@ export const GRADE9_EXTRA_TYMM = [
 
   FUNDAMENTAL_FORCES_SIM,
 
-  /* =========================================================================
-   * 6. FİZ.9.2.7 — Hareket Türleri: Öteleme, Dönme, Titreşim ve Sikloid
-   * ========================================================================= */
-  {
-    code: 'FİZ.9.2.7',
-    grade: 9,
-    theme: 'Kuvvet ve Hareket',
-    mode: '2d',
-    title: 'Hareket Türleri (Öteleme, Dönme, Titreşim ve Yuvarlanma)',
-    skill: 'FBAB2 • Sınıflandırma',
-    outcome: 'Öteleme, dönme ve titreşim hareketlerini karşılaştırır ve bir cismin birden fazla hareket türü yapabileceğini gözlemler.',
-    context: 'Hava rayında kayan kızak, düşey yay sarkacı ve yuvarlanan tekerlek aynı düzenekte üç hareket örneği sunar.',
-    steps: [
-      'Tahmin Et: Bir cisim aynı anda birden fazla hareket türü yapabilir mi? Yuvarlanan bir tekerleğin kenarındaki noktanın izleyeceği yolu kafanda çiz.',
-      'Gözle: Tekerlek yarıçapını ve dönüşünü değiştirerek merkez noktası ile kenar işaretinin izlediği yörüngeleri, hava rayı kızağı ve yay sarkacıyla karşılaştır.',
-      'Açıkla: Öteleme, dönme ve titreşim hareketlerini ayırt et; yuvarlanmanın neden bileşik bir hareket olduğunu kenar noktasının iziyle açıkla.'
-    ],
-    misconception: 'Bir cisim aynı anda yalnızca bir hareket türü yapabilir sanılabilir. Yuvarlanan tekerlek hem döner hem ötelenir.',
-    boundary: 'Tekerlek yatay rayda kaymadan yuvarlanır. Kırmızı işaret tekerleğin kenarındaki aynı noktayı gösterir.',
-    legend: [
-      { color: PALETTE.red, label: 'Tekerlek işareti' },
-      { color: PALETTE.blue, label: 'Ray kızağı' },
-      { color: PALETTE.indigo, label: 'Yay sarkacı' }
-    ],
-    controls: [
-      { id: 'radius', label: 'Tekerlek Yarıçapı', min: 0.6, max: 1.6, step: 0.1, default: 1.0, unit: 'm' },
-      { id: 'omega', label: 'Tekerlek dönüşü', type: 'select', default: 1.5, options: [
-        { value: 0.75, label: 'Yavaş' }, { value: 1.5, label: 'Orta' }, { value: 3, label: 'Hızlı' }
-      ] }
-    ],
-    presets: [
-      { label: 'Standart (R = 1 m)', values: { radius: 1.0, omega: 1.5 } },
-      { label: 'Hızlı Dönme', values: { radius: 0.9, omega: 3.0 } },
-      { label: 'Büyük Tekerlek', values: { radius: 1.5, omega: 0.75 } }
-    ],
-    probe: {
-      question: 'Yuvarlanan tekerlek hangi hareketleri birlikte yapar?',
-      options: ['Yalnız öteleme', 'Titreşim ve dönme', 'Yalnız titreşim', 'Öteleme ve dönme'],
-      correct: 3,
-      explanation: 'Tekerleğin merkezi ray boyunca ötelenirken tekerlek kendi merkezi çevresinde döner.'
-    },
-    init(state) {
-      state.rollT = 0;
-      state.finished = false;
-    },
-    onControlChange(state) {
-      state.rollT = 0;
-      state.finished = false;
-    },
-    update(state, dt) {
-      const maxSpan = 12.0;
-      const vCm = Math.max(0.05, state.radius * state.omega);
-      const tEnd = maxSpan / vCm;
-      state.rollT = Math.min(tEnd, (state.rollT || 0) + dt);
-      if (state.rollT >= tEnd) state.finished = true;
-    },
-    render2D(lab, state) {
-      lab.setView(0, 0.7, 17.3, '', 8.9);
-      lab.drawStudioBay({ mode: 'mechanics' });
-      const ctx = lab.ctx;
-      const c = lab.colors;
+  MOTION_TYPES_SIM,
 
-      const R = state.radius;
-      const w = state.omega;
-      const t = state.rollT || 0;
-      const phi = w * t; // total rotation angle rad
-      const xStart = -6.0;
-      const yGround = -2.2;
-      const cx = xStart + R * phi;
-      const cy = yGround + R;
-
-      lab.drawCircuitPanel(-8.12, 4.78, -0.25, 1.42);
-      lab.drawCircuitPanel(0.25, 4.78, 8.12, 1.42);
-      lab.drawCircuitPanel(-8.12, 1.13, 8.12, -3.38);
-      lab.drawLabBench(yGround, -7.78, 7.78, { thickness: 0.29, ticks: true, material: 'steel' });
-      // Alt yuvarlanma rayı uç stoperleri ve başlangıç optik fotokapı kemeri
-      ctx.save();
-      for (const sxB of [-7.55, 7.55]) {
-        const pb = lab.toScreen(sxB, yGround);
-        ctx.fillStyle = '#334155';
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.roundRect(pb.x - 6, pb.y - 16, 12, 16, [2.5, 2.5, 0, 0]);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(pb.x + (sxB < 0 ? 4 : -6), pb.y - 13, 2, 10);
-      }
-      const pGate0 = lab.toScreen(xStart, yGround);
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(pGate0.x - 6, pGate0.y);
-      ctx.lineTo(pGate0.x - 6, pGate0.y - 26);
-      ctx.lineTo(pGate0.x + 6, pGate0.y - 26);
-      ctx.lineTo(pGate0.x + 6, pGate0.y);
-      ctx.stroke();
-      ctx.fillStyle = phi > 0.08 ? '#22c55e' : '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(pGate0.x, pGate0.y - 26, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.save();
-      // Contact shadow under rolling wheel
-      const pContact = lab.toScreen(cx, yGround);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
-      ctx.beginPath();
-      ctx.ellipse(pContact.x, pContact.y + 1, R * 0.48 * lab.scale, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Merkez doğrusal öteleme izi (kesikli camgöbeği) + kenar sikloid eğrisi
-      if (phi > 0.04) {
-        ctx.save();
-        const pCenterStart = lab.toScreen(xStart, cy);
-        const pCenterNow = lab.toScreen(cx, cy);
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(pCenterStart.x, pCenterStart.y);
-        ctx.lineTo(pCenterNow.x, pCenterNow.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        const stepsCyc = Math.max(12, Math.ceil(phi * 14));
-        for (let i = 0; i <= stepsCyc; i++) {
-          const a = (phi * i) / stepsCyc;
-          const pt = lab.toScreen(xStart + R * (a - Math.sin(a)), yGround + R * (1 - Math.cos(a)));
-          if (i === 0) ctx.moveTo(pt.x, pt.y);
-          else ctx.lineTo(pt.x, pt.y);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-      // Kauçuk lastik dış çemberi ve tırtıllı diş izleri + metal jant
-      {
-        const pc = lab.toScreen(cx, cy);
-        const rPxW = R * lab.scale;
-        ctx.save();
-        ctx.strokeStyle = lab.isDark ? '#1e293b' : '#0f172a';
-        ctx.lineWidth = Math.max(4.5, rPxW * 0.16);
-        ctx.beginPath();
-        ctx.arc(pc.x, pc.y, Math.max(6, rPxW * 0.92), 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = lab.isDark ? '#475569' : '#334155';
-        ctx.lineWidth = 1.6;
-        for (let k = 0; k < 12; k++) {
-          const a = -phi + (k * Math.PI) / 6;
-          ctx.beginPath();
-          ctx.moveTo(pc.x + Math.cos(a) * rPxW * 0.86, pc.y - Math.sin(a) * rPxW * 0.86);
-          ctx.lineTo(pc.x + Math.cos(a) * rPxW * 1.00, pc.y - Math.sin(a) * rPxW * 1.00);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-      lab.drawPulley(cx, cy, R * 0.84, phi);
-      // Merkez öteleme hızı oku (v_KM) ve dönüş yönü yayı (ω)
-      {
-        const pc = lab.toScreen(cx, cy);
-        const rPxW = R * lab.scale;
-        ctx.save();
-        // Kütle merkezi öteleme oku
-        const arrLen = clamp(R * w * 14, 24, 58);
-        ctx.strokeStyle = '#38bdf8';
-        ctx.fillStyle = '#38bdf8';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(pc.x, pc.y);
-        ctx.lineTo(pc.x + arrLen, pc.y);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(pc.x + arrLen + 6, pc.y);
-        ctx.lineTo(pc.x + arrLen - 2, pc.y - 4);
-        ctx.lineTo(pc.x + arrLen - 2, pc.y + 4);
-        ctx.closePath();
-        ctx.fill();
-        // Saat yönünde dönüş oku yayı
-        const arcR = Math.max(12, rPxW * 0.56);
-        ctx.strokeStyle = '#fbbf24';
-        ctx.fillStyle = '#fbbf24';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(pc.x, pc.y, arcR, -Math.PI * 0.72, -Math.PI * 0.16);
-        ctx.stroke();
-        const aEnd = -Math.PI * 0.16;
-        const ax = pc.x + Math.cos(aEnd) * arcR;
-        const ay = pc.y + Math.sin(aEnd) * arcR;
-        ctx.beginPath();
-        ctx.moveTo(ax + 3, ay + 5);
-        ctx.lineTo(ax - 5, ay + 1);
-        ctx.lineTo(ax + 1, ay - 4);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Rim reflector point P (starts at bottom at phi = 0) with luminous LED halo
-      const px = xStart + R * (phi - Math.sin(phi));
-      const py = yGround + R * (1 - Math.cos(phi));
-      const sp = lab.toScreen(px, py);
-      ctx.save();
-      const ledG = ctx.createRadialGradient(sp.x, sp.y, 1, sp.x, sp.y, 14);
-      ledG.addColorStop(0, '#ffffff');
-      ledG.addColorStop(0.45, PALETTE.red);
-      ledG.addColorStop(1, 'rgba(239, 68, 68, 0)');
-      ctx.fillStyle = ledG;
-      ctx.beginPath();
-      ctx.arc(sp.x, sp.y, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Top-left comparison: Pure Translation (Öteleme) — tekerleksiz hava rayı kızağı (saf öteleme)
-      const transY = 2.08;
-      lab.drawLabBench(transY, -7.58, -0.83, { thickness: 0.24, ticks: true, material: 'steel' });
-      const cartX = -6.0 + (cx - xStart) / 3;
-      ctx.save();
-      // Hava rayı uç stoperleri ve sol hava pompası besleme hortumu
-      const pAirL = lab.toScreen(-7.42, transY);
-      const pAirR = lab.toScreen(-0.98, transY);
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1;
-      for (const pxEnd of [pAirL.x, pAirR.x]) {
-        ctx.beginPath();
-        ctx.roundRect(pxEnd - 4.5, pAirL.y - 11, 9, 11, [2, 2, 0, 0]);
-        ctx.fill();
-        ctx.stroke();
-      }
-      // Hava yastığı mikro delik hattı
-      ctx.fillStyle = 'rgba(103, 232, 249, 0.55)';
-      for (let hx = pAirL.x + 10; hx < pAirR.x - 8; hx += 12) {
-        ctx.beginPath();
-        ctx.arc(hx, pAirL.y + 2, 0.9, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Stroboskopik eşit aralıklı hayalet izler (yalnızca öteleme)
-      for (let g = -5.85; g < cartX - 0.65; g += 0.68) {
-        const gp = lab.toScreen(g, transY + 0.34);
-        ctx.fillStyle = 'rgba(59, 130, 246, 0.22)';
-        ctx.strokeStyle = 'rgba(96, 165, 250, 0.42)';
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        ctx.roundRect(gp.x - 10, gp.y - 6, 20, 12, 2.5);
-        ctx.fill();
-        ctx.stroke();
-      }
-      // Tekerleksiz alüminyum hava-rayı kızağı (V-kızak pabuçları + mavi anodize gövde + hız oku)
-      const pSledC = lab.toScreen(cartX, transY + 0.36);
-      const sledW = clamp(1.24 * lab.scale, 36, 62);
-      const sledH = clamp(0.48 * lab.scale, 15, 24);
-      const pBaseY = lab.toScreen(cartX, transY).y;
-      // İnce cyan hava yastığı film parıltısı
-      ctx.fillStyle = 'rgba(34, 211, 238, 0.45)';
-      ctx.fillRect(pSledC.x - sledW * 0.46, pBaseY - 2, sledW * 0.92, 2);
-      // PTFE kayma pabuçları
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(pSledC.x - sledW * 0.42, pBaseY - 5, sledW * 0.24, 3.5);
-      ctx.fillRect(pSledC.x + sledW * 0.18, pBaseY - 5, sledW * 0.24, 3.5);
-      // Ana kızak gövdesi (aerodinamik eğimli metalik blok)
-      const slG = ctx.createLinearGradient(0, pBaseY - 5 - sledH, 0, pBaseY - 5);
-      slG.addColorStop(0, '#60a5fa');
-      slG.addColorStop(0.45, '#2563eb');
-      slG.addColorStop(1, '#1e3a8a');
-      ctx.fillStyle = slG;
-      ctx.strokeStyle = '#bfdbfe';
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.moveTo(pSledC.x - sledW * 0.5, pBaseY - 5);
-      ctx.lineTo(pSledC.x - sledW * 0.38, pBaseY - 5 - sledH);
-      ctx.lineTo(pSledC.x + sledW * 0.38, pBaseY - 5 - sledH);
-      ctx.lineTo(pSledC.x + sledW * 0.5, pBaseY - 5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Kütle merkezi pini ve doğrusal öteleme hız oku
-      const cmY = pBaseY - 5 - sledH * 0.5;
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(pSledC.x, cmY, 3, 0, Math.PI * 2);
-      ctx.fill();
-      const vArrow = 24;
-      ctx.strokeStyle = '#93c5fd';
-      ctx.fillStyle = '#93c5fd';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(pSledC.x + 5, cmY);
-      ctx.lineTo(pSledC.x + 5 + vArrow, cmY);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(pSledC.x + 10 + vArrow, cmY);
-      ctx.lineTo(pSledC.x + 3 + vArrow, cmY - 3.5);
-      ctx.lineTo(pSledC.x + 3 + vArrow, cmY + 3.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-      lab.queueLabel('Öteleme', -4.2, 4.27, { color: c.text, bold: true, plain: true });
-
-      // Top-right comparison: Vibration (Titreşim - Düşey Yay Sarkacı)
-      const pivX = 4.1;
-      const pivY = 3.74;
-      const L0 = 0.92;
-      const ampSpr = 0.34;
-      const omegaVib = 4.2;
-      const yOff = ampSpr * Math.cos(omegaVib * t);
-      const Lnow = L0 + yOff;
-      const by = pivY - Lnow;
-      const pendBase = 1.80;
-      lab.drawBlock(pivX, pendBase, 4.65, 0.18, { color: '#455f70' });
-      for (const side of [-1, 1]) {
-        lab.drawBlock(pivX + side * 1.93, (pendBase + pivY) * 0.5, 0.15, pivY - pendBase, { color: '#667e8f' });
-      }
-      lab.drawBlock(pivX, pivY + 0.03, 4.03, 0.15, { color: '#455f70' });
-      // Sağ yanda dikey genlik cetveli ve denge seviyesi (y₀)
-      ctx.save();
-      const pEqL = lab.toScreen(pivX - 0.85, pivY - L0);
-      const pEqR = lab.toScreen(pivX + 1.15, pivY - L0);
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = c.axis;
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.moveTo(pEqL.x, pEqL.y);
-      ctx.lineTo(pEqR.x, pEqR.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      const pMinY = lab.toScreen(pivX + 0.92, pivY - (L0 - ampSpr));
-      const pMaxY = lab.toScreen(pivX + 0.92, pivY - (L0 + ampSpr));
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.55)' : 'rgba(51, 65, 85, 0.50)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(pMinY.x, pMinY.y - 4);
-      ctx.lineTo(pMinY.x, pMaxY.y + 4);
-      ctx.stroke();
-      for (const frac of [0, 0.25, 0.5, 0.75, 1]) {
-        const ty = pMinY.y + frac * (pMaxY.y - pMinY.y);
-        ctx.beginPath();
-        ctx.moveTo(pMinY.x - 4, ty);
-        ctx.lineTo(pMinY.x + (frac === 0.5 ? 6 : 3.5), ty);
-        ctx.stroke();
-      }
-      // Genlik sınır bantları
-      ctx.strokeStyle = 'rgba(99, 102, 241, 0.35)';
-      ctx.setLineDash([2, 3]);
-      for (const pyLim of [pMinY.y, pMaxY.y]) {
-        ctx.beginPath();
-        ctx.moveTo(pEqL.x + 12, pyLim);
-        ctx.lineTo(pMinY.x, pyLim);
-        ctx.stroke();
-      }
-      ctx.restore();
-      // Helisel yay ve üst bağlantı halkası
-      lab.drawSpring(pivX, pivY - 0.04, pivX, by + 0.20, 10, 0.34, lab.isDark ? '#cbd5e1' : '#475569');
-      lab.drawCircuitTerminal(pivX, pivY, '#aabec9');
-      // Asılı kütle (indiyo-metalik silindirik ağırlık + pirinç askı pimi + titreşim hız oku)
-      const bp = lab.toScreen(pivX, by);
-      ctx.save();
-      const mw = clamp(0.62 * lab.scale, 18, 30);
-      const mh = clamp(0.42 * lab.scale, 13, 21);
-      const bobG = ctx.createLinearGradient(bp.x - mw * 0.5, bp.y - mh * 0.5, bp.x + mw * 0.5, bp.y + mh * 0.5);
-      bobG.addColorStop(0, '#a5b4fc');
-      bobG.addColorStop(0.45, PALETTE.indigo);
-      bobG.addColorStop(1, '#312e81');
-      ctx.fillStyle = bobG;
-      ctx.strokeStyle = '#c7d2fe';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.roundRect(bp.x - mw * 0.5, bp.y - mh * 0.45, mw, mh, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(bp.x, bp.y - mh * 0.45, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-      // Anlık düşey titreşim hız oku
-      const vyNorm = -Math.sin(omegaVib * t);
-      if (Math.abs(vyNorm) > 0.14) {
-        const vLen = vyNorm * 18;
-        ctx.strokeStyle = '#c4b5fd';
-        ctx.fillStyle = '#c4b5fd';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(bp.x - mw * 0.72, bp.y);
-        ctx.lineTo(bp.x - mw * 0.72, bp.y + vLen);
-        ctx.stroke();
-        const dirY = vLen > 0 ? 1 : -1;
-        ctx.beginPath();
-        ctx.moveTo(bp.x - mw * 0.72, bp.y + vLen + dirY * 5);
-        ctx.lineTo(bp.x - mw * 0.72 - 3.2, bp.y + vLen - dirY * 1.5);
-        ctx.lineTo(bp.x - mw * 0.72 + 3.2, bp.y + vLen - dirY * 1.5);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-      lab.queueLabel('Titreşim', pivX, 4.27, { color: c.text, bold: true, plain: true });
-      lab.queueLabel('Öteleme ve dönme', 0, -2.97, { color: c.text, bold: true, plain: true });
-      {
-        const pRollPill = lab.toScreen(5.75, 0.68);
-        drawInstrumentPill(ctx, pRollPill.x, pRollPill.y, 'Bileşik İz', `φ=${fmt((phi * 180 / Math.PI) % 360, 0)}° · v=${fmt(R * w, 2)} m/s`, {
-          accent: PALETTE.red,
-          dark: lab.isDark,
-          align: 'right'
-        });
-      }
-
-      lab.registerHandle(
-        'wheel_radius',
-        clamp(cx, -7.2, 7.2),
-        yGround + R * 2,
-        (_wx, wy) => {
-          state.radius = clamp(Math.round(((wy - yGround) * 0.5) * 10) / 10, 0.6, 1.6);
-          state.syncUI?.();
-        },
-        { radius: 17, color: PALETTE.amber, hint: 'Yarıçap R' }
-      );
-    },
-    measure(state) {
-      const w = Number(state.omega) || 1.5;
-      const radius = Number(state.radius) || 1;
-      const speed = radius * w;
-      const period = 2 * Math.PI / w;
-      const tNow = state.rollT || 0;
-      // İşaretli nokta t = 0 anında zemine temas eder.
-      const rimVx = t => speed * (1 - Math.cos(w * t));
-      const mode = { 0.75: 'Yavaş', 1.5: 'Orta', 3: 'Hızlı' }[w] ?? 'Orta';
-      return {
-        metrics: [
-          { label: 'Merkez Hızı', value: fmt(speed, 3), unit: 'm/s' },
-          { label: 'Dönme Periyodu', value: fmt(period, 2), unit: 's' },
-          { label: 'Kızak Gövdesi', value: 'Öteleme', unit: '' },
-          { label: 'Yay Sarkacı', value: 'Titreşim', unit: '' },
-          { label: 'Tekerlek', value: 'Öteleme ve dönme', unit: '' }
-        ],
-        headers: ['Tekerlek dönüşü', 'Kızak gövdesi', 'Yay sarkacı', 'Tekerlek', 'R (m)', 'ω (rad/s)', 'Merkez Hızı (m/s)', 'Periyot (s)'],
-        row: [mode, 'Öteleme', 'Titreşim', 'Öteleme ve dönme', fmt(radius, 1), fmt(w, 2), fmt(speed, 3), fmt(period, 2)],
-        plot: {
-          title: 'Tekerlek Kenarının ve Merkezinin Yatay Hızları',
-          xLabel: 'Zaman t (s)',
-          yLabel: 'Yatay Hız (m/s)',
-          xMin: 0,
-          xMax: 12 / speed,
-          yMin: -0.1,
-          yMax: 2.25 * speed,
-          color: PALETTE.amber,
-          primaryLabel: 'İşaretli nokta',
-          secondaryLabel: 'Tekerlek merkezi',
-          secondaryColor: PALETTE.blue,
-          curveFn: rimVx,
-          secondaryFn: () => speed,
-          point: { x: tNow, y: rimVx(tNow) }
-        }
-      };
-    }
-  },
   /* =========================================================================
    * 7. FİZ.9.3.3 — Pascal İlkesi ve Hidrolik Kaldırma Sistemi
    * ========================================================================= */

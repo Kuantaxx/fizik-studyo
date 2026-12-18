@@ -7,6 +7,8 @@
 import { CONST, clamp, deg2rad, rad2deg, fmt, sci, waterWaveRefraction, craneLift, seismicTravel, seismicSignalAt, stringPulse, constantAcceleration } from '../../core/math.js';
 import { SURFACE_AMPLITUDE, surfaceWaveParticle } from './wave_media.js';
 import { PALETTE, drawRichText, drawRichCtxText } from '../../core/canvas2d.js';
+import { getStageLayout, drawStageHeader } from '../grade9/g9_visual_kit.js';
+import { drawMetalRect, drawWoodBox, drawGlassSlab, drawDigitalMeter, drawBrassPin, drawStatusLED, drawContactShadow, rgbaFromHex } from '../enrichment_helpers.js';
 
 const _rcdHumanAssets = {
   normal: { src: 'assets/rcd_human.png', img: null, loaded: false, failed: false },
@@ -1773,171 +1775,599 @@ export const GRADE10_EXTRA_TYMM = [
       state.eLossJ = (state.eLossJ || 0) + pLoss * step;
     },
     render2D(lab, state) {
-      const { ctx, colors: c, insets } = lab;
-      const stacked = lab.width - insets.left - insets.right < 560;
-      lab.setView(0, 0, stacked ? 13.1 : 22, '', stacked ? 19.6 : 11.4);
+      const { ctx, colors: c } = lab;
+      const dark = Boolean(lab.isDark);
+      lab.setView(0, 0, 22, '', 11.4);
       lab.drawStudioBay({ mode: 'mechanics' });
 
-      const sourceEta = { hydro: 0.78, wind: 0.42, solar: 0.22 }[state.source];
-      const loadEta = { led: 0.80, incandescent: 0.10, heater: 0.95 }[state.loadType];
-      const input = state.P_in;
+      const sourceEta = { hydro: 0.78, wind: 0.42, solar: 0.22 }[state.source] ?? 0.78;
+      const loadEta = { led: 0.80, incandescent: 0.10, heater: 0.95 }[state.loadType] ?? 0.80;
+      const input = clamp(Number(state.P_in) || 500, 100, 1000);
       const electrical = input * sourceEta;
       const useful = electrical * loadEta;
       const sourceLoss = input - electrical;
       const loadLoss = electrical - useful;
-      const teal = lab.isDark ? '#67e8f9' : '#036582';
-      const gold = lab.isDark ? '#fcd34d' : '#895016';
-      const green = lab.isDark ? '#6ee7b7' : '#166747';
-      const heat = lab.isDark ? '#fdba74' : '#9a4330';
-      const nodes = [
-        {
-          title: { hydro: 'Su Deposu', wind: 'Rüzgâr', solar: 'Güneş Işığı' }[state.source],
-          readout: `${fmt(input, 0)} W giriş`, color: teal, kind: state.source
-        },
-        {
-          title: state.source === 'solar' ? 'Fotovoltaik Panel' : 'Türbin ve Jeneratör',
-          readout: `${fmt(electrical, 0)} W elektrik`,
-          loss: `${fmt(sourceLoss, 0)} W ısı kaybı`, color: gold,
-          kind: state.source === 'solar' ? 'panel' : 'turbine'
-        },
-        {
-          title: { led: 'Işık Diyodu', incandescent: 'Akkor Lamba', heater: 'Isıtıcı' }[state.loadType],
-          readout: `${fmt(useful, 0)} W yararlı güç`,
-          loss: `${fmt(loadLoss, 0)} W ısı kaybı`, color: green, kind: state.loadType
-        }
-      ];
-      const stage = stacked ? [7.1, 3.3, -0.5].map(y => [0, y]) : [-6.8, 0, 6.8].map(x => [x, 2.15]);
-      const cardW = stacked ? 11.6 : 5.5;
-      const cardH = stacked ? 2.85 : 4.8;
-      const pipeColor = lab.isDark ? '#496677' : '#9ab6be';
+      const totalEtaPct = sourceEta * loadEta * 100;
+      const pFrac = clamp((input - 100) / 900, 0, 1);
+      const elFrac = clamp(electrical / 780, 0, 1);
+      const useFrac = clamp(useful / 750, 0, 1);
+      const phase = Number(state.phase) || 0;
 
-      for (let i = 0; i < stage.length - 1; i++) {
-        const [x1, y1] = stage[i];
-        const [x2, y2] = stage[i + 1];
-        const route = stacked
-          ? [[x1, y1 - cardH / 2], [x2, y2 + cardH / 2]]
-          : [[x1 + cardW / 2, y1], [x2 - cardW / 2, y2]];
-        const ratio = i === 0 ? 1 : sourceEta;
-        drawWire(lab, route, pipeColor, clamp(lab.scale * 0.29, 4, 13));
-        drawWire(lab, route, nodes[i].color, clamp(lab.scale * 0.18 * ratio, 2, 9));
-        if (input > 0) drawCarrierDots(lab, route, state.phase, 0.55, '#fbfdff', 2);
-      }
+      const teal = dark ? '#38bdf8' : '#0284c7';
+      const gold = dark ? '#fbbf24' : '#b45309';
+      const green = dark ? '#34d399' : '#047857';
+      const heatCol = dark ? '#fb923c' : '#c2410c';
 
-      for (const [i, node] of nodes.entries()) {
-        const [x, y] = stage[i];
-        lab.drawCircuitPanel(x - cardW / 2, y + cardH / 2, x + cardW / 2, y - cardH / 2);
-        drawEnergyApparatus(lab, stacked ? x - 3.55 : x, stacked ? y : y + 0.16,
-          clamp(lab.scale * (stacked ? 0.06 : 0.047), 0.65, 1.42), node.kind, state.phase, node.color);
-        const tx = lab.toScreen(stacked ? x - 1.7 : x, y).x;
-        const p = value => lab.toScreen(x, y + value).y;
-        const align = stacked ? 'left' : 'center';
-        const compactCard = lab.height < 430 || lab.width < 760;
-        ctx.fillStyle = node.color;
-        drawRichText(ctx, node.title, tx, p(stacked ? 0.92 : (compactCard ? 1.85 : 1.69)), compactCard ? 9.5 : 13, '700', align);
-        ctx.fillStyle = c.text;
-        drawRichText(ctx, node.readout, tx, p(stacked ? 0.00 : (compactCard ? -1.05 : -1.22)), compactCard ? 9 : 12, '700', align);
-        if (node.loss) {
-          ctx.fillStyle = heat;
-          drawRichText(ctx, node.loss, tx, p(stacked ? -0.88 : (compactCard ? -2.05 : -1.83)), compactCard ? 8 : 10, '600', align);
-        }
-      }
+      const srcTitle = { hydro: 'Hidroelektrik Baraj', wind: 'Rüzgâr Türbini', solar: 'Fotovoltaik Panel' }[state.source] || 'Kaynak';
+      const loadTitle = { led: 'Işık Diyodu (%80)', incandescent: 'Akkor Lamba (%10)', heater: 'Elektrikli Isıtıcı (%95)' }[state.loadType] || 'Alıcı';
 
-      const barX = stacked ? 5.7 : 9.5;
-      const barY = stacked ? [-3.08, -5.24, -7.41] : [-1.8, -3.1, -4.4];
-      const rows = [
-        ['Giriş gücü', input, teal],
-        ['Elektrik ve ısı kaybı', electrical, gold, sourceLoss],
-        [`Son denge · %${fmt(sourceEta * loadEta * 100, 1)} verim`, useful, green, sourceLoss + loadLoss]
-      ];
-      for (const [i, [label, val, color, loss]] of rows.entries()) {
-        const left = lab.toScreen(-barX, barY[i]);
-        const right = lab.toScreen(barX, barY[i]);
-        const w = right.x - left.x;
-        const h = clamp(lab.scale * 0.33, 7, 14);
-        const filled = w * val / Math.max(1, input);
+      // Unified Flagship Studio Stage Layout
+      const L = getStageLayout(lab, { headerH: 50, footerH: 58, padX: 16, padY: 10, gap: 10 });
+      const { x: bx, y: by, w: bw, h: bh } = L.body;
+      const compact = bw < 620 || bh < 250;
+      const uScale = clamp(Math.min(bw / 760, bh / 285), 0.60, 1.28);
+
+      // 1) Flagship Studio Header
+      drawStageHeader(ctx, L.header, `${srcTitle} → ${loadTitle}`, {
+        subtitle: `Giriş ${fmt(input, 0)} W  ·  Elektrik ${fmt(electrical, 0)} W  ·  Faydalı ${fmt(useful, 0)} W  ·  Isı Kaybı ${fmt(sourceLoss + loadLoss, 0)} W`,
+        badge: `%${fmt(totalEtaPct, 1)} Verim`,
+        accent: green,
+        dark
+      });
+
+      // 2) Atmospheric Overhead Spotlight & Grounded Walnut Studio Workbench
+      ctx.save();
+      const spotG = ctx.createRadialGradient(bx + bw * 0.5, by + bh * 0.25, 18, bx + bw * 0.5, by + bh * 0.5, Math.max(bw, bh) * 0.72);
+      spotG.addColorStop(0, dark ? 'rgba(56,189,248,0.10)' : 'rgba(56,189,248,0.06)');
+      spotG.addColorStop(0.55, dark ? 'rgba(30,41,59,0.20)' : 'rgba(226,232,240,0.22)');
+      spotG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = spotG;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 12);
+      ctx.fill();
+      ctx.restore();
+
+      const benchH = clamp(20 * uScale, 15, 24);
+      const benchY = by + bh - benchH - 8;
+      drawWoodBox(ctx, bx + 6, benchY, bw - 12, benchH, { tone: dark ? 'walnut' : 'spruce', radius: 5, grains: 8, cleats: true, shadow: 6 });
+      drawBrassPin(ctx, bx + 20, benchY + benchH * 0.5, 3, 'brass');
+      drawBrassPin(ctx, bx + bw - 20, benchY + benchH * 0.5, 3, 'brass');
+
+      const srcX = bx + bw * 0.19;
+      const genX = bx + bw * 0.51;
+      const loadX = bx + bw * 0.83;
+
+      // Helper: realistic rising translucent thermal loss plumes
+      const drawHeatPlumes = (cx, baseY, lossW, maxW) => {
+        const ratio = clamp(lossW / Math.max(1, maxW), 0, 1);
+        if (ratio < 0.03) return;
+        const count = Math.max(2, Math.round(2 + ratio * 4));
+        const plumeH = (24 + ratio * 54) * uScale;
         ctx.save();
-        ctx.fillStyle = c.text;
-        drawRichText(ctx, label, left.x, left.y - h * 0.5 - 8, 11, '700', 'left');
+        for (let i = 0; i < count; i++) {
+          const spread = (i - (count - 1) * 0.5) * 14 * uScale;
+          const drift = (phase * (1.2 + ratio * 1.4) + i * 1.37) % 1;
+          ctx.beginPath();
+          for (let s = 0; s <= 12; s++) {
+            const u = s / 12;
+            const y = baseY - u * plumeH;
+            const x = cx + spread + Math.sin(u * Math.PI * 2.5 - phase * 4.2 + i * 1.7) * (5 + u * 5.5) * uScale;
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          const g = ctx.createLinearGradient(cx, baseY, cx, baseY - plumeH);
+          g.addColorStop(0, `rgba(249,115,22,${(0.22 + ratio * 0.45).toFixed(2)})`);
+          g.addColorStop(0.65, `rgba(239,68,68,${(0.12 + ratio * 0.28).toFixed(2)})`);
+          g.addColorStop(1, 'rgba(239,68,68,0)');
+          ctx.strokeStyle = g;
+          ctx.lineWidth = (1.7 + ratio * 1.8) * uScale;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          const my = baseY - drift * plumeH;
+          const mx = cx + spread + Math.sin(drift * 6 + i) * 5.5 * uScale;
+          ctx.fillStyle = `rgba(251,146,60,${((1 - drift) * (0.30 + ratio * 0.48)).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(mx, my, (1.8 + ratio * 1.5) * uScale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      // 3) MECHANICAL DRIVE SHAFT OR DC CABLE (Left -> Center) & INSULATED POWER CABLES (Center -> Right)
+      const shaftY = benchY - 46 * uScale;
+      const genW = 132 * uScale;
+      const genH = 88 * uScale;
+      const genTop = benchY - genH;
+
+      if (state.source === 'hydro' || state.source === 'wind') {
+        const sx1 = srcX + (state.source === 'hydro' ? 46 : 12) * uScale;
+        const sx2 = genX - genW * 0.5;
+        drawMetalRect(ctx, sx1, shaftY - 4.5 * uScale, Math.max(12, sx2 - sx1), 9 * uScale, { tone: 'steel', dir: 'v', radius: 2 });
+        ctx.save();
         ctx.beginPath();
-        ctx.roundRect(left.x, left.y - h * 0.5, w, h, 3);
+        ctx.rect(sx1, shaftY - 4.5 * uScale, Math.max(12, sx2 - sx1), 9 * uScale);
         ctx.clip();
-        ctx.fillStyle = lab.isDark ? '#284653' : '#d7e7e9';
-        ctx.fillRect(left.x, left.y - h * 0.5, w, h);
-        const barGrad = ctx.createLinearGradient(left.x, left.y - h * 0.5, left.x, left.y + h * 0.5);
-        barGrad.addColorStop(0, color);
-        barGrad.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.35)' : 'rgba(255, 255, 255, 0.25)');
-        ctx.fillStyle = color;
-        ctx.fillRect(left.x, left.y - h * 0.5, filled, h);
-        ctx.fillStyle = barGrad;
-        ctx.fillRect(left.x, left.y - h * 0.5, filled, h);
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        ctx.fillRect(left.x, left.y - h * 0.5, filled, Math.max(1.5, h * 0.26));
-        if (loss > 0) {
-          const lossGrad = ctx.createLinearGradient(left.x + filled, 0, left.x + w, 0);
-          lossGrad.addColorStop(0, lab.isDark ? '#c56f50' : '#c38866');
-          lossGrad.addColorStop(1, lab.isDark ? '#9a3412' : '#ea580c');
-          ctx.fillStyle = lossGrad;
-          ctx.fillRect(left.x + filled, left.y - h * 0.5, w - filled, h);
+        ctx.strokeStyle = 'rgba(15,23,42,0.45)';
+        ctx.lineWidth = 2.2 * uScale;
+        const step = 14 * uScale;
+        const shift = (phase * 32) % step;
+        for (let x = sx1 - step; x < sx2 + step; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x + shift, shaftY - 6 * uScale);
+          ctx.lineTo(x + shift + 6 * uScale, shaftY + 6 * uScale);
+          ctx.stroke();
+        }
+        ctx.restore();
+        const midX = (sx1 + sx2) * 0.5;
+        drawMetalRect(ctx, midX - 5 * uScale, shaftY + 4 * uScale, 10 * uScale, benchY - (shaftY + 4 * uScale), { tone: 'dark', dir: 'h', radius: 2 });
+        drawMetalRect(ctx, midX - 9 * uScale, shaftY - 8 * uScale, 18 * uScale, 16 * uScale, { tone: 'brass', dir: 'v', radius: 3 });
+        drawBrassPin(ctx, midX, shaftY, 3 * uScale, 'steel');
+      } else {
+        const cx1 = srcX + 42 * uScale;
+        const cy1 = benchY - 26 * uScale;
+        const cx2 = genX - genW * 0.5;
+        const cy2 = benchY - 24 * uScale;
+        ctx.save();
+        ctx.strokeStyle = teal;
+        ctx.lineWidth = 4.2 * uScale;
+        ctx.beginPath();
+        ctx.moveTo(cx1, cy1);
+        ctx.quadraticCurveTo((cx1 + cx2) * 0.5, benchY - 6 * uScale, cx2, cy2);
+        ctx.stroke();
+        for (let k = 0; k < 4; k++) {
+          const u = (phase * (0.45 + pFrac * 0.55) + k / 4) % 1;
+          const qx = (1 - u) * (1 - u) * cx1 + 2 * (1 - u) * u * ((cx1 + cx2) * 0.5) + u * u * cx2;
+          const qy = (1 - u) * (1 - u) * cy1 + 2 * (1 - u) * u * (benchY - 6 * uScale) + u * u * cy2;
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(qx, qy, 3.2 * uScale, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.restore();
       }
-      const hrs = clamp(Number(state.runHours ?? 5), 1, 24);
-      const pDailyNote = lab.toScreen(0, stacked ? -8.95 : -5.22);
+
+      // Catenary Insulated Copper Power Cables (Center -> Right Load)
+      const wireX1 = genX + genW * 0.5;
+      const wireY1 = benchY - 30 * uScale;
+      const wireX2 = loadX - 38 * uScale;
+      const wireY2 = benchY - 22 * uScale;
+      const wireMidX = (wireX1 + wireX2) * 0.5;
+      const wireSagY = benchY - 4 * uScale;
       ctx.save();
-      const hourWidth = Math.min(10, lab.scale * 0.28);
-      for (let hour = 0; hour < 24; hour++) {
-        ctx.fillStyle = hour < hrs ? PALETTE.emerald : c.textMuted;
-        ctx.globalAlpha = hour < hrs ? 1 : 0.32;
-        ctx.fillRect(pDailyNote.x + (hour - 12) * hourWidth, pDailyNote.y + 8, hourWidth * 0.8, 3);
+      ctx.strokeStyle = dark ? '#64748b' : '#475569';
+      ctx.lineWidth = 3.6 * uScale;
+      ctx.beginPath();
+      ctx.moveTo(wireX1, wireY1 + 10 * uScale);
+      ctx.quadraticCurveTo(wireMidX, wireSagY + 7 * uScale, wireX2, wireY2 + 8 * uScale);
+      ctx.stroke();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 4.6 * uScale;
+      ctx.beginPath();
+      ctx.moveTo(wireX1, wireY1);
+      ctx.quadraticCurveTo(wireMidX, wireSagY - 2 * uScale, wireX2, wireY2);
+      ctx.stroke();
+      const pulseCount = Math.max(3, Math.round(3 + elFrac * 4));
+      for (let k = 0; k < pulseCount; k++) {
+        const u = (phase * (0.45 + elFrac * 0.85) + k / pulseCount) % 1;
+        const px = (1 - u) * (1 - u) * wireX1 + 2 * (1 - u) * u * wireMidX + u * u * wireX2;
+        const py = (1 - u) * (1 - u) * wireY1 + 2 * (1 - u) * u * (wireSagY - 2 * uScale) + u * u * wireY2;
+        ctx.fillStyle = 'rgba(251,191,36,0.38)';
+        ctx.beginPath(); ctx.arc(px, py, 6.2 * uScale, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(px, py, 3.0 * uScale, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      // 4) LEFT STATION — Flagship Physical Energy Source
+      if (state.source === 'hydro') {
+        const damX = srcX - 66 * uScale;
+        const damW = 56 * uScale;
+        const damH = 114 * uScale;
+        const damTop = benchY - damH;
+        const waterH = (damH - 14 * uScale) * (0.42 + pFrac * 0.48);
+        const waterTop = benchY - 8 * uScale - waterH;
+
+        drawContactShadow(ctx, damX + damW * 0.5, benchY + 1, damW * 0.65, 4, 0.34);
+        // Animated turquoise reservoir water behind glass wall
+        ctx.save();
+        const wGrad = ctx.createLinearGradient(0, waterTop, 0, benchY - 6 * uScale);
+        wGrad.addColorStop(0, 'rgba(56,189,248,0.88)');
+        wGrad.addColorStop(1, 'rgba(3,105,161,0.96)');
+        ctx.fillStyle = wGrad;
+        ctx.beginPath();
+        ctx.moveTo(damX + 4, benchY - 6 * uScale);
+        ctx.lineTo(damX + 4, waterTop);
+        for (let sx = 4; sx <= damW - 10; sx += 5) {
+          ctx.lineTo(damX + sx, waterTop + Math.sin(phase * 3.8 + sx * 0.25) * 2.2 * uScale);
+        }
+        ctx.lineTo(damX + damW - 10, benchY - 6 * uScale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        drawGlassSlab(ctx, damX, damTop, damW - 10 * uScale, damH, { tint: '#38bdf8', radius: 4, dark, opacity: 0.72, streaks: true });
+        drawMetalRect(ctx, damX + damW - 12 * uScale, damTop, 12 * uScale, damH, { tone: 'steel', dir: 'h', radius: 3, bolts: true });
+
+        // Pressurized brass sluice nozzle & parabolic jet
+        const nozX = damX + damW;
+        const nozY = benchY - 68 * uScale;
+        drawMetalRect(ctx, nozX - 3 * uScale, nozY - 6 * uScale, 14 * uScale, 12 * uScale, { tone: 'brass', dir: 'v', radius: 2 });
+
+        const wheelCx = srcX + 28 * uScale;
+        const wheelCy = shaftY;
+        const wheelR = 33 * uScale;
+        ctx.save();
+        const jetGrad = ctx.createLinearGradient(nozX + 8 * uScale, nozY, wheelCx - 4 * uScale, wheelCy - 18 * uScale);
+        jetGrad.addColorStop(0, 'rgba(186,230,253,0.96)');
+        jetGrad.addColorStop(1, 'rgba(14,165,233,0.75)');
+        ctx.strokeStyle = jetGrad;
+        ctx.lineWidth = (4.8 + pFrac * 6.5) * uScale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(nozX + 9 * uScale, nozY);
+        ctx.quadraticCurveTo(nozX + 24 * uScale, nozY, wheelCx - 4 * uScale, wheelCy - wheelR * 0.56);
+        ctx.stroke();
+        for (let d = 0; d < 7; d++) {
+          const u = (phase * (1.8 + pFrac * 1.4) + d / 7) % 1;
+          const dx = wheelCx - 6 * uScale + Math.cos(-0.6 + d * 0.35) * u * 26 * uScale;
+          const dy = wheelCy - wheelR * 0.4 + u * 34 * uScale;
+          ctx.fillStyle = `rgba(186,230,253,${(1 - u).toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(dx, dy, (1.8 + (1 - u) * 2.2) * uScale, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // Pelton turbine stand + 12-bucket bronze/steel runner
+        drawMetalRect(ctx, wheelCx - 7 * uScale, wheelCy, 14 * uScale, benchY - wheelCy, { tone: 'dark', dir: 'h', radius: 2 });
+        ctx.save();
+        ctx.translate(wheelCx, wheelCy);
+        ctx.rotate(phase * (1.6 + pFrac * 2.6));
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4.2 * uScale;
+        ctx.beginPath(); ctx.arc(0, 0, wheelR * 0.78, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 12; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI * 2) / 12);
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2.4 * uScale;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(wheelR * 0.85, 0); ctx.stroke();
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath(); ctx.arc(wheelR * 0.92, 0, 5.2 * uScale, -0.8, 2.2); ctx.fill();
+          ctx.restore();
+        }
+        drawBrassPin(ctx, 0, 0, 8 * uScale, 'brass');
+        ctx.restore();
+      } else if (state.source === 'wind') {
+        const mastX = srcX + 10 * uScale;
+        const hubY = benchY - 104 * uScale;
+        const bladeR = 47 * uScale;
+        ctx.save();
+        const streamCount = Math.round(4 + pFrac * 4);
+        for (let i = 0; i < streamCount; i++) {
+          const sy = hubY - 46 * uScale + (i / Math.max(1, streamCount - 1)) * 92 * uScale;
+          const u = (phase * (0.9 + pFrac * 1.4) + i * 0.29) % 1;
+          const sx = srcX - 96 * uScale + u * 86 * uScale;
+          const len = (24 + pFrac * 26) * uScale;
+          const wGrad = ctx.createLinearGradient(sx - len, sy, sx, sy);
+          wGrad.addColorStop(0, 'rgba(56,189,248,0)');
+          wGrad.addColorStop(1, dark ? 'rgba(125,211,252,0.75)' : 'rgba(2,132,199,0.58)');
+          ctx.strokeStyle = wGrad;
+          ctx.lineWidth = (1.6 + pFrac * 1.2) * uScale;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sx - len, sy);
+          ctx.quadraticCurveTo(sx - len * 0.5, sy + Math.sin(phase * 3 + i) * 4 * uScale, sx, sy);
+          ctx.stroke();
+        }
+        ctx.restore();
+        drawContactShadow(ctx, mastX, benchY + 1, 28 * uScale, 4, 0.34);
+        drawMetalRect(ctx, mastX - 24 * uScale, benchY - 10 * uScale, 48 * uScale, 10 * uScale, { tone: 'dark', dir: 'v', radius: 3, bolts: true });
+        drawMetalRect(ctx, mastX - 6 * uScale, hubY, 12 * uScale, benchY - 10 * uScale - hubY, { tone: 'steel', dir: 'h', radius: 2 });
+        drawMetalRect(ctx, mastX - 10 * uScale, hubY - 9 * uScale, 28 * uScale, 18 * uScale, { tone: 'anodized', dir: 'v', radius: 6 });
+
+        ctx.save();
+        ctx.translate(mastX - 4 * uScale, hubY);
+        ctx.rotate(phase * (1.8 + pFrac * 3.0));
+        for (let i = 0; i < 3; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI * 2) / 3);
+          const bGrad = ctx.createLinearGradient(0, 0, 8 * uScale, -bladeR);
+          bGrad.addColorStop(0, '#f8fafc');
+          bGrad.addColorStop(1, '#94a3b8');
+          ctx.fillStyle = bGrad;
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, -4 * uScale);
+          ctx.quadraticCurveTo(8 * uScale, -bladeR * 0.42, 2 * uScale, -bladeR);
+          ctx.quadraticCurveTo(-3 * uScale, -bladeR * 0.55, -2.5 * uScale, -4 * uScale);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        drawBrassPin(ctx, 0, 0, 7.5 * uScale, 'brass');
+        ctx.restore();
+      } else {
+        const sunX = srcX - 58 * uScale;
+        const sunY = benchY - 122 * uScale;
+        const panCx = srcX + 8 * uScale;
+        const panCy = benchY - 48 * uScale;
+        ctx.save();
+        const rayAlpha = 0.14 + pFrac * 0.24;
+        const rayGrad = ctx.createLinearGradient(sunX, sunY, panCx, panCy);
+        rayGrad.addColorStop(0, `rgba(253,224,71,${rayAlpha.toFixed(2)})`);
+        rayGrad.addColorStop(1, 'rgba(251,191,36,0.03)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(sunX - 10 * uScale, sunY + 12 * uScale);
+        ctx.lineTo(sunX + 18 * uScale, sunY - 8 * uScale);
+        ctx.lineTo(panCx + 42 * uScale, panCy - 12 * uScale);
+        ctx.lineTo(panCx - 40 * uScale, panCy + 18 * uScale);
+        ctx.closePath();
+        ctx.fill();
+        for (let i = 0; i < 6; i++) {
+          const u = (phase * (0.85 + pFrac * 0.9) + i / 6) % 1;
+          const off = ((i % 3) - 1) * 16 * uScale;
+          const px = sunX + (panCx - sunX + off) * u;
+          const py = sunY + (panCy - sunY - off * 0.35) * u;
+          ctx.fillStyle = `rgba(254,240,138,${(0.95 - u * 0.65).toFixed(2)})`;
+          ctx.beginPath(); ctx.arc(px, py, (2.2 + pFrac * 1.5) * uScale, 0, Math.PI * 2); ctx.fill();
+        }
+        const sunHalo = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, (24 + pFrac * 16) * uScale);
+        sunHalo.addColorStop(0, '#fef08a');
+        sunHalo.addColorStop(0.45, 'rgba(251,191,36,0.75)');
+        sunHalo.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = sunHalo;
+        ctx.beginPath(); ctx.arc(sunX, sunY, (24 + pFrac * 16) * uScale, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(sunX, sunY, 12 * uScale, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        drawContactShadow(ctx, panCx, benchY + 1, 24 * uScale, 4, 0.34);
+        drawMetalRect(ctx, panCx - 18 * uScale, benchY - 9 * uScale, 36 * uScale, 9 * uScale, { tone: 'dark', dir: 'v', radius: 3, bolts: true });
+        drawMetalRect(ctx, panCx - 4.5 * uScale, panCy, 9 * uScale, benchY - 9 * uScale - panCy, { tone: 'steel', dir: 'h', radius: 2 });
+        ctx.save();
+        ctx.translate(panCx, panCy);
+        ctx.rotate(-0.42);
+        const pw = 92 * uScale;
+        const ph = 48 * uScale;
+        drawMetalRect(ctx, -pw * 0.5 - 4, -ph * 0.5 - 4, pw + 8, ph + 8, { tone: 'aluminum', dir: 'v', radius: 5 });
+        const cellGrad = ctx.createLinearGradient(-pw * 0.5, -ph * 0.5, pw * 0.5, ph * 0.5);
+        cellGrad.addColorStop(0, '#1e3a8a');
+        cellGrad.addColorStop(0.5, '#1d4ed8');
+        cellGrad.addColorStop(1, '#172554');
+        ctx.fillStyle = cellGrad;
+        ctx.fillRect(-pw * 0.5, -ph * 0.5, pw, ph);
+        ctx.strokeStyle = 'rgba(226,232,240,0.48)';
+        ctx.lineWidth = 1;
+        for (let gx = -2; gx <= 2; gx++) {
+          ctx.beginPath(); ctx.moveTo(gx * (pw / 6), -ph * 0.5); ctx.lineTo(gx * (pw / 6), ph * 0.5); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(-pw * 0.5, 0); ctx.lineTo(pw * 0.5, 0); ctx.stroke();
+        drawGlassSlab(ctx, -pw * 0.5, -ph * 0.5, pw, ph, { tint: '#93c5fd', radius: 2, dark, opacity: 0.32, streaks: true });
+        ctx.restore();
+      }
+
+      // 5) CENTER STATION — Flagship Copper-Wound Generator / MPPT Inverter + Integrated Digital Wattmeter
+      drawHeatPlumes(genX, genTop - 4 * uScale, sourceLoss, 800);
+      drawContactShadow(ctx, genX, benchY + 1, genW * 0.54, 5, 0.38);
+      drawMetalRect(ctx, genX - genW * 0.5, genTop, genW, genH - 5 * uScale, { tone: 'anodized', dir: 'v', radius: 8, bolts: true });
+      // Machined top cooling radiator fins
+      for (let f = -4; f <= 4; f++) {
+        drawMetalRect(ctx, genX + f * 11 * uScale - 2.5 * uScale, genTop - 6 * uScale, 5 * uScale, 7 * uScale, { tone: 'steel', dir: 'h', radius: 1 });
+      }
+      // Left spinning copper armature viewport (or MPPT LEDs for solar)
+      const winX = genX - genW * 0.27;
+      const winY = genTop + genH * 0.48;
+      if (state.source !== 'solar') {
+        ctx.save();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(winX, winY, 21 * uScale, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2.8 * uScale;
+        ctx.stroke();
+        ctx.translate(winX, winY);
+        ctx.rotate(phase * (2.2 + pFrac * 3.0));
+        for (let k = 0; k < 4; k++) {
+          ctx.rotate(Math.PI / 2);
+          drawMetalRect(ctx, -4 * uScale, -16 * uScale, 8 * uScale, 12 * uScale, { tone: 'brass', dir: 'h', radius: 2 });
+        }
+        drawBrassPin(ctx, 0, 0, 5 * uScale, 'steel');
+        ctx.restore();
+      } else {
+        drawMetalRect(ctx, winX - 18 * uScale, winY - 22 * uScale, 36 * uScale, 44 * uScale, { tone: 'dark', dir: 'v', radius: 5 });
+        for (let b = 0; b < 4; b++) {
+          drawStatusLED(ctx, winX, winY + 13 * uScale - b * 9 * uScale, 3.6 * uScale, '#34d399', elFrac >= (b + 0.5) / 4, dark);
+        }
+      }
+      // Recessed Digital Wattmeter on right half of generator chassis
+      drawDigitalMeter(ctx, genX - 2 * uScale, genTop + 12 * uScale, genW * 0.47, genH - 28 * uScale, {
+        title: 'ELEKTRİK',
+        value: fmt(electrical, 0),
+        unit: 'W',
+        accent: gold,
+        dark,
+        ledOn: true,
+        radius: 6
+      });
+      drawBrassPin(ctx, genX + genW * 0.5, wireY1, 4.2 * uScale, 'brass');
+      drawBrassPin(ctx, genX + genW * 0.5, wireY1 + 10 * uScale, 4.2 * uScale, 'steel');
+
+      // 6) RIGHT STATION — Flagship Physical Output Load (LED / Incandescent / Heater)
+      if (state.loadType === 'led') {
+        const domeCy = benchY - 64 * uScale;
+        drawHeatPlumes(loadX, domeCy - 30 * uScale, loadLoss, 500);
+        ctx.save();
+        const glowR = (46 + useFrac * 82) * uScale;
+        const lightGrad = ctx.createRadialGradient(loadX, domeCy, 6 * uScale, loadX, domeCy, glowR);
+        lightGrad.addColorStop(0, `rgba(236,253,245,${(0.48 + useFrac * 0.50).toFixed(2)})`);
+        lightGrad.addColorStop(0.42, `rgba(52,211,153,${(0.20 + useFrac * 0.34).toFixed(2)})`);
+        lightGrad.addColorStop(1, 'rgba(52,211,153,0)');
+        ctx.fillStyle = lightGrad;
+        ctx.beginPath(); ctx.arc(loadX, domeCy, glowR, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        drawContactShadow(ctx, loadX, benchY + 1, 34 * uScale, 4, 0.36);
+        drawMetalRect(ctx, loadX - 32 * uScale, benchY - 12 * uScale, 64 * uScale, 12 * uScale, { tone: 'dark', dir: 'v', radius: 4, bolts: true });
+        for (let k = 0; k < 4; k++) {
+          drawMetalRect(ctx, loadX - 24 * uScale, benchY - (20 + k * 7) * uScale, 48 * uScale, 5.5 * uScale, { tone: k % 2 === 0 ? 'aluminum' : 'steel', dir: 'v', radius: 2 });
+        }
+        drawGlassSlab(ctx, loadX - 24 * uScale, domeCy - 24 * uScale, 48 * uScale, 42 * uScale, { tint: '#34d399', radius: 22 * uScale, dark, opacity: 0.72, streaks: true });
+        ctx.save();
+        ctx.fillStyle = '#a7f3d0';
+        ctx.beginPath(); ctx.roundRect(loadX - 12 * uScale, benchY - 56 * uScale, 24 * uScale, 10 * uScale, 3); ctx.fill();
+        ctx.restore();
+      } else if (state.loadType === 'incandescent') {
+        const bulbCy = benchY - 74 * uScale;
+        drawHeatPlumes(loadX, bulbCy - 28 * uScale, loadLoss, 500);
+        ctx.save();
+        const lightR = (30 + useFrac * 48) * uScale;
+        const halo = ctx.createRadialGradient(loadX, bulbCy, 5, loadX, bulbCy, lightR);
+        halo.addColorStop(0, `rgba(254,240,138,${(0.38 + elFrac * 0.45).toFixed(2)})`);
+        halo.addColorStop(0.55, `rgba(251,146,60,${(0.16 + elFrac * 0.24).toFixed(2)})`);
+        halo.addColorStop(1, 'rgba(251,146,60,0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(loadX, bulbCy, lightR, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        drawContactShadow(ctx, loadX, benchY + 1, 32 * uScale, 4, 0.36);
+        drawMetalRect(ctx, loadX - 28 * uScale, benchY - 14 * uScale, 56 * uScale, 14 * uScale, { tone: 'dark', dir: 'v', radius: 4, bolts: true });
+        drawMetalRect(ctx, loadX - 15 * uScale, benchY - 44 * uScale, 30 * uScale, 30 * uScale, { tone: 'brass', dir: 'h', radius: 4 });
+        ctx.save();
+        ctx.fillStyle = dark ? 'rgba(254,243,199,0.16)' : 'rgba(255,251,235,0.68)';
+        ctx.strokeStyle = dark ? 'rgba(251,191,36,0.58)' : 'rgba(180,83,9,0.48)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(loadX, bulbCy, 28 * uScale, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = (2.2 + elFrac * 1.4) * uScale;
+        ctx.beginPath();
+        ctx.moveTo(loadX - 9 * uScale, benchY - 44 * uScale);
+        ctx.lineTo(loadX - 9 * uScale, bulbCy + 2 * uScale);
+        for (let s = 0; s <= 6; s++) {
+          ctx.lineTo(loadX - 9 * uScale + (s / 6) * 18 * uScale, bulbCy - 6 * uScale + (s % 2 === 0 ? -5 : 5) * uScale);
+        }
+        ctx.lineTo(loadX + 9 * uScale, benchY - 44 * uScale);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        const hW = 84 * uScale;
+        const hH = 78 * uScale;
+        const hTop = benchY - hH;
+        ctx.save();
+        const irR = (50 + useFrac * 70) * uScale;
+        const irGrad = ctx.createRadialGradient(loadX, hTop + hH * 0.45, 10, loadX, hTop + hH * 0.45, irR);
+        irGrad.addColorStop(0, `rgba(249,115,22,${(0.34 + useFrac * 0.44).toFixed(2)})`);
+        irGrad.addColorStop(0.55, `rgba(239,68,68,${(0.14 + useFrac * 0.22).toFixed(2)})`);
+        irGrad.addColorStop(1, 'rgba(239,68,68,0)');
+        ctx.fillStyle = irGrad;
+        ctx.beginPath(); ctx.arc(loadX, hTop + hH * 0.45, irR, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        drawHeatPlumes(loadX, hTop - 2 * uScale, useful, 750);
+        drawContactShadow(ctx, loadX, benchY + 1, hW * 0.56, 4, 0.36);
+        drawMetalRect(ctx, loadX - hW * 0.5, hTop, hW, hH - 4 * uScale, { tone: 'steel', dir: 'v', radius: 8, bolts: true });
+        ctx.save();
+        ctx.fillStyle = '#1c1917';
+        ctx.beginPath(); ctx.roundRect(loadX - hW * 0.4, hTop + 10 * uScale, hW * 0.8, hH - 24 * uScale, 5); ctx.fill();
+        for (let r = 0; r < 3; r++) {
+          const ry = hTop + (21 + r * 17) * uScale;
+          ctx.strokeStyle = `rgba(255,${Math.round(130 - useFrac * 60)},40,${(0.58 + useFrac * 0.42).toFixed(2)})`;
+          ctx.lineWidth = (3.4 + useFrac * 2.0) * uScale;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(loadX - hW * 0.34, ry); ctx.lineTo(loadX + hW * 0.34, ry); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 7) FLAGSHIP BOTTOM FOOTER: Clean Energy Conservation Bar + Daily kWh Readout
+      const barLeft = L.footer.x + 10;
+      const barW = L.footer.w - 20;
+      const barTop = L.footer.y + 18;
+      const barH = 14;
+      const uFracBar = clamp(useful / Math.max(1, input), 0, 1);
+      const sLossBar = clamp(sourceLoss / Math.max(1, input), 0, 1);
+
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.72)' : 'rgba(248,250,252,0.90)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(L.footer.x, L.footer.y, L.footer.w, L.footer.h, 10); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = c.text;
+      drawRichText(
+        ctx,
+        `Enerji Korunumu:  ${fmt(useful, 0)} W yararlı (%${fmt(totalEtaPct, 1)})  +  ${fmt(sourceLoss, 0)} W kaynak kaybı  +  ${fmt(loadLoss, 0)} W alıcı kaybı  =  ${fmt(input, 0)} W`,
+        barLeft,
+        barTop - 6,
+        compact ? 8.8 : 10.5,
+        '700',
+        'left'
+      );
+
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(barLeft, barTop, barW, barH, 5); ctx.clip();
+      const wUse = barW * uFracBar;
+      const wSrcL = barW * sLossBar;
+      const wLoadL = Math.max(0, barW - wUse - wSrcL);
+      ctx.fillStyle = green; ctx.fillRect(barLeft, barTop, wUse, barH);
+      ctx.fillStyle = '#f59e0b'; ctx.fillRect(barLeft + wUse, barTop, wSrcL, barH);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(barLeft + wUse + wSrcL, barTop, wLoadL, barH);
+      ctx.fillStyle = 'rgba(255,255,255,0.24)'; ctx.fillRect(barLeft, barTop, barW, 4);
+      ctx.restore();
+
+      const hrs = clamp(Number(state.runHours ?? 5), 1, 24);
       ctx.fillStyle = c.textMuted;
       drawRichText(
         ctx,
-        `Günlük çalışma: ${fmt(hrs, 0)} saat  ·  Giriş: ${fmt((input * hrs) / 1000, 2)} kWh  ·  Faydalı: ${fmt((useful * hrs) / 1000, 2)} kWh  ·  Isı kaybı: ${fmt(((input - useful) * hrs) / 1000, 2)} kWh`,
-        pDailyNote.x,
-        pDailyNote.y,
-        stacked ? 9.2 : 10.6,
+        `Günlük (${fmt(hrs, 0)} saat):  Giriş ${fmt((input * hrs) / 1000, 2)} kWh  ·  Faydalı ${fmt((useful * hrs) / 1000, 2)} kWh  ·  Isı kaybı ${fmt(((input - useful) * hrs) / 1000, 2)} kWh`,
+        L.footer.x + L.footer.w * 0.5,
+        barTop + barH + 13,
+        compact ? 8.5 : 9.8,
         '600',
         'center'
       );
       ctx.restore();
+
+      // 8) Direct Manipulation Scrub Handles on Each Physical Apparatus
       const sources = ['hydro', 'wind', 'solar'];
       const loads = ['led', 'incandescent', 'heater'];
       const sIdx = Math.max(0, sources.indexOf(state.source));
       const lIdx = Math.max(0, loads.indexOf(state.loadType));
+      const wSrc = lab.toWorld(srcX, benchY - 58 * uScale);
+      const wGen = lab.toWorld(genX, benchY - 44 * uScale);
+      const wLoad = lab.toWorld(loadX, benchY - 54 * uScale);
       lab.registerScrubHandle(
         'chain_power',
-        stacked ? 0 : -7.0,
-        stacked ? 5.6 : 1.0,
+        wSrc.x,
+        wSrc.y,
         (_dxPx, dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : state.P_in;
           state.P_in = clamp(Math.round((base - dyPx * 4.5) / 50) * 50, 100, 1000);
           state.syncUI?.();
         },
-        { radius: 22, color: teal, axis: 'y', hint: '↕ Giriş gücü (W)', getValue: () => state.P_in }
+        { radius: 24, color: teal, axis: 'y', hint: '↕ Giriş gücü (W)', getValue: () => state.P_in }
       );
       lab.registerScrubHandle(
         'chain_source',
-        stacked ? -3.4 : -7.0,
-        stacked ? 5.6 : -1.5,
+        wGen.x,
+        wGen.y,
         (dxPx, _dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : sIdx;
           state.source = sources[clamp(Math.round(base + dxPx / 48), 0, sources.length - 1)];
           state.syncUI?.();
         },
-        { radius: 20, color: gold, axis: 'x', hint: '⇄ Kaynak seç', getValue: () => sIdx }
+        { radius: 22, color: gold, axis: 'x', hint: '⇄ Kaynak seç', getValue: () => sIdx }
       );
       lab.registerScrubHandle(
         'chain_load',
-        stacked ? 3.4 : 7.0,
-        stacked ? -5.6 : -1.5,
+        wLoad.x,
+        wLoad.y,
         (dxPx, _dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : lIdx;
           state.loadType = loads[clamp(Math.round(base + dxPx / 48), 0, loads.length - 1)];
           state.syncUI?.();
         },
-        { radius: 20, color: green, axis: 'x', hint: '⇄ Alıcı seç', getValue: () => lIdx }
+        { radius: 22, color: green, axis: 'x', hint: '⇄ Alıcı seç', getValue: () => lIdx }
       );
     },
     measure(state) {

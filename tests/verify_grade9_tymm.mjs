@@ -100,10 +100,12 @@ const motionPlot = motion.measure().plot;
 assert.ok(motionPlot && typeof motionPlot.curveFn === 'function' && typeof motionPlot.secondaryFn === 'function');
 assert.ok(Math.abs(motionPlot.curveFn(360) - 2 * Math.PI * 6) < 1e-6);
 assert.ok(Math.abs(motionPlot.secondaryFn(360)) < 1e-6);
-const typesPlot = experiment('2.7').measure().plot;
-assert.equal(typesPlot.secondaryFn(0), 1.5); // v = Rω = 1 m × 1.5 rad/s
-assert.equal(typesPlot.curveFn(0), 0);
-assert.equal(typesPlot.curveFn(Math.PI / 1.5), 3);
+const parkCheck = experiment('2.7', { selected: 'ferris', trailMode: 'focus' });
+assert.equal(parkCheck.measure().plot, null);
+assert.equal(parkCheck.measure().metrics[0].value, 'Dönme Dolap');
+parkCheck.state.classification = 'donme';
+parkCheck.sim.onControlChange(parkCheck.state, 'classification');
+assert.equal(parkCheck.measure().metrics[2].value, 'Doğru');
 
 for (const fluidRho of [1000, 13600]) {
   const vertical = barometerTube({ altitude: 0, tiltDeg: 0, fluidRho });
@@ -343,7 +345,7 @@ function investigation(code) {
         assert.match(work().evidence.at(-1), /15\.70/);
       }
       if (code === 'FİZ.9.4.4') assert.match(work().evidence.at(-1), /41\.8/);
-      if (code === 'FİZ.9.2.7') assert.equal(state.rollT, 1);
+      if (code === 'FİZ.9.2.7') assert.equal(state.selected, 'wheel');
       assert.equal(work().ready, false);
       work().answers.fill('Kararım <b> ' + code);
       if (index) {

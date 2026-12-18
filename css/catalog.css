@@ -13,23 +13,6 @@ body.home-open #catalogBackdrop { z-index: 60; }
 body.home-open #catalogDrawer { z-index: 65; }
 #qrShareModal { z-index: 76; }
 
-.lab3d-search-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-}
-.lab3d-search-field,
-.lab3d-global-search { min-width: 0; }
-.lab3d-quick-row {
-  min-height: 44px;
-  align-items: flex-start;
-}
-.lab3d-quick-title {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.lab3d-quick-row .lab3d-quick-code { flex-shrink: 0; }
 
 .catalog-drawer { width: min(480px, 100vw); }
 .catalog-drawer .drawer-title {
@@ -49,16 +32,10 @@ body.home-open #catalogDrawer { z-index: 65; }
   color: var(--text-secondary);
   font-size: 0.875rem;
 }
-.catalog-drawer :is(.drawer-input, .tb-select, .tb-icon-btn, .grade-pill, .t-btn),
-.lab3d-drawer-search :is(.drawer-input, .t-btn),
-.lab3d-unit-pills .lab3d-unit-pill,
-.lab3d-teacher-plan-row :is(.t-btn, .tb-icon-btn),
-.lab3d-scene-modal-sheet > .guide-head .tb-icon-btn {
+.catalog-drawer :is(.drawer-input, .tb-select, .tb-icon-btn, .grade-pill, .t-btn) {
   min-height: 44px;
 }
-.catalog-drawer .tb-icon-btn,
-.lab3d-teacher-plan-row .tb-icon-btn,
-.lab3d-scene-modal-sheet > .guide-head .tb-icon-btn { min-width: 44px; }
+.catalog-drawer .tb-icon-btn { min-width: 44px; }
 .catalog-drawer .catalog-grades { margin-inline: 16px; }
 .catalog-group-list {
   display: grid;
@@ -91,22 +68,14 @@ body.home-open #catalogDrawer { z-index: 65; }
 }
 .catalog-drawer .cat-item-sub { font-size: 0.8125rem; }
 
-.lab3d-drawer-search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.lab3d-drawer-search .drawer-input { min-width: 0; }
-:is(.catalog-drawer, .lab3d-search-wrap, .lab3d-station-drawer, .lab3d-scene-modal-sheet) :is(button, select, input):focus-visible {
+.catalog-drawer :is(button, select, input):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 #btnResetHomeFilter[hidden],
 #btnResetCatalogFilter[hidden],
-.lab3d-reset-station[hidden] { display: none; }
 .home-card-meta,
-.home-card-meta.home-3d-badge,
-.lab3d-teacher-plan-meta {
+.home-card-meta.home-3d-badge {
   display: block;
   border: 0;
   background: transparent;
@@ -115,18 +84,6 @@ body.home-open #catalogDrawer { z-index: 65; }
   font-family: var(--font-sans);
   font-size: 0.8125rem;
   line-height: 1.4;
-}
-.lab3d-teacher-plan-open {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 6px 0;
-}
-.lab3d-teacher-plan-title {
-  display: block;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-size: 0.9375rem;
 }
 .qr-experiment-title {
   margin: 0 0 0.5rem;
@@ -139,8 +96,7 @@ body.home-open #catalogDrawer { z-index: 65; }
     flex-direction: column-reverse;
     gap: 4px;
   }
-  .lab3d-quick-row { gap: 4px; }
-}
+  }
 
 /* ============================================================================
  * FIGMA PAGE 5 SYNC — UNIFIED 126-SIM CATALOG DRAWER

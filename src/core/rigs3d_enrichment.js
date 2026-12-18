@@ -279,10 +279,7 @@ export function createEnrichmentRig3D(sim) {
         const pressureGauge = addDialGauge(vp, root, 2.35, 1.65, 0, 0.42, -0.2);
         const hud = addInstrumentDisplay(vp, root, [2.35, 2.62, 0], 1.72, 0.90);
 
-        if (vp.camera) {
-          vp.camera.position.set(0.4, 2.25, 5.7);
-          vp.controls?.target?.set(0.2, 1.48, 0);
-        }
+        vp.setCamera?.([0.4, 2.25, 5.7], [0.2, 1.48, 0]);
         return { carrier, subGroup, fishGroup, ballastFill, propeller, bladder, arrowB, arrowG, waterMat, pressureGauge, bubbles, hud, tankH, spin: 0 };
       },
       update3D(vp, ctx, st, dt = 0.016) {
@@ -304,7 +301,7 @@ export function createEnrichmentRig3D(sim) {
         const fVis = Math.max(0.05, fill);
         ctx.ballastFill.scale.y = fVis;
         ctx.ballastFill.position.y = -0.13 + fVis * 0.11;
-        ctx.spin += clamp(dt, 0, 0.05) * (isFish ? 3.5 : 5.5);
+        ctx.spin = st.t * (isFish ? 3.5 : 5.5);
         ctx.propeller.rotation.x = ctx.spin;
 
         const vAirFrac = (1 - fill) / pRatio;
@@ -541,7 +538,7 @@ export function createEnrichmentRig3D(sim) {
         const endY = 0.14 + 3.45 * sT;
         orientCylinderSegment(vp.THREE, ctx.strut, endX, 0.02, 0.85, endX, Math.max(0.08, endY - 0.08), 0.85, 1);
         orientCylinderSegment(vp.THREE, ctx.strutRear, endX, 0.02, -0.85, endX, Math.max(0.08, endY - 0.08), -0.85, 1);
-        ctx.wheelAng = (ctx.wheelAng || 0) + v * clamp(dt, 0, 0.05) * 1.4;
+        ctx.wheelAng = v * st.t * 1.4;
         for (const w of ctx.carWheels || []) w.rotation.x = ctx.wheelAng;
 
         const offset = v > vMax
@@ -714,10 +711,7 @@ export function createEnrichmentRig3D(sim) {
         root.add(bullet);
         const hud = addInstrumentDisplay(vp, root, [-2.05, 2.38, -0.35], 1.80, 0.92);
 
-        if (vp.camera) {
-          vp.camera.position.set(0.1, 2.1, 5.6);
-          vp.controls?.target?.set(0.1, 1.35, 0);
-        }
+        vp.setCamera?.([0.1, 2.1, 5.6], [0.1, 1.35, 0]);
         return { pivot, rod1, rod2, block, stand, barrel, bullet, peakArm, flashMat, flash, hud };
       },
       update3D(vp, ctx, st) {
@@ -923,10 +917,7 @@ export function createEnrichmentRig3D(sim) {
         const vceGauge = addDialGauge(vp, root, 0.62, 1.38, -0.82, 0.40, 0);
         const hud = addInstrumentDisplay(vp, root, [0, 2.28, -0.82], 2.08, 0.96);
 
-        if (vp.camera) {
-          vp.camera.position.set(0, 2.35, 5.2);
-          vp.controls?.target?.set(0, 0.75, -0.05);
-        }
+        vp.setCamera?.([0, 2.35, 5.2], [0, 0.75, -0.05]);
         return { ledMat, haloMat, halo, rbBody, rcBody, icGauge, vceGauge, carrierDots, hud, phaseT: 0 };
       },
       update3D(vp, ctx, st) {

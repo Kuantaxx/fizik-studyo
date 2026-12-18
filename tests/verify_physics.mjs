@@ -347,12 +347,13 @@ function runExperiment(code, overrides = {}, seconds = 0) {
 }
 
 {
-  const wheel = runExperiment('FİZ.9.2.7', { radius: 1.2, omega: 3 }, 1).m;
-  assert.equal(Number(wheel.metrics[0].value), 3.6);
-  assert.equal(Number(wheel.metrics[1].value), 2.09);
-  assert.equal(wheel.plot.curveFn(0), 0);
-  assert.ok(Math.abs(wheel.plot.curveFn(Math.PI / 3) - 7.2) < 1e-9);
-  assert.ok(Math.abs(wheel.plot.point.y - 3.6 * (1 - Math.cos(3))) < 1e-9);
+  const park = runExperiment('FİZ.9.2.7', { selected: 'wheel', trailMode: 'focus' }, 1);
+  assert.equal(park.m.plot, null);
+  assert.equal(park.m.metrics[0].value, 'Tren Tekerleği');
+  park.st.classification = 'bilesik';
+  park.sim.onControlChange(park.st, 'classification');
+  assert.equal(park.sim.measure(park.st).metrics[2].value, 'Doğru');
+  assert.equal(park.sim.measure(park.st).metrics[3].value, '1/6');
   for (const [bozunma, deltaA, deltaZ] of [['alfa', -4, -2], ['beta', 0, 1], ['gama', 0, 0]]) {
     const m = runExperiment('FİZ.12.4.8-radyoaktivite', { bozunma }).m;
     assert.deepEqual(m.row.slice(-2).map(Number), [deltaA, deltaZ]);

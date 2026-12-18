@@ -11,8 +11,8 @@ android {
         applicationId = "tr.edu.fizikstudyo"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9046103
-        versionName = "9.46.103"
+        versionCode = 9046104
+        versionName = "9.46.104"
     }
 
     buildTypes {

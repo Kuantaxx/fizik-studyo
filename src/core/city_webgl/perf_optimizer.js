@@ -60,33 +60,6 @@ function getMaterialKey(mat) {
   ].join('|');
 }
 
-export function createMaterialDeduplicator(protectedMaterials = new Set()) {
-  const pool = new Map();
-  return function deduplicate(root) {
-    let saved = 0;
-    const replaced = new Set();
-    root.traverse((obj) => {
-      if (!obj.isMesh || !obj.material || Array.isArray(obj.material)) return;
-      const mat = obj.material;
-      if (protectedMaterials.has(mat) || mat.userData?.dynamic) return;
-      const key = getMaterialKey(mat);
-      if (!key) return;
-      const existing = pool.get(key);
-      if (existing && existing !== mat) {
-        obj.material = existing;
-        replaced.add(mat);
-        saved++;
-      } else if (!existing) {
-        pool.set(key, mat);
-      }
-    });
-    for (const mat of replaced) {
-      if (!protectedMaterials.has(mat)) mat.dispose?.();
-    }
-    return saved;
-  };
-}
-
 /**
  * Bounded pool for reusing identical procedural CanvasTextures by deterministic key.
  */

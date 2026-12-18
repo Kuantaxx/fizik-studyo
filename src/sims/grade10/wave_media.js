@@ -77,11 +77,11 @@ export const WAVE_MEDIA_SIM = {
     'Açıkla: Sesin neden yoğun/elastik maddesel ortamda daha hızlı yayıldığını, ışığın ise boşlukta en yüksek hıza ulaştığını açıkla.'
   ],
   misconception: 'Bütün dalgaların aynı ortamda aynı süratle yayıldığı düşünülür. Ses maddesel ortamda yayılır. Işık vakumda da yayılır ve bu deneydeki saydam malzemelerde vakumdakinden daha yavaştır.',
-  boundary: 'Her yol 10 m ve homojendir. Hava yaklaşık 20 °C, su tatlı sudur. Cam borosilikat örneğidir. Dalga türü sabitken iki yol aynı zaman ölçeğiyle yavaşlatılır. Çizilen darbe genişliği şematiktir.',
+  boundary: 'İki yol eşit uzunluktadır ve her ortam homojendir. Hava yaklaşık 20 °C, su tatlı sudur. Cam borosilikat örneğidir. Dalga türü sabitken iki yol aynı zaman ölçeğiyle yavaşlatılır. Çizilen darbe genişliği şematiktir.',
   legend: [
     { color: PALETTE.blue, label: 'A Ortamı Darbesi' },
     { color: PALETTE.amber, label: 'B Ortamı Darbesi' },
-    { color: PALETTE.emerald, label: 'Bitiş Çizgisi (10 m)' }
+    { color: PALETTE.emerald, label: 'Bitiş Çizgisi' }
   ],
   controls: [
     { id: 'signal', label: 'Sinyal', type: 'select', default: 'sound', options: [
@@ -362,3 +362,22 @@ export const WAVE_MEDIA_SIM = {
     };
   }
 };
+
+// Gaussian pulses travel on a common metre axis. Sampling density is a renderer detail.
+export function pulsePair(st) {
+  const speed = 2.6, start = 2.35, cycleT = (2 * start + 2.4) / speed;
+  const tMod = st.t % cycleT;
+  const a1 = st.amp1 * (st.dir1 === 'up' ? 1 : -1);
+  const a2 = st.amp2 * (st.dir2 === 'up' ? 1 : -1);
+  const w = Math.max(0.35, st.width);
+  const c1 = speed * tMod - start, c2 = -c1;
+  const envelope = x => Math.exp(-((x / w) ** 2));
+  const evalP1 = x => a1 * envelope(x - c1);
+  const evalP2 = x => a2 * envelope(x - c2);
+  return {
+    speed, cycleT, tMod, c1, c2, a1, a2, w, evalP1, evalP2,
+    constructive: a1 * a2 >= 0,
+    evalSum: x => evalP1(x) + evalP2(x),
+    yMidAt: t => (a1 + a2) * envelope(speed * t - start)
+  };
+}

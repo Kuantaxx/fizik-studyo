@@ -177,14 +177,14 @@
   },
   {
     "code": "FİZ.9.2.7",
-    "title": "Hareket Türleri (Öteleme, Dönme, Titreşim ve Yuvarlanma)",
+    "title": "Lunapark Hareket Haritası (Öteleme, Dönme ve Titreşim)",
     "slug": "fiz-9-2-7",
     "file": "fiz-9-2-7.mp3",
-    "text": "Hareket Türleri (Öteleme, Dönme, Titreşim ve Yuvarlanma). Hava rayında kayan kızak, düşey yay sarkacı ve yuvarlanan tekerlek aynı düzenekte üç hareket örneği sunar. Tahmin Et: Bir cisim aynı anda birden fazla hareket türü yapabilir mi? Yuvarlanan bir tekerleğin kenarındaki noktanın izleyeceği yolu kafanda çiz. Gözle: Tekerlek yarıçapını ve dönüşünü değiştirerek merkez noktası ile kenar işaretinin izlediği yörüngeleri, hava rayı kızağı ve yay sarkacıyla karşılaştır. Açıkla: Öteleme, dönme ve titreşim hareketlerini ayırt et; yuvarlanmanın neden bileşik bir hareket olduğunu kenar noktasının iziyle açıkla.",
+    "text": "Lunapark Hareket Haritası (Öteleme, Dönme ve Titreşim). Alttaki 6 düzeneği tek tek sahneye al. İşaretli noktanın yörünge izini dikkat dağılmadan incele, sağ panelden hareket sınıfını seç. Tahmin Et: Seçili düzeneğin üzerindeki işaretli nokta nasıl bir yol izler? Düz mü ilerler, çember mi çizer, yoksa bir denge konumu çevresinde gidip gelir mi? Gözle: Alttaki şeritten bir düzenek seç. Yörünge izlerini ve gerekirse ağır çekimi açarak hareketin niteliğini incele. Açıkla: Her düzeneği öteleme, dönme, titreşim ya da bileşik (öteleme + dönme) grubuna yerleştir; kararını gözlediğin izle gerekçelendir.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "18d4c5fc6fa478d3c99ddb91170328eda6b49eed86b4be03458d863c4f6d2ba3"
+    "sha256": "18014549380a414cfd0fb0f68462828bec8a9e30a05cec13f11b14a233fc8b44"
   },
   {
     "code": "FİZ.9.3.1",

@@ -551,7 +551,7 @@ export function createGrade10Rig3D(sim) {
       },
       update3D(vp, ctx, st) {
         if (!ctx?.ball) return;
-        const H = st.H ?? st.h0 ?? 45;
+        const H = code === 'FİZ.11.1.2-dusey' ? st.h0 : st.H;
         const scY = 2.56 / (isVac ? 10 : sampledGates ? 80 : 60);
         const ballRadius = 0.17 * (sampledGates ? clamp(0.78 + Number(st.mass) * 0.055, 0.78, 1.35) : 1);
         const floor = isVac ? 0.206 : 0.19;
@@ -574,7 +574,7 @@ export function createGrade10Rig3D(sim) {
           display('Düşey atış', `Yükseklik ${fmt(y, 1)} m`, `Hız ${fmt(v, 1)} m/s`);
           return;
         }
-        const g = st.g || (st.planet === 'moon' ? 1.62 : st.planet === 'mars' ? 3.71 : st.planet === 'jupiter' ? 24.79 : 9.81);
+        const g = !isVac ? st.g : (st.planet === 'moon' ? 1.62 : st.planet === 'mars' ? 3.71 : st.planet === 'jupiter' ? 24.79 : 9.81);
         const t = isVac ? (st.tLocal || 0) : (st.simT || 0);
         const yBall = Math.max(0, H - 0.5 * g * t * t);
         if (code === 'FİZ.11.1.2' && st.mass != null) {
@@ -1025,7 +1025,7 @@ export function createGrade10Rig3D(sim) {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([4.2, 3.4, 5.8], [0, 1.0, 0]);
+        vp.setCamera([2.3, 3.4, 6.7], [0, 1.2, 0]);
         addBench(vp, 6.4, 2.8, 0);
         const root = new THREE.Group();
         vp.simRoot.add(root);
@@ -1127,25 +1127,79 @@ export function createGrade10Rig3D(sim) {
         addJumperCable(vp, root, [0.45, 0.14, 0.38], [1.35, 0.18, 0.15], 0.14, 0xf59e0b);
 
         root.add(ped, mast, nacelle, hub, solarPost, solar, loadBase, loadIns, loadCollar, outObj, glassDome, outLight);
-        return { root, mast, nacelle, hub, solarPost, solar, outObj, outMat, effLeds, outLight };
+        // Separate water turbine and thermal station. The rotor, casing and pipes
+        // must be switched together with the energy source.
+        const hydro = new THREE.Group(), thermal = new THREE.Group();
+        root.add(hydro, thermal);
+        const rotor = new THREE.Group();
+        rotor.position.set(-1.62, 0.81, 0.29);
+        hydro.add(rotor);
+        const part = (group, geometry, material, x, y, z) => {
+          const obj = new THREE.Mesh(vp.track(geometry), material);
+          obj.position.set(x,y,z);
+          obj.castShadow = true;
+          group.add(obj);
+          return obj;
+        };
+        const iron = pbrMat(vp,'darkSteel'), brass = pbrMat(vp,'brass');
+        const slab = (g, mat, x,y,z,w,h,d) => part(g,new THREE.BoxGeometry(w,h,d),mat,x,y,z);
+        const cylinder = (g, mat, x,y,z,r,h) => part(g,new THREE.CylinderGeometry(r,r,h,32),mat,x,y,z);
+        slab(hydro,iron,-1.62,0.8,-0.24,1.7,1.6,0.42);
+        const water = customMat(vp,{color:0x138dbf,transparent:true,opacity:0.78,roughness:0.2});
+        slab(hydro,water,-2.27,1.09,0.22,0.19,1.66,0.37);
+        slab(hydro,water,-1.61,0.10,0.16,1.89,0.2,0.81);
+        part(rotor,new THREE.TorusGeometry(0.57,0.045,10,48),brass,0,0,0.21);
+        cylinder(rotor,brass,0,0,0,0.14,0.55).rotation.x = Math.PI/2;
+        for (let i=0; i<12; i++) {
+          const a=i*Math.PI/6;
+          slab(rotor,iron,0.39*Math.cos(a),0.39*Math.sin(a),0,0.58,0.063,0.37).rotation.z=a+0.14;
+        }
+        const fire = customMat(vp,{color:0xf77f22,emissive:0xff6513});
+        slab(thermal,iron,-1.61,0.19,0,1.86,0.38,1.03);
+        for (const x of [-2.01,-1.29]) {
+          cylinder(thermal,pbrMat(vp,'steel'),x,0.85,0,0.32,1.04);
+          cylinder(thermal,brass,x,1.35,0,0.33,0.09);
+          cylinder(thermal,iron,x,1.76,0,0.11,0.79);
+          cylinder(thermal,fire,x,1.99,0,0.116,0.12);
+          slab(thermal,fire,x,0.23,0.52,0.45,0.11,0.02);
+        }
+        const heater = makeHelixSpring(vp,8,0.28,0.034,0xf46431);
+        heater.position.set(1.65,0.81,0);
+        heater.scale.y=0.79;
+        heater.material.emissive.setHex(0xf46431);
+        root.add(heater);
+        const display = addInstrumentDisplay(vp,root,[0.65,2.28,-0.38],3.04,0.85);
+        return {root,mast,nacelle,hub,solarPost,solar,hydro,rotor,thermal,fire,heater,glassDome,
+          display,outObj,outMat,effLeds,outLight};
       },
       update3D(vp, ctx, st) {
         if (!ctx?.hub) return;
-        const src = st.source || st.plant || 'wind';
-        const isSolar = src === 'solar';
-        ctx.solar.visible = isSolar;
-        if (ctx.solarPost) ctx.solarPost.visible = isSolar;
-        ctx.hub.visible = !isSolar;
-        ctx.mast.visible = !isSolar;
-        if (ctx.nacelle) ctx.nacelle.visible = !isSolar;
-        const baseRate = st.P_in !== undefined
-          ? Number(st.P_in) / 1000
-          : (Number(st.resource || 10) / 15) * (0.6 + Number(st.units || 2) * 0.2);
-        const rate = clamp(baseRate, 0.15, 1.6);
-        ctx.hub.rotation.z = -Number(st.t || 0) * (1.0 + rate * 3.8);
-        const srcScale = src === 'hydro' ? 1.15 : src === 'thermal' ? 0.92 : 1.0;
-        ctx.hub.scale.setScalar(srcScale * clamp(0.85 + Number(st.units || 2) * 0.08, 0.85, 1.25));
-        const loadHex = st.loadType === 'led' ? 0x10b981 : st.loadType === 'heater' ? 0xef4444 : src === 'thermal' ? 0xef4444 : src === 'hydro' ? 0x06b6d4 : 0xfbbf24;
+        const conversion = code === 'FİZ.10.2.3';
+        const src = conversion ? st.source : st.plant;
+        const load = conversion ? st.loadType : 'incandescent';
+        const m = sim.measure(st);
+        const output = m.plot.point.y;
+        const rate = Math.sqrt(output / (conversion ? 1000 : 10000));
+        ctx.solar.visible = ctx.solarPost.visible = src === 'solar';
+        ctx.hub.visible = ctx.mast.visible = ctx.nacelle.visible = src === 'wind';
+        ctx.hydro.visible = src === 'hydro';
+        ctx.thermal.visible = src === 'thermal';
+        const fraction = conversion ? (st.P_in - 100) / 900 : 0;
+        ctx.hub.rotation.z = conversion ? -st.phase*(1.8+fraction*3) : -st.angle;
+        ctx.rotor.rotation.z = conversion ? -st.phase*(1.6+fraction*2.6) : -st.angle*1.8;
+        ctx.fire.emissiveIntensity = rate;
+        ctx.heater.visible = load === 'heater';
+        ctx.heater.material.emissiveIntensity = rate;
+        ctx.outObj.visible = ctx.glassDome.visible = !ctx.heater.visible;
+        const detail = conversion
+          ? m.row[1] + '  ·  ' + st.runHours + ' sa  ·  ' + m.metrics[5].value + ' kWh'
+          : st.units + ' ünite  ·  ' + m.metrics[3].value + ' MWh/gün';
+        const line = m.row[0] + '  ·  ' + (conversion ? m.row[4] + ' W' : m.metrics[0].value + ' kW');
+        ctx.display.paint(line+detail,g=>{
+          g.font='600 34px system-ui'; g.fillStyle='#77e7fa'; g.fillText(line,25,54,462);
+          g.font='600 29px system-ui'; g.fillStyle='#fff'; g.fillText(detail,25,106,462);
+        });
+        const loadHex = load === 'led' ? 0x50efca : load === 'heater' ? 0xef4422 : 0xfbbf24;
         ctx.outMat.color.setHex(loadHex);
         ctx.outMat.emissive.setHex(loadHex);
         ctx.outMat.emissiveIntensity = 0.28 + rate * 0.95;
@@ -1354,9 +1408,7 @@ export function createGrade10Rig3D(sim) {
             const actualLeak = tripped ? 0 : leak;
             ctx.ammeterNeedle.rotation.z = clamp(1.1 - actualLeak * 12, -1.2, 1.1);
           }
-          if (ctx.drumRotor && !tripped) {
-            ctx.drumRotor.rotation.z = -(st.phase || 0) * 1.2;
-          }
+          if (ctx.drumRotor) ctx.drumRotor.rotation.z = tripped ? 0 : -(st.phase || 0) * 1.2;
           if (ctx.faultSpark) {
             ctx.faultSpark.visible = fault && !tripped;
             const pulse = 0.85 + 0.35 * Math.sin((st.phase || 0) * 8);
@@ -1364,16 +1416,16 @@ export function createGrade10Rig3D(sim) {
           }
           if (ctx.rcdDisplay) {
             const statusTxt = !rcd ? 'Röle: YOK' : (tripped ? 'Röle: AÇTI (GÜVENLİ)' : 'Röle: DEVREDE');
-            const key = `${fmt(actualVoltage, 1)}/${fmt(bodyMa, 1)}/${fmt(leakMa, 1)}/${statusTxt}`;
+            const key = [actualVoltage, bodyMa, leakMa, statusTxt, leak].join("/");
             ctx.rcdDisplay.paint(key, g => {
               g.fillStyle = tripped ? '#6ee7b7' : (bodyMa > 0 ? '#fca5a5' : '#e2f1f2');
               g.font = '700 32px system-ui';
               g.fillText(statusTxt, 22, 46);
               g.fillStyle = '#7de8d7';
               g.font = '600 28px system-ui';
-              g.fillText(`Gövde: ${fmt(actualVoltage, 1)} V  ·  Fark: ${fmt(leakMa, 1)} mA`, 22, 102);
+              g.fillText(`Gövde ${fmt(actualVoltage, 1)} V  ·  Fark ${fmt(leakMa, 1)} mA`, 22, 102, 468);
               g.fillStyle = bodyMa >= 30 ? '#f87171' : '#fde047';
-              g.fillText(`Vücut Akımı: ${fmt(bodyMa, 1)} mA`, 22, 152);
+              g.fillText(tripped ? `Açma öncesi fark ${fmt(leak * 1000, 1)} mA` : `Vücut akımı ${fmt(bodyMa, 1)} mA`, 22, 152, 468);
             });
           }
         } else {
@@ -1696,9 +1748,10 @@ export function createGrade10Rig3D(sim) {
 
         // Eşdeğer dirence göre gerçekçi sürüklenme hızı
         const V = Number(st.V || 12);
-        const R1 = Math.max(1, Number(st.R1 || st.R || 6));
-        const R2 = Math.max(1, Number(st.R2 || 6));
-        const R3 = Math.max(1, Number(st.R3 || 12));
+        const network = code === 'FİZ.10.3.4';
+        const R1 = Math.max(1, Number(network ? st.R1 : st.R));
+        const R2 = network ? st.R2 : R1;
+        const R3 = network ? st.R3 : R1;
         let Req = R1;
         if (code === 'FİZ.10.3.4') {
           if (conn === 'series') Req = R1 + R2 + R3;
@@ -1799,7 +1852,8 @@ export function createGrade10Rig3D(sim) {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([0, 3.8, 5.6], [0, 0.6, 0]);
+        if (code === 'FİZ.10.4.5') vp.setCamera([0, 5.5, 4.3], [0, 0.45, 0]);
+        else vp.setCamera([0, 3.8, 5.6], [0, 0.6, 0]);
         addBench(vp, 6.8, 2.8, 0);
         const root = new THREE.Group();
         vp.simRoot.add(root);
@@ -1948,7 +2002,7 @@ export function createGrade10Rig3D(sim) {
           const wave = new THREE.Mesh(geo, vp.track(new THREE.MeshBasicMaterial({
             vertexColors: true, toneMapped: false, transparent: true, opacity: 0.94, side: THREE.DoubleSide
           })));
-          const colors = [0x1e6290, 0x18777e, 0xbfecf2].map(hex => new THREE.Color(hex));
+          const colors = [0x093c68, 0x08777b, 0xd1fcff].map(hex => new THREE.Color(hex));
           wave.position.y = 0.51;
           root.add(shallowStep, stepEdge, barrier, paddleBar, wave);
           return { root, geo, shallowStep, stepEdge, barrier, paddleBar, rotors, colors };
@@ -2117,7 +2171,8 @@ export function createGrade10Rig3D(sim) {
             const { lam1, lam2, th1: theta, isTIR, radR } = waterWaveRefraction(st);
             const physicalK1 = 2 * Math.PI / lam1;
             const physicalK2 = 2 * Math.PI / lam2;
-            const visualScale = 0.55;
+            // The 2D tank spans 19.2 drawing units at 2.4 units per metre.
+            const visualScale = (19.2 / 2.4) / 5;
             const k1 = physicalK1 * visualScale;
             const k2 = physicalK2 * visualScale;
             const lateral = k1 * Math.sin(theta);
@@ -2169,7 +2224,7 @@ export function createGrade10Rig3D(sim) {
             pos.setY(i, y);
             const base = x < 0 ? base1 : base2;
             const span = (x < 0 && reflected) ? 0.22 : 0.12;
-            const light = clamp(0.12 + 0.68 * (0.5 + y / span) ** 2, 0, 0.95);
+            const light = clamp(0.025 + 0.92 * (0.5 + y / span) ** 3, 0, 0.95);
             color.setXYZ(i, lerp(base.r, crest.r, light), lerp(base.g, crest.g, light), lerp(base.b, crest.b, light));
           }
           pos.needsUpdate = true;
@@ -2207,7 +2262,7 @@ export function createGrade10Rig3D(sim) {
           return;
         }
         if (!ctx?.transverse) return;
-        const { k, phase, longitudinalAmplitude } = particleWaveKinematics(st);
+        const { k, phase, longitudinalAmplitude } = particleWaveKinematics({v:st.v, f:st.f, A:st.A, simT:st.simT});
         const scale = 3 / 9.4;
         const oscillation = (x) => Math.sin(k * x - phase);
         ctx.transverse.forEach((bead, i, beads) => {

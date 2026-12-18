@@ -61,9 +61,9 @@ const transport = {
     },
     {
       name: 'Araç parçaları', title: 'Hareket haritası çıkar',
-      brief: 'Kızağı gövde, yayı süspansiyon modeli olarak düşün. Tekerleği iki farklı süratte izle.',
-      trials: [['Yavaş', { omega: 0.75, t: 1 }], ['Hızlı', { omega: 3, t: 1 }]],
-      prompt: 'Gövde, yaydaki kütle, tekerlek merkezi ve çemberdeki işareti hareket türlerine göre gruplandır. Sürat değişince hangi sınıflar değişti?',
+      brief: 'Lunaparktaki teleferiği gövde, dönme dolabı fan, korsan gondolu sarkaç ve raylı tekerleği ring aracı tekerleği gibi düşünerek incele.',
+      trials: [['Teleferik', { selected: 'cable', trailMode: 'focus' }], ['Dönme dolap', { selected: 'ferris', trailMode: 'focus' }], ['Tren tekerleği', { selected: 'wheel', trailMode: 'focus' }]],
+      prompt: 'Teleferik, dönme dolap, korsan gondol ve tren tekerleğini hareket türlerine göre gruplandır. Hangisi birden fazla hareketi aynı anda yapar?',
       bridge: 'Pistte araç için tuttuğun konum kaydına tekerlekteki bir noktanın hangi hareketini eklemek gerekir?',
       review: 'Düz yolda tekerleğin iki hareketi birlikte yapmasını açıkladım mı?'
     }
@@ -203,7 +203,10 @@ export const UNIT_PROJECTS = [transport, water, energy].map(project => ({
 export function prepareTrial(sim, state, trial) {
   Object.assign(state, { t: 0, finished: false }, trial.values);
   sim.init?.(state);
-  if (sim.code === 'FİZ.9.2.7') sim.update(state, state.t);
+  if (sim.code === 'FİZ.9.2.7') {
+    Object.assign(state, trial.values);
+    sim.update(state, 1);
+  }
   if (state.suspendMode === 'dynamo') sim.onControlChange(state, 'immersion', false);
   if (sim.code === 'FİZ.9.4.4') state.finished = state.t >= calorimeter(state).tMax;
 }

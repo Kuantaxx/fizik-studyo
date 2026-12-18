@@ -220,22 +220,6 @@ export function wavelengthToColor(nm) {
   return `rgb(${R}, ${G}, ${B})`;
 }
 
-export function gravityWavePhaseSpeed(frequency, depth) {
-  if (!(frequency > 0) || !(depth > 0)) return 0;
-  const omega = 2 * Math.PI * frequency;
-  const target = omega ** 2 / CONST.g;
-  let low = 0;
-  let high = target + Math.sqrt(target / depth);
-  // Solve k tanh(kh) = ω²/g. The left side increases monotonically for k > 0.
-  for (let guard = 0; guard < 64 && high * Math.tanh(high * depth) < target; guard++) high *= 2;
-  for (let i = 0; i < 36; i++) {
-    const mid = (low + high) / 2;
-    if (mid * Math.tanh(mid * depth) < target) low = mid;
-    else high = mid;
-  }
-  return omega / ((low + high) / 2);
-}
-
 // Required force balance for circular motion in the bank's cross-section, per unit mass.
 /** Air-core induction coil with a 0.01 m² loop and 5 Ω load. */
 export function inductionCoilState(st, position = st.xMag ?? 0) {
@@ -923,4 +907,10 @@ export function electromagnetState(st) {
     ? (!active ? 'Yük bırakıldı' : ok ? 'Yük tutuluyor' : 'Aşırı yük')
     : (!active ? 'Kontak açık' : ok ? 'Kontak kapalı' : 'Çekim yetersiz');
   return { active, isCrane, I, N, visibleTurns, ni, fMagN, loadKg, loadG, threshN, ok, result };
+}
+
+// Saved ripple-tank sessions may supply wavelength directly.
+export function rippleWavelength(state) {
+  return 'lambda' in state && Number.isFinite(state.lambda) && state.lambda > 0
+    ? state.lambda : (state.v ?? 2.2) / Math.max(1e-4, state.freq ?? 2.2);
 }

@@ -7,13 +7,15 @@
  */
 import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichText } from '../../core/canvas2d.js';
-import { drawGlassVessel, drawInstrumentPill, drawThermalSource } from './g9_visual_kit.js';
+import { drawGlassVessel, drawInstrumentPill, drawThermalSource, getStageLayout, drawStageHeader } from './g9_visual_kit.js';
 import {
   DEG,
+  drawArrowPx,
   drawBrassPin,
   drawContactShadow,
   drawDigitalMeter,
   drawMetalRect,
+  drawStatusLED,
   drawShadedSphere,
   drawStudioBoard,
   rgbaFromHex,
@@ -1202,8 +1204,11 @@ export const GRADE9_SUPPORT_SIMS = [
       st.dy = st.dy ?? 30;
       st.returnStart = st.returnStart ?? 'no';
       st.t = 0;
+      st.animT = 0;
     },
-    update() {},
+    update(st, dt) {
+      st.animT = (st.animT || 0) + Math.min(0.05, Math.max(0, Number(dt) || 0));
+    },
     measure(st) {
       const dx = clamp(Number(st.dx) || 0, 0, 80);
       const dy = clamp(Number(st.dy) || 0, 0, 60);
@@ -1233,7 +1238,7 @@ export const GRADE9_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
-      const { ctx } = lab;
+      const { ctx, colors: c } = lab;
       const dark = Boolean(lab.isDark);
       const dx = clamp(Number(st.dx) || 0, 0, 80);
       const dy = clamp(Number(st.dy) || 0, 0, 60);
@@ -1241,114 +1246,338 @@ export const GRADE9_SUPPORT_SIMS = [
       const hyp = Math.hypot(dx, dy);
       const pathLen = closed ? (dx + dy + hyp) : (dx + dy);
       const disp = closed ? 0 : hyp;
-      const t = st.t || 0;
+      const t = st.animT || st.t || 0;
 
-      lab.setView(44, 29, 126, 'm', 82);
+      lab.setView(44, 29, 134, 'm', 88);
       lab.drawStudioBay({ mode: 'mechanics' });
-      const bTL = lab.toScreen(-12, 66);
-      const bBR = lab.toScreen(100, -9);
-      drawStudioBoard(ctx, bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y, dark, {
-        radius: 13, accent: PALETTE.cyan, gridStep: 24, bolts: true, bezel: 4
+
+      const L = getStageLayout(lab, { headerH: 50, footerH: 56, padX: 14, padY: 10, gap: 10 });
+      const compact = L.body.w < 580 || L.body.h < 230;
+      const uScale = clamp(Math.min(L.body.w / 740, L.body.h / 280), 0.62, 1.25);
+
+      // 1) Flagship Studio Header
+      drawStageHeader(ctx, L.header, 'Alınan Yol ve Yer Değiştirme · Konum İzleme Sahası', {
+        subtitle: closed
+          ? 'Kapalı tur (A → B → C → A): araç başlangıca döndüğünde net yer değiştirme sıfırlanır'
+          : 'Açık rota (A → B → C): alınan yol rota uzunluğu, yer değiştirme en kısa vektördür',
+        badge: closed ? 'Δx⃗ = 0 m' : `|Δx⃗| = ${fmt(disp, 1)} m`,
+        accent: PALETTE.emerald,
+        dark
       });
-      lab.drawAxes({ xLabel: 'Doğu x (m)', yLabel: 'Kuzey y (m)', stepX: 20, stepY: 20 });
 
-      const pA = lab.toScreen(0, 0);
-      const pB = lab.toScreen(dx, 0);
-      const pC = lab.toScreen(dx, dy);
+      const { x: bx, y: by, w: bw, h: bh } = L.body;
+      const meterW = compact ? 104 : clamp(134 * uScale, 114, 150);
+      const boardW = bw - meterW - 12;
+      const boardX = bx;
+      const boardY = by;
+      const boardH = bh;
 
+      // 2) Architectural Studio Coordinate Field
+      drawStudioBoard(ctx, boardX, boardY, boardW, boardH, dark, {
+        radius: 12, accent: PALETTE.cyan, gridStep: compact ? 22 : 28, bolts: true, bezel: 4
+      });
+
+      // Atmospheric spotlight over coordinate grid
+      ctx.save();
+      const spotG = ctx.createRadialGradient(boardX + boardW * 0.48, boardY + boardH * 0.42, 14, boardX + boardW * 0.48, boardY + boardH * 0.45, Math.max(boardW, boardH) * 0.65);
+      spotG.addColorStop(0, dark ? 'rgba(56,189,248,0.10)' : 'rgba(14,165,233,0.07)');
+      spotG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = spotG;
+      ctx.beginPath();
+      ctx.roundRect(boardX + 4, boardY + 4, boardW - 8, boardH - 8, 10);
+      ctx.fill();
+      ctx.restore();
+
+      // Local coordinate mapping inside the studio board (x: 0..85 m, y: 0..65 m)
+      const padL = compact ? 36 : 46;
+      const padR = compact ? 24 : 34;
+      const padT = compact ? 26 : 30;
+      const padB = compact ? 28 : 34;
+      const plotW = Math.max(80, boardW - padL - padR);
+      const plotH = Math.max(60, boardH - padT - padB);
+      const pxPerM = Math.min(plotW / 86, plotH / 66);
+      const ox = boardX + padL + (plotW - 86 * pxPerM) * 0.35;
+      const oy = boardY + boardH - padB - (plotH - 66 * pxPerM) * 0.25;
+      const toPt = (mx, my) => ({ x: ox + mx * pxPerM, y: oy - my * pxPerM });
+
+      // Crisp calibrated grid lines & axes inside board
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.10)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= 80; gx += 20) {
+        const p0 = toPt(gx, 0);
+        const p1 = toPt(gx, 60);
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+        ctx.fillStyle = c.textMuted;
+        drawRichText(ctx, `${gx}`, p0.x, p0.y + 13, compact ? 8 : 9, '600', 'center');
+      }
+      for (let gy = 0; gy <= 60; gy += 20) {
+        const p0 = toPt(0, gy);
+        const p1 = toPt(80, gy);
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+        if (gy > 0) {
+          ctx.fillStyle = c.textMuted;
+          drawRichText(ctx, `${gy}`, p0.x - 14, p0.y, compact ? 8 : 9, '600', 'right');
+        }
+      }
+      const pXEnd = toPt(84, 0);
+      const pYEnd = toPt(0, 64);
+      drawArrowPx(ctx, ox, oy, pXEnd.x, pXEnd.y, dark ? '#64748b' : '#475569', 1.6, 5.5);
+      drawArrowPx(ctx, ox, oy, pYEnd.x, pYEnd.y, dark ? '#64748b' : '#475569', 1.6, 5.5);
+      ctx.fillStyle = c.textMuted;
+      drawRichText(ctx, 'Doğu x (m)', pXEnd.x - 8, pXEnd.y + 16, compact ? 8 : 9.2, '700', 'right');
+      drawRichText(ctx, 'Kuzey y (m)', pYEnd.x + 8, pYEnd.y + 2, compact ? 8 : 9.2, '700', 'left');
+      ctx.restore();
+
+      const pA = toPt(0, 0);
+      const pB = toPt(dx, 0);
+      const pC = toPt(dx, dy);
+
+      // Right-angle triangle subtle area tint
       if (dx > 0 && dy > 0) {
         ctx.save();
-        ctx.fillStyle = rgbaFromHex(PALETTE.emerald, dark ? 0.11 : 0.10);
+        ctx.fillStyle = rgbaFromHex(PALETTE.emerald, dark ? 0.10 : 0.08);
         ctx.beginPath();
         ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pC.x, pC.y);
         ctx.closePath(); ctx.fill();
         ctx.strokeStyle = rgbaFromHex(PALETTE.cyan, 0.72);
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(pB.x - 11, pB.y); ctx.lineTo(pB.x - 11, pB.y - 11); ctx.lineTo(pB.x, pB.y - 11);
+        ctx.moveTo(pB.x - 10, pB.y); ctx.lineTo(pB.x - 10, pB.y - 10); ctx.lineTo(pB.x, pB.y - 10);
         ctx.stroke();
         ctx.restore();
       }
 
+      // Planned track guide rail (dashed base track)
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = rgbaFromHex(PALETTE.cyan, dark ? 0.28 : 0.18);
-      ctx.lineWidth = 11;
+      ctx.strokeStyle = dark ? 'rgba(56,189,248,0.22)' : 'rgba(14,165,233,0.20)';
+      ctx.lineWidth = 8;
       ctx.beginPath();
       ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pC.x, pC.y);
       if (closed) ctx.lineTo(pA.x, pA.y);
       ctx.stroke();
-
-      ctx.strokeStyle = PALETTE.cyan;
-      ctx.lineWidth = 3.6;
-      ctx.beginPath();
-      ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pC.x, pC.y);
-      if (closed) { ctx.setLineDash([7, 5]); ctx.lineTo(pA.x, pA.y); }
+      ctx.strokeStyle = rgbaFromHex(PALETTE.cyan, 0.45);
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
 
-      if (pathLen > 1) {
-        const segs = [[pA, pB, dx], [pB, pC, dy]];
-        if (closed) segs.push([pC, pA, hyp]);
-        let rem = ((t * 24) % pathLen);
-        let wx = pA.x, wy = pA.y;
-        for (const [s0, s1, sl] of segs) {
-          if (sl <= 0) continue;
-          if (rem <= sl) {
-            const u = rem / sl;
-            wx = s0.x + (s1.x - s0.x) * u;
-            wy = s0.y + (s1.y - s0.y) * u;
-            break;
-          }
-          rem -= sl;
+      // Compute live rover position, heading, traveled distance s(t), and instantaneous displacement |Δx(t)|
+      const segs = [
+        { x0: 0, y0: 0, x1: dx, y1: 0, len: dx },
+        { x0: dx, y0: 0, x1: dx, y1: dy, len: dy }
+      ];
+      if (closed) segs.push({ x0: dx, y0: dy, x1: 0, y1: 0, len: hyp });
+
+      const travelDist = pathLen > 0.5 ? ((t * 22) % (pathLen + 14)) : 0;
+      const curS = Math.min(pathLen, travelDist);
+      let rem = curS;
+      let rxM = 0, ryM = 0, heading = 0;
+      const trailPts = [pA];
+
+      for (const seg of segs) {
+        if (seg.len <= 1e-4) continue;
+        if (rem <= seg.len) {
+          const u = rem / seg.len;
+          rxM = seg.x0 + (seg.x1 - seg.x0) * u;
+          ryM = seg.y0 + (seg.y1 - seg.y0) * u;
+          const p0 = toPt(seg.x0, seg.y0);
+          const p1 = toPt(seg.x1, seg.y1);
+          heading = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+          trailPts.push(toPt(rxM, ryM));
+          break;
+        } else {
+          trailPts.push(toPt(seg.x1, seg.y1));
+          rxM = seg.x1;
+          ryM = seg.y1;
+          const p0 = toPt(seg.x0, seg.y0);
+          const p1 = toPt(seg.x1, seg.y1);
+          heading = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+          rem -= seg.len;
         }
-        drawShadedSphere(ctx, wx, wy, 5.5, PALETTE.amber, { glow: 0.55 });
+      }
+      const pRover = toPt(rxM, ryM);
+      const curDisp = Math.hypot(rxM, ryM);
+
+      // Glowing live traversed odometer trail
+      if (trailPts.length >= 2) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = PALETTE.cyan;
+        ctx.lineWidth = 3.8;
+        ctx.shadowColor = PALETTE.cyan;
+        ctx.shadowBlur = dark ? 8 : 4;
+        ctx.beginPath();
+        trailPts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+        ctx.stroke();
+        ctx.restore();
       }
 
+      // Live elastic displacement laser from A to Rover (and final A -> C vector when open)
       if (!closed && hyp > 0.5) {
-        lab.drawVector(0, 0, dx, dy, { color: PALETTE.emerald, label: `Δx⃗ = ${fmt(disp, 1)} m`, width: 3.6 });
+        drawArrowPx(ctx, pA.x, pA.y, pC.x, pC.y, PALETTE.emerald, 3.2, 9, { glow: true });
+        const midX = (pA.x + pC.x) * 0.5;
+        const midY = (pA.y + pC.y) * 0.5 - 12;
+        ctx.save();
+        ctx.fillStyle = dark ? 'rgba(6,78,59,0.88)' : 'rgba(236,253,245,0.94)';
+        ctx.strokeStyle = PALETTE.emerald;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(midX - 42, midY - 10, 84, 20, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = dark ? '#6ee7b7' : '#047857';
+        drawRichText(ctx, `Δx⃗ = ${fmt(disp, 1)} m`, midX, midY, 9.2, '700', 'center');
+        ctx.restore();
+      } else if (closed && curDisp > 1.2) {
+        ctx.save();
+        ctx.strokeStyle = rgbaFromHex(PALETTE.emerald, 0.72);
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pRover.x, pRover.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
       }
 
-      const cpx = bTL.x + 36, cpy = bTL.y + 38;
+      // Metallic Brass Waypoint Pins A, B, C
+      drawContactShadow(ctx, pA.x, pA.y + 3, 8, 3.5, 0.35);
+      drawBrassPin(ctx, pA.x, pA.y, 5.5, 'amber');
+      if (dx > 0) drawBrassPin(ctx, pB.x, pB.y, 4.5, 'cyan');
+      if (dy > 0 || dx > 0) {
+        drawContactShadow(ctx, pC.x, pC.y + 3, 8, 3.5, 0.35);
+        drawBrassPin(ctx, pC.x, pC.y, 5.8, 'emerald');
+      }
+
       ctx.save();
-      ctx.fillStyle = dark ? 'rgba(15,23,42,0.78)' : 'rgba(255,255,255,0.84)';
-      ctx.strokeStyle = rgbaFromHex(PALETTE.cyan, 0.45);
-      ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.arc(cpx, cpy, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = PALETTE.red;
-      ctx.beginPath(); ctx.moveTo(cpx, cpy - 14); ctx.lineTo(cpx - 4, cpy); ctx.lineTo(cpx + 4, cpy); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = dark ? '#94a3b8' : '#475569';
-      ctx.beginPath(); ctx.moveTo(cpx, cpy + 14); ctx.lineTo(cpx - 4, cpy); ctx.lineTo(cpx + 4, cpy); ctx.closePath(); ctx.fill();
-      ctx.font = '800 9px "Outfit", sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
-      ctx.fillText('K', cpx, cpy - 25);
-      ctx.fillText('D', cpx + 26, cpy);
+      ctx.fillStyle = PALETTE.amber;
+      drawRichText(ctx, 'A (0; 0)', pA.x + 2, pA.y + 22, compact ? 8.2 : 9.2, '700', 'left');
+      if (dx > 10) {
+        ctx.fillStyle = PALETTE.cyan;
+        drawRichText(ctx, `B (${dx}; 0)`, pB.x, pB.y + 22, compact ? 8.2 : 9.2, '700', 'center');
+      }
+      if (dy > 5) {
+        ctx.fillStyle = PALETTE.emerald;
+        drawRichText(ctx, `C (${dx}; ${dy})`, pC.x + 8, pC.y - 12, compact ? 8.2 : 9.2, '700', 'left');
+      }
       ctx.restore();
 
-      drawContactShadow(ctx, pA.x, pA.y + 4, 9, 4, 0.35);
-      drawContactShadow(ctx, pC.x, pC.y + 4, 9, 4, 0.35);
-      drawBrassPin(ctx, pA.x, pA.y, 6, 'amber');
-      drawBrassPin(ctx, pB.x, pB.y, 4.8, 'cyan');
-      drawBrassPin(ctx, pC.x, pC.y, 6, 'emerald');
-      lab.queueLabel('A (Başlangıç)', 4, -4.5, { color: PALETTE.amber, plain: true, size: 10 });
-      if (dx > 8) lab.queueLabel(`B (${dx} m)`, dx, -4.5, { color: PALETTE.cyan, plain: true, size: 10 });
-      if (dy > 6) lab.queueLabel(`C (${dx}; ${dy})`, dx + 3, dy + 4.5, { color: PALETTE.emerald, plain: true, size: 10 });
+      // Studio Top-Down Laboratory Rover on Track
+      if (pathLen > 0.5) {
+        ctx.save();
+        ctx.translate(pRover.x, pRover.y);
+        ctx.rotate(heading);
+        drawContactShadow(ctx, 0, 3, 14 * uScale, 9 * uScale, 0.42);
+        const rw = 24 * uScale;
+        const rh = 15 * uScale;
+        // 4 rubber tires
+        ctx.fillStyle = '#0f172a';
+        for (const tx of [-rw * 0.32, rw * 0.32]) {
+          for (const ty of [-rh * 0.56, rh * 0.56]) {
+            ctx.beginPath(); ctx.roundRect(tx - 4 * uScale, ty - 2 * uScale, 8 * uScale, 4 * uScale, 1.5); ctx.fill();
+          }
+        }
+        // Bolted rover chassis
+        drawMetalRect(ctx, -rw * 0.5, -rh * 0.5, rw, rh, { tone: 'steel', dir: 'v', radius: 4 });
+        ctx.fillStyle = PALETTE.amber;
+        ctx.beginPath(); ctx.roundRect(-rw * 0.34, -rh * 0.32, rw * 0.68, rh * 0.64, 2.5); ctx.fill();
+        // Forward headlight cone
+        const headG = ctx.createLinearGradient(rw * 0.5, 0, rw * 0.5 + 16 * uScale, 0);
+        headG.addColorStop(0, 'rgba(254,240,138,0.65)');
+        headG.addColorStop(1, 'rgba(254,240,138,0)');
+        ctx.fillStyle = headG;
+        ctx.beginPath();
+        ctx.moveTo(rw * 0.5, -rh * 0.25);
+        ctx.lineTo(rw * 0.5 + 16 * uScale, -rh * 0.65);
+        ctx.lineTo(rw * 0.5 + 16 * uScale, rh * 0.65);
+        ctx.lineTo(rw * 0.5, rh * 0.25);
+        ctx.closePath();
+        ctx.fill();
+        drawStatusLED(ctx, 0, 0, 2.8 * uScale, '#34d399', true, dark);
+        ctx.restore();
+      }
 
-      const mW = 104, mH = 58;
-      const mX = bBR.x - mW - 14;
-      drawDigitalMeter(ctx, mX, bTL.y + 14, mW, mH, {
-        title: 'ALINAN YOL s', value: fmt(pathLen, 1), unit: 'm', accent: PALETTE.cyan, dark, radius: 9
+      // Precision Metallic Compass Rose (top-right inside board)
+      const cpx = boardX + boardW - 32;
+      const cpy = boardY + 32;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = rgbaFromHex(PALETTE.cyan, 0.5);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(cpx, cpy, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = PALETTE.red;
+      ctx.beginPath(); ctx.moveTo(cpx, cpy - 12); ctx.lineTo(cpx - 3.5, cpy); ctx.lineTo(cpx + 3.5, cpy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+      ctx.beginPath(); ctx.moveTo(cpx, cpy + 12); ctx.lineTo(cpx - 3.5, cpy); ctx.lineTo(cpx + 3.5, cpy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c.text;
+      drawRichText(ctx, 'K', cpx, cpy - 22, 8.5, '800', 'center');
+      drawRichText(ctx, 'D', cpx + 22, cpy, 8.5, '800', 'center');
+      ctx.restore();
+
+      // 3) Right-Side Twin Anodized OLED Telemetry Consoles
+      const mX = boardX + boardW + 12;
+      const mH = Math.min(82, (boardH - 12) * 0.48);
+      drawDigitalMeter(ctx, mX, boardY + 2, meterW, mH, {
+        title: 'ALINAN YOL s',
+        value: fmt(pathLen, 1),
+        unit: 'm',
+        sub: `Anlık: ${fmt(curS, 1)} m`,
+        accent: PALETTE.cyan,
+        dark,
+        ledOn: true,
+        radius: 9
       });
-      drawDigitalMeter(ctx, mX, bTL.y + 80, mW, mH, {
-        title: 'YER DEĞİŞTİRME', value: fmt(disp, 1), unit: 'm', accent: PALETTE.emerald, dark, radius: 9
+      drawDigitalMeter(ctx, mX, boardY + mH + 12, meterW, mH, {
+        title: 'YER DEĞİŞTİRME',
+        value: fmt(disp, 1),
+        unit: 'm',
+        sub: `Anlık: ${fmt(curDisp, 1)} m`,
+        accent: PALETTE.emerald,
+        dark,
+        ledOn: !closed,
+        radius: 9
       });
 
-      lab.registerHandle('walk_end', dx, dy, (nx, ny) => {
-        st.dx = Math.round(clamp(nx, 0, 80) / 5) * 5;
-        st.dy = Math.round(clamp(ny, 0, 60) / 5) * 5;
+      // 4) Docked Bottom Live Comparison Strip
+      const f = L.footer;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.86)' : 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, 10); ctx.fill(); ctx.stroke();
+
+      // Progress comparison bars inside footer
+      const barX = f.x + 14;
+      const barW = Math.max(120, f.w * 0.46);
+      const maxRef = Math.max(1, pathLen);
+      const sFrac = clamp(curS / maxRef, 0, 1);
+      const dFrac = clamp(curDisp / maxRef, 0, 1);
+
+      ctx.fillStyle = dark ? '#1e293b' : '#e2e8f0';
+      ctx.beginPath(); ctx.roundRect(barX, f.y + 12, barW, 11, 5); ctx.fill();
+      ctx.fillStyle = PALETTE.cyan;
+      ctx.beginPath(); ctx.roundRect(barX, f.y + 12, Math.max(4, barW * sFrac), 11, 5); ctx.fill();
+
+      ctx.fillStyle = dark ? '#1e293b' : '#e2e8f0';
+      ctx.beginPath(); ctx.roundRect(barX, f.y + 31, barW, 11, 5); ctx.fill();
+      ctx.fillStyle = PALETTE.emerald;
+      ctx.beginPath(); ctx.roundRect(barX, f.y + 31, Math.max(4, barW * dFrac), 11, 5); ctx.fill();
+
+      const infoX = barX + barW + 16;
+      ctx.fillStyle = PALETTE.cyan;
+      drawRichText(ctx, `Anlık Alınan Yol: ${fmt(curS, 1)} / ${fmt(pathLen, 1)} m`, infoX, f.y + 17, compact ? 9 : 10.5, '700', 'left');
+      ctx.fillStyle = PALETTE.emerald;
+      drawRichText(ctx, `Anlık Yer Değiştirme: ${fmt(curDisp, 1)} m  (Fark: ${fmt(pathLen - disp, 1)} m)`, infoX, f.y + 36, compact ? 9 : 10.5, '700', 'left');
+      ctx.restore();
+
+      // Interactive drag handle at point C (mapped back to world coordinates)
+      const wC = lab.toWorld(pC.x, pC.y);
+      lab.registerHandle('walk_end', wC.x, wC.y, (nx, ny) => {
+        const sp = lab.toScreen(nx, ny);
+        const mx = (sp.x - ox) / Math.max(1e-4, pxPerM);
+        const my = (oy - sp.y) / Math.max(1e-4, pxPerM);
+        st.dx = Math.round(clamp(mx, 0, 80) / 5) * 5;
+        st.dy = Math.round(clamp(my, 0, 60) / 5) * 5;
         st.syncUI?.();
       }, { color: PALETTE.emerald, radius: 14, hint: 'Bitiş noktasını (C) sürükle' });
     }

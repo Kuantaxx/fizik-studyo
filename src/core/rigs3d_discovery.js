@@ -1,7 +1,7 @@
-import { clamp, fmt } from './math.js';
+import { clamp } from './math.js';
 import { WORLDS, ASTRO_TARGETS, LAMP_RGB, PIGMENT_RGB } from '../sims/grade9/physics_six_worlds.js';
 import { DEVICES_912, CAREER_CARDS_914, CLASSIFY_CASES_912, SCIENTISTS_ALT,
-  inspectDevice, chooseCareer, prismSpectrum } from '../sims/grade9/unit1_alternatives.js';
+  inspectDevice, chooseCareer, missionOrbit, prismSpectrum } from '../sims/grade9/unit1_alternatives.js';
 
 const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i));
 const tau=2*Math.PI;
@@ -69,6 +69,7 @@ function worlds(k){
       cyl(root,dark,0,1.235,0,0.32,0.014);
       ring(root,brass,0,1.25,0,0.34,0.018,'y');
       const bridge=box(root,ivory,0,1.48,0,0.13,0.51,0.53);
+      bridge.name='bridge';
       box(root,ivory,2.4,1.48,0,0.13,0.51,0.53);
       const tail=segment(root,metal);
       const string=repeat(32,()=>segment(root,amber,0.013));
@@ -87,6 +88,7 @@ function worlds(k){
       const lens=ball(root,mat(0x55cdee,0.68),0.26,1.34,0,0.61);
       const target=segment(root,amber,0.057);
       const retina=ball(root,cyan,2.16,1.09,0,0.09);
+      retina.name='retina';
       const rays=repeat(6,()=>segment(root,amber,0.012));
       pedestal(root,eye.position.x,0,0.25);
       return (s,m)=>{
@@ -109,6 +111,7 @@ function worlds(k){
       const swatch=box(root,mat(0xffffff),0,0.8,0,1.6,0.15,0.98);
       const lamp=segment(root,mat(0xffffff,1,0.65),0.056,[-1.88,1.74,0],[0,0.88,0]);
       const out=segment(root,mat(0xffffff,1,0.72),0.056,[0,0.88,0],[2,1.74,0]);
+      out.name='out';
       ball(root,out.material,2,1.74,0,0.25);
       return (s,m)=>{
         const a=LAMP_RGB[s.lampIdx],b=PIGMENT_RGB[s.pigmentIdx];
@@ -122,6 +125,7 @@ function worlds(k){
     if(id===3){
       cyl(root,dark,0,0.14,0,1.1,0.28);
       const hot=ring(root,mat(0xff641d),0,0.29,0,0.75,0.067,'y');
+      hot.name='hot';
       cyl(root,glass,0,1.38,0,0.88,1.99);
       cyl(root,mat(0x248ddd,0.26),0,1.12,0,0.83,1.42);
       ring(root,metal,0,2.38,0,0.88,0.03,'y');
@@ -140,8 +144,10 @@ function worlds(k){
     if(id===4){
       globe(kit,-2,1.3,0,0.57,0x205dc1);
       const star=ball(root,mat(0xffffff,1,0.55),2,1.3,0,1);
+      star.name='star';
       const path=segment(root,metal,0.012);
       const photon=ball(root,amber,0,1.3,0,0.086);
+      photon.name='photon';
       return (s,m)=>{
         const obj=ASTRO_TARGETS[s.targetIdx];
         star.scale.setScalar(obj.radius);
@@ -154,6 +160,7 @@ function worlds(k){
     }
     rail(root,0,0.31,0,4.7,50);
     const car=group(root,0,0.53,0);
+    car.name='car';
     box(car,amber,0,0.14,0,0.56,0.19,0.33);
     for(const x of [-0.17,0.17])cyl(car,dark,x,-0.025,0,0.091,0.4,'z');
     const segments=repeat(3,()=>segment(root,cyan,0.021));
@@ -258,6 +265,7 @@ function devices(k){
         }
       }
       const wheel=group(root,0,1.3,0);
+      wheel.name='wheel';
       wheel.rotation.x=-0.87;
       ring(wheel,metal,0,0,0,1.46,0.15);
       ring(wheel,light,0,0,0,1.11,id===6?0.18:0.045);
@@ -346,6 +354,7 @@ function scientists(k){
       const wall=box(root,ink,-0.65,1.53,0,0.07,2.26,1.23);
       cyl(root,brass,wall.position.x,1.53,0.62,0.083,0.12,'z');
       const screen=box(root,ivory,0,1.53,0,0.08,2.27,1.26);
+      screen.name='screen';
       const candle=cyl(root,brass,-2.45,1.82,0.65,0.083,0.59);
       pedestal(root,-2.45,0.65,1.53);
       ball(root,amber,candle.position.x,2.25,0.65,0.097);
@@ -374,6 +383,7 @@ function scientists(k){
       });
     }else if(id===2){
       const wheel=group(root,-1.09,1.36,0);
+      wheel.name='wheel';
       pedestal(root,-1.09,-0.14,1.36);
       ring(wheel,brass,0,0,0,1.02,0.076);
       cyl(wheel,dark,0,0,0,0.18,0.58,'z');
@@ -397,6 +407,7 @@ function scientists(k){
       const ramp=group(root,1.52,0.24,0);
       box(ramp,0x965a31,-1.56,-0.065,0,3.12,0.13,0.47);
       const marble=ball(ramp,brass,-3.12,0.134,0,0.134);
+      marble.name='marble';
       for(let i=1;i<5;i++)cyl(ramp,amber,-3.12*(1-(i/4)**2),0.066,-0.24,0.064,0.174);
       const leg=segment(root,metal,0.055);
       update=(s,m)=>{
@@ -416,6 +427,7 @@ function scientists(k){
         const color=mat(col,1,0.6);
         return [segment(root,color,0.009),segment(root,color,0.013)];
       });
+      rays.forEach((pair,i)=>pair[1].name='spectrum-'+i);
       box(root,dark,0,0.34,0,3,0.16,1.13);
       box(root,ivory,2.31,1.42,0,0.055,2.03,0.91);
       update=s=>{
@@ -438,6 +450,7 @@ function scientists(k){
       const light=mat(0x58c7ff,1,0.57);
       segment(root,light,0.05,[-2.37,2.62,0],[-1.48,1.18,0]);
       const electrons=repeat(8,()=>ball(root,cyan,0,0,0,0.061));
+      electrons[0].name='electron';
       update=(s,m)=>{
         const e=m.plot.point.y;
         light.color.setHSL((s.lightFreq-40)/85,0.93,0.51);
@@ -484,6 +497,7 @@ function missions(k){
       const dish=cyl(root,metal,-2.12,1.29,0,0.28,0.4,'x',0.71);
       const echo=ball(root,amber,0,1.35,0,0.085);
       const axis=segment(root,cyan,0.013);
+      axis.name='axis';
       const targets=[110,185,260].map(d=>{
         const x=-1.81+d*0.014;
         const post=box(root,dark,x,1.28,0,0.08,0.67,0.53);
@@ -506,6 +520,7 @@ function missions(k){
       cyl(root,glass,0,1.39,0,0.56,2.16,'x');
       const light=mat(0xfd454c,1,0.6);
       const beam=segment(root,light,0.032,[-1.58,1.39,0],[1.58,1.39,0]);
+      beam.name='beam';
       const atoms=repeat(23,()=>ball(root,cyan,0,0,0,0.047));
       update=s=>{
         beam.material.emissiveIntensity=s.laserPower/60;
@@ -516,6 +531,7 @@ function missions(k){
       };
     }else if(id===2){
       const plate=box(root,metal,0,1.27,0,1,2.49,1.42);
+      plate.name='plate';
       for(const x of [-2.22,2.22]){
         pedestal(root,x,0,1.25);
         cyl(root,ink,x,1.25,0,0.57,0.46,'x');
@@ -534,23 +550,33 @@ function missions(k){
       };
     }else if(id===3||id===5){
       globe(kit,0,1.36,0,0.67,0x174b99);
-      const orbit=ring(root,metal,0,1.36,0,1,0.012);
-      orbit.rotation.x=-0.66;
-      const sats=repeat(id===3?1:3,()=>satellite(kit,0,0,0,0.205));
-      const links=sats.map(()=>segment(root,cyan,0.01));
+      const navigation=id===5;
+      const planes=repeat(navigation?3:1,i=>{
+        const orbit=ring(root,metal,0,1.36,0,1,0.009);
+        orbit.name='orbit';
+        if(navigation) orbit.rotation.set(Math.acos(0.54),0,(1-i)*0.52,'ZXY');
+        const sat=satellite(kit,0,0,0,0.157);
+        sat.name='satellite';
+        const link=segment(root,cyan,0.009);
+        return {orbit,sat,link};
+      });
       update=s=>{
-        const r=id===3?0.67*(1+s.orbitKm/6371):0.83+0.54*s.galileoKm/24000;
-        orbit.scale.setScalar(r);
-        sats.forEach((sat,i)=>{
-          const a=id===3?s.phase*Math.sqrt(398600.44/(6371+s.orbitKm))/9.2:-(s.phase*(0.45+i*0.08)+i*2.1);
-          sat.position.set(r*Math.cos(a),1.36+r*Math.sin(a)*Math.cos(0.66),-r*Math.sin(a)*Math.sin(0.66));
-          links[i].setEnds([0,1.36,0],sat.position.toArray());
+        planes.forEach(({orbit,sat,link},i)=>{
+          const {radius,angle}=missionOrbit(navigation?s.galileoKm:s.orbitKm,s.phase,navigation,i);
+          const r=0.67*radius;
+          orbit.scale.setScalar(r);
+          sat.position.set(r*Math.cos(angle),-r*Math.sin(angle),0).applyQuaternion(orbit.quaternion).add(orbit.position);
+          sat.quaternion.copy(orbit.quaternion);
+          sat.rotateZ(Math.PI/2-angle);
+          link.setEnds([0,1.36,0],sat.position.toArray());
         });
       };
     }else if(id===4){
       globe(kit,-2,1.3,0,0.62,0x1857ae);
       const mars=globe(kit,2,1.3,0,0.35,0xbb4721);
+      mars.name='mars';
       const beam=segment(root,metal,0.012);
+      beam.name='beam';
       const signals=repeat(3,()=>ball(root,amber,0,1.3,0,0.057));
       update=s=>{
         mars.position.x=-0.85+s.marsDistMkm*0.008;
@@ -564,6 +590,7 @@ function missions(k){
         pedestal(root,x,0,1.4);
       }
       const tracks=repeat(52,i=>segment(root,[amber,cyan,ivory][i%3],0.01));
+      tracks.forEach(p=>p.name="track");
       update=(s,m)=>{
         const n=Number(m.row[2]);
         tracks.forEach((p,i)=>{

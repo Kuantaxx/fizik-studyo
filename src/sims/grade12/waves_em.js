@@ -2,7 +2,7 @@
  * 12. Sınıf TYMM Fizik — Dalga Mekaniği ve Elektromanyetik Dalgalar
  * FİZ.12.3.1 (2B/3B), FİZ.12.3.4 (2B/3B), FİZ.12.3.5 (3B)
  */
-import { CONST, clamp, deg2rad, rad2deg, fmt, sci, wavelengthToColor, sincSquared, screenSinTheta } from '../../core/math.js';
+import { CONST, rippleWavelength, clamp, deg2rad, rad2deg, fmt, sci, wavelengthToColor, sincSquared, screenSinTheta } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { addBench, addContactAO, addInstrumentDisplay, addOpticalFringePlate, pbrMat } from '../../core/rigs3d_helpers.js';
 
@@ -244,9 +244,7 @@ export const GRADE12_WAVES_EM = [
       ctx.fillStyle = sheen;
       ctx.fillRect(pTL.x, pTL.y, tankW, tankH);
 
-      const effLambda = Number.isFinite(state.lambda)
-        ? state.lambda
-        : (state.v / Math.max(1e-4, state.freq));
+      const effLambda = rippleWavelength(state);
       const visLambda = effLambda * RIPPLE_SCALE;
       const phaseShift = state.wavePhase / (Math.PI * 2) * visLambda;
       const paddleX = tankL + 0.35 + Math.sin(state.wavePhase) * 0.08;
@@ -350,7 +348,7 @@ export const GRADE12_WAVES_EM = [
     setup3D(vp) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([1.2, 5.0, 6.4], [0, 0.35, 0]);
+      vp.setCamera([1.37, 5.65, 7.30], [0, 0.35, 0]);
       vp.makeStudioBench(9.4, 5.0, -0.11);
 
       const glassMat = pbrMat(vp, 'glass');
@@ -522,9 +520,7 @@ export const GRADE12_WAVES_EM = [
       ctx3D.paddle.position.x = -3.9 + Math.sin(state.wavePhase) * 0.08;
       if (ctx3D.motorCam) ctx3D.motorCam.rotation.x = state.wavePhase;
 
-      const effLambda = Number.isFinite(state.lambda)
-        ? state.lambda
-        : (state.v / Math.max(1e-4, state.freq));
+      const effLambda = rippleWavelength(state);
       const k = (2 * Math.PI) / (effLambda * 0.72);
       const pos = ctx3D.waterGeo.attributes.position;
       const col = ctx3D.waterGeo.attributes.color;
@@ -564,12 +560,8 @@ export const GRADE12_WAVES_EM = [
       if (ctx3D && state) this.update3D(vp, ctx3D, state);
     },
     measure(state) {
-      const effLambda = Number.isFinite(state.lambda)
-        ? state.lambda
-        : (state.v / Math.max(1e-4, state.freq));
-      const speed = Number.isFinite(state.lambda)
-        ? state.lambda * state.freq
-        : state.v;
+      const effLambda = rippleWavelength(state);
+      const speed = effLambda * state.freq;
       const ratio = effLambda / state.w;
       const minimumAngle = ratio <= 1 ? rad2deg(Math.asin(ratio)) : null;
       const status = ratio >= 1.0 ? 'Çok Belirgin Kırınım' : ratio >= 0.5 ? 'Orta Düzey Kırınım' : 'Zayıf Kırınım';

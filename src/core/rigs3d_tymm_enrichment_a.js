@@ -20,6 +20,7 @@ function getRoot(vp) {
 }
 
 function setCam(vp, x, y, z, tx = 0, ty = 1.05, tz = 0) {
+  if (vp?.setCamera) return vp.setCamera([x, y, z], [tx, ty, tz]);
   if (vp?.camera?.position?.set) vp.camera.position.set(x, y, z);
   if (vp?.controls?.target?.set) vp.controls.target.set(tx, ty, tz);
 }
@@ -837,7 +838,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const { roomT: rT, setT: sT, outT: oT, qNeed, r } = heatPumpState(st);
       const { heatingOn: on, copReal: cop } = r;
       const wKw = on ? r.powerEl : 0;
-      if (on) c.fan.rotation.z -= dt * (3 + qNeed * 0.7);
+      c.fan.rotation.z = on ? -st.t * (3 + qNeed * 0.7) : 0;
       const bend = clamp((rT - sT) * 0.045, -0.24, 0.42);
       for (let i = 0; i < 8; i++) {
         const u = (i + 0.5) / 8;

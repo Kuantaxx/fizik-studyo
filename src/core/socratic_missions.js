@@ -1156,16 +1156,25 @@ const MISSIONS = [
     }
   },
   {
-    id: 'm_9_rolling_speed',
-    evidenceControls: ['radius', 'omega'],
+    id: 'm_9_motion_map',
+    evidenceControls: ['selected', 'classification'],
     code: 'FİZ.9.2.7',
     grade: 9,
-    title: 'Hızlı Yuvarlanan Tekerlek',
-    badgeName: 'Kinematik Kâşifi',
-    badgeIcon: '⟳',
-    brief: 'Tekerlek yarıçapı ve açısal hızını artırarak merkez öteleme süratini v = ω·r ≥ 3,6 m/s yap.',
+    title: 'Lunapark Hareket Haritası',
+    badgeName: 'Hareket Sınıflandırıcı',
+    badgeIcon: '🎡',
+    brief: 'Lunaparktaki 6 düzeneği tek tek inceleyip her birini doğru hareket türüyle (öteleme, dönme, titreşim veya bileşik) eşleştir.',
     check(st) {
-      return Number(st.radius) * Number(st.omega) >= 3.6 - 1e-9;
+      const map = st?.classifications || {};
+      const key = {
+        cable: 'otele',
+        ferris: 'donme',
+        windmill: 'donme',
+        gondola: 'titresim',
+        bungee: 'titresim',
+        wheel: 'bilesik'
+      };
+      return Object.entries(key).every(([id, ans]) => map[id] === ans);
     }
   },
   {

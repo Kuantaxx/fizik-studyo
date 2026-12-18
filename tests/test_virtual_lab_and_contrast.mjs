@@ -48,6 +48,7 @@ async function waitForTab() {
     ws = new WebSocket(tab.webSocketDebuggerUrl);
     let id = 1;
     const pending = new Map();
+    const exceptions = [];
     const send = (method, params = {}) => new Promise((resolve, reject) => {
       const mid = id++;
       pending.set(mid, { resolve, reject });
@@ -66,6 +67,7 @@ async function waitForTab() {
         if (m.error) reject(new Error(m.error.message));
         else resolve(m.result);
       } else if (m.method === 'Runtime.exceptionThrown') {
+        exceptions.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
         console.error('Browser Exception:', m.params.exceptionDetails.exception ? m.params.exceptionDetails.exception.description : m.params.exceptionDetails.text);
       }
     });
@@ -132,6 +134,45 @@ async function waitForTab() {
         throw Error('Incomplete scene coverage');
       }
       if (failures.length) throw Error(JSON.stringify(failures));
+      const checked = rows.filter(r => r.parity);
+      if (new Set(checked.map(r => r.code)).size !== 14 || checked.length !== 18 || checked.some(r => r.parity < r.cases)) {
+        throw Error('Incomplete 2D/3D studio parity coverage');
+      }
+      console.log(checked.reduce((n,r) => n + r.parity, 0) + ' studio parity checks on ' + checked.length + ' screens.');
+
+      // Real pointer events cover document-level handlers which HTMLElement.click() skips.
+      for (const {code, activeScreen} of rows) {
+        await evaluate(`(() => {
+          const sim = __ALL_SIMS__.find(s => s.code === ${JSON.stringify(code)});
+          __selectSimulation__(sim);
+          document.querySelector('#modeChooser[open] [data-choose="simulation"]')?.click();
+          __loadSimulation__(sim, ${activeScreen ? JSON.stringify({screen:activeScreen}) : 'null'}, '2d');
+          window.__stateBeforeSwitch = __appState__.simState;
+        })()`);
+        for (const view of ['3d','split','2d']) {
+          const pos = await evaluate(`(() => {
+            const b = document.querySelector('.view-mode-btn[data-view="${view}"]').getBoundingClientRect();
+            return {x:b.left+b.width/2, y:b.top+b.height/2};
+          })()`);
+          for (const type of ['mousePressed','mouseReleased']) {
+            await send('Input.dispatchMouseEvent', {type,...pos,button:'left',clickCount:1});
+          }
+          const retained = await evaluate(`(async () => {
+            for (let i=0; i<100; i++) {
+              await new Promise(requestAnimationFrame);
+              if (__appState__.viewMode === '${view}' && ('${view}' === '2d' || __appState__.ctx3D)) {
+                return __appState__.simState === window.__stateBeforeSwitch &&
+                  (__appState__.simState.activeScreen == null ? ${activeScreen == null} : __appState__.simState.activeScreen === ${JSON.stringify(activeScreen)});
+              }
+            }
+            return false;
+          })()`);
+          if (!retained) throw Error('State lost switching ' + code + ' to ' + view);
+        }
+      }
+      await evaluate('delete window.__stateBeforeSwitch');
+      if (exceptions.length) throw Error(exceptions.join('\n'));
+      console.log('Passed ' + rows.length*3 + ' view transitions.');
       return;
     }
 

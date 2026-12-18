@@ -104,7 +104,7 @@ function drawSampleObject(ctx, objKey, leftX, cy, objWidthPx, maxHeightPx, isCon
   ctx.save();
 
   if (obj.kind === 'sphere') {
-    const r = Math.max(3, w * 0.5);
+    const r = w * 0.5;
     const g = ctx.createRadialGradient(cx - r * 0.34, cy - r * 0.34, r * 0.06, cx, cy, r);
     g.addColorStop(0, obj.c1);
     g.addColorStop(0.52, obj.c2);
@@ -358,9 +358,21 @@ export const GRADE9_CALIPER_MICROMETER = [
       const rExact = solveReading(st.tool, targetJawMm, objSizeMm, st.precision);
       const objMeta = OBJECTS[st.object] || OBJECTS.sphere;
 
+      // Preserve the readable instrument layout in narrow split panes. Scale the entire
+      // panel, including fixed-size text and the loupe, with extra vertical room for the jaws.
+      const center = lab.toScreen(0, 0);
+      const ins = lab.insets || {};
+      const availableH = Math.max(24, (lab.height || 600) - (ins.top || 0) - (ins.bottom || 0) - 12);
+      const fit = Math.min(1, lab.scale / 55, availableH * (lab.zoom || 1) / 590);
+      const sx = lab.scale / fit, sy = Math.max(72, sx);
+      const project = (x, y) => ({ x: center.x + x * sx, y: center.y - y * sy });
+      ctx.save();
+      ctx.translate(center.x, center.y);
+      ctx.scale(fit, fit);
+      ctx.translate(-center.x, -center.y);
       // Framed precision metrology workspace backdrop
-      const bTL = lab.toScreen(-6.75, 3.85);
-      const bBR = lab.toScreen(6.75, -3.75);
+      const bTL = project(-6.75, 3.85);
+      const bBR = project(6.75, -3.75);
       drawStudioBoard(ctx, bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y, dark, {
         radius: 13, accent: rExact.isContact ? PALETTE.emerald : PALETTE.amber, gridStep: 24, bolts: true, bezel: 4
       });
@@ -406,22 +418,22 @@ export const GRADE9_CALIPER_MICROMETER = [
         // =====================================================================
         // VERNIER CALIPER (ISO 13385 METRIC GEOMETRY)
         // =====================================================================
-        const pxPerMm = lab.scale * 0.168;
+        const pxPerMm = sx * 0.12;
         const beamLeft = -5.55;
         const beamRight = 5.45;
-        const beamTop = 1.95;
-        const beamBot = 1.12;
-        const jawBotY = -0.35;
+        const beamTop = 2.15;
+        const beamBot = 1.36;
+        const jawBotY = -0.86;
         const upperJawTopY = 2.75;
 
-        const pBL = lab.toScreen(beamLeft, beamTop);
-        const pBR = lab.toScreen(beamRight, beamBot);
+        const pBL = project(beamLeft, beamTop);
+        const pBR = project(beamRight, beamBot);
         const beamPxH = pBR.y - pBL.y;
 
         const xZeroWorld = -4.25;
-        const pZero = lab.toScreen(xZeroWorld, beamBot);
-        const pJawBot = lab.toScreen(xZeroWorld, jawBotY);
-        const pUpperTop = lab.toScreen(xZeroWorld, upperJawTopY);
+        const pZero = project(xZeroWorld, beamBot);
+        const pJawBot = project(xZeroWorld, jawBotY);
+        const pUpperTop = project(xZeroWorld, upperJawTopY);
 
         // FIXED object width (does NOT stretch with jaw!) vs MOVING jaw position
         const objPx = objSizeMm * pxPerMm;
@@ -478,7 +490,7 @@ export const GRADE9_CALIPER_MICROMETER = [
         ctx.font = `700 8.8px ${FONT_MONO}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        for (let mm = 0; mm <= 56; mm++) {
+        for (let mm = 0; mm <= 77; mm++) {
           const tx = pZero.x + mm * pxPerMm;
           if (tx > pBR.x - 10) break;
           const isTen = mm % 10 === 0;
@@ -489,14 +501,14 @@ export const GRADE9_CALIPER_MICROMETER = [
           ctx.moveTo(tx, pBR.y);
           ctx.lineTo(tx, pBR.y - tickH);
           ctx.stroke();
-          if (isTen && mm <= 50) ctx.fillText(`${mm}`, tx, pBR.y - 16);
+          if (isTen && mm <= 70) ctx.fillText(`${mm}`, tx, pBR.y - 16);
         }
         ctx.textAlign = 'right';
         ctx.font = `700 8.5px ${FONT_UI}`;
         ctx.fillText('mm', pBR.x - 8, pBR.y - 16);
 
         // FIXED-SIZE sample object resting flush against the fixed left jaw (pZero.x)
-        const objCy = (pBR.y + pJawBot.y) * 0.52;
+        const objCy = pBR.y + Math.max(0.95 * sy, objPx / 2 + 3);
         drawSampleObject(ctx, st.object, pZero.x, objCy, objPx, pJawBot.y - pBR.y - 10, rExact.isContact);
 
         // If jaws are still open, highlight the air gap between sample right edge and moving jaw
@@ -515,7 +527,7 @@ export const GRADE9_CALIPER_MICROMETER = [
         // Sliding Carriage + Vernier Scale + Upper Inside Jaw
         const vPitchMm = r.divisions === 50 ? 0.98 : 0.95;
         const vernierLenMm = r.divisions * vPitchMm;
-        const carW = clamp(vernierLenMm * pxPerMm + 22, 128, 250);
+        const carW = Math.max(128, vernierLenMm * pxPerMm + 22);
         const slideGrad = ctx.createLinearGradient(0, pUpperTop.y, 0, pJawBot.y);
         slideGrad.addColorStop(0, dark ? '#f8fafc' : '#ffffff');
         slideGrad.addColorStop(0.45, dark ? '#cbd5e1' : '#e2e8f0');
@@ -549,7 +561,7 @@ export const GRADE9_CALIPER_MICROMETER = [
         ctx.font = `700 8.8px ${FONT_MONO}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        for (let mm = Math.max(0, Math.floor(smoothJawMm - 1)); mm <= 56; mm++) {
+        for (let mm = Math.max(0, Math.floor(smoothJawMm - 1)); mm <= 77; mm++) {
           const tx = pZero.x + mm * pxPerMm;
           if (tx > pJawSlideX + carW - 3) break;
           const isTen = mm % 10 === 0;
@@ -560,7 +572,7 @@ export const GRADE9_CALIPER_MICROMETER = [
           ctx.moveTo(tx, pBR.y);
           ctx.lineTo(tx, pBR.y - tickH);
           ctx.stroke();
-          if (isTen && mm <= 50) ctx.fillText(`${mm}`, tx, pBR.y - 16);
+          if (isTen && mm <= 70) ctx.fillText(`${mm}`, tx, pBR.y - 16);
         }
         ctx.restore();
 
@@ -600,7 +612,7 @@ export const GRADE9_CALIPER_MICROMETER = [
         // =====================================================================
         // WIDE OPTICAL LOUPE (BOTTOM CENTER — ZERO OVERLAP)
         // =====================================================================
-        const pLoupe = lab.toScreen(0, -2.02);
+        const pLoupe = project(0, -2.62);
         const lw = clamp((bBR.x - bTL.x) * 0.86, 360, 620);
         const lh = 136;
         const lx = pLoupe.x;
@@ -676,7 +688,7 @@ export const GRADE9_CALIPER_MICROMETER = [
         ctx.stroke();
 
         const halfSpanMm = (lw * 0.5) / zPxPerMm + 2;
-        ctx.font = `700 9.2px ${FONT_MONO}`;
+        ctx.font = `700 12px ${FONT_MONO}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
         for (let m = Math.max(0, Math.floor(centerMm - halfSpanMm)); m <= Math.ceil(centerMm + halfSpanMm); m++) {
@@ -730,7 +742,7 @@ export const GRADE9_CALIPER_MICROMETER = [
 
           if (isMajor) {
             const tenthDigit = Math.round((k * rExact.res) * 10);
-            ctx.font = (isZero || isAligned) ? `800 9.5px ${FONT_MONO}` : `600 8.8px ${FONT_MONO}`;
+            ctx.font = (isZero || isAligned) ? `800 12px ${FONT_MONO}` : `600 11px ${FONT_MONO}`;
             ctx.fillStyle = isAligned ? '#047857' : (isZero ? '#0369a1' : '#0f172a');
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
@@ -744,7 +756,7 @@ export const GRADE9_CALIPER_MICROMETER = [
           });
         }
 
-        ctx.font = `700 10.5px ${FONT_MONO}`;
+        ctx.font = `700 14px ${FONT_MONO}`;
         ctx.fillStyle = dark ? '#6ee7b7' : '#047857';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
@@ -755,7 +767,7 @@ export const GRADE9_CALIPER_MICROMETER = [
         // =====================================================================
         // MICROMETER SCREW GAUGE (ISO 3611: 0–25 mm, 0.5 mm pitch, 0.01 mm)
         // =====================================================================
-        const pMid = lab.toScreen(-0.35, 1.32);
+        const pMid = project(-0.35, 1.32);
         const anvilX = pMid.x - 195;
         const pxPerMm = 4.6;
         const maxGapPx = 25 * pxPerMm;
@@ -923,7 +935,7 @@ export const GRADE9_CALIPER_MICROMETER = [
         // =====================================================================
         // WIDE OPTICAL MICROMETER LOUPE (BOTTOM CENTER — ZERO OVERLAP)
         // =====================================================================
-        const pLoupe = lab.toScreen(0, -1.92);
+        const pLoupe = project(0, -2.36);
         const lw = clamp((bBR.x - bTL.x) * 0.76, 330, 500);
         const lh = 152;
         const lx = pLoupe.x;
@@ -1055,7 +1067,7 @@ export const GRADE9_CALIPER_MICROMETER = [
           }
         }
 
-        ctx.font = `700 10.5px ${FONT_MONO}`;
+        ctx.font = `700 14px ${FONT_MONO}`;
         ctx.fillStyle = dark ? '#6ee7b7' : '#047857';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
@@ -1064,18 +1076,20 @@ export const GRADE9_CALIPER_MICROMETER = [
       }
       ctx.restore();
 
+      ctx.restore();
       // Interactive drag handle moves ONLY the sliding jaw / thimble (jawMm) and stops on the object!
       const handleX = st.tool === 'caliper'
-        ? clamp(-4.25 + smoothJawMm * 0.168 + 0.55, -3.5, 4.8)
-        : 2.35;
-      const handleY = st.tool === 'caliper' ? 1.45 : 1.32;
+        ? -4.25 + smoothJawMm * 0.12 + 0.55
+        : -0.35 + (-195 + 25 * 4.6 + 36 + 10 + smoothJawMm * 4.6 + 51) / sx;
+      const handleY = (st.tool === 'caliper' ? 1.75 : 1.32) * sy / sx;
+      const mmPixels = fit * (st.tool === 'caliper' ? sx * 0.12 : 4.6);
       lab.registerScrubHandle(
         'caliper_jaw',
         handleX,
         handleY,
         (dxPx, _dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : targetJawMm;
-          const next = clamp(Math.round((base + dxPx / 12) * 100) / 100, objSizeMm, 25.0);
+          const next = clamp(Math.round((base + dxPx / mmPixels) * 100) / 100, objSizeMm, 25.0);
           st.jawMm = next;
           this?.onControlChange?.(st, 'jawMm');
           st.syncUI?.();

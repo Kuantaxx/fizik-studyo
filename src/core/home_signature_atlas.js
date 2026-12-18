@@ -15,57 +15,6 @@ export const BRAND_ROSETTE_SVG =
 // Geriye dönük uyumluluk için takma ad
 export const BRAND_ASTROLABE_SVG = BRAND_ROSETTE_SVG;
 
-export const DISCOVERY_MODE_ICONS = Object.freeze({
-  collide:
-    '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<circle cx="6.25" cy="10" r="4"/>' +
-    '<path d="M10.25 10 C11.62 4.67 12.63 4.67 14 10 C15.37 15.33 16.38 15.33 17.75 10"/>' +
-    '<circle cx="10.25" cy="10" r="1.55" fill="var(--rs-accent, currentColor)" stroke="none"/>' +
-    '</svg>',
-  'break-laws':
-    '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<circle cx="10" cy="10" r="5.5" stroke-dasharray="2.1 2.4" opacity="0.45"/>' +
-    '<ellipse cx="10" cy="10" rx="7.4" ry="3.45" transform="rotate(-30 10 10)"/>' +
-    '<circle cx="16.41" cy="6.3" r="1.6" fill="var(--rs-accent, currentColor)" stroke="none"/>' +
-    '</svg>',
-  duels:
-    '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M10 3.25 V6.25 M10 13.75 V16.75"/>' +
-    '<path d="M2.25 10 H6.5 M4.35 7.6 L6.75 10 L4.35 12.4"/>' +
-    '<path d="M17.75 10 H13.5 M15.65 7.6 L13.25 10 L15.65 12.4"/>' +
-    '<circle cx="10" cy="10" r="1.55" fill="var(--rs-accent, currentColor)" stroke="none"/>' +
-    '</svg>',
-  forensics:
-    '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M10 3.5 L15.75 15.25 H4.25 Z"/>' +
-    '<path d="M2.25 11.6 L6.72 10.2"/>' +
-    '<path d="M13.28 10.2 L17.75 11"/>' +
-    '<path d="M13.91 11.5 L17.75 13.8" stroke="var(--rs-accent, currentColor)"/>' +
-    '<circle cx="6.72" cy="10.2" r="1.35" fill="var(--rs-accent, currentColor)" stroke="none"/>' +
-    '</svg>',
-  sketch:
-    '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M3.25 16.5 L16.75 12.75"/>' +
-    '<path d="M3 4.25 Q7.25 4.5 9.25 14.83 Q11.35 8.1 16.5 5.25"/>' +
-    '<path d="M14.08 4.87 L16.5 5.25 L15.54 7.5"/>' +
-    '<circle cx="9.25" cy="14.83" r="1.55" fill="var(--rs-accent, currentColor)" stroke="none"/>' +
-    '</svg>',
-  metro:
-    '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M2.25 13.25 H4.75 M8.75 13.25 H17.75"/>' +
-    '<path d="M8.16 11.84 L12.34 7.66 M15.75 6.25 H17.75"/>' +
-    '<circle cx="6.75" cy="13.25" r="2"/>' +
-    '<circle cx="13.75" cy="6.25" r="2"/>' +
-    '<circle cx="13.75" cy="13.25" r="1.55" fill="var(--rs-accent, currentColor)" stroke="none"/>' +
-    '</svg>',
-  reality:
-    '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<circle cx="3.6" cy="10" r="1.55" fill="var(--rs-accent, currentColor)" stroke="none"/>' +
-    '<path d="M6.59 7.49 A3.9 3.9 0 0 1 6.59 12.51 M9.04 5.59 A7 7 0 0 1 9.04 14.41 M11.67 3.92 A10.1 10.1 0 0 1 11.67 16.08"/>' +
-    '<path d="M14.8 3.75 H17.1 V16.25 H14.8" opacity="0.5"/>' +
-    '</svg>',
-});
-
 export const UI_ICONS = Object.freeze({
   backArrow:
     '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -103,93 +52,6 @@ export const UI_ICONS = Object.freeze({
     '</svg>',
 });
 
-export const SIGNATURE_CHAPTERS = Object.freeze([
-  Object.freeze({
-    id: 'pendulum',
-    tabLabel: 'Sarkaç',
-    image: 'assets/home/stage-pendulum.jpg',
-    objectPosition: '62% 48%',
-    alt: 'Koyu çam yeşili gözlem odasında pirinç sarkaç küreleri ve milimetrik ölçü çubuğu',
-    title: 'Dengede salınan zaman.',
-    lead: 'Etkileşimli lise fiziği deneyleri ve ayrı tam ekran keşif laboratuvarı, tamamen çevrimdışı.',
-    simCode: 'FİZ.10.4.1',
-    simLabel: 'Periyodik Hareketler: Basit Sarkaç ve Yay Sarkacı',
-    attribution: 'Galileo ve Huygens',
-  }),
-  Object.freeze({
-    id: 'prism',
-    tabLabel: 'Prizma',
-    image: 'assets/home/stage-prism.jpg',
-    objectPosition: '62% 50%',
-    alt: 'Karanlık optik düzlemde beyaz ışık demetini tayfa ayıran kristal üçgen prizma',
-    title: 'Işığı tayfına ayır.',
-    lead: 'Geliş açısını ve kırılma indisini değiştirerek renk ayrışmasını ve tam yansımayı izle.',
-    simCode: 'FİZ.11.3.8',
-    simLabel: 'Prizmalar ve Birleşik Sistemlerde Işın Yolu',
-    attribution: "İbnü'l-Heysem ve Newton",
-  }),
-  Object.freeze({
-    id: 'wave',
-    tabLabel: 'Girişim',
-    image: 'assets/home/stage-wave.jpg',
-    objectPosition: '50% 50%',
-    alt: 'Üstten görünümde iki kaynaklı su dalgası tankında turkuaz girişim desenleri',
-    title: 'İki kaynak, canlı desen.',
-    lead: 'Su dalgalarında yapıcı tepeleri, düğüm hiperbollerini ve kırınımı yüzeyde incele.',
-    simCode: 'FİZ.12.3.2',
-    simLabel: 'Su Dalgalarında Girişim',
-    attribution: 'Huygens ve Young',
-  }),
-  Object.freeze({
-    id: 'cezeri',
-    tabLabel: 'Otomat',
-    image: 'assets/home/stage-cezeri.jpg',
-    objectPosition: '68% 42%',
-    alt: 'Müze ışığında pirinç tavus kuşlu su otomatı ve dövme bakır hazne',
-    title: 'Düzenekten yasaya.',
-    lead: "El-Cezeri'nin hidro-mekanik saatlerinden kaldırma kuvvetine ve sıvı dengesine uzanan deneyler.",
-    simCode: 'FİZ.9.3.5',
-    simLabel: 'Kaldırma Kuvvetini Etkileyen Değişkenler (Arşimet İlkesi)',
-    attribution: 'El-Cezeri ve Arşimet',
-  }),
-]);
-
-export const SIGNATURE_GRADES = Object.freeze([
-  Object.freeze({ grade: '9', title: '9. Sınıf', summary: 'Hareket, basınç ve kaldırma, enerji' }),
-  Object.freeze({ grade: '10', title: '10. Sınıf', summary: 'Kuvvet, elektrik devreleri, dalgalar' }),
-  Object.freeze({ grade: '11', title: '11. Sınıf', summary: 'Atışlar, manyetizma ve optik' }),
-  Object.freeze({ grade: '12', title: '12. Sınıf', summary: 'Çembersel hareket, girişim ve modern fizik' }),
-]);
-
-export const SIGNATURE_DISCOVERY_ITEMS = Object.freeze([
-  Object.freeze({ id: 'collide', title: 'Çarpıştır', summary: 'İki fizik yasasını yan yana sına' }),
-  Object.freeze({ id: 'break-laws', title: 'Doğayı boz', summary: 'Temel sabitleri değiştirip sonucu gör' }),
-  Object.freeze({ id: 'duels', title: 'Düello', summary: 'Tarihsel rakip teorileri karşılaştır' }),
-  Object.freeze({ id: 'forensics', title: 'Vaka çöz', summary: 'İzlerden ve grafikten yasayı çıkar' }),
-  Object.freeze({ id: 'sketch', title: 'Çiz ve bırak', summary: 'Kendi rampanı, aynanı ve yükünü çiz' }),
-  Object.freeze({ id: 'metro', title: 'Metro', summary: 'Bağlantılı kavram ağı' }),
-  Object.freeze({ id: 'reality', title: 'Gerçek dünya', summary: 'Ses, video ve hareket sensörü analizi' }),
-]);
-
-export function formatSignatureChapterLead(chapter, simCount) {
-  if (chapter?.id === 'pendulum' && Number(simCount) > 0) {
-    return `${Number(simCount)} etkileşimli lise fiziği deneyi ve ayrı tam ekran keşif laboratuvarı, tamamen çevrimdışı.`;
-  }
-  return chapter?.lead || '';
-}
-
-export function formatSignatureDiscoverySummary(item, simCount) {
-  if (item?.id === 'metro' && Number(simCount) > 0) {
-    return `${Number(simCount)} deneylik bağlantılı kavram ağı`;
-  }
-  return item?.summary || '';
-}
-
-export const SIGNATURE_DISCOVERY_GATE_IMAGE = Object.freeze({
-  src: 'assets/home/stage-wave.jpg',
-  alt: 'İki kaynaklı karanlık oda dalga tankında oluşan parlak turkuaz girişim halkaları',
-});
-
 export const SIGNATURE_STAGES = Object.freeze([
   Object.freeze({
     action: 'city',
@@ -218,19 +80,6 @@ export const SIGNATURE_STAGES = Object.freeze([
     caption: 'Mühendislik, havacılık ve modern teknoloji galerisi',
     image: 'assets/home/tech-museum-stage.jpg',
     alt: 'Teknoloji Müzesi 3B görünümü',
-  }),
-]);
-
-export const SIGNATURE_WORKSHOP_LINKS = Object.freeze([
-  Object.freeze({
-    action: 'sandbox',
-    title: 'Deneyap Atölyesi',
-    caption: 'Kendi elektrik devreni, optik düzeneğini veya mekanik sistemini kur.',
-  }),
-  Object.freeze({
-    action: 'missions',
-    title: 'Deney görevleri',
-    caption: 'Ölçüm topla, tahminini kur ve verilerle doğrula.',
   }),
 ]);
 
@@ -348,13 +197,6 @@ export const SIGNATURE_SCHOLARS = Object.freeze([
 ]);
 
 // Eski yardımcı aktarımlar (uyumluluk için korunur)
-export const BENCH_MODE_ICONS = Object.freeze({
-  prism: DISCOVERY_MODE_ICONS.collide,
-  projectile: DISCOVERY_MODE_ICONS.sketch,
-  waves: DISCOVERY_MODE_ICONS.reality,
-  magnet: DISCOVERY_MODE_ICONS.metro,
-});
-
 export const VIEW_MODE_ICONS = Object.freeze({
   grid:
     '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -371,31 +213,3 @@ export const VIEW_MODE_ICONS = Object.freeze({
     '<path d="M5.75 4.25 H13.5 M5.75 8 H13.5 M5.75 11.75 H13.5"/>' +
     '</svg>',
 });
-
-export const RESET_ICON_SVG =
-  '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">' +
-  '<path d="M3.5 6.2A4.9 4.9 0 1 1 3.9 10.6" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/>' +
-  '<path d="M3.2 3.2V6.3H6.3" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>' +
-  '</svg>';
-
-export const SIGNATURE_BENCH_MODES = Object.freeze([
-  Object.freeze({
-    id: 'prism',
-    label: 'Prizma',
-    simCode: 'FİZ.11.3.8',
-    simTitle: 'Prizmalar ve Birleşik Sistemlerde Işın Yolu',
-    attribution: "İbnü'l-Heysem ve Newton",
-    hint: 'Işık kaynağını ya da prizmayı sürükle',
-    paramLabel: 'Geliş açısı',
-    min: 18,
-    max: 76,
-    step: 1,
-    defaultVal: 51,
-    unit: '°',
-    ariaLabel: 'Prizmaya gelen ışığın geliş açısı',
-  }),
-]);
-
-export function getSignatureBenchMode(modeId) {
-  return SIGNATURE_BENCH_MODES.find((entry) => entry.id === modeId) || SIGNATURE_BENCH_MODES[0];
-}

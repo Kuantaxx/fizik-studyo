@@ -3,7 +3,7 @@
  * The gallery combines walkable exhibits, educational GLB models and physics demonstrations.
  */
 import { NEW_TY100_PROJECTS } from './ty100_new_exhibits.js';
-import { createCityPostComposer, loadCityGLB } from './postfx_and_glb.js';
+import { loadCityGLB } from './postfx_and_glb.js';
 import { createInteriorGameEnhancer, readInteriorGamepad } from './interior_game_enhancer.js';
 import { detectDevicePerfProfile } from './smartboard_and_touch.js';
 import { getThree } from '../three_loader.js';
@@ -583,16 +583,6 @@ export const TY100_PROJECTS = Object.freeze([
     simCodes: ['FİZ.12.3.5', 'FİZ.10.4.6', 'FİZ.9.3.5']
   },
   ...NEW_TY100_PROJECTS
-]);
-
-export const TY100_CATEGORIES = Object.freeze([
-  ['all', 'Tümü'],
-  ['mobilite', 'Mobilite'],
-  ['havacilik', 'Havacılık'],
-  ['uzay', 'Uzay'],
-  ['denizcilik', 'Denizcilik'],
-  ['enerji', 'Enerji'],
-  ['altyapi', 'Altyapı']
 ]);
 
 const PROJECT_BY_ID = new Map(TY100_PROJECTS.map((p) => [p.id, p]));

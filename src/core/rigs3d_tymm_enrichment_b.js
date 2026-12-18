@@ -17,6 +17,7 @@ function getRoot(vp) {
 }
 
 function setCam(vp, x, y, z, tx = 0, ty = 1.1, tz = 0) {
+  if (vp?.setCamera) return vp.setCamera([x, y, z], [tx, ty, tz]);
   if (vp?.camera?.position?.set) vp.camera.position.set(x, y, z);
   if (vp?.controls?.target?.set) vp.controls.target.set(tx, ty, tz);
 }

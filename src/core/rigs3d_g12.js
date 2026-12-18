@@ -1,7 +1,7 @@
 /**
  * Bespoke, 100% Content-Matched 3D Apparatus Rigs — 12. Sınıf (18 non-native codes)
  */
-import { CONST, fmt, ledCircuit, wavelengthToColor, screenSinTheta } from './math.js';
+import { CONST, rippleWavelength, fmt, ledCircuit, wavelengthToColor, screenSinTheta } from './math.js';
 import { drawRichCtxText } from './canvas2d.js';
 import {
   clamp, lerp, deg2rad, pbrMat, customMat, makeCordMat, addBench, orientCylinderSegment,
@@ -497,7 +497,7 @@ export function createGrade12Rig3D(sim) {
             ctx.vectors[i].set([axes.x,axes.y+0.25,axes.z],visible
               ? [clamp(v.vx*0.13,-1.2,1.2),0,clamp(-v.vy*0.13,-0.85,0.85)] : [0,0,0]);
           });
-          const [m1,m2,m3]=[st.m1,st.m2,st.m3||0];
+          const [m1,m2,m3]=[st.m1,st.m2,"m3" in st ? st.m3 : 0];
           const px=is2D ? m1*st.p1.vx+m2*st.p2.vx+m3*(st.p3?.vx||0) : m1*st.v1+m2*st.v2;
           const py=is2D ? m1*st.p1.vy+m2*st.p2.vy+m3*(st.p3?.vy||0) : 0;
           const values=[fmt(Math.abs(px)<1e-8?0:px,2),fmt(Math.abs(py)<1e-8?0:py,2)];
@@ -1240,9 +1240,7 @@ export function createGrade12Rig3D(sim) {
         if (!ctx?.geo) return;
         const scale = 0.31;
         const sourceX = -1.6;
-        const effLambda = Number.isFinite(st.lambda)
-          ? st.lambda
-          : (Number(st.v || 2.2) / Math.max(1e-4, Number(st.freq || 2.2)));
+        const effLambda = rippleWavelength(st);
         const k = 2 * Math.PI / (Math.max(0.08, effLambda) * scale);
         const d = clamp(st.d * scale / 2, 0.12, 1.08);
         const phase = (st.phase ?? 0) * 2 * Math.PI;

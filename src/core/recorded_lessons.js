@@ -764,7 +764,7 @@ export const AUDIO_REVISIONS = {
   "tr/fiz-9-2-6": "85d59907dbc5",
   "tr/fiz-9-2-6-zengin": "b517f655f30a",
   "tr/fiz-9-2-6-destek": "40f664ac8347",
-  "tr/fiz-9-2-7": "29e2a40149a6",
+  "tr/fiz-9-2-7": "bc412ca991fc",
   "tr/fiz-9-3-1": "aa3d9f20ef0c",
   "tr/fiz-9-3-2": "7db8fa0a07ad",
   "tr/fiz-9-3-2-uboru": "3e304b29ba79",
@@ -948,7 +948,7 @@ export const AUDIO_REVISIONS = {
   "tr-ahmet/fiz-9-2-6": "3c37b9c7f490",
   "tr-ahmet/fiz-9-2-6-zengin": "a75cdd28198d",
   "tr-ahmet/fiz-9-2-6-destek": "bc81d578a6d1",
-  "tr-ahmet/fiz-9-2-7": "18d4c5fc6fa4",
+  "tr-ahmet/fiz-9-2-7": "18014549380a",
   "tr-ahmet/fiz-9-3-1": "e068eeb8d298",
   "tr-ahmet/fiz-9-3-2": "190654ed7d81",
   "tr-ahmet/fiz-9-3-2-uboru": "fa049939df07",
@@ -1203,4 +1203,4 @@ export const GUIDE_MOTION = {
     "cues": "._........._...s..o.n....i.n...c.e..l.e...di..ği..n...d.e..n..e.y...l..e..r...d..e..n.....bi..r.i.n..i...y.e.n..i..d.e...n.....a....ç........._..................._..b.u....k..e...z.....t..e..k....b.i.r..a...y.a..r.ı...d.e...ğ.i..ş....t..i..r......v.e....y..e..n..i...ö..l...ç..ü..m.ü..n.ü.....ö..n..c.e...k.i.y.l.e...k.a...r..ş...ı.l..a...ş.....t.ı..r...._...................._."
   }
 };
-export const AUDIO_PACK_MB = 116;
+export const AUDIO_PACK_MB = 117;

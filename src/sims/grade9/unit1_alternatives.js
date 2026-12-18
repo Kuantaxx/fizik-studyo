@@ -382,6 +382,17 @@ export function prismSpectrum(apex) {
   return { incident, rays, spread: (rays[6].out - rays[0].out) * 180 / Math.PI };
 }
 
+// Shared display scale for the two orbital activities. Enlarge the altitude for visibility,
+// but advance the true anomaly with Kepler's angular rate at a fixed time compression.
+export function missionOrbit(height, time, galileo = false, index = 0) {
+  const radius = galileo
+    ? 1.42 + 0.65 * (height - 2000) / 22000
+    : 1.42 + (0.45 / 0.22 - 1.42) * (height - 400) / 2800;
+  const omega = Math.sqrt(398600.44 / (6371 + height) ** 3);
+  const angle = galileo ? time * 3600 * omega + index * 2 * Math.PI / 3 : -time * 780 * omega;
+  return { radius, angle };
+}
+
 export function inspectDevice(st, device, part) {
   st.activeHotspot = part;
   st.inspectedParts ??= new Set();
@@ -4553,7 +4564,8 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         const cx = heroRect.x + heroRect.w * 0.50;
         const cy = heroRect.y + heroRect.h * 0.52;
         const earthR = Math.min(heroRect.w, heroRect.h) * 0.22;
-        const orbitR = lerp(earthR * 1.42, Math.min(heroRect.w, heroRect.h) * 0.45, (hKm - 400) / 2800);
+        const orbit = missionOrbit(hKm, t);
+        const orbitR = earthR * orbit.radius;
 
         // Outer atmospheric Rayleigh blue halo
         const atmG = ctx.createRadialGradient(cx, cy, earthR * 0.90, cx, cy, earthR * 1.32);
@@ -4603,8 +4615,8 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         ctx.beginPath(); ctx.arc(cx, cy, orbitR, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
 
-        // Orbiting Türksat 6A spacecraft (angular velocity scales physically with vKmS!)
-        const ang = -t * (vKmS / 9.2);
+        // Low Earth orbit, shown at 780× real time.
+        const ang = orbit.angle;
         const sx = cx + Math.cos(ang) * orbitR;
         const sy = cy + Math.sin(ang) * orbitR;
 
@@ -4773,7 +4785,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         const cx = heroRect.x + heroRect.w * 0.50;
         const cy = heroRect.y + heroRect.h * 0.52;
         const eR = Math.min(heroRect.w, heroRect.h) * 0.21;
-        const oR = eR * (1.42 + ((gKm - 2000) / 22000) * 0.65);
+        const oR = eR * missionOrbit(gKm, t, true).radius;
 
         // Shaded Earth Globe
         const eG = ctx.createRadialGradient(cx - eR * 0.35, cy - eR * 0.3, 4, cx, cy, eR);
@@ -4795,7 +4807,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
           ctx.setLineDash([]);
           ctx.restore();
 
-          const a = t * (0.45 + idx * 0.08) + idx * 2.1;
+          const a = missionOrbit(gKm, t, true, idx).angle;
           const lx = Math.cos(a) * oR, ly = Math.sin(a) * oR * 0.54;
           const sx = cx + lx * Math.cos(tilt) - ly * Math.sin(tilt);
           const sy = cy + lx * Math.sin(tilt) + ly * Math.cos(tilt);

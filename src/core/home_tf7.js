@@ -16,69 +16,24 @@ import { getCampusIconEmblem } from './city_webgl/campus_icons.js';
 import { bindFontScaleControls } from './ui_font_scale.js';
 import {
   SIGNATURE_HOME_DESIGN_ID,
-  CLASSIC_TF7_DESIGNS,
   HOME_DESIGN_STORAGE_KEY,
   HOME_TONE_STORAGE_KEY,
   DEFAULT_HOME_DESIGN_ID,
   HOME_ARCHETYPES,
-  HOME_DESIGNS,
   getHomeDesignById,
-  getHomeDesign,
-  stepHomeDesign
+  getHomeDesign
 } from './home_designs_catalog.js';
-import { createHomeAmbientFX } from './home_ambient_fx.js';
 import {
   BRAND_ROSETTE_SVG as BRAND_ASTROLABE_SVG,
-  BENCH_MODE_ICONS,
-  DISCOVERY_MODE_ICONS,
   UI_ICONS,
   VIEW_MODE_ICONS,
-  RESET_ICON_SVG,
-  SIGNATURE_BENCH_MODES,
-  SIGNATURE_CHAPTERS,
-  SIGNATURE_GRADES,
-  SIGNATURE_DISCOVERY_ITEMS,
-  SIGNATURE_DISCOVERY_GATE_IMAGE,
   SIGNATURE_STAGES,
-  SIGNATURE_WORKSHOP_LINKS,
-  SIGNATURE_SCHOLARS,
-  getSignatureBenchMode,
-  formatSignatureChapterLead,
-  formatSignatureDiscoverySummary
+  SIGNATURE_SCHOLARS
 } from './home_signature_atlas.js';
 
 const DAILY_SIM_CODE = 'FİZ.10.2.4';
 const FALLBACK_RESUME_CODE = 'FİZ.12.1.4';
 const CATALOG_VIEW_STORAGE_KEY = 'tymm_home_catalog_view_v1';
-
-const SIGNATURE_BENCH_THEMES = {
-  light: {
-    bg: '#FAFAFA',
-    plate: '#FFFFFF',
-    well: '#F2F2F4',
-    ink: '#09090B',
-    inkSecondary: '#3F3F46',
-    inkMuted: '#52525B',
-    accent: '#09090B',
-    brass: '#B45309',
-    hairline: 'rgba(9, 9, 11, 0.09)',
-    hairlineStrong: 'rgba(9, 9, 11, 0.22)',
-    isDark: false
-  },
-  dark: {
-    bg: '#050507',
-    plate: '#0C0D10',
-    well: '#14151A',
-    ink: '#F5F5F7',
-    inkSecondary: '#A1A1AA',
-    inkMuted: '#8E8E98',
-    accent: '#F5F5F7',
-    brass: '#E5B567',
-    hairline: 'rgba(255, 255, 255, 0.08)',
-    hairlineStrong: 'rgba(255, 255, 255, 0.22)',
-    isDark: true
-  }
-};
 
 const GRADE_CHIPS = [
   { key: 'all', label: 'Tümü' },
@@ -113,54 +68,9 @@ const BOOKMARK_ICON_SVG = `<svg viewBox="0 0 20 20" width="16" height="16" fill=
 const CHEVRON_LEFT_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M9.8 3.6L5.4 8L9.8 12.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CHEVRON_RIGHT_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M6.2 3.6L10.6 8L6.2 12.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-const BENTO_HERO_MOTIF_SVG = `<svg class="bento-hero-motif" viewBox="0 0 260 150" fill="none" aria-hidden="true">
-  <circle cx="212" cy="146" r="126" stroke="var(--accent)" stroke-opacity="0.16" stroke-width="1.3"/>
-  <circle cx="212" cy="146" r="92" stroke="var(--g10)" stroke-opacity="0.22" stroke-width="1.3"/>
-  <circle cx="212" cy="146" r="58" stroke="var(--g9)" stroke-opacity="0.22" stroke-width="1.3"/>
-  <path d="M22 140 C78 88, 134 114, 190 66 C214 46, 236 38, 256 36" stroke="var(--accent)" stroke-opacity="0.26" stroke-width="1.6" stroke-linecap="round"/>
-  <circle cx="152" cy="36" r="4.5" fill="var(--accent)" fill-opacity="0.58"/>
-  <circle cx="194" cy="63" r="3.8" fill="var(--g10)" fill-opacity="0.72"/>
-</svg>`;
-
 const BENTO_DAILY_ART_SVG = `<img class="bento-art-img" src="assets/home/bento-daily.jpg" alt="" loading="lazy" decoding="async" />`;
 const BENTO_RESUME_ART_SVG = `<img class="bento-art-img" src="assets/home/bento-resume.jpg" alt="" loading="lazy" decoding="async" />`;
 const BENTO_CITY_ART_SVG = `<img class="bento-art-img" src="assets/home/bento-city.jpg" alt="" loading="lazy" decoding="async" />`;
-
-const DD_CHEVRON_SVG = '<svg class="tf7-dd-chev" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const DD_CHECK_SVG = '<svg class="tf7-dd-check" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-function renderThemeDropdownGroup(title, items, activeId) {
-  const rows = items.map((d) => {
-    const isActive = d.id === activeId;
-    const [bg, , acc] = d.swatches;
-    const tone = d.defaultSurface === 'light' ? 'Açık' : 'Koyu';
-    return `<button type="button" role="option" class="tf7-dd-opt${isActive ? ' is-active' : ''}" data-select-design="${escapeHtml(d.id)}" aria-selected="${isActive}"><span class="tf7-dd-dots" aria-hidden="true"><i style="background:${escapeHtml(bg)}"></i><i style="background:${escapeHtml(acc)}"></i></span><span class="tf7-dd-opt-num">${escapeHtml(d.num)}</span><span class="tf7-dd-opt-name">${escapeHtml(d.name)}</span><span class="tf7-dd-opt-tone">${tone}</span>${DD_CHECK_SVG}</button>`;
-  }).join('');
-  return `<div class="tf7-dd-group" role="group" aria-label="${escapeHtml(title)}"><div class="tf7-dd-heading" aria-hidden="true">${escapeHtml(title)}</div>${rows}</div>`;
-}
-
-function renderDesignSwitcherMarkup(design, extraClass = '', idAttr = '') {
-  const idPart = idAttr ? ` id="${idAttr}"` : '';
-  const menuId = idAttr ? `${idAttr}Menu` : 'tf7WsThemeMenu';
-  const cls = ['tf7-theme-dd', extraClass].filter(Boolean).join(' ');
-  const [bg, , acc] = design.swatches;
-  const signatureItems = HOME_DESIGNS.filter((d) => d.id === SIGNATURE_HOME_DESIGN_ID);
-  const paletteItems = HOME_DESIGNS.filter((d) => d.id !== SIGNATURE_HOME_DESIGN_ID);
-  return `
-    <div${idPart} class="${cls}">
-      <button type="button" class="tf7-dd-btn" data-theme-dd-toggle="true" aria-haspopup="listbox" aria-expanded="false" aria-controls="${menuId}" title="Tema seç (${escapeHtml(design.name)})">
-        <span class="tf7-dd-dots" aria-hidden="true"><i style="background:${escapeHtml(bg)}"></i><i style="background:${escapeHtml(acc)}"></i></span>
-        <span class="tf7-dd-label">${escapeHtml(design.shortName)}</span>
-        ${DD_CHEVRON_SVG}
-      </button>
-      <div id="${menuId}" class="tf7-dd-menu" role="listbox" aria-label="Ana sayfa temaları" hidden>
-        ${renderThemeDropdownGroup('Orijinal tf7', CLASSIC_TF7_DESIGNS, design.id)}
-        ${renderThemeDropdownGroup('İmza Tema', signatureItems, design.id)}
-        ${renderThemeDropdownGroup('20 Tasarım Teması', paletteItems, design.id)}
-      </div>
-    </div>
-  `;
-}
 
 function readSavedDesignId() {
   try {
@@ -232,245 +142,6 @@ function writeSavedCatalogView(view) {
   }
 }
 
-function formatSignatureParamFallback(mode, value) {
-  const num = Number(value);
-  const unit = mode?.unit || '';
-  if (!Number.isFinite(num)) return String(value ?? '') + unit;
-  const formatted = Number(mode?.step) < 1 ? num.toFixed(1).replace('.', ',') : String(Math.round(num));
-  return `${formatted}${unit}`;
-}
-
-function renderSignatureBenchPanelMarkup(initialMode) {
-  return `
-    <div class="sig-bench-panel sig-only" aria-label="Canlı deney kontrolü">
-      <div class="sig-bp-head">
-        <span id="sigBenchSimTitle" class="sig-bp-title">${formatMathHTML(initialMode.simTitle)}</span>
-        <div class="sig-bp-actions">
-          <button type="button" id="btnSigBenchReset" title="Düzenek ayarını sıfırla" aria-label="Düzenek ayarını sıfırla">${RESET_ICON_SVG}</button>
-          <button type="button" id="btnSigBenchLaunch">Deneyi aç</button>
-        </div>
-      </div>
-      <div class="sig-bp-control">
-        <label id="sigBenchSliderLabel" for="sigBenchSlider">${formatMathHTML(initialMode.paramLabel)}</label>
-        <input
-          type="range"
-          id="sigBenchSlider"
-          min="${escapeHtml(initialMode.min)}"
-          max="${escapeHtml(initialMode.max)}"
-          step="${escapeHtml(initialMode.step)}"
-          value="${escapeHtml(initialMode.defaultVal)}"
-          aria-label="${escapeHtml(initialMode.ariaLabel || initialMode.paramLabel)}"
-        />
-        <output id="sigBenchSliderVal" for="sigBenchSlider">${escapeHtml(formatSignatureParamFallback(initialMode, initialMode.defaultVal))}</output>
-      </div>
-      <dl id="sigBenchReadouts" class="sig-bp-readouts" aria-live="polite"></dl>
-    </div>
-  `;
-}
-
-function renderSignatureBenchBarMarkup(initialMode) {
-  const tabsMarkup = SIGNATURE_BENCH_MODES.map((m) => {
-    const isAct = m.id === initialMode.id;
-    return `
-      <button type="button" class="sig-mode-tab${isAct ? ' active' : ''}" role="tab" data-bench-mode="${escapeHtml(m.id)}" aria-selected="${isAct}">
-        ${BENCH_MODE_ICONS[m.id] || ''}
-        <span>${formatMathHTML(m.label)}</span>
-      </button>
-    `;
-  }).join('');
-  return `
-    <div class="sig-bench-bar" aria-label="Tezgâh düzenekleri">
-      <div class="sig-mode-tabs" role="tablist" aria-label="Deney düzeneği seç">
-        ${tabsMarkup}
-      </div>
-      <span id="sigBenchAttribution" class="sig-bench-attr">${escapeHtml(initialMode.attribution)}</span>
-    </div>
-  `;
-}
-
-function renderSignatureHeroStageMarkup(activeId) {
-  const slides = SIGNATURE_CHAPTERS.map((ch) => {
-    const isAct = ch.id === activeId;
-    return `
-      <figure class="sig-chapter-slide${isAct ? ' is-active' : ''}" data-chapter-slide="${escapeHtml(ch.id)}" aria-hidden="${!isAct}">
-        <img src="${escapeHtml(ch.image)}" alt="${escapeHtml(ch.alt)}" style="object-position:${escapeHtml(ch.objectPosition)}" loading="${ch.id === SIGNATURE_CHAPTERS[0].id ? 'eager' : 'lazy'}" decoding="async" />
-      </figure>
-    `;
-  }).join('');
-  return `
-    <div class="sig-hero-media sig-only">
-      ${slides}
-      <div class="rs-hero-scrim" aria-hidden="true"></div>
-    </div>
-  `;
-}
-
-function renderSignatureHeroDockMarkup(activeChapter, gradeCounts) {
-  const tabs = SIGNATURE_CHAPTERS.map((ch) => {
-    const isAct = ch.id === activeChapter.id;
-    return `
-      <button type="button" class="sig-chapter-tab${isAct ? ' active' : ''}" role="tab" data-hero-chapter="${escapeHtml(ch.id)}" aria-selected="${isAct}" tabindex="${isAct ? '0' : '-1'}">
-        ${escapeHtml(ch.tabLabel)}
-      </button>
-    `;
-  }).join('');
-
-  const gradeBays = SIGNATURE_GRADES.map((g) => {
-    const count = gradeCounts[g.grade] || 0;
-    return `
-      <button type="button" class="sig-grade-bay" data-sig-grade-jump="${escapeHtml(g.grade)}" data-grade="${escapeHtml(g.grade)}">
-        <span class="sig-gb-top">
-          <span class="sig-gb-title"><span class="sig-gb-dot" aria-hidden="true"></span>${escapeHtml(g.title)}</span>
-          <span class="sig-gb-count">${count}</span>
-        </span>
-        <span class="sig-gb-summary">${escapeHtml(g.summary)}</span>
-      </button>
-    `;
-  }).join('');
-
-  return `
-    <div class="sig-hero-footer sig-only">
-      <div class="tf7-wrap sig-chapter-bar">
-        <div class="sig-chapter-tabs" role="tablist" aria-label="Galeri bölümleri">
-          ${tabs}
-        </div>
-        <div class="sig-chapter-meta">
-          <span id="sigChapterAttribution" class="sig-chapter-attr">${escapeHtml(activeChapter.attribution)}</span>
-          <button type="button" id="btnSigChapterLaunch" class="sig-chapter-launch" data-chapter-launch="true" data-sim-code="${escapeHtml(activeChapter.simCode)}">
-            <span id="sigChapterSimLabel">${escapeHtml(activeChapter.simLabel)}</span>
-            ${UI_ICONS.arrowUpRight}
-          </button>
-        </div>
-      </div>
-      <div class="sig-grade-strip-wrap">
-        <div class="tf7-wrap sig-grade-strip" role="group" aria-label="Sınıflara göre deneylere geç">
-          ${gradeBays}
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function renderSignatureDiscoveryGateMarkup(simCount) {
-  const rows = SIGNATURE_DISCOVERY_ITEMS.map((item) => `
-    <button type="button" class="sig-disc-row" role="listitem" data-open-discovery="${escapeHtml(item.id)}">
-      <span class="sig-disc-ico">${DISCOVERY_MODE_ICONS[item.id] || ''}</span>
-      <span class="sig-disc-text">
-        <span class="sig-disc-name">${escapeHtml(item.title)}</span>
-        <span class="sig-disc-summary">${escapeHtml(formatSignatureDiscoverySummary(item, simCount))}</span>
-      </span>
-      <span class="sig-disc-arrow" aria-hidden="true">${UI_ICONS.arrowRight}</span>
-    </button>
-  `).join('');
-
-  return `
-    <section id="sigDiscoveryGate" class="sig-discovery-gate sig-only" aria-labelledby="sigDiscoveryGateTitle">
-      <div class="tf7-wrap sig-disc-grid">
-        <div class="sig-disc-visual">
-          <div class="sig-disc-intro">
-            <h2 id="sigDiscoveryGateTitle" class="sig-sec-title">Keşif Laboratuvarı</h2>
-          </div>
-          <figure class="sig-disc-frame">
-            <img src="${escapeHtml(SIGNATURE_DISCOVERY_GATE_IMAGE.src)}" alt="${escapeHtml(SIGNATURE_DISCOVERY_GATE_IMAGE.alt)}" loading="lazy" decoding="async" />
-          </figure>
-          <div class="sig-disc-cta-row">
-            <button type="button" class="sig-btn-brass" data-open-discovery="collide">
-              <span>Keşif sayfasını aç</span>
-              ${UI_ICONS.arrowUpRight}
-            </button>
-          </div>
-        </div>
-        <div class="sig-disc-index" role="list" aria-label="Keşif modülleri">
-          ${rows}
-        </div>
-      </div>
-    </section>
-  `;
-}
-
-function renderSignatureStagesMarkup() {
-  const platesMarkup = SIGNATURE_STAGES.map((stage) => {
-    const museumCls = stage.action === 'museum' ? ' is-museum' : '';
-    return `
-      <button type="button" class="sig-stage-plate${museumCls}" data-portal-action="${escapeHtml(stage.action)}">
-        <img src="${escapeHtml(stage.image)}" alt="${escapeHtml(stage.alt)}" loading="lazy" decoding="async" />
-        <span class="sig-stage-copy">
-          <span class="sig-stage-title">${escapeHtml(stage.title)}</span>
-        </span>
-      </button>
-    `;
-  }).join('');
-
-  const workshopMarkup = SIGNATURE_WORKSHOP_LINKS.map((item) => `
-    <button type="button" class="sig-util-item" data-portal-action="${escapeHtml(item.action)}">
-      <span class="sig-util-head">
-        <span class="sig-util-title">${escapeHtml(item.title)}</span>
-        <span class="sig-util-arrow" aria-hidden="true">${UI_ICONS.arrowRight}</span>
-      </span>
-      <span class="sig-util-caption">${escapeHtml(item.caption)}</span>
-    </button>
-  `).join('');
-
-  return `
-    <section class="sig-stages sig-only" aria-labelledby="sigStagesTitle">
-      <div class="tf7-wrap">
-        <div class="sig-sec-head">
-          <h2 id="sigStagesTitle" class="sig-sec-title">Üç boyutlu mekânlar</h2>
-        </div>
-        <div class="sig-diptych">
-          ${platesMarkup}
-        </div>
-        <div class="sig-utility-strip" aria-label="Çalışma araçları">
-          ${workshopMarkup}
-          <button type="button" class="sig-util-item" data-bento-resume="true">
-            <span class="sig-util-head">
-              <span class="sig-util-title" data-resume-title>Önerilen deney</span>
-              <span class="sig-util-arrow" aria-hidden="true">${UI_ICONS.arrowRight}</span>
-            </span>
-            <span class="sig-util-caption" data-resume-kicker>Kaldığın yerden devam et</span>
-          </button>
-        </div>
-      </div>
-    </section>
-  `;
-}
-
-function renderSignatureLineageMarkup() {
-  const cardsMarkup = SIGNATURE_SCHOLARS.map((scholar) => `
-    <button type="button" class="sig-scholar-plate" data-scholar-code="${escapeHtml(scholar.simCode)}" title="${escapeHtml(scholar.summary)}">
-      <span class="sig-scholar-copy">
-        <span class="sig-scholar-field">${escapeHtml(scholar.field)}</span>
-        <span class="sig-scholar-name">${escapeHtml(scholar.name)}</span>
-        <span class="sig-scholar-years">${escapeHtml(scholar.years)}</span>
-        <span class="sig-scholar-sim">${escapeHtml(scholar.simTitle)}</span>
-      </span>
-      <span class="sig-scholar-media">
-        <img src="${escapeHtml(scholar.portrait)}" alt="${escapeHtml(scholar.name)}" loading="lazy" decoding="async" />
-      </span>
-    </button>
-  `).join('');
-
-  return `
-    <section class="sig-lineage sig-only" aria-labelledby="sigLineageTitle">
-      <div class="tf7-wrap">
-        <div class="sig-sec-head">
-          <div>
-            <h2 id="sigLineageTitle" class="sig-sec-title">Bilime yön verenler</h2>
-          </div>
-          <div class="sig-lineage-nav" role="group" aria-label="Bilim insanları galerisini kaydır">
-            <button type="button" class="sig-duel-jump" data-open-discovery="duels">Düelloda gör</button>
-            <button type="button" id="btnLineagePrev" aria-label="Önceki bilim insanları" title="Sola kaydır">${CHEVRON_LEFT_SVG}</button>
-            <button type="button" id="btnLineageNext" aria-label="Sonraki bilim insanları" title="Sağa kaydır">${CHEVRON_RIGHT_SVG}</button>
-          </div>
-        </div>
-        <div class="sig-lineage-track" role="region" aria-label="Bilim insanları seçkisi">
-          ${cardsMarkup}
-        </div>
-      </div>
-    </section>
-  `;
-}
-
 function prefersReducedMotion() {
   return (
     typeof window !== 'undefined' &&
@@ -495,8 +166,6 @@ export function createHomeTF7({
   onSelectSim,
   onOpenFair,
   onTogglePlan,
-  onOpenDiscovery,
-  onSurfaceChange,
   onOpenSandbox,
   onOpenMissions,
   onResumeLastSim,
@@ -519,62 +188,23 @@ export function createHomeTF7({
   let activeDesign = getHomeDesign(readSavedDesignId());
   let activeLayout = activeDesign.legacyLayout;
   let toneOverride = readSavedToneOverride();
-  let ambientFX = null;
-  let heroBenchCtrl = null;
   let catalogView = readSavedCatalogView();
-  let activeBenchMode = 'prism';
-  let benchInteracted = false;
-  let activeChapterId = SIGNATURE_CHAPTERS[0].id;
-
-  function getActiveChapter() {
-    return SIGNATURE_CHAPTERS.find((c) => c.id === activeChapterId) || SIGNATURE_CHAPTERS[0];
-  }
-
-  function selectHeroChapter(chapterId) {
-    const next = SIGNATURE_CHAPTERS.find((c) => c.id === chapterId) || SIGNATURE_CHAPTERS[0];
-    activeChapterId = next.id;
-    if (!homeEl) return;
-    homeEl.querySelectorAll('[data-chapter-slide]').forEach((slide) => {
-      const isAct = slide.dataset.chapterSlide === next.id;
-      slide.classList.toggle('is-active', isAct);
-      slide.setAttribute('aria-hidden', String(!isAct));
-    });
-    homeEl.querySelectorAll('[data-hero-chapter]').forEach((tab) => {
-      const isAct = tab.dataset.heroChapter === next.id;
-      tab.classList.toggle('active', isAct);
-      tab.setAttribute('aria-selected', String(isAct));
-      tab.setAttribute('tabindex', isAct ? '0' : '-1');
-    });
-    if (isSignatureDesign()) {
-      const titleEl = homeEl.querySelector('#homeTitle');
-      if (titleEl) titleEl.textContent = next.title;
-      const leadEl = homeEl.querySelector('#tf7HeroLead');
-      if (leadEl) leadEl.textContent = formatSignatureChapterLead(next, (getSims?.() || []).length);
-    }
-    const attrEl = homeEl.querySelector('#sigChapterAttribution');
-    if (attrEl) attrEl.textContent = next.attribution;
-    const simLbl = homeEl.querySelector('#sigChapterSimLabel');
-    if (simLbl) simLbl.textContent = next.simLabel;
-    const launchBtn = homeEl.querySelector('#btnSigChapterLaunch');
-    if (launchBtn) launchBtn.dataset.simCode = next.simCode;
-  }
   let layoutResizeRaf = 0;
-
-  function isClassicDesign() {
-    return Boolean(activeDesign?.isClassic);
+  let kbActiveIndex = -1;
+  let suggestActiveIndex = -1;
+  let classMode = false;
+  let deferredInstallPrompt = null;
+  try {
+    classMode = window.localStorage?.getItem('tymm_home_class_mode_v1') === '1';
+  } catch (_) {
+    classMode = false;
   }
 
   function isSignatureDesign() {
     return Boolean(activeDesign?.isSignature || activeDesign?.id === SIGNATURE_HOME_DESIGN_ID);
   }
 
-  function syncThemeStylesheets() {
-    if (typeof document === 'undefined') return;
-    const designsLink = document.getElementById('homeDesignsStylesheet');
-    const sigLink = document.getElementById('homeSignatureStylesheet');
-    if (designsLink) designsLink.disabled = true;
-    if (sigLink) sigLink.disabled = true;
-  }
+  function selectHeroChapter() {}
 
   let activeDropdownEl = null;
   let lastDossierTriggerEl = null;
@@ -623,70 +253,6 @@ export function createHomeTF7({
     if (!activeDropdownEl.contains(e.target)) {
       closeAllThemeDropdowns();
     }
-  }
-
-  function dismissBenchHint() {
-    if (benchInteracted) return;
-    benchInteracted = true;
-    homeEl?.querySelector('#sigBenchHint')?.classList.add('is-dismissed');
-  }
-
-  function updateBenchReadouts(payload) {
-    if (!homeEl || !payload) return;
-    const mode = getSignatureBenchMode(payload.mode || activeBenchMode);
-    const slider = homeEl.querySelector('#sigBenchSlider');
-    const sliderVal = homeEl.querySelector('#sigBenchSliderVal');
-    if (slider && payload.paramValue !== undefined) {
-      const nextNum = Number(payload.paramValue);
-      if (Number.isFinite(nextNum) && Number(slider.value) !== nextNum) {
-        slider.value = String(nextNum);
-      }
-    }
-    if (sliderVal) {
-      sliderVal.textContent = payload.paramText != null
-        ? String(payload.paramText)
-        : formatSignatureParamFallback(mode, payload.paramValue ?? mode.defaultVal);
-    }
-    const dl = homeEl.querySelector('#sigBenchReadouts');
-    if (dl && Array.isArray(payload.metrics)) {
-      dl.innerHTML = payload.metrics
-        .slice(0, 3)
-        .map((m) => `<div class="sig-metric"><dt>${formatMathHTML(m.label)}</dt><dd>${formatMathHTML(m.value)}</dd></div>`)
-        .join('');
-    }
-  }
-
-  function selectBenchMode(modeId) {
-    const mode = getSignatureBenchMode(modeId);
-    activeBenchMode = mode.id;
-    if (homeEl) {
-      homeEl.querySelectorAll('[data-bench-mode]').forEach((tab) => {
-        const act = tab.dataset.benchMode === mode.id;
-        tab.classList.toggle('active', act);
-        tab.setAttribute('aria-selected', String(act));
-      });
-      const titleEl = homeEl.querySelector('#sigBenchSimTitle');
-      if (titleEl) titleEl.textContent = mode.simTitle;
-      const attrEl = homeEl.querySelector('#sigBenchAttribution');
-      if (attrEl) attrEl.textContent = mode.attribution;
-      const labelEl = homeEl.querySelector('#sigBenchSliderLabel');
-      if (labelEl) labelEl.textContent = mode.paramLabel;
-      const slider = homeEl.querySelector('#sigBenchSlider');
-      if (slider) {
-        slider.min = String(mode.min);
-        slider.max = String(mode.max);
-        slider.step = String(mode.step);
-        slider.value = String(mode.defaultVal);
-        slider.setAttribute('aria-label', mode.ariaLabel || mode.paramLabel);
-      }
-      const sliderVal = homeEl.querySelector('#sigBenchSliderVal');
-      if (sliderVal) sliderVal.textContent = formatSignatureParamFallback(mode, mode.defaultVal);
-      if (!benchInteracted) {
-        const hintText = homeEl.querySelector('#sigBenchHintText');
-        if (hintText) hintText.textContent = mode.hint;
-      }
-    }
-
   }
 
   function refreshVisibleThumbs() {
@@ -1050,7 +616,6 @@ export function createHomeTF7({
   }
 
   function syncDesignChrome() {
-    syncThemeStylesheets();
     if (!homeEl) return;
     const surface = getResolvedSurface();
     const isDark = surface === 'dark';
@@ -1060,6 +625,13 @@ export function createHomeTF7({
     homeEl.dataset.layout = 'optik';
     homeEl.dataset.design = activeDesign.id;
     homeEl.dataset.surface = surface;
+    if (classMode) homeEl.dataset.classMode = 'on';
+    else delete homeEl.dataset.classMode;
+    const classBtn = homeEl.querySelector('#btnHomeClassMode');
+    if (classBtn) {
+      classBtn.classList.toggle('is-active', classMode);
+      classBtn.setAttribute('aria-pressed', String(classMode));
+    }
     if (isInverted) {
       homeEl.dataset.toneOverride = 'inverted';
     } else {
@@ -1071,34 +643,19 @@ export function createHomeTF7({
       homeGrid.dataset.view = catalogView;
     }
 
-    const themeNameEl = homeEl.querySelector('#tf7ActiveThemeName');
-    if (themeNameEl) themeNameEl.textContent = activeDesign.shortName || activeDesign.name;
-    const themeDotEl = homeEl.querySelector('#tf7ActiveThemeDot');
-    if (themeDotEl && activeDesign.swatches?.[1]) {
-      themeDotEl.style.background = activeDesign.swatches[1];
-    }
-    homeEl.querySelectorAll('.tf7-dd-opt[data-select-design]').forEach((opt) => {
-      const isAct = opt.dataset.selectDesign === activeDesign.id;
-      opt.classList.toggle('is-active', isAct);
-      opt.setAttribute('aria-selected', String(isAct));
-    });
-
     const btn = homeEl.querySelector('#btnHomeThemeToggle');
     if (btn) {
       btn.classList.toggle('is-dark', isDark);
       btn.setAttribute('aria-pressed', String(isDark));
-      const nextLabel = isDark ? 'Gün ışığı temasına geç' : 'Karanlık kampüs moduna geç';
+      const nextLabel = isDark ? 'Aydınlık moda geç' : 'Karanlık moda geç';
       btn.title = nextLabel;
       btn.setAttribute('aria-label', nextLabel);
       const ico = btn.querySelector('.tf7-theme-ico');
       const lbl = btn.querySelector('.tf7-theme-lbl');
       if (ico) ico.innerHTML = isDark ? SUN_ICON_SVG : MOON_ICON_SVG;
-      if (lbl) lbl.textContent = isDark ? 'Gün Işığı' : 'Gece Modu';
+      if (lbl) lbl.textContent = isDark ? 'Aydınlık' : 'Karanlık';
     }
 
-    onSurfaceChange?.(isDark);
-    ambientFX?.stop();
-    heroBenchCtrl?.redraw?.();
     if (typeof window !== 'undefined') {
       window.requestAnimationFrame(() => refreshVisibleThumbs());
     }
@@ -1189,7 +746,6 @@ export function createHomeTF7({
       return `<button type="button" class="rail-grade-btn" data-rail-grade="${g.key}" aria-pressed="${g.key === 'all'}"><span class="rail-grade-left">${dot}<span>${g.label}</span></span>${countBadge}</button>`;
     }).join('');
 
-    syncThemeStylesheets();
     const initialSurface = getResolvedSurface();
     const isInverted = toneOverride === 'inverted';
     const sigGradeCounts = { '9': 0, '10': 0, '11': 0, '12': 0 };
@@ -1212,34 +768,6 @@ export function createHomeTF7({
         <span class="spine-dial-cnt">${dialCounts[g] || 0}</span>
       </button>
     `).join('');
-
-    const discoveryPadsMarkup = SIGNATURE_DISCOVERY_ITEMS.map((item, idx) => `
-      <button type="button" class="pad-tile" role="listitem" data-open-discovery="${escapeHtml(item.id)}">
-        <span class="pad-top">
-          <span class="pad-idx">${String(idx + 1).padStart(2, '0')}</span>
-          <span class="pad-ico">${DISCOVERY_MODE_ICONS[item.id] || ''}</span>
-        </span>
-        <span class="pad-name">${escapeHtml(item.title)}</span>
-        <span class="pad-desc">${escapeHtml(formatSignatureDiscoverySummary(item, totalCount))}</span>
-      </button>
-    `).join('');
-
-    const themeOptionsMarkup = HOME_DESIGNS.map((d) => {
-      const isAct = d.id === activeDesign.id;
-      const dots = (d.swatches || []).slice(0, 3)
-        .map((c) => `<span class="dd-swatch" style="background:${escapeHtml(c)}"></span>`)
-        .join('');
-      return `
-        <button type="button" class="tf7-dd-opt${isAct ? ' is-active' : ''}" role="option" aria-selected="${isAct}" data-select-design="${escapeHtml(d.id)}">
-          <span class="dd-swatches" aria-hidden="true">${dots}</span>
-          <span class="dd-copy">
-            <span class="dd-name">${escapeHtml(d.name)}</span>
-            <span class="dd-group">${escapeHtml(d.group || '')}</span>
-          </span>
-          <span class="dd-num">${escapeHtml(d.num)}</span>
-        </button>
-      `;
-    }).join('');
 
     const stagesPlatesMarkup = SIGNATURE_STAGES.map((stage) => `
       <button type="button" class="campus-world-plate" data-portal-action="${escapeHtml(stage.action)}">
@@ -1304,40 +832,21 @@ export function createHomeTF7({
               </nav>
 
               <div class="hud-actions">
-                <!-- UNIFIED APPEARANCE MENU (THEME + SURFACE + FONT SCALE) -->
-                <div id="tf7DesignSwitcher" class="tf7-theme-dd campus-theme-dd">
-                  <button type="button" class="tf7-dd-btn hud-theme-trigger" data-theme-dd-toggle="true" aria-haspopup="dialog" aria-expanded="false" title="Görünüm ayarları: Tema, gece modu ve yazı boyutu">
-                    <span id="tf7ActiveThemeDot" class="theme-trigger-dot" style="background:${escapeHtml(activeDesign.swatches?.[1] || '#4CE0D6')}" aria-hidden="true"></span>
-                    <span class="theme-trigger-lbl"><span class="theme-trigger-prefix">Görünüm: </span><strong id="tf7ActiveThemeName">${escapeHtml(activeDesign.shortName || activeDesign.name)}</strong></span>
-                    <svg class="theme-trigger-chev" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
-                  </button>
-                  <div class="tf7-dd-menu campus-theme-menu" role="dialog" aria-label="Görünüm ve tema ayarları">
-                    <div class="dd-appearance-controls">
-                      <div class="dd-appearance-row">
-                        <span class="dd-appearance-lbl">Yüzey</span>
-                        <button type="button" id="btnHomeThemeToggle" class="hud-lamp-btn" aria-pressed="${initialSurface === 'dark'}" title="${initialSurface === 'dark' ? 'Gün ışığı temasına geç' : 'Karanlık kampüs moduna geç'}" aria-label="${initialSurface === 'dark' ? 'Gün ışığı temasına geç' : 'Karanlık kampüs moduna geç'}">
-                          <span class="tf7-theme-ico" aria-hidden="true">${initialSurface === 'dark' ? SUN_ICON_SVG : MOON_ICON_SVG}</span>
-                          <span class="tf7-theme-lbl">${initialSurface === 'dark' ? 'Gün Işığı' : 'Gece Modu'}</span>
-                        </button>
-                      </div>
-                      <div class="dd-appearance-row">
-                        <span class="dd-appearance-lbl">Yazı Boyutu</span>
-                        <div class="hud-font-ctrl" role="group" aria-label="Yazı boyutu ayarı">
-                          <button type="button" id="btnHomeFontDec" class="hud-font-btn" data-font-step="-1" title="Yazıyı küçült" aria-label="Yazıyı küçült">A−</button>
-                          <button type="button" id="btnHomeFontReset" class="hud-font-val" data-font-reset="1" title="Varsayılan yazı boyutuna dön (100%)" aria-label="Yazı boyutunu sıfırla">100%</button>
-                          <button type="button" id="btnHomeFontInc" class="hud-font-btn" data-font-step="1" title="Yazıyı büyüt" aria-label="Yazıyı büyüt">A+</button>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="dd-menu-head">
-                      <span>Anasayfa Teması</span>
-                      <span>Seç</span>
-                    </div>
-                    <div class="dd-menu-list" role="listbox" aria-label="Anasayfa teması seçin">
-                      ${themeOptionsMarkup}
-                    </div>
-                  </div>
+                <div class="hud-font-ctrl" role="group" aria-label="Yazı boyutu ayarı">
+                  <button type="button" id="btnHomeFontDec" class="hud-font-btn" data-font-step="-1" title="Yazıyı küçült" aria-label="Yazıyı küçült">A−</button>
+                  <button type="button" id="btnHomeFontReset" class="hud-font-val" data-font-reset="1" title="Varsayılan yazı boyutuna dön (100%)" aria-label="Yazı boyutunu sıfırla">100%</button>
+                  <button type="button" id="btnHomeFontInc" class="hud-font-btn" data-font-step="1" title="Yazıyı büyüt" aria-label="Yazıyı büyüt">A+</button>
                 </div>
+
+                <button type="button" id="btnHomeThemeToggle" class="hud-lamp-btn${initialSurface === 'dark' ? ' is-dark' : ''}" aria-pressed="${initialSurface === 'dark'}" title="${initialSurface === 'dark' ? 'Aydınlık moda geç' : 'Karanlık moda geç'}" aria-label="${initialSurface === 'dark' ? 'Aydınlık moda geç' : 'Karanlık moda geç'}">
+                  <span class="tf7-theme-ico" aria-hidden="true">${initialSurface === 'dark' ? SUN_ICON_SVG : MOON_ICON_SVG}</span>
+                  <span class="tf7-theme-lbl">${initialSurface === 'dark' ? 'Aydınlık' : 'Karanlık'}</span>
+                </button>
+
+                <button type="button" id="btnHomeClassMode" class="hud-class-btn${classMode ? ' is-active' : ''}" aria-pressed="${classMode}" title="Akıllı tahta ve ders sunumu için Sınıf Modu" aria-label="Sınıf Modunu aç veya kapat">
+                  <svg viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="1.8" stroke="currentColor" stroke-width="1.6"/><path d="M7 16.5h6M10 13.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  <span>Sınıf Modu</span>
+                </button>
 
                 <button type="button" id="btnHomeOpenCity" class="hud-city-cta">
                   ${getCampusIconEmblem('observatory', 'currentColor', 'sm')}
@@ -1397,30 +906,39 @@ export function createHomeTF7({
                 </div>
 
                 <div class="campus-launcher-bar">
-                <div class="campus-search-bar glass-panel">
-                  ${SEARCH_ICON_SVG}
-                  <input
-                    id="homeSearch"
-                    type="search"
-                    placeholder="Deney, konu veya kazanım kodu ara (FİZ.12.3.6)…"
-                    autocomplete="off"
-                    aria-label="Fizik deneyi ara"
-                  >
-                  <kbd aria-hidden="true">/</kbd>
+                <div class="campus-search-wrap">
+                  <div class="campus-search-bar glass-panel">
+                    ${SEARCH_ICON_SVG}
+                    <input
+                      id="homeSearch"
+                      type="search"
+                      placeholder="Deney, konu veya kazanım kodu ara (FİZ.12.3.6)…"
+                      autocomplete="off"
+                      aria-label="Fizik deneyi ara"
+                      aria-autocomplete="list"
+                      aria-controls="homeSearchSuggest"
+                      aria-expanded="false"
+                    >
+                    <span class="search-kbd-group" aria-hidden="true"><kbd>⌘K</kbd><kbd>/</kbd></span>
+                  </div>
+                  <div id="homeSearchSuggest" class="campus-search-suggest glass-panel" role="listbox" aria-label="Anlık arama önerileri" hidden></div>
                 </div>
 
                 <div class="campus-quick-topics" role="group" aria-label="Hızlı konu aramaları">
-                  <button type="button" class="quick-topic-chip" data-quick-topic="Atış">Atışlar</button>
-                  <button type="button" class="quick-topic-chip" data-quick-topic="Optik">Optik</button>
-                  <button type="button" class="quick-topic-chip" data-quick-topic="Elektrik">Elektrik</button>
+                  <button type="button" class="quick-topic-chip" data-quick-topic="Serbest Düşme">Serbest Düşme</button>
+                  <button type="button" class="quick-topic-chip" data-quick-topic="Ohm">Ohm Yasası</button>
+                  <button type="button" class="quick-topic-chip" data-quick-topic="Mercek">Mercekler</button>
+                  <button type="button" class="quick-topic-chip" data-quick-topic="Eğik Atış">Eğik Atış</button>
                   <button type="button" class="quick-topic-chip" data-quick-topic="Dalga">Dalgalar</button>
-                  <button type="button" class="quick-topic-chip" data-quick-topic="Isı">Isı</button>
                 </div>
 
                 <div class="campus-hero-actions">
-                  <button type="button" id="btnHeroDailySim" class="campus-cta-primary">
+                  <button type="button" id="btnHeroDailySim" class="campus-cta-primary campus-cta-daily">
                     ${PLAY_ICON_SVG}
-                    <span id="btnHeroDailyLabel">Günün Deneyi</span>
+                    <span class="cta-daily-copy">
+                      <span id="btnHeroDailyLabel">Günün Deneyi</span>
+                      <span id="btnHeroDailyMeta" class="cta-daily-meta">10. Sınıf · Enerji · ~10 dk</span>
+                    </span>
                   </button>
                   <a id="btnHeroExplore" href="#tf7Rack" class="campus-cta-ghost glass-panel">
                     <span id="btnHeroExploreLabel">Deney Dolabını Aç</span>
@@ -1428,6 +946,16 @@ export function createHomeTF7({
                   <button type="button" id="btnHeroResumeCard" class="campus-cta-ghost campus-cta-resume glass-panel" data-bento-resume="true">
                     <span id="btnHeroResumeLabel">Kaldığım Yer</span>
                   </button>
+                </div>
+
+                <div class="campus-progress-strip glass-panel" aria-label="Deney ilerleme özeti">
+                  <div class="progress-strip-top">
+                    <span id="homeProgressText">0 / ${totalCount} deney incelendi</span>
+                    <strong id="homeProgressPct">%0</strong>
+                  </div>
+                  <div class="progress-strip-track" role="progressbar" id="homeProgressBar" aria-valuemin="0" aria-valuemax="${totalCount}" aria-valuenow="0">
+                    <span class="progress-strip-fill" id="homeProgressFill" style="width: 0%"></span>
+                  </div>
                 </div>
                 </div>
               </div>
@@ -1473,6 +1001,11 @@ export function createHomeTF7({
                 </div>
               </aside>
             </div>
+
+            <a href="#tf7Rack" id="btnHeroScrollCue" class="campus-scroll-cue" aria-label="Deney Dolabına kaydır">
+              <span>Deney Dolabı</span>
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
           </div>
         </section>
 
@@ -1501,11 +1034,18 @@ export function createHomeTF7({
 
               <div id="homeUnitPills" class="ws-unit-ribbon" role="group" aria-label="Ünite filtresi"></div>
 
-              <div id="homeProjects" hidden>
-                ${PROJECTS.map(p => `<button type="button" class="fair-launch" id="homeFair${p.id?.replace('.', '-') || (p.unit === 1 ? '' : p.unit)}" data-project="${p.id || p.unit}" hidden>
-                  <strong>${p.name}</strong><span>${p.grade || 9}. sınıf · ${p.unit}. ünite</span><span>${p.stations.length} istasyon · Portfolyom →</span>
-                </button>`).join('')}
-              </div>
+              <details id="homeProjects" class="ws-projects-strip" aria-label="Ünite projeleri ve bilim şenliği">
+                <summary class="ws-projects-summary">
+                  <span class="ws-projects-kicker">Ünite Projeleri &amp; Bilim Şenliği</span>
+                  <span class="ws-projects-badge" id="homeProjectsCount">${PROJECTS.length} proje</span>
+                  <span class="ws-projects-chevron" aria-hidden="true">▾</span>
+                </summary>
+                <div class="ws-projects-grid">
+                  ${PROJECTS.map(p => `<button type="button" class="fair-launch" id="homeFair${p.id?.replace('.', '-') || (p.unit === 1 ? '' : p.unit)}" data-project="${p.id || p.unit}">
+                    <strong>${p.name}</strong><span>${p.grade || 9}. sınıf · ${p.unit}. ünite</span><span>${p.stations.length} istasyon →</span>
+                  </button>`).join('')}
+                </div>
+              </details>
               <div class="ws-master-detail">
                 <div id="homeGrid" class="ws-specimen-grid" role="list" data-view="${catalogView}"></div>
 
@@ -1545,6 +1085,7 @@ export function createHomeTF7({
                       <span class="dossier-plan-lbl">Ders Planım</span>
                     </button>
                   </div>
+                  <p class="dossier-kb-hint" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> / <kbd>J</kbd><kbd>K</kbd> gezin · <kbd>Enter</kbd> başlat · <kbd>/</kbd> ara</p>
                 </aside>
               </div>
             </section>
@@ -1564,7 +1105,11 @@ export function createHomeTF7({
             <footer class="ws-footer" aria-label="Uygulama indirme ve telif bilgisi">
               <div class="ws-footer-apps">
                 <div class="ws-footer-apps-head">
-                  <strong>Uygulamayı İndir</strong>
+                  <div class="ws-footer-title-row">
+                    <strong>Uygulamayı İndir</strong>
+                    <span class="ws-offline-ready" role="status"><span class="ws-offline-dot" aria-hidden="true"></span>Çevrimdışı Çalışmaya Hazır</span>
+                    <button type="button" id="btnPwaInstall" class="ws-pwa-install-btn" hidden>Uygulamayı Kur</button>
+                  </div>
                   <span>Pardus ETAP akıllı tahta, masaüstü ve mobil platformlar</span>
                 </div>
                 <div class="ws-store-badges" role="group" aria-label="Platform indirme seçenekleri">
@@ -1650,8 +1195,6 @@ export function createHomeTF7({
     `;
 
     homeEl = rootEl.querySelector('#tf7Home');
-    ambientFX = null;
-    heroBenchCtrl = null;
     mounted = true;
 
     syncDesignChrome();
@@ -1712,6 +1255,86 @@ export function createHomeTF7({
     }
   }
 
+  function hideSearchSuggest() {
+    const box = homeEl?.querySelector('#homeSearchSuggest');
+    const inp = homeEl?.querySelector('#homeSearch');
+    if (box) box.hidden = true;
+    if (inp) inp.setAttribute('aria-expanded', 'false');
+    suggestActiveIndex = -1;
+  }
+
+  function renderSearchSuggest(rawQuery) {
+    if (!homeEl) return;
+    const box = homeEl.querySelector('#homeSearchSuggest');
+    const inp = homeEl.querySelector('#homeSearch');
+    if (!box || !inp) return;
+    const q = String(rawQuery || '').trim();
+    if (!q) {
+      hideSearchSuggest();
+      return;
+    }
+    const matcher = createCatalogueMatcher(q);
+    const matches = (getSims?.() || []).filter(matcher).slice(0, 6);
+    if (!matches.length) {
+      box.innerHTML = `<div class="suggest-empty">Eşleşen deney bulunamadı.</div>`;
+      box.hidden = false;
+      inp.setAttribute('aria-expanded', 'true');
+      suggestActiveIndex = -1;
+      return;
+    }
+    suggestActiveIndex = -1;
+    box.innerHTML = matches.map((s, idx) => {
+      const codeLbl = getCurriculumLabel ? getCurriculumLabel(s) : s.code;
+      return `<button type="button" class="suggest-item" role="option" data-suggest-idx="${idx}" data-suggest-code="${escapeHtml(s.code)}" aria-selected="false">
+        <span class="suggest-dot" style="--dot:${GRADE_VAR[s.grade] || 'var(--accent)'}" aria-hidden="true"></span>
+        <span class="suggest-body">
+          <strong>${formatMathHTML(s.title)}</strong>
+          <span>${escapeHtml(codeLbl)} · ${escapeHtml(s.grade)}. Sınıf · ${escapeHtml(s.theme || 'Fizik')}</span>
+        </span>
+      </button>`;
+    }).join('');
+    box.hidden = false;
+    inp.setAttribute('aria-expanded', 'true');
+  }
+
+  function setClassMode(next) {
+    classMode = Boolean(next);
+    try {
+      if (classMode) window.localStorage?.setItem('tymm_home_class_mode_v1', '1');
+      else window.localStorage?.removeItem('tymm_home_class_mode_v1');
+    } catch (_) {
+      // Ignore storage errors
+    }
+    syncDesignChrome();
+    if (classMode) {
+      document.documentElement?.requestFullscreen?.().catch(() => {});
+      announceDesign('Sınıf Modu etkinleştirildi.');
+    } else {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      announceDesign('Sınıf Modu kapatıldı.');
+    }
+  }
+
+  function scrollToRack() {
+    const title = homeEl?.querySelector('#homeCatalogTitle');
+    const rack = homeEl?.querySelector('#tf7Rack');
+    (title || rack)?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    title?.focus?.({ preventScroll: true });
+  }
+
+  function updateKbCardHighlight(nextIdx) {
+    const grid = homeEl?.querySelector('#homeGrid');
+    if (!grid) return;
+    const cards = [...grid.querySelectorAll('.home-card[data-sim-code]')];
+    if (!cards.length) return;
+    const clamped = Math.max(0, Math.min(cards.length - 1, nextIdx));
+    kbActiveIndex = clamped;
+    cards.forEach((c, i) => c.classList.toggle('is-kb-active', i === clamped));
+    const activeCard = cards[clamped];
+    activeCard.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    updateDossier(activeCard.dataset.simCode);
+  }
+
   function bindEvents() {
     homeEl.querySelector('#btnHomeResumeSim')?.addEventListener('click', () => {
       const last = getLastVisitedSim?.();
@@ -1721,11 +1344,6 @@ export function createHomeTF7({
     homeEl.querySelector('[data-nav-experiments]')?.addEventListener('click', () => {
       selectGrade('all');
       applySearchValue('');
-    });
-    homeEl.querySelectorAll('[data-open-discovery]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        onOpenDiscovery?.(btn.dataset.openDiscovery || 'collide', { triggerEl: btn });
-      });
     });
 
     const bindHoverPreload = (el, fn) => {
@@ -1745,7 +1363,41 @@ export function createHomeTF7({
     homeEl.querySelector('#btnHeroDailySim')?.addEventListener('click', launchDailySim);
 
     homeEl.querySelector('#btnHomeThemeToggle')?.addEventListener('click', toggleSurfacePolarity);
+    homeEl.querySelector('#btnHomeClassMode')?.addEventListener('click', () => setClassMode(!classMode));
     bindFontScaleControls(homeEl);
+
+    homeEl.querySelector('#btnHeroExplore')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollToRack();
+    });
+    homeEl.querySelector('#btnHeroScrollCue')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollToRack();
+    });
+
+    const pwaBtn = homeEl.querySelector('#btnPwaInstall');
+    pwaBtn?.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+        } catch (_) {
+          // Ignore cancelled prompt
+        }
+        deferredInstallPrompt = null;
+        pwaBtn.hidden = true;
+      }
+    });
+
+    const suggestBox = homeEl.querySelector('#homeSearchSuggest');
+    suggestBox?.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-suggest-code]');
+      if (!item) return;
+      const code = item.dataset.suggestCode;
+      const sim = (getSims?.() || []).find((s) => s.code === code);
+      hideSearchSuggest();
+      if (sim) onSelectSim?.(sim);
+    });
 
     const STORE_BADGE_NOTES = {
       pardus: 'Pardus ETAP 19/23 akıllı tahtalar için .deb kurulum paketi ve taşınabilir sürüm dağıtım klasöründe hazırdır.',
@@ -1765,76 +1417,6 @@ export function createHomeTF7({
       });
     });
 
-    // Hero pointer parallax for live ambient Canvas 2D scenes
-    const heroEl = homeEl.querySelector('#tf7Hero');
-    if (heroEl && ambientFX) {
-      heroEl.addEventListener('pointermove', (e) => {
-        const rect = heroEl.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
-        ambientFX.setPointer((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height, true);
-      }, { passive: true });
-      heroEl.addEventListener('pointerleave', () => {
-        ambientFX.setPointer(0.5, 0.5, false);
-      }, { passive: true });
-    }
-
-    // Top-bar dropdown theme menu
-    homeEl.querySelectorAll('.tf7-theme-dd').forEach((dd) => {
-      const btn = dd.querySelector('[data-theme-dd-toggle]');
-      const menu = dd.querySelector('.tf7-dd-menu');
-      btn?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (dd.classList.contains('is-open')) closeAllThemeDropdowns();
-        else openThemeDropdown(dd);
-      });
-      btn?.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          openThemeDropdown(dd, { focusActive: true });
-        }
-      });
-      menu?.addEventListener('click', (e) => {
-        const opt = e.target.closest('[data-select-design]');
-        if (!opt) return;
-        const nextId = opt.dataset.selectDesign;
-        closeAllThemeDropdowns({ restoreFocus: true });
-        if (nextId) setDesign(nextId, { showToast: false });
-      });
-      menu?.addEventListener('keydown', (e) => {
-        const opts = Array.from(menu.querySelectorAll('.tf7-dd-opt'));
-        if (!opts.length) return;
-        const idx = opts.indexOf(document.activeElement);
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          opts[(idx + 1) % opts.length].focus();
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          opts[(idx - 1 + opts.length) % opts.length].focus();
-        } else if (e.key === 'Home') {
-          e.preventDefault();
-          opts[0].focus();
-        } else if (e.key === 'End') {
-          e.preventDefault();
-          opts[opts.length - 1].focus();
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          closeAllThemeDropdowns({ restoreFocus: true });
-        } else if (e.key === 'Tab') {
-          closeAllThemeDropdowns();
-        }
-      });
-    });
-
-    homeEl.querySelectorAll('[data-design-drawer-open]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-        const topDd = homeEl.querySelector('#tf7DesignSwitcher');
-        openThemeDropdown(topDd, { focusActive: true });
-      });
-    });
-
     // Shortcut tiles (Bento + Workspace top daily trigger)
     homeEl.querySelectorAll('[data-bento-daily]').forEach((btn) => {
       btn.addEventListener('click', launchDailySim);
@@ -1849,30 +1431,6 @@ export function createHomeTF7({
       });
     });
 
-    const chapterTabs = Array.from(homeEl.querySelectorAll('[data-hero-chapter]'));
-    chapterTabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => {
-        if (tab.dataset.heroChapter) selectHeroChapter(tab.dataset.heroChapter);
-      });
-      tab.addEventListener('keydown', (e) => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || !chapterTabs.length) return;
-        e.preventDefault();
-        let nextIndex = index;
-        if (e.key === 'ArrowRight') nextIndex = (index + 1) % chapterTabs.length;
-        else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + chapterTabs.length) % chapterTabs.length;
-        else if (e.key === 'Home') nextIndex = 0;
-        else if (e.key === 'End') nextIndex = chapterTabs.length - 1;
-        const targetTab = chapterTabs[nextIndex];
-        targetTab.focus?.();
-        if (targetTab.dataset.heroChapter) selectHeroChapter(targetTab.dataset.heroChapter);
-      });
-    });
-
-    homeEl.querySelector('#btnSigChapterLaunch')?.addEventListener('click', (e) => {
-      const code = e.currentTarget.dataset.simCode || getActiveChapter().simCode;
-      const match = (getSims?.() || []).find((s) => s.code === code);
-      if (match) onSelectSim?.(match);
-    });
 
     homeEl.querySelectorAll('[data-sig-grade-jump]').forEach((bay) => {
       bay.addEventListener('click', () => {
@@ -1972,9 +1530,47 @@ export function createHomeTF7({
       .forEach((inputEl) => {
         inputEl.addEventListener('input', () => {
           applySearchValue(inputEl.value, inputEl);
+          if (inputEl.id === 'homeSearch') renderSearchSuggest(inputEl.value);
+        });
+        inputEl.addEventListener('focus', () => {
+          if (inputEl.id === 'homeSearch' && inputEl.value.trim()) renderSearchSuggest(inputEl.value);
+        });
+        inputEl.addEventListener('blur', () => {
+          if (inputEl.id === 'homeSearch') window.setTimeout(() => hideSearchSuggest(), 160);
         });
         inputEl.addEventListener('keydown', (e) => {
+          if (inputEl.id === 'homeSearch') {
+            const box = homeEl.querySelector('#homeSearchSuggest');
+            const items = box && !box.hidden ? [...box.querySelectorAll('[data-suggest-code]')] : [];
+            if (e.key === 'ArrowDown' && items.length) {
+              e.preventDefault();
+              suggestActiveIndex = (suggestActiveIndex + 1) % items.length;
+              items.forEach((it, i) => {
+                it.classList.toggle('is-active', i === suggestActiveIndex);
+                it.setAttribute('aria-selected', String(i === suggestActiveIndex));
+              });
+              return;
+            }
+            if (e.key === 'ArrowUp' && items.length) {
+              e.preventDefault();
+              suggestActiveIndex = (suggestActiveIndex - 1 + items.length) % items.length;
+              items.forEach((it, i) => {
+                it.classList.toggle('is-active', i === suggestActiveIndex);
+                it.setAttribute('aria-selected', String(i === suggestActiveIndex));
+              });
+              return;
+            }
+            if (e.key === 'Enter' && items.length) {
+              e.preventDefault();
+              const chosen = items[suggestActiveIndex >= 0 ? suggestActiveIndex : 0];
+              const sim = (getSims?.() || []).find((s) => s.code === chosen?.dataset.suggestCode);
+              hideSearchSuggest();
+              if (sim) onSelectSim?.(sim);
+              return;
+            }
+          }
           if (e.key === 'Escape') {
+            hideSearchSuggest();
             if (inputEl.value) {
               applySearchValue('');
             } else {
@@ -2117,6 +1713,29 @@ export function createHomeTF7({
     const daily = getDailySim();
     const dailyTitle = homeEl.querySelector('#bentoDailyTitle');
     if (dailyTitle) dailyTitle.textContent = daily ? daily.title : 'Deneyi Aç';
+    const dailyMeta = homeEl.querySelector('#btnHeroDailyMeta');
+    const dailyBtn = homeEl.querySelector('#btnHeroDailySim');
+    if (daily) {
+      if (dailyMeta) dailyMeta.textContent = `${daily.grade}. Sınıf · ${daily.theme || 'Fizik'} · ~10 dk`;
+      if (dailyBtn) dailyBtn.title = `Günün Deneyi: ${daily.title}`;
+    }
+
+    const totalSims = (getSims?.() || []).length;
+    const readVisited = getVisitedSims || getVisitedCodes;
+    const visitedRaw = readVisited?.();
+    const visitedCount = visitedRaw instanceof Set ? visitedRaw.size : (Array.isArray(visitedRaw) ? visitedRaw.length : 0);
+    const pct = totalSims > 0 ? Math.min(100, Math.round((visitedCount / totalSims) * 100)) : 0;
+    const pText = homeEl.querySelector('#homeProgressText');
+    const pPct = homeEl.querySelector('#homeProgressPct');
+    const pBar = homeEl.querySelector('#homeProgressBar');
+    const pFill = homeEl.querySelector('#homeProgressFill');
+    if (pText) pText.textContent = `${visitedCount} / ${totalSims} deney incelendi`;
+    if (pPct) pPct.textContent = `%${pct}`;
+    if (pBar) {
+      pBar.setAttribute('aria-valuemax', String(totalSims));
+      pBar.setAttribute('aria-valuenow', String(visitedCount));
+    }
+    if (pFill) pFill.style.width = `${pct}%`;
 
     const { sim: resumeSim, isResume } = getResumeOrSuggestedSim();
     const kickerEl = homeEl.querySelector('#bentoResumeKicker');
@@ -2310,13 +1929,25 @@ export function createHomeTF7({
     const projects = homeEl.querySelector('#homeProjects');
     if (projects) {
       const units = new Set(filtered.filter(sim => sim.study).map(sim => sim.projectUnit || 1));
-      projects.hidden = isUnfiltered || !units.size;
+      const showAllProjects = isUnfiltered;
+      projects.hidden = !showAllProjects && !units.size;
+      let visibleCount = 0;
       projects.querySelectorAll('[data-project]').forEach(button => {
         const unit = button.dataset.project.includes('.') ? button.dataset.project : Number(button.dataset.project);
-        button.hidden = projects.hidden || !units.has(unit);
+        const isHidden = projects.hidden || (!showAllProjects && !units.has(unit));
+        button.hidden = isHidden;
+        if (!isHidden) visibleCount += 1;
         button.onclick = () => onOpenFair?.(unit);
       });
+      const countBadge = projects.querySelector('#homeProjectsCount');
+      if (countBadge) countBadge.textContent = `${visibleCount} proje`;
+      if (!showAllProjects && visibleCount > 0 && visibleCount <= 2) {
+        projects.open = true;
+      } else if (showAllProjects) {
+        projects.open = false;
+      }
     }
+    kbActiveIndex = -1;
     const countEl = homeEl.querySelector('#tf7Count');
     const headEl = homeEl.querySelector('#tf7RackHead');
     const isFiltered = filtered.length !== sims.length;
@@ -2482,17 +2113,55 @@ export function createHomeTF7({
         return;
       }
     }
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+      const searchInput = homeEl.querySelector('#homeSearch');
+      if (searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+      }
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = (document.activeElement?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) {
       return;
     }
-    if (e.key !== '/') return;
-    const searchInput = homeEl.querySelector('#homeSearch');
-    if (searchInput) {
-      e.preventDefault();
-      searchInput.focus();
-      searchInput.select();
+    if (e.key === '/') {
+      const searchInput = homeEl.querySelector('#homeSearch');
+      if (searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+      }
+      return;
+    }
+    const lower = e.key.toLowerCase();
+    if (lower === 'j' || e.key === 'ArrowDown') {
+      const grid = homeEl.querySelector('#homeGrid');
+      const cards = grid ? grid.querySelectorAll('.home-card[data-sim-code]') : [];
+      if (cards.length) {
+        e.preventDefault();
+        updateKbCardHighlight(kbActiveIndex < 0 ? 0 : kbActiveIndex + 1);
+      }
+      return;
+    }
+    if (lower === 'k' || e.key === 'ArrowUp') {
+      if (kbActiveIndex >= 0) {
+        e.preventDefault();
+        updateKbCardHighlight(kbActiveIndex - 1);
+      }
+      return;
+    }
+    if (e.key === 'Enter' && kbActiveIndex >= 0 && tag === 'body') {
+      const cards = homeEl.querySelectorAll('#homeGrid .home-card[data-sim-code]');
+      const activeCard = cards[kbActiveIndex];
+      const code = activeCard?.dataset.simCode;
+      const sim = (getSims?.() || []).find((s) => s.code === code);
+      if (sim) {
+        e.preventDefault();
+        onSelectSim?.(sim);
+      }
     }
   }
 
@@ -2518,13 +2187,27 @@ export function createHomeTF7({
     renderRackGrid();
   }
 
+  function handleBeforeInstallPrompt(e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const pwaBtn = homeEl?.querySelector('#btnPwaInstall');
+    if (pwaBtn) pwaBtn.hidden = false;
+  }
+
+  function handleAppInstalled() {
+    deferredInstallPrompt = null;
+    const pwaBtn = homeEl?.querySelector('#btnPwaInstall');
+    if (pwaBtn) pwaBtn.hidden = true;
+  }
+
   function start() {
     ensureMounted();
     if (running) return;
     running = true;
     window.addEventListener('pagehide', stopGuideAudio);
-    heroBenchCtrl?.start?.();
     window.addEventListener('keydown', handleGlobalKeydown);
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
     document.addEventListener('pointerdown', handleDocumentPointerDown);
   }
 
@@ -2534,9 +2217,9 @@ export function createHomeTF7({
     clearTimeout(dossierHoverTimer);
     window.removeEventListener('pagehide', stopGuideAudio);
     stopGuideAudio();
-    ambientFX?.stop();
-    heroBenchCtrl?.stop?.();
     window.removeEventListener('keydown', handleGlobalKeydown);
+    window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.removeEventListener('appinstalled', handleAppInstalled);
     document.removeEventListener('pointerdown', handleDocumentPointerDown);
     closeAllThemeDropdowns({ restoreFocus: false });
     if (layoutResizeRaf) {

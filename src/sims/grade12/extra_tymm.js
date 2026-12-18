@@ -5,20 +5,14 @@
  * FİZ.12.4.8
  */
 import { addContactAO, addDialGauge, addInstrumentDisplay, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
-import { CONST, clamp, lerp, deg2rad, rad2deg, fmt, sci, wavelengthToColor, screenSinTheta, ledCircuit } from '../../core/math.js';
+import { CONST, rippleWavelength, clamp, lerp, deg2rad, rad2deg, fmt, sci, wavelengthToColor, screenSinTheta, ledCircuit } from '../../core/math.js';
 import { PALETTE, measureRichText, drawRichText, drawRichCtxText } from '../../core/canvas2d.js';
 
 const rippleFields = new WeakMap();
 
-function interferenceLambda(state) {
-  return Number.isFinite(state.lambda)
-    ? state.lambda
-    : (Number(state.v || 2.2) / Math.max(1e-4, Number(state.freq || 2.2)));
-}
-
 function paintInterferenceSurface(lab, state, tl, br, sourceY) {
   if (!lab.canvas?.ownerDocument) return;
-  const effLambda = interferenceLambda(state);
+  const effLambda = rippleWavelength(state);
   let field = rippleFields.get(lab.canvas);
   if (!field || field.d !== state.d || field.lambda !== effLambda) {
     const image = field?.image ?? lab.canvas.ownerDocument.createElement('canvas');
@@ -4047,7 +4041,7 @@ export const GRADE12_EXTRA_TYMM = [
           }
         }
       };
-      const effLambda = interferenceLambda(state);
+      const effLambda = rippleWavelength(state);
       drawLocus(0, false, 'K₀');
       for (const sign of [-1, 1]) {
         for (let order = 1; order * effLambda < state.d; order++) {
@@ -4245,8 +4239,8 @@ export const GRADE12_EXTRA_TYMM = [
       lab.queueLabel(`P: Δs = ${fmt(ratio, 2)}λ • ${status}`, px, py + 0.45, { color: pColor });
     },
     measure(state) {
-      const effLambda = interferenceLambda(state);
-      const effV = Number.isFinite(state.lambda) ? state.lambda * (state.freq || 2.2) : (state.v || 2.2);
+      const effLambda = rippleWavelength(state);
+      const effV = effLambda * (state.freq || 2.2);
       const s1x = -state.d * 0.5;
       const s2x = state.d * 0.5;
       const sy = -1.1;

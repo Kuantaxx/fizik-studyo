@@ -94,11 +94,11 @@ export function apparatus(vp, sim, state, build, camera) {
       c.fillStyle='#081d31'; c.fill();
       c.lineWidth=4; c.strokeStyle='#49869f'; c.stroke();
       c.textAlign='center'; c.textBaseline='middle';
-      const step=H/(lines+0.36);
+      const step=H/(Math.max(lines-1,rows.length,1)+0.36);
       rows.forEach((line,i)=>{
         c.fillStyle=i===0?'#63e6fe':i===1?'#fff':'#ffe4ab';
         c.font='600 '+Math.round(step*0.73)+'px system-ui';
-        c.fillText(line,480,(i+0.68)*step,890);
+        c.fillText(line,480,H/2+(i-(rows.length-1)/2)*step,890);
       });
       tex.needsUpdate=true;
     };
@@ -116,7 +116,7 @@ export function apparatus(vp, sim, state, build, camera) {
     }
   }
   function button(obj,title,action) {
-    vp.registerDragHandle3D?.(obj,{label:title, onRelease:()=>action(ctx.state)});
+    vp.registerDragHandle3D?.(obj,{label:title, clickOnly:true, onRelease:()=>action(ctx.state)});
   }
   const ctx={root,state,skipStudioPerimeter:true};
   addBench(vp,6.6,3.5,0);

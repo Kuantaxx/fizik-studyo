@@ -9,8 +9,6 @@ import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogT
 
 export const EKIN_SVG = `<img class="ef-char-img ef-ekin-img" src="assets/ekin_avatar.webp?v=9.46.98" width="36" height="36" alt="Ekin" decoding="async" />`;
 
-export const FIZ_SVG = makeFizAvatarSvg('default');
-
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')

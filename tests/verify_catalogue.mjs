@@ -59,6 +59,8 @@ try {
 }
 
 for (const sim of ALL_SIMS) {
+  assert.ok(sim.supports3D, sim.code + ' must expose 3D');
+  for (const method of ['render2D','setup3D','update3D']) assert.equal(typeof sim[method], 'function', sim.code + ' ' + method);
   const summary = { code: sim.code, title: sim.title, grade: sim.grade, cases: 0, measurements: 0, graphs: 0 };
   report.push(summary);
 

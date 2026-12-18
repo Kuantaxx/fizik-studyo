@@ -578,7 +578,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 1,
     })),
 
-  entry('FİZ.9.2.7', 9, 'mechanics', 'native', 'Hareket Türleri (Öteleme, Dönme, Titreşim ve Yuvarlanma)',
+  entry('FİZ.9.2.7', 9, 'mechanics', 'native', 'Lunapark Hareket Haritası (Öteleme, Dönme ve Titreşim)',
     'Öteleme (sol blok), titreşim (orta yay) ve dönme/salınım (sağ sarkaç) hareketlerini aynı anda başlat.',
     mkMechanics({
       blocks: [

@@ -1,4 +1,4 @@
-import { compareMedia } from '../sims/grade10/wave_media.js';
+import { compareMedia, pulsePair } from '../sims/grade10/wave_media.js';
 /**
  * Bespoke 3D Apparatus Rigs — 21 Supplementary TYMM Curriculum Experiments
  * Grades 9 (6), 10 (6), 11 (8), 12 (1)
@@ -1810,8 +1810,8 @@ export function createSupplementaryRig3D(sim) {
         root.add(axisLine);
 
         const beads = [];
-        const bGeo = vp.track(new THREE.SphereGeometry(0.082, 14, 12));
-        const count = 48;
+        const bGeo = vp.track(new THREE.SphereGeometry(0.053, 14, 12));
+        const count = 65;
         for (let i = 0; i < count; i++) {
           const mat = customMat(vp, { color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.32, roughness: 0.28 });
           const m = new THREE.Mesh(bGeo, mat);
@@ -1826,21 +1826,11 @@ export function createSupplementaryRig3D(sim) {
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
         const st = state || {};
-        const s1 = (st.dir1 || 'up') === 'up' ? 1 : -1;
-        const s2 = (st.dir2 || 'up') === 'up' ? 1 : -1;
-        const a1 = clamp(Number(st.amp1 ?? 1.4), 0.4, 2.0) * 0.42;
-        const a2 = clamp(Number(st.amp2 ?? 1.2), 0.4, 2.0) * 0.42;
-        const w = clamp(Number(st.width ?? 0.9), 0.5, 1.6);
-        const t = Number(st.t || 0);
-
-        const cycle = (t * 1.45) % 6.0;
-        const c1 = -3.0 + cycle;
-        const c2 = 3.0 - cycle;
-
-        ctx.beads.forEach((b) => {
-          const y1 = s1 * a1 * Math.exp(-Math.pow((b.x - c1) / (w * 0.65), 2));
-          const y2 = s2 * a2 * Math.exp(-Math.pow((b.x - c2) / (w * 0.65), 2));
-          const yTot = y1 + y2;
+        const { evalSum } = pulsePair(st);
+        // 6 scene units span the same 11.24 m as the 2D spring. Leave room below
+        // equilibrium for two coincident downward 2 m pulses.
+        ctx.beads.forEach(b => {
+          const yTot = evalSum(b.x * 5.62 / 3) * 0.245;
           b.mesh.position.y = 1.05 + yTot;
           const mag = clamp(Math.abs(yTot) / 1.1, 0, 1);
           b.mat.emissiveIntensity = 0.25 + mag * 1.1;
@@ -2147,7 +2137,7 @@ export function createSupplementaryRig3D(sim) {
         const _rigPtLight = new THREE.PointLight(0x38bdf8, 0.85, 8);
         _rigPtLight.position.set(1.6, 2.6, 2.2);
         root.add(_rigPtLight);
-        const statusDisplay = addInstrumentDisplay(vp, root, [0, 0.11, -2.80], 1.52, 0.52);
+        const statusDisplay = addInstrumentDisplay(vp, root, [0, 0.52, -2.62], 2.70, 0.78);
         return { root, track, asphalt, trailGeo, radiusLine, car, statusDisplay, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, state) {
@@ -2164,12 +2154,13 @@ export function createSupplementaryRig3D(sim) {
         ctx.car.wheels.forEach(wheel => { wheel.rotation.z = -(st.t || 0) * st.v * scale / ctx.car.wheelR; });
         if (ctx.car.taillightMat) ctx.car.taillightMat.emissiveIntensity = st.skidding ? 2.8 : 1.55;
         const safeSpeed = Math.sqrt(st.mu * CONST.g * st.r).toFixed(2);
-        ctx.statusDisplay.paint(safeSpeed + st.skidding, display => {
+        const force = fmt(st.m * st.v ** 2 / st.r / 1000, 2);
+        ctx.statusDisplay.paint([safeSpeed,st.skidding,force].join('/'), display => {
           display.font = '650 33px system-ui';
           display.fillStyle = st.skidding ? '#ffbe93' : '#a5ebc7';
-          display.fillText(st.skidding ? 'Savrulma' : 'Yörüngede', 23, 69);
+          display.fillText((st.skidding ? 'Savrulma' : 'Yörüngede') + '  ·  ' + force + ' kN', 23, 58, 466);
           display.fillStyle = '#eef8f4';
-          display.fillText('Sınır: ' + safeSpeed + ' m/s', 23, 126);
+          display.fillText('Sınır ' + safeSpeed + ' m/s', 23, 112, 466);
         });
         const positions = ctx.trailGeo.attributes.position;
         st.skidTrail.forEach((point, i) => positions.setXYZ(i, point.x * scale, 0.025, -point.y * scale));
@@ -3825,13 +3816,19 @@ export function createSupplementaryRig3D(sim) {
 
         const laneA = makeLane(-0.72);
         const laneB = makeLane(0.72);
-        return { root, laneA, laneB };
+        return { root, laneA, laneB, meter:addInstrumentDisplay(vp,root,[0,2.12,-0.5],3.5,0.66) };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
         const st = state || {};
         const isLight = st.signal === 'light';
-        const { lanes, t: realT, distance } = compareMedia(st);
+        const { lanes, t: realT, distance, timeUnit, timeScale } = compareMedia(st);
+        const title = (isLight ? 'Işık' : 'Ses') + '  ·  ' + distance + ' m  ·  ' + fmt(realT*timeScale,3) + ' ' + timeUnit;
+        const arrival = lanes.map(l => l.id+'  '+(l.speed ? fmt(distance/l.speed*timeScale,3)+' '+timeUnit : 'Yayılmaz')).join('     ');
+        ctx.meter.paint(title+arrival,g=>{
+          g.fillStyle='#80efff';g.font='600 27px system-ui';g.fillText(title,20,40,472);
+          g.fillStyle='#fff';g.fillText(arrival,20,76,472);
+        });
         const medColors = {
           vacuum: { col: 0x1e1b4b, op: 0.55 },
           air: { col: 0xcbd5e1, op: 0.22 },
@@ -3891,7 +3888,7 @@ export function createSupplementaryRig3D(sim) {
       setup3D(vp) {
         const THREE = vp.THREE;
         if (!THREE) return {};
-        vp.setCamera([2.4, 2.6, 5.8], [0, 1.3, 0]);
+        vp.setCamera([2.6, 2.8, 6.9], [0, 1.55, 0]);
         addBench(vp, 7.0, 3.0, 0);
         const root = new THREE.Group();
         getRootParent(vp).add(root);

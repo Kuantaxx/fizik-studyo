@@ -9,13 +9,16 @@
  */
 import { clamp, fmt } from '../../core/math.js';
 import { drawRichCtxText } from '../../core/canvas2d.js';
+import { getStageLayout, drawStageHeader } from '../grade9/g9_visual_kit.js';
 import {
   drawArrowPx,
   drawBrassPin,
   drawContactShadow,
+  drawDigitalMeter,
   drawDimBracket,
   drawGlassSlab,
   drawMetalRect,
+  drawStatusLED,
   drawPill,
   drawStagePill,
   drawStudioBoard,
@@ -1233,9 +1236,12 @@ export const GRADE12_SUPPORT_SIMS = [
       st.billKurus = st.billKurus ?? 250;
       st.photonCount = st.photonCount ?? 3;
       st.t = 0;
+      st.animT = 0;
     },
     onControlChange() {},
-    update() {},
+    update(st, dt) {
+      st.animT = (st.animT || 0) + Math.min(0.05, Math.max(0, Number(dt) || 0));
+    },
     measure(st) {
       const coins = clamp(st.coins ?? 375, 50, 600);
       const bill = clamp(st.billKurus ?? 250, 150, 400);
@@ -1280,7 +1286,7 @@ export const GRADE12_SUPPORT_SIMS = [
       lab.setView(0, 0, 15.2, '', 8.6);
       lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
-      const dark = lab.isDark;
+      const dark = Boolean(lab.isDark);
       const coins = clamp(st.coins ?? 375, 50, 600);
       const bill = clamp(st.billKurus ?? 250, 150, 400);
       const nPh = Math.round(clamp(st.photonCount ?? 3, 1, 5));
@@ -1289,110 +1295,163 @@ export const GRADE12_SUPPORT_SIMS = [
       const eK = changeKr / 100;
       const speedNorm = eK > 0 ? Math.sqrt(eK / 4.5) : 0;
       const phHex = photonEnergyHex(coins);
-      const t = st.t || 0;
-      const compact = lab.height < 300 || lab.width < 540;
+      const t = st.animT || st.t || 0;
 
-      lab.drawLabBench(-2.95, -7.4, 7.4);
+      const L = getStageLayout(lab, { headerH: 50, footerH: 52, padX: 14, padY: 10, gap: 10 });
+      const compact = L.body.w < 580 || L.body.h < 225;
+      const uScale = clamp(Math.min(L.body.w / 760, L.body.h / 275), 0.62, 1.25);
 
-      // ---------- LEFT STAGE: GSM Payment Comparison Bars + 1 Kuruş Coin Stack ----------
-      const pL = lab.toScreen(-6.9, 2.90);
-      const pR = lab.toScreen(-0.35, -2.80);
-      const recX = pL.x;
-      const recY = pL.y;
-      const recW = pR.x - pL.x;
-      const recH = pR.y - pL.y;
+      // 1) Flagship Studio Header
+      drawStageHeader(ctx, L.header, 'Fotoelektrik Olay · Kuantum Eşik Tezgâhı', {
+        subtitle: unlocked
+          ? `Foton enerjisi eşiği aştı: her foton 1 elektron söker, artan enerji kinetik enerjiye dönüşür`
+          : `Foton enerjisi eşik altında (${fmt(bill - coins, 0)} kr eksik): fotonlar birleşerek elektron koparamaz`,
+        badge: unlocked ? `AÇILDI · E_k ${fmt(eK, 2)} eV` : 'EŞİK ALTI · 0 e⁻',
+        accent: unlocked ? '#22c55e' : '#ef4444',
+        dark
+      });
 
-      drawStudioBoard(ctx, recX, recY, recW, recH, dark, { radius: 10, accent: '#f59e0b', grid: true, gridStep: 20, pins: !compact });
+      const { x: bx, y: by, w: bw, h: bh } = L.body;
 
-      richText(ctx, 'GSM FATURA ANALOJİSİ (1 kr ↔ h)', recX + recW * 0.5, recY + 14, `700 ${compact ? 7.8 : 9.0}px ${FONT_UI}`, toneColor('#f59e0b', dark));
-
-      // Copper 1-kuruş stacked coin graphic in top-right corner
-      const coinCx = recX + recW - (compact ? 26 : 32);
-      const stackBaseY = recY + (compact ? 42 : 52);
-      const stackN = clamp(Math.round(coins / 100), 1, 6);
-      for (let c = 0; c < stackN; c++) {
-        const cy = stackBaseY - c * 3.3;
-        ctx.fillStyle = '#9a3412';
-        ctx.beginPath();
-        ctx.ellipse(coinCx, cy + 1.3, 10.5, 3.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ea580c';
-        ctx.strokeStyle = '#fed7aa';
-        ctx.lineWidth = 0.6;
-        ctx.beginPath();
-        ctx.ellipse(coinCx, cy, 10.5, 3.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-      richText(ctx, '1 kr ↔ h', coinCx, stackBaseY + 11, `700 ${compact ? 6.8 : 7.8}px ${FONT_MONO}`, toneColor('#f97316', dark));
-
-      const barAreaW = recW - (compact ? 60 : 76);
-      const barTop = recY + (compact ? 32 : 40);
-      const barMaxH = Math.max(44, recH - (compact ? 58 : 70));
-      const barW = clamp(barAreaW * 0.25, 24, 54);
-
-      const threshY = barTop + barMaxH - (bill / 600) * barMaxH;
+      // Atmospheric spotlight
       ctx.save();
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = rgbaFromHex('#ef4444', 0.72);
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(recX + 12, threshY);
-      ctx.lineTo(recX + barAreaW + 8, threshY);
-      ctx.stroke();
+      const spotG = ctx.createRadialGradient(bx + bw * 0.64, by + bh * 0.25, 16, bx + bw * 0.56, by + bh * 0.45, Math.max(bw, bh) * 0.72);
+      spotG.addColorStop(0, rgbaFromHex(unlocked ? '#22c55e' : phHex, dark ? 0.14 : 0.08));
+      spotG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = spotG;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill();
       ctx.restore();
 
-      const drawBar = (x, val, label, color) => {
-        const bh = Math.max(4, (val / 600) * barMaxH);
-        const by = barTop + barMaxH - bh;
-        const bg = ctx.createLinearGradient(x, by, x, barTop + barMaxH);
+      // Grounded Walnut Studio Workbench
+      const benchH = clamp(18 * uScale, 14, 22);
+      const benchY = by + bh - benchH - 4;
+      drawWoodBox(ctx, bx + 4, benchY, bw - 8, benchH, { tone: dark ? 'walnut' : 'spruce', radius: 5, grains: 8, cleats: true, shadow: 6 });
+      drawBrassPin(ctx, bx + 18, benchY + benchH * 0.5, 3, 'brass');
+      drawBrassPin(ctx, bx + bw - 18, benchY + benchH * 0.5, 3, 'brass');
+
+      // 2) LEFT APPARATUS: Bolted Anodized Quantum Threshold Kiosk (GSM / 1 kr Analogy)
+      const leftW = Math.round(bw * 0.40);
+      const leftX = bx + 12;
+      const kioskH = Math.max(130, benchY - by - 12);
+      const kioskY = benchY - kioskH;
+
+      drawContactShadow(ctx, leftX + leftW * 0.5, benchY + 1, leftW * 0.48, 5, 0.36);
+      drawMetalRect(ctx, leftX, kioskY, leftW, kioskH, { tone: dark ? 'dark' : 'anodized', dir: 'v', radius: 10, bolts: true });
+
+      // Kiosk top status bezel + LED
+      drawStatusLED(ctx, leftX + 18, kioskY + 17, 4, unlocked ? '#22c55e' : '#ef4444', true, dark);
+      richText(ctx, 'KUANTUM EŞİK TERMİNALİ', leftX + leftW * 0.5 + 4, kioskY + 17, `700 ${compact ? 8.2 : 9.4}px ${FONT_UI}`, dark ? '#e2e8f0' : '#f8fafc');
+
+      // Recessed dark glass display window inside kiosk
+      const winX = leftX + 12;
+      const winY = kioskY + 30;
+      const winW = leftW - 24;
+      const winH = kioskH - 44;
+      ctx.save();
+      ctx.fillStyle = dark ? '#020617' : '#0f172a';
+      ctx.strokeStyle = rgbaFromHex(unlocked ? '#22c55e' : '#f59e0b', 0.45);
+      ctx.lineWidth = 1.4;
+      rrect(ctx, winX, winY, winW, winH, 7);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+
+      // Metallic 1-kuruş stacked coin column on right side of display window
+      const coinCx = winX + winW - (compact ? 22 : 28);
+      const stackBaseY = winY + winH - (compact ? 24 : 28);
+      const stackN = clamp(Math.round(coins / 85), 1, 7);
+      for (let c = 0; c < stackN; c++) {
+        const cy = stackBaseY - c * 4.2;
+        ctx.fillStyle = '#7c2d12';
+        ctx.beginPath(); ctx.ellipse(coinCx, cy + 1.8, 11.5, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+        const cg = ctx.createLinearGradient(coinCx - 11, cy, coinCx + 11, cy);
+        cg.addColorStop(0, '#c2410c');
+        cg.addColorStop(0.4, '#fdba74');
+        cg.addColorStop(1, '#9a3412');
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.ellipse(coinCx, cy, 11.5, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      richText(ctx, '1 kr ↔ h', coinCx, stackBaseY + 13, `700 ${compact ? 7.2 : 8.2}px ${FONT_MONO}`, '#fb923c');
+
+      // 3 Calibrated Energy Bars inside Kiosk OLED Window
+      const barAreaW = winW - (compact ? 54 : 68);
+      const barTop = winY + 20;
+      const barMaxH = Math.max(42, winH - 42);
+      const barW = clamp(barAreaW * 0.25, 22, 46);
+      const threshY = barTop + barMaxH - (bill / 600) * barMaxH;
+
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = 'rgba(239,68,68,0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(winX + 8, threshY); ctx.lineTo(winX + barAreaW + 6, threshY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      const drawKioskBar = (x, val, label, color) => {
+        const bhBar = Math.max(4, (val / 600) * barMaxH);
+        const byBar = barTop + barMaxH - bhBar;
+        const bg = ctx.createLinearGradient(x, byBar, x, barTop + barMaxH);
         bg.addColorStop(0, color);
-        bg.addColorStop(1, rgbaFromHex(color, 0.58));
+        bg.addColorStop(1, rgbaFromHex(color, 0.45));
         ctx.fillStyle = bg;
-        rrect(ctx, x, by, barW, bh, 5);
+        rrect(ctx, x, byBar, barW, bhBar, 4);
         ctx.fill();
-        richText(ctx, `${fmt(val, 0)}`, x + barW * 0.5, by - 8, `700 ${compact ? 7.6 : 9.0}px ${FONT_MONO}`, dark ? '#f8fafc' : '#0f172a');
-        richText(ctx, label, x + barW * 0.5, barTop + barMaxH + 12, `600 ${compact ? 7.2 : 8.5}px ${FONT_UI}`, dark ? '#cbd5e1' : '#334155');
+        richText(ctx, `${fmt(val, 0)}`, x + barW * 0.5, byBar - 8, `700 ${compact ? 7.8 : 8.8}px ${FONT_MONO}`, '#f8fafc');
+        richText(ctx, label, x + barW * 0.5, barTop + barMaxH + 12, `600 ${compact ? 7.2 : 8.2}px ${FONT_UI}`, '#cbd5e1');
       };
-      const payBarX = recX + 14 + barAreaW * 0.34;
-      drawBar(recX + 14 + barAreaW * 0.02, bill, 'Min. E₀', '#ef4444');
-      drawBar(payBarX, coins, 'Ödeme', phHex);
-      drawBar(recX + 14 + barAreaW * 0.66, changeKr, 'Para Üstü', '#22c55e');
+      const payBarX = winX + 10 + barAreaW * 0.34;
+      drawKioskBar(winX + 10 + barAreaW * 0.02, bill, 'Eşik E₀', '#ef4444');
+      drawKioskBar(payBarX, coins, 'Ödeme', phHex);
+      drawKioskBar(winX + 10 + barAreaW * 0.66, changeKr, 'Artan E_k', '#22c55e');
 
       // Interactive handle on Ödeme bar top
       const payTopY = barTop + barMaxH - Math.max(4, (coins / 600) * barMaxH);
       const payW = lab.toWorld(payBarX + barW * 0.5, payTopY);
       const barBotW = lab.toWorld(payBarX, barTop + barMaxH).y;
       const barTopLimW = lab.toWorld(payBarX, barTop).y;
-      lab.registerHandle('coins', payW.x, payW.y, (_wx, wy) => {
-        const frac = (wy - barBotW) / Math.max(0.4, barTopLimW - barBotW);
+      lab.registerHandle('pay_coins', payW.x, payW.y, (_wx, wy) => {
+        const frac = clamp((wy - barBotW) / Math.max(0.1, barTopLimW - barBotW), 0, 1);
         st.coins = clamp(Math.round((frac * 600) / 25) * 25, 50, 600);
-      }, { color: phHex, radius: 8.5, hint: `Ödeme (1 kr adedi) = ${fmt(coins, 0)} kr` });
+        st.syncUI?.();
+      }, { color: phHex, radius: 13, hint: 'Ödeme / Foton enerjisi (kr)' });
 
-      // ---------- RIGHT STAGE: Shaded Glass Vacuum Photocell Tube + E_k Analog Gauge ----------
-      const pTubeL = lab.toScreen(0.25, 2.90);
-      const pTubeR = lab.toScreen(6.90, -0.05);
-      const tubeX = pTubeL.x;
-      const tubeY = pTubeL.y;
-      const tubeW = pTubeR.x - pTubeL.x;
-      const tubeH = pTubeR.y - pTubeL.y;
+      // 3) RIGHT APPARATUS: Flagship Vacuum Photoelectric Tube + Recessed OLED Kinetic Energy Meter
+      const rightX = leftX + leftW + 16;
+      const rightW = bx + bw - 12 - rightX;
+      const meterW = compact ? 104 : clamp(130 * uScale, 110, 148);
+      const meterH = clamp(82 * uScale, 68, 94);
+      const tubeW = Math.max(150, rightW - meterW - 14);
+      const tubeH = Math.max(112, kioskH - 18);
+      const tubeX = rightX;
+      const tubeY = benchY - tubeH - 16 * uScale;
 
-      drawGlassSlab(ctx, tubeX, tubeY, tubeW, tubeH, { tint: '#38bdf8', radius: clamp(tubeH * 0.22, 16, 36), dark, opacity: dark ? 0.14 : 0.22, streaks: true });
+      // Cast-iron pedestals supporting vacuum glass tube
+      drawContactShadow(ctx, tubeX + tubeW * 0.5, benchY + 1, tubeW * 0.46, 5, 0.36);
+      for (const pxOff of [tubeW * 0.22, tubeW * 0.78]) {
+        drawMetalRect(ctx, tubeX + pxOff - 10 * uScale, tubeY + tubeH - 4, 20 * uScale, 16 * uScale, { tone: 'dark', dir: 'h', radius: 2 });
+        drawMetalRect(ctx, tubeX + pxOff - 22 * uScale, benchY - 7 * uScale, 44 * uScale, 7 * uScale, { tone: 'steel', dir: 'v', radius: 3 });
+      }
 
-      const plateX = tubeX + tubeW * 0.41;
-      const plateW = compact ? 11 : 14;
-      const plateY = tubeY + 18;
-      const plateH = tubeH - 36;
-      const anodeX = tubeX + tubeW - (compact ? 20 : 25);
+      // Borosilicate Vacuum Chamber
+      drawGlassSlab(ctx, tubeX, tubeY, tubeW, tubeH, { tint: '#38bdf8', radius: clamp(tubeH * 0.22, 16, 34), dark, opacity: dark ? 0.18 : 0.28, streaks: true });
 
-      drawMetalRect(ctx, plateX, plateY, plateW, plateH, { tone: 'steel', dir: 'h', radius: 3, rivets: true, rivetInset: 5 });
-      drawMetalRect(ctx, anodeX, plateY + 6, 8, plateH - 12, { tone: 'copper', dir: 'h', radius: 2 });
-      richText(ctx, 'Katot (−)', plateX + plateW * 0.5, plateY - 8, `700 ${compact ? 6.8 : 7.8}px ${FONT_UI}`, dark ? '#cbd5e1' : '#334155');
-      richText(ctx, 'Anot (+)', anodeX + 4, plateY - 8, `700 ${compact ? 6.8 : 7.8}px ${FONT_UI}`, toneColor('#f97316', dark));
+      const plateX = tubeX + tubeW * 0.40;
+      const plateW = compact ? 10 : 14;
+      const plateY = tubeY + 20;
+      const plateH = tubeH - 40;
+      const anodeX = tubeX + tubeW - (compact ? 22 : 28);
 
-      const uPh = (t * 1.05) % 1;
+      drawMetalRect(ctx, plateX, plateY, plateW, plateH, { tone: 'steel', dir: 'h', radius: 3, bolts: true });
+      drawMetalRect(ctx, anodeX, plateY + 6, 9, plateH - 12, { tone: 'copper', dir: 'h', radius: 2 });
+      drawBrassPin(ctx, plateX + plateW * 0.5, plateY + plateH + 6, 3.5, 'steel');
+      drawBrassPin(ctx, anodeX + 4.5, plateY + plateH + 6, 3.5, 'brass');
+      richText(ctx, 'Katot (−)', plateX + plateW * 0.5, plateY - 9, `700 ${compact ? 7.2 : 8.4}px ${FONT_UI}`, dark ? '#e2e8f0' : '#1e293b');
+      richText(ctx, 'Anot (+)', anodeX + 4, plateY - 9, `700 ${compact ? 7.2 : 8.4}px ${FONT_UI}`, toneColor('#f97316', dark));
+
+      // Oscillating photon wave packets & ejected photoelectrons
+      const uPh = (t * 1.15) % 1;
       const cycles = 2.0 + ((coins - 50) / 550) * 3.6;
-      const pktLen = clamp((plateX - tubeX) * 0.34, 18, 34);
+      const pktLen = clamp((plateX - tubeX) * 0.36, 18, 36);
       const driftSpan = Math.max(16, anodeX - (plateX + plateW + 10) - 8);
 
       for (let i = 0; i < nPh; i++) {
@@ -1400,60 +1459,105 @@ export const GRADE12_SUPPORT_SIMS = [
         const phLead = tubeX + 10 + pktLen + ((uPh + i * 0.14) % 1) * Math.max(8, plateX - tubeX - pktLen - 13);
         const phTail = phLead - pktLen;
 
+        ctx.save();
         ctx.strokeStyle = phHex;
-        ctx.lineWidth = 2.1;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        const segs = 22;
-        for (let s = 0; s <= segs; s++) {
-          const frac = s / segs;
+        for (let s = 0; s <= 22; s++) {
+          const frac = s / 22;
           const px = phTail + frac * pktLen;
           const env = Math.sin(frac * Math.PI);
-          const py = yRow + Math.sin(frac * Math.PI * 2 * cycles) * 4.2 * env;
-          if (s === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+          const py = yRow + Math.sin(frac * Math.PI * 2 * cycles) * 4.4 * env;
+          if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
         }
         ctx.stroke();
         ctx.fillStyle = phHex;
         ctx.beginPath();
-        ctx.moveTo(phLead + 3.5, yRow);
-        ctx.lineTo(phLead - 2.5, yRow - 3.0);
-        ctx.lineTo(phLead - 2.5, yRow + 3.0);
+        ctx.moveTo(phLead + 3.8, yRow);
+        ctx.lineTo(phLead - 2.5, yRow - 3.2);
+        ctx.lineTo(phLead - 2.5, yRow + 3.2);
         ctx.closePath();
         ctx.fill();
+        ctx.restore();
 
         if (unlocked) {
           if (eK <= 1e-6) {
-            const hoverY = yRow + Math.sin(t * 3 + i) * 1.0;
-            const eX = plateX + plateW + 11;
-            drawShadedSphere(ctx, eX, hoverY, compact ? 4.8 : 5.8, '#38bdf8', { glow: 0.35 });
-            richText(ctx, 'e⁻', eX, hoverY + 0.4, `800 ${compact ? 6.4 : 7.4}px ${FONT_UI}`, '#0f172a');
-            if (i === 0) {
-              richText(ctx, 'v = 0', eX + 11, hoverY, `700 7.0px ${FONT_MONO}`, toneColor('#22c55e', dark), 'left');
-            }
+            const hoverY = yRow + Math.sin(t * 3 + i) * 1.2;
+            const eX = plateX + plateW + 12;
+            drawShadedSphere(ctx, eX, hoverY, compact ? 4.8 : 5.8, '#38bdf8', { glow: 0.4 });
+            richText(ctx, 'e⁻', eX, hoverY + 0.4, `800 ${compact ? 6.5 : 7.4}px ${FONT_UI}`, '#0f172a');
           } else {
-            const uE = (t * speedNorm * 1.35 + i * 0.19) % 1;
+            const uE = (t * speedNorm * 1.45 + i * 0.19) % 1;
             const eX = plateX + plateW + 10 + uE * driftSpan;
-            const vecLen = clamp(speedNorm * (compact ? 20 : 30), 5, compact ? 20 : 30);
+            const vecLen = clamp(speedNorm * (compact ? 18 : 28), 6, compact ? 18 : 28);
             if (eX + vecLen < anodeX - 2) {
-              drawArrowPx(ctx, eX + 4, yRow, eX + 4 + vecLen, yRow, '#22c55e', 1.6, 4.2, { outline: false });
+              drawArrowPx(ctx, eX + 5, yRow, eX + 5 + vecLen, yRow, '#22c55e', 1.8, 4.5, { glow: true });
             }
-            drawShadedSphere(ctx, eX, yRow, compact ? 4.8 : 5.8, '#38bdf8', { glow: 0.35 });
-            richText(ctx, 'e⁻', eX, yRow + 0.4, `800 ${compact ? 6.4 : 7.4}px ${FONT_UI}`, '#0f172a');
+            drawShadedSphere(ctx, eX, yRow, compact ? 4.8 : 5.8, '#38bdf8', { glow: 0.42 });
+            richText(ctx, 'e⁻', eX, yRow + 0.4, `800 ${compact ? 6.5 : 7.4}px ${FONT_UI}`, '#0f172a');
           }
         } else {
-          const jx = plateX + plateW * 0.5 + Math.sin(t * 9 + i) * 0.9;
+          const jx = plateX + plateW * 0.5 + Math.sin(t * 9 + i) * 1.0;
           drawShadedSphere(ctx, jx, yRow, compact ? 3.8 : 4.5, '#64748b');
         }
       }
 
-      richText(ctx, `Foton enerjisi ${fmt(coins / 100, 2)} eV`, tubeX + (plateX - tubeX) * 0.5, tubeY + tubeH - 9, `700 ${compact ? 6.8 : 7.8}px ${FONT_MONO}`, toneColor(phHex, dark));
-      richText(ctx, unlocked ? `Hız (%${fmt(speedNorm * 100, 0)})` : 'Elektron kopmaz', (plateX + plateW + anodeX) * 0.5, tubeY + tubeH - 9, `700 ${compact ? 6.6 : 7.6}px ${FONT_MONO}`, unlocked ? toneColor('#22c55e', dark) : '#94a3b8');
+      // Recessed OLED Kinetic Energy Console on pedestal right beside the vacuum tube
+      const mX = tubeX + tubeW + 14;
+      const mY = benchY - meterH - 16 * uScale;
+      drawContactShadow(ctx, mX + meterW * 0.5, benchY + 1, meterW * 0.4, 4, 0.34);
+      drawMetalRect(ctx, mX + meterW * 0.5 - 7 * uScale, mY + meterH - 2, 14 * uScale, 16 * uScale, { tone: 'dark', dir: 'h', radius: 2 });
+      drawMetalRect(ctx, mX + meterW * 0.5 - 24 * uScale, benchY - 6 * uScale, 48 * uScale, 6 * uScale, { tone: 'steel', dir: 'v', radius: 3 });
+      drawDigitalMeter(ctx, mX, mY, meterW, meterH, {
+        title: 'KİNETİK ENERJİ',
+        value: fmt(eK, 2),
+        unit: 'eV',
+        sub: unlocked ? `${nPh} e⁻ koptu` : '0 e⁻ (Eşik altı)',
+        accent: unlocked ? '#22c55e' : '#ef4444',
+        dark,
+        ledOn: unlocked,
+        jacks: true,
+        radius: 9
+      });
 
-      // Bottom-right Analog Kinetic Energy Gauge
-      lab.drawAnalogGauge(3.60, -1.65, 1.18, eK, 4.5, 'Kinetik Enerji E_k', 'eV', unlocked ? '#22c55e' : '#ef4444', false);
+      // Copper wire lead from anode terminal to digital meter
+      ctx.save();
+      ctx.strokeStyle = unlocked ? '#22c55e' : '#64748b';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(anodeX + 4.5, plateY + plateH + 6);
+      ctx.lineTo(anodeX + 4.5, benchY - 9 * uScale);
+      ctx.lineTo(mX + 14, benchY - 9 * uScale);
+      ctx.lineTo(mX + 14, mY + meterH);
+      ctx.stroke();
+      ctx.restore();
 
-      drawStagePill(lab, 'top', unlocked ? `HAT AÇILDI · Para üstü: ${fmt(changeKr, 0)} kr → E_k = ${fmt(eK, 2)} eV` : `YETERSİZ BAKİYE · ${fmt(bill - coins, 0)} kr eksik (Fotonlar birleşemez)`, unlocked ? '#22c55e' : '#ef4444', dark, { fontSize: 9.5, height: 21, dot: unlocked });
-      drawStagePill(lab, 'bottom', `Kopan Elektron: ${unlocked ? nPh : 0} adet  ·  E_f = ${fmt(coins / 100, 2)} eV  ·  E₀ = ${fmt(bill / 100, 2)} eV`, phHex, true, { fontSize: 9.2, height: 20, mono: true });
+      // 4) Docked Bottom Telemetry Strip (zero overlapping floating pills)
+      const f = L.footer;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+      ctx.lineWidth = 1.2;
+      rrect(ctx, f.x, f.y, f.w, f.h, 10);
+      ctx.fill(); ctx.stroke();
+
+      const cols = [
+        { k: 'FOTON (E_f)', v: `${fmt(coins / 100, 2)} eV (${fmt(coins, 0)} kr)`, col: phHex },
+        { k: 'EŞİK (E₀)', v: `${fmt(bill / 100, 2)} eV (${fmt(bill, 0)} kr)`, col: '#ef4444' },
+        { k: 'KOPAN ELEKTRON', v: `${unlocked ? nPh : 0} adet`, col: unlocked ? '#22c55e' : '#94a3b8' },
+        { k: 'GÖRELİ HIZ', v: unlocked ? `%${fmt(speedNorm * 100, 0)}` : 'Kopma yok', col: unlocked ? '#38bdf8' : '#94a3b8' }
+      ];
+      const colW = f.w / cols.length;
+      cols.forEach((item, idx) => {
+        const cxCol = f.x + idx * colW + colW * 0.5;
+        if (idx > 0) {
+          ctx.strokeStyle = dark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.10)';
+          ctx.beginPath(); ctx.moveTo(f.x + idx * colW, f.y + 9); ctx.lineTo(f.x + idx * colW, f.y + f.h - 9); ctx.stroke();
+        }
+        richText(ctx, item.k, cxCol, f.y + 15, `700 ${compact ? 7.5 : 8.5}px ${FONT_UI}`, dark ? '#94a3b8' : '#64748b');
+        richText(ctx, item.v, cxCol, f.y + 34, `700 ${compact ? 8.6 : 10.2}px ${FONT_MONO}`, toneColor(item.col, dark));
+      });
+      ctx.restore();
     }
   },
 

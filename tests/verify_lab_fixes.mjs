@@ -9,7 +9,6 @@ import {
 import {validateWorkshopFile} from '../src/core/sandbox_save.js';
 import {configureHeat, heatReadouts} from '../src/core/sandbox_heat.js';
 import {configureQuantum, createQuantumState, photoelectricSignal} from '../src/core/sandbox_experiments.js';
-import {BREAK_MODES, DUELS, discoveryLinkTitle} from '../src/core/home_discovery_core.js';
 
 function near(actual, expected, tolerance = 1e-8) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} ≠ ${expected} ± ${tolerance}`);
@@ -135,14 +134,8 @@ assert.deepEqual(waves.sources[0], {x:20,y:40,vx:5,vy:-6,amp:2});
 assert.equal(waves.t, 0);
 assert.deepEqual(waves.probe.history, []);
 
-// L09: labels follow live catalogue names, and the chosen links are relevant.
+// L09: live catalogue map for station verification.
 const sims = new Map(ALL_SIMS.map(s => [s.code,s]));
-for (const item of [...BREAK_MODES,...DUELS]) {
-  assert.equal(discoveryLinkTitle(() => ALL_SIMS, item.simCode), sims.get(item.simCode).title);
-}
-assert.equal(BREAK_MODES.find(m => m.id === 'big-planck').simCode, 'FİZ.12.3.4');
-assert.equal(DUELS.find(m => m.id === 'atom').simCode, 'FİZ.12.4.7');
-assert.equal(DUELS.find(m => m.id === 'orbits').simCode, 'FİZ.12.1.6');
 
 // L10: inspect even private station lists in the lazy-loaded city modules.
 for (const name of ['home_city_webgl','city_webgl/sandbox_lab_3d','city_webgl/tua_mission_center_3d','city_webgl/ty100_pavilion_3d']) {

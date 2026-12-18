@@ -1,0 +1,199 @@
+﻿Deney;Ekran;2B ve 3B senaryoları;Yeni düzenek kontrolleri;1× hata;2× hata;1× duraklatma sapması;2× duraklatma sapması
+FİZ.9.1.1;worlds;54;59;0;0;0;0
+FİZ.9.1.1;synthesis;20;25;0;0;0;0
+FİZ.9.1.1-yontem;Ana ekran;30;;0;0;0;0
+FİZ.9.1.2;teardown;24;34;0;0;0;0
+FİZ.9.1.2;classify;31;45;0;0;0;0
+FİZ.9.1.3;bench;39;44;0;0;0;0
+FİZ.9.1.3;compare;21;26;0;0;0;0
+FİZ.9.1.4;control;44;49;0;0;0;0
+FİZ.9.1.4;career;23;33;0;0;0;0
+FİZ.9.2.1;Ana ekran;27;;0;0;0;0
+FİZ.9.2.1-kumpas;Ana ekran;27;36;0;0;0;0
+FİZ.9.2.2;Ana ekran;28;;0;0;0;0
+FİZ.9.2.3;Ana ekran;26;;0;0;0;0
+FİZ.9.2.4;Ana ekran;30;;0;0;0;0
+FİZ.9.2.4-zengin;Ana ekran;31;;0;0;0;0
+FİZ.9.2.4-destek;Ana ekran;27;;0;0;0;0
+FİZ.9.2.5;Ana ekran;20;;0;0;0;0
+FİZ.9.2.6;Ana ekran;23;;0;0;0;0
+FİZ.9.2.6-zengin;Ana ekran;25;;0;0;0;0
+FİZ.9.2.6-destek;Ana ekran;20;25;0;0;0;0
+FİZ.9.2.7;Ana ekran;30;;0;0;0;0
+FİZ.9.3.1;Ana ekran;21;;0;0;0;0
+FİZ.9.3.2;Ana ekran;22;;0;0;0;0
+FİZ.9.3.2-uboru;Ana ekran;21;;0;0;0;0
+FİZ.9.3.3;Ana ekran;24;;0;0;0;0
+FİZ.9.3.4;Ana ekran;20;;0;0;0;0
+FİZ.9.3.4-manometre;Ana ekran;23;;0;0;0;0
+FİZ.9.3.5;Ana ekran;28;;0;0;0;0
+FİZ.9.3.5-tasirma;Ana ekran;24;;0;0;0;0
+FİZ.9.3.5-zengin;Ana ekran;24;;0;0;0;0
+FİZ.9.3.5-destek;Ana ekran;25;;0;0;0;0
+FİZ.9.3.6;Ana ekran;24;;0;0;0;0
+FİZ.9.3.7;Ana ekran;21;;0;0;0;0
+FİZ.9.3.7-kanat;Ana ekran;23;;0;0;0;0
+FİZ.9.3.7-zengin;Ana ekran;25;;0;0;0;0
+FİZ.9.3.7-destek;Ana ekran;19;;0;0;0;0
+FİZ.9.4.1;Ana ekran;24;;0;0;0;0
+FİZ.9.4.2;Ana ekran;24;;0;0;0;0
+FİZ.9.4.2-zengin;Ana ekran;25;;0;0;0;0
+FİZ.9.4.3;Ana ekran;19;;0;0;0;0
+FİZ.9.4.3-destek;Ana ekran;21;26;0;0;0;0
+FİZ.9.4.4;Ana ekran;28;;0;0;0;0
+FİZ.9.4.4-buzsu;Ana ekran;24;;0;0;0;0
+FİZ.9.4.5;Ana ekran;26;;0;0;0;0
+FİZ.9.4.5-zengin;Ana ekran;25;;0;0;0;0
+FİZ.9.4.6;Ana ekran;30;;0;0;0;0
+FİZ.9.4.6-zengin;Ana ekran;27;;0;0;0;0
+FİZ.10.1.1;Ana ekran;23;;0;0;0;0
+FİZ.10.1.1-destek;Ana ekran;22;;0;0;0;0
+FİZ.10.1.2;Ana ekran;18;;0;0;0;0
+FİZ.10.1.3;Ana ekran;21;;0;0;0;0
+FİZ.10.1.3-fren;Ana ekran;24;;0;0;0;0
+FİZ.10.1.3-zengin;Ana ekran;28;;0;0;0;0
+FİZ.10.2.1;Ana ekran;24;;0;0;0;0
+FİZ.10.2.1-destek;Ana ekran;21;26;0;0;0;0
+FİZ.10.2.2;Ana ekran;21;;0;0;0;0
+FİZ.10.2.3;Ana ekran;24;;0;0;0;0
+FİZ.10.2.4;Ana ekran;21;;0;0;0;0
+FİZ.10.2.5;Ana ekran;22;;0;0;0;0
+FİZ.10.2.5-zengin;Ana ekran;28;;0;0;0;0
+FİZ.10.3.1;Ana ekran;19;;0;0;0;0
+FİZ.10.3.2;Ana ekran;20;;0;0;0;0
+FİZ.10.3.2-destek;Ana ekran;18;23;0;0;0;0
+FİZ.10.3.3;Ana ekran;18;;0;0;0;0
+FİZ.10.3.3-direnc;Ana ekran;25;;0;0;0;0
+FİZ.10.3.3-zengin;Ana ekran;24;;0;0;0;0
+FİZ.10.3.4;Ana ekran;27;;0;0;0;0
+FİZ.10.3.4-lamba;Ana ekran;25;;0;0;0;0
+FİZ.10.3.4-olcum;Ana ekran;22;;0;0;0;0
+FİZ.10.3.4-zengin;Ana ekran;28;;0;0;0;0
+FİZ.10.3.4-destek;Ana ekran;24;;0;0;0;0
+FİZ.10.3.5;Ana ekran;22;;0;0;0;0
+FİZ.10.3.5-zengin;Ana ekran;25;;0;0;0;0
+FİZ.10.3.6;Ana ekran;26;;0;0;0;0
+FİZ.10.3.7;Ana ekran;21;;0;0;0;0
+FİZ.10.4.1;Ana ekran;30;;0;0;0;0
+FİZ.10.4.1-zengin;Ana ekran;25;;0;0;0;0
+FİZ.10.4.2;Ana ekran;23;;0;0;0;0
+FİZ.10.4.2-destek;Ana ekran;22;;0;0;0;0
+FİZ.10.4.3;Ana ekran;25;;0;0;0;0
+FİZ.10.4.4;Ana ekran;21;;0;0;0;0
+FİZ.10.4.4-ortam;Ana ekran;28;;0;0;0;0
+FİZ.10.4.4-girisim;Ana ekran;25;;0;0;0;0
+FİZ.10.4.5;Ana ekran;27;;0;0;0;0
+FİZ.10.4.6;Ana ekran;21;;0;0;0;0
+FİZ.10.4.6-ses;Ana ekran;27;;0;0;0;0
+FİZ.10.4.6-zengin;Ana ekran;28;;0;0;0;0
+FİZ.10.4.7;Ana ekran;24;;0;0;0;0
+FİZ.11.1.1;Ana ekran;25;;0;0;0;0
+FİZ.11.1.1-vakum;Ana ekran;22;;0;0;0;0
+FİZ.11.1.2;Ana ekran;22;;0;0;0;0
+FİZ.11.1.2-dusey;Ana ekran;22;;0;0;0;0
+FİZ.11.1.2-zengin;Ana ekran;23;;0;0;0;0
+FİZ.11.1.2-destek;Ana ekran;20;25;0;0;0;0
+FİZ.11.1.3;Ana ekran;21;;0;0;0;0
+FİZ.11.1.3-egik;Ana ekran;25;;0;0;0;0
+FİZ.11.1.3-zengin;Ana ekran;26;;0;0;0;0
+FİZ.11.1.3-destek;Ana ekran;21;;0;0;0;0
+FİZ.11.1.4;basic;30;;0;0;0;0
+FİZ.11.1.4;advanced;30;;0;0;0;0
+FİZ.11.1.4-destek;Ana ekran;22;;0;0;0;0
+FİZ.11.1.5;Ana ekran;24;;0;0;0;0
+FİZ.11.1.5-asansor;Ana ekran;23;;0;0;0;0
+FİZ.11.1.6;Ana ekran;27;;0;0;0;0
+FİZ.11.1.7;Ana ekran;21;;0;0;0;0
+FİZ.11.1.8;Ana ekran;21;;0;0;0;0
+FİZ.11.1.9;Ana ekran;23;;0;0;0;0
+FİZ.11.1.9-konik;Ana ekran;21;;0;0;0;0
+FİZ.11.1.9-silindir;Ana ekran;24;;0;0;0;0
+FİZ.11.1.9-zengin;Ana ekran;25;;0;0;0;0
+FİZ.11.1.10;Ana ekran;24;;0;0;0;0
+FİZ.11.1.10-yatay;Ana ekran;24;;0;0;0;0
+FİZ.11.1.10-zengin;Ana ekran;25;;0;0;0;0
+FİZ.11.2.1;Ana ekran;22;;0;0;0;0
+FİZ.11.2.2;Ana ekran;24;;0;0;0;0
+FİZ.11.2.3;Ana ekran;20;;0;0;0;0
+FİZ.11.2.4;Ana ekran;20;;0;0;0;0
+FİZ.11.2.4-zengin;Ana ekran;23;;0;0;0;0
+FİZ.11.2.5;Ana ekran;21;;0;0;0;0
+FİZ.11.2.6;Ana ekran;21;;0;0;0;0
+FİZ.11.2.7;Ana ekran;27;;0;0;0;0
+FİZ.11.2.8;Ana ekran;25;;0;0;0;0
+FİZ.11.2.8-paralel;Ana ekran;25;;0;0;0;0
+FİZ.11.2.9;Ana ekran;23;;0;0;0;0
+FİZ.11.2.10;Ana ekran;22;;0;0;0;0
+FİZ.11.2.11;Ana ekran;21;;0;0;0;0
+FİZ.11.2.11-ozinduksiyon;Ana ekran;24;33;0;0;0;0
+FİZ.11.2.11-ray;Ana ekran;29;;0;0;0;0
+FİZ.11.2.11-zengin;Ana ekran;25;;0;0;0;0
+FİZ.11.2.12;Ana ekran;21;;0;0;0;0
+FİZ.11.2.13;Ana ekran;26;;0;0;0;0
+FİZ.11.2.13-iletim;Ana ekran;22;;0;0;0;0
+FİZ.11.3.1;Ana ekran;21;;0;0;0;0
+FİZ.11.3.1-golge;Ana ekran;30;35;0;0;0;0
+FİZ.11.3.2;reflection;15;;0;0;0;0
+FİZ.11.3.2;image;18;;0;0;0;0
+FİZ.11.3.2;combined;24;;0;0;0;0
+FİZ.11.3.2;periscope;18;;0;0;0;0
+FİZ.11.3.3;Ana ekran;22;;0;0;0;0
+FİZ.11.3.4;rays;28;;0;0;0;0
+FİZ.11.3.4;image;27;;0;0;0;0
+FİZ.11.3.4;combined;30;;0;0;0;0
+FİZ.11.3.4-destek;Ana ekran;25;;0;0;0;0
+FİZ.11.3.5;Ana ekran;22;;0;0;0;0
+FİZ.11.3.5-zengin;Ana ekran;25;;0;0;0;0
+FİZ.11.3.5-destek;Ana ekran;18;23;0;0;0;0
+FİZ.11.3.6;Ana ekran;21;;0;0;0;0
+FİZ.11.3.7;Ana ekran;21;;0;0;0;0
+FİZ.11.3.8;prisms;21;;0;0;0;0
+FİZ.11.3.8;dispersion;24;;0;0;0;0
+FİZ.11.3.9;rays;27;;0;0;0;0
+FİZ.11.3.9;image;27;;0;0;0;0
+FİZ.11.3.9;combined;30;;0;0;0;0
+FİZ.11.3.10;Ana ekran;23;;0;0;0;0
+FİZ.11.3.10-goz;Ana ekran;23;;0;0;0;0
+FİZ.11.3.10-zengin;Ana ekran;24;;0;0;0;0
+FİZ.12.1.1;Ana ekran;27;;0;0;0;0
+FİZ.12.1.1-destek;Ana ekran;25;;0;0;0;0
+FİZ.12.1.2;Ana ekran;27;;0;0;0;0
+FİZ.12.1.3;basic;25;;0;0;0;0
+FİZ.12.1.3;advanced;20;;0;0;0;0
+FİZ.12.1.3-zengin;Ana ekran;25;;0;0;0;0
+FİZ.12.1.4;Ana ekran;31;;0;0;0;0
+FİZ.12.1.4-zengin;Ana ekran;25;;0;0;0;0
+FİZ.12.1.5;Ana ekran;24;;0;0;0;0
+FİZ.12.1.6;Ana ekran;20;;0;0;0;0
+FİZ.12.2.1;Ana ekran;21;;0;0;0;0
+FİZ.12.2.1-destek;Ana ekran;21;;0;0;0;0
+FİZ.12.2.2;Ana ekran;18;;0;0;0;0
+FİZ.12.2.2-zengin;Ana ekran;28;;0;0;0;0
+FİZ.12.2.3;Ana ekran;21;;0;0;0;0
+FİZ.12.2.4;Ana ekran;21;;0;0;0;0
+FİZ.12.2.5;Ana ekran;21;;0;0;0;0
+FİZ.12.2.6;Ana ekran;26;;0;0;0;0
+FİZ.12.2.6-zengin;Ana ekran;22;;0;0;0;0
+FİZ.12.3.1;Ana ekran;21;;0;0;0;0
+FİZ.12.3.2;Ana ekran;28;;0;0;0;0
+FİZ.12.3.3;Ana ekran;21;;0;0;0;0
+FİZ.12.3.3-destek;Ana ekran;21;;0;0;0;0
+FİZ.12.3.4;Ana ekran;21;;0;0;0;0
+FİZ.12.3.5;Ana ekran;26;;0;0;0;0
+FİZ.12.3.5-zengin;Ana ekran;24;;0;0;0;0
+FİZ.12.3.6;Ana ekran;26;;0;0;0;0
+FİZ.12.3.7;Ana ekran;29;;0;0;0;0
+FİZ.12.3.7-zengin;Ana ekran;25;;0;0;0;0
+FİZ.12.4.1;Ana ekran;26;;0;0;0;0
+FİZ.12.4.2;Ana ekran;25;;0;0;0;0
+FİZ.12.4.2-destek;Ana ekran;22;;0;0;0;0
+FİZ.12.4.3;Ana ekran;25;;0;0;0;0
+FİZ.12.4.4;Ana ekran;21;;0;0;0;0
+FİZ.12.4.4-zengin;Ana ekran;28;;0;0;0;0
+FİZ.12.4.4-destek;Ana ekran;21;;0;0;0;0
+FİZ.12.4.5;Ana ekran;23;;0;0;0;0
+FİZ.12.4.6;Ana ekran;22;;0;0;0;0
+FİZ.12.4.7;Ana ekran;22;;0;0;0;0
+FİZ.12.4.7-rutherford;Ana ekran;25;30;0;0;0;0
+FİZ.12.4.8;Ana ekran;20;;0;0;0;0
+FİZ.12.4.8-radyoaktivite;Ana ekran;23;;0;0;0;0

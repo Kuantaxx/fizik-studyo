@@ -8,7 +8,6 @@
  *     -> { open, close }
  */
 import { isControlVisible } from '../sims/index.js';
-import { modeOf914 } from '../sims/grade9/extra_tymm.js';
 import { evalBallastAt, solveWallThermal } from '../sims/grade9/enrichment_tymm.js';
 import { formatMathHTML, drawRichCtxText } from './canvas2d.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
@@ -2457,14 +2456,13 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.9.2.7') {
-    const r = Math.max(0.1, numCtrl(state, 'radius', 1));
-    const w = numCtrl(state, 'omega', 1.5);
-    const vCm = w * r;
     return {
-      formula: 'v_KM = ω·r   |   v_tepe = 2·v_KM   |   v_temas = 0 (kaymadan yuvarlanma)',
+      formula: 'Nitel Sınıflandırma (Matematiksel model kullanılmaz)',
       steps: [
-        { label: 'Öteleme (Kütle Merkezi) Hızı', math: `v_KM = ${fmt(w)} × ${fmt(r)} = ${fmt(vCm)} m/s` },
-        { label: 'Tekerlek Noktalarının Anlık Hızları', math: `Tepe: ${fmt(2 * vCm)} m/s  |  Merkez: ${fmt(vCm)} m/s  |  Zemin Teması: 0 m/s` }
+        { label: 'Öteleme', math: 'Cisim yönünü değiştirmeden bir noktadan diğerine yer değiştirir.' },
+        { label: 'Dönme', math: 'Cisim sabit bir merkez/eksen çevresinde çembersel iz çizer.' },
+        { label: 'Titreşim', math: 'Cisim bir denge konumu çevresinde düzenli gidip gelir.' },
+        { label: 'Bileşik (Yuvarlanma)', math: 'Kaymadan yuvarlanan tekerlek hem ötelenir hem döner.' }
       ]
     };
   }

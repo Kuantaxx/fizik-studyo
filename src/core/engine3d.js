@@ -1489,6 +1489,7 @@ export class LabViewport3D {
     const key = [cw, ch, left, right, top, bottom, dpr, portraitZoom].join('|');
     if (this._resizeKey === key) return false;
     this._resizeKey = key;
+    this._frameInstruments = true;
 
     const viewportW = Math.max(1, cw - left - right);
     const viewportH = Math.max(1, ch - top - bottom);
@@ -1655,6 +1656,7 @@ export class LabViewport3D {
       id: opts.id || `h_${this._dragHandles.length}`,
       controlId: opts.controlId || null,
       label: opts.label || 'Değişken',
+      clickOnly: !!opts.clickOnly,
       axis: opts.axis || 'x',
       planeZ: opts.planeZ,
       minWorld: opts.minWorld ?? -3,
@@ -1672,7 +1674,7 @@ export class LabViewport3D {
       _preHoverScale: null
     };
     mesh.userData.isDragHandle3D = true;
-    mesh.userData.partLabel = `${entry.label} (3B Sürükle)`;
+    mesh.userData.partLabel = entry.clickOnly ? entry.label : `${entry.label} (3B Sürükle)`;
     this._dragHandles.push(entry);
     return entry;
   }
@@ -1859,6 +1861,7 @@ export class LabViewport3D {
 
     const onPointerMove = (ev) => {
       if (this._activeDrag) {
+        if (this._activeDrag.entry.clickOnly) return;
         toNDC(ev);
         if (ray.ray.intersectPlane(dragPlane, hitPt)) {
           const { entry: e, startPt, startVal } = this._activeDrag;
@@ -1915,11 +1918,13 @@ export class LabViewport3D {
           next.mesh.scale.multiplyScalar(1.08);
         }
         this._hoverDrag = next;
-        domEl.style.cursor = next ? 'grab' : '';
+        domEl.style.cursor = next?.clickOnly ? 'pointer' : next ? 'grab' : '';
       }
       if (typeof this.onHandleHover === 'function') {
         if (next) {
-          if (!next.controlId && next.getHoverText) {
+          if (next.clickOnly) {
+            this.onHandleHover(next.label + ' • Seç', ev.clientX, ev.clientY);
+          } else if (!next.controlId && next.getHoverText) {
             this.onHandleHover(`${next.getHoverText()} • Sürükle`, ev.clientX, ev.clientY);
           } else {
             const curVal = typeof next.getValue === 'function'
@@ -1940,7 +1945,7 @@ export class LabViewport3D {
       if (!active) return;
       this._activeDrag = null;
       if (this.controls) this.controls.enabled = true;
-      domEl.style.cursor = this._hoverDrag ? 'grab' : '';
+      domEl.style.cursor = this._hoverDrag?.clickOnly ? 'pointer' : this._hoverDrag ? 'grab' : '';
       if (ev && typeof this.onHandleHover === 'function' && !this._hoverDrag) {
         this.onHandleHover(null, ev.clientX, ev.clientY);
       }
@@ -2184,6 +2189,7 @@ export class LabViewport3D {
   setCamera(pos, target = [0, 0.6, 0], portraitZoom = 1) {
     if (!this.camera) return;
     this._cameraHome = [[...pos], [...target], portraitZoom];
+    this._frameInstruments = true;
     this._resizeKey = null;
     const aspect = this._viewportAspect || this.camera.aspect || 1.5;
     const distFactor = aspect > 2.2
@@ -2853,7 +2859,37 @@ export class LabViewport3D {
     }
   }
 
+  // A camera-facing meter has a physical width and height even when its centre
+  // is on screen. Fit its four edges once after layout, without fighting orbit controls.
+  _frameMeterFaces() {
+    const camera = this.camera;
+    if (!camera?.isPerspectiveCamera || !this.simRoot) return;
+    camera.updateMatrixWorld();
+    this.simRoot.updateWorldMatrix(true, true);
+    const centre = new this.THREE.Vector3(), size = new this.THREE.Vector3();
+    const halfHeight = Math.tan(camera.fov * Math.PI / 360);
+    const aspect = this._viewportAspect || camera.aspect;
+    let extent = 0;
+    this.simRoot.traverseVisible(node => {
+      if (!node.userData.instrumentDisplay) return;
+      centre.setFromMatrixPosition(node.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      if (centre.z >= -camera.near) return;
+      size.setFromMatrixScale(node.matrixWorld);
+      const y = Math.abs(centre.y) + size.y / 2;
+      const x = Math.abs(centre.x) + size.x / 2;
+      extent = Math.max(extent, Math.max(y, x / aspect) / (-centre.z * halfHeight));
+    });
+    if (extent > 0.93) {
+      camera.zoom = 0.93 / extent;
+      camera.updateProjectionMatrix();
+    }
+  }
+
   render() {
+    if (this._frameInstruments && !this._contextLost) {
+      this._frameMeterFaces();
+      this._frameInstruments = false;
+    }
     if (this._contextLost) return;
     if (this.simRoot) {
       this._enhanceSimRootForMachine();

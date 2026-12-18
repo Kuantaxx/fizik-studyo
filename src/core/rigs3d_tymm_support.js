@@ -7,13 +7,31 @@ import { opticalPosition } from '../sims/grade11/support_tymm.js';
  */
 import { solveHorizontalPull, solveOptics, sphericalMirrorSurface } from './math.js';
 import {
-  clamp, lerp, deg2rad, pbrMat, customMat, makeCordMat, addBench,
-  orientCylinderSegment, makeHelixSpring, addBeakerWithFluid, addContactAO,
-  addRetortStand, addOpticalPost, addDialGauge, addCalibratedMass,
-  addLabPowerSupply, addJumperCable, addOpticalLantern, addOpticsLens,
-  wavelengthToHex, addOpticalFringePlate, addInstrumentDisplay, makeStandardCar3D,
-  makeRigCanvasTex, addFramedBoard3D, addMetricRail3D, addCoolingFinStack3D,
-  addCollarMount3D, addGlowingRing3D
+  clamp,
+  lerp,
+  pbrMat,
+  customMat,
+  addBench,
+  orientCylinderSegment,
+  makeHelixSpring,
+  addContactAO,
+  addRetortStand,
+  addOpticalPost,
+  addDialGauge,
+  addCalibratedMass,
+  addLabPowerSupply,
+  addJumperCable,
+  addOpticalLantern,
+  addOpticsLens,
+  wavelengthToHex,
+  addOpticalFringePlate,
+  addInstrumentDisplay,
+  makeRigCanvasTex,
+  addFramedBoard3D,
+  addMetricRail3D,
+  addCoolingFinStack3D,
+  addCollarMount3D,
+  addGlowingRing3D
 } from './rigs3d_helpers.js';
 
 // The ruler, hook and spring share one world-space centimetre scale.
@@ -25,6 +43,7 @@ function getRoot(vp) {
 }
 
 function setCam(vp, x, y, z, tx = 0, ty = 1.1, tz = 0) {
+  if (vp?.setCamera) return vp.setCamera([x, y, z], [tx, ty, tz]);
   if (vp?.camera?.position?.set) vp.camera.position.set(x, y, z);
   if (vp?.controls?.target?.set) vp.controls.target.set(tx, ty, tz);
 }

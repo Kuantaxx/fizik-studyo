@@ -2,7 +2,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `tymm-fizik:${scope}:`;
 // Change this revision whenever a precached file changes.
-const cacheName = `${cachePrefix}9.46.104`;
+const cacheName = `${cachePrefix}9.46.105`;
 const OFFLINE_FILES = [
   './',
   './index.html',
@@ -15,8 +15,6 @@ const OFFLINE_FILES = [
   './css/studio-experiment.css',
   './css/home-tf7.css',
   './css/home-optik.css',
-  './css/home-tf7-designs.css',
-  './css/home-signature.css',
   './css/home-city-webgl.css',
   './css/workspace-tf7.css',
   './css/sandbox.css',
@@ -73,10 +71,8 @@ const OFFLINE_FILES = [
   './src/core/extra_lab_tools.js',
   './src/core/fiz_mascot.js',
   './src/core/formula_and_sweep.js',
-  './src/core/home_ambient_fx.js',
   './src/core/home_city_webgl.js',
   './src/core/home_designs_catalog.js',
-  './src/core/home_hero_sim.js',
   './src/core/home_signature_atlas.js',
   './src/core/home_speech.js',
   './src/core/home_tf7.js',
@@ -178,6 +174,7 @@ const OFFLINE_FILES = [
   './src/sims/grade9/g9_visual_kit.js',
   './src/sims/grade9/heat_science.js',
   './src/sims/grade9/index.js',
+  './src/sims/grade9/motion_types.js',
   './src/sims/grade9/physics_six_worlds.js',
   './src/sims/grade9/support_tymm.js',
   './src/sims/grade9/unit1_alternatives.js',

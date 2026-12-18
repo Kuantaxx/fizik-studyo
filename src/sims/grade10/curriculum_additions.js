@@ -250,22 +250,25 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
     },
     init(st) {
       st.t = 0;
+      st.boatT = 0;
       st.pauseTimer = 0;
       st.waterPhase = 0;
     },
     onControlChange(st) {
       st.t = 0;
+      st.boatT = 0;
       st.pauseTimer = 0;
     },
     update(st, dt) {
       const sol = solveRiverMotion(st.vBoat, st.angleDeg, st.vRiver, st.width);
       st.waterPhase = (st.waterPhase + st.vRiver * dt * 0.45) % 1000;
-      if (st.t < sol.tCross) {
-        st.t = Math.min(sol.tCross, st.t + dt);
+      const curT = Number.isFinite(st.boatT) ? st.boatT : 0;
+      if (curT < sol.tCross) {
+        st.boatT = Math.min(sol.tCross, curT + dt);
       } else {
         st.pauseTimer += dt;
         if (st.pauseTimer >= 1.4) {
-          st.t = 0;
+          st.boatT = 0;
           st.pauseTimer = 0;
         }
       }
@@ -326,7 +329,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       const xTargetK = xStart;
       const xLandL = xStart + driftW;
 
-      const frac = clamp(st.t / Math.max(0.01, sol.tCross), 0, 1);
+      const frac = clamp((Number.isFinite(st.boatT) ? st.boatT : (st.t || 0)) / Math.max(0.01, sol.tCross), 0, 1);
       const boatX = xStart + driftW * frac;
       const boatY = yBotBank + riverWorldH * frac;
 

@@ -255,11 +255,12 @@ export const GRADE11_ENRICHMENT_SIMS = [
       ctx.fillStyle = roadKind === 'ice' ? 'rgba(255,255,255,0.58)' : roadKind === 'wet' ? 'rgba(186,230,253,0.28)' : 'rgba(250,204,21,0.45)';
       ctx.fillRect(6, -12, slopeLen - 8, 2.2);
 
-      // Her 12 m yol için şerit işaretleri aracın altından bir kez geçer.
+      // Her 12 m yol için şerit işaretleri aracın altından hızla orantılı geçer.
+      const lanePhase = ((phase * Math.max(0.5, (st.speedKmh || 100) / 55)) % 1 + 1) % 1;
       ctx.fillStyle = roadKind === 'ice' ? '#0369a1' : '#f8fafc';
       for (const lane of [0.16, 0.84]) {
         const x = slopeLen * lane;
-        const y = -10 + 10 * phase;
+        const y = -10 + 10 * lanePhase;
         ctx.fillRect(x - 3, y, 6, Math.min(5, -y));
         if (y > -5) ctx.fillRect(x - 3, -10, 6, 5 + y);
       }

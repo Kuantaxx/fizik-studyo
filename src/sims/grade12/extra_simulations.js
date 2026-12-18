@@ -275,6 +275,7 @@ export const GRADE12_EXTRA_SIMS = [
     },
     init(st) {
       st.t = 0;
+      st.oscT = 0;
       st.phase = 0.55;
       st.x = st.A * Math.cos(st.phase);
       st.v = -st.A * Math.sqrt(st.k / st.m) * Math.sin(st.phase);
@@ -287,6 +288,7 @@ export const GRADE12_EXTRA_SIMS = [
         st.theta = (st.theta0 * Math.PI) / 180;
         st.omega = 0;
         st.t = 0;
+        st.oscT = 0;
         st.history = [];
       }
       if (key === 'A' || key === 'k' || key === 'm') {
@@ -297,13 +299,13 @@ export const GRADE12_EXTRA_SIMS = [
     },
     update(st, dt) {
       const gVal = (PLANET_GRAVITY[st.gezegen] || PLANET_GRAVITY.dunya).g;
-      st.t += dt;
+      st.oscT = (st.oscT || 0) + dt;
       if (st.duzenek === 'yay') {
         const w = Math.sqrt(st.k / Math.max(0.1, st.m));
         st.phase += w * dt;
         st.x = st.A * Math.cos(st.phase);
         st.v = -st.A * w * Math.sin(st.phase);
-        st.history.push({ t: st.t, y: st.x });
+        st.history.push({ t: st.oscT, y: st.x });
       } else {
         // Exact nonlinear pendulum ODE with 8 RK4 substeps
         const sub = 8;
@@ -325,8 +327,8 @@ export const GRADE12_EXTRA_SIMS = [
         }
         st.theta = th;
         st.omega = om;
-        st.phase = st.t * ((2 * Math.PI) / exactPendulumPeriod(st.L, gVal, (st.theta0 * Math.PI) / 180));
-        st.history.push({ t: st.t, y: (st.theta * 180) / Math.PI });
+        st.phase = st.oscT * ((2 * Math.PI) / exactPendulumPeriod(st.L, gVal, (st.theta0 * Math.PI) / 180));
+        st.history.push({ t: st.oscT, y: (st.theta * 180) / Math.PI });
       }
       if (st.history.length > 140) st.history.shift();
     },
@@ -523,7 +525,7 @@ export const GRADE12_EXTRA_SIMS = [
         const w = Math.sqrt(st.k / Math.max(0.1, st.m));
         const T = (2 * Math.PI) / w;
         const fRest = -st.k * st.x;
-        const tMod = st.t % T;
+        const tMod = (st.oscT || 0) % T;
         const phi0 = st.phase - w * tMod;
         return {
           metrics: [
@@ -553,7 +555,7 @@ export const GRADE12_EXTRA_SIMS = [
       const TSmall = 2 * Math.PI * Math.sqrt(st.L / gInfo.g);
       const degNow = (st.theta * 180) / Math.PI;
       const vTan = st.L * st.omega;
-      const tMod = st.t % TExact;
+      const tMod = (st.oscT || 0) % TExact;
       return {
         metrics: [
           { label: 'Gerçek Periyot', value: fmt(TExact, 2), unit: 's' },
@@ -700,7 +702,7 @@ export const GRADE12_EXTRA_SIMS = [
       st.y = y;
       st.vx = vx;
       st.vy = vy;
-      st.t += dt;
+      st.animT = (st.animT || 0) + dt;
 
       // Wrap escape trajectory gently if it flies very far out
       if (Math.hypot(x, y) > 13.5) {
@@ -757,7 +759,7 @@ export const GRADE12_EXTRA_SIMS = [
       for (let i = 0; i < 64; i++) {
         const sx = fx + ((i * 89 + 17) % 100) / 100 * fw;
         const sy = fy + ((i * 53 + 11) % 100) / 100 * fh;
-        const tw = 0.35 + 0.55 * Math.abs(Math.sin((st.t || 0) * 1.4 + i * 2.1));
+        const tw = 0.35 + 0.55 * Math.abs(Math.sin((st.animT || st.t || 0) * 1.4 + i * 2.1));
         ctx.fillStyle = i % 9 === 0 ? `rgba(186, 230, 253, ${tw})` : i % 11 === 0 ? `rgba(254, 243, 199, ${tw})` : `rgba(248, 250, 252, ${tw * 0.8})`;
         ctx.beginPath(); ctx.arc(sx, sy, 0.65 + (i % 3) * 0.45, 0, Math.PI * 2); ctx.fill();
       }
@@ -1008,7 +1010,7 @@ export const GRADE12_EXTRA_SIMS = [
       }
     },
     update(st, dt) {
-      st.t += dt;
+      st.animT = (st.animT || 0) + dt;
       if (st.mod === 'ses') {
         const cVisual = 2.6;
         const vVisual = (st.vSes / CONST.c_sound_air) * cVisual;
@@ -1176,7 +1178,7 @@ export const GRADE12_EXTRA_SIMS = [
         for (const arm of [0, Math.PI]) {
           ctx.beginPath();
           for (let i = 0; i <= 26; i++) {
-            const a = arm + i * 0.22 + (st.t || 0) * 0.4;
+            const a = arm + i * 0.22 + (st.animT || st.t || 0) * 0.4;
             const rr = i * 2.1;
             const sx = gx + Math.cos(a) * rr, sy = gy + Math.sin(a) * rr * 0.38;
             if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
@@ -1405,7 +1407,6 @@ export const GRADE12_EXTRA_SIMS = [
       }
     },
     update(st, dt) {
-      st.t += dt;
       st.cycle = (st.cycle + dt * 0.42) % 1.0;
     },
     render2D(lab, st) {
@@ -1773,7 +1774,6 @@ export const GRADE12_EXTRA_SIMS = [
       st.cycle = 0.08;
     },
     update(st, dt) {
-      st.t += dt;
       st.cycle = (st.cycle + dt * 0.28) % 1.0;
       const activeN = st.cycle > 0.30 && st.cycle < 0.72 && st.absorbed ? st.targetN : st.cycle >= 0.72 && st.absorbed && st.targetN >= 3 ? 2 : 1;
       const speed = 3.2 / Math.sqrt(activeN);

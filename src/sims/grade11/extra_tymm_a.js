@@ -278,7 +278,7 @@ export const GRADE11_EXTRA_A = [
         if (active) {
           const pMag = lab.toScreen(craneX, magnetY - 0.18);
           const niScale = clamp(ni / 900, 0.45, 1.85);
-          const pulse = 1 + 0.04 * Math.sin((st.t || 0) * 5.2);
+          const pulse = 1 + 0.04 * Math.sin((st.animT || 0) * 5.2);
           ctx.save();
           for (const rx of [0.85 * niScale, 1.25 * niScale]) {
             ctx.strokeStyle = lab.isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(2, 132, 199, 0.36)';

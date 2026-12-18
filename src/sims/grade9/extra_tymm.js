@@ -1633,6 +1633,23 @@ export const GRADE9_EXTRA_TYMM = [
       ctx.restore();
 
       lab.drawGlassBeaker(tankCX, tankBotY, tankW, tankH, (surfY - tankBotY) / tankH, fluidHex);
+      {
+        const pSurfL = lab.toScreen(tankCX - tankW * 0.45, surfY);
+        const pSurfR = lab.toScreen(tankCX + tankW * 0.45, surfY);
+        const ph = (state.t || 0) * 3.1;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        for (let i = 0; i <= 12; i++) {
+          const u = i / 12;
+          const x = pSurfL.x + (pSurfR.x - pSurfL.x) * u;
+          const y = pSurfL.y + Math.sin(u * Math.PI * 3 + ph) * 1.8;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Submerged prism (footprint width scales as √A; depth scale keeps top & bottom arrows strictly in fluid)
       const visScaleY = 0.88;

@@ -1093,6 +1093,9 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         ctx.fillStyle = lg;
         rrect(ctx, cx - th.colW * 0.5, pCur.y, th.colW, liqH, Math.min(3, th.colW * 0.35));
         ctx.fill();
+        const pulseR = 2.6 + 1.1 * Math.sin((st.animT || st.t || 0) * 3.4 + cx * 0.05);
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        ctx.beginPath(); ctx.arc(cx, pCur.y + 2, pulseR, 0, Math.PI * 2); ctx.fill();
         // Brass clamping collar above reservoir bulb
         drawMetalRect(ctx, cx - 13, pBot.y - 4, 26, 5, { tone: 'brass', radius: 2 });
         // Shaded 3D glass reservoir bulb with glowing halo & double specular
@@ -1506,6 +1509,21 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       };
       drawCoil(pLT.x, PALETTE.cyan);
       drawCoil(pRT.x, PALETTE.red);
+
+      // Outdoor ambient temperature bar beside evaporator driven by st.outT (-15..14 °C)
+      const outFrac = clamp((outT + 15) / 29, 0.05, 1);
+      const barH = Math.max(24, pLB.y - pLT.y);
+      const fillH = barH * outFrac;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.78)' : 'rgba(226,232,240,0.85)';
+      ctx.strokeStyle = PALETTE.cyan;
+      ctx.lineWidth = 1.1;
+      rrect(ctx, pLT.x - 27, pLT.y, 8, barH, 3);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = outT <= 0 ? '#38bdf8' : '#22d3ee';
+      rrect(ctx, pLT.x - 25.5, pLB.y - fillH, 5, fillH, 2);
+      ctx.fill();
+      ctx.restore();
 
       // Expansion Valve (bowtie)
       ctx.save();

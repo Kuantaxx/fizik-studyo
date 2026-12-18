@@ -325,13 +325,14 @@ export const GRADE9_FLUIDS = [
       // Subtle studio radial spotlight behind the apparatus
       ctx.save();
       const pHalo = lab.toScreen(0, 0.5);
-      const haloGrad = ctx.createRadialGradient(pHalo.x, pHalo.y, 18, pHalo.x, pHalo.y, 6.8 * sc);
+      const haloR = (6.8 + 0.16 * Math.sin((state.t || 0) * 2.8)) * sc;
+      const haloGrad = ctx.createRadialGradient(pHalo.x, pHalo.y, 18, pHalo.x, pHalo.y, haloR);
       haloGrad.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.10)' : 'rgba(59, 130, 246, 0.08)');
       haloGrad.addColorStop(0.6, isDark ? 'rgba(234, 179, 8, 0.04)' : 'rgba(250, 204, 21, 0.05)');
       haloGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = haloGrad;
       ctx.beginPath();
-      ctx.arc(pHalo.x, pHalo.y, 6.8 * sc, 0, Math.PI * 2);
+      ctx.arc(pHalo.x, pHalo.y, haloR, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -1026,6 +1027,15 @@ export const GRADE9_FLUIDS = [
       lab.drawStudioBay({ mode: 'fluids' });
       const ctx = lab.ctx;
       const c = lab.colors;
+      const ripple = 0.03 * Math.sin((state.t || 0) * 3.2);
+      const pRip = lab.toScreen(0.7, 1.45 + ripple);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(pRip.x, pRip.y, 6 + 2 * Math.sin((state.t || 0) * 3.2), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
 
       const baseBottom = -3.0;
       const baseTop = -2.25;

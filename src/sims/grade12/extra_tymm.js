@@ -504,6 +504,14 @@ export const GRADE12_EXTRA_TYMM = [
       const gTotal = Math.max(1e-4, M * CONST.g);
       const share1 = clamp(N1 / gTotal, 0, 1);
       const share2 = clamp(N2 / gTotal, 0, 1);
+      const cmSc = lab.toScreen(xCM, beamY);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.42)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(cmSc.x, cmSc.y, 8 + 2.5 * Math.sin((state.t || 0) * 3.4), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
 
       // Two machined load-cell pedestals (x=0 hinged pin bearing, x=L dual roller bearing)
       [0, L].forEach((sx, idx) => {
@@ -1918,6 +1926,12 @@ export const GRADE12_EXTRA_TYMM = [
       railGrad.addColorStop(1, '#1e293b');
       ctx.fillStyle = railGrad;
       ctx.fillRect(railL.x, railL.y, railR.x - railL.x, railR.y - railL.y);
+      const pEqPulse = lab.toScreen(0, benchY + 0.36);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.38)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(pEqPulse.x, pEqPulse.y, 5 + 2 * Math.sin((state.t || 0) * 3.6), 0, Math.PI * 2);
+      ctx.stroke();
 
       // Graduated displacement scale (-0.60 m .. +0.60 m) below bench surface
       const scaleY = lab.toScreen(0, benchY - 0.16).y;

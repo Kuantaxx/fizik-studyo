@@ -74,7 +74,7 @@ export const GRADE12_SHM = [
     init(state) {
       const sp = SPRINGS[state.yay] || SPRINGS.a;
       const eq = calcForce(state) / sp.k;
-      state.ext = eq;
+      state.ext = eq * 0.72;
       state.vel = 0;
       state._lastKey = `${state.yay}|${state.kutle}|${state.cekme}`;
     },

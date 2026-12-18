@@ -157,6 +157,15 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
       st.midCount = 0;
       st.backCount = 0;
       st.rng = 1337;
+      // Pre-seed incoming α-particles so t=0 immediately shows the active beam approaching the foil
+      const d0 = rutherfordD0Fm(st.foilZ ?? '79', st.energyMeV ?? 5.5);
+      const speed = 1.15 + Math.min(0.9, (st.energyMeV ?? 5.5) * 0.06);
+      for (const s0 of [0.12, 0.30, 0.48, 0.66, 0.84]) {
+        st.rng = (st.rng * 1664525 + 1013904223) >>> 0;
+        const bFm = BEAM_RADIUS_FM * Math.sqrt(st.rng / 4294967296);
+        const ang = Math.abs(scatterAngleRad(st.model ?? 'rutherford', bFm, d0));
+        st.particles.push({ s: s0, small: 1, back: 0, theta: (s0 * 10) % 2 < 1 ? -ang : ang, speed, hit: false });
+      }
     },
     onControlChange(st) {
       st.particles = [];

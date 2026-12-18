@@ -2175,6 +2175,26 @@ export const GRADE11_EM = [
       lab.queueLabel(`Sekonder: ${st.Ns}`, sLegX, -1.92, { color: PALETTE.emerald });
       lab.queueLabel('Manyetik Akı', 0, 2.28, { color: PALETTE.cyan });
 
+      if (st.lesson === 'advanced') {
+        const pBarL = lab.toScreen(-1.15, -2.55);
+        const pBarR = lab.toScreen(1.15, -2.55);
+        const bw = pBarR.x - pBarL.x;
+        const pFrac = clamp(P / 1200, 0.06, 1);
+        ctx.save();
+        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(226, 232, 240, 0.85)';
+        ctx.strokeStyle = PALETTE.emerald;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(pBarL.x, pBarL.y - 7, bw, 14, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.emerald;
+        ctx.beginPath();
+        ctx.roundRect(pBarL.x + 2, pBarL.y - 5, Math.max(4, (bw - 4) * pFrac), 10, 3);
+        ctx.fill();
+        ctx.restore();
+      }
+
       // Direct on-apparatus touch-scrub handles (drag directly on coils, AC source, or bulb!)
       lab.registerScrubHandle('tf_np', pLegX, 0.25, (dx, dy) => {
         st.Np = clamp(Math.round((st.Np + (dx - dy) * 2.4) / 25) * 25, 50, 1000);

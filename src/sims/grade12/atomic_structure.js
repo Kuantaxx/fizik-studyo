@@ -44,13 +44,15 @@ export const ATOM_STRUCTURE_SIM = {
     { id: 'atom', label: 'Element', type: 'select', default: 'he', options: Object.entries(atoms).map(([value, atom]) => ({ value, label: atom.label })) },
     { id: 'charge', label: 'Yük durumu', type: 'select', default: 'neutral', options: [
       { value: 'neutral', label: 'Nötr' }, { value: 'positive', label: '+1 iyon' }
-    ] }
+    ] },
+    { id: 'energyLevel', visibleWhen: st => readAtom(st).electrons > 0, label: 'Uyarılmış Düzey (n)', min: 1, max: 4, step: 1, default: 1, unit: '' }
   ],
   presets: [
-    { label: 'Nötr Hidrojen (¹H)', values: { atom: 'h', charge: 'neutral' } },
-    { label: 'Nötr Helyum (⁴He)', values: { atom: 'he', charge: 'neutral' } },
-    { label: 'Nötr Lityum (⁷Li)', values: { atom: 'li', charge: 'neutral' } },
-    { label: 'Lityum İyonu (+1)', values: { atom: 'li', charge: 'positive' } }
+    { label: 'Nötr Hidrojen (¹H)', values: { atom: 'h', charge: 'neutral', energyLevel: 1 } },
+    { label: 'Uyarılmış H (n=3)', values: { atom: 'h', charge: 'neutral', energyLevel: 3 } },
+    { label: 'Nötr Helyum (⁴He)', values: { atom: 'he', charge: 'neutral', energyLevel: 1 } },
+    { label: 'Nötr Lityum (⁷Li)', values: { atom: 'li', charge: 'neutral', energyLevel: 1 } },
+    { label: 'Lityum İyonu (+1)', values: { atom: 'li', charge: 'positive', energyLevel: 1 } }
   ],
   probe: {
     question: 'Nötr lityum atomu bir elektron kaybederse hangisi değişir?',
@@ -81,14 +83,16 @@ export const ATOM_STRUCTURE_SIM = {
     lab.drawScienceFrame(cardX - 2.95, cardTop, cardX + 2.95, cardBot, { deep: true, accent: '#f59e0b', accentBar: true });
 
     const center = lab.toScreen(centerX, centerY);
-    const r1s = Math.max(12, lab.scale * 1.24);
-    const r2s = Math.max(18, lab.scale * 1.78);
+    const nLevel = clamp(Math.round(Number(state.energyLevel) || 1), 1, 4);
+    const levelBoost = 1 + (nLevel - 1) * 0.2;
+    const r1s = Math.max(12, lab.scale * 1.24 * levelBoost);
+    const r2s = Math.max(18, lab.scale * 1.78 * Math.min(levelBoost, 1.38));
     const has2s = atom.electrons >= 3;
     const totalN = atom.protons + atom.neutrons;
 
     ctx.save();
     // Subtle concentric radial probability contour guides (1s, and 2s for Li)
-    const guideRadii = atom.protons >= 3 ? [r1s, r2s] : [r1s];
+    const guideRadii = !atom.electrons ? [] : has2s ? [r1s, r2s] : [r1s];
     for (let gi = 0; gi < guideRadii.length; gi++) {
       ctx.strokeStyle = dark ? `rgba(56, 189, 248, ${gi === 0 ? 0.24 : 0.18})` : `rgba(2, 132, 199, ${gi === 0 ? 0.24 : 0.16})`;
       ctx.setLineDash([4, 4]);
@@ -136,8 +140,9 @@ export const ATOM_STRUCTURE_SIM = {
       // Soft wave-like orbital probability markers (representing delocalized electrons)
       for (let e = 0; e < atom.electrons; e++) {
         const is2sE = e >= 2;
-        const orbR = is2sE ? 1.76 : 1.24;
-        const baseAng = (is2sE ? 0.65 : e * Math.PI + 0.45) + ph * (is2sE ? 0.58 : 0.92);
+        const isOuter = e === atom.electrons - 1;
+        const orbR = isOuter ? (is2sE ? 1.76 * Math.min(levelBoost, 1.38) : 1.24 * levelBoost) : (is2sE ? 1.76 : 1.24);
+        const baseAng = (is2sE ? 0.65 : e * Math.PI + 0.45) + ph * (is2sE ? 0.58 : 0.92) / (isOuter ? Math.sqrt(nLevel) : 1);
         ctx.strokeStyle = dark ? 'rgba(103, 232, 249, 0.50)' : 'rgba(2, 132, 199, 0.44)';
         ctx.lineWidth = 2;
         ctx.lineCap = 'round';
@@ -553,6 +558,9 @@ export const ATOM_STRUCTURE_SIM = {
       nucleon.visible = i < atom.protons + atom.neutrons;
       nucleon.material = i < atom.protons ? context.proton : context.neutron;
     });
+    const nLevel = clamp(Math.round(Number(state.energyLevel) || 1), 1, 4);
+    const boost = Math.min(1 + (nLevel - 1) * 0.2, atom.electrons >= 3 ? 1.38 : 1.6);
+    context.shell.scale.setScalar(boost);
     context.shell.visible = atom.electrons > 0;
     context.shell.material.opacity = 0.10 + 0.035 * atom.electrons;
     const t = Number(state?.t || 0);
@@ -560,14 +568,17 @@ export const ATOM_STRUCTURE_SIM = {
       const show = i < atom.electrons;
       entry.holder.visible = show;
       if (show) {
-        const a = entry.ang + t * (1.2 - i * 0.22);
-        entry.bead.position.set(entry.rad * Math.cos(a), entry.rad * Math.sin(a), 0);
+        const outer = i === atom.electrons - 1;
+        const a = entry.ang + t * (i >= 2 ? 0.58 : 0.92) / (outer ? Math.sqrt(nLevel) : 1);
+        const scale = outer ? boost : 1;
+        context.orbitRings[i].scale.setScalar(scale);
+        entry.bead.position.set(entry.rad * scale * Math.cos(a), entry.rad * scale * Math.sin(a), 0);
       }
     });
-    context.display.paint(`${atom.label}:${atom.charge}`, g => {
+    context.display.paint(`${atom.label}:${atom.charge}:${nLevel}`, g => {
       g.fillStyle = '#e7f8ff';
       g.font = '650 34px system-ui';
-      g.fillText(`${atom.isotope} · ${atom.label}`, 22, 43, 465);
+      g.fillText(`${atom.isotope} · ${atom.label}${atom.electrons ? " · n = " + nLevel : "⁺"}`, 22, 43, 465);
       g.fillStyle = '#a0e2ee';
       g.font = '500 27px system-ui';
       g.fillText(`${atom.protons} proton · ${atom.neutrons} nötron · ${atom.electrons} elektron`, 22, 80, 465);
@@ -575,35 +586,39 @@ export const ATOM_STRUCTURE_SIM = {
   },
   measure(state) {
     const { label, protons, neutrons, electrons, charge } = readAtom(state);
+    const nLevel = clamp(Math.round(Number(state.energyLevel) || 1), 1, 4);
+    const eLevel = -13.6 / (nLevel * nLevel);
     const zEff = Math.max(1, protons);
-    const radial1s = (r, z) => {
-      const u = Math.max(0, r) * z;
+    const peakR = (nLevel * nLevel) / zEff;
+    const radialProb = (r, z, n) => {
+      const u = (Math.max(0, r) * z) / (n * n);
       return u * u * Math.exp(2 - 2 * u);
     };
     return {
       metrics: [
         { label: 'Proton', value: protons, unit: '' },
-        { label: 'Nötron', value: neutrons, unit: '' },
         { label: 'Elektron', value: electrons, unit: '' },
-        { label: 'Net yük', value: charge ? '+1' : '0', unit: 'e' }
+        { label: 'Enerji Düzeyi (n)', value: electrons ? nLevel : '—', unit: '' },
+        { label: 'Bohr Düzeyi (H eşd.)', value: electrons ? eLevel.toFixed(2) : '—', unit: electrons ? 'eV' : '' }
       ],
       headers: ['Element', 'Proton', 'Nötron', 'Elektron', 'Net yük (e)'],
       row: [label, protons, neutrons, electrons, charge],
-      plot: {
-        title: `${label} (Z = ${protons}) — 1s Radyal Olasılık Yoğunluğu`,
+      note: electrons ? 'Grafik, hidrojen benzeri tek elektron için ölçeklenmiş bir örnektir.' : 'H⁺ iyonunun bağlı elektronu yoktur.',
+      plot: !electrons ? null : {
+        title: `${label} (Z = ${protons}, n = ${nLevel}) — Radyal Olasılık Profili`,
         xLabel: 'Çekirdekten Uzaklık (r / a₀)',
         yLabel: 'Göreli Olasılık P(r)',
         xMin: 0,
-        xMax: 4.5,
+        xMax: Math.max(4.5, peakR * 2.1),
         yMin: 0,
         yMax: 1.15,
         color: PALETTE.cyan,
-        primaryLabel: `${label} 1s bulutu (tepe: ${(1 / zEff).toFixed(2)} a₀)`,
-        secondaryLabel: 'Hidrojen (Z = 1) referansı',
+        primaryLabel: `${label} (n=${nLevel}, tepe: ${peakR.toFixed(2)} a₀)`,
+        secondaryLabel: 'Temel hal (n=1, H)',
         secondaryColor: PALETTE.orange,
-        curveFn: (r) => radial1s(r, zEff),
-        secondaryFn: (r) => radial1s(r, 1),
-        point: { x: 1 / zEff, y: 1 }
+        curveFn: (r) => radialProb(r, zEff, nLevel),
+        secondaryFn: (r) => radialProb(r, 1, 1),
+        point: { x: peakR, y: 1 }
       }
     };
   }

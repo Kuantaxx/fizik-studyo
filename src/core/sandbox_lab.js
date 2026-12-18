@@ -12,6 +12,7 @@ import { CURRICULUM_PRESETS, CURRICULUM_OPTIONS_BY_TAB, getCurriculumPreset,
   isCurriculumPreset, buildCurriculumPreset, normalizeSearchTr } from './sandbox_curriculum_presets.js';
 import { drawOscilloscope } from './oscilloscope.js';
 import { validateWorkshopFile } from './sandbox_save.js';
+import { renderBenchSafetySigns } from './safety_signs.js';
 import { CIRCUIT_INSTRUMENTS, drawApparatusBench, drawPatchCable, drawBindingPost, drawCircuitInstrument,
   drawOpticalMount, drawFieldApparatus, drawMechanicalBlock, drawTankFrame, drawLabToolPreview,
   drawConcaveMirror, drawConvexMirror, drawSpring, drawWaveActuator, drawProbeTip, drawMaterialSample,
@@ -5989,7 +5990,7 @@ export function createSandboxLabController({ showToast } = {}) {
       ${fitHtml}
       <h2>Gözlem ve Sonuç Notları</h2>
       <div class="notes">${esc(noteText || '—')}</div>
-      <footer><span>TYMM Sanal Fizik Laboratuvarı · Deneyap Atölyesi</span><span>© 2026 Uzm. Fiz. Öğr. Hasan BOZKURT</span></footer>
+      <footer><span>TYMM Sanal Fizik Laboratuarı · Deneyap Atölyesi</span><span>© 2026 Uzm. Fiz. Öğr. Hasan BOZKURT</span></footer>
       <script>window.addEventListener('load',()=>setTimeout(()=>window.print(),180));</script>
       </body></html>`;
     const win = window.open('', '_blank', 'width=940,height=780');
@@ -7109,6 +7110,7 @@ export function createSandboxLabController({ showToast } = {}) {
     selectedPreset=presets.get(valid)||'';
     listing.value=currentExperiment()?selectedPreset:'';
     updateBenchHeading();
+    renderBenchSafetySigns(modalEl.querySelector('#sbSafetySigns'), valid, { compact: true, tooltipPlacement: 'top' });
     renderPalette();
     renderInspector();
     updateStagePrompt();
@@ -7241,6 +7243,7 @@ export function createSandboxLabController({ showToast } = {}) {
             <div class="sb-stage">
               <div class="sb-viewport">
                 <canvas class="sb-canvas" id="sbCanvas" tabindex="0" aria-label="Deney tezgâhı. Seçilen nesneyi yön tuşlarıyla taşı."></canvas>
+                <div id="sbSafetySigns" class="sb-safety-signs" aria-label="Laboratuvar Güvenlik İşaretleri"></div>
                 <div class="sb-hint" id="sbHint" role="status" hidden></div>
                 <p class="sb-renderer-note" hidden>3B grafik desteği bulunamadığı için 2B tezgâh etkin.</p>
               </div>

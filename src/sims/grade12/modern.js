@@ -541,7 +541,7 @@ export const GRADE12_MODERN = [
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      ctx.fillStyle = '#fde68a';
+      ctx.fillStyle = lab.isDark ? '#fde68a' : '#b45309';
       ctx.font = '700 9.5px "JetBrains Mono", monospace';
       const alignRight = peakX > gx0 + gw * 0.74;
       const peakTxt = `λmax=${Math.round(peakNm)} nm`;
@@ -973,7 +973,7 @@ export const GRADE12_MODERN = [
     grade: 12,
     theme: 'Madde ve Doğası',
     mode: '2d',
-    title: 'Fotoelektrik Etki ve Foton (Fotoelektrik Olayı)',
+    title: 'Fotoelektrik Etki ve Foton (Fotoelektrik Olay)',
     skill: 'FBAB7 • Deney Tasarımı',
     outcome: 'Metal yüzeyden elektron sökülmesi için eşik dalga boyu/frekansını, maksimum kinetik enerjiyi ve kesme gerilimini deneysel olarak analiz eder.',
     context: 'Güneş panelleri, fotoselli kapılar ve dijital kamera sensörleri ışığın tanecikli foton doğasına dayanan fotoelektrik olayla çalışır.',
@@ -1130,7 +1130,8 @@ export const GRADE12_MODERN = [
       ctx.stroke();
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
       ctx.lineWidth = 1.1;
-      lab._roundRect(ctx, tL.x + 3.5, tL.y + 3.5, tubeW - 7, tubeH - 7, (tubeH - 7) * 0.48);
+      const wall = Math.min(3.5, tubeH * 0.2);
+      lab._roundRect(ctx, tL.x + wall, tL.y + wall, tubeW - 2 * wall, tubeH - 2 * wall, (tubeH - 2 * wall) * 0.48);
       ctx.stroke();
 
       // Curved specular glass glare highlight along upper wall

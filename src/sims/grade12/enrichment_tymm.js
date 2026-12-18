@@ -91,7 +91,7 @@ const DRIVE_PROFILES = {
   }
 };
 
-function solveVehicleEff(driveMode, energyInKwh, regenPct) {
+export function solveVehicleEff(driveMode, energyInKwh, regenPct) {
   const p = DRIVE_PROFILES[driveMode] || DRIVE_PROFILES.mixed;
   const evBatLoss = 6;
   const evInvLoss = 5;
@@ -614,9 +614,29 @@ export const GRADE12_ENRICHMENT_SIMS = [
       correct: 2,
       explanation: 'Paralelde k_p = 120 + 240 = 360 N/m; seride k_s = (120×240)/(120+240) = 80 N/m’dir. Oran 360 / 80 = 4,5 olur.'
     },
-    init(st) { st.phase = 0; },
-    onControlChange() {},
-    update(st, dt) { st.phase += dt; },
+    init(st) {
+      st.phase = 0;
+      st.oscY = 0.065;
+      st.oscV = 0;
+    },
+    onControlChange(st) {
+      st.oscY = 0.075;
+      st.oscV = 0;
+    },
+    update(st, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      st.phase = (st.phase || 0) + d;
+      const s = solveSprings(st.config, st.k1, st.k2, st.k3, st.mass);
+      const omega2 = s.kEq / Math.max(0.25, st.mass || 3.0);
+      if (!Number.isFinite(st.oscY)) { st.oscY = 0.065; st.oscV = 0; }
+      const h = d / 4;
+      for (let i = 0; i < 4; i++) {
+        // Real Hooke harmonic frequency ω = √(k_eş / m) with gentle viscous damping
+        const acc = -omega2 * st.oscY - 0.35 * st.oscV;
+        st.oscV += acc * h;
+        st.oscY = clamp(st.oscY + st.oscV * h, -0.14, 0.14);
+      }
+    },
     measure(st) {
       const s = solveSprings(st.config, st.k1, st.k2, st.k3, st.mass);
       const fn = (m) => solveSprings(st.config, st.k1, st.k2, st.k3, m).ep;
@@ -657,7 +677,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveSprings(st.config, st.k1, st.k2, st.k3, st.mass);
-      const bob = Math.sin((Number(st.phase) || 0) * 3.1) * 0.055;
+      const bob = (st.phase || 0) > 0.01 && Number.isFinite(st.oscY) ? st.oscY : 0;
 
       const frame = lab.drawScienceFrame(-7.15, 3.85, 7.15, -3.32, { radius: 14 });
       const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
@@ -947,9 +967,26 @@ export const GRADE12_ENRICHMENT_SIMS = [
       correct: 1,
       explanation: 'Elektrikli araç 50 × 0,78 = 39 kWh, benzinli araç 50 × 0,20 = 10 kWh faydalı iş üretir. Fark 39 − 10 = 29 kWh’tir.'
     },
-    init(st) { st.phase = 0; },
-    onControlChange() {},
-    update(st, dt) { st.phase = (st.phase + dt) % 100; },
+    init(st) {
+      st.phase = 0;
+      st.tripKm = 0;
+      st.evSoc = 1;
+      st.iceFuel = 1;
+    },
+    onControlChange(st) {
+      st.tripKm = 0;
+      st.evSoc = 1;
+      st.iceFuel = 1;
+    },
+    update(st, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      st.phase = ((st.phase || 0) + d) % 100;
+      const s = solveVehicleEff(st.driveMode, st.energyIn, st.regenPct);
+      const maxRange = Math.max(10, s.evRangeKm);
+      st.tripKm = ((st.tripKm || 0) + (maxRange / 14) * d) % (maxRange * 1.05);
+      st.evSoc = clamp(1 - st.tripKm / Math.max(1, s.evRangeKm), 0, 1);
+      st.iceFuel = clamp(1 - st.tripKm / Math.max(1, s.iceRangeKm), 0, 1);
+    },
     measure(st) {
       const s = solveVehicleEff(st.driveMode, st.energyIn, st.regenPct);
       const fnEv = (e) => solveVehicleEff(st.driveMode, e, st.regenPct).evUseful;
@@ -1631,6 +1668,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       const fn = (vb) => solveNpn(vb, st.vcc, st.rbKohm, st.rcOhm, st.beta).icMa;
       const b = sampleBounds(fn, 0, 5.0, [0, s.icSatMa * 1.08]);
       return {
+        regime: s.regime,
         metrics: [
           { label: 'Kollektör I_C', value: fmt(s.icMa, 2), unit: 'mA' },
           { label: 'Baz Akımı I_B', value: fmt(s.ibUa, 1), unit: 'μA' },
@@ -1815,14 +1853,16 @@ export const GRADE12_ENRICHMENT_SIMS = [
         radius: 8
       });
 
-      const infoY = sideY + 150;
-      drawCard(ctx, sideX, infoY, sideW, 98, dark, { title: 'Çalışma Bölgesi', accent: regCol, radius: 10 });
-      drawPill(ctx, sideX + sideW * 0.5, infoY + 44, s.regimeLabel, regCol, dark, { fontSize: 10.4, height: 21, dot: true });
-      ctx.font = '600 9.8px "JetBrains Mono", monospace';
+      const compactInfo = lab.height < 430;
+      const infoH = compactInfo ? 78 : 98;
+      const infoY = Math.min(sideY + (compactInfo ? 142 : 150), lab.height - infoH - 28);
+      drawCard(ctx, sideX, infoY, sideW, infoH, dark, { title: 'Çalışma Bölgesi', accent: regCol, radius: 10 });
+      drawPill(ctx, sideX + sideW * 0.5, infoY + (compactInfo ? 34 : 44), s.regimeLabel, regCol, dark, { fontSize: compactInfo ? 9.4 : 10.4, height: compactInfo ? 19 : 21, dot: true, maxWidth: sideW - 12 });
+      ctx.font = `600 ${compactInfo ? 8.8 : 9.8}px "JetBrains Mono", monospace`;
       ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
       ctx.textAlign = 'center';
-      drawRichCtxText(ctx, `β = ${fmt(st.beta, 0)}  ·  I_E = ${fmt(s.ieMa, 1)} mA`, sideX + sideW * 0.5, infoY + 69, Math.max(24, sideW - 14));
-      drawRichCtxText(ctx, `I_doy = ${fmt(s.icSatMa, 1)} mA`, sideX + sideW * 0.5, infoY + 85, Math.max(24, sideW - 14));
+      drawRichCtxText(ctx, `β = ${fmt(st.beta, 0)}  ·  I_E = ${fmt(s.ieMa, 1)} mA`, sideX + sideW * 0.5, infoY + (compactInfo ? 55 : 69), Math.max(24, sideW - 14));
+      drawRichCtxText(ctx, `I_doy = ${fmt(s.icSatMa, 1)} mA`, sideX + sideW * 0.5, infoY + (compactInfo ? 69 : 85), Math.max(24, sideW - 14));
 
       const pBot = lab.toScreen(0, -3.82);
       const botTxt = lab.width < 1040

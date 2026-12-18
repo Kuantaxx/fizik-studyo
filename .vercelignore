@@ -1,4 +1,6 @@
 node_modules
+android
+dist
 .git
 .github
 .interface-design

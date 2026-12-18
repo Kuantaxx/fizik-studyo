@@ -1,14 +1,14 @@
 [
   {
     "code": "FİZ.9.1.1",
-    "title": "Fizik Bilimi ve Diğer Disiplinler",
+    "title": "Fizik Bilimi ve Diğer Disiplinlerle İlişkisi",
     "slug": "fiz-9-1-1",
     "file": "fiz-9-1-1.mp3",
-    "text": "Fizik Bilimi ve Diğer Disiplinler. Okulun bilim sergisinde “Fizik nedir?” köşesini sen hazırlıyorsun. İki farklı olayı gözlemle. Bir müzisyen ve bir biyolog da bu köşede kendinden bir şey bulabilir mi? Bir sahne seç. Tek bir ayarı değiştirdiğinde hangi büyüklüğün değişeceğini tahmin et. İki farklı sahnede birer ölçümü çalışmana ekle. Sonra Disiplinler ve Tanım sekmesinde üç olay kartını eşleştir. Gözlemlerinle kartların ortak yanlarını bul. Sergi için bir fizik tanımı yaz ve yeni bir örnekle sına.",
+    "text": "Fizik Bilimi ve Diğer Disiplinlerle İlişkisi. Müzik, biyoloji, görsel sanatlar, kimya, astronomi ve matematikten birer canlı olayı dene. Her olayda neyin değiştiğini gözlemle, ardından hepsinin ortak yönünden fizik biliminin tanımına ulaş. Disiplin listesinden bir olay seç ve üstteki tek cümlelik görevi sağ paneldeki ayarlardan uygula. En az iki farklı disiplinde görevi tamamlayıp altta görünen ortak fizik unsurlarını incele. \"2. Ortak Kavramlar ve Tanım\" sekmesine geçip sağ panelden tüm olayların ortak paydasını seç.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "972d9b513c087075f58a6ab8f0ae8470f933a0cf2e559c3520c0da9c468c3827"
+    "sha256": "ca1d576bc0c491b890c324f067f117596a75d34b4978e9c49393474b24dc2c0f"
   },
   {
     "code": "FİZ.9.1.1-yontem",
@@ -23,36 +23,36 @@
   },
   {
     "code": "FİZ.9.1.2",
-    "title": "Fiziğin Alt Dalları",
+    "title": "Fiziğin Alt Dalları ve Teknolojik Uygulamalar",
     "slug": "fiz-9-1-2",
     "file": "fiz-9-1-2.mp3",
-    "text": "Fiziğin Alt Dalları. Bilim müzesinde etiketler karıştı. Raylara değmeden giden tren ile akımın saptırdığı pusula iğnesi aynı bölüme mi ait? Gördüğün nesneye değil, açıklamak istediğin olaya odaklan. Trenin havada kalması ve pusulanın sapması için birer açıklama öner. 1 ve 12. olayları incele. Her biri için önce niteliği, sonra ilgili dalı seç. Bir başka dal için üçüncü bir örnek bul. Müze etiketlerini gerekçelendir. İstersen 16 olayın tümünü sekiz gruba ayır ve Keşfet sekmesinde karşılaştır.",
+    "text": "Fiziğin Alt Dalları ve Teknolojik Uygulamalar. Akıllı telefon, MR cihazı, uzay aracı, parçacık çarpıştırıcısı, elektrikli otomobil, fiber optik lazer ve füzyon tokamak reaktörünün içini aç! Parçalara tıklayarak aynı cihazda birden fazla fizik alt dalının nasıl birlikte çalıştığını keşfet. Cihaz Seçimi menüsünden 7 teknolojik kesitten birini (akıllı telefon, MR, uzay aracı, çarpıştırıcı, EV, fiber optik veya tokamak) aç; cihaz üzerindeki parlak düğmelere tıklayarak bileşenleri incele. Çalışma Gücü sürgüsünü değiştirip canlı performans grafiğindeki tepkiyi ve 8 alt dal kapsamını gözlemle. \"2. 8 Alt Dal Eşleştir\" sekmesine geçip günlük ve teknolojik olayları doğru fizik alt dallarıyla eşleştir.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "86c4452b5ad72322f0bb1199226650c0f98db1fe60b5cca61f004eacd672a0a3"
+    "sha256": "759bb7bd78a62c162e657c54686c93a96c09ffec2d86f9ba226ba76bc741e30e"
   },
   {
     "code": "FİZ.9.1.3",
-    "title": "Bilime Yön Verenler",
+    "title": "Fizik Bilimine Yön Verenler",
     "slug": "fiz-9-1-3",
     "file": "fiz-9-1-3.mp3",
-    "text": "Bilime Yön Verenler. Okul gazetesine “Bilim insanları aynı yoldan mı gider?” başlıklı bir yazı hazırlıyorsun. İki çalışma seç, kanıtlarını karşılaştır ve ilk fikrini yeniden değerlendir. İki bilim insanı seç. Örneğin İbnülheysem ve Newton ışıkla ilgili aynı soruyu mu araştırmıştı? Her düzenekte bir ayarı değiştir. Sonucu gözle ve çalışmana bir ölçüm ekle. Yöntemleri Karşılaştır sekmesinde iki kişinin kanıtlarını ve çalışmalarının etkilerini incele. Gazete yazını tamamla.",
+    "text": "Fizik Bilimine Yön Verenler. Tarihî laboratuvar masasında 6 büyük bilim insanının düzeneği seni bekliyor! Düzenekleri doğrudan tuvalden ayarla, canlı ölçümleri grafikte izle ve bilimsel yöntemlerini karşılaştır. Bilim İnsanı menüsünden İbnülheysem, Hâzinî, El-Cezerî, Galileo, Newton veya Einstein’ı seç. Tuvaldeki tutamacı sürükleyerek veya sürgüyü oynatarak tarihî düzeneği çalıştır ve canlı grafikteki değişimi gözlemle. \"2. Yöntem & Katkı Karşılaştır\" sekmesinde bilim insanlarının yöntemlerini ve bugünkü teknolojiye etkilerini karşılaştır.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "155bc0499bbec24f87c519e98ded55195dd085318333a14e2ff039c7ca8f1e53"
+    "sha256": "94da297cd0d3c09b28a75bd4b5b1c3f9aeacb60d256d0f14e5e9a72ed8f30229"
   },
   {
     "code": "FİZ.9.1.4",
-    "title": "Bilimsel Araştırma Merkezleri ve Kariyer Keşfi",
+    "title": "Bilimsel Araştırma Merkezleri",
     "slug": "fiz-9-1-4",
     "file": "fiz-9-1-4.mp3",
-    "text": "Bilimsel Araştırma Merkezleri ve Kariyer Keşfi. Kariyer gününde bir araştırma ekibinin işini tanıtacaksın. Bir kurum seç. Orada hangi soruyu çözmek isterdin? Mesleğin fizikle ilişkisini hangi kaynaktan doğrulayabilirsin? Bir kurum seç ve orada çalışan birine sormak istediğin soruyu yaz. Kurumun bir yayınını incele. Sayfanın adını, öğrendiğin bilgiyi ve güvenilirlik gerekçeni not al. Meslek ve Kaynak sekmesindeki ilk iki kartı çöz. Bir fizik bilgisinin bu işte nasıl kullanıldığını açıkla ve kendine bir gelişim hedefi koy.",
+    "text": "Bilimsel Araştırma Merkezleri. Görev kontrol masasında Türkiye’den ASELSAN, TÜBİTAK, TENMAK, TUA ile dünyadan NASA, ESA ve CERN merkezlerini ayrı ayrı yönet; ardından Kariyer & Kaynak Doğrulama sekmesinde güvenilir bilimsel veriyi ayır. Görev İstasyonu menüsünden ASELSAN, TÜBİTAK, TENMAK, TUA, NASA, ESA veya CERN merkezini ayrı ayrı seç. Sağ paneldeki görev parametresini değiştirerek her merkeze özgü canlı telemetri grafiğini ve fizik alt dallarını incele. \"2. Kariyer & Kaynak Doğrulama\" sekmesine geçerek 7 kurumun her biri için meslek ve birincil kaynak kartlarını çöz.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "2c071ba66e320d5e5f6897479fe05ebb065f4fe3f4e8d942ceb5ae0a29305144"
+    "sha256": "b0d054d55673b920b22f033da58746d457f6fae96abd537678a7aaab4e730e9a"
   },
   {
     "code": "FİZ.9.2.1",
@@ -64,6 +64,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "fdd30025384794df8b0b3e31c6d9ae32be78c1fca5ae03b501de8e27a7fe7f10"
+  },
+  {
+    "code": "FİZ.9.2.1-kumpas",
+    "title": "Kumpas ve Mikrometre ile Hassas Ölçüm",
+    "slug": "fiz-9-2-1-kumpas",
+    "file": "fiz-9-2-1-kumpas.mp3",
+    "text": "Kumpas ve Mikrometre ile Hassas Ölçüm. Bir çelik bilye, bakır silindir veya ince telin çapını cetvelin 1 milimetre sınırının ötesinde kumpas (0,05 milimetre / 0,02 milimetre) ve mikrometre (0,01 milimetre) ile ölçmek. Kumpas modunda 0,05 milimetre duyarlılığı seç ve Büyüteç Penceresinde verniyer sıfır çizgisinin solunda kalan ana skala tam sayısını oku. Alt verniyer ölçeğinde ana skala çizgisiyle tam hizalanan (yeşil okla gösterilen) çakışan çizgiyi say ve 0,05 milimetre ile çarp. Duyarlılığı 0,02 milimetre yapıp aynı nesneyi tekrar ölç: ölçüm hatasının (kuantizasyon farkının) nasıl küçüldüğünü karşılaştır. Mikrometre moduna geç: sabit kovan üzerindeki 0,5 milimetre yarım bölmeleri ve tamburdaki 0,01 milimetre çizgilerini toplayarak yüksek hassasiyetli okumayı doğrula.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "3e58d8e58751d05cebae927ef1a572aefd70713b8e39aabadb54de308e5a2b6c"
   },
   {
     "code": "FİZ.9.2.2",
@@ -114,11 +125,11 @@
     "title": "İki Vektörün Adım Adım Toplanması (Kareli Düzlem)",
     "slug": "fiz-9-2-4-destek",
     "file": "fiz-9-2-4-destek.mp3",
-    "text": "İki Vektörün Adım Adım Toplanması (Kareli Düzlem). Birden çok vektöre geçmeden önce iki vektörün yönüne dikkat ederek kare sayma yöntemiyle toplanmasını pekiştiren rehberli çalışmadır. Tahmin Et: “Rehber adımı” sürgüsünü 1 ardından 2 ardından 3 sırasıyla kaydırarak uç uca ekleme ve paralel taşıma sırasını izleyin. Gözle: A vektörünü 3 birim sağa, B vektörünü 4 birim yukarı çiz. Başlangıç ile bitiş arasındaki uzaklığı ölç. Açıkla: B vektörünün yatay bileşenini sola yönelt. Bileşke nasıl değişti? Çizimini kullanarak açıkla.",
+    "text": "İki Vektörün Adım Adım Toplanması (Kareli Düzlem). Birden çok vektöre geçmeden önce iki vektörün yönüne dikkat ederek kare sayma yöntemiyle toplanmasını pekiştiren rehberli çalışmadır. Tahmin Et: “Rehber adımı” sürgüsünü 1 ardından 2 ardından 3 sırasıyla kaydırarak uç uca ekleme ve paralel taşıma sırasını izleyin. Gözle: Birbirine dik iki vektör çiz. Uzunluklardan birini değiştirip başlangıç ile bitiş arasındaki uzaklığı ölç. Açıkla: B vektörünün yatay bileşenini sola yönelt. Bileşke nasıl değişti? Çizimini kullanarak açıkla.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "eda7a61a577a48564232667bb6d2d319cf663fd20bbe6521dd57fd06947b67bf"
+    "sha256": "fbd2ccbb8b8bdb715c719592fbc70402e13aaba5ebb7b8fc7bb754f5dfc0a55c"
   },
   {
     "code": "FİZ.9.2.5",
@@ -152,6 +163,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "a75cdd28198d772e0357dd4873d5b4570c2aece5713ef75fc7581bd9c637c15d"
+  },
+  {
+    "code": "FİZ.9.2.6-destek",
+    "title": "Alınan Yol ve Yer Değiştirme (Adım Adım)",
+    "slug": "fiz-9-2-6-destek",
+    "file": "fiz-9-2-6-destek.mp3",
+    "text": "Alınan Yol ve Yer Değiştirme (Adım Adım). Konumu bir referans noktasına göre açıklar, alınan yolu yer değiştirmeden ayırır. Önce yalnızca doğu yönünde ilerleyin; alınan yolun yer değiştirmeye eşit olduğunu görün. Kuzeye doğru ikinci adımı ekleyin; kesikli yeşil okun (yer değiştirme) toplam yoldan kısa olduğunu karşılaştırın. “Başlangıca Dön” ön ayarını seçin; alınan yol sıfırdan büyükken yer değiştirmenin 0 metre olduğunu doğrulayın.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "bc81d578a6d16245ec25615a4cd7609182614836c2ed511371d76ff1f08e11c4"
   },
   {
     "code": "FİZ.9.2.7",
@@ -268,11 +290,11 @@
     "title": "Yüzen Bardağa Madenî Para Ekleme (Kaldırma Kuvveti)",
     "slug": "fiz-9-3-5-destek",
     "file": "fiz-9-3-5-destek.mp3",
-    "text": "Yüzen Bardağa Madenî Para Ekleme (Kaldırma Kuvveti). Gemiler yük aldıkça suya biraz daha gömülür. Daha çok su yer değiştirdiği için kaldırma kuvveti artar ve gemi yeni dengede yüzmeye devam eder. Tahmin Et: Bardağa para eklediğinde batma derinliği ve taşan su miktarı için ne beklersin? Gözle: Sağdaki terazide taşan sıvının ağırlığını, soldaki bardak ve paranın toplam ağırlığıyla karşılaştırın. Açıkla: Taban alanını iki katına çıkarınca batma derinliği ve taşan su nasıl değişti?",
+    "text": "Yüzen Bardağa Madenî Para Ekleme (Kaldırma Kuvveti). Bir bardağı suya bırakıp içine sırayla madenî paralar koyacaksın. Yükü değiştirirken hangi ölçümleri takip edersin? Tahmin Et: Bardağa para eklediğinde batma derinliği ve taşan su miktarı için ne beklersin? Gözle: Sağdaki terazide taşan sıvının ağırlığını, soldaki bardak ve paranın toplam ağırlığıyla karşılaştırın. Açıkla: Taban alanını iki katına çıkarınca batma derinliği ve taşan su nasıl değişti?",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "f65585a600b41e7699639da25f88056b70b1b7209c6e7666db9b3f2b51078e4c"
+    "sha256": "afc714ffce4648682678deebd76c76a1887252fc3523fbb1d02cf16e722b06c5"
   },
   {
     "code": "FİZ.9.3.6",
@@ -372,6 +394,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "6f22839002102140086a657d09ee78377ef586d526686479c908afb3036dfd31"
+  },
+  {
+    "code": "FİZ.9.4.3-destek",
+    "title": "Öz Isı ve Sıcaklık Artışı (İki Kap Karşılaştırması)",
+    "slug": "fiz-9-4-3-destek",
+    "file": "fiz-9-4-3-destek.mp3",
+    "text": "Öz Isı ve Sıcaklık Artışı (İki Kap Karşılaştırması). Özdeş ısıtıcılarla ısıtılan eşit kütleli farklı maddelerin sıcaklık artışlarını öz ısı kavramıyla açıklar. Aynı miktarda ısı (Q) verildiğinde su ve yağ/demir kaplarındaki termometreleri karşılaştırın. Öz ısısı küçük olan maddenin aynı ısıda çok daha hızlı ısındığını gözlemleyin. Kütleyi iki katına çıkararak sıcaklık artışının (delta T) yarıya düştüğünü doğrulayın.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "e670ae69c3f5bd97b006e1a11d85aa4efa3e0b93fc61bd03c9998e8e95e88ceb"
   },
   {
     "code": "FİZ.9.4.4",
@@ -499,11 +532,11 @@
     "title": "Çoklu Hareketli ve Hareket Grafikleri",
     "slug": "fiz-10-1-3-zengin",
     "file": "fiz-10-1-3-zengin.mp3",
-    "text": "Çoklu Hareketli ve Hareket Grafikleri. Trafikte önden sabit hızla geçen bir araçla geriden hızlanan bir aracın yetişme anı, iki aracın v, t grafikleri altındaki alanlar (başlangıç farkı dâhil) eşitlendiğinde oluşur. Tahmin Et: Ön ayarlardan “Yetişme Anı”nı seçin ve v, t grafiğindeki yamuk alanın (B) dikdörtgen alan + x 0 (A) toplamına eşitliğini görün. Gözle: İki aracın hızlarının eşit olduğu anı bul. Hemen öncesinde ve sonrasında araçlar arasındaki mesafeyi ölç. Açıkla: B aracının ivmesini sıfırla ve başlangıç hızını A aracından büyük seç. Grafiklerdeki farkı nasıl açıklarsın?",
+    "text": "Çoklu Hareketli ve Hareket Grafikleri. Öndeki araç sabit hızla ilerliyor. Arkadan gelen araç hızlanıyor. Araçların yan yana geldiği anı nasıl belirlersin? Tahmin Et: Hızların eşit olduğu anda araçların konumları hakkında ne söyleyebilirsin? Gözle: İki aracın hızlarının eşit olduğu anı bul. Hemen öncesinde ve sonrasında araçlar arasındaki mesafeyi ölç. Açıkla: B aracının ivmesini sıfırla ve başlangıç hızını A aracından büyük seç. Grafiklerdeki farkı nasıl açıklarsın?",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "4655c9eab905967c560e8a1365f5e5d76d8119a6ce2c5c054356872c372d77d3"
+    "sha256": "de19bf039fff8b57efaa1eba1cd642746fe16bdb1e55ade0d6b681864c5cece5"
   },
   {
     "code": "FİZ.10.2.1",
@@ -517,15 +550,26 @@
     "sha256": "a55b2eb8d8e1d9520096024dc517082bbd7fd34a12bd1aa164a2617609172f3e"
   },
   {
-    "code": "FİZ.10.2.2",
-    "title": "Kule Vinçte İş ve Güç",
-    "slug": "fiz-10-2-2",
-    "file": "fiz-10-2-2.mp3",
-    "text": "Kule Vinçte İş ve Güç. Bir şantiye kule vincinin farklı kütleli beton blokları belirli yüksekliğe sabit hızla kaldırma süresini ve güç gereksinimini belirlemek. Tahmin Et: Daha güçlü bir kule vinç aynı yükü aynı yüksekliğe çıkarırken daha fazla iş mi yapar, yoksa sadece işi daha kısa sürede mi bitirir? Gözle: Yük kütlesi ve yüksekliği sabit tutup motor gücünü değiştir; yapılan iş, çıkış süresi ve potansiyel enerji değerlerini kaydet. Açıkla: İş ile mekanik güç arasındaki farkı ayırarak yüksek gücün yük kaldırma süresine etkisini açıkla.",
+    "code": "FİZ.10.2.1-destek",
+    "title": "İş ve Kinetik Enerji Temeli",
+    "slug": "fiz-10-2-1-destek",
+    "file": "fiz-10-2-1-destek.mp3",
+    "text": "İş ve Kinetik Enerji Temeli. Hareket doğrultusundaki kuvvet bileşeni ile yer değiştirme arasındaki ilişkiyi kurarak yapılan işi kinetik enerji değişimine bağlar. Kuvveti sabit tutup bloğu sağa sürükleyerek yer değiştirme arttıkça yapılan işin (W) doğrusal arttığını görün. Kütleyi iki katına çıkarın; aynı işte kinetik enerjinin değişmediğini ama son hızın azaldığını karşılaştırın. Yer değiştirmeyi 0 metre yapın; kuvvet sıfır olmasa da yapılan işin 0 J olduğunu doğrulayın.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "1e704aa8bb9505eb936c715ed2aca2418c1fdff0f27087ca1b71f3ae6ec59aa7"
+    "sha256": "6dfa7d881fc91aeb7e6889ad4089c67987cde2364ede4c4589c1220d5edac4d5"
+  },
+  {
+    "code": "FİZ.10.2.2",
+    "title": "İş ve Güç (Kule Vinç)",
+    "slug": "fiz-10-2-2",
+    "file": "fiz-10-2-2.mp3",
+    "text": "İş ve Güç (Kule Vinç). Bir şantiye kule vincinin farklı kütleli beton blokları belirli yüksekliğe sabit hızla kaldırma süresini ve güç gereksinimini belirlemek. Tahmin Et: Daha güçlü bir kule vinç aynı yükü aynı yüksekliğe çıkarırken daha fazla iş mi yapar, yoksa sadece işi daha kısa sürede mi bitirir? Gözle: Yük kütlesi ve yüksekliği sabit tutup motor gücünü değiştir; yapılan iş, çıkış süresi ve potansiyel enerji değerlerini kaydet. Açıkla: İş ile mekanik güç arasındaki farkı ayırarak yüksek gücün yük kaldırma süresine etkisini açıkla.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "2d8c8e7ad4ef218f637a0444d1799cb639a64d7180b25495a0543e06f7371d57"
   },
   {
     "code": "FİZ.10.2.3",
@@ -573,14 +617,14 @@
   },
   {
     "code": "FİZ.10.3.1",
-    "title": "Basit Devre ve Su Tesisatı",
+    "title": "Elektrik Devresi ve Potansiyel Farkı (Su Tesisatı Analojisi)",
     "slug": "fiz-10-3-1",
     "file": "fiz-10-3-1.mp3",
-    "text": "Basit Devre ve Su Tesisatı. Kapalı bir tesisatta pompa, elektrik devresindeki üretece karşılık gelir. Boru daralmasıyla elektriksel direncin, debiyle akım şiddetinin benzerliklerini inceleyin. Tahmin Et: Dallanmayan basit bir devrede dirençten geçtikten sonra akım azalır mı? Su tesisatındaki debi ile karşılaştırarak tahmin et. Gözle: Basınç/potansiyel farkını ve akış/devre direncini değiştir; borunun ve devrenin farklı noktalarındaki akış hızını karşılaştır. Açıkla: Pompa, pil, basınç farkı, gerilim, dar boru, direnç ve debi, akım eşleştirmelerinin devredeki akım sürekliliğini nasıl açıkladığını belirt.",
+    "text": "Elektrik Devresi ve Potansiyel Farkı (Su Tesisatı Analojisi). Okul atölyesinde bir su tesisatı ve bir elektrik devresi var. Bu iki düzeneğin çalışmasında hangi benzerlikleri bulabilirsin? Tahmin Et: Boruyu daralttığında ölçümlerde nasıl bir değişiklik bekliyorsun? Gözle: İlk ayarı sabit tut. İki farklı direnç seçip her denemede su debisini ve elektrik akımını kaydet. Sonra yalnızca ilk ayarı değiştirerek deneyi tekrarla. Açıkla: İki düzenekte benzer görev üstlenen parçaları eşleştir. Hangi ölçümler kararını destekliyor? Benzetmenin bir sınırını da belirt.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "f958af6b7142038baeeed90cfd6f7a2a09a76c49b3ee5c29bc25299f113f7774"
+    "sha256": "b15c1977835786527d194ebb2f82eac32b2a999a57946ac5442d69f17e7b0901"
   },
   {
     "code": "FİZ.10.3.2",
@@ -592,6 +636,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "b8c850601792cb59ef12a03156521ea8297e491cf25f8a782eedd477cc92e717"
+  },
+  {
+    "code": "FİZ.10.3.2-destek",
+    "title": "Ohm Yasası Temel Devre",
+    "slug": "fiz-10-3-2-destek",
+    "file": "fiz-10-3-2-destek.mp3",
+    "text": "Ohm Yasası Temel Devre. Gerilim, direnç ve akım şiddeti arasındaki doğru ve ters orantı ilişkilerini basit devre üzerinde inceler. Direnci 6 ohm sabit tutup gerilimi 6 volt’tan 12 volt’a çıkarın; akımın iki katına çıktığını gözlemleyin. Gerilimi 12 volt sabit tutup direnci 4 ohm ’dan 12 ohm ’a çıkarın; akımın üçte birine düştüğünü doğrulayın. Ampul parlaklığının akım şiddeti ve elektriksel güçle birlikte değişimini izleyin.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "809ec92b50c8f20b5a5b37670279bd531ab892b787bdfde2b27e7832f1f88fde"
   },
   {
     "code": "FİZ.10.3.3",
@@ -793,14 +848,14 @@
   },
   {
     "code": "FİZ.10.4.4-ortam",
-    "title": "Ses ve Işık Farklı Ortamlarda",
+    "title": "Ses ve Işık Dalgalarının Farklı Ortamlarda Yayılması",
     "slug": "fiz-10-4-4-ortam",
     "file": "fiz-10-4-4-ortam.mp3",
-    "text": "Ses ve Işık Farklı Ortamlarda. Aynı sinyali eşzamanlı olarak iki farklı ortamdan gönderip 10 metre uzaklıktaki alıcılara geliş zamanlarını karşılaştırın. Tahmin Et: Ses ve ışık aynı ortam geçişinde (örneğin havadan suya veya cama) aynı yönde mi hızlanır, yoksa ters mi davranır? Gözle: Sinyal türünü ses ve ışık olarak değiştir; A ve B ortamlarını eşleştirip boşluk, gaz, sıvı ve katıdaki süratleri karşılaştır. Açıkla: Sesin neden yoğun/elastik maddesel ortamda daha hızlı yayıldığını, ışığın ise boşlukta en yüksek hıza ulaştığını açıkla.",
+    "text": "Ses ve Işık Dalgalarının Farklı Ortamlarda Yayılması. Aynı sinyali eşzamanlı olarak iki farklı ortamdan gönderip 10 metre uzaklıktaki alıcılara geliş zamanlarını karşılaştırın. Tahmin Et: Ses ve ışık aynı ortam geçişinde (örneğin havadan suya veya cama) aynı yönde mi hızlanır, yoksa ters mi davranır? Gözle: Sinyal türünü ses ve ışık olarak değiştir; A ve B ortamlarını eşleştirip boşluk, gaz, sıvı ve katıdaki süratleri karşılaştır. Açıkla: Sesin neden yoğun/elastik maddesel ortamda daha hızlı yayıldığını, ışığın ise boşlukta en yüksek hıza ulaştığını açıkla.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "ff55307c0c3bab376bdf7d8a4146eca42ec1e67446334d78eb0fa364edf0636d"
+    "sha256": "6906fedd5afd75e0869d5473eeb428f1f50707ed7820b85f439958e26693acec"
   },
   {
     "code": "FİZ.10.4.4-girisim",
@@ -826,14 +881,14 @@
   },
   {
     "code": "FİZ.10.4.6",
-    "title": "Bina Rezonansı ve İzolatör",
+    "title": "Rezonans ve Sismik İzolatör",
     "slug": "fiz-10-4-6",
     "file": "fiz-10-4-6.mp3",
-    "text": "Bina Rezonansı ve İzolatör. Sismik sarsma tablası üzerine yerleştirilmiş kısa (2 kat), orta (5 kat) ve yüksek (9 kat) üç binanın zemin frekansına verdiği rezonans tepkisini ve taban izolatörünün koruyucu etkisini test etmek. Tahmin Et: Bir depremde her zaman en yüksek bina mı en çok sallanır, yoksa zemin frekansı ile bina doğal frekansının uyumu mu belirleyicidir? Gözle: Zemin frekansını tarayarak farklı yükseklikteki binaların salınım genliğini izle; ardından taban izolatörünü açıp farkı karşılaştır. Açıkla: Rezonans olayının yapı güvenliği açısından yarattığı riski ve taban izolatörünün salınımı nasıl azalttığını açıkla.",
+    "text": "Rezonans ve Sismik İzolatör. Sismik sarsma tablası üzerine yerleştirilmiş kısa (2 kat), orta (5 kat) ve yüksek (9 kat) üç binanın zemin frekansına verdiği rezonans tepkisini ve taban izolatörünün koruyucu etkisini test etmek. Tahmin Et: Bir depremde her zaman en yüksek bina mı en çok sallanır, yoksa zemin frekansı ile bina doğal frekansının uyumu mu belirleyicidir? Gözle: Zemin frekansını tarayarak farklı yükseklikteki binaların salınım genliğini izle; ardından taban izolatörünü açıp farkı karşılaştır. Açıkla: Rezonans olayının yapı güvenliği açısından yarattığı riski ve taban izolatörünün salınımı nasıl azalttığını açıkla.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "5c8e94fbbed88ab19ba463d38c3196d22d6a0d5034c9c552e0eaf0a667fe158b"
+    "sha256": "a49ef231c8e88ae3da23aa3592f667cc1eb3cfbde661d537fc4cb9e9b53ce686"
   },
   {
     "code": "FİZ.10.4.6-ses",
@@ -922,6 +977,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "0b61e8add98db643b12092fb258f691938c2cbd36b899e0dbab885f34e17ee91"
+  },
+  {
+    "code": "FİZ.11.1.2-destek",
+    "title": "Serbest Düşme Adım Adım",
+    "slug": "fiz-11-1-2-destek",
+    "file": "fiz-11-1-2-destek.mp3",
+    "text": "Serbest Düşme Adım Adım. Hava direncinin ihmal edildiği ortamda serbest düşen cismin eşit zaman aralıklarında aldığı yolları ve hız artışını analiz eder. Düşme süresini 1 saniye, 2 saniye ve 3 saniye yaparak alınan yolların 5 metre, 20 metre, 45 metre (1 : 3 : 5 kuralı) arttığını gözlemleyin. Kütleyi 1 kilogram ile 10 kilogram arasında değiştirerek düşme hızı ve yüksekliğinin nasıl etkilendiğini karşılaştırın. Yer çekimi ivmesini Ay (1,62 metre bölü saniye kare) seçerek düşüşün nasıl yavaşladığını karşılaştırın.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "45d5eee759e9ddc47c2c89b1177b9be864256aafb318ff740011411da12ba8f5"
   },
   {
     "code": "FİZ.11.1.3",
@@ -1079,14 +1145,14 @@
   },
   {
     "code": "FİZ.11.1.9-zengin",
-    "title": "Yarış Arabası Aerodinamiği: Bastırma Kuvveti (Downforce) ve Viraj Hızı",
+    "title": "Yarış Arabası Aerodinamiği: Bastırma Kuvveti ve Viraj Hızı",
     "slug": "fiz-11-1-9-zengin",
     "file": "fiz-11-1-9-zengin.mp3",
-    "text": "Yarış Arabası Aerodinamiği: Bastırma Kuvveti (Downforce) ve Viraj Hızı. Bir yarış takımında farklı kanat ayarlarının aynı virajdaki etkisini sınayacaksın. Tahmin Et: Ters kanat ayarını sıfırla. Farklı kütlelerde viraj sürati için tahminin ne olur? Gözle: Ters kanat ayarını 2,5 metre kare yap. İki farklı kütlede bastırma kuvvetini ve sınır süratini kaydet. Açıkla: Aynı karşılaştırmayı ıslak pistte tekrarla. Hangi değişkenlerin etkisini gözledin?",
+    "text": "Yarış Arabası Aerodinamiği: Bastırma Kuvveti ve Viraj Hızı. Bir yarış takımında farklı kanat ayarlarının aynı virajdaki etkisini sınayacaksın. Tahmin Et: Ters kanat ayarını sıfırla. Farklı kütlelerde viraj sürati için tahminin ne olur? Gözle: Ters kanat ayarını 2,5 metre kare yap. İki farklı kütlede bastırma kuvvetini ve sınır süratini kaydet. Açıkla: Aynı karşılaştırmayı ıslak pistte tekrarla. Hangi değişkenlerin etkisini gözledin?",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "fd8fa2ca2b05f7d598b0374dc4b535ab05c20a807777772e1e4bbbeda0dceed3"
+    "sha256": "fb26b422bc8b3196bbd4a54595c6b49cc9f172b3793ce546b811326ff48d072d"
   },
   {
     "code": "FİZ.11.1.10",
@@ -1265,6 +1331,17 @@
     "sha256": "82e92f2fcf59c4b21334ff2b25644ea419bd086b43f179fffab65d00417be9ba"
   },
   {
+    "code": "FİZ.11.2.11-ozinduksiyon",
+    "title": "Özindüksiyon Akımı ve Bobin (RL Devresi)",
+    "slug": "fiz-11-2-11-ozinduksiyon",
+    "file": "fiz-11-2-11-ozinduksiyon.mp3",
+    "text": "Özindüksiyon Akımı ve Bobin (RL Devresi). Anahtar kapatıldığında akımın neden aniden yükselmediğini ve anahtar açıldığında bobine paralel bağlı lambanın neden kısa süre parlayıp söndüğünü inceleme. Anahtarı \"Kapalı (Akım Artışı)\" konumuna al: akımın kararlı değerine hemen değil belirli bir zaman sabitiyle yükseldiğini ve galvanometrenin negatif (−) özindüksiyon EMK gösterdiğini gözlemle. Akım kararlı değere ulaştıktan sonra (delta I/delta t yaklaşık 0) özindüksiyon EMK’sının sıfıra düştüğünü doğrula. Anahtarı \"Açık (Sönümleme)\" konumuna al: bobinin akımın düşmesini engelleyecek yönde pozitif (+) özindüksiyon EMK ürettiğini ve paralel lambanın anlık parlayıp söndüğünü incele. Özindüksiyon katsayısı L’yi artırarak τ zaman sabitinin ve geçiş süresinin uzadığını grafikte gözlemle.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "9ca2e20f124b9e178e7ab55f6102ea34ef55e66e4aaf5f354d40594bc9c40a5c"
+  },
+  {
     "code": "FİZ.11.2.11-ray",
     "title": "Manyetik Alanda Kayan Çubuk",
     "slug": "fiz-11-2-11-ray",
@@ -1331,6 +1408,17 @@
     "sha256": "0abd97862e88988df1acce4d0632f2dbc4512674c0c94e33d781530d9719e74f"
   },
   {
+    "code": "FİZ.11.3.1-golge",
+    "title": "Tam Gölge, Yarı Gölge ve Tutulmalar",
+    "slug": "fiz-11-3-1-golge",
+    "file": "fiz-11-3-1-golge.mp3",
+    "text": "Tam Gölge, Yarı Gölge ve Tutulmalar. Optik ray üzerinde ışık kaynağı, opak küresel engel ve perde arasındaki mesafelerin değişimiyle gölge boyutlarının ve tutulma türlerinin incelenmesi. Noktasal Kaynak modunda engel veya perdeyi kaydırarak yalnızca keskin kenarlı Tam Gölge oluştuğunu gözlemle. Küresel Kaynak moduna geç: iç teğet ışınların Tam Gölgeyi, dış teğet ışınların ise Yarı Gölgeyi nasıl sınırlandırdığını incele. Kaynak yarıçapını (R k) engel yarıçapından (R e) büyük yapıp perdeyi uzaklaştır: tam gölge konisinin ucu kapandığında halkalı (antumbra) gölgeye geçişi gör. Güneş Tutulması ve Ay Tutulması önayarlarıyla gök cisimlerinin gölge konisi içindeki konumlarını karşılaştır.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "31405e44f11116ee707fc178216a7e5fba6c60dfff4f77b65b21863678d8c7b8"
+  },
+  {
     "code": "FİZ.11.3.2",
     "title": "Düzlem Aynada Yansıma",
     "slug": "fiz-11-3-2",
@@ -1395,6 +1483,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "6bdde3488232e308732fdded45e2049d9f1d620c3e34a4dc6646cd09faed1cec"
+  },
+  {
+    "code": "FİZ.11.3.5-destek",
+    "title": "Işığın Kırılması ve Normal Yaklaşımı",
+    "slug": "fiz-11-3-5-destek",
+    "file": "fiz-11-3-5-destek.mp3",
+    "text": "Işığın Kırılması ve Normal Yaklaşımı. Işığın kırıcılık indisi farklı ortamlardan geçişinde normale yaklaşma ve normalden uzaklaşma kuralını uygular. Hava (n 1 = 1,0) ortamından suya (n 2 = 1,33) gelen ışının normale yaklaştığını ( teta 2 < teta 1) gözlemleyin. Cam (n 2 = 1,50) seçerek kırılmanın daha da arttığını doğrulayın. Geliş açısını 0 derece yapın; yüzeye dik gelen ışının doğrultu değiştirmeden geçtiğini görün.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "41e2858d8ae1f44558223fe1a1142f8265047f1ac1737211ecbba01b03995a48"
   },
   {
     "code": "FİZ.11.3.6",
@@ -1489,11 +1588,11 @@
     "title": "Dik Kuvvetle Tork ve Kütle Merkezi",
     "slug": "fiz-12-1-1-destek",
     "file": "fiz-12-1-1-destek.mp3",
-    "text": "Dik Kuvvetle Tork ve Kütle Merkezi. Açılı kuvvetlere geçmeden önce tahterevalli üzerinde “Kuvvet × Dik Uzaklık” çarpımını ve türdeş çubuğun kendi ağırlığının tam ortadan etki ettiğini pekiştirir. Tahmin Et: İki farklı yükün çubuğun dengesini nasıl etkilemesini bekliyorsun? Gözle: Sağdaki kuvveti 4 metreye kaydırın ve çubuğun hangi yöne döndüğünü net torkun işaretinden okuyun. Açıkla: Solda destekten 4 metre uzağa 15 newtonluk kuvvet uygulayın. Sağda 20 newtonluk kuvvetle dengeyi hangi uzaklıkta sağlarsınız?",
+    "text": "Dik Kuvvetle Tork ve Kütle Merkezi. Bir tahterevallinin iki yanına farklı yükler yerleştiriyorsun. Destek noktasını oynatmadan dengeyi nasıl kurabilirsin? Tahmin Et: İki farklı yükün çubuğun dengesini nasıl etkilemesini bekliyorsun? Gözle: Sağdaki kuvveti 4 metreye kaydırın ve çubuğun hangi yöne döndüğünü net torkun işaretinden okuyun. Açıkla: Solda destekten 4 metre uzağa 15 newtonluk kuvvet uygulayın. Sağda 20 newtonluk kuvvetle dengeyi hangi uzaklıkta sağlarsınız?",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "c2d5e90d1ae9eacb3f21b42199e01dcf4a312ed90a76d0771818cbc9c9beab72"
+    "sha256": "03e09a7d2891f2858f2aaa3cc168a7b8d73029a2d4851e85dc52621624aeb8d1"
   },
   {
     "code": "FİZ.12.1.2",
@@ -1588,11 +1687,11 @@
     "title": "Hazır Veri Tablosuyla Yay Deneyi",
     "slug": "fiz-12-2-1-destek",
     "file": "fiz-12-2-1-destek.mp3",
-    "text": "Hazır Veri Tablosuyla Yay Deneyi. Doğrudan kuvvet ve uzama ölçümüyle tabloda F/x bölümünü yan yana görmek, Hooke yasasındaki doğrusal orantıyı ve eğim kavramını somutlaştırır. Tahmin Et: Tabloyu incele. Bir sonraki satır için kuvvet ve uzama değerlerini tahmin et. Gözle: Yumuşak (20 newton bölü metre) ve sert (100 newton bölü metre) yay arasında geçiş yapıp aynı ağırlıkta (15 newton) uzama miktarını karşılaştırın. Açıkla: Uzamayı metre ve santimetreyle ifade et. Ölçü birimi değişince grafiğin eğimini nasıl yorumlarsın?",
+    "text": "Hazır Veri Tablosuyla Yay Deneyi. Üç farklı yayla yapılan ölçümler bir tabloya kaydedildi. Hangi yayın daha sert olduğunu bu ölçümlerden nasıl anlarsın? Tahmin Et: Tabloyu incele. Bir sonraki satır için kuvvet ve uzama değerlerini tahmin et. Gözle: Yumuşak ve sert yayları sırayla seç. Aynı ağırlık altında uzama miktarlarını karşılaştır. Açıkla: Uzamayı metre ve santimetreyle ifade et. Ölçü birimi değişince grafiğin eğimini nasıl yorumlarsın?",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "de6a0caded7bf1cb1e4f5c6eafeed5c93bcbf820809c4551f2792bb4e12a6722"
+    "sha256": "51b67ea7b8db7d370d108147486ff7591a7661571fcabf9a6755228149119f12"
   },
   {
     "code": "FİZ.12.2.2",
@@ -1794,14 +1893,14 @@
   },
   {
     "code": "FİZ.12.4.2",
-    "title": "Fotoelektrik Etki ve Foton (Fotoelektrik Olayı)",
+    "title": "Fotoelektrik Etki ve Foton (Fotoelektrik Olay)",
     "slug": "fiz-12-4-2",
     "file": "fiz-12-4-2.mp3",
-    "text": "Fotoelektrik Etki ve Foton (Fotoelektrik Olayı). Güneş panelleri, fotoselli kapılar ve dijital kamera sensörleri ışığın tanecikli foton doğasına dayanan fotoelektrik olayla çalışır. Tahmin Et: Elektron koparmayan bir ışık renginde ışık şiddetini artırırsan akım başlar mı? Kopma başladıktan sonra şiddet neyi değiştirir? Gözle: Katot metali, dalga boyu, ışık şiddeti ve üreteç gerilimini ayrı ayrı değiştirip fotoakımı ve kesme gerilimini kaydet. Açıkla: Frekansı ve ışık şiddetini ayrı ayrı değiştirdiğinde elektron sayısı ve enerjisi için hangi sonuçlara ulaştın?",
+    "text": "Fotoelektrik Etki ve Foton (Fotoelektrik Olay). Güneş panelleri, fotoselli kapılar ve dijital kamera sensörleri ışığın tanecikli foton doğasına dayanan fotoelektrik olayla çalışır. Tahmin Et: Elektron koparmayan bir ışık renginde ışık şiddetini artırırsan akım başlar mı? Kopma başladıktan sonra şiddet neyi değiştirir? Gözle: Katot metali, dalga boyu, ışık şiddeti ve üreteç gerilimini ayrı ayrı değiştirip fotoakımı ve kesme gerilimini kaydet. Açıkla: Frekansı ve ışık şiddetini ayrı ayrı değiştirdiğinde elektron sayısı ve enerjisi için hangi sonuçlara ulaştın?",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "0e60a5892af0b854994d7d65cb1ede6e809b908274a4bd3c6cedb4789a0705d7"
+    "sha256": "df6d730393cdb80dfe39beda4a74e0abfd3831a30e13b8d551969400d91285d7"
   },
   {
     "code": "FİZ.12.4.2-destek",
@@ -1890,6 +1989,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "77f69e0f02e1c7461c91636edb1d8b8ba837bdd3de45a5e32cfb1c5e80083e13"
+  },
+  {
+    "code": "FİZ.12.4.7-rutherford",
+    "title": "Rutherford Altın Levha Saçılması ve Atom Modelleri",
+    "slug": "fiz-12-4-7-rutherford",
+    "file": "fiz-12-4-7-rutherford.mp3",
+    "text": "Rutherford Altın Levha Saçılması ve Atom Modelleri. Kurşun kolimatörden fırlatılan yüksek enerjili α taneciklerinin ( kare⁺He) ince altın levhadan geçerek çinko sülfür (ZnS) floresan ekranda parıltı (sintilasyon) oluşturmasının incelenmesi. Rutherford modelinde α taneciklerinin büyük çoğunluğunun küçük açıyla geçtiğini, ancak çok az bir kısmının çekirdeğe çok yaklaşarak >90 derece geri saçıldığını gözlemle. Modeli \"Thomson (Üzümlü Kek)\" yap: pozitif yükün homojen dağılımı nedeniyle hiçbir taneciğin büyük açıyla sapmadığını (en fazla 1 derece, 2 derece) karşılaştır. Hedef levhayı Bakır (Z=29) ardından Altın (Z=79) yaparak Coulomb itme kuvveti arttıkça büyük açılı saçılma olasılığının büyüdüğünü incele. α tanecik enerjisini artırarak en yakın yaklaşma mesafesi d 0’ın küçüldüğünü ve grafikteki 1/sin⁴( teta /2) düşüşünü gözlemle.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "5e8397ebfb4e32b740e3a7738721cb6d04d810ddd821c75be4c24a539b14d5af"
   },
   {
     "code": "FİZ.12.4.8",

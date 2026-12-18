@@ -239,13 +239,14 @@ function drawBatteryV(lab, wx, wy, voltageLabel, voltageVal = null, reversed = f
   }
 }
 
-function batteryPack(connection, resistance) {
+function batteryPack(connection, resistance, cellCount = 2) {
+  const n = Math.round(clamp(Number(cellCount) || 2, 2, 4));
   const parallel = connection === 'parallel';
   const opposed = connection === 'seriesOpposed';
-  const voltage = opposed ? 0 : parallel ? 1.5 : 3;
+  const voltage = opposed ? (n - 2) * 1.5 : parallel ? 1.5 : n * 1.5;
   const current = voltage / resistance;
-  const cellCurrent = parallel ? current / 2 : current;
-  return { parallel, opposed, voltage, current, cellCurrent, hours: cellCurrent > 0 ? 2 / cellCurrent : null };
+  const cellCurrent = parallel ? current / n : current;
+  return { n, parallel, opposed, voltage, current, cellCurrent, hours: cellCurrent > 0 ? 2 / cellCurrent : null };
 }
 
 const RESISTOR_BAND_COLORS = [
@@ -369,14 +370,14 @@ export const GRADE10_ELECTRICITY = [
     theme: 'Elektrik',
     mode: '2d',
     supports3D: true,
-    title: 'Basit Devre ve Su Tesisatı',
+    title: 'Elektrik Devresi ve Potansiyel Farkı (Su Tesisatı Analojisi)',
     skill: 'FBAB9 • Devre Analojisiyle Akıl Yürütme (KB2.16.3)',
     outcome: 'Su tesisatıyla benzetim kurarak potansiyel farkı, akım şiddetini ve direnci tanımlar.',
-    context: 'Kapalı bir tesisatta pompa, elektrik devresindeki üretece karşılık gelir. Boru daralmasıyla elektriksel direncin, debiyle akım şiddetinin benzerliklerini inceleyin.',
+    context: 'Okul atölyesinde bir su tesisatı ve bir elektrik devresi var. Bu iki düzeneğin çalışmasında hangi benzerlikleri bulabilirsin?',
     steps: [
-      'Tahmin Et: Dallanmayan basit bir devrede dirençten geçtikten sonra akım azalır mı? Su tesisatındaki debi ile karşılaştırarak tahmin et.',
-      'Gözle: Basınç/potansiyel farkını ve akış/devre direncini değiştir; borunun ve devrenin farklı noktalarındaki akış hızını karşılaştır.',
-      'Açıkla: Pompa–pil, basınç farkı–gerilim, dar boru–direnç ve debi–akım eşleştirmelerinin devredeki akım sürekliliğini nasıl açıkladığını belirt.'
+      'Tahmin Et: Boruyu daralttığında ölçümlerde nasıl bir değişiklik bekliyorsun?',
+      'Gözle: İlk ayarı sabit tut. İki farklı direnç seçip her denemede su debisini ve elektrik akımını kaydet. Sonra yalnızca ilk ayarı değiştirerek deneyi tekrarla.',
+      'Açıkla: İki düzenekte benzer görev üstlenen parçaları eşleştir. Hangi ölçümler kararını destekliyor? Benzetmenin bir sınırını da belirt.'
     ],
     misconception: 'Dirençten sonra akımın azaldığı düşünülür. Kararlı, dallanmayan devrede her kesitte aynı akım vardır.',
     boundary: 'Tesisat doğrusal hidrolik dirençle modellenir. Boru çapı şematiktir. Debi ile akımın sayısal ölçekleri karşılaştırma için seçilmiştir.',
@@ -482,8 +483,23 @@ export const GRADE10_ELECTRICITY = [
           drawWire(lab, loop, colors.metal, 6);
           drawWire(lab, loop, '#252d36', 3.5);
           if (flow > 0) drawCurrentDots(lab, loop, st.phase, 0.68, color, 2.3);
-          drawBatteryV(lab, left, y - 0.12, '', st.drive);
+          // The shared components have minimum pixel sizes. Fit them between
+          // the two caption lines even when the phone's split pane is shallow.
+          const fit = Math.min(1, lab.scale / 29);
+          const cell = lab.toScreen(left, y - 0.12);
+          ctx.save();
+          ctx.translate(cell.x, cell.y);
+          ctx.scale(fit, fit);
+          ctx.translate(-cell.x, -cell.y);
+          drawBatteryV(lab, left, y - 0.12, '', fit < 0.75 ? null : st.drive);
+          ctx.restore();
+          const resistor = lab.toScreen(x, top);
+          ctx.save();
+          ctx.translate(0, resistor.y);
+          ctx.scale(1, fit);
+          ctx.translate(0, -resistor.y);
           drawResistorH(lab, x, top, 1.7, clamp((st.drive * flow) / 36, 0, 1), '', st.resistance);
+          ctx.restore();
           lab.registerScrubHandle(
             'circuit_drive',
             left,
@@ -509,6 +525,25 @@ export const GRADE10_ELECTRICITY = [
           lab.drawCircuitTerminal(right, top, color);
           lab.drawCircuitTerminal(right, bottom, color);
         }
+        // Keep captions attached to their own circuit on small and split canvases.
+        if (lab.scale < 37) {
+          if (lab.showLabels) {
+            const center = lab.toScreen(x, y);
+            const width = (plateW - 0.4) * lab.scale;
+            const size = Math.min(13, Math.max(10, lab.scale * 0.52));
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = `600 ${size}px system-ui, sans-serif`;
+            ctx.fillStyle = colors.text;
+            ctx.fillText(title, center.x, center.y - lab.scale * 1.6, width);
+            ctx.fillStyle = color;
+            const reading = `${fmt(st.drive, 0)} ${unit}  ·  ${fmt(flow)} ${flowUnit}`;
+            ctx.fillText(reading, center.x, center.y + lab.scale * 1.55, width);
+            ctx.restore();
+          }
+          continue;
+        }
         lab.queueLabel(title, x, y + 1.66, { color: colors.text, plain: true, bold: true, size: 15 });
         const component = hydraulic ? 'Daralan kesit' : `Direnç ${st.resistance} Ω`;
         lab.queueLabel(component, x, y + 1.15, { color, plain: true });
@@ -528,8 +563,8 @@ export const GRADE10_ELECTRICITY = [
           { label: 'Potansiyel fark', value: fmt(st.drive), unit: 'V' },
           { label: 'Akım', value: fmt(flow), unit: 'A' }
         ],
-        headers: ['Δp (kPa)', 'Debi (L/s)', 'V (V)', 'I (A)'],
-        row: [st.drive, fmt(flow), st.drive, fmt(flow)],
+        headers: ['Δp (kPa)', 'Debi (L/s)', 'V (V)', 'I (A)', 'Direnç (Ω)'],
+        row: [st.drive, fmt(flow), st.drive, fmt(flow), r],
         plot: {
           title: 'Akım (I) / Debi – Fark (ΔV, Δp) Grafiği',
           xLabel: 'Potansiyel / Basınç Farkı (V, kPa)',
@@ -575,13 +610,14 @@ export const GRADE10_ELECTRICITY = [
       { id: 'connection', label: 'Bağlantı', type: 'select', default: 'series', options: [
         { value: 'series', label: 'Düz seri' }, { value: 'seriesOpposed', label: 'Ters seri' }, { value: 'parallel', label: 'Paralel' }
       ] },
+      { id: 'cellCount', label: 'Pil Sayısı', min: 2, max: 4, step: 1, default: 2, unit: 'pil' },
       { id: 'R', label: 'Yük direnci', min: 2, max: 20, step: 1, default: 6, unit: 'Ω' }
     ],
     presets: [
-      { label: 'Düz Seri (6 Ω)', values: { connection: 'series', R: 6 } },
-      { label: 'Ters Seri (6 Ω)', values: { connection: 'seriesOpposed', R: 6 } },
-      { label: 'Paralel (6 Ω)', values: { connection: 'parallel', R: 6 } },
-      { label: 'Yüksek Yükte Seri (18 Ω)', values: { connection: 'series', R: 18 } }
+      { label: 'Düz Seri (2 pil · 6 Ω)', values: { connection: 'series', cellCount: 2, R: 6 } },
+      { label: 'Düz Seri (4 pil · 6 Ω)', values: { connection: 'series', cellCount: 4, R: 6 } },
+      { label: 'Ters Seri (2 pil · 6 Ω)', values: { connection: 'seriesOpposed', cellCount: 2, R: 6 } },
+      { label: 'Paralel (3 pil · 6 Ω)', values: { connection: 'parallel', cellCount: 3, R: 6 } }
     ],
     probe: {
       question: 'Aynı yük direnci ile iki özdeş pil hangi bağlantıda daha yüksek gerilim sağlar?',
@@ -590,12 +626,12 @@ export const GRADE10_ELECTRICITY = [
       explanation: 'Seri bağlanan ideal, aynı yönlü pillerin gerilimleri toplanır. Paralelde tek pilin gerilimi korunur.'
     },
     init(st) { st.phase = 0; },
-    update(st, dt) { st.phase += batteryPack(st.connection, st.R).current * dt; },
+    update(st, dt) { st.phase += batteryPack(st.connection, st.R, st.cellCount).current * dt; },
     render2D(lab, st) {
       lab.setView(0, 0, 10.4, '', 7.1);
       lab.drawStudioBay({ mode: 'em' });
       const { colors } = lab;
-      const { parallel, opposed, voltage, current, cellCurrent, hours } = batteryPack(st.connection, st.R);
+      const { n, parallel, opposed, voltage, current, cellCurrent, hours } = batteryPack(st.connection, st.R, st.cellCount);
       const currentColor = lab.isDark ? '#fcd34d' : '#92400e';
       const positive = '#dc2626';
       const negative = '#2563eb';
@@ -605,7 +641,7 @@ export const GRADE10_ELECTRICITY = [
       const top = 1.95;
       const bottom = -1.95;
       lab.drawCircuitPanel(-5.05, 3.52, 5.05, -3.57);
-      const title = parallel ? 'Paralel bağlantı' : opposed ? 'Ters seri bağlantı' : 'Düz seri bağlantı';
+      const title = (parallel ? 'Paralel bağlantı' : opposed ? 'Ters seri bağlantı' : 'Düz seri bağlantı') + ` (${n} pil)`;
       lab.queueLabel(title, 0, 3.05, { color: colors.text, bold: true, size: 15 });
 
       const loadPath = [[left, top], [right, top], [right, bottom], [left, bottom]];
@@ -613,28 +649,57 @@ export const GRADE10_ELECTRICITY = [
       drawWire(lab, loadPath, '#253442', 4);
       if (current > 0) drawCurrentDots(lab, loadPath, st.phase, 0.73, currentColor, 2.5);
 
-      const pillars = parallel ? [left, middle] : [left];
+      const pillars = parallel
+        ? Array.from({ length: n }, (_, i) => left + (i / (n - 1)) * (middle - left + (n > 2 ? 0.55 : 0)))
+        : [left];
+      if (parallel && n > 2) {
+        const rightBus = pillars[pillars.length - 1];
+        drawWire(lab, [[left, top], [rightBus, top]], colors.metal, 7);
+        drawWire(lab, [[left, bottom], [rightBus, bottom]], colors.metal, 7);
+        drawWire(lab, [[left, top], [rightBus, top]], '#253442', 4);
+        drawWire(lab, [[left, bottom], [rightBus, bottom]], '#253442', 4);
+      }
       for (const x of pillars) {
         const cellPath = [[x, bottom], [x, top]];
         drawWire(lab, cellPath, colors.metal, 7);
         drawWire(lab, cellPath, '#253442', 4);
-        if (current > 0) drawCurrentDots(lab, cellPath, parallel ? st.phase / 2 : st.phase, 0.73, currentColor, 2.5);
+        if (current > 0) drawCurrentDots(lab, cellPath, parallel ? st.phase / n : st.phase, 0.73, currentColor, 2.5);
         lab.drawCircuitTerminal(x, top, positive);
-        lab.drawCircuitTerminal(x, bottom, opposed ? positive : negative);
+        lab.drawCircuitTerminal(x, bottom, opposed && n === 2 ? positive : negative);
       }
       if (parallel) {
         for (const x of pillars) {
           drawBatteryV(lab, x, 0, '', null);
-          lab.queueLabel('1,5 V', x, -1.03, { color: colors.text, bold: true });
+          lab.queueLabel('1,5 V', x, -1.03, { color: colors.text, bold: true, size: n >= 4 ? 10 : 12 });
         }
-        lab.queueLabel(`Pil başına ${fmt(cellCurrent, 3)} A`, (left + middle) / 2, -2.5, { color: currentColor });
+        lab.queueLabel(`Pil başına ${fmt(cellCurrent, 3)} A`, (pillars[0] + pillars[pillars.length - 1]) / 2, -2.5, { color: currentColor });
       } else {
-        drawBatteryV(lab, left, 0.94, '', null);
-        drawBatteryV(lab, left, -0.94, '', null, opposed);
-        lab.queueLabel('1,5 V', left + 0.85, 0.89, { color: colors.text, bold: true });
-        lab.queueLabel('1,5 V', left + 0.85, -0.99, { color: colors.text, bold: true });
+        const cellSpan = 2.95;
+        const cellStep = cellSpan / Math.max(1, n - 1);
+        const startY = n === 2 ? 0.94 : cellSpan / 2;
+        const cellScale = n === 2 ? 1 : n === 3 ? 0.78 : 0.62;
+        const { ctx } = lab;
+        for (let i = 0; i < n; i++) {
+          const cy = n === 2 ? (i === 0 ? 0.94 : -0.94) : startY - i * cellStep;
+          const isRev = opposed && i === n - 1;
+          const pC = lab.toScreen(left, cy);
+          ctx.save();
+          if (cellScale < 1) {
+            ctx.translate(pC.x, pC.y);
+            ctx.scale(cellScale, cellScale);
+            ctx.translate(-pC.x, -pC.y);
+          }
+          drawBatteryV(lab, left, cy, '', null, isRev);
+          ctx.restore();
+          lab.queueLabel(isRev ? '−1,5 V' : '1,5 V', left + 0.88, cy - 0.04, {
+            color: isRev ? PALETTE.red : colors.text,
+            bold: true,
+            size: n >= 4 ? 10 : 12
+          });
+        }
       }
-      drawResistorH(lab, 1.07, top, 2.2, 0, '', st.R);
+      const heatGlow = clamp((current * current * st.R) / 4.5, 0, 1);
+      drawResistorH(lab, 1.07, top, 2.2, heatGlow, '', st.R);
       lab.registerScrubHandle(
         'load_res',
         1.07,
@@ -653,7 +718,7 @@ export const GRADE10_ELECTRICITY = [
         0.9, -3.02, { color: colors.text });
     },
     measure(st) {
-      const { parallel, opposed, voltage, current, cellCurrent, hours } = batteryPack(st.connection, st.R);
+      const { n, parallel, opposed, voltage, current, cellCurrent, hours } = batteryPack(st.connection, st.R, st.cellCount);
       return {
         metrics: [
           { label: 'Yük gerilimi', value: fmt(voltage), unit: 'V' },
@@ -661,12 +726,12 @@ export const GRADE10_ELECTRICITY = [
           { label: 'Pil başına akım', value: fmt(cellCurrent, 3), unit: 'A' },
           { label: 'Tükenme süresi', value: hours === null ? 'Akım yok' : fmt(hours), unit: hours === null ? '' : 'saat' }
         ],
-        headers: ['Bağlantı', 'R (Ω)', 'V (V)', 'I (A)', 'Süre (saat)'],
-        row: [parallel ? 'Paralel' : opposed ? 'Ters seri' : 'Düz seri', st.R, fmt(voltage), fmt(current), hours === null ? '—' : fmt(hours)],
-        plot: opposed ? null : {
+        headers: ['Bağlantı', 'Pil', 'R (Ω)', 'V (V)', 'I (A)', 'Süre (saat)'],
+        row: [parallel ? 'Paralel' : opposed ? 'Ters seri' : 'Düz seri', String(n), st.R, fmt(voltage), fmt(current), hours === null ? '—' : fmt(hours)],
+        plot: voltage === 0 ? null : {
           title: 'Tükenme Süresi – Yük Direnci', xLabel: 'Direnç (Ω)', yLabel: 'Süre (saat)',
-          xMin: 2, xMax: 20, yMin: 0, yMax: 55, color: PALETTE.emerald,
-          curveFn: (resistance) => batteryPack(st.connection, resistance).hours,
+          xMin: 2, xMax: 20, yMin: 0, yMax: Math.max(55, Math.ceil((batteryPack(st.connection, 20, n).hours || 55) / 10) * 10), color: PALETTE.emerald,
+          curveFn: (resistance) => batteryPack(st.connection, resistance, n).hours,
           point: { x: st.R, y: hours }
         }
       };

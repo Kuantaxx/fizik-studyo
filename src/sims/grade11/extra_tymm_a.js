@@ -3,7 +3,7 @@
  * FİZ.11.1.6, FİZ.11.1.7, FİZ.11.1.10,
  * FİZ.11.2.3, FİZ.11.2.4, FİZ.11.2.8, FİZ.11.2.6, FİZ.11.2.10, FİZ.11.2.11, FİZ.11.2.12
  */
-import { CONST, clamp, deg2rad, rad2deg, fmt, sci, rk4Step, solveDryFriction, bankedTurnBalance, inductionCoilState } from '../../core/math.js';
+import { CONST, clamp, lerp, deg2rad, rad2deg, fmt, sci, rk4Step, solveDryFriction, bankedTurnBalance, inductionCoilState, electromagnetState } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { addFieldBench3D, addFieldRotorStand3D } from '../../core/rigs3d_g11.js';
 import { addBench, addBindingPostPair, addContactAO, addDialGauge, addInstrumentDisplay, addJumperCable, addLabPowerSupply, customMat, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
@@ -203,13 +203,17 @@ export const GRADE11_EXTRA_A = [
       ] },
       { id: 'powered', label: 'Bobin akımı', type: 'select', default: 0, options: [
         { value: 0, label: 'Kesik' }, { value: 1, label: 'Var' }
-      ] }
+      ] },
+      { id: 'coilCurrent', label: 'Akım Şiddeti', min: 0.5, max: 5, step: 0.5, default: 3, unit: 'A' },
+      { id: 'turns', label: 'Sarım Sayısı', min: 100, max: 600, step: 50, default: 300, unit: 'sarım' },
+      { id: 'loadKg', label: 'Demir Yük Kütlesi', visibleWhen: (st) => st.device === 'crane', min: 100, max: 1500, step: 100, default: 600, unit: 'kg' }
     ],
     presets: [
-      { label: 'Vinç · Akım Kesik', values: { device: 'crane', powered: 0 } },
-      { label: 'Vinç · Akım Var', values: { device: 'crane', powered: 1 } },
-      { label: 'Röle · Akım Kesik', values: { device: 'relay', powered: 0 } },
-      { label: 'Röle · Akım Var', values: { device: 'relay', powered: 1 } }
+      { label: 'Vinç · Akım Kesik', values: { device: 'crane', powered: 0, coilCurrent: 3, turns: 300, loadKg: 600 } },
+      { label: 'Vinç · Akım Var', values: { device: 'crane', powered: 1, coilCurrent: 3, turns: 300, loadKg: 600 } },
+      { label: 'Vinç · Aşırı Yük', values: { device: 'crane', powered: 1, coilCurrent: 2, turns: 250, loadKg: 1300 } },
+      { label: 'Röle · Akım Kesik', values: { device: 'relay', powered: 0, coilCurrent: 3, turns: 300 } },
+      { label: 'Röle · Akım Var', values: { device: 'relay', powered: 1, coilCurrent: 3, turns: 300 } }
     ],
     probe: {
       question: 'Normalde açık bir elektromekanik rölenin kontağını ne hareket ettirir?',
@@ -217,11 +221,26 @@ export const GRADE11_EXTRA_A = [
       correct: 3,
       explanation: 'Bobinden akım geçtiğinde oluşan alan hareketli demir parçayı çeker. Bu hareket kontağı kapatır.'
     },
-    init() {},
-    update() {},
+    init(st) {
+      st.liftPos = 0;
+      st.relayPos = 0;
+    },
+    update(st, dt) {
+      const { isCrane, ok } = electromagnetState(st);
+      const liftTarget = isCrane && ok ? 1 : 0;
+      const relayTarget = !isCrane && ok ? 1 : 0;
+      const d = clamp(dt || 0, 0, 0.05);
+      st.animT = (st.animT || 0) + d;
+      const step = Math.min(1, d * 3.5);
+      st.liftPos = (st.liftPos ?? liftTarget) + (liftTarget - (st.liftPos ?? liftTarget)) * step;
+      st.relayPos = (st.relayPos ?? relayTarget) + (relayTarget - (st.relayPos ?? relayTarget)) * step;
+    },
     render2D(lab, st) {
-      const isCrane = st.device === 'crane';
-      const active = Number(st.powered) === 1;
+      const { isCrane, active, I, N, visibleTurns, ni, fMagN, loadKg, loadG, ok } = electromagnetState(st);
+      const canLift = isCrane && ok;
+      const canClose = !isCrane && ok;
+      const liftFrac = clamp(Number(st.liftPos ?? (canLift ? 1 : 0)), 0, 1);
+      const relayFrac = clamp(Number(st.relayPos ?? (canClose ? 1 : 0)), 0, 1);
       const { colors, ctx } = lab;
       const steel = lab.isDark ? '#687d91' : '#5d7186';
       const brass = '#ac7537';
@@ -253,27 +272,30 @@ export const GRADE11_EXTRA_A = [
         ctx.stroke();
         ctx.restore();
         const craneX = 0.1;
-        const magnetY = active ? 0.68 : -0.9;
+        const magnetY = -0.9 + liftFrac * 1.58;
         const magnetBottom = magnetY - 0.72;
-        // Glowing magnetic field loops around electromagnet when energized
+        // Glowing magnetic field loops around electromagnet scaled by N·I strength
         if (active) {
           const pMag = lab.toScreen(craneX, magnetY - 0.18);
+          const niScale = clamp(ni / 900, 0.45, 1.85);
+          const pulse = 1 + 0.04 * Math.sin((st.t || 0) * 5.2);
           ctx.save();
-          for (const rx of [0.95, 1.38]) {
+          for (const rx of [0.85 * niScale, 1.25 * niScale]) {
             ctx.strokeStyle = lab.isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(2, 132, 199, 0.36)';
             ctx.lineWidth = 1.8;
             ctx.setLineDash([5, 4]);
             ctx.beginPath();
-            ctx.ellipse(pMag.x, pMag.y + 8, rx * lab.scale, 0.68 * lab.scale, 0, 0, Math.PI * 2);
+            ctx.ellipse(pMag.x, pMag.y + 8, rx * pulse * lab.scale, 0.62 * niScale * pulse * lab.scale, 0, 0, Math.PI * 2);
             ctx.stroke();
           }
           ctx.setLineDash([]);
-          const glow = ctx.createRadialGradient(pMag.x, pMag.y + 12, 8, pMag.x, pMag.y + 12, 1.1 * lab.scale);
+          const glowR = clamp(0.95 * niScale, 0.55, 1.75) * lab.scale;
+          const glow = ctx.createRadialGradient(pMag.x, pMag.y + 12, 8, pMag.x, pMag.y + 12, glowR);
           glow.addColorStop(0, 'rgba(245, 158, 11, 0.30)');
           glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(pMag.x, pMag.y + 12, 1.1 * lab.scale, 0, Math.PI * 2);
+          ctx.arc(pMag.x, pMag.y + 12, glowR, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
@@ -337,15 +359,17 @@ export const GRADE11_EXTRA_A = [
         lab.drawCord(craneX - 0.18, 1.51, craneX - 0.18, magnetY + 0.24, '#475569');
         lab.drawCord(craneX + 0.18, 1.51, craneX + 0.18, magnetY + 0.24, '#475569');
         lab.drawBlock(craneX, magnetY - 0.18, 0.78, 0.88, { color: steel });
-        lab.drawCopperCoil(craneX, magnetY - 0.16, 0.82, 0.56, 11);
+        lab.drawCopperCoil(craneX, magnetY - 0.16, 0.82, 0.56, visibleTurns);
         lab.drawBlock(craneX, magnetBottom + 0.1, 1.72, 0.26, { color: active ? '#0284c7' : '#364655' });
-        lab.drawBlock(craneX, active ? magnetBottom - 0.18 : -2.21, 1.38, 0.38, { color: '#475569', label: 'Fe', angleRad: active ? 0 : -0.06 });
+        const feY = canLift ? magnetBottom - 0.18 : -2.21;
+        lab.drawBlock(craneX, feY, 1.38 + clamp((loadKg - 600) / 3000, -0.25, 0.35), 0.38, { color: '#475569', label: `${loadKg} kg Fe`, angleRad: canLift ? 0 : -0.05 });
         for (const [x, y, width, angle] of [[-1.58, -2.33, 0.78, 0.14], [1.46, -2.34, 0.72, -0.15], [2.15, -2.34, 0.38, 0.18]]) {
           lab.drawBlock(x, y, width, 0.23, { color: '#64748b', angleRad: angle });
         }
         lab.drawBlock(0.13, -2.57, 4.94, 0.19, { color: '#334155' });
-        lab.queueLabel('Elektromıknatıs Bobini', 2.28, magnetY - 0.24, { color: colors.text });
-        lab.queueLabel(active ? 'Demir yük manyetik kuvvetle tutuluyor' : 'Akım kesik — Demir yük tablaya bırakıldı', 0, -2.99, { color: active ? PALETTE.emerald : colors.text, bold: true });
+        lab.queueLabel(`Bobin: ${fmt(I, 1)} A · ${N} sarım`, 2.38, magnetY - 0.24, { color: colors.text });
+        const craneStatus = !active ? 'Akım kesik — Demir yük tablaya bırakıldı' : (canLift ? `Yük kaldırıldı (F = ${fmt(fMagN / 1000, 2)} kN ≥ G = ${fmt(loadG / 1000, 2)} kN)` : `Aşırı yük! (F = ${fmt(fMagN / 1000, 2)} kN < G = ${fmt(loadG / 1000, 2)} kN)`);
+        lab.queueLabel(craneStatus, 0, -2.99, { color: !active ? colors.text : (canLift ? PALETTE.emerald : PALETTE.red), bold: true });
       } else {
         const path = (points, color) => {
           ctx.save();
@@ -385,7 +409,7 @@ export const GRADE11_EXTRA_A = [
         const ironX = -1.21;
         const contactX = 0.52;
         const contactY = 0.47;
-        const endY = active ? contactY : 1.03;
+        const endY = 1.03 - relayFrac * (1.03 - contactY);
         const pivot = [-2.2, 1.19];
         const tip = [contactX - 0.09, endY];
         const pivotAngle = Math.atan2(tip[1] - pivot[1], tip[0] - pivot[0]);
@@ -407,7 +431,7 @@ export const GRADE11_EXTRA_A = [
           ? [[-2.05, -2.15], [-1.45, -2.15]]
           : [[-2.05, -2.15], [-1.52, -1.80]], active ? '#34d399' : '#f87171');
         lab.drawBlock(ironX, -0.71, 0.71, 1.72, { color: steel });
-        lab.drawCopperCoil(ironX, -0.55, 0.72, 0.98, 13);
+        lab.drawCopperCoil(ironX, -0.55, 0.72, 0.98, visibleTurns);
         lab.drawBlock(ironX, -1.5, 1.47, 0.27, { color: '#435468' });
 
         const bulbX = 2.87;
@@ -427,11 +451,11 @@ export const GRADE11_EXTRA_A = [
         lab.drawBlock((pivot[0] + tip[0]) / 2, (pivot[1] + tip[1]) / 2, pivotLength, 0.17, { color: steel, angleRad: pivotAngle });
         lab.drawCircuitTerminal(...pivot, brass);
         lab.drawCircuitTerminal(contactX, contactY, loadColor);
-        lab.drawIncandescentBulb(bulbX, bulbY, bulbR, active ? 0.86 : 0);
+        lab.drawIncandescentBulb(bulbX, bulbY, bulbR, canClose ? 0.86 : 0);
         lab.queueLabel('Geri dönüş yayı', -1.16, 2.4, { color: colors.text });
-        lab.queueLabel('Bobin', -1.4, -2.65, { color: controlColor });
+        lab.queueLabel(`Bobin (${fmt(I, 1)} A · ${N} sarım)`, -1.4, -2.65, { color: controlColor });
         lab.queueLabel(active ? 'Anahtar kapalı' : 'Anahtar açık', -1.75, -1.52, { color: active ? '#34d399' : '#f87171', size: 11 });
-        lab.queueLabel(active ? 'Kontak kapalı' : 'Kontak açık', 1.81, 1.17, { color: loadColor, bold: true });
+        lab.queueLabel(canClose ? 'Kontak kapalı' : (active ? 'Çekim yetersiz' : 'Kontak açık'), 1.81, 1.17, { color: canClose ? PALETTE.emerald : loadColor, bold: true });
         lab.queueLabel('Yük devresi', 2.17, -2.6, { color: loadColor });
       }
       lab.queueLabel(active ? 'Bobin akımı var' : 'Bobin akımı kesik', 0, isCrane ? 2.45 : -3.01, {
@@ -464,32 +488,31 @@ export const GRADE11_EXTRA_A = [
       );
     },
     measure(st) {
-      const coil = Number(st.powered) === 1;
-      const crane = st.device === 'crane';
-      const result = crane ? (coil ? 'Yük tutuluyor' : 'Yük bırakıldı') : (coil ? 'Kontak kapalı' : 'Kontak açık');
+      const { isCrane: crane, I, N, ni, fMagN, threshN, ok, result } = electromagnetState(st);
       return {
         metrics: [
-          { label: 'Düzenek', value: crane ? 'Hurda vinci' : 'Röle', unit: '' },
-          { label: 'Bobin akımı', value: coil ? 'Var' : 'Kesik', unit: '' },
+          { label: 'Manyetik Çekme', value: fmt(fMagN / 1000, 2), unit: 'kN' },
+          { label: crane ? 'Yük Ağırlığı' : 'Yay Eşiği', value: fmt(threshN / 1000, 2), unit: 'kN' },
+          { label: 'Amper-Sarım (N·I)', value: fmt(ni, 0), unit: 'A·sarım' },
           { label: 'Sonuç', value: result, unit: '' }
         ],
-        headers: ['Düzenek', 'Bobin akımı', 'Sonuç'],
-        row: [crane ? 'Vinç' : 'Röle', coil ? 'Var' : 'Kesik', result],
+        headers: ['Düzenek', 'Akım (A)', 'Sarım', 'F_m (kN)', 'Eşik (kN)', 'Sonuç'],
+        row: [crane ? 'Vinç' : 'Röle', fmt(I, 1), N, fmt(fMagN / 1000, 2), fmt(threshN / 1000, 2), result],
         plot: {
-          title: crane ? 'Çekme Kuvveti – Hava Aralığı (Eşik Profili)' : 'Armatür Manyetik Çekimi – Akım',
-          xLabel: crane ? 'Bobin Akımı Oranı (I / I₀)' : 'Bobin Akımı Oranı (I / I₀)',
-          yLabel: crane ? 'Göreli Çekme Kuvveti (%)' : 'Manyetik Kuvvet (%)',
+          title: 'Manyetik Çekme Kuvveti – Amper-Sarım (N·I)',
+          xLabel: 'Amper-Sarım (A·sarım)',
+          yLabel: 'Kuvvet (kN)',
           xMin: 0,
-          xMax: 1.2,
+          xMax: 3000,
           yMin: 0,
-          yMax: 150,
-          color: coil ? PALETTE.emerald : PALETTE.red,
-          primaryLabel: 'Elektromıknatıs kuvveti (F ∝ I²)',
-          secondaryLabel: crane ? 'Yük ağırlık eşiği' : 'Yay geri çağırıcı eşiği',
+          yMax: Math.max(25, threshN / 1000 * 1.4, fMagN / 1000 * 1.25),
+          color: ok ? PALETTE.emerald : PALETTE.red,
+          primaryLabel: 'Elektromıknatıs çekimi',
+          secondaryLabel: crane ? 'Yük ağırlığı (G)' : 'Yay eşiği',
           secondaryColor: PALETTE.amber,
-          curveFn: (iRel) => 100 * iRel * iRel,
-          secondaryFn: () => (crane ? 55 : 42),
-          point: { x: coil ? 1.0 : 0.0, y: coil ? 100 : 0 }
+          curveFn: (xNi) => 9.8 * Math.pow(xNi / 900, 2),
+          secondaryFn: () => threshN / 1000,
+          point: { x: ni, y: fMagN / 1000 }
         }
       };
     }
@@ -599,6 +622,7 @@ export const GRADE11_EXTRA_A = [
       const fScale = 0.042;
       const right = Math.max(6.75, pullX + st.fApp * fScale + 0.48);
       lab.setView((right - 6.75) / 2, 1.15, right + 6.75, '', 6.35);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const N = st.m * CONST.g;
       const effMuK = Math.min(st.muK, st.muS);
@@ -839,6 +863,7 @@ export const GRADE11_EXTRA_A = [
       const fLen = clamp(fk * 0.065, 0.5, 2.4);
       const right = Math.max(6.75, hookX + springLen + fLen + 0.48);
       lab.setView((right - 6.75) / 2, 1.15, right + 6.75, '', 6.35);
+      lab.drawStudioBay({ mode: 'mechanics' });
       // Transparent instrument bed with etched load-cell fiducials.
       const surface = lab.toScreen(-6.5, 0);
       const bottom = lab.toScreen(6.5, -0.8);
@@ -1038,9 +1063,27 @@ export const GRADE11_EXTRA_A = [
     },
     init(st) {
       st.dashPhase = 0;
+      st.slipOff = 0;
+      st.slipVel = 0;
+    },
+    onControlChange(st) {
+      st.slipOff = 0;
+      st.slipVel = 0;
     },
     update(st, dt) {
-      st.dashPhase = ((st.dashPhase || 0) + dt * Math.max(0.5, Number(st.v) || 10) * 0.45) % 1000;
+      const d = clamp(dt || 0, 0, 0.05);
+      st.dashPhase = ((st.dashPhase || 0) + d * Math.max(0.5, Number(st.v) || 10) * 0.45) % 1000;
+      const bal = bankedTurnBalance(st);
+      if (!Number.isFinite(st.slipOff)) { st.slipOff = 0; st.slipVel = 0; }
+      if (!bal.slips) {
+        const acc = -16 * st.slipOff - 6 * st.slipVel;
+        st.slipVel += acc * d;
+        st.slipOff = clamp(st.slipOff + st.slipVel * d, -1.6, 1.6);
+      } else {
+        const dir = st.v > bal.idealSpeed ? 1 : -1;
+        st.slipVel = clamp(st.slipVel + dir * 2.4 * d - 1.4 * st.slipVel * d, -1.8, 1.8);
+        st.slipOff = clamp(st.slipOff + st.slipVel * d, -1.6, 1.6);
+      }
     },
     render2D(lab, st) {
       const ctx = lab.ctx;
@@ -1117,12 +1160,22 @@ export const GRADE11_EXTRA_A = [
       ctx.stroke();
       ctx.lineDashOffset = 0;
       ctx.setLineDash([]);
+      // Animated speed chevron beads along banked road
+      const muNorm = clamp((Number(st.muS) || 0) / 0.8, 0, 1);
+      for (let bi = 0; bi < 4; bi++) {
+        const u = ((bi * 0.25 + (st.dashPhase || 0) * 0.08) % 1 + 1) % 1;
+        const bx = lerp(p0.x, p1.x, u);
+        const by = lerp(p0.y, p1.y, u) - 2;
+        ctx.fillStyle = muNorm > 0.25 ? 'rgba(52, 211, 153, 0.72)' : 'rgba(56, 189, 248, 0.72)';
+        ctx.beginPath(); ctx.arc(bx, by, 2.2 + muNorm * 1.4, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
 
       lab.drawAngleArc(x0, y0, 1.45, 0, rad, 'θ', PALETTE.amber);
 
-      // Detailed rear-view racing car chassis & tires on banked slope
-      const cx = -0.35;
+      // Detailed rear-view racing car chassis & tires on banked slope (with real radial slip + grip response)
+      const slipW = Number.isFinite(st.slipOff) ? st.slipOff : 0;
+      const cx = clamp(-0.35 + slipW, x0 + 0.9, x1 - 0.9);
       const cy = (cx - x0) * Math.tan(rad) + 0.48 / Math.cos(rad);
       const pCar = lab.toScreen(cx, cy);
       ctx.save();
@@ -1273,8 +1326,16 @@ export const GRADE11_EXTRA_A = [
       correct: 3,
       explanation: 'İletken yüzeydeki serbest yükler dış alana karşı koyacak biçimde yeniden dağılır ve elektrostatik dengede kapalı iletken boşluğun içinde net elektrik alan daima sıfır olur.'
     },
-    init() {},
-    update() {},
+    init(st) {
+      st.t = 0;
+      st.chargeShift = Number(st.cageIntact) === 1 ? 1 : 0;
+    },
+    update(st, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      const target = (Number(st.cageIntact) === 1 && (st.E0 || 0) > 0.5) ? 1 : 0;
+      if (!Number.isFinite(st.chargeShift)) st.chargeShift = target;
+      st.chargeShift += (target - st.chargeShift) * (1 - Math.exp(-7 * d));
+    },
     render2D(lab, st) {
       lab.setView(0, -0.2, 12.2);
       lab.drawStudioBay({ mode: 'em' });
@@ -1575,8 +1636,28 @@ export const GRADE11_EXTRA_A = [
       correct: 3,
       explanation: 'İki özdeş N kutbundan çıkan manyetik alan vektörleri tam orta noktada eşit büyüklükte ve zıt yönlüdür; bu nedenle bileşke manyetik alan sıfır olur.'
     },
-    init() {},
-    update() {},
+    init(st) {
+      st.t = 0;
+      st.needleAng = 0;
+      st.needleOmega = 0;
+    },
+    update(st, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      const { fieldAt } = this.fieldMap(st);
+      const { bx, by } = fieldAt(0, 1.55);
+      const bMag = Math.hypot(bx, by);
+      const targetAng = bMag > 1e-5 ? Math.atan2(-by, bx) : 0;
+      if (!Number.isFinite(st.needleAng)) { st.needleAng = targetAng; st.needleOmega = 0; }
+      // Magnetic dipole torque tau = m * B * sin(theta_target - theta)
+      const torqueGain = clamp(18 * Math.min(bMag, 4), 4, 48);
+      const h = d / 4;
+      for (let i = 0; i < 4; i++) {
+        const diff = Math.atan2(Math.sin(targetAng - st.needleAng), Math.cos(targetAng - st.needleAng));
+        const alpha = torqueGain * Math.sin(diff) - 4.8 * st.needleOmega;
+        st.needleOmega += alpha * h;
+        st.needleAng += st.needleOmega * h;
+      }
+    },
     fieldMap(st) {
       const isAttract = st.config === 'attract';
       const magLen = 2.0;
@@ -2308,10 +2389,13 @@ export const GRADE11_EXTRA_A = [
       explanation: 'Selenoidin merkezindeki manyetik alan birim uzunluktaki sarım sayısına (sarım yoğunluğuna) bağlıdır. Hem sarım sayısı hem uzunluk iki katına çıkarsa sarım yoğunluğu değişmez; dolayısıyla manyetik alan sabit kalır.'
     },
     init(st) {
+      st.animT = 0;
       st.phase = 0;
     },
     update(st, dt) {
-      st.phase = (st.phase || 0) + Math.abs(st.I) * 0.45 * dt;
+      const d = clamp(dt || 0, 0, 0.05);
+      st.animT = (st.animT || 0) + d;
+      st.phase = (st.phase || 0) + Math.abs(st.I) * 0.45 * d;
     },
     render2D(lab, st) {
       lab.setView(0, -0.35, 12.6);
@@ -2323,7 +2407,7 @@ export const GRADE11_EXTRA_A = [
       const halfL = 1.10 + (st.L - 0.10) * 4.70;
       const radY = 1.05;
       const cy = 0.25;
-      const animT = st.t || 0;
+      const animT = st.animT || 0;
 
       const benchY = -3.25;
       lab.drawLabBench(benchY, -6.2, 6.2, { thickness: 0.29, material: 'steel' });
@@ -2890,6 +2974,12 @@ export const GRADE11_EXTRA_A = [
         ctx.lineTo(arrow.x, arrow.y);
         ctx.lineTo(arrow.x - 4, arrow.y + 3);
         ctx.stroke();
+        // Live magnetic flux pulse bead traveling N -> S at speed scaled by B
+        const uPulse = (((st.animT || 0) * (0.45 + (st.B || 0.8) * 0.35) + i * 0.17) % 1 + 1) % 1;
+        const pxBead = lerp(p1.x, p2.x, uPulse);
+        ctx.fillStyle = hitsLoop ? PALETTE.cyan : c.axis;
+        ctx.globalAlpha = hitsLoop ? 0.92 : 0.35;
+        ctx.beginPath(); ctx.arc(pxBead, p1.y, hitsLoop ? 3.2 : 2.0, 0, Math.PI * 2); ctx.fill();
       }
       if (projectedHalf > 0) {
         const top = lab.toScreen(-3.27, cy + projectedHalf);

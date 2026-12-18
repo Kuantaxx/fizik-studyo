@@ -15,6 +15,7 @@ import { GRADE10_ENRICHMENT_SIMS } from '../grade10/enrichment_tymm.js';
 import { GRADE11_ENRICHMENT_SIMS } from './enrichment_tymm.js';
 import { GRADE11_ENRICHMENT_EXTRA_SIMS } from './enrichment_tymm_extra.js';
 import { GRADE11_SUPPORT_SIMS } from './support_tymm.js';
+import { GRADE11_SELF_INDUCTION_SHADOW } from './self_induction_shadow.js';
 
 export { GRADE11_EXTRA_A, GRADE11_EXTRA_B };
 
@@ -43,6 +44,7 @@ export const GRADE11_SIMS = [
     .map(sim => ({ ...sim, outcomeCode: TYMM_G11_CIRCULAR_OUTCOMES[sim.code], supplementary: true })),
   ...GRADE11_EM,
   ...GRADE11_OPTICS,
+  ...GRADE11_SELF_INDUCTION_SHADOW,
   ...GRADE11_EXTRA_A,
   ...GRADE11_EXTRA_B,
   ...GRADE11_EXTRA_SIMS

@@ -38,7 +38,7 @@ function richText(ctx, text, x, y, font, color, align = 'center', baseline = 'mi
 }
 
 /* ---------- 1. Water rocket 80-step adiabatic expansion + quadratic drag solver ---------- */
-function solveWaterRocket(pressureBar, waterFrac, nozzleMm, dryMassG) {
+export function solveWaterRocket(pressureBar, waterFrac, nozzleMm, dryMassG) {
   const vBottle = 0.002; // 2 L PET bottle
   const gamma = 1.4;
   const cdNoz = 0.88;
@@ -209,9 +209,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const wf = clamp(st.waterFrac ?? 0.35, 0.1, 0.75);
       const pBar = clamp(st.pressureBar ?? 3.5, 1.5, 6.0);
@@ -657,9 +655,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const fMHz = clamp(st.freqMHz ?? 5, 2, 12);
       const dCm = clamp(st.depthCm ?? 8, 2, 18);

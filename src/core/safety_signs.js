@@ -224,13 +224,32 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+const BENCH_SAFETY_SIGNS = {
+  circuit: ['electricity', 'eye', 'clothing'],
+  optics: ['laser', 'glass', 'eye'],
+  mechanics: ['mechanical', 'eye', 'clothing'],
+  waves: ['mechanical', 'sound', 'eye'],
+  fields: ['magnet', 'electricity', 'clothing'],
+  fluids: ['glass', 'clothing', 'eye'],
+  heat: ['heat', 'glass', 'clothing'],
+  gas: ['heat', 'glass', 'eye'],
+  quantum: ['laser', 'electricity', 'eye'],
+  solidstate: ['electricity', 'heat', 'eye'],
+  nuclear: ['radiation', 'eye', 'clothing'],
+  plasma: ['electricity', 'magnet', 'radiation', 'eye']
+};
+
 /**
- * Verilen kapsayıcıya güvenlik işaretlerini basar; hover, odak ve dokunma ile anlam balonunu gösterir.
+ * Deneyap Atölyesi'ndeki aktif tezgâh için uygun TYMM güvenlik işaretlerini döndürür.
  */
-export function renderSafetySigns(container, sim, { compact = false, tooltipPlacement = 'bottom' } = {}) {
+export function getSafetySignsForBench(benchId) {
+  const ids = BENCH_SAFETY_SIGNS[benchId] || ['eye', 'clothing'];
+  return ids.map((id) => SAFETY_SIGNS[id]).filter(Boolean);
+}
+
+function renderSafetySignList(container, signs, { compact = false, tooltipPlacement = 'bottom' } = {}) {
   if (!container) return;
-  const signs = getSafetySignsForSim(sim);
-  if (!signs.length) {
+  if (!signs || !signs.length) {
     container.classList.add('hidden');
     container.replaceChildren();
     return;
@@ -244,7 +263,7 @@ export function renderSafetySigns(container, sim, { compact = false, tooltipPlac
     : '<span class="safety-guide-lbl">TYMM Laboratuvar Güvenlik İşaretleri</span>';
 
   const itemsHtml = signs.map((sign) => `
-    <div class="safety-sign-item" data-sign-id="${sign.id}">
+    <div class="safety-sign-item" role="listitem" data-sign-id="${sign.id}">
       <button type="button" class="safety-sign-btn is-${sign.kind}" aria-label="${escapeHtml(sign.title)}: ${escapeHtml(sign.meaning)}" aria-expanded="false">
         ${sign.svg}
       </button>
@@ -293,4 +312,18 @@ export function renderSafetySigns(container, sim, { compact = false, tooltipPlac
       if (e.key === 'Escape') closeAll();
     });
   }
+}
+
+/**
+ * Verilen kapsayıcıya simülasyon güvenlik işaretlerini basar; hover, odak ve dokunma ile anlam balonunu gösterir.
+ */
+export function renderSafetySigns(container, sim, opts = {}) {
+  renderSafetySignList(container, getSafetySignsForSim(sim), opts);
+}
+
+/**
+ * Verilen kapsayıcıya Deneyap Atölyesi tezgâhına uygun güvenlik işaretlerini basar.
+ */
+export function renderBenchSafetySigns(container, benchId, opts = {}) {
+  renderSafetySignList(container, getSafetySignsForBench(benchId), opts);
 }

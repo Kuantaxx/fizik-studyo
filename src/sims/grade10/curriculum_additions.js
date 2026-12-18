@@ -637,14 +637,20 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
     },
     measure(st) {
       const sol = solveMeterCircuit(st.wiring, st.voltage, st.resistance);
+      const power = sol.pLamp < 0.001
+        ? { value: fmt(sol.pLamp * 1e6, 2), unit: 'µW' }
+        : sol.pLamp < 1
+          ? { value: fmt(sol.pLamp * 1e3, 2), unit: 'mW' }
+          : { value: fmt(sol.pLamp, 2), unit: 'W' };
       const iDisp = sol.iAmmeter < 0.05 ? `${fmt(sol.iAmmeter * 1000, 2)} mA` : `${fmt(sol.iAmmeter, 2)} A`;
       const maxSol = solveMeterCircuit(st.wiring, 24, st.resistance);
       const yMaxPlot = Math.max(0.01, maxSol.iTotal * 1.15);
       return {
+        lampPowerW: sol.pLamp,
         metrics: [
           { label: 'Ampermetre (I_A)', value: sol.iAmmeter < 0.05 ? fmt(sol.iAmmeter * 1000, 2) : fmt(sol.iAmmeter, 2), unit: sol.iAmmeter < 0.05 ? 'mA' : 'A' },
           { label: 'Voltmetre (V_V)', value: fmt(sol.vVoltmeter, 2), unit: 'V' },
-          { label: 'Lamba Gücü (P)', value: fmt(sol.pLamp, 2), unit: 'W' },
+          { label: 'Lamba Gücü (P)', ...power },
           { label: 'Eşdeğer Direnç', value: sol.rEq > 1000 ? fmt(sol.rEq / 1000, 2) : fmt(sol.rEq, 2), unit: sol.rEq > 1000 ? 'kΩ' : 'Ω' }
         ],
         headers: ['Bağlantı', 'V (V)', 'R (Ω)', 'Ampermetre', 'Voltmetre (V)', 'Lamba Gücü (W)'],
@@ -654,7 +660,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
           fmt(st.resistance, 0),
           iDisp,
           fmt(sol.vVoltmeter, 2),
-          fmt(sol.pLamp, 2)
+          fmt(sol.pLamp, sol.pLamp < 0.001 ? 9 : sol.pLamp < 1 ? 5 : 2)
         ],
         plot: {
           title: 'Devre Ana Kol Akımı – Kaynak Gerilimi Grafiği',
@@ -981,9 +987,15 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 12.6, '', 7.4);
+      lab.drawStudioBay({ mode: 'waves' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const sol = solveStroboscope(st.fWave, st.slits, st.fStrob, st.depth);
+
+      // Grounded laboratory workbench beneath the wave tank and stroboscope stand
+      const benchYWorld = -2.92;
+      lab.drawLabBench(benchYWorld, -6.1, 6.1, { thickness: 0.34 });
+      const pBench = lab.toScreen(0, benchYWorld);
 
       // Wave tank bounds in world coordinates (left-to-center-right)
       const tankL = -5.65;
@@ -1001,12 +1013,30 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       const pxH = pBR.y - pTL.y;
 
       ctx.save();
-      // 1. Wave tank outer acrylic frame
+      // Contact shadow & rubber-tipped aluminum leveling feet supporting wave tank on bench
+      const shTank = ctx.createRadialGradient((pTL.x + pBR.x) * 0.5, pBench.y, 12, (pTL.x + pBR.x) * 0.5, pBench.y, pxW * 0.54);
+      shTank.addColorStop(0, dark ? 'rgba(0,0,0,0.48)' : 'rgba(15,23,42,0.18)');
+      shTank.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shTank;
+      ctx.fillRect(pTL.x - 10, pBench.y - 5, pxW + 20, 10);
+      for (const fx of [pTL.x + 28, pBR.x - 28]) {
+        ctx.fillStyle = dark ? '#475569' : '#64748b';
+        ctx.fillRect(fx - 5, pBR.y + 5, 10, Math.max(4, pBench.y - pBR.y - 9));
+        ctx.fillStyle = dark ? '#1e293b' : '#334155';
+        drawRoundedRect(ctx, fx - 12, pBench.y - 5, 24, 5, 2);
+        ctx.fill();
+      }
+
+      // 1. Wave tank outer acrylic frame with subtle rim highlight
       drawRoundedRect(ctx, pTL.x - 6, pTL.y - 6, pxW + 12, pxH + 12, 10);
       ctx.fillStyle = dark ? '#1e293b' : '#cbd5e1';
       ctx.fill();
       ctx.strokeStyle = dark ? '#475569' : '#64748b';
       ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.lineWidth = 1;
+      drawRoundedRect(ctx, pTL.x - 4, pTL.y - 4, pxW + 8, pxH + 8, 8);
       ctx.stroke();
 
       // Clip inside tank for water & wavefronts
@@ -1163,14 +1193,39 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       ctx.textAlign = 'right';
       ctx.fillText('cm', pBR.x - 4, rTop + rH - 2);
 
-      // 3. Rotating Slotted Stroboscope Disk on the right
+      // 3. Rotating Slotted Stroboscope Disk mounted on a grounded cast-iron bench stand
       const pDisk = lab.toScreen(4.15, 0.45);
       const diskR = 1.48 * lab.scale;
 
-      // Wooden/metal handle below disk
-      ctx.fillStyle = dark ? '#475569' : '#64748b';
-      drawRoundedRect(ctx, pDisk.x - 9, pDisk.y + diskR * 0.4, 18, diskR * 1.15, 6);
+      // Ground contact shadow & weighted cast-iron base seated flush on workbench
+      const shStand = ctx.createRadialGradient(pDisk.x, pBench.y, 4, pDisk.x, pBench.y, diskR * 0.72);
+      shStand.addColorStop(0, dark ? 'rgba(0,0,0,0.48)' : 'rgba(15,23,42,0.18)');
+      shStand.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shStand;
+      ctx.fillRect(pDisk.x - diskR * 0.72, pBench.y - 5, diskR * 1.44, 10);
+
+      // Vertical chrome retort pole connecting disk axle to cast-iron base
+      const poleGrad = ctx.createLinearGradient(pDisk.x - 6, 0, pDisk.x + 6, 0);
+      poleGrad.addColorStop(0, dark ? '#475569' : '#64748b');
+      poleGrad.addColorStop(0.42, dark ? '#e2e8f0' : '#f8fafc');
+      poleGrad.addColorStop(1, dark ? '#1e293b' : '#475569');
+      ctx.fillStyle = poleGrad;
+      ctx.strokeStyle = dark ? '#334155' : '#475569';
+      ctx.lineWidth = 1.1;
+      drawRoundedRect(ctx, pDisk.x - 6, pDisk.y + 8, 12, Math.max(20, pBench.y - (pDisk.y + 8) - 8), 3);
       ctx.fill();
+      ctx.stroke();
+
+      // Cast-iron weighted foot seated on bench
+      const baseGrad = ctx.createLinearGradient(0, pBench.y - 10, 0, pBench.y);
+      baseGrad.addColorStop(0, dark ? '#475569' : '#64748b');
+      baseGrad.addColorStop(1, dark ? '#0f172a' : '#1e293b');
+      ctx.fillStyle = baseGrad;
+      ctx.strokeStyle = dark ? '#94a3b8' : '#334155';
+      ctx.lineWidth = 1.3;
+      drawRoundedRect(ctx, pDisk.x - 42, pBench.y - 10, 84, 10, 4);
+      ctx.fill();
+      ctx.stroke();
 
       // Rotating disk body with n radial slits
       ctx.save();
@@ -1197,25 +1252,29 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
         ctx.restore();
       }
 
-      // Center brass hub
-      ctx.fillStyle = PALETTE.amber;
+      // Machined brass axle hub
+      const hubG = ctx.createRadialGradient(-3, -3, 1, 0, 0, 12);
+      hubG.addColorStop(0, '#fef9c3');
+      hubG.addColorStop(0.55, '#f59e0b');
+      hubG.addColorStop(1, '#78350f');
+      ctx.fillStyle = hubG;
       ctx.beginPath();
-      ctx.arc(0, 0, 11, 0, Math.PI * 2);
+      ctx.arc(0, 0, 11.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
 
-      // Stroboscope disk label
+      // Stroboscope disk label (positioned cleanly above disk, clear of pole)
       ctx.font = '700 11px "Outfit", system-ui, sans-serif';
       ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillText(`Stroboskop (${sol.n} Yarık)`, pDisk.x, pDisk.y + diskR + 12);
+      ctx.fillText(`Stroboskop (${sol.n} Yarık)`, pDisk.x, pDisk.y - diskR - 30);
       ctx.font = '600 10.5px "Outfit", system-ui, sans-serif';
       ctx.fillStyle = dark ? '#94a3b8' : '#475569';
-      drawRichCtxText(ctx, `Ölçülen frekans ${fmt(sol.fMeas, 1)} Hz`, pDisk.x, pDisk.y + diskR + 28);
+      drawRichCtxText(ctx, `Ölçülen frekans ${fmt(sol.fMeas, 1)} Hz`, pDisk.x, pDisk.y - diskR - 14);
 
       // Top / bottom status badge
       const pTopBadge = lab.toScreen(-1.85, 3.05);

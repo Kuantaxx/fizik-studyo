@@ -420,6 +420,10 @@ export function drawMicroLens(ctx, cx, cy, r, opts = {}) {
 
 export function drawFlowStreamlines(ctx, pts, opts = {}) {
   if (!Array.isArray(pts) || pts.length < 2) return;
+  const norm = pts
+    .map((p) => (Array.isArray(p) ? { x: Number(p[0]), y: Number(p[1]) } : p))
+    .filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y));
+  if (norm.length < 2) return;
   const {
     t = 0,
     speed = 1.4,
@@ -436,17 +440,17 @@ export function drawFlowStreamlines(ctx, pts, opts = {}) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i = 1; i < pts.length; i++) {
-    ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.moveTo(norm[0].x, norm[0].y);
+  for (let i = 1; i < norm.length; i++) {
+    ctx.lineTo(norm[i].x, norm[i].y);
   }
   ctx.stroke();
 
   // Compute polyline length for moving flow chevrons
   let totalLen = 0;
   const segLens = [];
-  for (let i = 1; i < pts.length; i++) {
-    const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  for (let i = 1; i < norm.length; i++) {
+    const l = Math.hypot(norm[i].x - norm[i - 1].x, norm[i].y - norm[i - 1].y);
     segLens.push(l);
     totalLen += l;
   }
@@ -458,9 +462,9 @@ export function drawFlowStreamlines(ctx, pts, opts = {}) {
       for (let i = 0; i < segLens.length; i++) {
         if (acc + segLens[i] >= target) {
           const u = (target - acc) / Math.max(1e-4, segLens[i]);
-          const px = pts[i].x + (pts[i + 1].x - pts[i].x) * u;
-          const py = pts[i].y + (pts[i + 1].y - pts[i].y) * u;
-          const ang = Math.atan2(pts[i + 1].y - pts[i].y, pts[i + 1].x - pts[i].x);
+          const px = norm[i].x + (norm[i + 1].x - norm[i].x) * u;
+          const py = norm[i].y + (norm[i + 1].y - norm[i].y) * u;
+          const ang = Math.atan2(norm[i + 1].y - norm[i].y, norm[i + 1].x - norm[i].x);
           ctx.save();
           ctx.translate(px, py);
           ctx.rotate(ang);
@@ -489,11 +493,24 @@ export function drawInstrumentPill(ctx, x, y, label, value, opts = {}) {
 
   ctx.save();
   const text = label ? `${label}: ${value}` : String(value ?? '');
-  ctx.font = '700 11.5px "Outfit", system-ui, sans-serif';
-  const measured = ctx.measureText(text).width + 20;
-  const w = Math.max(minWidth, measured);
+  const tf = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+  const dprX = tf && Math.hypot(tf.a, tf.b) > 0.01 ? Math.hypot(tf.a, tf.b) : 1;
+  const canvasW = ctx.canvas && ctx.canvas.width > 0 ? ctx.canvas.width / dprX : 0;
+  let fs = 11.5;
+  ctx.font = `700 ${fs}px "Outfit", system-ui, sans-serif`;
+  let measured = ctx.measureText(text).width + 20;
+  const maxW = canvasW > 0 ? Math.max(96, canvasW - 14) : Infinity;
+  if (measured > maxW) {
+    fs = Math.max(8, fs * (maxW / measured));
+    ctx.font = `700 ${fs}px "Outfit", system-ui, sans-serif`;
+    measured = Math.min(maxW, ctx.measureText(text).width + 16);
+  }
+  const w = Math.min(maxW, Math.max(minWidth, measured));
   const h = 26;
-  const rx = align === 'left' ? x : (align === 'right' ? x - w : x - w * 0.5);
+  let rx = align === 'left' ? x : (align === 'right' ? x - w : x - w * 0.5);
+  if (canvasW > 0 && (!tf || (Math.abs(tf.e) < 0.5 && Math.abs(tf.b) < 0.01))) {
+    rx = Math.max(6, Math.min(rx, Math.max(6, canvasW - w - 6)));
+  }
   const ry = y - h * 0.5;
 
   ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.94)';
@@ -512,6 +529,564 @@ export function drawInstrumentPill(ctx, x, y, label, value, opts = {}) {
   ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  drawRichCtxText(ctx, text, rx + w * 0.5 + 2, y + 0.5, w - 12);
+  drawRichCtxText(ctx, text, rx + w * 0.5 + 2, y + 0.5, Math.max(24, w - 12));
+  ctx.restore();
+}
+
+/**
+ * Soft elliptical contact shadow under lab apparatus so objects sit solidly on surfaces.
+ */
+export function drawContactShadow(ctx, cx, cy, rx, ry = 6, alpha = 0.28) {
+  ctx.save();
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(rx, 4));
+  g.addColorStop(0, `rgba(2, 6, 23, ${alpha})`);
+  g.addColorStop(0.65, `rgba(2, 6, 23, ${(alpha * 0.45).toFixed(3)})`);
+  g.addColorStop(1, 'rgba(2, 6, 23, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * High-contrast, classroom-legible (6-7 m) top question or bottom status banner.
+ */
+export function drawStatusBanner(ctx, cx, cy, maxW, text, opts = {}) {
+  const {
+    mode = 'neutral', // 'neutral' | 'ok' | 'warn' | 'fail'
+    accent = PALETTE.cyan,
+    dark = false,
+    fontSize = 12
+  } = opts;
+
+  ctx.save();
+  ctx.font = `700 ${fontSize}px "Outfit", system-ui, sans-serif`;
+  const padX = 26;
+  const w = Math.min(maxW, Math.max(220, ctx.measureText(text).width + padX * 2));
+  const h = 30;
+  const rx = cx - w * 0.5;
+  const ry = cy - h * 0.5;
+
+  let fill = dark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.96)';
+  let stroke = accent;
+  let fg = dark ? '#f8fafc' : '#0f172a';
+
+  if (mode === 'ok') {
+    fill = dark ? 'rgba(6, 78, 59, 0.90)' : 'rgba(236, 253, 245, 0.97)';
+    stroke = PALETTE.emerald;
+    fg = dark ? '#6ee7b7' : '#065f46';
+  } else if (mode === 'warn') {
+    fill = dark ? 'rgba(69, 26, 3, 0.90)' : 'rgba(255, 251, 235, 0.97)';
+    stroke = PALETTE.amber;
+    fg = dark ? '#fde68a' : '#78350f';
+  } else if (mode === 'fail') {
+    fill = dark ? 'rgba(69, 10, 10, 0.90)' : 'rgba(254, 242, 242, 0.97)';
+    stroke = PALETTE.red;
+    fg = dark ? '#fecaca' : '#991b1b';
+  }
+
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.14)';
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, w, h, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  drawRichCtxText(ctx, text, cx, cy + 0.5, w - 24);
+  ctx.restore();
+}
+
+/**
+ * Large touch-friendly (FATIH-ETAP >= 52px perception) glowing handle glyph.
+ */
+export function drawTouchHandle(ctx, x, y, opts = {}) {
+  const {
+    color = PALETTE.cyan,
+    glyph = '⇄',
+    t = 0,
+    radius = 18,
+    dark = false,
+    label = ''
+  } = opts;
+
+  ctx.save();
+  const pulse = 1 + 0.11 * Math.sin(t * 3.8);
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = 0.28;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(x, y, radius * pulse + 4, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.globalAlpha = 1;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = dark ? '#0f172a' : '#ffffff';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = color;
+  ctx.font = `800 ${Math.round(radius * 0.85)}px "Outfit", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(glyph, x, y + 0.5);
+
+  if (label) {
+    ctx.font = '700 10px "Outfit", system-ui, sans-serif';
+    ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+    ctx.fillText(label, x, y + radius + 12);
+  }
+  ctx.restore();
+}
+
+/**
+ * Interactive Physics X-Ray / Scanner Lens cutaway.
+ * Clips a circular blueprint/X-ray viewport where `drawInsideFn(ctx)` renders
+ * the hidden physics core (vectors, particles, waves, Madde-Enerji-Uzay-Zaman).
+ */
+export function drawScannerLens(ctx, cx, cy, r, opts = {}, drawInsideFn = null) {
+  const {
+    t = 0,
+    accent = '#38bdf8',
+    title = 'FİZİK TARAYICI',
+    subtitle = '',
+    dark = false
+  } = opts;
+
+  if (r < 12) return;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(2, 6, 23, 0.42)';
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = '#071222';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 2.5, 0, Math.PI * 2);
+  ctx.clip();
+
+  const bg = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
+  bg.addColorStop(0, '#0c1d36');
+  bg.addColorStop(1, '#050c18');
+  ctx.fillStyle = bg;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+  // Subtle millimeter technical grid inside lens
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.13)';
+  ctx.lineWidth = 1;
+  const step = 18;
+  const x0 = Math.floor((cx - r) / step) * step;
+  const y0 = Math.floor((cy - r) / step) * step;
+  ctx.beginPath();
+  for (let gx = x0; gx <= cx + r; gx += step) {
+    ctx.moveTo(gx, cy - r);
+    ctx.lineTo(gx, cy + r);
+  }
+  for (let gy = y0; gy <= cy + r; gy += step) {
+    ctx.moveTo(cx - r, gy);
+    ctx.lineTo(cx + r, gy);
+  }
+  ctx.stroke();
+
+  // Rotating subtle radar sweep line
+  const sweepAng = (t * 1.15) % (Math.PI * 2);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(sweepAng) * r, cy + Math.sin(sweepAng) * r);
+  ctx.stroke();
+
+  if (typeof drawInsideFn === 'function') {
+    ctx.save();
+    drawInsideFn(ctx);
+    ctx.restore();
+  }
+
+  // Subtle curved glass reflection
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.beginPath();
+  ctx.ellipse(cx - r * 0.28, cy - r * 0.36, r * 0.48, r * 0.2, -0.45, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Metallic outer ring + glowing accent rim
+  ctx.strokeStyle = dark ? '#94a3b8' : '#334155';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 2.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Cardinal reticle ticks
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (r - 9), cy + Math.sin(a) * (r - 9));
+    ctx.lineTo(cx + Math.cos(a) * (r + 3), cy + Math.sin(a) * (r + 3));
+    ctx.stroke();
+  }
+
+  if (title) {
+    ctx.font = '800 9.5px "Outfit", system-ui, sans-serif';
+    const tw = Math.max(94, ctx.measureText(title).width + 18);
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(cx - tw * 0.5, cy - r - 13, tw, 19, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title, cx, cy - r - 3.5);
+  }
+  if (subtitle) {
+    ctx.font = '700 9.5px "Outfit", system-ui, sans-serif';
+    const sw = Math.max(106, ctx.measureText(subtitle).width + 18);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(cx - sw * 0.5, cy + r - 6, sw, 19, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fde68a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(subtitle, cx, cy + r + 3.5);
+  }
+  ctx.restore();
+}
+
+const _labPhotoCache = new Map();
+
+/**
+ * Loads and caches a photorealistic asset (e.g. assets/unit1/*.webp or assets/scientists/portraits/*.jpg)
+ * safely for both browser (file:// or HTTP) and headless Node test runs.
+ */
+export function getLabPhoto(srcPath, lab) {
+  if (!srcPath || typeof Image !== 'function') return null;
+  let entry = _labPhotoCache.get(srcPath);
+  if (!entry) {
+    entry = { src: srcPath, img: null, loaded: false, failed: false };
+    _labPhotoCache.set(srcPath, entry);
+  }
+  if (entry.failed) return null;
+  if (!entry.img) {
+    const img = new Image();
+    img.onload = () => {
+      entry.loaded = true;
+      lab?.onMaterialReady?.();
+    };
+    img.onerror = () => {
+      entry.failed = true;
+    };
+    img.src = srcPath;
+    entry.img = img;
+  }
+  return (entry.loaded || (entry.img.complete && entry.img.naturalWidth > 0)) ? entry.img : null;
+}
+
+/**
+ * Draws a cached photo with aspect-preserving 'cover' or 'contain' crop, rounded frame,
+ * optional studio drop shadow, scrim, and crisp border.
+ */
+export function drawLabPhoto(ctx, img, x, y, w, h, opts = {}) {
+  if (!img || typeof ctx.drawImage !== 'function' || w <= 2 || h <= 2) return false;
+  const {
+    fit = 'cover',
+    radius = 12,
+    alpha = 1,
+    scrim = 0,
+    borderColor = null,
+    borderWidth = 1.6,
+    shadow = true,
+    bgFill = null
+  } = opts;
+  const nw = img.naturalWidth || img.width || 1;
+  const nh = img.naturalHeight || img.height || 1;
+  const imgAspect = nw / nh;
+  const boxAspect = w / h;
+
+  ctx.save();
+  if (shadow) {
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = bgFill || 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, radius);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+  }
+
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.clip();
+
+  if (bgFill) {
+    ctx.fillStyle = bgFill;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  ctx.globalAlpha = alpha;
+  if (fit === 'contain') {
+    let dw = w;
+    let dh = h;
+    if (imgAspect > boxAspect) {
+      dh = w / imgAspect;
+    } else {
+      dw = h * imgAspect;
+    }
+    ctx.drawImage(img, x + (w - dw) * 0.5, y + (h - dh) * 0.5, dw, dh);
+  } else {
+    let sx = 0, sy = 0, sw = nw, sh = nh;
+    if (imgAspect > boxAspect) {
+      sw = nh * boxAspect;
+      sx = (nw - sw) * 0.5;
+    } else {
+      sh = nw / boxAspect;
+      sy = (nh - sh) * 0.5;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+  ctx.globalAlpha = 1;
+
+  if (scrim > 0) {
+    ctx.fillStyle = `rgba(9, 13, 22, ${scrim})`;
+    ctx.fillRect(x, y, w, h);
+  }
+  ctx.restore();
+
+  if (borderColor) {
+    ctx.save();
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = borderWidth;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, radius);
+    ctx.stroke();
+    ctx.restore();
+  }
+  return true;
+}
+
+/**
+ * Computes a guaranteed-safe, inset-aware 3-zone layout (header, hero body, footer)
+ * strictly inside the visible open canvas stage so nothing ever overlaps HUD panels or each other.
+ */
+export function getStageLayout(lab, opts = {}) {
+  const ins = lab.insets || { top: 102, right: 344, bottom: 78, left: 20 };
+  const pad = opts.pad ?? 12;
+  const x = ins.left + pad;
+  const y = ins.top + pad;
+  const w = Math.max(280, lab.width - ins.left - ins.right - pad * 2);
+  const h = Math.max(220, lab.height - ins.top - ins.bottom - pad * 2);
+  const headerH = opts.headerH ?? 34;
+  const footerH = opts.footerH ?? 38;
+  const gap = opts.gap ?? 10;
+  const bodyY = y + (headerH > 0 ? headerH + gap : 0);
+  const bodyH = Math.max(140, h - (headerH > 0 ? headerH + gap : 0) - (footerH > 0 ? footerH + gap : 0));
+  return {
+    x, y, w, h, gap,
+    header: { x, y, w, h: headerH },
+    body: { x, y: bodyY, w, h: bodyH },
+    footer: { x, y: bodyY + bodyH + gap, w, h: footerH }
+  };
+}
+
+/**
+ * Word-wraps text cleanly inside maxW without ever overflowing or squishing horizontally.
+ * Returns the bottom Y coordinate after the last drawn line.
+ */
+export function drawWrappedText(ctx, text, x, y, maxW, lineH = 16, maxLines = 4) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  if (!words.length) return y;
+  const lines = [];
+  let cur = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const test = `${cur} ${words[i]}`;
+    if (ctx.measureText(test).width <= maxW) {
+      cur = test;
+    } else {
+      lines.push(cur);
+      cur = words[i];
+      if (lines.length >= maxLines - 1) {
+        const rest = [cur, ...words.slice(i + 1)].join(' ');
+        cur = rest;
+        break;
+      }
+    }
+  }
+  lines.push(cur);
+  let cy = y;
+  lines.slice(0, maxLines).forEach((ln) => {
+    ctx.fillText(ln, x, cy, maxW);
+    cy += lineH;
+  });
+  return cy;
+}
+
+/**
+ * Draws a sleek, full-width header bar strictly inside layout.header.
+ */
+export function drawStageHeader(ctx, rect, title, opts = {}) {
+  const { accent = '#0ea5e9', badge = '', dark = false } = opts;
+  ctx.save();
+  ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.94)';
+  ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(15, 23, 42, 0.12)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Left accent bar
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.roundRect(rect.x + 1, rect.y + 6, 4, rect.h - 12, 2);
+  ctx.fill();
+
+  let badgeW = 0;
+  if (badge) {
+    ctx.font = '700 10.5px "Outfit", system-ui, sans-serif';
+    badgeW = Math.min(180, ctx.measureText(badge).width + 20);
+    const bx = rect.x + rect.w - badgeW - 8;
+    const by = rect.y + 6;
+    ctx.fillStyle = `${accent}24`;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, badgeW, rect.h - 12, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badge, bx + badgeW * 0.5, rect.y + rect.h * 0.5 + 0.5, badgeW - 10);
+  }
+
+  ctx.font = '700 12px "Outfit", system-ui, sans-serif';
+  ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  const maxTextW = rect.w - 26 - (badgeW > 0 ? badgeW + 14 : 0);
+  ctx.fillText(title, rect.x + 14, rect.y + rect.h * 0.5 + 0.5, maxTextW);
+  ctx.restore();
+}
+
+/**
+ * Draws a crisp, structured bottom telemetry/status dock strictly inside layout.footer.
+ * Accepts an array of { label, value, accent } items so measurements sit cleanly in one row with zero overlap.
+ */
+export function drawStageFooter(ctx, rect, items = [], opts = {}) {
+  const { dark = false, accent = '#10b981', message = '' } = opts;
+  ctx.save();
+  ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.94)';
+  ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(15, 23, 42, 0.12)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  if (items.length > 0) {
+    const colW = rect.w / items.length;
+    items.forEach((it, idx) => {
+      const cx = rect.x + idx * colW;
+      if (idx > 0) {
+        ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(15, 23, 42, 0.1)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, rect.y + 8);
+        ctx.lineTo(cx, rect.y + rect.h - 8);
+        ctx.stroke();
+      }
+      const cAccent = it.accent || accent;
+      ctx.fillStyle = cAccent;
+      ctx.beginPath();
+      ctx.arc(cx + 12, rect.y + rect.h * 0.5, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = '600 9.5px "Outfit", system-ui, sans-serif';
+      ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+      ctx.fillText(it.label, cx + 22, rect.y + 12, colW - 28);
+
+      ctx.font = '700 11.5px "JetBrains Mono", "Outfit", monospace';
+      ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
+      ctx.fillText(it.value, cx + 22, rect.y + 26, colW - 28);
+    });
+  } else if (message) {
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.roundRect(rect.x + 1, rect.y + 7, 4, rect.h - 14, 2);
+    ctx.fill();
+    ctx.font = '600 11.5px "Outfit", system-ui, sans-serif';
+    ctx.fillStyle = dark ? '#e2e8f0' : '#1e293b';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(message, rect.x + 14, rect.y + rect.h * 0.5 + 0.5, rect.w - 24);
+  }
+  ctx.restore();
+}
+
+/**
+ * Draws a clean horizontal progress/telemetry bar inside a docked inspector panel.
+ */
+export function drawMetricBar(ctx, x, y, w, label, valueText, frac, opts = {}) {
+  const { accent = '#0ea5e9', dark = false } = opts;
+  const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 10.5px "Outfit", system-ui, sans-serif';
+  ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+  ctx.textAlign = 'left';
+  ctx.fillText(label, x, y + 7, w * 0.62);
+
+  ctx.font = '700 11px "JetBrains Mono", monospace';
+  ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
+  ctx.textAlign = 'right';
+  ctx.fillText(valueText, x + w, y + 7, w * 0.38);
+
+  const barY = y + 18;
+  ctx.fillStyle = dark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(15, 23, 42, 0.1)';
+  ctx.beginPath();
+  ctx.roundRect(x, barY, w, 7, 3.5);
+  ctx.fill();
+
+  if (f > 0.01) {
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.roundRect(x, barY, Math.max(7, w * f), 7, 3.5);
+    ctx.fill();
+  }
   ctx.restore();
 }

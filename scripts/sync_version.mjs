@@ -5,6 +5,7 @@
  * Pass --check to fail with exit code 1 if anything is out of sync.
  */
 import { syncOfflineMedia } from './offline_media.mjs';
+import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -35,7 +36,22 @@ const nextLesson = origLesson.replace(/version: '\d+\.\d+\.\d+'/, `version: '${v
 const nextIndex = origIndex.replace(/(\?v=)\d+\.\d+\.\d+/g, `$1${version}`);
 
 const origSw = readFileSync(swPath, 'utf8');
-const nextSw = origSw.replace(
+// Keep the source fallback usable when the split ESM bundle cannot load.
+const { metafile } = await build({
+  absWorkingDir: rootDir,
+  entryPoints: ['src/core/app.js'],
+  bundle: true,
+  metafile: true,
+  write: false
+});
+const modules = Object.keys(metafile.inputs).sort().map(path => `  './${path}',`);
+const moduleBlock = /  \/\/ BEGIN generated modules[\s\S]*?  \/\/ END generated modules/;
+if (!moduleBlock.test(origSw)) throw new Error('Missing module list markers in sw.js');
+const nextSw = origSw.replace(moduleBlock, [
+  '  // BEGIN generated modules',
+  ...modules,
+  '  // END generated modules'
+].join('\n')).replace(
   /(const cacheName = `\$\{cachePrefix\})\d+\.\d+\.\d+(`;)/,
   `$1${version}$2`
 );

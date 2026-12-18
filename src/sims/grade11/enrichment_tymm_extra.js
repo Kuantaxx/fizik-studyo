@@ -105,9 +105,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
     onControlChange(st) {
       st.t = 0;
     },
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const h0 = clamp(st.h0 ?? 16, 0, 40);
       const vRel = clamp(st.vRel ?? 18, 8, 32);
@@ -356,7 +354,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Yarış Arabası Aerodinamiği: Bastırma Kuvveti (Downforce) ve Viraj Hızı',
+    title: 'Yarış Arabası Aerodinamiği: Bastırma Kuvveti ve Viraj Hızı',
     formula: 'F_d = ½ρ(C_L A)v² ,  μ_s(mg + F_d) = mv²/r',
     skill: 'FBAB12 • Bernoulli Bastırma Kuvvetini Çembersel Hareketle Birleştirme',
     outcome: 'Yarış aracının kütlesi, kanat ayarı ve viraj sürati arasındaki ilişkiyi araştırır.',
@@ -404,9 +402,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const clA = clamp(st.clA ?? 2.25, 0, 3.0);
       const radius = clamp(st.radius ?? 65, 25, 100);
@@ -1586,9 +1582,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const scanX = clamp(st.scanX ?? 0, -30, 30);
       const depth = clamp(st.depth ?? 10, 4, 25);

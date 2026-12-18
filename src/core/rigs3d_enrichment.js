@@ -1,3 +1,4 @@
+import { evalBallastAt } from '../sims/grade9/enrichment_tymm.js';
 /**
  * Bespoke 3D Apparatus Rigs — Priority Enrichment (*-zengin) Experiments
  *  - FİZ.9.3.5-zengin  : Hava Kesesi ve Denizaltı Dalış Dengesi
@@ -288,10 +289,11 @@ export function createEnrichmentRig3D(sim) {
         if (!ctx) return;
         const isFish = st.model === 'fish';
         const fill = clamp((Number(st.ballast ?? 46)) / 100, 0, 1);
-        const depth = clamp(Number.isFinite(st._depth) ? st._depth : Number(st.depth ?? 10), 0, 30);
+        const depth = clamp(Number.isFinite(st.curDepth) ? st.curDepth : Number(st.depth ?? 10), 0, 30);
         const rho = clamp(Number(st.waterRho ?? 1025), 1000, 1200);
         const pAtm = CONST.P_atm;
-        const pAbs = pAtm + rho * CONST.g * depth;
+        const hydro = evalBallastAt(st, depth);
+        const pAbs = hydro.pAbs;
         const pRatio = pAbs / pAtm;
 
         ctx.subGroup.visible = !isFish;
@@ -305,15 +307,12 @@ export function createEnrichmentRig3D(sim) {
         ctx.spin += clamp(dt, 0, 0.05) * (isFish ? 3.5 : 5.5);
         ctx.propeller.rotation.x = ctx.spin;
 
-        const vAirFrac = Math.max(0.18, (1 - fill * 0.78) / Math.pow(pRatio, 0.65));
+        const vAirFrac = (1 - fill) / pRatio;
         const rScale = Math.cbrt(vAirFrac);
         ctx.bladder.scale.set(1.55 * rScale, 0.72 * rScale, 0.62 * rScale);
 
-        const vDisp = isFish ? 0.58 + (0.42 * (1 - fill)) / pRatio : 1.0;
-        const mWater = isFish ? 0.08 * 0.42 * rho : fill * 0.42 * rho;
-        const totalMass = 820 + mWater;
-        const fB = (rho * vDisp * CONST.g) / 10000;
-        const fG = (totalMass * CONST.g) / 10000;
+        const fB = hydro.effBuoyant / 10000;
+        const fG = hydro.weight / 10000;
         setArrowLengthY(ctx.arrowB, fB * 0.92);
         setArrowLengthY(ctx.arrowG, -fG * 0.92);
 
@@ -330,7 +329,8 @@ export function createEnrichmentRig3D(sim) {
         const sal = (rho - 1000) / 200;
         ctx.waterMat.color?.setRGB?.(0.01 + sal * 0.06, 0.52 - sal * 0.08, 0.78 - sal * 0.12);
         if (ctx.pressureGauge?.setFraction) ctx.pressureGauge.setFraction(clamp((pRatio - 1) / 3.6, 0, 1));
-        const stateTag = Math.abs(fB - fG) < 0.04 ? 'Askıda Denge' : fB > fG ? 'Yükseliyor ▲' : 'Dalıyor ▼';
+        const stateTag = hydro.onBottom ? 'Dipte' : Math.abs(hydro.effFNet) < 12
+          ? 'Denge' : hydro.effFNet > 0 ? 'Net kuvvet ↑' : 'Net kuvvet ↓';
         paintHudLines(
           ctx.hud,
           `${isFish ? 'F' : 'S'}|${depth.toFixed(1)}|${pRatio.toFixed(2)}|${Math.round(fill * 100)}|${stateTag}`,
@@ -960,7 +960,7 @@ export function createEnrichmentRig3D(sim) {
         if (ctx.icGauge?.setFraction) ctx.icGauge.setFraction(clamp(driveFrac, 0, 1));
         if (ctx.vceGauge?.setFraction) ctx.vceGauge.setFraction(clamp(vce / Math.max(1, vcc), 0, 1));
 
-        ctx.phaseT = (ctx.phaseT || 0) + 0.025 * (0.25 + driveFrac * 2.2);
+        ctx.phaseT = (st.t || 0) * 1.5 * (0.25 + driveFrac * 2.2);
         for (const d of ctx.carrierDots || []) {
           d.visible = driveFrac > 0.02;
           const u = (ctx.phaseT + d.userData.phase) % 1;

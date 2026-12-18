@@ -106,7 +106,7 @@ const TY100_PHOTO_META = Object.freeze({
     posX: 0.50,
     posY: 0.50,
     cssPos: '50% 50%',
-    credit: 'TYMM Sanal Fizik Laboratuvarı',
+    credit: 'TYMM Sanal Fizik Laboratuarı',
     license: 'Özgün Görsel',
     source: '',
     caption: 'Karapınar GES — Konya güneş enerjisi santrali hava görünümü'

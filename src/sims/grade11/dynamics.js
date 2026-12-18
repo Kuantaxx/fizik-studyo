@@ -504,12 +504,12 @@ export const GRADE11_DYNAMICS = [
       { id: 'fPush', label: 'Etkileşim Kuvveti', screen: 'basic', min: 5, max: 60, step: 5, default: 25, unit: 'N', visibleWhen: (st) => st.lawMode === 'third' }
     ],
     presets: [
-      { label: 'Sürtünmesiz', values: { lawMode: 'second', m1: 4, m2: 2, muS: 0, muK: 0 } },
-      { label: 'Statik Denge', values: { lawMode: 'second', m1: 6, m2: 1.5, muS: 0.4, muK: 0.3 } },
-      { label: 'Kinetik Hızlanma', values: { lawMode: 'second', m1: 4, m2: 3, muS: 0.35, muK: 0.25 } },
-      { label: 'I. Yasa: Eylemsizlik', values: { lawMode: 'first', m1: 4, muK: 0, v0: 4.5 } },
-      { label: 'I. Yasa: Sürtünmeli Fren', values: { lawMode: 'first', m1: 4, muK: 0.25, v0: 6.0 } },
-      { label: 'III. Yasa: Etki–Tepki', values: { lawMode: 'third', m1: 6, m2: 2, fPush: 25 } }
+      { label: 'Sürtünmesiz', targetScreen: 'advanced', values: { lawMode: 'second', m1: 4, m2: 2, muS: 0, muK: 0 } },
+      { label: 'Statik Denge', targetScreen: 'advanced', values: { lawMode: 'second', m1: 6, m2: 1.5, muS: 0.4, muK: 0.3 } },
+      { label: 'Kinetik Hızlanma', targetScreen: 'advanced', values: { lawMode: 'second', m1: 4, m2: 3, muS: 0.35, muK: 0.25 } },
+      { label: 'I. Yasa: Eylemsizlik', targetScreen: 'basic', values: { lawMode: 'first', m1: 4, muK: 0, v0: 4.5 } },
+      { label: 'I. Yasa: Sürtünmeli Fren', targetScreen: 'basic', values: { lawMode: 'first', m1: 4, muK: 0.25, v0: 6.0 } },
+      { label: 'III. Yasa: Etki–Tepki', targetScreen: 'basic', values: { lawMode: 'third', m1: 6, m2: 2, fPush: 25 } }
     ],
     probe: {
       question: 'Sürtünmesiz yatay masadaki m₁ kütlesi, makaradan geçen iple asılı m₂ kütlesine bağlıdır. Sistem serbest bırakıldığında ip gerilmesi T için hangisi doğrudur?',

@@ -535,6 +535,150 @@
   background: var(--sb-surface);
 }
 
+#sandboxLabModal .sb-safety-signs {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--sb-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--sb-border-strong);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}
+
+#sandboxLabModal .sb-safety-signs.hidden {
+  display: none;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-hud-lbl {
+  display: none;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-signs-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-sign-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-sign-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 1px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 130ms var(--sb-ease), background-color 130ms var(--sb-ease), border-color 130ms var(--sb-ease);
+}
+
+#sandboxLabModal .sb-safety-signs .safety-sign-btn svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-sign-btn:hover,
+#sandboxLabModal .sb-safety-signs .safety-sign-btn:focus-visible,
+#sandboxLabModal .sb-safety-signs .safety-sign-item.is-open .safety-sign-btn {
+  transform: translateY(-1px) scale(1.08);
+  background: var(--sb-hover);
+  border-color: var(--sb-border-strong);
+  outline: none;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-sign-tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  top: auto;
+  right: 0;
+  left: auto;
+  z-index: 80;
+  width: min(264px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--sb-surface);
+  color: var(--sb-ink);
+  border: 1px solid var(--sb-border-strong);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 140ms var(--sb-ease), transform 140ms var(--sb-ease);
+  text-align: left;
+  white-space: normal;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-sign-item:hover .safety-sign-tooltip,
+#sandboxLabModal .sb-safety-signs .safety-sign-item:focus-within .safety-sign-tooltip,
+#sandboxLabModal .sb-safety-signs .safety-sign-item.is-open .safety-sign-tooltip {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-tip-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-tip-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-tip-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-tip-kind {
+  font: 700 10px/1.2 var(--sb-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sb-accent);
+}
+
+#sandboxLabModal .sb-safety-signs .safety-tip-kind.is-warning {
+  color: #b45309;
+}
+
+:is([data-theme="midnight"], [data-theme="dark"], [data-theme="slate"], [data-theme="chalkboard"], [data-theme="cyber"]) #sandboxLabModal .sb-safety-signs .safety-tip-kind.is-warning {
+  color: #fbbf24;
+}
+
+#sandboxLabModal .sb-safety-signs .safety-tip-title {
+  font: 650 12.5px/1.25 var(--sb-font);
+  color: var(--sb-ink);
+}
+
+#sandboxLabModal .sb-safety-signs .safety-tip-desc {
+  margin: 0;
+  font: 400 12px/1.45 var(--sb-font);
+  color: var(--sb-secondary);
+}
+
 #sandboxLabModal .sb-stage-title-wrap {
   display: flex;
   flex-direction: column;

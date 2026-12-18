@@ -28,6 +28,42 @@ import { buildPhysicsSolution, generateSweepValues } from '../src/core/formula_a
     return sim.measure(Object.assign(state, values));
   };
   const heated = sample('FİZ.9.4.4', { t: 18 });
+  const wire = { tool: 'micrometer', sizeMm: 2.73, jawMm: 2.74 };
+  assert.equal(sample('FİZ.9.2.1-kumpas', wire).metrics[3].value, '+0.01');
+  assert.equal(sample('FİZ.9.2.1-kumpas', { ...wire, jawMm: 2.73 }).metrics[3].value, 'Sıkıştırıldı');
+  const drop = sample('FİZ.11.1.1', { H: 15, g: 10 });
+  close(drop.plot.xMax, Math.sqrt(3));
+  close(drop.plot.curveFn(drop.plot.xMax), 10 * Math.sqrt(3));
+
+  const coil = ALL_SIMS.find(sim => sim.code === 'FİZ.11.2.11-ozinduksiyon');
+  const circuit = { inductance: 2, resistance: 8, voltage: 12, switchState: 'closed' };
+  coil.init(circuit);
+  coil.update(circuit, 0.05);
+  const current = 1.5 * (1 - Math.exp(-0.05 / 0.25));
+  close(coil.measure(circuit).plot.point.y, current);
+  circuit.switchState = 'open';
+  coil.onControlChange(circuit, 'switchState');
+  close(coil.measure(circuit).plot.point.y, current);
+  coil.onControlChange(circuit, 'switchState');
+  close(coil.measure(circuit).plot.point.y, current);
+  coil.update(circuit, 4);
+  close(coil.measure(circuit).plot.point.y, current * Math.exp(-16));
+
+  const foil = ALL_SIMS.find(sim => sim.code === 'FİZ.12.4.7-rutherford');
+  const beam = { model: 'rutherford', foilZ: '79', energyMeV: 5.5, beamRate: 3 };
+  foil.init(beam);
+  for (let step = 0; step < 1200; step++) foil.update(beam, 1 / 7.5);
+  const hits = beam.smallCount + beam.midCount + beam.backCount;
+  assert.ok(hits > 100000);
+  // Backscatter occurs inside a disk of radius d₀/2 in the incident beam.
+  const expected = (1.44 * 79 / 5.5 / 650) ** 2;
+  assert.ok(Math.abs(beam.backCount / hits - expected) < 0.0004);
+  beam.model = 'thomson';
+  foil.onControlChange(beam, 'model');
+  for (let step = 0; step < 30; step++) foil.update(beam, 1 / 7.5);
+  assert.ok(beam.smallCount > 0);
+  assert.equal(beam.midCount + beam.backCount, 0);
+  assert.equal(foil.measure(beam).plot.curveFn(20), 0);
   close(heated.plot.point.y, heated.plot.curveFn(18));
   assert.equal(sample('FİZ.9.4.4', { t: 0 }).metrics[1].value, '0.0');
   const cut = sample('FİZ.11.1.9', { cut: 1 });
@@ -216,7 +252,9 @@ for (const sim of ALL_SIMS) {
 
       for (let step = 0; step < 30; step++) {
         state.t += 1 / 60;
+        const engineTime = state.t;
         if (typeof sim.update === 'function') sim.update(state, 1 / 60);
+        assert.equal(state.t, engineTime, `${sim.code} ${cfg.name}: update changed engine time`);
       }
 
       assert.equal(typeof sim.render2D, 'function', `${sim.code}: missing 2D renderer`);
@@ -273,6 +311,65 @@ function runExperiment(code, overrides = {}, seconds = 0) {
     sim.update(st, 1 / 60);
   }
   return { sim, st, m: sim.measure(st) };
+}
+
+{
+  // A late animation frame must not erase a collision or rewind the engine clock.
+  for (const [v0, tReact, obstacleDist, impactSpeed] of [
+    [30, 1, 20, 30], [20, 0.6, 40, Math.sqrt(400 - 15 * (38.2 - 12))]
+  ]) {
+    const { sim, st } = runExperiment('FİZ.10.1.3-fren', { v0, tReact, obstacleDist });
+    st.t = 6;
+    sim.update(st, 6);
+    assert.equal(st.collided, true);
+    assert.equal(st.x, obstacleDist - 1.8);
+    assert.equal(st.t, 6);
+    assert.ok(Math.abs(st.v - impactSpeed) < 1e-8);
+    assert.equal(sim.measure(st).plot.point.x, st.eventTime);
+  }
+  const safe = runExperiment('FİZ.10.1.3-fren', { obstacleDist: 45 }, 4);
+  assert.ok(safe.st.stopped && !safe.st.collided);
+  const soft = runExperiment('FİZ.12.2.1-destek', { rowIdx: 5, springKey: 'soft', extraLoadN: 10 });
+  assert.equal(soft.st.xDyn, 1.75);
+  assert.equal(soft.m.plot.point.y, 35);
+  assert.ok(soft.m.plot.xMax >= 1.75 && soft.m.plot.yMax >= 35);
+  assert.equal(runExperiment('FİZ.12.2.1-destek').m.plot.point.x, 0.3);
+  const virtual = runExperiment('FİZ.11.3.4-destek', { zone: '0.6', dShift: 0.3, focal: 15 });
+  assert.deepEqual(virtual.m.row.slice(2, 5).map(Number), [13.5, -135, 10]);
+  const inner = runExperiment('FİZ.11.3.4-destek', { zone: '2', dShift: -0.1 });
+  assert.match(inner.m.row[5], /Büyük/);
+  assert.equal(runExperiment('FİZ.12.4.7', { atom: 'h', charge: 'positive', energyLevel: 4 }).m.plot, null);
+  const wall = runExperiment('FİZ.9.4.6-zengin', { mat: 'none', insCm: 6 }, 3);
+  assert.equal(wall.m.plot.point.x, 0);
+  assert.equal(wall.m.plot.point.y, wall.m.plot.curveFn(0));
+  const wallStep = buildPhysicsSolution(wall.sim, wall.st, wall.m).steps.at(-1).math;
+  assert.ok(wallStep.includes(`= ${Number(wall.m.metrics[0].value)} W/m²`), wallStep);
+}
+
+{
+  const wheel = runExperiment('FİZ.9.2.7', { radius: 1.2, omega: 3 }, 1).m;
+  assert.equal(Number(wheel.metrics[0].value), 3.6);
+  assert.equal(Number(wheel.metrics[1].value), 2.09);
+  assert.equal(wheel.plot.curveFn(0), 0);
+  assert.ok(Math.abs(wheel.plot.curveFn(Math.PI / 3) - 7.2) < 1e-9);
+  assert.ok(Math.abs(wheel.plot.point.y - 3.6 * (1 - Math.cos(3))) < 1e-9);
+  for (const [bozunma, deltaA, deltaZ] of [['alfa', -4, -2], ['beta', 0, 1], ['gama', 0, 0]]) {
+    const m = runExperiment('FİZ.12.4.8-radyoaktivite', { bozunma }).m;
+    assert.deepEqual(m.row.slice(-2).map(Number), [deltaA, deltaZ]);
+    assert.deepEqual(m.metrics.slice(2, 4).map(item => Number(item.value)), [deltaA, deltaZ]);
+  }
+  for (const code of ['FİZ.11.3.4', 'FİZ.11.3.9']) {
+    const m = runExperiment(code, { activeScreen: 'rays', pointMode: 'discover', f: 1.5 }).m;
+    assert.deepEqual(m.metrics.slice(2, 4).map(item => Number(item.value)), [1.5, 3]);
+  }
+  const pumpSetup = { roomT: 21, setT: 22, qNeed: 8, outT: 14 };
+  const warming = runExperiment('FİZ.9.4.5-zengin', pumpSetup, 0.5);
+  const pump = runExperiment('FİZ.9.4.5-zengin', pumpSetup, 1);
+  // Both readings are in the deadband, on opposite sides of the switching event.
+  for (const { st } of [warming, pump]) assert.ok(st.roomTDyn > 22 && st.roomTDyn < 22.5);
+  assert.ok(Number(warming.m.metrics[1].value) > 0);
+  assert.equal(Number(pump.m.metrics[1].value), 0);
+  assert.equal(Number(pump.m.row[0]), Number(pump.st.roomTDyn.toFixed(1)));
 }
 
 const motion = runExperiment('FİZ.10.1.1', { vA: 20, vB: 16, xB0: 80 }, 8).m.plot;
@@ -622,14 +719,14 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
 {
   const byCode = new Map(ALL_SIMS.map(sim => [sim.code, sim]));
   assert.equal(byCode.size, ALL_SIMS.length);
-  assert.equal(ALL_SIMS.length, 174);
+  assert.equal(ALL_SIMS.length, 184);
   const primarySims = ALL_SIMS.filter(sim => !sim.supplementary);
   const supplementarySims = ALL_SIMS.filter(sim => sim.supplementary);
   assert.equal(primarySims.length, 110);
-  assert.equal(supplementarySims.length, 64);
+  assert.equal(supplementarySims.length, 74);
   assert.equal(supplementarySims.filter(sim => sim.code.endsWith('-zengin')).length, 29);
   const supportSims = supplementarySims.filter(sim => sim.supportOnly);
-  assert.equal(supportSims.length, 14);
+  assert.equal(supportSims.length, 20);
   for (const sim of supportSims) {
     assert.equal(sim.support, true, `${sim.code} must set support: true`);
     assert.equal(sim.supplementary, true, `${sim.code} must set supplementary: true`);
@@ -638,7 +735,7 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
     assert.ok(!sim.enrichment && !sim.enrichmentOnly, `${sim.code} must stay distinct from enrichment`);
   }
   assert.deepEqual([9, 10, 11, 12].map(grade => ALL_SIMS.filter(sim => sim.grade === grade).length),
-    [40, 39, 55, 40]);
+    [43, 41, 59, 41]);
 
   const standaloneOutcomeCodes = ['FİZ.10.1.3', 'FİZ.11.1.7', 'FİZ.11.3.3', 'FİZ.11.3.10', 'FİZ.12.2.2'];
   for (const code of standaloneOutcomeCodes) {
@@ -678,8 +775,8 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
   assert.equal(Number(pair.metrics[2].value), 0);
   assert.equal(single.metrics[0].value, 1);
   assert.ok(Number(single.metrics[2].value) < 0);
-  const tilted = runExperiment('FİZ.9.1.3', { angleDeg: 55 }).m.plot;
-  near(tilted.point.y, tilted.curveFn(55));
+  const tilted = runExperiment('FİZ.9.1.3', { scientistIdx: 3, rampDeg: 40 }).m.plot;
+  near(tilted.point.y, tilted.curveFn(40));
   assert.ok(tilted.yMax > tilted.point.y);
   const track = runExperiment('FİZ.9.2.6', { motionMode: 'auto', angleDeg: 90, duration: 10, radius: 4 }).m;
   near(Number(track.metrics[2].value), 8 * Math.PI / 10, 0.005);
@@ -704,10 +801,10 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
     rayOut: arrow(),
     rayVirtual: { visible: false, geometry: { attributes: { position: { setXYZ() {}, needsUpdate: false }, lineDistance: { setX() {}, needsUpdate: false } } } }
   };
-  byCode.get('FİZ.11.3.9').update3D(null, lens, { lensType: 'convex', f: 1.8, dObj: 1.8, hObj: 1.2 });
+  byCode.get('FİZ.11.3.9').update3D(null, lens, { activeScreen: 'image', lensType: 'convex', f: 1.8, dObj: 1.8, hObj: 1.2 });
   assert.equal(lens.imgBox.visible, false);
   assert.equal(lens.rayVirtual.visible, false);
-  byCode.get('FİZ.11.3.9').update3D(null, lens, { lensType: 'convex', f: 1.8, dObj: 0.6, hObj: 1.2 });
+  byCode.get('FİZ.11.3.9').update3D(null, lens, { activeScreen: 'image', lensType: 'convex', f: 1.8, dObj: 0.6, hObj: 1.2 });
   near(lens.objBox.position.x, -0.6);
   assert.equal(lens.imgBox.visible, true);
   assert.equal(lens.rayVirtual.visible, true);

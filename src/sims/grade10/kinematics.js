@@ -159,6 +159,7 @@ export const GRADE10_KINEMATICS = [
       const upper = 18 * u;
       const inset = 11 * u;
       lab.setView((trackMin + trackMax) * 0.5, 4 * u, span + 2 * inset, 'm');
+      lab.drawStudioBay({ mode: 'mechanics' });
       // Each lane has its own timing strip, with the same world origin on both lanes.
       drawTimingStraight(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, 0, 4.8 * u, '#77c9ee');
       drawTimingStraight(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, upper, 4.8 * u, '#f5a781');
@@ -371,6 +372,7 @@ export const GRADE10_KINEMATICS = [
       const trackLeft = center - span * 0.5 - 10 * u;
       const trackRight = center + span * 0.5 + 10 * u;
       lab.setView(center, 1.5 * u, span + 28 * u, 'm');
+      lab.drawStudioBay({ mode: 'mechanics' });
       const { ctx, colors: c } = lab;
       drawDynamicsRail(lab, trackLeft, trackRight, 0, 4.8 * u);
       ctx.save();
@@ -509,7 +511,12 @@ export const GRADE10_KINEMATICS = [
       lab.queueLabel(regime, center, 28 * u, { color: regimeColor });
       ctx.restore();
 
-      lab.drawCart(x, 0, 16 * u, 6.1 * u, { color: PALETTE.indigo, travel: x });
+      lab.drawCart(x, 0, 16 * u, 6.1 * u, {
+        style: 'road',
+        color: PALETTE.indigo,
+        travel: x,
+        facing: Math.abs(v) > 0.05 ? v : (state.v0 || 1)
+      });
       lab.queueLabel('x = 0', 0, 14.5 * u, { color: PALETTE.blue });
 
       // Live velocity & acceleration vectors
@@ -664,6 +671,7 @@ export const GRADE10_KINEMATICS = [
     },
     render2D(lab, state) {
       lab.setView(3, 27, 94, '', 72);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -988,7 +996,7 @@ export const GRADE10_KINEMATICS = [
           xLabel: 't (s)',
           yLabel: 'Hız (m/s)',
           xMin: 0,
-          xMax: Math.max(3, Math.ceil(tFlight)),
+          xMax: tFlight,
           yMin: 0,
           yMax: Math.max(20, Math.ceil(g * tFlight / 5) * 5),
           color: PALETTE.emerald,
@@ -1067,6 +1075,7 @@ export const GRADE10_KINEMATICS = [
       const R = state.v0x * tFlight;
       const worldW = Math.max(95, R + 32);
       lab.setView((R - 11) / 2, state.H * 0.48, worldW, '', state.H * 1.25 + 8);
+      lab.drawStudioBay({ mode: 'mechanics' });
 
       const ctx = lab.ctx;
       const c = lab.colors;

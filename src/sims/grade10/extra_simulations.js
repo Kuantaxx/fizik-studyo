@@ -234,6 +234,7 @@ export const GRADE10_EXTRA_SIMS = [
       st.phase = 'react';
       st.collided = false;
       st.stopped = false;
+      st.eventTime = null;
       st.wheelAngle = 0;
       st.finished = false;
     },
@@ -267,7 +268,8 @@ export const GRADE10_EXTRA_SIMS = [
       st.wheelAngle = st.x / 0.36;
 
       const stopLimit = st.obstacleDist - 1.8;
-      if (st.x >= stopLimit && st.v > 0.15) {
+      const stoppingDistance = st.v0 * st.tReact + st.v0 ** 2 / (2 * aBrake);
+      if (st.x >= stopLimit && stoppingDistance > stopLimit) {
         const xReact = st.v0 * st.tReact;
         let tHit = tNow;
         if (stopLimit <= xReact) {
@@ -277,7 +279,7 @@ export const GRADE10_EXTRA_SIMS = [
           tHit = st.tReact + Math.max(0, (st.v0 - Math.sqrt(disc)) / aBrake);
         }
         const hit = evalMotion(tHit);
-        st.t = tHit;
+        st.eventTime = tHit;
         st.phase = hit.phase;
         st.x = stopLimit;
         st.v = hit.v;
@@ -288,7 +290,7 @@ export const GRADE10_EXTRA_SIMS = [
       }
 
       if (tNow >= tStop || (st.phase === 'brake' && st.v <= 0.001)) {
-        st.t = tStop;
+        st.eventTime = tStop;
         const done = evalMotion(tStop);
         st.phase = 'brake';
         st.x = done.x;
@@ -691,7 +693,7 @@ export const GRADE10_EXTRA_SIMS = [
       ctx.stroke();
 
       // Current time marker
-      const curX = mapX(Math.min(st.t, st.tReact + tBrake));
+      const curX = mapX(Math.min(st.eventTime ?? st.t, st.tReact + tBrake));
       const curY = mapY(st.v);
       ctx.fillStyle = PALETTE.amber;
       ctx.beginPath();
@@ -702,7 +704,7 @@ export const GRADE10_EXTRA_SIMS = [
       const statusText = st.collided
         ? `Engele Çarptı · Gereken Durma Yolu: ${fmt(xTotal, 1)} m`
         : st.stopped
-          ? `Güvenli Duruş · Kalan Mesafe: ${fmt(Math.max(0, st.obstacleDist - st.x), 1)} m`
+          ? `Güvenli Duruş · Kalan Mesafe: ${fmt(Math.max(0, st.obstacleDist - 1.8 - st.x), 1)} m`
           : `${surf.name} · ${st.phase === 'react' ? 'Tepki Aşaması' : 'Frenleme Aşaması'}`;
       lab.queueLabel(
         statusText,
@@ -766,7 +768,7 @@ export const GRADE10_EXTRA_SIMS = [
             if (t <= st.tReact) return st.v0;
             return Math.max(0, st.v0 - aBrake * (t - st.tReact));
           },
-          point: { x: Math.min(st.t, st.tReact + tBrake), y: st.v }
+          point: { x: Math.min(st.eventTime ?? st.t, st.tReact + tBrake), y: st.v }
         }
       };
     }
@@ -1812,9 +1814,7 @@ export const GRADE10_EXTRA_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t += dt;
-    },
+    update() {},
     render2D(lab, st) {
       lab.setView(0, 0, 12.6, 'm', 6.8);
       lab.drawStudioBay({ mode: 'wave' });
@@ -2125,9 +2125,7 @@ export const GRADE10_EXTRA_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t += dt;
-    },
+    update() {},
     render2D(lab, st) {
       lab.setView(0, 0, 11.6, '', 6.5);
       lab.drawStudioBay({ mode: 'wave' });

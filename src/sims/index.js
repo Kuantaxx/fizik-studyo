@@ -1,3 +1,4 @@
+import { visibleOnScreen } from '../core/screen_visibility.js';
 import { withCourseProject, buildCourseProjects } from './course_projects.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — Unified Modular Simulation Registry (Grades 9-12)
@@ -301,7 +302,7 @@ const ENV_PRESET_GROUPS = [
 export function isControlVisible(ctrl, state) {
   if (!ctrl) return false;
   const activeScr = state?.activeScreen;
-  if (ctrl.screen && activeScr && activeScr !== 'combined' && ctrl.screen !== activeScr) {
+  if (!visibleOnScreen(activeScr, ctrl.screen)) {
     return false;
   }
   if (typeof ctrl.visibleWhen === 'function') {

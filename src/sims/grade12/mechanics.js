@@ -540,10 +540,10 @@ export const GRADE12_MECHANICS = [
       }
     ],
     presets: [
-      { label: 'Merkezi Esnek (e = 1)', values: { m1: 2.0, v1i: 4.0, m2: 2.0, v2i: 0.0, e: 1.0 } },
-      { label: 'Merkezi Esnek Olmayan (e = 0)', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.0 } },
-      { label: 'Karşıdan Merkezi Esnek', values: { m1: 2.0, v1i: 3.5, m2: 4.0, v2i: -2.0, e: 1.0 } },
-      { label: 'Uzun Temas (Tampon)', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.2, contactMs: 110, plotMode: 'impulse' } }
+      { label: 'Merkezi Esnek (e = 1)', targetScreen: 'basic', values: { m1: 2.0, v1i: 4.0, m2: 2.0, v2i: 0.0, e: 1.0, contactMs: 50, plotMode: 'energy' } },
+      { label: 'Merkezi Esnek Olmayan (e = 0)', targetScreen: 'basic', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.0, contactMs: 50, plotMode: 'energy' } },
+      { label: 'Karşıdan Merkezi Esnek', targetScreen: 'basic', values: { m1: 2.0, v1i: 3.5, m2: 4.0, v2i: -2.0, e: 1.0, contactMs: 50, plotMode: 'energy' } },
+      { label: 'Uzun Temas (Tampon)', targetScreen: 'advanced', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.2, contactMs: 110, plotMode: 'impulse' } }
     ],
     probe: {
       question: 'Sürtünmesiz yatay düzlemde 2 kg kütleli araba 6 m/s hızla durgun 4 kg kütleli arabaya çarpıp kenetleniyor (e = 0). Ortak hız kaç m/s olur?',

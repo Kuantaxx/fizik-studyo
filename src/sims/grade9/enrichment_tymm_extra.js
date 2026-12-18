@@ -6,7 +6,7 @@
  *  - FİZ.9.4.2-zengin : Özel Termometre Tasarımı ve Ölçeklendirme (°X – °C – K)
  *  - FİZ.9.4.5-zengin : ★ Bimetal Termostat ve Isı Pompası (COP) Modeli
  */
-import { CONST, clamp, fmt } from '../../core/math.js';
+import { CONST, clamp, fmt, solveHeatPump, heatPumpState } from '../../core/math.js';
 import { PALETTE, drawRichText } from '../../core/canvas2d.js';
 import {
   DEG,
@@ -64,7 +64,7 @@ function solveVelocityTrip(speedKmh, headingDeg, tripMin, turnDeg) {
 }
 
 /* ---------- 2. Glider (Bernoulli L/D & glide range) ---------- */
-function solveGlider(heightM, aoaDeg, aspectRatio, cd0) {
+export function solveGlider(heightM, aoaDeg, aspectRatio, cd0) {
   const cl = 0.2 + 0.095 * aoaDeg;
   const oswald = 0.82;
   const cdInd = (cl * cl) / (Math.PI * oswald * aspectRatio);
@@ -97,20 +97,6 @@ function solveThermometer(tempC, xFreeze, xSpan, tubeArea) {
 }
 
 /* ---------- 4. Bimetal thermostat & heat pump (COP) ---------- */
-function solveHeatPump(roomT, setT, outT, qNeed) {
-  const tH = setT + 273.15;
-  const tC = outT + 273.15;
-  const dT = Math.max(tH - tC, 3);
-  const copCarnot = tH / dT;
-  const copReal = clamp(0.45 * copCarnot, 1.2, 7.5);
-  const powerEl = qNeed / copReal;
-  const qOutdoor = qNeed - powerEl;
-  const savingPct = (1 - 1 / copReal) * 100;
-  const heatingOn = roomT < setT;
-  const deflectionMm = (roomT - setT) * 1.15;
-  return { tH, tC, dT, copCarnot, copReal, powerEl, qOutdoor, savingPct, heatingOn, deflectionMm };
-}
-
 export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
   /* =========================================================================
      FİZ.9.2.6-zengin : ★ Sürat Göstergesinden Hız Göstergesine (Pusula + GPS)
@@ -177,9 +163,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
     onControlChange(st) {
       st.t = st.t || 0;
     },
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const speed = clamp(st.speed ?? 90, 20, 180);
       const heading = clamp(st.heading ?? 35, 0, 360);
@@ -375,13 +359,9 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       const mapCy = 0.0;
       const xs = [0, r.x1, r.x2];
       const ys = [0, r.y1, r.y2];
-      const span = Math.max(
-        Math.max(...xs) - Math.min(...xs),
-        Math.max(...ys) - Math.min(...ys),
-        r.totalDistKm * 0.45,
-        2
-      );
-      const mapScale = 6.2 / span;
+      // Sabit süratte ölçeği koru, daha uzun yolculuk haritada da uzasın.
+      const mapKm = Math.ceil(speed / 30) * 30;
+      const mapScale = 6.2 / mapKm;
       const midKx = (Math.min(...xs) + Math.max(...xs)) * 0.5;
       const midKy = (Math.min(...ys) + Math.max(...ys)) * 0.5;
       const toW = (kx, ky) => ({
@@ -392,6 +372,14 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       const w0 = toW(0, 0);
       const w1 = toW(r.x1, r.y1);
       const w2 = toW(r.x2, r.y2);
+
+      const scaleStart = lab.toScreen(-0.6, -3.8);
+      const scaleEnd = lab.toScreen(-0.6 + mapScale * (mapKm / 6), -3.8);
+      ctx.save();
+      ctx.fillStyle = dark ? '#cbd5e1' : '#475569';
+      ctx.fillRect(scaleStart.x, scaleStart.y, scaleEnd.x - scaleStart.x, 2);
+      drawRichText(ctx, `${mapKm / 6} km`, scaleEnd.x + 5, scaleEnd.y, 10, '600', 'left');
+      ctx.restore();
 
       // Subtle compass crosshairs at start point A
       const p0 = lab.toScreen(w0.x, w0.y);
@@ -565,9 +553,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
     onControlChange(st) {
       st.t = st.t || 0;
     },
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const h = clamp(st.height ?? 12, 2, 30);
       const aoa = clamp(st.aoa ?? 6, 0, 14);
@@ -577,6 +563,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       const curveFn = (a) => solveGlider(h, a, ar, cd0).rangeM;
       const b = sampleBounds(curveFn, 0, 14, [0, r.rangeM]);
       return {
+        rangeM: r.rangeM,
         metrics: [
           { label: 'Süzülme Menzili', value: fmt(r.rangeM, 1), unit: 'm' },
           { label: 'Süzülme Oranı (L/D)', value: fmt(r.ld, 1), unit: '' },
@@ -952,10 +939,18 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       st.xSpan = st.xSpan ?? 120;
       st.tubeArea = st.tubeArea ?? 1.0;
       st.t = 0;
+      st.tempDyn = st.tempC;
     },
-    onControlChange() {},
+    onControlChange(st) {
+      if (!Number.isFinite(st.tempDyn)) st.tempDyn = st.tempC ?? 37;
+    },
     update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
+      const d = clamp(dt || 0, 0, 0.05);
+      const target = clamp(st.tempC ?? 37, -40, 140);
+      if (!Number.isFinite(st.tempDyn)) st.tempDyn = target;
+      // Thermal response rate: narrower capillary responds slightly faster
+      const rate = 2.6 + (2.0 - clamp(st.tubeArea ?? 1.0, 0.5, 2.0)) * 0.9;
+      st.tempDyn += (target - st.tempDyn) * (1 - Math.exp(-rate * d));
     },
     measure(st) {
       const tempC = clamp(st.tempC ?? 37, -40, 140);
@@ -996,7 +991,8 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
     render2D(lab, st) {
       const ctx = lab.ctx;
       const dark = lab.isDark;
-      const tempC = clamp(st.tempC ?? 37, -40, 140);
+      const tempTarget = clamp(st.tempC ?? 37, -40, 140);
+      const tempC = (st.t || 0) > 0.01 && Number.isFinite(st.tempDyn) ? st.tempDyn : tempTarget;
       const xFreeze = clamp(st.xFreeze ?? 20, -50, 50);
       const xSpan = clamp(st.xSpan ?? 120, 40, 200);
       const tubeArea = clamp(st.tubeArea ?? 1.0, 0.5, 2.0);
@@ -1016,7 +1012,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       drawStudioBoard(ctx, compTL.x, compTL.y, compBR.x - compTL.x, compBR.y - compTL.y, dark, {
         radius: 12, accent: PALETTE.emerald, gridStep: 18, bolts: true, bezel: 4
       });
-      drawInstrumentPill(ctx, compBR.x - 10, compTL.y - 18, 'Ölçek', `°X = ${fmt(xFreeze, 0)} + ${fmt(xSpan / 100, 2)}·°C`, {
+      drawInstrumentPill(ctx, compBR.x - 10, compTL.y - 46, 'Ölçek', `°X = ${fmt(xFreeze, 0)} + ${fmt(xSpan / 100, 2)}·°C`, {
         accent: PALETTE.red,
         dark,
         align: 'right'
@@ -1065,7 +1061,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       const cols = [
         { wx: -3.5, title: 'Celsius', color: PALETTE.cyan, colW: 9, val: `${fmt(tempC, 0)} °C`, fmtTick: (c) => `${c}°` },
         { wx: -1.3, title: 'Kelvin', color: PALETTE.violet, colW: 9, val: `${fmt(r.tempK, 1)} K`, fmtTick: (c) => `${Math.round(c + 273.15)}` },
-        { wx: 0.9, title: 'Özel (°X)', color: PALETTE.red, colW: clamp(5 + tubeArea * 4.8, 5.5, 15), val: `${fmt(r.tempX, 1)} °X`, fmtTick: (c) => fmt(xFreeze + (c / 100) * xSpan, 0) }
+        { wx: 0.9, title: 'Özel (°X)', span: xSpan, color: PALETTE.red, colW: clamp(5 + tubeArea * 4.8, 5.5, 15), val: `${fmt(r.tempX, 1)} °X`, fmtTick: (c) => fmt(xFreeze + (c / 100) * xSpan, 0) }
       ];
 
       const pTop = lab.toScreen(0, yTopW);
@@ -1102,7 +1098,19 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         // Shaded 3D glass reservoir bulb with glowing halo & double specular
         drawShadedSphere(ctx, cx, pBot.y + 13, bulbR, th.color, { glow: 0.45, rim: true, specular: 0.82 });
 
-        // Graduations
+        // Özel ölçeğin sol çizgileri 10 °X aralıklarla yerleştirilir.
+        if (th.span) {
+          ctx.strokeStyle = toneColor(th.color, dark);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let dx = 0; dx <= th.span; dx += 10) {
+            const ty = lab.toScreen(0, yOfC(100 * dx / th.span)).y;
+            const edge = cx - glassW * 0.5;
+            ctx.moveTo(edge, ty);
+            ctx.lineTo(edge - (dx % 50 === 0 ? 9 : 5), ty);
+          }
+          ctx.stroke();
+        }
         for (let tc = -40; tc <= 140; tc += 20) {
           const ty = lab.toScreen(0, yOfC(tc)).y;
           const isFixed = tc === 0 || tc === 100;
@@ -1221,17 +1229,33 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       st.outT = st.outT ?? 5;
       st.qNeed = st.qNeed ?? 4;
       st.t = 0;
+      st.roomTDyn = st.roomT;
+      st.heaterOn = st.roomTDyn < st.setT;
     },
-    onControlChange() {},
+    onControlChange(st, key) {
+      if (key === 'roomT' || !Number.isFinite(st.roomTDyn)) {
+        st.roomTDyn = clamp(st.roomT ?? 18, 12, 30);
+        st.heaterOn = st.roomTDyn < (st.setT ?? 22);
+      }
+    },
     update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
-    measure(st) {
-      const roomT = clamp(st.roomT ?? 18, 12, 30);
+      const d = clamp(dt || 0, 0, 0.05);
       const setT = clamp(st.setT ?? 22, 18, 26);
       const outT = clamp(st.outT ?? 5, -15, 14);
       const qNeed = clamp(st.qNeed ?? 4, 1, 8);
-      const r = solveHeatPump(roomT, setT, outT, qNeed);
+      if (!Number.isFinite(st.roomTDyn)) {
+        st.roomTDyn = clamp(st.roomT ?? 18, 12, 30);
+        st.heaterOn = st.roomTDyn < setT;
+      }
+      // Closed-loop bimetal thermostat hysteresis (±0.5 °C deadband)
+      if (st.roomTDyn <= setT - 0.5) st.heaterOn = true;
+      else if (st.roomTDyn >= setT + 0.5) st.heaterOn = false;
+      const qLoss = 0.065 * (st.roomTDyn - outT);
+      const qIn = st.heaterOn ? 0.34 * qNeed : 0;
+      st.roomTDyn = clamp(st.roomTDyn + (qIn - qLoss) * d, 12, 30);
+    },
+    measure(st) {
+      const { roomT, setT, outT, qNeed, r } = heatPumpState(st);
       const curveFn = (tc) => solveHeatPump(roomT, setT, tc, qNeed).copReal;
       const secondaryFn = () => 1.0;
       const b = sampleBounds(curveFn, -15, 14, [0, 1, r.copReal]);
@@ -1246,7 +1270,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         row: [fmt(roomT, 1), fmt(setT, 1), r.heatingOn ? 'KAPALI (Çalışır)' : 'AÇIK (Bekleme)', fmt(outT, 0), fmt(r.copReal, 2), fmt(r.heatingOn ? r.powerEl : 0, 2)],
         note: r.heatingOn
           ? `Termostat devreyi kapattı: ${fmt(qNeed, 1)} kW ısı için yalnızca ${fmt(r.powerEl, 2)} kW elektrik harcanır, kalan ${fmt(r.qOutdoor, 2)} kW dış havadan taşınır.`
-          : `Oda sıcaklığı (${fmt(roomT, 1)} °C) hedefin (${fmt(setT, 1)} °C) üzerinde; pirinç daha çok genleştiği için kontak açıldı.`,
+          : `Oda sıcaklığı (${fmt(roomT, 1)} °C) için kontak açık. Pompa ${fmt(setT - 0.5, 1)} °C ve altında yeniden çalışır.`,
         plot: {
           title: 'Dış Sıcaklığa Göre Isı Pompası COP Değeri',
           xLabel: 'Dış hava sıcaklığı T_C (°C)',
@@ -1266,11 +1290,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
     render2D(lab, st) {
       const ctx = lab.ctx;
       const dark = lab.isDark;
-      const roomT = clamp(st.roomT ?? 18, 12, 30);
-      const setT = clamp(st.setT ?? 22, 18, 26);
-      const outT = clamp(st.outT ?? 5, -15, 14);
-      const qNeed = clamp(st.qNeed ?? 4, 1, 8);
-      const r = solveHeatPump(roomT, setT, outT, qNeed);
+      const { roomT, setT, outT, qNeed, r } = heatPumpState(st);
       const t = st.t || 0;
 
       // Open-stage physical layout: Left = Bimetal thermostat, Right = Cutaway wall & 4-part Heat Pump
@@ -1281,7 +1301,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       drawStudioBoard(ctx, thTL.x, thTL.y, thBR.x - thTL.x, thBR.y - thTL.y, dark, {
         radius: 13, accent: r.heatingOn ? PALETTE.emerald : PALETTE.amber, gridStep: 20, bolts: true, bezel: 4
       });
-      drawInstrumentPill(ctx, thTL.x + 8, thTL.y - 18, 'Isı Pompası', `COP=${fmt(r.cop ?? 3, 2)} · Q=${fmt(qNeed, 1)} kW`, {
+      drawInstrumentPill(ctx, thTL.x + 8, thTL.y - 46, 'Isı Pompası', `COP=${fmt(r.copReal, 2)} · Q=${fmt(r.heatingOn ? qNeed : 0, 1)} kW`, {
         accent: r.heatingOn ? PALETTE.emerald : PALETTE.amber,
         dark,
         align: 'left'
@@ -1299,6 +1319,17 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       ctx.lineWidth = 1.4;
       rrect(ctx, outTL.x, outTL.y, inBR.x - outTL.x, inBR.y - outTL.y, 12);
       ctx.stroke();
+      // Dış sıcaklığın sürgü aralığındaki konumu, pompa dururken de görünür.
+      const gaugeLeft = outTL.x + 10;
+      const gaugeWidth = wallMid.x - outTL.x - 20;
+      ctx.save();
+      ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+      ctx.fillRect(gaugeLeft, outTL.y + 10, gaugeWidth, 2);
+      ctx.fillStyle = toneColor(PALETTE.cyan, dark);
+      ctx.beginPath();
+      ctx.arc(gaugeLeft + gaugeWidth * (outT + 15) / 29, outTL.y + 11, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
       // Subtle drifting frost shimmer (outdoor) & rising warm heat waves (indoor)
       ctx.save();
       for (let wv = 0; wv < 3; wv++) {
@@ -1440,7 +1471,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         { a: pLT, b: pLB, c: '#38bdf8' },
         { a: pLB, b: pComp, c: PALETTE.blue }
       ];
-      const rate = r.heatingOn ? 0.55 : 0.08;
+      const rate = r.heatingOn ? 0.55 : 0;
       for (let i = 0; i < 6; i++) {
         const seg = segs[i];
         for (let k = 0; k < 2; k++) {
@@ -1513,9 +1544,11 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       ctx.restore();
 
       // Energy flow vectors (Q_dış, Q_iç, W_el)
-      lab.drawVector(-0.7, -0.1, 1.0, 0, { color: PALETTE.cyan, label: `Q_dış=${fmt(r.qOutdoor, 1)} kW`, width: 3.0 });
-      lab.drawVector(6.1, -0.1, 1.2, 0, { color: PALETTE.red, label: `Q_iç=${fmt(qNeed, 1)} kW`, width: 3.4 });
-      lab.drawVector(wallX_W, -3.1, 0, 1.0, { color: PALETTE.amber, label: `W_el=${fmt(r.powerEl, 2)} kW`, width: 2.6 });
+      if (r.heatingOn) {
+        lab.drawVector(-0.7, -0.1, 1.2 * r.qOutdoor / qNeed, 0, { color: PALETTE.cyan, label: `Q_dış=${fmt(r.qOutdoor, 1)} kW`, width: 3.0 });
+        lab.drawVector(6.1, -0.1, 1.2, 0, { color: PALETTE.red, label: `Q_iç=${fmt(qNeed, 1)} kW`, width: 3.4 });
+        lab.drawVector(wallX_W, -3.1, 0, 1.2 * r.powerEl / qNeed, { color: PALETTE.amber, label: `W_el=${fmt(r.powerEl, 2)} kW`, width: 2.6 });
+      }
 
       lab.queueLabel(`DIŞ (${fmt(outT, 0)} °C)`, 1.2, 3.25, { color: PALETTE.cyan, size: 11, bold: true });
       lab.queueLabel(`İÇ (${fmt(roomT, 1)} °C)`, 5.2, 3.25, { color: PALETTE.red, size: 11, bold: true });

@@ -333,16 +333,30 @@ export const GRADE11_EM = [
       explanation: 'Etki-tepki yasası gereği iki yük birbirine eşit büyüklükte ve zıt yönde Coulomb kuvveti uygular.'
     },
     init(st) {
+      st.t = 0;
+      st.deflect = 0;
+      st.deflectV = 0;
       st.x1 = -st.d * 0.5;
       st.x2 = st.d * 0.5;
     },
     onControlChange(st) {
-      st.x1 = -st.d * 0.5;
-      st.x2 = st.d * 0.5;
+      st.x1 = -st.d * 0.5 - (st.deflect || 0);
+      st.x2 = st.d * 0.5 + (st.deflect || 0);
     },
-    update(st) {
-      st.x1 = -st.d * 0.5;
-      st.x2 = st.d * 0.5;
+    update(st, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      const dist = Math.max(0.4, st.d || 2.0);
+      const fSigned = (st.q1 * st.q2) / (dist * dist);
+      const targetDef = clamp(fSigned * 0.011, -0.32, 0.32);
+      if (!Number.isFinite(st.deflect)) { st.deflect = 0; st.deflectV = 0; }
+      const h = d / 4;
+      for (let i = 0; i < 4; i++) {
+        const acc = 30 * (targetDef - st.deflect) - 5.2 * st.deflectV;
+        st.deflectV += acc * h;
+        st.deflect = clamp(st.deflect + st.deflectV * h, -0.35, 0.35);
+      }
+      st.x1 = -dist * 0.5 - st.deflect;
+      st.x2 = dist * 0.5 + st.deflect;
     },
     render2D(lab, st) {
       lab.setView(0, 0, 10.5);
@@ -350,8 +364,8 @@ export const GRADE11_EM = [
       const ctx = lab.ctx;
       const c = lab.colors;
 
-      const x1 = -st.d * 0.5;
-      const x2 = st.d * 0.5;
+      const x1 = Number.isFinite(st.x1) ? st.x1 : -st.d * 0.5;
+      const x2 = Number.isFinite(st.x2) ? st.x2 : st.d * 0.5;
 
       const benchY = -2.35;
       lab.drawLabBench(benchY - 0.10, -5.05, 5.05, { thickness: 0.24, material: 'steel' });
@@ -557,10 +571,54 @@ export const GRADE11_EM = [
       explanation: 'Her iki +q yükü orta noktada eşit büyüklükte ve zıt yönlü elektrik alan oluşturduğundan vektörel toplam sıfır olur.'
     },
     init(st) {
+      st.t = 0;
       st.q1x = -2.2;
       st.q2x = 2.2;
+      st.testX = st.px ?? 0;
+      st.testY = st.py ?? 1.2;
+      st.testVx = 0;
+      st.testVy = 0;
+      st.testTrail = [];
     },
-    update() {},
+    onControlChange(st) {
+      st.testX = st.px ?? 0;
+      st.testY = st.py ?? 1.2;
+      st.testVx = 0;
+      st.testVy = 0;
+      st.testTrail = [];
+    },
+    update(st, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      if (!Number.isFinite(st.testX) || !Number.isFinite(st.testY)) {
+        st.testX = st.px ?? 0; st.testY = st.py ?? 1.2; st.testVx = 0; st.testVy = 0; st.testTrail = [];
+      }
+      const h = d / 3;
+      for (let i = 0; i < 3; i++) {
+        const f = this.fieldAt(st, st.testX, st.testY);
+        if (!f) {
+          st.testX = st.px ?? 0; st.testY = st.py ?? 1.2; st.testVx = 0; st.testVy = 0; st.testTrail = [];
+          break;
+        }
+        const eMag = Math.hypot(f.ex, f.ey);
+        const scale = eMag > 1e-6 ? Math.min(eMag, 8e4) / (eMag * 1.4e4) : 0;
+        const ax = f.ex * scale;
+        const ay = f.ey * scale;
+        st.testVx = clamp(st.testVx + ax * h, -4.5, 4.5);
+        st.testVy = clamp(st.testVy + ay * h, -4.5, 4.5);
+        st.testX += st.testVx * h;
+        st.testY += st.testVy * h;
+        const nearQ1 = Math.hypot(st.testX + 2.2, st.testY) < 0.42;
+        const nearQ2 = Math.hypot(st.testX - 2.2, st.testY) < 0.42;
+        const outOfBounds = Math.abs(st.testX) > 5.0 || st.testY > 3.05 || st.testY < -2.65;
+        if (nearQ1 || nearQ2 || outOfBounds) {
+          st.testX = st.px ?? 0; st.testY = st.py ?? 1.2; st.testVx = 0; st.testVy = 0; st.testTrail = [];
+          break;
+        }
+      }
+      if (!Array.isArray(st.testTrail)) st.testTrail = [];
+      st.testTrail.push([st.testX, st.testY]);
+      if (st.testTrail.length > 48) st.testTrail.shift();
+    },
     fieldAt(st, x = st.px, y = st.py) {
       return probeField([{ x: -2.2, y: 0, q: st.q1 }, { x: 2.2, y: 0, q: st.q2 }], x, y);
     },
@@ -617,6 +675,28 @@ export const GRADE11_EM = [
 
       const charges = [{ x: x1, y: y1, q: st.q1 }, { x: x2, y: y2, q: st.q2 }];
       const calcEAt = (wx, wy) => this.fieldAt(st, wx, wy);
+
+      // Live positive test-charge trajectory accelerating along E-field
+      if ((st.t || 0) > 0.01 && Array.isArray(st.testTrail) && st.testTrail.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = PALETTE.amber;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        st.testTrail.forEach(([tx, ty], idx) => {
+          const tp = lab.toScreen(tx, ty);
+          if (idx === 0) ctx.moveTo(tp.x, tp.y);
+          else ctx.lineTo(tp.x, tp.y);
+        });
+        ctx.stroke();
+        const tpNow = lab.toScreen(st.testX, st.testY);
+        ctx.fillStyle = PALETTE.amber;
+        ctx.beginPath(); ctx.arc(tpNow.x, tpNow.y, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 9px "Inter", system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('+', tpNow.x, tpNow.y + 0.5);
+        ctx.restore();
+      }
 
       // Glowing electric field streamlines beneath the vector field grid
       drawGlowingElectricStreamlines(
@@ -807,8 +887,15 @@ export const GRADE11_EM = [
       correct: 3,
       explanation: 'Sağ el kuralında başparmak dışa (⊙) tutulduğunda dört parmak saat yönünün tersine döner; telin sağ tarafında teğet yön yukarı (+y) olur.'
     },
-    init() {},
-    update() {},
+    init(st) {
+      st.t = 0;
+      st.fluxPhase = 0;
+    },
+    update(st, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      const sgn = Math.sign(st.I || 0);
+      st.fluxPhase = ((st.fluxPhase || 0) + sgn * Math.abs(st.I || 0) * 0.14 * d) % (Math.PI * 200);
+    },
     render2D(lab, st) {
       const portrait = lab.width - lab.insets.left - lab.insets.right < 560;
       lab.setView(portrait ? 0 : -0.36, portrait ? -0.35 : 0, portrait ? 9.6 : 10.95, 'm', portrait ? 10.3 : 8.5);
@@ -869,7 +956,7 @@ export const GRADE11_EM = [
           ctx.stroke();
 
           // 4 animated directional chevrons + luminous flux beads orbiting with RHR
-          const orbPhase = idx * 0.43;
+          const orbPhase = idx * 0.43 - (st.fluxPhase || 0);
           for (let k = 0; k < 4; k++) {
             const a = (k * Math.PI) / 2 + orbPhase;
             const cx = p0.x + Math.cos(a) * rPx;
@@ -1998,6 +2085,12 @@ export const GRADE11_EM = [
         showFluxAlways: true
       });
 
+      if (st.lesson === 'advanced') {
+        lab.drawVector(-1.05, 0.55, 0.96, 0, { color: PALETTE.amber, width: 3 });
+        lab.drawVector(0.09, 0.55, 0.96, 0, { color: PALETTE.emerald, width: 3 });
+        lab.queueLabel(`Güç aktarımı: ${fmt(P, 1)} W`, 0, -0.1, { color: lab.colors.text, bold: true });
+      }
+
       // 2. Wire-by-wire 3D-shaded helical copper windings around Primary & Secondary legs
       const pLegX = -(outerW - legW) * 0.5;
       const sLegX = +(outerW - legW) * 0.5;
@@ -2071,7 +2164,7 @@ export const GRADE11_EM = [
       // 6. Realistic Incandescent Load Bulb in E27 Socket glowing with real power P = Vs^2 / RL (Right)
       const bulbBrightness = clamp(Math.pow(P / 350, 0.55), 0.08, 1.15);
       lab.drawIncandescentBulb(bulbX, bulbY, bulbR, bulbBrightness, {
-        label: `Yük (${fmt(P, 0)} W)`
+        label: st.lesson === 'advanced' ? `Yük (${fmt(st.RL, 0)} Ω)` : `Yük (${fmt(P, 0)} W)`
       });
 
       // 7. Realistic Analog Secondary Voltmeter (Bottom-Right)

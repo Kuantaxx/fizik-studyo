@@ -1287,10 +1287,10 @@ export function createHomeTF7({
           <div class="campus-window-inner">
             <!-- TOP COMMAND HUD WITH 10-THEME MENU -->
             <header id="tf7Nav" class="campus-hud glass-panel">
-              <a href="#tf7Hero" class="hud-brand" aria-label="TYMM Fizik başa dön">
+              <a href="#tf7Hero" class="hud-brand" aria-label="TYMM Sanal Fizik Laboratuarı 9–12. Sınıf Fizik · Başa dön">
                 ${BRAND_ASTROLABE_SVG}
                 <span class="hud-brand-text">
-                  <strong>TYMM Sanal Fizik Laboratuvarı</strong>
+                  <strong>TYMM Sanal Fizik Laboratuarı</strong>
                   <span>9–12. Sınıf Fizik</span>
                 </span>
               </a>
@@ -1390,7 +1390,7 @@ export function createHomeTF7({
               <div class="campus-centerpiece">
                 <div class="campus-masthead">
                 <span class="campus-eyebrow">MEB TYMM · 9–12. SINIF</span>
-                <h1 id="homeTitle" class="campus-title">TYMM Sanal Fizik Laboratuvarı</h1>
+                <h1 id="homeTitle" class="campus-title">TYMM Sanal Fizik Laboratuarı</h1>
                 <p class="campus-lead">
                   Kavramları gözlemleyerek, deneyerek ve ölçerek öğren.
                 </p>
@@ -1476,10 +1476,10 @@ export function createHomeTF7({
           </div>
         </section>
 
-        <!-- B. LOWER SEAMLESS DECK (174 DENEY + LIVE DOSSIER + 5x2 BİLİME YÖN VERENLER) -->
+        <!-- B. LOWER SEAMLESS DECK (DENEYLER + LIVE DOSSIER + 5x2 BİLİME YÖN VERENLER) -->
         <main id="studioWorkspace" class="campus-lower-deck">
           <div class="campus-lower-inner">
-            <!-- 1. MASTER-DETAIL SPECIMEN WORKBENCH (174 DENEY + CANLI DOSYA İNCELEYİCİ) -->
+            <!-- 1. MASTER-DETAIL SPECIMEN WORKBENCH (DENEYLER + CANLI DOSYA İNCELEYİCİ) -->
             <section id="tf7Rack" class="ws-specimen-bench" aria-labelledby="homeCatalogTitle">
               <div class="ws-bench-header" id="tf7RackHead">
                 <div class="ws-bench-title-row">
@@ -1532,7 +1532,7 @@ export function createHomeTF7({
 
                   <div class="dossier-block">
                     <span class="dossier-lbl">Günlük Hayat Bağlamı</span>
-                    <p id="dossierContext" class="dossier-text">${escapeHtml(initialPreviewSim?.context || 'Deneyi açtığında canlı ölçüm tabloları, adım adım rehber ve 2B/3B görünüm hazır gelir.')}</p>
+                    <p id="dossierContext" class="dossier-text">${escapeHtml(initialPreviewSim?.context || initialPreviewSim?.probe?.question || 'Deneyi açtığında canlı ölçüm tabloları, adım adım rehber ve 2B/3B görünüm hazır gelir.')}</p>
                   </div>
 
                   <div class="dossier-actions">
@@ -1634,7 +1634,7 @@ export function createHomeTF7({
               <div class="ws-footer-bar">
                 <div class="ws-footer-left">
                   ${BRAND_ASTROLABE_SVG}
-                  <span>TYMM Sanal Fizik Laboratuvarı · MEB 9–12. Sınıf</span>
+                  <span>TYMM Sanal Fizik Laboratuarı · MEB 9–12. Sınıf</span>
                 </div>
                 <div class="ws-footer-copyright">© 2026 Uzm. Fiz. Öğr. Hasan BOZKURT</div>
                 <div class="ws-footer-right">
@@ -1682,7 +1682,7 @@ export function createHomeTF7({
     if (titleEl) titleEl.innerHTML = formatMathHTML(sim.title);
     if (themeEl) themeEl.textContent = sim.theme || 'Genel Fizik';
     if (outEl) outEl.innerHTML = formatMathHTML(sim.outcome || sim.description || '');
-    if (ctxEl) ctxEl.innerHTML = formatMathHTML(sim.context || 'Deneyi başlattığında canlı grafik, ölçüm defteri ve 2B/3B görünüm hazır açılır.');
+    if (ctxEl) ctxEl.innerHTML = formatMathHTML(sim.context || sim.probe?.question || 'Deneyi başlattığında canlı grafik, ölçüm defteri ve 2B/3B görünüm hazır açılır.');
     if (launchEl) launchEl.dataset.dossierCode = sim.code;
     if (planEl) {
       const st = getAppState?.() || {};

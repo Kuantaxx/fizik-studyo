@@ -1,7 +1,9 @@
 name: tests
 
 on:
+  workflow_call:
   push:
+    branches: ['**']
   pull_request:
 
 jobs:
@@ -22,3 +24,22 @@ jobs:
         run: |
           git status --porcelain --untracked-files=all -- vendor/app-bundle.js vendor/esm
           test -z "$(git status --porcelain --untracked-files=all -- vendor/app-bundle.js vendor/esm)"
+      - name: Run browser tests against the built application
+        timeout-minutes: 10
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > "$RUNNER_TEMP/studio-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/ -o /dev/null
+          npm run test:browser
+          npm run test:scenes
+      - name: Validate generated Windows launcher syntax
+        shell: pwsh
+        run: |
+          $source = python3 -B -c "import runpy; print(runpy.run_path('scripts/build_windows.py')['LAUNCHER_PS1'])"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseInput(
+            ($source -join "`n"), [ref]$null, [ref]$errors
+          )
+          if ($errors.Count) { throw ($errors -join "`n") }

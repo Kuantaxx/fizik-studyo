@@ -349,6 +349,7 @@ export const GRADE11_PROJECTILES = [
       const topH = Math.max(12, hMax * 1.18 + 3);
       const worldW = topH * 1.45;
       lab.setView(0, topH * 0.45, worldW, 'm', topH * 1.16);
+      lab.drawStudioBay({ mode: 'mechanics' });
 
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -819,6 +820,7 @@ export const GRADE11_PROJECTILES = [
       const t = st.tLocal || 0;
 
       lab.setView(0, H * 0.5, Math.max(10, H * 1.30), 'm', H * 1.22 + 1.2);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
 
@@ -1232,12 +1234,12 @@ export const GRADE11_PROJECTILES = [
     ],
     controls: [
       { id: 'v0', label: 'İlk Hız', min: 6, max: 28, step: 0.5, default: 18, unit: 'm/s' },
-      { id: 'theta', label: 'İlk Hızın Yatayla Açısı', min: 10, max: 85, step: 1, default: 45, unit: '°' },
+      { id: 'theta', label: 'İlk Hızın Yatayla Açısı', min: 10, max: 85, step: 1, default: 35, unit: '°' },
       { id: 'h0', label: 'İlk Yükseklik', min: 0, max: 10, step: 0.5, default: 0, unit: 'm' },
       { id: 'g', label: 'Yer çekimi İvmesi', min: 1.6, max: 25, step: 0.01, default: 10.0, unit: 'm/s²' }
     ],
     presets: [
-      { label: 'Aynı Seviyede 45°', values: { v0: 18, theta: 45, h0: 0 } },
+      { label: 'Yerden atış', values: { v0: 18, theta: 35, h0: 0 } },
       { label: 'Tümler Açı (30°)', values: { v0: 18, theta: 30, h0: 0 } },
       { label: 'Tümler Açı (60°)', values: { v0: 18, theta: 60, h0: 0 } },
       { label: 'Yüksekten Atış', values: { v0: 16, theta: 35, h0: 6 } }
@@ -1292,6 +1294,7 @@ export const GRADE11_PROJECTILES = [
       const centerX = rangeX * 0.48;
       const clearance = Math.max(2.5, hMax * 0.12);
       lab.setView(centerX, hMax / 2, worldW, 'm', hMax + 2 * clearance);
+      lab.drawStudioBay({ mode: 'mechanics' });
 
       const ctx = lab.ctx;
       const c = lab.colors;

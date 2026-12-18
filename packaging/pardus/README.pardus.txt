@@ -1,9 +1,9 @@
-TYMM Fizik Laboratuvarı — Pardus ETAP 19 / ETAP 23 Kurulum Kılavuzu
+TYMM Sanal Fizik Laboratuarı — Pardus ETAP 19 / ETAP 23 Kurulum Kılavuzu
 ===================================================================
 
 Bu paket MEB FATİH etkileşimli tahtalarında çalışan Pardus ETAP 19
 (Debian 10 · Python 3.7 · XFCE) ve Pardus ETAP 23 (Debian 12 · Linux 6.1)
-sistemleri için özel olarak uyarlanmıştır. 174 deney, yazı tipleri,
+sistemleri için özel olarak uyarlanmıştır. 184 deney, yazı tipleri,
 3B PBR modeller (WebP GLB) ve Türkçe ses kayıtları tamamen çevrimdışıdır.
 
 Otomatik Donanım Profili (FATİH Faz 1 / Faz 2 / Faz 3)
@@ -41,7 +41,7 @@ Kurulum sonrası:
   - Tüm mevcut kullanıcıların Masaüstüne (/home/*/Masaüstü) ve gelecekte
     QR/EBA ile açılacak yeni oturumlar için /etc/skel/Masaüstü klasörüne
     güvenilir kısayol otomatik eklenir.
-  - Ayrıca Uygulama Menüsü → Eğitim → TYMM Fizik Laboratuvarı altından
+  - Ayrıca Uygulama Menüsü → Eğitim → TYMM Sanal Fizik Laboratuarı altından
     erişilebilir. Kısayola sağ tıklayarak "Faz 1 / Hafif Donanım Kipi",
     "Sınıf Ağıyla Paylaş (LAN)" veya "Uyumlu 3B Kipi" seçilebilir.
 

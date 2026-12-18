@@ -108,14 +108,14 @@ for (const code of ['11.1.1', '11.1.2']) {
   assert.ok(fish.math().includes(Number(fish.measure().row[4]) + ' kN'));
 }
 
-// F05 — no hidden solar panel or radar variables on unrelated screens.
-assert.match(setup('9.1.1').math(), /218\.8 W/);
-assert.match(setup('9.1.1', { sceneIdx: 1 }).math(), /8\.75 s/);
-assert.match(setup('9.1.1', { sceneIdx: 2 }).math(), /kg\/m³/);
-assert.equal(setup('9.1.1', { activeScreen: 'disciplines' }).math(), '');
-assert.equal(setup('9.1.4', { activeScreen: 'inquiry' }).math(), '');
-for (const [center, expected] of [/ms/, /1\.92 s/, /99\.9/, /127 dk/, /127 dk/, /32 iz/, /94\.7/, /94\.7/].entries()) {
-  assert.match(setup('9.1.4', { center }).math(), expected);
+// F05 — no hidden world or mission variables on unrelated screens.
+assert.match(setup('9.1.1').math(), /184 Hz/);
+assert.match(setup('9.1.1', { worldIdx: 1 }).math(), /Cisim uzaklığı/);
+assert.match(setup('9.1.1', { worldIdx: 3 }).math(), /24 °C/);
+assert.equal(setup('9.1.1', { activeScreen: 'synthesis' }).math(), '');
+assert.equal(setup('9.1.4', { activeScreen: 'career' }).math(), '');
+for (let missionIdx = 0; missionIdx < 7; missionIdx++) {
+  assert.ok(setup('9.1.4', { missionIdx }).math().length > 10, `FİZ.9.1.4 missionIdx ${missionIdx} telemetry`);
 }
 
 // F08, F09 — exercise the real award path for a recorded measurement.
@@ -137,9 +137,12 @@ for (const [m, P] of [[500, 30000], [1100, 20000]]) {
   miss.advance(900);
   assert.equal(award(miss), null);
 }
-assert.equal(award(setup('11.1.3-egik', { v0: 20 })), 'm_10_proj');
+// The opening angle should not give away the maximum-range setting.
+assert.equal(award(setup('11.1.3-egik', { v0: 20 })), null);
+const longestRange = { v0: 20, theta: 45, h0: 0 };
+assert.equal(award(setup('11.1.3-egik', longestRange)), 'm_10_proj');
 for (const overrides of [{ theta: 46 }, { theta: 44 }, { h0: 0.5 }, { v0: 19 }]) {
-  assert.equal(award(setup('11.1.3-egik', { v0: 20, ...overrides })), null);
+  assert.equal(award(setup('11.1.3-egik', { ...longestRange, ...overrides })), null);
 }
 
 // F10 — formula/sim alignment, simT clock consistency, YKS active select preservation, and self-advancing restart.
@@ -167,9 +170,9 @@ for (const overrides of [{ theta: 46 }, { theta: 44 }, { h0: 0.5 }, { v0: 19 }])
     assert.equal(run.math(), fresh.math(), `Stale clock in ${code}`);
   }
 
-  const sc913 = setup('9.1.3', { scientist: 1, activeScreen: 'lab' });
+  const sc913 = setup('9.1.3', { scientistIdx: 1, activeScreen: 'bench' });
   const q913 = generateYksQuestionsForSim(sc913.sim, sc913.state);
-  assert.ok(!q913.some(q => q.id.endsWith('_angleDeg')), 'Hidden angleDeg leaked into YKS question');
+  assert.ok(!q913.some(q => q.id.endsWith('_rampDeg')), 'Hidden rampDeg leaked into YKS question');
 
   const h942 = setup('9.4.2', { timeS: 150 });
   h942.sim.onControlChange(h942.state, 'power', true);

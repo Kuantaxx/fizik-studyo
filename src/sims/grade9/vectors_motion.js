@@ -126,8 +126,30 @@ export const GRADE9_VECTORS_MOTION = [
       correct: 1,
       explanation: 'Aralarında 90° bulunan dik vektörlerin bileşkesi dik üçgenin hipotenüs uzunluğuna karşılık gelir; 6-8-10 özel dik üçgeninden bileşke 10 N bulunur.'
     },
-    init() {},
-    update() {},
+    init(state) {
+      state.ringX = 0;
+      state.ringY = 0;
+      state.ringVx = 0;
+      state.ringVy = 0;
+    },
+    update(state, dt) {
+      const step = clamp(dt || 0, 0, 0.05);
+      const radA = deg2rad(state.angA);
+      const radB = deg2rad(state.angB);
+      const rx = state.magA * Math.cos(radA) + state.magB * Math.cos(radB);
+      const ry = state.magA * Math.sin(radA) + state.magB * Math.sin(radB);
+      const rMag = Math.hypot(rx, ry);
+      const maxOff = 0.34;
+      const targetMag = rMag > 0.05 ? clamp(rMag / 14, 0.18, 1) * maxOff : 0;
+      const tx = rMag > 0.05 ? (rx / rMag) * targetMag : 0;
+      const ty = rMag > 0.05 ? (ry / rMag) * targetMag : 0;
+      const k = 95;
+      const damp = 14;
+      state.ringVx = (state.ringVx || 0) + (k * (tx - (state.ringX || 0)) - damp * (state.ringVx || 0)) * step;
+      state.ringVy = (state.ringVy || 0) + (k * (ty - (state.ringY || 0)) - damp * (state.ringVy || 0)) * step;
+      state.ringX = clamp((state.ringX || 0) + state.ringVx * step, -maxOff * 1.2, maxOff * 1.2);
+      state.ringY = clamp((state.ringY || 0) + state.ringVy * step, -maxOff * 1.2, maxOff * 1.2);
+    },
     render2D(lab, state) {
       const radA = deg2rad(state.angA);
       const radB = deg2rad(state.angB);
@@ -490,18 +512,20 @@ export const GRADE9_VECTORS_MOTION = [
         }
       }
 
-      // Kuvvet masası kenar makaraları ve merkez halkasına bağlanan çekme halatları
+      // Kuvvet masası kenar makaraları ve dinamik merkez halkasına bağlanan çekme halatları
+      const ringWx = state.ringX || 0;
+      const ringWy = state.ringY || 0;
       {
         const pulWorldR = tableR / Math.max(10, lab.scale) + 0.56;
         const pAx = pulWorldR * Math.cos(radA);
         const pAy = pulWorldR * Math.sin(radA);
-        lab.drawCord(0, 0, pAx, pAy, isDark ? 'rgba(248, 113, 113, 0.38)' : 'rgba(220, 38, 38, 0.34)');
-        lab.drawPulley(pAx, pAy, 0.34, radA);
+        lab.drawCord(ringWx, ringWy, pAx, pAy, isDark ? 'rgba(248, 113, 113, 0.44)' : 'rgba(220, 38, 38, 0.38)');
+        lab.drawPulley(pAx, pAy, 0.34, radA + ringWx * 0.4);
         if (mode !== 'tip') {
           const pBx = pulWorldR * Math.cos(radB);
           const pBy = pulWorldR * Math.sin(radB);
-          lab.drawCord(0, 0, pBx, pBy, isDark ? 'rgba(96, 165, 250, 0.38)' : 'rgba(37, 99, 235, 0.34)');
-          lab.drawPulley(pBx, pBy, 0.34, radB);
+          lab.drawCord(ringWx, ringWy, pBx, pBy, isDark ? 'rgba(96, 165, 250, 0.44)' : 'rgba(37, 99, 235, 0.38)');
+          lab.drawPulley(pBx, pBy, 0.34, radB + ringWy * 0.4);
         }
       }
 
@@ -557,19 +581,18 @@ export const GRADE9_VECTORS_MOTION = [
         ctx.restore();
       }
 
-      // Machined concentric stainless-collar & brass hex-nut origin anchor ring
+      // Dynamic hollow brass force-table ring (pulls toward R; centers cleanly only when R = 0)
+      const pRing = lab.toScreen(ringWx, ringWy);
+      const isEq2D = rMag < 0.05;
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
-      ctx.shadowBlur = 7;
+      ctx.shadowColor = isEq2D ? 'rgba(16, 185, 129, 0.55)' : 'rgba(0, 0, 0, 0.38)';
+      ctx.shadowBlur = isEq2D ? 10 : 7;
       ctx.shadowOffsetY = 2;
-      const collarGrad = ctx.createRadialGradient(pO.x - 3, pO.y - 3, 2, pO.x, pO.y, 11.5);
-      collarGrad.addColorStop(0, '#f1f5f9');
-      collarGrad.addColorStop(0.55, '#64748b');
-      collarGrad.addColorStop(1, '#1e293b');
-      ctx.fillStyle = collarGrad;
+      ctx.strokeStyle = isEq2D ? PALETTE.emerald : '#f59e0b';
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.arc(pO.x, pO.y, 10.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(pRing.x, pRing.y, 10.8, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
 
       ctx.save();
@@ -935,8 +958,45 @@ export const GRADE9_VECTORS_MOTION = [
       correct: 1,
       explanation: 'Kütle yalnızca sayı ve birimle ifade edilen skaler bir büyüklüktür; yer değiştirme ise başlangıçtan bitişe yönlü bir vektördür.'
     },
-    init() {},
-    update() {},
+    init(state) {
+      const mTot = (state.m1 ?? 4) + (state.m2 ?? 3);
+      state.panDisp = clamp(mTot * 0.015, 0, 0.24);
+      state.panVel = 0;
+      state.m2Angle = 0;
+      state.ringX = 0;
+      state.ringY = 0;
+      state.ringVx = 0;
+      state.ringVy = 0;
+    },
+    update(state, dt) {
+      const step = clamp(dt || 0, 0, 0.05);
+      // 1) Scalar balance: damped spring-scale pan response
+      const mTot = state.m1 + state.m2;
+      const targetDisp = clamp(mTot * 0.015, 0, 0.24);
+      const panD = state.panDisp ?? targetDisp;
+      const panV = state.panVel ?? 0;
+      const aPan = 150 * (targetDisp - panD) - 11.5 * panV;
+      state.panVel = panV + aPan * step;
+      state.panDisp = clamp(panD + state.panVel * step, -0.02, 0.30);
+
+      // 2) Vector force table: 2D damped dynamics of the central brass ring pulled by R = F1 + F2
+      const rad = deg2rad(state.theta);
+      const rxN = state.F1 + state.F2 * Math.cos(rad);
+      const ryN = state.F2 * Math.sin(rad);
+      const rMagN = Math.hypot(rxN, ryN);
+      const maxRingOff = 0.54;
+      const targetMag = rMagN > 0.05 ? clamp(rMagN / 12, 0.22, 1) * maxRingOff : 0;
+      const tx = rMagN > 0.05 ? (rxN / rMagN) * targetMag : 0;
+      const ty = rMagN > 0.05 ? (ryN / rMagN) * targetMag : 0;
+      const rxCur = state.ringX ?? 0;
+      const ryCur = state.ringY ?? 0;
+      const vxCur = state.ringVx ?? 0;
+      const vyCur = state.ringVy ?? 0;
+      state.ringVx = vxCur + (110 * (tx - rxCur) - 13 * vxCur) * step;
+      state.ringVy = vyCur + (110 * (ty - ryCur) - 13 * vyCur) * step;
+      state.ringX = clamp(rxCur + state.ringVx * step, -maxRingOff * 1.15, maxRingOff * 1.15);
+      state.ringY = clamp(ryCur + state.ringVy * step, -maxRingOff * 1.15, maxRingOff * 1.15);
+    },
     render2D(lab, state) {
       const compact = lab.width - lab.insets.left - lab.insets.right < 460;
       lab.setView(0, 0.2, 22);
@@ -1008,8 +1068,8 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.fillText(`${fmt(mTot, 1)} kg`, baseP.x, baseP.y + 1, lcdW * 0.88);
       ctx.restore();
 
-      // Stainless steel weighing pan stem, compression spring & plate with metallic sheen
-      const panDeflect = clamp(mTot * 0.015, 0, 0.24);
+      // Stainless steel weighing pan stem, compression spring & plate with live damped deflection
+      const panDeflect = Number.isFinite(state.panDisp) ? state.panDisp : clamp(mTot * 0.015, 0, 0.24);
       const panY = -1.36 - panDeflect;
       const stemTop = lab.toScreen(sx, panY);
       const stemBot = lab.toScreen(sx, -1.84);
@@ -1037,24 +1097,48 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.stroke();
       ctx.restore();
 
-      // Two scalar mass blocks (NO force vectors drawn for scalar mass!)
+      // Two scalar mass blocks (m2 can be rotated/reoriented to prove direction does not change scalar sum!)
       const h1 = clamp(0.85 + state.m1 * 0.14, 0.9, 2.3);
       const h2 = clamp(0.85 + state.m2 * 0.14, 0.9, 2.3);
+      const m2Deg = state.m2Angle || 0;
+      const m2Rad = deg2rad(m2Deg);
+      const m2Cx = sx + 1.15;
+      const m2Cy = panY + h2 / 2 + 0.08;
       lab.drawBlock(sx - 1.15, panY + h1 / 2 + 0.08, 1.8, h1, {
         color: PALETTE.amber,
         label: compact ? '1' : `${fmt(state.m1, 1)} kg`
       });
-      lab.drawBlock(sx + 1.15, panY + h2 / 2 + 0.08, 1.8, h2, {
+      lab.drawBlock(m2Cx, m2Cy, 1.8, h2, {
         color: PALETTE.orange,
         label: compact ? '2' : `${fmt(state.m2, 1)} kg`
       });
-      // Üst kancalı pirinç standart kütle halkaları
+      // Orientation indicator dial on m2 showing it can be turned in any direction with zero change in Σm
+      const dialP = lab.toScreen(m2Cx, panY + h2 + 0.36);
+      ctx.save();
+      ctx.strokeStyle = PALETTE.orange;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(dialP.x, dialP.y, 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = lab.isDark ? '#fde68a' : '#9a3412';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(dialP.x, dialP.y);
+      ctx.lineTo(dialP.x + Math.cos(m2Rad) * 9, dialP.y - Math.sin(m2Rad) * 9);
+      ctx.stroke();
+      ctx.restore();
+      lab.registerHandle('scalarOrient', m2Cx + Math.cos(m2Rad) * 0.42, panY + h2 + 0.36 + Math.sin(m2Rad) * 0.42, (wx, wy) => {
+        let deg = rad2deg(Math.atan2(wy - (panY + h2 + 0.36), wx - m2Cx));
+        if (deg < 0) deg += 360;
+        state.m2Angle = Math.round(deg / 15) * 15 % 360;
+      }, { color: PALETTE.orange, radius: 10, hint: 'Yönü çevir (Kütle değişmez!)' });
+
+      // Üst kancalı pirinç standart kütle halkası (m1)
       lab.drawCircuitTerminal(sx - 1.15, panY + h1 + 0.14, '#d97706');
-      lab.drawCircuitTerminal(sx + 1.15, panY + h2 + 0.14, '#ea580c');
       if (compact) {
         lab.queueLabel(`1: ${fmt(state.m1, 1)} kg · 2: ${fmt(state.m2, 1)} kg`, sx, 1.78, { color: c.text });
       }
-      lab.queueLabel(`Toplam: ${fmt(mTot, 1)} kg`, sx, 3.14, { color: PALETTE.amber });
+      lab.queueLabel(`Toplam: ${fmt(mTot, 1)} kg · Yön (${m2Deg}°) etkilemez`, sx, 3.32, { color: PALETTE.amber });
 
       // ---- RIGHT SIDE: GRADUATED METALLIC VECTOR FORCE TABLE ----
       const fx = 4.6;
@@ -1154,31 +1238,38 @@ export const GRADE9_VECTORS_MOTION = [
       const ry = f1y + f2y;
 
       // Rim-mounted grooved pulley wheels with brass hubs for F₁ (0°) and F₂ (θ)
+      const ringWx = fx + (state.ringX || 0);
+      const ringWy = fy + (state.ringY || 0);
       const pulR = tableR + 0.48;
       const p1Wx = fx + pulR;
       const p1Wy = fy;
       const p2Wx = fx + pulR * Math.cos(rad);
       const p2Wy = fy + pulR * Math.sin(rad);
+      const cordShift1 = Math.hypot(p1Wx - ringWx, p1Wy - ringWy) - pulR;
+      const cordShift2 = Math.hypot(p2Wx - ringWx, p2Wy - ringWy) - pulR;
+      const hang1 = clamp(0.54 - cordShift1 * 0.45, 0.28, 0.92);
+      const hang2 = clamp(0.56 - cordShift2 * 0.45, 0.28, 0.92);
 
-      // Taut force cords running from center ring to rim pulleys + hanging weight indicators
-      lab.drawCord(fx, fy, p1Wx, p1Wy, lab.isDark ? 'rgba(248, 113, 113, 0.55)' : 'rgba(220, 38, 38, 0.5)');
-      lab.drawCord(fx, fy, p2Wx, p2Wy, lab.isDark ? 'rgba(96, 165, 250, 0.55)' : 'rgba(37, 99, 235, 0.5)');
-      lab.drawCord(p1Wx + 0.18, p1Wy, p1Wx + 0.18, p1Wy - 0.52, PALETTE.red);
-      lab.drawBlock(p1Wx + 0.18, p1Wy - 0.65, 0.36, 0.26 + state.F1 * 0.018, { color: PALETTE.red });
-      lab.drawCord(p2Wx, p2Wy - 0.18, p2Wx, p2Wy - 0.56, PALETTE.blue);
-      lab.drawBlock(p2Wx, p2Wy - 0.68, 0.36, 0.26 + state.F2 * 0.018, { color: PALETTE.blue });
-      lab.drawPulley(p1Wx, p1Wy, 0.34, 0.25);
-      lab.drawPulley(p2Wx, p2Wy, 0.34, rad);
+      // Taut force cords running from the PHYSICALLY DISPLACED brass ring to rim pulleys + moving hanging weights
+      lab.drawCord(ringWx, ringWy, p1Wx, p1Wy, lab.isDark ? 'rgba(248, 113, 113, 0.62)' : 'rgba(220, 38, 38, 0.56)');
+      lab.drawCord(ringWx, ringWy, p2Wx, p2Wy, lab.isDark ? 'rgba(96, 165, 250, 0.62)' : 'rgba(37, 99, 235, 0.56)');
+      lab.drawCord(p1Wx + 0.18, p1Wy, p1Wx + 0.18, p1Wy - hang1, PALETTE.red);
+      lab.drawBlock(p1Wx + 0.18, p1Wy - hang1 - 0.13, 0.36, 0.26 + state.F1 * 0.018, { color: PALETTE.red });
+      lab.drawCord(p2Wx, p2Wy - 0.18, p2Wx, p2Wy - hang2, PALETTE.blue);
+      lab.drawBlock(p2Wx, p2Wy - hang2 - 0.13, 0.36, 0.26 + state.F2 * 0.018, { color: PALETTE.blue });
+      lab.drawPulley(p1Wx, p1Wy, 0.34, 0.25 - cordShift1 * 2.2);
+      lab.drawPulley(p2Wx, p2Wy, 0.34, rad - cordShift2 * 2.2);
 
-      // Shaded parallelogram + crisp construction guides
-      const pF1 = lab.toScreen(fx + f1x, fy + f1y);
-      const pF2 = lab.toScreen(fx + f2x, fy + f2y);
-      const pRes = lab.toScreen(fx + rx, fy + ry);
+      // Shaded parallelogram + crisp construction guides anchored at displaced ring
+      const pRing = lab.toScreen(ringWx, ringWy);
+      const pF1 = lab.toScreen(ringWx + f1x, ringWy + f1y);
+      const pF2 = lab.toScreen(ringWx + f2x, ringWy + f2y);
+      const pRes = lab.toScreen(ringWx + rx, ringWy + ry);
       ctx.save();
       ctx.fillStyle = PALETTE.emerald;
       ctx.globalAlpha = lab.isDark ? 0.15 : 0.11;
       ctx.beginPath();
-      ctx.moveTo(cp.x, cp.y);
+      ctx.moveTo(pRing.x, pRing.y);
       ctx.lineTo(pF1.x, pF1.y);
       ctx.lineTo(pRes.x, pRes.y);
       ctx.lineTo(pF2.x, pF2.y);
@@ -1186,34 +1277,47 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.fill();
       ctx.restore();
 
-      drawDashedLine(lab, fx + f1x, fy + f1y, fx + rx, fy + ry, PALETTE.blue, [5, 4], 1.5, 0.72);
-      drawDashedLine(lab, fx + f2x, fy + f2y, fx + rx, fy + ry, PALETTE.red, [5, 4], 1.5, 0.72);
+      drawDashedLine(lab, ringWx + f1x, ringWy + f1y, ringWx + rx, ringWy + ry, PALETTE.blue, [5, 4], 1.5, 0.72);
+      drawDashedLine(lab, ringWx + f2x, ringWy + f2y, ringWx + rx, ringWy + ry, PALETTE.red, [5, 4], 1.5, 0.72);
 
       if (state.theta > 4) {
-        lab.drawAngleArc(fx, fy, 1.15, 0, rad, 'θ', PALETTE.amber);
+        lab.drawAngleArc(ringWx, ringWy, 1.15, 0, rad, 'θ', PALETTE.amber);
       }
 
-      lab.drawVector(fx, fy, f1x, f1y, { color: PALETTE.red, label: 'F₁', width: 3.1 });
-      lab.drawVector(fx, fy, f2x, f2y, { color: PALETTE.blue, label: 'F₂', width: 3.1 });
+      lab.drawVector(ringWx, ringWy, f1x, f1y, { color: PALETTE.red, label: 'F₁', width: 3.1 });
+      lab.drawVector(ringWx, ringWy, f2x, f2y, { color: PALETTE.blue, label: 'F₂', width: 3.1 });
+      const rMagN = Math.hypot(state.F1 + state.F2 * Math.cos(rad), state.F2 * Math.sin(rad));
+      const isBalanced = rMagN < 0.05;
       if (Math.hypot(rx, ry) > 0.08) {
-        lab.drawVector(fx, fy, rx, ry, { color: PALETTE.emerald, label: 'R', width: 3.6 });
+        lab.drawVector(ringWx, ringWy, rx, ry, { color: PALETTE.emerald, label: 'R', width: 3.6 });
       }
 
-      // Machined hollow central brass ring + center pin
+      // Fixed center stop-pin at (fx, fy) + physically displaced hollow brass ring at (ringWx, ringWy)
       ctx.save();
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.arc(cp.x, cp.y, 9, 0, Math.PI * 2);
-      ctx.stroke();
       ctx.fillStyle = c.metalDark;
       ctx.beginPath();
-      ctx.arc(cp.x, cp.y, 3.2, 0, Math.PI * 2);
+      ctx.arc(cp.x, cp.y, 3.6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = isBalanced ? PALETTE.emerald : '#f59e0b';
+      ctx.lineWidth = 3.4;
+      if (isBalanced) {
+        ctx.shadowColor = 'rgba(16, 185, 129, 0.55)';
+        ctx.shadowBlur = 10;
+      }
+      ctx.beginPath();
+      ctx.arc(pRing.x, pRing.y, 10, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
 
+      lab.queueLabel(
+        isBalanced ? 'DENGEDE (R = 0 N · Halka merkezde)' : `R = ${fmt(rMagN, 2)} N → Halka R yönüne çekiliyor`,
+        fx,
+        fy - tableR - 0.78,
+        { color: isBalanced ? PALETTE.emerald : PALETTE.amber }
+      );
+
       // Interactive handle on F2 tip to rotate angle theta (magnitude via F2 slider)
-      lab.registerHandle('forceF2', fx + f2x, fy + f2y, (wx, wy) => {
+      lab.registerHandle('forceF2', ringWx + f2x, ringWy + f2y, (wx, wy) => {
         const dx = wx - fx;
         const dy = wy - fy;
         let deg = rad2deg(Math.atan2(dy, dx));
@@ -1932,7 +2036,7 @@ export const GRADE9_VECTORS_MOTION = [
       if (Math.hypot(dx, dy) > 0.12) {
         lab.drawVector(p1x, p1y, dx, dy, { color: PALETTE.emerald, label: 'Δx', width: 3.6 });
       } else if (state.angleDeg > 359.5) {
-        lab.queueLabel('Tam tur · Yer değiştirme sıfır', 0, R + 0.95, { color: PALETTE.emerald });
+        lab.queueLabel('Tam tur · Yer değiştirme sıfır', R * 0.65, R + 0.85, { color: PALETTE.emerald });
       }
 
       if (state.motionMode === 'auto') {

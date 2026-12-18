@@ -1,0 +1,185 @@
+﻿Sınıf;Kod;Deney;Senaryo;Ölçüm;Grafik kontrolü;Çevrimdışı etkin deney;Çevrimdışı satır eklendi;Görev öğesi;Ekin dosyası;Ahmet dosyası
+9;FİZ.9.1.1;Fizik Bilimi ve Diğer Disiplinlerle İlişkisi;120;600;600;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.1.1-yontem;Bilimsel Yöntem ve Kontrollü Deney;35;175;175;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.1.2;Fiziğin Alt Dalları ve Teknolojik Uygulamalar;96;480;480;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.1.3;Fizik Bilimine Yön Verenler;82;410;410;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.1.4;Bilimsel Araştırma Merkezleri;104;520;520;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.2.1;Temel ve Türetilmiş Nicelikler;32;160;160;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.2.1-kumpas;Kumpas ve Mikrometre ile Hassas Ölçüm;33;165;165;Evet;Evet;Hayır;Evet;Evet
+9;FİZ.9.2.2;Skaler ve Vektörel Nicelikler;31;155;155;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.2.3;Aynı Doğrultulu Vektörler;30;150;150;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.2.4;Vektörlerin Toplanması ve Bileşenlerine Ayrılması;34;170;170;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.2.4-zengin;Ölçekli Vektörlerin Bileşkesi (k₁A + k₂B + k₃C);33;165;165;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.2.4-destek;İki Vektörün Adım Adım Toplanması (Kareli Düzlem);31;155;155;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.2.5;Doğadaki Dört Temel Kuvvet;27;135;135;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.2.6;Hareketin Temel Kavramları (Konum, Yol, Yer Değiştirme, Sürat, Hız);28;140;140;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.2.6-zengin;Sürat Göstergesinden Hız Göstergesine (Pusula + GPS);29;145;145;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.2.6-destek;Alınan Yol ve Yer Değiştirme (Adım Adım);26;130;130;Evet;Evet;Hayır;Evet;Evet
+9;FİZ.9.2.7;Hareket Türleri (Öteleme, Dönme, Titreşim ve Yuvarlanma);25;125;125;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.1;Basınç ve Yüzey Alanı (Katı Basıncı);26;130;130;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.2;Sıvı Basıncı ve Bileşik Kaplar;29;145;145;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.2-uboru;U-Borusu ve Sıvı Basıncı;26;130;130;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.3;Sıvılarda Basıncın Günlük Hayat Uygulamaları (Pascal İlkesi ve Hidrolik);28;140;140;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.4;Açık Hava Basıncı ve Barometre;26;130;130;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.4-manometre;Açık ve Kapalı Uçlu Manometre;29;145;145;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.5;Kaldırma Kuvvetini Etkileyen Değişkenler (Arşimet İlkesi);33;165;67;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.5-tasirma;Taşırma Kabı ve Kaldırma Kuvveti;29;145;58;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.5-zengin;Hava Kesesi ve Denizaltı Dalış Dengesi;29;145;145;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.5-destek;Yüzen Bardağa Madenî Para Ekleme (Kaldırma Kuvveti);29;145;145;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.6;Kaldırma Kuvveti ve Sıvı Basınç Kuvveti İlişkisi;28;140;140;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.7;Akışkanlarda Sürat–Basınç İlişkisi: Bernoulli İlkesi (Venturi Borusu);26;130;130;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.7-kanat;Bernoulli İlkesi: Kanat ve Çatı;28;140;140;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.7-zengin;Motorsuz Model Uçak (Planör) ve Süzülme Menzili;29;145;145;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.3.7-destek;İki Kâğıt Arasına Üfleme (Bernoulli Gösteri Deneyi);25;125;125;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.4.1;İç Enerji, Isı ve Sıcaklık;29;145;145;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.4.2;Öz Isı ve Isı Sığası;29;145;145;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.4.2-zengin;Özel Termometre Tasarımı ve Ölçeklendirme (°X – °C – K);29;145;145;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.4.3;Hâl Değişimi ve Isınma Eğrisi;25;125;125;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.4.3-destek;Öz Isı ve Sıcaklık Artışı (İki Kap Karşılaştırması);27;135;135;Evet;Evet;Hayır;Evet;Evet
+9;FİZ.9.4.4;Isıl Denge ve Kalorimetre;32;160;160;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.4.4-buzsu;Buz–Su Karışımında Isıl Denge;28;140;140;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.4.5;Isı Aktarım Yolları;32;160;160;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.4.5-zengin;Bimetal Termostat ve Isı Pompası;29;145;145;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.4.6;Katı Maddelerde Isı İletim Hızı;34;170;170;Evet;Evet;Evet;Evet;Evet
+9;FİZ.9.4.6-zengin;Çok Katmanlı Bina Isı Yalıtımı ve U-Değeri;32;160;160;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.1.1;Yatay Doğrultuda Sabit Hızlı Hareket;28;140;140;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.1.1-destek;Günlük Hayattan Adım Adım Hareket Grafiği Okuma;27;135;135;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.1.2;İvme ve Hız Değişimi (Bir Boyutta Sabit İvmeli Hareket);24;120;120;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.1.3;Yatay Doğrultuda Sabit İvmeli Hareket Grafikleri;26;130;130;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.1.3-fren;Tepki Süresi ve Durma Mesafesi;29;145;145;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.1.3-zengin;Çoklu Hareketli ve Hareket Grafikleri;31;155;155;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.2.1;İş ve Kuvvet–Yer Değiştirme Grafiği;28;140;140;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.2.1-destek;İş ve Kinetik Enerji Temeli;26;130;130;Evet;Evet;Hayır;Evet;Evet
+10;FİZ.10.2.2;İş ve Güç (Kule Vinç);26;130;130;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.2.3;Enerji Biçimleri ve Dönüşüm Zinciri;30;150;150;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.2.4;Mekanik Enerjinin Korunumu;26;130;130;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.2.5;Yenilenebilen ve Yenilenemeyen Enerji Kaynakları;28;140;140;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.2.5-zengin;Enerji Tasarruflu Aydınlatma ve Akıllı Bina Modeli;31;155;155;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.1;Elektrik Devresi ve Potansiyel Farkı (Su Tesisatı Analojisi);25;125;125;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.2;Elektrik Yükünün Hareketi ve Elektrik Akımı (Katı–Sıvı İletimi);26;130;130;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.2-destek;Ohm Yasası Temel Devre;24;120;120;Evet;Evet;Hayır;Evet;Evet
+10;FİZ.10.3.3;Elektrik Akımı ve Ohm Yasası;24;120;120;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.3-direnc;İletkenin Direnci ve Reosta;30;150;150;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.3-zengin;Sıcaklığın Dirence Etkisi ve Direnç Renk Kodları;30;150;150;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.4;Dirençlerin Seri, Paralel ve Birleşik Bağlanması (Karışık Devre);31;155;155;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.4-lamba;Lamba Parlaklığı ve Elektriksel Güç;31;155;155;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.4-olcum;Ampermetre ve Voltmetre Bağlantısı;28;140;140;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.4-zengin;Wheatstone Köprüsü ve Bilinmeyen Direnç;31;155;155;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.4-destek;Temel Seri ve Paralel Devre (Rehberli Veri Tablosu);29;145;145;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.5;Üreteçleri Seri ve Paralel Bağlama;28;140;115;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.5-zengin;EMK (ε), İç Dirençli Üreteç ve Batarya Süresi;29;145;145;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.6;Aşırı Yük ve Sigorta Koruması;30;150;150;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.3.7;Topraklama ve Kaçak Akım Rölesi;28;140;140;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.1;Periyodik Hareketler: Basit Sarkaç ve Yay Sarkacı;32;160;160;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.1-zengin;Sarkaç ve Yay Periyodu Deneyi;29;145;145;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.2;Enine ve Boyuna Dalgalar;28;140;140;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.2-destek;Milimetrik Kâğıtta Dalga Boyu ve Genlik Ölçümü;27;135;135;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.3;Dalgaların Sınıflandırılması;30;150;110;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.4;Yay Dalgaları ve Yansıma;27;135;135;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.4-ortam;Ses ve Işık Dalgalarının Farklı Ortamlarda Yayılması;34;170;170;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.4-girisim;Yay Atmalarının Girişimi;30;150;150;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.5;Su Dalgalarında Yansıma ve Kırılma;31;155;140;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.6;Rezonans ve Sismik İzolatör;27;135;135;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.6-ses;Ses Dalgaları ve Rezonans;32;160;160;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.6-zengin;Gerilmiş Müzik Teli: Frekans ve Harmonikler;34;170;170;Evet;Evet;Evet;Evet;Evet
+10;FİZ.10.4.7;Deprem Dalgaları ve Sismograf;28;140;140;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.1;Serbest Düşme;30;150;150;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.1-vakum;Vakumda Serbest Düşme;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.2;Yer Çekimi İvmesi Ölçümü;28;140;140;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.2-dusey;İlk Hızlı Serbest Düşme (Düşey Atış);27;135;135;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.2-zengin;Gezegenlerde Çekim İvmesi ve Hareketli Referans;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.2-destek;Serbest Düşme Adım Adım;26;130;130;Evet;Evet;Hayır;Evet;Evet
+11;FİZ.11.1.3;İki Boyutta Sabit İvmeli Hareket (Yatay Atış);26;130;130;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.3-egik;İki Boyutta Sabit İvmeli Hareket (Eğik Atış);29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.3-zengin;İki Boyutta Sabit İvmeli Hareket: Hareketli Referans ve Farklı Yükseklikler;30;150;150;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.3-destek;Özel Üçgenlerle Tek Vektörü Bileşenlerine Ayırma;28;140;140;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.4;Newton’ın Hareket Yasaları (Atwood Düzeneği);76;380;298;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.4-destek;Tek Cisimde Newton Yasaları ve Yatay Sürtünme;27;135;135;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.5;Serbest Cisim Diyagramı (Eğik Düzlem);28;140;99;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.5-asansor;Asansörde Dinamometre;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.6;Statik ve Kinetik Sürtünme;31;155;155;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.7;Sürtünme Kuvveti ve Temas Alanı;27;135;135;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.8;Limit Hız ve Hava Direnci;26;130;130;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.9;Düzgün Çembersel Hareket: Yörünge ve Hız Vektörü;28;140;140;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.9-konik;Düzgün Çembersel Hareket: Konik Sarkaç;26;130;130;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.9-silindir;Düzgün Çembersel Hareket: Döner Silindir;28;140;140;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.9-zengin;Yarış Arabası Aerodinamiği: Bastırma Kuvveti ve Viraj Hızı;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.10;Düzgün Çembersel Hareket: Eğimli Viraj ve Merkezcil Kuvvet;28;140;140;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.10-yatay;Düzgün Çembersel Hareket: Yatay Viraj;28;140;140;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.1.10-zengin;Sürtünmeli Eğimli Viraj ve ABS Fren Güvenliği;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.1;Elektriksel Kuvvet (Coulomb Yasası);27;135;135;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.2;Elektriksel Alan (2B Bileşke);28;140;140;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.3;Faraday Kafesi ve Zırhlama;26;130;130;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.4;Mıknatıs ve Manyetik Alan;26;130;130;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.4-zengin;Diyamanyetik, Paramanyetik ve Ferromanyetik Maddeler;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.5;Düz Telin Manyetik Alanı;26;130;130;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.6;Akım Makarası Manyetik Alanı;26;130;130;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.7;Elektromıknatısların Kullanım Alanları;32;160;160;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.8;Akım Geçen Tele Manyetik Kuvvet;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.8-paralel;Paralel Teller Arası Manyetik Kuvvet;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.9;Elektrik Motorunun Çalışma Prensibi ve Manyetik Kuvvet;28;140;140;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.10;Manyetik Akı ve Yüzey Açısı;27;135;135;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.11;İndüksiyon Akımı ve İndüksiyon Gerilimi (Faraday–Lenz Yasaları);26;130;130;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.11-ozinduksiyon;Özindüksiyon Akımı ve Bobin (RL Devresi);29;145;145;Evet;Evet;Hayır;Evet;Evet
+11;FİZ.11.2.11-ray;Manyetik Alanda Kayan Çubuk;33;165;165;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.11-zengin;Metal Dedektörü: Girdap Akımı ve Cevher Tespiti;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.12;Alternatif (Değişken) Akım (Alternatör);26;130;130;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.13;İdeal Transformatör;30;150;150;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.2.13-iletim;Elektrik İletim Hattı ve Transformatör;27;135;135;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.1;Işık Şiddeti, Işık Akısı ve Aydınlanma;26;130;130;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.1-golge;Tam Gölge, Yarı Gölge ve Tutulmalar;34;170;170;Evet;Evet;Hayır;Evet;Evet
+11;FİZ.11.3.2;Düzlem Aynada Yansıma;144;720;720;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.3;Küresel Aynalar: 4 Temel Özel Işın;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.4;Küresel Aynalar: Odak Keşfi ve Görüntü;135;675;675;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.4-destek;Hazır Modelde Küresel Ayna ve Mercek Görüntüsü;31;155;155;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.5;Snell Yasası ve Tam Yansıma;27;135;120;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.5-zengin;Paralel Yüzlü Ortamda Yanal Kayma ve Refraktometre;31;155;155;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.5-destek;Işığın Kırılması ve Normal Yaklaşımı;24;120;120;Evet;Evet;Hayır;Evet;Evet
+11;FİZ.11.3.6;Görünür Derinlik ve Kırılma;27;135;135;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.7;Fiber Optik Kablo ve Tam Yansıma;26;130;125;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.8;Prizmalar ve Birleşik Sistemlerde Işın Yolu;80;400;350;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.9;Mercekler: Odak Keşfi ve Görüntü;132;660;660;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.10;Mercekler: Görüntü Hesabı ve Büyüteç;28;140;140;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.10-goz;Göz Kusurları ve Mercekler;29;145;145;Evet;Evet;Evet;Evet;Evet
+11;FİZ.11.3.10-zengin;Birleşik Optik Sistem: Teleskop (Kepler) ve Mikroskop;29;145;145;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.1.1;Tork ve Dönme Dengesi;30;150;150;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.1.1-destek;Dik Kuvvetle Tork ve Kütle Merkezi;29;145;145;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.1.2;Denge, Kütle Merkezi ve Ağırlık Merkezi;30;150;150;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.1.3;İtme (İmpuls) ve Momentum Değişimi;70;350;350;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.1.3-zengin;Balistik Sarkaç ve Momentum–Enerji Korunumu;29;145;145;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.1.4;Momentumun Korunumu (Çarpışma ve Patlama);35;175;175;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.1.4-zengin;Su Roketi Tasarımı (Basınç, Su Oranı ve İrtifa);29;145;145;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.1.5;Eylemsizlik Momenti ve Yuvarlanma;28;140;140;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.1.6;Açısal Momentumun Korunumu;26;130;130;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.2.1;Yay Sabiti Deneyi (Hooke Yasası);27;135;135;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.2.1-destek;Hazır Veri Tablosuyla Yay Deneyi;27;135;135;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.2.2;Yay Sabiti ve Geri Çağırıcı Kuvvet (Hooke Yasası);24;120;120;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.2.2-zengin;Yayların Seri, Paralel ve Karışık Bağlanması;32;160;160;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.2.3;Esneklik Potansiyel Enerjisi;26;130;130;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.2.4;Sürtünme Kuvvetinin Yaptığı İş;26;130;130;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.2.5;Enerjinin Dönüşümü ve Korunumu (Yay ve Eğik Düzlem);27;135;135;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.2.6;Mekanik Sistemlerin Verimi;30;150;150;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.2.6-zengin;Elektrikli ve Benzinli Araç Enerji Verimliliği;28;140;140;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.3.1;Su Dalgalarında Kırınım;26;130;80;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.3.2;Su Dalgalarında Girişim;31;155;155;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.3.3;Işıkta Girişim: Çift Yarık Deneyi (Young);26;130;130;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.3.3-destek;Su Dalgası Analojisiyle Çift Yarıkta Işık Girişimi;26;130;130;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.3.4;Işıkta Kırınım (Tek Yarık Deneyi);26;130;130;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.3.5;Elektromanyetik Dalga Spektrumu (Tayfı);32;160;160;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.3.5-zengin;Elektromanyetik Dalgaların Polarizasyonu (Malus Yasası);29;145;145;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.3.6;Işık Renkleri ve Renk Ayrışması;32;160;110;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.3.7;Dalga Kullanan Cihazlar;35;175;175;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.3.7-zengin;Ultrason Transdüseri ve Tıbbi Görüntüleme (Piezoelektrik);29;145;145;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.1;Siyah Cisim Işıması ve Planck;33;165;165;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.2;Fotoelektrik Etki ve Foton (Fotoelektrik Olay);30;150;150;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.2-destek;Fotoelektrik Analojisi: GSM Faturası ve 1 Kuruş (Planck);27;135;135;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.3;Fotoelektrik Etkinin Uygulamaları;30;150;150;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.4;Yarı İletkenler ve Işık Diyodu;27;135;135;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.4-zengin;NPN Transistör: Anahtarlama ve Akım Yükseltme;31;155;155;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.4-destek;Diyotun Düz ve Ters Bağlanması (Tek Yönlü Valf);27;135;135;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.5;Süper İletkenlik ve Manyetik Kaldırma (Meissner Etkisi);29;145;145;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.6;Standart Model ve Parçacıklar;29;145;115;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.7;Modern Atom Teorisi ve Atomun Yapısı;29;145;145;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.7-rutherford;Rutherford Altın Levha Saçılması ve Atom Modelleri;31;155;155;Evet;Evet;Hayır;Evet;Evet
+12;FİZ.12.4.8;Nükleer Enerji: Fisyon ve Füzyon;26;130;130;Evet;Evet;Evet;Evet;Evet
+12;FİZ.12.4.8-radyoaktivite;Nükleer Enerji ve Radyasyon (Radyoaktif Bozunma ve Yarı Ömür);30;150;150;Evet;Evet;Evet;Evet;Evet

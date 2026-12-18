@@ -1,0 +1,47 @@
+TYMM Sanal Fizik Laboratuarı
+FİZ.10.3.1  •  Basit Devre ve Su Tesisatı
+
+KAYDIRMALI GÖNDERİ
+
+Pili değiştirmeden akımı nasıl azaltırsın?
+
+Basınç farkını ve gerilimi sabit tut. 3 Ω ve 9 Ω ayarlarında iki ölçüm yap. Su debisinde ve elektrik akımında neler gözledin?
+
+TYMM Sanal Fizik Laboratuarı’nda 10. sınıf Elektrik ünitesini aç. Simülasyon Modu’nda kendi tahminini dene. Görev Modu’nda yedi istasyondan topladığın kanıtları devre günlüğünde bir araya getir.
+
+Öğretmenler, Ders Sunumu’nda ölçümleri gizleyip önce sınıfın tahminlerini alabilir.
+
+Sence bu benzetme hangi noktada yetersiz kalıyor?
+
+#TYMM #Fizik #SanalFizikLaboratuarı #FizikDeneyi #Elektrik
+
+REELS
+
+Devreden iki amper akım geçiyor. Pili değiştirmeden akımı azaltabilir misin?
+
+Videoyu dokuzuncu saniyede durdur. Önce kendi çözümünü düşün, sonra öğretmenin denemesini izle. Sen hangi ayarı değiştirirdin?
+
+TYMM Sanal Fizik Laboratuarı • 10. sınıf • FİZ.10.3.1
+
+#TYMM #Fizik #SanalFizikLaboratuarı #10Sınıf
+
+HİKÂYE İÇİN ÖNERİLEN ETKİLEŞİMLER
+
+1. Soru kutusu — Pili değiştirmeden akımı nasıl azaltırsın?
+2. Anket — Gerilim sabitken direnci artırınca akım için tahminin ne? Artar / Azalır / Aynı kalır
+3. Soru kutusu — Bir sonraki derste hangi deneyi birlikte yapalım?
+
+KAYDIRMALI GÖNDERİ İÇİN ALTERNATİF METİNLER
+
+01  Şeffaf bir su borusu ve bir elektrik direnci. Pili değiştirmeden akımı nasıl azaltırsın?
+02  Deney Dolabı’ndan dört örnek gösteriliyor. Kuvvet ve hareket, elektrik, ışık ve görüntü, su dalgalarında girişim.
+03  Su tesisatı ve elektrik devresi deney ekranında yan yana. 6 volt gerilimde 3 ve 9 ohm ayarları karşılaştırılıyor.
+04  Görev Modu’ndaki ölçü aleti ve devre görselinin altında yedi istasyon var. İlk istasyondan başlayıp bilim portfolyonu oluştur.
+05  Ders Sunumu’nda iki ölçüm noktası gösteriliyor. Öğretmen önce tahminleri alıyor, sonra grafiği sınıfla tartışıyor.
+06  Ekin ile FİZ öğrenciyi Deney Dolabı’ndan bir araştırma sorusu seçmeye çağırıyor.
+
+HİKÂYELER İÇİN ALTERNATİF METİNLER
+
+01  Bir boru kesiti ve direncin üzerinde, pili değiştirmeden akımı nasıl azaltabileceğin soruluyor.
+02  Gerilim 6 voltta tutulurken iki ayarda su debisi ve elektrik akımı karşılaştırılıyor.
+03  Ekin ve FİZ öğrencileri merak ettikleri soruyla bir deney seçmeye davet ediyor.

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Launch Fizik Stüdyo from Finder or a terminal on macOS."""
+"""Launch TYMM Sanal Fizik Laboratuarı from Finder or a terminal on macOS."""
 import argparse
 import asyncio
 import hashlib
@@ -222,7 +222,7 @@ def already_running(host, port):
 
 def open_studio(host, port, open_browser):
     url = f'http://{host}:{port}/'
-    print(f'Fizik Stüdyo: {url}', flush=True)
+    print(f'TYMM Sanal Fizik Laboratuarı: {url}', flush=True)
     if open_browser:
         subprocess.run(['/usr/bin/open', url], check=False)
 
@@ -266,7 +266,7 @@ def main():
             except KeyboardInterrupt:
                 pass
         return
-    args.exit(1, 'Fizik Stüdyo başlatılamadı. 8080–8090 yerel bağlantı noktaları kullanımda.\n')
+    args.exit(1, 'TYMM Sanal Fizik Laboratuarı başlatılamadı. 8080–8090 yerel bağlantı noktaları kullanımda.\n')
 
 
 if __name__ == '__main__':

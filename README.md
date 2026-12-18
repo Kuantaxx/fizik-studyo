@@ -1,6 +1,27 @@
-# Fizik Stüdyo
+# TYMM Sanal Fizik Laboratuarı
 
-Fizik Stüdyo, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik programına yönelik 174 etkileşimli deney sunar. Deney kataloğundan 2B ve 3B düzeneklere, serbest laboratuvara, fizik şehrine ve Bilim Tarihi Müzesi'ne ulaşabilirsiniz.
+TYMM Sanal Fizik Laboratuarı, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik programına yönelik 184 etkileşimli deney sunar. Deney kataloğundan 2B ve 3B düzeneklere, serbest laboratuvara, fizik şehrine ve Bilim Tarihi Müzesi'ne ulaşabilirsiniz.
+
+## Tanıtım ve kullanım kılavuzları
+
+[İki dakikalık tanıtım](docs/tanitim/Video/TYMM-Sanal-Fizik-Laboratuari-Tanitim.mp4), 10. sınıf **Basit Devre ve Su Tesisatı** deneyiyle başlıyor. Öğrenciler önce akımı nasıl azaltabileceklerini tahmin ediyor. Ardından iki ölçümü grafikte karşılaştırıp devre günlüğüne kaydediyorlar.
+
+| Başlangıç | Bölüm |
+| --- | --- |
+| 00∶00 | FİZ.10.3.1 deneyi ve canlı grafik |
+| 00∶48 | Ders Sunumu ve sınıfın tahminleri |
+| 00∶55 | Simülasyon Modu ve 3B görünüm |
+| 01∶05 | Görev Modu, bağlantılı istasyonlar ve portfolyo |
+| 01∶22 | Deneyap Atölyesi ve devre kurma |
+| 01∶31 | Deney yönergesi, Ekin ve çevrimdışı sesler |
+| 01∶41 | Fizik Şehri ve Bilim Tarihi Müzesi |
+| 01∶49 | Öğrencinin yeni denemesi |
+
+- [Dikey video](docs/tanitim/Video/TYMM-Sanal-Fizik-Laboratuari-Reels.mp4) ve [resimli sahne akışı](docs/tanitim/Video/Tanitim-Akisi.pdf)
+- [51 saniyelik kısa tanıtım](docs/tanitim/Video/Kisa-Surum/TYMM-Sanal-Fizik-Laboratuari-Tanitim.mp4) ve [kısa Reels](docs/tanitim/Video/Kisa-Surum/TYMM-Sanal-Fizik-Laboratuari-Reels.mp4)
+- [Öğretmen kılavuzu ve ders planı](docs/tanitim/Kilavuzlar/Ogretmen-Kullanim-Kilavuzu.pdf)
+- [Öğrenci kılavuzu ve çalışma sayfası](docs/tanitim/Kilavuzlar/Ogrenci-Kullanim-Kilavuzu.pdf)
+- [Instagram görselleri](docs/tanitim/Instagram/)
 
 ## Uygulamayı açma
 
@@ -11,7 +32,7 @@ Fizik Stüdyo, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik pr
 
 HTTPS veya localhost üzerinden ilk çevrimiçi açılış tamamlanınca deneyler ve Ekin’in dokuz ana sayfa anlatımı çevrimdışı kullanıma hazır olur. Ekin yalnızca **Ekin’den dinle** seçildiğinde konuşur.
 
-174 deneyin Ekin ve Ahmet sesleriyle kaydedilmiş anlatımlarını internetsiz kullanmak için bir deney açın. **Araçlar → Sesler · indir** düğmesine basın ve sayacın **hazır** durumuna gelmesini bekleyin. Paketi indirmeden dinlediğiniz kayıtlar da tarayıcıda saklanır. Yerel proje klasöründen `index.html` açıldığında kayıtlar doğrudan diskten okunur. Canlı ölçümlerin seslendirilmesi için cihazın Türkçe sesi veya bir ses hizmeti gerekir.
+184 deneyin Ekin ve Ahmet sesleriyle kaydedilmiş anlatımlarını internetsiz kullanmak için bir deney açın. **Araçlar → Sesler · indir** düğmesine basın ve sayacın **hazır** durumuna gelmesini bekleyin. Paketi indirmeden dinlediğiniz kayıtlar da tarayıcıda saklanır. Yerel proje klasöründen `index.html` açıldığında kayıtlar doğrudan diskten okunur. Canlı ölçümlerin seslendirilmesi için cihazın Türkçe sesi veya bir ses hizmeti gerekir.
 
 Kamera, bazı cihaz sensörleri ve WebXR için tarayıcının güvenli bağlantı ve donanım koşulları geçerlidir. Sınıf yoklamasında aynı tarayıcı profilindeki sekmeler eşzamanlanır.
 
@@ -28,9 +49,11 @@ node tests/verify_deployment.mjs
 
 Tarayıcı testleri için Mac'te `./Fizik-Stüdyo.command --no-open` ile sunucuyu başlatın ve ayrı bir terminalde `npm run test:browser` çalıştırın. Testler Chrome ve varsayılan olarak `http://127.0.0.1:8080/` adresini kullanır. Gerekirse `CHROME_BIN` ve `SIM_TEST_URL` değişkenlerini ayarlayın.
 
+Aynı sunucuda `npm run test:scenes` komutu katalogdaki 2B ve 3B sahneleri yatay ve dikey boyutlarda sınar. Tarayıcı testlerini sırayla çalıştırın. Deney başına sonuçlar için [9.46.103 denetim raporuna](docs/deney-denetimi-9.46.103.md) bakabilirsiniz.
+
 Vercel dağıtımı statik HTML, CSS ve JavaScript kullanır. Dağıtım ayarları [vercel.json](vercel.json) dosyasındadır.
 
-Çevrimdışı önbelleğe giren bir dosya değiştiğinde [package.json](package.json) sürümünü artırıp `npm run build` çalıştırın. Derleme, önbellek ve ders paketi sürümlerini eşitler. Yeni servis çalışanı gerekli dosyaları indirdikten sonra etkinleşir.
+Çevrimdışı önbelleğe giren bir dosya değiştiğinde [package.json](package.json) sürümünü artırıp `npm run build` çalıştırın. Derleme, önbellek ve ders paketi sürümlerini eşitler. Çevrimdışı kaynak listesini uygulamanın bağımlılıklarından üretir. Yeni servis çalışanı gerekli dosyaları indirdikten sonra etkinleşir.
 
 ## Proje yapısı
 

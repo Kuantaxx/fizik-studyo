@@ -771,8 +771,8 @@ export const GRADE10_ENERGY = [
         }
       }
 
-      // Luminous motion trail behind rolling sphere
-      const rBall = 0.24;
+      // Luminous motion trail behind rolling sphere (radius scales with cube root of mass m)
+      const rBall = clamp(0.17 + Math.cbrt(clamp(state.m || 2, 0.5, 10)) * 0.068, 0.20, 0.34);
       const rPx = Math.max(8, rBall * lab.scale);
       if (Array.isArray(state.trail) && state.trail.length > 1) {
         const nT = state.trail.length;

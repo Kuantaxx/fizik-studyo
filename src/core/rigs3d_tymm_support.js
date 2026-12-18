@@ -1,3 +1,6 @@
+import { solveSimpleCircuit } from '../sims/grade10/support_tymm.js';
+import { springTrial } from '../sims/grade12/support_tymm.js';
+import { opticalPosition } from '../sims/grade11/support_tymm.js';
 /**
  * Bespoke 3D Apparatus Rigs — 14 Supplementary Support (*-destek) TYMM Experiments
  * Grades 9 (3), 10 (3), 11 (3), 12 (5)
@@ -12,6 +15,10 @@ import {
   makeRigCanvasTex, addFramedBoard3D, addMetricRail3D, addCoolingFinStack3D,
   addCollarMount3D, addGlowingRing3D
 } from './rigs3d_helpers.js';
+
+// The ruler, hook and spring share one world-space centimetre scale.
+const SPRING_ZERO_Y = 2.17;
+const SPRING_SCALE = 0.58;
 
 function getRoot(vp) {
   return vp.simRoot || vp.scene;
@@ -465,11 +472,14 @@ function decorateSupportRig3D(vp, root, code) {
     const rTex = makeRigCanvasTex(vp, 96, 512, (g, w, h) => {
       g.fillStyle = '#f8fafc'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#0f172a';
-      for (let i = 0; i <= 20; i++) {
-        const y = 32 + (i / 20) * (h - 64);
-        const maj = i % 2 === 0;
+      g.font = 'bold 21px monospace';
+      g.fillText('cm', 34, 36);
+      for (let cm = 0; cm <= 250; cm += 5) {
+        const worldY = SPRING_ZERO_Y - cm * SPRING_SCALE / 100;
+        const y = h * (0.5 + (1.32 - worldY) / 2.28);
+        const maj = cm % 25 === 0;
         g.fillRect(0, y - 1, maj ? 34 : 18, maj ? 3 : 1.5);
-        if (maj) { g.font = 'bold 20px monospace'; g.fillText(`${i * 2}`, 40, y + 7); }
+        if (maj) g.fillText(String(cm), 40, y + 7);
       }
     });
     if (rTex) {
@@ -729,35 +739,32 @@ export function createTymmSupportRig3D(sim) {
       setCam(vp, 0.35, 1.95, 5.05, 0, 1.35, 0);
       return { cup, cupH, coins, water, surf, arrG, arrFk, hud, phase: 0 };
     }, (vp, c, st, dt) => {
-      c.phase += dt;
+      c.phase = st.t || 0;
       const n = Math.round(clamp(st.coins ?? 6, 0, 20));
       const cm = clamp(st.coinMassG ?? 8, 5, 15);
       const cupM = clamp(st.cupMassG ?? 20, 10, 40);
       const area = clamp(st.cupAreaCm2 ?? 25, 20, 40);
       const totalG = cupM + n * cm;
-      const cupHeightCm = 8.5;
+      // The cup holds 360 cm³ at every base area. The maximum supported load is 340 g.
       const draftCm = totalG / area;
-      const sunk = draftCm >= cupHeightCm;
       const rScale = Math.sqrt(area / 25);
-      c.cup.scale.set(rScale, 1, rScale);
+      const heightScale = 25 / area;
+      c.cup.scale.set(rScale, heightScale, rScale);
       for (let i = 0; i < c.coins.length; i++) c.coins[i].visible = i < n;
-      const dispH = Math.min(cupHeightCm, draftCm) * area * 0.0012;
+      const immersed = Number.isFinite(st.subFracDyn) ? st.subFracDyn : totalG / 360;
+      const dispH = immersed * 360 * 0.0012;
       const waterH = 1.62 + dispH;
       c.water.scale.y = waterH;
       c.water.position.y = 0.12 + waterH * 0.5;
       const surfY = 0.12 + waterH;
       c.surf.position.y = surfY;
-      const bob = sunk ? 0 : Math.sin(c.phase * 2.4) * 0.022;
-      const draftUnit = clamp(draftCm / cupHeightCm, 0.08, 0.96) * c.cupH;
-      c.cup.position.y = sunk ? 0.15 : Math.max(0.16, surfY - draftUnit + bob);
-      c.cup.rotation.z = sunk ? 0.36 : Math.sin(c.phase * 1.5) * 0.03;
+      c.cup.position.y = surfY - immersed * c.cupH * heightScale;
       const gN = (totalG / 1000) * 9.81;
-      const fkN = sunk ? (cupHeightCm * area * 0.00055 * 9.81) : gN;
-      const fScale = 0.42;
-      const midY = c.cup.position.y + 0.5;
-      setArrow(vp.THREE, c.arrG, -0.78, midY + 0.25, 0.35, -0.78, Math.max(0.2, midY + 0.25 - gN * fScale), 0.35);
-      setArrow(vp.THREE, c.arrFk, 0.78, midY - 0.25, 0.35, 0.78, Math.min(2.65, midY - 0.25 + fkN * fScale), 0.35);
-      c.hud.show(sunk ? 'BARDAK BATTI!' : 'YÜZME DENGESİ', `m = ${fmt(totalG, 0)} g · h = ${fmt(Math.min(draftCm, cupHeightCm), 1)} cm`, `G = ${fmt(gN, 2)} N · ${n} para`, sunk ? '#ef4444' : '#14b8a6');
+      const midY = c.cup.position.y + c.cupH * heightScale * 0.5;
+      const size = gN * 0.31;
+      setArrow(vp.THREE, c.arrG, -0.78, midY, 0.35, -0.78, midY - size, 0.35);
+      setArrow(vp.THREE, c.arrFk, 0.78, midY, 0.35, 0.78, midY + size, 0.35);
+      c.hud.show('YÜZME DENGESİ', `m = ${fmt(totalG, 0)} g · h = ${fmt(draftCm, 1)} cm`, `G = ${fmt(gN, 2)} N · ${n} para`, '#14b8a6');
     });
   }
 
@@ -811,7 +818,7 @@ export function createTymmSupportRig3D(sim) {
     }, (vp, c, st, dt) => {
       const v = clamp(st.blowSpeed ?? 10, 0, 18);
       const gapCm = clamp(st.gapCm ?? 6, 2, 10);
-      c.phase += dt * (1.2 + v * 0.45);
+      c.phase = (st.t || 0) * (1.2 + v * 0.45);
       const halfGap = 0.22 + (gapCm - 2) * 0.072;
       c.left.holder.position.x = -halfGap;
       c.right.holder.position.x = halfGap;
@@ -1040,11 +1047,9 @@ export function createTymmSupportRig3D(sim) {
       const nCells = Math.round(clamp(st.cells ?? 2, 1, 4));
       const r1 = clamp(st.r1 ?? 4, 2, 12);
       const r2 = clamp(st.r2 ?? 6, 2, 12);
-      const V = nCells * 1.5;
-      const req = parallel ? (r1 * r2) / (r1 + r2) : r1 + r2;
-      const iTot = V / req;
-      const p1 = parallel ? (V * V) / r1 : iTot * iTot * r1;
-      const p2 = parallel ? (V * V) / r2 : iTot * iTot * r2;
+      const { v: V, rEq: req, iTot, i1, i2 } = solveSimpleCircuit(st.conn, nCells, r1, r2);
+      const p1 = i1 * i1 * r1;
+      const p2 = i2 * i2 * r2;
       for (let i = 0; i < 4; i++) c.cells[i].visible = i < nCells;
       c.seriesWires.visible = !parallel;
       c.parallelWires.visible = parallel;
@@ -1059,7 +1064,7 @@ export function createTymmSupportRig3D(sim) {
       c.load2.res.scale.set(0.75 + r2 * 0.05, 1, 0.75 + r2 * 0.05);
       c.load1.bulbMat.emissiveIntensity = clamp(p1 * 0.24, 0.08, 2.2);
       c.load2.bulbMat.emissiveIntensity = clamp(p2 * 0.24, 0.08, 2.2);
-      setNeedle(c.ammeter, iTot / 4.5);
+      setNeedle(c.ammeter, iTot / 24);
       c.hud.show(parallel ? 'PARALEL BAĞLI DEVRE' : 'SERİ BAĞLI DEVRE', `V = ${fmt(V, 1)} V · R_eş = ${fmt(req, 2)} Ω`, `I_top = ${fmt(iTot, 2)} A`, parallel ? '#22c55e' : '#38bdf8');
     });
   }
@@ -1108,16 +1113,16 @@ export function createTymmSupportRig3D(sim) {
       const lam = clamp(st.lambdaCm ?? 4, 2, 8);
       const amp = clamp(st.ampCm ?? 2, 0.5, 3);
       const freq = clamp(st.freqHz ?? 2, 0.5, 4);
-      c.phase += dt * freq * Math.PI * 1.4;
-      const lamU = lam * 0.42;
+      c.phase = (st.t || 0) * freq * 2 * Math.PI;
+      const lamU = Math.min(lam * 0.42, c.span / 1.25);
       const ampU = amp * 0.27;
       for (let i = 0; i < c.beads.length; i++) {
         const x = (i / (c.beads.length - 1)) * c.span;
-        const y = c.cy + ampU * Math.sin((2 * Math.PI * x) / lamU - c.phase);
+        const y = c.cy + ampU * Math.cos((2 * Math.PI * x) / lamU - c.phase);
         c.beads[i].position.set(c.xStart + x, y, 0.06);
       }
-      c.piston.position.set(c.xStart, c.cy + ampU * Math.sin(-c.phase), 0.06);
-      const c1 = c.xStart + lamU * 0.25;
+      c.piston.position.set(c.xStart, c.cy + ampU * Math.cos(c.phase), 0.06);
+      const c1 = c.xStart;
       const c2 = Math.min(c.xStart + c.span, c1 + lamU);
       c.pin1.position.set(c1, c.cy, 0.0);
       c.pin2.position.set(c2, c.cy, 0.0);
@@ -1334,15 +1339,14 @@ export function createTymmSupportRig3D(sim) {
       return { axY, lensGrp, mirrorGrp, fPinL, fPinR, mPinL, objArr, imgReal, imgVirt, ray1a, ray1b, ray2a, ray2b, screen, screenFoot, column, dashed, hud, skipStudioPerimeter: true };
     }, (vp, c, st) => {
       const isLens = st.optic === 'lens';
-      const f = clamp(st.focal ?? 15, 10, 25);
-      const z = Number(st.zone ?? 1.5);
-      const dO = z * f;
+      const { k, focal: f } = opticalPosition(st);
+      const dO = k * f;
       const { dImg: dI, magnification: mag, isReal } = solveOptics(f, dO);
-      const sc = 0.037;
+      const sc = Math.min(0.037, 2.8 / Math.max(dO, Math.abs(dI)));
       const fU = f * sc;
       const objX = -dO * sc;
       const imgX = (isLens ? dI : -dI) * sc;
-      const hO = 0.33;
+      const hO = Math.min(0.33, 0.92 / Math.abs(mag));
       const hI = hO * mag;
       c.lensGrp.visible = isLens;
       c.mirrorGrp.visible = !isLens;
@@ -1448,17 +1452,12 @@ export function createTymmSupportRig3D(sim) {
       const ruler = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.32, 2.35, 0.06)), customMat(vp, { color: 0xe2e8f0, roughness: 0.5 }));
       ruler.position.set(0.18, 1.32, -0.1);
       root.add(ruler);
-      for (let i = 0; i <= 10; i++) {
-        const tk = new THREE.Mesh(vp.track(new THREE.BoxGeometry(i % 2 === 0 ? 0.16 : 0.09, 0.015, 0.02)), pbrMat(vp, 'castIron'));
-        tk.position.set(0.08, 2.32 - i * 0.19, -0.06);
-        root.add(tk);
-      }
       const spring = makeHelixSpring(vp, 11, 0.18, 0.022, 0x38bdf8);
       spring.position.set(-0.55, 2.75, 0);
       root.add(spring);
       const hook = new THREE.Group();
-      const pointer = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.66, 0.028, 0.028)), customMat(vp, { color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.4 }));
-      pointer.position.set(0.32, 0, 0);
+      const pointer = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.72, 0.028, 0.028)), customMat(vp, { color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.4 }));
+      pointer.position.set(0.36, 0, 0);
       hook.add(pointer);
       const discs = [];
       for (let i = 0; i < 5; i++) {
@@ -1481,24 +1480,24 @@ export function createTymmSupportRig3D(sim) {
       setCam(vp, 0.3, 1.9, 5.15, 0.2, 1.35, 0);
       return { spring, hook, discs, bars, hud };
     }, (vp, c, st) => {
-      const kMap = { soft: [20, 0x10b981, 0.85, 'Yumuşak'], mid: [40, 0x38bdf8, 1.0, 'Orta'], stiff: [80, 0xf59e0b, 1.24, 'Sert'] };
-      const [k, hex, thick, lbl] = kMap[st.springKey] || kMap.mid;
-      const row = Math.round(clamp(st.rowIdx ?? 3, 1, 5));
-      const F = row * 2;
-      const xCm = (F / k) * 100;
-      const lenU = 0.58 + clamp(xCm / 50, 0, 1) * 1.18;
+      const { sp, idx: row, fVal: F, xM, extension } = springTrial(st);
+      const { k, label: lbl } = sp;
+      const hex = Number.parseInt(sp.color.slice(1), 16);
+      const thick = k === 20 ? 0.85 : k === 100 ? 1.24 : 1;
+      const xCm = xM * 100;
+      const lenU = 2.75 - SPRING_ZERO_Y + extension * SPRING_SCALE;
       c.spring.position.set(-0.55, 2.75 - lenU * 0.5, 0);
       c.spring.scale.set(thick, lenU, thick);
       if (c.spring.material?.color) c.spring.material.color.setHex(hex);
       c.hook.position.set(-0.55, 2.75 - lenU, 0);
       for (let i = 0; i < 5; i++) {
         c.discs[i].visible = i < row;
-        const bh = 0.2 + ((i + 1) * 2 / k) * 3.1;
-        c.bars[i].scale.y = clamp(bh, 0.15, 1.9);
+        const bh = (i + 1 === row ? F : (i + 1) * 5) / k;
+        c.bars[i].scale.y = bh;
         c.bars[i].position.y = c.bars[i].scale.y * 0.5;
         c.bars[i].userData.mat.color.setHex(i + 1 === row ? 0xf59e0b : i < row ? hex : 0x334155);
       }
-      c.hud.show(`HOOKE YASASI · ${lbl.toUpperCase()} YAY`, `F = ${fmt(F, 0)} N · Δx = ${fmt(xCm, 1)} cm`, `Eğim ${k} N/m`, '#38bdf8');
+      c.hud.show(`HOOKE YASASI · ${lbl.toLocaleUpperCase('tr')}`, `F = ${fmt(F, 0)} N · Δx = ${fmt(xCm, 1)} cm`, `Eğim ${k} N/m`, '#38bdf8');
     });
   }
 
@@ -1552,7 +1551,7 @@ export function createTymmSupportRig3D(sim) {
       const Lm = clamp(st.screenM ?? 1.6, 0.8, 2.4);
       const hex = wavelengthToHex(lamNm);
       const css = `#${hex.toString(16).padStart(6, '0')}`;
-      c.phase = (c.phase + dt * 0.9) % 1;
+      c.phase = ((st.t || 0) * 0.9) % 1;
       c.inBeam.material.color.setHex(hex);
       c.inBeam.material.emissive.setHex(hex);
       c.slitMat.color.setHex(hex);
@@ -1628,7 +1627,7 @@ export function createTymmSupportRig3D(sim) {
       const count = Math.round(clamp(st.photonCount ?? 3, 1, 5));
       const ek = Math.max(0, coins - bill);
       const emits = coins >= bill;
-      c.phase += dt * (0.55 + (ek / 450) * 0.9);
+      c.phase = (st.t || 0) * (0.55 + (ek / 450) * 0.9);
       const gateH = (bill / 600) * 2.1;
       c.gate.scale.y = gateH;
       c.gate.position.y = 0.12 + gateH * 0.5;
@@ -1710,7 +1709,7 @@ export function createTymmSupportRig3D(sim) {
       const R = clamp(st.resistor ?? 100, 50, 300);
       const conducting = fwd && V > 0.7;
       const iMa = conducting ? ((V - 0.7) / R) * 1000 : 0;
-      c.phase = (c.phase + dt * (0.4 + iMa * 0.025)) % 1;
+      c.phase = ((st.t || 0) * (0.4 + iMa * 0.025)) % 1;
       const depW = fwd ? lerp(0.28, 0.05, clamp(V / 1.2, 0, 1)) : lerp(0.32, 0.82, V / 6);
       c.depZone.scale.x = depW;
       c.flapPivot.rotation.z = conducting ? lerp(0.18, 1.08, clamp(iMa / 40, 0, 1)) : -0.04;
@@ -1718,7 +1717,7 @@ export function createTymmSupportRig3D(sim) {
       c.ledMat.emissiveIntensity = conducting ? clamp(0.4 + iMa * 0.04, 0.4, 2.2) : 0.02;
       const rSc = 0.75 + (R / 300) * 0.65;
       c.resBody.scale.set(rSc, 1, rSc);
-      setNeedle(c.gauge, iMa / 60);
+      setNeedle(c.gauge, iMa / 110);
       for (let i = 0; i < c.dots.length; i++) {
         const d = c.dots[i];
         d.visible = conducting;

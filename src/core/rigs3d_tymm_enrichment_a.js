@@ -1,7 +1,11 @@
+import { solveScaledVectors, solveWallThermal } from '../sims/grade9/enrichment_tymm.js';
+import { solveLighting } from '../sims/grade10/enrichment_tymm_extra.js';
+import { solveGlider } from '../sims/grade9/enrichment_tymm_extra.js';
+import { solveWheatstone, solveTempResistance, solveString } from '../sims/grade10/enrichment_tymm.js';
 /**
  * Bespoke 3D Apparatus Rigs — Enrichment (*-zengin) TYMM Experiments (Grades 9–10, 14 Rigs)
  */
-import { solveDropFrame, solveMultiMotion } from './math.js';
+import { heatPumpState, solveDropFrame, solveMultiMotion } from './math.js';
 import {
   clamp, lerp, deg2rad, pbrMat, customMat, makeCordMat, addBench,
   orientCylinderSegment, makeHelixSpring, makeWheel3D, addBeakerWithFluid,
@@ -311,7 +315,7 @@ function decorateEnrichARig3D(vp, root, code) {
     const scaleTex = makeRigCanvasTex(vp, 512, 64, (g, w, h) => {
       g.fillStyle = '#0f172a'; g.fillRect(0, 0, w, h);
       g.fillStyle = '#fde68a'; g.font = 'bold 20px monospace'; g.textAlign = 'center';
-      g.fillText('SICAK (T_iç)   →   Sıva | Tuğla | Yalıtım | Dış   →   SOĞUK', w * 0.5, 40);
+      g.fillText('İÇ ORTAM  |  DUVAR KESİTİ  |  DIŞ ORTAM', w * 0.5, 40);
     });
     if (scaleTex) {
       const lbl = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(4.62, 0.22)), customMat(vp, { map: scaleTex, roughness: 0.45 }));
@@ -604,27 +608,19 @@ export function createTymmEnrichmentRig3DA(sim) {
       setCam(vp, 0, 3.65, 4.15, 0, 0.2, 0);
       return { vA, vB, vC, vR, hud };
     }, (vp, c, st) => {
-      const k1 = clamp(st.k1 ?? 1.5, -2, 2), a1 = deg2rad(st.angA ?? 20);
-      const k2 = clamp(st.k2 ?? 1, -2, 2), a2 = deg2rad(st.angB ?? 110);
-      const k3 = clamp(st.k3 ?? -1, -2, 2), a3 = deg2rad(st.angC ?? 210);
-      const s = 0.44;
-      const ax = k1 * Math.cos(a1) * s, az = -k1 * Math.sin(a1) * s;
-      const bx = k2 * Math.cos(a2) * s, bz = -k2 * Math.sin(a2) * s;
-      const cx = k3 * Math.cos(a3) * s, cz = -k3 * Math.sin(a3) * s;
-      const clampP = (x, z) => {
-        const l = Math.hypot(x, z);
-        return l > 1.82 ? [(x / l) * 1.82, (z / l) * 1.82] : [x, z];
-      };
-      const [p1x, p1z] = clampP(ax, az);
-      const [p2x, p2z] = clampP(ax + bx, az + bz);
-      const [rx, rz] = clampP(ax + bx + cx, az + bz + cz);
+      const { k1, k2, k3 } = st;
+      const v = solveScaledVectors(k1, st.angA, k2, st.angB, k3, st.angC);
+      // Apply one scale to all four arrows so addition and cancellation survive resizing.
+      const scale = 1.82 / Math.max(8, Math.hypot(v.ax, v.ay), Math.hypot(v.ax + v.bx, v.ay + v.by), v.rMag);
+      const p1x = v.ax * scale, p1z = -v.ay * scale;
+      const p2x = (v.ax + v.bx) * scale, p2z = -(v.ay + v.by) * scale;
+      const rx = v.rx * scale, rz = -v.ry * scale;
       setArrow(vp.THREE, c.vA, 0, 0.24, 0, p1x, 0.24, p1z);
       setArrow(vp.THREE, c.vB, p1x, 0.28, p1z, p2x, 0.28, p2z);
       setArrow(vp.THREE, c.vC, p2x, 0.32, p2z, rx, 0.32, rz);
       setArrow(vp.THREE, c.vR, 0, 0.40, 0, rx, 0.40, rz);
-      const Rmag = Math.hypot((ax + bx + cx) / s, (az + bz + cz) / s);
-      const Rdeg = ((Math.atan2(-(az + bz + cz), ax + bx + cx) * 180) / Math.PI + 360) % 360;
-      c.hud.show('POLAR KUVVET MASASI', `|R| = ${fmt(Rmag, 2)} br · θ = ${fmt(Rdeg, 0)}°`, `k₁=${fmt(k1, 1)}  k₂=${fmt(k2, 1)}  k₃=${fmt(k3, 1)}`, '#f59e0b');
+      const direction = v.rMag > 0.01 ? `${fmt(v.rDeg, 1)}°` : '—';
+      c.hud.show('POLAR KUVVET MASASI', `|R| = ${fmt(v.rMag, 2)} br · θ = ${direction}`, `k₁=${fmt(k1, 2)}  k₂=${fmt(k2, 2)}  k₃=${fmt(k3, 2)}`, '#f59e0b');
     });
   }
 
@@ -658,7 +654,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const hdg = clamp(st.heading ?? 35, 0, 360);
       const turn = clamp(st.turnAngle ?? 90, -180, 180);
       const min = clamp(st.tripMin ?? 20, 10, 60);
-      c.phase = (c.phase + dt * (0.22 + spd / 420)) % 1;
+      c.phase = ((st.t || 0) % 6.4) / 6.4;
       const distKm = spd * (min / 60);
       const segU = clamp(0.42 + distKm * 0.0045, 0.42, 0.92);
       const a1 = deg2rad(90 - hdg);
@@ -716,11 +712,8 @@ export function createTymmEnrichmentRig3DA(sim) {
       const aoa = clamp(st.aoa ?? 6, 0, 14);
       const ar = clamp(st.aspectRatio ?? 10, 4, 16);
       const cd0 = clamp(st.cd0 ?? 0.025, 0.015, 0.06);
-      c.phase = (c.phase + dt * 0.34) % 1;
-      const cl = aoa <= 12 ? 0.18 + aoa * 0.10 : 1.38 - (aoa - 12) * 0.24;
-      const cd = cd0 + (cl * cl) / (Math.PI * 0.82 * ar);
-      const ld = cl / cd;
-      const rangeM = h * ld;
+      c.phase = ((st.t || 0) % 4.6) / 4.6;
+      const { cl, cd, ld, rangeM } = solveGlider(h, aoa, ar, cd0);
       const y0 = 0.25 + (h / 30) * 2.15;
       c.hill.scale.y = y0;
       c.hill.position.y = y0 * 0.5;
@@ -841,13 +834,9 @@ export function createTymmEnrichmentRig3DA(sim) {
       setCam(vp, 0, 2.05, 5.45, 0, 0.95, 0);
       return { fan, inMat, lampMat, topSegs, botSegs, hud };
     }, (vp, c, st, dt) => {
-      const rT = clamp(st.roomT ?? 18, 12, 30);
-      const sT = clamp(st.setT ?? 22, 18, 26);
-      const oT = clamp(st.outT ?? 5, -15, 14);
-      const qNeed = clamp(st.qNeed ?? 4, 1, 8);
-      const on = rT < sT;
-      const cop = Math.min(8, 0.45 * ((rT + 273.15) / Math.max(4, rT - oT)));
-      const wKw = qNeed / cop;
+      const { roomT: rT, setT: sT, outT: oT, qNeed, r } = heatPumpState(st);
+      const { heatingOn: on, copReal: cop } = r;
+      const wKw = on ? r.powerEl : 0;
       if (on) c.fan.rotation.z -= dt * (3 + qNeed * 0.7);
       const bend = clamp((rT - sT) * 0.045, -0.24, 0.42);
       for (let i = 0; i < 8; i++) {
@@ -864,7 +853,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       c.lampMat.color.setHex(on ? 0x22c55e : 0x64748b);
       c.lampMat.emissive.setHex(on ? 0x22c55e : 0x334155);
       c.lampMat.emissiveIntensity = on ? 1.15 : 0.08;
-      c.hud.show(on ? 'TERMOSTAT KAPALI · ISITMA AÇIK' : 'HEDEF SICAKLIK · BEKLEMEDE', `COP = ${fmt(cop, 2)} · W = ${fmt(wKw, 2)} kW`, `Oda ${fmt(rT, 0)}°C / Hedef ${fmt(sT, 0)}°C / Dış ${fmt(oT, 0)}°C`, on ? '#22c55e' : '#94a3b8');
+      c.hud.show(on ? 'TERMOSTAT KAPALI · ISITMA AÇIK' : 'HEDEF SICAKLIK · BEKLEMEDE', `COP = ${fmt(cop, 2)} · W = ${fmt(wKw, 2)} kW`, `Oda ${fmt(rT, 1)}°C / Hedef ${fmt(sT, 0)}°C / Dış ${fmt(oT, 0)}°C`, on ? '#22c55e' : '#94a3b8');
     });
   }
 
@@ -895,22 +884,14 @@ export function createTymmEnrichmentRig3DA(sim) {
       setCam(vp, 0.35, 2.05, 5.25, 0, 1.05, 0);
       return { inGlow, outGlow, plaster, brick, ins, insMat, stucco, arrows, hud };
     }, (vp, c, st) => {
-      const mats = {
-        none: [0, 0x000000, 0, 'Yalıtımsız'],
-        air: [0.18, 0x7dd3fc, 0.28, 'Hava Boşluğu'],
-        rockwool: [0.04, 0xa16207, 0.98, 'Taş Yünü'],
-        eps: [0.036, 0xf8fafc, 0.98, 'EPS Köpük'],
-        pur: [0.025, 0xfacc15, 0.98, 'Poliüretan']
-      };
-      const key = st.mat in mats ? st.mat : 'eps';
-      const [kIns, hex, op, lbl] = mats[key];
-      const insCm = clamp(st.insCm ?? 6, 2, 16);
-      const tIn = clamp(st.tIn ?? 22, 15, 30);
-      const tOut = clamp(st.tOut ?? 0, -15, 40);
-      const rTotal = 0.17 + 0.19 / 0.55 + (kIns > 0 ? (insCm / 100) / kIns : 0);
-      const U = 1 / rTotal;
+      const { mat: key, insCm, tOut } = st;
+      const tIn = st.t > 0 && Number.isFinite(st.tInDyn) ? st.tInDyn : st.tIn;
+      const { mat, uVal: U, flux } = solveWallThermal(key, insCm, tIn, tOut);
+      const hex = Number.parseInt(mat.color.slice(1), 16);
+      const op = key === 'air' ? 0.28 : 0.98;
+      const lbl = mat.name;
       const dT = tIn - tOut;
-      const q = U * Math.abs(dT);
+      const q = Math.abs(flux);
       const insW = key === 'none' ? 0 : 0.14 + (insCm / 16) * 0.92;
       c.ins.visible = insW > 0;
       c.ins.scale.x = Math.max(0.01, insW);
@@ -925,11 +906,11 @@ export function createTymmEnrichmentRig3DA(sim) {
       c.inGlow.material.color.setHex(tIn >= 22 ? 0xef4444 : 0xf59e0b);
       c.outGlow.material.color.setHex(tOut <= 10 ? 0x38bdf8 : tOut >= 28 ? 0xef4444 : 0x22c55e);
       const dir = dT >= 0 ? 1 : -1;
-      const len = clamp(0.32 + q * 0.028, 0.25, 2.4);
+      const len = q < 0.001 ? 0 : clamp(0.32 + q * 0.028, 0.25, 2.4);
       for (const a of c.arrows) {
         setArrow(vp.THREE, a, -dir * len * 0.5, a.userData.y, 0.98, dir * len * 0.5, a.userData.y, 0.98);
       }
-      c.hud.show(`DUVAR KESİTİ · ${lbl.toUpperCase()}`, `U = ${fmt(U, 2)} W/(m²·K) · q = ${fmt(q, 1)} W/m²`, `ΔT = ${fmt(dT, 0)} °C · d = ${key === 'none' ? '0' : fmt(insCm, 0)} cm`, '#f59e0b');
+      c.hud.show(`DUVAR KESİTİ · ${lbl.toUpperCase()}`, `U = ${fmt(U, 2)} W/(m²·K) · |q| = ${fmt(q, 1)} W/m²`, `ΔT = ${fmt(dT, 0)} °C · d = ${key === 'none' ? '0' : fmt(insCm, 0)} cm`, '#f59e0b');
     });
   }
 
@@ -1177,9 +1158,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const cnt = Math.round(clamp(st.lampCount ?? 10, 2, 20));
       const hrs = clamp(st.hoursDay ?? 6, 1, 14);
       const sens = clamp(st.sensorPct ?? 25, 0, 50);
-      const wattEach = lum / eff;
-      const totalW = cnt * wattEach * (1 - sens / 100);
-      const kwhMonth = (totalW * hrs * 30) / 1000;
+      const { totalW, kwhYear, refKwhYear } = solveLighting(lum, cnt, hrs, eff, sens);
       const tCool = (eff - 12) / 108;
       const dimCount = Math.floor((cnt * sens) / 100);
       for (let i = 0; i < 20; i++) {
@@ -1192,13 +1171,14 @@ export function createTymmEnrichmentRig3DA(sim) {
       }
       c.cone.visible = sens > 0;
       c.cone.scale.set(0.4 + sens / 50, 1, 0.4 + sens / 50);
-      const bh = clamp(totalW / 950, 0.12, 2.15);
+      // Full scale is the incandescent reference for this installation.
+      const bh = 2.15 * kwhYear / refKwhYear;
       c.bar.scale.y = bh;
       c.bar.position.y = bh * 0.5;
       const colHex = totalW < 180 ? 0x22c55e : totalW < 550 ? 0xf59e0b : 0xef4444;
       c.barMat.color.setHex(colHex);
       c.barMat.emissive.setHex(colHex);
-      c.hud.show('AKILLI BİNA AYDINLATMA', `P = ${fmt(totalW, 0)} W · ${fmt(kwhMonth, 1)} kWh/ay`, `${cnt} lamba · ${fmt(eff, 0)} lm/W · sensör %${fmt(sens, 0)}`, totalW < 180 ? '#22c55e' : '#f59e0b');
+      c.hud.show('AYDINLATMA · ÇUBUK AKKORA ORANLI', `P = ${fmt(totalW, 0)} W · ${fmt(kwhYear, 0)} kWh/yıl`, `${cnt} lamba · ${fmt(eff, 0)} lm/W · sensör %${fmt(sens, 0)}`, totalW < 180 ? '#22c55e' : '#f59e0b');
     });
   }
 
@@ -1252,17 +1232,11 @@ export function createTymmEnrichmentRig3DA(sim) {
       setCam(vp, 0.15, 1.95, 5.15, -0.1, 1.1, 0);
       return { bands, plateMat, coil, atoms, ohm, hud, phase: 0 };
     }, (vp, c, st, dt) => {
-      const mMap = {
-        copper: [0.0039, 0xd97706, 'Bakır'],
-        aluminum: [0.0040, 0xcbd5e1, 'Alüminyum'],
-        tungsten: [0.0045, 0x94a3b8, 'Tungsten'],
-        nichrome: [0.0004, 0x64748b, 'Nikrom'],
-        carbon: [-0.0005, 0x1e293b, 'Karbon (NTC)']
-      };
-      const [alpha, hex, name] = mMap[st.mat] || mMap.copper;
-      const r0 = Math.round(clamp(st.r0 ?? 100, 10, 470));
-      const T = clamp(st.tempC ?? 80, -20, 300);
-      const R = Math.max(1, r0 * (1 + alpha * (T - 20)));
+      const r0 = Number(st.r0 ?? 100);
+      const T = Number(st.tempC ?? 80);
+      const { mat, rT: R } = solveTempResistance(st.mat, r0, T);
+      const { alpha, name } = mat;
+      const hex = Number.parseInt(mat.color.slice(1), 16);
       const exp = Math.floor(Math.log10(r0)) - 1;
       const two = Math.round(r0 / (10 ** exp));
       c.bands[0].userData.mat.color.setHex(RESISTOR_HEX[Math.floor(two / 10) % 10]);
@@ -1272,7 +1246,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const tf = (T + 20) / 320;
       c.plateMat.emissive.setHex(T < 20 ? 0x0ea5e9 : 0xef4444);
       c.plateMat.emissiveIntensity = T < 20 ? (20 - T) / 50 : tf * 0.85;
-      c.phase += dt * (4 + tf * 18);
+      c.phase = (st.t || 0) * (4 + tf * 18);
       for (let i = 0; i < c.atoms.length; i++) {
         const jit = (0.015 + tf * 0.085) * Math.sin(c.phase + i * 1.7);
         c.atoms[i].position.set(-1.52 + i * 0.25, 0.56 + jit, -0.55 + Math.cos(c.phase + i) * jit * 0.5);
@@ -1325,16 +1299,15 @@ export function createTymmEnrichmentRig3DA(sim) {
       const r3 = clamp(st.r3 ?? 15, 2, 60);
       const rx = clamp(st.rx ?? 30, 5, 60);
       const V = clamp(st.V ?? 12, 4, 24);
-      const vb = V * (r3 / (r1 + r3) - rx / (r2 + rx));
-      const rxBal = (r2 * r3) / r1;
-      const bal = Math.abs(vb) < 0.08;
+      const { vDiff: vb, iG, balanced: bal, rxBalanced: rxBal } = solveWheatstone(V, r1, r2, r3, rx);
       const scR = (mesh, val) => { const s = 0.65 + (val / 60) * 0.95; mesh.scale.x = s; mesh.scale.z = s; };
       scR(c.a1, r1); scR(c.a2, r2); scR(c.a3, r3); scR(c.ax, rx);
-      setNeedle(c.galv, 0.5 + clamp(vb / (V * 0.6), -0.5, 0.5));
+      const maxMa = Math.max(40, Math.ceil(Math.abs(iG) * 1000 / 20) * 25);
+      setNeedle(c.galv, 0.5 + 0.5 * iG * 1000 / maxMa);
       c.ledMat.color.setHex(bal ? 0x22c55e : 0xef4444);
       c.ledMat.emissive.setHex(bal ? 0x22c55e : 0xef4444);
       c.ledMat.emissiveIntensity = bal ? 1.4 : 0.35;
-      c.hud.show(bal ? 'KÖPRÜ DENGEDE (ΔV = 0)' : 'KÖPRÜ DENGESİZ', `ΔV_G = ${fmt(vb, 2)} V · Rₓ = ${fmt(rx, 0)} Ω`, `Denge değeri: Rₓ* = ${fmt(rxBal, 1)} Ω`, bal ? '#22c55e' : '#f59e0b');
+      c.hud.show(bal ? 'KÖPRÜ DENGEDE (ΔV = 0)' : 'KÖPRÜ DENGESİZ', `ΔV_G = ${fmt(vb, 2)} V · I_G = ${fmt(iG * 1000, 1)} mA`, `Denge değeri: Rₓ* = ${fmt(rxBal, 1)} Ω`, bal ? '#22c55e' : '#f59e0b');
     });
   }
 
@@ -1426,7 +1399,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const g = clamp(st.gravity ?? 9.8, 1.6, 15);
       const m = clamp(st.mass ?? 1, 0.2, 3);
       const k = clamp(st.springK ?? 40, 10, 100);
-      c.t += dt;
+      c.t = st.t || 0;
       const wp = Math.sqrt(g / L), ws = Math.sqrt(k / m);
       const Tp = (2 * Math.PI) / wp, Ts = (2 * Math.PI) / ws;
       const lenU = 0.48 + ((L - 0.2) / 2.2) * 1.72;
@@ -1487,19 +1460,11 @@ export function createTymmEnrichmentRig3DA(sim) {
       setCam(vp, 0.1, 2.05, 5.25, 0, 0.75, 0);
       return { bridge, tailCord, weight, segs, sMat, nodes, hud, phase: 0 };
     }, (vp, c, st, dt) => {
-      const mMap = {
-        nylon: [0.00055, 0xfefce8, 'Naylon'],
-        steel: [0.00078, 0xe2e8f0, 'Çelik'],
-        bronze: [0.00145, 0xd97706, 'Bronz'],
-        wound: [0.00320, 0xb45309, 'Sargılı Bas']
-      };
-      const [mu, hex, name] = mMap[st.mat] || mMap.steel;
-      const L = clamp(st.length ?? 0.65, 0.25, 1.0);
-      const T = clamp(st.tension ?? 80, 15, 160);
-      const n = Math.round(clamp(Number(st.harmonic ?? 1), 1, 5));
-      const v = Math.sqrt(T / mu);
-      const f = (n * v) / (2 * L);
-      c.phase += dt * clamp(4 + f * 0.03, 5, 22);
+      const { length: L, tension: T } = st;
+      const { n, v, f, mat } = solveString(st.mat, L, T, st.harmonic);
+      const hex = Number.parseInt(mat.color.slice(1), 16);
+      const name = mat.name;
+      c.phase = (st.t || 0) * clamp(4 + f * 0.03, 5, 22);
       const xL = -2.55;
       const spanU = 1.15 + ((L - 0.25) / 0.75) * 3.35;
       const xR = xL + spanU;

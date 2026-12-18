@@ -35,11 +35,19 @@ export function createFairStore(session, local, project = festival) {
   let data = remembered || load(session, key) || fresh();
   let keep = Boolean(remembered);
   let failed = false;
+  function isComplete(station) {
+    const entry = data.entries[station.code];
+    if (!entry) return false;
+    if (project === festival || !station.index) return true;
+    const prior = data.entries[stations[station.index - 1].code];
+    return Boolean(entry.connection?.trim() && prior?.evidence?.includes(entry.cited));
+  }
   function save() {
     try {
       (keep ? local : session).setItem(key, JSON.stringify(data));
       failed = false;
     } catch { failed = true; }
+    return !failed;
   }
   return {
     get data() { return data; },
@@ -48,16 +56,24 @@ export function createFairStore(session, local, project = festival) {
       if (failed) return 'Tarayıcı kayda izin vermedi. Sayfadan çıkmadan çalışmanı indir.';
       return keep ? 'Bu tarayıcıyı kullananlar çalışmanı görebilir.' : 'Sekmeyi kapatana kadar taslakların burada kalır.';
     },
-    get count() { return stations.filter(s => data.entries[s.code]).length; },
-    get next() { return stations.find(s => !data.entries[s.code]); },
+    get failed() { return failed; },
+    isComplete,
+    get count() { return stations.filter(isComplete).length; },
+    get next() { return stations.find(s => !isComplete(s)); },
     save,
     remember(value) {
+      if (keep === value) return;
       keep = value;
-      save();
-      if (!failed || !keep) {
-        try { (keep ? session : local).removeItem(key); } catch { failed = true; }
+      if (!save()) {
+        keep = !value;
+        return;
       }
-      if (failed && keep) { keep = false; save(); }
+      try { (keep ? session : local)?.removeItem(key); }
+      catch {
+        // Local data takes precedence on reload while it still exists.
+        keep = true;
+        failed = true;
+      }
     },
     clear() {
       data = fresh();
@@ -71,14 +87,14 @@ export function createFairStore(session, local, project = festival) {
       if (!sheet.ready || index < 0) return false;
       if (project !== festival && index > 0) {
         const prior = data.entries[stations[index - 1].code];
-        if (!connection.trim() || !prior?.evidence.includes(cited)) return false;
+        if (!connection.trim() || !prior?.evidence?.includes(cited)) return false;
       }
       data.entries[code] = {
         title: sheet.title, connection, cited, evidence: [...sheet.evidence], prompts: [...sheet.prompts],
         answers: sheet.answers.map(answer => answer.trim()), source: sheet.source?.url || ''
       };
-      save();
-      return true;
+      // Retain a valid submission in memory for export if persistence fails.
+      return save();
     }
   };
 }
@@ -242,11 +258,11 @@ export function createScienceFair(visit, reset, project = festival) {
     if (!final) {
       body.innerHTML = `<p>${project.brief}${grade > 9 ? ' Her istasyonda önceki kaydını kullan. Son ürünün “' + product + '”.' : ''}</p>
         <div class="fair-route ${project !== festival ? 'project-route' : ''}">${stations.map(s => {
-          const done = Boolean(data.entries[s.code]);
+          const done = store.isComplete(s);
           return `<button class="fair-station" data-station="${s.index}" style="--tone:${palette[s.index % palette.length]}">
           <small>${String(s.index+1).padStart(2,'0')} &nbsp; ${grade > 9 ? s.code : s.name}</small>${stationCardVisual(s, unit, grade)}
           <strong>${esc(s.title)}</strong><span>${esc(s.brief)}</span>
-          <b>${done ? '✓ Düzenle' : data.drafts[s.code] ? 'Devam et →' : 'İstasyona git →'}</b></button>`;
+          <b>${done ? '✓ Düzenle' : data.entries[s.code] ? 'Kanıtı güncelle →' : data.drafts[s.code] ? 'Devam et →' : 'İstasyona git →'}</b></button>`;
         }).join('')}${stations.length === 7 ? `<div class="project-product"><small>ÜNİTE SONUNDA</small><strong>${product}</strong><span>${closing}</span></div>` : ''}</div>
         <div class="fair-bottom"><div><strong>${count} / ${stations.length} istasyon tamamlandı</strong>
         <span>${next ? 'Portfolyon için ' + (stations.length-count) + ' çalışma daha ekle.' : 'Başlık ve kapanış yazını ekleyebilirsin.'}</span></div>
@@ -279,6 +295,7 @@ export function createScienceFair(visit, reset, project = festival) {
           syncPreview(key);
           feedback.textContent = '';
           store.save();
+          find('.fair-store span').textContent = store.message;
         };
       }
       function ready() {

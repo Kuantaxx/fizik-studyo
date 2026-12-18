@@ -210,6 +210,27 @@ async function waitForTab() {
 
     await captureScreenshot(`${artifactDir}/plane_mirror_screen2_image.png`);
 
+    const replay = await evaluate(`(() => {
+      if (!window.__appState__.timelineOpen) document.querySelector('#btnToggleTimeline').click();
+      for (let i = 0; i < 12; ++i) document.querySelector('#btnStep').click();
+      const slider = document.querySelector('#timelineSlider');
+      const seek = index => {
+        slider.value = index;
+        slider.dispatchEvent(new Event('input'));
+        return [window.__appState__.simState.activeScreen,
+          document.querySelector('.screen-tab-btn[aria-selected="true"]').dataset.screenId,
+          Boolean(document.querySelector('[data-ctrl-id="thetaI"]')),
+          Boolean(document.querySelector('[data-ctrl-id="dObj"]'))];
+      };
+      const result = [seek(0), seek(slider.max)];
+      document.querySelector('#btnToggleTimeline').click();
+      return result;
+    })()`);
+    const expectedReplay = [['reflection', 'reflection', true, false], ['image', 'image', false, true]];
+    if (JSON.stringify(replay) !== JSON.stringify(expectedReplay)) {
+      throw new Error('Timeline screen controls out of sync: ' + JSON.stringify(replay));
+    }
+
     console.log('\n--- TEST 4: Keyboard Shortcut (Press 1 to return to Screen 1) ---');
     await evaluate(`(() => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
@@ -266,6 +287,39 @@ async function waitForTab() {
       throw new Error('Spherical mirror Screen 2 controls incorrect!');
     }
     await captureScreenshot(`${artifactDir}/spherical_mirror_screen2_image.png`);
+
+    const presetChecks = await evaluate(`(() => {
+      let checks = 0;
+      for (const code of ['FİZ.11.3.2', 'FİZ.11.3.4', 'FİZ.11.3.8', 'FİZ.11.3.9', 'FİZ.11.1.4', 'FİZ.12.1.3']) {
+        const sim = window.__ALL_SIMS__.find(s => s.code === code);
+        window.__loadSimulation__(sim, null, '2d');
+        for (const { id } of sim.screens) {
+          const select = () => document.querySelector('.screen-tab-btn[data-screen-id="' + id + '"]').click();
+          select();
+          const visible = sim.presets.filter(pr => !pr.screen || pr.screen === id ||
+            (id === 'combined' && ['reflection', 'image', 'rays'].includes(pr.screen)));
+          if (document.querySelectorAll('.preset-chip').length !== visible.length) return code + ' presets on ' + id;
+          if (id === 'combined' && document.querySelector('[data-ctrl-id="mirrorTilt"]')) return 'Periscope controls in combined view';
+          for (const [index, pr] of visible.entries()) {
+            select();
+            document.querySelectorAll('.preset-chip')[index].click();
+            const state = window.__appState__.simState;
+            const target = pr.targetScreen || id;
+            if (state.activeScreen !== target || document.querySelector('.screen-tab-btn.active').dataset.screenId !== target)
+              return code + ' screen for ' + pr.label;
+            for (const [key, value] of Object.entries(pr.values)) {
+              if (state[key] !== value) return code + ' ' + pr.label + ' ' + key;
+            }
+            if (pr.values.contactMs === 110 && !document.querySelector('[data-ctrl-id="contactMs"]')) return 'Hidden contact time';
+            if (pr.values.lawMode === 'second' && !document.querySelector('[data-ctrl-id="muS"]')) return 'Hidden friction';
+            checks++;
+          }
+        }
+      }
+      return checks;
+    })()`);
+    if (!Number.isInteger(presetChecks) || !presetChecks) throw new Error('Preset check failed: ' + presetChecks);
+    console.log('Verified screen and values for', presetChecks, 'preset selections.');
 
     console.log('\n🎉 ALL PHET SCREEN SELECTION & SEPARATION TESTS PASSED PERFECTLY!');
   } catch (err) {

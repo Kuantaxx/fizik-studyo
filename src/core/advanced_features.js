@@ -1,3 +1,4 @@
+import { visibleOnScreen } from './screen_visibility.js';
 import { formatMathHTML } from './canvas2d.js';
 
 function escapeHTML(str) {
@@ -97,7 +98,7 @@ export function create3DProbeController({
     hitScreen = activeScr;
     const sliders = (sim?.controls || []).filter((c) => (
       c && c.type !== 'select' && typeof c.min === 'number'
-      && (!c.screen || !activeScr || activeScr === 'combined' || c.screen === activeScr)
+      && visibleOnScreen(activeScr, c.screen)
     ));
     const c0 = sliders[0] || null;
 
@@ -236,7 +237,7 @@ export function createExperimentReportController({
           <div class="rpt-head-brand">
             <img src="assets/icon_app.svg" alt="" class="rpt-brand-icon" width="44" height="44" />
             <div>
-              <div class="rpt-kicker">MEB TYMM Sanal Fizik Laboratuvarı · Öğrenci Öğrenme Karnesi</div>
+              <div class="rpt-kicker">MEB TYMM Sanal Fizik Laboratuarı · Öğrenci Öğrenme Karnesi</div>
               <h3 class="rpt-title">9–12. Sınıf Fizik Deney ve Keşif İlerleme Raporu</h3>
               <p class="rpt-outcome">Tamamlanan simülasyonlar, Sokratik görev rozetleri, arıza laboratuvarı ve 3B kampüs keşif özeti.</p>
             </div>
@@ -334,7 +335,7 @@ export function createExperimentReportController({
             <div class="rpt-head-brand">
               <img src="assets/icon_app.svg" alt="" class="rpt-brand-icon" width="44" height="44" />
               <div>
-                <div class="rpt-kicker">MEB TYMM Sanal Fizik Laboratuvarı · Öğrenci Deney Föyü</div>
+                <div class="rpt-kicker">MEB TYMM Sanal Fizik Laboratuarı · Öğrenci Deney Föyü</div>
                 <h3 class="rpt-title">${escapeHTML(sim.code)} — ${formatReportMath(sim.title)}</h3>
                 <p class="rpt-outcome">${formatReportMath(sim.outcome || '')}</p>
                 <p class="rpt-context">${[modeLabel, screenLabel, `Deney süresi ${timeLabel} s`].filter(Boolean).map(escapeHTML).join(' · ')}</p>

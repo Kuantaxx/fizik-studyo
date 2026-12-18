@@ -708,7 +708,9 @@ export function createGrade11Rig3D(sim) {
           ram.scale.y = Math.max(0.02, top - bottom);
           ram.position.set(x, bottom + ram.scale.y / 2, z);
         }
-        const center = [-0.35 * sine, ctx.bankGroup.position.y + 0.35 * cosine, 0];
+        const offset = clamp(st.slipOff ?? 0, -1.6, 1.6) * 0.55;
+        ctx.car.position.x = offset;
+        const center = [offset * cosine - 0.35 * sine, ctx.bankGroup.position.y + offset * sine + 0.35 * cosine, 0];
         const scale = Math.min(0.095, 1.75 / Math.max(CONST.g, normal, centripetal, Math.abs(friction)));
         ctx.arrG.set(center, [0, -CONST.g * scale, 0]);
         ctx.arrN.set(center, [-normal * sine * scale, normal * cosine * scale, 0]);

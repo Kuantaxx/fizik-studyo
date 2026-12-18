@@ -1710,11 +1710,12 @@ export const GRADE12_WAVES_EM = [
 
       // Frequency & Energy directional scale header above ribbon
       ctx.fillStyle = c.textMuted;
-      ctx.font = '600 9.5px "JetBrains Mono", monospace';
+      const tightEm = lab.width < 760;
+      ctx.font = `600 ${tightEm ? 8.2 : 9.5}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'left';
-      ctx.fillText('← Uzun Dalga Boyu (λ↑)', barL.x + 2, barL.y - 8);
+      ctx.fillText(tightEm ? '← Uzun λ' : '← Uzun Dalga Boyu (λ↑)', barL.x + 2, barL.y - 8);
       ctx.textAlign = 'right';
-      ctx.fillText('Yüksek Frekans ve Enerji (f↑, E↑) →', barR.x - 2, barL.y - 8);
+      ctx.fillText(tightEm ? 'Yüksek f, E →' : 'Yüksek Frekans ve Enerji (f↑, E↑) →', barR.x - 2, barL.y - 8);
 
       keys.forEach((key, idx) => {
         const b = SPECTRUM_BANDS[key];

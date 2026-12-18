@@ -36,17 +36,17 @@ for (const sim of ALL_SIMS) {
 const sim = get('9.1.1');
 const state = init(sim);
 const recorder = new TimelineRecorder();
-for (const i of [0, 1]) {
-  state.guessDisc = state.caseIdx = i;
-  sim.onControlChange(state, 'guessDisc');
-}
+state.worldIdx = 0; state.stringLen = 30;
+sim.onControlChange(state, 'stringLen');
+state.worldIdx = 3; state.tempC = 80;
+sim.onControlChange(state, 'tempC');
 recorder.reset(state);
-state.solvedDiscs.add(2);
+state.solvedWorlds.add('sanat');
 recorder.seek(0, state);
-assert.deepEqual(state.solvedDiscs, new Set([0, 1]));
-state.solvedDiscs.clear();
+assert.deepEqual(state.solvedWorlds, new Set(['muzik', 'kimya']));
+state.solvedWorlds.clear();
 recorder.seek(0, state);
-assert.equal(state.solvedDiscs.size, 2);
+assert.equal(state.solvedWorlds.size, 2);
 
 function energy(code) {
   const model = get(code);

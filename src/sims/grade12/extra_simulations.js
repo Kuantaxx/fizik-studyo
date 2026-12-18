@@ -1994,7 +1994,7 @@ export const GRADE12_EXTRA_SIMS = [
       'Açıkla: Radyoaktif bozunmanın neden doğrusal değil üstel azaldığını ve her yarı ömürde o an kalan miktarın yarısının bozunduğunu açıkla.'
     ],
     misconception: 'Bir yarı ömürde örneğin yarısı bozunduğuna göre ikinci yarı ömürde tamamının biteceği sanılır. Gerçekte her yarı ömürde o an mevcut olan kararsız çekirdeklerin yarısı bozunur; bu nedenle çekirdek sayısı üstel olarak azalır.',
-    boundary: 'Çekirdek bozunması rastgele ve bağımsız olaylar olarak modellenir; sıcaklık, basınç ve kimyasal bağlar bozunma hızını etkilemez. Ekrandaki zaman ölçeklenmiş model saniyesidir (gerçek yarı ömürler: C-14: 5730 yıl, I-131: 8 gün, Co-60: 5,27 yıl, Ra-226: 1600 yıl).',
+    boundary: 'Işıma seçimi tek bir geçişteki değişimi gösterir. Seçili izotopun gerçek bozunma zincirinden bağımsızdır. Çekirdek bozunması rastgele ve bağımsız olaylar olarak modellenir; sıcaklık, basınç ve kimyasal bağlar bozunma hızını etkilemez. Ekrandaki zaman ölçeklenmiş model saniyesidir (gerçek yarı ömürler: C-14: 5730 yıl, I-131: 8 gün, Co-60: 5,27 yıl, Ra-226: 1600 yıl).',
     legend: [
       { color: PALETTE.violet, label: 'Kararsız Ana Çekirdek' },
       { color: PALETTE.emerald, label: 'Kararlı Ürün Çekirdek' },
@@ -2207,9 +2207,11 @@ export const GRADE12_EXTRA_SIMS = [
       });
 
       // Parent vs daughter stacked composition card
-      const cY = fy + 178;
-      drawCard(ctx, deckX, cY, deckW, 114, dark, { title: 'Çekirdek Dağılımı', accent: parentCol, radius: 10 });
-      const barX = deckX + 12, barW = deckW - 24, barY = cY + 46, barH = 18;
+      const compactCard = fh < 320;
+      const cY = Math.min(fy + 178, fy + fh - (compactCard ? 124 : 146));
+      const cardH = Math.max(76, Math.min(114, fy + fh - 38 - cY));
+      drawCard(ctx, deckX, cY, deckW, cardH, dark, { title: 'Çekirdek Dağılımı', accent: parentCol, radius: 10 });
+      const barX = deckX + 12, barW = deckW - 24, barY = cY + (compactCard ? 30 : 46), barH = compactCard ? 14 : 18;
       const pFrac = clamp(rem / 100, 0, 1);
       ctx.save();
       rrect(ctx, barX, barY, barW, barH, 6);
@@ -2221,15 +2223,17 @@ export const GRADE12_EXTRA_SIMS = [
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
       ctx.fillRect(barX, barY, barW, barH * 0.4);
       ctx.restore();
-      ctx.font = '600 9.6px "JetBrains Mono", monospace';
+      ctx.font = `600 ${compactCard ? 8.6 : 9.6}px "JetBrains Mono", monospace`;
       ctx.textAlign = 'left';
       ctx.fillStyle = toneColor(parentCol, dark);
-      ctx.fillText(`● Ana: %${rem}`, barX, barY + 34);
+      const yAna = Math.min(cY + cardH - 22, barY + (compactCard ? 25 : 34));
+      const yUrun = Math.min(cY + cardH - 8, yAna + (compactCard ? 13 : 17));
+      ctx.fillText(`● Ana: %${rem}`, barX, yAna, barW);
       ctx.fillStyle = dark ? '#94a3b8' : '#475569';
-      ctx.fillText(`● Ürün (${iso.daughter.split(' ')[0]}): %${100 - rem}`, barX, barY + 51);
+      ctx.fillText(`● Ürün (${iso.daughter.split(' ')[0]}): %${100 - rem}`, barX, yUrun, barW);
       ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
       const kindLbl = st.bozunma === 'alfa' ? 'Işıma: Alfa (α · ⁴He)' : st.bozunma === 'beta' ? 'Işıma: Beta (β⁻ · e⁻)' : 'Işıma: Gama (γ foton)';
-      drawPill(ctx, deckX + deckW * 0.5, fy + fh - 26, kindLbl, parentCol, dark, { fontSize: 9.6, height: 21, dot: true });
+      drawPill(ctx, deckX + deckW * 0.5, fy + fh - 16, kindLbl, parentCol, dark, { fontSize: compactCard ? 8.8 : 9.6, height: 20, dot: true, maxWidth: deckW });
 
       ctx.restore();
       ctx.save();
@@ -2268,6 +2272,8 @@ export const GRADE12_EXTRA_SIMS = [
     },
     measure(st) {
       const iso = ISOTOPE_DATA[st.izotop] || ISOTOPE_DATA.c14;
+      const [emission, deltaA, deltaZ] = st.bozunma === 'alfa' ? ['α', -4, -2]
+        : st.bozunma === 'gama' ? ['γ', 0, 0] : ['β⁻', 0, 1];
       const halfLives = st.t / Math.max(0.5, st.yariOmur);
       const expected = 100 * Math.pow(0.5, halfLives);
       const activity = (Math.LN2 / Math.max(0.5, st.yariOmur)) * st.remaining;
@@ -2277,12 +2283,15 @@ export const GRADE12_EXTRA_SIMS = [
       return {
         metrics: [
           { label: 'Kalan Çekirdek', value: `${st.remaining}`, unit: '/ 100' },
+          { label: 'Işıma Örneği', value: emission, unit: '' },
+          { label: 'Kütle Sayısı ΔA', value: String(deltaA), unit: '' },
+          { label: 'Atom Numarası ΔZ', value: deltaZ > 0 ? '+1' : String(deltaZ), unit: '' },
           { label: 'Kuramsal Beklenti', value: fmt(expected, 1), unit: '' },
           { label: 'Geçen Yarı Ömür', value: fmt(halfLives, 2), unit: 'T½' },
           { label: 'Anlık Aktivite', value: fmt(activity, 1), unit: 'boz/model-s' }
         ],
-        headers: ['İzotop', 'Süre (model-s)', 'Yarı Ömür Sayısı', 'Kalan Çekirdek', 'Ürün Çekirdek', 'Aktivite (boz/model-s)'],
-        row: [iso.name, fmt(st.t, 1), fmt(halfLives, 2), `${st.remaining}`, `${100 - st.remaining}`, fmt(activity, 1)],
+        headers: ['İzotop', 'Süre (model-s)', 'Yarı Ömür Sayısı', 'Kalan Çekirdek', 'Ürün Çekirdek', 'Aktivite (boz/model-s)', 'Işıma Örneği', 'ΔA', 'ΔZ'],
+        row: [iso.name, fmt(st.t, 1), fmt(halfLives, 2), `${st.remaining}`, `${100 - st.remaining}`, fmt(activity, 1), emission, String(deltaA), String(deltaZ)],
         plot: {
           title: 'Kalan Çekirdek Sayısı – Zaman',
           xLabel: 'Zaman (s)',

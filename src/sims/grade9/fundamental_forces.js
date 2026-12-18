@@ -10,25 +10,38 @@ const forces = {
 };
 const colors = { orange: '#e88139', blue: '#4996d6', mint: '#30b498', pale: '#a5aec1' };
 
+function relForceAt(mode, sep) {
+  const r = Math.max(0.4, Number(sep) || 1);
+  if (mode === 'strong') return Math.exp(-2.8 * (r - 1)) / (r * r);
+  if (mode === 'weak') return Math.exp(-4.5 * (r - 1)) / (r * r);
+  return 1 / (r * r);
+}
+
 function scene(state) {
   const t = state.phase % 6;
+  const sep = Math.max(0.5, Math.min(3, Number(state.sepScale) || 1));
   switch (state.force) {
     case 'electric': {
-      const x = 1.1 + 0.52 * Math.cos(t * Math.PI / 3);
+      const base = 0.85 + 0.55 * Math.min(sep, 2.5);
+      const x = base + 0.22 * Math.cos(t * Math.PI / 3);
       return [[-x, 0, 0.35, colors.orange, '+'], [x, 0, 0.35, colors.blue, '−']];
     }
     case 'weak':
       return t < 3
         ? [[0, 0, 0.46, colors.blue, 'n']]
-        : [[0, 0, 0.46, colors.orange, 'p'], [0.45 + (t - 3) * 0.61, 0.34, 0.19, colors.mint, 'e−'],
-          [-0.45 - (t - 3) * 0.61, -0.34, 0.17, colors.pale, 'ν̄']];
+        : [[0, 0, 0.46, colors.orange, 'p'], [0.45 + (t - 3) * 0.61 * Math.min(sep, 1.5), 0.34, 0.19, colors.mint, 'e−'],
+          [-0.45 - (t - 3) * 0.61 * Math.min(sep, 1.5), -0.34, 0.17, colors.pale, 'ν̄']];
     case 'gravity': {
-      const angle = t * Math.PI / 3;
-      return [[0, 0, 0.73, colors.blue, 'Dünya'], [1.97 * Math.cos(angle), 1.19 * Math.sin(angle), 0.25, colors.pale, 'Ay']];
+      const orbitScale = 0.72 + 0.28 * Math.min(sep, 2.4);
+      const omega = Math.PI / 3 * Math.pow(orbitScale, -1.5);
+      const angle = (state.phase || 0) * omega;
+      return [[0, 0, 0.73, colors.blue, 'Dünya'], [1.97 * orbitScale * Math.cos(angle), 1.19 * orbitScale * Math.sin(angle), 0.25, colors.pale, 'Ay']];
     }
-    default:
-      return [[-0.32, 0.26, 0.39, colors.orange, 'p'], [0.30, 0.30, 0.39, colors.blue, 'n'],
-        [-0.31, -0.37, 0.39, colors.blue, 'n'], [0.33, -0.32, 0.39, colors.orange, 'p']];
+    default: {
+      const spread = 0.8 + 0.42 * (sep - 0.5);
+      return [[-0.32 * spread, 0.26 * spread, 0.39, colors.orange, 'p'], [0.30 * spread, 0.30 * spread, 0.39, colors.blue, 'n'],
+        [-0.31 * spread, -0.37 * spread, 0.39, colors.blue, 'n'], [0.33 * spread, -0.32 * spread, 0.39, colors.orange, 'p']];
+    }
   }
 }
 
@@ -55,13 +68,16 @@ export const FUNDAMENTAL_FORCES_SIM = {
     { color: PALETTE.violet, label: 'Zayıf Nükleer' },
     { color: PALETTE.amber, label: 'Kütle Çekim' }
   ],
-  controls: [{ id: 'force', label: 'Etkileşim', type: 'select', default: 'strong',
-    options: Object.entries(forces).map(([value, item]) => ({ value, label: item.label })) }],
+  controls: [
+    { id: 'force', label: 'Etkileşim', type: 'select', default: 'strong',
+      options: Object.entries(forces).map(([value, item]) => ({ value, label: item.label })) },
+    { id: 'sepScale', label: 'Mesafe Katsayısı', min: 0.5, max: 3, step: 0.25, default: 1, unit: '×' }
+  ],
   presets: [
-    { label: 'Güçlü Nükleer', values: { force: 'strong' } },
-    { label: 'Elektromanyetik', values: { force: 'electric' } },
-    { label: 'Zayıf Nükleer', values: { force: 'weak' } },
-    { label: 'Kütle Çekim', values: { force: 'gravity' } }
+    { label: 'Güçlü Nükleer', values: { force: 'strong', sepScale: 1 } },
+    { label: 'Elektromanyetik', values: { force: 'electric', sepScale: 1 } },
+    { label: 'Zayıf Nükleer', values: { force: 'weak', sepScale: 1 } },
+    { label: 'Kütle Çekim', values: { force: 'gravity', sepScale: 1 } }
   ],
   probe: {
     question: 'Hangi olay zayıf nükleer etkileşime örnektir?',
@@ -827,33 +843,29 @@ export const FUNDAMENTAL_FORCES_SIM = {
   measure(state) {
     const key = forces[state.force] ? state.force : 'strong';
     const { label, example, range, strength } = forces[key];
-    const order = { strong: 1, electric: 2, weak: 3, gravity: 4 };
-    const logStrength = [0, -2, -6, -39];
-    const idx = order[key];
+    const sep = Math.max(0.5, Math.min(3, Number(state.sepScale) || 1));
+    const ratio = relForceAt(key, sep) / Math.max(1e-9, relForceAt(key, 1));
     return {
       metrics: [
         { label: 'Etkileşim', value: label, unit: '' },
-        { label: 'Örnek olay', value: example, unit: '' },
-        { label: 'Etki uzaklığı', value: range, unit: '' },
-        { label: 'Göreli şiddet', value: strength, unit: '' }
+        { label: 'Mesafe Katsayısı', value: sep.toFixed(2), unit: '×' },
+        { label: 'Bağıl Kuvvet (F/F₀)', value: ratio < 0.01 ? ratio.toExponential(2) : ratio.toFixed(2), unit: '' },
+        { label: 'Etki uzaklığı', value: range, unit: '' }
       ],
-      headers: ['Etkileşim', 'Örnek olay', 'Etki uzaklığı', 'Göreli şiddet'],
-      row: [label, example, range, strength],
+      headers: ['Etkileşim', 'Örnek olay', 'Etki uzaklığı', 'Mesafe (×)', 'F / F₀'],
+      row: [label, example, range, sep.toFixed(2), ratio < 0.01 ? ratio.toExponential(2) : ratio.toFixed(2)],
       plot: {
-        title: 'Dört Temel Kuvvetin Göreli Şiddeti (Log₁₀)',
-        xLabel: '1: Güçlü · 2: EM · 3: Zayıf · 4: Kütle Çekimi',
-        yLabel: 'log₁₀(F / F_güçlü)',
-        xMin: 0.6,
-        xMax: 4.4,
-        yMin: -42,
-        yMax: 4,
-        color: PALETTE.orange,
-        primaryLabel: 'Göreli şiddet basamağı',
-        curveFn: (x) => {
-          const i = Math.max(0, Math.min(3, Math.round(x) - 1));
-          return logStrength[i];
-        },
-        point: { x: idx, y: logStrength[idx - 1] }
+        title: `${label} — Mesafeye Bağlı Kuvvet Sönümü`,
+        xLabel: 'Mesafe Katsayısı (r / r₀)',
+        yLabel: 'Bağıl Kuvvet (F / F₀)',
+        xMin: 0.5,
+        xMax: 3.0,
+        yMin: 0,
+        yMax: Math.max(4.5, Math.min(20, ratio) * 1.15),
+        color: key === 'strong' ? PALETTE.orange : key === 'electric' ? PALETTE.cyan : key === 'weak' ? PALETTE.violet : PALETTE.blue,
+        primaryLabel: `${label} (${strength})`,
+        curveFn: (r) => Math.min(20, relForceAt(key, r) / Math.max(1e-9, relForceAt(key, 1))),
+        point: { x: sep, y: Math.min(20, ratio) }
       }
     };
   }

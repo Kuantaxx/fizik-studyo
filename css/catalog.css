@@ -174,3 +174,41 @@ body.home-open #catalogDrawer { z-index: 65; }
   border-radius: 7px !important;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
+
+.catalog-drawer .drawer-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.advanced-controls-drawer {
+  margin-top: 8px;
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.28));
+  border-radius: 10px;
+  padding: 6px 8px;
+  background: var(--surface-subtle, rgba(148, 163, 184, 0.06));
+}
+
+.advanced-controls-drawer > summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+  padding: 4px 2px;
+  user-select: none;
+}
+
+.advanced-controls-drawer[open] > summary {
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+  padding-bottom: 6px;
+}
+
+html[data-classroom-mode="1"] .city-launch-card,
+html[data-classroom-mode="1"] [data-campus-target],
+html[data-classroom-mode="1"] [data-home-world],
+html[data-classroom-mode="1"] .hs-worlds-strip,
+html[data-classroom-mode="1"] .hs-campus-section,
+html[data-classroom-mode="1"] #homeCityRoot {
+  display: none !important;
+}

@@ -13,8 +13,10 @@ const expected = [4, 7, 7, 6].flatMap((count, unit) =>
   Array.from({ length: count }, (_, index) => `FİZ.9.${unit + 1}.${index + 1}`));
 const expectedSupplementary = [
   'FİZ.9.1.1-yontem',
+  'FİZ.9.2.1-kumpas',
   'FİZ.9.2.4-destek',
   'FİZ.9.2.4-zengin',
+  'FİZ.9.2.6-destek',
   'FİZ.9.2.6-zengin',
   'FİZ.9.3.2-uboru',
   'FİZ.9.3.4-manometre',
@@ -25,6 +27,7 @@ const expectedSupplementary = [
   'FİZ.9.3.7-kanat',
   'FİZ.9.3.7-zengin',
   'FİZ.9.4.2-zengin',
+  'FİZ.9.4.3-destek',
   'FİZ.9.4.4-buzsu',
   'FİZ.9.4.5-zengin',
   'FİZ.9.4.6-zengin'
@@ -98,7 +101,9 @@ assert.ok(motionPlot && typeof motionPlot.curveFn === 'function' && typeof motio
 assert.ok(Math.abs(motionPlot.curveFn(360) - 2 * Math.PI * 6) < 1e-6);
 assert.ok(Math.abs(motionPlot.secondaryFn(360)) < 1e-6);
 const typesPlot = experiment('2.7').measure().plot;
-assert.ok(typesPlot && typeof typesPlot.curveFn === 'function' && typesPlot.secondaryFn(0) === 1);
+assert.equal(typesPlot.secondaryFn(0), 1.5); // v = Rω = 1 m × 1.5 rad/s
+assert.equal(typesPlot.curveFn(0), 0);
+assert.equal(typesPlot.curveFn(Math.PI / 1.5), 3);
 
 for (const fluidRho of [1000, 13600]) {
   const vertical = barometerTube({ altitude: 0, tiltDeg: 0, fluidRho });
@@ -164,57 +169,51 @@ function investigation(code) {
 
 {
   const { state, set, sheet, check, finish } = investigation(1);
-  set('panelDist', 1);
-  set('intensity', 100);
+  set('stringLen', 30);
   assert.equal(check(), null);
   sheet().captureMeasurement();
   sheet().captureMeasurement();
-  assert.equal(sheet().evidence.length, 1);
-  set('sceneIdx', 1);
+  assert.equal(sheet().evidence.length, 2);
+  set('worldIdx', 3);
+  set('tempC', 80);
   sheet().captureMeasurement();
-  state.activeScreen = 'disciplines';
-  set('guessDisc', 1);
-  for (const i of [1, 2, 4]) {
-    set('caseIdx', i);
-    assert.equal(state.guessDisc, -1);
-    assert.ok(sheet().missing);
-    set('guessDisc', i);
-  }
-  assert.equal(sheet().evidence.length, 5);
+  state.activeScreen = 'synthesis';
+  assert.ok(sheet().missing);
+  set('coreChoice', 3);
+  assert.equal(sheet().missing, '');
   finish();
 }
 
 {
   const { state, set, sheet, check, finish } = investigation(2);
-  set('guessBranch', 2);
-  set('guessTrait', 0);
   assert.equal(check(), null);
-  assert.equal(state.solvedExamples.size, 0);
-  set('guessTrait', 2);
-  for (const [index, branch] of [[1, 0], [11, 2]]) {
-    set('exampleIdx', index);
+  state.inspectedParts = new Set(['0:cam', '0:chip', '1:mag']);
+  sheet().captureMeasurement();
+  set('deviceIdx', 4);
+  sheet().captureMeasurement();
+  state.activeScreen = 'classify';
+  for (const i of [0, 1, 2]) {
+    set('caseIdx', i);
     assert.equal(state.guessBranch, -1);
     assert.ok(sheet().missing);
-    set('guessTrait', branch);
-    set('guessBranch', branch);
+    set('guessBranch', i);
   }
-  assert.equal(sheet().records.length, 2);
-  assert.match(sheet().records[0], /Olay 1:.*Olay 12:/);
+  assert.equal(sheet().missing, '');
   finish();
 }
 
 {
   const { state, set, sheet, check, finish } = investigation(3);
-  set('scientist', 5);
-  set('freq14', 8);
+  set('scientistIdx', 5);
+  set('lightFreq', 80);
   assert.equal(check(), null);
   sheet().captureMeasurement();
-  set('freq14', 9);
+  set('lightFreq', 90);
   sheet().captureMeasurement();
   assert.ok(sheet().missing);
-  set('scientist', 3);
+  set('scientistIdx', 0);
   sheet().captureMeasurement();
-  state.activeScreen = 'reflect';
+  state.activeScreen = 'compare';
   assert.match(sheet().text(), /İbnülheysem/);
   finish();
 }
@@ -222,24 +221,14 @@ function investigation(code) {
 {
   const { state, set, sheet, check, finish } = investigation(4);
   assert.equal(check(), null);
-  for (let i = 0; i < 8; i++) {
-    set('center', i);
-    state.activeScreen = 'inquiry';
-    assert.match(sheet().source.url, /^https:/);
-    assert.ok(sheet().reading.includes(sheet().key));
-    assert.equal(sheet().answers[0], '');
-    sheet().answers[0] = sheet().key;
-    assert.ok(sheet().missing);
-    set('inquiryChoice', (i + 3) % 4);
-    set('inquiryIdx', 1);
-    assert.equal(state.inquiryChoice, -1);
-    assert.ok(sheet().missing);
-    set('inquiryChoice', (i + 1) % 4);
-    assert.equal(sheet().missing, '');
-  }
-  set('center', 1);
-  assert.equal(sheet().answers[0], 'MTA');
-  assert.match(sheet().text(), /yankının dönüş süresi/);
+  sheet().captureMeasurement();
+  set('missionIdx', 2);
+  sheet().captureMeasurement();
+  state.activeScreen = 'career';
+  assert.ok(sheet().missing);
+  state.solvedCards = new Set([0, 2, 3]);
+  assert.equal(sheet().missing, '');
+  assert.match(sheet().text(), /TENMAK/);
   finish();
 }
 
@@ -265,23 +254,33 @@ function investigation(code) {
     const work = () => studySheet(sim, state);
     assert.equal(store.submit(code, work()), false);
     if (index === 0) {
+      state.stringLen = 30;
+      state.solvedWorlds = new Set(['muzik', 'kimya']);
       work().captureMeasurement();
-      state.sceneIdx = 2;
+      state.worldIdx = 3;
       work().captureMeasurement();
-      state.solvedDiscs = new Set([1, 2, 5]);
-      state.activeScreen = 'disciplines';
+      state.coreChoice = 3;
+      state.activeScreen = 'synthesis';
     } else if (index === 1) {
-      state.solvedExamples = new Set([0, 11, 1]);
+      state.inspectedParts = new Set(['0:cam', '0:chip', '1:mag']);
+      work().captureMeasurement();
+      state.deviceIdx = 4;
+      work().captureMeasurement();
+      state.solvedCases = new Set([0, 1, 2]);
+      state.activeScreen = 'classify';
     } else if (index === 2) {
-      state.scientist = 2;
+      state.scientistIdx = 0;
       work().captureMeasurement();
-      state.scientist = 3;
+      state.scientistIdx = 3;
       work().captureMeasurement();
-      state.activeScreen = 'reflect';
+      state.activeScreen = 'compare';
     } else {
-      state.center = 1;
-      state.cardProgress = new Map([[1, new Set([0, 1])]]);
-      state.activeScreen = 'inquiry';
+      state.missionIdx = 0;
+      work().captureMeasurement();
+      state.missionIdx = 2;
+      work().captureMeasurement();
+      state.solvedCards = new Set([0, 2, 3]);
+      state.activeScreen = 'career';
     }
     work().answers.fill('Deneme <b> & Türkçe ' + index);
     saveStudy(sim, state, store);

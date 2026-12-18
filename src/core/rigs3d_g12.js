@@ -870,7 +870,8 @@ export function createGrade12Rig3D(sim) {
         blkRTrim.position.y = -0.20;
         blkR.add(blkRBody, blkRTrim);
         blkR.position.set(0, 0.30, 0);
-        ramp.add(plank, rampScale, blkR);
+        const friction = vp.makeArrow3D(0xef4444, 0.036);
+        ramp.add(plank, rampScale, blkR, friction.group);
         const rampFeet = new THREE.Group();
         const legGeometry = vp.track(new THREE.BoxGeometry(0.12, 1, 0.12));
         const legMaterial = pbrMat(vp, 'darkSteel');
@@ -935,7 +936,7 @@ export function createGrade12Rig3D(sim) {
         const rigLight = new THREE.PointLight(0xf59e0b, 0.55, 4.5);
         rigLight.position.set(0, 2.1, 1.1);
         root.add(ramp, rampFeet, pulleyGrp, rigLight);
-        return { root, ramp, rampFeet, rampLegs, blkR, pulleyGrp, pulleyTop, pulleyBot, blkP, strands, effortCord, rigLight };
+        return { root, ramp, rampFeet, rampLegs, friction, blkR, pulleyGrp, pulleyTop, pulleyBot, blkP, strands, effortCord, rigLight };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.ramp) return;
@@ -948,7 +949,7 @@ export function createGrade12Rig3D(sim) {
         if (isInc) {
           const rad = deg2rad(st.theta || 30);
           ctx.ramp.rotation.z = rad;
-          ctx.ramp.position.set(0, 0.1 + Math.sin(rad) * 1.9, 0);
+          ctx.ramp.position.set(0, 0.1 + Math.sin(rad) * 2.1, 0);
           for (const { x, z, leg, foot } of ctx.rampLegs) {
             const worldX = Math.cos(rad) * x;
             const height = ctx.ramp.position.y + x * Math.sin(rad) - 0.07 * Math.cos(rad);
@@ -959,6 +960,8 @@ export function createGrade12Rig3D(sim) {
           if (ctx.blkR) {
             ctx.blkR.scale.setScalar(mSc);
             ctx.blkR.position.set(-1.35 + ph * 2.7, 0.07 + 0.23 * mSc, 0);
+            const frictionN = st.mu * st.m * CONST.g * Math.cos(rad);
+            ctx.friction.set([ctx.blkR.position.x, 0.12, 0.50], [-frictionN * 0.015, 0, 0]);
           }
         } else {
           const n = clamp(Math.round(Number(st.nRopes ?? 4)), 2, 6);
@@ -1386,7 +1389,11 @@ export function createGrade12Rig3D(sim) {
           const scanLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
           scanLight.position.set(0, 2.2, 1.2);
           root.add(scanLight);
-          return {root,ringRig,ultrasound,radar,thermal,scanPlane,scanMat,ringRays,gantryMat,detectorMat,dish,radarBeam,irBeam,pulses,meter,diagram,scanLight};
+          const target = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.052, 16, 10)),
+            customMat(vp, { color: 0xf59e0b, emissive: 0xd97706, depthTest: false }));
+          target.renderOrder = 12;
+          root.add(target);
+          return {root,target,ringRig,ultrasound,radar,thermal,scanPlane,scanMat,ringRays,gantryMat,detectorMat,dish,radarBeam,irBeam,pulses,meter,diagram,scanLight};
         }
 
         const rotaryTable = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(1.03, 1.08, 0.12, 34)), pbrMat(vp, 'castIron'));
@@ -1481,6 +1488,11 @@ export function createGrade12Rig3D(sim) {
           ctx.diagram.sprite.visible = Boolean(device.diagram);
           const ringMode = ['xray','mri','pet'].includes(st.device);
           ctx.ringRig.visible = ringMode;
+          const depth = clamp(((st.targetDepthCm ?? 30) - 5) / 145, 0, 1);
+          ctx.target.visible = ringMode || st.device === 'ultrasound' || st.device === 'radar';
+          if (ringMode) ctx.target.position.set(0, 1.25 + 0.21 - depth * 0.42, 0.22);
+          if (st.device === 'ultrasound') ctx.target.position.set(0, 0.78 - depth * 0.45, 0.12);
+          if (st.device === 'radar') ctx.target.position.set(0.02 + depth * 1.08, 0.72, 0.32);
           if (device.diagram) {
             ctx.diagram.paint(st.device, g => sim.drawSignalDiagram(g, device.diagram, device.color, 12, 7, 488, 254));
           }
@@ -1521,14 +1533,17 @@ export function createGrade12Rig3D(sim) {
             ctx.irBeam.material.opacity=0.38+0.3*Math.abs(Math.sin(phase*1.2));
           }
           const {metrics}=sim.measure(st);
-          ctx.meter.paint(st.device,g=>{
+          ctx.meter.paint([st.device,st.targetDepthCm].join('/'),g=>{
             g.fillStyle='#e2e8f0';
             g.font='650 42px system-ui';
             g.fillText(device.name, 25, 60, 462);
             g.fillStyle='#8ee8e8';
             g.font='500 31px system-ui';
             g.fillText(metrics[1].value+' Hz',25,119);
-            g.fillText(metrics[2].unit ? metrics[2].value + ' m' : 'Manyetik yakın alan', 25, 159, 462);
+            const echo = metrics[3].value;
+            const detail = echo !== '—' ? `${st.targetDepthCm} cm · Yankı ${echo}` :
+              ringMode ? `Hedef ${st.targetDepthCm} cm` : metrics[2].unit ? metrics[2].value + ' m' : 'Manyetik yakın alan';
+            g.fillText(detail, 25, 159, 462);
           });
         } else if (ctx?.prism) {
           const isRgb = st.viewMode === 'rgb';

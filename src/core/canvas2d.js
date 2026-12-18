@@ -782,6 +782,7 @@ export class LabCanvas2D {
 
   /** Configure world coordinate frame centered strictly inside the visible open stage (respecting floating HUD insets, zoom, pan & observer frame) */
   setView(centerWorldX = 0, centerWorldY = 0, worldWidth = 14, rulerUnit = '', worldHeight = worldWidth * 0.56) {
+    this._rayPulseT = null;
     this.rulerUnit = rulerUnit;
     const effCX = centerWorldX + (this.frameOffsetWorld?.x || 0);
     const effCY = centerWorldY + (this.frameOffsetWorld?.y || 0);
@@ -1682,6 +1683,35 @@ export class LabCanvas2D {
       }
     }
 
+    // Animated photon pulses along real rays when opts.pulseT or lab._rayPulseT is set
+    const rayPulseT = typeof opts.pulseT === 'number' ? opts.pulseT : this._rayPulseT;
+    if (!dashed && typeof rayPulseT === 'number' && Number.isFinite(rayPulseT)) {
+      const lenPx = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      if (lenPx > 18) {
+        const speed = opts.pulseSpeed ?? 0.55;
+        const count = Math.max(1, Math.min(4, Math.round(lenPx / 110)));
+        const rDot = clamp(width * 0.95, 2.2, 3.8);
+        ctx.save();
+        ctx.setLineDash([]);
+        for (let i = 0; i < count; i++) {
+          const u = (((rayPulseT * speed) + i / count) % 1 + 1) % 1;
+          const px = p1.x + (p2.x - p1.x) * u;
+          const py = p1.y + (p2.y - p1.y) * u;
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.42;
+          ctx.beginPath();
+          ctx.arc(px, py, rDot * 2.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = 0.92;
+          ctx.beginPath();
+          ctx.arc(px, py, rDot * 0.95, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
     // Delicate mid-ray directional chevron '>'
     if (!dashed && opts.chevron !== false) {
       const mx = (p1.x + p2.x) * 0.5;
@@ -1703,6 +1733,10 @@ export class LabCanvas2D {
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  setRayPulse(t) {
+    this._rayPulseT = Number.isFinite(t) ? t : null;
   }
 
   /** Machined metallic mass block with beveled highlight, rivets & centered etched label */

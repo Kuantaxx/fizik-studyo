@@ -179,8 +179,24 @@ assert.ok(visited.size > 1);
 assert.ok(read('README.md').includes(ALL_SIMS.length + ' etkileşimli deney'));
 for (const path of ['manifest.webmanifest', 'README.md', 'scripts/build_pardus.py',
   'packaging/pardus/README.pardus.txt', 'packaging/pardus/tymm-fizik-laboratuvari.desktop']) {
-  assert.doesNotMatch(read(path), /\b(?:126|148) (?:deney|etkile)/i, path);
+  for (const [, count] of read(path).matchAll(/\b(\d{3,}) (?:deney|etkile)/gi)) {
+    assert.equal(Number(count), ALL_SIMS.length, path);
+  }
 }
+
+// Android updates must keep increasing when the patch reaches three digits.
+execFileSync('python3', ['-B', '-c', `
+import runpy
+android = runpy.run_path('scripts/build_android.py')
+code = android['version_to_code']
+assert 94699 < code('9.46.100') < code('9.46.101') < code('9.47.0') < code('10.0.0')
+for invalid in ('9.46.1000', '9.1000.0', '9.46.100-beta'):
+    try:
+        code(invalid)
+    except ValueError:
+        continue
+    raise AssertionError(invalid)
+`]);
 
 // D07. No LAN required.
 execFileSync('python3', ['-B', '-c', `

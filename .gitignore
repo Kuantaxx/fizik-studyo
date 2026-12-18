@@ -1,5 +1,9 @@
 node_modules/
 dist/
+android/app/src/main/assets/www/
+android/.gradle/
+android/build/
+android/app/build/
 
 # macOS / iCloud artifacts
 .DS_Store

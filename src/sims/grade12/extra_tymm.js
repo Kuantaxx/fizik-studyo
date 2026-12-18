@@ -463,8 +463,28 @@ export const GRADE12_EXTRA_TYMM = [
     },
     init(state) {
       state.beamLen = 6.0;
+      state.t = 0;
+      state.x1Dyn = state.x1 ?? 1.5;
+      state.x2Dyn = state.x2 ?? 4.5;
+      state.x1Vel = 0;
+      state.x2Vel = 0;
     },
-    update() {},
+    update(state, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      const t1 = clamp(state.x1 ?? 1.5, 0.2, 5.8);
+      const t2 = clamp(state.x2 ?? 4.5, 0.2, 5.8);
+      if (!Number.isFinite(state.x1Dyn)) { state.x1Dyn = t1; state.x1Vel = 0; }
+      if (!Number.isFinite(state.x2Dyn)) { state.x2Dyn = t2; state.x2Vel = 0; }
+      const h = d / 4;
+      for (let i = 0; i < 4; i++) {
+        const a1 = 28 * (t1 - state.x1Dyn) - 7.5 * state.x1Vel;
+        state.x1Vel += a1 * h;
+        state.x1Dyn = clamp(state.x1Dyn + state.x1Vel * h, 0.1, 5.9);
+        const a2 = 28 * (t2 - state.x2Dyn) - 7.5 * state.x2Vel;
+        state.x2Vel += a2 * h;
+        state.x2Dyn = clamp(state.x2Dyn + state.x2Vel * h, 0.1, 5.9);
+      }
+    },
     render2D(lab, state) {
       lab.setView(3.0, 0.3, 8.6);
       lab.drawStudioBay({ mode: 'mechanics' });
@@ -475,8 +495,10 @@ export const GRADE12_EXTRA_TYMM = [
 
       lab.drawLabBench(-1.6, -1.5, 7.5, { thickness: 0.34, ticks: false });
 
+      const liveX1 = Number.isFinite(state.x1Dyn) ? state.x1Dyn : state.x1;
+      const liveX2 = Number.isFinite(state.x2Dyn) ? state.x2Dyn : state.x2;
       const M = state.mBeam + state.m1 + state.m2;
-      const xCM = (state.mBeam * (L / 2) + state.m1 * state.x1 + state.m2 * state.x2) / M;
+      const xCM = (state.mBeam * (L / 2) + state.m1 * liveX1 + state.m2 * liveX2) / M;
       const N2 = (M * CONST.g * xCM) / L;
       const N1 = M * CONST.g - N2;
       const gTotal = Math.max(1e-4, M * CONST.g);
@@ -1556,7 +1578,7 @@ export const GRADE12_EXTRA_TYMM = [
           ctx.arc(0, 0, rPx, 0, Math.PI * 2);
           ctx.stroke();
         }
-        // Dual perpendicular reference spokes + red rim orientation dot to clearly visualize angular speed
+        // Dual perpendicular reference spokes + mass-scaled central hub + rim orientation dot
         ctx.strokeStyle = body.id === 'ring' || body.id === 'hollow_sphere' ? body.color : 'rgba(255,255,255,0.90)';
         ctx.lineWidth = 2.0;
         ctx.beginPath();
@@ -1564,6 +1586,14 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.lineTo(rPx * 0.80, 0);
         ctx.moveTo(0, -rPx * 0.80);
         ctx.lineTo(0, rPx * 0.80);
+        ctx.stroke();
+        const massHubR = clamp(rPx * (0.14 + 0.18 * clamp((state.mass || 2) / 5, 0.1, 1.4)), 2.5, rPx * 0.44);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.88)';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(0, 0, massHubR, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
@@ -1852,8 +1882,23 @@ export const GRADE12_EXTRA_TYMM = [
       correct: 1,
       explanation: 'Yay kuvvetinin büyüklüğü yay sabiti ile sıkışma/uzama miktarının çarpımına eşittir (150 · 0,20 = 30 N) ve yönü denge konumuna doğrudur.'
     },
-    init() {},
-    update() {},
+    init(state) {
+      state.xCur = state.x ?? 0.30;
+      state.vCur = 0;
+    },
+    update(state, dt) {
+      const step = clamp(dt || 0, 0, 0.05);
+      const xTarget = state.x ?? 0;
+      const xC = Number.isFinite(state.xCur) ? state.xCur : xTarget;
+      const vC = Number.isFinite(state.vCur) ? state.vCur : 0;
+      // Damped harmonic spring response: stiffer k visibly oscillates faster around target x
+      const mEff = 0.45;
+      const omega = Math.sqrt(Math.max(10, state.k) / mEff);
+      const damping = 1.15 * omega;
+      const acc = (state.k / mEff) * (xTarget - xC) - damping * vC;
+      state.vCur = vC + acc * step;
+      state.xCur = clamp(xC + state.vCur * step, -0.68, 0.68);
+    },
     render2D(lab, state) {
       lab.setView(0, 0.25, 10.2);
       lab.drawStudioBay({ mode: 'wave' });
@@ -1941,14 +1986,15 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.setLineDash([]);
       ctx.restore();
 
-      const xVis = state.x * 3.2; // 0.6 m -> 1.92 world units
-      const fSpring = -state.k * state.x;
+      const xDisp = Number.isFinite(state.xCur) ? state.xCur : state.x;
+      const xVis = xDisp * 3.2; // 0.6 m -> 1.92 world units
+      const fSpring = -state.k * xDisp;
       const fApp = -fSpring;
       const stressFrac = clamp(Math.abs(fSpring) / 120, 0, 1);
-      const springCol = state.x > 0.01 ? PALETTE.cyan : (state.x < -0.01 ? PALETTE.amber : PALETTE.emerald);
+      const springCol = xDisp > 0.01 ? PALETTE.cyan : (xDisp < -0.01 ? PALETTE.amber : PALETTE.emerald);
 
       // Subtle tension/compression glow behind helical spring
-      if (Math.abs(state.x) > 0.02) {
+      if (Math.abs(xDisp) > 0.02) {
         const sL = lab.toScreen(-3.66, blockY);
         const sR = lab.toScreen(xVis - blockW / 2, blockY);
         ctx.save();
@@ -1981,6 +2027,8 @@ export const GRADE12_EXTRA_TYMM = [
       // Drag handle on block
       lab.registerHandle('hooke_block', xVis, blockY, (wx) => {
         state.x = Math.round(clamp(wx / 3.2, -0.60, 0.60) * 50) / 50;
+        state.xCur = state.x;
+        state.vCur = 0;
         if (state.syncUI) state.syncUI();
       }, { color: PALETTE.blue, radius: 18, hint: 'Sürükle (Uzat / Sıkıştır)' });
 
@@ -3413,11 +3461,14 @@ export const GRADE12_EXTRA_TYMM = [
 
         lab.drawAngleArc(x0, y0, 0.8, 0, rad, 'θ', PALETTE.amber);
 
-        const bx = lerp(x0, x1, u) - Math.sin(rad) * 0.28;
-        const by = lerp(y0, y1, u) + Math.cos(rad) * 0.28;
+        const mScale = clamp(Math.cbrt((state.m || 10) / 10), 0.72, 1.38);
+        const blkW = 0.76 * mScale;
+        const blkH = 0.56 * mScale;
+        const bx = lerp(x0, x1, u) - Math.sin(rad) * (blkH * 0.5);
+        const by = lerp(y0, y1, u) + Math.cos(rad) * (blkH * 0.5);
         lab.drawCord(bx, by, pulX, pulY, PALETTE.red);
         lab.drawPulley(pulX, pulY, 0.26, -state.phase * 8);
-        lab.drawBlock(bx, by, 0.76, 0.56, { color: PALETTE.blue, angleRad: rad, label: `${fmt(state.m, 0)}kg` });
+        lab.drawBlock(bx, by, blkW, blkH, { color: PALETTE.blue, angleRad: rad, label: `${fmt(state.m, 0)}kg` });
 
         // Force vectors
         lab.drawVector(bx, by, Math.cos(rad) * 1.25, Math.sin(rad) * 1.25, { color: PALETTE.red, label: 'F' });
@@ -3665,11 +3716,14 @@ export const GRADE12_EXTRA_TYMM = [
         drawYoke(pBotSc, 1);
         ctx.restore();
 
-        // Load block hanging from lower pulley
+        // Load block hanging from lower pulley (size scaled with mass)
+        const mScaleP = clamp(Math.cbrt((state.m || 10) / 10), 0.74, 1.35);
+        const loadW = 0.92 * mScaleP;
+        const loadH = 0.66 * mScaleP;
         lab.drawCord(xPulley, botY - 0.42, xPulley, botY - 0.82, '#94a3b8');
-        lab.drawBlock(xPulley, botY - 1.15, 0.92, 0.66, { color: PALETTE.blue, label: `${fmt(state.m, 0)}kg` });
+        lab.drawBlock(xPulley, botY - 0.82 - loadH * 0.5, loadW, loadH, { color: PALETTE.blue, label: `${fmt(state.m, 0)}kg` });
 
-        lab.drawVector(xPulley, botY - 1.50, 0, -0.82, { color: PALETTE.amber, label: 'G' });
+        lab.drawVector(xPulley, botY - 0.82 - loadH - 0.04, 0, -0.82, { color: PALETTE.amber, label: 'G' });
         lab.drawVector(effX, effY, 0.35, -0.82, { color: PALETTE.red, label: `F=${fmt(Fapp, 0)}N` });
         lab.queueLabel(`${n} Taşıyıcı İp`, xPulley - 1.25, (topY + botY) * 0.5, { color: PALETTE.cyan });
       }
@@ -4499,8 +4553,8 @@ export const GRADE12_EXTRA_TYMM = [
       explanation: 'Renk ayrışması nedeniyle camın kırılma indisi dalga boyu küçüldükçe artar (n_mor > n_kırmızı); bu yüzden mor ışık daha çok kırılır.'
     },
     spectrumRay,
-    init() {},
-    update() {},
+    init(state) { state.pulseT = 0; },
+    update(state, dt) { state.pulseT = (state.pulseT || 0) + clamp(dt || 0, 0, 0.05); },
     render2D(lab, state) {
       lab.setView(0, -0.26, 11.2, '', 7.25);
       lab.drawStudioBay({ mode: 'wave' });
@@ -4554,7 +4608,8 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.restore();
 
         const incidentColor = lab.isDark ? '#f8fafc' : '#607985';
-        lab.drawLightRay(...source, ...entry, { color: incidentColor });
+        const pulseT = state.pulseT || 0;
+        lab.drawLightRay(...source, ...entry, { color: incidentColor, pulseT });
         lab.drawLaserHousing(...source, PRISM_INCOMING, '#f8fafc', clamp(lab.scale * 0.020, 0.28, 0.74));
         lab.queueLabel('Beyaz ışık', -3.95, -0.62, { color: c.text });
 
@@ -4562,8 +4617,8 @@ export const GRADE12_EXTRA_TYMM = [
           const { exit, screen } = spectrumRay(state, wl);
           const color = wavelengthToColor(wl);
           const selected = wl === state.lambda;
-          lab.drawLightRay(...entry, ...exit, { color, chevron: false, width: selected ? 4 : 1.7 });
-          lab.drawLightRay(...exit, ...screen, { color, width: selected ? 4 : 1.7 });
+          lab.drawLightRay(...entry, ...exit, { color, chevron: false, width: selected ? 4 : 1.7, pulseT: selected ? pulseT : undefined });
+          lab.drawLightRay(...exit, ...screen, { color, width: selected ? 4 : 1.7, pulseT: selected ? pulseT : undefined });
           if (selected) {
             const hit = lab.toScreen(...screen);
             ctx.save();
@@ -4786,13 +4841,14 @@ export const GRADE12_EXTRA_TYMM = [
         options: ['xray', 'mri', 'ultrasound', 'sonar', 'radar', 'radio', 'securityXray', 'metal', 'pet', 'thermal']
           .map(value => ({ value, label: IMAGING_DEVICES[value].name }))
       },
-      { id: 'scanSpeed', label: 'Animasyon hızı', min: 0.4, max: 2.5, step: 0.1, default: 1.2, unit: '×', visibleWhen: st => !IMAGING_DEVICES[st.device]?.diagram }
+      { id: 'scanSpeed', label: 'Animasyon hızı', min: 0.4, max: 2.5, step: 0.1, default: 1.2, unit: '×', visibleWhen: st => !IMAGING_DEVICES[st.device]?.diagram },
+      { id: 'targetDepthCm', visibleWhen: st => ['xray', 'mri', 'pet', 'ultrasound', 'sonar', 'radar'].includes(st.device), label: 'Hedef Derinliği (d)', min: 5, max: 150, step: 5, default: 30, unit: 'cm' }
     ],
     presets: [
-      { label: 'Tomografi', values: { device: 'xray', scanSpeed: 1.2 } },
-      { label: 'MR Görüntüleme', values: { device: 'mri', scanSpeed: 1.2 } },
-      { label: 'Ultrason', values: { device: 'ultrasound', scanSpeed: 1.2 } },
-      { label: 'PET Tarama', values: { device: 'pet', scanSpeed: 1.2 } }
+      { label: 'Tomografi', values: { device: 'xray', scanSpeed: 1.2, targetDepthCm: 30 } },
+      { label: 'MR Görüntüleme', values: { device: 'mri', scanSpeed: 1.2, targetDepthCm: 30 } },
+      { label: 'Ultrason', values: { device: 'ultrasound', scanSpeed: 1.2, targetDepthCm: 15 } },
+      { label: 'PET Tarama', values: { device: 'pet', scanSpeed: 1.2, targetDepthCm: 30 } }
     ],
     probe: {
       question: 'Aşağıdaki tıbbi görüntüleme cihazlarından hangisi elektromanyetik dalga yerine yüksek frekanslı mekanik ses dalgası kullanır?',
@@ -5103,6 +5159,19 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.beginPath();
         ctx.arc(ctr.x, ctr.y + rRing * 0.12, rRing * 0.028, 0, Math.PI * 2);
         ctx.fill();
+
+        // Calibrated target depth reticle inside phantom driven by state.targetDepthCm
+        const depthFrac = clamp(((state.targetDepthCm ?? 30) - 5) / 145, 0, 1);
+        const tgtY = ctr.y - rRing * 0.24 + depthFrac * rRing * 0.48;
+        ctx.strokeStyle = PALETTE.amber;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(ctr.x, tgtY, 6, 0, Math.PI * 2);
+        ctx.moveTo(ctr.x - 10, tgtY);
+        ctx.lineTo(ctr.x + 10, tgtY);
+        ctx.moveTo(ctr.x, tgtY - 10);
+        ctx.lineTo(ctr.x, tgtY + 10);
+        ctx.stroke();
       }
 
       // Device-specific live scan animation
@@ -5351,9 +5420,10 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.closePath();
         ctx.fill();
 
-        // 3 fading persistence target echo blips
+        // 3 fading persistence target echo blips (primary target scaled by targetDepthCm)
+        const radarDepthR = 0.18 + 0.74 * clamp(((state.targetDepthCm ?? 30) - 5) / 145, 0, 1);
         [
-          { a: 0.75, r: 0.58 },
+          { a: 0.75, r: radarDepthR },
           { a: 2.35, r: 0.76 },
           { a: 4.45, r: 0.42 }
         ].forEach((tgt) => {
@@ -5680,16 +5750,22 @@ export const GRADE12_EXTRA_TYMM = [
       const idx = DEVICE_KEYS.indexOf(state.device) + 1;
       const wavelength = dev.lambdaM ? sci(dev.lambdaM, 1) : '—';
       const ionizing = dev.ionizing.startsWith('Evet') ? 'Evet' : 'Hayır';
+      const depthM = Math.max(0.05, (Number(state.targetDepthCm) || 30) / 100);
+      const isAcoustic = state.device === 'ultrasound' || state.device === 'sonar';
+      const propSpeed = state.device === 'ultrasound' ? 1540 : (state.device === 'sonar' ? 1500 : CONST.c);
+      const rtSec = (2 * depthM) / propSpeed;
+      const hasEcho = isAcoustic || state.device === 'radar';
+      const rtDisplay = !hasEcho ? '—' : isAcoustic ? `${fmt(rtSec * 1e6, 1)} µs` : `${fmt(rtSec * 1e9, 2)} ns`;
       return {
         metrics: [
           { label: 'Sinyal türü', value: dev.waveType, unit: '' },
           { label: 'Örnek frekans', value: sci(dev.freqHz, 1), unit: 'Hz' },
           { label: 'Dalga boyu', value: wavelength, unit: dev.lambdaM ? 'm' : '' },
-          { label: 'İyonlaştırıcı mı?', value: ionizing, unit: '' },
-          { label: 'Kullanım', value: dev.use, unit: '' }
+          { label: 'Yankı süresi', value: rtDisplay, unit: '' },
+          { label: 'İyonlaştırıcı mı?', value: ionizing, unit: '' }
         ],
-        headers: ['Cihaz', 'f (Hz)', 'λ (m)', 'İyonlaştırıcı'],
-        row: [dev.name, sci(dev.freqHz, 1), wavelength, ionizing],
+        headers: ['Cihaz', 'f (Hz)', 'λ (m)', 'd (cm)', 'Yankı süresi', 'İyonlaştırıcı'],
+        row: [dev.name, sci(dev.freqHz, 1), wavelength, hasEcho || ['xray', 'mri', 'pet'].includes(state.device) ? fmt(depthM * 100, 0) : '—', rtDisplay, ionizing],
         plot: {
           title: `Karşılaştırılan cihazlar · ${dev.name}`,
           xLabel: 'Cihaz sırası (artan frekans)',
@@ -6716,12 +6792,14 @@ export const GRADE12_EXTRA_TYMM = [
           { value: 'electron', label: 'Elektron (e⁻ • Lepton)' },
           { value: 'bosons', label: 'Ayar bozonları ve Higgs' }
         ]
-      }
+      },
+      { id: 'energyGeV', label: 'Toplam Enerji (E)', min: 1, max: 100, step: 1, default: 2, unit: 'GeV', visibleWhen: (st) => st.particle !== 'bosons' }
     ],
     presets: [
-      { label: 'Proton (uud)', values: { particle: 'proton' } },
-      { label: 'Nötron (udd)', values: { particle: 'neutron' } },
-      { label: 'Elektron (Lepton)', values: { particle: 'electron' } },
+      { label: 'Proton (uud)', values: { particle: 'proton', energyGeV: 2 } },
+      { label: 'Yüksek Enerjili Proton', values: { particle: 'proton', energyGeV: 20 } },
+      { label: 'Nötron (udd)', values: { particle: 'neutron', energyGeV: 2 } },
+      { label: 'Elektron (Lepton)', values: { particle: 'electron', energyGeV: 2 } },
       { label: 'Ayar Bozonları', values: { particle: 'bosons' } }
     ],
     probe: {
@@ -6737,7 +6815,10 @@ export const GRADE12_EXTRA_TYMM = [
       state.ang = 0;
     },
     update(state, dt) {
-      state.ang += dt * 1.4;
+      const p = this._particle(state);
+      const eMeV = Math.max(1, Number(state.energyGeV) || 2) * 1000;
+      const beta = (p.massMeV && eMeV > p.massMeV) ? Math.sqrt(1 - Math.pow(p.massMeV / eMeV, 2)) : 0.4;
+      state.ang += dt * (0.9 + beta * 2.2);
     },
     render2D(lab, state) {
       const compact = lab.width < 650;
@@ -6945,20 +7026,36 @@ export const GRADE12_EXTRA_TYMM = [
     },
     measure(state) {
       const p = this._particle(state);
+      const eGeV = Math.max(1, Number(state.energyGeV) || 2);
+      const eMeV = eGeV * 1000;
+      const m = p.massMeV;
+      const hasMass = typeof m === 'number' && m > 0;
+      const gamma = hasMass ? Math.max(1, eMeV / m) : null;
+      const beta = (hasMass && eMeV > m) ? Math.sqrt(1 - Math.pow(m / eMeV, 2)) : 0;
       const masses = [0.511, 139.57, 938.272, 939.565, 125100];
-      const keys = ['electron', 'pion', 'proton', 'neutron', 'bosons'];
-      const idx = Math.max(1, keys.indexOf(state.particle) + 1);
-      const logs = masses.map((m) => Math.log10(m));
+      const logs = masses.map((val) => Math.log10(val));
       return {
         metrics: [
           { label: 'Kategori', value: p.category, unit: '' },
-          { label: 'Elektrik Yükü', value: p.chargeStr, unit: '' },
-          { label: 'Durgun Kütle', value: p.massMeV === null ? '0–125 100' : fmt(p.massMeV, 3), unit: 'MeV/c²' },
-          { label: 'Spin', value: p.spin, unit: '' }
+          { label: 'Durgun Kütle', value: m === null ? '0–125 100' : fmt(m, 3), unit: 'MeV/c²' },
+          { label: 'Lorentz (γ)', value: gamma === null ? '—' : fmt(gamma, 2), unit: '' },
+          { label: 'Hız Oranı (v/c)', value: gamma === null ? '—' : fmt(beta, 4), unit: 'c' }
         ],
-        headers: ['Parçacık', 'Kategori', 'Yük', 'Kütle (MeV/c²)'],
-        row: [p.name, p.category, p.chargeStr, p.massMeV === null ? '0–125100' : fmt(p.massMeV, 3)],
-        plot: {
+        headers: ['Parçacık', 'Kategori', 'Yük', 'E (GeV)', 'γ', 'v/c'],
+        row: [p.name, p.category, p.chargeStr, m === null ? '—' : fmt(eGeV, 0), gamma === null ? '—' : fmt(gamma, 2), gamma === null ? '—' : fmt(beta, 4)],
+        plot: hasMass ? {
+          title: `${p.name} — Rölativistik Hız (v/c) – Enerji`,
+          xLabel: 'Toplam Enerji E (GeV)',
+          yLabel: 'Hız Oranı (v / c)',
+          xMin: 1,
+          xMax: 100,
+          yMin: 0,
+          yMax: 1.05,
+          color: PALETTE.violet,
+          primaryLabel: 'β(E) = √(1 − (mc²/E)²)',
+          curveFn: (ev) => (ev * 1000 > m ? Math.sqrt(1 - Math.pow(m / (ev * 1000), 2)) : 0),
+          point: { x: eGeV, y: beta }
+        } : {
           title: 'Parçacık Kütle Ölçeği',
           xLabel: 'Parçacık (1:e⁻ → 5:Higgs)',
           yLabel: 'log₁₀(mc² / MeV)',
@@ -6972,7 +7069,7 @@ export const GRADE12_EXTRA_TYMM = [
             const t = clamp(x - (i + 1), 0, 1);
             return lerp(logs[i], logs[i + 1], t);
           },
-          point: p.massMeV === null ? null : { x: idx, y: Math.log10(p.massMeV) }
+          point: null
         }
       };
     }

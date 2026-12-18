@@ -596,12 +596,14 @@ const PRISM_SYSTEM_SIM = {
   init(st) {
     st.hitFrac = 0.56;
     st.srcDist = 2.9;
+    st.pulseT = 0;
   },
-  update() {},
+  update(st, dt) { st.pulseT = (st.pulseT || 0) + clamp(dt || 0, 0, 0.05); },
   render2D(lab, st) {
     const screen = st.activeScreen || 'prisms';
     if (screen === 'dispersion') {
       lab.setView(0, 0, 14.0, 'cm', 6.8);
+      lab.setRayPulse(st.pulseT || 0);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -746,6 +748,7 @@ const PRISM_SYSTEM_SIM = {
     const reflected = lab.isDark ? '#fcd34d' : '#92400e';
     const benchY = -2.66;
     lab.setView(-0.2, 0, 15.8, '', 7.2);
+    lab.setRayPulse(st.pulseT || 0);
     lab.drawStudioBay({ mode: 'optics' });
     const result = tracePrisms(st);
     lab.drawCircuitPanel(-7.57, 3.18, 7.10, -3.27);
@@ -1099,6 +1102,7 @@ export const GRADE11_EXTRA_B = [
     },
     render2D(lab, st) {
       lab.setView(0.1, 0.1, 12.6);
+      lab.setRayPulse(st.pulseT || 0);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -1350,6 +1354,7 @@ export const GRADE11_EXTRA_B = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 12.5);
+      lab.setRayPulse(st.pulseT || 0);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -2347,6 +2352,7 @@ export const GRADE11_EXTRA_B = [
     },
     render2D(lab, st) {
       lab.setView(0, 0, 13.0);
+      lab.setRayPulse(st.pulseT || 0);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;

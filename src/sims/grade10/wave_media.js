@@ -36,18 +36,26 @@ export function surfaceWaveParticle(x0, t) {
   };
 }
 
-function compareMedia(state) {
+export function compareMedia(state) {
   const optical = state.signal === 'light';
+  const distance = Math.max(5, Math.min(50, Number(state.distance) || DISTANCE));
+  const tempC = Number.isFinite(Number(state.tempC)) ? Number(state.tempC) : 20;
+  const airSoundSpeed = 331.3 + 0.606 * tempC;
+  const laneDef = (key, color, id) => {
+    const m = MEDIA[key] || MEDIA.air;
+    const sound = key === 'air' ? airSoundSpeed : m.sound;
+    return { ...m, sound, color, id, speed: optical ? C / m.index : sound };
+  };
   const lanes = [
-    { ...MEDIA[state.mediumA], color: PALETTE.cyan, id: 'A' },
-    { ...MEDIA[state.mediumB], color: PALETTE.orange, id: 'B' }
-  ].map(lane => ({ ...lane, speed: optical ? C / lane.index : lane.sound }));
-  const timeLimit = Math.max(...lanes.filter(lane => lane.speed).map(lane => DISTANCE / lane.speed), 0)
-    || DISTANCE / MEDIA.air.sound;
-  const t = timeLimit * state.simT / RUN_DURATION;
+    laneDef(state.mediumA, PALETTE.cyan, 'A'),
+    laneDef(state.mediumB, PALETTE.orange, 'B')
+  ];
+  const timeLimit = Math.max(...lanes.filter(lane => lane.speed).map(lane => distance / lane.speed), 0)
+    || distance / airSoundSpeed;
+  const t = timeLimit * (state.simT ?? 0) / RUN_DURATION;
   const timeScale = optical ? 1e9 : 1e3;
   return {
-    lanes, t, timeLimit, timeScale, timeUnit: optical ? 'ns' : 'ms',
+    lanes, t, distance, tempC, timeLimit, timeScale, timeUnit: optical ? 'ns' : 'ms',
     speedScale: optical ? 1e6 : 1, speedUnit: optical ? '10⁶ m/s' : 'm/s'
   };
 }
@@ -59,7 +67,7 @@ export const WAVE_MEDIA_SIM = {
   theme: 'Dalgalar',
   mode: '2d',
   supports3D: true,
-  title: 'Ses ve Işık Farklı Ortamlarda',
+  title: 'Ses ve Işık Dalgalarının Farklı Ortamlarda Yayılması',
   skill: 'FBAB3 • Bilimsel Gözleme Dayalı Tahmin',
   outcome: 'Ses ve ışığın yayılma süratinin ortama göre nasıl değiştiğini eşit uzaklıktaki iki alıcı yardımıyla karşılaştırır.',
   context: 'Aynı sinyali eşzamanlı olarak iki farklı ortamdan gönderip 10 m uzaklıktaki alıcılara geliş zamanlarını karşılaştırın.',
@@ -82,12 +90,14 @@ export const WAVE_MEDIA_SIM = {
     ...[['mediumA', 'A Ortamı', 'air'], ['mediumB', 'B Ortamı', 'water']].map(([id, label, initial]) => ({
       id, label, type: 'select', default: initial,
       options: Object.entries(MEDIA).map(([value, medium]) => ({ value, label: medium.name }))
-    }))
+    })),
+    { id: 'distance', label: 'Yol Uzunluğu', min: 5, max: 50, step: 5, default: 10, unit: 'm' },
+    { id: 'tempC', label: 'Hava Sıcaklığı', visibleWhen: (st) => st.signal === 'sound' && (st.mediumA === 'air' || st.mediumB === 'air'), min: -20, max: 60, step: 10, default: 20, unit: '°C' }
   ],
   presets: [
-    { label: 'Ses · Hava ve Su', values: { signal: 'sound', mediumA: 'air', mediumB: 'water' } },
-    { label: 'Ses · Su ve Cam', values: { signal: 'sound', mediumA: 'water', mediumB: 'glass' } },
-    { label: 'Işık · Vakum ve Cam', values: { signal: 'light', mediumA: 'vacuum', mediumB: 'glass' } }
+    { label: 'Ses · Hava ve Su', values: { signal: 'sound', mediumA: 'air', mediumB: 'water', distance: 10, tempC: 20 } },
+    { label: 'Ses · Su ve Cam', values: { signal: 'sound', mediumA: 'water', mediumB: 'glass', distance: 20, tempC: 20 } },
+    { label: 'Işık · Vakum ve Cam', values: { signal: 'light', mediumA: 'vacuum', mediumB: 'glass', distance: 10, tempC: 20 } }
   ],
   probe: {
     question: 'Aynı anda gönderilen ses ve ışık darbelerinden hangisi vakumdaki alıcıya ulaşabilir?',
@@ -109,14 +119,15 @@ export const WAVE_MEDIA_SIM = {
   render2D(lab, state) {
     lab.setView(0, 0, 13.8, '', 7.7);
     lab.drawStudioBay({ mode: 'wave' });
-    const { lanes, t, timeScale, timeUnit } = compareMedia(state);
+    const { lanes, t, distance, tempC, timeScale, timeUnit } = compareMedia(state);
     const { ctx, colors } = lab;
     const left = -4.9;
     const right = 4.9;
     const isLight = state.signal === 'light';
 
     lab.drawCircuitPanel(-6.3, 3.25, 6.3, -3.25);
-    lab.queueLabel(`${isLight ? 'Işık Darbesi' : 'Ses Darbesi'} · Eşit Uzaklık (${DISTANCE} m)`, 0, 2.82, { color: colors.text, bold: true });
+    const tempNote = (!isLight && (state.mediumA === 'air' || state.mediumB === 'air')) ? ` · Hava ${tempC} °C` : '';
+    lab.queueLabel(`${isLight ? 'Işık Darbesi' : 'Ses Darbesi'} · Eşit Uzaklık (${distance} m)${tempNote}`, 0, 2.82, { color: colors.text, bold: true });
 
     const chamberStyle = (name) => {
       const n = (name || '').toLocaleLowerCase('tr-TR');
@@ -129,8 +140,8 @@ export const WAVE_MEDIA_SIM = {
 
     for (const [index, lane] of lanes.entries()) {
       const y = 1.24 - index * 2.52;
-      const hit = lane.speed ? t >= DISTANCE / lane.speed : false;
-      const frac = lane.speed ? Math.min(1, (lane.speed * t) / DISTANCE) : 0;
+      const hit = lane.speed ? t >= distance / lane.speed : false;
+      const frac = lane.speed ? Math.min(1, (lane.speed * t) / distance) : 0;
       const x = left + (right - left) * frac;
       const a = lab.toScreen(left, y);
       const b = lab.toScreen(right, y);
@@ -274,7 +285,7 @@ export const WAVE_MEDIA_SIM = {
       ctx.restore();
 
       lab.queueLabel(`${lane.id} · ${lane.name}`, left + 0.95, y + 0.72, { color: colors.text, bold: true });
-      lab.queueLabel(!lane.speed ? 'Yayılmaz' : hit ? `Ulaştı · ${fmt(DISTANCE / lane.speed * timeScale, 2)} ${timeUnit}` : 'Alıcı bekliyor',
+      lab.queueLabel(!lane.speed ? 'Yayılmaz' : hit ? `Ulaştı · ${fmt(distance / lane.speed * timeScale, 2)} ${timeUnit}` : 'Alıcı bekliyor',
         right - 0.95, y - 0.70, { color: hit ? PALETTE.emerald : colors.text });
     }
     const mediaList = ['air', 'water', 'glass', 'vacuum'];
@@ -320,10 +331,10 @@ export const WAVE_MEDIA_SIM = {
     );
   },
   measure(state) {
-    const { lanes, t, timeLimit, timeScale, timeUnit, speedScale, speedUnit } = compareMedia(state);
-    const arrival = lane => lane.speed && t >= DISTANCE / lane.speed ? fmt(DISTANCE / lane.speed * timeScale, 3) : '—';
+    const { lanes, t, distance, timeLimit, timeScale, timeUnit, speedScale, speedUnit } = compareMedia(state);
+    const arrival = lane => lane.speed && t >= distance / lane.speed ? fmt(distance / lane.speed * timeScale, 3) : '—';
     const speed = lane => lane.speed ? fmt(lane.speed / speedScale, 2) : '—';
-    const distanceAt = (lane, time) => Math.min(DISTANCE, lane.speed * time / timeScale);
+    const distanceAt = (lane, time) => Math.min(distance, lane.speed * time / timeScale);
     const [a, b] = lanes;
     const x = t * timeScale;
     const primary = a.speed ? a : b;
@@ -333,12 +344,12 @@ export const WAVE_MEDIA_SIM = {
         ...lanes.map(lane => ({ label: `${lane.id} · Varış süresi`,
           value: lane.speed ? arrival(lane) : 'Yayılmaz', unit: arrival(lane) === '—' ? '' : timeUnit }))
       ],
-      headers: ['Sinyal', 'A ortamı', 'B ortamı', `A süre (${timeUnit})`, `B süre (${timeUnit})`, `A sürat (${speedUnit})`, `B sürat (${speedUnit})`],
-      row: [state.signal === 'light' ? 'Işık' : 'Ses', a.name, b.name, arrival(a), arrival(b), speed(a), speed(b)],
+      headers: ['Sinyal', 'A ortamı', 'B ortamı', 'Yol (m)', `A süre (${timeUnit})`, `B süre (${timeUnit})`, `A sürat (${speedUnit})`, `B sürat (${speedUnit})`],
+      row: [state.signal === 'light' ? 'Işık' : 'Ses', a.name, b.name, distance, arrival(a), arrival(b), speed(a), speed(b)],
       plot: a.speed || b.speed ? {
         title: 'Dalga Önünün Konumu',
         xLabel: `Zaman (${timeUnit})`, yLabel: 'Kaynağa uzaklık (m)',
-        xMin: 0, xMax: timeLimit * timeScale, yMin: 0, yMax: DISTANCE + 0.75,
+        xMin: 0, xMax: timeLimit * timeScale, yMin: 0, yMax: distance + Math.max(0.75, distance * 0.08),
         color: primary.color,
         primaryLabel: `${primary.id} · ${primary.name}`,
         curveFn: time => distanceAt(primary, time),

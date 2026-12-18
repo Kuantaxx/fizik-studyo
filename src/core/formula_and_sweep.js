@@ -9,13 +9,13 @@
  */
 import { isControlVisible } from '../sims/index.js';
 import { modeOf914 } from '../sims/grade9/extra_tymm.js';
-import { evalBallastAt } from '../sims/grade9/enrichment_tymm.js';
+import { evalBallastAt, solveWallThermal } from '../sims/grade9/enrichment_tymm.js';
 import { formatMathHTML, drawRichCtxText } from './canvas2d.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 import {
   CONST, bankedTurnBalance, conicalPendulum, deg2rad, ledCircuit, liquidHeating,
-  rad2deg, solveOptics, solveSnell, workbenchForces
+  rad2deg, solveOptics, solveSnell, workbenchForces, electromagnetState
 } from './math.js';
 
 const STYLE_ID = 'tf7-formula-sweep-styles';
@@ -2237,38 +2237,48 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.9.1.1') {
-    if (state.activeScreen === 'disciplines') {
-      return { formula: 'Olayı açıklayan fiziksel ilkeyi ilgili disiplinle eşleştir.', steps: [] };
+    if (state.activeScreen === 'synthesis') {
+      return { formula: 'Fizik; madde, enerji, uzay ve zaman arasındaki etkileşimleri inceleyen temel bilimdir.', steps: [] };
     }
-    const row = (measure ?? sim.measure(state)).row;
-    switch (Number(state.sceneIdx ?? 0)) {
-      case 1: {
-        const distance = state.distance * 1000;
-        return {
-          formula: 't = d / v',
-          steps: [
-            { label: 'Işığın Ulaşım Süresi', math: `t = ${distance} m / c ≈ ${row[1]} µs` },
-            { label: 'Sesin Ulaşım Süresi', math: `t = ${distance} m / (${CONST.c_sound_air} m/s) ≈ ${row[2]} s` }
-          ]
-        };
-      }
-      case 2:
-        return {
-          formula: 'Sabit basınçta ρ_iç · T_iç = ρ_dış · T_dış',
-          steps: [
-            { label: 'İç Havanın Özkütlesi', math: `ρ_iç = 1.20 × 293.15 / (${row[0]} + 273.15) ≈ ${row[1]} kg/m³` },
-            { label: 'Özkütle Farkı', math: `Δρ = ρ_dış − ρ_iç ≈ ${row[2]} kg/m³` }
-          ]
-        };
-      default:
-        return {
-          formula: 'P ∝ I / d²',
-          steps: [
-            { label: 'Temsili Panel Gücü', math: `P = 420 × (${row[0]} / 100) / (${row[1]})² ≈ ${row[2]} W` },
-            { label: 'Türbin Devri', math: `n ≈ ${row[3]} dev/dk` }
-          ]
-        };
+    const wIdx = Math.round(numCtrl(state, 'worldIdx', 0));
+    const mOut = (measure ?? sim.measure(state)).metrics || [];
+    if (wIdx === 0) {
+      const L = numCtrl(state, 'stringLen', 52);
+      const f = 9588 / Math.max(20, L);
+      return {
+        formula: 'f ∝ 1 / L   (Etkin tel boyu kısaldıkça titreşim frekansı artar)',
+        steps: [
+          { label: 'Etkin Tel Boyu ve Frekans', math: `L = ${fmt(L, 0)} cm  ⇒  f ≈ ${fmt(f, 0)} Hz` },
+          { label: 'Ortak Fizik Unsurları', math: 'Madde (çelik tel) · Enerji (ses dalgası) · Uzay (L) · Zaman (f)' }
+        ]
+      };
     }
+    if (wIdx === 1) {
+      const d = numCtrl(state, 'objDist', 2.2);
+      const fp = numCtrl(state, 'lensFocus', 38);
+      return {
+        formula: '1 / f = 1 / d_cisim + 1 / d_retina   (Göz Merceği Uyumu)',
+        steps: [
+          { label: 'Odaklama Durumu', math: `Cisim uzaklığı = ${fmt(d, 1)} m  |  Mercek ayarı = %${fmt(fp, 0)}` },
+          { label: 'Retina Görüntüsü', math: `${mOut[2]?.label || 'Netlik'}: ${mOut[2]?.value || '—'} ${mOut[2]?.unit || ''}` }
+        ]
+      };
+    }
+    if (wIdx === 3) {
+      const T = numCtrl(state, 'tempC', 24);
+      return {
+        formula: 'E_k,ort ∝ T   (Sıcaklık arttıkça tanecik hareketi ve çözünme hızlanır)',
+        steps: [
+          { label: 'Su Sıcaklığı ve Hız', math: `T = ${fmt(T, 0)} °C  ⇒  Çözünme hızı = ${mOut[1]?.value || '—'}` }
+        ]
+      };
+    }
+    return {
+      formula: 'Madde · Enerji · Uzay · Zaman (Altı Disiplinde Ortak Fizik Yasaları)',
+      steps: [
+        { label: 'Canlı Ölçüm', math: mOut.slice(0, 3).map(x => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') || 'Disiplin gözlemi aktif.' }
+      ]
+    };
   }
 
   if (code === 'FİZ.9.1.1-yontem') {
@@ -2290,144 +2300,120 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.9.1.2') {
-    const screen = state?.activeScreen || sim.screens?.[0]?.id || 'explore';
-    const exIdx = Math.round(numCtrl(state, 'exampleIdx', 0)) + 1;
-    const branchIdx = Math.round(numCtrl(state, 'branch', 0)) + 1;
-    const isClassify = screen === 'classify';
-    const powerPct = numCtrl(state, 'powerPct', 60);
+    const screen = state?.activeScreen || sim.screens?.[0]?.id || 'teardown';
+    const dIdx = Math.round(numCtrl(state, 'deviceIdx', 0)) + 1;
+    const cIdx = Math.round(numCtrl(state, 'caseIdx', 0)) + 1;
+    const loadPct = numCtrl(state, 'loadPct', 65);
     return {
-      formula: 'Fiziğin 8 Alt Dalı: Mekanik · Elektromanyetizma · Termodinamik · Optik · Katıhâl · Atom · Nükleer · YEPF',
+      formula: 'Fiziğin 8 Alt Dalı: Mekanik · Termodinamik · Elektromanyetizma · Optik · Katı Hâl · Atom · Nükleer · YEPF',
       steps: [
         {
-          label: isClassify ? 'İncelenen Olay' : 'Seçili Alt Dal',
-          math: isClassify
-            ? `Olay #${exIdx} / 16`
-            : `Alt Dal #${branchIdx} / 8  |  Etkinlik/Güç Düzeyi = %${fmt(powerPct, 0)}`
+          label: screen === 'classify' ? 'Sınıflandırılan Olay' : 'İncelenen Teknoloji Kesiti',
+          math: screen === 'classify'
+            ? `Olay #${cIdx} / 8`
+            : `Cihaz #${dIdx} / 7  |  Çalışma Gücü = %${fmt(loadPct, 0)}`
         },
-        { label: 'Sınıflandırma Kriteri', math: 'Gözlenen temel etkileşim, ölçek ve enerji türüne göre alt dal eşleştirilir.' }
+        { label: 'Sınıflandırma Kriteri', math: 'Aynı cihaz içinde birden fazla fizik alt dalı birlikte çalışır; ayrım fiziksel olaya göre yapılır.' }
       ]
     };
   }
 
   if (code === 'FİZ.9.1.3') {
-    const screen = state?.activeScreen || sim.screens?.[0]?.id || 'lab';
-    const scIdx = Math.max(0, Math.min(5, Math.round(numCtrl(state, 'scientist', 0))));
-    if (screen === 'reflect') {
-      const mOut = measure?.metrics || [];
+    const screen = state?.activeScreen || sim.screens?.[0]?.id || 'bench';
+    const scIdx = Math.max(0, Math.min(5, Math.round(numCtrl(state, 'scientistIdx', 0))));
+    const mOut = (measure ?? sim.measure(state)).metrics || [];
+    if (screen === 'compare') {
       return {
         formula: 'Bilimsel Yöntem: Gözlem · Hipotez · Kontrollü Deney · Kanıta Dayalı Çıkarım',
         steps: [
-          { label: 'Bilim İnsanı ve Dönem', math: `${mOut[0]?.value || '—'} (${mOut[1]?.value || '—'})` },
-          { label: 'Yöntem ve Yansıtma', math: `${mOut[2]?.value || '—'}  |  Odak: ${mOut[3]?.value || '—'}` }
+          { label: 'Karşılaştırma Özeti', math: mOut.slice(0, 3).map(x => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') || 'Bilim insanları karşılaştırması' }
         ]
       };
     }
     if (scIdx === 0) {
-      const ang = numCtrl(state, 'angleDeg', 25);
-      const aRamp = (5 / 7) * g0 * Math.sin(deg2rad(ang));
-      const d1 = 0.5 * aRamp;
+      const dImg = numCtrl(state, 'pinholeDist', 36);
       return {
-        formula: 'a = (5/7)·g·sinθ (dolu küre)   |   dₙ = (2n − 1)·d₁  (1 : 3 : 5 : 7)',
+        formula: 'hᵢ / hₒ = dᵢ / dₒ   (İbnülheysem · Karanlık Oda)',
         steps: [
-          { label: 'Eğik Düzlem Yuvarlanma İvmesi', math: `a = (5/7)×${fmt(g0)}×sin(${fmt(ang, 0)}°) = ${fmt(aRamp)} m/s²` },
-          { label: 'Eşit Sürede Alınan Yollar (Δt = 1 s)', math: `d₁ = ${fmt(d1)} m,  d₂ = ${fmt(3 * d1)} m,  d₃ = ${fmt(5 * d1)} m,  d₄ = ${fmt(7 * d1)} m` }
+          { label: 'Perde Uzaklığı', math: `dᵢ = ${fmt(dImg, 0)} cm  ⇒  Görüntü ters ve doğrusal büyür` },
+          { label: 'Ölçüm', math: mOut.slice(1, 3).map(x => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') }
         ]
       };
     }
     if (scIdx === 1) {
-      const drive = numCtrl(state, 'driveLevel', 70);
-      const rpm = (drive / 100) * 30;
-      const tickSec = 60 / Math.max(0.1, rpm * 8);
+      const gPct = numCtrl(state, 'goldPct', 70);
       return {
-        formula: 'n_çark ∝ Q_su   |   T_kova = 60 / (8 · n_çark)',
+        formula: 'ρ = m / V   (Hâzinî · Hikmet Terazisi Hidrostatik Tartım)',
         steps: [
-          { label: 'El-Cezerî Su Çarkı', math: `Debi = %${fmt(drive, 0)}  ⇒  Çark hızı = ${fmt(rpm, 1)} dev/dk` },
-          { label: 'Kova Boşalma Periyodu', math: `T = 60 / (8 × ${fmt(rpm, 1)}) = ${fmt(tickSec, 2)} s` }
+          { label: 'Altın–Gümüş Alaşımı', math: `Altın oranı = %${fmt(gPct, 0)}  |  Gümüş = %${fmt(100 - gPct, 0)}` },
+          { label: 'Özkütle Ölçümü', math: mOut.slice(1, 3).map(x => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') }
         ]
       };
     }
     if (scIdx === 2) {
-      const ang = numCtrl(state, 'angleDeg', 25);
+      const flow = numCtrl(state, 'flowPct', 65);
       return {
-        formula: 'n(λ) = n₀ + B / λ²   |   δ_mor > δ_kırmızı',
+        formula: 'x(θ) = r·cosθ + √(L² − r²·sin²θ)   (El-Cezerî · Krank–Piston Pompası)',
         steps: [
-          { label: 'Newton Prizma Tayfı', math: `Prizma / giriş açısı = ${fmt(ang, 0)}°  ⇒  beyaz ışık tayfa ayrılır` },
-          { label: 'Ölçüm Özeti', math: (measure?.metrics || []).slice(1, 3).map((x) => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') || 'Kısa dalga boylu mor ışık daha çok kırılır.' }
+          { label: 'Su Debisi', math: `Debi = %${fmt(flow, 0)}  ⇒  Çark dönmesi doğrusal piston hareketine çevrilir` },
+          { label: 'Ölçüm', math: mOut.slice(1, 3).map(x => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') }
         ]
       };
     }
     if (scIdx === 3) {
-      const dImg = numCtrl(state, 'pinholeDist', 30);
+      const ang = numCtrl(state, 'rampDeg', 20);
+      const aRamp = (5 / 7) * g0 * Math.sin(deg2rad(ang));
+      const d1 = 0.5 * aRamp;
       return {
-        formula: 'hᵢ / hₒ = dᵢ / dₒ   (Doğrusal Işık Yayılımı · Karanlık Oda)',
+        formula: 'a = (5/7)·g·sinθ (dolu küre)   |   dₙ = (2n − 1)·d₁  (1 : 3 : 5)',
         steps: [
-          { label: 'İbnülheysem Karanlık Oda', math: `Ekran uzaklığı dᵢ = ${fmt(dImg, 0)} cm` },
-          { label: 'Görüntü Oranı', math: (measure?.metrics || []).slice(1, 3).map((x) => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') || 'Görüntü ters ve dᵢ ile orantılı büyür.' }
+          { label: 'Galileo Eğik Düzlem İvmesi', math: `a = (5/7)×${fmt(g0)}×sin(${fmt(ang, 0)}°) = ${fmt(aRamp)} m/s²` },
+          { label: 'Eşit Sürede Alınan Yollar', math: `d₁ = ${fmt(d1)} m,  d₂ = ${fmt(3 * d1)} m,  d₃ = ${fmt(5 * d1)} m` }
         ]
       };
     }
     if (scIdx === 4) {
-      const pct = numCtrl(state, 'alloyPct', 70);
+      const apex = numCtrl(state, 'prismDeg', 45);
       return {
-        formula: 'ρ_alaşım = (m_altın + m_gümüş) / V_top   (Hâzinî · Hikmet Terazisi)',
+        formula: 'n₁·sinθ₁ = n₂(λ)·sinθ₂   (Newton · Prizma Kırılması ve Tayf)',
         steps: [
-          { label: 'Alaşım Bileşimi', math: `Altın oranı = %${fmt(pct, 0)}  |  Gümüş oranı = %${fmt(100 - pct, 0)}` },
-          { label: 'Özgül Ağırlık Ölçümü', math: (measure?.metrics || []).slice(1, 3).map((x) => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') || 'Hidrostatik tartım ile saflık belirlenir.' }
+          { label: 'Prizma Tepe Açısı', math: `A = ${fmt(apex, 0)}°  ⇒  Mor ışık kırmızıdan daha fazla kırılır` },
+          { label: 'Ölçüm', math: mOut.slice(1, 3).map(x => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') }
         ]
       };
     }
-    const f14 = numCtrl(state, 'freq14', 7.4);
-    const eEv = (CONST.h * f14 * 1e14) / CONST.e;
+    const f13 = numCtrl(state, 'lightFreq', 74);
+    const eEv = f13 * 0.04136;
     return {
       formula: 'E_foton = h·f   |   Eₖ,max = h·f − W₀   (Einstein · Fotoelektrik)',
       steps: [
-        { label: 'Foton Enerjisi', math: `f = ${fmt(f14, 1)}×10¹⁴ Hz  ⇒  E = h·f = ${fmt(eEv, 2)} eV` },
-        { label: 'Elektron Sökülmesi', math: (measure?.metrics || []).slice(1, 3).map((x) => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') || 'Eşik frekansı aşıldığında fotoelektron kopar.' }
+        { label: 'Foton Enerjisi', math: `f = ${fmt(f13 / 10, 1)}×10¹⁴ Hz  ⇒  E = ${fmt(eEv, 2)} eV (W₀ = 2.30 eV)` },
+        { label: 'Fotoelektron', math: mOut.slice(1, 3).map(x => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') }
       ]
     };
   }
 
   if (code === 'FİZ.9.1.4') {
-    if (state.activeScreen === 'inquiry') {
-      return { formula: 'Kararını kurumun çalışma alanı ve kaynak güvenilirliği ile gerekçelendir.', steps: [] };
+    if (state.activeScreen === 'career') {
+      return { formula: 'Kararını kurumun çalışma alanı ve birincil kaynak güvenilirliği ile gerekçelendir.', steps: [] };
     }
-    const row = (measure ?? sim.measure(state)).row;
-    const mode = modeOf914(state);
-    switch (mode) {
-      case 'geo':
-        return {
-          formula: 't = 2d / v_P',
-          steps: [{ label: 'Sismik Yankı Süresi', math: `t = 2 × ${row[1]} km / (${row[2]} km/s) ≈ ${row[3]} s` }]
-        };
-      case 'orbit':
-        return {
-          formula: 'v = √(GM / r)   |   T = 2πr / v',
-          steps: [
-            { label: 'Yörünge Hızı', math: `r = R_Dünya + ${row[1]} km   ⇒   v ≈ ${row[2]} km/s` },
-            { label: 'Yörünge Periyodu', math: `T ≈ ${row[3]} dk` }
-          ]
-        };
-      case 'shield':
-        return {
-          formula: 'Geçen oran = 100 · exp(−0.58 · x)',
-          steps: [{ label: 'Temsili Soğurma', math: `x = ${row[1]} cm   ⇒   geçen %${row[2]}, soğurulan %${row[3]}` }]
-        };
-      case 'lhc':
-        return {
-          formula: 'Bu modelde iz sayısı çarpışma enerjisi ve sensör hassasiyetiyle artar.',
-          steps: [{ label: 'Temsili Parçacık İzleri', math: `E = ${row[1]} TeV   ⇒   ${row[2]} iz` }]
-        };
-      case 'space':
-        return {
-          formula: 'v_kaçış = √(2GM / R)',
-          steps: [{ label: 'Kaçış Hızı Oranı', math: `100 × ${row[1]} / 11.19 ≈ %${row[2]}` }]
-        };
-      case 'radar':
-        return {
-          formula: 'R = c·Δt / 2',
-          steps: [{ label: 'Radar Gidiş-Dönüş Süresi', math: `Δt = 2 × ${row[1]} km / c ≈ ${fmt(2e6 * Number(row[1]) / CONST.c, 3)} ms` }]
-        };
-    }
+    const mIdx = Math.round(numCtrl(state, 'missionIdx', 0));
+    const mOut = (measure ?? sim.measure(state)).metrics || [];
+    const formulas = [
+      'R = c·Δt / 2   (ASELSAN · AESA Radar Yankı Süresi)',
+      'Δf / f₀ ≈ 10⁻¹⁵   (TÜBİTAK UME · Atom Saati Kararlılığı)',
+      'I = I₀·e^(−μ·x)   (TENMAK · Radyasyon Zırhlama Soğurması)',
+      'v = √(GM / r)   |   T = 2πr / v   (TUA · Millî Uydu Yörüngesi)',
+      't = d / c   (NASA · Derin Uzay Işık Gecikmesi)',
+      'Δt = d / c   (ESA · Galileo Uydu Navigasyonu)',
+      'E_top = 2·E_demet   (CERN · Büyük Hadron Çarpıştırıcısı)'
+    ];
+    return {
+      formula: formulas[mIdx] || formulas[0],
+      steps: [
+        { label: 'Görev Telemetrisi', math: mOut.slice(0, 3).map(x => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') }
+      ]
+    };
   }
 
   if (code === 'FİZ.9.2.1') {
@@ -2741,13 +2727,13 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.11.2.7') {
-    const on = Number(state?.powered ?? 0) === 1;
+    const { active: on, result } = electromagnetState(state ?? {});
     const dev = state?.device === 'relay' ? 'Elektromekanik röle' : 'Hurda vinci';
     return {
       formula: 'B_bobin = μ·n·I   |   Akım kesildiğinde geçici manyetizma sona erer',
       steps: [
         { label: 'Düzenek ve Bobin Durumu', math: `${dev}  |  Bobin Akımı: ${on ? 'Etkin (manyetik çekim var)' : 'Kesik (alan yok)'}` },
-        { label: 'Mekanik Çıktı', math: state?.device === 'relay' ? (on ? 'Kontak kapandı, yük devresi çalıştı.' : 'Kontak açık, yük devresi kapalı.') : (on ? 'Ferromanyetik yük kaldırıldı.' : 'Yük serbest bırakıldı.') }
+        { label: 'Mekanik Çıktı', math: result }
       ]
     };
   }
@@ -3119,26 +3105,11 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.9.4.6-zengin') {
-    const mats = {
-      none: { name: 'Yalıtımsız', k: 0.72 },
-      air: { name: 'Durgun Hava', k: 0.048 },
-      rockwool: { name: 'Taş Yünü', k: 0.040 },
-      eps: { name: 'EPS Strafor', k: 0.034 },
-      pur: { name: 'PUR Köpük', k: 0.024 }
-    };
-    const key = mats[state?.mat] ? state.mat : 'eps';
-    const mat = mats[key];
+    const key = state?.mat || 'eps';
     const insCm = numCtrl(state, 'insCm', 6);
-    const tIn = numCtrl(state, 'tIn', 22);
+    const tIn = state?.t > 0 && Number.isFinite(state.tInDyn) ? state.tInDyn : numCtrl(state, 'tIn', 22);
     const tOut = numCtrl(state, 'tOut', 0);
-    const rBase = 0.17 + 2 * (0.025 / 0.87) + (0.20 / 0.60);
-    const dIns = key === 'none' ? 0 : Math.max(0, insCm) / 100;
-    const rIns = dIns > 0 ? dIns / mat.k : 0;
-    const rTot = rBase + rIns;
-    const uVal = 1 / rTot;
-    const dT = tIn - tOut;
-    const q = uVal * dT;
-    const savePct = Math.abs(dT) > 1e-6 ? Math.max(0, Math.min(99, (1 - Math.abs(q) / (Math.abs(dT) / rBase)) * 100)) : 0;
+    const { mat, dIns, rIns, rTotal: rTot, uVal, flux: q, savingPct: savePct } = solveWallThermal(key, insCm, tIn, tOut);
     return {
       formula: 'R_top = R_yüzey + Σ(d / k)   |   U = 1 / R_top   |   q = U · (T_iç − T_dış)',
       steps: [

@@ -4,6 +4,7 @@
  * 3-Point + Warm Rim Studio Lighting, and Reusable PBR Apparatus Helpers.
  */
 
+import { visibleOnScreen } from './screen_visibility.js';
 import { clamp } from './math.js';
 import { ensureThree, getThree } from './three_loader.js';
 import { detectDevicePerfProfile } from './city_webgl/smartboard_and_touch.js';
@@ -1765,7 +1766,7 @@ export class LabViewport3D {
     if (!this._benchControls.length || !state) return;
     for (const item of this._benchControls) {
       const c = item.ctrl;
-      const screenOk = !c.screen || !state.activeScreen || state.activeScreen === 'combined' || c.screen === state.activeScreen;
+      const screenOk = visibleOnScreen(state.activeScreen, c.screen);
       const visible = screenOk && (typeof c.visibleWhen !== 'function' || c.visibleWhen(state));
       item.plate.visible = item.rail.visible = item.knob.visible = visible;
       const val = Number(state[c.id] ?? c.default ?? c.min);

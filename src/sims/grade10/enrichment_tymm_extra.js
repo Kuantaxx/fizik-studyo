@@ -42,7 +42,7 @@ function richText(ctx, text, x, y, font, color, align = 'center', baseline = 'mi
 
 /* ---------- 1. Multi-object kinematics & graph conversion ---------- */
 /* ---------- 2. Energy-efficient smart lighting / building ---------- */
-function solveLighting(lumens, lampCount, hoursDay, efficacy, sensorPct) {
+export function solveLighting(lumens, lampCount, hoursDay, efficacy, sensorPct) {
   const wattPerLamp = lumens / efficacy;
   const totalW = lampCount * wattPerLamp;
   const factor = 1 - sensorPct / 100;
@@ -97,14 +97,14 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
     formula: 'x_A = x₀ + v_A·t ,  x_B = v_0B·t + ½a_B·t² ,  Δx = Alan(v–t)',
     skill: 'FBAB10 • Hareket Grafikleri Arasında Eşzamanlı Dönüşüm Yapma',
     outcome: 'Aynı yoldaki sabit hızlı ve sabit ivmeli iki hareketlinin a–t, v–t ve x–t grafiklerini eğim ve alan ilişkisiyle eşzamanlı dönüştürür.',
-    context: 'Trafikte önden sabit hızla geçen bir araçla geriden hızlanan bir aracın yetişme anı, iki aracın v–t grafikleri altındaki alanlar (başlangıç farkı dâhil) eşitlendiğinde oluşur.',
+    context: 'Öndeki araç sabit hızla ilerliyor. Arkadan gelen araç hızlanıyor. Araçların yan yana geldiği anı nasıl belirlersin?',
     guide: [
       'v–t grafiğinin eğimi ivmeyi (a), zaman ekseniyle arasındaki alan ise yer değiştirmeyi (Δx) verir.',
       'B aracı A ile aynı hıza ulaştığı anda yetişmez; o an iki araç arasındaki farkın en büyük olduğu andır.',
       'x–t grafiğinde eğrilerin kesişme noktası araçların yan yana geldiği (x_A = x_B) anı, eğriye çizilen teğetin eğimi ise anlık hızı (v_B) gösterir.'
     ],
     steps: [
-      'Tahmin Et: Ön ayarlardan “Yetişme Anı”nı seçin ve v–t grafiğindeki yamuk alanın (B) dikdörtgen alan + x₀ (A) toplamına eşitliğini görün.',
+      'Tahmin Et: Hızların eşit olduğu anda araçların konumları hakkında ne söyleyebilirsin?',
       'Gözle: İki aracın hızlarının eşit olduğu anı bul. Hemen öncesinde ve sonrasında araçlar arasındaki mesafeyi ölç.',
       'Açıkla: B aracının ivmesini sıfırla ve başlangıç hızını A aracından büyük seç. Grafiklerdeki farkı nasıl açıklarsın?'
     ],
@@ -141,10 +141,18 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       st.aB = st.aB ?? 2.5;
       st.timeS = st.timeS ?? 5;
       st.t = 0;
+      st.simT = 0;
     },
-    onControlChange() {},
+    onControlChange(st, key) {
+      if (key === 'timeS') {
+        st.simT = clamp(st.timeS ?? 5, 0, 10);
+      } else {
+        st.simT = 0;
+      }
+    },
     update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
+      const d = clamp(dt || 0, 0, 0.05);
+      st.simT = ((st.simT || 0) + d) % 10.001;
     },
     measure(st) {
       const xA0 = clamp(st.xA0 ?? 20, 0, 60);
@@ -168,6 +176,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
         note = 'Bu parametrelerle B aracı A aracına yetişemiyor; a_B veya v_0B değerini artırın.';
       }
       return {
+        overtaken: r.meetT !== null && r.meetT > 0 && timeS > r.meetT && r.gap > 0,
         metrics: [
           { label: 'B Konumu (x_B)', value: fmt(r.xB, 1), unit: 'm' },
           { label: 'A Konumu (x_A)', value: fmt(r.xA, 1), unit: 'm' },
@@ -202,7 +211,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       const vA = clamp(st.vA ?? 10, 2, 20);
       const vB0 = clamp(st.vB0 ?? 2, 0, 16);
       const aB = clamp(st.aB ?? 2.5, 0, 4);
-      const timeS = clamp(st.timeS ?? 5, 0, 10);
+      const timeS = (st.t || 0) > 0.01 && Number.isFinite(st.simT) ? clamp(st.simT, 0, 10) : clamp(st.timeS ?? 5, 0, 10);
       const r = solveMultiMotion(xA0, vA, vB0, aB, timeS);
       const compact = lab.height < 300 || lab.width < 540;
 
@@ -289,65 +298,20 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
         richText(ctx, `⚑ ${fmt(r.meetT, 1)} s`, mx, roadY - 10, `700 8.5px ${FONT_MONO}`, toneColor('#22c55e', dark));
       }
 
-      const drawCar = (x, cy, mainCol, darkCol, tag, vel) => {
+      const drawCar = (x, cy, mainCol, _darkCol, tag, vel) => {
         const cx = pxOf(x);
-        const cw = 36;
-        const ch = 15;
-        const hl = ctx.createLinearGradient(cx + cw * 0.5, cy, cx + cw * 0.5 + 24, cy);
-        hl.addColorStop(0, 'rgba(254,240,138,0.42)');
-        hl.addColorStop(1, 'rgba(254,240,138,0)');
-        ctx.fillStyle = hl;
-        ctx.beginPath();
-        ctx.moveTo(cx + cw * 0.5, cy - 3);
-        ctx.lineTo(cx + cw * 0.5 + 24, cy - 8);
-        ctx.lineTo(cx + cw * 0.5 + 24, cy + 7);
-        ctx.lineTo(cx + cw * 0.5, cy + 4);
-        ctx.closePath();
-        ctx.fill();
-
-        drawContactShadow(ctx, cx, cy + ch * 0.52, cw * 0.5, 3, 0.36);
-        const cg = ctx.createLinearGradient(cx, cy - ch * 0.6, cx, cy + ch * 0.5);
-        cg.addColorStop(0, mainCol);
-        cg.addColorStop(1, darkCol);
-        ctx.fillStyle = cg;
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.1;
-        rrect(ctx, cx - cw * 0.5, cy - ch * 0.35, cw, ch * 0.78, 4.5);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(cx - 10, cy - ch * 0.32);
-        ctx.lineTo(cx - 5, cy - ch * 0.72);
-        ctx.lineTo(cx + 6, cy - ch * 0.72);
-        ctx.lineTo(cx + 12, cy - ch * 0.32);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.moveTo(cx + 2, cy - ch * 0.64);
-        ctx.lineTo(cx + 5.5, cy - ch * 0.64);
-        ctx.lineTo(cx + 10.2, cy - ch * 0.35);
-        ctx.lineTo(cx + 2, cy - ch * 0.35);
-        ctx.closePath();
-        ctx.fill();
-
-        for (const wx of [cx - 10.5, cx + 10.5]) {
-          ctx.fillStyle = '#090d16';
-          ctx.beginPath();
-          ctx.arc(wx, cy + ch * 0.38, 4.1, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#cbd5e1';
-          ctx.beginPath();
-          ctx.arc(wx, cy + ch * 0.38, 1.7, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        richText(ctx, tag, cx - 2, cy + 1, `800 8.5px ${FONT_UI}`, '#0f172a');
+        const cw = 42;
+        const ch = 18;
+        lab.drawCarPx(cx, cy + ch * 0.44, cw, ch, {
+          color: mainCol,
+          label: tag,
+          facing: Math.abs(vel) > 0.05 ? vel : 1,
+          wheelSpin: x * 0.45,
+          view: 'side'
+        });
         if (vel > 0.2) {
           const vPx = clamp(vel * 1.15, 8, 44);
-          drawArrowPx(ctx, cx + cw * 0.5 + 2, cy, cx + cw * 0.5 + 2 + vPx, cy, mainCol, 2.2, 5.8);
+          drawArrowPx(ctx, cx + cw * 0.5 + 3, cy, cx + cw * 0.5 + 3 + vPx, cy, mainCol, 2.2, 5.8);
         }
       };
       for (const [position, lane, color] of [[r.xA, 0.29, '#7fdbf2'], [r.xB, 0.73, '#ffc778']]) {
@@ -574,10 +538,29 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       st.hoursDay = st.hoursDay ?? 6;
       st.sensorPct = st.sensorPct ?? 25;
       st.t = 0;
+      st.simHour = 0;
+      st.cumKwh = 0;
     },
-    onControlChange() {},
+    onControlChange(st) {
+      st.simHour = 0;
+      st.cumKwh = 0;
+    },
     update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
+      const d = clamp(dt || 0, 0, 0.05);
+      const dHour = d * 1.8;
+      const prevH = st.simHour || 0;
+      st.simHour = (prevH + dHour) % 24;
+      if (st.simHour < prevH) st.cumKwh = 0;
+      const efficacy = clamp(st.efficacy ?? 96, 12, 120);
+      const lumens = clamp(st.lumens ?? 800, 400, 1600);
+      const lampCount = clamp(st.lampCount ?? 10, 2, 20);
+      const hoursDay = clamp(st.hoursDay ?? 6, 1, 14);
+      const sensorPct = clamp(st.sensorPct ?? 25, 0, 50);
+      const r = solveLighting(lumens, lampCount, hoursDay, efficacy, sensorPct);
+      const effHours = hoursDay * (1 - sensorPct / 100);
+      if (st.simHour <= effHours) {
+        st.cumKwh = (st.cumKwh || 0) + (r.totalW / 1000) * dHour;
+      }
     },
     measure(st) {
       const efficacy = clamp(st.efficacy ?? 96, 12, 120);
@@ -589,6 +572,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       const curveFn = (eff) => solveLighting(lumens, lampCount, hoursDay, eff, sensorPct).kwhYear;
       const b = sampleBounds(curveFn, 12, 120, [0, r.kwhYear]);
       return {
+        kwhYear: r.kwhYear,
         metrics: [
           { label: 'Yıllık Tüketim', value: fmt(r.kwhYear, 0), unit: 'kWh' },
           { label: 'Toplam Güç', value: fmt(r.totalW, 0), unit: `W (${r.lampType})` },
@@ -953,9 +937,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const L = clamp(st.length ?? 1.0, 0.2, 2.4);
       const g = clamp(st.gravity ?? 9.8, 1.6, 15.0);

@@ -1238,7 +1238,7 @@ export const GRADE10_WAVES = [
     grade: 10,
     theme: 'Dalgalar',
     mode: '2d',
-    title: 'Bina Rezonansı ve İzolatör',
+    title: 'Rezonans ve Sismik İzolatör',
     skill: 'FBAB9 • Deprem Dalgaları, Rezonans ve Mühendislik',
     outcome: 'Deprem dalgalarının frekansı ile yapıların doğal salınım frekansı çakıştığında oluşan rezonansı ve sismik taban izolatörlerinin sönümleyici etkisini analiz eder.',
     context: 'Sismik sarsma tablası üzerine yerleştirilmiş kısa (2 kat), orta (5 kat) ve yüksek (9 kat) üç binanın zemin frekansına verdiği rezonans tepkisini ve taban izolatörünün koruyucu etkisini test etmek.',

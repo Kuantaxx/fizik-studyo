@@ -2,6 +2,7 @@
  * Attach the grade-specific 3D rig when an experiment does not provide its own,
  * and mount a uniform compact benchtop telemetry console whenever a rig omits one.
  */
+import { createStudioRig } from './rigs3d_studio.js';
 import { createSupplementaryRig3D } from './rigs3d_supplementary.js';
 import { createEnrichmentRig3D } from './rigs3d_enrichment.js';
 import { createTymmSupportRig3D } from './rigs3d_tymm_support.js';
@@ -61,7 +62,8 @@ export function attachDefault3DRig(sim) {
     return sim;
   }
 
-  const customRig = createSupplementaryRig3D(sim)
+  const customRig = createStudioRig(sim)
+    || createSupplementaryRig3D(sim)
     || createEnrichmentRig3D(sim)
     || createTymmSupportRig3D(sim)
     || createTymmEnrichmentRig3DA(sim)

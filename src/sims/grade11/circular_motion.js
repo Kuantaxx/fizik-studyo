@@ -283,6 +283,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       const vMax = Math.sqrt(st.mu * G * st.r);
       const safe = st.v <= vMax && !st.skidding;
       return {
+        skidding: !safe,
         metrics: [
           { label: 'Güvenli Sınır (v_max)', value: fmt(vMax, 2), unit: 'm/s' },
           { label: 'Gerekli Fₘ', value: fmt(fm / 1000, 2), unit: 'kN' },
@@ -794,8 +795,8 @@ export const GRADE11_CIRCULAR_EXTRA = [
           { label: 'Merkezcil Kuvvet', value: fmt(fm, 1), unit: 'N' },
           { label: 'Periyot', value: period === null ? '—' : fmt(period, 2), unit: 's' }
         ],
-        headers: ['L (m)', 'ω (rad/s)', 'm (kg)', 'θ (°)', 'r (m)', 'T (N)', 'Fₘ (N)'],
-        row: [fmt(st.L, 1), fmt(st.omega, 1), fmt(st.m, 1), fmt(thetaDeg, 1), fmt(r, 2), fmt(T, 1), fmt(fm, 1)],
+        headers: ['L (m)', 'ω (rad/s)', 'm (kg)', 'θ (°)', 'r (m)', 'T (N)', 'Fₘ (N)', 'Periyot (s)'],
+        row: [fmt(st.L, 1), fmt(st.omega, 1), fmt(st.m, 1), fmt(thetaDeg, 1), fmt(r, 2), fmt(T, 1), fmt(fm, 1), period === null ? '—' : fmt(period, 2)],
         plot: {
           title: 'Koni Açısı – Açısal Hız İlişkisi',
           xLabel: 'Açısal Hız ω (rad/s)',
@@ -1321,6 +1322,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       const mg = st.m * G;
       const pinned = st.omega >= wMin;
       return {
+        slipping: !pinned,
         metrics: [
           { label: 'Normal Kuvvet (N)', value: fmt(N, 0), unit: 'N' },
           { label: 'Maks. Sürtünme', value: fmt(fsMax, 0), unit: 'N' },
@@ -1462,8 +1464,10 @@ export const GRADE11_CIRCULAR_EXTRA = [
     },
     render2D(lab, st) {
       const span = st.r * 3.1;
-      lab.setView(0, 0, span, 'm', span * 0.85);
+      lab.setView(0, -0.1, span, 'm', span * 0.90);
+      lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
+      const isDark = lab.isDark;
       const c = lab.toScreen(0, 0);
       const rPx = st.r * lab.scale;
       const pBob = lab.toScreen(st.x, st.y);
@@ -1472,57 +1476,242 @@ export const GRADE11_CIRCULAR_EXTRA = [
       const completes = st.v0 >= v0Min && !st.detached;
 
       ctx.save();
-      // Vertical track ring
-      ctx.strokeStyle = lab.isDark ? '#475569' : '#94a3b8';
-      ctx.lineWidth = 4;
+
+      // Grounded laboratory bench/floor beneath the circular gantry stand
+      const benchYWorld = -st.r * 1.24;
+      lab.drawLabBench(benchYWorld, -st.r * 1.48, st.r * 1.48, { thickness: st.r * 0.10 });
+      const pBench = lab.toScreen(0, benchYWorld);
+
+      // Machined steel gantry support frame holding the vertical ring & central pivot axle
+      const postHalfW = rPx * 1.02;
+      const postW = Math.max(8, rPx * 0.075);
+      const beamTopY = c.y - rPx - Math.max(10, rPx * 0.08);
+      const standGrad = ctx.createLinearGradient(c.x - postHalfW, 0, c.x + postHalfW, 0);
+      standGrad.addColorStop(0, isDark ? '#1e293b' : '#475569');
+      standGrad.addColorStop(0.5, isDark ? '#475569' : '#64748b');
+      standGrad.addColorStop(1, isDark ? '#0f172a' : '#334155');
+
+      // Subtle floor contact shadow under gantry
+      const shG = ctx.createRadialGradient(c.x, pBench.y, 6, c.x, pBench.y, postHalfW * 1.15);
+      shG.addColorStop(0, isDark ? 'rgba(0,0,0,0.52)' : 'rgba(15,23,42,0.22)');
+      shG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shG;
+      ctx.fillRect(c.x - postHalfW * 1.15, pBench.y - 6, postHalfW * 2.3, 12);
+
+      // Left & right support columns anchored to bolted base plates on the bench
+      ctx.fillStyle = standGrad;
+      ctx.strokeStyle = isDark ? '#64748b' : '#1e293b';
+      ctx.lineWidth = 1.2;
+      for (const sgn of [-1, 1]) {
+        const px = sgn < 0 ? c.x - postHalfW - postW * 0.5 : c.x + postHalfW - postW * 0.5;
+        ctx.beginPath();
+        ctx.roundRect(px, c.y, postW, pBench.y - c.y, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Diagonal gusset brace tying column to bench base
+        ctx.strokeStyle = isDark ? '#334155' : '#475569';
+        ctx.lineWidth = Math.max(4, postW * 0.45);
+        ctx.beginPath();
+        ctx.moveTo(c.x + sgn * postHalfW, pBench.y - (pBench.y - c.y) * 0.34);
+        ctx.lineTo(c.x + sgn * (postHalfW * 0.72), pBench.y - 4);
+        ctx.stroke();
+
+        // Bolted foot plate
+        ctx.fillStyle = isDark ? '#334155' : '#475569';
+        ctx.strokeStyle = isDark ? '#94a3b8' : '#1e293b';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(c.x + sgn * postHalfW - postW * 1.8, pBench.y - 7, postW * 3.6, 7, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#d97706';
+        for (const bx of [-postW * 1.2, postW * 1.2]) {
+          ctx.beginPath();
+          ctx.arc(c.x + sgn * postHalfW + bx, pBench.y - 3.5, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = standGrad;
+      }
+
+      // Horizontal rear axle crossbeam connecting left & right columns through the pivot
+      const beamH = Math.max(7, postW * 0.72);
+      ctx.fillStyle = standGrad;
+      ctx.strokeStyle = isDark ? '#64748b' : '#1e293b';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(c.x - postHalfW, c.y - beamH * 0.5, postHalfW * 2, beamH, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ring mount brackets at left & right joining the steel track ring
+      for (const ang of [0, Math.PI]) {
+        const bx = c.x + Math.cos(ang) * rPx;
+        const by = c.y + Math.sin(ang) * rPx;
+        ctx.fillStyle = isDark ? '#64748b' : '#475569';
+        ctx.fillRect(bx - 5, by - 5, 10, 10);
+      }
+
+      // Multi-layered machined steel circular track ring
+      ctx.save();
+      ctx.strokeStyle = isDark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.18)';
+      ctx.lineWidth = 11;
       ctx.beginPath();
       ctx.arc(c.x, c.y, rPx, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Top & bottom reference dots
-      ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#334155';
+      ctx.strokeStyle = isDark ? '#334155' : '#64748b';
+      ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.arc(c.x, c.y - rPx, 4, 0, Math.PI * 2);
-      ctx.arc(c.x, c.y + rPx, 4, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(c.x, c.y, rPx, 0, Math.PI * 2);
+      ctx.stroke();
 
-      // Pivot
-      ctx.fillStyle = PALETTE.amber;
+      ctx.strokeStyle = isDark ? 'rgba(226, 232, 240, 0.45)' : 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(c.x, c.y, 5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(c.x, c.y, rPx - 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
 
-      // Trail
-      if (st.trail.length > 1) {
-        ctx.strokeStyle = st.detached ? PALETTE.red : 'rgba(94, 234, 212, 0.55)';
-        ctx.lineWidth = 2.2;
+      // Cardinal degree ticks (0° bottom, 90° right, 180° top, 270° left)
+      const ticks = [
+        { ang: Math.PI / 2, lbl: '0°', dx: 0, dy: 16 },
+        { ang: 0, lbl: '90°', dx: 20, dy: 0 },
+        { ang: -Math.PI / 2, lbl: '180°', dx: 0, dy: -16 },
+        { ang: Math.PI, lbl: '270°', dx: -24, dy: 0 }
+      ];
+      ctx.font = '700 10px "JetBrains Mono", ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const tk of ticks) {
+        const tx = c.x + Math.cos(tk.ang) * rPx;
+        const ty = c.y + Math.sin(tk.ang) * rPx;
+        ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
         ctx.beginPath();
-        st.trail.forEach((pt, idx) => {
-          const sp = lab.toScreen(pt.x, pt.y);
-          if (idx === 0) ctx.moveTo(sp.x, sp.y);
-          else ctx.lineTo(sp.x, sp.y);
-        });
-        ctx.stroke();
+        ctx.arc(tx, ty, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
+        ctx.fillText(tk.lbl, tx + tk.dx, ty + tk.dy);
       }
 
-      // String (taut when attached, dashed slack when detached)
-      ctx.strokeStyle = PALETTE.amber;
-      ctx.lineWidth = 2.2;
-      if (st.detached) ctx.setLineDash([4, 4]);
+      // Vertical reference centerline (height axis)
+      ctx.save();
+      ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.30)' : 'rgba(51, 65, 85, 0.25)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.moveTo(c.x, c.y);
-      ctx.lineTo(pBob.x, pBob.y);
+      ctx.moveTo(c.x, beamTopY + 8);
+      ctx.lineTo(c.x, c.y + rPx);
       ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.restore();
 
-      // Moving mass
-      ctx.fillStyle = st.detached ? '#ef4444' : '#ff4d00';
-      ctx.strokeStyle = '#15171a';
-      ctx.lineWidth = 2;
+      // Fading luminous comet trail
+      if (st.trail.length > 1) {
+        ctx.lineCap = 'round';
+        for (let i = 1; i < st.trail.length; i++) {
+          const a = i / st.trail.length;
+          const p0 = lab.toScreen(st.trail[i - 1].x, st.trail[i - 1].y);
+          const p1 = lab.toScreen(st.trail[i].x, st.trail[i].y);
+          ctx.strokeStyle = st.detached
+            ? `rgba(239, 68, 68, ${(a * 0.72).toFixed(2)})`
+            : `rgba(45, 212, 191, ${(a * 0.78).toFixed(2)})`;
+          ctx.lineWidth = Math.max(1.2, a * 4.4);
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
+      }
+
+      // Braided metallic-amber cord (taut solid when attached, slack dashed when detached)
+      ctx.save();
+      ctx.lineCap = 'round';
+      if (st.detached) {
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.y);
+        ctx.quadraticCurveTo((c.x + pBob.x) * 0.5, Math.max(c.y, pBob.y) + 22, pBob.x, pBob.y);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = isDark ? '#020617' : '#1e293b';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.y);
+        ctx.lineTo(pBob.x, pBob.y);
+        ctx.stroke();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.y);
+        ctx.lineTo(pBob.x, pBob.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Machined brass central bearing pivot hub
+      const hubOuter = ctx.createRadialGradient(c.x - 2, c.y - 2, 1, c.x, c.y, 11);
+      hubOuter.addColorStop(0, '#fef3c7');
+      hubOuter.addColorStop(0.5, '#d97706');
+      hubOuter.addColorStop(1, '#78350f');
+      ctx.fillStyle = hubOuter;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(pBob.x, pBob.y, 12, 0, Math.PI * 2);
+      ctx.arc(c.x, c.y, 9.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3D-shaded spherical brass/orange bob scaled with mass st.m
+      const mNorm = clamp((st.m - 0.5) / 3.5, 0, 1);
+      const bobR = clamp(10.5 + mNorm * 7.5, 10, 19);
+      const dxC = c.x - pBob.x;
+      const dyC = c.y - pBob.y;
+      const dC = Math.max(1, Math.hypot(dxC, dyC));
+      if (!st.detached) {
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(pBob.x + (dxC / dC) * (bobR + 1.4), pBob.y + (dyC / dC) * (bobR + 1.4), 3.1, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 9;
+      ctx.shadowOffsetY = 3;
+      const bobGrad = ctx.createRadialGradient(
+        pBob.x - bobR * 0.36, pBob.y - bobR * 0.36, bobR * 0.08,
+        pBob.x, pBob.y, bobR
+      );
+      if (st.detached) {
+        bobGrad.addColorStop(0, '#fecaca');
+        bobGrad.addColorStop(0.32, '#ef4444');
+        bobGrad.addColorStop(0.82, '#b91c1c');
+        bobGrad.addColorStop(1, '#450a0a');
+      } else {
+        bobGrad.addColorStop(0, '#fef9c3');
+        bobGrad.addColorStop(0.28, '#fb923c');
+        bobGrad.addColorStop(0.76, '#ea580c');
+        bobGrad.addColorStop(1, '#431407');
+      }
+      ctx.fillStyle = bobGrad;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(pBob.x, pBob.y, bobR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.beginPath();
+      ctx.arc(pBob.x - bobR * 0.34, pBob.y - bobR * 0.34, Math.max(1.8, bobR * 0.16), 0, Math.PI * 2);
+      ctx.fill();
 
       // Vectors
       if (lab.showVectors) {

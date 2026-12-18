@@ -11,14 +11,20 @@ export function restoreStudy(sim, state, store) {
     const drafts = new Map(saved.answers);
     if (![...drafts.values()].every(arr => Array.isArray(arr) && arr.every(a => typeof a === 'string'))) return;
     if (sim.code === 'FİZ.9.1.3') {
-      const people = sim.controls.find(c => c.id === 'scientist').options;
+      const ctrl = sim.controls.find(c => c.id === 'scientistIdx' || c.id === 'scientist');
+      const people = ctrl?.options || [];
       for (const name of notes.keys()) {
-        if (!people.some(p => p.label.split(/[ ★]* · /)[0] === name)) notes.delete(name);
+        if (people.length && !people.some(p => p.label.includes(name))) notes.delete(name);
       }
     }
     if (saved.discs) state.solvedDiscs = validIds(saved.discs, 6);
     if (saved.examples) state.solvedExamples = validIds(saved.examples, 16);
     if (saved.cards) state.cardProgress = new Map(saved.cards.map(([id, items]) => [id, validIds(items, 8)]));
+    if (Array.isArray(saved.solvedWorlds)) state.solvedWorlds = new Set(saved.solvedWorlds.filter(x => typeof x === 'string'));
+    if (Array.isArray(saved.inspectedParts)) state.inspectedParts = new Set(saved.inspectedParts.filter(x => typeof x === 'string'));
+    if (Array.isArray(saved.solvedCases)) state.solvedCases = validIds(saved.solvedCases, 8);
+    if (Array.isArray(saved.testedScientists)) state.testedScientists = validIds(saved.testedScientists, 6);
+    if (Array.isArray(saved.solvedCards)) state.solvedCards = validIds(saved.solvedCards, 7);
     sheets.set(state, { notes, drafts });
   } catch { /* Ignore an incomplete session record. */ }
 }
@@ -28,6 +34,8 @@ export function saveStudy(sim, state, store) {
   const cards = state.cardProgress instanceof Map
     ? [...state.cardProgress].filter(([, set]) => set.size).map(([id, set]) => [id, [...set]]) : [];
   const hasWork = notes.size || state.solvedDiscs?.size || state.solvedExamples?.size || cards.length ||
+    state.solvedWorlds?.size || state.inspectedParts?.size || state.solvedCases?.size ||
+    state.testedScientists?.size || state.solvedCards?.size ||
     [...drafts.values()].some(arr => arr.some(Boolean));
   if (!hasWork && !store.data.drafts[sim.code]) return;
   const values = Object.fromEntries(sim.controls.map(c => [c.id, state[c.id]]));
@@ -36,7 +44,12 @@ export function saveStudy(sim, state, store) {
     values, notes: [...notes], answers: [...drafts],
     discs: state.solvedDiscs instanceof Set ? [...state.solvedDiscs] : undefined,
     examples: state.solvedExamples instanceof Set ? [...state.solvedExamples] : undefined,
-    cards: cards.length ? cards : undefined
+    cards: cards.length ? cards : undefined,
+    solvedWorlds: state.solvedWorlds instanceof Set ? [...state.solvedWorlds] : undefined,
+    inspectedParts: state.inspectedParts instanceof Set ? [...state.inspectedParts] : undefined,
+    solvedCases: state.solvedCases instanceof Set ? [...state.solvedCases] : undefined,
+    testedScientists: state.testedScientists instanceof Set ? [...state.testedScientists] : undefined,
+    solvedCards: state.solvedCards instanceof Set ? [...state.solvedCards] : undefined
   };
   store.save();
 }
@@ -92,7 +105,7 @@ export function mountStudySheet(container, sim, state, switchScreen, complete, f
   route.onclick = () => fair.open();
   function progress() {
     route.innerHTML = `<span>${name} <b>${store.count}/${stations.length} ↗</b></span>
-      <span class="fair-track">${stations.map(s => `<i class="${store.data.entries[s.code] ? 'done' : s === station ? 'here' : ''}"></i>`).join('')}</span>`;
+      <span class="fair-track">${stations.map(s => `<i class="${store.isComplete(s) ? 'done' : s === station ? 'here' : ''}"></i>`).join('')}</span>`;
   }
   progress();
   const intro = document.createElement('section');
@@ -101,11 +114,19 @@ export function mountStudySheet(container, sim, state, switchScreen, complete, f
   const body = document.createElement('section');
   body.className = 'study-sheet';
   container.append(body);
+  const saveNote = document.createElement('small');
+  saveNote.className = 'fair-save-note';
+  saveNote.setAttribute('role', 'status');
+  container.append(saveNote);
+  function saveDraft() {
+    saveStudy(sim, state, store);
+    if (saveNote.textContent !== store.message) saveNote.textContent = store.message;
+  }
   let lastView;
   function refresh() {
     const sheet = studySheet(sim, state);
     const view = JSON.stringify([sheet.title, sheet.capture, sheet.evidence, sheet.missing, sheet.reading, state[sheet.choices?.id]]);
-    if (!sheet.trials || view !== lastView) saveStudy(sim, state, store);
+    if (!sheet.trials || view !== lastView) saveDraft();
     if (lastView === view) return;
     lastView = view;
     const expanded = body.querySelector('details')?.open || false;
@@ -151,7 +172,7 @@ export function mountStudySheet(container, sim, state, switchScreen, complete, f
       plan.value = sheet.answers[0];
       plan.oninput = () => {
         sheet.answers[0] = plan.value;
-        saveStudy(sim, state, store);
+        saveDraft();
         body.querySelector('.fair-next')?.remove();
       };
     }
@@ -220,7 +241,7 @@ export function mountStudySheet(container, sim, state, switchScreen, complete, f
     const status = document.createElement('div');
     status.setAttribute('role', 'status');
     const markEdited = () => {
-      saveStudy(sim, state, store);
+      saveDraft();
       status.textContent = store.data.entries[sim.code] ? 'Taslağın değişti. Portfolyonu güncellemeyi unutma.' : '';
       body.querySelector('.fair-next')?.remove();
     };
@@ -285,13 +306,21 @@ export function mountStudySheet(container, sim, state, switchScreen, complete, f
         }
         const current = studySheet(sim, state);
         const connection = drafts.get(draftKey)?.[0]?.trim();
-        if (!store.submit(sim.code, current, connection, cited)) return;
+        if (!store.submit(sim.code, current, connection, cited)) {
+          status.textContent = store.failed
+            ? 'Çalışman yalnızca bu sayfada. Kaydı yeniden dene veya sayfadan çıkmadan indir.'
+            : 'Ölçümlerini ve önceki istasyondan seçtiğin kanıtı kontrol et.';
+          saveNote.textContent = store.message;
+          progress();
+          return;
+        }
         complete();
         progress();
         finish.textContent = 'Portfolyomu güncelle';
+        if (saveNote.textContent !== store.message) saveNote.textContent = store.message;
         status.textContent = '✓ Çalışman portfolyona eklendi.';
         body.querySelector('.fair-next')?.remove();
-        const next = stations.slice(station.index + 1).find(s => !store.data.entries[s.code]) || store.next;
+        const next = stations.slice(station.index + 1).find(s => !store.isComplete(s)) || store.next;
         const action = button(body, next ? (next.index + 1) + '. ' + next.title + ' →' : 'Portfolyomu oluştur →', () => fair.go(next));
         action.className = 'fair-next';
         status.after(action);
@@ -304,7 +333,6 @@ export function mountStudySheet(container, sim, state, switchScreen, complete, f
       const connection = drafts.get(draftKey)?.[0]?.trim();
       downloadSheet(sim, sheet, connection ? ['','', station.bridge, cited, connection].join('\n') : '');
     });
-    add(body, 'small', store.message).className = 'fair-save-note';
   }
   refresh();
   return refresh;

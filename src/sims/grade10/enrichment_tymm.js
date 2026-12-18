@@ -44,7 +44,7 @@ function resistanceToBands(r0) {
   return { d1, d2, mult, nominal: (d1 * 10 + d2) * Math.pow(10, mult) };
 }
 
-function solveTempResistance(matKey, r0, tempC) {
+export function solveTempResistance(matKey, r0, tempC) {
   const mat = CONDUCTORS[matKey] || CONDUCTORS.copper;
   const dT = tempC - 20;
   const rT = Math.max(0.1, r0 * (1 + mat.alpha * dT));
@@ -53,7 +53,7 @@ function solveTempResistance(matKey, r0, tempC) {
 }
 
 /* ---------- 3. Wheatstone bridge exact nodal solver ---------- */
-function solveWheatstone(V, r1, r2, r3, rx, rg = 50) {
+export function solveWheatstone(V, r1, r2, r3, rx, rg = 50) {
   const g1 = 1 / r1;
   const g2 = 1 / r2;
   const g3 = 1 / r3;
@@ -73,7 +73,7 @@ function solveWheatstone(V, r1, r2, r3, rx, rg = 50) {
   const iTotal = (V - va) * g1 + (V - vb) * g2;
   const rEq = V / Math.max(1e-6, iTotal);
   const rxBalanced = (r2 * r3) / r1;
-  const balanced = Math.abs(iG) < 0.0015;
+  const balanced = Math.abs(iG) < 1e-10;
   return { va, vb, vDiff, iG, iTotal, rEq, rxBalanced, balanced };
 }
 
@@ -107,7 +107,7 @@ function freqToNote(f) {
   return `${name}${oct}`;
 }
 
-function solveString(matKey, lengthM, tensionN, harmonic) {
+export function solveString(matKey, lengthM, tensionN, harmonic) {
   const mat = STRING_MATERIALS[matKey] || STRING_MATERIALS.steel;
   const n = Math.max(1, Math.round(Number(harmonic) || 1));
   const v = Math.sqrt(tensionN / mat.mu);
@@ -765,7 +765,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       const cerG = ctx.createLinearGradient(0, resY - bodyH * 0.5, 0, resY + bodyH * 0.5);
       const warmTint = tFrac * 0.25;
       cerG.addColorStop(0, mixHex('#f3e3c3', [251, 146, 60], warmTint));
-      cerG.addColorStop(0.24, mixHex('#e7cca0', [251, 146, 60], warmTint));
+      cerG.addColorStop(0.24, mixHex(s.mat.color, [251, 146, 60], warmTint));
       cerG.addColorStop(0.62, mixHex('#caa46c', [234, 88, 12], warmTint));
       cerG.addColorStop(1, mixHex('#7c5a2b', [154, 52, 18], warmTint));
       ctx.fillStyle = cerG;
@@ -1442,7 +1442,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.font = '700 15px "JetBrains Mono", monospace';
       ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
       ctx.textAlign = 'right';
-      ctx.fillText(`${fmt(s.hours, 1)} sa`, sideX + sideW - 12, cellY + 17);
+      ctx.fillText(`${fmt(s.hours, 1)} sa`, sideX + sideW - 12, Math.min(cellY + 17, lab.height - 32));
 
       const pBot = lab.toScreen(0, -3.82);
       drawPill(ctx, pBot.x, pBot.y, `Akım ${fmt(s.i, 2)} A · Uç gerilimi ${fmt(s.vTerm, 2)} V · Yük gücü ${fmt(s.pLoad, 1)} W`, PALETTE.cyan, dark, { fontSize: 10.5, height: 24 });

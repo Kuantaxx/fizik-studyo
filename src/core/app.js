@@ -1,3 +1,4 @@
+import { visibleOnScreen } from './screen_visibility.js';
 import { prepareCourseTrial } from '../sims/course_projects.js';
 /**
  * TYMM Fizik Laboratuvarı — Main Spatial Floating Studio Controller
@@ -90,7 +91,10 @@ function loadLessonPlan() { return loadSavedSimList('tymm_lesson_plan'); }
 function saveLessonPlan(list) {
   try {
     localStorage.setItem('tymm_lesson_plan_v3', JSON.stringify(list));
-  } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 function loadVisitedSims() { return loadSavedSimList('tymm_visited_sims'); }
@@ -193,6 +197,7 @@ const dom = {
   catalogDrawer: document.getElementById('catalogDrawer'),
   catalogSearch: document.getElementById('catalogSearch'),
   catalogThemeFilter: document.getElementById('catalogThemeFilter'),
+  catalogProgramFilter: document.getElementById('catalogProgramFilter'),
   catalogList: document.getElementById('catalogList'),
   btnPrevSim: document.getElementById('btnPrevSim'),
   btnNextSim: document.getElementById('btnNextSim'),
@@ -383,6 +388,7 @@ const appState = {
   swRunning: false,
   swElapsed: 0,
   swLastLap: 0,
+  swLapDuration: null,
   toastTimer: null,
   measurementGroups: new Map(),
   measurementKey: '',
@@ -414,9 +420,14 @@ function debounce(fn, wait = 120) {
 
 function filteredSims() {
   const matchesQuery = createCatalogueMatcher(appState.searchQuery);
+  const pf = appState.programFilter || 'all';
   return ALL_SIMS.filter((s) => {
     if (appState.gradeFilter !== 'all' && String(s.grade) !== String(appState.gradeFilter)) return false;
     if (appState.themeFilter !== 'all' && s.theme !== appState.themeFilter) return false;
+    if (pf === 'anadolu' && s.fenLisesi) return false;
+    if (pf === 'fen' && !s.fenLisesi) return false;
+    if (pf === 'destek' && !(s.support || s.supportOnly || s.code.includes('-destek'))) return false;
+    if (pf === 'zengin' && !(s.enrichment || s.enrichmentOnly || s.code.includes('-zengin'))) return false;
     return matchesQuery(s);
   });
 }
@@ -452,7 +463,9 @@ function resetCatalogFilters() {
   appState.searchQuery = '';
   appState.gradeFilter = 'all';
   appState.themeFilter = 'all';
+  appState.programFilter = 'all';
   dom.catalogSearch.value = '';
+  if (dom.catalogProgramFilter) dom.catalogProgramFilter.value = 'all';
   syncCatalogGradeFilter();
   updateThemeDropdown();
   renderCatalog();
@@ -464,7 +477,7 @@ function renderCatalog() {
   dom.catalogList.replaceChildren();
   document.getElementById('catalogResultCount').textContent = `${list.length} deney`;
   document.getElementById('btnResetCatalogFilter').hidden = !appState.searchQuery.trim()
-    && appState.themeFilter === 'all' && appState.gradeFilter === 'all';
+    && appState.themeFilter === 'all' && appState.gradeFilter === 'all' && (appState.programFilter || 'all') === 'all';
 
   if (list.length === 0) {
     const empty = document.createElement('p');
@@ -581,12 +594,12 @@ function toggleLessonPlan(code) {
   const idx = appState.lessonPlan.indexOf(code);
   if (idx >= 0) {
     appState.lessonPlan.splice(idx, 1);
-    showToast(`${code} ders planından çıkarıldı`);
   } else {
     appState.lessonPlan.push(code);
-    showToast(`${code} ders planına eklendi`);
   }
-  saveLessonPlan(appState.lessonPlan);
+  const saved = saveLessonPlan(appState.lessonPlan);
+  const change = idx >= 0 ? 'ders planından çıkarıldı' : 'ders planına eklendi';
+  showToast(saved ? `${code} ${change}` : 'Ders planındaki değişiklik kaydedilemedi. Yalnızca bu sayfada geçerli.');
   syncBookmarkUI();
   enrichLab3DStationDrawer();
   renderLab3DTeacherPlanBody();
@@ -1710,7 +1723,7 @@ function openGuideModal(sim, shared = null, resume = false) {
   }
 
   if (dom.guideContext) {
-    dom.guideContext.innerHTML = formatMathHTML(sim.context || 'Bu deneyde değişkenleri değiştirerek fiziksel yasaları ve korunum ilkelerini keşfedeceksiniz.');
+    dom.guideContext.innerHTML = formatMathHTML(sim.context || sim.probe?.question || sim.outcome);
   }
 
   if (dom.guideMisconception && dom.guideMisconceptionBox) {
@@ -1909,8 +1922,8 @@ function chooseExperimentMode(sim) {
   renderExperimentSteps(dialog.querySelector('#modeSteps'), sim);
   const background = dialog.querySelector('#modeBackground');
   background.open = false;
-  background.hidden = !(sim.context || sim.outcome);
-  dialog.querySelector('#modeScenario').innerHTML = formatMathHTML(sim.context || '');
+  background.hidden = !(sim.context || sim.probe?.question || sim.outcome);
+  dialog.querySelector('#modeScenario').innerHTML = formatMathHTML(sim.context || sim.probe?.question || '');
   dialog.querySelector('#modeGoal').innerHTML = formatMathHTML(sim.outcome || '');
   dialog.querySelector('#modeTaskHint').textContent = station
     ? project.name + ' · ' + (station.index + 1) + '. istasyonda kanıt topla ve portfolyonu oluştur.'
@@ -2023,10 +2036,7 @@ function buildStageTouchControls(sim) {
   dom.stageTouchControls.replaceChildren();
   dom.stageTouchControls.scrollLeft = 0;
   const activeScr = appState.simState ? appState.simState.activeScreen : null;
-  const ctrls = (sim.controls || []).filter((c) => {
-    if (c.screen && activeScr && activeScr !== 'combined' && c.screen !== activeScr) return false;
-    return true;
-  }).slice(0, 5);
+  const ctrls = (sim.controls || []).filter(c => visibleOnScreen(activeScr, c.screen)).slice(0, 5);
 
   ctrls.forEach((c) => {
     const chip = document.createElement('div');
@@ -2155,6 +2165,7 @@ function mountMission(sim) {
   result.className = 'mission-result';
   result.setAttribute('role', 'status');
   if (mission.earned) result.textContent = '✓ Rozet kazanıldı · ' + mission.badgeName;
+  else if (mission.hint) result.textContent = mission.hint;
   card.append(title, brief);
   card.append(verify);
   card.append(result);
@@ -2166,7 +2177,7 @@ function syncMissionResult(sim) {
   const mission = socraticMissionsCtrl?.missionFor(sim.code);
   if (result && mission) result.textContent = mission.earned
     ? '✓ Rozet kazanıldı · ' + mission.badgeName
-    : 'Ölçüm kaydedildi. Hedefe ulaşmak için ayarlarını yeniden dene.';
+    : mission.hint || 'Ölçüm kaydedildi. Hedefe ulaşmak için ayarlarını yeniden dene.';
 }
 
 function syncPresentationPrompt() {
@@ -2192,10 +2203,17 @@ function buildControlsUI(sim) {
   };
 
   const activeScr = appState.simState ? appState.simState.activeScreen : null;
-  (sim.controls || []).forEach((c, idx) => {
-    if (c.screen && activeScr && activeScr !== 'combined' && c.screen !== activeScr) {
-      return;
-    }
+  const activeControls = (sim.controls || []).filter((c) => visibleOnScreen(activeScr, c.screen));
+  const splitAdvanced = activeControls.length > 6;
+  let advDrawer = null;
+  if (splitAdvanced) {
+    advDrawer = document.createElement('details');
+    advDrawer.className = 'advanced-controls-drawer';
+    const sum = document.createElement('summary');
+    sum.textContent = `Gelişmiş Ayarlar (+${activeControls.length - 5})`;
+    advDrawer.appendChild(sum);
+  }
+  activeControls.forEach((c, idx) => {
     const row = document.createElement('div');
     row.className = 'ctrl-row';
     row.dataset.ctrlRow = c.id;
@@ -2234,8 +2252,13 @@ function buildControlsUI(sim) {
         applyControlValue(sim, c, c.default);
       });
     }
-    dom.controlsList.appendChild(row);
+    if (splitAdvanced && idx >= 5 && advDrawer) {
+      advDrawer.appendChild(row);
+    } else {
+      dom.controlsList.appendChild(row);
+    }
   });
+  if (advDrawer) dom.controlsList.appendChild(advDrawer);
 
   refreshStudySheet = null;
   if (taskModeEnabled()) {
@@ -2259,7 +2282,7 @@ function buildControlsUI(sim) {
   // Presets (always re-initialize cleanly with preset values so kinematic/collision sims immediately run!)
   dom.presetsRow.innerHTML = '';
   (sim.presets || []).forEach((pr) => {
-    if (pr.screen && activeScr && activeScr !== 'combined' && pr.screen !== activeScr) {
+    if (!visibleOnScreen(activeScr, pr.screen)) {
       return;
     }
     const b = document.createElement('button');
@@ -2275,6 +2298,7 @@ function buildControlsUI(sim) {
         Object.assign(appState.simState, pr.values);
       }
       if (typeof sim.onControlChange === 'function') sim.onControlChange(appState.simState, 'preset', appState.playing);
+      if (pr.targetScreen) setSimScreen(sim, pr.targetScreen);
       photogates?.resetMeasurements?.();
       timeline?.reset?.(appState.simState, appState.visibleMetrics, 0);
       syncControlsFromState();
@@ -2374,12 +2398,7 @@ function renderLegend(sim) {
   const list = document.getElementById('sceneKeyList');
   list.replaceChildren();
   const activeScr = appState.simState ? appState.simState.activeScreen : null;
-  const filtered = (sim.legend || []).filter((item) => {
-    if (item.screen && activeScr && activeScr !== 'combined' && item.screen !== activeScr) {
-      return false;
-    }
-    return true;
-  });
+  const filtered = (sim.legend || []).filter(item => visibleOnScreen(activeScr, item.screen));
   if (filtered.length === 0) {
     dom.legendDock.classList.add('hidden');
     menu.hidden = true;
@@ -2404,7 +2423,7 @@ function renderInquiryModal(sim) {
   document.getElementById('poeEvidence').classList.add('hidden');
   dom.modalTitle.innerHTML = formatMathHTML(sim.title);
   dom.modalOutcome.innerHTML = formatMathHTML(sim.outcome || '');
-  dom.modalContext.innerHTML = formatMathHTML(sim.context || '');
+  dom.modalContext.innerHTML = formatMathHTML(sim.context || sim.probe?.question || '');
   dom.modalMisconception.innerHTML = formatMathHTML(evidenceQuestion(sim));
   dom.modalBoundary.innerHTML = formatMathHTML(sim.boundary || '');
   dom.modalSteps.innerHTML = (sim.steps || []).map((s) => `<li>${formatMathHTML(s)}</li>`).join('');
@@ -2517,7 +2536,7 @@ function autoSweepMeasurements() {
   const live = appState.simState;
   const baseline = sim.measure(live);
   const sliders = (sim.controls || []).filter((c) => c.type !== 'select' &&
-    (!c.screen || c.screen === live.activeScreen || live.activeScreen === 'combined') &&
+    visibleOnScreen(live.activeScreen, c.screen) &&
     (typeof c.visibleWhen !== 'function' || c.visibleWhen(live)));
   if (!baseline.plot || !sliders.length) {
     showToast('Bu deneyde otomatik nokta taraması için uygun sürgü ve grafik bulunmuyor.');
@@ -2611,6 +2630,12 @@ function setSimScreen(sim, screenId) {
   if (appState.activeSim !== sim || !sim.screens?.some(({ id }) => id === screenId)) return;
   if (appState.simState.activeScreen === screenId) return;
   appState.simState.activeScreen = screenId;
+  refreshScreenUI(sim);
+  updateMetricsAndPlot();
+}
+
+function refreshScreenUI(sim) {
+  const screenId = appState.simState.activeScreen;
   if (dom.simScreenTabs) {
     dom.simScreenTabs.querySelectorAll('.screen-tab-btn').forEach((b) => {
       const isAct = b.getAttribute('data-screen-id') === screenId;
@@ -2621,7 +2646,6 @@ function setSimScreen(sim, screenId) {
   buildControlsUI(sim);
   renderLegend(sim);
   appState.timeSeries = [];
-  updateMetricsAndPlot();
   handleResize();
 }
 
@@ -2915,13 +2939,26 @@ function syncObserverFrameUI(sim, state, items) {
   if (dom.frameCustomVal) dom.frameCustomVal.textContent = `${Number(appState.observerVx).toFixed(1).replace('.', ',')} m/s`;
 }
 
+function renderStopwatchLap() {
+  if (!dom.stopwatchLap) return;
+  dom.stopwatchLap.textContent = appState.swLapDuration === null
+    ? '' : `Δt = ${appState.swLapDuration.toFixed(2).replace('.', ',')} s`;
+}
+
 function seekTimelineTo(idx) {
   const sim = appState.activeSim;
   if (!sim || !timeline.frames.length) return;
   setPlayState(false, false);
+  const previousScreen = appState.simState.activeScreen;
   const frame = timeline.seek(idx, appState.simState);
   if (!frame) return;
-  appState.swElapsed = frame.swElapsed || 0;
+  if (previousScreen !== appState.simState.activeScreen) {
+    refreshScreenUI(sim);
+  }
+  appState.swElapsed = frame.swElapsed;
+  appState.swLastLap = frame.swLastLap;
+  appState.swLapDuration = frame.swLapDuration;
+  renderStopwatchLap();
   if (dom.stopwatchDisplay) {
     dom.stopwatchDisplay.textContent = `${appState.swElapsed.toFixed(2).replace('.', ',').padStart(5, '0')} s`;
   }
@@ -3164,9 +3201,12 @@ function updateMetricsAndPlot(m, forceTimeSample = false) {
     const it = items[i];
     const node = appState.telemetryNodes[i];
     if (!node) continue;
-    const valKey = `${it.value}\u0000${it.unit}`;
+    const trDisplayVal = typeof it.value === 'string'
+      ? it.value.replace(/(\d)\.(\d)/g, '$1,$2')
+      : (typeof it.value === 'number' && Number.isFinite(it.value) ? controlNumber.format(it.value) : it.value);
+    const valKey = `${trDisplayVal}\u0000${it.unit}`;
     if (valKey !== node.lastKey) {
-      node.number.innerHTML = formatMathHTML(it.value);
+      node.number.innerHTML = formatMathHTML(trDisplayVal);
       node.unit.innerHTML = formatMathHTML(it.unit);
       node.unit.hidden = !it.unit;
       node.lastKey = valKey;
@@ -3337,7 +3377,7 @@ function stepPhysics(dt) {
   const sim = appState.activeSim;
   if (!sim) return;
   const effDt = Math.min(0.05, dt) * appState.speed;
-  if (appState.swRunning) appState.swElapsed += effDt;
+  let advanced = 0;
   if (photogates.active && photogates.prevT === null) photogates.step(sim, appState.simState);
   const steps = Math.max(1, Math.ceil(effDt * 60));
   const subDt = effDt / steps;
@@ -3355,6 +3395,8 @@ function stepPhysics(dt) {
   try {
     for (let i = 0; i < steps; i++) {
       const prevSnap = snapEventActive ? snapshotPrimitives(appState.simState) : null;
+      advanced += subDt;
+      if (appState.swRunning) appState.swElapsed += subDt;
       appState.simState.t += subDt;
       sim.update?.(appState.simState, subDt);
       photogates.step(sim, appState.simState, subDt);
@@ -3371,14 +3413,15 @@ function stepPhysics(dt) {
   } finally {
     steppingPhysics = false;
   }
-  timeline.capture(appState.simState, appState.visibleMetrics, appState.swElapsed, Boolean(appState.simState.finished));
+  timeline.capture(appState.simState, appState.visibleMetrics, appState.swElapsed,
+    Boolean(appState.simState.finished || pausedBySnap), appState.swLastLap, appState.swLapDuration);
   if (pausedBySnap) {
     refreshFrameMeasurements();
   } else if (appState.simState.finished && appState.playing) {
     setPlayState(false, false);
     refreshFrameMeasurements();
   }
-  return effDt;
+  return advanced;
 }
 
 function animationLoop(ts) {
@@ -3599,12 +3642,35 @@ function handleResize() {
     const title = `Deney listesini aç · ${appState.activeSim.title}`;
     if (dom.btnOpenCatalog.title !== title) dom.btnOpenCatalog.title = title;
   }
+  const telemetryBox = focus ? null : visibleBox(dom.telemetryHud);
+  const legendBox = focus ? null : visibleBox(dom.legendDock);
+  const safetyBox = focus ? null : visibleBox(dom.safetySignsHud);
+  let safetyBottom = safetyBox?.bottom || 0;
+  if (safetyBox && dom.safetySignsHud) {
+    const safetyH = Math.ceil(safetyBox.height || 34);
+    let desiredTop = Math.ceil((topbar?.bottom || 48) + 8);
+    const overlapsHoriz = (box) => box && box.right + 8 > safetyBox.left && box.left - 8 < safetyBox.right;
+    const overlapsVert = (box, topY) => box && (topY < box.bottom + 2) && (topY + safetyH + 2 > box.top);
+    const blockers = [tabs, telemetryBox, legendBox].filter(Boolean).sort((a, b) => a.top - b.top);
+    for (const box of blockers) {
+      if (overlapsHoriz(box) && overlapsVert(box, desiredTop)) {
+        desiredTop = Math.max(desiredTop, Math.ceil(box.bottom + 6));
+      }
+    }
+    const nextSafetyTop = `${desiredTop}px`;
+    if (shell.getPropertyValue('--live-safety-top') !== nextSafetyTop) {
+      shell.setProperty('--live-safety-top', nextSafetyTop);
+    }
+    safetyBottom = desiredTop + safetyH;
+  } else if (shell.getPropertyValue('--live-safety-top')) {
+    shell.removeProperty('--live-safety-top');
+  }
   const top = Math.ceil(Math.max(
     topbar?.bottom || 0,
     tabs?.bottom || 0,
-    focus ? 0 : visibleBox(dom.telemetryHud)?.bottom || 0,
-    focus ? 0 : visibleBox(dom.legendDock)?.bottom || 0,
-    focus ? 0 : visibleBox(dom.safetySignsHud)?.bottom || 0
+    telemetryBox?.bottom || 0,
+    legendBox?.bottom || 0,
+    safetyBottom
   ) + 4);
   const barsTop = stageBottomBars.reduce((topmost, el) => {
     if (focus && el === dom.stageTouchControls) return topmost;
@@ -3948,6 +4014,27 @@ function bindEvents() {
     appState.themeFilter = dom.catalogThemeFilter.value;
     renderCatalog();
   });
+  if (dom.catalogProgramFilter) {
+    dom.catalogProgramFilter.addEventListener('change', () => {
+      appState.programFilter = dom.catalogProgramFilter.value;
+      renderCatalog();
+    });
+  }
+  const btnClassroomFocus = document.getElementById('btnClassroomFocusMode');
+  if (btnClassroomFocus) {
+    const setClassroomMode = (on, persist = true) => {
+      document.documentElement.dataset.classroomMode = on ? '1' : '0';
+      btnClassroomFocus.classList.toggle('active', on);
+      btnClassroomFocus.setAttribute('aria-pressed', String(on));
+      if (persist) { try { localStorage.setItem('tymm_classroom_mode', on ? '1' : '0'); } catch (_) {} }
+    };
+    try { setClassroomMode(localStorage.getItem('tymm_classroom_mode') === '1', false); } catch (_) {}
+    btnClassroomFocus.addEventListener('click', () => {
+      const next = document.documentElement.dataset.classroomMode !== '1';
+      setClassroomMode(next, true);
+      showToast(next ? 'Odaklanmış Sınıf Modu açıldı (9–12. sınıf deneyleri)' : 'Odaklanmış Sınıf Modu kapatıldı');
+    });
+  }
 
   dom.gradePills.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -4941,6 +5028,9 @@ function bindEvents() {
     if (!m) return;
     useMeasurementGroup(m);
     appState.recordedRows.length = 0;
+    socraticMissionsCtrl?.clearMissionEvidence();
+    const result = dom.controlsList.querySelector('.mission-result');
+    if (result && !socraticMissionsCtrl?.missionFor(appState.activeSim.code)?.earned) result.textContent = '';
     appState.recordedPlotPts.length = 0;
     renderDataTable(m);
     updateMetricsAndPlot(m);
@@ -5055,9 +5145,9 @@ function bindEvents() {
   }
   if (dom.btnSwLap) {
     dom.btnSwLap.addEventListener('click', () => {
-      const dtLap = Math.max(0, appState.swElapsed - appState.swLastLap);
+      appState.swLapDuration = Math.max(0, appState.swElapsed - appState.swLastLap);
       appState.swLastLap = appState.swElapsed;
-      if (dom.stopwatchLap) dom.stopwatchLap.textContent = `Δt = ${dtLap.toFixed(2).replace('.', ',')} s`;
+      renderStopwatchLap();
     });
   }
   if (dom.btnSwReset) {
@@ -5067,7 +5157,8 @@ function bindEvents() {
       appState.swLastLap = 0;
       if (dom.btnSwStartStop) dom.btnSwStartStop.textContent = 'Başlat';
       if (dom.stopwatchDisplay) dom.stopwatchDisplay.textContent = '00.00 s';
-      if (dom.stopwatchLap) dom.stopwatchLap.textContent = '';
+      appState.swLapDuration = null;
+      renderStopwatchLap();
     });
   }
 

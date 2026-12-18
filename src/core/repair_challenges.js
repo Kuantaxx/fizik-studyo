@@ -1,5 +1,5 @@
 /**
- * TYMM Sanal Fizik Laboratuvarı — Mühendislik Tamir Görevleri, Günlük Bulmaca & Sertifika
+ * TYMM Sanal Fizik Laboratuarı — Mühendislik Tamir Görevleri, Günlük Bulmaca & Sertifika
  *  #3  Bozuk Düzeneği Tamir Et (10 Mühendislik Meydan Okuması)
  *  #10 Günlük Fizik Bulmacası, Seri (Streak) & İsimli Laboratuvar Sertifikası (A4 PDF)
  */
@@ -118,7 +118,7 @@ export const REPAIR_CHALLENGES = [
     brokenValues: { wiring: 'ammeter_parallel', voltage: 12, resistance: 12 },
     verify(state, measured) {
       if (!state || state.wiring !== 'correct') return false;
-      const p = parseNum(getMetricValue(measured, 'Lamba Gücü'));
+      const p = measured?.lampPowerW;
       return Number.isFinite(p) && p > 1.0;
     }
   },
@@ -283,18 +283,18 @@ export const REPAIR_CHALLENGES = [
     grade: 9,
     code: 'FİZ.9.1.1',
     points: 100,
-    title: 'Güneş Paneli Yetersiz Güç Üretiyor',
-    symptom: 'Işık şiddeti düşük ve panel mesafesi fazla olduğu için çıkış gücü 250 W hedefinin altında kalıyor.',
-    hint: 'Ters kare yasasını (I ∝ 1/d²) kullanarak ışık şiddetini artırın ve panel mesafesini azaltıp ≥ 250 W üretin.',
-    brokenValues: { sceneIdx: 0, intensity: 40, panelDist: 2.4 },
+    title: 'Göz Merceği Görüntüyü Bulanık Odaklıyor',
+    symptom: 'Biyoloji sahnesinde göz merceği odak ayarı çok düşük kaldığı için ışınlar retinanın arkasında odaklanıyor ve görüntü bulanık.',
+    hint: 'Göz merceğinin ışığı tam retinaya odaklaması için "Göz Merceği Odak Ayarı" sürgüsünü artırıp Retina Netliğini ≥ %90 seviyesine getirin.',
+    brokenValues: { worldIdx: 1, objDist: 2.0, lensFocus: 30 },
     verify(state, measured) {
       if (!state) return false;
-      if (Number(state.sceneIdx ?? 0) !== 0) return false;
-      const p = parseNum(getMetricValue(measured, 'Üretilen Güç'));
-      if (Number.isFinite(p)) return p >= 250;
-      const d = Math.max(0.5, Number(state.panelDist || 1.2));
-      const estP = (Number(state.intensity || 0) * 4.2) / (d * d);
-      return estP >= 250;
+      if (Math.round(Number(state.worldIdx ?? 0)) !== 1) return false;
+      const sharp = parseNum(getMetricValue(measured, 'Retina Netliği'));
+      if (Number.isFinite(sharp)) return sharp >= 90;
+      const d = Number(state.objDist || 2.0);
+      const ideal = Math.max(30, Math.min(90, 82 - (d - 1.0) * 14));
+      return Math.abs(Number(state.lensFocus || 30) - ideal) <= 4;
     }
   }
 ];
@@ -345,7 +345,7 @@ export const EXTRA_DAILY_CHALLENGES = [
     points: 100,
     title: 'Hassas Akım Kalibrasyonu',
     symptom: 'Devre akımı 0.50 A düzeyinde; hassas sensörün çalışması için akım 2.50 A – 3.50 A aralığında olmalı.',
-    hint: 'Ohm yasasına (I = V / R) göre gerilimi artırıp direnci düşürerek akımı 2.5–3.5 A aralığına ayarlayın.',
+    hint: 'Bir ayarı sabit tutup diğerini değiştir. Hangi denemede hedef akım aralığına yaklaştın?',
     brokenValues: { drive: 4, resistance: 8 },
     verify(state, measured) {
       if (!state) return false;
@@ -866,7 +866,7 @@ function ensureStyles() {
  * ============================================================================ */
 function openPrintableCertificate({ studentName, schoolClass, stats }) {
   const safeName = escapeHTML((studentName || '').trim() || 'TYMM Fizik Araştırmacısı');
-  const safeSchool = escapeHTML((schoolClass || '').trim() || 'TYMM Sanal Fizik Laboratuvarı');
+  const safeSchool = escapeHTML((schoolClass || '').trim() || 'TYMM Sanal Fizik Laboratuarı');
   const dateStr = escapeHTML(formatDateTR(new Date()));
   const verifyCode = `TYMM-${hashString(`${safeName}|${dateStr}|${stats.solvedRepairCount}|${stats.streak.count}`).toString(36).toUpperCase().slice(0, 8)}`;
 
@@ -874,7 +874,7 @@ function openPrintableCertificate({ studentName, schoolClass, stats }) {
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <title>TYMM Sanal Fizik Laboratuvarı — Laboratuvar Sertifikası</title>
+  <title>TYMM Sanal Fizik Laboratuarı — Laboratuvar Sertifikası</title>
   <style>
     @page { size: A4 landscape; margin: 0; }
     * { box-sizing: border-box; }
@@ -1105,7 +1105,7 @@ function openPrintableCertificate({ studentName, schoolClass, stats }) {
 
     <div class="head">
       <div>
-        <div class="brand">TYMM SANAL FİZİK LABORATUVARI · BAŞARI BELGESİ</div>
+        <div class="brand">TYMM SANAL FİZİK LABORATUARI · BAŞARI BELGESİ</div>
         <h1 class="cert-h1">MÜHENDİSLİK &amp; DENEY SERTİFİKASI</h1>
       </div>
       <div class="badge-box">
@@ -1151,10 +1151,10 @@ function openPrintableCertificate({ studentName, schoolClass, stats }) {
       </div>
       <div class="meta">
         <div>DOĞRULAMA KODU: <strong>${verifyCode}</strong></div>
-        <div>TYMM Sanal Fizik Laboratuvarı · 9–12. Sınıf Etkileşimli Fizik Laboratuvarı</div>
+        <div>TYMM Sanal Fizik Laboratuarı · 9–12. Sınıf Etkileşimli Fizik Laboratuvarı</div>
       </div>
       <div class="sig">
-        <div class="sig-line">TYMM Sanal Fizik Laboratuvarı</div>
+        <div class="sig-line">TYMM Sanal Fizik Laboratuarı</div>
         <div class="sig-lbl">Laboratuvar Koordinatörlüğü</div>
       </div>
     </div>
@@ -1538,7 +1538,7 @@ export function createChallengeHubModal({
         <div class="tf7-ch-cert-preview">
           <div class="tf7-ch-cert-preview-bar"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:10px;color:#0F6B63;font-weight:700;margin-top:4px;">
-            <span>TYMM SANAL FİZİK LABORATUVARI</span>
+            <span>TYMM SANAL FİZİK LABORATUARI</span>
             <span style="background:#0F1F23;color:#5EEAD4;padding:2px 7px;border-radius:3px;">${escapeHTML(stats.rank.badge)}</span>
           </div>
           <div style="text-align:center;margin:14px 0 10px;">
@@ -1549,7 +1549,7 @@ export function createChallengeHubModal({
               ${escapeHTML(nameVal.trim() || 'TYMM Fizik Araştırmacısı')}
             </div>
             <div id="tf7CertPreviewSchool" style="font-size:12px;color:#32373D;margin-top:4px;">
-              ${escapeHTML(schoolVal.trim() || 'TYMM Sanal Fizik Laboratuvarı')}
+              ${escapeHTML(schoolVal.trim() || 'TYMM Sanal Fizik Laboratuarı')}
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center;font-family:'JetBrains Mono',monospace;">
@@ -1652,7 +1652,7 @@ export function createChallengeHubModal({
       const schoolClass = schoolInput?.value || '';
       safeWriteJSON(STORAGE_CERT, { studentName, schoolClass });
       if (prevName) prevName.textContent = studentName.trim() || 'TYMM Fizik Araştırmacısı';
-      if (prevSchool) prevSchool.textContent = schoolClass.trim() || 'TYMM Sanal Fizik Laboratuvarı';
+      if (prevSchool) prevSchool.textContent = schoolClass.trim() || 'TYMM Sanal Fizik Laboratuarı';
     };
     nameInput?.addEventListener('input', syncCertProfile);
     schoolInput?.addEventListener('input', syncCertProfile);

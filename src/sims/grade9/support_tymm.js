@@ -7,11 +7,12 @@
  */
 import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichText } from '../../core/canvas2d.js';
-import { drawInstrumentPill } from './g9_visual_kit.js';
+import { drawGlassVessel, drawInstrumentPill, drawThermalSource } from './g9_visual_kit.js';
 import {
   DEG,
   drawBrassPin,
   drawContactShadow,
+  drawDigitalMeter,
   drawMetalRect,
   drawShadedSphere,
   drawStudioBoard,
@@ -50,7 +51,7 @@ export const GRADE9_SUPPORT_SIMS = [
     ],
     steps: [
       'Tahmin Et: “Rehber adımı” sürgüsünü 1 → 2 → 3 sırasıyla kaydırarak uç uca ekleme ve paralel taşıma sırasını izleyin.',
-      'Gözle: A vektörünü 3 birim sağa, B vektörünü 4 birim yukarı çiz. Başlangıç ile bitiş arasındaki uzaklığı ölç.',
+      'Gözle: Birbirine dik iki vektör çiz. Uzunluklardan birini değiştirip başlangıç ile bitiş arasındaki uzaklığı ölç.',
       'Açıkla: B vektörünün yatay bileşenini sola yönelt. Bileşke nasıl değişti? Çizimini kullanarak açıkla.'
     ],
     misconception: 'Bileşke vektörü son vektörün ucundan başlangıca doğru (ters yönde) çizmek veya yönlere bakmadan uzunlukları doğrudan toplamak.',
@@ -68,9 +69,9 @@ export const GRADE9_SUPPORT_SIMS = [
       { id: 'by', label: 'B_y (düşey kare)', min: -4, max: 4, step: 1, default: 2, unit: 'br' }
     ],
     presets: [
-      { label: '3–4–5 Dik Üçgeni', values: { stepNo: 3, ax: 3, ay: 0, bx: 0, by: 4 } },
+      { label: 'Dik vektörler', values: { stepNo: 3, ax: 2, ay: 0, bx: 0, by: 3 } },
       { label: 'Aynı Yönlü (Sağa)', values: { stepNo: 3, ax: 3, ay: 0, bx: 2, by: 0 } },
-      { label: 'Zıt Yönlü Denge (R=0)', values: { stepNo: 3, ax: 4, ay: 2, bx: -4, by: -2 } },
+      { label: 'Zıt yönlü vektörler', values: { stepNo: 3, ax: 4, ay: 2, bx: -4, by: -2 } },
       { label: 'Adım 1’den Başla', values: { stepNo: 1, ax: 3, ay: 1, bx: 1, by: 2 } }
     ],
     probe: {
@@ -86,10 +87,14 @@ export const GRADE9_SUPPORT_SIMS = [
       st.bx = st.bx ?? 1;
       st.by = st.by ?? 2;
       st.t = 0;
+      st.walkPhase = 0;
     },
-    onControlChange() {},
+    onControlChange(st) {
+      st.walkPhase = 0;
+    },
     update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
+      const d = clamp(dt || 0, 0, 0.05);
+      st.walkPhase = ((st.walkPhase || 0) + d * 0.36) % 1;
     },
     measure(st) {
       const ax = Math.round(clamp(st.ax ?? 3, -5, 5));
@@ -98,16 +103,21 @@ export const GRADE9_SUPPORT_SIMS = [
       const by = Math.round(clamp(st.by ?? 2, -4, 4));
       const rx = ax + bx;
       const ry = ay + by;
+      const aMag = Math.hypot(ax, ay);
+      const bMag = Math.hypot(bx, by);
       const rMag = Math.hypot(rx, ry);
       const rDeg = rMag > 1e-4 ? ((Math.atan2(ry, rx) / DEG) + 360) % 360 : 0;
+      const cosAB = (aMag > 1e-4 && bMag > 1e-4) ? clamp((ax * bx + ay * by) / (aMag * bMag), -1, 1) : 0;
+      const thetaAB = (aMag > 1e-4 && bMag > 1e-4) ? Math.acos(cosAB) / DEG : 0;
       const curveFn = (x) => Math.hypot(ax + x, ay + by);
       const b = sampleBounds(curveFn, -5, 5, [0, rMag]);
       return {
         metrics: [
           { label: 'Bileşke |R⃗|', value: fmt(rMag, 2), unit: 'br' },
-          { label: 'Yatay (R_x)', value: `${ax} + (${bx}) = ${rx}`, unit: 'br' },
-          { label: 'Düşey (R_y)', value: `${ay} + (${by}) = ${ry}`, unit: 'br' },
-          { label: 'Yön Açısı', value: fmt(rDeg, 0), unit: '°' }
+          { label: 'Yatay (R_x)', value: String(rx), unit: 'br' },
+          { label: 'Düşey (R_y)', value: String(ry), unit: 'br' },
+          { label: 'Yön Açısı', value: fmt(rDeg, 0), unit: '°' },
+          { label: 'Aradaki Açı (θ)', value: fmt(thetaAB, 0), unit: `° (|A|=${fmt(aMag, 1)}, |B|=${fmt(bMag, 1)})` }
         ],
         headers: ['A⃗ (x, y)', 'B⃗ (x, y)', 'R_x', 'R_y', '|R⃗| (br)'],
         row: [`(${ax}, ${ay})`, `(${bx}, ${by})`, String(rx), String(ry), fmt(rMag, 2)],
@@ -286,6 +296,27 @@ export const GRADE9_SUPPORT_SIMS = [
         }
       }
 
+      // Live tip-to-tail vs resultant motion pucks when playing
+      if ((st.t || 0) > 0.01 && (ax !== 0 || ay !== 0 || bx !== 0 || by !== 0)) {
+        const u = clamp(st.walkPhase ?? 0, 0, 1);
+        const segA = stepNo >= 2 ? clamp(u * 2, 0, 1) : u;
+        const segB = stepNo >= 2 ? clamp((u - 0.5) * 2, 0, 1) : 0;
+        const walkX = segA * ax + segB * bx;
+        const walkY = segA * ay + segB * by;
+        const pWalk = lab.toScreen(walkX, walkY);
+        ctx.save();
+        ctx.fillStyle = segB > 0 ? rgbaFromHex(PALETTE.cyan, 0.28) : rgbaFromHex(PALETTE.red, 0.28);
+        ctx.beginPath(); ctx.arc(pWalk.x, pWalk.y, 11, 0, Math.PI * 2); ctx.fill();
+        drawShadedSphere(ctx, pWalk.x, pWalk.y, 5.5, segB > 0 ? PALETTE.cyan : PALETTE.red, { rim: true });
+        if (stepNo >= 3 && (rx !== 0 || ry !== 0)) {
+          const pRes = lab.toScreen(u * rx, u * ry);
+          ctx.fillStyle = rgbaFromHex(PALETTE.emerald, 0.28);
+          ctx.beginPath(); ctx.arc(pRes.x, pRes.y, 11, 0, Math.PI * 2); ctx.fill();
+          drawShadedSphere(ctx, pRes.x, pRes.y, 5.5, PALETTE.emerald, { rim: true });
+        }
+        ctx.restore();
+      }
+
       // Machined flanged origin pivot collar & vector tip accent pins
       drawShadedSphere(ctx, p0.x, p0.y, 7.2, '#475569', { rim: true });
       drawBrassPin(ctx, p0.x, p0.y, 4.6, 'brass');
@@ -310,7 +341,7 @@ export const GRADE9_SUPPORT_SIMS = [
         'Adım 2: B⃗ vektörünü A⃗’nın ucuna paralel taşı',
         `Adım 3: Başlangıçtan bitişe R⃗ = (${rx}, ${ry}) → |R⃗| = ${fmt(rMag, 2)} br`
       ];
-      lab.queueLabel(stepLabels[stepNo - 1], 0, 5.2, { color: PALETTE.cyan, size: 11.5, bold: true });
+      lab.queueLabel(stepLabels[stepNo - 1], 0, -5.25, { color: PALETTE.cyan, size: 11.5, bold: true });
     }
   },
 
@@ -332,11 +363,11 @@ export const GRADE9_SUPPORT_SIMS = [
     formula: 'F_k = G_bardak + G_para = G_taşan = ρ_su · V_batan · g',
     skill: 'FBAB5 • Yüzen Cisimde Ağırlık, Batan Hacim ve Taşan Sıvıyı İlişkilendirme',
     outcome: 'Yüzen bir bardağın yükünü değiştirerek taşan su miktarını ve batma derinliğini karşılaştırır.',
-    context: 'Gemiler yük aldıkça suya biraz daha gömülür. Daha çok su yer değiştirdiği için kaldırma kuvveti artar ve gemi yeni dengede yüzmeye devam eder.',
+    context: 'Bir bardağı suya bırakıp içine sırayla madenî paralar koyacaksın. Yükü değiştirirken hangi ölçümleri takip edersin?',
     guide: [
-      'Bardak yüzdüğü sürece yukarı yönlü kaldırma kuvveti (F_k), aşağı yönlü toplam ağırlığa (G_bardak + G_para) her zaman eşittir.',
-      'Suyun yoğunluğu 1 g/cm³ olduğundan bardağa eklenen her 1 gram madenî para, batan hacmi ve taşan suyu tam 1 cm³ artırır.',
-      'Bardak taban alanı genişletilirse aynı ağırlıkta daha az derine batar; ancak batan hacim (V_batan) değişmez.'
+      'Önce boş bardağın batma derinliğini ölç.',
+      'Paraları tek tek ekle. Her denemede iki teraziyi karşılaştır.',
+      'Para sayısını sabit tutup taban alanını değiştir. Hangi ölçümlerde fark gördün?'
     ],
     steps: [
       'Tahmin Et: Bardağa para eklediğinde batma derinliği ve taşan su miktarı için ne beklersin?',
@@ -344,7 +375,7 @@ export const GRADE9_SUPPORT_SIMS = [
       'Açıkla: Taban alanını iki katına çıkarınca batma derinliği ve taşan su nasıl değişti?'
     ],
     misconception: 'Yüzen cisim daha derine battığında kaldırma kuvvetinin ağırlıktan büyük hâle geldiğini veya taban alanı büyüyünce kaldırma kuvvetinin arttığını sanmak.',
-    boundary: 'Bardak hacmi 360 cm³ ve su yoğunluğu ρ_su = 1,0 g/cm³ (g = 9,81 m/s²) alınmıştır; tüm ayarlarda toplam kütle 340 g altında kalarak yüzme koşulu korunur.',
+    boundary: 'Bardak hacmi 360 cm³ ve su yoğunluğu ρ_su = 1,0 g/cm³ (g = 9,81 m/s²) alınmıştır; tüm ayarlarda toplam kütle 340 g değerini aşmayarak yüzme koşulu korunur.',
     legend: [
       { color: '#22c55e', label: 'Kaldırma kuvveti (F_k)' },
       { color: '#ef4444', label: 'Toplam ağırlık (G_top)' },
@@ -374,10 +405,39 @@ export const GRADE9_SUPPORT_SIMS = [
       st.cupMassG = st.cupMassG ?? 20;
       st.cupAreaCm2 = st.cupAreaCm2 ?? 25;
       st.t = 0;
+      const m0 = st.cupMassG + st.coins * st.coinMassG;
+      st.subFracDyn = m0 / 360;
+      st.subVel = 0;
     },
-    onControlChange() {},
+    onControlChange(st) {
+      if (!Number.isFinite(st.subFracDyn)) {
+        const m0 = (st.cupMassG ?? 20) + (st.coins ?? 6) * (st.coinMassG ?? 8);
+        st.subFracDyn = m0 / 360;
+        st.subVel = 0;
+      }
+    },
     update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
+      const d = clamp(dt || 0, 0, 0.05);
+      const coins = Math.round(clamp(st.coins ?? 6, 0, 20));
+      const coinG = clamp(st.coinMassG ?? 8, 5, 15);
+      const cupG = clamp(st.cupMassG ?? 20, 10, 40);
+      const area = clamp(st.cupAreaCm2 ?? 25, 20, 40);
+      const mTotalG = cupG + coins * coinG;
+      const targetFrac = mTotalG / 360;
+      if (!Number.isFinite(st.subFracDyn)) {
+        st.subFracDyn = targetFrac;
+        st.subVel = 0;
+      }
+      // Archimedes restoring force: a = (rho*A*g/m)*(target - y) - c*v
+      const omega2 = (area * 12) / Math.max(20, mTotalG) * 14;
+      const damp = 3.2;
+      const subSteps = 4;
+      const h = d / subSteps;
+      for (let i = 0; i < subSteps; i++) {
+        const acc = omega2 * (targetFrac - st.subFracDyn) - damp * st.subVel;
+        st.subVel += acc * h;
+        st.subFracDyn = clamp(st.subFracDyn + st.subVel * h, 0.04, 0.96);
+      }
     },
     measure(st) {
       const coins = Math.round(clamp(st.coins ?? 6, 0, 20));
@@ -397,8 +457,8 @@ export const GRADE9_SUPPORT_SIMS = [
           { label: 'Taşan Su (V_batan)', value: fmt(vSub, 0), unit: 'cm³' },
           { label: 'Batma Derinliği', value: fmt(hSubCm, 1), unit: 'cm' }
         ],
-        headers: ['Para (adet)', 'm_top (g)', 'G_top (N)', 'F_k (N)', 'V_taşan (cm³)', 'h_batan (cm)'],
-        row: [String(coins), fmt(mTotalG, 0), fmt(fkN, 2), fmt(fkN, 2), fmt(vSub, 0), fmt(hSubCm, 1)],
+        headers: ['Para (adet)', 'm_top (g)', 'G_top (N)', 'F_k (N)', 'V_taşan (cm³)', 'h_batan (cm)', 'Taban alanı (cm²)'],
+        row: [String(coins), fmt(mTotalG, 0), fmt(fkN, 2), fmt(fkN, 2), fmt(vSub, 0), fmt(hSubCm, 1), fmt(area, 0)],
         note: `Ağırlık ${fmt(fkN, 2)} N · Taşan su ${fmt(vSub, 0)} mL`,
         plot: {
           title: 'Para Sayısına Göre Kaldırma Kuvveti (Doğrusal Artış)',
@@ -424,7 +484,7 @@ export const GRADE9_SUPPORT_SIMS = [
       const mTotalG = cupG + coins * coinG;
       const fkN = (mTotalG / 1000) * G;
       const hSubCm = mTotalG / area;
-      const subFrac = clamp(mTotalG / 360, 0.06, 0.94);
+      const subFrac = mTotalG / 360;
       const t = st.t || 0;
 
       // Open-stage wet lab bench (matching fluids.js aesthetic)
@@ -534,9 +594,9 @@ export const GRADE9_SUPPORT_SIMS = [
       const cupBotW = clamp(tankW * (0.30 + areaFrac * 0.20), 62, tankW * 0.50);
       const cupTopW = cupBotW * 1.15;
       const cupH = clamp(tankH * (0.58 - areaFrac * 0.16), 68, tankH * 0.60);
-      const bob = Math.sin(t * 2.4) * 1.3;
+      const liveSubFrac = Number.isFinite(st.subFracDyn) ? st.subFracDyn : subFrac;
       const midCupX = tankX + tankW * 0.48;
-      const cupBot = Math.min(tableY - 20, waterY + subFrac * cupH + bob);
+      const cupBot = Math.min(tableY - 20, waterY + liveSubFrac * cupH);
       const cupTop = cupBot - cupH;
 
       const traceCup = () => {
@@ -688,7 +748,7 @@ export const GRADE9_SUPPORT_SIMS = [
 
       // Catch beaker + animated dripping droplets + splash ring + volumetric water
       drawContactShadow(ctx, catchX + catchW * 0.5, tableY + 3, catchW * 0.58, 6, dark ? 0.42 : 0.20);
-      const fillFrac = clamp(mTotalG / 360, 0.04, 0.92);
+      const fillFrac = mTotalG / 360;
       const fillH = fillFrac * (catchH - 8);
       const catchSurfY = catchY + catchH - fillH;
       if (mTotalG > 0) {
@@ -827,9 +887,7 @@ export const GRADE9_SUPPORT_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const v = clamp(st.blowSpeed ?? 10, 0, 18);
       const gap = clamp(st.gapCm ?? 6, 2, 10);
@@ -1096,6 +1154,462 @@ export const GRADE9_SUPPORT_SIMS = [
         size: 11,
         bold: true
       });
+    }
+  },
+
+  /* =========================================================================
+     FİZ.9.2.6-destek : Alınan Yol ve Yer Değiştirme (Adım Adım Karşılaştırma)
+     ========================================================================= */
+  {
+    code: 'FİZ.9.2.6-destek',
+    outcomeCode: 'FİZ.9.2.6',
+    supplementary: true,
+    support: true,
+    supportOnly: true,
+    supportRef: 'TYMM 9.2.6 Destekleme',
+    grade: 9,
+    theme: 'Kuvvet ve Hareket',
+    title: 'Alınan Yol ve Yer Değiştirme (Adım Adım)',
+    outcome: 'Konumu bir referans noktasına göre açıklar, alınan yolu yer değiştirmeden ayırır.',
+    misconception: 'Alınan yol ile yer değiştirme her zaman eşittir; cisim başlangıç noktasına döndüğünde de yer değiştirme sıfır olmaz.',
+    boundary: 'İki boyutlu yatay düzlemde sabit doğrultulu adımlar; yer eğriliği ve yükseklik değişimi ihmal edilir.',
+    probe: {
+      question: 'Bir öğrenci önce 40 m doğuya, ardından 30 m kuzeye yürüyor. Alınan yol ve yer değiştirme büyüklüğü kaç metredir?',
+      options: ['Alınan yol 70 m, yer değiştirme 50 m', 'Alınan yol 50 m, yer değiştirme 70 m', 'Her ikisi de 70 m', 'Her ikisi de 50 m'],
+      correct: 0,
+      explain: 'Alınan yol skaler toplam (40 + 30 = 70 m), yer değiştirme ise başlangıçtan bitişe Pisagor uzaklığıdır (√(40²+30²) = 50 m).'
+    },
+    steps: [
+      'Önce yalnızca doğu yönünde ilerleyin; alınan yolun yer değiştirmeye eşit olduğunu görün.',
+      'Kuzeye doğru ikinci adımı ekleyin; kesikli yeşil okun (yer değiştirme) toplam yoldan kısa olduğunu karşılaştırın.',
+      '“Başlangıca Dön” ön ayarını seçin; alınan yol sıfırdan büyükken yer değiştirmenin 0 m olduğunu doğrulayın.'
+    ],
+    controls: [
+      { id: 'dx', label: 'Doğu adımı (x)', unit: 'm', min: 0, max: 80, step: 5, default: 40 },
+      { id: 'dy', label: 'Kuzey adımı (y)', unit: 'm', min: 0, max: 60, step: 5, default: 30 },
+      { id: 'returnStart', label: 'Başlangıca dönüş', type: 'select', default: 'no', options: [
+        { value: 'no', label: 'Bitişte dur (A → B → C)' },
+        { value: 'yes', label: 'Başlangıca dön (Kapalı tur)' }
+      ] }
+    ],
+    presets: [
+      { label: '3-4-5 Üçgeni (40 m + 30 m)', values: { dx: 40, dy: 30, returnStart: 'no' } },
+      { label: 'Doğrusal Yol (60 m)', values: { dx: 60, dy: 0, returnStart: 'no' } },
+      { label: 'Başlangıca Dön (Δx = 0)', values: { dx: 40, dy: 30, returnStart: 'yes' } }
+    ],
+    init(st) {
+      st.dx = st.dx ?? 40;
+      st.dy = st.dy ?? 30;
+      st.returnStart = st.returnStart ?? 'no';
+      st.t = 0;
+    },
+    update() {},
+    measure(st) {
+      const dx = clamp(Number(st.dx) || 0, 0, 80);
+      const dy = clamp(Number(st.dy) || 0, 0, 60);
+      const hyp = Math.hypot(dx, dy);
+      const closed = st.returnStart === 'yes';
+      const pathLen = closed ? (dx + dy + hyp) : (dx + dy);
+      const disp = closed ? 0 : hyp;
+      return {
+        metrics: [
+          { label: 'Alınan Yol (s)', value: fmt(pathLen, 1), unit: 'm', accent: 'cyan' },
+          { label: 'Yer Değiştirme (|Δx⃗|)', value: fmt(disp, 1), unit: 'm', accent: 'emerald' },
+          { label: 'Fark (s − |Δx⃗|)', value: fmt(pathLen - disp, 1), unit: 'm', accent: 'amber' }
+        ],
+        plot: {
+          title: 'Yer Değiştirme – Kuzey Adımı',
+          xLabel: 'y (m)',
+          yLabel: '|Δx⃗| (m)',
+          xMin: 0, xMax: 60, yMin: 0, yMax: 100,
+          curve: Array.from({ length: 25 }, (_, i) => {
+            const yy = i * 2.5;
+            return { x: yy, y: closed ? 0 : Math.hypot(dx, yy) };
+          }),
+          point: { x: dy, y: disp }
+        },
+        headers: ['x (m)', 'y (m)', 'Alınan Yol (m)', 'Yer Değiştirme (m)'],
+        row: [fmt(dx, 0), fmt(dy, 0), fmt(pathLen, 1), fmt(disp, 1)]
+      };
+    },
+    render2D(lab, st) {
+      const { ctx } = lab;
+      const dark = Boolean(lab.isDark);
+      const dx = clamp(Number(st.dx) || 0, 0, 80);
+      const dy = clamp(Number(st.dy) || 0, 0, 60);
+      const closed = st.returnStart === 'yes';
+      const hyp = Math.hypot(dx, dy);
+      const pathLen = closed ? (dx + dy + hyp) : (dx + dy);
+      const disp = closed ? 0 : hyp;
+      const t = st.t || 0;
+
+      lab.setView(44, 29, 126, 'm', 82);
+      lab.drawStudioBay({ mode: 'mechanics' });
+      const bTL = lab.toScreen(-12, 66);
+      const bBR = lab.toScreen(100, -9);
+      drawStudioBoard(ctx, bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y, dark, {
+        radius: 13, accent: PALETTE.cyan, gridStep: 24, bolts: true, bezel: 4
+      });
+      lab.drawAxes({ xLabel: 'Doğu x (m)', yLabel: 'Kuzey y (m)', stepX: 20, stepY: 20 });
+
+      const pA = lab.toScreen(0, 0);
+      const pB = lab.toScreen(dx, 0);
+      const pC = lab.toScreen(dx, dy);
+
+      if (dx > 0 && dy > 0) {
+        ctx.save();
+        ctx.fillStyle = rgbaFromHex(PALETTE.emerald, dark ? 0.11 : 0.10);
+        ctx.beginPath();
+        ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pC.x, pC.y);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = rgbaFromHex(PALETTE.cyan, 0.72);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pB.x - 11, pB.y); ctx.lineTo(pB.x - 11, pB.y - 11); ctx.lineTo(pB.x, pB.y - 11);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = rgbaFromHex(PALETTE.cyan, dark ? 0.28 : 0.18);
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pC.x, pC.y);
+      if (closed) ctx.lineTo(pA.x, pA.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = PALETTE.cyan;
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pC.x, pC.y);
+      if (closed) { ctx.setLineDash([7, 5]); ctx.lineTo(pA.x, pA.y); }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      if (pathLen > 1) {
+        const segs = [[pA, pB, dx], [pB, pC, dy]];
+        if (closed) segs.push([pC, pA, hyp]);
+        let rem = ((t * 24) % pathLen);
+        let wx = pA.x, wy = pA.y;
+        for (const [s0, s1, sl] of segs) {
+          if (sl <= 0) continue;
+          if (rem <= sl) {
+            const u = rem / sl;
+            wx = s0.x + (s1.x - s0.x) * u;
+            wy = s0.y + (s1.y - s0.y) * u;
+            break;
+          }
+          rem -= sl;
+        }
+        drawShadedSphere(ctx, wx, wy, 5.5, PALETTE.amber, { glow: 0.55 });
+      }
+
+      if (!closed && hyp > 0.5) {
+        lab.drawVector(0, 0, dx, dy, { color: PALETTE.emerald, label: `Δx⃗ = ${fmt(disp, 1)} m`, width: 3.6 });
+      }
+
+      const cpx = bTL.x + 36, cpy = bTL.y + 38;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.78)' : 'rgba(255,255,255,0.84)';
+      ctx.strokeStyle = rgbaFromHex(PALETTE.cyan, 0.45);
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(cpx, cpy, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = PALETTE.red;
+      ctx.beginPath(); ctx.moveTo(cpx, cpy - 14); ctx.lineTo(cpx - 4, cpy); ctx.lineTo(cpx + 4, cpy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+      ctx.beginPath(); ctx.moveTo(cpx, cpy + 14); ctx.lineTo(cpx - 4, cpy); ctx.lineTo(cpx + 4, cpy); ctx.closePath(); ctx.fill();
+      ctx.font = '800 9px "Outfit", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
+      ctx.fillText('K', cpx, cpy - 25);
+      ctx.fillText('D', cpx + 26, cpy);
+      ctx.restore();
+
+      drawContactShadow(ctx, pA.x, pA.y + 4, 9, 4, 0.35);
+      drawContactShadow(ctx, pC.x, pC.y + 4, 9, 4, 0.35);
+      drawBrassPin(ctx, pA.x, pA.y, 6, 'amber');
+      drawBrassPin(ctx, pB.x, pB.y, 4.8, 'cyan');
+      drawBrassPin(ctx, pC.x, pC.y, 6, 'emerald');
+      lab.queueLabel('A (Başlangıç)', 4, -4.5, { color: PALETTE.amber, plain: true, size: 10 });
+      if (dx > 8) lab.queueLabel(`B (${dx} m)`, dx, -4.5, { color: PALETTE.cyan, plain: true, size: 10 });
+      if (dy > 6) lab.queueLabel(`C (${dx}; ${dy})`, dx + 3, dy + 4.5, { color: PALETTE.emerald, plain: true, size: 10 });
+
+      const mW = 104, mH = 58;
+      const mX = bBR.x - mW - 14;
+      drawDigitalMeter(ctx, mX, bTL.y + 14, mW, mH, {
+        title: 'ALINAN YOL s', value: fmt(pathLen, 1), unit: 'm', accent: PALETTE.cyan, dark, radius: 9
+      });
+      drawDigitalMeter(ctx, mX, bTL.y + 80, mW, mH, {
+        title: 'YER DEĞİŞTİRME', value: fmt(disp, 1), unit: 'm', accent: PALETTE.emerald, dark, radius: 9
+      });
+
+      lab.registerHandle('walk_end', dx, dy, (nx, ny) => {
+        st.dx = Math.round(clamp(nx, 0, 80) / 5) * 5;
+        st.dy = Math.round(clamp(ny, 0, 60) / 5) * 5;
+        st.syncUI?.();
+      }, { color: PALETTE.emerald, radius: 14, hint: 'Bitiş noktasını (C) sürükle' });
+    }
+  },
+
+  /* =========================================================================
+     FİZ.9.4.3-destek : Öz Isı ve Sıcaklık Artışı (İki Kap Karşılaştırması)
+     ========================================================================= */
+  {
+    code: 'FİZ.9.4.3-destek',
+    outcomeCode: 'FİZ.9.4.3',
+    supplementary: true,
+    support: true,
+    supportOnly: true,
+    supportRef: 'TYMM 9.4.3 Destekleme',
+    grade: 9,
+    theme: 'Enerji',
+    title: 'Öz Isı ve Sıcaklık Artışı (İki Kap Karşılaştırması)',
+    outcome: 'Özdeş ısıtıcılarla ısıtılan eşit kütleli farklı maddelerin sıcaklık artışlarını öz ısı kavramıyla açıklar.',
+    misconception: 'Özdeş ısıtıcılarla eşit süre ısıtılan farklı maddelerin son sıcaklıkları aynı olur.',
+    boundary: 'Hâl değişiminin gerçekleşmediği sıcaklık aralığı ve çevreye ısı kaybının olmadığı yalıtılmış kap varsayımı.',
+    probe: {
+      question: 'Eşit kütleli su ve demire özdeş ısıtıcılarla eşit miktarda ısı veriliyor. Hangisinin sıcaklık artışı daha büyük olur?',
+      options: ['Öz ısısı büyük olduğu için suyun', 'Öz ısısı küçük olduğu için demirin', 'Isılar eşit olduğu için ikisinin de aynı', 'Kütleye bağlı olmadan suyun'],
+      correct: 1,
+      explain: 'ΔT = Q/(m·c) bağıntısına göre aynı Q ve m değerlerinde öz ısısı (c) küçük olan demir çok daha fazla ısınır.'
+    },
+    steps: [
+      'Aynı miktarda ısı (Q) verildiğinde su ve yağ/demir kaplarındaki termometreleri karşılaştırın.',
+      'Öz ısısı küçük olan maddenin aynı ısıda çok daha hızlı ısındığını gözlemleyin.',
+      'Kütleyi iki katına çıkararak sıcaklık artışının (ΔT) yarıya düştüğünü doğrulayın.'
+    ],
+    controls: [
+      { id: 'heatKj', label: 'Verilen ısı (Q)', unit: 'kJ', min: 5, max: 120, step: 5, default: 40 },
+      { id: 'massKg', label: 'Kütle (m)', unit: 'kg', min: 0.5, max: 2.0, step: 0.5, default: 1.0 },
+      { id: 'material', label: 'Karşılaştırma maddesi', type: 'select', default: 'oil', options: [
+        { value: 'oil', label: 'Zeytinyağı (c = 1970 J/kg·K)' },
+        { value: 'al', label: 'Alüminyum (c = 900 J/kg·K)' },
+        { value: 'iron', label: 'Demir (c = 450 J/kg·K)' }
+      ] }
+    ],
+    presets: [
+      { label: 'Su vs Zeytinyağı (40 kJ)', values: { heatKj: 40, massKg: 1.0, material: 'oil' } },
+      { label: 'Su vs Demir (Hızlı Isınma)', values: { heatKj: 30, massKg: 1.0, material: 'iron' } },
+      { label: 'Çift Kütle (2 kg)', values: { heatKj: 60, massKg: 2.0, material: 'al' } }
+    ],
+    init(st) {
+      st.heatKj = st.heatKj ?? 40;
+      st.massKg = st.massKg ?? 1.0;
+      st.material = st.material ?? 'oil';
+      st.t = 0;
+    },
+    update() {},
+    measure(st) {
+      const qJ = clamp(Number(st.heatKj) || 42, 5, 120) * 1000;
+      const m = clamp(Number(st.massKg) || 1, 0.5, 2.0);
+      const mats = {
+        oil: { name: 'Zeytinyağı', c: 1970 },
+        al: { name: 'Alüminyum', c: 900 },
+        iron: { name: 'Demir', c: 450 }
+      };
+      const mat = mats[st.material] || mats.oil;
+      const dTWater = qJ / (m * CONST.c_water);
+      const dTMat = qJ / (m * mat.c);
+      return {
+        metrics: [
+          { label: 'Su Sıcaklık Artışı (ΔT_su)', value: fmt(dTWater, 1), unit: '°C', accent: 'cyan' },
+          { label: `${mat.name} Artışı (ΔT)`, value: fmt(dTMat, 1), unit: '°C', accent: 'amber' },
+          { label: 'Artış Oranı (ΔT / ΔT_su)', value: fmt(dTMat / Math.max(0.01, dTWater), 2), unit: '', accent: 'emerald' }
+        ],
+        plot: {
+          title: 'Sıcaklık Artışı – Verilen Isı (Q)',
+          xLabel: 'Q (kJ)',
+          yLabel: 'ΔT (°C)',
+          xMin: 0, xMax: 120, yMin: 0, yMax: Math.max(40, Math.ceil(dTMat * 1.2 / 10) * 10),
+          curve: Array.from({ length: 25 }, (_, i) => {
+            const q = i * 5;
+            return { x: q, y: (q * 1000) / (m * mat.c) };
+          }),
+          point: { x: qJ / 1000, y: dTMat }
+        },
+        headers: ['Q (kJ)', 'm (kg)', 'ΔT_su (°C)', 'ΔT_madde (°C)'],
+        row: [fmt(qJ / 1000, 0), fmt(m, 1), fmt(dTWater, 1), fmt(dTMat, 1)]
+      };
+    },
+    render2D(lab, st) {
+      const { ctx } = lab;
+      const dark = Boolean(lab.isDark);
+      const qKj = clamp(Number(st.heatKj) || 42, 5, 120);
+      const qJ = qKj * 1000;
+      const m = clamp(Number(st.massKg) || 1, 0.5, 2.0);
+      const t = st.t || 0;
+      const mats = {
+        oil: { name: 'Zeytinyağı', short: 'YAĞ', c: 1970, col: '#f59e0b', liquid: true, fluid: 'rgba(245, 158, 11, 0.48)', top: 'rgba(251, 191, 36, 0.80)' },
+        al: { name: 'Alüminyum', short: 'ALÜMİNYUM', c: 900, col: '#94a3b8', liquid: false, tone: 'aluminum' },
+        iron: { name: 'Demir', short: 'DEMİR', c: 450, col: '#ef4444', liquid: false, tone: 'dark' }
+      };
+      const mat = mats[st.material] || mats.oil;
+      const dTW = qJ / (m * CONST.c_water);
+      const dTM = qJ / (m * mat.c);
+      const powerNorm = clamp(qKj / 120, 0.16, 1.0);
+
+      lab.setView(0, 0, 14.8, '', 8.6);
+      lab.drawStudioBay({ mode: 'heat' });
+      const bTL = lab.toScreen(-6.7, 3.65);
+      const bBR = lab.toScreen(6.7, -3.55);
+      drawStudioBoard(ctx, bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y, dark, {
+        radius: 13, accent: PALETTE.amber, gridStep: 26, bolts: true, bezel: 4
+      });
+      lab.drawLabBench(-2.65, -6.35, 6.35, { thickness: 0.36, material: 'oak' });
+
+      const benchY = lab.toScreen(0, -2.65).y;
+
+      const drawStation = (cxW, label, cVal, dT, col, spec) => {
+        const cx = lab.toScreen(cxW, 0).x;
+        const burnerW = 138;
+        const burnerH = 38;
+        const burnerY = benchY - burnerH + 2;
+
+        // Grounded shadow + glowing laboratory hotplate
+        drawContactShadow(ctx, cx, benchY + 3, burnerW * 0.56, 6, dark ? 0.45 : 0.24);
+        drawThermalSource(ctx, cx - burnerW * 0.5, burnerY, burnerW, burnerH, {
+          powerNorm, t, kind: 'coil'
+        });
+
+        // Rising convective heat shimmer waves between coil and vessel
+        ctx.save();
+        for (let k = -1; k <= 1; k++) {
+          const hx = cx + k * 28;
+          ctx.strokeStyle = rgbaFromHex('#fb923c', 0.28 + 0.32 * powerNorm);
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let s = 0; s <= 12; s++) {
+            const u = s / 12;
+            const wy = burnerY + 6 - u * 22;
+            const wx = hx + Math.sin(u * Math.PI * 2.5 - t * 6 + k) * 3.5;
+            if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Sample container: borosilicate beaker for liquids, machined calorimeter block for metals
+        const vW = 112;
+        const vH = clamp(92 + (m - 0.5) * 14, 92, 114);
+        const vX = cx - vW * 0.5;
+        const vY = burnerY - vH + 4;
+        const fillFrac = clamp(0.45 + (m - 0.5) * 0.24, 0.45, 0.84);
+
+        // Ambient thermal halo proportional to temperature rise
+        const heatNorm = clamp(dT / 120, 0.05, 1);
+        ctx.save();
+        const halo = ctx.createRadialGradient(cx, vY + vH * 0.55, 10, cx, vY + vH * 0.55, vW * 0.88);
+        halo.addColorStop(0, rgbaFromHex(col, (dark ? 0.26 : 0.16) * heatNorm));
+        halo.addColorStop(1, rgbaFromHex(col, 0));
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, vY + vH * 0.55, vW * 0.88, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (spec.liquid) {
+          drawGlassVessel(ctx, vX, vY, vW, vH, {
+            fillFrac,
+            fluidColor: spec.fluid,
+            fluidTopColor: spec.top,
+            t,
+            waveAmp: 1.4 + heatNorm * 1.6,
+            bubbles: Math.round(2 + heatNorm * 10),
+            ticks: 5,
+            dark
+          });
+        } else {
+          const blkH = vH * fillFrac;
+          const blkY = vY + vH - blkH;
+          drawMetalRect(ctx, vX + 6, blkY, vW - 12, blkH, {
+            tone: spec.tone, radius: 7, rivets: true, rivetInset: 6, shadow: 4
+          });
+          // Thermal infrared blush overlay on heated metal block
+          ctx.save();
+          rrect(ctx, vX + 6, blkY, vW - 12, blkH, 7);
+          const tg = ctx.createLinearGradient(0, blkY + blkH, 0, blkY);
+          tg.addColorStop(0, rgbaFromHex('#ef4444', 0.42 * heatNorm));
+          tg.addColorStop(0.55, rgbaFromHex('#f97316', 0.22 * heatNorm));
+          tg.addColorStop(1, rgbaFromHex('#f59e0b', 0.05 * heatNorm));
+          ctx.fillStyle = tg;
+          ctx.fill();
+          ctx.restore();
+          // Thermometer probe well collar on top of metal block
+          drawMetalRect(ctx, cx - 10, blkY - 6, 20, 8, { tone: 'brass', radius: 2 });
+        }
+
+        // Precision glass capillary thermometer mounted beside vessel with brass clamp
+        const thX = vX + vW + 24;
+        const thTop = vY - 14;
+        const thBot = vY + vH - 12;
+        const thH = thBot - thTop;
+        const bulbR = 9.5;
+        const merFrac = clamp(dT / 100, 0.07, 1.0);
+        const merTop = thBot - bulbR - (thH - bulbR - 8) * merFrac;
+
+        // Horizontal brass clamp arm connecting vessel rim to thermometer
+        drawMetalRect(ctx, vX + vW - 2, vY + 18, 22, 6, { tone: 'brass', radius: 2 });
+        drawBrassPin(ctx, thX, vY + 21, 3.2, 'steel');
+
+        ctx.save();
+        // Outer glass stem
+        ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(248, 250, 252, 0.94)';
+        ctx.strokeStyle = dark ? '#94a3b8' : '#475569';
+        ctx.lineWidth = 1.6;
+        rrect(ctx, thX - 6.5, thTop, 13, thH, 6.5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Capillary mercury/alcohol column
+        ctx.fillStyle = col;
+        rrect(ctx, thX - 3, merTop, 6, thBot - merTop, 3);
+        ctx.fill();
+
+        // Spherical thermometer bulb with specular highlight
+        drawShadedSphere(ctx, thX, thBot + 2, bulbR, col, { glow: 0.35 * heatNorm });
+
+        // Etched temperature scale graduations along stem
+        ctx.strokeStyle = dark ? 'rgba(226, 232, 240, 0.55)' : 'rgba(51, 65, 85, 0.55)';
+        for (let i = 0; i <= 5; i++) {
+          const gy = thBot - bulbR - ((thH - bulbR - 8) * i) / 5;
+          const maj = i % 2 === 0;
+          ctx.lineWidth = maj ? 1.2 : 0.8;
+          ctx.beginPath();
+          ctx.moveTo(thX + 6.5, gy);
+          ctx.lineTo(thX + (maj ? 13 : 10), gy);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        lab.queueLabel(`${label} (c = ${cVal} J/kg·K)`, cxW, 1.75, { color: toneColor(col, dark), size: 10.8, bold: true });
+      };
+
+      drawStation(-3.1, 'Su', 4184, dTW, PALETTE.cyan, {
+        liquid: true, fluid: 'rgba(14, 165, 233, 0.45)', top: 'rgba(125, 211, 252, 0.80)'
+      });
+      drawStation(2.85, mat.name, mat.c, dTM, mat.col, mat);
+
+      // Dual recessed backlit digital temperature-rise meters
+      const mW = 128, mH = 56;
+      drawDigitalMeter(ctx, bTL.x + 14, bTL.y + 14, mW, mH, {
+        title: 'SU ARTIŞI ΔT', value: `+${fmt(dTW, 1)}`, unit: '°C', accent: PALETTE.cyan, dark, radius: 9
+      });
+      drawDigitalMeter(ctx, bBR.x - mW - 14, bTL.y + 14, mW, mH, {
+        title: `${mat.short} ΔT`, value: `+${fmt(dTM, 1)}`, unit: '°C', accent: mat.col, dark, radius: 9
+      });
+
+      drawInstrumentPill(ctx, (bTL.x + bBR.x) * 0.5, bTL.y + 24, 'Özdeş Isı', `Q = ${fmt(qKj, 0)} kJ · m = ${fmt(m, 1)} kg`, {
+        accent: PALETTE.amber, dark, align: 'center'
+      });
+
+      lab.registerScrubHandle('heat_scrub', 0, -3.15, (dx, _dy, startVal) => {
+        const base = Number.isFinite(startVal) ? startVal : qKj;
+        st.heatKj = clamp(Math.round((base + dx * 0.4) / 5) * 5, 5, 120);
+        st.syncUI?.();
+      }, { color: PALETTE.amber, radius: 14, axis: 'x', hint: '⇄ Verilen ısıyı (Q) sürükle', getValue: () => qKj });
     }
   }
 ];

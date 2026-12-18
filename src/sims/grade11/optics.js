@@ -658,8 +658,9 @@ export const GRADE11_OPTICS = [
       st.laserAim = -rad;
       st._lastThetaI = st.thetaI || 35;
       st._laserMoved = false;
+      st.pulseT = 0;
     },
-    update() {},
+    update(st, dt) { st.pulseT = (st.pulseT || 0) + clamp(dt || 0, 0, 0.05); },
     render2D(lab, st) {
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -676,6 +677,7 @@ export const GRADE11_OPTICS = [
         const shaftHalf = 0.68;
 
         lab.setView(0, 0.05, 11.8, 'm', 6.5);
+        lab.setRayPulse(st.pulseT || 0);
         lab.drawStudioBay({ mode: 'optics' });
         lab.drawLabBench(-2.65, -5.8, 5.8, { thickness: 0.34, ticks: false });
 
@@ -934,6 +936,7 @@ export const GRADE11_OPTICS = [
 
       const beamHeight = Math.max(Math.abs(st.laserY), 4.2 * Math.sin(deg2rad(sliderTheta)));
       lab.setView(0, 0.05, 12.0, 'm', showReflection ? Math.max(6.6, 2 * beamHeight + 0.7) : 6.6);
+      lab.setRayPulse(st.pulseT || 0);
       lab.drawStudioBay({ mode: 'optics' });
 
       // Optical bench rail at bottom + end-stop bumpers & leveling feet
@@ -1297,6 +1300,7 @@ export const GRADE11_OPTICS = [
       },
       {
         id: 'pointMode',
+        visibleWhen: st => st.activeScreen !== 'combined',
         screen: 'rays',
         label: 'T, F, M Noktaları',
         type: 'select',
@@ -1308,6 +1312,7 @@ export const GRADE11_OPTICS = [
       },
       {
         id: 'rayMode',
+        visibleWhen: st => st.activeScreen !== 'combined',
         screen: 'rays',
         label: 'Işın Seçimi',
         type: 'select',
@@ -1325,6 +1330,7 @@ export const GRADE11_OPTICS = [
       { id: 'rayH', screen: 'rays', label: 'Işın Yüksekliği', min: 0.6, max: 2.1, step: 0.1, default: 1.4, unit: 'm' },
       {
         id: 'imageRays',
+        visibleWhen: st => st.activeScreen !== 'combined',
         screen: 'image',
         label: 'Görüntü Işınları',
         type: 'select',
@@ -1339,9 +1345,9 @@ export const GRADE11_OPTICS = [
       { id: 'hObj', screen: 'image', label: 'Cisim Boyu', min: 0.5, max: 2.0, step: 0.1, default: 1.3, unit: 'm' }
     ],
     presets: [
-      { screen: 'rays', label: 'Çukur · Keşif', values: { mirrorType: 'concave', pointMode: 'discover', rayMode: 'laser', f: 2.0 } },
-      { screen: 'rays', label: 'Tümsek · Keşif', values: { mirrorType: 'convex', pointMode: 'discover', rayMode: 'laser', f: 2.2 } },
-      { screen: 'rays', label: 'Paralel Işın', values: { mirrorType: 'concave', pointMode: 'reveal', rayMode: 'parallel', f: 2.0, rayH: 1.4 } },
+      { screen: 'rays', targetScreen: 'rays', label: 'Çukur · Keşif', values: { mirrorType: 'concave', pointMode: 'discover', rayMode: 'laser', f: 2.0 } },
+      { screen: 'rays', targetScreen: 'rays', label: 'Tümsek · Keşif', values: { mirrorType: 'convex', pointMode: 'discover', rayMode: 'laser', f: 2.2 } },
+      { screen: 'rays', targetScreen: 'rays', label: 'Paralel Işın', values: { mirrorType: 'concave', pointMode: 'reveal', rayMode: 'parallel', f: 2.0, rayH: 1.4 } },
       { screen: 'image', label: 'Çukur: Merkez Dışı', values: { mirrorType: 'concave', f: 2.0, dObj: 5.4, hObj: 1.3, imageRays: 'two' } },
       { screen: 'image', label: 'Çukur: Odak–Merkez', values: { mirrorType: 'concave', f: 2.0, dObj: 3.0, hObj: 1.2, imageRays: 'two' } },
       { screen: 'image', label: 'Çukur: Odak İçi', values: { mirrorType: 'concave', f: 2.2, dObj: 1.3, hObj: 1.1, imageRays: 'two' } },
@@ -1365,13 +1371,15 @@ export const GRADE11_OPTICS = [
       st.pinT = -1.1;
       st.pinF = -3.3;
       st.pinM = -5.4;
+      st.pulseT = 0;
     },
     onControlChange(st, id) {
       if (id === 'rayH') st.laserY = st.rayH;
     },
-    update() {},
+    update(st, dt) { st.pulseT = (st.pulseT || 0) + clamp(dt || 0, 0, 0.05); },
     render2D(lab, st) {
       lab.setView(-0.8, 0, 14.5);
+      lab.setRayPulse(st.pulseT || 0);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -1767,6 +1775,8 @@ export const GRADE11_OPTICS = [
             ? [
                 { label: 'Ayna Türü', value: isConcave ? 'Çukur (Yakınsak)' : 'Tümsek (Iraksak)', unit: '' },
                 { label: 'Bulunan Noktalar', value: `${foundCount} / 3`, unit: '(T, F, M)' },
+                { label: 'Odak Uzaklığı', value: fmt(st.f, 2), unit: 'm' },
+                { label: 'Eğrilik Yarıçapı', value: fmt(st.f * 2, 2), unit: 'm' },
                 { label: 'Lazer Açısı', value: fmt(rad2deg(st.laserAim || 0), 1), unit: '°' },
                 { label: 'Lazer Yüksekliği', value: fmt(st.laserY ?? 1.4, 2), unit: 'm' }
               ]
@@ -2208,10 +2218,11 @@ export const GRADE11_OPTICS = [
       correct: 0,
       explanation: 'Camdan havaya geçişte sınır açısı yaklaşık 41,8°\'dir. Gelme açısı bu değeri aştığında ışık ikinci ortama geçemez ve tam yansıma yapar.'
     },
-    init() {},
-    update() {},
+    init(st) { st.pulseT = 0; },
+    update(st, dt) { st.pulseT = (st.pulseT || 0) + clamp(dt || 0, 0, 0.05); },
     render2D(lab, st) {
       lab.setView(0, 0, 11.5);
+      lab.setRayPulse(st.pulseT || 0);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -2964,6 +2975,7 @@ export const GRADE11_OPTICS = [
       },
       {
         id: 'pointMode',
+        visibleWhen: st => st.activeScreen !== 'combined',
         screen: 'rays',
         label: 'O, F, 2F Noktaları',
         type: 'select',
@@ -2975,6 +2987,7 @@ export const GRADE11_OPTICS = [
       },
       {
         id: 'rayMode',
+        visibleWhen: st => st.activeScreen !== 'combined',
         screen: 'rays',
         label: 'Işın Seçimi',
         type: 'select',
@@ -2991,6 +3004,7 @@ export const GRADE11_OPTICS = [
       { id: 'rayH', screen: 'rays', label: 'Işın Yüksekliği', min: 0.6, max: 2.1, step: 0.1, default: 1.4, unit: 'm' },
       {
         id: 'imageRays',
+        visibleWhen: st => st.activeScreen !== 'combined',
         screen: 'image',
         label: 'Görüntü Işınları',
         type: 'select',
@@ -3005,9 +3019,9 @@ export const GRADE11_OPTICS = [
       { id: 'hObj', screen: 'image', label: 'Cisim Boyu', min: 0.5, max: 2.0, step: 0.1, default: 1.3, unit: 'm' }
     ],
     presets: [
-      { screen: 'rays', label: 'İnce Kenarlı · Keşif', values: { lensType: 'convex', pointMode: 'discover', rayMode: 'laser', f: 2.0 } },
-      { screen: 'rays', label: 'Kalın Kenarlı · Keşif', values: { lensType: 'concave', pointMode: 'discover', rayMode: 'laser', f: 2.2 } },
-      { screen: 'rays', label: 'Paralel Işın', values: { lensType: 'convex', pointMode: 'reveal', rayMode: 'parallel', f: 2.0, rayH: 1.4 } },
+      { screen: 'rays', targetScreen: 'rays', label: 'İnce Kenarlı · Keşif', values: { lensType: 'convex', pointMode: 'discover', rayMode: 'laser', f: 2.0 } },
+      { screen: 'rays', targetScreen: 'rays', label: 'Kalın Kenarlı · Keşif', values: { lensType: 'concave', pointMode: 'discover', rayMode: 'laser', f: 2.2 } },
+      { screen: 'rays', targetScreen: 'rays', label: 'Paralel Işın', values: { lensType: 'convex', pointMode: 'reveal', rayMode: 'parallel', f: 2.0, rayH: 1.4 } },
       { screen: 'image', label: 'Objektif (2F Dışı)', values: { lensType: 'convex', f: 2.0, dObj: 5.2, hObj: 1.3, imageRays: 'two' } },
       { screen: 'image', label: 'Projektör (F–2F)', values: { lensType: 'convex', f: 2.0, dObj: 3.0, hObj: 1.1, imageRays: 'two' } },
       { screen: 'image', label: 'Büyüteç (Odak İçi)', values: { lensType: 'convex', f: 2.2, dObj: 1.3, hObj: 1.0, imageRays: 'two' } },
@@ -3026,13 +3040,15 @@ export const GRADE11_OPTICS = [
       st.pinO = -1.2;
       st.pinF = 3.5;
       st.pin2F = 5.4;
+      st.pulseT = 0;
     },
     onControlChange(st, id) {
       if (id === 'rayH') st.laserY = st.rayH;
     },
-    update() {},
+    update(st, dt) { st.pulseT = (st.pulseT || 0) + clamp(dt || 0, 0, 0.05); },
     render2D(lab, st) {
       lab.setView(0, 0, 14.8);
+      lab.setRayPulse(st.pulseT || 0);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -3386,6 +3402,8 @@ export const GRADE11_OPTICS = [
             ? [
                 { label: 'Mercek Türü', value: isConvex ? 'İnce Kenarlı' : 'Kalın Kenarlı', unit: '' },
                 { label: 'Bulunan Noktalar', value: `${foundCount} / 3`, unit: '(O, F, 2F)' },
+                { label: 'Odak Uzaklığı', value: fmt(st.f, 2), unit: 'm' },
+                { label: '2F Uzaklığı', value: fmt(st.f * 2, 2), unit: 'm' },
                 { label: 'Lazer Açısı', value: fmt(rad2deg(st.laserAim || 0), 1), unit: '°' },
                 { label: 'Lazer Yüksekliği', value: fmt(st.laserY ?? 1.4, 2), unit: 'm' }
               ]
@@ -3655,7 +3673,7 @@ export const GRADE11_OPTICS = [
       const dObj = st.dObj || 4.4;
       const hObj = st.hObj || 1.3;
       const scaleY = 0.52;
-      const screen = st.activeScreen || 'image';
+      const screen = st.activeScreen || 'rays';
       const showImage = screen !== 'rays';
       const discovery = screen === 'rays' && st.pointMode !== 'reveal';
       const mode = st.rayMode || 'laser';

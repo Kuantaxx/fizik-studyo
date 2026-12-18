@@ -19,12 +19,20 @@ const LIGHT_TEXT = {
   [PALETTE.violet]: '#5b21b6',
   [PALETTE.slate]: '#334155',
   '#22c55e': '#15803d',
+  '#34d399': '#047857',
+  '#86efac': '#15803d',
   '#38bdf8': '#0369a1',
+  '#67e8f9': '#0e7490',
   '#fbbf24': '#92400e',
+  '#f59e0b': '#92400e',
+  '#eab308': '#854d0e',
+  '#fde68a': '#92400e',
+  '#fef3c7': '#92400e',
   '#f472b6': '#be185d',
   '#a78bfa': '#6d28d9',
   '#2dd4bf': '#0f766e',
-  '#f87171': '#b91c1c'
+  '#f87171': '#b91c1c',
+  '#fecaca': '#b91c1c'
 };
 
 function finite(...vals) {
@@ -63,7 +71,15 @@ export function rgbaFromHex(hex, alpha, fallback = 'rgba(56, 189, 248, 0.25)') {
 }
 
 export function toneColor(color, dark) {
-  return dark ? color : (LIGHT_TEXT[color] || color);
+  if (dark || typeof color !== 'string') return color;
+  const direct = LIGHT_TEXT[color] || LIGHT_TEXT[color.toLowerCase()];
+  if (direct) return direct;
+  const rgb = parseHexRgb(color);
+  if (rgb) {
+    const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+    if (lum > 0.62) return mixHex(color, [15, 23, 42], 0.58);
+  }
+  return color;
 }
 
 export function rrect(ctx, x, y, w, h, r = 8) {
@@ -689,27 +705,45 @@ export function drawPill(ctx, x, y, text, color, dark, opts = {}) {
   const { fontSize = 11.2, padX = 11, height = 24, mono = false, align = 'center', dot = false, maxWidth = Infinity } = opts;
   if (!finite(x, y)) return { x: 0, y: 0, w: 0, h: 0 };
   ctx.save();
+  const tf = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+  const dprX = tf && Math.hypot(tf.a, tf.b) > 0.01 ? Math.hypot(tf.a, tf.b) : 1;
+  const dprY = tf && Math.hypot(tf.c, tf.d) > 0.01 ? Math.hypot(tf.c, tf.d) : 1;
+  const canvasW = ctx.canvas && ctx.canvas.width > 0 ? ctx.canvas.width / dprX : 0;
+  const canvasH = ctx.canvas && ctx.canvas.height > 0 ? ctx.canvas.height / dprY : 0;
+  const compactViewport = canvasH > 0 && canvasH < 430;
+  const effHeight = compactViewport ? Math.min(height, 19) : height;
+  const effPadX = compactViewport ? Math.min(padX, 8) : padX;
+  const effMaxW = Number.isFinite(maxWidth)
+    ? (canvasW > 0 ? Math.min(maxWidth, Math.max(80, canvasW - 12)) : maxWidth)
+    : (canvasW > 0 ? Math.max(80, canvasW - 12) : Infinity);
   const pillFamily = mono ? '"JetBrains Mono", ui-monospace, monospace' : '"Outfit", system-ui, sans-serif';
-  let fs = fontSize;
-  const dotPad = dot ? 10 : 0;
+  let fs = compactViewport ? Math.min(fontSize, 8.8) : fontSize;
+  const dotPad = dot ? (compactViewport ? 8 : 10) : 0;
   let tw = measureRichText(ctx, text, fs, '700', pillFamily).width;
-  if (Number.isFinite(maxWidth) && maxWidth > 40 && tw + padX * 2 + dotPad > maxWidth) {
-    const ratio = Math.max(0.68, (maxWidth - padX * 2 - dotPad) / Math.max(1, tw));
-    fs = Math.max(7.4, fontSize * ratio);
+  if (Number.isFinite(effMaxW) && effMaxW > 40 && tw + effPadX * 2 + dotPad > effMaxW) {
+    const ratio = Math.max(0.62, (effMaxW - effPadX * 2 - dotPad) / Math.max(1, tw));
+    fs = Math.max(7.0, fs * ratio);
     tw = measureRichText(ctx, text, fs, '700', pillFamily).width;
   }
   ctx.font = `700 ${fs}px ${pillFamily}`;
-  const w = Number.isFinite(maxWidth) ? Math.min(maxWidth, tw + padX * 2 + dotPad) : (tw + padX * 2 + dotPad);
-  const left = align === 'left' ? x : align === 'right' ? x - w : x - w * 0.5;
-  const top = y - height * 0.5;
-  const rad = height * 0.5;
+  const w = Number.isFinite(effMaxW) ? Math.min(effMaxW, tw + effPadX * 2 + dotPad) : (tw + effPadX * 2 + dotPad);
+  let left = align === 'left' ? x : align === 'right' ? x - w : x - w * 0.5;
+  let top = y - effHeight * 0.5;
+  if (canvasW > 0 && (!tf || (Math.abs(tf.e) < 0.5 && Math.abs(tf.b) < 0.01))) {
+    left = clamp(left, 6, Math.max(6, canvasW - w - 6));
+  }
+  if (canvasH > 0 && (!tf || (Math.abs(tf.f) < 0.5 && Math.abs(tf.c) < 0.01))) {
+    top = clamp(top, 3, Math.max(3, canvasH - effHeight - 2));
+  }
+  const cy = top + effHeight * 0.5;
+  const rad = effHeight * 0.5;
 
   // Soft elevation shadow
-  rrect(ctx, left, top + 2, w, height, rad);
+  rrect(ctx, left, top + 2, w, effHeight, rad);
   ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.42)' : 'rgba(15, 23, 42, 0.13)';
   ctx.fill();
 
-  const bg = ctx.createLinearGradient(left, top, left, top + height);
+  const bg = ctx.createLinearGradient(left, top, left, top + effHeight);
   if (dark) {
     bg.addColorStop(0, 'rgba(30, 41, 59, 0.94)');
     bg.addColorStop(1, 'rgba(15, 23, 42, 0.94)');
@@ -717,7 +751,7 @@ export function drawPill(ctx, x, y, text, color, dark, opts = {}) {
     bg.addColorStop(0, 'rgba(255, 255, 255, 0.97)');
     bg.addColorStop(1, 'rgba(241, 245, 249, 0.96)');
   }
-  rrect(ctx, left, top, w, height, rad);
+  rrect(ctx, left, top, w, effHeight, rad);
   ctx.fillStyle = bg;
   ctx.fill();
   ctx.strokeStyle = dark ? rgbaFromHex(color, 0.86, color) : color;
@@ -733,15 +767,15 @@ export function drawPill(ctx, x, y, text, color, dark, opts = {}) {
   ctx.stroke();
 
   if (dot) {
-    drawStatusLED(ctx, left + padX + 2, y, 2.8, color, true, dark);
+    drawStatusLED(ctx, left + effPadX + 2, cy, 2.8, color, true, dark);
   }
 
   ctx.fillStyle = toneColor(color, dark);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  drawRichCtxText(ctx, text, left + w * 0.5 + dotPad * 0.45, y + 0.5, Math.max(24, w - padX * 2 - dotPad));
+  drawRichCtxText(ctx, text, left + w * 0.5 + dotPad * 0.45, cy + 0.5, Math.max(24, w - effPadX * 2 - dotPad));
   ctx.restore();
-  return { x: left, y: top, w, h: height };
+  return { x: left, y: top, w, h: effHeight };
 }
 
 /** Draws a top or bottom HUD banner pill strictly inside lab.insets and registers it as an obstacle */
@@ -1179,13 +1213,24 @@ export function drawDimBracket(ctx, x1, y1, x2, y2, text, color, dark, offsetPx 
   }
 
   if (text) {
-    const mx = (ax + bx) * 0.5 + px * 13 * (offsetPx < 0 ? -1 : 1);
-    const my = (ay + by) * 0.5 + py * 13 * (offsetPx < 0 ? -1 : 1);
+    let mx = (ax + bx) * 0.5 + px * 13 * (offsetPx < 0 ? -1 : 1);
+    let my = (ay + by) * 0.5 + py * 13 * (offsetPx < 0 ? -1 : 1);
     const dimFamily = '"JetBrains Mono", ui-monospace, monospace';
     ctx.font = `700 10.2px ${dimFamily}`;
     const tw = measureRichText(ctx, text, 10.2, '700', dimFamily).width;
     const pw = tw + 8;
     const ph = 15.5;
+    const tf = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+    const dprX = tf && Math.hypot(tf.a, tf.b) > 0.01 ? Math.hypot(tf.a, tf.b) : 1;
+    const dprY = tf && Math.hypot(tf.c, tf.d) > 0.01 ? Math.hypot(tf.c, tf.d) : 1;
+    const canvasW = ctx.canvas && ctx.canvas.width > 0 ? ctx.canvas.width / dprX : 0;
+    const canvasH = ctx.canvas && ctx.canvas.height > 0 ? ctx.canvas.height / dprY : 0;
+    if (canvasW > 0 && (!tf || (Math.abs(tf.e) < 0.5 && Math.abs(tf.b) < 0.01))) {
+      mx = clamp(mx, pw * 0.5 + 4, Math.max(pw * 0.5 + 4, canvasW - pw * 0.5 - 4));
+    }
+    if (canvasH > 0 && (!tf || (Math.abs(tf.f) < 0.5 && Math.abs(tf.c) < 0.01))) {
+      my = clamp(my, ph * 0.5 + 4, Math.max(ph * 0.5 + 4, canvasH - ph * 0.5 - 4));
+    }
     rrect(ctx, mx - pw * 0.5, my - ph * 0.5, pw, ph, 4);
     ctx.fillStyle = dark ? 'rgba(11, 18, 34, 0.84)' : 'rgba(255, 255, 255, 0.90)';
     ctx.fill();

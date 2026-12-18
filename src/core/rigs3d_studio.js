@@ -1,0 +1,389 @@
+import { apparatus } from './studio_apparatus.js';
+import { discoveryModels } from './rigs3d_discovery.js';
+import { CONST, clamp, fmt } from './math.js';
+import { makeHelixSpring } from './rigs3d_helpers.js';
+import { solveReading } from '../sims/grade9/caliper_micrometer.js';
+import { solveRL, solveShadow } from '../sims/grade11/self_induction_shadow.js';
+
+const D = Math.PI/180;
+const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i));
+
+function gauge({root,group,box,cyl,ring,ball,segment,rail,brass,metal,ink,cyan,amber,dark,vp}) {
+  const fixed=-2.12, scale=0.119;
+  const cal=group(root), mic=group(root);
+  for(const x of [-2.45,2.45]) {
+    box(root,ink,x,0.09,-0.18,0.48,0.18,0.82);
+    cyl(root,brass,x,0.22,-0.25,0.14,0.14);
+    cyl(root,metal,x,1.08,-0.25,0.07,1.75);
+  }
+  rail(cal,0,2.1,0,5.48,92);
+  box(cal,dark,-2.34,2.1,0,0.46,0.48,0.4);
+  const slide=group(cal);
+  for(const [parent,x,side] of [[cal,fixed,-1],[slide,0,1]]) {
+    box(parent,metal,x+side*0.115,1.55,0,0.23,1.32,0.26);
+    box(parent,brass,x+side*0.055,1.28,0,0.11,0.8,0.31);
+    box(parent,metal,x+side*0.105,2.37,0,0.21,0.55,0.19);
+  }
+  box(slide,ink,0.51,2.03,0,1.12,0.5,0.43);
+  cyl(slide,brass,0.64,2.4,0,0.115,0.22);
+  const verniers=[20,50].map(n=>{
+    const g=group(slide);
+    repeat(n+1,i=>box(g,i===0?amber:cyan,i/n,1.93,0.22,0.009,i%5?0.09:0.19,0.012));
+    return g;
+  });
+  const thimble=group(mic);
+  const spindle=cyl(mic,metal,0,1.47,0,0.1,1,'x');
+  cyl(mic,brass,fixed-0.23,1.47,0,0.16,0.46,'x');
+  cyl(mic,metal,1.78,1.47,0,0.24,1.53,'x');
+  for(const x of [-2.5,1.2]) {
+    box(mic,ink,x,1.02,0,0.32,1.24,0.38);
+    cyl(mic,brass,x,1.47,0,0.23,0.38,'x');
+  }
+  box(mic,ink,-0.65,0.45,0,3.7,0.36,0.38);
+  box(mic,cyan,-0.65,0.46,0.195,2.55,0.034,0.01);
+  cyl(thimble,dark,0,0,0,0.34,0.89,'x');
+  cyl(thimble,brass,0.57,0,0,0.2,0.3,'x');
+  repeat(50,i=>{
+    const a=i*Math.PI/25;
+    const tick=box(thimble,i%5?metal:amber,-0.23,0.342*Math.sin(a),0.342*Math.cos(a),i%5?0.16:0.32,0.018,0.012);
+    tick.rotation.x=-a;
+  });
+  const samples={
+    sphere:ball(root,metal,0,0,0,0.5), cylinder:cyl(root,brass,0,0,0,0.5,0.9,'z'),
+    wire:cyl(root,cyan,0,0,0,0.5,1.55,'z'), plate:box(root,metal,0,0,0,1,0.8,0.72)
+  };
+  const gap=segment(root,amber,0.016);
+  vp.registerDragHandle3D(slide,{controlId:'jawMm',label:'Çene açıklığı',axis:'x',minWorld:fixed+0.5*scale,maxWorld:fixed+25*scale,min:0.5,max:25,step:0.01,unit:'mm'});
+  return {slide,spindle,thimble,samples,update(st){
+    const r=solveReading(st.tool,st.smoothJawMm ?? st.jawMm,st.sizeMm,st.precision);
+    cal.visible=st.tool==='caliper'; mic.visible=!cal.visible;
+    const x=fixed+r.effectiveJawMm*scale;
+    slide.position.x=x;
+    verniers[0].visible=r.divisions===20;
+    verniers[1].visible=!verniers[0].visible;
+    spindle.scale.y=1.15-x;
+    spindle.position.x=(1.15+x)/2;
+    thimble.position.set(1.55+r.effectiveJawMm*0.026,1.47,0);
+    thimble.rotation.x=2*Math.PI*r.effectiveJawMm/0.5;
+    const width=r.trueMm*scale;
+    for(const [id,obj] of Object.entries(samples)) {
+      obj.visible=st.object===id;
+      obj.position.set(fixed+width/2,1.47,0);
+      obj.scale.set(width,id==='plate'?1:width,id==='sphere'?width:1);
+    }
+    gap.setEnds([fixed+width,1.47,0.1],[x,1.47,0.1]);
+    return [cal.visible?'Kumpas · '+r.divisions+' bölme':'Mikrometre · 0,01 mm',r.formulaText+'   ·   '+(r.isContact?'Temas':'Açık')];
+  }};
+}
+
+function route({root,box,ball,segment,ink,metal,cyan,amber,brass}) {
+  box(root,ink,0,0.1,0,4.8,0.2,3.36);
+  const pos=(x,y)=>[(x-40)*0.05,0.24,(30-y)*0.05];
+  repeat(9,i=>segment(root,metal,0.007,pos(i*10,0),pos(i*10,60)));
+  repeat(7,i=>segment(root,metal,0.007,pos(0,i*10),pos(80,i*10)));
+  const lines=[cyan,cyan,amber].map(m=>segment(root,m,0.035));
+  const pins=repeat(3,()=>ball(root,brass,0,0,0,0.082));
+  const runner=ball(root,amber,0,0,0,0.125);
+  return {lines,runner,pins,update(st,m) {
+    const a=pos(0,0),b=pos(st.dx,0),c=pos(st.dx,st.dy);
+    const pts=[a,b,c,a], closed=st.returnStart==='yes';
+    const lengths=[st.dx,st.dy,closed?Math.hypot(st.dx,st.dy):0];
+    const total=lengths.reduce((s,x)=>s+x,0);
+    let rem=st.t*24%(total||1);
+    runner.visible=total>1;
+    lines.forEach((l,i)=>{
+      pins[i].position.set(...pts[i]);
+      l.setEnds(pts[i],pts[i+1]);
+      if(i===2) l.material=closed?cyan:amber;
+      if(rem>=0 && lengths[i] && rem<=lengths[i]){
+        runner.position.set(...pts[i].map((v,j)=>v+(pts[i+1][j]-v)*rem/lengths[i]));
+        runner.position.y+=0.09;
+        rem=-1;
+      }
+      rem-=lengths[i];
+    });
+    return [closed?'Doğu · Kuzey · Başlangıca dönüş':'Doğu · Kuzey','Yol '+m.row[2]+' m     Δr '+m.row[3]+' m'];
+  }};
+}
+
+function calorimetry({root,box,cyl,ring,mat,metal,dark,glass,brass,amber,cyan,label}) {
+  const vessels=[-1.4,1.4].map((x,i)=>{
+    const heat=mat(0xff5220,1,0.3);
+    cyl(root,dark,x,0.14,0,0.84,0.28);
+    cyl(root,heat,x,0.32,0,0.71,0.09);
+    cyl(root,glass,x,1.16,0,0.65,1.56);
+    ring(root,metal,x,1.94,0,0.65,0.027,'y');
+    const sample=cyl(root,mat(i?0xf2a41d:0x1199ef,0.76),x,0.4,0,0.61,1);
+    const slug=box(root,metal,x,0.4,0,0.8,1,0.8);
+    const tx=x+(i?0.83:-0.83);
+    cyl(root,metal,tx,1.49,0,0.063,2.02);
+    cyl(root,brass,tx,0.47,0,0.11,0.22);
+    const column=cyl(root,i?amber:cyan,tx,0.55,0.064,0.041,1);
+    repeat(10,j=>box(root,metal,tx,0.59+0.2*j,0.07,0.24,0.014,0.012));
+    return {sample,slug,heat,column,tag:label(root,x,2.39,0,1.85,0.33,1)};
+  });
+  return {vessels,update(st,m) {
+    const values=[st.heatKj*1000/(st.massKg*CONST.c_water),m.plot.point.y];
+    const range=Math.max(10,Math.ceil(Math.max(...values)/10)*10);
+    vessels.forEach(({sample,slug,column,heat,tag},i)=>{
+      sample.visible=!i||st.material==='oil';slug.visible=!sample.visible;
+      slug.material=st.material==='iron'?dark:metal;
+      const fill=0.45+(st.massKg-0.5)*0.24;
+      sample.scale.y=slug.scale.y=1.48*fill;
+      sample.position.y=slug.position.y=0.39+0.74*fill;
+      heat.emissiveIntensity=st.heatKj/120;
+      column.scale.y=1.8*values[i]/range;
+      column.position.y=0.59+column.scale.y/2;
+      tag.write((i?{oil:'Yağ',al:'Alüminyum',iron:'Demir'}[st.material]:'Su')+'  +'+fmt(values[i],1)+' °C');
+    });
+    return ['Öz ısı · eşit kütle, eşit enerji',st.massKg+' kg     '+st.heatKj+' kJ     ΔT ölçeği 0–'+range+' °C'];
+  }};
+}
+
+function mechanics(k) {
+  const {root,box,cyl,ball,rail,group,metal,brass,dark,amber,cyan,vp,sim}=k;
+  const fall=sim.grade===11;
+  const body=group(root);
+  const arrow=vp.makeArrow3D(0x20dffd,0.037);
+  if(fall) {
+    for(const x of [-0.86,0.86]){
+      cyl(root,metal,x,1.38,0,0.055,2.76);
+      cyl(root,brass,x,0.1,0,0.2,0.2);
+    }
+    box(root,dark,0,2.76,0,1.95,0.1,0.4);
+    box(root,dark,0,0.08,0,1.9,0.16,0.8);
+    repeat(41,i=>box(root,i%5?metal:cyan,-0.75,0.3+i*0.056,0,i%5?0.16:0.28,0.014,0.024));
+    ball(body,brass,0,0,0,0.13);
+    return {body,arrow,update(st) {
+      const time=st.simT, h=st.gVal*time*time/2, v=st.gVal*time;
+      body.scale.setScalar(0.82+st.massKg*0.022);
+      body.position.y=0.3+0.028*(80-h);
+      arrow.set([0.42,body.position.y,0],[0,-Math.min(body.position.y-0.12,v*0.03),0]);
+      return ['Serbest düşme · 80 m',fmt(time,2)+' s     Δh '+fmt(h,2)+' m     v '+fmt(v,2)+' m/s'];
+    }};
+  }
+  rail(root,0,0.32,0,5,50);
+  for(const x of [-2.4,2.4]) box(root,dark,x,0.14,0,0.36,0.28,0.7);
+  box(body,cyan,0,0.25,0,0.68,0.31,0.44);
+  const load=box(body,brass,0,0.5,0,0.53,0.39,0.34);
+  const wheels=[-0.22,0.22].flatMap(x=>[-0.19,0.19].map(z=>cyl(body,dark,x,0.104,z,0.104,0.12,'z')));
+  const end=box(root,amber,0,0.67,-0.23,0.04,0.9,0.055);
+  return {body,end,arrow,update(st){
+    body.position.set(-2.5+0.5*st.simX,0.41,0);
+    end.position.x=-2.5+0.5*st.distM;
+    load.scale.y=st.massKg/10;
+    load.position.y=0.405+0.195*load.scale.y;
+    wheels.forEach(w=>w.rotation.z=-st.simX*0.5/0.104);
+    arrow.set([body.position.x,1.4,0],[st.forceN*0.021,0,0]);
+    return ['İş ve kinetik enerji · '+st.forceN+' N',fmt(st.simX,2)+' m    '+fmt(st.simX*st.forceN,1)+' J    '+fmt(st.simV,2)+' m/s'];
+  }};
+}
+
+function circuit({root,sim,box,cyl,ball,ring,segment,mat,ink,cyan,amber,brass,metal,dark,ivory,vp}) {
+  const rl=sim.grade===11;
+  box(root,ink,0,1.25,-0.31,5.55,2.48,0.17);
+  for(const x of [-2.56,2.56]) {
+    box(root,dark,x,0.08,0,0.32,0.16,1.02);
+    for(const y of [0.25,2.26]) cyl(root,brass,x,y,-0.18,0.061,0.06,'z');
+  }
+  const wire=(x,y,u,v)=>segment(root,metal,0.032,[x,y,0],[u,v,0]);
+  const pin=(x,y)=>cyl(root,brass,x,y,-0.065,0.083,0.27,'z');
+  const closedPath=[[-2.1,1.65],[-2.1,1.94],[2.1,1.94],[2.1,0.49],[-2.1,0.49],[-2.1,0.95]];
+  const openPath=[[-0.49,1.94],[1.65,1.94],[1.65,1.16],[-0.49,1.16],[-0.49,1.94]];
+  const charges=repeat(24,()=>ball(root,amber,0,0,0.065,0.043));
+  wire(-2.1,1.65,-2.1,1.94);wire(-2.1,1.94,-1.85,1.94);
+  wire(1.65,1.94,2.1,1.94);wire(2.1,1.94,2.1,0.49);
+  wire(2.1,0.49,-2.1,0.49);wire(-2.1,0.49,-2.1,0.95);
+  for(const [x,y] of closedPath) pin(x,y);
+  cyl(root,dark,-2.1,1.28,0,0.25,0.76);
+  cyl(root,0xdb5036,-2.1,1.54,0,0.255,0.26);
+  for(const y of [1.45,1.09]) box(root,ivory,-2.1,y,0.26,0.18,0.033,0.018);
+  box(root,ivory,-2.1,1.45,0.26,0.033,0.18,0.018);
+  const dialX=rl?-1.19:0, dialY=rl?1.08:0.99;
+  cyl(root,ivory,dialX,dialY,0.04,0.43,0.14,'z');
+  ring(root,brass,dialX,dialY,0.11,0.433,0.036);
+  repeat(13,i=>{
+    const a=(i-6)*0.21;
+    box(root,dark,dialX+0.349*Math.sin(a),dialY+0.349*Math.cos(a),0.119,0.012,i%3?0.044:0.08,0.01).rotation.z=-a;
+  });
+  const needle=segment(root,0xc92b26,0.017);
+  cyl(root,ink,dialX,dialY,0.14,0.05,0.042,'z');
+  const glow=mat(0xffbf49);
+  let blade,coil;
+  if(rl){
+    blade=segment(root,brass,0.052);
+    for(const x of [-1.85,-0.95,-0.49,1.65]) pin(x,1.94);
+    wire(-0.95,1.94,1.65,1.94);
+    for(const x of [-0.49,1.65]) wire(x,1.94,x,1.16);
+    wire(-0.49,1.16,1.65,1.16);
+    coil=makeHelixSpring(vp,13,0.19,0.029,0xde8549);
+    coil.rotation.z=-Math.PI/2;coil.position.set(0.58,1.94,0);coil.scale.y=1.81;root.add(coil);
+    cyl(root,brass,0.58,1.12,0,0.14,0.18);
+    ball(root,glow,0.58,1.42,0,0.24);
+  } else {
+    wire(-1.85,1.94,1.65,1.94);
+    cyl(root,glow,0,1.94,0,0.225,1.72,'x');
+    for(const x of [-0.8,-0.48,-0.2,0.34,0.81]) cyl(root,x>0?brass:dark,x,1.94,0,0.231,0.086,'x');
+  }
+  return {blade,needle,charges,update(st,m) {
+    const open=rl && st.switchState==='open';
+    const solution=rl?solveRL(st.inductance,st.resistance,st.voltage,st.switchState,st.simTime,st.iStart):null;
+    const I=rl?solution.current:st.volt/st.res;
+    if(rl){
+      blade.setEnds([-1.85,1.94,0],open?[-1.08,2.44,0]:[-0.95,1.94,0]);
+      coil.scale.x=coil.scale.z=0.76+0.15*Math.sqrt(st.inductance);
+      glow.emissiveIntensity=open?clamp(Math.abs(solution.emf)/Math.max(4,st.voltage*0.6),0,1.35):0;
+    } else glow.emissiveIntensity=I/12;
+    const fraction=rl?Math.abs(solution.emf)/Math.max(6,Math.ceil(st.voltage*1.2)):I/12;
+    const a=(clamp(fraction,0,1)-0.5)*2.52;
+    needle.setEnds([dialX,dialY,0.145],[dialX+0.32*Math.sin(a),dialY+0.32*Math.cos(a),0.145]);
+    const path=open?openPath:closedPath;
+    const progress=rl?st.phase*0.045:st.t*clamp(0.4+I*0.32,0.4,2.8)/6;
+    const lengths=path.slice(1).map(([x,y],i)=>Math.hypot(x-path[i][0],y-path[i][1]));
+    const total=lengths.reduce((a,b)=>a+b,0);
+    charges.forEach((p,i)=>{
+      p.visible=!rl||I>0.06;
+      p.material=open?cyan:amber;
+      let dist=((progress+i/charges.length)%1)*total;
+      let j=0;
+      while(j<lengths.length-1 && dist>lengths[j]) dist-=lengths[j++];
+      const u=dist/lengths[j];
+      p.position.set(...path[j].map((v,n)=>v+(path[j+1][n]-v)*u),0.065);
+    });
+    return rl?['RL · Anahtar '+m.row[0]+'    τ '+m.row[3]+' s','I '+m.row[4]+' A    ε '+m.row[5]+' V']:
+      ['Ohm yasası · '+st.volt+' V    '+st.res+' Ω','I '+m.row[2]+' A     P '+m.row[3]+' W'];
+  }};
+}
+
+function refraction({root,box,ball,segment,ring,mat,metal,brass,cyan,ivory,dark}) {
+  const y=1.42, origin=[0,y,0], red=mat(0xff3825,1,0.74);
+  box(root,dark,0,0.065,0,4.7,0.13,1.2);
+  const block=box(root,mat(0x27bee6,0.38),0,0.78,0,4.3,1.28,0.94);
+  ring(root,brass,0,y,-0.55,1.24,0.032);
+  repeat(72,i=>{
+    const a=i*Math.PI/36;
+    box(root,metal,1.2*Math.sin(a),y+1.2*Math.cos(a),-0.55,0.016,i%3?0.07:0.15,0.02).rotation.z=-a;
+  });
+  repeat(18,i=>box(root,ivory,0,0.23+i*0.14,0.035,0.011,0.071,0.01));
+  const incoming=segment(root,red), outgoing=segment(root,cyan), reflected=segment(root,red,0.008);
+  const source=segment(root,dark,0.085);
+  const dots=repeat(6,i=>ball(root,i<3?red:cyan,0,0,0,0.047));
+  return {incoming,outgoing,reflected,dots,update(st,m) {
+    const i=st.thetaI*D, r=Math.asin(Math.sin(i)/st.n2);
+    const p=[-Math.sin(i)*1.08,Math.cos(i)*1.08,0],q=[Math.sin(r)*1.08,-Math.cos(r)*1.08,0];
+    const at=(p,t)=>p.map((n,j)=>origin[j]+n*t);
+    incoming.setEnds(at(p,1),origin);outgoing.setEnds(origin,at(q,1));
+    source.setEnds(at(p,1),at(p,1.21));
+    reflected.setEnds(origin,at([-p[0],p[1],0],0.72));
+    reflected.visible=st.n2>1.02 && st.thetaI>0;
+    block.material.opacity=0.2+(st.n2-1)*0.3;
+    dots.forEach((dot,j)=>{
+      const u=(st.t*0.85/(j<3?1:st.n2)+(j%3)/3)%1;
+      dot.position.set(...(j<3?at(p,1-u):at(q,u)));
+    });
+    return ['Snell yasası · hava → n = '+m.row[1],'Geliş '+m.row[0]+'°    Kırılma '+m.row[2]+'°'];
+  }};
+}
+
+function shadow({root,group,cyl,ball,box,segment,mat,rail,brass,metal,dark,ivory,amber,cyan}) {
+  rail(root,0,0.14,0,5.4,54);
+  const mounts=repeat(3,()=>{
+    const g=group(root);
+    cyl(g,metal,0,0.84,0,0.028,1.28);
+    box(g,brass,0,0.26,0,0.28,0.08,0.4);
+    return g;
+  });
+  const source=ball(mounts[0],mat(0xffb022,1,1.1),0,1.49,0,1);
+  const obstacle=ball(mounts[1],dark,0,1.49,0,1);
+  const screen=cyl(mounts[2],ivory,0,1.49,0,1.23,0.048,'x');
+  const discs=[0x8297ac,0x122136,0x536b80].map((m,i)=>cyl(mounts[2],m,-0.03-i*0.012,1.49,0,1,0.009,'x'));
+  const rays=repeat(4,i=>segment(root,i<2?amber:cyan,0.009));
+  const edges=repeat(4,i=>segment(root,i<2?amber:cyan,0.009));
+  const earth=mat(0x2465ba);
+  return {source,obstacle,screen,discs,mounts,update(st) {
+    const s=solveShadow(st.mode,st.rSource,st.rObj,st.dSrcObj,st.dObjScr);
+    const unit=Math.min(5/(s.d1+s.d2+s.rS),1.2/Math.max(s.rPenumbra,s.rS));
+    const x0=-unit*(s.d1+s.d2)/2,x1=x0+unit*s.d1,x2=-x0;
+    mounts.forEach((g,i)=>g.position.x=[x0,x1,x2][i]);
+    source.scale.setScalar(s.isPoint?0.035:s.rS*unit);
+    obstacle.scale.setScalar(s.rO*unit);
+    obstacle.material=st.mode==='lunar'?earth:dark;
+    screen.material=st.mode==='solar'?earth:ivory;
+    [s.rPenumbra,s.rUmbra,s.rAntumbra].forEach((v,i)=>{
+      discs[i].visible=v>0;
+      discs[i].scale.x=discs[i].scale.z=v*unit;
+    });
+    rays.forEach((ray,i)=>{
+      const sign=i%2?-1:1;
+      const at=[x1,1.49+sign*s.rO*unit,0];
+      ray.setEnds([x0,1.49+(i<2?-sign:sign)*s.rS*unit,0],at);
+      edges[i].setEnds(at,[x2,1.49+sign*(i<2?s.rPenumbra:s.rUmbraSigned)*unit,0]);
+    });
+    return [s.status,'Tam '+fmt(s.rUmbra,2)+'    Dış '+fmt(s.rPenumbra,2)+'    Antumbra '+fmt(s.rAntumbra,2)];
+  }};
+}
+
+function scattering({root,group,box,cyl,ball,ring,mat,metal,brass,dark,cyan,amber,rail}) {
+  const radius=1.14, x=0.35, y=1.43;
+  rail(root,0,0.13,0,5.4,54);
+  const detector=group(root,x,y,0);
+  ring(detector,dark,0,0,-0.06,radius,0.091);
+  ring(detector,cyan,0,0,0.035,radius,0.018);
+  repeat(36,i=>{
+    const a=i*Math.PI/18;
+    box(detector,i%3?metal:brass,1.19*Math.cos(a),1.19*Math.sin(a),0.03,i%3?0.05:0.12,0.019,0.03).rotation.z=a;
+  });
+  cyl(root,metal,-2.12,0.74,0,0.062,1.2);
+  cyl(root,dark,-2.14,y,0,0.31,0.82,'x');
+  cyl(root,brass,-1.62,y,0,0.14,0.28,'x');
+  const foil=box(detector,mat(0xffbc29),0,0,0,0.046,0.91,0.59);
+  cyl(detector,metal,0,-0.82,-0.08,0.031,0.71);
+  const atom=group(root,2.25,1.44,0);
+  const core=ball(atom,amber,0,0,0,0.11);
+  const shells=[0.31,0.54].map(r=>ring(atom,cyan,0,0,0,r,0.012));
+  const cloud=ball(atom,mat(0xffc172,0.33),0,0,0,0.53);
+  const electrons=repeat(5,()=>ball(atom,cyan,0,0,0,0.052));
+  const particles=repeat(48,()=>ball(detector,amber,0,0,0,0.034));
+  const flashes=repeat(60,()=>ball(detector,cyan,0,0,0.06,0.087));
+  return {particles,flashes,foil,core,shells,cloud,update(st,m) {
+    foil.material.color.setHex(({29:0xbe6538,47:0xc6d4ea,79:0xffbd24})[st.foilZ]);
+    core.visible=st.model!=='thomson';cloud.visible=!core.visible;
+    shells.forEach(s=>s.visible=st.model==='bohr');
+    electrons.forEach((e,i)=>{
+      const a=i*2*Math.PI/5+(cloud.visible?0:st.t*(i<2?2:1));
+      const r=cloud.visible?0.36:i<2?0.31:0.54;
+      e.position.set(r*Math.cos(a),r*Math.sin(a),0);
+    });
+    particles.forEach((mesh,i)=>{
+      const p=st.particles[i]; mesh.visible=!!p;
+      if(!p)return;
+      const r=radius*clamp((p.s-0.45)/0.55,0,1);
+      mesh.position.set(p.s<0.45?-1.83*(1-p.s/0.45):r*Math.cos(p.theta),r*Math.sin(p.theta),0);
+    });
+    flashes.forEach((mesh,i)=>{
+      const p=st.flashes[i]; mesh.visible=!!p;
+      if(!p)return;
+      mesh.position.set(radius*Math.cos(p.theta),radius*Math.sin(p.theta),0.07);
+      mesh.scale.setScalar(p.life);
+    });
+    return [m.row[0]+' · Z = '+st.foilZ+'    '+st.energyMeV+' MeV','d₀ '+m.row[3]+' fm     Geri saçılma %'+m.row[5]];
+  }};
+}
+
+const models={
+  ...discoveryModels,
+  '9.2.1-kumpas':gauge, '9.2.6-destek':route, '9.4.3-destek':calorimetry,
+  '10.2.1-destek':mechanics, '10.3.2-destek':circuit, '11.1.2-destek':mechanics,
+  '11.2.11-ozinduksiyon':circuit, '11.3.1-golge':shadow, '11.3.5-destek':refraction,
+  '12.4.7-rutherford':scattering
+};
+
+export function createStudioRig(sim){
+  const build=models[sim.code.slice(4)];
+  if(!build) return null;
+  const camera=build===shadow?[-4.6,3.15,6.6]:build===route?[0,6.4,4.6]:undefined;
+  return {
+    setup3D(vp,state) { return apparatus(vp,sim,state,build,camera); },
+    update3D(vp,ctx,st) { ctx.update(st); }
+  };
+}

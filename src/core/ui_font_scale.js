@@ -1,5 +1,5 @@
 /**
- * TYMM Sanal Fizik Laboratuvarı — Küresel Yazı Boyutu Kontrolcüsü
+ * TYMM Sanal Fizik Laboratuarı — Küresel Yazı Boyutu Kontrolcüsü
  * Anasayfa ve tüm simülasyon ekranlarında okunabilirliği artırmak için
  * 88% – 130% aralığında senkronize yazı ölçeği sağlar.
  */

@@ -1,8 +1,9 @@
+import { compareMedia } from '../sims/grade10/wave_media.js';
 /**
  * Bespoke 3D Apparatus Rigs — 21 Supplementary TYMM Curriculum Experiments
  * Grades 9 (6), 10 (6), 11 (8), 12 (1)
  */
-import { CONST, conicalPendulum, fmt, parallelWireForces, transmissionLine, calcEyeOptics, ROAD_SURFACES } from './math.js';
+import { CONST, electromagnetState, conicalPendulum, fmt, parallelWireForces, transmissionLine, calcEyeOptics, ROAD_SURFACES } from './math.js';
 import {
   clamp, lerp, deg2rad, pbrMat, customMat, makeCordMat, addBench,
   makeHelixSpring, makeWheel3D, addBeakerWithFluid, addContactAO,
@@ -3830,11 +3831,7 @@ export function createSupplementaryRig3D(sim) {
         if (!ctx?.root) return;
         const st = state || {};
         const isLight = st.signal === 'light';
-        const simT = clamp(Number(st.simT ?? 0), 0, 5);
-        const speedMap = {
-          sound: { air: 343, water: 1480, glass: 5640, vacuum: 0 },
-          light: { air: 299702547, water: 224900000, glass: 203387000, vacuum: 299792458 }
-        };
+        const { lanes, t: realT, distance } = compareMedia(st);
         const medColors = {
           vacuum: { col: 0x1e1b4b, op: 0.55 },
           air: { col: 0xcbd5e1, op: 0.22 },
@@ -3843,18 +3840,13 @@ export function createSupplementaryRig3D(sim) {
         };
         const mA = st.mediumA || 'air';
         const mB = st.mediumB || 'water';
-        const spA = speedMap[isLight ? 'light' : 'sound'][mA] ?? 0;
-        const spB = speedMap[isLight ? 'light' : 'sound'][mB] ?? 0;
-        const slowest = Math.min(spA || Infinity, spB || Infinity);
-        const maxDur = Number.isFinite(slowest) && slowest > 0 ? 10 / slowest : 1;
-        const realT = (simT / 5) * maxDur * 1.15;
-
+        const [{ speed: spA }, { speed: spB }] = lanes;
         const updateLane = (lane, medKey, speed, accentHex) => {
           const mc = medColors[medKey] || medColors.air;
           lane.tubeMat.color.setHex(mc.col);
           lane.tubeMat.opacity = mc.op;
-          const frac = speed > 0 ? clamp((speed * realT) / 10, 0, 1) : 0;
-          const hit = speed > 0 && frac >= 0.99;
+          const frac = speed > 0 ? clamp((speed * realT) / distance, 0, 1) : 0;
+          const hit = speed > 0 && realT >= distance / speed;
           const xFront = lerp(-2.45, 2.45, frac);
 
           if (!speed) {
@@ -3871,7 +3863,7 @@ export function createSupplementaryRig3D(sim) {
             if (lane.ledLight) { lane.ledLight.color.setHex(0xf59e0b); lane.ledLight.intensity = 0.45; }
           }
 
-          const active = speed > 0 && simT > 0.01;
+          const active = speed > 0 && realT > 0;
           lane.beam.visible = isLight && active;
           lane.photon.visible = isLight && active;
           lane.ringMat.color.setHex(accentHex);
@@ -3989,13 +3981,17 @@ export function createSupplementaryRig3D(sim) {
         const magGrp = new THREE.Group();
         cyl(0.32, 0.32, 0.65, 22, darkMat, 0, 0, 0, magGrp);
         cyl(0.42, 0.42, 0.44, 24, copperMat, 0, 0, 0, magGrp);
-        for (const ry of [-0.14, 0, 0.14]) {
-          const rib = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.43, 0.022, 8, 28)), brassMat);
-          rib.rotation.x = Math.PI / 2;
-          rib.position.y = ry;
-          rib.castShadow = rib.receiveShadow = true;
-          magGrp.add(rib);
-        }
+        const makeWindings = (group, radius, thickness, x) => {
+          const geometry = vp.track(new THREE.TorusGeometry(radius, thickness, 8, 28));
+          return Array.from({ length: 16 }, () => {
+            const ring = new THREE.Mesh(geometry, brassMat);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.x = x;
+            group.add(ring);
+            return ring;
+          });
+        };
+        const craneWindings = makeWindings(magGrp, 0.425, 0.012, 0);
         cyl(0.49, 0.49, 0.06, 24, castMat, 0, 0.24, 0, magGrp);
         cyl(0.76, 0.78, 0.16, 26, castMat, 0, -0.36, 0, magGrp);
         for (let i = 0; i < 6; i++) {
@@ -4068,13 +4064,7 @@ export function createSupplementaryRig3D(sim) {
         cyl(0.38, 0.38, 0.85, 24, copperMat, -1.15, 0.75, 0, relayGrp);
         cyl(0.47, 0.47, 0.065, 24, ceramicMat, -1.15, 0.33, 0, relayGrp);
         cyl(0.47, 0.47, 0.065, 24, ceramicMat, -1.15, 1.18, 0, relayGrp);
-        for (const cy of [0.52, 0.75, 0.98]) {
-          const wr = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.39, 0.018, 8, 28)), brassMat);
-          wr.rotation.x = Math.PI / 2;
-          wr.position.set(-1.15, cy, 0);
-          wr.castShadow = true;
-          relayGrp.add(wr);
-        }
+        const relayWindings = makeWindings(relayGrp, 0.385, 0.018, -1.15);
         cyl(0.20, 0.24, 0.08, 18, castMat, -2.15, 0.19, 0, relayGrp);
         cyl(0.08, 0.10, 1.65, 16, brassMat, -2.15, 0.90, 0, relayGrp);
         cyl(0.045, 0.045, 0.32, 12, steelMat, -2.15, 1.68, 0, relayGrp, Math.PI / 2, 0);
@@ -4122,38 +4112,41 @@ export function createSupplementaryRig3D(sim) {
         const _rigPtLight = new THREE.PointLight(0x38bdf8, 0.85, 8);
         _rigPtLight.position.set(1.6, 2.6, 2.2);
         root.add(_rigPtLight);
-        return { root, craneGrp, relayGrp, cordL, cordR, magGrp, fieldRing, ironLoad, armPivot, movingContact, fixedContact, closedAngle, bulbMat, display, skipStudioPerimeter: true };
+        return { root, craneGrp, relayGrp, craneWindings, relayWindings, cordL, cordR, magGrp, fieldRing, ironLoad, armPivot, movingContact, fixedContact, closedAngle, bulbMat, display, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
-        const st = state || {};
-        const isCrane = (st.device || 'crane') === 'crane';
-        const active = Number(st.powered) === 1;
+        const { isCrane, active, visibleTurns, ok, result } = electromagnetState(state ?? {});
+        const windings = isCrane ? ctx.craneWindings : ctx.relayWindings;
+        windings.forEach((ring, i) => {
+          ring.visible = i < visibleTurns;
+          const offset = i / (visibleTurns - 1) - 0.5;
+          ring.position.y = isCrane ? 0.38 * offset : 0.75 + 0.72 * offset;
+        });
         ctx.craneGrp.visible = isCrane;
         ctx.relayGrp.visible = !isCrane;
 
         if (isCrane) {
-          const magY = active ? 1.85 : 0.92;
+          const magY = ok ? 1.85 : 0.92;
           ctx.magGrp.position.set(0.45, magY, 0);
           ctx.fieldRing.visible = active;
           orientCylinderSegment(vp.THREE, ctx.cordL, 0.26, 3.04, 0, 0.26, magY + 0.32, 0, 1);
           orientCylinderSegment(vp.THREE, ctx.cordR, 0.64, 3.04, 0, 0.64, magY + 0.32, 0, 1);
-          ctx.ironLoad.position.set(0.45, active ? magY - 0.59 : 0.21, 0);
-          ctx.ironLoad.rotation.z = active ? 0 : -0.06;
+          ctx.ironLoad.position.set(0.45, ok ? magY - 0.59 : 0.21, 0);
+          ctx.ironLoad.rotation.z = ok ? 0 : -0.06;
         } else {
-          ctx.armPivot.rotation.z = active ? ctx.closedAngle : 0.22;
-          ctx.bulbMat.emissiveIntensity = active ? 1.65 : 0.06;
+          ctx.armPivot.rotation.z = ok ? ctx.closedAngle : 0.22;
+          ctx.bulbMat.emissiveIntensity = ok ? 1.65 : 0.06;
         }
         if (ctx.display) {
           const modeLabel = isCrane ? 'Hurda vinci' : 'Elektromekanik röle';
-          const statusLabel = isCrane ? (active ? 'Yük tutuluyor' : 'Yük bırakıldı') : (active ? 'Kontak kapalı' : 'Kontak açık');
-          ctx.display.paint(`${modeLabel}|${active}`, (g) => {
+          ctx.display.paint(`${modeLabel}|${result}`, (g) => {
             g.fillStyle = '#e4f9ff';
             g.font = '700 32px system-ui';
             g.fillText(modeLabel, 22, 50);
-            g.fillStyle = active ? '#4ade80' : '#fca5a5';
+            g.fillStyle = ok ? '#4ade80' : '#fca5a5';
             g.font = '600 34px system-ui';
-            g.fillText(statusLabel, 22, 108);
+            g.fillText(result, 22, 108);
           });
         }
       },

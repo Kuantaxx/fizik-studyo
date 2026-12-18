@@ -881,3 +881,46 @@ export function solveMultiMotion(xA0, vA, vB0, aB, timeS) {
   }
   return { xA, xB, vB, gap, meetT, alwaysTogether, startsSideBySideBAhead };
 }
+
+export function solveHeatPump(roomT, setT, outT, qNeed) {
+  const tH = setT + 273.15;
+  const tC = outT + 273.15;
+  const dT = Math.max(tH - tC, 3);
+  const copCarnot = tH / dT;
+  const copReal = clamp(0.45 * copCarnot, 1.2, 7.5);
+  const powerEl = qNeed / copReal;
+  const qOutdoor = qNeed - powerEl;
+  const savingPct = (1 - 1 / copReal) * 100;
+  const heatingOn = roomT < setT;
+  const deflectionMm = (roomT - setT) * 1.15;
+  return { tH, tC, dT, copCarnot, copReal, powerEl, qOutdoor, savingPct, heatingOn, deflectionMm };
+}
+
+export function heatPumpState(st) {
+  const live = st.t > 0 && Number.isFinite(st.roomTDyn);
+  const roomT = live ? st.roomTDyn : clamp(st.roomT ?? 18, 12, 30);
+  const setT = clamp(st.setT ?? 22, 18, 26);
+  const outT = clamp(st.outT ?? 5, -15, 14);
+  const qNeed = clamp(st.qNeed ?? 4, 1, 8);
+  const r = solveHeatPump(roomT, setT, outT, qNeed);
+  if (live && typeof st.heaterOn === 'boolean') r.heatingOn = st.heaterOn;
+  return { roomT, setT, outT, qNeed, r };
+}
+
+export function electromagnetState(st) {
+  const active = Number(st.powered) === 1;
+  const isCrane = st.device !== 'relay';
+  const I = active ? Number(st.coilCurrent ?? 3) : 0;
+  const N = Number(st.turns ?? 300);
+  const visibleTurns = 4 + Math.round(N / 50);
+  const ni = I * N;
+  const fMagN = 9800 * Math.pow(ni / 900, 2);
+  const loadKg = Number(st.loadKg ?? 600);
+  const loadG = loadKg * CONST.g;
+  const threshN = isCrane ? loadG : 4200;
+  const ok = active && fMagN >= threshN;
+  const result = isCrane
+    ? (!active ? 'Yük bırakıldı' : ok ? 'Yük tutuluyor' : 'Aşırı yük')
+    : (!active ? 'Kontak açık' : ok ? 'Kontak kapalı' : 'Çekim yetersiz');
+  return { active, isCrane, I, N, visibleTurns, ni, fMagN, loadKg, loadG, threshN, ok, result };
+}

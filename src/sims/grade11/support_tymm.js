@@ -12,11 +12,14 @@ import {
   drawAtmosphere,
   drawBrassPin,
   drawContactShadow,
+  drawDigitalMeter,
+  drawGlassSlab,
   drawMetalRect,
   drawOpticalRail,
   drawPill,
   drawShadedSphere,
   drawStagePill,
+  drawStatusLED,
   drawStudioBoard,
   drawWoodBox,
   rgbaFromHex,
@@ -70,6 +73,14 @@ const OPTIC_ZONES = {
   '1.5': { k: 1.5, label: 'Odak–Merkez arası', desc: 'Gerçek · Ters · Büyük' },
   '0.6': { k: 0.6, label: 'Odak içi', desc: 'Sanal · Düz · Büyük' }
 };
+
+export function opticalPosition(st) {
+  const base = OPTIC_ZONES[st.zone] || OPTIC_ZONES['3'];
+  // The offered zones and ±0.3 f fine adjustment never reach the focal point.
+  const k = base.k + clamp(Number(st.dShift ?? 0), -0.3, 0.3);
+  const z = OPTIC_ZONES[k > 2 ? '3' : k === 2 ? '2' : k > 1 ? '1.5' : '0.6'];
+  return { k, z, focal: clamp(st.focal ?? 15, 10, 25) };
+}
 
 export const GRADE11_SUPPORT_SIMS = [
   /* =========================================================================
@@ -140,10 +151,23 @@ export const GRADE11_SUPPORT_SIMS = [
       st.angKey = st.angKey ?? '37';
       st.mag = st.mag ?? 25;
       st.t = 0;
+      st.puckFrac = 0;
+      st.puckSpeed = 0;
     },
-    onControlChange() {},
+    onControlChange(st) {
+      st.puckFrac = 0;
+      st.puckSpeed = 0;
+    },
     update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
+      const step = clamp(dt || 0, 0, 0.05);
+      const { mag } = this.vectorComponents(st);
+      const aNorm = (mag / 25) * 0.48;
+      st.puckSpeed = (st.puckSpeed || 0) + aNorm * step;
+      st.puckFrac = (st.puckFrac || 0) + st.puckSpeed * step;
+      if (st.puckFrac > 1.0) {
+        st.puckFrac = 0;
+        st.puckSpeed = 0;
+      }
     },
     vectorComponents(st) {
       const angle = SPECIAL_ANGLES[String(st.angKey)] || SPECIAL_ANGLES['37'];
@@ -159,7 +183,7 @@ export const GRADE11_SUPPORT_SIMS = [
           { label: 'Yatay F_x (cos)', value: fmt(fx, 1), unit: 'N' },
           { label: 'Düşey F_y (sin)', value: fmt(fy, 1), unit: 'N' },
           { label: 'Oranlar', value: `${fmt(a.cos, 2)} / ${fmt(a.sin, 2)}`, unit: '' },
-          { label: 'Kuvvet büyüklüğü', value: fmt(Math.hypot(fx, fy), 1), unit: 'N' }
+          { label: 'Pisagor Sağlaması', value: fmt(Math.hypot(fx, fy), 1), unit: `N (F = ${fmt(mag, 0)} N)` }
         ],
         headers: ['Üçgen', 'α (°)', 'F (N)', 'Yatay bileşen', 'Düşey bileşen'],
         row: [a.tri, `${a.deg}°`, fmt(mag, 0), fmt(fx, 1), fmt(fy, 1)],
@@ -185,6 +209,17 @@ export const GRADE11_SUPPORT_SIMS = [
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
+      const bTL11 = lab.toScreen(-7.25, 4.0);
+      const bBR11 = lab.toScreen(7.25, -4.0);
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.42)' : 'rgba(255, 255, 255, 0.56)';
+      ctx.strokeStyle = dark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(14, 116, 144, 0.24)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(bTL11.x, bTL11.y, bBR11.x - bTL11.x, bBR11.y - bTL11.y, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
       const { angle: a, mag, fx, fy } = this.vectorComponents(st);
       const trueRad = Math.atan2(a.sin, a.cos);
       const compact = lab.height < 300 || lab.width < 540;
@@ -194,7 +229,9 @@ export const GRADE11_SUPPORT_SIMS = [
       const pTopRight = lab.toScreen(1.0, 2.75);
       const ox = pOrigin.x;
       const oy = pOrigin.y;
-      const maxPx = Math.min(pTopRight.x - ox - 36, oy - pTopRight.y - 24);
+      const spaceX = pTopRight.x - ox;
+      const spaceY = oy - pTopRight.y;
+      const maxPx = Math.min(spaceX - Math.min(36, spaceX * 0.35), spaceY - Math.min(24, spaceY * 0.3));
       const len = maxPx * mag / 50;
       const tx = ox + len * a.cos;
       const ty = oy - len * a.sin;
@@ -312,6 +349,22 @@ export const GRADE11_SUPPORT_SIMS = [
       drawArrowPx(ctx, ox, oy, tx, oy, '#0ea5e9', 3.4, 8.5);
       drawArrowPx(ctx, tx, oy, tx, ty, '#22c55e', 3.4, 8.5);
       drawArrowPx(ctx, ox, oy, tx, ty, '#ef4444', 3.9, 9.6);
+      const pf = clamp(st.puckFrac || 0, 0, 1);
+      if (pf > 0.005) {
+        const px = ox + (tx - ox) * pf;
+        const py = oy + (ty - oy) * pf;
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = rgbaFromHex('#0ea5e9', 0.55);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, oy); ctx.stroke();
+        ctx.strokeStyle = rgbaFromHex('#22c55e', 0.55);
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ox, py); ctx.stroke();
+        ctx.restore();
+        drawShadedSphere(ctx, px, oy, 4.2, '#0ea5e9', { glow: 0.4 });
+        drawShadedSphere(ctx, ox, py, 4.2, '#22c55e', { glow: 0.4 });
+        drawShadedSphere(ctx, px, py, 5.8, '#ef4444', { glow: 0.6 });
+      }
       ctx.fillStyle = dark ? '#99d6e0' : '#298392';
       ctx.fillRect(tx - 2, oy + 2, 4, 6);
       ctx.fillStyle = dark ? '#87e2bf' : '#247b5b';
@@ -436,9 +489,7 @@ export const GRADE11_SUPPORT_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const { m, fp, nForce, fMax, moving, fs, fNet, acc } = solveHorizontalPull(st);
       const curveFn = (fVal) => (fVal <= fMax ? 0 : (fVal - fMax) / m);
@@ -732,13 +783,14 @@ export const GRADE11_SUPPORT_SIMS = [
           { value: '0.6', label: 'Odak içi (0,6f · Büyüteç)' }
         ]
       },
-      { id: 'focal', label: 'Odak uzaklığı (f)', min: 10, max: 25, step: 5, default: 15, unit: 'cm' }
+      { id: 'focal', label: 'Odak uzaklığı (f)', min: 10, max: 25, step: 5, default: 15, unit: 'cm' },
+      { id: 'dShift', label: 'İnce konum kaydırma', min: -0.3, max: 0.3, step: 0.1, default: 0, unit: 'f' }
     ],
     presets: [
-      { label: 'Ayna · Merkez Dışı (3f)', values: { optic: 'concave', zone: '3', focal: 15 } },
-      { label: 'Ayna · Merkezde (2f)', values: { optic: 'concave', zone: '2', focal: 15 } },
-      { label: 'Ayna · Makyaj Aynası (0,6f)', values: { optic: 'concave', zone: '0.6', focal: 15 } },
-      { label: 'Mercek · Büyüteç (0,6f)', values: { optic: 'lens', zone: '0.6', focal: 15 } }
+      { label: 'Ayna · Merkez Dışı (3f)', values: { optic: 'concave', zone: '3', focal: 15, dShift: 0 } },
+      { label: 'Ayna · Merkezde (2f)', values: { optic: 'concave', zone: '2', focal: 15, dShift: 0 } },
+      { label: 'Ayna · Makyaj Aynası (0,6f)', values: { optic: 'concave', zone: '0.6', focal: 15, dShift: 0 } },
+      { label: 'Mercek · Büyüteç (0,6f)', values: { optic: 'lens', zone: '0.6', focal: 15, dShift: 0 } }
     ],
     probe: {
       question: 'Odak uzaklığı 15 cm olan bir ince kenarlı merceğin 30 cm (2f) önüne konulan 4 cm boyundaki cismin görüntüsü nasıldır?',
@@ -750,21 +802,19 @@ export const GRADE11_SUPPORT_SIMS = [
       st.optic = st.optic ?? 'concave';
       st.zone = st.zone ?? '3';
       st.focal = st.focal ?? 15;
+      st.dShift = st.dShift ?? 0;
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const optic = st.optic === 'lens' ? 'lens' : 'concave';
-      const z = OPTIC_ZONES[String(st.zone)] || OPTIC_ZONES['3'];
-      const focal = clamp(st.focal ?? 15, 10, 25);
-      const dc = z.k * focal;
-      const dg = (z.k / (z.k - 1)) * focal;
+      const { k: kEff, z, focal } = opticalPosition(st);
+      const dc = kEff * focal;
+      const dg = (kEff / (kEff - 1)) * focal;
       const mag = -dg / dc;
       const isVirtual = dg < 0;
-      const curveFn = (fv) => Math.abs((z.k / (z.k - 1)) * fv);
+      const curveFn = (fv) => Math.abs((kEff / (kEff - 1)) * fv);
       const b = sampleBounds(curveFn, 10, 25, [0, Math.abs(dg)]);
       return {
         metrics: [
@@ -796,9 +846,7 @@ export const GRADE11_SUPPORT_SIMS = [
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const optic = st.optic === 'lens' ? 'lens' : 'concave';
-      const z = OPTIC_ZONES[String(st.zone)] || OPTIC_ZONES['3'];
-      const focal = clamp(st.focal ?? 15, 10, 25);
-      const k = z.k;
+      const { k, z, focal } = opticalPosition(st);
       const dgMult = k / (k - 1);
       const m = -dgMult / k;
       const isVirtual = dgMult < 0;
@@ -812,14 +860,14 @@ export const GRADE11_SUPPORT_SIMS = [
       const topLim = pTop.y;
       const ox = pAxis.x;
       const oy = pAxis.y;
-      const fPx = (pRailR.x - pRailL.x - 16) * focal / 150;
+      const fPx = (pRailR.x - pRailL.x - 16) * focal / Math.max(150, 2.12 * focal * Math.max(k, Math.abs(dgMult)));
       const availHalfY = Math.min(oy - topLim, railY - oy - 8);
       const elH = clamp(availHalfY * 0.90, 48, 138);
 
       // EXACT UNCLAMPED optical height
       const objH = clamp(
         Math.min(elH * 0.50, (availHalfY - 22) / Math.max(1, Math.abs(m))),
-        11,
+        1,
         48
       );
       const objX = ox - k * fPx;
@@ -973,6 +1021,25 @@ export const GRADE11_SUPPORT_SIMS = [
         ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(imgX, imgY); ctx.stroke();
         ctx.restore();
       }
+      // Animated photon pulses traveling along the two principal rays
+      const pT = st.t || 0;
+      const drawPulseSeg = (ax, ay, bx, by, col) => {
+        for (let k = 0; k < 2; k++) {
+          const u = (((pT * 0.55) + k * 0.5) % 1 + 1) % 1;
+          const px = ax + (bx - ax) * u;
+          const py = ay + (by - ay) * u;
+          ctx.fillStyle = rgbaFromHex(col, 0.42);
+          ctx.beginPath(); ctx.arc(px, py, 4.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(px, py, 2.0, 0, Math.PI * 2); ctx.fill();
+        }
+      };
+      drawPulseSeg(objX, objTipY, ox, objTipY, '#f59e0b');
+      drawPulseSeg(objX, objTipY, ox, oy, '#0ea5e9');
+      if (!isVirtual) {
+        drawPulseSeg(ox, objTipY, imgX, imgY, '#f59e0b');
+        drawPulseSeg(ox, oy, imgX, imgY, '#0ea5e9');
+      }
       ctx.restore();
 
       ctx.fillStyle = rgbaFromHex('#a855f7', 0.30);
@@ -1029,6 +1096,397 @@ export const GRADE11_SUPPORT_SIMS = [
         },
         { radius: 20, color: '#22c55e', hint: '⇄ Cismi bölgeye sürükle' }
       );
+    }
+  },
+
+  /* =========================================================================
+     FİZ.11.1.2-destek : Serbest Düşme Adım Adım (h = ½·g·t²)
+     ========================================================================= */
+  {
+    code: 'FİZ.11.1.2-destek',
+    outcomeCode: 'FİZ.11.1.2',
+    supplementary: true,
+    support: true,
+    supportOnly: true,
+    supportRef: 'TYMM 11.1.2 Destekleme',
+    grade: 11,
+    theme: 'Kuvvet ve Hareket',
+    title: 'Serbest Düşme Adım Adım',
+    outcome: 'Hava direncinin ihmal edildiği ortamda serbest düşen cismin eşit zaman aralıklarında aldığı yolları ve hız artışını analiz eder.',
+    misconception: 'Ağır cisimler hafif cisimlerden daha büyük ivmeyle düşer ve serbest düşen cisim her saniyede eşit yol alır.',
+    boundary: 'Hava direncinin ihmal edildiği ve yer çekimi ivmesinin yüksekliğe bağlı değişmediği sabit g varsayımı.',
+    probe: {
+      question: 'Hava direncinin ihmal edildiği ortamda (g = 10 m/s²) serbest bırakılan bir cisim 3 s sonunda kaç metre düşer?',
+      options: ['15 m', '30 m', '45 m', '90 m'],
+      correct: 2,
+      explain: 'Serbest düşmede h = ½·g·t² = 0,5 × 10 × 3² = 45 m yol alınır.'
+    },
+    steps: [
+      'Düşme süresini 1 s, 2 s ve 3 s yaparak alınan yolların 5 m, 20 m, 45 m (1 : 3 : 5 kuralı) arttığını gözlemleyin.',
+      'Kütleyi 1 kg ile 10 kg arasında değiştirerek düşme hızı ve yüksekliğinin nasıl etkilendiğini karşılaştırın.',
+      'Yer çekimi ivmesini Ay (1,62 m/s²) seçerek düşüşün nasıl yavaşladığını karşılaştırın.'
+    ],
+    controls: [
+      { id: 'timeS', label: 'Geçen süre (t)', unit: 's', min: 0.5, max: 4.0, step: 0.5, default: 2.0 },
+      { id: 'gVal', label: 'Yer çekimi (g)', unit: 'm/s²', min: 1.6, max: 10.0, step: 0.2, default: 10.0 },
+      { id: 'massKg', label: 'Cisim kütlesi (m)', unit: 'kg', min: 1, max: 10, step: 1, default: 2 }
+    ],
+    presets: [
+      { label: 'Dünya (g = 10 · t = 2 s)', values: { timeS: 2.0, gVal: 10.0, massKg: 2 } },
+      { label: '3 Saniye Düşüş (45 m)', values: { timeS: 3.0, gVal: 10.0, massKg: 5 } },
+      { label: 'Ay Yüzeyi (g = 1,6)', values: { timeS: 3.0, gVal: 1.6, massKg: 2 } }
+    ],
+    init(st) {
+      st.timeS = st.timeS ?? 2.0;
+      st.gVal = st.gVal ?? 10.0;
+      st.massKg = st.massKg ?? 2;
+      st.t = 0;
+      st.simT = st.timeS;
+      st.holdLeft = 1.1;
+    },
+    onControlChange(st) {
+      st.simT = clamp(Number(st.timeS) || 2, 0.5, 4.0);
+      st.holdLeft = 1.2;
+    },
+    update(st, dt) {
+      const step = clamp(dt || 0, 0, 0.05);
+      const tMax = clamp(Number(st.timeS) || 2, 0.5, 4.0);
+      if ((st.holdLeft || 0) > 0) {
+        st.holdLeft -= step;
+        if (st.holdLeft <= 0) st.simT = 0;
+        return;
+      }
+      const nextT = (st.simT || 0) + step;
+      if (nextT >= tMax) {
+        st.simT = tMax;
+        st.holdLeft = 1.25;
+      } else {
+        st.simT = nextT;
+      }
+    },
+    measure(st) {
+      const tS = clamp(Number(st.timeS) || 2, 0.5, 4.0);
+      const g = clamp(Number(st.gVal) || 10, 1.6, 10.0);
+      const h = 0.5 * g * tS * tS;
+      const v = g * tS;
+      const mass = clamp(Number(st.massKg) || 2, 1, 10);
+      return {
+        metrics: [
+          { label: 'Düşülen Yol (h)', value: fmt(h, 1), unit: 'm', accent: 'cyan' },
+          { label: 'Anlık Hız (v)', value: fmt(v, 1), unit: 'm/s', accent: 'emerald' },
+          { label: 'İvme (g)', value: fmt(g, 1), unit: 'm/s²', accent: 'amber' },
+          { label: 'Ağırlık', value: fmt(mass * g, 1), unit: 'N' }
+        ],
+        plot: {
+          title: 'Düşülen Yol – Zaman (h–t)',
+          xLabel: 't (s)',
+          yLabel: 'h (m)',
+          xMin: 0, xMax: 4, yMin: 0, yMax: 85,
+          curve: Array.from({ length: 17 }, (_, i) => {
+            const tt = i * 0.25;
+            return { x: tt, y: 0.5 * g * tt * tt };
+          }),
+          point: { x: tS, y: h }
+        },
+        headers: ['t (s)', 'g (m/s²)', 'h (m)', 'v (m/s)', 'm (kg)', 'Ağırlık (N)'],
+        row: [fmt(tS, 1), fmt(g, 1), fmt(h, 1), fmt(v, 1), fmt(mass, 1), fmt(mass * g, 1)]
+      };
+    },
+    render2D(lab, st) {
+      const { ctx } = lab;
+      const dark = Boolean(lab.isDark);
+      const tS = clamp(Number(st.timeS) || 2, 0.5, 4.0);
+      const curT = Number.isFinite(st.simT) ? clamp(st.simT, 0, tS) : tS;
+      const g = clamp(Number(st.gVal) || 10, 1.6, 10.0);
+      const m = clamp(Number(st.massKg) || 2, 1, 10);
+      const hMax = 80;
+      const h = 0.5 * g * curT * curT;
+      const v = g * curT;
+
+      lab.setView(4, 40, 124, 'm', 98);
+      lab.drawStudioBay({ mode: 'mechanics' });
+      const bTL = lab.toScreen(-50, 87);
+      const bBR = lab.toScreen(58, -7);
+      drawStudioBoard(ctx, bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y, dark, {
+        radius: 13, accent: '#0ea5e9', gridStep: 24, bolts: true, bezel: 4
+      });
+
+      // Brushed steel graduated drop tower with electromagnetic release arm & baseplate
+      const xTower = -26;
+      const pTop = lab.toScreen(xTower, hMax);
+      const pBot = lab.toScreen(xTower, 0);
+      const pBallX = lab.toScreen(-6, 0).x;
+      drawContactShadow(ctx, pTop.x + 24, pBot.y + 8, 62, 7, 0.36);
+      drawMetalRect(ctx, pTop.x - 24, pBot.y, 108, 12, { tone: 'dark', radius: 4 });
+      drawMetalRect(ctx, pTop.x - 8, pTop.y - 6, 16, pBot.y - pTop.y + 8, { tone: 'steel', radius: 4 });
+      drawMetalRect(ctx, pTop.x + 4, pTop.y - 6, pBallX - pTop.x + 6, 10, { tone: 'brass', radius: 3 });
+      drawStatusLED(ctx, pBallX, pTop.y - 1, 3.2, curT < 0.08 ? '#ef4444' : '#22c55e', true, dark);
+
+      // Graduated ruler ticks on the tower every 10 m
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(226,232,240,0.45)' : 'rgba(51,65,85,0.45)';
+      ctx.fillStyle = dark ? '#94a3b8' : '#475569';
+      ctx.font = `600 8.8px ${FONT_MONO}`;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let d = 0; d <= 80; d += 10) {
+        const py = lab.toScreen(xTower, hMax - d).y;
+        ctx.beginPath(); ctx.moveTo(pTop.x - 8, py); ctx.lineTo(pTop.x - 15, py); ctx.stroke();
+        if (d % 20 === 0) ctx.fillText(`${d}m`, pTop.x - 18, py);
+      }
+      // Vertical dashed drop axis
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = rgbaFromHex('#38bdf8', 0.35);
+      ctx.beginPath(); ctx.moveTo(pBallX, pTop.y + 6); ctx.lineTo(pBallX, pBot.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Photogate sensor brackets & strobe snapshots triggered as the ball falls past each whole second
+      for (let sec = 1; sec <= Math.floor(tS); sec++) {
+        const dropSec = 0.5 * g * sec * sec;
+        if (dropSec > hMax) continue;
+        const passed = curT >= sec - 0.01;
+        const pS = lab.toScreen(-6, hMax - dropSec);
+        drawMetalRect(ctx, pTop.x + 8, pS.y - 3, pS.x - pTop.x - 22, 6, { tone: 'dark', radius: 2 });
+        drawStatusLED(ctx, pS.x - 14, pS.y, 3.2, passed ? '#22c55e' : '#64748b', passed, dark);
+        if (passed) {
+          drawShadedSphere(ctx, pS.x, pS.y, 6.5, '#38bdf8', { glow: 0.3 });
+          drawPill(ctx, pS.x + 68, pS.y, `t=${sec}s · ${fmt(dropSec, 1)} m`, '#38bdf8', dark, { fontSize: 9.2, height: 17, mono: true });
+        }
+      }
+
+      // Active falling sphere (radius scaled mildly with mass) & velocity arrow
+      const curY = Math.max(0, hMax - h);
+      const pCur = lab.toScreen(-6, curY);
+      const ballR = clamp(9 + m * 0.55, 10, 15);
+      drawShadedSphere(ctx, pCur.x, pCur.y, ballR, '#f59e0b', { glow: 0.5 });
+      if (v > 0.3) {
+        drawArrowPx(ctx, pCur.x, pCur.y + ballR, pCur.x, pCur.y + ballR + Math.min(58, v * 1.4), '#10b981', 3.2, 8.5, { outline: true });
+      }
+
+      // Right telemetry column: 3 recessed digital studio meters
+      const mW = 114, mH = 54, mX = bBR.x - mW - 14;
+      drawDigitalMeter(ctx, mX, bTL.y + 18, mW, mH, {
+        title: 'DÜŞÜLEN YOL h', value: fmt(h, 1), unit: 'm', accent: '#38bdf8', dark, radius: 9
+      });
+      drawDigitalMeter(ctx, mX, bTL.y + 82, mW, mH, {
+        title: 'ANLIK HIZ v', value: fmt(v, 1), unit: 'm/s', accent: '#10b981', dark, radius: 9
+      });
+      drawDigitalMeter(ctx, mX, bTL.y + 146, mW, mH, {
+        title: 'SÜRE t', value: fmt(curT, 1), unit: 's', accent: '#f59e0b', dark, radius: 9
+      });
+
+      lab.registerHandle('drop_time', -6, curY, (_wx, wy) => {
+        const dropH = clamp(hMax - wy, 0.5 * g * 0.25, 0.5 * g * 16);
+        st.timeS = clamp(Math.round(Math.sqrt((2 * dropH) / g) * 2) / 2, 0.5, 4.0);
+        st.simT = st.timeS;
+        st.holdLeft = 1.2;
+        st.syncUI?.();
+      }, { color: '#f59e0b', radius: 15, hint: '⇅ Topu sürükleyerek düşme süresini (t) değiştir' });
+
+      drawStagePill(lab, 'bottom', `g = ${fmt(g, 1)} m/s² · Kütle: ${m} kg · Eşit sürede yollar 1 : 3 : 5 oranında artar`, '#10b981', dark, { fontSize: 9.5, height: 20 });
+    }
+  },
+
+  /* =========================================================================
+     FİZ.11.3.5-destek : Işığın Kırılması ve Normal Yaklaşımı (Snell Temeli)
+     ========================================================================= */
+  {
+    code: 'FİZ.11.3.5-destek',
+    outcomeCode: 'FİZ.11.3.5',
+    supplementary: true,
+    support: true,
+    supportOnly: true,
+    supportRef: 'TYMM 11.3.5 Destekleme',
+    grade: 11,
+    theme: 'Optik',
+    title: 'Işığın Kırılması ve Normal Yaklaşımı',
+    outcome: 'Işığın kırıcılık indisi farklı ortamlardan geçişinde normale yaklaşma ve normalden uzaklaşma kuralını uygular.',
+    misconception: 'Işık az yoğun ortamdan çok yoğun ortama geçerken normalden uzaklaşır ve hızı artar.',
+    boundary: 'Homojen ve izotrop saydam ortamlar ile düzlem ayırıcı yüzeyde tek renkli ışık ışını varsayımı.',
+    probe: {
+      question: 'Havadan (n₁ = 1,0) cama (n₂ = 1,5) 45° geliş açısıyla gelen bir ışık ışını cam ortamına geçerken nasıl kırılır?',
+      options: ['Normalden uzaklaşır ve hızlanır', 'Normale yaklaşır ve yavaşlar', 'Doğrultu değiştirmeden geçer', 'Tam yansıma yapar'],
+      correct: 1,
+      explain: 'Az yoğun ortamdan çok yoğun ortama geçen ışının hızı azalır (v = c/n) ve kırılan ışın normale yaklaşır (θ₂ < θ₁).'
+    },
+    steps: [
+      'Hava (n₁ = 1,0) ortamından suya (n₂ = 1,33) gelen ışının normale yaklaştığını (θ₂ < θ₁) gözlemleyin.',
+      'Cam (n₂ = 1,50) seçerek kırılmanın daha da arttığını doğrulayın.',
+      'Geliş açısını 0° yapın; yüzeye dik gelen ışının doğrultu değiştirmeden geçtiğini görün.'
+    ],
+    controls: [
+      { id: 'thetaI', label: 'Geliş açısı (θ₁)', unit: '°', min: 0, max: 75, step: 5, default: 45 },
+      { id: 'n2', label: 'Alt ortam indisi (n₂)', unit: '', min: 1.0, max: 1.8, step: 0.05, default: 1.5 }
+    ],
+    presets: [
+      { label: 'Hava → Su (n₂ = 1,35)', values: { thetaI: 45, n2: 1.35 } },
+      { label: 'Hava → Cam (n₂ = 1,50)', values: { thetaI: 45, n2: 1.5 } },
+      { label: 'Dik Geliş (θ₁ = 0°)', values: { thetaI: 0, n2: 1.5 } }
+    ],
+    init(st) {
+      st.thetaI = st.thetaI ?? 45;
+      st.n2 = st.n2 ?? 1.5;
+      st.t = 0;
+    },
+    update() {},
+    measure(st) {
+      const thI = clamp(Number(st.thetaI) || 0, 0, 75);
+      const n1 = 1.0;
+      const n2 = clamp(Number(st.n2) || 1.5, 1.0, 1.8);
+      const radI = (thI * Math.PI) / 180;
+      const radR = Math.asin(clamp((n1 / n2) * Math.sin(radI), 0, 1));
+      const thR = (radR * 180) / Math.PI;
+      const speedRatio = n1 / n2;
+      return {
+        metrics: [
+          { label: 'Kırılma Açısı (θ₂)', value: fmt(thR, 1), unit: '°', accent: 'cyan' },
+          { label: 'Sapma (θ₁ − θ₂)', value: fmt(thI - thR, 1), unit: '°', accent: 'amber' },
+          { label: 'Hız Oranı (v₂ / c)', value: fmt(speedRatio, 2), unit: '', accent: 'emerald' }
+        ],
+        plot: {
+          title: 'Kırılma Açısı – Geliş Açısı (θ₂–θ₁)',
+          xLabel: 'θ₁ (°)',
+          yLabel: 'θ₂ (°)',
+          xMin: 0, xMax: 75, yMin: 0, yMax: 75,
+          curve: Array.from({ length: 16 }, (_, i) => {
+            const a = i * 5;
+            const r = (Math.asin(clamp((n1 / n2) * Math.sin((a * Math.PI) / 180), 0, 1)) * 180) / Math.PI;
+            return { x: a, y: r };
+          }),
+          point: { x: thI, y: thR }
+        },
+        headers: ['θ₁ (°)', 'n₂', 'θ₂ (°)', 'v₂/c'],
+        row: [fmt(thI, 0), fmt(n2, 2), fmt(thR, 1), fmt(speedRatio, 2)]
+      };
+    },
+    render2D(lab, st) {
+      const { ctx } = lab;
+      const dark = Boolean(lab.isDark);
+      const thI = clamp(Number(st.thetaI) || 0, 0, 75);
+      const n2 = clamp(Number(st.n2) || 1.5, 1.0, 1.8);
+      const radI = (thI * Math.PI) / 180;
+      const radR = Math.asin(clamp((1 / n2) * Math.sin(radI), 0, 1));
+      const thR = (radR * 180) / Math.PI;
+
+      lab.setView(0.8, 0, 15.2, '', 8.8);
+      lab.drawStudioBay({ mode: 'optics' });
+      const bTL = lab.toScreen(-6.2, 3.45);
+      const bBR = lab.toScreen(7.8, -3.45);
+      drawStudioBoard(ctx, bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y, dark, {
+        radius: 13, accent: '#38bdf8', gridStep: 24, bolts: true, bezel: 4
+      });
+
+      const pO = lab.toScreen(-0.4, 0);
+      const tankLeft = bTL.x + 14;
+      const tankW = (bBR.x - 144) - tankLeft;
+
+      // Realistic lower optical glass/water slab
+      drawGlassSlab(ctx, tankLeft, pO.y, tankW, bBR.y - pO.y - 12, {
+        dark, tint: n2 > 1.42 ? '#38bdf8' : '#06b6d4', alpha: clamp(0.16 + (n2 - 1) * 0.28, 0.14, 0.42)
+      });
+
+      // Precision circular optical goniometer protractor centered at incidence point
+      const gR = Math.min(118, (bBR.y - pO.y) * 0.86);
+      ctx.save();
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.34)' : 'rgba(51,65,85,0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(pO.x, pO.y, gR, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(pO.x, pO.y, gR * 0.52, 0, Math.PI * 2); ctx.stroke();
+      for (let deg = 0; deg < 360; deg += 15) {
+        const rA = (deg * Math.PI) / 180;
+        const major = deg % 30 === 0;
+        ctx.beginPath();
+        ctx.moveTo(pO.x + Math.cos(rA) * (gR - (major ? 10 : 5)), pO.y + Math.sin(rA) * (gR - (major ? 10 : 5)));
+        ctx.lineTo(pO.x + Math.cos(rA) * gR, pO.y + Math.sin(rA) * gR);
+        ctx.stroke();
+      }
+      // Normal line
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = dark ? '#cbd5e1' : '#334155';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(pO.x, bTL.y + 18); ctx.lineTo(pO.x, bBR.y - 18); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `700 9.5px ${FONT_UI}`;
+      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+      ctx.textAlign = 'left';
+      ctx.fillText('Normal (N)', pO.x + 7, bTL.y + 30);
+      ctx.restore();
+
+      // Angle wedges for θ₁ and θ₂
+      if (thI > 2) {
+        ctx.save();
+        ctx.fillStyle = rgbaFromHex('#ef4444', 0.22);
+        ctx.beginPath();
+        ctx.moveTo(pO.x, pO.y);
+        ctx.arc(pO.x, pO.y, 44, -Math.PI * 0.5 - radI, -Math.PI * 0.5);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = rgbaFromHex('#22d3ee', 0.24);
+        ctx.beginPath();
+        ctx.moveTo(pO.x, pO.y);
+        ctx.arc(pO.x, pO.y, 44, Math.PI * 0.5 - radR, Math.PI * 0.5);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+
+      const rayLen = 2.95;
+      const srcW = { x: -0.4 - rayLen * Math.sin(radI), y: rayLen * Math.cos(radI) };
+      const dstW = { x: -0.4 + rayLen * Math.sin(radR), y: -rayLen * Math.cos(radR) };
+      const reflW = { x: -0.4 + rayLen * 0.72 * Math.sin(radI), y: rayLen * 0.72 * Math.cos(radI) };
+      const pSrc = lab.toScreen(srcW.x, srcW.y);
+      const pDst = lab.toScreen(dstW.x, dstW.y);
+      const pRefl = lab.toScreen(reflW.x, reflW.y);
+
+      // Soft laser bloom + crisp core rays + faint Fresnel surface reflection
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = rgbaFromHex('#ef4444', 0.26); ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(pSrc.x, pSrc.y); ctx.lineTo(pO.x, pO.y); ctx.stroke();
+      ctx.strokeStyle = rgbaFromHex('#22d3ee', 0.26); ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(pO.x, pO.y); ctx.lineTo(pDst.x, pDst.y); ctx.stroke();
+      if (n2 > 1.02 && thI > 0) {
+        ctx.strokeStyle = rgbaFromHex('#ef4444', 0.28); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(pO.x, pO.y); ctx.lineTo(pRefl.x, pRefl.y); ctx.stroke();
+      }
+      ctx.restore();
+
+      drawArrowPx(ctx, pSrc.x, pSrc.y, pO.x, pO.y, '#ef4444', 3.4, 9, { outline: true });
+      drawArrowPx(ctx, pO.x, pO.y, pDst.x, pDst.y, '#22d3ee', 3.4, 9, { outline: true });
+      const pulseBase = (st.t || 0) * 0.85;
+      for (let k = 0; k < 3; k++) {
+        const uIn = (pulseBase + k / 3) % 1;
+        drawShadedSphere(ctx, pSrc.x + (pO.x - pSrc.x) * uIn, pSrc.y + (pO.y - pSrc.y) * uIn, 3.6, '#fca5a5', { glow: 0.55 });
+        const uOut = (pulseBase / n2 + k / 3) % 1;
+        drawShadedSphere(ctx, pO.x + (pDst.x - pO.x) * uOut, pO.y + (pDst.y - pO.y) * uOut, 3.6, '#67e8f9', { glow: 0.55 });
+      }
+
+      // Machined aluminum laser diode housing rotated toward pO
+      ctx.save();
+      ctx.translate(pSrc.x, pSrc.y);
+      ctx.rotate(Math.atan2(pO.y - pSrc.y, pO.x - pSrc.x));
+      drawMetalRect(ctx, -28, -9, 32, 18, { tone: 'dark', radius: 4 });
+      drawStatusLED(ctx, -18, 0, 3, '#ef4444', true, dark);
+      ctx.restore();
+      drawShadedSphere(ctx, pO.x, pO.y, 4.5, '#fef08a', { glow: 0.7 });
+
+      // Right telemetry deck: 3 recessed digital studio meters
+      const mW = 116, mH = 54, mX = bBR.x - mW - 14;
+      drawDigitalMeter(ctx, mX, bTL.y + 18, mW, mH, {
+        title: 'GELİŞ θ₁', value: fmt(thI, 0), unit: '°', accent: '#ef4444', dark, radius: 9
+      });
+      drawDigitalMeter(ctx, mX, bTL.y + 82, mW, mH, {
+        title: 'KIRILMA θ₂', value: fmt(thR, 1), unit: '°', accent: '#22d3ee', dark, radius: 9
+      });
+      drawDigitalMeter(ctx, mX, bTL.y + 146, mW, mH, {
+        title: 'HIZ v₂ / c', value: fmt(1 / n2, 2), unit: '', accent: '#10b981', dark, radius: 9
+      });
+
+      lab.registerHandle('ray_angle', srcW.x, srcW.y, (wx, wy) => {
+        const ang = Math.atan2(Math.max(0, -0.4 - wx), Math.max(0.2, wy)) * (180 / Math.PI);
+        st.thetaI = clamp(Math.round(ang / 5) * 5, 0, 75);
+        st.syncUI?.();
+      }, { color: '#ef4444', radius: 15, hint: 'Lazer kaynağını sürükleyerek geliş açısını (θ₁) değiştir' });
+
+      drawStagePill(lab, 'bottom', thI === 0 ? 'Dik gelen ışın kırılmadan geçer' : (n2 > 1 ? `Hava → Ortam (n₂=${fmt(n2, 2)}): Işın normale yaklaşır (θ₂ < θ₁)` : 'Aynı ortam: Doğrultu değişmez'), '#10b981', dark, { fontSize: 9.5, height: 20 });
     }
   }
 ];

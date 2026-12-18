@@ -11,7 +11,7 @@ import { DEG, drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactSh
 import { drawSkyBackdrop, drawInstrumentPill } from './g9_visual_kit.js';
 
 /* ---------- 1. Scaled 3-vector solver ---------- */
-function solveScaledVectors(k1, angA, k2, angB, k3, angC) {
+export function solveScaledVectors(k1, angA, k2, angB, k3, angC) {
   const baseA = 4;
   const baseB = 3;
   const baseC = 3;
@@ -141,7 +141,7 @@ const INSULATION_MATERIALS = {
   pur: { name: 'Poliüretan Köpük (PUR)', k: 0.024, color: '#fed7aa', darkColor: '#9a3412' }
 };
 
-function solveWallThermal(matKey, insCm, tIn, tOut) {
+export function solveWallThermal(matKey, insCm, tIn, tOut) {
   const mat = INSULATION_MATERIALS[matKey] || INSULATION_MATERIALS.eps;
   const dBrick = 0.20;
   const kBrick = 0.60;
@@ -229,9 +229,30 @@ export const GRADE9_ENRICHMENT_SIMS = [
       correct: 2,
       explanation: '1,5A⃗ = (6, 0) br ve −2B⃗ = (0, −6) br olur. R = √(6² + (−6)²) = √72 ≈ 8,49 br bulunur.'
     },
-    init(st) { st.t = 0; },
-    onControlChange() {},
-    update() {},
+    init(st) {
+      st.t = 0;
+      st.puckX = 0;
+      st.puckY = 0;
+      st.puckVx = 0;
+      st.puckVy = 0;
+    },
+    onControlChange(st) {
+      if (!Number.isFinite(st.puckX)) { st.puckX = 0; st.puckY = 0; st.puckVx = 0; st.puckVy = 0; }
+    },
+    update(st, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      const s = solveScaledVectors(st.k1, st.angA, st.k2, st.angB, st.k3, st.angC);
+      if (!Number.isFinite(st.puckX)) { st.puckX = 0; st.puckY = 0; st.puckVx = 0; st.puckVy = 0; }
+      const h = d / 4;
+      for (let i = 0; i < 4; i++) {
+        const ax = 24 * (s.rx - st.puckX) - 6.4 * st.puckVx;
+        const ay = 24 * (s.ry - st.puckY) - 6.4 * st.puckVy;
+        st.puckVx += ax * h;
+        st.puckVy += ay * h;
+        st.puckX += st.puckVx * h;
+        st.puckY += st.puckVy * h;
+      }
+    },
     measure(st) {
       const s = solveScaledVectors(st.k1, st.angA, st.k2, st.angB, st.k3, st.angC);
       const fn = (k) => solveScaledVectors(k, st.angA, st.k2, st.angB, st.k3, st.angC).rMag;
@@ -404,6 +425,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
       ctx.fillText('+y (br)', yEnd.x, yEnd.y - 7);
 
       // Subtle dashed base unit reference vectors (A, B, C) from origin
+      const ghostTags = [];
       const drawGhostRef = (mag, deg, color, tag) => {
         const gx = mag * Math.cos(deg * DEG);
         const gy = mag * Math.sin(deg * DEG);
@@ -425,7 +447,15 @@ export const GRADE9_ENRICHMENT_SIMS = [
         ctx.font = '600 9.5px "Outfit", system-ui, sans-serif';
         ctx.fillStyle = rgbaFromHex(toneColor(color, dark), 0.72);
         ctx.textAlign = 'center';
-        ctx.fillText(tag, p1.x + Math.cos(-deg * DEG) * 10, p1.y + Math.sin(-deg * DEG) * 10 + 3);
+        let lx = p1.x + Math.cos(-deg * DEG) * 10;
+        let ly = p1.y + Math.sin(-deg * DEG) * 10 + 3;
+        const offsets = [0, -13, 13, -26, 26];
+        for (const dy of offsets) {
+          const hit = ghostTags.some((g) => Math.abs(lx - g.x) < 15 && Math.abs((ly + dy) - g.y) < 12);
+          if (!hit) { ly += dy; break; }
+        }
+        ghostTags.push({ x: lx, y: ly });
+        ctx.fillText(tag, lx, ly);
         ctx.restore();
       };
 
@@ -454,6 +484,19 @@ export const GRADE9_ENRICHMENT_SIMS = [
       const p2 = toVecPx(s.ax + s.bx, s.ay + s.by);
       const pR = toVecPx(s.rx, s.ry);
       const pRx = toVecPx(s.rx, 0);
+      if ((st.t || 0) > 0.01 && Number.isFinite(st.puckX) && Number.isFinite(st.puckY)) {
+        const pLive = toVecPx(st.puckX, st.puckY);
+        ctx.save();
+        ctx.strokeStyle = rgbaFromHex(PALETTE.emerald, 0.45);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(pLive.x, pLive.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = rgbaFromHex(PALETTE.emerald, 0.25);
+        ctx.beginPath(); ctx.arc(pLive.x, pLive.y, 12, 0, Math.PI * 2); ctx.fill();
+        drawShadedSphere(ctx, pLive.x, pLive.y, 6, PALETTE.emerald, { rim: true });
+        ctx.restore();
+      }
 
       // Shaded polygon fill of the vector chain + right triangle for Rx / Ry projections
       if (s.rMag > 0.08) {
@@ -490,15 +533,21 @@ export const GRADE9_ENRICHMENT_SIMS = [
         ctx.stroke();
         ctx.setLineDash([]);
 
-        if (Math.abs(s.rx) > 0.25) {
-          drawPill(ctx, (p0.x + pRx.x) * 0.5, pRx.y + (s.ry >= 0 ? 15 : -15), `Rₓ=${fmt(s.rx, 1)}`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 7, mono: true });
+        if (Math.abs(s.rx) > 0.25 && Math.abs(s.ry) > 0.35) {
+          const rxMidX = (p0.x + pRx.x) * 0.5;
+          const nearAxisLabel = Math.abs(rxMidX - (xEnd.x - 24)) < 54;
+          const rxY = pRx.y + ((s.ry >= 0 && !nearAxisLabel) ? 16 : -16);
+          drawPill(ctx, rxMidX, rxY, `Rₓ=${fmt(s.rx, 1)}`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 7, mono: true });
         }
         if (Math.abs(s.ry) > 0.25) {
-          const rightLimit = (typeof pBR !== 'undefined' && typeof pTL !== 'undefined')
-            ? (pBR.x - clamp((pBR.x - pTL.x) * 0.30, 178, 240) - 22)
-            : (lab.width - (lab.insets?.right || 0) - 220);
+          const rightLimit = lab.width - (lab.insets?.right || 0) - 220;
           const ryPlaceLeft = s.rx < 0 || pRx.x + 64 > rightLimit;
-          drawPill(ctx, pRx.x + (ryPlaceLeft ? -34 : 34), (pRx.y + pR.y) * 0.5, `Rᵧ=${fmt(s.ry, 1)}`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 7, mono: true });
+          const ryX = pRx.x + (ryPlaceLeft ? -34 : 34);
+          let ryY = (pRx.y + pR.y) * 0.5;
+          if (Math.abs(ryY - (xEnd.y + 15)) < 18 && ryX > xEnd.x - 72) {
+            ryY -= 20;
+          }
+          drawPill(ctx, ryX, ryY, `Rᵧ=${fmt(s.ry, 1)}`, PALETTE.emerald, dark, { fontSize: 9.6, height: 18, padX: 7, mono: true });
         }
 
         // Resultant azimuth angle wedge
@@ -1595,13 +1644,13 @@ export const GRADE9_ENRICHMENT_SIMS = [
         const maxF = Math.max(10000, s.effBuoyant, s.weight, s.normal);
         const fScale = 1.95 / maxF;
         const fkBaseY = vesselY + 0.56;
-        const gBaseY = s.onBottom ? vesselY + 0.20 : vesselY - 0.56;
+        const gBaseY = s.onBottom ? vesselY + 0.62 : vesselY - 0.56;
         lab.drawVector(-0.4, fkBaseY, 0, Math.min(2.2, s.effBuoyant * fScale), {
           color: PALETTE.emerald,
           label: `F_k = ${fmt(s.effBuoyant / 1000, 2)} kN`,
           width: 3.1
         });
-        lab.drawVector(s.onBottom ? -0.95 : -0.4, gBaseY, 0, -Math.min(s.onBottom ? 0.92 : 2.2, s.weight * fScale), {
+        lab.drawVector(s.onBottom ? -0.95 : -0.4, gBaseY, 0, -Math.min(s.onBottom ? 0.78 : 2.2, s.weight * fScale), {
           color: PALETTE.orange,
           label: `G = ${fmt(s.weight / 1000, 2)} kN`,
           width: 3.1
@@ -1758,13 +1807,27 @@ export const GRADE9_ENRICHMENT_SIMS = [
       correct: 1,
       explanation: 'Kararlı hâlde tüm seri katmanlardan geçen ısı akısı q aynıdır. Her katmandaki sıcaklık düşümü ΔTᵢ = q · (dᵢ / kᵢ) olduğundan ısıl direnci en büyük katmanda ΔT en büyüktür.'
     },
-    init(st) { st.phase = 0; },
-    onControlChange() {},
-    update(st, dt) { st.phase = (st.phase + dt) % 1000; },
+    init(st) {
+      st.phase = 0;
+      st.tInDyn = st.tIn ?? 22;
+    },
+    onControlChange(st) {
+      st.tInDyn = st.tIn ?? 22;
+    },
+    update(st, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      st.phase = ((st.phase || 0) + d) % 1000;
+      if (!Number.isFinite(st.tInDyn)) st.tInDyn = st.tIn ?? 22;
+      const s = solveWallThermal(st.mat, st.insCm, st.tInDyn, st.tOut);
+      const lo = Math.min(st.tIn, st.tOut);
+      const hi = Math.max(st.tIn, st.tOut);
+      st.tInDyn = clamp(st.tInDyn - s.uVal * (st.tInDyn - st.tOut) * 0.05 * d, lo, hi);
+    },
     measure(st) {
-      const s = solveWallThermal(st.mat, st.insCm, st.tIn, st.tOut);
-      const fn = (cm) => Math.abs(solveWallThermal(st.mat, cm, st.tIn, st.tOut).flux);
-      const b = sampleBounds(fn, 2, 16, [0, Math.abs(s.flux)]);
+      const liveTIn = st.t > 0 && Number.isFinite(st.tInDyn) ? st.tInDyn : st.tIn;
+      const s = solveWallThermal(st.mat, st.insCm, liveTIn, st.tOut);
+      const fn = (cm) => Math.abs(solveWallThermal(st.mat, cm, liveTIn, st.tOut).flux);
+      const b = sampleBounds(fn, 0, 16, [0, Math.abs(s.flux)]);
       return {
         metrics: [
           { label: 'Isı Akısı |q|', value: fmt(Math.abs(s.flux), 1), unit: 'W/m²' },
@@ -1778,13 +1841,13 @@ export const GRADE9_ENRICHMENT_SIMS = [
           title: 'Isı Akısı |q| – Yalıtım Kalınlığı',
           xLabel: 'Yalıtım Kalınlığı d (cm)',
           yLabel: 'Isı Akısı |q| (W/m²)',
-          xMin: 2,
+          xMin: 0,
           xMax: 16,
           yMin: 0,
           yMax: Math.max(5, b.yMax),
           color: PALETTE.amber,
           curveFn: fn,
-          point: { x: st.insCm, y: Math.abs(s.flux) }
+          point: { x: s.dIns * 100, y: Math.abs(s.flux) }
         }
       };
     },
@@ -1793,9 +1856,10 @@ export const GRADE9_ENRICHMENT_SIMS = [
       lab.drawStudioBay({ mode: 'wave' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
-      const s = solveWallThermal(st.mat, st.insCm, st.tIn, st.tOut);
       const phase = Number(st.phase) || 0;
-      const heatOut = st.tIn >= st.tOut;
+      const liveTIn = st.t > 0 && Number.isFinite(st.tInDyn) ? st.tInDyn : st.tIn;
+      const s = solveWallThermal(st.mat, st.insCm, liveTIn, st.tOut);
+      const heatOut = liveTIn >= st.tOut;
 
       const frame = lab.drawScienceFrame(-6.5, 3.62, 6.5, -3.12, { radius: 14 });
       const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
@@ -1825,7 +1889,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
       ctx.clip();
 
       // Left indoor ambience vs right outdoor ambience (adapts automatically in summer/winter)
-      const inWarm = st.tIn >= 18;
+      const inWarm = liveTIn >= 18;
       const outCold = st.tOut <= 10;
       const outHot = st.tOut >= 26;
 
@@ -1952,7 +2016,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
       drawConcreteSlab(wallBotY, Math.max(24, fy + fh - wallBotY));
 
       // Flanking precision thermometers
-      lab.drawThermometer(x0W - 2.35, -1.85, 3.65, st.tIn, -15, 45);
+      lab.drawThermometer(x0W - 2.35, -1.85, 3.65, liveTIn, -15, 45);
       lab.drawThermometer(x4W + 2.35, -1.85, 3.65, st.tOut, -15, 45);
 
       // Soft cast ambient occlusion flanking the wall edges
@@ -2110,11 +2174,11 @@ export const GRADE9_ENRICHMENT_SIMS = [
       }
 
       // Continuous interface temperature gradient profile overlaid with soft tinted fill
-      const tMin = Math.min(st.tIn, st.tOut) - 4;
-      const tMax = Math.max(st.tIn, st.tOut) + 4;
+      const tMin = Math.min(liveTIn, st.tOut) - 4;
+      const tMax = Math.max(liveTIn, st.tOut) + 4;
       const tToY = (tc) => wallBotY - 22 - ((tc - tMin) / Math.max(1, tMax - tMin)) * (wallH - 46);
       const profPts = [
-        { x: x0 - 38, t: st.tIn, show: false },
+        { x: x0 - 38, t: liveTIn, show: false },
         { x: x0, t: s.temps[0], show: true },
         { x: x1, t: s.temps[1], show: false },
         { x: x2, t: s.temps[2], show: wIns > 0 },
@@ -2174,12 +2238,12 @@ export const GRADE9_ENRICHMENT_SIMS = [
       const headY = fy + (wallTopY - 22 - fy) * 0.5;
       const narrowWall = fw < 540;
       if (narrowWall) {
-        drawPill(ctx, fx + 10, headY, `İÇ · ${fmt(st.tIn, 0)}°C`, inWarm ? PALETTE.orange : PALETTE.cyan, dark, { align: 'left', fontSize: 9.2, height: 19, dot: true });
+        drawPill(ctx, fx + 10, headY, `İÇ · ${fmt(liveTIn, 0)}°C`, inWarm ? PALETTE.orange : PALETTE.cyan, dark, { align: 'left', fontSize: 9.2, height: 19, dot: true });
         drawPill(ctx, fx + fw - 10, headY, `DIŞ · ${fmt(st.tOut, 0)}°C`, outCold ? PALETTE.cyan : PALETTE.amber, dark, { align: 'right', fontSize: 9.2, height: 19, dot: true });
       } else {
-        drawPill(ctx, fx + 14, headY, `İÇ ORTAM · ${fmt(st.tIn, 0)} °C`, inWarm ? PALETTE.orange : PALETTE.cyan, dark, { align: 'left', fontSize: 10.4, height: 22, dot: true });
+        drawPill(ctx, fx + 14, headY, `İÇ ORTAM · ${fmt(liveTIn, 0)} °C`, inWarm ? PALETTE.orange : PALETTE.cyan, dark, { align: 'left', fontSize: 10.4, height: 22, dot: true });
         drawPill(ctx, fx + fw - 14, headY, `DIŞ ORTAM · ${fmt(st.tOut, 0)} °C`, outCold ? PALETTE.cyan : PALETTE.amber, dark, { align: 'right', fontSize: 10.4, height: 22, dot: true });
-        drawPill(ctx, (x0 + x4) * 0.5, headY, `${s.mat.name}  ·  ΔT = ${fmt(Math.abs(st.tIn - st.tOut), 0)} °C`, PALETTE.violet, dark, { fontSize: 10.2, height: 22 });
+        drawPill(ctx, (x0 + x4) * 0.5, headY, `${s.mat.name}  ·  ΔT = ${fmt(Math.abs(liveTIn - st.tOut), 0)} °C`, PALETTE.violet, dark, { fontSize: 10.2, height: 22 });
       }
 
       // Bottom concrete band dimension bracket for insulation thickness
@@ -2201,7 +2265,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
       const pBot = lab.toScreen(0, -3.52);
       drawPill(
         ctx, pBot.x, pBot.y,
-        `U = ${fmt(s.uVal, 2)} W/m²K  ·  Akı q = ${fmt(absFlux, 1)} W/m²  ·  Tasarruf %${fmt(s.savingPct, 0)}  ·  10 m² Günlük ${fmt(s.dailyKwhPer10m2, 1)} kWh`,
+        `U = ${fmt(s.uVal, 2)} W/m²K  ·  Akı |q| = ${fmt(absFlux, 1)} W/m²  ·  Tasarruf %${fmt(s.savingPct, 0)}  ·  10 m² Günlük ${fmt(s.dailyKwhPer10m2, 1)} kWh`,
         s.savingPct >= 50 ? PALETTE.emerald : s.savingPct >= 20 ? PALETTE.amber : PALETTE.red,
         dark,
         { fontSize: 10.6, height: 24, mono: false }

@@ -73,9 +73,36 @@ export const GRADE11_ENRICHMENT_SIMS = [
       correct: 1,
       explanation: 'v < v_ideal olduğunda normal kuvvetin yatay bileşeni gereken merkezcil kuvvetten büyüktür; araç içeri kaymak ister ve statik sürtünme eğim boyunca yukarı etki ederek dengeyi sağlar.'
     },
-    init(st) { st.phase = 0; },
-    onControlChange() {},
-    update(st, dt) { st.phase = (st.phase + dt) % 100; },
+    init(st) {
+      st.phase = 0;
+      st.slipOff = 0;
+      st.slipVel = 0;
+    },
+    onControlChange(st) {
+      st.slipOff = 0;
+      st.slipVel = 0;
+    },
+    update(st, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      st.phase = ((st.phase || 0) + d * st.speedKmh / 3.6 / 12) % 1;
+      const s = solveBankedTurn(st.radius, st.angle, st.muS, st.speedKmh);
+      if (!Number.isFinite(st.slipOff)) { st.slipOff = 0; st.slipVel = 0; }
+      if (s.status === 'safe') {
+        // Static friction holds & centers car on ideal lane
+        const acc = -18 * st.slipOff - 6.5 * st.slipVel;
+        st.slipVel += acc * d;
+        st.slipOff = clamp(st.slipOff + st.slipVel * d, -36, 36);
+      } else {
+        // Real radial slip acceleration along bank when |fReq| > fMax
+        const fExcess = Math.max(0, Math.abs(s.fReq) - s.fMax);
+        const dir = s.status === 'out' ? 1 : -1;
+        const aSlope = dir * clamp((fExcess / Math.max(500, s.mass)) * 22, 18, 95);
+        st.slipVel = clamp(st.slipVel + (aSlope - 1.8 * st.slipVel) * d, -55, 55);
+        st.slipOff += st.slipVel * d;
+        if (st.slipOff >= 36) { st.slipOff = 36; st.slipVel *= -0.15; }
+        if (st.slipOff <= -36) { st.slipOff = -36; st.slipVel *= -0.15; }
+      }
+    },
     measure(st) {
       const s = solveBankedTurn(st.radius, st.angle, st.muS, st.speedKmh);
       const fnMax = (th) => solveBankedTurn(st.radius, th, st.muS, st.speedKmh).vMaxKmh;
@@ -228,8 +255,17 @@ export const GRADE11_ENRICHMENT_SIMS = [
       ctx.fillStyle = roadKind === 'ice' ? 'rgba(255,255,255,0.58)' : roadKind === 'wet' ? 'rgba(186,230,253,0.28)' : 'rgba(250,204,21,0.45)';
       ctx.fillRect(6, -12, slopeLen - 8, 2.2);
 
-      // Rear-profile shaded touring car resting flush on road surface (subtle slip shudder when unsafe)
-      const slipOff = s.status === 'out' ? 22 + Math.sin(phase * 10) * 3 : s.status === 'in' ? -22 + Math.sin(phase * 10) * 3 : 0;
+      // Her 12 m yol için şerit işaretleri aracın altından bir kez geçer.
+      ctx.fillStyle = roadKind === 'ice' ? '#0369a1' : '#f8fafc';
+      for (const lane of [0.16, 0.84]) {
+        const x = slopeLen * lane;
+        const y = -10 + 10 * phase;
+        ctx.fillRect(x - 3, y, 6, Math.min(5, -y));
+        if (y > -5) ctx.fillRect(x - 3, -10, 6, 5 + y);
+      }
+
+      // Rear-profile shaded touring car resting flush on road surface (real radial slip offset)
+      const slipOff = Number.isFinite(st.slipOff) ? st.slipOff : 0;
       const carX = slopeLen * 0.50 + slipOff;
       const carY = -12;
       lab.drawCarPx(carX, carY, 80, 50, {
@@ -375,7 +411,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       ctx.textAlign = 'right';
       ctx.fillText(`${s.brakingScaleM} m`, laneX + laneW, absY + 63);
 
-      drawPill(ctx, fx + 14, fy + 22, `Zemin: ${roadKind === 'ice' ? 'Buzlu' : roadKind === 'wet' ? 'Islak' : 'Kuru Asfalt'} (μₛ = ${fmt(st.muS, 2)})`, roadKind === 'ice' ? PALETTE.cyan : roadKind === 'wet' ? PALETTE.amber : PALETTE.emerald, dark, { align: 'left', fontSize: 10.2, height: 22, dot: true });
+      drawPill(ctx, fx + 14, fy + 22, `Zemin: ${roadKind === 'ice' ? 'Buzlu' : roadKind === 'wet' ? 'Islak' : 'Kuru Asfalt'} (μₛ = ${fmt(st.muS, 2)})`, roadKind === 'ice' ? PALETTE.cyan : roadKind === 'wet' ? PALETTE.amber : PALETTE.emerald, dark, { align: 'left', fontSize: fw < 540 ? 9.0 : 10.2, height: 22, dot: true, maxWidth: Math.max(120, fw * 0.44) });
 
       ctx.restore();
       ctx.save();
@@ -868,9 +904,9 @@ export const GRADE11_ENRICHMENT_SIMS = [
       correct: 2,
       explanation: 'İlk yüzeyde n_hava·sin(i) = n_cam·sin(r), paralel ikinci yüzeyde n_cam·sin(r) = n_hava·sin(e) yazılır. Dolayısıyla çıkış açısı e = i = 50° olur.'
     },
-    init() {},
+    init(st) { st.pulseT = 0; },
     onControlChange() {},
-    update() {},
+    update(st, dt) { st.pulseT = (st.pulseT || 0) + clamp(dt || 0, 0, 0.05); },
     measure(st) {
       const s = solveParallelSlab(st.medium, st.incDeg, st.thickCm);
       const fn = (ang) => solveParallelSlab(st.medium, ang, st.thickCm).dCm;
@@ -1057,6 +1093,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       ctx.beginPath(); ctx.moveTo(pEn.x, pEn.y); ctx.lineTo(pRef.x, pRef.y); ctx.stroke();
 
       // Multi-pass volumetric laser rays (outer halo + crisp crimson + incandescent white core)
+      const pulseT = st.pulseT || 0;
       const drawLaserSeg = (a, b, alpha = 1) => {
         ctx.save();
         ctx.lineCap = 'round';
@@ -1069,6 +1106,15 @@ export const GRADE11_ENRICHMENT_SIMS = [
         ctx.strokeStyle = `rgba(254, 242, 242, ${0.92 * alpha})`;
         ctx.lineWidth = 1.15;
         ctx.stroke();
+        for (let k = 0; k < 2; k++) {
+          const u = (((pulseT * 0.6) + k * 0.5) % 1 + 1) % 1;
+          const px = a.x + (b.x - a.x) * u;
+          const py = a.y + (b.y - a.y) * u;
+          ctx.fillStyle = `rgba(254, 202, 202, ${0.55 * alpha})`;
+          ctx.beginPath(); ctx.arc(px, py, 5.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.restore();
       };
       drawLaserSeg(pSrc, pEn, 1);
@@ -1214,9 +1260,9 @@ export const GRADE11_ENRICHMENT_SIMS = [
       correct: 1,
       explanation: 'Afokal Kepler teleskobunda odak noktaları çakışır: L = f_obj + f_ok = 77,5 cm ve |M| = f_obj / f_ok = 75 / 2,5 = 30×.'
     },
-    init() {},
+    init(st) { st.pulseT = 0; },
     onControlChange() {},
-    update() {},
+    update(st, dt) { st.pulseT = (st.pulseT || 0) + clamp(dt || 0, 0, 0.05); },
     measure(st) {
       const s = solveCompoundOptic(st.inst, st.f1, st.f2, st.tube);
       const fn = (fe) => solveCompoundOptic(st.inst, st.f1, fe, st.tube).magAbs;
@@ -1345,6 +1391,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       const imgTipY = axisY + Math.min(15 + (s.isScope ? 9 : s.magObj * 1.5), (eyePx.x - focusX) * 0.67);
 
       // Multi-pass volumetric optical rays (parallel tilted starlight for telescope; bright specimen cone for microscope)
+      const pulseT = st.pulseT || 0;
       const drawRay = (pts, color) => {
         ctx.save();
         ctx.strokeStyle = rgbaFromHex(color, dark ? 0.25 : 0.16);
@@ -1356,6 +1403,17 @@ export const GRADE11_ENRICHMENT_SIMS = [
         ctx.strokeStyle = toneColor(color, dark);
         ctx.lineWidth = 1.9;
         ctx.stroke();
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [ax, ay] = pts[i];
+          const [bx, by] = pts[i + 1];
+          const u = (((pulseT * 0.58) + i * 0.25) % 1 + 1) % 1;
+          const px = ax + (bx - ax) * u;
+          const py = ay + (by - ay) * u;
+          ctx.fillStyle = rgbaFromHex(color, 0.45);
+          ctx.beginPath(); ctx.arc(px, py, 4.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(px, py, 1.9, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.restore();
       };
 

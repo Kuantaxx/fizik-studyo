@@ -277,8 +277,24 @@ export const GRADE9_FLUIDS = [
       correct: 2,
       explanation: 'Katı basıncı yüzeye dik kuvvet ile doğru, temas yüzey alanı ile ters orantılıdır. Ağırlık iki katına çıkıp temas alanı yarıya indiğinde basınç 4 katına çıkar.'
     },
-    init() {},
-    update() {},
+    init(state) {
+      const G = (state.mass ?? 8) * CONST.g;
+      const P = (G * Math.cos(deg2rad(state.inclineDeg ?? 0))) / (state.area ?? 0.2);
+      state.sinkCur = clamp((P / 3500) * 0.72, 0.04, 0.85);
+      state.sinkVel = 0;
+    },
+    update(state, dt) {
+      const step = clamp(dt || 0, 0, 0.05);
+      const G = state.mass * CONST.g;
+      const P = (G * Math.cos(deg2rad(state.inclineDeg))) / state.area;
+      const targetSink = clamp((P / 3500) * 0.72, 0.04, 0.85);
+      const sCur = Number.isFinite(state.sinkCur) ? state.sinkCur : targetSink;
+      const sVel = Number.isFinite(state.sinkVel) ? state.sinkVel : 0;
+      // Viscoelastic damped sponge compression dynamics
+      const acc = 120 * (targetSink - sCur) - 14 * sVel;
+      state.sinkVel = sVel + acc * step;
+      state.sinkCur = clamp(sCur + state.sinkVel * step, 0.02, 0.92);
+    },
     render2D(lab, state) {
       lab.setView(0, 0.3, 15);
       lab.drawStudioBay({ mode: 'fluid' });
@@ -290,8 +306,8 @@ export const GRADE9_FLUIDS = [
       const N = G * Math.cos(alpha);
       const P = N / state.area; // Pa
 
-      // Visual sponge depression proportional to pressure (clamped cleanly)
-      const sink = clamp((P / 3500) * 0.72, 0.04, 0.85);
+      // Visual sponge depression driven by viscoelastic damped dynamics
+      const sink = Number.isFinite(state.sinkCur) ? state.sinkCur : clamp((P / 3500) * 0.72, 0.04, 0.85);
       const blockW = clamp(0.9 + state.area * 5.8, 1.1, 3.9);
       const blockH = clamp(1.0 + state.mass * 0.075, 1.1, 2.5);
 
@@ -974,8 +990,37 @@ export const GRADE9_FLUIDS = [
     },
     init(state) {
       state.probeX = -4.2;
+      state.t = 0;
+      state.depthDyn = state.depth ?? 1.2;
+      state.depthVel = 0;
+      state.slosh = 0.16;
+      state.sloshVel = 0;
     },
-    update() {},
+    onControlChange(state, key) {
+      if (key === 'density' || key === 'gravity') {
+        state.slosh = 0.16;
+        state.sloshVel = 0;
+      }
+    },
+    update(state, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      const targetD = clamp(state.depth ?? 1.2, 0.1, 2.0);
+      if (!Number.isFinite(state.depthDyn)) {
+        state.depthDyn = targetD;
+        state.depthVel = 0;
+      }
+      const gRatio = clamp((state.gravity || 9.81) / 9.81, 0.15, 1.5);
+      const sloshK = 20 * gRatio;
+      const h = d / 4;
+      for (let i = 0; i < 4; i++) {
+        const accD = 34 * (targetD - state.depthDyn) - 10.5 * state.depthVel;
+        state.depthVel += accD * h;
+        state.depthDyn = clamp(state.depthDyn + state.depthVel * h, 0.1, 2.0);
+        const accS = -sloshK * (state.slosh || 0) - 3.6 * (state.sloshVel || 0);
+        state.sloshVel = (state.sloshVel || 0) + accS * h;
+        state.slosh = clamp((state.slosh || 0) + state.sloshVel * h, -0.35, 0.35);
+      }
+    },
     render2D(lab, state) {
       lab.setView(0.7, 0.1, 19.8);
       lab.drawStudioBay({ mode: 'fluids' });
@@ -1283,7 +1328,8 @@ export const GRADE9_FLUIDS = [
       }
 
       // Pressure probe position clamped inside the 4 vessels' actual wall geometry at probeY
-      const probeY = surfaceY - state.depth * mToW;
+      const liveDepth = Number.isFinite(state.depthDyn) ? state.depthDyn : state.depth;
+      const probeY = surfaceY - liveDepth * mToW;
       const clampProbeX = (wx, wy) => {
         const u = clamp((wy - baseTop) / (3.0 - baseTop), 0, 1);
         const vesselRanges = [
@@ -1546,8 +1592,35 @@ export const GRADE9_FLUIDS = [
       correct: 2,
       explanation: 'Açık hava basıncını dengeleyen sıvı basıncı yalnızca dikey yüksekliğe bağlıdır. Boru eğildiğinde dikey yükseklik (76 cm) sabit kalır, ancak aynı dikey yüksekliği sağlamak için boru içindeki sıvı sütununun uzunluğu artar.'
     },
-    init() {},
-    update() {},
+    init(state) {
+      state.t = 0;
+      const b0 = barometerTube(state);
+      state.hDyn = b0.height;
+      state.hVel = 0;
+      state.colDyn = b0.length;
+      state.colVel = 0;
+    },
+    update(state, dt) {
+      const d = clamp(dt || 0, 0, 0.05);
+      const { height: hTarget, length: colTarget, tubeLength } = barometerTube(state);
+      if (!Number.isFinite(state.hDyn) || !Number.isFinite(state.colDyn)) {
+        state.hDyn = hTarget;
+        state.hVel = 0;
+        state.colDyn = colTarget;
+        state.colVel = 0;
+      }
+      const k = state.fluidRho >= 10000 ? 28 : 16;
+      const damp = 5.4;
+      const h = d / 4;
+      for (let i = 0; i < 4; i++) {
+        const aH = k * (hTarget - state.hDyn) - damp * state.hVel;
+        state.hVel += aH * h;
+        state.hDyn = clamp(state.hDyn + state.hVel * h, 0, tubeLength);
+        const aC = k * (colTarget - state.colDyn) - damp * state.colVel;
+        state.colVel += aC * h;
+        state.colDyn = clamp(state.colDyn + state.colVel * h, 0, tubeLength);
+      }
+    },
     render2D(lab, state) {
       lab.setView(0.5, 0.8, 17.5, '', 10);
       lab.drawStudioBay({ mode: 'fluid' });
@@ -1661,9 +1734,11 @@ export const GRADE9_FLUIDS = [
 
       // Tilted glass barometer tube pivoted at (0, poolSurfaceY)
       const piv = lab.toScreen(0, poolSurfaceY);
+      const colLiveM = Number.isFinite(state.colDyn) ? state.colDyn : colLenM;
+      const hLiveM = Number.isFinite(state.hDyn) ? state.hDyn : hMeters;
       const tubeW = 0.60 * lab.scale;
       const tubeLenPx = tubeLenM * mToW * lab.scale;
-      const colLenPx = colLenM * mToW * lab.scale;
+      const colLenPx = colLiveM * mToW * lab.scale;
       const subPx = 0.72 * lab.scale;
 
       ctx.save();
@@ -1738,7 +1813,7 @@ export const GRADE9_FLUIDS = [
       }, { radius: 18, color: PALETTE.emerald, hint: 'Boru Eğimi' });
 
       // Vertical height measurement line h (stays constant regardless of tilt!)
-      const hWorld = hMeters * mToW;
+      const hWorld = hLiveM * mToW;
       const hTopY = poolSurfaceY + hWorld;
       const rulerX = -4.6;
       const rTop = lab.toScreen(rulerX, hTopY);

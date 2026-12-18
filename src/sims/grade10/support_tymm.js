@@ -12,11 +12,14 @@ import {
   drawAtmosphere,
   drawBrassPin,
   drawContactShadow,
+  drawDigitalMeter,
   drawDimBracket,
   drawMetalRect,
+  drawOpticalRail,
   drawPill,
   drawShadedSphere,
   drawStagePill,
+  drawStatusLED,
   drawStudioBoard,
   drawResistorSymbol,
   drawWirePath,
@@ -271,7 +274,7 @@ function drawMeterNode(ctx, cx, cy, r, symbol, valueText, color, dark, subPos = 
   ctx.restore();
 }
 
-function solveSimpleCircuit(mode, cells, r1, r2) {
+export function solveSimpleCircuit(mode, cells, r1, r2) {
   const v = cells * 6;
   if (mode === 'parallel') {
     const rEq = (r1 * r2) / (r1 + r2);
@@ -344,10 +347,15 @@ export const GRADE10_SUPPORT_SIMS = [
       st.x0 = st.x0 ?? 10;
       st.timeS = st.timeS ?? 5;
       st.t = 0;
+      st.liveX = st.x0;
     },
-    onControlChange() {},
+    onControlChange(st) {
+      st.liveX = (st.x0 ?? 10) + (st.speed ?? 6) * (st.timeS ?? 5);
+    },
     update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
+      const step = clamp(dt || 0, 0, 0.05);
+      st.animT = ((st.animT || 0) + step) % 10;
+      st.liveX = (st.x0 ?? 10) + (st.speed ?? 6) * st.animT;
     },
     measure(st) {
       const v = clamp(st.speed ?? 6, 2, 12);
@@ -391,7 +399,8 @@ export const GRADE10_SUPPORT_SIMS = [
       const v = clamp(st.speed ?? 6, 2, 12);
       const x0 = clamp(st.x0 ?? 10, 0, 20);
       const timeS = Math.round(clamp(st.timeS ?? 5, 0, 10));
-      const dx = v * timeS;
+      const tEff = (st.animT && st.animT > 0.02) ? st.animT : timeS;
+      const dx = v * tEff;
       const xCur = x0 + dx;
       const maxX = 140;
       const compact = lab.height < 300 || lab.width < 540;
@@ -806,9 +815,7 @@ export const GRADE10_SUPPORT_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const conn = st.conn === 'parallel' ? 'parallel' : 'series';
       const cells = Math.round(clamp(st.cells ?? 2, 1, 4));
@@ -1108,9 +1115,7 @@ export const GRADE10_SUPPORT_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const lam = clamp(st.lambdaCm ?? 4, 2, 8);
       const amp = clamp(st.ampCm ?? 2.0, 0.5, 3.0);
@@ -1181,9 +1186,10 @@ export const GRADE10_SUPPORT_SIMS = [
       }
       ctx.fillStyle = sheetG;
       ctx.fillRect(gridLeft, gridTop, gridPxW, gridBot - gridTop);
-      // Top metallic clipboard clamp & synchronous harmonic driver plunger block on left edge
+      // Sabit ölçüm eğrisi üzerinde titreşim kaynağı
       drawMetalRect(ctx, (gridLeft + gridRight) * 0.5 - 38, gridTop - 13, 76, 10, { tone: 'brass', radius: 3, rivets: true, rivetInset: 4 });
-      const drvY = sy(amp * Math.sin((st.t || 0) * freq * 2 * Math.PI * 0.4));
+      const phase = (st.t || 0) * freq * 2 * Math.PI;
+      const drvY = sy(amp * Math.cos(phase));
       drawMetalRect(ctx, gridLeft - 24, sy(0) - 24, 14, 48, { tone: 'anodized', radius: 3 });
       drawShadedSphere(ctx, gridLeft - 17, drvY, 4.4, '#38bdf8', { glow: 0.65 });
       ctx.strokeStyle = '#cbd5e1';
@@ -1293,6 +1299,20 @@ export const GRADE10_SUPPORT_SIMS = [
       ctx.lineWidth = 3.2;
       ctx.stroke();
 
+      // Hareketli dalga ve sabit ölçüm işaretleri aynı uzamsal ölçeği kullanır.
+      ctx.save();
+      ctx.strokeStyle = toneColor('#0ea5e9', dark);
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const xCm = cols * i / samples;
+        const y = sy(amp * Math.cos(2 * Math.PI * xCm / lam - phase));
+        if (i) ctx.lineTo(sx(xCm), y);
+        else ctx.moveTo(sx(xCm), y);
+      }
+      ctx.stroke();
+      ctx.restore();
       for (let c = 0; c <= cols + 0.01; c += lam) {
         drawBrassPin(ctx, sx(c), sy(amp), 4.0, 'cyan');
       }
@@ -1336,6 +1356,521 @@ export const GRADE10_SUPPORT_SIMS = [
 
       drawStagePill(lab, 'top', 'Her büyük karenin kenarı 1 cm', dark ? '#0ea5e9' : '#16a34a', dark, { fontSize: 9.8, height: 21 });
       drawStagePill(lab, 'bottom', `Frekans ${fmt(freq, 1)} Hz · Sürat ${fmt(speed, 1)} cm/s · 12 cm’de ${fmt(12 / lam, 2)} tam dalga`, '#0ea5e9', dark, { fontSize: 9.4, height: 20, mono: true });
+    }
+  },
+
+  /* =========================================================================
+     FİZ.10.2.1-destek : İş ve Kinetik Enerji Temeli (W = F · Δx)
+     ========================================================================= */
+  {
+    code: 'FİZ.10.2.1-destek',
+    outcomeCode: 'FİZ.10.2.1',
+    supplementary: true,
+    support: true,
+    supportOnly: true,
+    supportRef: 'TYMM 10.2.1 Destekleme',
+    grade: 10,
+    theme: 'Enerji',
+    title: 'İş ve Kinetik Enerji Temeli',
+    outcome: 'Hareket doğrultusundaki kuvvet bileşeni ile yer değiştirme arasındaki ilişkiyi kurarak yapılan işi kinetik enerji değişimine bağlar.',
+    misconception: 'Cisme kuvvet uygulandığında yer değiştirme olmasa da fiziksel anlamda iş yapılır.',
+    boundary: 'Sürtünmesiz yatay düzlemde yola paralel sabit kuvvet ve durgun hâlden başlama varsayımı.',
+    probe: {
+      question: 'Sürtünmesiz yatay düzlemde durgun 2 kg kütleli bloğa 20 N yatay kuvvet 5 m boyunca uygulanırsa bloğun kazandığı kinetik enerji kaç J olur?',
+      options: ['20 J', '50 J', '100 J', '200 J'],
+      correct: 2,
+      explain: 'Net kuvvetin yaptığı iş W = F·Δx = 20 × 5 = 100 J olup doğrudan kinetik enerjiye dönüşür.'
+    },
+    steps: [
+      'Kuvveti sabit tutup bloğu sağa sürükleyerek yer değiştirme arttıkça yapılan işin (W) doğrusal arttığını görün.',
+      'Kütleyi iki katına çıkarın; aynı işte kinetik enerjinin değişmediğini ama son hızın azaldığını karşılaştırın.',
+      'Yer değiştirmeyi 0 m yapın; kuvvet sıfır olmasa da yapılan işin 0 J olduğunu doğrulayın.'
+    ],
+    controls: [
+      { id: 'forceN', label: 'Yatay kuvvet (F)', unit: 'N', min: 5, max: 50, step: 5, default: 20 },
+      { id: 'distM', label: 'Yer değiştirme (Δx)', unit: 'm', min: 0, max: 10, step: 1, default: 5 },
+      { id: 'massKg', label: 'Kütle (m)', unit: 'kg', min: 1, max: 10, step: 1, default: 2 }
+    ],
+    presets: [
+      { label: 'Temel Örnek (20 N · 5 m)', values: { forceN: 20, distM: 5, massKg: 2 } },
+      { label: 'Yer Değiştirme Yok (W = 0)', values: { forceN: 30, distM: 0, massKg: 2 } },
+      { label: 'Ağır Blok (8 kg)', values: { forceN: 40, distM: 6, massKg: 8 } }
+    ],
+    init(st) {
+      st.forceN = st.forceN ?? 20;
+      st.distM = st.distM ?? 5;
+      st.massKg = st.massKg ?? 2;
+      st.t = 0;
+      st.simX = st.distM;
+      st.simV = Math.sqrt((2 * st.forceN * st.distM) / st.massKg);
+      st.holdLeft = 1.1;
+    },
+    onControlChange(st) {
+      const F = clamp(Number(st.forceN) || 20, 5, 50);
+      const dx = clamp(Number(st.distM) || 0, 0, 10);
+      const m = clamp(Number(st.massKg) || 2, 1, 10);
+      st.simX = dx;
+      st.simV = Math.sqrt((2 * F * dx) / m);
+      st.holdLeft = 1.2;
+    },
+    update(st, dt) {
+      const step = clamp(dt || 0, 0, 0.05);
+      const F = clamp(Number(st.forceN) || 20, 5, 50);
+      const dx = clamp(Number(st.distM) || 0, 0, 10);
+      const m = clamp(Number(st.massKg) || 2, 1, 10);
+      if (dx <= 0.01) {
+        st.simX = 0;
+        st.simV = 0;
+        st.holdLeft = 0;
+        return;
+      }
+      if ((st.holdLeft || 0) > 0) {
+        st.holdLeft -= step;
+        if (st.holdLeft <= 0) {
+          st.simX = 0;
+          st.simV = 0;
+        }
+        return;
+      }
+      const a = F / m;
+      const nextV = (st.simV || 0) + a * step;
+      const nextX = (st.simX || 0) + (st.simV || 0) * step + 0.5 * a * step * step;
+      if (nextX >= dx) {
+        st.simX = dx;
+        st.simV = Math.sqrt((2 * F * dx) / m);
+        st.holdLeft = 1.25;
+      } else {
+        st.simX = nextX;
+        st.simV = nextV;
+      }
+    },
+    measure(st) {
+      const F = clamp(Number(st.forceN) || 20, 5, 50);
+      const dx = clamp(Number(st.distM) || 0, 0, 10);
+      const m = clamp(Number(st.massKg) || 2, 1, 10);
+      const W = F * dx;
+      const vFinal = Math.sqrt((2 * W) / m);
+      return {
+        metrics: [
+          { label: 'Yapılan İş (W)', value: fmt(W, 1), unit: 'J', accent: 'emerald' },
+          { label: 'Kinetik Enerji (E_k)', value: fmt(W, 1), unit: 'J', accent: 'cyan' },
+          { label: 'Son Sürat (v)', value: fmt(vFinal, 2), unit: 'm/s', accent: 'amber' }
+        ],
+        plot: {
+          title: 'Yapılan İş – Yer Değiştirme (W–Δx)',
+          xLabel: 'Δx (m)',
+          yLabel: 'W (J)',
+          xMin: 0, xMax: 10, yMin: 0, yMax: 500,
+          curve: Array.from({ length: 11 }, (_, i) => ({ x: i, y: F * i })),
+          point: { x: dx, y: W }
+        },
+        headers: ['F (N)', 'Δx (m)', 'W (J)', 'v (m/s)'],
+        row: [fmt(F, 0), fmt(dx, 0), fmt(W, 1), fmt(vFinal, 2)]
+      };
+    },
+    render2D(lab, st) {
+      const { ctx } = lab;
+      const dark = Boolean(lab.isDark);
+      const F = clamp(Number(st.forceN) || 20, 5, 50);
+      const dx = clamp(Number(st.distM) || 0, 0, 10);
+      const m = clamp(Number(st.massKg) || 2, 1, 10);
+      const curX = Number.isFinite(st.simX) ? clamp(st.simX, 0, dx) : dx;
+      const curW = F * curX;
+      const curV = Number.isFinite(st.simV) ? st.simV : Math.sqrt((2 * curW) / m);
+      const W = F * dx;
+      const vFinal = Math.sqrt((2 * W) / m);
+
+      lab.setView(5.2, 1.5, 15.5, 'm', 8.0);
+      lab.drawStudioBay({ mode: 'mechanics' });
+      const bTL = lab.toScreen(-1.8, 4.7);
+      const bBR = lab.toScreen(12.2, -1.8);
+      drawStudioBoard(ctx, bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y, dark, {
+        radius: 13, accent: '#10b981', gridStep: 24, bolts: true, bezel: 4
+      });
+
+      const floorY = lab.toScreen(0, 0).y;
+      drawOpticalRail(ctx, bTL.x + 18, bBR.x - 18, floorY, 16, dark, 22);
+
+      const p0 = lab.toScreen(0, 0);
+      const pTarget = lab.toScreen(dx, 0);
+      const pX = lab.toScreen(curX, 0);
+      const boxW = clamp(46 + m * 2.4, 48, 70);
+      const boxH = clamp(42 + m * 1.8, 44, 60);
+
+      if (dx > 0) {
+        ctx.save();
+        const sweepG = ctx.createLinearGradient(p0.x, floorY - boxH, pX.x, floorY);
+        sweepG.addColorStop(0, rgbaFromHex('#10b981', dark ? 0.06 : 0.08));
+        sweepG.addColorStop(1, rgbaFromHex('#10b981', dark ? 0.24 : 0.20));
+        ctx.fillStyle = sweepG;
+        ctx.fillRect(p0.x, floorY - boxH, Math.max(0, pX.x - p0.x), boxH);
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = rgbaFromHex('#38bdf8', 0.72);
+        ctx.lineWidth = 1.6;
+        rrect(ctx, p0.x - boxW * 0.5, floorY - boxH, boxW, boxH, 6);
+        ctx.stroke();
+        // Finish photogate flag at target Δx
+        ctx.strokeStyle = rgbaFromHex('#10b981', 0.75);
+        ctx.beginPath();
+        ctx.moveTo(pTarget.x, floorY);
+        ctx.lineTo(pTarget.x, floorY - boxH - 16);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawStatusLED(ctx, pTarget.x, floorY - boxH - 18, 3.5, curX >= dx - 0.05 ? '#10b981' : '#64748b', curX >= dx - 0.05, dark);
+        ctx.restore();
+      } else {
+        // Rigid mechanical bumper wall showing F > 0 with Δx = 0 -> W = 0 J
+        drawMetalRect(ctx, p0.x + boxW * 0.5 + 2, floorY - boxH - 8, 12, boxH + 8, { tone: 'dark', radius: 3 });
+      }
+
+      drawContactShadow(ctx, pX.x, floorY + 1, boxW * 0.58, 5, 0.38);
+      drawWoodBox(ctx, pX.x - boxW * 0.5, floorY - boxH, boxW, boxH, { label: `${m} kg` });
+      const hookX = pX.x + boxW * 0.5;
+      const hookY = floorY - boxH * 0.5;
+      drawBrassPin(ctx, hookX, hookY, 4.5, 'brass');
+
+      const dynLen = 46 + F * 0.9;
+      ctx.save();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(hookX + 4, hookY);
+      const coils = 7;
+      for (let i = 1; i <= coils; i++) {
+        const cx = hookX + 4 + ((dynLen - 18) * i) / coils;
+        const cy = hookY + (i % 2 === 0 ? -5 : 5);
+        ctx.lineTo(cx, cy);
+      }
+      ctx.lineTo(hookX + dynLen - 10, hookY);
+      ctx.stroke();
+      ctx.restore();
+      drawArrowPx(ctx, hookX + dynLen - 10, hookY, hookX + dynLen + 26, hookY, '#f59e0b', 3.4, 9, { outline: true });
+      drawPill(ctx, hookX + dynLen * 0.5 + 10, hookY - 22, `F = ${F} N`, '#f59e0b', dark, { fontSize: 9.8, height: 18, mono: true });
+
+      if (curV > 0.15) {
+        drawArrowPx(ctx, pX.x, floorY - boxH - 12, pX.x + Math.min(64, curV * 4.5), floorY - boxH - 12, '#38bdf8', 2.8, 7.5, { outline: true });
+      }
+
+      if (dx > 0) {
+        drawDimBracket(ctx, p0.x, floorY + 28, pTarget.x, floorY + 28, `Δx = ${dx} m`, '#38bdf8', dark);
+      }
+
+      const mW = 104, mH = 54;
+      drawDigitalMeter(ctx, bBR.x - mW * 2 - 22, bTL.y + 14, mW, mH, {
+        title: 'YAPILAN İŞ W', value: fmt(curW, 0), unit: 'J', accent: '#10b981', dark, radius: 8
+      });
+      drawDigitalMeter(ctx, bBR.x - mW - 14, bTL.y + 14, mW, mH, {
+        title: 'ANLIK SÜRAT v', value: fmt(curV, 2), unit: 'm/s', accent: '#38bdf8', dark, radius: 8
+      });
+
+      const barX = bTL.x + 18, barY = bTL.y + 20, barW = 158;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.75)' : 'rgba(241,245,249,0.9)';
+      rrect(ctx, barX, barY, barW, 38, 8);
+      ctx.fill();
+      ctx.font = `700 9.5px ${FONT_UI}`;
+      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Enerji Aktarımı (E_k): ${fmt(curW, 0)} / 500 J`, barX + 9, barY + 14);
+      ctx.fillStyle = dark ? '#1e293b' : '#e2e8f0';
+      rrect(ctx, barX + 9, barY + 21, barW - 18, 9, 4);
+      ctx.fill();
+      const frac = clamp(curW / 500, 0, 1);
+      if (frac > 0) {
+        ctx.fillStyle = '#10b981';
+        rrect(ctx, barX + 9, barY + 21, (barW - 18) * frac, 9, 4);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      lab.registerHandle('block_dx', dx, 0.7, (wx) => {
+        st.distM = clamp(Math.round(wx), 0, 10);
+        st.simX = st.distM;
+        st.simV = Math.sqrt((2 * F * st.distM) / m);
+        st.holdLeft = 1.2;
+        st.syncUI?.();
+      }, { color: '#10b981', radius: 14, hint: 'Bloğu sürükleyerek yer değiştirmeyi (Δx) değiştir' });
+
+      drawStagePill(lab, 'bottom', `Kinetik Enerji: ${fmt(W, 0)} J · Son Sürat: ${fmt(vFinal, 2)} m/s`, '#38bdf8', dark, { fontSize: 9.6, height: 20, mono: true });
+    }
+  },
+
+  /* =========================================================================
+     FİZ.10.3.2-destek : Ohm Yasası Temel Devre (V = I · R)
+     ========================================================================= */
+  {
+    code: 'FİZ.10.3.2-destek',
+    outcomeCode: 'FİZ.10.3.2',
+    supplementary: true,
+    support: true,
+    supportOnly: true,
+    supportRef: 'TYMM 10.3.2 Destekleme',
+    grade: 10,
+    theme: 'Elektrik',
+    title: 'Ohm Yasası Temel Devre',
+    outcome: 'Gerilim, direnç ve akım şiddeti arasındaki doğru ve ters orantı ilişkilerini basit devre üzerinde inceler.',
+    misconception: 'Direnç arttıkça devreden geçen akım da artar veya pil gerilimi dirençle birlikte değişir.',
+    boundary: 'Sabit sıcaklıkta omik iletken ve iç direnci ihmal edilen ideal doğru akım kaynağı varsayımı.',
+    probe: {
+      question: '12 V gerilimli bir pile bağlı direnç 6 Ω’dan 12 Ω’a çıkarılırsa devreden geçen akım şiddeti nasıl değişir?',
+      options: ['2 A’dan 4 A’ya çıkar', '2 A’dan 1 A’ya düşer', '2 A olarak sabit kalır', '6 A’dan 12 A’ya çıkar'],
+      correct: 1,
+      explain: 'Ohm yasasına göre I = V/R olduğundan V sabitken R iki katına çıktığında akım 2 A’dan 1 A’ya iner.'
+    },
+    steps: [
+      'Direnci 6 Ω sabit tutup gerilimi 6 V’tan 12 V’a çıkarın; akımın iki katına çıktığını gözlemleyin.',
+      'Gerilimi 12 V sabit tutup direnci 4 Ω’dan 12 Ω’a çıkarın; akımın üçte birine düştüğünü doğrulayın.',
+      'Ampul parlaklığının akım şiddeti ve elektriksel güçle birlikte değişimini izleyin.'
+    ],
+    controls: [
+      { id: 'volt', label: 'Pil gerilimi (V)', unit: 'V', min: 2, max: 24, step: 2, default: 12 },
+      { id: 'res', label: 'Direnç (R)', unit: 'Ω', min: 2, max: 24, step: 2, default: 6 }
+    ],
+    presets: [
+      { label: 'Temel Devre (12 V · 6 Ω)', values: { volt: 12, res: 6 } },
+      { label: 'Yüksek Akım (24 V · 4 Ω)', values: { volt: 24, res: 4 } },
+      { label: 'Yüksek Direnç (12 V · 24 Ω)', values: { volt: 12, res: 24 } }
+    ],
+    init(st) {
+      st.volt = st.volt ?? 12;
+      st.res = st.res ?? 6;
+      st.t = 0;
+    },
+    update() {},
+    measure(st) {
+      const V = clamp(Number(st.volt) || 12, 2, 24);
+      const R = clamp(Number(st.res) || 6, 2, 24);
+      const I = V / R;
+      const P = V * I;
+      return {
+        metrics: [
+          { label: 'Akım Şiddeti (I)', value: fmt(I, 2), unit: 'A', accent: 'cyan' },
+          { label: 'Pil Gerilimi (V)', value: fmt(V, 1), unit: 'V', accent: 'amber' },
+          { label: 'Elektriksel Güç (P)', value: fmt(P, 1), unit: 'W', accent: 'emerald' }
+        ],
+        plot: {
+          title: 'Akım – Gerilim (I–V) Doğrusu',
+          xLabel: 'V (V)',
+          yLabel: 'I (A)',
+          xMin: 0, xMax: 24, yMin: 0, yMax: 12,
+          curve: Array.from({ length: 13 }, (_, i) => ({ x: i * 2, y: (i * 2) / R })),
+          point: { x: V, y: I }
+        },
+        headers: ['V (V)', 'R (Ω)', 'I (A)', 'P (W)'],
+        row: [fmt(V, 0), fmt(R, 0), fmt(I, 2), fmt(P, 1)]
+      };
+    },
+    render2D(lab, st) {
+      const { ctx } = lab;
+      const dark = Boolean(lab.isDark);
+      const V = clamp(Number(st.volt) || 12, 2, 24);
+      const R = clamp(Number(st.res) || 6, 2, 24);
+      const I = V / R;
+      const P = V * I;
+      const t = st.t || 0;
+
+      lab.setView(0, 0, 15.2, '', 8.6);
+      lab.drawStudioBay({ mode: 'em' });
+      const bTL = lab.toScreen(-6.9, 3.45);
+      const bBR = lab.toScreen(6.9, -3.45);
+      drawStudioBoard(ctx, bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y, dark, {
+        radius: 13, accent: '#0ea5e9', gridStep: 24, bolts: true, bezel: 4
+      });
+
+      // Circuit loop world coordinates (left-center bay, leaving right bay for digital meters)
+      const xL = -4.9, xR = 2.1, yT = 1.95, yB = -1.95;
+      const pLT = lab.toScreen(xL, yT);
+      const pRT = lab.toScreen(xR, yT);
+      const pRB = lab.toScreen(xR, yB);
+      const pLB = lab.toScreen(xL, yB);
+      const midX = (xL + xR) * 0.5;
+      const midY = (yT + yB) * 0.5;
+
+      // Hot (+) wire path (power supply top → resistor → lamp top) and return (−) wire path
+      const wireHot = '#ef4444';
+      const wireRet = dark ? '#38bdf8' : '#0284c7';
+      drawWirePath(lab, [[xL, 0.72], [xL, yT], [midX - 1.15, yT]], wireHot, 3.4);
+      drawWirePath(lab, [[midX + 1.15, yT], [xR, yT], [xR, 0.68]], wireHot, 3.4);
+      drawWirePath(lab, [[xR, -0.68], [xR, yB], [midX + 0.75, yB]], wireRet, 3.4);
+      drawWirePath(lab, [[midX - 0.75, yB], [xL, yB], [xL, -0.72]], wireRet, 3.4);
+
+      // Corner brass binding pins
+      drawBrassPin(ctx, pLT.x, pLT.y, 4.2, 'red');
+      drawBrassPin(ctx, pRT.x, pRT.y, 4.2, 'red');
+      drawBrassPin(ctx, pRB.x, pRB.y, 4.2, 'cyan');
+      drawBrassPin(ctx, pLB.x, pLB.y, 4.2, 'cyan');
+
+      // Directional current chevrons
+      const chevSpd = clamp(0.4 + I * 0.32, 0.4, 2.8);
+      lab.drawCurrentChevrons([[xL, 0.85], [xL, yT], [midX - 1.25, yT]], chevSpd, '#22c55e', t);
+      lab.drawCurrentChevrons([[midX + 1.25, yT], [xR, yT], [xR, 0.75]], chevSpd, '#22c55e', t);
+      lab.drawCurrentChevrons([[xR, -0.75], [xR, yB], [midX + 0.85, yB]], chevSpd, '#22c55e', t);
+      lab.drawCurrentChevrons([[midX - 0.85, yB], [xL, yB], [xL, -0.85]], chevSpd, '#22c55e', t);
+
+      // Machined DC Power Supply on left edge
+      const pBat = lab.toScreen(xL, midY);
+      const psuW = 68, psuH = 88;
+      drawContactShadow(ctx, pBat.x, pBat.y + psuH * 0.5 + 4, psuW * 0.54, 6, dark ? 0.45 : 0.22);
+      drawMetalRect(ctx, pBat.x - psuW * 0.5, pBat.y - psuH * 0.5, psuW, psuH, {
+        tone: 'anodized', radius: 8, rivets: true, rivetInset: 5, shadow: 4
+      });
+      // Recessed mini LED readout inside DC supply
+      ctx.save();
+      ctx.fillStyle = '#071120';
+      ctx.strokeStyle = rgbaFromHex('#f59e0b', 0.55);
+      ctx.lineWidth = 1.2;
+      rrect(ctx, pBat.x - psuW * 0.4, pBat.y - 16, psuW * 0.8, 26, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      richText(ctx, `${V} V`, pBat.x, pBat.y - 3, `800 12.5px ${FONT_MONO}`, '#fbbf24');
+      richText(ctx, 'DC KAYNAK', pBat.x, pBat.y + 24, `700 8px ${FONT_UI}`, '#94a3b8');
+      drawStatusLED(ctx, pBat.x + psuW * 0.34, pBat.y - psuH * 0.34, 3.6, '#22c55e', true, dark);
+      // (+) and (−) terminal posts
+      drawBrassPin(ctx, pBat.x, pBat.y - psuH * 0.5, 4.4, 'red');
+      drawBrassPin(ctx, pBat.x, pBat.y + psuH * 0.5, 4.4, 'steel');
+      richText(ctx, '+', pBat.x - 14, pBat.y - psuH * 0.5 - 4, `800 11px ${FONT_MONO}`, '#ef4444');
+      richText(ctx, '−', pBat.x - 14, pBat.y + psuH * 0.5 + 4, `800 11px ${FONT_MONO}`, '#38bdf8');
+
+      // Precision zigzag Resistor on top edge
+      drawResistorSymbol(lab, midX - 1.15, yT, midX + 1.15, yT, '', {
+        color: '#a855f7', peaks: 6, ampPx: 9.5
+      });
+      const pRes = lab.toScreen(midX, yT);
+      drawPill(ctx, pRes.x, pRes.y - 24, `Direnç: ${R} Ω`, '#a855f7', dark, { fontSize: 9.8, height: 19, padX: 8, mono: true });
+
+      // Incandescent glass bulb with coiled tungsten filament & radiant halo on right edge
+      const pLamp = lab.toScreen(xR, midY);
+      const glowFrac = clamp(I / 6, 0.08, 1.0);
+      ctx.save();
+      const haloR = 26 + glowFrac * 42;
+      const lg = ctx.createRadialGradient(pLamp.x, pLamp.y - 4, 4, pLamp.x, pLamp.y - 4, haloR);
+      lg.addColorStop(0, rgbaFromHex('#fef08a', 0.25 + glowFrac * 0.65));
+      lg.addColorStop(0.45, rgbaFromHex('#facc15', 0.12 + glowFrac * 0.36));
+      lg.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(pLamp.x, pLamp.y - 4, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Borosilicate glass globe
+      const bulbR = 22;
+      const gGlobe = ctx.createRadialGradient(pLamp.x - 6, pLamp.y - 12, 3, pLamp.x, pLamp.y - 4, bulbR);
+      gGlobe.addColorStop(0, dark ? 'rgba(255, 255, 255, 0.36)' : 'rgba(255, 255, 255, 0.88)');
+      gGlobe.addColorStop(0.55, rgbaFromHex('#fef08a', 0.14 + glowFrac * 0.34));
+      gGlobe.addColorStop(1, dark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.26)');
+      ctx.fillStyle = gGlobe;
+      ctx.strokeStyle = dark ? '#cbd5e1' : '#475569';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(pLamp.x, pLamp.y - 4, bulbR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Coiled glowing tungsten filament
+      ctx.strokeStyle = glowFrac > 0.45 ? '#fef9c3' : '#f59e0b';
+      ctx.lineWidth = 1.8 + glowFrac * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pLamp.x - 8, pLamp.y + 12);
+      ctx.lineTo(pLamp.x - 8, pLamp.y - 4);
+      for (let k = 0; k <= 6; k++) {
+        const fx = pLamp.x - 8 + (16 * k) / 6;
+        const fy = pLamp.y - 4 + (k % 2 === 0 ? -5 : 3);
+        ctx.lineTo(fx, fy);
+      }
+      ctx.lineTo(pLamp.x + 8, pLamp.y + 12);
+      ctx.stroke();
+      ctx.restore();
+
+      // Brass Edison screw socket base
+      drawMetalRect(ctx, pLamp.x - 11, pLamp.y + 15, 22, 14, { tone: 'brass', radius: 3 });
+      drawBrassPin(ctx, pLamp.x, pLamp.y - 26, 3.2, 'red');
+      drawBrassPin(ctx, pLamp.x, pLamp.y + 29, 3.2, 'cyan');
+      richText(ctx, `${fmt(P, 1)} W`, pLamp.x + 34, pLamp.y - 4, `700 9.5px ${FONT_MONO}`, toneColor('#f59e0b', dark), 'left');
+
+      // Inline circular analog Ammeter on bottom wire
+      const pAmp = lab.toScreen(midX, yB);
+      const amR = 26;
+      ctx.save();
+      ctx.fillStyle = dark ? '#0b1526' : '#ffffff';
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(pAmp.x, pAmp.y, amR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Dial graduation ticks
+      for (let k = 0; k <= 6; k++) {
+        const ang = Math.PI * 1.15 + (k / 6) * (Math.PI * 0.7);
+        ctx.strokeStyle = dark ? 'rgba(203, 213, 225, 0.55)' : 'rgba(51, 65, 85, 0.55)';
+        ctx.lineWidth = k % 2 === 0 ? 1.4 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(pAmp.x + Math.cos(ang) * (amR - 7), pAmp.y + Math.sin(ang) * (amR - 7));
+        ctx.lineTo(pAmp.x + Math.cos(ang) * (amR - 3), pAmp.y + Math.sin(ang) * (amR - 3));
+        ctx.stroke();
+      }
+      // Sweeping needle proportional to I (0–12 A full scale)
+      const needleAng = Math.PI * 1.15 + clamp(I / 12, 0, 1) * (Math.PI * 0.7);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(pAmp.x, pAmp.y + 4);
+      ctx.lineTo(pAmp.x + Math.cos(needleAng) * (amR - 6), pAmp.y + Math.sin(needleAng) * (amR - 6));
+      ctx.stroke();
+      ctx.restore();
+      drawBrassPin(ctx, pAmp.x, pAmp.y + 4, 2.8, 'brass');
+      richText(ctx, 'A', pAmp.x, pAmp.y + 15, `800 9.5px ${FONT_UI}`, toneColor('#22c55e', dark));
+      drawPill(ctx, pAmp.x, pAmp.y + 39, `${fmt(I, 2)} A`, '#22c55e', dark, { fontSize: 9.2, height: 17, padX: 7, mono: true });
+
+      // Animated luminous charge-carrier spheres orbiting the circuit
+      const loopPts = [pLT, pRT, pRB, pLB];
+      const segLens = [
+        Math.hypot(pRT.x - pLT.x, pRT.y - pLT.y),
+        Math.hypot(pRB.x - pRT.x, pRB.y - pRT.y),
+        Math.hypot(pLB.x - pRB.x, pLB.y - pRB.y),
+        Math.hypot(pLT.x - pLB.x, pLT.y - pLB.y)
+      ];
+      const perim = segLens.reduce((a, b) => a + b, 0);
+      const count = 10;
+      const speedPx = clamp(24 + I * 26, 26, 220);
+      for (let k = 0; k < count; k++) {
+        let d = ((k / count) * perim + t * speedPx) % perim;
+        let sx = pLT.x, sy = pLT.y;
+        for (let s = 0; s < 4; s++) {
+          if (d <= segLens[s]) {
+            const u = d / segLens[s];
+            const a = loopPts[s], b = loopPts[(s + 1) % 4];
+            sx = a.x + (b.x - a.x) * u;
+            sy = a.y + (b.y - a.y) * u;
+            break;
+          }
+          d -= segLens[s];
+        }
+        drawShadedSphere(ctx, sx, sy, 3.8, '#38bdf8', { glow: 0.45 });
+      }
+
+      // Right instrument rack: 3 recessed backlit digital meters
+      const mW = 122, mH = 58;
+      const mX = bBR.x - mW - 14;
+      const mY0 = bTL.y + 22;
+      drawDigitalMeter(ctx, mX, mY0, mW, mH, {
+        title: 'AKIM ŞİDDETİ I', value: fmt(I, 2), unit: 'A', accent: '#38bdf8', dark, radius: 9
+      });
+      drawDigitalMeter(ctx, mX, mY0 + 68, mW, mH, {
+        title: 'GERİLİM V', value: fmt(V, 1), unit: 'V', accent: '#f59e0b', dark, radius: 9
+      });
+      drawDigitalMeter(ctx, mX, mY0 + 136, mW, mH, {
+        title: 'ELEKTRİK GÜCÜ P', value: fmt(P, 1), unit: 'W', accent: '#10b981', dark, radius: 9
+      });
+
+      lab.registerScrubHandle('volt_drag', xL, midY, (_dx, dy, startVal) => {
+        const base = Number.isFinite(startVal) ? startVal : V;
+        st.volt = clamp(Math.round((base - dy * 0.15) / 2) * 2, 2, 24);
+        st.syncUI?.();
+      }, { color: '#f59e0b', radius: 18, axis: 'y', hint: '⇅ Pil gerilimini (V) sürükle', getValue: () => V });
+
+      drawStagePill(lab, 'top', `Gerilim ${V} V · Direnç ${R} Ω · Akım ${fmt(I, 2)} A`, '#38bdf8', dark, { fontSize: 10, height: 21, mono: true });
+      drawStagePill(lab, 'bottom', `Güç ${fmt(P, 1)} W · Gerilim artınca akım yükselir`, '#10b981', dark, { fontSize: 9.5, height: 20, mono: true });
     }
   }
 ];

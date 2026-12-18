@@ -1151,13 +1151,18 @@ export const GRADE11_EXTRA_SIMS = [
       // Span dimension bracket & top digital instrument strip
       drawDimBracket(ctx, pRRTop.x + 22, pRLTop.y, pRRTop.x + 22, pRLBot.y, `L = ${fmt(st.L, 1)} m`, PALETTE.cyan, dark, 0);
 
-      const mW = 116;
+      const availW = Math.max(180, panelEnd.x - Math.max(12, panelTop.x) - 20);
+      const mW = Math.min(116, Math.max(66, Math.floor((availW - 24) / 3)));
       const topMY = panelTop.y + 10;
-      drawDigitalMeter(ctx, panelEnd.x - mW * 3 - 34, topMY, mW, 52, { title: 'EMK', value: fmt(emf, 2), unit: 'V', accent: PALETTE.amber, dark, radius: 8 });
-      drawDigitalMeter(ctx, panelEnd.x - mW * 2 - 26, topMY, mW, 52, { title: 'AKIM (I)', value: fmt(current, 2), unit: 'A', accent: PALETTE.emerald, dark, radius: 8 });
-      drawDigitalMeter(ctx, panelEnd.x - mW - 18, topMY, mW, 52, { title: 'GÜÇ', value: fmt(power, 1), unit: 'W', accent: PALETTE.red, dark, radius: 8 });
+      const mRight = Math.min(lab.width - 12, panelEnd.x - 18);
+      const m1X = Math.max(12, mRight - mW * 3 - 16);
+      drawDigitalMeter(ctx, m1X, topMY, mW, 52, { title: 'EMK', value: fmt(emf, 2), unit: 'V', accent: PALETTE.amber, dark, radius: 8 });
+      drawDigitalMeter(ctx, m1X + mW + 8, topMY, mW, 52, { title: 'AKIM (I)', value: fmt(current, 2), unit: 'A', accent: PALETTE.emerald, dark, radius: 8 });
+      drawDigitalMeter(ctx, m1X + (mW + 8) * 2, topMY, mW, 52, { title: 'GÜÇ', value: fmt(power, 1), unit: 'W', accent: PALETTE.red, dark, radius: 8 });
 
-      drawPill(ctx, panelTop.x + 26, topMY + 18, `B = ${fmt(st.B, 1)} T (${isInto ? '⊗ Sayfa İçi' : '⊙ Sayfa Dışı'}) · ${st.mode === 'const' ? 'Sabit Hızlı Çekme' : 'Lenz Frenlemesi'}`, bTint, dark, { align: 'left', fontSize: 9.8, height: 21, dot: true });
+      const pillMaxW = Math.max(140, m1X - Math.max(14, panelTop.x + 14) - 10);
+      const pillY = pillMaxW < 180 ? topMY + 66 : topMY + 18;
+      drawPill(ctx, Math.max(14, panelTop.x + 26), pillY, `B = ${fmt(st.B, 1)} T (${isInto ? '⊗ Sayfa İçi' : '⊙ Sayfa Dışı'}) · ${st.mode === 'const' ? 'Sabit Hızlı Çekme' : 'Lenz Frenlemesi'}`, bTint, dark, { align: 'left', fontSize: 9.8, height: 21, dot: true, maxWidth: pillMaxW < 180 ? lab.width - 28 : pillMaxW });
       lab.registerScrubHandle(
         'rail_v0',
         0.4,
@@ -1959,11 +1964,12 @@ export const GRADE11_EXTRA_SIMS = [
       correct: 0,
       explanation: 'Miyop gözde ışınlar retinaya ulaşmadan erken odaklanır. Göz önüne konulan kalın kenarlı (ıraksak) mercek ışınları hafifçe açarak odak noktasının geriye, tam retina üzerine kaymasını sağlar.'
     },
-    init() {},
+    init(st) { st.pulseT = 0; },
     onControlChange() {},
-    update() {},
+    update(st, dt) { st.pulseT = (st.pulseT || 0) + clamp(dt || 0, 0, 0.05); },
     render2D(lab, st) {
       lab.setView(0, 0, 14.0, 'cm', 6.8);
+      lab.setRayPulse(st.pulseT || 0);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -2001,7 +2007,11 @@ export const GRADE11_EXTRA_SIMS = [
         const p = lab.toScreen(retinaX + i * offsetScale, datumY);
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(p.x, p.y + (i === 0 ? 9 : 5));
-        ctx.fillText(i === 0 ? 'Retina' : `${i > 0 ? '+' : ''}${i}`, p.x, p.y + 20);
+        if (i === 0) {
+          ctx.fillText('Retina', p.x, p.y + 32);
+        } else if (lab.width >= 760 || i % 2 === 0) {
+          ctx.fillText(`${i > 0 ? '+' : ''}${i}`, p.x, p.y + 18);
+        }
       }
       ctx.stroke();
       const pointer = lab.toScreen(focusX, datumY);

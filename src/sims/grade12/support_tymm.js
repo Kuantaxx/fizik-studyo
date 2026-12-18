@@ -61,10 +61,21 @@ function drawSafeCircuitBoard(lab, x, y, w, h, dark) {
 }
 
 const SPRING_DATA = {
-  soft: { k: 20, label: 'Yumuşak Yay (k = 20 N/m)', color: '#22c55e' },
-  mid: { k: 50, label: 'Orta Yay (k = 50 N/m)', color: '#0ea5e9' },
-  stiff: { k: 100, label: 'Sert Yay (k = 100 N/m)', color: '#f59e0b' }
+  soft: { k: 20, label: 'Yumuşak Yay', color: '#22c55e' },
+  mid: { k: 50, label: 'Orta Yay', color: '#0ea5e9' },
+  stiff: { k: 100, label: 'Sert Yay', color: '#f59e0b' }
 };
+
+export function springTrial(st) {
+  const sp = SPRING_DATA[st.springKey] || SPRING_DATA.mid;
+  const idx = Math.round(clamp(st.rowIdx ?? 3, 1, 5));
+  const extraF = clamp(Number(st.extraLoadN ?? 0), 0, 10);
+  const fVal = idx * 5 + extraF;
+  const xM = fVal / sp.k;
+  const extension = st.t > 0 && Number.isFinite(st.xDyn) ? st.xDyn : xM;
+  return { sp, idx, extraF, fVal, xM, extension };
+}
+
 
 function wavelengthHex(nm) {
   if (nm < 445) return '#7c3aed';
@@ -222,11 +233,11 @@ export const GRADE12_SUPPORT_SIMS = [
     formula: 'τ = F · d  (α = 90°, sin 90° = 1) ,  Denge: F₁·d₁ = F₂·d₂',
     skill: 'FBAB10 • Dik Kuvvetlerle Tork Dengesini Adım Adım Kurma',
     outcome: 'Bir çubuğa uygulanan kuvvetlerin ve uygulama noktalarının dengeye etkisini sınar.',
-    context: 'Açılı kuvvetlere geçmeden önce tahterevalli üzerinde “Kuvvet × Dik Uzaklık” çarpımını ve türdeş çubuğun kendi ağırlığının tam ortadan etki ettiğini pekiştirir.',
+    context: 'Bir tahterevallinin iki yanına farklı yükler yerleştiriyorsun. Destek noktasını oynatmadan dengeyi nasıl kurabilirsin?',
     guide: [
-      'Düzgün ve türdeş çubuğun kütle/ağırlık merkezi (KM) tam geometrik orta noktasıdır; destek orta noktadaysa çubuğun kendi ağırlığı tork oluşturmaz.',
-      'Pnömatik iticiler çubuğa her konumda tam 90° dik bastığı için açı çarpanı 1’dir: yalnızca τ = F · d çarpılır.',
-      'Sol tork (saat yönünün tersi, +) ile sağ tork (saat yönü, −) eşitlendiğinde çubuk yatay dengede kalır.'
+      'Bir taraftaki kuvveti sabit tut.',
+      'Karşı taraftaki kuvvetin uygulama noktasını değiştir.',
+      'İki farklı denge durumunda ölçtüğün kuvvetleri ve uzaklıkları karşılaştır.'
     ],
     steps: [
       'Tahmin Et: İki farklı yükün çubuğun dengesini nasıl etkilemesini bekliyorsun?',
@@ -236,21 +247,21 @@ export const GRADE12_SUPPORT_SIMS = [
     misconception: 'Daha büyük kuvvetin uzaklıktan bağımsız olarak tahterevalliyi her zaman kendi tarafına eğeceğini sanmak.',
     boundary: 'Yalnızca destek noktası tam ortada (KM üzerinde) olan ağırlığı dengeli türdeş çubuk ve çubuğa bağlı 90° dik kuvvet uygulayıcılar incelenir.',
     legend: [
-      { color: '#0ea5e9', label: 'Sol dik kuvvet (F₁ · d₁)' },
-      { color: '#f59e0b', label: 'Sağ dik kuvvet (F₂ · d₂)' },
+      { color: '#0ea5e9', label: 'Sol dik kuvvet' },
+      { color: '#f59e0b', label: 'Sağ dik kuvvet' },
       { color: '#22c55e', label: 'Kütle merkezi (KM)' }
     ],
     controls: [
       { id: 'fLeft', label: 'Sol dik kuvvet (F₁)', min: 5, max: 40, step: 5, default: 20, unit: 'N' },
       { id: 'dLeft', label: 'Sol uzaklık (d₁)', min: 1, max: 5, step: 0.5, default: 3, unit: 'm' },
-      { id: 'fRight', label: 'Sağ dik kuvvet (F₂)', min: 5, max: 40, step: 5, default: 30, unit: 'N' },
+      { id: 'fRight', label: 'Sağ dik kuvvet (F₂)', min: 5, max: 40, step: 5, default: 25, unit: 'N' },
       { id: 'dRight', label: 'Sağ uzaklık (d₂)', min: 1, max: 5, step: 0.5, default: 2, unit: 'm' }
     ],
     presets: [
-      { label: 'Dengede (20×3 = 30×2)', values: { fLeft: 20, dLeft: 3, fRight: 30, dRight: 2 } },
-      { label: 'Sağ Ağır Basar', values: { fLeft: 20, dLeft: 2, fRight: 30, dRight: 3 } },
-      { label: 'Sol Ağır Basar', values: { fLeft: 35, dLeft: 4, fRight: 20, dRight: 2 } },
-      { label: 'Eşit Mesafe Denge', values: { fLeft: 25, dLeft: 3, fRight: 25, dRight: 3 } }
+      { label: 'Farklı kollar', values: { fLeft: 20, dLeft: 3, fRight: 30, dRight: 3 } },
+      { label: 'Sağ kol uzun', values: { fLeft: 20, dLeft: 2, fRight: 30, dRight: 3 } },
+      { label: 'Sol kol uzun', values: { fLeft: 35, dLeft: 4, fRight: 20, dRight: 2 } },
+      { label: 'Eşit uzaklıklar', values: { fLeft: 25, dLeft: 3, fRight: 25, dRight: 3 } }
     ],
     probe: {
       question: 'Ortasından destekli düzgün çubuğun soluna destekten 4 m uzağa dik 15 N kuvvet uygulanıyor. Sağdan 3 m uzağa kaç N dik kuvvet uygulanırsa denge sağlanır?',
@@ -261,18 +272,38 @@ export const GRADE12_SUPPORT_SIMS = [
     init(st) {
       st.fLeft = st.fLeft ?? 20;
       st.dLeft = st.dLeft ?? 3;
-      st.fRight = st.fRight ?? 30;
+      st.fRight = st.fRight ?? 25;
       st.dRight = st.dRight ?? 2;
       st.t = 0;
+      st.theta = 0;
+      st.omega = 0;
     },
-    onControlChange() {},
+    onControlChange(st) {
+      if (!Number.isFinite(st.theta)) st.theta = 0;
+      if (!Number.isFinite(st.omega)) st.omega = 0;
+    },
     update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
+      const step = clamp(dt || 0, 0, 0.05);
+      const f1 = clamp(st.fLeft ?? 20, 5, 40);
+      const d1 = clamp(st.dLeft ?? 3, 1, 5);
+      const f2 = clamp(st.fRight ?? 25, 5, 40);
+      const d2 = clamp(st.dRight ?? 2, 1, 5);
+      const tNet = f1 * d1 - f2 * d2;
+      const I = 28;
+      const maxTilt = 0.20;
+      if (!Number.isFinite(st.theta)) st.theta = 0;
+      if (!Number.isFinite(st.omega)) st.omega = 0;
+      const restoring = Math.abs(tNet) < 0.05 ? -36 * st.theta : -10 * st.theta;
+      const alpha = (-tNet + restoring - 14 * st.omega) / I;
+      st.omega += alpha * step;
+      st.theta += st.omega * step;
+      if (st.theta > maxTilt) { st.theta = maxTilt; if (st.omega > 0) st.omega *= -0.25; }
+      if (st.theta < -maxTilt) { st.theta = -maxTilt; if (st.omega < 0) st.omega *= -0.25; }
     },
     measure(st) {
       const f1 = clamp(st.fLeft ?? 20, 5, 40);
       const d1 = clamp(st.dLeft ?? 3, 1, 5);
-      const f2 = clamp(st.fRight ?? 30, 5, 40);
+      const f2 = clamp(st.fRight ?? 25, 5, 40);
       const d2 = clamp(st.dRight ?? 2, 1, 5);
       const tLeft = f1 * d1;
       const tRight = f2 * d2;
@@ -291,7 +322,7 @@ export const GRADE12_SUPPORT_SIMS = [
         row: [fmt(f1, 0), fmt(d1, 1), fmt(tLeft, 1), fmt(f2, 0), fmt(d2, 1), fmt(tRight, 1), fmt(tNet, 1)],
         note: balanced
           ? `Sol tork ${fmt(tLeft, 1)} N·m · Sağ tork ${fmt(tRight, 1)} N·m`
-          : `Dengelemek için sağ uzaklığı d₂ = ${fmt(tLeft / f2, 2)} m yapabilirsiniz.`,
+          : `Uygulama noktasını değiştirdiğinde net tork nasıl değişiyor?`,
         plot: {
           title: 'Sağ Uzaklığa (d₂) Göre Net Tork',
           xLabel: 'Sağ uzaklık d₂ (m)',
@@ -313,7 +344,7 @@ export const GRADE12_SUPPORT_SIMS = [
       const dark = lab.isDark;
       const f1 = clamp(st.fLeft ?? 20, 5, 40);
       const d1 = clamp(st.dLeft ?? 3, 1, 5);
-      const f2 = clamp(st.fRight ?? 30, 5, 40);
+      const f2 = clamp(st.fRight ?? 25, 5, 40);
       const d2 = clamp(st.dRight ?? 2, 1, 5);
       const tLeft = f1 * d1;
       const tRight = f2 * d2;
@@ -331,7 +362,7 @@ export const GRADE12_SUPPORT_SIMS = [
       const pivY = benchY - pedH;
       const availStageW = Math.max(240, lab.width - (lab.insets?.left || 0) - (lab.insets?.right || 0));
       const unitPx = clamp((availStageW * 0.84) / 10.6, 26, 72);
-      const tiltRad = clamp(-tNet * 0.0020, -0.18, 0.18);
+      const tiltRad = Number.isFinite(st.theta) && (st.t || 0) > 0.001 ? st.theta : clamp(-tNet * 0.0020, -0.18, 0.18);
 
       drawContactShadow(ctx, cx, benchY + 2, 54, 5, 0.36);
 
@@ -476,15 +507,15 @@ export const GRADE12_SUPPORT_SIMS = [
     formula: 'F = k · x  ⇒  k = F / x  (F–x grafiğinin eğimi)',
     skill: 'FBAB8 • Hazır F–x Veri Setinden Yay Sabitini (k) Çıkarma',
     outcome: 'Üç yay için ölçülen kuvvet ve uzama verilerini grafiğe aktarır ve eğimleri karşılaştırır.',
-    context: 'Doğrudan kuvvet ve uzama ölçümüyle tabloda F/x bölümünü yan yana görmek, Hooke yasasındaki doğrusal orantıyı ve eğim kavramını somutlaştırır.',
+    context: 'Üç farklı yayla yapılan ölçümler bir tabloya kaydedildi. Hangi yayın daha sert olduğunu bu ölçümlerden nasıl anlarsın?',
     guide: [
-      'Her satırda asılan ağırlık 5 N (0,5 kg disk) artarken yayın uzaması da eşit aralıklarla artar.',
-      'Uzamayı santimetreden (cm) metreye (m = cm / 100) çevirip F/x bölümü yapıldığında tüm satırlarda aynı k (N/m) sayısı çıkar.',
-      'Daha sert yay (büyük k), aynı 15 N kuvvet altında daha az uzar.'
+      'Bir yay seç ve iki farklı satırdaki ölçümleri karşılaştır.',
+      'Aynı kuvvet için üç yaydaki uzamayı incele.',
+      'Seçtiğin iki noktadan yola çıkarak başka bir satırdaki uzamayı tahmin et.'
     ],
     steps: [
       'Tahmin Et: Tabloyu incele. Bir sonraki satır için kuvvet ve uzama değerlerini tahmin et.',
-      'Gözle: Yumuşak (20 N/m) ve sert (100 N/m) yay arasında geçiş yapıp aynı ağırlıkta (15 N) uzama miktarını karşılaştırın.',
+      'Gözle: Yumuşak ve sert yayları sırayla seç. Aynı ağırlık altında uzama miktarlarını karşılaştır.',
       'Açıkla: Uzamayı metre ve santimetreyle ifade et. Ölçü birimi değişince grafiğin eğimini nasıl yorumlarsın?'
     ],
     misconception: 'Yaya daha ağır cisim asıldığında yay sabiti k’nın büyüdüğünü sanmak veya F/x hesaplarken cm değerini metreye çevirmeyi unutmak.',
@@ -500,17 +531,18 @@ export const GRADE12_SUPPORT_SIMS = [
         label: 'Hazır deney veri seti',
         default: 'mid',
         options: [
-          { value: 'soft', label: 'Yumuşak Yay (k = 20 N/m)' },
-          { value: 'mid', label: 'Orta Yay (k = 50 N/m)' },
-          { value: 'stiff', label: 'Sert Yay (k = 100 N/m)' }
+          { value: 'soft', label: 'Yumuşak Yay' },
+          { value: 'mid', label: 'Orta Yay' },
+          { value: 'stiff', label: 'Sert Yay' }
         ]
       },
-      { id: 'rowIdx', label: 'Tablo ölçüm satırı', min: 1, max: 5, step: 1, default: 3, unit: '. satır' }
+      { id: 'rowIdx', label: 'Tablo ölçüm satırı', min: 1, max: 5, step: 1, default: 3, unit: '. satır' },
+      { id: 'extraLoadN', label: 'İnce ek kuvvet (ΔF)', min: 0, max: 10, step: 1, default: 0, unit: 'N' }
     ],
     presets: [
-      { label: 'Orta Yay · 3. Satır (15 N)', values: { springKey: 'mid', rowIdx: 3 } },
-      { label: 'Yumuşak Yay · 2. Satır', values: { springKey: 'soft', rowIdx: 2 } },
-      { label: 'Sert Yay · 5. Satır (25 N)', values: { springKey: 'stiff', rowIdx: 5 } }
+      { label: 'Orta Yay · 3. Satır (15 N)', values: { springKey: 'mid', rowIdx: 3, extraLoadN: 0 } },
+      { label: 'Yumuşak Yay · 2. Satır', values: { springKey: 'soft', rowIdx: 2, extraLoadN: 0 } },
+      { label: 'Sert Yay · 5. Satır (25 N)', values: { springKey: 'stiff', rowIdx: 5, extraLoadN: 0 } }
     ],
     probe: {
       question: 'Hazır bir Hooke yasası tablosunda 15 N kuvvet uygulandığında 30 cm uzayan yayın sabiti k kaç N/m’dir?',
@@ -521,29 +553,47 @@ export const GRADE12_SUPPORT_SIMS = [
     init(st) {
       st.springKey = st.springKey ?? 'mid';
       st.rowIdx = st.rowIdx ?? 3;
-      st.t = 0;
+      st.extraLoadN = st.extraLoadN ?? 0;
+      st.xDyn = springTrial(st).xM;
+      st.vDyn = 0;
     },
-    onControlChange() {},
+    onControlChange(st) {
+      if (!st.t || !Number.isFinite(st.xDyn)) {
+        st.xDyn = springTrial(st).xM;
+        st.vDyn = 0;
+      }
+    },
     update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
+      const step = clamp(dt || 0, 0, 0.05);
+      const { sp, fVal, xM: xEq } = springTrial(st);
+      const m = Math.max(0.25, fVal / 10);
+      if (!Number.isFinite(st.xDyn)) st.xDyn = xEq;
+      if (!Number.isFinite(st.vDyn)) st.vDyn = 0;
+      const c = 0.22 * 2 * Math.sqrt(sp.k * m);
+      const sub = 4;
+      const h = step / sub;
+      for (let i = 0; i < sub; i++) {
+        const acc = (-sp.k * (st.xDyn - xEq) - c * st.vDyn) / m;
+        st.vDyn += acc * h;
+        st.xDyn = clamp(st.xDyn + st.vDyn * h, 0, 2.5);
+      }
     },
     measure(st) {
-      const sp = SPRING_DATA[String(st.springKey)] || SPRING_DATA.mid;
-      const idx = Math.round(clamp(st.rowIdx ?? 3, 1, 5));
-      const fVal = idx * 5;
-      const xM = fVal / sp.k;
-      const xMax = 25 / sp.k;
+      const { sp, idx, fVal, xM } = springTrial(st);
+      const ePot = 0.5 * sp.k * xM * xM;
+      const xMax = 35 / sp.k;
       const curveFn = (x) => sp.k * x;
       return {
         metrics: [
-          { label: 'Yay Sabiti (F/x)', value: fmt(sp.k, 0), unit: 'N/m' },
+          { label: 'Asılan kütle', value: fmt(fVal / 10, 2), unit: 'kg' },
           { label: 'Asılan Kuvvet (F)', value: fmt(fVal, 0), unit: 'N' },
           { label: 'Uzama (x)', value: fmt(xM, 2), unit: `m (${fmt(xM * 100, 0)} cm)` },
+          { label: 'Esneklik Enerjisi', value: fmt(ePot, 2), unit: 'J' },
           { label: 'Satır', value: `${idx} / 5`, unit: '' }
         ],
-        headers: ['Satır', 'Kütle (kg)', 'F (N)', 'x (cm)', 'x (m)', 'Eğim (N/m)'],
-        row: [String(idx), fmt(idx * 0.5, 1), fmt(fVal, 0), fmt(xM * 100, 1), fmt(xM, 2), fmt(sp.k, 0)],
-        note: `Kuvvet ${fmt(fVal, 0)} N · Uzama ${fmt(xM, 2)} m. Diğer satırlarla karşılaştır.`,
+        headers: ['Satır', 'Kütle (kg)', 'F (N)', 'x (cm)', 'x (m)', 'E_p (J)'],
+        row: [String(idx), fmt(fVal / 10, 2), fmt(fVal, 0), fmt(xM * 100, 1), fmt(xM, 2), fmt(ePot, 2)],
+        note: `Kuvvet ${fmt(fVal, 0)} N · Uzama ${fmt(xM, 2)} m · E_p = ${fmt(ePot, 2)} J. Diğer satırlarla karşılaştır.`,
         plot: {
           title: 'Kuvvet ve Uzama Grafiği',
           xLabel: 'Uzama x (m)',
@@ -551,9 +601,9 @@ export const GRADE12_SUPPORT_SIMS = [
           xMin: 0,
           xMax,
           yMin: 0,
-          yMax: 28,
+          yMax: 38,
           curveFn,
-          seriesLabel: `Eğim ${fmt(sp.k, 0)} N/m`,
+          seriesLabel: sp.label,
           point: { x: xM, y: curveFn(xM), label: `(${fmt(xM, 2)} m, ${fmt(fVal, 0)} N)` }
         }
       };
@@ -563,12 +613,9 @@ export const GRADE12_SUPPORT_SIMS = [
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
-      const sp = SPRING_DATA[String(st.springKey)] || SPRING_DATA.mid;
-      const idx = Math.round(clamp(st.rowIdx ?? 3, 1, 5));
-      const fVal = idx * 5;
-      const xM = fVal / sp.k;
+      const { sp, idx, extraF, fVal, xM, extension } = springTrial(st);
       const xCm = xM * 100;
-      const compact = lab.height < 300 || lab.width < 540;
+      const compact = lab.height < 420 || lab.width < 720;
 
       lab.drawLabBench(-3.05, -7.4, 7.4);
 
@@ -595,16 +642,17 @@ export const GRADE12_SUPPORT_SIMS = [
       const hookTopY = armY + 5;
       const baseLen = clamp((baseY - hookTopY) * 0.18, 22, 46);
       const zeroY = hookTopY + baseLen;
-      const maxScaleCm = 130;
+      const maxScaleCm = Math.max(180, Math.ceil(extension * 4) * 25);
       const stackMaxH = 5 * (compact ? 5.6 : 7.4) + 12;
       const rulerLenPx = Math.max(54, baseY - zeroY - stackMaxH - 6);
       const pxPerCm = rulerLenPx / maxScaleCm;
-      const endY = zeroY + xCm * pxPerCm;
+      const xDrawCm = extension * 100;
+      const endY = zeroY + xDrawCm * pxPerCm;
 
       drawMetalRect(ctx, rulerX, zeroY - 6, rulerW, rulerLenPx + 12, { tone: 'brass', dir: 'h', radius: 2.5 });
       ctx.fillStyle = dark ? '#fefce8' : '#ffffff';
       ctx.fillRect(rulerX + 1.5, zeroY - 4, rulerW - 3, rulerLenPx + 8);
-      for (let cm = 0; cm <= 125; cm += 5) {
+      for (let cm = 0; cm <= maxScaleCm; cm += 5) {
         const ry = zeroY + cm * pxPerCm;
         const maj = cm % 25 === 0;
         const med = cm % 10 === 0;
@@ -682,7 +730,7 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.stroke();
       }
       drawMetalRect(ctx, scx - discW * 0.5 - 2, endY + 7 + stackH, discW + 4, 3.2, { tone: 'steel', radius: 1 });
-      richText(ctx, `${idx}×5N = ${fVal} N`, scx, Math.min(baseY - 6, endY + 17 + stackH), `700 ${compact ? 7.0 : 8.1}px ${FONT_MONO}`, dark ? '#fde68a' : '#78350f');
+      richText(ctx, `${idx}×5 N + ${extraF} N = ${fVal} N`, scx, Math.min(baseY - 6, endY + 17 + stackH), `700 ${compact ? 7.0 : 8.1}px ${FONT_MONO}`, dark ? '#fde68a' : '#78350f');
 
       // Interactive handle on mass hanger to select rowIdx
       const panW = lab.toWorld(scx, endY + 7 + stackH);
@@ -711,11 +759,11 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.fill();
       ctx.stroke();
 
-      const colsX = [0.09, 0.23, 0.40, 0.58, 0.79].map((p) => rx + rightW * p);
-      const headers = ['#', 'm (kg)', 'F (N)', 'x (cm / m)', 'F / x'];
+      const colsX = [0.07, 0.21, 0.37, 0.59, 0.84].map((p) => rx + rightW * p);
+      const headers = ['#', 'm (kg)', 'F (N)', 'x (cm)', 'x (m)'];
       const hy = ry + 15;
       headers.forEach((h, i) => {
-        richText(ctx, h, colsX[i], hy, `700 ${compact ? 7.4 : 8.7}px ${FONT_UI}`, dark ? '#94a3b8' : '#475569');
+        richText(ctx, h, colsX[i], hy, `700 ${compact ? 7.0 : 8.7}px ${FONT_UI}`, dark ? '#94a3b8' : '#475569');
       });
 
       const rowH = Math.max(17, (tableBot - hy - 14) / 5);
@@ -732,15 +780,15 @@ export const GRADE12_SUPPORT_SIMS = [
           ctx.lineWidth = 1.5;
           ctx.stroke();
         }
-        const rf = i * 5;
+        const rf = i === idx ? fVal : i * 5;
         const rxm = rf / sp.k;
         const rFont = `${active ? '800' : '600'} ${compact ? 7.6 : 9.2}px ${FONT_MONO}`;
         const colMain = dark ? '#f8fafc' : '#0f172a';
         richText(ctx, String(i), colsX[0], yy, rFont, colMain);
-        richText(ctx, fmt(i * 0.5, 1), colsX[1], yy, rFont, colMain);
+        richText(ctx, fmt(rf / 10, 1), colsX[1], yy, rFont, colMain);
         richText(ctx, fmt(rf, 0), colsX[2], yy, rFont, colMain);
-        richText(ctx, `${fmt(rxm * 100, 0)} / ${fmt(rxm, 2)}`, colsX[3], yy, rFont, colMain);
-        richText(ctx, `${fmt(sp.k, 0)} N/m`, colsX[4], yy, rFont, toneColor(sp.color, dark));
+        richText(ctx, fmt(rxm * 100, 1), colsX[3], yy, rFont, colMain);
+        richText(ctx, fmt(rxm, 2), colsX[4], yy, rFont, toneColor(sp.color, dark));
       }
 
       // Embedded F–x scatter & best-fit collinearity sparkline
@@ -758,9 +806,9 @@ export const GRADE12_SUPPORT_SIMS = [
       const pgY = spY + sparkH - 18;
       const pgW = spW - 52;
       const pgH = sparkH - 32;
-      const xMaxM = 1.25;
+      const xMaxM = 1.75;
       const psx = (xm) => pgX + (xm / xMaxM) * pgW;
-      const psy = (fv) => pgY - (fv / 28) * pgH;
+      const psy = (fv) => pgY - (fv / 38) * pgH;
 
       ctx.strokeStyle = dark ? 'rgba(203,213,225,0.55)' : 'rgba(51,65,85,0.58)';
       ctx.lineWidth = 1.2;
@@ -778,7 +826,7 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.moveTo(psx(0), psy(0));
-        ctx.lineTo(psx(25 / item.k), psy(25));
+        ctx.lineTo(psx(35 / item.k), psy(35));
         ctx.stroke();
         ctx.restore();
       }
@@ -787,10 +835,10 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(psx(0), psy(0));
-      ctx.lineTo(psx(25 / sp.k), psy(25));
+      ctx.lineTo(psx(35 / sp.k), psy(35));
       ctx.stroke();
       for (let i = 1; i <= 5; i++) {
-        const rf = i * 5;
+        const rf = i === idx ? fVal : i * 5;
         const rxm = rf / sp.k;
         ctx.fillStyle = i === idx ? '#ef4444' : sp.color;
         ctx.strokeStyle = dark ? '#0b1526' : '#ffffff';
@@ -801,9 +849,9 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.stroke();
       }
       richText(ctx, 'F (N)', pgX, pgY - pgH - 8, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'center');
-      richText(ctx, '25', pgX - 4, psy(25), `600 6.5px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
-      richText(ctx, 'x (m) · 0 → 1,25', pgX + pgW, pgY + 10, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
-      richText(ctx, `Eğim ${sp.k} N/m`, pgX + pgW - 2, spY + 11, `700 ${compact ? 7.0 : 8.2}px ${FONT_MONO}`, toneColor(sp.color, dark), 'right');
+      richText(ctx, '35', pgX - 4, psy(35), `600 6.5px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
+      richText(ctx, 'x (m) · 0 → 1,75', pgX + pgW, pgY + 10, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
+      richText(ctx, sp.label, pgX + pgW - 2, spY + 11, `700 ${compact ? 7.0 : 8.2}px ${FONT_MONO}`, toneColor(sp.color, dark), 'right');
 
       drawStagePill(lab, 'top', `${sp.label} · ${idx}. Satır: F = ${fmt(fVal, 0)} N , x = ${fmt(xCm, 0)} cm (${fmt(xM, 2)} m)`, sp.color, dark, { fontSize: 9.4, height: 21, mono: true });
       drawStagePill(lab, 'bottom', `Seçili satır · ${fmt(fVal, 0)} N · ${fmt(xM, 2)} m`, sp.color, true, { fontSize: 9.3, height: 20, mono: true });
@@ -869,9 +917,7 @@ export const GRADE12_SUPPORT_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const lam = clamp(st.lambdaNm ?? 560, 400, 700);
       const d = clamp(st.slitMm ?? 0.3, 0.15, 0.6);
@@ -1189,9 +1235,7 @@ export const GRADE12_SUPPORT_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const coins = clamp(st.coins ?? 375, 50, 600);
       const bill = clamp(st.billKurus ?? 250, 150, 400);
@@ -1203,12 +1247,15 @@ export const GRADE12_SUPPORT_SIMS = [
       const ejected = unlocked ? nPh : 0;
       const curveFn = (ef) => Math.max(0, ef - e0);
       const b = sampleBounds(curveFn, 0.5, 6.0, [0, eK]);
+      const relSpeed = unlocked && eK > 0 ? Math.sqrt(eK) : 0;
+      const relCurrent = unlocked ? (nPh / 5) * 100 : 0;
       return {
         metrics: [
           { label: 'Para Üstü / E_k', value: fmt(eK, 2), unit: `eV (${fmt(eK * 100, 0)} kr)` },
           { label: 'Foton / Ödeme', value: fmt(eF, 2), unit: `eV (${fmt(coins, 0)} kr)` },
           { label: 'Eşik / Fatura', value: fmt(e0, 2), unit: `eV (${fmt(bill, 0)} kr)` },
-          { label: 'Kopan Elektron', value: String(ejected), unit: 'adet' }
+          { label: 'Kopan Elektron', value: String(ejected), unit: `adet · fotoakım %${fmt(relCurrent, 0)}` },
+          { label: 'Göreli Elektron Hızı', value: fmt(relSpeed, 2), unit: 'br' }
         ],
         headers: ['Ödeme (kr / eV)', 'Min. Fatura (kr / eV)', 'Foton Sayısı', 'Durum', 'E_k (eV)', 'Elektron'],
         row: [`${fmt(coins, 0)} / ${fmt(eF, 2)}`, `${fmt(bill, 0)} / ${fmt(e0, 2)}`, String(nPh), unlocked ? 'AÇILDI' : 'YETERSİZ', fmt(eK, 2), String(ejected)],
@@ -1479,9 +1526,7 @@ export const GRADE12_SUPPORT_SIMS = [
       st.t = 0;
     },
     onControlChange() {},
-    update(st, dt) {
-      st.t = (st.t || 0) + clamp(dt || 0, 0, 0.05);
-    },
+    update() {},
     measure(st) {
       const forward = st.bias !== 'reverse';
       const v = clamp(st.voltage ?? 3.0, 0, 6);

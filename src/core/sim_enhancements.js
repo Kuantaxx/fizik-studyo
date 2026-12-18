@@ -456,12 +456,14 @@ export class TimelineRecorder {
     }
   }
 
-  _pushFrame(state, metrics, swElapsed) {
+  _pushFrame(state, metrics, swElapsed, swLastLap = 0, swLapDuration = null) {
     const snap = cloneSimSnapshot(state);
     const body = extractPrimaryBody(null, state, metrics);
     const frame = {
       t: num(state.t, 0),
       swElapsed: num(swElapsed, 0),
+      swLastLap,
+      swLapDuration,
       vy: body.vy,
       vx: body.vx,
       y: body.y,
@@ -517,7 +519,7 @@ export class TimelineRecorder {
     }
   }
 
-  capture(state, metrics = [], swElapsed = 0, force = false) {
+  capture(state, metrics = [], swElapsed = 0, force = false, swLastLap = 0, swLapDuration = null) {
     if (!state) return;
     // Truncate future frames if user scrubbed backward and hit play
     if (this.cursor < this.frames.length - 1) {
@@ -527,7 +529,7 @@ export class TimelineRecorder {
     const last = this.frames[this.frames.length - 1];
     const tNow = num(state.t, 0);
     if (!force && last && (tNow - last.t < 0.045) && !(state.finished && !last.finished)) return;
-    this._pushFrame(state, metrics, swElapsed);
+    this._pushFrame(state, metrics, swElapsed, swLastLap, swLapDuration);
   }
 
   seek(idx, targetState) {

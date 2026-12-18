@@ -1,3 +1,5 @@
+import { solveVehicleEff } from '../sims/grade12/enrichment_tymm.js';
+import { solveWaterRocket } from '../sims/grade12/enrichment_tymm_extra.js';
 /**
  * Bespoke 3D Apparatus Rigs — Enrichment (*-zengin) TYMM Experiments (Grades 11–12, 11 Rigs)
  */
@@ -934,9 +936,9 @@ export function createTymmEnrichmentRig3DB(sim) {
       const isWet = mu < 0.65;
       const { vMax, downforceN: fDown, normalN } = solveRaceCar(R, mu, clA, m);
       c.loadMat.emissiveIntensity = clamp(normalN / 20000, 0.2, 1.4);
-      c.phase = (c.phase + dt * (1.2 + vMax * 0.032)) % 1;
+      c.phase = ((st.t || 0) * (1.2 + vMax * 0.032)) % 1;
 
-      for (const w of c.wheels) w.rotation.z -= dt * vMax * 0.30;
+      for (const w of c.wheels) w.rotation.z = -(st.t || 0) * vMax * 0.30;
       const hasAero = clA > 0.05;
       c.rearWingGrp.visible = hasAero;
       c.frontAeroGrp.visible = hasAero;
@@ -1376,10 +1378,8 @@ export function createTymmEnrichmentRig3DB(sim) {
       const bar = clamp(st.pressureBar ?? 3.5, 1.5, 6);
       const noz = clamp(st.nozzleMm ?? 12, 8, 22);
       const dry = clamp(st.dryMassG ?? 110, 60, 220);
-      const optFactor = Math.exp(-(((wf - 0.36) / 0.28) ** 2));
-      const nozFactor = clamp(1.08 - Math.abs(noz - 13) * 0.022, 0.72, 1.08);
-      const apogeeM = clamp((bar - 1) * 18.5 * optFactor * nozFactor * (110 / dry), 3, 98);
-      c.phase += dt * (2.2 + bar * 0.6);
+      const { hMax: apogeeM, vBurnout } = solveWaterRocket(bar, wf, noz, dry);
+      c.phase = ((st.t || 0) % 3.6) / 3.6;
       const wh = wf * 1.04;
       c.water.scale.y = wh;
       c.water.position.y = 0.19 + wh * 0.5;
@@ -1390,10 +1390,12 @@ export function createTymmEnrichmentRig3DB(sim) {
       const nSc = 0.65 + ((noz - 8) / 14) * 0.85;
       c.nozzle.scale.set(nSc, 1, nSc);
       c.nose.scale.setScalar(0.86 + ((dry - 60) / 160) * 0.28);
-      const lift = (apogeeM / 98) * 1.15 * (0.5 + 0.5 * Math.sin(c.phase * 0.45));
+      const peak = 1.15 * apogeeM / Math.max(100, apogeeM);
+      const lift = peak * 4 * c.phase * (1 - c.phase);
+      c.plume.visible = c.phase < 0.16 && vBurnout > 0.5;
       c.rocket.position.y = 0.25 + lift;
       c.plume.scale.set(nSc * (0.85 + 0.15 * Math.sin(c.phase * 5)), 0.45 + (bar / 6) * 0.85, nSc);
-      c.apex.position.y = 0.32 + (apogeeM / 100) * 2.4;
+      c.apex.position.y = 0.25 + peak;
       setNeedle(c.gauge, (bar - 1.5) / 4.5);
       c.hud.show('SU ROKETİ İTKİ MODELİ', `Tahmini irtifa ≈ ${fmt(apogeeM, 1)} m`, `P = ${fmt(bar, 1)} bar · Su = %${fmt(wf * 100, 0)} · m = ${fmt(dry, 0)} g`, '#38bdf8');
     });
@@ -1432,7 +1434,7 @@ export function createTymmEnrichmentRig3DB(sim) {
       const keq = cfg === 'parallel' ? k1 + k2 + k3 : cfg === 'mixed' ? ((k1 + k2) * k3) / (k1 + k2 + k3) : 1 / (1 / k1 + 1 / k2 + 1 / k3);
       const xM = (m * 9.81) / keq;
       const omega = Math.sqrt(keq / m);
-      c.t += dt;
+      c.t = st.t || 0;
       const bob = 0.07 * Math.cos(omega * c.t * 0.7);
       const totalDrop = clamp(0.95 + xM * 1.15 + bob, 0.72, 2.22);
       const th = (k) => 0.72 + (k / 400) * 0.68;
@@ -1500,16 +1502,14 @@ export function createTymmEnrichmentRig3DB(sim) {
       const mode = st.driveMode || 'mixed';
       const eIn = clamp(st.energyIn ?? 50, 10, 100);
       const regen = clamp(st.regenPct ?? 18, 0, 30) / 100;
-      const mCfg = { city: [0.82, 0.9, 0.20, 4, 'Şehir İçi'], mixed: [0.85, 0.55, 0.26, 7, 'Karma'], highway: [0.84, 0.2, 0.32, 11, 'Otoyol'] };
-      const [evBase, regW, iceEta, spin, lbl] = mCfg[mode] || mCfg.mixed;
-      const evEta = clamp(evBase + regen * regW * 0.35, 0.72, 0.95);
-      const evUse = eIn * evEta, evLoss = eIn - evUse;
-      const iceUse = eIn * iceEta, iceLoss = eIn - iceUse;
+      const { p, evNetPct, iceNetPct, evUseful: evUse, iceUseful: iceUse } = solveVehicleEff(mode, eIn, regen * 100);
+      const spin = mode === 'city' ? 4 : mode === 'highway' ? 11 : 7;
+      const evLoss = eIn - evUse, iceLoss = eIn - iceUse;
       const setBar = (mesh, val) => { const h = Math.max(0.06, (val / 100) * 2.15); mesh.scale.y = h; mesh.position.y = h * 0.5; };
       setBar(c.ev.useful, evUse); setBar(c.ev.waste, evLoss);
       setBar(c.ice.useful, iceUse); setBar(c.ice.waste, iceLoss);
-      for (const w of [...(c.ev.car.wheels || []), ...(c.ice.car.wheels || [])]) w.rotation.z -= dt * spin;
-      c.hud.show(`ENERJİ VERİMLİLİĞİ · ${lbl.toUpperCase()}`, `EV: %${fmt(evEta * 100, 0)} (${fmt(evUse, 1)} kWh) · İçten Y.: %${fmt(iceEta * 100, 0)}`, `Girdi = ${fmt(eIn, 0)} kWh · Rejen = %${fmt(regen * 100, 0)}`, '#22c55e');
+      for (const w of [...(c.ev.car.wheels || []), ...(c.ice.car.wheels || [])]) w.rotation.z = -(st.t || 0) * spin;
+      c.hud.show(`ENERJİ VERİMLİLİĞİ · ${p.name.toLocaleUpperCase('tr')}`, `EV: %${fmt(evNetPct, 0)} (${fmt(evUse, 1)} kWh) · İçten Y.: %${fmt(iceNetPct, 0)}`, `Girdi = ${fmt(eIn, 0)} kWh · Rejen = %${fmt(regen * 100, 0)}`, '#22c55e');
     });
   }
 
@@ -1634,7 +1634,7 @@ export function createTymmEnrichmentRig3DB(sim) {
       const z2 = clamp(st.zTarget ?? 3.2, 1.4, 7.8);
       const R = ((z2 - z1) / (z2 + z1)) ** 2;
       const tUs = (2 * (dCm / 100) / 1540) * 1e6;
-      c.phase = (c.phase + dt * (0.45 + fMHz * 0.04)) % 1;
+      c.phase = ((st.t || 0) * (0.45 + fMHz * 0.04)) % 1;
       c.phMat.opacity = 0.16 + ((z1 - 1.3) / 0.7) * 0.18;
       const ty = 1.98 - ((dCm - 2) / 16) * 1.62;
       c.target.position.y = ty;

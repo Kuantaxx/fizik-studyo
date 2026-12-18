@@ -438,6 +438,7 @@ export const GRADE10_EXTRA_TYMM = [
       const stacked = width < 520 && height > width * 1.12;
       const deck = stacked ? 10 : 4.2;
       lab.setView(0, stacked ? 0.5 : 0, 22, '', stacked ? 25 : 12.32);
+      lab.drawStudioBay({ mode: 'mechanics' });
 
       const t = state.simT;
       const T = state.tMax;
@@ -503,6 +504,7 @@ export const GRADE10_EXTRA_TYMM = [
       ctx.restore();
 
       lab.drawCart(cartX, deck, 2.45, 0.96, {
+        style: 'road',
         color: PALETTE.cyan,
         travel: cartX - mapTrackX(0),
         facing: Math.abs(vNow) > 0.05 ? vNow : (v0 || 1)
@@ -1329,7 +1331,7 @@ export const GRADE10_EXTRA_TYMM = [
     grade: 10,
     theme: 'Enerji',
     mode: '2d',
-    title: 'Kule Vinçte İş ve Güç',
+    title: 'İş ve Güç (Kule Vinç)',
     skill: 'FBAB9 • İş-Enerji Teoremi ve Mekanik Güç Hesabı',
     outcome: 'Sabit hızla yük kaldıran bir kule vinçte yapılan mekanik işi, kazanılan potansiyel enerjiyi ve motor gücünü nicel olarak analiz eder.',
     context: 'Bir şantiye kule vincinin farklı kütleli beton blokları belirli yüksekliğe sabit hızla kaldırma süresini ve güç gereksinimini belirlemek.',
@@ -1729,6 +1731,7 @@ export const GRADE10_EXTRA_TYMM = [
         ]
       },
       { id: 'P_in', label: 'Giriş Gücü', min: 100, max: 1000, step: 50, default: 500, unit: 'W' },
+      { id: 'runHours', label: 'Günlük Çalışma Süresi', min: 1, max: 24, step: 1, default: 5, unit: 'saat' },
       {
         id: 'loadType',
         label: 'Çıkış Cihazı',
@@ -1754,9 +1757,20 @@ export const GRADE10_EXTRA_TYMM = [
     },
     init(state) {
       state.phase = 0;
+      state.elapsedS = 0;
+      state.eUsefulJ = 0;
+      state.eLossJ = 0;
     },
     update(state, dt) {
-      state.phase += dt * (1.2 + state.P_in / 400);
+      const step = Math.min(0.05, Math.max(0, Number(dt) || 0));
+      const srcEta = state.source === 'hydro' ? 0.78 : (state.source === 'wind' ? 0.42 : 0.22);
+      const loadEta = state.loadType === 'led' ? 0.80 : (state.loadType === 'incandescent' ? 0.10 : 0.95);
+      const pUseful = state.P_in * srcEta * loadEta;
+      const pLoss = state.P_in - pUseful;
+      state.phase += step * (1.2 + state.P_in / 400);
+      state.elapsedS = (state.elapsedS || 0) + step;
+      state.eUsefulJ = (state.eUsefulJ || 0) + pUseful * step;
+      state.eLossJ = (state.eLossJ || 0) + pLoss * step;
     },
     render2D(lab, state) {
       const { ctx, colors: c, insets } = lab;
@@ -1817,13 +1831,14 @@ export const GRADE10_EXTRA_TYMM = [
         const tx = lab.toScreen(stacked ? x - 1.7 : x, y).x;
         const p = value => lab.toScreen(x, y + value).y;
         const align = stacked ? 'left' : 'center';
+        const compactCard = lab.height < 430 || lab.width < 760;
         ctx.fillStyle = node.color;
-        drawRichText(ctx, node.title, tx, p(stacked ? 0.83 : 1.69), 13, '700', align);
+        drawRichText(ctx, node.title, tx, p(stacked ? 0.92 : (compactCard ? 1.85 : 1.69)), compactCard ? 9.5 : 13, '700', align);
         ctx.fillStyle = c.text;
-        drawRichText(ctx, node.readout, tx, p(stacked ? 0.00 : -1.22), 12, '700', align);
+        drawRichText(ctx, node.readout, tx, p(stacked ? 0.00 : (compactCard ? -1.05 : -1.22)), compactCard ? 9 : 12, '700', align);
         if (node.loss) {
           ctx.fillStyle = heat;
-          drawRichText(ctx, node.loss, tx, p(stacked ? -0.72 : -1.83), 10, '600', align);
+          drawRichText(ctx, node.loss, tx, p(stacked ? -0.88 : (compactCard ? -2.05 : -1.83)), compactCard ? 8 : 10, '600', align);
         }
       }
 
@@ -1848,14 +1863,45 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.clip();
         ctx.fillStyle = lab.isDark ? '#284653' : '#d7e7e9';
         ctx.fillRect(left.x, left.y - h * 0.5, w, h);
+        const barGrad = ctx.createLinearGradient(left.x, left.y - h * 0.5, left.x, left.y + h * 0.5);
+        barGrad.addColorStop(0, color);
+        barGrad.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.35)' : 'rgba(255, 255, 255, 0.25)');
         ctx.fillStyle = color;
         ctx.fillRect(left.x, left.y - h * 0.5, filled, h);
+        ctx.fillStyle = barGrad;
+        ctx.fillRect(left.x, left.y - h * 0.5, filled, h);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(left.x, left.y - h * 0.5, filled, Math.max(1.5, h * 0.26));
         if (loss > 0) {
-          ctx.fillStyle = lab.isDark ? '#c56f50' : '#c38866';
+          const lossGrad = ctx.createLinearGradient(left.x + filled, 0, left.x + w, 0);
+          lossGrad.addColorStop(0, lab.isDark ? '#c56f50' : '#c38866');
+          lossGrad.addColorStop(1, lab.isDark ? '#9a3412' : '#ea580c');
+          ctx.fillStyle = lossGrad;
           ctx.fillRect(left.x + filled, left.y - h * 0.5, w - filled, h);
         }
         ctx.restore();
       }
+      const hrs = clamp(Number(state.runHours ?? 5), 1, 24);
+      const pDailyNote = lab.toScreen(0, stacked ? -8.95 : -5.22);
+      ctx.save();
+      const hourWidth = Math.min(10, lab.scale * 0.28);
+      for (let hour = 0; hour < 24; hour++) {
+        ctx.fillStyle = hour < hrs ? PALETTE.emerald : c.textMuted;
+        ctx.globalAlpha = hour < hrs ? 1 : 0.32;
+        ctx.fillRect(pDailyNote.x + (hour - 12) * hourWidth, pDailyNote.y + 8, hourWidth * 0.8, 3);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = c.textMuted;
+      drawRichText(
+        ctx,
+        `Günlük çalışma: ${fmt(hrs, 0)} saat  ·  Giriş: ${fmt((input * hrs) / 1000, 2)} kWh  ·  Faydalı: ${fmt((useful * hrs) / 1000, 2)} kWh  ·  Isı kaybı: ${fmt(((input - useful) * hrs) / 1000, 2)} kWh`,
+        pDailyNote.x,
+        pDailyNote.y,
+        stacked ? 9.2 : 10.6,
+        '600',
+        'center'
+      );
+      ctx.restore();
       const sources = ['hydro', 'wind', 'solar'];
       const loads = ['led', 'incandescent', 'heater'];
       const sIdx = Math.max(0, sources.indexOf(state.source));
@@ -1902,6 +1948,10 @@ export const GRADE10_EXTRA_TYMM = [
       const P_useful = P_el * loadEta;
       const P_loss = P_in - P_useful;
       const etaTot = srcEta * loadEta * 100;
+      const hrs = clamp(Number(state.runHours ?? 5), 1, 24);
+      const eInKwh = (P_in * hrs) / 1000;
+      const eUsefulKwh = (P_useful * hrs) / 1000;
+      const eLossKwh = (P_loss * hrs) / 1000;
       return {
         metrics: [
           { label: 'Giriş Gücü', value: fmt(P_in, 0), unit: 'W' },
@@ -1909,7 +1959,8 @@ export const GRADE10_EXTRA_TYMM = [
           { label: 'Faydalı Çıkış', value: fmt(P_useful, 1), unit: 'W' },
           { label: 'Isı Kaybı', value: fmt(P_loss, 1), unit: 'W' },
           { label: 'Toplam Verim', value: fmt(etaTot, 1), unit: '%' },
-          { label: 'Toplam Güç', value: fmt(P_useful + P_loss, 0), unit: 'W' }
+          { label: `Günlük Enerji (${fmt(hrs, 0)} sa)`, value: fmt(eUsefulKwh, 2), unit: `kWh (kayıp ${fmt(eLossKwh, 2)})` },
+          { label: 'Toplam Giriş Enerjisi', value: fmt(eInKwh, 2), unit: 'kWh' }
         ],
         headers: ['Kaynak', 'Cihaz', 'P_gir (W)', 'P_el (W)', 'P_fay (W)', 'Verim (%)'],
         row: [
@@ -2098,6 +2149,20 @@ export const GRADE10_EXTRA_TYMM = [
       botRail.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.42)' : 'rgba(15, 23, 42, 0.16)');
       ctx.fillStyle = botRail;
       ctx.fillRect(stTL.x, stBR.y - 6, vpW, Math.min(6, vpH));
+
+      // Live unit-count array indicator bar along top-left of plant viewport (scales with state.units)
+      {
+        const nUnits = clamp(Math.round(state.units || 1), 1, 10);
+        const ux0 = stTL.x + 14;
+        const uy0 = stTL.y + 16;
+        const uColor = state.plant === 'wind' ? PALETTE.cyan : state.plant === 'solar' ? PALETTE.amber : state.plant === 'hydro' ? PALETTE.blue : PALETTE.red;
+        for (let ui = 0; ui < nUnits; ui++) {
+          ctx.fillStyle = uColor;
+          ctx.beginPath();
+          ctx.roundRect(ux0 + ui * 11, uy0, 8, 12, 2);
+          ctx.fill();
+        }
+      }
 
       if (state.plant === 'wind') {
         const hub = stagePoint(-5.3, 1.3);
@@ -2605,11 +2670,13 @@ export const GRADE10_EXTRA_TYMM = [
       const spectral = lab.isDark ? ['#67d9ec', '#f5bb55', '#84b6fa', '#f29982'] : ['#1e7790', '#9a6420', '#406ca0', '#a54d38'];
       ctx.save();
       drawInstrumentCase(lab, pTL.x, pTL.y, w, h, 9);
+      const compactBox = h < 145 || w < 210;
       ctx.fillStyle = c.text;
-      drawRichText(ctx, 'Santrallerin Çıkış Gücü', pTL.x + w / 2, pTL.y + 15, 12, '700', 'center');
-      const rowH = (h - 30) / 4;
+      drawRichText(ctx, 'Santrallerin Çıkış Gücü', pTL.x + w / 2, pTL.y + (compactBox ? 10 : 15), compactBox ? 9.2 : 12, '700', 'center');
+      const topPad = compactBox ? 18 : 23;
+      const rowH = (h - topPad - 5) / 4;
       for (const [i, item] of all.entries()) {
-        const y = pTL.y + 23 + (i + 0.5) * rowH;
+        const y = pTL.y + topPad + (i + 0.5) * rowH;
         const selected = item.key === state.plant;
         if (selected) {
           ctx.fillStyle = lab.isDark ? '#314e5d' : '#d5e8e7';
@@ -2618,13 +2685,15 @@ export const GRADE10_EXTRA_TYMM = [
           ctx.fill();
         }
         ctx.fillStyle = c.text;
-        drawRichText(ctx, item.name, pTL.x + 13, y - 8, 11, selected ? '800' : '600', 'left');
-        drawRichText(ctx, `${fmt(item.P / 1000, 2)} MW · %${item.eta}`, pBR.x - 13, y - 8, 10, '700', 'right');
-        const valueWidth = (w - 26) * item.P / maxP;
+        const txtOff = compactBox ? Math.max(3, rowH * 0.18) : 8;
+        drawRichText(ctx, item.name, pTL.x + 11, y - txtOff, compactBox ? 7.6 : 11, selected ? '800' : '600', 'left');
+        drawRichText(ctx, compactBox ? `${fmt(item.P / 1000, 1)} MW` : `${fmt(item.P / 1000, 2)} MW · %${item.eta}`, pBR.x - 11, y - txtOff, compactBox ? 7.2 : 10, '700', 'right');
+        const valueWidth = (w - 22) * item.P / maxP;
+        const barOff = compactBox ? Math.max(2, rowH * 0.18) : 4;
         ctx.fillStyle = lab.isDark ? '#4b6773' : '#c6d9dc';
-        ctx.fillRect(pTL.x + 13, y + 4, w - 26, 5);
+        ctx.fillRect(pTL.x + 11, y + barOff, w - 22, compactBox ? 3.5 : 5);
         ctx.fillStyle = spectral[i];
-        ctx.fillRect(pTL.x + 13, y + 4, valueWidth, 5);
+        ctx.fillRect(pTL.x + 11, y + barOff, valueWidth, compactBox ? 3.5 : 5);
       }
       ctx.restore();
       lab.registerScrubHandle(
@@ -4174,31 +4243,33 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.fill();
 
         const narrowCard = cw < 236;
+        const tightH = ch < 46;
         const valInk = lab.isDark
           ? card.accent
           : (card.accent === PALETTE.emerald ? '#047857' : card.accent === PALETTE.amber ? '#b45309' : card.accent === PALETTE.cyan ? '#0e7490' : '#b91c1c');
         // Title (Outfit)
         ctx.fillStyle = c.textMuted;
-        ctx.font = `700 ${narrowCard ? 7.2 : 8.8}px "Outfit", system-ui, sans-serif`;
+        ctx.font = `700 ${tightH ? 6.8 : narrowCard ? 7.2 : 8.8}px "Outfit", system-ui, sans-serif`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        drawRichCtxText(ctx, card.title, p1.x + 9, p1.y + ch * (narrowCard ? 0.22 : 0.26), Math.max(24, cw - 15));
+        drawRichCtxText(ctx, card.title, p1.x + 9, p1.y + ch * 0.24, Math.max(24, cw - 15));
 
         // Big numeric readout (JetBrains Mono)
         ctx.fillStyle = valInk;
-        ctx.font = `800 ${narrowCard ? 10.6 : 13.5}px "JetBrains Mono", monospace`;
-        drawRichCtxText(ctx, card.value, p1.x + 9, p1.y + ch * (narrowCard ? 0.50 : 0.56), Math.max(24, narrowCard ? cw - 16 : cw * 0.44));
+        ctx.font = `800 ${tightH ? 9.4 : narrowCard ? 10.6 : 13.5}px "JetBrains Mono", monospace`;
+        const valY = p1.y + ch * (tightH ? 0.62 : narrowCard ? 0.50 : 0.56);
+        drawRichCtxText(ctx, card.value, p1.x + 9, valY, Math.max(24, (narrowCard && !tightH) ? cw - 16 : cw * 0.44));
 
-        // Status subtitle (stacked below value on compact cards, right-aligned on wide cards)
+        // Status subtitle (side-by-side when card height is tight or card is wide)
         ctx.fillStyle = c.text;
-        if (narrowCard) {
+        if (narrowCard && !tightH) {
           ctx.font = '600 7.1px "Outfit", system-ui, sans-serif';
           ctx.textAlign = 'left';
           ctx.fillText(card.sub, p1.x + 9, p1.y + ch * 0.76, Math.max(24, cw - 16));
         } else {
-          ctx.font = '600 8.5px "Outfit", system-ui, sans-serif';
+          ctx.font = `600 ${tightH ? 6.8 : 8.5}px "Outfit", system-ui, sans-serif`;
           ctx.textAlign = 'right';
-          ctx.fillText(card.sub, p2.x - 10, p1.y + ch * 0.56, Math.max(24, cw * 0.50));
+          ctx.fillText(card.sub, p2.x - 8, valY, Math.max(24, cw * 0.46));
         }
 
         // Micro telemetry progress bar at bottom of card
@@ -4785,14 +4856,16 @@ export const GRADE10_EXTRA_TYMM = [
       // 7. STUDIO ILLUSTRATED HUMAN ASSET (neutral + shock dual-state SVGs) + SHOCK OVERLAY
       // =========================================================================
       const svgU = (3.55 - floorY) / (606 - 28);
-      const svgLeftW = mRightW - 24 * svgU;
+      // assets/rcd_human.png is 560x840 with fingertips at x=73/560 (13.0%) -> 55*svgU on 420-unit canvas
+      const svgLeftW = mRightW - 55 * svgU;
       const svgRightW = svgLeftW + 420 * svgU;
       const svgTopW = floorY + 606 * svgU;
       const svgBotW = floorY - (620 - 606) * svgU;
       const svgToWorld = (sx, sy) => [svgLeftW + sx * svgU, floorY + (606 - sy) * svgU];
 
       const hx = svgLeftW + 238 * svgU;
-      const [handX, handY] = svgToWorld(24, 198);
+      const [, handY] = svgToWorld(55, 198);
+      const handX = mRightW;
 
       ctx.save();
       // Conductive wet-floor puddle reflection when R_body <= 1000 Ω
@@ -4858,8 +4931,8 @@ export const GRADE10_EXTRA_TYMM = [
       // Synchronized internal anatomical shock current path, cardiac hazard ring & hand spark
       if (hasContactCurrent) {
         const shockPts = [
-          svgToWorld(24, 198),
-          svgToWorldJ(44, 202),
+          [mRightW, handY],
+          svgToWorldJ(68, 202),
           svgToWorldJ(132, 210),
           svgToWorldJ(210, 160),
           svgToWorldJ(242, 212),

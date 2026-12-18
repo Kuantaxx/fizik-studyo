@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+const sceneAudit = process.argv.includes('--scenes');
+const debugPort = sceneAudit ? 9248 : 9246;
 const baseUrl = process.env.SIM_TEST_URL || 'http://127.0.0.1:8080/';
 const artifactDir = process.env.SIM_TEST_ARTIFACTS || fs.mkdtempSync(join(tmpdir(), 'fizik-studyo-screens-'));
 fs.mkdirSync(artifactDir, { recursive: true });
@@ -13,13 +15,13 @@ const chromeProfile = fs.mkdtempSync(join(tmpdir(), 'fizik-studyo-chrome-'));
 
 const chrome = spawn(chromeBin, [
   '--headless=new',
-  '--remote-debugging-port=9246',
+  `--remote-debugging-port=${debugPort}`,
   '--enable-unsafe-swiftshader',
-  '--use-angle=swiftshader',
+  // Allow native WebGL for the full catalogue. Chrome can fall back to SwiftShader.
+  ...(sceneAudit ? [] : ['--use-angle=swiftshader', '--disable-gpu-compositing']),
   '--no-first-run',
   '--disable-extensions',
   '--disable-background-networking',
-  '--disable-gpu-compositing',
   '--disable-popup-blocking',
   `--user-data-dir=${chromeProfile}`,
   'about:blank'
@@ -28,7 +30,7 @@ const chrome = spawn(chromeBin, [
 async function waitForTab() {
   for (let i = 0; i < 30; i++) {
     try {
-      const r = await fetch('http://127.0.0.1:9246/json');
+      const r = await fetch(`http://127.0.0.1:${debugPort}/json`);
       if (r.ok) {
         const t = (await r.json()).find(x => x.type === 'page');
         if (t) return t;
@@ -102,15 +104,36 @@ async function waitForTab() {
     await send('Emulation.setDeviceMetricsOverride', {
       width: 1440,
       height: 900,
-      deviceScaleFactor: 2,
+      deviceScaleFactor: sceneAudit ? 1 : 2,
       mobile: false
     });
 
-    console.log('--- TEST 1: Studio Homepage and 3D Stations ---');
+    console.log(sceneAudit ? '--- 2D/3D scene audit ---' : '--- TEST 1: Studio Homepage and 3D Stations ---');
     await send('Page.navigate', { url: new URL('index.html', baseUrl).href });
     await new Promise(r => setTimeout(r, 1200));
     await waitForAppReady();
     await new Promise(r => setTimeout(r, 600));
+
+    if (sceneAudit) {
+      const catalogue = await evaluate('window.__ALL_SIMS__.map(s => s.code)');
+      if (new Set(catalogue).size !== 184) throw Error('Expected 184 different simulations');
+      const rows = [];
+      for (let i = 0; i < catalogue.length; i += 12) {
+        const batch = await evaluate(`import('./tests/audit_scenes.mjs').then(m => m.audit({start:${i},end:${i + 12}}))`);
+        rows.push(...batch);
+        console.log(`${Math.min(i + 12, catalogue.length)}/${catalogue.length} · ${batch.at(-1)?.code} · ${rows.length} screens`);
+      }
+      const file = join(artifactDir, 'scene-audit.json');
+      fs.writeFileSync(file, JSON.stringify(rows, null, 2));
+      const rigs = new Set(rows.filter(r => r.three).map(r => r.code));
+      const failures = rows.filter(r => r.errors.length || r.drift.length || !r.cases);
+      console.log(`${rows.length} screens, ${rigs.size} 3D experiments, ${rows.reduce((n, r) => n + r.cases, 0)} cases. Results in ${file}`);
+      if (rows.length < 198 || rigs.size !== 184 || rows.some(r => !r.three) || catalogue.some(code => !rows.some(r => r.code === code))) {
+        throw Error('Incomplete scene coverage');
+      }
+      if (failures.length) throw Error(JSON.stringify(failures));
+      return;
+    }
 
     const vlabCheck = await evaluate(`(async () => {
       const artwork = [...document.querySelectorAll('.tf7-bento-row .bento-tile-art img')];
@@ -539,6 +562,20 @@ async function waitForTab() {
         const fixedCenter = relay.context.fixedContact.getWorldPosition(new THREE.Vector3());
         const relayContactsMeet = Math.abs(movingCenter.y - fixedCenter.y - 0.055) < 1e-8
           && relay.context.bulbMat.emissiveIntensity > 1;
+        relay.state.turns = 100;
+        relay.sim.update3D(vp, relay.context, relay.state, 0);
+        const weakRelayOpen = relay.context.bulbMat.emissiveIntensity < 0.1;
+        Object.assign(relay.state, { device: 'crane', coilCurrent: 2, turns: 250, loadKg: 1300 });
+        relay.sim.update3D(vp, relay.context, relay.state, 0);
+        const overloadedCrane = relay.context.ironLoad.position.y === 0.21;
+        relay.state.powered = 0;
+        relay.sim.update3D(vp, relay.context, relay.state, 0);
+        const countTurns = () => relay.context.craneWindings.filter(ring => ring.visible).length;
+        const initialWindings = countTurns();
+        relay.state.turns = 600;
+        relay.sim.update3D(vp, relay.context, relay.state, 0);
+        const coilRespondsWhenOff = initialWindings > 0 && countTurns() > initialWindings
+          && Number(relay.sim.measure(relay.state).row[1]) === 0;
         const forceWire = init('FİZ.11.2.8', { B: 1, I: 4, L: 0.6, theta: 0 });
         const parallelNoForce = !forceWire.context.arrowF.group.visible && forceWire.context.forcePointer.position.z === 0.18;
         forceWire.state.theta = 90;
@@ -877,7 +914,7 @@ async function waitForTab() {
         return {
           emFieldsMatch, waveFitsPortrait, trackShowsPath, atwoodReadoutUpdated, inertiaStationMatches, reactionStationMatches, atomShowsNucleons, waterAgreesWithPlot, zeroAcceleration,
           timedLanes, threeKinematicsTraces, distinctDropTowers, pumpComparison, angleUsesSelectedGravity,
-          thresholdResponds, contactAreaMatches, rampTracksLoad, elevatorShowsFreeFall, conicalProjectionMatches, rotorFollowsModel, carTracksSkid, uphillSupportFollows, absLanesShareScale, tunnelMatchesTerminalSpeed, supportPullMatches, vectorComponentsAligned, roadTunnelModelsLoad, cartFrameMatches, zeroCharge, calibratedElectrodeGap, fieldProbeRespectsClearance, cageControlsReading, magnetCompassMatches, compassCarrierWorks, parallelWireBends, coilDensityAffectsProbe, relayContactsMeet, magneticForceTracksAngle, rotorShowsCommutation, fluxProjectionMatches, inductionNeedsMotion, stoppingCutsCurrent, alternatorTracksVoltage, transformerRespectsLoad, gridDeliversRemainingPower, photometerTracksTilt, periscopeUsesBothMirrors, sphericalMirrorSharesRayGeometry, snellDetectorMatchesInterface, refractometerTracksShift, depthReversesWithIndex, fiberShowsActualRoute, prismModelsBothScreens, lensShowsDiscoveryAndFocus, magnifierShowsCorrectImage, eyeFocusMatchesRetina, compoundOpticsUsesSharedFocus, preparedOpticsShowsCorrectSide, planetaryDropUsesSharedTime, magneticMaterialMatchesField, metalDetectorUsesMeasuredSignal, cyclistStartsAtIntercept, brakingShowsRealPhase, pursuitShowsActualMeeting, fuseStaysClosed, onlySelectedRay, mirrorProjectionMatches, planeShowsBothExperiments, quakeWaitsForArrival,
+          thresholdResponds, contactAreaMatches, rampTracksLoad, elevatorShowsFreeFall, conicalProjectionMatches, rotorFollowsModel, carTracksSkid, uphillSupportFollows, absLanesShareScale, tunnelMatchesTerminalSpeed, supportPullMatches, vectorComponentsAligned, roadTunnelModelsLoad, cartFrameMatches, zeroCharge, calibratedElectrodeGap, fieldProbeRespectsClearance, cageControlsReading, magnetCompassMatches, compassCarrierWorks, parallelWireBends, coilDensityAffectsProbe, relayContactsMeet, weakRelayOpen, overloadedCrane, coilRespondsWhenOff, magneticForceTracksAngle, rotorShowsCommutation, fluxProjectionMatches, inductionNeedsMotion, stoppingCutsCurrent, alternatorTracksVoltage, transformerRespectsLoad, gridDeliversRemainingPower, photometerTracksTilt, periscopeUsesBothMirrors, sphericalMirrorSharesRayGeometry, snellDetectorMatchesInterface, refractometerTracksShift, depthReversesWithIndex, fiberShowsActualRoute, prismModelsBothScreens, lensShowsDiscoveryAndFocus, magnifierShowsCorrectImage, eyeFocusMatchesRetina, compoundOpticsUsesSharedFocus, preparedOpticsShowsCorrectSide, planetaryDropUsesSharedTime, magneticMaterialMatchesField, metalDetectorUsesMeasuredSignal, cyclistStartsAtIntercept, brakingShowsRealPhase, pursuitShowsActualMeeting, fuseStaysClosed, onlySelectedRay, mirrorProjectionMatches, planeShowsBothExperiments, quakeWaitsForArrival,
           fixedPulseAnchored, freeEndMoves, waveMatchesWavelength, longitudinalParticlesKeepOrder
         };
       } finally {

@@ -562,7 +562,7 @@ export function createEkinFizCompanion({ onPickGrade, onOpenRandomSim, onOpenDai
           <div class="ef-home-avatars">${EKIN_SVG}${makeFizAvatarSvg('home-modal', { mood: 'guiding', size: 42 })}</div>
           <div>
             <div style="font-size:16px;font-weight:500;">Ekin &amp; FİZ</div>
-            <div style="font-size:12.5px;color:var(--text-secondary);">TYMM Sanal Fizik Laboratuvarı · Deney Rehberi</div>
+            <div style="font-size:12.5px;color:var(--text-secondary);">TYMM Sanal Fizik Laboratuarı · Deney Rehberi</div>
           </div>
         </div>
         <button type="button" class="ef-close" id="efHomeClose" aria-label="Rehberi kapat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>

@@ -809,7 +809,7 @@ sup { top: -0.42em; }
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  height: 20px;
+  min-height: 28px;
   padding: 0 8px;
   border-radius: 4px;
   font-size: 11px;

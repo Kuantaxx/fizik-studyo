@@ -216,6 +216,7 @@ export function createCitySpatialAudio() {
     dt = 1 / 60
   } = {}) {
     if (!playing || !ctx || ctx.state !== 'running' || !camPos) return;
+    listener = camPos;
     const now = ctx.currentTime;
 
     // 1. Coastal ocean swell louder near southern/eastern shoreline & lower altitude
@@ -335,6 +336,127 @@ export function createCitySpatialAudio() {
     notes.forEach((f, idx) => playTone(f, 0.26, 0.12, 'sine', null, idx * 0.075));
   }
 
+  // Drive effects only borrow an already running graph. Short, overlapping
+  // bursts release by themselves even if the scene stops drawing mid-brake.
+  let listener = null;
+  let lastImpact = 0,
+    nextHit = 0,
+    nextSkid = 0;
+  function spatialOutput(node, balance) {
+    const pan = ctx.createStereoPanner?.();
+    if (!pan) return node.connect(foleyBus);
+    pan.pan.value = Math.max(-1, Math.min(1, balance));
+    node.connect(pan).connect(foleyBus);
+  }
+
+  function tireBurst(t, pan, peak, frequency, impact) {
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = impact ? 0.8 : 2.3;
+    filter.frequency.setValueAtTime(frequency, t);
+    filter.frequency.exponentialRampToValueAtTime(frequency * (impact ? 0.19 : 0.83), t + 0.14);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(peak, t + (impact ? 0.004 : 0.053));
+    if (!impact) gain.gain.setValueAtTime(peak, t + 0.105);
+    gain.gain.linearRampToValueAtTime(0, t + 0.17);
+    src.connect(filter).connect(gain);
+    spatialOutput(gain, pan);
+    src.start(t, Math.random() * 3, 0.18);
+  }
+
+  function updateDriving(player, dt, reduced = false) {
+    const impact = player?.impact || 0;
+    // Impact decays over several frames. Do not replay the tail on resume.
+    const struck = impact > 2 && impact > lastImpact + 0.4;
+    lastImpact = impact;
+    if (
+      !playing ||
+      !enabled ||
+      ctx?.state !== 'running' ||
+      reduced ||
+      !(dt > 0) ||
+      !player?.active ||
+      !player.vehicle
+    )
+      return;
+    const t = ctx.currentTime;
+    const speed = Math.abs(player.speed || 0);
+    const skid = Math.max(player.braking ? 0.52 : 0, (player.slip || 0) - 0.12);
+    if (!(struck && t >= nextHit) && !(speed > 2 && skid > 0 && t >= nextSkid)) return;
+
+    let pan = 0,
+      volume = player.vehicle === 3 ? 1 : 0.55;
+    if (listener && player.pos) {
+      const dx = player.pos.x - listener.x,
+        dz = player.pos.z - listener.z;
+      const distance = Math.hypot(dx, dz);
+      const yaw = player.yaw || 0;
+      pan = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / Math.max(4, distance);
+      volume /= 1 + 0.003 * distance * distance;
+    }
+    if (struck && t >= nextHit) {
+      nextHit = t + 0.32;
+      nextSkid = t + 0.18;
+      const amount = Math.min(1, impact / 14) * volume;
+      tireBurst(t, pan, 0.36 * amount, 820 + impact * 30, true);
+      playTone(124, 0.19, 0.16 * amount, 'sine', 45);
+    } else if (speed > 2 && skid > 0 && t >= nextSkid) {
+      nextSkid = t + 0.091;
+      const gain = 0.22 * volume * skid * Math.min(1, (speed - 2) / 10);
+      tireBurst(t, pan + 0.48 * (player.steer || 0), gain, 690 + 29 * speed, false);
+    }
+  }
+
+  function playStation(s, x, camera) {
+    if (!camera || !canTriggerFoley()) return;
+    if (s.id === 'rocket') return playRocketIgnite();
+    // Use the camera's right vector to pan short experiment sounds. Keep the
+    // bus volume low and attenuate sources beyond the station.
+    const dx = s.x - camera.position.x,
+      dz = s.z - camera.position.z;
+    const dist = Math.hypot(dx, dz),
+      right = camera.matrixWorld.elements;
+    const balance = (dx * right[0] + dz * right[2]) / Math.max(1, dist);
+    const gain = ctx.createGain(),
+      t = ctx.currentTime;
+    const sound = s.id === 'sound';
+    const tones = {
+      hospital: 930,
+      scope: 670,
+      sport: 146,
+      grid: 100,
+      port: 175,
+      bridge: 282,
+      quantum: 1240,
+      park: 360
+    };
+    const hz = sound ? x : tones[s.id];
+    let source, output;
+    if (hz) {
+      source = ctx.createOscillator();
+      source.frequency.value = hz;
+      if (!sound) source.frequency.exponentialRampToValueAtTime(hz * 0.7, t + 0.38);
+      output = source;
+    } else {
+      source = ctx.createBufferSource();
+      source.buffer = noiseBuf;
+      output = ctx.createBiquadFilter();
+      output.type = 'bandpass';
+      output.frequency.value =
+        { race: 1780, wind_power: 70 * x, air: 780, quake: 95, dam: 550, wave_resonance: 340 }[s.id] || 330;
+      source.connect(output);
+    }
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime((hz ? 0.085 : 0.22) * Math.min(1, 80 / Math.max(1, dist)), t + 0.045);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.86);
+    output.connect(gain);
+    spatialOutput(gain, balance);
+    source.start(t);
+    source.stop(t + 0.9);
+  }
   function playRocketIgnite() {
     if (!canTriggerFoley() || !brownBuf) return;
     const t0 = ctx.currentTime;
@@ -360,12 +482,14 @@ export function createCitySpatialAudio() {
     isEnabled: () => enabled,
     isPlaying: () => playing,
     updateSpatial,
+    updateDriving,
     playHoverTick,
     playSelectChime,
     playCameraWhoosh,
     playFootstep,
     playCollectCard,
     playQuestComplete,
+    playStation,
     playRocketIgnite,
     dispose() {
       playing = false;
@@ -374,6 +498,8 @@ export function createCitySpatialAudio() {
       continuousNodes = [];
       if (ctx) { try { ctx.close?.(); } catch (_) {} }
       ctx = null;
+      listener = null;
+      nextSkid = nextHit = lastImpact = 0;
       master = null;
     }
   };
@@ -387,6 +513,8 @@ function createNoopAudio() {
     isEnabled: () => enabled,
     isPlaying: () => false,
     updateSpatial() {},
+    updateDriving() {},
+    playStation() {},
     playHoverTick() {},
     playSelectChime() {},
     playCameraWhoosh() {},

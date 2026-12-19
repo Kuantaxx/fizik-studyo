@@ -40,6 +40,13 @@ export function createCityCameraRig(THREE, {
   let lastStepSin = 0;
   let walkMovedDist = 0, wheelDistance = 0;
   const walls = cityWalls(destinations);
+  const fixedCount=walls.length;
+  let terrain;
+  function placeOnLand(){
+    if(!terrain||walkPos.x>=188)return;
+    const [x,z]=terrain.safeStart(walkPos.x,walkPos.z);
+    walkPos.x=x;walkPos.z=z;
+  }
   const motion = createMotion(walls);
   let third = false, vehicle = 0, gravity = 9.81, color = 0xf27438;
   let friction = .7, brakeHeld = false, freeLook = 0;
@@ -197,6 +204,7 @@ export function createCityCameraRig(THREE, {
     if (mode === CAMERA_MODES.WALK) {
       const spawn = resolveSpawnForDestination(destinationId);
       walkPos.set(spawn.pos[0], WALK_EYE_HEIGHT, spawn.pos[2]);
+      placeOnLand();
       walkYaw = spawn.yaw;
       walkPitch = -0.04;
       walkBobPhase = 0;
@@ -414,12 +422,16 @@ export function createCityCameraRig(THREE, {
       const posRef = isWalk ? walkPos : dronePos;
       let bobY = 0;
       if (isWalk) {
+        walls.length=fixedCount;
+        terrain?.nearby(walkPos.x,walkPos.z,walls);
+        const revision = motion.view.damageRevision;
         const state = motion.frame(simulationDt, {
           vehicle, sprint, gravity, mu: friction, yaw: walkYaw,
           forward: Math.max(-1, Math.min(1, moveFwd)),
           right: Math.max(-1, Math.min(1, moveRight)),
           brake: brakeHeld || keys.has('Space')
         });
+        if (!reduced && state.damageRevision !== revision) addTrauma(Math.min(.35, state.impact * .022));
         const stride = Math.hypot(state.x - walkPos.x, state.z - walkPos.z);
         walkPos.set(state.x, WALK_EYE_HEIGHT, state.z);
         if (vehicle) wheelDistance += Math.sign(state.speed) * stride;
@@ -448,10 +460,11 @@ export function createCityCameraRig(THREE, {
       tmpDesiredPos.copy(posRef);
       if (isWalk) {
         tmpDesiredPos.y += motion.view.jump + bobY;
+        if (vehicle === 3 && !third && !reduced) tmpDesiredPos.y += motion.view.suspension.heave;
         if (third) {
-          const length = 7 + Math.min(3, Math.abs(motion.view.speed) * .12);
+          const length = (vehicle===3 ? 10.5 : 7) + Math.min(3, Math.abs(motion.view.speed) * .12);
           tmpDesiredPos.addScaledVector(tmpFwd, -length);
-          tmpDesiredPos.y += 1.5 + (vehicle ? 1 : 0);
+          tmpDesiredPos.y += 1.5 + (vehicle===3 ? 1.8 : vehicle ? 1 : 0);
         }
       }
       if (isWalk && !third) camera.position.copy(tmpDesiredPos);
@@ -466,7 +479,7 @@ export function createCityCameraRig(THREE, {
           camera.position.set(walkPos.x + dx * arm, eye + (camera.position.y - eye) * arm, walkPos.z + dz * arm);
         }
       }
-      euler.set(walkPitch - (isWalk && third ? .27 : 0), yaw, 0, 'YXZ');
+      euler.set(walkPitch - (isWalk && third ? (vehicle===3?.325:.27) : 0), yaw, 0, 'YXZ');
       camera.quaternion.setFromEuler(euler);
       if (controls) {
         tmpC.set(0, 0, -1).applyQuaternion(camera.quaternion);
@@ -573,6 +586,7 @@ export function createCityCameraRig(THREE, {
 
   function onKeyDown(e) {
     const tag = e.target?.tagName;
+    if (e.target?.closest?.('dialog[open]') || e.target?.isContentEditable) return;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if (e.code === 'Space' && mode === CAMERA_MODES.WALK && !e.repeat && tag !== 'BUTTON') {
       e.preventDefault();
@@ -619,10 +633,16 @@ export function createCityCameraRig(THREE, {
       active: mode === CAMERA_MODES.WALK, visible: mode === CAMERA_MODES.WALK && third,
       pos: walkPos, yaw: walkYaw, phase: walkBobPhase, jump: motion.view.jump, vehicle, color,
       speed: motion.view.speed, steer: motion.view.steer, braking: motion.view.braking,
+      suspension: motion.view.suspension, damage: motion.view.damage, damageRevision: motion.view.damageRevision,
       slip: motion.view.slip, impact: motion.view.impact, radius: PROFILES[vehicle].radius,
       distance: vehicle ? wheelDistance : walkMovedDist
     }),
+    setTerrain: nav=>{
+      terrain=nav;
+      if(mode===CAMERA_MODES.WALK){placeOnLand();resetMotion();}
+    },
     setRoadConditions: mu => { if (Number.isFinite(mu)) friction = Math.max(.01, Math.min(2, mu)); },
+    repairCar: () => vehicle === 3 && motion.repair(),
     setDynamicObstacles: motion.obstacles,
     setBrake: held => { brakeHeld = Boolean(held); },
     setGravity: value => { gravity=value; },

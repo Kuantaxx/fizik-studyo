@@ -35,15 +35,14 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="assets/icon_app.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="css/studio.css?v=9.46.124" />
-  <link rel="stylesheet" href="css/catalog.css?v=9.46.124" />
-  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.124" />
-  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.124" />
-  <link rel="stylesheet" href="css/home-optik.css?v=9.46.124" />
-  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.124" />
-  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.124" />
-  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.124" />
-  <link rel="stylesheet" href="css/design-preview-20.css?v=9.46.124" />
+  <link rel="stylesheet" href="css/studio.css?v=9.46.127" />
+  <link rel="stylesheet" href="css/catalog.css?v=9.46.127" />
+  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.127" />
+  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.127" />
+  <link rel="stylesheet" href="css/home-optik.css?v=9.46.127" />
+  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.127" />
+  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.127" />
+  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.127" />
   <script>
     // Compatibility shims for older classroom browsers (Safari 14/iPadOS 14).
     if (!Object.hasOwn) {
@@ -1096,7 +1095,7 @@
 
     if (location.protocol === 'file:') {
       const s = document.createElement('script');
-      s.src = 'vendor/app-bundle.js?v=9.46.124';
+      s.src = 'vendor/app-bundle.js?v=9.46.127';
       s.onerror = () => {
         showStartupNotice(
           'Uygulama paketi yüklenemedi. Finder’da Fizik-Stüdyo.command dosyasını çift tıklayarak yerel sunucuyla açabilirsiniz.',
@@ -1105,8 +1104,8 @@
       };
       document.body.appendChild(s);
     } else {
-      import('./vendor/esm/app.js?v=9.46.124')
-        .catch(() => import('./src/core/app.js?v=9.46.124'))
+      import('./vendor/esm/app.js?v=9.46.127')
+        .catch(() => import('./src/core/app.js?v=9.46.127'))
         .catch((error) => {
           console.error('TYMM Sanal Fizik Laboratuarı başlatılamadı', error);
           showStartupNotice('Uygulama dosyaları yüklenemedi. Sayfayı yeniden yükleyin.', 'Yeniden yükle', location.href);

@@ -8,10 +8,15 @@ export function stepGrid(charge, generation, demand, dt) {
   };
 }
 
-export function solarPower(angle, lighting, weather) {
+// Simplified 2.4 MW turbine with cut-in, nominal cap and high-wind shutdown.
+export function turbineKW(v, density = 1.225) {
+  return v < 3 || v >= 22 ? 0 : Math.min(2400, 4.6 * (density / 1.225) * v ** 3);
+}
+export function solarPower(angle, lighting, weather, hour = null) {
   const light = lighting === 'night' ? 0 : lighting === 'dusk' ? 0.3 : 1;
   const sky = weather === 'rain' ? 0.35 : weather === 'fog' ? 0.5 : 1;
-  return 4 * light * sky * Math.max(0, Math.cos((angle * Math.PI) / 180));
+  const irradiance = hour == null ? 1 : Math.max(0, Math.sin(((hour - 6) * Math.PI) / 12));
+  return 4 * irradiance * light * sky * Math.max(0, Math.cos((angle * Math.PI) / 180));
 }
 
 export function installGrid(field, api) {
@@ -28,10 +33,15 @@ export function installGrid(field, api) {
     <label>Kuru zemin sürtünmesi<input id="mu" type="range" min=".2" max="1" step=".05" value=".7"></label>
     <label>Panel normali ile Güneş arasındaki açı (°)<input id="solar" type="range" min="0" max="90" value="45"></label>
     <label>Şehir yükü (MW)<input id="demand" type="range" min="1" max="30" value="8"></label>
+    <label>Rüzgâr çarpanı<input id="windControl" type="range" min="0" max="5" value="1" step="any"></label>
+    <button id="blackout">Şebekeyi kurtar</button>
+    <p id="rescue" role="status"></p>
     <button id="drain">Boş batarya ile dene</button>
     <p id="balance"></p>
     <small>Gezegen seçimi yalnızca g değerini değiştirir. Yağmurda model sürtünmesi %40 düşer. Enerji açığında önce 1 MWh batarya, ardından ulaşım ve aydınlatma kısıtlaması devreye girer.</small>
     </details>`;
+  let rescueStart = null,
+    stable = 0;
   let charge = 0.5,
     power = 1,
     last = -1;
@@ -50,20 +60,35 @@ export function installGrid(field, api) {
     field.reset();
     last = -1;
   }
-  el('autoSun').onclick=()=>{
-    state.hour=null;
-    el('sunLabel').textContent='Otomatik';
+  el('autoSun').onclick = () => {
+    state.hour = null;
+    el('sunLabel').textContent = 'Otomatik';
     api.light('auto');
   };
   root.oninput = (e) => {
-    if(e.target===el('sunHour')){
-      state.hour=+e.target.value;
-      el('sunLabel').textContent=Math.floor(state.hour)+':'+String(state.hour%1*60).padStart(2,'0');
+    if (e.target === el('windControl')) api.wind(+e.target.value);
+    if (e.target === el('sunHour')) {
+      state.hour = +e.target.value;
+      el('sunLabel').textContent =
+        Math.floor(state.hour) + ':' + String((state.hour % 1) * 60).padStart(2, '0');
       api.light('day');
       return;
     }
     if (e.target === el('weather')) api.weather(e.target.value);
     else sync(el('weather').value);
+  };
+  el('blackout').onclick = () => {
+    charge = 0;
+    stable = 0;
+    rescueStart = true;
+    el('demand').value = 10;
+    el('solar').value = 85;
+    el('windControl').value = 0.4;
+    api.wind(0.4);
+    api.light('day');
+    api.weather('clear');
+    el('rescue').textContent =
+      'Batarya boş. Yükü 10 MW altına indirmeden üretimi en az 5 saniye boyunca yeterli tut. Panel açısını ve rüzgârı ayarla.';
   };
   el('drain').onclick = () => {
     charge = 0;
@@ -74,15 +99,30 @@ export function installGrid(field, api) {
     get power() {
       return power;
     },
-    step(dt, t, windMW, lighting) {
-      const solar = solarPower(state.angle, lighting, state.weather);
+    step(dt, t, wind, lighting) {
+      const windMW = wind.totalMw;
+      const solar = solarPower(state.angle, lighting, state.weather, state.hour);
       const mw = windMW + solar;
       const demand = state.demand + (lighting === 'night' ? 3 : 0);
       ({ charge, power } = stepGrid(charge, mw, demand, dt));
+      if (rescueStart) {
+        stable = state.demand >= 10 && mw >= demand ? stable + dt : 0;
+        if (stable >= 5) {
+          rescueStart = false;
+          field.record('Şebeke kurtarıldı', mw.toFixed(2) + ' MW üretim · ' + demand + ' MW yük');
+          el('rescue').textContent = 'Şebeke dengede! Beş saniyelik kesintisiz üretim deftere kaydedildi.';
+        }
+      }
       if (t - last > 0.25) {
         last = t;
+        if (rescueStart)
+          el('rescue').textContent =
+            'Yük en az 10 MW olmalı. ' +
+            (mw < demand
+              ? 'Açık ' + (demand - mw).toFixed(2) + ' MW. Paneli ve rüzgârı ayarla.'
+              : 'Denge ' + stable.toFixed(1) + ' / 5 s');
         el('balance').textContent =
-          `ρ = ${state.density} kg/m³ · ${state.temp} °C · μ = ${state.friction.toFixed(2)} · Türbin ${windMW} MW · Güneş ${state.angle}° / ${solar.toFixed(2)} MW · Toplam ${mw.toFixed(2)} MW · Yük ${demand} MW · Batarya %${(charge * 100).toFixed(1)} · Karşılanan %${Math.round(power * 100)}`;
+          `ρ = ${state.density} kg/m³ · ${state.temp} °C · μ = ${state.friction.toFixed(2)} · Rüzgâr ${wind.windMs} m/s · Türbin ${windMW} MW ${wind.windMs >= 22 ? '(koruma duruşu)' : ''} · Güneş ${state.angle}° / ${solar.toFixed(2)} MW · Toplam ${mw.toFixed(2)} MW · Yük ${demand} MW · Batarya %${(charge * 100).toFixed(1)} · Karşılanan %${Math.round(power * 100)}`;
       }
     }
   };

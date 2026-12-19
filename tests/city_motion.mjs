@@ -84,10 +84,11 @@ const rig = createCityCameraRig(T, {
   camera,
   controls: { enabled: true, target: new T.Vector3(), update() {} }
 });
-rig.moveTo(202, -165);
+// Stand three metres outside the expanded 24 m exhibit footprint.
+rig.moveTo(202, -169);
 rig.toggleView();
 for (let n = 0; n < 120; n++) rig.update(1 / 60, n / 60);
-assert.ok(camera.position.z < -162.3 && camera.position.z > -165);
+assert.ok(camera.position.z < -166.3 && camera.position.z > -169);
 rig.moveTo(221, 95);
 rig.cycleVehicle();
 rig.cycleVehicle();
@@ -102,3 +103,121 @@ for (let n = 0; n < 90; n++) rig.update(1 / 60, n / 60);
 assert.equal(rig.getPlayer().speed, 0);
 rig.dispose();
 console.log('Camera spring arm, paused time, controls and braking passed against bundled Three.js.');
+
+import { playerCar } from '../src/core/city_webgl/player_car.js';
+const chassis = createMotion([]);
+chassis.reset(221, 40, 0);
+simulate(chassis, 1);
+assert.ok(chassis.view.suspension.pitch > 0.025, 'front extends under throttle');
+simulate(chassis, 1.2);
+assert.ok(chassis.view.suspension.heave > 0.08, 'rises over the crossing');
+simulate(chassis, 0.4, { brake: true });
+assert.ok(chassis.view.suspension.pitch < -0.03, 'braking compresses front springs');
+simulate(chassis, 3, { brake: true });
+assert.ok(Math.abs(chassis.view.suspension.pitch) < 1e-5, 'springs settle');
+for (const frame of frames) {
+  assert.ok(frame.suspension.roll > 0);
+  assert.deepEqual(frame.suspension, frames[0].suspension);
+}
+
+function crash(speed, reverse = false, obstacleSpeed = null) {
+  const m = createMotion(obstacleSpeed === null ? [wall] : []);
+  if (obstacleSpeed !== null) m.obstacles([{ x: 0, z: -0.995, radius: 1, vz: obstacleSpeed }]);
+  m.reset(0, reverse ? -2.24 : 2.24, 0);
+  m.body.speed = reverse ? -speed : speed;
+  simulate(m, 0.5, { forward: 0 });
+  return m;
+}
+const slow = crash(1),
+  medium = crash(6),
+  fast = crash(15);
+assert.equal(slow.view.damageRevision, 0);
+assert.ok(medium.view.damage[0].depth > 0);
+assert.ok(medium.view.damage[0].depth < fast.view.damage[0].depth);
+assert.ok(fast.view.damage[0].depth <= 0.52);
+assert.equal(fast.view.damage[1].depth, 0);
+assert.ok(crash(4, true).view.damage[1].depth > 0);
+assert.equal(crash(6, false, -5).view.damageRevision, 0, 'matching speed protects panels');
+fast.reset(0, 10, 0);
+assert.ok(fast.view.damage[0].depth > 0.4, 'teleport preserves panel compression');
+const carScene = new T.Scene();
+const renderCar = playerCar(T, carScene);
+const player = { pos: { x: 221, z: 20 }, visible: true, vehicle: 3, color: 0x1188ff };
+renderCar({ ...player, ...slow.view });
+const model = carScene.children[0];
+const shell = model.children[0].geometry.attributes.position;
+const old = shell.array.slice();
+renderCar({ ...player, ...fast.view });
+assert.ok(shell.array.every(Number.isFinite));
+assert.ok(
+  shell.array.some((v, i) => i % 3 === 2 && v - old[i] > 0.37),
+  'front shell crushed'
+);
+assert.ok(
+  shell.array.every((v, i) => i % 3 !== 2 || old[i] < 0 || old[i] === v),
+  'rear panel undamaged'
+);
+renderCar({ ...player, visible: false });
+assert.equal(model.visible, false);
+console.log('Suspension travel, braking dive, damping, crush zones and deformed shell passed.');
+
+fast.body.speed = -1;
+assert.equal(fast.repair(), false);
+assert.ok(fast.view.damage[0].depth > 0.4);
+fast.body.speed = 0;
+assert.equal(fast.repair(), true);
+renderCar({ ...player, ...fast.view });
+assert.ok(
+  shell.array.every((v, i) => v === old[i]),
+  'repair restores original mesh vertices'
+);
+
+// Approaching a sharp corner must touch the circular arc, not an inflated square.
+const corner = { left: 0, right: 4, top: 0, bottom: 4 };
+const diagonal = sweep(-2, -2, 2, 2, 1, [corner]);
+assert.ok(Math.abs(diagonal.t - (1 - Math.SQRT1_2 / 2)) < 1e-9);
+assert.ok(Math.abs(diagonal.nx + Math.SQRT1_2) < 1e-9);
+assert.equal(sweep(-1, -0.92, 0.5, 0, 1, [corner]).t, 1);
+// A moving traffic collider crossing a stationary car must not pass through it.
+const moving = { x: -3, z: 0, radius: 1, vx: 60 };
+assert.equal(sweep(0, 0, 0, 0, 1, [], [moving], 0.1).t, 1 / 6);
+assert.equal(sweep(0, 0, 6, 0, 1, [], [moving], 0.1).t, 1);
+function glancing(angle, fps) {
+  const car = createMotion([wall]);
+  car.reset(0, 2.2, angle);
+  car.body.speed = 16;
+  for (let frame = 0; frame < fps; frame++) {
+    car.frame(1 / fps, { ...drive, forward: 0 });
+    const v = car.body;
+    assert.ok(v.z >= 1.005 + 1.15 * Math.abs(Math.cos(v.yaw)) - 1e-6);
+    assert.ok(v.speed ** 2 + v.sideways ** 2 + 1.875 * v.spin ** 2 <= 16 ** 2);
+  }
+  return car.body;
+}
+const left = glancing(0.5, 30),
+  right = glancing(-0.5, 30);
+assert.ok(left.x < -1 && left.yaw > 0.6 && right.x > 1 && right.yaw < -0.6);
+assert.ok(Math.abs(left.spin) < 0.2);
+for (const fps of [60, 144]) assert.deepEqual(glancing(0.5, fps), left);
+const direct = glancing(0, 60);
+assert.equal(direct.spin, 0);
+assert.ok(direct.speed < 0 && direct.speed > -2);
+assert.equal(direct.damageRevision, 1);
+
+import { createStopMeter } from '../src/core/city_webgl/road_lab.js';
+const meter = createStopMeter(),
+  settings = { friction: 0.5, gravity: 10 };
+const measure = (time, speed, z, braking) =>
+  meter({ vehicle: 3, active: true, pos: { x: 0, z }, speed, braking }, settings, time);
+measure(0, 4, 0, false);
+assert.equal(meter.live, null);
+measure(0.4, 2, 1.2, true);
+assert.equal(meter.live.acceleration, -5);
+assert.ok(Math.abs(meter.live.difference) < 1e-10);
+assert.equal(meter.live.theory, 1.6);
+measure(0.4, 2, 1.2, true);
+assert.equal(meter.live.acceleration, -5);
+const stopped = measure(0.8, 0, 1.65, true);
+assert.ok(Math.abs(stopped.difference - 0.05) < 1e-10);
+assert.equal(meter.live, null);
+console.log('Rounded corners, dynamic sweeps, damped angular deflection and live stop telemetry passed.');

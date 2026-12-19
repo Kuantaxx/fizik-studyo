@@ -1,3 +1,5 @@
+import { campusMap } from './city_webgl/campus_map.js';
+import { cityWalls } from './city_webgl/city_motion.js';
 import { createStopMeter } from './city_webgl/road_lab.js';
 import { stations } from './city_webgl/stations.js';
 import { installClassroom } from './city_webgl/classroom.js';
@@ -487,7 +489,7 @@ export function createHomeCityWebGL({
   let ambientEnabled = false;
   let ambientEngine = null;
   let postComposer = null;
-  let updateCoast, street, field, exhibits, grid, classroom;
+  let quayRoot, updateCoast, street, field, exhibits, grid, classroom, terrain;
   let cameraRig = null;
   let livingWorld = null;
   let physicsLayerCtrl = null;
@@ -844,10 +846,15 @@ export function createHomeCityWebGL({
       localStop=null;
       return;
     }
-    const {pos}=cameraRig.getPlayer();
+    const {pos,vehicle}=cameraRig.getPlayer();
+    if(vehicle){
+      if(localStop || !shellEl.querySelector('#cityNearPrompt').hidden) updateNearbyGatePrompt(null);
+      localStop=null;
+      return;
+    }
     const nearby=stations.find(s=>Math.hypot(s.x-pos.x,s.z-pos.z)<17);
-    const stop=nearby || (Math.hypot(pos.x,pos.z-81)<12?{id:'train',name:'Monoray durağı'}:null);
-    const guide=nearby && Math.hypot(pos.x-nearby.x+6,pos.z-nearby.z-8)<4;
+    const stop=nearby || ([[-59,-58],[59,-58],[-60,69],[60,69]].some(([x,z])=>Math.hypot(pos.x-x,pos.z-z)<12)?{id:'train',name:'Monoray durağı'}:null);
+    const guide=nearby && Math.hypot(pos.x-nearby.x+6,pos.z-nearby.z-13.5)<4;
     if(stop?.id===localStop?.id && !!guide===!!localStop?.guide)return;
     localStop=guide ? {...stop,guide:true,name:'Rehber · '+stop.name} : stop;
     updateNearbyGatePrompt(localStop || cameraRig.getNearbyDestination());
@@ -929,6 +936,23 @@ export function createHomeCityWebGL({
     return cleanView;
   }
 
+  // Centre an experiment in the visible portion of the canvas. Keep raycasts
+  // and labels on the same projection, including when the drawer closes.
+  function frameExperiment(){
+    if(!camera || !field || !viewportW || !viewportH)return;
+    const show=field.visible && !cleanView && camera.position.x>170 &&
+      camera.position.y<60 && cameraRig?.getMode()===CAMERA_MODES.ORBIT;
+    if(!show){
+      if(camera.view?.enabled)camera.clearViewOffset();
+      return;
+    }
+    const mobile=viewportW<=820;
+    const dx=mobile?0:Math.min(201,viewportW*.21);
+    const dy=mobile?Math.round(viewportH*.19):0;
+    const v=camera.view;
+    if(!v?.enabled||v.offsetX!==dx||v.offsetY!==dy||v.fullWidth!==viewportW||v.fullHeight!==viewportH)
+      camera.setViewOffset(viewportW,viewportH,dx,dy,viewportW,viewportH);
+  }
   function renderCityFrame() {
     if (!renderer || !scene || !camera) return;
     if (postComposer && postComposer.isEnabled?.()) {
@@ -1500,6 +1524,7 @@ export function createHomeCityWebGL({
 
           <div class="city-actions">
             <button type="button" id="fieldButton" class="city-icon-btn" aria-controls="fieldLab">Kordon</button>
+            <button type="button" id="quayTools" class="city-icon-btn" aria-expanded="false" aria-controls="quayMenu">Gezi ▾</button>
             <button type="button" id="btnCityQuests" class="city-icon-btn" aria-controls="cityQuestsPanel">Görevler <span id="cityQuestBtnBadge"></span></button>
             <div class="city-light-bar" role="group" aria-label="Işık modu">
               <button type="button" class="city-icon-btn active" data-city-light-btn="day" aria-pressed="true">Gündüz</button>
@@ -1513,6 +1538,10 @@ export function createHomeCityWebGL({
           </div>
         </header>
 
+        <nav id="quayMenu" aria-label="Gezi araçları" hidden>
+          <button id="map">Harita</button><button id="route">Rota çiz</button>
+          <button id="drive">Sürüşe başla</button><button id="overlook">Kuşbakışı</button>
+        </nav>
         <!-- KAMPÜS ARAÇLARI (Sade Alt-Sol Açılır Menü) -->
         <button type="button" id="btnCityMobileTools" class="city-mobile-tools-toggle" aria-expanded="false" aria-controls="cityLiveTools" title="Kampüs araçlarını aç/kapat">Araçlar ▴</button>
         <div id="cityLiveTools" class="city-live-tools" role="toolbar" aria-label="Kampüs Araçları">
@@ -1555,7 +1584,7 @@ export function createHomeCityWebGL({
             <div class="cqp-section-title">Canlı Şehir Fiziği</div>
             <label class="cqp-slider-row">
               <span>Rüzgâr · <strong id="cityWindReadout">7.2 m/s · 2.4 MW</strong></span>
-              <input type="range" id="cityWindSlider" min="0.4" max="2.6" step="0.1" value="1.0" />
+              <input type="range" id="cityWindSlider" min="0" max="5" step="any" value="1.0" />
             </label>
             <label class="cqp-slider-row">
               <span>Dalga Havuzu Frekansı · <strong id="cityWaveFreqReadout">1.0×</strong></span>
@@ -1583,6 +1612,7 @@ export function createHomeCityWebGL({
         </aside>
 
         <!-- YÜRÜYÜŞ / DRONE / SÜRÜŞ MODU HUD ÇUBUĞU -->
+        <output id="brakeTelemetry" hidden></output>
         <div id="cityModeHud" class="city-mode-hud" role="region" aria-label="Aktif kamera modu" hidden>
           <div class="cmh-meta">
             <strong id="cityModeHudTitle">YÜRÜYÜŞ MODU</strong>
@@ -1594,6 +1624,7 @@ export function createHomeCityWebGL({
               <button class="city-tour-btn" id="walkRide">Yaya</button>
               <button class="city-tour-btn" id="cargo">Sandık</button>
               <button class="city-tour-btn" id="walkBrake" aria-pressed="false" hidden>Fren</button>
+              <button class="city-tour-btn" id="carRepair" type="button" hidden>Onar</button>
               <button class="city-tour-btn" id="walkJump">Zıpla</button>
               <input type="color" value="#f27438" id="walkColor" aria-label="Karakter rengi">
             </span>
@@ -2515,10 +2546,8 @@ export function createHomeCityWebGL({
       const {x,z}=field.station();
       ctx.strokeStyle='#ffcb47';ctx.lineWidth=2.5;
       ctx.beginPath();ctx.moveTo(cx,cy);
-      if(observer.x<188)ctx.lineTo(...worldToMinimap(185,28,w,h));
-      ctx.lineTo(...worldToMinimap(221,observer.x<188?28:observer.z,w,h));
-      ctx.lineTo(...worldToMinimap(221,z+14,w,h));
-      ctx.lineTo(...worldToMinimap(x,z+14,w,h));ctx.stroke();
+      for(const [wx,wz] of terrain?.path(observer.x,observer.z,x,z+14)||[])ctx.lineTo(...worldToMinimap(wx,wz,w,h));
+      ctx.stroke();
     }
     const fwd = (pinProjVec || (pinProjVec = new THREE.Vector3())).set(0, 0, -1).applyQuaternion(camera.quaternion);
     const ang = Math.atan2(fwd.z, fwd.x);
@@ -2693,11 +2722,24 @@ export function createHomeCityWebGL({
       if(i>=0){field.open();field.select(i);}
     };
     field = installFieldLab(shellEl,{
+      fullLab:code=>{
+        const sim=getSimByCodeMap().get(code);
+        if(!sim)return showGameToast('LABORATUVAR','Deney yüklenemedi',code);
+        markSimExplored(sim);
+        field.close();
+        close();
+        onSelectSim?.(sim);
+      },
+      overlook:()=>{
+        stopCampusTour({announce:false});
+        exhibits?.cancel();
+        flyCameraTo([181,135,309],[221,3,43],1.1,camera?.aspect<.85?53:37);
+      },
       drive:()=>{
         if(!cameraRig)return;
         stopCampusTour({announce:false});
         exhibits?.cancel();
-        cameraRig.moveTo(228.2,100,0);
+        cameraRig.moveTo(...(street?.driveSpawn() || [223.6,100,0]));
         if(cameraRig.getPlayer().vehicle===3 && !cameraRig.getPlayer().visible) shellEl.querySelector('#walkView').click();
         for(let n=0;n<3 && cameraRig.getPlayer().vehicle!==3;n++) shellEl.querySelector('#walkRide').click();
         field.settings.rate=1;
@@ -2717,21 +2759,28 @@ export function createHomeCityWebGL({
       },
       lab:()=>openSandboxLab('pendulum'),
       route:()=>{if(cameraRig?.getMode()!==CAMERA_MODES.WALK)enterWalkMode();},
+      terrain:()=>terrain,
+      path:(pos,s)=>terrain?.path(pos.x,pos.z,s.x,s.z+14),
+      position:()=>cameraRig?.getMode()===CAMERA_MODES.WALK ? cameraRig.getPlayer().pos : controls?.target,
       campus:()=>CITY_DESTINATIONS,
       visit:id=>focusDistrict(id),
       hideQuests:()=>setQuestsPanelOpen(false),
-      focus:s=>{stopCampusTour({announce:false});flyCameraTo([s.x+14,21,s.z+33],[s.x,8,s.z],.85,42);},
-      walk:s=>{exhibits?.cancel();cameraRig?.moveTo(s.x,s.z+14);},
+      focus:s=>{stopCampusTour({announce:false});flyCameraTo([s.x+(s.x>221?-11:11),19,s.z+32],[s.x,8,s.z],.85,Math.min(92,Math.max(45,49/(camera?.aspect||1))));},
+      walk:s=>{
+        exhibits?.cancel();
+        cameraRig?.moveTo(s.x,s.z+14);
+        for(let n=0;n<3 && cameraRig?.getPlayer().vehicle;n++) shellEl.querySelector('#walkRide').click();
+      },
       vectors:()=>setPhysicsLayer(!physicsLayerEnabled),
       complete:(id,trial)=>{questTracker.advanceQuest(id,1,{absolute:true});classroom.complete(id,trial);},
       run:(s,x,y)=>{
-        flyCameraTo([s.x+14,21,s.z+33],[s.x,8,s.z],.85,42);
-        exhibits?.start(s,x,y,simulationTime);
+        flyCameraTo([s.x+(s.x>221?-11:11),19,s.z+32],[s.x,8,s.z],.85,Math.min(92,Math.max(45,49/(camera?.aspect||1))));
+        exhibits?.start(s,x,y,simulationTime,field.settings);
+        if(s.id!=='wind_power' || y>0) ambientEngine?.playStation?.(s,x,camera);
         if(s.id==='wind_power'){
-          if(weatherMode!=='clear') setWeatherMode('clear');
           const wind=shellEl.querySelector('#cityWindSlider');
           wind.step='any';
-          wind.value=x/7.2;
+          wind.value=x/(7.2*WEATHER_WIND[weatherMode]);
           wind.dispatchEvent(new Event('input'));
         }
         if (s.id==='wave_resonance') {
@@ -2745,9 +2794,31 @@ export function createHomeCityWebGL({
       const p=cameraRig?.getPlayer().pos;
       return p && cameraRig.getMode()===CAMERA_MODES.WALK ? [p.x,p.z] : null;
     });
-    grid=installGrid(field,{gravity:g=>cameraRig?.setGravity(g),weather:setWeatherMode,current:()=>weatherMode,light:mode=>setLightingMode(mode,{persist:false})});
-    shellEl.querySelector('#cargo').onclick=()=>showGameToast('KARGO','Liman → Köprü',street?.toggleCargo(cameraRig)||'Şehir yükleniyor.');
+    grid=installGrid(field,{wind:value=>{
+      const slider=shellEl.querySelector('#cityWindSlider');
+      slider.step='any';slider.value=value;
+      slider.dispatchEvent(new Event('input'));
+    },gravity:g=>cameraRig?.setGravity(g),weather:setWeatherMode,current:()=>weatherMode,light:mode=>setLightingMode(mode,{persist:false})});
+    shellEl.querySelector('#cargo').onclick=()=>{
+      const held=street?.isCarrying();
+      const message=street?.toggleCargo(cameraRig)||'Şehir yükleniyor.';
+      if(!held && street?.isCarrying()){
+        const mass=10, height=4.327-3.62;
+        const work=mass*field.settings.gravity*height;
+        const result='10 kg × '+field.settings.gravity+' m/s² × 0,707 m = '+work.toFixed(2)+' J';
+        field.record('Sandığı kaldırma işi',result);
+        showGameToast('İŞ VE ENERJİ','Sandık kaldırıldı',result+' · Sabit yükseklikte yatay taşırken yer çekimi iş yapmaz.');
+      } else showGameToast('KARGO','Liman → Köprü',message);
+    };
     const brake = shellEl.querySelector('#walkBrake');
+    const repair = shellEl.querySelector('#carRepair');
+    repair.onclick = () => {
+      if(cameraRig.repairCar()){
+        repair.hidden = true;
+        showGameToast('SERVİS','Gövde onarıldı','Yeni bir çarpışma deneyi yapabilirsin.');
+      } else showGameToast('SERVİS','Önce aracı durdur','Frene basıp araç durduktan sonra tekrar dene.');
+      canvasEl.focus({preventScroll:true});
+    };
     brake.onpointerdown = event => {
       brake.setPointerCapture(event.pointerId);
       cameraRig?.setBrake(true);
@@ -2762,9 +2833,13 @@ export function createHomeCityWebGL({
     shellEl.querySelector('#walkRide').onclick = e => {
       const vehicle = cameraRig.cycleVehicle();
       e.currentTarget.textContent = ['Yaya','Bisiklet','Scooter','Otomobil'][vehicle];
+      if(minimapModeEl) minimapModeEl.textContent=vehicle?'SÜRÜŞ':'YÜRÜYÜŞ';
       shellEl.querySelector('#walkJump').hidden = !!vehicle;
       shellEl.querySelector('#cargo').hidden = !!vehicle;
       brake.hidden = !vehicle;
+      repair.hidden = true;
+      localStop=null;
+      if(!vehicle)updateNearbyGatePrompt(cameraRig.getNearbyDestination());
       e.currentTarget.blur();
       view.textContent = '1. kişi';
     };
@@ -2800,8 +2875,9 @@ export function createHomeCityWebGL({
     // Live physics toy sliders
     const windSlider = shellEl.querySelector('#cityWindSlider');
     windSlider?.addEventListener('input', () => {
-      const val = parseFloat(windSlider.value) || 1;
+      const val = Number(windSlider.value);
       egeCampus?.setPhysicsControls?.({ windScale: val });
+      field.find('windControl').value=val;
     });
     const waveFreqSlider = shellEl.querySelector('#cityWaveFreqSlider');
     waveFreqSlider?.addEventListener('input', () => {
@@ -2875,6 +2951,7 @@ export function createHomeCityWebGL({
       };
       joyBase.addEventListener('pointerup', releaseJoy);
       joyBase.addEventListener('pointercancel', releaseJoy);
+      joyBase.addEventListener('lostpointercapture', releaseJoy);
     }
 
     questTracker.subscribe((_snap, evt) => {
@@ -3058,6 +3135,11 @@ export function createHomeCityWebGL({
   function onKeyDown(ev) {
     if (!openState || isAnyInteriorOpen()) return;
     const target = ev.target;
+    if(shellEl.querySelector('#mapList')?.open)return;
+    if(ev.key==='Escape' && !shellEl.querySelector('#quayMenu').hidden){
+      shellEl.querySelector('#quayTools').click();
+      return;
+    }
     if(ev.key==='Escape' && !shellEl.querySelector('#fieldLab').hidden){field.close();return;}
     if (ev.key === 'Escape' && target === globalSearchInputEl) {
       globalSearchResultsEl?.classList.remove('open');
@@ -3337,9 +3419,9 @@ export function createHomeCityWebGL({
             return;
           }
           egeCampus = built;
-          exhibits = createExhibits(THREE,scene);
-          street = createStreet(THREE,scene);
-          updateCoast = createCoast(THREE, scene);
+          terrain=campusMap(THREE,built.root,cityWalls(CITY_DESTINATIONS));
+          cameraRig.setTerrain(terrain);
+          if (openState) mountQuay();
           if (shellEl.querySelector('#fieldLab').hidden && !prefersReducedMotion() && openState && cameraRig.getMode() === CAMERA_MODES.ORBIT && !activeCityId) {
             camera.position.set(-48, 214, 486);
             flyCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 2.4, EGE_PRESETS.genel.fov);
@@ -3818,7 +3900,7 @@ export function createHomeCityWebGL({
 
     const frameSeconds = clock.getDelta();
     const wallDt = Math.min(frameSeconds, 0.1);
-    const dt = wallDt * field.settings.rate + field.settings.step;
+    const dt = field.settings.classPaused ? 0 : wallDt * field.settings.rate + field.settings.step;
     field.settings.step = 0;
     simulationTime += dt;
     const elapsed = simulationTime;
@@ -3828,6 +3910,9 @@ export function createHomeCityWebGL({
       cameraRig.setRoadConditions?.(field.settings.friction);
       cameraRig.update(wallDt, elapsed, dt);
       const stopResult = stopMeter(cameraRig.getPlayer(),field.settings,elapsed);
+      const readout=shellEl.querySelector('#brakeTelemetry'),live=stopMeter.live;
+      readout.hidden=!live;
+      if(live)readout.textContent='Sürat '+Math.abs(cameraRig.getPlayer().speed).toFixed(1)+' m/s · İvme '+live.acceleration.toFixed(2)+' m/s² · Yol '+live.distance.toFixed(2)+' m · Teorik duruş '+live.theory.toFixed(2)+' m · Anlık fark '+live.difference.toFixed(2)+' m';
       if(stopResult) {
         if(stopResult.cancelled) showGameToast('FREN DENEYİ','Ölçüm kesildi','Düz bir hat seç ve durana kadar freni basılı tut.');
         else {
@@ -3836,8 +3921,9 @@ export function createHomeCityWebGL({
           showGameToast('FREN DENEYİ',record,'Teorik mesafe '+stopResult.theory.toFixed(2)+' m. Ölçüm defterine kaydedildi.');
         }
       }
+      frameExperiment();
       exhibits?.update(camera,elapsed,field.settings,reduced);
-      street?.update(cameraRig,elapsed,dt,grid.power,reduced,classroom.peers(),camera);
+      street?.update(cameraRig,elapsed,dt,grid.power,reduced,classroom.peers(dt),camera);
     } else {
       if (camTween.active && camera && controls) {
         camTween.t = Math.min(1, camTween.t + dt / camTween.dur);
@@ -3855,13 +3941,15 @@ export function createHomeCityWebGL({
 
     const baseWind = WEATHER_WIND[weatherMode] || 1;
     const phys = egeCampus?.getPhysicsControls?.();
-    const effWind = baseWind * (phys?.windScale || 1);
+    const effWind = Math.min(25/7.2,baseWind * (phys?.windScale ?? 1));
 
     if (egeCampus) {
+      const closeToQuay = camera.position.x > 153 && camera.position.y < 85;
+      egeCampus.focusShadowTarget(closeToQuay ? camera.position : null,closeToQuay ? 74 : 238);
       egeCampus.setSunHour(field.settings.hour);
       if (dt > 0) {
-        grid.step(dt,elapsed,egeCampus.getWindTelemetry().totalMw,lightingMode);
-        egeCampus.stepScene(elapsed, baseWind, grid.power);
+        grid.step(dt,elapsed,egeCampus.getWindTelemetry(),lightingMode);
+        egeCampus.stepScene(elapsed, baseWind, grid.power,field.settings.density,field.settings.direction);
       }
       egeCampus.applyMood(reduced ? 1 : 1 - Math.exp(-5 * wallDt));
       egeCampus.updateFlagFacing(camera);
@@ -3880,6 +3968,7 @@ export function createHomeCityWebGL({
 
     if (ambientEngine && camera) {
       const trainTel = egeCampus?.getTrainTelemetry?.();
+      if (cameraRig) ambientEngine.updateDriving?.(cameraRig.getPlayer(),dt,reduced);
       ambientEngine.updateSpatial({
         camPos: camera.position,
         trainPos: trainTel?.pos || null,
@@ -3922,6 +4011,10 @@ export function createHomeCityWebGL({
             subEl.textContent = `Sürat: ${tr?.speedMs ?? 14.5} m/s (${kmh} km/sa) · Hat: ${Math.round(tr?.trackLength || 840)} m · Türbin: ${wt?.totalMw ?? 8.5} MW`;
           } else if (cameraRig.getPlayer().vehicle) {
             const driver = cameraRig.getPlayer();
+            const dent = driver.vehicle===3 ? Math.max(...driver.damage.map(zone=>zone.depth)) : 0;
+            const repair = shellEl.querySelector('#carRepair');
+            repair.hidden = !dent;
+            if(dent) repair.textContent='Onar · '+Math.max(1,Math.round(dent*100))+' cm';
             const state = driver.impact > 0.4 ? 'Temas' : driver.slip > 0.22 ? 'Kayma' : driver.braking ? 'Fren' : driver.speed < -0.1 ? 'Geri' : 'İleri';
             const stopping = driver.speed ** 2 / (2 * field.settings.gravity * field.settings.friction);
             subEl.textContent = state+' · '+Math.abs(driver.speed * 3.6).toFixed(1)+' km/sa · Teorik fren '+stopping.toFixed(1)+' m';
@@ -3988,6 +4081,53 @@ export function createHomeCityWebGL({
 
   let cityThreeSeq = 0;
 
+  function releaseResources(root, sharedAtlas) {
+    const disposedGeos = new Set();
+    const disposedMats = new Set();
+    const disposedTextures = new Set([sharedAtlas]);
+    root.traverse((obj) => {
+      if (obj.isInstancedMesh) obj.dispose?.();
+      if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+        disposedGeos.add(obj.geometry);
+        obj.geometry.dispose?.();
+      }
+      const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const material of materials) {
+        if (!material || disposedMats.has(material)) continue;
+        disposedMats.add(material);
+        for (const value of Object.values(material)) {
+          if (value?.isTexture && value.dispose && !disposedTextures.has(value)) {
+            disposedTextures.add(value);
+            value.dispose();
+          }
+        }
+        material.dispose?.();
+      }
+    });
+  }
+
+  function mountQuay() {
+    if (!scene || !egeCampus || quayRoot) return;
+    quayRoot = new THREE.Group();
+    quayRoot.name = 'Bilim Kordonu';
+    scene.add(quayRoot);
+    exhibits = createExhibits(THREE, quayRoot);
+    street = createStreet(THREE, quayRoot);
+    updateCoast = createCoast(THREE, quayRoot, egeCampus.coastPlants);
+    egeCampus.setPhysicsControls?.({ windScale: Number(shellEl.querySelector('#cityWindSlider').value) });
+    if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
+  }
+
+  function releaseQuay() {
+    if (!quayRoot) return;
+    cameraRig?.setDynamicObstacles?.([]);
+    quayRoot.removeFromParent();
+    // Campus foliage and the coast borrow the same atlas across visits.
+    releaseResources(quayRoot, egeCampus?.coastPlants?.atlas);
+    renderer?.renderLists?.dispose?.();
+    quayRoot = exhibits = street = updateCoast = null;
+  }
+
   function open() {
     const seq = ++cityThreeSeq;
     ensureMounted();
@@ -4014,6 +4154,7 @@ export function createHomeCityWebGL({
         });
       }
     } else if (webglReady) {
+      mountQuay();
       handleResize();
     }
     if (isDrawingPaused) renderSingleFrameIfPaused();
@@ -4052,6 +4193,7 @@ export function createHomeCityWebGL({
     cityStore.actions.setOpen(false);
     syncHudMode(false);
     stop();
+    releaseQuay();
     if (rootEl) {
       rootEl.classList.add('hidden');
       rootEl.setAttribute('aria-hidden', 'true');
@@ -4122,28 +4264,7 @@ export function createHomeCityWebGL({
       canvasEl.removeEventListener('webglcontextrestored', onCanvasContextRestored);
     }
     if (scene) {
-      const disposedGeos = new Set();
-      const disposedMats = new Set();
-      const disposedTextures = new Set();
-      scene.traverse((obj) => {
-        if (obj.isInstancedMesh) obj.dispose?.();
-        if (obj.geometry && !disposedGeos.has(obj.geometry)) {
-          disposedGeos.add(obj.geometry);
-          obj.geometry.dispose?.();
-        }
-        const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const material of materials) {
-          if (!material || disposedMats.has(material)) continue;
-          disposedMats.add(material);
-          for (const value of Object.values(material)) {
-            if (value?.isTexture && value.dispose && !disposedTextures.has(value)) {
-              disposedTextures.add(value);
-              value.dispose();
-            }
-          }
-          material.dispose?.();
-        }
-      });
+      releaseResources(scene);
       egeCampus?.dispose?.();
       egeCampus = null;
       scene.clear?.();

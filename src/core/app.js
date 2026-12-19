@@ -48,7 +48,6 @@ import { createARLabController, createClassroomSessionModal } from './ar_and_cla
 import { createParamSweepModal } from './formula_and_sweep.js';
 import { createEventSnapController, createPinNotesController, createCommandPalette } from './stage_ux_tools.js';
 import { createHomeTF7 } from './home_tf7.js';
-import { initDesignPreview20 } from './design_preview_20.js';
 import {
   announceA11y,
   initUnitConverterDrawer,
@@ -2940,8 +2939,11 @@ function handleResize() {
   const visibleBox = (el) => el?.offsetHeight ? el.getBoundingClientRect() : null;
   const topbar = visibleBox(document.querySelector('.app-topbar'));
   const shell = document.body.style;
-  const headerHeight = `${Math.ceil(topbar?.bottom || 0)}px`;
-  const transportTop = visibleBox(transportBar)?.top ?? h;
+  const topbarAtTop = Boolean(topbar && topbar.top < h * 0.35);
+  const headerHeight = topbarAtTop ? `${Math.ceil(topbar.bottom)}px` : '0px';
+  const transportBox = visibleBox(transportBar);
+  const transportAtBottom = Boolean(transportBox && transportBox.top > h * 0.55);
+  const transportTop = transportAtBottom ? transportBox.top : h;
   const inspectorEndInset = `${Math.ceil(h - transportTop + 6)}px`;
   if (shell.getPropertyValue('--live-header-height') !== headerHeight) {
     shell.setProperty('--live-header-height', headerHeight);
@@ -2959,7 +2961,7 @@ function handleResize() {
     if (dom.btnOpenCatalog.title !== title) dom.btnOpenCatalog.title = title;
   }
   const telemetryBox = focus ? null : visibleBox(dom.telemetryHud);
-  const stripTop = Math.ceil(tabs?.bottom || topbar?.bottom || 42);
+  const stripTop = Math.ceil((tabs && tabs.top < h * 0.35 ? tabs.bottom : 0) || (topbarAtTop ? topbar.bottom : 0) || 42);
   const nextStripTop = `${stripTop}px`;
   if (shell.getPropertyValue('--live-strip-top') !== nextStripTop) {
     shell.setProperty('--live-strip-top', nextStripTop);
@@ -4121,15 +4123,6 @@ function bindEvents() {
       }
     });
   } catch (_) {}
-
-  initDesignPreview20({
-    getCurrentThemePref: () => appState.themePreference || 'system',
-    applyPreviewTheme: (mode) => applyTheme(mode, false),
-    onLayoutChange: () => {
-      handleResize();
-      requestRender(2);
-    }
-  });
 
   dom.btnFocusMode.addEventListener('click', () => {
     const on = document.body.classList.toggle('focus-mode');

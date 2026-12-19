@@ -1224,8 +1224,12 @@ check('TY100 has complete Emel/Ahmet MP3 coverage, clean licenses, and 3D interi
   }
 });
 
+check('Campus navigation, measured stops and weather', async () => { await import('./city_navigation.mjs'); });
+check('City vehicle dynamics, camera and collisions', async () => { await import('./city_motion.mjs'); });
+check('City traffic, walkers and render capacity', async () => { await import('./street_sim.mjs'); });
 check('Kordon models, power grid and classroom sessions', async () => {
   await import('./city_field.mjs');
+  await import('./city_exhibits.mjs');
 });
 
 check('game-craft city modules (camera rig, living world, spatial audio, quests) work cleanly and stay offline-cached', async () => {

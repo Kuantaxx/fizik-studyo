@@ -2,7 +2,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `tymm-fizik:${scope}:`;
 // Change this revision whenever a precached file changes.
-const cacheName = `${cachePrefix}9.46.124`;
+const cacheName = `${cachePrefix}9.46.127`;
 const OFFLINE_FILES = [
   './',
   './index.html',
@@ -17,7 +17,6 @@ const OFFLINE_FILES = [
   './css/home-optik.css',
   './css/home-city-webgl.css',
   './css/workspace-tf7.css',
-  './css/design-preview-20.css',
   './css/sandbox.css',
   './css/sandbox_circuit.css',
   './vendor/three-lab-bundle.js',
@@ -42,6 +41,7 @@ const OFFLINE_FILES = [
   './src/core/canvas2d.js',
   './src/core/catalogue.js',
   './src/core/city_webgl/campus_icons.js',
+  './src/core/city_webgl/campus_map.js',
   './src/core/city_webgl/campus_near_trees.js',
   './src/core/city_webgl/city_camera_rig.js',
   './src/core/city_webgl/city_game_quests.js',
@@ -54,15 +54,18 @@ const OFFLINE_FILES = [
   './src/core/city_webgl/classroom.js',
   './src/core/city_webgl/coast.js',
   './src/core/city_webgl/ege_campus_scene.js',
+  './src/core/city_webgl/field_journal.js',
   './src/core/city_webgl/field_lab.js',
   './src/core/city_webgl/grid.js',
   './src/core/city_webgl/interior_game_enhancer.js',
   './src/core/city_webgl/lens.js',
   './src/core/city_webgl/museum_interior_3d.js',
   './src/core/city_webgl/perf_optimizer.js',
+  './src/core/city_webgl/player_car.js',
   './src/core/city_webgl/portraits_loader.js',
   './src/core/city_webgl/postfx_and_glb.js',
   './src/core/city_webgl/quay_exhibits.js',
+  './src/core/city_webgl/quay_surfaces.js',
   './src/core/city_webgl/rail_math.js',
   './src/core/city_webgl/road_lab.js',
   './src/core/city_webgl/sandbox_lab_3d.js',
@@ -76,7 +79,6 @@ const OFFLINE_FILES = [
   './src/core/city_webgl/ty100_new_exhibits.js',
   './src/core/city_webgl/ty100_pavilion_3d.js',
   './src/core/companion_ekin_fiz.js',
-  './src/core/design_preview_20.js',
   './src/core/design_tokens.js',
   './src/core/dialog_focus.js',
   './src/core/ekin_tips.js',

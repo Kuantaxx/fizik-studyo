@@ -1433,6 +1433,8 @@ async function waitForTab() {
       chrome.kill('SIGTERM');
       await exited;
     }
-    fs.rmSync(chromeProfile, { recursive: true, force: true });
+    try {
+      fs.rmSync(chromeProfile, { recursive: true, force: true, maxRetries: 10, retryDelay: 150 });
+    } catch (_) {}
   }
 })();

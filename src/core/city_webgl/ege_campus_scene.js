@@ -1,3 +1,4 @@
+import {turbineKW} from './grid.js';
 import { curvature } from './rail_math.js';
 /**
  * Ege XVI · 3D Physics Campus Scene Controller
@@ -474,17 +475,25 @@ function buildTy100Exterior(THREE) {
     // A shallow slope reaches the shores without putting a support in the monorail's path.
     const shore = side < 0 ? 49 : 51;
     const deckWidth = 5.2;
+    // The Kordon crossing occupies local x=26..38. Keep that landing
+    // level with the timber deck and split both handrails at the junction.
+    const segments = side > 0 ? [[19,26,-.2,-.125],[26,38,-.125,-.125],[38,shore,-.125,-.95]]
+      : [[19,shore,-.09,-.95]];
     const spanLength = shore - 19;
-    const deckAngle = Math.atan2(-side * .86, spanLength);
-    const deckX = side * (shore + 19) / 2;
-    const deck = box(Math.hypot(spanLength, .86), .31, deckWidth, deckX, -.52, 6.1, concrete, true);
-    deck.rotation.z = deckAngle;
-    for (const z of [3.62, 8.58]) {
-      const topRail = box(spanLength, .095, .095, deckX, .62, z, steelMat);
-      topRail.rotation.z = deckAngle;
-      for (let j = 0; j < 13; j++) {
-        const t = j / 12;
-        box(.071, 1.02, .071, side * (19 + t * spanLength), .50 - t * .86, z, steelMat);
+    for (const [start,end,y0,y1] of segments) {
+      const length = Math.hypot(end-start,y1-y0);
+      const angle = Math.atan2(side*(y1-y0),end-start);
+      const center = side*(start+end)/2;
+      const mid = (y0+y1)/2;
+      if (start===26) continue; // bridge deck fills the junction
+      box(length,.31,deckWidth,center,mid,6.1,concrete,true).rotation.z=angle;
+      for (const z of [3.62,8.58]) {
+        box(length,.095,.095,center,mid+1.15,z,steelMat).rotation.z=angle;
+        const count=Math.ceil(length/2.7);
+        for (let j=0;j<=count;j++) {
+          const t=j/count;
+          box(.071,1.02,.071,side*(start+t*(end-start)),y0+t*(y1-y0)+.65,z,steelMat);
+        }
       }
     }
     for (const d of [26, 39]) {
@@ -875,6 +884,64 @@ function recolorLegacyPlaza(root) {
   });
 }
 
+// The original island closes the eastern bay. Cut a continuous channel through
+// its hillside before building navigation, picking and shadow bounds. Keep the
+// campus, turbine foundations and roads in the original coordinate system.
+export function openQuayChannel(T, root) {
+  const hillside = [];
+  const v = new T.Vector3();
+  const smooth = T.MathUtils.smoothstep;
+  root.updateMatrixWorld(true);
+  root.traverse(mesh => {
+    const name = mesh.parent?.name || '';
+    if (!mesh.isMesh || !/^(Yamac_|Kiyidaki )/.test(name)) return;
+    // loadCityGLB clones the scene graph, sharing the cached geometry.
+    const geo = mesh.geometry = mesh.geometry.clone();
+    const points = geo.attributes.position;
+    const inverse = mesh.matrixWorld.clone().invert();
+    const foliage = mesh.material.name === 'leaf' || name.startsWith('Kiyidaki ');
+    const remove = foliage && new Uint8Array(points.count);
+    for (let i = 0; i < points.count; i++) {
+      v.fromBufferAttribute(points,i).applyMatrix4(mesh.matrixWorld);
+      const {x,z} = v;
+      if (x < 108 || z < -356) continue;
+      const approach = 1 - smooth(Math.abs(z - 26), 12, 65);
+      const west = smooth(x, 154 - 46*approach, 181 - 48*approach);
+      const east = 1 - smooth(x, 268 + 6*Math.sin(z*.06), 388);
+      const north = -265 - 91*smooth(x,167,250);
+      const depth = west * east * smooth(z,north,-213);
+      if (!depth) continue;
+      if (foliage) {
+        remove[i] = 1;
+        continue;
+      }
+      const grade = 1 - .48*smooth(x,169,221)*(1-smooth(Math.abs(z+204),52,143));
+      v.y = Math.min(0,v.y) + Math.max(0,v.y)*grade;
+      v.y += (Math.min(-4,v.y) - v.y)*depth;
+      // Plant only on sampled ground vertices; no floating trees on the new banks.
+      if (name === 'Yamac_grass' && v.y > .7 && (x > 268 || z < -210) && i%3===0)
+        hillside.push([x,v.y-.55,z,1.1+.37*Math.sin(i)]);
+      v.applyMatrix4(inverse);
+      points.setXYZ(i,v.x,v.y,v.z);
+    }
+    if (foliage) {
+      // Remove entire triangles to avoid stretched tree cards along the shore.
+      const idx = geo.index, keep = [];
+      for (let i=0,n=idx?.count ?? points.count; i<n; i+=3) {
+        const a=idx?idx.getX(i):i,b=idx?idx.getX(i+1):i+1,c=idx?idx.getX(i+2):i+2;
+        if (!remove[a] && !remove[b] && !remove[c]) keep.push(a,b,c);
+      }
+      geo.setIndex(keep);
+    } else {
+      points.needsUpdate = true;
+      geo.computeVertexNormals();
+    }
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
+  });
+  return hillside;
+}
+
 export async function createEgeCampusScene(THREE, { scene, renderer, camera, glbUrl, quality = null, shadowMapSize = 2048, lowQuality = false, onProgress = null, onNearDetailReady = null }) {
   let currentQuality = (quality && EGE_QUALITY_PRESETS[quality]) ? quality : ((lowQuality || (Number(shadowMapSize) || 2048) <= 1024) ? 'medium' : 'high');
   const initPreset = EGE_QUALITY_PRESETS[currentQuality];
@@ -887,6 +954,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   }
   void ensureLocalMeshoptDecoder();
   const root = await loadCityGLB(THREE, glbUrl, { onProgress });
+  const hillside = openQuayChannel(THREE, root);
   if (renderer?.shadowMap) renderer.shadowMap.enabled = shadowsEnabled;
   const MOODS = createEgeMoods(THREE);
   const day = MOODS.day;
@@ -1268,6 +1336,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
             float sunTrail = pow(max(0.,dot(reflection,sunView)), 90.);
             outgoingLight = mix(outgoingLight,uOceanSky,.015+.21*grazing);
             outgoingLight += uOceanGlint * sunTrail * (.22+.52*grazing);
+            outgoingLight = mix(outgoingLight,uOceanSky,smoothstep(410.,810.,length(vViewPosition.xz))*.88);
             #include <opaque_fragment>
           `);
         };
@@ -1788,8 +1857,8 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     const clampedSpan = Math.max(70, Math.min(240, Number(span) || 220));
     const cx = centerArrOrVec ? (Array.isArray(centerArrOrVec) ? centerArrOrVec[0] : centerArrOrVec.x) : 0;
     const cz = centerArrOrVec ? (Array.isArray(centerArrOrVec) ? centerArrOrVec[2] : centerArrOrVec.z) : 0;
-    const tx = Math.max(-140, Math.min(140, Number.isFinite(cx) ? cx : 0));
-    const tz = Math.max(-140, Math.min(140, Number.isFinite(cz) ? cz : 0));
+    const tx = Math.max(-140, Math.min(254, Number.isFinite(cx) ? cx : 0));
+    const tz = Math.max(-200, Math.min(155, Number.isFinite(cz) ? cz : 0));
     if (
       Math.abs(tx - shadowFocusCenter.x) < 4
       && Math.abs(tz - shadowFocusCenter.z) < 4
@@ -1819,7 +1888,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   }
 
   function setPhysicsControls(partial = {}) {
-    if (Number.isFinite(partial.windScale)) physicsControls.windScale = Math.max(0.2, Math.min(3.0, partial.windScale));
+    if (Number.isFinite(partial.windScale)) physicsControls.windScale = Math.max(0, Math.min(5, partial.windScale));
     if (Number.isFinite(partial.waveFreq)) physicsControls.waveFreq = Math.max(0.4, Math.min(2.4, partial.waveFreq));
     if (Number.isFinite(partial.waveAmp)) physicsControls.waveAmp = Math.max(0.3, Math.min(2.0, partial.waveAmp));
     if (Number.isFinite(partial.trainSpeed)) physicsControls.trainSpeed = Math.max(0.0, Math.min(2.5, partial.trainSpeed));
@@ -1827,7 +1896,9 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   }
 
 
-  function stepScene(t, windMult = 1, power=1) {
+  let airDensity=1.225;
+  function stepScene(t, windMult = 1, power=1,density=1.225,direction=1) {
+    airDensity=density;
     if (Math.abs(supply-power) > 0.001) moodSettled = false;
     supply=power;
     // Camera motion alone does not change a directional shadow map.
@@ -1837,14 +1908,15 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     }
     const stepDt = Math.max(0, Math.min(0.1, t - lastStepT));
     lastStepT = t;
-    const effWind = Math.max(0.25, Math.min(3.2, windMult * physicsControls.windScale));
+    const effWind = Math.max(0, Math.min(25 / 7.2, windMult * physicsControls.windScale));
     lastWindEff = effWind;
-    leafWind.value = effWind;
+    leafWind.value = effWind * direction;
     flagTime = t;
     stepFrame += 1;
     const updateDynamicNormals = !isLowQuality || (stepFrame & 1) === 1;
+    const rotorSpeed = turbineKW(+(7.2*effWind).toFixed(1),airDensity)>0 ? Math.min(1.4,effWind) : 0;
     for (let i = 0; i < rotors.length; i++) {
-      rotors[i].rotation.z -= stepDt * (1.28 + i * 0.13) * effWind;
+      rotors[i].rotation.z -= stepDt * (1.28 + i * 0.13) * rotorSpeed;
     }
     if (track && trainCars.length) {
       trainDistance += stepDt * 14.5 * physicsControls.trainSpeed * supply;
@@ -1995,6 +2067,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
 
   return {
     root,
+    coastPlants: {atlas:foliageMaterials.keys().next().value, night, hillside},
     setMood,
     applyMood,
     stepScene,
@@ -2023,8 +2096,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     }),
     getWindTelemetry: () => {
       const windMs = +(7.2 * lastWindEff).toFixed(1);
-      // Betz-bounded realistic turbine park output (P ~ v^3 capped at rated capacity)
-      const perTurbineKw = Math.min(2400, Math.round(4.6 * Math.pow(windMs, 3)));
+      const perTurbineKw = turbineKW(windMs,airDensity);
       const rotorCount = Math.max(1, rotors.length);
       return {
         windMs,

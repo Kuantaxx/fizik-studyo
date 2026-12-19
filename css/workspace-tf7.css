@@ -8,41 +8,41 @@
  * ============================================================================ */
 
 :root {
-  /* Unified Petrol-Teal + Alabaster Semantic Workspace Tokens */
-  --tf7-panel: #F8FAF9;
-  --tf7-panel2: #EEF3F2;
-  --tf7-hover: #E1EAE8;
-  --tf7-seam: rgba(15, 31, 35, 0.12);
-  --tf7-seam-strong: rgba(15, 31, 35, 0.24);
-  --tf7-ink: #0F1F23;
-  --tf7-ink2: #2D4247;
-  --tf7-mut: #4B6066;
-  --tf7-orange: #0F6B63;
-  --tf7-orange-bg: #0F6B63;
-  --tf7-orange-hover: #0B554E;
+  /* Swiss Precision — Braun / Teenage Engineering matte aluminum & signal orange */
+  --tf7-panel: #E6E5E0;
+  --tf7-panel2: #D8D7D0;
+  --tf7-hover: #CAC8BF;
+  --tf7-seam: rgba(24, 24, 27, 0.22);
+  --tf7-seam-strong: rgba(24, 24, 27, 0.45);
+  --tf7-ink: #18181B;
+  --tf7-ink2: #27272A;
+  --tf7-mut: #52525B;
+  --tf7-orange: #FF4F00;
+  --tf7-orange-bg: #FF4F00;
+  --tf7-orange-hover: #DC4400;
   --tf7-accent-fg: #FFFFFF;
-  --tf7-accent-ring: rgba(15, 107, 99, 0.22);
-  --tf7-yellow: #E0F2EF;
+  --tf7-accent-ring: rgba(255, 79, 0, 0.24);
+  --tf7-yellow: #F4E8DC;
   --tf7-phos: #A7F3D0;
-  --tf7-active-bg: #0F1F23;
-  --tf7-active-fg: #FFFFFF;
-  --tf7-code-bg: #0F1F23;
-  --tf7-code-fg: #5EEAD4;
-  --tf7-tag-bg: rgba(15, 107, 99, 0.11);
-  --tf7-tag-fg: #0B554E;
-  --tf7-count-bg: #0F6B63;
+  --tf7-active-bg: #18181B;
+  --tf7-active-fg: #F4F4F0;
+  --tf7-code-bg: #18181B;
+  --tf7-code-fg: #FF7A3D;
+  --tf7-tag-bg: rgba(255, 79, 0, 0.12);
+  --tf7-tag-fg: #C2410C;
+  --tf7-count-bg: #FF4F00;
   --tf7-count-fg: #FFFFFF;
   --tf7-record-bg: #ECFDF5;
   --tf7-record-fg: #065F46;
   --tf7-record-border: #6EE7B7;
   --tf7-focus-ring: 0 0 0 2px var(--tf7-panel), 0 0 0 4px var(--tf7-orange);
-  --tf7-elev: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 8px 24px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
-  --tf7-elev-lg: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 18px 42px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.07);
-  --tf7-signal: linear-gradient(90deg, #0F6B63 0%, #14B8A6 55%, #F59E0B 100%);
+  --tf7-elev: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 8px 24px rgba(24, 24, 27, 0.10), 0 1px 3px rgba(24, 24, 27, 0.08);
+  --tf7-elev-lg: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 18px 42px rgba(24, 24, 27, 0.16), 0 2px 6px rgba(24, 24, 27, 0.10);
+  --tf7-signal: linear-gradient(90deg, #FF4F00 0%, #FB923C 58%, #18181B 100%);
   --tf7-sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --tf7-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   --tf7-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --tf7-r: 10px;
+  --tf7-r: 3px;
 }
 
 /* Dark Theme (midnight) — Stepped obsidian slate with luminous 1px top inset */
@@ -6395,4 +6395,37 @@ footer.transport-bar #legendDock.stage-legend .legend-popover {
   #telemetryHud .telemetry-title {
     display: none !important;
   }
+}
+
+/* ============================================================================
+ * SWISS PRECISION — Permanent Industrial Accent Rules
+ * ============================================================================ */
+.app-topbar {
+  border-top: 4px solid var(--tf7-orange) !important;
+}
+
+.app-topbar .sim-name,
+#controlCard .inspector-label,
+#telemetryHud .telemetry-title {
+  font-family: var(--tf7-mono) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  font-size: 11.5px !important;
+}
+
+#controlCard input[type="range"]::-webkit-slider-thumb {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  background: var(--tf7-orange) !important;
+  border: 2px solid var(--tf7-ink) !important;
+  margin-top: -7px !important;
+}
+
+#controlCard input[type="range"]::-moz-range-thumb {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  background: var(--tf7-orange) !important;
+  border: 2px solid var(--tf7-ink) !important;
 }

@@ -363,6 +363,17 @@
     "sha256": "c0491e5c99ee4bce0bf74d4ab68a97b53cce5a6bb9ab0a7060498c3cd7e8814f"
   },
   {
+    "code": "FİZ.9.4.1-genlesme",
+    "title": "Isıl Genleşme ve Suyun +4 °C Anomalisi",
+    "slug": "fiz-9-4-1-genlesme",
+    "file": "fiz-9-4-1-genlesme.mp3",
+    "text": "Isıl Genleşme ve Suyun +4 santigrat derece Anomalisi. Demiryolu rayları, köprü genleşme derzleri, Gravesande küre, halka düzeneği ve kışın göllerin üstten donması ısıl genleşme fiziğine dayanır. Tahmin Et: Aynı sıcaklık artışında alüminyum mu yoksa çelik çubuk mu daha fazla uzar? Soğuyan su neden hep dibe çökmez? Gözle: Çubuk dilatometresinde sıcaklığı artırıp ibre sapmasını izle; ardından Gravesande halkasına ve Su Anomalisi göl kesitine geç. Açıkla: Genleşme katsayısı farkının mühendislik tasarımlarındaki ve suyun +4 santigrat derece anomalisinin sucul yaşamdaki rolünü açıkla.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "fbdd37c7a3e033741ffb37fbc53d611cd81b9cee3e21cc4411460b40ff08bb05"
+  },
+  {
     "code": "FİZ.9.4.2",
     "title": "Öz Isı ve Isı Sığası",
     "slug": "fiz-9-4-2",
@@ -902,6 +913,17 @@
     "sha256": "37c15c01f8f7630066e2d35d9c4c079744eed74f2f58aa91cf31b97704ff6c61"
   },
   {
+    "code": "FİZ.10.4.6-doppler",
+    "title": "Doppler Olayı: Ses ve Işıkta Frekans Kayması",
+    "slug": "fiz-10-4-6-doppler",
+    "file": "fiz-10-4-6-doppler.mp3",
+    "text": "Doppler Olayı: Ses ve Işıkta Frekans Kayması. Yaklaşan ambulans sireninin tizleşmesi, trafik radarının hız ölçümü ve uzak galaksilerin kızıla kayması Doppler olayının sonuçlarıdır. Tahmin Et: Siren çalan araç gözlemciye yaklaşırken duyulan ses neden tizleşir, uzaklaşırken neden kalınlaşır? Gözle: Kaynak hızını (v k) artırarak dalga cephelerinin ön tarafta sıkışmasını ve arka tarafta açılmasını izle. Açıkla: Kaynak hızı dalga hızına eşitlendiğinde (Mach 1) oluşan şok dalgasını ve gözlemci osiloskobundaki frekans farkını yorumla.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "4d76768e69b4feee94b92f3e3e254272b2c7842443867b6e66cd92ae2d40d866"
+  },
+  {
     "code": "FİZ.10.4.6-zengin",
     "title": "Gerilmiş Müzik Teli: Frekans ve Harmonikler",
     "slug": "fiz-10-4-6-zengin",
@@ -1177,6 +1199,17 @@
     "sha256": "c0c00c9783de2300ebc2b3b6d3aed256648212aebc7e510d3b6903267070f638"
   },
   {
+    "code": "FİZ.11.1.10-kepler",
+    "title": "Kütle Çekim ve Kepler Yörüngeleri",
+    "slug": "fiz-11-1-10-kepler",
+    "file": "fiz-11-1-10-kepler.mp3",
+    "text": "Kütle Çekim ve Kepler Yörüngeleri. Gezegenler ve haberleşme uyduları odaklarından birinde çekim merkezi bulunan eliptik yörüngelerde açısal momentumu koruyarak dolanır. Tahmin Et: Dışmerkezlik (e) artırıldığında gezegen yıldıza en yakın (günberi) konumda mı yoksa en uzak (günöte) konumda mı daha hızlı hareket eder? Gözle: Eşit zaman dilimlerinde taranan renkli alan dilimlerini ve hız vektörünün boyundaki değişimi izle. Açıkla: Yarı büyük eksen (a) büyütüldüğünde yörünge periyodunun neden daha hızlı arttığını Kepler’in üçüncü yasasıyla açıkla.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "9eb5226663b37f32efa59a2f1ab6694565c1e848ec8aabbdba0d103ec5bc896b"
+  },
+  {
     "code": "FİZ.11.1.10-zengin",
     "title": "Sürtünmeli Eğimli Viraj ve ABS Fren Güvenliği",
     "slug": "fiz-11-1-10-zengin",
@@ -1199,6 +1232,17 @@
     "sha256": "1daaf4e0c28921296f2520b26f0a9fef7e4f6268ad66d7e1ba71b0f324b56f85"
   },
   {
+    "code": "FİZ.11.2.1-elektroskop",
+    "title": "Elektriklenme Çeşitleri ve Elektroskop",
+    "slug": "fiz-11-2-1-elektroskop",
+    "file": "fiz-11-2-1-elektroskop.mp3",
+    "text": "Elektriklenme Çeşitleri ve Elektroskop. Elektroskop, bir cismin yüklü olup olmadığını ve yük işaretini altın yapraklar arasındaki elektriksel itme kuvvetiyle gösterir. Tahmin Et: Nötr elektroskoba negatif yüklü çubuk dokundurulmadan yaklaştırılırsa yapraklar hangi yükle yüklenir? Gözle: Çubuk mesafesini azaltıp yaprak açısını ve elektron hareketini izle; ardından dokunma ve topraklama seçeneklerini dene. Açıkla: Etki ile elektriklenmede topraklama bağlantısı kesildiğinde elektroskobun neden çubuğa zıt işaretli yüklendiğini açıkla.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "3613e7e696ab8e86bdb3c7516209e9f60ec9d748909b465adfe9b1343e7ca8b8"
+  },
+  {
     "code": "FİZ.11.2.2",
     "title": "Elektriksel Alan (2B Bileşke)",
     "slug": "fiz-11-2-2",
@@ -1208,6 +1252,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "6dea2618e21ee6c5576f49ab68f7ae84b495d9fd3429fbac4db2618ae7eab28f"
+  },
+  {
+    "code": "FİZ.11.2.2-zengin",
+    "title": "Paralel Levhalar, Sığaç ve RC Devresi",
+    "slug": "fiz-11-2-2-zengin",
+    "file": "fiz-11-2-2-zengin.mp3",
+    "text": "Paralel Levhalar, Sığaç ve RC Devresi. Kamera flaşları, defibrilatörler ve dokunmatik ekranlar elektrik enerjisini paralel levhalar arasındaki elektrik alanda depolar. Tahmin Et: Levhalar arasına cam veya seramik dielektrik yerleştirildiğinde sığa ve depolanan enerji nasıl değişir? Gözle: Anahtarı Şarj konumunda izleyip sığaç geriliminin üstel artışını gözle; ardından Deşarj konumuna al. Açıkla: Levha aralığı (d) büyütüldüğünde elektrik alan ve sığanın neden ters orantılı azaldığını açıkla.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "e2fd87c82988ad43b18bd17809fd716de8ae11429dbef1f2f76653f0e3894dd7"
   },
   {
     "code": "FİZ.11.2.3",
@@ -1296,6 +1351,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "1ae7d8b28c648f63ce70100a2796a10cca97a85b5b935c8f801a033c0ac019d5"
+  },
+  {
+    "code": "FİZ.11.2.8-lorentz",
+    "title": "Yüklü Parçacığa Manyetik Kuvvet (Lorentz Sapması)",
+    "slug": "fiz-11-2-8-lorentz",
+    "file": "fiz-11-2-8-lorentz.mp3",
+    "text": "Yüklü Parçacığa Manyetik Kuvvet (Lorentz Sapması). Kütle spektrometreleri, siklotron hızlandırıcıları ve Dünya manyetosferi yüklü parçacıkları Lorentz kuvvetiyle çembersel yörüngeye saptırır. Tahmin Et: Aynı hızla manyetik alana giren proton mu yoksa çok daha hafif elektron mu daha dar bir çember çizer? Gözle: Parçacık türünü, hızını (v) ve manyetik alan şiddetini (B) değiştirerek yörünge yarıçapını ve sapma yönünü ölç. Açıkla: Pozitif ve negatif yüklerin neden zıt yönlere saptığını ve manyetik kuvvetin parçacığın süratini neden değiştirmediğini açıkla.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "35235a07f47f7b3f0ea005cb563e73d3af277701a60ae11165216e43cf0b8c75"
   },
   {
     "code": "FİZ.11.2.9",
@@ -1584,6 +1650,17 @@
     "sha256": "960242d6a8126403c4eb1b536cbcdbc0a0b02576e4fa2342b3e40177b742ae30"
   },
   {
+    "code": "FİZ.12.1.1-makineler",
+    "title": "Basit Makineler Tezgâhı (Kaldıraç, Makara, Eğik Düzlem, Çıkrık)",
+    "slug": "fiz-12-1-1-makineler",
+    "file": "fiz-12-1-1-makineler.mp3",
+    "text": "Basit Makineler Tezgâhı (Kaldıraç, Makara, Eğik Düzlem, Çıkrık). İnşaat vinçleri, el arabaları, kuyu çıkrıkları ve yük rampaları kuvvetten kazanç sağlarken aynı oranda yoldan kaybettirerek iş ilkesine uyar. Tahmin Et: Kuvvetten 3 kat kazanç sağlayan bir kaldıraç veya palangada işten de kazanç sağlanır mı? Gözle: Düzenek türünü, kuvvet kolunu/ip sayısını ve sürtünme verimini değiştirip uygulanan kuvvet ile çekme yolunu karşılaştır. Açıkla: Sürtünme arttığında kuvvet kazancı ile mekanik verimin neden düştüğünü enerji korunumuyla açıkla.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "aabac7995d28e14404928794ee625f0f6b7016f476c3fb478df1333060c29a26"
+  },
+  {
     "code": "FİZ.12.1.1-destek",
     "title": "Dik Kuvvetle Tork ve Kütle Merkezi",
     "slug": "fiz-12-1-1-destek",
@@ -1703,6 +1780,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "e1a5a10ce9d5f1f070d77ac3dbdd60975b3d94e44ffdca87076d127cb89a7cdc"
+  },
+  {
+    "code": "FİZ.12.2.2-bhh",
+    "title": "Basit Harmonik Hareket (BHH) ve Faz Çemberi",
+    "slug": "fiz-12-2-2-bhh",
+    "file": "fiz-12-2-2-bhh.mp3",
+    "text": "Basit Harmonik Hareket (BHH) ve Faz Çemberi. Yay, kütle salınıcıları, atomik titreşimler ve sismometreler geri çağırıcı kuvvetin uzanımla orantılı olduğu basit harmonik hareket yapar. Tahmin Et: Salınıcı denge konumundan (x = 0) geçerken hız ve ivme büyüklükleri ne olur? Genlik uçlarında durum nasıldır? Gözle: Soldaki faz çemberindeki dönen noktanın izdüşümüyle sağdaki yay, kütle bloğunun eşzamanlı hareketini ve vektörleri izle. Açıkla: Yay sabiti (k) artırıldığında veya kütle (m) büyütüldüğünde periyot ve maksimum hızın nasıl değiştiğini açıkla.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "cccac8be0323d409b1e5caafaa32250b94fbe23cf792721ac8df25b251e68224"
   },
   {
     "code": "FİZ.12.2.2-zengin",
@@ -1901,6 +1989,17 @@
     "rate": "+0%",
     "pitch": "+0Hz",
     "sha256": "df6d730393cdb80dfe39beda4a74e0abfd3831a30e13b8d551969400d91285d7"
+  },
+  {
+    "code": "FİZ.12.4.2-compton",
+    "title": "Compton Saçılması ve de Broglie Madde Dalgaları",
+    "slug": "fiz-12-4-2-compton",
+    "file": "fiz-12-4-2-compton.mp3",
+    "text": "Compton Saçılması ve de Broglie Madde Dalgaları. Compton olayı ışığın tanecik gibi momentum taşıdığını, elektron kırınımı ise madde parçacıklarının dalga özelliği gösterdiğini kanıtlar. Tahmin Et: X ışını fotonu durgun elektrona çarpıp 90 derece veya 180 derece saçıldığında dalga boyu kısalır mı yoksa uzar mı? Gözle: Saçılma açısını ( teta ) artırarak saçılan fotonun dalga boyundaki artışı ve geri tepen elektronu izle; ardından de Broglie moduna geç. Açıkla: Hızlandırıcı gerilim (V) artırıldığında elektronların de Broglie dalga boyunun neden küçüldüğünü ve kırınım halkalarının nasıl daraldığını açıkla.",
+    "voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "sha256": "119d466dd398e458d4fa1078f2f88433bc9fac3645ae5584c2051dea4eccaa7f"
   },
   {
     "code": "FİZ.12.4.2-destek",

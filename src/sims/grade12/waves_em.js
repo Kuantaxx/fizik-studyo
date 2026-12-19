@@ -348,7 +348,7 @@ export const GRADE12_WAVES_EM = [
     setup3D(vp) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([1.37, 5.65, 7.30], [0, 0.35, 0]);
+      vp.setCamera([1.52, 6.24, 8.08], [0, 0.35, 0]);
       vp.makeStudioBench(9.4, 5.0, -0.11);
 
       const glassMat = pbrMat(vp, 'glass');

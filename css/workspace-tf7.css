@@ -1364,38 +1364,132 @@ body.has-screen-tabs {
   color: var(--tf7-ink) !important;
 }
 
-/* Transparent wrapper for Stage Legend — sits cleanly below telemetry strip so ZERO collision ever occurs */
+/* Compact single-pill Stage Legend — docked in bottom command bar, opens upward on click/hover */
 .stage-legend {
-  top: calc(var(--live-header-height, var(--topbar-h)) + 70px) !important;
-  right: calc(var(--inspector-w) + 14px) !important;
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: 42 !important;
+  display: inline-flex !important;
+  align-items: center !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   padding: 0 !important;
-  gap: 5px !important;
-  max-width: min(440px, calc((100vw - var(--inspector-w)) * 0.45)) !important;
+  gap: 0 !important;
+  max-width: none !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
 }
 
-body.has-screen-tabs .stage-legend {
-  top: calc(var(--live-header-height, var(--topbar-h)) + 98px) !important;
+.stage-legend .legend-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--tf7-seam);
+  background: color-mix(in srgb, var(--tf7-panel) 92%, transparent);
+  color: var(--tf7-ink);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--tf7-elev);
+  font-family: var(--tf7-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 
-body.inspector-closed .stage-legend {
-  right: 14px !important;
+.stage-legend .legend-toggle-btn:hover,
+.stage-legend.is-open .legend-toggle-btn {
+  background: var(--tf7-panel);
+  border-color: var(--tf7-seam-strong, var(--tf7-seam));
+}
+
+.stage-legend .legend-mini-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.stage-legend .legend-mini-dots .legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.stage-legend .legend-toggle-lbl {
+  color: var(--tf7-ink2);
+}
+
+.stage-legend .legend-chevron {
+  font-size: 10px;
+  opacity: 0.65;
+  transition: transform 150ms ease;
+}
+
+.stage-legend.is-open .legend-chevron,
+.stage-legend:hover .legend-chevron {
+  transform: rotate(180deg);
+}
+
+.stage-legend .legend-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 46;
+  min-width: 200px;
+  max-width: min(320px, 78vw);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--tf7-seam-strong, var(--tf7-seam));
+  background: color-mix(in srgb, var(--tf7-panel) 96%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--tf7-elev-lg, 0 14px 34px rgba(2, 6, 23, 0.36));
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease;
+}
+
+.stage-legend:hover .legend-popover,
+.stage-legend:focus-within .legend-popover,
+.stage-legend.is-open .legend-popover {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
 }
 
 .stage-legend .legend-pill {
-  border-radius: var(--tf7-r) !important;
-  border: 1px solid var(--tf7-seam) !important;
-  background: color-mix(in srgb, var(--tf7-panel) 94%, transparent) !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  box-shadow: var(--tf7-elev) !important;
-  padding: 4px 9px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  border-radius: 6px !important;
+  border: none !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  padding: 3px 4px !important;
   font-family: var(--tf7-sans) !important;
   font-size: 11.5px !important;
   font-weight: 600 !important;
   color: var(--tf7-ink) !important;
+  white-space: normal !important;
+  line-height: 1.3 !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -3717,13 +3811,8 @@ body.has-screen-tabs .app-topbar .topbar-center {
   }
 
   .stage-legend {
-    top: calc(var(--live-header-height, var(--topbar-h)) + 74px) !important;
-    max-width: min(360px, calc((100vw - var(--inspector-w)) * 0.44)) !important;
-    gap: 4px !important;
-  }
-
-  body.has-screen-tabs .stage-legend {
-    top: calc(var(--live-header-height, var(--topbar-h)) + 108px) !important;
+    top: var(--live-legend-top, calc(var(--live-header-height, var(--topbar-h)) + 8px)) !important;
+    right: var(--live-legend-right, calc(var(--inspector-w) + 14px)) !important;
   }
 
   .stage-legend .legend-pill {
@@ -4629,8 +4718,7 @@ body.has-screen-tabs .app-topbar .topbar-center {
 
 /* 2. Unified Frosted Glass Surface for Stage Floating Tools */
 #stageToolRail.stage-tool-rail,
-#stageZoomCapsule.stage-zoom-capsule,
-#legendDock.stage-legend {
+#stageZoomCapsule.stage-zoom-capsule {
   background: color-mix(in srgb, var(--tf7-panel) 84%, transparent) !important;
   backdrop-filter: blur(12px) saturate(140%) !important;
   -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
@@ -4646,14 +4734,12 @@ body.has-screen-tabs .app-topbar .topbar-center {
 #stageToolRail.stage-tool-rail:hover,
 #stageToolRail.stage-tool-rail:focus-within,
 #stageZoomCapsule.stage-zoom-capsule:hover,
-#stageZoomCapsule.stage-zoom-capsule:focus-within,
-#legendDock.stage-legend:hover {
+#stageZoomCapsule.stage-zoom-capsule:focus-within {
   opacity: 1;
 }
 
 body.high-contrast #stageToolRail.stage-tool-rail,
-body.high-contrast #stageZoomCapsule.stage-zoom-capsule,
-body.high-contrast #legendDock.stage-legend {
+body.high-contrast #stageZoomCapsule.stage-zoom-capsule {
   background: var(--tf7-panel) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -5331,5 +5417,982 @@ html[data-a11y-contrast="more"] .safety-sign-tooltip {
   .safety-sign-btn,
   .safety-sign-tooltip {
     transition: none;
+  }
+}
+
+/* ============================================================================
+   UNIFIED ZERO-OVERLAP STUDIO LAYOUT (Desktop >= 901px & Mobile <= 900px)
+   - Flush 34px Flexbox Top Strip (Ölçümler | Color-Coded Metrics | Gösterge + Güvenlik — ZERO overlap!)
+   - Desktop: Flush 40px Left Tool Dock (all tools 32x32 + Zoom) + Calm 44px Bottom Command Bar
+   - Mobile: Clean stacked flush strips, zero floating-pill pile-up, full-width 46px bottom bar
+   ============================================================================ */
+
+/* Shared Color-Coded Telemetry Metrics & Trailing Flexbox Cluster (Desktop + Mobile) */
+#telemetryHud .metric-box[data-metric-tone="0"] { --metric-tone: #0284c7; }
+#telemetryHud .metric-box[data-metric-tone="1"] { --metric-tone: #dc2626; }
+#telemetryHud .metric-box[data-metric-tone="2"] { --metric-tone: #b45309; }
+#telemetryHud .metric-box[data-metric-tone="3"] { --metric-tone: #059669; }
+#telemetryHud .metric-box[data-metric-tone="4"] { --metric-tone: #7c3aed; }
+#telemetryHud .metric-box[data-metric-tone="5"] { --metric-tone: #0e7490; }
+
+html[data-theme="midnight"] #telemetryHud .metric-box[data-metric-tone="0"],
+html[data-theme="chalkboard"] #telemetryHud .metric-box[data-metric-tone="0"],
+html[data-theme="blueprint"] #telemetryHud .metric-box[data-metric-tone="0"] { --metric-tone: #38bdf8; }
+html[data-theme="midnight"] #telemetryHud .metric-box[data-metric-tone="1"],
+html[data-theme="chalkboard"] #telemetryHud .metric-box[data-metric-tone="1"],
+html[data-theme="blueprint"] #telemetryHud .metric-box[data-metric-tone="1"] { --metric-tone: #fb7185; }
+html[data-theme="midnight"] #telemetryHud .metric-box[data-metric-tone="2"],
+html[data-theme="chalkboard"] #telemetryHud .metric-box[data-metric-tone="2"],
+html[data-theme="blueprint"] #telemetryHud .metric-box[data-metric-tone="2"] { --metric-tone: #fbbf24; }
+html[data-theme="midnight"] #telemetryHud .metric-box[data-metric-tone="3"],
+html[data-theme="chalkboard"] #telemetryHud .metric-box[data-metric-tone="3"],
+html[data-theme="blueprint"] #telemetryHud .metric-box[data-metric-tone="3"] { --metric-tone: #34d399; }
+html[data-theme="midnight"] #telemetryHud .metric-box[data-metric-tone="4"],
+html[data-theme="chalkboard"] #telemetryHud .metric-box[data-metric-tone="4"],
+html[data-theme="blueprint"] #telemetryHud .metric-box[data-metric-tone="4"] { --metric-tone: #a78bfa; }
+html[data-theme="midnight"] #telemetryHud .metric-box[data-metric-tone="5"],
+html[data-theme="chalkboard"] #telemetryHud .metric-box[data-metric-tone="5"],
+html[data-theme="blueprint"] #telemetryHud .metric-box[data-metric-tone="5"] { --metric-tone: #22d3ee; }
+
+/* Docked Stage Legend in Bottom Command Bar — NEVER touches or covers Top Measurements Strip! */
+footer.transport-bar #legendDock.stage-legend {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  bottom: auto !important;
+  height: 34px !important;
+  z-index: 45 !important;
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+footer.transport-bar #legendDock.stage-legend.hidden {
+  display: none !important;
+}
+
+footer.transport-bar #legendDock.stage-legend .legend-toggle-btn {
+  height: 34px !important;
+  padding: 0 8px !important;
+  gap: 5px !important;
+  border-radius: 8px !important;
+  border: 1px solid color-mix(in srgb, var(--tf7-seam) 75%, transparent) !important;
+  background: var(--tf7-panel2) !important;
+  box-shadow: none !important;
+  font-size: 11.5px !important;
+}
+
+footer.transport-bar #legendDock.stage-legend .legend-toggle-btn:hover,
+footer.transport-bar #legendDock.stage-legend.is-open .legend-toggle-btn {
+  background: var(--tf7-hover) !important;
+}
+
+footer.transport-bar #legendDock.stage-legend .legend-toggle-lbl {
+  display: none !important;
+}
+
+footer.transport-bar #legendDock.stage-legend .legend-popover {
+  top: auto !important;
+  bottom: calc(100% + 8px) !important;
+  right: 0 !important;
+  left: auto !important;
+  z-index: 75 !important;
+}
+
+/* Docked Safety Signs Footer inside Right Inspector — ZERO overlap with canvas or top telemetry! */
+#controlCard #safetySignsHud.safety-signs-hud {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  bottom: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 30px !important;
+  padding: 4px 12px !important;
+  gap: 8px !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-top: 1px solid var(--tf7-seam) !important;
+  background: var(--tf7-panel2) !important;
+  box-shadow: none !important;
+  z-index: 10 !important;
+  flex: 0 0 auto !important;
+  justify-content: flex-start !important;
+  box-sizing: border-box !important;
+}
+
+#controlCard #safetySignsHud.safety-signs-hud.hidden {
+  display: none !important;
+}
+
+#controlCard #safetySignsHud .safety-hud-lbl {
+  display: inline-block !important;
+  font-size: 10px !important;
+  letter-spacing: 0.06em !important;
+}
+
+#controlCard #safetySignsHud .safety-signs-row {
+  gap: 4px !important;
+}
+
+#controlCard #safetySignsHud .safety-sign-btn {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 4px !important;
+}
+
+#controlCard #safetySignsHud .safety-sign-btn svg {
+  width: 17px !important;
+  height: 17px !important;
+}
+
+/* ============================================================================
+   DESKTOP (>= 901px): Flush 34px Top Strip + Flush 40px Left Dock + Calm 44px Bottom Bar
+   ============================================================================ */
+@media (min-width: 901px) {
+  :root {
+    --topbar-h: 42px;
+    --inspector-w: 276px;
+    --left-dock-w: 40px;
+  }
+
+  /* 1. Flush Right Inspector */
+  #controlCard.inspector-panel {
+    top: var(--live-header-height, var(--topbar-h, 42px)) !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: var(--inspector-w) !important;
+    border-radius: 0 !important;
+    border-top: none !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    border-left: 1px solid var(--tf7-seam) !important;
+    box-shadow: none !important;
+  }
+
+  /* 1b. Flush 30px Full-Width Multi-Screen Tabs Strip */
+  #simScreenTabs.sim-screen-tabs {
+    position: fixed !important;
+    top: var(--live-header-height, var(--topbar-h, 42px)) !important;
+    left: 0 !important;
+    right: var(--inspector-w) !important;
+    width: auto !important;
+    max-width: none !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    margin: 0 !important;
+    padding: 2px 8px !important;
+    gap: 4px !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-bottom: 1px solid var(--tf7-seam) !important;
+    background: color-mix(in srgb, var(--tf7-panel2) 96%, transparent) !important;
+    box-shadow: none !important;
+    z-index: 35 !important;
+    display: flex !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+  }
+
+  #simScreenTabs.sim-screen-tabs.hidden {
+    display: none !important;
+  }
+
+  body.inspector-closed #simScreenTabs.sim-screen-tabs {
+    right: 0 !important;
+  }
+
+  #simScreenTabs.sim-screen-tabs button,
+  #simScreenTabs.sim-screen-tabs .sim-screen-tab {
+    height: 24px !important;
+    padding: 0 10px !important;
+    border-radius: 5px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* 2. Flush 34px Full-Width Flexbox Telemetry Strip (ZERO overlap with Gösterge/Güvenlik!) */
+  #telemetryHud.telemetry-hud {
+    position: fixed !important;
+    top: var(--live-strip-top, var(--live-header-height, var(--topbar-h, 42px))) !important;
+    left: 0 !important;
+    right: var(--inspector-w) !important;
+    width: auto !important;
+    max-width: none !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-bottom: 1px solid var(--tf7-seam) !important;
+    background: color-mix(in srgb, var(--tf7-panel) 97%, transparent) !important;
+    box-shadow: none !important;
+    z-index: 36 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  body.inspector-closed #telemetryHud.telemetry-hud {
+    right: 0 !important;
+  }
+
+  #telemetryHud.telemetry-hud.collapsed {
+    right: var(--inspector-w) !important;
+    width: auto !important;
+    border-right: none !important;
+    border-bottom-right-radius: 0 !important;
+  }
+
+  body.inspector-closed #telemetryHud.telemetry-hud.collapsed {
+    right: 0 !important;
+  }
+
+  #telemetryHud .telemetry-toolbar {
+    height: 33px !important;
+    padding: 0 4px !important;
+    gap: 1px !important;
+    background: transparent !important;
+    border-right: 1px solid var(--tf7-seam) !important;
+    flex: 0 0 auto !important;
+  }
+
+  #telemetryHud .telemetry-head {
+    height: 26px !important;
+    padding: 0 6px !important;
+    gap: 4px !important;
+    font-size: 11px !important;
+  }
+
+  #telemetryHud .telemetry-data-btn {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  #telemetryHud:not(.collapsed) .telemetry-body {
+    height: 33px !important;
+    padding: 0 6px !important;
+    gap: 0 !important;
+    align-items: center !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+  }
+
+  #telemetryHud .metric-box {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    gap: 5px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    border-right: 1px solid color-mix(in srgb, var(--tf7-seam) 68%, transparent) !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  #telemetryHud .metric-box:last-child {
+    border-right: none !important;
+  }
+
+  #telemetryHud .metric-lbl {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: var(--metric-accent, var(--metric-tone, var(--tf7-mut))) !important;
+    line-height: 1 !important;
+  }
+
+  #telemetryHud .metric-lbl::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--metric-accent, var(--metric-tone, var(--tf7-mut)));
+    box-shadow: 0 0 5px color-mix(in srgb, var(--metric-accent, var(--metric-tone, transparent)) 55%, transparent);
+    flex-shrink: 0;
+  }
+
+  #telemetryHud .metric-lbl::after {
+    content: ":";
+    opacity: 0.7;
+  }
+
+  #telemetryHud .metric-val {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    color: var(--tf7-ink) !important;
+  }
+
+  /* 3. Flush 40px Slim Left Tool Dock (Zero floating gap, crisp 32x32 tools, integrated bottom zoom) */
+  #stageToolRail.stage-tool-rail {
+    position: fixed !important;
+    top: var(--live-stage-top, 76px) !important;
+    left: 0 !important;
+    bottom: 84px !important;
+    width: var(--left-dock-w) !important;
+    max-height: none !important;
+    padding: 6px 3px !important;
+    gap: 3px !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-right: 1px solid var(--tf7-seam) !important;
+    background: color-mix(in srgb, var(--tf7-panel) 97%, transparent) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    opacity: 1 !important;
+    z-index: 33 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: none !important;
+    box-sizing: border-box !important;
+  }
+
+  #stageToolRail.stage-tool-rail .rail-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    border-radius: 7px !important;
+    cursor: pointer !important;
+  }
+
+  #stageToolRail.stage-tool-rail .rail-sep {
+    width: 22px !important;
+    height: 1px !important;
+    margin: 3px 0 !important;
+  }
+
+  /* Compact Vertical Zoom Dock seamlessly seated at bottom of the 40px Left Dock */
+  #stageZoomCapsule.stage-zoom-capsule {
+    position: fixed !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: var(--left-dock-w) !important;
+    height: 84px !important;
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 3px 2px !important;
+    gap: 2px !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-top: 1px solid var(--tf7-seam) !important;
+    border-right: 1px solid var(--tf7-seam) !important;
+    background: color-mix(in srgb, var(--tf7-panel) 98%, transparent) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    opacity: 1 !important;
+    z-index: 34 !important;
+    box-sizing: border-box !important;
+  }
+
+  #stageZoomCapsule .rail-btn {
+    width: 32px !important;
+    height: 24px !important;
+    min-width: 32px !important;
+    min-height: 24px !important;
+    border-radius: 6px !important;
+  }
+
+  #stageZoomCapsule .rail-zoom-btn {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    padding: 0 !important;
+    font-size: 10px !important;
+    border-radius: 5px !important;
+  }
+
+  /* 4. Calm, Spacious 44px Flush Bottom Command Bar (ONLY core playback & data controls!) */
+  footer.transport-bar,
+  body.inspector-closed footer.transport-bar,
+  body.focus-mode footer.transport-bar {
+    position: fixed !important;
+    left: var(--left-dock-w) !important;
+    right: var(--inspector-w) !important;
+    bottom: 0 !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 10px 0 124px !important;
+    gap: 6px !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-top: 1px solid var(--tf7-seam) !important;
+    background: color-mix(in srgb, var(--tf7-panel) 98%, transparent) !important;
+    box-shadow: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 40 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  body.inspector-closed footer.transport-bar {
+    right: 0 !important;
+  }
+
+  body.focus-mode footer.transport-bar {
+    left: 0 !important;
+    right: 0 !important;
+    padding-left: 12px !important;
+  }
+
+  /* Docked Ekin & FİZ pill cleanly seated at left of the 44px Bottom Command Bar */
+  #ekinFizDock.ef-dock {
+    position: fixed !important;
+    left: calc(var(--left-dock-w) + 8px) !important;
+    bottom: 5px !important;
+    height: 34px !important;
+    z-index: 45 !important;
+    margin: 0 !important;
+    pointer-events: none !important;
+  }
+
+  #ekinFizDock #efToggleBtn.ef-toggle,
+  #ekinFizDock #efCard.ef-card {
+    pointer-events: auto !important;
+  }
+
+  #ekinFizDock #efToggleBtn.ef-toggle {
+    position: static !important;
+    left: auto !important;
+    bottom: auto !important;
+    width: 108px !important;
+    max-width: 108px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 8px 0 6px !important;
+    gap: 5px !important;
+    border-radius: 8px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  #ekinFizDock #efToggleBtn .ef-toggle-ico,
+  #ekinFizDock #efToggleBtn .ef-toggle-ico svg {
+    width: 20px !important;
+    height: 20px !important;
+    flex-shrink: 0 !important;
+  }
+
+  #ekinFizDock #efCard.ef-card {
+    position: fixed !important;
+    bottom: 50px !important;
+    left: calc(var(--left-dock-w) + 8px) !important;
+    z-index: 50 !important;
+  }
+
+  /* Comfortable, Crisp 34px Transport & Action Buttons (Zero crowding, readable labels) */
+  footer.transport-bar > .t-btn,
+  footer.transport-bar > .transport-speed-pill {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    border-radius: 8px !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    padding: 0 11px !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    flex: 0 1 auto !important;
+    min-width: max-content !important;
+    justify-content: center !important;
+    align-items: center !important;
+    border: 1px solid color-mix(in srgb, var(--tf7-seam) 75%, transparent) !important;
+    background: var(--tf7-panel2) !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+  }
+
+  footer.transport-bar > .t-btn:hover,
+  footer.transport-bar > .transport-speed-pill:hover {
+    background: var(--tf7-hover) !important;
+  }
+
+  footer.transport-bar #btnPlayPause {
+    padding: 0 15px !important;
+    font-size: 13px !important;
+    border: none !important;
+  }
+
+  footer.transport-bar #btnRecordPoint {
+    margin-left: auto !important;
+  }
+
+  /* Clean Speed Pill — single border, no double lines */
+  footer.transport-bar #speedControlWrap.transport-speed-pill {
+    padding: 0 8px !important;
+    gap: 4px !important;
+  }
+
+  footer.transport-bar #speedControlWrap .transport-speed-lbl {
+    display: none !important;
+  }
+
+  footer.transport-bar #speedControlWrap #splitSpeedSelect.tb-select {
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    height: 28px !important;
+    padding: 0 2px !important;
+    margin: 0 !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    color: var(--tf7-ink) !important;
+  }
+
+  footer.transport-bar > .sim-menu {
+    position: relative !important;
+    flex: 0 0 34px !important;
+  }
+
+  footer.transport-bar > .sim-menu > summary {
+    width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+    border: 1px solid color-mix(in srgb, var(--tf7-seam) 75%, transparent) !important;
+    background: var(--tf7-panel2) !important;
+    cursor: pointer !important;
+  }
+
+  footer.transport-bar > .sim-menu > .sim-menu-panel {
+    position: absolute !important;
+    bottom: calc(100% + 6px) !important;
+    top: auto !important;
+    right: 0 !important;
+    left: auto !important;
+    z-index: 70 !important;
+  }
+
+  /* Floating tool overlays & toasts sit clearly above bottom bar & below top strip */
+  .floating-tool-hud {
+    bottom: 52px !important;
+    right: calc(var(--inspector-w) + 10px) !important;
+    z-index: 43 !important;
+  }
+
+  body.inspector-closed .floating-tool-hud {
+    right: 10px !important;
+  }
+
+  .floating-draw-bar {
+    top: calc(var(--live-stage-top, 76px) + 6px) !important;
+    z-index: 44 !important;
+  }
+
+  .energy-hud {
+    left: calc(var(--left-dock-w) + 8px) !important;
+    z-index: 43 !important;
+  }
+
+  .timeline-bar {
+    bottom: 50px !important;
+    z-index: 43 !important;
+  }
+
+  .stage-touch-controls {
+    bottom: 50px !important;
+  }
+
+  .studio-toast {
+    top: calc(var(--live-stage-top, 76px) + 6px) !important;
+    right: calc(var(--inspector-w) + 10px) !important;
+  }
+
+  body.inspector-closed .studio-toast {
+    right: 10px !important;
+  }
+}
+
+/* Desktop responsive breakpoints — calm & zero overflow from 901px to 4000px */
+@media (min-width: 1520px) {
+  :root {
+    --inspector-w: 288px;
+  }
+}
+
+@media (min-width: 1720px) {
+  :root {
+    --inspector-w: 300px;
+  }
+}
+
+/* Below 1180px: fold secondary bottom-bar labels to crisp icons */
+@media (min-width: 901px) and (max-width: 1180px) {
+  footer.transport-bar {
+    padding: 0 8px 0 50px !important;
+    gap: 5px !important;
+  }
+
+  #ekinFizDock #efToggleBtn.ef-toggle {
+    width: 34px !important;
+    max-width: 34px !important;
+    padding: 0 !important;
+  }
+
+  #ekinFizDock #efToggleBtn > span:not(.ef-toggle-ico) {
+    display: none !important;
+  }
+
+  footer.transport-bar #btnReset > span,
+  footer.transport-bar #btnOpenGraph > span,
+  footer.transport-bar #btnToggleTimeline > span:not(.count-badge),
+  footer.transport-bar #btnExportReport > span {
+    display: none !important;
+  }
+
+  footer.transport-bar > .t-btn {
+    padding: 0 9px !important;
+  }
+}
+
+/* Below 980px: also compact record button text so 901px–980px has generous spare room */
+@media (min-width: 901px) and (max-width: 980px) {
+  :root {
+    --inspector-w: 256px;
+  }
+
+  footer.transport-bar #btnRecordPoint > span:not(.count-badge) {
+    display: none !important;
+  }
+}
+
+/* ============================================================================
+   MOBILE & SMALL SCREENS (<= 900px) — Clean Stacked Layout, ZERO Pile-Up!
+   ============================================================================ */
+@media (max-width: 900px) {
+  /* 1. Flush full-width multi-screen tabs directly under topbar */
+  #simScreenTabs.sim-screen-tabs {
+    position: fixed !important;
+    top: var(--live-header-height, 48px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    margin: 0 !important;
+    padding: 2px 8px !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-bottom: 1px solid var(--tf7-seam) !important;
+    background: color-mix(in srgb, var(--tf7-panel2) 97%, transparent) !important;
+    box-shadow: none !important;
+    z-index: 35 !important;
+    box-sizing: border-box !important;
+  }
+
+  #simScreenTabs.sim-screen-tabs.hidden {
+    display: none !important;
+  }
+
+  /* 2. Flush full-width single-row Flexbox Telemetry Strip (Metrics + Gösterge + Güvenlik — ZERO overlap!) */
+  #telemetryHud.telemetry-hud {
+    position: fixed !important;
+    top: var(--live-strip-top, var(--live-header-height, 48px)) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-bottom: 1px solid var(--tf7-seam) !important;
+    background: color-mix(in srgb, var(--tf7-panel) 97%, transparent) !important;
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    overflow: visible !important;
+    z-index: 36 !important;
+    box-sizing: border-box !important;
+  }
+
+  #telemetryHud .telemetry-toolbar {
+    display: flex !important;
+    align-items: center !important;
+    height: 33px !important;
+    padding: 0 4px !important;
+    border-right: 1px solid var(--tf7-seam) !important;
+    flex: 0 0 auto !important;
+  }
+
+  #telemetryHud #btnToggleTelemetry {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 6px !important;
+    gap: 3px !important;
+    font-size: 11px !important;
+  }
+
+  #telemetryHud .telemetry-data-btn {
+    width: 26px !important;
+    height: 26px !important;
+  }
+
+  #telemetryHud:not(.collapsed) .telemetry-body {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    height: 33px !important;
+    padding: 0 6px !important;
+    gap: 0 !important;
+    border-top: none !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #telemetryHud.collapsed .telemetry-body {
+    display: none !important;
+  }
+
+  #telemetryHud .telemetry-metrics {
+    display: contents !important;
+  }
+
+  #telemetryHud .metric-box {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    gap: 4px !important;
+    padding: 0 8px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-right: 1px solid color-mix(in srgb, var(--tf7-seam) 65%, transparent) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  #telemetryHud .metric-box:last-child {
+    border-right: none !important;
+  }
+
+  #telemetryHud .metric-lbl {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    color: var(--metric-accent, var(--metric-tone, var(--tf7-mut))) !important;
+  }
+
+  #telemetryHud .metric-lbl::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--metric-accent, var(--metric-tone, var(--tf7-mut)));
+    flex-shrink: 0;
+  }
+
+  #telemetryHud .metric-lbl::after {
+    content: ":";
+    opacity: 0.7;
+  }
+
+  #telemetryHud .metric-val {
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    color: var(--tf7-ink) !important;
+  }
+
+  /* Compact Gösterge pill on mobile (dots + chevron only so metrics get max room) */
+  #telemetryHud #legendDock.stage-legend .legend-toggle-lbl {
+    display: none !important;
+  }
+
+  #telemetryHud #legendDock.stage-legend .legend-toggle-btn {
+    padding: 0 6px !important;
+    gap: 4px !important;
+  }
+
+  #telemetryHud #safetySignsHud.safety-signs-hud {
+    display: none !important;
+  }
+
+  /* 3. Flush full-width 46px Bottom Bar — evenly distributed, zero floating-pill collision */
+  footer.transport-bar,
+  body.inspector-closed footer.transport-bar,
+  body.focus-mode footer.transport-bar,
+  body.smartboard-mode footer.transport-bar {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    height: calc(46px + env(safe-area-inset-bottom, 0px)) !important;
+    min-height: 46px !important;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 6px !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-top: 1px solid var(--tf7-seam) !important;
+    background: color-mix(in srgb, var(--tf7-panel) 98%, transparent) !important;
+    box-shadow: none !important;
+    justify-content: space-between !important;
+    overflow: visible !important;
+    z-index: 40 !important;
+    box-sizing: border-box !important;
+  }
+
+  footer.transport-bar > .t-btn {
+    flex: 1 1 auto !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 8px !important;
+    border-radius: 8px !important;
+    font-size: 12px !important;
+    justify-content: center !important;
+    border: 1px solid color-mix(in srgb, var(--tf7-seam) 70%, transparent) !important;
+    background: var(--tf7-panel2) !important;
+  }
+
+  footer.transport-bar #btnPlayPause {
+    flex: 1.35 1 auto !important;
+    border: none !important;
+  }
+
+  footer.transport-bar #btnReset > span,
+  footer.transport-bar #btnOpenGraph > span {
+    display: none !important;
+  }
+
+  footer.transport-bar > .sim-menu {
+    flex: 0 0 38px !important;
+  }
+
+  footer.transport-bar > .sim-menu > summary {
+    width: 38px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    justify-content: center !important;
+    border: 1px solid color-mix(in srgb, var(--tf7-seam) 70%, transparent) !important;
+    background: var(--tf7-panel2) !important;
+  }
+
+  /* 4. Compact Ekin & FİZ avatar at bottom-left, never colliding with touch controls */
+  #ekinFizDock.ef-dock {
+    position: fixed !important;
+    left: 6px !important;
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 35 !important;
+    pointer-events: none !important;
+  }
+
+  #ekinFizDock #efToggleBtn.ef-toggle,
+  #ekinFizDock #efCard.ef-card {
+    pointer-events: auto !important;
+  }
+
+  #ekinFizDock #efToggleBtn.ef-toggle {
+    position: static !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    justify-content: center !important;
+  }
+
+  #ekinFizDock #efToggleBtn > span:not(.ef-toggle-ico) {
+    display: none !important;
+  }
+
+  #ekinFizDock #efCard.ef-card {
+    position: fixed !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    z-index: 55 !important;
+  }
+
+  /* Stage touch controls start cleanly to the right of the 34px Ekin icon */
+  .stage-touch-controls {
+    left: 46px !important;
+    right: 8px !important;
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+  }
+
+  /* Floating tool overlays & toasts sit cleanly in mobile bounds */
+  .floating-tool-hud {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 43 !important;
+  }
+
+  .floating-draw-bar {
+    top: calc(var(--live-stage-top, 84px) + 6px) !important;
+    max-width: calc(100vw - 16px) !important;
+    overflow-x: auto !important;
+    z-index: 44 !important;
+  }
+
+  .studio-toast {
+    top: calc(var(--live-stage-top, 84px) + 6px) !important;
+    left: 8px !important;
+    right: 8px !important;
+  }
+}
+
+@media (max-width: 520px) {
+  footer.transport-bar #btnRecordPoint > span:not(.count-badge) {
+    display: none !important;
+  }
+
+  #telemetryHud .telemetry-title {
+    display: none !important;
   }
 }

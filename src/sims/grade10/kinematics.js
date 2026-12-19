@@ -275,7 +275,7 @@ export const GRADE10_KINEMATICS = [
           { label: 'B Konumu', value: fmt(xB, 1), unit: 'm' },
           { label: 'Karşılaşma t', value: hasMeet ? fmt(tMeet, 2) : 'Yok', unit: !hasMeet ? '' : (outOfWindow ? `s (> ${state.tMax} s)` : 's') },
           { label: 'Karşılaşma x', value: hasMeet ? fmt(xMeet, 1) : '—', unit: hasMeet ? 'm' : '' },
-          { label: 'Bağıl Hız', value: fmt(Math.abs(dv), 1), unit: 'm/s' }
+          { label: 'A’nın B’ye Göre Hızı', value: fmt(dv, 1), unit: 'm/s' }
         ],
         headers: ['t (s)', 'v_A (m/s)', 'v_B (m/s)', 'x_A (m)', 'x_B (m)', 'tₖ (s)', 'Δx_A (m)', 'A alınan yol (m)', 'Δx_B (m)', 'B alınan yol (m)'],
         row: [fmt(t, 2), fmt(state.vA, 1), fmt(state.vB, 1), fmt(xA, 1), fmt(xB, 1), tMeetRow,
@@ -1017,7 +1017,7 @@ export const GRADE10_KINEMATICS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'İki Boyutta Sabit İvmeli Hareket (Yatay Atış)',
+    title: 'İki Boyutta Sabit İvmeli Hareket (Yatay İlk Hız)',
     skill: 'FBAB8 • İki Boyutta Hareketin Bağımsızlığı',
     outcome: 'Yalnızca yer çekimi etkisindeki hareketi yatayda sabit hızlı ve düşeyde sabit ivmeli hareketin bileşimi olarak modeller.',
     context: 'Aynı yükseklikten biri yatay ilk hızla harekete başlayan (A), diğeri serbest bırakılan (B) iki kürenin düşey konumlarını ve yere ulaşma zamanlarını karşılaştırın.',
@@ -1321,8 +1321,8 @@ export const GRADE10_KINEMATICS = [
           { label: 'Toplam Uçuş Süresi', value: fmt(tFlight, 2), unit: 's' },
           { label: 'Menzil', value: fmt(R, 1), unit: 'm' },
           { label: 'Yatay Hız', value: fmt(state.v0x, 1), unit: 'm/s' },
-          { label: 'Düşey Hız', value: fmt(Math.abs(vy), 1), unit: 'm/s' },
-          { label: 'Bileşke Hız', value: fmt(vMag, 1), unit: 'm/s' }
+          { label: 'Düşey Hız (yukarı +)', value: fmt(vy, 1), unit: 'm/s' },
+          { label: 'Sürat', value: fmt(vMag, 1), unit: 'm/s' }
         ],
         headers: ['v₀ₓ (m/s)', 'H (m)', 'tᵤ (s)', 'R (m)', 'x (m)', 'y (m)'],
         row: [fmt(state.v0x, 1), fmt(state.H, 1), fmt(tFlight, 2), fmt(R, 1), fmt(x, 1), fmt(y, 1)],

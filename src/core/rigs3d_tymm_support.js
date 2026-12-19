@@ -1,4 +1,4 @@
-import { solveSimpleCircuit } from '../sims/grade10/support_tymm.js';
+import { cyclistTime, solveSimpleCircuit } from '../sims/grade10/support_tymm.js';
 import { springTrial } from '../sims/grade12/support_tymm.js';
 import { opticalPosition } from '../sims/grade11/support_tymm.js';
 /**
@@ -130,14 +130,14 @@ function makeHud(vp, parent, pos, w = 2.05, h = 0.72) {
         g.textAlign = 'left';
         g.fillStyle = '#94a3b8';
         g.font = '700 20px system-ui, sans-serif';
-        g.fillText(title, 22, 38);
+        g.fillText(title, 22, 38, g.canvas.width - 44);
         g.fillStyle = '#f8fafc';
         g.font = '700 30px system-ui, monospace';
-        g.fillText(line1, 22, line2 ? 78 : 90);
+        g.fillText(line1, 22, line2 ? 78 : 90, g.canvas.width - 44);
         if (line2) {
           g.fillStyle = accent;
           g.font = '600 21px system-ui, monospace';
-          g.fillText(line2, 22, 112);
+          g.fillText(line2, 22, 112, g.canvas.width - 44);
         }
       });
     }
@@ -646,7 +646,7 @@ export function createTymmSupportRig3D(sim) {
       const root = getRoot(vp);
       addBench(vp, 6.2, 2.8, 0);
       addContactAO(vp, root, 0, 0.004, 0, 4.4, 0.8);
-      const bw = 4.2, bh = 2.7, cy = 1.48, cell = 0.28;
+      const bw = 4.2, bh = 2.7, cy = 1.48, cell = 0.155;
       const frame = new THREE.Mesh(vp.track(new THREE.BoxGeometry(bw + 0.16, bh + 0.16, 0.14)), pbrMat(vp, 'steel'));
       frame.position.set(0, cy, -0.06);
       const face = new THREE.Mesh(vp.track(new THREE.BoxGeometry(bw, bh, 0.08)), customMat(vp, { color: 0x0f172a, roughness: 0.72 }));
@@ -660,12 +660,12 @@ export function createTymmSupportRig3D(sim) {
       root.add(frame, face);
       const gridMat = customMat(vp, { color: 0x334155, roughness: 0.8 });
       const axisMat = customMat(vp, { color: 0x94a3b8, roughness: 0.45 });
-      for (let i = -7; i <= 7; i++) {
+      for (let i = -13; i <= 13; i++) {
         const v = new THREE.Mesh(vp.track(new THREE.BoxGeometry(i === 0 ? 0.022 : 0.009, bh - 0.14, 0.01)), i === 0 ? axisMat : gridMat);
         v.position.set(i * cell, cy, 0.036);
         root.add(v);
       }
-      for (let j = -4; j <= 4; j++) {
+      for (let j = -8; j <= 8; j++) {
         const h = new THREE.Mesh(vp.track(new THREE.BoxGeometry(bw - 0.14, j === 0 ? 0.022 : 0.009, 0.01)), j === 0 ? axisMat : gridMat);
         h.position.set(0, cy + j * cell, 0.036);
         root.add(h);
@@ -689,18 +689,18 @@ export function createTymmSupportRig3D(sim) {
       const by = clamp(st.by ?? 2, -4, 4);
       const rx = ax + bx, ry = ay + by;
       const s = c.cell, cy = c.cy;
-      const clampX = (v) => clamp(v * s, -2.0, 2.0);
-      const clampY = (v) => cy + clamp(v * s, -1.25, 1.25);
-      setArrow(THREE, c.vecA, 0, cy, 0.10, clampX(ax), clampY(ay), 0.10);
+      const toX = (v) => v * s;
+      const toY = (v) => cy + v * s;
+      setArrow(THREE, c.vecA, 0, cy, 0.10, toX(ax), toY(ay), 0.10);
       if (step === 1) {
-        setArrow(THREE, c.vecB, 0, cy, 0.13, clampX(bx), clampY(by), 0.13);
+        setArrow(THREE, c.vecB, 0, cy, 0.13, toX(bx), toY(by), 0.13);
         c.vecBGhost.visible = false;
         c.vecR.visible = false;
       } else {
-        setArrow(THREE, c.vecBGhost, 0, cy, 0.075, clampX(bx), clampY(by), 0.075);
-        setArrow(THREE, c.vecB, clampX(ax), clampY(ay), 0.13, clampX(rx), clampY(ry), 0.13);
+        setArrow(THREE, c.vecBGhost, 0, cy, 0.075, toX(bx), toY(by), 0.075);
+        setArrow(THREE, c.vecB, toX(ax), toY(ay), 0.13, toX(rx), toY(ry), 0.13);
         c.vecR.visible = step >= 3;
-        if (step >= 3) setArrow(THREE, c.vecR, 0, cy, 0.17, clampX(rx), clampY(ry), 0.17);
+        if (step >= 3) setArrow(THREE, c.vecR, 0, cy, 0.17, toX(rx), toY(ry), 0.17);
       }
       c.hud.show(`ADIM ${step}/3 · UÇ UCA EKLEME`, `R = (${fmt(rx, 0)}, ${fmt(ry, 0)}) br`, `|R| = ${fmt(Math.hypot(rx, ry), 2)} br`, '#f59e0b');
     });
@@ -940,13 +940,13 @@ export function createTymmSupportRig3D(sim) {
         root.add(bulb);
         return { t: i * 2, bulb };
       });
-      const hud = makeHud(vp, root, [-2.2, 2.96, -0.37], 1.99, 0.69);
-      setCam(vp, 0.10, 2.74, 6.73, 0, 1.12, 0);
+      const hud = makeHud(vp, root, [0, 3.50, -0.76], 2.38, 0.69);
+      setCam(vp, 0.10, 2.74, 6.73, 0, 1.63, 0);
       return { flag, bike, wheels, wheelRadius, swept, velArrow, graph, gates, hud, skipStudioPerimeter: true };
     }, (vp, c, st) => {
       const v = clamp(st.speed ?? 6, 2, 12);
       const x0 = clamp(st.x0 ?? 10, 0, 20);
-      const t = clamp(st.timeS ?? 5, 0, 10);
+      const t = cyclistTime(st);
       const x = x0 + v * t;
       const toX = (m) => -2.75 + (clamp(m, 0, 140) / 140) * 5.5;
       const px0 = toX(x0), px = toX(x);
@@ -960,7 +960,7 @@ export function createTymmSupportRig3D(sim) {
       setArrow(vp.THREE, c.velArrow, px + 0.33, 0.82, 0.38, px + 0.33 + v * 0.055, 0.82, 0.38);
       for (const { t: gateTime, bulb } of c.gates) {
         bulb.position.x = toX(x0 + v * gateTime);
-        bulb.material.emissiveIntensity = gateTime === t ? 1.52 : 0.47;
+        bulb.material.emissiveIntensity = Math.abs(gateTime - t) < .35 ? 1.52 : 0.47;
       }
       c.graph.paint([x0, v, t].join('/'), g => {
         const xAxis = 55, yAxis = 179, width = 430, height = 126;
@@ -1125,16 +1125,34 @@ export function createTymmSupportRig3D(sim) {
       const pin1 = new THREE.Mesh(pinGeo, pinMat);
       const pin2 = new THREE.Mesh(pinGeo, pinMat);
       root.add(pin1, pin2);
+      // The thin zero-phase reference matches the fixed trace on the 2D grid.
+      const reference = vp.track(new THREE.BufferGeometry());
+      reference.setAttribute('position', new THREE.BufferAttribute(new Float32Array(193 * 3), 3));
+      const trace = new THREE.Line(reference, vp.track(new THREE.LineBasicMaterial({
+        color: 0x8acbe7, transparent: true, opacity: .58, toneMapped: false
+      })));
+      trace.frustumCulled = false;
+      root.add(trace);
       const hud = makeHud(vp, root, [0.1, 3.05, 0], 2.65, 0.68);
       setCam(vp, 0.1, 1.75, 5.2, 0.1, 1.45, 0);
-      return { cy, xStart, span, piston, beads, lamArr, ampArr, pin1, pin2, hud, phase: 0 };
+      return { cy, xStart, span, piston, beads, reference, lamArr, ampArr, pin1, pin2, hud, phase: 0 };
     }, (vp, c, st, dt) => {
       const lam = clamp(st.lambdaCm ?? 4, 2, 8);
       const amp = clamp(st.ampCm ?? 2, 0.5, 3);
       const freq = clamp(st.freqHz ?? 2, 0.5, 4);
       c.phase = (st.t || 0) * freq * 2 * Math.PI;
-      const lamU = Math.min(lam * 0.42, c.span / 1.25);
+      const lamU = lam * c.span / 12;
       const ampU = amp * 0.27;
+      if (c.lastLam !== lam || c.lastAmp !== amp) {
+        const points = c.reference.attributes.position;
+        for (let i=0; i<points.count; i++) {
+          const x = i * c.span / (points.count-1);
+          points.setXYZ(i, c.xStart + x, c.cy + ampU * Math.cos(2*Math.PI*x/lamU), .01);
+        }
+        points.needsUpdate = true;
+        c.lastLam = lam;
+        c.lastAmp = amp;
+      }
       for (let i = 0; i < c.beads.length; i++) {
         const x = (i / (c.beads.length - 1)) * c.span;
         const y = c.cy + ampU * Math.cos((2 * Math.PI * x) / lamU - c.phase);
@@ -1286,18 +1304,20 @@ export function createTymmSupportRig3D(sim) {
       const cx = c.crate.group.position.x;
       const midY = 0.10 + 0.32 * sc;
       const halfW = 0.44 * sc;
-      const pullLen = (fPull / 80) * 1.45;
+      const forceScale = 0.014;
+      const pullLen = fPull * forceScale;
       const sprLen = 0.35 + (fPull / 80) * 0.75;
       c.spring.position.set(cx + halfW + sprLen * 0.5, midY, 0);
       c.spring.scale.set(1, sprLen, 1);
       setArrow(vp.THREE, c.fPullA, cx + halfW, midY, 0.24, cx + halfW + pullLen, midY, 0.24);
-      setArrow(vp.THREE, c.fFricA, cx - halfW, 0.22, 0.24, cx - halfW - (fFric / 80) * 1.45, 0.22, 0.24);
-      const nLen = 0.35 + (N / 100) * 0.95;
-      setArrow(vp.THREE, c.fNormA, cx, 0.10 + 0.68 * sc, 0, cx, 0.10 + 0.68 * sc + nLen, 0);
-      setArrow(vp.THREE, c.fGravA, cx, 0.10, 0.46, cx, Math.max(-0.55, 0.10 - nLen * 0.55), 0.46);
+      setArrow(vp.THREE, c.fFricA, cx - halfW, 0.22, 0.24, cx - halfW - fFric * forceScale, 0.22, 0.24);
+      const nLen = N * forceScale;
+      // Equal and opposite vertical forces, offset laterally for legibility.
+      setArrow(vp.THREE, c.fNormA, cx-0.16, 0.12, 0.52, cx-0.16, 0.12+nLen, 0.52);
+      setArrow(vp.THREE, c.fGravA, cx+0.16, 0.12+nLen, 0.52, cx+0.16, 0.12, 0.52);
       c.accA.visible = moves;
       if (moves) setArrow(vp.THREE, c.accA, cx - 0.3, 0.10 + 0.86 * sc, 0.26, cx - 0.3 + clamp(acc * 0.12, 0.3, 1.3), 0.10 + 0.86 * sc, 0.26);
-      c.hud.show(moves ? 'İVMELİ HAREKET (F_net > 0)' : 'STATİK DENGE (DURGUN)', `F_çek = ${fmt(fPull, 0)} N · f_s = ${fmt(fFric, 1)} N`, `a = ${fmt(acc, 2)} m/s² · μ = ${fmt(mu, 2)}`, moves ? '#10b981' : '#f59e0b');
+      c.hud.show(moves ? 'İVMELİ HAREKET' : 'STATİK DENGE (DURGUN)', `Çekme ${fmt(fPull, 0)} N · Sürtünme ${fmt(fFric, 1)} N`, `a = ${fmt(acc, 2)} m/s² · μ = ${fmt(mu, 2)}`, moves ? '#10b981' : '#f59e0b');
     });
   }
 

@@ -1,3 +1,4 @@
+import { waveProfile } from '../../core/math.js';
 /**
  * TYMM 10. Sınıf Fizik — Ek Resmi MEB TYMM Simülasyonları (13 Modül)
  * FİZ.10.1.3, FİZ.11.1.2, FİZ.10.2.2, FİZ.10.2.3, FİZ.10.2.5,
@@ -2296,12 +2297,12 @@ export const GRADE10_EXTRA_TYMM = [
       ctx.fillStyle = c.text;
       drawRichText(
         ctx,
-        `Enerji Korunumu:  ${fmt(useful, 0)} W yararlı (%${fmt(totalEtaPct, 1)})  +  ${fmt(sourceLoss, 0)} W kaynak kaybı  +  ${fmt(loadLoss, 0)} W alıcı kaybı  =  ${fmt(input, 0)} W`,
+        `Güç dengesi   ${fmt(useful, 0)} W yararlı + ${fmt(sourceLoss, 0)} W kaynak kaybı + ${fmt(loadLoss, 0)} W alıcı kaybı = ${fmt(input, 0)} W`,
         barLeft,
         barTop - 6,
         compact ? 8.8 : 10.5,
         '700',
-        'left'
+        'left', barW
       );
 
       ctx.save();
@@ -2431,31 +2432,40 @@ export const GRADE10_EXTRA_TYMM = [
     mode: '2d',
     title: 'Yenilenebilen ve Yenilenemeyen Enerji Kaynakları',
     skill: 'FBAB12 • Santral Verimi, Rüzgâr Gücü ve Çevresel Etki',
-    outcome: 'Güneş paneli, rüzgâr türbini, hidroelektrik ve termik santralleri çıkış gücü, verim ve CO₂ emisyonu açısından karşılaştırır.',
-    context: 'Bir bölgenin elektrik ihtiyacını karşılamak için farklı yenilenebilir ve fosil yakıtlı santrallerin güç üretimini ve karbon ayak izini analiz etmek.',
+    outcome: 'Yenilenebilen ve yenilenemeyen enerji kaynaklarını özellikleri, avantajları ve dezavantajları açısından karşılaştırır.',
+    context: 'Bir bölgenin elektrik ihtiyacını karşılamak için farklı üretim yöntemlerini incele. Hidrojen bir enerji taşıyıcısıdır. Çevresel etkisi nasıl üretildiğine bağlıdır.',
     steps: [
-      'Tahmin Et: Rüzgâr hızı iki katına çıktığında rüzgâr türbininden elde edilen güç de iki katına mı çıkar? Santral verimlerini önceden sırala.',
-      'Gözle: Farklı santral türlerini seç; kaynak şiddetini ve ünite sayısını değiştirerek çıkış gücü, verim ve emisyon değerlerini karşılaştır.',
-      'Açıkla: Yenilenebilir ve termik kaynakların enerji verimi, güç ölçeklenmesi ve çevresel etki yönünden güçlü ve sınırlı yanlarını açıkla.'
+      'Rüzgâr hızı iki katına çıktığında türbin gücünün nasıl değişeceğini tahmin et.',
+      'Kaynak şiddetini ve ünite sayısını değiştir. Her düzeneğin gücünü, verimini ve örnek emisyon değerini kaydet.',
+      'İki farklı kaynağın süreklilik ve çevresel etki açısından avantajlarını ve dezavantajlarını karşılaştır.'
     ],
-    misconception: 'Rüzgâr hızı 2 katına çıkarsa türbin gücü de 2 katına çıkar yanılgısı; hava kütlesi ve kinetik enerji birlikte arttığı için türbin gücü çok daha hızlı (8 kat) artar.',
-    boundary: 'Rüzgâr türbini için hava yoğunluğu ρ = 1.225 kg/m³, rotor yarıçapı R = 25 m ve Betz altı güç katsayısı Cₚ = 0.42 alınmıştır.',
+    misconception: 'Sabit güç katsayısında rüzgâr hızı iki katına çıkarsa türbinin gücü sekiz katına çıkar.',
+    boundary: 'Rüzgâr ve gelgit türbinlerinde örnek güç katsayıları sırasıyla 0,42 ve 0,40 alınır. Günlük enerji, gücün 24 saat sabit kaldığı varsayımına dayanır. CO₂ değerleri temsilîdir. Hidrojenin üretiminden doğan salım hesaba katılmaz.',
     legend: [
-      { color: PALETTE.cyan, label: 'Rüzgâr / Hidro' },
-      { color: PALETTE.amber, label: 'Güneş Paneli' },
-      { color: PALETTE.red, label: 'Termik Santral' }
+      { color: PALETTE.emerald, label: 'Yenilenebilir (7)' },
+      { color: '#34d399', label: 'Enerji taşıyıcısı (1)' },
+      { color: PALETTE.red, label: 'Fosil Yakıtlar (3)' },
+      { color: '#c084fc', label: 'Nükleer Enerji (1)' }
     ],
     controls: [
       {
         id: 'plant',
-        label: 'Santral Türü',
+        label: 'Enerji Kaynağı / Santral',
         type: 'select',
         default: 'wind',
         options: [
-          { value: 'wind', label: 'Rüzgâr Türbini' },
-          { value: 'solar', label: 'Güneş Tarlası' },
-          { value: 'hydro', label: 'Hidroelektrik' },
-          { value: 'thermal', label: 'Termik Santral' }
+          { value: 'wind', label: 'Rüzgâr Enerjisi (Yenilenebilir)' },
+          { value: 'solar', label: 'Güneş Enerjisi · PV (Yenilenebilir)' },
+          { value: 'hydro', label: 'Hidroelektrik · Hidrolik (Yenilenebilir)' },
+          { value: 'geothermal', label: 'Jeotermal Enerji (Yenilenebilir)' },
+          { value: 'biomass', label: 'Biyokütle / Biyogaz (Yenilenebilir)' },
+          { value: 'wave', label: 'Dalga Enerjisi (Yenilenebilir)' },
+          { value: 'tidal', label: 'Gelgit · Medcezir (Yenilenebilir)' },
+          { value: 'hydrogen', label: 'Hidrojen · Yakıt Hücresi (Enerji Taşıyıcısı)' },
+          { value: 'thermal', label: 'Kömür · Termik (Yenilenemeyen)' },
+          { value: 'oil', label: 'Petrol · Fuel-Oil (Yenilenemeyen)' },
+          { value: 'natural_gas', label: 'Doğal Gaz Çevrim (Yenilenemeyen)' },
+          { value: 'nuclear', label: 'Nükleer · Uranyum/Toryum (Yenilenemeyen)' }
         ]
       },
       { id: 'resource', label: 'Kaynak Şiddeti', min: 3, max: 15, step: 0.5, default: 10, unit: 'svy' },
@@ -2464,7 +2474,12 @@ export const GRADE10_EXTRA_TYMM = [
     presets: [
       { label: 'Rüzgâr (10 m/s)', values: { plant: 'wind', resource: 10, units: 2 } },
       { label: 'Güneş Tarlası', values: { plant: 'solar', resource: 10, units: 3 } },
-      { label: 'Termik Santral', values: { plant: 'thermal', resource: 10, units: 2 } }
+      { label: 'Jeotermal', values: { plant: 'geothermal', resource: 10, units: 2 } },
+      { label: 'Gelgit (Medcezir)', values: { plant: 'tidal', resource: 10, units: 2 } },
+      { label: 'Hidrojen Hücresi', values: { plant: 'hydrogen', resource: 10, units: 2 } },
+      { label: 'Nükleer Santral', values: { plant: 'nuclear', resource: 10, units: 2 } },
+      { label: 'Petrol Santrali', values: { plant: 'oil', resource: 10, units: 2 } },
+      { label: 'Kömürlü Termik', values: { plant: 'thermal', resource: 10, units: 2 } }
     ],
     probe: {
       question: 'Bir rüzgâr türbininde rüzgâr hızı 5 m/s değerinden 10 m/s değerine çıkarsa türbinin ürettiği elektriksel güç kaç katına çıkar?',
@@ -2474,662 +2489,1467 @@ export const GRADE10_EXTRA_TYMM = [
     },
     init(state) {
       state.angle = 0;
+      state.tidalAngle = 0;
+      state.animT = 0;
+      state.omega = 0.6 + (state.resource ?? 10) * 0.26;
+      state.particles = [];
+      state.lastPlant = state.plant || 'wind';
     },
     update(state, dt) {
-      state.angle += dt * (0.6 + state.resource * 0.25);
+      const step = clamp(dt || 0, 0, 0.05);
+      state.animT = (state.animT || 0) + step;
+      const r = clamp(state.resource ?? 10, 3, 15);
+      const plant = state.plant || 'wind';
+
+      const gust = plant === 'wind' ? (1 + 0.07 * Math.sin(state.animT * 1.9) + 0.03 * Math.sin(state.animT * 4.7)) : 1;
+      const targetOmega = plant === 'wind'
+        ? (0.45 + Math.pow(r / 10, 1.35) * 2.7) * gust
+        : plant === 'hydro' || plant === 'tidal'
+          ? 0.9 + r * 0.34
+          : plant === 'wave'
+            ? 0.8 + r * 0.24
+            : plant === 'nuclear' || plant === 'natural_gas'
+              ? 1.2 + r * 0.32
+              : 0.7 + r * 0.22;
+      if (!Number.isFinite(state.omega)) state.omega = targetOmega;
+      const inertiaRate = plant === 'wind' ? 1.8 : (plant === 'hydro' || plant === 'tidal' ? 2.6 : 2.2);
+      state.omega += (targetOmega - state.omega) * Math.min(1, step * inertiaRate);
+      state.angle = (state.angle || 0) + state.omega * step;
+      if (plant === 'tidal') state.tidalAngle += state.omega * step * 1.6 * Math.sin(state.animT * 0.7);
+
+      if (!Array.isArray(state.particles) || state.lastPlant !== plant) {
+        state.particles = [];
+        state.lastPlant = plant;
+      }
+
+      const pool = state.particles;
+      const maxP = 38;
+      if (pool.length < maxP) {
+        for (let i = pool.length; i < maxP; i++) {
+          const seed = (i * 0.6180339887) % 1;
+          if (plant === 'wind') {
+            pool.push({ x: seed, y: 0.14 + ((i * 0.29) % 0.66), vx: 0.14 + r * 0.022, vy: 0, life: seed, size: 1.5 + (i % 3) * 0.7 });
+          } else if (plant === 'hydro') {
+            const ang = -0.9 + seed * 2.2;
+            const spd = 0.12 + (r / 15) * 0.24 * (0.6 + seed * 0.6);
+            pool.push({ x: 0.64, y: 0.80, vx: Math.cos(ang) * spd, vy: -Math.abs(Math.sin(ang)) * spd - 0.08, life: seed, size: 1.8 + (i % 3) * 0.9 });
+          } else if (plant === 'solar') {
+            pool.push({ x: seed, y: i % 4, vx: 0.38 + r * 0.028, vy: 0, life: seed, size: 2.2 + (i % 2) * 1.1 });
+          } else if (plant === 'geothermal') {
+            const isWell = i % 2 === 0;
+            pool.push({
+              x: isWell ? 0.28 : 0.66,
+              y: isWell ? (0.86 - seed * 0.34) : (0.42 - seed * 0.32),
+              vx: isWell ? 0 : 0.04 + seed * 0.03,
+              vy: -(isWell ? (0.16 + r * 0.015) : (0.09 + r * 0.009)),
+              life: seed,
+              size: isWell ? 2.4 + (i % 3) * 0.8 : 9.0 + (i % 4) * 2.4,
+              kind: isWell ? 'well' : 'vapor'
+            });
+          } else if (plant === 'biomass') {
+            const isBubble = i % 2 === 0;
+            pool.push({
+              x: isBubble ? (0.26 + (seed - 0.5) * 0.14) : 0.71,
+              y: isBubble ? (0.78 - seed * 0.18) : (0.30 - seed * 0.24),
+              vx: isBubble ? 0 : 0.055 + (seed - 0.5) * 0.02,
+              vy: -(isBubble ? (0.09 + r * 0.008) : (0.08 + r * 0.008)),
+              life: seed,
+              size: isBubble ? 2.2 + (i % 3) * 0.8 : 7.5 + (i % 3) * 2.0,
+              kind: isBubble ? 'gas' : 'plume'
+            });
+          } else if (plant === 'wave') {
+            const isOrbital = i % 2 === 0;
+            pool.push({
+              x: 0.08 + seed * 0.72,
+              y: isOrbital ? (0.64 + (i % 3) * 0.08) : 0.54,
+              vx: isOrbital ? 0 : 0.08 + (seed - 0.5) * 0.14,
+              vy: isOrbital ? 0 : -(0.12 + (r / 15) * 0.16 * seed),
+              life: seed,
+              size: isOrbital ? 2.4 : 1.7 + (i % 3) * 0.7,
+              kind: isOrbital ? 'orb' : 'spray'
+            });
+          } else if (plant === 'tidal') {
+            pool.push({
+              x: seed * 0.86,
+              y: 0.58 + ((i * 0.19) % 0.26),
+              vx: 0.16 + r * 0.020,
+              vy: 0,
+              life: seed,
+              size: 1.6 + (i % 3) * 0.8,
+              kind: i % 3 === 0 ? 'cav' : 'flow'
+            });
+          } else if (plant === 'hydrogen') {
+            const mode = i % 3;
+            pool.push({
+              x: mode === 0 ? (0.22 + seed * 0.20) : (mode === 1 ? seed : 0.68 + (seed - 0.5) * 0.04),
+              y: mode === 0 ? (0.54 + (seed - 0.5) * 0.16) : (mode === 1 ? 0 : (0.44 - seed * 0.28)),
+              vx: mode === 0 ? (0.20 + r * 0.02) : (mode === 1 ? (0.25 + r * 0.02) : 0.03),
+              vy: mode === 2 ? -(0.09 + r * 0.008) : 0,
+              life: seed,
+              size: mode === 2 ? (7.0 + (i % 3) * 1.8) : 2.6,
+              kind: mode === 0 ? 'h2' : (mode === 1 ? 'elec' : 'h2o')
+            });
+          } else if (plant === 'oil') {
+            const isFlame = i % 2 === 0;
+            pool.push({
+              x: isFlame ? (0.37 + seed * 0.18) : 0.67,
+              y: isFlame ? (0.72 + (seed - 0.5) * 0.08) : (0.26 - seed * 0.22),
+              vx: isFlame ? (0.22 + r * 0.018) : 0.075 + (seed - 0.5) * 0.025,
+              vy: isFlame ? 0 : -(0.08 + r * 0.008),
+              life: seed,
+              size: isFlame ? 2.8 + (i % 2) * 1.1 : 8.2 + (i % 4) * 2.2,
+              kind: isFlame ? 'oil_flame' : 'smoke'
+            });
+          } else if (plant === 'natural_gas') {
+            const isJet = i % 2 === 0;
+            pool.push({
+              x: isJet ? (0.26 + seed * 0.22) : 0.69,
+              y: isJet ? (0.68 + (seed - 0.5) * 0.06) : (0.26 - seed * 0.22),
+              vx: isJet ? (0.36 + r * 0.025) : 0.065 + (seed - 0.5) * 0.02,
+              vy: isJet ? 0 : -(0.095 + r * 0.009),
+              life: seed,
+              size: isJet ? 2.6 + (i % 2) * 1.1 : 7.5 + (i % 3) * 2.0,
+              kind: isJet ? 'flame' : 'exhaust'
+            });
+          } else if (plant === 'nuclear') {
+            const isCore = i % 2 === 0;
+            pool.push({
+              x: isCore ? seed : 0.67,
+              y: isCore ? 0 : (0.42 - seed * 0.34),
+              vx: isCore ? (0.24 + r * 0.022) : 0.042 + (seed - 0.5) * 0.025,
+              vy: isCore ? 0 : -(0.08 + r * 0.009) * (0.75 + seed * 0.5),
+              life: seed,
+              size: isCore ? 2.5 : 11.0 + (i % 4) * 2.4,
+              kind: isCore ? 'coolant' : 'steam'
+            });
+          } else {
+            const isStack = i % 2 === 0;
+            pool.push({
+              x: isStack ? 0.20 : 0.67,
+              y: isStack ? 0.24 : 0.44,
+              vx: (isStack ? 0.075 : 0.045) + (seed - 0.5) * 0.025,
+              vy: -(0.08 + r * 0.008) * (0.75 + seed * 0.5),
+              life: seed,
+              size: (isStack ? 6.8 : 10.5) + (i % 4) * 2.2,
+              kind: isStack ? 'flue' : 'steam'
+            });
+          }
+        }
+      }
+
+      for (let i = 0; i < pool.length; i++) {
+        const p = pool[i];
+        p.life += step * (plant === 'hydro' || plant === 'wave' ? 1.15 : plant === 'solar' ? 0.85 : 0.46);
+        if (plant === 'wind') {
+          const wake = p.x > 0.42 && Math.abs(p.y - 0.41) < 0.28;
+          const baseVx = (0.14 + r * 0.024) * (wake ? 0.56 : 1.0);
+          p.vx += (baseVx - p.vx) * Math.min(1, step * 5);
+          p.vy = wake ? Math.sin(state.animT * 5.2 + i * 1.3) * 0.055 : Math.sin(state.animT * 1.4 + i) * 0.01;
+          p.x += p.vx * step;
+          p.y += p.vy * step;
+          if (p.x > 0.90) {
+            p.x = -0.04;
+            p.y = 0.14 + ((i * 0.37 + state.animT * 0.11) % 0.66);
+            p.vx = 0.14 + r * 0.024;
+          }
+        } else if (plant === 'hydro') {
+          p.vy += 0.58 * step;
+          p.x += p.vx * step;
+          p.y += p.vy * step;
+          if (p.y > 0.91 || p.life > 1.0) {
+            const seed = ((i * 0.73 + state.animT * 1.9) % 1);
+            const ang = -1.25 + seed * 2.1;
+            const spd = 0.10 + (r / 15) * 0.24 * (0.55 + seed * 0.65);
+            p.x = 0.64 + (seed - 0.5) * 0.04;
+            p.y = 0.80 + (seed - 0.5) * 0.03;
+            p.vx = Math.cos(ang) * spd;
+            p.vy = -Math.abs(Math.sin(ang)) * spd - 0.07;
+            p.life = 0;
+          }
+        } else if (plant === 'solar') {
+          p.x += (0.36 + r * 0.032) * step;
+          if (p.x > 1.0) { p.x = 0; p.life = 0; }
+        } else if (plant === 'geothermal') {
+          if (p.kind === 'well') {
+            p.y += p.vy * step;
+            if (p.y < 0.46) { p.y = 0.88; p.life = 0; }
+          } else {
+            p.vx += (0.045 + 0.02 * Math.sin(state.animT * 2.0 + i) - p.vx) * Math.min(1, step * 2.5);
+            p.x += p.vx * step;
+            p.y += p.vy * step;
+            if (p.life > 1.0 || p.y < -0.06) {
+              const seed = ((i * 0.61 + state.animT * 1.1) % 1);
+              p.x = 0.66 + (seed - 0.5) * 0.04;
+              p.y = 0.42;
+              p.vx = 0.035 + (seed - 0.5) * 0.02;
+              p.vy = -(0.085 + r * 0.009) * (0.75 + seed * 0.5);
+              p.life = 0;
+            }
+          }
+        } else if (plant === 'biomass') {
+          if (p.kind === 'gas') {
+            p.y += p.vy * step;
+            p.x += Math.sin(state.animT * 3.8 + i) * 0.02 * step;
+            if (p.y < 0.57) {
+              const seed = ((i * 0.53 + state.animT * 0.8) % 1);
+              p.x = 0.26 + (seed - 0.5) * 0.14;
+              p.y = 0.80;
+              p.life = 0;
+            }
+          } else {
+            p.vx += (0.055 + 0.018 * Math.sin(state.animT * 2.2 + i) - p.vx) * Math.min(1, step * 2.5);
+            p.x += p.vx * step;
+            p.y += p.vy * step;
+            if (p.life > 1.0 || p.y < -0.06) {
+              const seed = ((i * 0.67 + state.animT * 1.0) % 1);
+              p.x = 0.71 + (seed - 0.5) * 0.02;
+              p.y = 0.30;
+              p.vx = 0.05 + (seed - 0.5) * 0.02;
+              p.vy = -(0.075 + r * 0.008) * (0.8 + seed * 0.45);
+              p.life = 0;
+            }
+          }
+        } else if (plant === 'wave') {
+          if (p.kind === 'spray') {
+            p.vy += 0.52 * step;
+            p.x += p.vx * step;
+            p.y += p.vy * step;
+            if (p.y > 0.62 || p.life > 1.0) {
+              const seed = ((i * 0.79 + state.animT * 1.7) % 1);
+              p.x = 0.38 + (seed - 0.5) * 0.20;
+              p.y = 0.55;
+              p.vx = (seed - 0.35) * (0.14 + r * 0.01);
+              p.vy = -(0.10 + (r / 15) * 0.20 * (0.5 + seed * 0.6));
+              p.life = 0;
+            }
+          }
+        } else if (plant === 'tidal') {
+          const dir = Math.sin(state.animT * 0.7) >= 0 ? 1 : -1;
+          const speed = (0.16 + r * 0.022) * (0.55 + 0.45 * Math.abs(Math.cos(state.animT * 0.7)));
+          p.x += dir * speed * step;
+          p.y += Math.sin(state.animT * 4.2 + i) * 0.015 * step;
+          if (p.x > 0.86) p.x = 0.0;
+          if (p.x < 0.0) p.x = 0.86;
+        } else if (plant === 'hydrogen') {
+          if (p.kind === 'h2') {
+            p.x += (0.20 + r * 0.022) * step;
+            if (p.x > 0.42) { p.x = 0.20; p.life = 0; }
+          } else if (p.kind === 'elec') {
+            p.x = (p.x + (0.28 + r * 0.025) * step) % 1.0;
+          } else {
+            p.x += 0.035 * step;
+            p.y += p.vy * step;
+            if (p.life > 1.0 || p.y < 0.08) {
+              const seed = ((i * 0.61 + state.animT * 1.2) % 1);
+              p.x = 0.68 + (seed - 0.5) * 0.04;
+              p.y = 0.46;
+              p.vy = -(0.08 + r * 0.008) * (0.75 + seed * 0.45);
+              p.life = 0;
+            }
+          }
+        } else if (plant === 'oil') {
+          if (p.kind === 'oil_flame') {
+            p.x += p.vx * step;
+            if (p.x > 0.55) {
+              const seed = ((i * 0.73 + state.animT * 2.1) % 1);
+              p.x = 0.37;
+              p.y = 0.72 + (seed - 0.5) * 0.08;
+              p.life = 0;
+            }
+          } else {
+            p.vx += (0.075 + 0.022 * Math.sin(state.animT * 2.1 + i) - p.vx) * Math.min(1, step * 2.5);
+            p.x += p.vx * step;
+            p.y += p.vy * step;
+            if (p.life > 1.0 || p.y < -0.06) {
+              const seed = ((i * 0.67 + state.animT * 0.9) % 1);
+              p.x = 0.67 + (seed - 0.5) * 0.025;
+              p.y = 0.26;
+              p.vx = 0.065 + (seed - 0.5) * 0.02;
+              p.vy = -(0.08 + r * 0.008) * (0.75 + seed * 0.5);
+              p.life = 0;
+            }
+          }
+        } else if (plant === 'natural_gas') {
+          if (p.kind === 'flame') {
+            p.x += p.vx * step;
+            if (p.x > 0.48) {
+              const seed = ((i * 0.71 + state.animT * 2.3) % 1);
+              p.x = 0.26;
+              p.y = 0.68 + (seed - 0.5) * 0.06;
+              p.life = 0;
+            }
+          } else {
+            p.vx += (0.065 + 0.02 * Math.sin(state.animT * 2.4 + i) - p.vx) * Math.min(1, step * 2.5);
+            p.x += p.vx * step;
+            p.y += p.vy * step;
+            if (p.life > 1.0 || p.y < -0.06) {
+              const seed = ((i * 0.63 + state.animT * 1.1) % 1);
+              p.x = 0.69 + (seed - 0.5) * 0.025;
+              p.y = 0.26;
+              p.vx = 0.06 + (seed - 0.5) * 0.02;
+              p.vy = -(0.095 + r * 0.009) * (0.75 + seed * 0.45);
+              p.life = 0;
+            }
+          }
+        } else if (plant === 'nuclear') {
+          if (p.kind === 'coolant') {
+            p.x = (p.x + (0.24 + r * 0.022) * step) % 1.0;
+          } else {
+            p.vx += (0.042 + 0.018 * Math.sin(state.animT * 1.9 + i) - p.vx) * Math.min(1, step * 2.5);
+            p.x += p.vx * step;
+            p.y += p.vy * step;
+            if (p.life > 1.0 || p.y < -0.08) {
+              const seed = ((i * 0.67 + state.animT * 0.9) % 1);
+              p.x = 0.67 + (seed - 0.5) * 0.035;
+              p.y = 0.42;
+              p.vx = 0.035 + (seed - 0.5) * 0.022;
+              p.vy = -(0.075 + r * 0.009) * (0.75 + seed * 0.5);
+              p.life = 0;
+            }
+          }
+        } else {
+          const isStack = p.kind === 'flue';
+          p.vx += ((isStack ? 0.085 : 0.05) + 0.02 * Math.sin(state.animT * 2.1 + i) - p.vx) * Math.min(1, step * 2.5);
+          p.x += p.vx * step;
+          p.y += p.vy * step;
+          if (p.life > 1.0 || p.y < -0.08 || p.x > 0.98) {
+            const seed = ((i * 0.67 + state.animT * 0.9) % 1);
+            p.x = (isStack ? 0.20 : 0.67) + (seed - 0.5) * 0.03;
+            p.y = isStack ? 0.24 : 0.44;
+            p.vx = (isStack ? 0.065 : 0.038) + (seed - 0.5) * 0.025;
+            p.vy = -(0.075 + r * 0.0085) * (0.75 + seed * 0.5);
+            p.life = 0;
+          }
+        }
+      }
     },
     render2D(lab, state) {
-      const { left, right } = lab.insets;
-      const stacked = lab.width - left - right < 600;
-      lab.setView(0, 0, stacked ? 13 : 22, '', stacked ? 22.5 : 12.32);
-      lab.drawStudioBay({ mode: 'mechanics' });
+      lab.setView(0, 0, 22);
       const ctx = lab.ctx;
-      const c = lab.colors;
+      const dark = lab.isDark;
 
-      const calcPlant = (type, r, n) => {
-        if (type === 'wind') {
-          const A = Math.PI * 25 * 25;
-          const P = n * 0.5 * 1.225 * A * Math.pow(r, 3) * 0.42 / 1000; // kW
-          return { P, eta: 42, co2: 0, renewable: 'Evet', color: PALETTE.cyan, name: 'Rüzgâr' };
-        }
-        if (type === 'solar') {
-          const I = r * 70; // W/m^2
-          const A = 3000;
-          const P = (n * I * A * 0.22) / 1000; // kW
-          return { P, eta: 22, co2: 0, renewable: 'Evet', color: PALETTE.amber, name: 'Güneş' };
-        }
-        if (type === 'hydro') {
-          const Q = r * 0.9; // m^3/s
-          const h = 45;
-          const P = (n * 1000 * CONST.g * Q * h * 0.88) / 1000; // kW
-          return { P, eta: 88, co2: 0, renewable: 'Evet', color: PALETTE.blue, name: 'Hidro' };
-        }
-        const P = n * r * 260 * 0.36; // kW
-        return { P, eta: 36, co2: 900, renewable: 'Hayır', color: PALETTE.red, name: 'Termik' };
+      const rVal = clamp(state.resource ?? 10, 3, 15);
+      const nUnits = clamp(Math.round(state.units ?? 2), 1, 5);
+      const plant = state.plant || 'wind';
+      const ang = state.angle || 0;
+      const animT = state.animT || state.t || 0;
+      const omega = Number.isFinite(state.omega) ? state.omega : (0.6 + rVal * 0.25);
+
+      const order = ['wind', 'solar', 'hydro', 'geothermal', 'biomass', 'wave', 'tidal', 'hydrogen', 'thermal', 'oil', 'natural_gas', 'nuclear'];
+      const all = order.map((k) => ({ key: k, ...calcPlant(k, rVal, nUnits) }));
+      const cur = all.find((x) => x.key === plant) || all[0];
+
+      const L = getStageLayout(lab, { headerH: 50, footerH: 50, padX: 14, padY: 10, gap: 10 });
+      const compact = L.body.w < 580 || L.body.h < 225;
+
+      // 1) Flagship Studio Header
+      const subMap = {
+        wind: `Hava akışı ${cur.resText} · Rotor ataletiyle dönüyor · Rüzgâr gücü hızın küpüyle artar`,
+        solar: `Güneş ışınımı ${cur.resText} · Fotovoltaik silisyum hücreler doğrudan elektrik üretir`,
+        hydro: `Su debisi ${cur.resText} · 45 m düşü yüksekliğiyle Pelton çarkı yüksek verimle döner`,
+        geothermal: `Yer altı ısısı ${cur.resText} · Magma kaynaklı sıcak buhar türbini kesintisiz döndürür`,
+        biomass: `Biyogaz akışı ${cur.resText} · Organik atık fermantasyonuyla döngüsel karbonlu üretim`,
+        wave: `Dalga yüksekliği ${cur.resText} · Deniz dalgalarının mekanik salınımı elektrik üretir`,
+        tidal: `Gelgit akıntısı ${cur.resText} · Ay çekimiyle çift yönlü su altı türbini yüksek verimle döner`,
+        hydrogen: `H₂ beslemesi ${cur.resText} · PEM yakıt hücresi elektrik ve saf su buharı (H₂O) üretir`,
+        thermal: `Kömür beslemesi ${cur.resText} · Yüksek karbon salımı (900 g/kWh) ve ısıl kayıplar`,
+        oil: `Fuel-oil akışı ${cur.resText} · Sıvı fosil yakıt püskürtmeli kazan ve yüksek karbon salımı`,
+        natural_gas: `Gaz akışı ${cur.resText} · Kombine çevrimli gaz + buhar türbiniyle %58 verim`,
+        nuclear: `Fisyon çekirdeği ${cur.resText} · Uranyum/toryum çekirdek tepkimesi ve saf su buharı`
       };
+      drawStageHeader(ctx, L.header, `${cur.name} · Dinamik Enerji Üretim Sahnesi`, {
+        subtitle: subMap[plant] || subMap.wind,
+        badge: `${fmt(cur.P / 1000, 2)} MW · %${cur.eta}`,
+        accent: cur.color,
+        dark
+      });
 
-      const all = ['wind', 'solar', 'hydro', 'thermal'].map((k) => ({ key: k, ...calcPlant(k, state.resource, state.units) }));
+      const { x: bodyX, y: bodyY, w: bodyW, h: bodyH } = L.body;
+      const rightW = compact ? clamp(bodyW * 0.44, 190, 260) : clamp(bodyW * 0.40, 255, 345);
+      const vpX = bodyX;
+      const vpY = bodyY;
+      const vpW = Math.max(200, bodyW - rightW - 14);
+      const vpH = bodyH;
 
-      const stagePoint = (x, y) => lab.toScreen(x + (stacked ? 5.35 : 0), y + (stacked ? 5.0 : 0));
-      // Frame the operating plant together with its foundation.
-      const stTL = stagePoint(-10.2, 5.2);
-      const stBR = stagePoint(-0.4, -4.4);
+      // 2) LEFT STAGE: Studio-Grade Physical Plant Diorama + Live Grid Substation
       ctx.save();
-      const skyG = ctx.createLinearGradient(0, stTL.y, 0, stBR.y);
-      if (state.plant === 'thermal') {
-        skyG.addColorStop(0, lab.isDark ? 'rgba(69, 10, 10, 0.35)' : 'rgba(254, 226, 226, 0.55)');
-        skyG.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(226, 232, 240, 0.70)');
-      } else {
-        skyG.addColorStop(0, lab.isDark ? 'rgba(14, 116, 144, 0.25)' : 'rgba(186, 230, 253, 0.55)');
-        skyG.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.48)' : 'rgba(241, 245, 249, 0.72)');
-      }
-      // Recessed exterior viewing frame double bezel
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(51, 65, 85, 0.26)';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.roundRect(stTL.x - 2.5, stTL.y - 2.5, stBR.x - stTL.x + 5, stBR.y - stTL.y + 5, 12);
-      ctx.stroke();
-      ctx.fillStyle = skyG;
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.48)' : 'rgba(71, 85, 105, 0.42)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.roundRect(stTL.x, stTL.y, stBR.x - stTL.x, stBR.y - stTL.y, 10);
-      ctx.fill();
-      ctx.stroke();
-      for (const [rvX, rvY] of [
-        [stTL.x + 6, stTL.y + 6], [stBR.x - 6, stTL.y + 6],
-        [stTL.x + 6, stBR.y - 6], [stBR.x - 6, stBR.y - 6]
-      ]) {
-        ctx.fillStyle = lab.isDark ? 'rgba(203, 213, 225, 0.45)' : 'rgba(71, 85, 105, 0.42)';
-        ctx.beginPath(); ctx.arc(rvX, rvY, 1.9, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.beginPath();
-      ctx.roundRect(stTL.x, stTL.y, stBR.x - stTL.x, stBR.y - stTL.y, 10);
-      ctx.clip();
-      // Recessed studio viewport glass reflection & bolted corner gusset accents
-      const vpW = Math.max(4, stBR.x - stTL.x);
-      const vpH = Math.max(4, stBR.y - stTL.y);
-      const topSheen = ctx.createLinearGradient(stTL.x, stTL.y, stTL.x, stTL.y + 28);
-      topSheen.addColorStop(0, lab.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.36)');
-      topSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = topSheen;
-      ctx.fillRect(stTL.x, stTL.y, vpW, 28);
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(51, 65, 85, 0.12)';
-      ctx.lineWidth = 1;
-      for (let gi = 1; gi <= 5; gi++) {
-        const gx = stTL.x + (vpW * gi) / 6;
-        ctx.beginPath();
-        ctx.moveTo(gx, stTL.y);
-        ctx.lineTo(gx, stTL.y + 7);
-        ctx.moveTo(gx, stBR.y);
-        ctx.lineTo(gx, stBR.y - 7);
-        ctx.stroke();
-      }
-      for (const [cx0, cy0] of [
-        [stTL.x + 12, stTL.y + 12], [stBR.x - 12, stTL.y + 12],
-        [stTL.x + 12, stBR.y - 12], [stBR.x - 12, stBR.y - 12]
-      ]) {
-        ctx.fillStyle = lab.isDark ? 'rgba(234, 179, 8, 0.65)' : 'rgba(180, 83, 9, 0.55)';
-        ctx.beginPath();
-        ctx.arc(cx0, cy0, 1.7, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const botRail = ctx.createLinearGradient(0, stBR.y - 6, 0, stBR.y);
-      botRail.addColorStop(0, 'rgba(15, 23, 42, 0)');
-      botRail.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.42)' : 'rgba(15, 23, 42, 0.16)');
-      ctx.fillStyle = botRail;
-      ctx.fillRect(stTL.x, stBR.y - 6, vpW, Math.min(6, vpH));
+      drawMetalRect(ctx, vpX - 3, vpY - 3, vpW + 6, vpH + 6, { tone: dark ? 'dark' : 'anodized', radius: 12, bolts: true });
 
-      // Live unit-count array indicator bar along top-left of plant viewport (scales with state.units)
-      {
-        const nUnits = clamp(Math.round(state.units || 1), 1, 10);
-        const ux0 = stTL.x + 14;
-        const uy0 = stTL.y + 16;
-        const uColor = state.plant === 'wind' ? PALETTE.cyan : state.plant === 'solar' ? PALETTE.amber : state.plant === 'hydro' ? PALETTE.blue : PALETTE.red;
-        for (let ui = 0; ui < nUnits; ui++) {
-          ctx.fillStyle = uColor;
+      const skyG = ctx.createLinearGradient(0, vpY, 0, vpY + vpH);
+      if (plant === 'thermal' || plant === 'oil') {
+        skyG.addColorStop(0, dark ? '#24131a' : '#fecaca');
+        skyG.addColorStop(0.55, dark ? '#182030' : '#e2e8f0');
+        skyG.addColorStop(1, dark ? '#0b1120' : '#94a3b8');
+      } else if (plant === 'solar') {
+        skyG.addColorStop(0, dark ? '#0c2340' : '#38bdf8');
+        skyG.addColorStop(0.62, dark ? '#16334a' : '#bae6fd');
+        skyG.addColorStop(1, dark ? '#1e293b' : '#fef3c7');
+      } else if (plant === 'geothermal') {
+        skyG.addColorStop(0, dark ? '#0f172a' : '#7dd3fc');
+        skyG.addColorStop(0.48, dark ? '#1e293b' : '#e0f2fe');
+        skyG.addColorStop(1, dark ? '#450a0a' : '#7c2d12');
+      } else if (plant === 'nuclear') {
+        skyG.addColorStop(0, dark ? '#14122b' : '#ddd6fe');
+        skyG.addColorStop(0.60, dark ? '#1e293b' : '#e2e8f0');
+        skyG.addColorStop(1, dark ? '#0f172a' : '#cbd5e1');
+      } else if (plant === 'tidal') {
+        skyG.addColorStop(0, dark ? '#020617' : '#0f172a');
+        skyG.addColorStop(0.42, dark ? '#0c2340' : '#1e3a5f');
+        skyG.addColorStop(1, dark ? '#082f49' : '#0369a1');
+      } else if (plant === 'biomass' || plant === 'hydrogen') {
+        skyG.addColorStop(0, dark ? '#0a221c' : '#bbf7d0');
+        skyG.addColorStop(0.62, dark ? '#122b26' : '#ecfdf5');
+        skyG.addColorStop(1, dark ? '#0f172a' : '#cbd5e1');
+      } else {
+        skyG.addColorStop(0, dark ? '#082036' : '#7dd3fc');
+        skyG.addColorStop(0.64, dark ? '#0f2b42' : '#e0f2fe');
+        skyG.addColorStop(1, dark ? '#111c2b' : '#cbd5e1');
+      }
+      ctx.fillStyle = skyG;
+      ctx.beginPath(); ctx.roundRect(vpX, vpY, vpW, vpH, 9); ctx.fill();
+      ctx.clip();
+
+      const vx = (u) => vpX + u * vpW;
+      const vy = (v) => vpY + v * vpH;
+      const groundY = vy(0.87);
+
+      // Soft drifting atmospheric clouds & distant mountain horizon (for open-air scenes)
+      if (plant !== 'hydrogen') {
+        const cloudCol = dark ? 'rgba(226,232,240,0.06)' : 'rgba(255,255,255,0.48)';
+        ctx.fillStyle = cloudCol;
+        for (let ci = 0; ci < 3; ci++) {
+          const cx = vpX + (((ci * 0.36 + animT * (0.012 + (plant === 'wind' ? rVal * 0.002 : 0))) % 1.24) - 0.12) * vpW;
+          const cy = vy(0.14 + (ci % 2) * 0.11);
+          const cw = 26 + ci * 9;
           ctx.beginPath();
-          ctx.roundRect(ux0 + ui * 11, uy0, 8, 12, 2);
+          ctx.arc(cx, cy, cw * 0.42, 0, Math.PI * 2);
+          ctx.arc(cx + cw * 0.38, cy - 3, cw * 0.50, 0, Math.PI * 2);
+          ctx.arc(cx + cw * 0.78, cy + 1, cw * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (plant !== 'wave' && plant !== 'tidal') {
+          const mY = plant === 'geothermal' ? vy(0.56) : groundY;
+          ctx.fillStyle = dark ? 'rgba(30,41,59,0.52)' : 'rgba(100,116,139,0.20)';
+          ctx.beginPath();
+          ctx.moveTo(vpX, mY);
+          ctx.lineTo(vx(0.14), mY - vpH * 0.18);
+          ctx.lineTo(vx(0.34), mY - vpH * 0.09);
+          ctx.lineTo(vx(0.56), mY - vpH * 0.22);
+          ctx.lineTo(vx(0.78), mY - vpH * 0.12);
+          ctx.lineTo(vpX + vpW, mY - vpH * 0.16);
+          ctx.lineTo(vpX + vpW, mY);
+          ctx.closePath();
           ctx.fill();
         }
       }
 
-      if (state.plant === 'wind') {
-        const hub = stagePoint(-5.3, 1.3);
-        const base = stagePoint(-5.3, -4.4);
-        // Layered pale rolling hills horizon for spatial depth
-        const stW = Math.max(1, stBR.x - stTL.x);
-        ctx.fillStyle = lab.isDark ? 'rgba(30, 58, 72, 0.36)' : 'rgba(148, 178, 174, 0.28)';
+      // Reusable studio helper: Step-Up Substation Transformer + High-Voltage Pylon + Live Grid Energy Pulses
+      const drawGridSubstation = (fromX, fromY, baseY) => {
+        const subX = vx(0.84), subW = 24, subH = 26;
+        const pyX = vx(0.925), pyTop = baseY - Math.min(vpH * 0.44, 118);
+        const powerNorm = clamp(cur.P / 5000, 0.15, 1.0);
+
+        // Underground/overhead feed bus from generator to step-up transformer
+        ctx.strokeStyle = dark ? '#475569' : '#334155';
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
-        ctx.moveTo(stTL.x, stBR.y);
-        ctx.quadraticCurveTo(stTL.x + stW * 0.28, stBR.y - 54, stTL.x + stW * 0.62, stBR.y - 26);
-        ctx.quadraticCurveTo(stTL.x + stW * 0.84, stBR.y - 12, stBR.x, stBR.y - 38);
-        ctx.lineTo(stBR.x, stBR.y);
+        ctx.moveTo(fromX, fromY);
+        ctx.lineTo(subX, baseY - 10);
+        ctx.stroke();
+
+        // Animated energy pulse travelling from plant to transformer
+        const pulseT = (animT * (0.9 + powerNorm * 1.8)) % 1;
+        const px1 = fromX + (subX - fromX) * pulseT;
+        const py1 = fromY + (baseY - 10 - fromY) * pulseT;
+        ctx.save();
+        ctx.shadowColor = cur.color; ctx.shadowBlur = 9;
+        ctx.fillStyle = cur.color;
+        ctx.beginPath(); ctx.arc(px1, py1, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // Concrete substation pad & finned steel step-up transformer
+        ctx.fillStyle = dark ? '#334155' : '#64748b';
+        ctx.fillRect(subX - 3, baseY - 4, subW + 6, 5);
+        const trG = ctx.createLinearGradient(subX, 0, subX + subW, 0);
+        trG.addColorStop(0, '#334155'); trG.addColorStop(0.5, '#64748b'); trG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = trG;
+        ctx.beginPath(); ctx.roundRect(subX, baseY - subH - 3, subW, subH, 3); ctx.fill();
+        // Cooling radiator fins
+        ctx.strokeStyle = 'rgba(203,213,225,0.45)'; ctx.lineWidth = 1;
+        for (let fi = 4; fi < subW - 3; fi += 4) {
+          ctx.beginPath(); ctx.moveTo(subX + fi, baseY - subH + 1); ctx.lineTo(subX + fi, baseY - 6); ctx.stroke();
+        }
+        // Ceramic HV bushings on top of transformer
+        for (const bxOff of [6, 12, 18]) {
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(subX + bxOff - 1.5, baseY - subH - 10, 3, 7);
+        }
+
+        // Steel Lattice High-Voltage Transmission Pylon
+        ctx.strokeStyle = dark ? '#94a3b8' : '#475569';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(pyX - 11, baseY); ctx.lineTo(pyX - 3, pyTop);
+        ctx.moveTo(pyX + 11, baseY); ctx.lineTo(pyX + 3, pyTop);
+        ctx.moveTo(pyX - 14, pyTop + 14); ctx.lineTo(pyX + 14, pyTop + 14);
+        ctx.moveTo(pyX - 11, pyTop + 30); ctx.lineTo(pyX + 11, pyTop + 30);
+        // Lattice cross braces
+        for (let li = 0; li < 4; li++) {
+          const yA = baseY - (li / 4) * (baseY - pyTop);
+          const yB = baseY - ((li + 1) / 4) * (baseY - pyTop);
+          const wA = 11 - (li / 4) * 8;
+          const wB = 11 - ((li + 1) / 4) * 8;
+          ctx.moveTo(pyX - wA, yA); ctx.lineTo(pyX + wB, yB);
+          ctx.moveTo(pyX + wA, yA); ctx.lineTo(pyX - wB, yB);
+        }
+        ctx.stroke();
+
+        // Live catenary power lines from transformer -> pylon -> offscreen grid
+        ctx.strokeStyle = dark ? 'rgba(226,232,240,0.55)' : 'rgba(30,41,59,0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(subX + 12, baseY - subH - 10);
+        ctx.quadraticCurveTo((subX + pyX) * 0.5, pyTop + 26, pyX - 13, pyTop + 14);
+        ctx.moveTo(pyX + 13, pyTop + 14);
+        ctx.quadraticCurveTo(vpX + vpW, pyTop + 22, vpX + vpW + 6, pyTop + 10);
+        ctx.stroke();
+
+        // Glowing grid-export indicator LED on pylon top
+        const ledGlow = 0.55 + 0.45 * Math.sin(animT * (3 + powerNorm * 5));
+        ctx.save();
+        ctx.fillStyle = cur.color;
+        ctx.globalAlpha = ledGlow;
+        ctx.beginPath(); ctx.arc(pyX, pyTop - 2, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      };
+
+      // Top-left unit-array active LED indicator strip
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.72)' : 'rgba(255,255,255,0.82)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.28)' : 'rgba(15,23,42,0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(vpX + 9, vpY + 8, 18 + nUnits * 13 + 38, 19, 6); ctx.fill(); ctx.stroke();
+      for (let ui = 0; ui < nUnits; ui++) {
+        drawStatusLED(ctx, vpX + 19 + ui * 13, vpY + 17.5, 3.8, cur.color, true, dark);
+      }
+      ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+      drawRichText(ctx, `${nUnits} ÜNİTE`, vpX + 20 + nUnits * 13, vpY + 17.5, 8.0, '700', 'left');
+      ctx.restore();
+
+      const pool = Array.isArray(state.particles) ? state.particles : [];
+
+      if (plant === 'wind') {
+        const hillG = ctx.createLinearGradient(0, vy(0.74), 0, vpY + vpH);
+        hillG.addColorStop(0, dark ? '#134e4a' : '#34d399');
+        hillG.addColorStop(1, dark ? '#064e3b' : '#047857');
+        ctx.fillStyle = hillG;
+        ctx.beginPath();
+        ctx.moveTo(vpX, vpY + vpH);
+        ctx.lineTo(vpX, vy(0.83));
+        ctx.quadraticCurveTo(vx(0.30), vy(0.75), vx(0.58), vy(0.82));
+        ctx.quadraticCurveTo(vx(0.82), vy(0.86), vpX + vpW, vy(0.82));
+        ctx.lineTo(vpX + vpW, vpY + vpH);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = lab.isDark ? 'rgba(20, 42, 54, 0.52)' : 'rgba(126, 158, 152, 0.32)';
-        ctx.beginPath();
-        ctx.moveTo(stTL.x, stBR.y);
-        ctx.quadraticCurveTo(stTL.x + stW * 0.40, stBR.y - 16, stTL.x + stW * 0.78, stBR.y - 32);
-        ctx.lineTo(stBR.x, stBR.y - 20);
-        ctx.lineTo(stBR.x, stBR.y);
-        ctx.closePath();
-        ctx.fill();
-        // Two distant miniature background turbines for wind-farm scale
-        for (const [bxW, byW, scB, phB] of [[-8.25, -3.55, 0.36, 0.7], [-2.15, -3.72, 0.28, 2.1]]) {
-          const bBase = stagePoint(bxW, byW);
-          const hPx = 112 * scB * Math.min(1, lab.scale / 29);
-          const bLen = 74 * scB * Math.min(1, lab.scale / 29);
+
+        const bgPositions = [0.14, 0.25, 0.62, 0.72];
+        for (let bi = 0; bi < Math.min(nUnits - 1, bgPositions.length); bi++) {
+          const bx = vx(bgPositions[bi]);
+          const bScale = bi % 2 === 0 ? 0.44 : 0.35;
+          const bBaseY = vy(0.81);
+          const bHubY = bBaseY - vpH * 0.35 * bScale;
+          ctx.strokeStyle = dark ? 'rgba(203,213,225,0.45)' : 'rgba(71,85,105,0.42)';
+          ctx.lineWidth = 3 * bScale;
+          ctx.beginPath(); ctx.moveTo(bx, bBaseY); ctx.lineTo(bx, bHubY); ctx.stroke();
           ctx.save();
-          ctx.globalAlpha = lab.isDark ? 0.30 : 0.42;
-          ctx.strokeStyle = lab.isDark ? '#cbd5e1' : '#475569';
-          ctx.lineWidth = Math.max(1.2, 5 * scB);
-          ctx.beginPath(); ctx.moveTo(bBase.x, bBase.y + 10); ctx.lineTo(bBase.x, bBase.y - hPx); ctx.stroke();
-          ctx.translate(bBase.x, bBase.y - hPx);
-          ctx.rotate(state.angle * 0.92 + phB);
-          ctx.lineWidth = Math.max(1, 3.2 * scB);
-          for (let bi = 0; bi < 3; bi++) {
-            ctx.rotate((2 * Math.PI) / 3);
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -bLen); ctx.stroke();
+          ctx.translate(bx, bHubY);
+          ctx.rotate(ang * (0.94 + bi * 0.04) + bi * 1.1);
+          for (let k = 0; k < 3; k++) {
+            ctx.rotate((Math.PI * 2) / 3);
+            ctx.fillStyle = dark ? 'rgba(226,232,240,0.45)' : 'rgba(51,65,85,0.42)';
+            ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.lineTo(-2.5 * bScale, -vpH * 0.14 * bScale);
+            ctx.lineTo(0, -vpH * 0.28 * bScale); ctx.lineTo(2.5 * bScale, -vpH * 0.12 * bScale);
+            ctx.closePath(); ctx.fill();
           }
           ctx.restore();
         }
-        // Subtle aerodynamic wind streamlines
-        ctx.strokeStyle = lab.isDark ? '#67e8f9' : '#0f6b63';
-        ctx.lineWidth = 1.45;
-        for (let wy = -2.0; wy <= 3.6; wy += 1.4) {
-          const sx = -10.2 + ((state.angle * 2.1 + wy * 1.45 + 12) % 8.4);
-          const pW1 = stagePoint(sx, wy);
-          const pW2 = stagePoint(sx + 1.85, wy);
-          ctx.globalAlpha = lab.isDark ? 0.42 : 0.38;
-          ctx.beginPath();
-          ctx.moveTo(pW1.x, pW1.y);
-          ctx.quadraticCurveTo((pW1.x + pW2.x) * 0.5, pW1.y - 3, pW2.x, pW2.y);
-          ctx.stroke();
-          ctx.fillStyle = ctx.strokeStyle;
-          ctx.beginPath();
-          ctx.moveTo(pW2.x + 3.5, pW2.y);
-          ctx.lineTo(pW2.x - 2.5, pW2.y - 2.4);
-          ctx.lineTo(pW2.x - 2.5, pW2.y + 2.4);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-        // Tapered steel wind turbine tower with metallic shading
-        const towGrad = ctx.createLinearGradient(hub.x - 11, 0, hub.x + 11, 0);
-        towGrad.addColorStop(0, '#475569');
-        towGrad.addColorStop(0.45, '#f8fafc');
-        towGrad.addColorStop(1, '#334155');
-        ctx.fillStyle = towGrad;
-        ctx.beginPath();
-        ctx.moveTo(base.x - 11, base.y);
-        ctx.lineTo(hub.x - 5, hub.y);
-        ctx.lineTo(hub.x + 5, hub.y);
-        ctx.lineTo(base.x + 11, base.y);
-        ctx.closePath();
-        ctx.fill();
-        // Soft drifting atmospheric cumulus clouds
-        ctx.fillStyle = lab.isDark ? 'rgba(203, 213, 225, 0.08)' : 'rgba(255, 255, 255, 0.62)';
-        for (const [cx0, cy0, cw0] of [[-8.6, 3.85, 20], [-2.9, 4.15, 16]]) {
-          const drift = ((state.angle * 0.28 + cx0 + 12) % 10.6) - 10.4;
-          const cp = stagePoint(drift, cy0);
-          ctx.beginPath();
-          ctx.arc(cp.x, cp.y, cw0 * 0.55, 0, Math.PI * 2);
-          ctx.arc(cp.x + cw0 * 0.48, cp.y - cw0 * 0.16, cw0 * 0.46, 0, Math.PI * 2);
-          ctx.arc(cp.x + cw0 * 0.92, cp.y + cw0 * 0.04, cw0 * 0.38, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        // Horizontal flanged tubular tower section weld seams & maintenance door
-        ctx.strokeStyle = 'rgba(51, 65, 85, 0.34)';
-        ctx.lineWidth = 1;
-        for (const frac of [0.28, 0.56, 0.80]) {
-          const syT = base.y + (hub.y - base.y) * frac;
-          const hw = 10.8 + (5.1 - 10.8) * frac;
-          ctx.beginPath();
-          ctx.moveTo(hub.x - hw, syT); ctx.lineTo(hub.x + hw, syT);
-          ctx.stroke();
-        }
-        const foundation = stagePoint(-5.3, -3.94);
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.roundRect(hub.x - 3.6, foundation.y - 13, 7.2, 13, [2.5, 2.5, 0, 0]);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#334c57';
-        ctx.beginPath();
-        ctx.roundRect(foundation.x - 24, foundation.y, 48, Math.max(6, base.y - foundation.y), 3);
-        ctx.fill();
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 0.9;
-        ctx.stroke();
-        ctx.fillStyle = '#cbd5e1';
-        for (const bxF of [-18, -10, 10, 18]) {
-          ctx.beginPath(); ctx.arc(foundation.x + bxF, foundation.y + 3.2, 1.3, 0, Math.PI * 2); ctx.fill();
-        }
-        // Slender meteorological anemometer mast to left of turbine pad
-        const pAnB = stagePoint(-7.25, -4.38);
-        const pAnT = stagePoint(-7.25, -2.05);
-        ctx.strokeStyle = lab.isDark ? '#94a3b8' : '#475569';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(pAnB.x, pAnB.y); ctx.lineTo(pAnT.x, pAnT.y); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(pAnT.x - 7, pAnT.y + 2); ctx.lineTo(pAnT.x + 7, pAnT.y + 2); ctx.stroke();
-        const cupOff = Math.sin(state.angle * 3.1) * 1.6;
-        ctx.fillStyle = '#06b6d4';
-        ctx.beginPath();
-        ctx.arc(pAnT.x - 7, pAnT.y + 2 + cupOff, 2.1, 0, Math.PI * 2);
-        ctx.arc(pAnT.x + 7, pAnT.y + 2 - cupOff, 2.1, 0, Math.PI * 2);
-        ctx.fill();
-        // Step-up pad-mounted substation transformer kiosk with HV bushings & catenary grid lines
-        const pSub = stagePoint(-3.0, -4.38);
-        const subGrad = ctx.createLinearGradient(pSub.x - 16, pSub.y - 22, pSub.x + 16, pSub.y);
-        subGrad.addColorStop(0, lab.isDark ? '#475569' : '#cbd5e1');
-        subGrad.addColorStop(1, lab.isDark ? '#1e293b' : '#64748b');
-        ctx.fillStyle = subGrad;
-        ctx.strokeStyle = lab.isDark ? '#94a3b8' : '#334155';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(pSub.x - 16, pSub.y - 20, 32, 20, [2.5, 2.5, 0, 0]);
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
-        ctx.lineWidth = 0.9;
-        for (let rx = -11; rx <= 2; rx += 3.2) {
-          ctx.beginPath(); ctx.moveTo(pSub.x + rx, pSub.y - 16); ctx.lineTo(pSub.x + rx, pSub.y - 4); ctx.stroke();
-        }
-        ctx.fillStyle = '#22c55e';
-        ctx.beginPath(); ctx.arc(pSub.x + 10, pSub.y - 13, 2, 0, Math.PI * 2); ctx.fill();
-        for (const bxH of [-9, 0, 9]) {
-          ctx.fillStyle = '#e2e8f0';
-          ctx.fillRect(pSub.x + bxH - 1.8, pSub.y - 26, 3.6, 6);
-          ctx.fillStyle = '#f59e0b';
-          ctx.beginPath(); ctx.arc(pSub.x + bxH, pSub.y - 26.5, 1.8, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.45)' : 'rgba(51, 65, 85, 0.42)';
-        ctx.lineWidth = 1.05;
-        for (const offY of [0, 3.5]) {
-          ctx.beginPath();
-          ctx.moveTo(pSub.x + 9, pSub.y - 26.5 + offY);
-          ctx.quadraticCurveTo((pSub.x + stBR.x) * 0.5, pSub.y - 12 + offY, stBR.x + 2, pSub.y - 34 + offY);
-          ctx.stroke();
-        }
-        // Nacelle housing with rear ventilation louver lines & aviation warning strobe LED
-        ctx.fillStyle = '#e2e8f0';
-        ctx.strokeStyle = '#475569';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.roundRect(hub.x - 10, hub.y - 8, 24, 16, 6); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 0.9;
-        for (let vx = 4; vx <= 10; vx += 3) {
-          ctx.beginPath(); ctx.moveTo(hub.x + vx, hub.y - 4.5); ctx.lineTo(hub.x + vx, hub.y + 4.5); ctx.stroke();
-        }
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath(); ctx.arc(hub.x + 7, hub.y - 10.5, 2.2, 0, Math.PI * 2); ctx.fill();
 
-        const bladeScale = Math.min(1, lab.scale / 29);
-        ctx.translate(hub.x, hub.y);
-        ctx.scale(bladeScale, bladeScale);
-        ctx.rotate(state.angle);
+        for (const p of pool) {
+          const px = vx(p.x), py = vy(p.y);
+          const inWake = p.x > 0.42 && Math.abs(p.y - 0.41) < 0.28;
+          const streak = (14 + rVal * 2.1) * (inWake ? 0.55 : 1.0);
+          ctx.strokeStyle = inWake
+            ? (dark ? 'rgba(56,189,248,0.48)' : 'rgba(2,132,199,0.45)')
+            : (dark ? 'rgba(186,230,253,0.42)' : 'rgba(14,165,233,0.38)');
+          ctx.lineWidth = p.size * 0.85;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(px - streak, py - p.vy * 28);
+          ctx.quadraticCurveTo(px - streak * 0.4, py + (inWake ? Math.sin(animT * 7 + p.y * 20) * 4 : 0), px, py);
+          ctx.stroke();
+        }
+
+        const sway = Math.sin(animT * 3.1) * (rVal / 15) * 2.2;
+        const mastX = vx(0.42);
+        const hubX = mastX + sway;
+        const hubY = vy(0.41);
+        const bladeR = Math.min(vpW * 0.22, vpH * 0.30);
+
+        drawContactShadow(ctx, mastX, groundY + 2, 28, 5, 0.38);
+        // Concrete anchor foundation collar
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.roundRect(mastX - 15, groundY - 6, 30, 8, [3, 3, 0, 0]); ctx.fill();
+
+        const twG = ctx.createLinearGradient(mastX - 10, 0, mastX + 10, 0);
+        twG.addColorStop(0, '#94a3b8'); twG.addColorStop(0.42, '#f8fafc'); twG.addColorStop(1, '#475569');
+        ctx.fillStyle = twG;
+        ctx.beginPath();
+        ctx.moveTo(mastX - 10, groundY - 5); ctx.lineTo(mastX + 10, groundY - 5);
+        ctx.lineTo(hubX + 4.5, hubY + 4); ctx.lineTo(hubX - 4.5, hubY + 4);
+        ctx.closePath(); ctx.fill();
+        // Service access door & tower section flange rings
+        ctx.fillStyle = '#334155';
+        ctx.beginPath(); ctx.roundRect(mastX - 3, groundY - 19, 6, 12, 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(51,65,85,0.35)'; ctx.lineWidth = 1;
+        for (const fFrac of [0.33, 0.66]) {
+          const fy = groundY - (groundY - hubY) * fFrac;
+          const fw = 10 - fFrac * 5.2;
+          ctx.beginPath(); ctx.moveTo(mastX - fw, fy); ctx.lineTo(mastX + fw, fy); ctx.stroke();
+        }
+
+        // Aerodynamic nacelle with aviation warning beacon
+        const nacG = ctx.createLinearGradient(0, hubY - 8, 0, hubY + 8);
+        nacG.addColorStop(0, '#475569'); nacG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = nacG;
+        ctx.beginPath(); ctx.roundRect(hubX - 16, hubY - 8, 28, 15, 5); ctx.fill();
+        const beaconOn = Math.sin(animT * 4.5) > 0;
+        ctx.fillStyle = beaconOn ? '#ef4444' : '#7f1d1d';
+        ctx.beginPath(); ctx.arc(hubX - 10, hubY - 10, 2.4, 0, Math.PI * 2); ctx.fill();
+
+        if (omega > 1.8) {
+          const blurAlpha = clamp((omega - 1.8) * 0.045, 0, 0.14);
+          ctx.strokeStyle = dark ? `rgba(226,232,240,${blurAlpha})` : `rgba(148,163,184,${blurAlpha * 1.3})`;
+          ctx.lineWidth = bladeR * 0.22;
+          ctx.beginPath(); ctx.arc(hubX, hubY, bladeR * 0.72, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.translate(hubX, hubY);
+        ctx.rotate(ang);
         for (let i = 0; i < 3; i++) {
-          ctx.rotate((2 * Math.PI) / 3);
-          const blG = ctx.createLinearGradient(-4, -40, 9, -40);
-          blG.addColorStop(0, '#ffffff');
-          blG.addColorStop(0.58, '#e2e8f0');
-          blG.addColorStop(1, '#94a3b8');
+          ctx.rotate((Math.PI * 2) / 3);
+          const blG = ctx.createLinearGradient(-5, 0, 5, -bladeR);
+          blG.addColorStop(0, '#f8fafc'); blG.addColorStop(0.78, '#e2e8f0'); blG.addColorStop(1, '#ef4444');
           ctx.fillStyle = blG;
-          ctx.strokeStyle = lab.isDark ? '#cbd5e1' : '#475569';
-          ctx.lineWidth = 1.0;
+          ctx.strokeStyle = 'rgba(15,23,42,0.35)';
+          ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(9.5, -32, 1.8, -82);
-          ctx.quadraticCurveTo(-4.5, -36, 0, 0);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          // Subtle blade-tip aviation safety stripe
-          ctx.strokeStyle = '#0f6b63';
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.moveTo(1.1, -72);
-          ctx.lineTo(1.7, -80);
-          ctx.stroke();
+          ctx.bezierCurveTo(-7, -bladeR * 0.28, -5.5, -bladeR * 0.72, 0, -bladeR);
+          ctx.bezierCurveTo(3.5, -bladeR * 0.65, 4.5, -bladeR * 0.25, 0, 0);
+          ctx.fill(); ctx.stroke();
         }
-        const hubGrad = ctx.createRadialGradient(-2, -2, 1, 0, 0, 10);
-        hubGrad.addColorStop(0, '#ffffff');
-        hubGrad.addColorStop(1, '#475569');
-        ctx.fillStyle = hubGrad;
-        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
-      } else if (state.plant === 'solar') {
-        // Glowing sun with corona & animated photon rays
-        const sun = stagePoint(-8.2, 3.4);
-        const halo = ctx.createRadialGradient(sun.x, sun.y, 10, sun.x, sun.y, 58);
-        halo.addColorStop(0, '#fef08a');
-        halo.addColorStop(0.45, 'rgba(250, 204, 21, 0.45)');
-        halo.addColorStop(1, 'rgba(245, 158, 11, 0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath(); ctx.arc(sun.x, sun.y, 58, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        const noseG = ctx.createRadialGradient(hubX - 2, hubY - 2, 1, hubX, hubY, 9);
+        noseG.addColorStop(0, '#ffffff'); noseG.addColorStop(1, '#475569');
+        ctx.fillStyle = noseG;
+        ctx.beginPath(); ctx.arc(hubX, hubY, 8.5, 0, Math.PI * 2); ctx.fill();
+
+        drawGridSubstation(mastX + 12, groundY - 6, groundY);
+
+      } else if (plant === 'solar') {
+        const sunX = vx(0.74), sunY = vy(0.19);
+        const sunR = 14 + rVal * 0.85;
+        const glowG = ctx.createRadialGradient(sunX, sunY, sunR * 0.2, sunX, sunY, sunR * 3.8);
+        glowG.addColorStop(0, 'rgba(253,224,71,0.95)');
+        glowG.addColorStop(0.35, 'rgba(251,191,36,0.38)');
+        glowG.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = glowG;
+        ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 3.8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fde047';
-        ctx.beginPath(); ctx.arc(sun.x, sun.y, 20, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2); ctx.fill();
 
-        // Soft horizon terrain & subtle secondary rear PV array row for scale
-        const stWS = Math.max(1, stBR.x - stTL.x);
-        ctx.fillStyle = lab.isDark ? 'rgba(30, 41, 59, 0.56)' : 'rgba(182, 198, 194, 0.42)';
-        ctx.beginPath();
-        ctx.moveTo(stTL.x, stBR.y);
-        ctx.quadraticCurveTo(stTL.x + stWS * 0.5, stBR.y - 34, stBR.x, stBR.y - 18);
-        ctx.lineTo(stBR.x, stBR.y);
-        ctx.closePath();
-        ctx.fill();
-        for (const rxW of [-8.1, -2.2]) {
-          const rp = stagePoint(rxW, -3.2);
-          ctx.save();
-          ctx.globalAlpha = lab.isDark ? 0.36 : 0.42;
-          ctx.strokeStyle = '#64748b';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(rp.x, rp.y); ctx.lineTo(rp.x, stBR.y); ctx.stroke();
-          ctx.translate(rp.x, rp.y);
-          ctx.rotate(-0.34);
-          ctx.fillStyle = '#1e3a5f';
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.roundRect(-28, -9, 56, 18, 2); ctx.fill(); ctx.stroke();
-          ctx.restore();
-        }
-        // Steel pedestal mount, junction box & vertical DC conduit on ground
-        const pMnt = stagePoint(-5.2, -4.4);
-        const pCtr = stagePoint(-5.2, -1.6);
-        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(pMnt.x, pMnt.y); ctx.lineTo(pCtr.x, pCtr.y); ctx.stroke();
-        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(pMnt.x + 5, pMnt.y - 6); ctx.lineTo(pCtr.x + 5, pCtr.y + 10); ctx.stroke();
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(pMnt.x + 2, pMnt.y - 24, 9, 11);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(pMnt.x - 22, pMnt.y - 6, 44, 6);
+        const sandG = ctx.createLinearGradient(0, groundY, 0, vpY + vpH);
+        sandG.addColorStop(0, dark ? '#1e293b' : '#d6d3d1');
+        sandG.addColorStop(1, dark ? '#0f172a' : '#a8a29e');
+        ctx.fillStyle = sandG;
+        ctx.fillRect(vpX, groundY, vpW, vpY + vpH - groundY);
 
-        // Animated solar rays hitting angled PV array
-        for (let r = 0; r < 4; r++) {
-          const sx = sun.x + 12 + r * 10;
-          const sy = sun.y + 18 - r * 3;
-          const ex = pCtr.x - 52 + r * 34;
-          const ey = pCtr.y - 16 - r * 4;
-          ctx.strokeStyle = 'rgba(250, 204, 21, 0.48)';
+        const pCx = vx(0.38), pCy = vy(0.65);
+        const pw = Math.min(vpW * 0.48, 195), ph = Math.min(vpH * 0.26, 74);
+
+        for (let lane = 0; lane < 4; lane++) {
+          const tx = pCx - pw * 0.34 + lane * (pw * 0.22);
+          const ty = pCy - ph * 0.15 + lane * 4;
+          ctx.strokeStyle = 'rgba(251,191,36,0.22)';
           ctx.lineWidth = 2;
-          ctx.setLineDash([6, 5]);
-          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
-          const u = (state.angle * 0.28 + r * 0.25) % 1;
-          ctx.fillStyle = '#fef9c3';
-          ctx.beginPath(); ctx.arc(sx + (ex - sx) * u, sy + (ey - sy) * u, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(sunX - 10, sunY + 10); ctx.lineTo(tx, ty); ctx.stroke();
         }
-        ctx.setLineDash([]);
+        for (const p of pool) {
+          const lane = p.y % 4;
+          const tx = pCx - pw * 0.34 + lane * (pw * 0.22);
+          const ty = pCy - ph * 0.15 + lane * 4;
+          const t = clamp(p.x, 0, 1);
+          const px = (sunX - 10) + (tx - (sunX - 10)) * t;
+          const py = (sunY + 10) + (ty - (sunY + 10)) * t;
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(px, py, p.size, 0, Math.PI * 2); ctx.fill();
+          if (t > 0.88) {
+            const flash = (1 - t) / 0.12;
+            ctx.fillStyle = `rgba(125,211,252,${0.70 * flash})`;
+            ctx.beginPath(); ctx.arc(tx, ty, 7.5 * (1.2 - flash * 0.4), 0, Math.PI * 2); ctx.fill();
+          }
+        }
 
-        // Tilted photovoltaic solar array with silicon cell grid & aluminum frame
-        ctx.save();
-        ctx.translate(pCtr.x, pCtr.y);
-        ctx.rotate(-0.34);
-        const pvG = ctx.createLinearGradient(-74, -22, 74, 22);
-        pvG.addColorStop(0, '#1e3a8a');
-        pvG.addColorStop(0.45, '#0284c7');
-        pvG.addColorStop(1, '#172554');
-        ctx.fillStyle = pvG;
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.roundRect(-74, -22, 148, 44, 4); ctx.fill(); ctx.stroke();
-        // Silicon cell grid lines
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
-        ctx.lineWidth = 1.1;
-        for (let gx = -50; gx <= 50; gx += 25) {
-          ctx.beginPath(); ctx.moveTo(gx, -21); ctx.lineTo(gx, 21); ctx.stroke();
-        }
-        ctx.beginPath(); ctx.moveTo(-73, 0); ctx.lineTo(73, 0); ctx.stroke();
-        // Fine silver micro-busbars & subtle diagonal glass reflection sheen
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
-        ctx.lineWidth = 0.65;
-        for (const by of [-11, 11]) {
-          ctx.beginPath(); ctx.moveTo(-72, by); ctx.lineTo(72, by); ctx.stroke();
-        }
-        ctx.save();
-        ctx.beginPath(); ctx.roundRect(-72, -20, 144, 40, 2.5); ctx.clip();
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        drawContactShadow(ctx, pCx, groundY + 2, pw * 0.45, 6, 0.32);
+        // Steel tracker pedestal + inverter box
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.moveTo(-42, -22); ctx.lineTo(-14, -22); ctx.lineTo(-38, 22); ctx.lineTo(-66, 22);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-        ctx.restore();
-      } else if (state.plant === 'hydro') {
-        const damL = stagePoint(-10.2, 2.2);
-        const damR = stagePoint(-5.4, -4.4);
-        // Deep reservoir water gradient
-        const resG = ctx.createLinearGradient(0, damL.y, 0, damR.y);
-        resG.addColorStop(0, 'rgba(56, 189, 248, 0.65)');
-        resG.addColorStop(1, 'rgba(2, 132, 199, 0.90)');
-        ctx.fillStyle = resG;
-        ctx.fillRect(damL.x, damL.y, damR.x - damL.x, damR.y - damL.y);
-        // Tailrace water channel on right
-        const tailL = stagePoint(-4.2, -3.5);
-        const tailR = stagePoint(-0.4, -4.4);
-        // Subtle reservoir surface ripples & head-height dimension cue (h = 45 m)
-        ctx.strokeStyle = 'rgba(224, 242, 254, 0.58)';
-        ctx.lineWidth = 1.2;
-        for (let ri = 0; ri < 3; ri++) {
-          const rx = damL.x + 14 + ri * 38;
-          ctx.beginPath(); ctx.moveTo(rx, damL.y + 4 + ri * 6); ctx.lineTo(rx + 22, damL.y + 4 + ri * 6); ctx.stroke();
-        }
-        const hx = damL.x + 14;
-        ctx.strokeStyle = 'rgba(241, 245, 249, 0.72)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(hx, damL.y + 2); ctx.lineTo(hx, tailL.y);
-        ctx.moveTo(hx - 4, damL.y + 2); ctx.lineTo(hx + 4, damL.y + 2);
-        ctx.moveTo(hx - 4, tailL.y); ctx.lineTo(hx + 4, tailL.y);
+        ctx.moveTo(pCx - pw * 0.24, pCy + ph * 0.38); ctx.lineTo(pCx - pw * 0.28, groundY);
+        ctx.moveTo(pCx + pw * 0.22, pCy + ph * 0.42); ctx.lineTo(pCx + pw * 0.26, groundY);
         ctx.stroke();
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '700 8.5px "JetBrains Mono", monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText('h = 45 m', hx + 5, (damL.y + tailL.y) * 0.5 + 3);
-        ctx.fillStyle = 'rgba(14, 165, 233, 0.55)';
-        ctx.fillRect(tailL.x, tailL.y, tailR.x - tailL.x, tailR.y - tailL.y);
-        // Gentle frothy discharge streamlines in tailrace channel
-        ctx.strokeStyle = 'rgba(240, 249, 255, 0.65)';
-        ctx.lineWidth = 1.2;
-        for (let fi = 0; fi < 3; fi++) {
-          const fx = tailL.x + 18 + ((state.angle * 16 + fi * 28) % Math.max(24, tailR.x - tailL.x - 32));
-          ctx.beginPath(); ctx.moveTo(fx, tailL.y + 4 + fi * 5); ctx.lineTo(fx + 16, tailL.y + 4 + fi * 5); ctx.stroke();
-        }
+        // DC->AC Inverter cabinet
+        ctx.fillStyle = '#334155'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(vx(0.68), groundY - 26, 22, 26, 3); ctx.fill(); ctx.stroke();
+        drawStatusLED(ctx, vx(0.68) + 11, groundY - 18, 2.8, PALETTE.amber, true, dark);
 
-        // Reinforced concrete gravity dam wall
-        const damG = ctx.createLinearGradient(damR.x - 20, 0, damR.x + 36, 0);
-        damG.addColorStop(0, '#64748b');
-        damG.addColorStop(0.5, '#94a3b8');
-        damG.addColorStop(1, '#334155');
+        ctx.save();
+        ctx.translate(pCx, pCy);
+        ctx.rotate(-0.24);
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, 5); ctx.fill(); ctx.stroke();
+
+        const cellG = ctx.createLinearGradient(-pw * 0.5, -ph * 0.5, pw * 0.5, ph * 0.5);
+        cellG.addColorStop(0, '#0c4a6e'); cellG.addColorStop(0.5, '#1d4ed8'); cellG.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = cellG;
+        ctx.fillRect(-pw * 0.47, -ph * 0.44, pw * 0.94, ph * 0.88);
+
+        ctx.strokeStyle = 'rgba(186,230,253,0.45)'; ctx.lineWidth = 1;
+        for (let gx = -3; gx <= 3; gx++) {
+          ctx.beginPath(); ctx.moveTo((gx * pw * 0.47) / 4, -ph * 0.44); ctx.lineTo((gx * pw * 0.47) / 4, ph * 0.44); ctx.stroke();
+        }
+        for (let gy = -1; gy <= 1; gy++) {
+          ctx.beginPath(); ctx.moveTo(-pw * 0.47, gy * ph * 0.22); ctx.lineTo(pw * 0.47, gy * ph * 0.22); ctx.stroke();
+        }
+        const glintX = ((animT * 0.45) % 1.4 - 0.2) * pw - pw * 0.5;
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.beginPath();
+        ctx.moveTo(glintX, -ph * 0.44); ctx.lineTo(glintX + 22, -ph * 0.44);
+        ctx.lineTo(glintX + 6, ph * 0.44); ctx.lineTo(glintX - 16, ph * 0.44);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+
+        drawGridSubstation(vx(0.68) + 22, groundY - 12, groundY);
+
+      } else if (plant === 'hydro') {
+        const resTop = vy(0.28 + (15 - rVal) * 0.012);
+        const damL = vx(0.32), damR = vx(0.50);
+        const resG = ctx.createLinearGradient(0, resTop, 0, groundY);
+        resG.addColorStop(0, '#0ea5e9'); resG.addColorStop(1, '#0369a1');
+        ctx.fillStyle = resG;
+        ctx.beginPath();
+        ctx.moveTo(vpX, groundY + 30); ctx.lineTo(vpX, resTop);
+        for (let u = 0; u <= 1; u += 0.1) {
+          ctx.lineTo(vpX + u * (damL - vpX + 10), resTop + Math.sin(u * 10 + animT * 3.2) * 2.5);
+        }
+        ctx.lineTo(damL + 10, groundY + 30); ctx.closePath(); ctx.fill();
+
+        const damG = ctx.createLinearGradient(damL, 0, damR + 14, 0);
+        damG.addColorStop(0, '#64748b'); damG.addColorStop(0.5, '#cbd5e1'); damG.addColorStop(1, '#334155');
         ctx.fillStyle = damG;
         ctx.beginPath();
-        ctx.moveTo(damR.x - 16, damL.y - 16);
-        ctx.lineTo(damR.x + 6, damL.y - 16);
-        ctx.lineTo(damR.x + 34, damR.y);
-        ctx.lineTo(damR.x - 16, damR.y);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(damL, vy(0.22)); ctx.lineTo(damL + 22, vy(0.22));
+        ctx.lineTo(damR + 14, groundY); ctx.lineTo(damL, groundY);
+        ctx.closePath(); ctx.fill();
+        // Dam spillway parapet & inspection gallery lines
+        ctx.strokeStyle = 'rgba(15,23,42,0.28)'; ctx.lineWidth = 1;
+        for (const df of [0.38, 0.62]) {
+          const dy = vy(0.22) + (groundY - vy(0.22)) * df;
+          ctx.beginPath(); ctx.moveTo(damL + 2, dy); ctx.lineTo(damL + 22 + df * (damR - damL - 8), dy); ctx.stroke();
+        }
 
-        // Pressurized steel penstock pipe carrying water down to turbine
-        const pIn = stagePoint(-6.0, 0.4);
-        const tC = stagePoint(-3.0, -3.3);
-        ctx.strokeStyle = '#0284c7';
-        ctx.lineWidth = 11;
-        ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(pIn.x, pIn.y); ctx.lineTo(tC.x, tC.y); ctx.stroke();
-        ctx.strokeStyle = '#7dd3fc';
-        ctx.lineWidth = 4;
-        ctx.setLineDash([8, 8]);
-        ctx.lineDashOffset = -state.angle * 22;
-        ctx.stroke();
+        const penStart = { x: damL + 12, y: vy(0.46) };
+        const turbX = vx(0.64), turbY = vy(0.77);
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(penStart.x, penStart.y); ctx.lineTo(turbX - 12, turbY - 8); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8;
+        ctx.setLineDash([12, 8]); ctx.lineDashOffset = -animT * (26 + rVal * 5);
+        ctx.beginPath(); ctx.moveTo(penStart.x, penStart.y); ctx.lineTo(turbX - 12, turbY - 8); ctx.stroke();
         ctx.setLineDash([]);
 
-        // Steel trash-rack intake screen bars at penstock mouth
-        ctx.strokeStyle = '#334155';
-        ctx.lineWidth = 1.6;
-        for (let gi = -8; gi <= 8; gi += 4) {
-          ctx.beginPath(); ctx.moveTo(pIn.x - 6, pIn.y + gi); ctx.lineTo(pIn.x - 1, pIn.y + gi); ctx.stroke();
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(damR, groundY - 5, vx(0.80) - damR, vpY + vpH - groundY + 10);
+        ctx.fillStyle = dark ? '#1e293b' : '#64748b';
+        ctx.fillRect(vx(0.78), groundY - 2, vpX + vpW - vx(0.78), vpY + vpH - groundY + 6);
+
+        for (const p of pool) {
+          const px = vx(p.x), py = vy(p.y);
+          const alpha = clamp(1 - p.life, 0, 1) * 0.85;
+          ctx.fillStyle = `rgba(186,230,253,${alpha})`;
+          ctx.beginPath(); ctx.arc(px, py, p.size, 0, Math.PI * 2); ctx.fill();
         }
-        // Architectural beveled concrete powerhouse enclosure above turbine runner
-        ctx.fillStyle = lab.isDark ? '#334155' : '#64748b';
-        ctx.fillRect(tC.x - 30, tC.y - 34, 60, Math.max(30, damR.y - (tC.y - 34)));
-        ctx.fillStyle = lab.isDark ? '#475569' : '#475569';
-        ctx.fillRect(tC.x - 34, tC.y - 39, 68, 6);
-        // Spinning hydro turbine runner with subtle copper stator ring
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(tC.x, tC.y, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#b45309';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(tC.x, tC.y, 19.5, 0, Math.PI * 2); ctx.stroke();
+
+        // Cutaway bronze/steel Pelton turbine housing
+        const rTurb = Math.min(vpW * 0.082, 23);
+        ctx.fillStyle = 'rgba(15,23,42,0.72)'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(turbX, turbY, rTurb + 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.save();
-        ctx.translate(tC.x, tC.y);
-        ctx.rotate(state.angle * 1.8);
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 3.5;
-        for (let i = 0; i < 6; i++) {
+        ctx.translate(turbX, turbY);
+        ctx.rotate(ang * 1.7);
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(0, 0, rTurb * 0.82, 0, Math.PI * 2); ctx.stroke();
+        for (let k = 0; k < 8; k++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.roundRect(-2.4, -rTurb, 4.8, rTurb * 0.88, 2); ctx.fill();
+        }
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        drawGridSubstation(turbX + rTurb + 4, turbY - 6, groundY);
+
+      } else if (plant === 'geothermal') {
+        const surfY = vy(0.56);
+        const rockG = ctx.createLinearGradient(0, surfY, 0, vpY + vpH);
+        rockG.addColorStop(0, dark ? '#44403c' : '#78716c');
+        rockG.addColorStop(0.52, dark ? '#292524' : '#57534e');
+        rockG.addColorStop(1, '#7c2d12');
+        ctx.fillStyle = rockG;
+        ctx.fillRect(vpX, surfY, vpW, vpY + vpH - surfY);
+        // Surface grass crust
+        ctx.fillStyle = dark ? '#14532d' : '#22c55e';
+        ctx.fillRect(vpX, surfY - 3, vpW, 5);
+
+        const magPulse = 0.85 + 0.15 * Math.sin(animT * 3.4);
+        const magG = ctx.createRadialGradient(vx(0.30), vy(0.96), 8, vx(0.30), vy(0.96), vpW * 0.46);
+        magG.addColorStop(0, `rgba(253,186,116,${0.94 * magPulse})`);
+        magG.addColorStop(0.42, `rgba(234,88,12,${0.76 * magPulse})`);
+        magG.addColorStop(1, 'rgba(124,45,18,0)');
+        ctx.fillStyle = magG;
+        ctx.fillRect(vpX, vy(0.72), vpW, vy(1.0) - vy(0.72));
+
+        // Reinjection well & Production well with flanged wellheads
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(vx(0.14), surfY - 8); ctx.lineTo(vx(0.14), vy(0.86)); ctx.stroke();
+        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(vx(0.28), vy(0.88)); ctx.lineTo(vx(0.28), vy(0.40)); ctx.lineTo(vx(0.46), vy(0.40)); ctx.stroke();
+
+        // Bolted stainless-steel cyclone flash separator
+        const sepX = vx(0.28), sepY = vy(0.44);
+        const sepG = ctx.createLinearGradient(sepX - 14, 0, sepX + 14, 0);
+        sepG.addColorStop(0, '#475569'); sepG.addColorStop(0.5, '#cbd5e1'); sepG.addColorStop(1, '#334155');
+        ctx.fillStyle = sepG; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(sepX - 14, sepY - 22, 28, 36, 10); ctx.fill(); ctx.stroke();
+
+        // Turbine hall & condenser
+        const hallX = vx(0.44), hallW = vpW * 0.30, hallH = surfY - vy(0.36);
+        ctx.fillStyle = dark ? '#334155' : '#64748b';
+        ctx.beginPath(); ctx.roundRect(hallX, vy(0.36), hallW, hallH, [5, 5, 0, 0]); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(hallX + 8, vy(0.40), hallW * 0.56, hallH * 0.66, 4); ctx.fill();
+
+        const tx = hallX + 8 + hallW * 0.28, ty = vy(0.46);
+        ctx.save();
+        ctx.translate(tx, ty); ctx.rotate(ang * 2.0);
+        for (let k = 0; k < 6; k++) {
           ctx.rotate(Math.PI / 3);
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(19, 0); ctx.stroke();
+          ctx.fillStyle = '#fb923c';
+          ctx.fillRect(-2, -13, 4, 13);
+        }
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        for (const p of pool) {
+          const px = vx(p.x), py = vy(p.y);
+          if (p.kind === 'well') {
+            ctx.fillStyle = 'rgba(253,186,116,0.88)';
+            ctx.beginPath(); ctx.arc(px, py, p.size, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const rad = p.size * (0.85 + p.life * 1.45);
+            const alpha = clamp(Math.sin(p.life * Math.PI), 0, 1) * 0.42;
+            ctx.fillStyle = `rgba(241,245,249,${alpha})`;
+            ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        drawGridSubstation(hallX + hallW, surfY - 12, surfY);
+
+      } else if (plant === 'biomass') {
+        ctx.fillStyle = dark ? '#14532d' : '#4ade80';
+        ctx.fillRect(vpX, groundY, vpW, vpY + vpH - groundY);
+
+        // Agricultural feedstock hopper on far left
+        ctx.fillStyle = '#78716c';
+        ctx.beginPath();
+        ctx.moveTo(vx(0.06), vy(0.64)); ctx.lineTo(vx(0.14), vy(0.64));
+        ctx.lineTo(vx(0.12), groundY - 6); ctx.lineTo(vx(0.08), groundY - 6);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(vx(0.12), vy(0.76)); ctx.lineTo(vx(0.20), vy(0.72)); ctx.stroke();
+
+        // Geodesic anaerobic biodigester dome
+        const domeX = vx(0.28), domeR = Math.min(vpW * 0.15, 52);
+        const domeG = ctx.createRadialGradient(domeX - domeR * 0.25, groundY - domeR * 0.55, 6, domeX, groundY, domeR);
+        domeG.addColorStop(0, '#4ade80'); domeG.addColorStop(0.65, '#15803d'); domeG.addColorStop(1, '#14532d');
+        ctx.fillStyle = domeG;
+        ctx.beginPath(); ctx.arc(domeX, groundY - 12, domeR, Math.PI, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(domeX - domeR, groundY - 14, domeR * 2, 14);
+        ctx.fillStyle = 'rgba(22,101,52,0.88)';
+        ctx.beginPath(); ctx.roundRect(domeX - domeR * 0.55, groundY - domeR * 0.55, domeR * 1.1, domeR * 0.42, 6); ctx.fill();
+
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(domeX + domeR * 0.72, groundY - domeR * 0.52);
+        ctx.lineTo(vx(0.50), groundY - domeR * 0.52);
+        ctx.lineTo(vx(0.50), vy(0.64));
+        ctx.stroke();
+
+        const bx = vx(0.47), bw = vpW * 0.29, bh = groundY - vy(0.54);
+        ctx.fillStyle = dark ? '#334155' : '#64748b';
+        ctx.beginPath(); ctx.roundRect(bx, vy(0.54), bw, bh, [4, 4, 0, 0]); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(bx + 8, vy(0.60), bw * 0.55, bh * 0.62, 4); ctx.fill();
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(vx(0.69), vy(0.30), 12, vy(0.55) - vy(0.30));
+
+        const gx = bx + 8 + bw * 0.275, gy = vy(0.71);
+        ctx.save(); ctx.translate(gx, gy); ctx.rotate(ang * 1.6);
+        for (let k = 0; k < 6; k++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.fillStyle = '#4ade80';
+          ctx.fillRect(-2, -13, 4, 13);
+        }
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        for (const p of pool) {
+          const px = vx(p.x), py = vy(p.y);
+          if (p.kind === 'gas') {
+            ctx.fillStyle = 'rgba(187,247,208,0.82)';
+            ctx.beginPath(); ctx.arc(px, py, p.size, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const rad = p.size * (0.8 + p.life * 1.35);
+            const alpha = clamp(Math.sin(p.life * Math.PI), 0, 1) * 0.34;
+            ctx.fillStyle = `rgba(226,232,240,${alpha})`;
+            ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        drawGridSubstation(bx + bw, groundY - 12, groundY);
+
+      } else if (plant === 'wave') {
+        const waveAmp = 5 + rVal * 1.15;
+        const baseSeaY = vy(0.56);
+        const waveAt = (u) => baseSeaY + waveProfile(u, animT, rVal);
+
+        const seaG = ctx.createLinearGradient(0, baseSeaY - waveAmp, 0, vpY + vpH);
+        seaG.addColorStop(0, '#0ea5e9'); seaG.addColorStop(0.45, '#0369a1'); seaG.addColorStop(1, '#082f49');
+        ctx.fillStyle = seaG;
+        ctx.beginPath();
+        ctx.moveTo(vpX, vpY + vpH);
+        for (let i = 0; i <= 40; i++) {
+          const u = (i / 40) * 0.80;
+          ctx.lineTo(vx(u), waveAt(u));
+        }
+        ctx.lineTo(vx(0.80), vpY + vpH);
+        ctx.closePath(); ctx.fill();
+
+        ctx.strokeStyle = 'rgba(224,242,254,0.85)'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const u = (i / 40) * 0.80;
+          if (i === 0) ctx.moveTo(vx(u), waveAt(u)); else ctx.lineTo(vx(u), waveAt(u));
+        }
+        ctx.stroke();
+
+        // Shore embankment on right for substation
+        ctx.fillStyle = dark ? '#1e293b' : '#64748b';
+        ctx.beginPath();
+        ctx.moveTo(vx(0.76), vpY + vpH); ctx.lineTo(vx(0.80), vy(0.54));
+        ctx.lineTo(vpX + vpW, vy(0.54)); ctx.lineTo(vpX + vpW, vpY + vpH);
+        ctx.closePath(); ctx.fill();
+
+        const buoyU = 0.42;
+        const buoyX = vx(buoyU);
+        const buoyY = waveAt(buoyU);
+        const slope = (waveAt(buoyU + 0.02) - waveAt(buoyU - 0.02)) / (vpW * 0.04);
+        const tilt = clamp(Math.atan(slope), -0.45, 0.45);
+
+        // Seabed anchor block & hydraulic tether + subsea power cable to shore
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(buoyX - 12, vpY + vpH - 12, 24, 12);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(buoyX, vpY + vpH - 10); ctx.lineTo(buoyX, buoyY + 12); ctx.stroke();
+
+        ctx.save();
+        ctx.translate(buoyX, buoyY);
+        ctx.rotate(tilt);
+        const buoyG = ctx.createLinearGradient(0, -12, 0, 12);
+        buoyG.addColorStop(0, '#fbbf24'); buoyG.addColorStop(1, '#d97706');
+        ctx.fillStyle = buoyG; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(-24, -12, 48, 22, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.roundRect(-10, -32, 20, 22, 4); ctx.fill();
+        ctx.save(); ctx.translate(0, -22); ctx.rotate(ang * 2.2);
+        for (let k = 0; k < 4; k++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = '#2dd4bf'; ctx.fillRect(-1.5, -7, 3, 7);
+        }
+        ctx.restore();
+        ctx.restore();
+
+        for (const p of pool) {
+          if (p.kind === 'orb') {
+            const ox = vx(p.x) + Math.cos(p.x * 10 - animT * (2.2 + rVal * 0.16)) * (waveAmp * 0.42);
+            const oy = vy(p.y) + Math.sin(p.x * 10 - animT * (2.2 + rVal * 0.16)) * (waveAmp * 0.42);
+            ctx.fillStyle = 'rgba(186,230,253,0.45)';
+            ctx.beginPath(); ctx.arc(ox, oy, p.size, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const alpha = clamp(1 - p.life, 0, 1) * 0.85;
+            ctx.fillStyle = `rgba(224,242,254,${alpha})`;
+            ctx.beginPath(); ctx.arc(vx(p.x), vy(p.y), p.size, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        drawGridSubstation(buoyX + 12, vpY + vpH - 10, vy(0.54));
+
+      } else if (plant === 'tidal') {
+        const moonX = vx(0.70), moonY = vy(0.18);
+        const mG = ctx.createRadialGradient(moonX - 3, moonY - 3, 2, moonX, moonY, 17);
+        mG.addColorStop(0, '#fef9c3'); mG.addColorStop(0.8, '#e2e8f0'); mG.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = mG;
+        ctx.beginPath(); ctx.arc(moonX, moonY, 15, 0, Math.PI * 2); ctx.fill();
+        // Subtle lunar craters
+        ctx.fillStyle = 'rgba(100,116,139,0.28)';
+        ctx.beginPath(); ctx.arc(moonX - 4, moonY + 3, 3.2, 0, Math.PI * 2); ctx.arc(moonX + 5, moonY - 4, 2.2, 0, Math.PI * 2); ctx.fill();
+
+        const tideShift = Math.sin(animT * 0.7) * 14;
+        const leftSeaY = vy(0.45) - tideShift;
+        const rightSeaY = vy(0.45) + tideShift;
+
+        const seaG = ctx.createLinearGradient(0, vy(0.42), 0, vpY + vpH);
+        seaG.addColorStop(0, '#0284c7'); seaG.addColorStop(1, '#082f49');
+        ctx.fillStyle = seaG;
+        ctx.fillRect(vpX, leftSeaY, vpW * 0.44, vpY + vpH - leftSeaY);
+        ctx.fillRect(vx(0.44), rightSeaY, vpW * 0.36, vpY + vpH - rightSeaY);
+
+        // Tidal barrage concrete dam wall with underwater Venturi sluice
+        const damX = vx(0.41), damW = 26;
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(damX, vy(0.32), damW, vy(0.58) - vy(0.32));
+        ctx.fillRect(damX, vy(0.80), damW, vpY + vpH - vy(0.80));
+        // Right shore wall for substation
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(vx(0.79), vy(0.52), vpX + vpW - vx(0.79), vpY + vpH - vy(0.52));
+
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(vpX, groundY, vpW, vpY + vpH - groundY);
+
+        const dir = Math.sin(animT * 0.7) >= 0 ? 1 : -1;
+        for (const p of pool) {
+          const px = vx(p.x), py = vy(p.y);
+          ctx.strokeStyle = p.kind === 'cav' ? 'rgba(224,242,254,0.68)' : 'rgba(56,189,248,0.48)';
+          ctx.lineWidth = p.size;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(px - dir * (12 + rVal * 1.4), py);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+        }
+
+        const turbX = damX + damW * 0.5, turbY = vy(0.69);
+        ctx.save();
+        ctx.translate(turbX, turbY);
+        ctx.rotate(state.tidalAngle);
+        for (let k = 0; k < 4; k++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = '#22d3ee';
+          ctx.beginPath(); ctx.roundRect(-2.5, -20, 5, 19, 2); ctx.fill();
         }
         ctx.fillStyle = '#f8fafc';
-        ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-      } else {
-        // Thermal Power Station: Boiler building + glowing furnace + hyperbolic cooling tower + CO2 plume
-        const b1 = stagePoint(-9.2, -0.6);
-        const b2 = stagePoint(-4.8, -4.4);
-        const bldG = ctx.createLinearGradient(b1.x, 0, b2.x, 0);
-        bldG.addColorStop(0, '#334155');
-        bldG.addColorStop(1, '#1e293b');
-        ctx.fillStyle = bldG;
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 1.6;
-        ctx.fillRect(b1.x, b1.y, b2.x - b1.x, b2.y - b1.y);
-        ctx.strokeRect(b1.x, b1.y, b2.x - b1.x, b2.y - b1.y);
 
-        // Glowing coal furnace window inside boiler building
-        const fW = (b2.x - b1.x) * 0.55;
-        const fG = ctx.createRadialGradient(b1.x + (b2.x - b1.x) * 0.5, b2.y - 26, 2, b1.x + (b2.x - b1.x) * 0.5, b2.y - 26, 28);
-        fG.addColorStop(0, '#fef08a');
-        fG.addColorStop(0.5, '#f97316');
-        fG.addColorStop(1, '#991b1b');
-        ctx.fillStyle = fG;
-        ctx.beginPath(); ctx.roundRect(b1.x + (b2.x - b1.x - fW) * 0.5, b2.y - 42, fW, 28, 4); ctx.fill();
+        drawGridSubstation(damX + damW, vy(0.42), vy(0.52));
 
-        // Smokestack chimney + warning stripes
+      } else if (plant === 'hydrogen') {
+        ctx.fillStyle = dark ? '#1e293b' : '#cbd5e1';
+        ctx.fillRect(vpX, groundY, vpW, vpY + vpH - groundY);
+
+        // Cryogenic H2 pressurized cylinder tank with brass valve
+        const tankX = vx(0.16), tankY = vy(0.44), tankW = 36, tankH = groundY - vy(0.44);
+        const tkG = ctx.createLinearGradient(tankX - tankW * 0.5, 0, tankX + tankW * 0.5, 0);
+        tkG.addColorStop(0, '#0284c7'); tkG.addColorStop(0.45, '#7dd3fc'); tkG.addColorStop(1, '#0369a1');
+        ctx.fillStyle = tkG;
+        ctx.beginPath(); ctx.roundRect(tankX - tankW * 0.5, tankY, tankW, tankH, [16, 16, 4, 4]); ctx.fill();
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(tankX - 6, tankY - 8, 12, 8);
+        ctx.fillStyle = '#0f172a';
+        drawRichText(ctx, 'H₂', tankX, tankY + tankH * 0.48, 11, '800', 'center');
+
+        // PEM Fuel Cell Stack with anodized end-plates & bipolar plates
+        const fcX = vx(0.38), fcY = vy(0.44), fcW = vpW * 0.24, fcH = groundY - vy(0.48);
+        drawMetalRect(ctx, fcX, fcY, fcW, fcH, { tone: 'dark', radius: 8, bolts: true });
+        const memX = fcX + fcW * 0.5;
+        ctx.fillStyle = 'rgba(52,211,153,0.48)';
+        ctx.fillRect(memX - 6, fcY + 6, 12, fcH - 12);
+
+        // External gold electron busbar arch
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(fcX + fcW * 0.25, fcY);
+        ctx.lineTo(fcX + fcW * 0.25, vy(0.24));
+        ctx.lineTo(fcX + fcW * 0.75, vy(0.24));
+        ctx.lineTo(fcX + fcW * 0.75, fcY);
+        ctx.stroke();
+
+        // Pure H2O vapor exhaust stack
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(fcX + fcW, vy(0.60));
+        ctx.lineTo(vx(0.68), vy(0.60));
+        ctx.lineTo(vx(0.68), vy(0.46));
+        ctx.stroke();
+
+        for (const p of pool) {
+          if (p.kind === 'h2') {
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(vx(p.x), vy(p.y), p.size, 0, Math.PI * 2); ctx.fill();
+          } else if (p.kind === 'elec') {
+            const ex = fcX + fcW * (0.25 + p.x * 0.50);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath(); ctx.arc(ex, vy(0.24), p.size, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const rad = p.size * (0.75 + p.life * 1.4);
+            const alpha = clamp(Math.sin(p.life * Math.PI), 0, 1) * 0.45;
+            ctx.fillStyle = `rgba(224,242,254,${alpha})`;
+            ctx.beginPath(); ctx.arc(vx(p.x), vy(p.y), rad, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        drawGridSubstation(fcX + fcW, groundY - 12, groundY);
+
+      } else if (plant === 'oil') {
+        ctx.fillStyle = dark ? '#1e293b' : '#94a3b8';
+        ctx.fillRect(vpX, groundY, vpW, vpY + vpH - groundY);
+
+        const tkX = vx(0.11), tkW = vpW * 0.18, tkH = groundY - vy(0.56);
+        const tkG = ctx.createLinearGradient(tkX, 0, tkX + tkW, 0);
+        tkG.addColorStop(0, '#475569'); tkG.addColorStop(0.45, '#cbd5e1'); tkG.addColorStop(1, '#334155');
+        ctx.fillStyle = tkG;
+        ctx.beginPath(); ctx.roundRect(tkX, vy(0.56), tkW, tkH, [6, 6, 0, 0]); ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(tkX + 2, vy(0.68), tkW - 4, 6);
+
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(tkX + tkW, vy(0.76)); ctx.lineTo(vx(0.35), vy(0.76)); ctx.stroke();
+
+        const bx = vx(0.34), bw = vpW * 0.27, bh = groundY - vy(0.52);
+        ctx.fillStyle = dark ? '#334155' : '#475569';
+        ctx.beginPath(); ctx.roundRect(bx, vy(0.52), bw, bh, [4, 4, 0, 0]); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(bx + 8, vy(0.62), bw - 16, bh * 0.56, 4); ctx.fill();
+
         ctx.fillStyle = '#475569';
-        ctx.fillRect(b1.x + 16, b1.y - 76, 18, 76);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(b1.x + 16, b1.y - 70, 18, 8);
-        ctx.fillRect(b1.x + 16, b1.y - 54, 18, 8);
+        ctx.fillRect(vx(0.65), vy(0.26), 14, groundY - vy(0.26));
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(vx(0.65), vy(0.30), 14, 7);
 
-        // Hyperbolic concrete cooling tower on right
-        const ctB = stagePoint(-2.8, -4.4);
-        const ctT = stagePoint(-2.8, 0.2);
-        const ctG = ctx.createLinearGradient(ctB.x - 32, 0, ctB.x + 32, 0);
-        ctG.addColorStop(0, '#475569');
-        ctG.addColorStop(0.45, '#94a3b8');
-        ctG.addColorStop(1, '#1e293b');
+        for (const p of pool) {
+          const px = vx(p.x), py = vy(p.y);
+          if (p.kind === 'oil_flame') {
+            ctx.fillStyle = 'rgba(251,146,60,0.90)';
+            ctx.beginPath(); ctx.ellipse(px, py, p.size * 2.0, p.size * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const rad = p.size * (0.8 + p.life * 1.5);
+            const alpha = clamp(Math.sin(p.life * Math.PI), 0, 1) * 0.48;
+            ctx.fillStyle = dark ? `rgba(148,163,184,${alpha})` : `rgba(71,85,105,${alpha})`;
+            ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        drawGridSubstation(bx + bw, groundY - 12, groundY);
+
+      } else if (plant === 'natural_gas') {
+        ctx.fillStyle = dark ? '#1e293b' : '#94a3b8';
+        ctx.fillRect(vpX, groundY, vpW, vpY + vpH - groundY);
+
+        const gx = vx(0.14), gw = vpW * 0.42, gh = groundY - vy(0.52);
+        ctx.fillStyle = dark ? '#334155' : '#475569';
+        ctx.beginPath(); ctx.roundRect(gx, vy(0.52), gw, gh, 6); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(gx + gw * 0.24, vy(0.58), gw * 0.56, gh * 0.55, 5); ctx.fill();
+
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.roundRect(vx(0.59), vy(0.42), vpW * 0.18, groundY - vy(0.42), [4, 4, 0, 0]); ctx.fill();
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(vx(0.67), vy(0.26), 14, vy(0.43) - vy(0.26));
+
+        for (const p of pool) {
+          const px = vx(p.x), py = vy(p.y);
+          if (p.kind === 'flame') {
+            ctx.fillStyle = 'rgba(96,165,250,0.88)';
+            ctx.beginPath(); ctx.ellipse(px, py, p.size * 2.2, p.size * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const rad = p.size * (0.8 + p.life * 1.35);
+            const alpha = clamp(Math.sin(p.life * Math.PI), 0, 1) * 0.30;
+            ctx.fillStyle = `rgba(226,232,240,${alpha})`;
+            ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        const cx = vx(0.21), cy = vy(0.68);
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang * 2.4);
+        for (let k = 0; k < 8; k++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = '#60a5fa'; ctx.fillRect(-1.8, -14, 3.6, 14);
+        }
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        drawGridSubstation(vx(0.77), groundY - 12, groundY);
+
+      } else if (plant === 'nuclear') {
+        ctx.fillStyle = dark ? '#1e293b' : '#94a3b8';
+        ctx.fillRect(vpX, groundY, vpW, vpY + vpH - groundY);
+
+        const ctCx = vx(0.67), ctTopY = vy(0.42);
+        for (const p of pool) {
+          if (p.kind !== 'steam') continue;
+          const px = vx(p.x), py = vy(p.y);
+          const rad = p.size * (0.85 + p.life * 1.55);
+          const alpha = clamp(Math.sin(p.life * Math.PI), 0, 1) * 0.44;
+          ctx.fillStyle = `rgba(248,250,252,${alpha})`;
+          ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const domeX = vx(0.26), domeR = Math.min(vpW * 0.15, 50);
+        const domeG = ctx.createLinearGradient(domeX - domeR, 0, domeX + domeR, 0);
+        domeG.addColorStop(0, '#64748b'); domeG.addColorStop(0.45, '#cbd5e1'); domeG.addColorStop(1, '#334155');
+        ctx.fillStyle = domeG;
+        ctx.beginPath();
+        ctx.arc(domeX, vy(0.56), domeR, Math.PI, 0);
+        ctx.lineTo(domeX + domeR, groundY);
+        ctx.lineTo(domeX - domeR, groundY);
+        ctx.closePath(); ctx.fill();
+
+        const coreW = domeR * 0.92, coreH = (groundY - vy(0.56)) * 0.72;
+        const coreX = domeX - coreW * 0.5, coreY = vy(0.62);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.roundRect(coreX, coreY, coreW, coreH, 8); ctx.fill();
+
+        const glowA = 0.35 + (rVal / 15) * 0.55;
+        const cherG = ctx.createRadialGradient(domeX, coreY + coreH * 0.62, 3, domeX, coreY + coreH * 0.62, coreW * 0.75);
+        cherG.addColorStop(0, `rgba(192,132,252,${glowA})`);
+        cherG.addColorStop(0.5, `rgba(56,189,248,${glowA * 0.75})`);
+        cherG.addColorStop(1, 'rgba(15,23,42,0)');
+        ctx.fillStyle = cherG;
+        ctx.fillRect(coreX + 3, coreY + 3, coreW - 6, coreH - 6);
+
+        const rodDrop = (1 - (rVal - 3) / 12) * (coreH * 0.48);
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.6;
+        for (const off of [-0.24, 0, 0.24]) {
+          ctx.beginPath();
+          ctx.moveTo(domeX + coreW * off, coreY + 4);
+          ctx.lineTo(domeX + coreW * off, coreY + 14 + rodDrop);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(domeX + domeR - 2, vy(0.72));
+        ctx.lineTo(ctCx - 24, vy(0.72));
+        ctx.stroke();
+        for (const p of pool) {
+          if (p.kind !== 'coolant') continue;
+          const cxLoop = (domeX + domeR) + p.x * (ctCx - 24 - (domeX + domeR));
+          ctx.fillStyle = '#c084fc';
+          ctx.beginPath(); ctx.arc(cxLoop, vy(0.72), p.size, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const ctG = ctx.createLinearGradient(ctCx - 30, 0, ctCx + 30, 0);
+        ctG.addColorStop(0, '#475569'); ctG.addColorStop(0.45, '#94a3b8'); ctG.addColorStop(1, '#1e293b');
         ctx.fillStyle = ctG;
         ctx.beginPath();
-        ctx.moveTo(ctB.x - 32, ctB.y);
-        ctx.quadraticCurveTo(ctB.x - 16, (ctB.y + ctT.y) * 0.5, ctT.x - 20, ctT.y);
-        ctx.lineTo(ctT.x + 20, ctT.y);
-        ctx.quadraticCurveTo(ctB.x + 16, (ctB.y + ctT.y) * 0.5, ctB.x + 32, ctB.y);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(ctCx - 30, groundY);
+        ctx.quadraticCurveTo(ctCx - 15, (groundY + ctTopY) * 0.5, ctCx - 19, ctTopY);
+        ctx.lineTo(ctCx + 19, ctTopY);
+        ctx.quadraticCurveTo(ctCx + 15, (groundY + ctTopY) * 0.5, ctCx + 30, groundY);
+        ctx.closePath(); ctx.fill();
 
-        // Insulated horizontal steam line & compact turbine-generator drum between boiler and cooling tower
-        const pipeY = (b1.y + b2.y) * 0.5 - 6;
-        const pipeEndX = ctB.x - 24;
-        if (pipeEndX > b2.x + 4) {
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 5.5;
-          ctx.beginPath(); ctx.moveTo(b2.x, pipeY); ctx.lineTo(pipeEndX, pipeY); ctx.stroke();
-          ctx.strokeStyle = '#475569';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(b2.x, pipeY - 2.8, pipeEndX - b2.x, 5.6);
-          const midTX = (b2.x + pipeEndX) * 0.5;
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(midTX - 8, b2.y - 7, 3.5, 7);
-          ctx.fillRect(midTX + 4.5, b2.y - 7, 3.5, 7);
-          ctx.fillStyle = '#334155';
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.roundRect(midTX - 12, b2.y - 26, 24, 20, 5); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(midTX, pipeY + 3); ctx.lineTo(midTX, b2.y - 26); ctx.stroke();
+        drawGridSubstation(ctCx + 24, groundY - 12, groundY);
+
+      } else {
+        ctx.fillStyle = dark ? '#1e293b' : '#94a3b8';
+        ctx.fillRect(vpX, groundY, vpW, vpY + vpH - groundY);
+
+        const stackX = vx(0.20), stackTopY = vy(0.24);
+        const ctCx = vx(0.67), ctTopY = vy(0.44);
+        for (const p of pool) {
+          const px = vx(p.x), py = vy(p.y);
+          const rad = p.size * (0.8 + p.life * 1.55);
+          const alpha = clamp(Math.sin(p.life * Math.PI), 0, 1) * (p.kind === 'flue' ? 0.52 : 0.36);
+          ctx.fillStyle = p.kind === 'flue'
+            ? (dark ? `rgba(148,163,184,${alpha})` : `rgba(71,85,105,${alpha})`)
+            : `rgba(241,245,249,${alpha})`;
+          ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
         }
-        // Soft pale water-vapor plume drifting from hyperbolic cooling tower
-        for (let i = 0; i < 5; i++) {
-          const drift = ((state.angle * 14 + i * 24) % 112);
-          const alpha = clamp(0.42 - drift / 280, 0.04, 0.42);
-          ctx.fillStyle = lab.isDark
-            ? `rgba(226, 232, 240, ${(alpha * 0.58).toFixed(2)})`
-            : `rgba(255, 255, 255, ${(alpha * 0.92).toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(ctT.x + drift * 0.35, ctT.y - 10 - drift * 0.52, 12 + drift * 0.16, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        // Muted warm-slate flue exhaust drifting from striped smokestack (distinct from white vapor)
-        for (let i = 0; i < 6; i++) {
-          const drift = ((state.angle * 18 + i * 22) % 125);
-          const alpha = clamp(0.38 - drift / 340, 0.04, 0.38);
-          ctx.fillStyle = lab.isDark
-            ? `rgba(148, 132, 130, ${alpha.toFixed(2)})`
-            : `rgba(100, 92, 92, ${alpha.toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(b1.x + 25 + drift * 0.62, b1.y - 84 - drift * 0.40, 8.5 + drift * 0.13, 0, Math.PI * 2);
-          ctx.fill();
-        }
+
+        const stG = ctx.createLinearGradient(stackX - 10, 0, stackX + 10, 0);
+        stG.addColorStop(0, '#64748b'); stG.addColorStop(0.5, '#cbd5e1'); stG.addColorStop(1, '#334155');
+        ctx.fillStyle = stG;
+        ctx.beginPath();
+        ctx.moveTo(stackX - 11, groundY); ctx.lineTo(stackX + 11, groundY);
+        ctx.lineTo(stackX + 6, stackTopY); ctx.lineTo(stackX - 6, stackTopY);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(stackX - 7, stackTopY + 8, 14, 7);
+        ctx.fillRect(stackX - 8, stackTopY + 23, 16, 7);
+
+        const bhX = vx(0.29), bhW = vpW * 0.26, bhH = groundY - vy(0.52);
+        ctx.fillStyle = dark ? '#334155' : '#475569';
+        ctx.beginPath(); ctx.roundRect(bhX, vy(0.52), bhW, bhH, [4, 4, 0, 0]); ctx.fill();
+        const flameFlicker = 0.8 + 0.2 * Math.sin(animT * 14);
+        const fG = ctx.createRadialGradient(bhX + bhW * 0.5, vy(0.75), 2, bhX + bhW * 0.5, vy(0.75), bhW * 0.42);
+        fG.addColorStop(0, `rgba(254,240,138,${0.95 * flameFlicker})`);
+        fG.addColorStop(0.5, `rgba(249,115,22,${0.85 * flameFlicker})`);
+        fG.addColorStop(1, 'rgba(239,68,68,0)');
+        ctx.fillStyle = fG;
+        ctx.beginPath(); ctx.roundRect(bhX + bhW * 0.16, vy(0.64), bhW * 0.68, bhH * 0.52, 4); ctx.fill();
+
+        const ctG = ctx.createLinearGradient(ctCx - 30, 0, ctCx + 30, 0);
+        ctG.addColorStop(0, '#475569'); ctG.addColorStop(0.45, '#94a3b8'); ctG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = ctG;
+        ctx.beginPath();
+        ctx.moveTo(ctCx - 30, groundY);
+        ctx.quadraticCurveTo(ctCx - 15, (groundY + ctTopY) * 0.5, ctCx - 19, ctTopY);
+        ctx.lineTo(ctCx + 19, ctTopY);
+        ctx.quadraticCurveTo(ctCx + 15, (groundY + ctTopY) * 0.5, ctCx + 30, groundY);
+        ctx.closePath(); ctx.fill();
+
+        drawGridSubstation(ctCx + 24, groundY - 12, groundY);
       }
       ctx.restore();
-      lab.drawLabBench(stacked ? 0.6 : -4.4, stacked ? -4.85 : -10.2, stacked ? 4.95 : -0.4,
-        { thickness: 0.28, ticks: false, material: 'steel' });
 
-      const pTL = lab.toScreen(stacked ? -5.7 : 0.4, stacked ? -0.05 : 5.2);
-      const pBR = lab.toScreen(stacked ? 5.7 : 10.0, stacked ? -10.4 : -5.2);
-      const w = pBR.x - pTL.x;
-      const h = pBR.y - pTL.y;
-      const maxP = Math.max(500, ...all.map(item => item.P));
-      const spectral = lab.isDark ? ['#67d9ec', '#f5bb55', '#84b6fa', '#f29982'] : ['#1e7790', '#9a6420', '#406ca0', '#a54d38'];
+      // 3) RIGHT STAGE: Twin Anodized OLED Readouts + 12-Source SCADA Comparison Panel
+      const rx = vpX + vpW + 14;
+      const oledH = clamp(vpH * 0.22, 56, 72);
+      const halfW = (rightW - 8) * 0.5;
+
+      drawDigitalMeter(ctx, rx, vpY, halfW, oledH, {
+        title: 'ÇIKIŞ GÜCÜ',
+        value: fmt(cur.P / 1000, 2),
+        unit: 'MW',
+        sub: `${fmt(cur.P, 0)} kW`,
+        accent: cur.color,
+        dark,
+        ledOn: true,
+        radius: 9
+      });
+      drawDigitalMeter(ctx, rx + halfW + 8, vpY, halfW, oledH, {
+        title: 'VERİM / CO₂',
+        value: `%${cur.eta}`,
+        unit: '',
+        sub: cur.co2 > 0 ? `${cur.co2} g/kWh` : '0 g/kWh',
+        accent: cur.co2 >= 400 ? PALETTE.red : (cur.co2 > 0 ? PALETTE.amber : PALETTE.emerald),
+        dark,
+        ledOn: true,
+        radius: 9
+      });
+
+      const compY = vpY + oledH + 8;
+      const compH = Math.max(130, vpH - oledH - 8);
+      const maxP = Math.max(500, ...all.map((item) => item.P));
+
       ctx.save();
-      drawInstrumentCase(lab, pTL.x, pTL.y, w, h, 9);
-      const compactBox = h < 145 || w < 210;
-      ctx.fillStyle = c.text;
-      drawRichText(ctx, 'Santrallerin Çıkış Gücü', pTL.x + w / 2, pTL.y + (compactBox ? 10 : 15), compactBox ? 9.2 : 12, '700', 'center');
-      const topPad = compactBox ? 18 : 23;
-      const rowH = (h - topPad - 5) / 4;
-      for (const [i, item] of all.entries()) {
-        const y = pTL.y + topPad + (i + 0.5) * rowH;
-        const selected = item.key === state.plant;
-        if (selected) {
-          ctx.fillStyle = lab.isDark ? '#314e5d' : '#d5e8e7';
+      drawInstrumentCase(lab, rx, compY, rightW, compH, 10);
+      ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
+      drawRichText(ctx, '12 ELEKTRİK ÜRETİM YÖNTEMİ', rx + rightW * 0.5, compY + 12, compact ? 6.8 : 8.0, '700', 'center');
+
+      const topPad = 21;
+      const rowH = (compH - topPad - 6) / all.length;
+      const nameColW = clamp(rightW * 0.30, 62, 86);
+      const valColW = clamp(rightW * 0.30, 64, 88);
+      const barStartX = rx + 16 + nameColW;
+      const barMaxW = Math.max(24, rightW - (barStartX - rx) - valColW - 8);
+
+      all.forEach((item, i) => {
+        const yy = compY + topPad + (i + 0.5) * rowH;
+        const selected = item.key === plant;
+        const barCol = item.color;
+        if (i === 8) {
+          ctx.strokeStyle = dark ? 'rgba(148,163,184,0.28)' : 'rgba(15,23,42,0.18)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
           ctx.beginPath();
-          ctx.roundRect(pTL.x + 5, y - rowH / 2 + 1, w - 10, rowH - 2, 4);
-          ctx.fill();
+          ctx.moveTo(rx + 8, compY + topPad + i * rowH);
+          ctx.lineTo(rx + rightW - 8, compY + topPad + i * rowH);
+          ctx.stroke();
+          ctx.setLineDash([]);
         }
-        ctx.fillStyle = c.text;
-        const txtOff = compactBox ? Math.max(3, rowH * 0.18) : 8;
-        drawRichText(ctx, item.name, pTL.x + 11, y - txtOff, compactBox ? 7.6 : 11, selected ? '800' : '600', 'left');
-        drawRichText(ctx, compactBox ? `${fmt(item.P / 1000, 1)} MW` : `${fmt(item.P / 1000, 2)} MW · %${item.eta}`, pBR.x - 11, y - txtOff, compactBox ? 7.2 : 10, '700', 'right');
-        const valueWidth = (w - 22) * item.P / maxP;
-        const barOff = compactBox ? Math.max(2, rowH * 0.18) : 4;
-        ctx.fillStyle = lab.isDark ? '#4b6773' : '#c6d9dc';
-        ctx.fillRect(pTL.x + 11, y + barOff, w - 22, compactBox ? 3.5 : 5);
-        ctx.fillStyle = spectral[i];
-        ctx.fillRect(pTL.x + 11, y + barOff, valueWidth, compactBox ? 3.5 : 5);
-      }
+        if (selected) {
+          ctx.fillStyle = rgbaFromHex(barCol, dark ? 0.25 : 0.14);
+          ctx.strokeStyle = barCol;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.roundRect(rx + 5, yy - rowH * 0.45, rightW - 10, rowH * 0.90, 4); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = item.isRen ? PALETTE.emerald : (item.key === 'nuclear' ? '#c084fc' : PALETTE.red);
+        ctx.beginPath(); ctx.arc(rx + 11, yy, 2.4, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = dark ? '#f1f5f9' : '#0f172a';
+        const fontSz = compact ? 7.0 : (rowH >= 20 ? 8.3 : 7.6);
+        drawRichText(ctx, item.name, rx + 17, yy, fontSz, selected ? '800' : '600', 'left');
+
+        const valW = Math.max(3, barMaxW * (item.P / maxP));
+        ctx.fillStyle = dark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.10)';
+        ctx.beginPath(); ctx.roundRect(barStartX, yy - 2.5, barMaxW, 5, 2.5); ctx.fill();
+        ctx.fillStyle = barCol;
+        ctx.beginPath(); ctx.roundRect(barStartX, yy - 2.5, valW, 5, 2.5); ctx.fill();
+
+        ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
+        drawRichText(ctx, `${fmt(item.P / 1000, 2)} MW · %${item.eta}`, rx + rightW - 8, yy, fontSz - 0.5, '700', 'right');
+      });
       ctx.restore();
+
+      // 4) Docked Bottom Telemetry Footer
+      const f = L.footer;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(f.x, f.y, f.w, f.h, 10); ctx.fill(); ctx.stroke();
+
+      const dailyMWh = (cur.P * 24) / 1000;
+      const cols = [
+        { k: 'KAYNAK TÜRÜ', v: cur.renewable, col: plant === 'hydrogen' ? cur.color : cur.isRen ? PALETTE.emerald : (plant === 'nuclear' ? '#c084fc' : PALETTE.red) },
+        { k: 'KAYNAK GİRDİSİ', v: cur.resText, col: cur.color },
+        { k: 'ÜNİTE SAYISI', v: `${nUnits} adet`, col: PALETTE.cyan },
+        { k: 'GÜNLÜK ÜRETİM', v: `${fmt(dailyMWh, 1)} MWh`, col: PALETTE.amber }
+      ];
+      const colW = f.w / cols.length;
+      cols.forEach((item, idx) => {
+        const cxCol = f.x + idx * colW + colW * 0.5;
+        if (idx > 0) {
+          ctx.strokeStyle = dark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.10)';
+          ctx.beginPath(); ctx.moveTo(f.x + idx * colW, f.y + 8); ctx.lineTo(f.x + idx * colW, f.y + f.h - 8); ctx.stroke();
+        }
+        ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
+        drawRichText(ctx, item.k, cxCol, f.y + 15, compact ? 7.4 : 8.4, '700', 'center');
+        ctx.fillStyle = dark ? item.col : (item.col === PALETTE.amber ? '#b45309' : item.col === PALETTE.cyan ? '#0e7490' : item.col);
+        drawRichText(ctx, item.v, cxCol, f.y + 34, compact ? 8.2 : 9.8, '700', 'center');
+      });
+      ctx.restore();
+
+      const resW = lab.toWorld(vpX + vpW * 0.44, vpY + vpH * 0.42);
       lab.registerScrubHandle(
         'plant_resource',
-        stacked ? -2.2 : -5.8,
-        stacked ? 4.2 : 0.6,
+        resW.x,
+        resW.y,
         (dxPx, _dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : state.resource;
           state.resource = clamp(Math.round((base + dxPx / 16) * 2) / 2, 3, 15);
@@ -3137,10 +3957,11 @@ export const GRADE10_EXTRA_TYMM = [
         },
         { radius: 22, color: PALETTE.cyan, axis: 'x', hint: '⇄ Kaynak şiddeti', getValue: () => state.resource }
       );
+      const unitW = lab.toWorld(vpX + vpW * 0.44, vpY + vpH * 0.72);
       lab.registerScrubHandle(
         'plant_units',
-        stacked ? 2.4 : -5.8,
-        stacked ? 4.2 : -1.8,
+        unitW.x,
+        unitW.y,
         (_dxPx, dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : state.units;
           state.units = clamp(Math.round(base - dyPx / 36), 1, 5);
@@ -3150,33 +3971,27 @@ export const GRADE10_EXTRA_TYMM = [
       );
     },
     measure(state) {
-      const calc = (r) => {
-        if (state.plant === 'wind') return (state.units * 0.5 * 1.225 * Math.PI * 625 * Math.pow(r, 3) * 0.42) / 1000;
-        if (state.plant === 'solar') return (state.units * r * 70 * 3000 * 0.22) / 1000;
-        if (state.plant === 'hydro') return (state.units * 1000 * CONST.g * (r * 0.9) * 45 * 0.88) / 1000;
-        return state.units * r * 260 * 0.36;
-      };
-      const P = calc(state.resource);
-      const eta = state.plant === 'wind' ? 42 : (state.plant === 'solar' ? 22 : (state.plant === 'hydro' ? 88 : 36));
-      const co2 = state.plant === 'thermal' ? 900 : 0;
+      const meta = calcPlant(state.plant, state.resource, state.units);
+      const calc = r => calcPlant(state.plant, r, state.units).P;
+      const P = meta.P;
       const dailyMWh = (P * 24) / 1000;
       return {
         metrics: [
           { label: 'Çıkış Gücü', value: fmt(P, 0), unit: 'kW' },
-          { label: 'Verim', value: fmt(eta, 0), unit: '%' },
-          { label: 'Karbon Salımı', value: fmt(co2, 0), unit: 'g/kWh' },
+          { label: 'Verim', value: fmt(meta.eta, 0), unit: '%' },
+          { label: 'Karbon Salımı', value: fmt(meta.co2, 0), unit: 'g/kWh' },
           { label: 'Günlük Üretim', value: fmt(dailyMWh, 1), unit: 'MWh' },
-          { label: 'Kaynak Türü', value: state.plant === 'thermal' ? 'Fosil' : 'Yenilenebilir', unit: '' },
+          { label: 'Kaynak Türü', value: meta.renewable, unit: '' },
           { label: 'Ünite Sayısı', value: fmt(state.units, 0), unit: 'adet' }
         ],
         headers: ['Santral', 'Şiddet', 'Ünite', 'P (kW)', 'Verim (%)', 'CO₂ (g/kWh)'],
         row: [
-          ({ wind: 'Rüzgâr', solar: 'Güneş', hydro: 'Hidroelektrik', thermal: 'Termik' }[state.plant] || state.plant),
+          meta.name,
           fmt(state.resource, 1),
           fmt(state.units, 0),
           fmt(P, 0),
-          fmt(eta, 0),
-          fmt(co2, 0)
+          fmt(meta.eta, 0),
+          fmt(meta.co2, 0)
         ],
         plot: {
           title: 'Santral Güç Eğrisi',
@@ -3186,7 +4001,7 @@ export const GRADE10_EXTRA_TYMM = [
           xMax: 15,
           yMin: 0,
           yMax: Math.max(500, calc(15) * 1.1),
-          color: state.plant === 'thermal' ? PALETTE.red : PALETTE.cyan,
+          color: meta.color,
           curveFn: (r) => calc(r),
           point: { x: state.resource, y: P }
         }
@@ -8095,3 +8910,56 @@ export const GRADE10_EXTRA_TYMM = [
     }
   }
 ];
+
+// Shared by the drawing, the 3D readout, the table and the power curve. P is in kW.
+function calcPlant(type, r, n) {
+  if (type === 'wind') {
+    const A = Math.PI * 25 * 25;
+    const P = n * 0.5 * 1.225 * A * Math.pow(r, 3) * 0.42 / 1000;
+    return { P, eta: 42, co2: 0, renewable: 'Yenilenebilir', isRen: true, color: PALETTE.cyan, name: 'Rüzgâr', resText: `${fmt(r, 1)} m/s` };
+  }
+  if (type === 'solar') {
+    const P = (n * r * 70 * 3000 * 0.22) / 1000;
+    return { P, eta: 22, co2: 0, renewable: 'Yenilenebilir', isRen: true, color: PALETTE.amber, name: 'Güneş', resText: `${fmt(r * 70, 0)} W/m²` };
+  }
+  if (type === 'hydro') {
+    const P = (n * 1000 * CONST.g * (r * 0.9) * 45 * 0.88) / 1000;
+    return { P, eta: 88, co2: 0, renewable: 'Yenilenebilir', isRen: true, color: '#38bdf8', name: 'Hidroelektrik', resText: `${fmt(r * 0.9, 1)} m³/s` };
+  }
+  if (type === 'geothermal') {
+    const P = n * r * 290 * 0.18;
+    return { P, eta: 18, co2: 38, renewable: 'Yenilenebilir', isRen: true, color: '#fb923c', name: 'Jeotermal', resText: `${fmt(120 + r * 12, 0)} °C` };
+  }
+  if (type === 'biomass') {
+    const P = n * r * 210 * 0.32;
+    return { P, eta: 32, co2: 230, renewable: 'Yenilenebilir', isRen: true, color: '#4ade80', name: 'Biyokütle', resText: `${fmt(r * 14, 0)} m³/dk` };
+  }
+  if (type === 'wave') {
+    const H = r * 0.28;
+    const P = n * 42 * H * H * 0.48;
+    return { P, eta: 48, co2: 0, renewable: 'Yenilenebilir', isRen: true, color: '#2dd4bf', name: 'Dalga', resText: `${fmt(H, 1)} m` };
+  }
+  if (type === 'tidal') {
+    const v = r * 0.28;
+    const P = n * 0.5 * 1025 * 45 * Math.pow(v, 3) * 0.40 / 1000;
+    return { P, eta: 40, co2: 0, renewable: 'Yenilenebilir', isRen: true, color: '#06b6d4', name: 'Gelgit', resText: `${fmt(v, 1)} m/s` };
+  }
+  if (type === 'hydrogen') {
+    const P = n * r * 18 * 33.3 * 0.60;
+    return { P, eta: 60, co2: 0, renewable: 'Enerji taşıyıcısı', isRen: false, color: '#34d399', name: 'Hidrojen', resText: `${fmt(r * 18, 0)} kg/sa` };
+  }
+  if (type === 'oil') {
+    const P = n * r * 260 * 0.40;
+    return { P, eta: 40, co2: 650, renewable: 'Yenilenemeyen (Fosil)', isRen: false, color: '#f97316', name: 'Petrol', resText: `${fmt(r * 20, 0)} L/dk` };
+  }
+  if (type === 'natural_gas') {
+    const P = n * r * 260 * 0.58;
+    return { P, eta: 58, co2: 450, renewable: 'Yenilenemeyen (Fosil)', isRen: false, color: '#60a5fa', name: 'Doğal Gaz', resText: `${fmt(r * 22, 0)} m³/dk` };
+  }
+  if (type === 'nuclear') {
+    const P = n * r * 950 * 0.34;
+    return { P, eta: 34, co2: 12, renewable: 'Yenilenemeyen', isRen: false, color: '#c084fc', name: 'Nükleer', resText: `%${fmt(r * 6.67, 0)} güç` };
+  }
+  const P = n * r * 260 * 0.36;
+  return { P, eta: 36, co2: 900, renewable: 'Yenilenemeyen (Fosil)', isRen: false, color: PALETTE.red, name: 'Kömür', resText: `${fmt(r * 26, 0)} kg/dk` };
+}

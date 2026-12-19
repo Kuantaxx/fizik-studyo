@@ -1,8 +1,9 @@
 /**
  * Bespoke, 100% Content-Matched 3D Apparatus Rigs — 12. Sınıf (18 non-native codes)
  */
-import { CONST, rippleWavelength, fmt, ledCircuit, wavelengthToColor, screenSinTheta } from './math.js';
 import { drawRichCtxText } from './canvas2d.js';
+import { signalModels } from './signal_models.js';
+import { CONST, gliderLength, rippleWavelength, fmt, ledCircuit, wavelengthToColor, screenSinTheta } from './math.js';
 import {
   clamp, lerp, deg2rad, pbrMat, customMat, makeCordMat, addBench, orientCylinderSegment,
   makeHelixSpring, wavelengthToHex, addNucleonCluster, addDialGauge,
@@ -452,61 +453,82 @@ export function createGrade12Rig3D(sim) {
         const p3 = makeGlider(0x10b981);
         p3.visible = false;
         root.add(p1, p2, p3);
-        const vectors=[0x62b7ff,0xff7765,0x66f3b4].map(color=>vp.makeArrow3D(color,0.028));
-        const meter=addInstrumentDisplay(vp,root,[0,1.58,-1.18],2.17,0.52);
+        const colors=[0x2581ef,0xe64e3d,0x00af7f];
+        const vectors=colors.map(color=>vp.makeArrow3D(color,0.025,{overlay:true}));
+        const trails=is2D ? colors.map(color=>vp.makeTrail3D(144,color)) : null;
+        const meter=addInstrumentDisplay(vp,root,[0,1.58,-1.18],2.54,0.72);
         if (!is2D) {
           const trackLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
           trackLight.position.set(0, 2.2, 1.2);
           root.add(trackLight);
         }
-        return { root, p1, p2, p3, vectors, meter };
+        return { root, p1, p2, p3, vectors, meter, trails };
       },
       update3D(vp, ctx, st) {
         if (!ctx?.p1) return;
         const s1 = clamp(0.75 + Number(st.m1 || 2) * 0.11, 0.75, 1.35);
         const s2 = clamp(0.75 + Number(st.m2 || 2) * 0.11, 0.75, 1.35);
-        ctx.p1.scale.setScalar(s1);
-        ctx.p2.scale.setScalar(s2);
-        if (is2D && st.p1 && st.p2) {
-          const third = st.mode === 'explosion' && st.exploded;
-          ctx.p2.visible = st.mode !== 'explosion' || third;
-          ctx.p1.scale.set(0.48*st.r1/0.32,s1,0.48*st.r1/0.32);
-          ctx.p2.scale.set(0.48*st.r2/0.32,s2,0.48*st.r2/0.32);
-          ctx.p1.position.set(clamp(st.p1.x * 0.48, -3.0, 3.0), 0.15 * s1, clamp(-st.p1.y * 0.48, -1.8, 1.8));
-          ctx.p2.position.set(clamp(st.p2.x * 0.48, -3.0, 3.0), 0.15 * s2, clamp(-st.p2.y * 0.48, -1.8, 1.8));
-          if (ctx.p3) {
-            ctx.p3.visible = third;
-            if (third && st.p3) {
-              const size=0.48*st.r3/0.32;
-              ctx.p3.scale.set(size,1,size);
-              ctx.p3.position.set(clamp(st.p3.x * 0.48, -3.0, 3.0), 0.15, clamp(-st.p3.y * 0.48, -1.8, 1.8));
-            }
-          }
+        const meshes = [ctx.p1, ctx.p2, ctx.p3];
+        const bodies = is2D ? [st.p1, st.p2, st.p3] : null;
+        // Air table inner dimensions are 6.28 × 3.80 for a 9.2 m × 5.6 m field.
+        // Contact radii come from the outer skirt, not the coloured top plate.
+        if (is2D) {
+          // Rebuild from the shared history, not from the number of rendered frames.
+          ctx.trails.forEach((trail,i)=>{
+            trail.reset();
+            for (const pt of st.trails[i]) trail.push(pt.x*.66,.079,-pt.y*.66);
+          });
+          const visibleCount = st.mode !== 'explosion' ? 2 : st.exploded ? 3 : 1;
+          meshes.forEach((mesh,i) => {
+            mesh.visible = i < visibleCount;
+            const p = bodies[i];
+            if (!p) return;
+            const size = 0.66 * [st.r1,st.r2,st.r3][i] / 0.37;
+            const height = [s1,s2,1][i];
+            mesh.scale.set(size, height, size);
+            mesh.position.set(0.66*p.x, 0.075 + 0.0905*height, -0.66*p.y);
+          });
         } else {
-          if (ctx.p3) ctx.p3.visible = false;
-          ctx.p1.position.set(clamp((st.x1 ?? -1) * 0.65, -2.9, 2.9), 0.26 * s1, 0);
-          ctx.p2.position.set(clamp((st.x2 ?? 1.6) * 0.65, -2.9, 2.9), 0.26 * s2, 0);
-          ctx.p1.rotation.y = (1 - Number(st.e ?? 1)) * 0.06;
+          // ±6.2 m plus half the longest glider must clear the rubber stops at ±3.0175.
+          ctx.p3.visible = false;
+          for (const [mesh,m,x,height] of [[ctx.p1,st.m1,st.x1,s1],[ctx.p2,st.m2,st.x2,s2]]) {
+            mesh.scale.set(0.43*gliderLength(m)/0.885, height, 1);
+            mesh.position.set(0.43*x, 0.136 + 0.16*height, 0);
+          }
         }
         if (ctx.vectors) {
-          const velocities=is2D ? [st.p1,st.p2,st.p3] : [{vx:st.v1,vy:0},{vx:st.v2,vy:0}];
-          [ctx.p1,ctx.p2,ctx.p3].forEach((mesh,i)=>{
-            const v=velocities[i];
-            const axes=mesh.position;
-            const visible=v && mesh.visible;
-            ctx.vectors[i].set([axes.x,axes.y+0.25,axes.z],visible
-              ? [clamp(v.vx*0.13,-1.2,1.2),0,clamp(-v.vy*0.13,-0.85,0.85)] : [0,0,0]);
+          // Match the 2D lesson: disc velocities, but linear momenta on the air track.
+          // Use one factor for the entire set so directions and relative lengths survive.
+          const arrows = is2D ? bodies.map(p=>p && [p.vx,-p.vy]) :
+            [[st.m1*st.v1,0],[st.m2*st.v2,0]];
+          const peak = Math.max(0,...arrows.map(a=>a ? Math.hypot(...a) : 0));
+          const factor = Math.min(is2D ? 0.18 : 0.10, 1.35 / (peak || 1));
+          meshes.forEach((mesh,i)=>{
+            const a = arrows[i];
+            const {x,y,z} = mesh.position;
+            const above = y + (is2D ? 0.24 : 0.36) * mesh.scale.y;
+            ctx.vectors[i].set([x,above,z],a && mesh.visible
+              ? [a[0]*factor,0,a[1]*factor] : [0,0,0]);
           });
           const [m1,m2,m3]=[st.m1,st.m2,"m3" in st ? st.m3 : 0];
           const px=is2D ? m1*st.p1.vx+m2*st.p2.vx+m3*(st.p3?.vx||0) : m1*st.v1+m2*st.v2;
           const py=is2D ? m1*st.p1.vy+m2*st.p2.vy+m3*(st.p3?.vy||0) : 0;
           const values=[fmt(Math.abs(px)<1e-8?0:px,2),fmt(Math.abs(py)<1e-8?0:py,2)];
-          ctx.meter.paint(values.join('/'),g=>{
+          const advanced = !is2D && st.activeScreen==='advanced';
+          const title = advanced ? `e = ${fmt(st.e,1)}   ·   Δt = ${st.contactMs} ms` :
+            is2D ? 'Toplam momentum bileşenleri' : 'Toplam çizgisel momentum';
+          const reading = is2D ? `pₓ = ${values[0]} · pᵧ = ${values[1]} kg·m/s` :
+            advanced && st.plotMode==='impulse' ?
+              `|J| = ${fmt(st.impulseJ,2)} N·s  ·  Fₒᵣₜ = ${fmt(1000*st.impulseJ/st.contactMs,0)} N` :
+              advanced ? `p = ${values[0]} kg·m/s  ·  Eₖ = ${sim.measure(st).metrics[4].value} J` :
+              `${values[0]} kg·m/s`;
+          ctx.meter.paint(title+reading,g=>{
             g.fillStyle='#d3f5ee';
-            g.font='600 38px system-ui';
-            g.fillText(is2D ? 'Toplam momentum bileşenleri' : 'Toplam çizgisel momentum',24,52);
-            g.font='500 34px system-ui';
-            drawRichCtxText(g, is2D ? `pₓ = ${values[0]} · pᵧ = ${values[1]} kg·m/s` : `${values[0]} kg·m/s`, 24, 103);
+            g.font='600 35px system-ui';
+            g.fillText(title,24,56,464);
+            g.fillStyle='#8be8e4';
+            g.font='600 37px system-ui';
+            g.fillText(reading,24,111,464);
           });
         }
       },
@@ -1367,7 +1389,8 @@ export function createGrade12Rig3D(sim) {
           radar.add(dish);
           const radarTarget = box(radar,[0.15,0.65,0.68],1.16,0.59,0.32,brass);
           radarTarget.rotation.y = -0.17;
-          box(radar,[0.62,0.1,0.77],1.16,0.05,0.32,iron);
+          const radarBase=box(radar,[0.62,0.1,0.77],1.16,0.05,0.32,iron);
+          const radarStand=box(radar,[0.075,0.27,0.075],1.16,0.19,0.32,iron);
           const radarBeam = new THREE.Mesh(scanGeometry, vp.track(new THREE.MeshBasicMaterial({color:0x24e393,transparent:true,opacity:0.9})));
           radar.add(radarBeam);
 
@@ -1383,7 +1406,7 @@ export function createGrade12Rig3D(sim) {
           thermal.add(irBeam);
           addLabPowerSupply(vp, root, -2.23, 0, 0.55, 0.42);
           const meter=addInstrumentDisplay(vp,root,[1.98,1.88,-0.33],1.75,0.68);
-          const diagram = addInstrumentDisplay(vp, root, [-0.45, 1.42, 0], 3.42, 1.80);
+          const instruments = signalModels(vp,root);
           const scanLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
           scanLight.position.set(0, 2.2, 1.2);
           root.add(scanLight);
@@ -1391,7 +1414,7 @@ export function createGrade12Rig3D(sim) {
             customMat(vp, { color: 0xf59e0b, emissive: 0xd97706, depthTest: false }));
           target.renderOrder = 12;
           root.add(target);
-          return {root,target,ringRig,ultrasound,radar,thermal,scanPlane,scanMat,ringRays,gantryMat,detectorMat,dish,radarBeam,irBeam,pulses,meter,diagram,scanLight};
+          return {root,target,ringRig,ultrasound,radar,thermal,scanPlane,scanMat,ringRays,gantryMat,detectorMat,dish,radarBeam,radarTarget,radarBase,radarStand,irBeam,pulses,meter,instruments,scanLight};
         }
 
         const rotaryTable = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(1.03, 1.08, 0.12, 34)), pbrMat(vp, 'castIron'));
@@ -1483,23 +1506,26 @@ export function createGrade12Rig3D(sim) {
           const hex = colMap[st.device] || 0x38bdf8;
           const phase = Number(st.tScan ?? t);
           const device = sim.deviceInfo(st);
-          ctx.diagram.sprite.visible = Boolean(device.diagram);
           const ringMode = ['xray','mri','pet'].includes(st.device);
           ctx.ringRig.visible = ringMode;
           const depth = clamp(((st.targetDepthCm ?? 30) - 5) / 145, 0, 1);
           ctx.target.visible = ringMode || st.device === 'ultrasound' || st.device === 'radar';
           if (ringMode) ctx.target.position.set(0, 1.25 + 0.21 - depth * 0.42, 0.22);
           if (st.device === 'ultrasound') ctx.target.position.set(0, 0.78 - depth * 0.45, 0.12);
-          if (st.device === 'radar') ctx.target.position.set(0.02 + depth * 1.08, 0.72, 0.32);
-          if (device.diagram) {
-            ctx.diagram.paint(st.device, g => sim.drawSignalDiagram(g, device.diagram, device.color, 12, 7, 488, 254));
+          if (st.device === 'radar') {
+            ctx.target.position.set(.08 + depth * 1.08, 0.72, 0.32);
+            ctx.radarTarget.position.x = ctx.radarBase.position.x = ctx.target.position.x+.08;
+            ctx.radarStand.position.x=ctx.radarTarget.position.x;
           }
+          ctx.instruments.update(st,depth);
+          // Clear the moving coil and its indicator before fitting the camera.
+          ctx.meter.sprite.position.y=st.device==='metal' ? 2.62 : 1.88;
           for (const kind of ['ultrasound','radar','thermal']) ctx[kind].visible = st.device === kind;
           if (ringMode) {
             ctx.gantryMat.color.setHex(({xray:0xeaf2f6,mri:0xe0f5f5,pet:0xf1eadf})[st.device]);
             ctx.detectorMat.emissive.setHex(hex);
             ctx.scanMat.color.setHex(st.device==='xray' ? 0x8b5cf6 : hex);
-            ctx.scanPlane.rotation.z = st.device === 'mri' ? 0 : phase * 1.1;
+            ctx.scanPlane.rotation.z = st.device === 'mri' ? 0 : phase * (st.device==='pet' ? 1.5 : 1.1);
             ctx.scanPlane.position.set(0,1.25,0.12*Math.sin(phase));
             ctx.ringRays.forEach((ray,i)=>{
               const mri=st.device==='mri', pet=st.device==='pet';
@@ -1516,8 +1542,8 @@ export function createGrade12Rig3D(sim) {
             });
           } else if (st.device === 'ultrasound') {
             ctx.pulses.forEach((ring,i) => {
-              const age=(phase*0.8+i/4)%1;
-              ring.position.set(0,0.84-age*0.52,0.12);
+              const age=(phase*1.3+i/4)%1;
+              ring.position.set(0,0.84-age*(0.84-ctx.target.position.y),0.12);
               ring.scale.setScalar(0.07+age*0.28);
               ring.material.opacity=0.82*(1-age);
             });
@@ -1525,7 +1551,7 @@ export function createGrade12Rig3D(sim) {
             const yaw=0.42*Math.sin(phase*2);
             ctx.dish.rotation.y=yaw;
             orientCylinderSegment(vp.THREE,ctx.radarBeam,-0.36,0.84,0.32,
-              1.11,0.68,0.32-1.34*Math.sin(yaw));
+              ctx.target.position.x,0.72,0.32-(ctx.target.position.x+.36)*Math.sin(yaw));
             ctx.radarBeam.material.opacity=0.45+0.45*(1-Math.abs(Math.sin(phase*2)));
           } else if (st.device === 'thermal') {
             ctx.irBeam.material.opacity=0.38+0.3*Math.abs(Math.sin(phase*1.2));
@@ -1537,10 +1563,10 @@ export function createGrade12Rig3D(sim) {
             g.fillText(device.name, 25, 60, 462);
             g.fillStyle='#8ee8e8';
             g.font='500 31px system-ui';
-            g.fillText(metrics[1].value+' Hz',25,119);
+            drawRichCtxText(g,metrics[1].value+' Hz',25,119,462);
             const echo = metrics[3].value;
             const detail = echo !== '—' ? `${st.targetDepthCm} cm · Yankı ${echo}` :
-              ringMode ? `Hedef ${st.targetDepthCm} cm` : metrics[2].unit ? metrics[2].value + ' m' : 'Manyetik yakın alan';
+              ringMode || st.device==='metal' ? `Hedef ${st.targetDepthCm} cm` : metrics[2].unit ? metrics[2].value + ' m' : 'Manyetik yakın alan';
             g.fillText(detail, 25, 159, 462);
           });
         } else if (ctx?.prism) {
@@ -2256,15 +2282,17 @@ export function createGrade12Rig3D(sim) {
             orientCylinderSegment(vp.THREE, mesh, pa.x, pa.y, pa.z, pb.x, pb.y, pb.z);
           }
         }
-        ctx.display.paint(st.particle, g => {
+        const ratio = sim.measure(st).metrics[3].value;
+        ctx.display.paint(st.particle+'/'+ratio, g => {
           g.fillStyle = '#e2e8f0';
           g.font = '600 35px system-ui';
           const name = ({ proton: 'Proton', neutron: 'Nötron', pion: 'Pozitif piyon', electron: 'Elektron', bosons: 'Ayar bozonları ve Higgs' })[st.particle];
-          g.fillText(name, 28, 71);
+          g.fillText(name, 28, 52, 456);
           g.fillStyle = '#c4b5fd';
           g.font = '500 33px system-ui';
           const structure = model.quarks.map(q => q.sym).join(' ');
-          g.fillText(structure ? structure + '    ·    ' + model.chargeStr : model.chargeStr, 28, 139);
+          g.fillText(structure ? structure + '    ·    ' + model.chargeStr : model.chargeStr, 28, 101, 456);
+          if (ratio !== '—') g.fillText('v/c = ' + ratio, 28, 152, 456);
         });
       },
       render3D(vp, ctx, st) { return this.update3D(vp, ctx, st); }

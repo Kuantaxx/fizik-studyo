@@ -1,3 +1,11 @@
+import { createStopMeter } from './city_webgl/road_lab.js';
+import { stations } from './city_webgl/stations.js';
+import { installClassroom } from './city_webgl/classroom.js';
+import { installGrid } from './city_webgl/grid.js';
+import { createExhibits } from './city_webgl/quay_exhibits.js';
+import { installFieldLab } from './city_webgl/field_lab.js';
+import { createStreet } from './city_webgl/street.js';
+import { createCoast } from './city_webgl/coast.js';
 /** Ege XX 3D Fizik Şehri with four grade campuses and shared city destinations. */
 import {
   SCIENCE_MUSEUM_SCIENTISTS,
@@ -479,6 +487,7 @@ export function createHomeCityWebGL({
   let ambientEnabled = false;
   let ambientEngine = null;
   let postComposer = null;
+  let updateCoast, street, field, exhibits, grid, classroom;
   let cameraRig = null;
   let livingWorld = null;
   let physicsLayerCtrl = null;
@@ -644,7 +653,11 @@ export function createHomeCityWebGL({
     const badgeEl = shellEl.querySelector('#cityQuestBtnBadge');
     if (badgeEl) badgeEl.textContent = `${snap.completedCount}/${snap.totalQuests}`;
     const rankEl = shellEl.querySelector('#cityQuestRank');
-    if (rankEl) rankEl.textContent = snap.rank;
+    if (rankEl) {
+      const level=Math.min(50,1+Math.floor(snap.xp/60));
+      const title=['Meraklı Öğrenci','Bilim Kaşifi','Fizik Araştırmacısı','Deney Uzmanı','Şehir Mühendisi','Bilim İnsanı','Fizik Ustası'][[5,10,20,30,40,50].filter(n=>level>=n).length];
+      rankEl.textContent = title+' · Seviye '+level;
+    }
     const xpEl = shellEl.querySelector('#cityQuestXp');
     if (xpEl) xpEl.textContent = `${snap.xp} XP · Pasaport ${pass.totalCollected}/${pass.totalPossible} Kart`;
     const passEl = shellEl.querySelector('#cityPassportGrid');
@@ -677,6 +690,7 @@ export function createHomeCityWebGL({
         </div>
         <p class="cq-desc">${escapeHtml(q.desc)}</p>
         <div class="cq-meta">
+          ${stations.some(s=>s.id===q.id)?`<button data-experiment="${q.id}" class="city-tour-btn">Deneye git</button>`:''}
           <span class="cq-tag">${escapeHtml(q.badge)}</span>
           <span class="cq-prog">${q.current}/${q.target}</span>
         </div>
@@ -755,6 +769,7 @@ export function createHomeCityWebGL({
 
   function setQuestsPanelOpen(next) {
     questsPanelOpen = Boolean(next);
+    if(next) field?.close();
     const panel = shellEl?.querySelector('#cityQuestsPanel');
     const btn = shellEl?.querySelector('#btnCityQuests');
     if (panel) {
@@ -774,6 +789,7 @@ export function createHomeCityWebGL({
     const labelEl = shellEl.querySelector('#cityModeHudTitle');
     const subEl = shellEl.querySelector('#cityModeHudSub');
     const povBtn = shellEl.querySelector('#btnCityTrainPov');
+    shellEl.querySelector('#walkKit').hidden = mode !== CAMERA_MODES.WALK;
     const isSpecial = mode !== CAMERA_MODES.ORBIT;
     if (bar) bar.hidden = !isSpecial;
     if (joyWrap) {
@@ -821,7 +837,27 @@ export function createHomeCityWebGL({
     if (titleEl) titleEl.textContent = `${dest.name} · İncele / Giriş Yap`;
   }
 
+  let localStop=null;
+  function updateStreetPrompt() {
+    if(cameraRig.getMode()!==CAMERA_MODES.WALK){
+      if(localStop) updateNearbyGatePrompt(cameraRig.getNearbyDestination());
+      localStop=null;
+      return;
+    }
+    const {pos}=cameraRig.getPlayer();
+    const nearby=stations.find(s=>Math.hypot(s.x-pos.x,s.z-pos.z)<17);
+    const stop=nearby || (Math.hypot(pos.x,pos.z-81)<12?{id:'train',name:'Monoray durağı'}:null);
+    const guide=nearby && Math.hypot(pos.x-nearby.x+6,pos.z-nearby.z-8)<4;
+    if(stop?.id===localStop?.id && !!guide===!!localStop?.guide)return;
+    localStop=guide ? {...stop,guide:true,name:'Rehber · '+stop.name} : stop;
+    updateNearbyGatePrompt(localStop || cameraRig.getNearbyDestination());
+  }
   function triggerNearbyGateAction() {
+    if(localStop && cameraRig?.getMode()===CAMERA_MODES.WALK){
+      if(localStop.id==='train')setFollowTarget('train');
+      else {field.open();field.select(stations.findIndex(s=>s.id===localStop.id),false); if(localStop.guide)field.hint();}
+      return true;
+    }
     const near = cameraRig?.getNearbyDestination?.();
     if (!near) return false;
     ambientEngine?.playSelectChime?.();
@@ -834,6 +870,7 @@ export function createHomeCityWebGL({
   }
 
   function enterWalkMode(destId = null) {
+    exhibits?.cancel();
     stopCampusTour({ announce: false });
     if (cleanView) setCleanView(false, { announce: false });
     const targetId = destId || activeCityId || 'meydan';
@@ -856,7 +893,6 @@ export function createHomeCityWebGL({
       cameraRig?.setMode?.(CAMERA_MODES.TRAIN);
       syncModeHud(CAMERA_MODES.TRAIN);
       ambientEngine?.playCameraWhoosh?.();
-      questTracker.advanceQuest('monorail_ride', 1, { absolute: true });
     } else if (targetName === 'boat' || targetName === 'ferry') {
       cameraRig?.setMode?.(CAMERA_MODES.BOAT);
       syncModeHud(CAMERA_MODES.BOAT);
@@ -1421,7 +1457,7 @@ export function createHomeCityWebGL({
 
     rootEl.innerHTML = `
       <div id="cityWebglShell" class="city-shell" data-city-light="${lightingMode}">
-        <canvas class="city-canvas" aria-label="Fizik Şehri'nin 3B görünümü"></canvas>
+        <canvas class="city-canvas" tabindex="0" aria-label="Fizik Şehri'nin 3B görünümü"></canvas>
         <img class="city-loading-preview" data-src="assets/models/ege-campus-preview.webp?v=${CAMPUS_ASSET_REVISION}" alt="" hidden>
         <div class="city-labels-layer" aria-hidden="false"></div>
 
@@ -1463,6 +1499,8 @@ export function createHomeCityWebGL({
           </div>
 
           <div class="city-actions">
+            <button type="button" id="fieldButton" class="city-icon-btn" aria-controls="fieldLab">Kordon</button>
+            <button type="button" id="btnCityQuests" class="city-icon-btn" aria-controls="cityQuestsPanel">Görevler <span id="cityQuestBtnBadge"></span></button>
             <div class="city-light-bar" role="group" aria-label="Işık modu">
               <button type="button" class="city-icon-btn active" data-city-light-btn="day" aria-pressed="true">Gündüz</button>
               <button type="button" class="city-icon-btn" data-city-light-btn="dusk" aria-pressed="false">Günbatımı</button>
@@ -1501,6 +1539,7 @@ export function createHomeCityWebGL({
         </div>
 
         <!-- SAHA GÖREVLERİ & CANLI FİZİK KONTROL PANELİ -->
+        <aside id="fieldLab" aria-label="Kordon deneyleri" hidden></aside>
         <aside id="cityQuestsPanel" class="city-quests-panel" role="region" aria-label="Saha görevleri ve canlı fizik kontrolleri" hidden>
           <div class="cqp-head">
             <div>
@@ -1550,6 +1589,14 @@ export function createHomeCityWebGL({
             <span id="cityModeHudSub">WASD ile yürü · Sürükle bak · E kapıdan gir</span>
           </div>
           <div class="cmh-actions">
+            <span id="walkKit" hidden>
+              <button class="city-tour-btn" id="walkView">3. kişi</button>
+              <button class="city-tour-btn" id="walkRide">Yaya</button>
+              <button class="city-tour-btn" id="cargo">Sandık</button>
+              <button class="city-tour-btn" id="walkBrake" aria-pressed="false" hidden>Fren</button>
+              <button class="city-tour-btn" id="walkJump">Zıpla</button>
+              <input type="color" value="#f27438" id="walkColor" aria-label="Karakter rengi">
+            </span>
             <button type="button" id="btnCityTrainPov" class="city-tour-btn" hidden>Sürücü Kabini</button>
             <button type="button" id="btnCityExitMode" class="city-tour-btn city-tour-stop">Orbit'e Dön (Esc)</button>
           </div>
@@ -1642,7 +1689,8 @@ export function createHomeCityWebGL({
               <div class="city-shortcut-row"><kbd>P</kbd><span>Fotoğraf / Kartpostal modu</span></div>
               <div class="city-shortcut-row"><kbd>V</kbd><span>Kampüs yürüyüş modu</span></div>
               <div class="city-shortcut-row"><kbd>M</kbd><span>Monoray yolculuğu kamerası</span></div>
-              <div class="city-shortcut-row"><kbd>W A S D</kbd><span>Yürüyüş / Drone / Harita hareketi</span></div>
+              <div class="city-shortcut-row"><kbd>W A S D</kbd><span>Yürü, uç, sür · W/S gaz ve geri · A/D direksiyon</span></div>
+              <div class="city-shortcut-row"><kbd>Boşluk</kbd><span>Yürürken zıpla, araçta fren yap</span></div>
               <div class="city-shortcut-row"><kbd>E</kbd><span>Yürürken yakındaki kampüse gir</span></div>
               <div class="city-shortcut-row"><kbd>R</kbd><span>Genel bakışa dön</span></div>
               <div class="city-shortcut-row"><kbd>T</kbd><span>Rehberli kampüs turu</span></div>
@@ -2295,6 +2343,7 @@ export function createHomeCityWebGL({
   function setWeatherMode(nextMode) {
     weatherMode = WEATHER_WIND[nextMode] ? nextMode : 'clear';
     cityStore.actions.setWeather(weatherMode);
+    grid?.sync(weatherMode);
     egeCampus?.setWeatherVisuals?.(weatherMode);
     livingWorld?.setWeather?.(weatherMode);
     const wSummary = shellEl?.querySelector('#btnCityWeatherMenu > span:first-child');
@@ -2304,7 +2353,6 @@ export function createHomeCityWebGL({
       b.classList.toggle('active', act);
       b.setAttribute('aria-pressed', String(act));
     });
-    if (weatherMode === 'wind') questTracker.advanceQuest('wind_power', 1, { absolute: true });
     renderSingleFrameIfPaused();
     return weatherMode;
   }
@@ -2432,6 +2480,11 @@ export function createHomeCityWebGL({
       ctx.fillText(c.shortLabel || `${c.grade}.S`, (x1 + x2) * 0.5, (y1 + y2) * 0.5);
     }
 
+    for (const s of stations) {
+      const [x,y]=worldToMinimap(s.x,s.z,w,h);
+      ctx.fillStyle='#78e2db';
+      ctx.fillRect(x-3,y-3,6,6);
+    }
     const [hx, hy] = worldToMinimap(0, 0, w, h);
     ctx.fillStyle = '#22d3ee';
     ctx.beginPath(); ctx.arc(hx, hy, 4.0, 0, Math.PI * 2); ctx.fill();
@@ -2456,7 +2509,17 @@ export function createHomeCityWebGL({
       const [tx, ty] = worldToMinimap(egeLead.position.x, egeLead.position.z, w, h);
       ctx.beginPath(); ctx.arc(tx, ty, 3.0, 0, Math.PI * 2); ctx.fill();
     }
-    const [cx, cy] = worldToMinimap(camera.position.x, camera.position.z, w, h);
+    const observer = cameraRig?.getMode() === CAMERA_MODES.WALK ? cameraRig.getPlayer().pos : camera.position;
+    const [cx, cy] = worldToMinimap(observer.x, observer.z, w, h);
+    if(field?.route && cameraRig?.getMode()===CAMERA_MODES.WALK){
+      const {x,z}=field.station();
+      ctx.strokeStyle='#ffcb47';ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.moveTo(cx,cy);
+      if(observer.x<188)ctx.lineTo(...worldToMinimap(185,28,w,h));
+      ctx.lineTo(...worldToMinimap(221,observer.x<188?28:observer.z,w,h));
+      ctx.lineTo(...worldToMinimap(221,z+14,w,h));
+      ctx.lineTo(...worldToMinimap(x,z+14,w,h));ctx.stroke();
+    }
     const fwd = (pinProjVec || (pinProjVec = new THREE.Vector3())).set(0, 0, -1).applyQuaternion(camera.quaternion);
     const ang = Math.atan2(fwd.z, fwd.x);
     ctx.fillStyle = 'rgba(20, 184, 166, 0.30)';
@@ -2478,6 +2541,8 @@ export function createHomeCityWebGL({
     const nz = (ev.clientY - rect.top) / Math.max(1, rect.height);
     const wx = nx * 520 - 260;
     const wz = nz * 460 - 240;
+    const i=stations.findIndex(s=>Math.hypot(s.x-wx,s.z-wz)<18);
+    if(i>=0){field.open();field.select(i);return;}
     flyCameraTo([wx + 48, 56, wz + 72], [wx, 8.0, wz], 0.82, 24);
   }
 
@@ -2623,6 +2688,88 @@ export function createHomeCityWebGL({
     shellEl.querySelector('#btnCityQuestsClose')?.addEventListener('click', () => {
       setQuestsPanelOpen(false);
     });
+    shellEl.querySelector('#cityQuestList').onclick=e=>{
+      const i=stations.findIndex(s=>s.id===e.target.dataset.experiment);
+      if(i>=0){field.open();field.select(i);}
+    };
+    field = installFieldLab(shellEl,{
+      drive:()=>{
+        if(!cameraRig)return;
+        stopCampusTour({announce:false});
+        exhibits?.cancel();
+        cameraRig.moveTo(228.2,100,0);
+        if(cameraRig.getPlayer().vehicle===3 && !cameraRig.getPlayer().visible) shellEl.querySelector('#walkView').click();
+        for(let n=0;n<3 && cameraRig.getPlayer().vehicle!==3;n++) shellEl.querySelector('#walkRide').click();
+        field.settings.rate=1;
+        field.find('time').value='1';
+        canvasEl.focus({preventScroll:true});
+        showGameToast('SÜRÜŞ DENEYİ','W ile hızlan, boşlukla frenle','2 m/s üzerinde frene bas ve durana kadar bırakma.');
+      },
+      ride:height=>{
+        cameraRig?.flyTo([216,21,-121],[202,8,-154],42,0);
+        field.settings.rate=1;field.find('time').value='1';
+        exhibits?.ride(height,simulationTime);
+      },
+      room:done=>{
+        exhibits?.room(done);
+        flyCameraTo([221,9,-170],[221,8,-197],.9,34);
+        showGameToast('BAŞARI ODAM',done.filter(Boolean).length+' / 16 madalya','Her tamamlanan deney için bir altın madalya.');
+      },
+      lab:()=>openSandboxLab('pendulum'),
+      route:()=>{if(cameraRig?.getMode()!==CAMERA_MODES.WALK)enterWalkMode();},
+      campus:()=>CITY_DESTINATIONS,
+      visit:id=>focusDistrict(id),
+      hideQuests:()=>setQuestsPanelOpen(false),
+      focus:s=>{stopCampusTour({announce:false});flyCameraTo([s.x+14,21,s.z+33],[s.x,8,s.z],.85,42);},
+      walk:s=>{exhibits?.cancel();cameraRig?.moveTo(s.x,s.z+14);},
+      vectors:()=>setPhysicsLayer(!physicsLayerEnabled),
+      complete:(id,trial)=>{questTracker.advanceQuest(id,1,{absolute:true});classroom.complete(id,trial);},
+      run:(s,x,y)=>{
+        flyCameraTo([s.x+14,21,s.z+33],[s.x,8,s.z],.85,42);
+        exhibits?.start(s,x,y,simulationTime);
+        if(s.id==='wind_power'){
+          if(weatherMode!=='clear') setWeatherMode('clear');
+          const wind=shellEl.querySelector('#cityWindSlider');
+          wind.step='any';
+          wind.value=x/7.2;
+          wind.dispatchEvent(new Event('input'));
+        }
+        if (s.id==='wave_resonance') {
+          const slider=shellEl.querySelector('#cityWaveFreqSlider');
+          slider.value=x;
+          slider.dispatchEvent(new Event('input'));
+        }
+      }
+    });
+    classroom=installClassroom(field,()=>{
+      const p=cameraRig?.getPlayer().pos;
+      return p && cameraRig.getMode()===CAMERA_MODES.WALK ? [p.x,p.z] : null;
+    });
+    grid=installGrid(field,{gravity:g=>cameraRig?.setGravity(g),weather:setWeatherMode,current:()=>weatherMode,light:mode=>setLightingMode(mode,{persist:false})});
+    shellEl.querySelector('#cargo').onclick=()=>showGameToast('KARGO','Liman → Köprü',street?.toggleCargo(cameraRig)||'Şehir yükleniyor.');
+    const brake = shellEl.querySelector('#walkBrake');
+    brake.onpointerdown = event => {
+      brake.setPointerCapture(event.pointerId);
+      cameraRig?.setBrake(true);
+      brake.setAttribute('aria-pressed','true');
+    };
+    brake.onlostpointercapture = brake.onpointercancel = brake.onpointerup = () => {
+      cameraRig?.setBrake(false);
+      brake.setAttribute('aria-pressed','false');
+    };
+    const view = shellEl.querySelector('#walkView');
+    view.onclick = () => { view.textContent = cameraRig.toggleView() ? '1. kişi' : '3. kişi'; };
+    shellEl.querySelector('#walkRide').onclick = e => {
+      const vehicle = cameraRig.cycleVehicle();
+      e.currentTarget.textContent = ['Yaya','Bisiklet','Scooter','Otomobil'][vehicle];
+      shellEl.querySelector('#walkJump').hidden = !!vehicle;
+      shellEl.querySelector('#cargo').hidden = !!vehicle;
+      brake.hidden = !vehicle;
+      e.currentTarget.blur();
+      view.textContent = '1. kişi';
+    };
+    shellEl.querySelector('#walkJump').onclick = () => cameraRig.leap();
+    shellEl.querySelector('#walkColor').oninput = e => cameraRig.setColor(parseInt(e.target.value.slice(1),16));
     shellEl.querySelector('#btnCityTrainPov')?.addEventListener('click', () => {
       cameraRig?.toggleTrainView?.();
       syncModeHud(CAMERA_MODES.TRAIN);
@@ -2639,6 +2786,7 @@ export function createHomeCityWebGL({
     });
     shellEl.querySelector('#btnCityRocketLaunch')?.addEventListener('click', () => {
       if (!livingWorld) return;
+      setLightingMode('night',{persist:false});
       livingWorld.triggerRocketLaunch();
       cameraRig?.addTrauma?.(0.32);
       ambientEngine?.playRocketIgnite?.();
@@ -2654,7 +2802,6 @@ export function createHomeCityWebGL({
     windSlider?.addEventListener('input', () => {
       const val = parseFloat(windSlider.value) || 1;
       egeCampus?.setPhysicsControls?.({ windScale: val });
-      questTracker.advanceQuest('wind_power', 1, { absolute: true });
     });
     const waveFreqSlider = shellEl.querySelector('#cityWaveFreqSlider');
     waveFreqSlider?.addEventListener('input', () => {
@@ -2662,7 +2809,6 @@ export function createHomeCityWebGL({
       egeCampus?.setPhysicsControls?.({ waveFreq: val });
       const out = shellEl.querySelector('#cityWaveFreqReadout');
       if (out) out.textContent = `${val.toFixed(1)}×`;
-      questTracker.advanceQuest('wave_resonance', 1, { absolute: true });
     });
     const waveAmpSlider = shellEl.querySelector('#cityWaveAmpSlider');
     waveAmpSlider?.addEventListener('input', () => {
@@ -2670,7 +2816,6 @@ export function createHomeCityWebGL({
       egeCampus?.setPhysicsControls?.({ waveAmp: val });
       const out = shellEl.querySelector('#cityWaveAmpReadout');
       if (out) out.textContent = `${val.toFixed(1)}×`;
-      questTracker.advanceQuest('wave_resonance', 1, { absolute: true });
     });
     const trainSlider = shellEl.querySelector('#cityTrainSlider');
     const syncTrainSpeedUi = (val) => {
@@ -2687,7 +2832,6 @@ export function createHomeCityWebGL({
       const val = parseFloat(trainSlider.value) || 0;
       egeCampus?.setPhysicsControls?.({ trainSpeed: val });
       syncTrainSpeedUi(val);
-      questTracker.advanceQuest('monorail_ride', 1, { absolute: true });
     });
     shellEl.querySelectorAll('[data-phys-train-speed]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -2695,7 +2839,6 @@ export function createHomeCityWebGL({
         egeCampus?.setPhysicsControls?.({ trainSpeed: val });
         syncTrainSpeedUi(val);
         ambientEngine?.playSelectChime?.();
-        questTracker.advanceQuest('monorail_ride', 1, { absolute: true });
       });
     });
 
@@ -2915,6 +3058,7 @@ export function createHomeCityWebGL({
   function onKeyDown(ev) {
     if (!openState || isAnyInteriorOpen()) return;
     const target = ev.target;
+    if(ev.key==='Escape' && !shellEl.querySelector('#fieldLab').hidden){field.close();return;}
     if (ev.key === 'Escape' && target === globalSearchInputEl) {
       globalSearchResultsEl?.classList.remove('open');
       globalSearchResultsEl?.setAttribute('aria-hidden', 'true');
@@ -3137,6 +3281,7 @@ export function createHomeCityWebGL({
             `v = ${spanM} m / ${dtSec} s = ${speedMs} m/s`,
             `Geçiş süresi Δt = ${dtSec} s (${(speedMs * 3.6).toFixed(1)} km/sa)${acTxt}.`
           );
+          field.record('Monoray',spanM+' m / '+dtSec+' s = '+speedMs+' m/s');
           questTracker.advanceQuest('monorail_ride', 1, { absolute: true });
         }
       });
@@ -3192,6 +3337,13 @@ export function createHomeCityWebGL({
             return;
           }
           egeCampus = built;
+          exhibits = createExhibits(THREE,scene);
+          street = createStreet(THREE,scene);
+          updateCoast = createCoast(THREE, scene);
+          if (shellEl.querySelector('#fieldLab').hidden && !prefersReducedMotion() && openState && cameraRig.getMode() === CAMERA_MODES.ORBIT && !activeCityId) {
+            camera.position.set(-48, 214, 486);
+            flyCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 2.4, EGE_PRESETS.genel.fov);
+          }
           const latestQuality = getEffectiveQuality();
           if (built.getQuality && built.getQuality() !== latestQuality) { built.setQuality(latestQuality); }
           glbLoaded.push('ege9_lite.glb');
@@ -3342,7 +3494,7 @@ export function createHomeCityWebGL({
     }
     livingWorld?.setLighting?.(mode);
     syncPostComposerState();
-    if (mode === 'night') questTracker.advanceQuest('night_orbit', 1, { absolute: true });
+
   }
 
   function syncLightingBtns() {
@@ -3371,6 +3523,7 @@ export function createHomeCityWebGL({
 
   function flyCameraTo(targetPosArr, lookTargetArr, duration = 0.82, targetFov = null) {
     if (!webglReady || !camera || !controls) return;
+    exhibits?.cancel();
     if (cameraRig) {
       cameraRig.flyTo(targetPosArr, lookTargetArr, targetFov, duration);
       ambientEngine?.playCameraWhoosh?.();
@@ -3558,6 +3711,8 @@ export function createHomeCityWebGL({
         }, camera);
         const collected = livingWorld.pickCollectible(raycaster);
         if (collected) return;
+        const index = exhibits?.pick(raycaster);
+        if (index != null) { field.open();field.select(index);return; }
       }
     }
     const picked = pickSceneTarget(ev);
@@ -3655,16 +3810,34 @@ export function createHomeCityWebGL({
 
   let lastMinimapFrame = -Infinity;
 
+  const stopMeter = createStopMeter();
+  let simulationTime = 0;
   function animate(now = performance.now()) {
     if (!openState || !webglReady) return;
     animId = requestAnimationFrame(animate);
 
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const elapsed = clock.elapsedTime;
+    const frameSeconds = clock.getDelta();
+    const wallDt = Math.min(frameSeconds, 0.1);
+    const dt = wallDt * field.settings.rate + field.settings.step;
+    field.settings.step = 0;
+    simulationTime += dt;
+    const elapsed = simulationTime;
     const reduced = prefersReducedMotion();
 
     if (cameraRig) {
-      cameraRig.update(dt, elapsed);
+      cameraRig.setRoadConditions?.(field.settings.friction);
+      cameraRig.update(wallDt, elapsed, dt);
+      const stopResult = stopMeter(cameraRig.getPlayer(),field.settings,elapsed);
+      if(stopResult) {
+        if(stopResult.cancelled) showGameToast('FREN DENEYİ','Ölçüm kesildi','Düz bir hat seç ve durana kadar freni basılı tut.');
+        else {
+          const record = stopResult.speed.toFixed(1)+' m/s · '+stopResult.distance.toFixed(2)+' m · '+stopResult.seconds.toFixed(2)+' s';
+          field.record('Fren deneyi', record+' · μ = '+stopResult.friction.toFixed(2)+' · Teorik '+stopResult.theory.toFixed(2)+' m');
+          showGameToast('FREN DENEYİ',record,'Teorik mesafe '+stopResult.theory.toFixed(2)+' m. Ölçüm defterine kaydedildi.');
+        }
+      }
+      exhibits?.update(camera,elapsed,field.settings,reduced);
+      street?.update(cameraRig,elapsed,dt,grid.power,reduced,classroom.peers(),camera);
     } else {
       if (camTween.active && camera && controls) {
         camTween.t = Math.min(1, camTween.t + dt / camTween.dur);
@@ -3685,22 +3858,24 @@ export function createHomeCityWebGL({
     const effWind = baseWind * (phys?.windScale || 1);
 
     if (egeCampus) {
-      if (!reduced) {
-        egeCampus.stepScene(elapsed, baseWind);
-        egeCampus.applyMood(0.08);
+      egeCampus.setSunHour(field.settings.hour);
+      if (dt > 0) {
+        grid.step(dt,elapsed,egeCampus.getWindTelemetry().totalMw,lightingMode);
+        egeCampus.stepScene(elapsed, baseWind, grid.power);
       }
+      egeCampus.applyMood(reduced ? 1 : 1 - Math.exp(-5 * wallDt));
       egeCampus.updateFlagFacing(camera);
     }
 
     if (livingWorld) {
-      livingWorld.update(dt, elapsed, { camera, windEff: effWind, reduced });
+      livingWorld.update(dt, elapsed, { camera, windEff: effWind*field.settings.direction, reduced });
       const activeMode = cameraRig?.getMode?.();
       if (activeMode === CAMERA_MODES.WALK || activeMode === CAMERA_MODES.DRONE) {
-        livingWorld.checkProximityCollect(camera.position);
+        livingWorld.checkProximityCollect(activeMode === CAMERA_MODES.WALK ? cameraRig.getPlayer().pos : camera.position);
       }
     }
     if (physicsLayerCtrl) {
-      physicsLayerCtrl.update(dt, elapsed, { campus: egeCampus, windEff: effWind, reduced });
+      physicsLayerCtrl.update(dt, elapsed, { campus: egeCampus, windEff: effWind, direction:field.settings.direction, reduced });
     }
 
     if (ambientEngine && camera) {
@@ -3718,6 +3893,9 @@ export function createHomeCityWebGL({
 
     if (now - lastTelemetryUiAt >= 250 && egeCampus) {
       lastTelemetryUiAt = now;
+      updateCoast?.(camera, lightingMode === 'night', weatherMode === 'rain',grid.power,field.settings.angle);
+      updateStreetPrompt();
+      field.sample(elapsed,egeCampus.getTrainTelemetry().speedMs);
       if (questsPanelOpen) {
         const windTel = egeCampus.getWindTelemetry?.();
         const windOut = shellEl?.querySelector('#cityWindReadout');
@@ -3727,8 +3905,7 @@ export function createHomeCityWebGL({
         const liveEl = shellEl?.querySelector('#cityPhysicsLiveStats');
         const tr = egeCampus.getTrainTelemetry?.();
         if (liveEl && tr?.pos) {
-          const rM = Math.max(40, Math.hypot(tr.pos.x, tr.pos.z - 3.35));
-          const ac = ((tr.speedMs ** 2) / rM).toFixed(2).replace('.', ',');
+          const ac = tr.acceleration.toFixed(2).replace('.', ',');
           const trap = physicsLayerCtrl?.getTrapStats?.();
           const trapSuffix = trap?.lastDtSec ? ` · Δt: ${String(trap.lastDtSec).replace('.', ',')} s` : '';
           liveEl.textContent = `v: ${String(tr.speedMs).replace('.', ',')} m/s · aᶜ: ${ac} m/s²${trapSuffix}`;
@@ -3742,8 +3919,15 @@ export function createHomeCityWebGL({
             const tr = egeCampus.getTrainTelemetry?.();
             const kmh = tr ? (tr.speedMs * 3.6).toFixed(1) : '52.2';
             const wt = egeCampus.getWindTelemetry?.();
-            subEl.textContent = `Sürat: ${tr?.speedMs ?? 14.5} m/s (${kmh} km/sa) · Hat: ${tr?.trackLength || 840} m · Türbin: ${wt?.totalMw ?? 8.5} MW`;
+            subEl.textContent = `Sürat: ${tr?.speedMs ?? 14.5} m/s (${kmh} km/sa) · Hat: ${Math.round(tr?.trackLength || 840)} m · Türbin: ${wt?.totalMw ?? 8.5} MW`;
+          } else if (cameraRig.getPlayer().vehicle) {
+            const driver = cameraRig.getPlayer();
+            const state = driver.impact > 0.4 ? 'Temas' : driver.slip > 0.22 ? 'Kayma' : driver.braking ? 'Fren' : driver.speed < -0.1 ? 'Geri' : 'İleri';
+            const stopping = driver.speed ** 2 / (2 * field.settings.gravity * field.settings.friction);
+            subEl.textContent = state+' · '+Math.abs(driver.speed * 3.6).toFixed(1)+' km/sa · Teorik fren '+stopping.toFixed(1)+' m';
+            shellEl.querySelector('#cityModeHudTitle').textContent = 'SÜRÜŞ · W/S Gaz ve geri · A/D Direksiyon';
           } else {
+            shellEl.querySelector('#cityModeHudTitle').textContent = 'YÜRÜYÜŞ MODU';
             const ws = cameraRig.getWalkStats?.();
             const fwd = (pinProjVec || (pinProjVec = new THREE.Vector3())).set(0, 0, -1).applyQuaternion(camera.quaternion);
             const deg = ((Math.atan2(fwd.x, -fwd.z) * 180) / Math.PI + 360) % 360;
@@ -3758,8 +3942,8 @@ export function createHomeCityWebGL({
     // Bidirectional adaptive GPU pixel-ratio guard with hysteresis
     if (renderer) {
       perfGuard.frames += 1;
-      perfGuard.accumDt += dt;
-      if (perfGuard.frames >= 90) {
+      perfGuard.accumDt += Math.min(frameSeconds, 0.5);
+      if (perfGuard.frames >= 90 || perfGuard.accumDt >= 2.5) {
         const avgMs = (perfGuard.accumDt / perfGuard.frames) * 1000;
         perfGuard.frames = 0;
         perfGuard.accumDt = 0;
@@ -3777,7 +3961,7 @@ export function createHomeCityWebGL({
         } else {
           perfGuard.goodStreak = 0;
         }
-        const tierDpr = perfGuard.dprTier === 0 ? baseMaxDpr : Math.min(baseMaxDpr, perfGuard.dprTier === 1 ? 1.25 : 1.0);
+        const tierDpr = perfGuard.dprTier === 0 ? baseMaxDpr : baseMaxDpr * (perfGuard.dprTier === 1 ? .85 : .70);
         cityStore.meta.transient.fps = avgMs > 0 ? Math.round(1000 / avgMs) : 60;
         cityStore.meta.transient.dpr = tierDpr;
         cityStore.actions.setFxTier(perfGuard.dprTier >= 1 ? 'lite' : 'full');
@@ -3858,6 +4042,8 @@ export function createHomeCityWebGL({
   }
 
   function close() {
+    field?.close();
+    classroom?.leave();
     setHoveredTarget(null);
     setCleanView(false, { announce: false });
     ambientEngine?.setPlaying?.(false);

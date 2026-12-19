@@ -212,8 +212,8 @@ function drawCurvedTorqueArc(ctx, cx, cy, r, isCCW, strength, color, label, dark
   ctx.fill();
 
   const midA = (startA + endA) * 0.5;
-  const lblY = cy + Math.sin(midA) * (r + 22) + 8;
-  richText(ctx, label, cx + Math.cos(midA) * (r + 24), lblY, `700 8.0px ${FONT_MONO}`, toneColor(color, dark));
+  const lblY = cy - r * 0.65 - 14;
+  richText(ctx, label, cx + Math.cos(midA) * r * 0.55, lblY, `700 8.0px ${FONT_MONO}`, toneColor(color, dark));
   ctx.restore();
 }
 
@@ -615,38 +615,60 @@ export const GRADE12_SUPPORT_SIMS = [
       lab.setView(0, 0, 15.2, '', 8.6);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
-      const dark = lab.isDark;
+      const dark = Boolean(lab.isDark);
       const { sp, idx, extraF, fVal, xM, extension } = springTrial(st);
       const xCm = xM * 100;
-      const compact = lab.height < 420 || lab.width < 720;
+      const ePot = 0.5 * sp.k * xM * xM;
 
-      lab.drawLabBench(-3.05, -7.4, 7.4);
+      const L = getStageLayout(lab, { headerH: 50, footerH: 52, padX: 14, padY: 10, gap: 10 });
+      const compact = L.body.w < 580 || L.body.h < 225;
 
-      // ---------- LEFT STAGE: Laboratory Retort Stand, cm Ruler, Spring & Brass Slotted Discs ----------
-      const pStandL = lab.toScreen(-6.75, 2.85);
-      const pStandR = lab.toScreen(-1.55, -3.00);
-      const lx = pStandL.x;
-      const leftW = pStandR.x - pStandL.x;
-      const baseY = pStandR.y - (compact ? 12 : 16);
-      const poleX = lx + clamp(leftW * 0.16, 20, 34);
-      const scx = lx + leftW * 0.45;
-      const rulerX = lx + leftW * 0.70;
-      const rulerW = compact ? 22 : 27;
-      const armY = pStandL.y + 8;
+      // 1) Flagship Studio Header
+      drawStageHeader(ctx, L.header, `${sp.label} · Dinamik Yay ve Kuvvet–Uzama Tezgâhı`, {
+        subtitle: `Asılı yük ${fmt(fVal, 0)} N iken yay ${fmt(xCm, 1)} cm (${fmt(xM, 2)} m) uzar · F–x doğrusunun eğimi yay sertliğini gösterir`,
+        badge: `${idx}. ÖLÇÜM · ${fmt(fVal, 0)} N`,
+        accent: sp.color,
+        dark
+      });
 
-      drawContactShadow(ctx, lx + leftW * 0.48, baseY + 12, leftW * 0.40, 4, 0.30);
-      drawWoodBox(ctx, lx + 8, baseY, leftW - 16, compact ? 12 : 16, { tone: 'walnut', radius: 4, grains: 4, cleats: false, shadow: 3 });
-      drawMetalRect(ctx, poleX - 3.5, armY - 8, 7, baseY - armY + 8, { tone: 'steel', dir: 'h', radius: 2 });
-      drawMetalRect(ctx, poleX - 4, armY - 4, rulerX + rulerW * 0.45 - poleX, 7.5, { tone: 'aluminum', radius: 2 });
-      drawMetalRect(ctx, poleX - 7.5, armY - 7.5, 15, 15, { tone: 'dark', radius: 3 });
+      const { x: bodyX, y: bodyY, w: bodyW, h: bodyH } = L.body;
+
+      // Subtle overhead spotlight
+      ctx.save();
+      const spotG = ctx.createRadialGradient(bodyX + bodyW * 0.25, bodyY + bodyH * 0.2, 16, bodyX + bodyW * 0.35, bodyY + bodyH * 0.45, Math.max(bodyW, bodyH) * 0.72);
+      spotG.addColorStop(0, rgbaFromHex(sp.color, dark ? 0.13 : 0.08));
+      spotG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = spotG;
+      ctx.beginPath(); ctx.roundRect(bodyX, bodyY, bodyW, bodyH, 12); ctx.fill();
+      ctx.restore();
+
+      // 2) LEFT STAGE: Laboratory Retort Stand, Brass Ruler, Coiled Spring & Slotted Weights
+      const narrow = bodyW < 480;
+      const standW = narrow ? bodyW * 0.30 : clamp(bodyW * 0.36, 175, 290);
+      const rackW = narrow ? bodyW * 0.29 : compact ? 124 : clamp(bodyW * 0.24, 134, 176);
+      const plotW = bodyW - standW - rackW - 24;
+      const lx = bodyX;
+      const baseH = compact ? 13 : 16;
+      const baseY = bodyY + bodyH - baseH - 2;
+      const poleX = lx + clamp(standW * 0.16, 20, 32);
+      const scx = lx + standW * 0.46;
+      const rulerX = lx + standW * 0.72;
+      const rulerW = compact ? 22 : 26;
+      const armY = bodyY + 14;
+
+      drawContactShadow(ctx, lx + standW * 0.50, baseY + baseH, standW * 0.46, 5, 0.34);
+      drawWoodBox(ctx, lx + 4, baseY, standW - 8, baseH, { tone: dark ? 'walnut' : 'spruce', radius: 4, grains: 5, cleats: true, shadow: 4 });
+      drawMetalRect(ctx, poleX - 3.5, armY - 6, 7, baseY - armY + 6, { tone: 'steel', dir: 'h', radius: 2 });
+      drawMetalRect(ctx, poleX - 4, armY - 3.5, rulerX + rulerW * 0.45 - poleX, 7, { tone: 'aluminum', radius: 2 });
+      drawMetalRect(ctx, poleX - 7.5, armY - 7, 15, 14, { tone: 'dark', radius: 3 });
       drawBrassPin(ctx, poleX, armY, 2.7, 'brass');
       drawBrassPin(ctx, scx, armY + 3.5, 2.5, 'steel');
 
       const hookTopY = armY + 5;
-      const baseLen = clamp((baseY - hookTopY) * 0.18, 22, 46);
+      const baseLen = clamp((baseY - hookTopY) * 0.16, 20, 40);
       const zeroY = hookTopY + baseLen;
       const maxScaleCm = Math.max(180, Math.ceil(extension * 4) * 25);
-      const stackMaxH = 5 * (compact ? 5.6 : 7.4) + 12;
+      const stackMaxH = 5 * (compact ? 5.4 : 7.0) + 14;
       const rulerLenPx = Math.max(54, baseY - zeroY - stackMaxH - 6);
       const pxPerCm = rulerLenPx / maxScaleCm;
       const xDrawCm = extension * 100;
@@ -663,17 +685,17 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.lineWidth = maj ? 1.15 : 0.65;
         ctx.beginPath();
         ctx.moveTo(rulerX + 1.5, ry);
-        ctx.lineTo(rulerX + 1.5 + (maj ? 8.5 : med ? 5.8 : 3.5), ry);
+        ctx.lineTo(rulerX + 1.5 + (maj ? 8.0 : med ? 5.5 : 3.2), ry);
         ctx.stroke();
         if (maj) {
-          richText(ctx, `${cm}`, rulerX + rulerW - 3, ry, `700 ${compact ? 6.2 : 7.2}px ${FONT_MONO}`, '#0f172a', 'right');
+          richText(ctx, `${cm}`, rulerX + rulerW - 3, ry, `700 ${compact ? 6.2 : 7.1}px ${FONT_MONO}`, '#0f172a', 'right');
         }
       }
       richText(ctx, 'cm', rulerX + rulerW * 0.5, zeroY - 12, `700 6.8px ${FONT_MONO}`, dark ? '#fde68a' : '#78350f');
 
       ctx.save();
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.5)' : 'rgba(71,85,105,0.5)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.52)' : 'rgba(71,85,105,0.52)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(scx - 16, zeroY);
@@ -709,7 +731,7 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.closePath();
       ctx.fill();
 
-      const discH = compact ? 5.6 : 7.4;
+      const discH = compact ? 5.4 : 7.0;
       const discW = compact ? 28 : 36;
       const stackH = idx * discH;
       ctx.strokeStyle = '#94a3b8';
@@ -733,7 +755,7 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.stroke();
       }
       drawMetalRect(ctx, scx - discW * 0.5 - 2, endY + 7 + stackH, discW + 4, 3.2, { tone: 'steel', radius: 1 });
-      richText(ctx, `${idx}×5 N + ${extraF} N = ${fVal} N`, scx, Math.min(baseY - 6, endY + 17 + stackH), `700 ${compact ? 7.0 : 8.1}px ${FONT_MONO}`, dark ? '#fde68a' : '#78350f');
+      richText(ctx, `${fVal} N`, scx, Math.min(baseY - 7, endY + 17 + stackH), `700 ${compact ? 7.6 : 8.6}px ${FONT_MONO}`, dark ? '#fde68a' : '#78350f');
 
       // Interactive handle on mass hanger to select rowIdx
       const panW = lab.toWorld(scx, endY + 7 + stackH);
@@ -744,89 +766,48 @@ export const GRADE12_SUPPORT_SIMS = [
         st.rowIdx = clamp(Math.round(1 + frac * 4), 1, 5);
       }, { color: sp.color, radius: 8.5, hint: `Ölçüm satırı: ${idx} / 5 (${fVal} N)` });
 
-      // ---------- RIGHT STAGE: 5-Row Dataset Table + F–x Collinearity Sparkline ----------
-      const pRightL = lab.toScreen(-0.85, 2.85);
-      const pRightR = lab.toScreen(6.90, -2.85);
-      const rx = pRightL.x;
-      const ry = pRightL.y;
-      const rightW = pRightR.x - pRightL.x;
-      const hBox = pRightR.y - pRightL.y;
+      // 3) CENTER STAGE: Bolted Anodized F–x Characteristic Oscilloscope
+      const plotX = lx + standW + 12;
+      drawStudioBoard(ctx, plotX, bodyY, plotW, bodyH, dark, { radius: 10, accent: sp.color, gridStep: 0, bolts: true, bezel: 3 });
 
-      const sparkH = compact ? 76 : 104;
-      const tableBot = ry + hBox - sparkH - 12;
+      drawStatusLED(ctx, plotX + 16, bodyY + 14, 3.6, sp.color, true, dark);
+      richText(ctx, narrow ? 'F–x GRAFİĞİ' : 'KUVVET – UZAMA (F–x) EĞRİSİ', plotX + plotW * 0.5 + 4, bodyY + 14, `700 ${compact ? 8.0 : 9.2}px ${FONT_UI}`, toneColor(sp.color, dark));
 
-      ctx.fillStyle = dark ? 'rgba(6, 15, 28, 0.56)' : 'rgba(255, 255, 255, 0.78)';
-      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.14)';
-      ctx.lineWidth = 1.1;
-      rrect(ctx, rx, ry, rightW, tableBot - ry, 10);
+      const pgX = plotX + (narrow ? 21 : compact ? 34 : 42);
+      const pgTop = bodyY + 28;
+      const pgY = bodyY + bodyH - (compact ? 26 : 30);
+      const pgW = plotX + plotW - pgX - 12;
+      const pgH = Math.max(60, pgY - pgTop);
+      const xMaxM = 1.75;
+      const psx = (xm) => pgX + clamp(xm / xMaxM, 0, 1) * pgW;
+      const psy = (fv) => pgY - clamp(fv / 38, 0, 1) * pgH;
+
+      ctx.save();
+      rrect(ctx, pgX, pgTop, pgW, pgH, 5);
+      ctx.fillStyle = dark ? '#040d1a' : '#f8fafc';
       ctx.fill();
-      ctx.stroke();
+      ctx.clip();
 
-      const colsX = [0.07, 0.21, 0.37, 0.59, 0.84].map((p) => rx + rightW * p);
-      const headers = ['#', 'm (kg)', 'F (N)', 'x (cm)', 'x (m)'];
-      const hy = ry + 15;
-      headers.forEach((h, i) => {
-        richText(ctx, h, colsX[i], hy, `700 ${compact ? 7.0 : 8.7}px ${FONT_UI}`, dark ? '#94a3b8' : '#475569');
-      });
-
-      const rowH = Math.max(17, (tableBot - hy - 14) / 5);
-      for (let i = 1; i <= 5; i++) {
-        const yy = hy + 12 + (i - 0.5) * rowH;
-        const active = i === idx;
-        ctx.fillStyle = active
-          ? rgbaFromHex(sp.color, dark ? 0.28 : 0.18)
-          : (i % 2 === 0 ? (dark ? 'rgba(30,41,59,0.38)' : 'rgba(226,232,240,0.42)') : 'transparent');
-        rrect(ctx, rx + 10, yy - rowH * 0.43, rightW - 20, rowH * 0.86, 5);
-        ctx.fill();
-        if (active) {
-          ctx.strokeStyle = sp.color;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-        }
-        const rf = i === idx ? fVal : i * 5;
-        const rxm = rf / sp.k;
-        const rFont = `${active ? '800' : '600'} ${compact ? 7.6 : 9.2}px ${FONT_MONO}`;
-        const colMain = dark ? '#f8fafc' : '#0f172a';
-        richText(ctx, String(i), colsX[0], yy, rFont, colMain);
-        richText(ctx, fmt(rf / 10, 1), colsX[1], yy, rFont, colMain);
-        richText(ctx, fmt(rf, 0), colsX[2], yy, rFont, colMain);
-        richText(ctx, fmt(rxm * 100, 1), colsX[3], yy, rFont, colMain);
-        richText(ctx, fmt(rxm, 2), colsX[4], yy, rFont, toneColor(sp.color, dark));
+      for (let gx = 0; gx <= 7; gx++) {
+        const xx = psx(gx * 0.25);
+        ctx.strokeStyle = dark ? 'rgba(56,189,248,0.12)' : 'rgba(14,165,233,0.14)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(xx, pgTop); ctx.lineTo(xx, pgY); ctx.stroke();
+      }
+      for (let gy = 0; gy <= 35; gy += 5) {
+        const yy = psy(gy);
+        ctx.strokeStyle = dark ? 'rgba(56,189,248,0.12)' : 'rgba(14,165,233,0.14)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(pgX, yy); ctx.lineTo(pgX + pgW, yy); ctx.stroke();
       }
 
-      // Embedded F–x scatter & best-fit collinearity sparkline
-      const spX = rx;
-      const spY = tableBot + 10;
-      const spW = rightW;
-      ctx.fillStyle = dark ? 'rgba(6,14,26,0.72)' : 'rgba(255,255,255,0.88)';
-      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.24)' : 'rgba(14,165,233,0.24)';
-      ctx.lineWidth = 1.1;
-      rrect(ctx, spX, spY, spW, sparkH, 9);
-      ctx.fill();
-      ctx.stroke();
-
-      const pgX = spX + 36;
-      const pgY = spY + sparkH - 18;
-      const pgW = spW - 52;
-      const pgH = sparkH - 32;
-      const xMaxM = 1.75;
-      const psx = (xm) => pgX + (xm / xMaxM) * pgW;
-      const psy = (fv) => pgY - (fv / 38) * pgH;
-
-      ctx.strokeStyle = dark ? 'rgba(203,213,225,0.55)' : 'rgba(51,65,85,0.58)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(pgX, pgY - pgH);
-      ctx.lineTo(pgX, pgY);
-      ctx.lineTo(pgX + pgW, pgY);
-      ctx.stroke();
-
+      // Dashed reference curves for the other two springs
       for (const [key, item] of Object.entries(SPRING_DATA)) {
         if (key === String(st.springKey)) continue;
         ctx.save();
-        ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = rgbaFromHex(item.color, 0.30);
-        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = rgbaFromHex(item.color, 0.34);
+        ctx.lineWidth = 1.25;
         ctx.beginPath();
         ctx.moveTo(psx(0), psy(0));
         ctx.lineTo(psx(35 / item.k), psy(35));
@@ -834,30 +815,122 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.restore();
       }
 
+      // Shaded elastic energy triangle under active point
+      ctx.fillStyle = rgbaFromHex(sp.color, dark ? 0.18 : 0.13);
+      ctx.beginPath();
+      ctx.moveTo(psx(0), psy(0));
+      ctx.lineTo(psx(xM), psy(0));
+      ctx.lineTo(psx(xM), psy(fVal));
+      ctx.closePath();
+      ctx.fill();
+
+      // Active spring line
       ctx.strokeStyle = sp.color;
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.moveTo(psx(0), psy(0));
       ctx.lineTo(psx(35 / sp.k), psy(35));
       ctx.stroke();
+
+      // Active dashed crosshair
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 1.35;
+      ctx.beginPath();
+      ctx.moveTo(psx(xM), pgY);
+      ctx.lineTo(psx(xM), psy(fVal));
+      ctx.lineTo(pgX, psy(fVal));
+      ctx.stroke();
+      ctx.restore();
+
+      // 5 measurement pins
       for (let i = 1; i <= 5; i++) {
         const rf = i === idx ? fVal : i * 5;
         const rxm = rf / sp.k;
-        ctx.fillStyle = i === idx ? '#ef4444' : sp.color;
-        ctx.strokeStyle = dark ? '#0b1526' : '#ffffff';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(psx(rxm), psy(rf), i === idx ? 4.6 : 3.0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        drawBrassPin(ctx, psx(rxm), psy(rf), i === idx ? 4.8 : 3.1, i === idx ? 'red' : 'brass');
       }
-      richText(ctx, 'F (N)', pgX, pgY - pgH - 8, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'center');
-      richText(ctx, '35', pgX - 4, psy(35), `600 6.5px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
-      richText(ctx, 'x (m) · 0 → 1,75', pgX + pgW, pgY + 10, `600 6.8px ${FONT_MONO}`, dark ? '#94a3b8' : '#475569', 'right');
-      richText(ctx, sp.label, pgX + pgW - 2, spY + 11, `700 ${compact ? 7.0 : 8.2}px ${FONT_MONO}`, toneColor(sp.color, dark), 'right');
+      ctx.restore();
 
-      drawStagePill(lab, 'top', `${sp.label} · ${idx}. Satır: F = ${fmt(fVal, 0)} N , x = ${fmt(xCm, 0)} cm (${fmt(xM, 2)} m)`, sp.color, dark, { fontSize: 9.4, height: 21, mono: true });
-      drawStagePill(lab, 'bottom', `Seçili satır · ${fmt(fVal, 0)} N · ${fmt(xM, 2)} m`, sp.color, true, { fontSize: 9.3, height: 20, mono: true });
+      const axCol = dark ? '#cbd5e1' : '#334155';
+      drawArrowPx(ctx, pgX, pgY, pgX, pgTop - 3, axCol, 1.4, 5.2, { outline: false });
+      drawArrowPx(ctx, pgX, pgY, pgX + pgW + 3, pgY, axCol, 1.4, 5.2, { outline: false });
+      richText(ctx, 'F (N)', pgX + 18, pgTop + 8, `700 7.4px ${FONT_MONO}`, axCol);
+      richText(ctx, 'x (m)', pgX + pgW - 4, pgY + 19, `700 7.4px ${FONT_MONO}`, axCol, 'right');
+
+      const tickCol = dark ? '#94a3b8' : '#475569';
+      for (let fv = 0; fv <= 35; fv += 10) {
+        richText(ctx, `${fv}`, pgX - 6, psy(fv), `600 7.2px ${FONT_MONO}`, tickCol, 'right');
+      }
+      for (const xv of [0, 0.5, 1.0, 1.5]) {
+        richText(ctx, fmt(xv, 1), psx(xv), pgY + 9.5, `600 7.2px ${FONT_MONO}`, tickCol);
+      }
+
+      // 4) RIGHT STAGE: 3-Unit Stacked Anodized OLED Instrument Rack
+      const rackX = plotX + plotW + 12;
+      const mGap = 9;
+      const mH = Math.max(46, (bodyH - mGap * 2) / 3);
+
+      drawDigitalMeter(ctx, rackX, bodyY, rackW, mH, {
+        title: 'UYGULANAN KUVVET',
+        value: fmt(fVal, 0),
+        unit: 'N',
+        sub: extraF > 0 ? `${idx}×5 N + ${extraF} N` : `Kütle: ${fmt(fVal / 10, 2)} kg`,
+        accent: '#f59e0b',
+        dark,
+        ledOn: true,
+        radius: 9
+      });
+      drawDigitalMeter(ctx, rackX, bodyY + mH + mGap, rackW, mH, {
+        title: 'YAY UZAMASI (x)',
+        value: fmt(xM, 2),
+        unit: 'm',
+        sub: `${fmt(xCm, 1)} cm`,
+        accent: sp.color,
+        dark,
+        ledOn: true,
+        radius: 9
+      });
+      drawDigitalMeter(ctx, rackX, bodyY + (mH + mGap) * 2, rackW, mH, {
+        title: 'ESNEKLİK ENERJİSİ',
+        value: fmt(ePot, 2),
+        unit: 'J',
+        sub: `${sp.label}`,
+        accent: '#22c55e',
+        dark,
+        ledOn: true,
+        radius: 9
+      });
+
+      // 5) Docked Bottom 5-Point Measurement Bar
+      const f = L.footer;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+      ctx.lineWidth = 1.2;
+      rrect(ctx, f.x, f.y, f.w, f.h, 10);
+      ctx.fill(); ctx.stroke();
+
+      const colW = f.w / 5;
+      for (let i = 1; i <= 5; i++) {
+        const cxCol = f.x + (i - 1) * colW + colW * 0.5;
+        const active = i === idx;
+        const rf = active ? fVal : i * 5;
+        const rxm = rf / sp.k;
+        if (active) {
+          ctx.fillStyle = rgbaFromHex(sp.color, dark ? 0.24 : 0.15);
+          ctx.strokeStyle = sp.color;
+          ctx.lineWidth = 1.3;
+          rrect(ctx, f.x + (i - 1) * colW + 3, f.y + 3, colW - 6, f.h - 6, 7);
+          ctx.fill(); ctx.stroke();
+        } else if (i > 1) {
+          ctx.strokeStyle = dark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.10)';
+          ctx.beginPath(); ctx.moveTo(f.x + (i - 1) * colW, f.y + 8); ctx.lineTo(f.x + (i - 1) * colW, f.y + f.h - 8); ctx.stroke();
+        }
+        richText(ctx, narrow ? `${i}. · ${fmt(rf, 0)} N` : `${i}. ÖLÇÜM · ${fmt(rf, 0)} N`, cxCol, f.y + 16, `700 ${compact ? 7.2 : 8.2}px ${FONT_MONO}`, active ? toneColor(sp.color, dark) : (dark ? '#94a3b8' : '#64748b'));
+        richText(ctx, narrow ? `${fmt(rxm * 100, 1)} cm` : `${fmt(rxm * 100, 1)} cm (${fmt(rxm, 2)} m)`, cxCol, f.y + 35, `700 ${compact ? 7.8 : 9.2}px ${FONT_MONO}`, active ? (dark ? '#f8fafc' : '#0f172a') : (dark ? '#cbd5e1' : '#334155'));
+      }
+      ctx.restore();
     }
   },
 
@@ -1330,7 +1403,8 @@ export const GRADE12_SUPPORT_SIMS = [
       drawBrassPin(ctx, bx + bw - 18, benchY + benchH * 0.5, 3, 'brass');
 
       // 2) LEFT APPARATUS: Bolted Anodized Quantum Threshold Kiosk (GSM / 1 kr Analogy)
-      const leftW = Math.round(bw * 0.40);
+      const stackMeter = bw < 525;
+      const leftW = Math.round(bw * (stackMeter ? 0.46 : 0.40));
       const leftX = bx + 12;
       const kioskH = Math.max(130, benchY - by - 12);
       const kioskY = benchY - kioskH;
@@ -1373,10 +1447,10 @@ export const GRADE12_SUPPORT_SIMS = [
       richText(ctx, '1 kr ↔ h', coinCx, stackBaseY + 13, `700 ${compact ? 7.2 : 8.2}px ${FONT_MONO}`, '#fb923c');
 
       // 3 Calibrated Energy Bars inside Kiosk OLED Window
-      const barAreaW = winW - (compact ? 54 : 68);
+      const barAreaW = winW - (stackMeter ? 47 : compact ? 54 : 68);
       const barTop = winY + 20;
       const barMaxH = Math.max(42, winH - 42);
-      const barW = clamp(barAreaW * 0.25, 22, 46);
+      const barW = clamp(barAreaW * 0.25, 8, 46);
       const threshY = barTop + barMaxH - (bill / 600) * barMaxH;
 
       ctx.save();
@@ -1388,16 +1462,15 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.restore();
 
       const drawKioskBar = (x, val, label, color) => {
-        const bhBar = Math.max(4, (val / 600) * barMaxH);
+        const bhBar = (val / 600) * barMaxH;
         const byBar = barTop + barMaxH - bhBar;
         const bg = ctx.createLinearGradient(x, byBar, x, barTop + barMaxH);
         bg.addColorStop(0, color);
         bg.addColorStop(1, rgbaFromHex(color, 0.45));
         ctx.fillStyle = bg;
-        rrect(ctx, x, byBar, barW, bhBar, 4);
-        ctx.fill();
+        if (bhBar > 0) { rrect(ctx, x, byBar, barW, bhBar, 4); ctx.fill(); }
         richText(ctx, `${fmt(val, 0)}`, x + barW * 0.5, byBar - 8, `700 ${compact ? 7.8 : 8.8}px ${FONT_MONO}`, '#f8fafc');
-        richText(ctx, label, x + barW * 0.5, barTop + barMaxH + 12, `600 ${compact ? 7.2 : 8.2}px ${FONT_UI}`, '#cbd5e1');
+        richText(ctx, stackMeter ? ({'Eşik E₀':'E₀', 'Ödeme':'E', 'Artan E_k':'Eₖ'})[label] : label, x + barW * 0.5, barTop + barMaxH + 12, `600 ${compact ? 7.2 : 8.2}px ${FONT_UI}`, '#cbd5e1');
       };
       const payBarX = winX + 10 + barAreaW * 0.34;
       drawKioskBar(winX + 10 + barAreaW * 0.02, bill, 'Eşik E₀', '#ef4444');
@@ -1418,10 +1491,10 @@ export const GRADE12_SUPPORT_SIMS = [
       // 3) RIGHT APPARATUS: Flagship Vacuum Photoelectric Tube + Recessed OLED Kinetic Energy Meter
       const rightX = leftX + leftW + 16;
       const rightW = bx + bw - 12 - rightX;
-      const meterW = compact ? 104 : clamp(130 * uScale, 110, 148);
+      const meterW = stackMeter ? rightW : compact ? 104 : clamp(130 * uScale, 110, 148);
       const meterH = clamp(82 * uScale, 68, 94);
-      const tubeW = Math.max(150, rightW - meterW - 14);
-      const tubeH = Math.max(112, kioskH - 18);
+      const tubeW = stackMeter ? rightW : rightW - meterW - 14;
+      const tubeH = Math.max(60, kioskH - 18 - (stackMeter ? meterH + 10 : 0));
       const tubeX = rightX;
       const tubeY = benchY - tubeH - 16 * uScale;
 
@@ -1503,8 +1576,8 @@ export const GRADE12_SUPPORT_SIMS = [
       }
 
       // Recessed OLED Kinetic Energy Console on pedestal right beside the vacuum tube
-      const mX = tubeX + tubeW + 14;
-      const mY = benchY - meterH - 16 * uScale;
+      const mX = stackMeter ? tubeX : tubeX + tubeW + 14;
+      const mY = stackMeter ? tubeY - meterH - 10 : benchY - meterH - 16 * uScale;
       drawContactShadow(ctx, mX + meterW * 0.5, benchY + 1, meterW * 0.4, 4, 0.34);
       drawMetalRect(ctx, mX + meterW * 0.5 - 7 * uScale, mY + meterH - 2, 14 * uScale, 16 * uScale, { tone: 'dark', dir: 'h', radius: 2 });
       drawMetalRect(ctx, mX + meterW * 0.5 - 24 * uScale, benchY - 6 * uScale, 48 * uScale, 6 * uScale, { tone: 'steel', dir: 'v', radius: 3 });

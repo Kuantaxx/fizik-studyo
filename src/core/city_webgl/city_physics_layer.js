@@ -1,3 +1,4 @@
+import { crossing } from './rail_math.js';
 /**
  * TYMM FİZİK ŞEHRİ — Live 3D Physics Vector Layer & Monorail Photogate Speed Trap
  * Toggled cleanly via `Fizik Katmanı (L)` — overlays diegetic 3D physics visuals onto the living city:
@@ -158,7 +159,7 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
   gateB.position.copy(gateBPos);
   gateB.rotation.y = Math.PI * 0.5;
   root.add(gateA, gateB);
-  let gatesSnapped = false;
+  let gatesSnapped = false, sA, sB, lastDistance, lastTime;
 
   const trapState = {
     armed: false,
@@ -205,6 +206,7 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
   }
 
   function setEnabled(next) {
+    if (!next) { lastDistance = undefined; trapState.armed = false; }
     enabled = Boolean(next);
     root.visible = enabled;
     return enabled;
@@ -219,7 +221,7 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
   const colMid = new THREE.Color(0xf59e0b);
   const colHigh = new THREE.Color(0xef4444);
 
-  function update(dt, elapsed, { campus, windEff = 1, reduced = false } = {}) {
+  function update(dt, elapsed, { campus, windEff = 1, direction = 1, reduced = false } = {}) {
     // Update waypoint timer even when physics layer is off
     if (waypointRoot.visible) {
       waypointTimer -= dt;
@@ -253,8 +255,8 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
       }
       const halfSpan = Math.min(55, Math.round(totalL * 0.08));
       trapState.gateSpanM = halfSpan * 2;
-      const sA = (bestS - halfSpan + totalL) % totalL;
-      const sB = (bestS + halfSpan) % totalL;
+      sA = (bestS - halfSpan + totalL) % totalL;
+      sB = (bestS + halfSpan) % totalL;
       campus.sampleTrack(sA, gateAPos, tTmp);
       gateA.position.set(gateAPos.x, gateAPos.y - 1.2, gateAPos.z);
       gateA.rotation.set(0, Math.atan2(tTmp.x, tTmp.z), 0);
@@ -273,38 +275,33 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
       trainVelArrow.group.quaternion.setFromUnitVectors(upVec, tmpDir);
       trainVelArrow.setLength(4.0 + tr.speedMs * 0.65);
 
-      // Inward centripetal vector toward Ay Yıldız Meydanı center (0, y, 3.35)
-      tmpInward.set(-tr.pos.x, 0, 3.35 - tr.pos.z);
-      const radiusM = Math.max(40, tmpInward.length());
-      if (tmpInward.lengthSq() > 1) {
-        tmpInward.normalize();
-        trainAccArrow.group.visible = tr.speedMs > 0.5;
+      trainVelArrow.group.visible = tr.speedMs > 0;
+      trainAccArrow.group.visible = tr.acceleration > 0.01;
+      if (trainAccArrow.group.visible) {
+        tmpInward.set(-tmpDir.z, 0, tmpDir.x).normalize().multiplyScalar(Math.sign(tr.curvature));
         trainAccArrow.group.quaternion.setFromUnitVectors(upVec, tmpInward);
-        trainAccArrow.setLength(Math.min(20, 2.2 + (tr.speedMs * tr.speedMs) / 24));
+        trainAccArrow.setLength(Math.min(20, 2 + tr.acceleration));
       }
-
-      // Photogate Speed Trap beam-break detection
-      const distA = Math.hypot(tr.pos.x - gateAPos.x, tr.pos.z - gateAPos.z);
-      const distB = Math.hypot(tr.pos.x - gateBPos.x, tr.pos.z - gateBPos.z);
-      if (!trapState.armed && distA < 12 && tr.speedMs > 0.5) {
+      const timeA = crossing(lastDistance, tr.distance, sA, tr.trackLength, lastTime, elapsed);
+      const timeB = crossing(lastDistance, tr.distance, sB, tr.trackLength, lastTime, elapsed);
+      lastDistance = tr.distance;
+      lastTime = elapsed;
+      if (timeA !== null) {
         trapState.armed = true;
-        trapState.tStart = elapsed;
-        trapState.flashA = 1.0;
-      } else if (trapState.armed && distB < 12) {
-        const dtMeas = Math.max(0.25, elapsed - trapState.tStart);
+        trapState.tStart = timeA;
+        trapState.flashA = 1;
+      }
+      if (trapState.armed && timeB > trapState.tStart && timeB !== null) {
+        const duration = timeB - trapState.tStart;
         trapState.armed = false;
-        trapState.flashB = 1.0;
-        trapState.lastDtSec = +dtMeas.toFixed(2);
-        trapState.lastMeasuredMs = +(trapState.gateSpanM / dtMeas).toFixed(1);
-        trapState.lastCentripetalMs2 = +((trapState.lastMeasuredMs ** 2) / radiusM).toFixed(2);
+        trapState.flashB = 1;
+        trapState.lastDtSec = +duration.toFixed(2);
+        trapState.lastMeasuredMs = +(trapState.gateSpanM / duration).toFixed(1);
+        trapState.lastCentripetalMs2 = +tr.acceleration.toFixed(2);
         onPhotogateMeasure?.({
-          dtSec: trapState.lastDtSec,
-          speedMs: trapState.lastMeasuredMs,
-          centripetalMs2: trapState.lastCentripetalMs2,
-          spanM: trapState.gateSpanM
+          dtSec: trapState.lastDtSec, speedMs: trapState.lastMeasuredMs,
+          centripetalMs2: trapState.lastCentripetalMs2, spanM: trapState.gateSpanM
         });
-      } else if (trapState.armed && elapsed - trapState.tStart > 36) {
-        trapState.armed = false;
       }
     } else {
       trainVecOrigin.visible = false;
@@ -325,15 +322,15 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
     for (let i = 0; i < WIND_ARROWS; i++) {
       const wg = windGrid[i];
       const drift = reduced ? 0 : ((elapsed * (11 * windEff) + wg.phase * 18) % 50) - 25;
-      const x = wg.baseX + drift;
+      const x = wg.baseX + drift*direction;
       const y = wg.y + (reduced ? 0 : Math.sin(elapsed * 1.8 + wg.phase) * 1.1);
       dummy.position.set(x, y, wg.z);
-      dummy.rotation.set(0, 0, -Math.PI / 2);
+      dummy.rotation.set(0, 0, -direction*Math.PI / 2);
       dummy.scale.set(1, arrowLen, 1);
       dummy.updateMatrix();
       windShaftMesh.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(x + arrowLen, y, wg.z);
+      dummy.position.set(x + direction*arrowLen, y, wg.z);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       windHeadMesh.setMatrixAt(i, dummy.matrix);

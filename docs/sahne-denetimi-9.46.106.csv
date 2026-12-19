@@ -1,0 +1,181 @@
+﻿Deney;Başlık;Ekran;Senaryo;Sahne durumu kontrolü;Ek fizik veya düzenek kontrolü;3B bileşen;Gösterge kadraj kontrolü;Duraklatma;Başlangıca dönüş;3B yeniden açılış;1×;2×
+FİZ.9.1.1-yontem;Bilimsel Yöntem ve Kontrollü Deney;Ana ekran;30;38;38;bob;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.2.1;Temel ve Türetilmiş Nicelikler;Ana ekran;27;35;0;gaugeNeedle;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.2.2;Skaler ve Vektörel Nicelikler;Ana ekran;28;36;36;panGroup;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.2.3;Aynı Doğrultulu Vektörler;Ana ekran;26;34;0;cart;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.2.4;Vektörlerin Toplanması ve Bileşenlerine Ayrılması;Ana ekran;30;38;38;arrowR;0;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.2.4-zengin;Ölçekli Vektörlerin Bileşkesi (k₁A + k₂B + k₃C);Ana ekran;31;39;0;vR;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.2.4-destek;İki Vektörün Adım Adım Toplanması (Kareli Düzlem);Ana ekran;27;35;35;vecR;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.2.5;Doğadaki Dört Temel Kuvvet;Ana ekran;20;28;0;parts;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.2.6;Hareketin Temel Kavramları (Konum, Yol, Yer Değiştirme, Sürat, Hız);Ana ekran;23;31;0;cart;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.2.6-zengin;Sürat Göstergesinden Hız Göstergesine (Pusula + GPS);Ana ekran;25;33;0;car;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.2.7;Lunapark Hareket Haritası (Öteleme, Dönme ve Titreşim);Ana ekran;30;38;38;groups;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.1;Basınç ve Yüzey Alanı (Katı Basıncı);Ana ekran;21;29;29;block;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.2;Sıvı Basıncı ve Bileşik Kaplar;Ana ekran;22;30;30;probe;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.2-uboru;U-Borusu ve Sıvı Basıncı;Ana ekran;21;29;29;menL;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.3;Sıvılarda Basıncın Günlük Hayat Uygulamaları (Pascal İlkesi ve Hidrolik);Ana ekran;24;32;32;pistR;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.4;Açık Hava Basıncı ve Barometre;Ana ekran;20;28;0;pivot;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.4-manometre;Açık ve Kapalı Uçlu Manometre;Ana ekran;23;31;0;liqL;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.5;Kaldırma Kuvvetini Etkileyen Değişkenler (Arşimet İlkesi);Ana ekran;28;36;0;block;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.5-tasirma;Taşırma Kabı ve Kaldırma Kuvveti;Ana ekran;24;32;32;obj;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.5-zengin;Hava Kesesi ve Denizaltı Dalış Dengesi;Ana ekran;24;32;0;carrier;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.5-destek;Yüzen Bardağa Madenî Para Ekleme (Kaldırma Kuvveti);Ana ekran;25;33;0;coins;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.6;Kaldırma Kuvveti ve Sıvı Basınç Kuvveti İlişkisi;Ana ekran;24;32;32;block;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.7;Akışkanlarda Sürat–Basınç İlişkisi: Bernoulli İlkesi (Venturi Borusu);Ana ekran;21;29;0;pipe;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.7-kanat;Bernoulli İlkesi: Kanat ve Çatı;Ana ekran;23;31;0;wingGrp;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.7-zengin;Motorsuz Model Uçak (Planör) ve Süzülme Menzili;Ana ekran;25;33;0;glider;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.3.7-destek;İki Kâğıt Arasına Üfleme (Bernoulli Gösteri Deneyi);Ana ekran;19;27;0;left;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.4.1;İç Enerji, Isı ve Sıcaklık;Ana ekran;24;32;32;bA;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.4.2;Öz Isı ve Isı Sığası;Ana ekran;24;32;0;items;12;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.4.2-zengin;Özel Termometre Tasarımı ve Ölçeklendirme (°X – °C – K);Ana ekran;25;33;33;tC;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.4.3;Hâl Değişimi ve Isınma Eğrisi;Ana ekran;19;27;0;b;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.4.4;Isıl Denge ve Kalorimetre;Ana ekran;28;36;36;hotBlk;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.4.4-buzsu;Buz–Su Karışımında Isıl Denge;Ana ekran;24;32;0;iceCubes;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.4.5;Isı Aktarım Yolları;Ana ekran;26;34;0;hotBlk;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.4.5-zengin;Bimetal Termostat ve Isı Pompası;Ana ekran;25;33;0;fan;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.4.6;Katı Maddelerde Isı İletim Hızı;Ana ekran;30;38;38;sample;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.9.4.6-zengin;Çok Katmanlı Bina Isı Yalıtımı ve U-Değeri;Ana ekran;27;35;0;ins;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.1.1;Yatay Doğrultuda Sabit Hızlı Hareket;Ana ekran;23;31;31;carA;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.1.1-destek;Günlük Hayattan Adım Adım Hareket Grafiği Okuma;Ana ekran;22;30;30;bike;6;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.1.2;İvme ve Hız Değişimi (Bir Boyutta Sabit İvmeli Hareket);Ana ekran;18;26;0;carA;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.1.3;Yatay Doğrultuda Sabit İvmeli Hareket Grafikleri;Ana ekran;21;29;0;carA;9;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.1.3-fren;Tepki Süresi ve Durma Mesafesi;Ana ekran;24;32;0;car;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.1.3-zengin;Çoklu Hareketli ve Hareket Grafikleri;Ana ekran;28;36;36;carA;12;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.2.1;İş ve Kuvvet–Yer Değiştirme Grafiği;Ana ekran;24;32;0;crate;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.2.2;İş ve Güç (Kule Vinç);Ana ekran;21;29;29;load;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.2.3;Enerji Biçimleri ve Dönüşüm Zinciri;Ana ekran;24;32;32;hub;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.2.4;Mekanik Enerjinin Korunumu;Ana ekran;21;29;0;ball;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.2.5;Yenilenebilen ve Yenilenemeyen Enerji Kaynakları;Ana ekran;22;30;30;hub;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.2.5-zengin;Enerji Tasarruflu Aydınlatma ve Akıllı Bina Modeli;Ana ekran;28;36;0;pods;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.1;Elektrik Devresi ve Potansiyel Farkı (Su Tesisatı Analojisi);Ana ekran;19;27;0;valveWheel;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.2;Elektrik Yükünün Hareketi ve Elektrik Akımı (Katı–Sıvı İletimi);Ana ekran;20;28;28;carriers;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.3;Elektrik Akımı ve Ohm Yasası;Ana ekran;18;26;26;carriers;9;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.3-direnc;İletkenin Direnci ve Reosta;Ana ekran;25;33;0;slider;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.3-zengin;Sıcaklığın Dirence Etkisi ve Direnç Renk Kodları;Ana ekran;24;32;0;bands;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.4;Dirençlerin Seri, Paralel ve Birleşik Bağlanması (Karışık Devre);Ana ekran;27;35;0;rMats;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.4-lamba;Lamba Parlaklığı ve Elektriksel Güç;Ana ekran;25;33;0;bulbs;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.4-olcum;Ampermetre ve Voltmetre Bağlantısı;Ana ekran;22;30;0;bulb;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.4-zengin;Wheatstone Köprüsü ve Bilinmeyen Direnç;Ana ekran;28;36;0;galv;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.4-destek;Temel Seri ve Paralel Devre (Rehberli Veri Tablosu);Ana ekran;24;32;0;load1;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.5;Üreteçleri Seri ve Paralel Bağlama;Ana ekran;22;30;0;cell1;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.5-zengin;EMK (ε), İç Dirençli Üreteç ve Batarya Süresi;Ana ekran;25;33;33;wiper;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.6;Aşırı Yük ve Sigorta Koruması;Ana ekran;26;34;0;lever;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.3.7;Topraklama ve Kaçak Akım Rölesi;Ana ekran;21;29;0;lever;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.1;Periyodik Hareketler: Basit Sarkaç ve Yay Sarkacı;Ana ekran;30;38;0;bob;6;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.1-zengin;Sarkaç ve Yay Periyodu Deneyi;Ana ekran;25;33;0;bob;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.2;Enine ve Boyuna Dalgalar;Ana ekran;23;31;31;beads;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.2-destek;Milimetrik Kâğıtta Dalga Boyu ve Genlik Ölçümü;Ana ekran;22;30;30;beads;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.3;Dalgaların Sınıflandırılması;Ana ekran;25;33;0;channels;0;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.4;Yay Dalgaları ve Yansıma;Ana ekran;21;29;29;leftBeads;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.4-ortam;Ses ve Işık Dalgalarının Farklı Ortamlarda Yayılması;Ana ekran;28;36;0;laneA;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.4-girisim;Yay Atmalarının Girişimi;Ana ekran;25;33;33;beads;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.5;Su Dalgalarında Yansıma ve Kırılma;Ana ekran;27;35;35;geo;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.6;Rezonans ve Sismik İzolatör;Ana ekran;21;29;0;buildings;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.6-ses;Ses Dalgaları ve Rezonans;Ana ekran;27;35;0;pingPong;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.6-zengin;Gerilmiş Müzik Teli: Frekans ve Harmonikler;Ana ekran;28;36;0;segs;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.10.4.7;Deprem Dalgaları ve Sismograf;Ana ekran;24;32;32;station;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.1;Serbest Düşme;Ana ekran;25;33;33;ball;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.1-vakum;Vakumda Serbest Düşme;Ana ekran;22;30;30;ball;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.2;Yer Çekimi İvmesi Ölçümü;Ana ekran;22;30;30;ball;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.2-dusey;İlk Hızlı Serbest Düşme (Düşey Atış);Ana ekran;22;30;30;ball;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.2-zengin;Gezegenlerde Çekim İvmesi ve Hareketli Referans;Ana ekran;23;31;0;rig;6;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.3;İki Boyutta Sabit İvmeli Hareket (Yatay Atış);Ana ekran;21;29;29;ballA;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.3-egik;İki Boyutta Sabit İvmeli Hareket (Eğik Atış);Ana ekran;25;33;0;ball;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.3-zengin;İki Boyutta Sabit İvmeli Hareket: Hareketli Referans ve Farklı Yükseklikler;Ana ekran;26;34;0;proj;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.3-destek;Özel Üçgenlerle Tek Vektörü Bileşenlerine Ayırma;Ana ekran;21;29;0;vecF;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.4;Newton’ın Hareket Yasaları (Atwood Düzeneği);Temel;30;38;0;pulleyStation;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.4;Newton’ın Hareket Yasaları (Atwood Düzeneği);İleri;30;38;0;pulleyStation;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.4-destek;Tek Cisimde Newton Yasaları ve Yatay Sürtünme;Ana ekran;22;30;0;crate;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.5;Serbest Cisim Diyagramı (Eğik Düzlem);Ana ekran;24;32;32;box;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.5-asansor;Asansörde Dinamometre;Ana ekran;23;31;31;cabin;6;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.6;Statik ve Kinetik Sürtünme;Ana ekran;27;35;35;block;6;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.7;Sürtünme Kuvveti ve Temas Alanı;Ana ekran;21;29;0;block;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.8;Limit Hız ve Hava Direnci;Ana ekran;21;29;0;canopy;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.9;Düzgün Çembersel Hareket: Yörünge ve Hız Vektörü;Ana ekran;23;31;0;puck;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.9-konik;Düzgün Çembersel Hareket: Konik Sarkaç;Ana ekran;21;29;0;bob;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.9-silindir;Düzgün Çembersel Hareket: Döner Silindir;Ana ekran;24;32;0;block;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.9-zengin;Yarış Arabası Aerodinamiği: Bastırma Kuvveti ve Viraj Hızı;Ana ekran;25;33;0;bodyGrp;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.10;Düzgün Çembersel Hareket: Eğimli Viraj ve Merkezcil Kuvvet;Ana ekran;24;32;0;bankGroup;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.10-yatay;Düzgün Çembersel Hareket: Yatay Viraj;Ana ekran;24;32;32;car;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.1.10-zengin;Sürtünmeli Eğimli Viraj ve ABS Fren Güvenliği;Ana ekran;25;33;0;deckPivot;6;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.1;Elektriksel Kuvvet (Coulomb Yasası);Ana ekran;22;30;30;q1;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.2;Elektriksel Alan (2B Bileşke);Ana ekran;24;32;0;probe;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.3;Faraday Kafesi ve Zırhlama;Ana ekran;20;28;0;cage;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.4;Mıknatıs ve Manyetik Alan;Ana ekran;20;28;0;sensors;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.4-zengin;Diyamanyetik, Paramanyetik ve Ferromanyetik Maddeler;Ana ekran;23;31;0;dipoles;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.5;Düz Telin Manyetik Alanı;Ana ekran;21;29;29;needle;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.6;Akım Makarası Manyetik Alanı;Ana ekran;21;29;29;winding;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.7;Elektromıknatısların Kullanım Alanları;Ana ekran;27;35;35;magGrp;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.8;Akım Geçen Tele Manyetik Kuvvet;Ana ekran;25;33;33;wire;9;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.8-paralel;Paralel Teller Arası Manyetik Kuvvet;Ana ekran;25;33;0;w1;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.9;Elektrik Motorunun Çalışma Prensibi ve Manyetik Kuvvet;Ana ekran;23;31;0;rotorGroup;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.10;Manyetik Akı ve Yüzey Açısı;Ana ekran;22;30;30;coilGroup;9;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.11;İndüksiyon Akımı ve İndüksiyon Gerilimi (Faraday–Lenz Yasaları);Ana ekran;21;29;0;m1;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.11-ray;Manyetik Alanda Kayan Çubuk;Ana ekran;29;37;0;rod;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.11-zengin;Metal Dedektörü: Girdap Akımı ve Cevher Tespiti;Ana ekran;25;33;0;target;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.12;Alternatif (Değişken) Akım (Alternatör);Ana ekran;21;29;0;rotorGroup;9;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.13;İdeal Transformatör;Ana ekran;26;34;34;pRings;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.2.13-iletim;Elektrik İletim Hattı ve Transformatör;Ana ekran;22;30;0;pulses;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.1;Işık Şiddeti, Işık Akısı ve Aydınlanma;Ana ekran;21;29;29;emitter;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.2;Düzlem Aynada Yansıma;Yansıma;15;23;0;mirror;0;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.2;Düzlem Aynada Yansıma;Görüntü;18;26;0;mirror;0;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.2;Düzlem Aynada Yansıma;Birleşik;24;32;0;mirror;0;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.2;Düzlem Aynada Yansıma;Periskop;18;26;0;periscope;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.3;Küresel Aynalar: 4 Temel Özel Işın;Ana ekran;22;30;0;mirror;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.4;Küresel Aynalar: Odak Keşfi ve Görüntü;Işınlar;28;36;36;mirror;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.4;Küresel Aynalar: Odak Keşfi ve Görüntü;Görüntü;27;35;35;mirror;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.4;Küresel Aynalar: Odak Keşfi ve Görüntü;Birleşik;30;38;38;mirror;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.4-destek;Hazır Modelde Küresel Ayna ve Mercek Görüntüsü;Ana ekran;25;33;0;objArr;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.5;Snell Yasası ve Tam Yansıma;Ana ekran;22;30;30;incRay;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.5-zengin;Paralel Yüzlü Ortamda Yanal Kayma ve Refraktometre;Ana ekran;25;33;0;slab;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.6;Görünür Derinlik ve Kırılma;Ana ekran;21;29;0;realCoin;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.7;Fiber Optik Kablo ve Tam Yansıma;Ana ekran;21;29;0;source;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.8;Prizmalar ve Birleşik Sistemlerde Işın Yolu;Prizmalar;21;29;0;prisms;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.8;Prizmalar ve Birleşik Sistemlerde Işın Yolu;Renk ayrışması;24;32;0;prisms;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.9;Mercekler: Odak Keşfi ve Görüntü;Işınlar;27;35;35;emitter;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.9;Mercekler: Odak Keşfi ve Görüntü;Görüntü;27;35;35;emitter;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.9;Mercekler: Odak Keşfi ve Görüntü;Birleşik;30;38;38;emitter;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.10;Mercekler: Görüntü Hesabı ve Büyüteç;Ana ekran;23;31;0;obj;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.10-goz;Göz Kusurları ve Mercekler;Ana ekran;23;31;0;eyeGrp;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.11.3.10-zengin;Birleşik Optik Sistem: Teleskop (Kepler) ve Mikroskop;Ana ekran;24;32;0;tube;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.1.1;Tork ve Dönme Dengesi;Ana ekran;27;35;0;beamGroup;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.1.1-destek;Dik Kuvvetle Tork ve Kütle Merkezi;Ana ekran;25;33;0;pivot;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.1.2;Denge, Kütle Merkezi ve Ağırlık Merkezi;Ana ekran;27;35;35;comMarker;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.1.3;İtme (İmpuls) ve Momentum Değişimi;Temel;25;33;33;p1;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.1.3;İtme (İmpuls) ve Momentum Değişimi;İleri;20;28;28;p1;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.1.3-zengin;Balistik Sarkaç ve Momentum–Enerji Korunumu;Ana ekran;25;33;33;block;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.1.4;Momentumun Korunumu (Çarpışma ve Patlama);Ana ekran;31;39;39;p1;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.1.4-zengin;Su Roketi Tasarımı (Basınç, Su Oranı ve İrtifa);Ana ekran;25;33;0;rocket;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.1.5;Eylemsizlik Momenti ve Yuvarlanma;Ana ekran;24;32;32;meshes;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.1.6;Açısal Momentumun Korunumu;Ana ekran;20;28;0;mass1;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.2.1;Yay Sabiti Deneyi (Hooke Yasası);Ana ekran;21;29;0;springItems;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.2.1-destek;Hazır Veri Tablosuyla Yay Deneyi;Ana ekran;21;29;0;spring;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.2.2;Yay Sabiti ve Geri Çağırıcı Kuvvet (Hooke Yasası);Ana ekran;18;26;26;blk;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.2.2-zengin;Yayların Seri, Paralel ve Karışık Bağlanması;Ana ekran;28;36;0;massBlk;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.2.3;Esneklik Potansiyel Enerjisi;Ana ekran;21;29;29;blk;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.2.4;Sürtünme Kuvvetinin Yaptığı İş;Ana ekran;21;29;29;blk;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.2.5;Enerjinin Dönüşümü ve Korunumu (Yay ve Eğik Düzlem);Ana ekran;21;29;0;ball;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.2.6;Mekanik Sistemlerin Verimi;Ana ekran;26;34;0;ramp;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.2.6-zengin;Elektrikli ve Benzinli Araç Enerji Verimliliği;Ana ekran;22;30;0;ev;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.3.1;Su Dalgalarında Kırınım;Ana ekran;21;29;29;jawTop;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.3.2;Su Dalgalarında Girişim;Ana ekran;28;36;36;buoy;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.3.3;Işıkta Girişim: Çift Yarık Deneyi (Young);Ana ekran;21;29;29;screen;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.3.3-destek;Su Dalgası Analojisiyle Çift Yarıkta Işık Girişimi;Ana ekran;21;29;0;slit1;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.3.4;Işıkta Kırınım (Tek Yarık Deneyi);Ana ekran;21;29;29;surf;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.3.5;Elektromanyetik Dalga Spektrumu (Tayfı);Ana ekran;26;34;0;eGeo;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.3.5-zengin;Elektromanyetik Dalgaların Polarizasyonu (Malus Yasası);Ana ekran;24;32;0;p2;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.3.6;Işık Renkleri ve Renk Ayrışması;Ana ekran;26;34;0;prism;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.3.7;Dalga Kullanan Cihazlar;Ana ekran;29;37;0;ringRig;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.3.7-zengin;Ultrason Transdüseri ve Tıbbi Görüntüleme (Piezoelektrik);Ana ekran;25;33;0;target;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.1;Siyah Cisim Işıması ve Planck;Ana ekran;26;34;34;core;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.2;Fotoelektrik Etki ve Foton (Fotoelektrik Olay);Ana ekran;25;33;0;electrons;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.2-destek;Fotoelektrik Analojisi: GSM Faturası ve 1 Kuruş (Planck);Ana ekran;22;30;0;packets;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.3;Fotoelektrik Etkinin Uygulamaları;Ana ekran;25;33;0;door;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.4;Yarı İletkenler ve Işık Diyodu;Ana ekran;21;29;0;dome;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.4-zengin;NPN Transistör: Anahtarlama ve Akım Yükseltme;Ana ekran;28;36;0;rbBody;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.4-destek;Diyotun Düz ve Ters Bağlanması (Tek Yönlü Valf);Ana ekran;21;29;0;flapPivot;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.5;Süper İletkenlik ve Manyetik Kaldırma (Meissner Etkisi);Ana ekran;23;31;0;magGroup;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.6;Standart Model ve Parçacıklar;Ana ekran;22;30;0;quarks;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.7;Modern Atom Teorisi ve Atomun Yapısı;Ana ekran;22;30;0;nucleons;6;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.8;Nükleer Enerji: Fisyon ve Füzyon;Ana ekran;20;28;0;rod;3;Geçti;Geçti;Geçti;Geçti;Geçti
+FİZ.12.4.8-radyoaktivite;Nükleer Enerji ve Radyasyon (Radyoaktif Bozunma ve Yarı Ömür);Ana ekran;23;31;0;nuclei;3;Geçti;Geçti;Geçti;Geçti;Geçti

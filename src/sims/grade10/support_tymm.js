@@ -7,6 +7,7 @@
  */
 import { clamp, fmt } from '../../core/math.js';
 import { drawRichCtxText } from '../../core/canvas2d.js';
+import { getStageLayout, drawStageHeader } from '../grade9/g9_visual_kit.js';
 import {
   drawArrowPx,
   drawAtmosphere,
@@ -347,36 +348,40 @@ export const GRADE10_SUPPORT_SIMS = [
       st.x0 = st.x0 ?? 10;
       st.timeS = st.timeS ?? 5;
       st.t = 0;
-      st.liveX = st.x0;
+      st.animT = null;
+      st.liveX = st.x0 + st.speed * st.timeS;
     },
     onControlChange(st) {
+      st.animT = null;
       st.liveX = (st.x0 ?? 10) + (st.speed ?? 6) * (st.timeS ?? 5);
     },
     update(st, dt) {
       const step = clamp(dt || 0, 0, 0.05);
-      st.animT = ((st.animT || 0) + step) % 10;
+      if (!step) return;
+      st.animT = (cyclistTime(st) + step) % 10;
       st.liveX = (st.x0 ?? 10) + (st.speed ?? 6) * st.animT;
     },
     measure(st) {
       const v = clamp(st.speed ?? 6, 2, 12);
       const x0 = clamp(st.x0 ?? 10, 0, 20);
-      const timeS = clamp(st.timeS ?? 5, 0, 10);
+      const timeS = cyclistTime(st);
+      const precision = Number.isInteger(timeS) ? 0 : 2;
       const dx = v * timeS;
       const xCur = x0 + dx;
       const curveFn = (t) => x0 + v * t;
       const b = sampleBounds(curveFn, 0, 10, [0, xCur]);
       return {
         metrics: [
-          { label: 'Konum x(t)', value: fmt(xCur, 0), unit: 'm' },
-          { label: 'Yer Değiştirme Δx', value: fmt(dx, 0), unit: 'm' },
+          { label: 'Konum x(t)', value: fmt(xCur, precision), unit: 'm' },
+          { label: 'Yer Değiştirme Δx', value: fmt(dx, precision), unit: 'm' },
           { label: 'Eğim (Δx / Δt)', value: fmt(v, 0), unit: 'm/s' },
           { label: 'Başlangıç x₀', value: fmt(x0, 0), unit: 'm' }
         ],
         headers: ['t (s)', 'x₀ (m)', 'Yer değiştirme (m)', 'x(t) (m)', 'Eğim v (m/s)'],
-        row: [fmt(timeS, 0), fmt(x0, 0), fmt(dx, 0), fmt(xCur, 0), fmt(v, 0)],
+        row: [fmt(timeS, precision), fmt(x0, 0), fmt(dx, precision), fmt(xCur, precision), fmt(v, 0)],
         note: timeS === 0
           ? `t = 0 anında grafik dikey ekseni x₀ = ${fmt(x0, 0)} m noktasında keser.`
-          : `Okuma: t = ${fmt(timeS, 0)} s → x = ${fmt(xCur, 0)} m. Hız: (${fmt(xCur, 0)} − ${fmt(x0, 0)}) / ${fmt(timeS, 0)} = ${fmt(v, 0)} m/s.`,
+          : `Okuma: t = ${fmt(timeS, precision)} s → x = ${fmt(xCur, precision)} m. Hız: (${fmt(xCur, precision)} − ${fmt(x0, 0)}) / ${fmt(timeS, precision)} = ${fmt(v, 0)} m/s.`,
         plot: {
           title: 'Konum–Zaman (x–t) Grafiği',
           xLabel: 'Zaman t (s)',
@@ -387,7 +392,7 @@ export const GRADE10_SUPPORT_SIMS = [
           yMax: Math.max(b.yMax, 40),
           curveFn,
           seriesLabel: `Konum ve zaman`,
-          point: { x: timeS, y: curveFn(timeS), label: `(${fmt(timeS, 0)}, ${fmt(xCur, 0)})` }
+          point: { x: timeS, y: curveFn(timeS), label: `(${fmt(timeS, precision)}, ${fmt(xCur, precision)})` }
         }
       };
     },
@@ -395,59 +400,70 @@ export const GRADE10_SUPPORT_SIMS = [
       lab.setView(0, 0, 15.2, '', 8.6);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
-      const dark = lab.isDark;
+      const dark = Boolean(lab.isDark);
       const v = clamp(st.speed ?? 6, 2, 12);
       const x0 = clamp(st.x0 ?? 10, 0, 20);
       const timeS = Math.round(clamp(st.timeS ?? 5, 0, 10));
-      const tEff = (st.animT && st.animT > 0.02) ? st.animT : timeS;
+      const isPlaying = Number.isFinite(st.animT);
+      const tEff = cyclistTime(st);
       const dx = v * tEff;
       const xCur = x0 + dx;
       const maxX = 140;
-      const compact = lab.height < 300 || lab.width < 540;
 
-      // ---------- TOP: Open-Stage Park Bike Lane ----------
-      const pRoadTL = lab.toScreen(-6.9, 3.25);
-      const pRoadBR = lab.toScreen(6.9, 1.55);
-      const rx = pRoadTL.x + clamp(lab.width * 0.03, 14, 28);
-      const rw = (pRoadBR.x - pRoadTL.x) - clamp(lab.width * 0.06, 28, 56);
+      const L = getStageLayout(lab, { headerH: 50, footerH: 50, padX: 14, padY: 10, gap: 10 });
+      const compact = L.body.w < 580 || L.body.h < 225;
+
+      // 1) Flagship Studio Header
+      drawStageHeader(ctx, L.header, 'Sabit Hızlı Bisiklet Pisti · Canlı x–t Analizörü', {
+        subtitle: `t = ${fmt(tEff, isPlaying ? 1 : 0)} s anında bisikletli ${fmt(xCur, isPlaying ? 1 : 0)} m konumunda · x–t doğrusunun eğimi sabit hızı verir`,
+        badge: `v = ${fmt(v, 0)} m/s`,
+        accent: '#0ea5e9',
+        dark
+      });
+
+      const { x: bodyX, y: bodyY, w: bodyW, h: bodyH } = L.body;
+      const topH = clamp(bodyH * 0.34, 78, 124);
+      const botY = bodyY + topH + 12;
+      const botH = Math.max(115, bodyH - topH - 12);
+
+      // 2) TOP STAGE: Framed Scenic Park Bike Track
+      drawStudioBoard(ctx, bodyX, bodyY, bodyW, topH, dark, { radius: 10, accent: '#0ea5e9', gridStep: 0, bolts: true, bezel: 3 });
+
+      const rx = bodyX + clamp(bodyW * 0.04, 16, 30);
+      const rw = bodyW - clamp(bodyW * 0.08, 32, 60);
       const roadH = compact ? 13 : 16;
-      const ry = pRoadBR.y - roadH - 6;
-      const stripY = pRoadTL.y;
+      const ry = bodyY + topH - roadH - (compact ? 18 : 21);
+      const stripY = bodyY + 6;
       const pxOf = (xm) => rx + clamp(xm / maxX, 0, 1) * rw;
 
       ctx.save();
-      rrect(ctx, rx - 6, stripY - 2, rw + 12, ry - stripY + 4, 8);
+      rrect(ctx, rx - 6, stripY, rw + 12, Math.max(18, ry - stripY + 2), 7);
       ctx.clip();
-      drawAtmosphere(ctx, rx - 6, stripY - 2, rw + 12, ry - stripY + 4,
+      drawAtmosphere(ctx, rx - 6, stripY, rw + 12, Math.max(18, ry - stripY + 2),
         dark ? '#0b2239' : '#7dd3fc',
         dark ? '#10324a' : '#bae6fd',
-        dark ? '#12382c' : '#bbf7d0', 0.62);
-      // Soft park clouds & stylized tree-line silhouette behind bike lane
-      ctx.fillStyle = dark ? 'rgba(203, 213, 225, 0.08)' : 'rgba(255, 255, 255, 0.66)';
+        dark ? '#12382c' : '#bbf7d0', 0.64);
+      ctx.fillStyle = dark ? 'rgba(203, 213, 225, 0.08)' : 'rgba(255, 255, 255, 0.68)';
       for (let c = 0; c < 4; c++) {
         const cx = rx + rw * (0.14 + c * 0.24);
         const cy = stripY + (ry - stripY) * (0.28 + (c % 2) * 0.14);
         ctx.beginPath();
-        ctx.ellipse(cx, cy, 24, 6.5, 0, 0, Math.PI * 2);
-        ctx.ellipse(cx + 12, cy + 2, 16, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, 22, 5.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 11, cy + 2, 15, 4.5, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       for (let tr = 0; tr < 9; tr++) {
-        const tx = rx + 26 + (tr * (rw - 52)) / 8;
-        const th = 12 + (tr % 3) * 5;
-        ctx.fillStyle = dark ? 'rgba(21, 128, 61, 0.34)' : 'rgba(22, 163, 74, 0.34)';
+        const tx = rx + 24 + (tr * (rw - 48)) / 8;
+        const th = 11 + (tr % 3) * 4.5;
+        ctx.fillStyle = dark ? 'rgba(21, 128, 61, 0.36)' : 'rgba(22, 163, 74, 0.34)';
         ctx.beginPath();
-        ctx.arc(tx, ry - th * 0.72, th * 0.62, 0, Math.PI * 2);
+        ctx.arc(tx, ry - th * 0.72, th * 0.58, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = dark ? 'rgba(120, 53, 15, 0.45)' : 'rgba(120, 53, 15, 0.36)';
-        ctx.fillRect(tx - 1.5, ry - th * 0.4, 3, th * 0.4);
+        ctx.fillRect(tx - 1.4, ry - th * 0.4, 2.8, th * 0.4);
       }
       ctx.restore();
-      ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(51, 65, 85, 0.20)';
-      ctx.lineWidth = 1.1;
-      rrect(ctx, rx - 6, stripY - 2, rw + 12, ry - stripY + 2, 8);
-      ctx.stroke();
-      // Reflective roadside curb stone bands
+
       for (let ci = 0; ci < 20; ci++) {
         const cw = (rw + 8) / 20;
         ctx.fillStyle = ci % 2 === 0 ? (dark ? '#64748b' : '#cbd5e1') : (dark ? '#334155' : '#94a3b8');
@@ -473,48 +489,44 @@ export const GRADE10_SUPPORT_SIMS = [
 
       const x0Px = pxOf(x0);
       const xCurPx = pxOf(xCur);
-      if (dx > 0) {
+      if (dx > 0.2) {
         const ribG = ctx.createLinearGradient(x0Px, 0, xCurPx, 0);
         ribG.addColorStop(0, 'rgba(34,197,94,0.58)');
         ribG.addColorStop(1, 'rgba(16,185,129,0.92)');
         ctx.fillStyle = ribG;
         rrect(ctx, x0Px, ry + 3, Math.max(4, xCurPx - x0Px), roadH - 6, 3);
         ctx.fill();
-        if (xCurPx - x0Px > 46) {
-          richText(ctx, `Δx = +${dx} m`, (x0Px + xCurPx) * 0.5, ry + roadH * 0.5 + 0.3, `700 ${compact ? 7.2 : 8.3}px ${FONT_MONO}`, '#052e16');
+        if (xCurPx - x0Px > 52) {
+          richText(ctx, `Δx = +${fmt(dx, isPlaying ? 1 : 0)} m`, (x0Px + xCurPx) * 0.5, ry + roadH * 0.5 + 0.3, `700 ${compact ? 7.2 : 8.2}px ${FONT_MONO}`, '#052e16');
         }
       }
 
       for (let xm = 0; xm <= maxX; xm += 10) {
         const px = pxOf(xm);
         const major = xm % 20 === 0;
-        ctx.strokeStyle = dark ? (major ? '#cbd5e1' : 'rgba(148,163,184,0.4)') : (major ? '#334155' : 'rgba(71,85,105,0.4)');
+        ctx.strokeStyle = dark ? (major ? '#cbd5e1' : 'rgba(148,163,184,0.38)') : (major ? '#334155' : 'rgba(71,85,105,0.38)');
         ctx.lineWidth = major ? 1.2 : 0.7;
         ctx.beginPath();
         ctx.moveTo(px, ry + roadH);
         ctx.lineTo(px, ry + roadH + (major ? 4.5 : 2.5));
         ctx.stroke();
         if (major) {
-          richText(ctx, `${xm} m`, px, ry + roadH + (compact ? 11 : 13), `600 ${compact ? 7.3 : 8.6}px ${FONT_MONO}`, dark ? '#cbd5e1' : '#334155');
+          richText(ctx, `${xm} m`, px, ry + roadH + (compact ? 11 : 12), `600 ${compact ? 7.2 : 8.2}px ${FONT_MONO}`, dark ? '#cbd5e1' : '#334155');
         }
       }
 
       for (let second = 0; second <= 10; second += 2) {
         const xTick = pxOf(x0 + v * second);
-        const active = Math.abs(second - timeS) < 0.001;
-        ctx.strokeStyle = active ? '#ffc87f' : 'rgba(110, 229, 198, 0.70)';
-        ctx.lineWidth = active ? 2.6 : 1.1;
+        const active = Math.abs(second - tEff) < 0.35;
+        ctx.strokeStyle = active ? '#fbbf24' : 'rgba(110, 229, 198, 0.70)';
+        ctx.lineWidth = active ? 2.4 : 1.0;
         ctx.beginPath();
         ctx.moveTo(xTick, ry + 1);
         ctx.lineTo(xTick, ry + roadH - 1);
         ctx.stroke();
-        ctx.fillStyle = active ? '#ffda9d' : '#b6e6d7';
-        ctx.beginPath();
-        ctx.arc(xTick, ry + 3.5, active ? 3.6 : 2.0, 0, Math.PI * 2);
-        ctx.fill();
       }
 
-      const flagH = compact ? 24 : 32;
+      const flagH = compact ? 22 : 28;
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -524,103 +536,97 @@ export const GRADE10_SUPPORT_SIMS = [
       ctx.fillStyle = '#f59e0b';
       rrect(ctx, x0Px, ry - flagH, 30, 12, 2.5);
       ctx.fill();
-      richText(ctx, `x₀=${x0}`, x0Px + 15, ry - flagH + 6, `800 7.1px ${FONT_MONO}`, '#0f172a');
+      richText(ctx, `x₀=${x0}`, x0Px + 15, ry - flagH + 6, `800 7.0px ${FONT_MONO}`, '#0f172a');
 
-      if (dx > 0) {
-        ctx.strokeStyle = '#22c55e';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(xCurPx, ry);
-        ctx.lineTo(xCurPx, ry - 10);
-        ctx.stroke();
-      }
-
-      const bikeScale = compact ? 0.80 : 1.04;
-      const wheelAngle = xCur * 0.45 + (st.t || 0) * 0.12;
+      const bikeScale = compact ? 0.76 : 0.96;
+      const wheelAngle = xCur * 0.48;
       drawBicycle(ctx, clamp(xCurPx, rx + 14, rx + rw - 14), ry + 1, bikeScale, wheelAngle, dark);
 
       drawPill(
         ctx,
-        clamp(xCurPx, rx + 42, rx + rw - 42),
-        Math.max(stripY + 9, ry - 44 * bikeScale - 6),
-        `x(${timeS}) = ${xCur} m`,
+        clamp(xCurPx, rx + 46, rx + rw - 46),
+        Math.max(stripY + 10, ry - 41 * bikeScale - 4),
+        `x(${fmt(tEff, isPlaying ? 1 : 0)}) = ${fmt(xCur, isPlaying ? 1 : 0)} m`,
         '#0ea5e9',
         dark,
-        { fontSize: compact ? 7.9 : 9.1, height: compact ? 16 : 18, padX: 7, mono: true }
+        { fontSize: compact ? 7.6 : 8.8, height: compact ? 15 : 17, padX: 7, mono: true }
       );
 
-      // ---------- BOTTOM LEFT: Fine-Gridded Guided x–t Graph ----------
-      const pBotTL = lab.toScreen(-6.9, 0.75);
-      const pBotBR = lab.toScreen(1.85, -3.35);
-      const gx0 = pBotTL.x + (compact ? 32 : 42);
-      const gyTop = pBotTL.y + 18;
-      const gy0 = pBotBR.y - (compact ? 22 : 28);
-      const gw = Math.max(80, (pBotBR.x - pBotTL.x) - (compact ? 44 : 58));
-      const gh = Math.max(60, gy0 - gyTop);
+      // 3) BOTTOM LEFT: Bolted Anodized x–t Oscilloscope Plotter
+      const rackW = compact ? 138 : clamp(bodyW * 0.28, 152, 206);
+      const graphBoxW = Math.max(200, bodyW - rackW - 14);
+      drawStudioBoard(ctx, bodyX, botY, graphBoxW, botH, dark, { radius: 10, accent: '#22c55e', gridStep: 0, bolts: true, bezel: 3 });
+
+      const gx0 = bodyX + (compact ? 38 : 46);
+      const gyTop = botY + 24;
+      const gy0 = botY + botH - (compact ? 24 : 28);
+      const gw = Math.max(80, graphBoxW - (compact ? 54 : 66));
+      const gh = Math.max(54, gy0 - gyTop);
       const sx = (tv) => gx0 + (tv / 10) * gw;
       const sy = (xm) => gy0 - (xm / maxX) * gh;
 
-      richText(ctx, 'REHBERLİ x–t GRAFİĞİ (EĞİM ÜÇGENİ)', gx0 + gw * 0.5, pBotTL.y + 5, `700 ${compact ? 8.5 : 9.8}px ${FONT_UI}`, toneColor('#22c55e', dark));
+      drawStatusLED(ctx, bodyX + 16, botY + 13, 3.6, '#22c55e', true, dark);
+      richText(ctx, 'CANLI x–t GRAFİĞİ VE EĞİM ÜÇGENİ', gx0 + gw * 0.5, botY + 13, `700 ${compact ? 8.2 : 9.3}px ${FONT_UI}`, toneColor('#22c55e', dark));
 
       ctx.save();
       rrect(ctx, gx0, gyTop, gw, gh, 5);
-      ctx.fillStyle = dark ? 'rgba(6,14,26,0.68)' : 'rgba(255,255,255,0.88)';
+      ctx.fillStyle = dark ? '#040d1a' : '#f8fafc';
       ctx.fill();
       ctx.clip();
 
       for (let tv = 0; tv <= 10; tv += 1) {
         const major = tv % 2 === 0;
         ctx.strokeStyle = dark
-          ? (major ? 'rgba(56,189,248,0.20)' : 'rgba(148,163,184,0.08)')
-          : (major ? 'rgba(14,165,233,0.20)' : 'rgba(14,165,233,0.09)');
+          ? (major ? 'rgba(56,189,248,0.22)' : 'rgba(148,163,184,0.08)')
+          : (major ? 'rgba(14,165,233,0.22)' : 'rgba(14,165,233,0.09)');
         ctx.lineWidth = major ? 1.0 : 0.65;
         ctx.beginPath(); ctx.moveTo(sx(tv), gyTop); ctx.lineTo(sx(tv), gy0); ctx.stroke();
       }
       for (let xm = 0; xm <= maxX; xm += 10) {
         const major = xm % 20 === 0;
         ctx.strokeStyle = dark
-          ? (major ? 'rgba(56,189,248,0.20)' : 'rgba(148,163,184,0.08)')
-          : (major ? 'rgba(14,165,233,0.20)' : 'rgba(14,165,233,0.09)');
+          ? (major ? 'rgba(56,189,248,0.22)' : 'rgba(148,163,184,0.08)')
+          : (major ? 'rgba(14,165,233,0.22)' : 'rgba(14,165,233,0.09)');
         ctx.lineWidth = major ? 1.0 : 0.65;
         ctx.beginPath(); ctx.moveTo(gx0, sy(xm)); ctx.lineTo(gx0 + gw, sy(xm)); ctx.stroke();
       }
 
-      if (timeS > 0) {
-        ctx.fillStyle = rgbaFromHex('#22c55e', dark ? 0.16 : 0.13);
+      if (tEff > 0.15) {
+        ctx.fillStyle = rgbaFromHex('#22c55e', dark ? 0.18 : 0.13);
         ctx.beginPath();
         ctx.moveTo(sx(0), sy(x0));
-        ctx.lineTo(sx(timeS), sy(x0));
-        ctx.lineTo(sx(timeS), sy(xCur));
+        ctx.lineTo(sx(tEff), sy(x0));
+        ctx.lineTo(sx(tEff), sy(xCur));
         ctx.closePath();
         ctx.fill();
 
-        const sq = Math.min(8, (sx(timeS) - sx(0)) * 0.25, (sy(x0) - sy(xCur)) * 0.25);
+        const sq = Math.min(8, (sx(tEff) - sx(0)) * 0.25, (sy(x0) - sy(xCur)) * 0.25);
         if (sq >= 3.5) {
           ctx.strokeStyle = rgbaFromHex('#22c55e', 0.72);
           ctx.lineWidth = 1.1;
-          ctx.strokeRect(sx(timeS) - sq, sy(x0) - sq, sq, sq);
+          ctx.strokeRect(sx(tEff) - sq, sy(x0) - sq, sq, sq);
         }
 
         ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.3;
-        ctx.beginPath(); ctx.moveTo(sx(0), sy(x0)); ctx.lineTo(sx(timeS), sy(x0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx(0), sy(x0)); ctx.lineTo(sx(tEff), sy(x0)); ctx.stroke();
         ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.3;
-        ctx.beginPath(); ctx.moveTo(sx(timeS), sy(x0)); ctx.lineTo(sx(timeS), sy(xCur)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx(tEff), sy(x0)); ctx.lineTo(sx(tEff), sy(xCur)); ctx.stroke();
 
         richText(
           ctx,
-          `Δt = ${timeS} s`,
-          clamp(sx(timeS * 0.5), gx0 + 26, gx0 + gw - 26),
+          `Δt = ${fmt(tEff, isPlaying ? 1 : 0)} s`,
+          clamp(sx(tEff * 0.5), gx0 + 28, gx0 + gw - 28),
           clamp(sy(x0) + 10, gyTop + 10, gy0 - 8),
-          `700 ${compact ? 7.6 : 8.8}px ${FONT_MONO}`,
+          `700 ${compact ? 7.5 : 8.6}px ${FONT_MONO}`,
           toneColor('#f59e0b', dark)
         );
-        const dxAlignRight = sx(timeS) > gx0 + gw - 58;
+        const dxAlignRight = sx(tEff) > gx0 + gw - 62;
         richText(
           ctx,
-          `Δx = ${dx} m`,
-          sx(timeS) + (dxAlignRight ? -6 : 6),
+          `Δx = ${fmt(dx, isPlaying ? 1 : 0)} m`,
+          sx(tEff) + (dxAlignRight ? -6 : 6),
           clamp(sy((x0 + xCur) * 0.5), gyTop + 12, gy0 - 14),
-          `700 ${compact ? 7.6 : 8.8}px ${FONT_MONO}`,
+          `700 ${compact ? 7.5 : 8.6}px ${FONT_MONO}`,
           toneColor('#22c55e', dark),
           dxAlignRight ? 'right' : 'left'
         );
@@ -636,9 +642,9 @@ export const GRADE10_SUPPORT_SIMS = [
       for (let tv = 0; tv <= 10; tv += 2) {
         ctx.fillStyle = dark ? '#0b1526' : '#ffffff';
         ctx.strokeStyle = '#0ea5e9';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(sx(tv), sy(x0 + v * tv), 3.0, 0, Math.PI * 2);
+        ctx.arc(sx(tv), sy(x0 + v * tv), 2.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -648,99 +654,104 @@ export const GRADE10_SUPPORT_SIMS = [
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(sx(timeS), gy0);
-      ctx.lineTo(sx(timeS), sy(xCur));
+      ctx.moveTo(sx(tEff), gy0);
+      ctx.lineTo(sx(tEff), sy(xCur));
       ctx.lineTo(gx0, sy(xCur));
       ctx.stroke();
       ctx.restore();
 
-      drawPill(
-        ctx,
-        gx0 + (compact ? 58 : 74),
-        gyTop + 13,
-        `Hız ${v} m/s`,
-        '#22c55e',
-        dark,
-        { fontSize: compact ? 7.6 : 8.7, height: 17, padX: 7, mono: true }
-      );
-
       drawBrassPin(ctx, sx(0), sy(x0), 3.4, 'brass');
-      drawBrassPin(ctx, sx(timeS), sy(xCur), 4.6, 'red');
+      drawBrassPin(ctx, sx(tEff), sy(xCur), 4.6, 'red');
       ctx.restore();
 
       const axCol = dark ? '#cbd5e1' : '#334155';
-      drawArrowPx(ctx, gx0, gy0, gx0, gyTop - 3, axCol, 1.6, 5.5, { outline: false });
-      drawArrowPx(ctx, gx0, gy0, gx0 + gw + 3, gy0, axCol, 1.6, 5.5, { outline: false });
-      richText(ctx, 'x (m)', gx0 + 18, gyTop - 7, `700 ${compact ? 7.2 : 8.2}px ${FONT_MONO}`, axCol);
-      richText(ctx, 't (s)', gx0 + gw - 8, gy0 + (compact ? 17 : 21), `700 ${compact ? 7.2 : 8.2}px ${FONT_MONO}`, axCol, 'right');
+      drawArrowPx(ctx, gx0, gy0, gx0, gyTop - 3, axCol, 1.5, 5.5, { outline: false });
+      drawArrowPx(ctx, gx0, gy0, gx0 + gw + 3, gy0, axCol, 1.5, 5.5, { outline: false });
+      richText(ctx, 'x (m)', gx0 + 18, gyTop + 8, `700 ${compact ? 7.2 : 8.0}px ${FONT_MONO}`, axCol);
+      richText(ctx, 't (s)', gx0 + gw - 4, gy0 + (compact ? 17 : 20), `700 ${compact ? 7.2 : 8.0}px ${FONT_MONO}`, axCol, 'right');
 
-      const tickFont = `600 ${compact ? 7.4 : 8.5}px ${FONT_MONO}`;
+      const tickFont = `600 ${compact ? 7.2 : 8.2}px ${FONT_MONO}`;
       const tickCol = dark ? '#94a3b8' : '#475569';
       for (let tv = 0; tv <= 10; tv += 2) {
-        richText(ctx, `${tv}`, sx(tv), gy0 + 9.5, tickFont, tv === timeS ? '#ef4444' : tickCol);
-      }
-      if (timeS % 2 === 1) {
-        richText(ctx, `${timeS}`, sx(timeS), gy0 + 9.5, `800 ${compact ? 7.4 : 8.5}px ${FONT_MONO}`, '#ef4444');
+        richText(ctx, `${tv}`, sx(tv), gy0 + 9.5, tickFont, Math.abs(tv - tEff) < 0.35 ? '#ef4444' : tickCol);
       }
       for (let xm = 0; xm <= maxX; xm += compact ? 40 : 20) {
         richText(ctx, `${xm}`, gx0 - 6, sy(xm), tickFont, tickCol, 'right');
       }
 
       // Interactive handle on active graph point
-      const hW = lab.toWorld(sx(timeS), sy(xCur));
+      const hW = lab.toWorld(sx(tEff), sy(xCur));
       lab.registerHandle('timeS', hW.x, hW.y, (wx) => {
         const scX = lab.toScreen(wx, 0).x;
         const tNew = ((scX - gx0) / gw) * 10;
+        st.animT = null;
         st.timeS = clamp(Math.round(tNew), 0, 10);
+        st.liveX = x0 + v * st.timeS;
       }, { color: '#ef4444', radius: 9, hint: `Okunan saniye t = ${timeS} s` });
 
-      // ---------- BOTTOM RIGHT: Open-Stage Live Data Table ----------
-      const pTabTL = lab.toScreen(2.25, 0.75);
-      const pTabBR = lab.toScreen(6.9, -3.35);
-      const tabX = pTabTL.x;
-      const tabW = pTabBR.x - pTabTL.x;
-      const baseRows = [0, 2, 4, 6, 8, 10];
-      const rows = baseRows.includes(timeS)
-        ? baseRows
-        : [...baseRows, timeS].sort((a, b) => a - b);
+      // 4) BOTTOM RIGHT: Stacked Anodized OLED Motion Instrument Rack
+      const rackX = bodyX + graphBoxW + 14;
+      const mGap = 9;
+      const mH = Math.max(46, (botH - mGap * 2) / 3);
 
-      richText(ctx, 'CANLI VERİ TABLOSU', tabX + tabW * 0.5, pTabTL.y + 5, `700 ${compact ? 8.5 : 9.8}px ${FONT_UI}`, toneColor('#f59e0b', dark));
-
-      const hy = pTabTL.y + 22;
-      const bodyTop = hy + 12;
-      const bodyBot = pTabBR.y - 6;
-      const rH = Math.max(12, (bodyBot - bodyTop) / rows.length);
-      const colT = tabX + tabW * 0.21;
-      const colX = tabX + tabW * 0.52;
-      const colDx = tabX + tabW * 0.82;
-
-      richText(ctx, 't (s)', colT, hy, `700 ${compact ? 7.8 : 9.0}px ${FONT_UI}`, dark ? '#94a3b8' : '#475569');
-      richText(ctx, 'x (m)', colX, hy, `700 ${compact ? 7.8 : 9.0}px ${FONT_UI}`, dark ? '#94a3b8' : '#475569');
-      richText(ctx, 'Δx (m)', colDx, hy, `700 ${compact ? 7.8 : 9.0}px ${FONT_UI}`, dark ? '#94a3b8' : '#475569');
-
-      rows.forEach((tv, i) => {
-        const yy = bodyTop + (i + 0.5) * rH;
-        const hit = tv === timeS;
-        if (hit) {
-          ctx.fillStyle = rgbaFromHex('#0ea5e9', dark ? 0.30 : 0.20);
-          ctx.strokeStyle = '#0ea5e9';
-          ctx.lineWidth = 1.4;
-          rrect(ctx, tabX + 4, yy - rH * 0.44, tabW - 8, rH * 0.88, 5);
-          ctx.fill();
-          ctx.stroke();
-        } else if (i % 2 === 1) {
-          ctx.fillStyle = dark ? 'rgba(30,41,59,0.28)' : 'rgba(226,232,240,0.34)';
-          rrect(ctx, tabX + 4, yy - rH * 0.44, tabW - 8, rH * 0.88, 4);
-          ctx.fill();
-        }
-        const rf = `${hit ? '800' : '600'} ${compact ? 7.8 : 9.4}px ${FONT_MONO}`;
-        richText(ctx, `${tv}`, colT, yy, rf, hit ? toneColor('#0ea5e9', dark) : (dark ? '#f1f5f9' : '#0f172a'));
-        richText(ctx, `${x0 + v * tv}`, colX, yy, rf, dark ? '#f8fafc' : '#0f172a');
-        richText(ctx, `+${v * tv}`, colDx, yy, rf, hit ? toneColor('#22c55e', dark) : (dark ? '#cbd5e1' : '#334155'));
+      drawDigitalMeter(ctx, rackX, botY, rackW, mH, {
+        title: 'ANLIK KONUM x(t)',
+        value: fmt(xCur, isPlaying ? 1 : 0),
+        unit: 'm',
+        sub: `Başlangıç x₀: ${fmt(x0, 0)} m`,
+        accent: '#0ea5e9',
+        dark,
+        ledOn: true,
+        radius: 9
+      });
+      drawDigitalMeter(ctx, rackX, botY + mH + mGap, rackW, mH, {
+        title: 'YER DEĞİŞTİRME Δx',
+        value: `+${fmt(dx, isPlaying ? 1 : 0)}`,
+        unit: 'm',
+        sub: `Süre Δt: ${fmt(tEff, isPlaying ? 1 : 0)} s`,
+        accent: '#22c55e',
+        dark,
+        ledOn: true,
+        radius: 9
+      });
+      drawDigitalMeter(ctx, rackX, botY + (mH + mGap) * 2, rackW, mH, {
+        title: 'EĞİM · SABİT HIZ',
+        value: fmt(v, 0),
+        unit: 'm/s',
+        sub: `Her 1 s’de +${fmt(v, 0)} m`,
+        accent: '#f59e0b',
+        dark,
+        ledOn: true,
+        radius: 9
       });
 
-      drawStagePill(lab, 'top', `Bisiklet Yolu · t = ${timeS} s anında x = ${xCur} m`, '#0ea5e9', dark, { fontSize: 9.8, height: 21, mono: true });
-      drawStagePill(lab, 'bottom', `Konum ${xCur} m`, '#22c55e', dark, { fontSize: 9.4, height: 20, mono: true });
+      // 5) Docked Bottom Checkpoint Strip (t = 0, 2, 4, 6, 8, 10 s)
+      const f = L.footer;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+      ctx.lineWidth = 1.2;
+      rrect(ctx, f.x, f.y, f.w, f.h, 10);
+      ctx.fill(); ctx.stroke();
+
+      const checkpoints = [0, 2, 4, 6, 8, 10];
+      const cpW = f.w / checkpoints.length;
+      checkpoints.forEach((tv, idx) => {
+        const cxCol = f.x + idx * cpW + cpW * 0.5;
+        const hit = Math.abs(tv - tEff) < 0.6;
+        if (hit) {
+          ctx.fillStyle = rgbaFromHex('#0ea5e9', dark ? 0.22 : 0.14);
+          rrect(ctx, f.x + idx * cpW + 3, f.y + 3, cpW - 6, f.h - 6, 7);
+          ctx.fill();
+        }
+        if (idx > 0) {
+          ctx.strokeStyle = dark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.10)';
+          ctx.beginPath(); ctx.moveTo(f.x + idx * cpW, f.y + 8); ctx.lineTo(f.x + idx * cpW, f.y + f.h - 8); ctx.stroke();
+        }
+        richText(ctx, `t = ${tv} s`, cxCol, f.y + 15, `700 ${compact ? 7.4 : 8.4}px ${FONT_MONO}`, hit ? toneColor('#0ea5e9', dark) : (dark ? '#94a3b8' : '#64748b'));
+        richText(ctx, `${x0 + v * tv} m`, cxCol, f.y + 34, `700 ${compact ? 8.5 : 10.0}px ${FONT_MONO}`, hit ? toneColor('#22c55e', dark) : (dark ? '#e2e8f0' : '#0f172a'));
+      });
+      ctx.restore();
     }
   },
 
@@ -813,9 +824,12 @@ export const GRADE10_SUPPORT_SIMS = [
       st.r1 = st.r1 ?? 4;
       st.r2 = st.r2 ?? 6;
       st.t = 0;
+      st.animT = 0;
     },
     onControlChange() {},
-    update() {},
+    update(st, dt) {
+      st.animT = (st.animT || 0) + Math.min(0.05, Math.max(0, Number(dt) || 0));
+    },
     measure(st) {
       const conn = st.conn === 'parallel' ? 'parallel' : 'series';
       const cells = Math.round(clamp(st.cells ?? 2, 1, 4));
@@ -854,38 +868,51 @@ export const GRADE10_SUPPORT_SIMS = [
       lab.setView(0, 0, 15.2, '', 8.6);
       lab.drawStudioBay({ mode: 'em' });
       const ctx = lab.ctx;
-      const dark = lab.isDark;
+      const dark = Boolean(lab.isDark);
       const conn = st.conn === 'parallel' ? 'parallel' : 'series';
       const cells = Math.round(clamp(st.cells ?? 2, 1, 4));
       const r1 = clamp(st.r1 ?? 4, 2, 12);
       const r2 = clamp(st.r2 ?? 6, 2, 12);
       const r = solveSimpleCircuit(conn, cells, r1, r2);
-      const ph = st.t || 0;
-      const compact = lab.height < 300 || lab.width < 540;
+      const ph = st.animT || st.t || 0;
 
-      // ---------- LEFT: Open-Stage Circuit Panel ----------
-      const pBL = lab.toScreen(-6.8, -3.25);
-      const pTR = lab.toScreen(1.85, 3.1);
-      const bx = pBL.x;
-      const by = pTR.y;
-      const bw = pTR.x - pBL.x;
-      const bh = pBL.y - pTR.y;
+      const L = getStageLayout(lab, { headerH: 50, footerH: 50, padX: 14, padY: 10, gap: 10 });
+      const compact = L.body.w < 580 || L.body.h < 225;
+
+      // 1) Flagship Studio Header
+      drawStageHeader(ctx, L.header, conn === 'series' ? 'Seri Devre · Tek Akım Yolu Panosu' : 'Paralel Devre · İki Kollu Dağıtım Panosu', {
+        subtitle: conn === 'series'
+          ? 'Seri bağlantıda tüm dirençlerden aynı akım geçer, gerilim dirençlere paylaşılır'
+          : 'Paralel bağlantıda her iki kol aynı gerilimi alır, ana kol akımı kollara bölünür',
+        badge: `${fmt(r.v, 0)} V · ${fmt(r.iTot, 2)} A`,
+        accent: '#0ea5e9',
+        dark
+      });
+
+      const { x: bodyX, y: bodyY, w: bodyW, h: bodyH } = L.body;
+      const rackW = compact ? 136 : clamp(bodyW * 0.29, 150, 200);
+      const bx = bodyX;
+      const by = bodyY;
+      const bw = Math.max(200, bodyW - rackW - 14);
+      const bh = bodyH;
+
+      // 2) LEFT STAGE: Studio Bolted Breadboard Circuit Panel
       drawSafeCircuitBoard(lab, bx, by, bw, bh, dark);
 
       const toW = (sx, sy) => {
-        const p = lab.toWorld(sx, sy);
-        return [p.x, p.y];
+        const pt = lab.toWorld(sx, sy);
+        return [pt.x, pt.y];
       };
 
       const xL = bx + clamp(bw * 0.11, 24, 46);
       const xR = bx + bw - clamp(bw * 0.11, 24, 46);
       const midX = (xL + xR) * 0.5;
-      const yTop = by + clamp(bh * 0.24, 34, 62);
+      const yTop = by + clamp(bh * 0.24, 34, 60);
       const wireHot = '#ef4444';
       const wireRet = dark ? '#38bdf8' : '#0284c7';
       const wireMid = dark ? '#cbd5e1' : '#334155';
 
-      const cellW = compact ? 27 : 34;
+      const cellW = compact ? 26 : 34;
       const gap = 2.5;
       const nubW = 4.2;
       const bankW = cells * cellW + (cells - 1) * gap;
@@ -945,7 +972,7 @@ export const GRADE10_SUPPORT_SIMS = [
         drawPill(ctx, r1Cx, yBot - (compact ? 19 : 23), `R₁ = ${fmt(r1, 0)} Ω`, '#f59e0b', dark, { fontSize: compact ? 7.8 : 9.0, height: 17, padX: 6, mono: true });
         drawPill(ctx, r2Cx, yBot - (compact ? 19 : 23), `R₂ = ${fmt(r2, 0)} Ω`, '#0ea5e9', dark, { fontSize: compact ? 7.8 : 9.0, height: 17, padX: 6, mono: true });
 
-        const vmDrop = clamp(bh * 0.16, 23, 36);
+        const vmDrop = clamp(bh * 0.16, 22, 34);
         drawVoltmeterHook(r1L - 6, r1R + 6, yBot, vmDrop, 'V₁', `${fmt(r.v1, 1)} V`, '#f59e0b');
         drawVoltmeterHook(r2L - 6, r2R + 6, yBot, vmDrop, 'V₂', `${fmt(r.v2, 1)} V`, '#0ea5e9');
 
@@ -989,7 +1016,7 @@ export const GRADE10_SUPPORT_SIMS = [
         drawPill(ctx, midX, y1 - (compact ? 15 : 19), `R₁ = ${fmt(r1, 0)} Ω · I₁ = ${fmt(r.i1, 2)} A`, '#f59e0b', dark, { fontSize: compact ? 7.4 : 8.5, height: 16, padX: 6, mono: true });
         drawPill(ctx, midX, y2 - (compact ? 15 : 19), `R₂ = ${fmt(r2, 0)} Ω · I₂ = ${fmt(r.i2, 2)} A`, '#0ea5e9', dark, { fontSize: compact ? 7.4 : 8.5, height: 16, padX: 6, mono: true });
 
-        drawVoltmeterHook(rL - 5, rR + 5, y2, clamp(bh * 0.115, 16, 25), 'V₂', `${fmt(r.v2, 0)} V`, '#0ea5e9');
+        drawVoltmeterHook(rL - 5, rR + 5, y2, clamp(bh * 0.11, 15, 23), 'V₂', `${fmt(r.v2, 0)} V`, '#0ea5e9');
         richText(ctx, `V₁ = ${fmt(r.v1, 0)} V`, midX, y1 + (compact ? 13 : 16), `700 ${compact ? 7.4 : 8.4}px ${FONT_MONO}`, toneColor('#f59e0b', dark));
 
         drawBrassPin(ctx, xL, yTop, 3.2, 'brass');
@@ -1004,29 +1031,70 @@ export const GRADE10_SUPPORT_SIMS = [
       const bank = drawHorizontalCellBank(ctx, midX, yTop, cells, compact, dark);
       drawBrassPin(ctx, bank.leftX, yTop, 2.8, 'black');
       drawBrassPin(ctx, bank.rightX, yTop, 2.8, 'red');
-      drawPill(ctx, midX, yTop - (compact ? 21 : 27), `${cells} × 6 V = ${fmt(r.v, 0)} V (Düz Seri)`, '#ef4444', dark, { fontSize: compact ? 7.8 : 9.1, height: 18, padX: 7, mono: true });
+      drawPill(ctx, midX, yTop - (compact ? 21 : 26), `${cells} × 6 V = ${fmt(r.v, 0)} V (Düz Seri)`, '#ef4444', dark, { fontSize: compact ? 7.8 : 9.1, height: 18, padX: 7, mono: true });
 
-      // ---------- RIGHT: Analog Ammeter + Golden Rules on Open Stage ----------
-      lab.drawAnalogGauge(4.55, 1.55, 1.50, r.iTot, 12, 'Ana Kol Akımı', 'A', '#22c55e', false);
+      // 3) RIGHT STAGE: Stacked Anodized OLED Laboratory Instrument Rack
+      const rackX = bx + bw + 14;
+      const mGap = 10;
+      const mH = Math.max(58, (bh - mGap * 2) / 3);
 
-      lab.queueLabel(conn === 'series' ? 'Seri Devre Kuralları' : 'Paralel Devre Kuralları', 4.55, -0.45, {
-        color: toneColor('#0ea5e9', dark), size: 11.5, bold: true
+      drawDigitalMeter(ctx, rackX, by, rackW, mH, {
+        title: 'ANA KOL AKIMI',
+        value: fmt(r.iTot, 2),
+        unit: 'A',
+        sub: `Kaynak: ${fmt(r.v, 1)} V`,
+        accent: '#22c55e',
+        dark,
+        ledOn: true,
+        radius: 9
       });
-      lab.queueLabel(
-        conn === 'series' ? `Eşdeğer direnç ${fmt(r.rEq, 1)} Ω` : `R_eş = ${fmt(r.rEq, 2)} Ω`,
-        4.55, -1.05, { color: toneColor('#f59e0b', dark), size: 10.5, bold: true }
-      );
-      lab.queueLabel(
-        conn === 'series' ? `Akım ${fmt(r.iTot, 2)} A` : `Gerilim ${fmt(r.v, 0)} V`,
-        4.55, -1.65, { color: toneColor('#22c55e', dark), size: 10.5 }
-      );
-      lab.queueLabel(
-        conn === 'series' ? `Gerilimler ${fmt(r.v1, 1)} V ve ${fmt(r.v2, 1)} V` : `Kol akımları ${fmt(r.i1, 2)} A ve ${fmt(r.i2, 2)} A`,
-        4.55, -2.25, { color: toneColor('#38bdf8', dark), size: 10.5 }
-      );
+      drawDigitalMeter(ctx, rackX, by + mH + mGap, rackW, mH, {
+        title: 'EŞDEĞER DİRENÇ',
+        value: fmt(r.rEq, 2),
+        unit: 'Ω',
+        sub: conn === 'series' ? `R₁(${r1}) + R₂(${r2})` : `R₁(${r1}) || R₂(${r2})`,
+        accent: '#0ea5e9',
+        dark,
+        ledOn: true,
+        radius: 9
+      });
+      drawDigitalMeter(ctx, rackX, by + (mH + mGap) * 2, rackW, mH, {
+        title: conn === 'series' ? 'GERİLİM PAYI' : 'KOL AKIMLARI',
+        value: conn === 'series' ? `${fmt(r.v1, 1)} / ${fmt(r.v2, 1)}` : `${fmt(r.i1, 2)} / ${fmt(r.i2, 2)}`,
+        unit: conn === 'series' ? 'V' : 'A',
+        sub: conn === 'series' ? `V₁ + V₂ = ${fmt(r.v, 1)} V` : `I₁ + I₂ = ${fmt(r.iTot, 2)} A`,
+        accent: '#f59e0b',
+        dark,
+        ledOn: true,
+        radius: 9
+      });
 
-      drawStagePill(lab, 'top', conn === 'series' ? 'Sade Seri Devre (Tek Akım Yolu)' : 'Sade Paralel Devre (İki Kol)', '#0ea5e9', dark, { fontSize: 10, height: 21 });
-      drawStagePill(lab, 'bottom', `Gerilim ${fmt(r.v, 0)} V · Direnç ${fmt(r.rEq, 2)} Ω · Akım ${fmt(r.iTot, 2)} A`, '#22c55e', dark, { fontSize: 9.4, height: 20, mono: true });
+      // 4) Docked Bottom Telemetry Strip
+      const f = L.footer;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+      ctx.lineWidth = 1.2;
+      rrect(ctx, f.x, f.y, f.w, f.h, 10);
+      ctx.fill(); ctx.stroke();
+
+      const cols = [
+        { k: 'TOPLAM GERİLİM', v: `${fmt(r.v, 1)} V (${cells}×6 V)`, col: '#ef4444' },
+        { k: 'EŞDEĞER DİRENÇ', v: `${fmt(r.rEq, 2)} Ω`, col: '#0ea5e9' },
+        { k: 'ANA KOL AKIMI', v: `${fmt(r.iTot, 2)} A`, col: '#22c55e' },
+        { k: 'PAYLAŞIM', v: conn === 'series' ? `V₁=${fmt(r.v1, 1)}V · V₂=${fmt(r.v2, 1)}V` : `I₁=${fmt(r.i1, 2)}A · I₂=${fmt(r.i2, 2)}A`, col: '#f59e0b' }
+      ];
+      const colW = f.w / cols.length;
+      cols.forEach((item, idx) => {
+        const cxCol = f.x + idx * colW + colW * 0.5;
+        if (idx > 0) {
+          ctx.strokeStyle = dark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.10)';
+          ctx.beginPath(); ctx.moveTo(f.x + idx * colW, f.y + 8); ctx.lineTo(f.x + idx * colW, f.y + f.h - 8); ctx.stroke();
+        }
+        richText(ctx, item.k, cxCol, f.y + 15, `700 ${compact ? 7.4 : 8.4}px ${FONT_UI}`, dark ? '#94a3b8' : '#64748b');
+        richText(ctx, item.v, cxCol, f.y + 34, `700 ${compact ? 8.5 : 10.0}px ${FONT_MONO}`, toneColor(item.col, dark));
+      });
+      ctx.restore();
 
       const batW = lab.toWorld(midX, yTop);
       lab.registerScrubHandle(
@@ -1874,3 +1942,8 @@ export const GRADE10_SUPPORT_SIMS = [
     }
   }
 ];
+
+
+export function cyclistTime(st) {
+  return clamp(st.animT ?? st.timeS ?? 5, 0, 10);
+}

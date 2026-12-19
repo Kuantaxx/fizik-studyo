@@ -8,7 +8,7 @@
  * - FİZ.9.4.4-buzsu: Hâl Değişimli Isıl Denge (Buz–Su Karışımı)
  * - FİZ.9.2.6-parkur: Çoklu Parkurda Yol, Yer Değiştirme ve Hız–Sürat
  */
-import { CONST, clamp, fmt } from '../../core/math.js';
+import { CONST, overflowBalance, clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { drawArrowPx, drawAtmosphere, drawBrassPin, drawContactShadow, drawDigitalMeter, drawDimBracket, drawPill, drawShadedSphere, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
 import { drawSkyBackdrop, drawInstrumentPill } from './g9_visual_kit.js';
@@ -397,7 +397,7 @@ export const GRADE9_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       // World units in cm: x in [-47, 47], y in [-40, 74]
-      lab.setView(0, 17, 94, 'cm', 114);
+      lab.setView(0, 20, 94, 'cm', 122);
       lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const isDark = lab.isDark;
@@ -1376,6 +1376,7 @@ export const GRADE9_EXTRA_SIMS = [
       st.dropProg = 0;
       st.streamPhase = 0;
       st.maxSubFrac = 0;
+      st._drag3DPour = false;
       st._dragging = false;
       st._dragX = 5.9;
       st._dragY = -3.0;
@@ -1400,6 +1401,7 @@ export const GRADE9_EXTRA_SIMS = [
         st.maxSubFrac = 0;
       }
       st.dropProg = clamp((st.dropProg || 0) + safeDt * 0.68, 0, 1);
+      st.maxSubFrac = overflowBalance(st).overflowFrac;
       st.streamPhase += safeDt * 9.0;
       if (st.dropProg >= 1) st.finished = true;
     },
@@ -1411,27 +1413,12 @@ export const GRADE9_EXTRA_SIMS = [
       const S = (wx, wy) => lab.toScreen(wx, wy);
       const sc = lab.scale;
 
-      const V = st.volL * 1e-3;
-      const gObj = st.rhoObj * V * G;
-      const tethered = st.mode === 'tethered';
-      const freeFrac = clamp(st.rhoObj / Math.max(1, st.rhoFluid), 0, 1);
-      const submergedFrac = tethered ? 1.0 : freeFrac;
-      const vSub = V * submergedFrac;
-      const gOut = st.rhoFluid * vSub * G;
-      const dG1 = gObj - gOut;
-
-      // Initial vessel weight large enough that max overflow (1400 kg/m³ × 3 L ≈ 41.2 N) never drives Scale 1 negative
-      const tare1 = 80.0;
-      const tare2 = 5.0;
-      const prog = clamp(st.dropProg ?? 0, 0, 1);
-      const carryEnd = 0.28;
-
-      // Vessel, catchment beaker & bench geometry in world coordinates
-      const vCx = -2.2;
-      const vW = 4.2;
-      const vBot = -2.1;
-      const vSpoutY = 1.15;
-      const vTop = 2.05;
+      const {
+        V, gObj, tethered, submergedFrac, dG1Eq: dG1, prog, carryEnd, side, vCx, vW, vBot, vSpoutY, vTop,
+        tetherTaut, isSunk, floatObjY, targetObjY, mouthY, onBench, inTank, objY: immersionY,
+        tetherEngaged, curSubFrac, overflowFrac, curGOut, curFBuoy, contactFrac, curDG1
+      } = overflowBalance(st);
+      const tare1 = 80, tare2 = 5;
       const bCx = 3.2;
       const bW = 2.5;
       const bBot = -2.1;
@@ -1441,93 +1428,34 @@ export const GRADE9_EXTRA_SIMS = [
       const scaleTotalDropPx = 8 + 5 + scaleBodyH; // panOffset(8) + stem(5) + body(58)
       const benchY = vBot - scaleTotalDropPx / Math.max(1e-3, sc);
 
-      // Compute instantaneous block position starting dry on the oak bench beside the scales
-      const side = 0.88 + Math.cbrt(st.volL) * 0.42;
-      const tetherTaut = tethered && st.rhoObj < st.rhoFluid;
-      const isSunk = st.rhoObj > st.rhoFluid;
-      const floatObjY = vSpoutY + side * (0.5 - freeFrac);
-      let targetObjY;
-      if (tetherTaut) {
-        targetObjY = vBot + side * 0.5 + 0.72;
-      } else if (st.rhoObj < st.rhoFluid) {
-        targetObjY = floatObjY;
-      } else if (Math.abs(st.rhoObj - st.rhoFluid) < 1) {
-        targetObjY = (vBot + vSpoutY) * 0.5;
-      } else {
-        targetObjY = vBot + side * 0.5 + 0.04;
-      }
-      const mouthY = vSpoutY + side * 0.5 + 0.08;
       const benchRestY = benchY + side * 0.5;
-
       let objX = benchObjX;
       let objY = benchRestY;
-      let onBench = false;
-      let inTank = false;
-      let tetherEngaged = false;
       if (st._dragging) {
         objX = Number.isFinite(st._dragX) ? st._dragX : benchObjX;
-        objY = Number.isFinite(st._dragY) ? st._dragY : benchRestY;
-        inTank = objX >= vCx - vW * 0.42 && objX <= vCx + vW * 0.42 && objY - side * 0.5 < vTop;
-      } else if (prog <= 1e-4) {
-        onBench = true;
-      } else if (prog < carryEnd) {
+        objY = immersionY;
+      } else if (inTank) {
+        objX = vCx;
+        objY = immersionY;
+      } else if (!onBench) {
         const t = prog / carryEnd;
         const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         const peakY = vTop + side * 0.5 + 0.62;
         objX = benchObjX + (vCx - benchObjX) * e;
         const baseY = benchRestY + (mouthY - benchRestY) * e;
         objY = baseY + Math.sin(Math.PI * e) * (peakY - (benchRestY + mouthY) * 0.5);
-      } else {
-        inTank = true;
-        objX = vCx;
-        const subP = (prog - carryEnd) / (1 - carryEnd);
-        if (tetherTaut) {
-          if (subP < 0.42) {
-            const fP = 1 - Math.pow(1 - subP / 0.42, 2.2);
-            objY = mouthY + (floatObjY - mouthY) * fP;
-          } else {
-            tetherEngaged = true;
-            const tP = 1 - Math.pow(1 - (subP - 0.42) / 0.58, 2.2);
-            objY = floatObjY + (targetObjY - floatObjY) * tP;
-          }
-        } else {
-          const smoothP = 1 - Math.pow(1 - subP, 2.4);
-          objY = mouthY + (targetObjY - mouthY) * smoothP;
-        }
       }
-
-      const curSubFrac = !inTank
-        ? 0
-        : prog >= 0.999 && !st._dragging
-          ? submergedFrac
-          : clamp((vSpoutY - (objY - side * 0.5)) / side, 0, 1);
       {
         const pReg = S(-6.6, 3.85);
         const regLbl = tethered && tetherTaut ? 'İple Bağlı Tam Batık' : st.rhoObj < st.rhoFluid ? 'Yüzüyor' : Math.abs(st.rhoObj - st.rhoFluid) < 1 ? 'Askıda' : 'Batıyor';
-        drawInstrumentPill(ctx, pReg.x, pReg.y, 'Taşırma Dengesi', `${regLbl} · Taşan: ${fmt(gOut, 1)} N`, {
+        drawInstrumentPill(ctx, pReg.x, pReg.y, 'Taşırma Dengesi', `${regLbl} · Taşan: ${fmt(curGOut, 1)} N`, {
           accent: tethered ? PALETTE.violet : PALETTE.cyan,
           dark: isDark,
           align: 'left'
         });
       }
-      const prevMaxSub = clamp(st.maxSubFrac || 0, 0, 1);
-      const overflowFrac = Math.max(prevMaxSub, curSubFrac);
-      st.maxSubFrac = overflowFrac;
       const visSpoutY = vSpoutY - Math.max(0, overflowFrac - curSubFrac) * st.volL * 0.12;
-      const curVSub = V * curSubFrac;
       const overflowVol = V * overflowFrac;
-      const curGOut = st.rhoFluid * overflowVol * G;
-      const curFBuoy = st.rhoFluid * curVSub * G;
-      const floorGap = (objY - side * 0.5) - (vBot + 0.04);
-      const contactFrac = !inTank || st._dragging ? 0 : (prog >= 0.995 ? 1 : clamp(1 - floorGap / 0.14, 0, 1));
-      const curDG1Raw = onBench || !inTank
-        ? -curGOut
-        : st._dragging
-          ? (curFBuoy - curGOut)
-          : tetherTaut
-            ? (tetherEngaged ? Math.min(0, gObj - curGOut) : 0)
-            : (isSunk ? (gObj - curGOut) * contactFrac : 0);
-      const curDG1 = Math.abs(curDG1Raw) < 0.005 ? 0 : curDG1Raw;
       const scale1Read = tare1 + curDG1;
       const scale2Read = tare2 + curGOut;
 
@@ -1682,7 +1610,7 @@ export const GRADE9_EXTRA_SIMS = [
       const spoutStart = S(vCx + vW * 0.5, vSpoutY);
       const spoutTip = S(vCx + vW * 0.5 + 1.45, vSpoutY - 0.42);
       const isPouring = (!st._dragging && prog > carryEnd && prog < 0.99 && curSubFrac > 0.01 && curSubFrac < submergedFrac - 0.004 && curSubFrac >= overflowFrac - 1e-4)
-        || (st._dragging && overflowFrac > prevMaxSub + 1e-4);
+        || (st._dragging && st._drag3DPour);
       if (isPouring) {
         ctx.save();
         ctx.strokeStyle = `${fluidHex}d9`;
@@ -1952,6 +1880,9 @@ export const GRADE9_EXTRA_SIMS = [
         st._dragging = true;
         st._dragX = tx;
         st._dragY = ty;
+        const spill = overflowBalance(st).overflowFrac;
+        st._drag3DPour = spill > st.maxSubFrac + 1e-4;
+        st.maxSubFrac = spill;
         st._drag3DX = null;
         st._drag3DY = null;
         st.finished = false;
@@ -2018,78 +1949,7 @@ export const GRADE9_EXTRA_SIMS = [
       ctx.restore();
     },
     measure(st) {
-      const V = st.volL * 1e-3;
-      const gObj = st.rhoObj * V * G;
-      const tethered = st.mode === 'tethered';
-      const freeFrac = clamp(st.rhoObj / Math.max(1, st.rhoFluid), 0, 1);
-      const submergedFrac = tethered ? 1.0 : freeFrac;
-      const gOutEq = st.rhoFluid * V * submergedFrac * G;
-      const dG1Eq = gObj - gOutEq;
-      const prog = clamp(st.dropProg ?? 0, 0, 1);
-      const carryEnd = 0.28;
-      const side = 0.88 + Math.cbrt(st.volL) * 0.42;
-      const vCx = -2.2;
-      const vW = 4.2;
-      const vBot = -2.1;
-      const vSpoutY = 1.15;
-      const vTop = 2.05;
-      const tetherTaut = tethered && st.rhoObj < st.rhoFluid;
-      const isSunk = st.rhoObj > st.rhoFluid;
-      const floatObjY = vSpoutY + side * (0.5 - freeFrac);
-      const targetObjY = tetherTaut
-        ? vBot + side * 0.5 + 0.72
-        : st.rhoObj < st.rhoFluid
-          ? floatObjY
-          : Math.abs(st.rhoObj - st.rhoFluid) < 1
-            ? (vBot + vSpoutY) * 0.5
-            : vBot + side * 0.5 + 0.04;
-      const mouthY = vSpoutY + side * 0.5 + 0.08;
-
-      const onBench = !st._dragging && prog <= 1e-4;
-      let inTank = false;
-      let objY = mouthY;
-      let tetherEngaged = false;
-      if (st._dragging) {
-        const dx = Number.isFinite(st._dragX) ? st._dragX : 5.9;
-        objY = Number.isFinite(st._dragY) ? st._dragY : mouthY;
-        inTank = dx >= vCx - vW * 0.42 && dx <= vCx + vW * 0.42 && objY - side * 0.5 < vTop;
-      } else if (prog >= carryEnd) {
-        inTank = true;
-        const subP = (prog - carryEnd) / (1 - carryEnd);
-        if (tetherTaut) {
-          if (subP < 0.42) {
-            const fP = 1 - Math.pow(1 - subP / 0.42, 2.2);
-            objY = mouthY + (floatObjY - mouthY) * fP;
-          } else {
-            tetherEngaged = true;
-            const tP = 1 - Math.pow(1 - (subP - 0.42) / 0.58, 2.2);
-            objY = floatObjY + (targetObjY - floatObjY) * tP;
-          }
-        } else {
-          const smoothP = 1 - Math.pow(1 - subP, 2.4);
-          objY = mouthY + (targetObjY - mouthY) * smoothP;
-        }
-      }
-      const settled = !st._dragging && prog >= 0.999;
-      const curSubFrac = !inTank
-        ? 0
-        : settled
-          ? submergedFrac
-          : clamp((vSpoutY - (objY - side * 0.5)) / side, 0, 1);
-      const overflowFrac = Math.max(clamp(st.maxSubFrac || 0, 0, 1), curSubFrac);
-      const curGOut = st.rhoFluid * V * overflowFrac * G;
-      const curFBuoy = st.rhoFluid * V * curSubFrac * G;
-      const floorGap = (objY - side * 0.5) - (vBot + 0.04);
-      const contactFrac = !inTank || st._dragging ? 0 : (prog >= 0.995 ? 1 : clamp(1 - floorGap / 0.14, 0, 1));
-      const curDG1Raw = !inTank
-        ? -curGOut
-        : st._dragging
-          ? (curFBuoy - curGOut)
-          : tetherTaut
-            ? (tetherEngaged ? Math.min(0, gObj - curGOut) : 0)
-            : (isSunk ? (gObj - curGOut) * contactFrac : 0);
-      const curDG1 = Math.abs(curDG1Raw) < 0.005 ? 0 : curDG1Raw;
-
+      const { V, gObj, tethered, dG1Eq, onBench, settled, curGOut, curDG1 } = overflowBalance(st);
       const eqLabel = tethered
         ? (st.rhoObj < st.rhoFluid ? 'İple Bağlı (Hafifler)' : st.rhoObj > st.rhoFluid ? 'Batan (Ağırlaşır)' : 'Askıda')
         : (st.rhoObj < st.rhoFluid ? 'Yüzüyor' : st.rhoObj > st.rhoFluid ? 'Batıyor' : 'Askıda');

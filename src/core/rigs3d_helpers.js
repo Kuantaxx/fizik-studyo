@@ -797,7 +797,14 @@ export function addInstrumentDisplay(vp, group, position, width, height = width 
         g.arc(rx, ry, 2.6, 0, Math.PI * 2);
         g.fill();
       }
-      draw(g);
+      // Readouts mix centred headings and right-aligned columns. Restore even
+      // on a failed paint so the next value starts from the same canvas state.
+      g.save();
+      try {
+        draw(g);
+      } finally {
+        g.restore();
+      }
       texture.needsUpdate = true;
     }
   };
@@ -1535,7 +1542,7 @@ export function attachStudioEnvironmentIfMissing(sim, vp, ctx) {
       g.font = "700 22px monospace";
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillText(String(sim.code || "TYMM LAB").slice(0, 18), 128, 33);
+      g.fillText(String(sim.code || "TYMM LAB"), 128, 33, 238);
     }
     const tex = vp.track(new THREE.CanvasTexture(cv));
     const face = new THREE.Mesh(

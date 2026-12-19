@@ -5,7 +5,7 @@ import { solveWheatstone, solveTempResistance, solveString } from '../sims/grade
 /**
  * Bespoke 3D Apparatus Rigs — Enrichment (*-zengin) TYMM Experiments (Grades 9–10, 14 Rigs)
  */
-import { heatPumpState, solveDropFrame, solveMultiMotion } from './math.js';
+import { heatPumpState, solveDropFrame, observationTime, solveMultiMotion } from './math.js';
 import {
   clamp, lerp, deg2rad, pbrMat, customMat, makeCordMat, addBench,
   orientCylinderSegment, makeHelixSpring, makeWheel3D, addBeakerWithFluid,
@@ -94,14 +94,14 @@ function makeHud(vp, parent, pos, w = 2.6, h = 0.68) {
         g.textAlign = 'left';
         g.fillStyle = '#94a3b8';
         g.font = '700 20px system-ui, sans-serif';
-        g.fillText(title, 22, 38);
+        g.fillText(title, 22, 38, g.canvas.width - 44);
         g.fillStyle = '#f8fafc';
         g.font = '700 30px system-ui, monospace';
-        g.fillText(line1, 22, line2 ? 78 : 90);
+        g.fillText(line1, 22, line2 ? 78 : 90, g.canvas.width - 44);
         if (line2) {
           g.fillStyle = accent;
           g.font = '600 21px system-ui, monospace';
-          g.fillText(line2, 22, 112);
+          g.fillText(line2, 22, 112, g.canvas.width - 44);
         }
       });
     }
@@ -674,7 +674,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       setNeedle(c.compass, ((firstHalf ? hdg : hdg + turn + 360) % 360) / 360);
       const dxKm = distKm * Math.cos(deg2rad(turn * 0.5));
       const vOrt = Math.abs(dxKm) / (min / 60);
-      c.hud.show('SÜRAT vs ORTALAMA HIZ', `Sürat: ${fmt(spd, 0)} km/h · |v_ort|: ${fmt(vOrt, 1)} km/h`, `Yol: ${fmt(distKm, 1)} km · Δx: ${fmt(Math.abs(dxKm), 1)} km`, '#f59e0b');
+      c.hud.show('SÜRAT VE ORTALAMA HIZ', `Sürat: ${fmt(spd, 0)} km/h · |v_ort|: ${fmt(vOrt, 1)} km/h`, `Yol: ${fmt(distKm, 1)} km · |Δr|: ${fmt(Math.abs(dxKm), 1)} km`, '#f59e0b');
     });
   }
 
@@ -1041,7 +1041,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const vArrA = makeArrow(vp, root, 0x38bdf8, 0.03, 0.075);
       const vArrB = makeArrow(vp, root, 0xf97316, 0.03, 0.075);
       const aArrB = makeArrow(vp, root, 0xef4444, 0.024, 0.064);
-      const hud = makeHud(vp, root, [0, 3.17, -0.80], 2.90, 0.84);
+      const hud = makeHud(vp, root, [0, 3.40, -0.80], 2.90, 0.84);
       setCam(vp, 0.36, 3.18, 7.32, 0, 1.46, 0);
       return { carA, carB, meetPin, vArrA, vArrB, aArrB, hud, display, observations, skipStudioPerimeter: true };
     }, (vp, c, st) => {
@@ -1049,7 +1049,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const vA = clamp(st.vA ?? 10, 2, 20);
       const vB0 = clamp(st.vB0 ?? 2, 0, 16);
       const aB = clamp(st.aB ?? 2.5, 0, 4);
-      const t = clamp(st.timeS ?? 5, 0, 10);
+      const t = observationTime(st);
       const r = solveMultiMotion(xA0, vA, vB0, aB, t);
       const end = solveMultiMotion(xA0, vA, vB0, aB, 10);
       const maxM = Math.max(120, end.xA, end.xB);

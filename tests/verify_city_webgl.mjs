@@ -81,7 +81,7 @@ check('extracted 50 scientist portraits + Ekin assets + classic wrappers', () =>
   assert.ok(existsSync(resolve(root, 'src/core/city_webgl/scientist_portraits_data.js')));
   assert.ok(statSync(resolve(root, 'src/core/city_webgl/scientist_portraits_data.js')).size < 4096);
   assert.ok(existsSync(resolve(root, 'src/core/ekin_portrait_data.js')));
-  assert.equal(getScientistPortraitUrl('ibn-heysem'), 'assets/scientists/portraits/ibn-heysem.jpg');
+  assert.equal(getScientistPortraitUrl('ibn-heysem').split('?')[0], 'assets/scientists/portraits/ibn-heysem.jpg');
   assert.equal(getEkinCutoutUrl(), 'assets/ekin_cutout.webp');
 });
 
@@ -1224,6 +1224,10 @@ check('TY100 has complete Emel/Ahmet MP3 coverage, clean licenses, and 3D interi
   }
 });
 
+check('Kordon models, power grid and classroom sessions', async () => {
+  await import('./city_field.mjs');
+});
+
 check('game-craft city modules (camera rig, living world, spatial audio, quests) work cleanly and stay offline-cached', async () => {
   const { CAMERA_MODES, createCityCameraRig } = await import('../src/core/city_webgl/city_camera_rig.js');
   const { WORLD_COLLECTIBLES } = await import('../src/core/city_webgl/city_living_world.js');
@@ -1231,7 +1235,7 @@ check('game-craft city modules (camera rig, living world, spatial audio, quests)
   const { CITY_FIELD_QUESTS, createCityQuestTracker, resolveExplorerRank } = await import('../src/core/city_webgl/city_game_quests.js');
 
   assert.equal(WORLD_COLLECTIBLES.length, 8);
-  assert.equal(CITY_FIELD_QUESTS.length, 8);
+  assert.equal(CITY_FIELD_QUESTS.length, 22);
   assert.equal(resolveExplorerRank(0), 'Kampüs Kaşifi');
   assert.equal(resolveExplorerRank(800), 'Ege Bilim Ustası');
 
@@ -1319,6 +1323,16 @@ check('game-craft city modules (camera rig, living world, spatial audio, quests)
   assert.equal(fakeControls.enabled, false);
   rig.update(1 / 60, 1);
   assert.equal(nearReported?.id, 'grade9');
+  rig.moveTo(202, -140);
+  assert.equal(rig.getPlayer().pos.x, 202);
+  assert.equal(rig.toggleView(), true);
+  rig.leap();
+  rig.update(1 / 60, 1.1);
+  assert.ok(rig.getPlayer().jump > 0);
+  for (let i=0; i<90; i++) rig.update(1 / 60, 1.2+i/60);
+  assert.equal(rig.getPlayer().jump, 0);
+  assert.equal(rig.cycleVehicle(), 1);
+  assert.equal(rig.getPlayer().visible, true);
   rig.setMode(CAMERA_MODES.TRAIN);
   assert.equal(rig.toggleTrainView(), 'pov');
   rig.setMode(CAMERA_MODES.ORBIT);

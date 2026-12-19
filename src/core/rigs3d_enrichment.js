@@ -1,3 +1,4 @@
+import { ballisticFrame } from '../sims/grade12/enrichment_tymm.js';
 import { evalBallastAt } from '../sims/grade9/enrichment_tymm.js';
 /**
  * Bespoke 3D Apparatus Rigs — Priority Enrichment (*-zengin) Experiments
@@ -30,7 +31,7 @@ function paintHudLines(disp, key, title, accent, lines) {
     lines.forEach((ln, i) => {
       g.font = i === 0 ? '800 30px "JetBrains Mono", monospace' : '600 23px "JetBrains Mono", monospace';
       g.fillStyle = i === 0 ? '#f8fafc' : '#cbd5e1';
-      g.fillText(ln, 28, 62 + i * 38);
+      g.fillText(ln, 28, 62 + i * 38, g.canvas.width - 56);
     });
   });
 }
@@ -711,19 +712,14 @@ export function createEnrichmentRig3D(sim) {
         root.add(bullet);
         const hud = addInstrumentDisplay(vp, root, [-2.05, 2.38, -0.35], 1.80, 0.92);
 
-        vp.setCamera?.([0.1, 2.1, 5.6], [0.1, 1.35, 0]);
+        vp.setCamera?.([-2.65, 2.45, 6.15], [0.05, 1.58, 0]);
         return { pivot, rod1, rod2, block, stand, barrel, bullet, peakArm, flashMat, flash, hud };
       },
       update3D(vp, ctx, st) {
         if (!ctx) return;
-        const m = clamp(Number(st.mGram ?? 20), 5, 50) / 1000;
-        const M = clamp(Number(st.mBlock ?? 2), 1, 5);
-        const v0 = clamp(Number(st.v0 ?? 260), 80, 450);
-        const L = clamp(Number(st.length ?? 1.5), 0.8, 2.5);
-
-        const vCom = (m * v0) / (m + M);
-        const hM = (vCom * vCom) / (2 * CONST.g);
-        const thMax = Math.acos(clamp(1 - hM / L, -1, 1));
+        const { mBlock: M, v0, length: L } = st;
+        const { ph, tImpact, struck, theta, solution } = ballisticFrame(st);
+        const { m, vCommon: vCom, hM, thetaMaxRad: thMax } = solution;
         const visL = 1.15 + ((L - 0.8) / 1.7) * 1.05;
 
         const blockScale = 0.78 + ((M - 1) / 4) * 0.48;
@@ -736,33 +732,24 @@ export function createEnrichmentRig3D(sim) {
         ctx.barrel.position.y = launchY;
         ctx.stand.scale.y = Math.max(0.3, (launchY - 0.08) / 0.65);
         ctx.stand.position.y = (launchY - 0.08) * 0.5;
-        ctx.peakArm.rotation.z = clamp(thMax, 0, Math.PI * 0.92);
+        ctx.peakArm.rotation.z = thMax;
 
         const bScale = 0.72 + ((m * 1000 - 5) / 45) * 0.58;
         ctx.bullet.scale.setScalar(bScale);
-        const tCycle = (Number(st.t ?? 1.2)) % 3.6;
-        if (tCycle < 0.45) {
-          const u = tCycle / 0.45;
-          ctx.bullet.visible = true;
-          ctx.bullet.position.set(-1.18 + u * 1.25, launchY, 0);
-          ctx.pivot.rotation.z = 0;
-          const fi = u < 0.28 ? 1 - u / 0.28 : 0;
-          ctx.flashMat.opacity = fi * 0.72;
-          ctx.flash.scale.setScalar(0.6 + fi * 1.1);
-        } else {
-          const ts = tCycle - 0.45;
-          const omega = Math.sqrt(CONST.g / L);
-          const theta = thMax * Math.sin(omega * ts) * Math.exp(-ts * 0.32);
-          ctx.pivot.rotation.z = clamp(theta, -Math.PI * 0.9, Math.PI * 0.95);
-          ctx.bullet.visible = false;
-          ctx.flashMat.opacity = 0;
-        }
+        ctx.pivot.rotation.z = theta;
+        ctx.bullet.visible = !struck;
+        const muzzle = ctx.barrel.position.x + ctx.flash.position.x;
+        const face = ctx.pivot.position.x - .34 * blockScale;
+        ctx.bullet.position.set(muzzle + (face - muzzle) * Math.min(1, ph / tImpact), launchY, 0);
+        const fi = Math.max(0, 1 - ph / .16);
+        ctx.flashMat.opacity = fi * .72;
+        ctx.flash.scale.setScalar(.6 + fi * 1.1);
         paintHudLines(
           ctx.hud,
-          `${Math.round(v0)}|${Math.round(m * 1000)}|${M.toFixed(1)}|${hM.toFixed(2)}`,
+          `${Math.round(v0)}|${Math.round(m * 1000)}|${M.toFixed(1)}|${hM.toFixed(2)}|${L}`,
           'BALİSTİK SARKAÇ',
           '#fbbf24',
-          [`v0 = ${Math.round(v0)} m/s -> vo = ${vCom.toFixed(2)}`, `hmax = ${hM.toFixed(2)} m · θ = ${(thMax * 180 / Math.PI).toFixed(1)}°`, `m=${Math.round(m * 1000)} g · M=${M.toFixed(1)} kg`]
+          [`v₀ = ${Math.round(v0)} → v = ${vCom.toFixed(2)} m/s`, `hₘₐₓ = ${hM.toFixed(2)} m · θ = ${(thMax * 180 / Math.PI).toFixed(1)}°`, `m=${Math.round(m * 1000)} g · M=${M.toFixed(1)} kg`]
         );
       },
       render3D(vp, ctx, st, dt) { return this.update3D(vp, ctx, st, dt); }

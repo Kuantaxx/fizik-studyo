@@ -8,7 +8,7 @@
  *   5. FİZ.12.4.7-bohr         — Bohr Atom Modeli ve Emisyon Spektrumları
  *   6. FİZ.12.4.8-radyoaktivite — Radyoaktif Bozunma ve Yarı Ömür
  */
-import { CONST, clamp, fmt } from '../../core/math.js';
+import { CONST, PLANETS, clamp, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawMetalRect, drawPill, drawShadedSphere, drawStatusLED, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
 
@@ -21,7 +21,7 @@ const G = CONST.g || 9.81;
 const PLANET_GRAVITY = {
   dunya: { label: 'Dünya', g: G },
   ay: { label: 'Ay', g: 1.62 },
-  mars: { label: 'Mars', g: 3.71 }
+  mars: { label: 'Mars', g: PLANETS.mars.g }
 };
 
 /** Exact nonlinear pendulum period using arithmetic-geometric mean (AGM) */
@@ -2186,8 +2186,9 @@ export const GRADE12_EXTRA_SIMS = [
       // Right recessed Geiger-Müller studio counter deck
       const deckW = clamp(fx + fw - (wellBR.x + 26), 178, 232);
       const deckX = fx + fw - deckW - 14;
-      drawDigitalMeter(ctx, deckX, fy + 16, deckW, 74, {
-        title: 'GEIGER SAYACI · KALAN N',
+      const meterHeight = clamp((fh - 150) / 2, 46, 69);
+      drawDigitalMeter(ctx, deckX, fy + 10, deckW, meterHeight, {
+        title: 'KALAN ANA ÇEKİRDEK SAYISI',
         value: `${rem}`,
         unit: '/ 100',
         sub: `${iso.name} (${iso.realHalf})`,
@@ -2196,7 +2197,7 @@ export const GRADE12_EXTRA_SIMS = [
         ledOn: anyFlash || rem > 0,
         radius: 9
       });
-      drawDigitalMeter(ctx, deckX, fy + 102, deckW, 64, {
+      drawDigitalMeter(ctx, deckX, fy + 18 + meterHeight, deckW, meterHeight, {
         title: 'GEÇEN YARI ÖMÜR',
         value: fmt(halfLives, 2),
         unit: 'T₁/₂',
@@ -2208,7 +2209,7 @@ export const GRADE12_EXTRA_SIMS = [
 
       // Parent vs daughter stacked composition card
       const compactCard = fh < 320;
-      const cY = Math.min(fy + 178, fy + fh - (compactCard ? 124 : 146));
+      const cY = fy + 26 + meterHeight * 2;
       const cardH = Math.max(76, Math.min(114, fy + fh - 38 - cY));
       drawCard(ctx, deckX, cY, deckW, cardH, dark, { title: 'Çekirdek Dağılımı', accent: parentCol, radius: 10 });
       const barX = deckX + 12, barW = deckW - 24, barY = cY + (compactCard ? 30 : 46), barH = compactCard ? 14 : 18;

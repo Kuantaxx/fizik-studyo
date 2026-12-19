@@ -1,3 +1,4 @@
+import { createMotion, cityWalls, sweep, PROFILES } from './city_motion.js';
 /**
  * TYMM FİZİK ŞEHRİ — Cinemachine-Style Camera Rig
  * Implements frame-rate-independent exponential smoothing, curved Bezier arc fly-bys,
@@ -14,10 +15,10 @@ export const CAMERA_MODES = Object.freeze({
 });
 
 const WALK_EYE_HEIGHT = 5.45;
-const WALK_SPEED = 24;
-const WALK_SPRINT_MULT = 1.65;
+
+
 const DRONE_SPEED = 58;
-const CAMPUS_BOUNDS = Object.freeze({ minX: -205, maxX: 185, minZ: -215, maxZ: 175 });
+const CAMPUS_BOUNDS = Object.freeze({ minX: -205, maxX: 254, minZ: -215, maxZ: 175 });
 
 export function createCityCameraRig(THREE, {
   camera,
@@ -37,7 +38,24 @@ export function createCityCameraRig(THREE, {
   let walkPitch = -0.06;
   let walkBobPhase = 0;
   let lastStepSin = 0;
-  let walkMovedDist = 0;
+  let walkMovedDist = 0, wheelDistance = 0;
+  const walls = cityWalls(destinations);
+  const motion = createMotion(walls);
+  let third = false, vehicle = 0, gravity = 9.81, color = 0xf27438;
+  let friction = .7, brakeHeld = false, freeLook = 0;
+  function leap() {
+    if (mode === CAMERA_MODES.WALK && !vehicle) motion.leap();
+  }
+  function resetMotion() {
+    freeLook = 0;
+    brakeHeld = false;
+    motion.reset(walkPos.x, walkPos.z, walkYaw);
+  }
+  function turn(delta) {
+    if (vehicle && mode === CAMERA_MODES.WALK) {
+      freeLook = Math.max(-2.7, Math.min(2.7, freeLook + delta));
+    } else walkYaw += delta;
+  }
   const visitedWalkIds = new Set();
 
   // Pointer-look state for Walk & Drone modes
@@ -182,11 +200,12 @@ export function createCityCameraRig(THREE, {
       walkYaw = spawn.yaw;
       walkPitch = -0.04;
       walkBobPhase = 0;
+      resetMotion();
       if (camera) {
         camera.fov = 56;
         camera.updateProjectionMatrix();
         camera.position.copy(walkPos);
-        euler.set(walkPitch, walkYaw, 0, 'YXZ');
+        euler.set(walkPitch - (mode === CAMERA_MODES.WALK && third ? .27 : 0), walkYaw, 0, 'YXZ');
         camera.quaternion.setFromEuler(euler);
       }
       if (controls) {
@@ -319,7 +338,7 @@ export function createCityCameraRig(THREE, {
     camera.position.z += Math.sin(shakeTime * 1.3) * amp * 0.6;
   }
 
-  function update(dt, elapsed) {
+  function update(dt, elapsed, simulationDt = dt) {
     if (!camera) return;
     const reduced = prefersReducedMotion();
     const gp = readGamepad();
@@ -387,46 +406,67 @@ export function createCityCameraRig(THREE, {
         + (gp?.up || 0)
       );
       if (gp) {
-        walkYaw -= gp.lookX * 1.9 * dt;
+        turn(-gp.lookX * 1.9 * dt);
         walkPitch = Math.max(-1.15, Math.min(0.68, walkPitch - gp.lookY * 1.45 * dt));
       }
 
       const sprint = (keys.has('ShiftLeft') || keys.has('ShiftRight') || gp?.sprint) && isWalk;
-      const speed = (isWalk ? WALK_SPEED * (sprint ? WALK_SPRINT_MULT : 1) : DRONE_SPEED);
-      const sinY = Math.sin(walkYaw);
-      const cosY = Math.cos(walkYaw);
-      tmpFwd.set(-sinY, 0, -cosY);
-      tmpRight.set(cosY, 0, -sinY);
-
-      tmpA.set(0, 0, 0)
-        .addScaledVector(tmpFwd, moveFwd)
-        .addScaledVector(tmpRight, moveRight);
-      const planarLen = tmpA.length();
-      if (planarLen > 1) tmpA.divideScalar(planarLen);
-
       const posRef = isWalk ? walkPos : dronePos;
-      const stepX = tmpA.x * speed * dt;
-      const stepZ = tmpA.z * speed * dt;
-      posRef.x += stepX;
-      posRef.z += stepZ;
-      if (!isWalk) posRef.y += moveVert * speed * 0.72 * dt;
-      clampToCampus(posRef, isWalk ? WALK_EYE_HEIGHT : 9, isWalk ? WALK_EYE_HEIGHT : 230);
-
       let bobY = 0;
-      if (isWalk && planarLen > 0.08) {
-        const stride = Math.hypot(stepX, stepZ);
-        walkMovedDist += stride;
-        walkBobPhase += dt * (sprint ? 11.2 : 8.2);
-        const s = Math.sin(walkBobPhase);
-        if (!reduced) bobY = Math.abs(s) * 0.22;
-        if (lastStepSin >= 0 && s < 0) onFootstep?.(sprint);
-        lastStepSin = s;
+      if (isWalk) {
+        const state = motion.frame(simulationDt, {
+          vehicle, sprint, gravity, mu: friction, yaw: walkYaw,
+          forward: Math.max(-1, Math.min(1, moveFwd)),
+          right: Math.max(-1, Math.min(1, moveRight)),
+          brake: brakeHeld || keys.has('Space')
+        });
+        const stride = Math.hypot(state.x - walkPos.x, state.z - walkPos.z);
+        walkPos.set(state.x, WALK_EYE_HEIGHT, state.z);
+        if (vehicle) wheelDistance += Math.sign(state.speed) * stride;
+        else walkMovedDist += stride;
+        if (vehicle) {
+          walkYaw = state.yaw;
+          if (!draggingLook && !gp?.lookX) freeLook *= Math.exp(-dt * 4);
+        } else if (stride > .0001 && !state.jump) {
+          walkBobPhase += stride * (sprint ? 1.9 : 2.5);
+          const wave = Math.sin(walkBobPhase);
+          if (!reduced) bobY = Math.abs(wave) * .095;
+          if (lastStepSin >= 0 && wave < 0) onFootstep?.(sprint);
+          lastStepSin = wave;
+        }
       }
-
-      const smooth = expAlpha(14, dt);
-      tmpDesiredPos.set(posRef.x, posRef.y + bobY, posRef.z);
-      camera.position.lerp(tmpDesiredPos, smooth);
-      euler.set(walkPitch, walkYaw, 0, 'YXZ');
+      const yaw = walkYaw + (isWalk ? freeLook : 0);
+      tmpFwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+      if (!isWalk) {
+        tmpRight.set(Math.cos(yaw), 0, -Math.sin(yaw));
+        tmpA.set(0, 0, 0).addScaledVector(tmpFwd, moveFwd).addScaledVector(tmpRight, moveRight);
+        if (tmpA.length() > 1) tmpA.normalize();
+        dronePos.addScaledVector(tmpA, DRONE_SPEED * dt);
+        dronePos.y += moveVert * DRONE_SPEED * .72 * dt;
+        clampToCampus(dronePos, 9, 230);
+      }
+      tmpDesiredPos.copy(posRef);
+      if (isWalk) {
+        tmpDesiredPos.y += motion.view.jump + bobY;
+        if (third) {
+          const length = 7 + Math.min(3, Math.abs(motion.view.speed) * .12);
+          tmpDesiredPos.addScaledVector(tmpFwd, -length);
+          tmpDesiredPos.y += 1.5 + (vehicle ? 1 : 0);
+        }
+      }
+      if (isWalk && !third) camera.position.copy(tmpDesiredPos);
+      else camera.position.lerp(tmpDesiredPos, expAlpha(14, dt));
+      if (isWalk && third) {
+        // Test the smoothed arm too, so rotating around a corner cannot clip a wall.
+        const dx = camera.position.x - walkPos.x, dz = camera.position.z - walkPos.z;
+        const hit = sweep(walkPos.x, walkPos.z, dx, dz, .32, walls);
+        if (hit.t < 1) {
+          const arm = Math.max(0, hit.t - .06);
+          const eye = walkPos.y + motion.view.jump;
+          camera.position.set(walkPos.x + dx * arm, eye + (camera.position.y - eye) * arm, walkPos.z + dz * arm);
+        }
+      }
+      euler.set(walkPitch - (isWalk && third ? .27 : 0), yaw, 0, 'YXZ');
       camera.quaternion.setFromEuler(euler);
       if (controls) {
         tmpC.set(0, 0, -1).applyQuaternion(camera.quaternion);
@@ -520,7 +560,7 @@ export function createCityCameraRig(THREE, {
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
     const sens = mode === CAMERA_MODES.WALK ? 0.0046 : 0.0042;
-    walkYaw -= dx * sens;
+    turn(-dx * sens);
     walkPitch = Math.max(-1.12, Math.min(0.68, walkPitch - dy * sens));
   }
 
@@ -534,6 +574,10 @@ export function createCityCameraRig(THREE, {
   function onKeyDown(e) {
     const tag = e.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.code === 'Space' && mode === CAMERA_MODES.WALK && !e.repeat && tag !== 'BUTTON') {
+      e.preventDefault();
+      leap();
+    }
     keys.add(e.code);
   }
 
@@ -543,6 +587,7 @@ export function createCityCameraRig(THREE, {
 
   function onBlur() {
     keys.clear();
+    brakeHeld = joy.active = false;
     draggingLook = false;
     lookPointerId = null;
   }
@@ -570,6 +615,29 @@ export function createCityCameraRig(THREE, {
     setJoystick,
     addTrauma,
     getNearbyDestination: () => nearbyDest,
+    getPlayer: () => ({
+      active: mode === CAMERA_MODES.WALK, visible: mode === CAMERA_MODES.WALK && third,
+      pos: walkPos, yaw: walkYaw, phase: walkBobPhase, jump: motion.view.jump, vehicle, color,
+      speed: motion.view.speed, steer: motion.view.steer, braking: motion.view.braking,
+      slip: motion.view.slip, impact: motion.view.impact, radius: PROFILES[vehicle].radius,
+      distance: vehicle ? wheelDistance : walkMovedDist
+    }),
+    setRoadConditions: mu => { if (Number.isFinite(mu)) friction = Math.max(.01, Math.min(2, mu)); },
+    setDynamicObstacles: motion.obstacles,
+    setBrake: held => { brakeHeld = Boolean(held); },
+    setGravity: value => { gravity=value; },
+    setColor: value => { color=value; },
+    toggleView: () => (third=!third),
+    leap,
+    cycleVehicle: () => { vehicle=(vehicle+1)%4; third=true; resetMotion(); return vehicle; },
+    moveTo: (x,z,yaw=0) => {
+      setMode(CAMERA_MODES.WALK);
+      walkPos.set(x,WALK_EYE_HEIGHT,z);
+      walkYaw=yaw;
+      walkPitch=-.04;
+      resetMotion();
+      camera.position.copy(walkPos);
+    },
     getWalkStats: () => ({ movedMeters: Math.round(walkMovedDist), visitedCount: visitedWalkIds.size }),
     isTransitioning: () => arc.active,
     update,

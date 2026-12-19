@@ -722,15 +722,15 @@ export function drawLabPhoto(ctx, img, x, y, w, h, opts = {}) {
  * strictly inside the visible open canvas stage so nothing ever overlaps HUD panels or each other.
  */
 export function getStageLayout(lab, opts = {}) {
-  const ins = lab.insets || { top: 102, right: 344, bottom: 78, left: 20 };
-  const pad = opts.pad ?? 12;
+  const ins = lab.insets || { top: 76, right: 276, bottom: 40, left: 4 };
+  const pad = opts.pad ?? 6;
   const x = ins.left + pad;
   const y = ins.top + pad;
   const w = Math.max(280, lab.width - ins.left - ins.right - pad * 2);
   const h = Math.max(220, lab.height - ins.top - ins.bottom - pad * 2);
-  const headerH = opts.headerH ?? 34;
-  const footerH = opts.footerH ?? 38;
-  const gap = opts.gap ?? 10;
+  const headerH = opts.headerH ?? 30;
+  const footerH = opts.footerH ?? 34;
+  const gap = opts.gap ?? 6;
   const bodyY = y + (headerH > 0 ? headerH + gap : 0);
   const bodyH = Math.max(140, h - (headerH > 0 ? headerH + gap : 0) - (footerH > 0 ? footerH + gap : 0));
   return {

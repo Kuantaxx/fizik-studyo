@@ -64,6 +64,14 @@ export function fmt(val, decimals = 2) {
   return n.toFixed(decimals);
 }
 
+// Outside-to-outside length, including both bumpers, in metres.
+export const gliderLength = mass => 0.85 + 0.1 * mass;
+
+// The rover pauses for 14/22 s at the last waypoint before replay.
+export function routeDistance(time, length) {
+  return length > 0.5 ? Math.min(length, (time * 22) % (length + 14)) : 0;
+}
+
 export function sci(val, decimals = 2) {
   if (!Number.isFinite(val)) return '—';
   if (val === 0) return '0';
@@ -711,7 +719,7 @@ export function solveCompoundOptic(inst, f1Raw, f2Cm, tubeCm) {
   return { isScope, fObjCm, magObj, magEye, magAbs, totalLenCm, objDistCm };
 }
 
-const PLANETS = {
+export const PLANETS = {
   moon: { name: 'Ay', g: 1.62, sky: '#090d16', ground: '#64748b', accent: '#cbd5e1' },
   mars: { name: 'Mars', g: 3.72, sky: '#2c1410', ground: '#b45309', accent: '#fb923c' },
   earth: { name: 'Dünya', g: 9.81, sky: '#0c4a6e', ground: '#15803d', accent: '#38bdf8' },
@@ -842,6 +850,10 @@ export const ROAD_SURFACES = {
   ice: { name: 'Buzlu Yol', decel: 1.6, roadColor: '#5c85a6', sheen: 0.48, tag: 'Düşük Tutuş' }
 };
 
+export function observationTime(st) {
+  return clamp(st.t > 0 && Number.isFinite(st.simT) ? st.simT : st.timeS ?? 5, 0, 10);
+}
+
 export function solveMultiMotion(xA0, vA, vB0, aB, timeS) {
   const xA = xA0 + vA * timeS;
   const xB = vB0 * timeS + 0.5 * aB * timeS * timeS;
@@ -913,4 +925,93 @@ export function electromagnetState(st) {
 export function rippleWavelength(state) {
   return 'lambda' in state && Number.isFinite(state.lambda) && state.lambda > 0
     ? state.lambda : (state.v ?? 2.2) / Math.max(1e-4, state.freq ?? 2.2);
+}
+
+// Resolve immersion in the canonical vessel coordinates before drawing either
+// view. Only simulation steps and pointer actions commit the accumulated spill.
+export function overflowBalance(st) {
+  const G = CONST.g;
+  const V = st.volL * 1e-3;
+  const gObj = st.rhoObj * V * G;
+  const tethered = st.mode === 'tethered';
+  const freeFrac = clamp(st.rhoObj / Math.max(1, st.rhoFluid), 0, 1);
+  const submergedFrac = tethered ? 1.0 : freeFrac;
+  const gOutEq = st.rhoFluid * V * submergedFrac * G;
+  const dG1Eq = gObj - gOutEq;
+  const prog = clamp(st.dropProg ?? 0, 0, 1);
+  const carryEnd = 0.28;
+  const side = 0.88 + Math.cbrt(st.volL) * 0.42;
+  const vCx = -2.2;
+  const vW = 4.2;
+  const vBot = -2.1;
+  const vSpoutY = 1.15;
+  const vTop = 2.05;
+  const tetherTaut = tethered && st.rhoObj < st.rhoFluid;
+  const isSunk = st.rhoObj > st.rhoFluid;
+  const floatObjY = vSpoutY + side * (0.5 - freeFrac);
+  const targetObjY = tetherTaut
+    ? vBot + side * 0.5 + 0.72
+    : st.rhoObj < st.rhoFluid
+      ? floatObjY
+      : Math.abs(st.rhoObj - st.rhoFluid) < 1
+        ? (vBot + vSpoutY) * 0.5
+        : vBot + side * 0.5 + 0.04;
+  const mouthY = vSpoutY + side * 0.5 + 0.08;
+
+  const onBench = !st._dragging && prog <= 1e-4;
+  let inTank = false;
+  let objY = mouthY;
+  let tetherEngaged = false;
+  if (st._dragging) {
+    const dx = Number.isFinite(st._dragX) ? st._dragX : 5.9;
+    objY = Number.isFinite(st._dragY) ? st._dragY : mouthY;
+    inTank = dx >= vCx - vW * 0.42 && dx <= vCx + vW * 0.42 && objY - side * 0.5 < vTop;
+  } else if (prog >= carryEnd) {
+    inTank = true;
+    const subP = (prog - carryEnd) / (1 - carryEnd);
+    if (tetherTaut) {
+      if (subP < 0.42) {
+        const fP = 1 - Math.pow(1 - subP / 0.42, 2.2);
+        objY = mouthY + (floatObjY - mouthY) * fP;
+      } else {
+        tetherEngaged = true;
+        const tP = 1 - Math.pow(1 - (subP - 0.42) / 0.58, 2.2);
+        objY = floatObjY + (targetObjY - floatObjY) * tP;
+      }
+    } else {
+      const smoothP = 1 - Math.pow(1 - subP, 2.4);
+      objY = mouthY + (targetObjY - mouthY) * smoothP;
+    }
+  }
+  const settled = !st._dragging && prog >= 0.999;
+  const curSubFrac = !inTank
+    ? 0
+    : settled
+      ? submergedFrac
+      : clamp((vSpoutY - (objY - side * 0.5)) / side, 0, 1);
+  const overflowFrac = Math.max(clamp(st.maxSubFrac || 0, 0, 1), curSubFrac);
+  const curGOut = st.rhoFluid * V * overflowFrac * G;
+  const curFBuoy = st.rhoFluid * V * curSubFrac * G;
+  const floorGap = (objY - side * 0.5) - (vBot + 0.04);
+  const contactFrac = !inTank || st._dragging ? 0 : (prog >= 0.995 ? 1 : clamp(1 - floorGap / 0.14, 0, 1));
+  const curDG1Raw = !inTank
+    ? -curGOut
+    : st._dragging
+      ? (curFBuoy - curGOut)
+      : tetherTaut
+        ? (tetherEngaged ? Math.min(0, gObj - curGOut) : 0)
+        : (isSunk ? (gObj - curGOut) * contactFrac : 0);
+  const curDG1 = Math.abs(curDG1Raw) < 0.005 ? 0 : curDG1Raw;
+
+  return {
+    V, gObj, tethered, submergedFrac, dG1Eq, prog, carryEnd, side, vCx, vW, vBot, vSpoutY, vTop,
+    tetherTaut, isSunk, floatObjY, targetObjY, mouthY, onBench, inTank, objY, tetherEngaged,
+    settled, curSubFrac, overflowFrac, curGOut, curFBuoy, contactFrac, curDG1
+  };
+}
+
+// The canvas uses positive y down, Three.js uses positive y up.
+export function waveProfile(u, time, resource) {
+  return (Math.sin(10*u - time*(2.2 + resource*0.16)) +
+    0.25*Math.cos(18*u - time*3.1)) * (5 + resource*1.15);
 }

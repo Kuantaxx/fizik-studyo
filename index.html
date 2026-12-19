@@ -35,14 +35,15 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="assets/icon_app.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="css/studio.css?v=9.46.105" />
-  <link rel="stylesheet" href="css/catalog.css?v=9.46.105" />
-  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.105" />
-  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.105" />
-  <link rel="stylesheet" href="css/home-optik.css?v=9.46.105" />
-  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.105" />
-  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.105" />
-  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.105" />
+  <link rel="stylesheet" href="css/studio.css?v=9.46.124" />
+  <link rel="stylesheet" href="css/catalog.css?v=9.46.124" />
+  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.124" />
+  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.124" />
+  <link rel="stylesheet" href="css/home-optik.css?v=9.46.124" />
+  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.124" />
+  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.124" />
+  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.124" />
+  <link rel="stylesheet" href="css/design-preview-20.css?v=9.46.124" />
   <script>
     // Compatibility shims for older classroom browsers (Safari 14/iPadOS 14).
     if (!Object.hasOwn) {
@@ -450,6 +451,11 @@
         <rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>
       </svg>
     </button>
+    <button type="button" id="btnToggleLabels" class="rail-btn active" aria-pressed="true" title="Sahne Etiketleri [L]" aria-label="Sahne Etiketlerini Göster veya Gizle">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
+      </svg>
+    </button>
 
     <button type="button" id="btnToggleEnergy" class="rail-btn" aria-pressed="false" title="Canlı Enerji Çubukları [E]" aria-label="Canlı Enerji Çubuklarını Aç veya Kapat">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -486,6 +492,27 @@
     <button type="button" id="btnToggleDraw" class="rail-btn" aria-pressed="false" title="Çizim Kalemi [D]" aria-label="Çizim Kalemini Aç veya Kapat">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+      </svg>
+    </button>
+    <span class="rail-sep" aria-hidden="true"></span>
+    <button type="button" id="btnToggleSlowMo" class="rail-btn" aria-pressed="false" title="Ağır Çekim 0,25× [K]" aria-label="Ağır Çekimi Aç veya Kapat">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 8.5 14"/><path d="M16.5 16.5l2 2"/>
+      </svg>
+    </button>
+    <button type="button" id="btnRailStep" class="rail-btn" title="Tek Adım İlerle [.]" aria-label="Tek Adım İlerle">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>
+      </svg>
+    </button>
+    <button type="button" id="btnRailPinNote" class="rail-btn" aria-pressed="false" title="Sahneye Sabit Not Ekle" aria-label="Sahneye Sabit Not Ekle">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
+      </svg>
+    </button>
+    <button type="button" id="btnRailSnapshot" class="rail-btn" title="Sahne Görüntüsü İndir (PNG)" aria-label="Sahne Görüntüsünü PNG Olarak İndir">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
       </svg>
     </button>
   </div>
@@ -608,11 +635,7 @@
   <!-- UNIVERSAL ON-STAGE DIRECT TOUCH-SCRUBBER CONTROLS (Drag or Tap +/- directly on stage!) -->
   <div id="stageTouchControls" class="stage-touch-controls" aria-label="Sahne Üzerinde Dokunmatik Değişken Kontrolü"></div>
 
-  <!-- SUBTLE LEGEND STRIP (Bottom-Left inside open canvas) -->
-  <div id="legendDock" class="stage-legend" aria-label="Gösterge Açıklamaları"></div>
 
-  <!-- MEB TYMM LABORATORY SAFETY SIGNS HUD -->
-  <section id="safetySignsHud" class="safety-signs-hud hidden" aria-label="Laboratuvar Güvenlik İşaretleri"></section>
 
   <!-- RIGHT DOCKED INSPECTOR PANEL (Flush Precision Sidebar on Desktop / Bottom Sheet on Small Screens) -->
   <aside id="controlCard" class="inspector-panel" aria-label="Kontroller ve Grafik">
@@ -703,6 +726,7 @@
         </details>
       </section>
     </div>
+    <section id="safetySignsHud" class="safety-signs-hud hidden" aria-label="Laboratuvar Güvenlik İşaretleri"></section>
   </aside>
 
   <!-- BOTTOM COMPACT TRANSPORT BAR -->
@@ -744,6 +768,7 @@
       <span>Zaman</span>
       <span id="timelineEventBadge" class="count-badge hidden">0</span>
     </button>
+    <div id="legendDock" class="stage-legend" aria-label="Gösterge Açıklamaları"></div>
     <details class="sim-menu sim-menu-up" id="experimentToolsMenu">
       <summary aria-label="Diğer deney kontrolleri" title="Diğer deney kontrolleri">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
@@ -1071,7 +1096,7 @@
 
     if (location.protocol === 'file:') {
       const s = document.createElement('script');
-      s.src = 'vendor/app-bundle.js?v=9.46.105';
+      s.src = 'vendor/app-bundle.js?v=9.46.124';
       s.onerror = () => {
         showStartupNotice(
           'Uygulama paketi yüklenemedi. Finder’da Fizik-Stüdyo.command dosyasını çift tıklayarak yerel sunucuyla açabilirsiniz.',
@@ -1080,8 +1105,8 @@
       };
       document.body.appendChild(s);
     } else {
-      import('./vendor/esm/app.js?v=9.46.105')
-        .catch(() => import('./src/core/app.js?v=9.46.105'))
+      import('./vendor/esm/app.js?v=9.46.124')
+        .catch(() => import('./src/core/app.js?v=9.46.124'))
         .catch((error) => {
           console.error('TYMM Sanal Fizik Laboratuarı başlatılamadı', error);
           showStartupNotice('Uygulama dosyaları yüklenemedi. Sayfayı yeniden yükleyin.', 'Yeniden yükle', location.href);

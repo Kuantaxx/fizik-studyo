@@ -1,3 +1,4 @@
+import {stations} from './stations.js';
 /**
  * TYMM FİZİK ŞEHRİ — Field Missions, Science Holocards & Explorer Progression
  * Persisted via versioned storage (zero raw browser storage calls).
@@ -6,10 +7,11 @@
 import { createVersionedStorage } from './city_store.js';
 
 export const CITY_FIELD_QUESTS = Object.freeze([
+  ...stations.slice(0,14).map(s=>({id:s.id,title:s.name,desc:'Kordon deneyini yap ve sonucunu yorumla.',xp:120,target:1,badge:'Deney'})),
   {
     id: 'monorail_ride',
     title: 'Monoray Hız Ölçümü',
-    desc: 'Monoray kamerasına geç veya monoray hızını canlı olarak değiştir.',
+    desc: 'Fizik katmanını aç ve monorayın iki fotokapıdan geçişini ölç.',
     xp: 120,
     target: 1,
     badge: 'Kinematik'
@@ -17,15 +19,15 @@ export const CITY_FIELD_QUESTS = Object.freeze([
   {
     id: 'wind_power',
     title: 'Rüzgâr Türbini Güç Testi',
-    desc: 'Hava durumunu Rüzgâr yap veya rüzgâr sürgüsüyle türbin MW üretimini test et.',
+    desc: 'Kordon’da rüzgâr parkı deneyini yap ve yorumla.',
     xp: 120,
     target: 1,
     badge: 'Enerji'
   },
   {
     id: 'wave_resonance',
-    title: 'Dalga Havuzu Rezonansı',
-    desc: 'Dalga havuzunun frekans veya genliğini canlı olarak değiştir.',
+    title: 'Dalga Boyu',
+    desc: 'Kordon’da dalga tankı deneyini yap ve yorumla.',
     xp: 120,
     target: 1,
     badge: 'Dalgalar'
@@ -33,7 +35,7 @@ export const CITY_FIELD_QUESTS = Object.freeze([
   {
     id: 'night_orbit',
     title: 'Gece Gözlemevi & TUA Fırlatma',
-    desc: 'Gece moduna geçip uydu geçişini izle veya TUA roket fırlatmasını başlat.',
+    desc: 'Görevler panelinden gece roket fırlatmasını başlat ve yükselişi izle.',
     xp: 150,
     target: 1,
     badge: 'Uzay'

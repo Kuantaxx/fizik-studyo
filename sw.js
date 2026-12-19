@@ -2,7 +2,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `tymm-fizik:${scope}:`;
 // Change this revision whenever a precached file changes.
-const cacheName = `${cachePrefix}9.46.105`;
+const cacheName = `${cachePrefix}9.46.124`;
 const OFFLINE_FILES = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const OFFLINE_FILES = [
   './css/home-optik.css',
   './css/home-city-webgl.css',
   './css/workspace-tf7.css',
+  './css/design-preview-20.css',
   './css/sandbox.css',
   './css/sandbox_circuit.css',
   './vendor/three-lab-bundle.js',
@@ -46,23 +47,36 @@ const OFFLINE_FILES = [
   './src/core/city_webgl/city_game_quests.js',
   './src/core/city_webgl/city_hud_shell.js',
   './src/core/city_webgl/city_living_world.js',
+  './src/core/city_webgl/city_motion.js',
   './src/core/city_webgl/city_physics_layer.js',
   './src/core/city_webgl/city_spatial_audio.js',
   './src/core/city_webgl/city_store.js',
+  './src/core/city_webgl/classroom.js',
+  './src/core/city_webgl/coast.js',
   './src/core/city_webgl/ege_campus_scene.js',
+  './src/core/city_webgl/field_lab.js',
+  './src/core/city_webgl/grid.js',
   './src/core/city_webgl/interior_game_enhancer.js',
+  './src/core/city_webgl/lens.js',
   './src/core/city_webgl/museum_interior_3d.js',
   './src/core/city_webgl/perf_optimizer.js',
   './src/core/city_webgl/portraits_loader.js',
   './src/core/city_webgl/postfx_and_glb.js',
+  './src/core/city_webgl/quay_exhibits.js',
+  './src/core/city_webgl/rail_math.js',
+  './src/core/city_webgl/road_lab.js',
   './src/core/city_webgl/sandbox_lab_3d.js',
   './src/core/city_webgl/smartboard_and_touch.js',
   './src/core/city_webgl/special_campuses.js',
+  './src/core/city_webgl/stations.js',
+  './src/core/city_webgl/street.js',
+  './src/core/city_webgl/street_sim.js',
   './src/core/city_webgl/tua_mission_center_3d.js',
   './src/core/city_webgl/tua_space_exhibits.js',
   './src/core/city_webgl/ty100_new_exhibits.js',
   './src/core/city_webgl/ty100_pavilion_3d.js',
   './src/core/companion_ekin_fiz.js',
+  './src/core/design_preview_20.js',
   './src/core/design_tokens.js',
   './src/core/dialog_focus.js',
   './src/core/ekin_tips.js',
@@ -82,6 +96,7 @@ const OFFLINE_FILES = [
   './src/core/math.js',
   './src/core/micro_view.js',
   './src/core/oscilloscope.js',
+  './src/core/plant_models.js',
   './src/core/qr.js',
   './src/core/recorded_lessons.js',
   './src/core/repair_challenges.js',
@@ -112,6 +127,7 @@ const OFFLINE_FILES = [
   './src/core/sandbox_save.js',
   './src/core/science_fair.js',
   './src/core/screen_visibility.js',
+  './src/core/signal_models.js',
   './src/core/sim_enhancements.js',
   './src/core/socratic_missions.js',
   './src/core/stage_ux_tools.js',
@@ -124,6 +140,8 @@ const OFFLINE_FILES = [
   './src/core/ui_font_scale.js',
   './src/core/video_tracker.js',
   './src/sims/course_projects.js',
+  './src/sims/curriculum_expansion_part1.js',
+  './src/sims/curriculum_expansion_part2.js',
   './src/sims/enrichment_helpers.js',
   './src/sims/grade10/curriculum_additions.js',
   './src/sims/grade10/electricity.js',
@@ -436,7 +454,7 @@ self.addEventListener('fetch', (event) => {
     const cache = await caches.open(cacheName);
     try {
       if (isAudioAsset) return await audioResponse(request, key, cache);
-      if (isLazyCityAsset) return await cacheFirstAsset(request, key, cache, isCampusDisplayAsset);
+      if (isLazyCityAsset) return await cacheFirstAsset(request, key, cache, isCampusDisplayAsset || key.startsWith(lazyPortraitPrefix));
       // Never replace a single live shell resource while another release installs.
       return (await cache.match(key)) || await fetch(request);
     } catch {

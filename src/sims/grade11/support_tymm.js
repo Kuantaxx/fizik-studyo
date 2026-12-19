@@ -100,7 +100,7 @@ export const GRADE11_SUPPORT_SIMS = [
     title: 'Özel Üçgenlerle Tek Vektörü Bileşenlerine Ayırma',
     formula: 'F_x = F · cosα  (komşu) ,  F_y = F · sinα  (karşı)',
     skill: 'FBAB10 • Tek Vektörü Özel Açılarla Dik Bileşenlerine Ayırma',
-    outcome: 'İki boyutta sabit ivmeli hareket (eğik atış) ve dinamik sorularına hazırlık olarak tek bir vektörü 30°, 37°, 45°, 53° ve 60° özel üçgen oranlarıyla x ve y bileşenlerine ayırır.',
+    outcome: 'İki boyutta sabit ivmeli hareket ve dinamik sorularına hazırlık olarak tek bir vektörü 30°, 37°, 45°, 53° ve 60° özel üçgen oranlarıyla x ve y bileşenlerine ayırır.',
     context: 'İki boyutlu fizik problemlerinin ilk adımı, eğik bir hız veya kuvvet vektörünü özel dik üçgenlerle yatay ve düşey parçalara ayırmaktır.',
     guide: [
       'Açıya KOMŞU olan yatay kenar her zaman cosα ile çarpılır: F_x = F · cosα.',
@@ -521,7 +521,7 @@ export const GRADE11_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
-      lab.setView(0, -0.35, 13.0, '', 7.4);
+      lab.setView(0, -0.35, 14.4, '', 7.4);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -598,7 +598,7 @@ export const GRADE11_SUPPORT_SIMS = [
 
       richText(
         ctx,
-        isIce ? 'Buz yüzey (μ = 0)' : isRough ? `Pürüzlü zemin (μ = ${fmt(mu, 2)})` : `Mat laboratuvar yüzeyi (μ = ${fmt(mu, 2)})`,
+        isIce ? 'Buzlu yüzey (μ = 0)' : isRough ? `Pürüzlü zemin (μ = ${fmt(mu, 2)})` : `Mat laboratuvar yüzeyi (μ = ${fmt(mu, 2)})`,
         floorX + 8,
         groundY + floorH + 29,
         `600 8.2px ${FONT_UI}`,

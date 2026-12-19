@@ -1484,7 +1484,7 @@ export class LabViewport3D {
     const minViewHeight = Math.min(100, Math.max(36, ch * 0.6));
     const top = clamp(insets.top ?? 0, 0, Math.max(0, ch - minViewHeight));
     const bottom = clamp(insets.bottom ?? 0, 0, Math.max(0, ch - top - minViewHeight));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, detectDevicePerfProfile().maxDpr || 2);
     const portraitZoom = this._cameraHome?.[2] ?? 1;
     const key = [cw, ch, left, right, top, bottom, dpr, portraitZoom].join('|');
     if (this._resizeKey === key) return false;
@@ -1688,7 +1688,7 @@ export class LabViewport3D {
     if (!THREE || !this.simRoot || !sim) return;
     this._benchControls = [];
     const sliders = (sim.controls || [])
-      .filter((c) => c && c.type !== 'select' && typeof c.min === 'number' && typeof c.max === 'number' && c.max > c.min)
+      .filter((c) => c && visibleOnScreen(state.activeScreen, c.screen) && c.type !== 'select' && typeof c.min === 'number' && typeof c.max === 'number' && c.max > c.min)
       .slice(0, 3);
     if (!sliders.length) return;
 
@@ -1796,7 +1796,7 @@ export class LabViewport3D {
       ray.setFromCamera(ndc, this.camera);
     };
 
-    const pickHandle = () => {
+    const pickHandle = (touch = false) => {
       if (!this._dragHandles.length) return null;
       const activeEntries = this._dragHandles.filter((h) => {
         if (!h?.mesh) return false;
@@ -1809,6 +1809,20 @@ export class LabViewport3D {
       if (!activeEntries.length) return null;
       const meshes = activeEntries.map((h) => h.mesh);
       const hits = ray.intersectObjects(meshes, true);
+      if (!hits.length && touch) {
+        // Preserve exact ray hits. For small brass knobs allow a fingertip-sized target.
+        const rect = domEl.getBoundingClientRect();
+        let nearest = null, radius = 18;
+        for (const entry of activeEntries) {
+          if (entry.axis !== 'bench-x') continue;
+          const point = entry.mesh.getWorldPosition(new THREE.Vector3());
+          const p = point.clone().project(this.camera);
+          if (Math.abs(p.z) > 1) continue;
+          const d = Math.hypot((p.x - ndc.x) * rect.width, (p.y - ndc.y) * rect.height) / 2;
+          if (d < radius) { nearest = { entry, point }; radius = d; }
+        }
+        return nearest;
+      }
       if (!hits.length) return null;
       let obj = hits[0].object;
       while (obj) {
@@ -1822,7 +1836,7 @@ export class LabViewport3D {
     const onPointerDown = (ev) => {
       if (ev.button !== 0 || !this._dragHandles.length) return;
       toNDC(ev);
-      const picked = pickHandle();
+      const picked = pickHandle(ev.pointerType === 'touch');
       if (!picked) return;
       ev.stopImmediatePropagation();
       ev.preventDefault();
@@ -2879,8 +2893,36 @@ export class LabViewport3D {
       const x = Math.abs(centre.x) + size.x / 2;
       extent = Math.max(extent, Math.max(y, x / aspect) / (-centre.z * halfHeight));
     });
-    if (extent > 0.93) {
-      camera.zoom = 0.93 / extent;
+    // Fit the entire travel of the front sliders and off-axis optical handles.
+    // Work in the unzoomed view so repeated resets never accumulate shrinkage.
+    const T = this.THREE, box = new T.Box3();
+    const include = (x, y, z) => {
+      centre.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+      if (centre.z < -camera.near) {
+        const edge = Math.max(Math.abs(centre.y), Math.abs(centre.x) / aspect);
+        extent = Math.max(extent, edge / (-centre.z * halfHeight));
+      }
+    };
+    const bench = this._benchMeta;
+    if (bench) {
+      for (const sign of [-1, 1]) {
+        include(sign * bench.width / 2, bench.yTop, -bench.depth / 2);
+        include(sign * bench.width / 2, bench.yTop - 0.09, bench.depth / 2);
+      }
+    }
+    for (const {mesh, enabled} of this._dragHandles) {
+      if (!mesh || (enabled && !enabled())) continue;
+      let node = mesh;
+      while (node && node.visible) node = node.parent;
+      if (node) continue;
+      box.setFromObject(mesh);
+      if (box.isEmpty()) continue;
+      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y])
+        for (const z of [box.min.z, box.max.z]) include(x, y, z);
+    }
+    const zoom = extent > 0.935 ? 0.935 / extent : 1;
+    if (camera.zoom !== zoom) {
+      camera.zoom = zoom;
       camera.updateProjectionMatrix();
     }
   }

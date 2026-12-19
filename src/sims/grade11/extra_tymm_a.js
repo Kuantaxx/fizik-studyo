@@ -8,13 +8,6 @@ import { PALETTE } from '../../core/canvas2d.js';
 import { addFieldBench3D, addFieldRotorStand3D } from '../../core/rigs3d_g11.js';
 import { addBench, addBindingPostPair, addContactAO, addDialGauge, addInstrumentDisplay, addJumperCable, addLabPowerSupply, customMat, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
 
-const PLANETS = {
-  earth: { name: 'Dünya', g: 9.81, color: PALETTE.blue },
-  moon: { name: 'Ay', g: 1.62, color: PALETTE.slate },
-  mars: { name: 'Mars', g: 3.71, color: PALETTE.orange },
-  jupiter: { name: 'Jüpiter', g: 24.79, color: PALETTE.amber }
-};
-
 const CORE_MATERIALS = {
   iron: { name: 'Yumuşak Demir', muR: 400, bSat: 1.6, color: '#64748b' },
   steel: { name: 'Silisli Çelik', muR: 180, bSat: 1.4, color: '#475569' },
@@ -223,7 +216,8 @@ export const GRADE11_EXTRA_A = [
     },
     init(st) {
       st.liftPos = 0;
-      st.relayPos = 0;
+      const { isCrane, ok } = electromagnetState(st);
+      st.relayPos = !isCrane && ok ? 1 : 0;
     },
     update(st, dt) {
       const { isCrane, ok } = electromagnetState(st);
@@ -238,9 +232,9 @@ export const GRADE11_EXTRA_A = [
     render2D(lab, st) {
       const { isCrane, active, I, N, visibleTurns, ni, fMagN, loadKg, loadG, ok } = electromagnetState(st);
       const canLift = isCrane && ok;
-      const canClose = !isCrane && ok;
+      const canClose = !isCrane && ok && (st.relayPos ?? 1) >= 0.995;
       const liftFrac = clamp(Number(st.liftPos ?? (canLift ? 1 : 0)), 0, 1);
-      const relayFrac = clamp(Number(st.relayPos ?? (canClose ? 1 : 0)), 0, 1);
+      const relayFrac = canClose ? 1 : clamp(st.relayPos ?? 0, 0, 1);
       const { colors, ctx } = lab;
       const steel = lab.isDark ? '#687d91' : '#5d7186';
       const brass = '#ac7537';
@@ -272,7 +266,7 @@ export const GRADE11_EXTRA_A = [
         ctx.stroke();
         ctx.restore();
         const craneX = 0.1;
-        const magnetY = -0.9 + liftFrac * 1.58;
+        const magnetY = -1.28 + liftFrac * 1.96;
         const magnetBottom = magnetY - 0.72;
         // Glowing magnetic field loops around electromagnet scaled by N·I strength
         if (active) {

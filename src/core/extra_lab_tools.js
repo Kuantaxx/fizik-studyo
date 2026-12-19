@@ -407,7 +407,7 @@ export function initOfflinePwaSupport(showToast) {
 export function exportLessonPackageJSON(codes, activeSimCode, simState) {
   const payload = {
     app: 'TYMM Sanal Fizik Laboratuarı',
-    version: '9.46.105',
+    version: '9.46.124',
     exportedAt: new Date().toISOString(),
     bookmarks: codes || [],
     activeSimCode: activeSimCode || null,

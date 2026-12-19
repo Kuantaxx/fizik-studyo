@@ -1430,7 +1430,8 @@ export const GRADE9_VECTORS_MOTION = [
       advanceForceCart(state, netForce / state.mass, dt);
     },
     render2D(lab, state) {
-      lab.setView(0, 0.6, 15.8);
+      // Fit both pulleys, the ruler and the moving force tips throughout a run.
+      lab.setView(0, 0.6, 22, 'm', 8.4);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -1504,7 +1505,7 @@ export const GRADE9_VECTORS_MOTION = [
         ctx.lineTo(tp.x, tp.y + (major ? 10 : 6));
         ctx.stroke();
         if (major) {
-          const tickTxt = `${xm}m`;
+          const tickTxt = `${xm} m`;
           const tw = ctx.measureText(tickTxt).width + 6;
           ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.84)' : 'rgba(255, 255, 255, 0.90)';
           ctx.beginPath();
@@ -1558,7 +1559,7 @@ export const GRADE9_VECTORS_MOTION = [
       lab.drawPulley(9.0, pulY, pulR, state.x / pulR);
       // Scale arrows proportionally so extreme forces (up to 45 N) never overflow the viewport
       const maxF = Math.max(15, Math.abs(state.F1), Math.abs(kf1), Math.abs(state.F2), Math.abs(R));
-      const fScale = Math.min(0.22, 4.6 / maxF);
+      const fScale = Math.min(0.22, 3.2 / maxF);
 
       // Reference F1 bar at top-left so students see scalar scaling clearly
       lab.queueLabel(`Referans: F₁ = +${fmt(state.F1, 1)} N`, -6.2, 3.8, { color: c.textMuted });

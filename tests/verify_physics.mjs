@@ -3,7 +3,8 @@
  * Run: node tests/verify_physics.mjs
  */
 import assert from 'node:assert/strict';
-import { CONST, rk4Step, solveDryFriction, solveSnell, solveOptics, constantAcceleration, liquidHeating, solveWaterPhase, calorimeter } from '../src/core/math.js';
+import { ballisticFrame } from '../src/sims/grade12/enrichment_tymm.js';
+import { CONST, rk4Step, overflowBalance, solveDryFriction, solveSnell, solveOptics, constantAcceleration, liquidHeating, solveWaterPhase, calorimeter } from '../src/core/math.js';
 import { computeCurveFit } from '../src/core/lab_tools.js';
 import { LabCanvas2D } from '../src/core/canvas2d.js';
 import { exhibitStyle, EXHIBIT_STYLES } from '../src/core/exhibit_style.js';
@@ -314,6 +315,53 @@ function runExperiment(code, overrides = {}, seconds = 0) {
 }
 
 {
+  // Cross-check the displayed solution against independent values and the actual control.
+  const solution = (code, controls, seconds = 0) => {
+    const { sim, st, m } = runExperiment('FİZ.' + code, controls, seconds);
+    const steps = buildPhysicsSolution(sim, st, m).steps;
+    return { m, text: steps.map(s => s.math).join(' '), steps };
+  };
+  for (const screenCm of [10, 28, 42, 50]) {
+    const { text } = solution('9.1.3', { screenCm, activeScreen: 'bench' });
+    assert.ok(text.includes(`dᵢ = ${screenCm} cm`));
+    assert.ok(text.includes(`${12 * screenCm / 30} cm`));
+  }
+  assert.match(solution('9.2.4', { magA: 4, magB: 4, angA: 0, angB: 180 }).text, /θ_R = Tanımsız/);
+  assert.match(solution('9.2.4', { magA: 3, magB: 3, angA: 270, angB: 270 }).text, /270°/);
+  assert.equal(solution('9.2.4-destek', { ax: 0, ay: 0 }).m.metrics[4].value, 'Tanımsız');
+  assert.equal(solution('10.1.1', { vA: 6, vB: 12 }).m.metrics.at(-1).value, '-6.0');
+  const projectile = solution('11.1.3', { H: 35, g: 10, v0x: 18 }, 1);
+  assert.equal(projectile.m.metrics[4].value, '-10.0');
+  assert.match(projectile.text, /= -10 m\/s/);
+  for (const [planet,g] of Object.entries({earth:9.81,moon:1.62,mars:3.72,jupiter:24.79})) {
+    const { m, text } = solution('11.1.1-vakum', { planet, H: 6, vacuum: 1 });
+    assert.equal(Number(m.row[1]), g);
+    assert.ok(text.includes(String(g)) && text.includes(m.metrics[3].value));
+    assert.equal(m.metrics[3].value, Math.sqrt(12*g).toFixed(2));
+  }
+  assert.match(solution('11.3.8', {activeScreen:'dispersion',material:'flint'}).text, /1\.7379/);
+  const radar = solution('12.3.7', { device: 'radar' });
+  const sonar = solution('12.3.7', { device: 'sonar', targetDepthCm: 30 });
+  assert.equal(solution('12.3.7', { device: 'pet' }).m.metrics[1].value, '1.24×10^20');
+  assert.equal(solution('12.3.7', { device: 'radio' }).m.metrics[1].value, '1.42×10^9');
+  assert.equal(Number(radar.m.metrics[2].value), 0.03);
+  assert.equal(Number(sonar.m.metrics[2].value), 1500 / 30000);
+  assert.match(sonar.text, /400\.0 µs/);
+  assert.equal(sonar.steps.at(-1).math, 'Hayır');
+  assert.equal(solution('12.3.7', { device: 'xray' }).steps.at(-1).math, 'Evet');
+  for (const [particle, charge, spin, mass] of [['proton','+1','1/2',938.272],
+    ['neutron','0','1/2',939.565], ['electron','−1','1/2',0.511], ['pion','+1','0',139.57]]) {
+    const { m, text } = solution('12.4.6', { particle });
+    assert.ok(text.includes(`Yük = ${charge} e`) && text.includes(`kuantum sayısı = ${spin}`));
+    assert.ok(text.includes(`m₀ = ${mass} MeV/c²`));
+    assert.equal(m.metrics[3].unit, '');
+  }
+  const electron = solution('12.4.6', { particle: 'electron', energyGeV: 100 }).m;
+  assert.ok(Number(electron.row[5]) < 1 && Number(electron.row[5]) > 0.99999);
+  assert.doesNotMatch(solution('12.4.6', { particle: 'bosons' }).text, /γ =/);
+}
+
+{
   // A late animation frame must not erase a collision or rewind the engine clock.
   for (const [v0, tReact, obstacleDist, impactSpeed] of [
     [30, 1, 20, 30], [20, 0.6, 40, Math.sqrt(400 - 15 * (38.2 - 12))]
@@ -426,6 +474,38 @@ assert.equal(released.sim.measure(released.st).metrics[0].value, releaseSpeed);
 const near = (actual, expected, tolerance = 1e-8) => {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} ≠ ${expected}`);
 };
+// Post-impact energy, including a full revolution. Differentiate the angle
+// independently so an incorrect angular speed cannot pass just by matching h.
+for (const values of [{}, {mGram:50, mBlock:1, v0:450, length:0.8}]) {
+  const { st, m } = runExperiment('FİZ.12.1.3-zengin', values);
+  const v = st.v0 * st.mGram / (st.mGram + 1000 * st.mBlock);
+  near(m.plot.point.y, 100 * Math.min(2 * st.length, v*v / (2*CONST.g)));
+  for (const t of [0.73, 1.4, 2.9, 3.9, 1.1]) {
+    const angle = phase => { st.phase = phase; return ballisticFrame(st).theta; };
+    const delta = 1e-5;
+    const before = angle(t-delta), current = angle(t), after = angle(t+delta);
+    const speed = st.length * (after-before) / (2*delta);
+    const energy = speed**2/2 + CONST.g * st.length * (1-Math.cos(current));
+    near(energy, v*v/2, 2e-6*Math.max(1,v*v));
+  }
+  st.phase = 0;
+  near(ballisticFrame(st).theta, 0);
+}
+
+// Lifting the block out again must not return collected water to the first vessel.
+{
+  const { st, sim } = runExperiment('FİZ.9.3.5-tasirma', { rhoObj:1600, rhoFluid:1000, volL:1.5 });
+  for (let i=0; i<90; i++) sim.update(st, 1/60);
+  const settled = overflowBalance(st);
+  near(settled.curGOut, 1.5*CONST.g);
+  near(settled.curDG1, .9*CONST.g);
+  Object.assign(st, { _dragging:true, _dragX:5.9, _dragY:1 });
+  const raised = overflowBalance(st);
+  near(raised.curGOut, settled.curGOut);
+  near(raised.curDG1, -settled.curGOut);
+  near(raised.curFBuoy, 0);
+}
+
 const work = runExperiment('FİZ.10.2.1');
 work.sim.update(work.st, 4);
 assert.equal(work.st.x, work.st.xMax);
@@ -433,6 +513,26 @@ const workRow = work.sim.measure(work.st).row.map(Number);
 near(workRow[4], workRow[5], 0.05);
 near(0.5 * work.st.m * work.st.v ** 2, workRow[4], 0.051);
 
+// Both objects stop at one observation time, not at independent clamped positions.
+for (const hz of [30,60,144]) {
+  const {sim,st} = runExperiment('FİZ.12.1.3', {m1:3,m2:1,e:0});
+  for(let i=0;i<5*hz && !st.finished;i++) sim.update(st,1/hz);
+  assert.ok(st.finished && st.collided);
+  near(st.x2,6.2);
+  near(st.x2-st.x1,1.05);
+  for (const mode of ['elastic','inelastic','central_elastic','central_inelastic','explosion']) {
+    const {sim:table,st:s}=runExperiment('FİZ.12.1.4',{mode,v0:8,m1:1,m2:2,impactB:.35});
+    for(let i=0;i<3*hz && !s.finished;i++) table.update(s,1/hz);
+    assert.ok(s.finished);
+    const disks=[s.p1,s.p2,s.p3].filter(Boolean);
+    for(const [i,p] of disks.entries()) {
+      assert.ok(Math.abs(p.x)+s['r'+(i+1)]<=4.6+1e-7);
+      assert.ok(Math.abs(p.y)+s['r'+(i+1)]<=2.8+1e-7);
+    }
+    near(disks.reduce((v,p,i)=>v+p.vx*s['m'+(i+1)],0),mode==='explosion'?0:8);
+    near(disks.reduce((v,p,i)=>v+p.vy*s['m'+(i+1)],0),0);
+  }
+}
 const carts = runExperiment('FİZ.12.1.3', { m1: 3, m2: 1, e: 0.4 });
 const splitStep = { ...carts.st };
 carts.sim.update(carts.st, 1.1);
@@ -720,12 +820,12 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
 {
   const byCode = new Map(ALL_SIMS.map(sim => [sim.code, sim]));
   assert.equal(byCode.size, ALL_SIMS.length);
-  assert.equal(ALL_SIMS.length, 184);
+  assert.equal(ALL_SIMS.length, 193);
   const primarySims = ALL_SIMS.filter(sim => !sim.supplementary);
   const supplementarySims = ALL_SIMS.filter(sim => sim.supplementary);
   assert.equal(primarySims.length, 110);
-  assert.equal(supplementarySims.length, 74);
-  assert.equal(supplementarySims.filter(sim => sim.code.endsWith('-zengin')).length, 29);
+  assert.equal(supplementarySims.length, 83);
+  assert.equal(supplementarySims.filter(sim => sim.code.endsWith('-zengin')).length, 30);
   const supportSims = supplementarySims.filter(sim => sim.supportOnly);
   assert.equal(supportSims.length, 20);
   for (const sim of supportSims) {
@@ -736,7 +836,7 @@ console.log('✓ Planck and Wien, photoelectric collection, LED, superconducting
     assert.ok(!sim.enrichment && !sim.enrichmentOnly, `${sim.code} must stay distinct from enrichment`);
   }
   assert.deepEqual([9, 10, 11, 12].map(grade => ALL_SIMS.filter(sim => sim.grade === grade).length),
-    [43, 41, 59, 41]);
+    [44, 42, 63, 44]);
 
   const standaloneOutcomeCodes = ['FİZ.10.1.3', 'FİZ.11.1.7', 'FİZ.11.3.3', 'FİZ.11.3.10', 'FİZ.12.2.2'];
   for (const code of standaloneOutcomeCodes) {

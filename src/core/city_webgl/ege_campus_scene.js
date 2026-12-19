@@ -1,3 +1,4 @@
+import { curvature } from './rail_math.js';
 /**
  * Ege XVI · 3D Physics Campus Scene Controller
  * Loads assets/models/ege9_lite.glb via offline loadCityGLB and drives
@@ -1232,7 +1233,9 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
           shader.uniforms.uOceanTime = seaTime;
           shader.uniforms.uOceanSky = sky.uniforms.uHoriz;
           shader.uniforms.uOceanDetail = detailedWater;
-          shader.fragmentShader = 'uniform vec3 uOceanSky; uniform float uOceanTime, uOceanDetail;\n' + shader.fragmentShader;
+          shader.uniforms.uOceanSun = sky.uniforms.uSunDir;
+          shader.uniforms.uOceanGlint = sky.uniforms.uSunCol;
+          shader.fragmentShader = 'uniform vec3 uOceanSky,uOceanSun,uOceanGlint; uniform float uOceanTime, uOceanDetail;\n' + shader.fragmentShader;
           shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
             #if defined(USE_MAP) && defined(USE_NORMALMAP)
               vec2 uvSea = vNormalMapUv;
@@ -1260,7 +1263,11 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
             #endif
           `).replace('#include <opaque_fragment>', `
             float grazing = pow(clamp(1.-abs(dot(normalize(normal),normalize(vViewPosition))), 0.0, 1.0), 3.);
-            outgoingLight = mix(outgoingLight,uOceanSky,.003+.114*grazing);
+            vec3 reflection = reflect(-normalize(vViewPosition),normalize(normal));
+            vec3 sunView = normalize(mat3(viewMatrix) * uOceanSun);
+            float sunTrail = pow(max(0.,dot(reflection,sunView)), 90.);
+            outgoingLight = mix(outgoingLight,uOceanSky,.015+.21*grazing);
+            outgoingLight += uOceanGlint * sunTrail * (.22+.52*grazing);
             #include <opaque_fragment>
           `);
         };
@@ -1491,6 +1498,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   );
 
   let moodTarget = 'day';
+  let supply=1;
   let moodSettled = false;
   let stepFrame = 0;
   const curMood = {
@@ -1517,6 +1525,19 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     flagTint: day.flagTint.clone(),
     flagNight: day.flagNight
   };
+
+  let sunHour = null;
+  const daylight = MOODS.day.sunPos.clone();
+  function setSunHour(hour) {
+    if (hour === sunHour) return;
+    sunHour = hour;
+    if (hour == null) MOODS.day.sunPos.copy(daylight);
+    else {
+      const angle = (hour - 6) * Math.PI / 12;
+      MOODS.day.sunPos.set(310 * Math.cos(angle), Math.max(32,310 * Math.sin(angle)), 120);
+    }
+    moodSettled = false;
+  }
 
   function applyMood(alpha) {
     if (moodSettled && alpha < 1) return;
@@ -1573,9 +1594,9 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     renderer.toneMappingExposure = curMood.exp;
     for (const gm of glassMats) {
       gm.emissive.copy(curMood.winEm);
-      gm.emissiveIntensity = curMood.winInt;
+      gm.emissiveIntensity = curMood.winInt * (0.15 + 0.85*supply);
     }
-    for (const light of accents) light.intensity = curMood.accent * (light === plazaLight ? 175 : 140);
+    for (const light of accents) light.intensity = curMood.accent * (0.15 + 0.85*supply) * (light === plazaLight ? 175 : 140);
     const flagGlow = Math.max(0, Math.min(1, curMood.accent / 3.4));
     for (const fm of flagMats) {
       fm.uniforms.uMult.value = curMood.flagMult;
@@ -1738,6 +1759,8 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   const boatPos = new THREE.Vector3();
   const boatTan = new THREE.Vector3();
   const trainBaseOffset = track ? track.length * 0.277 : 0;
+  const before = new THREE.Vector3(), after = new THREE.Vector3();
+  let bend = 0;
   let trainDistance = trainBaseOffset;
   let lastStepT = 0;
   const trainLeadPos = new THREE.Vector3();
@@ -1803,13 +1826,16 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     return { ...physicsControls };
   }
 
-  function stepScene(t, windMult = 1) {
+
+  function stepScene(t, windMult = 1, power=1) {
+    if (Math.abs(supply-power) > 0.001) moodSettled = false;
+    supply=power;
     // Camera motion alone does not change a directional shadow map.
     if (shadowsEnabled && (t < lastShadow || t - lastShadow >= (isLowQuality ? .24 : .105))) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = t;
     }
-    const stepDt = t > lastStepT ? Math.min(0.1, t - lastStepT) : (t === 0 ? 0 : 1 / 60);
+    const stepDt = Math.max(0, Math.min(0.1, t - lastStepT));
     lastStepT = t;
     const effWind = Math.max(0.25, Math.min(3.2, windMult * physicsControls.windScale));
     lastWindEff = effWind;
@@ -1821,7 +1847,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
       rotors[i].rotation.z -= stepDt * (1.28 + i * 0.13) * effWind;
     }
     if (track && trainCars.length) {
-      trainDistance += stepDt * 14.5 * physicsControls.trainSpeed;
+      trainDistance += stepDt * 14.5 * physicsControls.trainSpeed * supply;
       for (let i = 0; i < trainCars.length; i++) {
         const s = trainDistance - (trainCars.length - 1 - i) * carSpacing;
         track.sample(s, tmpPos, tmpTan);
@@ -1832,6 +1858,9 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
         if (i === trainCars.length - 1) {
           trainLeadPos.copy(tmpPos);
           trainLeadTan.copy(tmpTan).normalize();
+          track.sample(s - 5, before, tmpTan);
+          track.sample(s + 5, after, tmpTan);
+          bend = curvature(before, trainLeadPos, after);
         }
       }
     }
@@ -1969,6 +1998,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     setMood,
     applyMood,
     stepScene,
+    setSunHour,
     updateFlagFacing,
     findLandmark,
     pickFromRay,
@@ -1982,10 +2012,12 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     getTrainLeadCar: () => trainCars[trainCars.length - 1] || trainCars[0] || null,
     sampleTrack: (s, outPos, outTan) => (track ? track.sample(s, outPos, outTan) : null),
     getTrainTelemetry: () => ({
-      speedMs: +(14.5 * physicsControls.trainSpeed).toFixed(1),
+      speedMs: +(14.5 * physicsControls.trainSpeed * supply).toFixed(1),
       speedFactor: physicsControls.trainSpeed,
       distance: trainDistance,
-      trackLength: track ? Math.round(track.length) : 0,
+      curvature: bend,
+      acceleration: Math.abs(bend) * (14.5 * physicsControls.trainSpeed * supply) ** 2,
+      trackLength: track ? track.length : 0,
       pos: trainLeadPos,
       tangent: trainLeadTan
     }),

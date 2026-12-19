@@ -57,7 +57,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
     title: 'İki Boyutta Sabit İvmeli Hareket: Hareketli Referans ve Farklı Yükseklikler',
     formula: 'v_x = v_araç + v₀cosα ,  t = (v₀y + √(v₀y² + 2gh₀))/g',
     skill: 'FBAB12 • İki Boyutlu Hareketi Göreli Referans Çerçevelerinde Çözümleme',
-    outcome: 'Belirli bir yükseklikte sabit hızla ilerleyen araçtan iki boyutta sabit ivmeli hareket (eğik atış) yapan cismin yere ve araca göre yörüngesini, uçuş süresini ve menzilini hesaplar.',
+    outcome: 'Belirli bir yükseklikte sabit hızla ilerleyen araçtan eğik ilk hızla fırlatılan cismin yere ve araca göre yörüngesini, uçuş süresini ve menzilini hesaplar.',
     context: 'Hareketli bir araçta dikey olarak yukarı atılan topu düşün. Araçtaki bir yolcu ve yol kenarında bekleyen biri topun hareketini nasıl görür?',
     guide: [
       'Aracın yatay hızı (v_araç) cismin uçuş süresini (t) ve tepe yüksekliğini (H_max) değiştirmez; yalnızca yere göre yatay hızı ve menzili değiştirir.',
@@ -1694,7 +1694,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       const targetY = pTarget.y;
 
       // A buried-depth scale uses the same coordinate mapping as the specimen.
-      const depthScaleX = lab.toScreen(-6.35, 0).x;
+      const depthScaleX = Math.max(lab.insets.left + 43, lab.toScreen(-6.35, 0).x);
       ctx.save();
       ctx.strokeStyle = '#d0ad86';
       ctx.fillStyle = '#ffdfbb';

@@ -48,6 +48,7 @@ import { createARLabController, createClassroomSessionModal } from './ar_and_cla
 import { createParamSweepModal } from './formula_and_sweep.js';
 import { createEventSnapController, createPinNotesController, createCommandPalette } from './stage_ux_tools.js';
 import { createHomeTF7 } from './home_tf7.js';
+import { initDesignPreview20 } from './design_preview_20.js';
 import {
   announceA11y,
   initUnitConverterDrawer,
@@ -190,6 +191,11 @@ const dom = {
   btnToggleVectors: document.getElementById('btnToggleVectors'),
   btnToggleFBD: document.getElementById('btnToggleFBD'),
   btnToggleGrid: document.getElementById('btnToggleGrid'),
+  btnToggleLabels: document.getElementById('btnToggleLabels'),
+  btnToggleSlowMo: document.getElementById('btnToggleSlowMo'),
+  btnRailStep: document.getElementById('btnRailStep'),
+  btnRailPinNote: document.getElementById('btnRailPinNote'),
+  btnRailSnapshot: document.getElementById('btnRailSnapshot'),
   btnToggleRuler: document.getElementById('btnToggleRuler'),
   btnToggleProtractor: document.getElementById('btnToggleProtractor'),
   btnToggleStopwatch: document.getElementById('btnToggleStopwatch'),
@@ -1637,6 +1643,7 @@ function syncControlsFromState(refreshMeasurements = true) {
 
 function renderLegend(sim) {
   dom.legendDock.replaceChildren();
+  dom.legendDock.classList.remove('is-open');
   const menu = document.getElementById('sceneKeyMenu');
   const list = document.getElementById('sceneKeyList');
   list.replaceChildren();
@@ -1650,15 +1657,48 @@ function renderLegend(sim) {
   }
   dom.legendDock.classList.remove('hidden');
   menu.hidden = false;
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'legend-toggle-btn';
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-label', 'Renk göstergesini aç veya kapat');
+  const dotsHtml = filtered.slice(0, 5).map((item) =>
+    `<span class="legend-dot" style="background:${item.color};color:${item.color}"></span>`
+  ).join('');
+  toggle.innerHTML = `<span class="legend-mini-dots" aria-hidden="true">${dotsHtml}</span><span class="legend-toggle-lbl">Gösterge</span><span class="legend-chevron" aria-hidden="true">▾</span>`;
+
+  const popover = document.createElement('div');
+  popover.className = 'legend-popover';
+  popover.setAttribute('role', 'region');
+  popover.setAttribute('aria-label', 'Simülasyon renk açıklamaları');
+
   filtered.forEach((item) => {
     const pill = document.createElement('div');
     pill.className = 'legend-pill';
     pill.innerHTML = `<span class="legend-dot" style="background:${item.color};color:${item.color}"></span><span>${formatMathHTML(item.label)}</span>`;
-    dom.legendDock.appendChild(pill);
+    popover.appendChild(pill);
     const entry = document.createElement('li');
     entry.append(...Array.from(pill.children, (child) => child.cloneNode(true)));
     list.appendChild(entry);
   });
+
+  toggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = dom.legendDock.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', String(isOpen));
+  });
+  if (!dom.legendDock._outsideBound) {
+    dom.legendDock._outsideBound = true;
+    document.addEventListener('click', (e) => {
+      if (dom.legendDock.classList.contains('is-open') && !dom.legendDock.contains(e.target)) {
+        dom.legendDock.classList.remove('is-open');
+        dom.legendDock.querySelector('.legend-toggle-btn')?.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  dom.legendDock.append(toggle, popover);
 }
 
 function renderInquiryModal(sim) {
@@ -2052,7 +2092,7 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   syncPoePill();
   renderLegend(sim);
   if (dom.safetySignsHud) {
-    renderSafetySigns(dom.safetySignsHud, sim, { compact: true, tooltipPlacement: 'bottom' });
+    renderSafetySigns(dom.safetySignsHud, sim, { compact: true, tooltipPlacement: 'top' });
   }
   renderInquiryModal(sim);
   renderDataTable();
@@ -2119,7 +2159,8 @@ function syncEnergyHud(sim, state, items) {
   const data = computeEnergyBreakdown(sim, state, items);
   appState.energyAvailable = Boolean(data.available);
   if (dom.btnToggleEnergy) {
-    dom.btnToggleEnergy.disabled = !data.available;
+    dom.btnToggleEnergy.disabled = false;
+    dom.btnToggleEnergy.setAttribute('aria-disabled', String(!data.available));
     dom.btnToggleEnergy.classList.toggle('active', appState.energyHudOpen && data.available);
     dom.btnToggleEnergy.setAttribute('aria-pressed', String(appState.energyHudOpen && data.available));
     dom.btnToggleEnergy.classList.toggle('is-unavailable', !data.available);
@@ -2415,9 +2456,30 @@ function updateMetricsAndPlot(m, forceTimeSample = false) {
     dom.metricsGrid.scrollLeft = 0;
     dom.metricsGrid.scrollTop = 0;
     dom.telemetryHud.classList.remove('show-all-metrics');
+    const activeScr = appState.simState ? appState.simState.activeScreen : null;
+    const activeLegend = (sim.legend || []).filter((lg) => visibleOnScreen(activeScr, lg.screen));
+    const normWords = (txt) => String(txt || '')
+      .toLocaleLowerCase('tr-TR')
+      .replace(/[^a-zçğıöşü0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 4);
+    const resolveMetricColor = (it) => {
+      if (it.color) return it.color;
+      if (!activeLegend.length) return '';
+      const words = normWords(it.label);
+      for (const lg of activeLegend) {
+        if (!lg.color) continue;
+        const lgText = String(lg.label || '').toLocaleLowerCase('tr-TR');
+        if (words.some((w) => lgText.includes(w))) return lg.color;
+      }
+      return '';
+    };
     appState.telemetryNodes = items.map((it, index) => {
       const box = document.createElement('div');
       box.className = 'metric-box';
+      box.dataset.metricTone = String(index % 6);
+      const matchedColor = resolveMetricColor(it);
+      if (matchedColor) box.style.setProperty('--metric-accent', matchedColor);
 
       const lbl = document.createElement('span');
       lbl.className = 'metric-lbl';
@@ -2796,20 +2858,31 @@ const transportActions = [
 
 function syncCompactTools(width, height) {
   const mobileScene = width <= 900;
-  if (sceneToolGroup && compactSceneTools && mobileScene === compactSceneTools.hidden) {
-    compactSceneTools.hidden = !mobileScene;
+  const zoomCap = document.getElementById('stageZoomCapsule');
+  if (sceneToolGroup && compactSceneTools) {
     if (mobileScene) {
-      compactSceneTools.append(sceneToolGroup);
+      if (compactSceneTools.hidden) compactSceneTools.hidden = false;
+      if (sceneToolGroup.parentElement !== compactSceneTools) {
+        compactSceneTools.append(sceneToolGroup);
+      }
+      if (zoomCap && zoomCap.parentElement !== sceneToolHome) {
+        sceneToolHome.append(zoomCap);
+      }
     } else {
-      const zoomCap = document.getElementById('stageZoomCapsule');
-      if (zoomCap && zoomCap.parentElement === sceneToolHome) {
-        sceneToolHome.insertBefore(sceneToolGroup, zoomCap);
-      } else {
-        sceneToolHome.append(sceneToolGroup);
+      if (!compactSceneTools.hidden) compactSceneTools.hidden = true;
+      if (sceneToolGroup.parentElement !== sceneToolHome) {
+        if (zoomCap && zoomCap.parentElement === sceneToolHome) {
+          sceneToolHome.insertBefore(sceneToolGroup, zoomCap);
+        } else {
+          sceneToolHome.append(sceneToolGroup);
+        }
+      }
+      if (zoomCap && zoomCap.parentElement !== sceneToolHome) {
+        sceneToolHome.append(zoomCap);
       }
     }
   }
-  const mobileTransport = width <= 650 || (mobileScene && height <= 520);
+  const mobileTransport = width <= 900;
   if (compactTransportTools.hidden === !mobileTransport) return;
   compactTransportTools.hidden = !mobileTransport;
   for (const [action, before] of transportActions) {
@@ -2877,7 +2950,7 @@ function handleResize() {
     shell.setProperty('--live-inspector-end', inspectorEndInset);
   }
   const tabs = visibleBox(dom.simScreenTabs);
-  const tabsLimit = tabs ? `${Math.ceil(tabs.bottom + 8)}px` : '';
+  const tabsLimit = tabs ? `${Math.ceil(tabs.bottom + 4)}px` : '';
   if (shell.getPropertyValue('--live-tabs-bottom') !== tabsLimit) {
     shell.setProperty('--live-tabs-bottom', tabsLimit);
   }
@@ -2886,35 +2959,22 @@ function handleResize() {
     if (dom.btnOpenCatalog.title !== title) dom.btnOpenCatalog.title = title;
   }
   const telemetryBox = focus ? null : visibleBox(dom.telemetryHud);
-  const legendBox = focus ? null : visibleBox(dom.legendDock);
-  const safetyBox = focus ? null : visibleBox(dom.safetySignsHud);
-  let safetyBottom = safetyBox?.bottom || 0;
-  if (safetyBox && dom.safetySignsHud) {
-    const safetyH = Math.ceil(safetyBox.height || 34);
-    let desiredTop = Math.ceil((topbar?.bottom || 48) + 8);
-    const overlapsHoriz = (box) => box && box.right + 8 > safetyBox.left && box.left - 8 < safetyBox.right;
-    const overlapsVert = (box, topY) => box && (topY < box.bottom + 2) && (topY + safetyH + 2 > box.top);
-    const blockers = [tabs, telemetryBox, legendBox].filter(Boolean).sort((a, b) => a.top - b.top);
-    for (const box of blockers) {
-      if (overlapsHoriz(box) && overlapsVert(box, desiredTop)) {
-        desiredTop = Math.max(desiredTop, Math.ceil(box.bottom + 6));
-      }
-    }
-    const nextSafetyTop = `${desiredTop}px`;
-    if (shell.getPropertyValue('--live-safety-top') !== nextSafetyTop) {
-      shell.setProperty('--live-safety-top', nextSafetyTop);
-    }
-    safetyBottom = desiredTop + safetyH;
-  } else if (shell.getPropertyValue('--live-safety-top')) {
-    shell.removeProperty('--live-safety-top');
+  const stripTop = Math.ceil(tabs?.bottom || topbar?.bottom || 42);
+  const nextStripTop = `${stripTop}px`;
+  if (shell.getPropertyValue('--live-strip-top') !== nextStripTop) {
+    shell.setProperty('--live-strip-top', nextStripTop);
   }
-  const top = Math.ceil(Math.max(
+
+  const stageTopPx = Math.ceil(Math.max(
     topbar?.bottom || 0,
     tabs?.bottom || 0,
-    telemetryBox?.bottom || 0,
-    legendBox?.bottom || 0,
-    safetyBottom
-  ) + 4);
+    telemetryBox?.bottom || 0
+  ));
+  const nextStageTop = `${stageTopPx}px`;
+  if (shell.getPropertyValue('--live-stage-top') !== nextStageTop) {
+    shell.setProperty('--live-stage-top', nextStageTop);
+  }
+  const top = stageTopPx + (compact ? 4 : 2);
   const barsTop = stageBottomBars.reduce((topmost, el) => {
     if (focus && el === dom.stageTouchControls) return topmost;
     return Math.min(topmost, visibleBox(el)?.top ?? h);
@@ -2922,17 +2982,19 @@ function handleResize() {
   const inspector = visibleBox(dom.controlCard);
   const bottom = Math.ceil(h - Math.min(barsTop, inspectorOpen && bottomInspector && inspector
     ? h - (dom.controlCard.offsetHeight + parseFloat(getComputedStyle(dom.controlCard).bottom))
-    : h) + 4);
-  const rail = compact ? null : visibleBox(sceneToolGroup);
-  const left = focus ? 8 : (rail ? Math.ceil(Math.max(48, rail.right + 4)) : 8);
-  const right = inspectorOpen && !bottomInspector ? dom.controlCard.offsetWidth + 6 : 8;
+    : h) + (compact ? 4 : 2));
+  const floatingRail = (!compact && sceneToolGroup && !transportBar?.contains(sceneToolGroup))
+    ? visibleBox(sceneToolGroup)
+    : null;
+  const left = focus ? 4 : (floatingRail ? Math.ceil(floatingRail.right + 2) : (compact ? 4 : 2));
+  const right = inspectorOpen && !bottomInspector ? dom.controlCard.offsetWidth + 2 : (compact ? 4 : 2);
   const split = appState.viewMode === 'split';
   let pane2D = { x: 0, y: 0, width: w, height: h };
   let pane3D = pane2D;
   let insets = { top, bottom, left, right };
   if (split) {
     const stacked = w <= 768 && h > w;
-    const gap = w <= 900 ? 8 : 12;
+    const gap = w <= 900 ? 6 : 6;
     const width = Math.max(2, w - left - right);
     const height = Math.max(2, h - top - bottom);
     const firstWidth = stacked ? width : Math.max(1, Math.floor((width - gap) / 2));
@@ -2944,7 +3006,7 @@ function handleResize() {
       width: stacked ? width : Math.max(1, width - firstWidth - gap),
       height: stacked ? Math.max(1, height - firstHeight - gap) : height
     };
-    insets = { top: h <= 520 ? 26 : 32, bottom: 8, left: 8, right: 8 };
+    insets = { top: h <= 520 ? 22 : 24, bottom: 4, left: 4, right: 4 };
   }
   const nextKey = [w, h, split, ...Object.values(pane2D), ...Object.values(pane3D),
     top, bottom, left, right, window.devicePixelRatio].join('|');
@@ -3228,6 +3290,43 @@ function bindEvents() {
     dom.btnToggleGrid.setAttribute('aria-pressed', String(lab2D.showGrid));
     requestRender(2);
     showToast(lab2D.showGrid ? 'Koordinat ızgarası açıldı' : 'Koordinat ızgarası gizlendi');
+  });
+  dom.btnToggleLabels?.addEventListener('click', () => {
+    if (appState.viewMode === '3d') { showToast('Sahne etiketleri 2B veya 2B+3B görünümde aktiftir'); return; }
+    lab2D.showLabels = !lab2D.showLabels;
+    dom.btnToggleLabels.classList.toggle('active', lab2D.showLabels);
+    dom.btnToggleLabels.setAttribute('aria-pressed', String(lab2D.showLabels));
+    requestRender(2);
+    showToast(lab2D.showLabels ? 'Sahne etiketleri açıldı' : 'Sahne etiketleri gizlendi');
+  });
+  const syncSlowMoBtn = () => {
+    const isSlow = appState.speed <= 0.25;
+    dom.btnToggleSlowMo?.classList.toggle('active', isSlow);
+    dom.btnToggleSlowMo?.setAttribute('aria-pressed', String(isSlow));
+  };
+  dom.btnToggleSlowMo?.addEventListener('click', () => {
+    const nextSpeed = appState.speed <= 0.25 ? 1 : 0.25;
+    appState.speed = nextSpeed;
+    if (dom.splitSpeedSelect) dom.splitSpeedSelect.value = String(nextSpeed);
+    syncSlowMoBtn();
+    showToast(nextSpeed <= 0.25 ? 'Ağır çekim açıldı (0,25×)' : 'Normal hız (1×)');
+  });
+  dom.splitSpeedSelect?.addEventListener('change', syncSlowMoBtn);
+  dom.btnRailStep?.addEventListener('click', () => {
+    document.getElementById('btnStep')?.click();
+  });
+  dom.btnRailPinNote?.addEventListener('click', () => {
+    const pinBtn = document.getElementById('btnTogglePinNotes');
+    if (!pinBtn) return;
+    pinBtn.click();
+    requestAnimationFrame(() => {
+      const on = pinBtn.classList.contains('active') || pinBtn.getAttribute('aria-pressed') === 'true';
+      dom.btnRailPinNote?.classList.toggle('active', on);
+      dom.btnRailPinNote?.setAttribute('aria-pressed', String(on));
+    });
+  });
+  dom.btnRailSnapshot?.addEventListener('click', () => {
+    dom.btnSnapshot?.click();
   });
   dom.btnToggleRuler.addEventListener('click', () => {
     if (appState.viewMode === '3d') { showToast('Metrik cetvel 2B veya 2B+3B görünümde aktiftir'); return; }
@@ -4023,6 +4122,15 @@ function bindEvents() {
     });
   } catch (_) {}
 
+  initDesignPreview20({
+    getCurrentThemePref: () => appState.themePreference || 'system',
+    applyPreviewTheme: (mode) => applyTheme(mode, false),
+    onLayoutChange: () => {
+      handleResize();
+      requestRender(2);
+    }
+  });
+
   dom.btnFocusMode.addEventListener('click', () => {
     const on = document.body.classList.toggle('focus-mode');
     dom.btnFocusMode.classList.toggle('active', on);
@@ -4138,15 +4246,22 @@ function bindEvents() {
     if (document.body.classList.contains('focus-mode')) dom.btnFocusMode.click();
     const graphOnly = window.matchMedia('(max-width: 900px)').matches;
     setInspectorGraphOnly(graphOnly);
+    const wasClosed = dom.controlCard.classList.contains('collapsed');
     setInspectorOpen(true);
+    if (!graphOnly) {
+      const nextTab = (!wasClosed && dom.controlCard.dataset.inspectorTab === 'graph') ? 'all' : 'graph';
+      setInspectorTab(nextTab);
+    }
     handleResize();
     updateMetricsAndPlot();
     const heading = document.getElementById('simGraphHeading');
     const scroll = dom.controlCard.querySelector('.inspector-scroll');
     requestAnimationFrame(() => {
-      const offset = heading.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
-      scroll.scrollTop = graphOnly ? 0 : scroll.scrollTop + offset - 8;
-      heading.focus({preventScroll:true});
+      if (heading && scroll) {
+        const offset = heading.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+        scroll.scrollTop = graphOnly ? 0 : scroll.scrollTop + offset - 8;
+        heading.focus({preventScroll:true});
+      }
     });
   });
 
@@ -4757,6 +4872,9 @@ function bindEvents() {
     else if (e.key === 'ArrowLeft' && appState.timelineOpen) { e.preventDefault(); dom.btnStepBack?.click(); }
     else if (e.key === 'ArrowRight' && appState.timelineOpen) { e.preventDefault(); dom.btnStepForward?.click(); }
     else if (e.key === 'd' || e.key === 'D') { if (dom.btnToggleDraw) dom.btnToggleDraw.click(); }
+    else if (e.key === 'l' || e.key === 'L') { dom.btnToggleLabels?.click(); }
+    else if (e.key === 'k' || e.key === 'K') { dom.btnToggleSlowMo?.click(); }
+    else if (e.key === '.') { dom.btnRailStep?.click(); }
     else if (e.key === 's' || e.key === 'S') { if (dom.btnToggleAudio) dom.btnToggleAudio.click(); }
     else if (e.key === 't' || e.key === 'T') { if (dom.btnToggleTelemetry) dom.btnToggleTelemetry.click(); }
     else if (e.key === 'z' || e.key === 'Z') dom.btnFocusMode.click();

@@ -171,9 +171,9 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.11.1.1': 'Serbest Düşme',
   'FİZ.11.1.1-vakum': 'Vakumda Serbest Düşme',
   'FİZ.11.1.2': 'Yer Çekimi İvmesi Ölçümü',
-  'FİZ.11.1.2-dusey': 'İlk Hızlı Serbest Düşme (Düşey Atış)',
-  'FİZ.11.1.3': 'İki Boyutta Sabit İvmeli Hareket (Yatay Atış)',
-  'FİZ.11.1.3-egik': 'İki Boyutta Sabit İvmeli Hareket (Eğik Atış)',
+  'FİZ.11.1.2-dusey': 'Düşey Doğrultuda Serbest Düşme ve İlk Hız',
+  'FİZ.11.1.3': 'İki Boyutta Sabit İvmeli Hareket (Yatay İlk Hız)',
+  'FİZ.11.1.3-egik': 'İki Boyutta Sabit İvmeli Hareket (Eğik İlk Hız)',
   'FİZ.11.1.5-asansor': 'Asansörde Dinamometre',
   'FİZ.11.1.6': 'Statik ve Kinetik Sürtünme',
   'FİZ.11.1.7': 'Sürtünme Kuvveti ve Temas Alanı',
@@ -193,6 +193,18 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.12.2.2': 'Yay Sabiti ve Geri Çağırıcı Kuvvet (Hooke Yasası)'
 };
 
+// Minimum logical width of workbenches with fixed-size readouts or scales.
+const PANEL_WIDTHS = new Map([
+  ['9.1.4', 540], ['9.2.4-zengin', 660], ['9.3.5-zengin', 590],
+  ['9.4.4', 510], ['9.4.6-zengin', 560], ['10.2.5', 620], ['10.3.4-zengin', 660],
+  ['10.3.5-zengin', 640], ['10.3.7', 650], ['10.4.2-destek', 510],
+  ['11.1.2-zengin', 595], ['11.1.10-zengin', 660], ['11.2.4-zengin', 630],
+  ['11.2.11-ray', 550], ['11.2.11-zengin', 535], ['11.2.13-iletim', 575],
+  ['11.3.5-zengin', 610], ['11.3.10-zengin', 660], ['12.1.3-zengin', 625],
+  ['12.2.2-zengin', 625], ['12.2.6-zengin', 640], ['12.3.5-zengin', 650],
+  ['12.4.4-destek', 540], ['12.4.7-rutherford', 700], ['12.4.8-radyoaktivite', 645]
+]);
+
 function normalizeTymmMeta(sim) {
   const [grade, unit] = parseTymmCode(curriculumCode(sim));
   const officialTheme = OFFICIAL_TYMM_THEME[`${grade}.${unit}`];
@@ -203,6 +215,14 @@ function normalizeTymmMeta(sim) {
   }
   if (Object.hasOwn(TYMM_CLEAN_TITLES, sim.code)) {
     sim.title = TYMM_CLEAN_TITLES[sim.code];
+  }
+  const width = PANEL_WIDTHS.get(sim.code.slice(4));
+  if (width) {
+    const draw = sim.render2D;
+    sim.render2D = function(lab, state) {
+      if (!lab.drawFittedPanel) return draw.call(this, lab, state);
+      return lab.drawFittedPanel(width, panel => draw.call(this, panel, state));
+    };
   }
   return attachDefault3DRig(sim);
 }

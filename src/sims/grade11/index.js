@@ -16,6 +16,7 @@ import { GRADE11_ENRICHMENT_SIMS } from './enrichment_tymm.js';
 import { GRADE11_ENRICHMENT_EXTRA_SIMS } from './enrichment_tymm_extra.js';
 import { GRADE11_SUPPORT_SIMS } from './support_tymm.js';
 import { GRADE11_SELF_INDUCTION_SHADOW } from './self_induction_shadow.js';
+import { G11_EXPANSION_SIMS } from '../curriculum_expansion_part1.js';
 
 export { GRADE11_EXTRA_A, GRADE11_EXTRA_B };
 
@@ -50,6 +51,7 @@ export const GRADE11_SIMS = [
   ...GRADE11_EXTRA_SIMS
     .filter(sim => Object.hasOwn(TYMM_G11_EXTRA_OUTCOMES, sim.code))
     .map(sim => ({ ...sim, outcomeCode: TYMM_G11_EXTRA_OUTCOMES[sim.code], supplementary: true })),
+  ...G11_EXPANSION_SIMS,
   ...GRADE10_ENRICHMENT_SIMS.filter(sim => sim.grade === 11),
   ...GRADE11_ENRICHMENT_SIMS,
   ...GRADE11_ENRICHMENT_EXTRA_SIMS,

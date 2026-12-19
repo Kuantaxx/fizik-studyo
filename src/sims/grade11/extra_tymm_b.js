@@ -319,7 +319,7 @@ const DISPERSION_RAYS = [
   { name: 'Mor', lambda: 405, color: '#8b5cf6' }
 ];
 
-function dispersionCauchyIndex(materialKey, lambdaNm) {
+export function dispersionCauchyIndex(materialKey, lambdaNm) {
   const mat = DISPERSION_MATERIALS[materialKey] || DISPERSION_MATERIALS.flint;
   const lamUm = lambdaNm / 1000;
   return mat.A + mat.B / (lamUm * lamUm);

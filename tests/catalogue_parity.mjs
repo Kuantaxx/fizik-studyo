@@ -182,3 +182,346 @@ const references = {
   '12.4.8': ['rod', ["1.001", "≈200"]],
   '12.4.8-radyoaktivite': ['nuclei', ["100", "β⁻"]],
 };
+
+function near(actual, expected, tolerance = 1e-6) {
+  if (!(Math.abs(actual - expected) <= tolerance)) throw Error(actual + ' ≠ ' + expected);
+}
+
+function mounted(item, root, depth = 0) {
+  if (!item || typeof item !== 'object' || depth > 3) return false;
+  if (item.isObject3D) {
+    for (let p = item; p; p = p.parent) if (p === root) return true;
+    return false;
+  }
+  if (item.isBufferGeometry || item.isMaterial) {
+    let found = false;
+    root.traverse(o => { if (o.geometry === item || o.material === item) found = true; });
+    return found;
+  }
+  return Object.values(item).some(x => mounted(x, root, depth+1));
+}
+
+export function checkFrame(vp, row) {
+  const {camera, THREE} = vp;
+  const p = new THREE.Vector3(), scale = new THREE.Vector3();
+  const projection = camera.projectionMatrix.elements;
+  const faces = [];
+  vp.simRoot.traverseVisible(obj => {
+    if (!obj.userData.instrumentDisplay) return;
+    obj.getWorldScale(scale);
+    obj.getWorldPosition(p).applyMatrix4(camera.matrixWorldInverse);
+    const depth = -p.z;
+    p.applyMatrix4(camera.projectionMatrix);
+    const x = Math.abs(p.x) + scale.x * projection[0] / (2 * depth);
+    const y = Math.abs(p.y) + scale.y * projection[5] / (2 * depth);
+    if (!(Math.max(x,y) <= 1 && Math.abs(p.z) <= 1)) throw Error('Clipped display ' + [x,y,p.z]);
+    const face = {x:p.x, y:p.y, w:x-Math.abs(p.x), h:y-Math.abs(p.y)};
+    for (const other of faces) {
+      const dx = face.w+other.w-Math.abs(face.x-other.x);
+      const dy = face.h+other.h-Math.abs(face.y-other.y);
+      if (dx > .001 && dy > .001) (row.overlaps ??= []).push([dx,dy]);
+    }
+    faces.push(face);
+    row.meters = (row.meters || 0) + 1;
+  });
+}
+
+export function checkCatalogueModel(row, vp, g, s, m) {
+  const code = row.code.slice(4);
+  const key = code + (row.activeScreen ? '/' + row.activeScreen : '');
+  const ref = references[key];
+  if (!ref) throw Error('Missing apparatus reference: ' + key);
+  const [anchor, readings] = ref;
+  if (!row.modelChecks) {
+    if (!mounted(g[anchor],vp.simRoot)) throw Error('Detached ' + anchor);
+    readings.forEach((v,i) => {
+      if (v !== m.metrics[i].value) throw Error('Initial reading ' + i + ': ' + m.metrics[i].value + ' ≠ ' + v);
+    });
+    row.anchor = anchor;
+  }
+  if (m.metrics.some(x => /undefined|NaN|Infinity/.test(String(x.value)))) throw Error('Invalid reading');
+  const metric = (i,value,tol=.051) => near(parseFloat(String(m.metrics[i].value).replace(',','.')),value,tol);
+  const rad = Math.PI/180;
+  const clamp = (x,r) => Math.max(-r,Math.min(r,x));
+  switch (code) {
+    case '9.1.1-yontem':
+      near(Math.atan2(g.bob.position.x-g.pivotX,g.pivotY-g.bob.position.y),
+        s.angle*rad*Math.cos(Math.sqrt(9.81/s.length)*s.t));
+      metric(1,2*Math.PI*Math.sqrt(s.length/9.81),.00051);
+      break;
+    case '9.2.2':
+      metric(0,s.m1+s.m2);
+      metric(1,Math.hypot(s.F1+s.F2*Math.cos(rad*s.theta),s.F2*Math.sin(rad*s.theta)),.0051);
+      break;
+    case '9.2.4':
+      metric(2,s.magA*Math.cos(s.angA*rad)+s.magB*Math.cos(s.angB*rad),.0051);
+      metric(3,s.magA*Math.sin(s.angA*rad)+s.magB*Math.sin(s.angB*rad),.0051);
+      break;
+    case '9.2.4-destek': {
+      const magnitude = Math.hypot(s.ax+s.bx,s.ay+s.by);
+      metric(0,magnitude,.0051);
+      if (s.stepNo===3 && magnitude) {
+        const {shaft,head}=g.vecR.userData;
+        near(shaft.scale.y+head.scale.y,magnitude*g.cell);
+      }
+      break;
+    }
+    case '9.2.7': {
+      const t=s.sceneT ?? s.t;
+      switch (s.selected) {
+        case 'cable': near(g.cabin.position.x,-2*Math.cos(.78*t)); break;
+        case 'ferris': near(g.ferris.rotation.z,.72*t); break;
+        case 'windmill': near(g.millRotor.rotation.z,-1.25*t); break;
+        case 'gondola': near(g.gPiv.rotation.z,.64*Math.sin(1.9*t)); break;
+        case 'bungee': near(g.bouncePod.position.y,1.25+.52*Math.cos(2.75*t)); break;
+        case 'wheel': near(g.wheel.rotation.z,-(1.1*t%(5.2/.56))); break;
+      }
+      break;
+    }
+    case '9.3.1':
+      near(g.ramp.rotation.z,s.inclineDeg*rad);
+      metric(0,s.mass*9.81*Math.cos(s.inclineDeg*rad)/s.area);
+      break;
+    case '9.3.2': metric(0,s.density*s.gravity*s.depth/1000,.0051); break;
+    case '9.3.2-uboru': metric(0,s.h1*s.rho1/s.rho2); break;
+    case '9.3.3': metric(1,s.f1*s.a2/s.a1,.51); break;
+    case '9.3.5-tasirma': {
+      const litres = g.catchBeaker.fluid.visible ? 3*g.catchBeaker.fluid.scale.y/.78 : 0;
+      metric(1,litres*s.rhoFluid*9.81/1000,.0051);
+      if (s.finished) metric(0,s.rhoObj*s.volL*9.81/1000-litres*s.rhoFluid*9.81/1000,.0051);
+      break;
+    }
+    case '9.3.6': metric(2,s.rhoL*9.81*s.area*s.blockH/1000,.0051); break;
+    case '9.4.1':
+      metric(0,20+1000*s.qKJ/(s.mA*4184));
+      metric(1,20+1000*s.qKJ/(s.mB*s.cB));
+      break;
+    case '9.4.2-zengin': metric(1,s.tempC+273.15); metric(2,32+1.8*s.tempC); break;
+    case '9.4.4': metric(0,(s.m1*s.c1*s.t1+s.m2*4184*s.t2)/(s.m1*s.c1+s.m2*4184)); break;
+    case '9.4.6': metric(0,100*s.kMat*s.area*(s.tHot-s.tCold)/s.thickCm); break;
+    case '10.1.1': {
+      const end=s.xB0+s.vB*s.tMax;
+      const lo=Math.min(0,end), hi=Math.max(120,s.vA*s.tMax,s.xB0,end);
+      const metres=car=>lo+(car.position.x+3.2)*(hi-lo)/6.4;
+      near(metres(g.carA),s.simT*s.vA);
+      near(metres(g.carB),s.simT*s.vB+s.xB0);
+      break;
+    }
+    case '10.1.1-destek': {
+      const x=s.x0+s.speed*(s.animT ?? s.timeS);
+      near((g.bike.position.x+2.75)*140/5.5,x);
+      near(m.plot.point.y,x);
+      metric(0,x,.0051);
+      break;
+    }
+    case '10.1.3-zengin': {
+      const t=s.t>0 ? s.simT : s.timeS;
+      const limit=Math.max(120,s.xA0+10*s.vA,10*s.vB0+50*s.aB);
+      near((g.carA.group.position.x+2.75)*limit/5.4,s.xA0+t*s.vA);
+      near((g.carB.group.position.x+2.75)*limit/5.4,s.vB0*t+s.aB*t*t/2);
+      near(m.plot.point.x,t);
+      break;
+    }
+    case '10.2.2':
+      near((g.load.position.y-.25*g.load.scale.y)*40/2.1,Math.min(s.h,s.P*s.simT/(9.81*s.m)));
+      near(g.cable.position.y-g.cable.scale.y/2,g.load.position.y+.3*g.load.scale.y);
+      break;
+    case '10.2.3':
+    case '10.2.5': {
+      const source=s.source ?? s.plant;
+      for (const [id,obj] of Object.entries({hydro:g.hydro,thermal:g.thermal,wind:g.hub,solar:g.solar})) {
+        if (obj.visible !== (source===id)) throw Error('Wrong generator: '+source+' / '+id);
+      }
+      if (s.plant) {
+        const original=['wind','solar','hydro','thermal'].includes(s.plant);
+        const extra=g.plants.active;
+        if (original ? extra : (!extra?.visible || extra.name!==s.plant || !extra.children.length))
+          throw Error('Incorrect 3D plant '+s.plant);
+        const kw=m.plot.point.y;
+        metric(0,kw,.5001);
+        metric(3,kw*24/1000,.0501);
+        if (s.plant==='tidal') near(kw,s.units*.5*1025*45*(s.resource*.28)**3*.40/1000);
+        if (s.plant==='hydrogen') {
+          near(kw,s.units*s.resource*18*33.3*.60);
+          if (m.metrics[4].value!=='Enerji taşıyıcısı') throw Error('Hydrogen classification');
+        }
+      }
+      if (s.source) {
+        const output=s.P_in*{hydro:.78,wind:.42,solar:.22}[source]*{led:.80,incandescent:.10,heater:.95}[s.loadType];
+        near(m.plot.point.y,output);
+        metric(5,output*s.runHours/1000,.0051);
+        if (g.heater.visible !== (s.loadType==='heater')) throw Error('Wrong electrical load');
+      }
+      break;
+    }
+    case '10.3.2': metric(0,s.V/s.R,.0051); break;
+    case '10.3.3': metric(3,s.V/s.R,.0051); break;
+    case '10.3.5-zengin': metric(1,s.emf/(s.rInt+s.rLoad),.0051); break;
+    case '10.4.2': metric(3,s.v/s.f,.0051); break;
+    case '10.4.2-destek':
+      near((g.pin2.position.x-g.pin1.position.x)*12/g.span,s.lambdaCm);
+      g.beads.forEach((bead,i)=>{
+        const cm=12*i/(g.beads.length-1);
+        near((bead.position.y-g.cy)/.27,s.ampCm*Math.cos(2*Math.PI*(cm/s.lambdaCm-s.t*s.freqHz)));
+      });
+      break;
+    case '10.4.4': metric(0,Math.sqrt(s.F/s.mu1),.0051); break;
+    case '10.4.4-girisim': {
+      const c=(s.t*2.6)%7.1-2.35;
+      const a=s.dir1==='up'?s.amp1:-s.amp1, b=s.dir2==='up'?s.amp2:-s.amp2;
+      const pulse=x=>Math.exp(-((x/Math.max(.35,s.width))**2));
+      for (const bead of g.beads) {
+        const x=bead.x*5.62/3;
+        near((bead.mesh.position.y-1.05)/.245,a*pulse(x-c)+b*pulse(x+c));
+      }
+      metric(0,(a+b)*pulse(c),.0051);
+      break;
+    }
+    case '10.4.5': {
+      const k=2*Math.PI*s.f/Math.sqrt(9.81*s.h1);
+      near(g.surface.lateral,k*1.6*Math.sin(s.theta1*rad));
+      near(g.surface.incidentX,k*1.6*Math.cos(s.theta1*rad));
+      if (!g.surface.reflected) near(Math.hypot(g.surface.lateral,g.surface.transmittedX),1.6*2*Math.PI*s.f/Math.sqrt(9.81*s.h2));
+      break;
+    }
+    case '10.4.7': metric(1,Math.hypot(s.dist,s.depth)/s.vP,.0051); break;
+
+    case '11.1.1':
+    case '11.1.1-vakum':
+    case '11.1.2':
+    case '11.1.2-dusey': {
+      const gravity=s.g ?? ({moon:1.62,mars:3.72,jupiter:24.79}[s.planet] ?? 9.81);
+      const t=s.tLocal ?? s.simT;
+      const h=Math.max(0,(s.H ?? s.h0)+(s.v0 ?? 0)*t-gravity*t*t/2);
+      const y0=(s.planet?.length ? .206 : .19)+.17*g.ball.scale.y;
+      const scale=s.h0!=null ? 2.65/Math.max(1,s.h0+Math.max(0,s.v0)**2/(2*gravity)) :
+        2.56/(s.planet ? 10 : s.mass ? 80 : 60);
+      near((g.ball.position.y-y0)/scale,h);
+      break;
+    }
+    case '11.1.3': metric(2,s.v0x*Math.sqrt(2*s.H/s.g)); break;
+    case '11.1.4-destek': {
+      const arrowLength = obj=>obj.userData.shaft.scale.y+obj.userData.head.scale.y;
+      near(arrowLength(g.fNormA),arrowLength(g.fGravA));
+      near(arrowLength(g.fNormA),s.mass*10*.014);
+      if (s.fPull>3) near(arrowLength(g.fPullA),s.fPull*.014);
+      break;
+    }
+    case '11.1.5': metric(0,s.m*9.81*Math.sin(s.alpha*rad),.0051); break;
+    case '11.1.5-asansor': metric(0,s.m*9.81); break;
+    case '11.1.6': metric(1,s.muS*s.m*9.81); break;
+    case '11.1.10-yatay': {
+      const scale=(1.82+.43*(s.r-20)/80)/s.r;
+      near(g.car.group.position.x,s.carX*scale);
+      near(g.car.group.position.z,-s.carY*scale);
+      metric(1,s.m*s.v**2/s.r/1000,.0051);
+      break;
+    }
+    case '11.2.1': near(g.q2.position.x-g.q1.position.x,s.d*.9); break;
+    case '11.2.5': metric(0,.2*Math.abs(s.I)/s.r,.0051); break;
+    case '11.2.6': metric(0,4*Math.PI*1e-4*s.N*Math.abs(s.I)/s.L,.0051); break;
+    case '11.2.7': {
+      if (s.device === 'crane') {
+        near(g.magGrp.position.y,.80+1.05*s.liftPos);
+        metric(1,9.81*s.loadKg/1000,.0051);
+        near(g.ironLoad.scale.x,1+(s.loadKg-600)/4140);
+      } else if (g.bulbMat.emissiveIntensity > 1) {
+        near(g.armPivot.rotation.z,g.closedAngle);
+      }
+      break;
+    }
+    case '11.2.8': metric(0,Math.abs(s.B*s.I*s.L*Math.sin(rad*s.theta)),.0051); break;
+    case '11.2.10': metric(1,s.B*s.A*Math.cos(s.thetaDeg*rad),.000051); break;
+    case '11.2.13': metric(0,s.Vp*s.Ns/s.Np); break;
+    case '11.3.1': metric(0,s.I*Math.cos(s.alpha*rad)/s.d**2,.0051); break;
+    case '11.3.4':
+    case '11.3.9':
+      if (s.activeScreen !== 'rays') {
+        near(g.objBox.position.x,-s.dObj);
+        const f=(s.mirrorType==='convex'||s.lensType==='concave')?-s.f:s.f;
+        if (Math.abs(s.dObj-f)>.01) metric(s.lensType?0:1,f*s.dObj/(s.dObj-f),.0051);
+      }
+      break;
+    case '11.3.5': {
+      const sin=s.n1*Math.sin(s.thetaI*rad)/s.n2;
+      if (sin<=1) metric(1,Math.asin(sin)/rad);
+      break;
+    }
+    case '12.1.2': metric(0,(s.x1*s.m1+s.x2*s.m2+3*s.mBeam)/(s.m1+s.m2+s.mBeam),.0051); break;
+    case '12.1.3':
+      for (const i of [1,2]) {
+        const mesh = g['p'+i];
+        near(mesh.position.x, s['x'+i]*.43);
+        near(mesh.scale.x*.885, (.85+s['m'+i]*.1)*.43);
+        near(mesh.position.y-.16*mesh.scale.y, .136);
+      }
+      near(s.m1*s.v1+s.m2*s.v2,s.m1*s.v1i+s.m2*s.v2i);
+      break;
+    case '12.1.3-zengin': {
+      const v=s.mGram*s.v0/(s.mGram+1000*s.mBlock);
+      metric(1,v,.0051);
+      metric(0,100*Math.min(2*s.length,v*v/19.62));
+      if (g.bullet.visible !== (s.phase<.72)) throw Error('Impact out of phase');
+      if (s.phase<.72) near(g.pivot.rotation.z,0);
+      near(1-Math.cos(g.peakArm.rotation.z),Math.min(2,v*v/(19.62*s.length)));
+      break;
+    }
+    case '12.1.4':
+      for (const i of [1,2,3]) {
+        const k='p'+i;
+        if (!s[k]) continue;
+        near(g[k].position.x,s[k].x*.66);
+        near(g[k].position.z,-s[k].y*.66);
+        near(g[k].scale.x*.37,s['r'+i]*.66);
+        near(g[k].position.y-.0905*g[k].scale.y,.075);
+      }
+      break;
+    case '12.3.7': {
+      const modes={...g.instruments.modes,ultrasound:g.ultrasound,radar:g.radar,thermal:g.thermal};
+      const active=Object.keys(modes).filter(id=>modes[id].visible);
+      const ring=['xray','mri','pet'].includes(s.device);
+      if (g.ringRig.visible!==ring || (ring ? active.length!==0 : active.join()!==s.device))
+        throw Error('Incorrect imaging apparatus: '+s.device);
+      const d=(s.targetDepthCm-5)/145;
+      if (s.device==='sonar') near(g.instruments.echoTarget.position.y,1.42-1.12*d);
+      if (s.device==='metal') near(g.instruments.coin.position.y,1.06-.79*d);
+      if (s.device==='securityXray') near(g.instruments.bag.position.x,(s.beltPos-.5)*3.5);
+      if (s.device==='radio') near(g.instruments.dish.rotation.z,.68-.06*Math.sin(s.animT*.55));
+      if (s.device==='radar') near(g.radarTarget.position.x-g.target.position.x,.08);
+      break;
+    }
+    case '12.4.6':
+      if (g.display.sprite.userData.reading!==s.particle+'/'+m.metrics[3].value)
+        throw Error('Particle readout does not match the speed ratio');
+      break;
+    case '12.1.5':
+      metric(3,.4*s.mass*s.radius**2,.00051);
+      [2/5,1/2,2/3,1].forEach((c,i)=>{
+        const x=Math.min(s.L,4.905*Math.sin(s.theta*rad)*s.tRace**2/(1+c));
+        near(g.meshes[i].rotation.z,-x/s.radius);
+        near(g.meshes[i].position.x,-2.4+4.8*x/s.L);
+        near(g.meshes[i].position.y-.24*g.meshes[i].scale.y,.07);
+      });
+      break;
+    case '12.2.2': metric(0,-s.k*s.x); metric(3,.5*s.k*s.x**2,.0051); break;
+    case '12.2.3':
+      near(Number(m.metrics[1].value)+Number(m.metrics[3].value),.5*s.k*s.x0**2,.0101);
+      metric(2,s.x0*Math.sqrt(s.k/s.m),.0051);
+      break;
+    case '12.2.4': metric(1,s.v0**2/(2*9.81*s.muK),.0051); break;
+    case '12.3.1': metric(0,s.v/s.freq,.0051); break;
+    case '12.3.2': {
+      const r1=Math.hypot(s.px-s.d/2,s.py+1.1), r2=Math.hypot(s.px+s.d/2,s.py+1.1);
+      const h=r=>Math.sin(2*Math.PI*(r*s.freq/s.v-s.phase));
+      near(g.buoy.position.y,.52+.09*(h(r1)+h(r2)));
+      metric(0,Math.abs(r1-r2),.0051);
+      break;
+    }
+    case '12.3.3': metric(0,1000*s.L*Math.tan(Math.asin(s.lambda*1e-6/s.d)),.0051); break;
+    case '12.3.4': metric(0,2000*s.L*Math.tan(Math.asin(s.lambda*1e-6/s.w)),.0051); break;
+    case '12.4.1': if (s.lesson==='core') metric(1,2897772/s.T,.51); break;
+    default: row.modelChecks=(row.modelChecks||0)+1; return;
+  }
+  row.modelChecks=(row.modelChecks||0)+1;
+  row.analytical=(row.analytical||0)+1;
+}

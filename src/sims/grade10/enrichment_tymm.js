@@ -180,12 +180,12 @@ export const GRADE10_ENRICHMENT_SIMS = [
       question: 'Sabit 8 m/s yatay hızla giden trendeki bir yolcu elindeki bilyeyi serbest bırakıyor. Hava direnci yoksa bilye yere göre ve trene göre nasıl hareket eder?',
       options: [
         'İkisine göre de düşey doğru boyunca düşer.',
-        'Trene göre düşey doğru, yere göre yatay atış (parabol) izler.',
+        'Trene göre düşey bir doğru, yere göre parabol çizer.',
         'Trene göre geriye doğru parabol, yere göre düşey düşer.',
         'Yere göre sabit hızla gider.'
       ],
       correct: 1,
-      explanation: 'Bilye bırakıldığında trenle aynı 8 m/s yatay hıza sahiptir. Yatayda ivme olmadığından trene göre hep düşey hizada kalır, yere göre ise yatay atış parabolü çizer.'
+      explanation: 'Bilye bırakıldığında trenle aynı 8 m/s yatay hıza sahiptir. Yatayda ivme olmadığından trene göre hep düşey hizada kalır, yere göre ise parabol çizer.'
     },
     init(st) { st.t = 0; st.dropTime = 0; st.hold = 0; },
     onControlChange(st) { st.dropTime = 0; st.hold = 0; },

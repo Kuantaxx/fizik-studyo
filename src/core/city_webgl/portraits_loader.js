@@ -34,7 +34,7 @@ export function getScientistPortraitUrl(id) {
     const map = globalThis.__SCIENTIST_PORTRAITS__;
     if (map && map[id]) return map[id];
   }
-  return `assets/scientists/portraits/${encodeURIComponent(id)}.jpg`;
+  return `assets/scientists/portraits/${encodeURIComponent(id)}.jpg?v=real1`;
 }
 
 const PORTRAIT_PACK_SCRIPTS = [

@@ -1,4 +1,5 @@
 // Run in a browser against the locally served app. The page supplies the active catalogue.
+import { checkCatalogueModel, checkFrame } from './catalogue_parity.mjs';
 import { checkStudioModel, checkStudioInteractions } from './studio_parity.mjs';
 import { LabViewport3D } from '../src/core/engine3d.js';
 import { LabCanvas2D } from '../src/core/canvas2d.js';
@@ -59,7 +60,20 @@ export async function audit({ start = 0, end = 184, render = true } = {}) {
   const results = [];
   const fillText = CanvasRenderingContext2D.prototype.fillText;
   let texts;
+  // A readout sprite may fit in the viewport even when its texture clips text.
+  const overflow = new WeakMap();
   CanvasRenderingContext2D.prototype.fillText = function(...args) {
+    if (this!==ctx && this.canvas.width===512) {
+      const [text,x,y,maxWidth]=args;
+      const t=this.getTransform(), box=this.measureText(text);
+      const f=Math.min(1,(maxWidth??Infinity)/Math.max(.01,box.width));
+      if (t.b===0 && t.c===0 && t.a>0 && t.d>0 &&
+          (t.a*(x-box.actualBoundingBoxLeft*f)+t.e < -1 ||
+           t.a*(x+box.actualBoundingBoxRight*f)+t.e > this.canvas.width+1 ||
+           t.d*(y-box.actualBoundingBoxAscent)+t.f < -1 ||
+           t.d*(y+box.actualBoundingBoxDescent)+t.f > this.canvas.height+1))
+        overflow.set(this.canvas,String(text));
+    }
     if (this === ctx) trace.push('text', String(args[0]), ...args.slice(1));
     if (texts && this !== ctx) texts.push(String(args[0]));
     return fillText.apply(this, args);
@@ -100,9 +114,15 @@ export async function audit({ start = 0, end = 184, render = true } = {}) {
                 return target[key];
               } });
               sim.update3D(vp, rig, tracked, dt);
+              vp.simRoot.traverseVisible(o=>{
+                const image=o.userData.instrumentDisplay && o.material.map.image;
+                if (image && overflow.has(image)) throw Error('Clipped readout: '+overflow.get(image));
+              });
               checkStudioModel(row, rig, st, m);
+              if (!row.parity) checkCatalogueModel(row, vp, rig, st, m);
               if (render && show) {
                 vp.render();
+                checkFrame(vp, row);
                 const gl = vp.renderer.getContext();
                 const err = gl.getError();
                 if (err) throw Error('WebGL ' + err);
@@ -113,6 +133,10 @@ export async function audit({ start = 0, end = 184, render = true } = {}) {
             lab.beginFrame();
             sim.render2D(lab, st);
             lab.endFrame();
+            if (JSON.stringify(st) !== before) {
+              const after = sim.measure(st);
+              if (metrics !== JSON.stringify([after.row, after.metrics, after.plot?.point])) throw Error('Rendering altered measurements');
+            }
             if (JSON.stringify(st) !== before && row.writes.length === 0) {
               const old = JSON.parse(before);
               row.writes = Object.keys(st).filter(key => JSON.stringify(st[key]) !== JSON.stringify(old[key]));
@@ -180,7 +204,7 @@ export async function audit({ start = 0, end = 184, render = true } = {}) {
           lab.insets = { top: 102, right: 344, bottom: 78, left: 20 };
           lab.resize(960, 600);
           if (sim.setup3D) vp.resize(480, 300);
-          const restored = draw(base, 0);
+          const restored = draw(base, 0, true);
           row.restoration = ['two','three','metrics'].filter(k => restored[k] !== paused[k]);
           for (const k of row.restoration) {
             const a=paused[k], b=restored[k];
@@ -193,6 +217,34 @@ export async function audit({ start = 0, end = 184, render = true } = {}) {
           lab.zoom = 0.6;
           run({}, 37);
           checkStudioInteractions(sim, vp, rig, initial, draw);
+          if (row.modelChecks) {
+            // A late switch to 3D must reach the same physical pose as keeping
+            // both views open from the first frame. Rebuild both rigs from scratch.
+            lab.zoom = 1;
+            lab.resize(736, 480);
+            // Preserve the actual particle sample for stochastic experiments.
+            const st = initial({});
+            vp.clear();
+            rig = sim.setup3D(vp, st);
+            vp.resize(736, 480);
+            for (let i = 0; i < 43 && !st.finished; i++) {
+              st.t += 1/60;
+              sim.update?.(st, 1/60);
+              sim.update3D(vp, rig, st, 1/60);
+            }
+            const live = draw(st, 0);
+            vp.clear();
+            rig = sim.setup3D(vp, st);
+            vp.resize(736, 480);
+            const late = draw(st, 0);
+            row.replay = ['two','three','metrics'].filter(k => live[k] !== late[k]);
+            for (const k of row.replay) {
+              const a=live[k], b=late[k];
+              let i=0;
+              while (i<a.length && a[i]===b[i]) i++;
+              row.replayDiff = [a,b].map(s => s.slice(Math.max(0,i-24),i+45));
+            }
+          }
         } catch (e) {
           row.errors.push(String(e.stack || e).slice(0, 450));
         }

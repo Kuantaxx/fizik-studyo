@@ -22,22 +22,22 @@
   {
     "id": "el-biruni",
     "ok": true,
-    "bytes": 106251,
-    "title": "el-biruni — Klasik Müze Yağlı Boya Portresi (640x800)",
+    "bytes": 28661,
+    "title": "File:Abū Al-Rayḥān Al-Bīrūnī, Sayr mulhimah min al-Sharq wa-al-Gharb.png",
     "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Ab%C5%AB_Al-Ray%E1%B8%A5%C4%81n_Al-B%C4%ABr%C5%ABn%C4%AB%2C_Sayr_mulhimah_min_al-Sharq_wa-al-Gharb.png/500px-Ab%C5%AB_Al-Ray%E1%B8%A5%C4%81n_Al-B%C4%ABr%C5%ABn%C4%AB%2C_Sayr_mulhimah_min_al-Sharq_wa-al-Gharb.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Ab%C5%AB_Al-Ray%E1%B8%A5%C4%81n_Al-B%C4%ABr%C5%ABn%C4%AB,_Sayr_mulhimah_min_al-Sharq_wa-al-Gharb.png",
-    "license": "Özgün Müze İllüstrasyonu (TYMM Fizik Stüdyosu)",
-    "artist": "TYMM Fizik Stüdyosu"
+    "license": "Public domain",
+    "artist": "Bilinmeyen sanatçı"
   },
   {
     "id": "el-harizmi",
     "ok": true,
-    "bytes": 109363,
-    "title": "el-harizmi — Klasik Müze Yağlı Boya Portresi (640x800)",
+    "bytes": 46242,
+    "title": "File:Madrid - Ciudad Universitaria, Monumento a Muhammad al-Juarismi (cropped).jpg",
     "thumbUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Madrid_-_Ciudad_Universitaria%2C_Monumento_a_Muhammad_al-Juarismi_%28cropped%29.jpg/500px-Madrid_-_Ciudad_Universitaria%2C_Monumento_a_Muhammad_al-Juarismi_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Madrid_-_Ciudad_Universitaria,_Monumento_a_Muhammad_al-Juarismi_(cropped).jpg",
-    "license": "Özgün Müze İllüstrasyonu (TYMM Fizik Stüdyosu)",
-    "artist": "TYMM Fizik Stüdyosu"
+    "license": "CC0",
+    "artist": "Zarateman"
   },
   {
     "id": "ibn-sina",
@@ -82,12 +82,12 @@
   {
     "id": "ali-kuscu",
     "ok": true,
-    "bytes": 89938,
-    "title": "ali-kuscu — Klasik Müze Yağlı Boya Portresi (640x800)",
+    "bytes": 33004,
+    "title": "File:Ali Kuşçu Portre.jpg",
     "thumbUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b0/Ali_Ku%C5%9F%C3%A7u_Portre.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
     "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Ali_Ku%C5%9F%C3%A7u_Portre.jpg",
-    "license": "Özgün Müze İllüstrasyonu (TYMM Fizik Stüdyosu)",
-    "artist": "TYMM Fizik Stüdyosu"
+    "license": "Public domain",
+    "artist": ""
   },
   {
     "id": "takiyuddin",
@@ -282,11 +282,8 @@
   {
     "id": "el-kindi",
     "file": "File:Al-kindi.jpeg",
-    "license": "Özgün Müze İllüstrasyonu (TYMM Fizik Stüdyosu)",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Al-kindi.jpeg",
-    "bytes": 107800,
-    "title": "el-kindi — Klasik Müze Yağlı Boya Portresi (640x800)",
-    "artist": "TYMM Fizik Stüdyosu"
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Al-kindi.jpeg"
   },
   {
     "id": "cabir-bin-hayyan",
@@ -297,29 +294,20 @@
   {
     "id": "el-fergani",
     "file": "File:Statue of Al-Farghani in Fergana.jpg",
-    "license": "Özgün Müze İllüstrasyonu (TYMM Fizik Stüdyosu)",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Statue_of_Al-Farghani_in_Fergana.jpg",
-    "bytes": 92114,
-    "title": "el-fergani — Klasik Müze Yağlı Boya Portresi (640x800)",
-    "artist": "TYMM Fizik Stüdyosu"
+    "license": "CC0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Statue_of_Al-Farghani_in_Fergana.jpg"
   },
   {
     "id": "el-battani",
     "file": "File:Al-Battani.jpg",
-    "license": "Özgün Müze İllüstrasyonu (TYMM Fizik Stüdyosu)",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Al-Battani.jpg",
-    "bytes": 107335,
-    "title": "el-battani — Klasik Müze Yağlı Boya Portresi (640x800)",
-    "artist": "TYMM Fizik Stüdyosu"
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Al-Battani.jpg"
   },
   {
     "id": "nasiruddin-tusi",
     "file": "File:Nasir al-Din Tusi.jpg",
-    "license": "Özgün Müze İllüstrasyonu (TYMM Fizik Stüdyosu)",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nasir_al-Din_Tusi.jpg",
-    "bytes": 102918,
-    "title": "nasiruddin-tusi — Klasik Müze Yağlı Boya Portresi (640x800)",
-    "artist": "TYMM Fizik Stüdyosu"
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nasir_al-Din_Tusi.jpg"
   },
   {
     "id": "ibn-rusd",
@@ -345,11 +333,8 @@
   {
     "id": "mimar-sinan",
     "file": "File:Mimar Sinan, architecte de Soliman le Magnifique.jpg",
-    "license": "Özgün Müze İllüstrasyonu (TYMM Fizik Stüdyosu)",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mimar_Sinan,_architecte_de_Soliman_le_Magnifique.jpg",
-    "bytes": 100157,
-    "title": "mimar-sinan — Klasik Müze Yağlı Boya Portresi (640x800)",
-    "artist": "TYMM Fizik Stüdyosu"
+    "license": "Public domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mimar_Sinan,_architecte_de_Soliman_le_Magnifique.jpg"
   },
   {
     "id": "erdal-inonu",

@@ -2,7 +2,7 @@
  * 9. Sınıf Fizik — Akışkanlar (Katı Basıncı, Sıvı Basıncı, Açık Hava, Arşimet, Bernoulli)
  * TYMM: FİZ.9.3.1, FİZ.9.3.2, FİZ.9.3.4, FİZ.9.3.5, FİZ.9.3.7
  */
-import { CONST, clamp, deg2rad, lerp, fmt, barometerColumn } from '../../core/math.js';
+import { CONST, PLANETS, clamp, deg2rad, lerp, fmt, barometerColumn } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { addBench, addBeakerWithFluid, addInstrumentDisplay, customMat, makeHelixSpring, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
 import { drawSkyBackdrop, drawFlowStreamlines, drawInstrumentPill } from './g9_visual_kit.js';
@@ -967,9 +967,9 @@ export const GRADE9_FLUIDS = [
         type: 'select',
         default: 9.81,
         options: [
-          { value: 9.81, label: 'Dünya (9.81 m/s²)' },
-          { value: 3.71, label: 'Mars (3.71 m/s²)' },
-          { value: 1.62, label: 'Ay (1.62 m/s²)' }
+          { value: 9.81, label: 'Dünya (9,81 m/s²)' },
+          { value: PLANETS.mars.g, label: 'Mars (3,72 m/s²)' },
+          { value: 1.62, label: 'Ay (1,62 m/s²)' }
         ]
       }
     ],

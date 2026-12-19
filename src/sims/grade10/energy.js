@@ -86,7 +86,8 @@ export const GRADE10_ENERGY = [
       }
     },
     render2D(lab, state) {
-      lab.setView(6, 1.45, 15.4);
+      // Leave space past 12 m for the full 120 N pull vector and its drag grip.
+      lab.setView(7, 1.45, 18.5, 'm', 9.2);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -164,12 +165,13 @@ export const GRADE10_ENERGY = [
       }
 
       // Force scaling (world units per Newton)
-      const fScale = 0.036;
+      // Use one scale for weight, normal, friction and both pull components.
+      const fScale = 2.7 / Math.max(120, res.G);
 
       // Braided steel tow-ring, hook & taut pull cable aligned with applied force F
       if (state.F > 0.5) {
         const hookX = bx + bw * 0.5;
-        const cableLen = clamp(res.Fx * fScale / Math.max(0.25, Math.cos(rad)), 1.35, 3.6);
+        const cableLen = state.F * fScale;
         const cableEndX = hookX + Math.cos(rad) * cableLen;
         const cableEndY = by + Math.sin(rad) * cableLen;
         lab.drawCord(hookX, by, cableEndX, cableEndY, c.metalLight);
@@ -217,22 +219,23 @@ export const GRADE10_ENERGY = [
       }
 
       // Gravity G (bottom face) and Normal N (top face)
-      lab.drawVector(bx, by - bh * 0.5, 0, -clamp(res.G * fScale, 0.4, 2.35), { color: PALETTE.orange, label: 'G' });
+      lab.drawVector(bx, by - bh * 0.5, 0, -res.G * fScale, { color: PALETTE.orange, label: 'G' });
       if (res.N > 0.5) {
-        lab.drawVector(bx, by + bh * 0.5, 0, clamp(res.N * fScale, 0.4, 2.35), { color: PALETTE.emerald, label: 'N' });
+        lab.drawVector(bx, by + bh * 0.5, 0, res.N * fScale, { color: PALETTE.emerald, label: 'N' });
       }
 
       // Friction vector at base
       if (Math.abs(res.friction) > 0.5) {
-        lab.drawVector(bx, 0.12, clamp(res.friction * fScale, -3.5, 3.5), 0, {
+        lab.drawVector(bx, 0.12, res.friction * fScale, 0, {
           color: PALETTE.amber,
           label: res.isSliding ? 'f_k' : 'f_s'
         });
       }
 
-      // Track end-stop bumper at x = 12.95 (just past xMax = 12 m)
-      const pStop = lab.toScreen(13.0, 0.55);
-      const pStopBase = lab.toScreen(13.0, 0);
+      // At xMax the right wall of the block touches the bumper.
+      const pStop = lab.toScreen(state.xMax + bw / 2, 0.55);
+      pStop.x += 7;
+      const pStopBase = lab.toScreen(state.xMax + bw / 2, 0);
       ctx.save();
       const stopGrad = ctx.createLinearGradient(pStop.x - 8, pStop.y, pStop.x + 8, pStopBase.y);
       stopGrad.addColorStop(0, '#475569');
@@ -274,7 +277,7 @@ export const GRADE10_ENERGY = [
       ctx.fillStyle = c.text;
       ctx.font = '650 10px system-ui';
       ctx.textAlign = 'left';
-      ctx.fillText('Kuvvet – yol', graphX, pBarTL.y + 13);
+      ctx.fillText(bwPx < 190 ? 'Fₓ – x' : 'Kuvvet – konum', graphX, pBarTL.y + 13, graphW - 4);
       ctx.fillText(`W₁ ${fmt(res.Fx * state.x, 0)} J`, pBarTL.x + bwPx * 0.60, pBarTL.y + bhPx * 0.32);
       ctx.fillText(`Wₛ ${fmt(res.friction * state.x, 0)} J`, pBarTL.x + bwPx * 0.60, pBarTL.y + bhPx * 0.56);
       ctx.fillText(`Eₖ ${fmt(0.5 * state.m * state.v ** 2, 0)} J`, pBarTL.x + bwPx * 0.60, pBarTL.y + bhPx * 0.81);
@@ -285,7 +288,7 @@ export const GRADE10_ENERGY = [
 
       if (!lab._activeHandle) state._dragPullX = pullX;
       const anchorX = state._dragPullX ?? pullX;
-      const handleLen = Math.max(0.55, state.F * fScale);
+      const handleLen = state.F * fScale;
       lab.registerHandle(
         'pull_force',
         pullX + Math.cos(rad) * handleLen,

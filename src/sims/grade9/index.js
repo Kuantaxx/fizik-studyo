@@ -14,6 +14,7 @@ import { GRADE9_ENRICHMENT_SIMS } from './enrichment_tymm.js';
 import { GRADE9_ENRICHMENT_EXTRA_SIMS } from './enrichment_tymm_extra.js';
 import { GRADE9_SUPPORT_SIMS } from './support_tymm.js';
 import { GRADE9_CALIPER_MICROMETER } from './caliper_micrometer.js';
+import { G9_EXPANSION_SIMS } from '../curriculum_expansion_part1.js';
 
 const TYMM_G9_EXTRA_OUTCOMES = {
   'FİZ.9.3.2-uboru': 'FİZ.9.3.2',
@@ -35,6 +36,7 @@ export const GRADE9_SIMS = [
   ...GRADE9_EXTRA_SIMS
     .filter(sim => Object.hasOwn(TYMM_G9_EXTRA_OUTCOMES, sim.code))
     .map(sim => ({ ...sim, outcomeCode: TYMM_G9_EXTRA_OUTCOMES[sim.code], supplementary: true })),
+  ...G9_EXPANSION_SIMS,
   ...GRADE9_ENRICHMENT_SIMS,
   ...GRADE9_ENRICHMENT_EXTRA_SIMS,
   ...GRADE9_SUPPORT_SIMS

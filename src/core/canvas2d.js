@@ -296,7 +296,13 @@ function scriptFontSize(baseSize) {
 }
 
 export function measureRichText(ctx, raw, baseSize = 12, weight = '600', familyOverride = null, styleOverride = '') {
-  const runs = parseRichMath(raw);
+  const parsedRuns = parseRichMath(raw);
+  // Some system fonts render the combining vector mark as a missing glyph.
+  // Reserve the base letter's advance and draw its arrow independently.
+  const runs = String(raw).includes('⃗') ? parsedRuns.flatMap(run =>
+    run.text.split(/(.⃗)/u).filter(Boolean).map(part => part.endsWith('⃗')
+      ? { ...run, text: part.slice(0, -1), vector: true } : { ...run, text: part })
+  ) : parsedRuns;
   const parsed = parseCanvasFont(ctx.font);
   const family = familyOverride || parsed.family || DEFAULT_RICH_FONT_FAMILY;
   const stylePrefix = styleOverride ? `${styleOverride} ` : '';
@@ -345,7 +351,24 @@ export function drawRichText(ctx, raw, cx, cy, baseSize = 12, weight = '600', al
     const dy = r.kind === 'sub' ? baseSize * offsets.sub : (r.kind === 'sup' ? baseSize * offsets.sup : 0);
     ctx.font = `${stylePrefix}${weight} ${sz}px ${family}`;
     ctx.fillText(r.text, x, y + dy);
-    x += ctx.measureText(r.text).width;
+    const metrics = ctx.measureText(r.text);
+    if (r.vector) {
+      const tip = x + metrics.width;
+      const top = y + dy - metrics.actualBoundingBoxAscent - 2;
+      ctx.save();
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.lineWidth = Math.max(0.85, sz / 11);
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(x, top);
+      ctx.lineTo(tip, top);
+      ctx.lineTo(tip - 2, top - 1.5);
+      ctx.moveTo(tip, top);
+      ctx.lineTo(tip - 2, top + 1.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+    x += metrics.width;
   }
   ctx.restore();
   return width * scaleX;
@@ -716,7 +739,9 @@ export class LabCanvas2D {
         this.width * 0.45, this.height * 0.36, 30,
         this.width * 0.48, this.height * 0.5, Math.max(this.width, this.height) * 0.78
       );
-      grad.addColorStop(0, c.bg);
+      const finish = this.exhibitHighContrast ? null : this.exhibitStyle;
+      grad.addColorStop(0, finish ? (this.isDark ? finish.darkWall : finish.lightWall) : c.bg);
+      if (finish) grad.addColorStop(0.67, c.bg);
       grad.addColorStop(1, c.bgGrad);
       tctx.fillStyle = grad;
       tctx.fillRect(0, 0, this.width, this.height);
@@ -742,7 +767,10 @@ export class LabCanvas2D {
       tctx.fillRect(0, 0, this.width, this.height);
 
       if (this.showGrid) {
+        tctx.save();
+        if (finish) tctx.globalAlpha = 0.76;
         this.drawGrid(1, tctx);
+        tctx.restore();
       }
     };
 
@@ -778,6 +806,44 @@ export class LabCanvas2D {
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.drawImage(this._bgCacheCanvas, 0, 0);
     this.ctx.restore();
+  }
+
+  // The fixed-size gauges in multi-panel experiments need a minimum working
+  // area. Keep the camera, tool overlays, labels and pointer targets in CSS
+  // pixels. Only the scene's own drawing commands use the denser layout.
+  drawFittedPanel(minWidth, draw) {
+    const areaW = this.width - this.insets.left - this.insets.right;
+    const areaH = this.height - this.insets.top - this.insets.bottom;
+    const ratio = clamp(Math.min(areaW, areaH * 1.8) * this.zoom / minWidth, 0.4, 1);
+    if (ratio === 1) return draw(this);
+    const panel = Object.create(this);
+    panel.width = this.width / ratio;
+    panel.height = this.height / ratio;
+    panel.insets = Object.fromEntries(Object.entries(this.insets).map(([key, n]) => [key, n / ratio]));
+    panel.dpr = this.dpr * ratio;
+    panel.setView = (...args) => {
+      this.setView(...args);
+      panel.originX = this.originX / ratio;
+      panel.originY = this.originY / ratio;
+      panel.scale = this.scale / ratio;
+      this.ctx.setTransform(panel.dpr, 0, 0, panel.dpr, 0, 0);
+    };
+    const queues = [
+      [this._labels, ['x','y','anchorX','anchorY']],
+      [this._handles, ['x','y']],
+      [this._obstacles, ['x','y','w','h']],
+      [this._arrowSegs, ['x1','y1','x2','y2']]
+    ];
+    const starts = queues.map(([list]) => list.length);
+    this.ctx.save();
+    try {
+      draw(panel);
+    } finally {
+      this.ctx.restore();
+      queues.forEach(([list, keys], i) => {
+        for (const item of list.slice(starts[i])) for (const key of keys) item[key] *= ratio;
+      });
+    }
   }
 
   /** Configure world coordinate frame centered strictly inside the visible open stage (respecting floating HUD insets, zoom, pan & observer frame) */
@@ -881,6 +947,7 @@ export class LabCanvas2D {
           }
         }
       }
+      if (!self.showLabels && self._trackRawText) return;
       return maxWidth !== undefined ? origFillText(text, x, y, maxWidth) : origFillText(text, x, y);
     };
     ctx.__labRawTextTracked = true;
@@ -5479,7 +5546,7 @@ export class LabCanvas2D {
   }
 
   _renderHandles() {
-    if (this.hideHandles || this.width < 420 || this.height < 260 || this._handles.length === 0) {
+    if (this.hideHandles || this.width < 280 || this.height < 220 || this._handles.length === 0) {
       return null;
     }
     const ctx = this.ctx;
@@ -5692,7 +5759,7 @@ export class LabCanvas2D {
       ? clamp(window.__tymmFontScale, 0.90, 1.22)
       : 1;
     const boxes = this._labels.map((label) => {
-      const baseSize = (label.size || (label.isVector ? 12.5 : 11.5)) * fontMul;
+      const baseSize = (label.size || (label.isVector ? 13 : 12)) * fontMul;
       const weight = label.bold || label.isVector ? '700' : '600';
       const padX = label.plain ? 3 : label.isVector ? 7 : 8;
       const availW = Math.max(16, maxX - minX - padX * 2);
@@ -5867,6 +5934,7 @@ export class LabCanvas2D {
       if (!moved) break;
     }
 
+    // Draw all leaders underneath the text, including adjacent labels.
     for (const box of boxes) {
       const distFromAnchor = Math.hypot(box.x - box.anchorX, box.y - box.anchorY);
       if (distFromAnchor > 26) {
@@ -5881,7 +5949,8 @@ export class LabCanvas2D {
         ctx.stroke();
         ctx.restore();
       }
-
+    }
+    for (const box of boxes) {
       const isVector = box.isVector;
       const colored = isVector || box.customColor;
       let textColor = colored ? box.color : c.pillText;

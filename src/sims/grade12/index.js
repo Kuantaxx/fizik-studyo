@@ -11,6 +11,7 @@ import { GRADE12_ENRICHMENT_SIMS } from './enrichment_tymm.js';
 import { GRADE12_ENRICHMENT_EXTRA_SIMS } from './enrichment_tymm_extra.js';
 import { GRADE12_SUPPORT_SIMS } from './support_tymm.js';
 import { GRADE12_RUTHERFORD_SCATTERING } from './rutherford_scattering.js';
+import { G12_EXPANSION_SIMS } from '../curriculum_expansion_part2.js';
 
 const TYMM_G12_EXTRA_OUTCOMES = {
   'FİZ.12.4.8-radyoaktivite': 'FİZ.12.4.8'
@@ -26,6 +27,7 @@ export const GRADE12_SIMS = [
   ...GRADE12_EXTRA_SIMS
     .filter(sim => Object.hasOwn(TYMM_G12_EXTRA_OUTCOMES, sim.code))
     .map(sim => ({ ...sim, outcomeCode: TYMM_G12_EXTRA_OUTCOMES[sim.code], supplementary: true })),
+  ...G12_EXPANSION_SIMS,
   ...GRADE12_ENRICHMENT_SIMS,
   ...GRADE12_ENRICHMENT_EXTRA_SIMS,
   ...GRADE12_SUPPORT_SIMS

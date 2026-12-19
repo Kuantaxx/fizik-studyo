@@ -1,14 +1,7 @@
 /** TYMM 11. sınıf atış, serbest düşme ve limit hız deneyleri. */
-import { CONST, clamp, deg2rad, rad2deg, fmt } from '../../core/math.js';
+import { CONST, PLANETS, clamp, deg2rad, rad2deg, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { addContactAO, pbrMat } from '../../core/rigs3d_helpers.js';
-
-const PLANETS = {
-  earth: { name: 'Dünya', g: 9.81, color: PALETTE.blue },
-  moon: { name: 'Ay', g: 1.62, color: PALETTE.slate },
-  mars: { name: 'Mars', g: 3.71, color: PALETTE.orange },
-  jupiter: { name: 'Jüpiter', g: 24.79, color: PALETTE.amber }
-};
 
 
 function drawProtractorArc(lab, wx, wy, rWorld, startRad, endRad, label, color = PALETTE.amber) {
@@ -283,7 +276,7 @@ export const GRADE11_PROJECTILES = [
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'İlk Hızlı Serbest Düşme (Düşey Atış)',
+    title: 'Düşey Doğrultuda Serbest Düşme ve İlk Hız',
     skill: 'FBAB8 • Kinematik Analiz · Tepe Noktası ve Simetri',
     outcome: 'Yalnızca yer çekimi etkisinde düşey doğrultuda hareket eden cisimlerin ilk hızlarına göre konum ve hız değişimlerini karşılaştırır.',
     context: 'Kulede ilk hızı yukarı yönlü, sıfır ve aşağı yönlü olan cisimlerin konum, hız ve ivmelerini gözlemleyin.',
@@ -307,7 +300,7 @@ export const GRADE11_PROJECTILES = [
     presets: [
       { label: 'Yukarı Yönlü İlk Hız', values: { v0: 20, h0: 10, g: 10.0 } },
       { label: 'Serbest Düşme', values: { v0: 0, h0: 30, g: 10.0 } },
-      { label: 'Aşağı Düşey Atış', values: { v0: -12, h0: 30, g: 10.0 } },
+      { label: 'Aşağı Yönlü İlk Hız', values: { v0: -12, h0: 30, g: 10.0 } },
       { label: 'Ay Yüzeyi', values: { v0: 10, h0: 5, g: 1.6 } }
     ],
     probe: {
@@ -729,7 +722,7 @@ export const GRADE11_PROJECTILES = [
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Vakum Tüpünde Tüy–Gülle Deneyi',
+    title: 'Vakum Tüpünde Tüy ve Bilye Deneyi',
     skill: 'FBAB7 • Kontrollü Deney · Hava Direnci ve Gezegenler',
     outcome: 'Farklı kütlelerdeki cisimlerin düşüş sürelerini hava ve vakum ortamlarında karşılaştırır.',
     context: 'Vakumlanmış cam tüpte tüy ile demir bilyenin serbest düşme karşılaştırması ve fotokapı zaman ölçümü.',
@@ -739,7 +732,7 @@ export const GRADE11_PROJECTILES = [
       'Açıkla: Ortam değiştiğinde iki cismin düşüş süreleri için hangi sonuçlara ulaştın? İki ölçümle gerekçelendir.'
     ],
     misconception: 'Kütlenin etkisini araştırırken ortamı da değiştirirsen sonuçları nasıl yorumlarsın?',
-    boundary: 'Vakumda basınç 0 Pa kabul edilir. Hava doluyken tüye karesel hava direnci uygulanır. Güllenin seçilen boyut ve hız aralığında hava direnci ihmal edilir.',
+    boundary: 'Vakumda basınç 0 Pa kabul edilir. Hava doluyken tüye karesel hava direnci uygulanır. Seçilen boyut ve hız aralığında bilyeye etki eden hava direnci ihmal edilir.',
     legend: [
       { color: PALETTE.slate, label: 'Demir Bilye' },
       { color: PALETTE.amber, label: 'Kuş Tüyü' },
@@ -751,12 +744,9 @@ export const GRADE11_PROJECTILES = [
         type: 'select',
         label: 'Gezegen',
         default: 'earth',
-        options: [
-          { value: 'earth', label: 'Dünya (9.81 m/s²)' },
-          { value: 'moon', label: 'Ay (1.62 m/s²)' },
-          { value: 'mars', label: 'Mars (3.71 m/s²)' },
-          { value: 'jupiter', label: 'Jüpiter (24.79 m/s²)' }
-        ]
+        options: ['earth', 'moon', 'mars', 'jupiter'].map(value => ({
+          value, label: `${PLANETS[value].name} (${String(PLANETS[value].g).replace('.', ',')} m/s²)`
+        }))
       },
       {
         id: 'vacuum',
@@ -1060,7 +1050,7 @@ export const GRADE11_PROJECTILES = [
 
       // Analog vacuum manometer gauge on the left
       lab.drawAnalogGauge(-tubeHalfW - 1.55, H * 0.65, H * 0.13, isVac ? 0 : 101.3, 120, 'Basınç', 'kPa', isVac ? PALETTE.cyan : PALETTE.amber, false);
-      lab.queueLabel(`${pInfo.name} (${fmt(g, 2)} m/s²)`, 0, H + 1.05, { color: pInfo.color });
+      lab.queueLabel(`${pInfo.name} (${fmt(g, 2)} m/s²)`, 0, H + 1.05, { color: pInfo.accent });
 
       // Compute exact positions
       const dBall = Math.min(H, 0.5 * g * t * t);
@@ -1180,7 +1170,7 @@ export const GRADE11_PROJECTILES = [
           { label: 'Bilye Süresi', value: fmt(tBall, 2), unit: 's' },
           { label: 'Tüy Süresi', value: fmt(tFeather, 2), unit: 's' },
           { label: 'Süre Farkı', value: fmt(Math.abs(tFeather - tBall), 2), unit: 's' },
-          { label: 'Çarpma Hızı', value: fmt(vImpact, 2), unit: 'm/s' }
+          { label: 'Bilyenin Çarpma Sürati', value: fmt(vImpact, 2), unit: 'm/s' }
         ],
         headers: ['Gezegen', 'g (m/s²)', 'Ortam', 't_bilye (s)', 't_tüy (s)'],
         row: [pInfo.name, fmt(g, 2), isVac ? 'Vakum' : 'Hava', fmt(tBall, 2), fmt(tFeather, 2)],
@@ -1193,7 +1183,7 @@ export const GRADE11_PROJECTILES = [
           yMin: 0,
           yMax: yMaxPlot,
           color: PALETTE.cyan,
-          primaryLabel: 'Gülle',
+          primaryLabel: 'Bilye',
           curveFn: (gx) => Math.sqrt((2 * st.H) / Math.max(0.5, gx)),
           secondaryFn: !isVac ? tFeatherAt : undefined,
           secondaryColor: PALETTE.amber,
@@ -1215,7 +1205,7 @@ export const GRADE11_PROJECTILES = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'İki Boyutta Sabit İvmeli Hareket (Eğik Atış)',
+    title: 'İki Boyutta Sabit İvmeli Hareket (Eğik İlk Hız)',
     skill: 'FBAB9 • Matematiksel Modelleme',
     outcome: 'Yalnızca yer çekimi etkisiyle gerçekleşen iki boyutlu hareketin yatay ve düşey bileşenlerini karşılaştırır.',
     context: 'Balistik fırlatıcı, su fıskiyeleri ve spor toplarının havadaki parabolik yörüngesi.',

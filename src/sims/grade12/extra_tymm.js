@@ -257,6 +257,11 @@ const IMAGING_DEVICES = {
   }
 };
 
+// Keep the third significant digit for PET and radio astronomy.
+function deviceFrequency(hz) {
+  return sci(hz, Number(hz.toPrecision(2)) === hz ? 1 : 2);
+}
+
 function drawDeviceSignalDiagram(ctx, diagram, color, x, y, width, height) {
   ctx.save();
   ctx.translate(x, y);
@@ -393,13 +398,55 @@ function diskContactTime(p1, p2, radius) {
   return Math.max(0, gap / (approach + Math.sqrt(discriminant)));
 }
 
-function advanceDisk(p, dt) {
-  p.x += p.vx * dt;
-  p.y += p.vy * dt;
+// End the observation at the first rim contact. Applying different clamps to
+// the two projections would keep a moving disc pinned to a wall.
+function advanceFreeDisks(state, dt) {
+  const timeToEdge = (x, v, span) => v ? (Math.sign(v)*span - x)/v : Infinity;
+  const disks = [state.p1, state.p2, state.p3];
+  let limit = Infinity;
+  disks.forEach((p, i) => {
+    if (!p) return;
+    const radius = state['r'+(i+1)];
+    limit = Math.min(limit, timeToEdge(p.x,p.vx,4.6-radius), timeToEdge(p.y,p.vy,2.8-radius));
+  });
+  const elapsed = Math.max(0, Math.min(dt, limit));
+  for (const p of disks) if (p) {
+    p.x += p.vx * elapsed;
+    p.y += p.vy * elapsed;
+  }
+  if (limit <= dt) {
+    state.tRun -= dt - elapsed;
+    state.finished = true;
+  }
 }
 
 function advanceJoinedDisks(state, dt) {
   const joint = state.joint;
+  const outside = time => {
+    const angle = joint.angle + joint.omega * time;
+    const x = joint.x + joint.vx * time, y = joint.y + joint.vy * time;
+    return [1,2].some(i => {
+      const offset = joint['offset'+i], radius = state['r'+i];
+      return Math.abs(x + Math.cos(angle)*offset) + radius > 4.6 ||
+        Math.abs(y + Math.sin(angle)*offset) + radius > 2.8;
+    });
+  };
+  // Locate the first boundary crossing without breaking the rigid pair.
+  const steps = Math.max(1,Math.ceil(Math.abs(joint.omega * dt)/0.05));
+  for (let i=1; i<=steps; i++) {
+    let high=dt*i/steps;
+    if (!outside(high)) continue;
+    let low=dt*(i-1)/steps;
+    for (let j=0; j<32; j++) {
+      const mid=(low+high)/2;
+      if (outside(mid)) high=mid;
+      else low=mid;
+    }
+    state.tRun -= dt-low;
+    dt=low;
+    state.finished=true;
+    break;
+  }
   joint.x += joint.vx * dt;
   joint.y += joint.vy * dt;
   joint.angle += joint.omega * dt;
@@ -1053,6 +1100,7 @@ export const GRADE12_EXTRA_TYMM = [
       }
     },
     update(state, dt) {
+      if (state.finished) return;
       const beforeTime = state.tRun;
       state.tRun += dt;
       if (state.mode === 'explosion') {
@@ -1075,8 +1123,8 @@ export const GRADE12_EXTRA_TYMM = [
           state.p3.vy = p3y / state.m3;
         }
         if (state.exploded) {
+          advanceFreeDisks(state, state.tRun - Math.max(beforeTime, 0.55));
           [state.p1, state.p2, state.p3].forEach((p, idx) => {
-            advanceDisk(p, state.tRun - Math.max(beforeTime, 0.55));
             if (state.trails[idx].length < 90) state.trails[idx].push({ x: p.x, y: p.y });
           });
         }
@@ -1093,8 +1141,7 @@ export const GRADE12_EXTRA_TYMM = [
         const separation = state.r1 + state.r2;
         const hitTime = state.collided ? Infinity : diskContactTime(p1, p2, separation);
         const beforeHit = Math.min(dt, hitTime);
-        advanceDisk(p1, beforeHit);
-        advanceDisk(p2, beforeHit);
+        advanceFreeDisks(state, beforeHit);
 
         if (hitTime <= dt) {
           const nx = (p2.x - p1.x) / separation;
@@ -1124,8 +1171,7 @@ export const GRADE12_EXTRA_TYMM = [
             p1.vy -= impulse * ny / m1;
             p2.vx += impulse * nx / m2;
             p2.vy += impulse * ny / m2;
-            advanceDisk(p1, dt - beforeHit);
-            advanceDisk(p2, dt - beforeHit);
+            advanceFreeDisks(state, dt - beforeHit);
           }
         }
       }
@@ -1134,7 +1180,7 @@ export const GRADE12_EXTRA_TYMM = [
         state.trails[0].push({ x: state.p1.x, y: state.p1.y });
         state.trails[1].push({ x: state.p2.x, y: state.p2.y });
       }
-      if (state.tRun > 2.6 || Math.abs(state.p1.x) > 5.0 || Math.abs(state.p2.x) > 5.0) {
+      if (state.tRun >= 2.6) {
         state.finished = true;
       }
     },
@@ -1757,17 +1803,27 @@ export const GRADE12_EXTRA_TYMM = [
           const wMat = vp.track(new THREE.MeshStandardMaterial({ color: col, wireframe: true }));
           return new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.24, 16, 12)), wMat);
         }
-        return new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.21, 0.045, 14, 32)), mat);
+        return new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.205, 0.035, 14, 40)), mat);
       };
 
+      const hubGeometry = vp.track(new THREE.CylinderGeometry(1, 1, 0.024, 24));
+      hubGeometry.rotateX(Math.PI / 2);
+      const markerGeometry = vp.track(new THREE.BoxGeometry(0.17, 0.018, 0.013));
+      const hubs = [];
       const meshes = ROLLING_BODIES.map((b, i) => {
         const m = makeBody(b.id, b.color);
         m.position.set(-2.4, 0.31, -1.2 + i * 0.8);
+        const hub = new THREE.Mesh(hubGeometry, brassMat);
+        const spoke = new THREE.Mesh(markerGeometry, brassMat);
+        hub.position.z = b.id === 'solid_cyl' ? 0.187 : 0.241;
+        spoke.position.set(0.104, 0, hub.position.z);
+        m.add(hub, spoke);
+        hubs.push(hub);
         rampGroup.add(m);
         return m;
       });
 
-      const ctx3D = { rampGroup, rampPosts, tieBars, meshes };
+      const ctx3D = { rampGroup, rampPosts, tieBars, meshes, hubs };
       this._ctx3D = ctx3D;
       return ctx3D;
     },
@@ -1799,6 +1855,11 @@ export const GRADE12_EXTRA_TYMM = [
         const s = Math.min(state.L, 0.5 * a * state.tRace * state.tRace);
         const u = s / state.L;
         const lx = -2.4 + u * 4.8;
+        const radius = clamp(0.19 + 0.28 * state.radius, 0.20, 0.29);
+        const hubR = .24 * (.14 + .18 * clamp(state.mass / 5, .1, 1.4));
+        ctx3D.hubs[idx].scale.set(hubR, hubR, 1);
+        ctx3D.meshes[idx].scale.setScalar(radius / .24);
+        ctx3D.meshes[idx].position.y = .07 + radius;
         ctx3D.meshes[idx].position.x = lx;
         ctx3D.meshes[idx].rotation.z = -(s / Math.max(0.1, state.radius));
       });
@@ -4849,14 +4910,16 @@ export const GRADE12_EXTRA_TYMM = [
         options: ['xray', 'mri', 'ultrasound', 'sonar', 'radar', 'radio', 'securityXray', 'metal', 'pet', 'thermal']
           .map(value => ({ value, label: IMAGING_DEVICES[value].name }))
       },
-      { id: 'scanSpeed', label: 'Animasyon hızı', min: 0.4, max: 2.5, step: 0.1, default: 1.2, unit: '×', visibleWhen: st => !IMAGING_DEVICES[st.device]?.diagram },
-      { id: 'targetDepthCm', visibleWhen: st => ['xray', 'mri', 'pet', 'ultrasound', 'sonar', 'radar'].includes(st.device), label: 'Hedef Derinliği (d)', min: 5, max: 150, step: 5, default: 30, unit: 'cm' }
+      { id: 'scanSpeed', label: 'Tarama / Darbe Hızı', min: 0.4, max: 2.5, step: 0.1, default: 1.2, unit: '×' },
+      { id: 'targetDepthCm', visibleWhen: st => ['xray', 'mri', 'pet', 'ultrasound', 'sonar', 'radar', 'metal'].includes(st.device), label: 'Hedef Derinliği (d)', min: 5, max: 150, step: 5, default: 30, unit: 'cm' }
     ],
     presets: [
       { label: 'Tomografi', values: { device: 'xray', scanSpeed: 1.2, targetDepthCm: 30 } },
-      { label: 'MR Görüntüleme', values: { device: 'mri', scanSpeed: 1.2, targetDepthCm: 30 } },
-      { label: 'Ultrason', values: { device: 'ultrasound', scanSpeed: 1.2, targetDepthCm: 15 } },
-      { label: 'PET Tarama', values: { device: 'pet', scanSpeed: 1.2, targetDepthCm: 30 } }
+      { label: 'Ultrason', values: { device: 'ultrasound', scanSpeed: 1.2, targetDepthCm: 20 } },
+      { label: 'Aktif Sonar', values: { device: 'sonar', scanSpeed: 1.2, targetDepthCm: 60 } },
+      { label: 'Bagaj X Işını', values: { device: 'securityXray', scanSpeed: 1.1, targetDepthCm: 30 } },
+      { label: 'Metal Dedektörü', values: { device: 'metal', scanSpeed: 1.2, targetDepthCm: 25 } },
+      { label: 'Radyo Teleskobu', values: { device: 'radio', scanSpeed: 1.0, targetDepthCm: 30 } }
     ],
     probe: {
       question: 'Aşağıdaki tıbbi görüntüleme cihazlarından hangisi elektromanyetik dalga yerine yüksek frekanslı mekanik ses dalgası kullanır?',
@@ -4868,9 +4931,86 @@ export const GRADE12_EXTRA_TYMM = [
     drawSignalDiagram: drawDeviceSignalDiagram,
     init(state) {
       state.tScan = 0;
+      state.animT = 0;
+      state.pulseCooldown = 0;
+      state.echoFlash = 0;
+      state.detIntensity = 0.5;
+      state.beltPos = 0;
+      state.coilPhase = 0;
+      state.pulses = [];
+      state.particles = Array.from({ length: 24 }, (_, i) => ({
+        x: ((i * 0.37) % 1),
+        y: ((i * 0.61 + 0.13) % 1),
+        r: 1.2 + (i % 3) * 0.7,
+        vx: 0.04 + (i % 5) * 0.015,
+        ph: i * 0.8
+      }));
     },
     update(state, dt) {
-      state.tScan += dt * state.scanSpeed;
+      const speed = Number(state.scanSpeed) || 1.2;
+      const dts = clamp(dt, 0, 0.05) * speed;
+      state.tScan = (state.tScan || 0) + dts;
+      state.animT = (state.animT || 0) + dts;
+      const depthFrac = clamp(((Number(state.targetDepthCm) || 30) - 5) / 145, 0, 1);
+      const targetDist = 0.22 + depthFrac * 0.68;
+      state.echoFlash = Math.max(0, (state.echoFlash || 0) - dts * 2.2);
+
+      if (!Array.isArray(state.pulses)) state.pulses = [];
+      state.pulseCooldown = (state.pulseCooldown || 0) - dts;
+      if (state.pulseCooldown <= 0) {
+        state.pulses.push({ p: 0, dir: 1, amp: 1, reflected: false });
+        state.pulseCooldown = 0.62;
+        if (state.pulses.length > 8) state.pulses.shift();
+      }
+      for (let i = state.pulses.length - 1; i >= 0; i--) {
+        const w = state.pulses[i];
+        if (w.dir > 0) {
+          w.p += dts * 0.78;
+          if (w.p >= targetDist && !w.reflected) {
+            w.reflected = true;
+            w.dir = -1;
+            w.amp = Math.exp(-depthFrac * 0.75);
+          }
+        } else {
+          w.p -= dts * 0.78;
+          if (w.p <= 0.04) {
+            state.echoFlash = Math.min(1, 0.45 + w.amp * 0.55);
+            state.pulses.splice(i, 1);
+          }
+        }
+      }
+
+      // Bagaj bandı ve metal dedektörü tarama dinamiği
+      state.beltPos = ((state.beltPos || 0) + dts * 0.32) % 1;
+      state.coilPhase = (state.coilPhase || 0) + dts * 1.65;
+      const coilX = Math.sin(state.coilPhase) * 0.72;
+      const metalCoupling = Math.exp(-Math.pow(coilX / 0.24, 2)) * Math.exp(-depthFrac * 1.05);
+
+      if (state.device === 'metal') {
+        state.detIntensity = metalCoupling;
+        if (metalCoupling > 0.55) state.echoFlash = Math.max(state.echoFlash, metalCoupling);
+      } else if (state.device === 'securityXray') {
+        const bx = state.beltPos;
+        const attOrg = 0.25 * Math.exp(-Math.pow((bx - 0.26) / 0.08, 2));
+        const attElec = 0.52 * Math.exp(-Math.pow((bx - 0.50) / 0.07, 2));
+        const attMet = 0.88 * Math.exp(-Math.pow((bx - 0.74) / 0.06, 2));
+        state.detIntensity = clamp(1 - (attOrg + attElec + attMet), 0.08, 1);
+        if (attMet > 0.45) state.echoFlash = Math.max(state.echoFlash, attMet);
+      } else if (state.device === 'xray') {
+        const ang = state.tScan * 1.1;
+        const boneHit = Math.pow(Math.abs(Math.sin(ang)), 4) * 0.55 + 0.18 * Math.pow(Math.cos(ang * 2), 2);
+        state.detIntensity = clamp(1 - boneHit, 0.18, 0.96);
+      } else if (state.device === 'radio') {
+        state.detIntensity = 0.52 + 0.34 * Math.exp(-Math.pow(Math.sin(state.tScan * 0.9), 2) * 3.5);
+      } else {
+        state.detIntensity = clamp(0.28 + state.echoFlash * 0.72, 0.2, 1);
+      }
+
+      if (Array.isArray(state.particles)) {
+        for (const pt of state.particles) {
+          pt.x = (pt.x + pt.vx * dts) % 1;
+        }
+      }
     },
     render2D(lab, state) {
       const width = lab.width - lab.insets.left - lab.insets.right;
@@ -4882,16 +5022,8 @@ export const GRADE12_EXTRA_TYMM = [
       const ctx = lab.ctx;
       const c = lab.colors;
       const dev = this.deviceInfo(state);
-      if (dev.diagram) {
-        const left = lab.toScreen(compact ? -3 : -5.20, 1.55);
-        const right = lab.toScreen(compact ? 3 : 5.70, -2.35);
-        const diagramWidth = Math.min(right.x - left.x, (right.y - left.y) * 480 / 250);
-        drawDeviceSignalDiagram(ctx, dev.diagram, dev.color, (left.x + right.x - diagramWidth) / 2,
-          left.y, diagramWidth, diagramWidth * 250 / 480);
-        lab.queueLabel(dev.name, 0.10, 2.15, { bold: true });
-        lab.queueLabel(dev.waveType, 0.10, -2.88);
-        return;
-      }
+      const isCustomBench = ['sonar', 'radio', 'securityXray', 'metal'].includes(state.device);
+      const depthFrac = clamp(((Number(state.targetDepthCm) || 30) - 5) / 145, 0, 1);
       const isIonizing = dev.ionizing.startsWith('Evet');
       const gx = compact ? 0 : -2.65;
       const gy = compact ? 1.95 : 0.65;
@@ -4900,6 +5032,419 @@ export const GRADE12_EXTRA_TYMM = [
       const isRadar = state.device === 'radar';
       ctx.save();
 
+      if (isCustomBench) {
+        // Özel stüdyo deney kabini (Aktif Sonar, Radyo Teleskobu, Bagaj X Işını, Metal Dedektörü)
+        lab.drawLabBench(gy - 2.41, gx - 2.48, gx + 2.48, { thickness: 0.24, material: 'steel' });
+        const boxTL = lab.toScreen(gx - 2.25, gy + 1.92);
+        const boxBR = lab.toScreen(gx + 2.25, gy - 2.34);
+        const bw = boxBR.x - boxTL.x;
+        const bh = boxBR.y - boxTL.y;
+        const animT = state.animT || state.tScan || 0;
+        const pulses = Array.isArray(state.pulses) && state.pulses.length ? state.pulses : [{ p: 0.35, dir: 1, amp: 0.9 }, { p: 0.55, dir: -1, amp: 0.7 }];
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(2, 6, 23, 0.44)';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 5;
+        const frameG = ctx.createLinearGradient(boxTL.x, boxTL.y, boxTL.x, boxBR.y);
+        frameG.addColorStop(0, '#1e293b');
+        frameG.addColorStop(1, '#0f172a');
+        ctx.fillStyle = frameG;
+        ctx.strokeStyle = lab._withAlpha(dev.color, 0.75);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(boxTL.x, boxTL.y, bw, bh, 12);
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = lab._withAlpha(dev.color, 0.75);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(boxTL.x, boxTL.y, bw, bh, 12);
+        ctx.stroke();
+
+        const pad = 10;
+        const ix = boxTL.x + pad;
+        const iy = boxTL.y + pad;
+        const iw = bw - pad * 2;
+        const ih = bh - pad * 2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(ix, iy, iw, ih, 8);
+        ctx.clip();
+
+        if (state.device === 'sonar') {
+          const skyH = ih * 0.24;
+          const skyG = ctx.createLinearGradient(0, iy, 0, iy + skyH);
+          skyG.addColorStop(0, '#0c1b2e');
+          skyG.addColorStop(1, '#1e3a5f');
+          ctx.fillStyle = skyG;
+          ctx.fillRect(ix, iy, iw, skyH);
+
+          const seaG = ctx.createLinearGradient(0, iy + skyH, 0, iy + ih);
+          seaG.addColorStop(0, '#0e4f6e');
+          seaG.addColorStop(0.55, '#072a40');
+          seaG.addColorStop(1, '#031320');
+          ctx.fillStyle = seaG;
+          ctx.fillRect(ix, iy + skyH, iw, ih - skyH);
+
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let x = 0; x <= iw; x += 6) {
+            const wy = iy + skyH + Math.sin(x * 0.06 + animT * 2.8) * 2.5;
+            if (x === 0) ctx.moveTo(ix + x, wy); else ctx.lineTo(ix + x, wy);
+          }
+          ctx.stroke();
+
+          const ptsP = state.particles || [];
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.24)';
+          for (const pt of ptsP) {
+            ctx.beginPath();
+            ctx.arc(ix + pt.x * iw, iy + skyH + 14 + pt.y * (ih - skyH - 28), pt.r * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const shipX = ix + iw * 0.5;
+          const shipY = iy + skyH;
+          const rock = Math.sin(animT * 2.1) * 0.03;
+          ctx.save();
+          ctx.translate(shipX, shipY);
+          ctx.rotate(rock);
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-42, -8);
+          ctx.lineTo(44, -8);
+          ctx.lineTo(32, 9);
+          ctx.lineTo(-34, 9);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(-16, -22, 26, 14);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(-10, -18, 14, 5);
+          const flash = state.echoFlash || 0;
+          ctx.fillStyle = flash > 0.2 ? '#fbbf24' : '#22d3ee';
+          ctx.shadowColor = flash > 0.2 ? '#fbbf24' : '#22d3ee';
+          ctx.shadowBlur = 8 + flash * 10;
+          ctx.beginPath();
+          ctx.roundRect(-8, 8, 16, 6, 3);
+          ctx.fill();
+          ctx.restore();
+
+          const txY = shipY + 14;
+          const targetY = iy + skyH + (ih - skyH) * (0.24 + depthFrac * 0.64);
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.moveTo(ix, iy + ih);
+          for (let sx = 0; sx <= iw; sx += 18) {
+            const ridge = Math.sin(sx * 0.05) * 6 + Math.cos(sx * 0.11) * 4;
+            ctx.lineTo(ix + sx, Math.min(iy + ih - 8, targetY + 14 + ridge));
+          }
+          ctx.lineTo(ix + iw, iy + ih);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#f59e0b';
+          ctx.strokeStyle = '#fef3c7';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.ellipse(shipX, targetY, 26, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          const spanY = Math.max(24, targetY - txY);
+          const targetDistNorm = 0.22 + depthFrac * 0.68;
+          for (const w of pulses) {
+            const frac = clamp(w.p / targetDistNorm, 0, 1);
+            if (w.dir > 0) {
+              const rArc = 10 + frac * spanY;
+              ctx.strokeStyle = `rgba(34, 211, 238, ${clamp(1 - frac * 0.45, 0.2, 0.95)})`;
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.arc(shipX, txY, rArc, 0.30 * Math.PI, 0.70 * Math.PI);
+              ctx.stroke();
+            } else {
+              const rEcho = 8 + (1 - frac) * spanY;
+              ctx.save();
+              ctx.setLineDash([5, 4]);
+              ctx.strokeStyle = `rgba(251, 191, 36, ${clamp(w.amp * (0.35 + frac * 0.65), 0.18, 0.95)})`;
+              ctx.lineWidth = 2.1;
+              ctx.beginPath();
+              ctx.arc(shipX, targetY, rEcho, 1.30 * Math.PI, 1.70 * Math.PI);
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(ix + 16, txY);
+          ctx.lineTo(ix + 16, targetY);
+          ctx.stroke();
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`d: ${Math.round(Number(state.targetDepthCm) || 30)} cm`, ix + 22, (txY + targetY) * 0.5);
+        } else if (state.device === 'radio') {
+          const spaceG = ctx.createLinearGradient(ix, iy, ix, iy + ih);
+          spaceG.addColorStop(0, '#020617');
+          spaceG.addColorStop(0.7, '#0b132b');
+          spaceG.addColorStop(1, '#1e293b');
+          ctx.fillStyle = spaceG;
+          ctx.fillRect(ix, iy, iw, ih);
+
+          const ptsP = state.particles || [];
+          for (const pt of ptsP) {
+            ctx.fillStyle = `rgba(226, 232, 240, ${0.25 + 0.5 * Math.abs(Math.sin(animT + pt.ph))})`;
+            ctx.beginPath();
+            ctx.arc(ix + pt.x * iw, iy + pt.y * ih * 0.72, pt.r * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const nebX = ix + iw * 0.22;
+          const nebY = iy + ih * 0.22;
+          const nebG = ctx.createRadialGradient(nebX, nebY, 3, nebX, nebY, iw * 0.24);
+          nebG.addColorStop(0, 'rgba(96, 165, 250, 0.72)');
+          nebG.addColorStop(0.5, 'rgba(59, 130, 246, 0.24)');
+          nebG.addColorStop(1, 'rgba(59, 130, 246, 0)');
+          ctx.fillStyle = nebG;
+          ctx.beginPath();
+          ctx.arc(nebX, nebY, iw * 0.24, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#bfdbfe';
+          ctx.font = '700 9.5px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('H-I Bulutu (21 cm)', nebX, nebY - 14);
+
+          const dishX = ix + iw * 0.62;
+          const dishY = iy + ih * 0.68;
+          const tilt = -0.68 + Math.sin(animT * 0.55) * 0.06;
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(dishX - 10, dishY + 6, 20, iy + ih - dishY - 6);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(dishX - 24, iy + ih - 12, 48, 12);
+
+          ctx.save();
+          ctx.translate(dishX, dishY);
+          ctx.rotate(tilt);
+          for (let k = 0; k < 5; k++) {
+            const prog = ((animT * 0.65 + k * 0.20) % 1);
+            const yWave = -ih * 0.56 + prog * (ih * 0.54);
+            ctx.strokeStyle = `rgba(96, 165, 250, ${clamp(0.18 + prog * 0.72, 0.15, 0.9)})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-54, yWave);
+            ctx.lineTo(54, yWave);
+            ctx.stroke();
+          }
+          const focY = -36;
+          [-44, -22, 22, 44].forEach((rx) => {
+            const ry = -(rx * rx) / 110;
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(0, focY);
+            ctx.stroke();
+          });
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(-56, -(56 * 56) / 110);
+          ctx.quadraticCurveTo(0, 12, 56, -(56 * 56) / 110);
+          ctx.stroke();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-40, -14);
+          ctx.lineTo(0, focY);
+          ctx.lineTo(40, -14);
+          ctx.stroke();
+          ctx.fillStyle = '#38bdf8';
+          ctx.shadowColor = '#38bdf8';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(0, focY, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (state.device === 'securityXray') {
+          ctx.fillStyle = '#0b1523';
+          ctx.fillRect(ix, iy, iw, ih);
+          const tunnelTop = iy + ih * 0.14;
+          const beltY = iy + ih * 0.74;
+
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(ix + iw * 0.22, tunnelTop, iw * 0.56, beltY - tunnelTop + 6, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          const srcX = ix + iw * 0.5;
+          const srcY = tunnelTop + 14;
+          const fanG = ctx.createLinearGradient(0, srcY, 0, beltY);
+          fanG.addColorStop(0, 'rgba(167, 139, 250, 0.52)');
+          fanG.addColorStop(1, 'rgba(139, 92, 246, 0.10)');
+          ctx.fillStyle = fanG;
+          ctx.beginPath();
+          ctx.moveTo(srcX, srcY);
+          ctx.lineTo(srcX - iw * 0.19, beltY);
+          ctx.lineTo(srcX + iw * 0.19, beltY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#334155';
+          ctx.strokeStyle = '#c4b5fd';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.roundRect(srcX - 18, srcY - 9, 36, 14, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          const bx = state.beltPos || 0;
+          const bagX = ix - 42 + bx * (iw + 84);
+          const bagW = 92;
+          const bagH = 54;
+          const bagY = beltY - bagH - 3;
+          ctx.fillStyle = 'rgba(30, 41, 59, 0.88)';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(bagX, bagY, bagW, bagH, 7);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.roundRect(bagX + bagW * 0.36, bagY - 8, bagW * 0.28, 8, [4, 4, 0, 0]);
+          ctx.stroke();
+          // Organik, elektronik ve yoğun metal nesneler
+          ctx.fillStyle = 'rgba(251, 146, 60, 0.78)';
+          ctx.beginPath();
+          ctx.roundRect(bagX + 10, bagY + 16, 20, 26, 5);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.82)';
+          ctx.fillRect(bagX + 36, bagY + 18, 22, 24);
+          ctx.fillStyle = '#a78bfa';
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(bagX + 74, bagY + 21, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(bagX + 71, bagY + 26, 6, 18);
+          ctx.stroke();
+
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(ix, beltY, iw, 12);
+          for (let r = 0; r < 9; r++) {
+            const rx = ix + 14 + (r * (iw - 28)) / 8;
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(rx, beltY + 6, 4.5, 0, Math.PI * 2);
+            ctx.stroke();
+            const ra = animT * 4;
+            ctx.beginPath();
+            ctx.moveTo(rx + Math.cos(ra) * 3.5, beltY + 6 + Math.sin(ra) * 3.5);
+            ctx.lineTo(rx - Math.cos(ra) * 3.5, beltY + 6 - Math.sin(ra) * 3.5);
+            ctx.stroke();
+          }
+
+          const detY = beltY + 18;
+          const detW = iw * 0.44;
+          const detX = srcX - detW * 0.5;
+          const tr = clamp(state.detIntensity ?? 0.8, 0.08, 1);
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(detX, detY, detW, 14, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = tr < 0.35 ? '#f87171' : (tr < 0.65 ? '#fbbf24' : '#34d399');
+          ctx.fillRect(detX + 3, detY + 3, (detW - 6) * tr, 8);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`Geçirgenlik: %${Math.round(tr * 100)}`, srcX, detY + 26);
+        } else {
+          const groundY = iy + ih * 0.52;
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(ix, iy, iw, groundY - iy);
+          const soilG = ctx.createLinearGradient(0, groundY, 0, iy + ih);
+          soilG.addColorStop(0, '#292524');
+          soilG.addColorStop(1, '#1c1917');
+          ctx.fillStyle = soilG;
+          ctx.fillRect(ix, groundY, iw, iy + ih - groundY);
+          ctx.strokeStyle = '#78716c';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(ix, groundY);
+          ctx.lineTo(ix + iw, groundY);
+          ctx.stroke();
+
+          const tgtX = ix + iw * 0.5;
+          const tgtY = groundY + 14 + depthFrac * (ih - (groundY - iy) - 32);
+          const coupling = clamp(state.detIntensity ?? 0, 0, 1);
+
+          const coilX = ix + iw * 0.5 + Math.sin(state.coilPhase || 0) * (iw * 0.32);
+          const coilY = groundY - 22;
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(coilX, coilY - 4);
+          ctx.lineTo(coilX + 16, iy + 18);
+          ctx.stroke();
+          for (let k = 0; k < 3; k++) {
+            const fp = ((animT * 1.4 + k / 3) % 1);
+            ctx.strokeStyle = `rgba(56, 189, 248, ${clamp(0.75 - fp * 0.6, 0.1, 0.75)})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(coilX, coilY + 14 + fp * 22, 18 + fp * 26, 8 + fp * 14, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = coupling > 0.45 ? '#f59e0b' : '#38bdf8';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.ellipse(coilX, coilY, 26, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          if (coupling > 0.08) {
+            ctx.save();
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = `rgba(251, 191, 36, ${clamp(coupling, 0.15, 0.95)})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(tgtX, tgtY - 6, 18 + coupling * 22, 10 + coupling * 16, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.save();
+          ctx.fillStyle = '#fbbf24';
+          ctx.shadowColor = '#f59e0b';
+          ctx.shadowBlur = 4 + coupling * 14;
+          ctx.strokeStyle = '#fef3c7';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(tgtX - 18, tgtY - 7, 36, 14, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = coupling > 0.5 ? '#ef4444' : '#334155';
+          ctx.beginPath();
+          ctx.arc(ix + iw - 22, iy + 22, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`Tepki: %${Math.round(coupling * 100)}`, ix + 14, iy + 24);
+        }
+        ctx.restore();
+      } else {
       // Radial ambient modality halo behind gantry
       const ambGrad = ctx.createRadialGradient(ctr.x, ctr.y, rRing * 0.35, ctr.x, ctr.y, rRing * 1.48);
       ambGrad.addColorStop(0, lab._withAlpha(dev.color, lab.isDark ? 0.22 : 0.13));
@@ -5519,8 +6064,9 @@ export const GRADE12_EXTRA_TYMM = [
           ctx.fillText('22°', barX + barW * 0.5, barY + barH + 7);
         }
       }
+      } // isCustomBench else sonu
 
-      // Recessed shadowed clinical oscilloscope monitor
+      // Recessed shadowed clinical/engineering oscilloscope monitor
       const mTL = lab.toScreen(compact ? -2.70 : 0.52, compact ? -0.80 : 2.64);
       const mBR = lab.toScreen(compact ? 2.70 : 5.77, compact ? -3.74 : -1.56);
       const mw = mBR.x - mTL.x;
@@ -5553,12 +6099,24 @@ export const GRADE12_EXTRA_TYMM = [
       const scrTop = mTL.y + mh * 0.21;
       const scrH = mh * 0.27;
       const wy0 = scrTop + scrH * 0.5;
+      const scopeTitleMap = {
+        ultrasound: 'A-Tarama Yankı Osiloskobu (Tx → Eko)',
+        sonar: 'Akustik Yankı Osiloskobu (Tx → Eko)',
+        radar: 'Mikrodalga Yankı Darbe İzi',
+        xray: 'X Işını Zayıflama Profili',
+        securityXray: 'Bagaj Geçirgenlik Dedektör İzi',
+        mri: 'RF Serbest İndüksiyon Sönümü (FID)',
+        pet: '511 keV Eşzamanlı Gama Darbeleri',
+        radio: '1420 MHz H-I Tayf Alıcı Sinyali',
+        metal: 'Girdap Akımı İndüksiyon Tepkisi',
+        thermal: 'Kızılötesi Bolometre Işınım Profili'
+      };
 
       // Header status dot + monitor title
       ctx.save();
       ctx.shadowColor = dev.color;
-      ctx.shadowBlur = 6;
-      ctx.fillStyle = dev.color;
+      ctx.shadowBlur = 6 + (state.echoFlash || 0) * 6;
+      ctx.fillStyle = (state.echoFlash || 0) > 0.45 ? '#fbbf24' : dev.color;
       ctx.beginPath();
       ctx.arc(wx0 + 4, mTL.y + mh * 0.115, 3.2, 0, Math.PI * 2);
       ctx.fill();
@@ -5566,8 +6124,8 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#e6f4f1';
-      ctx.font = '650 12px system-ui, sans-serif';
-      ctx.fillText('Temsilî tarama sinyali', wx0 + 12, mTL.y + mh * 0.115, ww - 14);
+      ctx.font = '650 11.5px system-ui, sans-serif';
+      ctx.fillText(scopeTitleMap[state.device] || 'Canlı Dedektör Sinyali', wx0 + 12, mTL.y + mh * 0.115, ww - 14);
 
       // Recessed oscilloscope viewport + fine graticule grid
       ctx.fillStyle = '#06151b';
@@ -5599,15 +6157,44 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.lineTo(wx0 + ww - 1, wy0);
       ctx.stroke();
 
-      // Filled gradient area under glowing signal trace
-      const visFreq = ({ pet: 9, xray: 7, thermal: 5, radar: 3.5 })[state.device] || 2.2;
+      // Fizik-güdümlü canlı sinyal izi
       const pts = [];
+      const echoU = 0.22 + depthFrac * 0.66;
+      const echoAmp = Math.exp(-depthFrac * 0.72) * (0.68 + 0.32 * (state.echoFlash || 0));
+      const detVal = clamp(state.detIntensity ?? 0.5, 0.05, 1);
       for (let i = 0; i <= 90; i++) {
         const u = i / 90;
-        const signal = Math.sin(u * Math.PI * 2 * visFreq - state.tScan * 5);
+        let s = 0;
+        if (['ultrasound', 'sonar', 'radar'].includes(state.device)) {
+          const txSpike = Math.exp(-Math.pow((u - 0.08) / 0.025, 2)) * Math.sin((u - 0.08) * 140);
+          const rxEcho = echoAmp * Math.exp(-Math.pow((u - echoU) / 0.036, 2)) * Math.sin((u - echoU) * 110 - state.tScan * 6);
+          s = txSpike * 0.92 + rxEcho * 0.88;
+        } else if (state.device === 'mri') {
+          const env = Math.exp(-u * 3.4) * (0.75 + 0.25 * Math.sin(state.tScan * 2.5));
+          s = env * Math.sin(u * Math.PI * 18 - state.tScan * 7);
+        } else if (state.device === 'pet') {
+          const p1 = Math.exp(-Math.pow((u - 0.30) / 0.024, 2));
+          const p2 = Math.exp(-Math.pow((u - 0.70) / 0.024, 2));
+          const mod = 0.65 + 0.35 * Math.sin(state.tScan * 8);
+          s = (p1 + p2) * mod * 0.92 - 0.25;
+        } else if (state.device === 'securityXray' || state.device === 'xray') {
+          const base = (detVal - 0.5) * 1.4;
+          const dip = Math.exp(-Math.pow((u - ((state.tScan * 0.28) % 1)) / 0.09, 2)) * (1 - detVal) * 0.9;
+          s = clamp(base - dip + 0.08 * Math.sin(u * 26 - state.tScan * 5), -0.95, 0.95);
+        } else if (state.device === 'metal') {
+          const peak = detVal * Math.exp(-Math.pow((u - 0.5) / 0.14, 2));
+          s = (0.14 + peak * 0.84) * Math.sin(u * Math.PI * 12 - state.tScan * 6);
+        } else if (state.device === 'radio') {
+          const line = 0.82 * Math.exp(-Math.pow((u - 0.52) / 0.06, 2));
+          const noise = 0.10 * Math.sin(u * 95 + state.tScan * 9) * Math.cos(u * 43 - state.tScan * 5);
+          s = (line + noise) * 0.95 - 0.22;
+        } else {
+          const core = Math.exp(-Math.pow((u - 0.5) / 0.22, 2)) * (0.8 + 0.15 * Math.sin(state.tScan * 3));
+          s = core * 1.15 - 0.35;
+        }
         pts.push({
           x: wx0 + 2 + u * (ww - 4),
-          y: wy0 + signal * Math.sin(u * Math.PI) * scrH * 0.40
+          y: wy0 - clamp(s, -1, 1) * scrH * 0.42
         });
       }
       const areaGrad = ctx.createLinearGradient(0, scrTop, 0, scrTop + scrH);
@@ -5660,7 +6247,8 @@ export const GRADE12_EXTRA_TYMM = [
       ctx.fillText(dev.waveType, wx0, mTL.y + mh * 0.80, ww);
       ctx.fillStyle = '#b9d6d8';
       ctx.font = '600 10px ui-monospace, monospace';
-      drawRichCtxText(ctx, `f ≈ ${sci(dev.freqHz, 1)} Hz   λ ≈ ${sci(dev.lambdaM, 1)} m`, wx0, mTL.y + mh * 0.92, ww);
+      const wavelengthLabel = dev.lambdaM ? `λ ≈ ${sci(dev.lambdaM, 2)} m` : 'Yakın alan';
+      drawRichCtxText(ctx, `f ≈ ${deviceFrequency(dev.freqHz)} Hz   ${wavelengthLabel}`, wx0, mTL.y + mh * 0.92, ww);
 
       // Spectrum energy strip with gradient underline bar & active pointer triangle notch
       const bands = compact
@@ -5756,7 +6344,7 @@ export const GRADE12_EXTRA_TYMM = [
     measure(state) {
       const dev = this.deviceInfo(state);
       const idx = DEVICE_KEYS.indexOf(state.device) + 1;
-      const wavelength = dev.lambdaM ? sci(dev.lambdaM, 1) : '—';
+      const wavelength = dev.lambdaM ? sci(dev.lambdaM, 2) : '—';
       const ionizing = dev.ionizing.startsWith('Evet') ? 'Evet' : 'Hayır';
       const depthM = Math.max(0.05, (Number(state.targetDepthCm) || 30) / 100);
       const isAcoustic = state.device === 'ultrasound' || state.device === 'sonar';
@@ -5767,13 +6355,13 @@ export const GRADE12_EXTRA_TYMM = [
       return {
         metrics: [
           { label: 'Sinyal türü', value: dev.waveType, unit: '' },
-          { label: 'Örnek frekans', value: sci(dev.freqHz, 1), unit: 'Hz' },
+          { label: 'Örnek frekans', value: deviceFrequency(dev.freqHz), unit: 'Hz' },
           { label: 'Dalga boyu', value: wavelength, unit: dev.lambdaM ? 'm' : '' },
           { label: 'Yankı süresi', value: rtDisplay, unit: '' },
           { label: 'İyonlaştırıcı mı?', value: ionizing, unit: '' }
         ],
         headers: ['Cihaz', 'f (Hz)', 'λ (m)', 'd (cm)', 'Yankı süresi', 'İyonlaştırıcı'],
-        row: [dev.name, sci(dev.freqHz, 1), wavelength, hasEcho || ['xray', 'mri', 'pet'].includes(state.device) ? fmt(depthM * 100, 0) : '—', rtDisplay, ionizing],
+        row: [dev.name, deviceFrequency(dev.freqHz), wavelength, hasEcho || ['xray', 'mri', 'pet'].includes(state.device) ? fmt(depthM * 100, 0) : '—', rtDisplay, ionizing],
         plot: {
           title: `Karşılaştırılan cihazlar · ${dev.name}`,
           xLabel: 'Cihaz sırası (artan frekans)',
@@ -7040,6 +7628,8 @@ export const GRADE12_EXTRA_TYMM = [
       const hasMass = typeof m === 'number' && m > 0;
       const gamma = hasMass ? Math.max(1, eMeV / m) : null;
       const beta = (hasMass && eMeV > m) ? Math.sqrt(1 - Math.pow(m / eMeV, 2)) : 0;
+      // A massive particle stays below c even if four decimals round to 1.
+      const ratio = !hasMass ? '—' : beta >= 0.99995 ? beta.toFixed(12).replace(/0+$/, '') : fmt(beta, 4);
       const masses = [0.511, 139.57, 938.272, 939.565, 125100];
       const logs = masses.map((val) => Math.log10(val));
       return {
@@ -7047,10 +7637,10 @@ export const GRADE12_EXTRA_TYMM = [
           { label: 'Kategori', value: p.category, unit: '' },
           { label: 'Durgun Kütle', value: m === null ? '0–125 100' : fmt(m, 3), unit: 'MeV/c²' },
           { label: 'Lorentz (γ)', value: gamma === null ? '—' : fmt(gamma, 2), unit: '' },
-          { label: 'Hız Oranı (v/c)', value: gamma === null ? '—' : fmt(beta, 4), unit: 'c' }
+          { label: 'Hız Oranı (v/c)', value: ratio, unit: '' }
         ],
         headers: ['Parçacık', 'Kategori', 'Yük', 'E (GeV)', 'γ', 'v/c'],
-        row: [p.name, p.category, p.chargeStr, m === null ? '—' : fmt(eGeV, 0), gamma === null ? '—' : fmt(gamma, 2), gamma === null ? '—' : fmt(beta, 4)],
+        row: [p.name, p.category, p.chargeStr, m === null ? '—' : fmt(eGeV, 0), gamma === null ? '—' : fmt(gamma, 2), ratio],
         plot: hasMass ? {
           title: `${p.name} — Rölativistik Hız (v/c) – Enerji`,
           xLabel: 'Toplam Enerji E (GeV)',

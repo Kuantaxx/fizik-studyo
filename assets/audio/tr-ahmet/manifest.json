@@ -598,11 +598,11 @@
     "title": "Yenilenebilen ve Yenilenemeyen Enerji Kaynakları",
     "slug": "fiz-10-2-5",
     "file": "fiz-10-2-5.mp3",
-    "text": "Yenilenebilen ve Yenilenemeyen Enerji Kaynakları. Bir bölgenin elektrik ihtiyacını karşılamak için farklı yenilenebilir ve fosil yakıtlı santrallerin güç üretimini ve karbon ayak izini analiz etmek. Tahmin Et: Rüzgâr hızı iki katına çıktığında rüzgâr türbininden elde edilen güç de iki katına mı çıkar? Santral verimlerini önceden sırala. Gözle: Farklı santral türlerini seç; kaynak şiddetini ve ünite sayısını değiştirerek çıkış gücü, verim ve emisyon değerlerini karşılaştır. Açıkla: Yenilenebilir ve termik kaynakların enerji verimi, güç ölçeklenmesi ve çevresel etki yönünden güçlü ve sınırlı yanlarını açıkla.",
+    "text": "Yenilenebilen ve Yenilenemeyen Enerji Kaynakları. Bir bölgenin elektrik ihtiyacını karşılamak için farklı üretim yöntemlerini incele. Hidrojen bir enerji taşıyıcısıdır. Çevresel etkisi nasıl üretildiğine bağlıdır. Rüzgâr hızı iki katına çıktığında türbin gücünün nasıl değişeceğini tahmin et. Kaynak şiddetini ve ünite sayısını değiştir. Her düzeneğin gücünü, verimini ve örnek emisyon değerini kaydet. İki farklı kaynağın süreklilik ve çevresel etki açısından avantajlarını ve dezavantajlarını karşılaştır.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "59a706de807ff9f087aaf0a06444ee59779b2d8821dad6997d5a76764326ee4f"
+    "sha256": "31ed5213fb12895d02107f6d64877f2a0790c1f94c0cf0b7ec33dc21930c1a17"
   },
   {
     "code": "FİZ.10.2.5-zengin",
@@ -958,14 +958,14 @@
   },
   {
     "code": "FİZ.11.1.2-dusey",
-    "title": "İlk Hızlı Serbest Düşme (Düşey Atış)",
+    "title": "Düşey Doğrultuda Serbest Düşme ve İlk Hız",
     "slug": "fiz-11-1-2-dusey",
     "file": "fiz-11-1-2-dusey.mp3",
-    "text": "İlk Hızlı Serbest Düşme (Düşey Atış). Kulede ilk hızı yukarı yönlü, sıfır ve aşağı yönlü olan cisimlerin konum, hız ve ivmelerini gözlemleyin. Tahmin Et: Düşey yukarı fırlatılan bir cismin en üst (tepe) noktasında hızı ve ivmesi kaç olur? Gözle: İlk hız, kule yüksekliği ve yer çekimini değiştirip çıkış, iniş sürelerini, hız ve ivme vektörlerini tepe noktasında izle. Açıkla: Tepe noktasında anlık hız sıfır olmasına rağmen ivmenin neden sıfır olmadığını ve aynı seviyedeki hız simetrisini açıkla.",
+    "text": "Düşey Doğrultuda Serbest Düşme ve İlk Hız. Kulede ilk hızı yukarı yönlü, sıfır ve aşağı yönlü olan cisimlerin konum, hız ve ivmelerini gözlemleyin. Tahmin Et: Düşey yukarı fırlatılan bir cismin en üst (tepe) noktasında hızı ve ivmesi kaç olur? Gözle: İlk hız, kule yüksekliği ve yer çekimini değiştirip çıkış, iniş sürelerini, hız ve ivme vektörlerini tepe noktasında izle. Açıkla: Tepe noktasında anlık hız sıfır olmasına rağmen ivmenin neden sıfır olmadığını ve aynı seviyedeki hız simetrisini açıkla.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "ffc2621b0c30220b005663221c6240e44682e53ffe4e91be7eac0bb3390357f0"
+    "sha256": "0643deefcbe0f2714d854810db899fce25e766d92cfccdddee9d5b03d0ef1dda"
   },
   {
     "code": "FİZ.11.1.2-zengin",
@@ -991,25 +991,25 @@
   },
   {
     "code": "FİZ.11.1.3",
-    "title": "İki Boyutta Sabit İvmeli Hareket (Yatay Atış)",
+    "title": "İki Boyutta Sabit İvmeli Hareket (Yatay İlk Hız)",
     "slug": "fiz-11-1-3",
     "file": "fiz-11-1-3.mp3",
-    "text": "İki Boyutta Sabit İvmeli Hareket (Yatay Atış). Aynı yükseklikten biri yatay ilk hızla harekete başlayan (A), diğeri serbest bırakılan (B) iki kürenin düşey konumlarını ve yere ulaşma zamanlarını karşılaştırın. Tahmin Et: Aynı yükseklikten yatayda daha hızlı fırlatılan bir cisim havada daha uzun süre mi kalır, yoksa yalnızca daha uzağa mı düşer? Gözle: Kule yüksekliğini sabit tutup yatay ilk hızı değiştir; uçuş süresi, menzil ve yatay/düşey hız bileşenlerini kaydet. Açıkla: Yatay ve düşey bileşenler için hangi ilişkiyi önerirsin? İki farklı atıştan kanıt kullan.",
+    "text": "İki Boyutta Sabit İvmeli Hareket (Yatay İlk Hız). Aynı yükseklikten biri yatay ilk hızla harekete başlayan (A), diğeri serbest bırakılan (B) iki kürenin düşey konumlarını ve yere ulaşma zamanlarını karşılaştırın. Tahmin Et: Aynı yükseklikten yatayda daha hızlı fırlatılan bir cisim havada daha uzun süre mi kalır, yoksa yalnızca daha uzağa mı düşer? Gözle: Kule yüksekliğini sabit tutup yatay ilk hızı değiştir; uçuş süresi, menzil ve yatay/düşey hız bileşenlerini kaydet. Açıkla: Yatay ve düşey bileşenler için hangi ilişkiyi önerirsin? İki farklı atıştan kanıt kullan.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "4930679d4b034512b74eead3e05ff46070097969c828d47586842de6a0e5097b"
+    "sha256": "c568abc67e6b7212396103c3a50056bc98435dd73e4a1cc60e58dfbe7e4e3844"
   },
   {
     "code": "FİZ.11.1.3-egik",
-    "title": "İki Boyutta Sabit İvmeli Hareket (Eğik Atış)",
+    "title": "İki Boyutta Sabit İvmeli Hareket (Eğik İlk Hız)",
     "slug": "fiz-11-1-3-egik",
     "file": "fiz-11-1-3-egik.mp3",
-    "text": "İki Boyutta Sabit İvmeli Hareket (Eğik Atış). Balistik fırlatıcı, su fıskiyeleri ve spor toplarının havadaki parabolik yörüngesi. Tahmin Et: Yatay düzlemde aynı ilk süratle atılan bir cisim hangi fırlatma açısında en uzağa düşer? Tepe noktasında hız tamamen sıfır olur mu? Gözle: İlk hızı ve yüksekliği sabit tutup açıyı (tümler açılar dâhil) değiştirerek menzil, maksimum yükseklik ve hız bileşenlerini kaydet. Açıkla: Tümler açıların menzil ilişkisini ve tepe noktasında yatay hız ile düşey ivmenin durumunu açıkla.",
+    "text": "İki Boyutta Sabit İvmeli Hareket (Eğik İlk Hız). Balistik fırlatıcı, su fıskiyeleri ve spor toplarının havadaki parabolik yörüngesi. Tahmin Et: Yatay düzlemde aynı ilk süratle atılan bir cisim hangi fırlatma açısında en uzağa düşer? Tepe noktasında hız tamamen sıfır olur mu? Gözle: İlk hızı ve yüksekliği sabit tutup açıyı (tümler açılar dâhil) değiştirerek menzil, maksimum yükseklik ve hız bileşenlerini kaydet. Açıkla: Tümler açıların menzil ilişkisini ve tepe noktasında yatay hız ile düşey ivmenin durumunu açıkla.",
     "voice": "tr-TR-AhmetNeural",
     "rate": "+0%",
     "pitch": "+0Hz",
-    "sha256": "1a4d4c538b1a7ba4b98bea0a6c35adc5856f5081f3cb8d82475761e220ff36b5"
+    "sha256": "400030e220f7c7af2d6ff9db59e8740b9476004eb2b03a048433181ca2567ad0"
   },
   {
     "code": "FİZ.11.1.3-zengin",

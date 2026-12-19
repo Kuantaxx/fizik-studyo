@@ -7,7 +7,8 @@ import {
   addResonanceBuilding, addDialGauge, addLabPowerSupply, addJumperCable,
   addBindingPostPair, addInstrumentDisplay, orientCylinderSegment, makeStandardCar3D
 } from './rigs3d_helpers.js';
-import { fmt, waterWaveRefraction, craneLift, seismicTravel, seismicSignalAt, stringPulse, constantAcceleration, workbenchForces, baseExcitationResponse } from './math.js';
+import { plantModels } from './plant_models.js';
+import { fmt, PLANETS, waterWaveRefraction, craneLift, seismicTravel, seismicSignalAt, stringPulse, constantAcceleration, workbenchForces, baseExcitationResponse } from './math.js';
 import { SURFACE_AMPLITUDE, surfaceWaveParticle, particleWaveKinematics } from '../sims/grade10/wave_media.js';
 
 /** Machined anodized dynamics track with steel rails, ruler scale & end bumpers */
@@ -571,10 +572,10 @@ export function createGrade10Rig3D(sim) {
           ctx.carriage.position.y = floor + 0.09 + st.h0 * heightScale;
           ctx.pointer.position.y = ctx.ball.position.y;
           ctx.arrV.set([0.35, ctx.ball.position.y, 0], [0, clamp(v * 0.04, -1.2, 1.2), 0]);
-          display('Düşey atış', `Yükseklik ${fmt(y, 1)} m`, `Hız ${fmt(v, 1)} m/s`);
+          display('Düşey hareket', `Yükseklik ${fmt(y, 1)} m`, `Hız ${fmt(v, 1)} m/s`);
           return;
         }
-        const g = !isVac ? st.g : (st.planet === 'moon' ? 1.62 : st.planet === 'mars' ? 3.71 : st.planet === 'jupiter' ? 24.79 : 9.81);
+        const g = !isVac ? st.g : (PLANETS[st.planet] || PLANETS.earth).g;
         const t = isVac ? (st.tLocal || 0) : (st.simT || 0);
         const yBall = Math.max(0, H - 0.5 * g * t * t);
         if (code === 'FİZ.11.1.2' && st.mass != null) {
@@ -1169,7 +1170,8 @@ export function createGrade10Rig3D(sim) {
         heater.material.emissive.setHex(0xf46431);
         root.add(heater);
         const display = addInstrumentDisplay(vp,root,[0.65,2.28,-0.38],3.04,0.85);
-        return {root,mast,nacelle,hub,solarPost,solar,hydro,rotor,thermal,fire,heater,glassDome,
+        const plants = code === 'FİZ.10.2.5' ? plantModels(vp,root) : null;
+        return {root,plants,ped,mast,nacelle,hub,solarPost,solar,hydro,rotor,thermal,fire,heater,glassDome,
           display,outObj,outMat,effLeds,outLight};
       },
       update3D(vp, ctx, st) {
@@ -1184,9 +1186,11 @@ export function createGrade10Rig3D(sim) {
         ctx.hub.visible = ctx.mast.visible = ctx.nacelle.visible = src === 'wind';
         ctx.hydro.visible = src === 'hydro';
         ctx.thermal.visible = src === 'thermal';
+        ctx.ped.visible = src === 'wind' || src === 'solar';
+        ctx.plants?.update(st);
         const fraction = conversion ? (st.P_in - 100) / 900 : 0;
         ctx.hub.rotation.z = conversion ? -st.phase*(1.8+fraction*3) : -st.angle;
-        ctx.rotor.rotation.z = conversion ? -st.phase*(1.6+fraction*2.6) : -st.angle*1.8;
+        ctx.rotor.rotation.z = conversion ? -st.phase*(1.6+fraction*2.6) : -st.angle*1.7;
         ctx.fire.emissiveIntensity = rate;
         ctx.heater.visible = load === 'heater';
         ctx.heater.material.emissiveIntensity = rate;
@@ -1490,7 +1494,7 @@ export function createGrade10Rig3D(sim) {
         board.position.set(0, 0.05, 0.05);
         board.receiveShadow = true;
         root.add(board);
-        const readout = addInstrumentDisplay(vp, root, [1.50, 1.03, -1.25], 2.54, 0.48);
+        const readout = addInstrumentDisplay(vp, root, [1.50, 1.24, -1.25], 2.54, 0.48);
         // Güç kaynağı (sol tarafta, ön yüzünde + kırmızı ve - siyah klemensler)
         addLabPowerSupply(vp, root, -2.32, 0, 0.0, 0.38);
 

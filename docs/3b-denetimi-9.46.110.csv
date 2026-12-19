@@ -1,0 +1,199 @@
+﻿Simülasyon;Çıktı kodu;Sınıf;Tema;Başlık;Ekran;Ortak sahne senaryosu;2B kare;3B kamera örneği;Kamera ışını;İsabet;Geometri doğrulaması;Tutamaç denemesi;Tutamaç hatası (önce);Tutamaç hatası (sonra);Temas boşluğu (önce);Temas boşluğu (sonra);Hata sayısı
+FİZ.9.1.1;FİZ.9.1.1;9;Fizik Bilimi ve Kariyer Keşfi;Fizik Bilimi ve Diğer Disiplinlerle İlişkisi;1. Altı Disiplini Dene;54;16;9;441;113;113;9;0;0;;;0
+FİZ.9.1.1;FİZ.9.1.1;9;Fizik Bilimi ve Kariyer Keşfi;Fizik Bilimi ve Diğer Disiplinlerle İlişkisi;2. Ortak Kavramlar ve Tanım;20;13;9;441;107;107;0;0;0;;;0
+FİZ.9.1.1-yontem;FİZ.9.1.1;9;Fizik Bilimi ve Kariyer Keşfi;Bilimsel Yöntem ve Kontrollü Deney;Ana ekran;30;20;9;441;27;27;27;0;0;;;0
+FİZ.9.1.2;FİZ.9.1.2;9;Fizik Bilimi ve Kariyer Keşfi;Fiziğin Alt Dalları ve Teknolojik Uygulamalar;1. Teknolojiyi Sök;24;17;9;441;29;29;45;0;0;;;0
+FİZ.9.1.2;FİZ.9.1.2;9;Fizik Bilimi ve Kariyer Keşfi;Fiziğin Alt Dalları ve Teknolojik Uygulamalar;2. 8 Alt Dal Eşleştir;31;24;9;441;48;48;72;0;0;;;0
+FİZ.9.1.3;FİZ.9.1.3;9;Fizik Bilimi ve Kariyer Keşfi;Fizik Bilimine Yön Verenler;1. Tarihi Deney Tezgâhı;39;16;9;441;131;131;9;0;0;;;0
+FİZ.9.1.3;FİZ.9.1.3;9;Fizik Bilimi ve Kariyer Keşfi;Fizik Bilimine Yön Verenler;2. Yöntem & Katkı Karşılaştır;21;14;9;3324;72;72;0;0;0;;;0
+FİZ.9.1.4;FİZ.9.1.4;9;Fizik Bilimi ve Kariyer Keşfi;Bilimsel Araştırma Merkezleri;1. Görev Kontrol Merkezi;44;17;9;441;127;127;9;0;0;;;0
+FİZ.9.1.4;FİZ.9.1.4;9;Fizik Bilimi ve Kariyer Keşfi;Bilimsel Araştırma Merkezleri;2. Kariyer & Kaynak Doğrulama;23;15;9;441;72;72;36;0;0;;;0
+FİZ.9.2.1;FİZ.9.2.1;9;Kuvvet ve Hareket;Temel ve Türetilmiş Nicelikler;Ana ekran;27;19;9;441;71;71;27;0;0;;;0
+FİZ.9.2.1-kumpas;FİZ.9.2.1;9;Kuvvet ve Hareket;Kumpas ve Mikrometre ile Hassas Ölçüm;Ana ekran;27;18;9;441;33;33;27;0;0;;;0
+FİZ.9.2.2;FİZ.9.2.2;9;Kuvvet ve Hareket;Skaler ve Vektörel Nicelikler;Ana ekran;28;19;9;441;48;48;27;0;0;;;0
+FİZ.9.2.3;FİZ.9.2.3;9;Kuvvet ve Hareket;Aynı Doğrultulu Vektörler;Ana ekran;26;18;9;441;39;39;27;0;0;;;0
+FİZ.9.2.4;FİZ.9.2.4;9;Kuvvet ve Hareket;Vektörlerin Toplanması ve Bileşenlerine Ayrılması;Ana ekran;30;20;9;441;240;240;0;0;0;;;0
+FİZ.9.2.4-zengin;FİZ.9.2.4;9;Kuvvet ve Hareket;Ölçekli Vektörlerin Bileşkesi (k₁A + k₂B + k₃C);Ana ekran;31;21;9;441;135;135;27;0;0;;;0
+FİZ.9.2.4-destek;FİZ.9.2.4;9;Kuvvet ve Hareket;İki Vektörün Adım Adım Toplanması (Kareli Düzlem);Ana ekran;27;18;9;441;178;178;27;0;0;;;0
+FİZ.9.2.5;FİZ.9.2.5;9;Kuvvet ve Hareket;Doğadaki Dört Temel Kuvvet;Ana ekran;20;14;9;441;42;42;9;0;0;;;0
+FİZ.9.2.6;FİZ.9.2.6;9;Kuvvet ve Hareket;Hareketin Temel Kavramları (Konum, Yol, Yer Değiştirme, Sürat, Hız);Ana ekran;23;15;9;441;38;38;36;9;0;;;0
+FİZ.9.2.6-zengin;FİZ.9.2.6;9;Kuvvet ve Hareket;Sürat Göstergesinden Hız Göstergesine (Pusula + GPS);Ana ekran;25;17;9;441;129;129;27;0;0;;;0
+FİZ.9.2.6-destek;FİZ.9.2.6;9;Kuvvet ve Hareket;Alınan Yol ve Yer Değiştirme (Adım Adım);Ana ekran;20;14;9;441;141;141;18;0;0;;;0
+FİZ.9.2.7;FİZ.9.2.7;9;Kuvvet ve Hareket;Lunapark Hareket Haritası (Öteleme, Dönme ve Titreşim);Ana ekran;30;21;9;1402;85;85;0;0;0;;;0
+FİZ.9.3.1;FİZ.9.3.1;9;Akışkanlar;Basınç ve Yüzey Alanı (Katı Basıncı);Ana ekran;21;14;9;441;81;81;36;0;0;;;0
+FİZ.9.3.2;FİZ.9.3.2;9;Akışkanlar;Sıvı Basıncı ve Bileşik Kaplar;Ana ekran;22;16;9;441;120;120;18;0;0;;;0
+FİZ.9.3.2-uboru;FİZ.9.3.2;9;Akışkanlar;U-Borusu ve Sıvı Basıncı;Ana ekran;21;14;9;441;108;108;27;0;0;;;0
+FİZ.9.3.3;FİZ.9.3.3;9;Akışkanlar;Sıvılarda Basıncın Günlük Hayat Uygulamaları (Pascal İlkesi ve Hidrolik);Ana ekran;24;17;9;441;90;90;36;0;0;;;0
+FİZ.9.3.4;FİZ.9.3.4;9;Akışkanlar;Açık Hava Basıncı ve Barometre;Ana ekran;20;12;9;441;90;90;18;0;0;;;0
+FİZ.9.3.4-manometre;FİZ.9.3.4;9;Akışkanlar;Açık ve Kapalı Uçlu Manometre;Ana ekran;23;15;9;441;97;97;18;0;0;;;0
+FİZ.9.3.5;FİZ.9.3.5;9;Akışkanlar;Kaldırma Kuvvetini Etkileyen Değişkenler (Arşimet İlkesi);Ana ekran;28;16;9;441;81;81;36;0;0;;;0
+FİZ.9.3.5-tasirma;FİZ.9.3.5;9;Akışkanlar;Taşırma Kabı ve Kaldırma Kuvveti;Ana ekran;24;16;9;441;48;48;36;0;0;;;0
+FİZ.9.3.5-zengin;FİZ.9.3.5;9;Akışkanlar;Hava Kesesi ve Denizaltı Dalış Dengesi;Ana ekran;24;18;9;441;161;161;27;0;0;;;0
+FİZ.9.3.5-destek;FİZ.9.3.5;9;Akışkanlar;Yüzen Bardağa Madenî Para Ekleme (Kaldırma Kuvveti);Ana ekran;25;17;9;441;132;132;27;0;0;;;0
+FİZ.9.3.6;FİZ.9.3.6;9;Akışkanlar;Kaldırma Kuvveti ve Sıvı Basınç Kuvveti İlişkisi;Ana ekran;24;17;9;441;144;144;36;0;0;;;0
+FİZ.9.3.7;FİZ.9.3.7;9;Akışkanlar;Akışkanlarda Sürat–Basınç İlişkisi: Bernoulli İlkesi (Venturi Borusu);Ana ekran;21;15;9;441;115;115;27;0;0;;;0
+FİZ.9.3.7-kanat;FİZ.9.3.7;9;Akışkanlar;Bernoulli İlkesi: Kanat ve Çatı;Ana ekran;23;16;9;441;82;82;27;0;0;;;0
+FİZ.9.3.7-zengin;FİZ.9.3.7;9;Akışkanlar;Motorsuz Model Uçak (Planör) ve Süzülme Menzili;Ana ekran;25;17;9;441;112;112;27;0;0;;;0
+FİZ.9.3.7-destek;FİZ.9.3.7;9;Akışkanlar;İki Kâğıt Arasına Üfleme (Bernoulli Gösteri Deneyi);Ana ekran;19;13;9;441;97;97;18;0;0;;;0
+FİZ.9.4.1;FİZ.9.4.1;9;Enerji;İç Enerji, Isı ve Sıcaklık;Ana ekran;24;17;9;441;223;223;27;0;0;;;0
+FİZ.9.4.2;FİZ.9.4.2;9;Enerji;Öz Isı ve Isı Sığası;Ana ekran;24;17;9;441;49;49;27;0;0;;;0
+FİZ.9.4.2-zengin;FİZ.9.4.2;9;Enerji;Özel Termometre Tasarımı ve Ölçeklendirme (°X – °C – K);Ana ekran;25;17;9;441;135;135;27;0;0;;;0
+FİZ.9.4.3;FİZ.9.4.3;9;Enerji;Hâl Değişimi ve Isınma Eğrisi;Ana ekran;19;13;9;441;216;216;18;0;0;;;0
+FİZ.9.4.3-destek;FİZ.9.4.3;9;Enerji;Öz Isı ve Sıcaklık Artışı (İki Kap Karşılaştırması);Ana ekran;21;15;9;441;82;82;18;0;0;;;0
+FİZ.9.4.4;FİZ.9.4.4;9;Enerji;Isıl Denge ve Kalorimetre;Ana ekran;28;20;9;441;207;207;27;0;0;;;0
+FİZ.9.4.4-buzsu;FİZ.9.4.4;9;Enerji;Buz–Su Karışımında Isıl Denge;Ana ekran;24;17;9;441;75;75;27;0;0;;;0
+FİZ.9.4.5;FİZ.9.4.5;9;Enerji;Isı Aktarım Yolları;Ana ekran;26;18;9;441;78;78;18;0;0;;;0
+FİZ.9.4.5-zengin;FİZ.9.4.5;9;Enerji;Bimetal Termostat ve Isı Pompası;Ana ekran;25;17;9;441;103;103;27;0;0;;;0
+FİZ.9.4.6;FİZ.9.4.6;9;Enerji;Katı Maddelerde Isı İletim Hızı;Ana ekran;30;22;9;441;84;84;27;0;0;;;0
+FİZ.9.4.6-zengin;FİZ.9.4.6;9;Enerji;Çok Katmanlı Bina Isı Yalıtımı ve U-Değeri;Ana ekran;27;19;9;441;93;93;27;0;0;;;0
+FİZ.10.1.1;FİZ.10.1.1;10;Kuvvet ve Hareket;Yatay Doğrultuda Sabit Hızlı Hareket;Ana ekran;23;16;9;3324;186;186;27;0;0;;;0
+FİZ.10.1.1-destek;FİZ.10.1.1;10;Kuvvet ve Hareket;Günlük Hayattan Adım Adım Hareket Grafiği Okuma;Ana ekran;22;15;9;441;114;114;27;0;0;;;0
+FİZ.10.1.2;FİZ.10.1.2;10;Kuvvet ve Hareket;İvme ve Hız Değişimi (Bir Boyutta Sabit İvmeli Hareket);Ana ekran;18;13;9;3324;162;162;18;0;0;;;0
+FİZ.10.1.3;FİZ.10.1.3;10;Kuvvet ve Hareket;Yatay Doğrultuda Sabit İvmeli Hareket Grafikleri;Ana ekran;21;15;9;3324;142;142;27;0;0;;;0
+FİZ.10.1.3-fren;FİZ.10.1.3;10;Kuvvet ve Hareket;Tepki Süresi ve Durma Mesafesi;Ana ekran;24;17;9;441;44;44;27;0;0;;;0
+FİZ.10.1.3-zengin;FİZ.10.1.3;10;Kuvvet ve Hareket;Çoklu Hareketli ve Hareket Grafikleri;Ana ekran;28;19;9;441;66;66;27;0;0;;;0
+FİZ.10.2.1;FİZ.10.2.1;10;Enerji;İş ve Kuvvet–Yer Değiştirme Grafiği;Ana ekran;24;17;9;3324;192;192;36;0;0;;;0
+FİZ.10.2.1-destek;FİZ.10.2.1;10;Enerji;İş ve Kinetik Enerji Temeli;Ana ekran;21;15;9;3324;90;90;27;0;0;;;0
+FİZ.10.2.2;FİZ.10.2.2;10;Enerji;İş ve Güç (Kule Vinç);Ana ekran;21;15;9;441;78;78;27;0;0;;;0
+FİZ.10.2.3;FİZ.10.2.3;10;Enerji;Enerji Biçimleri ve Dönüşüm Zinciri;Ana ekran;24;17;9;441;72;72;18;0;0;;;0
+FİZ.10.2.4;FİZ.10.2.4;10;Enerji;Mekanik Enerjinin Korunumu;Ana ekran;21;14;9;441;93;93;27;0;0;;;0
+FİZ.10.2.5;FİZ.10.2.5;10;Enerji;Yenilenebilen ve Yenilenemeyen Enerji Kaynakları;Ana ekran;35;24;9;441;49;49;18;0;0;;;0
+FİZ.10.2.5-zengin;FİZ.10.2.5;10;Enerji;Enerji Tasarruflu Aydınlatma ve Akıllı Bina Modeli;Ana ekran;28;19;9;441;122;122;27;0;0;;;0
+FİZ.10.3.1;FİZ.10.3.1;10;Elektrik;Elektrik Devresi ve Potansiyel Farkı (Su Tesisatı Analojisi);Ana ekran;19;13;9;441;80;80;18;0;0;;;0
+FİZ.10.3.2;FİZ.10.3.2;10;Elektrik;Elektrik Yükünün Hareketi ve Elektrik Akımı (Katı–Sıvı İletimi);Ana ekran;20;14;9;441;158;158;18;0;0;;;0
+FİZ.10.3.2-destek;FİZ.10.3.2;10;Elektrik;Ohm Yasası Temel Devre;Ana ekran;18;13;9;441;131;131;18;0;0;;;0
+FİZ.10.3.3;FİZ.10.3.3;10;Elektrik;Elektrik Akımı ve Ohm Yasası;Ana ekran;18;13;9;441;161;161;18;0;0;;;0
+FİZ.10.3.3-direnc;FİZ.10.3.3;10;Elektrik;İletkenin Direnci ve Reosta;Ana ekran;25;18;9;441;70;70;27;0;0;;;0
+FİZ.10.3.3-zengin;FİZ.10.3.3;10;Elektrik;Sıcaklığın Dirence Etkisi ve Direnç Renk Kodları;Ana ekran;24;17;9;441;62;62;18;0;0;;;0
+FİZ.10.3.4;FİZ.10.3.4;10;Elektrik;Dirençlerin Seri, Paralel ve Birleşik Bağlanması (Karışık Devre);Ana ekran;27;19;9;441;158;158;27;0;0;;;0
+FİZ.10.3.4-lamba;FİZ.10.3.4;10;Elektrik;Lamba Parlaklığı ve Elektriksel Güç;Ana ekran;25;17;9;441;76;76;18;0;0;;;0
+FİZ.10.3.4-olcum;FİZ.10.3.4;10;Elektrik;Ampermetre ve Voltmetre Bağlantısı;Ana ekran;22;15;9;441;77;77;18;0;0;;;0
+FİZ.10.3.4-zengin;FİZ.10.3.4;10;Elektrik;Wheatstone Köprüsü ve Bilinmeyen Direnç;Ana ekran;28;19;9;441;107;107;27;0;0;;;0
+FİZ.10.3.4-destek;FİZ.10.3.4;10;Elektrik;Temel Seri ve Paralel Devre (Rehberli Veri Tablosu);Ana ekran;24;16;9;441;104;104;27;0;0;;;0
+FİZ.10.3.5;FİZ.10.3.5;10;Elektrik;Üreteçleri Seri ve Paralel Bağlama;Ana ekran;22;14;9;441;102;102;18;0;0;;;0
+FİZ.10.3.5-zengin;FİZ.10.3.5;10;Elektrik;EMK (ε), İç Dirençli Üreteç ve Batarya Süresi;Ana ekran;25;17;9;441;75;75;27;0;0;;;0
+FİZ.10.3.6;FİZ.10.3.6;10;Elektrik;Aşırı Yük ve Sigorta Koruması;Ana ekran;26;17;9;441;88;88;27;0;0;;;0
+FİZ.10.3.7;FİZ.10.3.7;10;Elektrik;Topraklama ve Kaçak Akım Rölesi;Ana ekran;21;14;9;441;82;82;9;0;0;;;0
+FİZ.10.4.1;FİZ.10.4.1;10;Dalgalar;Periyodik Hareketler: Basit Sarkaç ve Yay Sarkacı;Ana ekran;30;21;9;441;63;63;27;0;0;;;0
+FİZ.10.4.1-zengin;FİZ.10.4.1;10;Dalgalar;Sarkaç ve Yay Periyodu Deneyi;Ana ekran;25;17;9;441;92;92;27;0;0;;;0
+FİZ.10.4.2;FİZ.10.4.2;10;Dalgalar;Enine ve Boyuna Dalgalar;Ana ekran;23;16;9;2363;105;105;27;0;0;;;0
+FİZ.10.4.2-destek;FİZ.10.4.2;10;Dalgalar;Milimetrik Kâğıtta Dalga Boyu ve Genlik Ölçümü;Ana ekran;22;15;9;441;122;122;27;0;0;;;0
+FİZ.10.4.3;FİZ.10.4.3;10;Dalgalar;Dalgaların Sınıflandırılması;Ana ekran;25;18;9;441;126;126;27;0;0;;;0
+FİZ.10.4.4;FİZ.10.4.4;10;Dalgalar;Yay Dalgaları ve Yansıma;Ana ekran;21;14;9;441;72;72;18;0;0;;;0
+FİZ.10.4.4-ortam;FİZ.10.4.4;10;Dalgalar;Ses ve Işık Dalgalarının Farklı Ortamlarda Yayılması;Ana ekran;28;20;9;441;98;98;18;0;0;;;0
+FİZ.10.4.4-girisim;FİZ.10.4.4;10;Dalgalar;Yay Atmalarının Girişimi;Ana ekran;25;17;9;441;204;204;27;0;0;;;0
+FİZ.10.4.5;FİZ.10.4.5;10;Dalgalar;Su Dalgalarında Yansıma ve Kırılma;Ana ekran;27;17;9;441;165;165;27;0;0;;;0
+FİZ.10.4.6;FİZ.10.4.6;10;Dalgalar;Rezonans ve Sismik İzolatör;Ana ekran;21;14;9;441;109;109;18;0;0;;;0
+FİZ.10.4.6-ses;FİZ.10.4.6;10;Dalgalar;Ses Dalgaları ve Rezonans;Ana ekran;27;16;9;441;44;44;18;0;0;;;0
+FİZ.10.4.6-zengin;FİZ.10.4.6;10;Dalgalar;Gerilmiş Müzik Teli: Frekans ve Harmonikler;Ana ekran;28;20;9;3324;195;195;18;0;0;;;0
+FİZ.10.4.7;FİZ.10.4.7;10;Dalgalar;Deprem Dalgaları ve Sismograf;Ana ekran;24;17;9;441;135;135;27;0;0;;;0
+FİZ.11.1.1;FİZ.11.1.1;11;Kuvvet ve Hareket;Serbest Düşme;Ana ekran;25;18;9;441;59;59;27;0;0;;;0
+FİZ.11.1.1-vakum;FİZ.11.1.1;11;Kuvvet ve Hareket;Vakumda Serbest Düşme;Ana ekran;22;15;9;441;68;68;9;0;0;;;0
+FİZ.11.1.2;FİZ.11.1.2;11;Kuvvet ve Hareket;Yer Çekimi İvmesi Ölçümü;Ana ekran;22;16;9;441;44;44;18;0;0;;;0
+FİZ.11.1.2-dusey;FİZ.11.1.2;11;Kuvvet ve Hareket;Düşey Doğrultuda Serbest Düşme ve İlk Hız;Ana ekran;22;15;9;441;64;64;27;0;0;;;0
+FİZ.11.1.2-zengin;FİZ.11.1.2;11;Kuvvet ve Hareket;Gezegenlerde Çekim İvmesi ve Hareketli Referans;Ana ekran;23;16;9;3324;210;210;18;0;0;;;0
+FİZ.11.1.2-destek;FİZ.11.1.2;11;Kuvvet ve Hareket;Serbest Düşme Adım Adım;Ana ekran;20;14;9;441;124;124;27;0;0;;;0
+FİZ.11.1.3;FİZ.11.1.3;11;Kuvvet ve Hareket;İki Boyutta Sabit İvmeli Hareket (Yatay İlk Hız);Ana ekran;21;15;9;441;65;65;27;0;0;;;0
+FİZ.11.1.3-egik;FİZ.11.1.3;11;Kuvvet ve Hareket;İki Boyutta Sabit İvmeli Hareket (Eğik İlk Hız);Ana ekran;25;16;9;441;171;171;27;0;0;;;0
+FİZ.11.1.3-zengin;FİZ.11.1.3;11;Kuvvet ve Hareket;İki Boyutta Sabit İvmeli Hareket: Hareketli Referans ve Farklı Yükseklikler;Ana ekran;26;17;9;441;189;189;27;0;0;;;0
+FİZ.11.1.3-destek;FİZ.11.1.3;11;Kuvvet ve Hareket;Özel Üçgenlerle Tek Vektörü Bileşenlerine Ayırma;Ana ekran;21;15;9;441;162;162;9;0;0;;;0
+FİZ.11.1.4;FİZ.11.1.4;11;Kuvvet ve Hareket;Newton’ın Hareket Yasaları (Atwood Düzeneği);1. Temel Keşif;30;15;9;441;46;46;18;0;0;;;0
+FİZ.11.1.4;FİZ.11.1.4;11;Kuvvet ve Hareket;Newton’ın Hareket Yasaları (Atwood Düzeneği);2. Gelişmiş / Sürtünme;30;19;9;441;46;46;27;0;0;;;0
+FİZ.11.1.4-destek;FİZ.11.1.4;11;Kuvvet ve Hareket;Tek Cisimde Newton Yasaları ve Yatay Sürtünme;Ana ekran;22;15;9;441;75;75;27;0;0;;;0
+FİZ.11.1.5;FİZ.11.1.5;11;Kuvvet ve Hareket;Serbest Cisim Diyagramı (Eğik Düzlem);Ana ekran;24;17;9;441;87;87;27;0;0;;;0
+FİZ.11.1.5-asansor;FİZ.11.1.5;11;Kuvvet ve Hareket;Asansörde Dinamometre;Ana ekran;23;14;9;441;58;58;18;3;0;;;0
+FİZ.11.1.6;FİZ.11.1.6;11;Kuvvet ve Hareket;Statik ve Kinetik Sürtünme;Ana ekran;27;18;9;441;82;82;27;0;0;;;0
+FİZ.11.1.7;FİZ.11.1.7;11;Kuvvet ve Hareket;Sürtünme Kuvveti ve Temas Alanı;Ana ekran;21;15;9;441;66;66;18;0;0;;;0
+FİZ.11.1.8;FİZ.11.1.8;11;Kuvvet ve Hareket;Limit Hız ve Hava Direnci;Ana ekran;21;15;9;441;123;123;27;0;0;;;0
+FİZ.11.1.9;FİZ.11.1.9;11;Kuvvet ve Hareket;Düzgün Çembersel Hareket: Yörünge ve Hız Vektörü;Ana ekran;23;16;9;441;390;390;0;0;0;;;0
+FİZ.11.1.9-konik;FİZ.11.1.9;11;Kuvvet ve Hareket;Düzgün Çembersel Hareket: Konik Sarkaç;Ana ekran;21;15;9;441;118;118;27;3;0;;;0
+FİZ.11.1.9-silindir;FİZ.11.1.9;11;Kuvvet ve Hareket;Düzgün Çembersel Hareket: Döner Silindir;Ana ekran;24;17;9;441;108;108;27;3;0;;;0
+FİZ.11.1.9-zengin;FİZ.11.1.9;11;Kuvvet ve Hareket;Yarış Arabası Aerodinamiği: Bastırma Kuvveti ve Viraj Hızı;Ana ekran;25;17;9;441;98;98;27;0;0;;;0
+FİZ.11.1.10;FİZ.11.1.10;11;Kuvvet ve Hareket;Düzgün Çembersel Hareket: Eğimli Viraj ve Merkezcil Kuvvet;Ana ekran;24;17;9;441;84;84;27;0;0;;;0
+FİZ.11.1.10-yatay;FİZ.11.1.10;11;Kuvvet ve Hareket;Düzgün Çembersel Hareket: Yatay Viraj;Ana ekran;24;17;9;441;196;196;0;0;0;;;0
+FİZ.11.1.10-zengin;FİZ.11.1.10;11;Kuvvet ve Hareket;Sürtünmeli Eğimli Viraj ve ABS Fren Güvenliği;Ana ekran;25;17;9;441;118;118;27;0;0;;;0
+FİZ.11.2.1;FİZ.11.2.1;11;Elektrik ve Manyetizma;Elektriksel Kuvvet (Coulomb Yasası);Ana ekran;22;15;9;441;57;57;45;0;0;;;0
+FİZ.11.2.2;FİZ.11.2.2;11;Elektrik ve Manyetizma;Elektriksel Alan (2B Bileşke);Ana ekran;24;17;9;441;131;131;36;0;0;;;0
+FİZ.11.2.3;FİZ.11.2.3;11;Elektrik ve Manyetizma;Faraday Kafesi ve Zırhlama;Ana ekran;20;14;9;441;96;96;18;0;0;;;0
+FİZ.11.2.4;FİZ.11.2.4;11;Elektrik ve Manyetizma;Mıknatıs ve Manyetik Alan;Ana ekran;20;14;9;441;82;82;18;0;0;;;0
+FİZ.11.2.4-zengin;FİZ.11.2.4;11;Elektrik ve Manyetizma;Diyamanyetik, Paramanyetik ve Ferromanyetik Maddeler;Ana ekran;23;16;9;441;115;115;18;0;0;;;0
+FİZ.11.2.5;FİZ.11.2.5;11;Elektrik ve Manyetizma;Düz Telin Manyetik Alanı;Ana ekran;21;15;9;441;87;87;27;3;0;;;0
+FİZ.11.2.6;FİZ.11.2.6;11;Elektrik ve Manyetizma;Akım Makarası Manyetik Alanı;Ana ekran;21;15;9;441;76;76;27;0;0;;;0
+FİZ.11.2.7;FİZ.11.2.7;11;Elektrik ve Manyetizma;Elektromıknatısların Kullanım Alanları;Ana ekran;27;17;9;441;54;54;27;0;0;;;0
+FİZ.11.2.8;FİZ.11.2.8;11;Elektrik ve Manyetizma;Akım Geçen Tele Manyetik Kuvvet;Ana ekran;25;17;9;441;141;141;27;0;0;;;0
+FİZ.11.2.8-paralel;FİZ.11.2.8;11;Elektrik ve Manyetizma;Paralel Teller Arası Manyetik Kuvvet;Ana ekran;25;17;9;441;39;39;27;0;0;;;0
+FİZ.11.2.9;FİZ.11.2.9;11;Elektrik ve Manyetizma;Elektrik Motorunun Çalışma Prensibi ve Manyetik Kuvvet;Ana ekran;23;16;9;441;110;110;27;0;0;;;0
+FİZ.11.2.10;FİZ.11.2.10;11;Elektrik ve Manyetizma;Manyetik Akı ve Yüzey Açısı;Ana ekran;22;15;9;441;135;135;27;0;0;;;0
+FİZ.11.2.11;FİZ.11.2.11;11;Elektrik ve Manyetizma;İndüksiyon Akımı ve İndüksiyon Gerilimi (Faraday–Lenz Yasaları);Ana ekran;21;15;9;441;57;57;27;0;0;;;0
+FİZ.11.2.11-ozinduksiyon;FİZ.11.2.11;11;Elektrik ve Manyetizma;Özindüksiyon Akımı ve Bobin (RL Devresi);Ana ekran;24;16;9;441;131;131;27;0;0;;;0
+FİZ.11.2.11-ray;FİZ.11.2.11;11;Elektrik ve Manyetizma;Manyetik Alanda Kayan Çubuk;Ana ekran;29;19;9;441;57;57;27;0;0;;;0
+FİZ.11.2.11-zengin;FİZ.11.2.11;11;Elektrik ve Manyetizma;Metal Dedektörü: Girdap Akımı ve Cevher Tespiti;Ana ekran;25;17;9;441;109;109;27;0;0;;;0
+FİZ.11.2.12;FİZ.11.2.12;11;Elektrik ve Manyetizma;Alternatif (Değişken) Akım (Alternatör);Ana ekran;21;15;9;441;129;129;27;0;0;;;0
+FİZ.11.2.13;FİZ.11.2.13;11;Elektrik ve Manyetizma;İdeal Transformatör;Ana ekran;26;16;9;441;103;103;27;0;0;;;0
+FİZ.11.2.13-iletim;FİZ.11.2.13;11;Elektrik ve Manyetizma;Elektrik İletim Hattı ve Transformatör;Ana ekran;22;15;9;441;46;46;27;0;0;;;0
+FİZ.11.3.1;FİZ.11.3.1;11;Optik;Işık Şiddeti, Işık Akısı ve Aydınlanma;Ana ekran;21;14;9;441;30;30;27;0;0;;;0
+FİZ.11.3.1-golge;FİZ.11.3.1;11;Optik;Tam Gölge, Yarı Gölge ve Tutulmalar;Ana ekran;30;20;9;441;59;59;27;0;0;;;0
+FİZ.11.3.2;FİZ.11.3.2;11;Optik;Düzlem Aynada Yansıma;1. Yansıma Yasası;15;11;9;441;75;75;9;0;0;;;0
+FİZ.11.3.2;FİZ.11.3.2;11;Optik;Düzlem Aynada Yansıma;2. Görüntü Oluşumu;18;13;9;441;72;72;18;0;0;;;0
+FİZ.11.3.2;FİZ.11.3.2;11;Optik;Düzlem Aynada Yansıma;3. Birleşik Düzenek;24;15;9;441;75;75;27;0;0;;;0
+FİZ.11.3.2;FİZ.11.3.2;11;Optik;Düzlem Aynada Yansıma;4. Periskop Modeli;18;13;9;441;115;115;18;0;0;;;0
+FİZ.11.3.3;FİZ.11.3.3;11;Optik;Küresel Aynalar: 4 Temel Özel Işın;Ana ekran;22;16;9;441;67;67;9;0;0;;;0
+FİZ.11.3.4;FİZ.11.3.4;11;Optik;Küresel Aynalar: Odak Keşfi ve Görüntü;1. Nokta Keşfi ve Özel Işınlar;28;20;9;441;210;210;63;9;0;;;0
+FİZ.11.3.4;FİZ.11.3.4;11;Optik;Küresel Aynalar: Odak Keşfi ve Görüntü;2. Görüntü Oluşumu;27;18;9;441;210;210;36;0;0;;;0
+FİZ.11.3.4;FİZ.11.3.4;11;Optik;Küresel Aynalar: Odak Keşfi ve Görüntü;3. Serbest Lazer ve Görüntü;30;18;9;441;210;210;54;9;0;;;0
+FİZ.11.3.4-destek;FİZ.11.3.4;11;Optik;Hazır Modelde Küresel Ayna ve Mercek Görüntüsü;Ana ekran;25;17;9;441;226;226;18;0;0;;;0
+FİZ.11.3.5;FİZ.11.3.5;11;Optik;Snell Yasası ve Tam Yansıma;Ana ekran;22;14;9;441;258;258;36;0;0;;;0
+FİZ.11.3.5-zengin;FİZ.11.3.5;11;Optik;Paralel Yüzlü Ortamda Yanal Kayma ve Refraktometre;Ana ekran;25;18;9;441;142;142;18;0;0;;;0
+FİZ.11.3.5-destek;FİZ.11.3.5;11;Optik;Işığın Kırılması ve Normal Yaklaşımı;Ana ekran;18;13;9;441;140;140;18;0;0;;;0
+FİZ.11.3.6;FİZ.11.3.6;11;Optik;Görünür Derinlik ve Kırılma;Ana ekran;21;14;9;441;123;123;18;0;0;;;0
+FİZ.11.3.7;FİZ.11.3.7;11;Optik;Fiber Optik Kablo ve Tam Yansıma;Ana ekran;21;15;9;441;86;86;27;0;0;;;0
+FİZ.11.3.8;FİZ.11.3.8;11;Optik;Prizmalar ve Birleşik Sistemlerde Işın Yolu;1. Tek ve Birleşik Prizma;21;15;9;441;146;146;18;0;0;;;0
+FİZ.11.3.8;FİZ.11.3.8;11;Optik;Prizmalar ve Birleşik Sistemlerde Işın Yolu;2. Beyaz Işığın Renklere Ayrılması;24;16;9;441;149;149;18;0;0;;;0
+FİZ.11.3.9;FİZ.11.3.9;11;Optik;Mercekler: Odak Keşfi ve Görüntü;1. Nokta Keşfi ve Özel Işınlar;27;19;9;441;153;153;54;0;0;;;0
+FİZ.11.3.9;FİZ.11.3.9;11;Optik;Mercekler: Odak Keşfi ve Görüntü;2. Görüntü ve Büyüteç;27;18;9;441;153;153;36;0;0;;;0
+FİZ.11.3.9;FİZ.11.3.9;11;Optik;Mercekler: Odak Keşfi ve Görüntü;3. Serbest Lazer ve Görüntü;30;18;9;441;153;153;45;0;0;;;0
+FİZ.11.3.10;FİZ.11.3.10;11;Optik;Mercekler: Görüntü Hesabı ve Büyüteç;Ana ekran;23;16;9;441;190;190;36;0;0;;;0
+FİZ.11.3.10-goz;FİZ.11.3.10;11;Optik;Göz Kusurları ve Mercekler;Ana ekran;23;15;9;441;238;238;18;0;0;;;0
+FİZ.11.3.10-zengin;FİZ.11.3.10;11;Optik;Birleşik Optik Sistem: Teleskop (Kepler) ve Mikroskop;Ana ekran;24;14;9;441;193;193;18;0;0;;;0
+FİZ.12.1.1;FİZ.12.1.1;12;Kuvvet ve Hareket;Tork ve Dönme Dengesi;Ana ekran;27;19;9;441;54;54;45;0;0;;;0
+FİZ.12.1.1-destek;FİZ.12.1.1;12;Kuvvet ve Hareket;Dik Kuvvetle Tork ve Kütle Merkezi;Ana ekran;25;17;9;441;63;63;27;0;0;;;0
+FİZ.12.1.2;FİZ.12.1.2;12;Kuvvet ve Hareket;Denge, Kütle Merkezi ve Ağırlık Merkezi;Ana ekran;27;19;9;441;48;48;27;0;0;;;0
+FİZ.12.1.3;FİZ.12.1.3;12;Kuvvet ve Hareket;İtme (İmpuls) ve Momentum Değişimi;1. Temel Keşif;25;17;9;441;64;64;27;0;0;-0,17595;0;0
+FİZ.12.1.3;FİZ.12.1.3;12;Kuvvet ve Hareket;İtme (İmpuls) ve Momentum Değişimi;2. Gelişmiş / Karşılaştırma;20;13;9;441;64;64;18;0;0;-0,17595;0;0
+FİZ.12.1.3-zengin;FİZ.12.1.3;12;Kuvvet ve Hareket;Balistik Sarkaç ve Momentum–Enerji Korunumu;Ana ekran;25;17;9;441;71;71;27;0;0;;;0
+FİZ.12.1.4;FİZ.12.1.4;12;Kuvvet ve Hareket;Momentumun Korunumu (Çarpışma ve Patlama);Ana ekran;31;21;9;441;198;198;27;0;0;-0,0525;0;0
+FİZ.12.1.4-zengin;FİZ.12.1.4;12;Kuvvet ve Hareket;Su Roketi Tasarımı (Basınç, Su Oranı ve İrtifa);Ana ekran;25;17;9;441;86;86;27;0;0;;;0
+FİZ.12.1.5;FİZ.12.1.5;12;Kuvvet ve Hareket;Eylemsizlik Momenti ve Yuvarlanma;Ana ekran;24;17;9;441;119;119;27;0;0;;;0
+FİZ.12.1.6;FİZ.12.1.6;12;Kuvvet ve Hareket;Açısal Momentumun Korunumu;Ana ekran;20;14;9;441;155;155;0;0;0;;;0
+FİZ.12.2.1;FİZ.12.2.1;12;Enerji;Yay Sabiti Deneyi (Hooke Yasası);Ana ekran;21;14;9;441;50;50;18;0;0;;;0
+FİZ.12.2.1-destek;FİZ.12.2.1;12;Enerji;Hazır Veri Tablosuyla Yay Deneyi;Ana ekran;21;14;9;441;127;127;18;0;0;;;0
+FİZ.12.2.2;FİZ.12.2.2;12;Enerji;Yay Sabiti ve Geri Çağırıcı Kuvvet (Hooke Yasası);Ana ekran;18;13;9;441;64;64;27;0;0;;;0
+FİZ.12.2.2-zengin;FİZ.12.2.2;12;Enerji;Yayların Seri, Paralel ve Karışık Bağlanması;Ana ekran;28;19;9;441;93;93;27;0;0;;;0
+FİZ.12.2.3;FİZ.12.2.3;12;Enerji;Esneklik Potansiyel Enerjisi;Ana ekran;21;15;9;441;72;72;36;0;0;;;0
+FİZ.12.2.4;FİZ.12.2.4;12;Enerji;Sürtünme Kuvvetinin Yaptığı İş;Ana ekran;21;15;9;1402;112;112;27;0;0;;;0
+FİZ.12.2.5;FİZ.12.2.5;12;Enerji;Enerjinin Dönüşümü ve Korunumu (Yay ve Eğik Düzlem);Ana ekran;21;15;9;441;140;140;0;0;0;;;0
+FİZ.12.2.6;FİZ.12.2.6;12;Enerji;Mekanik Sistemlerin Verimi;Ana ekran;26;16;9;441;75;75;27;0;0;;;0
+FİZ.12.2.6-zengin;FİZ.12.2.6;12;Enerji;Elektrikli ve Benzinli Araç Enerji Verimliliği;Ana ekran;22;15;9;441;157;157;18;0;0;;;0
+FİZ.12.3.1;FİZ.12.3.1;12;Dalgalar;Su Dalgalarında Kırınım;Ana ekran;21;15;9;441;168;168;27;0;0;;;0
+FİZ.12.3.2;FİZ.12.3.2;12;Dalgalar;Su Dalgalarında Girişim;Ana ekran;28;19;9;441;99;99;27;0;0;;;0
+FİZ.12.3.3;FİZ.12.3.3;12;Dalgalar;Işıkta Girişim: Çift Yarık Deneyi (Young);Ana ekran;21;15;9;441;72;72;27;0;0;;;0
+FİZ.12.3.3-destek;FİZ.12.3.3;12;Dalgalar;Su Dalgası Analojisiyle Çift Yarıkta Işık Girişimi;Ana ekran;21;15;9;441;50;50;27;0;0;;;0
+FİZ.12.3.4;FİZ.12.3.4;12;Dalgalar;Işıkta Kırınım (Tek Yarık Deneyi);Ana ekran;21;15;9;441;90;90;27;0;0;;;0
+FİZ.12.3.5;FİZ.12.3.5;12;Dalgalar;Elektromanyetik Dalga Spektrumu (Tayfı);Ana ekran;26;19;9;441;124;124;18;0;0;;;0
+FİZ.12.3.5-zengin;FİZ.12.3.5;12;Dalgalar;Elektromanyetik Dalgaların Polarizasyonu (Malus Yasası);Ana ekran;24;16;9;441;65;65;27;0;0;;;0
+FİZ.12.3.6;FİZ.12.3.6;12;Dalgalar;Işık Renkleri ve Renk Ayrışması;Ana ekran;26;14;9;441;76;76;18;0;0;;;0
+FİZ.12.3.7;FİZ.12.3.7;12;Dalgalar;Dalga Kullanan Cihazlar;Ana ekran;31;22;9;441;73;73;18;0;0;;;0
+FİZ.12.3.7-zengin;FİZ.12.3.7;12;Dalgalar;Ultrason Transdüseri ve Tıbbi Görüntüleme (Piezoelektrik);Ana ekran;25;17;9;441;117;117;27;0;0;;;0
+FİZ.12.4.1;FİZ.12.4.1;12;Madde ve Doğası;Siyah Cisim Işıması ve Planck;Ana ekran;26;14;9;441;81;81;9;0;0;;;0
+FİZ.12.4.2;FİZ.12.4.2;12;Madde ve Doğası;Fotoelektrik Etki ve Foton (Fotoelektrik Olay);Ana ekran;25;18;9;441;81;81;27;0;0;;;0
+FİZ.12.4.2-destek;FİZ.12.4.2;12;Madde ve Doğası;Fotoelektrik Analojisi: GSM Faturası ve 1 Kuruş (Planck);Ana ekran;22;15;9;441;166;166;27;0;0;;;0
+FİZ.12.4.3;FİZ.12.4.3;12;Madde ve Doğası;Fotoelektrik Etkinin Uygulamaları;Ana ekran;25;17;9;441;71;71;36;0;0;;;0
+FİZ.12.4.4;FİZ.12.4.4;12;Madde ve Doğası;Yarı İletkenler ve Işık Diyodu;Ana ekran;21;12;9;441;78;78;9;0;0;;;0
+FİZ.12.4.4-zengin;FİZ.12.4.4;12;Madde ve Doğası;NPN Transistör: Anahtarlama ve Akım Yükseltme;Ana ekran;28;19;9;441;69;69;27;0;0;;;0
+FİZ.12.4.4-destek;FİZ.12.4.4;12;Madde ve Doğası;Diyotun Düz ve Ters Bağlanması (Tek Yönlü Valf);Ana ekran;21;14;9;441;122;122;18;0;0;;;0
+FİZ.12.4.5;FİZ.12.4.5;12;Madde ve Doğası;Süper İletkenlik ve Manyetik Kaldırma (Meissner Etkisi);Ana ekran;23;16;9;441;95;95;18;0;0;;;0
+FİZ.12.4.6;FİZ.12.4.6;12;Madde ve Doğası;Standart Model ve Parçacıklar;Ana ekran;22;15;9;441;66;66;9;0;0;;;0
+FİZ.12.4.7;FİZ.12.4.7;12;Madde ve Doğası;Modern Atom Teorisi ve Atomun Yapısı;Ana ekran;22;13;9;441;159;159;9;0;0;;;0
+FİZ.12.4.7-rutherford;FİZ.12.4.7;12;Madde ve Doğası;Rutherford Altın Levha Saçılması ve Atom Modelleri;Ana ekran;25;17;9;441;145;145;18;0;0;;;0
+FİZ.12.4.8;FİZ.12.4.8;12;Madde ve Doğası;Nükleer Enerji: Fisyon ve Füzyon;Ana ekran;20;12;9;441;69;69;18;0;0;;;0
+FİZ.12.4.8-radyoaktivite;FİZ.12.4.8;12;Madde ve Doğası;Nükleer Enerji ve Radyasyon (Radyoaktif Bozunma ve Yarı Ömür);Ana ekran;23;16;9;441;67;67;9;0;0;;;0

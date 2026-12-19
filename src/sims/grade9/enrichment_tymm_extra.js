@@ -439,7 +439,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       if (dispW > 0.15) {
         lab.drawVector(w0.x, w0.y, w2.x - w0.x, w2.y - w0.y, {
           color: PALETTE.emerald,
-          label: `Δr⃗ = ${fmt(r.dispKm, 1)} km`,
+          label: `|Δr⃗| = ${fmt(r.dispKm, 1)} km`,
           width: 3.4
         });
       }
@@ -463,7 +463,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       const vLenW = clamp(0.8 + speed / 110, 0.9, 2.2);
       lab.drawVector(carW.x, carW.y, Math.cos(carMathAng) * vLenW, Math.sin(carMathAng) * vLenW, {
         color: PALETTE.amber,
-        label: `v⃗ = ${fmt(speed, 0)} km/h`,
+        label: `|v⃗| = ${fmt(speed, 0)} km/h`,
         width: 2.8
       });
       lab.drawCarPx(carPx.x, carPx.y, 34, 18, {
@@ -480,7 +480,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         st.heading = Math.round(ang / 5) * 5;
       }, { color: PALETTE.amber, radius: 11, hint: 'İlk yönü (θ₁) sürükleyerek değiştir' });
 
-      lab.queueLabel(`Ortalama Hız |v⃗_ort| = ${fmt(r.avgVelKmh, 1)} km/h  |  Alınan Yol = ${fmt(r.totalDistKm, 1)} km`, mapCx, 4.05, {
+      lab.queueLabel(`Ortalama hızın büyüklüğü = ${fmt(r.avgVelKmh, 1)} km/h  |  Alınan Yol = ${fmt(r.totalDistKm, 1)} km`, mapCx, 4.05, {
         color: PALETTE.emerald,
         size: 11.5,
         bold: true

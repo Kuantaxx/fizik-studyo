@@ -7,13 +7,14 @@
  *  2. createParamSweepModal({ getActiveSim, getSimState, computeCurveFit, onPushRows, onAnnounce })
  *     -> { open, close }
  */
+import { dispersionCauchyIndex } from '../sims/grade11/extra_tymm_b.js';
 import { isControlVisible } from '../sims/index.js';
 import { evalBallastAt, solveWallThermal } from '../sims/grade9/enrichment_tymm.js';
 import { formatMathHTML, drawRichCtxText } from './canvas2d.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 import {
-  CONST, bankedTurnBalance, conicalPendulum, deg2rad, ledCircuit, liquidHeating,
+  CONST, PLANETS, bankedTurnBalance, conicalPendulum, deg2rad, ledCircuit, liquidHeating,
   rad2deg, solveOptics, solveSnell, workbenchForces, electromagnetState
 } from './math.js';
 
@@ -666,13 +667,17 @@ function ensureStyles() {
  * ============================================================================ */
 
 const PHOTOELECTRIC_W0 = { Cs: 2.14, Na: 2.28, K: 2.30, Ca: 2.87, Zn: 4.30, Cu: 4.70, Pt: 5.65 };
-const PLANET_G = { earth: 9.81, moon: 1.62, mars: 3.72, jupiter: 24.79 };
+
 const MEDIUM_N = { water: 1.33, glass: 1.50, diamond: 2.42, oil: 1.47, air: 1.00 };
 const HOOK_K = { a: 20, b: 40, c: 75 };
 const RESISTIVITY_MAP = { copper: 1.68e-8, aluminum: 2.82e-8, tungsten: 5.6e-8, nichrome: 1.1e-6, iron: 9.71e-8 };
 
 export function buildPhysicsSolution(sim, state, measure) {
   const code = String(sim?.code || '');
+  const choice = id => {
+    const ctrl = sim.controls?.find(item => item.id === id);
+    return ctrl?.options?.find(item => item.value === (state?.[id] ?? ctrl.default))?.label ?? '—';
+  };
   const t = numCtrl(state, 't', 0);
   const g0 = CONST.g;
 
@@ -697,7 +702,7 @@ export function buildPhysicsSolution(sim, state, measure) {
 
   if (code === 'FİZ.11.1.1-vakum') {
     const H = numCtrl(state, 'H', 6);
-    const g = PLANET_G[state?.planet] || 9.81;
+    const g = (PLANETS[state?.planet] || PLANETS.earth).g;
     const vacuum = Number(state?.vacuum ?? 1) === 1;
     const tFall = Math.sqrt((2 * H) / g);
     const vHit = g * tFall;
@@ -705,7 +710,7 @@ export function buildPhysicsSolution(sim, state, measure) {
     const tFeather = vacuum ? tFall : (vLimF / g) * Math.acosh(Math.exp((g * H) / (vLimF * vLimF)));
     const steps = [
       { label: vacuum ? 'Serbest Düşme Süresi (Bilye ve Tüy)' : 'Bilye Serbest Düşme Süresi', math: `t_bilye = √(2 × ${fmt(H)} / ${fmt(g)}) = ${fmt(tFall)} s` },
-      { label: 'Bilye Çarpma Sürati', math: `v = ${fmt(g)} × ${fmt(tFall)} = ${fmt(vHit)} m/s` }
+      { label: 'Bilye Çarpma Sürati', math: `v = √(2 × ${fmt(g)} × ${fmt(H)}) ≈ ${fmt(vHit)} m/s` }
     ];
     if (!vacuum) {
       steps.push({
@@ -747,14 +752,14 @@ export function buildPhysicsSolution(sim, state, measure) {
     const tFlight = Math.sqrt((2 * Math.max(0, H)) / Math.max(0.1, g));
     const range = v0x * tFlight;
     const tEff = Math.min(numCtrl(state, 'simT', t), tFlight);
-    const vy = g * tEff;
+    const vy = -g * tEff;
     const vMag = Math.hypot(v0x, vy);
     return {
       formula: 't_uçuş = √(2H / g)   |   x_menzil = v₀x·t_uçuş   |   v = √(v₀x² + (g·t)²)',
       steps: [
         { label: 'Düşey Hareketten Uçuş Süresi', math: `t_uçuş = √(2 × ${fmt(H)} / ${fmt(g)}) = ${fmt(tFlight)} s` },
-        { label: 'Yatay Menzil (v_x sabit)', math: `x = ${fmt(v0x)} × ${fmt(tFlight)} = ${fmt(range)} m` },
-        { label: `Bileşke Hız (t = ${fmt(tEff)} s)`, math: `v_y = ${fmt(g)}×${fmt(tEff)} = ${fmt(vy)} m/s  ⇒  v = √(${fmt(v0x)}² + ${fmt(vy)}²) = ${fmt(vMag)} m/s` }
+        { label: 'Yatay Menzil (v_x sabit)', math: `x = ${fmt(v0x)} × √(2 × ${fmt(H)} / ${fmt(g)}) ≈ ${fmt(range)} m` },
+        { label: `Bileşke Hız (t = ${fmt(tEff)} s)`, math: `v_y = −${fmt(g)}×${fmt(tEff)} = ${fmt(vy)} m/s  ⇒  |v| = √(${fmt(v0x)}² + (${fmt(vy)})²) = ${fmt(vMag)} m/s` }
       ]
     };
   }
@@ -1049,15 +1054,17 @@ export function buildPhysicsSolution(sim, state, measure) {
     const angA = numCtrl(state, 'angA', 25);
     const magB = numCtrl(state, 'magB', 5);
     const angB = numCtrl(state, 'angB', 115);
-    const rx = magA * Math.cos(deg2rad(angA)) + magB * Math.cos(deg2rad(angB));
-    const ry = magA * Math.sin(deg2rad(angA)) + magB * Math.sin(deg2rad(angB));
+    const component = v => Math.abs(v) < 1e-10 ? 0 : v;
+    const rx = component(magA * Math.cos(deg2rad(angA)) + magB * Math.cos(deg2rad(angB)));
+    const ry = component(magA * Math.sin(deg2rad(angA)) + magB * Math.sin(deg2rad(angB)));
     const R = Math.hypot(rx, ry);
-    const angR = (Math.atan2(ry, rx) * 180) / Math.PI;
+    const degrees = (rad2deg(Math.atan2(ry, rx)) + 360) % 360;
+    const angle = R < 1e-9 ? 'Tanımsız' : `${fmt((Math.round(degrees * 10) % 3600) / 10, 1)}°`;
     return {
       formula: 'R_x = A·cosθ_A + B·cosθ_B   |   R_y = A·sinθ_A + B·sinθ_B   |   |R| = √(R_x² + R_y²)',
       steps: [
         { label: 'Yatay ve Düşey Bileşenler', math: `R_x = ${fmt(magA)}·cos${fmt(angA)}° + ${fmt(magB)}·cos${fmt(angB)}° = ${fmt(rx)} N  |  R_y = ${fmt(ry)} N` },
-        { label: 'Bileşke Büyüklük ve Açı', math: `|R| = √((${fmt(rx)})² + (${fmt(ry)})²) = ${fmt(R)} N  |  θ_R = ${fmt(angR, 1)}°` }
+        { label: 'Bileşke Büyüklük ve Açı', math: `|R| = √((${fmt(rx)})² + (${fmt(ry)})²) = ${fmt(R)} N  |  θ_R = ${angle}` }
       ]
     };
   }
@@ -1173,7 +1180,7 @@ export function buildPhysicsSolution(sim, state, measure) {
       formula: 'ρ₁·g·h₁ = ρ₂·g·h₂   ⇒   h₂ = (ρ₁ / ρ₂)·h₁',
       steps: [
         { label: 'Basınç Eşitliğinden Sağ Kol', math: `h₂ = (${fmt(rho1, 0)} / ${fmt(rho2, 0)}) × ${fmt(h1)} = ${fmt(h2)} cm` },
-        { label: 'Taban Referans Basıncı', math: `P = ${fmt(rho1, 0)} × ${fmt(g0)} × ${fmt(h1 / 100)} = ${fmt(pRef)} kPa` }
+        { label: 'Taban Referans Basıncı', math: `P = ${fmt(rho1, 0)} × ${fmt(g0)} × ${fmt(h1 / 100)} = ${fmt(1000 * pRef)} Pa ≈ ${fmt(pRef)} kPa` }
       ]
     };
   }
@@ -1189,8 +1196,8 @@ export function buildPhysicsSolution(sim, state, measure) {
     return {
       formula: 'P = F₁ / A₁ = F₂ / A₂   |   F₂ = F₁·(A₂ / A₁)   |   A₁·h₁ = A₂·h₂',
       steps: [
-        { label: 'Pascal Basıncı ve Çıkış Kuvveti', math: `P = ${fmt(f1)} / ${fmt(a1)} = ${fmt(P / 1000)} kPa  ⇒  F₂ = ${fmt(f1)} × (${fmt(a2)}/${fmt(a1)}) = ${fmt(f2, 0)} N` },
-        { label: 'Hacim ve İş Korunumu', math: `h₂ = ${fmt(h1)} × (${fmt(a1)}/${fmt(a2)}) = ${fmt(h2 * 100)} cm  |  W = F₁·h₁ = ${fmt(f1 * h1)} J` }
+        { label: 'Pascal Basıncı ve Çıkış Kuvveti', math: `P = ${fmt(f1)} / ${fmt(a1)} = ${fmt(P)} Pa ≈ ${fmt(P / 1000)} kPa  ⇒  F₂ = ${fmt(f1)} × (${fmt(a2)}/${fmt(a1)}) = ${fmt(f2, 0)} N` },
+        { label: 'Hacim ve İş Korunumu', math: `h₂ = ${fmt(h1)} m × (${fmt(a1, 4)}/${fmt(a2, 4)}) ≈ ${fmt(h2 * 100)} cm  |  W = F₁·h₁ = ${fmt(f1 * h1)} J` }
       ]
     };
   }
@@ -1305,7 +1312,7 @@ export function buildPhysicsSolution(sim, state, measure) {
       formula: 'A₁·v₁ = A₂·v₂   |   P₁ + ½·ρ·v₁² = P₂ + ½·ρ·v₂²',
       steps: [
         { label: 'Süreklilik Denkleminden Darboğaz Hızı', math: `v₂ = ${fmt(v1)} × (${fmt(d1)}/${fmt(d2)})² = ${fmt(v2)} m/s` },
-        { label: 'Bernoulli Basınç Düşüşü', math: `ΔP = ½×1000×(${fmt(v2)}² − ${fmt(v1)}²) = ${fmt(dPkPa)} kPa  ⇒  P₂ = ${fmt(p2)} kPa` }
+        { label: 'Bernoulli Basınç Düşüşü', math: `ΔP = ½×1000×(${fmt(v2)}² − ${fmt(v1)}²) ≈ ${fmt(1000 * dPkPa)} Pa ≈ ${fmt(dPkPa)} kPa  ⇒  P₂ = ${fmt(p2)} kPa` }
       ]
     };
   }
@@ -2248,7 +2255,7 @@ export function buildPhysicsSolution(sim, state, measure) {
         formula: 'f ∝ 1 / L   (Etkin tel boyu kısaldıkça titreşim frekansı artar)',
         steps: [
           { label: 'Etkin Tel Boyu ve Frekans', math: `L = ${fmt(L, 0)} cm  ⇒  f ≈ ${fmt(f, 0)} Hz` },
-          { label: 'Ortak Fizik Unsurları', math: 'Madde (çelik tel) · Enerji (ses dalgası) · Uzay (L) · Zaman (f)' }
+          { label: 'Ortak Fizik Unsurları', math: 'Madde (çelik tel) · Enerji (ses dalgası) · Uzay (L) · Zaman (T = 1/f)' }
         ]
       };
     }
@@ -2266,9 +2273,9 @@ export function buildPhysicsSolution(sim, state, measure) {
     if (wIdx === 3) {
       const T = numCtrl(state, 'tempC', 24);
       return {
-        formula: 'E_k,ort ∝ T   (Sıcaklık arttıkça tanecik hareketi ve çözünme hızlanır)',
+        formula: 'T(K) = t(°C) + 273,15   (Bu modelde sıcaklık arttıkça şeker daha hızlı çözünür)',
         steps: [
-          { label: 'Su Sıcaklığı ve Hız', math: `T = ${fmt(T, 0)} °C  ⇒  Çözünme hızı = ${mOut[1]?.value || '—'}` }
+          { label: 'Su Sıcaklığı ve Hız', math: `T = ${fmt(T, 0)} °C  ⇒  ${mOut[1]?.label} = ${mOut[1]?.value} ${mOut[1]?.unit || ''}` }
         ]
       };
     }
@@ -2330,11 +2337,11 @@ export function buildPhysicsSolution(sim, state, measure) {
       };
     }
     if (scIdx === 0) {
-      const dImg = numCtrl(state, 'pinholeDist', 36);
+      const dImg = numCtrl(state, 'screenCm', 28);
       return {
-        formula: 'hᵢ / hₒ = dᵢ / dₒ   (İbnülheysem · Karanlık Oda)',
+        formula: '|hᵢ| / hₒ = dᵢ / dₒ   (İbnülheysem · Karanlık Oda)',
         steps: [
-          { label: 'Perde Uzaklığı', math: `dᵢ = ${fmt(dImg, 0)} cm  ⇒  Görüntü ters ve doğrusal büyür` },
+          { label: 'Perde Uzaklığı', math: `dᵢ = ${fmt(dImg, 0)} cm  ⇒  |hᵢ| = 12 × ${fmt(dImg, 0)} / 30 = ${fmt(12 * dImg / 30, 1)} cm` },
           { label: 'Ölçüm', math: mOut.slice(1, 3).map(x => `${x.label}: ${x.value} ${x.unit}`).join('  |  ') }
         ]
       };
@@ -2533,9 +2540,11 @@ export function buildPhysicsSolution(sim, state, measure) {
     const dayStr = mOut[3] ? `${mOut[3].value} ${mOut[3].unit || ''}`.trim() : '—';
     const units = Math.round(numCtrl(state, 'units', 2));
     return {
-      formula: 'P_rüzgâr = ½·ρ·A·v³·Cₚ   |   E_günlük = P_çıkış × 24 saat',
+      formula: state.plant === 'wind'
+        ? 'P_toplam = N·½·ρ·A·v³·Cₚ   |   E_günlük = P_toplam × 24 saat'
+        : 'P_toplam = N·P_ünite   |   E_günlük = P_toplam × 24 saat',
       steps: [
-        { label: 'Santral Çıkışı ve Verim', math: `P_çıkış (${units} ünite) = ${pStr}  |  Verim = ${etaStr}` },
+        { label: 'Santral Çıkışı ve Verim', math: `P_çıkış (${units} ünite) = ${pStr}  |  Verim = %${etaStr.replace('%', '')}` },
         { label: 'Günlük Enerji Üretimi', math: `E_günlük = ${dayStr}` }
       ]
     };
@@ -2566,7 +2575,7 @@ export function buildPhysicsSolution(sim, state, measure) {
     return {
       formula: 'Ampermetre seri (R_A → 0)   |   Voltmetre paralel (R_V → ∞)   |   I = V / R_eş',
       steps: [
-        { label: 'Kaynak ve Yük', math: `V = ${fmt(V, 1)} V,  R_lamba = ${fmt(R, 1)} Ω  (${state?.wiring || 'correct'})` },
+        { label: 'Kaynak ve Yük', math: `V = ${fmt(V, 1)} V,  R_lamba = ${fmt(R, 1)} Ω  (${choice('wiring')})` },
         { label: 'Ölçü Aleti Okumaları', math: `I_A = ${iStr}  |  V_V = ${vStr}` }
       ]
     };
@@ -2746,7 +2755,7 @@ export function buildPhysicsSolution(sim, state, measure) {
     return {
       formula: 'τ = N·B·I·A·cosθ   |   F_kenar = N·B·I·L',
       steps: [
-        { label: 'Bobin Parametreleri', math: `N = ${fmt(N, 0)} sarım,  B = ${fmt(B)} T,  I = ${fmt(I)} A  |  Komütatör: ${state?.komutator || 'acik'}` },
+        { label: 'Bobin Parametreleri', math: `N = ${fmt(N, 0)} sarım,  B = ${fmt(B)} T,  I = ${fmt(I)} A  |  Komütatör: ${choice('komutator')}` },
         { label: 'Maksimum ve Anlık Tork', math: `τ_max = ${tMaxStr}  |  τ_anlık = ${tNowStr}` }
       ]
     };
@@ -2773,20 +2782,20 @@ export function buildPhysicsSolution(sim, state, measure) {
       return {
         formula: 'n₁·sinθ₁ = n₂·sinθ₂   |   sinθ_sınır = 1 / n',
         steps: [
-          { label: 'Kırıcılık İndisi', math: `n = ${fmt(n)}  |  Düzenek: ${state?.layout || 'single'}` },
+          { label: 'Kırıcılık İndisi', math: `n = ${fmt(n)}  |  Düzenek: ${choice('layout')}` },
           { label: 'Tam Yansıma Sınır Açısı', math: `θ_sınır = arcsin(1/${fmt(n)}) = ${fmt(thC, 1)}°` }
         ]
       };
     }
-    const matN = { crown: 1.52, flint: 1.66, diamond: 2.42, water: 1.33 }[state?.material] ?? 1.52;
+    const matN = dispersionCauchyIndex(state?.material, 580);
     const th1 = numCtrl(state, 'theta1', 58);
     const apex = numCtrl(state, 'apex', 60);
     const thC = matN > 1 ? (Math.asin(1 / matN) * 180) / Math.PI : 90;
     return {
       formula: 'n₁·sinθ₁ = n₂·sinθ₂   |   sinθ_sınır = 1 / n   |   δ = θ₁ + θ₄ − A',
       steps: [
-        { label: 'Prizma ve Giriş Açısı', math: `n ≈ ${fmt(matN)} (${state?.material || 'crown'}),  Tepe Açısı A = ${fmt(apex, 0)}°,  θ₁ = ${fmt(th1, 0)}°` },
-        { label: 'Tam Yansıma Sınır Açısı', math: `θ_sınır = arcsin(1/${fmt(matN)}) = ${fmt(thC, 1)}°` }
+        { label: 'Prizma ve Giriş Açısı', math: `n(580 nm) ≈ ${fmt(matN, 4)} (${choice('material')}),  Tepe Açısı A = ${fmt(apex, 0)}°,  θ₁ = ${fmt(th1, 0)}°` },
+        { label: 'Tam Yansıma Sınır Açısı', math: `θ_sınır = arcsin(1/${fmt(matN, 4)}) = ${fmt(thC, 1)}°` }
       ]
     };
   }
@@ -2959,7 +2968,7 @@ export function buildPhysicsSolution(sim, state, measure) {
       formula: 'c = λ·f   |   E = h·f = h·c / λ   |   B₀ = E₀ / c',
       steps: [
         { label: `Bant: ${mOut[0]?.value || state?.spektrumBand}`, math: `λ = ${mOut[1]?.value || '—'}  |  f = ${mOut[2]?.value || '—'}  |  E = ${mOut[3]?.value || '—'}` },
-        { label: 'Manyetik Alan Genliği', math: `B₀ = ${fmt(E0, 1)} / (2.998×10⁸) = ${fmt(B0nT, 1)} nT` }
+        { label: 'Manyetik Alan Genliği', math: `B₀ = ${fmt(E0, 1)} / (2.998×10⁸) ≈ ${fmt(B0nT * 1e-9)} T ≈ ${fmt(B0nT, 1)} nT` }
       ]
     };
   }
@@ -2985,20 +2994,20 @@ export function buildPhysicsSolution(sim, state, measure) {
       formula: 'f = c / λ   |   E (eV) ≈ 1240 / λ (nm)   |   Cauchy: n(λ) = n₀ + B/λ²',
       steps: [
         { label: `Işık Dalga Boyu (λ = ${fmt(lamNm, 0)} nm)`, math: `f = ${fmt(fTHz, 0)} THz  |  E = ${fmt(eEv)} eV` },
-        { label: `Optik Mod (${state?.viewMode || 'prism'})`, math: `Taban indis n₀ = ${fmt(nBase)}  |  ${measure?.metrics?.[3]?.value || '—'}` }
+        { label: `Optik Mod (${choice('viewMode')})`, math: `Taban indisi n₀ = ${fmt(nBase)}  |  n(λ) = ${measure?.metrics?.[3]?.value || '—'}` }
       ]
     };
   }
 
   if (code === 'FİZ.12.3.7') {
-    const mOut = measure?.metrics || [];
-    return {
-      formula: 'v = λ·f   |   EM dalgalar: c = 3.0×10⁸ m/s   |   Ultrason / Sonar: mekanik dalga',
-      steps: [
-        { label: `Sinyal: ${mOut[0]?.value || '—'}`, math: `f = ${mOut[1]?.value || '—'}  |  λ = ${mOut[2]?.value || '—'}` },
-        { label: 'İyonlaştırıcı Etki', math: mOut[3]?.value || '—' }
-      ]
-    };
+    const [signal, frequency, wavelength, echo, ionizing] = (measure ?? sim.measure(state)).metrics;
+    const steps = [{
+      label: signal.value,
+      math: `f = ${frequency.value} ${frequency.unit}` + (wavelength.unit ? `  |  λ ≈ ${wavelength.value} ${wavelength.unit}` : '  |  Yakın alan modeli')
+    }];
+    if (echo.value !== '—') steps.push({ label: 'Yankı süresi', math: `t = 2d / v = ${echo.value}` });
+    steps.push({ label: 'İyonlaştırıcı mı?', math: ionizing.value });
+    return { formula: 'v = λ·f   |   Elektromanyetik dalgalar boşlukta ışık hızıyla yayılır.', steps };
   }
 
   if (code === 'FİZ.12.4.5') {
@@ -3017,14 +3026,18 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.12.4.6') {
-    const mOut = measure?.metrics || [];
-    return {
-      formula: 'Baryon = qqq (B = +1)   |   Mezon = qq̄ (B = 0)   |   E₀ = m₀·c²',
-      steps: [
-        { label: `Kategori: ${mOut[0]?.value || '—'}`, math: `Yük: ${mOut[1]?.value || '—'}  |  Spin: ${mOut[3]?.value || '—'}` },
-        { label: 'Durgun Kütle Enerjisi', math: `m₀ = ${mOut[2]?.value || '—'} ${mOut[2]?.unit || ''}`.trim() }
-      ]
-    };
+    const p = sim._particle(state);
+    const steps = [{ label: p.category, math: `Yük = ${p.chargeStr}  |  Spin kuantum sayısı = ${p.spin}` }];
+    if (p.massMeV === null) {
+      steps.push({ label: 'Bozonlar', math: 'Foton ve gluon kütlesizdir. W, Z ve Higgs bozonlarının kütleleri farklıdır.' });
+    } else {
+      const energy = numCtrl(state, 'energyGeV', 2) * 1000;
+      steps.push(
+        { label: 'Durgun kütle ve enerji', math: `m₀ = ${p.massMeV} MeV/c²  ⇒  E₀ = ${p.massMeV} MeV` },
+        { label: 'Lorentz çarpanı', math: `γ = E / E₀ = ${energy} / ${p.massMeV} ≈ ${fmt(energy / p.massMeV)}` }
+      );
+    }
+    return { formula: 'Baryon = qqq   |   Mezon = qq̄   |   E₀ = m₀·c²', steps };
   }
 
   if (code === 'FİZ.12.4.7') {
@@ -3119,13 +3132,7 @@ export function buildPhysicsSolution(sim, state, measure) {
   }
 
   if (code === 'FİZ.11.1.2-zengin') {
-    const planets = {
-      moon: { name: 'Ay', g: 1.62 },
-      mars: { name: 'Mars', g: 3.72 },
-      earth: { name: 'Dünya', g: 9.81 },
-      jupiter: { name: 'Jüpiter', g: 24.79 }
-    };
-    const p = planets[state?.planet] || planets.earth;
+    const p = PLANETS[state?.planet] || PLANETS.earth;
     const h = numCtrl(state, 'h', 15);
     const vCart = numCtrl(state, 'vCart', 6);
     const tFall = Math.sqrt((2 * h) / p.g);

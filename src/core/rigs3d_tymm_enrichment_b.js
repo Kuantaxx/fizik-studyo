@@ -91,14 +91,14 @@ function makeHud(vp, parent, pos, w = 2.65, h = 0.68) {
         g.textAlign = 'left';
         g.fillStyle = '#94a3b8';
         g.font = '700 20px system-ui, sans-serif';
-        g.fillText(title, 22, 38);
+        g.fillText(title, 22, 38, g.canvas.width - 44);
         g.fillStyle = '#f8fafc';
         g.font = '700 30px system-ui, monospace';
-        g.fillText(line1, 22, line2 ? 78 : 90);
+        g.fillText(line1, 22, line2 ? 78 : 90, g.canvas.width - 44);
         if (line2) {
           g.fillStyle = accent;
           g.font = '600 21px system-ui, monospace';
-          g.fillText(line2, 22, 112);
+          g.fillText(line2, 22, 112, g.canvas.width - 44);
         }
       });
     }
@@ -470,7 +470,7 @@ export function createTymmEnrichmentRig3DB(sim) {
       c.proj.position.set(xPos(vxGround * time), height(time), 0);
       c.ring.position.x = xPos(xGround);
       c.relativeMarker.position.x = xPos(xRel);
-      c.hud.show('HAREKETLİ REFERANSTAN ATIŞ',
+      c.hud.show('HAREKETLİ REFERANS SİSTEMİ',
         `Yer: ${fmt(xGround, 1)} m · Araç: ${fmt(xRel, 1)} m`,
         `Uçuş ${fmt(tFlight, 2)} s · Tepe ${fmt(hMax, 1)} m`, '#f3ad66');
     });

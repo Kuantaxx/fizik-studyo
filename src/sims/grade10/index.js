@@ -9,6 +9,7 @@ import { GRADE10_CURRICULUM_ADDITIONS } from './curriculum_additions.js';
 import { GRADE10_ENRICHMENT_SIMS } from './enrichment_tymm.js';
 import { GRADE10_ENRICHMENT_EXTRA_SIMS } from './enrichment_tymm_extra.js';
 import { GRADE10_SUPPORT_SIMS } from './support_tymm.js';
+import { G10_EXPANSION_SIMS } from '../curriculum_expansion_part1.js';
 
 const TYMM_G10_EXTRA_OUTCOMES = {
   'FİZ.10.1.3-fren': 'FİZ.10.1.3',
@@ -29,6 +30,7 @@ export const GRADE10_SIMS = [
     .filter(sim => Object.hasOwn(TYMM_G10_EXTRA_OUTCOMES, sim.code))
     .map(sim => ({ ...sim, outcomeCode: TYMM_G10_EXTRA_OUTCOMES[sim.code], supplementary: true })),
   ...GRADE10_CURRICULUM_ADDITIONS.filter(sim => sim.code === 'FİZ.10.3.4-olcum'),
+  ...G10_EXPANSION_SIMS,
   ...GRADE10_ENRICHMENT_SIMS.filter(sim => sim.grade === 10),
   ...GRADE10_ENRICHMENT_EXTRA_SIMS,
   ...GRADE10_SUPPORT_SIMS

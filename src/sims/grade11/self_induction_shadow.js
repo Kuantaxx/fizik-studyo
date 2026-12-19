@@ -778,8 +778,8 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
 
       // Front-view Shadow Inset Card
       const pCard = lab.toScreen(4.55, 0.25);
-      const cW = 198;
-      const cH = 228;
+      const cW = Math.min(198, 3.3 * lab.scale);
+      const cH = Math.min(228, cW + 38);
       drawRoundedRect(ctx, pCard.x - cW * 0.5, pCard.y - cH * 0.5, cW, cH, 14);
       ctx.fillStyle = isSpace ? 'rgba(15, 23, 42, 0.92)' : (dark ? '#1e293b' : '#ffffff');
       ctx.fill();
@@ -790,9 +790,9 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
       ctx.font = '700 11px "Outfit", system-ui, sans-serif';
       ctx.fillStyle = (isSpace || dark) ? '#f8fafc' : '#0f172a';
       ctx.textAlign = 'center';
-      ctx.fillText('Perde Ön Görünümü', pCard.x, pCard.y - cH * 0.5 + 18);
+      ctx.fillText(cW < 120 ? 'Ön görünüm' : 'Perde Ön Görünümü', pCard.x, pCard.y - cH * 0.5 + 18, cW - 8);
 
-      const previewR = 72;
+      const previewR = Math.min(72, cW * 0.36);
       const pRatio = previewR / Math.max(2.6, s.rPenumbra);
       const penPx = clamp(s.rPenumbra * pRatio, 10, previewR);
       const umbPx = clamp(s.rUmbra * pRatio, 0, penPx);
@@ -821,10 +821,9 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
 
       ctx.font = '600 10px "Outfit", system-ui, sans-serif';
       ctx.fillStyle = (isSpace || dark) ? '#cbd5e1' : '#334155';
-      ctx.fillText(
-        s.isPoint ? 'Yalnızca Tam Gölge' : (s.hasAnnular ? 'Halkalı Gölge' : `R_tam=${fmt(s.rUmbra, 2)} · R_yarı=${fmt(s.rPenumbra, 2)}`),
-        pCard.x,
-        pCard.y + cH * 0.5 - 14
+      drawRichCtxText(ctx,
+        s.isPoint ? 'Tam gölge' : (s.hasAnnular ? 'Halkalı gölge' : `R_tam=${fmt(s.rUmbra, 2)} · R_yarı=${fmt(s.rPenumbra, 2)}`),
+        pCard.x, pCard.y + cH * 0.5 - 14, cW - 8
       );
 
       ctx.font = '700 10.5px "Outfit", system-ui, sans-serif';

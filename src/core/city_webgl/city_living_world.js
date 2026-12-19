@@ -498,7 +498,7 @@ export function createCityLivingWorld(THREE, {
     if (cloudMesh.visible) {
       for (let i = 0; i < cloudData.length; i++) {
         const cd = cloudData[i];
-        const x = ((cd.baseX + elapsed * cd.spd * windEff + 420) % 840) - 420;
+        const x = (((cd.baseX + elapsed * cd.spd * windEff + 420) % 840 + 840) % 840) - 420;
         dummy.position.set(x, cd.y, cd.z);
         dummy.rotation.set(0, i * 0.4, 0);
         dummy.scale.set(cd.sx, cd.sy, cd.sz);

@@ -2791,6 +2791,124 @@ const MISSIONS = [
     brief: 'Ters bağlama moduna geçip gerilimi V ≥ 4 V yaparak diyotun akımı kapattığını kanıtla.',
     check(st) {
       return st.bias === 'reverse' && Number(st.voltage) >= 4;
+    }  },
+  {
+    id: 'm_9_genlesme_su',
+    code: 'FİZ.9.4.1-genlesme',
+    grade: 9,
+    title: 'Alüminyum Çubuğu Uzat',
+    badgeName: 'Genleşme Uzmanı',
+    badgeIcon: 'ΔL',
+    brief: 'Çubuk modunda alüminyum seçerek sıcaklığı en az 180 °C yap ve uzamayı ΔL ≥ 3,5 mm değerine çıkar.',
+    evidenceControls: ['mode', 'material', 'targetT'],
+    check(st, measured) {
+      return st.mode === 'cubuk' && st.material === 'aluminyum' && findMetricNum(measured, 'uzama') >= 3.5;
+    }
+  },
+  {
+    id: 'm_10_doppler_mach',
+    code: 'FİZ.10.4.6-doppler',
+    grade: 10,
+    title: 'Ses Duvarına Yaklaş',
+    badgeName: 'Doppler Gözlemcisi',
+    badgeIcon: 'Hz',
+    brief: 'Kaynak hızını artırarak Mach sayısını M ≥ 0,70 yap ve yaklaşan frekansın nasıl yükseldiğini gözlemle.',
+    evidenceControls: ['vSource', 'vWave'],
+    check(st, measured) {
+      return findMetricNum(measured, 'mach') >= 0.7 && findMetricNum(measured, 'yaklaşan frekans') > Number(st.f0 || 440);
+    }
+  },
+  {
+    id: 'm_11_kepler_orbit',
+    code: 'FİZ.11.1.10-kepler',
+    grade: 11,
+    title: 'Elips Yörüngede Hız Farkı',
+    badgeName: 'Kepler Kâşifi',
+    badgeIcon: '🪐',
+    brief: 'Dışmerkezliği e ≥ 0,50 yaparak günberi hızının günöte hızının en az üç katına çıktığını doğrula.',
+    evidenceControls: ['ecc', 'semiMajorAU'],
+    check(st, measured) {
+      const vp = findMetricNum(measured, 'günberi hızı');
+      const va = findMetricNum(measured, 'günöte hızı');
+      return Number(st.ecc) >= 0.5 && vp >= va * 3;
+    }
+  },
+  {
+    id: 'm_11_elektroskop_etki',
+    code: 'FİZ.11.2.1-elektroskop',
+    grade: 11,
+    title: 'Etki ile Yaprakları Aç',
+    badgeName: 'Elektrostatik Ustası',
+    badgeIcon: '⚡',
+    brief: 'Etki ile elektriklenme modunda yüklü çubuğu topuza yaklaştırarak yaprak açısını en az 45° yap.',
+    evidenceControls: ['chargeMode', 'rodCharge', 'distance'],
+    check(st, measured) {
+      return st.chargeMode === 'etki' && findMetricNum(measured, 'yaprak açısı') >= 45;
+    }
+  },
+  {
+    id: 'm_11_sigac_dielektrik',
+    code: 'FİZ.11.2.2-zengin',
+    grade: 11,
+    title: 'Yüksek Sığalı Kondansatör',
+    badgeName: 'Sığaç Mühendisi',
+    badgeIcon: 'C',
+    brief: 'Seramik dielektrik seçip levha aralığını daraltarak sığayı C ≥ 800 pF değerinin üzerine çıkar.',
+    evidenceControls: ['dielectric', 'areaCm2', 'gapMm'],
+    check(st, measured) {
+      return st.dielectric === 'seramik' && findMetricNum(measured, 'sığa') >= 800;
+    }
+  },
+  {
+    id: 'm_11_lorentz_dar',
+    code: 'FİZ.11.2.8-lorentz',
+    grade: 11,
+    title: 'Sıkı Manyetik Yörünge',
+    badgeName: 'Lorentz Analisti',
+    badgeIcon: 'B',
+    brief: 'Manyetik alanı güçlendirip hızı ayarlayarak protonun yörünge yarıçapını R ≤ 3,5 cm altına indir.',
+    evidenceControls: ['particle', 'speedV', 'fieldB'],
+    check(st, measured) {
+      return st.particle === 'proton' && findMetricNum(measured, 'yörünge yarıçapı') <= 3.5;
+    }
+  },
+  {
+    id: 'm_12_makine_kazanc',
+    code: 'FİZ.12.1.1-makineler',
+    grade: 12,
+    title: 'Kuvvetten Kazanç Sağla',
+    badgeName: 'Mekanik Ustası',
+    badgeIcon: '⚙',
+    brief: 'Mekanik oran ve verimi ayarlayarak gerçek kuvvet kazancını en az 3,6 değerine çıkar.',
+    evidenceControls: ['ratio', 'effPct'],
+    check(st, measured) {
+      return findMetricNum(measured, 'gerçek kazanç') >= 3.6;
+    }
+  },
+  {
+    id: 'm_12_bhh_periyot',
+    code: 'FİZ.12.2.2-bhh',
+    grade: 12,
+    title: 'Genlikten Bağımsız Periyot',
+    badgeName: 'Harmonik Gözlemci',
+    badgeIcon: 'T',
+    brief: 'Yay sabiti ve kütleyi ayarlayarak salınım periyodunu T ≥ 2,0 s yap.',
+    evidenceControls: ['kSpring', 'massKg'],
+    check(st, measured) {
+      return findMetricNum(measured, 'periyot') >= 2.0;
+    }
+  },
+  {
+    id: 'm_12_compton_180',
+    code: 'FİZ.12.4.2-compton',
+    grade: 12,
+    title: 'Maksimum Compton Kayması',
+    badgeName: 'Kuantum Kâşifi',
+    badgeIcon: 'λ',
+    brief: 'Compton modunda saçılma açısını 180° yaparak dalga boyu kaymasını Δλ ≥ 4,8 pm tepe değerine getir.',
+    evidenceControls: ['qMode', 'thetaDeg'],
+    check(st, measured) {
+      return st.qMode === 'compton' && findMetricNum(measured, 'dalga boyu kayması') >= 4.8;
     }
   }
 ];
@@ -2873,7 +2991,12 @@ const invariantMetrics = new Map([
   ['FİZ.12.3.5-zengin:ang3', 'P₁ Sonrası (I₁)'],
   ['FİZ.12.3.6:nBase', 'Frekans f'],
   ['FİZ.12.4.2:intensity', 'Foton Enerjisi E_f'],
-  ['FİZ.12.4.3:isikSiddeti', 'Foton Enerjisi']
+  ['FİZ.12.4.3:isikSiddeti', 'Foton Enerjisi'],
+  ['FİZ.11.1.10-kepler:ecc', 'Dolanma Periyodu (T)'],
+  ['FİZ.11.2.2-zengin:voltV', 'Sığa (C)'],
+  ['FİZ.12.1.1-makineler:loadN', 'Gerçek Kazanç'],
+  ['FİZ.12.2.2-bhh:ampCm', 'Periyot (T)'],
+  ['FİZ.12.4.2-compton:lambda0Pm', 'Dalga Boyu Kayması']
 ]);
 
 function scalarReading(value) {

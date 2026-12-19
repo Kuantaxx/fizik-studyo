@@ -7,7 +7,7 @@
  *  - FİZ.12.3.5-zengin : ★ Işık Polarizasyonu ve Malus Yasası (Fen Lisesi)
  *  - FİZ.12.4.4-zengin : NPN Transistör: Anahtarlama ve Akım Yükseltme
  */
-import { CONST, clamp, fmt } from '../../core/math.js';
+import { CONST, clamp, fmt, rk4Step } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { DEG, drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawMetalRect, drawOpticalRail, drawPill, drawResistorSymbol, drawShadedSphere, drawStatusLED, drawWirePath, drawWoodBox, mixHex, rgbaFromHex, rrect, safeFrac, sampleBounds, toneColor } from '../enrichment_helpers.js';
 
@@ -19,13 +19,39 @@ function solveBallistic(mGram, mBlockKg, v0, lengthM) {
   const ek0 = 0.5 * m * v0 * v0;
   const ek1 = 0.5 * totalM * vCommon * vCommon;
   const lossPct = (mBlockKg / totalM) * 100;
-  const hM = (vCommon * vCommon) / (2 * CONST.g);
-  const overTop = hM > 2 * lengthM;
+  const energyHeight = (vCommon * vCommon) / (2 * CONST.g);
+  const overTop = energyHeight > 2 * lengthM;
+  const hM = Math.min(energyHeight, 2 * lengthM);
   const cosTh = clamp(1 - hM / lengthM, -1, 1);
   const thetaMaxRad = Math.acos(cosTh);
   const thetaMaxDeg = thetaMaxRad / DEG;
   const omega = Math.sqrt(CONST.g / lengthM);
   return { m, totalM, vCommon, ek0, ek1, lossPct, hM, overTop, thetaMaxRad, thetaMaxDeg, omega };
+}
+
+// Cache only the last state for each running experiment. Rewinding or changing
+// a parameter starts again at the same inelastic impact, even after a view switch.
+const swingCache = new WeakMap();
+export function ballisticFrame(st) {
+  const ph = (st.phase ?? 0) % 4;
+  const tImpact = .72;
+  const struck = ph >= tImpact;
+  const key = [st.mGram, st.mBlock, st.v0, st.length].join('/');
+  let frame = swingCache.get(st);
+  if (!frame || frame.key !== key || frame.ph > ph) {
+    const solution = solveBallistic(st.mGram, st.mBlock, st.v0, st.length);
+    frame = { key, solution, ph: 0, motion: [0, solution.vCommon / st.length] };
+    swingCache.set(st, frame);
+  }
+  const dt = ph - Math.max(frame.ph, tImpact);
+  if (dt > 0) {
+    const steps = Math.ceil(dt * 240);
+    const deriv = ([angle, speed]) => [speed, -CONST.g * Math.sin(angle) / st.length];
+    for (let i = 0; i < steps; i++) frame.motion = rk4Step(frame.motion, 0, dt / steps, deriv);
+  }
+  frame.ph = ph;
+  return { solution: frame.solution, ph, tImpact, struck, theta: frame.motion[0],
+    flash: struck ? Math.max(0, 1 - (ph - tImpact) / .26) : 0 };
 }
 
 /* ---------- 2. Series / parallel / mixed springs solver ---------- */
@@ -222,7 +248,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       'Açıkla: Bu deneyde momentum korunumu ile mekanik enerji korunumunun hangi zaman aralıklarında ayrı ayrı geçerli olduğunu belirt.'
     ],
     misconception: 'Öğrenciler sıklıkla merminin ilk kinetik enerjisini doğrudan takozun yükselme potansiyel enerjisine (½mv₀² = (m+M)gh) eşitler. Bu yanlıştır çünkü saplanma tam esnek olmayan çarpışmadır ve enerjinin M/(m+M) oranı kaybedilir.',
-    boundary: 'Çarpışma süresi çok kısa kabul edildiğinden çarpışma anında ip düşeydedir; hava direnci ve ip kütlesi ihmal edilir.',
+    boundary: 'Çarpışma anında kütlesiz, rijit askı düşeydir. Hava direnci ihmal edilir. Tam turda en yüksek nokta 2L ile sınırlıdır ve takozun burada hâlâ kinetik enerjisi vardır.',
     legend: [
       { color: PALETTE.red, label: 'Mermi (m, v₀)' },
       { color: PALETTE.amber, label: 'Takoz (M)' },
@@ -232,7 +258,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       { id: 'mGram', label: 'Mermi Kütlesi (m)', min: 5, max: 50, step: 1, default: 20, unit: 'g' },
       { id: 'mBlock', label: 'Takoz Kütlesi (M)', min: 1.0, max: 5.0, step: 0.2, default: 2.0, unit: 'kg' },
       { id: 'v0', label: 'Mermi İlk Hızı (v₀)', min: 80, max: 450, step: 10, default: 260, unit: 'm/s' },
-      { id: 'length', label: 'İp Uzunluğu (L)', min: 0.8, max: 2.5, step: 0.1, default: 1.5, unit: 'm' }
+      { id: 'length', label: 'Askı Uzunluğu (L)', min: 0.8, max: 2.5, step: 0.1, default: 1.5, unit: 'm' }
     ],
     presets: [
       { label: 'Klasik Laboratuvar', values: { mGram: 20, mBlock: 2.0, v0: 260, length: 1.5 } },
@@ -257,7 +283,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         metrics: [
           { label: 'Yükselme (h)', value: fmt(s.hM * 100, 1), unit: 'cm' },
           { label: 'Ortak Hız (v_ort)', value: fmt(s.vCommon, 2), unit: 'm/s' },
-          { label: 'Tepe Açısı (θ_maks)', value: s.overTop ? '>180' : fmt(s.thetaMaxDeg, 1), unit: '°' },
+          { label: 'Tepe Açısı (θ_maks)', value: fmt(s.thetaMaxDeg, 1), unit: '°' },
           { label: 'Enerji Kaybı', value: fmt(s.lossPct, 1), unit: '%' }
         ],
         headers: ['m (g)', 'M (kg)', 'v₀ (m/s)', 'v_ort (m/s)', 'h (cm)', 'Kayıp (%)'],
@@ -281,19 +307,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
-      const s = solveBallistic(st.mGram, st.mBlock, st.v0, st.length);
-      const ph = (Number(st.phase) || 0) % 4.0;
-      const tImpact = 0.72;
-      const struck = ph >= tImpact;
-
-      let theta = 0;
-      let flash = 0;
-      if (struck) {
-        const ts = ph - tImpact;
-        flash = clamp(1 - ts / 0.26, 0, 1);
-        const amp = s.overTop ? Math.PI * 0.96 : s.thetaMaxRad;
-        theta = amp * Math.sin(Math.min(Math.PI * 2.5, s.omega * ts * 1.15)) * Math.exp(-ts * 0.16);
-      }
+      const { solution: s, ph, tImpact, struck, theta, flash } = ballisticFrame(st);
 
       const frame = lab.drawScienceFrame(-7.15, 3.85, 7.15, -3.32, { radius: 14 });
       const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
@@ -313,20 +327,21 @@ export const GRADE12_ENRICHMENT_SIMS = [
       lab.drawLabBench(-2.32, -7.2, 7.2, { thickness: 0.42 });
       const benchY = lab.toScreen(0, -2.32).y;
       const pivX = lab.toScreen(-0.85, 2.55).x;
-      const pivY = lab.toScreen(-0.85, 2.55).y;
+      const pivY = s.thetaMaxRad > Math.PI / 2 ? fy + fh / 2 : lab.toScreen(-0.85, 2.55).y;
       const mastX = lab.toScreen(-3.65, 0).x;
       const beamRightX = lab.toScreen(2.25, 0).x;
       drawMetalRect(ctx, mastX - 8, pivY - 12, 16, benchY - (pivY - 12), { tone: 'anodized', dir: 'h', radius: 3, rivets: true });
       drawMetalRect(ctx, mastX - 14, pivY - 16, beamRightX - mastX + 18, 18, { tone: 'steel', radius: 4, rivets: true, bevel: true, shadow: 4 });
 
-      const rodPx = clamp(118 + (st.length - 0.5) * 34, 118, 168);
+      const swingRoom = s.thetaMaxRad > Math.PI / 2 ? (fh - 76) / 2 : fh - 72;
+      const rodPx = Math.min(Math.max(24, swingRoom), clamp(118 + (st.length - 0.5) * 34, 118, 168));
       const restX = pivX;
       const restY = pivY + rodPx;
       const blkW = clamp(54 + st.mBlock * 4.2, 54, 78);
       const blkH = 42;
       const curX = pivX + Math.sin(theta) * rodPx;
       const curY = pivY + Math.cos(theta) * rodPx;
-      const peakAng = s.overTop ? Math.PI * 0.96 : s.thetaMaxRad;
+      const peakAng = s.thetaMaxRad;
       const peakX = pivX + Math.sin(peakAng) * rodPx;
       const peakY = pivY + Math.cos(peakAng) * rodPx;
 
@@ -364,9 +379,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
 
         // Dashed projection + crisp rise height bracket h
         if (restY - peakY > 14) {
-          const sideW_h = clamp(fw * 0.27, fw < 540 ? Math.min(140, fw * 0.36) : 178, 224);
-          const sideX_h = fx + fw - sideW_h - 14;
-          const hBrX = Math.min(peakX + blkW * 0.72 + 24, sideX_h - 42);
+          const hBrX = restX - blkW * 0.5 - 36;
           ctx.save();
           ctx.setLineDash([4, 4]);
           ctx.strokeStyle = rgbaFromHex(PALETTE.emerald, 0.45);
@@ -477,7 +490,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         title: 'ORTAK ÇIKIŞ HIZI v_ort',
         value: fmt(s.vCommon, 2),
         unit: 'm/s',
-        sub: `θ_maks = ${s.overTop ? '>180° (Tam tur)' : fmt(s.thetaMaxDeg, 1) + '°'}`,
+        sub: `θ_maks = ${s.overTop ? '180° (Tam tur)' : fmt(s.thetaMaxDeg, 1) + '°'}`,
         accent: PALETTE.cyan,
         dark,
         radius: 9

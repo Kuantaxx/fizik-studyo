@@ -226,7 +226,7 @@ const courses = {
         'Denge tahtasındaki kuvvetin uygulama noktasıyla burada uygulama süresinin rollerini ayır.', { screen: 'advanced', base: { plotMode: 'impulse' }, seconds: 2 }),
       station('Çarpışma skorunu öngör', 'mode', ['elastic', 'inelastic'], 'İki çarpışma türü için toplam momentum bileşenlerini önceden tahmin et.',
         'Tahminini yatay ve düşey momentum kayıtlarıyla sına. Kinetik enerji için aynı yargı geçerli mi?',
-        'Önceki deneyde tek arabanın momentumunu değiştiren itme iki arabalı sistemde nasıl hesaba katılır?', { seconds: 1.7 }),
+        'Önceki deneyde tek arabanın momentumunu değiştiren itme iki arabalı sistemde nasıl hesaba katılır?', { seconds: 1.0 }),
       station('Yuvarlanma yarışını kur', 'theta', [15, 30], 'İki eğimde eşit dış yarıçaplı farklı cisimlerin ivmelerini sırala.',
         'Kütle dağılımı ile dönme eylemsizliği arasında nasıl bir ilişki önerirsin? İki eğimde sıralamayı karşılaştır.',
         'Çarpışma modelindeki kütle ve hız bilgisine yuvarlanmada hangi bilgi eklenmeli?'),

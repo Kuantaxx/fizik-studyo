@@ -5,7 +5,7 @@
  *  - FİZ.9.3.5-destek : Yüzen Bardağa Madenî Para Ekleme (Kaldırma Kuvveti)
  *  - FİZ.9.3.7-destek : İki Kâğıt Arasına Üfleme (Bernoulli Gösteri Deneyi)
  */
-import { CONST, clamp, fmt } from '../../core/math.js';
+import { CONST, clamp, fmt, routeDistance } from '../../core/math.js';
 import { PALETTE, drawRichText } from '../../core/canvas2d.js';
 import { drawGlassVessel, drawInstrumentPill, drawThermalSource, getStageLayout, drawStageHeader } from './g9_visual_kit.js';
 import {
@@ -18,6 +18,7 @@ import {
   drawStatusLED,
   drawShadedSphere,
   drawStudioBoard,
+  drawWoodBox,
   rgbaFromHex,
   rrect,
   sampleBounds,
@@ -118,12 +119,14 @@ export const GRADE9_SUPPORT_SIMS = [
           { label: 'Bileşke |R⃗|', value: fmt(rMag, 2), unit: 'br' },
           { label: 'Yatay (R_x)', value: String(rx), unit: 'br' },
           { label: 'Düşey (R_y)', value: String(ry), unit: 'br' },
-          { label: 'Yön Açısı', value: fmt(rDeg, 0), unit: '°' },
-          { label: 'Aradaki Açı (θ)', value: fmt(thetaAB, 0), unit: `° (|A|=${fmt(aMag, 1)}, |B|=${fmt(bMag, 1)})` }
+          { label: 'Yön Açısı', value: rMag ? fmt(rDeg, 0) : 'Tanımsız', unit: rMag ? '°' : '' },
+          { label: 'Aradaki Açı (θ)', value: aMag && bMag ? fmt(thetaAB, 0) : 'Tanımsız', unit: aMag && bMag ? '°' : '' }
         ],
         headers: ['A⃗ (x, y)', 'B⃗ (x, y)', 'R_x', 'R_y', '|R⃗| (br)'],
         row: [`(${ax}, ${ay})`, `(${bx}, ${by})`, String(rx), String(ry), fmt(rMag, 2)],
-        note: rMag < 1e-4
+        note: !aMag || !bMag
+          ? 'Sıfır vektörünün yönü tanımsız olduğu için iki vektör arasındaki açı belirlenemez.'
+          : rMag < 1e-4
           ? 'İki vektör eşit büyüklükte ve zıt yönlü olduğu için bileşke sıfır (R⃗ = 0⃗) oldu.'
           : `Kareleri sayarak kontrol edin: başlangıçtan ${rx >= 0 ? `${rx} sağa` : `${-rx} sola`}, ${ry >= 0 ? `${ry} yukarı` : `${-ry} aşağı`}.`,
         plot: {
@@ -1325,7 +1328,7 @@ export const GRADE9_SUPPORT_SIMS = [
       drawArrowPx(ctx, ox, oy, pXEnd.x, pXEnd.y, dark ? '#64748b' : '#475569', 1.6, 5.5);
       drawArrowPx(ctx, ox, oy, pYEnd.x, pYEnd.y, dark ? '#64748b' : '#475569', 1.6, 5.5);
       ctx.fillStyle = c.textMuted;
-      drawRichText(ctx, 'Doğu x (m)', pXEnd.x - 8, pXEnd.y + 16, compact ? 8 : 9.2, '700', 'right');
+      drawRichText(ctx, 'Doğu x (m)', pXEnd.x - 8, pXEnd.y - 12, compact ? 8 : 9.2, '700', 'right');
       drawRichText(ctx, 'Kuzey y (m)', pYEnd.x + 8, pYEnd.y + 2, compact ? 8 : 9.2, '700', 'left');
       ctx.restore();
 
@@ -1372,8 +1375,7 @@ export const GRADE9_SUPPORT_SIMS = [
       ];
       if (closed) segs.push({ x0: dx, y0: dy, x1: 0, y1: 0, len: hyp });
 
-      const travelDist = pathLen > 0.5 ? ((t * 22) % (pathLen + 14)) : 0;
-      const curS = Math.min(pathLen, travelDist);
+      const curS = routeDistance(t, pathLen);
       let rem = curS;
       let rxM = 0, ryM = 0, heading = 0;
       const trailPts = [pA];
@@ -1428,7 +1430,7 @@ export const GRADE9_SUPPORT_SIMS = [
         ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.roundRect(midX - 42, midY - 10, 84, 20, 6); ctx.fill(); ctx.stroke();
         ctx.fillStyle = dark ? '#6ee7b7' : '#047857';
-        drawRichText(ctx, `Δx⃗ = ${fmt(disp, 1)} m`, midX, midY, 9.2, '700', 'center');
+        drawRichText(ctx, `|Δr⃗| = ${fmt(disp, 1)} m`, midX, midY, 9.2, '700', 'center');
         ctx.restore();
       } else if (closed && curDisp > 1.2) {
         ctx.save();
@@ -1565,9 +1567,9 @@ export const GRADE9_SUPPORT_SIMS = [
 
       const infoX = barX + barW + 16;
       ctx.fillStyle = PALETTE.cyan;
-      drawRichText(ctx, `Anlık Alınan Yol: ${fmt(curS, 1)} / ${fmt(pathLen, 1)} m`, infoX, f.y + 17, compact ? 9 : 10.5, '700', 'left');
+      drawRichText(ctx, `Yol = ${fmt(curS, 1)} / ${fmt(pathLen, 1)} m`, infoX, f.y + 17, compact ? 9 : 10.5, '700', 'left');
       ctx.fillStyle = PALETTE.emerald;
-      drawRichText(ctx, `Anlık Yer Değiştirme: ${fmt(curDisp, 1)} m  (Fark: ${fmt(pathLen - disp, 1)} m)`, infoX, f.y + 36, compact ? 9 : 10.5, '700', 'left');
+      drawRichText(ctx, `|Δr| = ${fmt(curDisp, 1)} m  ·  Fark = ${fmt(Math.max(0, curS - curDisp), 1)} m`, infoX, f.y + 36, compact ? 9 : 10.5, '700', 'left', f.x + f.w - infoX - 6);
       ctx.restore();
 
       // Interactive drag handle at point C (mapped back to world coordinates)
@@ -1629,8 +1631,22 @@ export const GRADE9_SUPPORT_SIMS = [
       st.massKg = st.massKg ?? 1.0;
       st.material = st.material ?? 'oil';
       st.t = 0;
+      st.animT = 0;
+      st.heatProg = 1;
     },
-    update() {},
+    onControlChange(st) {
+      st.heatProg = 0.08;
+      st.animT = 0;
+    },
+    update(st, dt) {
+      const step = Math.min(0.05, Math.max(0, Number(dt) || 0));
+      st.animT = (st.animT || 0) + step;
+      if (st.animT <= step * 1.5 && (st.heatProg ?? 1) >= 0.99) {
+        st.heatProg = 0.05;
+      } else {
+        st.heatProg = Math.min(1, (st.heatProg ?? 0) + step * 0.28);
+      }
+    },
     measure(st) {
       const qJ = clamp(Number(st.heatKj) || 42, 5, 120) * 1000;
       const m = clamp(Number(st.massKg) || 1, 0.5, 2.0);
@@ -1664,79 +1680,101 @@ export const GRADE9_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
-      const { ctx } = lab;
+      const { ctx, colors: c } = lab;
       const dark = Boolean(lab.isDark);
       const qKj = clamp(Number(st.heatKj) || 42, 5, 120);
       const qJ = qKj * 1000;
       const m = clamp(Number(st.massKg) || 1, 0.5, 2.0);
-      const t = st.t || 0;
+      const t = st.animT || st.t || 0;
+      const prog = (st.animT && st.animT > 0.01) ? clamp(st.heatProg ?? 1, 0.05, 1) : 1;
       const mats = {
         oil: { name: 'Zeytinyağı', short: 'YAĞ', c: 1970, col: '#f59e0b', liquid: true, fluid: 'rgba(245, 158, 11, 0.48)', top: 'rgba(251, 191, 36, 0.80)' },
         al: { name: 'Alüminyum', short: 'ALÜMİNYUM', c: 900, col: '#94a3b8', liquid: false, tone: 'aluminum' },
         iron: { name: 'Demir', short: 'DEMİR', c: 450, col: '#ef4444', liquid: false, tone: 'dark' }
       };
       const mat = mats[st.material] || mats.oil;
-      const dTW = qJ / (m * CONST.c_water);
-      const dTM = qJ / (m * mat.c);
-      const powerNorm = clamp(qKj / 120, 0.16, 1.0);
+      const dTWFull = qJ / (m * CONST.c_water);
+      const dTMFull = qJ / (m * mat.c);
+      const dTW = dTWFull * prog;
+      const dTM = dTMFull * prog;
+      const curQKj = qKj * prog;
+      const powerNorm = clamp(qKj / 120, 0.18, 1.0);
+      const ratio = dTMFull / Math.max(0.01, dTWFull);
 
       lab.setView(0, 0, 14.8, '', 8.6);
       lab.drawStudioBay({ mode: 'heat' });
-      const bTL = lab.toScreen(-6.7, 3.65);
-      const bBR = lab.toScreen(6.7, -3.55);
-      drawStudioBoard(ctx, bTL.x, bTL.y, bBR.x - bTL.x, bBR.y - bTL.y, dark, {
-        radius: 13, accent: PALETTE.amber, gridStep: 26, bolts: true, bezel: 4
+
+      const L = getStageLayout(lab, { headerH: 50, footerH: 52, padX: 14, padY: 10, gap: 10 });
+      const compact = L.body.w < 580 || L.body.h < 225;
+      const uScale = clamp(Math.min(L.body.w / 740, L.body.h / 275), 0.62, 1.25);
+
+      // 1) Flagship Studio Header
+      drawStageHeader(ctx, L.header, `Öz Isı ve Sıcaklık Artışı · Su vs ${mat.name}`, {
+        subtitle: `Özdeş ısıtıcılar (${fmt(qKj, 0)} kJ · ${fmt(m, 1)} kg): öz ısısı küçük madde daha hızlı ısınır`,
+        badge: `Oran ${fmt(ratio, 2)}×`,
+        accent: PALETTE.amber,
+        dark
       });
-      lab.drawLabBench(-2.65, -6.35, 6.35, { thickness: 0.36, material: 'oak' });
 
-      const benchY = lab.toScreen(0, -2.65).y;
+      const { x: bx, y: by, w: bw, h: bh } = L.body;
 
-      const drawStation = (cxW, label, cVal, dT, col, spec) => {
-        const cx = lab.toScreen(cxW, 0).x;
-        const burnerW = 138;
-        const burnerH = 38;
+      // Atmospheric overhead thermal spotlight
+      ctx.save();
+      const spotG = ctx.createRadialGradient(bx + bw * 0.5, by + bh * 0.25, 16, bx + bw * 0.5, by + bh * 0.5, Math.max(bw, bh) * 0.7);
+      spotG.addColorStop(0, dark ? 'rgba(251,146,60,0.14)' : 'rgba(245,158,11,0.08)');
+      spotG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = spotG;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 12); ctx.fill();
+      ctx.restore();
+
+      // Grounded Walnut Studio Workbench
+      const benchH = clamp(18 * uScale, 14, 22);
+      const benchY = by + bh - benchH - 4;
+      drawWoodBox(ctx, bx + 4, benchY, bw - 8, benchH, { tone: dark ? 'walnut' : 'spruce', radius: 5, grains: 8, cleats: true, shadow: 6 });
+      drawBrassPin(ctx, bx + 18, benchY + benchH * 0.5, 3, 'brass');
+      drawBrassPin(ctx, bx + bw - 18, benchY + benchH * 0.5, 3, 'brass');
+
+      const drawStation = (cxPx, label, cVal, dT, col, spec, meterSide) => {
+        const burnerW = clamp(134 * uScale, 96, 152);
+        const burnerH = clamp(34 * uScale, 26, 40);
         const burnerY = benchY - burnerH + 2;
 
-        // Grounded shadow + glowing laboratory hotplate
-        drawContactShadow(ctx, cx, benchY + 3, burnerW * 0.56, 6, dark ? 0.45 : 0.24);
-        drawThermalSource(ctx, cx - burnerW * 0.5, burnerY, burnerW, burnerH, {
+        drawContactShadow(ctx, cxPx, benchY + 2, burnerW * 0.56, 5, dark ? 0.45 : 0.26);
+        drawThermalSource(ctx, cxPx - burnerW * 0.5, burnerY, burnerW, burnerH, {
           powerNorm, t, kind: 'coil'
         });
 
-        // Rising convective heat shimmer waves between coil and vessel
+        // Rising convective heat shimmer waves
         ctx.save();
         for (let k = -1; k <= 1; k++) {
-          const hx = cx + k * 28;
-          ctx.strokeStyle = rgbaFromHex('#fb923c', 0.28 + 0.32 * powerNorm);
+          const hx = cxPx + k * 24 * uScale;
+          ctx.strokeStyle = rgbaFromHex('#fb923c', 0.28 + 0.34 * powerNorm);
           ctx.lineWidth = 1.6;
           ctx.beginPath();
           for (let s = 0; s <= 12; s++) {
             const u = s / 12;
-            const wy = burnerY + 6 - u * 22;
-            const wx = hx + Math.sin(u * Math.PI * 2.5 - t * 6 + k) * 3.5;
+            const wy = burnerY + 5 - u * 20 * uScale;
+            const wx = hx + Math.sin(u * Math.PI * 2.5 - t * 6.5 + k) * 3.2;
             if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
           }
           ctx.stroke();
         }
         ctx.restore();
 
-        // Sample container: borosilicate beaker for liquids, machined calorimeter block for metals
-        const vW = 112;
-        const vH = clamp(92 + (m - 0.5) * 14, 92, 114);
-        const vX = cx - vW * 0.5;
+        const vW = clamp(106 * uScale, 78, 122);
+        const vH = clamp((88 + (m - 0.5) * 14) * uScale, 74, 118);
+        const vX = cxPx - vW * 0.5;
         const vY = burnerY - vH + 4;
-        const fillFrac = clamp(0.45 + (m - 0.5) * 0.24, 0.45, 0.84);
+        const fillFrac = clamp(0.46 + (m - 0.5) * 0.24, 0.46, 0.84);
+        const heatNorm = clamp(dT / 110, 0.05, 1);
 
-        // Ambient thermal halo proportional to temperature rise
-        const heatNorm = clamp(dT / 120, 0.05, 1);
+        // Ambient thermal glow halo
         ctx.save();
-        const halo = ctx.createRadialGradient(cx, vY + vH * 0.55, 10, cx, vY + vH * 0.55, vW * 0.88);
-        halo.addColorStop(0, rgbaFromHex(col, (dark ? 0.26 : 0.16) * heatNorm));
+        const halo = ctx.createRadialGradient(cxPx, vY + vH * 0.55, 8, cxPx, vY + vH * 0.55, vW * 0.86);
+        halo.addColorStop(0, rgbaFromHex(col, (dark ? 0.28 : 0.16) * heatNorm));
         halo.addColorStop(1, rgbaFromHex(col, 0));
         ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(cx, vY + vH * 0.55, vW * 0.88, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(cxPx, vY + vH * 0.55, vW * 0.86, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
 
         if (spec.liquid) {
@@ -1745,8 +1783,8 @@ export const GRADE9_SUPPORT_SIMS = [
             fluidColor: spec.fluid,
             fluidTopColor: spec.top,
             t,
-            waveAmp: 1.4 + heatNorm * 1.6,
-            bubbles: Math.round(2 + heatNorm * 10),
+            waveAmp: 1.2 + heatNorm * 1.8,
+            bubbles: Math.round(2 + heatNorm * 12),
             ticks: 5,
             dark
           });
@@ -1754,91 +1792,109 @@ export const GRADE9_SUPPORT_SIMS = [
           const blkH = vH * fillFrac;
           const blkY = vY + vH - blkH;
           drawMetalRect(ctx, vX + 6, blkY, vW - 12, blkH, {
-            tone: spec.tone, radius: 7, rivets: true, rivetInset: 6, shadow: 4
+            tone: spec.tone, radius: 7, bolts: true
           });
-          // Thermal infrared blush overlay on heated metal block
           ctx.save();
           rrect(ctx, vX + 6, blkY, vW - 12, blkH, 7);
           const tg = ctx.createLinearGradient(0, blkY + blkH, 0, blkY);
-          tg.addColorStop(0, rgbaFromHex('#ef4444', 0.42 * heatNorm));
-          tg.addColorStop(0.55, rgbaFromHex('#f97316', 0.22 * heatNorm));
-          tg.addColorStop(1, rgbaFromHex('#f59e0b', 0.05 * heatNorm));
+          tg.addColorStop(0, rgbaFromHex('#ef4444', 0.48 * heatNorm));
+          tg.addColorStop(0.55, rgbaFromHex('#f97316', 0.24 * heatNorm));
+          tg.addColorStop(1, rgbaFromHex('#f59e0b', 0.06 * heatNorm));
           ctx.fillStyle = tg;
           ctx.fill();
           ctx.restore();
-          // Thermometer probe well collar on top of metal block
-          drawMetalRect(ctx, cx - 10, blkY - 6, 20, 8, { tone: 'brass', radius: 2 });
+          drawMetalRect(ctx, cxPx - 10, blkY - 6, 20, 8, { tone: 'brass', radius: 2 });
         }
 
-        // Precision glass capillary thermometer mounted beside vessel with brass clamp
-        const thX = vX + vW + 24;
-        const thTop = vY - 14;
-        const thBot = vY + vH - 12;
+        // Precision capillary thermometer with brass mounting arm
+        const thX = vX + vW + 20 * uScale;
+        const thTop = vY - 12 * uScale;
+        const thBot = vY + vH - 10 * uScale;
         const thH = thBot - thTop;
-        const bulbR = 9.5;
+        const bulbR = 8.5 * uScale;
         const merFrac = clamp(dT / 100, 0.07, 1.0);
-        const merTop = thBot - bulbR - (thH - bulbR - 8) * merFrac;
+        const merTop = thBot - bulbR - (thH - bulbR - 6) * merFrac;
 
-        // Horizontal brass clamp arm connecting vessel rim to thermometer
-        drawMetalRect(ctx, vX + vW - 2, vY + 18, 22, 6, { tone: 'brass', radius: 2 });
-        drawBrassPin(ctx, thX, vY + 21, 3.2, 'steel');
+        drawMetalRect(ctx, vX + vW - 2, vY + 16 * uScale, 18 * uScale, 5.5 * uScale, { tone: 'brass', radius: 2 });
+        drawBrassPin(ctx, thX, vY + 18.8 * uScale, 3 * uScale, 'steel');
 
         ctx.save();
-        // Outer glass stem
-        ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(248, 250, 252, 0.94)';
+        ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(248,250,252,0.94)';
         ctx.strokeStyle = dark ? '#94a3b8' : '#475569';
-        ctx.lineWidth = 1.6;
-        rrect(ctx, thX - 6.5, thTop, 13, thH, 6.5);
-        ctx.fill();
-        ctx.stroke();
-
-        // Capillary mercury/alcohol column
+        ctx.lineWidth = 1.5;
+        rrect(ctx, thX - 6 * uScale, thTop, 12 * uScale, thH, 6 * uScale);
+        ctx.fill(); ctx.stroke();
         ctx.fillStyle = col;
-        rrect(ctx, thX - 3, merTop, 6, thBot - merTop, 3);
+        rrect(ctx, thX - 2.8 * uScale, merTop, 5.6 * uScale, thBot - merTop, 2.8 * uScale);
         ctx.fill();
-
-        // Spherical thermometer bulb with specular highlight
         drawShadedSphere(ctx, thX, thBot + 2, bulbR, col, { glow: 0.35 * heatNorm });
-
-        // Etched temperature scale graduations along stem
-        ctx.strokeStyle = dark ? 'rgba(226, 232, 240, 0.55)' : 'rgba(51, 65, 85, 0.55)';
-        for (let i = 0; i <= 5; i++) {
-          const gy = thBot - bulbR - ((thH - bulbR - 8) * i) / 5;
-          const maj = i % 2 === 0;
-          ctx.lineWidth = maj ? 1.2 : 0.8;
-          ctx.beginPath();
-          ctx.moveTo(thX + 6.5, gy);
-          ctx.lineTo(thX + (maj ? 13 : 10), gy);
-          ctx.stroke();
-        }
         ctx.restore();
 
-        lab.queueLabel(`${label} (c = ${cVal} J/kg·K)`, cxW, 1.75, { color: toneColor(col, dark), size: 10.8, bold: true });
+        // Station title cleanly above vessel
+        ctx.save();
+        ctx.fillStyle = toneColor(col, dark);
+        drawRichText(ctx, `${label} (c = ${cVal} J/kg·K)`, cxPx, vY - 22 * uScale, compact ? 9 : 10.5, '700', 'center');
+        ctx.restore();
+
+        // Recessed OLED digital meter beside each station
+        const mW = compact ? 104 : clamp(124 * uScale, 108, 138);
+        const mH = clamp(66 * uScale, 54, 74);
+        const mX = meterSide === 'left' ? bx + 12 : bx + bw - mW - 12;
+        const mY = by + 12;
+        drawDigitalMeter(ctx, mX, mY, mW, mH, {
+          title: `${label.toUpperCase()} ΔT`,
+          value: `+${fmt(dT, 1)}`,
+          unit: '°C',
+          sub: `Son: ${fmt(20 + dT, 1)} °C`,
+          accent: col,
+          dark,
+          ledOn: true,
+          radius: 9
+        });
       };
 
-      drawStation(-3.1, 'Su', 4184, dTW, PALETTE.cyan, {
+      drawStation(bx + bw * 0.28, 'Su', 4184, dTW, PALETTE.cyan, {
         liquid: true, fluid: 'rgba(14, 165, 233, 0.45)', top: 'rgba(125, 211, 252, 0.80)'
-      });
-      drawStation(2.85, mat.name, mat.c, dTM, mat.col, mat);
+      }, 'left');
+      drawStation(bx + bw * 0.70, mat.name, mat.c, dTM, mat.col, mat, 'right');
 
-      // Dual recessed backlit digital temperature-rise meters
-      const mW = 128, mH = 56;
-      drawDigitalMeter(ctx, bTL.x + 14, bTL.y + 14, mW, mH, {
-        title: 'SU ARTIŞI ΔT', value: `+${fmt(dTW, 1)}`, unit: '°C', accent: PALETTE.cyan, dark, radius: 9
-      });
-      drawDigitalMeter(ctx, bBR.x - mW - 14, bTL.y + 14, mW, mH, {
-        title: `${mat.short} ΔT`, value: `+${fmt(dTM, 1)}`, unit: '°C', accent: mat.col, dark, radius: 9
-      });
+      // 3) Docked Bottom Heat-Delivery Progress Strip
+      const f = L.footer;
+      ctx.save();
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+      ctx.lineWidth = 1.2;
+      rrect(ctx, f.x, f.y, f.w, f.h, 10);
+      ctx.fill(); ctx.stroke();
 
-      drawInstrumentPill(ctx, (bTL.x + bBR.x) * 0.5, bTL.y + 24, 'Özdeş Isı', `Q = ${fmt(qKj, 0)} kJ · m = ${fmt(m, 1)} kg`, {
-        accent: PALETTE.amber, dark, align: 'center'
-      });
+      const barX = f.x + 14;
+      const barW = Math.max(120, f.w * 0.40);
+      ctx.fillStyle = dark ? '#1e293b' : '#e2e8f0';
+      rrect(ctx, barX, f.y + 24, barW, 13, 6);
+      ctx.fill();
+      const qGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+      qGrad.addColorStop(0, '#f59e0b');
+      qGrad.addColorStop(1, '#ef4444');
+      ctx.fillStyle = qGrad;
+      rrect(ctx, barX, f.y + 24, Math.max(6, barW * prog), 13, 6);
+      ctx.fill();
 
-      lab.registerScrubHandle('heat_scrub', 0, -3.15, (dx, _dy, startVal) => {
+      ctx.fillStyle = c.textMuted;
+      drawRichText(ctx, `Aktarılan Isı: ${fmt(curQKj, 1)} / ${fmt(qKj, 0)} kJ`, barX, f.y + 13, compact ? 8.5 : 9.8, '700', 'left');
+
+      const infoX = barX + barW + 18;
+      ctx.fillStyle = PALETTE.cyan;
+      drawRichText(ctx, `Su: +${fmt(dTW, 1)} °C`, infoX, f.y + 18, compact ? 9 : 10.5, '700', 'left');
+      ctx.fillStyle = toneColor(mat.col, dark);
+      drawRichText(ctx, `${mat.name}: +${fmt(dTM, 1)} °C   ·   Kütle m = ${fmt(m, 1)} kg`, infoX, f.y + 36, compact ? 9 : 10.5, '700', 'left');
+      ctx.restore();
+
+      const wScrub = lab.toWorld(bx + bw * 0.5, benchY + benchH * 0.5);
+      lab.registerScrubHandle('heat_scrub', wScrub.x, wScrub.y, (dx, _dy, startVal) => {
         const base = Number.isFinite(startVal) ? startVal : qKj;
         st.heatKj = clamp(Math.round((base + dx * 0.4) / 5) * 5, 5, 120);
         st.syncUI?.();
-      }, { color: PALETTE.amber, radius: 14, axis: 'x', hint: '⇄ Verilen ısıyı (Q) sürükle', getValue: () => qKj });
+      }, { color: PALETTE.amber, radius: 16, axis: 'x', hint: '⇄ Verilen ısıyı (Q) sürükle', getValue: () => qKj });
     }
   }
 ];

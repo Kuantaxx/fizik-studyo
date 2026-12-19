@@ -2,7 +2,7 @@
  * 12. Sınıf TYMM Fizik — Kuvvet, Hareket, Tork, Momentum ve Kütle Çekimi
  * FİZ.12.1.1 (2B), FİZ.12.1.3 (2B), FİZ.12.1.6 (3B), FİZ.12.2.5 (2B)
  */
-import { CONST, clamp, deg2rad, rad2deg, fmt, sci, rk4Step } from '../../core/math.js';
+import { CONST, gliderLength, clamp, deg2rad, rad2deg, fmt, sci, rk4Step } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
 
@@ -570,27 +570,29 @@ export const GRADE12_MECHANICS = [
       this._resetCollision(state);
     },
     update(state, dt) {
-      const w1 = 0.85 + state.m1 * 0.1;
-      const w2 = 0.85 + state.m2 * 0.1;
+      const w1 = gliderLength(state.m1);
+      const w2 = gliderLength(state.m2);
       const minDist = (w1 + w2) * 0.5;
 
       if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 2.5);
 
-      // Stop cleanly once either cart reaches the end of the track (no endless auto-loop)
-      if (state.x1 < -6.2 || state.x1 > 6.2 || state.x2 < -6.2 || state.x2 > 6.2) {
-        state.x1 = clamp(state.x1, -6.2, 6.2);
-        state.x2 = clamp(state.x2, -6.2, 6.2);
-        state.finished = true;
-        return;
-      }
+      // Advance both carts to the same instant, even when the end is reached mid-step.
+      if (state.finished) return;
+      const timeToEnd = (x, v) => v === 0 ? Infinity : (Math.sign(v) * 6.2 - x) / v;
+      const advance = duration => {
+        const end = Math.min(timeToEnd(state.x1, state.v1), timeToEnd(state.x2, state.v2));
+        const elapsed = Math.max(0, Math.min(duration, end));
+        state.x1 += state.v1 * elapsed;
+        state.x2 += state.v2 * elapsed;
+        if (end <= duration) state.finished = true;
+      };
 
       const closingSpeed = state.v1 - state.v2;
       const gap = state.x2 - state.x1 - minDist;
       const contactTime = !state.collided && closingSpeed > 0 ? Math.max(0, gap / closingSpeed) : Infinity;
       const before = Math.min(dt, contactTime);
-      state.x1 += state.v1 * before;
-      state.x2 += state.v2 * before;
-      if (contactTime > dt) return;
+      advance(before);
+      if (state.finished || contactTime > dt) return;
 
       const { m1, m2, e } = state;
       const impulse = (1 + e) * closingSpeed / (1 / m1 + 1 / m2);
@@ -600,8 +602,7 @@ export const GRADE12_MECHANICS = [
       state.collided = true;
       state.flash = 1;
       state.impactX = state.x1 + w1 * 0.5;
-      state.x1 += state.v1 * (dt - before);
-      state.x2 += state.v2 * (dt - before);
+      advance(dt - before);
     },
     render2D(lab, state) {
       lab.setView(0, 0.5, 13.4);
@@ -692,8 +693,8 @@ export const GRADE12_MECHANICS = [
       });
       ctx.restore();
 
-      const w1 = 0.85 + state.m1 * 0.1;
-      const w2 = 0.85 + state.m2 * 0.1;
+      const w1 = gliderLength(state.m1);
+      const w2 = gliderLength(state.m2);
 
       // Brushed-metal air-track glider renderer
       const drawAirGlider = (wx, wWorld, accent, label, facingRight) => {
@@ -763,7 +764,8 @@ export const GRADE12_MECHANICS = [
           ctx.strokeStyle = '#e2e8f0';
           ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.arc(bx + dir * 2, by, 6, facingRight ? -Math.PI * 0.5 : Math.PI * 0.5, facingRight ? Math.PI * 0.5 : Math.PI * 1.5);
+          const radius = Math.min(6, ph * 0.39);
+          ctx.arc(bx - dir * (radius + ctx.lineWidth / 2), by, radius, facingRight ? -Math.PI * 0.5 : Math.PI * 0.5, facingRight ? Math.PI * 0.5 : Math.PI * 1.5);
           ctx.stroke();
         } else {
           ctx.fillStyle = '#f59e0b';
@@ -775,12 +777,16 @@ export const GRADE12_MECHANICS = [
         ctx.font = '700 11.5px "Outfit", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        drawRichCtxText(ctx, label, p.x, yTop + ph * 0.56);
+        if (pw < 46) {
+          lab.queueLabel(label, wx, -0.5 - 0.9, { color: accent, size: 10 });
+        } else {
+          drawRichCtxText(ctx, label, p.x, yTop + ph * 0.56, pw * 0.76);
+        }
         ctx.restore();
       };
 
-      drawAirGlider(state.x1, w1, PALETTE.blue, `m₁=${fmt(state.m1, 1)}kg`, true);
-      drawAirGlider(state.x2, w2, PALETTE.red, `m₂=${fmt(state.m2, 1)}kg`, false);
+      drawAirGlider(state.x1, w1, PALETTE.blue, `m₁ = ${fmt(state.m1, 1)} kg`, true);
+      drawAirGlider(state.x2, w2, PALETTE.red, `m₂ = ${fmt(state.m2, 1)} kg`, false);
 
       // Moving Center-of-Mass (KM) crosshair marker traveling at constant v_cm
       const mSum = state.m1 + state.m2;

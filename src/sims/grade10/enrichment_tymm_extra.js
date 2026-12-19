@@ -5,7 +5,7 @@
  *  - FİZ.10.2.5-zengin : ★ Enerji Tasarruflu Aydınlatma ve Akıllı Bina Modeli
  *  - FİZ.10.4.1-zengin : Sarkaç ve Yay Periyodu Matematiksel Modeli (T²–L / T²–m)
  */
-import { clamp, fmt, solveMultiMotion } from '../../core/math.js';
+import { clamp, fmt, observationTime, solveMultiMotion } from '../../core/math.js';
 import { drawRichCtxText } from '../../core/canvas2d.js';
 import {
   drawArrowPx,
@@ -141,14 +141,10 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       st.aB = st.aB ?? 2.5;
       st.timeS = st.timeS ?? 5;
       st.t = 0;
-      st.simT = 0;
+      st.simT = st.timeS;
     },
-    onControlChange(st, key) {
-      if (key === 'timeS') {
-        st.simT = clamp(st.timeS ?? 5, 0, 10);
-      } else {
-        st.simT = 0;
-      }
+    onControlChange(st) {
+      st.simT = clamp(st.timeS ?? 5, 0, 10);
     },
     update(st, dt) {
       const d = clamp(dt || 0, 0, 0.05);
@@ -159,7 +155,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       const vA = clamp(st.vA ?? 10, 2, 20);
       const vB0 = clamp(st.vB0 ?? 2, 0, 16);
       const aB = clamp(st.aB ?? 2.5, 0, 4);
-      const timeS = clamp(st.timeS ?? 5, 0, 10);
+      const timeS = observationTime(st);
       const r = solveMultiMotion(xA0, vA, vB0, aB, timeS);
       const curveFn = (t) => vB0 * t + 0.5 * aB * t * t;
       const secondaryFn = (t) => xA0 + vA * t;
@@ -211,7 +207,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       const vA = clamp(st.vA ?? 10, 2, 20);
       const vB0 = clamp(st.vB0 ?? 2, 0, 16);
       const aB = clamp(st.aB ?? 2.5, 0, 4);
-      const timeS = (st.t || 0) > 0.01 && Number.isFinite(st.simT) ? clamp(st.simT, 0, 10) : clamp(st.timeS ?? 5, 0, 10);
+      const timeS = observationTime(st);
       const r = solveMultiMotion(xA0, vA, vB0, aB, timeS);
       const compact = lab.height < 300 || lab.width < 540;
 
@@ -468,7 +464,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       lab.registerHandle('timeS', handleW.x, handleW.y, (wx) => {
         const sx = lab.toScreen(wx, 0).x;
         const tNew = ((sx - vtPlotX0) / vtPlotW) * 10;
-        st.timeS = clamp(Math.round(tNew * 2) / 2, 0, 10);
+        st.timeS = st.simT = clamp(Math.round(tNew * 2) / 2, 0, 10);
       }, { color: '#22c55e', radius: 8.5, hint: `Gözlem anı t = ${fmt(timeS, 1)} s` });
 
       drawStagePill(lab, 'top', `Çift Şeritli Otoyol · t = ${fmt(timeS, 1)} s  (Δx_fark = ${r.gap >= 0 ? '+' : ''}${fmt(r.gap, 1)} m)`, '#38bdf8', dark, { fontSize: 9.8, height: 21, mono: true });

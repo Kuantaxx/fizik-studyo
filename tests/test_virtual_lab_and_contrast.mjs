@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const sceneAudit = process.argv.includes('--scenes');
-const debugPort = sceneAudit ? 9248 : 9246;
+const auditVolume = process.argv.includes('--3d');
+const auditCanvas = process.argv.includes('--2d');
 const baseUrl = process.env.SIM_TEST_URL || 'http://127.0.0.1:8080/';
 const artifactDir = process.env.SIM_TEST_ARTIFACTS || fs.mkdtempSync(join(tmpdir(), 'fizik-studyo-screens-'));
 fs.mkdirSync(artifactDir, { recursive: true });
@@ -15,10 +16,10 @@ const chromeProfile = fs.mkdtempSync(join(tmpdir(), 'fizik-studyo-chrome-'));
 
 const chrome = spawn(chromeBin, [
   '--headless=new',
-  `--remote-debugging-port=${debugPort}`,
+  '--remote-debugging-port=0',
   '--enable-unsafe-swiftshader',
   // Allow native WebGL for the full catalogue. Chrome can fall back to SwiftShader.
-  ...(sceneAudit ? [] : ['--use-angle=swiftshader', '--disable-gpu-compositing']),
+  ...(sceneAudit || auditVolume ? [] : ['--use-angle=swiftshader', '--disable-gpu-compositing']),
   '--no-first-run',
   '--disable-extensions',
   '--disable-background-networking',
@@ -30,6 +31,8 @@ const chrome = spawn(chromeBin, [
 async function waitForTab() {
   for (let i = 0; i < 30; i++) {
     try {
+      // Each Chrome process owns its port, even for concurrent runs of the same audit.
+      const debugPort = Number(fs.readFileSync(join(chromeProfile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
       const r = await fetch(`http://127.0.0.1:${debugPort}/json`);
       if (r.ok) {
         const t = (await r.json()).find(x => x.type === 'page');
@@ -106,16 +109,53 @@ async function waitForTab() {
     await send('Emulation.setDeviceMetricsOverride', {
       width: 1440,
       height: 900,
-      deviceScaleFactor: sceneAudit ? 1 : 2,
+      deviceScaleFactor: sceneAudit || auditVolume ? 1 : 2,
       mobile: false
     });
 
-    console.log(sceneAudit ? '--- 2D/3D scene audit ---' : '--- TEST 1: Studio Homepage and 3D Stations ---');
+    console.log(auditVolume ? '--- 3D projection and contact audit ---' : auditCanvas ? '--- 2D canvas audit ---' : sceneAudit ? '--- 2D/3D scene audit ---' : '--- TEST 1: Studio Homepage and 3D Stations ---');
     await send('Page.navigate', { url: new URL('index.html', baseUrl).href });
     await new Promise(r => setTimeout(r, 1200));
     await waitForAppReady();
     await new Promise(r => setTimeout(r, 600));
 
+    if (auditVolume) {
+      const catalogue = await evaluate('window.__ALL_SIMS__.map(s => s.code)');
+      const rows = [];
+      for (let start=0; start<catalogue.length; start+=8) {
+        const batch = await evaluate(`import('./tests/physics_queries.mjs').then(m =>
+          m.auditPhysics({start:${start},end:${start+8},sizes:[[960,600],[640,640],[375,540]]}))`);
+        rows.push(...batch.rows);
+      }
+      const file = join(artifactDir,'volume-3d.json');
+      fs.writeFileSync(file,JSON.stringify(rows,null,2));
+      const failed = rows.filter(r=>r.errors.length || r.noSurface.length || r.flags.length ||
+        r.samples?.length!==9 || r.overlaps?.length);
+      if (catalogue.length!==184 || rows.length<198 || catalogue.some(c=>!rows.some(r=>r.code===c)))
+        throw Error('Incomplete 3D coverage');
+      if (failed.length) throw Error('3D failures in '+file+' '+failed.map(r=>r.code).join(', '));
+      console.log(rows.length+' screens, '+rows.reduce((n,r)=>n+r.rays,0)+' rays. Results in '+file);
+      return;
+    }
+    if (auditCanvas) {
+      const catalogue = await evaluate('window.__ALL_SIMS__.map(s => s.code)');
+      const rows = [];
+      for (let start = 0; start < catalogue.length; start += 16) {
+        const batch = await evaluate(`import('./tests/audit_2d.mjs').then(m =>
+          m.audit2D({start:${start},end:${start + 16},stress:true}))`);
+        rows.push(...batch);
+      }
+      const file = join(artifactDir, 'canvas-2d.json');
+      fs.writeFileSync(file, JSON.stringify(rows, null, 2));
+      const failures = rows.filter(r => r.errors.length || r.frames < 9 ||
+        r.issues.some(f => f.clipped.length || f.handles.length || f.collisions.length));
+      if (catalogue.length !== 184 || rows.length < 198 || catalogue.some(code => !rows.some(r => r.code === code))) {
+        throw Error('Incomplete 2D coverage');
+      }
+      console.log(`${catalogue.length} experiments, ${rows.length} screens, ${rows.reduce((sum, r) => sum+r.frames,0)} frames. Results in ${file}`);
+      if (failures.length) throw Error('2D failures: ' + failures.map(r => r.code).join(', '));
+      return;
+    }
     if (sceneAudit) {
       const catalogue = await evaluate('window.__ALL_SIMS__.map(s => s.code)');
       if (new Set(catalogue).size !== 184) throw Error('Expected 184 different simulations');
@@ -128,12 +168,18 @@ async function waitForTab() {
       const file = join(artifactDir, 'scene-audit.json');
       fs.writeFileSync(file, JSON.stringify(rows, null, 2));
       const rigs = new Set(rows.filter(r => r.three).map(r => r.code));
-      const failures = rows.filter(r => r.errors.length || r.drift.length || !r.cases);
+      const failures = rows.filter(r => r.errors.length || r.drift.length || r.missing?.length || r.restoration?.length || r.replay?.length || r.overlaps?.length || !r.cases);
       console.log(`${rows.length} screens, ${rigs.size} 3D experiments, ${rows.reduce((n, r) => n + r.cases, 0)} cases. Results in ${file}`);
       if (rows.length < 198 || rigs.size !== 184 || rows.some(r => !r.three) || catalogue.some(code => !rows.some(r => r.code === code))) {
         throw Error('Incomplete scene coverage');
       }
       if (failures.length) throw Error(JSON.stringify(failures));
+      const models = rows.filter(r => r.modelChecks);
+      if (new Set(models.map(r => r.code)).size !== 170 || models.length !== 180 ||
+          models.some(r => r.modelChecks < r.cases || !r.anchor || !r.replay)) {
+        throw Error('Incomplete catalogue parity coverage');
+      }
+      console.log(models.reduce((n,r)=>n+r.modelChecks,0) + ' catalogue checks across ' + models.length + ' screens.');
       const checked = rows.filter(r => r.parity);
       if (new Set(checked.map(r => r.code)).size !== 14 || checked.length !== 18 || checked.some(r => r.parity < r.cases)) {
         throw Error('Incomplete 2D/3D studio parity coverage');
@@ -162,7 +208,7 @@ async function waitForTab() {
               await new Promise(requestAnimationFrame);
               if (__appState__.viewMode === '${view}' && ('${view}' === '2d' || __appState__.ctx3D)) {
                 return __appState__.simState === window.__stateBeforeSwitch &&
-                  (__appState__.simState.activeScreen == null ? ${activeScreen == null} : __appState__.simState.activeScreen === ${JSON.stringify(activeScreen)});
+                  (__appState__.simState.activeScreen ?? null) === ${JSON.stringify(activeScreen ?? null)};
               }
             }
             return false;

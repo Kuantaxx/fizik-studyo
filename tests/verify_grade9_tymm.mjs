@@ -26,6 +26,7 @@ const expectedSupplementary = [
   'FİZ.9.3.7-destek',
   'FİZ.9.3.7-kanat',
   'FİZ.9.3.7-zengin',
+  'FİZ.9.4.1-genlesme',
   'FİZ.9.4.2-zengin',
   'FİZ.9.4.3-destek',
   'FİZ.9.4.4-buzsu',

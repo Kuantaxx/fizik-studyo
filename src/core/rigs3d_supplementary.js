@@ -3,7 +3,7 @@ import { compareMedia, pulsePair } from '../sims/grade10/wave_media.js';
  * Bespoke 3D Apparatus Rigs — 21 Supplementary TYMM Curriculum Experiments
  * Grades 9 (6), 10 (6), 11 (8), 12 (1)
  */
-import { CONST, electromagnetState, conicalPendulum, fmt, parallelWireForces, transmissionLine, calcEyeOptics, ROAD_SURFACES } from './math.js';
+import { CONST, overflowBalance, electromagnetState, conicalPendulum, fmt, parallelWireForces, transmissionLine, calcEyeOptics, ROAD_SURFACES } from './math.js';
 import {
   clamp, lerp, deg2rad, pbrMat, customMat, makeCordMat, addBench,
   makeHelixSpring, makeWheel3D, addBeakerWithFluid, addContactAO,
@@ -700,7 +700,7 @@ export function createSupplementaryRig3D(sim) {
         });
         obj.userData.partLabel = 'Cisim (3B Sürükle)';
 
-        const display = addInstrumentDisplay(vp, root, [0.26, 2.48, -0.35], 2.85, 0.86);
+        const display = addInstrumentDisplay(vp, root, [0.26, 2.48, -0.35], 2.85, 1.02);
         root.add(scale1Body, scale1Pan, scale2Body, scale2Pan, spout, spoutCollar, pourStream, dropGuide, anchor, cord, obj);
         const _rigPtLight = new THREE.PointLight(0x38bdf8, 0.85, 8);
         _rigPtLight.position.set(1.6, 2.6, 2.2);
@@ -733,62 +733,35 @@ export function createSupplementaryRig3D(sim) {
         ctx.pourStreamMat.color.setHex(fluidHex);
 
         const floorY = ctx.mainBaseY + 0.06;
-        const freeFrac = clamp(rhoObj / rhoFluid, 0, 1);
-        const targetSub = tethered ? 1.0 : freeFrac;
-        const tetherTaut = tethered && rhoObj < rhoFluid;
-        const floatY = ctx.brimY + (0.5 - freeFrac) * (half * 2);
-        let targetY;
-        if (tetherTaut) {
-          targetY = floorY + half + 0.34;
-        } else if (rhoObj < rhoFluid) {
-          targetY = floatY;
-        } else if (Math.abs(rhoObj - rhoFluid) < 1) {
-          targetY = (floorY + ctx.brimY) * 0.5;
-        } else {
-          targetY = floorY + half;
-        }
+        const {
+          curSubFrac: curSub, submergedFrac: targetSub, overflowFrac, curGOut, curDG1: dG1,
+          onBench, inTank, tetherEngaged, objY: modelY, vSpoutY, vBot, side
+        } = overflowBalance(st);
         const benchX = 2.68;
         const mainTopY = ctx.mainTopY ?? (ctx.mainBaseY + 1.55);
         const mouthY = ctx.brimY + half + 0.08;
         let objX = benchX;
         let objY = half;
-        let onBench = false;
-        let inTank = false;
-        let tetherEngaged = false;
         if (st._dragging) {
-          if (Number.isFinite(st._drag3DX) && Number.isFinite(st._drag3DY)) {
-            objX = st._drag3DX;
-            objY = st._drag3DY;
-          } else {
-            const ux = ((Number.isFinite(st._dragX) ? st._dragX : 5.9) - (-2.2)) / (5.9 - (-2.2));
-            const uy = ((Number.isFinite(st._dragY) ? st._dragY : -3.0) - (-2.1)) / (1.15 - (-2.1));
-            objX = lerp(ctx.mainX, benchX, clamp(ux, -0.32, 1.08));
-            objY = Math.max(half, floorY + half + uy * (ctx.brimY - floorY));
-          }
-          inTank = objX >= ctx.mainX - 0.68 && objX <= ctx.mainX + 0.68 && objY - half < mainTopY;
-        } else if (prog <= 1e-4) {
-          onBench = true;
-        } else if (prog < carryEnd) {
+          const ux = (st._dragX + 2.2) / 8.1;
+          objX = st._drag3DX ?? lerp(ctx.mainX, benchX, clamp(ux, -0.32, 1.08));
+          objY = st._drag3DY ?? Math.max(half, floorY + half + (modelY-vBot)*(ctx.brimY-floorY)/(vSpoutY-vBot));
+        } else if (inTank) {
+          objX = ctx.mainX;
+        } else if (!onBench) {
           const t = prog / carryEnd;
-          const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          const e = t < 0.5 ? 2*t*t : 1 - 2*(1-t)**2;
           const peakY = mainTopY + half + 0.35;
           objX = lerp(benchX, ctx.mainX, e);
-          const baseY = lerp(half, mouthY, e);
-          objY = baseY + Math.sin(Math.PI * e) * (peakY - (half + mouthY) * 0.5);
-        } else {
-          inTank = true;
-          objX = ctx.mainX;
-          const subP = (prog - carryEnd) / (1 - carryEnd);
-          if (tetherTaut) {
-            if (subP < 0.42) {
-              objY = lerp(mouthY, floatY, 1 - Math.pow(1 - subP / 0.42, 2.2));
-            } else {
-              tetherEngaged = true;
-              objY = lerp(floatY, targetY, 1 - Math.pow(1 - (subP - 0.42) / 0.58, 2.2));
-            }
-          } else {
-            objY = lerp(mouthY, targetY, 1 - Math.pow(1 - subP, 2.4));
-          }
+          objY = lerp(half, mouthY, e) + Math.sin(Math.PI * e) * (peakY - (half + mouthY) * 0.5);
+        }
+        if (inTank) {
+          // Align both surfaces during entry. Once fully submerged, map the
+          // remaining clearance to the floor of the smaller 3D vessel.
+          const clearance = modelY - side*0.5 - vBot - 0.04;
+          const descent = clamp(clearance / (vSpoutY - vBot - 0.04 - side), 0, 1);
+          objY = curSub >= 1 ? lerp(floorY + half, ctx.brimY - half, descent)
+            : ctx.brimY + half - 2*half*curSub + Math.max(0, modelY - side*0.5 - vSpoutY);
         }
         ctx.obj.position.set(objX, objY, 0);
         if (ctx.dropGuide) ctx.dropGuide.visible = onBench || Boolean(st._dragging);
@@ -799,9 +772,6 @@ export function createSupplementaryRig3D(sim) {
           orientCylinderSegment(vp.THREE, ctx.cord, ctx.mainX, floorY, 0, ctx.mainX, objY - half, 0, 1);
         }
 
-        const curSub = !inTank ? 0 : (prog >= 0.999 && !st._dragging ? targetSub : clamp((ctx.brimY - (objY - half)) / (half * 2), 0, 1));
-        const overflowFrac = Math.max(clamp(st.maxSubFrac || 0, 0, 1), curSub);
-        st.maxSubFrac = overflowFrac;
         const mainH = Math.max(0.4, 1.18 - Math.max(0, overflowFrac - curSub) * volL * 0.045);
         ctx.mainBeaker.fluid.scale.set(1, mainH, 1);
         ctx.mainBeaker.fluid.position.y = floorY + mainH * 0.5;
@@ -820,20 +790,6 @@ export function createSupplementaryRig3D(sim) {
           orientCylinderSegment(vp.THREE, ctx.pourStream, ctx.spTipX, ctx.spTipY, 0, ctx.spTipX, catchFloorY + catchH, 0, 1);
         }
 
-        const g0 = 9.81;
-        const gObj = rhoObj * volL * 1e-3 * g0;
-        const curGOut = rhoFluid * overflowVol * 1e-3 * g0;
-        const curFBuoy = rhoFluid * (volL * curSub) * 1e-3 * g0;
-        const floorGap = (objY - half) - floorY;
-        const contactFrac = !inTank || st._dragging ? 0 : (prog >= 0.995 ? 1 : clamp(1 - floorGap / 0.06, 0, 1));
-        const rawDG1 = !inTank
-          ? -curGOut
-          : st._dragging
-            ? (curFBuoy - curGOut)
-            : tetherTaut
-              ? (tetherEngaged ? Math.min(0, gObj - curGOut) : 0)
-              : (rhoObj > rhoFluid ? (gObj - curGOut) * contactFrac : 0);
-        const dG1 = Math.abs(rawDG1) < 0.005 ? 0 : rawDG1;
         const s1 = 80.0 + dG1;
         const s2 = 5.0 + curGOut;
         ctx.scale1Dial.needle.rotation.z = lerp(1.1, -1.1, clamp((s1 - 40) / 100, 0, 1));
@@ -4113,7 +4069,7 @@ export function createSupplementaryRig3D(sim) {
       },
       update3D(vp, ctx, state) {
         if (!ctx?.root) return;
-        const { isCrane, active, visibleTurns, ok, result } = electromagnetState(state ?? {});
+        const { isCrane, active, visibleTurns, ok, result, loadKg, fMagN } = electromagnetState(state ?? {});
         const windings = isCrane ? ctx.craneWindings : ctx.relayWindings;
         windings.forEach((ring, i) => {
           ring.visible = i < visibleTurns;
@@ -4124,7 +4080,9 @@ export function createSupplementaryRig3D(sim) {
         ctx.relayGrp.visible = !isCrane;
 
         if (isCrane) {
-          const magY = ok ? 1.85 : 0.92;
+          const lift = clamp(state.liftPos ?? (ok ? 1 : 0), 0, 1);
+          const magY = lerp(0.80, 1.85, lift);
+          ctx.ironLoad.scale.x = 1 + clamp((loadKg - 600) / 3000, -0.25, 0.35) / 1.38;
           ctx.magGrp.position.set(0.45, magY, 0);
           ctx.fieldRing.visible = active;
           orientCylinderSegment(vp.THREE, ctx.cordL, 0.26, 3.04, 0, 0.26, magY + 0.32, 0, 1);
@@ -4132,15 +4090,17 @@ export function createSupplementaryRig3D(sim) {
           ctx.ironLoad.position.set(0.45, ok ? magY - 0.59 : 0.21, 0);
           ctx.ironLoad.rotation.z = ok ? 0 : -0.06;
         } else {
-          ctx.armPivot.rotation.z = ok ? ctx.closedAngle : 0.22;
-          ctx.bulbMat.emissiveIntensity = ok ? 1.65 : 0.06;
+          const fraction = clamp(state.relayPos ?? (ok ? 1 : 0), 0, 1);
+          const closed = ok && fraction >= 0.995;
+          ctx.armPivot.rotation.z = closed ? ctx.closedAngle : lerp(0.22, ctx.closedAngle, fraction);
+          ctx.bulbMat.emissiveIntensity = closed ? 1.65 : 0.06;
         }
         if (ctx.display) {
-          const modeLabel = isCrane ? 'Hurda vinci' : 'Elektromekanik röle';
+          const modeLabel = isCrane ? `Vinç · ${loadKg} kg · ${fmt(fMagN/1000, 1)} kN` : 'Elektromekanik röle';
           ctx.display.paint(`${modeLabel}|${result}`, (g) => {
             g.fillStyle = '#e4f9ff';
             g.font = '700 32px system-ui';
-            g.fillText(modeLabel, 22, 50);
+            g.fillText(modeLabel, 22, 50, 465);
             g.fillStyle = ok ? '#4ade80' : '#fca5a5';
             g.font = '600 34px system-ui';
             g.fillText(result, 22, 108);

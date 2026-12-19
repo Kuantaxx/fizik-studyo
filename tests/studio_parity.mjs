@@ -105,6 +105,13 @@ export function checkStudioModel(row, rig, s, m) {
       near(model.pins[2].position.z, (30-s.dy)/20);
       near(model.lines[2].visible ? model.lines[2].scale.y*20 : 0, diag);
       near(m.plot.point.y, s.returnStart === 'yes' ? 0 : diag);
+      const total=s.dx+s.dy+(s.returnStart==='yes'?diag:0);
+      const distance=Math.min(total,22*(s.animT||s.t)%(total+14));
+      if (total>1) {
+        const back=diag ? Math.max(0,distance-s.dx-s.dy)/diag : 0;
+        near(model.runner.position.x*20+40, Math.min(distance,s.dx)-back*s.dx);
+        near(30-model.runner.position.z*20, Math.min(s.dy,Math.max(0,distance-s.dx))-back*s.dy);
+      }
       break;
     }
     case '9.4.3-destek': {

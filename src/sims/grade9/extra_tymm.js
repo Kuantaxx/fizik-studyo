@@ -2353,6 +2353,7 @@ export const GRADE9_EXTRA_TYMM = [
       // Keep the schematic heat-transfer rings within the calorimeter cutaway + ısıl denge rozeti
       {
         const pEq = lab.toScreen(0, compact ? 5.28 : 4.78);
+        pEq.y = Math.min(pEq.y, lab.toScreen(0, compact ? 4.42 : 4.02).y - 44);
         drawInstrumentPill(ctx, pEq.x, pEq.y, 'Isıl Denge', `T_denge = ${fmt(Td, 1)} °C · T₁=${fmt(curT1, 1)}° · T₂=${fmt(curT2, 1)}°`, {
           accent: dTNow < 1.0 ? PALETTE.emerald : PALETTE.amber,
           dark: lab.isDark,

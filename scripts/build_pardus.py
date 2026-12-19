@@ -390,7 +390,7 @@ def build_deb(version: str, app_files: list[tuple[str, Path]], mtime: int) -> Pa
         'Depends: python3 (>= 3.7)\n'
         'Recommends: firefox-esr | firefox | chromium | chromium-browser | xdg-utils\n'
         'Description: TYMM Fizik Laboratuvari — Pardus ETAP 19/23 akilli tahta surumu\n'
-        ' 9-12. sinif fizik ogretim programiyla uyumlu 184 etkilesimli 2B/3B\n'
+        ' 9-12. sinif fizik ogretim programiyla uyumlu 193 etkilesimli 2B/3B\n'
         ' deney, canli grafikler, Sokratik gorevler ve yerel Turkce seslendirmeler\n'
         ' iceren FATIH Faz 1 / Faz 2 / Faz 3 uyumlu cevrimdisi fizik laboratuvari.\n'
     ).encode('utf-8')

@@ -1,6 +1,6 @@
 # TYMM Sanal Fizik Laboratuarı
 
-TYMM Sanal Fizik Laboratuarı, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik programına yönelik 184 etkileşimli deney sunar. Deney kataloğundan 2B ve 3B düzeneklere, serbest laboratuvara, fizik şehrine ve Bilim Tarihi Müzesi'ne ulaşabilirsiniz.
+TYMM Sanal Fizik Laboratuarı, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. sınıf fizik programına yönelik 193 etkileşimli deney sunar. Deney kataloğundan 2B ve 3B düzeneklere, serbest laboratuvara, fizik şehrine ve Bilim Tarihi Müzesi'ne ulaşabilirsiniz.
 
 ## Tanıtım ve kullanım kılavuzları
 
@@ -32,7 +32,7 @@ TYMM Sanal Fizik Laboratuarı, Türkiye Yüzyılı Maarif Modeli (TYMM) 9–12. 
 
 HTTPS veya localhost üzerinden ilk çevrimiçi açılış tamamlanınca deneyler ve Ekin’in dokuz ana sayfa anlatımı çevrimdışı kullanıma hazır olur. Ekin yalnızca **Ekin’den dinle** seçildiğinde konuşur.
 
-184 deneyin Ekin ve Ahmet sesleriyle kaydedilmiş anlatımlarını internetsiz kullanmak için bir deney açın. **Araçlar → Sesler · indir** düğmesine basın ve sayacın **hazır** durumuna gelmesini bekleyin. Paketi indirmeden dinlediğiniz kayıtlar da tarayıcıda saklanır. Yerel proje klasöründen `index.html` açıldığında kayıtlar doğrudan diskten okunur. Canlı ölçümlerin seslendirilmesi için cihazın Türkçe sesi veya bir ses hizmeti gerekir.
+193 deneyin Ekin ve Ahmet sesleriyle kaydedilmiş anlatımlarını internetsiz kullanmak için bir deney açın. **Araçlar → Sesler · indir** düğmesine basın ve sayacın **hazır** durumuna gelmesini bekleyin. Paketi indirmeden dinlediğiniz kayıtlar da tarayıcıda saklanır. Yerel proje klasöründen `index.html` açıldığında kayıtlar doğrudan diskten okunur. Canlı ölçümlerin seslendirilmesi için cihazın Türkçe sesi veya bir ses hizmeti gerekir.
 
 Kamera, bazı cihaz sensörleri ve WebXR için tarayıcının güvenli bağlantı ve donanım koşulları geçerlidir. Sınıf yoklamasında aynı tarayıcı profilindeki sekmeler eşzamanlanır.
 
@@ -49,7 +49,7 @@ node tests/verify_deployment.mjs
 
 Tarayıcı testleri için Mac'te `./Fizik-Stüdyo.command --no-open` ile sunucuyu başlatın ve ayrı bir terminalde `npm run test:browser` çalıştırın. Testler Chrome ve varsayılan olarak `http://127.0.0.1:8080/` adresini kullanır. Gerekirse `CHROME_BIN` ve `SIM_TEST_URL` değişkenlerini ayarlayın.
 
-Aynı sunucuda `npm run test:scenes` komutu katalogdaki 2B ve 3B sahneleri yatay ve dikey boyutlarda sınar. Tarayıcı testlerini sırayla çalıştırın. 184 deneyin tamamında 2B ve 3B görünümler kullanılabilir. [9.46.104 denetim raporu](docs/deney-denetimi-9.46.104.md) yeni 14 düzeneğin sonuçlarını ve [3B görüntülerini](docs/studyo-3b-9.46.104.jpg) içerir. [Önceki denetim](docs/deney-denetimi-9.46.103.md) de arşivde yer alır.
+Aynı sunucuda `npm run test:scenes` komutu katalogdaki 2B ve 3B sahneleri yatay ve dikey boyutlarda sınar. Tarayıcı testlerini sırayla çalıştırın. 193 deneyin tamamında 2B ve 3B görünümler kullanılabilir. [9.46.104 denetim raporu](docs/deney-denetimi-9.46.104.md) yeni 14 düzeneğin sonuçlarını ve [3B görüntülerini](docs/studyo-3b-9.46.104.jpg) içerir. [Önceki denetim](docs/deney-denetimi-9.46.103.md) de arşivde yer alır.
 
 Vercel dağıtımı statik HTML, CSS ve JavaScript kullanır. Dağıtım ayarları [vercel.json](vercel.json) dosyasındadır.
 

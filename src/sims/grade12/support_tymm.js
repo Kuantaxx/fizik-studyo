@@ -232,7 +232,7 @@ export const GRADE12_SUPPORT_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Dik Kuvvetle Tork ve Kütle Merkezi',
+    title: 'Tork ve Kütle Merkezi',
     formula: 'τ = F · d  (α = 90°, sin 90° = 1) ,  Denge: F₁·d₁ = F₂·d₂',
     skill: 'FBAB10 • Dik Kuvvetlerle Tork Dengesini Adım Adım Kurma',
     outcome: 'Bir çubuğa uygulanan kuvvetlerin ve uygulama noktalarının dengeye etkisini sınar.',
@@ -255,10 +255,10 @@ export const GRADE12_SUPPORT_SIMS = [
       { color: '#22c55e', label: 'Kütle merkezi (KM)' }
     ],
     controls: [
-      { id: 'fLeft', label: 'Sol dik kuvvet (F₁)', min: 5, max: 40, step: 5, default: 20, unit: 'N' },
-      { id: 'dLeft', label: 'Sol uzaklık (d₁)', min: 1, max: 5, step: 0.5, default: 3, unit: 'm' },
-      { id: 'fRight', label: 'Sağ dik kuvvet (F₂)', min: 5, max: 40, step: 5, default: 25, unit: 'N' },
-      { id: 'dRight', label: 'Sağ uzaklık (d₂)', min: 1, max: 5, step: 0.5, default: 2, unit: 'm' }
+      { id: 'fLeft', label: 'Sol dik kuvvet', min: 5, max: 40, step: 5, default: 20, unit: 'N' },
+      { id: 'dLeft', label: 'Sol uzaklık', min: 1, max: 5, step: 0.5, default: 3, unit: 'm' },
+      { id: 'fRight', label: 'Sağ dik kuvvet', min: 5, max: 40, step: 5, default: 25, unit: 'N' },
+      { id: 'dRight', label: 'Sağ uzaklık', min: 1, max: 5, step: 0.5, default: 2, unit: 'm' }
     ],
     presets: [
       { label: 'Farklı kollar', values: { fLeft: 20, dLeft: 3, fRight: 30, dRight: 3 } },
@@ -327,7 +327,7 @@ export const GRADE12_SUPPORT_SIMS = [
           ? `Sol tork ${fmt(tLeft, 1)} N·m · Sağ tork ${fmt(tRight, 1)} N·m`
           : `Uygulama noktasını değiştirdiğinde net tork nasıl değişiyor?`,
         plot: {
-          title: 'Sağ Uzaklığa (d₂) Göre Net Tork',
+          title: 'Sağ Uzaklığa Göre Net Tork',
           xLabel: 'Sağ uzaklık d₂ (m)',
           yLabel: 'Net tork τ_net (N·m)',
           xMin: 1,
@@ -437,7 +437,7 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.lineTo(xm, whole ? beamH * 0.5 : 0);
         ctx.stroke();
         if (whole && m !== 0) {
-          richText(ctx, `${Math.abs(m / 2)}m`, xm, beamH * 0.5 + 9, `700 ${compact ? 7.2 : 8.4}px ${FONT_MONO}`, dark ? '#cbd5e1' : '#334155');
+          richText(ctx, `${Math.abs(m / 2)}m`, xm, beamH * 0.5 + 11, `700 ${compact ? 7.2 : 8.4}px ${FONT_MONO}`, dark ? '#f8fafc' : '#0f172a');
         }
       }
 
@@ -506,7 +506,7 @@ export const GRADE12_SUPPORT_SIMS = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: false,
-    title: 'Hazır Veri Tablosuyla Yay Deneyi',
+    title: 'Temel Yay Deneyi',
     formula: 'F = k · x  ⇒  k = F / x  (F–x grafiğinin eğimi)',
     skill: 'FBAB8 • Hazır F–x Veri Setinden Yay Sabitini (k) Çıkarma',
     outcome: 'Üç yay için ölçülen kuvvet ve uzama verilerini grafiğe aktarır ve eğimleri karşılaştırır.',
@@ -540,12 +540,12 @@ export const GRADE12_SUPPORT_SIMS = [
         ]
       },
       { id: 'rowIdx', label: 'Tablo ölçüm satırı', min: 1, max: 5, step: 1, default: 3, unit: '. satır' },
-      { id: 'extraLoadN', label: 'İnce ek kuvvet (ΔF)', min: 0, max: 10, step: 1, default: 0, unit: 'N' }
+      { id: 'extraLoadN', label: 'İnce ek kuvvet', min: 0, max: 10, step: 1, default: 0, unit: 'N' }
     ],
     presets: [
-      { label: 'Orta Yay · 3. Satır (15 N)', values: { springKey: 'mid', rowIdx: 3, extraLoadN: 0 } },
+      { label: 'Orta Yay · 3. Satır', values: { springKey: 'mid', rowIdx: 3, extraLoadN: 0 } },
       { label: 'Yumuşak Yay · 2. Satır', values: { springKey: 'soft', rowIdx: 2, extraLoadN: 0 } },
-      { label: 'Sert Yay · 5. Satır (25 N)', values: { springKey: 'stiff', rowIdx: 5, extraLoadN: 0 } }
+      { label: 'Sert Yay · 5. Satır', values: { springKey: 'stiff', rowIdx: 5, extraLoadN: 0 } }
     ],
     probe: {
       question: 'Hazır bir Hooke yasası tablosunda 15 N kuvvet uygulandığında 30 cm uzayan yayın sabiti k kaç N/m’dir?',
@@ -948,7 +948,7 @@ export const GRADE12_SUPPORT_SIMS = [
     theme: 'Dalgalar',
     mode: '2d',
     supports3D: false,
-    title: 'Su Dalgası Analojisiyle Çift Yarıkta Işık Girişimi',
+    title: 'Çift Yarıkta Işık Girişimi',
     formula: 'Δx = (λ · L) / d  ·  Katar ↔ Aydınlık  ·  Düğüm ↔ Karanlık',
     skill: 'FBAB5 • Mekanik Dalga Girişimiyle Işık Girişimini Analojiyle Eşleştirme',
     outcome: 'Su leğenindeki iki kaynaklı girişim desenini Young çift yarık ışık ekranıyla yan yana görerek katar–aydınlık ve düğüm–karanlık eşleştirmesini kavrar.',
@@ -971,12 +971,12 @@ export const GRADE12_SUPPORT_SIMS = [
       { color: '#0ea5e9', label: 'Su dalgası tepeleri' }
     ],
     controls: [
-      { id: 'lambdaNm', label: 'Dalga boyu (λ)', min: 400, max: 700, step: 20, default: 560, unit: 'nm' },
-      { id: 'slitMm', label: 'Kaynak / yarık aralığı (d)', min: 0.15, max: 0.6, step: 0.05, default: 0.3, unit: 'mm' },
-      { id: 'screenM', label: 'Perde uzaklığı (L)', min: 0.8, max: 2.4, step: 0.2, default: 1.6, unit: 'm' }
+      { id: 'lambdaNm', label: 'Dalga boyu', min: 400, max: 700, step: 20, default: 560, unit: 'nm' },
+      { id: 'slitMm', label: 'Kaynak / yarık aralığı', min: 0.15, max: 0.6, step: 0.05, default: 0.3, unit: 'mm' },
+      { id: 'screenM', label: 'Perde uzaklığı', min: 0.8, max: 2.4, step: 0.2, default: 1.6, unit: 'm' }
     ],
     presets: [
-      { label: 'Yeşil Işık (540 nm)', values: { lambdaNm: 540, slitMm: 0.3, screenM: 1.6 } },
+      { label: 'Yeşil Işık', values: { lambdaNm: 540, slitMm: 0.3, screenM: 1.6 } },
       { label: 'Kırmızı · Geniş Saçak', values: { lambdaNm: 680, slitMm: 0.2, screenM: 2.0 } },
       { label: 'Mor · Sık Saçak', values: { lambdaNm: 420, slitMm: 0.5, screenM: 1.2 } }
     ],
@@ -1210,6 +1210,9 @@ export const GRADE12_SUPPORT_SIMS = [
         ctx.moveTo(ex + 2, y);
         ctx.lineTo(ex + 12, y);
         ctx.stroke();
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+        rrect(ctx, ex + 12, y - 5.5, 16, 11, 3);
+        ctx.fill();
         richText(ctx, lbl, ex + 14, y, `700 7.0px ${FONT_MONO}`, col, 'left');
       };
       markFringe(midY, 'A₀', '#ffffff');
@@ -1265,7 +1268,7 @@ export const GRADE12_SUPPORT_SIMS = [
     theme: 'Madde ve Doğası',
     mode: '2d',
     supports3D: false,
-    title: 'Fotoelektrik Analojisi: GSM Faturası ve 1 Kuruş (Planck)',
+    title: 'Fotoelektrik Etki Analojisi',
     formula: 'E_foton = n·(1 kr) ↔ h·f ,  E_k = E_foton − E₀  (Para üstü)',
     skill: 'FBAB5 • Kuantumlu Enerji ve Eşik Koşulunu Günlük Analojiyle Kavrama',
     outcome: 'Fotoelektrik etkideki (fotoelektrik olay) eşik enerjisini (E₀) GSM faturası minimum ödeme tutarına, Planck sabitini (h) ise 1 kuruşluk en küçük para birimine benzeterek elektron kopma koşulunu açıklar.',
@@ -1288,15 +1291,15 @@ export const GRADE12_SUPPORT_SIMS = [
       { color: '#22c55e', label: 'Kinetik enerji / Para üstü (E_k)' }
     ],
     controls: [
-      { id: 'coins', label: 'Ödeme (1 kr adedi ↔ f)', min: 50, max: 600, step: 25, default: 375, unit: 'kr' },
-      { id: 'billKurus', label: 'Min. fatura (↔ E₀)', min: 150, max: 400, step: 25, default: 250, unit: 'kr' },
-      { id: 'photonCount', label: 'Foton / kişi sayısı (I)', min: 1, max: 5, step: 1, default: 3, unit: 'adet' }
+      { id: 'coins', label: 'Ödeme', min: 50, max: 600, step: 25, default: 375, unit: 'kr' },
+      { id: 'billKurus', label: 'Min. fatura', min: 150, max: 400, step: 25, default: 250, unit: 'kr' },
+      { id: 'photonCount', label: 'Foton / kişi sayısı', min: 1, max: 5, step: 1, default: 3, unit: 'adet' }
     ],
     presets: [
-      { label: 'Yetersiz Bakiye (200 < 250)', values: { coins: 200, billKurus: 250, photonCount: 5 } },
-      { label: 'Tam Eşik (250 = 250)', values: { coins: 250, billKurus: 250, photonCount: 2 } },
-      { label: 'Para Üstlü (375 > 250)', values: { coins: 375, billKurus: 250, photonCount: 3 } },
-      { label: 'Yüksek Enerji (550 kr)', values: { coins: 550, billKurus: 200, photonCount: 4 } }
+      { label: 'Yetersiz Bakiye', values: { coins: 200, billKurus: 250, photonCount: 5 } },
+      { label: 'Tam Eşik', values: { coins: 250, billKurus: 250, photonCount: 2 } },
+      { label: 'Para Üstlü', values: { coins: 375, billKurus: 250, photonCount: 3 } },
+      { label: 'Yüksek Enerji', values: { coins: 550, billKurus: 200, photonCount: 4 } }
     ],
     probe: {
       question: 'GSM faturası minimum 300 kr (E₀ = 3,0 eV) iken gişeye ayrı ayrı 200 kr (2,0 eV) getiren 5 kişi/foton kaç elektron sökebilir?',
@@ -1608,27 +1611,48 @@ export const GRADE12_SUPPORT_SIMS = [
       // 4) Docked Bottom Telemetry Strip (zero overlapping floating pills)
       const f = L.footer;
       ctx.save();
-      ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.92)';
-      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.22)' : 'rgba(15,23,42,0.12)';
+      ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.08)';
+      rrect(ctx, f.x, f.y + 2, f.w, f.h, 10);
+      ctx.fill();
+
+      ctx.fillStyle = dark ? 'rgba(15,23,42,0.88)' : 'rgba(255,255,255,0.94)';
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.24)' : 'rgba(15,23,42,0.14)';
       ctx.lineWidth = 1.2;
       rrect(ctx, f.x, f.y, f.w, f.h, 10);
       ctx.fill(); ctx.stroke();
 
-      const cols = [
-        { k: 'FOTON (E_f)', v: `${fmt(coins / 100, 2)} eV (${fmt(coins, 0)} kr)`, col: phHex },
-        { k: 'EŞİK (E₀)', v: `${fmt(bill / 100, 2)} eV (${fmt(bill, 0)} kr)`, col: '#ef4444' },
-        { k: 'KOPAN ELEKTRON', v: `${unlocked ? nPh : 0} adet`, col: unlocked ? '#22c55e' : '#94a3b8' },
-        { k: 'GÖRELİ HIZ', v: unlocked ? `%${fmt(speedNorm * 100, 0)}` : 'Kopma yok', col: unlocked ? '#38bdf8' : '#94a3b8' }
-      ];
-      const colW = f.w / cols.length;
+      if (f.w > 24) {
+        ctx.strokeStyle = dark ? 'rgba(255,255,255,0.11)' : 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(f.x + 10, f.y + 1.1);
+        ctx.lineTo(f.x + f.w - 10, f.y + 1.1);
+        ctx.stroke();
+      }
+
+      const colW = f.w / 4;
+      const tightCols = colW < 116;
+      const cols = tightCols
+        ? [
+            { k: 'FOTON E_f', v: `${fmt(coins / 100, 2)} eV`, col: phHex },
+            { k: 'EŞİK E₀', v: `${fmt(bill / 100, 2)} eV`, col: '#ef4444' },
+            { k: 'KOPAN e⁻', v: `${unlocked ? nPh : 0} e⁻`, col: unlocked ? '#22c55e' : '#94a3b8' },
+            { k: 'GÖRELİ HIZ', v: unlocked ? `%${fmt(speedNorm * 100, 0)}` : 'Yok', col: unlocked ? '#38bdf8' : '#94a3b8' }
+          ]
+        : [
+            { k: 'FOTON (E_f)', v: `${fmt(coins / 100, 2)} eV (${fmt(coins, 0)} kr)`, col: phHex },
+            { k: 'EŞİK (E₀)', v: `${fmt(bill / 100, 2)} eV (${fmt(bill, 0)} kr)`, col: '#ef4444' },
+            { k: 'KOPAN ELEKTRON', v: `${unlocked ? nPh : 0} adet`, col: unlocked ? '#22c55e' : '#94a3b8' },
+            { k: 'GÖRELİ HIZ', v: unlocked ? `%${fmt(speedNorm * 100, 0)}` : 'Kopma yok', col: unlocked ? '#38bdf8' : '#94a3b8' }
+          ];
       cols.forEach((item, idx) => {
         const cxCol = f.x + idx * colW + colW * 0.5;
         if (idx > 0) {
           ctx.strokeStyle = dark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.10)';
           ctx.beginPath(); ctx.moveTo(f.x + idx * colW, f.y + 9); ctx.lineTo(f.x + idx * colW, f.y + f.h - 9); ctx.stroke();
         }
-        richText(ctx, item.k, cxCol, f.y + 15, `700 ${compact ? 7.5 : 8.5}px ${FONT_UI}`, dark ? '#94a3b8' : '#64748b');
-        richText(ctx, item.v, cxCol, f.y + 34, `700 ${compact ? 8.6 : 10.2}px ${FONT_MONO}`, toneColor(item.col, dark));
+        richText(ctx, item.k, cxCol, f.y + 15, `700 ${tightCols ? 7.2 : (compact ? 7.5 : 8.5)}px ${FONT_UI}`, dark ? '#94a3b8' : '#64748b');
+        richText(ctx, item.v, cxCol, f.y + 34, `700 ${tightCols ? 8.0 : (compact ? 8.6 : 10.2)}px ${FONT_MONO}`, toneColor(item.col, dark));
       });
       ctx.restore();
     }
@@ -1648,7 +1672,7 @@ export const GRADE12_SUPPORT_SIMS = [
     theme: 'Madde ve Doğası',
     mode: '2d',
     supports3D: false,
-    title: 'Diyotun Düz ve Ters Bağlanması (Tek Yönlü Valf)',
+    title: 'Diyotun Düz ve Ters Bağlanması',
     formula: 'Düz (V > 0,7 V): I = (V − 0,7) / R  ,  Ters: I = 0',
     skill: 'FBAB5 • Diyotun Tek Yönlü Akım Geçirme Özelliğini Gözlemleme',
     outcome: 'Silisyum diyotun devreye düz ve ters bağlandığında lambanın yanma durumunu tek yönlü su çekvalfi analojisiyle ilişkilendirir.',
@@ -1681,14 +1705,14 @@ export const GRADE12_SUPPORT_SIMS = [
           { value: 'reverse', label: 'Ters Bağlama (+ → Katot N)' }
         ]
       },
-      { id: 'voltage', label: 'Pil gerilimi (V)', min: 0, max: 6, step: 0.1, default: 3.0, unit: 'V' },
-      { id: 'resistor', label: 'Koruma direnci (R)', min: 50, max: 300, step: 25, default: 100, unit: 'Ω' }
+      { id: 'voltage', label: 'Pil gerilimi', min: 0, max: 6, step: 0.1, default: 3.0, unit: 'V' },
+      { id: 'resistor', label: 'Koruma direnci', min: 50, max: 300, step: 25, default: 100, unit: 'Ω' }
     ],
     presets: [
-      { label: 'Düz · Eşik Altı (0,4 V)', values: { bias: 'forward', voltage: 0.4, resistor: 100 } },
-      { label: 'Düz · Lamba Yanıyor (3 V)', values: { bias: 'forward', voltage: 3.0, resistor: 100 } },
-      { label: 'Düz · Parlak (5,7 V)', values: { bias: 'forward', voltage: 5.7, resistor: 100 } },
-      { label: 'Ters · Akım Yok (5 V)', values: { bias: 'reverse', voltage: 5.0, resistor: 100 } }
+      { label: 'Düz · Eşik Altı', values: { bias: 'forward', voltage: 0.4, resistor: 100 } },
+      { label: 'Düz · Lamba Yanıyor', values: { bias: 'forward', voltage: 3.0, resistor: 100 } },
+      { label: 'Düz · Parlak', values: { bias: 'forward', voltage: 5.7, resistor: 100 } },
+      { label: 'Ters · Akım Yok', values: { bias: 'reverse', voltage: 5.0, resistor: 100 } }
     ],
     probe: {
       question: 'Eşik gerilimi 0,7 V olan silisyum diyot, 100 Ω direnç ve 3,7 V’luk pil düz bağlandığında devreden kaç mA akım geçer?',
@@ -1727,7 +1751,7 @@ export const GRADE12_SUPPORT_SIMS = [
             ? `Düz bağlantı · Akım ${fmt(iMa, 1)} mA`
             : `Pil gerilimi (${fmt(v, 1)} V) silisyum eşiğinin (0,7 V) altında; biraz daha artırın.`,
         plot: {
-          title: 'Diyot Akım–Gerilim (I–V) Karakteristiği',
+          title: 'Diyot Akım – Gerilim Karakteristiği',
           xLabel: 'Pil gerilimi V (V)',
           yLabel: 'Akım I (mA)',
           xMin: 0,
@@ -1922,7 +1946,7 @@ export const GRADE12_SUPPORT_SIMS = [
           ctx.beginPath();
           ctx.arc(cxP, rowY, compact ? 3.2 : 4.0, 0, Math.PI * 2);
           ctx.fill();
-          richText(ctx, isHole ? '+' : '−', cxP, rowY + 0.3, `800 ${compact ? 5.6 : 6.6}px ${FONT_MONO}`, '#0f172a');
+          richText(ctx, isHole ? '+' : '−', cxP, rowY + 0.3, `800 ${compact ? 6.8 : 7.6}px ${FONT_MONO}`, '#0f172a');
         }
       }
       ctx.restore();
@@ -2053,7 +2077,7 @@ export const GRADE12_SUPPORT_SIMS = [
       ctx.lineTo(anchorX, anchorY);
       ctx.stroke();
       drawBrassPin(ctx, anchorX, anchorY, 2.1, 'brass');
-      richText(ctx, 'Yay ↔ 0,7 V', anchorX + 6, anchorY, `700 ${compact ? 6.5 : 7.5}px ${FONT_MONO}`, toneColor('#f59e0b', dark), 'left');
+      richText(ctx, 'Yay ↔ 0,7 V', anchorX + 14, anchorY, `700 ${compact ? 6.5 : 7.5}px ${FONT_MONO}`, toneColor('#f59e0b', dark), 'left');
 
       ctx.save();
       ctx.translate(vx, pTop + 2.5);

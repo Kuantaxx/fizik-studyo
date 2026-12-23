@@ -41,7 +41,7 @@ function checkDiscovery(code, model, s, m) {
     if (id === 0) near((part('screen').position.x+0.65)/1.8, s.screenCm/30);
     if (id === 2) near(part('wheel').rotation.z, -2*Math.PI*s.phase*(8+0.48*s.flowPct)/60);
     if (id === 3) {
-      const a = 5/7*9.81*Math.sin(s.rampDeg*radians);
+      const a = 5/7*10*Math.sin(s.rampDeg*radians);
       near(m.plot.point.y, a);
       const t = s.phase % (Math.sqrt(16/a)+1.1);
       near(8*(1+part('marble').position.x/3.12), Math.min(8, a*t*t/2));
@@ -106,7 +106,7 @@ export function checkStudioModel(row, rig, s, m) {
       near(model.lines[2].visible ? model.lines[2].scale.y*20 : 0, diag);
       near(m.plot.point.y, s.returnStart === 'yes' ? 0 : diag);
       const total=s.dx+s.dy+(s.returnStart==='yes'?diag:0);
-      const distance=Math.min(total,22*(s.animT||s.t)%(total+14));
+      const distance=Math.min(total,22*(s.animT||s.t));
       if (total>1) {
         const back=diag ? Math.max(0,distance-s.dx-s.dy)/diag : 0;
         near(model.runner.position.x*20+40, Math.min(distance,s.dx)-back*s.dx);
@@ -118,7 +118,7 @@ export function checkStudioModel(row, rig, s, m) {
       const values = [4184, {oil:1970, al:900, iron:450}[s.material]].map(c => 1000*s.heatKj/(c*s.massKg));
       const range = 10*Math.ceil(Math.max(...values)/10);
       near(m.plot.point.y, values[1]);
-      model.vessels.forEach((v,i) => near(v.column.scale.y*range/1.8, values[i]));
+      model.vessels.forEach((v,i) => near(v.column.scale.y*range/1.8, values[i]*(s.heatProg??1)));
       break;
     }
     case '10.2.1-destek':

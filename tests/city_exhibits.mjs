@@ -30,6 +30,10 @@ try {
     assert.ok(far(wave) && far(stations[0]), 'Nearest and active stations get priority');
     assert.ok(stations.every((s) => scene.getObjectByName(s.name).children.length >= 3));
   }
+  const compactScene = new T.Scene();
+  const compact = createExhibits(T, compactScene);
+  compact.update(camera, 0, settings, true, true, true);
+  assert.equal(stations.filter((s) => compactScene.getObjectByName('Uzak görünüm · ' + s.name)).length, 1);
   const sheet = scene.getObjectByName('Dalga yüzeyi').geometry;
   const { position, normal } = sheet.attributes;
   exhibits.start(wave, 1, 6, 10);

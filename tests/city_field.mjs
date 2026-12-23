@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { ALL_SIMS, curriculumCode } from '../src/sims/index.js';
-import { journalCSV } from '../src/core/city_webgl/field_journal.js';
+import { getFieldLocale, setFieldLocale, fieldNumber } from '../src/core/city_webgl/field_i18n.js';
+import { journalCSV, journalJSON, readMeasurements } from '../src/core/city_webgl/field_journal.js';
 import { stations, stationComparison } from '../src/core/city_webgl/stations.js';
 import { curvature, crossing } from '../src/core/city_webgl/rail_math.js';
 import { stepGrid, solarPower } from '../src/core/city_webgl/grid.js';
@@ -64,7 +65,42 @@ assert.equal(stations[15].solve(2, { secondary: 14 }), 7);
 const shot = (angle) => stations[5].solve(10, { ...state, secondary: angle });
 assert.ok(Math.abs(shot(30) - shot(60)) < 1e-8 && shot(45) > shot(30));
 assert.equal(stations[3].solve(600, { secondary: 1200 }), 0.5);
+assert.equal(stations[3].solve(600, state), 600 / 1025);
 assert.equal(stations[7].solve(100, { secondary: 50 }), 200);
+const names = stations.map((s) => s.name);
+const answers = stations.map((s) => s.solve(s.initial, state));
+assert.equal(getFieldLocale(), 'tr');
+try {
+  setFieldLocale('en');
+  assert.equal(fieldNumber(0.5), '0.5');
+  assert.ok(stations.every((s, i) => s.name !== names[i] && s.question && s.hint));
+  assert.deepEqual(
+    stations.map((s) => s.solve(s.initial, state)),
+    answers
+  );
+} finally {
+  setFieldLocale('tr');
+}
+assert.deepEqual(
+  stations.map((s) => s.name),
+  names
+);
+assert.equal(fieldNumber(0.5), '0,5');
+const migrated = readMeasurements([
+  null,
+  { id: 'bridge', secondary: 371, gravity: 3.71, x: 30, y: 371 },
+  { id: 'port', x: 600, y: 0.6 },
+  { title: 'Eski ölçüm' }
+]);
+assert.deepEqual(readMeasurements(migrated), migrated);
+assert.equal(migrated[0].secondary, 100);
+assert.equal(migrated[1].secondary, 1000);
+const backup = JSON.parse(journalJSON(migrated, { bridge: '371 N' }, stations));
+assert.equal(backup.completed.bridge, '371 N');
+assert.equal(backup.measurements[0].secondaryUnit, 'kg');
+assert.equal(backup.measurements[1].simCode, stations[3].simCode);
+assert.equal(backup.measurements[2].title, 'Eski ölçüm');
+assert.ok(!backup.measurements.some((r) => 'token' in r));
 const csv = journalCSV(
   [
     { title: '=cmd', value: 'old "note"' },
@@ -95,13 +131,31 @@ try {
   const student = await request({ action: 'join', code: teacher.code });
   const other = await request({ action: 'join', code: teacher.code });
   await request({ ...student, action: 'assign', station: 3 }, 403);
-  await request({ ...teacher, action: 'assign', station: 3 });
+  const initial = {
+    x: 750,
+    secondary: 1025,
+    gravity: 9.81,
+    mu: 0.7,
+    density: 1.225,
+    temp: 22,
+    weather: 'rain'
+  };
+  for (const invalid of [
+    { mu: -1 },
+    { x: 751 },
+    { weather: 'unknown' },
+    { secondary: 1022 },
+    { gravity: 15 }
+  ])
+    await request({ ...teacher, action: 'assign', station: 3, initial: { ...initial, ...invalid } }, 403);
+  await request({ ...teacher, action: 'assign', station: 3, initial: { ...initial, untrusted: 'omit' } });
   const task = await request({ ...student, pos: [201, 30] });
   assert.equal(task.station, 3);
+  assert.deepEqual(task.initial, initial);
   assert.deepEqual((await request(other)).members[0].pos, [201, 30]);
   await request({ ...student, seq: task.seq, completed: 3 });
   assert.equal((await request(teacher)).members[0].done, false);
-  const trial = { ...state, x: 600, y: 0.6, guess: 0.65, direction: 1 };
+  const trial = { ...state, x: 600, secondary: 1000, y: 0.6, guess: 0.65, direction: 1 };
   await request({ ...student, action: 'pause', paused: true }, 403);
   await request({ ...teacher, action: 'pause', paused: true });
   assert.equal((await request({ ...student, seq: task.seq, completed: 3, trial })).paused, true);
@@ -126,7 +180,7 @@ try {
       ...student,
       seq: windTask.seq,
       completed: 14,
-      trial: { ...trial, x: 21.5, y: 2400, direction }
+      trial: { ...state, guess: 2400, x: 21.5, y: 2400, direction }
     });
     assert.equal((await request(teacher)).members[0].done, direction === -1);
   }

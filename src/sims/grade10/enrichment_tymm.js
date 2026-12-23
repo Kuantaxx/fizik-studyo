@@ -9,6 +9,7 @@
  */
 import { clamp, fmt, solveDropFrame } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawGlassSlab, drawMetalRect, drawPill, drawResistorSymbol, drawShadedSphere, drawStatusLED, drawWirePath, drawWoodBox, mixHex, rgbaFromHex, rrect, sampleBounds, toneColor } from '../enrichment_helpers.js';
 
 /* ---------- 1. Planetary gravity & moving reference frame ---------- */
@@ -157,18 +158,18 @@ export const GRADE10_ENRICHMENT_SIMS = [
     controls: [
       {
         id: 'planet',
-        label: 'Gök Cismi (g)',
+        label: 'Gök Cismi',
         type: 'select',
         default: 'earth',
         options: [
           { value: 'moon', label: 'Ay (1,62 m/s²)' },
           { value: 'mars', label: 'Mars (3,72 m/s²)' },
-          { value: 'earth', label: 'Dünya (9,81 m/s²)' },
+          { value: 'earth', label: 'Dünya (10 m/s²)' },
           { value: 'jupiter', label: 'Jüpiter (24,79 m/s²)' }
         ]
       },
-      { id: 'h', label: 'Direk Yüksekliği (h)', min: 4, max: 25, step: 1, default: 15, unit: 'm' },
-      { id: 'vCart', label: 'Vagon Hızı (v₀)', min: 0, max: 12, step: 0.5, default: 6, unit: 'm/s' }
+      { id: 'h', label: 'Direk Yüksekliği', min: 4, max: 25, step: 1, default: 15, unit: 'm' },
+      { id: 'vCart', label: 'Vagon Hızı', min: 0, max: 12, step: 0.5, default: 6, unit: 'm/s' }
     ],
     presets: [
       { label: 'Dünya · Hareketli Vagon', values: { planet: 'earth', h: 15, vCart: 6 } },
@@ -187,17 +188,12 @@ export const GRADE10_ENRICHMENT_SIMS = [
       correct: 1,
       explanation: 'Bilye bırakıldığında trenle aynı 8 m/s yatay hıza sahiptir. Yatayda ivme olmadığından trene göre hep düşey hizada kalır, yere göre ise parabol çizer.'
     },
-    init(st) { st.t = 0; st.dropTime = 0; st.hold = 0; },
-    onControlChange(st) { st.dropTime = 0; st.hold = 0; },
+    init(st) { st.t = 0; st.dropTime = 0; st.finished = false; },
+    onControlChange(st, id) { if (id !== 'scrub') this.init(st); },
     update(st, dt) {
-      const s = solveDropFrame(st.planet, st.h, st.vCart);
-      const cur = st.dropTime ?? 0;
-      if (cur < s.tFall) {
-        st.dropTime = Math.min(s.tFall, cur + dt);
-      } else {
-        st.hold = (st.hold ?? 0) + dt;
-        if (st.hold > 1.2) { st.dropTime = 0; st.hold = 0; }
-      }
+      const { tFall } = solveDropFrame(st.planet, st.h, st.vCart);
+      st.dropTime = Math.min(tFall, st.dropTime + Math.max(0, dt));
+      st.finished = st.dropTime >= tFall;
     },
     measure(st) {
       const s = solveDropFrame(st.planet, st.h, st.vCart);
@@ -213,7 +209,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
         headers: ['Gök Cismi', 'g (m/s²)', 'h (m)', 'v₀ (m/s)', 't (s)', 'x (m)'],
         row: [s.p.name, fmt(s.p.g, 2), fmt(st.h, 0), fmt(st.vCart, 1), fmt(s.tFall, 2), fmt(s.range, 1)],
         plot: {
-          title: `Yükseklik y(t) — ${s.p.name}`,
+          title: `Yükseklik – Zaman · ${s.p.name}`,
           xLabel: 'Zaman t (s)',
           yLabel: 'Yükseklik y (m)',
           xMin: 0,
@@ -460,12 +456,22 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.stroke();
       ctx.restore();
 
-      lab.drawCart(cartXW, deckYWorld - 0.14, 1.9, 0.54, {
-        style: 'road',
-        label: st.vCart > 0 ? `${fmt(st.vCart, 0)} m/s` : 'Durgun',
-        color: PALETTE.cyan,
-        travel: cartXW
+      const pDropCar = lab.toScreen(cartXW, deckYWorld - 0.14);
+      const dropCarDrawn = drawSimSprite(ctx, 'ev_car', pDropCar.x, pDropCar.y + 1, clamp(2.1 * lab.scale, 68, 128), {
+        maxH: clamp(0.76 * lab.scale, 26, 48),
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 7,
+        shadowOffsetY: 2
       });
+      if (!dropCarDrawn) {
+        lab.drawCart(cartXW, deckYWorld - 0.14, 1.9, 0.54, {
+          style: 'road',
+          label: st.vCart > 0 ? `${fmt(st.vCart, 0)} m/s` : 'Durgun',
+          color: PALETTE.cyan,
+          travel: cartXW
+        });
+      }
 
       // Target bullseye pad on cart roof + dynamic expanding shadow under falling ball
       const padY = cartPx.y - 13;
@@ -604,7 +610,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     theme: 'Elektrik',
     mode: '2d',
     supports3D: false,
-    title: 'Sıcaklığın Dirence Etkisi ve Direnç Renk Kodları',
+    title: 'Sıcaklık ve Direnç Renk Kodları',
     formula: 'R(T) = R₀·[1 + α·(T − 20 °C)]  |  R₀ = (10·b₁ + b₂)·10^b₃',
     skill: 'FBAB7 • Sıcaklık–Direnç İlişkisi ve Renk Kodu Okuma',
     outcome: 'Katı iletkenlerin direncinin sıcaklıkla doğrusal değişimini sıcaklık katsayısı (α) üzerinden modeller; 4 bantlı standart direnç renk kodlarını çözümler.',
@@ -640,14 +646,14 @@ export const GRADE10_ENRICHMENT_SIMS = [
           { value: 'carbon', label: 'Karbon NTC (α = −0,00050 /°C)' }
         ]
       },
-      { id: 'r0', label: '20 °C Direnci (R₀)', min: 10, max: 470, step: 10, default: 100, unit: 'Ω' },
-      { id: 'tempC', label: 'Sıcaklık (T)', min: -20, max: 300, step: 5, default: 80, unit: '°C' }
+      { id: 'r0', label: '20 °C Direnci', min: 10, max: 470, step: 10, default: 100, unit: 'Ω' },
+      { id: 'tempC', label: 'Sıcaklık', min: -20, max: 300, step: 5, default: 80, unit: '°C' }
     ],
     presets: [
       { label: 'Bakır Oda Sıcaklığı', values: { mat: 'copper', r0: 100, tempC: 20 } },
-      { label: 'Isınan Tungsten (280 °C)', values: { mat: 'tungsten', r0: 100, tempC: 280 } },
+      { label: 'Isınan Tungsten', values: { mat: 'tungsten', r0: 100, tempC: 280 } },
       { label: 'Kararlı Nikrom Teli', values: { mat: 'nichrome', r0: 220, tempC: 250 } },
-      { label: 'Karbon NTC (Azalan Direnç)', values: { mat: 'carbon', r0: 330, tempC: 260 } }
+      { label: 'Karbon NTC', values: { mat: 'carbon', r0: 330, tempC: 260 } }
     ],
     probe: {
       question: '20 °C’de 100 Ω olan bir bakır tel (α ≈ 0,004 /°C) 120 °C’ye ısıtılırsa direnci yaklaşık kaç Ω olur?',
@@ -672,7 +678,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
         headers: ['Malzeme', 'R₀ (Ω)', 'T (°C)', 'α (1/°C)', 'R(T) (Ω)', 'ΔR (%)'],
         row: [s.mat.name, fmt(st.r0, 0), fmt(st.tempC, 0), fmt(s.mat.alpha, 5), fmt(s.rT, 1), fmt(s.pct, 1)],
         plot: {
-          title: `Direnç R(T) – Sıcaklık (${s.mat.name})`,
+          title: `Direnç – Sıcaklık · ${s.mat.name}`,
           xLabel: 'Sıcaklık T (°C)',
           yLabel: 'Direnç R (Ω)',
           xMin: -20,
@@ -990,13 +996,13 @@ export const GRADE10_ENRICHMENT_SIMS = [
       { id: 'r2', label: 'Direnç R₂', min: 5, max: 50, step: 5, default: 20, unit: 'Ω' },
       { id: 'r3', label: 'Ayarlı Direnç R₃', min: 2, max: 60, step: 1, default: 15, unit: 'Ω' },
       { id: 'rx', label: 'Hedef Direnç Rₓ', min: 5, max: 60, step: 5, default: 30, unit: 'Ω' },
-      { id: 'V', label: 'Kaynak Gerilimi (V)', min: 4, max: 24, step: 2, default: 12, unit: 'V' }
+      { id: 'V', label: 'Kaynak Gerilimi', min: 4, max: 24, step: 2, default: 12, unit: 'V' }
     ],
     presets: [
-      { label: 'Tam Denge (10/20 = 15/30)', values: { r1: 10, r2: 20, r3: 15, rx: 30, V: 12 } },
-      { label: 'Sola Sapma (R₃ Küçük)', values: { r1: 10, r2: 20, r3: 6, rx: 30, V: 12 } },
-      { label: 'Sağa Sapma (R₃ Büyük)', values: { r1: 10, r2: 20, r3: 36, rx: 30, V: 12 } },
-      { label: 'Simetrik Köprü (20 Ω)', values: { r1: 20, r2: 20, r3: 20, rx: 20, V: 16 } }
+      { label: 'Tam Denge', values: { r1: 10, r2: 20, r3: 15, rx: 30, V: 12 } },
+      { label: 'Sola Sapma', values: { r1: 10, r2: 20, r3: 6, rx: 30, V: 12 } },
+      { label: 'Sağa Sapma', values: { r1: 10, r2: 20, r3: 36, rx: 30, V: 12 } },
+      { label: 'Simetrik Köprü', values: { r1: 20, r2: 20, r3: 20, rx: 20, V: 16 } }
     ],
     probe: {
       question: 'R₁ = 4 Ω, R₂ = 8 Ω ve R₃ = 5 Ω olan bir Wheatstone köprüsü dengedeyse (I_G = 0), Rₓ kaç Ω’dur?',
@@ -1021,7 +1027,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
         headers: ['R₁ (Ω)', 'R₂ (Ω)', 'R₃ (Ω)', 'Rₓ (Ω)', 'I_G (mA)', 'V_A−V_B (V)'],
         row: [fmt(st.r1, 0), fmt(st.r2, 0), fmt(st.r3, 0), fmt(st.rx, 0), fmt(s.iG * 1000, 1), fmt(s.vDiff, 2)],
         plot: {
-          title: 'Galvanometre Akımı I_G – Ayarlı Direnç R₃',
+          title: 'Galvanometre Akımı – Ayarlı Direnç',
           xLabel: 'R₃ (Ω)',
           yLabel: 'I_G (mA)',
           xMin: 2,
@@ -1210,7 +1216,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     theme: 'Elektrik',
     mode: '2d',
     supports3D: false,
-    title: 'EMK (ε), İç Dirençli Üreteç ve Batarya Süresi',
+    title: 'İç Dirençli Üreteç ve Batarya Süresi',
     formula: 'I = ε / (R + r)  |  V_uç = ε − I·r  |  P_yük = I²·R  |  t = Q / I',
     skill: 'FBAB10 • Gerçek Üreteç Modelleme ve Maksimum Güç Aktarımı',
     outcome: 'Pilin iç direnciyle yük direncini ayrı ayrı değiştirerek gerilim, güç ve verim ölçümlerini yorumlar.',
@@ -1233,16 +1239,16 @@ export const GRADE10_ENRICHMENT_SIMS = [
       { color: PALETTE.blue, label: 'Uç Gerilimi (V_uç)' }
     ],
     controls: [
-      { id: 'emf', label: 'EMK (ε)', min: 3, max: 24, step: 1, default: 12, unit: 'V' },
-      { id: 'rInt', label: 'İç Direnç (r)', min: 0.5, max: 6, step: 0.5, default: 2, unit: 'Ω' },
-      { id: 'rLoad', label: 'Yük Direnci (R)', min: 0.5, max: 16, step: 0.5, default: 2, unit: 'Ω' },
-      { id: 'capAh', label: 'Batarya Kapasitesi (Q)', min: 1, max: 20, step: 1, default: 6, unit: 'Ah' }
+      { id: 'emf', label: 'Elektromotor Kuvveti', min: 3, max: 24, step: 1, default: 12, unit: 'V' },
+      { id: 'rInt', label: 'İç Direnç', min: 0.5, max: 6, step: 0.5, default: 2, unit: 'Ω' },
+      { id: 'rLoad', label: 'Yük Direnci', min: 0.5, max: 16, step: 0.5, default: 2, unit: 'Ω' },
+      { id: 'capAh', label: 'Batarya Kapasitesi', min: 1, max: 20, step: 1, default: 6, unit: 'Ah' }
     ],
     presets: [
       { label: 'Yük denemesi', values: { emf: 12, rInt: 2, rLoad: 2, capAh: 6 } },
-      { label: 'Yüksek Verim (R ≫ r)', values: { emf: 12, rInt: 1, rLoad: 12, capAh: 6 } },
+      { label: 'Yüksek Verim', values: { emf: 12, rInt: 1, rLoad: 12, capAh: 6 } },
       { label: 'Ağır Yük / Gerilim Çöküşü', values: { emf: 12, rInt: 3, rLoad: 1, capAh: 6 } },
-      { label: 'Büyük Akü (20 Ah)', values: { emf: 12, rInt: 0.5, rLoad: 4, capAh: 20 } }
+      { label: 'Büyük Akü', values: { emf: 12, rInt: 0.5, rLoad: 4, capAh: 20 } }
     ],
     probe: {
       question: 'EMK’sı ε = 12 V, iç direnci r = 2 Ω olan bir üretece R = 4 Ω’luk direnç bağlanırsa pil uçlarındaki voltmetre kaç V gösterir?',
@@ -1306,7 +1312,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       // Metallic side terminal collars (− left steel, + right brass)
       drawMetalRect(ctx, bL.x - 8, (bL.y + bR.y) * 0.5 - 11, 9, 22, { tone: 'steel', radius: 2.5 });
       drawMetalRect(ctx, bR.x - 1, (bL.y + bR.y) * 0.5 - 11, 9, 22, { tone: 'brass', radius: 2.5 });
-      drawPill(ctx, (bL.x + bR.x) * 0.5, bL.y - 2, 'GERÇEK ÜRETEÇ (ε, r)', PALETTE.cyan, dark, { fontSize: 9.8, height: 19, padX: 8 });
+      drawPill(ctx, (bL.x + bR.x) * 0.5, bL.y - 16, 'GERÇEK ÜRETEÇ (ε, r)', PALETTE.cyan, dark, { fontSize: 9.8, height: 19, padX: 8 });
 
       // Thermal dissipation glow on internal resistor r
       const heatFrac = clamp(s.pInt / Math.max(8, s.pMax * 1.4), 0, 1);
@@ -1334,15 +1340,24 @@ export const GRADE10_ENRICHMENT_SIMS = [
       lab.drawCurrentChevrons([[1.9, -1.65], [-0.45, -1.65]], spd, PALETTE.red, ph);
       lab.drawCurrentChevrons([[-2.65, -1.65], [-5.85, -1.65], [-5.85, 1.35]], spd, PALETTE.cyan, ph);
 
-      // Ideal EMF source cells drawn horizontally inside casing + internal resistor r
+      // Ideal EMF source cell (photorealistic cylindrical D-cell with fallback) + internal resistor r
       const cX = lab.toScreen(-4.5, 1.46).x;
       const cY = lab.toScreen(-4.5, 1.46).y;
-      ctx.strokeStyle = dark ? '#e2e8f0' : '#0f172a';
-      ctx.lineWidth = 4.2;
-      ctx.beginPath(); ctx.moveTo(cX - 10, cY - 11); ctx.lineTo(cX - 10, cY + 11); ctx.stroke();
-      ctx.strokeStyle = PALETTE.red;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.moveTo(cX + 6, cY - 21); ctx.lineTo(cX + 6, cY + 21); ctx.stroke();
+      const battDrawn = drawSimSprite(ctx, 'battery_cell', cX, cY, 82, {
+        maxH: 38,
+        anchorY: 'center',
+        shadow: true,
+        shadowBlur: 6,
+        shadowOffsetY: 3
+      });
+      if (!battDrawn) {
+        ctx.strokeStyle = dark ? '#e2e8f0' : '#0f172a';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath(); ctx.moveTo(cX - 10, cY - 11); ctx.lineTo(cX - 10, cY + 11); ctx.stroke();
+        ctx.strokeStyle = PALETTE.red;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(cX + 6, cY - 21); ctx.lineTo(cX + 6, cY + 21); ctx.stroke();
+      }
       ctx.font = '700 10.5px "JetBrains Mono", monospace';
       ctx.fillStyle = toneColor(PALETTE.cyan, dark);
       ctx.textAlign = 'center';
@@ -1353,7 +1368,31 @@ export const GRADE10_ENRICHMENT_SIMS = [
       // External load resistor R + glowing incandescent brightness indicator lamp tapped on load side
       const loadGlow = clamp(s.pLoad / Math.max(1, s.pMax), 0, 1);
       drawResistorSymbol(lab, -2.55, -1.65, -0.45, -1.65, `R_yük = ${fmt(st.rLoad, 1)} Ω`, { color: PALETTE.emerald, labelSide: 1 });
-      lab.drawIncandescentBulb(loadBulbX, loadBulbY, rLoadBulb, loadGlow, { label: '' });
+      const pBulbBase = lab.toScreen(loadBulbX, -1.65);
+      const bulbH = clamp(rLoadBulb * 2.8 * lab.scale, 38, 62);
+      if (loadGlow > 0.04) {
+        const bGlowR = bulbH * (0.65 + loadGlow * 0.75);
+        const bGlow = ctx.createRadialGradient(pBulbBase.x, pBulbBase.y - bulbH * 0.55, 2, pBulbBase.x, pBulbBase.y - bulbH * 0.55, bGlowR);
+        bGlow.addColorStop(0, `rgba(254, 240, 138, ${0.72 * loadGlow})`);
+        bGlow.addColorStop(0.5, `rgba(251, 191, 36, ${0.34 * loadGlow})`);
+        bGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.save();
+        ctx.fillStyle = bGlow;
+        ctx.beginPath();
+        ctx.arc(pBulbBase.x, pBulbBase.y - bulbH * 0.55, bGlowR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      const bulbDrawn = drawSimSprite(ctx, 'edison_bulb', pBulbBase.x, pBulbBase.y + 4, 0, {
+        targetH: bulbH,
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 6,
+        shadowOffsetY: 3
+      });
+      if (!bulbDrawn) {
+        lab.drawIncandescentBulb(loadBulbX, loadBulbY, rLoadBulb, loadGlow, { label: '' });
+      }
 
       // Brass terminal binding posts + Voltmeter tap across battery terminals
       const tMinus = lab.toScreen(-5.85, 1.46);
@@ -1488,7 +1527,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     theme: 'Dalgalar',
     mode: '2d',
     supports3D: false,
-    title: 'Gerilmiş Müzik Teli: Frekans ve Harmonikler',
+    title: 'Gerilmiş Telde Frekans ve Harmonikler',
     formula: 'v = √(F / μ)  |  λ_n = 2L / n  |  f_n = (n / 2L)·√(F / μ)',
     skill: 'FBAB7 • Sonometer ile Duran Dalga ve Müzik Akordu Analizi',
     outcome: 'Gerilmiş bir müzik telinde çıkan sesin frekansının tel boyu (L), gerilme kuvveti (F), doğrusal kütle yoğunluğu (μ) ve harmonik sayısına (n) bağlılığını modeller.',
@@ -1513,7 +1552,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
     controls: [
       {
         id: 'mat',
-        label: 'Tel Cinsi (μ)',
+        label: 'Tel Cinsi',
         type: 'select',
         default: 'steel',
         options: [
@@ -1523,11 +1562,11 @@ export const GRADE10_ENRICHMENT_SIMS = [
           { value: 'wound', label: 'Sarımlı Bas (4,80 g/m)' }
         ]
       },
-      { id: 'length', label: 'Etkin Tel Boyu (L)', min: 0.25, max: 1.0, step: 0.05, default: 0.65, unit: 'm' },
-      { id: 'tension', label: 'Gerilme Kuvveti (F)', min: 15, max: 160, step: 5, default: 80, unit: 'N' },
+      { id: 'length', label: 'Etkin Tel Boyu', min: 0.25, max: 1.0, step: 0.05, default: 0.65, unit: 'm' },
+      { id: 'tension', label: 'Gerilme Kuvveti', min: 15, max: 160, step: 5, default: 80, unit: 'N' },
       {
         id: 'harmonic',
-        label: 'Harmonik (n)',
+        label: 'Harmonik',
         type: 'select',
         default: '1',
         options: [
@@ -1540,10 +1579,10 @@ export const GRADE10_ENRICHMENT_SIMS = [
       }
     ],
     presets: [
-      { label: 'Gitar Çelik Tel (Temel)', values: { mat: 'steel', length: 0.65, tension: 80, harmonic: '1' } },
-      { label: 'Oktav Perdesi (L/2)', values: { mat: 'steel', length: 0.35, tension: 80, harmonic: '1' } },
-      { label: '3. Harmonik (4 Düğüm)', values: { mat: 'bronze', length: 0.80, tension: 90, harmonic: '3' } },
-      { label: 'Bas Tel (Düşük Frekans)', values: { mat: 'wound', length: 0.85, tension: 70, harmonic: '1' } }
+      { label: 'Gitar Çelik Tel', values: { mat: 'steel', length: 0.65, tension: 80, harmonic: '1' } },
+      { label: 'Oktav Perdesi', values: { mat: 'steel', length: 0.35, tension: 80, harmonic: '1' } },
+      { label: '3. Harmonik', values: { mat: 'bronze', length: 0.80, tension: 90, harmonic: '3' } },
+      { label: 'Bas Tel', values: { mat: 'wound', length: 0.85, tension: 70, harmonic: '1' } }
     ],
     probe: {
       question: 'İki ucu sabit bir tel temel harmonikte 200 Hz frekansla titreşiyor. Tel boyu ve cinsi değişmeden gerilme kuvveti 4 katına çıkarılırsa temel frekans kaç Hz olur?',
@@ -1571,7 +1610,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
         headers: ['Tel', 'L (m)', 'F (N)', 'n', 'v (m/s)', 'λ (cm)', 'f (Hz)'],
         row: [s.mat.name, fmt(st.length, 2), fmt(st.tension, 0), String(s.n), fmt(s.v, 1), fmt(s.lambda * 100, 1), fmt(s.f, 1)],
         plot: {
-          title: `Frekans f_${s.n} – Gerilme Kuvveti (F)`,
+          title: 'Frekans – Gerilme Kuvveti',
           xLabel: 'Gerilme Kuvveti F (N)',
           yLabel: 'Frekans f (Hz)',
           xMin: 15,
@@ -1728,18 +1767,27 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.lineTo(pulPx.x + pulR, wTopY);
       ctx.stroke();
       const wxC = pulPx.x + pulR;
-      // Slotted brass cylinder stack
-      drawMetalRect(ctx, wxC - wW * 0.5, wTopY, wW, wH, { tone: 'brass', dir: 'h', radius: 5, bevel: true, shadow: 4 });
-      ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
-      ctx.lineWidth = 1.1;
-      for (let sy = wTopY + 12; sy < wTopY + wH - 6; sy += 12) {
-        ctx.beginPath();
-        ctx.moveTo(wxC - wW * 0.5 + 2, sy);
-        ctx.lineTo(wxC + wW * 0.5 - 2, sy);
-        ctx.stroke();
+      // Photorealistic hanging brass calibration weight (with slotted stack fallback)
+      const wSpriteDrawn = drawSimSprite(ctx, 'brass_weight', wxC, wTopY - 6, 0, {
+        targetH: clamp(wH * 1.18, 42, 88),
+        anchorY: 'top',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 4
+      });
+      if (!wSpriteDrawn) {
+        drawMetalRect(ctx, wxC - wW * 0.5, wTopY, wW, wH, { tone: 'brass', dir: 'h', radius: 5, bevel: true, shadow: 4 });
+        ctx.strokeStyle = 'rgba(120, 53, 15, 0.55)';
+        ctx.lineWidth = 1.1;
+        for (let sy = wTopY + 12; sy < wTopY + wH - 6; sy += 12) {
+          ctx.beginPath();
+          ctx.moveTo(wxC - wW * 0.5 + 2, sy);
+          ctx.lineTo(wxC + wW * 0.5 - 2, sy);
+          ctx.stroke();
+        }
       }
       ctx.font = '700 9.8px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#fef3c7';
+      ctx.fillStyle = dark ? '#fef3c7' : '#0f172a';
       ctx.textAlign = 'center';
       ctx.fillText(`${fmt(st.tension, 0)} N`, wxC, wTopY + wH + 15);
 

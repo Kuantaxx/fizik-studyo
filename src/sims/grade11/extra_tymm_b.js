@@ -4,6 +4,7 @@
  */
 import { clamp, deg2rad, rad2deg, fmt, solveSnell, solveOptics, sphericalMirrorSurface, sphericalMirrorRays, apparentDepthState } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { addBench, addInstrumentDisplay, addOpticalLantern, addOpticalPost,
   orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
 
@@ -148,74 +149,87 @@ function drawOpticalArrow(lab, wx, hWorld, opts = {}) {
   ctx.arc(pTip.x, yFlameMid, haloR, 0, Math.PI * 2);
   ctx.fill();
 
-  // Brass candle cup
-  const cupW = waxW * 1.45;
-  const cupH = clamp(totalPx * 0.08, 3.5, 7);
-  const cupY = dir < 0 ? pBase.y - cupH : pBase.y;
-  const brassGrad = ctx.createLinearGradient(pBase.x - cupW * 0.5, 0, pBase.x + cupW * 0.5, 0);
-  brassGrad.addColorStop(0, dashed ? '#4c1d95' : '#78350f');
-  brassGrad.addColorStop(0.4, dashed ? '#a78bfa' : '#fde047');
-  brassGrad.addColorStop(1, dashed ? '#2e1065' : '#713f12');
-  ctx.fillStyle = brassGrad;
-  ctx.beginPath();
-  ctx.roundRect(pBase.x - cupW * 0.5, cupY, cupW, cupH, 2);
-  ctx.fill();
+  // Photorealistic lit wax candle sprite (upright for hWorld>=0, inverted for hWorld<0, translucent if virtual)
+  const candleCenterY = (pBase.y + pTip.y) * 0.5;
+  const candleDrawn = drawSimSprite(ctx, 'lit_candle', pBase.x, candleCenterY, 0, {
+    targetH: totalPx,
+    anchorY: 'center',
+    angle: dir > 0 ? Math.PI : 0,
+    alpha: dashed ? 0.58 : 1.0,
+    shadow: !dashed,
+    shadowBlur: 6,
+    shadowOffsetY: 3
+  });
+  if (!candleDrawn) {
+    // Brass candle cup
+    const cupW = waxW * 1.45;
+    const cupH = clamp(totalPx * 0.08, 3.5, 7);
+    const cupY = dir < 0 ? pBase.y - cupH : pBase.y;
+    const brassGrad = ctx.createLinearGradient(pBase.x - cupW * 0.5, 0, pBase.x + cupW * 0.5, 0);
+    brassGrad.addColorStop(0, dashed ? '#4c1d95' : '#78350f');
+    brassGrad.addColorStop(0.4, dashed ? '#a78bfa' : '#fde047');
+    brassGrad.addColorStop(1, dashed ? '#2e1065' : '#713f12');
+    ctx.fillStyle = brassGrad;
+    ctx.beginPath();
+    ctx.roundRect(pBase.x - cupW * 0.5, cupY, cupW, cupH, 2);
+    ctx.fill();
 
-  // Cylindrical ivory wax candle body
-  const waxTop = Math.min(pBase.y + dir * cupH * 0.8, yWaxEnd);
-  const waxRectH = Math.max(2, Math.abs(yWaxEnd - (pBase.y + dir * cupH * 0.8)));
-  const waxGrad = ctx.createLinearGradient(pBase.x - waxW * 0.5, 0, pBase.x + waxW * 0.5, 0);
-  if (dashed) {
-    waxGrad.addColorStop(0, 'rgba(139, 92, 246, 0.52)');
-    waxGrad.addColorStop(0.38, 'rgba(221, 214, 254, 0.72)');
-    waxGrad.addColorStop(1, 'rgba(91, 33, 182, 0.55)');
-  } else {
-    waxGrad.addColorStop(0, '#d6c3a5');
-    waxGrad.addColorStop(0.32, '#fffbeb');
-    waxGrad.addColorStop(0.72, '#fef3c7');
-    waxGrad.addColorStop(1, '#a89070');
+    // Cylindrical ivory wax candle body
+    const waxTop = Math.min(pBase.y + dir * cupH * 0.8, yWaxEnd);
+    const waxRectH = Math.max(2, Math.abs(yWaxEnd - (pBase.y + dir * cupH * 0.8)));
+    const waxGrad = ctx.createLinearGradient(pBase.x - waxW * 0.5, 0, pBase.x + waxW * 0.5, 0);
+    if (dashed) {
+      waxGrad.addColorStop(0, 'rgba(139, 92, 246, 0.52)');
+      waxGrad.addColorStop(0.38, 'rgba(221, 214, 254, 0.72)');
+      waxGrad.addColorStop(1, 'rgba(91, 33, 182, 0.55)');
+    } else {
+      waxGrad.addColorStop(0, '#d6c3a5');
+      waxGrad.addColorStop(0.32, '#fffbeb');
+      waxGrad.addColorStop(0.72, '#fef3c7');
+      waxGrad.addColorStop(1, '#a89070');
+    }
+    ctx.fillStyle = waxGrad;
+    ctx.beginPath();
+    ctx.roundRect(pBase.x - waxW * 0.5, waxTop, waxW, waxRectH, 2.5);
+    ctx.fill();
+    ctx.strokeStyle = dashed ? PALETTE.violet : 'rgba(120, 53, 15, 0.45)';
+    ctx.lineWidth = dashed ? 1.4 : 1.0;
+    if (dashed) ctx.setLineDash([4, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Braided wick & teardrop flame
+    ctx.strokeStyle = dashed ? '#c4b5fd' : '#1e293b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(pBase.x, yWaxEnd);
+    ctx.lineTo(pBase.x, yFlameBase + dir * 2);
+    ctx.stroke();
+
+    const fGrad = ctx.createLinearGradient(pTip.x, yFlameTip, pTip.x, yFlameBase);
+    if (dashed) {
+      fGrad.addColorStop(0, '#f5f3ff');
+      fGrad.addColorStop(0.45, '#c4b5fd');
+      fGrad.addColorStop(1, '#7c3aed');
+    } else {
+      fGrad.addColorStop(0, '#fef08a');
+      fGrad.addColorStop(0.42, '#f59e0b');
+      fGrad.addColorStop(0.85, '#ea580c');
+      fGrad.addColorStop(1, '#2563eb');
+    }
+    ctx.fillStyle = fGrad;
+    ctx.beginPath();
+    ctx.moveTo(pTip.x + flicker * 0.45, yFlameTip);
+    ctx.bezierCurveTo(pTip.x + flameW * 0.95, yFlameMid - dir * flameH * 0.1, pTip.x + flameW * 0.85, yFlameBase, pTip.x, yFlameBase);
+    ctx.bezierCurveTo(pTip.x - flameW * 0.85, yFlameBase, pTip.x - flameW * 0.95, yFlameMid - dir * flameH * 0.1, pTip.x + flicker * 0.45, yFlameTip);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = dashed ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 253, 235, 0.94)';
+    ctx.beginPath();
+    ctx.ellipse(pTip.x + flicker * 0.2, yFlameBase + dir * flameH * 0.36, flameW * 0.32, flameH * 0.26, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.fillStyle = waxGrad;
-  ctx.beginPath();
-  ctx.roundRect(pBase.x - waxW * 0.5, waxTop, waxW, waxRectH, 2.5);
-  ctx.fill();
-  ctx.strokeStyle = dashed ? PALETTE.violet : 'rgba(120, 53, 15, 0.45)';
-  ctx.lineWidth = dashed ? 1.4 : 1.0;
-  if (dashed) ctx.setLineDash([4, 3]);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Braided wick & teardrop flame
-  ctx.strokeStyle = dashed ? '#c4b5fd' : '#1e293b';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(pBase.x, yWaxEnd);
-  ctx.lineTo(pBase.x, yFlameBase + dir * 2);
-  ctx.stroke();
-
-  const fGrad = ctx.createLinearGradient(pTip.x, yFlameTip, pTip.x, yFlameBase);
-  if (dashed) {
-    fGrad.addColorStop(0, '#f5f3ff');
-    fGrad.addColorStop(0.45, '#c4b5fd');
-    fGrad.addColorStop(1, '#7c3aed');
-  } else {
-    fGrad.addColorStop(0, '#fef08a');
-    fGrad.addColorStop(0.42, '#f59e0b');
-    fGrad.addColorStop(0.85, '#ea580c');
-    fGrad.addColorStop(1, '#2563eb');
-  }
-  ctx.fillStyle = fGrad;
-  ctx.beginPath();
-  ctx.moveTo(pTip.x + flicker * 0.45, yFlameTip);
-  ctx.bezierCurveTo(pTip.x + flameW * 0.95, yFlameMid - dir * flameH * 0.1, pTip.x + flameW * 0.85, yFlameBase, pTip.x, yFlameBase);
-  ctx.bezierCurveTo(pTip.x - flameW * 0.85, yFlameBase, pTip.x - flameW * 0.95, yFlameMid - dir * flameH * 0.1, pTip.x + flicker * 0.45, yFlameTip);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = dashed ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 253, 235, 0.94)';
-  ctx.beginPath();
-  ctx.ellipse(pTip.x + flicker * 0.2, yFlameBase + dir * flameH * 0.36, flameW * 0.32, flameH * 0.26, 0, 0, Math.PI * 2);
-  ctx.fill();
   ctx.restore();
 
   if (opts.label) {
@@ -545,8 +559,8 @@ const PRISM_SYSTEM_SIM = {
     { id: 'layout', screen: 'prisms', label: 'Prizma düzeni', type: 'select', default: 'opposed', options: [
       { value: 'single', label: 'Tek prizma' }, { value: 'aligned', label: 'Aynı yönlü iki prizma' }, { value: 'opposed', label: 'Ters yönlü iki prizma' }
     ] },
-    { id: 'angle', screen: 'prisms', label: 'Giriş yönü (yatayla)', min: -18, max: 18, step: 1, default: 0, unit: '°' },
-    { id: 'n', screen: 'prisms', label: 'Cam kırılma indisi', min: 1.15, max: 1.75, step: 0.01, default: 1.35 },
+    { id: 'angle', screen: 'prisms', label: 'Giriş yönü', min: -18, max: 18, step: 1, default: 0, unit: '°' },
+    { id: 'n', screen: 'prisms', label: 'Cam kırılma indisi', min: 1.15, max: 1.75, step: 0.01, default: 1.35, unit: '' },
     {
       id: 'material',
       screen: 'dispersion',
@@ -577,9 +591,9 @@ const PRISM_SYSTEM_SIM = {
     { screen: 'prisms', label: 'Tek Prizma', values: { layout: 'single', angle: 0, n: 1.45 } },
     { screen: 'prisms', label: 'Ters Yönlü İki Prizma', values: { layout: 'opposed', angle: 0, n: 1.35 } },
     { screen: 'prisms', label: 'Aynı Yönlü İki Prizma', values: { layout: 'aligned', angle: -6, n: 1.50 } },
-    { screen: 'dispersion', label: 'Flint Cam (Güçlü Ayrışma)', values: { material: 'flint', recombine: 0, theta1: 58, apex: 60 } },
-    { screen: 'dispersion', label: 'Taç Cam (Klasik Prizma)', values: { material: 'crown', recombine: 0, theta1: 48, apex: 60 } },
-    { screen: 'dispersion', label: 'Elmas Prizma (Yüksek Sapma)', values: { material: 'diamond', recombine: 0, theta1: 62, apex: 42 } },
+    { screen: 'dispersion', label: 'Flint Cam', values: { material: 'flint', recombine: 0, theta1: 58, apex: 60 } },
+    { screen: 'dispersion', label: 'Taç Cam', values: { material: 'crown', recombine: 0, theta1: 48, apex: 60 } },
+    { screen: 'dispersion', label: 'Elmas Prizma', values: { material: 'diamond', recombine: 0, theta1: 62, apex: 42 } },
     { screen: 'dispersion', label: 'İkinci Prizma ile Birleştirme', values: { material: 'flint', recombine: 1, theta1: 58, apex: 60 } }
   ],
   probe: {
@@ -1033,7 +1047,7 @@ const PRISM_SYSTEM_SIM = {
       headers: ['Düzen', 'Giriş yönü (°)', 'n', 'Prizma sayısı', 'Tam yansıma', 'Çıkış yönü (°)'],
       row: [st.layout === 'single' ? 'Tek' : st.layout === 'aligned' ? 'Aynı yönlü' : 'Ters yönlü', st.angle, st.n, result.visited, result.reflections, exit],
       plot: {
-        title: 'Tam Yansıma Sınır Açısı (θ_s) – Kırılma İndisi (n)',
+        title: 'Tam Yansıma Sınır Açısı – Kırılma İndisi',
         xLabel: 'Kırılma İndisi n',
         yLabel: 'Sınır Açısı θ_s (°)',
         xMin: 1.1,
@@ -1084,9 +1098,9 @@ export const GRADE11_EXTRA_B = [
       { id: 'alpha', label: 'Yüzey Eğim Açısı', min: 0, max: 75, step: 5, default: 0, unit: '°' }
     ],
     presets: [
-      { label: 'Dik (0°)', values: { I: 160, d: 1.6, alpha: 0 } },
+      { label: 'Dik', values: { I: 160, d: 1.6, alpha: 0 } },
       { label: '2 Kat Uzaklık', values: { I: 160, d: 3.2, alpha: 0 } },
-      { label: 'Eğik (60°)', values: { I: 160, d: 1.6, alpha: 60 } }
+      { label: 'Eğik', values: { I: 160, d: 1.6, alpha: 60 } }
     ],
     probe: {
       question: 'Işık şiddeti 200 cd olan noktasal kaynağa 2 m uzaklıktaki dik bir perde üzerinde oluşan aydınlanma şiddeti kaç lüks (lx) olur?',
@@ -1115,10 +1129,12 @@ export const GRADE11_EXTRA_B = [
 
       // Graduated optical bench rail & precision sliding carrier mounts
       lab.drawLabBench(-2.27, -5.4, 5.25, { thickness: 0.35, ticks: false });
+      drawOpticalBenchMountB(lab, srcX, -0.58, -2.27, { stemW: 5, riderW: 24 });
+      drawOpticalBenchMountB(lab, scrX, 0, -2.27, { stemW: 6, riderW: 28 });
       const scaleLeft = lab.toScreen(srcX, -2.00);
       const scaleRight = lab.toScreen(srcX + 4.2 * distanceScale, -2.00);
       ctx.save();
-      ctx.strokeStyle = '#d5bc84';
+      ctx.strokeStyle = lab.isDark ? '#d5bc84' : '#64748b';
       ctx.beginPath();
       ctx.moveTo(scaleLeft.x, scaleLeft.y);
       ctx.lineTo(scaleRight.x, scaleRight.y);
@@ -1127,16 +1143,15 @@ export const GRADE11_EXTRA_B = [
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(p.x, p.y - (i % 10 === 0 ? 9 : 4));
         if (i % 10 === 0) {
-          ctx.fillStyle = '#f4dfae';
+          const pLbl = lab.toScreen(srcX + i * distanceScale / 10, -2.44);
+          ctx.fillStyle = lab.isDark ? '#f4dfae' : '#1e293b';
           ctx.font = '650 10px system-ui';
           ctx.textAlign = 'center';
-          ctx.fillText(`${i / 10} m`, p.x, p.y + 14);
+          ctx.fillText(`${i / 10} m`, pLbl.x, pLbl.y + 3);
         }
       }
       ctx.stroke();
       ctx.restore();
-      drawOpticalBenchMountB(lab, srcX, -0.58, -2.27, { stemW: 5, riderW: 24 });
-      drawOpticalBenchMountB(lab, scrX, 0, -2.27, { stemW: 6, riderW: 28 });
 
       // Optical bench axis
       const pAL = lab.toScreen(-5.0, 0);
@@ -1794,15 +1809,23 @@ export const GRADE11_EXTRA_B = [
       ctx.quadraticCurveTo(pEye.x, pEye.y - eyeH * 1.68, pEye.x + eyeW * 0.72, pEye.y - eyeH * 0.85);
       ctx.stroke();
       ctx.restore();
-      lab.drawMechanicsBody(0, -st.hReal, 0, { color: PALETTE.amber, disk: true, minPx: 10 });
-      ctx.save();
-      ctx.strokeStyle = 'rgba(254, 243, 199, 0.72)';
-      ctx.lineWidth = 1.1;
-      ctx.setLineDash([2.2, 2]);
-      ctx.beginPath();
-      ctx.arc(pReal.x, pReal.y, 7.5, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+      const coinDrawn = drawSimSprite(ctx, 'gold_coin', pReal.x, pReal.y, 24, {
+        maxH: 24,
+        shadow: true,
+        shadowBlur: 6,
+        shadowOffsetY: 2
+      });
+      if (!coinDrawn) {
+        lab.drawMechanicsBody(0, -st.hReal, 0, { color: PALETTE.amber, disk: true, minPx: 10 });
+        ctx.save();
+        ctx.strokeStyle = 'rgba(254, 243, 199, 0.72)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([2.2, 2]);
+        ctx.beginPath();
+        ctx.arc(pReal.x, pReal.y, 7.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       const pApp = lab.toScreen(0, -hApp);
       const sameDepth = Math.abs(hApp - st.hReal) < 0.01;
       const realColor = lab.isDark ? '#ffc177' : '#95500d';
@@ -1822,9 +1845,10 @@ export const GRADE11_EXTRA_B = [
         ctx.beginPath();
         ctx.arc(pApp.x, pApp.y, 17, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = 'rgba(139, 92, 246, 0.28)';
+        const ghostCoin = drawSimSprite(ctx, 'gold_coin', pApp.x, pApp.y, 22, { maxH: 22, alpha: 0.45 });
+        ctx.fillStyle = ghostCoin ? 'rgba(139, 92, 246, 0.14)' : 'rgba(139, 92, 246, 0.28)';
         ctx.beginPath();
-        ctx.arc(pApp.x, pApp.y, 10, 0, Math.PI * 2);
+        ctx.arc(pApp.x, pApp.y, 12, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -2024,11 +2048,19 @@ export const GRADE11_EXTRA_B = [
       ctx.strokeRect(pCladTL.x - 8, pCladTL.y - 4, 12, cladPxH + 8);
 
       // Right-end optical receiver module with glowing signal LED
-      ctx.fillStyle = collarGrad;
-      ctx.beginPath();
-      ctx.roundRect(pCladBR.x - 2, pCladTL.y - 4, 24, cladPxH + 8, [0, 5, 5, 0]);
-      ctx.fill();
-      ctx.stroke();
+      const rxDrawn = drawSimSprite(ctx, 'optical_receiver', pCladBR.x + 16, (pCladTL.y + pCladBR.y) * 0.5, 42, {
+        maxH: cladPxH + 16,
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
+      });
+      if (!rxDrawn) {
+        ctx.fillStyle = collarGrad;
+        ctx.beginPath();
+        ctx.roundRect(pCladBR.x - 2, pCladTL.y - 4, 24, cladPxH + 8, [0, 5, 5, 0]);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
 
       // Entry refraction from air (n=1) into core (n1) at (xStart, 0)
@@ -2058,7 +2090,20 @@ export const GRADE11_EXTRA_B = [
       const laserX = xStart - incLen * Math.cos(radIn);
       const laserY = -incLen * Math.sin(radIn);
       lab.drawLightRay(laserX, laserY, xStart, 0, { color: PALETTE.amber });
-      lab.drawLaserHousing(laserX, laserY, radIn, PALETTE.amber);
+      const pLaser = lab.toScreen(laserX, laserY);
+      const pEntry = lab.toScreen(xStart, 0);
+      const beamAngle = Math.atan2(pEntry.y - pLaser.y, pEntry.x - pLaser.x);
+      const laserDrawn = drawSimSprite(
+        ctx,
+        'laser_emitter',
+        pLaser.x - Math.cos(beamAngle) * 18,
+        pLaser.y - Math.sin(beamAngle) * 18,
+        74,
+        { maxH: 30, angle: beamAngle, shadow: true, shadowBlur: 8, shadowOffsetY: 3 }
+      );
+      if (!laserDrawn) {
+        lab.drawLaserHousing(laserX, laserY, radIn, PALETTE.amber);
+      }
 
       // Interactive drag handle on laser housing to sweep entry angle alphaIn
       lab.registerHandle('fiber_laser', laserX, laserY, (wx, wy) => {
@@ -2369,7 +2414,7 @@ export const GRADE11_EXTRA_B = [
       ctx.save();
       ctx.fillStyle = '#264c53';
       ctx.fillRect(scaleStart.x, scaleStart.y - 10, scaleEnd.x - scaleStart.x, 16);
-      ctx.strokeStyle = '#a1c8bf';
+      ctx.strokeStyle = lab.isDark ? '#a1c8bf' : '#64748b';
       ctx.beginPath();
       for (let i = -22; i <= 22; i++) {
         const p = lab.toScreen(i / 4, -2.65);
@@ -2377,7 +2422,7 @@ export const GRADE11_EXTRA_B = [
         ctx.moveTo(p.x, p.y + 2);
         ctx.lineTo(p.x, p.y - (major ? 8 : 3));
         if (major) {
-          ctx.fillStyle = '#d7e8df';
+          ctx.fillStyle = lab.isDark ? '#d7e8df' : '#1e293b';
           ctx.font = '600 10px system-ui';
           ctx.textAlign = 'center';
           ctx.fillText(`${i / 4}`, p.x, p.y - 11);

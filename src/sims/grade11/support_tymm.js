@@ -97,7 +97,7 @@ export const GRADE11_SUPPORT_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Özel Üçgenlerle Tek Vektörü Bileşenlerine Ayırma',
+    title: 'Vektörü Bileşenlerine Ayırma',
     formula: 'F_x = F · cosα  (komşu) ,  F_y = F · sinα  (karşı)',
     skill: 'FBAB10 • Tek Vektörü Özel Açılarla Dik Bileşenlerine Ayırma',
     outcome: 'İki boyutta sabit ivmeli hareket ve dinamik sorularına hazırlık olarak tek bir vektörü 30°, 37°, 45°, 53° ve 60° özel üçgen oranlarıyla x ve y bileşenlerine ayırır.',
@@ -123,7 +123,7 @@ export const GRADE11_SUPPORT_SIMS = [
       {
         id: 'angKey',
         type: 'select',
-        label: 'Özel açı (α)',
+        label: 'Özel açı',
         default: '37',
         options: [
           { value: '30', label: '30°' },
@@ -133,13 +133,13 @@ export const GRADE11_SUPPORT_SIMS = [
           { value: '60', label: '60°' }
         ]
       },
-      { id: 'mag', label: 'Vektör büyüklüğü (F)', min: 5, max: 50, step: 5, default: 25, unit: 'N' }
+      { id: 'mag', label: 'Vektör büyüklüğü', min: 5, max: 50, step: 5, default: 25, unit: 'N' }
     ],
     presets: [
-      { label: '37° · 10 N (8 ve 6 N)', values: { angKey: '37', mag: 10 } },
-      { label: '53° · 25 N (15 ve 20 N)', values: { angKey: '53', mag: 25 } },
+      { label: '37° · 10 N', values: { angKey: '37', mag: 10 } },
+      { label: '53° · 25 N', values: { angKey: '53', mag: 25 } },
       { label: '30° · 20 N', values: { angKey: '30', mag: 20 } },
-      { label: '45° · 20 N (Eşit)', values: { angKey: '45', mag: 20 } }
+      { label: '45° · 20 N', values: { angKey: '45', mag: 20 } }
     ],
     probe: {
       question: 'Yatayla 53° açı yapan 25 N büyüklüğündeki kuvvetin yatay (F_x) ve düşey (F_y) bileşenleri kaç newtondur?',
@@ -153,21 +153,18 @@ export const GRADE11_SUPPORT_SIMS = [
       st.t = 0;
       st.puckFrac = 0;
       st.puckSpeed = 0;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.puckFrac = 0;
-      st.puckSpeed = 0;
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
     update(st, dt) {
-      const step = clamp(dt || 0, 0, 0.05);
       const { mag } = this.vectorComponents(st);
       const aNorm = (mag / 25) * 0.48;
-      st.puckSpeed = (st.puckSpeed || 0) + aNorm * step;
-      st.puckFrac = (st.puckFrac || 0) + st.puckSpeed * step;
-      if (st.puckFrac > 1.0) {
-        st.puckFrac = 0;
-        st.puckSpeed = 0;
-      }
+      const endSpeed = Math.sqrt(2 * aNorm);
+      st.puckSpeed = Math.min(endSpeed, st.puckSpeed + aNorm * Math.max(0, dt));
+      st.finished = st.puckSpeed >= endSpeed;
+      st.puckFrac = st.finished ? 1 : st.puckSpeed ** 2 / (2 * aNorm);
     },
     vectorComponents(st) {
       const angle = SPECIAL_ANGLES[String(st.angKey)] || SPECIAL_ANGLES['37'];
@@ -189,7 +186,7 @@ export const GRADE11_SUPPORT_SIMS = [
         row: [a.tri, `${a.deg}°`, fmt(mag, 0), fmt(fx, 1), fmt(fy, 1)],
         note: 'Açıyı sabit tutup kuvveti değiştirdiğinde yatay ve düşey bileşenler nasıl değişiyor?',
         plot: {
-          title: `${a.deg}° İçin F_x ve F_y Bileşen Doğruları`,
+          title: 'Yatay ve Düşey Bileşen Doğruları',
           xLabel: 'Ana vektör F (N)',
           yLabel: 'Bileşen (N)',
           xMin: 5,
@@ -443,7 +440,7 @@ export const GRADE11_SUPPORT_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Tek Cisimde Newton Yasaları ve Yatay Sürtünme',
+    title: 'Newton Yasaları ve Yatay Sürtünme',
     formula: 'N = m·g ,  f_s ≤ μ·N ,  F_net = F − f_s = m·a',
     skill: 'FBAB10 • Tek Cisimde 3 Adımlı Newton Dinamiği Çözümü',
     outcome: 'Dış düşey kuvvet bulunmayan yatay düzlemde tek bir cisme etkiyen G, N, F ve f_s kuvvetlerini göstererek ivmeyi üç adımda hesaplar.',
@@ -466,15 +463,15 @@ export const GRADE11_SUPPORT_SIMS = [
       { color: '#22c55e', label: 'Normal kuvvet' }
     ],
     controls: [
-      { id: 'mass', label: 'Cisim kütlesi (m)', min: 1, max: 10, step: 1, default: 4, unit: 'kg' },
-      { id: 'fPull', label: 'Yatay çekme (F)', min: 0, max: 80, step: 1, default: 32, unit: 'N' },
-      { id: 'mu', label: 'Sürtünme katsayısı (μ)', min: 0, max: 0.6, step: 0.05, default: 0.3, unit: '' }
+      { id: 'mass', label: 'Cisim kütlesi', min: 1, max: 10, step: 1, default: 4, unit: 'kg' },
+      { id: 'fPull', label: 'Yatay çekme', min: 0, max: 80, step: 1, default: 32, unit: 'N' },
+      { id: 'mu', label: 'Sürtünme katsayısı', min: 0, max: 0.6, step: 0.05, default: 0.3, unit: '' }
     ],
     presets: [
-      { label: 'Durgun (F < f_max)', values: { mass: 4, fPull: 8, mu: 0.3 } },
+      { label: 'Durgun', values: { mass: 4, fPull: 8, mu: 0.3 } },
       { label: 'Deneme 2', values: { mass: 4, fPull: 12, mu: 0.3 } },
-      { label: 'İvmeli (a = 5 m/s²)', values: { mass: 4, fPull: 32, mu: 0.3 } },
-      { label: 'Sürtünmesiz Buz (μ=0)', values: { mass: 5, fPull: 25, mu: 0 } }
+      { label: 'İvmeli', values: { mass: 4, fPull: 32, mu: 0.3 } },
+      { label: 'Sürtünmesiz Buz', values: { mass: 5, fPull: 25, mu: 0 } }
     ],
     probe: {
       question: 'Yatay zemindeki 5 kg’lık cisme (μ = 0,4; g = 10 m/s²) yatay 15 N kuvvet uygulanırsa sürtünme kuvveti ve ivme ne olur?',
@@ -507,7 +504,7 @@ export const GRADE11_SUPPORT_SIMS = [
           ? `İvme ${fmt(acc, 2)} m/s²`
           : `F ≤ f_max (${fmt(fMax, 1)} N): cisim durgun kalır ve sürtünme kuvveti uygulanan ${fmt(fp, 0)} N’a eşittir.`,
         plot: {
-          title: 'Çekme Kuvvetine Göre İvme (a–F Grafiği)',
+          title: 'Çekme Kuvvetine Göre İvme',
           xLabel: 'Yatay çekme kuvveti F (N)',
           yLabel: 'İvme a (m/s²)',
           xMin: 0,
@@ -738,7 +735,7 @@ export const GRADE11_SUPPORT_SIMS = [
     theme: 'Optik',
     mode: '2d',
     supports3D: false,
-    title: 'Hazır Modelde Küresel Ayna ve Mercek Görüntüsü',
+    title: 'Küresel Ayna ve Mercek Görüntüsü',
     formula: '1/f = 1/d_c + 1/d_g  ,  m = −d_g / d_c',
     skill: 'FBAB5 • Hazır Özel Işın Modelinden Görüntü Özelliklerini Okuma',
     outcome: 'Çukur ayna ve yakınsak (ince kenarlı) mercekte dört temel konum (3f, 2f, 1,5f, 0,6f) için hazır özel ışınları izleyerek görüntünün tür, yön ve boyunu belirler.',
@@ -783,14 +780,14 @@ export const GRADE11_SUPPORT_SIMS = [
           { value: '0.6', label: 'Odak içi (0,6f · Büyüteç)' }
         ]
       },
-      { id: 'focal', label: 'Odak uzaklığı (f)', min: 10, max: 25, step: 5, default: 15, unit: 'cm' },
+      { id: 'focal', label: 'Odak uzaklığı', min: 10, max: 25, step: 5, default: 15, unit: 'cm' },
       { id: 'dShift', label: 'İnce konum kaydırma', min: -0.3, max: 0.3, step: 0.1, default: 0, unit: 'f' }
     ],
     presets: [
-      { label: 'Ayna · Merkez Dışı (3f)', values: { optic: 'concave', zone: '3', focal: 15, dShift: 0 } },
-      { label: 'Ayna · Merkezde (2f)', values: { optic: 'concave', zone: '2', focal: 15, dShift: 0 } },
-      { label: 'Ayna · Makyaj Aynası (0,6f)', values: { optic: 'concave', zone: '0.6', focal: 15, dShift: 0 } },
-      { label: 'Mercek · Büyüteç (0,6f)', values: { optic: 'lens', zone: '0.6', focal: 15, dShift: 0 } }
+      { label: 'Ayna · Merkez Dışı', values: { optic: 'concave', zone: '3', focal: 15, dShift: 0 } },
+      { label: 'Ayna · Merkezde', values: { optic: 'concave', zone: '2', focal: 15, dShift: 0 } },
+      { label: 'Ayna · Makyaj Aynası', values: { optic: 'concave', zone: '0.6', focal: 15, dShift: 0 } },
+      { label: 'Mercek · Büyüteç', values: { optic: 'lens', zone: '0.6', focal: 15, dShift: 0 } }
     ],
     probe: {
       question: 'Odak uzaklığı 15 cm olan bir ince kenarlı merceğin 30 cm (2f) önüne konulan 4 cm boyundaki cismin görüntüsü nasıldır?',
@@ -827,7 +824,7 @@ export const GRADE11_SUPPORT_SIMS = [
         row: [optic === 'lens' ? 'Mercek' : 'Çukur Ayna', z.label, fmt(dc, 1), fmt(dg, 1), fmt(mag, 2), z.desc],
         note: `${z.desc}. Görüntü boyu cisim boyunun ${fmt(Math.abs(mag), 2)} katıdır.`,
         plot: {
-          title: 'Bu Bölgede Odak (f) – Görüntü Uzaklığı |d_g|',
+          title: 'Odak – Görüntü Uzaklığı',
           xLabel: 'Odak uzaklığı f (cm)',
           yLabel: 'Görüntü uzaklığı |d_g| (cm)',
           xMin: 10,
@@ -841,7 +838,7 @@ export const GRADE11_SUPPORT_SIMS = [
       };
     },
     render2D(lab, st) {
-      lab.setView(0, -0.25, 12.8, '', 7.2);
+      lab.setView(0, -0.25, 15.5, '', 7.8);
       lab.drawStudioBay({ mode: 'optics' });
       const ctx = lab.ctx;
       const dark = lab.isDark;
@@ -1111,58 +1108,51 @@ export const GRADE11_SUPPORT_SIMS = [
     supportRef: 'TYMM 11.1.2 Destekleme',
     grade: 11,
     theme: 'Kuvvet ve Hareket',
-    title: 'Serbest Düşme Adım Adım',
+    title: 'Temel Serbest Düşme',
     outcome: 'Hava direncinin ihmal edildiği ortamda serbest düşen cismin eşit zaman aralıklarında aldığı yolları ve hız artışını analiz eder.',
+    context: 'Bir gözlem kulesinden ilk hızsız bırakılan farklı kütleli cisimlerin her saniyedeki hız değişimi ve aldığı yol adım adım ölçülerek karşılaştırılır.',
     misconception: 'Ağır cisimler hafif cisimlerden daha büyük ivmeyle düşer ve serbest düşen cisim her saniyede eşit yol alır.',
     boundary: 'Hava direncinin ihmal edildiği ve yer çekimi ivmesinin yüksekliğe bağlı değişmediği sabit g varsayımı.',
     probe: {
       question: 'Hava direncinin ihmal edildiği ortamda (g = 10 m/s²) serbest bırakılan bir cisim 3 s sonunda kaç metre düşer?',
       options: ['15 m', '30 m', '45 m', '90 m'],
       correct: 2,
-      explain: 'Serbest düşmede h = ½·g·t² = 0,5 × 10 × 3² = 45 m yol alınır.'
+      explanation: 'Serbest düşmede h = ½·g·t² = 0,5 × 10 × 3² = 45 m yol alınır.'
     },
     steps: [
       'Düşme süresini 1 s, 2 s ve 3 s yaparak alınan yolların 5 m, 20 m, 45 m (1 : 3 : 5 kuralı) arttığını gözlemleyin.',
       'Kütleyi 1 kg ile 10 kg arasında değiştirerek düşme hızı ve yüksekliğinin nasıl etkilendiğini karşılaştırın.',
       'Yer çekimi ivmesini Ay (1,62 m/s²) seçerek düşüşün nasıl yavaşladığını karşılaştırın.'
     ],
+    legend: [
+      { color: '#38bdf8', label: 'Anlık Hız (v⃗)' },
+      { color: '#f59e0b', label: 'Yer Çekimi (g)' }
+    ],
     controls: [
-      { id: 'timeS', label: 'Geçen süre (t)', unit: 's', min: 0.5, max: 4.0, step: 0.5, default: 2.0 },
-      { id: 'gVal', label: 'Yer çekimi (g)', unit: 'm/s²', min: 1.6, max: 10.0, step: 0.2, default: 10.0 },
-      { id: 'massKg', label: 'Cisim kütlesi (m)', unit: 'kg', min: 1, max: 10, step: 1, default: 2 }
+      { id: 'timeS', label: 'Geçen süre', unit: 's', min: 0.5, max: 4.0, step: 0.5, default: 2.0 },
+      { id: 'gVal', label: 'Yer çekimi', unit: 'm/s²', min: 1.6, max: 10.0, step: 0.2, default: 10.0 },
+      { id: 'massKg', label: 'Cisim kütlesi', unit: 'kg', min: 1, max: 10, step: 1, default: 2 }
     ],
     presets: [
-      { label: 'Dünya (g = 10 · t = 2 s)', values: { timeS: 2.0, gVal: 10.0, massKg: 2 } },
-      { label: '3 Saniye Düşüş (45 m)', values: { timeS: 3.0, gVal: 10.0, massKg: 5 } },
-      { label: 'Ay Yüzeyi (g = 1,6)', values: { timeS: 3.0, gVal: 1.6, massKg: 2 } }
+      { label: 'Dünya', values: { timeS: 2.0, gVal: 10.0, massKg: 2 } },
+      { label: '3 Saniye Düşüş', values: { timeS: 3.0, gVal: 10.0, massKg: 5 } },
+      { label: 'Ay Yüzeyi', values: { timeS: 3.0, gVal: 1.6, massKg: 2 } }
     ],
     init(st) {
       st.timeS = st.timeS ?? 2.0;
       st.gVal = st.gVal ?? 10.0;
       st.massKg = st.massKg ?? 2;
       st.t = 0;
-      st.simT = st.timeS;
-      st.holdLeft = 1.1;
+      st.simT = 0;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.simT = clamp(Number(st.timeS) || 2, 0.5, 4.0);
-      st.holdLeft = 1.2;
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
     update(st, dt) {
-      const step = clamp(dt || 0, 0, 0.05);
       const tMax = clamp(Number(st.timeS) || 2, 0.5, 4.0);
-      if ((st.holdLeft || 0) > 0) {
-        st.holdLeft -= step;
-        if (st.holdLeft <= 0) st.simT = 0;
-        return;
-      }
-      const nextT = (st.simT || 0) + step;
-      if (nextT >= tMax) {
-        st.simT = tMax;
-        st.holdLeft = 1.25;
-      } else {
-        st.simT = nextT;
-      }
+      st.simT = Math.min(tMax, st.simT + Math.max(0, dt));
+      st.finished = st.simT >= tMax;
     },
     measure(st) {
       const tS = clamp(Number(st.timeS) || 2, 0.5, 4.0);
@@ -1178,7 +1168,7 @@ export const GRADE11_SUPPORT_SIMS = [
           { label: 'Ağırlık', value: fmt(mass * g, 1), unit: 'N' }
         ],
         plot: {
-          title: 'Düşülen Yol – Zaman (h–t)',
+          title: 'Düşülen Yol – Zaman',
           xLabel: 't (s)',
           yLabel: 'h (m)',
           xMin: 0, xMax: 4, yMin: 0, yMax: 85,
@@ -1279,7 +1269,7 @@ export const GRADE11_SUPPORT_SIMS = [
         const dropH = clamp(hMax - wy, 0.5 * g * 0.25, 0.5 * g * 16);
         st.timeS = clamp(Math.round(Math.sqrt((2 * dropH) / g) * 2) / 2, 0.5, 4.0);
         st.simT = st.timeS;
-        st.holdLeft = 1.2;
+        st.finished = true;
         st.syncUI?.();
       }, { color: '#f59e0b', radius: 15, hint: '⇅ Topu sürükleyerek düşme süresini (t) değiştir' });
 
@@ -1301,27 +1291,33 @@ export const GRADE11_SUPPORT_SIMS = [
     theme: 'Optik',
     title: 'Işığın Kırılması ve Normal Yaklaşımı',
     outcome: 'Işığın kırıcılık indisi farklı ortamlardan geçişinde normale yaklaşma ve normalden uzaklaşma kuralını uygular.',
+    context: 'Su dolu bir bardağa konulan kaşığın kırık görünmesi veya havuz tabanının daha sığ algılanması, ışığın farklı saydam ortamlara geçerken yön ve sürat değiştirmesi üzerinden adım adım modellenir.',
     misconception: 'Işık az yoğun ortamdan çok yoğun ortama geçerken normalden uzaklaşır ve hızı artar.',
     boundary: 'Homojen ve izotrop saydam ortamlar ile düzlem ayırıcı yüzeyde tek renkli ışık ışını varsayımı.',
     probe: {
       question: 'Havadan (n₁ = 1,0) cama (n₂ = 1,5) 45° geliş açısıyla gelen bir ışık ışını cam ortamına geçerken nasıl kırılır?',
       options: ['Normalden uzaklaşır ve hızlanır', 'Normale yaklaşır ve yavaşlar', 'Doğrultu değiştirmeden geçer', 'Tam yansıma yapar'],
       correct: 1,
-      explain: 'Az yoğun ortamdan çok yoğun ortama geçen ışının hızı azalır (v = c/n) ve kırılan ışın normale yaklaşır (θ₂ < θ₁).'
+      explanation: 'Az yoğun ortamdan çok yoğun ortama geçen ışının hızı azalır (v = c/n) ve kırılan ışın normale yaklaşır (θ₂ < θ₁).'
     },
     steps: [
       'Hava (n₁ = 1,0) ortamından suya (n₂ = 1,33) gelen ışının normale yaklaştığını (θ₂ < θ₁) gözlemleyin.',
       'Cam (n₂ = 1,50) seçerek kırılmanın daha da arttığını doğrulayın.',
       'Geliş açısını 0° yapın; yüzeye dik gelen ışının doğrultu değiştirmeden geçtiğini görün.'
     ],
+    legend: [
+      { color: '#ef4444', label: 'Gelen Işın' },
+      { color: '#38bdf8', label: 'Kırılan Işın' },
+      { color: '#94a3b8', label: 'Yüzey Normali' }
+    ],
     controls: [
-      { id: 'thetaI', label: 'Geliş açısı (θ₁)', unit: '°', min: 0, max: 75, step: 5, default: 45 },
-      { id: 'n2', label: 'Alt ortam indisi (n₂)', unit: '', min: 1.0, max: 1.8, step: 0.05, default: 1.5 }
+      { id: 'thetaI', label: 'Geliş açısı', unit: '°', min: 0, max: 75, step: 5, default: 45 },
+      { id: 'n2', label: 'Alt ortam indisi', unit: '', min: 1.0, max: 1.8, step: 0.05, default: 1.5 }
     ],
     presets: [
-      { label: 'Hava → Su (n₂ = 1,35)', values: { thetaI: 45, n2: 1.35 } },
-      { label: 'Hava → Cam (n₂ = 1,50)', values: { thetaI: 45, n2: 1.5 } },
-      { label: 'Dik Geliş (θ₁ = 0°)', values: { thetaI: 0, n2: 1.5 } }
+      { label: 'Hava → Su', values: { thetaI: 45, n2: 1.35 } },
+      { label: 'Hava → Cam', values: { thetaI: 45, n2: 1.5 } },
+      { label: 'Dik Geliş', values: { thetaI: 0, n2: 1.5 } }
     ],
     init(st) {
       st.thetaI = st.thetaI ?? 45;
@@ -1344,7 +1340,7 @@ export const GRADE11_SUPPORT_SIMS = [
           { label: 'Hız Oranı (v₂ / c)', value: fmt(speedRatio, 2), unit: '', accent: 'emerald' }
         ],
         plot: {
-          title: 'Kırılma Açısı – Geliş Açısı (θ₂–θ₁)',
+          title: 'Kırılma Açısı – Geliş Açısı',
           xLabel: 'θ₁ (°)',
           yLabel: 'θ₂ (°)',
           xMin: 0, xMax: 75, yMin: 0, yMax: 75,

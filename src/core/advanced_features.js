@@ -179,6 +179,7 @@ export function createExperimentReportController({
   bodyEl,
   getReportData,
   getProgressSummary,
+  getLessonPlanCodes,
   onToast,
   openDialog,
   closeDialog
@@ -378,6 +379,8 @@ export function createExperimentReportController({
             ` : '<p class="rpt-empty">Henüz ölçüm kaydedilmedi — sahnedeki “Ölçümü kaydet” düğmesiyle veri ekleyebilirsiniz.</p>'}
           </div>
 
+          ${sim?.steps?.[0] ? `<section class="rpt-notes-section"><h4>Tahmin Et (TGA Ön Tahmin)</h4><p>${formatReportMath(sim.steps[0].replace(/^Tahmin Et:\s*/i, ''))}</p></section>` : ''}
+
           <section class="rpt-notes-section">
             <h4>Gözlem, Hipotez Değerlendirmesi ve Sonuç</h4>
             <textarea id="rptStudentNotes" class="rpt-notes-input" rows="3" placeholder="Deneyden elde ettiğiniz fiziksel sonucu ve hipotezinizle karşılaştırmasını buraya yazın (yazdırırken otomatik olarak A4 föye basılır)…"></textarea>
@@ -386,6 +389,7 @@ export function createExperimentReportController({
         </div>
       `;
 
+      const planCount = typeof getLessonPlanCodes === 'function' ? (getLessonPlanCodes() || []).length : 0;
       bodyEl.innerHTML = `
         <div class="rpt-mode-tabs" role="tablist" aria-label="Rapor görünümü">
           <button type="button" role="tab" class="t-btn${currentTab === 'sheet' ? ' primary' : ''}" data-rpt-tab="sheet" aria-selected="${currentTab === 'sheet'}">Deney Föyü</button>
@@ -397,6 +401,7 @@ export function createExperimentReportController({
         <div class="rpt-actions">
           <button type="button" class="t-btn primary" id="btnPrintReport">A4 Yazdır / PDF Kaydet</button>
           ${currentTab === 'sheet' ? '<button type="button" class="t-btn" id="btnDownloadReportImg">Sahne Görüntüsünü İndir</button>' : ''}
+          ${planCount > 0 ? `<button type="button" class="t-btn" id="btnShareLessonPlan">Ders Planını Paylaş (${planCount})</button>` : ''}
         </div>
       `;
 
@@ -433,6 +438,18 @@ export function createExperimentReportController({
         a.download = `${(sim.code || 'deney').replace(/\s+/g, '_')}_rapor.png`;
         a.click();
         onToast?.('Deney sahne görüntüsü indirildi');
+      });
+
+      bodyEl.querySelector('#btnShareLessonPlan')?.addEventListener('click', async () => {
+        const codes = typeof getLessonPlanCodes === 'function' ? (getLessonPlanCodes() || []) : [];
+        if (!codes.length) return;
+        const url = `${window.location.origin}${window.location.pathname}?plan=${encodeURIComponent(codes.join(','))}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          onToast?.(`Ders planı bağlantısı kopyalandı (${codes.length} deney).`);
+        } catch (_) {
+          window.prompt('Ders planı bağlantısını kopyalayın:', url);
+        }
       });
     };
 

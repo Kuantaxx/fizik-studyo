@@ -1,5 +1,6 @@
-import { CONST, fmt } from '../../core/math.js';
+import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 
 // OpenStax University Physics, Table 17.1 and College Physics, section 25.3.
 // The glass properties are representative of borosilicate glass.
@@ -271,8 +272,23 @@ export const WAVE_MEDIA_SIM = {
       ctx.restore();
 
       // 3. Emitter (left) & Receiver with live status LED (right)
-      lab.drawBlock(left - 0.18, y, 0.52, 0.72, { color: lane.color });
-      lab.drawBlock(right + 0.18, y, 0.52, 0.72, { color: hit ? '#10b981' : '#475569' });
+      const pEmit = lab.toScreen(left - 0.30, y);
+      const pRecv = lab.toScreen(right + 0.30, y);
+      const emitDrawn = drawSimSprite(ctx, isLight ? 'laser_emitter' : 'studio_speaker', pEmit.x, pEmit.y, isLight ? 54 : 42, {
+        maxH: chHalfH * 1.9,
+        shadow: true,
+        shadowBlur: 6,
+        shadowOffsetY: 2
+      });
+      if (!emitDrawn) lab.drawBlock(left - 0.18, y, 0.52, 0.72, { color: lane.color });
+      const recvDrawn = drawSimSprite(ctx, isLight ? 'optical_receiver' : 'condenser_mic', pRecv.x, pRecv.y, isLight ? 44 : 38, {
+        maxH: chHalfH * 1.9,
+        flipX: !isLight,
+        shadow: true,
+        shadowBlur: 6,
+        shadowOffsetY: 2
+      });
+      if (!recvDrawn) lab.drawBlock(right + 0.18, y, 0.52, 0.72, { color: hit ? '#10b981' : '#475569' });
       // Receiver LED indicator dot
       const ledP = lab.toScreen(right + 0.18, y);
       ctx.fillStyle = !lane.speed ? '#ef4444' : hit ? '#34d399' : '#f59e0b';
@@ -366,7 +382,7 @@ export const WAVE_MEDIA_SIM = {
 // Gaussian pulses travel on a common metre axis. Sampling density is a renderer detail.
 export function pulsePair(st) {
   const speed = 2.6, start = 2.35, cycleT = (2 * start + 2.4) / speed;
-  const tMod = st.t % cycleT;
+  const tMod = clamp(st.t, 0, cycleT);
   const a1 = st.amp1 * (st.dir1 === 'up' ? 1 : -1);
   const a2 = st.amp2 * (st.dir2 === 'up' ? 1 : -1);
   const w = Math.max(0.35, st.width);

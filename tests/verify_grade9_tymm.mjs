@@ -4,6 +4,7 @@ import { studySheet, saveStudy, restoreStudy } from '../src/core/study_sheet.js'
 import { createSocraticMissionsController } from '../src/core/socratic_missions.js';
 import assert from 'node:assert/strict';
 import { GRADE9_SIMS } from '../src/sims/grade9/index.js';
+import { floatingCup } from '../src/sims/grade9/support_tymm.js';
 import { barometerTube } from '../src/sims/grade9/fluids.js';
 
 const byCode = new Map(GRADE9_SIMS.map(sim => [sim.code, sim]));
@@ -83,7 +84,7 @@ const fish = experiment('3.5-zengin', { model: 'fish', depth: 20, waterRho: 1000
 assert.ok(Number(fish.measure().metrics[2].value) < 0);
 assert.equal(fish.measure().metrics.at(-1).value, 'Bu derinlikte mümkün değil');
 fish.state.depth = 2;
-assert.equal(fish.measure().metrics.at(-1).value, '≈ %22.2');
+assert.equal(fish.measure().metrics.at(-1).value, '≈ %22.0');
 const submarine = experiment('3.5-zengin', { model: 'sub', depth: 20, waterRho: 1000 });
 assert.equal(submarine.measure().metrics.at(-1).value, '≈ %42.9');
 
@@ -102,7 +103,7 @@ assert.ok(motionPlot && typeof motionPlot.curveFn === 'function' && typeof motio
 assert.ok(Math.abs(motionPlot.curveFn(360) - 2 * Math.PI * 6) < 1e-6);
 assert.ok(Math.abs(motionPlot.secondaryFn(360)) < 1e-6);
 const parkCheck = experiment('2.7', { selected: 'ferris', trailMode: 'focus' });
-assert.equal(parkCheck.measure().plot, null);
+assert.ok(parkCheck.measure().plot && parkCheck.measure().plot.title.includes('Nitel'));
 assert.equal(parkCheck.measure().metrics[0].value, 'Dönme Dolap');
 parkCheck.state.classification = 'donme';
 parkCheck.sim.onControlChange(parkCheck.state, 'classification');
@@ -340,10 +341,10 @@ function investigation(code) {
       assert.equal(work().evidence.length, station.trials.length);
       assert.doesNotMatch(work().evidence.join(' '), /undefined|NaN|Infinity/);
       if (code === 'FİZ.9.3.5') {
-        assert.match(work().evidence[0], /9\.81/);
+        assert.match(work().evidence[0], /10\.00/);
         prepareTrial(sim, state, { values: { ...work().trials.at(-1).values, rhoFluid: 800 } });
         work().captureMeasurement();
-        assert.match(work().evidence.at(-1), /15\.70/);
+        assert.match(work().evidence.at(-1), /16\.00/);
       }
       if (code === 'FİZ.9.4.4') assert.match(work().evidence.at(-1), /41\.8/);
       if (code === 'FİZ.9.2.7') assert.equal(state.selected, 'wheel');
@@ -380,6 +381,54 @@ function investigation(code) {
   assert.deepEqual(UNIT_PROJECTS.map(project => createFairStore(session, local, project).count), [7, 0, 6]);
   assert.equal(createFairStore(session, local).count, 0);
   assert.ok(supplementarySims.every(sim => !sim.projectUnit));
+}
+
+// The collected water is a history, not an endless source at equilibrium.
+{
+  const sim = byCode.get('FİZ.9.3.5-destek');
+  const st = { coins: 0, cupMassG: 20, coinMassG: 8, cupAreaCm2: 25 };
+  sim.init(st);
+  const set = (key, value) => {
+    st[key] = value;
+    sim.onControlChange(st, key);
+  };
+  function settle(expected) {
+    for (let i = 0; i < 120; i++) sim.update(st, 1 / 60);
+    assert.equal(floatingCup(st).collected, expected);
+    assert.deepEqual(st.cupDrops, []);
+    assert.equal(Number(sim.measure(st).row[4]), expected);
+  }
+  settle(20);
+  set('coins', 5);
+  sim.update(st, 0.16);
+  assert.ok(floatingCup(st).drops.length);
+  assert.equal(floatingCup(st).collected, 20);
+  const paused = JSON.stringify(st);
+  sim.update(st, 0);
+  assert.equal(JSON.stringify(st), paused);
+  settle(60);
+  set('cupAreaCm2', 40);
+  assert.equal(floatingCup(st).hSubCm, 1.5);
+  assert.deepEqual(st.cupDrops, []);
+  set('coins', 2);
+  assert.equal(floatingCup(st).deficit, 24);
+  settle(60);
+  set('coins', 5);
+  assert.deepEqual(st.cupDrops, []);
+  set('coins', 6);
+  assert.equal(st.cupDrops.reduce((n, d) => n + d.ml, 0), 8);
+  set('coins', 7);
+  settle(76);
+  set('coins', 0);
+  sim.init(st);
+  settle(20);
+  set('coinMassG', 15);
+  set('cupMassG', 40);
+  set('coins', 20);
+  settle(340);
+  for (let i = 0; i < 3600; i++) sim.update(st, 1 / 60);
+  assert.deepEqual(floatingCup(st).drops, []);
+  assert.equal(floatingCup(st).collected, 340);
 }
 
 console.log('Grade 9 TYMM inventory, four unit portfolios, unit 1 investigations, vector zero, circular motion, barometry, buoyancy, Venturi and thermal regression checks passed.');

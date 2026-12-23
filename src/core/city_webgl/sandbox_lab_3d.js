@@ -10,16 +10,17 @@
  * - Stateless module (no direct browser storage access) and zero external GLB/CDN dependencies.
  */
 import { detectDevicePerfProfile } from './smartboard_and_touch.js';
+import { mergeStaticSubtree } from './perf_optimizer.js';
 import { loadCityGLB, normalizeGLBToBox } from './postfx_and_glb.js';
 import { createInteriorGameEnhancer, readInteriorGamepad } from './interior_game_enhancer.js';
 import { getThree } from '../three_loader.js';
 
-const G_DEFAULT = 9.81;
+const G_DEFAULT = 10;
 
 export const LAB_GRAVITY_BODIES = Object.freeze([
   { id: 'moon', label: 'Ay', g: 1.62 },
   { id: 'mars', label: 'Mars', g: 3.72 },
-  { id: 'earth', label: 'Dünya', g: 9.81 },
+  { id: 'earth', label: 'Dünya', g: 10 },
   { id: 'jupiter', label: 'Jüpiter', g: 24.79 }
 ]);
 
@@ -1214,6 +1215,12 @@ export function createSandboxLab3D({
     );
     board.position.set(0, 3.05, -6.05);
     scene.add(board);
+
+    mergeStaticSubtree(THREE, scene, {
+      dynamicObjects: new Set([board].filter(Boolean)),
+      minGroupSize: 2,
+      chunkSize: 16
+    });
 
     // 1. Pendulum workbench (-3.9, -2.1)
     const pendBase = buildWorkbenchBase(-3.9, -2.1, 2.7, 1.5, 0x059669, 'pendulum');

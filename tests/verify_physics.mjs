@@ -12,6 +12,111 @@ import { generateYksQuestionsForSim } from '../src/core/socratic_missions.js';
 import { ALL_SIMS, REVISED_SIM_CODES, curriculumCode, curriculumCodes } from '../src/sims/index.js';
 import { buildPhysicsSolution, generateSweepValues } from '../src/core/formula_and_sweep.js';
 
+// Check the readings students compare with the worked solution.
+{
+  function setup(code, overrides = {}) {
+    const sim = ALL_SIMS.find(item => item.code === 'FİZ.' + code);
+    const state = { t: 0, ...Object.fromEntries(sim.controls.map(c => [c.id, c.default])), ...overrides };
+    sim.init(state);
+    const read = () => sim.measure(state);
+    const solution = () => JSON.stringify(buildPhysicsSolution(sim, state, read()));
+    return { sim, state, read, solution };
+  }
+
+  // One-shot experiments must reach a terminal frame without respawning.
+  const runs = [
+    ['9.1.3', 'phase', {scientistIdx: 3, activeScreen: 'bench'}],
+    ['9.2.6-zengin', 't'], ['9.3.5-tasirma', 'maxSubFrac'],
+    ['9.3.7-zengin', 't'], ['10.2.1-destek', 'simX'],
+    ['11.1.2-zengin', 'dropTime'], ['11.1.2-destek', 'simT'],
+    ['11.1.3-zengin', 't'], ['11.1.3-destek', 'puckFrac'],
+    ['11.1.5-asansor', 'tElapsed', {motionDir: 'up', a: -2.6}],
+    ['11.1.5-asansor', 'tElapsed', {motionDir: 'down', a: -3}],
+    ['11.2.2', 't'], ['12.1.4-zengin', 't'], ['12.2.6-zengin', 'tripKm'],
+    ['12.4.2-compton', 'cycle'], ['12.4.8', 'tNuc', {reaction: 'fission'}],
+    ['12.4.8', 'tNuc', {reaction: 'fusion'}], ['12.4.8-radyoaktivite', 't']
+  ];
+  for (const [code, progress, options] of runs) {
+    for (const hz of [30, 120]) {
+      const {sim, state} = setup(code, options);
+      const initial = state[progress];
+      for (let i = 0; i < hz * 60 && !state.finished; i++) {
+        const before = state[progress];
+        const fuel = state.iceFuel;
+        const charge = state.evSoc;
+        const wheelPhase = state.icePhase;
+        state.t += 1 / hz;
+        sim.update(state, 1 / hz);
+        assert.ok(state[progress] >= before, code + ' restarted');
+        if (code === '12.2.6-zengin') {
+          assert.ok(state.iceFuel <= fuel && state.evSoc <= charge);
+          if (fuel === 0) assert.equal(state.icePhase, wheelPhase);
+        }
+      }
+      assert.ok(state.finished && state[progress] > initial, code + ' did not finish');
+      if (code === '11.1.5-asansor') assert.equal(state.speedVis, state.motionDir === 'up' ? 0 : 5.4);
+      if (code === '12.4.8-radyoaktivite') assert.equal(state.remaining + state.rays.length, 0);
+      if (code === '12.4.8') assert.equal(state.tNuc, 1);
+      if (code === '12.4.2-compton') assert.equal(state.cycle, 1);
+      if (code === '10.2.1-destek') assert.equal(state.simX, state.distM);
+      if (code === '11.1.2-destek') assert.equal(state.simT, state.timeS);
+      if (code === '11.1.3-destek') assert.equal(state.puckFrac, 1);
+      if (code === '12.2.6-zengin') assert.equal(state.iceFuel + state.evSoc, 0);
+      state.t = 0;
+      sim.init(state);
+      sim.onControlChange?.(state, 'replay');
+      assert.ok(!state.finished, code + ' replay blocked');
+      assert.equal(state[progress], initial);
+    }
+  }
+
+  const equilibrium = setup('11.2.2', {q1:5, q2:5, px:0, py:0});
+  equilibrium.sim.update(equilibrium.state, 1 / 60);
+  assert.ok(equilibrium.state.finished);
+  assert.equal(equilibrium.state.testX, 0);
+  assert.equal(equilibrium.state.testY, 0);
+
+  const tube = setup('9.3.2-uboru', { h1: 26, rho1: 1500, rho2: 600 });
+  assert.equal(tube.read().metrics[0].value, '65.0');
+  tube.state.refY = -5;
+  assert.deepEqual(tube.read().metrics.slice(1, 3).map(m => m.value), ['4.65', '4.65']);
+  tube.state.refY = 10;
+  assert.deepEqual(tube.read().metrics.slice(1, 3).map(m => m.value), ['2.40', '3.30']);
+  assert.match(tube.solution(), /P_sol = 2.4 kPa.*P_sağ = 3.3 kPa/);
+
+  const wire = setup('10.3.3-direnc');
+  assert.match(wire.solution(), /2\.83 A/);
+  assert.match(wire.solution(), /16 W/);
+  for (const charge of ['q1', 'q2']) {
+    const neutral = setup('11.2.1', { [charge]: 0 });
+    assert.equal(neutral.read().plot.point.y, 0);
+    assert.match(neutral.solution(), /Coulomb kuvveti yoktur/);
+  }
+  assert.match(setup('11.2.1').solution(), /37\.5 mN/);
+  assert.match(setup('11.2.8-paralel', { I2: -12 }).solution(), /birbirini iter/);
+  assert.match(setup('12.3.5').solution(), /200 nT/);
+
+  // At weak field the rod used to hit the edge of the diagram and lose its speed.
+  for (const B of [0.2, 2]) {
+    const conditions = { B, L: 0.6, v0: 12, R: 2, mode: 'lenz' };
+    const { sim, state, read } = setup('11.2.11-ray', conditions);
+    const other = setup('11.2.11-ray', conditions);
+    for (let i = 0; i < 240; i++) sim.update(state, 1/60);
+    sim.update(other.state, 4);
+    const expected = 12 * Math.exp(-4 * (B * 0.6) ** 2 / (0.35 * 2));
+    assert.ok(Math.abs(state.v - expected) < 1e-10);
+    assert.ok(Math.abs(state.rodX - other.state.rodX) < 1e-10);
+    assert.ok(Math.abs(state.currentPhase - other.state.currentPhase) < 1e-10);
+    const before = read();
+    state.bDir = 'out';
+    sim.onControlChange(state, 'bDir');
+    assert.equal(read().plot.point.y, before.plot.point.y);
+    assert.equal(before.row.at(-1), 'Yukarı');
+    assert.equal(read().row.at(-1), 'Aşağı');
+  }
+}
+
+
 {
   const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-10);
   const precision = [0, 1, 2, 3].map(x => ({ x: 8e-9 + x * 1e-10, y: 2 + 3 * x }));
@@ -333,7 +438,7 @@ function runExperiment(code, overrides = {}, seconds = 0) {
   const projectile = solution('11.1.3', { H: 35, g: 10, v0x: 18 }, 1);
   assert.equal(projectile.m.metrics[4].value, '-10.0');
   assert.match(projectile.text, /= -10 m\/s/);
-  for (const [planet,g] of Object.entries({earth:9.81,moon:1.62,mars:3.72,jupiter:24.79})) {
+  for (const [planet,g] of Object.entries({earth:10,moon:1.62,mars:3.72,jupiter:24.79})) {
     const { m, text } = solution('11.1.1-vakum', { planet, H: 6, vacuum: 1 });
     assert.equal(Number(m.row[1]), g);
     assert.ok(text.includes(String(g)) && text.includes(m.metrics[3].value));
@@ -396,12 +501,41 @@ function runExperiment(code, overrides = {}, seconds = 0) {
 
 {
   const park = runExperiment('FİZ.9.2.7', { selected: 'wheel', trailMode: 'focus' }, 1);
-  assert.equal(park.m.plot, null);
+  assert.ok(park.m.plot && park.m.plot.title.includes('Nitel') && park.m.plot.series?.[0]?.points?.length > 10);
   assert.equal(park.m.metrics[0].value, 'Tren Tekerleği');
   park.st.classification = 'bilesik';
   park.sim.onControlChange(park.st, 'classification');
   assert.equal(park.sim.measure(park.st).metrics[2].value, 'Doğru');
   assert.equal(park.sim.measure(park.st).metrics[3].value, '1/6');
+  const torqueCode = 'FİZ.12.1.1';
+  const level = runExperiment(torqueCode).sim.presets.find(p => p.label === 'Tam Denge');
+  const equilibrium = runExperiment(torqueCode, level.values, 3);
+  assert.equal(equilibrium.st.phi, 0);
+  assert.equal(Number(equilibrium.m.metrics[3].value), 0);
+  const tilted = runExperiment(torqueCode, {r2: 2.9, m2: 9.5, theta: 180}, 2);
+  assert.ok(Math.abs(tilted.st.phi - 22 * Math.PI / 180) < 1e-9);
+  const expectedMoment = 2.9 * 95 * Math.cos(tilted.st.phi);
+  assert.ok(Math.abs(Number(tilted.m.metrics[2].value) - expectedMoment) < .051);
+  assert.equal(tilted.m.metrics[4].value, 'Durdurucuda');
+  assert.equal(tilted.st.omega, 0);
+  // A transition selected for comparison must not change the actual sample.
+  for (const [izotop, kinds] of [['c14', ['beta']], ['i131', ['beta']], ['co60', ['beta', 'gama']], ['ozel', ['alfa']]]) {
+    const {sim, st} = runExperiment('FİZ.12.4.8-radyoaktivite', {izotop, bozunma: 'alfa'}, 1.1);
+    assert.equal(st.nuclei.filter(n => !n.decayed).length, st.remaining);
+    assert.deepEqual([...new Set(st.rays.map(ray => ray.kind))], kinds);
+    for (const ray of st.rays) assert.ok(st.nuclei[ray.row * 10 + ray.col].decayed);
+    const count = st.remaining;
+    st.bozunma = 'gama';
+    sim.onControlChange(st, 'bozunma');
+    assert.equal(st.remaining, count);
+    assert.ok(st.t > 1);
+  }
+  for (const I of [-4, 0, 4]) {
+    const coil = runExperiment('FİZ.11.2.6', {I}).m;
+    assert.equal(coil.metrics[2].value === 'Yok', I === 0);
+  }
+  const stillAir = runExperiment('FİZ.9.3.7-destek', {blowSpeed: 0, gapCm: 8.5}).m;
+  assert.deepEqual(stillAir.metrics.slice(0, 3).map(m => Number(m.value)), [0, 0, 8.5]);
   for (const [bozunma, deltaA, deltaZ] of [['alfa', -4, -2], ['beta', 0, 1], ['gama', 0, 0]]) {
     const m = runExperiment('FİZ.12.4.8-radyoaktivite', { bozunma }).m;
     assert.deepEqual(m.row.slice(-2).map(Number), [deltaA, deltaZ]);
@@ -429,7 +563,7 @@ assert.ok(motion.yMax >= motion.secondaryFn(motion.xMax));
   const pendulum = runExperiment('FİZ.11.1.9-konik', { L: 1, omega: 1.8, m: 1.5 }, 1);
   const solution = buildPhysicsSolution(pendulum.sim, pendulum.st, pendulum.m);
   assert.equal(pendulum.m.metrics.find(metric => metric.label === 'Periyot').value, '—');
-  assert.match(solution.steps[1].math, /14\.7 N/);
+  assert.match(solution.steps[1].math, /15 N/);
   const rotating = runExperiment('FİZ.11.1.9-konik', {}, 1);
   assert.equal(rotating.m.metrics.find(metric => metric.label === 'Periyot').value, '2.09');
 
@@ -480,7 +614,9 @@ for (const values of [{}, {mGram:50, mBlock:1, v0:450, length:0.8}]) {
   const { st, m } = runExperiment('FİZ.12.1.3-zengin', values);
   const v = st.v0 * st.mGram / (st.mGram + 1000 * st.mBlock);
   near(m.plot.point.y, 100 * Math.min(2 * st.length, v*v / (2*CONST.g)));
-  for (const t of [0.73, 1.4, 2.9, 3.9, 1.1]) {
+  for (const t of [0.73, 1.4, 2.9, 3.9, 4.01, 8.05, 1.1]) {
+    st.phase = t;
+    assert.ok(ballisticFrame(st).struck);
     const angle = phase => { st.phase = phase; return ballisticFrame(st).theta; };
     const delta = 1e-5;
     const before = angle(t-delta), current = angle(t), after = angle(t+delta);
@@ -577,7 +713,7 @@ assert.ok(fall.xMax >= 30);
 const oscillators = runExperiment('FİZ.10.4.1', { L: 2, A: 0.7, theta0: 12 });
 near(oscillators.m.plot.point.y, 0.7);
 near(oscillators.m.plot.secondaryFn(0), 2 * Math.PI / 15);
-near(oscillators.m.plot.secondaryFn(Math.PI * Math.sqrt(2 / 9.81) / 2), 0);
+near(oscillators.m.plot.secondaryFn(Math.PI * Math.sqrt(2 / 10) / 2), 0);
 near(Number(oscillators.m.row[2]), oscillators.m.plot.secondaryFn(0), 0.00051);
 console.log('✓ Work–energy, impact timing, linear/angular momentum, and quadratic drag passed.');
 

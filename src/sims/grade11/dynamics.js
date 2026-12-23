@@ -4,6 +4,7 @@
  */
 import { CONST, clamp, deg2rad, rad2deg, fmt, solveDryFriction } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { addContactAO, addInstrumentDisplay, pbrMat, makeCordMat, orientCylinderSegment } from '../../core/rigs3d_helpers.js';
 
 /* ============================================================================
@@ -463,7 +464,7 @@ export const GRADE11_DYNAMICS = [
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Newton’ın Hareket Yasaları (Atwood Düzeneği)',
+    title: 'Newton’ın Hareket Yasaları',
     skill: 'FBAB7 • Deney Tasarlama',
     outcome: 'Newton’ın I. (eylemsizlik), II. (kuvvet–ivme–kütle) ve III. (etki–tepki) hareket yasalarını yatay ray, değiştirilmiş Atwood ve karşılıklı etkileşim düzenekleriyle analiz eder.',
     context: 'Yatay laboratuvar masası üzerindeki dinamik blok, sürtünmesiz makara ve asılı ağırlık düzeneği ile eylemsizlik ve etki–tepki deneyleri.',
@@ -496,11 +497,11 @@ export const GRADE11_DYNAMICS = [
           { value: 'third', label: 'III. Yasa · Etki–Tepki' }
         ]
       },
-      { id: 'm1', label: 'Masa Kütlesi (m₁)', min: 1, max: 10, step: 0.5, default: 4, unit: 'kg' },
-      { id: 'm2', label: 'Asılı / 2. Kütle (m₂)', min: 0.5, max: 8, step: 0.5, default: 2.5, unit: 'kg', visibleWhen: (st) => (st.lawMode || 'second') !== 'first' },
+      { id: 'm1', label: 'Masa Kütlesi', min: 1, max: 10, step: 0.5, default: 4, unit: 'kg' },
+      { id: 'm2', label: 'Asılı / 2. Kütle', min: 0.5, max: 8, step: 0.5, default: 2.5, unit: 'kg', visibleWhen: (st) => (st.lawMode || 'second') !== 'first' },
       { id: 'muS', label: 'Statik Sürtünme', screen: 'advanced', min: 0, max: 0.8, step: 0.05, default: 0.35, unit: '', visibleWhen: (st) => (st.lawMode || 'second') === 'second' },
       { id: 'muK', label: 'Kinetik Sürtünme', screen: 'advanced', min: 0, max: 0.7, step: 0.05, default: 0.25, unit: '', visibleWhen: (st) => (st.lawMode || 'second') !== 'third' },
-      { id: 'v0', label: 'İlk Hız (v₀)', screen: 'basic', min: 1, max: 8, step: 0.5, default: 4, unit: 'm/s', visibleWhen: (st) => st.lawMode === 'first' },
+      { id: 'v0', label: 'İlk Hız', screen: 'basic', min: 1, max: 8, step: 0.5, default: 4, unit: 'm/s', visibleWhen: (st) => st.lawMode === 'first' },
       { id: 'fPush', label: 'Etkileşim Kuvveti', screen: 'basic', min: 5, max: 60, step: 5, default: 25, unit: 'N', visibleWhen: (st) => st.lawMode === 'third' }
     ],
     presets: [
@@ -700,7 +701,18 @@ export const GRADE11_DYNAMICS = [
         const visS = st.s <= trackSpan ? st.s : (st.s % trackSpan);
         const bx = -4.5 + visS;
         const by = trackY + bH * 0.5;
-        lab.drawBlock(bx, by, bW, bH, { color: '#2563eb', label: lab.scale * bW < 62 ? `${fmt(st.m1, 1)}kg` : `m₁=${fmt(st.m1, 1)}kg` });
+        const pCart1 = lab.toScreen(bx, trackY);
+        const cart1Drawn = drawSimSprite(ctx, 'lab_cart', pCart1.x, pCart1.y + 2, clamp(bW * lab.scale * 1.28, 66, 118), {
+          anchorY: 'bottom',
+          shadow: true,
+          shadowBlur: 8,
+          shadowOffsetY: 3
+        });
+        if (!cart1Drawn) {
+          lab.drawBlock(bx, by, bW, bH, { color: '#2563eb', label: lab.scale * bW < 62 ? `${fmt(st.m1, 1)}kg` : `m₁=${fmt(st.m1, 1)}kg` });
+        } else {
+          lab.queueLabel(`m₁=${fmt(st.m1, 1)} kg`, bx, by + bH * 0.25, { color: PALETTE.cyan });
+        }
 
         const fScale = 0.028;
         const clampLen = (v) => clamp(v * fScale, 0.4, 2.2);
@@ -759,9 +771,32 @@ export const GRADE11_DYNAMICS = [
         ctx.stroke();
         ctx.restore();
 
-        // Twin frictionless dynamics blocks
-        lab.drawBlock(x1, by, b1W, bH, { color: '#2563eb', label: lab.scale * b1W < 50 ? `${fmt(st.m1, 1)}` : `m₁=${fmt(st.m1, 1)}` });
-        lab.drawBlock(x2, by, b2W, bH, { color: '#ea580c', label: lab.scale * b2W < 50 ? `${fmt(st.m2, 1)}` : `m₂=${fmt(st.m2, 1)}` });
+        // Twin frictionless dynamics carts (opposing plungers facing center)
+        const pC1 = lab.toScreen(x1, trackY);
+        const pC2 = lab.toScreen(x2, trackY);
+        const c1Drawn = drawSimSprite(ctx, 'lab_cart', pC1.x, pC1.y + 2, clamp(b1W * lab.scale * 1.18, 60, 112), {
+          anchorY: 'bottom',
+          shadow: true,
+          shadowBlur: 7,
+          shadowOffsetY: 3
+        });
+        if (!c1Drawn) {
+          lab.drawBlock(x1, by, b1W, bH, { color: '#2563eb', label: lab.scale * b1W < 50 ? `${fmt(st.m1, 1)}` : `m₁=${fmt(st.m1, 1)}` });
+        } else {
+          lab.queueLabel(`m₁=${fmt(st.m1, 1)} kg`, x1, by + 0.15, { color: PALETTE.cyan });
+        }
+        const c2Drawn = drawSimSprite(ctx, 'lab_cart', pC2.x, pC2.y + 2, clamp(b2W * lab.scale * 1.18, 60, 112), {
+          anchorY: 'bottom',
+          flipX: true,
+          shadow: true,
+          shadowBlur: 7,
+          shadowOffsetY: 3
+        });
+        if (!c2Drawn) {
+          lab.drawBlock(x2, by, b2W, bH, { color: '#ea580c', label: lab.scale * b2W < 50 ? `${fmt(st.m2, 1)}` : `m₂=${fmt(st.m2, 1)}` });
+        } else {
+          lab.queueLabel(`m₂=${fmt(st.m2, 1)} kg`, x2, by + 0.15, { color: PALETTE.amber });
+        }
 
         // Strictly equal-length opposite action-reaction force vectors on DIFFERENT bodies
         const vecLen = clamp(0.65 + (fPush / 60) * 1.55, 0.65, 2.2);
@@ -904,8 +939,19 @@ export const GRADE11_DYNAMICS = [
         ctx.restore();
       }
 
-      // Machined dynamics block m₁ with brass tie eyelet aligned with string tangent
-      lab.drawBlock(b1X, b1Y, b1W, b1H, { color: '#2563eb', label: `m₁` });
+      // Photorealistic dynamics cart m₁ on rail (with block fallback)
+      const pM1 = lab.toScreen(b1X, tableY);
+      const m1Drawn = drawSimSprite(ctx, 'lab_cart', pM1.x, pM1.y + 2, clamp(b1W * lab.scale * 1.24, 62, 112), {
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
+      });
+      if (!m1Drawn) {
+        lab.drawBlock(b1X, b1Y, b1W, b1H, { color: '#2563eb', label: `m₁` });
+      } else {
+        lab.queueLabel(`m₁ = ${fmt(st.m1, 1)} kg`, b1X, b1Y + b1H * 0.52, { color: PALETTE.cyan });
+      }
       const pEye = lab.toScreen(b1X + b1W * 0.5 + 0.03, pulleyY + pulleyR);
       ctx.save();
       ctx.strokeStyle = '#eab308';
@@ -915,8 +961,21 @@ export const GRADE11_DYNAMICS = [
       ctx.stroke();
       ctx.restore();
 
-      // Hanging slotted brass masses m₂
-      drawSlottedBrassMass(lab, b2X, b2Y, b2W, b2H, st.m2, 'm₂');
+      // Photorealistic hanging brass calibration mass m₂ (with slotted fallback)
+      const pM2Top = lab.toScreen(b2X, b2Y + b2H * 0.5);
+      const m2H = clamp(b2H * lab.scale * 1.25, 42, 86);
+      const m2Drawn = drawSimSprite(ctx, 'brass_weight', pM2Top.x, pM2Top.y - 6, 0, {
+        targetH: m2H,
+        anchorY: 'top',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 4
+      });
+      if (!m2Drawn) {
+        drawSlottedBrassMass(lab, b2X, b2Y, b2W, b2H, st.m2, 'm₂');
+      } else {
+        lab.queueLabel(`m₂ = ${fmt(st.m2, 1)} kg`, b2X + 0.72, b2Y, { color: PALETTE.amber });
+      }
 
       // Force vectors (scaled proportionally)
       const fScale = 0.032;
@@ -978,7 +1037,7 @@ export const GRADE11_DYNAMICS = [
           headers: ['m₁ (kg)', 'v₀ (m/s)', 'μₖ', 'v (m/s)', 'a (m/s²)', '|F_net| (N)'],
           row: [fmt(st.m1, 1), fmt(v0, 2), fmt(muK, 2), fmt(vNow, 2), fmt(aNow, 2), fmt(fNet, 2)],
           plot: {
-            title: 'Hız – Zaman (Eylemsizlik)',
+            title: 'Hız – Zaman Grafiği',
             xLabel: 't (s)',
             yLabel: 'Hız (m/s)',
             xMin: 0,
@@ -1066,7 +1125,7 @@ export const GRADE11_DYNAMICS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'Serbest Cisim Diyagramı (Eğik Düzlem)',
+    title: 'Serbest Cisim Diyagramı',
     skill: 'FBAB9 • Vektörel Analiz',
     outcome: 'Eğik düzlem üzerindeki cismin ağırlığını bileşenlerine ayırarak normal kuvvet, sürtünme ve ivmeyi analiz eder.',
     context: 'Rampa üzerindeki yük kasasının kayma eşiği ve serbest cisim diyagramı analizi.',
@@ -1606,7 +1665,7 @@ export const GRADE11_DYNAMICS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'Düzgün Çembersel Hareket: Yörünge ve Hız Vektörü',
+    title: 'Düzgün Çembersel Hareket',
     relatedCodes: ['FİZ.11.1.10'],
     skill: 'FBAB9 • Kavramsal Muhakeme',
     outcome: 'Farklı koşullarda dönen bir cismin yörüngesini, hız ve kuvvet yönlerini inceler.',
@@ -1641,7 +1700,7 @@ export const GRADE11_DYNAMICS = [
     presets: [
       { label: 'Dengeli Dönüş', values: { r: 2.4, omega: 2.0, m: 1.5, cut: 0 } },
       { label: 'Yüksek Açısal Hız', values: { r: 2.6, omega: 4.0, m: 2.0, cut: 0 } },
-      { label: 'İpi Kes (Teğet)', values: { r: 2.4, omega: 2.25, m: 1.5, cut: 1 } }
+      { label: 'İpi Kes', values: { r: 2.4, omega: 2.25, m: 1.5, cut: 1 } }
     ],
     probe: {
       question: 'Yatay sürtünmesiz düzlemde ipin ucunda düzgün çembersel hareket yapan cismin ipi bir anda koparsa, cisim nasıl bir yörünge izler?',
@@ -1712,8 +1771,16 @@ export const GRADE11_DYNAMICS = [
     },
     render2D(lab, st) {
       const portrait = lab.width - lab.insets.left - lab.insets.right < 560;
-      if (portrait) lab.setView(0, -0.35, 9.7, 'm', 11.1);
-      else lab.setView(0.65, 0, 12.5, 'm', 9.15);
+      // Fit the full tangent segment, including the velocity tip, through the last frame.
+      const vMag = Math.hypot(st.vx, st.vy);
+      const vDisp = clamp(vMag * 0.28, 0.7, 2.3);
+      const reach = vMag ? vDisp / vMag : 0;
+      const left = Math.min(-4.6, st.x - .8, st.x + st.vx * reach - .8);
+      const right = Math.max(4.6, st.x + .8, st.x + st.vx * reach + .8);
+      const bottom = Math.min(-4.6, st.y - .8, st.y + st.vy * reach - .8);
+      const top = Math.max(5.15, st.y + .8, st.y + st.vy * reach + .8);
+      lab.setView((left + right) / 2, (bottom + top) / 2,
+        Math.max(portrait ? 9.7 : 12.5, right - left), 'm', top - bottom);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
 
@@ -1832,8 +1899,6 @@ export const GRADE11_DYNAMICS = [
       lab.drawMechanicsBody(st.x, st.y, 0, { disk: true, label: 'm', minPx: 13 });
 
       // Velocity vector (always tangent!)
-      const vMag = Math.hypot(st.vx, st.vy);
-      const vDisp = clamp(vMag * 0.28, 0.7, 2.3);
       if (vMag > 1e-4) {
         lab.drawVector(st.x, st.y, (st.vx / vMag) * vDisp, (st.vy / vMag) * vDisp, {
           color: PALETTE.emerald,

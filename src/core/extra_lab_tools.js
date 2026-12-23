@@ -148,7 +148,8 @@ export function initUnitConverterDrawer(getActiveSim, { openDialog, closeDialog 
         out = base / (cat.units[tKey]?.factor || 1);
       }
     }
-    const resStr = Number.isFinite(out) ? `${fmtSci(out)} ${tKey === 'ms' ? 'm/s' : tKey === 'kmh' ? 'km/sa' : tKey === 'rads' ? 'rad/s' : tKey}` : '—';
+    const unitLabel = tKey === 'ms' ? 'm/s' : tKey === 'kmh' ? 'km/sa' : tKey === 'rads' ? 'rad/s' : tKey === 'cFrac' ? 'c' : tKey;
+    const resStr = Number.isFinite(out) ? `${fmtSci(out)} ${unitLabel}` : '—';
     outRes.innerHTML = formatMathHTML(resStr);
     dimInfo.innerHTML = formatMathHTML(`Boyut Analizi: ${cat.dim}  •  SI Tanımı: ${cat.si}`);
     const sim = typeof getActiveSim === 'function' ? getActiveSim() : null;
@@ -407,7 +408,7 @@ export function initOfflinePwaSupport(showToast) {
 export function exportLessonPackageJSON(codes, activeSimCode, simState) {
   const payload = {
     app: 'TYMM Sanal Fizik Laboratuarı',
-    version: '9.46.127',
+    version: '9.46.191',
     exportedAt: new Date().toISOString(),
     bookmarks: codes || [],
     activeSimCode: activeSimCode || null,

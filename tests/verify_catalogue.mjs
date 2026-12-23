@@ -112,7 +112,7 @@ for (const sim of ALL_SIMS) {
 }
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} ≠ ${expected}`);
-const balance = bankedTurnBalance({ theta: 25, r: 40, v: 13.53, muS: 0 });
+const balance = bankedTurnBalance({ theta: 25, r: 40, v: 13.66, muS: 0 });
 assert.equal(balance.slips, false);
 near(balance.idealSpeed ** 2 / 40, CONST.g * Math.tan(25 * Math.PI / 180));
 assert.equal(bankedTurnBalance({ theta: 25, r: 40, v: 30, muS: 0.2 }).slips, true);

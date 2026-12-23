@@ -299,7 +299,7 @@ export const GRADE11_EM = [
     grade: 11,
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
-    title: 'Elektriksel Kuvvet (Coulomb Yasası)',
+    title: 'Elektriksel Kuvvet ve Coulomb Yasası',
     skill: 'FBAB8 • Ters Kare Analizi',
     outcome: 'Yük miktarları ve uzaklık ile elektriksel kuvvet arasındaki ilişkiyi deneyle araştırır.',
     context: 'Sürüklenebilir noktasal yükler arasındaki etki-tepki (Coulomb) kuvvet çifti.',
@@ -309,7 +309,7 @@ export const GRADE11_EM = [
       'Açıkla: İki yükün kuvvet oklarını karşılaştır. Uzaklığı iki katına çıkardığında gözlemlerin nasıl değişti?'
     ],
     misconception: 'Büyük yükün küçük yüke daha büyük kuvvet uyguladığı sanılır. Oysa Coulomb kuvveti bir etki-tepki çiftidir; iki yük birbirine daima eşit büyüklükte ve zıt yönde kuvvet uygular.',
-    boundary: 'Yükler vakum/hava ortamında (kₑ ≈ 8.99×10⁹ N·m²/C²) ve noktasal kabul edilir.',
+    boundary: 'Yükler vakum/hava ortamında (kₑ ≈ 9×10⁹ N·m²/C²) ve noktasal kabul edilir.',
     legend: [
       { color: PALETTE.red, label: 'Pozitif Yük' },
       { color: PALETTE.blue, label: 'Negatif Yük' },
@@ -532,7 +532,7 @@ export const GRADE11_EM = [
     grade: 11,
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
-    title: 'Elektriksel Alan (2B Bileşke)',
+    title: 'Elektriksel Alan',
     skill: 'FBAB9 • Alan Haritalama',
     outcome: 'Birden fazla noktasal yükün uzayda oluşturduğu bileşke elektrik alanı üst üste binme ilkesiyle belirler.',
     context: 'Elektrik dipolü ve eş işaretli yük çiftinin 2B alan dağılımı ve sürüklenebilir ölçüm ucu.',
@@ -555,8 +555,8 @@ export const GRADE11_EM = [
       { id: 'py', label: 'Ölçüm Ucu y', min: -2.4, max: 2.4, step: 0.2, default: 1.6, unit: 'm' }
     ],
     presets: [
-      { label: 'Dipol (+, −)', values: { q1: 5, q2: -5, px: 0, py: 1.6 } },
-      { label: 'Eş İşaret (+, +)', values: { q1: 5, q2: 5, px: 0, py: 0 } },
+      { label: 'Dipol', values: { q1: 5, q2: -5, px: 0, py: 1.6 } },
+      { label: 'Eş İşaret', values: { q1: 5, q2: 5, px: 0, py: 0 } },
       { label: 'Asimetrik Yükler', values: { q1: 8, q2: -2, px: 1.4, py: 1.2 } }
     ],
     probe: {
@@ -574,13 +574,16 @@ export const GRADE11_EM = [
       st.t = 0;
       st.q1x = -2.2;
       st.q2x = 2.2;
+      st.finished = false;
       st.testX = st.px ?? 0;
       st.testY = st.py ?? 1.2;
       st.testVx = 0;
       st.testVy = 0;
       st.testTrail = [];
     },
-    onControlChange(st) {
+    onControlChange(st, id) {
+      if (id === 'scrub') return;
+      st.finished = false;
       st.testX = st.px ?? 0;
       st.testY = st.py ?? 1.2;
       st.testVx = 0;
@@ -589,6 +592,7 @@ export const GRADE11_EM = [
     },
     update(st, dt) {
       const d = clamp(dt || 0, 0, 0.05);
+      if (st.finished) return;
       if (!Number.isFinite(st.testX) || !Number.isFinite(st.testY)) {
         st.testX = st.px ?? 0; st.testY = st.py ?? 1.2; st.testVx = 0; st.testVy = 0; st.testTrail = [];
       }
@@ -596,10 +600,14 @@ export const GRADE11_EM = [
       for (let i = 0; i < 3; i++) {
         const f = this.fieldAt(st, st.testX, st.testY);
         if (!f) {
-          st.testX = st.px ?? 0; st.testY = st.py ?? 1.2; st.testVx = 0; st.testVy = 0; st.testTrail = [];
+          st.finished = true;
           break;
         }
         const eMag = Math.hypot(f.ex, f.ey);
+        if (eMag <= 1e-6 && st.testVx === 0 && st.testVy === 0) {
+          st.finished = true;
+          break;
+        }
         const scale = eMag > 1e-6 ? Math.min(eMag, 8e4) / (eMag * 1.4e4) : 0;
         const ax = f.ex * scale;
         const ay = f.ey * scale;
@@ -611,7 +619,7 @@ export const GRADE11_EM = [
         const nearQ2 = Math.hypot(st.testX - 2.2, st.testY) < 0.42;
         const outOfBounds = Math.abs(st.testX) > 5.0 || st.testY > 3.05 || st.testY < -2.65;
         if (nearQ1 || nearQ2 || outOfBounds) {
-          st.testX = st.px ?? 0; st.testY = st.py ?? 1.2; st.testVx = 0; st.testVy = 0; st.testTrail = [];
+          st.finished = true;
           break;
         }
       }
@@ -635,12 +643,21 @@ export const GRADE11_EM = [
       const w = plotBR.x - plotTL.x;
       const h = plotBR.y - plotTL.y;
       ctx.save();
-      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(255, 255, 255, 0.42)';
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 107, 99, 0.24)';
-      ctx.lineWidth = 1.4;
+      const plotBg = ctx.createRadialGradient(
+        (plotTL.x + plotBR.x) * 0.5, (plotTL.y + plotBR.y) * 0.5, 16,
+        (plotTL.x + plotBR.x) * 0.5, (plotTL.y + plotBR.y) * 0.5, Math.max(80, w * 0.62)
+      );
+      plotBg.addColorStop(0, lab.isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(224, 242, 254, 0.45)');
+      plotBg.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.34)' : 'rgba(255, 255, 255, 0.50)');
+      ctx.fillStyle = plotBg;
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(15, 107, 99, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.18)';
+      ctx.shadowBlur = 10;
       ctx.beginPath();
-      ctx.roundRect(plotTL.x - 7, plotTL.y - 8, w + 14, h + 16, 9);
+      ctx.roundRect(plotTL.x - 7, plotTL.y - 8, w + 14, h + 16, 10);
       ctx.fill();
+      ctx.shadowBlur = 0;
       ctx.stroke();
       ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 107, 99, 0.11)';
       ctx.lineWidth = 0.8;
@@ -872,9 +889,9 @@ export const GRADE11_EM = [
       { id: 'angleDeg', label: 'Pusula Açısı', min: 0, max: 360, step: 5, default: 40, unit: '°' }
     ],
     presets: [
-      { label: 'Dışa Akım (+12 A)', values: { I: 12, r: 1.8, angleDeg: 40 } },
-      { label: 'İçe Akım (−12 A)', values: { I: -12, r: 1.8, angleDeg: 40 } },
-      { label: 'Yakın Ölçüm (0.6 m)', values: { I: 18, r: 0.6, angleDeg: 90 } }
+      { label: 'Dışa Akım', values: { I: 12, r: 1.8, angleDeg: 40 } },
+      { label: 'İçe Akım', values: { I: -12, r: 1.8, angleDeg: 40 } },
+      { label: 'Yakın Ölçüm', values: { I: 18, r: 0.6, angleDeg: 90 } }
     ],
     probe: {
       question: 'Sayfa düzleminden dışarı doğru (⊙) sabit I akımı geçen düz telin sağ tarafındaki bir noktada manyetik alan hangi yöndedir?',
@@ -1106,23 +1123,25 @@ export const GRADE11_EM = [
         ctx.stroke();
       }
 
-      ctx.rotate(-tangRad);
-      // Red North half
-      ctx.fillStyle = PALETTE.red;
-      ctx.beginPath();
-      ctx.moveTo(compR * 0.74, 0);
-      ctx.lineTo(0, -compR * 0.21);
-      ctx.lineTo(0, compR * 0.21);
-      ctx.closePath();
-      ctx.fill();
-      // Silver/Slate South half
-      ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#475569';
-      ctx.beginPath();
-      ctx.moveTo(-compR * 0.74, 0);
-      ctx.lineTo(0, -compR * 0.21);
-      ctx.lineTo(0, compR * 0.21);
-      ctx.closePath();
-      ctx.fill();
+      if (sign !== 0) {
+        ctx.rotate(-tangRad);
+        // Red North half
+        ctx.fillStyle = PALETTE.red;
+        ctx.beginPath();
+        ctx.moveTo(compR * 0.74, 0);
+        ctx.lineTo(0, -compR * 0.21);
+        ctx.lineTo(0, compR * 0.21);
+        ctx.closePath();
+        ctx.fill();
+        // Silver/Slate South half
+        ctx.fillStyle = lab.isDark ? '#cbd5e1' : '#475569';
+        ctx.beginPath();
+        ctx.moveTo(-compR * 0.74, 0);
+        ctx.lineTo(0, -compR * 0.21);
+        ctx.lineTo(0, compR * 0.21);
+        ctx.closePath();
+        ctx.fill();
+      }
       // Brass jeweled pivot cap
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
@@ -1133,7 +1152,7 @@ export const GRADE11_EM = [
       ctx.stroke();
 
       // Subtle curved glass crystal glare
-      ctx.rotate(tangRad);
+      if (sign !== 0) ctx.rotate(tangRad);
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
       ctx.lineWidth = 2.0;
       ctx.beginPath();
@@ -1194,7 +1213,7 @@ export const GRADE11_EM = [
     setup3D(vp) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([4.7, 5.1, 6.65], [0, 0.32, 0], 1.06);
+      vp.setCamera([.47, 9.7, 6.65], [0, 0.12, 0], 1.06);
       const root = vp.simRoot;
       const tableY = -0.48;
       const iron = pbrMat(vp, 'castIron');
@@ -1408,7 +1427,7 @@ export const GRADE11_EM = [
     theme: 'Elektrik ve Manyetizma',
     mode: '3d',
     supports3D: true,
-    title: 'Elektrik Motorunun Çalışma Prensibi ve Manyetik Kuvvet',
+    title: 'Elektrik Motoru ve Manyetik Kuvvet',
     skill: 'FBAB9 • Bilimsel Model Oluşturma',
     outcome: 'Düzgün manyetik alan içinde üzerinden akım geçen iletken çerçevenin kenarlarına etki eden zıt yönlü manyetik kuvvet çiftinin dönme etkisini ve komütatörün sürekli dönüşteki rolünü analiz eder.',
     context: 'Elektrik motorlarında sabit mıknatıs kutupları arasına yerleştirilen akım taşıyan dikdörtgen çerçeve, karşılıklı kenarlara etki eden kuvvet çiftiyle döner ve yarım halka komütatör sayesinde aynı yönde dönmeyi sürdürür.',
@@ -2245,7 +2264,7 @@ export const GRADE11_EM = [
           ? [fmt(st.Vp, 0), fmt(st.Np, 0), fmt(st.Ns, 0), fmt(ratio, 2), fmt(st.RL, 0), fmt(Vs, 1), fmt(Ip, 2), fmt(Is, 2), fmt(P, 1), typeTxt]
           : [fmt(st.Vp, 0), fmt(st.Np, 0), fmt(st.Ns, 0), fmt(Vs, 1), fmt(Ip, 2), fmt(Is, 2), typeTxt],
         plot: {
-          title: 'İkincil Gerilim (V₂) – Sarım Sayısı (N₂)',
+          title: 'İkincil Gerilim – Sarım Sayısı',
           xLabel: 'İkincil Sarım Sayısı N₂',
           yLabel: 'Gerilim V₂ (V)',
           xMin: 50,

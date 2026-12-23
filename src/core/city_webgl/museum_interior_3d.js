@@ -25,7 +25,7 @@ import {
   ensureScientistPortraitsForCanvas
 } from './portraits_loader.js';
 import { createVersionedStorage } from './city_store.js';
-import { createCanvasTexturePool } from './perf_optimizer.js';
+import { createCanvasTexturePool, mergeStaticSubtree } from './perf_optimizer.js';
 import { clearCityGLBCache, createCityPostComposer, loadCityGLB, normalizeGLBToBox } from './postfx_and_glb.js';
 import { createInteriorGameEnhancer, readInteriorGamepad } from './interior_game_enhancer.js';
 import { ensureThree, getThree } from '../three_loader.js';
@@ -194,6 +194,19 @@ const MUSEUM_DISC_COLORS = {
   mechanics: '#34D399',
   electricity: '#FB923C',
   modern: '#C084FC'
+};
+
+const MUSEUM_UI_ICONS = {
+  compass: '<svg class="m3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/></svg>',
+  volume: '<svg class="m3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>',
+  pause: '<svg class="m3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  play: '<svg class="m3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>',
+  target: '<svg class="m3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+  bulb: '<svg class="m3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2Z"/></svg>',
+  search: '<svg class="m3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  sliders: '<svg class="m3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2"/></svg>',
+  arcOn: '<svg class="m3d-ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18a8 8 0 0 1 16 0"/><path d="M8 18a4 4 0 0 1 8 0"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg>',
+  arcOff: '<svg class="m3d-ui-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18a8 8 0 0 1 16 0" stroke-dasharray="3 3"/><line x1="4" y1="4" x2="20" y2="20"/></svg>'
 };
 
 function escapeHtml(str) {
@@ -2977,7 +2990,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     const tourBtn = overlayEl.querySelector('#btnMuseumTour');
     if (playBtn) {
       playBtn.classList.toggle('playing', isSpeaking);
-      playBtn.innerHTML = isSpeaking ? '⏸ Rehberi Durdur' : '🔊 Rehberi Dinle';
+      playBtn.innerHTML = isSpeaking ? `${MUSEUM_UI_ICONS.pause}Rehberi Durdur` : `${MUSEUM_UI_ICONS.volume}Rehberi Dinle`;
     }
     if (voiceBtn) {
       voiceBtn.textContent = audioVoice === 'emel' ? 'Ekin (Doğal)' : 'Ahmet (Doğal)';
@@ -3205,7 +3218,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     const btn = overlayEl?.querySelector('#btnMuseumQuality');
     const preset = MUSEUM_QUALITY_PRESETS[qualityMode] || MUSEUM_QUALITY_PRESETS.balanced;
     if (btn) {
-      btn.textContent = `⚙ ${preset.label}`;
+      btn.innerHTML = `${MUSEUM_UI_ICONS.sliders}${escapeHtml(preset.label)}`;
       btn.title = `Görüntü Kalitesi: ${preset.label} (${preset.desc}) — Değiştirmek için tıkla`;
     }
   }
@@ -3258,6 +3271,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         mats.forEach((m) => m?.dispose?.());
       });
       inspectState.renderer?.dispose?.();
+      inspectState.renderer?.forceContextLoss?.();
       inspectState = null;
     }
     if (inspectModalEl) {
@@ -3276,13 +3290,13 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
 
     let iRenderer = null;
     try {
-      iRenderer = new THREE.WebGLRenderer({ canvas: inspectCanvasEl, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      iRenderer = new THREE.WebGLRenderer({ canvas: inspectCanvasEl, antialias: !deviceProfile.isPhone, alpha: true, powerPreference: 'high-performance' });
     } catch (_) {
       closeArtifactInspector();
       showToast('Bu cihazda yakın 3B inceleme başlatılamadı.');
       return;
     }
-    iRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    iRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, deviceProfile.maxDpr || 1.5));
     if (THREE.SRGBColorSpace) iRenderer.outputColorSpace = THREE.SRGBColorSpace;
     iRenderer.toneMapping = THREE.ACESFilmicToneMapping;
     iRenderer.toneMappingExposure = 1.04;
@@ -3340,7 +3354,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       cleanup: null
     };
     inspectState = state;
-    if (inspectAutoBtn) inspectAutoBtn.textContent = '⏸ Döndürmeyi Duraklat';
+    if (inspectAutoBtn) inspectAutoBtn.innerHTML = `${MUSEUM_UI_ICONS.pause}Döndürmeyi Duraklat`;
 
     const resizeInspector = () => {
       const rect = inspectCanvasEl.getBoundingClientRect();
@@ -3414,7 +3428,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     const vCount = passport.visited.size;
     const total = SCIENCE_MUSEUM_SCIENTISTS.length;
     if (badge) {
-      badge.innerHTML = `🧭 Pasaport <strong>${vCount}/${total}</strong>`;
+      badge.innerHTML = `${MUSEUM_UI_ICONS.compass}Pasaport <strong>${vCount}/${total}</strong>`;
     }
     if (!passportPanelEl) return;
     const pct = Math.round((vCount / total) * 100);
@@ -3442,8 +3456,8 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
             <div class="m3d-radar-bar"><span id="m3dPassRadarFill" data-tone="${prox?.tone || 'cold'}" style="width:${prox?.pct || 12}%"></span></div>
           </div>
           <div class="m3d-quest-actions">
-            <button type="button" id="btnQuestRadar" class="m3d-q-btn ${questRadarActive ? 'active' : ''}">${questRadarActive ? '🎯 Radar Açık' : '🎯 Radarı & Harita Bölgesini Aç'}</button>
-            <button type="button" id="btnQuestHint" class="m3d-q-mini">💡 Alan</button>
+            <button type="button" id="btnQuestRadar" class="m3d-q-btn ${questRadarActive ? 'active' : ''}">${MUSEUM_UI_ICONS.target}${questRadarActive ? 'Radar Açık' : 'Radarı & Harita Bölgesini Aç'}</button>
+            <button type="button" id="btnQuestHint" class="m3d-q-mini">${MUSEUM_UI_ICONS.bulb}Alan</button>
           </div>
         </div>
       `;
@@ -4056,7 +4070,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     const azDeg = (((-foucaultPrecession * 180) / Math.PI) % 360 + 360) % 360;
     const pinA = (Math.round((azDeg / 360) * 24) % 24) + 1;
     const pinB = ((pinA + 11) % 24) + 1;
-    const swingPeriod = 2 * Math.PI * Math.sqrt(Math.max(1, foucaultPendLen) / 9.81);
+    const swingPeriod = 2 * Math.PI * Math.sqrt(Math.max(1, foucaultPendLen) / 10);
 
     const rateEl = foucaultCardEl.querySelector('#m3dFcRate');
     const perEl = foucaultCardEl.querySelector('#m3dFcPeriod');
@@ -4124,7 +4138,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         <div class="museum3d-top-left">
           <button type="button" id="btnMuseumExit" class="m3d-btn m3d-exit">← 3B Şehre Dön</button>
           <div class="m3d-search-wrap">
-            <input type="search" id="museum3DSearch" placeholder="Bilim insanı ara..." autocomplete="off" />
+            <input type="search" id="museum3DSearch" placeholder="Bilim insanı ara…" autocomplete="off" />
             <div id="museum3DSearchList" class="m3d-search-list" aria-hidden="true"></div>
           </div>
         </div>
@@ -4137,11 +4151,14 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
 
         <div class="museum3d-tour">
           <button type="button" id="btnMuseumTour" class="m3d-btn m3d-tour-btn" title="Otomatik Sesli Rehberli Tur">▶ Rehberli Tur</button>
-          <button type="button" id="btnMuseumPassport" class="m3d-btn m3d-passport-btn" title="Müze Pasaportu ve Görevler">🧭 Pasaport</button>
-          <button type="button" id="btnMuseumPrev" class="m3d-btn" title="Önceki Bilim İnsanı">◀</button>
+          <button type="button" id="btnMuseumPassport" class="m3d-btn m3d-passport-btn" title="Müze Pasaportu ve Görevler">${MUSEUM_UI_ICONS.compass}Pasaport</button>
+          <button type="button" id="btnMuseumPrev" class="m3d-btn" title="Önceki Bilim İnsanı" aria-label="Önceki Bilim İnsanı">◀</button>
           <span id="museum3DCounter" class="m3d-counter">0 / ${SCIENCE_MUSEUM_SCIENTISTS.length}</span>
-          <button type="button" id="btnMuseumNext" class="m3d-btn" title="Sonraki Bilim İnsanı">▶</button>
+          <button type="button" id="btnMuseumNext" class="m3d-btn" title="Sonraki Bilim İnsanı" aria-label="Sonraki Bilim İnsanı">▶</button>
           <button type="button" id="btnMuseumQuality" class="m3d-btn" title="Görüntü Kalitesi ve Bloom Ayarı"></button>
+          <button type="button" id="btnMuseumAmbient" class="m3d-btn m3d-icon-btn" title="Müze Ambiyans Sesini Aç" aria-label="Müze Ambiyans Sesini Aç" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
           <button type="button" id="btnMuseumCleanHud" class="m3d-btn m3d-icon-btn" title="Sade Görünüm (H)" aria-label="Sade Görünüm" aria-pressed="false">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
@@ -4174,7 +4191,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
           </div>
         </div>
         <div class="m3d-audio-bar">
-          <button type="button" id="btnMuseumSpeak" class="m3d-speak-btn">🔊 Rehberi Dinle</button>
+          <button type="button" id="btnMuseumSpeak" class="m3d-speak-btn">${MUSEUM_UI_ICONS.volume}Rehberi Dinle</button>
           <button type="button" id="btnMuseumVoice" class="m3d-audio-pill" title="Doğal Türkçe Ses Değiştir">Ekin (Doğal)</button>
           <button type="button" id="btnMuseumRate" class="m3d-audio-pill" title="Okuma Hızı">1×</button>
         </div>
@@ -4183,10 +4200,10 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         <div id="m3dHighlight" class="m3d-highlight"></div>
         <div id="m3dInfluenceWrap" class="m3d-influence-wrap"></div>
         <button type="button" id="btnMuseumOpenTua" class="m3d-tua-btn" hidden></button>
-        <button type="button" id="btnMuseumInspectArtifact" class="m3d-inspect-btn">🔍 3B Eseri Yakından İncele (360°)</button>
+        <button type="button" id="btnMuseumInspectArtifact" class="m3d-inspect-btn">${MUSEUM_UI_ICONS.search}3B Eseri Yakından İncele (360°)</button>
         <div class="m3d-card-actions">
           <button type="button" id="btnMuseumCardPrev" class="m3d-sub-btn">◀ Önceki</button>
-          <button type="button" id="btnMuseumOpenSim" class="m3d-sim-btn">İlgili Deneyi Aç →</button>
+          <button type="button" id="btnMuseumOpenSim" class="m3d-sim-btn">İlgili Deneyi Aç</button>
           <button type="button" id="btnMuseumCardNext" class="m3d-sub-btn">Sonraki ▶</button>
         </div>
       </aside>
@@ -4311,10 +4328,10 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
 
       <div class="museum3d-walk-dock">
         <div class="m3d-pad">
-          <button type="button" class="m3d-key" data-mkey="KeyW">▲</button>
-          <button type="button" class="m3d-key" data-mkey="KeyS">▼</button>
-          <button type="button" class="m3d-key" data-mkey="KeyA">◀</button>
-          <button type="button" class="m3d-key" data-mkey="KeyD">▶</button>
+          <button type="button" class="m3d-key" data-mkey="KeyW" aria-label="İleri yürü">▲</button>
+          <button type="button" class="m3d-key" data-mkey="KeyS" aria-label="Geri yürü">▼</button>
+          <button type="button" class="m3d-key" data-mkey="KeyA" aria-label="Sola yürü">◀</button>
+          <button type="button" class="m3d-key" data-mkey="KeyD" aria-label="Sağa yürü">▶</button>
         </div>
         <span class="m3d-hint"><strong>WASD:</strong> Gez · <strong>Sürükle:</strong> 360° Bak · <strong>Tabloya / Haritaya Tıkla:</strong> İncele · <strong>H:</strong> Sade Görünüm</span>
       </div>
@@ -4347,7 +4364,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
             <div class="m3d-inspect-tools">
               <button type="button" id="btnInspectZoomOut" class="m3d-btn" title="Uzaklaştır">−</button>
               <button type="button" id="btnInspectZoomIn" class="m3d-btn" title="Yakınlaştır">+</button>
-              <button type="button" id="btnInspectAuto" class="m3d-btn">⏸ Döndürmeyi Duraklat</button>
+              <button type="button" id="btnInspectAuto" class="m3d-btn">${MUSEUM_UI_ICONS.pause}Döndürmeyi Duraklat</button>
               <button type="button" id="btnInspectReset" class="m3d-btn" title="Görünümü Sıfırla">↺ Sıfırla</button>
             </div>
           </div>
@@ -4479,7 +4496,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     inspectAutoBtn.addEventListener('click', () => {
       if (!inspectState) return;
       inspectState.autoRotate = !inspectState.autoRotate;
-      inspectAutoBtn.textContent = inspectState.autoRotate ? '⏸ Döndürmeyi Duraklat' : '▶ Otomatik Döndür';
+      inspectAutoBtn.innerHTML = inspectState.autoRotate ? `${MUSEUM_UI_ICONS.pause}Döndürmeyi Duraklat` : `${MUSEUM_UI_ICONS.play}Otomatik Döndür`;
     });
     overlayEl.querySelector('#btnInspectReset').addEventListener('click', () => {
       if (!inspectState) return;
@@ -4487,7 +4504,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       inspectState.pitch = 0.32;
       inspectState.dist = 2.35;
       inspectState.autoRotate = true;
-      inspectAutoBtn.textContent = '⏸ Döndürmeyi Duraklat';
+      inspectAutoBtn.innerHTML = `${MUSEUM_UI_ICONS.pause}Döndürmeyi Duraklat`;
     });
 
     // Audio Guide Controls
@@ -4583,6 +4600,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     searchEl.addEventListener('input', renderSearch);
     searchEl.addEventListener('focus', renderSearch);
     overlayEl.addEventListener('click', (ev) => {
+      if (!openState || !overlayEl) return;
       if (!overlayEl.querySelector('.m3d-search-wrap')?.contains(ev.target)) {
         searchListEl.classList.remove('open');
         searchListEl.setAttribute('aria-hidden', 'true');
@@ -5777,6 +5795,12 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       benchColliders.push({ z: ch.zCenter, halfX: 0.98, halfZ: 1.92 });
     }
 
+    mergeStaticSubtree(THREE, scene, {
+      dynamicObjects: new Set([rotunda, armillary, dustMotes, oculusBeam].filter(Boolean)),
+      minGroupSize: 2,
+      chunkSize: 20
+    });
+
     return { brassMat, darkBrassMat, steelMat, pedWoodMat, darkMarbleMat, aoUnitPlane, aoCircleMat };
   }
 
@@ -6320,7 +6344,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       }).join('');
       const parts = [];
       if (byIds.length || toIds.length) {
-        parts.push(`<div class="m3d-inf-head"><span class="m3d-inf-title">İlham Zinciri</span><button type="button" id="btnMuseumToggleArcs" class="m3d-inf-toggle ${influenceArcsEnabled ? 'active' : ''}" aria-pressed="${influenceArcsEnabled}">${influenceArcsEnabled ? '✦ 3B Yaylar Açık' : '✧ 3B Yaylar Kapalı'}</button></div>`);
+        parts.push(`<div class="m3d-inf-head"><span class="m3d-inf-title">İlham Zinciri</span><button type="button" id="btnMuseumToggleArcs" class="m3d-inf-toggle ${influenceArcsEnabled ? 'active' : ''}" aria-pressed="${influenceArcsEnabled}">${influenceArcsEnabled ? `${MUSEUM_UI_ICONS.arcOn}3B Yaylar Açık` : `${MUSEUM_UI_ICONS.arcOff}3B Yaylar Kapalı`}</button></div>`);
       }
       if (byIds.length) parts.push(`<div class="m3d-inf-row"><span class="m3d-inf-lbl"><i class="m3d-inf-dot by" aria-hidden="true"></i>Etkilendiği:</span>${renderPills(byIds)}</div>`);
       if (toIds.length) parts.push(`<div class="m3d-inf-row"><span class="m3d-inf-lbl"><i class="m3d-inf-dot to" aria-hidden="true"></i>İlham Verdiği:</span>${renderPills(toIds)}</div>`);
@@ -6332,7 +6356,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
           influenceArcsEnabled = !influenceArcsEnabled;
           arcToggle.classList.toggle('active', influenceArcsEnabled);
           arcToggle.setAttribute('aria-pressed', String(influenceArcsEnabled));
-          arcToggle.textContent = influenceArcsEnabled ? '✦ 3B Yaylar Açık' : '✧ 3B Yaylar Kapalı';
+          arcToggle.innerHTML = influenceArcsEnabled ? `${MUSEUM_UI_ICONS.arcOn}3B Yaylar Açık` : `${MUSEUM_UI_ICONS.arcOff}3B Yaylar Kapalı`;
           if (influenceArcsEnabled) rebuildInfluenceArcs(idx);
           else clearInfluenceArcs();
         });
@@ -6685,7 +6709,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
 
     // Animate Giant Foucault Pendulum (true L/g harmonic swing + latitude-accurate precession + aligned HDR pins)
     if (foucaultPivot) {
-      const omegaSwing = Math.sqrt(9.81 / Math.max(1, foucaultPendLen));
+      const omegaSwing = Math.sqrt(10 / Math.max(1, foucaultPendLen));
       foucaultSwingPhase += dt * omegaSwing;
       const sinLat = Math.sin((foucaultLatDeg * Math.PI) / 180);
       // Negative rotation.y is clockwise viewed from above (+Y), matching Northern Hemisphere precession

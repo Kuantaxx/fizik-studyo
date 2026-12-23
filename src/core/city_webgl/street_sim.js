@@ -1,33 +1,111 @@
 import { dent, suspension } from './city_motion.js';
-// Arc length in metres. Two straight lanes joined by low-speed terminal loops.
-const R = 2.6,
-  LEFT = 218.4,
+// Bilim Kordonu traffic connects to two flat coastal pine forests via
+// Eurasia-Tunnel-style sea crossings (North: x = 221 -> Kuzey Orman Yolu z = -242;
+// South: z = 156 -> channel x = 180 -> Güney Çam Ormanı z = 72).
+const LEFT = 218.4,
   RIGHT = 223.6,
-  NORTH = -169,
-  SOUTH = 140;
-const STRAIGHT = SOUTH - NORTH,
-  HALF = STRAIGHT + Math.PI * R,
-  LENGTH = 2 * HALF;
+  CH_W = 177.4,
+  CH_E = 182.6,
+  N_EAST = -239.4,
+  N_WEST = -244.6,
+  S_WEST = 153.4,
+  S_EAST = 158.6,
+  F_WEST = 69.4,
+  F_EAST = 74.6,
+  N_END = 268,
+  S_END = 124,
+  R = 5,
+  ARC = (Math.PI / 2) * R;
+const SB_SEGS = [
+  { kind: 'line', x0: N_END, z0: N_WEST, x1: LEFT + R, z1: N_WEST, yaw: Math.PI / 2 },
+  { kind: 'arc', cx: LEFT + R, cz: N_WEST + R, a0: -Math.PI / 2, dir: -1, yaw0: Math.PI / 2, steer: -1 },
+  { kind: 'line', x0: LEFT, z0: N_WEST + R, x1: LEFT, z1: S_WEST - R, yaw: Math.PI, stopZ: 20 },
+  { kind: 'arc', cx: LEFT - R, cz: S_WEST - R, a0: 0, dir: 1, yaw0: Math.PI, steer: 1 },
+  { kind: 'line', x0: LEFT - R, z0: S_WEST, x1: CH_E + R, z1: S_WEST, yaw: Math.PI / 2 },
+  { kind: 'arc', cx: CH_E + R, cz: S_WEST - R, a0: Math.PI / 2, dir: 1, yaw0: Math.PI / 2, steer: 1 },
+  { kind: 'line', x0: CH_E, z0: S_WEST - R, x1: CH_E, z1: F_WEST + R, yaw: 0 },
+  { kind: 'arc', cx: CH_E - R, cz: F_WEST + R, a0: 0, dir: -1, yaw0: 0, steer: -1 },
+  { kind: 'line', x0: CH_E - R, z0: F_WEST, x1: S_END, z1: F_WEST, yaw: Math.PI / 2 },
+  { kind: 'hidden', x0: S_END, z0: F_WEST, x1: N_END, z1: N_WEST, len: 220 }
+];
+const NB_SEGS = [
+  { kind: 'line', x0: S_END, z0: F_EAST, x1: CH_W - R, z1: F_EAST, yaw: -Math.PI / 2 },
+  { kind: 'arc', cx: CH_W - R, cz: F_EAST + R, a0: -Math.PI / 2, dir: 1, yaw0: -Math.PI / 2, steer: 1 },
+  { kind: 'line', x0: CH_W, z0: F_EAST + R, x1: CH_W, z1: S_EAST - R, yaw: Math.PI },
+  { kind: 'arc', cx: CH_W + R, cz: S_EAST - R, a0: Math.PI, dir: -1, yaw0: Math.PI, steer: -1 },
+  { kind: 'line', x0: CH_W + R, z0: S_EAST, x1: RIGHT - R, z1: S_EAST, yaw: -Math.PI / 2 },
+  { kind: 'arc', cx: RIGHT - R, cz: S_EAST - R, a0: Math.PI / 2, dir: -1, yaw0: -Math.PI / 2, steer: -1 },
+  { kind: 'line', x0: RIGHT, z0: S_EAST - R, x1: RIGHT, z1: N_EAST + R, yaw: 0, stopZ: 36 },
+  { kind: 'arc', cx: RIGHT + R, cz: N_EAST + R, a0: Math.PI, dir: 1, yaw0: 0, steer: 1 },
+  { kind: 'line', x0: RIGHT + R, z0: N_EAST, x1: N_END, z1: N_EAST, yaw: -Math.PI / 2 },
+  { kind: 'hidden', x0: N_END, z0: N_EAST, x1: S_END, z1: F_EAST, len: 220 }
+];
+function compileLoop(segs) {
+  let acc = 0;
+  for (const seg of segs) {
+    seg.s0 = acc;
+    seg.len = seg.kind === 'arc' ? ARC : seg.kind === 'hidden' ? seg.len : Math.hypot(seg.x1 - seg.x0, seg.z1 - seg.z0);
+    acc += seg.len;
+    seg.s1 = acc;
+  }
+  return { segs, len: acc };
+}
+const LOOPS = [compileLoop(SB_SEGS), compileLoop(NB_SEGS)];
+const SB_LEN = LOOPS[0].len;
+const NB_LEN = LOOPS[1].len;
 const TICK = 1 / 60;
 export function signalAt(t) {
   const phase = t % 33;
   return { light: phase < 14 ? 'green' : phase < 17 ? 'amber' : 'red', walk: phase >= 19 && phase < 23 };
 }
+function laneLength(car) {
+  return car.lane ? NB_LEN : SB_LEN;
+}
 function locate(car) {
-  const dir = car.s < HALF ? 1 : -1;
-  const d = car.s % HALF;
-  const angle = Math.max(0, d - STRAIGHT) / R;
-  car.x = 221 - dir * R * Math.cos(angle);
-  car.z = (dir === 1 ? NORTH : SOUTH) + dir * (Math.min(d, STRAIGHT) + R * Math.sin(angle));
-  car.yaw = (dir === 1 ? Math.PI : 0) + angle;
-  car.turn = angle > 0;
-  car.steer = angle > 0 ? Math.atan(2.6 / R) : 0;
-  car.toBend = STRAIGHT - d;
-  car.toStop = (dir === 1 ? 20 - NORTH : SOUTH - 36) - d;
+  const loop = LOOPS[car.lane ? 1 : 0];
+  const s = ((car.s % loop.len) + loop.len) % loop.len;
+  car.turn = false;
+  car.hidden = false;
+  car.steer = 0;
+  car.toBend = 1e6;
+  car.toStop = -1;
+  for (let i = 0; i < loop.segs.length; i++) {
+    const seg = loop.segs[i];
+    if (s >= seg.s1 && i < loop.segs.length - 1) continue;
+    const d = s - seg.s0;
+    if (seg.kind === 'line') {
+      const t = seg.len > 0 ? d / seg.len : 0;
+      car.x = seg.x0 + (seg.x1 - seg.x0) * t;
+      car.z = seg.z0 + (seg.z1 - seg.z0) * t;
+      car.yaw = seg.yaw;
+      if (loop.segs[i + 1]?.kind === 'arc') car.toBend = seg.len - d;
+      if (seg.stopZ !== undefined) {
+        car.toStop = seg.yaw === Math.PI ? seg.stopZ - car.z : car.z - seg.stopZ;
+      }
+    } else if (seg.kind === 'arc') {
+      const ang = seg.a0 + seg.dir * (d / R);
+      car.x = seg.cx + R * Math.cos(ang);
+      car.z = seg.cz + R * Math.sin(ang);
+      car.yaw = seg.yaw0 - seg.dir * (d / R);
+      car.turn = true;
+      car.steer = seg.steer * Math.atan(2.6 / R);
+    } else {
+      const t = seg.len > 0 ? d / seg.len : 0;
+      car.x = seg.x0 + (seg.x1 - seg.x0) * t;
+      car.z = seg.z0 + (seg.z1 - seg.z0) * t;
+      car.yaw = 0;
+      car.hidden = true;
+    }
+    break;
+  }
 }
 function vehicle(i) {
+  const lane = i % 2;
+  const slot = Math.floor(i / 2);
+  // Start on visible roads with one following pair on each route.
   const a = {
-    s: ((i + 0.25) * LENGTH) / 8,
+    lane,
+    s: [95, 250, 264, 500][slot],
     speed: 6,
     travel: 0,
     cruise: 8.2 + ((i * 7) % 10) * 0.2,
@@ -39,6 +117,7 @@ function vehicle(i) {
     damageRevision: 0,
     damage: Array.from({ length: 4 }, () => ({ center: 0, depth: 0 })),
     braking: false,
+    hidden: false,
     state: 'cruise',
     id: i
   };
@@ -145,7 +224,7 @@ function walk(p, world, player) {
   if (
     entering &&
     (!world.signal.walk ||
-      world.cars.some((c) => Math.abs(c.z - 28) < 6) ||
+      world.cars.some((c) => !c.hidden && Math.abs(c.z - 28) < 6 && Math.abs(c.x - 221) < 8) ||
       (player?.vehicle &&
         Math.abs(player.pos.x - 221) < 6.5 &&
         Math.abs(player.pos.z - 28) < 7 + Math.abs(player.speed || 0) * 1.25))
@@ -226,8 +305,9 @@ function walk(p, world, player) {
   }
 }
 function drive(car, world, player, power) {
-  const front = world.cars[(car.id + 1) % world.cars.length];
-  let gap = ((front.s - car.s + LENGTH) % LENGTH) - 6.6;
+  const len = laneLength(car);
+  const front = world.cars[(car.id + 2) % world.cars.length];
+  let gap = ((front.s - car.s + len) % len) - 6.6;
   let reason = 'queue';
   function stop(distance, state) {
     if (distance < gap) {
@@ -242,7 +322,7 @@ function drive(car, world, player, power) {
     if (world.people.some((p) => Math.abs(p.x - 221) < 6 && Math.abs(p.z - 28) < 4))
       stop(car.toStop, 'crosswalk');
   }
-  if (player) {
+  if (player && !car.hidden) {
     const dx = player.pos.x - car.x,
       dz = player.pos.z - car.z;
     const c = Math.cos(car.yaw),
@@ -261,9 +341,9 @@ function drive(car, world, player, power) {
       stop(ahead - clearance - 3.1, 'yield');
     if (ahead > 0 && Math.abs(dx * c - dz * s) < 1.4 + clearance) stop(ahead - clearance - 2.7, 'yield');
   }
-  const bendCap = car.turn ? 2.25 : Math.sqrt(2.25 ** 2 + 6 * car.toBend);
+  const bendCap = car.turn ? 4.2 : Math.sqrt(4.2 ** 2 + 6 * car.toBend);
   // Adapt following speed before the hard stopping envelope is reached.
-  const space = ((front.s - car.s + LENGTH) % LENGTH) - 6.6;
+  const space = ((front.s - car.s + len) % len) - 6.6;
   const following = Math.max(0, front.speed + 0.6 * (space - car.headway * car.speed));
   const free = Math.min(car.cruise * power, bendCap);
   const target = Math.min(free, following);
@@ -294,7 +374,7 @@ function drive(car, world, player, power) {
       : Math.max(0, car.hazards - TICK);
   car.speed = next;
   car.travel += next * TICK;
-  car.s = (car.s + next * TICK) % LENGTH;
+  car.s = (car.s + next * TICK) % len;
   locate(car);
   // Traffic follows a fixed route. A damped steering correction returns
   // the body to its lane tangent after a torque impulse at either bumper.

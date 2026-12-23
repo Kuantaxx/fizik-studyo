@@ -9,6 +9,7 @@ import { CONST, clamp, deg2rad, rad2deg, fmt, sci, waterWaveRefraction, craneLif
 import { SURFACE_AMPLITUDE, surfaceWaveParticle } from './wave_media.js';
 import { PALETTE, drawRichText, drawRichCtxText } from '../../core/canvas2d.js';
 import { getStageLayout, drawStageHeader } from '../grade9/g9_visual_kit.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { drawMetalRect, drawWoodBox, drawGlassSlab, drawDigitalMeter, drawBrassPin, drawStatusLED, drawContactShadow, rgbaFromHex } from '../enrichment_helpers.js';
 
 const _rcdHumanAssets = {
@@ -80,17 +81,32 @@ function leakageCircuit(state, bodyResistance = state.R_body) {
 
 function drawWire(lab, pts, color = null, width = 2.8) {
   const ctx = lab.ctx;
+  const screenPts = pts.map(([wx, wy]) => lab.toScreen(wx, wy));
+  if (screenPts.length < 2) return;
+  const trace = (oy = 0) => {
+    ctx.beginPath();
+    screenPts.forEach((p, i) => {
+      if (i === 0) ctx.moveTo(p.x, p.y + oy);
+      else ctx.lineTo(p.x, p.y + oy);
+    });
+  };
   ctx.save();
-  ctx.strokeStyle = color || lab.colors.metal;
-  ctx.lineWidth = width;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  pts.forEach(([wx, wy], i) => {
-    const p = lab.toScreen(wx, wy);
-    if (i === 0) ctx.moveTo(p.x, p.y);
-    else ctx.lineTo(p.x, p.y);
-  });
+  // Pass 1: subtle drop shadow
+  trace(1.6);
+  ctx.strokeStyle = lab.isDark ? 'rgba(2, 6, 23, 0.48)' : 'rgba(15, 23, 42, 0.18)';
+  ctx.lineWidth = width + 1.6;
+  ctx.stroke();
+  // Pass 2: main insulated jacket
+  trace(0);
+  ctx.strokeStyle = color || lab.colors.metal;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  // Pass 3: thin top-left specular highlight filament
+  trace(-0.45);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+  ctx.lineWidth = Math.max(0.7, width * 0.28);
   ctx.stroke();
   ctx.restore();
 }
@@ -117,14 +133,22 @@ function drawCarrierDots(lab, pts, phase, spacingWorld = 0.9, color = PALETTE.am
       if (d >= s.start && d <= s.start + s.len) {
         const u = (d - s.start) / s.len;
         const sp = lab.toScreen(s.x1 + (s.x2 - s.x1) * u, s.y1 + (s.y2 - s.y1) * u);
+        // Outer soft glow halo
         ctx.fillStyle = color;
-        ctx.globalAlpha = 0.28;
+        ctx.globalAlpha = 0.24;
         ctx.beginPath();
-        ctx.arc(sp.x, sp.y, radius * 1.8, 0, Math.PI * 2);
+        ctx.arc(sp.x, sp.y, radius * 2.0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha = 0.95;
+        // Saturated bead body
+        ctx.globalAlpha = 0.96;
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        // Micro bright specular core dot
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.arc(sp.x - radius * 0.28, sp.y - radius * 0.28, Math.max(0.9, radius * 0.34), 0, Math.PI * 2);
         ctx.fill();
         break;
       }
@@ -297,18 +321,26 @@ function drawEnergyApparatus(lab, wx, wy, size, kind, phase, accent) {
   ctx.lineJoin = 'round';
 
   if (kind === 'hydro') {
-    plate(-27, -9, 23, 22, '#49a9cb');
-    line([[-25, -5], [-21, -7], [-17, -5], [-13, -7], [-9, -5]], '#b7e9f5', 1.5);
-    ctx.fillStyle = steel;
+    plate(-27, 16, 54, 4, 'rgba(2, 6, 23, 0.24)', 2);
+    const wG = ctx.createLinearGradient(-27, -9, -4, 13);
+    wG.addColorStop(0, '#7dd3fc');
+    wG.addColorStop(1, '#0284c7');
+    plate(-27, -9, 23, 22, wG);
+    line([[-25, -5], [-21, -7], [-17, -5], [-13, -7], [-9, -5]], '#e0f2fe', 1.5);
+    const damG = ctx.createLinearGradient(-9, -17, 13, 15);
+    damG.addColorStop(0, lab.isDark ? '#cbd5e1' : '#64748b');
+    damG.addColorStop(1, darkSteel);
+    ctx.fillStyle = damG;
     ctx.beginPath();
     ctx.moveTo(-9, -17); ctx.lineTo(0, -17); ctx.lineTo(13, 15); ctx.lineTo(-9, 15); ctx.closePath();
     ctx.fill();
     line([[-3, -5], [13, -5], [21, 4], [27, 4]], '#eff8fa', 4);
-    line([[13, 4], [20, 10], [26, 10]], '#4fb3d3', 2);
+    line([[13, 4], [20, 10], [26, 10]], '#38bdf8', 2);
     plate(-27, 14, 54, 4, darkSteel);
   } else if (kind === 'wind' || kind === 'turbine') {
     const wind = kind === 'wind';
     const y = wind ? -4 : -2;
+    plate(-18, 18, 36, 3.5, 'rgba(2, 6, 23, 0.22)', 2);
     plate(-18, 16, 36, 4, darkSteel);
     if (wind) {
       line([[0, 16], [0, y]], steel, 4);
@@ -316,7 +348,11 @@ function drawEnergyApparatus(lab, wx, wy, size, kind, phase, accent) {
       line([[-29, 2], [-23, 2], [-19, 0]], '#5ab1c7', 1.6);
     } else {
       plate(-24, -14, 45, 29, darkSteel, 7);
-      plate(-19, -11, 39, 23, steel, 6);
+      const tG = ctx.createLinearGradient(-19, -11, -19, 12);
+      tG.addColorStop(0, lab.isDark ? '#9fb8c4' : '#647f8c');
+      tG.addColorStop(1, darkSteel);
+      plate(-19, -11, 39, 23, tG, 6);
+      plate(-16, -10, 33, 1.4, 'rgba(255,255,255,0.28)', 1);
       plate(20, -7, 8, 11, '#bb8345');
       for (let i = -14; i < 18; i += 5) line([[i, 9], [i, 12]], '#cad7d8', 1);
       disk(1, y, 13, '#1e3443');
@@ -329,34 +365,60 @@ function drawEnergyApparatus(lab, wx, wy, size, kind, phase, accent) {
       line([[0, 0], [wind ? -4 : -3, wind ? -10 : -7], [1, wind ? -20 : -11]], wind ? accent : '#ecaa59', wind ? 3.5 : 2.8);
     }
     disk(0, 0, 3.7, wind ? darkSteel : '#e6bf80');
+    disk(-1, -1, 1.2, 'rgba(255,255,255,0.55)');
     ctx.restore();
   } else if (kind === 'solar') {
-    disk(0, 0, 11, '#e9ab44');
+    const sg = ctx.createRadialGradient(0, 0, 6, 0, 0, 26);
+    sg.addColorStop(0, 'rgba(251, 191, 36, 0.50)');
+    sg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    disk(0, 0, 26, sg);
+    const coreG = ctx.createRadialGradient(-3, -3, 2, 0, 0, 11);
+    coreG.addColorStop(0, '#fef08a');
+    coreG.addColorStop(1, '#d97706');
+    disk(0, 0, 11, coreG);
     ctx.save();
     for (let i = 0; i < 8; i++) {
       ctx.rotate(Math.PI / 4);
-      line([[0, -15], [0, -22]], '#d39025', 2.5);
+      line([[0, -15], [0, -22]], '#d97706', 2.5);
     }
     ctx.restore();
   } else if (kind === 'panel') {
+    plate(-20, 16.5, 38, 3.2, 'rgba(2, 6, 23, 0.22)', 2);
     line([[-15, 9], [-18, 17], [16, 17], [12, 10]], steel, 3);
     ctx.save();
     ctx.transform(1, 0, -0.26, 1, 0, 0);
     plate(-25, -13, 50, 27, darkSteel);
-    plate(-23, -11, 46, 23, '#1f5e8a');
+    const pvG = ctx.createLinearGradient(-23, -11, 23, 12);
+    pvG.addColorStop(0, '#0ea5e9');
+    pvG.addColorStop(0.45, '#0369a1');
+    pvG.addColorStop(1, '#1e3a8a');
+    plate(-23, -11, 46, 23, pvG);
+    plate(-22, -10, 44, 4, 'rgba(255,255,255,0.18)', 1);
     for (const x of [-12, 0, 12]) line([[x, -10], [x, 11]], '#83bddc', 1);
     line([[-22, 0], [22, 0]], '#83bddc', 1);
     ctx.restore();
   } else if (kind === 'heater') {
+    plate(-23, 17.5, 46, 3.5, 'rgba(2, 6, 23, 0.22)', 2);
     plate(-23, -12, 46, 27, darkSteel, 5);
     plate(-19, -8, 38, 19, '#172b38', 4);
-    line([[-16, 2], [-11, -5], [-7, 6], [-2, -5], [3, 6], [8, -5], [13, 6], [17, 0]], '#ffab67', 2.8);
+    const hg = ctx.createRadialGradient(0, 1, 3, 0, 1, 20);
+    hg.addColorStop(0, 'rgba(251, 146, 60, 0.34)');
+    hg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    disk(0, 1, 20, hg);
+    line([[-16, 2], [-11, -5], [-7, 6], [-2, -5], [3, 6], [8, -5], [13, 6], [17, 0]], '#fb923c', 3.0);
+    line([[-16, 2], [-11, -5], [-7, 6], [-2, -5], [3, 6], [8, -5], [13, 6], [17, 0]], '#fef08a', 1.1);
     plate(-19, 15, 8, 4, steel);
     plate(11, 15, 8, 4, steel);
   } else {
-    disk(0, -4, 17, kind === 'led' ? '#66c6a029' : '#f5b14e38');
-    disk(0, -4, 11.5, kind === 'led' ? '#72d3af' : '#f5c66c');
-    disk(-4, -8, 3, '#eff8e2');
+    const bg = ctx.createRadialGradient(0, -4, 3, 0, -4, 22);
+    bg.addColorStop(0, kind === 'led' ? 'rgba(52, 211, 153, 0.42)' : 'rgba(251, 191, 36, 0.45)');
+    bg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    disk(0, -4, 22, bg);
+    const bulbG = ctx.createRadialGradient(-3.5, -7.5, 2, 0, -4, 12);
+    bulbG.addColorStop(0, '#fefce8');
+    bulbG.addColorStop(1, kind === 'led' ? '#10b981' : '#f59e0b');
+    disk(0, -4, 11.5, bulbG);
+    disk(-4, -8, 3, '#ffffff');
     line([[-4, 2], [-3, -4], [3, -4], [4, 2]], '#67784a', 1.4);
     plate(-7, 5, 14, 11, darkSteel);
     for (let y = 7; y < 15; y += 3) line([[-6, y], [6, y]], '#92a8b4', 1);
@@ -367,16 +429,34 @@ function drawEnergyApparatus(lab, wx, wy, size, kind, phase, accent) {
 
 function drawInstrumentCase(lab, x, y, width, height, radius = 8) {
   const { ctx } = lab;
+  ctx.save();
+  // Subtle elevation drop shadow
+  ctx.fillStyle = lab.isDark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.08)';
+  ctx.beginPath();
+  ctx.roundRect(x, y + 2.5, width, height, radius);
+  ctx.fill();
+
   const paint = ctx.createLinearGradient(0, y, 0, y + height);
-  paint.addColorStop(0, lab.isDark ? '#203743' : '#f9fcfb');
-  paint.addColorStop(1, lab.isDark ? '#152630' : '#e5eff0');
+  paint.addColorStop(0, lab.isDark ? '#203743' : '#ffffff');
+  paint.addColorStop(1, lab.isDark ? '#112029' : '#e5eff0');
   ctx.fillStyle = paint;
-  ctx.strokeStyle = lab.isDark ? '#506f80' : '#9db6bd';
+  ctx.strokeStyle = lab.isDark ? 'rgba(100, 140, 160, 0.42)' : '#9db6bd';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.roundRect(x, y, width, height, radius);
   ctx.fill();
   ctx.stroke();
+
+  // Top hairline specular glint
+  if (width > radius * 2.4) {
+    ctx.strokeStyle = lab.isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y + 1.1);
+    ctx.lineTo(x + width - radius, y + 1.1);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 export const GRADE10_EXTRA_TYMM = [
@@ -482,12 +562,25 @@ export const GRADE10_EXTRA_TYMM = [
       }
       for (const gx of [-6.0, 0, 6.0]) {
         const gp = lab.toScreen(gx, deck);
-        ctx.fillStyle = lab.isDark ? 'rgba(71, 85, 105, 0.78)' : 'rgba(100, 116, 139, 0.72)';
-        ctx.fillRect(gp.x - 3, gp.y - 20, 6, 20);
-        ctx.fillStyle = '#22d3ee';
+        const pgG = ctx.createLinearGradient(gp.x - 3.5, 0, gp.x + 3.5, 0);
+        pgG.addColorStop(0, lab.isDark ? '#64748b' : '#94a3b8');
+        pgG.addColorStop(0.5, lab.isDark ? '#334155' : '#475569');
+        pgG.addColorStop(1, lab.isDark ? '#0f172a' : '#334155');
+        ctx.fillStyle = pgG;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 0.8;
         ctx.beginPath();
-        ctx.arc(gp.x, gp.y - 17, 1.6, 0, Math.PI * 2);
+        ctx.roundRect(gp.x - 3.5, gp.y - 21, 7, 21, [2.5, 2.5, 0, 0]);
         ctx.fill();
+        ctx.stroke();
+        ctx.save();
+        ctx.fillStyle = '#22d3ee';
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 7;
+        ctx.beginPath();
+        ctx.arc(gp.x, gp.y - 17, 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
       ctx.restore();
       const cartX = mapTrackX(xNow);
@@ -506,26 +599,64 @@ export const GRADE10_EXTRA_TYMM = [
       ctx.globalAlpha = 1;
       ctx.restore();
 
-      lab.drawCart(cartX, deck, 2.45, 0.96, {
-        style: 'road',
-        color: PALETTE.cyan,
-        travel: cartX - mapTrackX(0),
-        facing: Math.abs(vNow) > 0.05 ? vNow : (v0 || 1)
+      const pTrackCar = lab.toScreen(cartX, deck);
+      const carDir = Math.abs(vNow) > 0.05 ? vNow : (v0 || 1);
+      const trackCarDrawn = drawSimSprite(ctx, 'ev_car', pTrackCar.x, pTrackCar.y + 1, clamp(2.45 * lab.scale * 1.25, 70, 145), {
+        maxH: clamp(0.96 * lab.scale * 1.45, 28, 62),
+        anchorY: 'bottom',
+        flipX: carDir < 0,
+        shadow: true,
+        shadowBlur: 7,
+        shadowOffsetY: 2
       });
+      if (!trackCarDrawn) {
+        lab.drawCart(cartX, deck, 2.45, 0.96, {
+          style: 'road',
+          color: PALETTE.cyan,
+          travel: cartX - mapTrackX(0),
+          facing: carDir
+        });
+      }
 
-      // Origin marker on track
+      // Origin marker on track (high-contrast studio datum badge)
       const x0Screen = lab.toScreen(mapTrackX(0), deck);
       ctx.save();
-      ctx.strokeStyle = c.axis;
+      ctx.strokeStyle = lab.isDark ? 'rgba(56, 189, 248, 0.72)' : c.axis;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
       ctx.moveTo(x0Screen.x, x0Screen.y - 34);
-      ctx.lineTo(x0Screen.x, x0Screen.y + 8);
+      ctx.lineTo(x0Screen.x, x0Screen.y + 11);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = c.textMuted;
-      drawRichText(ctx, 'x = 0', x0Screen.x, x0Screen.y + 18, 10, '600', 'center');
+      // Fiducial datum diamond at deck surface
+      ctx.fillStyle = lab.isDark ? '#38bdf8' : '#0284c7';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x0Screen.x, x0Screen.y - 4);
+      ctx.lineTo(x0Screen.x + 4, x0Screen.y);
+      ctx.lineTo(x0Screen.x, x0Screen.y + 4);
+      ctx.lineTo(x0Screen.x - 4, x0Screen.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Frosted high-contrast x = 0 badge below rail groove
+      const bx0 = x0Screen.x - 21;
+      const by0 = x0Screen.y + 11.5;
+      ctx.fillStyle = lab.isDark ? 'rgba(2, 6, 23, 0.45)' : 'rgba(15, 23, 42, 0.14)';
+      ctx.beginPath();
+      ctx.roundRect(bx0, by0 + 1.5, 42, 17, 5);
+      ctx.fill();
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(56, 189, 248, 0.55)' : 'rgba(15, 23, 42, 0.28)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.roundRect(bx0, by0, 42, 17, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = lab.isDark ? '#f8fafc' : '#0f172a';
+      drawRichText(ctx, 'x = 0', x0Screen.x, by0 + 8.5, 9.8, '700', 'center');
       ctx.restore();
 
       // Velocity & Acceleration vectors on cart
@@ -740,7 +871,7 @@ export const GRADE10_EXTRA_TYMM = [
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Yer Çekimi İvmesi (g) Ölçümü ve h–t²',
+    title: 'Yer Çekimi İvmesi Ölçümü',
     skill: 'FBAB8 • Kütleden Bağımsızlık ve Doğrusallaştırma (h - t²)',
     outcome: 'Serbest düşen bir cismin fotokapılardan geçiş verilerini kullanarak yer çekimi ivmesini belirler.',
     context: 'Bir deney kulesindeki dört fotokapıdan konum ve zaman ölçümleri alarak düşüş hareketini modelle.',
@@ -773,15 +904,15 @@ export const GRADE10_EXTRA_TYMM = [
       }
     ],
     presets: [
-      { label: 'Varsayılan (10 m/s²)', values: { H: 45, mass: 2.0, g: 10.0 } },
-      { label: 'Dünya Gerçek (9,81)', values: { H: 45, mass: 5.0, g: 9.81 } },
+      { label: 'Varsayılan', values: { H: 45, mass: 2.0, g: 10.0 } },
+      { label: 'Dünya Gerçek', values: { H: 45, mass: 5.0, g: 9.81 } },
       { label: 'Ay Yüzeyi', values: { H: 40, mass: 2.0, g: 1.62 } }
     ],
     probe: {
-      question: 'Serbest düşme deneyinde çizilen h - t² doğrusallaştırma grafiğinin eğimi 4,9 m/s² ölçüldüğüne göre ortamın yer çekimi ivmesi g kaç m/s² dir?',
-      options: ['2,45 m/s²', '4,90 m/s²', '9,80 m/s²', '19,60 m/s²'],
+      question: 'Serbest düşme deneyinde çizilen h - t² doğrusallaştırma grafiğinin eğimi 5,0 m/s² ölçüldüğüne göre ortamın yer çekimi ivmesi g kaç m/s² dir?',
+      options: ['2,50 m/s²', '5,00 m/s²', '10,0 m/s²', '20,0 m/s²'],
       correct: 2,
-      explanation: 'Serbest düşmede ilk 1 saniyede alınan yol (t² = 1 s² için h = 4,9 m) yer çekimi ivmesinin yarısına eşittir; dolayısıyla doğrunun eğiminin iki katı ortamın yer çekimi ivmesini (2 · 4,9 = 9,80 m/s²) verir.'
+      explanation: 'Serbest düşmede ilk 1 saniyede alınan yol (t² = 1 s² için h = 5,0 m) yer çekimi ivmesinin yarısına eşittir; dolayısıyla doğrunun eğiminin iki katı ortamın yer çekimi ivmesini (2 · 5,0 = 10,0 m/s²) verir.'
     },
     onControlChange(state) {
       state.simT = 0;
@@ -1334,7 +1465,7 @@ export const GRADE10_EXTRA_TYMM = [
     grade: 10,
     theme: 'Enerji',
     mode: '2d',
-    title: 'İş ve Güç (Kule Vinç)',
+    title: 'İş ve Güç',
     skill: 'FBAB9 • İş-Enerji Teoremi ve Mekanik Güç Hesabı',
     outcome: 'Sabit hızla yük kaldıran bir kule vinçte yapılan mekanik işi, kazanılan potansiyel enerjiyi ve motor gücünü nicel olarak analiz eder.',
     context: 'Bir şantiye kule vincinin farklı kütleli beton blokları belirli yüksekliğe sabit hızla kaldırma süresini ve güç gereksinimini belirlemek.',
@@ -1356,15 +1487,15 @@ export const GRADE10_EXTRA_TYMM = [
       { id: 'P', label: 'Motor Gücü', min: 2000, max: 40000, step: 1000, default: 10000, unit: 'W' }
     ],
     presets: [
-      { label: 'Standart (10 kW)', values: { m: 500, h: 20, P: 10000 } },
+      { label: 'Standart', values: { m: 500, h: 20, P: 10000 } },
       { label: 'Yüksek Güç', values: { m: 500, h: 20, P: 20000 } },
       { label: 'Ağır Yük', values: { m: 1500, h: 30, P: 30000 } }
     ],
     probe: {
-      question: '10 kW gücündeki bir kule vinç, 500 kg kütleli bir yükü sabit hızla 20 m yüksekliğe kaç saniyede çıkarır? (g = 9,81 m/s²)',
-      options: ['4,91 s', '9,81 s', '19,62 s', '24,53 s'],
+      question: '10 kW gücündeki bir kule vinç, 500 kg kütleli bir yükü sabit hızla (g = 10 m/s²) 20 m yüksekliğe kaç saniyede çıkarır?',
+      options: ['5 s', '10 s', '20 s', '25 s'],
       correct: 1,
-      explanation: 'Yük W = mgh = 98,1 kJ potansiyel enerji kazanır. Motor saniyede 10 kJ iş yaptığından kaldırma süresi 98,1 / 10 = 9,81 s olur.'
+      explanation: 'Yük W = mgh = 500 × 10 × 20 = 100 kJ potansiyel enerji kazanır. Motor saniyede 10 kJ iş yaptığından kaldırma süresi 100 / 10 = 10 s olur.'
     },
     onControlChange(state) {
       state.simT = 0;
@@ -1600,11 +1731,35 @@ export const GRADE10_EXTRA_TYMM = [
       lab.queueLabel(`Hedef ${state.h} m`, 2, yTargetW + 0.64, { color: c.text });
       ctx.restore();
 
-      // Trolley, cable (drawn behind pulley & flush with load top edge), pulley, and load
+      // Trolley, cable (drawn behind pulley & flush with load top edge), pulley, and realistic cargo load
       const loadY = mapH(yNow);
-      lab.drawCord(loadX, jibY - 0.15, loadX, loadY + 0.60, c.metal);
+      lab.drawCord(loadX, jibY - 0.15, loadX, loadY + 0.56, c.metal);
       lab.drawPulley(loadX, jibY - 0.15, 0.32, yNow * 2.4);
-      lab.drawBlock(loadX, loadY, 1.7, 1.2, { color: PALETTE.blue, label: `${state.m} kg` });
+      const pLoad = lab.toScreen(loadX, loadY);
+      const cargoDrawn = drawSimSprite(ctx, 'cargo_container', pLoad.x, pLoad.y - 2, clamp(2.25 * lab.scale, 68, 148), {
+        maxH: clamp(1.32 * lab.scale, 40, 86),
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
+      });
+      if (!cargoDrawn) {
+        lab.drawBlock(loadX, loadY, 1.7, 1.2, { color: PALETTE.blue, label: `${state.m} kg` });
+      } else {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(pLoad.x - 30, pLoad.y - 9, 60, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 10.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${state.m} kg`, pLoad.x, pLoad.y + 0.5);
+        ctx.restore();
+      }
 
       // Force vectors T and G anchored cleanly on load faces
       const fLen = clamp(G / 8000, 0.9, 2.4);
@@ -1837,6 +1992,43 @@ export const GRADE10_EXTRA_TYMM = [
       const srcX = bx + bw * 0.19;
       const genX = bx + bw * 0.51;
       const loadX = bx + bw * 0.83;
+
+      // Power balance. Each branch uses the same linear W-to-pixel scale.
+      if (bh >= 455 && bw >= 650) {
+        const y = by + 68;
+        const band = Math.min(54, bh * .092);
+        const a = band * sourceEta;
+        const b = band * sourceEta * loadEta;
+        ctx.save();
+        function ribbon(x0, x1, y0, y1, width, left, right) {
+          const mid = (x0 + x1) / 2;
+          const grad = ctx.createLinearGradient(x0, 0, x1, 0);
+          grad.addColorStop(0, left); grad.addColorStop(1, right);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.bezierCurveTo(mid, y0, mid, y1, x1, y1);
+          ctx.lineTo(x1, y1 + width);
+          ctx.bezierCurveTo(mid, y1 + width, mid, y0 + width, x0, y0 + width);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.globalAlpha = dark ? .65 : .76;
+        ribbon(srcX, genX, y, y, a, teal, gold);
+        ribbon(genX, loadX, y, y, b, gold, green);
+        ribbon(srcX, genX, y + a, y + band + 34, band - a, teal, heatCol);
+        ribbon(genX, loadX, y + b, y + band + 34, a - b, gold, heatCol);
+        ribbon(genX, loadX, y + band + 34, y + band + 34 + a - b, band - a, heatCol, heatCol);
+        ctx.globalAlpha = 1;
+        ctx.font = '650 14px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = lab.colors.text;
+        for (const [x, label, watts] of [[srcX,'Giriş',input],[genX,'Elektrik',electrical],[loadX,'Faydalı',useful]]) {
+          ctx.fillText(label + '  ' + fmt(watts,1) + ' W', x, y - 14);
+        }
+        ctx.fillStyle = heatCol;
+        ctx.fillText('Isı kaybı  ' + fmt(sourceLoss + loadLoss,1) + ' W', loadX, y + band*2 - b + 56);
+        ctx.restore();
+      }
 
       // Helper: realistic rising translucent thermal loss plumes
       const drawHeatPlumes = (cx, baseY, lossW, maxW) => {
@@ -2472,10 +2664,10 @@ export const GRADE10_EXTRA_TYMM = [
       { id: 'units', label: 'Ünite Sayısı', min: 1, max: 5, step: 1, default: 2, unit: 'adet' }
     ],
     presets: [
-      { label: 'Rüzgâr (10 m/s)', values: { plant: 'wind', resource: 10, units: 2 } },
+      { label: 'Rüzgâr', values: { plant: 'wind', resource: 10, units: 2 } },
       { label: 'Güneş Tarlası', values: { plant: 'solar', resource: 10, units: 3 } },
       { label: 'Jeotermal', values: { plant: 'geothermal', resource: 10, units: 2 } },
-      { label: 'Gelgit (Medcezir)', values: { plant: 'tidal', resource: 10, units: 2 } },
+      { label: 'Gelgit', values: { plant: 'tidal', resource: 10, units: 2 } },
       { label: 'Hidrojen Hücresi', values: { plant: 'hydrogen', resource: 10, units: 2 } },
       { label: 'Nükleer Santral', values: { plant: 'nuclear', resource: 10, units: 2 } },
       { label: 'Petrol Santrali', values: { plant: 'oil', resource: 10, units: 2 } },
@@ -2970,19 +3162,25 @@ export const GRADE10_EXTRA_TYMM = [
         // Concrete substation pad & finned steel step-up transformer
         ctx.fillStyle = dark ? '#334155' : '#64748b';
         ctx.fillRect(subX - 3, baseY - 4, subW + 6, 5);
-        const trG = ctx.createLinearGradient(subX, 0, subX + subW, 0);
-        trG.addColorStop(0, '#334155'); trG.addColorStop(0.5, '#64748b'); trG.addColorStop(1, '#1e293b');
-        ctx.fillStyle = trG;
-        ctx.beginPath(); ctx.roundRect(subX, baseY - subH - 3, subW, subH, 3); ctx.fill();
-        // Cooling radiator fins
-        ctx.strokeStyle = 'rgba(203,213,225,0.45)'; ctx.lineWidth = 1;
-        for (let fi = 4; fi < subW - 3; fi += 4) {
-          ctx.beginPath(); ctx.moveTo(subX + fi, baseY - subH + 1); ctx.lineTo(subX + fi, baseY - 6); ctx.stroke();
-        }
-        // Ceramic HV bushings on top of transformer
-        for (const bxOff of [6, 12, 18]) {
-          ctx.fillStyle = '#d97706';
-          ctx.fillRect(subX + bxOff - 1.5, baseY - subH - 10, 3, 7);
+        const trDrawn = drawSimSprite(ctx, 'substation_transformer', subX + subW * 0.5, baseY - 2, subW * 1.48, {
+          maxH: subH + 14,
+          anchorY: 'bottom',
+        });
+        if (!trDrawn) {
+          const trG = ctx.createLinearGradient(subX, 0, subX + subW, 0);
+          trG.addColorStop(0, '#334155'); trG.addColorStop(0.5, '#64748b'); trG.addColorStop(1, '#1e293b');
+          ctx.fillStyle = trG;
+          ctx.beginPath(); ctx.roundRect(subX, baseY - subH - 3, subW, subH, 3); ctx.fill();
+          // Cooling radiator fins
+          ctx.strokeStyle = 'rgba(203,213,225,0.45)'; ctx.lineWidth = 1;
+          for (let fi = 4; fi < subW - 3; fi += 4) {
+            ctx.beginPath(); ctx.moveTo(subX + fi, baseY - subH + 1); ctx.lineTo(subX + fi, baseY - 6); ctx.stroke();
+          }
+          // Ceramic HV bushings on top of transformer
+          for (const bxOff of [6, 12, 18]) {
+            ctx.fillStyle = '#d97706';
+            ctx.fillRect(subX + bxOff - 1.5, baseY - subH - 10, 3, 7);
+          }
         }
 
         // Steel Lattice High-Voltage Transmission Pylon
@@ -3203,44 +3401,52 @@ export const GRADE10_EXTRA_TYMM = [
           }
         }
 
-        drawContactShadow(ctx, pCx, groundY + 2, pw * 0.45, 6, 0.32);
-        // Steel tracker pedestal + inverter box
-        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(pCx - pw * 0.24, pCy + ph * 0.38); ctx.lineTo(pCx - pw * 0.28, groundY);
-        ctx.moveTo(pCx + pw * 0.22, pCy + ph * 0.42); ctx.lineTo(pCx + pw * 0.26, groundY);
-        ctx.stroke();
+        drawContactShadow(ctx, pCx, groundY + 2, pw * 0.48, 6, 0.32);
         // DC->AC Inverter cabinet
         ctx.fillStyle = '#334155'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.roundRect(vx(0.68), groundY - 26, 22, 26, 3); ctx.fill(); ctx.stroke();
         drawStatusLED(ctx, vx(0.68) + 11, groundY - 18, 2.8, PALETTE.amber, true, dark);
 
-        ctx.save();
-        ctx.translate(pCx, pCy);
-        ctx.rotate(-0.24);
-        ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, 5); ctx.fill(); ctx.stroke();
+        const solarDrawn = drawSimSprite(ctx, 'solar_panel_array', pCx, groundY + 4, {
+          targetW: Math.min(vpW * 0.52, 214),
+          maxH: Math.max(groundY - vy(0.42), 96),
+          anchorY: 'bottom',
+        });
+        if (!solarDrawn) {
+          // Steel tracker pedestal fallback
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(pCx - pw * 0.24, pCy + ph * 0.38); ctx.lineTo(pCx - pw * 0.28, groundY);
+          ctx.moveTo(pCx + pw * 0.22, pCy + ph * 0.42); ctx.lineTo(pCx + pw * 0.26, groundY);
+          ctx.stroke();
 
-        const cellG = ctx.createLinearGradient(-pw * 0.5, -ph * 0.5, pw * 0.5, ph * 0.5);
-        cellG.addColorStop(0, '#0c4a6e'); cellG.addColorStop(0.5, '#1d4ed8'); cellG.addColorStop(1, '#1e3a8a');
-        ctx.fillStyle = cellG;
-        ctx.fillRect(-pw * 0.47, -ph * 0.44, pw * 0.94, ph * 0.88);
+          ctx.save();
+          ctx.translate(pCx, pCy);
+          ctx.rotate(-0.24);
+          ctx.fillStyle = '#0f172a';
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, 5); ctx.fill(); ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(186,230,253,0.45)'; ctx.lineWidth = 1;
-        for (let gx = -3; gx <= 3; gx++) {
-          ctx.beginPath(); ctx.moveTo((gx * pw * 0.47) / 4, -ph * 0.44); ctx.lineTo((gx * pw * 0.47) / 4, ph * 0.44); ctx.stroke();
+          const cellG = ctx.createLinearGradient(-pw * 0.5, -ph * 0.5, pw * 0.5, ph * 0.5);
+          cellG.addColorStop(0, '#0c4a6e'); cellG.addColorStop(0.5, '#1d4ed8'); cellG.addColorStop(1, '#1e3a8a');
+          ctx.fillStyle = cellG;
+          ctx.fillRect(-pw * 0.47, -ph * 0.44, pw * 0.94, ph * 0.88);
+
+          ctx.strokeStyle = 'rgba(186,230,253,0.45)'; ctx.lineWidth = 1;
+          for (let gx = -3; gx <= 3; gx++) {
+            ctx.beginPath(); ctx.moveTo((gx * pw * 0.47) / 4, -ph * 0.44); ctx.lineTo((gx * pw * 0.47) / 4, ph * 0.44); ctx.stroke();
+          }
+          for (let gy = -1; gy <= 1; gy++) {
+            ctx.beginPath(); ctx.moveTo(-pw * 0.47, gy * ph * 0.22); ctx.lineTo(pw * 0.47, gy * ph * 0.22); ctx.stroke();
+          }
+          const glintX = ((animT * 0.45) % 1.4 - 0.2) * pw - pw * 0.5;
+          ctx.fillStyle = 'rgba(255,255,255,0.18)';
+          ctx.beginPath();
+          ctx.moveTo(glintX, -ph * 0.44); ctx.lineTo(glintX + 22, -ph * 0.44);
+          ctx.lineTo(glintX + 6, ph * 0.44); ctx.lineTo(glintX - 16, ph * 0.44);
+          ctx.closePath(); ctx.fill();
+          ctx.restore();
         }
-        for (let gy = -1; gy <= 1; gy++) {
-          ctx.beginPath(); ctx.moveTo(-pw * 0.47, gy * ph * 0.22); ctx.lineTo(pw * 0.47, gy * ph * 0.22); ctx.stroke();
-        }
-        const glintX = ((animT * 0.45) % 1.4 - 0.2) * pw - pw * 0.5;
-        ctx.fillStyle = 'rgba(255,255,255,0.18)';
-        ctx.beginPath();
-        ctx.moveTo(glintX, -ph * 0.44); ctx.lineTo(glintX + 22, -ph * 0.44);
-        ctx.lineTo(glintX + 6, ph * 0.44); ctx.lineTo(glintX - 16, ph * 0.44);
-        ctx.closePath(); ctx.fill();
-        ctx.restore();
 
         drawGridSubstation(vx(0.68) + 22, groundY - 12, groundY);
 
@@ -3340,10 +3546,16 @@ export const GRADE10_EXTRA_TYMM = [
 
         // Bolted stainless-steel cyclone flash separator
         const sepX = vx(0.28), sepY = vy(0.44);
-        const sepG = ctx.createLinearGradient(sepX - 14, 0, sepX + 14, 0);
-        sepG.addColorStop(0, '#475569'); sepG.addColorStop(0.5, '#cbd5e1'); sepG.addColorStop(1, '#334155');
-        ctx.fillStyle = sepG; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.roundRect(sepX - 14, sepY - 22, 28, 36, 10); ctx.fill(); ctx.stroke();
+        const sepDrawn = drawSimSprite(ctx, 'geothermal_separator', sepX, surfY + 1, 0, {
+          targetH: Math.max(46, surfY - (sepY - 26)),
+          anchorY: 'bottom',
+        });
+        if (!sepDrawn) {
+          const sepG = ctx.createLinearGradient(sepX - 14, 0, sepX + 14, 0);
+          sepG.addColorStop(0, '#475569'); sepG.addColorStop(0.5, '#cbd5e1'); sepG.addColorStop(1, '#334155');
+          ctx.fillStyle = sepG; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.roundRect(sepX - 14, sepY - 22, 28, 36, 10); ctx.fill(); ctx.stroke();
+        }
 
         // Turbine hall & condenser
         const hallX = vx(0.44), hallW = vpW * 0.30, hallH = surfY - vy(0.36);
@@ -3393,14 +3605,20 @@ export const GRADE10_EXTRA_TYMM = [
 
         // Geodesic anaerobic biodigester dome
         const domeX = vx(0.28), domeR = Math.min(vpW * 0.15, 52);
-        const domeG = ctx.createRadialGradient(domeX - domeR * 0.25, groundY - domeR * 0.55, 6, domeX, groundY, domeR);
-        domeG.addColorStop(0, '#4ade80'); domeG.addColorStop(0.65, '#15803d'); domeG.addColorStop(1, '#14532d');
-        ctx.fillStyle = domeG;
-        ctx.beginPath(); ctx.arc(domeX, groundY - 12, domeR, Math.PI, 0); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(domeX - domeR, groundY - 14, domeR * 2, 14);
-        ctx.fillStyle = 'rgba(22,101,52,0.88)';
-        ctx.beginPath(); ctx.roundRect(domeX - domeR * 0.55, groundY - domeR * 0.55, domeR * 1.1, domeR * 0.42, 6); ctx.fill();
+        const bioDrawn = drawSimSprite(ctx, 'biodigester_dome', domeX, groundY + 2, domeR * 2.28, {
+          maxH: domeR * 1.56,
+          anchorY: 'bottom',
+        });
+        if (!bioDrawn) {
+          const domeG = ctx.createRadialGradient(domeX - domeR * 0.25, groundY - domeR * 0.55, 6, domeX, groundY, domeR);
+          domeG.addColorStop(0, '#4ade80'); domeG.addColorStop(0.65, '#15803d'); domeG.addColorStop(1, '#14532d');
+          ctx.fillStyle = domeG;
+          ctx.beginPath(); ctx.arc(domeX, groundY - 12, domeR, Math.PI, 0); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(domeX - domeR, groundY - 14, domeR * 2, 14);
+          ctx.fillStyle = 'rgba(22,101,52,0.88)';
+          ctx.beginPath(); ctx.roundRect(domeX - domeR * 0.55, groundY - domeR * 0.55, domeR * 1.1, domeR * 0.42, 6); ctx.fill();
+        }
 
         ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
         ctx.beginPath();
@@ -3489,13 +3707,19 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.save();
         ctx.translate(buoyX, buoyY);
         ctx.rotate(tilt);
-        const buoyG = ctx.createLinearGradient(0, -12, 0, 12);
-        buoyG.addColorStop(0, '#fbbf24'); buoyG.addColorStop(1, '#d97706');
-        ctx.fillStyle = buoyG; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.roundRect(-24, -12, 48, 22, 8); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#1e293b';
-        ctx.beginPath(); ctx.roundRect(-10, -32, 20, 22, 4); ctx.fill();
-        ctx.save(); ctx.translate(0, -22); ctx.rotate(ang * 2.2);
+        const buoyDrawn = drawSimSprite(ctx, 'wave_buoy', 0, 16, 46, {
+          maxH: 76,
+          anchorY: 'bottom',
+        });
+        if (!buoyDrawn) {
+          const buoyG = ctx.createLinearGradient(0, -12, 0, 12);
+          buoyG.addColorStop(0, '#fbbf24'); buoyG.addColorStop(1, '#d97706');
+          ctx.fillStyle = buoyG; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(-24, -12, 48, 22, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath(); ctx.roundRect(-10, -32, 20, 22, 4); ctx.fill();
+        }
+        ctx.save(); ctx.translate(0, buoyDrawn ? -26 : -22); ctx.rotate(ang * 2.2);
         for (let k = 0; k < 4; k++) {
           ctx.rotate(Math.PI / 2);
           ctx.fillStyle = '#2dd4bf'; ctx.fillRect(-1.5, -7, 3, 7);
@@ -3583,12 +3807,18 @@ export const GRADE10_EXTRA_TYMM = [
 
         // Cryogenic H2 pressurized cylinder tank with brass valve
         const tankX = vx(0.16), tankY = vy(0.44), tankW = 36, tankH = groundY - vy(0.44);
-        const tkG = ctx.createLinearGradient(tankX - tankW * 0.5, 0, tankX + tankW * 0.5, 0);
-        tkG.addColorStop(0, '#0284c7'); tkG.addColorStop(0.45, '#7dd3fc'); tkG.addColorStop(1, '#0369a1');
-        ctx.fillStyle = tkG;
-        ctx.beginPath(); ctx.roundRect(tankX - tankW * 0.5, tankY, tankW, tankH, [16, 16, 4, 4]); ctx.fill();
-        ctx.fillStyle = '#d97706';
-        ctx.fillRect(tankX - 6, tankY - 8, 12, 8);
+        const h2Drawn = drawSimSprite(ctx, 'hydrogen_tank', tankX, groundY + 2, 0, {
+          targetH: tankH + 14,
+          anchorY: 'bottom',
+        });
+        if (!h2Drawn) {
+          const tkG = ctx.createLinearGradient(tankX - tankW * 0.5, 0, tankX + tankW * 0.5, 0);
+          tkG.addColorStop(0, '#0284c7'); tkG.addColorStop(0.45, '#7dd3fc'); tkG.addColorStop(1, '#0369a1');
+          ctx.fillStyle = tkG;
+          ctx.beginPath(); ctx.roundRect(tankX - tankW * 0.5, tankY, tankW, tankH, [16, 16, 4, 4]); ctx.fill();
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(tankX - 6, tankY - 8, 12, 8);
+        }
         ctx.fillStyle = '#0f172a';
         drawRichText(ctx, 'H₂', tankX, tankY + tankH * 0.48, 11, '800', 'center');
 
@@ -3639,12 +3869,18 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.fillRect(vpX, groundY, vpW, vpY + vpH - groundY);
 
         const tkX = vx(0.11), tkW = vpW * 0.18, tkH = groundY - vy(0.56);
-        const tkG = ctx.createLinearGradient(tkX, 0, tkX + tkW, 0);
-        tkG.addColorStop(0, '#475569'); tkG.addColorStop(0.45, '#cbd5e1'); tkG.addColorStop(1, '#334155');
-        ctx.fillStyle = tkG;
-        ctx.beginPath(); ctx.roundRect(tkX, vy(0.56), tkW, tkH, [6, 6, 0, 0]); ctx.fill();
-        ctx.fillStyle = '#f97316';
-        ctx.fillRect(tkX + 2, vy(0.68), tkW - 4, 6);
+        const oilTankDrawn = drawSimSprite(ctx, 'oil_storage_tank', tkX + tkW * 0.5, groundY + 2, tkW * 1.16, {
+          maxH: tkH * 1.14,
+          anchorY: 'bottom',
+        });
+        if (!oilTankDrawn) {
+          const tkG = ctx.createLinearGradient(tkX, 0, tkX + tkW, 0);
+          tkG.addColorStop(0, '#475569'); tkG.addColorStop(0.45, '#cbd5e1'); tkG.addColorStop(1, '#334155');
+          ctx.fillStyle = tkG;
+          ctx.beginPath(); ctx.roundRect(tkX, vy(0.56), tkW, tkH, [6, 6, 0, 0]); ctx.fill();
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(tkX + 2, vy(0.68), tkW - 4, 6);
+        }
 
         ctx.strokeStyle = '#334155'; ctx.lineWidth = 5;
         ctx.beginPath(); ctx.moveTo(tkX + tkW, vy(0.76)); ctx.lineTo(vx(0.35), vy(0.76)); ctx.stroke();
@@ -3685,10 +3921,16 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.fillStyle = '#0f172a';
         ctx.beginPath(); ctx.roundRect(gx + gw * 0.24, vy(0.58), gw * 0.56, gh * 0.55, 5); ctx.fill();
 
-        ctx.fillStyle = '#475569';
-        ctx.beginPath(); ctx.roundRect(vx(0.59), vy(0.42), vpW * 0.18, groundY - vy(0.42), [4, 4, 0, 0]); ctx.fill();
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(vx(0.67), vy(0.26), 14, vy(0.43) - vy(0.26));
+        const hrsgDrawn = drawSimSprite(ctx, 'gas_turbine_unit', vx(0.66), groundY + 2, vpW * 0.25, {
+          maxH: groundY - vy(0.24),
+          anchorY: 'bottom',
+        });
+        if (!hrsgDrawn) {
+          ctx.fillStyle = '#475569';
+          ctx.beginPath(); ctx.roundRect(vx(0.59), vy(0.42), vpW * 0.18, groundY - vy(0.42), [4, 4, 0, 0]); ctx.fill();
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(vx(0.67), vy(0.26), 14, vy(0.43) - vy(0.26));
+        }
 
         for (const p of pool) {
           const px = vx(p.x), py = vy(p.y);
@@ -3772,15 +4014,21 @@ export const GRADE10_EXTRA_TYMM = [
           ctx.beginPath(); ctx.arc(cxLoop, vy(0.72), p.size, 0, Math.PI * 2); ctx.fill();
         }
 
-        const ctG = ctx.createLinearGradient(ctCx - 30, 0, ctCx + 30, 0);
-        ctG.addColorStop(0, '#475569'); ctG.addColorStop(0.45, '#94a3b8'); ctG.addColorStop(1, '#1e293b');
-        ctx.fillStyle = ctG;
-        ctx.beginPath();
-        ctx.moveTo(ctCx - 30, groundY);
-        ctx.quadraticCurveTo(ctCx - 15, (groundY + ctTopY) * 0.5, ctCx - 19, ctTopY);
-        ctx.lineTo(ctCx + 19, ctTopY);
-        ctx.quadraticCurveTo(ctCx + 15, (groundY + ctTopY) * 0.5, ctCx + 30, groundY);
-        ctx.closePath(); ctx.fill();
+        const towerDrawn = drawSimSprite(ctx, 'nuclear_cooling_tower', ctCx, groundY + 2, 74, {
+          maxH: groundY - ctTopY + 8,
+          anchorY: 'bottom',
+        });
+        if (!towerDrawn) {
+          const ctG = ctx.createLinearGradient(ctCx - 30, 0, ctCx + 30, 0);
+          ctG.addColorStop(0, '#475569'); ctG.addColorStop(0.45, '#94a3b8'); ctG.addColorStop(1, '#1e293b');
+          ctx.fillStyle = ctG;
+          ctx.beginPath();
+          ctx.moveTo(ctCx - 30, groundY);
+          ctx.quadraticCurveTo(ctCx - 15, (groundY + ctTopY) * 0.5, ctCx - 19, ctTopY);
+          ctx.lineTo(ctCx + 19, ctTopY);
+          ctx.quadraticCurveTo(ctCx + 15, (groundY + ctTopY) * 0.5, ctCx + 30, groundY);
+          ctx.closePath(); ctx.fill();
+        }
 
         drawGridSubstation(ctCx + 24, groundY - 12, groundY);
 
@@ -3800,16 +4048,22 @@ export const GRADE10_EXTRA_TYMM = [
           ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
         }
 
-        const stG = ctx.createLinearGradient(stackX - 10, 0, stackX + 10, 0);
-        stG.addColorStop(0, '#64748b'); stG.addColorStop(0.5, '#cbd5e1'); stG.addColorStop(1, '#334155');
-        ctx.fillStyle = stG;
-        ctx.beginPath();
-        ctx.moveTo(stackX - 11, groundY); ctx.lineTo(stackX + 11, groundY);
-        ctx.lineTo(stackX + 6, stackTopY); ctx.lineTo(stackX - 6, stackTopY);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(stackX - 7, stackTopY + 8, 14, 7);
-        ctx.fillRect(stackX - 8, stackTopY + 23, 16, 7);
+        const chimDrawn = drawSimSprite(ctx, 'industrial_chimney', stackX, groundY + 2, 0, {
+          targetH: groundY - stackTopY + 6,
+          anchorY: 'bottom',
+        });
+        if (!chimDrawn) {
+          const stG = ctx.createLinearGradient(stackX - 10, 0, stackX + 10, 0);
+          stG.addColorStop(0, '#64748b'); stG.addColorStop(0.5, '#cbd5e1'); stG.addColorStop(1, '#334155');
+          ctx.fillStyle = stG;
+          ctx.beginPath();
+          ctx.moveTo(stackX - 11, groundY); ctx.lineTo(stackX + 11, groundY);
+          ctx.lineTo(stackX + 6, stackTopY); ctx.lineTo(stackX - 6, stackTopY);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(stackX - 7, stackTopY + 8, 14, 7);
+          ctx.fillRect(stackX - 8, stackTopY + 23, 16, 7);
+        }
 
         const bhX = vx(0.29), bhW = vpW * 0.26, bhH = groundY - vy(0.52);
         ctx.fillStyle = dark ? '#334155' : '#475569';
@@ -3822,15 +4076,21 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.fillStyle = fG;
         ctx.beginPath(); ctx.roundRect(bhX + bhW * 0.16, vy(0.64), bhW * 0.68, bhH * 0.52, 4); ctx.fill();
 
-        const ctG = ctx.createLinearGradient(ctCx - 30, 0, ctCx + 30, 0);
-        ctG.addColorStop(0, '#475569'); ctG.addColorStop(0.45, '#94a3b8'); ctG.addColorStop(1, '#1e293b');
-        ctx.fillStyle = ctG;
-        ctx.beginPath();
-        ctx.moveTo(ctCx - 30, groundY);
-        ctx.quadraticCurveTo(ctCx - 15, (groundY + ctTopY) * 0.5, ctCx - 19, ctTopY);
-        ctx.lineTo(ctCx + 19, ctTopY);
-        ctx.quadraticCurveTo(ctCx + 15, (groundY + ctTopY) * 0.5, ctCx + 30, groundY);
-        ctx.closePath(); ctx.fill();
+        const ctDrawn = drawSimSprite(ctx, 'nuclear_cooling_tower', ctCx, groundY + 2, 74, {
+          maxH: groundY - ctTopY + 8,
+          anchorY: 'bottom',
+        });
+        if (!ctDrawn) {
+          const ctG = ctx.createLinearGradient(ctCx - 30, 0, ctCx + 30, 0);
+          ctG.addColorStop(0, '#475569'); ctG.addColorStop(0.45, '#94a3b8'); ctG.addColorStop(1, '#1e293b');
+          ctx.fillStyle = ctG;
+          ctx.beginPath();
+          ctx.moveTo(ctCx - 30, groundY);
+          ctx.quadraticCurveTo(ctCx - 15, (groundY + ctTopY) * 0.5, ctCx - 19, ctTopY);
+          ctx.lineTo(ctCx + 19, ctTopY);
+          ctx.quadraticCurveTo(ctCx + 15, (groundY + ctTopY) * 0.5, ctCx + 30, groundY);
+          ctx.closePath(); ctx.fill();
+        }
 
         drawGridSubstation(ctCx + 24, groundY - 12, groundY);
       }
@@ -4017,7 +4277,7 @@ export const GRADE10_EXTRA_TYMM = [
     grade: 10,
     theme: 'Elektrik',
     mode: '2d',
-    title: 'Elektrik Yükünün Hareketi ve Elektrik Akımı (Katı–Sıvı İletimi)',
+    title: 'Elektrik Yükünün Hareketi ve Akım',
     skill: 'FBAB8 • Mikroskobik Yük Taşıyıcıları ve Akım Yönü',
     outcome: 'Metal iletkenlerde serbest elektronların sürüklenme hareketini ve elektrolit sıvılarda pozitif-negatif iyonların zıt yönlü hareketini elektrik akımıyla ilişkilendirir.',
     context: 'Bakır bir tel içindeki elektron sürüklenme hızı (v_d) ile tuzlu su (NaCl) elektrolit kabındaki katyon ve anyon göçünü mikroskobik düzeyde karşılaştırmak.',
@@ -4762,7 +5022,7 @@ export const GRADE10_EXTRA_TYMM = [
     grade: 10,
     theme: 'Elektrik',
     mode: '2d',
-    title: 'Dirençlerin Seri, Paralel ve Birleşik Bağlanması (Karışık Devre)',
+    title: 'Dirençlerin Seri, Paralel ve Birleşik Bağlanması',
     skill: 'FBAB8 • Eşdeğer Direnç, Gerilim ve Akım Paylaşımı',
     outcome: 'Üç direncin seri, paralel ve birleşik (karışık) bağlanmasında eşdeğer direnci (R_eş), ana kol akımını ve her direnç üzerindeki gerilim-akım dağılımını hesaplar.',
     context: 'Elektronik devrelerde gerilim bölücü (seri), akım bölücü (paralel) ve karma ağlarda her elemanın elektriksel yükünü belirlemek.',
@@ -4796,9 +5056,9 @@ export const GRADE10_EXTRA_TYMM = [
       { id: 'R3', label: '3. Direnç', min: 2, max: 24, step: 1, default: 12, unit: 'Ω' }
     ],
     presets: [
-      { label: 'Karışık (8 Ω)', values: { conn: 'mixed', V: 24, R1: 4, R2: 6, R3: 12 } },
-      { label: 'Seri (22 Ω)', values: { conn: 'series', V: 22, R1: 4, R2: 6, R3: 12 } },
-      { label: 'Paralel (2 Ω)', values: { conn: 'parallel', V: 12, R1: 6, R2: 6, R3: 6 } }
+      { label: 'Karışık', values: { conn: 'mixed', V: 24, R1: 4, R2: 6, R3: 12 } },
+      { label: 'Seri', values: { conn: 'series', V: 22, R1: 4, R2: 6, R3: 12 } },
+      { label: 'Paralel', values: { conn: 'parallel', V: 12, R1: 6, R2: 6, R3: 6 } }
     ],
     probe: {
       question: '24 V ideal bir üretece R₁ = 4 Ω direnci seri, R₂ = 6 Ω ve R₃ = 12 Ω dirençleri kendi aralarında paralel bağlanmıştır. R_eş ve ana kol akımı I nedir?',
@@ -4825,6 +5085,34 @@ export const GRADE10_EXTRA_TYMM = [
       const leftNode = conn === 'mixed' ? -0.3 : -3.8;
       const rightNode = 5.8;
       lab.drawCircuitPanel(-8.65, 4.85, 8.65, -4.75);
+      {
+        const { ctx } = lab;
+        const pTL = lab.toScreen(-8.65, 4.85);
+        const pBR = lab.toScreen(8.65, -4.75);
+        const cx = (pTL.x + pBR.x) * 0.5;
+        const cy = (pTL.y + pBR.y) * 0.5;
+        const rW = Math.max(100, (pBR.x - pTL.x) * 0.58);
+        ctx.save();
+        const amb = ctx.createRadialGradient(cx, cy, 18, cx, cy, rW);
+        amb.addColorStop(0, lab.isDark ? 'rgba(56, 189, 248, 0.11)' : 'rgba(14, 165, 233, 0.08)');
+        amb.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = amb;
+        ctx.fillRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y);
+        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.05)';
+        ctx.lineWidth = 1;
+        for (let gx = pTL.x + 28; gx < pBR.x - 16; gx += 28) {
+          ctx.beginPath(); ctx.moveTo(gx, pTL.y + 8); ctx.lineTo(gx, pBR.y - 8); ctx.stroke();
+        }
+        for (let gy = pTL.y + 28; gy < pBR.y - 16; gy += 28) {
+          ctx.beginPath(); ctx.moveTo(pTL.x + 8, gy); ctx.lineTo(pBR.x - 8, gy); ctx.stroke();
+        }
+        ctx.fillStyle = lab.isDark ? '#64748b' : '#94a3b8';
+        for (const [sx, sy] of [[pTL.x + 11, pTL.y + 11], [pBR.x - 11, pTL.y + 11], [pTL.x + 11, pBR.y - 11], [pBR.x - 11, pBR.y - 11]]) {
+          ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)'; ctx.lineWidth = 0.8; ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       const drawRun = (points, current, color) => {
         drawWire(lab, points, color, 2.4);
@@ -5027,15 +5315,22 @@ export const GRADE10_EXTRA_TYMM = [
       const pF1 = lab.toScreen(-5.4, 3.2);
       const pF2 = lab.toScreen(-3.2, 3.2);
       ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+      ctx.shadowBlur = 9;
+      ctx.shadowOffsetY = 3;
       ctx.fillStyle = '#334155';
       ctx.fillRect(pF1.x - 10, pF1.y - 9, 6, 18);
       ctx.fillRect(pF2.x + 4, pF1.y - 9, 6, 18);
-      ctx.fillStyle = c.pillBg;
+      const fuseGrad = ctx.createLinearGradient(0, pF1.y - 18, 0, pF1.y + 18);
+      fuseGrad.addColorStop(0, lab.isDark ? '#273649' : '#ffffff');
+      fuseGrad.addColorStop(1, lab.isDark ? '#0f172a' : '#e2e8f0');
+      ctx.fillStyle = fuseGrad;
       ctx.strokeStyle = tripped ? PALETTE.red : PALETTE.emerald;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.roundRect(pF1.x - 4, pF1.y - 18, pF2.x - pF1.x + 8, 36, 6);
       ctx.fill();
+      ctx.shadowColor = 'transparent';
       ctx.stroke();
 
       // Breaker arm (closed vs open) + brass terminals & status LED
@@ -5065,9 +5360,9 @@ export const GRADE10_EXTRA_TYMM = [
 
       // 3 Parallel Appliance Branches (spaced cleanly clear of short-circuit branch at x = 8.15)
       const appliances = [
-        { x: -1.5, name: 'Fırın', P: state.oven, I: I1, color: PALETTE.orange },
-        { x: 1.95, name: 'Ütü', P: state.iron, I: I2, color: PALETTE.violet },
-        { x: 5.4, name: 'Su ısıtıcı', P: state.kettle, I: I3, color: PALETTE.cyan }
+        { x: -1.5, name: 'Fırın', sprite: 'kitchen_oven', P: state.oven, I: I1, color: PALETTE.orange },
+        { x: 1.95, name: 'Ütü', sprite: 'steam_iron', P: state.iron, I: I2, color: PALETTE.violet },
+        { x: 5.4, name: 'Su ısıtıcı', sprite: 'electric_kettle', P: state.kettle, I: I3, color: PALETTE.cyan }
       ];
 
       for (const app of appliances) {
@@ -5081,25 +5376,96 @@ export const GRADE10_EXTRA_TYMM = [
         const boxHeight = clamp(lab.scale * 1.75, 20, 37);
         const innerW = boxHalf * 1.66;
         ctx.save();
-        ctx.fillStyle = lab.isDark ? '#1b3440' : '#f5fafb';
-        ctx.strokeStyle = active ? app.color : c.metal;
-        ctx.lineWidth = 1.35;
-        ctx.beginPath();
-        ctx.roundRect(pBox.x - boxHalf, pBox.y - boxHeight, 2 * boxHalf, boxHeight * 2, 6);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#12313e';
-        ctx.fillRect(pBox.x - innerW / 2, pBox.y - boxHeight * 0.27, innerW, boxHeight * 0.59);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = c.text;
-        ctx.font = '650 10px system-ui, sans-serif';
-        ctx.fillText(app.name, pBox.x, pBox.y - boxHeight * 0.61, innerW);
-        ctx.fillStyle = '#ecf7fa';
-        ctx.fillText(`${app.P} W`, pBox.x, pBox.y + boxHeight * 0.04, innerW - 2);
-        ctx.fillStyle = c.textMuted;
-        ctx.font = '600 9.5px system-ui, sans-serif';
-        ctx.fillText(`${fmt(active ? app.I : 0, 2)} A`, pBox.x, pBox.y + boxHeight * 0.68, innerW);
+        if (active) {
+          const glowR = Math.max(boxHalf, boxHeight) * 1.05;
+          const ag = ctx.createRadialGradient(pBox.x, pBox.y - boxHeight * 0.18, 4, pBox.x, pBox.y - boxHeight * 0.18, glowR);
+          ag.addColorStop(0, rgbaFromHex(app.color, lab.isDark ? 0.26 : 0.18));
+          ag.addColorStop(1, rgbaFromHex(app.color, 0));
+          ctx.fillStyle = ag;
+          ctx.beginPath();
+          ctx.arc(pBox.x, pBox.y - boxHeight * 0.18, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const appDrawn = drawSimSprite(ctx, app.sprite, pBox.x, pBox.y - boxHeight * 0.22, {
+          targetW: boxHalf * 1.68,
+          maxH: boxHeight * 1.32,
+          alpha: active ? 1 : 0.56,
+        });
+        if (appDrawn) {
+          // Compact power/current telemetry badge under photorealistic appliance
+          const badgeW = Math.max(innerW + 10, 68);
+          const badgeH = 30;
+          const badgeY = pBox.y + boxHeight * 0.44;
+          ctx.fillStyle = lab.isDark ? 'rgba(12, 28, 38, 0.92)' : 'rgba(248, 250, 252, 0.94)';
+          ctx.strokeStyle = active ? app.color : c.metal;
+          ctx.lineWidth = 1.35;
+          ctx.beginPath();
+          ctx.roundRect(pBox.x - badgeW * 0.5, badgeY, badgeW, badgeH, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = active ? PALETTE.emerald : '#64748b';
+          ctx.beginPath();
+          ctx.arc(pBox.x + badgeW * 0.5 - 6.5, badgeY + 7, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = c.text;
+          ctx.font = '700 9.5px system-ui, sans-serif';
+          ctx.fillText(app.name, pBox.x - 2, badgeY + 9, badgeW - 14);
+          ctx.fillStyle = active ? app.color : c.textMuted;
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.fillText(`${app.P}W · ${fmt(active ? app.I : 0, 1)}A`, pBox.x, badgeY + 21.5, badgeW - 6);
+        } else {
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 3;
+          const boxGrad = ctx.createLinearGradient(0, pBox.y - boxHeight, 0, pBox.y + boxHeight);
+          boxGrad.addColorStop(0, lab.isDark ? '#2a4152' : '#ffffff');
+          boxGrad.addColorStop(1, lab.isDark ? '#12222c' : '#dce7ec');
+          ctx.fillStyle = boxGrad;
+          ctx.strokeStyle = active ? app.color : c.metal;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(pBox.x - boxHalf, pBox.y - boxHeight, 2 * boxHalf, boxHeight * 2, 7);
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pBox.x - boxHalf + 6, pBox.y - boxHeight + 1.2);
+          ctx.lineTo(pBox.x + boxHalf - 6, pBox.y - boxHeight + 1.2);
+          ctx.stroke();
+          const lcdGrad = ctx.createLinearGradient(0, pBox.y - boxHeight * 0.27, 0, pBox.y + boxHeight * 0.32);
+          lcdGrad.addColorStop(0, '#0c1c26');
+          lcdGrad.addColorStop(1, '#163544');
+          ctx.fillStyle = lcdGrad;
+          ctx.beginPath();
+          ctx.roundRect(pBox.x - innerW / 2, pBox.y - boxHeight * 0.27, innerW, boxHeight * 0.59, 3);
+          ctx.fill();
+          ctx.strokeStyle = active ? rgbaFromHex(app.color, 0.55) : 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = active ? PALETTE.emerald : '#64748b';
+          if (active) {
+            ctx.shadowColor = PALETTE.emerald;
+            ctx.shadowBlur = 6;
+          }
+          ctx.beginPath();
+          ctx.arc(pBox.x + boxHalf - 8, pBox.y - boxHeight + 8, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = c.text;
+          ctx.font = '650 10px system-ui, sans-serif';
+          ctx.fillText(app.name, pBox.x, pBox.y - boxHeight * 0.61, innerW);
+          ctx.fillStyle = '#ecf7fa';
+          ctx.fillText(`${app.P} W`, pBox.x, pBox.y + boxHeight * 0.04, innerW - 2);
+          ctx.fillStyle = c.textMuted;
+          ctx.font = '600 9.5px system-ui, sans-serif';
+          ctx.fillText(`${fmt(active ? app.I : 0, 2)} A`, pBox.x, pBox.y + boxHeight * 0.68, innerW);
+        }
         ctx.restore();
       }
 
@@ -5126,16 +5492,35 @@ export const GRADE10_EXTRA_TYMM = [
       const pGR = lab.toScreen(6.0, -4.5);
       const gW = pGR.x - pGL.x;
       ctx.save();
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.2)';
-      ctx.fillRect(pGL.x, pGL.y - 8, gW, 16);
-      ctx.fillStyle = lineColor;
-      ctx.fillRect(pGL.x, pGL.y - 8, clamp(loadRatio, 0, 1) * gW, 16);
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(226, 232, 240, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(pGL.x, pGL.y - 9, gW, 18, 5);
+      ctx.fill();
+      const fillW = Math.max(0, clamp(loadRatio, 0, 1) * gW);
+      if (fillW > 2) {
+        const barGrad = ctx.createLinearGradient(pGL.x, pGL.y - 9, pGL.x, pGL.y + 9);
+        barGrad.addColorStop(0, lineColor);
+        barGrad.addColorStop(1, rgbaFromHex(lineColor, 0.65));
+        ctx.fillStyle = barGrad;
+        ctx.beginPath();
+        ctx.roundRect(pGL.x, pGL.y - 9, fillW, 18, 5);
+        ctx.fill();
+      }
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 23, 42, 0.16)';
+      ctx.lineWidth = 1;
+      for (let ti = 1; ti < 4; ti++) {
+        const tx = pGL.x + (gW * ti) / 4;
+        ctx.beginPath(); ctx.moveTo(tx, pGL.y - 8); ctx.lineTo(tx, pGL.y + 8); ctx.stroke();
+      }
       ctx.strokeStyle = c.axis;
-      ctx.strokeRect(pGL.x, pGL.y - 8, gW, 16);
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.roundRect(pGL.x, pGL.y - 9, gW, 18, 5);
+      ctx.stroke();
       ctx.fillStyle = c.text;
       ctx.font = '650 10px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`${fmt(I_dem, 1)} A / ${state.I_fuse} A`, (pGL.x + pGR.x) * 0.5, pGL.y + 20, gW);
+      ctx.fillText(`${fmt(I_dem, 1)} A / ${state.I_fuse} A`, (pGL.x + pGR.x) * 0.5, pGL.y + 21, gW);
       ctx.restore();
       lab.registerHandle(
         'fuse_limit',
@@ -5801,162 +6186,222 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.shadowBlur = 24 * vNorm;
       }
 
-      // Main enameled / stainless cabinet body
-      const cabGrad = ctx.createLinearGradient(pM1.x, pM1.y, pM2.x, pM1.y);
-      if (voltage > 1) {
-        cabGrad.addColorStop(0, lab.isDark ? '#4a252b' : '#fee2e2');
-        cabGrad.addColorStop(0.42, lab.isDark ? '#5d2e36' : '#fef2f2');
-        cabGrad.addColorStop(0.88, lab.isDark ? '#3f1e24' : '#fecaca');
-        cabGrad.addColorStop(1, lab.isDark ? '#2b1418' : '#fca5a5');
-      } else {
-        cabGrad.addColorStop(0, lab.isDark ? '#2c3d4f' : '#e2e8f0');
-        cabGrad.addColorStop(0.32, lab.isDark ? '#3e5369' : '#f8fafc');
-        cabGrad.addColorStop(0.82, lab.isDark ? '#283848' : '#e2e8f0');
-        cabGrad.addColorStop(1, lab.isDark ? '#1a2634' : '#cbd5e1');
-      }
-      ctx.fillStyle = cabGrad;
-      ctx.strokeStyle = voltage > 1 ? '#ef4444' : (lab.isDark ? '#64748b' : '#94a3b8');
-      ctx.lineWidth = voltage > 1 ? 2.6 : 1.8;
-      ctx.beginPath();
-      ctx.roundRect(pM1.x, pM1.y, mw, mh, 8);
-      ctx.fill();
+      const wmDrawn = drawSimSprite(ctx, 'washing_machine', pM1.x + mw * 0.5, pM1.y + mh * 0.5 + footH * 0.35, mw * 1.03, {
+        maxH: mh + footH + 4,
+        shadow: voltage <= 1,
+        shadowBlur: 10,
+        shadowOffsetY: 3
+      });
       ctx.shadowColor = 'transparent';
-      ctx.stroke();
+      ctx.shadowBlur = 0;
 
-      // Subtle brushed-steel studio texture overlay from assets/brushed_steel.jpg
-      if (lab._steelPat) {
+      if (wmDrawn) {
+        // Subtle hazard red frame & tint when metal chassis is energized
+        if (voltage > 1) {
+          const vNorm = clamp(voltage / 220, 0.25, 1);
+          const haloPulse = 0.65 + 0.35 * Math.sin(t * 5.0);
+          ctx.fillStyle = `rgba(239, 68, 68, ${(0.18 * vNorm * haloPulse).toFixed(2)})`;
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.roundRect(pM1.x + 1, pM1.y + 1, mw - 2, mh - 2, 7);
+          ctx.fill();
+          ctx.stroke();
+        }
+        // Live digital OLED readout overlaid on washing machine control display
+        const oledX = pM1.x + mw * 0.63;
+        const oledY = pM1.y + mh * 0.032;
+        const oledW = mw * 0.29;
+        const oledH = Math.max(13, mh * 0.095);
+        ctx.fillStyle = '#050b12';
+        ctx.strokeStyle = voltage > 1 ? '#ef4444' : '#334155';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(oledX, oledY, oledW, oledH, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = rcdTripped ? '#34d399' : (voltage > 1 ? '#f87171' : '#38bdf8');
+        ctx.font = '800 8.2px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(rcdTripped ? 'KESİLDİ' : (voltage > 1 ? `${fmt(voltage, 0)} V!` : '220 V'), oledX + oledW * 0.5, oledY + oledH * 0.53);
+
+        // Live spinning drum motion indicator inside glass porthole when powered
+        if (isEnergized) {
+          const pDrumS = { x: pM1.x + mw * 0.50, y: pM1.y + mh * 0.48 };
+          const spinR = Math.max(11, Math.min(mw * 0.23, mh * 0.18));
+          ctx.save();
+          ctx.translate(pDrumS.x, pDrumS.y);
+          ctx.rotate(t * 2.2);
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.30)';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 3; i++) {
+            const a = (i * Math.PI * 2) / 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, spinR * 0.68, a, a + 0.55);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      } else {
+        // Main enameled / stainless cabinet body
+        const cabGrad = ctx.createLinearGradient(pM1.x, pM1.y, pM2.x, pM1.y);
+        if (voltage > 1) {
+          cabGrad.addColorStop(0, lab.isDark ? '#4a252b' : '#fee2e2');
+          cabGrad.addColorStop(0.42, lab.isDark ? '#5d2e36' : '#fef2f2');
+          cabGrad.addColorStop(0.88, lab.isDark ? '#3f1e24' : '#fecaca');
+          cabGrad.addColorStop(1, lab.isDark ? '#2b1418' : '#fca5a5');
+        } else {
+          cabGrad.addColorStop(0, lab.isDark ? '#2c3d4f' : '#e2e8f0');
+          cabGrad.addColorStop(0.32, lab.isDark ? '#3e5369' : '#f8fafc');
+          cabGrad.addColorStop(0.82, lab.isDark ? '#283848' : '#e2e8f0');
+          cabGrad.addColorStop(1, lab.isDark ? '#1a2634' : '#cbd5e1');
+        }
+        ctx.fillStyle = cabGrad;
+        ctx.strokeStyle = voltage > 1 ? '#ef4444' : (lab.isDark ? '#64748b' : '#94a3b8');
+        ctx.lineWidth = voltage > 1 ? 2.6 : 1.8;
+        ctx.beginPath();
+        ctx.roundRect(pM1.x, pM1.y, mw, mh, 8);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.stroke();
+
+        // Subtle brushed-steel studio texture overlay from assets/brushed_steel.jpg
+        if (lab._steelPat) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(pM1.x + 1, pM1.y + 1, mw - 2, mh - 2, 7);
+          ctx.clip();
+          ctx.globalAlpha = lab.isDark ? 0.14 : 0.11;
+          ctx.fillStyle = lab._steelPat;
+          ctx.fillRect(pM1.x, pM1.y, mw, mh);
+          ctx.restore();
+        }
+
+        // Top lid bevel + side depth edge
+        ctx.fillStyle = lab.isDark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.78)';
+        ctx.fillRect(pM1.x + 4, pM1.y + 2, mw - 8, 4.5);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        ctx.fillRect(pM2.x - 5, pM1.y + 6, 4, mh - 12);
+
+        // Control fascia strip (top 18%)
+        const fasciaH = mh * 0.18;
+        const fasciaY = pM1.y + 7;
+        ctx.fillStyle = '#111b27';
+        ctx.beginPath();
+        ctx.roundRect(pM1.x + 5, fasciaY, mw - 10, fasciaH, 4);
+        ctx.fill();
+
+        // Detergent drawer on left
+        ctx.fillStyle = lab.isDark ? '#2a3c4e' : '#cbd5e1';
+        ctx.strokeStyle = lab.isDark ? '#475569' : '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(pM1.x + 9, fasciaY + 4, mw * 0.25, fasciaH - 8, 3);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = lab.isDark ? '#0f172a' : '#64748b';
+        ctx.fillRect(pM1.x + 13, fasciaY + fasciaH * 0.56, mw * 0.17, 3);
+
+        // Knurled chrome rotary program dial in center
+        const dialCx = pM1.x + mw * 0.49;
+        const dialCy = fasciaY + fasciaH * 0.5;
+        const dialR = Math.max(5.5, fasciaH * 0.34);
+        const dialGrad = ctx.createRadialGradient(dialCx - 2, dialCy - 2, 1, dialCx, dialCy, dialR);
+        dialGrad.addColorStop(0, '#ffffff');
+        dialGrad.addColorStop(0.62, '#94a3b8');
+        dialGrad.addColorStop(1, '#334155');
+        ctx.fillStyle = dialGrad;
+        ctx.beginPath(); ctx.arc(dialCx, dialCy, dialR, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(dialCx, dialCy); ctx.lineTo(dialCx + dialR * 0.65, dialCy - dialR * 0.55); ctx.stroke();
+
+        // Digital OLED display on right of fascia
+        const oledX = pM1.x + mw * 0.62;
+        const oledW = mw * 0.31;
+        ctx.fillStyle = '#050b12';
+        ctx.strokeStyle = voltage > 1 ? '#ef4444' : '#334155';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(oledX, fasciaY + 4, oledW, fasciaH - 8, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = rcdTripped ? '#34d399' : (voltage > 1 ? '#f87171' : '#38bdf8');
+        ctx.font = '800 8.2px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(rcdTripped ? 'KESİLDİ' : (voltage > 1 ? `${fmt(voltage, 0)} V!` : '220 V'), oledX + oledW * 0.5, fasciaY + fasciaH * 0.53);
+
+        // Multi-layer Chrome & Glass Front-Load Porthole Drum
+        const pDrum = lab.toScreen(2.72, -0.02);
+        const drumR = Math.max(18, Math.min(mw * 0.36, mh * 0.30));
+
+        const bezelGrad = ctx.createLinearGradient(pDrum.x - drumR, pDrum.y - drumR, pDrum.x + drumR, pDrum.y + drumR);
+        bezelGrad.addColorStop(0, '#ffffff');
+        bezelGrad.addColorStop(0.32, '#94a3b8');
+        bezelGrad.addColorStop(0.65, '#475569');
+        bezelGrad.addColorStop(1, '#e2e8f0');
+        ctx.fillStyle = bezelGrad;
+        ctx.beginPath(); ctx.arc(pDrum.x, pDrum.y, drumR + 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Rubber door gasket
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.arc(pDrum.x, pDrum.y, drumR - 1, 0, Math.PI * 2); ctx.fill();
+
+        // Recessed stainless drum interior
+        const innerR = Math.max(10, drumR - 5.5);
+        const drumInGrad = ctx.createRadialGradient(pDrum.x, pDrum.y, 2, pDrum.x, pDrum.y, innerR);
+        drumInGrad.addColorStop(0, '#334155');
+        drumInGrad.addColorStop(0.65, '#1e293b');
+        drumInGrad.addColorStop(1, '#090e17');
+        ctx.fillStyle = drumInGrad;
+        ctx.beginPath(); ctx.arc(pDrum.x, pDrum.y, innerR, 0, Math.PI * 2); ctx.fill();
+
+        // Spinning drum agitator paddles & stainless perforations
+        const drumSpin = isEnergized ? t * 1.45 : 0.4;
         ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(pM1.x + 1, pM1.y + 1, mw - 2, mh - 2, 7);
-        ctx.clip();
-        ctx.globalAlpha = lab.isDark ? 0.14 : 0.11;
-        ctx.fillStyle = lab._steelPat;
-        ctx.fillRect(pM1.x, pM1.y, mw, mh);
+        ctx.translate(pDrum.x, pDrum.y);
+        ctx.rotate(drumSpin);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.46)';
+        ctx.lineWidth = 2.6;
+        for (let i = 0; i < 3; i++) {
+          const a = (i * Math.PI * 2) / 3;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * innerR * 0.26, Math.sin(a) * innerR * 0.26);
+          ctx.lineTo(Math.cos(a) * innerR * 0.92, Math.sin(a) * innerR * 0.92);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.28)';
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI * 2) / 12;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * innerR * 0.62, Math.sin(a) * innerR * 0.62, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
-      }
 
-      // Top lid bevel + side depth edge
-      ctx.fillStyle = lab.isDark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.78)';
-      ctx.fillRect(pM1.x + 4, pM1.y + 2, mw - 8, 4.5);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-      ctx.fillRect(pM2.x - 5, pM1.y + 6, 4, mh - 12);
-
-      // Control fascia strip (top 18%)
-      const fasciaH = mh * 0.18;
-      const fasciaY = pM1.y + 7;
-      ctx.fillStyle = '#111b27';
-      ctx.beginPath();
-      ctx.roundRect(pM1.x + 5, fasciaY, mw - 10, fasciaH, 4);
-      ctx.fill();
-
-      // Detergent drawer on left
-      ctx.fillStyle = lab.isDark ? '#2a3c4e' : '#cbd5e1';
-      ctx.strokeStyle = lab.isDark ? '#475569' : '#94a3b8';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(pM1.x + 9, fasciaY + 4, mw * 0.25, fasciaH - 8, 3);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = lab.isDark ? '#0f172a' : '#64748b';
-      ctx.fillRect(pM1.x + 13, fasciaY + fasciaH * 0.56, mw * 0.17, 3);
-
-      // Knurled chrome rotary program dial in center
-      const dialCx = pM1.x + mw * 0.49;
-      const dialCy = fasciaY + fasciaH * 0.5;
-      const dialR = Math.max(5.5, fasciaH * 0.34);
-      const dialGrad = ctx.createRadialGradient(dialCx - 2, dialCy - 2, 1, dialCx, dialCy, dialR);
-      dialGrad.addColorStop(0, '#ffffff');
-      dialGrad.addColorStop(0.62, '#94a3b8');
-      dialGrad.addColorStop(1, '#334155');
-      ctx.fillStyle = dialGrad;
-      ctx.beginPath(); ctx.arc(dialCx, dialCy, dialR, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(dialCx, dialCy); ctx.lineTo(dialCx + dialR * 0.65, dialCy - dialR * 0.55); ctx.stroke();
-
-      // Digital OLED display on right of fascia
-      const oledX = pM1.x + mw * 0.62;
-      const oledW = mw * 0.31;
-      ctx.fillStyle = '#050b12';
-      ctx.strokeStyle = voltage > 1 ? '#ef4444' : '#334155';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.roundRect(oledX, fasciaY + 4, oledW, fasciaH - 8, 3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = rcdTripped ? '#34d399' : (voltage > 1 ? '#f87171' : '#38bdf8');
-      ctx.font = '800 8.2px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(rcdTripped ? 'KESİLDİ' : (voltage > 1 ? `${fmt(voltage, 0)} V!` : '220 V'), oledX + oledW * 0.5, fasciaY + fasciaH * 0.53);
-
-      // Multi-layer Chrome & Glass Front-Load Porthole Drum
-      const pDrum = lab.toScreen(2.72, -0.02);
-      const drumR = Math.max(18, Math.min(mw * 0.36, mh * 0.30));
-
-      const bezelGrad = ctx.createLinearGradient(pDrum.x - drumR, pDrum.y - drumR, pDrum.x + drumR, pDrum.y + drumR);
-      bezelGrad.addColorStop(0, '#ffffff');
-      bezelGrad.addColorStop(0.32, '#94a3b8');
-      bezelGrad.addColorStop(0.65, '#475569');
-      bezelGrad.addColorStop(1, '#e2e8f0');
-      ctx.fillStyle = bezelGrad;
-      ctx.beginPath(); ctx.arc(pDrum.x, pDrum.y, drumR + 5.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // Rubber door gasket
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath(); ctx.arc(pDrum.x, pDrum.y, drumR - 1, 0, Math.PI * 2); ctx.fill();
-
-      // Recessed stainless drum interior
-      const innerR = Math.max(10, drumR - 5.5);
-      const drumInGrad = ctx.createRadialGradient(pDrum.x, pDrum.y, 2, pDrum.x, pDrum.y, innerR);
-      drumInGrad.addColorStop(0, '#334155');
-      drumInGrad.addColorStop(0.65, '#1e293b');
-      drumInGrad.addColorStop(1, '#090e17');
-      ctx.fillStyle = drumInGrad;
-      ctx.beginPath(); ctx.arc(pDrum.x, pDrum.y, innerR, 0, Math.PI * 2); ctx.fill();
-
-      // Spinning drum agitator paddles & stainless perforations
-      const drumSpin = isEnergized ? t * 1.45 : 0.4;
-      ctx.save();
-      ctx.translate(pDrum.x, pDrum.y);
-      ctx.rotate(drumSpin);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.46)';
-      ctx.lineWidth = 2.6;
-      for (let i = 0; i < 3; i++) {
-        const a = (i * Math.PI * 2) / 3;
+        // Curved glass specular crescent
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * innerR * 0.26, Math.sin(a) * innerR * 0.26);
-        ctx.lineTo(Math.cos(a) * innerR * 0.92, Math.sin(a) * innerR * 0.92);
+        ctx.arc(pDrum.x, pDrum.y, innerR * 0.78, Math.PI * 1.12, Math.PI * 1.54);
+        ctx.stroke();
+
+        // Sculpted door handle latch
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(pDrum.x + drumR - 2, pDrum.y - 8, 6.5, 16, 2.5);
+        ctx.fill();
+
+        // Bottom service filter flap
+        ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.38)' : 'rgba(71, 85, 105, 0.38)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(pM2.x - mw * 0.28, pM2.y - mh * 0.13, mw * 0.20, mh * 0.085, 2.5);
         ctx.stroke();
       }
-      ctx.fillStyle = 'rgba(203, 213, 225, 0.28)';
-      for (let i = 0; i < 12; i++) {
-        const a = (i * Math.PI * 2) / 12;
-        ctx.beginPath();
-        ctx.arc(Math.cos(a) * innerR * 0.62, Math.sin(a) * innerR * 0.62, 1.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      // Curved glass specular crescent
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(pDrum.x, pDrum.y, innerR * 0.78, Math.PI * 1.12, Math.PI * 1.54);
-      ctx.stroke();
-
-      // Sculpted door handle latch
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.roundRect(pDrum.x + drumR - 2, pDrum.y - 8, 6.5, 16, 2.5);
-      ctx.fill();
-
-      // Bottom service filter flap
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.38)' : 'rgba(71, 85, 105, 0.38)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.roundRect(pM2.x - mw * 0.28, pM2.y - mh * 0.13, mw * 0.20, mh * 0.085, 2.5);
-      ctx.stroke();
 
       // Corner Insulation-Fault Cutaway Window & Live Multi-Layer Plasma Arc
       if (hasFault) {
@@ -6330,8 +6775,8 @@ export const GRADE10_EXTRA_TYMM = [
     ],
     presets: [
       { label: 'Standart', values: { medium: 'particles', A: 0.7, f: 1.0, v: 5.0 } },
-      { label: 'Yüksek Frekans (Kısa λ)', values: { medium: 'particles', A: 1.1, f: 2.0, v: 5.0 } },
-      { label: 'Hızlı Ortam (Uzun λ)', values: { medium: 'particles', A: 0.6, f: 1.0, v: 8.5 } }
+      { label: 'Yüksek Frekans', values: { medium: 'particles', A: 1.1, f: 2.0, v: 5.0 } },
+      { label: 'Hızlı Ortam', values: { medium: 'particles', A: 0.6, f: 1.0, v: 8.5 } }
     ],
     probe: {
       question: 'Boyuna bir dalgada (örneğin havadaki ses dalgasında) ortam taneciklerinin titreşim doğrultusu ile dalganın yayılma doğrultusu arasındaki açı kaç derecedir?',
@@ -7326,8 +7771,8 @@ export const GRADE10_EXTRA_TYMM = [
     presets: [
       { label: 'Sabit Uçta Yansıma', values: { scenario: 'fixed', F: 36, mu1: 0.25 } },
       { label: 'Serbest Uçta Yansıma', values: { scenario: 'free', F: 36, mu1: 0.25 } },
-      { label: 'Yüksek Gerilim (Sabit Uç)', values: { scenario: 'fixed', F: 81, mu1: 0.25 } },
-      { label: 'Ağır Tel (Serbest Uç)', values: { scenario: 'free', F: 36, mu1: 0.64 } }
+      { label: 'Yüksek Gerilim', values: { scenario: 'fixed', F: 81, mu1: 0.25 } },
+      { label: 'Ağır Tel', values: { scenario: 'free', F: 36, mu1: 0.64 } }
     ],
     probe: {
       question: 'Germe kuvveti F = 36 N ve birim uzunluk kütlesi μ = 0,25 kg/m olan gergin bir telde oluşturulan atmanın yayılma sürati kaç m/s’dir?',
@@ -8717,17 +9162,24 @@ export const GRADE10_EXTRA_TYMM = [
       const stationW = clamp(lab.scale * 1.45, 18, 40);
       const stationH = stationW * 0.65;
       const stationX = pSta.x + 3.5 * seismicSignalAt(t, tP, tS);
-      ctx.fillStyle = '#32445a';
-      ctx.fillRect(stationX - stationW / 2, pSta.y - stationH, stationW, stationH);
-      ctx.fillStyle = '#5a7b8c';
-      ctx.beginPath();
-      ctx.moveTo(stationX - stationW * 0.57, pSta.y - stationH);
-      ctx.lineTo(stationX, pSta.y - stationH * 1.58);
-      ctx.lineTo(stationX + stationW * 0.57, pSta.y - stationH);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = t >= tP ? '#5eead4' : '#d2e3ea';
-      ctx.fillRect(stationX - stationW * 0.30, pSta.y - stationH * 0.68, stationW * 0.29, stationH * 0.33);
+      const staSpriteW = clamp(lab.scale * 2.25, 36, 62);
+      const staSpriteDrawn = drawSimSprite(ctx, 'seismic_station', stationX, pSta.y + 1, {
+        targetW: staSpriteW,
+        anchorY: 'bottom',
+      });
+      if (!staSpriteDrawn) {
+        ctx.fillStyle = '#32445a';
+        ctx.fillRect(stationX - stationW / 2, pSta.y - stationH, stationW, stationH);
+        ctx.fillStyle = '#5a7b8c';
+        ctx.beginPath();
+        ctx.moveTo(stationX - stationW * 0.57, pSta.y - stationH);
+        ctx.lineTo(stationX, pSta.y - stationH * 1.58);
+        ctx.lineTo(stationX + stationW * 0.57, pSta.y - stationH);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = t >= tP ? '#5eead4' : '#d2e3ea';
+        ctx.fillRect(stationX - stationW * 0.30, pSta.y - stationH * 0.68, stationW * 0.29, stationH * 0.33);
+      }
       lab.queueLabel(`İstasyon · ${state.dist} km`, staX, surfY + 1.55, { color: c.text });
 
       // Bottom Seismogram Panel: y in [-5.3, -1.2]
@@ -8742,16 +9194,27 @@ export const GRADE10_EXTRA_TYMM = [
       const sh = sBR.y - sy - clamp(panelH * 0.13, 8, 18);
       const tWin = Math.max(tS + 14, 30);
 
-      // Telemetry dome antenna mounted on station roof
-      ctx.strokeStyle = lab.isDark ? '#cbd5e1' : '#334155';
-      ctx.lineWidth = 1.5;
+      // Live P/S arrival beacon LED above station antenna
+      const beaconX = staSpriteDrawn ? stationX + staSpriteW * 0.16 : stationX + stationW * 0.25;
+      const beaconY = staSpriteDrawn ? pSta.y - staSpriteW * 0.78 : pSta.y - stationH * 1.88;
+      if (!staSpriteDrawn) {
+        ctx.strokeStyle = lab.isDark ? '#cbd5e1' : '#334155';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(stationX + stationW * 0.25, pSta.y - stationH * 1.25);
+        ctx.lineTo(stationX + stationW * 0.25, pSta.y - stationH * 1.85);
+        ctx.stroke();
+      }
+      const beaconCol = t >= tS ? '#ef4444' : t >= tP ? '#22d3ee' : '#94a3b8';
+      if (t >= tP) {
+        ctx.fillStyle = t >= tS ? 'rgba(239,68,68,0.34)' : 'rgba(34,211,238,0.34)';
+        ctx.beginPath();
+        ctx.arc(beaconX, beaconY, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = beaconCol;
       ctx.beginPath();
-      ctx.moveTo(stationX + stationW * 0.25, pSta.y - stationH * 1.25);
-      ctx.lineTo(stationX + stationW * 0.25, pSta.y - stationH * 1.85);
-      ctx.stroke();
-      ctx.fillStyle = t >= tS ? '#ef4444' : t >= tP ? '#22d3ee' : '#94a3b8';
-      ctx.beginPath();
-      ctx.arc(stationX + stationW * 0.25, pSta.y - stationH * 1.88, 2.8, 0, Math.PI * 2);
+      ctx.arc(beaconX, beaconY, 3.0, 0, Math.PI * 2);
       ctx.fill();
 
       // Recessed anodized seismograph drum-recorder frame with graduated time grid

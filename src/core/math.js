@@ -4,18 +4,18 @@
  */
 
 export const CONST = Object.freeze({
-  g: 9.81,         // m/s² (standard gravity)
-  g10: 10.0,       // m/s² (MEB simplified when requested)
+  g: 10.0,         // m/s² (MEB/TYMM simplified gravity; gerçek Dünya ortalaması ≈ 9,81 m/s²)
+  g10: 10.0,       // m/s² (MEB simplified)
   G: 6.6743e-11,   // N·m²/kg²
-  c: 2.99792458e8, // m/s
+  c: 3.0e8,        // m/s (MEB lise sadeleştirmesi; gerçek değer 2,9979×10⁸ m/s)
   c_sound_air: 343, // m/s in air near 20 °C
-  k_e: 8.98755179e9, // N·m²/C²
+  k_e: 9.0e9,      // N·m²/C² (MEB lise sadeleştirmesi; gerçek değer ≈ 8,988×10⁹)
   eps0: 8.8541878e-12,
   mu0: 4 * Math.PI * 1e-7,
-  e: 1.602176634e-19, // C
+  e: 1.6e-19,      // C (MEB lise sadeleştirmesi; gerçek değer ≈ 1,602×10⁻¹⁹ C)
   h: 6.62607015e-34,  // J·s
   h_eV: 4.135667696e-15, // eV·s
-  hc_eVnm: 1239.84198,   // eV·nm
+  hc_eVnm: 1240,         // eV·nm (MEB lise sadeleştirmesi; gerçek değer ≈ 1239,84 eV·nm)
   m_e: 9.1093837e-31,    // kg
   m_p: 1.6726219e-27,    // kg
   k_B: 1.380649e-23,     // J/K
@@ -25,6 +25,27 @@ export const CONST = Object.freeze({
   rho_hg: 13600,         // kg/m³
   c_water: 4184          // J/(kg·K)
 });
+
+// Open U-tube. Heights in cm relative to the interface, gauge pressures in kPa.
+export function uTubeBalance({ h1, rho1, rho2, refY = 0 }) {
+  const h2 = h1 * rho1 / rho2;
+  const scale = CONST.g / 100000;
+  const pLeft = rho1 * Math.max(0, h1 - refY) * scale;
+  // Below the interface both arms contain the same connected liquid.
+  const pRight = refY <= 0 ? pLeft : rho2 * Math.max(0, h2 - refY) * scale;
+  return { h2, pLeft, pRight };
+}
+
+// Prescribed surface speeds for the classroom Bernoulli model.
+export function airfoilFlow({ scene, camber = 8, rhoAir = 1.2, vAir = 42 }, speed = vAir) {
+  const isRoof = scene === 'roof';
+  const area = isRoof ? 10 : 12;
+  const vTop = speed * (1 + (isRoof ? 0.014 : 0.022) * camber);
+  const vBot = isRoof ? 0 : speed * (1 - 0.008 * camber);
+  const deltaP = 0.5 * rhoAir * (vTop ** 2 - vBot ** 2);
+  const liftGap = isRoof ? clamp((deltaP - 450) / 1400, 0, 0.35) : 0;
+  return { isRoof, area, vTop, vBot, deltaP, liftGap, fLift: deltaP * area };
+}
 
 export function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
@@ -67,9 +88,9 @@ export function fmt(val, decimals = 2) {
 // Outside-to-outside length, including both bumpers, in metres.
 export const gliderLength = mass => 0.85 + 0.1 * mass;
 
-// The rover pauses for 14/22 s at the last waypoint before replay.
+// Display speed on the route diagram, in model metres per animation second.
 export function routeDistance(time, length) {
-  return length > 0.5 ? Math.min(length, (time * 22) % (length + 14)) : 0;
+  return clamp(time * 22, 0, length);
 }
 
 export function sci(val, decimals = 2) {
@@ -251,8 +272,7 @@ export function parallelWireForces({ I1, I2, d, L }) {
 }
 
 /** Projectile range and flight time in the ground and translating cart frames. */
-export function solveMovingProjectile(h0, vRel, angleDeg, vCart) {
-  const g = CONST.g;
+export function solveMovingProjectile(h0, vRel, angleDeg, vCart, g = CONST.g) {
   const rawCos = Math.cos(deg2rad(angleDeg));
   const vxRel = Math.abs(rawCos) < 1e-10 ? 0 : vRel * rawCos;
   const vy0 = vRel * Math.sin(deg2rad(angleDeg));
@@ -566,9 +586,10 @@ export function calorimeter(state) {
   const conductance = 950;
   const tau = C1 * C2 / ((C1 + C2) * conductance);
   const Td = (C1 * state.t1 + C2 * state.t2) / (C1 + C2);
-  const tMax = Math.ceil(6 * tau);
+  // Stop when the residual temperature difference is below 0.001 °C.
+  const tMax = Math.ceil(tau * Math.log(Math.max(1, Math.abs(state.t1 - state.t2) / 0.001)));
   const t = Math.min(tMax, state.t || 0);
-  const temperature = (initial, time) => Td + (initial - Td) * Math.exp(-time / tau);
+  const temperature = (initial, time) => time >= tMax ? Td : Td + (initial - Td) * Math.exp(-time / tau);
   const curT1 = temperature(state.t1, t);
   const curT2 = temperature(state.t2, t);
   return { C1, C2, Td, t, tMax, temperature, curT1, curT2, qTransfer: C1 * (state.t1 - curT1) };
@@ -609,6 +630,9 @@ export function ledCircuit(voltage, gap) {
 
 /** Ideal power transmission with ohmic line losses, in MW, kV and amperes. */
 export function transmissionLine(power, voltage, resistance) {
+  if (!Number.isFinite(voltage) || Math.abs(voltage) < 1e-6) {
+    return { current: 0, loss: 0, delivered: 0, efficiency: 0, overloaded: false };
+  }
   const current = power * 1000 / voltage;
   const rawLoss = current ** 2 * resistance / 1e6;
   const loss = Math.min(power, rawLoss);
@@ -620,9 +644,13 @@ export function transmissionLine(power, voltage, resistance) {
 export function periscopeRay(alpha, height, offset = 0) {
   const yTop = height / 2;
   const yBot = -yTop;
-  const first = [-offset / Math.tan(alpha), yTop + offset];
+  const rawTan = Math.tan(alpha);
+  const tanAlpha = Math.abs(rawTan) < 1e-6 ? (rawTan >= 0 ? 1e-6 : -1e-6) : rawTan;
+  const first = [-offset / tanAlpha, yTop + offset];
   const down = [Math.cos(2 * alpha), -Math.sin(2 * alpha)];
-  const t = -(first[0] + first[1] - yBot) / (down[0] + down[1]);
+  const rawDenom = down[0] + down[1];
+  const denom = Math.abs(rawDenom) < 1e-6 ? (rawDenom >= 0 ? 1e-6 : -1e-6) : rawDenom;
+  const t = -(first[0] + first[1] - yBot) / denom;
   const second = [first[0] + t * down[0], first[1] + t * down[1]];
   const hitsLower = t > 0 && Math.hypot(second[0], second[1] - yBot) <= 0.86 && Math.abs(second[0]) <= 0.76;
   const exit = [-down[1], -down[0]];
@@ -632,7 +660,8 @@ export function periscopeRay(alpha, height, offset = 0) {
 /** Spherical sagitta measured from the vertex, with focus in scene coordinates. */
 export function sphericalMirrorSurface(focus, height) {
   const radius = 2 * Math.abs(focus);
-  return Math.sign(focus) * (radius - Math.sqrt(radius * radius - height * height));
+  const hSafe = Math.min(Math.abs(height), radius);
+  return Math.sign(focus) * (radius - Math.sqrt(Math.max(0, radius * radius - hSafe * hSafe)));
 }
 
 /** Principal rays use the paraxial focal construction shown in the lesson. */
@@ -641,8 +670,10 @@ export function sphericalMirrorRays(focus) {
     const x = sphericalMirrorSurface(focus, y);
     const fromX = -4.5;
     const toX = -4.8;
-    const focusSlope = y / (x - focus);
-    const centerSlope = y / (x - 2 * focus);
+    const dxFocus = x - focus;
+    const dxCenter = x - 2 * focus;
+    const focusSlope = y / (Math.abs(dxFocus) < 1e-6 ? (dxFocus >= 0 ? 1e-6 : -1e-6) : dxFocus);
+    const centerSlope = y / (Math.abs(dxCenter) < 1e-6 ? (dxCenter >= 0 ? 1e-6 : -1e-6) : dxCenter);
     const inputSlope = { parallel: 0, focus: focusSlope, center: centerSlope, vertex: -0.31 }[id];
     const outputSlope = { parallel: focusSlope, focus: 0, center: centerSlope, vertex: 0.31 }[id];
     const start = [fromX, y + (fromX - x) * inputSlope];
@@ -677,9 +708,10 @@ export function solveParallelSlab(medKey, incDeg, thickCm) {
 
 /** Near-normal apparent depth and the rays used to mark its virtual position. */
 export function apparentDepthState(depth, observerIndex, mediumIndex) {
-  const apparent = depth * observerIndex / mediumIndex;
-  const surfaceOffset = Math.min(0.35, depth * 0.14 * Math.min(1, observerIndex / mediumIndex));
-  return { apparent, surfaceOffset, emergentSlope: surfaceOffset / apparent };
+  const safeMedium = Math.max(1e-4, mediumIndex);
+  const apparent = depth * observerIndex / safeMedium;
+  const surfaceOffset = Math.min(0.35, depth * 0.14 * Math.min(1, observerIndex / safeMedium));
+  return { apparent, surfaceOffset, emergentSlope: apparent > 1e-6 ? surfaceOffset / apparent : 0 };
 }
 
 export function calcEyeOptics(eyeType, objDist, diopter) {
@@ -722,7 +754,7 @@ export function solveCompoundOptic(inst, f1Raw, f2Cm, tubeCm) {
 export const PLANETS = {
   moon: { name: 'Ay', g: 1.62, sky: '#090d16', ground: '#64748b', accent: '#cbd5e1' },
   mars: { name: 'Mars', g: 3.72, sky: '#2c1410', ground: '#b45309', accent: '#fb923c' },
-  earth: { name: 'Dünya', g: 9.81, sky: '#0c4a6e', ground: '#15803d', accent: '#38bdf8' },
+  earth: { name: 'Dünya', g: 10.0, sky: '#0c4a6e', ground: '#15803d', accent: '#38bdf8' },
   jupiter: { name: 'Jüpiter', g: 24.79, sky: '#2e1d12', ground: '#92400e', accent: '#fbbf24' }
 };
 
@@ -870,7 +902,7 @@ export function solveMultiMotion(xA0, vA, vB0, aB, timeS) {
     const disc = b * b - 4 * (0.5 * aB) * c;
     if (disc >= 0) {
       const t1 = (-b + Math.sqrt(disc)) / aB;
-      if (t1 >= 0 && t1 <= 30) meetT = t1;
+      if (t1 >= 0) meetT = t1;
     }
   } else if (vB0 > vA + 1e-6) {
     meetT = xA0 / (vB0 - vA);
@@ -921,10 +953,17 @@ export function electromagnetState(st) {
   return { active, isCrane, I, N, visibleTurns, ni, fMagN, loadKg, loadG, threshN, ok, result };
 }
 
+export function brakingDistance(speed, deceleration) {
+  return speed ** 2 / (2 * deceleration);
+}
+export function wavelength(speed, frequency) {
+  return speed / frequency;
+}
+
 // Saved ripple-tank sessions may supply wavelength directly.
 export function rippleWavelength(state) {
   return 'lambda' in state && Number.isFinite(state.lambda) && state.lambda > 0
-    ? state.lambda : (state.v ?? 2.2) / Math.max(1e-4, state.freq ?? 2.2);
+    ? state.lambda : wavelength(state.v ?? 2.2, Math.max(1e-4, state.freq ?? 2.2));
 }
 
 // Resolve immersion in the canonical vessel coordinates before drawing either
@@ -975,7 +1014,9 @@ export function overflowBalance(st) {
         objY = mouthY + (floatObjY - mouthY) * fP;
       } else {
         tetherEngaged = true;
-        const tP = 1 - Math.pow(1 - (subP - 0.42) / 0.58, 2.2);
+        // Compute the remaining fraction directly: at full travel the
+        // previous subtraction rounded below zero before a fractional power.
+        const tP = 1 - Math.pow(clamp((1 - subP) / 0.58, 0, 1), 2.2);
         objY = floatObjY + (targetObjY - floatObjY) * tP;
       }
     } else {

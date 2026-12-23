@@ -118,12 +118,17 @@ async function waitForTab() {
       await send('Page.navigate', { url: new URL('index.html?sim=F%C4%B0Z.10.2.1', baseUrl).href });
       await waitForAppReady();
 
-      // Dismiss guide modal if present
+      // Dismiss guide modal if present and expand default-collapsed live graph
       await evaluate(`(() => {
         const modal = document.getElementById('simGuideModal');
         if (modal && !modal.classList.contains('hidden')) {
           const btn = document.getElementById('btnGuideEnter');
           if (btn) btn.click();
+        }
+        const card = document.getElementById('controlCard');
+        const graphToggle = document.getElementById('btnPrecisionGraphToggle');
+        if (card?.classList.contains('is-graph-collapsed') && graphToggle) {
+          graphToggle.click();
         }
       })()`);
       await new Promise(r => setTimeout(r, 400));

@@ -174,12 +174,20 @@ export function drawGlassVessel(ctx, x, y, w, h, opts = {}) {
     }
   }
 
-  // Specular vertical reflection bar on left glass wall
-  const glassSheen = ctx.createLinearGradient(x + 6, y, x + 18, y);
-  glassSheen.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+    // Specular dual-stripe vertical reflection bar & base glass crescent
+  const glassSheen = ctx.createLinearGradient(x + 6, y, x + 19, y);
+  glassSheen.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
   glassSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = glassSheen;
   ctx.fillRect(x + 6, y + 6, 12, h - 14);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+  ctx.fillRect(x + 21, y + 10, 2.2, Math.max(4, h - 22));
+  ctx.strokeStyle = dark ? 'rgba(224, 242, 254, 0.30)' : 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x + 12, y + h - 3);
+  ctx.lineTo(x + w - 12, y + h - 3);
+  ctx.stroke();
   ctx.restore();
 
   // Outer glass rim & walls
@@ -227,14 +235,20 @@ export function drawThermalSource(ctx, x, y, w, h, opts = {}) {
   const p = clamp(powerNorm, 0, 1);
 
   ctx.save();
-  // Base stove / burner body
-  ctx.fillStyle = '#1e293b';
-  ctx.strokeStyle = '#475569';
-  ctx.lineWidth = 1.5;
+  // Brushed stainless laboratory stove / burner body
+  const baseG = ctx.createLinearGradient(x, y + h * 0.35, x, y + h);
+  baseG.addColorStop(0, '#475569');
+  baseG.addColorStop(0.28, '#283548');
+  baseG.addColorStop(1, '#0f172a');
+  ctx.fillStyle = baseG;
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.roundRect(x, y + h * 0.35, w, h * 0.65, 6);
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.fillRect(x + 6, y + h * 0.35 + 1.5, Math.max(4, w - 12), 1.8);
 
   if (kind === 'flame') {
     const flameH = (12 + p * 24) * (0.94 + 0.08 * Math.sin(t * 14));
@@ -362,10 +376,14 @@ export function drawMicroLens(ctx, cx, cy, r, opts = {}) {
         }
       }
     }
-    ctx.fillStyle = particleColor;
     for (const p of pts) {
+      const pg = ctx.createRadialGradient(p.x - 1.5, p.y - 1.6, 0.5, p.x, p.y, 4.6);
+      pg.addColorStop(0, '#e0f2fe');
+      pg.addColorStop(0.45, particleColor);
+      pg.addColorStop(1, '#0f172a');
+      ctx.fillStyle = pg;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 4.4, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
   } else {
@@ -401,11 +419,20 @@ export function drawMicroLens(ctx, cx, cy, r, opts = {}) {
   ctx.fill();
   ctx.restore();
 
-  // Metallic rim
-  ctx.strokeStyle = dark ? '#64748b' : '#334155';
-  ctx.lineWidth = 3;
+  // Metallic turned bezel ring with specular rim
+  const rimG = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  rimG.addColorStop(0, dark ? '#cbd5e1' : '#64748b');
+  rimG.addColorStop(0.5, dark ? '#475569' : '#334155');
+  rimG.addColorStop(1, '#0f172a');
+  ctx.strokeStyle = rimG;
+  ctx.lineWidth = 3.8;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+  ctx.lineWidth = 1.0;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 1.2, -Math.PI * 0.85, -Math.PI * 0.15);
   ctx.stroke();
 
   if (title) {
@@ -513,12 +540,22 @@ export function drawInstrumentPill(ctx, x, y, label, value, opts = {}) {
   }
   const ry = y - h * 0.5;
 
-  ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.94)';
+  ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(15, 23, 42, 0.08)';
+  ctx.beginPath();
+  ctx.roundRect(rx, ry + 1.8, w, h, 8);
+  ctx.fill();
+  ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)';
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.25;
   ctx.beginPath();
   ctx.roundRect(rx, ry, w, h, 8);
   ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(rx + 8, ry + 0.9);
+  ctx.lineTo(rx + w - 8, ry + 0.9);
   ctx.stroke();
 
   ctx.fillStyle = accent;
@@ -774,24 +811,81 @@ export function drawWrappedText(ctx, text, x, y, maxW, lineH = 16, maxLines = 4)
 }
 
 /**
+ * Draws a cached local studio icon (e.g. Icons8 3D-fluency PNG under assets/icons8/)
+ * with crisp high-DPI smoothing and subtle drop shadow. Safely falls back in headless Node
+ * or before image load finishes.
+ */
+export function drawStudioIcon(ctx, iconKey, cx, cy, size, lab, fallbackFn = null) {
+  if (!iconKey || size <= 2) {
+    fallbackFn?.();
+    return false;
+  }
+  const img = getLabPhoto(`assets/icons8/${iconKey}.png`, lab);
+  if (!img || typeof ctx.drawImage !== 'function') {
+    fallbackFn?.();
+    return false;
+  }
+  ctx.save();
+  if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = true;
+  if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
+  ctx.drawImage(img, cx - size * 0.5, cy - size * 0.5, size, size);
+  ctx.restore();
+  return true;
+}
+
+/**
  * Draws a sleek, full-width header bar strictly inside layout.header.
  */
 export function drawStageHeader(ctx, rect, title, opts = {}) {
-  const { accent = '#0ea5e9', badge = '', dark = false } = opts;
+  const { accent = '#0ea5e9', badge = '', dark = false, iconKey = null, lab = null } = opts;
   ctx.save();
-  ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.94)';
-  ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(15, 23, 42, 0.12)';
+  // Soft elevation shadow
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.08)';
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y + 2, rect.w, rect.h, 10);
+  ctx.fill();
+
+  const bg = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
+  if (dark) {
+    bg.addColorStop(0, 'rgba(30, 41, 59, 0.92)');
+    bg.addColorStop(1, 'rgba(15, 23, 42, 0.92)');
+  } else {
+    bg.addColorStop(0, 'rgba(255, 255, 255, 0.97)');
+    bg.addColorStop(1, 'rgba(241, 245, 249, 0.95)');
+  }
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 23, 42, 0.14)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
   ctx.fill();
   ctx.stroke();
 
+  // Top hairline specular highlight
+  if (rect.w > 24) {
+    ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.95)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(rect.x + 10, rect.y + 1.1);
+    ctx.lineTo(rect.x + rect.w - 10, rect.y + 1.1);
+    ctx.stroke();
+  }
+
   // Left accent bar
   ctx.fillStyle = accent;
   ctx.beginPath();
   ctx.roundRect(rect.x + 1, rect.y + 6, 4, rect.h - 12, 2);
   ctx.fill();
+
+  let iconOffset = 0;
+  if (iconKey && lab && rect.w >= 260) {
+    const iconSize = Math.min(22, Math.max(16, rect.h - 10));
+    const drew = drawStudioIcon(ctx, iconKey, rect.x + 22, rect.y + rect.h * 0.5, iconSize, lab);
+    if (drew) iconOffset = 26;
+  }
 
   let badgeW = 0;
   if (badge) {
@@ -816,8 +910,9 @@ export function drawStageHeader(ctx, rect, title, opts = {}) {
   ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const maxTextW = rect.w - 26 - (badgeW > 0 ? badgeW + 14 : 0);
-  ctx.fillText(title, rect.x + 14, rect.y + rect.h * 0.5 + 0.5, maxTextW);
+  const textX = rect.x + 14 + iconOffset;
+  const maxTextW = Math.max(24, rect.w - 26 - iconOffset - (badgeW > 0 ? badgeW + 14 : 0));
+  ctx.fillText(title, textX, rect.y + rect.h * 0.5 + 0.5, maxTextW);
   ctx.restore();
 }
 
@@ -828,13 +923,36 @@ export function drawStageHeader(ctx, rect, title, opts = {}) {
 export function drawStageFooter(ctx, rect, items = [], opts = {}) {
   const { dark = false, accent = '#10b981', message = '' } = opts;
   ctx.save();
-  ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.94)';
-  ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.25)' : 'rgba(15, 23, 42, 0.12)';
+  // Soft elevation shadow
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.08)';
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y + 2, rect.w, rect.h, 10);
+  ctx.fill();
+
+  const bg = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
+  if (dark) {
+    bg.addColorStop(0, 'rgba(30, 41, 59, 0.92)');
+    bg.addColorStop(1, 'rgba(15, 23, 42, 0.92)');
+  } else {
+    bg.addColorStop(0, 'rgba(255, 255, 255, 0.97)');
+    bg.addColorStop(1, 'rgba(241, 245, 249, 0.95)');
+  }
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(15, 23, 42, 0.14)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 10);
   ctx.fill();
   ctx.stroke();
+
+  if (rect.w > 24) {
+    ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.11)' : 'rgba(255, 255, 255, 0.94)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(rect.x + 10, rect.y + 1.1);
+    ctx.lineTo(rect.x + rect.w - 10, rect.y + 1.1);
+    ctx.stroke();
+  }
 
   if (items.length > 0) {
     const colW = rect.w / items.length;
@@ -849,9 +967,18 @@ export function drawStageFooter(ctx, rect, items = [], opts = {}) {
         ctx.stroke();
       }
       const cAccent = it.accent || accent;
+      // Glowing micro-LED status indicator
+      ctx.fillStyle = `${cAccent}38`;
+      ctx.beginPath();
+      ctx.arc(cx + 12, rect.y + rect.h * 0.5, 6.2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = cAccent;
       ctx.beginPath();
-      ctx.arc(cx + 12, rect.y + rect.h * 0.5, 3.5, 0, Math.PI * 2);
+      ctx.arc(cx + 12, rect.y + rect.h * 0.5, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.beginPath();
+      ctx.arc(cx + 11.1, rect.y + rect.h * 0.5 - 1.0, 1.0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.textAlign = 'left';
@@ -897,16 +1024,27 @@ export function drawMetricBar(ctx, x, y, w, label, valueText, frac, opts = {}) {
   ctx.fillText(valueText, x + w, y + 7, w * 0.38);
 
   const barY = y + 18;
-  ctx.fillStyle = dark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(15, 23, 42, 0.1)';
+  ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(15, 23, 42, 0.08)';
+  ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(15, 23, 42, 0.10)';
+  ctx.lineWidth = 0.85;
   ctx.beginPath();
-  ctx.roundRect(x, barY, w, 7, 3.5);
+  ctx.roundRect(x, barY, w, 7.5, 3.75);
   ctx.fill();
+  ctx.stroke();
 
   if (f > 0.01) {
-    ctx.fillStyle = accent;
+    const fw = Math.max(7.5, w * f);
+    const fg = ctx.createLinearGradient(x, barY, x + fw, barY);
+    fg.addColorStop(0, accent);
+    fg.addColorStop(1, `${accent}cc`);
+    ctx.fillStyle = fg;
     ctx.beginPath();
-    ctx.roundRect(x, barY, Math.max(7, w * f), 7, 3.5);
+    ctx.roundRect(x, barY, fw, 7.5, 3.75);
     ctx.fill();
+    if (fw > 10) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.fillRect(x + 3, barY + 1.1, fw - 6, 1.4);
+    }
   }
   ctx.restore();
 }

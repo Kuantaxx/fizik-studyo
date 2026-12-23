@@ -16,8 +16,20 @@ import {
   drawWrappedText,
   drawStageHeader,
   drawStageFooter,
-  drawMetricBar
+  drawMetricBar,
+  drawStudioIcon
 } from './g9_visual_kit.js';
+
+const BRANCH_ICON_KEYS = {
+  mekanik: 'mechanics',
+  termodinamik: 'thermodynamics',
+  elektromanyetizma: 'electromagnetism',
+  optik: 'optics',
+  katihal: 'solid-state',
+  atom: 'physics',
+  nukleer: 'nuclear',
+  plazma: 'plasma'
+};
 
 const MEB_U91_URL = 'https://tymm.meb.gov.tr/fizik-dersi/unite/43';
 
@@ -470,7 +482,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
     controls: [
       {
         id: 'deviceIdx',
-        label: 'İncelenecek Teknoloji (7 Kesit)',
+        label: 'İncelenecek Teknoloji',
         type: 'select',
         default: 0,
         visibleWhen: (st) => (st.activeScreen || 'teardown') === 'teardown',
@@ -488,7 +500,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       },
       {
         id: 'caseIdx',
-        label: 'Sınıflandırılacak Olay (8 Alt Dal)',
+        label: 'Sınıflandırılacak Olay',
         type: 'select',
         default: 0,
         visibleWhen: (st) => st.activeScreen === 'classify',
@@ -822,9 +834,27 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
           const borderC = isPicked ? (ok ? PALETTE.emerald : PALETTE.red) : (isSolved ? b.color : (dark ? 'rgba(148,163,184,0.24)' : 'rgba(15,23,42,0.14)'));
 
           ctx.save();
-          ctx.fillStyle = isPicked
-            ? (ok ? (dark ? 'rgba(16,185,129,0.24)' : 'rgba(16,185,129,0.14)') : (dark ? 'rgba(239,68,68,0.24)' : 'rgba(239,68,68,0.14)'))
-            : (dark ? 'rgba(15, 23, 42, 0.90)' : '#ffffff');
+          // Soft elevation shadow
+          ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.08)';
+          ctx.beginPath();
+          ctx.roundRect(cx, cy + 2.5, cardW, cardH, 11);
+          ctx.fill();
+
+          if (isPicked) {
+            ctx.fillStyle = ok
+              ? (dark ? 'rgba(16,185,129,0.24)' : 'rgba(16,185,129,0.14)')
+              : (dark ? 'rgba(239,68,68,0.24)' : 'rgba(239,68,68,0.14)');
+          } else {
+            const cardG = ctx.createLinearGradient(cx, cy, cx, cy + cardH);
+            if (dark) {
+              cardG.addColorStop(0, 'rgba(30, 41, 59, 0.92)');
+              cardG.addColorStop(1, 'rgba(15, 23, 42, 0.92)');
+            } else {
+              cardG.addColorStop(0, '#ffffff');
+              cardG.addColorStop(1, '#f8fafc');
+            }
+            ctx.fillStyle = cardG;
+          }
           ctx.strokeStyle = borderC;
           ctx.lineWidth = isPicked || isSolved ? 2.2 : 1.2;
           ctx.beginPath();
@@ -837,15 +867,36 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
           ctx.roundRect(cx + 1, cy + 1, cardW - 2, 5, [10, 10, 0, 0]);
           ctx.fill();
 
+          ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(cx + 10, cy + 6.5);
+          ctx.lineTo(cx + cardW - 10, cy + 6.5);
+          ctx.stroke();
+
+          const showBranchIcon = cardW >= 95 && cardH >= 58;
+          if (showBranchIcon) {
+            const icX = cx + cardW - 22;
+            const icY = cy + 28;
+            ctx.fillStyle = dark ? 'rgba(15, 23, 42, 0.58)' : 'rgba(241, 245, 249, 0.92)';
+            ctx.strokeStyle = `${b.color}55`;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.arc(icX, icY, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            drawStudioIcon(ctx, BRANCH_ICON_KEYS[b.id], icX, icY, 24, lab);
+          }
+
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
           ctx.font = '700 11.5px "Outfit", system-ui, sans-serif';
           ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
-          ctx.fillText(isSolved ? `✓ ${b.name}` : b.name, cx + 12, cy + 24, cardW - 22);
+          ctx.fillText(isSolved ? `✓ ${b.name}` : b.name, cx + 12, cy + 24, showBranchIcon ? cardW - 54 : cardW - 22);
 
           ctx.font = '500 10px "Outfit", system-ui, sans-serif';
           ctx.fillStyle = dark ? '#94a3b8' : '#475569';
-          drawWrappedText(ctx, b.trait, cx + 12, cy + 44, cardW - 22, 14, 3);
+          drawWrappedText(ctx, b.trait, cx + 12, cy + 48, showBranchIcon ? cardW - 50 : cardW - 22, 14, 3);
           ctx.restore();
         });
 
@@ -1948,7 +1999,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = '800 10.5px "Outfit", system-ui, sans-serif';
-      ctx.fillStyle = activeBr.color;
+      ctx.fillStyle = dark ? activeBr.color : '#0f172a';
       ctx.fillText(activeBr.name.toUpperCase(), px0 + innerW * 0.5, pyCur + 1, innerW - 12);
       pyCur += 28;
 
@@ -2111,7 +2162,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
     controls: [
       {
         id: 'scientistIdx',
-        label: 'Bilim İnsanı (6 Düzenek)',
+        label: 'Bilim İnsanı',
         type: 'select',
         default: 0,
         options: SCIENTISTS_ALT.map((s, i) => ({ value: i, label: `${s.name} (${s.era}) · ${s.apparatus}` }))
@@ -2178,11 +2229,11 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       }
     ],
     presets: [
-      { label: 'İbnülheysem · Karanlık Oda (36 cm)', values: { scientistIdx: 0, screenCm: 36 } },
+      { label: 'İbnülheysem · Karanlık Oda', values: { scientistIdx: 0, screenCm: 36 } },
       { label: 'Hâzinî · %85 Altın Alaşımı', values: { scientistIdx: 1, goldPct: 85 } },
-      { label: 'El-Cezerî · Yüksek Debi (%90)', values: { scientistIdx: 2, flowPct: 90 } },
+      { label: 'El-Cezerî · Yüksek Debi', values: { scientistIdx: 2, flowPct: 90 } },
       { label: 'Galileo · 30° Eğik Oluk', values: { scientistIdx: 3, rampDeg: 30 } },
-      { label: 'Newton · Geniş Tayf (60°)', values: { scientistIdx: 4, prismDeg: 60 } },
+      { label: 'Newton · Geniş Tayf', values: { scientistIdx: 4, prismDeg: 60 } },
       { label: 'Einstein · Eşik Üstü Mor Işık', values: { scientistIdx: 5, lightFreq: 86 } }
     ],
     probe: {
@@ -2199,16 +2250,26 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
     init(st) {
       st.activeScreen = st.activeScreen || 'bench';
       st.phase = 0;
+      st.finished = false;
       st.testedScientists = st.testedScientists instanceof Set ? st.testedScientists : new Set([0]);
     },
     onControlChange(st, id) {
       const sIdx = clamp(Math.round(Number(st.scientistIdx) || 0), 0, SCIENTISTS_ALT.length - 1);
       if (!(st.testedScientists instanceof Set)) st.testedScientists = new Set();
       st.testedScientists.add(sIdx);
-      if (id === 'scientistIdx' || id === 'rampDeg') st.phase = 0;
+      if (id === 'scientistIdx' || id === 'rampDeg') {
+        st.phase = 0;
+        st.finished = false;
+      }
     },
     update(st, dt) {
       st.phase = (st.phase || 0) + dt;
+      if (Number(st.scientistIdx) === 3 && st.activeScreen === 'bench') {
+        const deg = clamp(Number(st.rampDeg) || 20, 10, 45);
+        const end = Math.sqrt(16 / ((5 / 7) * 10 * Math.sin(deg2rad(deg))));
+        st.phase = Math.min(st.phase, end);
+        st.finished = st.phase >= end;
+      }
     },
     measure(st) {
       const sIdx = clamp(Math.round(Number(st.scientistIdx) || 0), 0, SCIENTISTS_ALT.length - 1);
@@ -2299,7 +2360,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       }
       if (sIdx === 3) {
         const deg = clamp(Number(st.rampDeg) || 20, 10, 45);
-        const a = (5 / 7) * 9.81 * Math.sin(deg2rad(deg));
+        const a = (5 / 7) * 10 * Math.sin(deg2rad(deg));
         const tEnd = Math.sqrt((2 * 8.0) / Math.max(0.4, a));
         return {
           metrics: [
@@ -2319,7 +2380,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
             yMin: 0,
             yMax: 5.5,
             color: PALETTE.blue,
-            curveFn: (ang) => (5 / 7) * 9.81 * Math.sin(deg2rad(ang)),
+            curveFn: (ang) => (5 / 7) * 10 * Math.sin(deg2rad(ang)),
             point: { x: deg, y: a }
           }
         };
@@ -2514,7 +2575,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
         ctx.fillText(sc.name, tx, by + 19, bw - (tx - bx) - 8);
         ctx.font = '600 10px "JetBrains Mono", monospace';
-        ctx.fillStyle = sc.accent;
+        ctx.fillStyle = dark ? sc.accent : '#334155';
         ctx.fillText(sc.era, tx, by + 37, bw - (tx - bx) - 8);
         ctx.restore();
       };
@@ -3148,10 +3209,10 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         // === GALİLEO GALİLEİ (1604 · PADOVA): ZİLLİ MEŞE EĞİK DÜZLEM & 1:3:5 TEK SAYILAR KURALI ===
         const deg = clamp(Number(st.rampDeg) || 20, 10, 45);
         const rad = deg2rad(deg);
-        const a = (5 / 7) * 9.81 * Math.sin(rad);
+        const a = (5 / 7) * 10 * Math.sin(rad);
         const lenM = 8;
         const tMax = Math.sqrt((2 * lenM) / Math.max(0.4, a));
-        const tCycle = t % (tMax + 1.1);
+        const tCycle = Math.min(t, tMax);
         const s = Math.min(lenM, 0.5 * a * tCycle * tCycle);
         const sFrac = s / lenM;
         const vNow = tCycle < tMax ? a * tCycle : 0;
@@ -3297,7 +3358,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
           const pDrag = lab.toScreen(_wx, wy);
           const sinVal = clamp((botY - pDrag.y) / clampedRamp, 0.17, 0.71);
           const nd = clamp(Math.round((Math.asin(sinVal) * (180 / Math.PI)) / 5) * 5, 10, 45);
-          if (nd !== st.rampDeg) { st.rampDeg = nd; st.phase = 0; st.syncUI?.(); }
+          if (nd !== st.rampDeg) { st.rampDeg = nd; st.phase = 0; st.finished = false; st.syncUI?.(); }
         }, { color: PALETTE.blue, radius: 18, hint: 'Eğimi Sürükle' });
         drawScientistBadge();
       } else if (sIdx === 4) {
@@ -3674,7 +3735,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
     controls: [
       {
         id: 'missionIdx',
-        label: 'Araştırma Merkezi (7 Kurum)',
+        label: 'Araştırma Merkezi',
         type: 'select',
         default: 0,
         visibleWhen: (st) => (st.activeScreen || 'control') === 'control',
@@ -3752,7 +3813,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       },
       {
         id: 'cardIdx',
-        label: 'Kariyer & Kaynak Kartı (7 Kurum)',
+        label: 'Kariyer & Kaynak Kartı',
         type: 'select',
         default: 0,
         visibleWhen: (st) => st.activeScreen === 'career',

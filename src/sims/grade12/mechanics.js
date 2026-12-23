@@ -4,9 +4,20 @@
  */
 import { CONST, gliderLength, clamp, deg2rad, rad2deg, fmt, sci, rk4Step } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
 
 const BEAM_HALF = 3.0; // m
+const STOP_ANGLE = deg2rad(22);
+function beamTorques(s) {
+  const fPerp = s.theta === 180 ? 0 : s.F * Math.sin(deg2rad(s.theta));
+  const tau1 = -s.r1 * fPerp;
+  // Gravity remains vertical while the applied force follows the beam.
+  const tau2 = s.m2 * CONST.g * s.r2 * Math.cos(s.phi);
+  const tauNet = tau1 + tau2;
+  const stopped = Math.abs(s.phi) >= STOP_ANGLE && s.phi * tauNet > 0;
+  return { fPerp, tau1, tau2, tauNet, stopped, balanced: Math.abs(tauNet) < 1e-9 };
+}
 
 export const GRADE12_MECHANICS = [
   // =========================================================================
@@ -27,7 +38,7 @@ export const GRADE12_MECHANICS = [
       'Açıkla: Torkun kuvvet, dik uzaklık ve açı sinüsüne bağlılığını saat yönü ve tersi tork eşitliğiyle açıkla.'
     ],
     misconception: 'Daha büyük kuvvet her zaman daha büyük tork üretmez; kuvvet dönme ekseninden geçiyorsa (θ = 0° veya 180°) tork sıfırdır.',
-    boundary: 'Kiriş homojen ve kütlesiz kabul edilmiştir; mesnet sürtünmesi ihmal edilmiştir. Kiriş eğimi ±22° mekanik durdurucularla sınırlıdır.',
+    boundary: 'Kiriş kütlesizdir. Milin eylemsizlik momenti 14 kg·m² alınır. θ kirişe göre ölçülür. Kiriş yatayla φ açısı yaptığında ağırlığın kuvvet kolu r₂ cosφ olur. Gösterge iki yükün tork toplamını verir. ±22° sınırında durdurucu bu torku dengeler.',
     legend: [
       { color: PALETTE.red, label: 'Uygulanan Kuvvet' },
       { color: PALETTE.emerald, label: 'Dik Bileşen' },
@@ -35,16 +46,16 @@ export const GRADE12_MECHANICS = [
       { color: PALETTE.indigo, label: 'Kuvvet Kolu' }
     ],
     controls: [
-      { id: 'r1', label: 'Kuvvet Kolu (r₁)', min: 0.4, max: 3.0, step: 0.1, default: 2.0, unit: 'm' },
-      { id: 'F', label: 'Kuvvet (F)', min: 5, max: 80, step: 0.2, default: 30, unit: 'N' },
-      { id: 'theta', label: 'Kuvvet Açısı (θ)', min: 0, max: 180, step: 1, default: 90, unit: '°' },
-      { id: 'm2', label: 'Karşı Kütle (m₂)', min: 0.5, max: 10.0, step: 0.5, default: 3.0, unit: 'kg' },
-      { id: 'r2', label: 'Karşı Kol (r₂)', min: 0.5, max: 3.0, step: 0.1, default: 2.0, unit: 'm' }
+      { id: 'r1', label: 'Kuvvet Kolu', min: 0.4, max: 3.0, step: 0.1, default: 2.0, unit: 'm' },
+      { id: 'F', label: 'Kuvvet', min: 5, max: 80, step: 0.2, default: 30, unit: 'N' },
+      { id: 'theta', label: 'Kuvvet Açısı', min: 0, max: 180, step: 1, default: 90, unit: '°' },
+      { id: 'm2', label: 'Karşı Kütle', min: 0.5, max: 10.0, step: 0.5, default: 3.0, unit: 'kg' },
+      { id: 'r2', label: 'Karşı Kol', min: 0.5, max: 3.0, step: 0.1, default: 2.0, unit: 'm' }
     ],
     presets: [
-      { label: 'Tam Denge', values: { r1: 2.0, F: 29.4, theta: 90, m2: 3.0, r2: 2.0 } },
-      { label: 'Eğik Kuvvet (30°)', values: { r1: 2.4, F: 50, theta: 30, m2: 3.0, r2: 2.0 } },
-      { label: 'Sıfır Tork (0°)', values: { r1: 2.5, F: 60, theta: 0, m2: 2.0, r2: 1.5 } }
+      { label: 'Tam Denge', values: { r1: 2.0, F: 30, theta: 90, m2: 3.0, r2: 2.0 } },
+      { label: 'Eğik Kuvvet', values: { r1: 2.4, F: 50, theta: 30, m2: 3.0, r2: 2.0 } },
+      { label: 'Kuvvet Torku Sıfır', values: { r1: 2.5, F: 60, theta: 0, m2: 2.0, r2: 1.5 } }
     ],
     probe: {
       question: 'Dönme ekseninden r = 2 m uzaklıkta kirişe 30° açıyla 40 N kuvvet uygulanıyor. Bu kuvvetin oluşturduğu torkun büyüklüğü kaç N·m\'dir?',
@@ -57,26 +68,20 @@ export const GRADE12_MECHANICS = [
       state.omega = 0;
     },
     update(state, dt) {
-      const tau1 = -state.r1 * state.F * Math.sin(deg2rad(state.theta));
-      const tau2 = state.r2 * state.m2 * CONST.g;
-      const tauNet = tau1 + tau2;
-      const I = 14.0;
-      const maxPhi = deg2rad(22);
-
-      // Small restoring torque near equilibrium for realistic lab beam feel
-      const alpha = (tauNet - 4.8 * state.omega - 10.0 * state.phi) / I;
-      state.omega += alpha * dt;
-      state.phi += state.omega * dt;
-
-      if (Math.abs(tauNet) < 0.35 && Math.abs(state.omega) < 0.05) {
-        state.phi *= 0.9;
-        state.omega *= 0.8;
+      const subDt = clamp(dt || 0, 0, .05) / 4;
+      const inertia = 14 + state.m2 * state.r2 ** 2;
+      for (let i = 0; i < 4; i++) {
+        const { tauNet, balanced } = beamTorques(state);
+        if (!balanced) state.omega += tauNet / inertia * subDt;
+        state.phi += state.omega * subDt;
+        if (Math.abs(state.phi) >= STOP_ANGLE) {
+          state.phi = Math.sign(state.phi) * STOP_ANGLE;
+          if (state.phi * state.omega > 0) state.omega = 0;
+        }
       }
-      if (state.phi > maxPhi) { state.phi = maxPhi; state.omega = Math.min(0, state.omega); }
-      if (state.phi < -maxPhi) { state.phi = -maxPhi; state.omega = Math.max(0, state.omega); }
     },
     render2D(lab, state) {
-      lab.setView(0, -0.2, 8.6);
+      lab.setView(0, -.45, 10.9, 'm', 6.6);
       lab.drawStudioBay({ mode: 'mechanics' });
       const ctx = lab.ctx;
       const c = lab.colors;
@@ -85,8 +90,11 @@ export const GRADE12_MECHANICS = [
       lab.drawLabBench(-2.2, -5.5, 5.5, { thickness: 0.34, ticks: true });
 
       // Mechanical ±22° safety stop bumpers on the bench
-      [-2.85, 2.85].forEach((sx) => {
-        const pTop = lab.toScreen(sx, -1.62);
+      const bh = 22;
+      const stopX = (BEAM_HALF - .15) * Math.cos(STOP_ANGLE);
+      [-stopX, stopX].forEach((sx) => {
+        const pTop = lab.toScreen(sx, -Math.abs(sx) * Math.tan(STOP_ANGLE));
+        pTop.y += bh / (2 * Math.cos(STOP_ANGLE)) + 5;
         const pBot = lab.toScreen(sx, -2.2);
         ctx.save();
         ctx.fillStyle = lab.isDark ? '#334155' : '#64748b';
@@ -180,7 +188,6 @@ export const GRADE12_MECHANICS = [
       ctx.translate(pTop.x, pTop.y);
       ctx.rotate(-state.phi);
       const halfPx = BEAM_HALF * lab.scale;
-      const bh = 22;
 
       // Beam drop shadow
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -241,7 +248,9 @@ export const GRADE12_MECHANICS = [
         ctx.stroke();
         if (isInt && Math.abs(d) >= 1) {
           const nudge = Math.abs(d) >= 3 ? -Math.sign(d) * 7 : 0;
-          ctx.fillText(`${Math.abs(Math.round(d))}m`, tx + nudge, 3.5);
+          ctx.fillStyle = lab.isDark ? '#e2e8f0' : '#0f172a';
+          ctx.fillText(`${Math.abs(Math.round(d))}m`, tx + nudge, bh / 2 + 16);
+          ctx.fillStyle = '#1e293b';
         }
       }
 
@@ -298,48 +307,56 @@ export const GRADE12_MECHANICS = [
       const stackCenterY = hookBottomY - stackH * 0.5 - 0.08;
 
       // Steel hanger rod connected directly to the rotated collar eyelet
-      lab.drawCord(hookTopX, hookTopY, lx, hookBottomY - stackH - 0.11, '#cbd5e1');
-
-      // Render stacked slotted brass weight discs
-      const baseW = 0.48 + clamp(state.m2 * 0.032, 0, 0.28);
-      ctx.save();
-      for (let i = 0; i < discCount; i++) {
-        const wy = hookBottomY - 0.08 - (i + 0.5) * discHWorld;
-        const pDisc = lab.toScreen(lx, wy);
-        const dw = baseW * lab.scale;
-        const dh = Math.max(7, discHWorld * lab.scale - 1.2);
-        const dGrad = ctx.createLinearGradient(pDisc.x - dw / 2, pDisc.y, pDisc.x + dw / 2, pDisc.y);
-        dGrad.addColorStop(0, '#78350f');
-        dGrad.addColorStop(0.25, '#d97706');
-        dGrad.addColorStop(0.5, '#fde68a');
-        dGrad.addColorStop(0.78, '#b45309');
-        dGrad.addColorStop(1, '#451a03');
-        ctx.fillStyle = dGrad;
+      const pWeightTop = lab.toScreen(lx, hookBottomY);
+      const weightH = Math.min((hookBottomY + 2.16) * lab.scale, clamp((0.68 + state.m2 * 0.055) * lab.scale, 38, 88));
+      lab.drawCord(hookTopX, hookTopY, lx, hookBottomY - 0.06, '#cbd5e1');
+      const weightDrawn = drawSimSprite(ctx, 'brass_weight', pWeightTop.x, pWeightTop.y, 0, {
+        targetH: weightH,
+        anchorY: 'top',
+        shadow: true,
+        shadowBlur: 10,
+        shadowOffsetY: 5
+      });
+      if (!weightDrawn) {
+        lab.drawCord(hookTopX, hookTopY, lx, hookBottomY - stackH - 0.11, '#cbd5e1');
+        // Render stacked slotted brass weight discs (fallback)
+        const baseW = 0.48 + clamp(state.m2 * 0.032, 0, 0.28);
+        ctx.save();
+        for (let i = 0; i < discCount; i++) {
+          const wy = hookBottomY - 0.08 - (i + 0.5) * discHWorld;
+          const pDisc = lab.toScreen(lx, wy);
+          const dw = baseW * lab.scale;
+          const dh = Math.max(7, discHWorld * lab.scale - 1.2);
+          const dGrad = ctx.createLinearGradient(pDisc.x - dw / 2, pDisc.y, pDisc.x + dw / 2, pDisc.y);
+          dGrad.addColorStop(0, '#78350f');
+          dGrad.addColorStop(0.25, '#d97706');
+          dGrad.addColorStop(0.5, '#fde68a');
+          dGrad.addColorStop(0.78, '#b45309');
+          dGrad.addColorStop(1, '#451a03');
+          ctx.fillStyle = dGrad;
+          ctx.beginPath();
+          ctx.roundRect(pDisc.x - dw / 2, pDisc.y - dh / 2, dw, dh, 2.5);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+          ctx.fillRect(pDisc.x - 2.2, pDisc.y - dh / 2 + 1, 4.4, dh - 2);
+        }
+        const pPan = lab.toScreen(lx, hookBottomY - 0.08 - stackH - 0.03);
+        const panW = (baseW + 0.08) * lab.scale;
+        ctx.fillStyle = '#475569';
         ctx.beginPath();
-        ctx.roundRect(pDisc.x - dw / 2, pDisc.y - dh / 2, dw, dh, 2.5);
+        ctx.roundRect(pPan.x - panW / 2, pPan.y - 2.5, panW, 5, 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        // Central slot notch detail
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
-        ctx.fillRect(pDisc.x - 2.2, pDisc.y - dh / 2 + 1, 4.4, dh - 2);
+        ctx.restore();
       }
-      // Bottom hanger pan plate
-      const pPan = lab.toScreen(lx, hookBottomY - 0.08 - stackH - 0.03);
-      const panW = (baseW + 0.08) * lab.scale;
-      ctx.fillStyle = '#475569';
-      ctx.beginPath();
-      ctx.roundRect(pPan.x - panW / 2, pPan.y - 2.5, panW, 5, 2);
-      ctx.fill();
-      ctx.restore();
 
       lab.queueLabel(`${fmt(state.m2, 1)} kg`, lx - 0.52, stackCenterY, { color: PALETTE.amber });
 
       const gForce = state.m2 * CONST.g;
       const fScale = 0.028;
-      lab.drawVector(lx, hookBottomY - stackH - 0.14, 0, -clamp(gForce * fScale, 0.35, 1.55), {
+      lab.drawVector(lx, hookBottomY - weightH / (2 * lab.scale), 0, -clamp(gForce * fScale, 0.35, 1.55), {
         color: PALETTE.orange,
         label: 'G'
       });
@@ -447,28 +464,25 @@ export const GRADE12_MECHANICS = [
       }, { color: PALETTE.red, radius: 13 });
 
       // Equilibrium badge at top
-      const tauNet = state.r2 * state.m2 * CONST.g - state.r1 * state.F * Math.sin(deg2rad(state.theta));
-      const statusText = Math.abs(tauNet) < 0.6
-        ? 'DÖNME DENGESİ'
+      const { tauNet, stopped, balanced } = beamTorques(state);
+      const statusText = stopped ? 'Mekanik sınır · Durdurucu devrede' : balanced
+        ? 'Torklar dengede'
         : (tauNet > 0 ? '↺ Saat Yönü Tersi (+τ)' : '↻ Saat Yönü (−τ)');
-      const statusColor = Math.abs(tauNet) < 0.6 ? PALETTE.emerald : PALETTE.amber;
+      const statusColor = balanced ? PALETTE.emerald : PALETTE.amber;
       lab.queueLabel(statusText, 0, 1.85, { color: statusColor });
 
       // Bipolar analog net-torque gauge in upper-right corner
-      lab.drawAnalogGauge(3.25, 1.35, 0.62, tauNet, 120, 'Στ', 'N·m', PALETTE.indigo, true);
+      lab.drawAnalogGauge(4.4, 1.8, 0.62, tauNet, 300, 'Στ', 'N·m', PALETTE.indigo, true);
     },
     measure(state) {
-      const fPerp = state.F * Math.sin(deg2rad(state.theta));
-      const tau1 = -state.r1 * fPerp;
-      const tau2 = state.r2 * state.m2 * CONST.g;
-      const tauNet = tau1 + tau2;
-      const stateLabel = Math.abs(tauNet) < 0.6 ? 'Dengede' : (tauNet > 0 ? 'Saat Yönü Tersi' : 'Saat Yönü');
+      const { fPerp, tau1, tau2, tauNet, stopped, balanced } = beamTorques(state);
+      const stateLabel = stopped ? 'Durdurucuda' : balanced ? 'Dengede' : (tauNet > 0 ? 'Saat Yönü Tersi' : 'Saat Yönü');
       return {
         metrics: [
           { label: 'Dik Bileşen F_⊥', value: fmt(fPerp, 1), unit: 'N' },
           { label: 'Kuvvet Torku τ₁', value: fmt(tau1, 1), unit: 'N·m' },
           { label: 'Ağırlık Torku τ₂', value: fmt(tau2, 1), unit: 'N·m' },
-          { label: 'Net Tork Στ', value: fmt(tauNet, 1), unit: 'N·m' },
+          { label: 'Yüklerin Tork Toplamı Στ', value: fmt(tauNet, 1), unit: 'N·m' },
           { label: 'Durum', value: stateLabel, unit: '' }
         ],
         headers: ['r₁ (m)', 'F (N)', 'θ (°)', 'F_⊥ (N)', '|τ₁| (N·m)', 'Στ (N·m)'],
@@ -498,7 +512,7 @@ export const GRADE12_MECHANICS = [
     grade: 12,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'İtme (İmpuls) ve Momentum Değişimi',
+    title: 'İtme ve Momentum Değişimi',
     skill: 'FBAB8 • Analiz ve Çıkarım',
     outcome: '1B esnek ve esnek olmayan çarpışmalarda itme-momentum ilişkisini ve toplam çizgisel momentumun korunumunu doğrular.',
     context: 'Sürtünmesiz hava rayında çarpışan iki araba, dış net kuvvet sıfır olduğundan çarpışma türü ne olursa olsun toplam momentumu korur.',
@@ -524,8 +538,8 @@ export const GRADE12_MECHANICS = [
       { id: 'v1i', label: 'İlk Hız v₁', screen: 'basic', min: -5.0, max: 6.0, step: 0.5, default: 4.0, unit: 'm/s' },
       { id: 'm2', label: 'Kütle m₂', screen: 'basic', min: 0.5, max: 6.0, step: 0.5, default: 2.0, unit: 'kg' },
       { id: 'v2i', label: 'İlk Hız v₂', screen: 'basic', min: -6.0, max: 5.0, step: 0.5, default: 0.0, unit: 'm/s' },
-      { id: 'e', label: 'Esneklik (e)', screen: 'advanced', min: 0.0, max: 1.0, step: 0.1, default: 1.0, unit: '' },
-      { id: 'contactMs', label: 'Temas Süresi (Δt)', screen: 'advanced', min: 10, max: 120, step: 5, default: 50, unit: 'ms', preserveOnFinish: true },
+      { id: 'e', label: 'Esneklik', screen: 'advanced', min: 0.0, max: 1.0, step: 0.1, default: 1.0, unit: '' },
+      { id: 'contactMs', label: 'Temas Süresi', screen: 'advanced', min: 10, max: 120, step: 5, default: 50, unit: 'ms', preserveOnFinish: true },
       {
         id: 'plotMode',
         label: 'Grafik',
@@ -540,10 +554,10 @@ export const GRADE12_MECHANICS = [
       }
     ],
     presets: [
-      { label: 'Merkezi Esnek (e = 1)', targetScreen: 'basic', values: { m1: 2.0, v1i: 4.0, m2: 2.0, v2i: 0.0, e: 1.0, contactMs: 50, plotMode: 'energy' } },
-      { label: 'Merkezi Esnek Olmayan (e = 0)', targetScreen: 'basic', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.0, contactMs: 50, plotMode: 'energy' } },
+      { label: 'Merkezi Esnek', targetScreen: 'basic', values: { m1: 2.0, v1i: 4.0, m2: 2.0, v2i: 0.0, e: 1.0, contactMs: 50, plotMode: 'energy' } },
+      { label: 'Merkezi Esnek Olmayan', targetScreen: 'basic', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.0, contactMs: 50, plotMode: 'energy' } },
       { label: 'Karşıdan Merkezi Esnek', targetScreen: 'basic', values: { m1: 2.0, v1i: 3.5, m2: 4.0, v2i: -2.0, e: 1.0, contactMs: 50, plotMode: 'energy' } },
-      { label: 'Uzun Temas (Tampon)', targetScreen: 'advanced', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.2, contactMs: 110, plotMode: 'impulse' } }
+      { label: 'Uzun Temas', targetScreen: 'advanced', values: { m1: 3.0, v1i: 4.0, m2: 1.0, v2i: 0.0, e: 0.2, contactMs: 110, plotMode: 'impulse' } }
     ],
     probe: {
       question: 'Sürtünmesiz yatay düzlemde 2 kg kütleli araba 6 m/s hızla durgun 4 kg kütleli arabaya çarpıp kenetleniyor (e = 0). Ortak hız kaç m/s olur?',
@@ -713,74 +727,101 @@ export const GRADE12_MECHANICS = [
         ctx.fillStyle = airGrad;
         ctx.fillRect(p.x - pw * 0.46, p.y - hoverPx - 1, pw * 0.92, hoverPx + 2);
 
-        // Trapezoidal anodized brushed-metal glider chassis
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetY = 4;
-        const bodyGrad = ctx.createLinearGradient(p.x - pw / 2, yTop, p.x + pw / 2, yBot);
-        bodyGrad.addColorStop(0, accent);
-        bodyGrad.addColorStop(0.45, lab._shadeColor(accent, -10));
-        bodyGrad.addColorStop(1, lab._shadeColor(accent, -34));
-        ctx.fillStyle = bodyGrad;
-        ctx.beginPath();
-        ctx.moveTo(p.x - pw * 0.5, yBot);
-        ctx.lineTo(p.x - pw * 0.42, yTop);
-        ctx.lineTo(p.x + pw * 0.42, yTop);
-        ctx.lineTo(p.x + pw * 0.5, yBot);
-        ctx.closePath();
-        ctx.fill();
-        ctx.shadowColor = 'transparent';
+        // Photorealistic anodized air-track glider sprite with procedural fallback
+        const gliderSprite = facingRight ? 'air_glider_blue' : 'air_glider_red';
+        const gliderDrawn = drawSimSprite(ctx, gliderSprite, p.x, yBot + 1, pw * 1.12, {
+          anchorY: 'bottom',
+          maxH: ph * 1.95,
+          shadow: true,
+          shadowBlur: 10,
+          shadowOffsetY: 4
+        });
 
-        // Brushed steel specular bevel along top edge
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.beginPath();
-        ctx.moveTo(p.x - pw * 0.41, yTop + 1);
-        ctx.lineTo(p.x + pw * 0.41, yTop + 1);
-        ctx.lineTo(p.x + pw * 0.43, yTop + ph * 0.22);
-        ctx.lineTo(p.x - pw * 0.43, yTop + ph * 0.22);
-        ctx.closePath();
-        ctx.fill();
-
-        // Chassis outline
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(p.x - pw * 0.5, yBot);
-        ctx.lineTo(p.x - pw * 0.42, yTop);
-        ctx.lineTo(p.x + pw * 0.42, yTop);
-        ctx.lineTo(p.x + pw * 0.5, yBot);
-        ctx.closePath();
-        ctx.stroke();
-
-        // Top photogate fin flag
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(p.x - 2, yTop - 9, 4, 9);
-
-        // Front bumper (spring-steel loop when e >= 0.5, velcro/inelastic pad when e < 0.5)
-        const dir = facingRight ? 1 : -1;
-        const bx = p.x + dir * pw * 0.5;
-        const by = yBot - ph * 0.42;
-        if (state.e >= 0.5) {
-          ctx.strokeStyle = '#e2e8f0';
-          ctx.lineWidth = 2.2;
+        if (!gliderDrawn) {
+          // Trapezoidal anodized brushed-metal glider chassis
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 4;
+          const bodyGrad = ctx.createLinearGradient(p.x - pw / 2, yTop, p.x + pw / 2, yBot);
+          bodyGrad.addColorStop(0, accent);
+          bodyGrad.addColorStop(0.45, lab._shadeColor(accent, -10));
+          bodyGrad.addColorStop(1, lab._shadeColor(accent, -34));
+          ctx.fillStyle = bodyGrad;
           ctx.beginPath();
-          const radius = Math.min(6, ph * 0.39);
-          ctx.arc(bx - dir * (radius + ctx.lineWidth / 2), by, radius, facingRight ? -Math.PI * 0.5 : Math.PI * 0.5, facingRight ? Math.PI * 0.5 : Math.PI * 1.5);
+          ctx.moveTo(p.x - pw * 0.5, yBot);
+          ctx.lineTo(p.x - pw * 0.42, yTop);
+          ctx.lineTo(p.x + pw * 0.42, yTop);
+          ctx.lineTo(p.x + pw * 0.5, yBot);
+          ctx.closePath();
+          ctx.fill();
+          ctx.shadowColor = 'transparent';
+
+          // Brushed steel specular bevel along top edge
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+          ctx.beginPath();
+          ctx.moveTo(p.x - pw * 0.41, yTop + 1);
+          ctx.lineTo(p.x + pw * 0.41, yTop + 1);
+          ctx.lineTo(p.x + pw * 0.43, yTop + ph * 0.22);
+          ctx.lineTo(p.x - pw * 0.43, yTop + ph * 0.22);
+          ctx.closePath();
+          ctx.fill();
+
+          // Chassis outline
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(p.x - pw * 0.5, yBot);
+          ctx.lineTo(p.x - pw * 0.42, yTop);
+          ctx.lineTo(p.x + pw * 0.42, yTop);
+          ctx.lineTo(p.x + pw * 0.5, yBot);
+          ctx.closePath();
           ctx.stroke();
-        } else {
+
+          // Top photogate fin flag
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(p.x - 2, yTop - 9, 4, 9);
+
+          // Front bumper (spring-steel loop when e >= 0.5, velcro/inelastic pad when e < 0.5)
+          const dir = facingRight ? 1 : -1;
+          const bx = p.x + dir * pw * 0.5;
+          const by = yBot - ph * 0.42;
+          if (state.e >= 0.5) {
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            const radius = Math.min(6, ph * 0.39);
+            ctx.arc(bx - dir * (radius + ctx.lineWidth / 2), by, radius, facingRight ? -Math.PI * 0.5 : Math.PI * 0.5, facingRight ? Math.PI * 0.5 : Math.PI * 1.5);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(bx - (facingRight ? 0 : 4), by - 6, 4, 12);
+          }
+        } else if (state.e < 0.5) {
+          // Amber inelastic velcro pad indicator when e < 0.5
+          const dir = facingRight ? 1 : -1;
+          const bx = p.x + dir * pw * 0.52;
+          const by = yBot - ph * 0.38;
           ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(bx - (facingRight ? 0 : 4), by - 6, 4, 12);
+          ctx.fillRect(bx - (facingRight ? 0 : 5), by - 6, 5, 12);
         }
 
-        // Etched mass label
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '700 11.5px "Outfit", sans-serif';
+        // Etched mass label (high-contrast pill when drawn over sprite)
+        ctx.font = '700 11px "Outfit", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         if (pw < 46) {
           lab.queueLabel(label, wx, -0.5 - 0.9, { color: accent, size: 10 });
         } else {
-          drawRichCtxText(ctx, label, p.x, yTop + ph * 0.56, pw * 0.76);
+          const ly = yBot - ph * 0.34;
+          if (gliderDrawn) {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+            const bw = Math.min(pw * 0.74, 68);
+            ctx.beginPath();
+            ctx.roundRect(p.x - bw * 0.5, ly - 8, bw, 16, 4);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#ffffff';
+          drawRichCtxText(ctx, label, p.x, ly, pw * 0.72);
         }
         ctx.restore();
       };
@@ -1031,13 +1072,13 @@ export const GRADE12_MECHANICS = [
         ctx.setLineDash([]);
       }
 
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = darkImp ? '#cbd5e1' : '#334155';
       ctx.font = '600 8px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
       const dtLbl = gw < 120 ? `Δt=${fmt(dtMs, 0)}ms` : `Δt=${fmt(dtMs, 0)} ms`;
       ctx.fillText(dtLbl, gx0, iBR.y - 5);
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#7dd3fc';
+      ctx.fillStyle = darkImp ? '#7dd3fc' : '#0369a1';
       const fLbl = !state.collided
         ? (closing > 0 ? (gw >= 145 ? 'Temas bekleniyor' : 'Bekleniyor') : (gw >= 120 ? 'Çarpışma yok' : 'Temas yok'))
         : (gw >= 195
@@ -1119,7 +1160,7 @@ export const GRADE12_MECHANICS = [
 
       const plot = state.plotMode === 'impulse'
         ? {
-            title: 'Kuvvet – Zaman (F–t) İtme Grafiği',
+            title: 'Kuvvet – Zaman İtme Grafiği',
             xLabel: 't (ms)',
             yLabel: 'Kuvvet (N)',
             xMin: 0,
@@ -1188,15 +1229,15 @@ export const GRADE12_MECHANICS = [
       { color: PALETTE.emerald, label: 'Teğetsel Hız (v)' }
     ],
     controls: [
-      { id: 'r', label: 'Yarıçap (r)', min: 0.35, max: 2.0, step: 0.05, default: 1.5, unit: 'm' },
-      { id: 'm', label: 'Kütle (m)', min: 0.5, max: 3.0, step: 0.1, default: 1.5, unit: 'kg' },
+      { id: 'r', label: 'Yarıçap', min: 0.35, max: 2.0, step: 0.05, default: 1.5, unit: 'm' },
+      { id: 'm', label: 'Kütle', min: 0.5, max: 3.0, step: 0.1, default: 1.5, unit: 'kg' },
       { id: 'L', label: 'Başlangıç durumu', type: 'select', default: 8, options: [
         { value: 8, label: 'Normal dönüş' }, { value: 14, label: 'Daha hızlı dönüş' }
       ] }
     ],
     presets: [
-      { label: 'Kollar Açık (Yavaş)', values: { r: 1.9, m: 1.5, L: 8.0 } },
-      { label: 'Kollar Kapalı (Hızlı)', values: { r: 0.45, m: 1.5, L: 8.0 } },
+      { label: 'Kollar Açık', values: { r: 1.9, m: 1.5, L: 8.0 } },
+      { label: 'Kollar Kapalı', values: { r: 0.45, m: 1.5, L: 8.0 } },
       { label: 'Daha Hızlı Dönüş', values: { r: 1.0, m: 2.5, L: 14.0 } }
     ],
     probe: {
@@ -1424,18 +1465,26 @@ export const GRADE12_MECHANICS = [
         ctx.arc(mSp.x, mSp.y, rad * 1.45, 0, Math.PI * 2);
         ctx.fill();
 
-        const mg = ctx.createRadialGradient(mSp.x - rad * 0.3, mSp.y - rad * 0.3, 2, mSp.x, mSp.y, rad);
-        mg.addColorStop(0, '#fef9c3');
-        mg.addColorStop(0.35, '#f59e0b');
-        mg.addColorStop(0.8, '#b45309');
-        mg.addColorStop(1, '#451a03');
-        ctx.fillStyle = mg;
-        ctx.beginPath();
-        ctx.arc(mSp.x, mSp.y, rad, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
+        const massDrawn = drawSimSprite(ctx, 'brass_cylinder', mSp.x, mSp.y, rad * 2.15, {
+          angle: -theta,
+          shadow: true,
+          shadowBlur: 8,
+          shadowOffsetY: 3
+        });
+        if (!massDrawn) {
+          const mg = ctx.createRadialGradient(mSp.x - rad * 0.3, mSp.y - rad * 0.3, 2, mSp.x, mSp.y, rad);
+          mg.addColorStop(0, '#fef9c3');
+          mg.addColorStop(0.35, '#f59e0b');
+          mg.addColorStop(0.8, '#b45309');
+          mg.addColorStop(1, '#451a03');
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.arc(mSp.x, mSp.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
         ctx.fillStyle = 'rgba(15, 23, 42, 0.80)';
         ctx.beginPath();
         ctx.arc(mSp.x, mSp.y, Math.max(8, rad * 0.72), 0, Math.PI * 2);
@@ -1686,7 +1735,7 @@ export const GRADE12_MECHANICS = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: true,
-    title: 'Enerjinin Dönüşümü ve Korunumu (Yay ve Eğik Düzlem)',
+    title: 'Enerjinin Dönüşümü ve Korunumu',
     skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
     outcome: 'Sürtünmesiz ve sürtünmeli eğrisel yörünge boyunca potansiyel, kinetik ve ısıl enerji dönüşümlerini ölçerek mekanik enerjinin korunumunu analiz eder.',
     context: 'Eğrisel bir kaykay pistinde veya sarkaç düzeneğinde serbest bırakılan cisim alçalırken hızlanır, yükselirken yavaşlar; sürtünme varsa mekanik enerjinin bir kısmı ısıya dönüşür.',
@@ -1741,6 +1790,7 @@ export const GRADE12_MECHANICS = [
       return 0.0;
     },
     _resetTrack(state) {
+      state.finished = false;
       const a = this._trackA;
       const x0 = -Math.sqrt(Math.max(0.05, state.h0) / a);
       state.y = [x0, 0];
@@ -1771,7 +1821,8 @@ export const GRADE12_MECHANICS = [
         const vt = cvx * s;
         const nMass = (g + cvx * cvx * ypp) / s;
 
-        if (Math.abs(vt) < 0.025 && Math.abs(g * yp / s) <= mu * Math.max(0, nMass) + 1e-4) {
+        if (mu > 0 && Math.abs(vt) < 0.025 && Math.abs(yp) <= mu) {
+          state.finished = true;
           state.y = [cx, 0];
           break;
         }
@@ -1792,8 +1843,7 @@ export const GRADE12_MECHANICS = [
         // Prevent zero-crossing overshoot jitter when Coulomb friction stops the ball
         if (mu > 0 && state.y[1] !== 0 && Math.sign(next[1]) !== Math.sign(state.y[1]) && Math.abs(next[1]) < 0.08) {
           const nyp = 2 * a * next[0];
-          const ns = Math.sqrt(1 + nyp * nyp);
-          if (Math.abs(g * nyp / ns) <= mu * g / ns + 0.05) {
+          if (Math.abs(nyp) <= mu) {
             next[1] = 0;
           }
         }
@@ -2024,7 +2074,16 @@ export const GRADE12_MECHANICS = [
       const radius = 0.19 + state.m * 0.015;
       const bodyX = px - radius * yp / tangent;
       const bodyY = py + radius / tangent;
-      lab.drawMechanicsBody(bodyX, bodyY, radius, { color: PALETTE.amber });
+      const bodySp = lab.toScreen(bodyX, bodyY);
+      const sphereDrawn = drawSimSprite(ctx, 'chrome_sphere', bodySp.x, bodySp.y, radius * 2.1 * lab.scale, {
+        angle: px / Math.max(0.08, radius),
+        shadow: true,
+        shadowBlur: 10,
+        shadowOffsetY: 4
+      });
+      if (!sphereDrawn) {
+        lab.drawMechanicsBody(bodyX, bodyY, radius, { color: PALETTE.amber });
+      }
 
       // Tangential velocity vector
       if (Math.abs(vt) > 0.15) {

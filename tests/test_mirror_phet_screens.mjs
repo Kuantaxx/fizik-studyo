@@ -232,15 +232,33 @@ async function waitForTab() {
     }
 
     console.log('\n--- TEST 4: Keyboard Shortcut (Press 1 to return to Screen 1) ---');
-    await evaluate(`(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+    const dispatchInfo = await evaluate(`(() => {
+      const ev = new KeyboardEvent('keydown', { key: '1', bubbles: true, cancelable: true });
+      const notCancelled = window.dispatchEvent(ev);
+      const lazyModals = ['paramSweepModal', 'liveSensorModal', 'videoTrackerModal', 'challengeHubModal', 'conceptMapModal']
+        .map(id => {
+          const el = document.getElementById(id);
+          return el ? { id, display: getComputedStyle(el).display } : null;
+        }).filter(Boolean);
+      return {
+        notCancelled,
+        defaultPrevented: ev.defaultPrevented,
+        lazyModals,
+        activeSimCode: window.__appState__.activeSim?.code,
+        screens: window.__appState__.activeSim?.screens?.map(s => s.id),
+      };
     })()`);
     await new Promise(r => setTimeout(r, 400));
 
-    const keyCheck = await evaluate(`(() => window.__appState__.simState.activeScreen)()`);
-    console.log('Screen after pressing 1:', keyCheck);
-    if (keyCheck !== 'reflection') {
-      throw new Error('Keyboard shortcut 1 failed to switch back to reflection screen!');
+    const keyCheck = await evaluate(`(() => ({
+      activeScreen: window.__appState__.simState.activeScreen,
+      homeHidden: document.getElementById('homeView')?.classList.contains('hidden'),
+      activeEl: document.activeElement?.tagName + '#' + (document.activeElement?.id || ''),
+      openModals: [...document.querySelectorAll('.modal-overlay:not(.hidden), #socraticHubModal:not(.hidden), #ekinFizHomeModal:not(.hidden), #sandboxLabModal:not(.hidden), #tf7CmdPalette.is-open, #classroomSessionModal[open]')].map(el => el.id)
+    }))()`);
+    console.log('Screen after pressing 1:', keyCheck.activeScreen);
+    if (keyCheck.activeScreen !== 'reflection') {
+      throw new Error('Keyboard shortcut 1 failed to switch back to reflection screen! State: ' + JSON.stringify({ ...keyCheck, ...dispatchInfo }));
     }
 
     console.log('\n--- TEST 5: Verify Spherical Mirrors (FİZ.11.3.4) PhET Screens ---');

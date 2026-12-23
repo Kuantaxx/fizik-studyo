@@ -1170,7 +1170,7 @@ sup { top: -0.42em; }
 .engine-badge {
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.05em;
 }
@@ -1228,7 +1228,7 @@ sup { top: -0.42em; }
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -1852,7 +1852,6 @@ body.compact-inspector .preset-chip {
   font-variant-numeric: tabular-nums;
 }
 
-
 /* 5. SLIDE-OVER CURRICULUM CATALOG DRAWER */
 .drawer-backdrop {
   position: fixed;
@@ -2382,7 +2381,6 @@ body.inspector-closed .stage-touch-controls {
   background: var(--bg-canvas);
   color: var(--text-primary);
 }
-
 
 .home-inner {
   position: relative;
@@ -3653,7 +3651,6 @@ body.has-screen-tabs { --stage-top: calc(var(--topbar-h) + 53px); }
   }
 }
 
-
 @media (max-width: 480px) {
   .tb-catalog-btn { max-width: calc(100vw - 102px); }
   .telemetry-body {
@@ -3857,7 +3854,7 @@ body[data-view-mode="split"] .probe3d-hud {
   display: flex; flex-direction: column; gap: 2px;
 }
 .rpt-metric > span { font-size: 0.7rem; color: var(--text-muted); }
-.rpt-metric strong { overflow-wrap: anywhere; font-size: 0.9rem; font-family: var(--font-mono); }
+.rpt-metric strong { overflow-wrap: anywhere; font-size: 0.9rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .rpt-table-wrap h4 { font-size: 0.84rem; margin-bottom: 6px; }
 .rpt-unit { font-weight: 500; color: var(--text-secondary); }
 .rpt-table-scroll { overflow-x: auto; }
@@ -3903,7 +3900,7 @@ body[data-view-mode="split"] .probe3d-hud {
   border-radius: var(--r-sm); background: var(--bg-canvas); border: 1px solid var(--border-subtle);
   margin-bottom: 10px;
 }
-.unit-res-val { font-family: var(--font-mono); font-size: 1.05rem; color: var(--accent, #10b981); }
+.unit-res-val { font-family: var(--font-mono); font-size: 1.05rem; color: var(--accent, #10b981); font-variant-numeric: tabular-nums; }
 .unit-dim-info { font-size: 0.78rem; color: var(--text-primary); margin-top: 6px; font-family: var(--font-mono); }
 
 @media print {
@@ -4187,7 +4184,7 @@ body[data-view-mode="split"] .probe3d-hud {
   color: var(--accent-fg);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 16px;
   text-align: center;
@@ -4674,7 +4671,7 @@ body:is([data-view-mode="2d"], [data-view-mode="3d"]) .telemetry-body:focus-visi
 .energy-bar-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
@@ -4807,7 +4804,9 @@ body:has(#timelineBar:not(.hidden)) .lab3d-inspect-bar {
   body:has(#timelineBar:not(.hidden)) .lab3d-inspect-bar {
     bottom: 162px;
   }
-  .stage-pill-bar { left: 10px; bottom: 104px; }
+  .stage-pill-bar { left: 10px; bottom: 58px; }
+  body.timeline-open .stage-pill-bar,
+  body:has(#timelineBar:not(.hidden)) .stage-pill-bar { bottom: 162px; }
   .energy-hud { top: calc(var(--topbar-h) + 52px); left: 10px; width: min(260px, calc(100vw - 20px)); }
   .frame-hud { top: calc(var(--topbar-h) + 8px); max-width: calc(100vw - 20px); flex-wrap: wrap; }
 }
@@ -4822,6 +4821,18 @@ body:has(#timelineBar:not(.hidden)) .lab3d-inspect-bar {
 }
 #enrichmentBadge { flex-shrink: 0; }
 .inspector-head > button { flex-shrink: 0; }
+
+/* Faz 2 UX polish: scroll containment & tabular counters */
+.catalog-drawer,
+.modal-sheet,
+.modal-backdrop .modal-card {
+  overscroll-behavior: contain;
+}
+.ctrl-val,
+.telemetry-val,
+.stopwatch-display {
+  font-variant-numeric: tabular-nums;
+}
 
 [data-theme="projector"] .sim-menu-panel :is(.tb-icon-btn, .rail-btn, .t-btn) {
   color: #1e293b;
@@ -5144,3 +5155,9 @@ body[data-view-mode="2d"] .study-reading { display: none; }
 .project-product span { font-size:14px; line-height:1.35; color:#c7d9e8; }
 .study-sheet select { width:100%; border-radius:6px; padding:8px; color:var(--text-primary); background:var(--bg-elevated); border:1px solid var(--border-strong); font:inherit; }
 .study-citation { border-inline-start:3px solid var(--accent); padding-inline-start:9px; }
+
+/* Satır içi değer düzenleme */
+.ctrl-val[role="button"] { cursor: text; border-radius: 6px; }
+.ctrl-val[role="button"]:hover { background: rgba(127,127,127,.14); }
+.ctrl-val[role="button"]:focus-visible, .touch-chip-body:focus-visible { outline: 2px solid #4c8dff; outline-offset: 2px; }
+.ctrl-val-edit { font: inherit; font-variant-numeric: tabular-nums; padding: 0 4px; border-radius: 6px; border: 1px solid #4c8dff; background: transparent; color: inherit; }

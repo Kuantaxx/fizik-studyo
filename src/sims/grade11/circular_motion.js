@@ -4,8 +4,9 @@
  */
 import { CONST, clamp, conicalPendulum, fmt, rad2deg } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 
-const G = CONST.g || 9.81;
+const G = CONST.g || 10;
 
 export const GRADE11_CIRCULAR_EXTRA = [
   /* =========================================================================
@@ -17,7 +18,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Düzgün Çembersel Hareket: Yatay Viraj',
+    title: 'Yatay Viraj',
     relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10'],
     skill: 'FBAB9 • Bilimsel Muhakeme ve Modelleme',
     outcome: 'Yatay bir virajda savrulma sınırını etkileyen değişkenleri deney verileriyle araştırır.',
@@ -37,7 +38,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
     controls: [
       { id: 'r', label: 'Viraj Yarıçapı', min: 20, max: 100, step: 5, default: 50, unit: 'm' },
       { id: 'v', label: 'Araç Sürati', min: 5, max: 35, step: 1, default: 16, unit: 'm/s' },
-      { id: 'mu', label: 'Sürtünme Katsayısı (μₛ)', min: 0.15, max: 0.95, step: 0.05, default: 0.70, unit: '' },
+      { id: 'mu', label: 'Sürtünme Katsayısı', min: 0.15, max: 0.95, step: 0.05, default: 0.70, unit: '' },
       { id: 'm', label: 'Araç Kütlesi', min: 800, max: 2400, step: 100, default: 1200, unit: 'kg' }
     ],
     presets: [
@@ -58,6 +59,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
     },
     init(st) {
       st.angle = -Math.PI * 0.65;
+      st.travel = 0;
       st.skidding = false;
       st.carX = st.r * Math.cos(st.angle);
       st.carY = st.r * Math.sin(st.angle);
@@ -68,7 +70,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
     },
     onControlChange(st) {
       const vMax = Math.sqrt(st.mu * G * st.r);
-      if (st.v <= vMax) {
+      if (!st.skidding || st.v <= vMax) {
         st.skidding = false;
         st.skidTrail = [];
         st.carX = st.r * Math.cos(st.angle);
@@ -83,6 +85,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
       const omega = st.v / Math.max(1, st.r);
       if (st.v <= vMax && !st.skidding) {
         st.angle += omega * dt;
+        st.travel += st.v * dt;
         st.carX = st.r * Math.cos(st.angle);
         st.carY = st.r * Math.sin(st.angle);
         st.vx = -st.v * Math.sin(st.angle);
@@ -92,14 +95,20 @@ export const GRADE11_CIRCULAR_EXTRA = [
           st.skidding = true;
           st.skidTrail = [{ x: st.carX, y: st.carY }];
         }
-        // Partial inward friction curves the skid slightly while drifting outward
-        const dist = Math.max(1, Math.hypot(st.carX, st.carY));
-        const ax = -(st.mu * G) * (st.carX / dist);
-        const ay = -(st.mu * G) * (st.carY / dist);
-        st.vx += ax * dt * 0.45;
-        st.vy += ay * dt * 0.45;
-        st.carX += st.vx * dt;
-        st.carY += st.vy * dt;
+        // Kinetic friction opposes the instantaneous velocity vector during skidding
+        const muK = Math.max(0.05, st.mu * 0.78);
+        const speed = Math.hypot(st.vx, st.vy);
+        const decel = muK * G;
+        const slideTime = Math.min(dt, speed / decel);
+        const distance = slideTime * (speed - 0.5 * decel * slideTime);
+        const heading = st.angle + Math.PI / 2;
+        const remaining = Math.max(0, speed - decel * dt);
+        st.travel += distance;
+        st.carX += Math.cos(heading) * distance;
+        st.carY += Math.sin(heading) * distance;
+        st.vx = Math.cos(heading) * remaining;
+        st.vy = Math.sin(heading) * remaining;
+        if (!remaining) st.finished = true;
         st.skidTrail.push({ x: st.carX, y: st.carY });
         if (st.skidTrail.length > 90) st.skidTrail.shift();
         if (Math.hypot(st.carX, st.carY) > st.r * 1.55) {
@@ -120,12 +129,22 @@ export const GRADE11_CIRCULAR_EXTRA = [
 
       ctx.save();
       const apron = rPx * 1.54;
-      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.24)' : 'rgba(255, 255, 255, 0.36)';
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
-      ctx.lineWidth = 1.3;
+      const apronGrad = ctx.createRadialGradient(c.x, c.y, rPx * 0.25, c.x, c.y, apron * 1.25);
+      if (isSafe) {
+        apronGrad.addColorStop(0, lab.isDark ? 'rgba(16, 185, 129, 0.10)' : 'rgba(236, 253, 245, 0.50)');
+      } else {
+        apronGrad.addColorStop(0, lab.isDark ? 'rgba(239, 68, 68, 0.14)' : 'rgba(254, 226, 226, 0.48)');
+      }
+      apronGrad.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.34)' : 'rgba(241, 245, 249, 0.42)');
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = apronGrad;
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(15, 107, 99, 0.28)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.roundRect(c.x - apron, c.y - apron, apron * 2, apron * 2, 14);
       ctx.fill();
+      ctx.shadowBlur = 0;
       ctx.stroke();
 
       // Marked runoff surrounds a single asphalt lane with surveyed entry and exit lines.
@@ -186,7 +205,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
 
       // Dual rubber tire skid tracks when skidding
       if (st.skidTrail.length > 1) {
-        const heading0 = Math.atan2(-st.vy, st.vx);
+        const heading0 = -(st.angle + Math.PI / 2);
         const nx = -Math.sin(heading0) * 5;
         const ny = Math.cos(heading0) * 5;
         for (const sign of [-1, 1]) {
@@ -205,36 +224,47 @@ export const GRADE11_CIRCULAR_EXTRA = [
       // Unified top-down fastback touring sedan oriented along velocity (scaled with mass m)
       const mNorm = clamp((st.m - 800) / 1600, 0, 1);
       const mScale = 0.78 + mNorm * 0.48;
-      const heading = Math.atan2(-st.vy, st.vx);
+      const heading = -(st.angle + Math.PI / 2);
       const cw = clamp(roadW * (0.76 + mNorm * 0.34), 21, 44);
-      lab.drawCarPx(pCar.x, pCar.y, cw, cw * 0.54, {
-        view: 'top',
-        color: isSafe ? '#ea580c' : '#dc2626',
-        angleRad: heading + (st.skidding ? 0.28 : 0),
-        headlights: true,
-        beamLen: 24,
-        braking: !isSafe
+      const carAng = heading + (st.skidding ? 0.28 : 0);
+      const topDrawn = drawSimSprite(ctx, 'car_topdown', pCar.x, pCar.y, cw * 1.24, {
+        maxH: cw * 0.72,
+        angle: carAng,
+        shadow: true,
+        shadowBlur: 7,
+        shadowOffsetY: 2
       });
+      if (!topDrawn) {
+        lab.drawCarPx(pCar.x, pCar.y, cw, cw * 0.54, {
+          view: 'top',
+          color: isSafe ? '#ea580c' : '#dc2626',
+          angleRad: carAng,
+          headlights: true,
+          beamLen: 24,
+          braking: !isSafe
+        });
+      }
 
       // Force & velocity vectors (force vector scales with m while v_max stays independent)
       if (lab.showVectors) {
         const vScale = (st.r * 0.42) / Math.max(10, st.v);
         lab.drawVector(st.carX, st.carY, st.vx * vScale, st.vy * vScale, { color: PALETTE.emerald, label: 'v' });
-        const dist = Math.max(1, Math.hypot(st.carX, st.carY));
-        const fRatio = clamp((st.v * st.v) / Math.max(1, st.mu * G * st.r), 0.15, 1.0);
-        const fLen = st.r * 0.40 * fRatio * mScale;
-        lab.drawVector(
-          st.carX,
-          st.carY,
-          -(st.carX / dist) * fLen,
-          -(st.carY / dist) * fLen,
-          { color: PALETTE.red, label: 'f_s' }
-        );
+        // Static friction points inward. Sliding friction opposes motion.
+        const speed = Math.hypot(st.vx, st.vy);
+        const norm = st.skidding ? speed : Math.hypot(st.carX, st.carY);
+        const ratio = st.skidding ? 0.78 : Math.min(1, st.v ** 2 / (st.mu * G * st.r));
+        if (norm > 0) {
+          const length = st.r * 0.40 * ratio * mScale / norm;
+          lab.drawVector(st.carX, st.carY,
+            -(st.skidding ? st.vx : st.carX) * length,
+            -(st.skidding ? st.vy : st.carY) * length,
+            { color: PALETTE.red, label: st.skidding ? 'f_k' : 'f_s' });
+        }
       }
 
       const roadLabel = st.mu <= 0.25 ? 'Buzlu' : st.mu <= 0.45 ? 'Islak' : 'Kuru Asfalt';
       lab.queueLabel(
-        `${roadLabel} · ${isSafe ? 'Virajda' : 'Savruluyor'} · ${fmt(st.v, 0)} m/s`,
+        `${roadLabel} · ${isSafe ? 'Virajda' : 'Savruluyor'} · ${fmt(Math.hypot(st.vx, st.vy), 1)} m/s`,
         0,
         st.r * 1.24,
         { color: isSafe ? PALETTE.emerald : PALETTE.red }
@@ -317,7 +347,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Düzgün Çembersel Hareket: Konik Sarkaç',
+    title: 'Konik Sarkaç',
     relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10'],
     skill: 'FBAB9 • Matematiksel Modelleme',
     outcome: 'Kütle, ip uzunluğu ve açısal hızın koni açısı ve ip gerilmesiyle ilişkisini ölçüm sonuçlarıyla araştırır.',
@@ -712,38 +742,45 @@ export const GRADE11_CIRCULAR_EXTRA = [
       ctx.arc(pBob.x, pBob.y, bobR * 2.1, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.44)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 3;
-      const bobGrad = ctx.createRadialGradient(
-        pBob.x - bobR * 0.36,
-        pBob.y - bobR * 0.36,
-        bobR * 0.08,
-        pBob.x,
-        pBob.y,
-        bobR
-      );
-      bobGrad.addColorStop(0, '#fef9c3');
-      bobGrad.addColorStop(0.28, '#fb923c');
-      bobGrad.addColorStop(0.76, '#c2410c');
-      bobGrad.addColorStop(1, '#431407');
-      ctx.fillStyle = bobGrad;
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(pBob.x, pBob.y, bobR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowColor = 'transparent';
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetY = 0;
-      ctx.stroke();
-      ctx.restore();
+      const bobDrawn = drawSimSprite(ctx, 'brass_bob', pBob.x, pBob.y, bobR * 2.18, {
+        shadow: true,
+        shadowBlur: 10,
+        shadowOffsetY: 3
+      });
+      if (!bobDrawn) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.44)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        const bobGrad = ctx.createRadialGradient(
+          pBob.x - bobR * 0.36,
+          pBob.y - bobR * 0.36,
+          bobR * 0.08,
+          pBob.x,
+          pBob.y,
+          bobR
+        );
+        bobGrad.addColorStop(0, '#fef9c3');
+        bobGrad.addColorStop(0.28, '#fb923c');
+        bobGrad.addColorStop(0.76, '#c2410c');
+        bobGrad.addColorStop(1, '#431407');
+        ctx.fillStyle = bobGrad;
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(pBob.x, pBob.y, bobR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.stroke();
+        ctx.restore();
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.beginPath();
-      ctx.arc(pBob.x - bobR * 0.34, pBob.y - bobR * 0.34, Math.max(1.8, bobR * 0.16), 0, Math.PI * 2);
-      ctx.fill();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+        ctx.arc(pBob.x - bobR * 0.34, pBob.y - bobR * 0.34, Math.max(1.8, bobR * 0.16), 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // 8. Force vectors scaled proportionally with mass m (θ and ω_kritik remain independent)
       if (lab.showVectors) {
@@ -822,7 +859,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Düzgün Çembersel Hareket: Döner Silindir',
+    title: 'Döner Silindir',
     relatedCodes: ['FİZ.11.1.9', 'FİZ.11.1.10', 'FİZ.11.1.10-yatay'],
     skill: 'FBAB9 • Kuvvet Analizi ve Modelleme',
     outcome: 'Döner silindirde cismin hareketini gözlemler ve kuvvet oklarını kullanarak yorumlar.',
@@ -842,7 +879,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
     controls: [
       { id: 'r', label: 'Silindir Yarıçapı', min: 2.0, max: 6.0, step: 0.5, default: 3.5, unit: 'm' },
       { id: 'omega', label: 'Açısal Hız', min: 1.0, max: 4.5, step: 0.1, default: 2.8, unit: 'rad/s' },
-      { id: 'mu', label: 'Duvar Sürtünmesi (μₛ)', min: 0.20, max: 0.80, step: 0.05, default: 0.45, unit: '' },
+      { id: 'mu', label: 'Duvar Sürtünmesi', min: 0.20, max: 0.80, step: 0.05, default: 0.45, unit: '' },
       { id: 'm', label: 'Kütle', min: 20, max: 100, step: 10, default: 60, unit: 'kg' }
     ],
     presets: [
@@ -1428,9 +1465,10 @@ export const GRADE11_CIRCULAR_EXTRA = [
           st.vx = dir * v * Math.cos(st.phi);
           st.vy = dir * v * Math.sin(st.phi);
         } else if (vSq <= 0.02 && Math.cos(st.phi) >= 0) {
-          // Alt yarıda ip gevşemez; cisim sarkaç gibi geri salınır
+          // Alt yarıda ip gevşemez; cisim sarkaç gibi geri salınır (dt-bağımlı)
           st.dir = -dir;
-          st.phi = (st.phi + st.dir * 0.02 + Math.PI * 2) % (Math.PI * 2);
+          const stepAng = Math.min(0.06, Math.max(0.002, (G * Math.abs(Math.sin(st.phi)) / Math.max(0.2, st.r)) * dt * dt * 0.5 + 0.002));
+          st.phi = (st.phi + st.dir * stepAng + Math.PI * 2) % (Math.PI * 2);
           const vNext = Math.sqrt(Math.max(0, st.v0 * st.v0 - 2 * G * st.r * (1 - Math.cos(st.phi))));
           st.x = st.r * Math.sin(st.phi);
           st.y = -st.r * Math.cos(st.phi);
@@ -1442,6 +1480,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
           const nextVSq = st.v0 * st.v0 - 2 * G * st.r * (1 - Math.cos(nextPhi));
           if (nextVSq < 0 && Math.cos(nextPhi) >= 0) {
             st.dir = -dir;
+            st.phi = Math.max(0, st.phi + st.dir * Math.min(0.015, (v / st.r) * dt * 0.5));
           } else {
             st.phi = ((nextPhi % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
           }
@@ -1452,9 +1491,10 @@ export const GRADE11_CIRCULAR_EXTRA = [
           st.vy = (st.dir || 1) * vCurr * Math.sin(st.phi);
         }
       } else {
+        // Semi-implicit Euler preserves ballistic arc better
         st.vy -= G * dt;
         st.x += st.vx * dt;
-        st.y += st.vy * dt;
+        st.y += (st.vy + 0.5 * G * dt) * dt;
         if (st.y < -st.r * 1.35) {
           st.finished = true;
         }
@@ -1667,51 +1707,69 @@ export const GRADE11_CIRCULAR_EXTRA = [
       ctx.arc(c.x, c.y, 3.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // 3D-shaded spherical brass/orange bob scaled with mass st.m
+      // Photorealistic brass pendulum bob (or chrome sphere on detachment) with procedural fallback
       const mNorm = clamp((st.m - 0.5) / 3.5, 0, 1);
       const bobR = clamp(10.5 + mNorm * 7.5, 10, 19);
       const dxC = c.x - pBob.x;
       const dyC = c.y - pBob.y;
       const dC = Math.max(1, Math.hypot(dxC, dyC));
-      if (!st.detached) {
-        ctx.strokeStyle = '#fde68a';
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.arc(pBob.x + (dxC / dC) * (bobR + 1.4), pBob.y + (dyC / dC) * (bobR + 1.4), 3.1, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-      ctx.shadowBlur = 9;
-      ctx.shadowOffsetY = 3;
-      const bobGrad = ctx.createRadialGradient(
-        pBob.x - bobR * 0.36, pBob.y - bobR * 0.36, bobR * 0.08,
-        pBob.x, pBob.y, bobR
+      const bobAngle = Math.atan2(dyC, dxC) + Math.PI * 0.5;
+      const bobSpriteDrawn = drawSimSprite(
+        ctx,
+        st.detached ? 'chrome_sphere' : 'brass_bob',
+        pBob.x,
+        pBob.y,
+        0,
+        {
+          targetH: st.detached ? bobR * 2.08 : bobR * 2.45,
+          anchorY: 'center',
+          angle: st.detached ? 0 : bobAngle,
+          shadow: true,
+          shadowBlur: 9,
+          shadowOffsetY: 3
+        }
       );
-      if (st.detached) {
-        bobGrad.addColorStop(0, '#fecaca');
-        bobGrad.addColorStop(0.32, '#ef4444');
-        bobGrad.addColorStop(0.82, '#b91c1c');
-        bobGrad.addColorStop(1, '#450a0a');
-      } else {
-        bobGrad.addColorStop(0, '#fef9c3');
-        bobGrad.addColorStop(0.28, '#fb923c');
-        bobGrad.addColorStop(0.76, '#ea580c');
-        bobGrad.addColorStop(1, '#431407');
+      if (!bobSpriteDrawn) {
+        if (!st.detached) {
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(pBob.x + (dxC / dC) * (bobR + 1.4), pBob.y + (dyC / dC) * (bobR + 1.4), 3.1, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 9;
+        ctx.shadowOffsetY = 3;
+        const bobGrad = ctx.createRadialGradient(
+          pBob.x - bobR * 0.36, pBob.y - bobR * 0.36, bobR * 0.08,
+          pBob.x, pBob.y, bobR
+        );
+        if (st.detached) {
+          bobGrad.addColorStop(0, '#fecaca');
+          bobGrad.addColorStop(0.32, '#ef4444');
+          bobGrad.addColorStop(0.82, '#b91c1c');
+          bobGrad.addColorStop(1, '#450a0a');
+        } else {
+          bobGrad.addColorStop(0, '#fef9c3');
+          bobGrad.addColorStop(0.28, '#fb923c');
+          bobGrad.addColorStop(0.76, '#ea580c');
+          bobGrad.addColorStop(1, '#431407');
+        }
+        ctx.fillStyle = bobGrad;
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(pBob.x, pBob.y, bobR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+        ctx.arc(pBob.x - bobR * 0.34, pBob.y - bobR * 0.34, Math.max(1.8, bobR * 0.16), 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.fillStyle = bobGrad;
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(pBob.x, pBob.y, bobR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowColor = 'transparent';
-      ctx.stroke();
-      ctx.restore();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.beginPath();
-      ctx.arc(pBob.x - bobR * 0.34, pBob.y - bobR * 0.34, Math.max(1.8, bobR * 0.16), 0, Math.PI * 2);
-      ctx.fill();
 
       // Vectors
       if (lab.showVectors) {
@@ -1755,7 +1813,7 @@ export const GRADE11_CIRCULAR_EXTRA = [
         headers: ['r (m)', 'v₀ (m/s)', 'm (kg)', 'φ (°)', 'v (m/s)', 'T (N)', 'T_üst (N)'],
         row: [fmt(st.r, 1), fmt(st.v0, 1), fmt(st.m, 1), fmt(angleDeg, 0), fmt(vNow, 2), fmt(tNow, 1), fmt(tTop, 1)],
         plot: {
-          title: 'İp Gerilmesi – Yörünge Açısı (0° Alt · 180° Üst)',
+          title: 'İp Gerilmesi – Yörünge Açısı',
           xLabel: 'Açı φ (°)',
           yLabel: 'Gerilme Kuvveti T (N)',
           xMin: 0,

@@ -447,7 +447,7 @@ export const CURRICULUM_PRESETS = [
   // =========================================================================
   // 9. SINIF (40 deney)
   // =========================================================================
-  entry('FİZ.9.1.1', 9, 'mechanics', 'model', 'Fizik Bilimi ve Diğer Disiplinler',
+  entry('FİZ.9.1.1', 9, 'mechanics', 'model', 'Fizik Bilimi ve Diğer Disiplinlerle İlişkisi',
     'Kavramsal model: Basit sarkacı bırakıp süre ve genlik değişimini gözlemleyerek ölçüm al.',
     mkMechanics({
       blocks: [{ k: 'b', x: 558, y: 238, mass: 1.8, size: 32, color: '#38bdf8' }],
@@ -463,7 +463,7 @@ export const CURRICULUM_PRESETS = [
       ],
     })),
 
-  entry('FİZ.9.1.2', 9, 'optics', 'model', 'Fiziğin Alt Dalları',
+  entry('FİZ.9.1.2', 9, 'optics', 'model', 'Fiziğin Alt Dalları ve Teknolojik Uygulamalar',
     'Kavramsal model: Beyaz ışığı mercek ve prizmadan geçirerek optik ve elektromanyetizma etkileşimini incele.',
     mkOptics([
       { type: 'white', x: 96, y: 260, halfLen: 26 },
@@ -472,7 +472,7 @@ export const CURRICULUM_PRESETS = [
       { type: 'screen', x: 640, y: 422, angle: 82, halfLen: 130 },
     ], 2)),
 
-  entry('FİZ.9.1.3', 9, 'optics', 'model', 'Bilime Yön Verenler',
+  entry('FİZ.9.1.3', 9, 'optics', 'model', 'Fizik Bilimine Yön Verenler',
     'Kavramsal model: Newton’ın prizma deneyini yinele; prizma açısını çevirip tayf ayrışmasını ölç.',
     mkOptics([
       { type: 'white', x: 160, y: 215, angle: 4, halfLen: 26 },
@@ -480,7 +480,7 @@ export const CURRICULUM_PRESETS = [
       { type: 'screen', x: 520, y: 410, angle: 86, halfLen: 205 },
     ], 1)),
 
-  entry('FİZ.9.1.4', 9, 'quantum', 'model', 'Bilimsel Araştırma Merkezleri ve Kariyer Keşfi',
+  entry('FİZ.9.1.4', 9, 'quantum', 'model', 'Bilimsel Araştırma Merkezleri',
     'Kavramsal model: Yüksek enerjili morötesi demeti platin katoda düşürerek parçacık/foton eşiğini incele.',
     mkQuantum([
       { type: 'source', x: 175, y: 260, wavelength: 195, intensity: 95 },
@@ -525,7 +525,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0,
     })),
 
-  entry('FİZ.9.2.4-zengin', 9, 'mechanics', 'native', 'Ölçekli Vektörlerin Bileşkesi (k₁A + k₂B + k₃C)',
+  entry('FİZ.9.2.4-zengin', 9, 'mechanics', 'native', 'Ölçekli Vektörlerin Bileşkesi',
     'Üç kuvvet vektörünün katsayılarını değiştirip yatay ve düşey bileşkenin bloğu nasıl ivmelendirdiğini incele.',
     mkMechanics({
       blocks: [{ k: 'a', x: 420, floor: true, mass: 5.0, size: 44, color: '#f97316' }],
@@ -537,7 +537,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0,
     })),
 
-  entry('FİZ.9.2.4-destek', 9, 'mechanics', 'native', 'İki Vektörün Adım Adım Toplanması (Kareli Düzlem)',
+  entry('FİZ.9.2.4-destek', 9, 'mechanics', 'native', 'İki Vektörün Toplanması',
     '30 N ve 40 N’luk iki kuvveti incele; açılarını 0°, 90° ve 180° yaparak bileşkenin sınır değerlerini ölç.',
     mkMechanics({
       blocks: [{ k: 'a', x: 330, floor: true, mass: 5.0, size: 40, color: '#22c55e' }],
@@ -559,7 +559,7 @@ export const CURRICULUM_PRESETS = [
       magnetic: false,
     })),
 
-  entry('FİZ.9.2.6', 9, 'mechanics', 'native', 'Hareketin Temel Kavramları (Konum, Yol, Yer Değiştirme, Sürat, Hız)',
+  entry('FİZ.9.2.6', 9, 'mechanics', 'native', 'Hareketin Temel Kavramları',
     'Bloğu duvarlar arasında yansıt; toplam aldığı yolun yer değiştirmeden nasıl ayrıldığını izden takip et.',
     mkMechanics({
       blocks: [{ k: 'a', x: 680, floor: true, mass: 1.5, size: 36, vx: 9, color: '#06b6d4' }],
@@ -567,7 +567,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 1,
     })),
 
-  entry('FİZ.9.2.6-zengin', 9, 'mechanics', 'model', 'Sürat Göstergesinden Hız Göstergesine (Pusula + GPS)',
+  entry('FİZ.9.2.6-zengin', 9, 'mechanics', 'model', 'Sürat Göstergesinden Hız Göstergesine',
     'Kavramsal model: Eşit başlangıç süratli (7 m/s) fakat zıt yönlü iki bloğun hız işaretlerini karşılaştır.',
     mkMechanics({
       blocks: [
@@ -578,7 +578,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 1,
     })),
 
-  entry('FİZ.9.2.7', 9, 'mechanics', 'native', 'Lunapark Hareket Haritası (Öteleme, Dönme ve Titreşim)',
+  entry('FİZ.9.2.7', 9, 'mechanics', 'native', 'Lunapark Hareket Haritası',
     'Öteleme (sol blok), titreşim (orta yay) ve dönme/salınım (sağ sarkaç) hareketlerini aynı anda başlat.',
     mkMechanics({
       blocks: [
@@ -591,7 +591,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0,
     })),
 
-  entry('FİZ.9.3.1', 9, 'mechanics', 'model', 'Basınç ve Yüzey Alanı (Katı Basıncı)',
+  entry('FİZ.9.3.1', 9, 'mechanics', 'model', 'Katı Basıncı ve Yüzey Alanı',
     'Kavramsal model: Farklı ağırlık ve boyutlardaki üç bloğu seçip kütle/yüzey oranı (P = G/A) hesabı yap.',
     mkMechanics({
       blocks: [
@@ -610,7 +610,7 @@ export const CURRICULUM_PRESETS = [
     'Kavramsal model: Zeytinyağında (910 kg/m³) belirli derinlikteki basıncı kaydedip suyla (1000 kg/m³) kıyasla.',
     mkFluids({ fluidKey: 'oil', fluidMass: 12.6, probeDepth: 0.8, blocks: [] })),
 
-  entry('FİZ.9.3.3', 9, 'fluids', 'model', 'Sıvılarda Basıncın Günlük Hayat Uygulamaları (Pascal İlkesi ve Hidrolik)',
+  entry('FİZ.9.3.3', 9, 'fluids', 'model', 'Sıvılarda Basıncın Günlük Hayat Uygulamaları',
     'Kavramsal model: Ağır bloğu suya daldırınca yükselen seviyenin derinlikteki basıncı nasıl artırdığını ölç.',
     mkFluids({
       fluidKey: 'water', fluidMass: 13.5, probeDepth: 0.9,
@@ -625,7 +625,7 @@ export const CURRICULUM_PRESETS = [
     'Pistonu sürükleyerek kapalı kaptaki gaz basıncının canlı manometredeki değişimini kaydet.',
     mkGas({ volume: 14, temperature: 300, amount: 0.6, mode: 'volume' })),
 
-  entry('FİZ.9.3.5', 9, 'fluids', 'native', 'Kaldırma Kuvvetini Etkileyen Değişkenler (Arşimet İlkesi)',
+  entry('FİZ.9.3.5', 9, 'fluids', 'native', 'Kaldırma Kuvvetini Etkileyen Değişkenler',
     'Ahşap, alüminyum ve demir numunelerini suya bırakıp kaldırma kuvveti ile ağırlığı karşılaştır.',
     mkFluids({
       fluidKey: 'water', fluidMass: 14, probeDepth: 0.5,
@@ -653,7 +653,7 @@ export const CURRICULUM_PRESETS = [
       ],
     })),
 
-  entry('FİZ.9.3.5-destek', 9, 'fluids', 'native', 'Yüzen Bardağa Madenî Para Ekleme (Kaldırma Kuvveti)',
+  entry('FİZ.9.3.5-destek', 9, 'fluids', 'native', 'Yüzen Bardağa Madenî Para Ekleme',
     'Farklı kütlelerdeki üç ahşap bloğun batan hacimlerini ve dengeye geldiği seviyeleri karşılaştır.',
     mkFluids({
       fluidKey: 'water', fluidMass: 14, probeDepth: 0.4,
@@ -671,15 +671,15 @@ export const CURRICULUM_PRESETS = [
       blocks: [{ matKey: 'gold', xf: 0.46, dy: 30, mass: 5.5 }],
     })),
 
-  entry('FİZ.9.3.7', 9, 'gas', 'model', 'Akışkanlarda Sürat–Basınç İlişkisi: Bernoulli İlkesi (Venturi Borusu)',
+  entry('FİZ.9.3.7', 9, 'gas', 'model', 'Akışkanlarda Sürat ve Basınç İlişkisi',
     'Kavramsal model: Kesit/hacim sıkıştırması ile manometredeki statik basınç farkını karşılaştır.',
     mkGas({ volume: 8, temperature: 310, amount: 0.55, mode: 'volume' })),
 
-  entry('FİZ.9.3.7-kanat', 9, 'gas', 'model', 'Bernoulli İlkesi: Kanat ve Çatı',
+  entry('FİZ.9.3.7-kanat', 9, 'gas', 'model', 'Kanat ve Çatıda Bernoulli İlkesi',
     'Kavramsal model: Geniş hacimde düşen basıncı dar hacimdeki yüksek basınçla kıyaslayarak kaldırma farkını tartış.',
     mkGas({ volume: 22, temperature: 295, amount: 0.45, mode: 'volume' })),
 
-  entry('FİZ.9.3.7-zengin', 9, 'mechanics', 'model', 'Motorsuz Model Uçak (Planör) ve Süzülme Menzili',
+  entry('FİZ.9.3.7-zengin', 9, 'mechanics', 'model', 'Planör ve Süzülme Menzili',
     'Kavramsal model: Yüksekten güçlü yatay hızla ve hafif yukarı kaldırma kuvvetiyle bırakılan bloğun menzilini ölç.',
     mkMechanics({
       blocks: [{ k: 'g', x: 96, y: 120, mass: 1.0, size: 28, vx: 13, vy: 0, color: '#38bdf8' }],
@@ -688,7 +688,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 0.2,
     })),
 
-  entry('FİZ.9.3.7-destek', 9, 'gas', 'model', 'İki Kâğıt Arasına Üfleme (Bernoulli Gösteri Deneyi)',
+  entry('FİZ.9.3.7-destek', 9, 'gas', 'model', 'İki Kâğıt Arasına Üfleme Deneyi',
     'Kavramsal model: Pistonu hızla dışa çekerek düşük basınç bölgesinin manometredeki düşüşünü gözlemle.',
     mkGas({ volume: 18, temperature: 290, amount: 0.35, mode: 'volume' })),
 
@@ -700,7 +700,7 @@ export const CURRICULUM_PRESETS = [
     'Su kütlesini 0,2 kg ile 0,8 kg arasında değiştirip aynı ısıda sıcaklık artışının nasıl değiştiğini ölç.',
     mkHeat({ mode: 'heating', massA: 0.80, massB: 0.12, tempA: 18, tempB: 20, power: 1600, conductance: 16 })),
 
-  entry('FİZ.9.4.2-zengin', 9, 'gas', 'model', 'Özel Termometre Tasarımı ve Ölçeklendirme (°X – °C – K)',
+  entry('FİZ.9.4.2-zengin', 9, 'gas', 'model', 'Özel Termometre Tasarımı ve Ölçeklendirme',
     'Kavramsal model: Sabit hacimde sıcaklığı (K) değiştirip basınçla doğrusal ölçeklendirme eğrisi oluştur.',
     mkGas({ volume: 12, temperature: 273, amount: 0.50, mode: 'temperature' })),
 
@@ -740,7 +740,7 @@ export const CURRICULUM_PRESETS = [
     'Kavramsal model: Yüksek ısıl iletim katsayısıyla (G = 85 W/K) demir–su sıcaklık eşitleme hızını ölç.',
     mkHeat({ mode: 'exchange', massA: 0.25, massB: 0.40, tempA: 22, tempB: 90, conductance: 85, material: 'iron' })),
 
-  entry('FİZ.9.4.6-zengin', 9, 'heat', 'model', 'Çok Katmanlı Bina Isı Yalıtımı ve U-Değeri',
+  entry('FİZ.9.4.6-zengin', 9, 'heat', 'model', 'Çok Katmanlı Bina Isı Yalıtımı',
     'Kavramsal model: Düşük ısıl geçirgenlikle (G = 4 W/K) yalıtımlı yapının sıcaklığını ne kadar koruduğunu ölç.',
     mkHeat({ mode: 'cooling', massA: 0.45, massB: 0.12, tempA: 68, tempB: 8, conductance: 4 })),
 
@@ -755,7 +755,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 1,
     })),
 
-  entry('FİZ.10.1.1-destek', 10, 'mechanics', 'native', 'Günlük Hayattan Adım Adım Hareket Grafiği Okuma',
+  entry('FİZ.10.1.1-destek', 10, 'mechanics', 'native', 'Hareket Grafiği Okuma',
     'Aynı yönde farklı sabit hızlarla (3 m/s ve 6,5 m/s) hareket eden iki bloğun yakalama anını gözlemle.',
     mkMechanics({
       blocks: [
@@ -766,7 +766,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 1,
     })),
 
-  entry('FİZ.10.1.2', 10, 'mechanics', 'native', 'İvme ve Hız Değişimi (Bir Boyutta Sabit İvmeli Hareket)',
+  entry('FİZ.10.1.2', 10, 'mechanics', 'native', 'İvme ve Hız Değişimi',
     '2 kg bloğa 8 N sabit net kuvvet uygulayarak a = 4 m/s² düzgün hızlanmayı izle ve ölç.',
     mkMechanics({
       blocks: [{ k: 'a', x: 110, floor: true, mass: 2.0, size: 36, vx: 0, color: '#f97316' }],
@@ -808,7 +808,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.2,
     })),
 
-  entry('FİZ.10.2.2', 10, 'mechanics', 'native', 'Kule Vinçte İş ve Güç',
+  entry('FİZ.10.2.2', 10, 'mechanics', 'native', 'İş ve Güç',
     'Karşı ağırlık (5 kg) ile yükselen yükün (2,5 kg) yükselme süresini değiştirip yapılan işi ve gücü hesapla.',
     mkMechanics({
       blocks: [
@@ -858,7 +858,7 @@ export const CURRICULUM_PRESETS = [
       select: 'load',
     })),
 
-  entry('FİZ.10.2.5-zengin', 10, 'circuit', 'native', 'Enerji Tasarruflu Aydınlatma ve Akıllı Bina Modeli',
+  entry('FİZ.10.2.5-zengin', 10, 'circuit', 'native', 'Enerji Tasarruflu Aydınlatma',
     'LDR üzerindeki ortam ışığını azaltıp artırarak LED akımının ve enerji tüketiminin değişimini incele.',
     mkCircuit({
       components: [
@@ -874,7 +874,7 @@ export const CURRICULUM_PRESETS = [
       select: 'ldr',
     })),
 
-  entry('FİZ.10.3.1', 10, 'circuit', 'native', 'Basit Devre ve Su Tesisatı',
+  entry('FİZ.10.3.1', 10, 'circuit', 'native', 'Elektrik Devresi ve Potansiyel Farkı',
     'En yalın kapalı devrede pil gerilimini değiştirip anahtarı açarak akım döngüsünü gözlemle.',
     mkCircuit({
       components: [
@@ -888,7 +888,7 @@ export const CURRICULUM_PRESETS = [
       select: 'bat',
     })),
 
-  entry('FİZ.10.3.2', 10, 'circuit', 'model', 'Elektrik Yükünün Hareketi ve Elektrik Akımı (Katı–Sıvı İletimi)',
+  entry('FİZ.10.3.2', 10, 'circuit', 'model', 'Elektrik Yükünün Hareketi ve Akım',
     'Kavramsal model: Düşük dirençli metal kol (5 Ω) ile yüksek dirençli çözelti kolunun (120 Ω) akımlarını kıyasla.',
     mkCircuit({
       components: [
@@ -937,7 +937,7 @@ export const CURRICULUM_PRESETS = [
       select: 'rheo',
     })),
 
-  entry('FİZ.10.3.3-zengin', 10, 'circuit', 'native', 'Sıcaklığın Dirence Etkisi ve Direnç Renk Kodları',
+  entry('FİZ.10.3.3-zengin', 10, 'circuit', 'native', 'Sıcaklık ve Direnç Renk Kodları',
     'Termistörü seçip sıcaklığı 0 °C’den 80 °C’ye çıkar; akım ve gerilimden direnç eğrisini gözlemle.',
     mkCircuit({
       components: [
@@ -953,7 +953,7 @@ export const CURRICULUM_PRESETS = [
       select: 'ntc',
     })),
 
-  entry('FİZ.10.3.4', 10, 'circuit', 'native', 'Dirençlerin Seri, Paralel ve Birleşik Bağlanması (Karışık Devre)',
+  entry('FİZ.10.3.4', 10, 'circuit', 'native', 'Dirençlerin Seri, Paralel ve Birleşik Bağlanması',
     'Seri 15 Ω dirence bağlı paralel 30 Ω ve 60 Ω kollardaki eşdeğer direnci (35 Ω) ve akım paylaşımını ölç.',
     mkCircuit({
       components: [
@@ -1021,7 +1021,7 @@ export const CURRICULUM_PRESETS = [
       select: 'rx',
     })),
 
-  entry('FİZ.10.3.4-destek', 10, 'circuit', 'native', 'Temel Seri ve Paralel Devre (Rehberli Veri Tablosu)',
+  entry('FİZ.10.3.4-destek', 10, 'circuit', 'native', 'Temel Seri ve Paralel Devre',
     'Paralel 10 Ω ve 20 Ω kollardaki ampermetreleri toplayıp ana kol akımıyla eşit olduğunu doğrula.',
     mkCircuit({
       components: [
@@ -1058,7 +1058,7 @@ export const CURRICULUM_PRESETS = [
       select: 'b1',
     })),
 
-  entry('FİZ.10.3.5-zengin', 10, 'circuit', 'native', 'EMK (ε), İç Dirençli Üreteç ve Batarya Süresi',
+  entry('FİZ.10.3.5-zengin', 10, 'circuit', 'native', 'İç Dirençli Üreteç ve Batarya Süresi',
     'Yük direncini düşürdükçe 4 Ω iç direnç üzerindeki gerilim kaybının kutup voltmetresini nasıl düşürdüğünü ölç.',
     mkCircuit({
       components: [
@@ -1110,7 +1110,7 @@ export const CURRICULUM_PRESETS = [
       select: 'leakSw',
     })),
 
-  entry('FİZ.10.4.1', 10, 'mechanics', 'native', 'Periyodik Hareketler: Basit Sarkaç ve Yay Sarkacı',
+  entry('FİZ.10.4.1', 10, 'mechanics', 'native', 'Basit Sarkaç ve Yay Sarkacı',
     'Sol taraftaki basit sarkaç ile sağ taraftaki yatay kütle-yay salınıcısının periyotlarını aynı anda kıyasla.',
     mkMechanics({
       blocks: [
@@ -1172,7 +1172,7 @@ export const CURRICULUM_PRESETS = [
       waveSpeed: 82,
     })),
 
-  entry('FİZ.10.4.4-ortam', 10, 'waves', 'native', 'Ses ve Işık Farklı Ortamlarda',
+  entry('FİZ.10.4.4-ortam', 10, 'waves', 'native', 'Ses ve Işık Dalgalarının Farklı Ortamlarda Yayılması',
     'n = 1,85 yavaş ortam bölgesinde dalga boyunun kısaldığını, prob frekansının sabit kaldığını doğrula.',
     mkWaves({
       sources: [{ x: 180, y: 260, freq: 2.4, amp: 1.3, phaseDeg: 0 }],
@@ -1202,7 +1202,7 @@ export const CURRICULUM_PRESETS = [
       waveSpeed: 86,
     })),
 
-  entry('FİZ.10.4.6', 10, 'mechanics', 'model', 'Bina Rezonansı ve İzolatör',
+  entry('FİZ.10.4.6', 10, 'mechanics', 'model', 'Rezonans ve Sismik İzolatör',
     'Kavramsal model: Sert (k = 160 N/m) ve esnek/izolatörlü (k = 32 N/m) iki kütle-yay sisteminin doğal frekansını kıyasla.',
     mkMechanics({
       blocks: [
@@ -1227,7 +1227,7 @@ export const CURRICULUM_PRESETS = [
       waveSpeed: 102,
     })),
 
-  entry('FİZ.10.4.6-zengin', 10, 'waves', 'model', 'Gerilmiş Müzik Teli: Frekans ve Harmonikler',
+  entry('FİZ.10.4.6-zengin', 10, 'waves', 'model', 'Gerilmiş Telde Frekans ve Harmonikler',
     'Kavramsal model: Dalga hızını (tel gerginliği) ve frekansı 2 katına çıkararak armonik dalga boylarını kıyasla.',
     mkWaves({
       sources: [
@@ -1251,7 +1251,7 @@ export const CURRICULUM_PRESETS = [
   // 11. SINIF (55 deney)
   // =========================================================================
   entry('FİZ.11.1.1', 11, 'mechanics', 'native', 'Serbest Düşme',
-    'İlk hızsız (v₀ = 0) bırakılan 2 kg bloğun düşüş süresini ve çarpma hızını g = 9,81 m/s² ile doğrula.',
+    'İlk hızsız (v₀ = 0) bırakılan 2 kg bloğun düşüş süresini ve çarpma hızını g = 10 m/s² ile doğrula (gerçek Dünya ortalaması ≈ 9,81 m/s²).',
     mkMechanics({
       blocks: [{ k: 'a', x: 450, y: 92, mass: 2.0, size: 36, vx: 0, vy: 0, color: '#38bdf8' }],
       restitution: 0.25,
@@ -1277,7 +1277,7 @@ export const CURRICULUM_PRESETS = [
       pulleys: [{ x: 590, y: 80, ropeLen: 188, a: 'pend' }],
     })),
 
-  entry('FİZ.11.1.2-dusey', 11, 'mechanics', 'native', 'İlk Hızlı Serbest Düşme (Düşey Atış)',
+  entry('FİZ.11.1.2-dusey', 11, 'mechanics', 'native', 'Düşey Doğrultuda Serbest Düşme ve İlk Hız',
     'Zeminden yukarı v₀y = −11 m/s hızla atılan bloğun tepe yüksekliğini ve iniş simetrisini izle.',
     mkMechanics({
       blocks: [{ k: 'a', x: 450, floor: true, mass: 1.6, size: 34, vx: 0, vy: -11, color: '#f97316' }],
@@ -1294,7 +1294,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.1,
     })),
 
-  entry('FİZ.11.1.3', 11, 'mechanics', 'native', 'İki Boyutta Sabit İvmeli Hareket (Yatay Atış)',
+  entry('FİZ.11.1.3', 11, 'mechanics', 'native', 'İki Boyutta Sabit İvmeli Hareket: Yatay İlk Hız',
     'Aynı yükseklikten serbest bırakılan ve yatay 9 m/s fırlatılan iki cismin yere eşzamanlı düştüğünü gör.',
     mkMechanics({
       blocks: [
@@ -1305,7 +1305,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 0.2,
     })),
 
-  entry('FİZ.11.1.3-egik', 11, 'mechanics', 'native', 'İki Boyutta Sabit İvmeli Hareket (Eğik Atış)',
+  entry('FİZ.11.1.3-egik', 11, 'mechanics', 'native', 'İki Boyutta Sabit İvmeli Hareket: Eğik İlk Hız',
     'Başlangıç vx ve vy bileşenlerini değiştirerek 45° civarında maksimum yatay menzili keşfet.',
     mkMechanics({
       blocks: [{ k: 'a', x: 108, floor: true, mass: 1.5, size: 30, vx: 9.2, vy: -9.8, color: '#ec4899' }],
@@ -1313,7 +1313,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 0.25,
     })),
 
-  entry('FİZ.11.1.3-zengin', 11, 'mechanics', 'native', 'İki Boyutta Sabit İvmeli Hareket: Hareketli Referans ve Farklı Yükseklikler',
+  entry('FİZ.11.1.3-zengin', 11, 'mechanics', 'native', 'Hareketli Referansta İki Boyutta Hareket',
     'Yüksekten açılı atılan cisimle aynı yatay hızdaki (8 m/s) alt bloğun daima aynı düşeyde kaldığını gözlemle.',
     mkMechanics({
       blocks: [
@@ -1324,7 +1324,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 0.2,
     })),
 
-  entry('FİZ.11.1.3-destek', 11, 'mechanics', 'native', 'Özel Üçgenlerle Tek Vektörü Bileşenlerine Ayırma',
+  entry('FİZ.11.1.3-destek', 11, 'mechanics', 'native', 'Vektörü Bileşenlerine Ayırma',
     '−37° açılı 50 N kuvvetin yatay (40 N) ve düşey (30 N) etkisini bloğun ivmesinden kontrol et.',
     mkMechanics({
       blocks: [{ k: 'a', x: 220, floor: true, mass: 5.0, size: 40, color: '#6366f1' }],
@@ -1332,7 +1332,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0,
     })),
 
-  entry('FİZ.11.1.4', 11, 'mechanics', 'native', 'Newton’ın Hareket Yasaları (Atwood Düzeneği)',
+  entry('FİZ.11.1.4', 11, 'mechanics', 'native', 'Newton’ın Hareket Yasaları',
     '2,5 kg ve 4,5 kg kütleli Atwood makarasında ivmeyi a = (m₂−m₁)g/(m₁+m₂) bağıntısıyla doğrula.',
     mkMechanics({
       blocks: [
@@ -1342,7 +1342,7 @@ export const CURRICULUM_PRESETS = [
       pulleys: [{ x: 450, y: 88, radius: 18, ropeLen: 264, a: 'a', b: 'b' }],
     })),
 
-  entry('FİZ.11.1.4-destek', 11, 'mechanics', 'native', 'Tek Cisimde Newton Yasaları ve Yatay Sürtünme',
+  entry('FİZ.11.1.4-destek', 11, 'mechanics', 'native', 'Newton Yasaları ve Yatay Sürtünme',
     '4 kg bloğa 20 N yatay kuvvet uygula; mu = 0,15 sürtünmeyle net kuvvet ve ivmeyi (F_net = m·a) hesapla.',
     mkMechanics({
       blocks: [{ k: 'a', x: 150, floor: true, mass: 4.0, size: 40, color: '#22c55e' }],
@@ -1350,7 +1350,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.15,
     })),
 
-  entry('FİZ.11.1.5', 11, 'mechanics', 'native', 'Serbest Cisim Diyagramı (Eğik Düzlem)',
+  entry('FİZ.11.1.5', 11, 'mechanics', 'native', 'Serbest Cisim Diyagramı',
     '30° eğik düzlemdeki 3 kg bloğun açısını ve sürtünmesini değiştirip kayma ivmesini izle.',
     mkMechanics({
       ramps: [{ k: 'r', x: 150, width: 340, angle: 30, mu: 0.18 }],
@@ -1394,14 +1394,14 @@ export const CURRICULUM_PRESETS = [
       ],
     })),
 
-  entry('FİZ.11.1.9', 11, 'mechanics', 'model', 'Düzgün Çembersel Hareket: Yörünge ve Hız Vektörü',
+  entry('FİZ.11.1.9', 11, 'mechanics', 'model', 'Düzgün Çembersel Hareket',
     'Kavramsal model: İp ucunda yüksek hızla salınan bloğun dairesel yay üzerindeki hız değişimini incele.',
     mkMechanics({
       blocks: [{ k: 'a', x: 450, y: 292, mass: 1.5, size: 28, vx: 11, color: '#ec4899' }],
       pulleys: [{ x: 450, y: 122, ropeLen: 170, a: 'a' }],
     })),
 
-  entry('FİZ.11.1.9-konik', 11, 'mechanics', 'model', 'Düzgün Çembersel Hareket: Konik Sarkaç',
+  entry('FİZ.11.1.9-konik', 11, 'mechanics', 'model', 'Konik Sarkaç',
     'İki sarkacı aynı açıdan bırak. Farklı kütleler için açı ve periyot ölçümlerini karşılaştır.',
     mkMechanics({
       blocks: [
@@ -1414,7 +1414,7 @@ export const CURRICULUM_PRESETS = [
       ],
     })),
 
-  entry('FİZ.11.1.9-silindir', 11, 'mechanics', 'model', 'Düzgün Çembersel Hareket: Döner Silindir',
+  entry('FİZ.11.1.9-silindir', 11, 'mechanics', 'model', 'Döner Silindir',
     'Sürtünme katsayısını sabit tut. Dönüş hızını değiştirerek cismin hareketini izle.',
     mkMechanics({
       blocks: [{ k: 'a', x: 260, floor: true, mass: 2.5, size: 36, color: '#a855f7' }],
@@ -1425,7 +1425,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.65,
     })),
 
-  entry('FİZ.11.1.9-zengin', 11, 'mechanics', 'model', 'Yarış Arabası Aerodinamiği: Bastırma Kuvveti (Downforce) ve Viraj Hızı',
+  entry('FİZ.11.1.9-zengin', 11, 'mechanics', 'model', 'Yarış Arabası Aerodinamiği',
     'Kavramsal model: Aşağı bastırma kuvveti (downforce = 45 N) eklendiğinde frenleme ivmesinin nasıl arttığını kıyasla.',
     mkMechanics({
       blocks: [
@@ -1436,7 +1436,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.40,
     })),
 
-  entry('FİZ.11.1.10', 11, 'mechanics', 'model', 'Düzgün Çembersel Hareket: Eğimli Viraj ve Merkezcil Kuvvet',
+  entry('FİZ.11.1.10', 11, 'mechanics', 'model', 'Eğimli Viraj ve Merkezcil Kuvvet',
     'Kavramsal model: 22° sürtünmesiz eğimde yatay tutucu kuvveti değiştirerek denge koşulunu test et.',
     mkMechanics({
       ramps: [{ k: 'r', x: 180, width: 380, angle: 22, mu: 0 }],
@@ -1445,7 +1445,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.1,
     })),
 
-  entry('FİZ.11.1.10-yatay', 11, 'mechanics', 'model', 'Düzgün Çembersel Hareket: Yatay Viraj',
+  entry('FİZ.11.1.10-yatay', 11, 'mechanics', 'model', 'Yatay Viraj',
     'İki bloğu aynı zeminde eşit süratle hareket ettir. Kütlelerini ve durma mesafelerini karşılaştır.',
     mkMechanics({
       blocks: [
@@ -1455,7 +1455,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.55,
     })),
 
-  entry('FİZ.11.1.10-zengin', 11, 'mechanics', 'model', 'Sürtünmeli Eğimli Viraj ve ABS Fren Güvenliği',
+  entry('FİZ.11.1.10-zengin', 11, 'mechanics', 'model', 'Sürtünmeli Eğimli Viraj ve Fren Güvenliği',
     'Kavramsal model: 20° ıslak/kuru eğimde sürtünme katsayısını (0,55 → 0,15) düşürerek tutunma sınırını karşılaştır.',
     mkMechanics({
       ramps: [{ k: 'r', x: 150, width: 410, angle: 20, mu: 0.55 }],
@@ -1463,7 +1463,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.5,
     })),
 
-  entry('FİZ.11.2.1', 11, 'fields', 'native', 'Elektriksel Kuvvet (Coulomb Yasası)',
+  entry('FİZ.11.2.1', 11, 'fields', 'native', 'Elektriksel Kuvvet ve Coulomb Yasası',
     'Yük değerlerini (+6 ve −3) ve uzaklığı değiştirip probdaki elektrik alan şiddetinin 1/r² değişimini ölç.',
     mkFields({
       items: [
@@ -1474,7 +1474,7 @@ export const CURRICULUM_PRESETS = [
       magnetic: false,
     })),
 
-  entry('FİZ.11.2.2', 11, 'fields', 'native', 'Elektriksel Alan (2B Bileşke)',
+  entry('FİZ.11.2.2', 11, 'fields', 'native', 'Elektriksel Alan',
     'Üçgen yerleşimli üç yük arasında probu gezdirerek bileşke elektrik alan vektörünün yönünü ve sıfır noktasını ara.',
     mkFields({
       items: [
@@ -1564,7 +1564,7 @@ export const CURRICULUM_PRESETS = [
       magnetic: true,
     })),
 
-  entry('FİZ.11.2.9', 11, 'fields', 'model', 'Elektrik Motorunun Çalışma Prensibi ve Manyetik Kuvvet',
+  entry('FİZ.11.2.9', 11, 'fields', 'model', 'Elektrik Motoru ve Manyetik Kuvvet',
     'Kavramsal model: İki stator mıknatısı arasında zıt yönlü (+10 A / −10 A) bobin kenarlarının oluşturduğu alanı incele.',
     mkFields({
       items: [
@@ -1590,7 +1590,7 @@ export const CURRICULUM_PRESETS = [
       magnetic: true,
     })),
 
-  entry('FİZ.11.2.11', 11, 'fields', 'model', 'İndüksiyon Akımı ve İndüksiyon Gerilimi (Faraday–Lenz Yasaları)',
+  entry('FİZ.11.2.11', 11, 'fields', 'model', 'İndüksiyon Akımı ve Gerilimi',
     'Kavramsal model: Mıknatısı bobin kesitine yaklaştırıp uzaklaştırarak prob noktasındaki manyetik akı değişimini ölç.',
     mkFields({
       items: [
@@ -1614,7 +1614,7 @@ export const CURRICULUM_PRESETS = [
       magnetic: true,
     }, 3)),
 
-  entry('FİZ.11.2.11-zengin', 11, 'fields', 'model', 'Metal Dedektörü: Girdap Akımı ve Cevher Tespiti',
+  entry('FİZ.11.2.11-zengin', 11, 'fields', 'model', 'Metal Dedektörü ve Girdap Akımı',
     'Kavramsal model: Arama bobini tellerinin altındaki gömülü hedef mıknatısı kaydırıp probdaki alan sapmasını yakala.',
     mkFields({
       items: [
@@ -1626,7 +1626,7 @@ export const CURRICULUM_PRESETS = [
       magnetic: true,
     }, 2)),
 
-  entry('FİZ.11.2.12', 11, 'waves', 'model', 'Alternatif (Değişken) Akım (Alternatör)',
+  entry('FİZ.11.2.12', 11, 'waves', 'model', 'Alternatif Akım',
     'Kavramsal model: Frekans (dönüş hızı) ve genliği değiştirip probda periyodik sinüs dalga formunu incele.',
     mkWaves({
       sources: [{ x: 220, y: 260, freq: 2.6, amp: 2.2, phaseDeg: 0 }],
@@ -1684,21 +1684,21 @@ export const CURRICULUM_PRESETS = [
       { type: 'screen', x: 765, y: 320, angle: 0, halfLen: 135 },
     ], 1)),
 
-  entry('FİZ.11.3.3', 11, 'optics', 'native', 'Küresel Aynalar: 4 Temel Özel Işın',
+  entry('FİZ.11.3.3', 11, 'optics', 'native', 'Küresel Aynalarda Özel Işınlar',
     'Paralel üçlü lazerin çukur aynada odak noktasında (f = 130) toplanışını kaynağı yukarı-aşağı kaydırarak incele.',
     mkOptics([
       { type: 'laser3', x: 165, y: 260, halfLen: 34 },
       { type: 'mirror_concave', x: 615, y: 260, f: 130, halfLen: 108 },
     ], 1)),
 
-  entry('FİZ.11.3.4', 11, 'optics', 'native', 'Küresel Aynalar: Odak Keşfi ve Görüntü',
+  entry('FİZ.11.3.4', 11, 'optics', 'native', 'Küresel Aynalarda Odak ve Görüntü',
     'Cisim okunu merkez dışından odak içine sürükleyerek gerçek/sanal ve ters/düz görüntü dönüşümünü gözlemle.',
     mkOptics([
       { type: 'object', x: 310, y: 260, halfLen: 52 },
       { type: 'mirror_concave', x: 635, y: 260, f: 115, halfLen: 105 },
     ], 0)),
 
-  entry('FİZ.11.3.4-destek', 11, 'optics', 'native', 'Hazır Modelde Küresel Ayna ve Mercek Görüntüsü',
+  entry('FİZ.11.3.4-destek', 11, 'optics', 'native', 'Küresel Ayna ve Mercek Görüntüsü',
     'Cisim okunu 2f noktasından odağa doğru yaklaştırıp merceğin arkasındaki görüntünün büyümesini takip et.',
     mkOptics([
       { type: 'object', x: 205, y: 260, halfLen: 48 },
@@ -1748,7 +1748,7 @@ export const CURRICULUM_PRESETS = [
       { type: 'screen', x: 492, y: 410, angle: 90, halfLen: 220 },
     ], 1)),
 
-  entry('FİZ.11.3.9', 11, 'optics', 'native', 'Mercekler: Odak Keşfi ve Görüntü',
+  entry('FİZ.11.3.9', 11, 'optics', 'native', 'Merceklerde Odak ve Görüntü',
     'Ekranı tam ışınların kesiştiği odak noktasına (f = 140) kaydır; ıraksak mercek ekleyip farkı incele.',
     mkOptics([
       { type: 'laser3', x: 155, y: 260, halfLen: 36 },
@@ -1756,7 +1756,7 @@ export const CURRICULUM_PRESETS = [
       { type: 'screen', x: 570, y: 260, halfLen: 120 },
     ], 1)),
 
-  entry('FİZ.11.3.10', 11, 'optics', 'native', 'Mercekler: Görüntü Hesabı ve Büyüteç',
+  entry('FİZ.11.3.10', 11, 'optics', 'native', 'Merceklerde Görüntü ve Büyüteç',
     'Cisim oku odağın içinde (dx = 85 < f = 155); büyütülmüş düz sanal görüntünün boyunu mesafeyle test et.',
     mkOptics([
       { type: 'object', x: 395, y: 260, halfLen: 42 },
@@ -1772,7 +1772,7 @@ export const CURRICULUM_PRESETS = [
       { type: 'screen', x: 705, y: 260, halfLen: 115 },
     ], 1)),
 
-  entry('FİZ.11.3.10-zengin', 11, 'optics', 'native', 'Birleşik Optik Sistem: Teleskop (Kepler) ve Mikroskop',
+  entry('FİZ.11.3.10-zengin', 11, 'optics', 'native', 'Teleskop ve Mikroskop',
     'Objektif (f₁ = 155) ve oküler (f₂ = 75) mercekleri f₁+f₂ uzaklıkta; paralel giren demetin daralarak çıkışını izle.',
     mkOptics([
       { type: 'laser3', x: 96, y: 260, halfLen: 36 },
@@ -1794,7 +1794,7 @@ export const CURRICULUM_PRESETS = [
       pulleys: [{ x: 450, y: 90, radius: 28, ropeLen: 270, a: 'a', b: 'b' }],
     })),
 
-  entry('FİZ.12.1.1-destek', 12, 'mechanics', 'model', 'Dik Kuvvetle Tork (τ = F·d) ve Kütle Merkezi',
+  entry('FİZ.12.1.1-destek', 12, 'mechanics', 'model', 'Tork ve Kütle Merkezi',
     'Kavramsal model: Eşit 3 kg kütlelerle kurulu dengeyi tek bir kütleyi 0,5 kg artırarak boz ve ivmeyi gözlemle.',
     mkMechanics({
       blocks: [
@@ -1804,7 +1804,7 @@ export const CURRICULUM_PRESETS = [
       pulleys: [{ x: 450, y: 90, radius: 24, ropeLen: 270, a: 'a', b: 'b' }],
     })),
 
-  entry('FİZ.12.1.2', 12, 'mechanics', 'native', 'Denge, Kütle Merkezi ve Ağırlık Merkezi',
+  entry('FİZ.12.1.2', 12, 'mechanics', 'native', 'Denge, Kütle ve Ağırlık Merkezi',
     'Yatay ve düşey bileşenleri toplamı sıfır olan kuvvetler altındaki bloğun dengede kaldığını doğrula.',
     mkMechanics({
       blocks: [{ k: 'a', x: 450, floor: true, mass: 4.0, size: 44, color: '#22c55e' }],
@@ -1816,7 +1816,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.1,
     })),
 
-  entry('FİZ.12.1.3', 12, 'mechanics', 'native', 'İtme (İmpuls) ve Momentum Değişimi',
+  entry('FİZ.12.1.3', 12, 'mechanics', 'native', 'İtme ve Momentum Değişimi',
     '4 kg ve 2 kg blokların tam esnek (e = 1) çarpışmasından önce ve sonra toplam p = m·v değerini doğrula.',
     mkMechanics({
       blocks: [
@@ -1838,7 +1838,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 0.05,
     })),
 
-  entry('FİZ.12.1.4', 12, 'mechanics', 'native', 'Momentumun Korunumu (Çarpışma ve Patlama)',
+  entry('FİZ.12.1.4', 12, 'mechanics', 'native', 'Momentumun Korunumu',
     'Merkezden zıt momentumlarla saçılan üç parçanın toplam yatay momentumunun sıfır kaldığını kontrol et.',
     mkMechanics({
       blocks: [
@@ -1850,7 +1850,7 @@ export const CURRICULUM_PRESETS = [
       restitution: 0.75,
     })),
 
-  entry('FİZ.12.1.4-zengin', 12, 'gas', 'model', 'Su Roketi Tasarımı (Basınç, Su Oranı ve İrtifa)',
+  entry('FİZ.12.1.4-zengin', 12, 'gas', 'model', 'Su Roketi Tasarımı',
     'Kavramsal model: Küçük hava hacmi (5 L) ve yüksek mol sayısıyla (1,4 mol) fırlatma öncesi basınç artışını ölç.',
     mkGas({ volume: 5.5, temperature: 305, amount: 1.4, mode: 'amount' })),
 
@@ -1881,7 +1881,7 @@ export const CURRICULUM_PRESETS = [
       ],
     })),
 
-  entry('FİZ.12.2.1', 12, 'mechanics', 'native', 'Yay Sabiti Deneyi (Hooke Yasası)',
+  entry('FİZ.12.2.1', 12, 'mechanics', 'native', 'Yay Sabiti Deneyi',
     'Kuvvet büyüklüğünü değiştirip cetvelle uzamayı (x) ölçerek k = F / x = 50 N/m yay sabitini bul.',
     mkMechanics({
       blocks: [{ k: 'a', x: 350, floor: true, mass: 2.5, size: 40, color: '#38bdf8' }],
@@ -1890,7 +1890,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.35,
     })),
 
-  entry('FİZ.12.2.1-destek', 12, 'mechanics', 'native', 'Hazır Veri Tablosuyla Hooke Yasası ve Eğim = k',
+  entry('FİZ.12.2.1-destek', 12, 'mechanics', 'native', 'Temel Yay Deneyi',
     'Yumuşak (40 N/m) ve sert (120 N/m) yaylara eşit 30 N kuvvet etkirken uzamaların 3:1 oranını doğrula.',
     mkMechanics({
       blocks: [
@@ -1908,7 +1908,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.4,
     })),
 
-  entry('FİZ.12.2.2', 12, 'mechanics', 'native', 'Yay Sabiti ve Geri Çağırıcı Kuvvet (Hooke Yasası)',
+  entry('FİZ.12.2.2', 12, 'mechanics', 'native', 'Yay Sabiti ve Geri Çağırıcı Kuvvet',
     'Sıkıştırılmış yay (x = 90 px) serbest bırakıldığında bloğun denge noktasındaki maksimum hızını kaydet.',
     mkMechanics({
       blocks: [{ k: 'a', x: 260, floor: true, mass: 2.0, size: 40, color: '#06b6d4' }],
@@ -1943,7 +1943,7 @@ export const CURRICULUM_PRESETS = [
       muFloor: 0.32,
     })),
 
-  entry('FİZ.12.2.5', 12, 'mechanics', 'native', 'Enerjinin Dönüşümü ve Korunumu (Yay ve Eğik Düzlem)',
+  entry('FİZ.12.2.5', 12, 'mechanics', 'native', 'Enerjinin Dönüşümü ve Korunumu',
     'Sürtünmesiz eğik düzlemden inen bloğun tabandaki yaylı bloğa aktardığı enerjiyi gözlemle.',
     mkMechanics({
       ramps: [{ k: 'r', x: 80, width: 300, angle: 31, mu: 0 }],
@@ -2002,7 +2002,7 @@ export const CURRICULUM_PRESETS = [
       waveSpeed: 80,
     })),
 
-  entry('FİZ.12.3.3', 12, 'waves', 'native', 'Işıkta Girişim: Çift Yarık Deneyi (Young)',
+  entry('FİZ.12.3.3', 12, 'waves', 'native', 'Işıkta Girişim ve Çift Yarık Deneyi',
     'Yarıklar arası uzaklığı (64 px) ve frekansı değiştirerek karşıdaki saçak aralığı Δx = L·λ/d değişimini gözlemle.',
     mkWaves({
       sources: [{ x: 185, y: 260, freq: 3.1, amp: 1.6, phaseDeg: 0 }],
@@ -2011,7 +2011,7 @@ export const CURRICULUM_PRESETS = [
       waveSpeed: 82,
     })),
 
-  entry('FİZ.12.3.3-destek', 12, 'waves', 'native', 'Su Dalgası Analojisiyle Çift Yarıkta Işık Girişimi',
+  entry('FİZ.12.3.3-destek', 12, 'waves', 'native', 'Çift Yarıkta Işık Girişimi',
     'Geniş yarık aralığı (96 px) ve düşük frekansla aydınlık/karanlık saçak analojisini adım adım izle.',
     mkWaves({
       sources: [{ x: 195, y: 260, freq: 1.9, amp: 1.6, phaseDeg: 0 }],
@@ -2020,7 +2020,7 @@ export const CURRICULUM_PRESETS = [
       waveSpeed: 86,
     })),
 
-  entry('FİZ.12.3.4', 12, 'waves', 'native', 'Işıkta Kırınım (Tek Yarık Deneyi)',
+  entry('FİZ.12.3.4', 12, 'waves', 'native', 'Işıkta Kırınım ve Tek Yarık Deneyi',
     'Tek yarık genişliğini (34 px) daralttıkça merkezî aydınlık saçak genişliğinin büyümesini prob şiddetinden oku.',
     mkWaves({
       sources: [{ x: 190, y: 260, freq: 3.3, amp: 1.7, phaseDeg: 0 }],
@@ -2029,7 +2029,7 @@ export const CURRICULUM_PRESETS = [
       waveSpeed: 84,
     })),
 
-  entry('FİZ.12.3.5', 12, 'quantum', 'model', 'Elektromanyetik Dalga Spektrumu (Tayfı)',
+  entry('FİZ.12.3.5', 12, 'quantum', 'model', 'Elektromanyetik Dalga Spektrumu',
     'Kavramsal model: Morötesi (260 nm), mavi (450 nm) ve kırmızı (680 nm) foton enerjilerini (eV) yan yana karşılaştır.',
     mkQuantum([
       { type: 'source', x: 240, y: 140, wavelength: 260, intensity: 90 },
@@ -2037,7 +2037,7 @@ export const CURRICULUM_PRESETS = [
       { type: 'source', x: 240, y: 380, wavelength: 680, intensity: 90 },
     ], 0)),
 
-  entry('FİZ.12.3.5-zengin', 12, 'optics', 'model', 'Elektromanyetik Dalgaların Polarizasyonu (Malus Yasası)',
+  entry('FİZ.12.3.5-zengin', 12, 'optics', 'model', 'Elektromanyetik Dalgaların Polarizasyonu',
     'Kavramsal model: Aradaki süzgeç/engelin açısını çevirerek ekrana ulaşan ışın demeti oranını incele.',
     mkOptics([
       { type: 'laser3', x: 140, y: 260, halfLen: 36 },
@@ -2062,7 +2062,7 @@ export const CURRICULUM_PRESETS = [
       waveSpeed: 94,
     })),
 
-  entry('FİZ.12.3.7-zengin', 12, 'waves', 'model', 'Ultrason Transdüseri ve Tıbbi Görüntüleme (Piezoelektrik)',
+  entry('FİZ.12.3.7-zengin', 12, 'waves', 'model', 'Ultrason ve Tıbbi Görüntüleme',
     'Kavramsal model: Yüksek frekanslı (5,5 Hz) demetin farklı yoğunlukta iki doku tabakasından geçişini incele.',
     mkWaves({
       sources: [{ x: 145, y: 260, freq: 5.5, amp: 1.4, phaseDeg: 0 }],
@@ -2081,14 +2081,14 @@ export const CURRICULUM_PRESETS = [
       { type: 'furnace', x: 652, y: 265, temperature: 5800 },
     ], 1)),
 
-  entry('FİZ.12.4.2', 12, 'quantum', 'native', 'Fotoelektrik Etki ve Foton (Fotoelektrik Olayı)',
+  entry('FİZ.12.4.2', 12, 'quantum', 'native', 'Fotoelektrik Etki ve Foton',
     'Sodyum katotta (W₀ = 2,28 eV) dalga boyunu 543 nm eşik değeri çevresinde tarayıp fotoakımın başlangıcını ölç.',
     mkQuantum([
       { type: 'source', x: 180, y: 260, wavelength: 340, intensity: 85 },
       { type: 'tube', x: 660, y: 260, metal: 'sodium', voltage: 0 },
     ], 0)),
 
-  entry('FİZ.12.4.2-destek', 12, 'quantum', 'native', 'Fotoelektrik Analojisi: GSM Faturası ve 1 Kuruş (Planck)',
+  entry('FİZ.12.4.2-destek', 12, 'quantum', 'native', 'Fotoelektrik Etki Analojisi',
     'Üstte eşik üstü (420 nm), altta eşik altı (660 nm) ışığı sezyum katotlara düşür; şiddeti %100 yapsan da farkı gör.',
     mkQuantum([
       { type: 'source', x: 185, y: 175, wavelength: 420, intensity: 60 },
@@ -2120,7 +2120,7 @@ export const CURRICULUM_PRESETS = [
       select: 'bat',
     })),
 
-  entry('FİZ.12.4.4-zengin', 12, 'circuit', 'model', 'NPN Transistör: Anahtarlama ve Akım Yükseltme',
+  entry('FİZ.12.4.4-zengin', 12, 'circuit', 'model', 'Transistörde Anahtarlama ve Yükseltme',
     'Kavramsal model: Sabit küçük sürüş akım kaynağını artırıp azaltarak sınırlı LED yük kolunun tepkisini incele.',
     mkCircuit({
       components: [
@@ -2136,7 +2136,7 @@ export const CURRICULUM_PRESETS = [
       select: 'src',
     })),
 
-  entry('FİZ.12.4.4-destek', 12, 'circuit', 'native', 'Diyotun Düz ve Ters Bağlanması (Tek Yönlü Valf)',
+  entry('FİZ.12.4.4-destek', 12, 'circuit', 'native', 'Diyotun Düz ve Ters Bağlanması',
     'Üst koldaki düz bağlı LED iletimde, alt koldaki ters bağlı LED yalıtkandır; iki kolun ampermetrelerini kıyasla.',
     mkCircuit({
       components: [
@@ -2155,7 +2155,7 @@ export const CURRICULUM_PRESETS = [
       select: 'ledFwd',
     })),
 
-  entry('FİZ.12.4.5', 12, 'solidstate', 'native', 'Süper İletkenlik ve Manyetik Kaldırma (Meissner Etkisi)',
+  entry('FİZ.12.4.5', 12, 'solidstate', 'native', 'Süper İletkenlik ve Manyetik Kaldırma',
     'YBCO süper iletkenini 77 K sıvı azot sıcaklığında incele; sıcaklığı 92 K kritik değerinin üzerine çıkararak direncin ve Meissner kaldırmanın değişimini ölç.',
     mkSolidState({ material: 'ybco', temperature: 77, fieldB: 0.35, voltage: 3.0, light: 0 })),
 
@@ -2163,14 +2163,14 @@ export const CURRICULUM_PRESETS = [
     'Proton (p⁺), döteron (²H⁺), elektron (e⁻), pozitron (e⁺) ve yüksüz nötronun (n⁰) aynı manyetik alandaki Lorentz sapma yarıçaplarını kıyasla.',
     mkPlasma({ particles: ['proton', 'deuteron', 'electron', 'positron', 'neutron'], accelKv: 24, fieldB: 0.14, fieldE: 0 })),
 
-  entry('FİZ.12.4.7', 12, 'quantum', 'native', 'Modern Atom Teorisi ve Atomun Yapısı',
+  entry('FİZ.12.4.7', 12, 'quantum', 'native', 'Modern Atom Teorisi',
     'Hidrojen (Balmer serisi) ve Helyum gaz boşalma tüplerinde uyarılma gerilimini değiştirerek kesikli atom çizgi tayflarını gözlemle.',
     mkQuantum([
       { type: 'spectrum', x: 260, y: 260, gas: 'hydrogen', voltage: 14 },
       { type: 'spectrum', x: 640, y: 260, gas: 'helium', voltage: 22 },
     ], 0)),
 
-  entry('FİZ.12.4.8', 12, 'nuclear', 'native', 'Nükleer Enerji: Fisyon, Füzyon ve Radyasyon Zırhlama',
+  entry('FİZ.12.4.8', 12, 'nuclear', 'native', 'Fisyon ve Füzyon',
     'Kobalt-60 (γ), Stronsiyum-90 (β⁻) ve Polonyum-210 (α) kaynaklarının kâğıt, alüminyum ve kurşun zırhlardaki geçirgenliğini Geiger sayacıyla ölç.',
     mkNuclear({
       sourceType: 'gamma',
@@ -2183,7 +2183,7 @@ export const CURRICULUM_PRESETS = [
       ],
     })),
 
-  entry('FİZ.12.4.8-radyoaktivite', 12, 'nuclear', 'native', 'Nükleer Enerji ve Radyasyon (Radyoaktif Bozunma ve Yarı Ömür)',
+  entry('FİZ.12.4.8-radyoaktivite', 12, 'nuclear', 'native', 'Radyoaktif Bozunma ve Yarı Ömür',
     'Başlat ile 1000 çekirdekli radyoaktif numunenin her T₁/₂ süresinde yarıya düşüşünü (N(t) = N₀·(1/2)^(t/T₁/₂)) canlı bozunma grafiğinden izle.',
     mkNuclear({
       sourceType: 'alpha',

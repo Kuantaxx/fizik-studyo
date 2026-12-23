@@ -2,7 +2,8 @@
 <html lang="tr" data-theme="okul-lab">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#0f6b63" />
   <meta name="description" content="9, 10, 11 ve 12. sınıf MEB TYMM fizik deneyleri, etkileşimli ölçümler, Deneyap Atölyesi, akıllı tahta ve çevrimdışı kullanım." />
   <meta property="og:type" content="website" />
@@ -35,14 +36,15 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="assets/icon_app.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="css/studio.css?v=9.46.127" />
-  <link rel="stylesheet" href="css/catalog.css?v=9.46.127" />
-  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.127" />
-  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.127" />
-  <link rel="stylesheet" href="css/home-optik.css?v=9.46.127" />
-  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.127" />
-  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.127" />
-  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.127" />
+  <link rel="stylesheet" href="css/studio.css?v=9.46.191" />
+  <link rel="stylesheet" href="css/catalog.css?v=9.46.191" />
+  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.191" />
+  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.191" />
+  <link rel="stylesheet" href="css/home-optik.css?v=9.46.191" />
+  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.191" />
+  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.191" />
+  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.191" />
+  <link rel="stylesheet" href="css/workspace-precision.css?v=9.46.191" />
   <script>
     // Compatibility shims for older classroom browsers (Safari 14/iPadOS 14).
     if (!Object.hasOwn) {
@@ -129,13 +131,13 @@
     <!-- Zone 1 (Left): Home + Quick Search + 2B/3B View Mode + Focus -->
     <div class="topbar-left">
       <button type="button" id="btnGoHome" class="tb-icon-btn tb-home-pill" title="Anasayfaya Dön" aria-label="Anasayfaya Dön">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
         </svg>
         <span class="tb-home-lbl">Anasayfa</span>
       </button>
       <button type="button" id="btnOpenCmdPalette" class="topbar-search-pill" title="Deney ve Kavramlarda Hızlı Ara (⌘K / Ctrl+K)" aria-label="Deney ara veya komut paletini aç">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
         <span class="topbar-search-lbl">Deney Ara</span>
@@ -151,7 +153,7 @@
         <button type="button" data-learning="task" aria-pressed="false" aria-label="Görev Modu" title="Görev Modu">Görev<span> Modu</span></button>
       </div>
       <button type="button" id="btnQuickFocus"  class="rail-btn tb-focus-pill" aria-pressed="false" title="Tam Ekran Odak Görünümü [Z]" aria-label="Odak Görünümünü Aç veya Kapat">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
         </svg>
         <span class="tb-focus-lbl">Odak</span>
@@ -162,20 +164,20 @@
     <div class="topbar-center">
       <div class="topbar-catalog-capsule">
         <button type="button" id="btnTopPrevSim" class="rail-btn tb-step-btn" title="Önceki Deney" aria-label="Önceki Deney">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <button type="button" id="btnOpenCatalog" class="tb-catalog-btn" aria-expanded="false" aria-controls="catalogDrawer" title="Deney Listesini Aç">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
             <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="15" y2="18"/>
           </svg>
           <span id="activeCodePill" class="code-badge">FİZ.9.2.4</span>
           <span id="activeTitlePill" class="sim-name">Deney yükleniyor</span>
-          <svg class="chevron-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <svg class="chevron-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
             <polyline points="6 9 12 15 18 9"/>
           </svg>
         </button>
         <button type="button" id="btnTopNextSim" class="rail-btn tb-step-btn" title="Sonraki Deney" aria-label="Sonraki Deney">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
       </div>
     </div>
@@ -184,6 +186,7 @@
     <div class="topbar-right">
       <div id="presentationActions" class="presentation-actions" role="group" aria-label="Ders Sunumu araçları" hidden>
         <button type="button" id="btnPresentationPredict" class="t-btn" aria-pressed="false">Sonuçları gizle</button>
+        <button type="button" id="btnPresentationQuiz" class="t-btn" aria-pressed="false">Sınıf sorusu</button>
         <button type="button" id="btnPresentationTask" class="t-btn" aria-pressed="false">Görevi göster</button>
         <button type="button" id="btnPresentationGraph" class="t-btn">Grafiği büyüt</button>
         <button type="button" id="btnPresentationDraw" class="t-btn" aria-pressed="false">Çizim</button>
@@ -193,13 +196,13 @@
 
       <div class="topbar-quick-actions" role="toolbar" aria-label="Hızlı Pedagojik Araçlar">
         <button type="button" id="btnQuickGuide" class="rail-btn tb-pill-btn" title="Deney Yönergesi &amp; Ön Tahmin [U]" aria-label="Yönerge · Deneyi incele">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
           </svg>
           <span class="tb-pill-lbl">Yönerge</span>
         </button>
         <button type="button" id="btnQuickNarrator" class="rail-btn tb-pill-btn" aria-pressed="false" title="Doğal Türkçe Sesli Deney Rehberi" aria-label="Türkçe Sesli Rehberi Aç veya Kapat">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
           </svg>
           <span class="tb-pill-lbl">Sesli</span>
@@ -232,63 +235,63 @@
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="monochrome-pure" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="monochrome-pure" aria-hidden="true"></span><span>Monokrom</span></button>
           <button type="button" class="tb-icon-btn ws-theme-opt" data-theme-mode="midnight" aria-pressed="false"><span class="ws-theme-swatch" data-theme-mode="midnight" aria-hidden="true"></span><span>Koyu</span></button>
           <span class="sim-menu-heading">Erişilebilirlik</span>
-          <button type="button" id="btnToggleHighContrast" class="tb-icon-btn ws-hc-opt" data-toggle-high-contrast="true" aria-pressed="false" title="Aktif renk modundan bağımsız WCAG AAA yüksek kontrast katmanı" aria-label="Yüksek Kontrast Katmanını Aç veya Kapat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span>Yüksek kontrast (AAA)</span></button>
-          <button type="button" id="btnToggleColorblind" class="tb-icon-btn" aria-pressed="false" title="Renk Körü Dostu Yüksek Kontrast Palet (Okabe-Ito)" aria-label="Renk Körü Dostu Paleti Aç veya Kapat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Renk körü dostu palet</span></button>
+          <button type="button" id="btnToggleHighContrast" class="tb-icon-btn ws-hc-opt" data-toggle-high-contrast="true" aria-pressed="false" title="Aktif renk modundan bağımsız WCAG AAA yüksek kontrast katmanı" aria-label="Yüksek Kontrast Katmanını Aç veya Kapat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span>Yüksek kontrast (AAA)</span></button>
+          <button type="button" id="btnToggleColorblind" class="tb-icon-btn" aria-pressed="false" title="Renk Körü Dostu Yüksek Kontrast Palet (Okabe-Ito)" aria-label="Renk Körü Dostu Paleti Aç veya Kapat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Renk körü dostu palet</span></button>
         </div>
       </details>
       <details class="sim-menu" id="teacherToolsMenu">
         <summary>Öğretmen</summary>
         <div class="sim-menu-panel">
           <button type="button" id="btnBookmarkSim" class="tb-icon-btn" aria-pressed="false" title="Ders Planına Ekle / Çıkar">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
             </svg>
             <span>Ders planına ekle / çıkar</span>
           </button>
           <button type="button" id="btnShareLink" class="tb-icon-btn" title="Karekod ve Bağlantı Paylaş">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/><line x1="21" y1="14" x2="21" y2="21"/><line x1="14" y1="21" x2="21" y2="21"/>
             </svg>
             <span>Karekod ve bağlantı</span>
           </button>
           <button type="button" id="btnSmartboardMode" class="tb-icon-btn" aria-pressed="false" title="Ders Sunumu · Akıllı tahta" aria-label="Ders Sunumu">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
             </svg>
             <span>Ders Sunumu</span>
           </button>
           <button type="button" id="btnClassroomFocusMode" class="tb-icon-btn" aria-pressed="false" title="Sadece 9–12. sınıf müfredat deneylerine odaklan (3B Şehir/Müze modüllerini gizle)" aria-label="Odaklanmış Sınıf Modu">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
             </svg>
             <span>Odaklanmış Sınıf Modu</span>
           </button>
           <button type="button" id="btnSnapshot" class="rail-btn" title="Görüntü İndir">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
             </svg>
             <span>Sahne görüntüsünü indir</span>
           </button>
           <button type="button" id="btnRecordVideo" class="tb-icon-btn" aria-pressed="false" title="Sahneyi Video Olarak Kaydet">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
             </svg>
             <span>Video kaydet</span>
           </button>
           <button type="button" id="btnOpenClassroomPoll" class="tb-icon-btn" title="Sınıf İçi Canlı Oturum ve Anlık Dağılım Panosu">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
             </svg>
             <span>Canlı sınıf oturumu</span>
           </button>
           <button type="button" id="btnTogglePinNotes" class="tb-icon-btn" aria-pressed="false" title="Sahneye Sabitlenebilir Öğretmen Notları Ekle">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
             </svg>
             <span>Sahneye sabit not ekle</span>
           </button>
           <button type="button" id="btnToggleARMode" class="tb-icon-btn" aria-pressed="false" title="3B Düzeneği Kamera Üzerinde Masaya Yerleştir (AR)">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
             </svg>
             <span>3B AR masaya yerleştir</span>
@@ -318,32 +321,32 @@
 
           <span class="sim-menu-heading">Sık Kullanılan</span>
           <button type="button" id="btnOpenGuide" class="tb-icon-btn guide-trigger-btn" title="Deney Yönergesi [U]" aria-label="Deney Yönergesini Aç" hidden>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
             </svg>
             <span>Deney yönergesi</span>
             <span class="sim-menu-kbd">U</span>
           </button>
           <button type="button" id="btnToggleNarrator" class="tb-icon-btn" aria-pressed="false">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
             </svg>
             <span>Sesli deney rehberi</span>
           </button>
           <button type="button" id="btnOpenParamSweep" class="tb-icon-btn" title="Seçilen Sürgüyü 5–10 Adımda Otomatik Tarayıp Grafik ve Regresyon Çıkar">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/>
             </svg>
             <span>Otomatik parametre süpürücü</span>
           </button>
           <button type="button" id="btnCycleEventSnap" class="tb-icon-btn" aria-pressed="false" title="Tepe, Dönüm, Çarpışma veya Hâl Değişimi Anında Otomatik Duraklat / Ağır Çekim">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
             </svg>
             <span id="eventSnapMenuLabel">Olay tetikleyici: Kapalı</span>
           </button>
           <button type="button" id="btnOpenUnitTool" class="tb-icon-btn" title="Birim Çevirici ve Boyut Analizi" aria-label="Birim Çeviriciyi Aç">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>
             </svg>
             <span>Birim çevirici</span>
@@ -351,26 +354,26 @@
 
           <span class="sim-menu-heading">Öğretim</span>
           <button type="button" id="btnOpenSandbox" class="tb-icon-btn" title="Deneyap Atölyesi" aria-label="Deneyap Atölyesi">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>
             </svg>
             <span>Deneyap Atölyesi</span>
           </button>
           <button type="button" id="btnOpenSocratic" class="tb-icon-btn tb-socratic-btn" title="Sokratik Rehber, Görevler ve Kavram Testi">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>
             </svg>
             <span id="socraticBadgeCount" class="tb-badge-dot hidden" aria-hidden="true">0</span>
             <span>Görevler ve testler</span>
           </button>
           <button type="button" id="btnOpenConceptMap" class="tb-icon-btn" title="9→12 TYMM Etkileşimli Kavram Haritası" aria-label="9-12 Kavram Haritasını Aç">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="5" cy="6" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><line x1="7.5" y1="7.5" x2="10.5" y2="15.5"/><line x1="16.5" y1="7.5" x2="13.5" y2="15.5"/>
             </svg>
             <span>9→12 Kavram haritası</span>
           </button>
           <button type="button" id="btnOpenChallenges" class="tb-icon-btn" title="Bozuk Düzeneği Tamir Et, Günlük Bulmaca ve Sertifika">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
             </svg>
             <span>Tamir görevleri &amp; sertifika</span>
@@ -378,13 +381,13 @@
 
           <span class="sim-menu-heading">Ölçüm &amp; Analiz</span>
           <button type="button" id="btnOpenLiveSensors" class="tb-icon-btn" title="Canlı Mikrofon Spektrumu ve Telefon İvmeölçer Köprüsü">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
             </svg>
             <span>Mikrofon &amp; sensör köprüsü</span>
           </button>
           <button type="button" id="btnOpenVideoTracker" class="tb-icon-btn" title="Gerçek Video Üzerinde Hareket ve Grafik Analizi">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
             </svg>
             <span>Video hareket analizi</span>
@@ -392,14 +395,14 @@
 
           <span class="sim-menu-heading">Ses</span>
           <button type="button" id="btnToggleAudio" class="tb-icon-btn" aria-pressed="false" title="Ses [S]" aria-keyshortcuts="S">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
             </svg>
             <span>Deney sesi</span>
             <span class="sim-menu-kbd" aria-hidden="true">S</span>
           </button>
           <button type="button" id="btnFocusMode" class="tb-icon-btn" aria-pressed="false" title="Odak [Z]" aria-label="Odak" hidden>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
             </svg>
             <span>Odak görünümü</span>
@@ -408,11 +411,11 @@
 
           <span class="sim-menu-heading" hidden>Gezinme</span>
           <button type="button" id="btnPrevSim" class="tb-icon-btn" title="Önceki Deney" aria-label="Önceki Deney" hidden>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
             <span>Önceki deney</span>
           </button>
           <button type="button" id="btnNextSim" class="tb-icon-btn" title="Sonraki Deney" aria-label="Sonraki Deney" hidden>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
             <span>Sonraki deney</span>
           </button>
 
@@ -519,13 +522,13 @@
   <!-- BOTTOM-LEFT ZOOM CAPSULE -->
   <div id="stageZoomCapsule" class="stage-zoom-capsule" role="group" aria-label="Yakınlaştırma">
     <button type="button" id="btnZoomOut" class="rail-btn rail-zoom-step" title="Uzaklaştır [-]" aria-label="Uzaklaştır">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="5" y1="12" x2="19" y2="12"/>
       </svg>
     </button>
     <button type="button" id="btnResetZoom" class="rail-zoom-btn" title="Yakınlaştırmayı Sıfırla [0]" aria-label="100% · Yakınlaştırmayı sıfırla">100%</button>
     <button type="button" id="btnZoomIn" class="rail-btn rail-zoom-step" title="Yakınlaştır [+]" aria-label="Yakınlaştır">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
       </svg>
     </button>
@@ -540,7 +543,7 @@
         <span class="telemetry-title-wrap">
           <span class="telemetry-title">Ölçümler</span>
         </span>
-        <svg class="telemetry-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="telemetry-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="6 9 12 15 18 9"/>
         </svg>
       </button>
@@ -570,16 +573,39 @@
 
   <!-- FLOATING SMARTBOARD ANNOTATION TOOLBAR -->
   <div id="drawToolbar" class="floating-draw-bar hidden" role="toolbar" aria-label="Akıllı Tahta Çizim Araçları">
-    <span class="sw-kicker">Kalem</span>
+    <button type="button" class="t-btn active" data-draw-tool="pen" aria-pressed="true" title="Serbest Kalem">Kalem</button>
+    <button type="button" class="t-btn" data-draw-tool="arrow" aria-pressed="false" title="Fizik Vektörü Çiz">Vektör →</button>
+    <button type="button" class="t-btn" data-draw-tool="line" aria-pressed="false" title="Düz Referans Çizgisi">Çizgi</button>
+    <div class="t-divider" aria-hidden="true"></div>
     <button type="button" class="pen-swatch active" data-color="#10b981" style="--sw:#10b981" aria-label="Zümrüt Yeşili"></button>
     <button type="button" class="pen-swatch" data-color="#f59e0b" style="--sw:#f59e0b" aria-label="Kehribar"></button>
     <button type="button" class="pen-swatch" data-color="#f43f5e" style="--sw:#f43f5e" aria-label="Kırmızı"></button>
     <button type="button" class="pen-swatch" data-color="#38bdf8" style="--sw:#38bdf8" aria-label="Gökyüzü Mavisi"></button>
     <button type="button" class="pen-swatch" data-color="#f4f4f5" style="--sw:#f4f4f5" aria-label="Beyaz"></button>
     <div class="t-divider" aria-hidden="true"></div>
+    <button type="button" class="t-btn active" data-draw-width="3" aria-pressed="true" title="İnce Uç">İnce</button>
+    <button type="button" class="t-btn" data-draw-width="6" aria-pressed="false" title="Kalın Tahta Ucu">Kalın</button>
+    <div class="t-divider" aria-hidden="true"></div>
     <button type="button" id="btnDrawUndo" class="t-btn">Geri Al</button>
     <button type="button" id="btnDrawClear" class="t-btn">Temizle</button>
     <button type="button" id="btnDrawClose" class="t-btn primary">Bitir</button>
+  </div>
+
+  <!-- SMARTBOARD CLASSROOM POE QUIZ OVERLAY -->
+  <div id="presentationQuizOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pQuizTitle" style="position:fixed;inset:0;z-index:1250;background:rgba(9,13,24,0.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:24px;">
+    <div style="max-width:860px;width:100%;background:var(--surface-elevated,#111827);color:var(--text-primary,#f8fafc);border:1px solid var(--border-subtle,rgba(148,163,184,0.28));border-radius:20px;padding:28px 32px;box-shadow:0 24px 64px rgba(0,0,0,0.45);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+        <span id="pQuizTitle" style="font-size:0.9rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#38bdf8;">Sınıf Tahmin Sorusu (POE)</span>
+        <button type="button" id="btnPQuizClose" class="t-btn">Kapat [Esc]</button>
+      </div>
+      <p id="pQuizQuestion" style="font-size:1.38rem;line-height:1.45;font-weight:700;margin:0 0 20px;"></p>
+      <div id="pQuizOptions" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:20px;"></div>
+      <div id="pQuizExplain" class="hidden" style="padding:14px 18px;border-radius:12px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);font-size:1.05rem;line-height:1.5;margin-bottom:18px;"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <span style="font-size:0.92rem;opacity:0.78;">Önce sınıftan tahmin alın, ardından doğru cevabı açın.</span>
+        <button type="button" id="btnPQuizReveal" class="t-btn primary" style="font-size:1rem;padding:10px 20px;">Doğru Cevabı Aç</button>
+      </div>
+    </div>
   </div>
 
   <!-- NON-INTRUSIVE LIQUID-GLASS TOAST -->
@@ -618,14 +644,14 @@
   <!-- FRAME-BY-FRAME TIME SCRUBBING & EVENT MARKER BAR -->
   <section id="timelineBar" class="timeline-bar hidden" aria-label="Zaman Çubuğu ve Olay İşaretçileri">
     <button type="button" id="btnStepBack" class="t-btn timeline-step-btn" title="1 Kare Geri [←]" aria-label="1 Kare Geri">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
     </button>
     <div class="timeline-track-wrap">
       <div id="timelineEvents" class="timeline-events" aria-hidden="true"></div>
       <input type="range" id="timelineSlider" min="0" max="0" value="0" step="1" aria-label="Deney Zamanı Kaydırıcısı" />
     </div>
     <button type="button" id="btnStepForward" class="t-btn timeline-step-btn" title="1 Kare İleri [→]" aria-label="1 Kare İleri">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
     </button>
     <span id="timelineTimeLabel" class="timeline-time">0,00 s</span>
     <button type="button" id="timelineEventChip" class="timeline-evt-chip hidden" title="Sonraki Olaya Atla" aria-label="Sonraki olaya atla"></button>
@@ -637,7 +663,7 @@
 
 
   <!-- RIGHT DOCKED INSPECTOR PANEL (Flush Precision Sidebar on Desktop / Bottom Sheet on Small Screens) -->
-  <aside id="controlCard" class="inspector-panel" aria-label="Kontroller ve Grafik">
+  <aside id="controlCard" class="inspector-panel is-graph-collapsed" aria-label="Kontroller ve Grafik">
     <div class="inspector-head">
       <div class="inspector-head-title">
         <span id="inspectorPaneLabel" class="inspector-label">Ayarlar</span>
@@ -647,7 +673,7 @@
         <button type="button" id="btnGraphParameters" class="t-btn" hidden>Parametreler</button>
       </div>
       <button type="button" id="btnToggleControls" class="tb-icon-btn" title="Kontrolleri Gizle" aria-label="Kontrolleri Gizle">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
 
@@ -659,6 +685,9 @@
 
     <div class="inspector-scroll">
       <section id="inspectorParamsSection" class="inspector-section" aria-label="Parametreler">
+        <section id="fieldContext" hidden aria-label="Şehirden gelen gözlem">
+          <strong></strong><p></p><button type="button" class="t-btn">← İstasyona dön</button>
+        </section>
         <div id="controlsList" class="sliders-stack"></div>
         <div id="presetsRow" class="presets-row"></div>
         <div id="envPresetBar" class="env-preset-bar hidden" role="group" aria-label="Ortam ve Gezegen Seçici"></div>
@@ -683,10 +712,10 @@
         <div class="graph-frame">
           <div id="graphAnnotToolbar" class="graph-annot-toolbar" role="toolbar" aria-label="Grafik Kalem ve Not Araçları">
             <div class="ga-group" role="group" aria-label="Çizim araçları">
-              <button type="button" class="ga-btn active" data-ga-tool="pen" aria-pressed="true" title="Kalemle Not Al"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Kalem</span></button>
-              <button type="button" class="ga-btn" data-ga-tool="highlighter" aria-pressed="false" title="Fosforlu İşaretleyici (Alan / Bölge Vurgula)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg><span>Fosforlu</span></button>
-              <button type="button" class="ga-btn" data-ga-tool="line" aria-pressed="false" title="Düz Çizgi / Teğet / Eğim Üçgeni Çiz"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="19" x2="19" y2="5"/><circle cx="5" cy="19" r="1.5" fill="currentColor"/><circle cx="19" cy="5" r="1.5" fill="currentColor"/></svg><span>Çizgi</span></button>
-              <button type="button" class="ga-btn" data-ga-tool="eraser" aria-pressed="false" title="Çizgi Silgi"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg><span>Silgi</span></button>
+              <button type="button" class="ga-btn active" data-ga-tool="pen" aria-pressed="true" title="Kalemle Not Al"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg><span>Kalem</span></button>
+              <button type="button" class="ga-btn" data-ga-tool="highlighter" aria-pressed="false" title="Fosforlu İşaretleyici (Alan / Bölge Vurgula)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg><span>Fosforlu</span></button>
+              <button type="button" class="ga-btn" data-ga-tool="line" aria-pressed="false" title="Düz Çizgi / Teğet / Eğim Üçgeni Çiz"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="19" x2="19" y2="5"/><circle cx="5" cy="19" r="1.5" fill="currentColor"/><circle cx="19" cy="5" r="1.5" fill="currentColor"/></svg><span>Çizgi</span></button>
+              <button type="button" class="ga-btn" data-ga-tool="eraser" aria-pressed="false" title="Çizgi Silgi"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg><span>Silgi</span></button>
             </div>
             <span class="ga-sep" aria-hidden="true"></span>
             <div class="ga-colors" role="group" aria-label="Kalem rengi">
@@ -704,12 +733,12 @@
             </div>
             <span class="ga-sep" aria-hidden="true"></span>
             <div class="ga-group">
-              <button type="button" id="btnGraphAnnotUndo" class="ga-btn" title="Son Çizimi Geri Al (Ctrl+Z / ⌘Z)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg><span>Geri Al</span></button>
-              <button type="button" id="btnGraphAnnotClear" class="ga-btn" title="Tüm Notları Temizle"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Temizle</span></button>
-              <button type="button" id="btnGraphAnnotSave" class="ga-btn ga-save" title="Grafiği Notlarla Birlikte PNG İndir"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>İndir</span></button>
+              <button type="button" id="btnGraphAnnotUndo" class="ga-btn" title="Son Çizimi Geri Al (Ctrl+Z / ⌘Z)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg><span>Geri Al</span></button>
+              <button type="button" id="btnGraphAnnotClear" class="ga-btn" title="Tüm Notları Temizle"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Temizle</span></button>
+              <button type="button" id="btnGraphAnnotSave" class="ga-btn ga-save" title="Grafiği Notlarla Birlikte PNG İndir"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>İndir</span></button>
             </div>
           </div>
-          <button type="button" id="btnExpandGraph" class="tf7-graph-expand-btn" aria-pressed="false" title="Grafiği Büyüt / Küçült" aria-label="Grafiği Büyüt veya Küçült"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+          <button type="button" id="btnExpandGraph" class="tf7-graph-expand-btn" aria-pressed="false" title="Grafiği Büyüt / Küçült" aria-label="Grafiği Büyüt veya Küçült"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
           <canvas id="scopeCanvas" width="288" height="168" role="img" aria-label="Canlı fizik grafiği"></canvas>
           <canvas id="graphAnnotCanvas" class="graph-annot-canvas" aria-label="Grafik kalem çizim ve not katmanı"></canvas>
         </div>
@@ -732,16 +761,16 @@
   <footer class="transport-bar" aria-label="Deney kontrolleri">
     <button type="button" id="btnPlayPause" class="t-btn primary" title="Başlat / Duraklat [Boşluk]">
       <span id="playPauseIcon" class="btn-svg-wrap" aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
       </span>
       <span id="playPauseLabel">Başlat</span>
     </button>
     <button type="button" id="btnReset" class="t-btn" title="Sıfırla [R]">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
       <span>Sıfırla</span>
     </button>
     <label id="speedControlWrap" class="transport-speed-pill" title="Oynatma hızı">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
       <span class="transport-speed-lbl">Hız</span>
       <select id="splitSpeedSelect" class="tb-select" aria-label="Oynatma hızı">
         <option value="0.05">0,05×</option><option value="0.1">0,1×</option>
@@ -750,27 +779,27 @@
       </select>
     </label>
     <button type="button" id="btnRecordPoint" class="t-btn success" title="Ölçümü Tabloya Kaydet">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       <span>Ölçümü kaydet</span>
       <span id="recordCountBadge" class="count-badge">0</span>
     </button>
     <button type="button" id="btnOpenGraph" class="t-btn" aria-controls="simGraphSection">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 3 3 5-6"/></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 3 3 5-6"/></svg>
       <span id="graphButtonLabel">Grafik</span>
     </button>
     <button type="button" id="btnExportReport" class="t-btn" title="Deney Föyü ve Yazdırma Raporu">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
       <span>Föy</span>
     </button>
     <button type="button" id="btnToggleTimeline" class="t-btn" aria-pressed="false" title="Kare Kare Geri Sar / Olay İşaretçileri [Y]">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
       <span>Zaman</span>
       <span id="timelineEventBadge" class="count-badge hidden">0</span>
     </button>
     <div id="legendDock" class="stage-legend" aria-label="Gösterge Açıklamaları"></div>
     <details class="sim-menu sim-menu-up" id="experimentToolsMenu">
       <summary aria-label="Diğer deney kontrolleri" title="Diğer deney kontrolleri">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
       </summary>
       <div class="sim-menu-panel">
         <div id="compactTransportTools" hidden></div>
@@ -785,7 +814,7 @@
         </label>
         <button type="button" id="btnTogglePhotogate" class="t-btn" aria-pressed="false" title="İki Nokta Arası Hız ve Geçiş Süresi Ölçer">Işık Kapısı (A–B)</button>
         <button type="button" id="btnOpenInquiry" class="t-btn" title="Deney Defteri, Veri Tablosu ve Yoklama">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           <span>Deney Defteri</span>
         </button>
         <button type="button" id="btnPoeCompare" class="t-btn hidden">Ölçümü tahminle karşılaştır</button>
@@ -800,7 +829,7 @@
     <div class="drawer-head drawer-head-compact">
       <input type="search" id="catalogSearch" class="drawer-input" placeholder="Deney ara…" aria-label="Deney ara" />
       <button type="button" id="btnCloseCatalog" class="tb-icon-btn" aria-label="Listeyi Kapat">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
 
@@ -841,7 +870,7 @@
           <h2 id="modalTitle" class="modal-title">Deney Protokolü</h2>
         </div>
         <button type="button" id="btnCloseInquiry" class="tb-icon-btn" aria-label="Defteri Kapat">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
 
@@ -872,6 +901,17 @@
       </div>
 
       <div id="tab-data" class="m-pane" role="tabpanel">
+        <details id="sharedBook">
+          <summary>Şehir ve laboratuvar ölçümleri <span id="bookCount"></span></summary>
+          <div class="book-actions">
+            <label><input type="checkbox" id="bookCurrent"> Bu deneye ait kayıtlar</label>
+            <button id="bookCSV" class="t-btn" type="button">CSV</button>
+            <button id="bookJSON" class="t-btn" type="button">JSON</button>
+          </div>
+          <p id="bookStatus" role="status"></p>
+          <button id="bookRetry" class="t-btn" type="button" hidden>Kaydı yeniden dene</button>
+          <ol id="bookEntries"></ol>
+        </details>
         <div class="data-toolbar">
           <div class="measurement-table-label">
             <h3>Kaydedilen ölçümler</h3>
@@ -950,7 +990,7 @@
           <span id="guideSupportBadge" class="skill-tag support-tag hidden"></span>
         </div>
         <button type="button" id="btnCloseGuide" class="tb-icon-btn" aria-label="Yönergeyi Kapat">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="guide-reader" id="guideReader" tabindex="0" role="region" aria-label="Ayrıntılı deney yönergesi">
@@ -1022,7 +1062,7 @@
           <span id="qrSimCode" class="code-badge">FİZ.11.2.13</span>
         </div>
         <button type="button" id="btnCloseQrModal" class="tb-icon-btn" aria-label="Karekod Penceresini Kapat">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <h2 id="qrModalTitle" class="guide-title">Deneyi Karekodla Paylaş</h2>
@@ -1048,7 +1088,7 @@
           <h2 id="rptModalTitle" class="modal-title">Ölçüm ve Gözlem Raporu</h2>
         </div>
         <button type="button" id="btnCloseReportModal" class="tb-icon-btn" aria-label="Deney Föyünü Kapat">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div id="reportModalBody" class="rpt-body"></div>
@@ -1061,7 +1101,7 @@
       <div class="guide-head">
         <div class="guide-head-meta"></div>
         <button type="button" id="btnCloseUnitTool" class="tb-icon-btn" aria-label="Birim Çeviriciyi Kapat">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <h2 id="unitModalTitle" class="guide-title">Birim Çevirici ve Boyut Analizi</h2>
@@ -1095,7 +1135,7 @@
 
     if (location.protocol === 'file:') {
       const s = document.createElement('script');
-      s.src = 'vendor/app-bundle.js?v=9.46.127';
+      s.src = 'vendor/app-bundle.js?v=9.46.191';
       s.onerror = () => {
         showStartupNotice(
           'Uygulama paketi yüklenemedi. Finder’da Fizik-Stüdyo.command dosyasını çift tıklayarak yerel sunucuyla açabilirsiniz.',
@@ -1104,13 +1144,14 @@
       };
       document.body.appendChild(s);
     } else {
-      import('./vendor/esm/app.js?v=9.46.127')
-        .catch(() => import('./src/core/app.js?v=9.46.127'))
+      import('./vendor/esm/app.js?v=9.46.191')
+        .catch(() => import('./src/core/app.js?v=9.46.191'))
         .catch((error) => {
           console.error('TYMM Sanal Fizik Laboratuarı başlatılamadı', error);
           showStartupNotice('Uygulama dosyaları yüklenemedi. Sayfayı yeniden yükleyin.', 'Yeniden yükle', location.href);
         });
     }
   </script>
+  <script src="src/core/workspace_precision.js?v=9.46.191" defer></script>
 </body>
 </html>

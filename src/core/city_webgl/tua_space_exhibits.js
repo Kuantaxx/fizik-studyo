@@ -11,14 +11,23 @@
  * - High-detail Overhead Orbital Research Station with truss, modules & textured PV wings
  */
 
+export const ORRERY_PLANETS = Object.freeze([
+  Object.freeze({ kind: 'mercury', label: 'Merkür', au: 0.387, speedKmS: 47.4, periodYr: 0.241, accent: '#cbd5e1', r: 0.55, size: 0.052, speed: 2.15 }),
+  Object.freeze({ kind: 'venus',   label: 'Venüs',  au: 0.723, speedKmS: 35.0, periodYr: 0.615, accent: '#fde047', r: 0.76, size: 0.074, speed: 1.52 }),
+  Object.freeze({ kind: 'earth',   label: 'Dünya',  au: 1.000, speedKmS: 29.8, periodYr: 1.000, accent: '#38bdf8', r: 0.99, size: 0.088, speed: 1.12, hasMoon: true }),
+  Object.freeze({ kind: 'mars',    label: 'Mars',   au: 1.524, speedKmS: 24.1, periodYr: 1.881, accent: '#fb923c', r: 1.22, size: 0.072, speed: 0.84 }),
+  Object.freeze({ kind: 'jupiter', label: 'Jüpiter', au: 5.203, speedKmS: 13.1, periodYr: 11.862, accent: '#f59e0b', r: 1.50, size: 0.155, speed: 0.52 }),
+  Object.freeze({ kind: 'saturn',  label: 'Satürn', au: 9.537, speedKmS: 9.7, periodYr: 29.457, accent: '#e7c986', r: 1.84, size: 0.128, speed: 0.36, hasRing: true })
+]);
+
 export const TUA_EXTRA_EXHIBITS = Object.freeze({
   orrery: Object.freeze({
     id: 'orrery',
     title: 'Güneş Sistemi Yörünge Modeli',
     eyebrow: 'Batı Galerisi · Kepler & Dinamik',
     accent: '#f59e0b',
-    camPos: [-4.9, 3.05, -1.8],
-    camTarget: [-9.2, 1.88, -1.8],
+    camPos: [-7.8, 3.2, -6.4],
+    camTarget: [-12.8, 1.88, -6.4],
     summary: 'Merkür’den Satürn’e kadar gezegenlerin Güneş etrafındaki bağıl yörünge hızlarını ve eksen eğikliklerini canlı olarak gösterir.',
     physics: 'Kepler’in 3. Yasası (T² / r³ = sabit): Güneş’e yakın gezegenler çok daha yüksek çizgisel süratle döner (Merkür ~47,4 km/s, Satürn ~9,7 km/s).',
     facts: [
@@ -33,8 +42,8 @@ export const TUA_EXTRA_EXHIBITS = Object.freeze({
     title: 'Türk Astronot EVA Uzay Giysisi',
     eyebrow: 'Doğu Galerisi · İnsanlı Uzay Misyonu',
     accent: '#22d3ee',
-    camPos: [4.8, 2.55, 0.85],
-    camTarget: [9.3, 1.82, -1.65],
+    camPos: [8.0, 2.65, -4.0],
+    camTarget: [12.8, 1.82, -6.4],
     summary: 'İlk İnsanlı Uzay Bilim Misyonu’ndan ilham alan basınçlı uzay yürüyüşü (EVA) giysisi vitrini. Astronotu vakum, radyasyon ve ±120 °C sıcaklık farklarından korur.',
     physics: 'Dış uzayda atmosfer basıncı sıfıra yakındır; giysi içinde ~0,3 atm saf oksijen basıncı korunarak kanın kaynaması önlenir ve altın vizör kızılötesi/UV ışınımı yansıtır.',
     facts: [
@@ -49,8 +58,8 @@ export const TUA_EXTRA_EXHIBITS = Object.freeze({
     title: 'AYAP-1 Ay Keşif Aracı Dioraması',
     eyebrow: 'Güneybatı Köşesi · Ay Araştırma Programı',
     accent: '#a78bfa',
-    camPos: [-4.5, 2.95, 5.9],
-    camTarget: [-8.6, 1.32, 8.4],
+    camPos: [-6.6, 3.0, 9.4],
+    camTarget: [-11.4, 1.32, 6.2],
     summary: 'Kraterli Ay regoliti üzerinde ilerlemek üzere tasarlanmış 6 tekerlekli rocker-bogie süspansiyonlu keşif aracı, güneş paneli ve yüksek kazançlı anten maketi.',
     physics: 'Ay yüzeyinde çekim ivmesi g ≈ 1,62 m/s²’dir; sürtünme kuvveti (fs = μ·N) Dünya’nın altıda birine düştüğünden derin dişli tekerlekler ve düşük ağırlık merkezi kritiktir.',
     facts: [
@@ -65,8 +74,8 @@ export const TUA_EXTRA_EXHIBITS = Object.freeze({
     title: 'Derin Uzay Kızılötesi Teleskobu',
     eyebrow: 'Güneydoğu Köşesi · Optik & Astrofizik',
     accent: '#10b981',
-    camPos: [4.5, 2.95, 5.9],
-    camTarget: [8.6, 1.62, 8.4],
+    camPos: [6.6, 3.0, 9.4],
+    camTarget: [11.4, 1.62, 6.2],
     summary: '18 parçalı altın kaplı altıgen birincil ayna ve 5 katmanlı güneş kalkanına sahip derin uzay gözlemevi sergisi.',
     physics: 'Büyük ayna çapı (D) açısal çözünürlüğü iyileştirir (θ ≈ 1,22·λ/D). Altın kaplama, uzak galaksilerden kırmızıya kaymış kızılötesi fotonları %98’e yakın verimle yansıtır.',
     facts: [
@@ -707,27 +716,31 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   // ---------------------------------------------------------------------------
   const coveSoftMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xcbe8ff }));
   for (const side of [-1, 1]) {
-    for (const z of [-11.4, -6.8, -2.2, 2.4, 7.0, 11.4]) {
-      const pilaster = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.48, 8.2, 0.44)), darkTitanium);
-      pilaster.position.set(side * 11.44, 4.1, z);
-      const bronzeRib = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.06, 8.1, 0.48)), champagneBronze);
-      bronzeRib.position.set(side * 11.18, 4.1, z);
-      const diffuser = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.035, 6.8, 0.075)), coveSoftMat);
-      diffuser.position.set(side * 11.15, 4.1, z);
+    for (const z of [-20.7, -16.1, -11.5, -6.9, -2.3, 2.3, 6.9, 11.5, 16.1, 20.7]) {
+      const pilaster = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.48, 10.2, 0.44)), darkTitanium);
+      pilaster.position.set(side * 17.52, 5.1, z);
+      const bronzeRib = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.06, 10.1, 0.48)), champagneBronze);
+      bronzeRib.position.set(side * 17.26, 5.1, z);
+      const diffuser = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.035, 8.2, 0.075)), coveSoftMat);
+      diffuser.position.set(side * 17.22, 5.1, z);
       root.add(pilaster, bronzeRib, diffuser);
     }
   }
 
   // ---------------------------------------------------------------------------
-  // 2. WEST ALCOVE: MUSEUM-GRADE 3D SOLAR SYSTEM ORRERY (-9.3, 0, -1.8)
+  // 2. WEST ALCOVE: MUSEUM-GRADE 3D SOLAR SYSTEM ORRERY (-13.8, 0, -2.2)
   // ---------------------------------------------------------------------------
   const orreryGroup = new THREE.Group();
-  orreryGroup.position.set(-9.3, 0, -1.8);
+  orreryGroup.position.set(-12.8, 0, -6.4);
   addContactShadow(orreryGroup, 1.85);
   const orreryPlinthBot = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.52, 1.72, 0.24, 48)), carbonSlate);
   orreryPlinthBot.position.y = 0.12;
+  orreryPlinthBot.castShadow = true;
+  orreryPlinthBot.receiveShadow = true;
   const orreryBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.36, 1.48, 0.72, 48)), darkTitanium);
   orreryBase.position.y = 0.60;
+  orreryBase.castShadow = true;
+  orreryBase.receiveShadow = true;
   const orreryRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.38, 0.042, 14, 56)), champagneBronze);
   orreryRim.rotation.x = Math.PI / 2;
   orreryRim.position.y = 0.97;
@@ -783,20 +796,22 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   const sunLight = new THREE.PointLight(0xfbbf24, 2.8, 7.5);
   orrerySystem.add(sunCore, sunHalo, sunLight);
 
-  const planetSpecs = [
-    { kind: 'mercury', r: 0.55, size: 0.052, speed: 2.15 },
-    { kind: 'venus',   r: 0.76, size: 0.074, speed: 1.52 },
-    { kind: 'earth',   r: 0.99, size: 0.088, speed: 1.12, hasMoon: true },
-    { kind: 'mars',    r: 1.22, size: 0.072, speed: 0.84 },
-    { kind: 'jupiter', r: 1.50, size: 0.155, speed: 0.52 },
-    { kind: 'saturn',  r: 1.84, size: 0.128, speed: 0.36, hasRing: true }
-  ];
   const satRingTex = trackTex(makeSaturnRingTexture(THREE));
   const orreryPivots = [];
-  for (const ps of planetSpecs) {
+  let orreryFocusPlanet = null;
+  for (const ps of ORRERY_PLANETS) {
+    const ringMat = trackMat(new THREE.MeshStandardMaterial({
+      color: 0xd4a06a,
+      emissive: 0x000000,
+      emissiveIntensity: 0,
+      metalness: 0.8,
+      roughness: 0.3,
+      transparent: true,
+      opacity: 0.48
+    }));
     const ring = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(ps.r, 0.007, 8, 64)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xd4a06a, metalness: 0.8, roughness: 0.3, transparent: true, opacity: 0.45 }))
+      trackGeo(new THREE.TorusGeometry(ps.r, 0.008, 8, 64)),
+      ringMat
     );
     ring.rotation.x = Math.PI / 2;
     orrerySystem.add(ring);
@@ -835,9 +850,16 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
       m.position.set(0.16, 0.03, 0);
       pMesh.add(m);
     }
+    const selHalo = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(ps.size * 1.42, 0.011, 8, 28)),
+      trackMat(new THREE.MeshBasicMaterial({ color: new THREE.Color(ps.accent), transparent: true, opacity: 0.0 }))
+    );
+    selHalo.rotation.x = Math.PI / 2;
+    pMesh.add(selHalo);
+
     piv.add(pMesh);
     orrerySystem.add(piv);
-    orreryPivots.push({ piv, pMesh, speed: ps.speed });
+    orreryPivots.push({ kind: ps.kind, accentHex: parseInt(ps.accent.replace('#', ''), 16) || 0xf59e0b, piv, pMesh, ring, ringMat, selHalo, speed: ps.speed });
   }
   orreryGroup.add(orrerySystem);
   root.add(orreryGroup);
@@ -847,23 +869,29 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   // 3. EAST ALCOVE: MUSEUM-GRADE ARTICULATED TURKISH EVA SPACE SUIT (+9.3, 0, -1.8)
   // ---------------------------------------------------------------------------
   const evaGroup = new THREE.Group();
-  evaGroup.position.set(9.3, 0, -1.8);
+  evaGroup.position.set(12.8, 0, -6.4);
   addContactShadow(evaGroup, 1.55);
   const evaPlinthBot = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.26, 1.44, 0.24, 48)), carbonSlate);
   evaPlinthBot.position.y = 0.12;
+  evaPlinthBot.castShadow = true;
+  evaPlinthBot.receiveShadow = true;
   const evaBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.16, 1.24, 0.34, 48)), darkTitanium);
   evaBase.position.y = 0.41;
+  evaBase.castShadow = true;
+  evaBase.receiveShadow = true;
   const evaBrassTrim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.17, 0.032, 12, 48)), champagneBronze);
   evaBrassTrim.rotation.x = Math.PI / 2;
   evaBrassTrim.position.y = 0.58;
   const evaTopCap = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.18, 1.22, 0.20, 48)), darkTitanium);
   evaTopCap.position.y = 3.24;
+  evaTopCap.castShadow = true;
   const evaTopTrim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.19, 0.028, 12, 48)), champagneBronze);
   evaTopTrim.rotation.x = Math.PI / 2;
   evaTopTrim.position.y = 3.14;
+  const evaRingMat = trackMat(new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
   const evaRing = new THREE.Mesh(
     trackGeo(new THREE.TorusGeometry(1.02, 0.02, 10, 48)),
-    trackMat(new THREE.MeshBasicMaterial({ color: 0x7dd3fc }))
+    evaRingMat
   );
   evaRing.rotation.x = Math.PI / 2;
   evaRing.position.y = 0.59;
@@ -928,17 +956,60 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   const helmetShell = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.22, 28, 22)), suitFabric);
   helmetShell.scale.set(1.0, 1.06, 1.04);
   helmetShell.position.y = 1.94;
-  const visor = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.206, 28, 20, -1.05, 2.1, 0.58, 1.38)), mirrorGold);
-  visor.position.set(0, 1.94, 0.042);
+  const innerShieldMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0x38bdf8,
+    metalness: 0.2,
+    roughness: 0.12,
+    transparent: true,
+    opacity: 0.38
+  }));
+  const innerShield = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.194, 24, 18, -1.0, 2.0, 0.62, 1.32)), innerShieldMat);
+  innerShield.position.set(0, 1.94, 0.038);
+  innerShield.rotation.y = Math.PI / 2;
+  const innerDarkFace = new THREE.Mesh(
+    trackGeo(new THREE.SphereGeometry(0.176, 18, 14)),
+    trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8, metalness: 0.1 }))
+  );
+  innerDarkFace.position.set(0, 1.94, 0.02);
+  const evaVisorPivot = new THREE.Group();
+  evaVisorPivot.position.set(0, 1.94, 0.0);
+  const evaVisorMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0xf7c948,
+    metalness: 0.96,
+    roughness: 0.10,
+    emissive: 0x7c4a03,
+    emissiveIntensity: 0.14,
+    transparent: true,
+    opacity: 0.98
+  }));
+  const visor = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.208, 28, 20, -1.05, 2.1, 0.58, 1.38)), evaVisorMat);
+  visor.position.set(0, 0, 0.042);
   visor.rotation.y = Math.PI / 2;
+  evaVisorPivot.add(visor);
   const helmetBand = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.215, 0.018, 10, 28)), brushedAlum);
   helmetBand.position.set(0, 1.95, 0.02);
+  const evaLampMats = [];
+  const evaLampCones = [];
   for (const sx of [-1, 1]) {
     const pod = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.055, 0.07, 0.09)), darkTitanium);
     pod.position.set(sx * 0.22, 1.96, 0.03);
-    const lamp = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(0.022, 12)), trackMat(new THREE.MeshBasicMaterial({ color: 0xe0f2fe })));
+    const lMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+    const lamp = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(0.022, 12)), lMat);
     lamp.position.set(0, 0, 0.046);
-    pod.add(lamp);
+    const cMat = trackMat(new THREE.MeshBasicMaterial({
+      color: 0xe0f2fe,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    }));
+    const cone = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.24, 0.85, 16, 1, true)), cMat);
+    cone.rotation.x = -Math.PI / 2;
+    cone.position.set(0, 0, 0.47);
+    pod.add(lamp, cone);
+    evaLampMats.push(lMat);
+    evaLampCones.push(cMat);
     suitPivot.add(pod);
   }
 
@@ -978,7 +1049,7 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
     bootSole.position.set(s * 0.145, 0.016, 0.05);
     suitPivot.add(shoulder, upperArm, armStripe, elbowJoint, forearm, wristRing, glove, thigh, knee, shin, bootUpper, bootSole);
   }
-  suitPivot.add(chestUpper, waistRing, hipBrief, dcmBox, plssBody, plssTop, plssAnt, neckRing, helmetShell, visor, helmetBand);
+  suitPivot.add(chestUpper, waistRing, hipBrief, dcmBox, plssBody, plssTop, plssAnt, neckRing, helmetShell, innerDarkFace, innerShield, evaVisorPivot, helmetBand);
 
   const evaPlaque = new THREE.Mesh(
     trackGeo(new THREE.PlaneGeometry(1.22, 0.38)),
@@ -995,21 +1066,80 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   // 4. SOUTH-WEST ALCOVE: SCULPTED AYAP-1 LUNAR ROVER DIORAMA (-8.6, 0, 8.4)
   // ---------------------------------------------------------------------------
   const roverGroup = new THREE.Group();
-  roverGroup.position.set(-8.6, 0, 8.4);
+  roverGroup.position.set(-11.4, 0, 6.2);
   addContactShadow(roverGroup, 2.2);
   const lunarBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.88, 2.06, 0.46, 48)), darkTitanium);
   lunarBase.position.y = 0.23;
+  lunarBase.castShadow = true;
+  lunarBase.receiveShadow = true;
   const lunarRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.88, 0.036, 12, 48)), champagneBronze);
   lunarRim.rotation.x = Math.PI / 2;
   lunarRim.position.y = 0.46;
 
-  // Vertex-displaced cratered regolith terrain disc
+  // Vertex-displaced sculpted cratered regolith terrain disc (polar grid for smooth 3D crater relief)
   const regTex = trackTex(makeLunarRegolithTexture(THREE));
-  const regGeo = trackGeo(new THREE.CircleGeometry(1.82, 48));
-  regGeo.rotateX(-Math.PI / 2);
+  const regRadius = 1.82;
+  const regRings = 16;
+  const regSegs = 48;
+  const regPositions = [];
+  const regUvs = [];
+  const regIndices = [];
+  const craters = [
+    { x: -0.78, z: 0.72, r: 0.42, depth: 0.11 },
+    { x: 0.86, z: 0.56, r: 0.34, depth: 0.09 },
+    { x: 0.22, z: -0.96, r: 0.46, depth: 0.10 },
+    { x: -0.94, z: -0.48, r: 0.28, depth: 0.075 }
+  ];
+  const sampleRegHeight = (x, z) => {
+    const dist = Math.hypot(x, z);
+    const edgeFade = Math.max(0, 1 - Math.pow(dist / regRadius, 4));
+    let h = (Math.sin(x * 3.1) * Math.cos(z * 2.8) * 0.025 + Math.sin(x * 6.4 + z * 5.2) * 0.012) * edgeFade;
+    for (const c of craters) {
+      const d = Math.hypot(x - c.x, z - c.z) / c.r;
+      if (d < 1.38) {
+        if (d < 0.82) h -= c.depth * (1 - (d / 0.82) ** 2) * edgeFade;
+        else {
+          const rimT = Math.exp(-((d - 1.0) ** 2) / 0.032);
+          h += c.depth * 0.38 * rimT * edgeFade;
+        }
+      }
+    }
+    return h;
+  };
+  regPositions.push(0, sampleRegHeight(0, 0), 0);
+  regUvs.push(0.5, 0.5);
+  for (let ri = 1; ri <= regRings; ri++) {
+    const r = (ri / regRings) * regRadius;
+    for (let si = 0; si < regSegs; si++) {
+      const ang = (si / regSegs) * Math.PI * 2;
+      const vx = Math.cos(ang) * r;
+      const vz = Math.sin(ang) * r;
+      regPositions.push(vx, sampleRegHeight(vx, vz), vz);
+      regUvs.push(0.5 + vx / (regRadius * 2), 0.5 + vz / (regRadius * 2));
+    }
+  }
+  for (let si = 0; si < regSegs; si++) {
+    const next = (si + 1) % regSegs;
+    regIndices.push(0, 1 + next, 1 + si);
+  }
+  for (let ri = 1; ri < regRings; ri++) {
+    const ringA = 1 + (ri - 1) * regSegs;
+    const ringB = 1 + ri * regSegs;
+    for (let si = 0; si < regSegs; si++) {
+      const next = (si + 1) % regSegs;
+      regIndices.push(ringA + si, ringA + next, ringB + next);
+      regIndices.push(ringA + si, ringB + next, ringB + si);
+    }
+  }
+  const regGeo = trackGeo(new THREE.BufferGeometry());
+  regGeo.setAttribute('position', new THREE.Float32BufferAttribute(regPositions, 3));
+  regGeo.setAttribute('uv', new THREE.Float32BufferAttribute(regUvs, 2));
+  regGeo.setIndex(regIndices);
+  regGeo.computeVertexNormals();
   const regMat = trackMat(new THREE.MeshStandardMaterial({ map: regTex, roughness: 0.94, metalness: 0.04 }));
   const regMesh = new THREE.Mesh(regGeo, regMat);
   regMesh.position.y = 0.48;
+  regMesh.receiveShadow = true;
   roverGroup.add(lunarBase, lunarRim, regMesh);
 
   // Sculpted angular basalt lunar rocks
@@ -1069,6 +1199,27 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   }
   roverCamHead.add(camBox);
 
+  // 3D Laser Spectrometer Beam originating from roverCamHead
+  const laserGroup = new THREE.Group();
+  const laserLen = 1.65;
+  const laserBeamMat = trackMat(new THREE.MeshBasicMaterial({
+    color: 0x34d399,
+    transparent: true,
+    opacity: 0.78,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  }));
+  const laserBeam = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.008, 0.014, laserLen, 10)), laserBeamMat);
+  const laserDir = new THREE.Vector3(0, -1.25, 1.08).normalize();
+  laserBeam.position.copy(laserDir).multiplyScalar(laserLen * 0.5).add(new THREE.Vector3(0, 0, 0.1));
+  laserBeam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), laserDir);
+  const laserDotMat = trackMat(new THREE.MeshBasicMaterial({ color: 0x6ee7b7 }));
+  const laserDot = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.045, 12, 10)), laserDotMat);
+  laserDot.position.copy(laserDir).multiplyScalar(laserLen).add(new THREE.Vector3(0, 0, 0.1));
+  laserGroup.add(laserBeam, laserDot);
+  laserGroup.visible = false;
+  roverCamHead.add(laserGroup);
+
   // High-gain parabolic dish on rear-left
   const rDish = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.24, 18, 12, 0, Math.PI * 2, 0, 1.0)), brushedAlum);
   rDish.position.set(-0.28, 0.96, -0.34);
@@ -1103,10 +1254,12 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   // 5. SOUTH-EAST ALCOVE: 18-SEGMENT GOLD HONEYCOMB SPACE TELESCOPE (+8.6, 0, 8.4)
   // ---------------------------------------------------------------------------
   const teleGroup = new THREE.Group();
-  teleGroup.position.set(8.6, 0, 8.4);
+  teleGroup.position.set(11.4, 0, 6.2);
   addContactShadow(teleGroup, 1.9);
   const teleBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.52, 1.72, 0.52, 48)), darkTitanium);
   teleBase.position.y = 0.26;
+  teleBase.castShadow = true;
+  teleBase.receiveShadow = true;
   const teleTrim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.52, 0.034, 12, 48)), champagneBronze);
   teleTrim.rotation.x = Math.PI / 2;
   teleTrim.position.y = 0.53;
@@ -1179,6 +1332,37 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   }
   telePivot.add(mirrorRig);
 
+  // 3D Optical Ray-Trace Beams (Incoming starlight -> primary -> secondary -> aft baffle)
+  const rayGroup = new THREE.Group();
+  const rayInMat = trackMat(new THREE.MeshBasicMaterial({
+    color: 0xfbbf24,
+    transparent: true,
+    opacity: 0.14,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  }));
+  const rayFocusMat = trackMat(new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  }));
+  const incomingBeam = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.58, 0.58, 1.65, 24, 1, true)), rayInMat);
+  incomingBeam.rotation.x = Math.PI / 2;
+  incomingBeam.position.set(0, 0, 0.84);
+  const primaryToSec = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.10, 0.56, 0.90, 24, 1, true)), rayFocusMat);
+  primaryToSec.rotation.x = Math.PI / 2;
+  primaryToSec.position.set(0, 0.01, 0.46);
+  const secToBaffle = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.02, 0.10, 0.82, 16, 1, true)), rayFocusMat);
+  secToBaffle.rotation.x = Math.PI / 2;
+  secToBaffle.position.set(0, 0.01, 0.50);
+  rayGroup.add(incomingBeam, primaryToSec, secToBaffle);
+  rayGroup.visible = true;
+  mirrorRig.add(rayGroup);
+
   const telePlaque = new THREE.Mesh(
     trackGeo(new THREE.PlaneGeometry(1.26, 0.38)),
     trackMat(new THREE.MeshBasicMaterial({ map: trackTex(makePlaqueTexture(THREE, 'Uzay Teleskobu', '18 Parçalı Altın Ayna', '#10b981')) }))
@@ -1193,12 +1377,13 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   tagExhibit(teleGroup, 'telescope');
 
   // ---------------------------------------------------------------------------
-  // 6. SLEEK FLIGHT DIRECTOR OPERATOR CONSOLES (x = ±4.5, z = -9.4)
+  // 6. SLEEK FLIGHT DIRECTOR OPERATOR CONSOLES (x = ±5.2, z = -19.8)
   // ---------------------------------------------------------------------------
   const opSpecs = [
-    { x: -4.5, z: -9.4, rotY: 0.22, title: 'YÖRÜNGE DİNAMİĞİ · FIDO', accent: '#38bdf8', seed: 1 },
-    { x:  4.5, z: -9.4, rotY: -0.22, title: 'UÇUŞ YÖNETİMİ · EECOM', accent: '#10b981', seed: 2 }
+    { x: -5.2, z: -19.8, rotY: 0.16, title: 'YÖRÜNGE DİNAMİĞİ · FIDO', accent: '#38bdf8', seed: 1 },
+    { x:  5.2, z: -19.8, rotY: -0.16, title: 'UÇUŞ YÖNETİMİ · EECOM', accent: '#10b981', seed: 2 }
   ];
+  const opAccentMats = [];
   for (const op of opSpecs) {
     const desk = new THREE.Group();
     desk.position.set(op.x, 0, op.z);
@@ -1206,11 +1391,16 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
     addContactShadow(desk, 1.85);
     const body = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.85, 0.84, 0.90)), carbonSlate);
     body.position.y = 0.42;
+    body.castShadow = true;
+    body.receiveShadow = true;
     const top = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.04, 0.075, 1.06)), darkTitanium);
     top.position.y = 0.88;
+    top.castShadow = true;
+    const edgeAccentMat = trackMat(new THREE.MeshBasicMaterial({ color: op.accent, transparent: true, opacity: 0.92 }));
+    opAccentMats.push(edgeAccentMat);
     const edgeAccent = new THREE.Mesh(
       trackGeo(new THREE.BoxGeometry(2.96, 0.024, 0.024)),
-      trackMat(new THREE.MeshBasicMaterial({ color: op.accent }))
+      edgeAccentMat
     );
     edgeAccent.position.set(0, 0.88, 0.53);
     const monTex = trackTex(makeOperatorMonitorTexture(THREE, op.title, op.accent, op.seed));
@@ -1244,7 +1434,7 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   // 7. HIGH-DETAIL OVERHEAD ORBITAL RESEARCH STATION (y = 7.78, z = -1.8)
   // ---------------------------------------------------------------------------
   const stationGroup = new THREE.Group();
-  stationGroup.position.set(0, 7.78, -1.8);
+  stationGroup.position.set(0, 9.65, -2.5);
   // Open girder truss backbone
   const trussUpper = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(9.2, 0.055, 0.055)), brushedAlum);
   trussUpper.position.y = 0.12;
@@ -1308,9 +1498,9 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   const motePos = new Float32Array(MOTE_COUNT * 3);
   const moteSeed = new Float32Array(MOTE_COUNT);
   for (let i = 0; i < MOTE_COUNT; i++) {
-    motePos[i * 3] = (Math.random() - 0.5) * 20;
-    motePos[i * 3 + 1] = 1.4 + Math.random() * 6.5;
-    motePos[i * 3 + 2] = (Math.random() - 0.5) * 24;
+    motePos[i * 3] = (Math.random() - 0.5) * 30;
+    motePos[i * 3 + 1] = 1.4 + Math.random() * 7.2;
+    motePos[i * 3 + 2] = (Math.random() - 0.5) * 44;
     moteSeed[i] = Math.random();
   }
   const moteGeo = trackGeo(new THREE.BufferGeometry());
@@ -1349,9 +1539,307 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   const motes = new THREE.Points(moteGeo, moteMat);
   root.add(motes);
 
+  // ---------------------------------------------------------------------------
+  // 9. ATATÜRK PORTRESİ & MAKAM TÜRK BAYRAKLARI (NORTH TELEMETRY HONOR FLANK)
+  // ---------------------------------------------------------------------------
+  let disposed = false;
+  const honorBrassMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0xd4ad6a,
+    metalness: 0.84,
+    roughness: 0.24
+  }));
+  const honorDarkBaseMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0x161d28,
+    metalness: 0.42,
+    roughness: 0.34
+  }));
+  const honorBulbMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xfff3d4 }));
+
+  // Framed Mustafa Kemal Atatürk Portrait on North Bulkhead Left Wing (above left rack)
+  const portW = 3.10;
+  const portH = 3.85;
+  const portX = -13.65;
+  const portY = 6.98;
+  const portZ = -27.16;
+  const portCanvas = document.createElement('canvas');
+  portCanvas.width = 768;
+  portCanvas.height = 960;
+  const portCtx = portCanvas.getContext('2d');
+  const drawAtaturkCanvas = (img) => {
+    const W = portCanvas.width;
+    const H = portCanvas.height;
+    portCtx.fillStyle = '#151c27';
+    portCtx.fillRect(0, 0, W, H);
+    const pad = 34;
+    if (img && img.naturalWidth > 0) {
+      const iw = img.naturalWidth;
+      const ih = img.naturalHeight;
+      const dstW = W - pad * 2;
+      const dstH = H - pad * 2;
+      const scale = Math.max(dstW / iw, dstH / ih);
+      const sw = dstW / scale;
+      const sh = dstH / scale;
+      const sx = (iw - sw) * 0.5;
+      const sy = Math.max(0, (ih - sh) * 0.18);
+      portCtx.drawImage(img, sx, sy, sw, sh, pad, pad, dstW, dstH);
+    } else {
+      const g = portCtx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#1e293b');
+      g.addColorStop(1, '#0f172a');
+      portCtx.fillStyle = g;
+      portCtx.fillRect(pad, pad, W - pad * 2, H - pad * 2);
+      portCtx.fillStyle = '#e5c687';
+      portCtx.font = '700 34px Georgia, serif';
+      portCtx.textAlign = 'center';
+      portCtx.fillText('MUSTAFA KEMAL ATATÜRK', W / 2, H / 2);
+    }
+    portCtx.strokeStyle = '#d4ad6a';
+    portCtx.lineWidth = 4;
+    portCtx.strokeRect(pad - 6, pad - 6, W - (pad - 6) * 2, H - (pad - 6) * 2);
+    portCtx.strokeStyle = 'rgba(212, 173, 106, 0.35)';
+    portCtx.lineWidth = 1.5;
+    portCtx.strokeRect(14, 14, W - 28, H - 28);
+  };
+  drawAtaturkCanvas(null);
+  const portTex = trackTex(new THREE.CanvasTexture(portCanvas));
+  if (THREE.SRGBColorSpace) portTex.colorSpace = THREE.SRGBColorSpace;
+  portTex.anisotropy = 8;
+  const portMat = trackMat(new THREE.MeshStandardMaterial({
+    map: portTex,
+    roughness: 0.30,
+    metalness: 0.04,
+    emissive: new THREE.Color(0xffffff),
+    emissiveMap: portTex,
+    emissiveIntensity: 0.36
+  }));
+  const portraitMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(portW, portH)), portMat);
+  portraitMesh.name = 'Mustafa Kemal Atatürk Portresi';
+  portraitMesh.position.set(portX, portY, portZ);
+  root.add(portraitMesh);
+
+  // Stepped brushed-brass gallery frame (4 sides + backing)
+  const frameT = 0.14;
+  const frameD = 0.12;
+  const frameBack = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(portW + frameT * 2, portH + frameT * 2, 0.05)), honorDarkBaseMat);
+  frameBack.position.set(portX, portY, portZ - 0.045);
+  const frameTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(portW + frameT * 2, frameT, frameD)), honorBrassMat);
+  frameTop.position.set(portX, portY + portH * 0.5 + frameT * 0.5, portZ + 0.02);
+  const frameBot = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(portW + frameT * 2, frameT, frameD)), honorBrassMat);
+  frameBot.position.set(portX, portY - portH * 0.5 - frameT * 0.5, portZ + 0.02);
+  const frameL = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(frameT, portH, frameD)), honorBrassMat);
+  frameL.position.set(portX - portW * 0.5 - frameT * 0.5, portY, portZ + 0.02);
+  const frameR = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(frameT, portH, frameD)), honorBrassMat);
+  frameR.position.set(portX + portW * 0.5 + frameT * 0.5, portY, portZ + 0.02);
+  root.add(frameBack, frameTop, frameBot, frameL, frameR);
+
+  // Dual brass gallery picture lamps above Atatürk portrait
+  for (const lx of [portX - 0.72, portX + 0.72]) {
+    const lMount = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.055, 0.065, 0.06, 14)), honorBrassMat);
+    lMount.rotation.x = Math.PI / 2;
+    lMount.position.set(lx, portY + portH * 0.5 + 0.24, portZ - 0.02);
+    const lArm = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.016, 0.016, 0.42, 10)), honorBrassMat);
+    lArm.rotation.x = Math.PI / 2;
+    lArm.position.set(lx, portY + portH * 0.5 + 0.24, portZ + 0.19);
+    const lShade = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.042, 0.068, 0.34, 14)), honorBrassMat);
+    lShade.rotation.z = Math.PI / 2;
+    lShade.position.set(lx, portY + portH * 0.5 + 0.22, portZ + 0.38);
+    const lBulb = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.018, 0.04)), honorBulbMat);
+    lBulb.position.set(lx, portY + portH * 0.5 + 0.18, portZ + 0.38);
+    root.add(lMount, lArm, lShade, lBulb);
+  }
+  const portLight = new THREE.PointLight(0xffe9c2, 1.9, 7.5);
+  portLight.position.set(portX, portY + 0.9, portZ + 1.4);
+  root.add(portLight);
+
+  // Engraved dedication frieze beneath Atatürk portrait
+  const quoteCanvas = document.createElement('canvas');
+  quoteCanvas.width = 1024;
+  quoteCanvas.height = 160;
+  const qCtx = quoteCanvas.getContext('2d');
+  qCtx.fillStyle = '#0f172a';
+  qCtx.fillRect(0, 0, 1024, 160);
+  qCtx.strokeStyle = '#d4ad6a';
+  qCtx.lineWidth = 4;
+  qCtx.strokeRect(8, 8, 1008, 144);
+  qCtx.fillStyle = '#f8e6be';
+  qCtx.font = '700 40px Georgia, serif';
+  qCtx.textAlign = 'center';
+  qCtx.fillText('“İSTİKBAL GÖKLERDEDİR.”', 512, 74);
+  qCtx.fillStyle = '#cbd5e1';
+  qCtx.font = '600 22px system-ui, sans-serif';
+  qCtx.fillText('MUSTAFA KEMAL ATATÜRK', 512, 122);
+  const quoteTex = trackTex(new THREE.CanvasTexture(quoteCanvas));
+  if (THREE.SRGBColorSpace) quoteTex.colorSpace = THREE.SRGBColorSpace;
+  const quoteMesh = new THREE.Mesh(
+    trackGeo(new THREE.PlaneGeometry(2.86, 0.44)),
+    trackMat(new THREE.MeshStandardMaterial({
+      map: quoteTex,
+      roughness: 0.35,
+      metalness: 0.08,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: quoteTex,
+      emissiveIntensity: 0.26
+    }))
+  );
+  quoteMesh.position.set(portX, 4.72, portZ + 0.02);
+  root.add(quoteMesh);
+
+  if (typeof window !== 'undefined' && window.location.protocol !== 'file:') {
+    const ataImg = new Image();
+    ataImg.crossOrigin = 'anonymous';
+    ataImg.onload = () => {
+      if (disposed) return;
+      drawAtaturkCanvas(ataImg);
+      portTex.needsUpdate = true;
+    };
+    ataImg.src = new URL('assets/ty100/photos/ataturk.jpg', document.baseURI).href;
+  }
+
+  // Ceremonial Makam Turkish Flags flanking the North Telemetry Screen (x = ±11.85, z = -25.4)
+  const flagCanvas = document.createElement('canvas');
+  flagCanvas.width = 256;
+  flagCanvas.height = 512;
+  const fCtx = flagCanvas.getContext('2d');
+  const fg = fCtx.createLinearGradient(0, 0, 256, 0);
+  fg.addColorStop(0, '#a80f1f');
+  fg.addColorStop(0.35, '#dc172c');
+  fg.addColorStop(0.68, '#b81122');
+  fg.addColorStop(1, '#e11d32');
+  fCtx.fillStyle = fg;
+  fCtx.fillRect(0, 0, 256, 512);
+  fCtx.fillStyle = '#ffffff';
+  fCtx.beginPath();
+  fCtx.arc(128, 224, 48, 0, Math.PI * 2);
+  fCtx.fill();
+  fCtx.fillStyle = '#c81427';
+  fCtx.beginPath();
+  fCtx.arc(140, 224, 38, 0, Math.PI * 2);
+  fCtx.fill();
+  fCtx.fillStyle = '#ffffff';
+  fCtx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rad = i % 2 === 0 ? 18 : 7.2;
+    const sx = 166 + Math.cos(ang) * rad;
+    const sy = 224 + Math.sin(ang) * rad;
+    if (i === 0) fCtx.moveTo(sx, sy); else fCtx.lineTo(sx, sy);
+  }
+  fCtx.closePath();
+  fCtx.fill();
+  const flagFallbackTex = trackTex(new THREE.CanvasTexture(flagCanvas));
+  if (THREE.SRGBColorSpace) flagFallbackTex.colorSpace = THREE.SRGBColorSpace;
+  const flagFabricMat = trackMat(new THREE.MeshStandardMaterial({
+    map: flagFallbackTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveMap: flagFallbackTex,
+    emissiveIntensity: 0.24,
+    roughness: 0.48,
+    metalness: 0.04,
+    alphaTest: 0.15,
+    side: THREE.DoubleSide
+  }));
+
+  const poleH = 4.65;
+  const baseProfile = [
+    [0, 0], [0.21, 0], [0.23, 0.022], [0.23, 0.045], [0.195, 0.062],
+    [0.175, 0.068], [0.162, 0.092], [0.125, 0.106], [0.108, 0.128],
+    [0.066, 0.174], [0.046, 0.205], [0, 0.205]
+  ];
+  const flagBaseGeo = trackGeo(new THREE.LatheGeometry(baseProfile.map(([r, y]) => new THREE.Vector2(r, y)), 36));
+  const flagPadGeo = trackGeo(new THREE.CylinderGeometry(0.205, 0.218, 0.014, 36));
+  const flagPoleGeo = trackGeo(new THREE.CylinderGeometry(0.018, 0.022, poleH - 0.18, 20));
+  const flagFinialGeo = trackGeo(new THREE.SphereGeometry(0.044, 16, 12));
+  const flagCrescentGeo = trackGeo(new THREE.TorusGeometry(0.096, 0.015, 10, 28, Math.PI * 1.42));
+  const starShape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? 0.035 : 0.014;
+    if (i === 0) starShape.moveTo(r * Math.cos(a), r * Math.sin(a));
+    else starShape.lineTo(r * Math.cos(a), r * Math.sin(a));
+  }
+  starShape.closePath();
+  const flagStarGeo = trackGeo(new THREE.ExtrudeGeometry(starShape, { depth: 0.014, bevelEnabled: false }));
+  flagStarGeo.center();
+
+  const flagProfile = [
+    [4, 62, 69], [16, 60, 70], [40, 55, 71], [74, 48, 75], [106, 42, 78],
+    [140, 33, 82], [174, 26, 85], [208, 18, 89], [242, 11, 92], [276, 4, 96],
+    [310, 7, 100], [344, 21, 103], [370, 34, 105], [391, 45, 91], [410, 55, 69], [415, 59, 66]
+  ];
+  const flagCols = 24;
+  const flagClothGeo = trackGeo(new THREE.PlaneGeometry(1, 1, flagCols, flagProfile.length - 1));
+  const fPos = flagClothGeo.attributes.position;
+  const fUv = flagClothGeo.attributes.uv;
+  const clothTop = poleH - 0.24;
+  for (const [row, [py, left, right]] of flagProfile.entries()) {
+    for (let col = 0; col <= flagCols; col++) {
+      const t = col / flagCols;
+      const px = left + (right - left) * t;
+      const idx = row * (flagCols + 1) + col;
+      const fold = (right - left) * 0.0021 * Math.sin(Math.PI * t) * (0.84 + 0.16 * Math.sin(t * 3 * Math.PI));
+      fPos.setXYZ(idx, (px - 66) * 0.0090, clothTop - (py - 4) * 0.0086, 0.032 + fold);
+      fUv.setXY(idx, (px + 0.5) / 112, 1 - (py + 0.5) / 420);
+    }
+  }
+  flagClothGeo.computeVertexNormals();
+  const sleeveGeo = trackGeo(new THREE.CylinderGeometry(0.022, 0.022, 0.14, 16));
+  const sleeveMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x8f1228, roughness: 0.65 }));
+  const eyeletGeo = trackGeo(new THREE.TorusGeometry(0.022, 0.005, 8, 18));
+
+  for (const fx of [-11.4, 11.4]) {
+    const flagStand = new THREE.Group();
+    flagStand.name = 'Türk Bayrağı (Makam)';
+    flagStand.position.set(fx, 0, -24.6);
+    flagStand.rotation.y = fx < 0 ? 0.16 : -0.16;
+    addContactShadow(flagStand, 0.55);
+    const pad = new THREE.Mesh(flagPadGeo, honorDarkBaseMat);
+    pad.position.y = 0.008;
+    const base = new THREE.Mesh(flagBaseGeo, honorBrassMat);
+    base.castShadow = true;
+    const shaft = new THREE.Mesh(flagPoleGeo, honorBrassMat);
+    shaft.position.y = (poleH + 0.18) * 0.5;
+    shaft.castShadow = true;
+    const finialFoot = new THREE.Mesh(flagFinialGeo, honorBrassMat);
+    finialFoot.position.y = poleH;
+    const crescent = new THREE.Mesh(flagCrescentGeo, honorBrassMat);
+    crescent.position.set(-0.015, poleH + 0.132, 0);
+    crescent.rotation.z = Math.PI * 0.30;
+    const star = new THREE.Mesh(flagStarGeo, honorBrassMat);
+    star.position.set(0.048, poleH + 0.132, 0.006);
+    const cloth = new THREE.Mesh(flagClothGeo, flagFabricMat);
+    cloth.castShadow = true;
+    const sleeve = new THREE.Mesh(sleeveGeo, sleeveMat);
+    sleeve.position.set(0, clothTop - 0.028, 0.010);
+    const eyelet = new THREE.Mesh(eyeletGeo, honorBrassMat);
+    eyelet.rotation.x = Math.PI / 2;
+    eyelet.position.y = clothTop + 0.042;
+    flagStand.add(pad, base, shaft, finialFoot, crescent, star, cloth, sleeve, eyelet);
+    root.add(flagStand);
+  }
+
+  if (typeof window !== 'undefined' && window.location.protocol !== 'file:') {
+    const flagImg = new Image();
+    flagImg.crossOrigin = 'anonymous';
+    flagImg.onload = () => {
+      if (disposed) return;
+      const tex = trackTex(new THREE.Texture(flagImg));
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      tex.needsUpdate = true;
+      flagFabricMat.map = tex;
+      flagFabricMat.emissiveMap = tex;
+      flagFabricMat.needsUpdate = true;
+    };
+    flagImg.src = new URL('assets/ty100/photos/makam-bayragi-kumas.png', document.baseURI).href;
+  }
+
   let orrerySpeedMult = 1.0;
   let roverDriving = false;
   let roverDrivePhase = 0;
+  let roverLaserActive = false;
+  const evaState = { visorDown: true, lampsOn: false, thermalMode: 'sun' };
+  const teleState = { showRays: true, spectrum: 'ir' };
+  let curVisorAngle = 0;
   const TELE_TARGETS = {
     orion:     { yaw: -2.06, pitch: -0.14, label: 'Orion Bulutsusu', dist: '1.344 ışık yılı' },
     andromeda: { yaw: -2.52, pitch: -0.28, label: 'Andromeda (M31)', dist: '2,54 milyon ışık yılı' },
@@ -1361,42 +1849,154 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   let curTeleYaw = TELE_TARGETS.orion.yaw;
   let curTelePitch = TELE_TARGETS.orion.pitch;
 
+  function applyEvaState() {
+    evaVisorMat.opacity = evaState.visorDown ? 0.98 : 0.42;
+    for (const m of evaLampMats) m.color.setHex(evaState.lampsOn ? 0xffffff : 0xbae6fd);
+    for (const c of evaLampCones) c.opacity = evaState.lampsOn ? 0.16 : 0.0;
+    if (evaState.thermalMode === 'shadow') {
+      evaLight.color.setHex(0x60a5fa);
+      evaLight.intensity = 1.9;
+      evaRingMat.color.setHex(0x38bdf8);
+    } else {
+      evaLight.color.setHex(0xfff1d6);
+      evaLight.intensity = 2.9;
+      evaRingMat.color.setHex(0xfbbf24);
+    }
+  }
+  applyEvaState();
+
+  function applyTeleState() {
+    rayGroup.visible = teleState.showRays;
+    if (teleState.spectrum === 'visible') {
+      rayInMat.color.setHex(0x93c5fd);
+      rayInMat.opacity = 0.09;
+      rayFocusMat.color.setHex(0x60a5fa);
+      rayFocusMat.opacity = 0.14;
+      teleSpot.color.setHex(0xdbeafe);
+      teleSpot.intensity = 2.2;
+    } else {
+      rayInMat.color.setHex(0xfbbf24);
+      rayInMat.opacity = 0.15;
+      rayFocusMat.color.setHex(0xf59e0b);
+      rayFocusMat.opacity = 0.25;
+      teleSpot.color.setHex(0xfff3d4);
+      teleSpot.intensity = 3.2;
+    }
+  }
+  applyTeleState();
+
+  function applyOrreryFocus() {
+    for (const entry of orreryPivots) {
+      const isFocused = entry.kind === orreryFocusPlanet;
+      if (!orreryFocusPlanet) {
+        entry.ringMat.color.setHex(0xd4a06a);
+        entry.ringMat.emissive.setHex(0x000000);
+        entry.ringMat.emissiveIntensity = 0;
+        entry.ringMat.opacity = 0.48;
+        entry.ring.scale.setScalar(1);
+        entry.selHalo.material.opacity = 0;
+      } else if (isFocused) {
+        entry.ringMat.color.setHex(entry.accentHex);
+        entry.ringMat.emissive.setHex(entry.accentHex);
+        entry.ringMat.emissiveIntensity = 0.85;
+        entry.ringMat.opacity = 0.96;
+        entry.ring.scale.set(1, 1, 2.2);
+        entry.selHalo.material.opacity = 0.92;
+      } else {
+        entry.ringMat.color.setHex(0x64748b);
+        entry.ringMat.emissive.setHex(0x000000);
+        entry.ringMat.emissiveIntensity = 0;
+        entry.ringMat.opacity = 0.18;
+        entry.ring.scale.setScalar(1);
+        entry.selHalo.material.opacity = 0;
+      }
+    }
+  }
+
   return {
     root,
     pickTargets,
     TELE_TARGETS,
+    ORRERY_PLANETS,
     setOrrerySpeed(mult) {
       orrerySpeedMult = Math.max(0.2, Math.min(4.0, Number(mult) || 1.0));
       return orrerySpeedMult;
     },
     getOrrerySpeed: () => orrerySpeedMult,
+    setOrreryFocusPlanet(kind) {
+      orreryFocusPlanet = ORRERY_PLANETS.some((p) => p.kind === kind) ? kind : null;
+      applyOrreryFocus();
+      return orreryFocusPlanet;
+    },
+    getOrreryFocusPlanet: () => orreryFocusPlanet,
+    setEvaConfig(patch = {}) {
+      if (typeof patch.visorDown === 'boolean') evaState.visorDown = patch.visorDown;
+      if (typeof patch.lampsOn === 'boolean') evaState.lampsOn = patch.lampsOn;
+      if (patch.thermalMode === 'sun' || patch.thermalMode === 'shadow') evaState.thermalMode = patch.thermalMode;
+      applyEvaState();
+      return { ...evaState };
+    },
+    getEvaConfig: () => ({ ...evaState }),
     setRoverDrive(active) {
       roverDriving = Boolean(active);
       return roverDriving;
     },
     isRoverDriving: () => roverDriving,
+    setRoverLaser(active) {
+      roverLaserActive = Boolean(active);
+      laserGroup.visible = roverLaserActive;
+      return roverLaserActive;
+    },
+    isRoverLaserActive: () => roverLaserActive,
     setTelescopeTarget(key) {
       if (TELE_TARGETS[key]) teleTargetKey = key;
       return teleTargetKey;
     },
     getTelescopeTarget: () => teleTargetKey,
+    setTelescopeConfig(patch = {}) {
+      if (typeof patch.showRays === 'boolean') teleState.showRays = patch.showRays;
+      if (patch.spectrum === 'ir' || patch.spectrum === 'visible') teleState.spectrum = patch.spectrum;
+      applyTeleState();
+      return { ...teleState };
+    },
+    getTelescopeConfig: () => ({ ...teleState }),
     update(dt, elapsed, { reduced = false } = {}) {
       if (reduced) return;
       moteUniforms.uTime.value = elapsed;
       sunCore.rotation.y += dt * 0.14;
       for (let i = 0; i < orreryPivots.length; i++) {
-        orreryPivots[i].piv.rotation.y += dt * orreryPivots[i].speed * 0.55 * orrerySpeedMult;
-        orreryPivots[i].pMesh.rotation.y += dt * 0.65;
+        const entry = orreryPivots[i];
+        entry.piv.rotation.y += dt * entry.speed * 0.55 * orrerySpeedMult;
+        entry.pMesh.rotation.y += dt * 0.65;
+        if (entry.kind === orreryFocusPlanet) {
+          entry.selHalo.scale.setScalar(1 + Math.sin(elapsed * 4.5) * 0.12);
+        }
       }
       sunHalo.scale.setScalar(1 + Math.sin(elapsed * 2.2) * 0.04);
       suitPivot.rotation.y = -Math.PI / 2 + Math.sin(elapsed * 0.42) * 0.26;
+      const targetVisorAngle = evaState.visorDown ? 0 : -0.92;
+      curVisorAngle += (targetVisorAngle - curVisorAngle) * (1 - Math.exp(-6.0 * dt));
+      evaVisorPivot.rotation.x = curVisorAngle;
+
       roverCamHead.rotation.y = Math.sin(elapsed * (roverDriving ? 1.8 : 0.8)) * 0.56;
+      if (roverLaserActive) {
+        laserBeamMat.opacity = 0.65 + Math.sin(elapsed * 12.0) * 0.18;
+        laserDot.scale.setScalar(0.9 + Math.sin(elapsed * 14.0) * 0.18);
+      }
       if (roverDriving) {
         roverDrivePhase += dt * 0.65;
-        roverBodyGroup.position.x = Math.cos(roverDrivePhase) * 0.34;
-        roverBodyGroup.position.z = Math.sin(roverDrivePhase) * 0.34;
+        const rx = Math.cos(roverDrivePhase) * 0.34;
+        const rz = Math.sin(roverDrivePhase) * 0.34;
+        roverBodyGroup.position.x = rx;
+        roverBodyGroup.position.z = rz;
+        roverBodyGroup.position.y = 0.48 + Math.sin(roverDrivePhase * 3.0) * 0.025;
         roverBodyGroup.rotation.y = -roverDrivePhase;
+        roverBodyGroup.rotation.z = Math.sin(roverDrivePhase * 4.0) * 0.03;
+        roverBodyGroup.rotation.x = Math.cos(roverDrivePhase * 3.0) * 0.025;
         for (let i = 0; i < roverWheels.length; i++) roverWheels[i].rotation.x += dt * 4.2;
+      } else {
+        roverBodyGroup.rotation.z *= 0.92;
+        roverBodyGroup.rotation.x *= 0.92;
       }
       const tgt = TELE_TARGETS[teleTargetKey] || TELE_TARGETS.orion;
       const lerpA = 1 - Math.exp(-4.5 * dt);
@@ -1404,12 +2004,20 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
       curTelePitch += (tgt.pitch - curTelePitch) * lerpA;
       telePivot.rotation.y = curTeleYaw + Math.sin(elapsed * 0.32) * 0.04;
       mirrorRig.rotation.x = curTelePitch;
-      stationGroup.position.y = 7.78 + Math.sin(elapsed * 0.65) * 0.05;
+      if (teleState.showRays) {
+        const baseOp = teleState.spectrum === 'visible' ? 0.13 : 0.24;
+        rayFocusMat.opacity = baseOp + Math.sin(elapsed * 3.2) * 0.03;
+      }
+      stationGroup.position.y = 9.65 + Math.sin(elapsed * 0.65) * 0.05;
       for (let i = 0; i < stationWings.length; i++) {
         stationWings[i].rotation.x = Math.sin(elapsed * 0.4 + i * 0.5) * 0.34;
       }
+      for (let i = 0; i < opAccentMats.length; i++) {
+        opAccentMats[i].opacity = 0.72 + Math.sin(elapsed * 2.1 + i * 1.4) * 0.22;
+      }
     },
     dispose() {
+      disposed = true;
       root.parent?.remove(root);
       for (const d of disposables) d?.dispose?.();
       disposables.length = 0;

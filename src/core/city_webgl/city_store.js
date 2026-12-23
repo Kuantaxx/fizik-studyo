@@ -46,11 +46,12 @@ export function createVersionedStorage(key, { version = 1, fallback, migrate } =
   function write(data) {
     memoryStorageCache.set(key, data);
     try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(key, JSON.stringify({ __v: version, data }));
-      }
-    } catch (_) {
-      // Ignore storage quota or private-mode failures cleanly.
+      if (typeof localStorage === 'undefined') return false;
+      localStorage.setItem(key, JSON.stringify({ __v: version, data }));
+      return true;
+    } catch {
+      // The current session can still read and export this copy.
+      return false;
     }
   }
 

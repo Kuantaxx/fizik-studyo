@@ -179,7 +179,7 @@ export function addFieldBench3D(vp, xPole, fieldY, floorY = -1.34) {
       bolt.position.set(x, floorY + 0.20, z);
       simRoot.add(bolt);
     }
-    const pole = addInstrumentDisplay(vp, simRoot, [x, fieldY + 0.87, 0.83], 0.47, 0.40);
+    const pole = addInstrumentDisplay(vp, simRoot, [x, fieldY + 0.87, 0.83], 0.47, 0.40, {attached: true});
     pole.paint(side, ctx => {
       ctx.textAlign = 'center';
       ctx.font = '700 252px system-ui';
@@ -375,7 +375,7 @@ export function createGrade11Rig3D(sim) {
         const tLen = T > 0.05 ? clamp(T * 0.025, 0.22, 0.95) : 0;
         ctx.arrT1.set([x1 + 0.32 * sc1, m1Y, 0.18], [tLen, 0, 0]);
         ctx.arrT2.set([1.37, y2 + 0.22 * sc2, 0.18], [0, tLen, 0]);
-        ctx.arrG2.set([1.37, y2 - 0.22 * sc2, 0.18], [0, -clamp((st.m2 || 2) * 9.81 * 0.02, 0.25, 0.95), 0]);
+        ctx.arrG2.set([1.37, y2 - 0.22 * sc2, 0.18], [0, -clamp((st.m2 || 2) * 10 * 0.02, 0.25, 0.95), 0]);
         const acceleration = fmt(st.a || 0, 2);
         const tension = fmt(T, 1);
         ctx.hud?.paint(`${acceleration}:${tension}`, display => {

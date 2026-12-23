@@ -1,3 +1,4 @@
+import { measurementBook, renderBookList } from './measurement_book.js';
 import { visibleOnScreen } from './screen_visibility.js';
 import { prepareCourseTrial } from '../sims/course_projects.js';
 /**
@@ -42,11 +43,9 @@ import { catalogueMetadata, catalogueViewLabel, createCatalogueMatcher } from '.
 import { createLabAudioEngine } from './audio_fx.js';
 import { createSocraticMissionsController } from './socratic_missions.js';
 import { createEkinFizCompanion } from './companion_ekin_fiz.js';
-import { createVideoTrackerModal } from './video_tracker.js';
 import { createTurkishNarratorController } from './turkish_narrator.js';
-import { createARLabController, createClassroomSessionModal } from './ar_and_classroom.js';
-import { createParamSweepModal } from './formula_and_sweep.js';
 import { createEventSnapController, createPinNotesController, createCommandPalette } from './stage_ux_tools.js';
+import { openSchoolCampus } from './school_campus.js';
 import { createHomeTF7 } from './home_tf7.js';
 import {
   announceA11y,
@@ -545,6 +544,7 @@ function requestRender(frames = 2) {
 
 vp3D.onControlsChange = () => requestRender(18);
 lab2D.onMaterialReady = () => requestRender(2);
+window.addEventListener('tymm:sprite-loaded', () => requestRender(3));
 if (dom.canvas2D) {
   dom.canvas2D.addEventListener('pointerdown', () => requestRender(4), { passive: true });
   dom.canvas2D.addEventListener('pointermove', (e) => {
@@ -645,7 +645,8 @@ function ensureHomeShowcase10() {
           homeShowcaseCtrl.stopGuideAudio();
           socraticMissionsCtrl?.open?.('missions');
         },
-        onOpenCity: () => openCityHomepage(),
+        onOpenCity: openCampusHomepage,
+        onOpenCampus: openCampusHomepage,
         onOpenMuseum: () => openMuseumHomepage(),
         onOpenTua: () => openTuaHomepage(),
         onOpenTy100: () => openTy100Homepage(),
@@ -679,6 +680,25 @@ function stopActiveExperimentMedia() {
 }
 
 let homeCityCtrl = null;
+let fieldContext = null;
+function enterFieldExperiment(sim, link) {
+  closeHomeView(true);
+  fieldContext = { code: sim.code };
+  loadSimulation(sim, link.params);
+  showTaskPanel();
+  const context = document.getElementById('fieldContext');
+  context.hidden = false;
+  context.querySelector('strong').textContent = link.title + ' · ' + link.reading;
+  context.querySelector('p').textContent = link.note || '';
+  context.querySelector('p').hidden = !link.note;
+  context.querySelector('button').onclick = async () => {
+    setPlayState(false);
+    await openCityHomepage();
+    if (homeCityCtrl?.isOpen()) homeCityCtrl.resumeField();
+  };
+  dom.controlsList.parentElement.scrollTop = 0;
+  context.querySelector('button').focus({preventScroll:true});
+}
 let homeCityModulePromise = null;
 let homeCityOpenSeq = 0;
 
@@ -748,10 +768,12 @@ async function ensureHomeCityWebGL() {
       rootEl,
       getSims: () => ALL_SIMS,
       getVisitedSims: () => loadVisitedSims(),
-      onSelectSim: (sim) => {
+      onSelectSim: (sim, link) => {
+        if (link) return enterFieldExperiment(sim, link);
         homeCityCtrl?.close?.();
         selectSimulation(sim);
       },
+      onOpenCampus: openCampusHomepage,
       onBackToClassic: () => {
         homeCityCtrl?.close?.();
         openClassicCatalog();
@@ -764,7 +786,7 @@ async function ensureHomeCityWebGL() {
         homeCityCtrl?.close?.();
         socraticMissionsCtrl?.open?.('missions');
       },
-      onOpenRepair: () => challengeHubModal?.open(),
+      onOpenRepair: () => document.getElementById('btnOpenChallenges')?.click(),
       getCurriculumLabel: (sim) => curriculumLabel(sim)
     });
     if (typeof window !== 'undefined') window.__homeCity__ = homeCityCtrl;
@@ -800,7 +822,29 @@ function recoverCityModuleLoadError(label, err) {
   showToast(`${label} yüklenemedi. Sayfayı zorunlu yenileyip (Cmd+Shift+R / Ctrl+Shift+R) tekrar deneyin.`);
 }
 
-async function openCityHomepage() {
+function openCampusHomepage() {
+  if (homeCityCtrl?.isOpen?.()) homeCityCtrl.close();
+  homeCityOpenSeq += 1;
+  homeShowcaseCtrl?.stop();
+  setExperimentWorkspaceInactive(true);
+  openSchoolCampus({
+    sims: ALL_SIMS,
+    onSelect: selectSimulation,
+    onLeave: (hasAction) => {
+      if (!hasAction) homeShowcaseCtrl?.start();
+    },
+    destinations: {
+      museum: () => openCityHomepage('museum'),
+      tua: () => openCityHomepage('tua'),
+      technology: () => openCityHomepage('ty100'),
+      workshop: () => openCityHomepage('sandbox'),
+      missions: () => socraticMissionsCtrl?.open?.('missions')
+    }
+  });
+}
+
+async function openCityHomepage(campusInterior = null) {
+  if (!campusInterior) return openCampusHomepage();
   const seq = ++homeCityOpenSeq;
   ensureHomeCityCss();
   homeShowcaseCtrl?.stop?.();
@@ -809,10 +853,10 @@ async function openCityHomepage() {
     if (seq !== homeCityOpenSeq || !ctrl) return;
     clearCityReloadRetry();
     setExperimentWorkspaceInactive(true);
-    ctrl.open();
+    ctrl.openCampusInterior(campusInterior);
   } catch (err) {
     if (seq !== homeCityOpenSeq) return;
-    recoverCityModuleLoadError('3B Fizik Şehri', err);
+    recoverCityModuleLoadError('3B Fizik Mekânı', err);
   }
 }
 
@@ -866,7 +910,7 @@ async function openTy100Homepage() {
 }
 
 if (typeof window !== 'undefined') {
-  window.__openCityHome__ = openCityHomepage;
+  window.__openCityHome__ = openCampusHomepage;
 }
 
 function openClassicCatalog() {
@@ -896,9 +940,9 @@ function focusHomeCatalogue(smooth = false) {
 window.__openClassicCatalog__ = openClassicCatalog;
 
 
-function closeHomeView() {
+function closeHomeView(keepSession = false) {
   homeCityOpenSeq += 1;
-  homeCityCtrl?.close?.();
+  homeCityCtrl?.close?.(keepSession === true);
   homeShowcaseCtrl?.stop?.();
   if (dom.homeView) {
     dom.homeView.classList.add('hidden');
@@ -992,13 +1036,19 @@ function openGuideModal(sim, shared = null, resume = false) {
 
   if (dom.guideGravityBox && dom.guideGravityText) {
     const gCtrl = (sim.controls || []).find((c) => (c.id === 'g' || c.id === 'gravity') && Number.isFinite(Number(c.default)));
-    const isGravityDropSim = /^FİZ\.10\.1\.[4567]$/.test(sim.code);
-    if (gCtrl || isGravityDropSim) {
-      const defG = gCtrl ? Number(gCtrl.default) : 9.81;
-      const is10 = Math.abs(defG - 10) < 0.05;
-      dom.guideGravityText.innerHTML = is10
-        ? 'Bu deneyde varsayılan yer çekimi ivmesi <strong>g = 10 m/s²</strong> (ders/sınav kabulü) olarak alınır. Dünya yüzeyindeki gerçek standart değer <strong>g = 9,81 m/s²</strong> olup kontrollerden seçilebilir.'
-        : 'Bu deneyde Dünya yüzeyi gerçek standart yer çekimi ivmesi <strong>g = 9,81 m/s²</strong> kullanılır (ders/sınav sorularında genellikle <strong>g = 10 m/s²</strong> kabul edilir).';
+    const usesGravityTheme = ['Kuvvet ve Hareket', 'Akışkanlar', 'Enerji'].includes(sim.theme);
+    const usesModernOrEM = ['Elektrik ve Manyetizma', 'Optik', 'Dalgalar', 'Madde ve Doğası', 'Modern Fizik'].includes(sim.theme);
+    const simCodeBlob = [sim.init, sim.update, sim.measure].filter(Boolean).map((fn) => String(fn)).join('\n');
+    const usesExact981 = (gCtrl && Math.abs(Number(gCtrl.default) - 9.81) < 0.05) || (!gCtrl && usesGravityTheme && /\b9\.81?\b/.test(simCodeBlob));
+    if (gCtrl || usesGravityTheme) {
+      if (usesExact981) {
+        dom.guideGravityText.innerHTML = 'Bu deneyde yer çekimi ivmesi gerçek Dünya yüzey ortalaması olan <strong>g = 9,81 m/s²</strong> ile hesaplanır. Lise fiziği el hesaplarında kolaylık için genellikle <strong>g = 10 m/s²</strong> alınır.';
+      } else {
+        dom.guideGravityText.innerHTML = 'Bu deneyde yer çekimi ivmesi varsayılan olarak <strong>g = 10 m/s²</strong> alınır. Gerçekte Dünya yüzeyinde ortalama değer <strong>g ≈ 9,81 m/s²</strong> olup enlem ve rakıma göre küçük farklılıklar gösterir.';
+      }
+      dom.guideGravityBox.classList.remove('hidden');
+    } else if (usesModernOrEM) {
+      dom.guideGravityText.innerHTML = 'Lise fiziğinde hesaplama kolaylığı için sabitler yuvarlatılmış kullanılır: <strong>c = 3×10⁸ m/s</strong>, <strong>k = 9×10⁹ N·m²/C²</strong>, <strong>h·c = 1240 eV·nm</strong>, <strong>e = 1,6×10⁻¹⁹ C</strong>. Gerçek SI ölçümlerinde çok küçük ondalık farklar bulunur.';
       dom.guideGravityBox.classList.remove('hidden');
     } else {
       dom.guideGravityBox.classList.add('hidden');
@@ -1011,7 +1061,15 @@ function openGuideModal(sim, shared = null, resume = false) {
     { label: 'MEB · Güncel TYMM Fizik Dersi Öğretim Programı', url: 'https://tymm.meb.gov.tr/ogretim-programlari/ders/fizik-dersi' },
     ...(sim.sources || [])
   ];
-  sourceList.replaceChildren(...sources.map(({ label, url }) => {
+  const isSafeHttpUrl = (raw) => {
+    try {
+      const u = new URL(String(raw || ''), typeof location !== 'undefined' ? location.origin : 'https://tymm.meb.gov.tr');
+      return u.protocol === 'https:' || u.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  };
+  sourceList.replaceChildren(...sources.filter(({ url }) => isSafeHttpUrl(url)).map(({ label, url }) => {
     const li = document.createElement('li');
     const link = document.createElement('a');
     link.href = url;
@@ -1360,6 +1418,24 @@ function buildStageTouchControls(sim) {
       body.addEventListener('pointerup', stopDrag);
       body.addEventListener('pointercancel', stopDrag);
       body.addEventListener('dblclick', () => applyControlValue(sim, c, c.default));
+      body.tabIndex = 0;
+      body.setAttribute('role', 'slider');
+      body.setAttribute('aria-label', c.label);
+      body.setAttribute('aria-valuemin', String(c.min));
+      body.setAttribute('aria-valuemax', String(c.max));
+      body.setAttribute('aria-valuenow', String(appState.simState[c.id]));
+      body.addEventListener('keydown', (e) => {
+        const cur = Number(appState.simState[c.id]);
+        let next = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = cur + (e.shiftKey ? step / 10 : step);
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = cur - (e.shiftKey ? step / 10 : step);
+        else if (e.key === 'Home') next = c.min;
+        else if (e.key === 'End') next = c.max;
+        if (next === null) return;
+        e.preventDefault();
+        applyControlValue(sim, c, e.shiftKey ? Math.min(c.max, Math.max(c.min, next)) : clampStep(next));
+        body.setAttribute('aria-valuenow', String(appState.simState[c.id]));
+      });
     }
     dom.stageTouchControls.appendChild(chip);
   });
@@ -1498,6 +1574,52 @@ function buildControlsUI(sim) {
       });
       inp.addEventListener('dblclick', () => {
         applyControlValue(sim, c, c.default);
+      });
+      // Shift + ok tuşları: ince adım (step/10)
+      inp.addEventListener('keydown', (e) => {
+        if (!e.shiftKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        const dir = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? 1 : -1;
+        const fine = Number(c.step || 1) / 10;
+        const next = Math.min(c.max, Math.max(c.min, Number(appState.simState[c.id]) + dir * fine));
+        applyControlValue(sim, c, Number(next.toFixed(6)));
+      });
+      // Değer rozetine tıklayıp sayıyı doğrudan yazma
+      const badge = row.querySelector('.ctrl-val');
+      badge.tabIndex = 0;
+      badge.setAttribute('role', 'button');
+      badge.title = 'Değeri yazmak için tıklayın';
+      const startEdit = () => {
+        if (badge.querySelector('input')) return;
+        const ed = document.createElement('input');
+        ed.type = 'number';
+        ed.className = 'ctrl-val-edit';
+        ed.min = c.min; ed.max = c.max; ed.step = 'any';
+        ed.value = appState.simState[c.id];
+        ed.setAttribute('aria-label', `${c.label} değeri`);
+        ed.style.width = '6em';
+        badge.textContent = '';
+        badge.appendChild(ed);
+        ed.focus(); ed.select();
+        let done = false;
+        const finish = (commit) => {
+          if (done) return; done = true;
+          const n = Number(String(ed.value).replace(',', '.'));
+          if (commit && Number.isFinite(n)) {
+            applyControlValue(sim, c, Math.min(c.max, Math.max(c.min, n)));
+          }
+          badge.textContent = formatControlValue(appState.simState[c.id], c.unit);
+        };
+        ed.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); finish(true); badge.focus(); }
+          else if (e.key === 'Escape') { e.preventDefault(); finish(false); badge.focus(); }
+          e.stopPropagation();
+        });
+        ed.addEventListener('blur', () => finish(true));
+      };
+      badge.addEventListener('click', startEdit);
+      badge.addEventListener('keydown', (e) => {
+        if (e.target === badge && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startEdit(); }
       });
     }
     if (splitAdvanced && idx >= 5 && advDrawer) {
@@ -1662,9 +1784,14 @@ function renderLegend(sim) {
   toggle.className = 'legend-toggle-btn';
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-label', 'Renk göstergesini aç veya kapat');
-  const dotsHtml = filtered.slice(0, 5).map((item) =>
-    `<span class="legend-dot" style="background:${item.color};color:${item.color}"></span>`
-  ).join('');
+  const safeCssColor = (raw) => {
+    const s = String(raw || '').trim();
+    return /^(#[0-9a-f]{3,8}|rgba?\([^;{}]+\)|hsla?\([^;{}]+\)|var\(--[a-z0-9_-]+\)|[a-z]{3,20})$/i.test(s) ? s : '#0f766e';
+  };
+  const dotsHtml = filtered.slice(0, 5).map((item) => {
+    const col = safeCssColor(item.color);
+    return `<span class="legend-dot" style="background:${col};color:${col}"></span>`;
+  }).join('');
   toggle.innerHTML = `<span class="legend-mini-dots" aria-hidden="true">${dotsHtml}</span><span class="legend-toggle-lbl">Gösterge</span><span class="legend-chevron" aria-hidden="true">▾</span>`;
 
   const popover = document.createElement('div');
@@ -1673,9 +1800,10 @@ function renderLegend(sim) {
   popover.setAttribute('aria-label', 'Simülasyon renk açıklamaları');
 
   filtered.forEach((item) => {
+    const col = safeCssColor(item.color);
     const pill = document.createElement('div');
     pill.className = 'legend-pill';
-    pill.innerHTML = `<span class="legend-dot" style="background:${item.color};color:${item.color}"></span><span>${formatMathHTML(item.label)}</span>`;
+    pill.innerHTML = `<span class="legend-dot" style="background:${col};color:${col}"></span><span>${formatMathHTML(item.label)}</span>`;
     popover.appendChild(pill);
     const entry = document.createElement('li');
     entry.append(...Array.from(pill.children, (child) => child.cloneNode(true)));
@@ -1744,7 +1872,7 @@ function useMeasurementGroup(m) {
   const key = measurementSchema(m);
   if (appState.measurementKey === key) return false;
   if (!appState.measurementGroups.has(key)) {
-    appState.measurementGroups.set(key, { rows: [], points: [] });
+    appState.measurementGroups.set(key, measurementBook().group(key));
   }
   const group = appState.measurementGroups.get(key);
   appState.measurementKey = key;
@@ -1781,6 +1909,9 @@ function renderDataTable(m = appState.activeSim?.measure(appState.simState)) {
       dom.regressionSummary.classList.add('hidden');
     }
   }
+  if (!dom.inquiryModal.classList.contains('hidden') && document.getElementById('tab-data').classList.contains('active')) {
+    renderSharedBook();
+  }
   const rowCount = appState.recordedRows.length;
   document.getElementById('measurementTableCount').textContent = `${rowCount} kayıt`;
   document.getElementById('measurementTableRegion').tabIndex = rowCount ? 0 : -1;
@@ -1790,6 +1921,8 @@ function renderDataTable(m = appState.activeSim?.measure(appState.simState)) {
 
 function appendMeasurement(m) {
   if (!Array.isArray(m.headers) || !m.headers.length || !Array.isArray(m.row) || m.row.length !== m.headers.length) return;
+  const book=measurementBook();
+  if(!book.lab(appState.activeSim,appState.measurementKey,m)) showToast('Ölçüm oturumda kaldı. Deney Defteri’nden yedek indir.');
   appState.recordedRows.push(m.row.map(cell => String(cell ?? '—')));
   const point = m.plot?.point;
   if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
@@ -1987,6 +2120,11 @@ function showSimLoadErrorBanner(sim, urlOverrides, viewMode) {
 
 function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls = false) {
   if (!sim) return;
+  if (fieldContext && fieldContext.code !== sim.code) {
+    fieldContext = null;
+    document.getElementById('fieldContext').hidden = true;
+    homeCityCtrl?.close?.();
+  }
   if (taskModeEnabled() && sim.study && !resetControls) {
     urlOverrides = { ...fairFor(sim).store.data.drafts[sim.code]?.values, ...urlOverrides };
   }
@@ -2006,6 +2144,10 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   stage?.style.setProperty('--exhibit-light-metal', finish.lightMetal);
   stage?.style.setProperty('--exhibit-dark-metal', finish.darkMetal);
   ekinFizCompanion?.setSimulation(sim);
+  dom.controlCard?.classList.add('is-graph-collapsed');
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent('tymm:graph-collapse', { detail: { collapsed: true } }));
+  }
   appState.measurementKey = '';
   appState.recordedRows = [];
   appState.recordedPlotPts = [];
@@ -2049,7 +2191,8 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   appState.simState = st;
 
   dom.activeCodePill.textContent = curriculumLabel(sim);
-  dom.activeTitlePill.innerHTML = formatMathHTML(sim.title);
+  dom.activeTitlePill.innerHTML = formatMathHTML(sim.shortTitle || sim.title);
+  dom.activeTitlePill.title = sim.title;
   if (dom.skillBadge) {
     dom.skillBadge.textContent = sim.skill || '';
     dom.skillBadge.title = sim.skill ? `Deney becerisi: ${sim.skill}` : '';
@@ -2743,14 +2886,22 @@ function animationLoop(ts) {
     appState.renderDirtyFrames -= 1;
   }
 
-  const frameDuration = steppedFrameDuration + (appState.playing ? stepPhysics(dt) : 0);
-  steppedFrameDuration = 0;
-  renderExperimentFrame(sim, frameDuration);
+  try {
+    const frameDuration = steppedFrameDuration + (appState.playing ? stepPhysics(dt) : 0);
+    steppedFrameDuration = 0;
+    // Pointer input can displace water while physics is paused. Redraw through
+    // the end of the brief stream, including the first frame without it.
+    if (appState.simState?.dragPourUntil > performance.now()) requestRender(1);
+    renderExperimentFrame(sim, frameDuration);
 
-  // Throttle DOM telemetry, stopwatch & oscilloscope updates to ~14Hz (70ms) during playback.
-  if (appState.playing && (!appState._lastScopeTs || ts - appState._lastScopeTs >= 70)) {
-    appState._lastScopeTs = ts;
-    refreshFrameMeasurements();
+    // Throttle DOM telemetry, stopwatch & oscilloscope updates to ~14Hz (70ms) during playback.
+    if (appState.playing && (!appState._lastScopeTs || ts - appState._lastScopeTs >= 70)) {
+      appState._lastScopeTs = ts;
+      refreshFrameMeasurements();
+    }
+  } catch (err) {
+    console.error('Animation loop error:', err);
+    appState.playing = false;
   }
 
   if (appState.playing || appState.renderDirtyFrames > 0) {
@@ -2788,20 +2939,23 @@ function renderExperimentFrame(sim, dt = 0) {
   if (show2D) {
     lab2D.exhibitHighContrast = document.documentElement.dataset.a11yContrast === 'more';
     lab2D.beginFrame();
-    if (typeof sim.render2D === 'function') {
-      sim.render2D(lab2D, appState.simState);
+    try {
+      if (typeof sim.render2D === 'function') {
+        sim.render2D(lab2D, appState.simState);
+      }
+      if (appState.sensorProbe.active) {
+        const probeReading = computeProbeReading(sim, appState.simState, appState.visibleMetrics, appState.sensorProbe.wx, appState.sensorProbe.wy);
+        drawVirtualSensorProbe(lab2D, appState.sensorProbe, probeReading);
+      }
+      if (photogates.active) {
+        drawPhotogates2D(lab2D, photogates);
+      }
+      if (appState.microViewActive && supportsMicroView(getTopicCategory(sim))) {
+        drawMicroscopicOverlay2D(lab2D, sim, appState.simState, getTopicCategory(sim));
+      }
+    } finally {
+      lab2D.endFrame();
     }
-    if (appState.sensorProbe.active) {
-      const probeReading = computeProbeReading(sim, appState.simState, appState.visibleMetrics, appState.sensorProbe.wx, appState.sensorProbe.wy);
-      drawVirtualSensorProbe(lab2D, appState.sensorProbe, probeReading);
-    }
-    if (photogates.active) {
-      drawPhotogates2D(lab2D, photogates);
-    }
-    if (appState.microViewActive && supportsMicroView(getTopicCategory(sim))) {
-      drawMicroscopicOverlay2D(lab2D, sim, appState.simState, getTopicCategory(sim));
-    }
-    lab2D.endFrame();
   }
 }
 
@@ -3058,7 +3212,23 @@ function hideStudioDialog(dialog) {
   if (opener?.getClientRects().length) opener.focus();
 }
 
+function renderSharedBook() {
+  const book=measurementBook();
+  const root=document.getElementById('sharedBook');
+  if(book.pending.size)root.open=true;
+  const filter=document.getElementById('bookCurrent').checked;
+  const list=document.getElementById('bookEntries');
+  const count=renderBookList(list,filter?appState.activeSim?.code:null);
+  document.getElementById('bookCount').textContent=' · '+count;
+  document.getElementById('bookRetry').hidden=!book.pending.size;
+  document.getElementById('bookCSV').disabled=!book.records.length;
+  document.getElementById('bookJSON').disabled=!book.records.length && !Object.keys(book.notes).length;
+  document.getElementById('bookStatus').textContent=book.pending.size?
+    'Cihaza kaydedilemedi. Sayfayı kapatmadan yedek indir.':
+    'Son '+book.limit+' ölçüm saklanır. CSV ve JSON tüm defteri içerir. Temizle yalnızca aşağıdaki deney tablosunu siler.';
+}
 function activateInquiryTab(tab) {
+  if (tab === 'data') renderSharedBook();
   dom.modalTabs.forEach(item => {
     const active = tab === item.dataset.tab;
     item.classList.toggle('active', active);
@@ -3070,6 +3240,7 @@ function activateInquiryTab(tab) {
 
 function openInquiryModal(tab) {
   if (tab) activateInquiryTab(tab);
+  else renderSharedBook();
   showStudioDialog(dom.inquiryModal);
 }
 
@@ -3429,7 +3600,7 @@ function bindEvents() {
   };
 
   function getActiveGraphStrokes() {
-    const key = appState.activeSim?.id || 'default';
+    const key = appState.activeSim?.code || appState.activeSim?.id || 'default';
     if (!graphAnnotStrokesBySim.has(key)) graphAnnotStrokesBySim.set(key, []);
     return graphAnnotStrokesBySim.get(key);
   }
@@ -3763,14 +3934,27 @@ function bindEvents() {
     liveSensorsModal.open();
   });
 
-  // #2 Video Tracker Mini
-  const videoTrackerModal = createVideoTrackerModal({
-    getActiveSim: () => appState.activeSim,
-    onAnnounce: (msg) => {
-      announceA11y?.(msg);
-      showToast(msg);
+  // #2 Video Tracker Mini (Lazy-loaded)
+  let _videoTrackerInst = null;
+  let _videoTrackerPromise = null;
+  const videoTrackerModal = {
+    open: () => {
+      if (_videoTrackerInst) return _videoTrackerInst.open();
+      if (!_videoTrackerPromise) {
+        _videoTrackerPromise = import('./video_tracker.js').then(({ createVideoTrackerModal }) => {
+          _videoTrackerInst = createVideoTrackerModal({
+            getActiveSim: () => appState.activeSim,
+            onAnnounce: (msg) => {
+              announceA11y?.(msg);
+              showToast(msg);
+            }
+          });
+          return _videoTrackerInst;
+        });
+      }
+      void _videoTrackerPromise.then((m) => m.open());
     }
-  });
+  };
   document.getElementById('btnOpenVideoTracker')?.addEventListener('click', () => {
     document.getElementById('studentToolsMenu')?.removeAttribute('open');
     videoTrackerModal.open();
@@ -3846,72 +4030,117 @@ function bindEvents() {
     btnToggleARMode?.classList.toggle('active', active);
     btnToggleARMode?.setAttribute('aria-pressed', String(active));
   };
-  arLabCtrl = createARLabController({
-    stageRoot: document.getElementById('stageRoot'),
-    getViewport3D: () => vp3D,
-    getViewMode: () => appState.viewMode,
-    onSwitchTo3D: async () => {
-      if (appState.activeSim) {
-        await applyViewMode(appState.activeSim, '3d');
-        handleResize();
-        requestRender(3);
-      }
-    },
-    onStateChange: (active) => syncARModeUI(active),
-    onAnnounce: (msg) => {
-      announceA11y?.(msg);
-      showToast(msg);
+  let _arLabInst = null;
+  let _arLabPromise = null;
+  const ensureArLab = () => {
+    if (_arLabInst) return Promise.resolve(_arLabInst);
+    if (!_arLabPromise) {
+      _arLabPromise = import('./ar_and_classroom.js').then(({ createARLabController }) => {
+        _arLabInst = createARLabController({
+          stageRoot: document.getElementById('stageRoot'),
+          getViewport3D: () => vp3D,
+          getViewMode: () => appState.viewMode,
+          onSwitchTo3D: async () => {
+            if (appState.activeSim) {
+              await applyViewMode(appState.activeSim, '3d');
+              handleResize();
+              requestRender(3);
+            }
+          },
+          onStateChange: (active) => syncARModeUI(active),
+          onAnnounce: (msg) => {
+            announceA11y?.(msg);
+            showToast(msg);
+          }
+        });
+        return _arLabInst;
+      });
     }
-  });
+    return _arLabPromise;
+  };
+  arLabCtrl = {
+    isActive: () => !!_arLabInst?.isActive?.(),
+    toggle: async () => (await ensureArLab()).toggle(),
+    stop: () => _arLabInst?.stop?.()
+  };
   btnToggleARMode?.addEventListener('click', async () => {
     document.getElementById('teacherToolsMenu')?.removeAttribute('open');
     await arLabCtrl.toggle();
     syncARModeUI();
   });
 
-  // #9 Sınıf İçi Canlı Oturum ve Dağılım Panosu
-  classroomSessionModal = createClassroomSessionModal({
-    getActiveSim: () => appState.activeSim,
-    onAnnounce: (msg) => {
-      announceA11y?.(msg);
-      showToast(msg);
-    }
-  });
+  // #9 Sınıf İçi Canlı Oturum ve Dağılım Panosu (Lazy-loaded)
+  let _classroomInst = null;
+  let _classroomPromise = null;
+  classroomSessionModal = {
+    open: (role, triggerEl) => {
+      if (_classroomInst) return _classroomInst.open(role, triggerEl);
+      if (!_classroomPromise) {
+        _classroomPromise = import('./ar_and_classroom.js').then(({ createClassroomSessionModal }) => {
+          _classroomInst = createClassroomSessionModal({
+            getActiveSim: () => appState.activeSim,
+            onAnnounce: (msg) => {
+              announceA11y?.(msg);
+              showToast(msg);
+            }
+          });
+          return _classroomInst;
+        });
+      }
+      void _classroomPromise.then((m) => m.open(role, triggerEl));
+    },
+    isOpen: () => Boolean(_classroomInst?.isOpen?.()),
+    refreshFromActiveSim: () => _classroomInst?.refreshFromActiveSim?.(),
+    getPollSnapshot: () => _classroomInst?.getPollSnapshot?.() ?? null
+  };
   document.getElementById('btnOpenClassroomPoll')?.addEventListener('click', () => {
     const teacherMenu = document.getElementById('teacherToolsMenu');
     teacherMenu?.removeAttribute('open');
     classroomSessionModal.open('teacher', teacherMenu?.querySelector('summary'));
   });
 
-  // #4 Otomatik Parametre Süpürücü
-  paramSweepModal = createParamSweepModal({
-    getActiveSim: () => appState.activeSim,
-    getSimState: () => appState.simState,
-    computeCurveFit,
-    onPushRows: (points) => {
-      if (!Array.isArray(points) || !points.length) return;
-      const sim = appState.activeSim;
-      let pushed = 0;
-      for (const pt of points) {
-        if (pt?.measure && Array.isArray(pt.measure.headers) && Array.isArray(pt.measure.row)) {
-          useMeasurementGroup(pt.measure);
-          appendMeasurement(pt.measure);
-          pushed += 1;
-        } else if (Number.isFinite(pt?.x) && Number.isFinite(pt?.y)) {
-          appState.recordedPlotPts.push({ x: pt.x, y: pt.y });
-          pushed += 1;
-        }
+  // #4 Otomatik Parametre Süpürücü & Çözüm Adımları (Lazy-loaded)
+  let _paramSweepInst = null;
+  let _paramSweepPromise = null;
+  paramSweepModal = {
+    open: () => {
+      if (_paramSweepInst) return _paramSweepInst.open();
+      if (!_paramSweepPromise) {
+        _paramSweepPromise = import('./formula_and_sweep.js').then(({ createParamSweepModal }) => {
+          _paramSweepInst = createParamSweepModal({
+            getActiveSim: () => appState.activeSim,
+            getSimState: () => appState.simState,
+            computeCurveFit,
+            onPushRows: (points) => {
+              if (!Array.isArray(points) || !points.length) return;
+              const sim = appState.activeSim;
+              let pushed = 0;
+              for (const pt of points) {
+                if (pt?.measure && Array.isArray(pt.measure.headers) && Array.isArray(pt.measure.row)) {
+                  useMeasurementGroup(pt.measure);
+                  appendMeasurement(pt.measure);
+                  pushed += 1;
+                } else if (Number.isFinite(pt?.x) && Number.isFinite(pt?.y)) {
+                  appState.recordedPlotPts.push({ x: pt.x, y: pt.y });
+                  pushed += 1;
+                }
+              }
+              if (pushed > 0 && sim) {
+                renderDataTable();
+                updateMetricsAndPlot();
+              }
+            },
+            onAnnounce: (msg) => {
+              announceA11y?.(msg);
+              showToast(msg);
+            }
+          });
+          return _paramSweepInst;
+        });
       }
-      if (pushed > 0 && sim) {
-        renderDataTable();
-        updateMetricsAndPlot();
-      }
-    },
-    onAnnounce: (msg) => {
-      announceA11y?.(msg);
-      showToast(msg);
+      void _paramSweepPromise.then((m) => m.open());
     }
-  });
+  };
   document.getElementById('btnOpenParamSweep')?.addEventListener('click', () => {
     document.getElementById('studentToolsMenu')?.removeAttribute('open');
     paramSweepModal.open();
@@ -4291,6 +4520,10 @@ function bindEvents() {
     menu.querySelector('summary').focus();
   });
 
+  document.getElementById('bookCurrent').onchange=renderSharedBook;
+  document.getElementById('bookJSON').onclick=()=>measurementBook().download('json');
+  document.getElementById('bookCSV').onclick=()=>measurementBook().download('csv');
+  document.getElementById('bookRetry').onclick=()=>{measurementBook().retry();renderSharedBook();};
   dom.btnRecordPoint.addEventListener('click', recordCurrentMeasurement);
   dom.btnModalAutoSweep.addEventListener('click', autoSweepMeasurements);
   dom.btnExportCSV.addEventListener('click', exportCSV);
@@ -4298,6 +4531,7 @@ function bindEvents() {
     const m = appState.activeSim?.measure(appState.simState);
     if (!m) return;
     useMeasurementGroup(m);
+    measurementBook().clear(appState.measurementKey);
     appState.recordedRows.length = 0;
     socraticMissionsCtrl?.clearMissionEvidence();
     const result = dom.controlsList.querySelector('.mission-result');
@@ -4427,7 +4661,7 @@ function bindEvents() {
       appState.swElapsed = 0;
       appState.swLastLap = 0;
       if (dom.btnSwStartStop) dom.btnSwStartStop.textContent = 'Başlat';
-      if (dom.stopwatchDisplay) dom.stopwatchDisplay.textContent = '00.00 s';
+      if (dom.stopwatchDisplay) dom.stopwatchDisplay.textContent = '00,00 s';
       appState.swLapDuration = null;
       renderStopwatchLap();
     });
@@ -4460,6 +4694,24 @@ function bindEvents() {
       dom.penSwatches.forEach((x) => x.classList.remove('active'));
       sw.classList.add('active');
       annotationLayer.color = sw.dataset.color || '#10b981';
+    });
+  });
+  const drawToolBtns = document.querySelectorAll('#drawToolbar [data-draw-tool]');
+  drawToolBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      drawToolBtns.forEach((x) => { x.classList.remove('active'); x.setAttribute('aria-pressed', 'false'); });
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+      annotationLayer.tool = btn.dataset.drawTool || 'pen';
+    });
+  });
+  const drawWidthBtns = document.querySelectorAll('#drawToolbar [data-draw-width]');
+  drawWidthBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      drawWidthBtns.forEach((x) => { x.classList.remove('active'); x.setAttribute('aria-pressed', 'false'); });
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+      annotationLayer.lineWidth = Number(btn.dataset.drawWidth) || 3;
     });
   });
 
@@ -4577,6 +4829,51 @@ function bindEvents() {
     handleResize();
   }
   predictButton.onclick = () => presentPrompt(document.body.classList.contains('predicting') ? '' : 'predict');
+  const quizButton = document.getElementById('btnPresentationQuiz');
+  const quizOverlay = document.getElementById('presentationQuizOverlay');
+  const quizQuestion = document.getElementById('pQuizQuestion');
+  const quizOptions = document.getElementById('pQuizOptions');
+  const quizExplain = document.getElementById('pQuizExplain');
+  const quizRevealBtn = document.getElementById('btnPQuizReveal');
+  const quizCloseBtn = document.getElementById('btnPQuizClose');
+  let quizRevealed = false;
+  const renderPresentationQuiz = () => {
+    const probe = appState.activeSim?.probe;
+    if (!probe || !quizOverlay || !quizQuestion || !quizOptions) return;
+    quizQuestion.textContent = probe.question;
+    quizOptions.innerHTML = '';
+    const letters = ['A', 'B', 'C', 'D'];
+    (probe.options || []).forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isCorrect = quizRevealed && idx === probe.correct;
+      btn.style.cssText = 'text-align:left;padding:16px 18px;border-radius:14px;font-size:1.12rem;line-height:1.4;font-weight:600;cursor:pointer;transition:all 0.15s;border:2px solid ' +
+        (isCorrect ? '#10b981;background:rgba(16,185,129,0.22);color:#ecfdf5;' : 'rgba(148,163,184,0.3);background:rgba(255,255,255,0.04);color:inherit;');
+      btn.textContent = letters[idx] + ') ' + opt + (isCorrect ? '  ✓' : '');
+      btn.addEventListener('click', () => {
+        btn.style.borderColor = '#38bdf8';
+      });
+      quizOptions.appendChild(btn);
+    });
+    if (quizExplain) {
+      quizExplain.textContent = probe.explanation || '';
+      quizExplain.classList.toggle('hidden', !quizRevealed || !probe.explanation);
+    }
+    if (quizRevealBtn) quizRevealBtn.textContent = quizRevealed ? 'Cevabı Gizle' : 'Doğru Cevabı Aç';
+  };
+  const setPresentationQuizOpen = (open) => {
+    if (!quizOverlay) return;
+    const hasProbe = !!appState.activeSim?.probe;
+    const show = open && hasProbe;
+    if (show) { quizRevealed = false; renderPresentationQuiz(); }
+    quizOverlay.classList.toggle('hidden', !show);
+    quizButton?.setAttribute('aria-pressed', String(show));
+  };
+  quizButton?.addEventListener('click', () => setPresentationQuizOpen(quizOverlay?.classList.contains('hidden')));
+  quizRevealBtn?.addEventListener('click', () => { quizRevealed = !quizRevealed; renderPresentationQuiz(); });
+  quizCloseBtn?.addEventListener('click', () => setPresentationQuizOpen(false));
+  quizOverlay?.addEventListener('click', (e) => { if (e.target === quizOverlay) setPresentationQuizOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && quizOverlay && !quizOverlay.classList.contains('hidden')) setPresentationQuizOpen(false); });
   taskButton.onclick = () => presentPrompt(document.body.classList.contains('projecting-task') ? '' : 'task');
   graphButton.onclick = () => {
     presentPrompt('');
@@ -4587,6 +4884,9 @@ function bindEvents() {
     setInspectorOpen(true);
     if (dom.controlCard.dataset.inspectorTab === 'controls') setInspectorTab('all');
     setInspectorGraphOnly(window.matchMedia('(max-width: 900px)').matches);
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('tymm:graph-collapse', { detail: { collapsed: false } }));
+    }
     handleResize();
     btnExpandGraph.click();
     btnExpandGraph.focus({ preventScroll: true });
@@ -5056,7 +5356,7 @@ function initAdvancedStudioFeatures() {
       btn.classList.toggle('active', on);
       btn.setAttribute('aria-pressed', String(on));
     }
-    wsThemeMenu?.classList.toggle('has-hc', on);
+    document.getElementById('wsThemeMenu')?.classList.toggle('has-hc', on);
     refreshThemeTokensCache();
     updateMetricsAndPlot();
     requestRender(3);
@@ -5090,6 +5390,7 @@ function initAdvancedStudioFeatures() {
     bodyEl: document.getElementById('reportModalBody'),
     getReportData: getExperimentReportData,
     getProgressSummary: () => ({ allSims: ALL_SIMS, visitedCodes: loadVisitedSims() }),
+    getLessonPlanCodes: () => appState.lessonPlan || [],
     onToast: showToast,
     openDialog: showStudioDialog,
     closeDialog: hideStudioDialog
@@ -5184,6 +5485,17 @@ bindEvents();
 updateThemeDropdown();
 
 if (ALL_SIMS.length > 0) {
+  try {
+    const rawPlan = new URLSearchParams(window.location.search).get('plan');
+    if (rawPlan) {
+      const incoming = rawPlan.split(',').map((c) => canonicalSimCode(c.trim())).filter((c) => catalogueCodes.has(c));
+      if (incoming.length > 0) {
+        appState.lessonPlan = [...new Set([...(appState.lessonPlan || []), ...incoming])];
+        saveLessonPlan(appState.lessonPlan);
+        showToast(`Paylaşılan ders planı içe aktarıldı (${incoming.length} deney).`);
+      }
+    }
+  } catch (_) {}
   const shared = decodeSimURL();
   const normalize = value => value?.trim().toLocaleUpperCase('tr-TR').replaceAll('I', 'İ');
   const code = normalize(shared?.code);
@@ -5229,6 +5541,7 @@ if (ALL_SIMS.length > 0) {
         focusHomeCatalogue();
       } else {
         openClassicCatalog();
+        if (route.get('gorunum') === 'kampus' && !pollLink) openCampusHomepage();
       }
     }
   }
@@ -5252,3 +5565,30 @@ if (typeof window !== 'undefined') {
     requestRender(2);
   });
 }
+
+// Erişilebilirlik: açık bir modal varken arka planı etkileşimden ve ekran okuyucudan gizle.
+(function installModalInertGuard() {
+  if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return;
+  const SELECTOR = '.modal-overlay, .catalog-drawer';
+  const sync = () => {
+    const open = [...document.querySelectorAll(SELECTOR)].filter((el) => !el.classList.contains('hidden'));
+    const keep = new Set(open.map((el) => {
+      let n = el;
+      while (n.parentElement && n.parentElement !== document.body) n = n.parentElement;
+      return n;
+    }));
+    for (const child of document.body.children) {
+      if (child.tagName === 'SCRIPT' || child.tagName === 'DIALOG') continue;
+      const shouldInert = open.length > 0 && !keep.has(child) && !child.matches(SELECTOR) && !child.matches('.drawer-backdrop, [class*="backdrop"], [class*="toast"]');
+      if (shouldInert && !child.inert) { child.inert = true; child.dataset.modalInert = '1'; }
+      else if (!shouldInert && child.dataset.modalInert) { child.inert = false; delete child.dataset.modalInert; }
+    }
+  };
+  const start = () => {
+    const mo = new MutationObserver(sync);
+    document.querySelectorAll(SELECTOR).forEach((el) => mo.observe(el, { attributes: true, attributeFilter: ['class'] }));
+    sync();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();

@@ -9,6 +9,7 @@
  */
 import { clamp } from './math.js';
 import { getStudioTheme } from './design_tokens.js';
+import { drawSimSprite } from '../sims/realistic_sprites.js';
 
 const UNICODE_SUB_MAP = {
   '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4',
@@ -318,16 +319,49 @@ export function measureRichText(ctx, raw, baseSize = 12, weight = '600', familyO
   return { width: totalW, runs, family };
 }
 
+function formatTrCanvasText(raw) {
+  if (typeof raw !== 'string') return raw;
+  return raw.replace(/(?<![\d.vV])(\d+)\.(\d+)(?![\d.])/g, '$1,$2');
+}
+
 export function drawRichText(ctx, raw, cx, cy, baseSize = 12, weight = '600', align = 'center', optsOrMaxWidth = null) {
+  raw = formatTrCanvasText(raw);
+  baseSize = Math.max(10, Number(baseSize) || 12);
   const opts = typeof optsOrMaxWidth === 'number'
     ? { maxWidth: optsOrMaxWidth }
     : (optsOrMaxWidth || {});
-  const maxWidth = opts.maxWidth;
+  let maxWidth = opts.maxWidth;
   const baseline = opts.baseline || 'middle';
   const style = opts.style || '';
   const offsets = BASELINE_OFFSETS[baseline] || BASELINE_OFFSETS.middle;
   const normAlign = align === 'start' ? 'left' : (align === 'end' ? 'right' : align);
   const { width, runs, family } = measureRichText(ctx, raw, baseSize, weight, opts.family || null, style);
+
+  // On narrow mobile viewports, keep axis-aligned text inside the visible canvas edges.
+  let drawCx = cx;
+  const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) ? window.devicePixelRatio : 1;
+  const canvasPxW = ctx?.canvas?.width || 0;
+  const t = typeof ctx?.getTransform === 'function' ? ctx.getTransform() : null;
+  if (canvasPxW > 0 && dpr > 0 && t && Math.abs(t.b) < 0.01 && Math.abs(t.c) < 0.01 && t.a > 0.5) {
+    const viewW = canvasPxW / dpr;
+    if (viewW > 120 && viewW <= 480) {
+      const pad = 6;
+      const maxAvail = Math.max(24, viewW - pad * 2);
+      const localScale = t.a / dpr;
+      const maxLocalW = maxAvail / localScale;
+      if (!Number.isFinite(maxWidth) || maxWidth <= 0 || maxWidth > maxLocalW) {
+        maxWidth = maxLocalW;
+      }
+      const effW = Math.min(width, maxWidth) * localScale;
+      const sx = (t.a * cx + t.e) / dpr;
+      let sx1 = normAlign === 'center' ? sx - effW * 0.5 : (normAlign === 'right' ? sx - effW : sx);
+      let shift = 0;
+      if (sx1 < pad) shift = pad - sx1;
+      else if (sx1 + effW > viewW - pad) shift = (viewW - pad) - (sx1 + effW);
+      if (shift !== 0) drawCx = cx + shift / localScale;
+    }
+  }
+
   const scaleX = (Number.isFinite(maxWidth) && maxWidth > 0 && width > maxWidth) ? (maxWidth / width) : 1;
   const stylePrefix = style ? `${style} ` : '';
   const subSupSize = scriptFontSize(baseSize);
@@ -336,12 +370,12 @@ export function drawRichText(ctx, raw, cx, cy, baseSize = 12, weight = '600', al
   let x;
   let y;
   if (scaleX < 1) {
-    ctx.translate(cx, cy);
+    ctx.translate(drawCx, cy);
     ctx.scale(scaleX, 1);
     x = normAlign === 'center' ? -width * 0.5 : (normAlign === 'right' ? -width : 0);
     y = 0;
   } else {
-    x = normAlign === 'center' ? cx - width * 0.5 : (normAlign === 'right' ? cx - width : cx);
+    x = normAlign === 'center' ? drawCx - width * 0.5 : (normAlign === 'right' ? drawCx - width : drawCx);
     y = cy;
   }
   ctx.textAlign = 'left';
@@ -354,7 +388,8 @@ export function drawRichText(ctx, raw, cx, cy, baseSize = 12, weight = '600', al
     const metrics = ctx.measureText(r.text);
     if (r.vector) {
       const tip = x + metrics.width;
-      const top = y + dy - metrics.actualBoundingBoxAscent - 2;
+      const ascent = Number.isFinite(metrics.actualBoundingBoxAscent) ? metrics.actualBoundingBoxAscent : sz * 0.72;
+      const top = y + dy - ascent - 2;
       ctx.save();
       ctx.strokeStyle = ctx.fillStyle;
       ctx.lineWidth = Math.max(0.85, sz / 11);
@@ -726,6 +761,32 @@ export class LabCanvas2D {
     return true;
   }
 
+  _ensureGrainPattern(targetCtx) {
+    if (typeof document === 'undefined' || !targetCtx) return null;
+    if (this._grainCanvas) return targetCtx.createPattern(this._grainCanvas, 'repeat');
+    const size = 96;
+    const gc = document.createElement('canvas');
+    gc.width = size;
+    gc.height = size;
+    const gctx = gc.getContext('2d');
+    if (!gctx) return null;
+    const img = gctx.createImageData(size, size);
+    const data = img.data;
+    // Deterministic subtle studio paper / matte-slate micro-grain (zero flicker, baked once into _bgCacheCanvas)
+    let seed = 0x51a7b3;
+    for (let i = 0; i < data.length; i += 4) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const v = (seed >>> 24) & 0xff;
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 255;
+    }
+    gctx.putImageData(img, 0, 0);
+    this._grainCanvas = gc;
+    return targetCtx.createPattern(gc, 'repeat');
+  }
+
   _drawBackdropAndGrid() {
     if (!this.ctx) return;
     if (this._skipBackdrop) {
@@ -735,40 +796,88 @@ export class LabCanvas2D {
     const paintInto = (tctx) => {
       if (!tctx) return;
       const c = this.colors;
+      const ins = this.insets || { top: 0, right: 0, bottom: 0, left: 0 };
+      const usableW = Math.max(80, this.width - ins.left - ins.right);
+      const usableH = Math.max(80, this.height - ins.top - ins.bottom);
+      const stageCX = ins.left + usableW * 0.5;
+      const stageCY = ins.top + usableH * 0.42;
+      const maxDim = Math.max(this.width, this.height, 1);
+
       const grad = tctx.createRadialGradient(
-        this.width * 0.45, this.height * 0.36, 30,
-        this.width * 0.48, this.height * 0.5, Math.max(this.width, this.height) * 0.78
+        stageCX, stageCY, 24,
+        stageCX, ins.top + usableH * 0.52, Math.max(usableW, usableH) * 0.88
       );
       const finish = this.exhibitHighContrast ? null : this.exhibitStyle;
       grad.addColorStop(0, finish ? (this.isDark ? finish.darkWall : finish.lightWall) : c.bg);
-      if (finish) grad.addColorStop(0.67, c.bg);
+      if (finish) grad.addColorStop(0.68, c.bg);
       grad.addColorStop(1, c.bgGrad);
       tctx.fillStyle = grad;
       tctx.fillRect(0, 0, this.width, this.height);
 
+      // Physical overhead softbox cyclorama key-light aligned to the playable stage center
       const keyWash = tctx.createRadialGradient(
-        this.width * 0.42, 0, 10,
-        this.width * 0.42, 0, this.height * 0.65
+        stageCX, ins.top * 0.4, 12,
+        stageCX, ins.top + usableH * 0.12, Math.max(usableW * 0.72, usableH * 0.78)
       );
-      keyWash.addColorStop(0, this.isDark ? 'rgba(148, 163, 184, 0.06)' : 'rgba(255, 255, 255, 0.55)');
-      keyWash.addColorStop(1, this.isDark ? 'rgba(148, 163, 184, 0)' : 'rgba(255, 255, 255, 0)');
+      if (this.isDark) {
+        keyWash.addColorStop(0, 'rgba(186, 210, 238, 0.085)');
+        keyWash.addColorStop(0.45, 'rgba(148, 163, 184, 0.032)');
+        keyWash.addColorStop(1, 'rgba(148, 163, 184, 0)');
+      } else {
+        const isWarm = this.theme === 'okul-lab' || this.theme === 'sepia';
+        keyWash.addColorStop(0, isWarm ? 'rgba(255, 253, 246, 0.68)' : 'rgba(255, 255, 255, 0.62)');
+        keyWash.addColorStop(0.5, isWarm ? 'rgba(255, 252, 244, 0.24)' : 'rgba(255, 255, 255, 0.22)');
+        keyWash.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      }
       tctx.fillStyle = keyWash;
       tctx.fillRect(0, 0, this.width, this.height);
 
-      // Subtle optical edge vignette for laboratory stage focus
-      const maxDim = Math.max(this.width, this.height, 1);
+      // Soft side lighting and a continuous curved sweep, cached with the grid.
+      if (finish && this.theme !== 'projector') {
+        const sweep = tctx.createLinearGradient(0, ins.top, 0, ins.top + usableH);
+        sweep.addColorStop(0, this.isDark ? '#02091d57' : '#68839920');
+        sweep.addColorStop(.34, '#7394ae00');
+        sweep.addColorStop(.68, this.isDark ? '#91b8de09' : '#ffffff50');
+        sweep.addColorStop(.88, this.isDark ? '#02061735' : '#5c758d18');
+        sweep.addColorStop(1, this.isDark ? '#03081770' : '#5c758d2f');
+        tctx.fillStyle = sweep;
+        tctx.fillRect(0, 0, this.width, this.height);
+        const bounce = tctx.createRadialGradient(
+          stageCX - usableW * .19, stageCY - usableH * .14, 0,
+          stageCX - usableW * .19, stageCY - usableH * .14, .62 * maxDim
+        );
+        bounce.addColorStop(0, this.isDark ? finish.lightMetal + '16' : '#ffffff93');
+        bounce.addColorStop(1, this.isDark ? finish.lightMetal + '00' : '#ffffff00');
+        tctx.fillStyle = bounce;
+        tctx.fillRect(0, 0, this.width, this.height);
+      }
+
+      // Subtle architectural micro-grain (matte paper on light, anodized slate on dark)
+      if (!this.exhibitHighContrast && this.theme !== 'projector') {
+        const grain = this._ensureGrainPattern(tctx);
+        if (grain) {
+          tctx.save();
+          tctx.globalAlpha = this.isDark ? 0.028 : 0.022;
+          tctx.globalCompositeOperation = this.isDark ? 'screen' : 'multiply';
+          tctx.fillStyle = grain;
+          tctx.fillRect(0, 0, this.width, this.height);
+          tctx.restore();
+        }
+      }
+
+      // Restrained optical edge vignette framing the playable stage
       const vig = tctx.createRadialGradient(
-        this.width * 0.46, this.height * 0.48, maxDim * 0.28,
-        this.width * 0.48, this.height * 0.5, maxDim * 0.78
+        stageCX, ins.top + usableH * 0.5, Math.min(usableW, usableH) * 0.34,
+        stageCX, ins.top + usableH * 0.5, maxDim * 0.78
       );
-      vig.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0)' : 'rgba(15, 31, 35, 0)');
-      vig.addColorStop(1, this.isDark ? 'rgba(2, 6, 23, 0.24)' : 'rgba(15, 31, 35, 0.045)');
+      vig.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0)' : 'rgba(21, 21, 19, 0)');
+      vig.addColorStop(1, this.isDark ? 'rgba(2, 6, 23, 0.30)' : 'rgba(21, 21, 19, 0.055)');
       tctx.fillStyle = vig;
       tctx.fillRect(0, 0, this.width, this.height);
 
       if (this.showGrid) {
         tctx.save();
-        if (finish) tctx.globalAlpha = 0.76;
+        if (finish && this.theme !== 'projector') tctx.globalAlpha = this.isDark ? .62 : .52;
         this.drawGrid(1, tctx);
         tctx.restore();
       }
@@ -832,13 +941,18 @@ export class LabCanvas2D {
       [this._labels, ['x','y','anchorX','anchorY']],
       [this._handles, ['x','y']],
       [this._obstacles, ['x','y','w','h']],
-      [this._arrowSegs, ['x1','y1','x2','y2']]
+      [this._arrowSegs, ['x1','y1','x2','y2']],
+      ...(this._rawTextBoxes ? [[this._rawTextBoxes, ['x','y','w','h']]] : [])
     ];
     const starts = queues.map(([list]) => list.length);
+    const prevActiveDpr = this._activePanelDpr;
+    this._activePanelDpr = panel.dpr;
     this.ctx.save();
+    this.ctx.setTransform(panel.dpr, 0, 0, panel.dpr, 0, 0);
     try {
       draw(panel);
     } finally {
+      this._activePanelDpr = prevActiveDpr;
       this.ctx.restore();
       queues.forEach(([list, keys], i) => {
         for (const item of list.slice(starts[i])) for (const key of keys) item[key] *= ratio;
@@ -912,7 +1026,7 @@ export class LabCanvas2D {
         if (str.length > 0 && alpha >= 0.35 && Number.isFinite(x) && Number.isFinite(y)) {
           const parsed = parseCanvasFont(ctx.font);
           const m = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
-          const dpr = self.dpr || 1;
+          const dpr = self._activePanelDpr || self.dpr || 1;
           const sx = m ? Math.hypot(m.a, m.b) / dpr : 1;
           const sy = m ? Math.hypot(m.c, m.d) / dpr : 1;
           const isRotated = m ? (Math.abs(m.b) > 0.05 * dpr || Math.abs(m.c) > 0.05 * dpr) : false;
@@ -1330,18 +1444,24 @@ export class LabCanvas2D {
     }
     ctx.stroke();
 
-    // Crisp drafting cross-dots at major grid intersections when spaced cleanly
+    // Crisp 5px optical fiducial '+' crosshairs at major grid intersections when spaced cleanly
     if (pxStep >= 24 && (maxWX - minWX) * (maxWY - minWY) <= 1200) {
-      ctx.fillStyle = this.isDark ? 'rgba(148, 163, 184, 0.20)' : 'rgba(51, 65, 85, 0.16)';
+      ctx.strokeStyle = this.isDark ? 'rgba(186, 204, 224, 0.24)' : 'rgba(30, 41, 59, 0.20)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
       for (let ix = minWX; ix <= maxWX; ix++) {
         if (ix % 2 !== 0) continue;
         const sx = Math.round(this.originX + ix * pxStep) + 0.5;
         for (let iy = minWY; iy <= maxWY; iy++) {
           if (iy % 2 !== 0) continue;
           const sy = Math.round(this.originY - iy * pxStep) + 0.5;
-          ctx.fillRect(sx - 1, sy - 1, 2, 2);
+          ctx.moveTo(sx - 2.5, sy);
+          ctx.lineTo(sx + 2.5, sy);
+          ctx.moveTo(sx, sy - 2.5);
+          ctx.lineTo(sx, sy + 2.5);
         }
       }
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -1360,19 +1480,62 @@ export class LabCanvas2D {
 
     ctx.save();
     ctx.strokeStyle = c.axis;
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = c.axis;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(leftX, axisY);
-    ctx.lineTo(rightX, axisY);
+    ctx.lineTo(rightX - 5, axisY);
     ctx.moveTo(axisX, botY);
-    ctx.lineTo(axisX, topY);
-    ctx.moveTo(rightX - 6, axisY - 3);
-    ctx.lineTo(rightX, axisY);
-    ctx.lineTo(rightX - 6, axisY + 3);
-    ctx.moveTo(axisX - 3, topY + 6);
-    ctx.lineTo(axisX, topY);
-    ctx.lineTo(axisX + 3, topY + 6);
+    ctx.lineTo(axisX, topY + 5);
     ctx.stroke();
+
+    // Fine technical graduation ticks along axes (no extra text)
+    const tickPx = Math.max(24, this.scale || 64);
+    if (Number.isFinite(tickPx) && tickPx >= 24) {
+      const worldTick = tickPx > 110 ? 0.5 : (tickPx < 36 ? 2 : 1);
+      const step = worldTick * this.scale;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      for (let sx = axisX + step; sx < rightX - 12; sx += step) {
+        const rx = Math.round(sx) + 0.5;
+        ctx.moveTo(rx, axisY - 2.5);
+        ctx.lineTo(rx, axisY + 2.5);
+      }
+      for (let sx = axisX - step; sx > leftX + 6; sx -= step) {
+        const rx = Math.round(sx) + 0.5;
+        ctx.moveTo(rx, axisY - 2.5);
+        ctx.lineTo(rx, axisY + 2.5);
+      }
+      for (let sy = axisY - step; sy > topY + 12; sy -= step) {
+        const ry = Math.round(sy) + 0.5;
+        ctx.moveTo(axisX - 2.5, ry);
+        ctx.lineTo(axisX + 2.5, ry);
+      }
+      for (let sy = axisY + step; sy < botY - 6; sy += step) {
+        const ry = Math.round(sy) + 0.5;
+        ctx.moveTo(axisX - 2.5, ry);
+        ctx.lineTo(axisX + 2.5, ry);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Crisp filled technical triangular arrowheads
+    ctx.beginPath();
+    ctx.moveTo(rightX, axisY);
+    ctx.lineTo(rightX - 8, axisY - 3.6);
+    ctx.lineTo(rightX - 6.4, axisY);
+    ctx.lineTo(rightX - 8, axisY + 3.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(axisX, topY);
+    ctx.lineTo(axisX - 3.6, topY + 8);
+    ctx.lineTo(axisX, topY + 6.4);
+    ctx.lineTo(axisX + 3.6, topY + 8);
+    ctx.closePath();
+    ctx.fill();
 
     ctx.fillStyle = c.textMuted;
     const xLabelY = clamp(axisY - labelSize, topY + labelSize, botY - 8);
@@ -1459,21 +1622,32 @@ export class LabCanvas2D {
       }
     }
 
-    // Cast underside lip shadow + soft studio drop fade
-    ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.38)' : 'rgba(15, 23, 42, 0.14)';
-    ctx.fillRect(p1.x, p1.y + h - 2.8, w, 2.8);
-    const dropG = ctx.createLinearGradient(0, p1.y + h, 0, p1.y + h + 7);
-    dropG.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0.34)' : 'rgba(15, 23, 42, 0.10)');
+    // Cast underside lip shadow + dual-layer studio ambient drop fade
+    ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.44)' : 'rgba(15, 23, 42, 0.16)';
+    ctx.fillRect(p1.x, p1.y + h - 3.0, w, 3.0);
+    const contactG = ctx.createLinearGradient(0, p1.y + h, 0, p1.y + h + 4);
+    contactG.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0.42)' : 'rgba(15, 23, 42, 0.14)');
+    contactG.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = contactG;
+    ctx.fillRect(p1.x, p1.y + h, w, 4);
+    const dropG = ctx.createLinearGradient(0, p1.y + h, 0, p1.y + h + 12);
+    dropG.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0.24)' : 'rgba(15, 23, 42, 0.08)');
     dropG.addColorStop(1, 'rgba(2, 6, 23, 0)');
     ctx.fillStyle = dropG;
-    ctx.fillRect(p1.x, p1.y + h, w, 7);
+    ctx.fillRect(p1.x, p1.y + h, w, 12);
 
-    // Top datum line
+    // Top datum line with subtle brushed specular crest
     ctx.strokeStyle = c.groundLine;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+    ctx.strokeStyle = this.isDark ? 'rgba(255, 255, 255, 0.20)' : 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y + 1.2);
+    ctx.lineTo(p2.x, p2.y + 1.2);
     ctx.stroke();
     ctx.restore();
   }
@@ -1613,17 +1787,30 @@ export class LabCanvas2D {
       ctx.restore();
     }
 
-    // Subtle crisp contrast halo so vectors pop over any apparatus
-    ctx.strokeStyle = this.isDark ? 'rgba(11, 17, 32, 0.72)' : 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = lineW + 3.2;
+    // Soft offset studio drop shadow beneath arrow shaft
+    ctx.strokeStyle = this.isDark ? 'rgba(0, 0, 0, 0.38)' : 'rgba(15, 23, 42, 0.14)';
+    ctx.lineWidth = lineW + 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y + 1.8);
+    ctx.lineTo(shaftEndX, shaftEndY + 1.8);
+    ctx.stroke();
+
+    // Crisp contrast halo so vectors pop cleanly over any apparatus
+    ctx.strokeStyle = this.isDark ? 'rgba(11, 17, 32, 0.72)' : 'rgba(255, 255, 255, 0.88)';
+    ctx.lineWidth = lineW + 3.0;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(shaftEndX, shaftEndY);
     ctx.stroke();
 
-    // Main vector shaft
-    ctx.strokeStyle = color;
+    // Main vector shaft with subtle longitudinal illumination gradient
+    const shaftGrad = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
+    shaftGrad.addColorStop(0, this._shadeColor(color, this.isDark ? -14 : -10));
+    shaftGrad.addColorStop(0.6, color);
+    shaftGrad.addColorStop(1, this._shadeColor(color, this.isDark ? 18 : 6));
+    ctx.strokeStyle = shaftGrad;
     ctx.lineWidth = lineW;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -1631,13 +1818,32 @@ export class LabCanvas2D {
     ctx.lineTo(shaftEndX, shaftEndY);
     ctx.stroke();
 
-    // Sleek tail origin dot
+    // Fine top-edge specular filament along shaft
+    if (lineW >= 2.2 && lenPx > 14) {
+      const nOffX = -Math.sin(angle) * (lineW * 0.24);
+      const nOffY = Math.cos(angle) * (lineW * 0.24);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+      ctx.lineWidth = Math.max(0.65, lineW * 0.24);
+      ctx.beginPath();
+      ctx.moveTo(p1.x + nOffX, p1.y + nOffY);
+      ctx.lineTo(shaftEndX + nOffX, shaftEndY + nOffY);
+      ctx.stroke();
+    }
+
+    // Precision ringed tail origin dot
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(p1.x, p1.y, lineW * 0.85, 0, Math.PI * 2);
+    ctx.arc(p1.x, p1.y, lineW * 0.92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = this.isDark ? 'rgba(11, 17, 32, 0.72)' : 'rgba(255, 255, 255, 0.88)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.beginPath();
+    ctx.arc(p1.x, p1.y, Math.max(0.8, lineW * 0.32), 0, Math.PI * 2);
     ctx.fill();
 
-    // Machined aerodynamic arrowhead triangle
+    // Machined aerodynamic arrowhead triangle with subtle upper wing highlight
     ctx.translate(p2.x, p2.y);
     ctx.rotate(angle);
     ctx.beginPath();
@@ -1648,8 +1854,21 @@ export class LabCanvas2D {
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
-    ctx.strokeStyle = this.isDark ? 'rgba(11, 17, 32, 0.65)' : 'rgba(255, 255, 255, 0.8)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-headLen * 0.94, -headW * 0.86);
+    ctx.lineTo(-headLen * 0.76, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = this.isDark ? 'rgba(11, 17, 32, 0.65)' : 'rgba(255, 255, 255, 0.86)';
     ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-headLen, -headW);
+    ctx.lineTo(-headLen * 0.78, 0);
+    ctx.lineTo(-headLen, headW);
+    ctx.closePath();
     ctx.stroke();
     ctx.restore();
 
@@ -1690,24 +1909,26 @@ export class LabCanvas2D {
       ctx.globalAlpha = decomp ? 0.92 : 0.65;
       ctx.lineWidth = decomp ? Math.max(width, 2.4) : width;
     } else {
-      // Soft laser glow
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = decomp ? 0.30 : 0.22;
-      ctx.lineWidth = width + (decomp ? 6.1 : 4.6);
+      // 3-pass physical Gaussian laser beam profile
       ctx.lineCap = 'round';
+      // Pass 1: wide restrained atmospheric scatter sheath
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = decomp ? 0.13 : (this.isDark ? 0.12 : 0.085);
+      ctx.lineWidth = width + (decomp ? 12 : 9.6);
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
 
-      // Subtle wide optical scatter sheath
-      ctx.globalAlpha = decomp ? 0.14 : (this.isDark ? 0.11 : 0.08);
-      ctx.lineWidth = width + (decomp ? 10.5 : 8.2);
+      // Pass 2: saturated tight laser halo
+      ctx.globalAlpha = decomp ? 0.30 : (this.isDark ? 0.28 : 0.20);
+      ctx.lineWidth = width + (decomp ? 6.0 : 4.4);
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
 
+      // Pass 3: crisp core beam
       ctx.globalAlpha = 0.96;
       ctx.lineWidth = width;
     }
@@ -1720,8 +1941,8 @@ export class LabCanvas2D {
     if (!dashed && width >= 1.5) {
       ctx.save();
       ctx.strokeStyle = '#ffffff';
-      ctx.globalAlpha = this.isDark ? 0.56 : 0.38;
-      ctx.lineWidth = Math.max(0.75, width * 0.32);
+      ctx.globalAlpha = this.isDark ? 0.68 : 0.46;
+      ctx.lineWidth = Math.max(0.7, width * 0.34);
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
@@ -1750,30 +1971,35 @@ export class LabCanvas2D {
       }
     }
 
-    // Animated photon pulses along real rays when opts.pulseT or lab._rayPulseT is set
+    // Animated directional photon wave-packet pulses along real rays
     const rayPulseT = typeof opts.pulseT === 'number' ? opts.pulseT : this._rayPulseT;
     if (!dashed && typeof rayPulseT === 'number' && Number.isFinite(rayPulseT)) {
       const lenPx = Math.hypot(p2.x - p1.x, p2.y - p1.y);
       if (lenPx > 18) {
         const speed = opts.pulseSpeed ?? 0.55;
-        const count = Math.max(1, Math.min(4, Math.round(lenPx / 110)));
-        const rDot = clamp(width * 0.95, 2.2, 3.8);
+        const count = Math.max(1, Math.min(4, Math.round(lenPx / 120)));
+        const rDot = clamp(width * 0.85, 1.8, 3.0);
+        const rayAng = Math.atan2(p2.y - p1.y, p2.x - p1.x);
         ctx.save();
         ctx.setLineDash([]);
         for (let i = 0; i < count; i++) {
           const u = (((rayPulseT * speed) + i / count) % 1 + 1) % 1;
           const px = p1.x + (p2.x - p1.x) * u;
           const py = p1.y + (p2.y - p1.y) * u;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(rayAng);
           ctx.fillStyle = color;
-          ctx.globalAlpha = 0.42;
+          ctx.globalAlpha = 0.36;
           ctx.beginPath();
-          ctx.arc(px, py, rDot * 2.1, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, rDot * 3.4, rDot * 1.4, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#ffffff';
-          ctx.globalAlpha = 0.92;
+          ctx.globalAlpha = 0.90;
           ctx.beginPath();
-          ctx.arc(px, py, rDot * 0.95, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, rDot * 1.9, rDot * 0.65, 0, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
         }
         ctx.restore();
       }
@@ -1819,18 +2045,21 @@ export class LabCanvas2D {
     ctx.translate(p.x, p.y);
     ctx.rotate(angle);
 
-    // Figma Design System: KutleBlok — tactile shadow, vertical metallic gradient, top bevel & crisp JetBrains Mono weight
-    ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.34)' : 'rgba(15, 23, 42, 0.16)';
-    this._roundRect(ctx, -pw / 2 + 1.5, -ph / 2 + 4, pw, ph, Math.min(10, Math.max(5, Math.min(pw, ph) * 0.14)));
+    // Dual-layer studio elevation & contact shadow
+    const radius = Math.min(10, Math.max(5, Math.min(pw, ph) * 0.14));
+    ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.24)' : 'rgba(15, 23, 42, 0.09)';
+    this._roundRect(ctx, -pw / 2 + 2.5, -ph / 2 + 7, pw, ph, radius);
+    ctx.fill();
+    ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.40)' : 'rgba(15, 23, 42, 0.18)';
+    this._roundRect(ctx, -pw / 2 + 0.8, -ph / 2 + 2.8, pw, ph, radius);
     ctx.fill();
 
-    const radius = Math.min(10, Math.max(5, Math.min(pw, ph) * 0.14));
     const grad = ctx.createLinearGradient(0, -ph / 2, 0, ph / 2);
-    grad.addColorStop(0, this._shadeColor(fill, 29));
-    grad.addColorStop(0.10, this._shadeColor(fill, 14));
-    grad.addColorStop(0.40, fill);
-    grad.addColorStop(0.76, this._shadeColor(fill, -16));
-    grad.addColorStop(1, this._shadeColor(fill, -39));
+    grad.addColorStop(0, this._shadeColor(fill, 34));
+    grad.addColorStop(0.12, this._shadeColor(fill, 15));
+    grad.addColorStop(0.42, fill);
+    grad.addColorStop(0.78, this._shadeColor(fill, -18));
+    grad.addColorStop(1, this._shadeColor(fill, -42));
     ctx.fillStyle = grad;
 
     this._roundRect(ctx, -pw / 2, -ph / 2, pw, ph, radius);
@@ -1865,21 +2094,28 @@ export class LabCanvas2D {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
     ctx.fillRect(-pw / 2 + bevelPad, ph / 2 - 3, Math.max(2, pw - bevelPad * 2), 1.6);
     if (pw >= 40 && ph >= 32) {
-      const rx = pw / 2 - 6;
-      const ry = ph / 2 - 6;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+      const rx = pw / 2 - 6.5;
+      const ry = ph / 2 - 6.5;
       for (const sx of [-rx, rx]) {
         for (const sy of [-ry, ry]) {
+          // Recessed socket shadow
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
           ctx.beginPath();
-          ctx.arc(sx, sy + 0.5, 1.7, 0, Math.PI * 2);
+          ctx.arc(sx, sy + 0.6, 2.3, 0, Math.PI * 2);
           ctx.fill();
-        }
-      }
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
-      for (const sx of [-rx, rx]) {
-        for (const sy of [-ry, ry]) {
+          // Machined stainless rivet head
+          const rg = ctx.createRadialGradient(sx - 0.6, sy - 0.6, 0.2, sx, sy, 2.0);
+          rg.addColorStop(0, 'rgba(248, 250, 252, 0.85)');
+          rg.addColorStop(0.6, 'rgba(148, 163, 184, 0.65)');
+          rg.addColorStop(1, 'rgba(30, 41, 59, 0.72)');
+          ctx.fillStyle = rg;
           ctx.beginPath();
-          ctx.arc(sx - 0.35, sy - 0.25, 1.25, 0, Math.PI * 2);
+          ctx.arc(sx, sy, 1.9, 0, Math.PI * 2);
+          ctx.fill();
+          // Tiny hex socket recess
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 0.75, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -1887,17 +2123,47 @@ export class LabCanvas2D {
     ctx.restore();
 
     ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = this.isDark ? 'rgba(255, 255, 255, 0.38)' : this._shadeColor(fill, -42);
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = this.isDark ? 'rgba(255, 255, 255, 0.34)' : this._shadeColor(fill, -46);
+    ctx.lineWidth = 1.4;
     this._roundRect(ctx, -pw / 2, -ph / 2, pw, ph, radius);
     ctx.stroke();
 
-    if (opts.hookRing && pw >= 18) {
-      ctx.save();
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = Math.max(2.4, pw * 0.06);
+    // Crisp 1px inner top-edge bevel highlight
+    if (pw >= 18 && ph >= 14) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.arc(0, -ph / 2 - Math.max(5, ph * 0.12), Math.max(5, ph * 0.13), 0, Math.PI * 2);
+      ctx.moveTo(-pw / 2 + radius + 1, -ph / 2 + 1.2);
+      ctx.lineTo(pw / 2 - radius - 1, -ph / 2 + 1.2);
+      ctx.stroke();
+    }
+
+    if (opts.hookRing && pw >= 18) {
+      const hr = Math.max(5, ph * 0.13);
+      const hy = -ph / 2 - Math.max(5, ph * 0.12);
+      ctx.save();
+      // Threaded brass collar seat
+      const collarW = Math.max(8, hr * 1.4);
+      const cg = ctx.createLinearGradient(-collarW * 0.5, 0, collarW * 0.5, 0);
+      cg.addColorStop(0, '#78350f');
+      cg.addColorStop(0.45, '#fde68a');
+      cg.addColorStop(1, '#92400e');
+      ctx.fillStyle = cg;
+      ctx.fillRect(-collarW * 0.5, -ph / 2 - 3.5, collarW, 4);
+      // 3D metallic lifting eyelet ring
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+      ctx.lineWidth = Math.max(3.2, pw * 0.075);
+      ctx.beginPath();
+      ctx.arc(0, hy + 0.8, hr, 0, Math.PI * 2);
+      ctx.stroke();
+      const ringG = ctx.createLinearGradient(-hr, hy - hr, hr, hy + hr);
+      ringG.addColorStop(0, '#fef3c7');
+      ringG.addColorStop(0.45, '#d97706');
+      ringG.addColorStop(1, '#78350f');
+      ctx.strokeStyle = ringG;
+      ctx.lineWidth = Math.max(2.3, pw * 0.058);
+      ctx.beginPath();
+      ctx.arc(0, hy, hr, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -1915,14 +2181,23 @@ export class LabCanvas2D {
       const needsPill = Math.max(whiteContrast, darkContrast) < 5.2 || (lum >= 0.06 && lum <= 0.55);
       ctx.save();
       if (needsPill) {
-        const pillW = Math.min(pw - 2, textW * fit + 6);
-        const pillH = Math.min(ph - 3, fontSize + 4);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-        this._roundRect(ctx, -pillW * 0.5, 1 - pillH * 0.5, pillW, pillH, Math.min(4, pillH * 0.4));
+        const pillW = Math.min(pw - 2, textW * fit + 8);
+        const pillH = Math.min(ph - 3, fontSize + 5);
+        const pr = Math.min(4, pillH * 0.38);
+        // Engraved dark anodized aluminum nameplate with top shadow + bottom glint
+        const plateG = ctx.createLinearGradient(0, 1 - pillH * 0.5, 0, 1 + pillH * 0.5);
+        plateG.addColorStop(0, 'rgba(9, 13, 22, 0.90)');
+        plateG.addColorStop(1, 'rgba(20, 29, 44, 0.86)');
+        ctx.fillStyle = plateG;
+        this._roundRect(ctx, -pillW * 0.5, 1 - pillH * 0.5, pillW, pillH, pr);
         ctx.fill();
-        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 0.8;
+        this._roundRect(ctx, -pillW * 0.5, 1 - pillH * 0.5, pillW, pillH, pr);
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
       } else {
-        ctx.fillStyle = darkContrast > whiteContrast ? '#0f172a' : '#ffffff';
+        ctx.fillStyle = darkContrast > whiteContrast ? '#0f172a' : '#f8fafc';
       }
       if (fit < 1) ctx.scale(fit, 1);
       drawRichText(ctx, opts.label, 0, 1, fontSize, '700', 'center');
@@ -1958,13 +2233,23 @@ export class LabCanvas2D {
     ctx.stroke();
     const rOuter = Math.max(0, Math.min(12, w / 12, h / 12));
     if (w > 18 && h > 18) {
+      // Precision recessed breadboard dot matrix inside circuit plate
+      if (w >= 110 && h >= 70 && !this.exhibitHighContrast) {
+        const dotStep = Math.max(18, Math.min(28, Math.round(this.scale * 0.38)));
+        ctx.fillStyle = this.isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.052)';
+        for (let gx = x0 + 22; gx < x0 + w - 18; gx += dotStep) {
+          for (let gy = y0 + 22; gy < y0 + h - 18; gy += dotStep) {
+            ctx.fillRect(Math.round(gx), Math.round(gy), 1.4, 1.4);
+          }
+        }
+      }
       // Subtle recessed inner hairline bezel & top glass glint edge
-      ctx.strokeStyle = this.isDark ? 'rgba(186, 230, 253, 0.08)' : 'rgba(255, 255, 255, 0.72)';
+      ctx.strokeStyle = this.isDark ? 'rgba(186, 230, 253, 0.09)' : 'rgba(255, 255, 255, 0.78)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(x0 + 3, y0 + 3, w - 6, h - 6, Math.max(0, rOuter - 2.5));
       ctx.stroke();
-      ctx.strokeStyle = this.isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.9)';
+      ctx.strokeStyle = this.isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.94)';
       ctx.beginPath();
       ctx.moveTo(x0 + rOuter + 2, y0 + 0.9);
       ctx.lineTo(x0 + w - rOuter - 2, y0 + 0.9);
@@ -2015,16 +2300,34 @@ export class LabCanvas2D {
     const radius = clamp(this.scale * 0.24, 3.5, 8);
     const { ctx } = this;
     ctx.save();
-    ctx.fillStyle = '#182432';
+    // Contact shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+    ctx.beginPath();
+    ctx.arc(x, y + 1.2, radius + 0.8, 0, 2 * Math.PI);
+    ctx.fill();
+    // Insulated knurled collar ring
+    const bodyG = ctx.createRadialGradient(x - radius * 0.3, y - radius * 0.3, 0.2, x, y, radius);
+    bodyG.addColorStop(0, '#334155');
+    bodyG.addColorStop(1, '#0f172a');
+    ctx.fillStyle = bodyG;
     ctx.strokeStyle = color;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = Math.max(1.2, radius * 0.24);
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, 2 * Math.PI);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#e2bd76';
+    // Machined brass banana-plug bore
+    const brassG = ctx.createRadialGradient(x - radius * 0.15, y - radius * 0.15, 0.1, x, y, radius * 0.48);
+    brassG.addColorStop(0, '#fef08a');
+    brassG.addColorStop(0.6, '#d97706');
+    brassG.addColorStop(1, '#78350f');
+    ctx.fillStyle = brassG;
     ctx.beginPath();
-    ctx.arc(x, y, radius * 0.42, 0, 2 * Math.PI);
+    ctx.arc(x, y, radius * 0.48, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(0.8, radius * 0.2), 0, 2 * Math.PI);
     ctx.fill();
     ctx.restore();
   }
@@ -2054,12 +2357,18 @@ export class LabCanvas2D {
     ctx.stroke();
     ctx.fillStyle = '#060a14';
     ctx.fillRect(top.x, top.y, strip, h);
-    ctx.fillStyle = color;
-    for (let i = 0; i < samples; i++) {
-      ctx.globalAlpha = Math.sqrt(clamp((intensity[i] + intensity[i + 1]) * 0.5, 0, 1));
-      ctx.fillRect(top.x + 1, top.y + i * dy, strip - 2, dy + 0.28);
+    if (h > 1 && strip > 2) {
+      const stops = Math.min(samples, 96);
+      const grad = ctx.createLinearGradient(0, top.y, 0, top.y + h);
+      for (let s = 0; s <= stops; s++) {
+        const frac = s / stops;
+        const idx = Math.min(samples, Math.round(frac * samples));
+        const a = Math.sqrt(clamp(intensity[idx], 0, 1));
+        grad.addColorStop(frac, this._withAlpha(color, a));
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(top.x + 1, top.y, strip - 2, h);
     }
-    ctx.globalAlpha = 1;
 
     ctx.strokeStyle = this.colors.axis;
     ctx.setLineDash([3, 4]);
@@ -2114,54 +2423,80 @@ export class LabCanvas2D {
     const edge = this.isDark ? '#9aafc7' : '#34475b';
     ctx.save();
     ctx.translate(x, y);
-    // Soft ambient drop-shadow halo
-    if (r >= 4) {
-      ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.34)' : 'rgba(15, 23, 42, 0.16)';
-      ctx.beginPath();
-      ctx.arc(r * 0.08, r * 0.14, r * 1.01, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    const metal = ctx.createRadialGradient(-r * 0.41, -r * 0.49, 0, 0, 0, r);
-    metal.addColorStop(0, this._shadeColor(color, 75));
-    metal.addColorStop(0.38, color);
-    metal.addColorStop(0.78, this._shadeColor(color, -24));
-    metal.addColorStop(1, this._shadeColor(color, -55));
+    const isWarmGold = typeof color === 'string' && /(#f59e0b|#d97706|#f97316|#eab308|#fbbf24|#b45309)/i.test(color);
+    const bodySprite = disk ? 'brass_cylinder' : (isWarmGold ? 'brass_bob' : 'chrome_sphere');
+    const spriteDrawn = r >= 9 && drawSimSprite(ctx, bodySprite, 0, 0, r * 2.12, {
+      shadow: true,
+      shadowBlur: Math.min(10, r * 0.45),
+      shadowOffsetY: Math.min(4, r * 0.18)
+    });
+    if (spriteDrawn) {
+      if (!isWarmGold && !disk && typeof color === 'string' && !/(#94a3b8|#64748b|#cbd5e1|#e2e8f0|#475569)/i.test(color)) {
+        ctx.strokeStyle = this._withAlpha(color, 0.85);
+        ctx.lineWidth = Math.max(1.6, r * 0.11);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.96, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else {
+      if (r >= 4) {
+        ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.34)' : 'rgba(15, 23, 42, 0.16)';
+        ctx.beginPath();
+        ctx.arc(r * 0.08, r * 0.14, r * 1.01, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const metal = ctx.createRadialGradient(-r * 0.41, -r * 0.49, 0, 0, 0, r);
+      metal.addColorStop(0, this._shadeColor(color, 75));
+      metal.addColorStop(0.38, color);
+      metal.addColorStop(0.78, this._shadeColor(color, -24));
+      metal.addColorStop(1, this._shadeColor(color, -55));
 
-    ctx.fillStyle = disk ? '#152332' : metal;
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = Math.max(0.65, r * 0.06);
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    if (disk) {
-      ctx.fillStyle = metal;
+      ctx.fillStyle = disk ? '#152332' : metal;
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = Math.max(0.65, r * 0.06);
       ctx.beginPath();
-      ctx.arc(0, 0, r * 0.83, 0, Math.PI * 2);
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(230,241,252,.55)';
       ctx.stroke();
-    }
-    if (disk && r >= 10) {
-      ctx.strokeStyle = 'rgba(255,255,255,.22)';
-      ctx.lineWidth = Math.max(0.6, r * 0.025);
-      ctx.beginPath();
-      ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    if (r >= 7) {
-      ctx.strokeStyle = 'rgba(248,252,255,.72)';
-      ctx.lineWidth = Math.max(1.0, r * 0.075);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(0, 0, r * (disk ? 0.70 : 0.80), -2.58, -1.50);
-      ctx.stroke();
-      // Subtle lower Fresnel bounce rim
-      ctx.strokeStyle = 'rgba(224,242,254,.24)';
-      ctx.lineWidth = Math.max(0.8, r * 0.045);
-      ctx.beginPath();
-      ctx.arc(0, 0, r * (disk ? 0.76 : 0.86), 0.42, 1.38);
-      ctx.stroke();
+      if (disk) {
+        ctx.fillStyle = metal;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.83, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(230,241,252,.55)';
+        ctx.stroke();
+      }
+      if (disk && r >= 10) {
+        ctx.strokeStyle = 'rgba(255,255,255,.22)';
+        ctx.lineWidth = Math.max(0.6, r * 0.025);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (r >= 7) {
+        ctx.strokeStyle = 'rgba(248, 252, 255, 0.78)';
+        ctx.lineWidth = Math.max(1.0, r * 0.075);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (disk ? 0.70 : 0.80), -2.56, -1.52);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.34, -r * 0.36, Math.max(1.2, r * 0.19), Math.max(0.8, r * 0.10), -0.68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.28)';
+        ctx.lineWidth = Math.max(0.8, r * 0.045);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (disk ? 0.76 : 0.86), 0.42, 1.38);
+        ctx.stroke();
+        if (disk && r >= 18) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+          ctx.lineWidth = 0.65;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
     }
     if (label && r >= 9) {
       ctx.fillStyle = '#0f1a28';
@@ -2628,7 +2963,7 @@ export class LabCanvas2D {
     }
 
     // Subtle animated exhaust puff when showcasing ICE powertrain
-    if (isIce) {
+    if (isIce && opts.exhaustActive !== false) {
       const ep = Number(opts.exhaustPhase || 0);
       for (let i = 0; i < 2; i++) {
         const puff = ((ep * 14) + i * 7) % 14;
@@ -2938,69 +3273,79 @@ export class LabCanvas2D {
     ctx.ellipse(0, -wheelR * 0.10, pw * 0.50, wheelR * 0.18, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.save();
-    ctx.scale(pw, ph);
-    const body = ctx.createLinearGradient(0, -1.12, 0, -0.24);
-    body.addColorStop(0, this._shadeColor(fill, 46));
-    body.addColorStop(0.48, fill);
-    body.addColorStop(1, this._shadeColor(fill, -34));
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.roundRect(-0.50, -0.89, 1, 0.61, 0.10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = this.isDark ? 'rgba(230,242,255,.65)' : 'rgba(20,39,61,.64)';
-    ctx.lineWidth = 0.015;
-    ctx.stroke();
-
-    ctx.fillStyle = this._shadeColor(fill, 40);
-    ctx.fillRect(-0.42, -0.92, 0.84, 0.09);
-    ctx.fillStyle = '#314354';
-    for (const end of [-0.48, 0.36]) ctx.fillRect(end, -0.72, 0.12, 0.16);
-    ctx.fillStyle = 'rgba(225,240,249,.52)';
-    for (const mount of [-0.28, 0.28]) {
-      ctx.beginPath();
-      ctx.ellipse(mount, -0.63, 0.029, 0.056, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(13,24,39,.50)';
-    ctx.fillRect(-0.47, -0.40, 0.94, 0.10);
-    ctx.restore();
-
-    const wheelFill = ctx.createLinearGradient(0, -2 * wheelR, 0, 0);
-    wheelFill.addColorStop(0, '#354353');
-    wheelFill.addColorStop(1, '#111a23');
-    for (const offset of [-0.30, 0.30]) {
-      const hubX = pw * offset;
-      ctx.fillStyle = wheelFill;
-      ctx.beginPath();
-      ctx.arc(hubX, -wheelR, wheelR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = this.isDark ? '#728496' : '#415467';
-      ctx.lineWidth = Math.max(0.45, wheelR * 0.10);
-      ctx.stroke();
-
+    const isRedCart = typeof fill === 'string' && /(#ef4444|#dc2626|#f97316|#e11d48|#f43f5e|#b91c1c)/i.test(fill);
+    const cartDrawn = drawSimSprite(ctx, isRedCart ? 'red_lab_cart' : 'lab_cart', 0, 0, pw * 1.08, {
+      anchorY: 'bottom',
+      maxH: ph * 1.15,
+      shadow: true,
+      shadowBlur: 8,
+      shadowOffsetY: 3
+    });
+    if (!cartDrawn) {
       ctx.save();
-      ctx.translate(hubX, -wheelR);
-      ctx.rotate(wheelSpin);
-      ctx.fillStyle = '#6e859a';
+      ctx.scale(pw, ph);
+      const body = ctx.createLinearGradient(0, -1.12, 0, -0.24);
+      body.addColorStop(0, this._shadeColor(fill, 46));
+      body.addColorStop(0.48, fill);
+      body.addColorStop(1, this._shadeColor(fill, -34));
+      ctx.fillStyle = body;
       ctx.beginPath();
-      ctx.arc(0, 0, wheelR * 0.72, 0, Math.PI * 2);
+      ctx.roundRect(-0.50, -0.89, 1, 0.61, 0.10);
+      ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#d9e9f4';
-      ctx.lineWidth = Math.max(0.4, wheelR * 0.15);
-      ctx.beginPath();
-      for (let spoke = 0; spoke < 5; spoke++) {
-        const angle = spoke * Math.PI * 2 / 5;
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(angle) * wheelR * 0.58, Math.sin(angle) * wheelR * 0.58);
-      }
+      ctx.strokeStyle = this.isDark ? 'rgba(230,242,255,.65)' : 'rgba(20,39,61,.64)';
+      ctx.lineWidth = 0.015;
       ctx.stroke();
-      ctx.fillStyle = '#f3ca81';
-      ctx.beginPath();
-      ctx.arc(wheelR * 0.43, 0, wheelR * 0.13, 0, Math.PI * 2);
-      ctx.fill();
+
+      ctx.fillStyle = this._shadeColor(fill, 40);
+      ctx.fillRect(-0.42, -0.92, 0.84, 0.09);
+      ctx.fillStyle = '#314354';
+      for (const end of [-0.48, 0.36]) ctx.fillRect(end, -0.72, 0.12, 0.16);
+      ctx.fillStyle = 'rgba(225,240,249,.52)';
+      for (const mount of [-0.28, 0.28]) {
+        ctx.beginPath();
+        ctx.ellipse(mount, -0.63, 0.029, 0.056, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(13,24,39,.50)';
+      ctx.fillRect(-0.47, -0.40, 0.94, 0.10);
       ctx.restore();
+
+      const wheelFill = ctx.createLinearGradient(0, -2 * wheelR, 0, 0);
+      wheelFill.addColorStop(0, '#354353');
+      wheelFill.addColorStop(1, '#111a23');
+      for (const offset of [-0.30, 0.30]) {
+        const hubX = pw * offset;
+        ctx.fillStyle = wheelFill;
+        ctx.beginPath();
+        ctx.arc(hubX, -wheelR, wheelR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = this.isDark ? '#728496' : '#415467';
+        ctx.lineWidth = Math.max(0.45, wheelR * 0.10);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(hubX, -wheelR);
+        ctx.rotate(wheelSpin);
+        ctx.fillStyle = '#6e859a';
+        ctx.beginPath();
+        ctx.arc(0, 0, wheelR * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#d9e9f4';
+        ctx.lineWidth = Math.max(0.4, wheelR * 0.15);
+        ctx.beginPath();
+        for (let spoke = 0; spoke < 5; spoke++) {
+          const angle = spoke * Math.PI * 2 / 5;
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(angle) * wheelR * 0.58, Math.sin(angle) * wheelR * 0.58);
+        }
+        ctx.stroke();
+        ctx.fillStyle = '#f3ca81';
+        ctx.beginPath();
+        ctx.arc(wheelR * 0.43, 0, wheelR * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     if (opts.label && pw >= 22) {
@@ -3148,72 +3493,97 @@ export class LabCanvas2D {
     ctx.save();
     ctx.translate(p.x, p.y);
 
-    // Subtle elevation shadow
-    ctx.fillStyle = this.isDark ? 'rgba(0,0,0,0.36)' : 'rgba(15,23,42,0.18)';
-    ctx.beginPath();
-    ctx.arc(0, 2, r + 1.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Outer recessed rope groove & brushed steel rim
-    const rimGrad = ctx.createLinearGradient(0, -r, 0, r);
-    rimGrad.addColorStop(0, '#64748b');
-    rimGrad.addColorStop(0.5, '#334155');
-    rimGrad.addColorStop(1, '#0f172a');
-    ctx.fillStyle = rimGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = this.isDark ? '#94a3b8' : '#1e293b';
-    ctx.lineWidth = Math.max(1.5, r * 0.08);
-    ctx.stroke();
-
-    // Inner recessed wheel cavity
-    ctx.fillStyle = this.isDark ? '#1e293b' : '#e2e8f0';
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = this.isDark ? '#475569' : '#94a3b8';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // Rotating 5-spoke rotor
-    ctx.save();
-    ctx.rotate(spinRad);
-    ctx.strokeStyle = this.isDark ? '#94a3b8' : '#475569';
-    ctx.lineWidth = Math.max(2, r * 0.11);
-    ctx.lineCap = 'round';
-    for (let k = 0; k < 5; k++) {
-      const a = (k * Math.PI * 2) / 5;
+    const pulleyDrawn = drawSimSprite(ctx, 'pulley_wheel', 0, 0, r * 2.08, {
+      angle: spinRad,
+      shadow: true,
+      shadowBlur: 8,
+      shadowOffsetY: 3
+    });
+    if (pulleyDrawn) {
+      ctx.save();
+      ctx.rotate(spinRad);
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74);
+      ctx.arc(r * 0.62, 0, Math.max(2, r * 0.095), 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = this.isDark ? 'rgba(0,0,0,0.22)' : 'rgba(15,23,42,0.09)';
+      ctx.beginPath();
+      ctx.arc(0, 4.2, r + 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = this.isDark ? 'rgba(0,0,0,0.42)' : 'rgba(15,23,42,0.20)';
+      ctx.beginPath();
+      ctx.arc(0, 1.8, r + 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      const rimGrad = ctx.createLinearGradient(0, -r, 0, r);
+      rimGrad.addColorStop(0, '#94a3b8');
+      rimGrad.addColorStop(0.28, '#475569');
+      rimGrad.addColorStop(0.7, '#1e293b');
+      rimGrad.addColorStop(1, '#090d16');
+      ctx.fillStyle = rimGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.lineWidth = Math.max(1.2, r * 0.08);
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.90, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = this.isDark ? '#cbd5e1' : '#334155';
+      ctx.lineWidth = Math.max(1.3, r * 0.065);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = this.isDark ? '#1e293b' : '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = this.isDark ? '#475569' : '#94a3b8';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.rotate(spinRad);
+      ctx.strokeStyle = this.isDark ? '#94a3b8' : '#475569';
+      ctx.lineWidth = Math.max(2, r * 0.11);
+      ctx.lineCap = 'round';
+      for (let k = 0; k < 5; k++) {
+        const a = (k * Math.PI * 2) / 5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(r * 0.56, 0, Math.max(1.8, r * 0.09), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const hubR = Math.max(4, r * 0.28);
+      const hubGrad = ctx.createLinearGradient(0, -hubR, 0, hubR);
+      hubGrad.addColorStop(0, '#fde68a');
+      hubGrad.addColorStop(0.5, '#d97706');
+      hubGrad.addColorStop(1, '#92400e');
+      ctx.fillStyle = hubGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, hubR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(1.5, hubR * 0.34), 0, Math.PI * 2);
+      ctx.fill();
     }
-    // Single golden reference dot on rim so spin speed reads unmistakably
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.arc(r * 0.56, 0, Math.max(1.8, r * 0.09), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Metallic brass center hub + axle pin
-    const hubR = Math.max(4, r * 0.28);
-    const hubGrad = ctx.createLinearGradient(0, -hubR, 0, hubR);
-    hubGrad.addColorStop(0, '#fde68a');
-    hubGrad.addColorStop(0.5, '#d97706');
-    hubGrad.addColorStop(1, '#92400e');
-    ctx.fillStyle = hubGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, hubR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#334155';
-    ctx.beginPath();
-    ctx.arc(0, 0, Math.max(1.5, hubR * 0.34), 0, Math.PI * 2);
-    ctx.fill();
     ctx.restore();
   }
 
@@ -3564,70 +3934,73 @@ export class LabCanvas2D {
       ctx.translate(0, topY + botY);
       ctx.scale(1, -1);
     }
-    // Figma Design System: PilKaynagi — teal-slate high-V / charcoal low-V cylindrical cell + brass collar & specular reflection
-    const isHighV = voltage !== null && Number(voltage) >= 6;
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.24)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 3;
-
-    const bodyGrad = ctx.createLinearGradient(cx - w * 0.5, 0, cx + w * 0.5, 0);
-    if (isHighV) {
-      bodyGrad.addColorStop(0, '#0f766e');
-      bodyGrad.addColorStop(0.42, '#115e59');
-      bodyGrad.addColorStop(1, '#0f172a');
-    } else {
-      bodyGrad.addColorStop(0, '#1e293b');
-      bodyGrad.addColorStop(0.42, '#334155');
-      bodyGrad.addColorStop(1, '#0f172a');
-    }
-    ctx.fillStyle = bodyGrad;
-    this._roundRect(ctx, cx - w * 0.5, topY + 7, w, h - 13, 6);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-
-    // Golden-brass top collar band
     const collarH = (h - 14) * 0.26;
-    const copGrad = ctx.createLinearGradient(cx - w * 0.5, 0, cx + w * 0.5, 0);
-    copGrad.addColorStop(0, '#fcd34d');
-    copGrad.addColorStop(0.48, isHighV ? '#f59e0b' : '#d97706');
-    copGrad.addColorStop(1, '#92400e');
-    ctx.fillStyle = copGrad;
-    ctx.beginPath();
-    ctx.roundRect(cx - w * 0.5 + 0.5, topY + 7.5, w - 1, collarH, [5, 5, 0, 0]);
-    ctx.fill();
+    const batDrawn = drawSimSprite(ctx, 'battery_cell', cx, (topY + botY) * 0.5, h, {
+      angle: -Math.PI / 2,
+      shadow: true,
+      shadowBlur: 8,
+      shadowOffsetY: 3
+    });
+    if (!batDrawn) {
+      const isHighV = voltage !== null && Number(voltage) >= 6;
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.24)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
 
-    // Vertical specular glass/metal highlight strip
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-    this._roundRect(ctx, cx - w * 0.34, topY + 10, Math.max(4, w * 0.15), h - 20, 3);
-    ctx.fill();
+      const bodyGrad = ctx.createLinearGradient(cx - w * 0.5, 0, cx + w * 0.5, 0);
+      if (isHighV) {
+        bodyGrad.addColorStop(0, '#0f766e');
+        bodyGrad.addColorStop(0.42, '#115e59');
+        bodyGrad.addColorStop(1, '#0f172a');
+      } else {
+        bodyGrad.addColorStop(0, '#1e293b');
+        bodyGrad.addColorStop(0.42, '#334155');
+        bodyGrad.addColorStop(1, '#0f172a');
+      }
+      ctx.fillStyle = bodyGrad;
+      this._roundRect(ctx, cx - w * 0.5, topY + 7, w, h - 13, 6);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
 
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.4;
-    this._roundRect(ctx, cx - w * 0.5, topY + 7, w, h - 13, 6);
-    ctx.stroke();
+      const copGrad = ctx.createLinearGradient(cx - w * 0.5, 0, cx + w * 0.5, 0);
+      copGrad.addColorStop(0, '#fcd34d');
+      copGrad.addColorStop(0.48, isHighV ? '#f59e0b' : '#d97706');
+      copGrad.addColorStop(1, '#92400e');
+      ctx.fillStyle = copGrad;
+      ctx.beginPath();
+      ctx.roundRect(cx - w * 0.5 + 0.5, topY + 7.5, w - 1, collarH, [5, 5, 0, 0]);
+      ctx.fill();
 
-    // Positive brass terminal nub
-    const capW = w * 0.46;
-    const nubGrad = ctx.createLinearGradient(cx - capW * 0.5, 0, cx + capW * 0.5, 0);
-    nubGrad.addColorStop(0, '#fde68a');
-    nubGrad.addColorStop(0.5, '#d97706');
-    nubGrad.addColorStop(1, '#92400e');
-    ctx.fillStyle = nubGrad;
-    ctx.beginPath();
-    ctx.roundRect(cx - capW * 0.5, topY, capW, 8, [3, 3, 0, 0]);
-    ctx.fill();
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      this._roundRect(ctx, cx - w * 0.34, topY + 10, Math.max(4, w * 0.15), h - 20, 3);
+      ctx.fill();
 
-    // Negative bottom base plate
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.roundRect(cx - capW * 0.5, botY - 7, capW, 7, [0, 0, 3, 3]);
-    ctx.fill();
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 1;
-    ctx.stroke();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      this._roundRect(ctx, cx - w * 0.5, topY + 7, w, h - 13, 6);
+      ctx.stroke();
+
+      const capW = w * 0.46;
+      const nubGrad = ctx.createLinearGradient(cx - capW * 0.5, 0, cx + capW * 0.5, 0);
+      nubGrad.addColorStop(0, '#fde68a');
+      nubGrad.addColorStop(0.5, '#d97706');
+      nubGrad.addColorStop(1, '#92400e');
+      ctx.fillStyle = nubGrad;
+      ctx.beginPath();
+      ctx.roundRect(cx - capW * 0.5, topY, capW, 8, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(cx - capW * 0.5, botY - 7, capW, 7, [0, 0, 3, 3]);
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
 
     const compactBat = h < 64;
     ctx.font = `700 ${compactBat ? 10 : 12}px "JetBrains Mono", monospace`;
@@ -3691,37 +4064,10 @@ export class LabCanvas2D {
       ctx.fill();
     }
 
-    // Threaded brass Edison screw base + realistic porcelain/bakelite lamp holder socket with 2 brass binding posts
+    // E27 Lamp Holder Socket Base with Left & Right Brass Binding Posts (preserved for exact circuit wire connections)
     const baseW = r * 0.76;
     const baseH = r * 0.56;
     const baseY = p.y + r * 0.80;
-    const brassGrad = ctx.createLinearGradient(p.x - baseW / 2, baseY, p.x + baseW / 2, baseY);
-    brassGrad.addColorStop(0, '#713f12');
-    brassGrad.addColorStop(0.4, '#d97706');
-    brassGrad.addColorStop(0.7, '#fde68a');
-    brassGrad.addColorStop(1, '#713f12');
-    ctx.fillStyle = brassGrad;
-    ctx.beginPath();
-    ctx.roundRect(p.x - baseW / 2, baseY, baseW, baseH, [2, 2, 4, 4]);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-    ctx.lineWidth = 1;
-    for (let k = 1; k <= 3; k++) {
-      const ty = baseY + (baseH * k) / 4;
-      ctx.beginPath();
-      ctx.moveTo(p.x - baseW / 2, ty);
-      ctx.lineTo(p.x + baseW / 2, ty + 1.2);
-      ctx.stroke();
-    }
-
-    // Insulated black bottom contact tip (scientifically accurate 2nd bulb terminal)
-    const tipY = baseY + baseH;
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.roundRect(p.x - baseW * 0.24, tipY, baseW * 0.48, r * 0.14, [0, 0, 4, 4]);
-    ctx.fill();
-
-    // Realistic E27 Lamp Holder Socket Base with Left (side-collar) & Right (bottom-tip) Brass Binding Posts
     const sockW = r * 1.95;
     const sockH = r * 0.44;
     const sockY = baseY + baseH * 0.72;
@@ -3749,56 +4095,115 @@ export class LabCanvas2D {
       ctx.stroke();
     });
 
-    // Glass bulb envelope (Figma Ampul: crisp cool optical glass #E0F2FE when off -> luminous #FEF9C3 when lit)
-    const glassGrad = ctx.createRadialGradient(p.x - r * 0.25, p.y - r * 0.25, r * 0.1, p.x, p.y, r);
-    if (b > 0.08) {
-      glassGrad.addColorStop(0, `rgba(254, 249, 195, ${Math.min(0.95, 0.52 + b * 0.42)})`);
-      glassGrad.addColorStop(0.68, `rgba(253, 224, 71, ${Math.min(0.62, 0.18 + b * 0.36)})`);
-      glassGrad.addColorStop(1, `rgba(245, 158, 11, ${Math.min(0.38, 0.12 + b * 0.22)})`);
+    // Inner golden filament radiance shining through the translucent glass sprite when lit
+    if (b > 0.05) {
+      const innerG = ctx.createRadialGradient(p.x, p.y - r * 0.08, r * 0.06, p.x, p.y - r * 0.05, r * 0.96);
+      innerG.addColorStop(0, `rgba(255, 253, 232, ${Math.min(0.95, 0.45 + b * 0.48)})`);
+      innerG.addColorStop(0.45, `rgba(253, 224, 71, ${Math.min(0.75, 0.22 + b * 0.45)})`);
+      innerG.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = innerG;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - r * 0.05, r * 0.96, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const bulbBottomY = sockY + sockH * 0.42;
+    const bulbH = Math.max(28, bulbBottomY - (p.y - r * 1.15));
+    const bulbDrawn = drawSimSprite(ctx, 'lab_bulb', p.x, bulbBottomY, 0, {
+      targetH: bulbH,
+      anchorY: 'bottom',
+      shadow: true,
+      shadowBlur: 6,
+      shadowOffsetY: 2
+    });
+    if (bulbDrawn) {
+      // Glowing incandescent tungsten filament core accent when energized
+      if (b > 0.08) {
+        ctx.save();
+        ctx.strokeStyle = b > 0.55 ? '#fffbeb' : '#fde047';
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 8 + b * 10;
+        ctx.lineWidth = 1.6 + b * 1.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.x - r * 0.24, p.y - r * 0.22);
+        ctx.quadraticCurveTo(p.x, p.y - r * 0.14, p.x + r * 0.24, p.y - r * 0.22);
+        ctx.stroke();
+        ctx.restore();
+      }
     } else {
-      glassGrad.addColorStop(0, this.isDark ? 'rgba(224, 242, 254, 0.28)' : 'rgba(224, 242, 254, 0.72)');
-      glassGrad.addColorStop(1, this.isDark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(186, 230, 253, 0.45)');
+      const brassGrad = ctx.createLinearGradient(p.x - baseW / 2, baseY, p.x + baseW / 2, baseY);
+      brassGrad.addColorStop(0, '#713f12');
+      brassGrad.addColorStop(0.4, '#d97706');
+      brassGrad.addColorStop(0.7, '#fde68a');
+      brassGrad.addColorStop(1, '#713f12');
+      ctx.fillStyle = brassGrad;
+      ctx.beginPath();
+      ctx.roundRect(p.x - baseW / 2, baseY, baseW, baseH, [2, 2, 4, 4]);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 1;
+      for (let k = 1; k <= 3; k++) {
+        const ty = baseY + (baseH * k) / 4;
+        ctx.beginPath();
+        ctx.moveTo(p.x - baseW / 2, ty);
+        ctx.lineTo(p.x + baseW / 2, ty + 1.2);
+        ctx.stroke();
+      }
+      const tipY = baseY + baseH;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(p.x - baseW * 0.24, tipY, baseW * 0.48, r * 0.14, [0, 0, 4, 4]);
+      ctx.fill();
+
+      const glassGrad = ctx.createRadialGradient(p.x - r * 0.25, p.y - r * 0.25, r * 0.1, p.x, p.y, r);
+      if (b > 0.08) {
+        glassGrad.addColorStop(0, `rgba(254, 249, 195, ${Math.min(0.95, 0.52 + b * 0.42)})`);
+        glassGrad.addColorStop(0.68, `rgba(253, 224, 71, ${Math.min(0.62, 0.18 + b * 0.36)})`);
+        glassGrad.addColorStop(1, `rgba(245, 158, 11, ${Math.min(0.38, 0.12 + b * 0.22)})`);
+      } else {
+        glassGrad.addColorStop(0, this.isDark ? 'rgba(224, 242, 254, 0.28)' : 'rgba(224, 242, 254, 0.72)');
+        glassGrad.addColorStop(1, this.isDark ? 'rgba(148, 163, 184, 0.18)' : 'rgba(186, 230, 253, 0.45)');
+      }
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = b > 0.08 ? '#f59e0b' : (this.isDark ? 'rgba(203, 213, 225, 0.62)' : '#64748b');
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.strokeStyle = this.isDark ? '#94a3b8' : '#475569';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(p.x - r * 0.22, baseY);
+      ctx.lineTo(p.x - r * 0.26, p.y - r * 0.05);
+      ctx.moveTo(p.x + r * 0.22, baseY);
+      ctx.lineTo(p.x + r * 0.26, p.y - r * 0.05);
+      ctx.stroke();
+
+      ctx.strokeStyle = b > 0.08 ? (b > 0.45 ? '#ea580c' : '#f59e0b') : '#64748b';
+      ctx.lineWidth = 2.0 + b * 1.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      const coils = 5;
+      for (let i = 0; i <= coils * 2; i++) {
+        const fx = p.x - r * 0.26 + (r * 0.52 * i) / (coils * 2);
+        const fy = p.y - r * 0.05 + (i % 2 === 0 ? 0 : -r * 0.24);
+        if (i === 0) ctx.moveTo(fx, fy);
+        else ctx.lineTo(fx, fy);
+      }
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(p.x - r * 0.42, p.y - r * 0.36);
+      ctx.rotate(-0.42);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, Math.max(2.2, r * 0.16), Math.max(3.6, r * 0.30), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
-    ctx.fillStyle = glassGrad;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = b > 0.08 ? '#f59e0b' : (this.isDark ? 'rgba(203, 213, 225, 0.62)' : '#64748b');
-    ctx.lineWidth = 1.8;
-    ctx.stroke();
-
-    // Lead-in support wires & glowing coiled tungsten filament
-    ctx.strokeStyle = this.isDark ? '#94a3b8' : '#475569';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(p.x - r * 0.22, baseY);
-    ctx.lineTo(p.x - r * 0.26, p.y - r * 0.05);
-    ctx.moveTo(p.x + r * 0.22, baseY);
-    ctx.lineTo(p.x + r * 0.26, p.y - r * 0.05);
-    ctx.stroke();
-
-    ctx.strokeStyle = b > 0.08 ? (b > 0.45 ? '#ea580c' : '#f59e0b') : '#64748b';
-    ctx.lineWidth = 2.0 + b * 1.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    const coils = 5;
-    for (let i = 0; i <= coils * 2; i++) {
-      const fx = p.x - r * 0.26 + (r * 0.52 * i) / (coils * 2);
-      const fy = p.y - r * 0.05 + (i % 2 === 0 ? 0 : -r * 0.24);
-      if (i === 0) ctx.moveTo(fx, fy);
-      else ctx.lineTo(fx, fy);
-    }
-    ctx.stroke();
-
-    // Tilted oval glass specular highlight (Figma Ampul)
-    ctx.save();
-    ctx.translate(p.x - r * 0.42, p.y - r * 0.36);
-    ctx.rotate(-0.42);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, Math.max(2.2, r * 0.16), Math.max(3.6, r * 0.30), 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
 
     if (opts.label) {
       this.queueLabel(opts.label, wx, wy + rWorld + 0.36, { color: b > 0.15 ? PALETTE.amber : this.colors.textMuted });
@@ -3816,43 +4221,66 @@ export class LabCanvas2D {
     const ctx = this.ctx;
     ctx.save();
 
-    // Soft elevation shadow
-    ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.36)' : 'rgba(15, 23, 42, 0.16)';
+    // Dual-layer elevation shadow
+    ctx.fillStyle = this.isDark ? 'rgba(0,0,0,0.22)' : 'rgba(15,23,42,0.09)';
     ctx.beginPath();
-    ctx.arc(p.x, p.y + 2.5, r + 3.5, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y + 5.5, r + 4.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = this.isDark ? 'rgba(0,0,0,0.42)' : 'rgba(15,23,42,0.18)';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y + 2.2, r + 3.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Deep brushed metallic bezel (#475569 -> #0F172A)
-    const bezel = ctx.createLinearGradient(p.x, p.y - r - 4, p.x, p.y + r + 4);
-    bezel.addColorStop(0, this.isDark ? '#64748b' : '#475569');
-    bezel.addColorStop(1, '#0f172a');
+    // 3-ring CNC turned metallic bezel (outer dark chamfer + brushed crown + recessed inner shadow ring)
+    const bezel = ctx.createLinearGradient(p.x, p.y - r - 4.2, p.x, p.y + r + 4.2);
+    bezel.addColorStop(0, this.isDark ? '#94a3b8' : '#64748b');
+    bezel.addColorStop(0.28, this.isDark ? '#475569' : '#334155');
+    bezel.addColorStop(0.65, '#1e293b');
+    bezel.addColorStop(1, '#090d16');
     ctx.fillStyle = bezel;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, r + 3.5, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, r + 4.0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = this.isDark ? 'rgba(226, 232, 240, 0.24)' : 'rgba(15, 23, 42, 0.45)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
 
-    // Upper metallic bezel specular rim arc & subtle lower rim bevel
-    ctx.strokeStyle = this.isDark ? 'rgba(226, 232, 240, 0.36)' : 'rgba(255, 255, 255, 0.58)';
-    ctx.lineWidth = 1.25;
+    // Upper metallic bezel specular rim arc
+    ctx.strokeStyle = this.isDark ? 'rgba(241, 245, 249, 0.44)' : 'rgba(255, 255, 255, 0.68)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, r + 2.6, -Math.PI * 0.86, -Math.PI * 0.14);
+    ctx.arc(p.x, p.y, r + 2.7, -Math.PI * 0.86, -Math.PI * 0.14);
     ctx.stroke();
 
     // Recessed radial dial face + crisp inner trim ring
     const faceGrad = ctx.createRadialGradient(p.x, p.y - r * 0.25, r * 0.08, p.x, p.y, r);
     if (this.isDark) {
-      faceGrad.addColorStop(0, '#162235');
-      faceGrad.addColorStop(1, '#0b1322');
+      faceGrad.addColorStop(0, '#18253a');
+      faceGrad.addColorStop(0.75, '#0e1726');
+      faceGrad.addColorStop(1, '#080e19');
     } else {
       faceGrad.addColorStop(0, '#ffffff');
-      faceGrad.addColorStop(1, '#edf2f7');
+      faceGrad.addColorStop(0.78, '#f1f5f9');
+      faceGrad.addColorStop(1, '#dde5ee');
     }
     ctx.fillStyle = faceGrad;
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = this.isDark ? '#334155' : '#cbd5e1';
-    ctx.lineWidth = 1.4;
+
+    // Inner glass bezel ambient occlusion ring
+    const aoRing = ctx.createRadialGradient(p.x, p.y, Math.max(1, r * 0.80), p.x, p.y, r);
+    aoRing.addColorStop(0, 'rgba(15, 23, 42, 0)');
+    aoRing.addColorStop(1, this.isDark ? 'rgba(2, 6, 23, 0.55)' : 'rgba(15, 23, 42, 0.16)');
+    ctx.fillStyle = aoRing;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = this.isDark ? '#334155' : '#94a3b8';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     ctx.stroke();
 
     // Subtle concentric instrument guide ring
@@ -3922,33 +4350,59 @@ export class LabCanvas2D {
       ctx.stroke();
     }
 
-    // Tapered polygonal needle locked into exact dial center (p.x, p.y)
+    // Tapered counterweighted needle + soft cast shadow on dial face
     const perp = nAng + Math.PI / 2;
-    const baseHalfW = Math.max(2.0, r * 0.075);
-    const tipR = r * 0.72;
+    const baseHalfW = Math.max(2.0, r * 0.072);
+    const tipR = r * 0.725;
+    const tailR = r * 0.20;
+    const tailHalfW = baseHalfW * 1.15;
+
+    ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.48)' : 'rgba(15, 23, 42, 0.18)';
+    ctx.beginPath();
+    ctx.moveTo(p.x + Math.cos(perp) * baseHalfW + 1.4, p.y + Math.sin(perp) * baseHalfW + 2.1);
+    ctx.lineTo(p.x + Math.cos(nAng) * tipR + 1.4, p.y + Math.sin(nAng) * tipR + 2.1);
+    ctx.lineTo(p.x - Math.cos(perp) * baseHalfW + 1.4, p.y - Math.sin(perp) * baseHalfW + 2.1);
+    ctx.lineTo(p.x - Math.cos(nAng) * tailR + 1.4, p.y - Math.sin(nAng) * tailR + 2.1);
+    ctx.closePath();
+    ctx.fill();
+
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(p.x + Math.cos(perp) * baseHalfW, p.y + Math.sin(perp) * baseHalfW);
     ctx.lineTo(p.x + Math.cos(nAng) * tipR, p.y + Math.sin(nAng) * tipR);
     ctx.lineTo(p.x - Math.cos(perp) * baseHalfW, p.y - Math.sin(perp) * baseHalfW);
+    ctx.lineTo(p.x - Math.cos(nAng) * tailR - Math.cos(perp) * tailHalfW * 0.45, p.y - Math.sin(nAng) * tailR - Math.sin(perp) * tailHalfW * 0.45);
+    ctx.lineTo(p.x - Math.cos(nAng) * tailR + Math.cos(perp) * tailHalfW * 0.45, p.y - Math.sin(nAng) * tailR + Math.sin(perp) * tailHalfW * 0.45);
     ctx.closePath();
     ctx.fill();
+    // Fine center specular spine along needle
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.lineWidth = Math.max(0.6, r * 0.018);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x + Math.cos(nAng) * (tipR * 0.88), p.y + Math.sin(nAng) * (tipR * 0.88));
+    ctx.stroke();
 
-    // Metallic brass center pivot cap (#F59E0B -> #B45309)
-    const capR = Math.max(3.6, r * 0.12);
-    const capGrad = ctx.createLinearGradient(p.x, p.y - capR, p.x, p.y + capR);
-    capGrad.addColorStop(0, '#f59e0b');
-    capGrad.addColorStop(1, '#b45309');
+    // Multi-ring machined brass center pivot cap
+    const capR = Math.max(3.6, r * 0.125);
+    ctx.fillStyle = this.isDark ? '#1e293b' : '#334155';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, capR + 1.1, 0, Math.PI * 2);
+    ctx.fill();
+    const capGrad = ctx.createRadialGradient(p.x - capR * 0.3, p.y - capR * 0.3, 0.2, p.x, p.y, capR);
+    capGrad.addColorStop(0, '#fef08a');
+    capGrad.addColorStop(0.55, '#d97706');
+    capGrad.addColorStop(1, '#78350f');
     ctx.fillStyle = capGrad;
     ctx.beginPath();
     ctx.arc(p.x, p.y, capR, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.0;
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
     ctx.beginPath();
-    ctx.arc(p.x - capR * 0.32, p.y - capR * 0.32, Math.max(1, capR * 0.32), 0, Math.PI * 2);
+    ctx.arc(p.x - capR * 0.32, p.y - capR * 0.32, Math.max(0.9, capR * 0.28), 0, Math.PI * 2);
     ctx.fill();
 
     // Restrained upper curved watch-glass specular reflection
@@ -3990,6 +4444,18 @@ export class LabCanvas2D {
       ? Math.max(capR + valueSize * 0.52, r * 0.52 - minGaugeGap * 0.5)
       : r * 0.42;
     const titleOff = r * 0.24 < minGaugeGap ? valOff + minGaugeGap : r * 0.68;
+    // Subtle recessed instrument readout window hairline around numeric value
+    if (r >= 28) {
+      const winW = Math.min(maxValW + 6, Math.max(28, rawValW * (valueSize / clamp(r * 0.30, 8.2, 11.5)) + 10));
+      const winH = valueSize + 5;
+      ctx.fillStyle = this.isDark ? 'rgba(2, 6, 23, 0.45)' : 'rgba(15, 23, 42, 0.045)';
+      ctx.strokeStyle = this.isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(100, 116, 139, 0.24)';
+      ctx.lineWidth = 0.85;
+      this._roundRect(ctx, p.x - winW * 0.5, p.y + valOff - winH * 0.5, winW, winH, 3);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = this.isDark ? '#f8fafc' : '#0f172a';
     drawRichCtxText(ctx, valStr, p.x, p.y + valOff, maxValW);
 
     ctx.fillStyle = this.isDark ? '#cbd5e1' : '#334155';
@@ -4128,40 +4594,56 @@ export class LabCanvas2D {
     const ctx = this.ctx;
     ctx.save();
     const benchW = pR.x - pL.x;
-    // Soft underside ambient drop shadow + beveled shadow plinth
-    const shGrad = ctx.createLinearGradient(0, pL.y + thick, 0, pL.y + thick + 9);
-    shGrad.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0.46)' : 'rgba(15, 23, 42, 0.18)');
+    // Dual-layer studio underside ambient shadow + tight contact shadow
+    const contactSh = ctx.createLinearGradient(0, pL.y + thick, 0, pL.y + thick + 4.5);
+    contactSh.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0.54)' : 'rgba(15, 23, 42, 0.22)');
+    contactSh.addColorStop(1, 'rgba(2, 6, 23, 0)');
+    ctx.fillStyle = contactSh;
+    ctx.fillRect(pL.x + 1, pL.y + thick, Math.max(0, benchW - 2), 4.5);
+    const shGrad = ctx.createLinearGradient(0, pL.y + thick, 0, pL.y + thick + 14);
+    shGrad.addColorStop(0, this.isDark ? 'rgba(2, 6, 23, 0.34)' : 'rgba(15, 23, 42, 0.12)');
     shGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
     ctx.fillStyle = shGrad;
-    ctx.fillRect(pL.x + 2, pL.y + thick, Math.max(0, benchW - 4), 9);
+    ctx.fillRect(pL.x + 3, pL.y + thick, Math.max(0, benchW - 6), 14);
 
     if (steel) {
+      // Thorlabs / Newport-grade brushed aluminum & dark dovetail optical rail
       const finish = ctx.createLinearGradient(0, pL.y, 0, pL.y + thick);
-      finish.addColorStop(0, '#bfd4dc');
-      finish.addColorStop(0.28, '#7b97a3');
-      finish.addColorStop(0.72, '#4d6875');
-      finish.addColorStop(1, '#2a414d');
+      finish.addColorStop(0, '#dbe6ec');
+      finish.addColorStop(0.18, '#97afb9');
+      finish.addColorStop(0.45, '#597482');
+      finish.addColorStop(0.76, '#395260');
+      finish.addColorStop(1, '#1e303a');
       ctx.fillStyle = finish;
       ctx.fillRect(pL.x, pL.y, pR.x - pL.x, thick);
       if (thick >= 6) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-        ctx.fillRect(pL.x, pL.y + thick * 0.24, pR.x - pL.x, 1);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
-        ctx.fillRect(pL.x, pL.y + thick * 0.68, pR.x - pL.x, 1);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.fillRect(pL.x, pL.y + thick * 0.18, pR.x - pL.x, 1.2);
+        // Dark machined dovetail channel groove
+        ctx.fillStyle = 'rgba(9, 17, 26, 0.42)';
+        ctx.fillRect(pL.x + 2, pL.y + thick * 0.56, Math.max(0, benchW - 4), Math.max(1.5, thick * 0.18));
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
+        ctx.fillRect(pL.x + 2, pL.y + thick * 0.56 + Math.max(1.5, thick * 0.18), Math.max(0, benchW - 4), 1);
       }
     } else if (this._oakPat) {
       ctx.save();
       ctx.translate(pL.x, pL.y);
       ctx.fillStyle = this._oakPat;
       ctx.fillRect(0, 0, pR.x - pL.x, thick);
-      ctx.fillStyle = this.isDark ? 'rgba(12, 14, 22, 0.56)' : 'rgba(255, 248, 235, 0.14)';
+      // Natural satin varnish warm tonal wash smoothing texture repeat seams
+      const warmGrad = ctx.createLinearGradient(0, 0, benchW, 0);
+      warmGrad.addColorStop(0, this.isDark ? 'rgba(8, 10, 18, 0.62)' : 'rgba(130, 88, 42, 0.08)');
+      warmGrad.addColorStop(0.5, this.isDark ? 'rgba(16, 18, 28, 0.50)' : 'rgba(255, 248, 232, 0.16)');
+      warmGrad.addColorStop(1, this.isDark ? 'rgba(8, 10, 18, 0.62)' : 'rgba(130, 88, 42, 0.08)');
+      ctx.fillStyle = warmGrad;
       ctx.fillRect(0, 0, pR.x - pL.x, thick);
-      // Subtle lower bevel shading
+      // Subtle lower bevel shading & top anodized lip highlight
       const bevGrad = ctx.createLinearGradient(0, 0, 0, thick);
-      bevGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
-      bevGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
-      bevGrad.addColorStop(0.65, 'rgba(15, 23, 42, 0)');
-      bevGrad.addColorStop(1, 'rgba(15, 23, 42, 0.28)');
+      bevGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+      bevGrad.addColorStop(0.18, 'rgba(255, 255, 255, 0.06)');
+      bevGrad.addColorStop(0.58, 'rgba(255, 255, 255, 0)');
+      bevGrad.addColorStop(0.70, 'rgba(15, 23, 42, 0)');
+      bevGrad.addColorStop(1, 'rgba(15, 23, 42, 0.34)');
       ctx.fillStyle = bevGrad;
       ctx.fillRect(0, 0, pR.x - pL.x, thick);
       ctx.restore();
@@ -4396,54 +4878,49 @@ export class LabCanvas2D {
     ctx.translate(p.x, p.y);
     ctx.rotate(-angleRad);
 
-    // Cast shadow
-    ctx.fillStyle = this.isDark ? 'rgba(0,0,0,0.40)' : 'rgba(15,23,42,0.18)';
-    ctx.beginPath();
-    ctx.roundRect(-pw / 2 + 2, -ph / 2 + 3.5, pw, ph, 6);
-    ctx.fill();
+    const magDrawn = drawSimSprite(ctx, 'bar_magnet', 0, 0, pw, {
+      maxH: ph * 1.18,
+      shadow: true,
+      shadowBlur: 8,
+      shadowOffsetY: 3
+    });
+    if (!magDrawn) {
+      ctx.fillStyle = this.isDark ? 'rgba(0,0,0,0.40)' : 'rgba(15,23,42,0.18)';
+      ctx.beginPath();
+      ctx.roundRect(-pw / 2 + 2, -ph / 2 + 3.5, pw, ph, 6);
+      ctx.fill();
 
-    // South Pole (Figma Physics Blue #3B82F6 -> #1D4ED8 - Left half)
-    const sGrad = ctx.createLinearGradient(0, -ph / 2, 0, ph / 2);
-    sGrad.addColorStop(0, '#60a5fa');
-    sGrad.addColorStop(0.45, '#2563eb');
-    sGrad.addColorStop(1, '#1e3a8a');
-    ctx.fillStyle = sGrad;
-    ctx.beginPath();
-    ctx.roundRect(-pw / 2, -ph / 2, pw / 2, ph, [6, 0, 0, 6]);
-    ctx.fill();
+      const sGrad = ctx.createLinearGradient(0, -ph / 2, 0, ph / 2);
+      sGrad.addColorStop(0, '#60a5fa');
+      sGrad.addColorStop(0.45, '#2563eb');
+      sGrad.addColorStop(1, '#1e3a8a');
+      ctx.fillStyle = sGrad;
+      ctx.beginPath();
+      ctx.roundRect(-pw / 2, -ph / 2, pw / 2, ph, [6, 0, 0, 6]);
+      ctx.fill();
 
-    // North Pole (Figma Physics Red #EF4444 -> #B91C1C - Right half)
-    const nGrad = ctx.createLinearGradient(0, -ph / 2, 0, ph / 2);
-    nGrad.addColorStop(0, '#f87171');
-    nGrad.addColorStop(0.45, '#ef4444');
-    nGrad.addColorStop(1, '#991b1b');
-    ctx.fillStyle = nGrad;
-    ctx.beginPath();
-    ctx.roundRect(0, -ph / 2, pw / 2, ph, [0, 6, 6, 0]);
-    ctx.fill();
+      const nGrad = ctx.createLinearGradient(0, -ph / 2, 0, ph / 2);
+      nGrad.addColorStop(0, '#f87171');
+      nGrad.addColorStop(0.45, '#ef4444');
+      nGrad.addColorStop(1, '#991b1b');
+      ctx.fillStyle = nGrad;
+      ctx.beginPath();
+      ctx.roundRect(0, -ph / 2, pw / 2, ph, [0, 6, 6, 0]);
+      ctx.fill();
 
-    // Top specular chamfer highlight & crisp brushed-steel neutral center seam
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.beginPath();
-    ctx.roundRect(-pw / 2 + 3, -ph / 2 + 2.5, Math.max(4, pw - 6), Math.max(3, ph * 0.22), 3);
-    ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.roundRect(-pw / 2 + 3, -ph / 2 + 2.5, Math.max(4, pw - 6), Math.max(3, ph * 0.22), 3);
+      ctx.fill();
 
-    ctx.fillStyle = 'rgba(226,232,240,0.85)';
-    ctx.fillRect(-1.5, -ph / 2 + 1, 3, ph - 2);
+      ctx.fillStyle = 'rgba(226,232,240,0.85)';
+      ctx.fillRect(-1.5, -ph / 2 + 1, 3, ph - 2);
 
-    ctx.strokeStyle = this.isDark ? 'rgba(255,255,255,0.38)' : '#0f172a';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(-pw / 2, -ph / 2, pw, ph, 6);
-    ctx.stroke();
-
-    // Subtle lower bounce rim and machined end-face chamfer lines
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    ctx.fillRect(-pw / 2 + 4, ph / 2 - 3, Math.max(2, pw - 8), 1.5);
-    if (pw >= 48) {
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      ctx.fillRect(-pw / 2 + 3, -ph / 2 + 2, 1.5, ph - 4);
-      ctx.fillRect(pw / 2 - 4.5, -ph / 2 + 2, 1.5, ph - 4);
+      ctx.strokeStyle = this.isDark ? 'rgba(255,255,255,0.38)' : '#0f172a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-pw / 2, -ph / 2, pw, ph, 6);
+      ctx.stroke();
     }
 
     ctx.font = `700 ${Math.max(11, Math.min(16, ph * 0.52))}px "JetBrains Mono", monospace`;
@@ -4469,55 +4946,73 @@ export class LabCanvas2D {
     ctx.rotate(-angleRad);
     ctx.scale(size, size);
 
-    // Subtle elevation shadow
-    ctx.fillStyle = 'rgba(15,23,42,0.24)';
-    ctx.beginPath();
-    ctx.roundRect(-34, -8, 38, 20, 5);
-    ctx.fill();
-
-    // Anodized dark-slate chassis
-    const bodyGrad = ctx.createLinearGradient(0, -11, 0, 11);
-    bodyGrad.addColorStop(0, '#475569');
-    bodyGrad.addColorStop(0.45, '#1e293b');
-    bodyGrad.addColorStop(1, '#0f172a');
-    ctx.fillStyle = bodyGrad;
-    ctx.beginPath();
-    ctx.roundRect(-34, -10.5, 36, 21, 5);
-    ctx.fill();
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
-
-    // Top specular sheen
-    ctx.fillStyle = 'rgba(255,255,255,0.20)';
-    ctx.fillRect(-31, -8.5, 30, 3);
-
-    // Stepped machined brass collimator nozzle
-    const nozGrad = ctx.createLinearGradient(0, -6, 0, 6);
-    nozGrad.addColorStop(0, '#fde68a');
-    nozGrad.addColorStop(0.5, '#d97706');
-    nozGrad.addColorStop(1, '#92400e');
-    ctx.fillStyle = nozGrad;
-    ctx.beginPath();
-    ctx.roundRect(2, -6, 6.5, 12, [0, 2.5, 2.5, 0]);
-    ctx.fill();
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 0.9;
-    ctx.stroke();
-
-    // Glowing aperture lens tip
-    ctx.fillStyle = beamColor;
-    ctx.fillRect(8, -2.5, 2, 5);
-
-    // Cooling fins
-    ctx.strokeStyle = 'rgba(226,232,240,0.28)';
-    ctx.lineWidth = 1.3;
-    for (let x = -27; x <= -13; x += 4.5) {
+    const laserDrawn = drawSimSprite(ctx, 'laser_emitter', -13, 0, 44, {
+      maxH: 22,
+      shadow: true,
+      shadowBlur: 6,
+      shadowOffsetY: 2
+    });
+    if (!laserDrawn) {
+      ctx.fillStyle = 'rgba(15,23,42,0.24)';
       ctx.beginPath();
-      ctx.moveTo(x, -9.5);
-      ctx.lineTo(x, 9.5);
+      ctx.roundRect(-34, -8, 38, 20, 5);
+      ctx.fill();
+
+      const bodyGrad = ctx.createLinearGradient(0, -11, 0, 11);
+      bodyGrad.addColorStop(0, '#475569');
+      bodyGrad.addColorStop(0.45, '#1e293b');
+      bodyGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(-34, -10.5, 36, 21, 5);
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.3;
       ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.20)';
+      ctx.fillRect(-31, -8.5, 30, 3);
+
+      const nozGrad = ctx.createLinearGradient(0, -6, 0, 6);
+      nozGrad.addColorStop(0, '#fef08a');
+      nozGrad.addColorStop(0.35, '#f59e0b');
+      nozGrad.addColorStop(0.75, '#b45309');
+      nozGrad.addColorStop(1, '#78350f');
+      ctx.fillStyle = nozGrad;
+      ctx.beginPath();
+      ctx.roundRect(2, -6, 6.8, 12, [0, 2.5, 2.5, 0]);
+      ctx.fill();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(69, 26, 3, 0.42)';
+      ctx.lineWidth = 0.8;
+      for (let ny = -4.2; ny <= 4.2; ny += 2.1) {
+        ctx.beginPath();
+        ctx.moveTo(3.2, ny);
+        ctx.lineTo(7.4, ny);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(226,232,240,0.28)';
+      ctx.lineWidth = 1.3;
+      for (let x = -27; x <= -13; x += 4.5) {
+        ctx.beginPath();
+        ctx.moveTo(x, -9.5);
+        ctx.lineTo(x, 9.5);
+        ctx.stroke();
+      }
     }
+
+    // Glowing anti-reflection coated aperture lens tip with bloom
+    ctx.fillStyle = this._withAlpha(beamColor, 0.45);
+    ctx.beginPath();
+    ctx.arc(9.5, 0, 4.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = beamColor;
+    ctx.fillRect(8.2, -2.6, 2.2, 5.2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillRect(8.8, -1.2, 1.1, 2.4);
 
     // Glowing active laser LED with halo
     ctx.fillStyle = this._withAlpha(beamColor, 0.35);
@@ -5097,9 +5592,19 @@ export class LabCanvas2D {
       const u = clamp((d - s.start) / s.len, 0, 1);
       const cx = s.x1 + s.dx * u;
       const cy = s.y1 + s.dy * u;
+      // Subtle outer phosphor glow chevron
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(s.ang);
+      ctx.strokeStyle = this._withAlpha(color || PALETTE.amber, 0.30);
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(-4.5, -4);
+      ctx.lineTo(3.5, 0);
+      ctx.lineTo(-4.5, 4);
+      ctx.stroke();
+      ctx.strokeStyle = color || PALETTE.amber;
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(-4.5, -4);
       ctx.lineTo(3.5, 0);
@@ -5181,14 +5686,22 @@ export class LabCanvas2D {
       ctx.roundRect(x0 + 1.5, y0 + 1.5, w - 3, h - 3, Math.max(1, rad - 1.5));
       ctx.stroke();
     }
+    // Technical L-corner drafting registration ticks
     if (w >= 140 && h >= 90) {
-      const ins = Math.max(8, Math.min(11, rad * 0.85));
-      ctx.fillStyle = this.isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(71, 85, 105, 0.28)';
-      for (const [rx, ry] of [[x0 + ins, y0 + ins], [x0 + w - ins, y0 + ins], [x0 + ins, y0 + h - ins], [x0 + w - ins, y0 + h - ins]]) {
-        ctx.beginPath();
-        ctx.arc(rx, ry, 1.65, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      const ins = Math.max(7, Math.min(10, rad * 0.8));
+      const arm = 6;
+      ctx.strokeStyle = this.isDark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(71, 85, 105, 0.32)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      // Top-left
+      ctx.moveTo(x0 + ins, y0 + ins + arm); ctx.lineTo(x0 + ins, y0 + ins); ctx.lineTo(x0 + ins + arm, y0 + ins);
+      // Top-right
+      ctx.moveTo(x0 + w - ins - arm, y0 + ins); ctx.lineTo(x0 + w - ins, y0 + ins); ctx.lineTo(x0 + w - ins, y0 + ins + arm);
+      // Bottom-left
+      ctx.moveTo(x0 + ins, y0 + h - ins - arm); ctx.lineTo(x0 + ins, y0 + h - ins); ctx.lineTo(x0 + ins + arm, y0 + h - ins);
+      // Bottom-right
+      ctx.moveTo(x0 + w - ins - arm, y0 + h - ins); ctx.lineTo(x0 + w - ins, y0 + h - ins); ctx.lineTo(x0 + w - ins, y0 + h - ins - arm);
+      ctx.stroke();
     }
     ctx.restore();
     return { x: x0, y: y0, w, h };
@@ -5504,7 +6017,7 @@ export class LabCanvas2D {
       id,
       x: p.x,
       y: p.y,
-      radius: opts.radius || 14,
+      radius: this.width <= 480 ? Math.max(18, opts.radius || 14) : (opts.radius || 14),
       color: opts.color || PALETTE.emerald,
       mode: 'pos',
       hint: opts.hint || '',
@@ -5520,7 +6033,7 @@ export class LabCanvas2D {
       id,
       x: p.x,
       y: p.y,
-      radius: opts.radius || 22,
+      radius: this.width <= 480 ? Math.max(18, opts.radius || 22) : (opts.radius || 22),
       color: opts.color || PALETTE.amber,
       mode: 'scrub',
       axis: opts.axis || 'x',
@@ -5560,6 +6073,18 @@ export class LabCanvas2D {
     // Gently separate coincident visual discs without altering physics anchors
     const placed = [];
     const minSep = isSmartboard ? 21 : 16;
+    const textBoxes = Array.isArray(this._rawTextBoxes) ? this._rawTextBoxes : [];
+    const hitsText = (cx, cy, r) => textBoxes.some((tb) =>
+      tb && tb.w > 2 && tb.h > 4 &&
+      cx + r > tb.x - 1 && cx - r < tb.x + tb.w + 1 &&
+      cy + r > tb.y - 1 && cy - r < tb.y + tb.h + 1
+    );
+    const hitBoxFor = (cx, cy, r) => textBoxes.find((tb) =>
+      tb && tb.w > 2 && tb.h > 4 &&
+      cx + r > tb.x - 1 && cx - r < tb.x + tb.w + 1 &&
+      cy + r > tb.y - 1 && cy - r < tb.y + tb.h + 1
+    );
+
     for (const h of this._handles) {
       let dx = h.x;
       let dy = h.y;
@@ -5577,6 +6102,34 @@ export class LabCanvas2D {
         if (inBounds) {
           dx = clamp(dx, minX, maxX);
           dy = clamp(dy, minY, maxY);
+        }
+      }
+      // If idle handle sits directly on top of a drawn text label, nudge its visual disc
+      // just outside the text box so it never occludes symbols like m1, 6V, +, −, or 1–4.
+      const idleR = h.mode === 'scrub' ? (isSmartboard ? 8.5 : 6.2) : (isSmartboard ? 7.5 : 5.2);
+      const tb = hitBoxFor(dx, dy, idleR + 1.5);
+      if (tb) {
+        const pad = idleR + 4;
+        const candidates = [
+          { x: dx, y: tb.y - pad },
+          { x: dx, y: tb.y + tb.h + pad },
+          { x: tb.x + tb.w + pad, y: dy },
+          { x: tb.x - pad, y: dy },
+          { x: tb.x + tb.w + pad, y: tb.y - pad },
+          { x: tb.x - pad, y: tb.y - pad },
+          { x: tb.x + tb.w + pad, y: tb.y + tb.h + pad },
+          { x: tb.x - pad, y: tb.y + tb.h + pad }
+        ];
+        for (const cand of candidates) {
+          const cx = inBounds ? clamp(cand.x, minX, maxX) : cand.x;
+          const cy = inBounds ? clamp(cand.y, minY, maxY) : cand.y;
+          if (Math.hypot(cx - h.x, cy - h.y) > 46) continue;
+          if (placed.some((pt) => Math.hypot(cx - pt.x, cy - pt.y) < minSep - 2)) continue;
+          if (!hitsText(cx, cy, idleR + 1)) {
+            dx = cx;
+            dy = cy;
+            break;
+          }
         }
       }
       h._drawX = dx;
@@ -5759,7 +6312,8 @@ export class LabCanvas2D {
       ? clamp(window.__tymmFontScale, 0.90, 1.22)
       : 1;
     const boxes = this._labels.map((label) => {
-      const baseSize = (label.size || (label.isVector ? 13 : 12)) * fontMul;
+      const roomy = maxX - minX > 800 && maxY - minY > 480;
+      const baseSize = Math.max(roomy && !label.plain ? 13 : 0, label.size || (label.isVector ? 13 : 12)) * fontMul;
       const weight = label.bold || label.isVector ? '700' : '600';
       const padX = label.plain ? 3 : label.isVector ? 7 : 8;
       const availW = Math.max(16, maxX - minX - padX * 2);
@@ -5934,19 +6488,25 @@ export class LabCanvas2D {
       if (!moved) break;
     }
 
-    // Draw all leaders underneath the text, including adjacent labels.
+    // Draw all leaders underneath the text, including adjacent labels, with crisp anchor dot
     for (const box of boxes) {
       const distFromAnchor = Math.hypot(box.x - box.anchorX, box.y - box.anchorY);
       if (distFromAnchor > 26) {
         ctx.save();
         ctx.strokeStyle = box.color;
-        ctx.globalAlpha = 0.45;
-        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = 0.48;
+        ctx.lineWidth = 1.15;
         ctx.setLineDash([3, 3]);
         ctx.beginPath();
         ctx.moveTo(box.anchorX, box.anchorY);
         ctx.lineTo(box.x, box.y);
         ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = box.color;
+        ctx.globalAlpha = 0.78;
+        ctx.beginPath();
+        ctx.arc(box.anchorX, box.anchorY, 2.2, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
     }
@@ -5973,31 +6533,56 @@ export class LabCanvas2D {
       const rx = box.x - box.w * 0.5;
       const ry = box.y - box.h * 0.5;
       if (!box.plain) {
-        // Figma Design System: DurumRozeti & VektorOku pill badge
-        const pillR = isVector ? Math.min(box.h * 0.5, 11) : Math.min(box.h * 0.46, 9);
-        ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.28)' : 'rgba(15, 23, 42, 0.08)';
-        this._roundRect(ctx, rx, ry + 1.5, box.w, box.h, pillR);
+        // Studio ceramic / frosted-glass instrument badge with layered shadow & top inner highlight
+        const pillR = Math.min(box.h * 0.3, 6);
+        ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.18)' : 'rgba(15, 23, 42, 0.045)';
+        this._roundRect(ctx, rx, ry + 3.2, box.w, box.h, pillR);
+        ctx.fill();
+        ctx.fillStyle = this.isDark ? 'rgba(0, 0, 0, 0.34)' : 'rgba(15, 23, 42, 0.09)';
+        this._roundRect(ctx, rx, ry + 1.2, box.w, box.h, pillR);
         ctx.fill();
 
-        ctx.fillStyle = c.pillBg;
+        const pillGrad = ctx.createLinearGradient(0, ry, 0, ry + box.h);
+        if (this.isDark) {
+          pillGrad.addColorStop(0, 'rgba(30, 41, 59, 0.94)');
+          pillGrad.addColorStop(1, 'rgba(15, 23, 42, 0.96)');
+          ctx.fillStyle = pillGrad;
+        } else {
+          ctx.fillStyle = c.pillBg;
+        }
         this._roundRect(ctx, rx, ry, box.w, box.h, pillR);
         ctx.fill();
 
         if (colored) {
-          ctx.fillStyle = this._withAlpha(box.color, this.isDark ? 0.16 : 0.09);
+          ctx.fillStyle = this._withAlpha(box.color, this.isDark ? 0.10 : 0.04);
           this._roundRect(ctx, rx, ry, box.w, box.h, pillR);
           ctx.fill();
         }
 
+        // Subtle 1px top inner specular edge
+        if (box.w > pillR * 2 + 4) {
+          ctx.strokeStyle = this.isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(rx + pillR, ry + 0.9);
+          ctx.lineTo(rx + box.w - pillR, ry + 0.9);
+          ctx.stroke();
+        }
+
         ctx.strokeStyle = strokeColor;
-        ctx.globalAlpha = isVector ? 0.85 : (colored ? 0.58 : 0.42);
-        ctx.lineWidth = isVector ? 1.35 : 1.2;
+        ctx.globalAlpha = isVector ? 0.60 : (colored ? 0.40 : 0.32);
+        ctx.lineWidth = 1;
         this._roundRect(ctx, rx, ry, box.w, box.h, pillR);
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
 
       ctx.save();
+      if (colored && !box.plain && !this.exhibitHighContrast) {
+        ctx.fillStyle = box.color;
+        this._roundRect(ctx, rx + 2, ry + 4, 2.5, box.h - 8, 1.25);
+        ctx.fill();
+      }
       ctx.translate(box.x, box.y + 0.5);
       ctx.scale(box.fit, 1);
       ctx.fillStyle = textColor;

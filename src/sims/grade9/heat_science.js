@@ -5,7 +5,7 @@
 import { CONST, clamp, lerp, fmt, sci, liquidHeating } from '../../core/math.js';
 import { PALETTE, drawRichText, drawRichCtxText } from '../../core/canvas2d.js';
 import { addBench, addInstrumentDisplay, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
-import { drawSkyBackdrop, drawFlowStreamlines, drawInstrumentPill } from './g9_visual_kit.js';
+import { drawSkyBackdrop, drawFlowStreamlines, drawInstrumentPill, drawStudioIcon } from './g9_visual_kit.js';
 
 const THUNDER_SCENE_UNITS_PER_KM = 1.65;
 const SOLAR_REF_POWER_W = 420; // W at 100% intensity and d = 1.0 m (inverse-square model)
@@ -145,7 +145,12 @@ function wrapCanvasLines(ctx, text, maxW) {
   return lines;
 }
 
-function drawDisciplineMiniIcon(ctx, x, y, idx, color) {
+const DISC_ICON_KEYS = ['astronomy', 'biology', 'art', 'chemistry', 'math', 'music'];
+
+function drawDisciplineMiniIcon(ctx, x, y, idx, color, lab = null) {
+  const iconKey = DISC_ICON_KEYS[idx];
+  const drew = drawStudioIcon(ctx, iconKey, x, y, 26, lab);
+  if (drew) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.strokeStyle = color;
@@ -277,6 +282,11 @@ function renderDisciplines911(lab, state) {
     ctx.stroke();
     ctx.restore();
 
+    // Soft elevation shadow + frosted gradient card
+    ctx.fillStyle = isDark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.08)';
+    ctx.beginPath();
+    ctx.roundRect(np.x - nodeW / 2, np.y - nodeH / 2 + 2.5, nodeW, nodeH, 10);
+    ctx.fill();
     ctx.fillStyle = isSolved
       ? (isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.12)')
       : (isPicked && !isCorrect ? (isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.12)') : bgCard);
@@ -287,7 +297,16 @@ function renderDisciplines911(lab, state) {
     ctx.fill();
     ctx.stroke();
 
-    drawDisciplineMiniIcon(ctx, np.x - nodeW / 2 + 22, np.y, idx, disc.color);
+    if (nodeW > 30) {
+      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(np.x - nodeW / 2 + 10, np.y - nodeH / 2 + 1.1);
+      ctx.lineTo(np.x + nodeW / 2 - 10, np.y - nodeH / 2 + 1.1);
+      ctx.stroke();
+    }
+
+    drawDisciplineMiniIcon(ctx, np.x - nodeW / 2 + 22, np.y, idx, disc.color, lab);
 
     ctx.textAlign = 'left';
     ctx.font = '700 12.5px "Outfit", system-ui, sans-serif';
@@ -315,7 +334,20 @@ function renderDisciplines911(lab, state) {
 
   // Central inductive definition hub
   const hubR = 78;
-  ctx.fillStyle = isDark ? '#0f172a' : '#f0fdfa';
+  ctx.fillStyle = isDark ? 'rgba(2, 6, 23, 0.42)' : 'rgba(15, 23, 42, 0.10)';
+  ctx.beginPath();
+  ctx.arc(hub.x, hub.y + 4, hubR, 0, Math.PI * 2);
+  ctx.fill();
+
+  const hubG = ctx.createRadialGradient(hub.x - 16, hub.y - 22, 6, hub.x, hub.y, hubR);
+  if (isDark) {
+    hubG.addColorStop(0, '#1e293b');
+    hubG.addColorStop(1, '#0f172a');
+  } else {
+    hubG.addColorStop(0, '#ffffff');
+    hubG.addColorStop(1, '#e6fffa');
+  }
+  ctx.fillStyle = hubG;
   ctx.strokeStyle = solved.size >= 3 ? PALETTE.emerald : borderMuted;
   ctx.lineWidth = 2.4;
   ctx.beginPath();
@@ -331,10 +363,14 @@ function renderDisciplines911(lab, state) {
     ctx.stroke();
   }
 
+  if (hubR >= 68) {
+    drawStudioIcon(ctx, 'physics', hub.x, hub.y - 50, 26, lab);
+  }
+
   ctx.textAlign = 'center';
   ctx.font = '800 13px "Outfit", system-ui, sans-serif';
   ctx.fillStyle = isDark ? '#5eead4' : '#0f766e';
-  ctx.fillText('FİZİK BİLİMİ', hub.x, hub.y - 26);
+  ctx.fillText('FİZİK BİLİMİ', hub.x, hub.y - 24);
   ctx.font = '600 10.5px "Outfit", system-ui, sans-serif';
   ctx.fillStyle = textMain;
   const hubCopy = solved.size >= 3
@@ -399,8 +435,8 @@ export const GRADE9_HEAT_SCIENCE = [
       }
     ],
     presets: [
-      { label: 'Kütle Etkisi (1 – 2.5 kg)', values: { qKJ: 100, mA: 1.0, mB: 2.5, cB: 4184 } },
-      { label: 'Öz Isı (Su – Zeytinyağı)', values: { qKJ: 80, mA: 1.5, mB: 1.5, cB: 1970 } },
+      { label: 'Kütle Etkisi', values: { qKJ: 100, mA: 1.0, mB: 2.5, cB: 4184 } },
+      { label: 'Öz Isı', values: { qKJ: 80, mA: 1.5, mB: 1.5, cB: 1970 } },
       { label: 'Eşit Sıcaklık Artışı', values: { qKJ: 120, mA: 1.0, mB: 1.0, cB: 4184 } }
     ],
     probe: {
@@ -520,28 +556,48 @@ export const GRADE9_HEAT_SCIENCE = [
           ctx.stroke();
         }
 
-        // Power LED & rotary temperature control knob on hotplate front panel
+        // Power LED with glowing halo & knurled rotary temperature control knob on hotplate front panel
         const panelY = hL.y + hh * 0.58;
-        ctx.fillStyle = state.qKJ > 0 ? '#ef4444' : '#64748b';
+        if (state.qKJ > 0) {
+          const ledHalo = ctx.createRadialGradient(hL.x + 22, panelY, 1, hL.x + 22, panelY, 11);
+          ledHalo.addColorStop(0, 'rgba(239, 68, 68, 0.58)');
+          ledHalo.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = ledHalo;
+          ctx.beginPath();
+          ctx.arc(hL.x + 22, panelY, 11, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = state.qKJ > 0 ? '#ef4444' : '#475569';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(hL.x + 22, panelY, 3.8, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
 
         const knobX = hR.x - 26;
-        ctx.fillStyle = '#0f172a';
+        const knobGrad = ctx.createRadialGradient(knobX - 2.5, panelY - 2.5, 1, knobX, panelY, 9.5);
+        knobGrad.addColorStop(0, '#475569');
+        knobGrad.addColorStop(0.65, '#1e293b');
+        knobGrad.addColorStop(1, '#020617');
+        ctx.fillStyle = knobGrad;
         ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.25;
         ctx.beginPath();
-        ctx.arc(knobX, panelY, 8.5, 0, Math.PI * 2);
+        ctx.arc(knobX, panelY, 9.0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         const knobAng = -Math.PI * 0.75 + heatFrac * Math.PI * 1.5;
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.0;
         ctx.beginPath();
         ctx.moveTo(knobX, panelY);
-        ctx.lineTo(knobX + Math.cos(knobAng) * 6.5, panelY + Math.sin(knobAng) * 6.5);
+        ctx.lineTo(knobX + Math.cos(knobAng) * 6.8, panelY + Math.sin(knobAng) * 6.8);
         ctx.stroke();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(knobX, panelY, 1.8, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
 
         // Fluid fill tinted subtly warmer with temperature
@@ -582,29 +638,37 @@ export const GRADE9_HEAT_SCIENCE = [
           const mx = cx - bw / 2 + 0.25 + m.u * (bw - 0.5);
           const my = baseY + 0.22 + m.v * (fillH - 0.42);
           const sp = lab.toScreen(mx, my);
-          ctx.fillStyle = `rgb(${rCol}, ${gCol}, ${bCol})`;
+          const mg = ctx.createRadialGradient(sp.x - 1.5, sp.y - 1.5, 0.4, sp.x, sp.y, 4.4);
+          mg.addColorStop(0, '#f8fafc');
+          mg.addColorStop(0.35, `rgb(${Math.min(255, rCol + 45)}, ${Math.min(255, gCol + 45)}, ${Math.min(255, bCol + 45)})`);
+          mg.addColorStop(1, `rgb(${Math.max(0, rCol - 55)}, ${Math.max(0, gCol - 55)}, ${Math.max(0, bCol - 55)})`);
+          ctx.fillStyle = mg;
           ctx.beginPath();
-          ctx.arc(sp.x, sp.y, 4.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-          ctx.beginPath();
-          ctx.arc(sp.x - 1.3, sp.y - 1.3, 1.4, 0, Math.PI * 2);
+          ctx.arc(sp.x, sp.y, 4.4, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
 
-        // Photorealistic capillary glass thermometer beside beaker with mounting clip
+        // Photorealistic capillary glass thermometer beside beaker with dual-collar stainless bracket arm
         const tx = cx + bw / 2 + 0.72;
         const tBot = baseY + 0.1;
         const tH = bh + 0.35;
         const clipL = lab.toScreen(cx + bw / 2, baseY + bh - 0.25);
         const clipR = lab.toScreen(tx, baseY + bh - 0.25);
         ctx.save();
-        ctx.strokeStyle = c.metalLight;
-        ctx.lineWidth = 2.4;
+        const armGrad = ctx.createLinearGradient(0, clipL.y - 2.6, 0, clipL.y + 2.6);
+        armGrad.addColorStop(0, '#f1f5f9');
+        armGrad.addColorStop(0.5, '#94a3b8');
+        armGrad.addColorStop(1, '#334155');
+        ctx.fillStyle = armGrad;
+        ctx.fillRect(clipL.x - 2, clipL.y - 2.2, Math.max(4, clipR.x - clipL.x + 2), 4.4);
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 0.8;
         ctx.beginPath();
-        ctx.moveTo(clipL.x, clipL.y);
-        ctx.lineTo(clipR.x, clipR.y);
+        ctx.roundRect(clipL.x - 4, clipL.y - 5, 8, 10, 2);
+        ctx.roundRect(clipR.x - 5, clipR.y - 5, 10, 10, 2);
+        ctx.fill();
         ctx.stroke();
         ctx.restore();
         lab.drawThermometer(tx, tBot, tH, tempC, 0, thermometerMax);
@@ -732,7 +796,7 @@ export const GRADE9_HEAT_SCIENCE = [
     ],
     presets: [
       { label: 'Yalıtımlı Duvar', values: { kMat: 0.035, thickCm: 10, area: 2.0, tHot: 24, tCold: -6 } },
-      { label: 'Tuğla Duvar (10 cm)', values: { kMat: 0.72, thickCm: 10, area: 2.0, tHot: 60, tCold: 0 } },
+      { label: 'Tuğla Duvar', values: { kMat: 0.72, thickCm: 10, area: 2.0, tHot: 60, tCold: 0 } },
       { label: 'Çelik Levha', values: { kMat: 50.0, thickCm: 10, area: 2.0, tHot: 60, tCold: 0 } }
     ],
     probe: {
@@ -783,30 +847,46 @@ export const GRADE9_HEAT_SCIENCE = [
       const coldR = lab.toScreen(7.8, -halfH - 0.4);
 
       ctx.save();
-      // Soft contact shadow along oak bench beneath conduction apparatus
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-      ctx.fillRect(hotL.x + 2, hotR.y - 1, coldR.x - hotL.x - 4, 5);
-      // Tezgah sabitleme kelepçeleri ve pirinç cıvatalar
+      // Soft contact shadow along bench beneath conduction apparatus
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse((hotL.x + coldR.x) * 0.5, hotR.y + 2, (coldR.x - hotL.x) * 0.5, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brushed steel bench clamps & brass anchor bolts
       for (const cxB of [hotL.x + 12, hotR.x - 12, coldL.x + 12, coldR.x - 12]) {
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(cxB - 6, hotR.y - 5, 12, 6);
+        const clG = ctx.createLinearGradient(cxB - 6, hotR.y - 6, cxB + 6, hotR.y + 1);
+        clG.addColorStop(0, '#64748b');
+        clG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = clG;
+        ctx.beginPath();
+        ctx.roundRect(cxB - 6.5, hotR.y - 6, 13, 7, 2);
+        ctx.fill();
         ctx.fillStyle = '#fbbf24';
         ctx.beginPath();
-        ctx.arc(cxB, hotR.y - 2, 2.2, 0, Math.PI * 2);
+        ctx.arc(cxB, hotR.y - 2.5, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
 
       // Hot chamber background & borosilicate chamber frame
-      ctx.fillStyle = lab.isDark ? 'rgba(239, 68, 68, 0.22)' : 'rgba(239, 68, 68, 0.13)';
-      ctx.fillRect(hotL.x, hotL.y, hotR.x - hotL.x, hotR.y - hotL.y);
-      ctx.strokeStyle = lab.isDark ? 'rgba(248, 113, 113, 0.48)' : 'rgba(220, 38, 38, 0.42)';
+      const hotG = ctx.createLinearGradient(hotL.x, hotL.y, hotR.x, hotR.y);
+      hotG.addColorStop(0, lab.isDark ? 'rgba(239, 68, 68, 0.34)' : 'rgba(239, 68, 68, 0.20)');
+      hotG.addColorStop(1, lab.isDark ? 'rgba(185, 28, 28, 0.14)' : 'rgba(254, 202, 202, 0.24)');
+      ctx.fillStyle = hotG;
+      ctx.beginPath();
+      ctx.roundRect(hotL.x, hotL.y, hotR.x - hotL.x, hotR.y - hotL.y, [8, 2, 2, 8]);
+      ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(248, 113, 113, 0.62)' : 'rgba(220, 38, 38, 0.50)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(hotL.x, hotL.y, hotR.x - hotL.x, hotR.y - hotL.y);
+      ctx.stroke();
 
       // Glowing vertical electric heater coil along left wall of Hot Chamber
       const hCoilX = hotL.x + 14;
       const hotGlow = clamp((state.tHot - 20) / 80, 0.15, 1);
-      ctx.strokeStyle = `rgba(251, 146, 60, ${0.4 + 0.6 * hotGlow})`;
+      ctx.save();
+      ctx.shadowColor = '#f97316';
+      ctx.shadowBlur = 8 + hotGlow * 8;
+      ctx.strokeStyle = `rgba(251, 146, 60, ${0.45 + 0.55 * hotGlow})`;
       ctx.lineWidth = 4;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -818,31 +898,49 @@ export const GRADE9_HEAT_SCIENCE = [
         else ctx.lineTo(cx, cy);
       }
       ctx.stroke();
+      ctx.restore();
 
       // Cold chamber background & borosilicate chamber frame
-      ctx.fillStyle = lab.isDark ? 'rgba(59, 130, 246, 0.22)' : 'rgba(59, 130, 246, 0.13)';
-      ctx.fillRect(coldL.x, coldL.y, coldR.x - coldL.x, coldR.y - coldL.y);
-      ctx.strokeStyle = lab.isDark ? 'rgba(96, 165, 250, 0.48)' : 'rgba(37, 99, 235, 0.42)';
+      const coldG = ctx.createLinearGradient(coldL.x, coldL.y, coldR.x, coldR.y);
+      coldG.addColorStop(0, lab.isDark ? 'rgba(37, 99, 235, 0.14)' : 'rgba(191, 219, 254, 0.24)');
+      coldG.addColorStop(1, lab.isDark ? 'rgba(59, 130, 246, 0.34)' : 'rgba(59, 130, 246, 0.20)');
+      ctx.fillStyle = coldG;
+      ctx.beginPath();
+      ctx.roundRect(coldL.x, coldL.y, coldR.x - coldL.x, coldR.y - coldL.y, [2, 8, 8, 2]);
+      ctx.fill();
+      ctx.strokeStyle = lab.isDark ? 'rgba(96, 165, 250, 0.62)' : 'rgba(37, 99, 235, 0.50)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(coldL.x, coldL.y, coldR.x - coldL.x, coldR.y - coldL.y);
+      ctx.stroke();
 
       // Finned aluminum heatsink along right wall of Cold Chamber
       const sinkX = coldR.x - 16;
-      ctx.fillStyle = lab.isDark ? '#64748b' : '#94a3b8';
-      ctx.fillRect(sinkX + 6, coldL.y + 14, 8, (coldR.y - coldL.y) - 28);
+      const sinkG = ctx.createLinearGradient(sinkX - 6, 0, sinkX + 14, 0);
+      sinkG.addColorStop(0, lab.isDark ? '#475569' : '#64748b');
+      sinkG.addColorStop(0.5, lab.isDark ? '#94a3b8' : '#cbd5e1');
+      sinkG.addColorStop(1, lab.isDark ? '#334155' : '#475569');
+      ctx.fillStyle = sinkG;
+      ctx.beginPath();
+      ctx.roundRect(sinkX + 6, coldL.y + 14, 8, (coldR.y - coldL.y) - 28, 2);
+      ctx.fill();
       for (let i = 0; i < 6; i++) {
         const fy = lerp(coldL.y + 22, coldR.y - 22, i / 5);
-        ctx.fillRect(sinkX - 6, fy - 2, 14, 4);
+        ctx.beginPath();
+        ctx.roundRect(sinkX - 6, fy - 2, 14, 4, 1.5);
+        ctx.fill();
       }
       // Subtle frost crystals on heatsink ONLY when T₂ ≤ 0 °C (strictly physically accurate!)
       if (state.tCold <= 0) {
-        ctx.fillStyle = 'rgba(224, 242, 254, 0.85)';
+        ctx.save();
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.90)';
+        ctx.shadowColor = '#bae6fd';
+        ctx.shadowBlur = 5;
         for (let i = 0; i < 6; i++) {
           const fy = lerp(coldL.y + 22, coldR.y - 22, i / 5);
           ctx.beginPath();
           ctx.arc(sinkX - 7, fy, 2.5, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
       }
 
       // Conducting wall / metallic rod with live temperature-color gradient (hot -> cold)
@@ -850,12 +948,18 @@ export const GRADE9_HEAT_SCIENCE = [
       const wBR = lab.toScreen(halfW, -halfH);
       const slabW = wBR.x - wTL.x;
       const slabH = wBR.y - wTL.y;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+      ctx.shadowBlur = 10;
       const grad = ctx.createLinearGradient(wTL.x, 0, wBR.x, 0);
       grad.addColorStop(0, '#ef4444');
       grad.addColorStop(0.5, '#f59e0b');
       grad.addColorStop(1, '#3b82f6');
       ctx.fillStyle = grad;
-      ctx.fillRect(wTL.x, wTL.y, slabW, slabH);
+      ctx.beginPath();
+      ctx.roundRect(wTL.x, wTL.y, slabW, slabH, 3);
+      ctx.fill();
+      ctx.restore();
 
       // Material-specific subtle surface texture overlay inside slab
       ctx.save();

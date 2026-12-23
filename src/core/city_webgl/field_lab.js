@@ -1,38 +1,34 @@
-import { journalCSV, renderComparison } from './field_journal.js';
+import { renderComparison } from './field_journal.js';
+import { installScenarios } from './field_scenarios.js';
+import { districts, quayEast } from './district_layout.js';
 import { drawLens } from './lens.js';
-import { createVersionedStorage } from './city_store.js';
+import { measurementBook, renderBookList } from '../measurement_book.js';
 import { stations, stationComparison } from './stations.js';
+import { getFieldLocale, setFieldLocale, t, fieldNumber as format } from './field_i18n.js';
+import './field_strings.js';
 export function installFieldLab(shell, api) {
   const panel = shell.querySelector('#fieldLab');
   const find = (id) => shell.querySelector('#' + id);
-  const store = createVersionedStorage('ege_lab_notes', { fallback: () => ({}) });
-  const notes = store.read() || {};
-  const notebook = createVersionedStorage('ege_measurements', { fallback: () => [] });
-  const records = Array.isArray(notebook.read()) ? notebook.read() : [];
-  // Earlier bridge trials stored weight (N). Preserve the measured tension
-  // by using the equivalent mass at the gravity recorded with each trial.
-  for (const r of records) {
-    if (r.id === 'bridge' && !r.secondaryUnit) {
-      r.secondary = (r.secondary ?? 1000) / (r.gravity || 9.81);
-      r.secondaryUnit = 'kg';
-    }
+  const book = measurementBook();
+  const { records, notes, pending } = book;
+  function storageStatus() {
+    find('storageStatus').textContent = '';
+    find('storageAlert').hidden = pending.size === 0;
+    if (pending.size && panel.hidden) api.storageWarning(t('field.title'), t('field.error'));
   }
   function record(title, value, data = {}) {
-    records.unshift({ title, value, ...data });
-    records.splice(60);
-    notebook.write(records);
+    book.add({ source: 'city', title, value, ...data });
+    storageStatus();
     renderNotes();
   }
+  const lastBrake = () => records.find((r) => r.scenario === 'brake' && Number.isFinite(r.speed));
   function renderNotes() {
+    find('roadLab').hidden = !lastBrake();
+    find('storageLimit').textContent = t('field.limit', { limit: book.limit });
     renderComparison(find, records, station());
     find('exportNotes').disabled = !records.length;
-    find('log').replaceChildren(
-      ...records.map(({ title, value }) => {
-        const row = document.createElement('li');
-        row.textContent = title + ' · ' + value;
-        return row;
-      })
-    );
+    find('exportJSON').disabled = !records.length && !Object.keys(notes).length;
+    renderBookList(find('log'));
   }
   const day = Math.floor(Date.now() / 86400000);
   let route = false;
@@ -41,62 +37,107 @@ export function installFieldLab(shell, api) {
     history = [],
     nextSample = 0;
   const station = () => stations[selected];
-  const format = (x) => Number(x.toFixed(3)).toLocaleString('tr');
-  const settings = { rate: 1, step: 0, gravity: 9.81, friction: 0.7, density: 1.225, temp: 20 };
+
+  const settings = { rate: 1, step: 0, gravity: 10, friction: 0.7, density: 1.225, temp: 20 };
   panel.innerHTML = `
-    <div class="field-head"><strong>Bilim Kordonu</strong><button id="fieldClose" aria-label="Kapat">×</button></div>
-    <p id="classBanner" role="status" hidden>Öğretmen simülasyonu duraklattı.</p>
-    <nav class="field-tabs" aria-label="Kordon bölümleri">
-      <button data-page="experiment">Deney</button><button data-page="environment">Çevre</button>
-      <button data-page="journal">Defter</button><button data-page="classroom">Sınıf</button>
+    <div class="field-head"><strong data-msg="title"></strong><select id="fieldLocale" aria-label="Dil / Language"><option value="tr">TR</option><option value="en">EN</option></select><button type="button" id="fieldClose" data-aria="close">×</button></div>
+    <p id="classBanner" role="status" hidden data-msg="paused"></p>
+    <nav class="field-tabs" data-aria="tabs">
+      <button type="button" data-page="experiment" data-msg="experiment"></button><button type="button" data-page="environment" data-msg="environment"></button>
+      <button type="button" data-page="journal" data-msg="journal"></button><button type="button" data-page="classroom" data-msg="class"></button>
     </nav>
+    <div id="storageStatus" role="status"></div>
+    <aside id="storageAlert" hidden>
+      <p role="alert" data-msg="error"></p>
+      <button type="button" id="retryStorage" data-msg="retry"></button>
+      <button type="button" id="backupCSV">CSV</button>
+      <button type="button" id="backupJSON">JSON</button>
+    </aside>
     <section id="experiment">
     <small id="progress"></small>
-    <div class="field-row"><select id="gradeFilter" aria-label="Sınıf düzeyi"><option value="">Tüm sınıflar</option>
+    <div class="field-row" id="scenarioTools">
+      <select id="scenario" data-aria="scenario">
+        <option value="direct" data-msg="scenario"></option>
+        <option value="rain" data-msg="rain"></option>
+        <option value="energy" data-msg="energy"></option>
+        <option value="drive" data-msg="road"></option>
+        <option value="impact" data-msg="impact"></option>
+        <option value="cargo" data-msg="cargo"></option>
+      </select>
+      <button type="button" id="startScenario" hidden data-msg="begin"></button>
+    </div>
+    <small id="scenarioHint" role="status"></small>
+    <div class="field-row"><select id="gradeFilter" data-aria="grades"><option value="" data-msg="allGrades"></option>
       ${[9, 10, 11, 12].map((n) => `<option value="${n}">${n}. sınıf</option>`).join('')}</select>
-      <button id="nextStop">Sonraki durak →</button></div>
-    <label>Deney istasyonu<select id="station">${stations.map((s, i) => `<option value="${i}">${i + 1} · ${s.name}</option>`).join('')}</select></label>
-    <small id="curriculum"></small><div class="field-row"><button id="go">Yakından gör</button><button id="walk">Burada yürü</button></div>
-    <dialog id="mapList" aria-label="Fizik Şehri haritası">
-      <div class="field-head"><strong>Fizik Şehri</strong><button id="mapClose">Kapat</button></div>
-      <label>Konu<select id="mapFilter"><option value="">Tüm konular</option>${[...new Set(stations.map((s) => s.topic))].map((t) => `<option>${t}</option>`).join('')}</select></label>
-      <button id="zoomMap">Haritayı büyüt</button><div class="map-window"><canvas id="districtMap" width="920" height="432" role="img" aria-label="Kampüsler ve Kordon istasyonları" aria-describedby="mapSummary"></canvas></div>
+      <button type="button" id="nextStop" data-msg="next"></button></div>
+    <label><span data-msg="station"></span><select id="station">${stations.map((s, i) => `<option value="${i}">${i + 1} · ${s.name}</option>`).join('')}</select></label>
+    <small id="curriculum"></small><div class="field-row"><button type="button" id="go" data-msg="go"></button><button type="button" id="walk" data-msg="walk"></button></div>
+    <dialog id="mapList" data-aria="mapLabel">
+      <div class="field-head"><strong data-msg="mapTitle"></strong><button type="button" id="mapClose" data-msg="close"></button></div>
+      <label><span data-msg="topic"></span><select id="mapFilter"><option value="" data-msg="topics"></option>${[...new Set(stations.map((s) => s.topic))].map((t) => `<option>${t}</option>`).join('')}</select></label>
+      <button type="button" id="zoomMap">Haritayı büyüt</button><div class="map-window"><canvas id="districtMap" width="920" height="432" role="img" data-aria="overview" aria-describedby="mapSummary"></canvas></div>
       <p id="mapSummary" role="status"></p>
-      <div class="map-body"><section><h3>Kampüs</h3><div id="west"></div></section>
-      <section><h3>Bilim Kordonu</h3><div id="east"></div></section></div>
+      <div class="map-body"><section><h3 data-msg="campus"></h3><div id="west"></div></section>
+      <section><h3 data-msg="title"></h3><div id="east"></div></section></div>
     </dialog>
-    <details><summary>İlk gezi ve rehber</summary><p>Gezi menüsünden haritayı aç ve bir durak seç. Yaklaşmak için “Yakından gör”, yürümek için “Burada yürü” düğmesini kullan. E ile istasyonu aç. Tahmin yaz, deneyi çalıştır ve değişimin yönünü yorumla. 3B modeller şematiktir.</p></details>
-    <button id="ride">Hız trenine bin</button>
-    <div class="lab-task"><p id="task"></p><button id="askGuide">İpucu</button><p id="hint" role="status" hidden></p></div>
-    <label>Çalışma biçimi<select id="challenge"><option value="free">Serbest deney</option><option value="target">Hedefe ulaş</option></select></label>
+    <details><summary data-msg="intro"></summary><p data-msg="help"></p></details>
+    <button type="button" id="ride" data-msg="ride"></button>
+    <div class="lab-task"><p id="task"></p><button type="button" id="askGuide" data-msg="hint"></button><p id="hint" role="status" hidden></p></div>
+    <label><span data-msg="mode"></span><select id="challenge"><option value="free" data-msg="free"></option><option value="target" data-msg="target"></option></select></label>
     <small id="target"></small>
     <label><span id="parameter"></span><input type="range" id="variable"></label>
     <label id="extraInput" hidden><span id="secondLabel"></span><input type="range" id="secondary"></label>
-    <button id="conditions" hidden></button>
+    <button type="button" id="conditions" hidden></button>
     <label id="guessLabel">Tahmin<input id="guess" inputmode="decimal" placeholder="Sayısal değer"></label>
-    <div class="field-row"><button id="run">Deneyi çalıştır</button><button id="repeat">Sıfırla</button></div>
+    <div class="field-row"><button type="button" id="run" data-msg="run"></button><button type="button" id="repeat" data-msg="reset"></button></div>
     <p id="result" role="status"></p>
-    <details id="model" hidden><summary>Modeli ve formülü incele</summary><p id="formula"></p></details>
+    <button type="button" id="rainRepeat" hidden data-msg="wetButton"></button>
+    <details id="model" hidden><summary data-msg="model"></summary><p id="formula"></p></details>
     <canvas id="lens" role="img" aria-describedby="result" hidden width="300" height="124" aria-label="İstasyonun şematik fizik görünümü"></canvas>
-    <div id="compare" hidden><label><span id="prediction"></span><select id="conclusion"><option value="">Yorumunu seç</option><option value="1">Artar</option><option value="-1">Azalır</option><option value="0">Değişmez</option></select></label><button id="save">Sonucu kaydet</button></div>
-    <button id="fullLab">Tam laboratuvarda incele →</button>
-    <div class="field-row"><button id="room">Başarı odam</button><button id="myLab">Kişisel laboratuvarım</button></div>
+    <div id="compare" hidden><label><span id="prediction"></span><select id="conclusion"><option value="" data-msg="choose"></option><option value="1" data-msg="more"></option><option value="-1" data-msg="less"></option><option value="0" data-msg="same"></option></select></label><button type="button" id="save" data-msg="save"></button></div>
+    <button type="button" id="fullLab" data-msg="full"></button>
+    <div class="field-row"><button type="button" id="room" data-msg="room"></button><button type="button" id="myLab" data-msg="lab"></button></div>
     </section>
-    <section id="journal" hidden><h3 id="historyTitle"></h3>
-      <canvas width="640" height="292" id="plot" role="img" aria-describedby="historyTable" aria-label="Son beş denemenin sonuçları, ayrıntılar tabloda"></canvas>
+    <section id="journal" hidden><button type="button" id="roadLab" hidden data-msg="roadLab"></button><h3 id="historyTitle"></h3>
+      <canvas width="640" height="292" id="plot" role="img" aria-describedby="historyTable" data-aria="plot"></canvas>
       <div class="table-wrap"><table id="historyTable"></table></div>
-      <button id="exportNotes">Ölçümleri indir (CSV)</button>
-      <h4>Tamamlanan deneyler</h4><div id="notes"></div><h4>Son ölçümler</h4><ol id="log"></ol></section>
+      <p id="storageLimit"></p>
+      <button type="button" id="exportNotes" data-msg="csv"></button> <button type="button" id="exportJSON" data-msg="json"></button>
+      <h4 data-msg="completed"></h4><div id="notes"></div><h4 data-msg="recent"></h4><ol id="log"></ol></section>
     <section id="environmentPage" hidden>
     <div id="environment"></div>
-    <details><summary>Fizik gözlüğü ve zaman</summary>
-      <button id="vectors">Vektörleri aç / kapat</button>
-      <label>Zaman<select id="time"><option value="1">Normal</option><option value=".25">Ağır çekim</option><option value="0">Duraklat</option></select></label>
-      <button id="frame">Bir kare ilerlet</button>
-      <canvas id="trace" width="280" height="68" aria-label="Monoray sürat grafiği"></canvas>
+    <details><summary data-msg="timeTitle"></summary>
+      <button type="button" id="vectors" data-msg="vectors"></button>
+      <label><span data-msg="time"></span><select id="time"><option value="1" data-msg="normal"></option><option value=".25" data-msg="slow"></option><option value="0" data-msg="pause"></option></select></label>
+      <button type="button" id="frame" data-msg="step"></button>
+      <canvas id="trace" width="280" height="68" data-aria="trace"></canvas>
       <small id="traceText"></small>
     </details>
     </section><section id="classroom" hidden></section>`;
+  let resultKey = '',
+    resultValues = {},
+    missed = false;
+  function report(key, values = {}) {
+    resultKey = key;
+    resultValues = values;
+    const resEl = find('result');
+    resEl.classList.remove('is-exact', 'is-close', 'is-miss');
+    let text = values;
+    let extra = '';
+    if (key === 'field.result') {
+      const diff = Math.abs(values.y - values.guess);
+      const pct = Math.abs(values.y) > 1e-9 ? (diff / Math.abs(values.y)) * 100 : diff === 0 ? 0 : null;
+      text = {
+        value: format(values.y) + ' ' + station().output,
+        difference: format(diff) + ' ' + station().output
+      };
+      if (pct !== null) {
+        extra = ' (' + (getFieldLocale() === 'en' ? format(pct, 1) + '%' : '%' + format(pct, 1)) + ')';
+        resEl.classList.add(pct <= 1 ? 'is-exact' : pct <= 10 ? 'is-close' : 'is-miss');
+      }
+    }
+    resEl.textContent = key ? t(key, text) + extra + (missed ? ' · ' + t('field.miss') : '') : '';
+  }
   function page(id) {
     for (const button of panel.querySelectorAll('[data-page]')) {
       const key = button.dataset.page;
@@ -111,17 +152,21 @@ export function installFieldLab(shell, api) {
     panel.scrollTop = 0;
   }
   panel.querySelectorAll('[data-page]').forEach((b) => (b.onclick = () => page(b.dataset.page)));
-  find('exportNotes').onclick = () => {
-    const url = URL.createObjectURL(
-      new Blob([journalCSV(records, stations)], { type: 'text/csv;charset=utf-8' })
-    );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'kordon-olcumler.csv';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  find('exportNotes').onclick = find('backupCSV').onclick = () => book.download('csv');
+  find('exportJSON').onclick = find('backupJSON').onclick = () => book.download('json');
+  find('retryStorage').onclick = () => {
+    book.retry();
+    storageStatus();
+    if (!pending.size) {
+      if (resultKey === 'field.session') report('');
+      find('storageStatus').textContent = t('field.restored');
+    }
   };
-  find('fullLab').onclick = () => api.fullLab(station().simCode);
+  find('fullLab').onclick = () => {
+    const s = station(),
+      x = +find('variable').value;
+    api.fullLab(s, x, { ...settings }, find('lens').hidden ? null : s.solve(x, settings));
+  };
   const filtered = () =>
     stations.filter((s) => !find('gradeFilter').value || s.grade === +find('gradeFilter').value);
   function applyFilter() {
@@ -174,7 +219,6 @@ export function installFieldLab(shell, api) {
     page('environment');
     find(environmentControls[station().id]).focus();
   };
-  renderNotes();
   find('drive').onclick = () => {
     close();
     api.drive();
@@ -186,13 +230,30 @@ export function installFieldLab(shell, api) {
     find('hint').scrollIntoView({ block: 'nearest' });
   }
   find('askGuide').onclick = hint;
+  function syncCompletionMarks() {
+    stations.forEach((s, i) => {
+      const prefix = (notes[s.id] ? '✓ ' : '') + (i + 1) + ' · ' + s.name;
+      const opt = find('station').options[i];
+      if (opt) opt.textContent = prefix;
+      const stop = find('east').children[i];
+      if (stop) {
+        const location = document.createElement('small');
+        location.textContent = districts[s.district][getFieldLocale()];
+        stop.replaceChildren(document.createTextNode(prefix), location);
+        stop.style.borderInlineStart =
+          '4px solid #' + districts[s.district].color.toString(16).padStart(6, '0');
+      }
+    });
+  }
   function progress() {
     const done = stations.filter((s) => notes[s.id]);
-    find('progress').textContent =
-      `Günün deneyi · ${stations[day % stations.length].name}  /  ${done.length}⁄${stations.length} tamamlandı`;
-    find('notes').textContent =
-      done.map((s) => s.name + ' · ' + notes[s.id]).join(' • ') ||
-      'Bir deneyi tamamlamak için sonucu yorumla ve kaydet.';
+    find('progress').textContent = t('field.progress', {
+      name: stations[day % stations.length].name,
+      done: done.length,
+      total: stations.length
+    });
+    find('notes').textContent = done.map((s) => s.name + ' · ' + notes[s.id]).join(' • ') || t('field.empty');
+    syncCompletionMarks();
   }
   function goal() {
     const s = station();
@@ -202,8 +263,13 @@ export function installFieldLab(shell, api) {
     return s.solve(s.low + step * s.step, settings);
   }
   find('challenge').onchange = reset;
-  function reset() {
-    formula(false);
+  function describe() {
+    const s = station();
+    find('curriculum').textContent = t('field.grade', { n: s.grade }) + ' · ' + s.code + ' · ' + s.topic;
+    find('curriculum').textContent += ' · ' + districts[s.district][getFieldLocale()];
+    find('task').textContent = s.question;
+    find('guessLabel').firstChild.nodeValue = t('field.guess') + ' (' + s.output + ')';
+    find('parameter').textContent = s.parameter + ' · ' + format(+find('variable').value) + ' ' + s.unit;
     const control = environmentControls[station().id];
     const gravity = 'g = ' + format(settings.gravity) + ' m/s²';
     const values = {
@@ -213,27 +279,33 @@ export function installFieldLab(shell, api) {
       temp: format(settings.temp) + ' °C'
     };
     find('conditions').hidden = !control;
-    if (control) find('conditions').textContent = values[control] + ' · Çevrede değiştir';
+    if (control) find('conditions').textContent = values[control] + ' · ' + t('field.adjust');
     const extra = station().secondary;
     settings.secondary = extra ? +find('secondary').value : undefined;
     find('extraInput').hidden = !extra;
     if (extra)
       find('secondLabel').textContent = extra.label + ' · ' + format(settings.secondary) + ' ' + extra.unit;
-    find('lens').hidden = true;
-    find('hint').hidden = true;
+
     find('target').textContent =
       find('challenge').value === 'target'
-        ? 'Hedef ' + format(goal()) + ' ' + station().output + ' · Tolerans %3'
+        ? t('field.goal', { value: format(goal()) + ' ' + station().output })
         : '';
+  }
+  function reset() {
+    describe();
+    formula(false);
+    missed = false;
     trial = null;
+    find('lens').hidden = true;
+    find('hint').hidden = true;
     find('compare').hidden = true;
     find('conclusion').value = '';
     find('guess').value = '';
-    find('result').textContent = '';
-    find('parameter').textContent =
-      station().parameter + ' · ' + find('variable').value + ' ' + station().unit;
+    report('');
   }
+  let scenarios;
   function select(i, focus = true) {
+    scenarios?.clear();
     selected = i;
     const s = station();
     find('ride').hidden = i !== 0;
@@ -242,19 +314,18 @@ export function installFieldLab(shell, api) {
       find('gradeFilter').value = '';
       applyFilter();
     }
-    find('curriculum').textContent = s.grade + '. sınıf · ' + s.code + ' · ' + s.topic;
-    find('task').textContent = s.question;
     if (s.secondary) {
       const { min, max, step, initial } = s.secondary;
       Object.assign(find('secondary'), { min, max, step, value: initial });
     }
     Object.assign(find('variable'), { min: s.low, max: s.high, step: s.step, value: s.initial });
-    find('guessLabel').firstChild.nodeValue = 'Tahmin (' + s.output + ')';
     reset();
     if (focus) api.focus(s);
   }
   const open = () => {
     panel.hidden = false;
+    storageStatus();
+    renderNotes();
     page('experiment');
     shell.querySelector('#fieldButton').setAttribute('aria-expanded', 'true');
     panel.scrollTop = 0;
@@ -298,14 +369,19 @@ export function installFieldLab(shell, api) {
       }
     })),
     ...stations.map((s, i) => ({
-      ...s,
+      id: s.id,
+      x: s.x,
+      z: s.z,
+      get topic() {
+        return s.topic;
+      },
       visit: () => {
         select(i);
         find('mapList').close();
       }
     }))
   ];
-  const px = (x) => (x + 206) * 1.92,
+  const px = (x) => (x + 206) * 1.77,
     py = (z) => (z + 210) * 1.12;
   function drawMap() {
     const ctx = map.getContext('2d');
@@ -331,7 +407,7 @@ export function installFieldLab(shell, api) {
     const terrain = api.terrain();
     if (terrain) {
       for (let z = -210; z <= 174; z += 2)
-        for (let x = -205; x < 254; x += 2) {
+        for (let x = -205; x <= quayEast; x += 2) {
           const t = terrain.tile(x, z);
           if (!t) continue;
           ctx.fillStyle = t === 1 ? '#327369' : '#265458';
@@ -341,8 +417,12 @@ export function installFieldLab(shell, api) {
     ctx.beginPath();
     ctx.moveTo(px(125), py(28));
     ctx.lineTo(px(221), py(28));
-    ctx.moveTo(px(221), py(-175));
-    ctx.lineTo(px(221), py(144));
+    ctx.moveTo(px(266), py(-242));
+    ctx.lineTo(px(221), py(-242));
+    ctx.lineTo(px(221), py(156));
+    ctx.lineTo(px(180), py(156));
+    ctx.lineTo(px(180), py(72));
+    ctx.lineTo(px(124), py(72));
     ctx.stroke();
     const pos = api.position(),
       goal = station();
@@ -367,12 +447,7 @@ export function installFieldLab(shell, api) {
     const count = stations.filter(
       (s) => !find('mapFilter').value || s.topic === find('mapFilter').value
     ).length;
-    find('mapSummary').textContent =
-      'Seçili durak · ' +
-      goal.name +
-      ' · ' +
-      count +
-      ' istasyon. Haritayı büyütebilir veya aşağıdaki listeden seçim yapabilirsin.';
+    find('mapSummary').textContent = t('field.summary', { name: goal.name, count });
     sites.forEach((c) => {
       c.width = 0;
       if (c.topic && find('mapFilter').value && c.topic !== find('mapFilter').value) return;
@@ -397,7 +472,7 @@ export function installFieldLab(shell, api) {
   };
   find('zoomMap').onclick = () => {
     const zoom = map.classList.toggle('zoom');
-    find('zoomMap').textContent = zoom ? 'Haritayı küçült' : 'Haritayı büyüt';
+    find('zoomMap').textContent = t(zoom ? 'field.shrink' : 'field.zoom');
     map.parentElement.scrollLeft = zoom ? map.parentElement.scrollWidth : 0;
   };
   map.onclick = (e) => {
@@ -429,7 +504,7 @@ export function installFieldLab(shell, api) {
   find('mapClose').onclick = () => find('mapList').close();
   find('route').onclick = () => {
     route = !route;
-    find('route').textContent = route ? 'Rotayı kaldır' : 'Rota çiz';
+    find('route').textContent = t(route ? 'field.clearRoute' : 'field.route');
     if (route) {
       api.route();
       close();
@@ -466,15 +541,22 @@ export function installFieldLab(shell, api) {
     api.lab();
   };
   find('secondary').oninput = find('variable').oninput = reset;
+  find('guess').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      find('run').click();
+    }
+  });
   find('repeat').onclick = () => select(selected, false);
   find('run').onclick = () => {
     formula(false);
     trial = null;
     find('lens').hidden = find('compare').hidden = true;
     find('conclusion').value = '';
+    missed = false;
     const raw = find('guess').value.trim().replace(',', '.');
     if (!raw || !Number.isFinite(+raw) || Math.abs(+raw) > 1e12) {
-      find('result').textContent = 'Önce sayısal bir tahmin yaz.';
+      report('field.invalid');
       return;
     }
     const s = station(),
@@ -483,17 +565,7 @@ export function installFieldLab(shell, api) {
     api.run(s, x, y);
     formula(true);
     const { from, to, direction } = stationComparison(s, x, settings);
-    find('prediction').textContent =
-      s.parameter +
-      ' ' +
-      format(from) +
-      ' ' +
-      s.unit +
-      ' değerinden ' +
-      format(to) +
-      ' ' +
-      s.unit +
-      ' değerine çıktığında diğer koşullar sabitken sonuç ne olur?';
+    prediction(s, from, to);
     trial = {
       x,
       y,
@@ -507,33 +579,33 @@ export function installFieldLab(shell, api) {
       direction
     };
     record(s.name, format(x) + ' ' + s.unit + ' → ' + format(y) + ' ' + s.output, { id: s.id, ...trial });
-    find('result').textContent =
-      `Model sonucu ${format(y)} ${s.output} · Mutlak fark ${format(Math.abs(y - trial.guess))} ${s.output}`;
+    const targetVal = goal();
+    missed = find('challenge').value === 'target' && Math.abs(y - targetVal) > Math.max(1e-6, Math.abs(targetVal) * 0.03);
+    report('field.result', { y, guess: trial.guess });
+    scenarios.observe(s, trial);
     drawLens(find('lens'), s, x, y, settings);
     find('lens').hidden = false;
-    if (find('challenge').value === 'target' && Math.abs(y - goal()) > goal() * 0.03) {
-      find('result').textContent += ' · Hedefe yaklaşmak için değişkeni ayarla.';
-      find('compare').hidden = true;
-      trial = null;
-      return;
-    }
-    find('compare').hidden = false;
-    find('result').scrollIntoView({ block: 'nearest' });
+
+    if (missed) trial = null;
+    find('compare').hidden = missed;
+    find(pending.size ? 'storageAlert' : 'result').scrollIntoView({ block: 'start' });
   };
   find('save').onclick = () => {
     if (!trial) return;
     if (find('conclusion').value !== String(trial.direction)) {
-      find('result').textContent = 'Formüle tekrar bak. İkinci bir değer deneyip karşılaştırabilirsin.';
+      report('field.again');
       return;
     }
     const s = station();
     notes[s.id] = format(trial.x) + ' ' + s.unit + ' → ' + format(trial.y) + ' ' + s.output;
-    store.write(notes);
+    book.saveNotes();
+    storageStatus();
 
     api.complete(s.id, trial);
     trial = null;
     progress();
-    find('result').textContent = 'Doğru yorum! ' + notes[s.id] + ' defterine eklendi.';
+    report(pending.size ? 'field.session' : 'field.saved', { value: notes[s.id] });
+    if (pending.size) find('storageAlert').scrollIntoView({ block: 'start' });
     find('compare').hidden = true;
   };
   find('vectors').onclick = api.vectors;
@@ -545,8 +617,83 @@ export function installFieldLab(shell, api) {
     find('time').value = '0';
     settings.step = 1 / 60;
   };
+  function prediction(s, from, to) {
+    find('prediction').textContent = t('field.question', {
+      label: s.parameter,
+      from: format(from) + ' ' + s.unit,
+      to: format(to) + ' ' + s.unit
+    });
+  }
+  function translate() {
+    panel.lang = getFieldLocale();
+    panel.setAttribute('aria-label', t('field.title'));
+    find('quayMenu').lang = panel.lang;
+    find('quayTools').lang = panel.lang;
+    find('quayMenu').setAttribute('aria-label', t('field.explore'));
+    const mode = find('cityLearningMode');
+    mode.setAttribute('aria-label', t('field.modeLabel'));
+    mode.lang = panel.lang;
+    mode.options[0].textContent = t('field.freeCity');
+    mode.options[1].textContent = t('field.lesson');
+    find('fieldButtonLabel').textContent = t('field.open');
+    find('quayTools').title = t('field.explore');
+    find('cityDailyLabel').textContent = t('field.dailyLabel');
+    find('cityDailyAction').textContent = t('field.dailyAction');
+    find('cityDailyTitle').textContent = stations[day % stations.length].name;
+    find('fieldLocale').value = panel.lang;
+    panel.querySelectorAll('[data-msg]').forEach((el) => (el.textContent = t('field.' + el.dataset.msg)));
+    panel
+      .querySelectorAll('[data-aria]')
+      .forEach((el) => el.setAttribute('aria-label', t('field.' + el.dataset.aria)));
+    find('guess').placeholder = t('field.number');
+    find('trace').setAttribute('aria-describedby', 'traceText');
+    for (const [id, k] of Object.entries({
+      quayToolsLabel: 'tools',
+      map: 'map',
+      drive: 'drive',
+      overlook: 'view',
+      route: route ? 'clearRoute' : 'route',
+      zoomMap: map.classList.contains('zoom') ? 'shrink' : 'zoom'
+    })) {
+      find(id).textContent = t('field.' + k);
+    }
+    for (const o of find('gradeFilter').options)
+      if (o.value) o.textContent = t('field.grade', { n: o.value });
+    syncCompletionMarks();
+    [...new Set(stations.map((s) => s.topic))].forEach(
+      (topic, i) => (find('mapFilter').options[i + 1].textContent = topic)
+    );
+    describe();
+    progress();
+    renderNotes();
+    if (!find('hint').hidden) find('hint').textContent = station().hint;
+    if (!find('lens').hidden) {
+      const s = station(),
+        x = +find('variable').value;
+      find('formula').textContent = s.formula;
+      drawLens(find('lens'), s, x, s.solve(x, settings), settings);
+      const { from, to } = stationComparison(s, x, settings);
+      prediction(s, from, to);
+    }
+    report(resultKey, resultValues);
+    if (find('storageStatus').textContent) find('storageStatus').textContent = t('field.restored');
+  }
+  find('fieldLocale').onchange = (event) => {
+    setFieldLocale(event.target.value);
+    translate();
+    scenarios.refresh();
+    api.refreshLanguage();
+  };
+  scenarios = installScenarios({ find, select, record, settings, page, lastBrake }, api);
   select(selected, false);
+  translate();
   return {
+    page,
+    setLesson(enabled) {
+      if (enabled && find('scenario').value === 'cargo') scenarios.clear();
+      find('scenario').querySelector('[value=cargo]').hidden = enabled;
+      find('scenario').querySelector('[value=cargo]').disabled = enabled;
+    },
     get visible() {
       return !panel.hidden;
     },
@@ -562,9 +709,9 @@ export function installFieldLab(shell, api) {
     record,
     hint,
     find,
-    sample(t, v) {
-      if (panel.hidden || t < nextSample) return;
-      nextSample = t + 0.2;
+    sample(elapsed, v) {
+      if (panel.hidden || find('environmentPage').hidden || elapsed < nextSample) return;
+      nextSample = elapsed + 0.2;
       history.push(v);
       if (history.length > 70) history.shift();
       const c = find('trace').getContext('2d');
@@ -574,8 +721,7 @@ export function installFieldLab(shell, api) {
       c.beginPath();
       history.forEach((speed, i) => c.lineTo(i * 4, 66 - speed * 1.7));
       c.stroke();
-      find('traceText').textContent =
-        'Monoray · ' + format(v) + ' m/s · Son ' + history.length + ' örnek · Ölçek 0–38 m/s';
+      find('traceText').textContent = t('field.sample', { speed: format(v), count: history.length });
     }
   };
 }

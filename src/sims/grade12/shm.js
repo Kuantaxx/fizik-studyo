@@ -23,7 +23,7 @@ export const GRADE12_SHM = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: true,
-    title: 'Yay Sabiti Deneyi (Hooke Yasası)',
+    title: 'Yay Sabiti Deneyi',
     skill: 'FBAB7 • Deney Yapma',
     outcome: 'Farklı yaylar için uygulanan kuvvet ve uzanım ölçümleri yapar; elde ettiği kuvvet-uzanım grafiklerini karşılaştırarak yay sabitini tanımlar.',
     context: 'Laboratuvar askı düzeneğindeki üç farklı yayın ucuna aynı kütleleri asarak veya kütleyi aşağı çekerek uzanım farklarını gözlemleyin ve yayların sertliğini karşılaştırın.',
@@ -56,9 +56,9 @@ export const GRADE12_SHM = [
       { id: 'cekme', label: 'Ek Kuvvet', min: 0, max: 20, step: 1, default: 0, unit: 'N' }
     ],
     presets: [
-      { label: 'Yay A (Standart)', values: { yay: 'a', kutle: 1.0, cekme: 0 } },
-      { label: 'Yay B (Karşılaştır)', values: { yay: 'b', kutle: 1.0, cekme: 0 } },
-      { label: 'Yay C (Ağır Yük)', values: { yay: 'c', kutle: 2.5, cekme: 10 } }
+      { label: 'Yay A', values: { yay: 'a', kutle: 1.0, cekme: 0 } },
+      { label: 'Yay B', values: { yay: 'b', kutle: 1.0, cekme: 0 } },
+      { label: 'Yay C', values: { yay: 'c', kutle: 2.5, cekme: 10 } }
     ],
     probe: {
       question: 'Aynı kütle asıldığında Yay A, Yay B’den daha fazla uzuyorsa hangi yayın sertliği (yay sabiti) daha büyüktür ve grafiği nasıldır?',
@@ -302,11 +302,23 @@ export const GRADE12_SHM = [
       const ph = pBR.y - pTL.y;
       ctx.save();
       const darkPlot = lab.isDark;
-      ctx.fillStyle = darkPlot ? 'rgba(9, 14, 28, 0.86)' : 'rgba(255, 255, 255, 0.96)';
-      ctx.strokeStyle = darkPlot ? '#475569' : '#cbd5e1';
-      ctx.lineWidth = 1.6;
+      ctx.fillStyle = darkPlot ? 'rgba(0, 0, 0, 0.34)' : 'rgba(15, 23, 42, 0.08)';
       ctx.beginPath();
-      ctx.roundRect(pTL.x, pTL.y, pw, ph, 8);
+      ctx.roundRect(pTL.x, pTL.y + 3, pw, ph, 9);
+      ctx.fill();
+      const plotBg = ctx.createLinearGradient(0, pTL.y, 0, pTL.y + ph);
+      if (darkPlot) {
+        plotBg.addColorStop(0, 'rgba(15, 23, 42, 0.92)');
+        plotBg.addColorStop(1, 'rgba(8, 13, 25, 0.95)');
+      } else {
+        plotBg.addColorStop(0, '#ffffff');
+        plotBg.addColorStop(1, '#f7faf9');
+      }
+      ctx.fillStyle = plotBg;
+      ctx.strokeStyle = darkPlot ? 'rgba(148, 163, 184, 0.32)' : '#b9cbc7';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.roundRect(pTL.x, pTL.y, pw, ph, 9);
       ctx.fill();
       ctx.stroke();
 
@@ -365,13 +377,41 @@ export const GRADE12_SHM = [
         ctx.setLineDash([]);
       }
 
-      // Live operating dot on active spring curve
+      // Subtle ½kx² elastic potential energy triangle fill under active spring working point
       const dotX = gx0 + clamp(eqExt / maxX, 0, 1) * gw;
       const dotY = gy0 - clamp(force / maxF, 0, 1) * gh;
+      ctx.save();
+      ctx.globalAlpha = darkPlot ? 0.16 : 0.12;
+      ctx.fillStyle = activeSpring.color;
+      ctx.beginPath();
+      ctx.moveTo(gx0, gy0);
+      ctx.lineTo(dotX, dotY);
+      ctx.lineTo(dotX, gy0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Live glowing operating dot on active spring curve with guide crosshair
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = activeSpring.color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(dotX, gy0);
+      ctx.lineTo(dotX, dotY);
+      ctx.moveTo(gx0, dotY);
+      ctx.lineTo(dotX, dotY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = activeSpring.color;
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 9.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.globalAlpha = 1;
       ctx.fillStyle = activeSpring.color;
       ctx.beginPath();
-      ctx.arc(dotX, dotY, 5.5, 0, Math.PI * 2);
+      ctx.arc(dotX, dotY, 5.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.6;

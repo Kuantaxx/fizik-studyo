@@ -5,21 +5,37 @@
 import { clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichText } from '../../core/canvas2d.js';
 
-/** Helper: draw crisp metallic circuit wire polyline */
+/** Helper: draw crisp studio insulated circuit wire polyline with soft shadow & top glint */
 function drawWire(lab, pts, color = null, width = 3) {
   const ctx = lab.ctx;
+  const strokeCol = color || lab.colors.metal;
+  const trace = (oy = 0) => {
+    ctx.beginPath();
+    pts.forEach(([wx, wy], i) => {
+      const p = lab.toScreen(wx, wy);
+      if (i === 0) ctx.moveTo(p.x, p.y + oy);
+      else ctx.lineTo(p.x, p.y + oy);
+    });
+  };
   ctx.save();
-  ctx.strokeStyle = color || lab.colors.metal;
-  ctx.lineWidth = width;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  pts.forEach(([wx, wy], i) => {
-    const p = lab.toScreen(wx, wy);
-    if (i === 0) ctx.moveTo(p.x, p.y);
-    else ctx.lineTo(p.x, p.y);
-  });
+  if (width >= 4.5) {
+    ctx.strokeStyle = lab.isDark ? 'rgba(0, 0, 0, 0.36)' : 'rgba(15, 23, 42, 0.14)';
+    ctx.lineWidth = width + 1.5;
+    trace(2.2);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = strokeCol;
+  ctx.lineWidth = width;
+  trace(0);
   ctx.stroke();
+  if (width >= 3.2 && strokeCol !== lab.colors.metal) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.lineWidth = Math.max(0.8, width * 0.26);
+    trace(-width * 0.18);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -129,14 +145,20 @@ function drawCurrentDots(lab, pts, phase, spacingWorld = 0.85, color = PALETTE.a
         const sp = lab.toScreen(wx, wy);
 
         ctx.fillStyle = color;
-        ctx.globalAlpha = 0.28;
+        ctx.globalAlpha = 0.22;
         ctx.beginPath();
-        ctx.arc(sp.x, sp.y, radius * 1.9, 0, Math.PI * 2);
+        ctx.arc(sp.x, sp.y, radius * 2.2, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.globalAlpha = 0.96;
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.arc(sp.x - radius * 0.18, sp.y - radius * 0.18, Math.max(0.7, radius * 0.44), 0, Math.PI * 2);
         ctx.fill();
         break;
       }
@@ -337,19 +359,26 @@ function drawResistorH(lab, wx, wy, wWorld = 2.0, heatGlow = 0, label = 'R', ohm
   ctx.fill();
   ctx.shadowColor = 'transparent';
 
-  // Crisp IEC color bands wrapped around resistor barrel
+  // Crisp IEC color bands wrapped around resistor barrel with cylindrical sheen
   const bandPositions = [0.22, 0.37, 0.52, 0.74];
-  const bandW = Math.max(4, bodyLen * 0.075);
+  const bandW = Math.max(4.5, bodyLen * 0.075);
   bandPositions.forEach((pos, idx) => {
     const bx = bodyX + bodyLen * pos;
     const bh = idx === 0 || idx === 3 ? bodyH * 0.92 : bodyH * 0.82;
     ctx.fillStyle = bands[idx];
     ctx.fillRect(bx, cy - bh * 0.5, bandW, bh);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.fillRect(bx, cy - bh * 0.5, bandW, bh * 0.28);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.20)';
+    ctx.fillRect(bx, cy + bh * 0.22, bandW, bh * 0.28);
   });
 
-  // Top glossy ceramic specular highlight streak
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+  // Top glossy ceramic specular highlight streak & machined lead collars
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.46)';
   ctx.fillRect(bodyX + 4, cy - bodyH * 0.36, bodyLen - 8, 2.5);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(bodyX - 2.5, cy - 4, 3, 8);
+  ctx.fillRect(bodyX + bodyLen - 0.5, cy - 4, 3, 8);
 
   // Clean outline
   ctx.strokeStyle = 'rgba(69, 26, 3, 0.45)';
@@ -370,7 +399,7 @@ export const GRADE10_ELECTRICITY = [
     theme: 'Elektrik',
     mode: '2d',
     supports3D: true,
-    title: 'Elektrik Devresi ve Potansiyel Farkı (Su Tesisatı Analojisi)',
+    title: 'Elektrik Devresi ve Potansiyel Farkı',
     skill: 'FBAB9 • Devre Analojisiyle Akıl Yürütme (KB2.16.3)',
     outcome: 'Su tesisatıyla benzetim kurarak potansiyel farkı, akım şiddetini ve direnci tanımlar.',
     context: 'Okul atölyesinde bir su tesisatı ve bir elektrik devresi var. Bu iki düzeneğin çalışmasında hangi benzerlikleri bulabilirsin?',
@@ -391,10 +420,10 @@ export const GRADE10_ELECTRICITY = [
       { id: 'resistance', label: 'Akış ve devre direnci', shortLabel: 'Direnç', min: 2, max: 12, step: 1, default: 4, unit: 'Ω / br' }
     ],
     presets: [
-      { label: 'Dengeli Akış (6 V / 4 Ω)', values: { drive: 6, resistance: 4 } },
-      { label: 'Yüksek Gerilim (12 V / 4 Ω)', values: { drive: 12, resistance: 4 } },
-      { label: 'Yüksek Direnç (6 V / 12 Ω)', values: { drive: 6, resistance: 12 } },
-      { label: 'Gerilimsiz (0 V)', values: { drive: 0, resistance: 4 } }
+      { label: 'Dengeli Akış', values: { drive: 6, resistance: 4 } },
+      { label: 'Yüksek Gerilim', values: { drive: 12, resistance: 4 } },
+      { label: 'Yüksek Direnç', values: { drive: 6, resistance: 12 } },
+      { label: 'Gerilimsiz', values: { drive: 0, resistance: 4 } }
     ],
     probe: {
       question: 'Kapalı su tesisatında elektriksel potansiyel farka hangi nicelik karşılık gelir?',
@@ -566,7 +595,7 @@ export const GRADE10_ELECTRICITY = [
         headers: ['Δp (kPa)', 'Debi (L/s)', 'V (V)', 'I (A)', 'Direnç (Ω)'],
         row: [st.drive, fmt(flow), st.drive, fmt(flow), r],
         plot: {
-          title: 'Akım (I) / Debi – Fark (ΔV, Δp) Grafiği',
+          title: 'Akım ve Debi – Potansiyel Farkı',
           xLabel: 'Potansiyel / Basınç Farkı (V, kPa)',
           yLabel: 'Akım (A) · Debi (L/s)',
           xMin: 0,
@@ -614,10 +643,10 @@ export const GRADE10_ELECTRICITY = [
       { id: 'R', label: 'Yük direnci', min: 2, max: 20, step: 1, default: 6, unit: 'Ω' }
     ],
     presets: [
-      { label: 'Düz Seri (2 pil · 6 Ω)', values: { connection: 'series', cellCount: 2, R: 6 } },
-      { label: 'Düz Seri (4 pil · 6 Ω)', values: { connection: 'series', cellCount: 4, R: 6 } },
-      { label: 'Ters Seri (2 pil · 6 Ω)', values: { connection: 'seriesOpposed', cellCount: 2, R: 6 } },
-      { label: 'Paralel (3 pil · 6 Ω)', values: { connection: 'parallel', cellCount: 3, R: 6 } }
+      { label: 'Düz Seri · İki Pil', values: { connection: 'series', cellCount: 2, R: 6 } },
+      { label: 'Düz Seri · Dört Pil', values: { connection: 'series', cellCount: 4, R: 6 } },
+      { label: 'Ters Seri', values: { connection: 'seriesOpposed', cellCount: 2, R: 6 } },
+      { label: 'Paralel', values: { connection: 'parallel', cellCount: 3, R: 6 } }
     ],
     probe: {
       question: 'Aynı yük direnci ile iki özdeş pil hangi bağlantıda daha yüksek gerilim sağlar?',
@@ -641,6 +670,24 @@ export const GRADE10_ELECTRICITY = [
       const top = 1.95;
       const bottom = -1.95;
       lab.drawCircuitPanel(-5.05, 3.52, 5.05, -3.57);
+      {
+        const { ctx } = lab;
+        const pTL = lab.toScreen(-5.05, 3.52);
+        const pBR = lab.toScreen(5.05, -3.57);
+        const cx = (pTL.x + pBR.x) * 0.5;
+        const cy = (pTL.y + pBR.y) * 0.5;
+        ctx.save();
+        const wash = ctx.createRadialGradient(cx, cy, 12, cx, cy, Math.max(80, (pBR.x - pTL.x) * 0.56));
+        wash.addColorStop(0, lab.isDark ? 'rgba(251, 191, 36, 0.08)' : 'rgba(245, 158, 11, 0.06)');
+        wash.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = wash;
+        ctx.fillRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y);
+        ctx.fillStyle = lab.isDark ? '#64748b' : '#94a3b8';
+        for (const [sx, sy] of [[pTL.x + 11, pTL.y + 11], [pBR.x - 11, pTL.y + 11], [pTL.x + 11, pBR.y - 11], [pBR.x - 11, pBR.y - 11]]) {
+          ctx.beginPath(); ctx.arc(sx, sy, 3.0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
       const title = (parallel ? 'Paralel bağlantı' : opposed ? 'Ters seri bağlantı' : 'Düz seri bağlantı') + ` (${n} pil)`;
       lab.queueLabel(title, 0, 3.05, { color: colors.text, bold: true, size: 15 });
 
@@ -768,7 +815,7 @@ export const GRADE10_ELECTRICITY = [
       { id: 'R', label: 'Direnç', min: 2, max: 40, step: 1, default: 10, unit: 'Ω' }
     ],
     presets: [
-      { label: 'Standart (12 V)', values: { V: 12, R: 10 } },
+      { label: 'Standart', values: { V: 12, R: 10 } },
       { label: 'Yüksek Akım', values: { V: 24, R: 4 } },
       { label: 'Düşük Akım', values: { V: 6, R: 30 } }
     ],

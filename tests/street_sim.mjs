@@ -13,8 +13,10 @@ for (let i = 0; i < 60 * 100; i++) {
   for (const c of world.cars) {
     assert.ok(Number.isFinite(c.x + c.z) && c.speed >= 0 && c.speed <= 10);
     states.add(c.state);
+    // Hidden return paths connect the tunnel exits offstage.
+    if (c.hidden) continue;
     for (const p of world.people) assert.ok(Math.hypot(c.x - p.x, c.z - p.z) > 2.6);
-    for (const d of world.cars) if (c !== d) assert.ok(Math.hypot(c.x - d.x, c.z - d.z) > 4.4);
+    for (const d of world.cars) if (c !== d && !d.hidden) assert.ok(Math.hypot(c.x - d.x, c.z - d.z) > 4.4);
   }
   for (const p of world.people) {
     states.add(p.state);

@@ -1,6 +1,22 @@
 import { playerCar, enamel } from './player_car.js';
 import { stations } from './stations.js';
 import { createTraffic } from './street_sim.js';
+import { registerFieldStrings, t } from './field_i18n.js';
+
+registerFieldStrings({
+  'cargo.exploreOnly': ['Sandık görevi serbest keşifte açılır.', 'The crate task is available in free exploration.'],
+  'cargo.walkFirst': ['Önce yaya moduna geç.', 'Switch to walking mode first.'],
+  'cargo.approach': ['Sandık limanın önünde, 4 m yakınına gel.', 'The crate is in front of the harbour; move within 4 m.'],
+  'cargo.delivered': [
+    'Teslim edildi! Yatayda {horizM} m sabit yükseklikte taşındı · Yer çekimine karşı yatay iş W = 0 J (F ⊥ Δx), düşey kaldırma işi W = m·g·h = {work} J. Köprüde halat gerilmesini incele.',
+    'Delivered! Carried {horizM} m horizontally at constant height · Horizontal work against gravity W = 0 J (F ⊥ Δx), vertical lifting work W = m·g·h = {work} J. Inspect cable tension at the bridge.'
+  ],
+  'cargo.lifted': [
+    'Sandık kaldırıldı (m = 10 kg, h = 1 m) · Düşey iş W = m·g·h = {work} J. Sabit yükseklikte asma köprü girişine taşı.',
+    'Crate lifted (m = 10 kg, h = 1 m) · Vertical work W = m·g·h = {work} J. Carry it at constant height to the suspension bridge entrance.'
+  ],
+  'cargo.dropped': ['Sandığı bıraktın.', 'You put the crate down.']
+});
 const PI = Math.PI;
 const paint = [0xe45739, 0x1a968b, 0x39599e, 0xdb9229, 0xe9e9db, 0x206187, 0xb24d58, 0x254842];
 const rubber = 0x1a202b,
@@ -66,13 +82,15 @@ export function createStreet(T, scene) {
     mesh.name = 'Kordon · ' + g.type;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.setColorAt(0, new T.Color());
+    mesh.instanceColor.setUsage(T.DynamicDrawUsage);
     scene.add(mesh);
-    const b = { mesh, n: 0 };
+    const b = { mesh, n: 0, cap: count };
     batches.push(b);
     return b;
   }
   const box = batch(roundedBox(T), 1100, new T.MeshStandardMaterial({ metalness: 0.22, roughness: 0.4 }));
-  const round = batch(new T.SphereGeometry(0.5, 10, 7), 2650);
+  const round = batch(new T.SphereGeometry(0.5, 10, 7), 2800);
   // Elliptical cross-sections follow the shoulders, collar, waist, jaw and brow.
   // Individual avatars reuse the same vertex buffers, animated in local space.
   function profile(rows) {
@@ -140,6 +158,34 @@ export function createStreet(T, scene) {
     96,
     new T.MeshBasicMaterial({ transparent: true, opacity: 0.22, depthWrite: false })
   );
+  const npcBeamData = new Uint8Array(32 * 32 * 4);
+  for (let j = 0; j < 32; j++)
+    for (let i = 0; i < 32; i++) {
+      const u = (i - 15.5) / 15.5;
+      const v = j / 31;
+      const spread = 0.3 + 0.65 * v;
+      const a = Math.exp(-((u / spread) ** 2) * 2.6) * Math.min(1, v * 5) * (1 - v) ** 1.65;
+      const k = (j * 32 + i) * 4;
+      npcBeamData[k] = 255;
+      npcBeamData[k + 1] = 238;
+      npcBeamData[k + 2] = 194;
+      npcBeamData[k + 3] = Math.round(a * 255);
+    }
+  const npcBeamTex = new T.DataTexture(npcBeamData, 32, 32, T.RGBAFormat);
+  npcBeamTex.colorSpace = T.SRGBColorSpace;
+  npcBeamTex.magFilter = T.LinearFilter;
+  npcBeamTex.needsUpdate = true;
+  const npcBeamMat = new T.MeshBasicMaterial({
+    map: npcBeamTex,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+    blending: T.AdditiveBlending
+  });
+  const npcBeamGeo = new T.PlaneGeometry(3.8, 12);
+  npcBeamGeo.rotateX(-PI / 2);
+  npcBeamGeo.translate(0, 0, -8.1);
+  const npcBeam = batch(npcBeamGeo, 12, npcBeamMat);
   function shadow(y, w, d) {
     part(0, y, 0, w, d, 1, 0x0a1723, -PI / 2, 0, 0, shade);
   }
@@ -154,6 +200,7 @@ export function createStreet(T, scene) {
     pivot.updateMatrix();
   }
   function emit(b, color) {
+    if (b.n >= b.cap) return;
     o.updateMatrix();
     o.matrix.premultiply(pivot.matrix);
     b.mesh.setMatrixAt(b.n, o.matrix);
@@ -236,7 +283,11 @@ export function createStreet(T, scene) {
     const bike = vehicle === 1,
       ride = vehicle > 0;
     const jacket = id < 100 && !ride && id % 3 === 1;
-    const hip = bike ? 1.05 : ride ? 1.15 : 0.99 + 0.042 * amount * Math.abs(Math.sin(phase));
+    // Mid-stance raises the pelvis. The lowest point is at double support.
+    const stretch = Math.abs(Math.sin(phase));
+    const hip = bike ? 1.05 : ride ? 1.15 : 0.99 - 0.043 * amount * stretch ** 2;
+    const guide = id >= 100;
+    const blink = !reducedMotion && (simTime + id * 0.83) % (3.2 + (id % 7) * 0.29) < 0.125;
     const z = bike ? 0.15 : 0;
     const headZ = ride ? -0.16 : -0.038;
     const head = hip + 0.698;
@@ -249,13 +300,22 @@ export function createStreet(T, scene) {
     if (near) {
       oval(0, head + 0.046, headZ + 0.089, 0.214, 0.204, 0.141, hair);
       oval(-0.034, head + 0.109, headZ - 0.071, 0.182, 0.085, 0.138, hair);
-      if (id % 3 === 2) {
+      if (!guide && !ride && id % 4 === 0) {
+        // A curved visor and a button crown on the everyday cap.
+        oval(0, head + 0.13, headZ, 0.272, 0.124, 0.303, color);
+        oval(0, head + 0.089, headZ - 0.133, 0.253, 0.024, 0.178, color, -0.19);
+        oval(0, head + 0.194, headZ, 0.025, 0.012, 0.025, rubber);
+      } else if (id % 3 === 2) {
         oval(0, head - 0.02, headZ + 0.128, 0.245, 0.336, 0.112, hair);
         oval(0, head + 0.104, headZ + 0.161, 0.145, 0.158, 0.127, hair);
       }
       for (const s of sides) {
-        oval(0.046 * s, head + 0.002, headZ - 0.113, 0.049, 0.021, 0.011, 0xffefe1);
-        oval(0.046 * s, head + 0.002, headZ - 0.119, 0.017, 0.019, 0.009, 0x301b16);
+        if (blink) {
+          oval(0.046 * s, head, headZ - 0.113, 0.049, 0.004, 0.011, hair);
+        } else {
+          oval(0.046 * s, head + 0.002, headZ - 0.113, 0.049, 0.021, 0.011, 0xffefe1);
+          oval(0.046 * s, head + 0.002, headZ - 0.119, 0.017, 0.019, 0.009, 0x301b16);
+        }
         limb(0.026 * s, head + 0.026, headZ - 0.119, 0.076 * s, head + 0.021, headZ - 0.095, 0.012, hair);
         oval(0.109 * s, head - 0.016, headZ, 0.032, 0.062, 0.04, skin);
         oval(0.106 * s, head + 0.056, headZ - 0.019, 0.033, 0.091, 0.104, hair);
@@ -296,7 +356,16 @@ export function createStreet(T, scene) {
         }
         part(0, hip + 0.305, 0.173, 0.385, 0.49, 0.23, 0x243950);
         part(0, hip + 0.233, 0.285, 0.32, 0.21, 0.072, 0x456485);
-      } else if (id >= 100) {
+      } else if (guide) {
+        // Safety piping follows the torso. ID and pocket stand proud of the cloth.
+        for (const side of sides) {
+          limb(0.154 * side, hip + 0.472, -0.137, 0.134 * side, hip + 0.091, -0.113, 0.03, 0xffdc74);
+          limb(0.154 * side, hip + 0.472, -0.137, 0.162 * side, hip + 0.505, 0.046, 0.031, 0xffdc74);
+          limb(0.162 * side, hip + 0.505, 0.046, 0.137 * side, hip + 0.091, 0.101, 0.03, 0xffdc74);
+        }
+        oval(0, hip + 0.087, -0.006, 0.404, 0.051, 0.313, 0xffdc74);
+        part(-0.103, hip + 0.212, -0.139, 0.093, 0.09, 0.027, 0x153b4b, 0, 0.32);
+        part(-0.103, hip + 0.25, -0.157, 0.094, 0.026, 0.016, 0x98acb5, 0, 0.32);
         part(0, hip + 0.312, -0.19, 0.097, 0.125, 0.012, 0xf6f7f9);
         part(0, hip + 0.346, -0.198, 0.087, 0.032, 0.006, 0x194664);
         part(0, hip + 0.306, -0.198, 0.062, 0.016, 0.006, 0xb23735);
@@ -304,14 +373,23 @@ export function createStreet(T, scene) {
     }
     for (const s of sides) {
       const swing = Math.sin(phase) * amount * s;
+      // Stance foot moves backwards in body space at walking speed, so
+      // it stays on the same paving stone. Recover with a lifted toe.
+      const airborne = Math.max(0, -s * Math.cos(phase));
       const ankle = bike
         ? 0.39 + s * 0.17 * Math.sin(phase)
         : ride
           ? 0.28
-          : 0.101 + amount * 0.145 * Math.max(0, s * Math.cos(phase));
-      const footZ = bike ? -0.06 + s * 0.17 * Math.cos(phase) : ride ? s * 0.175 : swing * 0.385;
-      const kneeZ = bike ? -0.33 : footZ * 0.56 - 0.05 - (ankle - 0.1) * 0.58;
-      const knee = (hip + ankle) * 0.51 + (bike ? 0.096 : 0);
+          : 0.101 + amount * 0.146 * airborne ** 2;
+      const footZ = bike
+        ? -0.06 + s * 0.17 * Math.cos(phase)
+        : ride
+          ? s * 0.175
+          : (amount * s * Math.asin(Math.sin(phase))) / 4.15;
+      const leg = Math.hypot(hip - ankle, footZ - z);
+      const bend = Math.sqrt(Math.max(0, 0.469 ** 2 - leg ** 2 / 4)) / leg;
+      const kneeZ = bike ? -0.33 : (z + footZ) * 0.5 - (hip - ankle) * bend;
+      const knee = (hip + ankle) * 0.5 + (bike ? 0.11 : (z - footZ) * bend);
       const x = 0.098 * s;
       limb(x, hip, z, x, knee, kneeZ, 0.175, trousers);
       limb(x, knee, kneeZ, x, ankle, footZ, 0.139, trousers);
@@ -404,7 +482,7 @@ export function createStreet(T, scene) {
     }
   }
   const chassis = new T.Object3D();
-  function car(color, travel, steer, brake, near, npc) {
+  function car(color, travel, steer, brake, near, npc, night = false) {
     const wagon = npc?.id % 3 === 1;
     const lift = wagon ? 1.118 : 1;
     const length = wagon ? 1.105 : 1;
@@ -413,6 +491,7 @@ export function createStreet(T, scene) {
     const indicator = npc && (npc.hazards > 0 || npc.toBend < 10) && simTime % 1 < 0.5;
     const spring = npc.suspension;
     shadow(0.09, 2.28, 4.92);
+    if (night) part(0, 0.096, 0, 1, 1, 1, 0xffffff, 0, 0, 0, npcBeam);
     for (let i = 0; i < 4; i++) {
       wheel(
         i % 2 ? 0.909 : -0.909,
@@ -473,18 +552,25 @@ export function createStreet(T, scene) {
       part(0, 0.885, 2.21, 0.71, 0.034, 0.028, brake ? 0xff1600 : 0x991022, 0, 0, 0, lamp);
     }
   }
-  const crate = { x: 210, z: -18, held: false, delivered: false };
-  function toggleCargo(rig) {
+  const port = stations.find((s) => s.id === 'port');
+  const bridge = stations.find((s) => s.id === 'bridge');
+  const crate = { x: port.x + 2, z: port.z + 14, held: false, delivered: false };
+  let lessonMode = false,
+    reducedMotion = false;
+  function toggleCargo(rig, gravity = 10) {
+    if (lessonMode) return t('cargo.exploreOnly');
     const { pos, vehicle } = rig.getPlayer();
-    if (vehicle) return 'Önce yaya moduna geç.';
-    if (Math.hypot(pos.x - crate.x, pos.z - crate.z) > 4 && !crate.held)
-      return 'Sandık limanın önünde, 4 m yakınına gel.';
+    if (vehicle) return t('cargo.walkFirst');
+    if (Math.hypot(pos.x - crate.x, pos.z - crate.z) > 4 && !crate.held) return t('cargo.approach');
     crate.held = !crate.held;
-    if (!crate.held && Math.hypot(crate.x - 239, crate.z + 22) < 15) {
+    const g = Number(gravity) || 10;
+    const work = Math.round(10 * g * 1.0);
+    if (!crate.held && Math.hypot(crate.x - bridge.x, crate.z - (bridge.z + 14)) <= 5) {
       crate.delivered = true;
-      return 'Teslim edildi! Köprüde halat gerilmesini incele.';
+      const horizM = Math.round(Math.hypot(bridge.x - (port.x + 2), bridge.z - port.z));
+      return t('cargo.delivered', { horizM, work });
     }
-    return crate.held ? 'Sandık sende. Yolun karşısındaki köprüye götür.' : 'Sandığı bıraktın.';
+    return crate.held ? t('cargo.lifted', { work }) : t('cargo.dropped');
   }
   const strides = new WeakMap();
   const obstacles = [];
@@ -505,18 +591,50 @@ export function createStreet(T, scene) {
     a.onImpact = car ? onImpact : null;
     n++;
   }
-  function update(rig, t, dt, power, reduced, peers = [], camera) {
+  const view = new T.Frustum(),
+    projection = new T.Matrix4(),
+    bounds = new T.Sphere();
+  let cull = false;
+  function inView(x, z, radius = 1.55) {
+    if (!cull) return true;
+    bounds.center.set(x, 4.2, z);
+    bounds.radius = radius;
+    return view.intersectsSphere(bounds);
+  }
+  // Older bundled Three versions upload the full attribute when ranges
+  // are unavailable. For recent versions, upload just the active prefix.
+  function upload(attribute, count) {
+    if (attribute.addUpdateRange) {
+      attribute.clearUpdateRanges();
+      attribute.addUpdateRange(0, count * attribute.itemSize);
+    }
+    attribute.needsUpdate = true;
+  }
+  function update(rig, t, dt, power, reduced, peers = [], camera, lesson = false, economical = false, night = false, rain = false) {
+    lessonMode = lesson;
+    reducedMotion = reduced;
+    if (lesson) crate.held = false;
+    cull = !!camera?.isCamera;
+    if (cull) {
+      camera.updateMatrixWorld();
+      view.setFromProjectionMatrix(
+        projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      );
+    }
     for (const b of batches) b.n = 0;
+    npcBeamMat.opacity = rain ? 0.46 : 0.32;
     const player = rig.getPlayer(),
       active = player.active ?? player.visible;
     const pos = camera?.position || player.pos;
-    const detail = (x, z) => Math.abs(pos.x - x) < 52 && Math.abs(pos.z - z) < 52 && pos.y < 50;
+    const detailRange = economical ? 32 : 52;
+    const detail = (x, z) =>
+      Math.abs(pos.x - x) < detailRange && Math.abs(pos.z - z) < detailRange && pos.y < 50;
     n = 0;
     if (!reduced) {
       simTime += dt;
       traffic.step(dt, active ? player : null, power);
     }
-    updateCar(player);
+    updateCar(player, night, rain);
     if (player.visible) {
       place(player.pos.x, player.jump + 3.15, player.pos.z, player.yaw);
       if (player.vehicle === 3) {
@@ -550,26 +668,33 @@ export function createStreet(T, scene) {
       crate.x = player.pos.x - 0.925 * Math.sin(player.yaw);
       crate.z = player.pos.z - 0.925 * Math.cos(player.yaw);
     }
-    place(crate.x, crate.held ? 4.327 + player.jump : 3.62, crate.z, crate.held ? player.yaw : 0);
-    part(0, 0, 0, 0.925, 0.925, 0.925, crate.delivered ? 0x40bb91 : 0xffad26);
-    part(0, 0, 0, 0.119, 0.954, 0.954, 0x87432c);
+    if (!lesson && inView(crate.x, crate.z)) {
+      place(crate.x, crate.held ? 4.327 + player.jump : 3.62, crate.z, crate.held ? player.yaw : 0);
+      part(0, 0, 0, 0.925, 0.925, 0.925, crate.delivered ? 0x40bb91 : 0xffad26);
+      part(0, 0, 0, 0.119, 0.954, 0.954, 0x87432c);
+    }
     for (const [i, s] of stations.entries()) {
       const x = s.x - 6,
         z = s.z + 13.5;
+      obstacle(x, z, 0.38);
+      if (!inView(x, z)) continue;
       const greet = active && Math.hypot(player.pos.x - x, player.pos.z - z) < 9;
       place(x, 3.15, z, greet ? Math.atan2(x - player.pos.x, z - player.pos.z) : PI);
       shadow(0.016, 0.69, 0.52);
       person(100 + i, paint[i % 3], 0, 0, detail(x, z), 0, greet && !reduced ? simTime * 5 : 0);
-      obstacle(x, z, 0.38);
     }
     for (const peer of peers) {
       const [x, z] = peer.pos;
-      place(x, 3.15, z, peer.yaw || 0);
+
       const stride = (strides.get(peer.pos) || 0) + (peer.step || 0) * 4;
       strides.set(peer.pos, stride);
+      if (!inView(x, z)) continue;
+      place(x, 3.15, z, peer.yaw || 0);
       person(peer.number || 2, 0x7751cf, stride, Math.min(1, (peer.step || 0) * 20), detail(x, z));
     }
     for (const [i, p] of traffic.people.entries()) {
+      obstacle(p.x, p.z, 0.38, p.vx || 0, p.vz || 0);
+      if (!inView(p.x, p.z)) continue;
       const road = Math.abs(p.x - 221) < 5.5;
       const lift = road ? 0.119 : Math.max(0, 1 - Math.abs(Math.abs(p.x - 221) - 5.62) / 0.55) * 0.207;
       place(p.x, 3.15 + lift, p.z, p.yaw);
@@ -583,11 +708,12 @@ export function createStreet(T, scene) {
         0,
         !reduced && p.state === 'greet' ? simTime * 7 : 0
       );
-      obstacle(p.x, p.z, 0.38, p.vx || 0, p.vz || 0);
     }
     for (const s of sides) {
       const x = 221 + 5.74 * s,
         z = 28 + 5 * s;
+      obstacle(x, z, 0.24);
+      if (!inView(x, z, 4)) continue;
       place(x, 3.16, z, s > 0 ? PI : 0);
       limb(0, 0, 0, 0, 3.87, 0, 0.172, metal);
       part(0, 3.88, 0, 0.64, 1.666, 0.58, rubber);
@@ -607,11 +733,13 @@ export function createStreet(T, scene) {
         );
       part(0.18, 2.396, 0, 0.48, 0.51, 0.513, rubber);
       part(0.417, 2.396, 0, 0.139, 0.33, 0.33, traffic.signal.walk ? 0x43fda6 : 0xff2520, 0, 0, 0, lamp);
-      obstacle(x, z, 0.24);
     }
     for (const c of traffic.cars) {
-      place(c.x, 3.15, c.z, c.yaw);
-      car(paint[c.id], c.travel, c.steer, c.braking, detail(c.x, c.z), c);
+      if (c.hidden) continue;
+      if (inView(c.x, c.z, 3)) {
+        place(c.x, 3.15, c.z, c.yaw);
+        car(paint[c.id], c.travel, c.steer, c.braking, detail(c.x, c.z), c, night);
+      }
       for (let j = -1; j <= 1; j++)
         obstacle(
           c.x + j * 1.15 * Math.sin(c.yaw),
@@ -627,13 +755,16 @@ export function createStreet(T, scene) {
     rig.setDynamicObstacles?.(obstacles);
     for (const { mesh, n } of batches) {
       mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.visible = n > 0;
+      if (!n) continue;
+      upload(mesh.instanceMatrix, n);
+      upload(mesh.instanceColor, n);
     }
   }
   // Start in the largest available northbound gap, never inside an NPC vehicle.
   function driveSpawn() {
-    const lane = traffic.cars.filter((c) => c.x > 221);
+    const lane = traffic.cars.filter((c) => !c.hidden && c.x > 221 && c.z > 65 && c.z < 130);
+    if (!lane.length) return [223.6, 95, 0];
     let best = 95,
       clearance = -Infinity;
     for (let z = 72; z <= 122; z += 2) {

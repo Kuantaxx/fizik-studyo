@@ -2,8 +2,9 @@
  * TYMM 10. Sınıf Fizik — 4. Tema: Dalgalar
  * Simülasyonlar: FİZ.10.4.1, FİZ.10.4.2, FİZ.10.4.6
  */
-import { CONST, clamp, deg2rad, fmt, baseExcitationResponse } from '../../core/math.js';
+import { CONST, clamp, deg2rad, fmt, baseExcitationResponse, wavelength } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { addBench, addContactAO, addInstrumentDisplay, customMat, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
 
 // Limit longitudinal strain so the displacement map preserves particle order.
@@ -27,7 +28,7 @@ export const GRADE10_WAVES = [
     theme: 'Dalgalar',
     mode: '2d',
     supports3D: true,
-    title: 'Periyodik Hareketler: Basit Sarkaç ve Yay Sarkacı',
+    title: 'Basit Sarkaç ve Yay Sarkacı',
     skill: 'FBAB8 • Periyot, Frekans ve Eşzamanlılık',
     outcome: 'Titreşim, periyot (T), frekans (f) ve genlik (A) kavramlarını basit sarkaç ve yay-kütle osilatörü üzerinde karşılaştırarak açıklar.',
     context: 'Mekanik saat sarkacı ile süspansiyon yaylı kütlesinin periyodik hareketlerini yan yana eşzamanlı gözlemleyip aynı periyoda ayarlamak.',
@@ -93,14 +94,24 @@ export const GRADE10_WAVES = [
       const pPostRT = lab.toScreen(5.1, 2.8);
       const pPostRB = lab.toScreen(5.1, -2.9);
       ctx.save();
-      ctx.strokeStyle = c.metal;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(pPostLT.x, pPostLT.y);
-      ctx.lineTo(pPostLB.x, pPostLB.y);
-      ctx.moveTo(pPostRT.x, pPostRT.y);
-      ctx.lineTo(pPostRB.x, pPostRB.y);
-      ctx.stroke();
+      // Brushed cylindrical steel gantry columns with mounting flanges
+      for (const [ptT, ptB] of [[pPostLT, pPostLB], [pPostRT, pPostRB]]) {
+        const colW = 7;
+        const colH = Math.max(8, ptB.y - ptT.y);
+        const colG = ctx.createLinearGradient(ptT.x - colW * 0.5, 0, ptT.x + colW * 0.5, 0);
+        colG.addColorStop(0, '#334155');
+        colG.addColorStop(0.35, '#cbd5e1');
+        colG.addColorStop(0.65, '#64748b');
+        colG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = colG;
+        ctx.fillRect(ptT.x - colW * 0.5, ptT.y, colW, colH);
+        // Top & bottom collar flanges
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(ptT.x - 8, ptT.y - 2, 16, 6);
+        ctx.fillRect(ptB.x - 9, ptB.y - 5, 18, 6);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.fillRect(ptT.x - 7, ptT.y - 1, 14, 1);
+      }
 
       // --- LEFT: Simple Pendulum (pivot at x = -2.8, y = 2.8) ---
       const px0 = -2.8;
@@ -135,7 +146,7 @@ export const GRADE10_WAVES = [
       // Brass pivot bearing housing and angular protractor scale at top
       const pPiv = lab.toScreen(px0, py0);
       ctx.save();
-      // Subtle translucent protractor degree arc behind pivot
+      // Subtle translucent protractor degree arc with engraved degree ticks
       ctx.fillStyle = lab.isDark ? 'rgba(30, 41, 59, 0.72)' : 'rgba(226, 232, 240, 0.85)';
       ctx.strokeStyle = c.metalLight;
       ctx.lineWidth = 1.2;
@@ -144,25 +155,61 @@ export const GRADE10_WAVES = [
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.42)' : 'rgba(30, 41, 59, 0.38)';
+      for (let d = -75; d <= 75; d += 15) {
+        const a = Math.PI * 0.5 + (d * Math.PI) / 180;
+        const inner = d % 30 === 0 ? 19 : 22;
+        ctx.lineWidth = d % 30 === 0 ? 1.1 : 0.7;
+        ctx.beginPath();
+        ctx.moveTo(pPiv.x + Math.cos(a) * inner, pPiv.y + Math.sin(a) * inner);
+        ctx.lineTo(pPiv.x + Math.cos(a) * 25.5, pPiv.y + Math.sin(a) * 25.5);
+        ctx.stroke();
+      }
 
-      // Anodized top clamp block
-      ctx.fillStyle = '#334155';
+      // Anodized top clamp block with metallic bevel
+      const clG = ctx.createLinearGradient(0, pPiv.y - 9, 0, pPiv.y + 3);
+      clG.addColorStop(0, '#475569');
+      clG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = clG;
       lab._roundRect(ctx, pPiv.x - 14, pPiv.y - 9, 28, 12, 3);
       ctx.fill();
       ctx.strokeStyle = c.metalLight;
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(pPiv.x - 11, pPiv.y - 8);
+      ctx.lineTo(pPiv.x + 11, pPiv.y - 8);
+      ctx.stroke();
 
-      ctx.fillStyle = '#d97706';
+      // Radial-shaded turned brass pivot pin
+      const pvG = ctx.createRadialGradient(pPiv.x - 1.5, pPiv.y - 1.5, 0.5, pPiv.x, pPiv.y, 5.2);
+      pvG.addColorStop(0, '#fef3c7');
+      pvG.addColorStop(0.55, '#d97706');
+      pvG.addColorStop(1, '#78350f');
+      ctx.fillStyle = pvG;
       ctx.beginPath();
       ctx.arc(pPiv.x, pPiv.y, 5, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.1;
       ctx.stroke();
 
       ctx.restore();
       const pendulumMass = state.pendulumMass ?? 1.5;
-      lab.drawMechanicsBody(bobX, bobY, 0, { color: PALETTE.amber, minPx: 12 + 3 * Math.cbrt(pendulumMass) });
+      const bobPx = 12 + 3 * Math.cbrt(pendulumMass);
+      const pBobSc = lab.toScreen(bobX, bobY);
+      const bobSpriteDrawn = drawSimSprite(ctx, 'brass_bob', pBobSc.x, pBobSc.y - bobPx * 0.14, 0, {
+        targetH: bobPx * 2.35,
+        anchorY: 'center',
+        angle: -theta,
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 4
+      });
+      if (!bobSpriteDrawn) {
+        lab.drawMechanicsBody(bobX, bobY, 0, { color: PALETTE.amber, minPx: bobPx });
+      }
       lab.registerHandle('L_drag', bobX, bobY, (wx, wy) => {
         const dx = wx - px0;
         const dy = py0 - wy;
@@ -217,7 +264,30 @@ export const GRADE10_WAVES = [
       ctx.restore();
 
       lab.drawSpring(sx0, 2.8, sx0, blockY + 0.45, 11, 0.48, PALETTE.cyan);
-      lab.drawBlock(sx0, blockY, 1.1, 0.9, { color: PALETTE.cyan, label: `${state.m} kg` });
+      const pMassTop = lab.toScreen(sx0, blockY + 0.45);
+      const massH = clamp(0.98 * lab.scale, 44, 78);
+      const springMassDrawn = drawSimSprite(ctx, 'brass_weight', pMassTop.x, pMassTop.y - 4, 0, {
+        targetH: massH,
+        anchorY: 'top',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 4
+      });
+      if (!springMassDrawn) {
+        lab.drawBlock(sx0, blockY, 1.1, 0.9, { color: PALETTE.cyan, label: `${state.m} kg` });
+      } else {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.beginPath();
+        ctx.roundRect(pMassTop.x - 22, pMassTop.y + massH * 0.52 - 9, 44, 18, 4);
+        ctx.fill();
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#fef3c7';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${state.m} kg`, pMassTop.x, pMassTop.y + massH * 0.52 + 0.5);
+        ctx.restore();
+      }
       lab.registerHandle('A_drag', sx0, blockY, (_wx, wy) => {
         state.A = clamp(Math.round(Math.max(0.3, Math.abs(wy - syEq)) * 10) / 10, 0.3, 1.1);
         state.simT = 0;
@@ -583,7 +653,7 @@ export const GRADE10_WAVES = [
       const c = lab.colors;
 
       const t = state.simT;
-      const lambda = state.v / state.f;
+      const lambda = wavelength(state.v, state.f);
       const k = (2 * Math.PI) / lambda;
       const omega = 2 * Math.PI * state.f;
       const xRef = 4.0;
@@ -1105,7 +1175,7 @@ export const GRADE10_WAVES = [
       lab.drawVector(8.5, -2.0, clamp(state.v * 0.25, 0.8, 3.0), 0, { color: PALETTE.emerald, label: 'v' });
     },
     measure(state) {
-      const lambda = state.v / state.f;
+      const lambda = wavelength(state.v, state.f);
       const T = 1 / state.f;
       const k = (2 * Math.PI) / lambda;
       const omega = 2 * Math.PI * state.f;
@@ -1189,7 +1259,7 @@ export const GRADE10_WAVES = [
     },
     update3D(vp, ctx3D, state) {
       if (!ctx3D || !ctx3D.beads) return;
-      const lambda = state.v / state.f;
+      const lambda = wavelength(state.v, state.f);
       const k = (2 * Math.PI) / lambda;
       const omega = 2 * Math.PI * state.f;
       const isTrans = state.waveType === 'transverse';

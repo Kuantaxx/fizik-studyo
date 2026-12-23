@@ -9,11 +9,12 @@ import { pulsePair } from './wave_media.js';
  *  - FİZ.10.4.4-girisim : Yay Atmalarının Girişimi
  *  - FİZ.10.4.6-ses     : Ses Dalgaları: Yükseklik, Şiddet, Tını ve Diyapazon Rezonansı
  */
-import { CONST, clamp, fmt, ROAD_SURFACES } from '../../core/math.js';
+import { CONST, clamp, fmt, ROAD_SURFACES, brakingDistance } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawMetalRect, drawOpticalRail, drawPill, drawShadedSphere, drawWirePath, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
 
-const G = CONST.g || 9.81;
+const G = CONST.g || 10;
 const C_SOUND = CONST.c_sound_air || 343;
 
 /* ---------------------------------------------------------------------------
@@ -213,9 +214,9 @@ export const GRADE10_EXTRA_SIMS = [
       { id: 'obstacleDist', label: 'Engel Mesafesi', min: 20, max: 100, step: 5, default: 45, unit: 'm' }
     ],
     presets: [
-      { label: 'Kuru Asfalt (Güvenli)', values: { surface: 'dry', v0: 20, tReact: 0.5, obstacleDist: 50 } },
-      { label: 'Islak Yol (Sınırda)', values: { surface: 'wet', v0: 20, tReact: 0.7, obstacleDist: 65 } },
-      { label: 'Buzlu Yol (Çarpışma Riski)', values: { surface: 'ice', v0: 22, tReact: 0.8, obstacleDist: 70 } }
+      { label: 'Kuru Asfalt', values: { surface: 'dry', v0: 20, tReact: 0.5, obstacleDist: 50 } },
+      { label: 'Islak Yol', values: { surface: 'wet', v0: 20, tReact: 0.7, obstacleDist: 65 } },
+      { label: 'Buzlu Yol', values: { surface: 'ice', v0: 22, tReact: 0.8, obstacleDist: 70 } }
     ],
     probe: {
       question: 'Kuru yolda sabit yavaşlama ile fren yapan bir aracın ilk sürati iki katına çıkarılırsa, frenleme aşamasında aldığı yol nasıl değişir?',
@@ -269,7 +270,7 @@ export const GRADE10_EXTRA_SIMS = [
       st.wheelAngle = st.x / 0.36;
 
       const stopLimit = st.obstacleDist - 1.8;
-      const stoppingDistance = st.v0 * st.tReact + st.v0 ** 2 / (2 * aBrake);
+      const stoppingDistance = st.v0 * st.tReact + brakingDistance(st.v0, aBrake);
       if (st.x >= stopLimit && stoppingDistance > stopLimit) {
         const xReact = st.v0 * st.tReact;
         let tHit = tNow;
@@ -306,7 +307,7 @@ export const GRADE10_EXTRA_SIMS = [
       const aBrake = surf.decel;
       const xReact = st.v0 * st.tReact;
       const tBrake = st.v0 / aBrake;
-      const xBrake = (st.v0 * st.v0) / (2 * aBrake);
+      const xBrake = brakingDistance(st.v0, aBrake);
       const xTotal = xReact + xBrake;
       const spanX = Math.max(st.obstacleDist + 16, 70);
 
@@ -322,40 +323,40 @@ export const GRADE10_EXTRA_SIMS = [
 
       // Soft horizon sky mist fading cleanly into canvas top (no hard sticker box)
       ctx.save();
-      const skyTop = lab.toScreen(0, 10.5).y;
+      const skyTop = Math.min(roadY - 1, lab.insets.top);
+      const hillSpan = Math.max(1, pRight.x - pLeft.x);
+      const skyH = roadY - skyTop;
       const skyGrad = ctx.createLinearGradient(0, skyTop, 0, roadY);
-      if (dark) {
-        skyGrad.addColorStop(0, 'rgba(15, 23, 42, 0)');
-        skyGrad.addColorStop(1, 'rgba(30, 41, 59, 0.38)');
-      } else {
-        skyGrad.addColorStop(0, 'rgba(224, 242, 254, 0)');
-        skyGrad.addColorStop(0.55, 'rgba(226, 240, 246, 0.30)');
-        skyGrad.addColorStop(1, 'rgba(220, 232, 236, 0.56)');
-      }
+      skyGrad.addColorStop(0, dark ? '#101e38' : '#b6d8eb');
+      skyGrad.addColorStop(.7, dark ? '#284868' : '#e4f2f7');
+      skyGrad.addColorStop(1, dark ? '#886352' : '#fff1d1');
       ctx.fillStyle = skyGrad;
-      ctx.fillRect(pLeft.x, skyTop, pRight.x - pLeft.x, roadY - skyTop);
-
-      // Subtle distant hills silhouette & understated roadside guardrail
+      ctx.fillRect(0, skyTop, lab.width, skyH);
       ctx.save();
       ctx.beginPath();
-      ctx.rect(pLeft.x, skyTop, Math.max(0, pRight.x - pLeft.x), Math.max(0, roadY - skyTop));
+      ctx.rect(0, skyTop, lab.width, skyH);
       ctx.clip();
-      const hillGrad = ctx.createLinearGradient(0, roadY - 42, 0, roadY);
-      hillGrad.addColorStop(0, dark ? 'rgba(51, 65, 85, 0.16)' : 'rgba(148, 163, 184, 0.13)');
-      hillGrad.addColorStop(1, dark ? 'rgba(30, 41, 59, 0.28)' : 'rgba(186, 202, 208, 0.24)');
-      ctx.fillStyle = hillGrad;
-      ctx.beginPath();
-      ctx.moveTo(pLeft.x, roadY);
-      const hillSpan = Math.max(1, pRight.x - pLeft.x);
-      for (let i = 0; i <= 36; i++) {
-        const f = i / 36;
-        const hx = pLeft.x + f * hillSpan;
-        const hy = roadY - 12 - 12 * Math.sin(f * Math.PI * 3.1 + 0.4) - 6 * Math.cos(f * Math.PI * 6.7);
-        ctx.lineTo(hx, hy);
-      }
-      ctx.lineTo(pRight.x, roadY);
-      ctx.closePath();
-      ctx.fill();
+      const sunX = pLeft.x + hillSpan * .68, sunY = skyTop + skyH * .37;
+      const sunR = Math.min(27, skyH * .063);
+      const glow = ctx.createRadialGradient(sunX,sunY,0,sunX,sunY,sunR * 6);
+      glow.addColorStop(0, '#fff4c7bf');
+      glow.addColorStop(1, '#ffe9b100');
+      ctx.fillStyle = glow;
+      ctx.fillRect(sunX - sunR*6, sunY - sunR*6, sunR*12, sunR*12);
+      ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, Math.PI*2);
+      ctx.fillStyle = dark ? '#ddeaff' : '#fffdf0'; ctx.fill();
+      // Layered distant ridges stay behind the road, sensors and braking marks.
+      const colors = dark ? ['#344a63','#263a52','#182d44'] : ['#aac4d3','#829fae','#527f82'];
+      colors.forEach((ink, layer) => {
+        ctx.fillStyle = ink;
+        ctx.beginPath(); ctx.moveTo(0, roadY);
+        for (let i = 0; i <= 120; i++) {
+          const f = i / 120;
+          const ridge = .32 - layer * .10 + .056 * Math.sin(13*f + 2*layer) + .022 * Math.cos(31*f-layer) + .009 * Math.sin(i*2);
+          ctx.lineTo(lab.width*f, roadY - Math.max(.035,ridge)*skyH);
+        }
+        ctx.lineTo(lab.width,roadY); ctx.closePath(); ctx.fill();
+      });
       // Subtle guardrail posts & horizontal corrugated rail
       ctx.globalAlpha = 0.28;
       ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
@@ -458,20 +459,30 @@ export const GRADE10_EXTRA_SIMS = [
         ctx.fill();
       }
 
-      // Crisp zone divider labels along road edge
+      // Crisp zone divider labels cleanly above car roof
       if (pxReact - px0 > 44) {
         ctx.fillStyle = dark ? '#fcd34d' : '#92400e';
         ctx.font = '700 9.5px "Outfit", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        ctx.fillText('Tepki', (px0 + pxReact) * 0.5, roadY - 12);
+        ctx.save();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = dark ? '#112537' : '#ffffff';
+        ctx.strokeText('Tepki', (px0 + pxReact) * 0.5, roadY - 40);
+        ctx.fillText('Tepki', (px0 + pxReact) * 0.5, roadY - 40);
+        ctx.restore();
       }
       if (pxStop - pxReact > 44) {
         ctx.fillStyle = dark ? '#fca5a5' : '#991b1b';
         ctx.font = '700 9.5px "Outfit", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        ctx.fillText('Fren', (pxReact + pxStop) * 0.5, roadY - 12);
+        ctx.save();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = dark ? '#112537' : '#ffffff';
+        ctx.strokeText('Fren', (pxReact + pxStop) * 0.5, roadY - 40);
+        ctx.fillText('Fren', (pxReact + pxStop) * 0.5, roadY - 40);
+        ctx.restore();
       }
 
       // Distance ticks below road
@@ -609,12 +620,22 @@ export const GRADE10_EXTRA_SIMS = [
         ctx.fill();
       }
 
-      lab.drawCart(carCenterX, 0, carWorldW, carWorldH, {
-        style: 'road',
-        color: st.collided ? '#ef4444' : '#2563eb',
-        wheelAngle: st.wheelAngle,
-        braking: isBraking || st.stopped
+      const pBrakeCar = lab.toScreen(carCenterX, 0);
+      const brakeCarDrawn = drawSimSprite(ctx, st.collided ? 'sports_car_red' : 'sedan', pBrakeCar.x, pBrakeCar.y + 1, clamp(carWorldW * lab.scale * 1.25, 76, 162), {
+        maxH: clamp(carWorldH * lab.scale * 1.45, 30, 68),
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
       });
+      if (!brakeCarDrawn) {
+        lab.drawCart(carCenterX, 0, carWorldW, carWorldH, {
+          style: 'road',
+          color: st.collided ? '#ef4444' : '#2563eb',
+          wheelAngle: st.wheelAngle,
+          braking: isBraking || st.stopped
+        });
+      }
 
       // Vectors (positioned cleanly above car roof so they never collide with car or road)
       if (lab.showVectors && st.v > 0.2) {
@@ -743,7 +764,7 @@ export const GRADE10_EXTRA_SIMS = [
       const aBrake = surf.decel;
       const xReact = st.v0 * st.tReact;
       const tBrake = st.v0 / aBrake;
-      const xBrake = (st.v0 * st.v0) / (2 * aBrake);
+      const xBrake = brakingDistance(st.v0, aBrake);
       const xTotal = xReact + xBrake;
       const safe = xTotal <= st.obstacleDist - 1.8;
       return {
@@ -1000,11 +1021,32 @@ export const GRADE10_EXTRA_SIMS = [
       drawBrassPin(ctx, pSprAnchor.x, pSprAnchor.y, 4.4, 'brass');
       drawMetalRect(ctx, pSprEnd.x - 4, pSprEnd.y - 19, 8, 38, { tone: 'steel', dir: 'h', radius: 2.5, bevel: true });
 
-      // Photorealistic machined metallic launch block
-      lab.drawBlock(blockCx, blockCy, blockW, blockH, {
-        color: '#2563eb',
-        label: `${fmt(st.m, 1)} kg`
+      // Photorealistic laboratory dynamics cart (with metallic block fallback)
+      const cartW = clamp(blkWPx * 1.48, 62, 110);
+      const cartDrawn = drawSimSprite(ctx, 'lab_cart', pBlk.x, floorY + 2, cartW, {
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
       });
+      if (!cartDrawn) {
+        lab.drawBlock(blockCx, blockCy, blockW, blockH, {
+          color: '#2563eb',
+          label: `${fmt(st.m, 1)} kg`
+        });
+      } else {
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.76)';
+        ctx.beginPath();
+        ctx.roundRect(pBlk.x - 24, floorY - 30, 48, 17, 4);
+        ctx.fill();
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#e0f2fe';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${fmt(st.m, 1)} kg`, pBlk.x, floorY - 21.5);
+        ctx.restore();
+      }
 
       if (st.x < -0.04) {
         drawDimBracket(ctx, lab.toScreen(st.x, 0).x, floorY + 18, pEq.x, floorY + 18, `x=${fmt(-st.x, 2)}m`, PALETTE.violet, dark, 0);
@@ -1179,9 +1221,9 @@ export const GRADE10_EXTRA_SIMS = [
       { id: 'voltage', label: 'Üreteç Gerilimi', min: 3, max: 24, step: 1, default: 12, unit: 'V' }
     ],
     presets: [
-      { label: 'Bakır Tel (Yüksek Akım)', values: { material: 'copper', length: 8, area: 0.25, voltage: 12 } },
-      { label: 'Tungsten Reosta (Dengeli)', values: { material: 'tungsten', length: 8, area: 0.20, voltage: 12 } },
-      { label: 'Nikel-Krom (Yüksek Direnç)', values: { material: 'nichrome', length: 6, area: 0.40, voltage: 12 } }
+      { label: 'Bakır Tel', values: { material: 'copper', length: 8, area: 0.25, voltage: 12 } },
+      { label: 'Tungsten Reosta', values: { material: 'tungsten', length: 8, area: 0.20, voltage: 12 } },
+      { label: 'Nikel-Krom', values: { material: 'nichrome', length: 6, area: 0.40, voltage: 12 } }
     ],
     probe: {
       question: 'Aynı maddeden yapılmış bir iletken telin boyu yarıya indirilir ve kesit alanı iki katına çıkarılırsa direnci nasıl değişir?',
@@ -1441,10 +1483,10 @@ export const GRADE10_EXTRA_SIMS = [
       { id: 'lampR', label: 'Lamba Direnci', min: 4, max: 24, step: 2, default: 12, unit: 'Ω' }
     ],
     presets: [
-      { label: 'Seri Devre (Eşit Parlaklık)', values: { topology: 'series', switchState: 'closed', voltage: 12, lampR: 12 } },
-      { label: 'Paralel Devre (Tam Parlaklık)', values: { topology: 'parallel', switchState: 'closed', voltage: 12, lampR: 12 } },
-      { label: 'Karışık Devre (Anahtar Kapalı)', values: { topology: 'mixed', switchState: 'closed', voltage: 12, lampR: 12 } },
-      { label: 'Kısa Devre (L2 Söner)', values: { topology: 'short', switchState: 'closed', voltage: 12, lampR: 12 } }
+      { label: 'Seri Devre', values: { topology: 'series', switchState: 'closed', voltage: 12, lampR: 12 } },
+      { label: 'Paralel Devre', values: { topology: 'parallel', switchState: 'closed', voltage: 12, lampR: 12 } },
+      { label: 'Karışık Devre', values: { topology: 'mixed', switchState: 'closed', voltage: 12, lampR: 12 } },
+      { label: 'Kısa Devre', values: { topology: 'short', switchState: 'closed', voltage: 12, lampR: 12 } }
     ],
     probe: {
       question: 'İki özdeş lamba seri bağlıyken ikinci lambanın uçları dirençsiz bir tel ile birleştirilirse (kısa devre) birinci lambanın parlaklığı nasıl değişir?',
@@ -1796,8 +1838,8 @@ export const GRADE10_EXTRA_SIMS = [
       { id: 'width', label: 'Atma Genişliği', min: 0.5, max: 1.6, step: 0.1, default: 0.9, unit: 'm' }
     ],
     presets: [
-      { label: 'Yapıcı Girişim (Güçlenme)', values: { dir1: 'up', dir2: 'up', amp1: 1.4, amp2: 1.4, width: 0.9 } },
-      { label: 'Tam Sönümleme (Yıkıcı)', values: { dir1: 'up', dir2: 'down', amp1: 1.5, amp2: 1.5, width: 0.9 } },
+      { label: 'Yapıcı Girişim', values: { dir1: 'up', dir2: 'up', amp1: 1.4, amp2: 1.4, width: 0.9 } },
+      { label: 'Tam Sönümleme', values: { dir1: 'up', dir2: 'down', amp1: 1.5, amp2: 1.5, width: 0.9 } },
       { label: 'Kısmi Yıkıcı Girişim', values: { dir1: 'up', dir2: 'down', amp1: 1.6, amp2: 0.8, width: 0.8 } }
     ],
     probe: {
@@ -1813,9 +1855,14 @@ export const GRADE10_EXTRA_SIMS = [
     },
     init(st) {
       st.t = 0;
+      st.finished = false;
     },
-    onControlChange() {},
-    update() {},
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
+    },
+    update(st) {
+      st.finished = st.t >= pulsePair(st).cycleT;
+    },
     render2D(lab, st) {
       lab.setView(0, 0, 12.6, 'm', 6.8);
       lab.drawStudioBay({ mode: 'wave' });
@@ -2015,7 +2062,7 @@ export const GRADE10_EXTRA_SIMS = [
           xLabel: 'Zaman (s)',
           yLabel: 'Orta Nokta Uzanımı (m)',
           xMin: 0,
-          xMax: Number(cycleT.toFixed(2)),
+          xMax: cycleT,
           yMin: -yBound,
           yMax: yBound,
           color: PALETTE.emerald,
@@ -2064,7 +2111,7 @@ export const GRADE10_EXTRA_SIMS = [
       },
       {
         id: 'instrument',
-        label: 'Ses Kaynağı (Tını)',
+        label: 'Ses Kaynağı',
         visibleWhen: (st) => (st.expMode || 'timbre') === 'timbre',
         type: 'select',
         default: 'violin',
@@ -2075,14 +2122,14 @@ export const GRADE10_EXTRA_SIMS = [
         ]
       },
       { id: 'freq1', label: 'Kaynak Frekansı', min: 220, max: 660, step: 10, default: 440, unit: 'Hz' },
-      { id: 'amp', label: 'Ses Şiddeti (Genlik)', min: 0.20, max: 1.00, step: 0.05, default: 0.75, unit: '' },
+      { id: 'amp', label: 'Ses Şiddeti', min: 0.20, max: 1.00, step: 0.05, default: 0.75, unit: '' },
       { id: 'freq2', label: '2. Diyapazon Frekansı', visibleWhen: (st) => st.expMode === 'resonance', min: 220, max: 660, step: 10, default: 440, unit: 'Hz' }
     ],
     presets: [
-      { label: 'Diyapazon (Saf La)', values: { expMode: 'timbre', instrument: 'fork', freq1: 440, amp: 0.70, freq2: 440 } },
+      { label: 'Diyapazon', values: { expMode: 'timbre', instrument: 'fork', freq1: 440, amp: 0.70, freq2: 440 } },
       { label: 'Keman Tınısı', values: { expMode: 'timbre', instrument: 'violin', freq1: 440, amp: 0.75, freq2: 440 } },
       { label: 'Tam Rezonans', values: { expMode: 'resonance', instrument: 'fork', freq1: 440, amp: 0.80, freq2: 440 } },
-      { label: 'Uyumsuz Frekans (Rezonans Yok)', values: { expMode: 'resonance', instrument: 'fork', freq1: 440, amp: 0.80, freq2: 560 } }
+      { label: 'Uyumsuz Frekans', values: { expMode: 'resonance', instrument: 'fork', freq1: 440, amp: 0.80, freq2: 560 } }
     ],
     probe: {
       question: 'Aynı notayı aynı gürlükte çalan bir flüt ile bir kemanın sesini gözlerimiz kapalıyken ayırt edebilmemizi sağlayan ses özelliği hangisidir?',
@@ -2182,37 +2229,50 @@ export const GRADE10_EXTRA_SIMS = [
         ctx.restore();
 
         // Studio acoustic driver cabinet + flexing speaker diaphragm + dust cap
-        const cabGrad = ctx.createLinearGradient(pSrc.x - 30, pSrc.y - 30, pSrc.x + 12, pSrc.y + 30);
-        cabGrad.addColorStop(0, '#475569');
-        cabGrad.addColorStop(0.5, '#1e293b');
-        cabGrad.addColorStop(1, '#0f172a');
-        ctx.fillStyle = cabGrad;
-        ctx.strokeStyle = dark ? '#64748b' : '#475569';
-        ctx.lineWidth = 1.25;
-        drawRoundedRect(ctx, pSrc.x - 30, pSrc.y - 29, 34, 58, 6);
-        ctx.fill();
-        ctx.stroke();
-        // Voice-coil diaphragm cone flexing horizontally with live timbre wave
-        const coneGrad = ctx.createLinearGradient(pSrc.x + 2, pSrc.y - 26, pSrc.x + 2, pSrc.y + 26);
-        coneGrad.addColorStop(0, '#94a3b8');
-        coneGrad.addColorStop(0.45, '#334155');
-        coneGrad.addColorStop(1, '#0f172a');
-        ctx.fillStyle = coneGrad;
-        ctx.beginPath();
-        ctx.moveTo(pSrc.x + 2, pSrc.y - 12);
-        ctx.lineTo(pSrc.x + 17 + vib * 0.55, pSrc.y - 26);
-        ctx.lineTo(pSrc.x + 17 + vib * 0.55, pSrc.y + 26);
-        ctx.lineTo(pSrc.x + 2, pSrc.y + 12);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        // Glowing dust cap dome
-        ctx.fillStyle = prof.color;
-        ctx.beginPath();
-        ctx.ellipse(pSrc.x + 14 + vib * 0.8, pSrc.y, 4.5, 9.5, 0, -Math.PI * 0.5, Math.PI * 0.5);
-        ctx.fill();
+        const spkDrawn = drawSimSprite(ctx, 'studio_speaker', pSrc.x - 8, pSrc.y, {
+          targetW: 54,
+          maxH: 60,
+        });
+        if (!spkDrawn) {
+          const cabGrad = ctx.createLinearGradient(pSrc.x - 30, pSrc.y - 30, pSrc.x + 12, pSrc.y + 30);
+          cabGrad.addColorStop(0, '#475569');
+          cabGrad.addColorStop(0.5, '#1e293b');
+          cabGrad.addColorStop(1, '#0f172a');
+          ctx.fillStyle = cabGrad;
+          ctx.strokeStyle = dark ? '#64748b' : '#475569';
+          ctx.lineWidth = 1.25;
+          drawRoundedRect(ctx, pSrc.x - 30, pSrc.y - 29, 34, 58, 6);
+          ctx.fill();
+          ctx.stroke();
+          // Voice-coil diaphragm cone flexing horizontally with live timbre wave
+          const coneGrad = ctx.createLinearGradient(pSrc.x + 2, pSrc.y - 26, pSrc.x + 2, pSrc.y + 26);
+          coneGrad.addColorStop(0, '#94a3b8');
+          coneGrad.addColorStop(0.45, '#334155');
+          coneGrad.addColorStop(1, '#0f172a');
+          ctx.fillStyle = coneGrad;
+          ctx.beginPath();
+          ctx.moveTo(pSrc.x + 2, pSrc.y - 12);
+          ctx.lineTo(pSrc.x + 17 + vib * 0.55, pSrc.y - 26);
+          ctx.lineTo(pSrc.x + 17 + vib * 0.55, pSrc.y + 26);
+          ctx.lineTo(pSrc.x + 2, pSrc.y + 12);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          // Glowing dust cap dome
+          ctx.fillStyle = prof.color;
+          ctx.beginPath();
+          ctx.ellipse(pSrc.x + 14 + vib * 0.8, pSrc.y, 4.5, 9.5, 0, -Math.PI * 0.5, Math.PI * 0.5);
+          ctx.fill();
+        } else {
+          // Live acoustic cone pulse arc matching speaker vibration
+          ctx.strokeStyle = prof.color;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.ellipse(pSrc.x + 16 + vib * 0.65, pSrc.y + 4, 3.2, 12.5, 0, -Math.PI * 0.42, Math.PI * 0.42);
+          ctx.stroke();
+        }
         // Tiny power LED on speaker body
         ctx.fillStyle = '#22c55e';
         ctx.beginPath();
@@ -2229,38 +2289,6 @@ export const GRADE10_EXTRA_SIMS = [
         ctx.textAlign = 'center';
         ctx.fillText('KAYNAK', pSrc.x - 13, subLblY);
 
-        // Studio condenser microphone with metallic body, brass ring & wire-mesh grille
-        const micGrad = ctx.createLinearGradient(0, pMic.y - 12, 0, pMic.y + 12);
-        micGrad.addColorStop(0, '#94a3b8');
-        micGrad.addColorStop(0.45, '#334155');
-        micGrad.addColorStop(1, '#0f172a');
-        ctx.fillStyle = micGrad;
-        drawRoundedRect(ctx, pMic.x - 6, pMic.y - 11, 34, 22, 6);
-        ctx.fill();
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        // Slim muted-brass collar ring
-        ctx.fillStyle = '#a16207';
-        ctx.fillRect(pMic.x - 9, pMic.y - 11, 3, 22);
-        // Rounded acoustic mesh capsule
-        const meshGrad = ctx.createRadialGradient(pMic.x - 16, pMic.y - 4, 1, pMic.x - 12, pMic.y, 13);
-        meshGrad.addColorStop(0, '#e2e8f0');
-        meshGrad.addColorStop(0.55, '#64748b');
-        meshGrad.addColorStop(1, '#1e293b');
-        ctx.fillStyle = meshGrad;
-        ctx.beginPath();
-        ctx.arc(pMic.x - 10, pMic.y, 11, Math.PI * 0.5, Math.PI * 1.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
-        ctx.lineWidth = 0.8;
-        for (let gy = -6; gy <= 6; gy += 4) {
-          ctx.beginPath();
-          ctx.moveTo(pMic.x - 19, pMic.y + gy);
-          ctx.lineTo(pMic.x - 10, pMic.y + gy);
-          ctx.stroke();
-        }
         // Coaxial lead curving downward from microphone to oscilloscope
         ctx.strokeStyle = dark ? '#475569' : '#64748b';
         ctx.lineWidth = 2;
@@ -2268,6 +2296,45 @@ export const GRADE10_EXTRA_SIMS = [
         ctx.moveTo(pMic.x + 28, pMic.y);
         ctx.quadraticCurveTo(pMic.x + 40, pMic.y, pMic.x + 40, pMic.y + 34);
         ctx.stroke();
+
+        // Studio condenser microphone with metallic body, brass ring & wire-mesh grille
+        const micDrawn = drawSimSprite(ctx, 'condenser_mic', pMic.x + 4, pMic.y, {
+          targetW: 56,
+          maxH: 22,
+        });
+        if (!micDrawn) {
+          const micGrad = ctx.createLinearGradient(0, pMic.y - 12, 0, pMic.y + 12);
+          micGrad.addColorStop(0, '#94a3b8');
+          micGrad.addColorStop(0.45, '#334155');
+          micGrad.addColorStop(1, '#0f172a');
+          ctx.fillStyle = micGrad;
+          drawRoundedRect(ctx, pMic.x - 6, pMic.y - 11, 34, 22, 6);
+          ctx.fill();
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          // Slim muted-brass collar ring
+          ctx.fillStyle = '#a16207';
+          ctx.fillRect(pMic.x - 9, pMic.y - 11, 3, 22);
+          // Rounded acoustic mesh capsule
+          const meshGrad = ctx.createRadialGradient(pMic.x - 16, pMic.y - 4, 1, pMic.x - 12, pMic.y, 13);
+          meshGrad.addColorStop(0, '#e2e8f0');
+          meshGrad.addColorStop(0.55, '#64748b');
+          meshGrad.addColorStop(1, '#1e293b');
+          ctx.fillStyle = meshGrad;
+          ctx.beginPath();
+          ctx.arc(pMic.x - 10, pMic.y, 11, Math.PI * 0.5, Math.PI * 1.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+          ctx.lineWidth = 0.8;
+          for (let gy = -6; gy <= 6; gy += 4) {
+            ctx.beginPath();
+            ctx.moveTo(pMic.x - 19, pMic.y + gy);
+            ctx.lineTo(pMic.x - 10, pMic.y + gy);
+            ctx.stroke();
+          }
+        }
         ctx.fillStyle = dark ? '#94a3b8' : '#475569';
         ctx.font = '700 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
@@ -2676,7 +2743,7 @@ export const GRADE10_EXTRA_SIMS = [
         headers: ['Kaynak', 'Frekans (Hz)', 'Genlik', 'Ses Düzeyi (dB)', 'Dalga Boyu (m)'],
         row: [prof.name, fmt(st.freq1, 0), fmt(st.amp, 2), fmt(soundDb, 0), fmt(wavelength, 2)],
         plot: {
-          title: 'Osiloskop Dalga Biçimi (Basınç – Zaman)',
+          title: 'Osiloskop Dalga Biçimi',
           xLabel: 'Zaman (ms)',
           yLabel: 'Bağıl Genlik',
           xMin: 0,

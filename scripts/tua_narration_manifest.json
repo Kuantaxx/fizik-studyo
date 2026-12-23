@@ -1,0 +1,82 @@
+[
+  {
+    "id": "overview",
+    "text": "Türkiye Uzay Ajansı Görev Kontrol Merkezine hoş geldiniz. Karşıdaki canlı telemetri ekranı uydularımızın yörünge verilerini anlık izlerken, merkezdeki hologram masa Kepler hareketini gösterir. Sol ve sağ galerilerdeki istasyonlardan fırlatma, haberleşme, güç, kütleçekim, on millî uzay projesi ve derin uzay sergilerini inceleyebilirsiniz."
+  },
+  {
+    "id": "orbit",
+    "text": "Merkezdeki yörünge masası Kepler yasalarını canlı olarak gösterir. İMECE uydumuz 680 kilometre irtifada saniyede 7,5 kilometrenin üzerinde hızla dolanırken, Türksat 6A 35 bin 786 kilometrede Dünya ile aynı sürede dönerek Türkiye üzerinde sabit kalır. İrtifa, dışmerkezlik ve Hohmann transferini buradan test edebilirsiniz."
+  },
+  {
+    "id": "launch",
+    "text": "Fırlatma konsolunda çizgisel momentumun korunumu ve Tsiolkovsky roket denklemi çalışır. 100 kilometrelik Kármán hattını aşmak uzaya çıkmak için yeterlidir, ancak yörüngeye yerleşmek için roketin yatayda da yüksek hız kazanması gerekir. Açı ve delta v değerlerini değiştirerek yörünge profilini ateşleyebilirsiniz."
+  },
+  {
+    "id": "comms",
+    "text": "Uzay haberleşmesi elektromanyetik dalgalarla ışık hızında yapılır. Radyo S-bandı bulut ve fırtınadan az etkilenirken, Ku ve Ka mikrodalga bantları yüksek veri hızı sunar. Türksat 6A ile çift yönlü gecikme yaklaşık 240 milisaniyedir; Mars mesafesinde ise sinyal dakikalarca sürer. Doppler kaymasını da buradan izleyebilirsiniz."
+  },
+  {
+    "id": "power",
+    "text": "Uydular enerjisini fotoelektrik etkiyle çalışan güneş panellerinden alır ve üretilen güç geliş açısının kosinüsüyle orantılıdır. Dünya gölgesine girildiğinde sistem bataryaya geçer. Düşüş tüpünde ise aynı yükseklikten bırakılan cisimlerin Dünya, Ay, Mars ve ISS mikro yerçekimi koşullarındaki hareketini karşılaştırabilirsiniz."
+  },
+  {
+    "id": "missions",
+    "text": "Bu panoda Türkiye’nin on millî uzay ve astronomi projesi bir arada yer alır: İMECE, Türksat 6A, İlk İnsanlı Uzay Bilim Misyonu, Ay Araştırma Programı, Fergani Uzay, DeltaV SORS Hibrit Sonda Roketi, Bölgesel Konumlama Sistemi BKZS, Doğu Anadolu Gözlemevi DAG, Plan-S Connecta IoT küpsatları ve Göktürk-Y. Her projenin 3 boyutlu hologramını ve sesli anlatımını tek tıkla açabilirsiniz."
+  },
+  {
+    "id": "ex_orrery",
+    "text": "Güneş Sistemi modelinde gezegenlerin Kepler’in üçüncü yasasına uygun hareketi görülür. Güneş’e yakın iç gezegenler daha büyük çekim kuvveti altında yüksek yörünge hızıyla dönerken, dış gezegenlere gidildikçe hız azalır ve bir tam dolanım periyodu belirgin biçimde uzar."
+  },
+  {
+    "id": "ex_eva",
+    "text": "Uzay yürüyüşü giysisi astronot için minyatür bir uzay aracıdır. Vakumda iç basıncı dengeler, çok katmanlı termal yalıtımla güneş ışığı ve gölge arasındaki aşırı sıcaklık farkından korur. Altın kaplı vizör ise zararlı morötesi ve yoğun güneş ışınımını yansıtarak gözleri korur."
+  },
+  {
+    "id": "ex_rover",
+    "text": "AYAP-1 Ay yüzeyi keşif aracı, Dünya’nın altıda biri kadar olan Ay kütleçekiminde dengeli ilerlemek üzere tasarlanmıştır. Esnek tekerlek süspansiyonu engebeli krater zemininde tutunma sağlarken, güneş panelleri ve termal kontrol sistemi uzun Ay gecelerine karşı enerjiyi yönetir."
+  },
+  {
+    "id": "ex_telescope",
+    "text": "Atmosferin dışına yerleştirilen uzay teleskopları hava türbülansından ve atmosferik soğurmadan kurtularak çok daha keskin görüntüler elde eder. Birincil ve ikincil aynalardan odaklanan ışınlar görünür ve kızılötesi tayfta incelenerek uzak yıldızların sıcaklığı ve bileşimi analiz edilir."
+  },
+  {
+    "id": "mission_imece",
+    "text": "İMECE, Türkiye’nin yerli ve millî yüksek çözünürlüklü yer gözlem uydusudur. 680 kilometre irtifadaki güneş eşzamanlı yörüngede saniyede 7,5 kilometrenin üzerinde hızla dolanır ve her geçişte benzer güneş açısıyla net görüntüler alır."
+  },
+  {
+    "id": "mission_turksat6a",
+    "text": "Türksat 6A, Türkiye’nin ilk yerli ve millî haberleşme uydusudur. 35 bin 786 kilometre irtifadaki yer eşzamanlı yörüngede Dünya ile aynı açısal hızla döndüğü için Türkiye üzerinde sabit kalır ve geniş bir coğrafyaya yayın ulaştırır."
+  },
+  {
+    "id": "mission_human",
+    "text": "İlk İnsanlı Uzay Bilim Misyonunda Uluslararası Uzay İstasyonunda biyoloji, malzeme bilimi, tıp ve fizik deneyleri gerçekleştirildi. İstasyonda kütleçekim bitmez; astronotlar istasyonla birlikte sürekli serbest düşüşte olduğu için mikro yerçekimi oluşur."
+  },
+  {
+    "id": "mission_lunar",
+    "text": "Ay Araştırma Programı, alçak Dünya yörüngesinden ateşlenecek yerli hibrit itki sistemiyle Ay’a ulaşmayı hedefler. Roket itkisi çizgisel momentumun korunumuna dayanır; 384 bin 400 kilometre uzaklıktaki Ay’dan gelen sinyaller ışık hızıyla tek yön 1,28 saniyede Dünya’ya ulaşır."
+  },
+  {
+    "id": "mission_fergani",
+    "text": "Fergani Uzay’ın geliştirdiği 100 kilogram sınıfı FGN-100-d1 uydusu ve Yörünge Transfer Aracı, Türkiye’nin yerli küresel konumlama takımyıldızının öncüsüdür. Uyduları hedef yörüngeye taşırken Hohmann transferi uygulanır; uydu navigasyonunda ise özel ve genel görelilik kaynaklı saat sapmaları hassas biçimde düzeltilir."
+  },
+  {
+    "id": "mission_sors",
+    "text": "DeltaV tarafından geliştirilen SORS, katı yakıt ile sıvı oksitleyiciyi birleştiren yerli hibrit motorlu sonda roketidir. 100 kilometrelik uzay sınırını aşan SORS, özgül itki ve Tsiolkovsky roket denkleminin atmosferik sürüklenmeye karşı pratik doğrulanmasını gösterir."
+  },
+  {
+    "id": "mission_bkzs",
+    "text": "Bölgesel Konumlama ve Zamanlama Sistemi, Türkiye’nin bağımsız navigasyon ve hassas zamanlama altyapısını hedefler. En az dört uydudan ışık hızıyla gelen elektromanyetik sinyallerin varış süresi ve atom saati senkronizasyonu kullanılarak üç boyutlu konum santimetre düzeyinde hesaplanır."
+  },
+  {
+    "id": "mission_dag",
+    "text": "Erzurum Karakaya Tepelerinde 3 bin 170 metre rakımda kurulan Doğu Anadolu Gözlemevi, 4 metre çaplı çukur aynasıyla Türkiye’nin en büyük optik ve kızılötesi teleskobudur. Büyük ayna çapı kırınım limitini küçültürken, adaptif optik sistemi atmosferik türbülansı gerçek zamanlı olarak telafi eder."
+  },
+  {
+    "id": "mission_connecta",
+    "text": "Plan-S tarafından geliştirilen Connecta IoT küpsat takımyıldızı, yaklaşık 525 kilometre alçak Dünya yörüngesinden uzak bölgelerdeki sensör verilerini toplar. Kompakt küpsat tasarımında güneş paneli güç bütçesi, kısa yörünge geçiş süresi ve düşük güçlü radyo bağlantı bütçesi birlikte optimize edilir."
+  },
+  {
+    "id": "mission_gokturk_y",
+    "text": "Yeni nesil Göktürk-Y ve İMECE-2 mimarisi, yüksek çözünürlüklü optik gözlemi Sentetik Açıklıklı Radar yani SAR ile birleştirir. Mikrodalga radar darbeleri gece ve yoğun bulut örtüsünü aşarak yüzeyden yansır; uydunun yörünge hareketinden doğan Doppler frekans kayması sayesinde yüksek çözünürlüklü görüntüler üretilir."
+  }
+]

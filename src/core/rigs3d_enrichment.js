@@ -305,8 +305,8 @@ export function createEnrichmentRig3D(sim) {
         ctx.spin = st.t * (isFish ? 3.5 : 5.5);
         ctx.propeller.rotation.x = ctx.spin;
 
-        const vAirFrac = (1 - fill) / pRatio;
-        const rScale = Math.cbrt(vAirFrac);
+        const vAirFrac = Math.max(0, (1 - fill) / pRatio);
+        const rScale = Math.max(0.05, Math.cbrt(vAirFrac));
         ctx.bladder.scale.set(1.55 * rScale, 0.72 * rScale, 0.62 * rScale);
 
         const fB = hydro.effBuoyant / 10000;
@@ -542,11 +542,7 @@ export function createEnrichmentRig3D(sim) {
         ctx.wheelAng = v * st.t * 1.4;
         for (const w of ctx.carWheels || []) w.rotation.x = ctx.wheelAng;
 
-        const offset = v > vMax
-          ? clamp((v - vMax) / 14, 0.25, 1.05)
-          : v < vMin
-            ? -clamp((vMin - v) / 10, 0.25, 0.95)
-            : clamp(fReq / Math.max(1, muS * nAcc), -1, 1) * 0.18;
+        const offset = clamp((st.slipOff || 0) / 36, -1, 1);
         const localX = 1.9 + offset;
         ctx.carHolder.position.x = localX;
 
@@ -555,7 +551,8 @@ export function createEnrichmentRig3D(sim) {
         else ctx.roadMat.color?.setHex?.(0xe2e8f0);
 
         setArrowLengthY(ctx.arrowN, clamp(nAcc / CONST.g, 0.6, 1.65) * 0.95);
-        const fLen = clamp(Math.abs(fReq) / 8.0, 0, 1.25);
+        const friction = values.status === 'safe' ? Math.abs(fReq) : values.muK * nAcc;
+        const fLen = clamp(friction / 8.0, 0, 1.25);
         ctx.arrowF.visible = fLen > 0.05;
         if (ctx.arrowF.visible) {
           ctx.arrowF.userData.shaft.scale.set(1, fLen, 1);

@@ -1,5 +1,5 @@
 import { studySheet } from './study_sheet.js';
-import { craneLift } from './math.js';
+import { CONST, craneLift } from './math.js';
 import { curriculumLabel, evidenceQuestion, isControlVisible } from '../sims/index.js';
 import { formatMathHTML } from './canvas2d.js';
 
@@ -183,7 +183,7 @@ const MISSIONS = [
     brief: 'Sıvı özkütlesi ve prizma boyutlarını ayarlayarak kaldırma kuvvetini en az 12,0 kN düzeyine çıkar.',
     check(st, measured) {
       const fk = findMetricNum(measured, 'kaldırma');
-      const calc = ((Number(st.rhoL) || 1000) * 9.81 * (Number(st.blockH) || 0.8) * (Number(st.area) || 0.5)) / 1000;
+      const calc = ((Number(st.rhoL) || 1000) * 10 * (Number(st.blockH) || 0.8) * (Number(st.area) || 0.5)) / 1000;
       const val = Number.isFinite(fk) ? fk : calc;
       return val >= 12.0;
     }
@@ -326,7 +326,7 @@ const MISSIONS = [
       const th = ((Number(st.theta) || 0) * Math.PI) / 180;
       const m2 = Number(st.m2) || 0;
       const r2 = Number(st.r2) || 0;
-      return Math.abs(r1 * F * Math.sin(th) - m2 * 9.81 * r2) <= 0.5;
+      return Math.abs(r1 * F * Math.sin(th) - m2 * 10 * r2) <= 0.5;
     }
   },
   {
@@ -417,7 +417,7 @@ const MISSIONS = [
     evidenceControls: ['m1', 't1', 'm2', 't2', 'c1'],
     code: 'FİZ.9.4.4',
     grade: 9,
-    title: 'Hedef Denge Sıcaklığı (60 °C)',
+    title: 'Hedef Denge Sıcaklığı',
     badgeName: 'Kalorimetre Uzmanı',
     badgeIcon: 'T_d',
     brief: 'Kütleleri, ilk sıcaklıkları veya sıcak cismin öz ısısını ayarlayarak ısıl denge sıcaklığını 60,0 °C (±2,0 °C) aralığına getir.',
@@ -477,7 +477,7 @@ const MISSIONS = [
       const h0 = Number(st.h0);
       const m = Number(st.m);
       const eMeas = findMetricNum(measured, 'toplam enerji');
-      const eVal = Number.isFinite(eMeas) ? eMeas : m * 9.81 * h0;
+      const eVal = Number.isFinite(eMeas) ? eMeas : m * 10 * h0;
       return mu === 0 && Number.isFinite(eVal) && eVal >= 300;
     }
   },
@@ -515,7 +515,7 @@ const MISSIONS = [
       const m = Number(st.m);
       const k = Number(st.k);
       if (!(L > 0 && m > 0 && k > 0)) return false;
-      const tPend = 2 * Math.PI * Math.sqrt(L / 9.81);
+      const tPend = 2 * Math.PI * Math.sqrt(L / 10);
       const tSpring = 2 * Math.PI * Math.sqrt(m / k);
       return Math.abs(tPend - tSpring) <= 0.10;
     }
@@ -598,7 +598,7 @@ const MISSIONS = [
     check(st) {
       const th = Number(st.theta);
       if (!Number.isFinite(th)) return false;
-      const aSphere = (5 / 7) * 9.81 * Math.sin((th * Math.PI) / 180);
+      const aSphere = (5 / 7) * 10 * Math.sin((th * Math.PI) / 180);
       return aSphere >= 4.5;
     }
   },
@@ -700,7 +700,7 @@ const MISSIONS = [
       const pMeas = findMetricNum(measured, 'katı basıncı');
       const area = Number(st.area);
       const rad = (Number(st.inclineDeg) * Math.PI) / 180;
-      const pVal = Number.isFinite(pMeas) ? pMeas : (area > 0 ? (Number(st.mass) * 9.81 * Math.cos(rad)) / area : NaN);
+      const pVal = Number.isFinite(pMeas) ? pMeas : (area > 0 ? (Number(st.mass) * 10 * Math.cos(rad)) / area : NaN);
       return Number.isFinite(pVal) && pVal >= 2000;
     }
   },
@@ -912,7 +912,7 @@ const MISSIONS = [
     check(st, measured) {
       const vMeas = findMetricNum(measured, 'limit hız');
       const denom = 1.225 * Number(st.A) * Number(st.Cd);
-      const vt = Number.isFinite(vMeas) ? vMeas : (denom > 0 ? Math.sqrt((2 * Number(st.m) * 9.81) / denom) : NaN);
+      const vt = Number.isFinite(vMeas) ? vMeas : (denom > 0 ? Math.sqrt((2 * Number(st.m) * CONST.g) / denom) : NaN);
       return Number.isFinite(vt) && vt > 0 && vt <= 18.0;
     }
   },
@@ -1010,7 +1010,7 @@ const MISSIONS = [
     check(st, measured) {
       const dMeas = findMetricNum(measured, 'durma mesafesi');
       const mu = Number(st.muK);
-      const d = Number.isFinite(dMeas) ? dMeas : (mu > 0 ? (Number(st.v0) ** 2) / (2 * 9.81 * mu) : NaN);
+      const d = Number.isFinite(dMeas) ? dMeas : (mu > 0 ? (Number(st.v0) ** 2) / (2 * 10 * mu) : NaN);
       return Number.isFinite(d) && d > 0 && d <= 3.0;
     }
   },
@@ -1360,7 +1360,7 @@ const MISSIONS = [
     evidenceControls: ['g', 'H'],
     code: 'FİZ.11.1.2',
     grade: 11,
-    title: 'Ay’da h–t² Grafik Eğimi',
+    title: 'Ay’da Serbest Düşme Eğimi',
     badgeName: 'Çekim Ölçer',
     badgeIcon: '☾',
     brief: 'Yerçekimi ivmesini Ay (1,62 m/s²) ve yüksekliği en az 70 m seçerek grafik eğiminin g/2 = 0,81 m/s² olduğunu doğrula.',
@@ -1397,8 +1397,8 @@ const MISSIONS = [
       const aMeas = findMetricNum(measured, 'ivme');
       const m = Number(st.m);
       const fApp = Number(st.fApp);
-      const fsMax = m * 9.81 * Number(st.muS);
-      const fk = m * 9.81 * Number(st.muK);
+      const fsMax = m * 10 * Number(st.muS);
+      const fk = m * 10 * Number(st.muK);
       const aVal = Number.isFinite(aMeas) ? aMeas : (m > 0 && fApp > fsMax ? (fApp - fk) / m : 0);
       return Number.isFinite(aVal) && aVal >= 5.0;
     }
@@ -1430,7 +1430,7 @@ const MISSIONS = [
       const vIdealMeas = findMetricNum(measured, 'ideal hız');
       const vIdeal = Number.isFinite(vIdealMeas)
         ? vIdealMeas
-        : Math.sqrt(Number(st.r) * 9.81 * Math.tan((Number(st.theta) * Math.PI) / 180));
+        : Math.sqrt(Number(st.r) * 10 * Math.tan((Number(st.theta) * Math.PI) / 180));
       return Number.isFinite(vIdeal) && Math.abs(Number(st.v) - vIdeal) <= 0.25;
     }
   },
@@ -1713,7 +1713,7 @@ const MISSIONS = [
     check(st, measured) {
       if (st.surtunme !== 'yok') return false;
       const eMeas = findMetricNum(measured, 'mekanik enerji');
-      const eVal = Number.isFinite(eMeas) ? eMeas : Number(st.m) * 9.81 * Number(st.h0);
+      const eVal = Number.isFinite(eMeas) ? eMeas : Number(st.m) * 10 * Number(st.h0);
       return Number.isFinite(eVal) && eVal >= 120.0;
     }
   },
@@ -1722,7 +1722,7 @@ const MISSIONS = [
     evidenceControls: ['w', 'v', 'freq'],
     code: 'FİZ.12.3.1',
     grade: 12,
-    title: 'Kırınımı Bastır (λ/w ≤ 0,25)',
+    title: 'Kırınımı Bastır',
     badgeName: 'Kırınım Gözlemcisi',
     badgeIcon: '⦀',
     brief: 'Yarık genişliğini artırıp dalga boyunu küçülterek λ/w oranını 0,25 veya altına indir.',
@@ -1834,7 +1834,7 @@ const MISSIONS = [
     evidenceControls: ['atom', 'charge'],
     code: 'FİZ.12.4.7',
     grade: 12,
-    title: 'Lityum Katyonu (Li⁺) Oluştur',
+    title: 'Lityum Katyonu Oluştur',
     badgeName: 'Atom Mimarı',
     badgeIcon: '⚛',
     brief: 'Üç protonlu lityum atomunu seçip bir elektron kopararak +1 yüklü Li⁺ iyonu hâline getir.',
@@ -1857,7 +1857,7 @@ const MISSIONS = [
       if (st.hypothesis !== 'length') return false;
       if (Math.abs(Number(st.mass) - 1) > 0.05 || Math.abs(Number(st.angle) - 12) > 0.5) return false;
       const tMeas = findMetricNum(measured, 'ölçülen periyot');
-      const tVal = Number.isFinite(tMeas) ? tMeas : 2 * Math.PI * Math.sqrt(Number(st.length) / 9.81);
+      const tVal = Number.isFinite(tMeas) ? tMeas : 2 * Math.PI * Math.sqrt(Number(st.length) / 10);
       return Number.isFinite(tVal) && tVal >= 2.80;
     }
   },
@@ -1903,7 +1903,7 @@ const MISSIONS = [
     check(st, measured) {
       if (st.mode !== 'closed' || st.fluid !== 'hg') return false;
       const dhMeas = findMetricNum(measured, 'seviye farkı');
-      const dh = Number.isFinite(dhMeas) ? dhMeas : ((Number(st.pGas) * 1000) / (13600 * 9.81)) * 100;
+      const dh = Number.isFinite(dhMeas) ? dhMeas : ((Number(st.pGas) * 1000) / (13600 * 10)) * 100;
       return Number.isFinite(dh) && dh >= 100.0;
     }
   },
@@ -1932,7 +1932,7 @@ const MISSIONS = [
     check(st, measured) {
       if (st.model !== 'fish') return false;
       const pMeas = findMetricNum(measured, 'dış basınç');
-      const pAtm = Number.isFinite(pMeas) ? pMeas : 1 + (Number(st.waterRho) * 9.81 * Number(st.depth)) / 101325;
+      const pAtm = Number.isFinite(pMeas) ? pMeas : 1 + (Number(st.waterRho) * 10 * Number(st.depth)) / 101325;
       return Number.isFinite(pAtm) && pAtm >= 2.90;
     }
   },
@@ -2088,7 +2088,7 @@ const MISSIONS = [
     evidenceControls: ['emf', 'rInt', 'rLoad'],
     code: 'FİZ.10.3.5-zengin',
     grade: 10,
-    title: 'Maksimum Güç Aktarımı (50 W)',
+    title: 'Maksimum Güç Aktarımı',
     badgeName: 'Kaynak Optimizatörü',
     badgeIcon: 'ε',
     brief: 'En az 20 V değerinde bir üreteç seç. İç direnci sabit tutarak yüke en fazla güç aktaran yük direncini bul. Bu ayarda en az 50 W elde et.',
@@ -3025,7 +3025,7 @@ export function generateYksQuestionsForSim(sim, rawState, attempt = 0) {
       question: nativeQ.question,
       options: nativeQ.options,
       correct: nativeQ.correct,
-      explain: evidenceQuestion(sim)
+      explain: nativeQ.explanation || nativeQ.explain || evidenceQuestion(sim)
     });
   }
 
@@ -3106,11 +3106,13 @@ export function generateYksQuestionsForSim(sim, rawState, attempt = 0) {
   // İki Aşamalı Kavram Yanılgısı Kontrolü (Two-Tier Diagnostic)
   if (typeof sim.misconception === 'string' && sim.misconception.trim().length > 24) {
     const cleanMis = sim.misconception.trim().replace(/\s+/g, ' ');
+    const themeLabel = sim.theme || 'Fizik';
+    const refCtrl = controls[0]?.label || 'temel değişken';
     const tierSeed = questionSeed(`tier:${sim.code}`);
     const tierOpts = [
-      'Deneysel ölçümler bu yargıyı yanlışlar; fiziksel yasa tüm değişkenlerin birlikte incelenmesini gerektirir.',
-      'Bu yargı her koşulda geçerlidir; deney verileri yalnızca ölçüm hatası nedeniyle sapar.',
-      'Bu yargı yalnızca birim değiştirildiğinde doğru olur; fiziksel büyüklük ilişkisi değişmez.'
+      `“${themeLabel}” ilkeleri ve ${refCtrl} ölçümleri bu yargıyı yanlışlar; sonuç ilgili değişkenlerin birlikte incelenmesini gerektirir.`,
+      `Bu yargı “${sim.title}” için her ${refCtrl} değerinde geçerlidir; gözlenen sapma yalnızca ölçüm hatasıdır.`,
+      `Bu yargı yalnızca birim değiştirildiğinde doğrulanır; ${refCtrl} ile ölçülen büyüklük arasındaki ilişki değişmez.`
     ];
     const correctText = tierOpts[0];
     const slot = (tierSeed + attempt) % tierOpts.length;
@@ -3966,7 +3968,7 @@ export function createSocraticMissionsController({
         <div class="soc-header">
           <div class="soc-title-wrap">
             <h3>Sokratik Asistan ve Görevler</h3>
-            <div class="soc-subtitle">${formatMathHTML(sim ? `${sim.code} — ${sim.title}` : 'TYMM Sanal Fizik Laboratuarı')}</div>
+            <div class="soc-subtitle">${formatMathHTML(sim ? `${sim.code} — ${sim.title}` : 'TYMM Sanal Fizik Laboratuvarı')}</div>
           </div>
           <div class="soc-header-right">
             <span class="soc-badge-pill">${earnedBadges.size} / ${MISSIONS.length}</span>

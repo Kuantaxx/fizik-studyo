@@ -9,6 +9,7 @@ import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { DEG, drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawMetalRect, drawPill, drawShadedSphere, drawStatusLED, mixHex, rgbaFromHex, rrect, sampleBounds, toneColor } from '../enrichment_helpers.js';
 import { drawSkyBackdrop, drawInstrumentPill } from './g9_visual_kit.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 
 /* ---------- 1. Scaled 3-vector solver ---------- */
 export function solveScaledVectors(k1, angA, k2, angB, k3, angC) {
@@ -186,7 +187,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Ölçekli Vektörlerin Bileşkesi (k₁A + k₂B + k₃C)',
+    title: 'Ölçekli Vektörlerin Bileşkesi',
     formula: 'R⃗ = k₁A⃗ + k₂B⃗ + k₃C⃗  |  Rₓ = ΣkᵢAᵢcosθᵢ  |  R = √(Rₓ² + R_y²)',
     skill: 'FBAB10 • Reel Sayıyla Ölçeklenen Çoklu Vektör Toplama',
     outcome: 'Bileşke vektör hesaplanırken pozitif ve negatif reel sayılarla çarpılmış üç vektörü uç uca ekleme ve bileşenlerine ayırma yöntemleriyle toplar.',
@@ -210,17 +211,17 @@ export const GRADE9_ENRICHMENT_SIMS = [
       { color: PALETTE.emerald, label: 'Bileşke R⃗' }
     ],
     controls: [
-      { id: 'k1', label: 'Katsayı k₁ (A⃗)', min: -2, max: 2, step: 0.25, default: 1.5, unit: '×' },
-      { id: 'angA', label: 'A⃗ Açısı (θ_A)', min: 0, max: 355, step: 5, default: 20, unit: '°' },
-      { id: 'k2', label: 'Katsayı k₂ (B⃗)', min: -2, max: 2, step: 0.25, default: 1, unit: '×' },
-      { id: 'angB', label: 'B⃗ Açısı (θ_B)', min: 0, max: 355, step: 5, default: 110, unit: '°' },
-      { id: 'k3', label: 'Katsayı k₃ (C⃗)', min: -2, max: 2, step: 0.25, default: -1, unit: '×' },
-      { id: 'angC', label: 'C⃗ Açısı (θ_C)', min: 0, max: 355, step: 5, default: 210, unit: '°' }
+      { id: 'k1', label: 'Katsayı k₁', min: -2, max: 2, step: 0.25, default: 1.5, unit: '×' },
+      { id: 'angA', label: 'A⃗ Açısı', min: 0, max: 355, step: 5, default: 20, unit: '°' },
+      { id: 'k2', label: 'Katsayı k₂', min: -2, max: 2, step: 0.25, default: 1, unit: '×' },
+      { id: 'angB', label: 'B⃗ Açısı', min: 0, max: 355, step: 5, default: 110, unit: '°' },
+      { id: 'k3', label: 'Katsayı k₃', min: -2, max: 2, step: 0.25, default: -1, unit: '×' },
+      { id: 'angC', label: 'C⃗ Açısı', min: 0, max: 355, step: 5, default: 210, unit: '°' }
     ],
     presets: [
       { label: 'Üçlü Kombinasyon', values: { k1: 1.5, angA: 20, k2: 1, angB: 110, k3: -1, angC: 210 } },
-      { label: 'Vektör Farkı (2A − B)', values: { k1: 2, angA: 0, k2: -1, angB: 90, k3: 0, angC: 0 } },
-      { label: 'Kapalı Üçgen (R = 0)', values: { k1: 0.75, angA: 0, k2: 1, angB: 120, k3: 1, angC: 240 } },
+      { label: 'Vektör Farkı', values: { k1: 2, angA: 0, k2: -1, angB: 90, k3: 0, angC: 0 } },
+      { label: 'Kapalı Üçgen', values: { k1: 0.75, angA: 0, k2: 1, angB: 120, k3: 1, angC: 240 } },
       { label: 'Ters Yönlü İptal', values: { k1: 1.5, angA: 30, k2: -2, angB: 30, k3: 0, angC: 0 } }
     ],
     probe: {
@@ -267,7 +268,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
         headers: ['k₁', 'k₂', 'k₃', 'Rₓ (br)', 'R_y (br)', '|R⃗| (br)'],
         row: [fmt(st.k1, 2), fmt(st.k2, 2), fmt(st.k3, 2), fmt(s.rx, 2), fmt(s.ry, 2), fmt(s.rMag, 2)],
         plot: {
-          title: 'Bileşke Büyüklüğü |R⃗| – k₁ Katsayısı',
+          title: 'Bileşke Büyüklüğü – İlk Katsayı',
           xLabel: 'k₁ Katsayısı (×)',
           yLabel: '|R⃗| (br)',
           xMin: -2,
@@ -797,15 +798,15 @@ export const GRADE9_ENRICHMENT_SIMS = [
           { value: 'fish', label: 'Balık (Esnek Hava Kesesi)' }
         ]
       },
-      { id: 'ballast', label: 'Su Doluluğu / Sönme (%)', min: 0, max: 100, step: 1, default: 46, unit: '%' },
-      { id: 'depth', label: 'Referans Derinlik (h)', min: 2, max: 30, step: 1, default: 10, unit: 'm' },
-      { id: 'waterRho', label: 'Sıvı Yoğunluğu (ρ)', min: 1000, max: 1200, step: 5, default: 1025, unit: 'kg/m³' }
+      { id: 'ballast', label: 'Su Doluluğu / Sönme', min: 0, max: 100, step: 1, default: 46, unit: '%' },
+      { id: 'depth', label: 'Referans Derinlik', min: 2, max: 30, step: 1, default: 10, unit: 'm' },
+      { id: 'waterRho', label: 'Sıvı Yoğunluğu', min: 1000, max: 1200, step: 5, default: 1025, unit: 'kg/m³' }
     ],
     presets: [
-      { label: 'Denizaltı Askıda (Denge)', values: { model: 'sub', ballast: 48, depth: 12, waterRho: 1025 } },
+      { label: 'Denizaltı Askıda', values: { model: 'sub', ballast: 48, depth: 12, waterRho: 1025 } },
       { label: 'Denizaltı Hızlı Dalış', values: { model: 'sub', ballast: 82, depth: 18, waterRho: 1025 } },
       { label: 'Denizaltı Yüzeye Çıkış', values: { model: 'sub', ballast: 15, depth: 10, waterRho: 1025 } },
-      { label: 'Balık Hava Kesesi (Derin)', values: { model: 'fish', ballast: 10, depth: 20, waterRho: 1025 } }
+      { label: 'Balık Hava Kesesi', values: { model: 'fish', ballast: 10, depth: 20, waterRho: 1025 } }
     ],
     probe: {
       question: 'Rijit gövdeli bir denizaltı, tamamen su altındayken safra tanklarına ekstra su almadan 10 m derinlikten 30 m derinliğe inerse gövdeye etki eden kaldırma kuvveti (F_k) nasıl değişir?',
@@ -909,7 +910,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
         headers: ['Model', 'Doluluk (%)', 'h (m)', 'ρ_ort (kg/m³)', 'F_k (kN)', 'G (kN)'],
         row: [comp ? 'Balık Kesesi' : 'Denizaltı', fmt(st.ballast, 0), fmt(dNow, 1), fmt(avgRhoEff, 0), fmt(s.effBuoyant / 1000, 2), fmt(s.weight / 1000, 2)],
         plot: {
-          title: 'Kaldırma Kuvveti (F_k) – Derinlik Grafiği',
+          title: 'Kaldırma Kuvveti – Derinlik Grafiği',
           xLabel: 'Derinlik h (m)',
           yLabel: 'Kaldırma Kuvveti F_k (kN)',
           xMin: 0,
@@ -1253,7 +1254,14 @@ export const GRADE9_ENRICHMENT_SIMS = [
       ctx.rotate(pitchRad);
 
       if (!comp) {
-        // --- SUBMARINE (Museum cutaway naval-steel hull) ---
+        // --- SUBMARINE (Photorealistic naval hull + live cutaway ballast tank) ---
+        const subDrawn = drawSimSprite(ctx, 'submarine', -4, -14, 246, {
+          maxH: 96,
+          shadow: true,
+          shadowBlur: 12,
+          shadowOffsetY: 5
+        });
+        if (!subDrawn) {
         // Aft vertical rudder & horizontal stern stabilizer
         const finG = ctx.createLinearGradient(0, -34, 0, 34);
         finG.addColorStop(0, '#64748b');
@@ -1400,8 +1408,9 @@ export const GRADE9_ENRICHMENT_SIMS = [
         ctx.lineWidth = 1.8;
         ctx.stroke();
 
-        // Recessed borosilicate cutaway ballast tank
-        const bx = -39, by = -19, bw = 75, bh = 38;
+        }
+        // Recessed borosilicate cutaway ballast tank (always live on top of hull)
+        const bx = -39, by = -18, bw = 74, bh = 36;
         ctx.fillStyle = '#071324';
         rrect(ctx, bx, by, bw, bh, 7);
         ctx.fill();
@@ -1479,10 +1488,18 @@ export const GRADE9_ENRICHMENT_SIMS = [
         }
 
         // Crisp readout pill inside/under ballast window
-        drawPill(ctx, -1.5, 0, `Su %${Math.round(fillFrac * 100)}`, fillFrac > 0.55 ? PALETTE.cyan : PALETTE.amber, true, { fontSize: 10, height: 18, padX: 7, mono: true });
+        drawPill(ctx, -1.5, -36, `Su %${Math.round(fillFrac * 100)}`, fillFrac > 0.55 ? PALETTE.cyan : PALETTE.amber, true, { fontSize: 10, height: 18, padX: 7, mono: true });
       } else {
-        // --- FISH (Anatomical pelagic silhouette with rays & Boyle-compressible pearlescent swim bladder) ---
+        // --- FISH (Photorealistic marine fish + live Boyle-compressible swim bladder) ---
         const tailWag = Math.sin(phase * (3.6 + Math.abs(vy) * 3.2)) * 9;
+        const fishDrawn = drawSimSprite(ctx, 'fish', -4, -2, 224, {
+          maxH: 108,
+          angle: tailWag * 0.004,
+          shadow: true,
+          shadowBlur: 10,
+          shadowOffsetY: 4
+        });
+        if (!fishDrawn) {
 
         // Forked caudal tail fin with delicate rays
         const finGrad = ctx.createLinearGradient(-68, 0, -112, 0);
@@ -1582,7 +1599,8 @@ export const GRADE9_ENRICHMENT_SIMS = [
         ctx.arc(56.6, -11, 1.8, 0, Math.PI * 2);
         ctx.fill();
 
-        // Boyle-compressed pearlescent swim bladder cutaway cavity
+        }
+        // Boyle-compressed pearlescent swim bladder cutaway cavity (always live on top)
         const blRx = Math.max(9, 14 + airFrac * 24);
         const blRy = Math.max(6, 7 + airFrac * 12);
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
@@ -1750,7 +1768,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: false,
-    title: 'Çok Katmanlı Bina Isı Yalıtımı ve U-Değeri',
+    title: 'Çok Katmanlı Bina Isı Yalıtımı',
     formula: 'R_top = Σ(dᵢ / kᵢ)  |  U = 1 / R_top  |  q = U·(T_iç − T_dış)',
     skill: 'FBAB12 • Seri Isıl Direnç ve Enerji Tasarrufu Analizi',
     outcome: 'Birden fazla katmandan oluşan bina duvarında toplam ısıl direnci, ısı geçirgenlik katsayısını (U) ve katmanlar boyunca doğrusal sıcaklık düşümünü analiz eder.',
@@ -1786,15 +1804,15 @@ export const GRADE9_ENRICHMENT_SIMS = [
           { value: 'pur', label: 'Poliüretan PUR (k=0,024)' }
         ]
       },
-      { id: 'insCm', label: 'Yalıtım Kalınlığı (d)', min: 2, max: 16, step: 1, default: 6, unit: 'cm', visibleWhen: (st) => st.mat !== 'none' },
-      { id: 'tIn', label: 'İç Ortam (T_iç)', min: 15, max: 30, step: 1, default: 22, unit: '°C' },
-      { id: 'tOut', label: 'Dış Ortam (T_dış)', min: -15, max: 40, step: 1, default: 0, unit: '°C' }
+      { id: 'insCm', label: 'Yalıtım Kalınlığı', min: 2, max: 16, step: 1, default: 6, unit: 'cm', visibleWhen: (st) => st.mat !== 'none' },
+      { id: 'tIn', label: 'İç Ortam', min: 15, max: 30, step: 1, default: 22, unit: '°C' },
+      { id: 'tOut', label: 'Dış Ortam', min: -15, max: 40, step: 1, default: 0, unit: '°C' }
     ],
     presets: [
       { label: 'Kış · 6 cm EPS', values: { mat: 'eps', insCm: 6, tIn: 22, tOut: 0 } },
       { label: 'Yalıtımsız Duvar', values: { mat: 'none', insCm: 6, tIn: 22, tOut: 0 } },
       { label: 'Pasif Ev · 14 cm PUR', values: { mat: 'pur', insCm: 14, tIn: 22, tOut: -10 } },
-      { label: 'Yaz Sıcağı (İçeri Akış)', values: { mat: 'rockwool', insCm: 8, tIn: 23, tOut: 38 } }
+      { label: 'Yaz Sıcağı', values: { mat: 'rockwool', insCm: 8, tIn: 23, tOut: 38 } }
     ],
     probe: {
       question: 'Seri katmanlı bir bina duvarından kararlı hâlde ısı geçerken, hangi katmanın iki yüzeyi arasındaki sıcaklık farkı (ΔT) en büyüktür?',
@@ -1838,7 +1856,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
         headers: ['Malzeme', 'd (cm)', 'U (W/m²K)', 'R_top', 'q (W/m²)', '10 m² Günlük (kWh)'],
         row: [s.mat.name, st.mat === 'none' ? '0' : fmt(st.insCm, 0), fmt(s.uVal, 2), fmt(s.rTotal, 2), fmt(s.flux, 1), fmt(s.dailyKwhPer10m2, 2)],
         plot: {
-          title: 'Isı Akısı |q| – Yalıtım Kalınlığı',
+          title: 'Isı Akısı – Yalıtım Kalınlığı',
           xLabel: 'Yalıtım Kalınlığı d (cm)',
           yLabel: 'Isı Akısı |q| (W/m²)',
           xMin: 0,
@@ -1926,19 +1944,28 @@ export const GRADE9_ENRICHMENT_SIMS = [
       const radX = fx + (x0 - fx) * 0.48 - radW * 0.5;
       const radY = wallBotY - radH - 4;
       drawContactShadow(ctx, radX + radW * 0.5, wallBotY, radW * 0.54, 4.5, 0.28);
-      const fins = 6;
-      const finW = radW / fins;
-      for (let i = 0; i < fins; i++) {
-        drawMetalRect(ctx, radX + i * finW + 1, radY, finW - 2, radH, {
-          tone: inWarm ? 'steel' : 'aluminum',
-          dir: 'h',
-          radius: 3.5,
-          bevel: true
-        });
+      const radDrawn = drawSimSprite(ctx, 'home_radiator', radX + radW * 0.5, wallBotY - 2, radW * 1.22, {
+        maxH: radH + 4,
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
+      });
+      if (!radDrawn) {
+        const fins = 6;
+        const finW = radW / fins;
+        for (let i = 0; i < fins; i++) {
+          drawMetalRect(ctx, radX + i * finW + 1, radY, finW - 2, radH, {
+            tone: inWarm ? 'steel' : 'aluminum',
+            dir: 'h',
+            radius: 3.5,
+            bevel: true
+          });
+        }
+        drawMetalRect(ctx, radX - 2, radY + 10, radW + 4, 5, { tone: 'aluminum', radius: 2 });
+        drawMetalRect(ctx, radX - 2, radY + radH - 14, radW + 4, 5, { tone: 'aluminum', radius: 2 });
+        drawBrassPin(ctx, radX - 4, radY + 12.5, 3.6, 'red');
       }
-      drawMetalRect(ctx, radX - 2, radY + 10, radW + 4, 5, { tone: 'aluminum', radius: 2 });
-      drawMetalRect(ctx, radX - 2, radY + radH - 14, radW + 4, 5, { tone: 'aluminum', radius: 2 });
-      drawBrassPin(ctx, radX - 4, radY + 12.5, 3.6, 'red');
       if (inWarm) {
         ctx.strokeStyle = dark ? 'rgba(251, 146, 60, 0.42)' : 'rgba(234, 88, 12, 0.32)';
         ctx.lineWidth = 1.8;

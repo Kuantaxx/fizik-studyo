@@ -6,6 +6,8 @@ Microsoft Edge Neural (tr-TR-EmelNeural & tr-TR-AhmetNeural) MP3 dosyaları üre
 import argparse
 import asyncio
 import json
+from pathlib import Path
+import subprocess
 import os
 import sys
 import edge_tts
@@ -19,8 +21,10 @@ async def synth_one(sem, item, voice, out_dir, force):
         for attempt in range(4):
             try:
                 comm = edge_tts.Communicate(item['text'], voice, rate='+0%')
-                await comm.save(out_path)
-                if os.path.exists(out_path) and os.path.getsize(out_path) > 512:
+                temp = out_path + '.part'
+                await comm.save(temp)
+                if os.path.getsize(temp) > max(1024, len(item['text']) * 145):
+                    os.replace(temp, out_path)
                     return ('ok', item['id'])
             except Exception as exc:
                 if attempt == 3:
@@ -38,8 +42,8 @@ async def main():
     parser.add_argument('--concurrency', type=int, default=5)
     args = parser.parse_args()
 
-    with open(args.manifest, 'r', encoding='utf-8') as f:
-        items = json.load(f)
+    script = Path(__file__).with_name('exhibit_narration.mjs')
+    items = json.loads(subprocess.check_output(['node', str(script), args.manifest]))
 
     os.makedirs(args.out_dir, exist_ok=True)
     sem = asyncio.Semaphore(max(1, args.concurrency))

@@ -1,3 +1,4 @@
+import { milledBox, benchInsert, finishStock } from './studio_finish.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — Museum-Grade Architectural 3D WebGL Spatial Engine
  * Procedural Studio PMREM Environment, Honed Terrazzo/Slate Pedestal Stage,
@@ -307,7 +308,7 @@ export class LabViewport3D {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.94);
 
     this.key = new THREE.DirectionalLight(0xfffbf2, 1.80);
-    this.key.position.set(6.5, 11.5, 7.5);
+    this.key.position.set(-5.8, 9.5, 6.2);
     this.key.castShadow = true;
     const isLowPower = typeof window !== 'undefined' && (
       window.matchMedia?.('(pointer: coarse)').matches ||
@@ -329,10 +330,10 @@ export class LabViewport3D {
     this.key.shadow.radius = 2.0;
 
     this.fill = new THREE.DirectionalLight(0xdbeafe, 0.72);
-    this.fill.position.set(-7.5, 5.5, -4.5);
+    this.fill.position.set(7, 4.5, 3);
 
     this.rim = new THREE.DirectionalLight(0xfde68a, 0.58);
-    this.rim.position.set(-4.2, 6.8, -8.8);
+    this.rim.position.set(3.8, 5.8, -7.2);
 
     this.scene.add(this.hemi, this.key, this.fill, this.rim);
 
@@ -519,42 +520,33 @@ export class LabViewport3D {
     if (typeof document === 'undefined') return null;
 
     const THREE = this.THREE;
-    const w = 512;
-    const h = 256;
+    // One continuous veneer per bench. Periodic grain prevents a seam on wrapped faces.
     const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
+    const w = canvas.width = 1024;
+    const h = canvas.height = 512;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-
-    const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#785035');
-    bg.addColorStop(0.5, '#68432b');
-    bg.addColorStop(1, '#5a3924');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle organic wood grain fibers
-    for (let i = 0; i < 95; i++) {
-      const y = (i / 95) * h;
-      const dark = i % 3 === 0;
-      ctx.strokeStyle = dark
-        ? `rgba(38, 22, 12, ${(0.12 + (i % 5) * 0.03).toFixed(2)})`
-        : `rgba(155, 108, 72, ${(0.08 + (i % 4) * 0.025).toFixed(2)})`;
-      ctx.lineWidth = 1.0 + (i % 3) * 0.6;
-      ctx.beginPath();
-      for (let x = 0; x <= w; x += 16) {
-        const wave = Math.sin(x * 0.015 + i * 0.42) * 2.4 + Math.cos(x * 0.007 - i * 0.2) * 1.4;
-        if (x === 0) ctx.moveTo(x, y + wave);
-        else ctx.lineTo(x, y + wave);
+    const pixels = ctx.createImageData(w, h);
+    let seed = 491;
+    for (let x = 0; x < w; x++) {
+      const u = 2 * Math.PI * x / w;
+      const bend = 3 * Math.sin(u) + 1.4 * Math.cos(2 * u);
+      const drift = .7 * Math.sin(4 * u);
+      for (let y = 0; y < h; y++) {
+        const v = 2 * Math.PI * y / h;
+        const grain = v + (bend * Math.sin(3 * v) + drift * Math.sin(8 * v + u)) * .012;
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const tone = 5 * Math.sin(grain * 9) + 3 * Math.cos(grain * 25 + u)
+          + 2 * Math.sin(121 * grain) + 9 * (seed / 4294967296 - .5);
+        const i = (y * w + x) * 4;
+        pixels.data[i] = 96 + tone;
+        pixels.data[i + 1] = 68 + tone * .83;
+        pixels.data[i + 2] = 50 + tone * .62;
+        pixels.data[i + 3] = 255;
       }
-      ctx.stroke();
     }
-
+    ctx.putImageData(pixels, 0, 0);
     const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 1);
     this._applyColorSpace(tex);
     if (this.renderer && this.renderer.capabilities && typeof this.renderer.capabilities.getMaxAnisotropy === 'function') {
       tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
@@ -1019,6 +1011,12 @@ export class LabViewport3D {
     pool.addColorStop(1, theme.canvas);
     ctx.fillStyle = pool;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const wash = ctx.createLinearGradient(0, 0, 0, 192);
+    wash.addColorStop(0, theme.light ? '#38536d9c' : '#03081877');
+    wash.addColorStop(.38, theme.light ? '#d6e5ed75' : style.lightMetal + '19');
+    wash.addColorStop(1, theme.light ? '#7690a833' : '#03081855');
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, 256, 192);
     this._exhibitBackdropTexture?.dispose();
     this._exhibitBackdropTexture = this._applyColorSpace(new this.THREE.CanvasTexture(canvas));
     this._exhibitBackdropKey = key;
@@ -1047,7 +1045,7 @@ export class LabViewport3D {
     this.scene.background = this._exhibitBackdrop(theme) ?? room;
     this.scene.fog?.color.copy(room);
     this._roomFloor?.material.color.copy(room);
-    this.stageFloor?.material.color.setHex(cfg.floorTint).lerp(wall, 0.16);
+    this.stageFloor?.material.color.setHex(cfg.floorTint).lerp(wall, .16).multiplyScalar(theme.light ? .69 : 1);
     this.stageRim?.material.color.setHex(cfg.rimTint).lerp(metal, theme.light ? 0.23 : 0.50);
     this._exhibitInlay?.material.color.copy(metal);
     if (this._exhibitSeams) {
@@ -1073,14 +1071,14 @@ export class LabViewport3D {
     }
 
     if (this.renderer) {
-      this.renderer.toneMappingExposure = cfg.exposure;
+      this.renderer.toneMappingExposure = cfg.exposure * (isLight ? .88 : .98);
     }
 
     // Update studio 3-point + warm rim lights
     if (this.hemi) {
       this.hemi.color.setHex(cfg.hemiSky);
       this.hemi.groundColor.setHex(cfg.hemiGround);
-      this.hemi.intensity = cfg.hemiInt;
+      this.hemi.intensity = cfg.hemiInt * .78;
     }
     if (this.key) {
       this.key.color.setHex(cfg.keyColor);
@@ -1092,7 +1090,7 @@ export class LabViewport3D {
     }
     if (this.rim) {
       this.rim.color.setHex(cfg.rimColor);
-      this.rim.intensity = cfg.rimInt;
+      this.rim.intensity = cfg.rimInt * 1.35;
     }
 
     // Update procedural PMREM environment map
@@ -1350,12 +1348,13 @@ export class LabViewport3D {
     }
 
     // 1. Upper Walnut Slab (top surface at yTop)
-    const topGeo = this.track(new THREE.BoxGeometry(width, topThick, depth));
+    const topGeo = this.track(milledBox(THREE,width,topThick,depth,.032));
     const topMesh = new THREE.Mesh(topGeo, walnutMat);
     topMesh.position.y = yTop - topThick * 0.5;
     topMesh.castShadow = true;
     topMesh.receiveShadow = true;
     grp.add(topMesh);
+    benchInsert(this,grp,width,depth,yTop);
 
     // 1b. Precision Inset Millimeter Ruler Strip + Twin Inlaid T-Slot Optical/Mech Mounting Rails + Corner Hex Bolts
     const rulerGeo = this.track(new THREE.PlaneGeometry(width - 0.36, 0.11));
@@ -2548,6 +2547,7 @@ export class LabViewport3D {
     } else {
       this.camera.lookAt(homeTgt[0], homeTgt[1], homeTgt[2]);
     }
+    this._frameInstruments = true;
     this.camera.updateProjectionMatrix();
     if (typeof this.onControlsChange === 'function') this.onControlsChange();
   }
@@ -2577,6 +2577,7 @@ export class LabViewport3D {
     if (!THREE || !this.simRoot) return;
     if (this._shadowScanRoot === this.simRoot) return;
     this._shadowScanRoot = this.simRoot;
+    finishStock(this);
     this._autoContactAOs = [];
 
     this.simRoot.updateMatrixWorld(true);
@@ -2927,6 +2928,57 @@ export class LabViewport3D {
     }
   }
 
+  // Orbiting can project rear readouts directly over the moving apparatus.
+  // Dock only annotations for this draw, preserving the rig and picking geometry.
+  _renderOrbitView() {
+    const camera = this.camera, T = this.THREE;
+    const draw = () => this.renderer.render(this.scene, camera);
+    if (!this.simRoot || !camera.isPerspectiveCamera || !this._cameraHome) return draw();
+    const [eye, target] = this._cameraHome;
+    const home = new T.Vector3(...target).sub(new T.Vector3(...eye)).normalize();
+    if (home.dot(camera.getWorldDirection(new T.Vector3())) > Math.cos(Math.PI / 12)) return draw();
+
+    // A teaching board is a backdrop. From the back retain its frame and
+    // graduations, but remove the opaque backing during this draw only.
+    const faces = [], backs = [];
+    const eyeLocal = new T.Vector3();
+    this.simRoot.traverseVisible(node => {
+      if (node.userData.backingPanel && node.worldToLocal(eyeLocal.copy(camera.position)).z < 0) {
+        backs.push(node);
+      }
+      if (node.isSprite && node.userData.instrumentDisplay && !node.userData.attachedLabel) {
+        faces.push({node, position: node.position.clone(), scale: node.scale.clone()});
+      }
+    });
+    if (!faces.length && !backs.length) return draw();
+    const projection = camera.projectionMatrix.elements;
+    const depth = Math.max(1, 2 * camera.near);
+    const slot = 1.92 / Math.max(1, faces.length);
+    try {
+      for (const node of backs) node.visible = false;
+      faces.forEach(({node, scale}, i) => {
+        const parentScale = node.parent.getWorldScale(new T.Vector3());
+        const ratio = scale.y * parentScale.y / (scale.x * parentScale.x);
+        const slope = ratio * projection[5] / projection[0];
+        const width = Math.min(slot - 0.032, 0.74, 0.33 / slope);
+        const x = faces.length === 1 ? 0.95 - width / 2 : -0.96 + (i + 0.5) * slot;
+        const y = 0.95 - width * slope / 2;
+        node.position.set(x * depth / projection[0], y * depth / projection[5], -depth);
+        node.parent.worldToLocal(node.position.applyMatrix4(camera.matrixWorld));
+        node.scale.x = width * depth / projection[0] / parentScale.x;
+        node.scale.y = width * depth * ratio / projection[0] / parentScale.y;
+      });
+      draw();
+    } finally {
+      for (const node of backs) node.visible = true;
+      for (const {node, position, scale} of faces) {
+        node.position.copy(position);
+        node.scale.copy(scale);
+        node.updateMatrixWorld(true);
+      }
+    }
+  }
+
   render() {
     if (this._frameInstruments && !this._contextLost) {
       this._frameMeterFaces();
@@ -2955,7 +3007,7 @@ export class LabViewport3D {
       this.controls.update();
     }
     if (this.renderer && this.scene && this.camera) {
-      this.renderer.render(this.scene, this.camera);
+      this._renderOrbitView();
     }
   }
 }

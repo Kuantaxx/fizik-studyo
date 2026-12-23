@@ -1,3 +1,9 @@
+import { airframe } from './transport_models.js';
+import { resolveDopplerVehicle } from '../sims/doppler_visuals.js';
+import {
+  thermalExpansion, keplerOrrery, electroscopeRig, capacitorRig, lorentzRig,
+  simpleMachinesRig, bhhRig, comptonRig
+} from './exhibit_models.js';
 import { apparatus } from './studio_apparatus.js';
 import { discoveryModels } from './rigs3d_discovery.js';
 import { CONST, clamp, fmt, routeDistance } from './math.js';
@@ -140,10 +146,11 @@ function calorimetry({root,box,cyl,ring,mat,metal,dark,glass,brass,amber,cyan,la
       const fill=0.45+(st.massKg-0.5)*0.24;
       sample.scale.y=slug.scale.y=1.48*fill;
       sample.position.y=slug.position.y=0.39+0.74*fill;
-      heat.emissiveIntensity=st.heatKj/120;
-      column.scale.y=1.8*values[i]/range;
+      heat.emissiveIntensity=st.finished?0:st.heatKj/120;
+      const rise=values[i]*(st.heatProg??1);
+      column.scale.y=1.8*rise/range;
       column.position.y=0.59+column.scale.y/2;
-      tag.write((i?{oil:'Yağ',al:'Alüminyum',iron:'Demir'}[st.material]:'Su')+'  +'+fmt(values[i],1)+' °C');
+      tag.write((i?{oil:'Yağ',al:'Alüminyum',iron:'Demir'}[st.material]:'Su')+'  +'+fmt(rise,1)+' °C');
     });
     return ['Öz ısı · eşit kütle, eşit enerji',st.massKg+' kg     '+st.heatKj+' kJ     ΔT ölçeği 0–'+range+' °C'];
   }};
@@ -173,10 +180,32 @@ function mechanics(k) {
   }
   rail(root,0,0.32,0,5,50);
   for(const x of [-2.4,2.4]) box(root,dark,x,0.14,0,0.36,0.28,0.7);
-  box(body,cyan,0,0.25,0,0.68,0.31,0.44);
-  const load=box(body,brass,0,0.5,0,0.53,0.39,0.34);
-  const wheels=[-0.22,0.22].flatMap(x=>[-0.19,0.19].map(z=>cyl(body,dark,x,0.104,z,0.104,0.12,'z')));
-  const end=box(root,amber,0,0.67,-0.23,0.04,0.9,0.055);
+  for(const z of [-.22,.22]){
+    cyl(root,metal,0,.382,z,.028,5.25,'x');
+    for(const x of [-1.2,0,1.2])box(root,dark,x,.326,z,.103,.075,.22);
+  }
+  box(body,dark,0,.167,0,.812,.094,.49);
+  box(body,cyan,0,.278,0,.84,.136,.51);
+  box(body,metal,0,.373,0,.74,.055,.54);
+  const load=group(body);
+  cyl(load,brass,0,0,0,.24,.39);
+  for(const y of [-.16,-.05,.06,.17])cyl(load,dark,0,y,0,.245,.018);
+  cyl(load,metal,0,.208,0,.075,.07);
+  const wheels=[-.256,.256].flatMap(x=>[-.22,.22].map(z=>{
+    const wheel=group(body,x,.104,z);
+    cyl(wheel,dark,0,0,0,.104,.117,'z');
+    cyl(wheel,metal,0,0,0,.069,.128,'z');
+    box(wheel,brass,0,0,0,.026,.12,.14);
+    return wheel;
+  }));
+  const end=group(root,0,0,0);
+  for(const z of [-.42,.42]){
+    box(end,dark,0,.73,z,.088,1.46,.115);
+    box(end,metal,0,.068,z,.281,.13,.194);
+    box(end,amber,0,.65,z,.095,.084,.125);
+  }
+  box(end,dark,0,1.46,0,.119,.095,.96);
+  ball(end,cyan,0,1.55,0,.069);
   return {body,end,arrow,update(st){
     body.position.set(-2.5+0.5*st.simX,0.41,0);
     end.position.x=-2.5+0.5*st.distM;
@@ -190,7 +219,7 @@ function mechanics(k) {
 
 function circuit({root,sim,label,box,cyl,ball,ring,segment,mat,ink,cyan,amber,brass,metal,dark,ivory,vp}) {
   const rl=sim.grade===11;
-  box(root,ink,0,1.25,-0.31,5.55,2.48,0.17);
+  box(root,ink,0,1.25,-0.31,5.55,2.48,0.17).userData.backingPanel=true;
   for(const x of [-2.56,2.56]) {
     box(root,dark,x,0.08,0,0.32,0.16,1.02);
     for(const y of [0.25,2.26]) cyl(root,brass,x,y,-0.18,0.061,0.06,'z');
@@ -391,198 +420,62 @@ function scattering({root,group,box,cyl,ball,ring,mat,metal,brass,dark,cyan,ambe
 }
 
 
-function thermalExpansion({root,group,box,cyl,ring,ball,brass,metal,ink,cyan,amber,dark}) {
-  box(root,dark,0,0.08,0,4.6,0.16,1.6);
-  box(root,ink,-1.75,0.65,0,0.36,1.0,0.62);
-  box(root,ink,1.75,0.65,0,0.36,1.0,0.62);
-  const rod = cyl(root,metal,0,0.92,0,0.12,2.8,'x');
-  const heater = box(root,amber,0,0.28,0,2.2,0.18,0.44);
-  const pointer = box(root,cyan,1.55,1.25,0.26,0.06,0.68,0.06);
-  const waterCol = cyl(root,cyan,0,0.85,-0.45,0.26,1.2);
-  return { update(st) {
-    const T = Number(st.targetT ?? 120);
-    const L = Number(st.lengthM ?? 1);
-    const hot = clamp((T + 6) / 226, 0, 1);
-    const isWater = st.mode === 'su';
-    rod.visible = !isWater;
-    heater.visible = !isWater;
-    waterCol.visible = isWater;
-    const ext = 0.85 + L * 0.25 + hot * 0.28;
-    rod.scale.set(1, ext, 1);
-    pointer.rotation.z = -clamp((T - 20) / 200, -0.4, 0.9);
-    const anomaly = isWater ? 1 + 0.08 * Math.pow((T - 4) / 20, 2) : 1;
-    waterCol.scale.set(1, clamp(anomaly, 0.85, 1.45), 1);
-    return [`T = ${fmt(T, 1)} °C`, `L₀ = ${fmt(L, 2)} m`];
-  }};
-}
-
-function dopplerBench({root,group,box,cyl,ring,ball,brass,metal,ink,cyan,amber,dark}) {
-  box(root,dark,0,0.06,0,5.0,0.12,2.6);
-  const src = ball(root,amber,0,0.45,0,0.22);
-  const obs = cyl(root,cyan,2.1,0.42,0,0.16,0.62);
-  const waves = repeat(6, () => ring(root,cyan,0,0.45,0,0.45,0.03));
-  waves.forEach(w => { w.rotation.x = Math.PI / 2; });
-  return { update(st) {
-    const vs = Number(st.vSource ?? 120);
-    const vw = Math.max(100, Number(st.vWave ?? 340));
-    const f0 = Number(st.f0 ?? 440);
-    const mach = vs / vw;
-    const t = Number(st.t || 0);
-    const sx = clamp(Math.sin(t * 0.9) * 0.7, -1.2, 1.2);
-    src.position.x = sx;
-    waves.forEach((w, i) => {
-      const phase = ((t * 0.7 + i / waves.length) % 1);
-      const r = 0.28 + phase * 2.1;
-      w.scale.set(r, r, 1);
-      w.position.x = sx - mach * phase * 1.15;
+function dopplerBench({vp,root,group,box,cyl,ring,ball,segment,mat,metal,ink,cyan,amber,dark,ivory}) {
+  box(root,dark,0,.08,0,5.72,.16,.94);
+  for(const d of [-1,1]){
+    box(root,ivory,0,.163,d*.395,5.68,.009,.03);
+    const x=d*2.56;
+    cyl(root,ink,x,.09,-.65,.18,.18);
+    cyl(root,metal,x,.45,-.65,.031,.56);
+    cyl(root,dark,x,.8,-.65,.086,.25);
+    repeat(6,i=>ring(root,metal,x,.73+i*.036,-.65,.088,.01,'y'));
+    ball(root,d>0?cyan:amber,x,.925,-.65,.083);
+  }
+  repeat(17,i=>box(root,ivory,(i-8)*.33,.164,0,.17,.008,.02));
+  const src=group(root), jet=group(src,0,.78,0), van=group(src,0,.17,0);
+  airframe(vp,jet,true);
+  jet.scale.setScalar(1.35);
+  const red=0xe13231;
+  box(van,ink,0,.127,0,.95,.093,.39);
+  box(van,ivory,-.151,.31,0,.672,.425,.422);
+  box(van,ivory,.328,.219,0,.32,.16,.394);
+  box(van,0x1d4969,.29,.35,0,.203,.156,.38).rotation.z=.21;
+  box(van,ivory,.267,.44,0,.227,.038,.402);
+  box(van,cyan,0,.56,0,.119,.077,.337);
+  for(const d of [-1,1]){
+    box(van,red,0,.222,d*.21,.952,.051,.015);
+    box(van,red,-.176,.387,d*.217,.171,.05,.014);
+    box(van,red,-.176,.387,d*.217,.05,.171,.014);
+    box(van,amber,.49,.215,d*.145,.024,.065,.07);
+    for(const x of [-.305,.31]){
+      cyl(van,ink,x,.103,d*.196,.101,.073,'z');
+      cyl(van,metal,x,.103,d*.237,.055,.013,'z');
+    }
+  }
+  const waveMat=mat(0x00c5ea,.65,.28);
+  const waves=repeat(32,()=>ring(root,waveMat,0,0,0,1,.006,'y'));
+  const shock=[segment(root,amber,.016),segment(root,amber,.016)];
+  return {update(s){
+    const mach=s.vSource/s.vWave, span=5.1;
+    const x=src.position.x=(s.srcX-.5)*span;
+    jet.visible=resolveDopplerVehicle(s.arac,s.vSource)==='jet';
+    van.visible=!jet.visible;
+    const y=jet.visible?.78:.726;
+    waves.forEach((w,i)=>{
+      const wave=s.waves[i];
+      w.visible=!!wave && wave.r*span>.115 && wave.r*span<2.36;
+      if(!w.visible)return;
+      w.position.set((wave.x-.5)*span,y,0);
+      w.scale.set(wave.r*span,wave.r*span,1);
     });
-    return [`M = ${fmt(mach, 2)}`, `f₀ = ${fmt(f0, 0)} Hz`];
-  }};
-}
-
-function keplerOrrery({root,group,box,cyl,ring,ball,brass,metal,ink,cyan,amber,dark}) {
-  box(root,dark,0,0.07,0,4.8,0.14,3.4);
-  const sun = ball(root,amber,-0.45,0.65,0,0.34);
-  const orbitRing = ring(root,metal,0,0.65,0,1.45,0.03);
-  orbitRing.rotation.x = Math.PI / 2;
-  const planet = ball(root,cyan,1.1,0.65,0,0.16);
-  return { update(st) {
-    const a = Number(st.semiMajorAU ?? 1.4);
-    const e = clamp(Number(st.ecc ?? 0.45), 0, 0.75);
-    const scaleA = clamp(0.65 + a * 0.52, 0.8, 2.05);
-    const scaleB = scaleA * Math.sqrt(Math.max(0.15, 1 - e * e));
-    const c = scaleA * e;
-    orbitRing.scale.set(scaleA / 1.45, scaleB / 1.45, 1);
-    sun.position.x = -c;
-    const ang = Number(st.t || 0) * (1.8 / Math.pow(Math.max(0.4, a), 1.5));
-    planet.position.set(scaleA * Math.cos(ang), 0.65, scaleB * Math.sin(ang));
-    return [`a = ${fmt(a, 2)} AB`, `e = ${fmt(e, 2)}`];
-  }};
-}
-
-function electroscopeRig({root,group,box,cyl,ring,ball,brass,metal,ink,cyan,amber,dark}) {
-  box(root,dark,0,0.08,0,3.6,0.16,2.0);
-  cyl(root,ink,0,0.95,0,0.68,1.55);
-  cyl(root,brass,0,1.82,0,0.05,0.85);
-  ball(root,brass,0,2.24,0,0.22);
-  const leafL = box(root,amber,-0.06,1.12,0,0.03,0.62,0.14);
-  const leafR = box(root,amber,0.06,1.12,0,0.03,0.62,0.14);
-  const rod = cyl(root,cyan,-1.35,2.24,0,0.09,1.25,'x');
-  return { update(st) {
-    const q = Math.abs(Number(st.rodCharge ?? -8));
-    const d = Number(st.distance ?? 6);
-    const openRad = clamp((q / 10) * (1 - clamp((d - 2) / 22, 0, 0.85)) * 0.78, 0.05, 0.82);
-    leafL.rotation.z = openRad;
-    leafR.rotation.z = -openRad;
-    rod.position.x = -0.55 - clamp(d / 12, 0.15, 1.55);
-    return [`q = ${fmt(Number(st.rodCharge ?? -8), 1)}`, `d = ${fmt(d, 1)} cm`];
-  }};
-}
-
-function capacitorRig({root,group,box,cyl,ring,ball,brass,metal,ink,cyan,amber,dark}) {
-  box(root,dark,0,0.08,0,4.6,0.16,2.2);
-  const plateL = box(root,metal,-0.6,1.18,0,0.1,1.35,1.35);
-  const plateR = box(root,metal,0.6,1.18,0,0.1,1.35,1.35);
-  const slab = box(root,cyan,0,1.18,0,0.45,1.28,1.28);
-  const battery = box(root,amber,-1.85,0.52,0,0.52,0.72,0.52);
-  return { update(st) {
-    const area = Number(st.areaCm2 ?? 100);
-    const gap = Number(st.gapMm ?? 2);
-    const volt = Number(st.voltV ?? 12);
-    const s = clamp(0.65 + (area / 200) * 0.75, 0.65, 1.45);
-    const halfGap = clamp(0.28 + gap * 0.085, 0.32, 1.15);
-    plateL.position.x = -halfGap;
-    plateR.position.x = halfGap;
-    plateL.scale.set(1, s, s);
-    plateR.scale.set(1, s, s);
-    slab.visible = st.dielectric !== 'hava';
-    slab.scale.set(clamp((halfGap * 1.5) / 0.45, 0.4, 2.2), s * 0.94, s * 0.94);
-    battery.scale.y = clamp(0.75 + volt / 32, 0.8, 1.4);
-    return [`A = ${fmt(area, 0)} cm²`, `d = ${fmt(gap, 1)} mm · V = ${fmt(volt, 0)} V`];
-  }};
-}
-
-function lorentzRig({root,group,box,cyl,ring,ball,brass,metal,ink,cyan,amber,dark}) {
-  box(root,dark,0,0.08,0,4.8,0.16,2.8);
-  box(root,ink,0,0.22,0,3.2,0.14,2.1);
-  box(root,brass,-2.0,0.68,0,0.55,0.45,0.45);
-  const arcRing = ring(root,cyan,0,0.68,0,1.0,0.035);
-  arcRing.rotation.x = Math.PI / 2;
-  const particle = ball(root,amber,-1.0,0.68,0,0.14);
-  return { update(st) {
-    const v = Number(st.speedV ?? 5);
-    const B = Math.max(0.2, Number(st.fieldB ?? 0.8));
-    const r = clamp((v / B) * 0.14, 0.45, 1.45);
-    arcRing.scale.set(r, r, 1);
-    const dir = st.particle === 'electron' ? -1 : 1;
-    const ang = (Number(st.t || 0) * 2.1 * dir) % (Math.PI * 2);
-    particle.position.set(r * Math.cos(ang), 0.68, r * Math.sin(ang));
-    return [`v = ${fmt(v, 1)}`, `B = ${fmt(B, 2)} T`];
-  }};
-}
-
-function simpleMachinesRig({root,group,box,cyl,ring,ball,brass,metal,ink,cyan,amber,dark}) {
-  box(root,dark,0,0.08,0,4.8,0.16,2.0);
-  cyl(root,brass,0,0.52,0,0.26,0.78);
-  const beam = group(root);
-  beam.position.set(0, 0.95, 0);
-  box(beam,metal,0,0,0,3.8,0.12,0.28);
-  const load = box(beam,amber,-1.2,0.34,0,0.52,0.52,0.52);
-  const effort = box(beam,cyan,1.35,0.28,0,0.38,0.38,0.38);
-  return { update(st) {
-    const ratio = Number(st.ratio ?? 3);
-    const loadN = Number(st.loadN ?? 120);
-    const eff = Number(st.effPct ?? 90);
-    load.position.x = -clamp(1.75 / Math.max(1.2, ratio * 0.55), 0.45, 1.55);
-    load.scale.setScalar(clamp(0.7 + loadN / 260, 0.75, 1.45));
-    beam.rotation.z = Math.sin(Number(st.t || 0) * 1.4) * 0.12;
-    return [`Yük = ${fmt(loadN, 0)} N`, `Kazanç ×${fmt(ratio, 1)} · %${fmt(eff, 0)}`];
-  }};
-}
-
-function bhhRig({root,group,box,cyl,ring,ball,brass,metal,ink,cyan,amber,dark,vp}) {
-  box(root,dark,0,0.08,0,4.6,0.16,2.0);
-  box(root,ink,-1.0,1.45,0,0.22,2.6,0.24);
-  box(root,ink,-0.45,2.68,0,1.3,0.18,0.28);
-  const spring = makeHelixSpring(vp.THREE, 9, 0.18, 1.1, 0.025, metal);
-  spring.position.set(0, 2.58, 0);
-  root.add(spring);
-  const mass = box(root,cyan,0,1.15,0,0.48,0.48,0.48);
-  const disk = ring(root,brass,1.45,1.25,0,0.62,0.04);
-  const peg = ball(root,amber,2.07,1.25,0.06,0.1);
-  return { update(st) {
-    const A = Number(st.ampCm ?? 12);
-    const k = Number(st.kSpring ?? 40);
-    const m = Math.max(0.2, Number(st.massKg ?? 1));
-    const w = Math.sqrt(k / m);
-    const phase = Number(st.t || 0) * w;
-    const ampW = clamp(A / 24, 0.18, 0.68);
-    const y = 1.25 + ampW * Math.cos(phase);
-    mass.position.y = y;
-    const len = Math.max(0.35, 2.58 - (y + 0.24));
-    spring.scale.set(1, len / 1.1, 1);
-    disk.scale.setScalar(clamp(ampW / 0.62, 0.45, 1.15));
-    peg.position.set(1.45 + ampW * Math.sin(phase), 1.25 + ampW * Math.cos(phase), 0.06);
-    return [`A = ${fmt(A, 0)} cm`, `ω = ${fmt(w, 2)} rad/s`];
-  }};
-}
-
-function comptonRig({root,group,box,cyl,ring,ball,brass,metal,ink,cyan,amber,dark}) {
-  box(root,dark,0,0.08,0,4.8,0.16,2.4);
-  cyl(root,ink,-1.95,0.85,0,0.18,0.75,'x');
-  ball(root,brass,0,0.85,0,0.22);
-  const inBeam = cyl(root,cyan,-0.95,0.85,0,0.045,1.8,'x');
-  const outGroup = group(root);
-  outGroup.position.set(0, 0.85, 0);
-  cyl(outGroup,amber,0.9,0,0,0.045,1.8,'x');
-  const det = box(outGroup,metal,1.85,0,0,0.28,0.38,0.38);
-  return { update(st) {
-    const th = Number(st.thetaDeg ?? 90);
-    outGroup.rotation.y = -th * D;
-    const isDeB = st.qMode === 'debroglie';
-    det.scale.setScalar(isDeB ? 1.25 : 1);
-    inBeam.scale.set(1, 1, 1);
-    return [`θ = ${fmt(th, 0)}°`, isDeB ? `V = ${fmt(Number(st.accVolt ?? 250), 0)} V` : `λ₀ = ${fmt(Number(st.lambda0Pm ?? 50), 0)} pm`];
+    shock.forEach((line,i)=>{
+      line.visible=mach>=1;
+      if(line.visible){
+        const angle=Math.asin(1/mach);
+        line.setEnds([x,y,0],[x-2.24*Math.cos(angle),y,(i?1:-1)*2.24*Math.sin(angle)]);
+      }
+    });
+    return [jet.visible?'Jet · Mach '+fmt(mach,2):'Ambulans · Mach '+fmt(mach,2),'f₀ = '+fmt(s.f0,0)+' Hz'];
   }};
 }
 
@@ -606,7 +499,11 @@ const models={
 export function createStudioRig(sim){
   const build=models[sim.code.slice(4)];
   if(!build) return null;
-  const camera=build===shadow?[-4.6,3.15,6.6]:build===route?[0,6.4,4.6]:undefined;
+  const camera=build===dopplerBench?[.25,4.95,5.7]:build===keplerOrrery?[.6,6.65,4.6]:
+    build===comptonRig?[-2.85,5.6,5.1]:
+    build===capacitorRig?[3.25,3.86,6.5]:
+    build===lorentzRig||build===electroscopeRig?[.32,2.75,7.2]:
+    build===shadow?[-4.6,3.15,6.6]:build===route?[0,6.4,4.6]:undefined;
   return {
     setup3D(vp,state) { return apparatus(vp,sim,state,build,camera); },
     update3D(vp,ctx,st) { ctx.update(st); }

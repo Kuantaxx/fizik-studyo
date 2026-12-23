@@ -55,10 +55,10 @@ export const UI_ICONS = Object.freeze({
 export const SIGNATURE_STAGES = Object.freeze([
   Object.freeze({
     action: 'city',
-    title: '3B Fizik Şehri',
-    caption: 'Etkileşimli binalarda deney istasyonlarını gez',
+    title: '3B Lise Kampüsü',
+    caption: 'Bilim Lisesi, Teknoloji Vadisi ve Fizik Parkı',
     image: 'assets/home/turkiye-relief-stage.jpg',
-    alt: '3B Fizik Şehri görünümü',
+    alt: '3B Lise Kampüsü görünümü',
   }),
   Object.freeze({
     action: 'museum',

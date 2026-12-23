@@ -266,14 +266,14 @@ export const GRADE9_CALIPER_MICROMETER = [
           { value: '0.02', label: '0.02 mm (50 Bölmeli)' }
         ]
       },
-      { id: 'jawMm', label: 'Çene / Mil Açıklığı (Kapatarak Ölç)', min: 1.0, max: 25.0, step: 0.01, default: 16.0, unit: 'mm' },
+      { id: 'jawMm', label: 'Çene / Mil Açıklığı', min: 1.0, max: 25.0, step: 0.01, default: 16.0, unit: 'mm' },
       { id: 'sizeMm', label: 'Numune Gerçek Boyutu', min: 1.0, max: 24.0, step: 0.01, default: 12.35, unit: 'mm' }
     ],
     presets: [
-      { label: 'Kumpas 0.05 mm (Bilye 12.35 mm)', values: { tool: 'caliper', object: 'sphere', precision: '0.05', sizeMm: 12.35, jawMm: 12.35 } },
-      { label: 'Kumpas 0.02 mm (Silindir 8.64 mm)', values: { tool: 'caliper', object: 'cylinder', precision: '0.02', sizeMm: 8.64, jawMm: 8.64 } },
-      { label: 'Mikrometre (Tel 2.73 mm)', values: { tool: 'micrometer', object: 'wire', precision: '0.05', sizeMm: 2.73, jawMm: 2.73 } },
-      { label: 'Mikrometre (Levha 6.28 mm)', values: { tool: 'micrometer', object: 'plate', precision: '0.05', sizeMm: 6.28, jawMm: 6.28 } }
+      { label: 'Kumpas 0.05 mm', values: { tool: 'caliper', object: 'sphere', precision: '0.05', sizeMm: 12.35, jawMm: 12.35 } },
+      { label: 'Kumpas 0.02 mm', values: { tool: 'caliper', object: 'cylinder', precision: '0.02', sizeMm: 8.64, jawMm: 8.64 } },
+      { label: 'Mikrometre · Tel', values: { tool: 'micrometer', object: 'wire', precision: '0.05', sizeMm: 2.73, jawMm: 2.73 } },
+      { label: 'Mikrometre · Levha', values: { tool: 'micrometer', object: 'plate', precision: '0.05', sizeMm: 6.28, jawMm: 6.28 } }
     ],
     probe: {
       question: '0.05 mm duyarlılıklı bir kumpasta verniyer ölçeğinin sıfır çizgisi ana skalada 14 mm ile 15 mm arasındadır ve verniyerin 7. çizgisi ana skala çizgisiyle tam çakışmaktadır. Ölçülen uzunluk kaç mm’dir?',
@@ -693,6 +693,7 @@ export const GRADE9_CALIPER_MICROMETER = [
         ctx.textBaseline = 'bottom';
         for (let m = Math.max(0, Math.floor(centerMm - halfSpanMm)); m <= Math.ceil(centerMm + halfSpanMm); m++) {
           const x = mmToLoupeX(m);
+          if (x < lx - lw * 0.5 + 8 || x > lx + lw * 0.5 - 8) continue;
           const isTen = m % 10 === 0;
           const isFive = m % 5 === 0;
           const isMainRead = m === rExact.mainMm;
@@ -867,7 +868,7 @@ export const GRADE9_CALIPER_MICROMETER = [
 
         const thimbleX = sleeveZeroX + smoothJawMm * sPxPerMm;
 
-        ctx.font = `700 7.5px ${FONT_MONO}`;
+        ctx.font = `700 8.4px ${FONT_MONO}`;
         ctx.fillStyle = '#0f172a';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';

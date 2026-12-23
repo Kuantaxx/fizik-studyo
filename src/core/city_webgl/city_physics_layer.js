@@ -114,11 +114,11 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
     const holder = new THREE.Group();
     const fk = buildForceArrow(THREE, 0x10b981, disposables);
     fk.setLength(6.2);
-    fk.group.position.set(0, 2.2, 0);
+    fk.group.position.set(-1.25, 2.2, 0);
     const grav = buildForceArrow(THREE, 0xef4444, disposables);
     grav.setLength(6.2);
     grav.group.rotation.z = Math.PI;
-    grav.group.position.set(0, 8.4, 0);
+    grav.group.position.set(1.25, 8.4, 0);
     holder.add(fk.group, grav.group);
     root.add(holder);
     boatForcePairs.push({ holder, fk, grav });
@@ -221,7 +221,7 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
   const colMid = new THREE.Color(0xf59e0b);
   const colHigh = new THREE.Color(0xef4444);
 
-  function update(dt, elapsed, { campus, windEff = 1, direction = 1, reduced = false } = {}) {
+  function update(dt, elapsed, { campus, windEff = 1, direction = 1, gravity = 10, reduced = false } = {}) {
     // Update waypoint timer even when physics layer is off
     if (waypointRoot.visible) {
       waypointTimer -= dt;
@@ -282,16 +282,19 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
         trainAccArrow.group.quaternion.setFromUnitVectors(upVec, tmpInward);
         trainAccArrow.setLength(Math.min(20, 2 + tr.acceleration));
       }
+      if (tr.speedMs < 0.1 || (lastDistance !== undefined && tr.distance < lastDistance)) {
+        trapState.armed = false;
+      }
       const timeA = crossing(lastDistance, tr.distance, sA, tr.trackLength, lastTime, elapsed);
       const timeB = crossing(lastDistance, tr.distance, sB, tr.trackLength, lastTime, elapsed);
       lastDistance = tr.distance;
       lastTime = elapsed;
-      if (timeA !== null) {
+      if (timeA !== null && tr.speedMs >= 0.1) {
         trapState.armed = true;
         trapState.tStart = timeA;
         trapState.flashA = 1;
       }
-      if (trapState.armed && timeB > trapState.tStart && timeB !== null) {
+      if (trapState.armed && timeB !== null && timeB > trapState.tStart) {
         const duration = timeB - trapState.tStart;
         trapState.armed = false;
         trapState.flashB = 1;
@@ -338,7 +341,8 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
     windShaftMesh.instanceMatrix.needsUpdate = true;
     windHeadMesh.instanceMatrix.needsUpdate = true;
 
-    // 3. Cruising boat Buoyancy (Fk) & Weight (G) force vectors
+    // 3. Cruising boat Buoyancy (Fk) & Weight (G) force vectors scaled by local gravity g
+    const boatForceLen = 6.2 * Math.max(0.22, Math.min(1.5, (Number(gravity) || 10) / 10));
     for (let i = 0; i < boatForcePairs.length; i++) {
       const boat = campus.getCruiser?.(i);
       const pair = boatForcePairs[i];
@@ -347,14 +351,17 @@ export function createCityPhysicsLayer(THREE, { scene, onPhotogateMeasure = null
         continue;
       }
       pair.holder.visible = true;
+      pair.fk.setLength(boatForceLen);
+      pair.grav.setLength(boatForceLen);
+      pair.grav.group.position.y = 2.2 + boatForceLen;
       boat.getWorldPosition(tmpBoatPos);
       pair.holder.position.copy(tmpBoatPos);
     }
 
-    // 4. Wave Pool wavelength bracket (λ inversely proportional to waveFreq)
+    // 4. Wave Pool wavelength bracket matched to ege_campus_scene wave phase (k = 27.5 * wFreq across ~59 m pool)
     const phys = campus.getPhysicsControls?.();
-    const wFreq = phys?.waveFreq || 1;
-    const lambdaSpan = Math.max(5.5, Math.min(22, 13.5 / wFreq));
+    const wFreq = Math.max(0.4, phys?.waveFreq || 1);
+    const lambdaSpan = Math.max(2, Math.min(40, (2 * Math.PI * 59) / (27.5 * wFreq)));
     lambdaBar.scale.x = lambdaSpan;
     tickL.position.x = -lambdaSpan * 0.5;
     tickR.position.x = lambdaSpan * 0.5;

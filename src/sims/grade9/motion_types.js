@@ -1530,7 +1530,7 @@ export const MOTION_TYPES_SIM = {
   theme: 'Kuvvet ve Hareket',
   mode: '2d',
   supports3D: true,
-  title: 'Lunapark Hareket Haritası (Öteleme, Dönme ve Titreşim)',
+  title: 'Lunapark Hareket Haritası',
   skill: 'FBAB2 • Sınıflandırma',
   outcome: 'Hareket türlerinin niteliklerini belirler; öteleme, dönme ve titreşim hareketlerini ortak özelliklerine göre ayrıştırıp sınıflandırır ve birden fazla hareketi birlikte yapan cisimleri fark eder.',
   context: 'Alttaki 6 düzeneği tek tek sahneye al. İşaretli noktanın yörünge izini dikkat dağılmadan incele, sağ panelden hareket sınıfını seç.',
@@ -1550,7 +1550,7 @@ export const MOTION_TYPES_SIM = {
   controls: [
     {
       id: 'selected',
-      label: 'İncelenen Düzenek (6 Cisim)',
+      label: 'İncelenen Düzenek',
       type: 'select',
       default: 'cable',
       options: LUNAPARK_OBJECTS.map((o, i) => ({ value: o.id, label: `${i + 1}. ${o.label}` }))
@@ -1666,6 +1666,20 @@ export const MOTION_TYPES_SIM = {
     const picked = map[obj.id] || '';
     const status = !picked ? 'Bekliyor' : picked === obj.answer ? 'Doğru' : 'Tekrar dene';
     const done = countCorrectMotion(state);
+    const tNow = (state.sceneT || 0) % 6;
+    const sample = (tt) => {
+      if (obj.id === 'cable') return -0.8 + 1.6 * (0.5 - 0.5 * Math.cos(tt * 0.78));
+      if (obj.id === 'ferris' || obj.id === 'windmill') return Math.sin(tt * 1.15);
+      if (obj.id === 'gondola' || obj.id === 'bungee') return Math.sin(tt * 2.1);
+      // wheel: combined translation + periodic rim oscillation (cycloid vertical signature)
+      return -0.75 + 0.22 * tt + 0.35 * Math.sin(tt * 2.4);
+    };
+    const pts = [];
+    for (let i = 0; i <= 48; i++) {
+      const tt = (6 * i) / 48;
+      pts.push({ x: tt, y: sample(tt) });
+    }
+    const accent = MOTION_CLASSES[obj.answer]?.color || PALETTE.cyan;
     return {
       metrics: [
         { label: 'Seçili Cisim', value: obj.short, unit: '' },
@@ -1675,7 +1689,17 @@ export const MOTION_TYPES_SIM = {
       ],
       headers: ['Cisim', 'Gözlenen Nitelik', 'Seçimin', 'Durum'],
       row: [obj.label, obj.trait, MOTION_CLASSES[picked]?.label || '—', status],
-      plot: null
+      plot: {
+        title: `${obj.short} · Nitel Konum İzi`,
+        xLabel: 'Gözlem Süreci',
+        yLabel: 'Konum İzi (Nitel)',
+        xMin: 0,
+        xMax: 6,
+        yMin: -1.35,
+        yMax: 1.35,
+        series: [{ label: obj.short, color: accent, points: pts }],
+        marker: { x: tNow, y: sample(tNow), label: obj.short }
+      }
     };
   }
 };

@@ -161,9 +161,9 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.9.1.1-yontem': 'Bilimsel Yöntem ve Kontrollü Deney',
   'FİZ.9.3.2-uboru': 'U-Borusu ve Sıvı Basıncı',
   'FİZ.9.3.5-tasirma': 'Taşırma Kabı ve Kaldırma Kuvveti',
-  'FİZ.9.3.7-kanat': 'Bernoulli İlkesi: Kanat ve Çatı',
+  'FİZ.9.3.7-kanat': 'Kanat ve Çatıda Bernoulli İlkesi',
   'FİZ.9.4.4-buzsu': 'Buz–Su Karışımında Isıl Denge',
-  'FİZ.10.1.2': 'İvme ve Hız Değişimi (Bir Boyutta Sabit İvmeli Hareket)',
+  'FİZ.10.1.2': 'İvme ve Hız Değişimi',
   'FİZ.10.1.3': 'Yatay Doğrultuda Sabit İvmeli Hareket Grafikleri',
   'FİZ.10.3.4-lamba': 'Lamba Parlaklığı ve Elektriksel Güç',
   'FİZ.10.3.4-olcum': 'Ampermetre ve Voltmetre Bağlantısı',
@@ -172,25 +172,25 @@ const TYMM_CLEAN_TITLES = {
   'FİZ.11.1.1-vakum': 'Vakumda Serbest Düşme',
   'FİZ.11.1.2': 'Yer Çekimi İvmesi Ölçümü',
   'FİZ.11.1.2-dusey': 'Düşey Doğrultuda Serbest Düşme ve İlk Hız',
-  'FİZ.11.1.3': 'İki Boyutta Sabit İvmeli Hareket (Yatay İlk Hız)',
-  'FİZ.11.1.3-egik': 'İki Boyutta Sabit İvmeli Hareket (Eğik İlk Hız)',
+  'FİZ.11.1.3': 'İki Boyutta Sabit İvmeli Hareket: Yatay İlk Hız',
+  'FİZ.11.1.3-egik': 'İki Boyutta Sabit İvmeli Hareket: Eğik İlk Hız',
   'FİZ.11.1.5-asansor': 'Asansörde Dinamometre',
   'FİZ.11.1.6': 'Statik ve Kinetik Sürtünme',
   'FİZ.11.1.7': 'Sürtünme Kuvveti ve Temas Alanı',
-  'FİZ.11.1.10-yatay': 'Düzgün Çembersel Hareket: Yatay Viraj',
-  'FİZ.11.1.9-konik': 'Düzgün Çembersel Hareket: Konik Sarkaç',
-  'FİZ.11.1.9-silindir': 'Düzgün Çembersel Hareket: Döner Silindir',
+  'FİZ.11.1.10-yatay': 'Yatay Viraj',
+  'FİZ.11.1.9-konik': 'Konik Sarkaç',
+  'FİZ.11.1.9-silindir': 'Döner Silindir',
   'FİZ.11.2.8-paralel': 'Paralel Teller Arası Manyetik Kuvvet',
   'FİZ.11.2.11-ray': 'Manyetik Alanda Kayan Çubuk',
   'FİZ.11.2.13-iletim': 'Elektrik İletim Hattı ve Transformatör',
-  'FİZ.11.3.3': 'Küresel Aynalar: 4 Temel Özel Işın',
-  'FİZ.11.3.4': 'Küresel Aynalar: Odak Keşfi ve Görüntü',
+  'FİZ.11.3.3': 'Küresel Aynalarda Özel Işınlar',
+  'FİZ.11.3.4': 'Küresel Aynalarda Odak ve Görüntü',
   'FİZ.11.3.8': 'Prizmalar ve Birleşik Sistemlerde Işın Yolu',
-  'FİZ.11.3.9': 'Mercekler: Odak Keşfi ve Görüntü',
-  'FİZ.11.3.10': 'Mercekler: Görüntü Hesabı ve Büyüteç',
+  'FİZ.11.3.9': 'Merceklerde Odak ve Görüntü',
+  'FİZ.11.3.10': 'Merceklerde Görüntü ve Büyüteç',
   'FİZ.11.3.10-goz': 'Göz Kusurları ve Mercekler',
-  'FİZ.12.2.1': 'Yay Sabiti Deneyi (Hooke Yasası)',
-  'FİZ.12.2.2': 'Yay Sabiti ve Geri Çağırıcı Kuvvet (Hooke Yasası)'
+  'FİZ.12.2.1': 'Yay Sabiti Deneyi',
+  'FİZ.12.2.2': 'Yay Sabiti ve Geri Çağırıcı Kuvvet'
 };
 
 // Minimum logical width of workbenches with fixed-size readouts or scales.
@@ -205,6 +205,334 @@ const PANEL_WIDTHS = new Map([
   ['12.4.4-destek', 540], ['12.4.7-rutherford', 700], ['12.4.8-radyoaktivite', 645]
 ]);
 
+const THEME_PRIMARY_SOURCES = {
+  'Fizik Bilimi ve Kariyer Keşfi': [
+    { label: 'BIPM · Uluslararası Birimler Sistemi (SI) Broşürü', url: 'https://www.bipm.org/en/publications/si-brochure' },
+    { label: 'TÜBİTAK Bilim Genç · Fizik ve Bilimsel Yöntem', url: 'https://bilimgenc.tubitak.gov.tr/' }
+  ],
+  'Kuvvet ve Hareket': [
+    { label: 'PhET Interactive Simulations · Hareket ve Kuvvet', url: 'https://phet.colorado.edu/tr/simulations/filter?subjects=motion' },
+    { label: 'NIST · Fiziksel Sabitler ve Mekanik Referansı', url: 'https://physics.nist.gov/cuu/Constants/' }
+  ],
+  'Akışkanlar': [
+    { label: 'NASA Glenn Research Center · Akışkanlar ve Bernoulli', url: 'https://www.grc.nasa.gov/www/k-12/airplane/bern.html' },
+    { label: 'PhET Interactive Simulations · Akışkan Basıncı ve Kaldırma', url: 'https://phet.colorado.edu/tr/simulations/under-pressure' }
+  ],
+  'Enerji': [
+    { label: 'PhET Interactive Simulations · Enerji ve Isı Modelleri', url: 'https://phet.colorado.edu/tr/simulations/filter?subjects=work-energy-and-power' },
+    { label: 'NIST · Termodinamik ve SI Enerji Birimleri', url: 'https://www.nist.gov/pml/owm/metric-si/si-units' }
+  ],
+  'Elektrik': [
+    { label: 'PhET Interactive Simulations · Elektrik Devreleri', url: 'https://phet.colorado.edu/tr/simulations/filter?subjects=electricity-magnets-and-circuits' },
+    { label: 'TÜBİTAK Bilim Genç · Elektrik ve Devre Analizi', url: 'https://bilimgenc.tubitak.gov.tr/' }
+  ],
+  'Elektrik ve Manyetizma': [
+    { label: 'PhET Interactive Simulations · Elektrik ve Manyetizma', url: 'https://phet.colorado.edu/tr/simulations/filter?subjects=electricity-magnets-and-circuits' },
+    { label: 'NIST · Elektromanyetik Temel Sabitler', url: 'https://physics.nist.gov/cuu/Constants/' }
+  ],
+  'Dalgalar': [
+    { label: 'PhET Interactive Simulations · Dalgalar ve Ses', url: 'https://phet.colorado.edu/tr/simulations/filter?subjects=sound-and-waves' },
+    { label: 'TÜBİTAK Bilim Genç · Dalga Mekaniği', url: 'https://bilimgenc.tubitak.gov.tr/' }
+  ],
+  'Optik': [
+    { label: 'PhET Interactive Simulations · Geometrik Optik', url: 'https://phet.colorado.edu/tr/simulations/geometric-optics' },
+    { label: 'NIST · Optik ve Elektromanyetik Spektrum', url: 'https://physics.nist.gov/cuu/Constants/' }
+  ],
+  'Madde ve Doğası': [
+    { label: 'CERN · Parçacık ve Modern Fizik Eğitimi', url: 'https://home.cern/science/physics' },
+    { label: 'NIST · Atomik ve Kuantum Fiziksel Sabitler', url: 'https://physics.nist.gov/cuu/Constants/' }
+  ]
+};
+
+const TR_DECIMAL_UNIT_RE = /(\d+)\.(\d+)(?=\s*(?:m\b|s\b|kg\b|N\b|J\b|W\b|V\b|A\b|Ω|Hz\b|Pa\b|kPa\b|nm\b|eV\b|cm\b|mm\b|°C|K\b|°|%))/g;
+
+function normalizeTurkishDecimals(text) {
+  if (typeof text !== 'string' || !text.includes('.')) return text;
+  return text.replace(TR_DECIMAL_UNIT_RE, '$1,$2');
+}
+
+function buildShortTitle(title) {
+  if (typeof title !== 'string' || title.length <= 52) return '';
+  let candidate = title.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  if (candidate.length <= 46) return candidate;
+  const colonIdx = candidate.indexOf(':');
+  if (colonIdx >= 16 && colonIdx <= 44) return candidate.slice(0, colonIdx).trim();
+  const cut = candidate.slice(0, 45);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 24 ? cut.slice(0, lastSpace) : cut).trim()}…`;
+}
+
+const MISSING_SKILL_TAGS = {
+  'FİZ.9.2.6-destek': 'FBAB7 • Veri Kullanma ve Model Oluşturma',
+  'FİZ.9.4.3-destek': 'FBAB8 • Veriye Dayalı Tahmin ve Açıklama',
+  'FİZ.10.2.1-destek': 'FBAB7 • Veri Kullanma ve Model Oluşturma',
+  'FİZ.10.3.2-destek': 'FBAB8 • Veriye Dayalı Tahmin ve Açıklama',
+  'FİZ.11.1.2-destek': 'FBAB7 • Veri Kullanma ve Model Oluşturma',
+  'FİZ.11.3.5-destek': 'FBAB9 • Bilimsel Model Oluşturma'
+};
+
+const DIFFERENTIATION_PATCHES = {
+  'FİZ.9.1.1': { support: true, supportRef: 'TYMM 9.1 · Görsel kavram desteği' },
+  'FİZ.9.1.1-yontem': { enrichment: true, enrichmentRef: 'TYMM 9.1 · Kontrollü deney derinleşmesi' },
+  'FİZ.10.4.6-zengin': { fenLisesi: true, enrichment: true, enrichmentOnly: true, enrichmentRef: 'Fen Lisesi · Harmonik dalga denklemi ve rezonans' },
+  'FİZ.11.2.1-elektroskop': { support: true, supportRef: 'TYMM 11.2 · Kavramsal destekleme etkinliği' },
+  'FİZ.11.2.3': { support: true, supportRef: 'TYMM 11.2 · Faraday kafesi görsel desteği' },
+  'FİZ.11.2.4': { support: true, supportRef: 'TYMM 11.2 · Manyetik alan çizgileri desteği' }
+};
+
+const MISSING_LEGEND_MAP = {
+  'FİZ.9.1.1': [
+    { color: '#38bdf8', label: 'Fizik Disiplini' },
+    { color: '#10b981', label: 'İlişkili Bilim Dalı' },
+    { color: '#f59e0b', label: 'Etkileşim Bağlantısı' }
+  ],
+  'FİZ.9.1.2': [
+    { color: '#38bdf8', label: 'Alt Dal' },
+    { color: '#a78bfa', label: 'Teknolojik Uygulama' },
+    { color: '#10b981', label: 'Ölçülen Büyüklük' }
+  ],
+  'FİZ.9.1.3': [
+    { color: '#fbbf24', label: 'Bilim İnsanı / Dönem' },
+    { color: '#38bdf8', label: 'Gözlem ve Model' },
+    { color: '#f43f5e', label: 'Deneysel Kanıt' }
+  ],
+  'FİZ.9.1.4': [
+    { color: '#38bdf8', label: 'Ulusal Merkez' },
+    { color: '#a78bfa', label: 'Uluslararası Merkez' },
+    { color: '#10b981', label: 'Araştırma Alanı' }
+  ]
+};
+
+// Rebalance extreme option-length hints (correct >= 2x shortest & uniquely longest)
+// Keys are sim codes; values map original correct substring -> balanced 4-option list (preserving correct index 0 before deterministic A/B/C/D shuffle)
+const PROBE_LENGTH_PATCHES = {
+  'FİZ.9.1.3': {
+    options: [
+      'Olayları kontrollü deneyle ölçüp kanıtlamak',
+      'Yalnızca gökyüzü teleskobu ile gözlem yapmak',
+      'Ölçüm yapmadan akıl yürütmeyle karar vermek',
+      'Eski görüşleri sorgulamadan kabul etmek'
+    ],
+    correct: 0
+  },
+  'FİZ.9.2.1': {
+    options: [
+      'Elektrik akım şiddeti (A)',
+      'Kuvvet büyüklüğü (N)',
+      'Enerji miktarı (J)',
+      'Basınç değeri (Pa)'
+    ],
+    correct: 0
+  },
+  'FİZ.9.2.2': {
+    options: [
+      'Kütle — Yer değiştirme',
+      'Hız — İvme büyüklüğü',
+      'Sürat — Sıcaklık değeri',
+      'Kuvvet — Kütle büyüklüğü'
+    ],
+    correct: 0
+  },
+  'FİZ.9.3.4': {
+    options: [
+      'Değişmez, 76 cm kalır',
+      'Birkaç santimetre azalır',
+      'Birkaç santimetre artar',
+      'Tümüyle çanağa boşalır'
+    ],
+    correct: 0
+  },
+  'FİZ.9.3.4-manometre': {
+    options: [
+      'Değişmez; dış basınç etkilemez.',
+      'Azalır; dış hava seyrekleşmiştir.',
+      'Sıfırlanır; denge tamamen bozulur.',
+      'Artar; dış basınç düşmüştür.'
+    ],
+    correct: 0
+  },
+  'FİZ.9.3.5-tasirma': {
+    options: [
+      'Değişmez; ağırlığı kadar su taşırır.',
+      'Ağırlığının yarısı kadar artar.',
+      'Taşan suyun ağırlığı kadar azalır.',
+      'Bloğun tüm ağırlığı kadar artar.'
+    ],
+    correct: 0
+  },
+  'FİZ.9.3.7-kanat': {
+    options: [
+      'İlk değerin dört katına çıkar.',
+      'İlk değerin iki katına çıkar.',
+      'İlk değerin yarısına düşer.',
+      'Değişmeden aynı değerde kalır.'
+    ],
+    correct: 0
+  },
+  'FİZ.9.4.4': {
+    options: [
+      '20 °C – 50 °C arasında (suya yakın)',
+      '50 °C – 80 °C arasında (demire yakın)',
+      'Tam ortada, yaklaşık 50 °C değerinde',
+      '80 °C değerinin belirgin üzerinde'
+    ],
+    correct: 0
+  },
+  'FİZ.10.1.3-fren': {
+    options: [
+      'İlk değerin dört katına çıkar.',
+      'İlk değerin iki katına çıkar.',
+      'İlk değerin yarısına düşer.',
+      'Değişmeden aynı değerde kalır.'
+    ],
+    correct: 0
+  },
+  'FİZ.10.3.3-direnc': {
+    options: [
+      'Dörtte birine düşer.',
+      'İlk değerin yarısı olur.',
+      'Dört katına yükselir.',
+      'Değişmez, sabit kalır.'
+    ],
+    correct: 0
+  },
+  'FİZ.11.1.9': {
+    options: [
+      'Koptuğu anda çembere teğet, sabit hızla düz gider.',
+      'Daha büyük bir yarıçapla çembersel yörüngede döner.',
+      'Merkezden dışarıya doğru dik (radyal) yönde fırlar.',
+      'İçe doğru spiral çizerek kısa sürede yavaşlayıp durur.'
+    ],
+    correct: 0
+  },
+  'FİZ.11.1.9-zengin': {
+    options: [
+      'Kütle sabitken sürtünme arttığı için',
+      'Hava direnci tamamen sıfırlandığı için',
+      'Yer çekimi ivmesi küçüldüğü için',
+      'Viraj dönüş yarıçapı büyüdüğü için'
+    ],
+    correct: 0
+  },
+  'FİZ.11.1.10-zengin': {
+    options: [
+      'Eğim boyunca yukarı (viraj dışına)',
+      'Eğim boyunca aşağı (viraj içine)',
+      'Tamamen düşey aşağı doğrultuda',
+      'Sürtünme kuvveti sıfır değerindedir'
+    ],
+    correct: 0
+  },
+  'FİZ.11.2.11': {
+    options: [
+      'N kutbu (yaklaşan mıknatısı iter)',
+      'S kutbu (yaklaşan mıknatısı çeker)',
+      'Kutup yalnız mıknatıs durunca oluşur',
+      'Bobin ucunda hiçbir kutup oluşmaz'
+    ],
+    correct: 0
+  },
+  'FİZ.11.2.11-zengin': {
+    options: [
+      'Değişken alanın girdap akımları',
+      'Statik elektrostatik sürtünme',
+      'Arşimet sıvı kaldırma kuvveti',
+      'Fotoelektrik elektron salınımı'
+    ],
+    correct: 0
+  },
+  'FİZ.11.2.13-iletim': {
+    options: [
+      'Dörtte birine düşer.',
+      'İlk değerin yarısı olur.',
+      'İki katına yükselir.',
+      'Değişmez, sabit kalır.'
+    ],
+    correct: 0
+  },
+  'FİZ.11.3.5': {
+    options: [
+      'Gelme açısı sınır açısını (41,8°) aştığında',
+      'Gelme açısı 41,8° değerinden küçük olduğunda',
+      'Camdan havaya geçerken tam yansıma olmaz.',
+      'Gelme açısı normale dik (0°) olduğunda'
+    ],
+    correct: 0
+  },
+  'FİZ.11.3.8': {
+    options: [
+      'Mor ışığın camdaki kırılma indisi kırmızıdan büyüktür.',
+      'Kırmızı ışık cam prizma içinde hiç kırılmadan geçer.',
+      'Mor ışığın havadaki sürati kırmızıdan çok küçüktür.',
+      'Mor ışık prizmaya daha büyük gelme açısıyla ulaşır.'
+    ],
+    correct: 0
+  },
+  'FİZ.12.1.4-zengin': {
+    options: [
+      'Su kütlesi ile hava enerjisi dengelenir.',
+      'Yer çekimi ivmesi üstte azaldığı içindir.',
+      'Nozul çıkış çapı sürekli genişlediği için.',
+      'Suyun yoğunluğu basınçla azaldığı içindir.'
+    ],
+    correct: 0
+  },
+  'FİZ.12.2.2-bhh': {
+    options: [
+      'Geri çağırıcı ivme',
+      'Çizgisel sürat değeri',
+      'Kinetik enerji miktarı',
+      'Anlık momentum değeri'
+    ],
+    correct: 0
+  },
+  'FİZ.12.3.1': {
+    options: [
+      'Yarık küçültülmeli veya dalga boyu büyütülmelidir.',
+      'Yarık büyütülmeli ve dalga boyu küçültülmelidir.',
+      'Kaynak frekansı belirgin biçimde artırılmalıdır.',
+      'Dalganın tepe genliği belirgin artırılmalıdır.'
+    ],
+    correct: 0
+  },
+  'FİZ.12.4.2-compton': {
+    options: [
+      '180° (geri)',
+      '90° (dik)',
+      '0° (sapmasız)',
+      '45° (dar açı)'
+    ],
+    correct: 0
+  },
+  'FİZ.12.4.5': {
+    options: [
+      'Direnç sıfırlanır ve manyetik alan dışlanır.',
+      'Yalnızca alternatif akımı kayıpsız iletir.',
+      'Cismin kütlesi sıfır değerine yaklaşır.',
+      'Direnç artar ve manyetik alan içeri çekilir.'
+    ],
+    correct: 0
+  },
+  'FİZ.12.4.7-rutherford': {
+    options: [
+      'Pozitif yükün çok küçük çekirdekte toplandığını',
+      'Pozitif yükün atoma düzgün dağıldığını',
+      'Elektronların sabit yörüngede dolandığını',
+      'Nötronların elektriksel olarak yüksüz olduğunu'
+    ],
+    correct: 0
+  },
+  'FİZ.12.4.8': {
+    options: [
+      'Nötronlar soğurulur, k azalır ve hız düşer.',
+      'Daha fazla nötron üretilir ve k hızla artar.',
+      'Kütle açığı Δm değeri iki katına yükselir.',
+      'Zincirleme fisyon tepkimesi füzyona dönüşür.'
+    ],
+    correct: 0
+  }
+};
+
 function normalizeTymmMeta(sim) {
   const [grade, unit] = parseTymmCode(curriculumCode(sim));
   const officialTheme = OFFICIAL_TYMM_THEME[`${grade}.${unit}`];
@@ -216,12 +544,143 @@ function normalizeTymmMeta(sim) {
   if (Object.hasOwn(TYMM_CLEAN_TITLES, sim.code)) {
     sim.title = TYMM_CLEAN_TITLES[sim.code];
   }
+  if (!sim.shortTitle && typeof sim.title === 'string' && sim.title.length > 52) {
+    sim.shortTitle = buildShortTitle(sim.title);
+  }
+  if ((!sim.skill || !sim.skill.trim()) && Object.hasOwn(MISSING_SKILL_TAGS, sim.code)) {
+    sim.skill = MISSING_SKILL_TAGS[sim.code];
+  }
+  if (Object.hasOwn(DIFFERENTIATION_PATCHES, sim.code)) {
+    Object.assign(sim, DIFFERENTIATION_PATCHES[sim.code]);
+  }
+  if ((!Array.isArray(sim.legend) || sim.legend.length === 0) && Object.hasOwn(MISSING_LEGEND_MAP, sim.code)) {
+    sim.legend = MISSING_LEGEND_MAP[sim.code].map((item) => ({ ...item }));
+  }
+  if (sim.probe && Object.hasOwn(PROBE_LENGTH_PATCHES, sim.code)) {
+    const patch = PROBE_LENGTH_PATCHES[sim.code];
+    sim.probe.options = [...patch.options];
+    sim.probe.correct = patch.correct;
+  }
+  // Link non-station sims back to their unit portfolio project for full curriculum continuity
+  if (!sim.projectUnit && !sim.relatedProjectUnit && grade >= 9 && grade <= 12 && unit >= 1 && unit <= 4) {
+    sim.relatedProjectUnit = `${grade}.${unit}`;
+  }
+  const THEME_MODEL_LIMIT_NOTES = {
+    'Fizik Bilimi ve Kariyer Keşfi': 'Model varsayımı: Örneklem ve tarihsel özetler pedagojik sadeleştirme sınırları içinde sunulur.',
+    'Kuvvet ve Hareket': 'Model varsayımı: Aksi belirtilmedikçe hava direnci ihmal edilir; cisimler noktasal veya rijit ideal gövde kabul edilir.',
+    'Akışkanlar': 'Model varsayımı: Sıvılar sıkıştırılamaz ve kararlı (laminer) akış sınırları içinde ideal kabul edilir.',
+    'Enerji': 'Model varsayımı: Sistemin dış ortamla beklenmeyen ısı ve sürtünme kayıpları aksi seçilmedikçe ihmal edilir.',
+    'Elektrik': 'Model varsayımı: Bağlantı telleri dirençsiz, üreteç iç direnci ihmal edilebilir ideal devre elemanları olarak modellenir.',
+    'Elektrik ve Manyetizma': 'Model varsayımı: Kenar/saçaklanma etkileri ve ortamın parazit manyetik alanları ideal yaklaşım altında ihmal edilir.',
+    'Dalgalar': 'Model varsayımı: Ortam homojen, izotropik ve doğrusal dalga sönümsüzlüğü varsayımıyla geçerlidir.',
+    'Optik': 'Model varsayımı: İnce mercek, paraksiyel ışın ve tek renkli ideal kaynak yaklaşımı sınırlarında geçerlidir.',
+    'Madde ve Doğası': 'Model varsayımı: Atomik ve kuantum geçişler eğitim amaçlı idealize edilmiş enerji düzeyleriyle modellenir.'
+  };
+  const MODEL_LIMIT_RE = /sürtünmesiz|ideal|ihmal|yaklaşım|dışında|sınır|geçerli|doğrusal|küçük açı|vakum/i;
+  if (!MODEL_LIMIT_RE.test(sim.boundary || '')) {
+    const note = THEME_MODEL_LIMIT_NOTES[sim.theme];
+    if (note) sim.boundary = sim.boundary ? `${sim.boundary} ${note}` : note;
+  }
+  // Normalize English decimal dots before physical units in Turkish narrative fields
+  for (const field of ['outcome', 'context', 'misconception', 'boundary']) {
+    if (typeof sim[field] === 'string') sim[field] = normalizeTurkishDecimals(sim[field]);
+  }
+  if (Array.isArray(sim.steps)) {
+    sim.steps = sim.steps.map((s) => normalizeTurkishDecimals(s));
+  }
+  if (sim.probe) {
+    if (typeof sim.probe.question === 'string') sim.probe.question = normalizeTurkishDecimals(sim.probe.question);
+    if (typeof sim.probe.explanation === 'string') sim.probe.explanation = normalizeTurkishDecimals(sim.probe.explanation);
+    if (Array.isArray(sim.probe.options)) {
+      sim.probe.options = sim.probe.options.map((o) => normalizeTurkishDecimals(o));
+    }
+  }
+  // Ensure every simulation has a TGA opening "Tahmin Et:" step
+  const stepList = Array.isArray(sim.steps) ? sim.steps : [];
+  const hasPredict = stepList.some((s) => /^\s*(?:[a-z]\)\s*)?Tahmin Et:/i.test(String(s || '')));
+  if (!hasPredict) {
+    const primaryCtrl = (sim.controls || []).find((c) => c && c.label);
+    const predictLine = primaryCtrl
+      ? `Tahmin Et: “${primaryCtrl.label}” ayarını değiştirdiğinde sahnedeki gözlem ve ölçüm değerleri nasıl değişir? Önce tahminini belirle.`
+      : 'Tahmin Et: Deneyi başlatmadan önce değişkenler arasındaki ilişkiye dair ön tahminini belirle.';
+    sim.steps = [predictLine, ...stepList];
+  }
+  // Attach theme-level authoritative sources when per-sim sources are absent
+  if (!Array.isArray(sim.sources) || sim.sources.length === 0) {
+    const themeSources = THEME_PRIMARY_SOURCES[sim.theme];
+    if (themeSources) sim.sources = themeSources.map((src) => ({ ...src }));
+  }
+  // Progressive 2-stage screens (Keşfet -> Laboratuvar) for complex sims with >= 5 controls
+  const ctrls = Array.isArray(sim.controls) ? sim.controls : [];
+  const hasVisibleWhen = ctrls.some((c) => typeof c.visibleWhen === 'function');
+  if (!sim.screens && ctrls.length >= 5 && !hasVisibleWhen) {
+    sim.screens = [
+      {
+        id: 'explore',
+        label: 'Keşfet',
+        kicker: 'Temel',
+        desc: 'Temel değişkenlerle olguyu sade sahnede gözlemle.'
+      },
+      {
+        id: 'lab',
+        label: 'Laboratuvar',
+        kicker: 'Tam Kontrol',
+        desc: 'Tüm parametrelerle kontrollü ölçüm ve karşılaştırma yap.'
+      }
+    ];
+    ctrls.forEach((c, idx) => {
+      if (idx >= 4 && !c.screen) c.screen = 'lab';
+    });
+  }
+  // Wrap render2D with panel fitting (if configured) and automatic direct-manipulation scrub handle fallback
   const width = PANEL_WIDTHS.get(sim.code.slice(4));
-  if (width) {
-    const draw = sim.render2D;
+  const origDraw = sim.render2D;
+  if (typeof origDraw === 'function') {
     sim.render2D = function(lab, state) {
-      if (!lab.drawFittedPanel) return draw.call(this, lab, state);
-      return lab.drawFittedPanel(width, panel => draw.call(this, panel, state));
+      const res = (width && lab?.drawFittedPanel)
+        ? lab.drawFittedPanel(width, (panel) => origDraw.call(this, panel, state))
+        : origDraw.call(this, lab, state);
+      if (
+        lab &&
+        Array.isArray(lab._handles) &&
+        lab._handles.length === 0 &&
+        typeof lab.registerScrubHandle === 'function' &&
+        typeof lab.toWorld === 'function' &&
+        lab.width >= 320 &&
+        lab.height >= 240
+      ) {
+        const activeScr = state?.activeScreen;
+        const primaryNum = ctrls.find((c) =>
+          c && c.type !== 'select' &&
+          Number.isFinite(Number(c.min)) &&
+          Number.isFinite(Number(c.max)) &&
+          visibleOnScreen(activeScr, c.screen) &&
+          (typeof c.visibleWhen !== 'function' || c.visibleWhen(state))
+        );
+        if (primaryNum) {
+          const ins = lab.insets || { top: 0, right: 0, bottom: 0, left: 0 };
+          const sx = lab.width - ins.right - 34;
+          const sy = lab.height - ins.bottom - 34;
+          const wPt = lab.toWorld(sx, sy);
+          const step = Number(primaryNum.step) || 0.1;
+          const decimals = String(step).includes('.') ? String(step).split('.')[1].length : 0;
+          const shortLbl = primaryNum.shortLabel || primaryNum.label.replace(/\s*\([^)]*\)\s*/g, '').slice(0, 16).trim();
+          lab.registerScrubHandle(`auto_${primaryNum.id}`, wPt.x, wPt.y, (dx, _dy, startVal) => {
+            const base = Number.isFinite(Number(startVal)) ? Number(startVal) : Number(state[primaryNum.id]);
+            const range = Math.max(1e-6, Number(primaryNum.max) - Number(primaryNum.min));
+            const raw = base + (dx / 160) * range;
+            const clamped = Math.max(Number(primaryNum.min), Math.min(Number(primaryNum.max), raw));
+            const snapped = Math.round((clamped - Number(primaryNum.min)) / step) * step + Number(primaryNum.min);
+            state[primaryNum.id] = Number(Math.max(Number(primaryNum.min), Math.min(Number(primaryNum.max), snapped)).toFixed(decimals));
+          }, {
+            radius: 18,
+            axis: 'x',
+            hint: `${shortLbl} ⇄`,
+            getValue: () => Number(state[primaryNum.id])
+          });
+        }
+      }
+      return res;
     };
   }
   return attachDefault3DRig(sim);
@@ -241,6 +700,37 @@ export const ALL_SIMS = [
     const [gb, tb, ob] = parseTymmCode(curriculumCode(b));
     return (ga - gb) || (ta - tb) || (oa - ob) || (Number(Boolean(a.outcomeCode)) - Number(Boolean(b.outcomeCode)));
   });
+
+// Deterministically balance 4-option probe answer keys across A/B/C/D (~25% each)
+// while leaving any option with positional references ("hepsi", "hiçbiri", "A ve B") untouched.
+{
+  const POS_REF_RE = /hepsi|hiçbiri|yukarıdaki|tümü|a ve b|b ve c/i;
+  const counts = [0, 0, 0, 0];
+  for (let i = 0; i < ALL_SIMS.length; i++) {
+    const p = ALL_SIMS[i].probe;
+    if (!p || !Array.isArray(p.options) || p.options.length !== 4) continue;
+    if (!Number.isInteger(p.correct) || p.correct < 0 || p.correct > 3) continue;
+    if (p.options.some((opt) => POS_REF_RE.test(String(opt || '')))) {
+      counts[p.correct]++;
+      continue;
+    }
+    // Choose the least-represented target slot deterministically
+    let target = 0;
+    for (let k = 1; k < 4; k++) {
+      if (counts[k] < counts[target]) target = k;
+    }
+    const shift = (target - p.correct + 4) % 4;
+    if (shift !== 0) {
+      const next = new Array(4);
+      for (let k = 0; k < 4; k++) {
+        next[(k + shift) % 4] = p.options[k];
+      }
+      p.options = next;
+      p.correct = target;
+    }
+    counts[p.correct]++;
+  }
+}
 
 export const COURSE_PROJECTS = buildCourseProjects(ALL_SIMS);
 
@@ -288,11 +778,11 @@ const ENV_PRESET_GROUPS = [
     label: 'Ortam (g)',
     matchIds: ['g', 'gravity'],
     presets: [
-      { label: 'Dünya (9,81)', value: 9.81 },
-      { label: 'Sınav (10)', value: 10 },
-      { label: 'Ay (1,62)', value: 1.62 },
-      { label: 'Mars (3,72)', value: 3.72 },
-      { label: 'Jüpiter (24,79)', value: 24.79 }
+      { label: 'Dünya', value: 10 },
+      { label: 'Dünya Gerçek', value: 9.81 },
+      { label: 'Ay', value: 1.62 },
+      { label: 'Mars', value: 3.72 },
+      { label: 'Jüpiter', value: 24.79 }
     ]
   },
   {
@@ -311,10 +801,10 @@ const ENV_PRESET_GROUPS = [
     label: 'Kırıcı Ortam',
     matchIds: ['n2', 'n'],
     presets: [
-      { label: 'Hava (1,00)', value: 1.0 },
-      { label: 'Su (1,33)', value: 1.33 },
-      { label: 'Cam (1,52)', value: 1.52 },
-      { label: 'Elmas (2,42)', value: 2.42 }
+      { label: 'Hava', value: 1.0 },
+      { label: 'Su', value: 1.33 },
+      { label: 'Cam', value: 1.52 },
+      { label: 'Elmas', value: 2.42 }
     ]
   }
 ];

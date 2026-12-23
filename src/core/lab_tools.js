@@ -180,7 +180,8 @@ export class AnnotationLayer {
     this.ctx = canvas.getContext('2d');
     this.active = false;
     this.color = '#10b981';
-    this.lineWidth = 2.8;
+    this.lineWidth = 3.0;
+    this.tool = 'pen'; // 'pen' | 'arrow' | 'line'
     this.strokes = [];
     this.currentStroke = null;
     this.width = 1;
@@ -202,6 +203,7 @@ export class AnnotationLayer {
       this._cachedRect = this.canvas.getBoundingClientRect();
       const pt = getLocalPos(e);
       this.currentStroke = {
+        tool: this.tool || 'pen',
         color: this.color,
         width: this.lineWidth,
         pts: [pt]
@@ -222,6 +224,12 @@ export class AnnotationLayer {
       e.preventDefault();
       const pt = getLocalPos(e);
       const pts = this.currentStroke.pts;
+      if (this.currentStroke.tool === 'arrow' || this.currentStroke.tool === 'line') {
+        if (pts.length === 1) pts.push(pt);
+        else pts[1] = pt;
+        this.redraw();
+        return;
+      }
       const n = pts.length;
       const prev = pts[n - 1];
       if (Math.hypot(pt.x - prev.x, pt.y - prev.y) < 1.2) return;
@@ -306,6 +314,33 @@ export class AnnotationLayer {
         ctx.beginPath();
         ctx.arc(s.pts[0].x, s.pts[0].y, s.width * 0.5, 0, Math.PI * 2);
         ctx.fill();
+      } else if (s.tool === 'arrow' || s.tool === 'line') {
+        const p0 = s.pts[0];
+        const p1 = s.pts[s.pts.length - 1];
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const len = Math.hypot(dx, dy);
+        if (s.tool === 'arrow' && len > 8) {
+          const headLen = Math.min(len * 0.4, Math.max(13, s.width * 4.2));
+          const ang = Math.atan2(dy, dx);
+          const shaftEndX = p1.x - Math.cos(ang) * headLen * 0.72;
+          const shaftEndY = p1.y - Math.sin(ang) * headLen * 0.72;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(shaftEndX, shaftEndY);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p1.x - headLen * Math.cos(ang - 0.42), p1.y - headLen * Math.sin(ang - 0.42));
+          ctx.lineTo(p1.x - headLen * Math.cos(ang + 0.42), p1.y - headLen * Math.sin(ang + 0.42));
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.stroke();
+        }
       } else {
         ctx.beginPath();
         ctx.moveTo(s.pts[0].x, s.pts[0].y);
@@ -435,6 +470,7 @@ export function decodeSimURL() {
   let poe = false;
   for (const [k, v] of params.entries()) {
     if (k === 'sim' || k === 'view') continue;
+    if (k === '__proto__' || k === 'prototype' || k === 'constructor') continue;
     if (k === 'poe') { poe = v === '1' || v === 'true'; continue; }
     overrides[k] = v;
   }

@@ -7,6 +7,7 @@
  */
 import { CONST, clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichCtxText, measureRichText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 
 const DEG2RAD = Math.PI / 180;
 
@@ -31,12 +32,33 @@ function drawBadge(ctx, x, y, text, color, isDark) {
   const padX = 12;
   const w = tw + padX * 2;
   const h = 26;
+  drawRoundedRect(ctx, x - w * 0.5, y - h * 0.5 + 2, w, h, 13);
+  ctx.fillStyle = isDark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.10)';
+  ctx.fill();
+
+  const bg = ctx.createLinearGradient(0, y - h * 0.5, 0, y + h * 0.5);
+  if (isDark) {
+    bg.addColorStop(0, 'rgba(30, 41, 59, 0.92)');
+    bg.addColorStop(1, 'rgba(15, 23, 42, 0.92)');
+  } else {
+    bg.addColorStop(0, 'rgba(255, 255, 255, 0.97)');
+    bg.addColorStop(1, 'rgba(241, 245, 249, 0.94)');
+  }
   drawRoundedRect(ctx, x - w * 0.5, y - h * 0.5, w, h, 13);
-  ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+  ctx.fillStyle = bg;
   ctx.fill();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.6;
   ctx.stroke();
+
+  if (w > 28) {
+    ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.5 + 12, y - h * 0.5 + 1.1);
+    ctx.lineTo(x + w * 0.5 - 12, y - h * 0.5 + 1.1);
+    ctx.stroke();
+  }
   const lightTextMap = {
     [PALETTE.emerald]: '#047857',
     [PALETTE.red]: '#b91c1c',
@@ -55,17 +77,29 @@ function drawBadge(ctx, x, y, text, color, isDark) {
 
 function drawWire(lab, pts, color = null, width = 3.0) {
   const ctx = lab.ctx;
+  const screenPts = pts.map(([wx, wy]) => lab.toScreen(wx, wy));
+  if (screenPts.length < 2) return;
+  const trace = (oy = 0) => {
+    ctx.beginPath();
+    screenPts.forEach((p, i) => {
+      if (i === 0) ctx.moveTo(p.x, p.y + oy);
+      else ctx.lineTo(p.x, p.y + oy);
+    });
+  };
   ctx.save();
-  ctx.strokeStyle = color || lab.colors.metal;
-  ctx.lineWidth = width;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  pts.forEach(([wx, wy], i) => {
-    const p = lab.toScreen(wx, wy);
-    if (i === 0) ctx.moveTo(p.x, p.y);
-    else ctx.lineTo(p.x, p.y);
-  });
+  trace(1.6);
+  ctx.strokeStyle = lab.isDark ? 'rgba(2, 6, 23, 0.44)' : 'rgba(15, 23, 42, 0.16)';
+  ctx.lineWidth = width + 1.6;
+  ctx.stroke();
+  trace(0);
+  ctx.strokeStyle = color || lab.colors.metal;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  trace(-0.45);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.lineWidth = Math.max(0.7, width * 0.26);
   ctx.stroke();
   ctx.restore();
 }
@@ -226,16 +260,16 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       { color: PALETTE.red, label: 'Sürüklenme (Δx)' }
     ],
     controls: [
-      { id: 'vBoat', label: 'Suya Göre Hız (v_suya)', min: 2, max: 10, step: 0.5, default: 5, unit: 'm/s' },
-      { id: 'angleDeg', label: 'Yönelme Açısı (θ)', min: 30, max: 150, step: 1, default: 90, unit: '°' },
-      { id: 'vRiver', label: 'Akıntı Hızı (v_akıntı)', min: 0, max: 6, step: 0.5, default: 3, unit: 'm/s' },
-      { id: 'width', label: 'Nehir Genişliği (d)', min: 20, max: 80, step: 5, default: 40, unit: 'm' }
+      { id: 'vBoat', label: 'Suya Göre Hız', min: 2, max: 10, step: 0.5, default: 5, unit: 'm/s' },
+      { id: 'angleDeg', label: 'Yönelme Açısı', min: 30, max: 150, step: 1, default: 90, unit: '°' },
+      { id: 'vRiver', label: 'Akıntı Hızı', min: 0, max: 6, step: 0.5, default: 3, unit: 'm/s' },
+      { id: 'width', label: 'Nehir Genişliği', min: 20, max: 80, step: 5, default: 40, unit: 'm' }
     ],
     presets: [
-      { label: 'Dik Yönelme (En Kısa Süre)', values: { vBoat: 5, angleDeg: 90, vRiver: 3, width: 40 } },
-      { label: 'Tam Karşıya Çıkış (Δx = 0)', values: { vBoat: 6, angleDeg: 120, vRiver: 3, width: 40 } },
+      { label: 'Dik Yönelme', values: { vBoat: 5, angleDeg: 90, vRiver: 3, width: 40 } },
+      { label: 'Tam Karşıya Çıkış', values: { vBoat: 6, angleDeg: 120, vRiver: 3, width: 40 } },
       { label: 'Akıntı Yönünde Sürüklenme', values: { vBoat: 6, angleDeg: 60, vRiver: 4, width: 50 } },
-      { label: 'Durgun Su (Referans)', values: { vBoat: 5, angleDeg: 90, vRiver: 0, width: 40 } }
+      { label: 'Durgun Su', values: { vBoat: 5, angleDeg: 90, vRiver: 0, width: 40 } }
     ],
     probe: {
       question: 'Suya göre sabit hızla kıyıya dik (θ = 90°) yüzen bir yüzücünün bulunduğu nehirde akıntı hızı iki katına çıkarsa, karşı kıyıya ulaşma süresi (t) ve sürüklenme mesafesi (Δx) nasıl değişir?',
@@ -295,7 +329,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
           fmt(sol.vGround, 2)
         ],
         plot: {
-          title: 'Akıntı Sürüklenmesi (Δx) – Akıntı Hızı Grafiği',
+          title: 'Akıntı Sürüklenmesi – Akıntı Hızı',
           xLabel: 'Akıntı Hızı v_akıntı (m/s)',
           yLabel: 'Sürüklenme Δx (m)',
           xMin: 0,
@@ -508,22 +542,30 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       ctx.moveTo(-18, 6);
       ctx.lineTo(-30, 11);
       ctx.stroke();
-      // Hull
-      ctx.fillStyle = '#f8fafc';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(20, 0);
-      ctx.quadraticCurveTo(10, -10, -16, -9);
-      ctx.lineTo(-18, 9);
-      ctx.quadraticCurveTo(10, 10, 20, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      // Cabin accent
-      ctx.fillStyle = PALETTE.cyan;
-      drawRoundedRect(ctx, -9, -5, 14, 10, 3);
-      ctx.fill();
+      // Photorealistic top-down motorboat sprite (with procedural hull fallback)
+      const boatDrawn = drawSimSprite(ctx, 'motorboat_top', 0, 0, 58, {
+        maxH: 26,
+        anchorY: 'center',
+        shadow: true,
+        shadowBlur: 6,
+        shadowOffsetY: 3
+      });
+      if (!boatDrawn) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(20, 0);
+        ctx.quadraticCurveTo(10, -10, -16, -9);
+        ctx.lineTo(-18, 9);
+        ctx.quadraticCurveTo(10, 10, 20, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.cyan;
+        drawRoundedRect(ctx, -9, -5, 14, 10, 3);
+        ctx.fill();
+      }
       ctx.restore();
 
       // 6. Tip-to-tail velocity vectors at boat position
@@ -569,7 +611,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
     grade: 10,
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
-    title: 'Ampermetre ve Voltmetre Bağlantısı (Doğru vs Hatalı)',
+    title: 'Ampermetre ve Voltmetre Bağlantısı',
     formula: 'I = V / R_eş  |  R_A = 0.05 Ω (Seri)  |  R_V = 10 000 Ω (Paralel)',
     skill: 'FBAB12 • Devre Ölçüm Aletlerini Doğru Bağlama ve Hata Analizi',
     outcome: 'Bir elektrik devresinde akım şiddetini ölçen ampermetrenin devreye seri, potansiyel farkı ölçen voltmetrenin devre elemanına paralel bağlanması gerektiğini iç dirençleri üzerinden açıklar; hatalı bağlantıların sonuçlarını analiz eder.',
@@ -605,14 +647,14 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
           { value: 'voltmeter_series', label: 'Voltmetre Seri — Hatalı!' }
         ]
       },
-      { id: 'voltage', label: 'Kaynak Gerilimi (V)', min: 6, max: 24, step: 1, default: 12, unit: 'V' },
-      { id: 'resistance', label: 'Lamba Direnci (R)', min: 4, max: 24, step: 1, default: 12, unit: 'Ω' }
+      { id: 'voltage', label: 'Kaynak Gerilimi', min: 6, max: 24, step: 1, default: 12, unit: 'V' },
+      { id: 'resistance', label: 'Lamba Direnci', min: 4, max: 24, step: 1, default: 12, unit: 'Ω' }
     ],
     presets: [
-      { label: 'Doğru Bağlama (Standart)', values: { wiring: 'correct', voltage: 12, resistance: 12 } },
+      { label: 'Doğru Bağlama', values: { wiring: 'correct', voltage: 12, resistance: 12 } },
       { label: 'Hata 1: Ampermetre Paralel', values: { wiring: 'ammeter_parallel', voltage: 12, resistance: 12 } },
       { label: 'Hata 2: Voltmetre Seri', values: { wiring: 'voltmeter_series', voltage: 12, resistance: 12 } },
-      { label: 'Yüksek Gerilim (Doğru)', values: { wiring: 'correct', voltage: 24, resistance: 6 } }
+      { label: 'Yüksek Gerilim', values: { wiring: 'correct', voltage: 24, resistance: 6 } }
     ],
     probe: {
       question: 'İç direnci çok büyük olan bir voltmetre, bir lambanın bulunduğu basit elektrik devresine yanlışlıkla SERİ bağlanırsa ne gözlemlenir?',
@@ -688,6 +730,27 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
 
       // Laboratory circuit board
       lab.drawCircuitPanel(-5.45, 3.15, 5.45, -2.65);
+      {
+        const pTL = lab.toScreen(-5.45, 3.15);
+        const pBR = lab.toScreen(5.45, -2.65);
+        const glowCol = sol.shortCircuit
+          ? 'rgba(239, 68, 68, 0.14)'
+          : (sol.openEffect ? 'rgba(59, 130, 246, 0.11)' : 'rgba(16, 185, 129, 0.10)');
+        ctx.save();
+        const wash = ctx.createRadialGradient(
+          (pTL.x + pBR.x) * 0.5, (pTL.y + pBR.y) * 0.5, 16,
+          (pTL.x + pBR.x) * 0.5, (pTL.y + pBR.y) * 0.5, Math.max(90, (pBR.x - pTL.x) * 0.55)
+        );
+        wash.addColorStop(0, glowCol);
+        wash.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = wash;
+        ctx.fillRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y);
+        ctx.fillStyle = dark ? '#64748b' : '#94a3b8';
+        for (const [sx, sy] of [[pTL.x + 11, pTL.y + 11], [pBR.x - 11, pTL.y + 11], [pTL.x + 11, pBR.y - 11], [pBR.x - 11, pBR.y - 11]]) {
+          ctx.beginPath(); ctx.arc(sx, sy, 3.0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
 
       const batX = -4.15;
       const batHalfH = 0.72;
@@ -889,10 +952,10 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       { color: PALETTE.amber, label: 'Ölçülen Dalga Boyu (λ)' }
     ],
     controls: [
-      { id: 'fWave', label: 'Kaynak Frekansı (f_d)', min: 4, max: 16, step: 0.5, default: 12, unit: 'Hz' },
+      { id: 'fWave', label: 'Kaynak Frekansı', min: 4, max: 16, step: 0.5, default: 12, unit: 'Hz' },
       {
         id: 'slits',
-        label: 'Yarık Sayısı (n)',
+        label: 'Yarık Sayısı',
         type: 'select',
         default: '4',
         options: [
@@ -902,7 +965,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
           { value: '8', label: '8 Yarık' }
         ]
       },
-      { id: 'fStrob', label: 'Stroboskop Frekansı (fₛ)', min: 0.5, max: 6.0, step: 0.1, default: 3.0, unit: 'Hz' },
+      { id: 'fStrob', label: 'Stroboskop Frekansı', min: 0.5, max: 6.0, step: 0.1, default: 3.0, unit: 'Hz' },
       {
         id: 'depth',
         label: 'Su Derinliği',
@@ -916,10 +979,10 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
       }
     ],
     presets: [
-      { label: 'Durgun Görüntü (n=4, fₛ=3 Hz)', values: { fWave: 12, slits: '4', fStrob: 3.0, depth: 'medium' } },
-      { label: 'İleri Kayma (fₛ Küçük)', values: { fWave: 12, slits: '4', fStrob: 2.7, depth: 'medium' } },
-      { label: 'Geriye Kayma (fₛ Büyük)', values: { fWave: 12, slits: '4', fStrob: 3.4, depth: 'medium' } },
-      { label: 'Derin Ortam (λ Artar)', values: { fWave: 12, slits: '6', fStrob: 2.0, depth: 'deep' } }
+      { label: 'Durgun Görüntü', values: { fWave: 12, slits: '4', fStrob: 3.0, depth: 'medium' } },
+      { label: 'İleri Kayma', values: { fWave: 12, slits: '4', fStrob: 2.7, depth: 'medium' } },
+      { label: 'Geriye Kayma', values: { fWave: 12, slits: '4', fStrob: 3.4, depth: 'medium' } },
+      { label: 'Derin Ortam', values: { fWave: 12, slits: '6', fStrob: 2.0, depth: 'deep' } }
     ],
     probe: {
       question: '4 yarıklı bir stroboskop saniyede 3 devir (fₛ = 3 Hz) döndürüldüğünde dalga leğenindeki su dalgaları ilk kez durgun görünüyor ve ardışık iki tepe arası 3 cm ölçülüyor. Su dalgalarının yayılma hızı kaç cm/s’dir?',
@@ -975,7 +1038,7 @@ export const GRADE10_CURRICULUM_ADDITIONS = [
           fmt(sol.vCm, 0)
         ],
         plot: {
-          title: 'Görünür Kayma Hızı |f_gör| – Stroboskop Frekansı',
+          title: 'Görünür Kayma Hızı – Stroboskop Frekansı',
           xLabel: 'Stroboskop Frekansı fₛ (Hz)',
           yLabel: 'Görünür Kayma |f_gör| (Hz)',
           xMin: 0.5,

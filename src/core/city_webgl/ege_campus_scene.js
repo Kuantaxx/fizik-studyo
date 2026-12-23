@@ -1,3 +1,4 @@
+import { quayEast } from './district_layout.js';
 import {turbineKW} from './grid.js';
 import { curvature } from './rail_math.js';
 /**
@@ -58,7 +59,7 @@ export const EGE_LANDMARKS = [
   { prefix: 'Halka',               cityId: 'grade12', preset: 'halka',  eyebrow: '12. Sınıf Kampüsü', title: 'Halka Araştırma Merkezi', desc: 'Çembersel hareket, dalga mekaniği ve modern fizik simülasyonları.' },
   { prefix: 'Meydan',              cityId: null,      preset: 'meydan', eyebrow: 'Kampüs Merkezi',    title: 'Ay Yıldız Meydanı',   desc: 'Beyaz hilal ve beş köşeli yıldız, kırmızı havuz yüzeyinin üzerinde yükselir.' },
   { prefix: 'Bayrak_Kumas',        cityId: null,      preset: 'meydan', eyebrow: 'Kampüs Merkezi',    title: 'Ay Yıldız Meydanı',   desc: 'Beyaz hilal ve beş köşeli yıldız, kırmızı havuz yüzeyinin üzerinde yükselir.' },
-  { prefix: 'TY100_Pavilion',      cityId: 'ty100',   preset: 'ty100',  eyebrow: 'Millî Teknoloji Sergisi', title: 'Türkiye Yüzyılı Teknoloji Merkezi', desc: 'Kıyıdaki çelik tonozlu sergi hangarında 11 millî teknoloji projesini incele.' }
+  { prefix: 'TY100_Pavilion',      cityId: 'ty100',   preset: 'ty100',  eyebrow: 'Millî Teknoloji Sergisi', title: 'Türkiye Yüzyılı Teknoloji Merkezi', desc: 'Kıyıdaki çelik tonozlu sergi hangarında 17 millî teknoloji projesini incele.' }
 ];
 
 // GLB extras survive changes to display names. Legacy exports still use names.
@@ -77,25 +78,27 @@ export function resolveCampusLandmark(name, campusId) {
 function createEgeMoods(THREE) {
   return {
     day: {
-      zenith: new THREE.Color('#4a8dc8'),
-      mid:    new THREE.Color('#8ec3e4'),
-      horiz:  new THREE.Color('#d7eaf3'),
-      fog:    new THREE.Color('#cde3ee'),
-      fogD:   0.00063,
-      sunCol: new THREE.Color('#fff8ec'),
-      sunInt: 3.05,
+      zenith: new THREE.Color('#2b6cb8'),
+      mid:    new THREE.Color('#74b4e2'),
+      horiz:  new THREE.Color('#d4ebf7'),
+      fog:    new THREE.Color('#c8e2f0'),
+      fogD:   0.00024,
+      sunCol: new THREE.Color('#fff5e4'),
+      sunInt: 3.30,
       sunPos: new THREE.Vector3(-235, 295, 130),
-      hemiS:  new THREE.Color('#dceeff'),
-      hemiG:  new THREE.Color('#d8ccb8'),
-      hemiI:  1.52,
-      envI:   0.24,
-      exp:    0.98,
+      hemiS:  new THREE.Color('#d2ebff'),
+      hemiG:  new THREE.Color('#cfc2ac'),
+      hemiI:  1.44,
+      bounceCol: new THREE.Color('#a4d4f7'),
+      bounceInt: 0.56,
+      envI:   0.28,
+      exp:    0.99,
       winEm:  new THREE.Color('#ffcf86'),
       winInt: 0.0,
       accent: 0.0,
       stars:  0.0,
       seaCol: new THREE.Color('#ffffff'),
-      seaR:   0.34,
+      seaR:   0.28,
       flagMult:  1.00,
       flagTint:  new THREE.Vector3(1.0, 1.0, 1.0),
       flagNight: 0.0
@@ -105,19 +108,21 @@ function createEgeMoods(THREE) {
       mid:    new THREE.Color('#7f6c8d'),
       horiz:  new THREE.Color('#f6b27f'),
       fog:    new THREE.Color('#e6ad84'),
-      fogD:   0.00068,
+      fogD:   0.00034,
       sunCol: new THREE.Color('#ffab66'),
       sunInt: 2.75,
       sunPos: new THREE.Vector3(-320, 88, 170),
       hemiS:  new THREE.Color('#ffcfa6'),
       hemiG:  new THREE.Color('#4e4d63'),
       hemiI:  0.86,
+      bounceCol: new THREE.Color('#96a8d6'),
+      bounceInt: 0.42,
       envI:   0.36,
       exp:    1.02,
       winEm:  new THREE.Color('#ffbd68'),
-      winInt: 0.55,
-      accent: 1.4,
-      stars:  0.22,
+      winInt: 0.72,
+      accent: 1.85,
+      stars:  0.30,
       seaCol: new THREE.Color('#ffdcc4'),
       seaR:   0.20,
       flagMult:  0.94,
@@ -125,25 +130,27 @@ function createEgeMoods(THREE) {
       flagNight: 0.45
     },
     night: {
-      zenith: new THREE.Color('#071022'),
-      mid:    new THREE.Color('#102340'),
-      horiz:  new THREE.Color('#1f3858'),
-      fog:    new THREE.Color('#162b46'),
-      fogD:   0.00075,
-      sunCol: new THREE.Color('#86b2ea'),
-      sunInt: 1.05,
+      zenith: new THREE.Color('#050c1d'),
+      mid:    new THREE.Color('#0d1f3c'),
+      horiz:  new THREE.Color('#1c3658'),
+      fog:    new THREE.Color('#142844'),
+      fogD:   0.00038,
+      sunCol: new THREE.Color('#8cb8f0'),
+      sunInt: 1.12,
       sunPos: new THREE.Vector3(190, 230, -145),
-      hemiS:  new THREE.Color('#2f4c76'),
-      hemiG:  new THREE.Color('#121a26'),
-      hemiI:  0.58,
-      envI:   0.20,
-      exp:    1.08,
+      hemiS:  new THREE.Color('#2c4b78'),
+      hemiG:  new THREE.Color('#101824'),
+      hemiI:  0.60,
+      bounceCol: new THREE.Color('#3b6296'),
+      bounceInt: 0.28,
+      envI:   0.22,
+      exp:    1.13,
       winEm:  new THREE.Color('#ffc974'),
-      winInt: 1.35,
-      accent: 3.4,
-      stars:  0.95,
+      winInt: 1.80,
+      accent: 4.25,
+      stars:  1.0,
       seaCol: new THREE.Color('#6f96b4'),
-      seaR:   0.18,
+      seaR:   0.16,
       flagMult:  0.88,
       flagTint:  new THREE.Vector3(1.02, 0.98, 0.95),
       flagNight: 1.0
@@ -247,12 +254,12 @@ function buildTuaExterior(THREE) {
   const group = new THREE.Group();
   group.name = 'Türkiye Uzay Ajansı | Görev Kontrol Merkezi';
   const ceramic = new THREE.MeshStandardMaterial({ color: 0xdadbd3, roughness: 0.70 });
-  const frame = new THREE.MeshStandardMaterial({ color: 0x26343b, metalness: 0.38, roughness: 0.55 });
+  const frame = new THREE.MeshStandardMaterial({ color: 0x26343b, metalness: 0.62, roughness: 0.38 });
   const glass = new THREE.MeshStandardMaterial({
-    color: 0x315766, metalness: 0.52, roughness: 0.22, emissive: 0x74b6ad, emissiveIntensity: 0.06
+    color: 0x315766, metalness: 0.12, roughness: 0.11, emissive: 0x74b6ad, emissiveIntensity: 0.06
   });
-  const copper = new THREE.MeshStandardMaterial({ color: 0xa97052, metalness: 0.37, roughness: 0.58 });
-  const solar = new THREE.MeshStandardMaterial({ color: 0x1d3658, roughness: 0.73, metalness: 0.26 });
+  const copper = new THREE.MeshStandardMaterial({ color: 0xa97052, metalness: 0.76, roughness: 0.32 });
+  const solar = new THREE.MeshStandardMaterial({ color: 0x1d3658, roughness: 0.22, metalness: 0.14 });
   const guide = new THREE.MeshStandardMaterial({ color: 0x9dd7cd, emissive: 0x79d2c7, emissiveIntensity: 0.20 });
   const box = (mat, width, height, depth, x, y, z) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat);
@@ -445,9 +452,9 @@ function buildTy100Exterior(THREE) {
   group.rotation.y = -Math.PI / 2;
   const concrete = trackMat(new THREE.MeshStandardMaterial({ color: '#c9bda7', roughness: .89 }));
   const limestone = trackMat(new THREE.MeshStandardMaterial({ color: '#ede1cd', roughness: .83 }));
-  const roofSteel = trackMat(new THREE.MeshStandardMaterial({ color: '#b2bdc2', roughness: .39, metalness: .34 }));
+  const roofSteel = trackMat(new THREE.MeshStandardMaterial({ color: '#b2bdc2', roughness: .32, metalness: .68 }));
   const smokeGlass = trackMat(new THREE.MeshStandardMaterial({
-    color: '#6fa5b8', roughness: .24, metalness: .18, transparent: true, opacity: .57, depthWrite: false
+    color: '#6fa5b8', roughness: .1, metalness: .08, transparent: true, opacity: .57, depthWrite: false
   }));
   const smokedBack = trackMat(new THREE.MeshStandardMaterial({ color: '#273a42', roughness: .61 }));
   const warmLine = trackMat(new THREE.MeshStandardMaterial({
@@ -779,7 +786,8 @@ function createSkyDome(THREE, dayMood) {
     uHoriz:  { value: dayMood.horiz.clone() },
     uSunDir: { value: dayMood.sunPos.clone().normalize() },
     uSunCol: { value: dayMood.sunCol.clone() },
-    uStars:  { value: 0.0 }
+    uStars:  { value: 0.0 },
+    uTime:   { value: 0.0 }
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -789,9 +797,25 @@ function createSkyDome(THREE, dayMood) {
     vertexShader: `varying vec3 vDir; void main(){ vDir=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
     fragmentShader: `
       uniform vec3 uZenith, uMid, uHoriz, uSunDir, uSunCol;
-      uniform float uStars;
+      uniform float uStars, uTime;
       varying vec3 vDir;
       float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
+      float noise(vec2 p){
+        vec2 i = floor(p); vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      float fbm(vec2 p){
+        float v = 0.0, a = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for(int i = 0; i < 4; i++){
+          v += a * noise(p);
+          p = rot * p * 2.05 + vec2(13.7, 7.3);
+          a *= 0.5;
+        }
+        return v;
+      }
       void main(){
         vec3 d = normalize(vDir);
         float h = clamp(d.y, 0.0, 1.0);
@@ -799,12 +823,22 @@ function createSkyDome(THREE, dayMood) {
         col = mix(col, uZenith, smoothstep(0.20, 0.78, h));
         float sunAmt = max(dot(d, uSunDir), 0.0);
         col += uSunCol * (pow(sunAmt, 14.0)*0.22 + smoothstep(0.9978, 0.9994, sunAmt)*0.95);
+        if(h > 0.03 && uStars < 0.85){
+          vec2 cUv = d.xz / (h + 0.26) * 1.45 + vec2(uTime * 0.0055, -uTime * 0.0028);
+          float c1 = fbm(cUv);
+          float c2 = fbm(cUv * 2.15 - vec2(uTime * 0.004, 0.0));
+          float wisp = smoothstep(0.50, 0.80, c1 * 0.68 + c2 * 0.32);
+          float cloudMask = wisp * smoothstep(0.03, 0.22, h) * (1.0 - smoothstep(0.58, 0.94, h)) * (1.0 - uStars * 0.85);
+          vec3 cloudCol = mix(vec3(0.94, 0.97, 1.0), uSunCol * 1.08, pow(sunAmt, 3.0) * 0.68 + (1.0 - smoothstep(0.05, 0.32, h)) * 0.25);
+          col = mix(col, cloudCol, cloudMask * 0.42);
+        }
         if(uStars > 0.01 && h > 0.08){
           vec2 uv = floor(d.xz / (d.y + 0.35) * 240.0);
           float s = hash(uv);
-          if(s > 0.9965){
-            float b = (s - 0.9965) / 0.0035;
-            col += vec3(0.88, 0.94, 1.0) * b * uStars * smoothstep(0.08, 0.35, h);
+          if(s > 0.9962){
+            float b = (s - 0.9962) / 0.0038;
+            float twinkle = 0.72 + 0.28 * sin(uTime * (2.2 + s * 4.5) + s * 91.0);
+            col += vec3(0.88, 0.94, 1.0) * b * twinkle * uStars * smoothstep(0.08, 0.35, h);
           }
         }
         gl_FragColor = vec4(col, 1.0);
@@ -907,7 +941,7 @@ export function openQuayChannel(T, root) {
       if (x < 108 || z < -356) continue;
       const approach = 1 - smooth(Math.abs(z - 26), 12, 65);
       const west = smooth(x, 154 - 46*approach, 181 - 48*approach);
-      const east = 1 - smooth(x, 268 + 6*Math.sin(z*.06), 388);
+      const east = 1 - smooth(x, quayEast + 15 + 6*Math.sin(z*.06), 412);
       const north = -265 - 91*smooth(x,167,250);
       const depth = west * east * smooth(z,north,-213);
       if (!depth) continue;
@@ -919,7 +953,7 @@ export function openQuayChannel(T, root) {
       v.y = Math.min(0,v.y) + Math.max(0,v.y)*grade;
       v.y += (Math.min(-4,v.y) - v.y)*depth;
       // Plant only on sampled ground vertices; no floating trees on the new banks.
-      if (name === 'Yamac_grass' && v.y > .7 && (x > 268 || z < -210) && i%3===0)
+      if (name === 'Yamac_grass' && v.y > .7 && (x > quayEast || z < -210) && i%3===0)
         hillside.push([x,v.y-.55,z,1.1+.37*Math.sin(i)]);
       v.applyMatrix4(inverse);
       points.setXYZ(i,v.x,v.y,v.z);
@@ -983,6 +1017,9 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
 
   const hemi = new THREE.HemisphereLight(day.hemiS, day.hemiG, day.hemiI);
   scene.add(hemi);
+  const bounceLight = new THREE.DirectionalLight(day.bounceCol, day.bounceInt);
+  bounceLight.position.set(220, 140, -160);
+  scene.add(bounceLight);
 
   const accents = [
     new THREE.PointLight('#ffe4ce', 0, 145, 1.3),
@@ -1330,13 +1367,18 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
               #include <map_fragment>
             #endif
           `).replace('#include <opaque_fragment>', `
-            float grazing = pow(clamp(1.-abs(dot(normalize(normal),normalize(vViewPosition))), 0.0, 1.0), 3.);
-            vec3 reflection = reflect(-normalize(vViewPosition),normalize(normal));
+            float ndv = clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
+            float fresnel = 0.03 + 0.97 * pow(1.0 - ndv, 4.2);
+            float grazing = pow(1.0 - ndv, 2.6);
+            vec3 reflection = reflect(-normalize(vViewPosition), normalize(normal));
             vec3 sunView = normalize(mat3(viewMatrix) * uOceanSun);
-            float sunTrail = pow(max(0.,dot(reflection,sunView)), 90.);
-            outgoingLight = mix(outgoingLight,uOceanSky,.015+.21*grazing);
-            outgoingLight += uOceanGlint * sunTrail * (.22+.52*grazing);
-            outgoingLight = mix(outgoingLight,uOceanSky,smoothstep(410.,810.,length(vViewPosition.xz))*.88);
+            float sunDot = max(0., dot(reflection, sunView));
+            float sunBroad = pow(sunDot, 24.);
+            float sunTrail = pow(sunDot, 140.);
+            float sunSpark = pow(sunDot, 520.);
+            outgoingLight = mix(outgoingLight, uOceanSky, 0.03 + 0.34 * fresnel);
+            outgoingLight += uOceanGlint * (sunBroad * (.16 + .32 * grazing) + sunTrail * (.32 + .68 * fresnel) + sunSpark * .92);
+            outgoingLight = mix(outgoingLight, uOceanSky, smoothstep(720., 1350., length(vViewPosition.xz)) * .82);
             #include <opaque_fragment>
           `);
         };
@@ -1582,6 +1624,8 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     hemiS: day.hemiS.clone(),
     hemiG: day.hemiG.clone(),
     hemiI: day.hemiI,
+    bounceCol: day.bounceCol.clone(),
+    bounceInt: day.bounceInt,
     envI: day.envI,
     exp: day.exp,
     winEm: day.winEm.clone(),
@@ -1597,13 +1641,24 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
 
   let sunHour = null;
   const daylight = MOODS.day.sunPos.clone();
+  const dusklight = MOODS.dusk.sunPos.clone();
+  const nightlight = MOODS.night.sunPos.clone();
   function setSunHour(hour) {
     if (hour === sunHour) return;
     sunHour = hour;
-    if (hour == null) MOODS.day.sunPos.copy(daylight);
-    else {
-      const angle = (hour - 6) * Math.PI / 12;
-      MOODS.day.sunPos.set(310 * Math.cos(angle), Math.max(32,310 * Math.sin(angle)), 120);
+    if (hour == null) {
+      MOODS.day.sunPos.copy(daylight);
+      MOODS.dusk.sunPos.copy(dusklight);
+      MOODS.night.sunPos.copy(nightlight);
+    } else {
+      const h = ((Number(hour) % 24) + 24) % 24;
+      const angle = (h - 6) * Math.PI / 12;
+      const sx = 310 * Math.cos(angle);
+      const sy = Math.max(26, 310 * Math.sin(angle));
+      MOODS.day.sunPos.set(sx, sy, 120);
+      MOODS.dusk.sunPos.set(sx, Math.max(26, sy * 0.72), 145);
+      const moonAngle = ((h >= 18 ? h - 18 : h + 6) / 12) * Math.PI;
+      MOODS.night.sunPos.set(240 * Math.cos(moonAngle), Math.max(68, 240 * Math.sin(moonAngle)), -140);
     }
     moodSettled = false;
   }
@@ -1622,6 +1677,8 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     curMood.hemiS.lerp(m.hemiS, alpha);
     curMood.hemiG.lerp(m.hemiG, alpha);
     curMood.hemiI += (m.hemiI - curMood.hemiI) * alpha;
+    curMood.bounceCol.lerp(m.bounceCol, alpha);
+    curMood.bounceInt += (m.bounceInt - curMood.bounceInt) * alpha;
     curMood.envI += (m.envI - curMood.envI) * alpha;
     curMood.exp += (m.exp - curMood.exp) * alpha;
     curMood.winEm.lerp(m.winEm, alpha);
@@ -1653,6 +1710,8 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     hemi.color.copy(curMood.hemiS);
     hemi.groundColor.copy(curMood.hemiG);
     hemi.intensity = curMood.hemiI;
+    bounceLight.color.copy(curMood.bounceCol);
+    bounceLight.intensity = curMood.bounceInt * (1 - weatherWetness * 0.18);
     if (hasSceneEnvIntensity) {
       scene.environmentIntensity = curMood.envI;
     } else {
@@ -1857,7 +1916,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
     const clampedSpan = Math.max(70, Math.min(240, Number(span) || 220));
     const cx = centerArrOrVec ? (Array.isArray(centerArrOrVec) ? centerArrOrVec[0] : centerArrOrVec.x) : 0;
     const cz = centerArrOrVec ? (Array.isArray(centerArrOrVec) ? centerArrOrVec[2] : centerArrOrVec.z) : 0;
-    const tx = Math.max(-140, Math.min(254, Number.isFinite(cx) ? cx : 0));
+    const tx = Math.max(-140, Math.min(quayEast, Number.isFinite(cx) ? cx : 0));
     const tz = Math.max(-200, Math.min(155, Number.isFinite(cz) ? cz : 0));
     if (
       Math.abs(tx - shadowFocusCenter.x) < 4
@@ -1878,7 +1937,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
   }
 
   function setWeatherVisuals(mode = 'clear') {
-    const nextFog = mode === 'fog' ? 2.55 : (mode === 'rain' ? 1.55 : (mode === 'wind' ? 1.15 : 1.0));
+    const nextFog = mode === 'fog' ? 5.0 : (mode === 'rain' ? 2.6 : (mode === 'wind' ? 1.25 : 1.0));
     const nextWet = mode === 'rain' ? 1.0 : (mode === 'fog' ? 0.35 : 0.0);
     weatherFogMult = nextFog;
     weatherWetness = nextWet;
@@ -1983,6 +2042,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
 
     seaNormal.offset.set(t * 0.018, -t * 0.012);
     seaTime.value = t;
+    if (sky.uniforms.uTime) sky.uniforms.uTime.value = t;
 
     for (const d of docked) {
       d.obj.position.y = d.baseY + Math.sin(t * 1.45 + d.phase) * 0.09;
@@ -2149,7 +2209,7 @@ export async function createEgeCampusScene(THREE, { scene, renderer, camera, glb
       ty100Exterior?.dispose?.();
       tuaExterior?.dispose();
       renderer.shadowMap.autoUpdate = shadowAuto;
-      scene.remove(root, sky.mesh, sun, sun.target, hemi, ...accents);
+      scene.remove(root, sky.mesh, sun, sun.target, hemi, bounceLight, ...accents);
       sun.shadow.dispose();
       for (const mat of foliageMaterials.values()) mat.dispose();
       for (const mat of domeMaterials.values()) mat.dispose();

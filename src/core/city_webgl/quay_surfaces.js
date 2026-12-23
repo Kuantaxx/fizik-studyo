@@ -78,7 +78,7 @@ export function quaySurfaces(T, materials, { asphalt, concrete, ocean, timber, g
   surface(
     timber,
     0xbd865c,
-    0.52,
+    0.62,
     0,
     [3, 3],
     (x, y) => {
@@ -92,7 +92,7 @@ export function quaySurfaces(T, materials, { asphalt, concrete, ocean, timber, g
   surface(
     hedge,
     0x88a84e,
-    0.81,
+    0.84,
     0,
     [1, 1],
     (x, y) => 64 + 92 * field(x, y, 8) + 54 * field(x, y, 32) + 56 * random(),
@@ -101,18 +101,18 @@ export function quaySurfaces(T, materials, { asphalt, concrete, ocean, timber, g
   surface(
     glass,
     0x5e9fb3,
-    0.14,
-    0.22,
+    0.09,
+    0.08,
     [1, 1],
     (x, y) => 96 + (140 * y) / 256 + 32 * field(x, y, 8) + 26 * Math.cos((x + y * 0.4) * 0.09),
     0
   );
-  surface(steel, 0x87979e, 0.36, 0.42, [1, 1], (x, y) => 204 + 22 * random() + 24 * field(x, y, 8), 0);
+  surface(steel, 0x87979e, 0.32, 0.68, [1, 1], (x, y) => 204 + 22 * random() + 24 * field(x, y, 8), 0);
   const water = surface(
     ocean,
     0x409ba8,
-    0.21,
-    0.12,
+    0.14,
+    0.02,
     [2, 2],
     (x, y) => {
       const bend = 22 * field(x, y, 4) + 7 * field(x, y, 16);

@@ -170,6 +170,7 @@ export function createHomeTF7({
   onOpenMissions,
   onResumeLastSim,
   onOpenCity,
+  onOpenCampus,
   onOpenMuseum,
   onOpenTua,
   onOpenTy100,
@@ -850,7 +851,7 @@ export function createHomeTF7({
 
                 <button type="button" id="btnHomeOpenCity" class="hud-city-cta">
                   ${getCampusIconEmblem('observatory', 'currentColor', 'sm')}
-                  <span>3B Şehirde Yürü</span>
+                  <span>3B Lise Kampüsü</span>
                 </button>
               </div>
             </header>
@@ -993,8 +994,8 @@ export function createHomeTF7({
 
                   <button type="button" class="bento-tile campus-trio-card is-city" data-portal-action="city">
                     <span class="bento-tile-copy">
-                      <span class="bento-tile-kicker">3B Fizik Şehri</span>
-                      <strong class="bento-tile-title">Kampüs ve Müze</strong>
+                      <span class="bento-tile-kicker">3B Lise Kampüsü</span>
+                      <strong class="bento-tile-title">Kampüs, Vadi ve Park</strong>
                     </span>
                     <span class="bento-tile-art" aria-hidden="true">${BENTO_CITY_ART_SVG}</span>
                   </button>
@@ -1356,7 +1357,6 @@ export function createHomeTF7({
     const btnOpenMuseum = homeEl.querySelector('#btnHomeOpenMuseum');
     btnOpenCity?.addEventListener('click', () => onOpenCity?.());
     btnOpenMuseum?.addEventListener('click', () => onOpenMuseum?.());
-    bindHoverPreload(btnOpenCity, onPreloadCity);
     bindHoverPreload(btnOpenMuseum, onPreloadMuseum);
     homeEl.querySelector('#btnHeroSandbox')?.addEventListener('click', () => onOpenSandbox?.());
     homeEl.querySelector('#btnHomeMissions')?.addEventListener('click', () => onOpenMissions?.());
@@ -1470,10 +1470,11 @@ export function createHomeTF7({
 
     homeEl.querySelectorAll('[data-portal-action]').forEach((card) => {
       const action = card.dataset.portalAction;
-      if (action === 'city' || action === 'tua' || action === 'ty100') bindHoverPreload(card, onPreloadCity);
+      if (action === 'tua' || action === 'ty100') bindHoverPreload(card, onPreloadCity);
       else if (action === 'museum') bindHoverPreload(card, onPreloadMuseum);
       card.addEventListener('click', () => {
         if (action === 'city') onOpenCity?.();
+        else if (action === 'campus') onOpenCampus?.();
         else if (action === 'museum') onOpenMuseum?.();
         else if (action === 'tua') onOpenTua?.();
         else if (action === 'ty100') onOpenTy100?.();

@@ -2,6 +2,7 @@
 import { CONST, PLANETS, clamp, deg2rad, rad2deg, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { addContactAO, pbrMat } from '../../core/rigs3d_helpers.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 
 
 function drawProtractorArc(lab, wx, wy, rWorld, startRad, endRad, label, color = PALETTE.amber) {
@@ -304,7 +305,7 @@ export const GRADE11_PROJECTILES = [
       { label: 'Ay Yüzeyi', values: { v0: 10, h0: 5, g: 1.6 } }
     ],
     probe: {
-      question: 'Hava direncinin ihmal edildiği ortamda yerden 20 m/s ilk hızla düşey yukarı atılan cisim tepe noktasına ulaştığında hızı ve ivmesi nedir? (Yer çekimi ivmesi 10 m/s²)',
+      question: 'Hava direncinin ihmal edildiği ortamda (g = 10 m/s²) yerden 20 m/s ilk hızla düşey yukarı atılan cisim tepe noktasına ulaştığında hızı ve ivmesi nedir?',
       options: [
         'Hızı 0 m/s, ivmesi 0 m/s²',
         'Hızı 0 m/s, ivmesi 10 m/s² (aşağı yönlü)',
@@ -341,7 +342,10 @@ export const GRADE11_PROJECTILES = [
       const hMax = st.v0 > 0 ? st.h0 + (st.v0 * st.v0) / (2 * g) : st.h0;
       const topH = Math.max(12, hMax * 1.18 + 3);
       const worldW = topH * 1.45;
-      lab.setView(0, topH * 0.45, worldW, 'm', topH * 1.16);
+      // Keep the same velocity scale throughout the fall, including just before impact.
+      const impactSpeed = Math.sqrt(st.v0 ** 2 + 2 * g * st.h0);
+      const vScale = topH / Math.max(95, 4 * impactSpeed);
+      lab.setView(0, topH * .38, worldW, 'm', topH * 1.4);
       lab.drawStudioBay({ mode: 'mechanics' });
 
       const ctx = lab.ctx;
@@ -650,7 +654,6 @@ export const GRADE11_PROJECTILES = [
       lab.drawMechanicsBody(0, y + ballR, ballR, { color: PALETTE.blue });
 
       // Velocity vector
-      const vScale = topH / 95;
       if (Math.abs(v) > 0.35) {
         lab.drawVector(0, y + ballR, 0, v * vScale, {
           color: v >= 0 ? PALETTE.emerald : PALETTE.red,
@@ -1084,34 +1087,40 @@ export const GRADE11_PROJECTILES = [
       ctx.save();
       ctx.translate(pF.x, pF.y);
       ctx.rotate(isVac ? -0.35 : -0.35 + Math.cos(t * 3.6) * 0.34);
-      const fGrad = ctx.createLinearGradient(-18, -6, 18, 6);
-      fGrad.addColorStop(0, '#fef08a');
-      fGrad.addColorStop(0.5, '#f59e0b');
-      fGrad.addColorStop(1, '#b45309');
-      ctx.fillStyle = fGrad;
-      ctx.beginPath();
-      ctx.moveTo(-18, 0);
-      ctx.quadraticCurveTo(-2, -9, 19, 0);
-      ctx.quadraticCurveTo(-2, 9, -18, 0);
-      ctx.fill();
-      // Feather vane barb ridges
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.lineWidth = 0.9;
-      for (let bx = -12; bx <= 14; bx += 4) {
+      const featherDrawn = drawSimSprite(ctx, 'bird_feather', 0, 0, {
+        targetW: 52,
+        maxH: 20,
+      });
+      if (!featherDrawn) {
+        const fGrad = ctx.createLinearGradient(-18, -6, 18, 6);
+        fGrad.addColorStop(0, '#fef08a');
+        fGrad.addColorStop(0.5, '#f59e0b');
+        fGrad.addColorStop(1, '#b45309');
+        ctx.fillStyle = fGrad;
         ctx.beginPath();
-        ctx.moveTo(bx, 0);
-        ctx.lineTo(bx + 3, -5);
-        ctx.moveTo(bx, 0);
-        ctx.lineTo(bx + 3, 5);
+        ctx.moveTo(-18, 0);
+        ctx.quadraticCurveTo(-2, -9, 19, 0);
+        ctx.quadraticCurveTo(-2, 9, -18, 0);
+        ctx.fill();
+        // Feather vane barb ridges
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 0.9;
+        for (let bx = -12; bx <= 14; bx += 4) {
+          ctx.beginPath();
+          ctx.moveTo(bx, 0);
+          ctx.lineTo(bx + 3, -5);
+          ctx.moveTo(bx, 0);
+          ctx.lineTo(bx + 3, 5);
+          ctx.stroke();
+        }
+        // Central quill shaft (rachis)
+        ctx.strokeStyle = '#fffbeb';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        ctx.lineTo(19, 0);
         ctx.stroke();
       }
-      // Central quill shaft (rachis)
-      ctx.strokeStyle = '#fffbeb';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(-22, 0);
-      ctx.lineTo(19, 0);
-      ctx.stroke();
       ctx.restore();
       lab.queueLabel('Tüy', xF + 0.55, yFeather + 0.35, { color: PALETTE.amber });
 
@@ -1205,7 +1214,7 @@ export const GRADE11_PROJECTILES = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'İki Boyutta Sabit İvmeli Hareket (Eğik İlk Hız)',
+    title: 'İki Boyutta Sabit İvmeli Hareket: Eğik İlk Hız',
     skill: 'FBAB9 • Matematiksel Modelleme',
     outcome: 'Yalnızca yer çekimi etkisiyle gerçekleşen iki boyutlu hareketin yatay ve düşey bileşenlerini karşılaştırır.',
     context: 'Balistik fırlatıcı, su fıskiyeleri ve spor toplarının havadaki parabolik yörüngesi.',
@@ -1230,8 +1239,8 @@ export const GRADE11_PROJECTILES = [
     ],
     presets: [
       { label: 'Yerden atış', values: { v0: 18, theta: 35, h0: 0 } },
-      { label: 'Tümler Açı (30°)', values: { v0: 18, theta: 30, h0: 0 } },
-      { label: 'Tümler Açı (60°)', values: { v0: 18, theta: 60, h0: 0 } },
+      { label: 'Düşük Tümler Açı', values: { v0: 18, theta: 30, h0: 0 } },
+      { label: 'Yüksek Tümler Açı', values: { v0: 18, theta: 60, h0: 0 } },
       { label: 'Yüksekten Atış', values: { v0: 16, theta: 35, h0: 6 } }
     ],
     probe: {
@@ -1297,8 +1306,29 @@ export const GRADE11_PROJECTILES = [
       const frameBR = lab.toScreen(rangeX, 0);
       if (frameBR.x - frameTL.x > 45) {
         ctx.save();
-        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.16)' : 'rgba(255, 255, 255, 0.24)';
-        ctx.fillRect(frameTL.x, frameTL.y, frameBR.x - frameTL.x, frameBR.y - frameTL.y);
+        const pw = frameBR.x - frameTL.x;
+        const ph = frameBR.y - frameTL.y;
+        const glass = ctx.createLinearGradient(0, frameTL.y, 0, frameBR.y);
+        glass.addColorStop(0, lab.isDark ? '#298dce23' : '#ffffffaa');
+        glass.addColorStop(1, lab.isDark ? '#102c4777' : '#8bc3d74d');
+        ctx.fillStyle = glass;
+        ctx.strokeStyle = lab.isDark ? '#82c9e366' : '#49778970';
+        ctx.beginPath();
+        ctx.roundRect(frameTL.x, frameTL.y, pw, ph, [8,8,0,0]);
+        ctx.fill(); ctx.stroke();
+        // Equal time samples make the change in vertical velocity visible.
+        if (pw > 260 && ph > 80) {
+          for (let k = 1; k < 10; k++) {
+            const t = tFlight * k / 10;
+            const sample = lab.toScreen(v0x*t, st.h0 + v0y*t - g*t*t/2);
+            ctx.beginPath(); ctx.arc(sample.x,sample.y,4.2,0,Math.PI*2);
+            ctx.fillStyle = lab.isDark ? '#082a41' : '#f6fbff';
+            ctx.fill();
+            ctx.strokeStyle = lab.isDark ? '#80d8ff' : '#147ca2';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+        }
         ctx.beginPath();
         ctx.lineWidth = 0.8;
         ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 107, 99, 0.12)';
@@ -1468,7 +1498,17 @@ export const GRADE11_PROJECTILES = [
       drawProtractorArc(lab, 0, st.h0, Math.max(1.35, worldW * 0.072), 0, rad, 'θ', PALETTE.amber);
       const barrelLen = clamp(lab.scale * 1.5, 32, 58);
       const muzzleFlash = t < 0.14 ? (1 - t / 0.14) : 0;
-      drawMachinedCannon(lab, 0, st.h0, rad, barrelLen, muzzleFlash);
+      const pCan = lab.toScreen(0, st.h0);
+      const canSprite = drawSimSprite(ctx, 'ballistic_launcher', pCan.x, pCan.y, clamp(barrelLen * 1.38, 48, 84), {
+        maxH: 52,
+        angle: -rad,
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
+      });
+      if (!canSprite) {
+        drawMachinedCannon(lab, 0, st.h0, rad, barrelLen, muzzleFlash);
+      }
 
       // Direct drag handle near cannon muzzle to aim angle θ
       const aimR = Math.max(1.6, worldW * 0.09);
@@ -1590,6 +1630,7 @@ export const GRADE11_PROJECTILES = [
         }))
       );
       screen.position.set(0, 2.15, -0.47);
+      screen.userData.backingPanel = true;
       root.add(screen);
       const topRail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(8.16, 0.05, 0.05)), steelMat);
       topRail.position.set(0, 4.27, -0.44);
@@ -1604,7 +1645,7 @@ export const GRADE11_PROJECTILES = [
       const gridGeometry = vp.track(new THREE.BufferGeometry());
       gridGeometry.setAttribute('position', new THREE.Float32BufferAttribute(gridLines, 3));
       const grid = new THREE.LineSegments(gridGeometry, vp.track(new THREE.LineBasicMaterial({
-        color: 0x426575, transparent: true, opacity: 0.45, depthWrite: false
+        color: 0x95c9d8, transparent: true, opacity: 0.42, depthWrite: false
       })));
       root.add(grid);
 
@@ -1844,12 +1885,24 @@ export const TERMINAL_SPEED_SIM = {
   controls: [
     { id: 'm', label: 'Kütle', min: 10, max: 120, step: 5, default: 75, unit: 'kg' },
     { id: 'A', label: 'Kesit Alanı', min: 0.2, max: 4.0, step: 0.1, default: 0.8, unit: 'm²' },
-    { id: 'Cd', label: 'Sürüklenme Katsayısı', min: 0.2, max: 1.5, step: 0.05, default: 1.0, unit: '' }
+    { id: 'Cd', label: 'Sürüklenme Katsayısı', min: 0.2, max: 1.5, step: 0.05, default: 1.0, unit: '' },
+    {
+      id: 'nesne',
+      label: 'Düşen Cisim',
+      type: 'select',
+      default: 'auto',
+      options: [
+        { value: 'auto', label: 'Otomatik' },
+        { value: 'skydiver_freefall', label: 'Serbest Düşüş (Paraşütçü)' },
+        { value: 'skydiver_chute', label: 'Paraşütçü (Açık)' },
+        { value: 'space_capsule', label: 'Uzay Kapsülü' }
+      ]
+    }
   ],
   presets: [
-    { label: 'Serbest Düşüş', values: { m: 75, A: 0.7, Cd: 1.0 } },
-    { label: 'Paraşüt Açık', values: { m: 75, A: 3.6, Cd: 1.35 } },
-    { label: 'Kapsül', values: { m: 40, A: 0.3, Cd: 0.3 } }
+    { label: 'Serbest Düşüş', values: { m: 75, A: 0.7, Cd: 1.0, nesne: 'skydiver_freefall' } },
+    { label: 'Paraşüt Açık', values: { m: 75, A: 3.6, Cd: 1.35, nesne: 'skydiver_chute' } },
+    { label: 'Kapsül', values: { m: 40, A: 0.3, Cd: 0.3, nesne: 'space_capsule' } }
   ],
   probe: {
     question: 'Hava ortamında serbest bırakılan bir cisim limit hıza ulaştığı anda cismin ivmesi ve etki eden hava direnci kuvveti için hangisi doğrudur?',
@@ -2023,47 +2076,39 @@ export const TERMINAL_SPEED_SIM = {
     }
     ctx.restore();
 
-    // Ribbed Ripstop-Nylon Parachute Canopy scaled with area A
+    // Mode-aware photorealistic falling body (skydiver freefall, open parachute, or reentry capsule)
+    const bodyKind = (st.nesne === 'skydiver_chute' || st.nesne === 'skydiver_freefall' || st.nesne === 'space_capsule')
+      ? st.nesne
+      : (st.A >= 1.6 ? 'skydiver_chute' : st.Cd <= 0.55 ? 'space_capsule' : 'skydiver_freefall');
     const canopyW = clamp(0.85 + st.A * 0.55, 0.95, 3.05);
-    const pC = lab.toScreen(0, 0.6);
-    const rx = canopyW * 0.5 * lab.scale;
-    const ry = 0.58 * lab.scale;
-    ctx.save();
-    const canGrad = ctx.createRadialGradient(pC.x - rx * 0.25, pC.y - ry * 0.6, 4, pC.x, pC.y, rx);
-    canGrad.addColorStop(0, '#93c5fd');
-    canGrad.addColorStop(0.5, '#2563eb');
-    canGrad.addColorStop(1, '#1e3a8a');
-    ctx.fillStyle = canGrad;
-    ctx.strokeStyle = '#e0f2fe';
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.ellipse(pC.x, pC.y, rx, ry, 0, Math.PI, 0, false);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Gore ribs on parachute dome
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.lineWidth = 1.2;
-    for (const u of [-0.6, -0.25, 0.25, 0.6]) {
-      ctx.beginPath();
-      ctx.moveTo(pC.x, pC.y - ry);
-      ctx.quadraticCurveTo(pC.x + rx * u * 0.8, pC.y - ry * 0.5, pC.x + rx * u, pC.y);
-      ctx.stroke();
+    const pBody = lab.toScreen(0, bodyKind === 'skydiver_chute' ? 0.15 : -0.05);
+    const sway = Math.sin((st.tSim || 0) * 3.1) * (0.02 + 0.04 * vFraction);
+    const spriteW = bodyKind === 'skydiver_chute'
+      ? clamp(canopyW * 0.92 * s, 100, 210)
+      : bodyKind === 'space_capsule'
+        ? clamp((1.22 + st.A * 0.42) * s, 74, 134)
+        : clamp((1.65 + st.A * 0.44) * s, 102, 180);
+    const spriteMaxH = bodyKind === 'skydiver_chute' ? clamp(3.75 * s, 135, 260) : clamp(2.35 * s, 92, 178);
+    const drawn = drawSimSprite(ctx, bodyKind, pBody.x, pBody.y, spriteW, {
+      maxH: spriteMaxH,
+      angle: sway,
+      shadow: true,
+      shadowBlur: 12,
+      shadowOffsetY: 4
+    });
+    if (!drawn) {
+      lab.drawBlock(0, -0.45, 0.92, 0.56, { color: '#4f46e5', label: `${st.m} kg` });
+    } else {
+      lab.queueLabel(`${st.m} kg · A=${fmt(st.A, 1)} m²`, 1.48, -0.78, { color: PALETTE.amber, size: 10.5 });
     }
-    ctx.restore();
-
-    // Suspension cords + metallic aerodynamic payload capsule
-    for (const u of [-0.88, -0.35, 0.35, 0.88]) {
-      lab.drawCord(canopyW * 0.5 * u, 0.6, 0.28 * Math.sign(u), -0.35);
-    }
-    lab.drawBlock(0, -0.58, 0.92, 0.56, { color: '#4f46e5', label: `${st.m} kg` });
 
     // Force vectors: Weight G (down) & Drag F_hava (up)
     const scaleF = 1.85 / Math.max(100, G);
-    lab.drawVector(0, -0.86, 0, -G * scaleF, { color: PALETTE.orange, label: 'G' });
+    const vecBotY = bodyKind === 'skydiver_chute' ? -1.15 : -0.75;
+    const vecTopY = bodyKind === 'skydiver_chute' ? 1.38 : 0.72;
+    lab.drawVector(0, vecBotY, 0, -G * scaleF, { color: PALETTE.orange, label: 'G' });
     if (Fd > 2) {
-      lab.drawVector(0, 1.02, 0, Fd * scaleF, { color: PALETTE.cyan, label: 'F_hava' });
+      lab.drawVector(0, vecTopY, 0, Fd * scaleF, { color: PALETTE.cyan, label: 'F_hava' });
     }
 
     // Live Anemometer (v) and Drag Force (F_hava) Analog Dials outside tunnel walls

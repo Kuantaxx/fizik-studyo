@@ -61,9 +61,25 @@ function worlds(k){
       };
     }
     if(id===0){
-      const wood=mat(0x904b26);
-      box(root,wood,0,1,0,5.52,0.46,0.88);
-      box(root,brass,0,1.15,0.445,5.42,0.035,0.018);
+      const wood=mat(0x873f21);
+      box(root,wood,0,1,0,5.42,.39,.86);
+      for(const y of [.8,1.197]){
+        box(root,0xcd853e,0,y,0,5.52,.064,.92);
+        box(root,brass,0,y,.462,5.46,.012,.008);
+      }
+      for(const x of [-2.58,2.58]){
+        box(root,dark,x,1,0,.086,.4,.886);
+        cyl(root,brass,x,1.32,0,.079,.18);
+        for(const z of [-.28,.28])cyl(root,metal,x,1.256,z,.038,.05);
+      }
+      for(const x of [-1.74,0,1.74]){
+        cyl(root,ink,x,1,.434,.133,.012,'z');
+        ring(root,brass,x,1,.443,.139,.014);
+        for(const h of [-.065,0,.065])box(root,metal,x,1+h,.451,.24,.013,.013);
+      }
+      segment(root,metal,.012,[-2.58,1.4,0],[-2.4,1.71,0]);
+      segment(root,metal,.012,[2.58,1.4,0],[2.4,1.71,0]);
+      cyl(root,brass,-2.4,1.47,0,.039,.49);
       rail(root,0,0.67,0.28,4.8,80);
       for(const x of [-2.48,2.48])pedestal(root,x,0,0.91);
       cyl(root,dark,0,1.235,0,0.32,0.014);
@@ -413,7 +429,7 @@ function scientists(k){
       update=(s,m)=>{
         const a=m.plot.point.y, end=Math.sqrt(16/a);
         ramp.rotation.z=-s.rampDeg*Math.PI/180;
-        const t=Math.min(end,s.phase%(end+1.1));
+        const t=Math.min(end,s.phase);
         marble.position.x=-3.12+3.12*a*t*t/16;
         const x=1.52-3.12*Math.cos(ramp.rotation.z);
         leg.setEnds([x,0,0],[x,0.24-3.12*Math.sin(ramp.rotation.z),0]);

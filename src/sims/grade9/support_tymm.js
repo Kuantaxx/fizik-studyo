@@ -27,6 +27,44 @@ import {
 
 const G = CONST.g;
 
+// A floating load displaces 1 mL per gram in water. The vessel starts
+// at its outlet, and removing a load cannot draw water back from the catch.
+export function paperEndGap(gap, speed) {
+  return Math.max(0.4, gap - 2 * Math.min(gap * 0.45, 0.015 * speed * speed));
+}
+
+export function floatingCup(st) {
+  const coins = Math.round(clamp(st.coins ?? 6, 0, 20));
+  const coinG = clamp(st.coinMassG ?? 8, 5, 15);
+  const cupG = clamp(st.cupMassG ?? 20, 10, 40);
+  const area = clamp(st.cupAreaCm2 ?? 25, 20, 40);
+  const mTotalG = cupG + coins * coinG;
+  const spilled = Math.max(st.spilledMl ?? 0, mTotalG);
+  const pending = st.cupDrops ?? [];
+  const collected = spilled - pending.reduce((sum, drop) => sum + drop.ml, 0);
+  const drops = pending.filter(drop => drop.age > 0).map(drop => (drop.age / 0.36) ** 2);
+  return { coins, coinG, cupG, area, mTotalG, spilled, collected, drops,
+    deficit: spilled - mTotalG, fkN: mTotalG * G / 1000, hSubCm: mTotalG / area };
+}
+
+function recordCupLoad(st, reset = false) {
+  const { mTotalG } = floatingCup(st);
+  if (reset || !Number.isFinite(st.spilledMl)) {
+    st.spilledMl = mTotalG;
+    st.cupDrops = [];
+    return;
+  }
+  const extra = mTotalG - st.spilledMl;
+  if (extra <= 0) return;
+  st.spilledMl = mTotalG;
+  // Each drawn drop represents a portion of the overflow, not a literal
+  // drop of that volume. Keep previously released water in flight.
+  const count = Math.min(5, Math.ceil(extra / 5));
+  st.cupDrops = st.cupDrops.concat(Array.from({ length: count }, (_, i) => ({
+    ml: extra / count, age: -i * 0.12
+  })));
+}
+
 export const GRADE9_SUPPORT_SIMS = [
   /* =========================================================================
      FİZ.9.2.4-destek : İki Vektörün Adım Adım Toplanması (Kareli Düzlem)
@@ -42,7 +80,7 @@ export const GRADE9_SUPPORT_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'İki Vektörün Adım Adım Toplanması (Kareli Düzlem)',
+    title: 'İki Vektörün Toplanması',
     formula: 'R_x = A_x + B_x ,  R_y = A_y + B_y ,  |R⃗| = √(R_x² + R_y²)',
     skill: 'FBAB10 • İki Vektörü Kareli Düzlemde Uç Uca Ekleme',
     outcome: 'Kareli koordinat düzleminde yalnızca iki vektörü adım adım uç uca ekleyerek ve bileşenlerini toplayarak bileşke vektörü bulur.',
@@ -65,15 +103,15 @@ export const GRADE9_SUPPORT_SIMS = [
       { color: '#22c55e', label: 'Bileşke' }
     ],
     controls: [
-      { id: 'stepNo', label: 'Rehber adımı (1–3)', min: 1, max: 3, step: 1, default: 3, unit: '. adım' },
-      { id: 'ax', label: 'A_x (yatay kare)', min: -5, max: 5, step: 1, default: 3, unit: 'br' },
-      { id: 'ay', label: 'A_y (düşey kare)', min: -4, max: 4, step: 1, default: 1, unit: 'br' },
-      { id: 'bx', label: 'B_x (yatay kare)', min: -5, max: 5, step: 1, default: 1, unit: 'br' },
-      { id: 'by', label: 'B_y (düşey kare)', min: -4, max: 4, step: 1, default: 2, unit: 'br' }
+      { id: 'stepNo', label: 'Rehber adımı', min: 1, max: 3, step: 1, default: 3, unit: '. adım' },
+      { id: 'ax', label: 'A Yatay Bileşeni', min: -5, max: 5, step: 1, default: 3, unit: 'br' },
+      { id: 'ay', label: 'A Düşey Bileşeni', min: -4, max: 4, step: 1, default: 1, unit: 'br' },
+      { id: 'bx', label: 'B Yatay Bileşeni', min: -5, max: 5, step: 1, default: 1, unit: 'br' },
+      { id: 'by', label: 'B Düşey Bileşeni', min: -4, max: 4, step: 1, default: 2, unit: 'br' }
     ],
     presets: [
       { label: 'Dik vektörler', values: { stepNo: 3, ax: 2, ay: 0, bx: 0, by: 3 } },
-      { label: 'Aynı Yönlü (Sağa)', values: { stepNo: 3, ax: 3, ay: 0, bx: 2, by: 0 } },
+      { label: 'Aynı Yönlü', values: { stepNo: 3, ax: 3, ay: 0, bx: 2, by: 0 } },
       { label: 'Zıt yönlü vektörler', values: { stepNo: 3, ax: 4, ay: 2, bx: -4, by: -2 } },
       { label: 'Adım 1’den Başla', values: { stepNo: 1, ax: 3, ay: 1, bx: 1, by: 2 } }
     ],
@@ -91,13 +129,15 @@ export const GRADE9_SUPPORT_SIMS = [
       st.by = st.by ?? 2;
       st.t = 0;
       st.walkPhase = 0;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.walkPhase = 0;
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
     update(st, dt) {
       const d = clamp(dt || 0, 0, 0.05);
-      st.walkPhase = ((st.walkPhase || 0) + d * 0.36) % 1;
+      st.walkPhase = Math.min(1, st.walkPhase + d * 0.36);
+      st.finished = st.walkPhase >= 1;
     },
     measure(st) {
       const ax = Math.round(clamp(st.ax ?? 3, -5, 5));
@@ -130,7 +170,7 @@ export const GRADE9_SUPPORT_SIMS = [
           ? 'İki vektör eşit büyüklükte ve zıt yönlü olduğu için bileşke sıfır (R⃗ = 0⃗) oldu.'
           : `Kareleri sayarak kontrol edin: başlangıçtan ${rx >= 0 ? `${rx} sağa` : `${-rx} sola`}, ${ry >= 0 ? `${ry} yukarı` : `${-ry} aşağı`}.`,
         plot: {
-          title: 'B_x Değişirken Bileşke Büyüklüğü |R⃗|',
+          title: 'Yatay Bileşen Değişirken Bileşke Büyüklüğü',
           xLabel: 'B_x bileşeni (br)',
           yLabel: '|R⃗| (br)',
           xMin: -5,
@@ -364,14 +404,14 @@ export const GRADE9_SUPPORT_SIMS = [
     theme: 'Akışkanlar',
     mode: '2d',
     supports3D: false,
-    title: 'Yüzen Bardağa Madenî Para Ekleme (Kaldırma Kuvveti)',
-    formula: 'F_k = G_bardak + G_para = G_taşan = ρ_su · V_batan · g',
+    title: 'Yüzen Bardağa Madenî Para Ekleme',
+    formula: 'F_k = G_bardak + G_para = ρ_su · V_batan · g',
     skill: 'FBAB5 • Yüzen Cisimde Ağırlık, Batan Hacim ve Taşan Sıvıyı İlişkilendirme',
     outcome: 'Yüzen bir bardağın yükünü değiştirerek taşan su miktarını ve batma derinliğini karşılaştırır.',
     context: 'Bir bardağı suya bırakıp içine sırayla madenî paralar koyacaksın. Yükü değiştirirken hangi ölçümleri takip edersin?',
     guide: [
       'Önce boş bardağın batma derinliğini ölç.',
-      'Paraları tek tek ekle. Her denemede iki teraziyi karşılaştır.',
+      'Paraları tek tek ekle. Damlama durunca toplanan suyun ağırlığını toplam ağırlıkla karşılaştır.',
       'Para sayısını sabit tutup taban alanını değiştir. Hangi ölçümlerde fark gördün?'
     ],
     steps: [
@@ -380,7 +420,7 @@ export const GRADE9_SUPPORT_SIMS = [
       'Açıkla: Taban alanını iki katına çıkarınca batma derinliği ve taşan su nasıl değişti?'
     ],
     misconception: 'Yüzen cisim daha derine battığında kaldırma kuvvetinin ağırlıktan büyük hâle geldiğini veya taban alanı büyüyünce kaldırma kuvvetinin arttığını sanmak.',
-    boundary: 'Bardak hacmi 360 cm³ ve su yoğunluğu ρ_su = 1,0 g/cm³ (g = 9,81 m/s²) alınmıştır; tüm ayarlarda toplam kütle 340 g değerini aşmayarak yüzme koşulu korunur.',
+    boundary: 'Deney taşma seviyesine kadar dolu kapla başlar. Para çıkarınca toplanan su geri dönmez. Yeni ölçüm için deneyi sıfırla. Dik silindirik bardağın hacmi 360 cm³ ve su yoğunluğu ρ_su = 1,0 g/cm³ (g = 10 m/s²; gerçek Dünya ortalaması ≈ 9,81 m/s²) alınmıştır; tüm ayarlarda toplam kütle 340 g değerini aşmayarak yüzme koşulu korunur.',
     legend: [
       { color: '#22c55e', label: 'Kaldırma kuvveti (F_k)' },
       { color: '#ef4444', label: 'Toplam ağırlık (G_top)' },
@@ -393,13 +433,13 @@ export const GRADE9_SUPPORT_SIMS = [
       { id: 'cupAreaCm2', label: 'Bardak taban alanı', min: 20, max: 40, step: 5, default: 25, unit: 'cm²' }
     ],
     presets: [
-      { label: 'Boş Bardak (0 Para)', values: { coins: 0, coinMassG: 8, cupMassG: 20, cupAreaCm2: 25 } },
-      { label: '5 Adet 1 TL (~8 g)', values: { coins: 5, coinMassG: 8, cupMassG: 20, cupAreaCm2: 25 } },
-      { label: '15 Para (Yüklü)', values: { coins: 15, coinMassG: 8, cupMassG: 20, cupAreaCm2: 25 } },
+      { label: 'Boş Bardak', values: { coins: 0, coinMassG: 8, cupMassG: 20, cupAreaCm2: 25 } },
+      { label: '5 Adet 1 TL', values: { coins: 5, coinMassG: 8, cupMassG: 20, cupAreaCm2: 25 } },
+      { label: '15 Para', values: { coins: 15, coinMassG: 8, cupMassG: 20, cupAreaCm2: 25 } },
       { label: 'Geniş Tabanlı Bardak', values: { coins: 15, coinMassG: 8, cupMassG: 20, cupAreaCm2: 40 } }
     ],
     probe: {
-      question: 'Suda yüzen 20 g’lık plastik bardağın içine her biri 8 g olan 5 madenî para konulursa bardak kaç cm³ su taşırır? (ρ_su = 1 g/cm³)',
+      question: 'Suda yüzen 20 g’lık plastik bardağın içine her biri 8 g olan 5 madenî para konulursa (ρ_su = 1 g/cm³) bardak kaç cm³ su taşırır?',
       options: ['20 cm³', '40 cm³', '60 cm³', '80 cm³'],
       correct: 2,
       explanation: 'Toplam kütle 20 + (5 × 8) = 60 g olur. Yüzen cisim ağırlığı kadar sıvı taşırdığından V_taşan = 60 / 1 = 60 cm³’tür.'
@@ -410,63 +450,33 @@ export const GRADE9_SUPPORT_SIMS = [
       st.cupMassG = st.cupMassG ?? 20;
       st.cupAreaCm2 = st.cupAreaCm2 ?? 25;
       st.t = 0;
-      const m0 = st.cupMassG + st.coins * st.coinMassG;
-      st.subFracDyn = m0 / 360;
-      st.subVel = 0;
+      recordCupLoad(st, true);
     },
-    onControlChange(st) {
-      if (!Number.isFinite(st.subFracDyn)) {
-        const m0 = (st.cupMassG ?? 20) + (st.coins ?? 6) * (st.coinMassG ?? 8);
-        st.subFracDyn = m0 / 360;
-        st.subVel = 0;
-      }
+    onControlChange(st, reason) {
+      recordCupLoad(st, reason === 'preset');
     },
     update(st, dt) {
-      const d = clamp(dt || 0, 0, 0.05);
-      const coins = Math.round(clamp(st.coins ?? 6, 0, 20));
-      const coinG = clamp(st.coinMassG ?? 8, 5, 15);
-      const cupG = clamp(st.cupMassG ?? 20, 10, 40);
-      const area = clamp(st.cupAreaCm2 ?? 25, 20, 40);
-      const mTotalG = cupG + coins * coinG;
-      const targetFrac = mTotalG / 360;
-      if (!Number.isFinite(st.subFracDyn)) {
-        st.subFracDyn = targetFrac;
-        st.subVel = 0;
-      }
-      // Archimedes restoring force: a = (rho*A*g/m)*(target - y) - c*v
-      const omega2 = (area * 12) / Math.max(20, mTotalG) * 14;
-      const damp = 3.2;
-      const subSteps = 4;
-      const h = d / subSteps;
-      for (let i = 0; i < subSteps; i++) {
-        const acc = omega2 * (targetFrac - st.subFracDyn) - damp * st.subVel;
-        st.subVel += acc * h;
-        st.subFracDyn = clamp(st.subFracDyn + st.subVel * h, 0.04, 0.96);
-      }
+      recordCupLoad(st);
+      if (!st.cupDrops.length || !(dt > 0)) return;
+      st.cupDrops = st.cupDrops.map(({ ml, age }) => ({ ml, age: age + dt }))
+        .filter(drop => drop.age < 0.36);
     },
     measure(st) {
-      const coins = Math.round(clamp(st.coins ?? 6, 0, 20));
-      const coinG = clamp(st.coinMassG ?? 8, 5, 15);
-      const cupG = clamp(st.cupMassG ?? 20, 10, 40);
-      const area = clamp(st.cupAreaCm2 ?? 25, 20, 40);
-      const mTotalG = cupG + coins * coinG;
-      const fkN = (mTotalG / 1000) * G;
-      const vSub = mTotalG; // ρ_su = 1 g/cm³
-      const hSubCm = vSub / area;
+      const { coins, coinG, cupG, area, mTotalG, fkN, hSubCm, spilled } = floatingCup(st);
       const curveFn = (n) => ((cupG + n * coinG) / 1000) * G;
       const b = sampleBounds(curveFn, 0, 20, [0, fkN]);
       return {
         metrics: [
           { label: 'Kaldırma (F_k)', value: fmt(fkN, 2), unit: 'N' },
           { label: 'Toplam Ağırlık', value: fmt(fkN, 2), unit: `N (${fmt(mTotalG, 0)} g)` },
-          { label: 'Taşan Su (V_batan)', value: fmt(vSub, 0), unit: 'cm³' },
+          { label: 'Toplam taşan su', value: fmt(spilled, 0), unit: 'cm³' },
           { label: 'Batma Derinliği', value: fmt(hSubCm, 1), unit: 'cm' }
         ],
         headers: ['Para (adet)', 'm_top (g)', 'G_top (N)', 'F_k (N)', 'V_taşan (cm³)', 'h_batan (cm)', 'Taban alanı (cm²)'],
-        row: [String(coins), fmt(mTotalG, 0), fmt(fkN, 2), fmt(fkN, 2), fmt(vSub, 0), fmt(hSubCm, 1), fmt(area, 0)],
-        note: `Ağırlık ${fmt(fkN, 2)} N · Taşan su ${fmt(vSub, 0)} mL`,
+        row: [String(coins), fmt(mTotalG, 0), fmt(fkN, 2), fmt(fkN, 2), fmt(spilled, 0), fmt(hSubCm, 1), fmt(area, 0)],
+        note: `Ağırlık ${fmt(fkN, 2)} N · Taşan su ${fmt(spilled, 0)} mL`,
         plot: {
-          title: 'Para Sayısına Göre Kaldırma Kuvveti (Doğrusal Artış)',
+          title: 'Para Sayısına Göre Kaldırma Kuvveti',
           xLabel: 'Madenî para sayısı (adet)',
           yLabel: 'Kaldırma kuvveti F_k (N)',
           xMin: 0,
@@ -482,14 +492,7 @@ export const GRADE9_SUPPORT_SIMS = [
     render2D(lab, st) {
       const ctx = lab.ctx;
       const dark = lab.isDark;
-      const coins = Math.round(clamp(st.coins ?? 6, 0, 20));
-      const coinG = clamp(st.coinMassG ?? 8, 5, 15);
-      const cupG = clamp(st.cupMassG ?? 20, 10, 40);
-      const area = clamp(st.cupAreaCm2 ?? 25, 20, 40);
-      const mTotalG = cupG + coins * coinG;
-      const fkN = (mTotalG / 1000) * G;
-      const hSubCm = mTotalG / area;
-      const subFrac = mTotalG / 360;
+      const { coins, area, mTotalG, fkN, hSubCm, collected, deficit, drops } = floatingCup(st);
       const t = st.t || 0;
 
       // Open-stage wet lab bench (matching fluids.js aesthetic)
@@ -505,7 +508,8 @@ export const GRADE9_SUPPORT_SIMS = [
       const tankW = pTankR.x - pTankL.x;
       const tableY = pTankR.y;
       const tankH = tableY - tankY;
-      const waterY = tankY + tankH * 0.30;
+      const outletY = tankY + tankH * 0.30;
+      const waterY = outletY + tankH * 0.12 * deficit / 360;
 
       // Subtle ambient studio backlight glow & grounded tank contact shadow
       ctx.save();
@@ -575,7 +579,7 @@ export const GRADE9_SUPPORT_SIMS = [
       ctx.restore();
       // Luminous surface meniscus ribbon + anlık yüzme kuvveti etiketi
       {
-        const pFk = lab.toScreen(-7.2, 4.0);
+        const pFk = lab.toScreen(-7.2, 4.65);
         drawInstrumentPill(ctx, pFk.x, pFk.y, 'Arşimet Dengesi', `${coins} para · h_batan=${fmt(hSubCm, 2)} cm · Fₖ=${fmt(fkN, 2)} N`, {
           accent: PALETTE.cyan,
           dark,
@@ -594,12 +598,12 @@ export const GRADE9_SUPPORT_SIMS = [
       ctx.stroke();
       ctx.restore();
 
-      // Floating tapered glass/acrylic cup with submerged depth highlight & stacked milled coins
+      // Floating cylindrical glass/acrylic cup with submerged depth highlight & stacked milled coins
       const areaFrac = (area - 20) / 20;
       const cupBotW = clamp(tankW * (0.30 + areaFrac * 0.20), 62, tankW * 0.50);
-      const cupTopW = cupBotW * 1.15;
+      const cupTopW = cupBotW;
       const cupH = clamp(tankH * (0.58 - areaFrac * 0.16), 68, tankH * 0.60);
-      const liveSubFrac = Number.isFinite(st.subFracDyn) ? st.subFracDyn : subFrac;
+      const liveSubFrac = mTotalG / 360;
       const midCupX = tankX + tankW * 0.48;
       const cupBot = Math.min(tableY - 20, waterY + liveSubFrac * cupH);
       const cupTop = cupBot - cupH;
@@ -707,14 +711,14 @@ export const GRADE9_SUPPORT_SIMS = [
       ctx.restore();
 
       // Tank optical glass outline, etched mL scale graduations & overflow spout
-      const pCatchL = lab.toScreen(2.4, 0.8);
+      const pCatchL = lab.toScreen(2.4, -0.18);
       const pCatchR = lab.toScreen(5.6, -2.55);
       const catchX = pCatchL.x;
       const catchY = pCatchL.y;
       const catchW = pCatchR.x - pCatchL.x;
       const catchH = pCatchR.y - pCatchL.y;
       const spoutEndX = catchX + catchW * 0.25;
-      const spoutEndY = waterY + 20;
+      const spoutEndY = outletY + (catchY - outletY) * 0.56;
 
       ctx.save();
       // Etched ruler graduations inside left tank wall
@@ -731,43 +735,35 @@ export const GRADE9_SUPPORT_SIMS = [
       // Diagonal tank glass reflection ribbon
       ctx.fillStyle = dark ? 'rgba(255, 255, 255, 0.055)' : 'rgba(255, 255, 255, 0.22)';
       ctx.fillRect(tankX + 8, tankY + 6, 10, tankH - 14);
-      // Fluid film flowing inside spout
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
-      ctx.lineWidth = 4.2;
-      ctx.beginPath();
-      ctx.moveTo(tankX + tankW - 1, waterY + 2.5);
-      ctx.lineTo(spoutEndX + 1, spoutEndY + 1);
-      ctx.stroke();
+      if (drops.length && deficit === 0) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(tankX + tankW - 1, outletY + 2.5);
+        ctx.lineTo(spoutEndX + 1, spoutEndY + 1);
+        ctx.stroke();
+      }
       ctx.strokeStyle = dark ? '#bae6fd' : '#0284c7';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(tankX, tankY);
       ctx.lineTo(tankX, tableY);
       ctx.lineTo(tankX + tankW, tableY);
-      ctx.lineTo(tankX + tankW, waterY + 7);
+      ctx.lineTo(tankX + tankW, outletY + 7);
       ctx.lineTo(spoutEndX, spoutEndY + 5);
       ctx.moveTo(tankX + tankW, tankY);
-      ctx.lineTo(tankX + tankW, waterY - 2);
+      ctx.lineTo(tankX + tankW, outletY - 2);
       ctx.lineTo(spoutEndX + 3, spoutEndY - 3);
       ctx.stroke();
 
-      // Catch beaker + animated dripping droplets + splash ring + volumetric water
+      // Catch beaker + finite overflow + volumetric water
       drawContactShadow(ctx, catchX + catchW * 0.5, tableY + 3, catchW * 0.58, 6, dark ? 0.42 : 0.20);
-      const fillFrac = mTotalG / 360;
+      const fillFrac = collected / 360;
       const fillH = fillFrac * (catchH - 8);
       const catchSurfY = catchY + catchH - fillH;
-      if (mTotalG > 0) {
-        for (let d = 0; d < 2; d++) {
-          const dropProg = (t * 1.45 + d * 0.5) % 1;
-          const dropY = spoutEndY + 4 + dropProg * dropProg * Math.max(8, catchSurfY - spoutEndY - 4);
-          drawShadedSphere(ctx, spoutEndX, dropY, 3.5, '#38bdf8', { glow: 0.45 });
-        }
-        const rip = (t * 1.45) % 1;
-        ctx.strokeStyle = rgbaFromHex('#bae6fd', (1 - rip) * 0.65);
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.ellipse(spoutEndX, catchSurfY + 1, 3 + rip * 16, 1.2 + rip * 2.5, 0, 0, Math.PI * 2);
-        ctx.stroke();
+      for (const progress of drops) {
+        const dropY = spoutEndY + 4 + progress * (catchSurfY - spoutEndY - 4);
+        drawShadedSphere(ctx, spoutEndX, dropY, 3.5, '#38bdf8', { glow: 0.45 });
       }
       const cwg = ctx.createLinearGradient(catchX, catchSurfY, catchX, catchY + catchH);
       cwg.addColorStop(0, 'rgba(56, 189, 248, 0.62)');
@@ -806,7 +802,7 @@ export const GRADE9_SUPPORT_SIMS = [
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.fillStyle = '#6ee7b7';
-      drawRichText(ctx, `${fmt(fkN, 2)} N (${fmt(mTotalG, 0)} g)`, catchX + catchW * 0.5, (pCatchR.y + tableY) * 0.5 + 1, 10.2, '800', 'center');
+      drawRichText(ctx, `${fmt(collected * G / 1000, 2)} N (${fmt(collected, 0)} g)`, catchX + catchW * 0.5, (pCatchR.y + tableY) * 0.5 + 1, 10.2, '800', 'center');
       ctx.restore();
 
       // Force vectors on the cup in world coordinates
@@ -819,14 +815,15 @@ export const GRADE9_SUPPORT_SIMS = [
       lab.registerHandle('coins_drag', -2.3, cupWorldY + 0.9, (_, wy) => {
         const nextCoins = Math.round(clamp((2.2 - wy) * 8, 0, 20));
         st.coins = nextCoins;
+        recordCupLoad(st);
       }, { color: PALETTE.amber, radius: 11, hint: 'Aşağı/yukarı sürükleyerek para sayısını değiştir' });
 
-      lab.queueLabel(`Taşan Su: ${fmt(mTotalG, 0)} cm³  |  Batma: ${fmt(hSubCm, 1)} cm`, 4.0, 1.35, {
+      lab.queueLabel(`Toplanan: ${fmt(collected, 0)} cm³  |  Batma: ${fmt(hSubCm, 1)} cm`, 4.0, 1.35, {
         color: PALETTE.cyan,
         size: 11,
         bold: true
       });
-      lab.queueLabel(`Toplam kütle ${fmt(mTotalG, 0)} g`, -2.3, 3.2, {
+      lab.queueLabel(`Toplam kütle ${fmt(mTotalG, 0)} g`, -2.3, 2.75, {
         color: PALETTE.emerald,
         size: 11,
         bold: true
@@ -848,7 +845,7 @@ export const GRADE9_SUPPORT_SIMS = [
     theme: 'Akışkanlar',
     mode: '2d',
     supports3D: false,
-    title: 'İki Kâğıt Arasına Üfleme (Bernoulli Gösteri Deneyi)',
+    title: 'İki Kâğıt Arasına Üfleme Deneyi',
     formula: 'P_iç + ½ρv² = P_dış  ⇒  ΔP = P_dış − P_iç = ½ρv²',
     skill: 'FBAB5 • Akışkan Hızı ile Basınç Arasındaki Ters İlişkiyi Gözlemleme',
     outcome: 'Düşey asılı iki kâğıdın arasına üflendiğinde kâğıtların ayrılmak yerine neden birbirine yaklaştığını Bernoulli ilkesiyle adım adım açıklar.',
@@ -871,14 +868,14 @@ export const GRADE9_SUPPORT_SIMS = [
       { color: '#22c55e', label: 'İçe iten net kuvvet (F_net)' }
     ],
     controls: [
-      { id: 'blowSpeed', label: 'Üfleme hızı (v)', min: 0, max: 18, step: 1, default: 10, unit: 'm/s' },
+      { id: 'blowSpeed', label: 'Üfleme hızı', min: 0, max: 18, step: 1, default: 10, unit: 'm/s' },
       { id: 'gapCm', label: 'Başlangıç aralığı', min: 2, max: 10, step: 0.5, default: 6, unit: 'cm' }
     ],
     presets: [
-      { label: 'Üfleme Yok (v=0)', values: { blowSpeed: 0, gapCm: 6 } },
-      { label: 'Hafif Üfleme (6 m/s)', values: { blowSpeed: 6, gapCm: 6 } },
-      { label: 'Güçlü Üfleme (12 m/s)', values: { blowSpeed: 12, gapCm: 6 } },
-      { label: 'Çok Hızlı (18 m/s)', values: { blowSpeed: 18, gapCm: 5 } }
+      { label: 'Üfleme Yok', values: { blowSpeed: 0, gapCm: 6 } },
+      { label: 'Hafif Üfleme', values: { blowSpeed: 6, gapCm: 6 } },
+      { label: 'Güçlü Üfleme', values: { blowSpeed: 12, gapCm: 6 } },
+      { label: 'Çok Hızlı', values: { blowSpeed: 18, gapCm: 5 } }
     ],
     probe: {
       question: 'Düşey asılı iki kâğıdın arasına güçlü biçimde üflendiğinde kâğıtların birbirine yaklaşmasının nedeni nedir?',
@@ -900,7 +897,7 @@ export const GRADE9_SUPPORT_SIMS = [
       const dP = 0.5 * rho * v * v;
       const pIn = CONST.P_atm - dP;
       const fNet = dP * 0.0315;
-      const endGap = Math.max(0.4, gap - 2 * Math.min(gap * 0.45, 0.015 * v * v));
+      const endGap = paperEndGap(gap, v);
       const curveFn = (spd) => 0.5 * rho * spd * spd;
       const b = sampleBounds(curveFn, 0, 18, [0, dP]);
       return {
@@ -947,7 +944,7 @@ export const GRADE9_SUPPORT_SIMS = [
       const paperH = pBot.y - pBar.y;
       const halfGapW = clamp((gap / 10) * 2.2, 0.65, 2.2);
       const halfGapPx = halfGapW * lab.scale;
-      const bendPx = Math.min(halfGapPx - 8, ((v * v) / 324) * (halfGapPx - 7));
+      const bendPx = halfGapPx * (1 - paperEndGap(gap, v) / gap);
       const flutter = v > 0 ? Math.sin(t * (10 + v * 0.9)) * clamp(v * 0.14, 0.4, 2.6) : 0;
 
       // Grounded lab bench & dual-post brushed-steel clamping gantry frame
@@ -998,7 +995,7 @@ export const GRADE9_SUPPORT_SIMS = [
       ctx.stroke();
       // Anodized muzzle flange ring & spinning impeller blur strip
       drawMetalRect(ctx, pNozBot.x - 17, pNozBot.y - 4, 34, 5, { tone: 'brass', radius: 2 });
-      const fanSpin = t * (4 + v * 1.4);
+      const fanSpin = t * v * 1.4;
       ctx.strokeStyle = rgbaFromHex('#38bdf8', v > 0.2 ? 0.72 : 0.28);
       ctx.lineWidth = 1.5;
       for (let b = 0; b < 3; b++) {
@@ -1139,12 +1136,13 @@ export const GRADE9_SUPPORT_SIMS = [
         drawBrassPin(ctx, px, pBar.y, 2.9, 'steel');
       }
 
-      // Outside atmospheric pressure vectors vs inside static pressure vectors
-      for (const yFrac of [0.25, 0.55, 0.82]) {
-        const wy = 2.3 - yFrac * 5.1;
-        const curHalfW = halfGapW - (bendPx / lab.scale) * yFrac;
-        lab.drawVector(-curHalfW - 2.3, wy, 1.8, 0, { color: PALETTE.red, label: yFrac === 0.55 ? 'P_dış = 101 325 Pa' : '', width: 2.8 });
-        lab.drawVector(curHalfW + 2.3, wy, -1.8, 0, { color: PALETTE.red, label: yFrac === 0.55 ? 'P_dış' : '', width: 2.8 });
+      // Show the resultant on each sheet. At equal pressures there is no net arrow.
+      if (dP > 0 && lab.showVectors !== false) {
+        const len = .65 + 1.35 * dP / 198.45;
+        for (const side of [-1, 1]) {
+          const x = side * (halfGapW - .7 * bendPx / lab.scale + .2);
+          lab.drawVector(x + side * len, -.5, -side * len, 0, { color: PALETTE.red, label: 'F_net', width: 2.8 });
+        }
       }
 
       // Interactive handle on right clamp to drag gap width
@@ -1174,33 +1172,38 @@ export const GRADE9_SUPPORT_SIMS = [
     supportRef: 'TYMM 9.2.6 Destekleme',
     grade: 9,
     theme: 'Kuvvet ve Hareket',
-    title: 'Alınan Yol ve Yer Değiştirme (Adım Adım)',
+    title: 'Alınan Yol ve Yer Değiştirme',
     outcome: 'Konumu bir referans noktasına göre açıklar, alınan yolu yer değiştirmeden ayırır.',
+    context: 'Okul bahçesinde veya krokide birbirine dik doğrultularda yürüyen bir öğrencinin izlediği toplam rota (alınan yol) ile başlangıç ve bitiş noktaları arasındaki en kısa yönlü uzaklık (yer değiştirme) adım adım karşılaştırılır.',
     misconception: 'Alınan yol ile yer değiştirme her zaman eşittir; cisim başlangıç noktasına döndüğünde de yer değiştirme sıfır olmaz.',
     boundary: 'İki boyutlu yatay düzlemde sabit doğrultulu adımlar; yer eğriliği ve yükseklik değişimi ihmal edilir.',
     probe: {
       question: 'Bir öğrenci önce 40 m doğuya, ardından 30 m kuzeye yürüyor. Alınan yol ve yer değiştirme büyüklüğü kaç metredir?',
       options: ['Alınan yol 70 m, yer değiştirme 50 m', 'Alınan yol 50 m, yer değiştirme 70 m', 'Her ikisi de 70 m', 'Her ikisi de 50 m'],
       correct: 0,
-      explain: 'Alınan yol skaler toplam (40 + 30 = 70 m), yer değiştirme ise başlangıçtan bitişe Pisagor uzaklığıdır (√(40²+30²) = 50 m).'
+      explanation: 'Alınan yol skaler toplam (40 + 30 = 70 m), yer değiştirme ise başlangıçtan bitişe Pisagor uzaklığıdır (√(40²+30²) = 50 m).'
     },
     steps: [
       'Önce yalnızca doğu yönünde ilerleyin; alınan yolun yer değiştirmeye eşit olduğunu görün.',
       'Kuzeye doğru ikinci adımı ekleyin; kesikli yeşil okun (yer değiştirme) toplam yoldan kısa olduğunu karşılaştırın.',
       '“Başlangıca Dön” ön ayarını seçin; alınan yol sıfırdan büyükken yer değiştirmenin 0 m olduğunu doğrulayın.'
     ],
+    legend: [
+      { color: '#38bdf8', label: 'Alınan Yol' },
+      { color: '#10b981', label: 'Yer Değiştirme (Δx⃗)' }
+    ],
     controls: [
-      { id: 'dx', label: 'Doğu adımı (x)', unit: 'm', min: 0, max: 80, step: 5, default: 40 },
-      { id: 'dy', label: 'Kuzey adımı (y)', unit: 'm', min: 0, max: 60, step: 5, default: 30 },
+      { id: 'dx', label: 'Doğu adımı', unit: 'm', min: 0, max: 80, step: 5, default: 40 },
+      { id: 'dy', label: 'Kuzey adımı', unit: 'm', min: 0, max: 60, step: 5, default: 30 },
       { id: 'returnStart', label: 'Başlangıca dönüş', type: 'select', default: 'no', options: [
         { value: 'no', label: 'Bitişte dur (A → B → C)' },
         { value: 'yes', label: 'Başlangıca dön (Kapalı tur)' }
       ] }
     ],
     presets: [
-      { label: '3-4-5 Üçgeni (40 m + 30 m)', values: { dx: 40, dy: 30, returnStart: 'no' } },
-      { label: 'Doğrusal Yol (60 m)', values: { dx: 60, dy: 0, returnStart: 'no' } },
-      { label: 'Başlangıca Dön (Δx = 0)', values: { dx: 40, dy: 30, returnStart: 'yes' } }
+      { label: '3-4-5 Üçgeni', values: { dx: 40, dy: 30, returnStart: 'no' } },
+      { label: 'Doğrusal Yol', values: { dx: 60, dy: 0, returnStart: 'no' } },
+      { label: 'Başlangıca Dön', values: { dx: 40, dy: 30, returnStart: 'yes' } }
     ],
     init(st) {
       st.dx = st.dx ?? 40;
@@ -1208,9 +1211,15 @@ export const GRADE9_SUPPORT_SIMS = [
       st.returnStart = st.returnStart ?? 'no';
       st.t = 0;
       st.animT = 0;
+      st.finished = false;
+    },
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
     update(st, dt) {
-      st.animT = (st.animT || 0) + Math.min(0.05, Math.max(0, Number(dt) || 0));
+      const length = st.dx + st.dy + (st.returnStart === 'yes' ? Math.hypot(st.dx, st.dy) : 0);
+      st.animT += Math.max(0, dt);
+      st.finished = routeDistance(st.animT, length) >= length;
     },
     measure(st) {
       const dx = clamp(Number(st.dx) || 0, 0, 80);
@@ -1452,14 +1461,14 @@ export const GRADE9_SUPPORT_SIMS = [
       }
 
       ctx.save();
-      ctx.fillStyle = PALETTE.amber;
+      ctx.fillStyle = lab.isDark ? PALETTE.amber : '#b45309';
       drawRichText(ctx, 'A (0; 0)', pA.x + 2, pA.y + 22, compact ? 8.2 : 9.2, '700', 'left');
       if (dx > 10) {
-        ctx.fillStyle = PALETTE.cyan;
+        ctx.fillStyle = lab.isDark ? PALETTE.cyan : '#0e7490';
         drawRichText(ctx, `B (${dx}; 0)`, pB.x, pB.y + 22, compact ? 8.2 : 9.2, '700', 'center');
       }
       if (dy > 5) {
-        ctx.fillStyle = PALETTE.emerald;
+        ctx.fillStyle = lab.isDark ? PALETTE.emerald : '#047857';
         drawRichText(ctx, `C (${dx}; ${dy})`, pC.x + 8, pC.y - 12, compact ? 8.2 : 9.2, '700', 'left');
       }
       ctx.restore();
@@ -1597,24 +1606,29 @@ export const GRADE9_SUPPORT_SIMS = [
     supportRef: 'TYMM 9.4.3 Destekleme',
     grade: 9,
     theme: 'Enerji',
-    title: 'Öz Isı ve Sıcaklık Artışı (İki Kap Karşılaştırması)',
+    title: 'Öz Isı ve Sıcaklık Artışı',
     outcome: 'Özdeş ısıtıcılarla ısıtılan eşit kütleli farklı maddelerin sıcaklık artışlarını öz ısı kavramıyla açıklar.',
+    context: 'Aynı güneş altında kalan deniz suyunun kumsaldan daha geç ısınması veya ocaktaki metal tencerenin içindeki sudan çok daha hızlı ısınması iki kap düzeneğinde karşılaştırılarak öz ısının etkisi incelenir.',
     misconception: 'Özdeş ısıtıcılarla eşit süre ısıtılan farklı maddelerin son sıcaklıkları aynı olur.',
     boundary: 'Hâl değişiminin gerçekleşmediği sıcaklık aralığı ve çevreye ısı kaybının olmadığı yalıtılmış kap varsayımı.',
     probe: {
       question: 'Eşit kütleli su ve demire özdeş ısıtıcılarla eşit miktarda ısı veriliyor. Hangisinin sıcaklık artışı daha büyük olur?',
       options: ['Öz ısısı büyük olduğu için suyun', 'Öz ısısı küçük olduğu için demirin', 'Isılar eşit olduğu için ikisinin de aynı', 'Kütleye bağlı olmadan suyun'],
       correct: 1,
-      explain: 'ΔT = Q/(m·c) bağıntısına göre aynı Q ve m değerlerinde öz ısısı (c) küçük olan demir çok daha fazla ısınır.'
+      explanation: 'ΔT = Q/(m·c) bağıntısına göre aynı Q ve m değerlerinde öz ısısı (c) küçük olan demir çok daha fazla ısınır.'
     },
     steps: [
       'Aynı miktarda ısı (Q) verildiğinde su ve yağ/demir kaplarındaki termometreleri karşılaştırın.',
       'Öz ısısı küçük olan maddenin aynı ısıda çok daha hızlı ısındığını gözlemleyin.',
       'Kütleyi iki katına çıkararak sıcaklık artışının (ΔT) yarıya düştüğünü doğrulayın.'
     ],
+    legend: [
+      { color: '#38bdf8', label: 'Su (c = 4186 J/kg·K)' },
+      { color: '#f59e0b', label: 'Karşılaştırma Maddesi' }
+    ],
     controls: [
-      { id: 'heatKj', label: 'Verilen ısı (Q)', unit: 'kJ', min: 5, max: 120, step: 5, default: 40 },
-      { id: 'massKg', label: 'Kütle (m)', unit: 'kg', min: 0.5, max: 2.0, step: 0.5, default: 1.0 },
+      { id: 'heatKj', label: 'Verilen ısı', unit: 'kJ', min: 5, max: 120, step: 5, default: 40 },
+      { id: 'massKg', label: 'Kütle', unit: 'kg', min: 0.5, max: 2.0, step: 0.5, default: 1.0 },
       { id: 'material', label: 'Karşılaştırma maddesi', type: 'select', default: 'oil', options: [
         { value: 'oil', label: 'Zeytinyağı (c = 1970 J/kg·K)' },
         { value: 'al', label: 'Alüminyum (c = 900 J/kg·K)' },
@@ -1622,9 +1636,9 @@ export const GRADE9_SUPPORT_SIMS = [
       ] }
     ],
     presets: [
-      { label: 'Su vs Zeytinyağı (40 kJ)', values: { heatKj: 40, massKg: 1.0, material: 'oil' } },
-      { label: 'Su vs Demir (Hızlı Isınma)', values: { heatKj: 30, massKg: 1.0, material: 'iron' } },
-      { label: 'Çift Kütle (2 kg)', values: { heatKj: 60, massKg: 2.0, material: 'al' } }
+      { label: 'Su vs Zeytinyağı', values: { heatKj: 40, massKg: 1.0, material: 'oil' } },
+      { label: 'Su vs Demir', values: { heatKj: 30, massKg: 1.0, material: 'iron' } },
+      { label: 'Çift Kütle', values: { heatKj: 60, massKg: 2.0, material: 'al' } }
     ],
     init(st) {
       st.heatKj = st.heatKj ?? 40;
@@ -1633,19 +1647,15 @@ export const GRADE9_SUPPORT_SIMS = [
       st.t = 0;
       st.animT = 0;
       st.heatProg = 1;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.heatProg = 0.08;
-      st.animT = 0;
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
     update(st, dt) {
-      const step = Math.min(0.05, Math.max(0, Number(dt) || 0));
-      st.animT = (st.animT || 0) + step;
-      if (st.animT <= step * 1.5 && (st.heatProg ?? 1) >= 0.99) {
-        st.heatProg = 0.05;
-      } else {
-        st.heatProg = Math.min(1, (st.heatProg ?? 0) + step * 0.28);
-      }
+      st.animT += Math.max(0, dt);
+      st.heatProg = Math.min(1, st.animT * 0.28);
+      st.finished = st.heatProg >= 1;
     },
     measure(st) {
       const qJ = clamp(Number(st.heatKj) || 42, 5, 120) * 1000;
@@ -1665,7 +1675,7 @@ export const GRADE9_SUPPORT_SIMS = [
           { label: 'Artış Oranı (ΔT / ΔT_su)', value: fmt(dTMat / Math.max(0.01, dTWater), 2), unit: '', accent: 'emerald' }
         ],
         plot: {
-          title: 'Sıcaklık Artışı – Verilen Isı (Q)',
+          title: 'Sıcaklık Artışı – Verilen Isı',
           xLabel: 'Q (kJ)',
           yLabel: 'ΔT (°C)',
           xMin: 0, xMax: 120, yMin: 0, yMax: Math.max(40, Math.ceil(dTMat * 1.2 / 10) * 10),
@@ -1686,7 +1696,7 @@ export const GRADE9_SUPPORT_SIMS = [
       const qJ = qKj * 1000;
       const m = clamp(Number(st.massKg) || 1, 0.5, 2.0);
       const t = st.animT || st.t || 0;
-      const prog = (st.animT && st.animT > 0.01) ? clamp(st.heatProg ?? 1, 0.05, 1) : 1;
+      const prog = st.heatProg ?? 1;
       const mats = {
         oil: { name: 'Zeytinyağı', short: 'YAĞ', c: 1970, col: '#f59e0b', liquid: true, fluid: 'rgba(245, 158, 11, 0.48)', top: 'rgba(251, 191, 36, 0.80)' },
         al: { name: 'Alüminyum', short: 'ALÜMİNYUM', c: 900, col: '#94a3b8', liquid: false, tone: 'aluminum' },
@@ -1735,6 +1745,11 @@ export const GRADE9_SUPPORT_SIMS = [
       drawBrassPin(ctx, bx + bw - 18, benchY + benchH * 0.5, 3, 'brass');
 
       const drawStation = (cxPx, label, cVal, dT, col, spec, meterSide) => {
+        const scale = clamp(Math.min(bw / 648, (bh - 116) / 213), 1, 1.85);
+        ctx.save();
+        ctx.translate(cxPx, benchY);
+        ctx.scale(scale, scale);
+        ctx.translate(-cxPx, -benchY);
         const burnerW = clamp(134 * uScale, 96, 152);
         const burnerH = clamp(34 * uScale, 26, 40);
         const burnerY = benchY - burnerH + 2;
@@ -1836,6 +1851,7 @@ export const GRADE9_SUPPORT_SIMS = [
         drawRichText(ctx, `${label} (c = ${cVal} J/kg·K)`, cxPx, vY - 22 * uScale, compact ? 9 : 10.5, '700', 'center');
         ctx.restore();
 
+        ctx.restore();
         // Recessed OLED digital meter beside each station
         const mW = compact ? 104 : clamp(124 * uScale, 108, 138);
         const mH = clamp(66 * uScale, 54, 74);

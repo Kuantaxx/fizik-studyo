@@ -1,3 +1,4 @@
+import { solveIceWaterEquilibrium } from './ice_water.js';
 /**
  * TYMM Fizik Stüdyo — Canlı Adım Adım Formül Çözücü (#2) & Otomatik Parametre Süpürücü (#4)
  *
@@ -14,7 +15,7 @@ import { formatMathHTML, drawRichCtxText } from './canvas2d.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 import {
-  CONST, PLANETS, bankedTurnBalance, conicalPendulum, deg2rad, ledCircuit, liquidHeating,
+  CONST, uTubeBalance, airfoilFlow, PLANETS, bankedTurnBalance, conicalPendulum, deg2rad, ledCircuit, liquidHeating,
   rad2deg, solveOptics, solveSnell, workbenchForces, electromagnetState
 } from './math.js';
 
@@ -1157,7 +1158,7 @@ export function buildPhysicsSolution(sim, state, measure) {
   if (code === 'FİZ.9.3.2') {
     const h = numCtrl(state, 'depth', 1.2);
     const rho = numCtrl(state, 'density', 1000);
-    const g = numCtrl(state, 'gravity', 9.81);
+    const g = numCtrl(state, 'gravity', 10);
     const pAtm = g <= 2 ? 0 : g <= 5 ? 0.61 : 101.325;
     const pLiq = (rho * g * h) / 1000;
     const pTot = pAtm + pLiq;
@@ -1174,13 +1175,15 @@ export function buildPhysicsSolution(sim, state, measure) {
     const h1 = numCtrl(state, 'h1', 20);
     const rho1 = numCtrl(state, 'rho1', 1000);
     const rho2 = numCtrl(state, 'rho2', 800);
-    const h2 = (rho1 * h1) / Math.max(1, rho2);
+    const refY = numCtrl(state, 'refY', 0);
+    const { h2, pLeft, pRight } = uTubeBalance({ h1, rho1, rho2, refY });
     const pRef = (rho1 * g0 * (h1 / 100)) / 1000;
     return {
       formula: 'ρ₁·g·h₁ = ρ₂·g·h₂   ⇒   h₂ = (ρ₁ / ρ₂)·h₁',
       steps: [
         { label: 'Basınç Eşitliğinden Sağ Kol', math: `h₂ = (${fmt(rho1, 0)} / ${fmt(rho2, 0)}) × ${fmt(h1)} = ${fmt(h2)} cm` },
-        { label: 'Taban Referans Basıncı', math: `P = ${fmt(rho1, 0)} × ${fmt(g0)} × ${fmt(h1 / 100)} = ${fmt(1000 * pRef)} Pa ≈ ${fmt(pRef)} kPa` }
+        { label: 'Sıvıların temas düzeyindeki gösterge basıncı', math: `P = ${fmt(rho1, 0)} × ${fmt(g0)} × ${fmt(h1 / 100)} = ${fmt(1000 * pRef)} Pa ≈ ${fmt(pRef)} kPa` },
+        { label: `Seçilen seviye (y = ${fmt(refY)} cm)`, math: `P_sol = ${fmt(pLeft, 4)} kPa  |  P_sağ = ${fmt(pRight, 4)} kPa` }
       ]
     };
   }
@@ -1277,17 +1280,9 @@ export function buildPhysicsSolution(sim, state, measure) {
 
   if (code === 'FİZ.9.3.7' || code === 'FİZ.9.3.7-kanat') {
     if (code === 'FİZ.9.3.7-kanat') {
-      const isRoof = state?.scene === 'roof';
-      const vAir = numCtrl(state, 'vAir', 42);
       const rho = numCtrl(state, 'rhoAir', 1.2);
-      const camber = numCtrl(state, 'camber', 8);
-      const area = isRoof ? 10.0 : 12.0;
-      const vTop = isRoof
-        ? vAir * (1 + 0.014 * camber)
-        : vAir * (1 + 0.022 * camber);
-      const vBot = isRoof ? 0 : vAir * (1 - 0.008 * camber);
-      const dP = 0.5 * rho * (vTop * vTop - vBot * vBot);
-      const fLiftKN = (dP * area) / 1000;
+      const { isRoof, vTop, vBot, deltaP: dP, fLift } = airfoilFlow(state);
+      const fLiftKN = fLift / 1000;
       return {
         formula: isRoof
           ? 'P_iç − P_üst = ½·ρ·(v_üst² − 0²)   |   F_kaldırma = ΔP·A (A = 10 m²)'
@@ -1374,12 +1369,20 @@ export function buildPhysicsSolution(sim, state, measure) {
       const ti = numCtrl(state, 'tIce', -10);
       const qHotMax = mw * 4.184 * tw;
       const qIceZero = mi * 2.1 * Math.abs(ti);
-      const qMeltAll = mi * 334;
+      const eq = solveIceWaterEquilibrium(mw, tw, mi, ti);
+      const melt = eq.phaseDir === 'melt';
+      const full = eq.regime.startsWith('full');
+      const phaseHeat = eq.mPhaseChange * 334;
+      const balance = melt
+        ? 'Q_su = Q_buz + m_eriyen·L' + (full ? ' + (m_su + m_buz)·c_su·T_d' : '')
+        : 'Q_su + m_donan·L' + (full ? ' + (m_su + m_buz)·c_buz·|T_d|' : '') + ' = Q_buz';
       return {
-        formula: 'Q_verilen = Q_alınan   |   m_su·c_su·(T_su − T_d) = m_buz·c_buz·|T_buz| + m_buz·L_e + m_buz·c_su·T_d',
+        formula: balance,
         steps: [
-          { label: 'Suyun 0°C’ye Kadar Verebileceği Isı', math: `Q_su = ${fmt(mw)}×4.184×${fmt(tw)} = ${fmt(qHotMax)} kJ` },
-          { label: 'Buzu 0°C’ye Getirme + Eritme Isısı', math: `Q_buz = ${fmt(qIceZero)} + ${fmt(qMeltAll)} = ${fmt(qIceZero + qMeltAll)} kJ` }
+          { label: 'Suyun 0 °C’ye soğuması', math: `Q_su = ${fmt(mw)}×4.184×${fmt(tw)} = ${fmt(qHotMax)} kJ` },
+          { label: 'Buzun 0 °C’ye ısınması', math: `Q_buz = ${fmt(mi)}×2.1×${fmt(Math.abs(ti))} = ${fmt(qIceZero)} kJ` },
+          { label: melt ? 'Eriyen buz' : 'Donan su', math: `m·L = ${fmt(eq.mPhaseChange, 4)}×334 ≈ ${fmt(phaseHeat)} kJ` },
+          { label: eq.regimeLabel, math: `T_d = ${fmt(eq.tEq)} °C` }
         ]
       };
     }
@@ -1561,12 +1564,13 @@ export function buildPhysicsSolution(sim, state, measure) {
     const m2 = numCtrl(state, 'm2', 3);
     const r2 = numCtrl(state, 'r2', 2);
     const tau1 = r1 * F * Math.sin(deg2rad(theta));
-    const tau2 = r2 * m2 * g0;
+    const phi = numCtrl(state, 'phi', 0);
+    const tau2 = r2 * Math.cos(phi) * m2 * g0;
     return {
       formula: 'τ = r·F·sinθ   |   Στ = τ₂ − τ₁',
       steps: [
         { label: 'Uygulanan Kuvvet Torku', math: `τ₁ = ${fmt(r1)} × ${fmt(F)} × sin(${fmt(theta)}°) = ${fmt(tau1)} N·m` },
-        { label: 'Ağırlık Torku ve Net Tork', math: `τ₂ = ${fmt(r2)} × ${fmt(m2)} × ${fmt(g0)} = ${fmt(tau2)} N·m  ⇒  Στ = ${fmt(tau2 - tau1)} N·m` }
+        { label: 'Ağırlık Torku ve Net Tork', math: `τ₂ = ${fmt(r2)} × cos(${fmt(rad2deg(phi))}°) × ${fmt(m2)} × ${fmt(g0)} = ${fmt(tau2)} N·m  ⇒  Στ = ${fmt(tau2 - tau1)} N·m` }
       ]
     };
   }
@@ -1619,11 +1623,14 @@ export function buildPhysicsSolution(sim, state, measure) {
     const A_mm2 = numCtrl(state, 'area', 0.2);
     const V = numCtrl(state, 'voltage', 12);
     const Rwire = (rho * L) / (A_mm2 * 1e-6);
+    const Rlamp = 2;
+    const current = V / (Rwire + Rlamp);
     return {
       formula: 'R = ρ·(L / A)   |   I = V / R_eş',
       steps: [
-        { label: 'Tel Direnci (Pouillet Yasası)', math: `R_tel = (${fmt(rho, 2)}) × (${fmt(L)} / (${fmt(A_mm2)}×10⁻⁶)) = ${fmt(Rwire)} Ω` },
-        { label: 'Gerilim İlişkisi', math: `V = ${fmt(V)} V uygulanırken R_tel arttıkça devre akımı azalır.` }
+        { label: 'Tel Direnci (Pouillet Yasası)', math: `R_tel = (${fmt(rho, 2)}) × (${fmt(L)} / (${fmt(A_mm2)}×10⁻⁶)) = ${fmt(Rwire, 4)} Ω` },
+        { label: 'Seri bağlı 2 Ω lambadan geçen akım', math: `I = V / (R_tel + R_lamba) = ${fmt(V)} / (${fmt(Rwire, 4)} + ${Rlamp}) ≈ ${fmt(current)} A` },
+        { label: 'Lamba gücü', math: `P = I²·R_lamba ≈ ${fmt(current ** 2 * Rlamp, 1)} W` }
       ]
     };
   }
@@ -1686,13 +1693,13 @@ export function buildPhysicsSolution(sim, state, measure) {
     const q1 = numCtrl(state, 'q1', 4);
     const q2 = numCtrl(state, 'q2', -6);
     const d = numCtrl(state, 'd', 2.4);
-    const k = 8.98755e9;
+    const k = CONST.k_e;
     const F = (k * Math.abs(q1 * 1e-6 * q2 * 1e-6)) / Math.max(1e-4, d * d);
     return {
-      formula: 'F = k·|q₁·q₂| / d²   (k = 8.99×10⁹ N·m²/C²)',
+      formula: 'F = k·|q₁·q₂| / d²   (k = 9×10⁹ N·m²/C²)',
       steps: [
-        { label: 'Coulomb Kuvveti', math: `F = 8.99×10⁹ × |${fmt(q1)}×10⁻⁶ × ${fmt(q2)}×10⁻⁶| / (${fmt(d)})² = ${fmt(F * 1000)} mN` },
-        { label: 'Etkileşim Yönü', math: q1 * q2 < 0 ? 'Zıt işaretli yükler ⇒ Çekme kuvveti' : 'Aynı işaretli yükler ⇒ İtme kuvveti' }
+        { label: 'Coulomb Kuvveti', math: `F = 9×10⁹ × |${fmt(q1)}×10⁻⁶ × ${fmt(q2)}×10⁻⁶| / (${fmt(d)})² = ${fmt(F * 1000)} mN` },
+        { label: 'Etkileşim Yönü', math: q1 * q2 === 0 ? 'En az bir yük sıfır olduğundan Coulomb kuvveti yoktur.' : q1 * q2 < 0 ? 'Zıt işaretli yükler ⇒ Çekme kuvveti' : 'Aynı işaretli yükler ⇒ İtme kuvveti' }
       ]
     };
   }
@@ -1746,7 +1753,9 @@ export function buildPhysicsSolution(sim, state, measure) {
     const dM = dCm / 100;
     const fPerM = (2e-7 * Math.abs(I1 * I2)) / Math.max(0.005, dM);
     return {
-      formula: 'F / L = (μ₀·I₁·I₂) / (2π·d)',
+      formula: '|F| / L = μ₀·|I₁·I₂| / (2π·d)',
+      note: I1 * I2 === 0 ? 'Akımlardan biri sıfırsa teller arasında manyetik kuvvet oluşmaz.'
+        : I1 * I2 > 0 ? 'Aynı yönlü akımlar birbirini çeker.' : 'Zıt yönlü akımlar birbirini iter.',
       steps: [
         { label: 'Birim Uzunluk Kuvveti', math: `F/L = (2×10⁻⁷ × ${fmt(Math.abs(I1))} × ${fmt(Math.abs(I2))}) / ${fmt(dM)} = ${fmt(fPerM * 1000, 3)} mN/m` },
         { label: 'Toplam Kuvvet', math: `F = ${fmt(fPerM * 1000, 3)} × ${fmt(L)} = ${fmt(fPerM * L * 1000)} mN` }
@@ -2128,7 +2137,7 @@ export function buildPhysicsSolution(sim, state, measure) {
       formula: 'n₁·sinθ₁ = n₂·sinθ₂   |   sinθ_sınır = n₂ / n₁  (n₁ > n₂)',
       steps: [
         { label: 'Snell Kırılma Hesabı', math: `sinθ₂ = (${fmt(n1)}/${fmt(n2)}) × sin(${fmt(thetaI)}°) = ${fmt(sinR, 3)}  ⇒  ${tir ? 'TAM YANSIMA (sinθ₂ > 1)' : `θ₂ = ${fmt(thetaR, 1)}°`}` },
-        { label: 'Sınır Açısı', math: Number.isFinite(thetaC) ? `θ_sınır = arcsin(${fmt(n2)}/${fmt(n1)}) = ${fmt(thetaC, 1)}°` : 'n₁ ≤ n₂ olduğundan tam yansıma / sınır açısı yoktur' }
+        { label: 'Sınır Açısı', math: Number.isFinite(thetaC) ? `sin(θ_sınır) = ${fmt(n2)}/${fmt(n1)} ⇒ θ_sınır = ${fmt(thetaC, 1)}°` : 'n₁ ≤ n₂ olduğundan tam yansıma / sınır açısı yoktur' }
       ]
     };
   }
@@ -2160,9 +2169,9 @@ export function buildPhysicsSolution(sim, state, measure) {
     }
     const na = Math.sqrt(nCore ** 2 - nClad ** 2);
     return {
-      formula: 'θ_sınır = arcsin(n_kılıf / n_çekirdek)   |   NA = √(n_çekirdek² − n_kılıf²)',
+      formula: 'sin(θ_sınır) = n_kılıf / n_çekirdek   |   NA = √(n_çekirdek² − n_kılıf²)',
       steps: [
-        { label: 'Tam Yansıma Sınır Açısı', math: `θ_sınır = arcsin(${fmt(nClad)} / ${fmt(nCore)}) = ${fmt(criticalDeg, 1)}°` },
+        { label: 'Tam Yansıma Sınır Açısı', math: `sin(θ_sınır) = ${fmt(nClad)} / ${fmt(nCore)} ⇒ θ_sınır = ${fmt(criticalDeg, 1)}°` },
         { label: 'Sayısal Açıklık (NA)', math: `NA = √(${fmt(nCore)}² − ${fmt(nClad)}²) = ${fmt(na)}` }
       ]
     };
@@ -2172,7 +2181,7 @@ export function buildPhysicsSolution(sim, state, measure) {
   if (code === 'FİZ.12.4.1') {
     const T = numCtrl(state, 'T', 3200);
     const lamMax = 2.89777e6 / Math.max(100, T);
-    const ePeak = 1239.84 / lamMax;
+    const ePeak = 1240 / lamMax;
     const fluxKW = (5.67037e-8 * Math.pow(T, 4)) / 1000;
     return {
       formula: 'λ_max = b / T (Wien)   |   E_f = h·c / λ   |   I = σ·T⁴ (Stefan–Boltzmann)',
@@ -2186,9 +2195,9 @@ export function buildPhysicsSolution(sim, state, measure) {
   if (code === 'FİZ.12.4.2') {
     const lam = numCtrl(state, 'lambda', 360);
     const W0 = PHOTOELECTRIC_W0[state?.metal] || 2.28;
-    const Ef = 1239.84 / Math.max(10, lam);
+    const Ef = 1240 / Math.max(10, lam);
     const EkMax = Math.max(0, Ef - W0);
-    const lam0 = 1239.84 / W0;
+    const lam0 = 1240 / W0;
     return {
       formula: 'E_f = h·c / λ   |   E_k,max = E_f − E₀   |   e·V_kesme = E_k,max',
       note: 'Foton enerjisi yalnızca dalga boyuna (frekansa) bağlıdır; ışık şiddeti yalnızca elektron sayısını (akımı) etkiler.',
@@ -2234,7 +2243,7 @@ export function buildPhysicsSolution(sim, state, measure) {
     const nHalf = t / Math.max(0.1, half);
     const nExpect = 100 * Math.pow(0.5, nHalf);
     return {
-      formula: 'N(t) = N₀ · (½)^(t / T_½)   |   λ = ln(2) / T_½',
+      formula: 'N(t) = N₀ · (½)^(t / T_½)',
       steps: [
         { label: 'Bozunma Sabiti ve Geçen Yarı Ömür', math: `λ = 0.693 / ${fmt(half)} = ${fmt(k, 3)} s⁻¹  |  t / T_½ = ${fmt(nHalf)}` },
         { label: 'Kuramsal Kalan Çekirdek', math: `N(${fmt(t)}) = 100 × (½)^(${fmt(nHalf)}) = ${fmt(nExpect, 1)}` }
@@ -2783,7 +2792,7 @@ export function buildPhysicsSolution(sim, state, measure) {
         formula: 'n₁·sinθ₁ = n₂·sinθ₂   |   sinθ_sınır = 1 / n',
         steps: [
           { label: 'Kırıcılık İndisi', math: `n = ${fmt(n)}  |  Düzenek: ${choice('layout')}` },
-          { label: 'Tam Yansıma Sınır Açısı', math: `θ_sınır = arcsin(1/${fmt(n)}) = ${fmt(thC, 1)}°` }
+          { label: 'Tam Yansıma Sınır Açısı', math: `sin(θ_sınır) = 1/${fmt(n)} ⇒ θ_sınır = ${fmt(thC, 1)}°` }
         ]
       };
     }
@@ -2795,7 +2804,7 @@ export function buildPhysicsSolution(sim, state, measure) {
       formula: 'n₁·sinθ₁ = n₂·sinθ₂   |   sinθ_sınır = 1 / n   |   δ = θ₁ + θ₄ − A',
       steps: [
         { label: 'Prizma ve Giriş Açısı', math: `n(580 nm) ≈ ${fmt(matN, 4)} (${choice('material')}),  Tepe Açısı A = ${fmt(apex, 0)}°,  θ₁ = ${fmt(th1, 0)}°` },
-        { label: 'Tam Yansıma Sınır Açısı', math: `θ_sınır = arcsin(1/${fmt(matN, 4)}) = ${fmt(thC, 1)}°` }
+        { label: 'Tam Yansıma Sınır Açısı', math: `sin(θ_sınır) = 1/${fmt(matN, 4)} ⇒ θ_sınır = ${fmt(thC, 1)}°` }
       ]
     };
   }
@@ -2962,13 +2971,13 @@ export function buildPhysicsSolution(sim, state, measure) {
 
   if (code === 'FİZ.12.3.5') {
     const E0 = numCtrl(state, 'E0', 60);
-    const B0nT = (E0 / 2.99792458e8) * 1e9;
+    const B0nT = (E0 / CONST.c) * 1e9;
     const mOut = measure?.metrics || [];
     return {
       formula: 'c = λ·f   |   E = h·f = h·c / λ   |   B₀ = E₀ / c',
       steps: [
         { label: `Bant: ${mOut[0]?.value || state?.spektrumBand}`, math: `λ = ${mOut[1]?.value || '—'}  |  f = ${mOut[2]?.value || '—'}  |  E = ${mOut[3]?.value || '—'}` },
-        { label: 'Manyetik Alan Genliği', math: `B₀ = ${fmt(E0, 1)} / (2.998×10⁸) ≈ ${fmt(B0nT * 1e-9)} T ≈ ${fmt(B0nT, 1)} nT` }
+        { label: 'Manyetik Alan Genliği', math: `B₀ = ${fmt(E0, 1)} / (3×10⁸) ≈ ${fmt(B0nT * 1e-9)} T ≈ ${fmt(B0nT, 1)} nT` }
       ]
     };
   }
@@ -2987,8 +2996,8 @@ export function buildPhysicsSolution(sim, state, measure) {
       };
     }
     const lamNm = Math.max(380, numCtrl(state, 'lambda', 550));
-    const fTHz = 2.99792458e5 / lamNm;
-    const eEv = 1239.84 / lamNm;
+    const fTHz = 3e5 / lamNm;
+    const eEv = 1240 / lamNm;
     const nBase = numCtrl(state, 'nBase', 1.52);
     return {
       formula: 'f = c / λ   |   E (eV) ≈ 1240 / λ (nm)   |   Cauchy: n(λ) = n₀ + B/λ²',

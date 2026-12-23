@@ -78,8 +78,8 @@ for (const [metal, work] of Object.entries({sodium:2.28, cesium:2.14, zinc:4.30,
       quantum.selectedId = selected.id;
       const {point, curveFn, title} = photoelectricPlot(quantum);
       assert.ok(title.includes(work.toFixed(2)) && !title.includes('undefined'));
-      near(point.x, 299792.458 / wavelength);
-      near(point.y, Math.max(0, 1239.84198 / wavelength - work));
+      near(point.x, 300000 / wavelength);
+      near(point.y, Math.max(0, 1240 / wavelength - work));
       near(point.y, photoelectricSignal(tube, [light]).maxEnergy);
       near(curveFn(point.x), point.y);
     }

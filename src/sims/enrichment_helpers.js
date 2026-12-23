@@ -140,6 +140,7 @@ export function drawMetalRect(ctx, x, y, w, h, opts = {}) {
   if (!finite(x, y, w, h) || Math.abs(w) < 0.5 || Math.abs(h) < 0.5) return;
   const {
     tone = 'steel',
+    base = null,
     dir = 'v',
     radius = 4,
     rivets = false,
@@ -150,7 +151,16 @@ export function drawMetalRect(ctx, x, y, w, h, opts = {}) {
     lineWidth = 1.1,
     shadow = 0
   } = opts;
-  const stops = METAL_STOPS[tone] || METAL_STOPS.steel;
+  const baseRgb = base ? parseHexRgb(base) : null;
+  const stops = baseRgb
+    ? [
+        mixHex(base, [255, 255, 255], 0.42),
+        mixHex(base, [255, 255, 255], 0.16),
+        base,
+        mixHex(base, [2, 6, 23], 0.34),
+        mixHex(base, [255, 255, 255], 0.12)
+      ]
+    : (METAL_STOPS[tone] || METAL_STOPS.steel);
   ctx.save();
   if (shadow > 0) {
     rrect(ctx, x, y + Math.max(1.5, shadow), w, h, radius);
@@ -170,18 +180,20 @@ export function drawMetalRect(ctx, x, y, w, h, opts = {}) {
   ctx.fill();
 
   if (sheen && w > 8 && h > 5) {
-    const isDarkTone = tone === 'dark' || tone === 'anodized';
+    const isDarkTone = baseRgb
+      ? (0.2126 * baseRgb[0] + 0.7152 * baseRgb[1] + 0.0722 * baseRgb[2]) / 255 < 0.42
+      : (tone === 'dark' || tone === 'anodized');
     ctx.save();
     ctx.clip();
     if (dir === 'v') {
-      ctx.fillStyle = isDarkTone ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.34)';
+      ctx.fillStyle = isDarkTone ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.38)';
       ctx.fillRect(x, y + 1, w, Math.max(1.4, h * 0.19));
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.18)';
-      ctx.fillRect(x, y + h - Math.max(1.2, h * 0.15), w, Math.max(1.2, h * 0.15));
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.22)';
+      ctx.fillRect(x, y + h - Math.max(1.2, h * 0.16), w, Math.max(1.2, h * 0.16));
       // Subtle brushed horizontal micro-grain striations
       if (h >= 12 && w >= 24) {
-        const step = h > 52 ? 4.5 : 3.2;
-        ctx.strokeStyle = isDarkTone ? 'rgba(226, 232, 240, 0.042)' : 'rgba(15, 23, 42, 0.048)';
+        const step = h > 52 ? 4.2 : 3.0;
+        ctx.strokeStyle = isDarkTone ? 'rgba(226, 232, 240, 0.055)' : 'rgba(15, 23, 42, 0.055)';
         ctx.lineWidth = 0.7;
         ctx.beginPath();
         for (let gy = y + 3; gy < y + h - 2; gy += step) {
@@ -191,13 +203,13 @@ export function drawMetalRect(ctx, x, y, w, h, opts = {}) {
         ctx.stroke();
       }
     } else {
-      ctx.fillStyle = isDarkTone ? 'rgba(255, 255, 255, 0.11)' : 'rgba(255, 255, 255, 0.31)';
+      ctx.fillStyle = isDarkTone ? 'rgba(255, 255, 255, 0.13)' : 'rgba(255, 255, 255, 0.36)';
       ctx.fillRect(x + w * 0.12, y, Math.max(1.5, w * 0.16), h);
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.14)';
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.18)';
       ctx.fillRect(x + w - Math.max(1.2, w * 0.13), y, Math.max(1.2, w * 0.13), h);
       if (w >= 12 && h >= 24) {
-        const step = w > 52 ? 4.5 : 3.2;
-        ctx.strokeStyle = isDarkTone ? 'rgba(226, 232, 240, 0.04)' : 'rgba(15, 23, 42, 0.045)';
+        const step = w > 52 ? 4.2 : 3.0;
+        ctx.strokeStyle = isDarkTone ? 'rgba(226, 232, 240, 0.052)' : 'rgba(15, 23, 42, 0.052)';
         ctx.lineWidth = 0.7;
         ctx.beginPath();
         for (let gx = x + 3; gx < x + w - 2; gx += step) {
@@ -207,13 +219,20 @@ export function drawMetalRect(ctx, x, y, w, h, opts = {}) {
         ctx.stroke();
       }
     }
-    // Fine inner top-left bevel gleam
-    ctx.strokeStyle = isDarkTone ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.55)';
-    ctx.lineWidth = 0.85;
+    // Fine inner top-left bevel gleam & bottom-right shadow seam
+    ctx.strokeStyle = isDarkTone ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.62)';
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
     ctx.moveTo(x + 1.2, y + h - 2);
     ctx.lineTo(x + 1.2, y + 1.2);
     ctx.lineTo(x + w - 2, y + 1.2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(2, 6, 23, 0.24)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(x + w - 1.2, y + 2);
+    ctx.lineTo(x + w - 1.2, y + h - 1.2);
+    ctx.lineTo(x + 2, y + h - 1.2);
     ctx.stroke();
     ctx.restore();
   }
@@ -399,21 +418,25 @@ export function drawDigitalMeter(ctx, x, y, w, h, opts = {}) {
     radius = 9
   } = opts;
   ctx.save();
-  // Elevation shadow
-  rrect(ctx, x, y + 3.5, w, h, radius);
-  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.46)' : 'rgba(15, 23, 42, 0.22)';
+  // Dual-layer studio elevation shadow
+  rrect(ctx, x, y + 6, w, h, radius);
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.28)' : 'rgba(15, 23, 42, 0.10)';
+  ctx.fill();
+  rrect(ctx, x, y + 2.5, w, h, radius);
+  ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.52)' : 'rgba(15, 23, 42, 0.22)';
   ctx.fill();
 
-  // Outer anodized bezel
+  // Outer CNC-anodized bezel
   const body = ctx.createLinearGradient(x, y, x, y + h);
   if (dark) {
-    body.addColorStop(0, '#334155');
-    body.addColorStop(0.18, '#1e293b');
-    body.addColorStop(1, '#0f172a');
+    body.addColorStop(0, '#475569');
+    body.addColorStop(0.18, '#263244');
+    body.addColorStop(0.6, '#151e2d');
+    body.addColorStop(1, '#0a101b');
   } else {
-    body.addColorStop(0, '#f8fafc');
-    body.addColorStop(0.18, '#e2e8f0');
-    body.addColorStop(1, '#cbd5e1');
+    body.addColorStop(0, '#ffffff');
+    body.addColorStop(0.22, '#edf2f6');
+    body.addColorStop(1, '#c8d3df');
   }
   rrect(ctx, x, y, w, h, radius);
   ctx.fillStyle = body;

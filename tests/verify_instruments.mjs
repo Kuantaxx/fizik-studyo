@@ -57,7 +57,7 @@ for (const code of ['9.2.4','11.2.5','10.2.3','10.2.5']) assert.equal(energy(cod
 assert.equal(energy('9.4.3').eHeat, 240000);
 assert.equal(energy('10.2.2').total, 0);
 assert.ok(energy('12.2.3').eSpring > 0);
-assert.ok(Math.abs(energy('10.2.4').total - 125.6) < 0.1);
+assert.ok(Math.abs(energy('10.2.4').total - 128.0) < 0.1);
 
 // Accumulate power over each interval, including mid-run voltage changes.
 for (const code of ['10.3.2','10.3.3']) {

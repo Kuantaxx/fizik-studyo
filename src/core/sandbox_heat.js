@@ -103,10 +103,13 @@ export function heatControls(state) {
 
 function meltedMass(state, energy, t) {
   const limit = energy / ICE_FUSION;
-  if (limit <= 0 || t <= 0) return 0;
+  if (limit <= 0 || t <= 0 || !(state.conductance > 0)) return 0;
   // d(melt)/dt = G*T/L. Energy conservation includes the changing heat capacity of the bath.
-  const timeAt = mass => (-(state.massA + limit) * Math.log1p(-mass / limit) - mass)
-    * WATER_C / state.conductance;
+  const timeAt = (mass) => {
+    const safeMass = Math.min(mass, limit * (1 - 1e-9));
+    return (-(state.massA + limit) * Math.log1p(-safeMass / limit) - safeMass)
+      * WATER_C / state.conductance;
+  };
   if (state.massB < limit && timeAt(state.massB) <= t) return state.massB;
   let lo = 0;
   let hi = Math.min(state.massB, limit);
@@ -136,7 +139,7 @@ export function readHeat(state, t = state.t) {
     };
   }
   if (state.mode === 'exchange') {
-    const metalCapacity = state.massB * MATERIALS[state.material].c;
+    const metalCapacity = state.massB * (MATERIALS[state.material] || MATERIALS.copper).c;
     const equilibrium = (waterCapacity * state.tempA + metalCapacity * state.tempB) / (waterCapacity + metalCapacity);
     const decay = Math.exp(-state.conductance * (1 / waterCapacity + 1 / metalCapacity) * t);
     const waterTemp = equilibrium + (state.tempA - equilibrium) * decay;

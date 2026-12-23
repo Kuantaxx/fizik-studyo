@@ -10,9 +10,10 @@
  */
 import { CONST, parallelWireForces, transmissionLine, calcEyeOptics, clamp, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawGlassSlab, drawMetalRect, drawPill, drawShadedSphere, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
 
-const G = CONST.g || 9.81;
+const G = CONST.g || 10;
 const MU0 = CONST.mu0 || (4 * Math.PI * 1e-7);
 
 /* =========================================================================
@@ -151,7 +152,7 @@ export const GRADE11_EXTRA_SIMS = [
         ]
       },
       { id: 'm', label: 'Cisim Kütlesi', min: 10, max: 120, step: 5, default: 60, unit: 'kg' },
-      { id: 'a', label: 'Asansör İvmesi (Yukarı +)', min: -9.81, max: 6.0, step: 0.01, default: 2.6, unit: 'm/s²' }
+      { id: 'a', label: 'Asansör İvmesi', min: -10, max: 6.0, step: 0.01, default: 2.6, unit: 'm/s²' }
     ],
     presets: [
       { label: 'Yukarı Hızlanan', values: { motionDir: 'up', m: 60, a: 2.6 } },
@@ -159,7 +160,7 @@ export const GRADE11_EXTRA_SIMS = [
       { label: 'Sabit Hızlı', values: { motionDir: 'up', m: 60, a: 0.0 } },
       { label: 'Aşağı Hızlanan', values: { motionDir: 'down', m: 60, a: -3.0 } },
       { label: 'Aşağı Yavaşlayan', values: { motionDir: 'down', m: 60, a: 3.0 } },
-      { label: 'Serbest Düşme', values: { motionDir: 'down', m: 60, a: -9.81 } }
+      { label: 'Serbest Düşme', values: { motionDir: 'down', m: 60, a: -10 } }
     ],
     probe: {
       question: 'Yukarı doğru hareket etmekte olan bir asansör üst kata yaklaşırken yavaşlamaya başlıyor. Kabin içindeki baskülün gösterdiği değer gerçek ağırlığa göre nasıl değişir?',
@@ -177,33 +178,25 @@ export const GRADE11_EXTRA_SIMS = [
       st.pulleyAngle = 0;
       st.speedVis = 2.4;
       st.tElapsed = 0;
+      st.finished = false;
     },
-    onControlChange(st) {
-      const dirSign = st.motionDir === 'down' ? -1 : 1;
-      const aAlong = dirSign * st.a;
-      if (Math.abs(aAlong) < 0.05) {
-        st.speedVis = 2.4;
-      } else {
-        st.speedVis = aAlong > 0 ? 1.1 : 4.8;
-      }
+    onControlChange(st, id) {
+      if (id !== 'scrub' && id !== 'm') this.init(st);
     },
     update(st, dt) {
-      st.tElapsed += dt;
+      if (st.finished) return;
       const dirSign = st.motionDir === 'down' ? -1 : 1;
-      const aAlong = dirSign * st.a;
-      if (Math.abs(aAlong) < 0.05) {
-        st.speedVis = 2.4;
-      } else if (aAlong > 0) {
-        const vMax = Math.abs(st.a) > 8.5 ? 7.4 : 5.4;
-        st.speedVis += aAlong * dt * 0.45;
-        if (st.speedVis > vMax) st.speedVis = 1.0;
-      } else {
-        st.speedVis += aAlong * dt * 0.45;
-        if (st.speedVis < 0.55) st.speedVis = 4.8;
-      }
-      const vVis = dirSign * st.speedVis;
-      st.shaftOffset = (st.shaftOffset + vVis * dt) % 2.4;
-      st.pulleyAngle += vVis * dt * 1.6;
+      const aAlong = dirSign * st.a * 0.45;
+      // End the displayed segment at rest or at the shaft display speed limit.
+      const limit = aAlong < 0 ? 0 : Math.abs(st.a) > 8.5 ? 7.4 : 5.4;
+      const remaining = aAlong === 0 ? Infinity : (limit - st.speedVis) / aAlong;
+      const step = Math.min(dt, Math.max(0, remaining));
+      const distance = dirSign * (st.speedVis * step + 0.5 * aAlong * step ** 2);
+      st.tElapsed += step;
+      st.finished = dt >= remaining;
+      st.speedVis = st.finished ? limit : st.speedVis + aAlong * step;
+      st.shaftOffset = (st.shaftOffset + distance) % 2.4;
+      st.pulleyAngle += distance * 1.6;
     },
     render2D(lab, st) {
       lab.setView(0, 0, 12.8, 'm', 6.6);
@@ -360,7 +353,7 @@ export const GRADE11_EXTRA_SIMS = [
       const massH = clamp(32 + st.m * 0.12, 34, 46);
       drawMetalRect(ctx, dynX - massW * 0.5, hangY, massW, massH, { tone: 'brass', dir: 'h', radius: 5, bevel: true, shadow: 3 });
       ctx.font = '700 9.4px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#fef3c7';
+      ctx.fillStyle = '#0f172a';
       ctx.textAlign = 'center';
       ctx.fillText(`${fmt(st.m, 0)}kg`, dynX, hangY + massH * 0.5 + 3.5);
 
@@ -377,10 +370,20 @@ export const GRADE11_EXTRA_SIMS = [
       ctx.fillText(`${fmt(apparentMass, 1)} kg`, sclX, platY + 13.5);
       const blkY = platY - massH - floatGap;
       if (!isFreeFall) drawContactShadow(ctx, sclX, platY, massW * 0.48, 3.2, 0.35);
-      drawMetalRect(ctx, sclX - massW * 0.5, blkY, massW, massH, { tone: 'steel', dir: 'h', radius: 5, bevel: true, shadow: 3 });
-      ctx.font = '700 9.4px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(`${fmt(st.m, 0)}kg`, sclX, blkY + massH * 0.5 + 3.5);
+      const stuH = clamp(cabH * 0.64, 72, 128);
+      const stuDrawn = drawSimSprite(ctx, 'student_scale', sclX, platY - floatGap + 2, 0, {
+        targetH: stuH,
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 7,
+        shadowOffsetY: 2
+      });
+      if (!stuDrawn) {
+        drawMetalRect(ctx, sclX - massW * 0.5, blkY, massW, massH, { tone: 'steel', dir: 'h', radius: 5, bevel: true, shadow: 3 });
+        ctx.font = '700 9.4px JetBrains Mono, monospace';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(`${fmt(st.m, 0)}kg`, sclX, blkY + massH * 0.5 + 3.5);
+      }
 
       // Left-of-shaft kinematic motion (v) & acceleration (a) vector column
       const kinX = shaftX - 38;
@@ -445,7 +448,7 @@ export const GRADE11_EXTRA_SIMS = [
         0.4,
         (_dxPx, dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : st.a;
-          st.a = clamp(Number((Math.round((base - dyPx * 0.08) * 5) / 5).toFixed(2)), -9.81, 6);
+          st.a = clamp(Number((Math.round((base - dyPx * 0.08) * 5) / 5).toFixed(2)), -10, 6);
           this?.onControlChange?.(st);
           st.syncUI?.();
         },
@@ -522,16 +525,16 @@ export const GRADE11_EXTRA_SIMS = [
       { color: PALETTE.red, label: 'İtme Kuvveti' }
     ],
     controls: [
-      { id: 'I1', label: '1. Tel Akımı (Yukarı +)', min: -20, max: 20, step: 1, default: 12, unit: 'A' },
-      { id: 'I2', label: '2. Tel Akımı (Yukarı +)', min: -20, max: 20, step: 1, default: 12, unit: 'A' },
+      { id: 'I1', label: '1. Tel Akımı', min: -20, max: 20, step: 1, default: 12, unit: 'A' },
+      { id: 'I2', label: '2. Tel Akımı', min: -20, max: 20, step: 1, default: 12, unit: 'A' },
       { id: 'd', label: 'Teller Arası Uzaklık', min: 2, max: 20, step: 1, default: 6, unit: 'cm' },
       { id: 'L', label: 'Tel Uzunluğu', min: 0.5, max: 4.0, step: 0.5, default: 2.0, unit: 'm' }
     ],
     presets: [
-      { label: 'Aynı Yönlü Akımlar (Çekme)', values: { I1: 12, I2: 12, d: 6, L: 2.0 } },
-      { label: 'Zıt Yönlü Akımlar (İtme)', values: { I1: 12, I2: -12, d: 6, L: 2.0 } },
+      { label: 'Aynı Yönlü Akımlar', values: { I1: 12, I2: 12, d: 6, L: 2.0 } },
+      { label: 'Zıt Yönlü Akımlar', values: { I1: 12, I2: -12, d: 6, L: 2.0 } },
       { label: 'Yakın ve Güçlü Akım', values: { I1: 18, I2: 16, d: 3, L: 3.0 } },
-      { label: 'Uzak Teller (Zayıf Kuvvet)', values: { I1: 10, I2: 10, d: 18, L: 2.0 } }
+      { label: 'Uzak Teller', values: { I1: 10, I2: 10, d: 18, L: 2.0 } }
     ],
     probe: {
       question: 'Paralel iki telden aynı yönde akım geçerken aralarındaki uzaklık yarıya indirilirse, tellerin birbirine uyguladığı manyetik kuvvet nasıl değişir?',
@@ -944,13 +947,13 @@ export const GRADE11_EXTRA_SIMS = [
         ]
       },
       { id: 'B', label: 'Manyetik Alan Şiddeti', min: 0.2, max: 2.0, step: 0.1, default: 1.0, unit: 'T' },
-      { id: 'L', label: 'Ray Açıklığı (Çubuk Boyu)', min: 0.2, max: 1.2, step: 0.1, default: 0.6, unit: 'm' },
+      { id: 'L', label: 'Ray Açıklığı', min: 0.2, max: 1.2, step: 0.1, default: 0.6, unit: 'm' },
       { id: 'R', label: 'Lamba Direnci', min: 0.5, max: 10.0, step: 0.5, default: 2.0, unit: 'Ω' },
       { id: 'v0', label: 'Başlangıç / Çekme Sürati', min: 1.0, max: 12.0, step: 0.5, default: 6.0, unit: 'm/s' }
     ],
     presets: [
       { label: 'Sabit Hızla İndüksiyon', values: { mode: 'const', bDir: 'in', B: 1.0, L: 0.6, R: 2.0, v0: 6.0 } },
-      { label: 'Lenz Freni (Serbest Bırak)', values: { mode: 'lenz', bDir: 'in', B: 1.2, L: 0.7, R: 1.5, v0: 8.0 } },
+      { label: 'Lenz Freni', values: { mode: 'lenz', bDir: 'in', B: 1.2, L: 0.7, R: 1.5, v0: 8.0 } },
       { label: 'Güçlü Manyetik Frenleme', values: { mode: 'lenz', bDir: 'in', B: 1.8, L: 0.9, R: 1.0, v0: 8.0 } },
       { label: 'Zıt Yönlü Manyetik Alan', values: { mode: 'const', bDir: 'out', B: 1.0, L: 0.6, R: 2.0, v0: 6.0 } }
     ],
@@ -966,39 +969,33 @@ export const GRADE11_EXTRA_SIMS = [
       explanation: 'Akı değişimi devrede indüksiyon akımı oluşturur. Manyetik alan içindeki bu akım taşıyan çubuğa Lenz kuralı gereği hareket yönüne zıt bir manyetik kuvvet etki eder; bu kuvvet çubuğu yavaşlatırken kinetik enerji elektrik enerjisine dönüşür.'
     },
     init(st) {
-      st.rodX = -1.8; // Dünya koordinatı (-3.4 .. +4.2 arası)
+      st.rodX = -2.4;
       st.v = st.v0;
       st.currentPhase = 0;
       st.rodMass = 0.35; // kg
     },
-    onControlChange(st) {
-      if (st.mode === 'const') {
-        st.v = st.v0;
-      } else {
-        st.rodX = -2.4;
-        st.v = st.v0;
-      }
+    onControlChange(st, id) {
+      // Reversing B reverses the current, not the velocity or braking force.
+      if (id === 'bDir') return;
+      st.rodX = -2.4;
+      st.v = st.v0;
+      st.currentPhase = 0;
     },
     update(st, dt) {
-      const m = st.rodMass || 0.35;
-      if (st.mode === 'const') {
-        st.v = st.v0;
-        st.rodX += st.v * dt * 0.24;
-        if (st.rodX > 4.0) st.rodX = -2.4;
+      const rate = (st.B * st.L) ** 2 / (st.rodMass * st.R);
+      const braking = st.mode === 'lenz';
+      // Integrate v and I over the same interval, including strong braking.
+      const distance = braking ? -st.v * Math.expm1(-rate * dt) / rate : st.v0 * dt;
+      st.v = braking ? st.v * Math.exp(-rate * dt) : st.v0;
+      st.currentPhase += 0.9 * st.B * st.L * distance / st.R;
+      // Fit the asymptotic travel v₀/rate on the schematic rail. Its edge
+      // must never act as a collision that removes residual kinetic energy.
+      const span = 6.4;
+      if (braking) {
+        st.rodX += distance * Math.min(0.24, span * rate / st.v0);
       } else {
-        // Kesin Lenz frenleme denklemi: dv/dt = -(B² L² / (m R)) * v
-        const decayRate = (st.B * st.B * st.L * st.L) / (m * Math.max(0.2, st.R));
-        st.v = st.v * Math.exp(-decayRate * dt);
-        if (st.v < 0.02) st.v = 0;
-        st.rodX += st.v * dt * 0.28;
-        if (st.rodX > 4.2) {
-          st.rodX = 4.2;
-          st.v = 0;
-        }
+        st.rodX = -2.4 + ((st.rodX + 2.4 + distance * 0.24) % span);
       }
-      const emf = st.B * st.L * st.v;
-      const cur = emf / Math.max(0.2, st.R);
-      st.currentPhase += cur * dt * 0.9;
     },
     render2D(lab, st) {
       lab.setView(0, 0, 13.0, 'm', 6.8);
@@ -1213,8 +1210,9 @@ export const GRADE11_EXTRA_SIMS = [
           { label: 'Lamba Gücü', value: fmt(power, 2), unit: 'W' },
           { label: 'Lenz Kuvveti', value: fmt(fLenz, 2), unit: 'N' }
         ],
-        headers: ['Alan (T)', 'Boy (m)', 'Sürat (m/s)', 'Gerilim (V)', 'Akım (A)', 'Güç (W)', 'Lenz Kuvveti (N)'],
-        row: [fmt(st.B, 1), fmt(st.L, 1), fmt(st.v, 2), fmt(emf, 2), fmt(cur, 2), fmt(power, 2), fmt(fLenz, 2)],
+        headers: ['Alan (T)', 'Boy (m)', 'Sürat (m/s)', 'Gerilim (V)', 'Akım (A)', 'Güç (W)', 'Lenz Kuvveti (N)', 'Alan yönü', 'Çubukta akım yönü'],
+        row: [fmt(st.B, 1), fmt(st.L, 1), fmt(st.v, 2), fmt(emf, 2), fmt(cur, 2), fmt(power, 2), fmt(fLenz, 2),
+          st.bDir === 'in' ? 'İçe' : 'Dışa', cur === 0 ? 'Yok' : st.bDir === 'in' ? 'Yukarı' : 'Aşağı'],
         plot: {
           title: 'İndüksiyon Gerilimi – Hız',
           xLabel: 'Çubuk Sürati (m/s)',
@@ -1263,9 +1261,9 @@ export const GRADE11_EXTRA_SIMS = [
       { id: 'R_line', label: 'İletim Hattı Direnci', min: 2, max: 40, step: 2, default: 10, unit: 'Ω' }
     ],
     presets: [
-      { label: 'Yüksek Gerilim (150 kV · Verimli)', values: { P_plant: 50, ratio: 15, R_line: 10 } },
-      { label: 'Çok Yüksek Gerilim (380 kV · İdeal)', values: { P_plant: 50, ratio: 38, R_line: 10 } },
-      { label: 'Düşük Gerilim (40 kV · Yüksek Kayıp)', values: { P_plant: 50, ratio: 4, R_line: 10 } },
+      { label: 'Yüksek Gerilim', values: { P_plant: 50, ratio: 15, R_line: 10 } },
+      { label: 'Çok Yüksek Gerilim', values: { P_plant: 50, ratio: 38, R_line: 10 } },
+      { label: 'Düşük Gerilim', values: { P_plant: 50, ratio: 4, R_line: 10 } },
       { label: 'Uzun ve Dirençli Hat', values: { P_plant: 80, ratio: 15, R_line: 30 } }
     ],
     probe: {
@@ -1344,27 +1342,34 @@ export const GRADE11_EXTRA_SIMS = [
 
       // 1) Left Power Plant with hyperbolic cooling tower & drifting steam puffs
       const plX = fx + 18;
-      const towX = plX + 32;
+      const towX = plX + 24;
       for (let i = 0; i < 4; i++) {
         const u = ((smokeT * 0.55 + i * 0.25) % 1);
         const sx = towX + u * 34 + Math.sin(u * 5 + i) * 4;
-        const sy = gndY - 96 - u * 44;
+        const sy = gndY - 78 - u * 44;
         ctx.fillStyle = `rgba(226, 232, 240, ${(1 - u) * (dark ? 0.32 : 0.62)})`;
         ctx.beginPath(); ctx.arc(sx, sy, 8 + u * 13, 0, Math.PI * 2); ctx.fill();
       }
-      const towG = ctx.createLinearGradient(towX - 24, 0, towX + 24, 0);
-      towG.addColorStop(0, '#64748b'); towG.addColorStop(0.45, '#cbd5e1'); towG.addColorStop(1, '#334155');
-      ctx.fillStyle = towG;
-      ctx.beginPath();
-      ctx.moveTo(towX - 24, gndY);
-      ctx.quadraticCurveTo(towX - 12, gndY - 52, towX - 15, gndY - 92);
-      ctx.lineTo(towX + 15, gndY - 92);
-      ctx.quadraticCurveTo(towX + 12, gndY - 52, towX + 24, gndY);
-      ctx.closePath();
-      ctx.fill();
-      drawMetalRect(ctx, plX + 24, gndY - 50, 56, 50, { tone: 'anodized', radius: 3, bevel: true });
-      ctx.fillStyle = '#fde047';
-      for (let wx = 0; wx < 3; wx++) ctx.fillRect(plX + 33 + wx * 15, gndY - 36, 9, 11);
+      const plantDrawn = drawSimSprite(ctx, 'power_plant', plX + 46, gndY + 2, {
+        targetW: 118,
+        maxH: 96,
+        anchorY: 'bottom',
+      });
+      if (!plantDrawn) {
+        const towG = ctx.createLinearGradient(towX - 24, 0, towX + 24, 0);
+        towG.addColorStop(0, '#64748b'); towG.addColorStop(0.45, '#cbd5e1'); towG.addColorStop(1, '#334155');
+        ctx.fillStyle = towG;
+        ctx.beginPath();
+        ctx.moveTo(towX - 24, gndY);
+        ctx.quadraticCurveTo(towX - 12, gndY - 52, towX - 15, gndY - 92);
+        ctx.lineTo(towX + 15, gndY - 92);
+        ctx.quadraticCurveTo(towX + 12, gndY - 52, towX + 24, gndY);
+        ctx.closePath();
+        ctx.fill();
+        drawMetalRect(ctx, plX + 24, gndY - 50, 56, 50, { tone: 'anodized', radius: 3, bevel: true });
+        ctx.fillStyle = '#fde047';
+        for (let wx = 0; wx < 3; wx++) ctx.fillRect(plX + 33 + wx * 15, gndY - 36, 9, 11);
+      }
       const narrowGrid = fw < 540;
       ctx.font = narrowGrid ? '700 8.5px "Outfit", sans-serif' : '700 10.6px "Outfit", sans-serif';
       ctx.fillStyle = '#f8fafc';
@@ -1461,19 +1466,35 @@ export const GRADE11_EXTRA_SIMS = [
       }
       drawPill(ctx, (py1X + py2X) * 0.5, yWire + 40, `I = ${fmt(iLineA, 0)} A  ·  Kayıp = ${fmt(pLossMw, 1)} MW`, lineCol, true, { fontSize: 9.8, height: 20, mono: true });
 
-      // 5) Right city skyline whose glowing illuminated windows scale with delivered efficiency
+      // 5) Right city skyline whose glowing illumination scales with delivered efficiency
       const cityX = fx + fw - 122;
-      const bldgs = [[0, 68, 22], [24, 96, 26], [52, 58, 20], [74, 82, 26]];
-      const glowA = line.efficiency;
-      for (const [bxO, bh, bw] of bldgs) {
-        const bx = cityX + bxO;
-        drawMetalRect(ctx, bx, gndY - bh, bw, bh, { tone: 'dark', radius: 2 });
-        for (let wy = gndY - bh + 8; wy < gndY - 10; wy += 11) {
-          for (let wx = bx + 4; wx < bx + bw - 6; wx += 8) {
-            ctx.fillStyle = '#425161';
-            ctx.fillRect(wx, wy, 4.5, 6);
-            ctx.fillStyle = `rgba(254, 240, 138, ${glowA})`;
-            ctx.fillRect(wx, wy, 4.5, 6);
+      const glowA = clamp(line.efficiency, 0, 1);
+      if (glowA > 0.18) {
+        const cityAura = ctx.createRadialGradient(cityX + 50, gndY - 40, 6, cityX + 50, gndY - 40, 66);
+        cityAura.addColorStop(0, `rgba(254, 240, 138, ${0.42 * glowA})`);
+        cityAura.addColorStop(0.55, `rgba(251, 191, 36, ${0.18 * glowA})`);
+        cityAura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = cityAura;
+        ctx.beginPath(); ctx.arc(cityX + 50, gndY - 40, 66, 0, Math.PI * 2); ctx.fill();
+      }
+      const cityDrawn = drawSimSprite(ctx, 'city_skyline', cityX + 50, gndY + 2, {
+        targetW: 112,
+        maxH: 100,
+        anchorY: 'bottom',
+        alpha: 0.48 + 0.52 * glowA,
+      });
+      if (!cityDrawn) {
+        const bldgs = [[0, 68, 22], [24, 96, 26], [52, 58, 20], [74, 82, 26]];
+        for (const [bxO, bh, bw] of bldgs) {
+          const bx = cityX + bxO;
+          drawMetalRect(ctx, bx, gndY - bh, bw, bh, { tone: 'dark', radius: 2 });
+          for (let wy = gndY - bh + 8; wy < gndY - 10; wy += 11) {
+            for (let wx = bx + 4; wx < bx + bw - 6; wx += 8) {
+              ctx.fillStyle = '#425161';
+              ctx.fillRect(wx, wy, 4.5, 6);
+              ctx.fillStyle = `rgba(254, 240, 138, ${glowA})`;
+              ctx.fillRect(wx, wy, 4.5, 6);
+            }
           }
         }
       }
@@ -1630,9 +1651,9 @@ export const GRADE11_EXTRA_SIMS = [
       { id: 'apex', label: 'Prizma Tepe Açısı', min: 40, max: 70, step: 1, default: 60, unit: '°' }
     ],
     presets: [
-      { label: 'Flint Cam (Güçlü Ayrışma)', values: { material: 'flint', recombine: 0, theta1: 58, apex: 60 } },
-      { label: 'Taç Cam (Klasik Prizma)', values: { material: 'crown', recombine: 0, theta1: 48, apex: 60 } },
-      { label: 'Elmas Prizma (Yüksek Sapma)', values: { material: 'diamond', recombine: 0, theta1: 62, apex: 42 } },
+      { label: 'Flint Cam', values: { material: 'flint', recombine: 0, theta1: 58, apex: 60 } },
+      { label: 'Taç Cam', values: { material: 'crown', recombine: 0, theta1: 48, apex: 60 } },
+      { label: 'Elmas Prizma', values: { material: 'diamond', recombine: 0, theta1: 62, apex: 42 } },
       { label: 'İkinci Prizma ile Birleştirme', values: { material: 'flint', recombine: 1, theta1: 58, apex: 60 } }
     ],
     probe: {
@@ -1947,11 +1968,11 @@ export const GRADE11_EXTRA_SIMS = [
       { id: 'diopter', label: 'Gözlük Merceği Gücü', min: -6.0, max: 6.0, step: 0.25, default: 0.0, unit: 'D' }
     ],
     presets: [
-      { label: 'Miyop (Düzeltilmemiş)', values: { eyeType: 'myopia', objDist: 4.0, diopter: 0.0 } },
+      { label: 'Miyop', values: { eyeType: 'myopia', objDist: 4.0, diopter: 0.0 } },
       { label: 'Miyop + Kalın Kenarlı Mercek', values: { eyeType: 'myopia', objDist: 4.0, diopter: -2.75 } },
-      { label: 'Hipermetrop (Düzeltilmemiş)', values: { eyeType: 'hyperopia', objDist: 1.0, diopter: 0.0 } },
+      { label: 'Hipermetrop', values: { eyeType: 'hyperopia', objDist: 1.0, diopter: 0.0 } },
       { label: 'Hipermetrop + İnce Kenarlı Mercek', values: { eyeType: 'hyperopia', objDist: 1.0, diopter: 3.5 } },
-      { label: 'Normal Göz (Net Odak)', values: { eyeType: 'normal', objDist: 4.0, diopter: 0.0 } }
+      { label: 'Normal Göz', values: { eyeType: 'normal', objDist: 4.0, diopter: 0.0 } }
     ],
     probe: {
       question: 'Miyop bir gözde uzaktaki cisimlerin görüntüsü retinanın önünde oluşmaktadır. Bu kusuru düzeltmek için gözün önüne hangi tür mercek yerleştirilmelidir?',

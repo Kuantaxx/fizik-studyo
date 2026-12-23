@@ -66,20 +66,20 @@ assert.deepEqual(environment('11.3.5'), [1, 1.33, 1.52]);
 assert.deepEqual(environment('11.3.8', { activeScreen: 'prisms' }), [1.33, 1.52]);
 assert.deepEqual(environment('9.3.5-tasirma'), [1000, 800]);
 assert.deepEqual(environment('9.3.5'), [1000, 800, 790]);
-assert.deepEqual(environment('11.1.3-egik'), [9.81, 10, 1.62, 3.72, 24.79]);
+assert.deepEqual(environment('11.1.3-egik'), [10, 9.81, 1.62, 3.72, 24.79]);
 
 // F02 — each law has its own apparatus and instantaneous motion.
 {
   const first = setup('11.1.4', { lawMode: 'first', v0: 4, muK: 0.25 });
   first.advance(60);
-  assert.match(first.math(), /1\.55 m\/s/);
-  assert.match(first.math(), /-2\.45 m\/s²/);
+  assert.match(first.math(), /1\.5 m\/s/);
+  assert.match(first.math(), /-2\.5 m\/s²/);
   first.advance(60);
   assert.match(first.math(), /a = 0 m\/s²/);
-  assert.match(setup('11.1.4').math(), /18\.87 N/);
+  assert.match(setup('11.1.4').math(), /19\.23 N/);
   const third = setup('11.1.4', { lawMode: 'third' });
   assert.match(third.math(), /6\.25 m\/s².*10 m\/s²/);
-  assert.doesNotMatch(third.math(), /18\.87 N/);
+  assert.doesNotMatch(third.math(), /19\.23 N/);
 }
 
 // F03 — the app clock continues after a height change. The fall restarts.
@@ -97,10 +97,10 @@ for (const code of ['11.1.1', '11.1.2']) {
 // F04 — the floating hull, submerged bladder and bottom reaction are distinct cases.
 {
   const sub = setup('9.3.5-zengin', { ballast: 0 });
-  assert.match(sub.math(), /10\.06 kN/);
+  assert.match(sub.math(), /10\.25 kN/);
   sub.advance(600);
-  assert.equal(sub.measure().row[4], '8.03');
-  assert.match(sub.math(), /8\.03 kN/);
+  assert.equal(sub.measure().row[4], '8.19');
+  assert.match(sub.math(), /8\.19 kN/);
   const bottom = setup('9.3.5-zengin', { ballast: 100, depth: 30 });
   assert.match(bottom.math(), /N = G − F_k.*= 0 m\/s²/);
   const fish = setup('9.3.5-zengin', { model: 'fish' });

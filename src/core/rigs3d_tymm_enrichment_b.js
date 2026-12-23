@@ -1,5 +1,6 @@
+import { rocketShell } from './apparatus_detail.js';
 import { solveVehicleEff } from '../sims/grade12/enrichment_tymm.js';
-import { solveWaterRocket } from '../sims/grade12/enrichment_tymm_extra.js';
+import { waterRocketFrame } from '../sims/grade12/enrichment_tymm_extra.js';
 /**
  * Bespoke 3D Apparatus Rigs — Enrichment (*-zengin) TYMM Experiments (Grades 11–12, 11 Rigs)
  */
@@ -91,14 +92,14 @@ function makeHud(vp, parent, pos, w = 2.65, h = 0.68) {
         g.textAlign = 'left';
         g.fillStyle = '#94a3b8';
         g.font = '700 20px system-ui, sans-serif';
-        g.fillText(title, 22, 38, g.canvas.width - 44);
+        g.fillText(title, 22, 38, cw - 44);
         g.fillStyle = '#f8fafc';
         g.font = '700 30px system-ui, monospace';
-        g.fillText(line1, 22, line2 ? 78 : 90, g.canvas.width - 44);
+        g.fillText(line1, 22, line2 ? 78 : 90, cw - 44);
         if (line2) {
           g.fillStyle = accent;
           g.font = '600 21px system-ui, monospace';
-          g.fillText(line2, 22, 112, g.canvas.width - 44);
+          g.fillText(line2, 22, 112, cw - 44);
         }
       });
     }
@@ -183,7 +184,7 @@ function decorateEnrichBRig3D(vp, root, code) {
   if (code === 'FİZ.12.1.4-zengin') {
     addTrussTower3D(vp, root, -1.24, 0.02, -0.40, 0.28, 2.52, steel, 7);
     const arm = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.86, 0.05, 0.07)), darkSteel);
-    arm.position.set(-0.82, 1.66, -0.26);
+    arm.position.set(-0.82, 1.66, -0.55);
     const beacon = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.062, 12, 10)), customMat(vp, { color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.2 }));
     beacon.position.set(-1.24, 2.62, -0.40);
     root.add(arm, beacon);
@@ -378,6 +379,7 @@ export function createTymmEnrichmentRig3DB(sim) {
       };
       part([6.31, 0.10, 1.68], [0, 0.05, 0]);
       const calibration = part([6.24, 2.72, 0.055], [0, 1.48, -0.74]);
+      calibration.userData.backingPanel = true;
       calibration.material = customMat(vp, { color: 0x273f41, roughness: 0.78 });
       const gridPoints = [];
       for (let i = -6; i <= 6; i++) {
@@ -442,7 +444,7 @@ export function createTymmEnrichmentRig3DB(sim) {
       const ySc = 2.38 / Math.max(26, hMax * 1.24);
       const xPos = x => -2.81 + (x - minX) * xSc;
       const baseY = 0.142;
-      const time = Math.min((st.t || 0) % (tFlight + 0.85), tFlight);
+      const time = Math.min(st.t || 0, tFlight);
       const height = t => baseY + ySc * Math.max(0, h0 + vy0 * t - 0.5 * CONST.g * t * t);
       const left = xPos(Math.min(-8, cartEnd - 8));
       const right = xPos(Math.max(8, cartEnd + 8));
@@ -554,7 +556,7 @@ export function createTymmEnrichmentRig3DB(sim) {
       });
 
       // Shared automotive materials
-      const paintMat = customMat(vp, { color: 0xdc2626, roughness: 0.16, metalness: 0.56, clearcoat: 0.92, clearcoatRoughness: 0.08 });
+      const paintMat = customMat(vp, { color: 0xdc2626, roughness: 0.16, metalness: 0.56 });
       const darkRedMat = customMat(vp, { color: 0x991b1b, roughness: 0.22, metalness: 0.50 });
       const whiteTrimMat = customMat(vp, { color: 0xf8fafc, roughness: 0.24, metalness: 0.18 });
       const carbonMat = customMat(vp, carbonTex
@@ -1357,31 +1359,26 @@ export function createTymmEnrichmentRig3DB(sim) {
       nose.position.y = 1.52;
       const nozzle = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.11, 0.14, 0.18, 16)), pbrMat(vp, 'darkSteel'));
       nozzle.position.y = 0.10;
-      for (let i = 0; i < 3; i++) {
-        const a = (i * Math.PI * 2) / 3;
-        const fin = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.26, 0.34, 0.03)), customMat(vp, { color: 0xef4444 }));
-        fin.position.set(Math.cos(a) * 0.34, 0.32, Math.sin(a) * 0.34);
-        fin.rotation.y = -a;
-        rocket.add(fin);
-      }
+      rocketShell(vp,rocket);
       const plume = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.16, 0.72, 16)), customMat(vp, { color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.85, transparent: true, opacity: 0.72 }));
-      plume.rotation.x = Math.PI;
+      // Cone tip meets the nozzle. Its broad end faces the pad.
       plume.position.y = -0.34;
       rocket.add(body, water, air, nose, nozzle, plume);
       rocket.position.set(-0.35, 0.25, 0);
       root.add(rocket);
       const gauge = addDialGauge(vp, root, -1.95, 0.95, 0.15, 0.42, 0.22);
-      const hud = makeHud(vp, root, [-0.1, 3.12, 0], 2.75, 0.68);
+      const hud = makeHud(vp, root, [-0.1, 3.66, 0], 2.75, 0.68);
       setCam(vp, 0.15, 2.05, 5.45, 0, 1.35, 0);
-      return { rocket, water, air, airMat, nose, nozzle, plume, apex, gauge, hud, phase: 0 };
+      return { rocket, water, air, airMat, nose, nozzle, plume, apex, gauge, hud };
     }, (vp, c, st, dt) => {
       const wf = clamp(st.waterFrac ?? 0.35, 0.1, 0.75);
       const bar = clamp(st.pressureBar ?? 3.5, 1.5, 6);
       const noz = clamp(st.nozzleMm ?? 12, 8, 22);
       const dry = clamp(st.dryMassG ?? 110, 60, 220);
-      const { hMax: apogeeM, vBurnout } = solveWaterRocket(bar, wf, noz, dry);
-      c.phase = ((st.t || 0) % 3.6) / 3.6;
-      const wh = wf * 1.04;
+      const {result, height, water, burning} = waterRocketFrame(bar, wf, noz, dry, st.t || 0);
+      const apogeeM = result.hMax;
+      const wh = wf * 1.04 * water / result.mWater;
+      c.water.visible = wh > 1e-6;
       c.water.scale.y = wh;
       c.water.position.y = 0.19 + wh * 0.5;
       const ah = Math.max(0.05, 1.04 - wh);
@@ -1390,13 +1387,16 @@ export function createTymmEnrichmentRig3DB(sim) {
       c.airMat.emissiveIntensity = 0.15 + ((bar - 1.5) / 4.5) * 0.75;
       const nSc = 0.65 + ((noz - 8) / 14) * 0.85;
       c.nozzle.scale.set(nSc, 1, nSc);
-      c.nose.scale.setScalar(0.86 + ((dry - 60) / 160) * 0.28);
-      const peak = 1.15 * apogeeM / Math.max(100, apogeeM);
-      const lift = peak * 4 * c.phase * (1 - c.phase);
-      c.plume.visible = c.phase < 0.16 && vBurnout > 0.5;
-      c.rocket.position.y = 0.25 + lift;
-      c.plume.scale.set(nSc * (0.85 + 0.15 * Math.sin(c.phase * 5)), 0.45 + (bar / 6) * 0.85, nSc);
-      c.apex.position.y = 0.25 + peak;
+      c.nose.scale.y=0.86+((dry-60)/160)*.28;
+      c.nose.position.y=1.28+.24*c.nose.scale.y;
+      // The ruler face excludes the frame and has 22 px margins at both ends.
+      const scale = (2.56 - 0.032 * 0.6) * (468 / 512) / 100;
+      c.rocket.position.y = 0.25 + height * scale;
+      const jet = Math.min(0.72 * (0.45 + bar / 6 * 0.85), c.rocket.position.y + 0.01 - 0.14);
+      c.plume.visible = burning && jet > 0;
+      c.plume.position.y = 0.01 - jet / 2;
+      c.plume.scale.set(nSc, jet / 0.72, nSc);
+      c.apex.position.y = 1.44 + (apogeeM - 50) * scale;
       setNeedle(c.gauge, (bar - 1.5) / 4.5);
       c.hud.show('SU ROKETİ İTKİ MODELİ', `Tahmini irtifa ≈ ${fmt(apogeeM, 1)} m`, `P = ${fmt(bar, 1)} bar · Su = %${fmt(wf * 100, 0)} · m = ${fmt(dry, 0)} g`, '#38bdf8');
     });
@@ -1433,7 +1433,7 @@ export function createTymmEnrichmentRig3DB(sim) {
       const k3 = clamp(st.k3 ?? 180, 50, 400);
       const m = clamp(st.mass ?? 3, 0.5, 8);
       const keq = cfg === 'parallel' ? k1 + k2 + k3 : cfg === 'mixed' ? ((k1 + k2) * k3) / (k1 + k2 + k3) : 1 / (1 / k1 + 1 / k2 + 1 / k3);
-      const xM = (m * 9.81) / keq;
+      const xM = (m * 10) / keq;
       const omega = Math.sqrt(keq / m);
       c.t = st.t || 0;
       const bob = 0.07 * Math.cos(omega * c.t * 0.7);
@@ -1509,7 +1509,8 @@ export function createTymmEnrichmentRig3DB(sim) {
       const setBar = (mesh, val) => { const h = Math.max(0.06, (val / 100) * 2.15); mesh.scale.y = h; mesh.position.y = h * 0.5; };
       setBar(c.ev.useful, evUse); setBar(c.ev.waste, evLoss);
       setBar(c.ice.useful, iceUse); setBar(c.ice.waste, iceLoss);
-      for (const w of [...(c.ev.car.wheels || []), ...(c.ice.car.wheels || [])]) w.rotation.z = -(st.t || 0) * spin;
+      for (const w of c.ev.car.wheels || []) w.rotation.z = -(st.phase || 0) * spin;
+      for (const w of c.ice.car.wheels || []) w.rotation.z = -(st.icePhase || 0) * spin;
       c.hud.show(`ENERJİ VERİMLİLİĞİ · ${p.name.toLocaleUpperCase('tr')}`, `EV: %${fmt(evNetPct, 0)} (${fmt(evUse, 1)} kWh) · İçten Y.: %${fmt(iceNetPct, 0)}`, `Girdi = ${fmt(eIn, 0)} kWh · Rejen = %${fmt(regen * 100, 0)}`, '#22c55e');
     });
   }

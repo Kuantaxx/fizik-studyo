@@ -1,6 +1,7 @@
 {
   "name": "tymm-fizik-laboratuvari",
-  "version": "9.46.127",
+  "version": "9.46.191",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,11 +20,14 @@
     "test:3d": "node tests/test_virtual_lab_and_contrast.mjs --3d",
     "test:2d": "node tests/test_virtual_lab_and_contrast.mjs --2d",
     "test:scenes": "node tests/test_virtual_lab_and_contrast.mjs --scenes",
+    "test:campus": "node tests/verify_school_campus.mjs",
+    "profile:campus": "node tests/profile_school_campus.mjs",
     "test:city": "node tests/verify_city_webgl.mjs",
-    "test:unit": "node tests/verify_physics.mjs && node tests/verify_catalogue.mjs && node tests/verify_dynamic_questions.mjs && node tests/verify_grade9_tymm.mjs && node tests/verify_course_projects.mjs && node tests/verify_qr.mjs && node tests/verify_sandbox.mjs && node tests/verify_sandbox_circuit.mjs && node tests/verify_sandbox_heat.mjs && node tests/verify_city_webgl.mjs && node tests/verify_instruments.mjs && node tests/verify_fizik_fixes.mjs && node tests/verify_lab_fixes.mjs && node tests/verify_audit.mjs && node tests/verify_distribution_fixes.mjs",
+    "test:unit": "node tests/verify_physics.mjs && node tests/verify_p0_regressions.mjs && node tests/verify_catalogue.mjs && node tests/verify_dynamic_questions.mjs && node tests/verify_grade9_tymm.mjs && node tests/verify_course_projects.mjs && node tests/verify_qr.mjs && node tests/verify_sandbox.mjs && node tests/verify_sandbox_circuit.mjs && node tests/verify_sandbox_heat.mjs && node tests/verify_city_webgl.mjs && node tests/verify_instruments.mjs && node tests/verify_fizik_fixes.mjs && node tests/verify_lab_fixes.mjs && node tests/verify_audit.mjs && node tests/verify_distribution_fixes.mjs",
     "test:browser": "node tests/test_virtual_lab_and_contrast.mjs && node tests/test_inspector_and_themes.mjs && node tests/test_mirror_phet_screens.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "playwright": "^1.66.1"
   }
 }

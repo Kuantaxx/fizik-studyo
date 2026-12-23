@@ -5,6 +5,9 @@ import { stations } from './city_webgl/stations.js';
 import { installClassroom } from './city_webgl/classroom.js';
 import { installGrid } from './city_webgl/grid.js';
 import { createExhibits } from './city_webgl/quay_exhibits.js';
+import { brakingDistance } from './math.js';
+import { fieldNumber, t as fieldText } from './city_webgl/field_i18n.js';
+import { createLabTransfer } from './city_webgl/lab_transfer.js';
 import { installFieldLab } from './city_webgl/field_lab.js';
 import { createStreet } from './city_webgl/street.js';
 import { createCoast } from './city_webgl/coast.js';
@@ -460,6 +463,7 @@ export function createHomeCityWebGL({
   getVisitedSims,
   onSelectSim,
   onBackToClassic,
+  onOpenCampus,
   onOpenSandbox,
   onOpenMissions,
   onOpenRepair,
@@ -467,6 +471,8 @@ export function createHomeCityWebGL({
 }) {
   let mounted = false;
   let openState = false;
+  const cityModeStorage=createVersionedStorage('fizik_city_learning_mode',{fallback:'explore'});
+  let lessonMode=cityModeStorage.read()==='lesson';
   let webglReady = false;
   let webglFailed = false;
   let animId = 0;
@@ -489,6 +495,7 @@ export function createHomeCityWebGL({
   let ambientEnabled = false;
   let ambientEngine = null;
   let postComposer = null;
+  let lastContact=null,contactAt=-Infinity;
   let quayRoot, updateCoast, street, field, exhibits, grid, classroom, terrain;
   let cameraRig = null;
   let livingWorld = null;
@@ -504,7 +511,7 @@ export function createHomeCityWebGL({
   const QUALITY_META = {
     low:    { label: 'Düşük',  maxDpr: 1.0,  shadowMapSize: 512,  shadowsEnabled: false, lowQuality: true },
     medium: { label: 'Orta',   maxDpr: 1.25, shadowMapSize: 1024, shadowsEnabled: true,  lowQuality: true },
-    high:   { label: 'Yüksek', maxDpr: 1.5,  shadowMapSize: 2048, shadowsEnabled: true,  lowQuality: false }
+    high:   { label: 'Yüksek', maxDpr: 2.0,  shadowMapSize: 2048, shadowsEnabled: true,  lowQuality: false }
   };
   const qualityStorage = createVersionedStorage('fizik_city_quality', {
     version: 1,
@@ -556,6 +563,26 @@ export function createHomeCityWebGL({
     migrate: (raw) => (Array.isArray(raw) ? raw.map(String) : [])
   });
   const ty100VisitedProjects = new Set(ty100VisitedStorage.read());
+  const welcomeDismissedStorage = createVersionedStorage('fizik_city_welcome_v1', {
+    version: 1,
+    fallback: () => false,
+    migrate: (raw) => Boolean(raw)
+  });
+  let welcomeDismissed = Boolean(welcomeDismissedStorage.read());
+  let lastWindTel = null;
+  let currentClockHour = lightingMode === 'night' ? 22.5 : (lightingMode === 'dusk' ? 18.5 : 12.5);
+  let clockIsAuto = lightingPref === 'auto';
+  let activeDockTab = 'city';
+  let timePopoverOpen = false;
+  const cinemaIntroSeenStorage = createVersionedStorage('fizik_city_cinema_intro_v1', {
+    version: 1,
+    fallback: () => false,
+    migrate: (raw) => Boolean(raw)
+  });
+  let cinemaIntroSeen = Boolean(cinemaIntroSeenStorage.read());
+  let boardRadialOpen = false;
+  let boardSalonsOpen = false;
+  let currentContextAction = 'kordon';
 
   const TOUR_STOPS = [
     { preset: 'genel', title: 'Ege XX Fizik Kampüsü', desc: 'Tüm sınıf kampüsleri, bilim müzesi, Deneyap Atölyesi, Türkiye Yüzyılı Teknoloji Merkezi ve uzay ajansına genel bakış.' },
@@ -568,6 +595,31 @@ export function createHomeCityWebGL({
     { preset: 'tua', title: 'Türkiye Uzay Ajansı', desc: 'Görev Kontrol Merkezi, İMECE ve Türksat 6A yörüngeleri ve 11 uzay deneyi.' },
     { preset: 'ty100', title: 'Türkiye Yüzyılı Teknoloji Merkezi', desc: `Gözlemevi ile Halka arasındaki sergi hangarında ${TY100_DRAWER_PROJECTS.length} millî teknoloji projesi.` }
   ];
+  const TOUR_BY_PRESET = new Map(TOUR_STOPS.map((s) => [s.preset, s]));
+  const TOUR_ROUTES = {
+    all: { label: 'Tüm Kampüs', stops: TOUR_STOPS },
+    space: {
+      label: 'Uzay & Havacılık',
+      stops: ['tua', 'gozlem', 'ty100', 'halka'].map((p) => TOUR_BY_PRESET.get(p)).filter(Boolean)
+    },
+    energy: {
+      label: 'Enerji & Akışkanlar',
+      stops: ['saat', 'dalga', 'ty100', 'lab'].map((p) => TOUR_BY_PRESET.get(p)).filter(Boolean)
+    },
+    history: {
+      label: 'Bilim Tarihi',
+      stops: [
+        TOUR_BY_PRESET.get('muze'),
+        { preset: 'meydan', title: 'Ay Yıldız Meydanı', desc: 'Kampüsün kalbi; bilim tarihi, sanat ve buluşma ekseni.' },
+        TOUR_BY_PRESET.get('gozlem'),
+        TOUR_BY_PRESET.get('halka')
+      ].filter(Boolean)
+    }
+  };
+  let activeTourRoute = 'all';
+  function getActiveTourStops() {
+    return TOUR_ROUTES[activeTourRoute]?.stops || TOUR_STOPS;
+  }
   let tourActive = false;
   let tourPaused = false;
   let tourIndex = 0;
@@ -663,6 +715,7 @@ export function createHomeCityWebGL({
     const xpEl = shellEl.querySelector('#cityQuestXp');
     if (xpEl) xpEl.textContent = `${snap.xp} XP · Pasaport ${pass.totalCollected}/${pass.totalPossible} Kart`;
     const passEl = shellEl.querySelector('#cityPassportGrid');
+    syncStatusPill();
     if (passEl && pass.worlds?.length) {
       passEl.innerHTML = pass.worlds.map((w) => `
         <button type="button" class="cqp-pass-chip ${w.collected >= w.total ? 'is-complete' : ''}" data-passport-world="${w.id}">
@@ -692,7 +745,7 @@ export function createHomeCityWebGL({
         </div>
         <p class="cq-desc">${escapeHtml(q.desc)}</p>
         <div class="cq-meta">
-          ${stations.some(s=>s.id===q.id)?`<button data-experiment="${q.id}" class="city-tour-btn">Deneye git</button>`:''}
+          ${stations.some(s=>s.id===q.id)?`<button type="button" data-experiment="${q.id}" class="city-tour-btn">Deneye git</button>`:''}
           <span class="cq-tag">${escapeHtml(q.badge)}</span>
           <span class="cq-prog">${q.current}/${q.target}</span>
         </div>
@@ -769,9 +822,46 @@ export function createHomeCityWebGL({
     }
   }
 
+  function focusFieldStation(s) {
+    const fieldOfView = Math.min(92, Math.max(45, 49 / (camera?.aspect || 1)));
+    flyCameraTo([s.x + (s.x > 221 ? -11 : 11), 19, s.z + 32], [s.x, 8, s.z], 0.85, fieldOfView);
+  }
+
+  function setLessonMode(enabled, userAction=false) {
+    lessonMode=enabled;
+    shellEl.dataset.activity=enabled?'lesson':'explore';
+    const selector=shellEl.querySelector('#cityLearningMode');
+    selector.value=shellEl.dataset.activity;
+    field.setLesson(enabled);
+    if(userAction)cityModeStorage.write(selector.value);
+    if(enabled) {
+      setQuestsPanelOpen(false);
+      if(userAction){
+        stopCampusTour({announce:false});
+        exitWalkMode();
+        field.open();
+        focusFieldStation(field.station());
+      }
+    } else if(userAction){
+      field.close();
+      selector.focus({preventScroll:true});
+    }
+  }
+
+  function dismissCampusDrawer() {
+    if (!activeCityId) return;
+    activeCityId = null;
+    renderDrawer();
+    refreshCounts();
+  }
+
   function setQuestsPanelOpen(next) {
+    if(next && lessonMode)return;
     questsPanelOpen = Boolean(next);
-    if(next) field?.close();
+    if (next) {
+      dismissCampusDrawer();
+      field?.close();
+    }
     const panel = shellEl?.querySelector('#cityQuestsPanel');
     const btn = shellEl?.querySelector('#btnCityQuests');
     if (panel) {
@@ -1004,7 +1094,7 @@ export function createHomeCityWebGL({
         ctx.fillStyle = '#94a3b8';
         ctx.font = '500 11.5px ui-monospace, monospace';
         const modeTag = lightingMode === 'night' ? 'GECE' : (lightingMode === 'dusk' ? 'GÜNBATIMI' : 'GÜNDÜZ');
-        ctx.fillText(`TYMM Sanal Fizik Laboratuarı · ${modeTag}`, w - boxW - padX + 16, h - boxH - padY + 42);
+        ctx.fillText(`TYMM Sanal Fizik Laboratuvarı · ${modeTag}`, w - boxW - padX + 16, h - boxH - padY + 42);
         ctx.restore();
       }
       if (photoMode && shellEl) {
@@ -1067,7 +1157,7 @@ export function createHomeCityWebGL({
   let canvasEl = null;
   let labelsLayerEl = null;
   let drawerEl = null;
-  let dockRowEl = null;
+
   let minimapCanvasEl = null;
   let minimapCtx = null;
   let minimapBgCanvas = null;
@@ -1084,6 +1174,7 @@ export function createHomeCityWebGL({
 
   function getEffectiveQuality() {
     if (qualityLevel && QUALITY_META[qualityLevel]) return qualityLevel;
+    if(typeof navigator!=='undefined' && (navigator.deviceMemory<=2 || navigator.hardwareConcurrency<=2)) return 'low';
     return (deviceProfile?.isPhone || deviceProfile?.isTablet || (deviceProfile?.shadowMapSize || 2048) <= 1024)
       ? 'medium'
       : 'high';
@@ -1172,6 +1263,48 @@ export function createHomeCityWebGL({
     }
   }
 
+  // Only explicit exits from a hall launched by the school return there.
+  // Programmatic closes (e.g. starting a simulation) must not reopen it.
+  let returnToSchool = false;
+  function openCampusInterior(kind) {
+    const halls = { museum: openMuseum, tua: openTua, ty100: openTy100, sandbox: openSandbox3D };
+    if (!Object.hasOwn(halls, kind)) return onOpenCampus?.();
+    returnToSchool = true;
+    halls[kind]();
+  }
+
+  function releaseInteriorOnExit(kind) {
+    queueMicrotask(() => {
+      if (kind === 'museum' && museumInteriorCtrl && !museumInteriorCtrl.isOpen?.()) {
+        museumInteriorCtrl.dispose?.();
+        museumInteriorCtrl = null;
+      } else if (kind === 'tua' && tuaMissionCtrl && !tuaMissionCtrl.isOpen?.()) {
+        tuaMissionCtrl.dispose?.();
+        tuaMissionCtrl = null;
+      } else if (kind === 'sandbox' && sandboxLabCtrl && !sandboxLabCtrl.isOpen?.()) {
+        sandboxLabCtrl.dispose?.();
+        sandboxLabCtrl = null;
+      } else if (kind === 'ty100' && ty100PavilionCtrl && !ty100PavilionCtrl.isOpen?.()) {
+        ty100PavilionCtrl.dispose?.();
+        ty100PavilionCtrl = null;
+      }
+      const anyOpen = Boolean(
+        museumInteriorCtrl?.isOpen?.() ||
+        tuaMissionCtrl?.isOpen?.() ||
+        sandboxLabCtrl?.isOpen?.() ||
+        ty100PavilionCtrl?.isOpen?.()
+      );
+      if (!anyOpen && openState) {
+        if (returnToSchool) {
+          returnToSchool = false;
+          onOpenCampus?.();
+        } else {
+          onBackToClassic?.();
+        }
+      }
+    });
+  }
+
   async function openMuseumInterior(scientistId = null) {
     if (!shellEl) return;
     closeOtherInteriors('museum');
@@ -1199,6 +1332,7 @@ export function createHomeCityWebGL({
               syncHudMode(false);
               questTracker.syncInteriorPassportProgress();
               renderQuestsPanel();
+              releaseInteriorOnExit('museum');
               resumeLoopIfAllowed();
               syncAmbientPlayback();
             }
@@ -1217,7 +1351,7 @@ export function createHomeCityWebGL({
     }
   }
 
-  async function openTuaMissionCenter(stationId = 'orbit') {
+  async function openTuaMissionCenter(stationId = 'overview') {
     if (!shellEl) return;
     closeOtherInteriors('tua');
     const seq = ++tuaOpenSeq;
@@ -1249,6 +1383,7 @@ export function createHomeCityWebGL({
               syncHudMode(false);
               questTracker.syncInteriorPassportProgress();
               renderQuestsPanel();
+              releaseInteriorOnExit('tua');
               resumeLoopIfAllowed();
               syncAmbientPlayback();
             }
@@ -1297,6 +1432,7 @@ export function createHomeCityWebGL({
               syncHudMode(false);
               questTracker.syncInteriorPassportProgress();
               renderQuestsPanel();
+              releaseInteriorOnExit('sandbox');
               resumeLoopIfAllowed();
               syncAmbientPlayback();
             }
@@ -1350,6 +1486,7 @@ export function createHomeCityWebGL({
               syncHudMode(false);
               questTracker.syncInteriorPassportProgress();
               renderQuestsPanel();
+              releaseInteriorOnExit('ty100');
               resumeLoopIfAllowed();
               syncAmbientPlayback();
             }
@@ -1411,8 +1548,12 @@ export function createHomeCityWebGL({
       rail.classList.remove('mobile-open');
       if (toggleBtn) {
         toggleBtn.setAttribute('aria-expanded', 'false');
-        toggleBtn.textContent = 'Araçlar ▴';
+        toggleBtn.classList.remove('active');
       }
+    }
+    const clockWrap = shellEl?.querySelector('#cityClockWrap');
+    if (timePopoverOpen && clockWrap && !clockWrap.contains(ev.target)) {
+      setTimePopoverOpen(false);
     }
   }
 
@@ -1485,66 +1626,116 @@ export function createHomeCityWebGL({
         <img class="city-loading-preview" data-src="assets/models/ege-campus-preview.webp?v=${CAMPUS_ASSET_REVISION}" alt="" hidden>
         <div class="city-labels-layer" aria-hidden="false"></div>
 
-        <header class="city-topbar">
-          <div class="city-topbar-left">
-            <div class="city-brand">
-              ${getCampusIconEmblem('brand', '#0F6B63', 'brand')}
-              <span class="city-brand-title">Fizik Şehri</span>
+        <header class="city-topbar city-topbar-lg3">
+          <div class="city-navigation city-lg-top-cluster">
+            <div class="city-global-search lg-surface lg-pill" id="cityGlobalSearchWrap">
+              <button type="button" id="btnCitySearchOrb" class="city-lg-search-orb" aria-label="Deney ara" title="Deney ara (/)">
+                <svg class="city-gs-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <input type="search" id="cityGlobalSearchInput" placeholder="193 deneyde ara…" aria-label="Tüm şehirde deney ara" autocomplete="off" />
+              <kbd aria-hidden="true">/</kbd>
+              <div id="cityGlobalSearchResults" class="city-global-results lg-surface" role="listbox" aria-hidden="true"></div>
             </div>
-            <div class="city-global-search" id="cityGlobalSearchWrap">
-              <svg class="city-gs-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.8"/>
-                <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              </svg>
-              <input type="search" id="cityGlobalSearchInput" placeholder="Deney ara (Hooke, Ayna, Basınç...)" aria-label="Tüm şehirde deney ara" autocomplete="off" />
-              <div id="cityGlobalSearchResults" class="city-global-results" role="listbox" aria-hidden="true"></div>
-            </div>
-          </div>
 
-          <div class="city-grade-bar" role="group" aria-label="Sınıf ve özel kampüsler">
-            <button type="button" class="city-chip active" data-city-jump="overview" aria-pressed="true">Şehir</button>
-            <button type="button" class="city-chip" data-city-jump="grade9" aria-pressed="false">9. Sınıf</button>
-            <button type="button" class="city-chip" data-city-jump="grade10" aria-pressed="false">10. Sınıf</button>
-            <button type="button" class="city-chip" data-city-jump="grade11" aria-pressed="false">11. Sınıf</button>
-            <button type="button" class="city-chip" data-city-jump="grade12" aria-pressed="false">12. Sınıf</button>
-            <details class="city-campus-menu" id="cityCampusMenu">
-              <summary class="city-chip city-campus-summary">Kampüsler ▾</summary>
-              <div class="city-campus-panel" role="menu" aria-label="Kampüs yapıları">
-                <button type="button" class="city-campus-item" data-city-jump="museum" aria-pressed="false">${getCampusIconEmblem('museum', '#D97706', 'sm')}<span class="city-campus-item-label">Bilim Müzesi</span><span class="city-campus-item-count" data-campus-count="museum"></span></button>
-                <button type="button" class="city-campus-item" data-city-jump="sandbox" aria-pressed="false">${getCampusIconEmblem('sandbox', '#10B981', 'sm')}<span class="city-campus-item-label">Deneyap Atölyesi</span><span class="city-campus-item-count" data-campus-count="sandbox"></span></button>
-                <button type="button" class="city-campus-item" data-city-jump="tua" aria-pressed="false">${getCampusIconEmblem('observatory', '#0EA5E9', 'sm')}<span class="city-campus-item-label">Türkiye Uzay Ajansı</span><span class="city-campus-item-count" data-campus-count="tua"></span></button>
-                <button type="button" class="city-campus-item" data-city-jump="ty100" aria-pressed="false">${getCampusIconEmblem('structures', '#DC2626', 'sm')}<span class="city-campus-item-label">Türkiye Yüzyılı Teknoloji Merkezi</span><span class="city-campus-item-count" data-campus-count="ty100"></span></button>
-                <button type="button" class="city-campus-item" data-city-jump="preset:meydan" aria-pressed="false">${getCampusIconEmblem('brand', '#0F6B63', 'sm')}<span class="city-campus-item-label">Açı · Merkez Meydan</span></button>
-                <button type="button" class="city-campus-item" data-city-jump="preset:tren" aria-pressed="false">${getCampusIconEmblem('transport', '#C8782D', 'sm')}<span class="city-campus-item-label">Açı · Monoray Tren</span></button>
-                <button type="button" class="city-campus-item" data-city-jump="preset:ters" aria-pressed="false">${getCampusIconEmblem('optics', '#0284C7', 'sm')}<span class="city-campus-item-label">Açı · Ters Panorama</span></button>
-                <button type="button" class="city-campus-item" data-city-jump="preset:kus" aria-pressed="false">${getCampusIconEmblem('aero', '#0891B2', 'sm')}<span class="city-campus-item-label">Açı · Kuşbakışı</span></button>
+            <div class="city-lg-top-pill lg-surface lg-pill">
+              <div class="city-grade-bar" role="group" aria-label="Sınıf ve özel kampüsler">
+                <details class="city-campus-menu" id="cityCampusMenu">
+                  <summary class="city-chip city-campus-summary" title="Kampüsler"><svg class="nav-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9 12 3l10 6H2Zm3 3v6m5-6v6m4-6v6m5-6v6M3 21h18"/></svg><span>Kampüsler</span></summary>
+                  <div class="city-campus-panel lg-surface" role="group" aria-label="Sınıflar ve kampüsler">
+                    <div class="city-grade-options">
+                      <button type="button" class="city-chip active" data-city-jump="overview" aria-pressed="true">Şehir</button>
+                      <button type="button" class="city-chip" data-city-jump="grade9" aria-pressed="false">9. Sınıf</button>
+                      <button type="button" class="city-chip" data-city-jump="grade10" aria-pressed="false">10. Sınıf</button>
+                      <button type="button" class="city-chip" data-city-jump="grade11" aria-pressed="false">11. Sınıf</button>
+                      <button type="button" class="city-chip" data-city-jump="grade12" aria-pressed="false">12. Sınıf</button>
+                    </div>
+                    <button type="button" class="city-campus-item" data-city-jump="museum" aria-pressed="false">${getCampusIconEmblem('museum', '#D97706', 'sm')}<span class="city-campus-item-label">Bilim Müzesi</span><span class="city-campus-item-count" data-campus-count="museum"></span></button>
+                    <button type="button" class="city-campus-item" data-city-jump="sandbox" aria-pressed="false">${getCampusIconEmblem('sandbox', '#10B981', 'sm')}<span class="city-campus-item-label">Deneyap Atölyesi</span><span class="city-campus-item-count" data-campus-count="sandbox"></span></button>
+                    <button type="button" class="city-campus-item" data-city-jump="tua" aria-pressed="false">${getCampusIconEmblem('observatory', '#0EA5E9', 'sm')}<span class="city-campus-item-label">Türkiye Uzay Ajansı</span><span class="city-campus-item-count" data-campus-count="tua"></span></button>
+                    <button type="button" class="city-campus-item" data-city-jump="ty100" aria-pressed="false">${getCampusIconEmblem('structures', '#DC2626', 'sm')}<span class="city-campus-item-label">Türkiye Yüzyılı Teknoloji Merkezi</span><span class="city-campus-item-count" data-campus-count="ty100"></span></button>
+                    <button type="button" class="city-campus-item" data-city-jump="preset:meydan" aria-pressed="false">${getCampusIconEmblem('brand', '#0F6B63', 'sm')}<span class="city-campus-item-label">Açı · Merkez Meydan</span></button>
+                    <button type="button" class="city-campus-item" data-city-jump="preset:tren" aria-pressed="false">${getCampusIconEmblem('transport', '#C8782D', 'sm')}<span class="city-campus-item-label">Açı · Monoray Tren</span></button>
+                    <button type="button" class="city-campus-item" data-city-jump="preset:ters" aria-pressed="false">${getCampusIconEmblem('optics', '#0284C7', 'sm')}<span class="city-campus-item-label">Açı · Ters Panorama</span></button>
+                    <button type="button" class="city-campus-item" data-city-jump="preset:kus" aria-pressed="false">${getCampusIconEmblem('aero', '#0891B2', 'sm')}<span class="city-campus-item-label">Açı · Kuşbakışı</span></button>
+                  </div>
+                </details>
               </div>
-            </details>
-          </div>
-
-          <div class="city-actions">
-            <button type="button" id="fieldButton" class="city-icon-btn" aria-controls="fieldLab">Kordon</button>
-            <button type="button" id="quayTools" class="city-icon-btn" aria-expanded="false" aria-controls="quayMenu">Gezi ▾</button>
-            <button type="button" id="btnCityQuests" class="city-icon-btn" aria-controls="cityQuestsPanel">Görevler <span id="cityQuestBtnBadge"></span></button>
-            <div class="city-light-bar" role="group" aria-label="Işık modu">
-              <button type="button" class="city-icon-btn active" data-city-light-btn="day" aria-pressed="true">Gündüz</button>
-              <button type="button" class="city-icon-btn" data-city-light-btn="dusk" aria-pressed="false">Günbatımı</button>
-              <button type="button" class="city-icon-btn" data-city-light-btn="night" aria-pressed="false">Gece</button>
-              <button type="button" class="city-icon-btn" data-city-light-btn="auto" aria-pressed="false" title="Yerel saate göre ışık seç">Oto</button>
+              <div class="city-actions">
+                <button type="button" id="fieldButton" class="city-icon-btn city-lg-accent-btn" aria-controls="fieldLab"><svg class="nav-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6m-5 0v7L4 19a1.3 1.3 0 0 0 1.2 2h13.6A1.3 1.3 0 0 0 20 19l-6-9V3M8 14h8"/></svg><span id="fieldButtonLabel">Kordon</span></button>
+                <button type="button" id="quayTools" class="city-icon-btn" aria-expanded="false" aria-controls="quayMenu" title="Gezi"><svg class="nav-glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-3 6-6 3 3-6Z"/></svg><span id="quayToolsLabel">Gezi</span></button>
+              </div>
             </div>
-            <button type="button" id="btnCityDiscovery" class="city-icon-btn" title="7 Modlu Keşif Laboratuvarını Aç">Keşif</button>
-            <button type="button" id="btnCityFullscreen" class="city-icon-btn" aria-pressed="false" title="Tam ekran aç/kapat (F)">Tam Ekran</button>
-            <button type="button" id="btnCityBackClassic" class="city-back-pill" title="2B Deney Listesine Dön">2B Görünüm</button>
+
+            <button type="button" id="btnCityBackClassic" class="city-back-pill lg-surface lg-pill lg-interactive" title="2B Deney Listesine Dön" aria-label="2B Görünüm">2B</button>
           </div>
         </header>
 
-        <nav id="quayMenu" aria-label="Gezi araçları" hidden>
-          <button id="map">Harita</button><button id="route">Rota çiz</button>
-          <button id="drive">Sürüşe başla</button><button id="overlook">Kuşbakışı</button>
+        <nav id="quayMenu" class="lg-surface" aria-label="Gezi araçları" hidden>
+          <div class="city-quay-label">Çalışma Biçimi</div>
+          <div class="city-quay-mode-row">
+            <select id="cityLearningMode" aria-label="Şehir kullanım biçimi"><option value="explore">Serbest keşif</option><option value="lesson">Ders modu</option></select>
+          </div>
+          <button type="button" id="citySwitchCampus">Lise Kampüsü · Alternatif şehir</button>
+          <button type="button" id="map">Harita</button><button type="button" id="route">Rota çiz</button>
+          <button type="button" id="drive">Sürüşe başla</button><button type="button" id="overlook">Kuşbakışı</button>
+          <button type="button" id="btnCityQuests" class="city-icon-btn" aria-controls="cityQuestsPanel">Görevler <span id="cityQuestBtnBadge"></span></button>
+          <button type="button" id="btnCityDiscovery" class="city-icon-btn" title="7 Modlu Keşif Laboratuvarını Aç">Keşif</button>
+          <div class="city-quay-label">Kamera Modu</div>
+          <div class="city-quay-group" role="group" aria-label="Kamera modu">
+            <button type="button" class="city-quay-chip active" data-cam-mode="orbit" aria-pressed="true">Orbit</button>
+            <button type="button" class="city-quay-chip" data-cam-mode="walk" aria-pressed="false">Yürüyüş</button>
+            <button type="button" class="city-quay-chip" data-cam-mode="train" aria-pressed="false">Monoray</button>
+            <button type="button" class="city-quay-chip" data-cam-mode="drone" aria-pressed="false">Drone</button>
+          </div>
+          <div class="city-quay-label">Hava Durumu</div>
+          <div class="city-quay-group" role="group" aria-label="Hava durumu">
+            <button type="button" class="city-quay-chip active" data-weather-mode="clear" aria-pressed="true">Açık</button>
+            <button type="button" class="city-quay-chip" data-weather-mode="wind" aria-pressed="false">Rüzgâr</button>
+            <button type="button" class="city-quay-chip" data-weather-mode="rain" aria-pressed="false">Yağmur</button>
+            <button type="button" class="city-quay-chip" data-weather-mode="fog" aria-pressed="false">Sis</button>
+          </div>
+          <div class="city-quay-sun">
+            <label for="citySunHourSlider"><span>Güneş Saati</span><strong id="citySunHourVal">Oto</strong></label>
+            <div class="city-quay-sun-row">
+              <input type="range" id="citySunHourSlider" min="0" max="23.75" step="0.25" value="12.5" aria-label="Canlı güneş saati" />
+              <button type="button" id="btnCitySunHourReset" class="city-quay-mini" title="Otomatik güneş açısına dön">Oto</button>
+            </div>
+          </div>
+          <div class="city-light-bar" role="group" aria-label="Işık modu">
+            <button type="button" class="city-icon-btn active" data-city-light-btn="day" aria-pressed="true">Gündüz</button>
+            <button type="button" class="city-icon-btn" data-city-light-btn="dusk" aria-pressed="false">Günbatımı</button>
+            <button type="button" class="city-icon-btn" data-city-light-btn="night" aria-pressed="false">Gece</button>
+            <button type="button" class="city-icon-btn" data-city-light-btn="auto" aria-pressed="false" title="Yerel saate göre ışık seç">Oto</button>
+          </div>
+          <div class="city-quay-label">Tematik Rotalar</div>
+          <div class="city-quay-group city-quay-routes" role="group" aria-label="Tematik tur rotaları">
+            <button type="button" class="city-quay-chip" data-tour-route="space">Uzay</button>
+            <button type="button" class="city-quay-chip" data-tour-route="energy">Enerji</button>
+            <button type="button" class="city-quay-chip" data-tour-route="history">Tarih</button>
+          </div>
+          <button type="button" id="btnCityBoardModeQuay" class="city-icon-btn" aria-pressed="false" title="4m sınıf okunurluğu ve sol dokunmatik ray">Tahta Modu</button>
+          <button type="button" id="btnCityFullscreen" class="city-icon-btn" aria-pressed="false" title="Tam ekran aç/kapat (F)">Tam Ekran</button>
         </nav>
-        <!-- KAMPÜS ARAÇLARI (Sade Alt-Sol Açılır Menü) -->
-        <button type="button" id="btnCityMobileTools" class="city-mobile-tools-toggle" aria-expanded="false" aria-controls="cityLiveTools" title="Kampüs araçlarını aç/kapat">Araçlar ▴</button>
-        <div id="cityLiveTools" class="city-live-tools" role="toolbar" aria-label="Kampüs Araçları">
+        <!-- KAMPÜS ARAÇLARI (Liquid Glass Popover — dock içindeki Araçlar küresi ile açılır) -->
+        <div id="cityLiveTools" class="city-live-tools lg-surface" role="toolbar" aria-label="Kampüs Araçları">
+          <button type="button" id="cityStatusPill" class="city-status-pill" aria-controls="cityQuestsPanel" title="Canlı şehir telemetrisi ve Ege Bilim Pasaportu">
+            <span class="csp-dot" aria-hidden="true"></span>
+            <span id="cityStatusWeather">7,2 m/s · 2,4 MW</span>
+            <span class="csp-sep" aria-hidden="true">·</span>
+            <span id="cityStatusPassport">0/32 Kart · 0 XP</span>
+          </button>
+          <button type="button" id="btnCityPhysicsLayer" class="city-tool-pill" aria-pressed="false" title="3B Fizik Vektör Katmanı ve Monoray Hız Tuzağı (L)">
+            <span class="ctp-dot"></span>Vektörler (L)
+          </button>
+          <button type="button" id="btnCitySound" class="city-tool-pill" aria-pressed="false" title="3B mekânsal şehir seslerini aç/kapat">
+            <span class="ctp-dot"></span>3B Ses
+          </button>
+          <button type="button" id="btnCityPhotoMode" class="city-tool-pill" aria-pressed="false" title="Fotoğraf ve kartpostal stüdyosu (P)">
+            <span class="ctp-dot"></span>Fotoğraf (P)
+          </button>
           <button type="button" id="btnCityQuality" class="city-tool-pill active" aria-pressed="true" title="Grafik kalitesini Düşük / Orta / Yüksek arasında değiştir (Q)">
             <span class="ctp-dot"></span>Kalite: Yüksek
           </button>
@@ -1561,10 +1752,19 @@ export function createHomeCityWebGL({
           <button type="button" id="btnCityTour" class="city-tool-pill" aria-pressed="false" title="Otomatik rehberli kampüs turunu başlat / durdur (T)">
             <span class="ctp-dot"></span>Tur
           </button>
+          <button type="button" id="cityMapToggle" class="city-tool-pill" aria-pressed="false" aria-controls="cityMinimapWrap">Mini harita</button>
           <button type="button" id="btnCityResetCam" class="city-tool-pill" title="Genel Bakışa Dön (R)">Genel Bakış</button>
           <button type="button" id="btnCityShortcuts" class="city-tool-pill" aria-haspopup="dialog" aria-controls="cityShortcutsModal" title="Klavye kısayolları listesini aç (?)">
             <span class="ctp-kbd" aria-hidden="true">?</span>Kısayollar
           </button>
+          <div class="city-daily city-daily-popover">
+            <svg class="city-daily-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M14 6h12m-9 0v10L8 31q-1 3 3 3h18q4 0 3-3l-9-15V6M13 23q4-3 8 0t6 0"/>
+              <circle cx="17" cy="28" r="1"/><circle cx="22" cy="19" r="1"/>
+            </svg>
+            <div><small id="cityDailyLabel"></small><strong id="cityDailyTitle"></strong></div>
+            <button type="button" id="cityDailyGo"><b id="cityDailyAction"></b> <span aria-hidden="true">→</span></button>
+          </div>
         </div>
 
         <!-- SAHA GÖREVLERİ & CANLI FİZİK KONTROL PANELİ -->
@@ -1620,12 +1820,12 @@ export function createHomeCityWebGL({
           </div>
           <div class="cmh-actions">
             <span id="walkKit" hidden>
-              <button class="city-tour-btn" id="walkView">3. kişi</button>
-              <button class="city-tour-btn" id="walkRide">Yaya</button>
-              <button class="city-tour-btn" id="cargo">Sandık</button>
-              <button class="city-tour-btn" id="walkBrake" aria-pressed="false" hidden>Fren</button>
+              <button type="button" class="city-tour-btn" id="walkView">3. kişi</button>
+              <button type="button" class="city-tour-btn" id="walkRide">Yaya</button>
+              <button type="button" class="city-tour-btn" id="cargo">Sandık</button>
+              <button type="button" class="city-tour-btn" id="walkBrake" aria-pressed="false" hidden>Fren</button>
               <button class="city-tour-btn" id="carRepair" type="button" hidden>Onar</button>
-              <button class="city-tour-btn" id="walkJump">Zıpla</button>
+              <button type="button" class="city-tour-btn" id="walkJump">Zıpla</button>
               <input type="color" value="#f27438" id="walkColor" aria-label="Karakter rengi">
             </span>
             <button type="button" id="btnCityTrainPov" class="city-tour-btn" hidden>Sürücü Kabini</button>
@@ -1689,7 +1889,15 @@ export function createHomeCityWebGL({
 
         <div id="cityTourBar" class="city-tour-bar" role="region" aria-label="Rehberli kampüs turu" hidden>
           <div class="city-tour-meta">
-            <span id="cityTourStep" class="city-tour-step">1 / 9</span>
+            <div class="city-tour-head-row">
+              <span id="cityTourStep" class="city-tour-step">1 / 9</span>
+              <div class="city-tour-routes" role="group" aria-label="Tur rotası seçimi">
+                <button type="button" class="city-tour-route-chip active" data-tour-route="all">Tümü</button>
+                <button type="button" class="city-tour-route-chip" data-tour-route="space">Uzay</button>
+                <button type="button" class="city-tour-route-chip" data-tour-route="energy">Enerji</button>
+                <button type="button" class="city-tour-route-chip" data-tour-route="history">Tarih</button>
+              </div>
+            </div>
             <strong id="cityTourTitle"></strong>
             <p id="cityTourDesc"></p>
           </div>
@@ -1745,9 +1953,176 @@ export function createHomeCityWebGL({
           <canvas id="cityMinimapCanvas" width="168" height="122" title="Haritaya tıklayarak o noktaya uçun"></canvas>
         </div>
 
-        <nav class="city-dock" aria-label="Ortak kampüsler">
-          <div class="city-dock-row"></div>
-        </nav>
+        <section class="city-dock city-dock-lg3" aria-label="Hızlı erişim ve zaman kontrolü">
+          <div id="cityWelcomeStrip" class="city-welcome-strip" role="region" aria-label="Hızlı başlangıç" hidden>
+            <span class="cws-label">Nereden başlamak istersin?</span>
+            <div class="cws-actions">
+              <button type="button" class="cws-btn" data-welcome-action="classes">Sınıf Deneyleri</button>
+              <button type="button" class="cws-btn" data-welcome-action="tour">3B Tur Başlat</button>
+              <button type="button" class="cws-btn" data-welcome-action="field">Kordon’da Ölçüm</button>
+            </div>
+            <button type="button" id="btnCityWelcomeClose" class="cws-close" aria-label="Hızlı başlangıç şeridini kapat">✕</button>
+          </div>
+
+          <div id="cityClockWrap" class="city-clock-wrap">
+            <div id="cityTimePopover" class="city-time-popover lg-surface lg-pill" role="dialog" aria-label="24 saatlik güneş ve gece/gündüz saati" hidden>
+              <div class="ctp-dial-head">
+                <span>Gökyüzü Saati</span>
+                <strong id="cityDialPhase">Gündüz</strong>
+              </div>
+              <svg id="cityTimeDialSvg" class="city-time-dial-svg" viewBox="0 0 168 168" role="slider" aria-label="Zamanı sürükleyerek değiştir" aria-valuemin="0" aria-valuemax="24" aria-valuenow="12.5" tabindex="0">
+                <defs>
+                  <linearGradient id="citySkyArcGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#f59e0b"/>
+                    <stop offset="28%" stop-color="#38bdf8"/>
+                    <stop offset="52%" stop-color="#fb923c"/>
+                    <stop offset="76%" stop-color="#312e81"/>
+                    <stop offset="100%" stop-color="#f59e0b"/>
+                  </linearGradient>
+                  <filter id="cityOrbGlow" x="-40%" y="-40%" width="180%" height="180%">
+                    <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+                <!-- Subtle face plate -->
+                <circle cx="84" cy="84" r="70" fill="rgba(15,23,42,0.14)" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+                <!-- 24h orbital gradient ring -->
+                <circle cx="84" cy="84" r="60" fill="none" stroke="url(#citySkyArcGrad)" stroke-width="10" stroke-linecap="round" opacity="0.88"/>
+                <circle cx="84" cy="84" r="60" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+                <!-- Cardinal ticks & labels -->
+                <g class="city-dial-labels" font-size="9.5" font-weight="700" text-anchor="middle" fill="currentColor" opacity="0.82">
+                  <text x="84" y="12">12</text>
+                  <text x="157" y="87">18</text>
+                  <text x="84" y="163">00</text>
+                  <text x="11" y="87">06</text>
+                </g>
+                <!-- Analog clock hands -->
+                <line id="cityDialHandHour" x1="84" y1="84" x2="84" y2="54" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+                <line id="cityDialHandMin" x1="84" y1="84" x2="84" y2="42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+                <circle cx="84" cy="84" r="3.5" fill="currentColor"/>
+                <!-- Center digital readout -->
+                <rect x="52" y="96" width="64" height="22" rx="11" fill="rgba(15,23,42,0.34)"/>
+                <text id="cityDialReadout" x="84" y="111" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff" style="font-variant-numeric:tabular-nums">12:30</text>
+                <!-- Draggable Sun/Moon orb handle -->
+                <g id="cityDialHandle" transform="translate(84,24)" filter="url(#cityOrbGlow)">
+                  <circle r="10.5" fill="#fbbf24" stroke="#ffffff" stroke-width="2"/>
+                  <circle id="cityDialHandleCore" r="4" fill="#fffbeb"/>
+                </g>
+              </svg>
+              <button type="button" id="btnCityDialContext" class="ctp-context-btn" title="Bu saatte öne çıkan deney alanına git">
+                <span class="ctp-ctx-dot" aria-hidden="true"></span>
+                <span id="cityDialContextText">Gündüz · Kordon &amp; Mekanik</span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <div class="ctp-presets" role="group" aria-label="Hızlı saat seçimi">
+                <button type="button" class="ctp-preset-btn" data-time-preset="8">Sabah</button>
+                <button type="button" class="ctp-preset-btn" data-time-preset="13">Öğle</button>
+                <button type="button" class="ctp-preset-btn" data-time-preset="18.5">Batım</button>
+                <button type="button" class="ctp-preset-btn" data-time-preset="22.5">Gece</button>
+                <button type="button" class="ctp-preset-btn" data-time-preset="auto">Oto</button>
+              </div>
+            </div>
+            <button type="button" id="btnCityTimeDial" class="city-clock-orb lg-surface lg-pill lg-interactive" aria-expanded="false" aria-controls="cityTimePopover" title="Zamanı ve gece/gündüz modunu değiştir">
+              <svg class="city-clock-mini-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.65"/>
+                <line id="cityMiniHandHour" x1="12" y1="12" x2="12" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <line id="cityMiniHandMin" x1="12" y1="12" x2="12" y2="5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+                <circle id="cityMiniOrbDot" cx="12" cy="2.5" r="2.2" fill="#fbbf24"/>
+              </svg>
+              <span id="cityClockDigital" class="city-clock-digital">12:30</span>
+            </button>
+          </div>
+
+          <nav id="cityPortalStrip" class="city-portal-strip lg-surface lg-pill" aria-label="3B iç mekânlara hızlı geçiş">
+            <span id="cityDockLens" class="city-dock-lens" aria-hidden="true"></span>
+            <button type="button" class="city-portal-btn active" data-portal-tab="city">Şehir</button>
+            <button type="button" class="city-portal-btn" data-portal-open="museum" data-portal-tab="museum">Müze</button>
+            <button type="button" class="city-portal-btn" data-portal-open="tua" data-portal-tab="tua">TUA</button>
+            <button type="button" class="city-portal-btn" data-portal-open="ty100" data-portal-tab="ty100">TY100</button>
+            <button type="button" class="city-portal-btn" data-portal-open="sandbox" data-portal-tab="sandbox">Atölye</button>
+            <button type="button" id="btnCityResumeSim" class="city-portal-btn city-portal-resume" hidden></button>
+          </nav>
+
+          <button type="button" id="btnCityMobileTools" class="city-mobile-tools-toggle city-tools-orb lg-surface lg-pill lg-interactive" aria-expanded="false" aria-controls="cityLiveTools" aria-label="Kampüs araçları" title="Kampüs araçları ve Günün Deneyi">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 17h16M9 4v6M15 14v6"/>
+            </svg>
+          </button>
+        </section>
+
+        <!-- AKILLI TAHTA STÜDYO RAYI & RADYAL DERS ÇAPASI (Sadece Tahta Modu açıkken görünür) -->
+        <aside id="cityBoardRail" class="city-board-rail" aria-label="Akıllı tahta hızlı erişim rayı">
+          <div class="cbr-group">
+            <button type="button" class="cbr-btn cbr-primary" data-board-action="radial" aria-expanded="false" aria-controls="cityBoardRadial" title="9–12. Sınıf Radyal Ders Çapası">
+              <strong>9–12</strong>
+            </button>
+            <button type="button" class="cbr-btn" data-board-action="interiors" aria-expanded="false" aria-controls="cityBoardSalons" title="3B Salonlar (Müze, TUA, TY100, Atölye)">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 4l9 6H3Z"/><path d="M5 10v8m5-8v8m4-8v8m5-8v8M3 20h18"/></svg>
+              <span>Salon</span>
+            </button>
+            <button type="button" class="cbr-btn" data-board-action="kordon" title="Kordon Saha Deneyleri">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6m-5 0v6L5 19a1.2 1.2 0 0 0 1 2h12a1.2 1.2 0 0 0 1-2l-5-10V3"/></svg>
+              <span>Kordon</span>
+            </button>
+            <button type="button" class="cbr-btn" data-board-action="draw" title="Kalem / Lazer İşaretçi">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              <span>Kalem</span>
+            </button>
+          </div>
+          <div class="cbr-group">
+            <button type="button" class="cbr-btn cbr-clock" data-board-action="clock" title="Gökyüzü Saati (Gece / Gündüz)">
+              <span class="cbr-orb" id="cityBoardOrbDot" aria-hidden="true"></span>
+              <span id="cityBoardClock">12:30</span>
+            </button>
+            <button type="button" class="cbr-btn" data-board-action="exit-board" title="Liquid Glass Görünümüne Dön">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              <span>Çık</span>
+            </button>
+            <button type="button" class="cbr-btn cbr-2d" data-board-action="2d" title="2B Deney Listesine Dön">
+              <strong>2B</strong>
+            </button>
+          </div>
+        </aside>
+
+        <div id="cityBoardRadial" class="city-board-radial" role="dialog" aria-label="Radyal Ders Çapası (9–12. Sınıf)" hidden>
+          <button type="button" class="cbrad-center" data-radial-grade="overview">Şehir</button>
+          <button type="button" class="cbrad-slice cbrad-n" data-radial-grade="grade9" style="--slice-col:#0EA5E9">9. Sınıf</button>
+          <button type="button" class="cbrad-slice cbrad-e" data-radial-grade="grade10" style="--slice-col:#F59E0B">10. Sınıf</button>
+          <button type="button" class="cbrad-slice cbrad-s" data-radial-grade="grade11" style="--slice-col:#00B8D9">11. Sınıf</button>
+          <button type="button" class="cbrad-slice cbrad-w" data-radial-grade="grade12" style="--slice-col:#7C3AED">12. Sınıf</button>
+        </div>
+
+        <div id="cityBoardSalons" class="city-board-salons" role="dialog" aria-label="3B Salonlar Hızlı Seçim" hidden>
+          <button type="button" class="cbs-tile" data-board-salon="museum" style="--tile-col:#D97706">
+            <strong>Bilim Müzesi</strong><span>50 Portre &amp; Sarkaç</span>
+          </button>
+          <button type="button" class="cbs-tile" data-board-salon="tua" style="--tile-col:#0EA5E9">
+            <strong>Uzay Ajansı</strong><span>Görev Kontrol Merkezi</span>
+          </button>
+          <button type="button" class="cbs-tile" data-board-salon="ty100" style="--tile-col:#DC2626">
+            <strong>TY100 Merkezi</strong><span>17 Millî Teknoloji Projesi</span>
+          </button>
+          <button type="button" class="cbs-tile" data-board-salon="sandbox" style="--tile-col:#10B981">
+            <strong>Deneyap Atölyesi</strong><span>3B Fizik Laboratuvarı</span>
+          </button>
+        </div>
+
+        <!-- SİNEMATİK İLK AÇILIŞ PERDESİ (Tek seferlik; tıkla & eriyerek kaybolsun) -->
+        <div id="cityCinemaIntro" class="city-cinema-intro" role="dialog" aria-modal="true" aria-labelledby="cityCinemaTitle"${cinemaIntroSeen ? ' hidden' : ''}>
+          <div class="cci-top-meta">
+            <span>TYMM · 3B SANAL FİZİK KAMPÜSÜ</span>
+            <span id="cityCinemaClock">12:30 · Gündüz</span>
+          </div>
+          <div class="cci-card">
+            <h1 id="cityCinemaTitle" class="cci-title">Ege XX</h1>
+            <p id="cityCinemaSub" class="cci-sub">193 simülasyon, 4 etkileşimli 3B salon ve Kordon saha laboratuvarı.</p>
+            <div class="cci-actions">
+              <button type="button" class="cci-btn cci-btn-primary" data-cinema-action="explore">Keşfe Başla</button>
+              <button type="button" class="cci-btn cci-btn-glass lg-surface" data-cinema-action="classes">Sınıf Deneyleri</button>
+              <button type="button" class="cci-btn cci-btn-ghost" data-cinema-action="board">Akıllı Tahta Modu</button>
+            </div>
+          </div>
+        </div>
 
         <aside id="cityDrawer" class="city-drawer" aria-hidden="true" inert aria-label="Kampüs ve deneyler">
           <div class="city-drawer-head">
@@ -1781,7 +2156,7 @@ export function createHomeCityWebGL({
     canvasEl = shellEl.querySelector('.city-canvas');
     labelsLayerEl = shellEl.querySelector('.city-labels-layer');
     drawerEl = shellEl.querySelector('#cityDrawer');
-    dockRowEl = shellEl.querySelector('.city-dock-row');
+
     minimapCanvasEl = shellEl.querySelector('#cityMinimapCanvas');
     minimapCtx = minimapCanvasEl ? minimapCanvasEl.getContext('2d') : null;
     minimapModeEl = shellEl.querySelector('#cityMinimapMode');
@@ -1792,9 +2167,14 @@ export function createHomeCityWebGL({
     hoverTipTitleEl = hoverTipEl?.querySelector('.cht-title') || null;
     syncQualityBtn();
     syncLightingBtns();
+    syncAmbientPlayback();
+    syncStatusPill();
+    syncClockUI();
+    syncResumeSimBtn();
     syncCleanViewUi();
+    requestAnimationFrame(() => syncDockLens(activeDockTab));
 
-    buildDockAndPins();
+    buildCampusPins();
     boardOverlayCtrl = createCityBoardOverlay(shellEl, {
       onActiveChange: (isOn) => {
         const active = Boolean(isOn);
@@ -1815,68 +2195,260 @@ export function createHomeCityWebGL({
     mounted = true;
   }
 
-  function buildDockAndPins() {
-    dockRowEl.innerHTML = '';
+  const SPECIAL_PIN_LABELS = {
+    museum: 'Bilim Müzesi',
+    sandbox: 'Deneyap',
+    tua: 'Uzay Ajansı',
+    ty100: 'Teknoloji M.'
+  };
+
+  function openSpecialInterior(id) {
+    if (id === 'museum') openMuseumInterior(null);
+    else if (id === 'tua') openTuaMissionCenter('overview');
+    else if (id === 'ty100') openTy100Pavilion(null);
+    else if (id === 'sandbox') openSandboxLab('pendulum');
+  }
+
+  function preloadSpecialInterior(id) {
+    if (id === 'museum') {
+      preloadMuseumInteriorModule().catch(() => {});
+      preloadScientistPortraits();
+    } else if (id === 'tua') {
+      preloadTuaMissionModule().catch(() => {});
+    } else if (id === 'sandbox') {
+      preloadSandboxLabModule().catch(() => {});
+    } else if (id === 'ty100') {
+      preloadTy100PavilionModule().catch(() => {});
+    }
+  }
+
+  function syncStatusPill(windTel = null) {
+    if (!shellEl) return;
+    if (windTel) lastWindTel = windTel;
+    const wEl = shellEl.querySelector('#cityStatusWeather');
+    if (wEl) {
+      const wLabel = WEATHER_LABELS[weatherMode] || 'Açık';
+      const w = lastWindTel;
+      const windStr = w ? `${String(w.windMs).replace('.', ',')} m/s · ${String(w.totalMw).replace('.', ',')} MW` : '7,2 m/s · 2,4 MW';
+      wEl.textContent = `${wLabel} · ${windStr}`;
+    }
+    const pEl = shellEl.querySelector('#cityStatusPassport');
+    if (pEl) {
+      const snap = questTracker.getSnapshot();
+      const pass = snap.passport || { totalCollected: snap.collectedCards.length, totalPossible: 32 };
+      pEl.textContent = `${pass.totalCollected}/${pass.totalPossible} Kart · ${snap.xp} XP`;
+    }
+  }
+
+  function formatClockTime(hour) {
+    const norm = ((Number(hour) % 24) + 24) % 24;
+    const hh = Math.floor(norm);
+    const mm = Math.round((norm - hh) * 60) % 60;
+    const carry = Math.round((norm - hh) * 60) === 60 ? 1 : 0;
+    return `${String((hh + carry) % 24).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  }
+
+  function hourToLightingMode(hour) {
+    const h = ((Number(hour) % 24) + 24) % 24;
+    if (h >= 7.5 && h < 17.25) return 'day';
+    if ((h >= 5.5 && h < 7.5) || (h >= 17.25 && h < 19.75)) return 'dusk';
+    return 'night';
+  }
+
+  function hourToPhaseLabel(hour) {
+    const h = ((Number(hour) % 24) + 24) % 24;
+    if (h >= 5.5 && h < 7.5) return 'Şafak';
+    if (h >= 7.5 && h < 17.25) return 'Gündüz';
+    if (h >= 17.25 && h < 19.75) return 'Günbatımı';
+    return 'Gece';
+  }
+
+  function setTimePopoverOpen(next) {
+    timePopoverOpen = Boolean(next);
+    const pop = shellEl?.querySelector('#cityTimePopover');
+    const btn = shellEl?.querySelector('#btnCityTimeDial');
+    if (pop) pop.hidden = !timePopoverOpen;
+    if (btn) {
+      btn.setAttribute('aria-expanded', String(timePopoverOpen));
+      btn.classList.toggle('active', timePopoverOpen);
+    }
+    if (timePopoverOpen) {
+      const rail = shellEl?.querySelector('#cityLiveTools');
+      const toolsBtn = shellEl?.querySelector('#btnCityMobileTools');
+      if (rail?.classList.contains('mobile-open')) {
+        rail.classList.remove('mobile-open');
+        toolsBtn?.setAttribute('aria-expanded', 'false');
+        toolsBtn?.classList.remove('active');
+      }
+      const quayMenuEl = shellEl?.querySelector('#quayMenu');
+      if (quayMenuEl && !quayMenuEl.hidden) {
+        quayMenuEl.hidden = true;
+        shellEl?.querySelector('#quayTools')?.setAttribute('aria-expanded', 'false');
+      }
+      syncClockUI();
+    }
+  }
+
+  function syncClockUI() {
+    if (!shellEl) return;
+    const h = ((Number(currentClockHour) % 24) + 24) % 24;
+    const txt = formatClockTime(h);
+    const phase = hourToPhaseLabel(h);
+    const digEl = shellEl.querySelector('#cityClockDigital');
+    if (digEl) digEl.textContent = txt;
+    const readEl = shellEl.querySelector('#cityDialReadout');
+    if (readEl) readEl.textContent = txt;
+    const phaseEl = shellEl.querySelector('#cityDialPhase');
+    if (phaseEl) phaseEl.textContent = clockIsAuto ? `Oto · ${phase}` : phase;
+    const dialSvg = shellEl.querySelector('#cityTimeDialSvg');
+    if (dialSvg) dialSvg.setAttribute('aria-valuenow', h.toFixed(2));
+    const hourDeg = ((h % 12) / 12) * 360;
+    const minDeg = (h % 1) * 360;
+    const hHand = shellEl.querySelector('#cityDialHandHour');
+    const mHand = shellEl.querySelector('#cityDialHandMin');
+    if (hHand) hHand.setAttribute('transform', `rotate(${hourDeg.toFixed(1)} 84 84)`);
+    if (mHand) mHand.setAttribute('transform', `rotate(${minDeg.toFixed(1)} 84 84)`);
+    const miniH = shellEl.querySelector('#cityMiniHandHour');
+    const miniM = shellEl.querySelector('#cityMiniHandMin');
+    if (miniH) miniH.setAttribute('transform', `rotate(${hourDeg.toFixed(1)} 12 12)`);
+    if (miniM) miniM.setAttribute('transform', `rotate(${minDeg.toFixed(1)} 12 12)`);
+    // Orbital 24h handle: 00 bottom (+90°), 06 left (180°), 12 top (-90°), 18 right (0°)
+    const rad = ((h / 24) * Math.PI * 2) + Math.PI / 2;
+    const hx = 84 + 60 * Math.cos(rad);
+    const hy = 84 + 60 * Math.sin(rad);
+    const handle = shellEl.querySelector('#cityDialHandle');
+    if (handle) {
+      handle.setAttribute('transform', `translate(${hx.toFixed(1)},${hy.toFixed(1)})`);
+      const orbColor = phase === 'Gündüz' ? '#fbbf24' : (phase === 'Gece' ? '#93c5fd' : '#fb923c');
+      const coreColor = phase === 'Gündüz' ? '#fffbeb' : (phase === 'Gece' ? '#e0f2fe' : '#ffedd5');
+      handle.querySelector('circle')?.setAttribute('fill', orbColor);
+      shellEl.querySelector('#cityDialHandleCore')?.setAttribute('fill', coreColor);
+      shellEl.querySelector('#cityMiniOrbDot')?.setAttribute('fill', orbColor);
+      const boardDot = shellEl.querySelector('#cityBoardOrbDot');
+      if (boardDot) boardDot.style.background = orbColor;
+    }
+    const ctxMap = {
+      'Şafak': { text: 'Şafak · Rüzgâr & Termodinamik', action: 'grade9' },
+      'Gündüz': { text: 'Gündüz · Kordon & Mekanik', action: 'kordon' },
+      'Günbatımı': { text: 'Batım · TY100 & Optik', action: 'ty100' },
+      'Gece': { text: 'Gece · TUA & Müze Spotları', action: 'tua' }
+    };
+    const ctx = ctxMap[phase] || ctxMap['Gündüz'];
+    currentContextAction = ctx.action;
+    const ctxEl = shellEl.querySelector('#cityDialContextText');
+    if (ctxEl) ctxEl.textContent = ctx.text;
+    const boardClk = shellEl.querySelector('#cityBoardClock');
+    if (boardClk) boardClk.textContent = txt;
+    const cinClk = shellEl.querySelector('#cityCinemaClock');
+    if (cinClk) cinClk.textContent = `${txt} · ${phase}`;
+    const sunSlider = shellEl.querySelector('#citySunHourSlider');
+    const sunVal = shellEl.querySelector('#citySunHourVal');
+    if (sunSlider) sunSlider.value = String(h);
+    if (sunVal) sunVal.textContent = clockIsAuto ? 'Oto' : txt;
+    shellEl.querySelectorAll('[data-time-preset]').forEach((btn) => {
+      const pv = btn.dataset.timePreset;
+      const act = pv === 'auto' ? clockIsAuto : (!clockIsAuto && Math.abs(Number(pv) - h) < 0.6);
+      btn.classList.toggle('active', act);
+      btn.setAttribute('aria-pressed', String(act));
+    });
+  }
+
+  function applyTimeOfDay(hour, { auto = false, persist = false } = {}) {
+    const h = ((Number(hour) % 24) + 24) % 24;
+    currentClockHour = h;
+    clockIsAuto = Boolean(auto);
+    if (field?.settings) field.settings.hour = auto ? null : h;
+    egeCampus?.setSunHour?.(h);
+    const targetMode = auto ? 'auto' : hourToLightingMode(h);
+    setLightingMode(targetMode, { persist, fromClock: true });
+    syncClockUI();
+    renderSingleFrameIfPaused();
+  }
+
+  function syncDockLens(tabId = activeDockTab) {
+    activeDockTab = tabId || 'city';
+    const strip = shellEl?.querySelector('#cityPortalStrip');
+    const lens = shellEl?.querySelector('#cityDockLens');
+    if (!strip || !lens) return;
+    const btns = [...strip.querySelectorAll('[data-portal-tab]')];
+    const target = btns.find((b) => b.dataset.portalTab === activeDockTab) || btns[0];
+    if (!target) return;
+    for (const b of btns) b.classList.toggle('active', b === target);
+    const w = target.offsetWidth;
+    if (w > 0) {
+      lens.style.width = `${w}px`;
+      lens.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
+      lens.style.opacity = '1';
+    }
+  }
+
+  function getLastVisitedSimObject() {
+    const byCode = getSimByCodeMap();
+    const ext = typeof getVisitedSims === 'function' ? getVisitedSims() : null;
+    const list = [];
+    if (Array.isArray(ext)) for (const c of ext) if (c) list.push(String(c));
+    for (const c of exploredSims) if (c) list.push(String(c));
+    for (let i = list.length - 1; i >= 0; i--) {
+      const sim = byCode.get(list[i]);
+      if (sim) return sim;
+    }
+    return null;
+  }
+
+  function syncResumeSimBtn() {
+    const btn = shellEl?.querySelector('#btnCityResumeSim');
+    if (!btn) return;
+    const sim = getLastVisitedSimObject();
+    if (!sim) {
+      btn.hidden = true;
+      btn.dataset.simCode = '';
+      return;
+    }
+    const shortTitle = sim.title.length > 22 ? `${sim.title.slice(0, 21)}…` : sim.title;
+    btn.hidden = false;
+    btn.dataset.simCode = String(sim.code);
+    btn.title = `Son deneye devam et: ${sim.title} (${sim.code})`;
+    btn.innerHTML = `<span class="cpr-arrow" aria-hidden="true">↺</span>${escapeHtml(shortTitle)}`;
+  }
+
+  function buildCampusPins() {
     labelsLayerEl.innerHTML = '';
     pinEls.clear();
 
     for (const c of CITY_DESTINATIONS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'city-dock-btn';
-      btn.dataset.cityId = c.id;
-      btn.style.setProperty('--dist-accent', c.accent);
-      btn.innerHTML = `
-        ${getCampusIconEmblem(cityIconId(c.id), c.accent, 'sm')}
-        <span class="city-dock-label">${escapeHtml(c.name)}</span>
-        <span class="city-dock-count">0</span>
-      `;
-      btn.addEventListener('click', () => focusDistrict(c.id));
-      if (c.id === 'museum') {
-        const warmMuseum = () => {
-          preloadMuseumInteriorModule().catch(() => {});
-          preloadScientistPortraits();
-        };
-        btn.addEventListener('pointerenter', warmMuseum, { once: true, passive: true });
-        btn.addEventListener('focus', warmMuseum, { once: true, passive: true });
-      } else if (c.id === 'tua') {
-        const warmTua = () => {
-          preloadTuaMissionModule().catch(() => {});
-        };
-        btn.addEventListener('pointerenter', warmTua, { once: true, passive: true });
-        btn.addEventListener('focus', warmTua, { once: true, passive: true });
-      } else if (c.id === 'sandbox') {
-        const warmLab = () => {
-          preloadSandboxLabModule().catch(() => {});
-        };
-        btn.addEventListener('pointerenter', warmLab, { once: true, passive: true });
-        btn.addEventListener('focus', warmLab, { once: true, passive: true });
-      } else if (c.id === 'ty100') {
-        const warmTy100 = () => {
-          preloadTy100PavilionModule().catch(() => {});
-        };
-        btn.addEventListener('pointerenter', warmTy100, { once: true, passive: true });
-        btn.addEventListener('focus', warmTy100, { once: true, passive: true });
+      const btn = shellEl.querySelector('#cityCampusMenu [data-city-jump="' + c.id + '"]');
+      if (c.kind) {
+        const warm = () => preloadSpecialInterior(c.id);
+        btn?.addEventListener('pointerenter', warm, { once: true, passive: true });
+        btn?.addEventListener('focus', warm, { once: true, passive: true });
       }
-      if (c.kind) dockRowEl.appendChild(btn);
-
+      const isSpecial = Boolean(c.kind);
       const pin = document.createElement('button');
       pin.type = 'button';
-      pin.className = c.kind ? 'city-pin city-pin-shared' : 'city-pin';
+      pin.className = isSpecial ? 'city-pin is-special' : 'city-pin';
       pin.hidden = true;
       pin.dataset.cityId = c.id;
       pin.style.setProperty('--dist-accent', c.accent);
       pin.style.setProperty('--pin-color', c.accent);
+      const pinLabel = c.grade ? `${c.grade}. Sınıf` : (SPECIAL_PIN_LABELS[c.id] || c.name);
       pin.innerHTML = `
         ${getCampusIconEmblem(cityIconId(c.id), c.accent, 'pin')}
-        <span class="city-pin-name">${escapeHtml(c.name)}</span>
+        <span class="city-pin-name">${escapeHtml(pinLabel)}</span>
         <span class="city-pin-count">0</span>
-        ${c.kind ? '' : '<span class="city-pin-bar" aria-hidden="true"><span class="city-pin-bar-fill"></span></span>'}
+        ${isSpecial ? '' : '<span class="city-pin-bar" aria-hidden="true"><span class="city-pin-bar-fill"></span></span>'}
       `;
       pin.addEventListener('click', (ev) => {
         ev.stopPropagation();
         focusDistrict(c.id);
       });
+      if (isSpecial) {
+        pin.title = `${c.name} — Odaklanmak için tıkla, içeri girmek için çift tıkla`;
+        pin.addEventListener('dblclick', (ev) => {
+          ev.stopPropagation();
+          openSpecialInterior(c.id);
+        });
+        pin.addEventListener('pointerenter', () => preloadSpecialInterior(c.id), { once: true, passive: true });
+      }
       labelsLayerEl.appendChild(pin);
       pinEls.set(c.id, pin);
     }
@@ -1897,16 +2469,6 @@ export function createHomeCityWebGL({
       const countTxt = hideCount ? '' : (explored > 0 ? `${explored}/${total}` : String(total));
       const pinTxt = countTxt;
       const pct = total > 0 ? Math.min(100, Math.round((explored / total) * 100)) : 0;
-      const dockBtn = dockRowEl.querySelector(`.city-dock-btn[data-city-id="${c.id}"]`);
-      if (dockBtn) {
-        const cEl = dockBtn.querySelector('.city-dock-count');
-        if (cEl) {
-          cEl.textContent = countTxt;
-          cEl.hidden = !countTxt;
-        }
-        dockBtn.classList.toggle('active', activeCityId === c.id);
-        dockBtn.setAttribute('aria-pressed', String(activeCityId === c.id));
-      }
       const pin = pinEls.get(c.id);
       if (pin) {
         const cEl = pin.querySelector('.city-pin-count');
@@ -1939,14 +2501,20 @@ export function createHomeCityWebGL({
     const campusSummary = shellEl.querySelector('#cityCampusMenu > summary');
     if (campusSummary) {
       const activeObj = CITY_DESTINATIONS_BY_ID.get(activeCityId);
-      campusSummary.classList.toggle('active', Boolean(activeObj && activeObj.kind));
+      campusSummary.classList.toggle('active', Boolean(activeObj));
+      campusSummary.querySelector('span').textContent = activeObj?.grade ? activeObj.grade + '. Sınıf' : 'Kampüsler';
     }
     livingWorld?.setDistrictProgress?.(districtProgress);
+    syncResumeSimBtn();
   }
 
   const noop = () => {};
 
   function setDrawerOpen(open) {
+    if (open) {
+      if (field?.visible) field.close();
+      if (questsPanelOpen) setQuestsPanelOpen(false);
+    }
     const wasOpen = Boolean(drawerEl?.classList.contains('open'));
     if (open && !wasOpen) hudShell?.rememberFocus();
     const shouldRestoreFocus = !open && wasOpen && typeof document !== 'undefined' && drawerEl?.contains(document.activeElement);
@@ -1956,6 +2524,7 @@ export function createHomeCityWebGL({
     shellEl?.classList.toggle('drawer-open', open);
     cityStore.actions.setActiveCity(open ? activeCityId : null);
     if (shouldRestoreFocus) hudShell?.restoreFocus();
+    if (!open) requestAnimationFrame(() => syncDockLens(activeDockTab));
   }
 
   function renderDrawer() {
@@ -2137,8 +2706,8 @@ export function createHomeCityWebGL({
             <div class="city-sci-highlight"><strong>Öne Çıkan Katkı:</strong> ${escapeHtml(sc.highlight)}</div>
             <div class="city-sci-actions">
               <button type="button" class="city-sci-gallery-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M6 21V10"/><path d="M12 21V10"/><path d="M18 21V10"/><path d="M2 10l10-6 10 6z"/></svg><span>3B Galeride Gör</span></button>
-              ${linkedSim ? `<button type="button" class="city-sci-sim-btn">Deney: ${escapeHtml(linkedSim.code)} →</button>` : ''}
-              ${tuaLink ? `<button type="button" class="city-sci-tua-btn" title="${escapeHtml(tuaLink.label)}">TUA 3B →</button>` : ''}
+              ${linkedSim ? `<button type="button" class="city-sci-sim-btn">Deneyi Aç: ${escapeHtml(linkedSim.code)}</button>` : ''}
+              ${tuaLink ? `<button type="button" class="city-sci-tua-btn" title="${escapeHtml(tuaLink.label)}">TUA 3B Merkezi</button>` : ''}
             </div>
           `;
           card.querySelector('.city-sci-gallery-btn')?.addEventListener('click', () => {
@@ -2243,7 +2812,7 @@ export function createHomeCityWebGL({
               <div class="city-ty100-physics"><strong>Fizik Bağı:</strong> ${escapeHtml(proj.physics)}</div>
               <div class="city-ty100-actions">
                 <button type="button" class="city-ty100-3d-btn">3B Maketi İncele</button>
-                ${primarySim ? `<button type="button" class="city-ty100-sim-btn">Deney: ${escapeHtml(simLabel)} →</button>` : ''}
+                ${primarySim ? `<button type="button" class="city-ty100-sim-btn">Deneyi Aç: ${escapeHtml(simLabel)}</button>` : ''}
               </div>
             </div>
           `;
@@ -2384,6 +2953,7 @@ export function createHomeCityWebGL({
       b.classList.toggle('active', act);
       b.setAttribute('aria-pressed', String(act));
     });
+    syncStatusPill();
     renderSingleFrameIfPaused();
     return weatherMode;
   }
@@ -2435,7 +3005,7 @@ export function createHomeCityWebGL({
   }
 
   function worldToMinimap(wx, wz, w, h) {
-    const mx = ((wx + 260) / 520) * w;
+    const mx = ((wx + 260) / 590) * w;
     const my = ((wz + 240) / 460) * h;
     return [mx, my];
   }
@@ -2523,6 +3093,7 @@ export function createHomeCityWebGL({
 
   function renderMinimap() {
     if (!minimapCtx || !minimapCanvasEl || !camera) return;
+    if (!shellEl.classList.contains('show-minimap') && shellEl.dataset.hudMode !== 'walk') return;
     const ctx = minimapCtx;
     const w = minimapCanvasEl.width;
     const h = minimapCanvasEl.height;
@@ -2568,7 +3139,7 @@ export function createHomeCityWebGL({
     const rect = minimapCanvasEl.getBoundingClientRect();
     const nx = (ev.clientX - rect.left) / Math.max(1, rect.width);
     const nz = (ev.clientY - rect.top) / Math.max(1, rect.height);
-    const wx = nx * 520 - 260;
+    const wx = nx * 590 - 260;
     const wz = nz * 460 - 240;
     const i=stations.findIndex(s=>Math.hypot(s.x-wx,s.z-wz)<18);
     if(i>=0){field.open();field.select(i);return;}
@@ -2584,9 +3155,10 @@ export function createHomeCityWebGL({
   function scheduleNextTourStep() {
     clearTimeout(tourTimer);
     if (!tourActive || tourPaused) return;
+    const stops = getActiveTourStops();
     tourTimer = setTimeout(() => {
       if (!tourActive || tourPaused) return;
-      goToTourStep((tourIndex + 1) % TOUR_STOPS.length);
+      goToTourStep((tourIndex + 1) % stops.length);
     }, 5500);
   }
 
@@ -2600,27 +3172,35 @@ export function createHomeCityWebGL({
     if (!bar) return;
     bar.hidden = !tourActive;
     if (!tourActive) return;
-    const stopItem = TOUR_STOPS[tourIndex] || TOUR_STOPS[0];
+    const stops = getActiveTourStops();
+    const stopItem = stops[tourIndex] || stops[0];
     const stepEl = bar.querySelector('#cityTourStep');
     const titleEl = bar.querySelector('#cityTourTitle');
     const descEl = bar.querySelector('#cityTourDesc');
     const pauseBtn = bar.querySelector('#btnTourPause');
-    if (stepEl) stepEl.textContent = `${tourIndex + 1} / ${TOUR_STOPS.length}`;
+    if (stepEl) stepEl.textContent = `${tourIndex + 1} / ${stops.length}`;
     if (titleEl) titleEl.textContent = stopItem.title;
     if (descEl) descEl.textContent = stopItem.desc;
     if (pauseBtn) pauseBtn.textContent = tourPaused ? 'Devam' : 'Duraklat';
+    bar.querySelectorAll('[data-tour-route]').forEach((chip) => {
+      const act = chip.dataset.tourRoute === activeTourRoute;
+      chip.classList.toggle('active', act);
+      chip.setAttribute('aria-pressed', String(act));
+    });
   }
 
   function goToTourStep(idx) {
-    tourIndex = ((idx % TOUR_STOPS.length) + TOUR_STOPS.length) % TOUR_STOPS.length;
-    const stopItem = TOUR_STOPS[tourIndex];
+    const stops = getActiveTourStops();
+    tourIndex = ((idx % stops.length) + stops.length) % stops.length;
+    const stopItem = stops[tourIndex];
     const p = EGE_PRESETS[stopItem.preset];
     if (p) flyCameraTo([...p.pos], [...p.target], 1.15, p.fov);
     syncTourUI();
     scheduleNextTourStep();
   }
 
-  function startCampusTour() {
+  function startCampusTour(routeId = activeTourRoute) {
+    if (routeId && TOUR_ROUTES[routeId]) activeTourRoute = routeId;
     if (cleanView) setCleanView(false, { announce: false });
     if (activeCityId) {
       activeCityId = null;
@@ -2630,7 +3210,8 @@ export function createHomeCityWebGL({
     tourActive = true;
     tourPaused = false;
     goToTourStep(0);
-    hudShell?.announce('Rehberli kampüs turu başlatıldı.');
+    const routeName = TOUR_ROUTES[activeTourRoute]?.label || 'Kampüs';
+    hudShell?.announce(`${routeName} rehberli turu başlatıldı.`);
   }
 
   function stopCampusTour({ announce = true } = {}) {
@@ -2643,10 +3224,132 @@ export function createHomeCityWebGL({
     if (announce) hudShell?.announce('Kampüs turu durduruldu.');
   }
 
+  function closeAllFloatingPopovers(except = '') {
+    if (except !== 'campus') {
+      const cm = shellEl?.querySelector('#cityCampusMenu');
+      if (cm?.open) cm.open = false;
+    }
+    if (except !== 'quay') {
+      const qm = shellEl?.querySelector('#quayMenu');
+      if (qm && !qm.hidden) {
+        qm.hidden = true;
+        shellEl?.querySelector('#quayTools')?.setAttribute('aria-expanded', 'false');
+      }
+    }
+    if (except !== 'time' && timePopoverOpen) {
+      setTimePopoverOpen(false);
+    }
+    if (except !== 'tools') {
+      const rail = shellEl?.querySelector('#cityLiveTools');
+      const toolsBtn = shellEl?.querySelector('#btnCityMobileTools');
+      if (rail?.classList.contains('mobile-open')) {
+        rail.classList.remove('mobile-open');
+        toolsBtn?.setAttribute('aria-expanded', 'false');
+        toolsBtn?.classList.remove('active');
+      }
+    }
+    if (except !== 'radial' && boardRadialOpen) {
+      boardRadialOpen = false;
+      const rad = shellEl?.querySelector('#cityBoardRadial');
+      if (rad) rad.hidden = true;
+      shellEl?.querySelector('[data-board-action="radial"]')?.setAttribute('aria-expanded', 'false');
+    }
+    if (except !== 'salons' && boardSalonsOpen) {
+      boardSalonsOpen = false;
+      const sal = shellEl?.querySelector('#cityBoardSalons');
+      if (sal) sal.hidden = true;
+      shellEl?.querySelector('[data-board-action="interiors"]')?.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  function setSmartboardMode(next, { announce = true } = {}) {
+    smartboardMode = Boolean(next);
+    shellEl?.classList.toggle('smartboard-active', smartboardMode);
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('smartboard-mode', smartboardMode);
+    }
+    for (const sel of ['#btnCityBoardMode', '#btnCityBoardModeQuay']) {
+      const btn = shellEl?.querySelector(sel);
+      if (!btn) continue;
+      btn.classList.toggle('active', smartboardMode);
+      btn.setAttribute('aria-pressed', String(smartboardMode));
+    }
+    closeAllFloatingPopovers('none');
+    syncHudMode();
+    if (announce) hudShell?.announce?.(smartboardMode ? 'Akıllı tahta modu açıldı.' : 'Akıllı tahta modu kapatıldı.');
+    handleResize();
+    requestAnimationFrame(() => syncDockLens(activeDockTab));
+    return smartboardMode;
+  }
+
+  function dismissCinemaIntro(action = 'explore') {
+    cinemaIntroSeen = true;
+    cinemaIntroSeenStorage.write(true);
+    const intro = shellEl?.querySelector('#cityCinemaIntro');
+    if (intro && !intro.hidden) {
+      if (prefersReducedMotion()) {
+        intro.hidden = true;
+      } else {
+        intro.classList.add('is-leaving');
+        setTimeout(() => {
+          intro.hidden = true;
+          intro.classList.remove('is-leaving');
+        }, 260);
+      }
+    }
+    if (action === 'classes') {
+      const cm = shellEl?.querySelector('#cityCampusMenu');
+      if (cm) cm.open = true;
+      else focusDistrict('grade9');
+    } else if (action === 'board') {
+      setSmartboardMode(true);
+    } else {
+      requestAnimationFrame(() => syncDockLens(activeDockTab));
+    }
+  }
+
+  function clampPopoverToViewport(el, margin = 12) {
+    if (!el || typeof window === 'undefined') return;
+    el.style.transform = '';
+    const r = el.getBoundingClientRect();
+    if (!r.width) return;
+    const vw = window.innerWidth;
+    let dx = 0;
+    if (r.right > vw - margin) dx = (vw - margin) - r.right;
+    else if (r.left < margin) dx = margin - r.left;
+    if (Math.abs(dx) > 0.5) el.style.transform = `translateX(${dx.toFixed(1)}px)`;
+  }
+
   function bindHudEvents() {
     const campusMenuEl = shellEl.querySelector('#cityCampusMenu');
-    const camMenuEl = shellEl.querySelector('#cityCamMenu');
-    const weatherMenuEl = shellEl.querySelector('#cityWeatherMenu');
+    campusMenuEl.addEventListener('toggle', () => {
+      const panel = campusMenuEl.querySelector('.city-campus-panel');
+      if (campusMenuEl.open) {
+        closeAllFloatingPopovers('campus');
+        requestAnimationFrame(() => clampPopoverToViewport(panel));
+      } else if (panel) {
+        panel.style.transform = '';
+      }
+    });
+    campusMenuEl.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !campusMenuEl.open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      campusMenuEl.open = false;
+      campusMenuEl.querySelector('summary').focus();
+    });
+    shellEl.addEventListener('focusin', (event) => {
+      if (!campusMenuEl.contains(event.target)) campusMenuEl.open = false;
+    });
+    shellEl.querySelector('#quayTools')?.addEventListener('click', () => {
+      requestAnimationFrame(() => {
+        const qm = shellEl?.querySelector('#quayMenu');
+        if (qm && !qm.hidden) closeAllFloatingPopovers('quay');
+      });
+    });
+    shellEl.querySelector('#fieldButton')?.addEventListener('click', () => {
+      closeAllFloatingPopovers('none');
+    });
     shellEl.querySelectorAll('[data-city-jump]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (campusMenuEl) campusMenuEl.open = false;
@@ -2657,7 +3360,11 @@ export function createHomeCityWebGL({
     });
     shellEl.querySelectorAll('[data-cam-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (camMenuEl) camMenuEl.open = false;
+        const quayMenuEl = shellEl.querySelector('#quayMenu');
+        if (quayMenuEl && quayMenuEl.contains(btn)) {
+          quayMenuEl.hidden = true;
+          shellEl.querySelector('#quayTools')?.setAttribute('aria-expanded', 'false');
+        }
         const m = btn.dataset.camMode;
         if (m === 'walk') enterWalkMode();
         else if (m === 'drone' || m === 'train' || m === 'boat') setFollowTarget(m);
@@ -2666,7 +3373,6 @@ export function createHomeCityWebGL({
     });
     shellEl.querySelectorAll('[data-cam-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (camMenuEl) camMenuEl.open = false;
         stopCampusTour({ announce: false });
         const p = EGE_PRESETS[btn.dataset.camPreset];
         if (p) flyCameraTo([...p.pos], [...p.target], 0.9, p.fov);
@@ -2674,24 +3380,234 @@ export function createHomeCityWebGL({
     });
     shellEl.querySelectorAll('[data-weather-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (weatherMenuEl) weatherMenuEl.open = false;
+        const quayMenuEl = shellEl.querySelector('#quayMenu');
+        if (quayMenuEl && quayMenuEl.contains(btn)) {
+          quayMenuEl.hidden = true;
+          shellEl.querySelector('#quayTools')?.setAttribute('aria-expanded', 'false');
+        }
         setWeatherMode(btn.dataset.weatherMode || 'clear');
         ambientEngine?.playSelectChime?.();
       });
     });
-    // Keep left-rail menus mutually exclusive so popovers never overlap each other
-    camMenuEl?.addEventListener('toggle', () => {
-      if (camMenuEl.open) {
-        if (weatherMenuEl) weatherMenuEl.open = false;
-        if (campusMenuEl) campusMenuEl.open = false;
+    shellEl.querySelector('#btnCitySearchOrb')?.addEventListener('click', () => {
+      globalSearchInputEl?.focus();
+    });
+    shellEl.addEventListener('pointermove', (ev) => {
+      if (prefersReducedMotion()) return;
+      const surf = ev.target?.closest?.('.lg-surface');
+      if (!surf) return;
+      const r = surf.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const mx = ((ev.clientX - r.left) / r.width) * 100;
+      const my = ((ev.clientY - r.top) / r.height) * 100;
+      surf.style.setProperty('--mx', `${mx.toFixed(1)}%`);
+      surf.style.setProperty('--my', `${my.toFixed(1)}%`);
+    }, { passive: true });
+    shellEl.querySelector('#btnCityTimeDial')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const willOpen = !timePopoverOpen;
+      if (willOpen) closeAllFloatingPopovers('time');
+      setTimePopoverOpen(willOpen);
+      if (willOpen) requestAnimationFrame(() => clampPopoverToViewport(shellEl?.querySelector('#cityTimePopover')));
+    });
+    const dialSvg = shellEl.querySelector('#cityTimeDialSvg');
+    if (dialSvg) {
+      let dialDragging = false;
+      const setHourFromPointer = (clientX, clientY) => {
+        const rect = dialSvg.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const deg = (Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI;
+        const rawHour = (((deg - 90 + 360) % 360) / 360) * 24;
+        const snapped = Math.round(rawHour * 4) / 4;
+        applyTimeOfDay(snapped, { auto: false, persist: false });
+      };
+      dialSvg.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        dialDragging = true;
+        dialSvg.setPointerCapture?.(ev.pointerId);
+        dialSvg.classList.add('is-dragging');
+        setHourFromPointer(ev.clientX, ev.clientY);
+      });
+      dialSvg.addEventListener('pointermove', (ev) => {
+        if (!dialDragging) return;
+        setHourFromPointer(ev.clientX, ev.clientY);
+      });
+      const endDialDrag = (ev) => {
+        if (!dialDragging) return;
+        dialDragging = false;
+        dialSvg.classList.remove('is-dragging');
+        if (dialSvg.hasPointerCapture?.(ev.pointerId)) dialSvg.releasePointerCapture(ev.pointerId);
+      };
+      dialSvg.addEventListener('pointerup', endDialDrag);
+      dialSvg.addEventListener('pointercancel', endDialDrag);
+      dialSvg.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          applyTimeOfDay(currentClockHour + 0.5, { auto: false, persist: false });
+        } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          applyTimeOfDay(currentClockHour - 0.5, { auto: false, persist: false });
+        }
+      });
+    }
+    shellEl.querySelectorAll('[data-time-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pv = btn.dataset.timePreset;
+        if (pv === 'auto') {
+          const now = new Date();
+          applyTimeOfDay(now.getHours() + now.getMinutes() / 60, { auto: true, persist: true });
+        } else {
+          applyTimeOfDay(Number(pv), { auto: false, persist: false });
+        }
+      });
+    });
+    shellEl.querySelectorAll('[data-portal-tab]').forEach((btn) => {
+      const tabId = btn.dataset.portalTab;
+      if (tabId === 'city') {
+        btn.addEventListener('click', () => {
+          syncDockLens('city');
+          resetOverview();
+        });
+      } else {
+        btn.addEventListener('click', () => {
+          syncDockLens(tabId);
+        });
       }
     });
-    weatherMenuEl?.addEventListener('toggle', () => {
-      if (weatherMenuEl.open) {
-        if (camMenuEl) camMenuEl.open = false;
-        if (campusMenuEl) campusMenuEl.open = false;
+    shellEl.querySelector('#btnCityDialContext')?.addEventListener('click', () => {
+      setTimePopoverOpen(false);
+      if (currentContextAction === 'kordon') {
+        field?.open();
+        if (field?.station) focusFieldStation(field.station());
+      } else if (currentContextAction) {
+        focusDistrict(currentContextAction);
       }
     });
+    shellEl.querySelectorAll('[data-cinema-action]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        dismissCinemaIntro(btn.dataset.cinemaAction || 'explore');
+      });
+    });
+    shellEl.querySelector('#cityCinemaIntro')?.addEventListener('click', (ev) => {
+      if (ev.target?.id === 'cityCinemaIntro') dismissCinemaIntro('explore');
+    });
+    shellEl.querySelectorAll('[data-board-action]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const act = btn.dataset.boardAction;
+        if (act === 'radial') {
+          const next = !boardRadialOpen;
+          closeAllFloatingPopovers('radial');
+          boardRadialOpen = next;
+          const rad = shellEl?.querySelector('#cityBoardRadial');
+          if (rad) rad.hidden = !next;
+          btn.setAttribute('aria-expanded', String(next));
+        } else if (act === 'interiors') {
+          const next = !boardSalonsOpen;
+          closeAllFloatingPopovers('salons');
+          boardSalonsOpen = next;
+          const sal = shellEl?.querySelector('#cityBoardSalons');
+          if (sal) sal.hidden = !next;
+          btn.setAttribute('aria-expanded', String(next));
+        } else if (act === 'kordon') {
+          closeAllFloatingPopovers('none');
+          if (field?.visible) field.close();
+          else field?.open();
+        } else if (act === 'draw') {
+          closeAllFloatingPopovers('none');
+          boardOverlayCtrl?.toggle();
+        } else if (act === 'clock') {
+          const next = !timePopoverOpen;
+          if (next) closeAllFloatingPopovers('time');
+          setTimePopoverOpen(next);
+        } else if (act === 'exit-board') {
+          setSmartboardMode(false);
+        } else if (act === '2d') {
+          onBackToClassic?.();
+        }
+      });
+    });
+    shellEl.querySelectorAll('[data-radial-grade]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        closeAllFloatingPopovers('none');
+        const g = btn.dataset.radialGrade;
+        if (g === 'overview') resetOverview();
+        else focusDistrict(g);
+      });
+    });
+    shellEl.querySelectorAll('[data-board-salon]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        closeAllFloatingPopovers('none');
+        openSpecialInterior(btn.dataset.boardSalon);
+      });
+    });
+    shellEl.querySelector('#btnCityBoardModeQuay')?.addEventListener('click', () => {
+      setSmartboardMode(!smartboardMode);
+    });
+    shellEl.querySelector('#cityStatusPill')?.addEventListener('click', () => {
+      setQuestsPanelOpen(!questsPanelOpen);
+    });
+    shellEl.querySelectorAll('[data-portal-open]').forEach((btn) => {
+      const id = btn.dataset.portalOpen;
+      const warm = () => preloadSpecialInterior(id);
+      btn.addEventListener('pointerenter', warm, { once: true, passive: true });
+      btn.addEventListener('focus', warm, { once: true, passive: true });
+      btn.addEventListener('click', () => {
+        dismissCampusDrawer();
+        openSpecialInterior(id);
+      });
+    });
+    shellEl.querySelector('#btnCityResumeSim')?.addEventListener('click', (ev) => {
+      const code = ev.currentTarget.dataset.simCode;
+      const sim = code ? getSimByCodeMap().get(code) : getLastVisitedSimObject();
+      if (!sim) return;
+      markSimExplored(sim);
+      onSelectSim?.(sim);
+    });
+    shellEl.querySelectorAll('[data-tour-route]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const quayMenuEl = shellEl.querySelector('#quayMenu');
+        if (quayMenuEl && quayMenuEl.contains(btn)) {
+          quayMenuEl.hidden = true;
+          shellEl.querySelector('#quayTools')?.setAttribute('aria-expanded', 'false');
+        }
+        startCampusTour(btn.dataset.tourRoute || 'all');
+      });
+    });
+    const sunSlider = shellEl.querySelector('#citySunHourSlider');
+    sunSlider?.addEventListener('input', () => {
+      const hr = Math.max(0, Math.min(23.75, Number(sunSlider.value) || 12));
+      applyTimeOfDay(hr, { auto: false, persist: false });
+    });
+    shellEl.querySelector('#btnCitySunHourReset')?.addEventListener('click', () => {
+      const now = new Date();
+      applyTimeOfDay(now.getHours() + now.getMinutes() / 60, { auto: true, persist: true });
+    });
+    const dismissWelcome = () => {
+      welcomeDismissed = true;
+      welcomeDismissedStorage.write(true);
+      const strip = shellEl?.querySelector('#cityWelcomeStrip');
+      if (strip) strip.hidden = true;
+    };
+    shellEl.querySelector('#btnCityWelcomeClose')?.addEventListener('click', dismissWelcome);
+    shellEl.querySelectorAll('[data-welcome-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.welcomeAction;
+        dismissWelcome();
+        if (action === 'classes') {
+          if (campusMenuEl) campusMenuEl.open = true;
+          else focusDistrict('grade9');
+        } else if (action === 'tour') {
+          startCampusTour('all');
+        } else if (action === 'field') {
+          field?.open();
+          if (field?.station) focusFieldStation(field.station());
+        }
+      });
+    });
+
     shellEl.querySelector('#btnCityPhysicsLayer')?.addEventListener('click', () => {
       setPhysicsLayer(!physicsLayerEnabled);
     });
@@ -2710,8 +3626,6 @@ export function createHomeCityWebGL({
       setAmbientEnabled(!ambientEnabled);
     });
     shellEl.querySelector('#btnCityQuests')?.addEventListener('click', () => {
-      if (camMenuEl) camMenuEl.open = false;
-      if (weatherMenuEl) weatherMenuEl.open = false;
       setQuestsPanelOpen(!questsPanelOpen);
     });
     shellEl.querySelector('#btnCityQuestsClose')?.addEventListener('click', () => {
@@ -2722,13 +3636,22 @@ export function createHomeCityWebGL({
       if(i>=0){field.open();field.select(i);}
     };
     field = installFieldLab(shellEl,{
-      fullLab:code=>{
+      storageWarning:(title,body)=>showGameToast(title,'',body),
+      refreshLanguage:()=>{
+        exhibits?.refreshLanguage();
+        grid?.refreshLanguage?.();
+        classroom?.refreshLanguage?.();
+      },
+      fullLab:(station,x,settings,y)=>{
+        const code=station.simCode;
         const sim=getSimByCodeMap().get(code);
         if(!sim)return showGameToast('LABORATUVAR','Deney yüklenemedi',code);
         markSimExplored(sim);
-        field.close();
-        close();
-        onSelectSim?.(sim);
+        const transfer=createLabTransfer(station,x,settings,sim);
+        onSelectSim?.(sim,{...transfer,stationId:station.id,title:station.name,
+          reading:station.parameter+' · '+fieldNumber(x)+' '+station.unit+
+            (station.secondary?' · '+station.secondary.label+' '+fieldNumber(settings.secondary)+' '+station.secondary.unit:'')+
+            (y==null?'':' → '+fieldNumber(y)+' '+station.output)});
       },
       overlook:()=>{
         stopCampusTour({announce:false});
@@ -2764,8 +3687,11 @@ export function createHomeCityWebGL({
       position:()=>cameraRig?.getMode()===CAMERA_MODES.WALK ? cameraRig.getPlayer().pos : controls?.target,
       campus:()=>CITY_DESTINATIONS,
       visit:id=>focusDistrict(id),
-      hideQuests:()=>setQuestsPanelOpen(false),
-      focus:s=>{stopCampusTour({announce:false});flyCameraTo([s.x+(s.x>221?-11:11),19,s.z+32],[s.x,8,s.z],.85,Math.min(92,Math.max(45,49/(camera?.aspect||1))));},
+      hideQuests: () => {
+        dismissCampusDrawer();
+        setQuestsPanelOpen(false);
+      },
+      focus:s=>{stopCampusTour({announce:false});focusFieldStation(s);},
       walk:s=>{
         exhibits?.cancel();
         cameraRig?.moveTo(s.x,s.z+14);
@@ -2774,7 +3700,7 @@ export function createHomeCityWebGL({
       vectors:()=>setPhysicsLayer(!physicsLayerEnabled),
       complete:(id,trial)=>{questTracker.advanceQuest(id,1,{absolute:true});classroom.complete(id,trial);},
       run:(s,x,y)=>{
-        flyCameraTo([s.x+(s.x>221?-11:11),19,s.z+32],[s.x,8,s.z],.85,Math.min(92,Math.max(45,49/(camera?.aspect||1))));
+        focusFieldStation(s);
         exhibits?.start(s,x,y,simulationTime,field.settings);
         if(s.id!=='wind_power' || y>0) ambientEngine?.playStation?.(s,x,camera);
         if(s.id==='wind_power'){
@@ -2790,6 +3716,14 @@ export function createHomeCityWebGL({
         }
       }
     });
+    const daily = field.station();
+    shellEl.querySelector('#cityDailyGo').onclick = () => {
+      field.open();
+      if (field.station() === daily) focusFieldStation(daily);
+      else field.select(stations.indexOf(daily));
+    };
+    setLessonMode(lessonMode);
+    shellEl.querySelector('#cityLearningMode').onchange=e=>setLessonMode(e.target.value==='lesson',true);
     classroom=installClassroom(field,()=>{
       const p=cameraRig?.getPlayer().pos;
       return p && cameraRig.getMode()===CAMERA_MODES.WALK ? [p.x,p.z] : null;
@@ -2800,13 +3734,14 @@ export function createHomeCityWebGL({
       slider.dispatchEvent(new Event('input'));
     },gravity:g=>cameraRig?.setGravity(g),weather:setWeatherMode,current:()=>weatherMode,light:mode=>setLightingMode(mode,{persist:false})});
     shellEl.querySelector('#cargo').onclick=()=>{
+      if(lessonMode)return;
       const held=street?.isCarrying();
-      const message=street?.toggleCargo(cameraRig)||'Şehir yükleniyor.';
+      const message=street?.toggleCargo(cameraRig, field?.settings?.gravity ?? 10)||'Şehir yükleniyor.';
       if(!held && street?.isCarrying()){
         const mass=10, height=4.327-3.62;
         const work=mass*field.settings.gravity*height;
         const result='10 kg × '+field.settings.gravity+' m/s² × 0,707 m = '+work.toFixed(2)+' J';
-        field.record('Sandığı kaldırma işi',result);
+        field.record('Sandığı kaldırma işi',result,{scenario:'cargo',mass,height,gravity:field.settings.gravity,work});
         showGameToast('İŞ VE ENERJİ','Sandık kaldırıldı',result+' · Sabit yükseklikte yatay taşırken yer çekimi iş yapmaz.');
       } else showGameToast('KARGO','Liman → Köprü',message);
     };
@@ -2956,7 +3891,7 @@ export function createHomeCityWebGL({
 
     questTracker.subscribe((_snap, evt) => {
       renderQuestsPanel();
-      if (evt?.type === 'quest_complete' && evt.quest) {
+      if (!lessonMode && evt?.type === 'quest_complete' && evt.quest) {
         ambientEngine?.playQuestComplete?.();
         cameraRig?.addTrauma?.(0.18);
         showGameToast(`GÖREV TAMAMLANDI · +${evt.quest.xp} XP`, evt.quest.title, evt.quest.desc);
@@ -2987,12 +3922,6 @@ export function createHomeCityWebGL({
       if (campusMenuEl && campusMenuEl.open && !campusMenuEl.contains(ev.target)) {
         campusMenuEl.open = false;
       }
-      if (camMenuEl && camMenuEl.open && !camMenuEl.contains(ev.target)) {
-        camMenuEl.open = false;
-      }
-      if (weatherMenuEl && weatherMenuEl.open && !weatherMenuEl.contains(ev.target)) {
-        weatherMenuEl.open = false;
-      }
     });
 
 
@@ -3022,20 +3951,8 @@ export function createHomeCityWebGL({
       const next = QUALITY_ORDER[(curIdx + 1) % QUALITY_ORDER.length];
       setQualityLevel(next, { persist: true });
     });
-    shellEl.querySelector('#btnCityBoardMode')?.addEventListener('click', (ev) => {
-      smartboardMode = !smartboardMode;
-      shellEl.classList.toggle('smartboard-active', smartboardMode);
-      const btn = ev.currentTarget;
-      btn.classList.toggle('active', smartboardMode);
-      btn.setAttribute('aria-pressed', String(smartboardMode));
-      if (smartboardMode) {
-        document.body.classList.add('smartboard-mode');
-      } else {
-        document.body.classList.remove('smartboard-mode');
-      }
-      syncHudMode();
-      hudShell?.announce(smartboardMode ? 'Akıllı tahta modu açıldı.' : 'Akıllı tahta modu kapatıldı.');
-      handleResize();
+    shellEl.querySelector('#btnCityBoardMode')?.addEventListener('click', () => {
+      setSmartboardMode(!smartboardMode);
     });
     shellEl.querySelector('#btnCityDrawOverlay')?.addEventListener('click', () => {
       boardOverlayCtrl?.toggle();
@@ -3076,8 +3993,14 @@ export function createHomeCityWebGL({
       if (!rail) return;
       const open = rail.classList.toggle('mobile-open');
       ev.currentTarget.setAttribute('aria-expanded', String(open));
-      ev.currentTarget.textContent = open ? 'Araçlar ▾' : 'Araçlar ▴';
+      ev.currentTarget.classList.toggle('active', open);
+      if (open) closeAllFloatingPopovers('tools');
     });
+    shellEl.querySelector('#cityMapToggle').onclick = (event) => {
+      const shown = shellEl.classList.toggle('show-minimap');
+      event.currentTarget.setAttribute('aria-pressed', String(shown));
+      event.currentTarget.classList.toggle('active', shown);
+    };
     minimapCanvasEl?.addEventListener('click', handleMinimapClick);
     deferredGlobalSearch = createDeferredScheduler(renderGlobalSearch);
     globalSearchInputEl?.addEventListener('input', () => deferredGlobalSearch.schedule());
@@ -3090,6 +4013,7 @@ export function createHomeCityWebGL({
 
     shellEl.querySelector('#btnCityResetCam')?.addEventListener('click', () => resetOverview());
     shellEl.querySelector('#btnCityDiscovery')?.addEventListener('click', () => window.__openDiscoveryPage__?.());
+    shellEl.querySelector('#citySwitchCampus')?.addEventListener('click', () => onOpenCampus?.());
     shellEl.querySelector('#btnCityBackClassic')?.addEventListener('click', () => onBackToClassic?.());
 
     shellEl.querySelector('.city-drawer-close')?.addEventListener('click', () => {
@@ -3112,13 +4036,23 @@ export function createHomeCityWebGL({
     window.addEventListener('keydown', onKeyDown);
   }
 
+  function overviewPosition(aspect = shellEl.clientWidth / (shellEl.clientHeight || 1)) {
+    return aspect < 0.85 ? [0, 355, 332] : DEFAULT_CAM_POS;
+  }
+
+  function overviewFov(aspect = shellEl.clientWidth / (shellEl.clientHeight || 1)) {
+    // Keep the four faculties in view on tall screens.
+    return Math.min(68, Math.max(EGE_PRESETS.genel.fov, 360 / Math.PI * Math.atan(0.29 / aspect)));
+  }
+
   function resetOverview() {
     stopCampusTour({ announce: false });
     activeCityId = null;
     activeUnitFilter = 'all';
     refreshCounts();
     renderDrawer();
-    flyCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 0.82, EGE_PRESETS.genel.fov);
+    syncDockLens('city');
+    flyCameraTo(overviewPosition(), DEFAULT_CAM_TARGET, 0.82, overviewFov());
   }
 
   const SHORTCUT_TARGETS = {
@@ -3140,20 +4074,41 @@ export function createHomeCityWebGL({
       shellEl.querySelector('#quayTools').click();
       return;
     }
-    if(ev.key==='Escape' && !shellEl.querySelector('#fieldLab').hidden){field.close();return;}
     if (ev.key === 'Escape' && target === globalSearchInputEl) {
       globalSearchResultsEl?.classList.remove('open');
       globalSearchResultsEl?.setAttribute('aria-hidden', 'true');
       globalSearchInputEl.blur();
       return;
     }
+    if (ev.key === 'Escape' && field?.visible) { field.close(); return; }
     const tag = target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
 
     if (ev.key === 'Escape') {
+      const intro = shellEl?.querySelector('#cityCinemaIntro');
+      if (intro && !intro.hidden) {
+        dismissCinemaIntro('explore');
+        return;
+      }
+      if (boardRadialOpen || boardSalonsOpen) {
+        closeAllFloatingPopovers('none');
+        return;
+      }
       if (shortcutsOpen) {
         setShortcutsOpen(false);
+        return;
+      }
+      if (timePopoverOpen) {
+        setTimePopoverOpen(false);
+        return;
+      }
+      const openToolsRail = shellEl?.querySelector('#cityLiveTools.mobile-open');
+      if (openToolsRail) {
+        openToolsRail.classList.remove('mobile-open');
+        const tBtn = shellEl?.querySelector('#btnCityMobileTools');
+        tBtn?.setAttribute('aria-expanded', 'false');
+        tBtn?.classList.remove('active');
         return;
       }
       if (photoMode) {
@@ -3168,14 +4123,8 @@ export function createHomeCityWebGL({
         exitWalkMode();
         return;
       }
-      const camMenuEl = shellEl?.querySelector('#cityCamMenu');
-      if (camMenuEl?.open) {
-        camMenuEl.open = false;
-        return;
-      }
-      const weatherMenuEl = shellEl?.querySelector('#cityWeatherMenu');
-      if (weatherMenuEl?.open) {
-        weatherMenuEl.open = false;
+      if (timePopoverOpen) {
+        setTimePopoverOpen(false);
         return;
       }
       if (tourActive) {
@@ -3291,8 +4240,8 @@ export function createHomeCityWebGL({
 
       scene = new THREE.Scene();
       scene.background = new THREE.Color('#8ec3e4');
-      camera = new THREE.PerspectiveCamera(EGE_PRESETS.genel.fov || 21, 16 / 10, 0.8, 2800);
-      camera.position.set(...DEFAULT_CAM_POS);
+      camera = new THREE.PerspectiveCamera(overviewFov(), 16 / 10, 0.8, 2800);
+      camera.position.set(...overviewPosition());
 
       if (THREE.OrbitControls) {
         controls = new THREE.OrbitControls(camera, canvasEl);
@@ -3419,12 +4368,15 @@ export function createHomeCityWebGL({
             return;
           }
           egeCampus = built;
-          terrain=campusMap(THREE,built.root,cityWalls(CITY_DESTINATIONS));
+          terrain = campusMap(THREE, built.root, cityWalls(CITY_DESTINATIONS));
           cameraRig.setTerrain(terrain);
           if (openState) mountQuay();
+          if (lessonMode && field.visible && openState && !activeCityId && cameraRig.getMode() === CAMERA_MODES.ORBIT) {
+            focusFieldStation(field.station());
+          }
           if (shellEl.querySelector('#fieldLab').hidden && !prefersReducedMotion() && openState && cameraRig.getMode() === CAMERA_MODES.ORBIT && !activeCityId) {
             camera.position.set(-48, 214, 486);
-            flyCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 2.4, EGE_PRESETS.genel.fov);
+            flyCameraTo(overviewPosition(), DEFAULT_CAM_TARGET, 2.4, overviewFov());
           }
           const latestQuality = getEffectiveQuality();
           if (built.getQuality && built.getQuality() !== latestQuality) { built.setQuality(latestQuality); }
@@ -3432,10 +4384,11 @@ export function createHomeCityWebGL({
           if (typeof window !== 'undefined' && window.__cityGLB__) window.__cityGLB__.lastError = null;
           egeCampus.setMood(lightingMode, true);
           egeCampus.setWeatherVisuals?.(weatherMode);
+          setCampusStatus(null);
           if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
           renderSingleFrameIfPaused();
         } catch (err) {
-          console.error('Ege kampüs sahnesi yüklenemedi:', err);
+          console.error('Kampüs sahnesi yüklenemedi:', err);
           if (!scene || scene !== initScene || sceneGeneration !== initGen) return;
           const msg = err?.message || 'Bilinmeyen yükleme hatası';
           if (typeof window !== 'undefined' && window.__cityGLB__) window.__cityGLB__.lastError = msg;
@@ -3562,7 +4515,7 @@ export function createHomeCityWebGL({
     fb.className = 'city-fallback';
     fb.innerHTML = `
       <h3>3B Görünüm Başlatılamadı</h3>
-      <p>Yukarıdaki sınıf çubuğundan tüm ${getSims?.()?.length || 131} deneye erişebilir veya 2B deney listesine dönebilirsiniz.</p>
+      <p>Yukarıdaki sınıf çubuğundan tüm ${getSims?.()?.length || 193} deneye erişebilir veya 2B deney listesine dönebilirsiniz.</p>
     `;
     shellEl.appendChild(fb);
   }
@@ -3589,12 +4542,23 @@ export function createHomeCityWebGL({
     });
   }
 
-  function setLightingMode(mode, { persist = true } = {}) {
+  function setLightingMode(mode, { persist = true, fromClock = false } = {}) {
     if (!LIGHTING_PREFS.has(mode)) return lightingMode;
     const prev = lightingMode;
     lightingPref = mode;
     lightingMode = mode === 'auto' ? resolveAutoLightingMode() : mode;
     if (persist) lightModeStorage.write(lightingPref);
+    if (!fromClock) {
+      if (mode === 'auto') {
+        const now = new Date();
+        currentClockHour = now.getHours() + now.getMinutes() / 60;
+        clockIsAuto = true;
+      } else {
+        currentClockHour = mode === 'night' ? 22.5 : (mode === 'dusk' ? 18.5 : 12.5);
+        clockIsAuto = false;
+      }
+      syncClockUI();
+    }
     syncLightingBtns();
     if (webglReady) {
       applyLighting(lightingMode, prev === lightingMode || isDrawingPaused);
@@ -3658,6 +4622,7 @@ export function createHomeCityWebGL({
     if (searchInput) searchInput.value = '';
     refreshCounts();
     renderDrawer();
+    if (['museum', 'tua', 'ty100', 'sandbox'].includes(cityId)) syncDockLens(cityId);
     const simList = drawerEl?.querySelector('.city-sim-list');
     if (simList) simList.scrollTop = 0;
 
@@ -3838,6 +4803,14 @@ export function createHomeCityWebGL({
     const w = shellEl.clientWidth || window.innerWidth;
     const h = shellEl.clientHeight || window.innerHeight;
     if (w < 10 || h < 10) return;
+    if (Math.abs(camera.fov - overviewFov(camera.aspect)) < 0.01 && !field?.visible && !activeCityId) {
+      const prior = overviewPosition(camera.aspect);
+      if (camera.position.distanceToSquared(new THREE.Vector3(...prior)) < 1) {
+        camera.position.set(...overviewPosition(w / h));
+        controls?.update();
+      }
+      camera.fov = overviewFov(w / h);
+    }
     viewportW = w;
     viewportH = h;
     camera.aspect = w / h;
@@ -3845,6 +4818,7 @@ export function createHomeCityWebGL({
     boardOverlayCtrl?.resize();
     renderer.setSize(w, h, false);
     postComposer?.setSize?.(w, h, renderer.getPixelRatio());
+    syncDockLens(activeDockTab);
     renderSingleFrameIfPaused();
   }
 
@@ -3854,38 +4828,57 @@ export function createHomeCityWebGL({
     const h = viewportH || (viewportH = shellEl.clientHeight);
     if (!w || !h) return;
 
+    // Leave generous vertical room for the 3D scene with LG-3 minimal top-right HUD.
+    const pinMinY = 74;
+    const occupied = [];
+    const pinWidth = w <= 680 ? 82 : 144;
+    const rightPanelOpen = w > 900 && (
+      Boolean(activeCityId)
+      || questsPanelOpen
+      || Boolean(shellEl.querySelector('#fieldLab:not([hidden])'))
+    );
+    const maxPinX = rightPanelOpen ? Math.max(pinWidth, w - 418) : (w - pinWidth / 2);
     const proj = pinProjVec || (pinProjVec = new THREE.Vector3());
     for (const c of CITY_DESTINATIONS) {
       const pin = pinEls.get(c.id);
       if (!pin) continue;
       let prev = pinCache.get(c.id);
       if (!prev) {
-        prev = { x: -9999, y: -9999, vis: false };
+        prev = { x: -9999, y: -9999, vis: false, op: '' };
         pinCache.set(c.id, prev);
         pin.style.left = '0px';
         pin.style.top = '0px';
       }
       proj.set(c.pos[0], c.labelY, c.pos[2]).project(camera);
-      const visible = proj.z > -1 && proj.z < 1;
+      const sy = (-proj.y * 0.5 + 0.5) * h;
+      const sx = (proj.x * 0.5 + 0.5) * w;
+      const visible = proj.z > -1 && proj.z < 1 && sy >= pinMinY && sy < h - 108 &&
+        sx >= pinWidth / 2 && sx <= maxPinX &&
+        !occupied.some(p => Math.abs(sx - p.x) < pinWidth && Math.abs(sy - p.y) < 54);
+      if (visible) occupied.push({ x:sx, y:sy });
+      if (prev.vis !== visible) pin.hidden = !visible;
       if (!visible) {
         if (prev.vis) {
           pin.style.opacity = '0';
           pin.style.pointerEvents = 'none';
           prev.vis = false;
+          prev.op = '0';
         }
         continue;
       }
-      const sx = (proj.x * 0.5 + 0.5) * w;
-      const sy = (-proj.y * 0.5 + 0.5) * h;
+      const isDimmed = Boolean(activeCityId && activeCityId !== c.id);
+      pin.classList.toggle('is-dimmed', isDimmed);
       if (Math.abs(sx - prev.x) >= 0.5 || Math.abs(sy - prev.y) >= 0.5) {
         pin.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
         prev.x = sx;
         prev.y = sy;
       }
-      if (!prev.vis) {
-        pin.style.opacity = '1';
+      const targetOp = isDimmed ? '0.46' : '1';
+      if (!prev.vis || prev.op !== targetOp) {
+        pin.style.opacity = targetOp;
         pin.style.pointerEvents = 'auto';
         prev.vis = true;
+        prev.op = targetOp;
       }
     }
   }
@@ -3909,7 +4902,18 @@ export function createHomeCityWebGL({
     if (cameraRig) {
       cameraRig.setRoadConditions?.(field.settings.friction);
       cameraRig.update(wallDt, elapsed, dt);
-      const stopResult = stopMeter(cameraRig.getPlayer(),field.settings,elapsed);
+      const driverState=cameraRig.getPlayer();
+      const contact=driverState.contact;
+      if(contact && contact!==lastContact && driverState.active && driverState.vehicle===3){
+        lastContact=contact;
+        if(elapsed-contactAt>.45){
+          contactAt=elapsed;
+          const value=fieldNumber(contact.from,1)+' → '+fieldNumber(contact.to,1)+' m/s · |Δp| = '+fieldNumber(contact.deltaP,1)+' N·s · ΔK = '+fieldNumber(contact.deltaK/1000,2)+' kJ';
+          field.record(fieldText('field.impactLog'),value,{scenario:'impact',...contact});
+          showGameToast(fieldText('field.impact'),fieldText('field.impactLog'),value);
+        }
+      }
+      const stopResult = stopMeter(driverState,field.settings,elapsed);
       const readout=shellEl.querySelector('#brakeTelemetry'),live=stopMeter.live;
       readout.hidden=!live;
       if(live)readout.textContent='Sürat '+Math.abs(cameraRig.getPlayer().speed).toFixed(1)+' m/s · İvme '+live.acceleration.toFixed(2)+' m/s² · Yol '+live.distance.toFixed(2)+' m · Teorik duruş '+live.theory.toFixed(2)+' m · Anlık fark '+live.difference.toFixed(2)+' m';
@@ -3917,13 +4921,15 @@ export function createHomeCityWebGL({
         if(stopResult.cancelled) showGameToast('FREN DENEYİ','Ölçüm kesildi','Düz bir hat seç ve durana kadar freni basılı tut.');
         else {
           const record = stopResult.speed.toFixed(1)+' m/s · '+stopResult.distance.toFixed(2)+' m · '+stopResult.seconds.toFixed(2)+' s';
-          field.record('Fren deneyi', record+' · μ = '+stopResult.friction.toFixed(2)+' · Teorik '+stopResult.theory.toFixed(2)+' m');
-          showGameToast('FREN DENEYİ',record,'Teorik mesafe '+stopResult.theory.toFixed(2)+' m. Ölçüm defterine kaydedildi.');
+          field.record(fieldText('field.roadLog'),record+' · μ = '+stopResult.friction.toFixed(2)+' · Teorik '+stopResult.theory.toFixed(2)+' m',
+            {scenario:'brake',simCode:stations.find(s=>s.id==='race').simCode,weather:weatherMode,...stopResult});
+          showGameToast('FREN DENEYİ',record,'Teorik mesafe '+stopResult.theory.toFixed(2)+' m. Defterden laboratuvara aktarabilirsin.');
         }
       }
       frameExperiment();
-      exhibits?.update(camera,elapsed,field.settings,reduced);
-      street?.update(cameraRig,elapsed,dt,grid.power,reduced,classroom.peers(dt),camera);
+      const economical=getEffectiveQuality()==='low'||perfGuard.dprTier===2;
+      exhibits?.update(camera,elapsed,field.settings,reduced,lessonMode,economical);
+      street?.update(cameraRig,elapsed,dt,grid.power,reduced,classroom.peers(dt),camera,lessonMode,economical,lightingMode === 'night',weatherMode === 'rain');
     } else {
       if (camTween.active && camera && controls) {
         camTween.t = Math.min(1, camTween.t + dt / camTween.dur);
@@ -3958,12 +4964,12 @@ export function createHomeCityWebGL({
     if (livingWorld) {
       livingWorld.update(dt, elapsed, { camera, windEff: effWind*field.settings.direction, reduced });
       const activeMode = cameraRig?.getMode?.();
-      if (activeMode === CAMERA_MODES.WALK || activeMode === CAMERA_MODES.DRONE) {
+      if (!lessonMode && (activeMode === CAMERA_MODES.WALK || activeMode === CAMERA_MODES.DRONE)) {
         livingWorld.checkProximityCollect(activeMode === CAMERA_MODES.WALK ? cameraRig.getPlayer().pos : camera.position);
       }
     }
     if (physicsLayerCtrl) {
-      physicsLayerCtrl.update(dt, elapsed, { campus: egeCampus, windEff: effWind, direction:field.settings.direction, reduced });
+      physicsLayerCtrl.update(dt, elapsed, { campus: egeCampus, windEff: effWind, direction: field.settings.direction, gravity: field.settings.gravity, reduced });
     }
 
     if (ambientEngine && camera) {
@@ -3976,6 +4982,7 @@ export function createHomeCityWebGL({
         windEff: effWind,
         weatherMode,
         lightingMode,
+        temp: field.settings.temp,
         dt
       });
     }
@@ -3985,10 +4992,11 @@ export function createHomeCityWebGL({
       updateCoast?.(camera, lightingMode === 'night', weatherMode === 'rain',grid.power,field.settings.angle);
       updateStreetPrompt();
       field.sample(elapsed,egeCampus.getTrainTelemetry().speedMs);
+      const liveWindTel = egeCampus.getWindTelemetry?.();
+      syncStatusPill(liveWindTel);
       if (questsPanelOpen) {
-        const windTel = egeCampus.getWindTelemetry?.();
         const windOut = shellEl?.querySelector('#cityWindReadout');
-        if (windOut && windTel) windOut.textContent = `${windTel.windMs} m/s · ${windTel.totalMw} MW`;
+        if (windOut && liveWindTel) windOut.textContent = `${liveWindTel.windMs} m/s · ${liveWindTel.totalMw} MW`;
       }
       if (physicsLayerEnabled) {
         const liveEl = shellEl?.querySelector('#cityPhysicsLiveStats');
@@ -4016,7 +5024,7 @@ export function createHomeCityWebGL({
             repair.hidden = !dent;
             if(dent) repair.textContent='Onar · '+Math.max(1,Math.round(dent*100))+' cm';
             const state = driver.impact > 0.4 ? 'Temas' : driver.slip > 0.22 ? 'Kayma' : driver.braking ? 'Fren' : driver.speed < -0.1 ? 'Geri' : 'İleri';
-            const stopping = driver.speed ** 2 / (2 * field.settings.gravity * field.settings.friction);
+            const stopping = brakingDistance(driver.speed,field.settings.gravity*field.settings.friction);
             subEl.textContent = state+' · '+Math.abs(driver.speed * 3.6).toFixed(1)+' km/sa · Teorik fren '+stopping.toFixed(1)+' m';
             shellEl.querySelector('#cityModeHudTitle').textContent = 'SÜRÜŞ · W/S Gaz ve geri · A/D Direksiyon';
           } else {
@@ -4057,7 +5065,7 @@ export function createHomeCityWebGL({
         const tierDpr = perfGuard.dprTier === 0 ? baseMaxDpr : baseMaxDpr * (perfGuard.dprTier === 1 ? .85 : .70);
         cityStore.meta.transient.fps = avgMs > 0 ? Math.round(1000 / avgMs) : 60;
         cityStore.meta.transient.dpr = tierDpr;
-        cityStore.actions.setFxTier(perfGuard.dprTier >= 1 ? 'lite' : 'full');
+        cityStore.actions.setFxTier(perfGuard.dprTier >= 1 || getEffectiveQuality()!=='high' ? 'lite' : 'full');
         syncPostComposerState();
         if (Math.abs(renderer.getPixelRatio() - tierDpr) > 0.05) {
           renderer.setPixelRatio(tierDpr);
@@ -4069,7 +5077,7 @@ export function createHomeCityWebGL({
     renderCityFrame();
     if (egeCampus && shellEl?.querySelector('.city-fallback[data-city-status="loading"]')) setCampusStatus(null);
     updateProjectedPins();
-    if (now - lastMinimapFrame >= 50 || minimapBgKey !== `${lightingMode}|${activeCityId || ''}|${minimapCanvasEl?.width}x${minimapCanvasEl?.height}`) {
+    if (now - lastMinimapFrame >= (getEffectiveQuality()==='low'?120:50) || minimapBgKey !== `${lightingMode}|${activeCityId || ''}|${minimapCanvasEl?.width}x${minimapCanvasEl?.height}`) {
       lastMinimapFrame = now;
       renderMinimap();
     }
@@ -4128,13 +5136,19 @@ export function createHomeCityWebGL({
     quayRoot = exhibits = street = updateCoast = null;
   }
 
-  function open() {
+  function open(opts = {}) {
     const seq = ++cityThreeSeq;
     ensureMounted();
     if (!rootEl) return;
+    rootEl.classList.toggle('interior-only', Boolean(opts?.interiorOnly));
     rootEl.classList.remove('hidden');
     rootEl.setAttribute('aria-hidden', 'false');
     openState = true;
+    if (opts?.interiorOnly) {
+      cityStore.actions.setOpen(true);
+      return;
+    }
+    if(lessonMode && !field.visible) field.open();
     if (lightingPref === 'auto') setLightingMode('auto', { persist: false });
     cityStore.actions.setOpen(true);
     syncHudMode();
@@ -4142,6 +5156,8 @@ export function createHomeCityWebGL({
     renderQuestsPanel();
     refreshCounts();
     syncAmbientPlayback();
+    syncClockUI();
+    requestAnimationFrame(() => syncDockLens(activeDockTab));
     if (!webglReady && !webglFailed) {
       if (getThree()) {
         initWebGL();
@@ -4156,6 +5172,7 @@ export function createHomeCityWebGL({
     } else if (webglReady) {
       mountQuay();
       handleResize();
+      if (lessonMode && !activeCityId && cameraRig?.getMode() === CAMERA_MODES.ORBIT) focusFieldStation(field.station());
     }
     if (isDrawingPaused) renderSingleFrameIfPaused();
     else resumeLoopIfAllowed();
@@ -4182,9 +5199,10 @@ export function createHomeCityWebGL({
     document.addEventListener('visibilitychange', onVisibilityChange);
   }
 
-  function close() {
+  function close(keepSession = false) {
+    returnToSchool = false;
     field?.close();
-    classroom?.leave();
+    if (keepSession!==true) classroom?.leave();
     setHoveredTarget(null);
     setCleanView(false, { announce: false });
     ambientEngine?.setPlaying?.(false);
@@ -4195,6 +5213,7 @@ export function createHomeCityWebGL({
     stop();
     releaseQuay();
     if (rootEl) {
+      rootEl.classList.remove('interior-only');
       rootEl.classList.add('hidden');
       rootEl.setAttribute('aria-hidden', 'true');
     }
@@ -4291,26 +5310,22 @@ export function createHomeCityWebGL({
   }
 
   function openMuseum(scientistId = null) {
-    open();
-    focusDistrict('museum', true);
+    open({ interiorOnly: true });
     openMuseumInterior(scientistId);
   }
 
   function openTua(stationId = 'orbit') {
-    open();
-    focusDistrict('tua', true);
+    open({ interiorOnly: true });
     openTuaMissionCenter(stationId);
   }
 
   function openSandbox3D(stationId = 'pendulum') {
-    open();
-    focusDistrict('sandbox', true);
+    open({ interiorOnly: true });
     openSandboxLab(stationId);
   }
 
   function openTy100(projectId = 'togg') {
-    open();
-    focusDistrict('ty100', true);
+    open({ interiorOnly: true });
     openTy100Pavilion(projectId);
   }
 
@@ -4320,7 +5335,12 @@ export function createHomeCityWebGL({
 
   return {
     open,
+    resumeField() {
+      field.open();
+      focusFieldStation(field.station());
+    },
     openMuseum,
+    openCampusInterior,
     openTua,
     openSandbox3D,
     openTy100,

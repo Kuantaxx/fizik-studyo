@@ -1,0 +1,17 @@
+# Campus material sources
+
+[Poly Haven CC0 assets](https://polyhaven.com/license). Stored locally for offline viewing.
+
+- [Kloppenheim 06](https://polyhaven.com/a/kloppenheim_06) tone-mapped panorama for the sky
+- [Jacaranda tree](https://polyhaven.com/a/jacaranda_tree) leaf color and opacity
+- [Willow bark](https://polyhaven.com/a/bark_willow)
+- [Grass ground](https://polyhaven.com/a/grass_ground) and [aerial grass rock](https://polyhaven.com/a/aerial_grass_rock)
+- [Red brick 03](https://polyhaven.com/a/red_brick_03), [concrete wall 004](https://polyhaven.com/a/concrete_wall_004) and [concrete panels](https://polyhaven.com/a/concrete_panels)
+- [Concrete pavers 02](https://polyhaven.com/a/concrete_pavers_02) and [asphalt 02](https://polyhaven.com/a/asphalt_02)
+# Outdoor park assets
+
+The Sun and eight planetary textures are the 2K maps from [Solar System Scope](https://www.solarsystemscope.com/textures/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Filenames omit the 2k_ prefix. Orientation, lighting and size are set in the viewer.
+
+[Oak veneer 01](https://polyhaven.com/a/oak_veneer_01) and [Metal plate 02](https://polyhaven.com/a/metal_plate_02) are 1K diffuse maps from Poly Haven, [CC0](https://polyhaven.com/license). The metal scan drives microrelief and roughness. See ../detail/README.md for the tree models.
+- [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT. See detail/Rocketbox-LICENSE.txt. The six adult avatars are Male_Adult_10, Female_Adult_08, Male_Adult_09, Female_Adult_05, Male_Adult_06 and Female_Adult_01. Textures are locally converted copies of the corresponding color and normal maps. The animated students use the male and female Rocketbox motions idle_neutral_01, gestic_talk_neutral_01, gestic_listen_neutral_01, walk_neutral_01, sit_chair_idle_neutral_01, sit_down_chair_01 and sit_stand_up_chair_01.
+- [Tree Small 02](https://polyhaven.com/a/tree_small_02) and [Island Tree 01](https://polyhaven.com/a/island_tree_01) from Poly Haven, CC0. Reduced branch meshes and leaf sample points come from the 1k glTF models. Tree Small 02 supplies the leaves and mask. Bark and other terrain sources are listed in ../scans/README.md.

@@ -9,6 +9,7 @@
  */
 import { clamp, fmt } from '../core/math.js';
 import { PALETTE } from '../core/canvas2d.js';
+import { resolveKeplerBody, drawKeplerOrbiter, drawSimSprite } from './realistic_sprites.js';
 import {
   drawArrowPx,
   drawAtmosphere,
@@ -23,6 +24,7 @@ import {
   rrect
 } from './enrichment_helpers.js';
 import { getStageLayout, drawStageHeader } from './grade9/g9_visual_kit.js';
+import { resolveDopplerVehicle, drawDopplerEnvironment, drawDopplerVehicle } from './doppler_visuals.js';
 
 // ---- Pro Stüdyo Ortak Görsel Yardımcıları ----
 function drawStudioBackdrop(ctx, st, accent, isDark = true) {
@@ -53,38 +55,69 @@ function drawStudioBackdrop(ctx, st, accent, isDark = true) {
 
 function drawInstrumentBezel(ctx, x, y, w, h, accent = '#38bdf8', fill = '#06111e') {
   ctx.save();
-  ctx.shadowColor = 'rgba(2, 6, 23, 0.5)';
+  ctx.shadowColor = 'rgba(2, 6, 23, 0.46)';
   ctx.shadowBlur = 14;
   ctx.shadowOffsetY = 4;
   rrect(ctx, x, y, w, h, 10);
   ctx.fillStyle = fill;
   ctx.fill();
   ctx.restore();
+  ctx.save();
   rrect(ctx, x, y, w, h, 10);
-  ctx.strokeStyle = rgbaFromHex(accent, 0.45);
+  ctx.strokeStyle = rgbaFromHex(accent, 0.48);
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  // 4 köşe vidaları
-  [[x + 8, y + 8], [x + w - 8, y + 8], [x + 8, y + h - 8], [x + w - 8, y + h - 8]].forEach(([bx, by]) => {
-    ctx.fillStyle = '#334155';
-    ctx.beginPath(); ctx.arc(bx, by, 2.4, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(226,232,240,0.35)';
-    ctx.lineWidth = 0.7;
+  // Inner recessed bevel & top hairline specular edge
+  if (w > 18 && h > 18) {
+    rrect(ctx, x + 2, y + 2, w - 4, h - 4, 8);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+    ctx.lineWidth = 0.9;
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 12, y + 1.2);
+    ctx.lineTo(x + w - 12, y + 1.2);
+    ctx.stroke();
+  }
+  // 4 machined slotted corner screws
+  [[x + 8, y + 8], [x + w - 8, y + 8], [x + 8, y + h - 8], [x + w - 8, y + h - 8]].forEach(([bx, by]) => {
+    const sg = ctx.createRadialGradient(bx - 0.8, by - 0.8, 0.3, bx, by, 2.8);
+    sg.addColorStop(0, '#cbd5e1');
+    sg.addColorStop(0.6, '#475569');
+    sg.addColorStop(1, '#1e293b');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(bx, by, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.lineWidth = 0.75;
+    ctx.beginPath(); ctx.moveTo(bx - 1.5, by - 0.8); ctx.lineTo(bx + 1.5, by + 0.8); ctx.stroke();
   });
+  ctx.restore();
 }
 
-function drawBadgePill(ctx, x, y, text, color = '#38bdf8', bg = 'rgba(15,23,42,0.82)') {
+function drawBadgePill(ctx, x, y, text, color = '#38bdf8', bg = 'rgba(15,23,42,0.86)') {
   ctx.save();
   ctx.font = '700 10px "JetBrains Mono", monospace';
   const tw = ctx.measureText(text).width;
   const pw = tw + 16;
+  // Soft elevation shadow
+  rrect(ctx, x - pw * 0.5, y - 8.5, pw, 20, 10);
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.32)';
+  ctx.fill();
   rrect(ctx, x - pw * 0.5, y - 10, pw, 20, 10);
   ctx.fillStyle = bg;
   ctx.fill();
-  ctx.strokeStyle = rgbaFromHex(color, 0.65);
-  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = rgbaFromHex(color, 0.72);
+  ctx.lineWidth = 1.2;
   ctx.stroke();
+  if (pw > 24) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x - pw * 0.5 + 9, y - 8.9);
+    ctx.lineTo(x + pw * 0.5 - 9, y - 8.9);
+    ctx.stroke();
+  }
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -102,10 +135,29 @@ const METALS_EXP = {
   cam:       { name: 'Pyrex Cam', alpha: 3.3e-6, color: '#a5f3fc', accent: '#22d3ee' }
 };
 
+const GRAV_RING_MM = 50.00;
+const GRAV_BALL0_MM = 49.94;
+
 function waterDensityKgM3(T) {
-  if (T <= 0) return 917 + clamp(T, -10, 0) * 0.12;
+  // Hexagonal ice Ih contracts when cooled below 0 °C (dρ/dT ≈ -0.14 kg/(m³·°C))
+  if (T <= 0) return 916.7 - clamp(T, -20, 0) * 0.14;
+  // Liquid water peaks at +4 °C (999.975 kg/m³ at 1 atm)
   const dT = T - 4;
-  return clamp(999.97 - 0.008 * dT * dT + 0.000045 * dT * dT * dT, 958, 999.97);
+  return clamp(999.975 - 0.0079 * dT * dT + 0.000062 * dT * dT * dT, 958, 999.975);
+}
+
+function gravesandeState(mat, T) {
+  const dT = T - 20;
+  const dBallMm = GRAV_BALL0_MM * (1 + mat.alpha * dT);
+  const volFracPct = 3 * mat.alpha * dT * 100;
+  const passes = dBallMm < GRAV_RING_MM;
+  return { dBallMm, dRingMm: GRAV_RING_MM, clearanceMm: GRAV_RING_MM - dBallMm, volFracPct, passes };
+}
+
+function effectiveTargetT(state) {
+  return state.mode === 'su'
+    ? clamp(Number(state.targetT ?? 8), -6, 20)
+    : Number(state.targetT ?? 120);
 }
 
 export const G9_EXPANSION_SIMS = [
@@ -116,7 +168,7 @@ export const G9_EXPANSION_SIMS = [
     grade: 9,
     theme: 'Enerji',
     mode: '2d',
-    title: 'Isıl Genleşme ve Suyun +4 °C Anomalisi',
+    title: 'Isıl Genleşme ve Suyun Yoğunluk Anomalisi',
     skill: 'FBAB8 • Deney Yapma ve Çıkarım',
     outcome: 'Katıların sıcaklıkla doğrusal/hacimsel genleşmesini ve suyun +4 °C yoğunluk anomalisini deney düzeneğiyle inceler.',
     context: 'Demiryolu rayları, köprü genleşme derzleri, Gravesande küre–halka düzeneği ve kışın göllerin üstten donması ısıl genleşme fiziğine dayanır.',
@@ -152,13 +204,13 @@ export const G9_EXPANSION_SIMS = [
         visibleWhen: st => st.mode !== 'su',
         options: Object.entries(METALS_EXP).map(([value, m]) => ({ value, label: m.name }))
       },
-      { id: 'targetT', label: 'Hedef Sıcaklık (T)', min: -6, max: 220, step: 2, default: 120, unit: '°C' },
-      { id: 'lengthM', label: 'İlk Uzunluk (L₀)', min: 0.5, max: 2.0, step: 0.1, default: 1.0, unit: 'm', visibleWhen: st => st.mode === 'cubuk' }
+      { id: 'targetT', label: 'Hedef Sıcaklık', min: -6, max: 220, step: 2, default: 120, unit: '°C' },
+      { id: 'lengthM', label: 'İlk Uzunluk', min: 0.5, max: 2.0, step: 0.1, default: 1.0, unit: 'm', visibleWhen: st => st.mode === 'cubuk' }
     ],
     presets: [
       { label: 'Alüminyum Isıtma', values: { mode: 'cubuk', material: 'aluminyum', targetT: 180, lengthM: 1.5 } },
       { label: 'Gravesande Sıkışma', values: { mode: 'gravesande', material: 'pirinc', targetT: 160, lengthM: 1.0 } },
-      { label: 'Donan Göl (+4 °C)', values: { mode: 'su', material: 'aluminyum', targetT: -4, lengthM: 1.0 } }
+      { label: 'Donan Göl', values: { mode: 'su', material: 'aluminyum', targetT: -4, lengthM: 1.0 } }
     ],
     probe: {
       question: 'Kışın hava sıcaklığı −6 °C iken derin bir gölün en dibindeki su sıcaklığı yaklaşık kaç °C olur?',
@@ -168,30 +220,38 @@ export const G9_EXPANSION_SIMS = [
     },
     init(state) {
       state.animT = 0;
-      state.curT = state.mode === 'su' ? 8 : 20;
-      state.ballY = 0;
+      state.curT = effectiveTargetT(state);
+      const mat = METALS_EXP[state.material] || METALS_EXP.aluminyum;
+      state.ballY = gravesandeState(mat, state.curT).passes ? 1.0 : 0.0;
+    },
+    onControlChange(state) {
+      state.curT = effectiveTargetT(state);
+      const mat = METALS_EXP[state.material] || METALS_EXP.aluminyum;
+      state.ballY = gravesandeState(mat, state.curT).passes ? 1.0 : 0.0;
     },
     update(state, dt) {
       const dts = clamp(dt, 0, 0.05);
       state.animT = (state.animT || 0) + dts;
-      const target = state.mode === 'su' ? clamp(Number(state.targetT) || 0, -6, 20) : Number(state.targetT) || 20;
-      if (!Number.isFinite(state.curT)) state.curT = state.mode === 'su' ? 8 : 20;
+      const target = effectiveTargetT(state);
+      if (!Number.isFinite(state.curT)) state.curT = target;
       state.curT += (target - state.curT) * Math.min(1, dts * 3.4);
 
       const mat = METALS_EXP[state.material] || METALS_EXP.aluminyum;
-      const expandRatio = 1 + mat.alpha * (state.curT - 20) * 14;
-      const goalY = expandRatio > 1.016 ? 0.0 : 1.0;
-      state.ballY = (state.ballY ?? 0) + (goalY - (state.ballY ?? 0)) * Math.min(1, dts * 5.2);
+      const goalY = gravesandeState(mat, state.curT).passes ? 1.0 : 0.0;
+      state.ballY = (state.ballY ?? goalY) + (goalY - (state.ballY ?? goalY)) * Math.min(1, dts * 5.2);
     },
     render2D(lab, state) {
       const ctx = lab.ctx;
       const st = getStageLayout(lab);
       const t = state.animT || 0;
       const mat = METALS_EXP[state.material] || METALS_EXP.aluminyum;
-      const T = Number.isFinite(state.curT) ? state.curT : Number(state.targetT) || 20;
+      const T = Number.isFinite(state.curT)
+        ? (state.mode === 'su' ? clamp(state.curT, -6, 20) : state.curT)
+        : effectiveTargetT(state);
       const dT = T - 20;
       const L0 = Number(state.lengthM) || 1.0;
       const dLmm = L0 * mat.alpha * dT * 1000;
+      const grav = gravesandeState(mat, T);
 
       ctx.save();
       drawStudioBackdrop(ctx, st, state.mode === 'su' ? '#38bdf8' : '#f97316', lab.isDark);
@@ -207,13 +267,19 @@ export const G9_EXPANSION_SIMS = [
       if (state.mode === 'cubuk') {
         const clampX = st.x + 62;
         const rodY = benchY - 102;
-        const baseW = Math.min(st.w * 0.44, 248);
-        const visExtend = clamp(dLmm * 7.2, -16, 38);
+        const baseW = Math.min(st.w * 0.42, 240);
+        const visExtend = clamp(dLmm * 4.5, -14, 28);
         const rodW = baseW + visExtend;
+        // Fit the complete assembly, keeping the feet on the bench and the readouts clear.
+        ctx.save();
+        const fit = clamp(Math.min((st.w - 60) / (baseW + 162), (st.h - 286) / 164), 1, 2.6);
+        ctx.translate(fit > 1 ? st.x + st.w / 2 : clampX + baseW / 2 + 49, benchY);
+        ctx.scale(fit, fit);
+        ctx.translate(-clampX - baseW / 2 - 49, -benchY);
 
         // Çelik dilatometre taban rayı + kalibre milimetre cetveli
-        drawContactShadow(ctx, clampX + baseW * 0.55, benchY, baseW * 0.68, 9);
-        drawMetalRect(ctx, clampX - 32, benchY - 16, baseW + 144, 16, { radius: 4, base: '#334155' });
+        drawContactShadow(ctx, clampX + baseW * 0.58, benchY, baseW * 0.72, 9);
+        drawMetalRect(ctx, clampX - 32, benchY - 16, baseW + 162, 16, { radius: 4, base: '#334155' });
         ctx.strokeStyle = 'rgba(226,232,240,0.45)';
         ctx.lineWidth = 1;
         for (let k = 0; k <= 24; k++) {
@@ -285,8 +351,8 @@ export const G9_EXPANSION_SIMS = [
           ctx.beginPath(); ctx.arc(ax, ay, 2.5, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Sağ hassas pirinç çerçeveli kadranlı mikrometre + itme mili
-        const dialX = clampX + baseW + 66;
+        // Sağ hassas pirinç çerçeveli kadranlı mikrometre + itme mili (en az 14 px görünür boşluk)
+        const dialX = clampX + baseW + 84;
         const dialY = rodY + 12;
         const dialR = 42;
         drawMetalRect(ctx, dialX - 6, dialY + dialR - 4, 12, benchY - (dialY + dialR - 4) - 16, { radius: 2, base: '#64748b' });
@@ -307,18 +373,36 @@ export const G9_EXPANSION_SIMS = [
         ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(dialX, dialY, dialR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.restore();
-        for (let tk = 0; tk < 36; tk++) {
-          const a = (tk * Math.PI * 2) / 36;
-          const inner = tk % 3 === 0 ? dialR - 10 : dialR - 6;
-          ctx.strokeStyle = tk % 3 === 0 ? '#e2e8f0' : '#64748b';
-          ctx.lineWidth = tk % 3 === 0 ? 1.5 : 0.9;
+        // Kalibre ölçek: 0 mm üstte (-π/2), her 1 mm = 45° (π/4), -1 mm .. +6 mm
+        const dialZeroAng = -Math.PI * 0.5;
+        const angPerMm = Math.PI * 0.25;
+        for (let step = -8; step <= 24; step++) {
+          const mmVal = step * 0.25;
+          const a = dialZeroAng + mmVal * angPerMm;
+          const isMajor = step % 4 === 0;
+          const isHalf = step % 2 === 0 && !isMajor;
+          const inner = isMajor ? dialR - 9.5 : (isHalf ? dialR - 7 : dialR - 5);
+          ctx.strokeStyle = isMajor ? '#e2e8f0' : '#64748b';
+          ctx.lineWidth = isMajor ? 1.5 : 0.8;
           ctx.beginPath();
           ctx.moveTo(dialX + Math.cos(a) * inner, dialY + Math.sin(a) * inner);
           ctx.lineTo(dialX + Math.cos(a) * (dialR - 3), dialY + Math.sin(a) * (dialR - 3));
           ctx.stroke();
         }
-        const needleAng = -Math.PI * 0.5 + clamp(dLmm * 0.52, -1.8, 2.4);
-        ctx.strokeStyle = '#f87171';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '700 8.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let m = -1; m <= 5; m++) {
+          const a = dialZeroAng + m * angPerMm;
+          const lr = dialR - 17;
+          ctx.fillText(String(m), dialX + Math.cos(a) * lr, dialY + Math.sin(a) * lr);
+        }
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 7.5px system-ui, sans-serif';
+        ctx.fillText('mm', dialX, dialY + 13);
+        const needleAng = dialZeroAng + clamp(dLmm * angPerMm, -Math.PI * 0.48, Math.PI * 1.48);
+        ctx.strokeStyle = dLmm >= 0 ? '#f87171' : '#38bdf8';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(dialX, dialY);
@@ -329,14 +413,17 @@ export const G9_EXPANSION_SIMS = [
         ctx.strokeStyle = 'rgba(255,255,255,0.22)';
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(dialX, dialY, dialR - 6, -Math.PI * 0.8, -Math.PI * 0.35); ctx.stroke();
+        ctx.restore();
       } else if (state.mode === 'gravesande') {
         const cx = st.x + st.w * 0.39;
         const ringY = benchY - 82;
         const ringR = 34;
-        const expandRatio = 1 + mat.alpha * dT * 14;
-        const ballR = ringR * 0.985 * clamp(expandRatio, 0.92, 1.18);
-        const passed = state.ballY ?? 0;
-        const ballY = ringY - 38 + passed * 78;
+        // Görsel eşik, fiziksel D_küre = D_halka (50.00 mm) sınırıyla birebir örtüşür
+        const ballR = ringR * clamp(1.0 + (grav.dBallMm - grav.dRingMm) * 0.85, 0.88, 1.15);
+        const passed = state.ballY ?? (grav.passes ? 1 : 0);
+        const jamY = ringY - Math.sqrt(Math.max(0, ballR * ballR - (ringR * 0.82) ** 2)) - 2;
+        const passY = ringY + 46;
+        const ballY = jamY + passed * (passY - jamY);
 
         // Ağır dökme demir retort standı
         drawContactShadow(ctx, cx - 32, benchY, 72, 8);
@@ -347,6 +434,26 @@ export const G9_EXPANSION_SIMS = [
         ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 5;
         ctx.beginPath(); ctx.moveTo(cx - 72, ringY); ctx.lineTo(cx - ringR, ringY); ctx.stroke();
+
+        // Isıtma veya soğutma görsel kaynağı
+        if (T > 40) {
+          const flH = 12 + clamp((T - 40) / 10, 4, 24) * (0.9 + 0.12 * Math.sin(t * 14));
+          const fg = ctx.createRadialGradient(cx + 58, ringY + 34, 2, cx + 58, ringY + 24, flH);
+          fg.addColorStop(0, '#ffffff');
+          fg.addColorStop(0.3, '#38bdf8');
+          fg.addColorStop(0.7, 'rgba(249,115,22,0.85)');
+          fg.addColorStop(1, 'rgba(239,68,68,0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.ellipse(cx + 58, ringY + 28, 8, flH, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (T < 10) {
+          for (let p = 0; p < 6; p++) {
+            const prog = (t * 0.45 + p * 0.16) % 1;
+            const px = cx - 20 + ((p * 11) % 40);
+            const py = ballY + 12 + prog * 24;
+            ctx.fillStyle = `rgba(125, 211, 252, ${(1 - prog) * 0.42})`;
+            ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+          }
+        }
 
         // Zincir askı
         ctx.strokeStyle = '#94a3b8';
@@ -376,8 +483,10 @@ export const G9_EXPANSION_SIMS = [
         ctx.beginPath(); ctx.ellipse(cx, ringY, ringR, 11, 0, 0, Math.PI); ctx.stroke();
 
         drawBadgePill(ctx, cx, ringY + 62,
-          passed > 0.65 ? 'GEÇİŞ SERBEST (Büzülmüş)' : 'HALKADA SIKIŞTI (Genleşmiş)',
-          passed > 0.65 ? '#34d399' : '#fb923c');
+          grav.passes
+            ? (dT < -0.5 ? 'GEÇİŞ SERBEST (Büzülmüş · D < Dₕ)' : 'GEÇİŞ SERBEST (D < Dₕ)')
+            : 'HALKADA SIKIŞTI (Genleşmiş · D ≥ Dₕ)',
+          grav.passes ? '#34d399' : '#fb923c');
       } else {
         // Kış Gölü Dioraması — Suyun +4 °C Yoğunluk Anomalisi
         const lakeX = st.x + 26;
@@ -455,9 +564,13 @@ export const G9_EXPANSION_SIMS = [
         }
 
         // Katman sıcaklık etiketleri
-        const layers = airT <= 0
-          ? ['0 °C (Buz altı)', '+2 °C (Ara katman)', '+4 °C (En yoğun taban)']
-          : [`${fmt(airT, 0)} °C (Yüzey)`, `${fmt((airT + 4) * 0.5, 1)} °C (Ara)`, '+4 °C (Taban)'];
+        const layers = airT < 0
+          ? ['0 °C (Buz-su sınırı)', '+2 °C (Ara katman)', '+4 °C (En yoğun taban)']
+          : Math.abs(airT - 4) < 0.25
+            ? ['+4,0 °C (Yüzey — Maks. yoğunluk)', '+4,0 °C (Homojen karışım)', '+4,0 °C (Taban)']
+            : airT < 4
+              ? [`+${fmt(airT, 1)} °C (Yüzey — Daha seyrek)`, `+${fmt((airT + 4) * 0.5, 1)} °C (Ters katman)`, '+4,0 °C (En yoğun taban)']
+              : [`+${fmt(airT, 1)} °C (Yüzey — Daha sıcak)`, `+${fmt((airT + 4) * 0.5, 1)} °C (Ara katman)`, '+4,0 °C (En yoğun taban)'];
         ctx.fillStyle = '#e0f2fe';
         ctx.font = '700 10.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
@@ -474,8 +587,11 @@ export const G9_EXPANSION_SIMS = [
       drawDigitalMeter(ctx, mx, my, 158, 44, { title: 'ANLIK SICAKLIK', value: `${fmt(T, 1)} °C`, accent: '#fb923c' });
       if (state.mode === 'su') {
         const rho = waterDensityKgM3(clamp(T, -6, 20));
-        drawDigitalMeter(ctx, mx, my + 54, 158, 44, { title: 'SU YOĞUNLUĞU', value: `${fmt(rho, 2)} kg/m³`, accent: '#38bdf8' });
-        drawDigitalMeter(ctx, mx, my + 108, 158, 44, { title: 'TABAN SUYU', value: '+4.0 °C (Korunan)', accent: '#34d399' });
+        drawDigitalMeter(ctx, mx, my + 54, 158, 44, { title: T <= 0 ? 'BUZ YOĞUNLUĞU' : 'SU YOĞUNLUĞU', value: `${fmt(rho, 2)} kg/m³`, accent: '#38bdf8' });
+        drawDigitalMeter(ctx, mx, my + 108, 158, 44, { title: 'TABAN SUYU', value: '+4,0 °C (999,98)', accent: '#34d399' });
+      } else if (state.mode === 'gravesande') {
+        drawDigitalMeter(ctx, mx, my + 54, 158, 44, { title: 'KÜRE ÇAPI (D)', value: `${fmt(grav.dBallMm, 3)} mm`, accent: grav.passes ? '#34d399' : '#fb923c' });
+        drawDigitalMeter(ctx, mx, my + 108, 158, 44, { title: 'HACİM ARTIŞI (3αΔT)', value: `${grav.volFracPct >= 0 ? '+' : ''}${fmt(grav.volFracPct, 3)} %`, accent: mat.accent });
       } else {
         drawDigitalMeter(ctx, mx, my + 54, 158, 44, { title: 'UZAMA MİKTARI', value: `${fmt(dLmm, 3)} mm`, accent: '#34d399' });
         drawDigitalMeter(ctx, mx, my + 108, 158, 44, { title: 'GENLEŞME KATSAYISI', value: `${fmt(mat.alpha * 1e6, 1)}×10⁻⁶ /°C`, accent: mat.accent });
@@ -484,22 +600,49 @@ export const G9_EXPANSION_SIMS = [
     },
     measure(state) {
       const mat = METALS_EXP[state.material] || METALS_EXP.aluminyum;
-      const T = state.mode === 'su' ? clamp(Number(state.targetT) || 0, -6, 20) : Number(state.targetT) || 20;
+      const T = Number.isFinite(state.curT)
+        ? (state.mode === 'su' ? clamp(state.curT, -6, 20) : state.curT)
+        : effectiveTargetT(state);
       const L0 = Number(state.lengthM) || 1.0;
       const dLmm = L0 * mat.alpha * (T - 20) * 1000;
       const rho = waterDensityKgM3(clamp(T, -6, 20));
+      const grav = gravesandeState(mat, T);
+      if (state.mode === 'gravesande') {
+        return {
+          metrics: [
+            { label: 'Sıcaklık (T)', value: fmt(T, 1), unit: '°C' },
+            { label: 'Küre Çapı (D)', value: fmt(grav.dBallMm, 3), unit: 'mm' },
+            { label: 'Halka İç Çapı', value: fmt(grav.dRingMm, 2), unit: 'mm' },
+            { label: 'Durum', value: grav.passes ? 'Halkadan geçer' : 'Halkada sıkıştı', unit: '' }
+          ],
+          headers: ['Düzenek', 'T (°C)', 'D_küre (mm)', 'ΔV/V₀ (%)'],
+          row: [state.mode, fmt(T, 1), fmt(grav.dBallMm, 3), fmt(grav.volFracPct, 3)],
+          plot: {
+            title: `Küre Çapı – Sıcaklık (${mat.name})`,
+            xLabel: 'T (°C)',
+            yLabel: 'D (mm)',
+            xMin: -10,
+            xMax: 220,
+            yMin: 49.85,
+            yMax: 50.25,
+            color: grav.passes ? PALETTE.emerald : PALETTE.red,
+            curveFn: x => GRAV_BALL0_MM * (1 + mat.alpha * (x - 20)),
+            point: { x: T, y: grav.dBallMm }
+          }
+        };
+      }
       return {
         metrics: [
           { label: 'Sıcaklık (T)', value: fmt(T, 1), unit: '°C' },
-          { label: state.mode === 'su' ? 'Su Yoğunluğu' : 'Uzama (ΔL)', value: state.mode === 'su' ? fmt(rho, 2) : fmt(dLmm, 3), unit: state.mode === 'su' ? 'kg/m³' : 'mm' },
+          { label: state.mode === 'su' ? (T <= 0 ? 'Buz Yoğunluğu' : 'Su Yoğunluğu') : 'Uzama (ΔL)', value: state.mode === 'su' ? fmt(rho, 2) : fmt(dLmm, 3), unit: state.mode === 'su' ? 'kg/m³' : 'mm' },
           { label: 'Ortam / Metal', value: state.mode === 'su' ? 'Su (+4 °C tepe)' : mat.name, unit: '' },
-          { label: 'Durum', value: state.mode === 'su' ? (T <= 0 ? 'Yüzey dondu' : 'Sıvı') : (dLmm >= 0 ? 'Genleşme' : 'Büzülme'), unit: '' }
+          { label: 'Durum', value: state.mode === 'su' ? (T < 0 ? 'Yüzey buzlu' : (T === 0 ? 'Donma sınırı' : 'Sıvı')) : (dLmm >= 0 ? 'Genleşme' : 'Büzülme'), unit: '' }
         ],
         headers: ['Düzenek', 'T (°C)', 'ΔL (mm)', 'ρ_su (kg/m³)'],
         row: [state.mode, fmt(T, 1), fmt(dLmm, 3), fmt(rho, 2)],
         plot: state.mode === 'su'
           ? {
-              title: 'Suyun Sıcaklığa Bağlı Yoğunluğu (+4 °C Anomalisi)',
+              title: 'Suyun Sıcaklığa Bağlı Yoğunluğu',
               xLabel: 'T (°C)',
               yLabel: 'ρ (kg/m³)',
               xMin: -6,
@@ -538,7 +681,7 @@ export const G10_EXPANSION_SIMS = [
     grade: 10,
     theme: 'Dalgalar',
     mode: '2d',
-    title: 'Doppler Olayı: Ses ve Işıkta Frekans Kayması',
+    title: 'Doppler Olayı',
     skill: 'FBAB9 • Modelleme ve Veri Yorumlama',
     outcome: 'Hareketli dalga kaynağında dalga cephelerinin sıkışma/seyrelmesini ve algılanan frekans değişimini açıklar.',
     context: 'Yaklaşan ambulans sireninin tizleşmesi, trafik radarının hız ölçümü ve uzak galaksilerin kızıla kayması Doppler olayının sonuçlarıdır.',
@@ -548,21 +691,32 @@ export const G10_EXPANSION_SIMS = [
       'Açıkla: Kaynak hızı dalga hızına eşitlendiğinde (Mach 1) oluşan şok dalgasını ve gözlemci osiloskobundaki frekans farkını yorumla.'
     ],
     misconception: 'Doppler olayında kaynağın kendi ürettiği frekansın değiştiği sanılır; oysa kaynağın frekansı sabittir, yalnızca gözlemcinin birim zamanda karşıladığı dalga sayısı değişir.',
-    boundary: 'Ses hızı 20 °C havada 340 m/s alınır; ışık modu düşük hızlarda göreli olmayan Doppler yaklaşımıyla renksel kaymayı görselleştirir.',
+    boundary: 'Ses hızı varsayılan olarak 340 m/s alınır (sürgüyle 250–400 m/s aralığında değiştirilebilir); ses üstü hızlarda (Mach ≥ 1) konik Mach şok dalgası oluşur.',
     legend: [
       { color: PALETTE.blue, label: 'Yaklaşan (Yüksek Frekans / Maviye Kayma)' },
       { color: PALETTE.red, label: 'Uzaklaşan (Düşük Frekans / Kızıla Kayma)' },
       { color: PALETTE.amber, label: 'Hareketli Kaynak' }
     ],
     controls: [
-      { id: 'vSource', label: 'Kaynak Hızı (v_k)', min: 0, max: 400, step: 10, default: 120, unit: 'm/s' },
-      { id: 'f0', label: 'Kaynak Frekansı (f₀)', min: 200, max: 1000, step: 20, default: 440, unit: 'Hz' },
-      { id: 'vWave', label: 'Dalga Hızı (v)', min: 250, max: 400, step: 10, default: 340, unit: 'm/s' }
+      {
+        id: 'arac',
+        label: 'Kaynak Aracı',
+        type: 'select',
+        default: 'auto',
+        options: [
+          { value: 'auto', label: 'Otomatik (Hıza Göre)' },
+          { value: 'ambulans', label: '112 Ambulans' },
+          { value: 'jet', label: 'Süpersonik Jet' }
+        ]
+      },
+      { id: 'vSource', label: 'Kaynak Hızı', min: 0, max: 400, step: 10, default: 120, unit: 'm/s' },
+      { id: 'f0', label: 'Kaynak Frekansı', min: 200, max: 1000, step: 20, default: 440, unit: 'Hz' },
+      { id: 'vWave', label: 'Dalga Hızı', min: 250, max: 400, step: 10, default: 340, unit: 'm/s' }
     ],
     presets: [
-      { label: 'Durgun Kaynak', values: { vSource: 0, f0: 440, vWave: 340 } },
-      { label: 'Ambulans (120 m/s)', values: { vSource: 120, f0: 600, vWave: 340 } },
-      { label: 'Ses Duvarı (Mach 1)', values: { vSource: 340, f0: 500, vWave: 340 } }
+      { label: 'Durgun Kaynak', values: { arac: 'ambulans', vSource: 0, f0: 440, vWave: 340 } },
+      { label: '112 Ambulans', values: { arac: 'ambulans', vSource: 120, f0: 600, vWave: 340 } },
+      { label: 'Ses Duvarı (Jet)', values: { arac: 'jet', vSource: 340, f0: 500, vWave: 340 } }
     ],
     probe: {
       question: 'Sabit 340 m/s ses hızında 68 m/s hızla durgun gözlemciye yaklaşan 400 Hz’lik kaynağın algılanan frekansı kaç Hz olur?',
@@ -572,31 +726,47 @@ export const G10_EXPANSION_SIMS = [
     },
     init(state) {
       state.animT = 0;
-      state.srcX = 0.16;
+      state.srcX = 0.28;
       state.emitTimer = 0;
       state.waves = [];
+      const vw = Number(state.vWave) || 340;
+      const vs = Number(state.vSource) || 0;
+      const f0 = Number(state.f0) || 440;
+      const mach = vs / vw;
+      const vNorm = 0.22;
+      const periodVis = clamp(0.24 * (440 / f0), 0.11, 0.36);
+      for (let i = 10; i >= 1; i--) {
+        const age = i * periodVis;
+        state.waves.push({ x: state.srcX - mach * vNorm * age, r: vNorm * age });
+      }
     },
     update(state, dt) {
       const dts = clamp(dt, 0, 0.05);
       state.animT = (state.animT || 0) + dts;
       const vw = Number(state.vWave) || 340;
       const vs = Number(state.vSource) || 0;
+      const f0 = Number(state.f0) || 440;
       const mach = vs / vw;
       const vNorm = 0.22;
-      state.srcX = (state.srcX ?? 0.16) + mach * vNorm * dts;
-      if (state.srcX > 0.90) {
-        state.srcX = 0.10;
+      const periodVis = clamp(0.24 * (440 / f0), 0.11, 0.36);
+      state.srcX = (state.srcX ?? 0.28) + mach * vNorm * dts;
+      if (state.srcX > 0.88) {
+        state.srcX = 0.14;
         state.waves = [];
+        for (let i = 7; i >= 1; i--) {
+          const age = i * periodVis;
+          state.waves.push({ x: state.srcX - mach * vNorm * age, r: vNorm * age });
+        }
       }
       if (!Array.isArray(state.waves)) state.waves = [];
       state.emitTimer = (state.emitTimer || 0) - dts;
-      const periodVis = clamp(0.28 * (440 / (Number(state.f0) || 440)), 0.12, 0.42);
       if (state.emitTimer <= 0) {
         state.waves.push({ x: state.srcX, r: 0 });
         state.emitTimer = periodVis;
-        if (state.waves.length > 26) state.waves.shift();
+        if (state.waves.length > 32) state.waves.shift();
       }
       for (const w of state.waves) w.r += vNorm * dts;
+      state.waves = state.waves.filter((w) => w.r < 1.15);
     },
     render2D(lab, state) {
       const ctx = lab.ctx;
@@ -606,133 +776,262 @@ export const G10_EXPANSION_SIMS = [
       const vs = Number(state.vSource) || 0;
       const f0 = Number(state.f0) || 440;
       const mach = vs / vw;
+      const isSupersonic = mach >= 1.0;
       const fApp = vs < vw ? f0 * vw / (vw - vs) : f0 * 4;
       const fRec = f0 * vw / (vw + vs);
+      const lamRec = (vw + vs) / f0;
+      const lamApp = vs < vw ? (vw - vs) / f0 : 0;
 
       ctx.save();
-      drawStudioBackdrop(ctx, st, mach >= 1 ? '#ef4444' : '#38bdf8', true);
+      drawStudioBackdrop(ctx, st, isSupersonic ? '#ef4444' : '#38bdf8', true);
       drawStageHeader(ctx, st.header,
-        'Akustik & Elektromanyetik Doppler Dalga Odası',
-        { accent: mach >= 1 ? '#ef4444' : '#38bdf8', badge: `FİZ.10.4.6 · Mach ${fmt(mach, 2)}`, dark: true });
+        'Akustik Doppler Dalga Odası',
+        { accent: isSupersonic ? '#ef4444' : '#38bdf8', badge: `FİZ.10.4.6 · Mach ${fmt(mach, 2)}`, dark: true });
 
       const arenaX = st.x + 18;
-      const arenaY = st.y + 54;
+      const arenaY = st.y + 52;
       const arenaW = st.w - 36;
-      const arenaH = st.h - 148;
-      drawInstrumentBezel(ctx, arenaX, arenaY, arenaW, arenaH, mach >= 1 ? '#f87171' : '#38bdf8', '#050d1a');
+      const arenaH = st.h - 170;
+      drawInstrumentBezel(ctx, arenaX, arenaY, arenaW, arenaH, isSupersonic ? '#f87171' : '#38bdf8', '#040b17');
 
       ctx.save();
       rrect(ctx, arenaX + 3, arenaY + 3, arenaW - 6, arenaH - 6, 8);
       ctx.clip();
 
-      const cy = arenaY + arenaH * 0.5;
-      const sx = arenaX + (state.srcX ?? 0.38) * arenaW;
-      // Akustik eksen çizgisi
-      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath(); ctx.moveTo(arenaX, cy); ctx.lineTo(arenaX + arenaW, cy); ctx.stroke();
+      const cy = arenaY + arenaH * 0.48;
+      const sx = arenaX + (state.srcX ?? 0.36) * arenaW;
+      const vehicleKind = resolveDopplerVehicle(state.arac, vs);
+
+      // Ultra gerçekçi otoyol (ambulans) veya yüksek irtifa atmosfer (jet) sahnesi
+      drawDopplerEnvironment(ctx, arenaX, arenaY, arenaW, arenaH, cy, vehicleKind, isSupersonic, true, t);
+
+      // Yatay akustik eksen
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(arenaX + 12, cy); ctx.lineTo(arenaX + arenaW - 12, cy); ctx.stroke();
       ctx.setLineDash([]);
+
+      // Basınç sıkışma (ön) / seyrelme (arka) ışık halesi
+      if (vs > 15) {
+        const frontGlow = ctx.createRadialGradient(sx + 20, cy, 4, sx + 26, cy, 74);
+        frontGlow.addColorStop(0, isSupersonic ? 'rgba(251,191,36,0.28)' : 'rgba(56,189,248,0.24)');
+        frontGlow.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = frontGlow;
+        ctx.beginPath(); ctx.arc(sx + 22, cy, 74, 0, Math.PI * 2); ctx.fill();
+
+        const rearGlow = ctx.createRadialGradient(sx - 28, cy, 4, sx - 36, cy, 82);
+        rearGlow.addColorStop(0, 'rgba(248,113,113,0.16)');
+        rearGlow.addColorStop(1, 'rgba(248,113,113,0)');
+        ctx.fillStyle = rearGlow;
+        ctx.beginPath(); ctx.arc(sx - 34, cy, 82, 0, Math.PI * 2); ctx.fill();
+      }
 
       const waves = Array.isArray(state.waves) && state.waves.length
         ? state.waves
-        : Array.from({ length: 8 }, (_, i) => ({ x: clamp((state.srcX ?? 0.45) - i * 0.045 * mach, 0.06, 0.9), r: (i + 1) * 0.06 }));
+        : Array.from({ length: 9 }, (_, i) => ({ x: clamp((state.srcX ?? 0.42) - i * 0.045 * mach, 0.06, 0.9), r: (i + 1) * 0.055 }));
 
-      // Kızıla / Maviye renk kaymalı dalga cepheleri
+      // Çift katmanlı parıltılı Doppler dalga cepheleri (Kızıla → Camgöbeği → Maviye)
       for (const w of waves) {
         const wx = arenaX + w.x * arenaW;
-        const wr = w.r * arenaW;
-        const alpha = clamp(1 - w.r * 1.15, 0.10, 0.90);
+        const wr = Math.max(2, w.r * arenaW);
+        const alpha = clamp(1 - w.r * 1.05, 0.08, 0.92);
         const wg = ctx.createLinearGradient(wx - wr, cy, wx + wr, cy);
         wg.addColorStop(0, `rgba(248, 113, 113, ${alpha})`);
-        wg.addColorStop(0.5, `rgba(56, 189, 248, ${alpha * 0.85})`);
+        wg.addColorStop(0.46, `rgba(56, 189, 248, ${alpha * 0.78})`);
         wg.addColorStop(1, `rgba(96, 165, 250, ${alpha})`);
         ctx.strokeStyle = wg;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 5.0;
+        ctx.globalAlpha = 0.22;
+        ctx.beginPath(); ctx.arc(wx, cy, wr, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 2.0;
         ctx.beginPath(); ctx.arc(wx, cy, wr, 0, Math.PI * 2); ctx.stroke();
       }
 
-      // Mach konisi + şok parıltısı (v_k >= v)
-      if (mach >= 1.0) {
-        const halfAng = Math.asin(clamp(1 / mach, 0.15, 1));
-        ctx.save();
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 12;
-        ctx.strokeStyle = '#fca5a5';
-        ctx.lineWidth = 2.8;
+      // Ses üstü Prandtl-Glauert yoğunlaşma konisi + Mach şok cephesi + açı yayı
+      if (isSupersonic) {
+        const halfAng = Math.asin(clamp(1 / mach, 0.18, 1));
+        const coneLen = arenaW * 0.78;
+        const xTip = sx + 16;
+        const xEnd = xTip - Math.cos(halfAng) * coneLen;
+        const yTop = cy - Math.sin(halfAng) * coneLen;
+        const yBot = cy + Math.sin(halfAng) * coneLen;
+
+        const coneGrad = ctx.createLinearGradient(xTip, cy, xEnd, cy);
+        coneGrad.addColorStop(0, 'rgba(254, 240, 138, 0.26)');
+        coneGrad.addColorStop(0.35, 'rgba(248, 113, 113, 0.14)');
+        coneGrad.addColorStop(1, 'rgba(239, 68, 68, 0.0)');
+        ctx.fillStyle = coneGrad;
         ctx.beginPath();
-        ctx.moveTo(sx, cy); ctx.lineTo(sx - 280 * Math.cos(halfAng), cy - 280 * Math.sin(halfAng));
-        ctx.moveTo(sx, cy); ctx.lineTo(sx - 280 * Math.cos(halfAng), cy + 280 * Math.sin(halfAng));
+        ctx.moveTo(xEnd, yTop); ctx.lineTo(xTip, cy); ctx.lineTo(xEnd, yBot); ctx.closePath();
+        ctx.fill();
+
+        ctx.save();
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 14;
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(xEnd, yTop); ctx.lineTo(xTip, cy); ctx.lineTo(xEnd, yBot);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.2;
         ctx.stroke();
         ctx.restore();
+
+        const arcR = 46;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(xTip, cy, arcR, Math.PI - halfAng, Math.PI);
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '700 10.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`μ = ${fmt((halfAng * 180) / Math.PI, 1)}°`, xTip - arcR - 6, cy - 10);
       }
 
-      // Sol ve Sağ Stüdyo Kondenser Mikrofonları
-      const drawMic = (mx, col, label, align) => {
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(mx, cy + 10); ctx.lineTo(mx, arenaY + arenaH - 8); ctx.stroke();
-        drawShadedSphere(ctx, mx, cy, 10, col);
+      // Canlı dalga boyu karşılaştırma ayraçları (λ_arka vs λ_ön)
+      const bracketY = arenaY + arenaH - 20;
+      const drawWavelengthBracket = (x1, x2, col, lbl) => {
+        if (x2 - x1 < 18) return;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, bracketY - 5); ctx.lineTo(x1, bracketY + 5);
+        ctx.moveTo(x1, bracketY); ctx.lineTo(x2, bracketY);
+        ctx.moveTo(x2, bracketY - 5); ctx.lineTo(x2, bracketY + 5);
+        ctx.stroke();
         ctx.fillStyle = col;
-        ctx.font = '700 10px system-ui, sans-serif';
-        ctx.textAlign = align;
-        ctx.fillText(label, mx + (align === 'left' ? -10 : 10), cy - 18);
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        const half = ctx.measureText(lbl).width * .5 + 5;
+        const center = (x1 + x2) / 2;
+        const labelX = center < sx
+          ? clamp(center, arenaX + half, sx - half)
+          : clamp(center, sx + half, arenaX + arenaW - half);
+        ctx.fillText(lbl, labelX, bracketY - 7);
       };
-      drawMic(arenaX + 26, '#f87171', 'Uzaklaşan (Kızıla)', 'left');
-      drawMic(arenaX + arenaW - 26, '#60a5fa', 'Yaklaşan (Maviye)', 'right');
+      const visStep = clamp(0.24 * (440 / f0), 0.11, 0.36) * 0.22 * arenaW;
+      const rearSpan = clamp(visStep * (1 + mach), 26, Math.max(28, sx - arenaX - 68));
+      if (sx - arenaX > 95) {
+        drawWavelengthBracket(sx - 24 - rearSpan, sx - 24, '#fca5a5', `λ_arka = ${fmt(lamRec, 2)} m`);
+      }
+      if (!isSupersonic && arenaX + arenaW - sx > 95) {
+        const frontSpan = clamp(visStep * Math.max(0.22, 1 - mach), 20, Math.max(22, arenaX + arenaW - sx - 68));
+        drawWavelengthBracket(sx + 24, sx + 24 + frontSpan, '#93c5fd', `λ_ön = ${fmt(lamApp, 2)} m`);
+      }
 
-      // Hareketli Siren / Jet aracı gövdesi + yanıp sönen tepe lambası
-      ctx.save();
-      ctx.translate(sx, cy);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(16, 0); ctx.lineTo(-12, -10); ctx.lineTo(-8, 0); ctx.lineTo(-12, 10); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      const beacon = 0.5 + 0.5 * Math.sin(t * 16);
-      ctx.fillStyle = `rgba(251, 191, 36, ${0.5 + beacon * 0.5})`;
-      ctx.shadowColor = '#fbbf24';
-      ctx.shadowBlur = 10;
-      ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      if (vs > 0) drawArrowPx(ctx, sx + 18, cy, sx + 18 + clamp(vs * 0.13, 14, 54), cy, '#fbbf24', 2.4);
-      ctx.restore();
-
-      // Alt ikiz canlı dalga osiloskobu (Sol: Uzaklaşan seyrek dalga, Sağ: Yaklaşan sık dalga)
-      const oscY = arenaY + arenaH + 8;
-      const oscH = 34;
-      const halfW = (arenaW - 10) * 0.5;
-      const drawMiniWave = (ox, col, freqScale, title) => {
-        rrect(ctx, ox, oscY, halfW, oscH, 6);
-        ctx.fillStyle = '#061322';
+      // Sol ve Sağ Stüdyo Kondenser Mikrofonları + dalga algılama nabzı
+      const drawStudioMic = (mx, col, label, sub, side) => {
+        const hitPulse = waves.some((w) => Math.abs(Math.abs(arenaX + w.x * arenaW - mx) - w.r * arenaW) < 7);
+        if (hitPulse) {
+          ctx.strokeStyle = rgbaFromHex(col, 0.55);
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(mx, cy, 18, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = rgbaFromHex(col, 0.22);
+          ctx.beginPath(); ctx.arc(mx, cy, 26, 0, Math.PI * 2); ctx.stroke();
+        }
+        const baseY = arenaY + arenaH - 10;
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(mx, cy + 14); ctx.lineTo(mx, baseY - 6); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(mx - 12, baseY); ctx.lineTo(mx, baseY - 8); ctx.lineTo(mx + 12, baseY);
+        ctx.stroke();
+        rrect(ctx, mx - 5, cy - 2, 10, 16, 4);
+        ctx.fillStyle = '#334155';
         ctx.fill();
-        ctx.strokeStyle = rgbaFromHex(col, 0.45);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        drawShadedSphere(ctx, mx, cy - 5, 8.5, col);
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.moveTo(mx - 7, cy - 5); ctx.lineTo(mx + 7, cy - 5); ctx.stroke();
+
+        const bx = side === 'left' ? arenaX + 10 : arenaX + arenaW - 118;
+        const by = arenaY + 10;
+        rrect(ctx, bx, by, 108, 32, 7);
+        ctx.fillStyle = 'rgba(6, 15, 30, 0.84)';
+        ctx.fill();
+        ctx.strokeStyle = rgbaFromHex(col, 0.55);
         ctx.lineWidth = 1.1;
         ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.font = '700 9.5px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, bx + 8, by + 13);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(sub, bx + 8, by + 26);
+      };
+      drawStudioMic(arenaX + 34, '#f87171', 'Arka Gözlemci', `${fmt(fRec, 0)} Hz`, 'left');
+      drawStudioMic(arenaX + arenaW - 34, '#60a5fa', 'Ön Gözlemci', isSupersonic ? 'ŞOK!' : `${fmt(fApp, 0)} Hz`, 'right');
+
+      // Ultra gerçekçi 112 Ambulans veya Süpersonik Savaş Uçağı görseli + canlı efektler
+      drawDopplerVehicle(ctx, sx, cy, vehicleKind, mach, vs, t);
+      const noseOff = vehicleKind === 'ambulans' ? 58 : 70;
+      if (vs > 0) drawArrowPx(ctx, sx + noseOff, cy, sx + noseOff + clamp(vs * 0.11, 16, 48), cy, '#fbbf24', 2.4);
+      ctx.restore();
+
+      // Alt ikiz canlı dalga osiloskobu (üst başlık şeridi dalga çizgisiyle çakışmaz)
+      const oscY = arenaY + arenaH + 8;
+      const oscH = 54;
+      const halfW = (arenaW - 10) * 0.5;
+      const drawMiniWave = (ox, col, freqScale, title, isShock = false) => {
+        rrect(ctx, ox, oscY, halfW, oscH, 8);
+        ctx.fillStyle = '#05101f';
+        ctx.fill();
+        ctx.strokeStyle = rgbaFromHex(col, 0.48);
+        ctx.lineWidth = 1.15;
+        ctx.stroke();
+
+        ctx.fillStyle = rgbaFromHex(col, 0.12);
+        ctx.fillRect(ox + 1, oscY + 1, halfW - 2, 16);
+        ctx.fillStyle = col;
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(title, ox + 8, oscY + 12);
+
+        const waveMidY = oscY + 35;
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(ox + 6, waveMidY); ctx.lineTo(ox + halfW - 6, waveMidY); ctx.stroke();
+
+        ctx.save();
         ctx.strokeStyle = col;
-        ctx.lineWidth = 1.8;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 6;
+        ctx.lineWidth = 1.9;
         ctx.beginPath();
-        for (let i = 0; i <= 60; i++) {
-          const u = i / 60;
-          const y = oscY + oscH * 0.5 + Math.sin(u * Math.PI * 2 * freqScale - t * 9) * (oscH * 0.30);
-          if (i === 0) ctx.moveTo(ox + 6 + u * (halfW - 12), y);
-          else ctx.lineTo(ox + 6 + u * (halfW - 12), y);
+        const padX = 8;
+        const wSpan = halfW - padX * 2;
+        for (let i = 0; i <= 84; i++) {
+          const u = i / 84;
+          let y;
+          if (isShock) {
+            const p = ((u * 3 - t * 1.4) % 1 + 1) % 1;
+            const spike = Math.exp(-Math.pow((p - 0.5) * 18, 2)) * 13 * Math.cos((p - 0.5) * 32);
+            y = waveMidY - spike;
+          } else {
+            y = waveMidY + Math.sin(u * Math.PI * 2 * freqScale - t * 9) * 11.5;
+          }
+          if (i === 0) ctx.moveTo(ox + padX + u * wSpan, y);
+          else ctx.lineTo(ox + padX + u * wSpan, y);
         }
         ctx.stroke();
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '700 9px "JetBrains Mono", monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(title, ox + 8, oscY + 11);
+        ctx.restore();
       };
-      drawMiniWave(arenaX, '#f87171', clamp(2.5 * (fRec / f0), 1.2, 4.5), `UZAKLAŞAN: ${fmt(fRec, 0)} Hz`);
-      drawMiniWave(arenaX + halfW + 10, '#60a5fa', clamp(2.5 * (fApp / f0), 2.5, 11), vs < vw ? `YAKLAŞAN: ${fmt(fApp, 0)} Hz` : 'ŞOK DALGASI (MACH ≥ 1)');
+      drawMiniWave(arenaX, '#f87171', clamp(2.6 * (fRec / f0), 1.1, 4.5), `UZAKLAŞAN OSİLOSKOP · ${fmt(fRec, 0)} Hz`, false);
+      drawMiniWave(arenaX + halfW + 10, '#60a5fa', clamp(2.6 * (fApp / f0), 2.5, 11), isSupersonic ? 'YAKLAŞAN · ŞOK DARBESİ (MACH ≥ 1)' : `YAKLAŞAN OSİLOSKOP · ${fmt(fApp, 0)} Hz`, isSupersonic);
 
       // Alt telemetri şeridi
       const my = oscY + oscH + 6;
       const mw = (st.w - 48) / 3;
       drawDigitalMeter(ctx, st.x + 18, my, mw, 40, { title: 'UZAKLAŞAN FREKANS', value: `${fmt(fRec, 1)} Hz`, accent: '#f87171' });
       drawDigitalMeter(ctx, st.x + 24 + mw, my, mw, 40, { title: 'KAYNAK FREKANSI', value: `${fmt(f0, 0)} Hz`, accent: '#fbbf24' });
-      drawDigitalMeter(ctx, st.x + 30 + mw * 2, my, mw, 40, { title: 'YAKLAŞAN FREKANS', value: vs < vw ? `${fmt(fApp, 1)} Hz` : 'ŞOK DALGASI', accent: '#38bdf8' });
+      drawDigitalMeter(ctx, st.x + 30 + mw * 2, my, mw, 40, { title: 'YAKLAŞAN FREKANS', value: !isSupersonic ? `${fmt(fApp, 1)} Hz` : 'ŞOK DALGASI', accent: '#38bdf8' });
       ctx.restore();
     },
     measure(state) {
@@ -772,10 +1071,10 @@ export const G10_EXPANSION_SIMS = [
 // 3. 11. SINIF — 4 YENİ SİMÜLASYON (PRO STÜDYO)
 // =============================================================================
 const LORENTZ_PARTICLES = {
-  proton:   { name: 'Proton (p⁺)',       q: +1, m: 1.0,    color: '#ef4444' },
-  electron: { name: 'Elektron (e⁻)',     q: -1, m: 0.18,   color: '#38bdf8' },
-  alpha:    { name: 'Alfa (He²⁺)',       q: +2, m: 4.0,    color: '#f59e0b' },
-  deuteron: { name: 'Döteryum (²H⁺)',    q: +1, m: 2.0,    color: '#34d399' }
+  proton:   { name: 'Proton (p⁺)',       q: +1, m: 1.0,              color: '#ef4444' },
+  electron: { name: 'Elektron (e⁻)',     q: -1, m: 1 / 1836.152673,  color: '#38bdf8' },
+  alpha:    { name: 'Alfa (He²⁺)',       q: +2, m: 4.0,              color: '#f59e0b' },
+  deuteron: { name: 'Döteryum (²H⁺)',    q: +1, m: 2.0,              color: '#34d399' }
 };
 
 const DIELECTRICS = {
@@ -822,8 +1121,8 @@ export const G11_EXPANSION_SIMS = [
           { value: 'toprak', label: 'Etki + Topraklama' }
         ]
       },
-      { id: 'rodCharge', label: 'Çubuk Yükü (q)', min: -10, max: 10, step: 1, default: -8, unit: 'nC' },
-      { id: 'distance', label: 'Çubuk Uzaklığı (d)', min: 2, max: 20, step: 1, default: 6, unit: 'cm' }
+      { id: 'rodCharge', label: 'Çubuk Yükü', min: -10, max: 10, step: 1, default: -8, unit: 'nC' },
+      { id: 'distance', label: 'Çubuk Uzaklığı', min: 2, max: 20, step: 1, default: 6, unit: 'cm' }
     ],
     presets: [
       { label: 'Negatif Yaklaştırma', values: { chargeMode: 'etki', rodCharge: -8, distance: 5 } },
@@ -861,6 +1160,10 @@ export const G11_EXPANSION_SIMS = [
       state.leafAngle = 10;
       state.leafVel = 0;
     },
+    onControlChange(state) {
+      state.leafAngle = this.leafState(state).angleDeg;
+      state.leafVel = 0;
+    },
     update(state, dt) {
       const dts = clamp(dt, 0, 0.05);
       state.animT = (state.animT || 0) + dts;
@@ -889,6 +1192,11 @@ export const G11_EXPANSION_SIMS = [
       drawWoodBox(ctx, st.x + 16, benchY, st.w - 32, 28, { radius: 6 });
 
       const cx = st.x + st.w * 0.41;
+      ctx.save();
+      const magnification = clamp(Math.min((st.h - 122) / 258, st.w / 635), 1, 2.1);
+      ctx.translate(cx, benchY);
+      ctx.scale(magnification, magnification);
+      ctx.translate(-cx, -benchY);
       const jarR = Math.min(st.h * 0.27, 86);
       const jarY = benchY - jarR - 18;
       const knobY = jarY - jarR - 34;
@@ -956,11 +1264,17 @@ export const G11_EXPANSION_SIMS = [
       // Yük işaretleri + hareketli elektron akışı
       const drawSign = (x, y, val) => {
         if (Math.abs(val) < 0.6) return;
-        ctx.fillStyle = val > 0 ? '#f87171' : '#38bdf8';
-        ctx.font = '800 13px "JetBrains Mono", monospace';
+        ctx.save();
+        ctx.fillStyle = val > 0 ? '#b91c1c' : '#0369a1';
+        ctx.beginPath();
+        ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 11px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(val > 0 ? '+' : '−', x, y);
+        ctx.fillText(val > 0 ? '+' : '−', x, y + 0.5);
+        ctx.restore();
       };
       drawSign(cx - 8, knobY - 2, ls.qKnob);
       drawSign(cx + 8, knobY - 2, ls.qKnob);
@@ -977,7 +1291,16 @@ export const G11_EXPANSION_SIMS = [
         ctx.fillStyle = aura;
         ctx.beginPath(); ctx.arc(rodEndX, knobY, 28, 0, Math.PI * 2); ctx.fill();
       }
-      drawMetalRect(ctx, rodEndX - 102, knobY - 10, 102, 20, { radius: 9, base: q < 0 ? '#0284c7' : (q > 0 ? '#dc2626' : '#64748b') });
+      const rodDrawn = drawSimSprite(ctx, 'ebonite_rod', rodEndX - 72, knobY, 146, {
+        maxH: 22,
+        anchorY: 'center',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 4
+      });
+      if (!rodDrawn) {
+        drawMetalRect(ctx, rodEndX - 102, knobY - 10, 102, 20, { radius: 9, base: q < 0 ? '#0284c7' : (q > 0 ? '#dc2626' : '#64748b') });
+      }
       for (let i = 0; i < Math.min(5, Math.abs(q)); i++) drawSign(rodEndX - 14 - i * 17, knobY, q);
 
       // Topraklama kablosu + akan yeşil elektronlar
@@ -1000,6 +1323,7 @@ export const G11_EXPANSION_SIMS = [
         }
       }
 
+      ctx.restore();
       const mx = st.x + st.w - 172;
       drawDigitalMeter(ctx, mx, st.y + 62, 152, 44, { title: 'YAPRAK AÇISI', value: `${fmt(ls.angleDeg, 1)}°`, accent: '#fbbf24' });
       drawDigitalMeter(ctx, mx, st.y + 116, 152, 44, { title: 'TOPUZ YÜKÜ', value: `${ls.qKnob >= 0 ? '+' : ''}${fmt(ls.qKnob, 1)} nC`, accent: '#38bdf8' });
@@ -1043,7 +1367,7 @@ export const G11_EXPANSION_SIMS = [
     grade: 11,
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
-    title: 'Yüklü Parçacığa Manyetik Kuvvet (Lorentz Sapması)',
+    title: 'Yüklü Parçacığa Manyetik Kuvvet',
     skill: 'FBAB9 • Modelleme ve Analiz',
     outcome: 'Düzgün manyetik alana dik giren yüklü parçacığın yörünge yarıçapını kütle, hız, yük ve alan şiddetiyle ilişkilendirir.',
     context: 'Kütle spektrometreleri, siklotron hızlandırıcıları ve Dünya manyetosferi yüklü parçacıkları Lorentz kuvvetiyle çembersel yörüngeye saptırır.',
@@ -1067,12 +1391,12 @@ export const G11_EXPANSION_SIMS = [
         default: 'proton',
         options: Object.entries(LORENTZ_PARTICLES).map(([value, p]) => ({ value, label: p.name }))
       },
-      { id: 'speedV', label: 'Giriş Hızı (v)', min: 1, max: 10, step: 0.5, default: 5, unit: '×10⁵ m/s' },
-      { id: 'fieldB', label: 'Manyetik Alan (B)', min: 0.2, max: 2.0, step: 0.1, default: 0.8, unit: 'T' }
+      { id: 'speedV', label: 'Giriş Hızı', min: 1, max: 10, step: 0.5, default: 5, unit: '×10⁵ m/s' },
+      { id: 'fieldB', label: 'Manyetik Alan', min: 0.2, max: 2.0, step: 0.1, default: 0.8, unit: 'T' }
     ],
     presets: [
       { label: 'Proton Sapması', values: { particle: 'proton', speedV: 5, fieldB: 0.8 } },
-      { label: 'Elektron (Zıt Yön)', values: { particle: 'electron', speedV: 6, fieldB: 0.6 } },
+      { label: 'Elektron', values: { particle: 'electron', speedV: 6, fieldB: 0.6 } },
       { label: 'Alfa Parçacığı', values: { particle: 'alpha', speedV: 5, fieldB: 1.0 } }
     ],
     probe: {
@@ -1085,16 +1409,22 @@ export const G11_EXPANSION_SIMS = [
       const p = LORENTZ_PARTICLES[state.particle] || LORENTZ_PARTICLES.proton;
       const v = Number(state.speedV) || 5;
       const B = Math.max(0.1, Number(state.fieldB) || 0.8);
-      return 1.044 * (p.m / Math.abs(p.q)) * v / B;
+      // R = m·v / (|q|·B); for proton, v = 10^5 m/s, B = 1 T => 1.044 mm = 0.1044 cm
+      return 0.1044 * (p.m / Math.abs(p.q)) * v / B;
     },
     init(state) {
       state.animT = 0;
       state.arcProg = 0;
+      state.finished = false;
+    },
+    onControlChange(state, id) {
+      if (id !== 'scrub') this.init(state);
     },
     update(state, dt) {
       const dts = clamp(dt, 0, 0.05);
       state.animT = (state.animT || 0) + dts;
-      state.arcProg = ((state.arcProg || 0) + dts * 0.52) % 1;
+      state.arcProg = Math.min(1, state.animT * 0.52);
+      state.finished = state.arcProg >= 1;
     },
     render2D(lab, state) {
       const ctx = lab.ctx;
@@ -1128,25 +1458,49 @@ export const G11_EXPANSION_SIMS = [
       }
 
       const entryX = chX + 34;
-      const entryY = chY + chH * 0.5;
+      const sgn = Math.sign(p.q);
+      // Optical zoom keeps microscopic electron paths readable. Recalibrate the scale bar too.
+      const maxRpx = Math.max(1, Math.min(chH * .4, chW - 48));
+      const Rpx = maxRpx * (.55 + .45 * Rcm / (Rcm + (sgn < 0 ? .00022 : .4)));
+      const pxPerCm = Rpx / Rcm;
+      const entryY = chY + chH / 2 + sgn * Rpx;
       // Sol duvar fosfor dedektör şeridi + parçacık enjektör nozülü
       drawMetalRect(ctx, chX + 20, chY + 12, 12, chH - 24, { radius: 3, base: '#1e293b' });
       drawMetalRect(ctx, chX + 6, entryY - 12, 28, 24, { radius: 4, base: '#475569' });
 
-      const maxRpx = Math.min(chH * 0.43, chW * 0.62);
-      const Rpx = clamp(Rcm * 6.5, 20, maxRpx);
-      const sgn = Math.sign(p.q);
+      if (chW > 310 && chH > 190) {
+        const target = Math.min(110, chW * .21) / pxPerCm;
+        const decade = 10 ** Math.floor(Math.log10(target));
+        const unitCm = decade * (target >= 5 * decade ? 5 : target >= 2 * decade ? 2 : 1);
+        const end = chX + chW - 24;
+        const start = end - unitCm * pxPerCm;
+        const base = chY + chH - 28;
+        ctx.save();
+        ctx.strokeStyle = '#a5d9ed';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(start, base - 6); ctx.lineTo(start, base);
+        ctx.lineTo(end, base); ctx.lineTo(end, base - 6); ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.font = '600 12px system-ui';
+        ctx.fillStyle = '#cdf2ff';
+        ctx.fillText(unitCm < .1 ? fmt(unitCm * 10000, 1) + ' µm' : fmt(unitCm, 1) + ' cm', (start + end) / 2, base - 14);
+        ctx.restore();
+      }
       const cenX = entryX;
       const cenY = entryY - sgn * Rpx;
       const hitY = entryY - sgn * Rpx * 2;
 
       // Dedektör vuruş noktası parıltısı
+      ctx.save();
+      ctx.globalAlpha = state.arcProg >= 1 ? 1 : 0;
       const hitGlow = ctx.createRadialGradient(entryX, hitY, 1, entryX, hitY, 16);
       hitGlow.addColorStop(0, '#fef08a');
       hitGlow.addColorStop(0.5, rgbaFromHex(p.color, 0.65));
       hitGlow.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = hitGlow;
       ctx.beginPath(); ctx.arc(entryX, hitY, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
 
       // Tam yörünge kılavuzu
       ctx.save();
@@ -1161,6 +1515,15 @@ export const G11_EXPANSION_SIMS = [
 
       const prog = state.arcProg ?? 0.45;
       const ang = sgn > 0 ? Math.PI * 0.5 - prog * Math.PI : -Math.PI * 0.5 + prog * Math.PI;
+      ctx.save();
+      ctx.strokeStyle = rgbaFromHex(p.color, .45);
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cenX, cenY);
+      ctx.lineTo(cenX + Math.cos(ang) * Rpx, cenY + Math.sin(ang) * Rpx);
+      ctx.stroke();
+      ctx.restore();
       const px = cenX + Math.cos(ang) * Rpx;
       const py = cenY + Math.sin(ang) * Rpx;
 
@@ -1183,9 +1546,12 @@ export const G11_EXPANSION_SIMS = [
       drawShadedSphere(ctx, px, py, 8.5, p.color);
       drawBadgePill(ctx, chX + chW - 58, chY + 22, 'B ⊗ (İçeri)', '#38bdf8');
 
+      const useUm = Rcm < 0.05;
+      const rDisp = useUm ? Rcm * 10000 : Rcm;
+      const rUnit = useUm ? 'µm' : 'cm';
       const mx = st.x + st.w - 174;
-      drawDigitalMeter(ctx, mx, st.y + 62, 154, 44, { title: 'YÖRÜNGE YARIÇAPI', value: `${fmt(Rcm, 2)} cm`, accent: p.color });
-      drawDigitalMeter(ctx, mx, st.y + 116, 154, 44, { title: 'DEDEKTÖR ÇAPI (2R)', value: `${fmt(Rcm * 2, 2)} cm`, accent: '#fbbf24' });
+      drawDigitalMeter(ctx, mx, st.y + 62, 154, 44, { title: 'YÖRÜNGE YARIÇAPI', value: `${fmt(rDisp, 2)} ${rUnit}`, accent: p.color });
+      drawDigitalMeter(ctx, mx, st.y + 116, 154, 44, { title: 'DEDEKTÖR ÇAPI (2R)', value: `${fmt(rDisp * 2, 2)} ${rUnit}`, accent: '#fbbf24' });
       drawDigitalMeter(ctx, mx, st.y + 170, 154, 44, { title: 'SAPMA YÖNÜ', value: sgn > 0 ? 'Yukarı (+q)' : 'Aşağı (−q)', accent: '#38bdf8' });
       ctx.restore();
     },
@@ -1194,26 +1560,30 @@ export const G11_EXPANSION_SIMS = [
       const v = Number(state.speedV) || 5;
       const B = Number(state.fieldB) || 0.8;
       const Rcm = this.radiusCm(state);
+      const useUm = Rcm < 0.05;
+      const rScale = useUm ? 10000 : 1;
+      const rDisp = Rcm * rScale;
+      const rUnit = useUm ? 'µm' : 'cm';
       return {
         metrics: [
-          { label: 'Yörünge Yarıçapı (R)', value: fmt(Rcm, 2), unit: 'cm' },
-          { label: 'Dedektör Çapı (2R)', value: fmt(Rcm * 2, 2), unit: 'cm' },
+          { label: 'Yörünge Yarıçapı (R)', value: fmt(rDisp, 2), unit: rUnit },
+          { label: 'Dedektör Çapı (2R)', value: fmt(rDisp * 2, 2), unit: rUnit },
           { label: 'Parçacık', value: p.name, unit: '' },
           { label: 'Sapma', value: p.q > 0 ? 'Saat yönü tersi' : 'Saat yönü', unit: '' }
         ],
-        headers: ['Parçacık', 'v (×10⁵ m/s)', 'B (T)', 'R (cm)'],
-        row: [p.name, fmt(v, 1), fmt(B, 1), fmt(Rcm, 2)],
+        headers: ['Parçacık', 'v (×10⁵ m/s)', 'B (T)', `R (${rUnit})`],
+        row: [p.name, fmt(v, 1), fmt(B, 1), fmt(rDisp, 2)],
         plot: {
           title: `Yörünge Yarıçapı — ${p.name}`,
           xLabel: 'B (T)',
-          yLabel: 'R (cm)',
+          yLabel: `R (${rUnit})`,
           xMin: 0.2,
           xMax: 2.0,
           yMin: 0,
-          yMax: Math.max(20, Rcm * 1.6),
+          yMax: Math.max(2, this.radiusCm({ ...state, fieldB: 0.2 }) * rScale * 1.12),
           color: p.color,
-          curveFn: x => this.radiusCm({ ...state, fieldB: x }),
-          point: { x: B, y: Rcm }
+          curveFn: x => this.radiusCm({ ...state, fieldB: x }) * rScale,
+          point: { x: B, y: rDisp }
         }
       };
     }
@@ -1231,7 +1601,7 @@ export const G11_EXPANSION_SIMS = [
     grade: 11,
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
-    title: 'Paralel Levhalar, Sığaç ve RC Devresi',
+    title: 'Paralel Levhalar ve Sığaç',
     skill: 'FBAB9 • Modelleme ve Nicel Analiz',
     outcome: 'Paralel levhalı sığacın sığasını geometri ve dielektrik katsayısıyla ilişkilendirir; RC şarj/deşarj sürecini zaman sabitiyle yorumlar.',
     context: 'Kamera flaşları, defibrilatörler ve dokunmatik ekranlar elektrik enerjisini paralel levhalar arasındaki elektrik alanda depolar.',
@@ -1265,9 +1635,9 @@ export const G11_EXPANSION_SIMS = [
         default: 'cam',
         options: Object.entries(DIELECTRICS).map(([value, d]) => ({ value, label: `${d.name} (κ=${d.k})` }))
       },
-      { id: 'areaCm2', label: 'Levha Alanı (A)', min: 20, max: 200, step: 10, default: 100, unit: 'cm²' },
-      { id: 'gapMm', label: 'Levha Aralığı (d)', min: 1, max: 10, step: 0.5, default: 2, unit: 'mm' },
-      { id: 'voltV', label: 'Kaynak Gerilimi (V₀)', min: 3, max: 24, step: 1, default: 12, unit: 'V' }
+      { id: 'areaCm2', label: 'Levha Alanı', min: 20, max: 200, step: 10, default: 100, unit: 'cm²' },
+      { id: 'gapMm', label: 'Levha Aralığı', min: 1, max: 10, step: 0.5, default: 2, unit: 'mm' },
+      { id: 'voltV', label: 'Kaynak Gerilimi', min: 3, max: 24, step: 1, default: 12, unit: 'V' }
     ],
     presets: [
       { label: 'Hava Aralıklı Şarj', values: { swMode: 'sarj', dielectric: 'hava', areaCm2: 100, gapMm: 2, voltV: 12 } },
@@ -1413,17 +1783,26 @@ export const G11_EXPANSION_SIMS = [
     },
     measure(state) {
       const info = this.capInfo(state);
+      const tauS = Math.max(0.01, info.tauS || 1);
+      const tCur = state.animT ?? 0;
+      const frac = state.swMode === 'desarj'
+        ? Math.exp(-tCur / tauS)
+        : (1 - Math.exp(-tCur / tauS));
+      const vLive = info.V * (state.swMode === 'desarj' ? frac : 1);
+      const qLive = info.Q_nC * (state.swMode === 'desarj' ? frac : 1);
+      const eLive = info.E_kVm * (state.swMode === 'desarj' ? frac : 1);
+      const uLive = info.U_nJ * (state.swMode === 'desarj' ? frac * frac : 1);
       return {
         metrics: [
           { label: 'Sığa (C)', value: fmt(info.C_pF, 1), unit: 'pF' },
-          { label: 'Depolanan Yük', value: fmt(info.Q_nC, 2), unit: 'nC' },
-          { label: 'Elektrik Alan', value: fmt(info.E_kVm, 2), unit: 'kV/m' },
-          { label: 'Enerji (U)', value: fmt(info.U_nJ, 2), unit: 'nJ' }
+          { label: 'Depolanan Yük', value: fmt(qLive, 2), unit: 'nC' },
+          { label: 'Elektrik Alan', value: fmt(eLive, 2), unit: 'kV/m' },
+          { label: 'Enerji (U)', value: fmt(uLive, 2), unit: 'nJ' }
         ],
         headers: ['Dielektrik', 'A (cm²)', 'd (mm)', 'C (pF)', 'U (nJ)'],
-        row: [info.diel.name, fmt(state.areaCm2, 0), fmt(state.gapMm, 1), fmt(info.C_pF, 1), fmt(info.U_nJ, 2)],
+        row: [info.diel.name, fmt(state.areaCm2, 0), fmt(state.gapMm, 1), fmt(info.C_pF, 1), fmt(uLive, 2)],
         plot: {
-          title: 'Levha Aralığına Göre Sığa (C)',
+          title: 'Levha Aralığına Göre Sığa',
           xLabel: 'd (mm)',
           yLabel: 'C (pF)',
           xMin: 1,
@@ -1467,13 +1846,25 @@ export const G11_EXPANSION_SIMS = [
       { color: PALETTE.emerald, label: 'Hız Vektörü (v)' }
     ],
     controls: [
-      { id: 'semiMajorAU', label: 'Yarı Büyük Eksen (a)', min: 0.5, max: 3.0, step: 0.1, default: 1.4, unit: 'AU' },
-      { id: 'ecc', label: 'Dışmerkezlik (e)', min: 0.0, max: 0.70, step: 0.05, default: 0.45, unit: '' }
+      { id: 'semiMajorAU', label: 'Yarı Büyük Eksen', min: 0.5, max: 3.0, step: 0.1, default: 1.4, unit: 'AU' },
+      { id: 'ecc', label: 'Dışmerkezlik', min: 0.0, max: 0.70, step: 0.05, default: 0.45, unit: '' },
+      {
+        id: 'gokcismi',
+        label: 'Gökcismi',
+        type: 'select',
+        default: 'auto',
+        options: [
+          { value: 'auto', label: 'Otomatik' },
+          { value: 'planet', label: 'Gezegen' },
+          { value: 'satellite', label: 'Haberleşme Uydusu' },
+          { value: 'comet', label: 'Kuyruklu Yıldız' }
+        ]
+      }
     ],
     presets: [
-      { label: 'Dairesel Yörünge (e=0)', values: { semiMajorAU: 1.0, ecc: 0.0 } },
-      { label: 'Eliptik Gezegen (e=0,45)', values: { semiMajorAU: 1.4, ecc: 0.45 } },
-      { label: 'Kuyruklu Yıldız (e=0,70)', values: { semiMajorAU: 2.2, ecc: 0.70 } }
+      { label: 'Dairesel Yörünge', values: { semiMajorAU: 1.0, ecc: 0.0, gokcismi: 'satellite' } },
+      { label: 'Eliptik Gezegen', values: { semiMajorAU: 1.4, ecc: 0.45, gokcismi: 'planet' } },
+      { label: 'Kuyruklu Yıldız', values: { semiMajorAU: 2.2, ecc: 0.70, gokcismi: 'comet' } }
     ],
     probe: {
       question: 'Yarı büyük ekseni 4 AU olan bir gezegenin Güneş etrafındaki dolanma periyodu kaç yıldır?',
@@ -1575,7 +1966,9 @@ export const G11_EXPANSION_SIMS = [
       sunHalo.addColorStop(1, 'rgba(245, 158, 11, 0)');
       ctx.fillStyle = sunHalo;
       ctx.beginPath(); ctx.arc(starX, cy, 42, 0, Math.PI * 2); ctx.fill();
-      drawShadedSphere(ctx, starX, cy, 13, '#fbbf24');
+      if (!drawSimSprite(ctx, 'sun_star', starX, cy, 34, { shadow: false })) {
+        drawShadedSphere(ctx, starX, cy, 13, '#fbbf24');
+      }
 
       // Gezegen konumu, parlak yörünge izi, hız ve çekim vektörleri
       const px = cx + aPx * Math.cos(E);
@@ -1595,7 +1988,20 @@ export const G11_EXPANSION_SIMS = [
       const gx = starX - px; const gy = cy - py; const gm = Math.hypot(gx, gy) || 1;
       drawArrowPx(ctx, px, py, px + (gx / gm) * 28, py + (gy / gm) * 28, '#f59e0b', 2.0);
       drawArrowPx(ctx, px, py, px + (dxdE / mag) * vLen, py + (dydE / mag) * vLen, '#34d399', 2.5);
-      drawShadedSphere(ctx, px, py, 8.5, '#38bdf8');
+      const bodyKind = resolveKeplerBody(state.gokcismi, e, 'planet');
+      drawKeplerOrbiter(ctx, {
+        x: px,
+        y: py,
+        starX,
+        starY: cy,
+        vx: dxdE,
+        vy: dydE,
+        kind: bodyKind,
+        size: bodyKind === 'satellite' ? 30 : 25,
+        t,
+        speedRatio: vNow / Math.max(1, vPeri),
+        distRatio: rNow / Math.max(0.4, a)
+      });
       ctx.restore();
 
       const mx = st.x + st.w - 174;

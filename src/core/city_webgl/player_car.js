@@ -123,7 +123,19 @@ export function playerCar(T, scene) {
     box(paint, s * 1.055, 1.096, -0.841, 0.212, 0.113, 0.176);
     box(alloy, s * 1.055, 1.096, -0.748, 0.19, 0.094, 0.012);
     box(dark, s * 0.593, 0.734, -2.151, 0.408, 0.114, 0.038);
-    box(white, s * 0.594, 0.743, -2.175, 0.354, 0.051, 0.018);
+    // Chrome projector bezels and optical lenses share the deformable shell.
+    for (const x of [0.503, 0.671]) {
+      append(new T.TorusGeometry(0.045, 0.009, 5, 16).translate(s * x, 0.735, -2.181), alloy);
+      append(new T.SphereGeometry(0.039, 12, 8).scale(1, 1, 0.44).translate(s * x, 0.735, -2.18), white);
+    }
+    box(white, s * 0.586, 0.8, -2.174, 0.416, 0.017, 0.022, 0, s * 0.035);
+    box(white, s * 0.786, 0.759, -2.174, 0.022, 0.094, 0.021, 0, -s * 0.08);
+    for (let k = 0; k < 3; k++) box(dark, s * (0.35 + k * 0.12), 0.275, 2.103, 0.023, 0.103, 0.21, -0.2);
+    box(alloy, s * 0.912, 0.424, 0.046, 0.026, 0.028, 1.57);
+    box(dark, s * 0.37, 1.019, -1.214, 0.59, 0.018, 0.034, 0, s * 0.021);
+    box(dark, s * 0.58, 1.012, -1.223, 0.064, 0.026, 0.051);
+    box(alloy, s * 0.955, 1.094, -0.932, 0.11, 0.018, 0.022);
+
     box(dark, s * 0.583, 0.786, 2.153, 0.463, 0.142, 0.024);
     box(red, s * 0.583, 0.799, 2.171, 0.412, 0.057, 0.022);
     box(red, s * 0.764, 0.751, 2.171, 0.051, 0.121, 0.02);
@@ -187,6 +199,69 @@ export function playerCar(T, scene) {
   );
   scene.add(shadow);
   shadow.visible = false;
+  // Ground headlight cone and rear brake spill (additive decals, zero extra GPU lights).
+  const beamData = new Uint8Array(64 * 64 * 4);
+  for (let j = 0; j < 64; j++)
+    for (let i = 0; i < 64; i++) {
+      const u = (i - 31.5) / 31.5; // -1..1 lateral
+      const v = j / 63; // 0 = near bumper, 1 = far edge
+      const spread = 0.28 + 0.68 * v;
+      const dual =
+        Math.exp(-(((u - 0.26 * (1 - 0.35 * v)) / spread) ** 2) * 3.2) +
+        Math.exp(-(((u + 0.26 * (1 - 0.35 * v)) / spread) ** 2) * 3.2);
+      const along = Math.min(1, v * 5) * (1 - v) ** 1.65;
+      const a = Math.min(1, dual * 0.68) * along;
+      const k = (j * 64 + i) * 4;
+      beamData[k] = 255;
+      beamData[k + 1] = 240;
+      beamData[k + 2] = 198;
+      beamData[k + 3] = Math.round(a * 255);
+    }
+  const beamTex = new T.DataTexture(beamData, 64, 64, T.RGBAFormat);
+  beamTex.colorSpace = T.SRGBColorSpace;
+  beamTex.magFilter = T.LinearFilter;
+  beamTex.needsUpdate = true;
+  const beamMat = new T.MeshBasicMaterial({
+    map: beamTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: T.AdditiveBlending
+  });
+  const beamGeo = new T.PlaneGeometry(4.6, 15.5);
+  beamGeo.rotateX(-Math.PI / 2);
+  beamGeo.translate(0, 0, -9.85);
+  const beam = new T.Mesh(beamGeo, beamMat);
+  beam.visible = false;
+  scene.add(beam);
+  const tailData = new Uint8Array(32 * 32 * 4);
+  for (let j = 0; j < 32; j++)
+    for (let i = 0; i < 32; i++) {
+      const r = Math.hypot((i - 15.5) / 15.5, (j - 15.5) / 15.5);
+      const a = Math.max(0, 1 - r) ** 2.2;
+      const k = (j * 32 + i) * 4;
+      tailData[k] = 255;
+      tailData[k + 1] = 44;
+      tailData[k + 2] = 28;
+      tailData[k + 3] = Math.round(a * 255);
+    }
+  const tailTex = new T.DataTexture(tailData, 32, 32, T.RGBAFormat);
+  tailTex.colorSpace = T.SRGBColorSpace;
+  tailTex.magFilter = T.LinearFilter;
+  tailTex.needsUpdate = true;
+  const tailMat = new T.MeshBasicMaterial({
+    map: tailTex,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: T.AdditiveBlending
+  });
+  const tailGeo = new T.PlaneGeometry(2.8, 2.6);
+  tailGeo.rotateX(-Math.PI / 2);
+  tailGeo.translate(0, 0, 3.15);
+  const tailGlow = new T.Mesh(tailGeo, tailMat);
+  tailGlow.visible = false;
+  scene.add(tailGlow);
   let revision = 0;
   function deform(damage) {
     for (const { g, positions } of panels) {
@@ -214,12 +289,28 @@ export function playerCar(T, scene) {
       g.computeBoundingSphere();
     }
   }
-  return function update(p) {
+  return function update(p, night = false, rain = false) {
     root.visible = p.visible && p.vehicle === 3;
     shadow.visible = root.visible;
-    if (!root.visible) return;
-    shadow.position.set(p.pos.x, 3.161 + (p.suspension ? Math.min(...p.suspension.wheels) : 0), p.pos.z);
+    if (!root.visible) {
+      beam.visible = tailGlow.visible = false;
+      return;
+    }
+    const groundY = 3.161 + (p.suspension ? Math.min(...p.suspension.wheels) : 0);
+    shadow.position.set(p.pos.x, groundY, p.pos.z);
     shadow.rotation.set(-Math.PI / 2, p.yaw, 0, 'YXZ');
+    beam.visible = night;
+    if (night) {
+      beam.position.set(p.pos.x, groundY + 0.085, p.pos.z);
+      beam.rotation.set(0, p.yaw, 0);
+      beamMat.opacity = rain ? 0.56 : 0.4;
+    }
+    tailGlow.visible = night || Boolean(p.braking);
+    if (tailGlow.visible) {
+      tailGlow.position.set(p.pos.x, groundY + 0.086, p.pos.z);
+      tailGlow.rotation.set(0, p.yaw, 0);
+      tailMat.opacity = p.braking ? (night ? (rain ? 0.58 : 0.44) : 0.22) : (rain ? 0.26 : 0.16);
+    }
     const spring = p.suspension;
     root.position.set(p.pos.x, 3.15 + p.jump + (spring?.heave ?? 0), p.pos.z);
     root.rotation.set(spring?.pitch ?? 0, p.yaw, spring?.roll ?? 0, 'YXZ');

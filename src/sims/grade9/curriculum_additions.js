@@ -8,7 +8,7 @@ import { CONST, clamp, lerp, deg2rad, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { drawInstrumentPill } from './g9_visual_kit.js';
 
-const G = CONST.g || 9.81;
+const G = CONST.g || 10;
 
 /* ============================================================================
  * Shared Helpers
@@ -169,7 +169,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       'Açıkla: Kronometre duyarlılığını ±0.1 s, ±0.01 s ve ±0.001 s yapıp topladığın verilerle hipotezinin doğrulanıp doğrulanmadığını açıkla.'
     ],
     misconception: 'Farklı kütlelerle ölçüm yaparken ip uzunluğunu ve bırakma açısını nasıl seçmelisin?',
-    boundary: 'Ek (destekleyici) modül: Çekirdek MEB TYMM FİZ.9.1.1 kazanımına ek olarak kontrollü deney ve ölçme duyarlılığı pratiği sunar. Küçük açılar (θ ≤ 20°), sürtünmesiz ortam ve kütlesiz ip varsayılır; g = 9.81 m/s² alınır.',
+    boundary: 'Ek (destekleyici) modül: Çekirdek MEB TYMM FİZ.9.1.1 kazanımına ek olarak kontrollü deney ve ölçme duyarlılığı pratiği sunar. Küçük açılar (θ ≤ 20°), sürtünmesiz ortam ve kütlesiz ip varsayılır; hesaplama kolaylığı için g = 10 m/s² alınır (gerçek Dünya ortalaması ≈ 9,81 m/s²).',
     sources: [
       { label: 'MEB TYMM — 9. Sınıf Fizik 1. Ünite (FİZ.9.1.1)', url: 'https://tymm.meb.gov.tr/fizik-dersi/unite/43' }
     ],
@@ -181,7 +181,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
     controls: [
       {
         id: 'hypothesis',
-        label: 'Hipotezin (Önce Tahmin Et)',
+        label: 'Hipotezin',
         type: 'select',
         default: 'none',
         options: [
@@ -191,9 +191,9 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
           { value: 'angle', label: 'Küçük açı (≤ 20°) periyodu değiştirir' }
         ]
       },
-      { id: 'length', label: 'İp Boyu (L)', min: 0.4, max: 2.4, step: 0.1, default: 1.0, unit: 'm' },
-      { id: 'mass', label: 'Sarkaç Kütlesi (m)', min: 0.2, max: 2.0, step: 0.2, default: 1.0, unit: 'kg' },
-      { id: 'angle', label: 'Başlangıç Açısı (θ)', min: 5, max: 20, step: 1, default: 12, unit: '°' },
+      { id: 'length', label: 'İp Boyu', min: 0.4, max: 2.4, step: 0.1, default: 1.0, unit: 'm' },
+      { id: 'mass', label: 'Sarkaç Kütlesi', min: 0.2, max: 2.0, step: 0.2, default: 1.0, unit: 'kg' },
+      { id: 'angle', label: 'Başlangıç Açısı', min: 5, max: 20, step: 1, default: 12, unit: '°' },
       {
         id: 'resolution',
         label: 'Kronometre Duyarlılığı',
@@ -207,11 +207,11 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       }
     ],
     presets: [
-      { label: 'Kütle Testi A (0.4 kg)', values: { length: 1.0, mass: 0.4, angle: 12, resolution: 0.01 } },
-      { label: 'Kütle Testi B (1.8 kg)', values: { length: 1.0, mass: 1.8, angle: 12, resolution: 0.01 } },
-      { label: 'Baz İp Boyu (L = 0.5 m)', values: { length: 0.5, mass: 1.0, angle: 12, resolution: 0.001 } },
-      { label: '4× İp Boyu (L = 2.0 m)', values: { length: 2.0, mass: 1.0, angle: 12, resolution: 0.001 } },
-      { label: 'Kaba Ölçüm (0.1 s)', values: { length: 1.2, mass: 1.0, angle: 15, resolution: 0.1 } }
+      { label: 'Kütle Testi A', values: { length: 1.0, mass: 0.4, angle: 12, resolution: 0.01 } },
+      { label: 'Kütle Testi B', values: { length: 1.0, mass: 1.8, angle: 12, resolution: 0.01 } },
+      { label: 'Baz İp Boyu', values: { length: 0.5, mass: 1.0, angle: 12, resolution: 0.001 } },
+      { label: '4× İp Boyu', values: { length: 2.0, mass: 1.0, angle: 12, resolution: 0.001 } },
+      { label: 'Kaba Ölçüm', values: { length: 1.2, mass: 1.0, angle: 15, resolution: 0.1 } }
     ],
     probe: {
       question: 'Bir öğrenci basit sarkacın periyodunun ip boyuna bağlılığını araştırırken hangi değişkeni bağımsız, hangisini sabit tutulan (kontrol) değişken seçmelidir?',
@@ -713,13 +713,13 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
           { value: 'mercury', label: 'Cıva (Kohezyon > Adezyon)' }
         ]
       },
-      { id: 'radiusMm', label: 'İnce Boru Yarıçapı (r)', min: 0.3, max: 1.5, step: 0.1, default: 0.5, unit: 'mm' },
-      { id: 'tempC', label: 'Sıvı Sıcaklığı (T)', min: 10, max: 80, step: 5, default: 20, unit: '°C' }
+      { id: 'radiusMm', label: 'İnce Boru Yarıçapı', min: 0.3, max: 1.5, step: 0.1, default: 0.5, unit: 'mm' },
+      { id: 'tempC', label: 'Sıvı Sıcaklığı', min: 10, max: 80, step: 5, default: 20, unit: '°C' }
     ],
     presets: [
-      { label: 'Su (20 °C) — Yükselme', values: { liquid: 'water', radiusMm: 0.5, tempC: 20 } },
-      { label: 'Sıcak Su (75 °C) — Düşük γ', values: { liquid: 'water', radiusMm: 0.5, tempC: 75 } },
-      { label: 'Etil Alkol (20 °C)', values: { liquid: 'alcohol', radiusMm: 0.4, tempC: 20 } },
+      { label: 'Su — Yükselme', values: { liquid: 'water', radiusMm: 0.5, tempC: 20 } },
+      { label: 'Sıcak Su — Düşük γ', values: { liquid: 'water', radiusMm: 0.5, tempC: 75 } },
+      { label: 'Etil Alkol', values: { liquid: 'alcohol', radiusMm: 0.4, tempC: 20 } },
       { label: 'Cıva — Kılcal Alçalma', values: { liquid: 'mercury', radiusMm: 0.4, tempC: 20 } }
     ],
     probe: {
@@ -749,7 +749,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         headers: ['Sıvı', 'T (°C)', 'γ (mN/m)', 'r (mm)', 'h₁ (mm)', 'h₂ (mm)', 'h₃ (mm)'],
         row: [res.liq.name, fmt(T, 0), fmt(res.gamma * 1000, 1), fmt(rMm, 1), fmt(res.h1_mm, 1), fmt(res.h2_mm, 1), fmt(res.h3_mm, 1)],
         plot: {
-          title: `Jurin Yasası: Boru Yarıçapı – Yükseklik (${res.liq.name}, ${fmt(T, 0)} °C)`,
+          title: `Boru Yarıçapı – Yükseklik · ${res.liq.name}`,
           xLabel: 'Boru Yarıçapı r (mm)',
           yLabel: 'Kılcal Yükseklik h (mm)',
           xMin: 0.3,
@@ -771,6 +771,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       const { liq, gamma, h1_mm, h2_mm, h3_mm } = evalCapillary(st.liquid, rMm, T);
       const isMercury = st.liquid === 'mercury';
 
+      lab.drawStudioBay({ mode: 'fluids' });
       lab.drawLabBench(-3.2, -7.6, 7.6, { thickness: 0.42, ticks: true });
 
       // Wide glass beaker containing reservoir liquid
@@ -785,14 +786,53 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       const pSurfR = lab.toScreen(bkR - 0.08, surfY);
 
       ctx.save();
+      // Soft contact shadow under glass beaker on bench
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse((pBkTL.x + pBkBR.x) * 0.5, pBkBR.y + 3, (pBkBR.x - pBkTL.x) * 0.49, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle translucent back wall of borosilicate reservoir
+      const glassWallG = ctx.createLinearGradient(pBkTL.x, 0, pBkBR.x, 0);
+      glassWallG.addColorStop(0, lab.isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(255, 255, 255, 0.55)');
+      glassWallG.addColorStop(0.18, lab.isDark ? 'rgba(15, 23, 42, 0.18)' : 'rgba(226, 232, 240, 0.25)');
+      glassWallG.addColorStop(0.88, lab.isDark ? 'rgba(15, 23, 42, 0.20)' : 'rgba(226, 232, 240, 0.28)');
+      glassWallG.addColorStop(1, lab.isDark ? 'rgba(226, 232, 240, 0.18)' : 'rgba(255, 255, 255, 0.58)');
+      ctx.fillStyle = glassWallG;
+      ctx.beginPath();
+      ctx.roundRect(pBkTL.x, pBkTL.y, pBkBR.x - pBkTL.x, pBkBR.y - pBkTL.y, [2, 2, 10, 10]);
+      ctx.fill();
+
       // Reservoir liquid fill
       const liqG = ctx.createLinearGradient(0, pSurfL.y, 0, pBkBR.y);
       liqG.addColorStop(0, liq.colorTop);
       liqG.addColorStop(1, liq.colorBot);
       ctx.fillStyle = liqG;
-      ctx.globalAlpha = isMercury ? 0.92 : 0.72;
-      ctx.fillRect(pSurfL.x, pSurfL.y, pSurfR.x - pSurfL.x, pBkBR.y - pSurfL.y - 3);
+      ctx.globalAlpha = isMercury ? 0.92 : 0.74;
+      ctx.beginPath();
+      ctx.roundRect(pSurfL.x, pSurfL.y, pSurfR.x - pSurfL.x, pBkBR.y - pSurfL.y - 3, [0, 0, 8, 8]);
+      ctx.fill();
       ctx.globalAlpha = 1;
+
+      // Liquid surface sheen line
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(pSurfL.x + 2, pSurfL.y + 1);
+      ctx.lineTo(pSurfR.x - 2, pSurfL.y + 1);
+      ctx.stroke();
+
+      // Anodized tube holder rail above beaker
+      const railL = lab.toScreen(-4.85, 2.15);
+      const railR = lab.toScreen(1.05, 1.98);
+      const railG = ctx.createLinearGradient(0, railL.y, 0, railR.y);
+      railG.addColorStop(0, '#64748b');
+      railG.addColorStop(0.45, '#94a3b8');
+      railG.addColorStop(1, '#334155');
+      ctx.fillStyle = railG;
+      ctx.beginPath();
+      ctx.roundRect(railL.x, railL.y, railR.x - railL.x, Math.max(7, railR.y - railL.y), 3);
+      ctx.fill();
 
       // Three glass capillary tubes: r, 2r, 3r
       const mmToWorld = 0.062; // 50 mm -> 3.1 world units
@@ -812,12 +852,16 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         const tw = pBR.x - pTL.x;
 
         // Clear background inside tube above liquid
-        ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.78)' : 'rgba(248, 250, 252, 0.85)';
+        const tubeBgG = ctx.createLinearGradient(pTL.x, 0, pBR.x, 0);
+        tubeBgG.addColorStop(0, lab.isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(255, 255, 255, 0.92)');
+        tubeBgG.addColorStop(0.5, lab.isDark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(241, 245, 249, 0.85)');
+        tubeBgG.addColorStop(1, lab.isDark ? 'rgba(100, 116, 139, 0.26)' : 'rgba(226, 232, 240, 0.90)');
+        ctx.fillStyle = tubeBgG;
         ctx.fillRect(pTL.x, pTL.y, tw, pColTop.y - pTL.y);
 
         // Liquid column inside tube
         ctx.fillStyle = liqG;
-        ctx.globalAlpha = isMercury ? 0.95 : 0.85;
+        ctx.globalAlpha = isMercury ? 0.95 : 0.88;
         ctx.beginPath();
         const menDepth = Math.min(12, tw * 0.38);
         if (isMercury) {
@@ -835,9 +879,13 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         ctx.fill();
         ctx.globalAlpha = 1;
 
+        // Cylindrical glass specular highlight streak along tube
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.fillRect(pTL.x + Math.max(1.5, tw * 0.14), pTL.y + 2, Math.max(1.5, tw * 0.16), pBR.y - pTL.y - 4);
+
         // Meniscus highlight curve
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.9;
         ctx.beginPath();
         if (isMercury) {
           ctx.moveTo(pTL.x + 1, pColTop.y + menDepth * 0.5);
@@ -848,13 +896,15 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         }
         ctx.stroke();
 
-        // Glass tube walls
-        ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.72)' : 'rgba(51, 65, 85, 0.72)';
-        ctx.lineWidth = 1.8;
+        // Glass tube walls + flared rim lip
+        ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.78)' : 'rgba(51, 65, 85, 0.78)';
+        ctx.lineWidth = 1.9;
         ctx.beginPath();
-        ctx.moveTo(pTL.x, pTL.y);
+        ctx.moveTo(pTL.x - 2, pTL.y);
+        ctx.lineTo(pTL.x, pTL.y);
         ctx.lineTo(pTL.x, pBR.y);
-        ctx.moveTo(pBR.x, pTL.y);
+        ctx.moveTo(pBR.x + 2, pTL.y);
+        ctx.lineTo(pBR.x, pTL.y);
         ctx.lineTo(pBR.x, pBR.y);
         ctx.stroke();
 
@@ -864,18 +914,22 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         lab.queueLabel(tb.tag, tb.cx, tubeTopY + 0.32, { color: c.text });
       });
 
-      // Outer beaker glass contour
+      // Outer beaker glass contour + left/right specular reflection strips
       ctx.strokeStyle = lab.isDark ? '#cbd5e1' : '#334155';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.moveTo(pBkTL.x, pBkTL.y);
-      ctx.lineTo(pBkTL.x, pBkBR.y);
-      ctx.lineTo(pBkBR.x, pBkBR.y);
+      ctx.lineTo(pBkTL.x, pBkBR.y - 8);
+      ctx.quadraticCurveTo(pBkTL.x, pBkBR.y, pBkTL.x + 8, pBkBR.y);
+      ctx.lineTo(pBkBR.x - 8, pBkBR.y);
+      ctx.quadraticCurveTo(pBkBR.x, pBkBR.y, pBkBR.x, pBkBR.y - 8);
       ctx.lineTo(pBkBR.x, pBkTL.y);
       ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.fillRect(pBkTL.x + 6, pBkTL.y + 8, 5, pBkBR.y - pBkTL.y - 20);
 
       // Reservoir reference dashed line (h = 0 mm)
-      ctx.strokeStyle = lab.isDark ? 'rgba(248, 250, 252, 0.45)' : 'rgba(15, 23, 42, 0.45)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(248, 250, 252, 0.48)' : 'rgba(15, 23, 42, 0.45)';
       ctx.setLineDash([5, 4]);
       ctx.lineWidth = 1.3;
       ctx.beginPath();
@@ -887,9 +941,26 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       // Magnifier Close-up Window on right showing Meniscus + Adhesion/Cohesion Vectors
       const pMag = lab.toScreen(4.6, 0.55);
       const magR = 1.85 * lab.scale;
-      ctx.fillStyle = lab.isDark ? '#0f172a' : '#f8fafc';
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 5;
+      const bezelG = ctx.createLinearGradient(pMag.x - magR, pMag.y - magR, pMag.x + magR, pMag.y + magR);
+      bezelG.addColorStop(0, isMercury ? '#fbbf24' : '#38bdf8');
+      bezelG.addColorStop(0.5, '#64748b');
+      bezelG.addColorStop(1, '#1e293b');
+      ctx.fillStyle = bezelG;
+      ctx.beginPath();
+      ctx.arc(pMag.x, pMag.y, magR + 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const magBgG = ctx.createRadialGradient(pMag.x - magR * 0.25, pMag.y - magR * 0.3, 6, pMag.x, pMag.y, magR);
+      magBgG.addColorStop(0, lab.isDark ? '#1e293b' : '#ffffff');
+      magBgG.addColorStop(1, lab.isDark ? '#0b1120' : '#e2e8f0');
+      ctx.fillStyle = magBgG;
       ctx.strokeStyle = isMercury ? PALETTE.amber : PALETTE.cyan;
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.arc(pMag.x, pMag.y, magR, 0, Math.PI * 2);
       ctx.fill();
@@ -901,7 +972,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       ctx.clip();
       const mw = magR * 1.05;
       // Glass walls inside magnifier
-      ctx.fillStyle = lab.isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.35)';
+      ctx.fillStyle = lab.isDark ? 'rgba(148, 163, 184, 0.24)' : 'rgba(148, 163, 184, 0.36)';
       ctx.fillRect(pMag.x - magR, pMag.y - magR, magR - mw * 0.5, magR * 2);
       ctx.fillRect(pMag.x + mw * 0.5, pMag.y - magR, magR - mw * 0.5, magR * 2);
       // Liquid inside magnifier
@@ -918,6 +989,12 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
       ctx.lineTo(pMag.x - mw * 0.5, pMag.y + magR);
       ctx.closePath();
       ctx.fill();
+      // Lens specular highlight arc
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(pMag.x, pMag.y, magR - 10, -Math.PI * 0.82, -Math.PI * 0.45);
+      ctx.stroke();
       ctx.restore();
 
       // Force vectors in magnifier (Adhesion toward glass wall, Cohesion toward liquid center)
@@ -964,12 +1041,12 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
     context: 'Üç klasik ısıl genleşme deneyini tek laboratuvarda inceleyin: Boyca genleşme çubuğu, bimetal termostat şeridi ve Gravesande halka–küre düzeneği.',
     guide: [
       '1. Çubuk modunda Çelik, Bakır ve Alüminyum seçerek aynı ΔT altında en fazla uzayan metalin α’sı en büyük olan Alüminyum olduğunu görün.',
-      '2. Bimetal Termostat modunda sıcaklığı +80 °C üstüne çıkarın; şeridin α’sı küçük olan Çelik tarafına bükülerek devreyi nasıl kestiğini gözlemleyin.',
+      '2. Bimetal Termostat modunda sıcaklığı eşik sıcaklığın üstüne çıkarın; şeridin α’sı küçük olan Çelik tarafına bükülerek devreyi nasıl kestiğini gözlemleyin.',
       '3. Halka–Küre modunda küreyi ısıtarak çapının 50.00 mm halka açıklığını aştığı kritik sıcaklıkta halkadan geçemediğini doğrulayın.'
     ],
     steps: [
       'Çubuk modunda farklı metallerin aynı ΔT için uzama miktarlarını (ΔL) karşılaştırın.',
-      'Bimetal şerit modunda termostatın devreyi kestiği eşik sıcaklığı (+80 °C) test edin.',
+      'Bimetal şerit modunda termostatın devreyi kestiği eşik sıcaklığı metal çiftine göre test edin.',
       'Gravesande halka–küre deneyinde soğuk ve sıcak kürenin halkadan geçiş durumunu inceleyin.'
     ],
     misconception: 'Bimetal şerit ısıtıldığında genleşme katsayısı büyük olan metal tarafına büküleceği sanılır; oysa büyük α’lı metal daha çok uzadığı için şerit α’sı küçük olan metal tarafına doğru bükülür.',
@@ -1002,14 +1079,14 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
           { value: 'aluminum', label: 'Alüminyum (α = 23×10⁻⁶ /°C)' }
         ]
       },
-      { id: 'deltaT', label: 'Sıcaklık Değişimi (ΔT)', min: -40, max: 200, step: 5, default: 100, unit: '°C' },
-      { id: 'L0', label: 'İlk Boy (L₀)', min: 0.5, max: 2.0, step: 0.1, default: 1.0, unit: 'm', visibleWhen: (st) => st.mode === 'rod' }
+      { id: 'deltaT', label: 'Sıcaklık Değişimi', min: -40, max: 200, step: 5, default: 100, unit: '°C' },
+      { id: 'L0', label: 'İlk Boy', min: 0.5, max: 2.0, step: 0.1, default: 1.0, unit: 'm', visibleWhen: (st) => st.mode === 'rod' }
     ],
     presets: [
-      { label: 'Çubuk — Alüminyum (+150 °C)', values: { mode: 'rod', material: 'aluminum', deltaT: 150, L0: 1.5 } },
-      { label: 'Bimetal — Devre Kesildi (+120 °C)', values: { mode: 'bimetal', material: 'copper', deltaT: 120, L0: 1.0 } },
-      { label: 'Halka–Küre — Soğuk (Geçer)', values: { mode: 'ring', material: 'copper', deltaT: 0, L0: 1.0 } },
-      { label: 'Halka–Küre — Sıcak (Geçemez)', values: { mode: 'ring', material: 'copper', deltaT: 140, L0: 1.0 } }
+      { label: 'Çubuk — Alüminyum', values: { mode: 'rod', material: 'aluminum', deltaT: 150, L0: 1.5 } },
+      { label: 'Bimetal — Devre Kesildi', values: { mode: 'bimetal', material: 'copper', deltaT: 120, L0: 1.0 } },
+      { label: 'Halka–Küre — Soğuk', values: { mode: 'ring', material: 'copper', deltaT: 0, L0: 1.0 } },
+      { label: 'Halka–Küre — Sıcak', values: { mode: 'ring', material: 'copper', deltaT: 140, L0: 1.0 } }
     ],
     probe: {
       question: 'Üstte Bakır (α = 17×10⁻⁶ /°C), altta Çelik (α = 12×10⁻⁶ /°C) bulunan bimetal şerit ısıtıldığında hangi yöne bükülür?',
@@ -1046,7 +1123,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
           headers: ['Malzeme', 'L₀ (m)', 'ΔT (°C)', 'ΔL (mm)'],
           row: [mat.name, fmt(L0, 1), fmt(dT, 0), fmt(dLMm, 2)],
           plot: {
-            title: `Boyca Genleşme · ${mat.name} · İlk boy ${fmt(L0, 1)} m`,
+            title: `Boyca Genleşme · ${mat.name}`,
             xLabel: 'Sıcaklık Değişimi ΔT (°C)',
             yLabel: 'Boy Değişimi ΔL (mm)',
             xMin: -40,
@@ -1065,18 +1142,19 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         const botMat = EXPANSION_METALS.steel;
         const dAlpha = topMat.alpha - botMat.alpha;
         const deflectMm = dAlpha * dT * 1.4e4; // representative tip deflection in mm
+        const threshDT = 6.0 / (dAlpha * 1.4e4);
         const circuitOpen = deflectMm >= 6.0;
         return {
           metrics: [
             { label: 'Üst / Alt Metal', value: `${topMat.name} / ${botMat.name}`, unit: '' },
             { label: 'Uç Sapması', value: fmt(deflectMm, 2), unit: 'mm' },
-            { label: 'Bükülme Yönü', value: dT > 0 ? 'Çelik Tarafı (Aşağı)' : (dT < 0 ? 'Yukarı' : 'Düz'), unit: '' },
-            { label: 'Termostat Devresi', value: circuitOpen ? 'KESİLDİ (Açık)' : 'KAPALI (Isıtıyor)', unit: '' }
+            { label: 'Bükülme Yönü', value: dT > 0 ? 'Çelik Tarafı (Aşağı)' : (dT < 0 ? `${topMat.name} Tarafı (Yukarı)` : 'Düz'), unit: '' },
+            { label: 'Termostat Devresi', value: circuitOpen ? `KESİLDİ (Eşik ≈ ${fmt(threshDT, 0)} °C)` : `KAPALI (Eşik ≈ ${fmt(threshDT, 0)} °C)`, unit: '' }
           ],
           headers: ['Çift', 'ΔT (°C)', 'Sapma (mm)', 'Devre'],
           row: [`${topMat.name}/${botMat.name}`, fmt(dT, 0), fmt(deflectMm, 2), circuitOpen ? 'Açık' : 'Kapalı'],
           plot: {
-            title: `Bimetal Sapma – Sıcaklık (${topMat.name} + ${botMat.name})`,
+            title: `Bimetal Sapma – Sıcaklık · ${topMat.name} ve ${botMat.name}`,
             xLabel: 'Sıcaklık Değişimi ΔT (°C)',
             yLabel: 'Uç Sapması (mm)',
             xMin: -40,
@@ -1105,7 +1183,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         headers: ['Malzeme', 'ΔT (°C)', 'Küre Çapı (mm)', 'Durum'],
         row: [mat.name, fmt(dT, 0), fmt(dBall, 3), passes ? 'Geçer' : 'Geçemez'],
         plot: {
-          title: `Gravesande Halka–Küre: Küre Çapı – ΔT (${mat.name})`,
+          title: `Küre Çapı – Sıcaklık Değişimi · ${mat.name}`,
           xLabel: 'Sıcaklık Değişimi ΔT (°C)',
           yLabel: 'Küre Çapı D (mm)',
           xMin: -40,
@@ -1198,7 +1276,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         }
         ctx.restore();
 
-        lab.drawAnalogGauge(5.35, 1.15, 1.12, Math.abs(dLMm), 10, 'Mikrometre', 'mm', dT >= 0 ? PALETTE.orange : PALETTE.cyan, false);
+        lab.drawAnalogGauge(5.35, 1.15, 1.12, dLMm, 10, 'Mikrometre', 'mm', dT >= 0 ? PALETTE.orange : PALETTE.cyan, true);
         const pTop = lab.toScreen(0, 3.45);
         drawBadgeBox(
           ctx,
@@ -1218,6 +1296,7 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         const botMat = EXPANSION_METALS.steel;
         const dAlpha = topMat.alpha - botMat.alpha;
         const deflectMm = dAlpha * dT * 1.4e4;
+        const threshDT = 6.0 / (dAlpha * 1.4e4);
         const bend = clamp((dAlpha * dT) * 1450, -0.85, 2.35);
         const circuitOpen = deflectMm >= 6.0;
 
@@ -1298,8 +1377,8 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
           465,
           28,
           circuitOpen
-            ? `✓ TERMOSTAT DEVREYİ KESTİ (ΔT=${fmt(dT, 0)} °C ≥ 80 °C) — Küçük α (${botMat.name}) tarafına büküldü`
-            : `◎ DEVRE KAPALI / ISITIYOR (ΔT=${fmt(dT, 0)} °C < 80 °C) — Devreyi kesmek için sıcaklığı artır`,
+            ? `✓ TERMOSTAT DEVREYİ KESTİ (ΔT=${fmt(dT, 0)} °C ≥ ${fmt(threshDT, 0)} °C) — Küçük α (${botMat.name}) tarafına büküldü`
+            : `◎ DEVRE KAPALI / ISITIYOR (ΔT=${fmt(dT, 0)} °C < ${fmt(threshDT, 0)} °C) — Devreyi kesmek için sıcaklığı artır`,
           circuitOpen ? PALETTE.emerald : PALETTE.amber,
           lab.isDark,
           circuitOpen
@@ -1323,8 +1402,8 @@ export const GRADE9_CURRICULUM_ADDITIONS = [
         lab.drawBlock(standX, -2.96, 1.6, 0.25, { color: '#334155' });
         lab.drawBlock((standX + ringCX - ringVisR) * 0.5, ringY, Math.abs(ringCX - ringVisR - standX), 0.18, { color: '#64748b' });
 
-        // Ball visual radius scales slightly across 50.00 mm threshold
-        const ballVisR = ringVisR * (0.91 + clamp((dBall - 49.88) / 0.30, 0, 1) * 0.19);
+        // Ball visual radius crosses ringVisR at the exact 50.00 mm threshold
+        const ballVisR = ringVisR * clamp(1.0 + (dBall - dRing) * 0.75, 0.88, 1.14);
         // Animated drop test: if passes, ball smoothly oscillates through ring; if blocked, rests on top of ring!
         const ballY = passes
           ? ringY + Math.cos(t * 2.2) * 1.55

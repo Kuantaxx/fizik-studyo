@@ -7,7 +7,7 @@ import { formatMathHTML } from './canvas2d.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const G_STD = 9.81;
+const G_STD = 10;
 
 function escapeHTML(str) {
   return String(str ?? '')

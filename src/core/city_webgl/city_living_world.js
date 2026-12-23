@@ -279,21 +279,38 @@ export function createCityLivingWorld(THREE, {
 
   const shuttles = [];
   const shuttleHeadlightMats = [];
+  const fallbackShuttleDisposables = [];
+  const fallbackHeadlightMats = new Set();
   const shuttleGroup = new THREE.Group();
   shuttleGroup.name = 'CampusShuttles';
   root.add(shuttleGroup);
 
+  function trackFallback(item) {
+    fallbackShuttleDisposables.push(item);
+    return item;
+  }
+
+  function disposeFallbackShuttles() {
+    for (const item of fallbackShuttleDisposables) item?.dispose?.();
+    fallbackShuttleDisposables.length = 0;
+    for (let i = shuttleHeadlightMats.length - 1; i >= 0; i--) {
+      if (fallbackHeadlightMats.has(shuttleHeadlightMats[i])) shuttleHeadlightMats.splice(i, 1);
+    }
+    fallbackHeadlightMats.clear();
+  }
+
   function buildProceduralShuttle(colorHex) {
     const g = new THREE.Group();
-    const bodyMat = trackMat(new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.34, metalness: 0.28 }));
-    const glassMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.16, metalness: 0.65 }));
-    const headMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffe599, emissiveIntensity: 0.25 }));
+    const bodyMat = trackFallback(new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.34, metalness: 0.28 }));
+    const glassMat = trackFallback(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.16, metalness: 0.65 }));
+    const headMat = trackFallback(new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffe599, emissiveIntensity: 0.25 }));
     shuttleHeadlightMats.push(headMat);
-    const body = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.1, 1.05, 4.4)), bodyMat);
+    fallbackHeadlightMats.add(headMat);
+    const body = new THREE.Mesh(trackFallback(new THREE.BoxGeometry(2.1, 1.05, 4.4)), bodyMat);
     body.position.y = 0.82;
-    const cabin = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.85, 0.72, 2.55)), glassMat);
+    const cabin = new THREE.Mesh(trackFallback(new THREE.BoxGeometry(1.85, 0.72, 2.55)), glassMat);
     cabin.position.set(0, 1.56, -0.1);
-    const hlL = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.22, 0.14)), headMat);
+    const hlL = new THREE.Mesh(trackFallback(new THREE.BoxGeometry(0.42, 0.22, 0.14)), headMat);
     hlL.position.set(-0.62, 0.85, 2.22);
     const hlR = hlL.clone();
     hlR.position.x = 0.62;
@@ -320,6 +337,8 @@ export function createCityLivingWorld(THREE, {
       box.getSize(size);
       const maxDim = Math.max(size.x, size.y, size.z, 0.001);
       const targetScale = 4.6 / maxDim;
+      const sharedHlGeo = trackGeo(new THREE.BoxGeometry(1.4, 0.18, 0.16));
+      const sharedHlMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfff4d1, emissive: 0xffdf8e, emissiveIntensity: lightingMode === 'night' ? 2.4 : (lightingMode === 'dusk' ? 1.15 : 0.15) }));
       for (let i = 0; i < shuttles.length; i++) {
         const inst = i === 0 ? glbRoot : glbRoot.clone(true);
         inst.scale.setScalar(targetScale);
@@ -328,12 +347,12 @@ export function createCityLivingWorld(THREE, {
         while (slot.children.length) slot.remove(slot.children[0]);
         slot.add(inst);
         // Add subtle headlight glow bars for night readability
-        const hlMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfff4d1, emissive: 0xffdf8e, emissiveIntensity: 0.35 }));
-        shuttleHeadlightMats.push(hlMat);
-        const hl = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.4, 0.18, 0.16)), hlMat);
+        const hl = new THREE.Mesh(sharedHlGeo, sharedHlMat);
         hl.position.set(0, 0.9, 2.25);
         slot.add(hl);
       }
+      disposeFallbackShuttles();
+      shuttleHeadlightMats.push(sharedHlMat);
     }).catch(() => {});
   }
 
@@ -398,15 +417,59 @@ export function createCityLivingWorld(THREE, {
   }
 
   // ---------------------------------------------------------------------------
-  // 8. SCIENCE DISCOVERY COLLECTIBLES STATE (Clean city: no floating diamond icons)
+  // 8. SCIENCE DISCOVERY COLLECTIBLES (Minimal 3D markers + click & proximity pickup)
   // ---------------------------------------------------------------------------
   const collectedIds = new Set(initialCollectedIds || []);
+  const collectibleGroup = new THREE.Group();
+  collectibleGroup.name = 'CityCollectibles';
+  root.add(collectibleGroup);
+
+  const markerCoreGeo = trackGeo(new THREE.OctahedronGeometry(1.15, 0));
+  const markerRingGeo = trackGeo(new THREE.TorusGeometry(1.75, 0.11, 6, 20));
+  const collectibleNodes = new Map();
+  const collectiblePickTargets = [];
+
+  for (let i = 0; i < WORLD_COLLECTIBLES.length; i++) {
+    const item = WORLD_COLLECTIBLES[i];
+    const holder = new THREE.Group();
+    holder.position.set(item.pos[0], item.pos[1], item.pos[2]);
+    holder.visible = !collectedIds.has(item.id);
+
+    const coreMat = trackMat(new THREE.MeshStandardMaterial({
+      color: item.color,
+      emissive: item.color,
+      emissiveIntensity: 0.45,
+      roughness: 0.25,
+      metalness: 0.35,
+      transparent: true,
+      opacity: 0.92
+    }));
+    const core = new THREE.Mesh(markerCoreGeo, coreMat);
+    core.userData.collectibleId = item.id;
+
+    const ringMat = trackMat(new THREE.MeshBasicMaterial({
+      color: item.color,
+      transparent: true,
+      opacity: 0.55
+    }));
+    const ring = new THREE.Mesh(markerRingGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = -1.35;
+    ring.userData.collectibleId = item.id;
+
+    holder.add(core, ring);
+    collectibleGroup.add(holder);
+    collectibleNodes.set(item.id, { holder, core, ring, baseY: item.pos[1], phase: i * 0.85 });
+    collectiblePickTargets.push(core, ring);
+  }
 
   function markCollected(cardId) {
     if (!cardId || collectedIds.has(cardId)) return null;
     const item = WORLD_COLLECTIBLES.find((c) => c.id === cardId);
     if (!item) return null;
     collectedIds.add(cardId);
+    const node = collectibleNodes.get(cardId);
+    if (node) node.holder.visible = false;
     onCollectCard?.(item, collectedIds.size, WORLD_COLLECTIBLES.length);
     return item;
   }
@@ -414,10 +477,19 @@ export function createCityLivingWorld(THREE, {
   function syncCollectedIds(ids = []) {
     collectedIds.clear();
     for (const id of ids) collectedIds.add(id);
+    for (const [id, node] of collectibleNodes) {
+      node.holder.visible = !collectedIds.has(id);
+    }
   }
 
-  function pickCollectible() {
-    return null;
+  function pickCollectible(raycaster) {
+    if (!raycaster || collectedIds.size >= WORLD_COLLECTIBLES.length) return null;
+    const activeTargets = collectiblePickTargets.filter((m) => m.parent?.visible);
+    if (!activeTargets.length) return null;
+    const hits = raycaster.intersectObjects(activeTargets, false);
+    if (!hits.length) return null;
+    const cardId = hits[0].object?.userData?.collectibleId;
+    return cardId ? markCollected(cardId) : null;
   }
 
   function checkProximityCollect(worldPos, radius = 17.5) {
@@ -574,7 +646,15 @@ export function createCityLivingWorld(THREE, {
       }
     }
 
-    // Rooftop beacon lights, hover ground rings, and floating diamond icons removed for clean architecture.
+    // 7. Gentle hover animation for uncollected 3D science markers
+    if (!reduced && collectedIds.size < WORLD_COLLECTIBLES.length) {
+      for (const node of collectibleNodes.values()) {
+        if (!node.holder.visible) continue;
+        node.holder.position.y = node.baseY + Math.sin(elapsed * 2.1 + node.phase) * 0.55;
+        node.core.rotation.y = elapsed * 1.15 + node.phase;
+        node.ring.rotation.z = -elapsed * 0.75;
+      }
+    }
   }
 
   return {
@@ -594,6 +674,7 @@ export function createCityLivingWorld(THREE, {
     update,
     dispose() {
       disposed = true;
+      disposeFallbackShuttles();
       scene.remove(root);
       for (const item of disposables) item?.dispose?.();
       disposables.length = 0;

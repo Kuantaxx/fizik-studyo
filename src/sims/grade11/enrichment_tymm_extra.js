@@ -7,6 +7,7 @@
  */
 import { CONST, clamp, fmt, solveMovingProjectile, solveRaceCar, solveMetalDetector } from '../../core/math.js';
 import { drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import {
   DEG,
   drawArrowPx,
@@ -54,7 +55,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'İki Boyutta Sabit İvmeli Hareket: Hareketli Referans ve Farklı Yükseklikler',
+    title: 'Hareketli Referansta İki Boyutta Hareket',
     formula: 'v_x = v_araç + v₀cosα ,  t = (v₀y + √(v₀y² + 2gh₀))/g',
     skill: 'FBAB12 • İki Boyutlu Hareketi Göreli Referans Çerçevelerinde Çözümleme',
     outcome: 'Belirli bir yükseklikte sabit hızla ilerleyen araçtan eğik ilk hızla fırlatılan cismin yere ve araca göre yörüngesini, uçuş süresini ve menzilini hesaplar.',
@@ -70,23 +71,23 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       'Açıkla: Atış yüksekliğini sıfırdan 36 metreye çıkarın. En uzun menzili hangi açıda elde ettiniz? Grafikten yararlanarak açıklayın.'
     ],
     misconception: 'Hareketli araçtan dikey yukarı atılan cismin aracın gerisine düşeceğini veya uçuş süresinin aracın hızına bağlı olarak uzadığını sanmak.',
-    boundary: 'Hava direnci ihmal edilir; yer çekimi ivmesi g = 9,81 m/s² sabit alınır.',
+    boundary: 'Hava direnci ihmal edilir; hesaplama kolaylığı için yer çekimi ivmesi g = 10 m/s² sabit alınır (gerçek Dünya ortalaması ≈ 9,81 m/s²).',
     legend: [
       { color: '#f59e0b', label: 'Yere göre yörünge (X_yer)' },
       { color: '#38bdf8', label: 'Durgun araç referansı (v_araç = 0)' },
       { color: '#22c55e', label: 'Hareketli araç düşey ekseni' }
     ],
     controls: [
-      { id: 'h0', label: 'Platform yüksekliği (h₀)', min: 0, max: 40, step: 2, default: 16, unit: 'm' },
-      { id: 'vRel', label: 'Araca göre hız (v₀)', min: 8, max: 32, step: 1, default: 18, unit: 'm/s' },
-      { id: 'angle', label: 'Atış açısı (α)', min: 0, max: 90, step: 5, default: 40, unit: '°' },
-      { id: 'vCart', label: 'Araç yatay hızı (v_araç)', min: -12, max: 18, step: 1, default: 8, unit: 'm/s' }
+      { id: 'h0', label: 'Platform yüksekliği', min: 0, max: 40, step: 2, default: 16, unit: 'm' },
+      { id: 'vRel', label: 'Araca göre hız', min: 8, max: 32, step: 1, default: 18, unit: 'm/s' },
+      { id: 'angle', label: 'Atış açısı', min: 0, max: 90, step: 5, default: 40, unit: '°' },
+      { id: 'vCart', label: 'Araç yatay hızı', min: -12, max: 18, step: 1, default: 8, unit: 'm/s' }
     ],
     presets: [
       { label: 'İleri Hareketli Platform', values: { h0: 16, vRel: 18, angle: 40, vCart: 8 } },
-      { label: 'Dikey Yukarı (α=90° · Galilei)', values: { h0: 0, vRel: 20, angle: 90, vCart: 10 } },
-      { label: 'Yer Düzeyi (h₀=0)', values: { h0: 0, vRel: 20, angle: 45, vCart: 0 } },
-      { label: 'Düşey İptal (v_x=0)', values: { h0: 20, vRel: 24, angle: 60, vCart: -12 } },
+      { label: 'Dikey Yukarı', values: { h0: 0, vRel: 20, angle: 90, vCart: 10 } },
+      { label: 'Yer Düzeyi', values: { h0: 0, vRel: 20, angle: 45, vCart: 0 } },
+      { label: 'Düşey İptal', values: { h0: 20, vRel: 24, angle: 60, vCart: -12 } },
       { label: 'Yüksek Uçurumdan Yatay', values: { h0: 36, vRel: 16, angle: 0, vCart: 10 } }
     ],
     probe: {
@@ -101,11 +102,15 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       st.angle = st.angle ?? 40;
       st.vCart = st.vCart ?? 8;
       st.t = 0;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.t = 0;
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
-    update() {},
+    update(st) {
+      const { tFlight } = solveMovingProjectile(st.h0, st.vRel, st.angle, st.vCart);
+      st.finished = st.t >= tFlight;
+    },
     measure(st) {
       const h0 = clamp(st.h0 ?? 16, 0, 40);
       const vRel = clamp(st.vRel ?? 18, 8, 32);
@@ -130,7 +135,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
           ? `Galilei göreliliği: top tüm uçuş (${fmt(r.tFlight, 2)} s) boyunca aracın tam düşey üstünde kalır ve X_yer = ${fmt(r.xGround, 1)} m’de tekrar araca düşer (X_araç = 0 m).`
           : `Çarpma sürati ${fmt(r.vImpact, 1)} m/s. Araç hızı değiştirilse de uçuş süresi (${fmt(r.tFlight, 2)} s) değişmez.`,
         plot: {
-          title: 'Atış Açısına Göre Menzil (Yere ve Araca Göre)',
+          title: 'Atış Açısına Göre Menzil',
           xLabel: 'Atış açısı α (°)',
           yLabel: 'Menzil X (m)',
           xMin: 0,
@@ -253,8 +258,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       }
       ctx.stroke();
 
-      const cycle = r.tFlight + 0.85;
-      const curT = Math.min((st.t || 0) % cycle, r.tFlight);
+      const curT = Math.min(st.t || 0, r.tFlight);
       const cartWorldX = vCart * curT;
       const cartX = sx(cartWorldX);
       const ballWorldX = r.vxGround * curT;
@@ -284,22 +288,39 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       const wheelY = h0 > 0 ? railY + 7 : groundY - 4.5;
       const deckY = wheelY - 12;
       drawContactShadow(ctx, cartX, wheelY + 4.5, 22, 2.8, 0.28);
-      ctx.save();
-      ctx.translate(cartX, deckY + 2);
-      ctx.rotate(-angle * DEG);
-      drawMetalRect(ctx, -3, -4, 21, 8, { tone: 'steel', radius: 2 });
-      ctx.restore();
-      drawMetalRect(ctx, cartX - 21, deckY, 42, 11, { tone: 'anodized', radius: 3.5 });
-      const wRot = cartWorldX * 0.55;
-      for (const wx of [cartX - 13, cartX + 13]) {
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath(); ctx.arc(wx, wheelY, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(wx - Math.cos(wRot) * 3.5, wheelY - Math.sin(wRot) * 3.5);
-        ctx.lineTo(wx + Math.cos(wRot) * 3.5, wheelY + Math.sin(wRot) * 3.5);
-        ctx.stroke();
+      const launcherDrawn = drawSimSprite(ctx, 'ballistic_launcher', cartX, deckY + 1, 28, {
+        anchorY: 'center',
+        angle: -angle * DEG,
+        shadow: true,
+        shadowBlur: 5,
+        shadowOffsetY: 2
+      });
+      if (!launcherDrawn) {
+        ctx.save();
+        ctx.translate(cartX, deckY + 2);
+        ctx.rotate(-angle * DEG);
+        drawMetalRect(ctx, -3, -4, 21, 8, { tone: 'steel', radius: 2 });
+        ctx.restore();
+      }
+      const cartSpriteDrawn = drawSimSprite(ctx, 'lab_cart', cartX, wheelY + 5, 52, {
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 6,
+        shadowOffsetY: 3
+      });
+      if (!cartSpriteDrawn) {
+        drawMetalRect(ctx, cartX - 21, deckY, 42, 11, { tone: 'anodized', radius: 3.5 });
+        const wRot = cartWorldX * 0.55;
+        for (const wx of [cartX - 13, cartX + 13]) {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(wx, wheelY, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(wx - Math.cos(wRot) * 3.5, wheelY - Math.sin(wRot) * 3.5);
+          ctx.lineTo(wx + Math.cos(wRot) * 3.5, wheelY + Math.sin(wRot) * 3.5);
+          ctx.stroke();
+        }
       }
       if (Math.abs(vCart) > 0.2) {
         drawArrowPx(ctx, cartX, deckY - 10, cartX + clamp(vCart * 2.1, -38, 38), deckY - 10, '#38bdf8', 2.2, 5.8);
@@ -312,7 +333,15 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       if (Math.hypot(vxPx, vyPx) > 6) {
         drawArrowPx(ctx, bx, by, bx + vxPx, by + vyPx, dark ? '#f8fafc' : '#0f172a', 2.1, 5.5);
       }
-      drawShadedSphere(ctx, bx, by, 7.2, '#f59e0b');
+      const ballDrawn = drawSimSprite(ctx, 'chrome_sphere', bx, by, 15, {
+        anchorY: 'center',
+        shadow: true,
+        shadowBlur: 5,
+        shadowOffsetY: 2
+      });
+      if (!ballDrawn) {
+        drawShadedSphere(ctx, bx, by, 7.2, '#f59e0b');
+      }
 
       drawBrassPin(ctx, sx(0), groundY, 3.8, 'cyan');
       drawBrassPin(ctx, sx(r.xGround), groundY, 4.6, 'red');
@@ -354,7 +383,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Yarış Arabası Aerodinamiği: Bastırma Kuvveti ve Viraj Hızı',
+    title: 'Yarış Arabası Aerodinamiği',
     formula: 'F_d = ½ρ(C_L A)v² ,  μ_s(mg + F_d) = mv²/r',
     skill: 'FBAB12 • Bernoulli Bastırma Kuvvetini Çembersel Hareketle Birleştirme',
     outcome: 'Yarış aracının kütlesi, kanat ayarı ve viraj sürati arasındaki ilişkiyi araştırır.',
@@ -378,15 +407,27 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
     ],
     controls: [
       { id: 'clA', label: 'Ters kanat ayarı', min: 0, max: 3.0, step: 0.25, default: 2.25, unit: 'm²' },
-      { id: 'radius', label: 'Viraj yarıçapı (r)', min: 25, max: 100, step: 5, default: 65, unit: 'm' },
-      { id: 'mu', label: 'Sürtünme katsayısı (μ_s)', min: 0.4, max: 1.3, step: 0.05, default: 1.0, unit: '' },
-      { id: 'mass', label: 'Araç kütlesi (m)', min: 700, max: 1400, step: 50, default: 800, unit: 'kg' }
+      { id: 'radius', label: 'Viraj yarıçapı', min: 25, max: 100, step: 5, default: 65, unit: 'm' },
+      { id: 'mu', label: 'Sürtünme katsayısı', min: 0.4, max: 1.3, step: 0.05, default: 1.0, unit: '' },
+      { id: 'mass', label: 'Araç kütlesi', min: 700, max: 1400, step: 50, default: 800, unit: 'kg' },
+      {
+        id: 'arac',
+        label: 'Araç Tipi',
+        type: 'select',
+        default: 'auto',
+        options: [
+          { value: 'auto', label: 'Otomatik' },
+          { value: 'sedan', label: 'Binek Otomobil' },
+          { value: 'gt_racecar', label: 'GT Yarış Aracı' },
+          { value: 'formula_car', label: 'Formula 1 Aracı' }
+        ]
+      }
     ],
     presets: [
-      { label: 'Binek Otomobil (Kanatsız)', values: { clA: 0, radius: 65, mu: 0.85, mass: 1300 } },
-      { label: 'GT Yarış Aracı', values: { clA: 1.5, radius: 65, mu: 1.05, mass: 1100 } },
-      { label: 'Formula Paketi (Yüksek DF)', values: { clA: 3.0, radius: 85, mu: 1.25, mass: 800 } },
-      { label: 'Islak Pist (μ=0,45)', values: { clA: 2.25, radius: 65, mu: 0.45, mass: 800 } }
+      { label: 'Binek Otomobil', values: { clA: 0, radius: 65, mu: 0.85, mass: 1300, arac: 'sedan' } },
+      { label: 'GT Yarış Aracı', values: { clA: 1.5, radius: 65, mu: 1.05, mass: 1100, arac: 'gt_racecar' } },
+      { label: 'Formula Paketi', values: { clA: 3.0, radius: 85, mu: 1.25, mass: 800, arac: 'formula_car' } },
+      { label: 'Islak Pist', values: { clA: 2.25, radius: 65, mu: 0.45, mass: 800, arac: 'formula_car' } }
     ],
     probe: {
       question: 'Ters kanat (downforce) kullanan bir yarış arabası, kütlesini artırarak aynı normal kuvvete ulaşan kanatsız bir araca göre virajı neden daha hızlı döner?',
@@ -849,9 +890,21 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
         ctx.restore();
       }
 
-      // ---------- SPRUNG F1 CHASSIS (origin at carCx, roadY; compresses downward by squat) ----------
+      // ---------- PHOTOREALISTIC AERODYNAMIC VEHICLE (sedan / GT3 / Formula 1) ----------
       const wingX = carCx - 127 * s;
       const wingBaseTop = roadY - (55 + clA * 4.6) * s;
+      const carSpriteKey = (st.arac === 'sedan' || st.arac === 'gt_racecar' || st.arac === 'formula_car')
+        ? st.arac
+        : (clA <= 0.4 ? 'sedan' : clA <= 1.85 ? 'gt_racecar' : 'formula_car');
+      const carSpriteW = carSpriteKey === 'formula_car' ? 302 * s : carSpriteKey === 'gt_racecar' ? 284 * s : 268 * s;
+      const carSpriteDrawn = drawSimSprite(ctx, carSpriteKey, carCx + 5 * s, roadY + squat * 0.65 + 1.5, carSpriteW, {
+        maxH: 132 * s,
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 12,
+        shadowOffsetY: 3
+      });
+      if (!carSpriteDrawn) {
       ctx.save();
       ctx.translate(carCx, roadY + squat);
 
@@ -1338,9 +1391,10 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
 
       ctx.restore(); // End sprung chassis
 
-      // Grounded front & rear open-wheel slicks
+      // Grounded front & rear open-wheel slicks (fallback)
       drawF1Wheel(rWheelX, rWheelR, true);
       drawF1Wheel(fWheelX, fWheelR, false);
+      }
 
       // Free-body force vectors (mg, F_d, N)
       const fScale = 2.5;
@@ -1534,8 +1588,8 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
     supports3D: false,
-    title: 'Metal Dedektörü: Girdap Akımı ve Cevher Tespiti',
-    formula: 'ε = −dΦ/dt ,  S ∝ f·σ / (1 + (r/a)²)³  ,  φ = arctan(ωL/R)',
+    title: 'Metal Dedektörü ve Girdap Akımı',
+    formula: 'ε = −ΔΦ/Δt  |  Sinyal ∝ f·σ / r⁶ (uzak alanda)',
     skill: 'FBAB12 • Faraday İndüksiyonu ve Girdap Akımıyla Metal Ayrımı Yapma',
     outcome: 'Metal dedektörlerinin değişken manyetik alanla gömülü iletkende girdap akımları oluşturarak ikincil indüksiyon sinyali algılamasını modeller.',
     context: 'Arama başlığındaki verici bobin alternatif akımla toprağa değişken manyetik alan gönderir. İletken cevherde oluşan girdap akımları Lenz yasası gereği zıt bir alan üreterek alıcı bobinde gerilim indükler.',
@@ -1557,16 +1611,16 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       { color: '#22c55e', label: 'Geri dönen ikincil alan (B₂)' }
     ],
     controls: [
-      { id: 'scanX', label: 'Başlık konumu (x)', min: -30, max: 30, step: 1, default: 0, unit: 'cm' },
-      { id: 'depth', label: 'Hedef derinliği (d)', min: 4, max: 25, step: 1, default: 10, unit: 'cm' },
-      { id: 'freqKHz', label: 'Bobin frekansı (f)', min: 4, max: 24, step: 1, default: 12, unit: 'kHz' },
-      { id: 'condIdx', label: 'İletkenlik indeksi (σ)', min: 1, max: 10, step: 0.5, default: 8, unit: '' }
+      { id: 'scanX', label: 'Başlık konumu', min: -30, max: 30, step: 1, default: 0, unit: 'cm' },
+      { id: 'depth', label: 'Hedef derinliği', min: 4, max: 25, step: 1, default: 10, unit: 'cm' },
+      { id: 'freqKHz', label: 'Bobin frekansı', min: 4, max: 24, step: 1, default: 12, unit: 'kHz' },
+      { id: 'condIdx', label: 'İletkenlik indeksi', min: 1, max: 10, step: 0.5, default: 8, unit: '' }
     ],
     presets: [
       { label: 'Sığ Bakır Cevheri', values: { scanX: 0, depth: 8, freqKHz: 14, condIdx: 9 } },
       { label: 'Derin Çelik Parça', values: { scanX: 0, depth: 18, freqKHz: 10, condIdx: 4.5 } },
-      { label: 'Mineral Zemin (Düşük σ)', values: { scanX: 0, depth: 9, freqKHz: 12, condIdx: 1.5 } },
-      { label: 'Kenar Taraması (x=14 cm)', values: { scanX: 14, depth: 10, freqKHz: 12, condIdx: 8 } }
+      { label: 'Mineral Zemin', values: { scanX: 0, depth: 9, freqKHz: 12, condIdx: 1.5 } },
+      { label: 'Kenar Taraması', values: { scanX: 14, depth: 10, freqKHz: 12, condIdx: 8 } }
     ],
     probe: {
       question: 'Metal dedektörü mıknatısın çekmediği bir bakır parayı hangi fiziksel ilke sayesinde tespit eder?',
@@ -1602,7 +1656,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
         row: [fmt(scanX, 0), fmt(depth, 0), fmt(r.rCm, 1), fmt(freqKHz, 0), fmt(r.signalMv, 1), fmt(r.phaseDeg, 1), r.targetName],
         note: `Faz açısı ${r.targetName}. Uzaklığı değiştirip sinyali karşılaştır.`,
         plot: {
-          title: 'Yatay Tarama Boyunca İndüksiyon Sinyali (Dipol–Dipol)',
+          title: 'Yatay Tarama Boyunca İndüksiyon Sinyali',
           xLabel: 'Başlık konumu x (cm)',
           yLabel: 'Alıcı gerilimi S (mV)',
           xMin: -30,
@@ -1749,47 +1803,60 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       }
 
       // Telescopic shaft + double-D coil head
-      ctx.strokeStyle = dark ? '#94a3b8' : '#334155';
-      ctx.lineWidth = 5.5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(coilX, coilY - 6);
-      ctx.lineTo(coilX + 46, Math.max(26, coilY - 96));
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(coilX - 1, coilY - 7);
-      ctx.lineTo(coilX + 45, Math.max(25, coilY - 97));
-      ctx.stroke();
-
       drawContactShadow(ctx, coilX, soilY + 1, 50, 3.5, 0.30);
-      drawMetalRect(ctx, coilX - 52, coilY - 7, 104, 14, { tone: 'dark', radius: 7 });
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 1.9;
-      rrect(ctx, coilX - 45, coilY - 4, 42, 8, 4); ctx.stroke();
-      rrect(ctx, coilX + 3, coilY - 4, 42, 8, 4); ctx.stroke();
+      const detDrawn = drawSimSprite(ctx, 'metal_detector_head', coilX + 22, coilY + 8, {
+        targetW: 168,
+        maxH: 132,
+        anchorY: 'bottom',
+      });
+      if (!detDrawn) {
+        ctx.strokeStyle = dark ? '#94a3b8' : '#334155';
+        ctx.lineWidth = 5.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(coilX, coilY - 6);
+        ctx.lineTo(coilX + 46, Math.max(26, coilY - 96));
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(coilX - 1, coilY - 7);
+        ctx.lineTo(coilX + 45, Math.max(25, coilY - 97));
+        ctx.stroke();
+
+        drawMetalRect(ctx, coilX - 52, coilY - 7, 104, 14, { tone: 'dark', radius: 7 });
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.9;
+        rrect(ctx, coilX - 45, coilY - 4, 42, 8, 4); ctx.stroke();
+        rrect(ctx, coilX + 3, coilY - 4, 42, 8, 4); ctx.stroke();
+      }
       drawBrassPin(ctx, coilX, coilY - 5, 3.4, 'cyan');
 
       // Buried metallic ore nugget
-      const pal = condIdx < 2.5
-        ? ['#a8a29e', '#57534e']
-        : condIdx < 5.5
-          ? ['#cbd5e1', '#475569']
-          : condIdx < 8.0
-            ? ['#e2e8f0', '#64748b']
-            : ['#fb923c', '#9a3412'];
-      const oreGrad = ctx.createRadialGradient(targetX - 8, targetY - 4, 2, targetX, targetY, 27);
-      oreGrad.addColorStop(0, '#fef9c3');
-      oreGrad.addColorStop(0.28, pal[0]);
-      oreGrad.addColorStop(1, pal[1]);
-      ctx.fillStyle = oreGrad;
-      ctx.strokeStyle = 'rgba(254,240,138,0.85)';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.ellipse(targetX, targetY, 26, 11.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      const oreDrawn = drawSimSprite(ctx, 'ore_nugget', targetX, targetY, {
+        targetW: 58,
+        maxH: 34,
+      });
+      if (!oreDrawn) {
+        const pal = condIdx < 2.5
+          ? ['#a8a29e', '#57534e']
+          : condIdx < 5.5
+            ? ['#cbd5e1', '#475569']
+            : condIdx < 8.0
+              ? ['#e2e8f0', '#64748b']
+              : ['#fb923c', '#9a3412'];
+        const oreGrad = ctx.createRadialGradient(targetX - 8, targetY - 4, 2, targetX, targetY, 27);
+        oreGrad.addColorStop(0, '#fef9c3');
+        oreGrad.addColorStop(0.28, pal[0]);
+        oreGrad.addColorStop(1, pal[1]);
+        ctx.fillStyle = oreGrad;
+        ctx.strokeStyle = 'rgba(254,240,138,0.85)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.ellipse(targetX, targetY, 26, 11.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
 
       // Eddy current loops
       ctx.save();

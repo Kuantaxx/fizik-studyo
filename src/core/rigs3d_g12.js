@@ -1,3 +1,4 @@
+import { inclinedRail, photoGate } from './apparatus_detail.js';
 /**
  * Bespoke, 100% Content-Matched 3D Apparatus Rigs — 12. Sınıf (18 non-native codes)
  */
@@ -68,12 +69,15 @@ export function createGrade12Rig3D(sim) {
 
         // Mechanical +/-22 deg safety stop bumpers on the bench (torque mode only)
         const stopGroup = new THREE.Group();
+        const stopAngle = deg2rad(22);
+        const stopHeight = 1.38 - 2.1 * Math.tan(stopAngle) - .06 / Math.cos(stopAngle);
         [-2.1, 2.1].forEach((sx) => {
-          const stopPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.055, 0.075, 0.42, 16)), pbrMat(vp, 'castIron'));
-          stopPost.position.set(sx, 0.21, 0);
+          const stopPost = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.055, 0.075, stopHeight - .06, 16)), pbrMat(vp, 'castIron'));
+          stopPost.position.set(sx, (stopHeight - .06) / 2, -.13);
           stopPost.castShadow = true;
           const pad = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.085, 0.085, 0.06, 16)), pbrMat(vp, 'darkSteel'));
-          pad.position.set(sx, 0.44, 0);
+          pad.position.set(sx, stopHeight - .03, -.13);
+          pad.rotation.z = -Math.sign(sx) * stopAngle;
           stopGroup.add(stopPost, pad);
         });
         stopGroup.visible = isTorque;
@@ -158,15 +162,15 @@ export function createGrade12Rig3D(sim) {
           const r1 = clamp((st.r1 || 2.0) * armScale, 0.28, 2.22);
           const r2 = clamp((st.r2 || 2.0) * armScale, 0.36, 2.22);
           const rad = deg2rad(st.theta ?? 90);
-          const tauNet = (st.r2 || 2.0) * (st.m2 || 3.0) * 9.81 - (st.r1 || 2.0) * (st.F || 30) * Math.sin(rad);
-          const phi = Number.isFinite(st.phi) ? st.phi : clamp(tauNet * 0.008, -0.38, 0.38);
-
+          const phi = st.phi ?? 0;
+          const hangerClearance = 1.38 - r2 * Math.sin(deg2rad(22)) - .13;
           ctx.beamGroup.rotation.z = phi;
           ctx.m1.visible = false;
           ctx.m2.position.set(-r2, 0, 0);
           ctx.m2.rotation.z = -phi; // hanger swings plumb downward under gravity
           const mScale = clamp(0.75 + (st.m2 || 3) * 0.06, 0.75, 1.35);
-          ctx.m2.scale.set(mScale, mScale, mScale);
+          const hangerScale = Math.min(mScale, hangerClearance / 1.06);
+          ctx.m2.scale.set(mScale, hangerScale, mScale);
 
           if (ctx.forceCollar) ctx.forceCollar.position.set(r1, 0, 0);
 
@@ -189,8 +193,8 @@ export function createGrade12Rig3D(sim) {
 
           // Weight vector G under left m2 counterweight
           const gx = -r2 * cosP;
-          const gy = 1.38 - r2 * sinP - 0.85 * mScale;
-          const gLen = clamp((st.m2 || 3) * 9.81 * 0.024, 0.35, 1.15);
+          const gy = 1.38 - r2 * sinP - 0.82 * hangerScale;
+          const gLen = clamp((st.m2 || 3) * 10 * 0.024, 0.35, 1.15);
           ctx.arrG.set([gx, gy, 0.06], [0, -gLen, 0]);
         } else {
           const px1 = clamp(Number(st.x1 ?? 1.5), 0.5, 5.5);
@@ -852,7 +856,9 @@ export function createGrade12Rig3D(sim) {
           const spLen = springEnd * sceneScale + 2.78 - 0.38;
           ctx.spring.scale.set(0.75 + kNorm * 0.22, spLen, 0.75 + kNorm * 0.22);
           ctx.spring.position.set(-2.78 + spLen * 0.5, 0.5, 0);
-          ctx.blk.position.set(bx, 0.36, 0);
+          const mSc = isLaunch ? clamp(0.8 + (Number(st.m) || 2) * 0.07, 0.8, 1.35) : 1;
+          ctx.blk.scale.setScalar(mSc);
+          ctx.blk.position.set(bx, 0.36 * mSc, 0);
           if (ctx.blkAO) ctx.blkAO.position.x = bx;
           const force = -st.k * springEnd;
           if (ctx.gaugeNeedle) ctx.gaugeNeedle.rotation.z = clamp(force * 0.009, -1.35, 1.35);
@@ -894,6 +900,7 @@ export function createGrade12Rig3D(sim) {
         blkR.position.set(0, 0.30, 0);
         const friction = vp.makeArrow3D(0xef4444, 0.036);
         ramp.add(plank, rampScale, blkR, friction.group);
+        inclinedRail(vp,ramp,blkR);
         const rampFeet = new THREE.Group();
         const legGeometry = vp.track(new THREE.BoxGeometry(0.12, 1, 0.12));
         const legMaterial = pbrMat(vp, 'darkSteel');
@@ -1709,6 +1716,7 @@ export function createGrade12Rig3D(sim) {
           const doorR = doorL.clone();
           door.add(doorR);
           const obstacle = box(door, [0.40, 1.08, 0.40], 0, 0.54, 0.23, amber);
+          photoGate(vp,doorL,doorR,obstacle);
           vp.registerDragHandle3D(obstacle, {
             id: 'photo_obstacle', controlId: 'engelKonum', label: 'Engel Konumu', unit: 'm', axis: 'bench-x',
             min: -2.6, max: 2.6, step: 0.1,
@@ -2096,6 +2104,8 @@ export function createGrade12Rig3D(sim) {
           const gaugeStem = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.05, 0.14, 0.72, 14)), pbrMat(vp, 'darkSteel'));
           gaugeStem.position.set(1.85, 0.36, 0.2);
           const neutron = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.09, 14, 12)), pbrMat(vp, 'glow', 0xfef08a));
+          const emitted = [neutron, neutron.clone(), neutron.clone()];
+          fissionGrp.add(emitted[1], emitted[2]);
           fissionGrp.add(chamber, topCollar, cherenkovHalo, rodRack, gantryL, gantryR, beam, gaugeStem, neutron);
           vp.registerDragHandle3D?.(rodRack, {
             id: 'rodDrag', controlId: 'controlRod', label: 'Kontrol Çubuğu', unit: '%', axis: 'y',
@@ -2105,7 +2115,7 @@ export function createGrade12Rig3D(sim) {
           const nucLight = new THREE.PointLight(0x38bdf8, 0.55, 4.5);
           nucLight.position.set(0, 2.2, 1.2);
           root.add(tokamakGrp, fissionGrp, nucLight);
-          return { root, tokamakGrp, tokamak: plasma, fissionGrp, nucCore, cherenkovMat, rod: rodRack, neutron, gaugeNeedle: gauge.needle, fusionDisplay, fissionDisplay,
+          return { root, tokamakGrp, tokamak: plasma, fissionGrp, nucCore, cherenkovMat, rod: rodRack, neutron, emitted, gaugeNeedle: gauge.needle, fusionDisplay, fissionDisplay,
             deuterium, tritium, helium, fusionNeutron, fragments };
         }
 
@@ -2241,13 +2251,18 @@ export function createGrade12Rig3D(sim) {
             const intensity = clamp(reading.y / 1.6, 0.14, 0.92);
             ctx.cherenkovMat.emissiveIntensity = intensity;
             ctx.cherenkovMat.opacity = 0.35 * intensity;
-            const splitting = phase > 0.45 && phase < 0.72;
+            const splitting = phase >= 0.45;
             ctx.nucCore.visible = !splitting;
             ctx.fragments.forEach((fragment, i) => {
               fragment.visible = splitting;
               fragment.position.x = (i ? 1 : -1) * (0.14 + (phase - 0.45) * 2.4);
             });
-            ctx.neutron.position.set(phase < 0.45 ? lerp(-1.25, 0, phase / 0.45) : (phase - 0.45) * 2.6, 1.08, 0.15);
+            ctx.emitted.forEach((n, i) => {
+              n.visible = splitting || i === 0;
+              const angle = splitting ? i * 2.05 - 0.7 : 0;
+              const d = splitting ? (phase - 0.45) * 2.6 : lerp(-1.25, 0, phase / 0.45);
+              n.position.set(d * Math.cos(angle), 1.08 + d * Math.sin(angle) * 0.6, 0.15);
+            });
             ctx.gaugeNeedle.rotation.z = lerp(1.05, -1.05, reading.y / 2);
             ctx.fissionDisplay.paint(reading.y, g => {
               g.fillStyle = '#67e8f9';

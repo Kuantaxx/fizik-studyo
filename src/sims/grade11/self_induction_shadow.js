@@ -6,6 +6,7 @@
  */
 import { clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichCtxText, measureRichText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
   const rad = Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5);
@@ -24,12 +25,33 @@ function drawBadge(ctx, x, y, text, color, isDark) {
   const tw = measureRichText(ctx, text, 11.5, '700', '"Outfit", system-ui, sans-serif').width;
   const w = tw + 24;
   const h = 26;
+  drawRoundedRect(ctx, x - w * 0.5, y - h * 0.5 + 2, w, h, 13);
+  ctx.fillStyle = isDark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.10)';
+  ctx.fill();
+
+  const bg = ctx.createLinearGradient(0, y - h * 0.5, 0, y + h * 0.5);
+  if (isDark) {
+    bg.addColorStop(0, 'rgba(30, 41, 59, 0.92)');
+    bg.addColorStop(1, 'rgba(15, 23, 42, 0.92)');
+  } else {
+    bg.addColorStop(0, 'rgba(255, 255, 255, 0.97)');
+    bg.addColorStop(1, 'rgba(241, 245, 249, 0.94)');
+  }
   drawRoundedRect(ctx, x - w * 0.5, y - h * 0.5, w, h, 13);
-  ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.94)';
+  ctx.fillStyle = bg;
   ctx.fill();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.6;
   ctx.stroke();
+
+  if (w > 28) {
+    ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.5 + 12, y - h * 0.5 + 1.1);
+    ctx.lineTo(x + w * 0.5 - 12, y - h * 0.5 + 1.1);
+    ctx.stroke();
+  }
   const lightMap = {
     [PALETTE.emerald]: '#047857',
     [PALETTE.cyan]: '#0e7490',
@@ -47,17 +69,29 @@ function drawBadge(ctx, x, y, text, color, isDark) {
 
 function drawWire(lab, pts, color = null, width = 3.0) {
   const ctx = lab.ctx;
+  const screenPts = pts.map(([wx, wy]) => lab.toScreen(wx, wy));
+  if (screenPts.length < 2) return;
+  const trace = (oy = 0) => {
+    ctx.beginPath();
+    screenPts.forEach((p, i) => {
+      if (i === 0) ctx.moveTo(p.x, p.y + oy);
+      else ctx.lineTo(p.x, p.y + oy);
+    });
+  };
   ctx.save();
-  ctx.strokeStyle = color || lab.colors.metal;
-  ctx.lineWidth = width;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  pts.forEach(([wx, wy], i) => {
-    const p = lab.toScreen(wx, wy);
-    if (i === 0) ctx.moveTo(p.x, p.y);
-    else ctx.lineTo(p.x, p.y);
-  });
+  trace(1.6);
+  ctx.strokeStyle = lab.isDark ? 'rgba(2, 6, 23, 0.44)' : 'rgba(15, 23, 42, 0.16)';
+  ctx.lineWidth = width + 1.6;
+  ctx.stroke();
+  trace(0);
+  ctx.strokeStyle = color || lab.colors.metal;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  trace(-0.45);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.lineWidth = Math.max(0.7, width * 0.26);
   ctx.stroke();
   ctx.restore();
 }
@@ -138,8 +172,8 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
     supports3D: false,
-    title: 'Özindüksiyon Akımı ve Bobin (RL Devresi)',
-    formula: 'ε_öz = −L · (ΔI/Δt)  |  τ = L / R  |  I_kapama(t) = (V/R)(1 − e^(−t/τ))',
+    title: 'Özindüksiyon Akımı ve Bobin',
+    formula: 'ε_öz = −L · (ΔI/Δt)  |  I_maks = V / R  |  τ = L / R',
     skill: 'FBAB8 • Değişen Akımın Oluşturduğu Özindüksiyon EMK Analizi',
     outcome: 'Bir bobinden geçen akım değiştiğinde bobinin kendi manyetik akısındaki değişime karşı koyan bir özindüksiyon elektromotor kuvveti (ε_öz) oluşturduğunu ve RL devresinin zaman sabitini analiz eder.',
     context: 'Anahtar kapatıldığında akımın neden aniden yükselmediğini ve anahtar açıldığında bobine paralel bağlı lambanın neden kısa süre parlayıp söndüğünü inceleme.',
@@ -173,15 +207,15 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
           { value: 'open', label: 'Açık (Sönümleme Flaşı)' }
         ]
       },
-      { id: 'inductance', label: 'Özindüksiyon Katsayısı (L)', min: 0.5, max: 5.0, step: 0.5, default: 2.0, unit: 'H' },
-      { id: 'resistance', label: 'Devre / Lamba Direnci (R)', min: 2, max: 20, step: 1, default: 8, unit: 'Ω' },
-      { id: 'voltage', label: 'Üreteç Gerilimi (V)', min: 6, max: 24, step: 2, default: 12, unit: 'V' }
+      { id: 'inductance', label: 'Özindüksiyon Katsayısı', min: 0.5, max: 5.0, step: 0.5, default: 2.0, unit: 'H' },
+      { id: 'resistance', label: 'Devre / Lamba Direnci', min: 2, max: 20, step: 1, default: 8, unit: 'Ω' },
+      { id: 'voltage', label: 'Üreteç Gerilimi', min: 6, max: 24, step: 2, default: 12, unit: 'V' }
     ],
     presets: [
-      { label: 'Anahtar Kapama (Artış)', values: { switchState: 'closed', inductance: 2.0, resistance: 8, voltage: 12 } },
-      { label: 'Anahtar Açma (Parlama!)', values: { switchState: 'open', inductance: 3.0, resistance: 6, voltage: 18 } },
-      { label: 'Büyük Bobin (Yavaş Geçiş)', values: { switchState: 'closed', inductance: 5.0, resistance: 5, voltage: 10 } },
-      { label: 'Küçük Bobin (Hızlı Geçiş)', values: { switchState: 'closed', inductance: 0.5, resistance: 10, voltage: 12 } }
+      { label: 'Anahtar Kapama', values: { switchState: 'closed', inductance: 2.0, resistance: 8, voltage: 12 } },
+      { label: 'Anahtar Açma', values: { switchState: 'open', inductance: 3.0, resistance: 6, voltage: 18 } },
+      { label: 'Büyük Bobin', values: { switchState: 'closed', inductance: 5.0, resistance: 5, voltage: 10 } },
+      { label: 'Küçük Bobin', values: { switchState: 'closed', inductance: 0.5, resistance: 10, voltage: 12 } }
     ],
     probe: {
       question: 'Özindüksiyon katsayısı L = 2 H olan bir bobinden geçen akım 0.5 saniyede 4 A değerinden 1 A değerine düzgün olarak düşüyor. Bobinde oluşan ortalama özindüksiyon EMK’sı kaç volttur?',
@@ -243,7 +277,7 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
           `${sol.emf >= 0 ? '+' : ''}${fmt(sol.emf, 2)}`
         ],
         plot: {
-          title: 'Bobin Akımı I(t) Geçiş Rejimi Grafiği',
+          title: 'Bobin Akımı Geçiş Rejimi Grafiği',
           xLabel: 'Zaman t (s)',
           yLabel: 'Akım I (A)',
           xMin: 0,
@@ -509,15 +543,15 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
           { value: 'lunar', label: 'Ay Tutulması Modeli' }
         ]
       },
-      { id: 'rSource', label: 'Kaynak Yarıçapı (R_k)', min: 0.2, max: 1.8, step: 0.1, default: 0.8, unit: 'birim' },
-      { id: 'rObj', label: 'Engel Yarıçapı (R_e)', min: 0.4, max: 1.6, step: 0.1, default: 1.0, unit: 'birim' },
-      { id: 'dSrcObj', label: 'Kaynak–Engel Uzaklığı (d₁)', min: 2.0, max: 6.0, step: 0.2, default: 3.6, unit: 'birim' },
-      { id: 'dObjScr', label: 'Engel–Perde Uzaklığı (d₂)', min: 2.0, max: 6.0, step: 0.2, default: 3.6, unit: 'birim' }
+      { id: 'rSource', label: 'Kaynak Yarıçapı', min: 0.2, max: 1.8, step: 0.1, default: 0.8, unit: 'birim' },
+      { id: 'rObj', label: 'Engel Yarıçapı', min: 0.4, max: 1.6, step: 0.1, default: 1.0, unit: 'birim' },
+      { id: 'dSrcObj', label: 'Kaynak–Engel Uzaklığı', min: 2.0, max: 6.0, step: 0.2, default: 3.6, unit: 'birim' },
+      { id: 'dObjScr', label: 'Engel–Perde Uzaklığı', min: 2.0, max: 6.0, step: 0.2, default: 3.6, unit: 'birim' }
     ],
     presets: [
-      { label: 'Küresel Kaynak (Tam + Yarı)', values: { mode: 'spherical', rSource: 0.8, rObj: 1.0, dSrcObj: 3.6, dObjScr: 3.6 } },
-      { label: 'Noktasal Kaynak (Sadece Tam)', values: { mode: 'point', rSource: 0.8, rObj: 1.0, dSrcObj: 3.6, dObjScr: 3.6 } },
-      { label: 'Halkalı Gölge (R_k > R_e)', values: { mode: 'spherical', rSource: 1.5, rObj: 0.8, dSrcObj: 2.8, dObjScr: 5.2 } },
+      { label: 'Küresel Kaynak', values: { mode: 'spherical', rSource: 0.8, rObj: 1.0, dSrcObj: 3.6, dObjScr: 3.6 } },
+      { label: 'Noktasal Kaynak', values: { mode: 'point', rSource: 0.8, rObj: 1.0, dSrcObj: 3.6, dObjScr: 3.6 } },
+      { label: 'Halkalı Gölge', values: { mode: 'spherical', rSource: 1.5, rObj: 0.8, dSrcObj: 2.8, dObjScr: 5.2 } },
       { label: 'Güneş Tutulması', values: { mode: 'solar', rSource: 1.6, rObj: 0.7, dSrcObj: 4.4, dObjScr: 2.8 } },
       { label: 'Ay Tutulması', values: { mode: 'lunar', rSource: 1.3, rObj: 1.2, dSrcObj: 3.8, dObjScr: 3.8 } }
     ],
@@ -554,7 +588,7 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
           fmt(s.rPenumbra, 2)
         ],
         plot: {
-          title: 'Yarı Gölge Yarıçapı – Perde Uzaklığı (d₂)',
+          title: 'Yarı Gölge Yarıçapı – Perde Uzaklığı',
           xLabel: 'Engel–Perde Uzaklığı d₂',
           yLabel: 'Gölge Yarıçapı',
           xMin: 1,
@@ -740,34 +774,55 @@ export const GRADE11_SELF_INDUCTION_SHADOW = [
         ctx.fill();
       } else {
         const srPx = Math.max(10, rS_w * lab.scale);
-        const sg = ctx.createRadialGradient(pSrc.x - srPx * 0.25, pSrc.y - srPx * 0.25, 2, pSrc.x, pSrc.y, srPx * 1.15);
-        sg.addColorStop(0, '#fef9c3');
-        sg.addColorStop(0.55, '#fbbf24');
-        sg.addColorStop(1, '#d97706');
-        ctx.fillStyle = sg;
+        const sunGlow = ctx.createRadialGradient(pSrc.x, pSrc.y, srPx * 0.65, pSrc.x, pSrc.y, srPx * 1.55);
+        sunGlow.addColorStop(0, 'rgba(251, 191, 36, 0.45)');
+        sunGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = sunGlow;
         ctx.beginPath();
-        ctx.arc(pSrc.x, pSrc.y, srPx, 0, Math.PI * 2);
+        ctx.arc(pSrc.x, pSrc.y, srPx * 1.55, 0, Math.PI * 2);
         ctx.fill();
+        const sunDrawn = drawSimSprite(ctx, 'sun_star', pSrc.x, pSrc.y, srPx * 2.04, {
+          anchorY: 'center'
+        });
+        if (!sunDrawn) {
+          const sg = ctx.createRadialGradient(pSrc.x - srPx * 0.25, pSrc.y - srPx * 0.25, 2, pSrc.x, pSrc.y, srPx * 1.15);
+          sg.addColorStop(0, '#fef9c3');
+          sg.addColorStop(0.55, '#fbbf24');
+          sg.addColorStop(1, '#d97706');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(pSrc.x, pSrc.y, srPx, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       const orPx = Math.max(12, rO_w * lab.scale);
-      const og = ctx.createRadialGradient(pObj.x - orPx * 0.35, pObj.y - orPx * 0.25, 2, pObj.x, pObj.y, orPx);
-      if (st.mode === 'lunar') {
-        og.addColorStop(0, '#60a5fa');
-        og.addColorStop(0.65, '#1d4ed8');
-        og.addColorStop(1, '#0f172a');
-      } else {
-        og.addColorStop(0, '#94a3b8');
-        og.addColorStop(0.55, '#334155');
-        og.addColorStop(1, '#020617');
+      const objSprite = st.mode === 'lunar' ? 'planet_earth' : (isSpace ? 'moon_globe' : 'chrome_sphere');
+      const objDrawn = drawSimSprite(ctx, objSprite, pObj.x, pObj.y, orPx * 2.04, {
+        anchorY: 'center',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
+      });
+      if (!objDrawn) {
+        const og = ctx.createRadialGradient(pObj.x - orPx * 0.35, pObj.y - orPx * 0.25, 2, pObj.x, pObj.y, orPx);
+        if (st.mode === 'lunar') {
+          og.addColorStop(0, '#60a5fa');
+          og.addColorStop(0.65, '#1d4ed8');
+          og.addColorStop(1, '#0f172a');
+        } else {
+          og.addColorStop(0, '#94a3b8');
+          og.addColorStop(0.55, '#334155');
+          og.addColorStop(1, '#020617');
+        }
+        ctx.fillStyle = og;
+        ctx.strokeStyle = isSpace ? '#64748b' : '#1e293b';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(pObj.x, pObj.y, orPx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
       }
-      ctx.fillStyle = og;
-      ctx.strokeStyle = isSpace ? '#64748b' : '#1e293b';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(pObj.x, pObj.y, orPx, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
 
       ctx.fillStyle = dark ? '#e2e8f0' : '#f8fafc';
       ctx.strokeStyle = dark ? '#475569' : '#334155';

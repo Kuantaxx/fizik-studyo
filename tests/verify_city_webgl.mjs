@@ -351,7 +351,14 @@ check('city_store selector notifications, hudMode transitions, storage migration
       migrate: (v) => (Array.isArray(v) ? v.map(String) : [])
     });
     assert.deepEqual(st.read(), ['F9.1.1', '42']);
-    st.write(['F9.1.1', 'F9.1.2']);
+    assert.equal(st.write(['F9.1.1', 'F9.1.2']), true);
+    globalThis.localStorage.setItem = () => { throw new Error('quota'); };
+    assert.equal(st.write(['unsaved']), false);
+    assert.deepEqual(st.read(), ['unsaved']);
+    assert.deepEqual(JSON.parse(bag.get('__test_v_key')).data, ['F9.1.1','F9.1.2']);
+    globalThis.localStorage = undefined;
+    assert.equal(st.write(['session only']), false);
+    assert.deepEqual(st.read(), ['session only']);
     assert.equal(JSON.parse(bag.get('__test_v_key')).__v, 1);
   } finally {
     globalThis.localStorage = prevLS;
@@ -829,13 +836,21 @@ check('createInstancedDistanceLOD partitions 3 tiers with hysteresis, visibility
 
 check('inspectGLBExtensions reads real city GLBs and detects Draco/Meshopt/KTX2 extensions', () => {
   const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  for (const file of ['city_car.glb', 'city_ferry.glb', 'city_oak_tree.glb', 'city_tram.glb']) {
+  for (const [file, expectedImages] of [
+    ['city_car.glb', 2],
+    ['city_ferry.glb', 2],
+    ['city_oak_tree.glb', 0],
+    ['city_tram.glb', 2]
+  ]) {
     const raw = readFileSync(resolve(rootDir, 'assets', 'models', file));
     const info = inspectGLBExtensions(raw);
     assert.equal(info.version, 2);
     assert.equal(info.meshCount, 1);
-    assert.equal(info.imageCount, 0);
-    assert.deepEqual(info.compressedRequired, []);
+    assert.equal(info.imageCount, expectedImages, `${file} imageCount mismatch`);
+    assert.ok(
+      info.compressedRequired.every((ext) => ext === 'EXT_meshopt_compression'),
+      `${file} unexpected required compression: ${info.compressedRequired.join(', ')}`
+    );
   }
   const synth = buildSyntheticGLB({
     asset: { version: '2.0' },
@@ -1000,7 +1015,7 @@ check('home_city_webgl, sw.js, vercel.json & package.json wire InstancedMesh and
   assert.ok(!labSrc.includes('localStorage'), 'sandbox_lab_3d.js must not call raw localStorage');
   assert.ok(citySrc.includes('./city_webgl/sandbox_lab_3d.js'));
   assert.ok(citySrc.includes('btnCityEnterSandbox3D'));
-  assert.ok(citySrc.includes('cityCamMenu'));
+  assert.ok(citySrc.includes('cityLiveTools'));
   assert.ok(citySrc.includes('btnCityTour'));
   assert.ok(citySrc.includes('cityShortcutsModal'));
   assert.ok(citySrc.includes('TUA_LINKED_SCIENTISTS'));
@@ -1190,12 +1205,14 @@ check('license-free CC0/NASA PBR GLB library assets parse cleanly with PBR maps 
   assert.ok(existsSync(creditsPath), 'Expected assets/models/cc0/credits.json');
   const credits = JSON.parse(readFileSync(creditsPath, 'utf8'));
   assert.ok(Array.isArray(credits.models) && credits.models.length >= 14, 'Expected at least 14 CC0/NASA models');
+  const allowedRequired = new Set(['EXT_meshopt_compression', 'EXT_texture_webp', 'KHR_mesh_quantization']);
   for (const entry of credits.models) {
     const filePath = resolve(root, entry.file);
     assert.ok(existsSync(filePath), `Missing CC0 GLB: ${entry.file}`);
     const bytes = readFileSync(filePath);
     const meta = inspectGLBExtensions(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-    assert.equal(meta.extensionsRequired.length, 0, `${entry.file} must not require external compressed decoders`);
+    const unsupported = meta.extensionsRequired.filter((ext) => !allowedRequired.has(ext));
+    assert.deepEqual(unsupported, [], `${entry.file} requires unsupported external decoders: ${unsupported.join(', ')}`);
     const jlen = bytes.readUInt32LE(12);
     const gltf = JSON.parse(bytes.subarray(20, 20 + jlen).toString('utf8'));
     assert.ok(Array.isArray(gltf.meshes) && gltf.meshes.length >= 1, `${entry.file} must contain at least 1 mesh`);
@@ -1229,6 +1246,9 @@ check('City vehicle dynamics, camera and collisions', async () => { await import
 check('City traffic, walkers and render capacity', async () => { await import('./street_sim.mjs'); });
 check('Kordon models, power grid and classroom sessions', async () => {
   await import('./city_field.mjs');
+  await import('./city_transfer.mjs');
+  await import('./measurement_book.mjs');
+  await import('./city_room_limits.mjs');
   await import('./city_exhibits.mjs');
 });
 
@@ -1383,6 +1403,113 @@ check('game-craft city modules (camera rig, living world, spatial audio, quests)
   const fmHigh = computeFaradayEmf(200, 1.0, 0.5, Math.PI / 2);
   assert.ok(fmLow.emfPeakV > 0 && Math.abs(fmHigh.emfPeakV - fmLow.emfPeakV * 2) < 1e-6, 'Faraday EMF must scale linearly with N');
   assert.ok(egeSrc.includes('sampleTrack'), 'ege_campus_scene.js must expose sampleTrack for photogate alignment');
+});
+
+check('TUA Space Agency elliptical orbit, Tsiolkovsky, comms, drop and orrery physics hold', async () => {
+  const tuaMod = await import('../src/core/city_webgl/tua_mission_center_3d.js');
+  const { ORRERY_PLANETS } = await import('../src/core/city_webgl/tua_space_exhibits.js');
+
+  const circ = tuaMod.computeEllipticalOrbitMetrics(680, 0);
+  const ell = tuaMod.computeEllipticalOrbitMetrics(680, 0.35);
+  assert.ok(Math.abs(circ.apogeeAltKm - circ.perigeeAltKm) < 1e-6, 'Circular orbit must have equal apogee and perigee');
+  assert.ok(ell.apogeeAltKm > ell.perigeeAltKm, 'Elliptical orbit apogee must exceed perigee');
+  assert.ok(ell.vPerigeeKmS > ell.vApogeeKmS, 'Kepler 2nd law: vPerigee must exceed vApogee');
+  assert.ok(Number.isFinite(ell.energyMJkg) && ell.energyMJkg < 0 && Number.isFinite(ell.periodSec) && ell.periodSec > circ.periodSec);
+
+  const tsLow = tuaMod.computeTsiolkovskyPropellant(3.5, 340);
+  const tsHigh = tuaMod.computeTsiolkovskyPropellant(9.2, 340);
+  assert.ok(tsHigh.massRatio > tsLow.massRatio);
+  assert.ok(tsLow.propellantPct > 0 && tsLow.propellantPct < tsHigh.propellantPct && tsHigh.propellantPct < 100);
+
+  const radioStorm = tuaMod.computeCommsLinkMetrics('turksat6a', 'radio', 'storm', 0);
+  const opticalStorm = tuaMod.computeCommsLinkMetrics('turksat6a', 'optical', 'storm', 0);
+  assert.ok(opticalStorm.weatherLossDb > radioStorm.weatherLossDb * 10, 'Optical laser rain attenuation must far exceed S-band radio');
+  const dopplerRed = tuaMod.computeCommsLinkMetrics('moon', 'microwave', 'clear', 20);
+  const dopplerBlue = tuaMod.computeCommsLinkMetrics('moon', 'microwave', 'clear', -20);
+  assert.ok(dopplerRed.shiftedLambdaNm > 656.3 && dopplerBlue.shiftedLambdaNm < 656.3, 'Doppler shift must move H-alpha wavelength in correct direction');
+
+  const moonDrop = tuaMod.computeDropMetrics('moon', 20, 50);
+  const issDrop = tuaMod.computeDropMetrics('iss', 20, 50);
+  assert.ok(moonDrop.timeBodySec > moonDrop.timeEarthSec, 'Moon free-fall must take longer than Earth');
+  assert.equal(issDrop.timeBodySec, null, 'ISS micro-g free-fall time must be null');
+  assert.ok(Math.abs(moonDrop.impactEnergyBodyJ - (50 * 1.62 * 20)) < 1e-6, 'Impact energy must equal m*g*h');
+
+  assert.equal(ORRERY_PLANETS.length, 6);
+  for (const p of ORRERY_PLANETS) {
+    const ratio = (p.periodYr * p.periodYr) / (p.au * p.au * p.au);
+    assert.ok(Math.abs(ratio - 1.0) < 0.02, `Kepler 3rd law violated for ${p.kind}: T²/a³=${ratio}`);
+  }
+});
+
+check('TY100 interactive kit, challenges, charts and ReferenceError fix hold', async () => {
+  const kitPath = resolve(root, 'src/core/city_webgl/ty100_interactive_kit.js');
+  const kitSrc = readFileSync(kitPath, 'utf8');
+  assert.doesNotMatch(kitSrc, /\blocalStorage\b/, 'ty100_interactive_kit.js must not call raw localStorage');
+  const tySrc = readFileSync(resolve(root, 'src/core/city_webgl/ty100_pavilion_3d.js'), 'utf8');
+  assert.doesNotMatch(tySrc, /\bprojectAnchors\b/, 'ty100_pavilion_3d.js must not reference undefined projectAnchors');
+  assert.doesNotMatch(tySrc, /\bTY100_BY_ID\b/, 'ty100_pavilion_3d.js must not reference undefined TY100_BY_ID');
+
+  const kit = await import('../src/core/city_webgl/ty100_interactive_kit.js');
+  const tyMod = await import('../src/core/city_webgl/ty100_pavilion_3d.js');
+  assert.equal(kit.TY100_CATEGORIES.length, 7);
+  assert.equal(kit.TY100_CHALLENGES.length, 8);
+  assert.deepEqual(Object.keys(kit.TY100_COMPARISONS).sort(), ['enerji', 'havacilik', 'mobilite']);
+
+  const testState = {
+    toggSpeed: 130, toggRegen: 34, toggPack: 'long',
+    kaanMach: 1.6, kaanAlt: 10,
+    kizilAoa: 10, kizilSpeed: 210,
+    anadoluLoad: 3200, anadoluWater: 'fresh',
+    akkuyuUnits: 4, akkuyuLoad: 95,
+    canakkaleLoad: 260, canakkaleWind: 16,
+    turksatAlt: 35786, turksatTilt: 10,
+    karapinarIrr: 1050, karapinarTilt: 4, karapinarEff: 21,
+    hurjetMach: 1.2, hurjetAlt: 9,
+    gokbeyRpm: 100, gokbeyPitch: 8,
+    tcgSpeed: 20, tcgSea: 3,
+    yenisakarya: 120, imece: 16, yusufeli: 280, mikromobilite: 15, sifiratik: 1000, surdtarim: 4.5
+  };
+  const met = kit.evaluateTy100Challenges(testState, tyMod);
+  assert.equal(met.length, 8, `Expected all 8 TY100 challenges met, got ${met.join(',')}`);
+
+  for (const proj of tyMod.TY100_PROJECTS) {
+    const svg = kit.buildProjectChartSvg(proj.id, testState, tyMod);
+    assert.ok(svg.startsWith('<svg') && svg.includes('</svg>'), `Missing SVG chart for ${proj.id}`);
+  }
+  const cmp = kit.buildComparisonHtml('enerji', testState, tyMod);
+  assert.ok(cmp.includes('Akkuyu') && cmp.includes('Karapınar') && cmp.includes('Yusufeli'));
+});
+
+check('3B Ana Sayfa controls, pins, telemetry pill, portal strip and thematic tours', () => {
+  const citySrc = readFileSync(resolve(root, 'src/core/home_city_webgl.js'), 'utf8');
+  const egeSrc = readFileSync(resolve(root, 'src/core/city_webgl/ege_campus_scene.js'), 'utf8');
+  assert.doesNotMatch(citySrc, /\blocalStorage\b/, 'home_city_webgl.js must not call raw localStorage');
+  assert.ok(citySrc.includes('fizik_city_welcome_v1'));
+  assert.ok(citySrc.includes('id="btnCitySound"'));
+  assert.ok(citySrc.includes('id="btnCityPhotoMode"'));
+  assert.ok(citySrc.includes('data-weather-mode="wind"'));
+  assert.ok(citySrc.includes('id="citySunHourSlider"'));
+  assert.ok(citySrc.includes('id="cityPortalStrip"'));
+  assert.ok(citySrc.includes('id="cityStatusPill"'));
+  assert.ok(citySrc.includes('id="cityWelcomeStrip"'));
+  assert.ok(citySrc.includes('TOUR_ROUTES'));
+  assert.ok(!citySrc.includes('if (c.kind) continue;'), 'Special 3D interior pins must be enabled');
+  assert.ok(citySrc.includes('getSims?.()?.length || 193'));
+  assert.ok(citySrc.includes('id="btnCityTimeDial"'));
+  assert.ok(citySrc.includes('id="cityTimePopover"'));
+  assert.ok(citySrc.includes('id="cityTimeDialSvg"'));
+  assert.ok(citySrc.includes('id="cityDockLens"'));
+  assert.ok(citySrc.includes('lg-surface'));
+  assert.ok(citySrc.includes('applyTimeOfDay'));
+  assert.ok(citySrc.includes('fizik_city_cinema_intro_v1'));
+  assert.ok(citySrc.includes('id="cityCinemaIntro"'));
+  assert.ok(citySrc.includes('id="cityBoardRail"'));
+  assert.ok(citySrc.includes('id="cityBoardRadial"'));
+  assert.ok(citySrc.includes('id="btnCityDialContext"'));
+  assert.ok(citySrc.includes('setSmartboardMode'));
+  assert.ok(egeSrc.includes('17 millî teknoloji projesini incele'));
+  assert.ok(egeSrc.includes('nightlight'));
+  assert.ok(!egeSrc.includes('11 millî teknoloji projesini incele'));
 });
 
 for (const { name, fn } of pendingChecks) {

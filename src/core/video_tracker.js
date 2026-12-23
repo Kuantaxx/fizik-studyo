@@ -1,6 +1,6 @@
 /**
  * TYMM Fizik Stüdyo — Video Tracker Mini Modülü (#2)
- *  Yerel video (.mp4/.webm/.mov) veya yerleşik Eğik Atış (g = 9.81 m/s²) demosu
+ *  Yerel video (.mp4/.webm/.mov) veya yerleşik Eğik Atış (g = 10 m/s²) demosu
  *  üzerinde kare kare nokta işaretleme, (t, x, y, v) tablosu, canlı y(t)/x(t) grafiği
  *  ve otomatik kuadratik/lineer regresyon (tahmini g ve v_x) + CSV dışa aktarma.
  */
@@ -8,7 +8,7 @@ import { formatMathHTML } from './canvas2d.js';
 import { captureFocusOpener, focusDialogInitial, restoreFocusOpener, trapDialogTabKey } from './dialog_focus.js';
 
 const DEMO_FPS = 30;
-const DEMO_G = 9.81;
+const DEMO_G = 10;
 const DEMO_X0 = 0.65;
 const DEMO_Y0 = 0.55;
 const DEMO_VX = 4.2;
@@ -66,8 +66,11 @@ function quadraticRegression(ts, ys) {
   if (n < 3) return null;
   let s0 = n, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
   let sy0 = 0, sy1 = 0, sy2 = 0;
+  let tMean = 0;
+  for (let i = 0; i < n; i++) tMean += ts[i];
+  tMean /= n;
   for (let i = 0; i < n; i++) {
-    const t = ts[i];
+    const t = ts[i] - tMean;
     const t2 = t * t;
     s1 += t;
     s2 += t2;
@@ -104,9 +107,12 @@ function quadraticRegression(ts, ys) {
     }
   }
 
-  const c = M[0][3];
-  const b = M[1][3];
+  const cc = M[0][3];
+  const bc = M[1][3];
   const a = M[2][3];
+  // Merkezlenmiş katsayıları orijinal t eksenine geri çevir.
+  const b = bc - 2 * a * tMean;
+  const c = cc - bc * tMean + a * tMean * tMean;
   if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(c)) return null;
 
   const meanY = sy0 / n;
@@ -480,7 +486,7 @@ export function createVideoTrackerModal({ getActiveSim, onAnnounce } = {}) {
     fpsSampleToken += 1;
     playing = false;
     mode = 'demo';
-    videoName = 'Örnek 2B Hareket (Eğik Atış) Videosu (g = 9.81 m/s²)';
+    videoName = 'Örnek 2B Hareket (Eğik Atış) Videosu (g = 10 m/s²)';
     duration = DEMO_DURATION;
     scalePxPerM = DEMO_SCALE_PX_PER_M;
     currentTime = 0;

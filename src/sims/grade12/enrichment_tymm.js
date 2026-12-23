@@ -9,6 +9,7 @@
  */
 import { CONST, clamp, fmt, rk4Step } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { DEG, drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawMetalRect, drawOpticalRail, drawPill, drawResistorSymbol, drawShadedSphere, drawStatusLED, drawWirePath, drawWoodBox, mixHex, rgbaFromHex, rrect, safeFrac, sampleBounds, toneColor } from '../enrichment_helpers.js';
 
 /* ---------- 1. Ballistic pendulum solver ---------- */
@@ -33,7 +34,7 @@ function solveBallistic(mGram, mBlockKg, v0, lengthM) {
 // a parameter starts again at the same inelastic impact, even after a view switch.
 const swingCache = new WeakMap();
 export function ballisticFrame(st) {
-  const ph = (st.phase ?? 0) % 4;
+  const ph = Math.max(0, st.phase ?? 0);
   const tImpact = .72;
   const struck = ph >= tImpact;
   const key = [st.mGram, st.mBlock, st.v0, st.length].join('/');
@@ -255,10 +256,10 @@ export const GRADE12_ENRICHMENT_SIMS = [
       { color: PALETTE.emerald, label: 'Yükselme (h)' }
     ],
     controls: [
-      { id: 'mGram', label: 'Mermi Kütlesi (m)', min: 5, max: 50, step: 1, default: 20, unit: 'g' },
-      { id: 'mBlock', label: 'Takoz Kütlesi (M)', min: 1.0, max: 5.0, step: 0.2, default: 2.0, unit: 'kg' },
-      { id: 'v0', label: 'Mermi İlk Hızı (v₀)', min: 80, max: 450, step: 10, default: 260, unit: 'm/s' },
-      { id: 'length', label: 'Askı Uzunluğu (L)', min: 0.8, max: 2.5, step: 0.1, default: 1.5, unit: 'm' }
+      { id: 'mGram', label: 'Mermi Kütlesi', min: 5, max: 50, step: 1, default: 20, unit: 'g' },
+      { id: 'mBlock', label: 'Takoz Kütlesi', min: 1.0, max: 5.0, step: 0.2, default: 2.0, unit: 'kg' },
+      { id: 'v0', label: 'Mermi İlk Hızı', min: 80, max: 450, step: 10, default: 260, unit: 'm/s' },
+      { id: 'length', label: 'Askı Uzunluğu', min: 0.8, max: 2.5, step: 0.1, default: 1.5, unit: 'm' }
     ],
     presets: [
       { label: 'Klasik Laboratuvar', values: { mGram: 20, mBlock: 2.0, v0: 260, length: 1.5 } },
@@ -274,7 +275,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
     },
     init(st) { st.phase = 0; },
     onControlChange(st) { st.phase = 0; },
-    update(st, dt) { st.phase = (st.phase + dt) % 4.0; },
+    update(st, dt) { st.phase += dt; },
     measure(st) {
       const s = solveBallistic(st.mGram, st.mBlock, st.v0, st.length);
       const fn = (v) => solveBallistic(st.mGram, st.mBlock, v, st.length).hM * 100;
@@ -289,7 +290,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         headers: ['m (g)', 'M (kg)', 'v₀ (m/s)', 'v_ort (m/s)', 'h (cm)', 'Kayıp (%)'],
         row: [fmt(st.mGram, 0), fmt(st.mBlock, 1), fmt(st.v0, 0), fmt(s.vCommon, 2), fmt(s.hM * 100, 1), fmt(s.lossPct, 1)],
         plot: {
-          title: 'Yükselme Yüksekliği (h) – Mermi Hızı (v₀)',
+          title: 'Yükselme Yüksekliği – Mermi Hızı',
           xLabel: 'Mermi İlk Hızı v₀ (m/s)',
           yLabel: 'Yükselme h (cm)',
           xMin: 80,
@@ -408,11 +409,17 @@ export const GRADE12_ENRICHMENT_SIMS = [
       const canY = restY;
       const recoil = ph < 0.18 ? -Math.sin((ph / 0.18) * Math.PI) * 9 : 0;
       drawContactShadow(ctx, canX + 44, benchY + 2, 46, 5.5, 0.36);
-      drawMetalRect(ctx, canX + 26, canY + 8, 22, Math.max(8, benchY - (canY + 8)), { tone: 'dark', radius: 3 });
+      drawMetalRect(ctx, canX + 26, canY + 12, 20, Math.max(8, benchY - (canY + 12)), { tone: 'dark', radius: 3 });
       drawMetalRect(ctx, canX + 12, benchY - 8, 52, 9, { tone: 'steel', radius: 2 });
-      drawMetalRect(ctx, canX + recoil, canY - 12, 74, 24, { tone: 'anodized', radius: 5, bevel: true, rivets: true, rivetInset: 4 });
-      drawMetalRect(ctx, canX + 72 + recoil, canY - 9, 18, 18, { tone: 'steel', radius: 2 });
-      drawMetalRect(ctx, canX + 88 + recoil, canY - 10.5, 7, 21, { tone: 'brass', radius: 2 });
+      const canDrawn = drawSimSprite(ctx, 'ballistic_launcher', canX + 48 + recoil, canY + 6, {
+        targetW: 102,
+        maxH: 38,
+      });
+      if (!canDrawn) {
+        drawMetalRect(ctx, canX + recoil, canY - 12, 74, 24, { tone: 'anodized', radius: 5, bevel: true, rivets: true, rivetInset: 4 });
+        drawMetalRect(ctx, canX + 72 + recoil, canY - 9, 18, 18, { tone: 'steel', radius: 2 });
+        drawMetalRect(ctx, canX + 88 + recoil, canY - 10.5, 7, 21, { tone: 'brass', radius: 2 });
+      }
       // Muzzle flash burst right after launch
       const muzzleX = canX + 96 + recoil;
       if (ph < 0.16) {
@@ -443,10 +450,16 @@ export const GRADE12_ENRICHMENT_SIMS = [
         rrect(ctx, -blkW * 0.5 + 3, -3.8, 12, 7.6, 2);
         ctx.fill();
       }
-      ctx.font = '700 10px "JetBrains Mono", monospace';
+      const mLbl = `M=${fmt(st.mBlock, 1)}kg`;
+      ctx.font = '700 9.6px "JetBrains Mono", monospace';
+      const mW = ctx.measureText(mLbl).width + 10;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      rrect(ctx, 3 - mW * 0.5, -7, mW, 15, 3);
+      ctx.fill();
       ctx.fillStyle = '#fef3c7';
       ctx.textAlign = 'center';
-      ctx.fillText(`M=${fmt(st.mBlock, 1)}kg`, 3, 4);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(mLbl, 3, 0.5);
       ctx.restore();
 
       // In-flight tapered copper-jacketed bullet with luminous aerodynamic streak
@@ -612,13 +625,13 @@ export const GRADE12_ENRICHMENT_SIMS = [
       },
       { id: 'k1', label: 'Yay Sabiti k₁', min: 50, max: 400, step: 10, default: 120, unit: 'N/m' },
       { id: 'k2', label: 'Yay Sabiti k₂', min: 50, max: 400, step: 10, default: 240, unit: 'N/m' },
-      { id: 'k3', label: 'Yay Sabiti k₃ (Karışık)', min: 50, max: 400, step: 10, default: 180, unit: 'N/m', visibleWhen: (st) => st.config === 'mixed' },
-      { id: 'mass', label: 'Asılan Kütle (m)', min: 0.5, max: 8.0, step: 0.5, default: 3.0, unit: 'kg' }
+      { id: 'k3', label: 'Yay Sabiti k₃', min: 50, max: 400, step: 10, default: 180, unit: 'N/m', visibleWhen: (st) => st.config === 'mixed' },
+      { id: 'mass', label: 'Asılan Kütle', min: 0.5, max: 8.0, step: 0.5, default: 3.0, unit: 'kg' }
     ],
     presets: [
-      { label: 'Seri (120 — 240)', values: { config: 'series', k1: 120, k2: 240, k3: 180, mass: 3.0 } },
-      { label: 'Paralel (120 ∥ 240)', values: { config: 'parallel', k1: 120, k2: 240, k3: 180, mass: 3.0 } },
-      { label: 'Karışık (120 ∥ 240) — 180', values: { config: 'mixed', k1: 120, k2: 240, k3: 180, mass: 3.0 } },
+      { label: 'Seri', values: { config: 'series', k1: 120, k2: 240, k3: 180, mass: 3.0 } },
+      { label: 'Paralel', values: { config: 'parallel', k1: 120, k2: 240, k3: 180, mass: 3.0 } },
+      { label: 'Karışık — 180', values: { config: 'mixed', k1: 120, k2: 240, k3: 180, mass: 3.0 } },
       { label: 'Özdeş Seri vs Ağır Yük', values: { config: 'series', k1: 100, k2: 100, k3: 100, mass: 5.0 } }
     ],
     probe: {
@@ -671,7 +684,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
           fmt(s.ep, 2)
         ],
         plot: {
-          title: 'Esneklik Potansiyel Enerjisi (E_p) – Kütle (m)',
+          title: 'Esneklik Potansiyel Enerjisi – Kütle',
           xLabel: 'Kütle m (kg)',
           yLabel: 'Enerji E_p (J)',
           xMin: 0.5,
@@ -744,7 +757,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
           ctx.beginPath(); ctx.moveTo(pT.x - mw * 0.5 + 3, gy); ctx.lineTo(pT.x + mw * 0.5 - 3, gy); ctx.stroke();
         }
         ctx.font = '700 10.4px "JetBrains Mono", monospace';
-        ctx.fillStyle = tone === 'brass' ? '#fef3c7' : '#f8fafc';
+        ctx.fillStyle = tone === 'brass' ? '#0f172a' : '#f8fafc';
         ctx.textAlign = 'center';
         ctx.fillText(label, pT.x, pT.y + mh * 0.5 + 6);
       };
@@ -972,7 +985,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       { label: 'Şehir İçi · Rejen Aktif', values: { driveMode: 'city', energyIn: 50, regenPct: 20 } },
       { label: 'Karma · 60 kWh Karşılaştırma', values: { driveMode: 'mixed', energyIn: 60, regenPct: 16 } },
       { label: 'Otoyol · Uzun Yol', values: { driveMode: 'highway', energyIn: 70, regenPct: 14 } },
-      { label: 'Rejen Kapalı (Şehir)', values: { driveMode: 'city', energyIn: 50, regenPct: 0 } }
+      { label: 'Rejen Kapalı', values: { driveMode: 'city', energyIn: 50, regenPct: 0 } }
     ],
     probe: {
       question: '50 kWh girdi enerjisini %78 verimle tekerleğe aktaran bir elektrikli araç, aynı enerjiyi %20 verimle aktaran bir benzinli araca göre kaç kWh daha fazla faydalı mekanik iş üretir?',
@@ -981,24 +994,27 @@ export const GRADE12_ENRICHMENT_SIMS = [
       explanation: 'Elektrikli araç 50 × 0,78 = 39 kWh, benzinli araç 50 × 0,20 = 10 kWh faydalı iş üretir. Fark 39 − 10 = 29 kWh’tir.'
     },
     init(st) {
+      st.t = 0;
       st.phase = 0;
+      st.icePhase = 0;
       st.tripKm = 0;
       st.evSoc = 1;
       st.iceFuel = 1;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.tripKm = 0;
-      st.evSoc = 1;
-      st.iceFuel = 1;
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
     update(st, dt) {
-      const d = clamp(dt || 0, 0, 0.05);
-      st.phase = ((st.phase || 0) + d) % 100;
-      const s = solveVehicleEff(st.driveMode, st.energyIn, st.regenPct);
-      const maxRange = Math.max(10, s.evRangeKm);
-      st.tripKm = ((st.tripKm || 0) + (maxRange / 14) * d) % (maxRange * 1.05);
-      st.evSoc = clamp(1 - st.tripKm / Math.max(1, s.evRangeKm), 0, 1);
-      st.iceFuel = clamp(1 - st.tripKm / Math.max(1, s.iceRangeKm), 0, 1);
+      const { evRangeKm, iceRangeKm } = solveVehicleEff(st.driveMode, st.energyIn, st.regenPct);
+      const maxRange = Math.max(evRangeKm, iceRangeKm);
+      const rate = maxRange / 14;
+      st.tripKm = Math.min(maxRange, st.tripKm + rate * Math.max(0, dt));
+      st.phase = Math.min(st.tripKm, evRangeKm) / rate;
+      st.icePhase = Math.min(st.tripKm, iceRangeKm) / rate;
+      st.evSoc = Math.max(0, 1 - st.tripKm / evRangeKm);
+      st.iceFuel = Math.max(0, 1 - st.tripKm / iceRangeKm);
+      st.finished = st.tripKm >= maxRange;
     },
     measure(st) {
       const s = solveVehicleEff(st.driveMode, st.energyIn, st.regenPct);
@@ -1015,7 +1031,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         headers: ['Profil', 'Girdi (kWh)', 'EV Faydalı', 'Benzinli Faydalı', 'EV / ICE Menzil (km)'],
         row: [s.p.name, fmt(st.energyIn, 0), `${fmt(s.evUseful, 1)} kWh`, `${fmt(s.iceUseful, 1)} kWh`, `${fmt(s.evRangeKm, 0)} / ${fmt(s.iceRangeKm, 0)}`],
         plot: {
-          title: 'Faydalı Tekerlek İşi – Girdi Enerjisi (EV vs Benzinli)',
+          title: 'Faydalı Tekerlek İşi – Girdi Enerjisi',
           xLabel: 'Girdi Enerjisi E_in (kWh)',
           yLabel: 'Faydalı İş (kWh)',
           xMin: 10,
@@ -1035,7 +1051,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const s = solveVehicleEff(st.driveMode, st.energyIn, st.regenPct);
-      const phase = Number(st.phase) || 0;
+      const lanePhase = isEv => (isEv ? st.phase : st.icePhase) || 0;
 
       const frame = lab.drawScienceFrame(-7.15, 3.85, 7.15, -3.32, { radius: 14 });
       const fx = frame.x, fy = frame.y, fw = frame.w, fh = frame.h;
@@ -1068,13 +1084,23 @@ export const GRADE12_ENRICHMENT_SIMS = [
       const iceY = evY + laneH + 12;
 
       const drawCarBadge = (bx, by, isEv) => {
-        lab.drawCarPx(bx + 36, by + 26, 68, 30, {
-          view: 'side',
-          color: isEv ? '#0284c7' : '#d97706',
-          powertrain: isEv ? 'ev' : 'ice',
-          exhaustPhase: phase,
-          wheelAngle: phase * 3.5
+        const drawn = drawSimSprite(ctx, isEv ? 'ev_car' : 'sedan', bx + 38, by + 30, 74, {
+          maxH: 34,
+          anchorY: 'bottom',
+          shadow: true,
+          shadowBlur: 5,
+          shadowOffsetY: 2
         });
+        if (!drawn) {
+          lab.drawCarPx(bx + 36, by + 26, 68, 30, {
+            view: 'side',
+            color: isEv ? '#0284c7' : '#d97706',
+            powertrain: isEv ? 'ev' : 'ice',
+            exhaustActive: st.iceFuel > 0,
+            exhaustPhase: lanePhase(isEv),
+            wheelAngle: lanePhase(isEv) * 3.5
+          });
+        }
       };
 
       const drawSankeyLane = (y, isEv, title, accent, segments, netPct, usefulKwh, rangeKm, regenGain) => {
@@ -1111,7 +1137,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
             ctx.lineWidth = 2;
             const step = 22;
-            const off = (phase * 36) % step;
+            const off = (lanePhase(isEv) * 36) % step;
             for (let kx = cx + off - step; kx < cx + sw; kx += step) {
               ctx.beginPath();
               ctx.moveTo(kx, barY + 8);
@@ -1122,7 +1148,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
           }
           if (sw > 38) {
             ctx.font = '700 9.6px "JetBrains Mono", monospace';
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = (seg.color === '#f59e0b' || seg.color === '#fbbf24') ? '#0f172a' : '#ffffff';
             ctx.textAlign = 'center';
             ctx.fillText(`%${fmt(seg.pct, 0)}`, cx + sw * 0.5, barY + barH * 0.5 + 3.5);
           }
@@ -1261,7 +1287,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
     theme: 'Dalgalar',
     mode: '2d',
     supports3D: false,
-    title: 'Elektromanyetik Dalgaların Polarizasyonu (Malus Yasası)',
+    title: 'Elektromanyetik Dalgaların Polarizasyonu',
     formula: 'I₁ = ½I₀  |  I = I₁·cos²θ  |  3 Filtre: I₃ = ½I₀·cos²θ₂·cos²(θ₃ − θ₂)',
     skill: 'FBAB10 • Enine Elektromanyetik Dalga Kutuplanması ve Şiddet Hesabı',
     outcome: 'Polarizasyon olayının ışığın enine dalga doğasını kanıtladığını kavrar; ardışık kutuplayıcı filtrelerden geçen ışık şiddetini Malus yasasıyla hesaplar ve üç polarizör paradoksunu açıklar.',
@@ -1284,10 +1310,10 @@ export const GRADE12_ENRICHMENT_SIMS = [
       { color: PALETTE.emerald, label: 'Çıkan Dalga (I₃)' }
     ],
     controls: [
-      { id: 'i0', label: 'Kaynak Şiddeti (I₀)', min: 20, max: 200, step: 10, default: 100, unit: 'W/m²' },
+      { id: 'i0', label: 'Kaynak Şiddeti', min: 20, max: 200, step: 10, default: 100, unit: 'W/m²' },
       {
         id: 'useMid',
-        label: 'Orta Polarizör (P₂)',
+        label: 'Orta Polarizör',
         type: 'select',
         default: 'on',
         options: [
@@ -1295,13 +1321,13 @@ export const GRADE12_ENRICHMENT_SIMS = [
           { value: 'on', label: 'Açık (3 Filtre · Paradoks)' }
         ]
       },
-      { id: 'ang2', label: 'Orta Filtre Açısı (θ₂)', min: 0, max: 180, step: 5, default: 45, unit: '°' },
-      { id: 'ang3', label: 'Analizör Açısı (θ₃)', min: 0, max: 180, step: 5, default: 90, unit: '°' }
+      { id: 'ang2', label: 'Orta Filtre Açısı', min: 0, max: 180, step: 5, default: 45, unit: '°' },
+      { id: 'ang3', label: 'Analizör Açısı', min: 0, max: 180, step: 5, default: 90, unit: '°' }
     ],
     presets: [
-      { label: 'Üç Polarizör Paradoksu (I₀/8)', values: { i0: 100, useMid: 'on', ang2: 45, ang3: 90 } },
-      { label: 'Çapraz Filtre (Tam Karanlık)', values: { i0: 100, useMid: 'off', ang2: 45, ang3: 90 } },
-      { label: 'Paralel Filtreler (I₀/2)', values: { i0: 100, useMid: 'off', ang2: 0, ang3: 0 } },
+      { label: 'Üç Polarizör Paradoksu', values: { i0: 100, useMid: 'on', ang2: 45, ang3: 90 } },
+      { label: 'Çapraz Filtre', values: { i0: 100, useMid: 'off', ang2: 45, ang3: 90 } },
+      { label: 'Paralel Filtreler', values: { i0: 100, useMid: 'off', ang2: 0, ang3: 0 } },
       { label: 'Malus 60°', values: { i0: 160, useMid: 'off', ang2: 0, ang3: 60 } }
     ],
     probe: {
@@ -1327,7 +1353,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         headers: ['Mod', 'I₀', 'θ₂ (°)', 'θ₃ (°)', 'I₃ (W/m²)', 'I₃/I₀ (%)'],
         row: [s.hasMid ? '3 Filtre' : '2 Filtre', fmt(st.i0, 0), s.hasMid ? fmt(st.ang2, 0) : '—', fmt(st.ang3, 0), fmt(s.i3, 2), fmt(s.transPct, 1)],
         plot: {
-          title: 'Malus Eğrisi: Çıkış Şiddeti (I₃) – Analizör Açısı (θ₃)',
+          title: 'Çıkış Şiddeti – Analizör Açısı',
           xLabel: 'Analizör Açısı θ₃ (°)',
           yLabel: 'Şiddet I₃ (W/m²)',
           xMin: 0,
@@ -1502,8 +1528,10 @@ export const GRADE12_ENRICHMENT_SIMS = [
         }
         ctx.restore();
 
-        // Top badge & below-rail machined face-on vernier angle dial
-        drawPill(ctx, px, axisY - ry - 18, `${label} · ${fmt(angDeg, 0)}°`, color, dark, { fontSize: 9.8, height: 19, padX: 7, mono: true });
+        // Top badge & below-rail machined face-on vernier angle dial (always readable)
+        ctx.globalAlpha = 1;
+        drawPill(ctx, px, axisY - ry - 18, active ? `${label} · ${fmt(angDeg, 0)}°` : `${label} · Çıkarıldı`, active ? color : (dark ? '#94a3b8' : '#475569'), dark, { fontSize: 9.8, height: 19, padX: 7, mono: true });
+        if (!active) ctx.globalAlpha = 0.38;
         const dR = 23;
         const dY = railY + 46;
         ctx.fillStyle = dark ? '#0b1220' : '#ffffff';
@@ -1524,14 +1552,15 @@ export const GRADE12_ENRICHMENT_SIMS = [
         ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(px - axD, dY - ayD); ctx.lineTo(px + axD, dY + ayD); ctx.stroke();
         drawBrassPin(ctx, px, dY, 2.5, 'brass');
+        ctx.globalAlpha = 1;
         if (active) {
           ctx.font = '700 9.4px "JetBrains Mono", monospace';
           ctx.fillStyle = dark ? '#e2e8f0' : '#0f172a';
           ctx.textAlign = 'center';
           ctx.fillText(`I=${fmt(intensityAfter, 1)}`, px, dY + dR + 14);
         } else {
-          ctx.font = '600 9px "Outfit", sans-serif';
-          ctx.fillStyle = '#94a3b8';
+          ctx.font = '700 9.2px "Outfit", sans-serif';
+          ctx.fillStyle = dark ? '#cbd5e1' : '#334155';
           ctx.textAlign = 'center';
           ctx.fillText('Çıkarıldı', px, dY + dR + 14);
         }
@@ -1632,7 +1661,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
     theme: 'Madde ve Doğası',
     mode: '2d',
     supports3D: false,
-    title: 'NPN Transistör: Anahtarlama ve Akım Yükseltme',
+    title: 'Transistörde Anahtarlama ve Yükseltme',
     formula: 'I_C = β·I_B (Aktif)  |  I_E = I_B + I_C  |  V_CE = V_CC − I_C·R_C',
     skill: 'FBAB12 • Yarı İletken Kesim, Aktif ve Doyum Bölgelerini Ayırt Etme',
     outcome: 'Ortak emiterli bir NPN transistörde baz geriliminin (V_BB) kontrolüyle kesim (açık anahtar), aktif (akım yükselteç) ve doyum (kapalı anahtar) çalışma bölgelerini analiz eder.',
@@ -1655,17 +1684,17 @@ export const GRADE12_ENRICHMENT_SIMS = [
       { color: PALETTE.amber, label: 'Emiter Akımı' }
     ],
     controls: [
-      { id: 'vbb', label: 'Baz Kaynağı (V_BB)', min: 0, max: 5.0, step: 0.1, default: 2.2, unit: 'V' },
-      { id: 'vcc', label: 'Kollektör Kaynağı (V_CC)', min: 3, max: 15, step: 0.5, default: 9, unit: 'V' },
-      { id: 'rbKohm', label: 'Baz Direnci (R_B)', min: 10, max: 120, step: 5, default: 20, unit: 'kΩ' },
-      { id: 'rcOhm', label: 'Yük Direnci (R_C)', min: 100, max: 1000, step: 20, default: 300, unit: 'Ω' },
-      { id: 'beta', label: 'Akım Kazancı (β)', min: 40, max: 250, step: 10, default: 100, unit: '×' }
+      { id: 'vbb', label: 'Baz Kaynağı', min: 0, max: 5.0, step: 0.1, default: 2.2, unit: 'V' },
+      { id: 'vcc', label: 'Kollektör Kaynağı', min: 3, max: 15, step: 0.5, default: 9, unit: 'V' },
+      { id: 'rbKohm', label: 'Baz Direnci', min: 10, max: 120, step: 5, default: 20, unit: 'kΩ' },
+      { id: 'rcOhm', label: 'Yük Direnci', min: 100, max: 1000, step: 20, default: 300, unit: 'Ω' },
+      { id: 'beta', label: 'Akım Kazancı', min: 40, max: 250, step: 10, default: 100, unit: '×' }
     ],
     presets: [
-      { label: 'Aktif Bölge (Yükselteç)', values: { vbb: 2.2, vcc: 9, rbKohm: 20, rcOhm: 300, beta: 100 } },
-      { label: 'Kesim · Anahtar Açık (0)', values: { vbb: 0.4, vcc: 9, rbKohm: 20, rcOhm: 300, beta: 100 } },
-      { label: 'Doyum · Anahtar Kapalı (1)', values: { vbb: 4.8, vcc: 9, rbKohm: 10, rcOhm: 300, beta: 120 } },
-      { label: 'Yüksek Kazanç (β = 220)', values: { vbb: 1.8, vcc: 12, rbKohm: 30, rcOhm: 300, beta: 220 } }
+      { label: 'Aktif Bölge', values: { vbb: 2.2, vcc: 9, rbKohm: 20, rcOhm: 300, beta: 100 } },
+      { label: 'Kesim · Anahtar Açık', values: { vbb: 0.4, vcc: 9, rbKohm: 20, rcOhm: 300, beta: 100 } },
+      { label: 'Doyum · Anahtar Kapalı', values: { vbb: 4.8, vcc: 9, rbKohm: 10, rcOhm: 300, beta: 120 } },
+      { label: 'Yüksek Kazanç', values: { vbb: 1.8, vcc: 12, rbKohm: 30, rcOhm: 300, beta: 220 } }
     ],
     probe: {
       question: 'Aktif bölgede çalışan ve akım kazancı β = 120 olan bir NPN transistörün baz akımı I_B = 50 μA ise kollektör akımı I_C kaç mA olur?',
@@ -1691,7 +1720,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         headers: ['Bölge', 'V_BB (V)', 'I_B (μA)', 'I_C (mA)', 'I_E (mA)', 'V_CE (V)'],
         row: [s.regimeLabel, fmt(st.vbb, 1), fmt(s.ibUa, 1), fmt(s.icMa, 2), fmt(s.ieMa, 2), fmt(s.vce, 2)],
         plot: {
-          title: 'Transfer Eğrisi: Kollektör Akımı (I_C) – Baz Kaynağı (V_BB)',
+          title: 'Kollektör Akımı – Baz Kaynağı',
           xLabel: 'Baz Kaynağı V_BB (V)',
           yLabel: 'Kollektör Akımı I_C (mA)',
           xMin: 0,
@@ -1722,21 +1751,23 @@ export const GRADE12_ENRICHMENT_SIMS = [
       }
 
       // Common-emitter layout coordinates centered left of telemetry stack
-      const tX = -1.25, tY = -0.15;
-      const baseLX = -5.65;
-      const colRX = 2.05;
+      const narrow = pw < 540;
+      const tX = narrow ? -2.35 : -1.25;
+      const tY = -0.15;
+      const baseLX = narrow ? -6.1 : -5.65;
+      const colRX = narrow ? 0.55 : 2.05;
       const gndYW = -2.42;
       const topYW = 2.75;
 
       // Color-coded insulated PCB wire paths
       drawWirePath(lab, [[baseLX, -0.8], [baseLX, gndYW], [tX, gndYW], [tX, tY - 1.05]], PALETTE.cyan, 2.9);
       drawWirePath(lab, [[baseLX, 0.5], [baseLX, tY], [tX - 1.05, tY]], PALETTE.violet, 2.9);
-      const loadR = 0.44;
+      const loadR = narrow ? 0.38 : 0.44;
       const loadSockY = 1.38;
       const loadBulbY = loadSockY + loadR * 1.42;
       const loadSockL = tX - loadR * 0.80;
       const loadSockR = tX + loadR * 0.80;
-      const loadUpX = tX + 0.62;
+      const loadUpX = tX + (narrow ? 0.54 : 0.62);
       drawWirePath(lab, [[tX, tY + 1.05], [tX, loadSockY - 0.18], [loadSockL - 0.16, loadSockY - 0.18], [loadSockL - 0.16, loadSockY], [loadSockL, loadSockY]], PALETTE.amber, 3.1);
       drawWirePath(lab, [[loadSockR, loadSockY], [loadUpX, loadSockY], [loadUpX, topYW], [colRX, topYW], [colRX, 0.72]], PALETTE.amber, 3.1);
       drawWirePath(lab, [[colRX, -0.72], [colRX, gndYW], [tX, gndYW]], PALETTE.cyan, 3.0);
@@ -1766,52 +1797,53 @@ export const GRADE12_ENRICHMENT_SIMS = [
 
       // Glossy encapsulated TO-39 NPN transistor housing with glowing internal regime aura
       const tp = lab.toScreen(tX, tY);
-      const tr = 40;
-      const aura = ctx.createRadialGradient(tp.x, tp.y, 4, tp.x, tp.y, tr * 1.48);
+      const tr = narrow ? 25 : 40;
+      const sT = tr / 40;
+      const aura = ctx.createRadialGradient(tp.x, tp.y, 4 * sT, tp.x, tp.y, tr * 1.48);
       aura.addColorStop(0, rgbaFromHex(regCol, dark ? 0.38 : 0.25));
       aura.addColorStop(1, rgbaFromHex(regCol, 0));
       ctx.fillStyle = aura;
       ctx.beginPath(); ctx.arc(tp.x, tp.y, tr * 1.48, 0, Math.PI * 2); ctx.fill();
 
-      const canG = ctx.createRadialGradient(tp.x - 13, tp.y - 14, 3, tp.x, tp.y, tr);
+      const canG = ctx.createRadialGradient(tp.x - 13 * sT, tp.y - 14 * sT, 3 * sT, tp.x, tp.y, tr);
       canG.addColorStop(0, '#334155');
       canG.addColorStop(0.55, '#0f172a');
       canG.addColorStop(1, '#020617');
       ctx.fillStyle = canG;
       ctx.beginPath(); ctx.arc(tp.x, tp.y, tr, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = toneColor(regCol, dark);
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = narrow ? 2.1 : 2.6;
       ctx.stroke();
       // Specular curved glass highlight
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(tp.x, tp.y, tr - 4, Math.PI * 1.12, Math.PI * 1.62); ctx.stroke();
+      ctx.lineWidth = narrow ? 1.5 : 2;
+      ctx.beginPath(); ctx.arc(tp.x, tp.y, tr - 4 * sT, Math.PI * 1.12, Math.PI * 1.62); ctx.stroke();
 
       // Crisp metallic internal NPN symbol (Base vertical bar, Collector & Emitter angled legs + arrow)
       ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 4.2;
+      ctx.lineWidth = Math.max(2.6, 4.2 * sT);
       ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(tp.x - 12, tp.y - 18); ctx.lineTo(tp.x - 12, tp.y + 18); ctx.stroke();
-      ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.moveTo(tp.x - 12 * sT, tp.y - 18 * sT); ctx.lineTo(tp.x - 12 * sT, tp.y + 18 * sT); ctx.stroke();
+      ctx.lineWidth = Math.max(1.8, 2.8 * sT);
       ctx.beginPath();
-      ctx.moveTo(tp.x - tr, tp.y); ctx.lineTo(tp.x - 12, tp.y);
-      ctx.moveTo(tp.x - 11, tp.y - 8); ctx.lineTo(tp.x + 12, tp.y - 24); ctx.lineTo(tp.x + 12, tp.y - tr);
-      ctx.moveTo(tp.x - 11, tp.y + 8); ctx.lineTo(tp.x + 12, tp.y + 24); ctx.lineTo(tp.x + 12, tp.y + tr);
+      ctx.moveTo(tp.x - tr, tp.y); ctx.lineTo(tp.x - 12 * sT, tp.y);
+      ctx.moveTo(tp.x - 11 * sT, tp.y - 8 * sT); ctx.lineTo(tp.x + 12 * sT, tp.y - 24 * sT); ctx.lineTo(tp.x + 12 * sT, tp.y - tr);
+      ctx.moveTo(tp.x - 11 * sT, tp.y + 8 * sT); ctx.lineTo(tp.x + 12 * sT, tp.y + 24 * sT); ctx.lineTo(tp.x + 12 * sT, tp.y + tr);
       ctx.stroke();
       // Emitter outward NPN arrow
-      drawArrowPx(ctx, tp.x - 4, tp.y + 13, tp.x + 10, tp.y + 22.5, regCol, 2.8, 7);
+      drawArrowPx(ctx, tp.x - 4 * sT, tp.y + 13 * sT, tp.x + 10 * sT, tp.y + 22.5 * sT, regCol, Math.max(2.0, 2.8 * sT), Math.max(5, 7 * sT));
 
       // Solder pad brass pins & bold electrode tags (B, C, E)
-      drawBrassPin(ctx, tp.x - tr, tp.y, 4.6, 'brass');
-      drawBrassPin(ctx, tp.x, tp.y - tr, 4.6, 'brass');
-      drawBrassPin(ctx, tp.x, tp.y + tr, 4.6, 'brass');
-      ctx.font = '800 11px "JetBrains Mono", monospace';
+      drawBrassPin(ctx, tp.x - tr, tp.y, Math.max(3.4, 4.6 * sT), 'brass');
+      drawBrassPin(ctx, tp.x, tp.y - tr, Math.max(3.4, 4.6 * sT), 'brass');
+      drawBrassPin(ctx, tp.x, tp.y + tr, Math.max(3.4, 4.6 * sT), 'brass');
+      ctx.font = `800 ${narrow ? 9.5 : 11}px "JetBrains Mono", monospace`;
       ctx.fillStyle = toneColor(PALETTE.violet, dark);
-      ctx.fillText('B', tp.x - tr - 14, tp.y - 8);
+      ctx.fillText('B', tp.x - tr - (narrow ? 12 : 14), tp.y - 8);
       ctx.fillStyle = toneColor(PALETTE.amber, dark);
-      ctx.fillText('C', tp.x + 12, tp.y - tr - 8);
+      ctx.fillText('C', narrow ? tp.x - 16 : tp.x + 12, tp.y - tr - (narrow ? 6 : 8));
       ctx.fillStyle = toneColor(PALETTE.emerald, dark);
-      ctx.fillText('E', tp.x + 12, tp.y + tr + 15);
+      ctx.fillText('E', narrow ? tp.x - 16 : tp.x + 12, tp.y + tr + (narrow ? 11 : 15));
 
       // Ground triangle earth symbol at bottom common rail
       const gp = lab.toScreen(tX, gndYW);
@@ -1826,11 +1858,13 @@ export const GRADE12_ENRICHMENT_SIMS = [
       ctx.stroke();
 
       // Right recessed quad digital multimeter grid (I_B, I_C, V_CE, P_yük) + regime indicator card
-      const sideW = clamp(pw * 0.28, 182, 228);
-      const sideX = pBR.x - sideW - 18;
-      const sideY = pTL.y + 24;
+      const sideW = narrow ? clamp(pw * 0.36, 122, 168) : clamp(pw * 0.28, 182, 228);
+      const sideX = pBR.x - sideW - (narrow ? 10 : 18);
+      const sideY = pTL.y + (narrow ? 18 : 24);
       const halfW = (sideW - 8) * 0.5;
-      drawDigitalMeter(ctx, sideX, sideY, halfW, 64, {
+      const mH = narrow ? 56 : 64;
+      const rowStep = mH + (narrow ? 8 : 10);
+      drawDigitalMeter(ctx, sideX, sideY, halfW, mH, {
         title: 'BAZ I_B',
         value: fmt(s.ibUa, 0),
         unit: 'µA',
@@ -1839,7 +1873,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         ledOn: s.ibUa > 1,
         radius: 8
       });
-      drawDigitalMeter(ctx, sideX + halfW + 8, sideY, halfW, 64, {
+      drawDigitalMeter(ctx, sideX + halfW + 8, sideY, halfW, mH, {
         title: 'KOLEKTÖR I_C',
         value: fmt(s.icMa, 1),
         unit: 'mA',
@@ -1848,7 +1882,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         ledOn: s.icMa > 0.1,
         radius: 8
       });
-      drawDigitalMeter(ctx, sideX, sideY + 74, halfW, 64, {
+      drawDigitalMeter(ctx, sideX, sideY + rowStep, halfW, mH, {
         title: 'GERİLİM V_CE',
         value: fmt(s.vce, 2),
         unit: 'V',
@@ -1856,7 +1890,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
         dark,
         radius: 8
       });
-      drawDigitalMeter(ctx, sideX + halfW + 8, sideY + 74, halfW, 64, {
+      drawDigitalMeter(ctx, sideX + halfW + 8, sideY + rowStep, halfW, mH, {
         title: 'YÜK GÜCÜ',
         value: fmt(s.loadPowerMw, 0),
         unit: 'mW',
@@ -1866,9 +1900,9 @@ export const GRADE12_ENRICHMENT_SIMS = [
         radius: 8
       });
 
-      const compactInfo = lab.height < 430;
+      const compactInfo = lab.height < 430 || narrow;
       const infoH = compactInfo ? 78 : 98;
-      const infoY = Math.min(sideY + (compactInfo ? 142 : 150), lab.height - infoH - 28);
+      const infoY = Math.min(sideY + rowStep * 2 + (compactInfo ? 2 : 6), lab.height - infoH - 28);
       drawCard(ctx, sideX, infoY, sideW, infoH, dark, { title: 'Çalışma Bölgesi', accent: regCol, radius: 10 });
       drawPill(ctx, sideX + sideW * 0.5, infoY + (compactInfo ? 34 : 44), s.regimeLabel, regCol, dark, { fontSize: compactInfo ? 9.4 : 10.4, height: compactInfo ? 19 : 21, dot: true, maxWidth: sideW - 12 });
       ctx.font = `600 ${compactInfo ? 8.8 : 9.8}px "JetBrains Mono", monospace`;
@@ -1878,13 +1912,16 @@ export const GRADE12_ENRICHMENT_SIMS = [
       drawRichCtxText(ctx, `I_doy = ${fmt(s.icSatMa, 1)} mA`, sideX + sideW * 0.5, infoY + (compactInfo ? 69 : 85), Math.max(24, sideW - 14));
 
       const pBot = lab.toScreen(0, -3.82);
-      const botTxt = lab.width < 1040
-        ? `I_B = ${fmt(s.ibUa, 0)} µA → I_C = ${fmt(s.icMa, 1)} mA · ${s.regimeLabel}`
-        : `NPN (V_BE ≈ 0.7 V) · I_B = ${fmt(s.ibUa, 0)} µA → I_C = ${fmt(s.icMa, 1)} mA · ${s.regimeLabel}`;
-      drawPill(ctx, pBot.x, pBot.y, botTxt, regCol, dark, { fontSize: 10.4, height: 23 });
+      const botY = narrow ? Math.max(pBot.y, infoY + infoH + 16) : pBot.y;
+      const botTxt = narrow
+        ? `I_B = ${fmt(s.ibUa, 0)} µA → I_C = ${fmt(s.icMa, 1)} mA`
+        : lab.width < 1040
+          ? `I_B = ${fmt(s.ibUa, 0)} µA → I_C = ${fmt(s.icMa, 1)} mA · ${s.regimeLabel}`
+          : `NPN (V_BE ≈ 0.7 V) · I_B = ${fmt(s.ibUa, 0)} µA → I_C = ${fmt(s.icMa, 1)} mA · ${s.regimeLabel}`;
+      drawPill(ctx, pBot.x, botY, botTxt, regCol, dark, { fontSize: narrow ? 9.6 : 10.4, height: narrow ? 21 : 23 });
       lab.registerScrubHandle(
         'npn_vbb',
-        -4.8,
+        baseLX + 0.85,
         -0.4,
         (_dxPx, dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : st.vbb;
@@ -1896,7 +1933,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       );
       lab.registerScrubHandle(
         'npn_vcc',
-        2.4,
+        colRX + (narrow ? 0.25 : 0.35),
         1.8,
         (_dxPx, dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : st.vcc;
@@ -1908,7 +1945,7 @@ export const GRADE12_ENRICHMENT_SIMS = [
       );
       lab.registerScrubHandle(
         'npn_beta',
-        -1.0,
+        tX + 0.25,
         -0.4,
         (dxPx, _dyPx, startVal) => {
           const base = Number.isFinite(startVal) ? startVal : st.beta;

@@ -24,7 +24,7 @@ export const ATOM_STRUCTURE_SIM = {
   theme: 'Madde ve Doğası',
   mode: '2d',
   supports3D: true,
-  title: 'Modern Atom Teorisi ve Atomun Yapısı',
+  title: 'Modern Atom Teorisi',
   skill: 'FBAB9 • Bilgiyi Yapılandırma',
   outcome: 'Kuark, proton, nötron, elektron ve atom arasındaki ilişkileri bir model üzerinde açıklar.',
   context: 'Hidrojen, helyum ve lityum modellerinde çekirdeği ve elektron bölgesini karşılaştırın. Nötr atomdan bir elektron ayrıldığında nelerin değiştiğini inceleyin. Feza Gürsey ve Asım Orhan Barut gibi Türk kuramsal fizikçilerin temel parçacık ve simetri alanlarındaki öncü katkıları da atomaltı fiziğin gelişiminde önemli yer tutar.',
@@ -45,14 +45,14 @@ export const ATOM_STRUCTURE_SIM = {
     { id: 'charge', label: 'Yük durumu', type: 'select', default: 'neutral', options: [
       { value: 'neutral', label: 'Nötr' }, { value: 'positive', label: '+1 iyon' }
     ] },
-    { id: 'energyLevel', visibleWhen: st => readAtom(st).electrons > 0, label: 'Uyarılmış Düzey (n)', min: 1, max: 4, step: 1, default: 1, unit: '' }
+    { id: 'energyLevel', visibleWhen: st => readAtom(st).electrons > 0, label: 'Uyarılmış Düzey', min: 1, max: 4, step: 1, default: 1, unit: '' }
   ],
   presets: [
-    { label: 'Nötr Hidrojen (¹H)', values: { atom: 'h', charge: 'neutral', energyLevel: 1 } },
-    { label: 'Uyarılmış H (n=3)', values: { atom: 'h', charge: 'neutral', energyLevel: 3 } },
-    { label: 'Nötr Helyum (⁴He)', values: { atom: 'he', charge: 'neutral', energyLevel: 1 } },
-    { label: 'Nötr Lityum (⁷Li)', values: { atom: 'li', charge: 'neutral', energyLevel: 1 } },
-    { label: 'Lityum İyonu (+1)', values: { atom: 'li', charge: 'positive', energyLevel: 1 } }
+    { label: 'Nötr Hidrojen', values: { atom: 'h', charge: 'neutral', energyLevel: 1 } },
+    { label: 'Uyarılmış H', values: { atom: 'h', charge: 'neutral', energyLevel: 3 } },
+    { label: 'Nötr Helyum', values: { atom: 'he', charge: 'neutral', energyLevel: 1 } },
+    { label: 'Nötr Lityum', values: { atom: 'li', charge: 'neutral', energyLevel: 1 } },
+    { label: 'Lityum İyonu', values: { atom: 'li', charge: 'positive', energyLevel: 1 } }
   ],
   probe: {
     question: 'Nötr lityum atomu bir elektron kaybederse hangisi değişir?',
@@ -605,7 +605,7 @@ export const ATOM_STRUCTURE_SIM = {
       row: [label, protons, neutrons, electrons, charge],
       note: electrons ? 'Grafik, hidrojen benzeri tek elektron için ölçeklenmiş bir örnektir.' : 'H⁺ iyonunun bağlı elektronu yoktur.',
       plot: !electrons ? null : {
-        title: `${label} (Z = ${protons}, n = ${nLevel}) — Radyal Olasılık Profili`,
+        title: `${label} — Radyal Olasılık Profili`,
         xLabel: 'Çekirdekten Uzaklık (r / a₀)',
         yLabel: 'Göreli Olasılık P(r)',
         xMin: 0,

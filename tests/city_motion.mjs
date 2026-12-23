@@ -203,6 +203,11 @@ const direct = glancing(0, 60);
 assert.equal(direct.spin, 0);
 assert.ok(direct.speed < 0 && direct.speed > -2);
 assert.equal(direct.damageRevision, 1);
+const { mass, from, to, deltaP, deltaK } = direct.contact;
+assert.equal(mass, 1200);
+assert.ok(Math.abs(deltaP - mass * (from + to)) < 1e-6);
+assert.equal(deltaK, (mass * (to ** 2 - from ** 2)) / 2);
+assert.ok(deltaK < 0);
 
 import { createStopMeter } from '../src/core/city_webgl/road_lab.js';
 const meter = createStopMeter(),

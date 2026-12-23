@@ -8,6 +8,7 @@
 import { clamp, fmt } from '../../core/math.js';
 import { drawRichCtxText } from '../../core/canvas2d.js';
 import { getStageLayout, drawStageHeader } from '../grade9/g9_visual_kit.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import {
   drawArrowPx,
   drawAtmosphere,
@@ -304,7 +305,7 @@ export const GRADE10_SUPPORT_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Günlük Hayattan Adım Adım Hareket Grafiği Okuma',
+    title: 'Hareket Grafiği Okuma',
     formula: 'x = x₀ + v · t  ,  v = Δx / Δt (eğim)',
     skill: 'FBAB8 • Tablo ve Konum–Zaman Grafiğini Adım Adım Okuma',
     outcome: 'Sabit hızla giden bir bisikletlinin hareketini yol şeridi, veri tablosu ve eğim üçgeniyle eşleştirerek x–t grafiğinden konum ve hız okur.',
@@ -327,15 +328,28 @@ export const GRADE10_SUPPORT_SIMS = [
       { color: '#f59e0b', label: 'Geçen süre (Δt)' }
     ],
     controls: [
-      { id: 'speed', label: 'Sabit hız (v)', min: 2, max: 12, step: 1, default: 6, unit: 'm/s' },
-      { id: 'x0', label: 'Başlangıç durağı (x₀)', min: 0, max: 20, step: 5, default: 10, unit: 'm' },
-      { id: 'timeS', label: 'Okunan saniye (t)', min: 0, max: 10, step: 1, default: 5, unit: 's' }
+      { id: 'speed', label: 'Sabit hız', min: 2, max: 12, step: 1, default: 6, unit: 'm/s' },
+      { id: 'x0', label: 'Başlangıç durağı', min: 0, max: 20, step: 5, default: 10, unit: 'm' },
+      { id: 'timeS', label: 'Okunan saniye', min: 0, max: 10, step: 1, default: 5, unit: 's' },
+      {
+        id: 'hareketli',
+        label: 'Hareketli',
+        type: 'select',
+        default: 'auto',
+        options: [
+          { value: 'auto', label: 'Otomatik (Hıza Göre)' },
+          { value: 'walker', label: 'Yürüyen Öğrenci' },
+          { value: 'cyclist', label: 'Bisikletli' },
+          { value: 'runner', label: 'Koşucu' },
+          { value: 'scooter', label: 'Elektrikli Scooter' }
+        ]
+      }
     ],
     presets: [
-      { label: 'Yürüyüş (v=2 m/s)', values: { speed: 2, x0: 0, timeS: 6 } },
-      { label: 'Bisiklet (10 m’den)', values: { speed: 6, x0: 10, timeS: 5 } },
-      { label: 'Koşu (v=8 m/s)', values: { speed: 8, x0: 0, timeS: 4 } },
-      { label: 'Scooter (v=10 m/s)', values: { speed: 10, x0: 20, timeS: 6 } }
+      { label: 'Yürüyüş', values: { speed: 2, x0: 0, timeS: 6, hareketli: 'walker' } },
+      { label: 'Bisiklet', values: { speed: 6, x0: 10, timeS: 5, hareketli: 'cyclist' } },
+      { label: 'Koşu', values: { speed: 8, x0: 0, timeS: 4, hareketli: 'runner' } },
+      { label: 'Scooter', values: { speed: 10, x0: 20, timeS: 6, hareketli: 'scooter' } }
     ],
     probe: {
       question: 'Başlangıçta (t = 0) x₀ = 10 m konumunda bulunan ve 5 s sonra x = 40 m konumuna ulaşan sabit hızlı bisikletlinin hızı kaç m/s’dir?',
@@ -348,17 +362,21 @@ export const GRADE10_SUPPORT_SIMS = [
       st.x0 = st.x0 ?? 10;
       st.timeS = st.timeS ?? 5;
       st.t = 0;
+      st.finished = false;
       st.animT = null;
       st.liveX = st.x0 + st.speed * st.timeS;
     },
-    onControlChange(st) {
-      st.animT = null;
-      st.liveX = (st.x0 ?? 10) + (st.speed ?? 6) * (st.timeS ?? 5);
+    onControlChange(st, id) {
+      if (id === 'scrub') return;
+      st.finished = false;
+      st.animT = id === 'replay' ? 0 : null;
+      st.liveX = (st.x0 ?? 10) + (st.speed ?? 6) * cyclistTime(st);
     },
     update(st, dt) {
       const step = clamp(dt || 0, 0, 0.05);
       if (!step) return;
-      st.animT = (cyclistTime(st) + step) % 10;
+      st.animT = Math.min(10, cyclistTime(st) + step);
+      st.finished = st.animT >= 10;
       st.liveX = (st.x0 ?? 10) + (st.speed ?? 6) * st.animT;
     },
     measure(st) {
@@ -383,7 +401,7 @@ export const GRADE10_SUPPORT_SIMS = [
           ? `t = 0 anında grafik dikey ekseni x₀ = ${fmt(x0, 0)} m noktasında keser.`
           : `Okuma: t = ${fmt(timeS, precision)} s → x = ${fmt(xCur, precision)} m. Hız: (${fmt(xCur, precision)} − ${fmt(x0, 0)}) / ${fmt(timeS, precision)} = ${fmt(v, 0)} m/s.`,
         plot: {
-          title: 'Konum–Zaman (x–t) Grafiği',
+          title: 'Konum – Zaman Grafiği',
           xLabel: 'Zaman t (s)',
           yLabel: 'Konum x (m)',
           xMin: 0,
@@ -413,9 +431,19 @@ export const GRADE10_SUPPORT_SIMS = [
       const L = getStageLayout(lab, { headerH: 50, footerH: 50, padX: 14, padY: 10, gap: 10 });
       const compact = L.body.w < 580 || L.body.h < 225;
 
+      const moverKey = (st.hareketli === 'walker' || st.hareketli === 'cyclist' || st.hareketli === 'runner' || st.hareketli === 'scooter')
+        ? st.hareketli
+        : (v <= 3 ? 'walker' : v <= 6 ? 'cyclist' : v <= 8 ? 'runner' : 'scooter');
+      const moverMeta = {
+        walker: { title: 'Sabit Hızlı Yürüyüş Pisti', actor: 'yürüyen öğrenci' },
+        cyclist: { title: 'Sabit Hızlı Bisiklet Pisti', actor: 'bisikletli' },
+        runner: { title: 'Sabit Hızlı Koşu Pisti', actor: 'koşucu' },
+        scooter: { title: 'Sabit Hızlı Scooter Pisti', actor: 'scooter sürücüsü' }
+      }[moverKey];
+
       // 1) Flagship Studio Header
-      drawStageHeader(ctx, L.header, 'Sabit Hızlı Bisiklet Pisti · Canlı x–t Analizörü', {
-        subtitle: `t = ${fmt(tEff, isPlaying ? 1 : 0)} s anında bisikletli ${fmt(xCur, isPlaying ? 1 : 0)} m konumunda · x–t doğrusunun eğimi sabit hızı verir`,
+      drawStageHeader(ctx, L.header, `${moverMeta.title} · Canlı x–t Analizörü`, {
+        subtitle: `t = ${fmt(tEff, isPlaying ? 1 : 0)} s anında ${moverMeta.actor} ${fmt(xCur, isPlaying ? 1 : 0)} m konumunda · x–t doğrusunun eğimi sabit hızı verir`,
         badge: `v = ${fmt(v, 0)} m/s`,
         accent: '#0ea5e9',
         dark
@@ -539,13 +567,27 @@ export const GRADE10_SUPPORT_SIMS = [
       richText(ctx, `x₀=${x0}`, x0Px + 15, ry - flagH + 6, `800 7.0px ${FONT_MONO}`, '#0f172a');
 
       const bikeScale = compact ? 0.76 : 0.96;
-      const wheelAngle = xCur * 0.48;
-      drawBicycle(ctx, clamp(xCurPx, rx + 14, rx + rw - 14), ry + 1, bikeScale, wheelAngle, dark);
+      const moverX = clamp(xCurPx, rx + 18, rx + rw - 18);
+      const availH = Math.max(28, ry - stripY - 12);
+      const targetH = clamp(availH * 0.92, compact ? 30 : 38, compact ? 48 : 66);
+      const bob = isPlaying ? Math.abs(Math.sin(xCur * (moverKey === 'runner' ? 0.9 : moverKey === 'walker' ? 0.75 : 0.35))) * (moverKey === 'runner' ? 2.4 : moverKey === 'walker' ? 1.5 : 0.7) : 0;
+      drawContactShadow(ctx, moverX, ry + 2, targetH * 0.44, 3.2, dark ? 0.36 : 0.24);
+      const moverDrawn = drawSimSprite(ctx, moverKey, moverX, ry + 2 - bob, 0, {
+        targetH,
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 7,
+        shadowOffsetY: 2
+      });
+      if (!moverDrawn) {
+        drawBicycle(ctx, moverX, ry + 1, bikeScale, xCur * 0.48, dark);
+      }
 
+      const pillH = moverDrawn ? moverDrawn.h : 41 * bikeScale;
       drawPill(
         ctx,
         clamp(xCurPx, rx + 46, rx + rw - 46),
-        Math.max(stripY + 10, ry - 41 * bikeScale - 4),
+        Math.max(stripY + 10, ry - pillH - 8),
         `x(${fmt(tEff, isPlaying ? 1 : 0)}) = ${fmt(xCur, isPlaying ? 1 : 0)} m`,
         '#0ea5e9',
         dark,
@@ -769,7 +811,7 @@ export const GRADE10_SUPPORT_SIMS = [
     theme: 'Elektrik',
     mode: '2d',
     supports3D: false,
-    title: 'Temel Seri ve Paralel Devre (Rehberli Veri Tablosu)',
+    title: 'Temel Seri ve Paralel Devre',
     formula: 'Seri: R_eş = R₁+R₂ ,  Paralel: 1/R_eş = 1/R₁+1/R₂ ,  V = I·R_eş',
     skill: 'FBAB10 • Sade Seri ve Paralel Devrede Akım–Gerilim Paylaşımını Ayırt Etme',
     outcome: 'Seri ve paralel devrelerde akım, gerilim ve direnç ölçümlerini karşılaştırır.',
@@ -802,15 +844,15 @@ export const GRADE10_SUPPORT_SIMS = [
           { value: 'parallel', label: 'Sade Paralel (İki kol)' }
         ]
       },
-      { id: 'cells', label: 'Düz seri pil (6 V)', min: 1, max: 4, step: 1, default: 2, unit: 'adet' },
-      { id: 'r1', label: '1. Direnç (R₁)', min: 2, max: 12, step: 1, default: 4, unit: 'Ω' },
-      { id: 'r2', label: '2. Direnç (R₂)', min: 2, max: 12, step: 1, default: 6, unit: 'Ω' }
+      { id: 'cells', label: 'Düz seri pil', min: 1, max: 4, step: 1, default: 2, unit: 'adet' },
+      { id: 'r1', label: '1. Direnç', min: 2, max: 12, step: 1, default: 4, unit: 'Ω' },
+      { id: 'r2', label: '2. Direnç', min: 2, max: 12, step: 1, default: 6, unit: 'Ω' }
     ],
     presets: [
-      { label: 'Seri: 4 Ω + 6 Ω (12 V)', values: { conn: 'series', cells: 2, r1: 4, r2: 6 } },
-      { label: 'Paralel: 6 Ω || 6 Ω', values: { conn: 'parallel', cells: 2, r1: 6, r2: 6 } },
-      { label: 'Paralel: 4 Ω || 12 Ω', values: { conn: 'parallel', cells: 2, r1: 4, r2: 12 } },
-      { label: 'Tek Pil Seri (6 V)', values: { conn: 'series', cells: 1, r1: 3, r2: 3 } }
+      { label: 'Seri Direnç', values: { conn: 'series', cells: 2, r1: 4, r2: 6 } },
+      { label: 'Eşit Paralel Direnç', values: { conn: 'parallel', cells: 2, r1: 6, r2: 6 } },
+      { label: 'Farklı Paralel Direnç', values: { conn: 'parallel', cells: 2, r1: 4, r2: 12 } },
+      { label: 'Tek Pil Seri', values: { conn: 'series', cells: 1, r1: 3, r2: 3 } }
     ],
     probe: {
       question: '12 V’luk üretece paralel bağlı 4 Ω ve 12 Ω’luk iki direncin uçları arasındaki gerilimler V₁ ve V₂ kaç volttur?',
@@ -1160,15 +1202,15 @@ export const GRADE10_SUPPORT_SIMS = [
       { color: '#f59e0b', label: 'Yarım dalga (λ/2: tepe–çukur)' }
     ],
     controls: [
-      { id: 'lambdaCm', label: 'Dalga boyu (λ)', min: 2, max: 8, step: 0.5, default: 4, unit: 'cm' },
-      { id: 'ampCm', label: 'Genlik (A)', min: 0.5, max: 3.0, step: 0.5, default: 2.0, unit: 'cm' },
-      { id: 'freqHz', label: 'Frekans (f)', min: 0.5, max: 4.0, step: 0.5, default: 2.0, unit: 'Hz' }
+      { id: 'lambdaCm', label: 'Dalga boyu', min: 2, max: 8, step: 0.5, default: 4, unit: 'cm' },
+      { id: 'ampCm', label: 'Genlik', min: 0.5, max: 3.0, step: 0.5, default: 2.0, unit: 'cm' },
+      { id: 'freqHz', label: 'Frekans', min: 0.5, max: 4.0, step: 0.5, default: 2.0, unit: 'Hz' }
     ],
     presets: [
-      { label: 'Standart (λ=4 cm, A=2 cm)', values: { lambdaCm: 4, ampCm: 2.0, freqHz: 2.0 } },
-      { label: 'Kısa Dalga (λ=2 cm)', values: { lambdaCm: 2, ampCm: 1.5, freqHz: 3.0 } },
-      { label: 'Uzun Dalga (λ=6 cm)', values: { lambdaCm: 6, ampCm: 2.5, freqHz: 1.5 } },
-      { label: 'Büyük Genlik (A=3 cm)', values: { lambdaCm: 4, ampCm: 3.0, freqHz: 2.0 } }
+      { label: 'Standart', values: { lambdaCm: 4, ampCm: 2.0, freqHz: 2.0 } },
+      { label: 'Kısa Dalga', values: { lambdaCm: 2, ampCm: 1.5, freqHz: 3.0 } },
+      { label: 'Uzun Dalga', values: { lambdaCm: 6, ampCm: 2.5, freqHz: 1.5 } },
+      { label: 'Büyük Genlik', values: { lambdaCm: 4, ampCm: 3.0, freqHz: 2.0 } }
     ],
     probe: {
       question: '1 cm’lik kareli kâğıtta ardışık bir tepe ile bir çukur arasındaki yatay mesafe 3 kare, tepeden çukura düşey mesafe 4 kare ise λ ve A kaç cm’dir?',
@@ -1258,11 +1300,11 @@ export const GRADE10_SUPPORT_SIMS = [
       drawMetalRect(ctx, (gridLeft + gridRight) * 0.5 - 38, gridTop - 13, 76, 10, { tone: 'brass', radius: 3, rivets: true, rivetInset: 4 });
       const phase = (st.t || 0) * freq * 2 * Math.PI;
       const drvY = sy(amp * Math.cos(phase));
-      drawMetalRect(ctx, gridLeft - 24, sy(0) - 24, 14, 48, { tone: 'anodized', radius: 3 });
-      drawShadedSphere(ctx, gridLeft - 17, drvY, 4.4, '#38bdf8', { glow: 0.65 });
+      drawMetalRect(ctx, gridLeft - 42, sy(0) - 24, 14, 48, { tone: 'anodized', radius: 3 });
+      drawShadedSphere(ctx, gridLeft - 35, drvY, 4.4, '#38bdf8', { glow: 0.65 });
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(gridLeft - 13, drvY); ctx.lineTo(gridLeft + 1, drvY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(gridLeft - 31, drvY); ctx.lineTo(gridLeft + 1, drvY); ctx.stroke();
 
       if (cellPx >= 24) {
         ctx.strokeStyle = dark ? 'rgba(56,189,248,0.065)' : 'rgba(101,163,13,0.11)';
@@ -1333,7 +1375,6 @@ export const GRADE10_SUPPORT_SIMS = [
       ctx.strokeStyle = dark ? '#f8fafc' : '#0f172a';
       ctx.lineWidth = 1.85;
       ctx.beginPath(); ctx.moveTo(gridLeft, midPxY); ctx.lineTo(gridRight, midPxY); ctx.stroke();
-      richText(ctx, 'denge (y=0)', gridRight - 4, midPxY - 8, `600 8px ${FONT_UI}`, dark ? 'rgba(241,245,249,0.75)' : 'rgba(15,23,42,0.7)', 'right');
 
       // Shaded area + wave
       const waveG = ctx.createLinearGradient(0, sy(amp), 0, sy(-amp));
@@ -1381,6 +1422,7 @@ export const GRADE10_SUPPORT_SIMS = [
       }
       ctx.stroke();
       ctx.restore();
+      richText(ctx, 'denge (y=0)', gridRight - 4, midPxY - 8, `600 8px ${FONT_UI}`, dark ? '#f1f5f9' : '#0f172a', 'right');
       for (let c = 0; c <= cols + 0.01; c += lam) {
         drawBrassPin(ctx, sx(c), sy(amp), 4.0, 'cyan');
       }
@@ -1441,72 +1483,59 @@ export const GRADE10_SUPPORT_SIMS = [
     theme: 'Enerji',
     title: 'İş ve Kinetik Enerji Temeli',
     outcome: 'Hareket doğrultusundaki kuvvet bileşeni ile yer değiştirme arasındaki ilişkiyi kurarak yapılan işi kinetik enerji değişimine bağlar.',
+    context: 'Sürtünmesiz yatay ray üzerindeki bir bloğa sabit yatay kuvvet uygulanarak yapılan mekanik işin bloğun kinetik enerjisine ve son hızına nasıl dönüştüğü adım adım izlenir.',
     misconception: 'Cisme kuvvet uygulandığında yer değiştirme olmasa da fiziksel anlamda iş yapılır.',
     boundary: 'Sürtünmesiz yatay düzlemde yola paralel sabit kuvvet ve durgun hâlden başlama varsayımı.',
     probe: {
       question: 'Sürtünmesiz yatay düzlemde durgun 2 kg kütleli bloğa 20 N yatay kuvvet 5 m boyunca uygulanırsa bloğun kazandığı kinetik enerji kaç J olur?',
       options: ['20 J', '50 J', '100 J', '200 J'],
       correct: 2,
-      explain: 'Net kuvvetin yaptığı iş W = F·Δx = 20 × 5 = 100 J olup doğrudan kinetik enerjiye dönüşür.'
+      explanation: 'Net kuvvetin yaptığı iş W = F·Δx = 20 × 5 = 100 J olup doğrudan kinetik enerjiye dönüşür.'
     },
     steps: [
       'Kuvveti sabit tutup bloğu sağa sürükleyerek yer değiştirme arttıkça yapılan işin (W) doğrusal arttığını görün.',
       'Kütleyi iki katına çıkarın; aynı işte kinetik enerjinin değişmediğini ama son hızın azaldığını karşılaştırın.',
       'Yer değiştirmeyi 0 m yapın; kuvvet sıfır olmasa da yapılan işin 0 J olduğunu doğrulayın.'
     ],
+    legend: [
+      { color: '#ef4444', label: 'Uygulanan Kuvvet (F⃗)' },
+      { color: '#10b981', label: 'Yer Değiştirme (Δx)' }
+    ],
     controls: [
-      { id: 'forceN', label: 'Yatay kuvvet (F)', unit: 'N', min: 5, max: 50, step: 5, default: 20 },
-      { id: 'distM', label: 'Yer değiştirme (Δx)', unit: 'm', min: 0, max: 10, step: 1, default: 5 },
-      { id: 'massKg', label: 'Kütle (m)', unit: 'kg', min: 1, max: 10, step: 1, default: 2 }
+      { id: 'forceN', label: 'Yatay kuvvet', unit: 'N', min: 5, max: 50, step: 5, default: 20 },
+      { id: 'distM', label: 'Yer değiştirme', unit: 'm', min: 0, max: 10, step: 1, default: 5 },
+      { id: 'massKg', label: 'Kütle', unit: 'kg', min: 1, max: 10, step: 1, default: 2 }
     ],
     presets: [
-      { label: 'Temel Örnek (20 N · 5 m)', values: { forceN: 20, distM: 5, massKg: 2 } },
-      { label: 'Yer Değiştirme Yok (W = 0)', values: { forceN: 30, distM: 0, massKg: 2 } },
-      { label: 'Ağır Blok (8 kg)', values: { forceN: 40, distM: 6, massKg: 8 } }
+      { label: 'Temel Örnek', values: { forceN: 20, distM: 5, massKg: 2 } },
+      { label: 'Yer Değiştirme Yok', values: { forceN: 30, distM: 0, massKg: 2 } },
+      { label: 'Ağır Blok', values: { forceN: 40, distM: 6, massKg: 8 } }
     ],
     init(st) {
       st.forceN = st.forceN ?? 20;
       st.distM = st.distM ?? 5;
       st.massKg = st.massKg ?? 2;
       st.t = 0;
-      st.simX = st.distM;
-      st.simV = Math.sqrt((2 * st.forceN * st.distM) / st.massKg);
-      st.holdLeft = 1.1;
+      st.simX = 0;
+      st.simV = 0;
+      st.finished = false;
     },
-    onControlChange(st) {
-      const F = clamp(Number(st.forceN) || 20, 5, 50);
-      const dx = clamp(Number(st.distM) || 0, 0, 10);
-      const m = clamp(Number(st.massKg) || 2, 1, 10);
-      st.simX = dx;
-      st.simV = Math.sqrt((2 * F * dx) / m);
-      st.holdLeft = 1.2;
+    onControlChange(st, id) {
+      if (id === 'scrub') return;
+      this.init(st);
     },
     update(st, dt) {
       const step = clamp(dt || 0, 0, 0.05);
       const F = clamp(Number(st.forceN) || 20, 5, 50);
       const dx = clamp(Number(st.distM) || 0, 0, 10);
       const m = clamp(Number(st.massKg) || 2, 1, 10);
-      if (dx <= 0.01) {
-        st.simX = 0;
-        st.simV = 0;
-        st.holdLeft = 0;
-        return;
-      }
-      if ((st.holdLeft || 0) > 0) {
-        st.holdLeft -= step;
-        if (st.holdLeft <= 0) {
-          st.simX = 0;
-          st.simV = 0;
-        }
-        return;
-      }
       const a = F / m;
       const nextV = (st.simV || 0) + a * step;
       const nextX = (st.simX || 0) + (st.simV || 0) * step + 0.5 * a * step * step;
       if (nextX >= dx) {
         st.simX = dx;
         st.simV = Math.sqrt((2 * F * dx) / m);
-        st.holdLeft = 1.25;
+        st.finished = true;
       } else {
         st.simX = nextX;
         st.simV = nextV;
@@ -1525,7 +1554,7 @@ export const GRADE10_SUPPORT_SIMS = [
           { label: 'Son Sürat (v)', value: fmt(vFinal, 2), unit: 'm/s', accent: 'amber' }
         ],
         plot: {
-          title: 'Yapılan İş – Yer Değiştirme (W–Δx)',
+          title: 'Yapılan İş – Yer Değiştirme',
           xLabel: 'Δx (m)',
           yLabel: 'W (J)',
           xMin: 0, xMax: 10, yMin: 0, yMax: 500,
@@ -1655,7 +1684,7 @@ export const GRADE10_SUPPORT_SIMS = [
         st.distM = clamp(Math.round(wx), 0, 10);
         st.simX = st.distM;
         st.simV = Math.sqrt((2 * F * st.distM) / m);
-        st.holdLeft = 1.2;
+        st.finished = true;
         st.syncUI?.();
       }, { color: '#10b981', radius: 14, hint: 'Bloğu sürükleyerek yer değiştirmeyi (Δx) değiştir' });
 
@@ -1677,27 +1706,32 @@ export const GRADE10_SUPPORT_SIMS = [
     theme: 'Elektrik',
     title: 'Ohm Yasası Temel Devre',
     outcome: 'Gerilim, direnç ve akım şiddeti arasındaki doğru ve ters orantı ilişkilerini basit devre üzerinde inceler.',
+    context: 'Tek bir güç kaynağı ve ayarlanabilir dirençten oluşan temel elektrik devresinde pil gerilimi ile direnç değiştirilerek ampermetredeki akım şiddetinin nasıl değiştiği doğrudan gözlemlenir.',
     misconception: 'Direnç arttıkça devreden geçen akım da artar veya pil gerilimi dirençle birlikte değişir.',
     boundary: 'Sabit sıcaklıkta omik iletken ve iç direnci ihmal edilen ideal doğru akım kaynağı varsayımı.',
     probe: {
       question: '12 V gerilimli bir pile bağlı direnç 6 Ω’dan 12 Ω’a çıkarılırsa devreden geçen akım şiddeti nasıl değişir?',
       options: ['2 A’dan 4 A’ya çıkar', '2 A’dan 1 A’ya düşer', '2 A olarak sabit kalır', '6 A’dan 12 A’ya çıkar'],
       correct: 1,
-      explain: 'Ohm yasasına göre I = V/R olduğundan V sabitken R iki katına çıktığında akım 2 A’dan 1 A’ya iner.'
+      explanation: 'Ohm yasasına göre I = V/R olduğundan V sabitken R iki katına çıktığında akım 2 A’dan 1 A’ya iner.'
     },
     steps: [
       'Direnci 6 Ω sabit tutup gerilimi 6 V’tan 12 V’a çıkarın; akımın iki katına çıktığını gözlemleyin.',
       'Gerilimi 12 V sabit tutup direnci 4 Ω’dan 12 Ω’a çıkarın; akımın üçte birine düştüğünü doğrulayın.',
       'Ampul parlaklığının akım şiddeti ve elektriksel güçle birlikte değişimini izleyin.'
     ],
+    legend: [
+      { color: '#f59e0b', label: 'Pil Gerilimi (V)' },
+      { color: '#38bdf8', label: 'Devre Akımı (I)' }
+    ],
     controls: [
-      { id: 'volt', label: 'Pil gerilimi (V)', unit: 'V', min: 2, max: 24, step: 2, default: 12 },
-      { id: 'res', label: 'Direnç (R)', unit: 'Ω', min: 2, max: 24, step: 2, default: 6 }
+      { id: 'volt', label: 'Pil gerilimi', unit: 'V', min: 2, max: 24, step: 2, default: 12 },
+      { id: 'res', label: 'Direnç', unit: 'Ω', min: 2, max: 24, step: 2, default: 6 }
     ],
     presets: [
-      { label: 'Temel Devre (12 V · 6 Ω)', values: { volt: 12, res: 6 } },
-      { label: 'Yüksek Akım (24 V · 4 Ω)', values: { volt: 24, res: 4 } },
-      { label: 'Yüksek Direnç (12 V · 24 Ω)', values: { volt: 12, res: 24 } }
+      { label: 'Temel Devre', values: { volt: 12, res: 6 } },
+      { label: 'Yüksek Akım', values: { volt: 24, res: 4 } },
+      { label: 'Yüksek Direnç', values: { volt: 12, res: 24 } }
     ],
     init(st) {
       st.volt = st.volt ?? 12;
@@ -1717,7 +1751,7 @@ export const GRADE10_SUPPORT_SIMS = [
           { label: 'Elektriksel Güç (P)', value: fmt(P, 1), unit: 'W', accent: 'emerald' }
         ],
         plot: {
-          title: 'Akım – Gerilim (I–V) Doğrusu',
+          title: 'Akım – Gerilim Doğrusu',
           xLabel: 'V (V)',
           yLabel: 'I (A)',
           xMin: 0, xMax: 24, yMin: 0, yMax: 12,
@@ -1797,8 +1831,8 @@ export const GRADE10_SUPPORT_SIMS = [
       // (+) and (−) terminal posts
       drawBrassPin(ctx, pBat.x, pBat.y - psuH * 0.5, 4.4, 'red');
       drawBrassPin(ctx, pBat.x, pBat.y + psuH * 0.5, 4.4, 'steel');
-      richText(ctx, '+', pBat.x - 14, pBat.y - psuH * 0.5 - 4, `800 11px ${FONT_MONO}`, '#ef4444');
-      richText(ctx, '−', pBat.x - 14, pBat.y + psuH * 0.5 + 4, `800 11px ${FONT_MONO}`, '#38bdf8');
+      richText(ctx, '+', pBat.x - 14, pBat.y - psuH * 0.5 - 4, `800 11px ${FONT_MONO}`, dark ? '#f87171' : '#b91c1c');
+      richText(ctx, '−', pBat.x - 14, pBat.y + psuH * 0.5 + 4, `800 11px ${FONT_MONO}`, dark ? '#38bdf8' : '#0c4a6e');
 
       // Precision zigzag Resistor on top edge
       drawResistorSymbol(lab, midX - 1.15, yT, midX + 1.15, yT, '', {

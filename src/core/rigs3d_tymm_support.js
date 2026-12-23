@@ -1,3 +1,4 @@
+import { floatingCup, paperEndGap } from '../sims/grade9/support_tymm.js';
 import { cyclistTime, solveSimpleCircuit } from '../sims/grade10/support_tymm.js';
 import { springTrial } from '../sims/grade12/support_tymm.js';
 import { opticalPosition } from '../sims/grade11/support_tymm.js';
@@ -12,6 +13,7 @@ import {
   pbrMat,
   customMat,
   addBench,
+  addBeakerWithFluid,
   orientCylinderSegment,
   makeHelixSpring,
   addContactAO,
@@ -130,14 +132,14 @@ function makeHud(vp, parent, pos, w = 2.05, h = 0.72) {
         g.textAlign = 'left';
         g.fillStyle = '#94a3b8';
         g.font = '700 20px system-ui, sans-serif';
-        g.fillText(title, 22, 38, g.canvas.width - 44);
+        g.fillText(title, 22, 38, cw - 44);
         g.fillStyle = '#f8fafc';
         g.font = '700 30px system-ui, monospace';
-        g.fillText(line1, 22, line2 ? 78 : 90, g.canvas.width - 44);
+        g.fillText(line1, 22, line2 ? 78 : 90, cw - 44);
         if (line2) {
           g.fillStyle = accent;
           g.font = '600 21px system-ui, monospace';
-          g.fillText(line2, 22, 112, g.canvas.width - 44);
+          g.fillText(line2, 22, 112, cw - 44);
         }
       });
     }
@@ -210,6 +212,7 @@ function decorateSupportRig3D(vp, root, code) {
     if (tex) {
       const ov = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(4.12, 2.62)), customMat(vp, { map: tex, roughness: 0.6 }));
       ov.position.set(0, 1.48, 0.032);
+      ov.userData.backingPanel = true;
       root.add(ov);
     }
     const strip = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.2, 0.03, 0.03)), customMat(vp, { color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.55 }));
@@ -276,27 +279,6 @@ function decorateSupportRig3D(vp, root, code) {
       strip.position.set(-1.18, 1.38, td * 0.5 + 0.014);
       root.add(strip);
     }
-    const valve = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.055, 0.055, 0.18, 12)), brass);
-    valve.rotation.z = Math.PI / 2;
-    valve.position.set(tw * 0.5 + 0.09, 0.34, 0);
-    const wheel = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.10, 0.018, 8, 18)), customMat(vp, { color: 0xdc2626, roughness: 0.3 }));
-    wheel.rotation.y = Math.PI / 2;
-    wheel.position.set(tw * 0.5 + 0.19, 0.34, 0);
-    root.add(valve, wheel);
-    const chartTex = makeRigCanvasTex(vp, 320, 220, (g, w, h) => {
-      g.fillStyle = '#0c1a2a';
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = '#14b8a6';
-      g.lineWidth = 3;
-      g.strokeRect(10, 10, w - 20, h - 20);
-      g.fillStyle = '#94a3b8'; g.font = '700 20px system-ui'; g.textAlign = 'center';
-      g.fillText('ARŞİMET İLKESİ', w * 0.5, 48);
-      g.fillStyle = '#2dd4bf'; g.font = '700 32px monospace';
-      g.fillText('Kaldırma kuvveti', w * 0.5, 112);
-      g.fillStyle = '#e2e8f0'; g.font = '600 19px system-ui';
-      g.fillText('Yüzme', w * 0.5, 166);
-    });
-    addFramedBoard3D(vp, root, 1.18, 0.80, 0.05, chartTex, 2.08, 0.46, -0.22, 0, -0.32, 0x14b8a6);
     return;
   }
 
@@ -432,6 +414,7 @@ function decorateSupportRig3D(vp, root, code) {
     if (mmTex) {
       const ov = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(5.18, 2.22)), customMat(vp, { map: mmTex, roughness: 0.62 }));
       ov.position.set(0.1, 1.48, -0.096);
+      ov.userData.backingPanel = true;
       root.add(ov);
     }
     const topR = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.42, 0.08, 0.14)), darkSteel);
@@ -657,6 +640,7 @@ export function createTymmSupportRig3D(sim) {
         f.position.set(sx, 0.07, 0);
         root.add(f);
       }
+      frame.userData.backingPanel = face.userData.backingPanel = true;
       root.add(frame, face);
       const gridMat = customMat(vp, { color: 0x334155, roughness: 0.8 });
       const axisMat = customMat(vp, { color: 0x94a3b8, roughness: 0.45 });
@@ -729,11 +713,11 @@ export function createTymmSupportRig3D(sim) {
       root.add(pad, water, surf, glass);
       const cup = new THREE.Group();
       const cupH = 1.05;
-      const cupWall = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.46, 0.40, cupH, 28, 1, true)), customMat(vp, { color: 0xf8fafc, transparent: true, opacity: 0.42, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
+      const cupWall = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.40, 0.40, cupH, 28, 1, true)), customMat(vp, { color: 0xf8fafc, transparent: true, opacity: 0.42, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
       cupWall.position.y = cupH * 0.5;
       const cupBot = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.40, 0.40, 0.05, 28)), customMat(vp, { color: 0xcbd5e1, transparent: true, opacity: 0.72, roughness: 0.15 }));
       cupBot.position.y = 0.025;
-      const cupRim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.46, 0.02, 10, 28)), pbrMat(vp, 'steel'));
+      const cupRim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.40, 0.02, 10, 28)), pbrMat(vp, 'steel'));
       cupRim.rotation.x = Math.PI / 2;
       cupRim.position.y = cupH;
       cup.add(cupWall, cupBot, cupRim);
@@ -745,45 +729,57 @@ export function createTymmSupportRig3D(sim) {
       for (let i = 0; i < 20; i++) {
         const cg = new THREE.Group();
         cg.add(new THREE.Mesh(coinGeo, rimMat), new THREE.Mesh(coreGeo, coreMat));
-        const col = i % 2 === 0 ? -0.13 : 0.13;
+        const col = i % 2 === 0 ? -0.15 : 0.15;
         const row = Math.floor(i / 2);
-        cg.position.set(col, 0.068 + row * 0.034, (row % 2 === 0 ? 1 : -1) * 0.025);
+        cg.position.set(col, 0.068 + row * 0.035, (row % 2 === 0 ? 1 : -1) * 0.025);
         cup.add(cg);
         coins.push(cg);
       }
       root.add(cup);
       const arrG = makeArrow(vp, root, 0xef4444, 0.034, 0.082);
       const arrFk = makeArrow(vp, root, 0x14b8a6, 0.034, 0.082);
-      const hud = makeHud(vp, root, [0, 3.08, 0], 2.55, 0.70);
+      const catchX = 2.08;
+      const beaker = addBeakerWithFluid(vp, root, catchX, 0, 0, 0.43, 1.08);
+      const outletY = 1.74;
+      const spout = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.047, 0.047, 1, 18, 1, true)), pbrMat(vp, 'steel'));
+      orientCylinderSegment(THREE, spout, tw / 2, outletY, 0, catchX, outletY - 0.2, 0);
+      root.add(spout);
+      const dropGeo = vp.track(new THREE.SphereGeometry(0.043, 16, 10));
+      const dropMat = customMat(vp, {color: 0x0284c7, roughness: 0.12});
+      const droplets = Array.from({length: 5}, () => {
+        const drop = new THREE.Mesh(dropGeo, dropMat);
+        drop.visible = false;
+        root.add(drop);
+        return drop;
+      });
+      const hud = makeHud(vp, root, [0, 3.08, 0], 2.75, 0.70);
       setCam(vp, 0.35, 1.95, 5.05, 0, 1.35, 0);
-      return { cup, cupH, coins, water, surf, arrG, arrFk, hud, phase: 0 };
-    }, (vp, c, st, dt) => {
-      c.phase = st.t || 0;
-      const n = Math.round(clamp(st.coins ?? 6, 0, 20));
-      const cm = clamp(st.coinMassG ?? 8, 5, 15);
-      const cupM = clamp(st.cupMassG ?? 20, 10, 40);
-      const area = clamp(st.cupAreaCm2 ?? 25, 20, 40);
-      const totalG = cupM + n * cm;
-      // The cup holds 360 cm³ at every base area. The maximum supported load is 340 g.
-      const draftCm = totalG / area;
+      return { cup, cupH, coins, water, surf, arrG, arrFk, hud, beaker, catchX, outletY, droplets };
+    }, (vp, c, st) => {
+      const { coins: n, mTotalG: totalG, area, hSubCm: draftCm, fkN: gN, collected, deficit, drops } = floatingCup(st);
+      const catchH = collected / 360 * 0.94;
+      c.beaker.fluid.scale.y = catchH;
+      c.beaker.fluid.position.y = 0.06 + catchH * 0.5;
+      c.droplets.forEach((drop, i) => {
+        drop.visible = i < drops.length;
+        if (drop.visible) drop.position.set(c.catchX, lerp(c.outletY - 0.2, 0.06 + catchH, drops[i]), 0);
+      });
       const rScale = Math.sqrt(area / 25);
       const heightScale = 25 / area;
       c.cup.scale.set(rScale, heightScale, rScale);
       for (let i = 0; i < c.coins.length; i++) c.coins[i].visible = i < n;
-      const immersed = Number.isFinite(st.subFracDyn) ? st.subFracDyn : totalG / 360;
-      const dispH = immersed * 360 * 0.0012;
-      const waterH = 1.62 + dispH;
+      const immersed = totalG / 360;
+      const waterH = c.outletY - 0.12 - deficit * 0.0012;
       c.water.scale.y = waterH;
       c.water.position.y = 0.12 + waterH * 0.5;
       const surfY = 0.12 + waterH;
       c.surf.position.y = surfY;
       c.cup.position.y = surfY - immersed * c.cupH * heightScale;
-      const gN = (totalG / 1000) * 9.81;
       const midY = c.cup.position.y + c.cupH * heightScale * 0.5;
       const size = gN * 0.31;
       setArrow(vp.THREE, c.arrG, -0.78, midY, 0.35, -0.78, midY - size, 0.35);
       setArrow(vp.THREE, c.arrFk, 0.78, midY, 0.35, 0.78, midY + size, 0.35);
-      c.hud.show('YÜZME DENGESİ', `m = ${fmt(totalG, 0)} g · h = ${fmt(draftCm, 1)} cm`, `G = ${fmt(gN, 2)} N · ${n} para`, '#14b8a6');
+      c.hud.show('YÜZME DENGESİ', `m = ${fmt(totalG, 0)} g · h = ${fmt(draftCm, 1)} cm`, `G = ${fmt(gN, 2)} N · Toplanan ${fmt(collected, 0)} mL`, '#14b8a6');
     });
   }
 
@@ -842,13 +838,13 @@ export function createTymmSupportRig3D(sim) {
       c.left.holder.position.x = -halfGap;
       c.right.holder.position.x = halfGap;
       const dp = 0.5 * 1.225 * v * v;
-      const pullFrac = clamp(dp / 190 * (6 / gapCm), 0, 0.82);
-      const maxPull = (halfGap - 0.045) * pullFrac;
+      const pullFrac = 1 - paperEndGap(gapCm, v) / gapCm;
+      const maxPull = halfGap * pullFrac;
       const flutter = v > 0.5 ? Math.sin(c.phase * 4.5) * 0.018 * (v / 18) : 0;
       for (let i = 0; i < 8; i++) {
         const u = (i + 0.5) / 8;
-        const bend = Math.sin(u * Math.PI * 0.85) * maxPull + flutter * u;
-        const slope = Math.cos(u * Math.PI * 0.85) * maxPull * 1.15;
+        const bend = u * u * maxPull + flutter * u;
+        const slope = Math.atan(2 * u * maxPull / 1.88);
         c.left.segs[i].position.set(bend, -u * 1.88, 0);
         c.left.segs[i].rotation.z = slope;
         c.right.segs[i].position.set(-bend, -u * 1.88, 0);
@@ -865,8 +861,9 @@ export function createTymmSupportRig3D(sim) {
       const arrowLen = 0.18 + pullFrac * 0.65;
       setArrow(vp.THREE, c.pLeft, -halfGap - 0.18 - arrowLen, 1.45, 0.2, -halfGap - 0.1, 1.45, 0.2);
       setArrow(vp.THREE, c.pRight, halfGap + 0.18 + arrowLen, 1.45, 0.2, halfGap + 0.1, 1.45, 0.2);
+      c.pLeft.visible = c.pRight.visible = dp > 0 && vp.showVectors !== false;
       setNeedle(c.gauge, dp / 200);
-      c.hud.show('BERNOULLİ ETKİSİ (P_dış > P_iç)', `v = ${fmt(v, 1)} m/s · ΔP = ${fmt(dp, 1)} Pa`, `Başlangıç aralık: ${fmt(gapCm, 1)} cm`, '#38bdf8');
+      c.hud.show(dp > 0 ? 'BERNOULLİ ETKİSİ (P_dış > P_iç)' : 'DENGE (P_dış = P_iç)', `v = ${fmt(v, 1)} m/s · ΔP = ${fmt(dp, 1)} Pa`, `Başlangıç aralık: ${fmt(gapCm, 1)} cm`, '#38bdf8');
     });
   }
 
@@ -1097,6 +1094,7 @@ export function createTymmSupportRig3D(sim) {
       const cy = 1.48, xStart = -2.35, span = 4.9;
       const board = new THREE.Mesh(vp.track(new THREE.BoxGeometry(5.3, 2.35, 0.08)), customMat(vp, { color: 0x0f172a, roughness: 0.75 }));
       board.position.set(0.1, cy, -0.14);
+      board.userData.backingPanel = true;
       const eq = new THREE.Mesh(vp.track(new THREE.BoxGeometry(span, 0.018, 0.015)), customMat(vp, { color: 0x64748b }));
       eq.position.set(0.1, cy, -0.07);
       root.add(board, eq);
@@ -1179,6 +1177,7 @@ export function createTymmSupportRig3D(sim) {
       const ox = -1.35, oy = 0.45;
       const board = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.1, 2.75, 0.1)), customMat(vp, { color: 0x264546, roughness: 0.64 }));
       board.position.set(0, 1.48, -0.06);
+      board.userData.backingPanel = true;
       const lengths = 0.044;
       const etched = new THREE.Group();
       const ruleGeo = vp.track(new THREE.BoxGeometry(2.2, 0.006, 0.006));

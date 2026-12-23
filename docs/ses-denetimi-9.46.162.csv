@@ -1,0 +1,572 @@
+﻿Dosya;Anlatıcı;Önceki süre (sn);Yerel konuşma tanıma bölüm sayısı;Güncel süre (sn);İşlem;MP3 çözme testi;SHA-256
+assets/audio/ekin/10.mp3;Ekin;9,504;1;9,504;Korundu;Geçti;1e14df66f5972dc9adef78a8ac9d7a3858791b004781f571860a7606e167804a
+assets/audio/ekin/11.mp3;Ekin;12,312;1;12,312;Korundu;Geçti;8d784114761f3fe1f06b0f46d35c73fd21961035f509e964973cb1979834e439
+assets/audio/ekin/12.mp3;Ekin;11,448;1;11,448;Korundu;Geçti;e17011a12160e67ef74a82e2152c72b7b1b46ed857e039901bb481b9234679af
+assets/audio/ekin/9.mp3;Ekin;10,824;1;10,824;Korundu;Geçti;b16064b266bc536276697d0aaca5fa8f8df30f52d63100e08816b5ad9cb4b445
+assets/audio/ekin/all.mp3;Ekin ve FİZ;19,464;1;19,464;Korundu;Geçti;8bee64b8f296be1ba29f5df55c98fa2c948e4809b8bfbb81add955d131b385f3
+assets/audio/ekin/enrichment.mp3;Ekin;10,944;1;10,944;Korundu;Geçti;ecc8fc8518bb0919fa8b07d4d3562b744f0b2f1114ef73ae175c9aab6d48c3f1
+assets/audio/ekin/plan.mp3;Ekin;8,424;1;8,424;Korundu;Geçti;d6ced7ff03ba231cfa56050745178d7581e7f5d1eeb1c173d3b88d1901ba648d
+assets/audio/ekin/recent.mp3;Ekin;7,584;1;7,584;Korundu;Geçti;9efb79a1fca489407ffc4904f80ac32223dce55998824b05a57f1b7dd51414cf
+assets/audio/ekin/support.mp3;Ekin;9,984;1;9,984;Korundu;Geçti;2695094e939734e207e62efe235bad08ff150a32501d59c59fbc2cb9da96ea4a
+assets/audio/museum/ahmet/ali-kuscu.mp3;Ahmet;34,248;2;34,296;Yeniden üretildi;Geçti;1eca13466ecf4f55ace2943b4be4b50a272e95980ff514cb69cfeb94602ddfd9
+assets/audio/museum/ahmet/ampere.mp3;Ahmet;33,648;2;33,744;Yeniden üretildi;Geçti;35facb139d8342363d4ab9de0b21bbfa2814a695ecf7a5344ca711bc164c52f6
+assets/audio/museum/ahmet/arsimet.mp3;Ahmet;29,904;2;29,928;Yeniden üretildi;Geçti;3fdc5f95c9d3ddcff8a4b9d4a3cf8f70bbd519f7f76cf7907aae4bb20c75a317
+assets/audio/museum/ahmet/aziz-sancar.mp3;Ahmet;32,712;2;32,832;Yeniden üretildi;Geçti;4b5d83dfb71bb63d9889047181d6fd845c1b84802341cdf0ddac0162d55c630c
+assets/audio/museum/ahmet/bernoulli.mp3;Ahmet;30,264;2;30,312;Yeniden üretildi;Geçti;f032a647113c1b90001033f595649c704cf52e694c4812ce0473839e6ef952f9
+assets/audio/museum/ahmet/boyle.mp3;Ahmet;32,232;2;32,832;Yeniden üretildi;Geçti;02c6583f2e6bb4fbc0600f6341bde9ee863626c31a81840908aca08cb0a49157
+assets/audio/museum/ahmet/cabir-bin-hayyan.mp3;Ahmet;32,184;2;32,28;Yeniden üretildi;Geçti;7c94789be6c5ce2889c6cab6eb459e9db1c6e7a37ecb0c0fcd44aa9abb8cca21
+assets/audio/museum/ahmet/cahit-arf.mp3;Ahmet;33,456;2;33,528;Yeniden üretildi;Geçti;63e5e61a5ced6c88feb30b9b963d86f580b586a3a2f06001499bd56b014026c9
+assets/audio/museum/ahmet/coulomb.mp3;Ahmet;37,08;2;36,408;Yeniden üretildi;Geçti;845371abcbb3eed5df004fc52b6753e0157057f4f4204329442edbbbe2ebd616
+assets/audio/museum/ahmet/einstein.mp3;Ahmet;31,248;2;33,288;Yeniden üretildi;Geçti;4dba4d91cff9fa340423a6c7c155fa432772e1bbe721efc63c597c50f839525a
+assets/audio/museum/ahmet/el-battani.mp3;Ahmet;34,464;2;34,584;Yeniden üretildi;Geçti;6f0ad482b7295d88919400bc92c9a2031d32ccb926a871c1232ed759ddbdce9a
+assets/audio/museum/ahmet/el-biruni.mp3;Ahmet;33,936;2;34,104;Yeniden üretildi;Geçti;16af21feada20518fe4c9871c965a8dd02c6f980a14199d336a04f4d8268287b
+assets/audio/museum/ahmet/el-cezeri.mp3;Ahmet;32,088;2;32,16;Yeniden üretildi;Geçti;5b0cc865a4bf60440690d7d5d22b2ab6e77210b7ad53422b98a74377af930371
+assets/audio/museum/ahmet/el-fergani.mp3;Ahmet;32,376;2;32,568;Yeniden üretildi;Geçti;0732ccb9c1bb0ac0604d0f7cccce9207a75abcf0ff9778ca921ef95a176b24df
+assets/audio/museum/ahmet/el-harizmi.mp3;Ahmet;32,232;2;33,0;Yeniden üretildi;Geçti;b2dea93af3afa00ca4a7a62bfdc85fb938a742b625600b19720a5b8c452cc13d
+assets/audio/museum/ahmet/el-kindi.mp3;Ahmet;32,856;2;33,48;Yeniden üretildi;Geçti;60940f7ee427e09072e1acd577e6726e288a11ffa0169d7fb4184d1cf06be569
+assets/audio/museum/ahmet/erdal-inonu.mp3;Ahmet;33,888;2;34,008;Yeniden üretildi;Geçti;b2d7f937e5f756c782c7083921c8e51cfad182350b977c4da750406ee70535a6
+assets/audio/museum/ahmet/farabi.mp3;Ahmet;31,104;2;31,176;Yeniden üretildi;Geçti;dbdada6bd24f3d63442ebcfa9df8f94e900386ca2c74234f25d896b1a7801800
+assets/audio/museum/ahmet/faraday.mp3;Ahmet;29,616;2;29,688;Yeniden üretildi;Geçti;f544d72b019b4f19af55284dfc7d0241cd8c79ba7b220668f92a31e9d5951d97
+assets/audio/museum/ahmet/feryal-ozel.mp3;Ahmet;32,28;2;33,096;Yeniden üretildi;Geçti;b9813764338be29726c3e51c9714afc55dbcfb32d1ff9affc8a866cb3ffcab0d
+assets/audio/museum/ahmet/feza-gursey.mp3;Ahmet;32,136;2;32,304;Yeniden üretildi;Geçti;9ead44e2d8b216ae323fa543de1d3a5614138dc9684ac9a2a1295dce87c76324
+assets/audio/museum/ahmet/galileo.mp3;Ahmet;26,688;1;26,856;Yeniden üretildi;Geçti;91a6a8ca8dd2f8e5db796663b974ad157d37e93eb01ab41bc1a351b731645a52
+assets/audio/museum/ahmet/hawking.mp3;Ahmet;33,912;2;33,84;Yeniden üretildi;Geçti;5cc5c515e2d3933cc004dc3cb85ad557485ce137a2d36daaa31b63c274c41dd8
+assets/audio/museum/ahmet/hezarfen.mp3;Ahmet;32,544;2;32,664;Yeniden üretildi;Geçti;2f4835d6b08a3f55a10d0e90d2f51d7b46be394d28b5589eb62160c35b9c86a4
+assets/audio/museum/ahmet/huygens.mp3;Ahmet;32,784;2;32,904;Yeniden üretildi;Geçti;ba7890cf5ecbcb90524ab1cba3f9ae93496eddceb8f8cfac913e5b63284bad23
+assets/audio/museum/ahmet/ibn-haldun.mp3;Ahmet;33,024;2;33,168;Yeniden üretildi;Geçti;af49d7a39954c0eb386d3271c58faeefe2779e3a53123613f9771c68ce443251
+assets/audio/museum/ahmet/ibn-rusd.mp3;Ahmet;33,168;2;33,432;Yeniden üretildi;Geçti;977e55f105bcbb6185e0466a8ec4aef4141962457686518def34649b877dd0a7
+assets/audio/museum/ahmet/ibn-sina.mp3;Ahmet;30,408;2;30,48;Yeniden üretildi;Geçti;f7c9b70d0b6119906e9105bc9d4fb5c1671d8c9bbf1a1556d838071e79ee492c
+assets/audio/museum/ahmet/ibnul-heysem.mp3;Ahmet;35,256;2;35,616;Yeniden üretildi;Geçti;388a423521d608715d3d617006749fc9607d4bc21ad9044c5bed274c100ed6e5
+assets/audio/museum/ahmet/joule.mp3;Ahmet;35,136;2;32,904;Yeniden üretildi;Geçti;46faed74dde78115994f7117b1cf44bf23f2eca754be835269031f6ed13e01bb
+assets/audio/museum/ahmet/kelvin.mp3;Ahmet;35,976;2;36,696;Yeniden üretildi;Geçti;e2f0051b0369007092bdc8e9def43dff46652e7a3646b3705a8d5df81bddf690
+assets/audio/museum/ahmet/kepler.mp3;Ahmet;29,136;1;29,4;Yeniden üretildi;Geçti;102bbe602de6429c5acc29972ac39e3cdfb04ed6940c863e6865a06915c4ae35
+assets/audio/museum/ahmet/lise-meitner.mp3;Ahmet;28,896;1;28,896;Korundu;Geçti;1493cbefda209711c81dbb2ae4555bf86958f004fa14f5eba2b994e6196c84a0
+assets/audio/museum/ahmet/marie-curie.mp3;Ahmet;29,832;2;29,952;Yeniden üretildi;Geçti;fd8c76f13356efeb825fe6da6e767d6103a84b0a89961a04d7add106a0bcd91f
+assets/audio/museum/ahmet/max-planck.mp3;Ahmet;31,368;2;32,304;Yeniden üretildi;Geçti;31b42370be64c4308e75f7a0298669dac81ea5435837999d7e92d2494f4f9b91
+assets/audio/museum/ahmet/maxwell.mp3;Ahmet;30,12;2;30,144;Yeniden üretildi;Geçti;6781d86848d185a69fe6a512ee0e949bf6804f2c47dbd6086cd8b30987bf5754
+assets/audio/museum/ahmet/mimar-sinan.mp3;Ahmet;34,656;2;34,752;Yeniden üretildi;Geçti;c8c5abedf7628dea99396c988ae71a14ad85a012a935c23aafcb4447ecf8be47
+assets/audio/museum/ahmet/nasiruddin-tusi.mp3;Ahmet;33,768;2;33,624;Yeniden üretildi;Geçti;0fb76dbcbad1e57908359c7e7cfe3eee43239b4d015b5632fc603b7340f6b658
+assets/audio/museum/ahmet/newton.mp3;Ahmet;31,992;2;32,184;Yeniden üretildi;Geçti;b3680ffc4bb3b84e459278f9238d8a53f9951be7c8efad13cd9f6f35b9039e3f
+assets/audio/museum/ahmet/niels-bohr.mp3;Ahmet;27,84;1;27,936;Yeniden üretildi;Geçti;3c870dd3578ed5723a38cb55786ccc47fc3f8a35602002af829863a6aab44d6d
+assets/audio/museum/ahmet/ohm.mp3;Ahmet;36,312;2;36,72;Yeniden üretildi;Geçti;c3e3da6b295466b0b95514b5e4bd82b7dad64db77f3c4a3d52ce8aaef1271e99
+assets/audio/museum/ahmet/omer-hayyam.mp3;Ahmet;32,64;2;32,904;Yeniden üretildi;Geçti;f63d42f7206bb91c027c48cd7b53852a4411279d8faf4e894f6e2f4487530f6f
+assets/audio/museum/ahmet/pascal.mp3;Ahmet;34,656;2;34,368;Yeniden üretildi;Geçti;97e650f76768bebaeded569cd4c0fcde5e73aacacf33d7db710ede8fea754381
+assets/audio/museum/ahmet/piri-reis.mp3;Ahmet;33,024;2;32,904;Yeniden üretildi;Geçti;b5f9d3264de99818d1ee8fa0a25a9aa17e5b6c71cd30e90ec48f5df1d7e2a1e5
+assets/audio/museum/ahmet/richard-feynman.mp3;Ahmet;32,736;2;32,832;Yeniden üretildi;Geçti;68b80bf754a1315e264276407d8e33e43455b49f00891e68c6652c6234883653
+assets/audio/museum/ahmet/rontgen.mp3;Ahmet;33,912;2;34,344;Yeniden üretildi;Geçti;16ab56b2d67e28303331f56eaa6aaafb68970aeb69fe8f927321ab7f2bb9bd4b
+assets/audio/museum/ahmet/rutherford.mp3;Ahmet;33,264;2;33,336;Yeniden üretildi;Geçti;6880d2a377b4bc3b2e2dbbcca676abf48432e4654b162a9aca1cd054c7d20971
+assets/audio/museum/ahmet/takiyuddin.mp3;Ahmet;34,176;2;34,296;Yeniden üretildi;Geçti;cd80064fe6f1bdbd22f351bcc34a269ddff658bb8150884383295b3ab802440f
+assets/audio/museum/ahmet/tesla.mp3;Ahmet;30,216;2;30,384;Yeniden üretildi;Geçti;1d494b28d2e69599c3850e5cdb74637609735e500a6051e1a2d81d634dec3371
+assets/audio/museum/ahmet/ulug-bey.mp3;Ahmet;31,992;2;32,184;Yeniden üretildi;Geçti;525fb6d3ec6e200f465b12305df40417ae93e20a2f0e1dfd6ae6d6c7244eaad1
+assets/audio/museum/emel/ali-kuscu.mp3;Ekin;33,888;2;34,032;Yeniden üretildi;Geçti;9ebfe815a8dc8d6b1a9e760347e84c295704caef738272563debcb4372341852
+assets/audio/museum/emel/ampere.mp3;Ekin;33,48;2;33,408;Yeniden üretildi;Geçti;7d3d441590e8d57eaeb50359ede59a771ec47e66bd3005e3ed00bde0959cd28b
+assets/audio/museum/emel/arsimet.mp3;Ekin;29,904;2;30,024;Yeniden üretildi;Geçti;0f3b063e3e34d1c23489fe147beb34a4cf2ff1051d774b85c18f85e25f520541
+assets/audio/museum/emel/aziz-sancar.mp3;Ekin;32,448;2;32,568;Yeniden üretildi;Geçti;bc193386ace259796a78861f52efce98c1fa83f97b493f56913454b1b9166920
+assets/audio/museum/emel/bernoulli.mp3;Ekin;30,408;2;30,432;Yeniden üretildi;Geçti;baf2cadf655efe4761407e0c6c4494f32fae11429ef291685010e076e31d7b6e
+assets/audio/museum/emel/boyle.mp3;Ekin;31,248;2;31,92;Yeniden üretildi;Geçti;84510dbe9c372b0e8a6b4f4ce6ff75dacc6e063c8027e4f307100702a301102d
+assets/audio/museum/emel/cabir-bin-hayyan.mp3;Ekin;32,64;2;32,808;Yeniden üretildi;Geçti;64cdc326fff548f824feb2fe5987fe3418b98a49e7476188db8ab6f0cb4b9c43
+assets/audio/museum/emel/cahit-arf.mp3;Ekin;33,768;2;33,888;Yeniden üretildi;Geçti;679a4970c7cab6f584079923db7f3bb7918f99f5f6da4c78ada4f9d92f5f4a2c
+assets/audio/museum/emel/coulomb.mp3;Ekin;36,312;2;35,712;Yeniden üretildi;Geçti;5a4d9ff9b07ca93c826226a3a3e96c2e679c375042176782d77a7ae77e1ee8db
+assets/audio/museum/emel/einstein.mp3;Ekin;31,368;2;33,048;Yeniden üretildi;Geçti;03d524c0154e527c21ed77754609c24122bd72ebc3049d6705c2ba48aca84a94
+assets/audio/museum/emel/el-battani.mp3;Ekin;34,632;2;34,776;Yeniden üretildi;Geçti;f06cacaf31f6f6b6485080da92b54f1d2db04b58f1acd19f5a751d5f7dbe440b
+assets/audio/museum/emel/el-biruni.mp3;Ekin;33,888;2;34,128;Yeniden üretildi;Geçti;8f2de08e279b7f26e0caf757ce2c84d978c072dcc7f14f216060c47f859f907f
+assets/audio/museum/emel/el-cezeri.mp3;Ekin;32,136;2;32,232;Yeniden üretildi;Geçti;0be9fa30576926486e2d705a2394c1abfd288fa894b9b502867b271e00c251c8
+assets/audio/museum/emel/el-fergani.mp3;Ekin;32,544;2;32,808;Yeniden üretildi;Geçti;711b7d3aa2f0607952f98f7fbe527a6a372cbe2a46ca22e6f5577d94cc845c38
+assets/audio/museum/emel/el-harizmi.mp3;Ekin;32,4;2;33,336;Yeniden üretildi;Geçti;696621298adb535381af89b02784730c1732807290f71d8b35b8f90bdb54f080
+assets/audio/museum/emel/el-kindi.mp3;Ekin;31,464;2;32,136;Yeniden üretildi;Geçti;c54b3c4953f398f185c9151e0618480f04a681ebf8991b59a6b6a07c19296872
+assets/audio/museum/emel/erdal-inonu.mp3;Ekin;33,744;2;33,816;Yeniden üretildi;Geçti;7b4e173f782bcd4a9515b2343f9dbaeb1b7eef918850b15c1dcfbdcd2bd5ecac
+assets/audio/museum/emel/farabi.mp3;Ekin;30,168;2;30,024;Yeniden üretildi;Geçti;b165915188baccb2772fc0d3ccfde1b8c8bd4fc3c578ba2d60e7a477bc16d644
+assets/audio/museum/emel/faraday.mp3;Ekin;29,88;2;29,928;Yeniden üretildi;Geçti;c24591e3ebd1b92eed5881dc0da9e5ad681186d51ebb0422176c08904c190295
+assets/audio/museum/emel/feryal-ozel.mp3;Ekin;31,944;2;32,76;Yeniden üretildi;Geçti;06ffadc2cbbb98ac029f1a91aae4f631a8c45f277cb07f834ee91ea8fffdc099
+assets/audio/museum/emel/feza-gursey.mp3;Ekin;32,568;2;32,712;Yeniden üretildi;Geçti;969353e5ea0f7ef4139b2ed17c0dcfc90ab0618d8bdbd5608cfb3bcbc767c6d5
+assets/audio/museum/emel/galileo.mp3;Ekin;26,712;1;26,928;Yeniden üretildi;Geçti;3bb7dd8f0d7a475d619c9da51039ba66ffbee5dfbe0551b408015acac12a8fa4
+assets/audio/museum/emel/hawking.mp3;Ekin;32,904;2;32,952;Yeniden üretildi;Geçti;ad3c422176ae4bfb5a59960aaee38f27632520f363c788a658a6cba0d90e0b20
+assets/audio/museum/emel/hezarfen.mp3;Ekin;32,328;2;32,4;Yeniden üretildi;Geçti;fba4b768e150dd6fc4a5ef6e6461bf6457ae3ce25df213bf24197f67ee5b4d2a
+assets/audio/museum/emel/huygens.mp3;Ekin;32,184;2;32,352;Yeniden üretildi;Geçti;f55b95a091b7c4cbe06222e5c1ec8dadd5fe54baa14ecb802fba690920c331de
+assets/audio/museum/emel/ibn-haldun.mp3;Ekin;32,52;2;32,856;Yeniden üretildi;Geçti;5daf9fa6a309fd3464438504b7cc04a740dc1d638cbe6db51a30ae495cd6af36
+assets/audio/museum/emel/ibn-rusd.mp3;Ekin;32,832;2;33,024;Yeniden üretildi;Geçti;66167cf302578ed3d6e90993d7bb00f78351201cad7355ca10ec24b5baabe6f1
+assets/audio/museum/emel/ibn-sina.mp3;Ekin;29,472;1;29,784;Yeniden üretildi;Geçti;c136706ce49106c8004286788fc20550b1ceb095af632f569ff1d7cad3d7b735
+assets/audio/museum/emel/ibnul-heysem.mp3;Ekin;34,632;2;34,968;Yeniden üretildi;Geçti;af5e5c6279dde004e96bb84fd4db6f91933bd5714d35d8da88b3b719ca39afb1
+assets/audio/museum/emel/joule.mp3;Ekin;34,512;2;32,184;Yeniden üretildi;Geçti;71cd3eeca95b5f3e59c0b1816918897763519b427449545df48bd32554d042b0
+assets/audio/museum/emel/kelvin.mp3;Ekin;35,832;2;36,72;Yeniden üretildi;Geçti;83131714eba0a63a6b2349bc321dccd7aa345006f85e97bcc4731fb18d059156
+assets/audio/museum/emel/kepler.mp3;Ekin;29,28;1;29,64;Yeniden üretildi;Geçti;d4ef68b12ea398a2d58117db1ffd5be9f20b09c45411e4c334d45c2ecd0cd8a9
+assets/audio/museum/emel/lise-meitner.mp3;Ekin;28,296;1;28,296;Korundu;Geçti;54df2da68efbf261e47e48ed65799a7e48070b87854da6b4b31668bc7cfd0a23
+assets/audio/museum/emel/marie-curie.mp3;Ekin;30,144;2;30,264;Yeniden üretildi;Geçti;8538a9cf8cf4386b47eb8890d9a1bc40ff68be7e30460a39acf6598064c40468
+assets/audio/museum/emel/max-planck.mp3;Ekin;31,392;2;32,112;Yeniden üretildi;Geçti;54aecb52e93659986e1e42056b56c459c40178f03445b5e195b2286c7d6c1048
+assets/audio/museum/emel/maxwell.mp3;Ekin;30,12;2;30,096;Yeniden üretildi;Geçti;1fec20d12a837451de4297684240480875367b3c4506dbbf6e0be75a99b9b48f
+assets/audio/museum/emel/mimar-sinan.mp3;Ekin;33,96;2;34,08;Yeniden üretildi;Geçti;2b6c646f2415ca28235b38d9ea7fe5be1e886b558d8acf9dcd59d7d849249f46
+assets/audio/museum/emel/nasiruddin-tusi.mp3;Ekin;33,312;2;33,288;Yeniden üretildi;Geçti;a5fea5436a44a4288440089bdb5b231ca240b51f57a114b63038fd6941aeb9b9
+assets/audio/museum/emel/newton.mp3;Ekin;31,68;2;31,752;Yeniden üretildi;Geçti;bcdf84d16df18ca509d368abb4c68c2433b8a8dc26e186eedad897e4554b2283
+assets/audio/museum/emel/niels-bohr.mp3;Ekin;27,744;1;27,84;Yeniden üretildi;Geçti;03dbbf3493e85ddb69f4086998831175f4163b28f03c8998d23a5b5983d41765
+assets/audio/museum/emel/ohm.mp3;Ekin;36,36;2;36,384;Yeniden üretildi;Geçti;1d7e03c58cf4838f3ccf263ccee100b7f7684d267d1588b4f0795b920588f97d
+assets/audio/museum/emel/omer-hayyam.mp3;Ekin;33,192;2;33,288;Yeniden üretildi;Geçti;9bb88dc818cb01573f70af6e32dc8a64a74f6516fe966b935492f495894d5f18
+assets/audio/museum/emel/pascal.mp3;Ekin;33,792;2;33,408;Yeniden üretildi;Geçti;2f6dcfc724ea595788bd0bf32ab77a1c9016cd35d9ca9c06eb5776a4cc0f8ebf
+assets/audio/museum/emel/piri-reis.mp3;Ekin;31,44;2;31,416;Yeniden üretildi;Geçti;0190e3989b8ed02482794db888ed4b60efb0c81b240ae8b9f1d83c6b576d2737
+assets/audio/museum/emel/richard-feynman.mp3;Ekin;32,928;2;33,24;Yeniden üretildi;Geçti;f43bb712c7f148eba787780a65b8b654e9ba32f6106afdc4076626ff56dc170c
+assets/audio/museum/emel/rontgen.mp3;Ekin;32,928;2;33,144;Yeniden üretildi;Geçti;d4fa081c51c741507c6b81b2a1f4fb69f30e949ce241fc9ae101e8005a2679c8
+assets/audio/museum/emel/rutherford.mp3;Ekin;31,536;2;31,68;Yeniden üretildi;Geçti;24410b08c069863686a5da43edf5ad3c4346ce99c5b45ca825bfd558ec027abb
+assets/audio/museum/emel/takiyuddin.mp3;Ekin;33,696;2;33,84;Yeniden üretildi;Geçti;c363b4255367274326a6df7f666b6022e29019a80a6e11069e62055422373977
+assets/audio/museum/emel/tesla.mp3;Ekin;29,496;1;29,784;Yeniden üretildi;Geçti;481c3a8653f526b24b10d11f8e2361ca3ae6f1778420a92d1dedec939ee902dd
+assets/audio/museum/emel/ulug-bey.mp3;Ekin;32,832;2;32,976;Yeniden üretildi;Geçti;a7dc01ed468ec98e1250742df427dd6dc685ed86ea37bb9c505783ee674d8516
+assets/audio/tr-ahmet/fiz-10-1-1-destek.mp3;Ahmet;37,056;2;37,056;Korundu;Geçti;a0abc15bc7ffdeb0f115dca66ff588670c593c0bb3a00c41831c1aafbbf92b0d
+assets/audio/tr-ahmet/fiz-10-1-1.mp3;Ahmet;42,72;2;42,864;Yeniden üretildi;Geçti;b6df4ee931cc8b792d3acbbf0abad8df41915668d1ea5aebf8c22478cb9bd35d
+assets/audio/tr-ahmet/fiz-10-1-2.mp3;Ahmet;38,664;2;38,664;Korundu;Geçti;1c941af3b725aadeb425daa9c1685b30bdf5831a48c645cd1fee8d756df3f1ef
+assets/audio/tr-ahmet/fiz-10-1-3-fren.mp3;Ahmet;38,256;2;38,256;Korundu;Geçti;9fc7f6ce49e21aef8bccbb3a4f06d4405eaac95633a228840dde11f6f1f43a96
+assets/audio/tr-ahmet/fiz-10-1-3-zengin.mp3;Ahmet;39,528;2;39,528;Yeniden üretildi;Geçti;ae8da37067fff124a4123099cc9f96e15a95137b47f29bd45dccf8123876cbc9
+assets/audio/tr-ahmet/fiz-10-1-3.mp3;Ahmet;47,088;2;48,12;Yeniden üretildi;Geçti;442671b0f336c8fa830bde7db8ab8c9375965e8fc7c04e0195a1ed825894e3be
+assets/audio/tr-ahmet/fiz-10-2-1-destek.mp3;Ahmet;45,936;2;45,72;Yeniden üretildi;Geçti;3d72b36a9ca8223ca7bbf8948f6aa8d4f37510cb9dca7c012ec0f3e7dc238e69
+assets/audio/tr-ahmet/fiz-10-2-1.mp3;Ahmet;42,0;2;41,88;Yeniden üretildi;Geçti;7f8653ccd9e1707aac92f84398ae15ae2a55bed68cfcd6c1b0fe0c808ff99301
+assets/audio/tr-ahmet/fiz-10-2-2.mp3;Ahmet;37,224;2;37,224;Korundu;Geçti;34c625fd17099d89c27a1ad96ddf616a7dbaedcb07030f490270ac4b00b8a32e
+assets/audio/tr-ahmet/fiz-10-2-3.mp3;Ahmet;38,976;2;38,976;Korundu;Geçti;e8ab14a9db354cfbb354e7229c7588b7cb61f89a09b72a51bbb0b775739803ce
+assets/audio/tr-ahmet/fiz-10-2-4.mp3;Ahmet;44,112;2;44,112;Korundu;Geçti;896470025fff7f99c06333d517450fc482958c490b29599895e8c9d24fe972e3
+assets/audio/tr-ahmet/fiz-10-2-5-zengin.mp3;Ahmet;49,776;2;52,56;Yeniden üretildi;Geçti;6b9ea741fffa4d987ae87cdbe91b0b66585ff9ae75beb2160483ca173e5212a4
+assets/audio/tr-ahmet/fiz-10-2-5.mp3;Ahmet;49,992;2;49,992;Korundu;Geçti;a7823cee3e6c795cccfa024d596a4c8da7cc5a60a78704f07e3e4cfadb2225de
+assets/audio/tr-ahmet/fiz-10-3-1.mp3;Ahmet;44,736;2;44,736;Korundu;Geçti;5c356916bbb7e28b6c659f0910bc936381d693e90142c766b11af550dce7ab73
+assets/audio/tr-ahmet/fiz-10-3-2-destek.mp3;Ahmet;46,032;2;45,576;Yeniden üretildi;Geçti;6da07d717a3f0c8f18395c4ec0e470aea5aee265ad4e3a715748573f2b65484c
+assets/audio/tr-ahmet/fiz-10-3-2.mp3;Ahmet;45,12;2;45,288;Yeniden üretildi;Geçti;11710be40aea0f7d3fc5def8ba904dbd5ca1f680c03634f09cb04fc9d591b9fc
+assets/audio/tr-ahmet/fiz-10-3-3-direnc.mp3;Ahmet;35,592;2;35,592;Korundu;Geçti;e60f916f0fb843043c1ad1c9a763b1898f9109b65d6fdd5b424abae369642452
+assets/audio/tr-ahmet/fiz-10-3-3-zengin.mp3;Ahmet;39,864;2;42,696;Yeniden üretildi;Geçti;1cdc875eae97c723651d7e4cc669a4ff94062e1548667f30feb731fde0b27e36
+assets/audio/tr-ahmet/fiz-10-3-3.mp3;Ahmet;41,328;2;42,096;Yeniden üretildi;Geçti;a4a35fbd2a6ff1d888e80fd7db5a6da6018af95af82682d3c8af984b8a28e5f3
+assets/audio/tr-ahmet/fiz-10-3-4-destek.mp3;Ahmet;36,432;2;36,432;Korundu;Geçti;c19e0ff030f9679c4247a998bff565130fb5aa449d2c6aaf2eb105a020f0cd19
+assets/audio/tr-ahmet/fiz-10-3-4-lamba.mp3;Ahmet;38,424;2;38,424;Korundu;Geçti;af78c0d744d4d22c43fca41dab061dba282367ece86a1a054f75333e618ed350
+assets/audio/tr-ahmet/fiz-10-3-4-olcum.mp3;Ahmet;36,216;2;36,216;Korundu;Geçti;67697e6ca193bfe9b579b7cd78b45b6e882e622a324bc070257fe8fe8824ca97
+assets/audio/tr-ahmet/fiz-10-3-4-zengin.mp3;Ahmet;39,216;2;39,312;Yeniden üretildi;Geçti;6362a6646838dd0da652c4960ac77b2de585ab17a011f70fe9000a197150186e
+assets/audio/tr-ahmet/fiz-10-3-4.mp3;Ahmet;40,728;2;40,536;Yeniden üretildi;Geçti;3dc06bf65383b5aacd85263f8579757b2ad2ec3f6d8fb06cc37799c3e20351b3
+assets/audio/tr-ahmet/fiz-10-3-5-zengin.mp3;Ahmet;35,208;2;34,488;Yeniden üretildi;Geçti;a9916686fbd9911d7c702a27e7f7a44292a46ad8a26c11cf02e917db132695a1
+assets/audio/tr-ahmet/fiz-10-3-5.mp3;Ahmet;39,288;2;39,288;Korundu;Geçti;c0ee6fb9fb365438461b855108861685822df2e38a519b4ef6fb95ccc58ec3d7
+assets/audio/tr-ahmet/fiz-10-3-6.mp3;Ahmet;40,656;2;40,656;Korundu;Geçti;ef92a09753042b7c10d99524c9cbf202da854fc03d1f48737141d7a734a3ee02
+assets/audio/tr-ahmet/fiz-10-3-7.mp3;Ahmet;40,68;2;40,68;Korundu;Geçti;0e2b2521b9e601c0fd77ec869fa1f41dd711c32f3570dfc3d399f52088e8c013
+assets/audio/tr-ahmet/fiz-10-4-1-zengin.mp3;Ahmet;39,168;2;40,776;Yeniden üretildi;Geçti;8f6cccefdd3dd2743cab7f6856e941e596c5e29984dba7f83fe9e71a0ca3ab63
+assets/audio/tr-ahmet/fiz-10-4-1.mp3;Ahmet;37,128;2;37,128;Korundu;Geçti;2c8bfb0e0b4a4dbedd3fc2a103c509839cbd387bd2b356c20c69dbee66bb5642
+assets/audio/tr-ahmet/fiz-10-4-2-destek.mp3;Ahmet;39,144;2;39,144;Yeniden üretildi;Geçti;d968586da4d35e0e9853867167680abb138c6e2eca505ed31ca6952bd446a56f
+assets/audio/tr-ahmet/fiz-10-4-2.mp3;Ahmet;39,576;2;39,576;Korundu;Geçti;ac94bf7787f294fb04d83a9735800a71ea3aace6aa9454342c86c6f22b1ebdcd
+assets/audio/tr-ahmet/fiz-10-4-3.mp3;Ahmet;43,392;2;43,392;Yeniden üretildi;Geçti;af7fc419de25163ee58b11f9a4511fcbae971e86f66664136ee0906d460c30d3
+assets/audio/tr-ahmet/fiz-10-4-4-girisim.mp3;Ahmet;37,128;2;37,128;Korundu;Geçti;7a976f817bce56ca61221d2f10ad92ff1e9db1fdc20e09554ad82b35f614dd9b
+assets/audio/tr-ahmet/fiz-10-4-4-ortam.mp3;Ahmet;40,32;2;40,2;Yeniden üretildi;Geçti;12e721334a0c1f172158ff50947c37c7961c7b754084ac05022ee8e0f97e3b57
+assets/audio/tr-ahmet/fiz-10-4-4.mp3;Ahmet;41,4;2;41,4;Yeniden üretildi;Geçti;d2f15d928280d2aa03b598366b0bdcb09acdcf9fd494d75279bb7d8ded7b0ade
+assets/audio/tr-ahmet/fiz-10-4-5.mp3;Ahmet;37,8;2;37,8;Korundu;Geçti;2403b7dc24906c294fea4d55ab0e61dd26f673bc97bf030bd47e789eff91af0d
+assets/audio/tr-ahmet/fiz-10-4-6-doppler.mp3;Ahmet;37,152;2;38,352;Yeniden üretildi;Geçti;a952de366dc9481df4f18c03aad7f9ec316f269029d4bbeed2e106852a9e2027
+assets/audio/tr-ahmet/fiz-10-4-6-ses.mp3;Ahmet;40,2;2;40,2;Korundu;Geçti;37c15c01f8f7630066e2d35d9c4c079744eed74f2f58aa91cf31b97704ff6c61
+assets/audio/tr-ahmet/fiz-10-4-6-zengin.mp3;Ahmet;41,256;2;43,44;Yeniden üretildi;Geçti;890a01c40bde68fdfd38bfd7e01a629c2c666e6fe82ff2fb27aa0045fd45ee77
+assets/audio/tr-ahmet/fiz-10-4-6.mp3;Ahmet;44,76;2;44,76;Korundu;Geçti;a49ef231c8e88ae3da23aa3592f667cc1eb3cfbde661d537fc4cb9e9b53ce686
+assets/audio/tr-ahmet/fiz-10-4-7.mp3;Ahmet;43,128;2;43,152;Yeniden üretildi;Geçti;3d18bbede5cbcd76952e5da41beca0ecc2d61930fe0eecafad4d770eec34c4f8
+assets/audio/tr-ahmet/fiz-11-1-1-vakum.mp3;Ahmet;38,304;2;38,304;Korundu;Geçti;b0ea10cd374958b08d61d5a1858ee0be7ab4bd9ea2f1165330f20a415089f283
+assets/audio/tr-ahmet/fiz-11-1-1.mp3;Ahmet;36,72;2;36,72;Korundu;Geçti;c422e2a406f07c20c9461f6a23c10594fb2fbd9172552f9ce71c5808d4c613c5
+assets/audio/tr-ahmet/fiz-11-1-10-kepler.mp3;Ahmet;38,088;2;38,088;Korundu;Geçti;9eb5226663b37f32efa59a2f1ab6694565c1e848ec8aabbdba0d103ec5bc896b
+assets/audio/tr-ahmet/fiz-11-1-10-zengin.mp3;Ahmet;47,904;2;51,192;Yeniden üretildi;Geçti;79c8847bdb7807501e5de056963be17239c0897ab3c55d677eb0b24200f0cd33
+assets/audio/tr-ahmet/fiz-11-1-10.mp3;Ahmet;38,496;2;38,496;Korundu;Geçti;48d60df23f7dcc5096ab3634def3b3138aa868a4baf3cc3e72e9f99b062802a7
+assets/audio/tr-ahmet/fiz-11-1-11-konik.mp3;Ahmet;37,848;2;37,848;Korundu;Geçti;25eb333220b072683e9bb6893b539c8e5fe553385cef8ead6dff452b8a257ab2
+assets/audio/tr-ahmet/fiz-11-1-11-silindir.mp3;Ahmet;35,928;2;35,928;Korundu;Geçti;245f9606daa851ae45ce80ee0b3023cf94a5cfafcf487efc060d63dba1a6058d
+assets/audio/tr-ahmet/fiz-11-1-11-yatay.mp3;Ahmet;33,84;2;33,84;Korundu;Geçti;5ebe11764ce9b6a5d904d86a871798f96e86f38345e9722506ccfb576663ec93
+assets/audio/tr-ahmet/fiz-11-1-2-destek.mp3;Ahmet;49,656;2;49,584;Yeniden üretildi;Geçti;ecdcc2c2e55a5d9933e4cafecd9fe0de9e44e41905d53b04d26e4841c3d93be7
+assets/audio/tr-ahmet/fiz-11-1-2-dusey.mp3;Ahmet;36,624;2;36,624;Korundu;Geçti;0643deefcbe0f2714d854810db899fce25e766d92cfccdddee9d5b03d0ef1dda
+assets/audio/tr-ahmet/fiz-11-1-2-zengin.mp3;Ahmet;40,824;2;43,008;Yeniden üretildi;Geçti;82446acb8b1d1b41e32894d271a02949438a24706a9ad791056f0eaf6f350771
+assets/audio/tr-ahmet/fiz-11-1-2.mp3;Ahmet;38,496;2;39,384;Yeniden üretildi;Geçti;8dd94807af27604ae7dc7b88ea763cc213c37949a9dfcb8760bb72cf42d8e303
+assets/audio/tr-ahmet/fiz-11-1-3-destek.mp3;Ahmet;36,408;2;36,432;Yeniden üretildi;Geçti;ee8dabef9c7dcaaf7b334f385047f64097fabda0b34fdfa084c259be08b15bbd
+assets/audio/tr-ahmet/fiz-11-1-3-egik.mp3;Ahmet;38,856;2;38,856;Korundu;Geçti;d523e6936b05a6fdc0bc0fcaebda136ac5d07b4a79fa70c8d5f482b16c811a9f
+assets/audio/tr-ahmet/fiz-11-1-3-zengin.mp3;Ahmet;41,976;2;41,976;Korundu;Geçti;2bc2cf609b77cab373afd95a636c073381279f570c6c7e16c48b934d7a9a90db
+assets/audio/tr-ahmet/fiz-11-1-3.mp3;Ahmet;41,76;2;41,664;Yeniden üretildi;Geçti;1f4ff71194c582b8289e24b59bc55ed845e49ea6a8ac63962099d0adecbb9c23
+assets/audio/tr-ahmet/fiz-11-1-4-destek.mp3;Ahmet;39,336;2;39,624;Yeniden üretildi;Geçti;eacf578720e8202e62d0b6e1f496c8ba91f023c143f4ea471059faa08a18cd65
+assets/audio/tr-ahmet/fiz-11-1-4.mp3;Ahmet;50,208;2;48,264;Yeniden üretildi;Geçti;265e589c48818bf6ad6329be3e659d42ae17063e9f2867c83635e937707ffe5d
+assets/audio/tr-ahmet/fiz-11-1-5-asansor.mp3;Ahmet;35,496;2;35,496;Korundu;Geçti;d98f1a7f9c9b074eb16053aed578ad82ec9f8194495b8703c04bcd7810219a86
+assets/audio/tr-ahmet/fiz-11-1-5.mp3;Ahmet;34,2;2;34,2;Korundu;Geçti;93088c6d4600c279883a7b14b4d565aabc899cf5d84b7967c4098794880771e4
+assets/audio/tr-ahmet/fiz-11-1-6.mp3;Ahmet;38,616;2;38,616;Korundu;Geçti;5b03f4e7c06fe2b9d8b346554e7f99d4780b80d55e1458b42118529e1aec0449
+assets/audio/tr-ahmet/fiz-11-1-7.mp3;Ahmet;40,464;2;40,512;Yeniden üretildi;Geçti;05ad586b313c8400f9899b45ed963122ba2965222d28e42b43071f3c45d47a23
+assets/audio/tr-ahmet/fiz-11-1-8.mp3;Ahmet;35,4;2;35,4;Korundu;Geçti;419c662abe8e04df8c6f908b53dd7aa4826b01046d1544253a8d4975c0872d56
+assets/audio/tr-ahmet/fiz-11-1-9-zengin.mp3;Ahmet;34,248;2;34,248;Yeniden üretildi;Geçti;e88a99cb678fa0e50e71b5dfce87b32c72dc2229b17ff52b5ca509e5d7e04674
+assets/audio/tr-ahmet/fiz-11-1-9.mp3;Ahmet;35,976;2;35,976;Korundu;Geçti;7b15524edf0ed30e6076b12fd1eb1635aad5bbd8bd200b7939f3272520b539f0
+assets/audio/tr-ahmet/fiz-11-2-1-elektroskop.mp3;Ahmet;37,968;2;37,968;Korundu;Geçti;3613e7e696ab8e86bdb3c7516209e9f60ec9d748909b465adfe9b1343e7ca8b8
+assets/audio/tr-ahmet/fiz-11-2-1.mp3;Ahmet;38,664;2;38,28;Yeniden üretildi;Geçti;d5f120fb011395cf06a3a885aaef7f67c27cf6edb72b3a6905774e875ec23bbd
+assets/audio/tr-ahmet/fiz-11-2-10.mp3;Ahmet;40,2;2;40,2;Yeniden üretildi;Geçti;5307a828db2ad9a929bf5fa47dab545b486f4db7cd6af131973886267e985729
+assets/audio/tr-ahmet/fiz-11-2-11-ozinduksiyon.mp3;Ahmet;64,056;3;66,384;Yeniden üretildi;Geçti;2b83451ffa52d80c19b7c04865e9cc78c7735025a7bbcc0f28ac6619d52f5b14
+assets/audio/tr-ahmet/fiz-11-2-11-ray.mp3;Ahmet;38,4;2;38,4;Korundu;Geçti;db4bc104b7dac280b5763259cd8ed76493c0c59c555b52202650a261776ca6d4
+assets/audio/tr-ahmet/fiz-11-2-11-zengin.mp3;Ahmet;44,76;2;44,928;Yeniden üretildi;Geçti;229197bdc34482c596e3713ccece9c25b023d2482d1fd3775ee43ba983cf1fbc
+assets/audio/tr-ahmet/fiz-11-2-11.mp3;Ahmet;38,784;2;39,384;Yeniden üretildi;Geçti;f267076ce448da4e930dd0e023db0b63b18bdb5c256eeee1a96315c3086e0f95
+assets/audio/tr-ahmet/fiz-11-2-12.mp3;Ahmet;35,52;2;35,52;Korundu;Geçti;11becf5caf52d9fe7430f7bad860e156bab0bd57562d81bedbd20ec175f6515b
+assets/audio/tr-ahmet/fiz-11-2-13-iletim.mp3;Ahmet;38,016;2;38,016;Korundu;Geçti;6e66a7a85c30fa77254fb17d355cfd52a6fc9925c0bd7c8c03cc928a0a7426e8
+assets/audio/tr-ahmet/fiz-11-2-13.mp3;Ahmet;39,984;2;42,456;Yeniden üretildi;Geçti;2b0d0d60e1bd684261e5fabd43f0b338c4adb5139055e8a76c95426c69ffffb9
+assets/audio/tr-ahmet/fiz-11-2-2-zengin.mp3;Ahmet;33,936;2;33,888;Yeniden üretildi;Geçti;d2353fa0f1e64484404c22ea7ae8ed0ace5ddd06262c47449e5d69c8bb9cf1f9
+assets/audio/tr-ahmet/fiz-11-2-2.mp3;Ahmet;37,008;2;37,2;Yeniden üretildi;Geçti;44bfcbb122b611f078381e863451ad646aac42b277cd726f1a55219a17dba691
+assets/audio/tr-ahmet/fiz-11-2-3.mp3;Ahmet;44,4;2;44,376;Yeniden üretildi;Geçti;499b6e9896a542dd8cf133ba062337aa07a05e04261229737a055f4c1e28de07
+assets/audio/tr-ahmet/fiz-11-2-4-zengin.mp3;Ahmet;42,936;2;47,4;Yeniden üretildi;Geçti;f327a8a99b417d03b08fcdc2890a6d3dc42e42d5aa8690db558eb4e0fb6fcef0
+assets/audio/tr-ahmet/fiz-11-2-4.mp3;Ahmet;37,464;2;38,04;Yeniden üretildi;Geçti;bfd94d8a6231112cdfe6d75e1e4c0e5bf83283735162008b7e5448297b136c36
+assets/audio/tr-ahmet/fiz-11-2-5.mp3;Ahmet;36,456;2;36,456;Korundu;Geçti;4902898df728d36083a5783f608091fef04153c85d497834902ef4697ee22a3a
+assets/audio/tr-ahmet/fiz-11-2-6.mp3;Ahmet;36,768;2;36,768;Korundu;Geçti;b2e7c773be9b3697b04de54772b7f9a5f94e1c4ae9524e39d3a3f56a17320497
+assets/audio/tr-ahmet/fiz-11-2-7.mp3;Ahmet;41,904;2;41,904;Korundu;Geçti;251989f1fefec43697b46ef1478d9eaffec66f153a50d204f03759f086344142
+assets/audio/tr-ahmet/fiz-11-2-8-lorentz.mp3;Ahmet;38,088;2;37,992;Yeniden üretildi;Geçti;002cef728e652ad9cfd014b4688d5eab872f6f3a218eaf49e5476fbd7b6fc375
+assets/audio/tr-ahmet/fiz-11-2-8-paralel.mp3;Ahmet;38,256;2;38,256;Korundu;Geçti;1ae7d8b28c648f63ce70100a2796a10cca97a85b5b935c8f801a033c0ac019d5
+assets/audio/tr-ahmet/fiz-11-2-8.mp3;Ahmet;39,72;2;39,72;Yeniden üretildi;Geçti;9eb9447e81816244b4a1f48f98146bab75d35bd69d7efdfdf1f3b4b58fee42cb
+assets/audio/tr-ahmet/fiz-11-2-9.mp3;Ahmet;43,608;2;43,608;Korundu;Geçti;6b4abf9f51b5662683c99e7eb73537d4c12d8d636fb56f538907018d32b7db6f
+assets/audio/tr-ahmet/fiz-11-3-1-golge.mp3;Ahmet;58,608;3;59,112;Yeniden üretildi;Geçti;b17663af84e7dbd32c9f14bb83dc02d127dbcda47386e0a3b089d85917a373f6
+assets/audio/tr-ahmet/fiz-11-3-1.mp3;Ahmet;40,008;2;40,008;Korundu;Geçti;0abd97862e88988df1acce4d0632f2dbc4512674c0c94e33d781530d9719e74f
+assets/audio/tr-ahmet/fiz-11-3-10-goz.mp3;Ahmet;36,312;2;36,312;Korundu;Geçti;981e8408bb98732ac62210353560a6d8ddfc6c3ba2af788844f4d6d78847b5e2
+assets/audio/tr-ahmet/fiz-11-3-10-zengin.mp3;Ahmet;44,184;2;47,736;Yeniden üretildi;Geçti;010f549dfa98d02f431cee8d672ff21639ccfa00e717fe326f7017ff2c9b7c79
+assets/audio/tr-ahmet/fiz-11-3-10.mp3;Ahmet;40,152;2;47,784;Yeniden üretildi;Geçti;15554264e7a307b44db07c2a0c50be33ee711cf795f132e928f661c4ed8c7727
+assets/audio/tr-ahmet/fiz-11-3-2.mp3;Ahmet;43,536;2;43,536;Korundu;Geçti;b34bec3d32bb22d7a748b7aff3ecbd8b0eade791a49e231ab85275f394f3b0cd
+assets/audio/tr-ahmet/fiz-11-3-3.mp3;Ahmet;40,368;2;40,368;Yeniden üretildi;Geçti;1e88cd325b8fcaafd5d7cff39d8820c2b34f923de3696802e4a60c5dd92929f3
+assets/audio/tr-ahmet/fiz-11-3-4-destek.mp3;Ahmet;35,856;2;35,856;Korundu;Geçti;034c4eb76316acbec55f6ef47277f55ac547b54df66f0d261df8cf0b882e3cd0
+assets/audio/tr-ahmet/fiz-11-3-4.mp3;Ahmet;42,624;2;42,576;Yeniden üretildi;Geçti;c907bb6c1abbea7856446f839a59a6204550ce408faff958ab971e4cda2aaf0f
+assets/audio/tr-ahmet/fiz-11-3-5-destek.mp3;Ahmet;47,496;2;50,28;Yeniden üretildi;Geçti;d6dff6e2e0d0cb0450ea36dd8e66a3fc293830b9883ab5897bff616ed613258b
+assets/audio/tr-ahmet/fiz-11-3-5-zengin.mp3;Ahmet;42,6;2;45,912;Yeniden üretildi;Geçti;8d08536ee7f17f9c0ecf0ac63623915ffb96047642b5efe2786d69c0098226b0
+assets/audio/tr-ahmet/fiz-11-3-5.mp3;Ahmet;35,952;2;38,76;Yeniden üretildi;Geçti;6bf9e8ff814df4f0f6d2f6454660371ff816672cec716e46f362eb701d7d54bc
+assets/audio/tr-ahmet/fiz-11-3-6.mp3;Ahmet;35,328;2;35,328;Korundu;Geçti;0a980ea34c8b12ae83ce92b743d7b73ccc1004bfad3cbd124957c60e32ac4683
+assets/audio/tr-ahmet/fiz-11-3-7.mp3;Ahmet;35,784;2;35,784;Korundu;Geçti;a20b0674a579f75c08aa7c688d93b6bf080f5d7133577085e79a570a9aed0217
+assets/audio/tr-ahmet/fiz-11-3-8.mp3;Ahmet;41,784;2;41,784;Korundu;Geçti;a10c329450d1265f1b6f4e81192bb6132c5530f0a3c973009da0f02ded3da0e0
+assets/audio/tr-ahmet/fiz-11-3-9.mp3;Ahmet;42,576;2;42,576;Yeniden üretildi;Geçti;c07fcb4dccd0d689f2eaef5cfd3bbb900c460111b8112ddfe3332a2d04037596
+assets/audio/tr-ahmet/fiz-12-1-1-destek.mp3;Ahmet;36,408;2;36,408;Korundu;Geçti;6f880d08873471802b6db6e0c55a5cca35fc72cf0f411a80509c3ad606067a82
+assets/audio/tr-ahmet/fiz-12-1-1-makineler.mp3;Ahmet;46,488;2;46,488;Yeniden üretildi;Geçti;7da335216be9e080d1c9e3dd9f464af66aa145c81322eba227aea6e49233e638
+assets/audio/tr-ahmet/fiz-12-1-1.mp3;Ahmet;41,304;2;40,92;Yeniden üretildi;Geçti;cfff3e55c5ad103d0da8eedc83cdeb448f39730f5bd66b79aacbf909c9e1aab2
+assets/audio/tr-ahmet/fiz-12-1-2.mp3;Ahmet;40,728;2;40,752;Yeniden üretildi;Geçti;8e82c4815ada43ed85a17f6780c70f6c0bbf53dcc217846ba9e841c540a0ac89
+assets/audio/tr-ahmet/fiz-12-1-3-zengin.mp3;Ahmet;42,624;2;45,12;Yeniden üretildi;Geçti;d2721099b529aa16c162e175cdd1003704196c2a9f8ab23b321a86145f01e203
+assets/audio/tr-ahmet/fiz-12-1-3.mp3;Ahmet;47,328;2;48,432;Yeniden üretildi;Geçti;beed3d309cf14c407150a85b584004a27c8c3a646bd4d1b9d925af631ea82870
+assets/audio/tr-ahmet/fiz-12-1-4-zengin.mp3;Ahmet;48,12;2;48,576;Yeniden üretildi;Geçti;e0149e358f25f5b7dffde11d6ea6bce66f439feb18ed302af86f42f54c65201e
+assets/audio/tr-ahmet/fiz-12-1-4.mp3;Ahmet;38,208;2;37,896;Yeniden üretildi;Geçti;87afb72636c28c5a6c35aae0bbed6e6b956f464ffb828dfe4888dd9f3152b5cf
+assets/audio/tr-ahmet/fiz-12-1-5.mp3;Ahmet;43,296;2;43,008;Yeniden üretildi;Geçti;cee29bba4f69031b789e5198aefbda47e1516e56513643809f9c5c1f0012afd1
+assets/audio/tr-ahmet/fiz-12-1-6.mp3;Ahmet;38,208;2;38,04;Yeniden üretildi;Geçti;2bf5664d6c404be88d8eec1dea77d32e0061216d3be8965bfae00edf9ece0a0c
+assets/audio/tr-ahmet/fiz-12-2-1-destek.mp3;Ahmet;36,792;2;36,792;Korundu;Geçti;df53b4feb31f93e778e1061c917dbeb881167feffe323cd02cda8ff65f3698ed
+assets/audio/tr-ahmet/fiz-12-2-1.mp3;Ahmet;38,664;2;39,168;Yeniden üretildi;Geçti;8a68a701b4db30d142a9245c3770b9f6ca4c1589792e81867e7d528a532dfb26
+assets/audio/tr-ahmet/fiz-12-2-2-bhh.mp3;Ahmet;40,584;2;40,992;Yeniden üretildi;Geçti;11eb9df4823228f0e6c4869eef16bf8bcd38028385ea63bea4b8ddb4757549d8
+assets/audio/tr-ahmet/fiz-12-2-2-zengin.mp3;Ahmet;45,24;2;47,352;Yeniden üretildi;Geçti;a3f57d38fdcaf1f493fde339cf185502e29aee6d3de19bd7cb50e8e552d74377
+assets/audio/tr-ahmet/fiz-12-2-2.mp3;Ahmet;41,472;2;41,352;Yeniden üretildi;Geçti;96ebeeee7a47a88a15f1640300e67e8bc530b76a4507d2408e1c5d9cbd0dc8bb
+assets/audio/tr-ahmet/fiz-12-2-3.mp3;Ahmet;40,08;2;39,936;Yeniden üretildi;Geçti;f2c9f4a55af34b380bde278af8b5442242dc0533c9a06dff18491d108afd7e8f
+assets/audio/tr-ahmet/fiz-12-2-4.mp3;Ahmet;42,888;2;42,888;Korundu;Geçti;e0c12d851ace7dbb37c400f9490b16ecf395bf5b9ee539b4f23e7d57a548db60
+assets/audio/tr-ahmet/fiz-12-2-5.mp3;Ahmet;43,08;2;43,08;Korundu;Geçti;84b81a264bf53079c1fea60ee9edbdf290bb237cbdfe738c32e4e10534ccbf29
+assets/audio/tr-ahmet/fiz-12-2-6-zengin.mp3;Ahmet;43,344;2;45,288;Yeniden üretildi;Geçti;4ce39eb2eccbe3128ee377da071ae8ea20aa2d3b09259a3311ecbc32b3df902c
+assets/audio/tr-ahmet/fiz-12-2-6.mp3;Ahmet;40,776;2;40,776;Korundu;Geçti;b6c2716b71be7a67874e5a3f4787a9f9de5443679001952ea229005a17d6994b
+assets/audio/tr-ahmet/fiz-12-3-1.mp3;Ahmet;41,64;2;42,12;Yeniden üretildi;Geçti;ae1ef8bddc530c5fce0501bf2ae96daca07efa784e84c5ab01a13ea9f6adbd57
+assets/audio/tr-ahmet/fiz-12-3-2.mp3;Ahmet;40,776;2;40,728;Yeniden üretildi;Geçti;f84d0b8566776afe693d7a5f5ef004b81128dcf5f8e0cb37bc0960ee203002c1
+assets/audio/tr-ahmet/fiz-12-3-3-destek.mp3;Ahmet;36,864;2;36,864;Korundu;Geçti;7c5673fb696ba3b07e77eb5239a4f4728e62319a8f8de440c9868b92d2beef13
+assets/audio/tr-ahmet/fiz-12-3-3.mp3;Ahmet;41,352;2;41,28;Yeniden üretildi;Geçti;6d548a93cb707d6a2568d657e43cb9ae3a414581b5165e137096c8e54dd3236a
+assets/audio/tr-ahmet/fiz-12-3-4.mp3;Ahmet;37,632;2;37,632;Korundu;Geçti;d4fc4b10fad3f44f462ad5c99140469bc087f19e279c5d6812ddb1126329057b
+assets/audio/tr-ahmet/fiz-12-3-5-zengin.mp3;Ahmet;50,016;2;51,336;Yeniden üretildi;Geçti;cd5699ffd50077f7c4636044ff9d02cf47b97f71ddccbbe126f25ba59a5b9fee
+assets/audio/tr-ahmet/fiz-12-3-5.mp3;Ahmet;47,616;2;47,52;Yeniden üretildi;Geçti;3f064edb80bd7dbe9d6a78ee40ef3a7b2e0dd50787a38eb9d5ecd37b07eaa3ab
+assets/audio/tr-ahmet/fiz-12-3-6.mp3;Ahmet;42,312;2;42,24;Yeniden üretildi;Geçti;27180d01c0a7d3d737ebba2596d1d2983da4882f55235399f7357a36478b3b61
+assets/audio/tr-ahmet/fiz-12-3-7-zengin.mp3;Ahmet;45,72;2;46,464;Yeniden üretildi;Geçti;01905afbaf44dd7226888dba8ce56c431e84d50c2a9506306f2ff1905c2bccec
+assets/audio/tr-ahmet/fiz-12-3-7.mp3;Ahmet;41,52;2;41,376;Yeniden üretildi;Geçti;9226d0eef3502a9c9fc6a313b21a1a819a6b135e98da88ea453448b96d420d05
+assets/audio/tr-ahmet/fiz-12-4-1.mp3;Ahmet;43,728;2;43,704;Yeniden üretildi;Geçti;66533188b5dd47a34585b35ff7e5d12e3cde1095b7ce804c0ecb64fbc5b5e665
+assets/audio/tr-ahmet/fiz-12-4-2-compton.mp3;Ahmet;41,616;2;40,704;Yeniden üretildi;Geçti;683db8c5e3b7c356479ae27d4208ee45ab1312b5729ccf1f607d1a9698981e75
+assets/audio/tr-ahmet/fiz-12-4-2-destek.mp3;Ahmet;39,216;2;39,216;Korundu;Geçti;3b7738d0153f040ebc0d68466f1afd09be484e11291f62dfddd6beac65f065dd
+assets/audio/tr-ahmet/fiz-12-4-2.mp3;Ahmet;39,792;2;39,792;Korundu;Geçti;f909f3fb4615d9357daeb254ce9c671e370411527ace643e1e8f601e4891a30e
+assets/audio/tr-ahmet/fiz-12-4-3.mp3;Ahmet;47,328;2;47,88;Yeniden üretildi;Geçti;65fdcf9a80fed0c44bd01a31d3f64943b3f488f2e2594eae384337201d765ae7
+assets/audio/tr-ahmet/fiz-12-4-4-destek.mp3;Ahmet;34,824;2;34,824;Yeniden üretildi;Geçti;88c9643202a5caaf7de36872c54a34092c3cd4e694f662c6ec73ec575209a032
+assets/audio/tr-ahmet/fiz-12-4-4-zengin.mp3;Ahmet;45,0;2;49,32;Yeniden üretildi;Geçti;4ad5c45c1dbc1d56ac328f9019d380d57065f7e5285f4c0824303c4ffdd2e122
+assets/audio/tr-ahmet/fiz-12-4-4.mp3;Ahmet;45,456;2;45,768;Yeniden üretildi;Geçti;37f898d8337db76e4ede736e5bc8389850bd38dbcb1f5949a8dffca029a8ca93
+assets/audio/tr-ahmet/fiz-12-4-5.mp3;Ahmet;51,936;2;51,936;Yeniden üretildi;Geçti;22d604a17b9301828bbac2791243be1e7a0d6e875a31188702a3d22375809db6
+assets/audio/tr-ahmet/fiz-12-4-6.mp3;Ahmet;44,64;2;46,992;Yeniden üretildi;Geçti;1ed94d7936d685a3824695dd4a8f7f86469ea973e7627e3d004466ae2287a45c
+assets/audio/tr-ahmet/fiz-12-4-7-rutherford.mp3;Ahmet;69,048;3;76,728;Yeniden üretildi;Geçti;62fe1626ab469f5982d0654760b9351ef81cca1605833e67c72da9ef5456ec20
+assets/audio/tr-ahmet/fiz-12-4-7.mp3;Ahmet;52,2;2;52,416;Yeniden üretildi;Geçti;5a82e457d967d4ac5b8dd20e27ebc492684af33fab9ff4a63d852dbadb753c86
+assets/audio/tr-ahmet/fiz-12-4-8-radyoaktivite.mp3;Ahmet;37,824;2;37,824;Korundu;Geçti;77297cad2c323e6edb8e65f84893999d3b3b6302d43cbfe738e2934738090eeb
+assets/audio/tr-ahmet/fiz-12-4-8.mp3;Ahmet;42,576;2;42,744;Yeniden üretildi;Geçti;664b21073b4b17f62f62d29bb60e0ac88eed930e47826ce2560ebfce8b8f8d69
+assets/audio/tr-ahmet/fiz-9-1-1-yontem.mp3;Ahmet;50,664;2;50,664;Yeniden üretildi;Geçti;b546a6cd8b211b35cc48116bbbba17be069cb00194f5572042e345be36a5761b
+assets/audio/tr-ahmet/fiz-9-1-1.mp3;Ahmet;48,432;2;48,432;Korundu;Geçti;e59ec3a2bac5cbaed22ab5274f00509211fd16b8cd76dbde41fe9b97ae959d1d
+assets/audio/tr-ahmet/fiz-9-1-2.mp3;Ahmet;61,2;3;61,872;Yeniden üretildi;Geçti;b524af8711cc3e638b2d5d2d3cb1dceef82736022d27d5c966cbeb67758c4f1b
+assets/audio/tr-ahmet/fiz-9-1-3.mp3;Ahmet;50,232;2;50,352;Yeniden üretildi;Geçti;194952d9ebc83f23ee3372c576ab85c723ae4bf51fe6cb77cca3e9879a19e3ad
+assets/audio/tr-ahmet/fiz-9-1-4.mp3;Ahmet;52,464;2;52,776;Yeniden üretildi;Geçti;47cc5b8db6d637edf6e03b0e765b7efd1fa16da6d81bd057c71deb4b41185b9b
+assets/audio/tr-ahmet/fiz-9-2-1-kumpas.mp3;Ahmet;71,904;3;72,048;Yeniden üretildi;Geçti;7d419a5bd81ceea21e0c2f3d4303a5bd3c32ead9cb5c7d4904ad943d0550c049
+assets/audio/tr-ahmet/fiz-9-2-1.mp3;Ahmet;47,352;2;50,808;Yeniden üretildi;Geçti;8fbe10551e6153ccea6809b66d5ddf297907999db204e210b1defeb6b4981d69
+assets/audio/tr-ahmet/fiz-9-2-2.mp3;Ahmet;44,256;2;44,256;Yeniden üretildi;Geçti;b67fa53539f031c6c6365f8889a132087e8e5fd585637f4c9cb54bba389877c4
+assets/audio/tr-ahmet/fiz-9-2-3.mp3;Ahmet;42,408;2;43,32;Yeniden üretildi;Geçti;0a0029bc068d3b59de5f151c95473d5dcdfe58a9035e1faa23272cac01b800f6
+assets/audio/tr-ahmet/fiz-9-2-4-destek.mp3;Ahmet;40,032;2;40,008;Yeniden üretildi;Geçti;f20d171c48efeab9095ceff0a58559bee9108f3730c27d848dfc70113d2a5f72
+assets/audio/tr-ahmet/fiz-9-2-4-zengin.mp3;Ahmet;35,304;2;35,304;Yeniden üretildi;Geçti;f4c9b1ad7a452ae757436a789702020778a4a93226f4d29f0425a8d3c3cec7a4
+assets/audio/tr-ahmet/fiz-9-2-4.mp3;Ahmet;39,576;2;39,528;Yeniden üretildi;Geçti;59f2be168704ae62179538fe11f64d52ae599fedbbad3aefbd645e1e84d13e8d
+assets/audio/tr-ahmet/fiz-9-2-5.mp3;Ahmet;38,592;2;38,592;Korundu;Geçti;666d0febed2d93a6cad4b7c59a57e6f5697cc91dc207a29fada8be09d4ebad00
+assets/audio/tr-ahmet/fiz-9-2-6-destek.mp3;Ahmet;49,152;2;49,152;Korundu;Geçti;fb582bd4bdb8d0301d1bd71361d8225995934d6560471a659c5153fa8caccd74
+assets/audio/tr-ahmet/fiz-9-2-6-zengin.mp3;Ahmet;39,504;2;39,456;Yeniden üretildi;Geçti;3862390c05a10a043b819164b90f63dd07c742de7e942bc4e249e167b3bc4370
+assets/audio/tr-ahmet/fiz-9-2-6.mp3;Ahmet;45,408;2;45,288;Yeniden üretildi;Geçti;8d1936b45df9fdfd40154c32928bdde00440c19f97cb7ba9bd8e3da9a287a4b8
+assets/audio/tr-ahmet/fiz-9-2-7.mp3;Ahmet;43,68;2;43,704;Yeniden üretildi;Geçti;a92a91146809f7025af5a6b63c88b29463fa38fc84dc814952b080f30f1d85b4
+assets/audio/tr-ahmet/fiz-9-3-1.mp3;Ahmet;40,104;2;40,104;Korundu;Geçti;0f6a57e4c685ccd42113a3478725b2a2ef7b67497cd59c6dadf153617f1c0e67
+assets/audio/tr-ahmet/fiz-9-3-2-uboru.mp3;Ahmet;37,2;2;37,32;Yeniden üretildi;Geçti;84e659ae51257fb209c10c9cdc0c6516b6525781c97d7cd5627bfdf57f270924
+assets/audio/tr-ahmet/fiz-9-3-2.mp3;Ahmet;44,28;2;44,28;Korundu;Geçti;190654ed7d81a12d3fa7818a5b0302a223a69dd42f2a8d33becc4f7aead65870
+assets/audio/tr-ahmet/fiz-9-3-3.mp3;Ahmet;41,904;2;41,904;Korundu;Geçti;9a420166effd6d42e567d89ba665c9677ac43b4dfa53b42239124c3569461732
+assets/audio/tr-ahmet/fiz-9-3-4-manometre.mp3;Ahmet;37,656;2;37,488;Yeniden üretildi;Geçti;17239e99fb18a8a092b12ddf0c4919676e19841406ed4ddefb07a6427a7a15ba
+assets/audio/tr-ahmet/fiz-9-3-4.mp3;Ahmet;33,336;2;33,192;Yeniden üretildi;Geçti;3dd0d4400f613d5ae0db1690b9ff7ffa2307f3ed43fc8bb39cc44054ccfbeb87
+assets/audio/tr-ahmet/fiz-9-3-5-destek.mp3;Ahmet;33,144;2;33,144;Korundu;Geçti;ccf46c12cac48c58afbecd96e5ed5a5fb94868707b45e0b76dcb0ef2e0cdcfc8
+assets/audio/tr-ahmet/fiz-9-3-5-tasirma.mp3;Ahmet;37,32;2;37,32;Korundu;Geçti;5e825e9608ad85b8d3019ecc107659dfc88127b02bcece93ef00988c79c65dbb
+assets/audio/tr-ahmet/fiz-9-3-5-zengin.mp3;Ahmet;42,408;2;44,52;Yeniden üretildi;Geçti;eb5f6bbd9e3b9b13428a7d766b395db34d0ba497025974b5b1df77aff23190c5
+assets/audio/tr-ahmet/fiz-9-3-5.mp3;Ahmet;41,616;2;41,616;Korundu;Geçti;f8e59bd9496ffb70d1d9eef5cd12d291d12a2d97ffdd73b217b1e7cd26956f86
+assets/audio/tr-ahmet/fiz-9-3-6.mp3;Ahmet;46,032;2;46,032;Korundu;Geçti;9505d1439293bbba9c0e48eef7e03404abdaf1569c638092a55db83b8ae577dc
+assets/audio/tr-ahmet/fiz-9-3-7-destek.mp3;Ahmet;42,912;2;42,912;Yeniden üretildi;Geçti;1cd8b60ac5c8446f60e77782f0163116efdb257dc29aca8f8299e0e8b23fd9b5
+assets/audio/tr-ahmet/fiz-9-3-7-kanat.mp3;Ahmet;37,512;2;37,392;Yeniden üretildi;Geçti;0106373990939bbd559df3401ee48b7b59b4709931dcc42fb574d151921470bc
+assets/audio/tr-ahmet/fiz-9-3-7-zengin.mp3;Ahmet;41,304;2;42,384;Yeniden üretildi;Geçti;3b86c2eddfc73c9b8e99ef1debabd53c26083609aaae2d9c47ff615e039e613b
+assets/audio/tr-ahmet/fiz-9-3-7.mp3;Ahmet;37,032;2;37,032;Yeniden üretildi;Geçti;3a06f7194a862ff6c0816f3b1cbd98a122a668a1b88effb5357f8ae0655fe593
+assets/audio/tr-ahmet/fiz-9-4-1-genlesme.mp3;Ahmet;41,88;2;42,144;Yeniden üretildi;Geçti;22772f3679eb6f5d8c5f10c80d8f4fb0580c3bbc5714c82e936f00c87e325346
+assets/audio/tr-ahmet/fiz-9-4-1.mp3;Ahmet;40,392;2;40,224;Yeniden üretildi;Geçti;9b0b4412931c1f3e426a8514fcc009489996526520de904d6c3b61ee85f288e5
+assets/audio/tr-ahmet/fiz-9-4-2-zengin.mp3;Ahmet;45,528;2;45,864;Yeniden üretildi;Geçti;d774789181c792382b40fb2310f83e02439f669cd7c732cf9ac510ae7d6b9cab
+assets/audio/tr-ahmet/fiz-9-4-2.mp3;Ahmet;43,152;2;43,152;Korundu;Geçti;fe313af8f758b9390bb036b6b9fb06e94478386a33139ee87db027a6a54c5ed5
+assets/audio/tr-ahmet/fiz-9-4-3-destek.mp3;Ahmet;44,64;2;44,928;Yeniden üretildi;Geçti;89cf60763685048320493d6ba27e7d185757926013425fe5b10e8cbde2b4dbf6
+assets/audio/tr-ahmet/fiz-9-4-3.mp3;Ahmet;38,304;2;38,304;Korundu;Geçti;6f22839002102140086a657d09ee78377ef586d526686479c908afb3036dfd31
+assets/audio/tr-ahmet/fiz-9-4-4-buzsu.mp3;Ahmet;37,272;2;37,272;Korundu;Geçti;38e292d75cea0aafcc87fc0b442737eb35c26c4e14022c4091af592536ff38b6
+assets/audio/tr-ahmet/fiz-9-4-4.mp3;Ahmet;42,744;2;42,744;Korundu;Geçti;22a2d9651a97c1429ada8c87143908cf9542cf7ebf2cb22a137d146e1d0d3bf4
+assets/audio/tr-ahmet/fiz-9-4-5-zengin.mp3;Ahmet;48,984;2;51,264;Yeniden üretildi;Geçti;428473a9bc5393ee563a7ffb80059056adbf146986b47b23415856d1af54523c
+assets/audio/tr-ahmet/fiz-9-4-5.mp3;Ahmet;42,096;2;42,096;Korundu;Geçti;2edbb18e2cc27e2da83053d8ce99c7ee57fa6f0d18b4680f0d8803e25c84ef6d
+assets/audio/tr-ahmet/fiz-9-4-6-zengin.mp3;Ahmet;41,832;2;44,136;Yeniden üretildi;Geçti;ec709ba4cd577eef827d4e3f6f782dd1f65e4aec8bf8e362a761e783ce90bc1c
+assets/audio/tr-ahmet/fiz-9-4-6.mp3;Ahmet;41,376;2;41,376;Korundu;Geçti;7e4c66e05afbc9178f5bbe08775054cde0d1f3823e860e98790f0351ccb58301
+assets/audio/tr/fiz-10-1-1-destek.mp3;Ekin;35,568;2;35,568;Korundu;Geçti;1b67beff5242b6c19e3194c589b3f57397f7e22a5da156ebc692b0872ebf4c6b
+assets/audio/tr/fiz-10-1-1.mp3;Ekin;40,656;2;40,872;Yeniden üretildi;Geçti;36b854d2f4a3c4009234bff3c01c9113cc06a0c3ed43848c4f6116b022487e20
+assets/audio/tr/fiz-10-1-2.mp3;Ekin;37,704;2;37,704;Korundu;Geçti;05e1b6953fa0641aa06a3e9d1e3011a4404d743817c0c246069afabc74d5b489
+assets/audio/tr/fiz-10-1-3-fren.mp3;Ekin;37,368;2;37,368;Korundu;Geçti;655cf923d7a2f13319078036fb5d032603b685efa4ca93d86f6aee89e633c8c5
+assets/audio/tr/fiz-10-1-3-zengin.mp3;Ekin;37,728;2;37,68;Yeniden üretildi;Geçti;db2294674b8b3f405c88cc33019b835e54dff17d75a5d9ad73606b5e615231e2
+assets/audio/tr/fiz-10-1-3.mp3;Ekin;46,128;2;46,848;Yeniden üretildi;Geçti;c9856d08a7045a1871284290c6932509333feb7c5e266e11b45c87265613e857
+assets/audio/tr/fiz-10-2-1-destek.mp3;Ekin;43,464;2;43,368;Yeniden üretildi;Geçti;16f55ccc7f4e04dcd1099da3710575627c74a189e4eda447d069aeefb9c39812
+assets/audio/tr/fiz-10-2-1.mp3;Ekin;39,432;2;39,264;Yeniden üretildi;Geçti;fa22723833e7f1f2f06a6977ba8d5849dfd203c6ef59e9be9f8132e85bae38af
+assets/audio/tr/fiz-10-2-2.mp3;Ekin;36,624;2;36,624;Korundu;Geçti;388990630a45820fbb0432f027948e7f9953dc01652f5cc60a0f14f0b21a4f80
+assets/audio/tr/fiz-10-2-3.mp3;Ekin;37,848;2;37,848;Korundu;Geçti;406804696004c5c92e2f1a9d21a409691396247a4bf92ed0011491405d88c00e
+assets/audio/tr/fiz-10-2-4.mp3;Ekin;41,64;2;41,64;Korundu;Geçti;6d9906cd4724d8d83dc836b3bb295f520a659eabf430213d2c13e885ec61b10a
+assets/audio/tr/fiz-10-2-5-zengin.mp3;Ekin;48,048;2;50,64;Yeniden üretildi;Geçti;c4790ec906dae23ccdf5d18aac70d5d19d7c3bc7de1a9c4ade43ed8ecc547a66
+assets/audio/tr/fiz-10-2-5.mp3;Ekin;47,904;2;47,904;Korundu;Geçti;935e7e3fb41854219e41077f072d58016b5d98bd316aeaeb652b333eb6ce648d
+assets/audio/tr/fiz-10-3-1.mp3;Ekin;41,808;2;41,808;Korundu;Geçti;8cb07b0f2da3ed4f1a699ffe4c0c1344e81479b3d816d907df83caf4fc24622a
+assets/audio/tr/fiz-10-3-2-destek.mp3;Ekin;43,2;2;42,6;Yeniden üretildi;Geçti;afc98252b86c32460bf44a47070e9827bdb3a5ec82305bd7986b4be783aeed13
+assets/audio/tr/fiz-10-3-2.mp3;Ekin;44,424;2;44,448;Yeniden üretildi;Geçti;a403aa7e84a0b1547076b12d5bdac70fd19b9f0e3b7f7e1f8dc55c82b574c3aa
+assets/audio/tr/fiz-10-3-3-direnc.mp3;Ekin;34,248;2;34,248;Korundu;Geçti;3e72fce25002101f4aab5caf2453dc3e9a1f864e0e11d7d7d0f6d79e74a895d7
+assets/audio/tr/fiz-10-3-3-zengin.mp3;Ekin;37,704;2;40,464;Yeniden üretildi;Geçti;697f42da998183134e3b9ee015c5b8d7681627ad8af1fa9ae609a1cff3fa6782
+assets/audio/tr/fiz-10-3-3.mp3;Ekin;40,32;2;40,824;Yeniden üretildi;Geçti;4fa142ad39d0af1a3e18417e707e76fc8429a507d27d1afecfa38bcea5309590
+assets/audio/tr/fiz-10-3-4-destek.mp3;Ekin;34,992;2;34,992;Korundu;Geçti;0e4054ad133744149f85a360c14a42b68f8544fe6b1459bd92a5beaed9bd53e2
+assets/audio/tr/fiz-10-3-4-lamba.mp3;Ekin;36,768;2;36,768;Korundu;Geçti;050f5920f56a6222e3e822b4118cd1aeb4d136fc06b3421a6d01b479c2b04790
+assets/audio/tr/fiz-10-3-4-olcum.mp3;Ekin;35,136;2;35,136;Korundu;Geçti;a0131366fdc51161e3867edd322736ad98ebb8026a36b99c8607e9e0dabe0a86
+assets/audio/tr/fiz-10-3-4-zengin.mp3;Ekin;38,904;2;39,456;Yeniden üretildi;Geçti;f7ae8518c5e8705ced8646b92633fd769166e45a89ba7ace4d5d75d96429e599
+assets/audio/tr/fiz-10-3-4.mp3;Ekin;39,48;2;39,192;Yeniden üretildi;Geçti;790d4ac3bd4c60127fa5932960faa709ed4eb61b05c519175005cca9706b5a5d
+assets/audio/tr/fiz-10-3-5-zengin.mp3;Ekin;33,816;2;33,192;Yeniden üretildi;Geçti;d4920f932062878143c9c6470e09c38528ba01b33705f39cbdbd914483bd3587
+assets/audio/tr/fiz-10-3-5.mp3;Ekin;37,824;2;37,824;Korundu;Geçti;a151e6caad16be64e5d4744e9eb76ea6495187744354ab03915808130ace5a7c
+assets/audio/tr/fiz-10-3-6.mp3;Ekin;40,032;2;40,032;Korundu;Geçti;9f7a0ed613f8a0549699de9d50f753586703991246ff0fe6b225249e3552cb18
+assets/audio/tr/fiz-10-3-7.mp3;Ekin;39,792;2;39,792;Korundu;Geçti;cf30254457296bd571a72a31ff4b12c007482df279760b9c5e8fd575e0f39df8
+assets/audio/tr/fiz-10-4-1-zengin.mp3;Ekin;37,152;2;38,328;Yeniden üretildi;Geçti;f5ec9794f21c37ce8d298a6a846bd65645d7b0c4a883d108194a47a6da9249a1
+assets/audio/tr/fiz-10-4-1.mp3;Ekin;36,528;2;36,528;Korundu;Geçti;0d62ad6ba8b206157f5ba71c664e2529ebbfc492345d5b513d41c83b3b140785
+assets/audio/tr/fiz-10-4-2-destek.mp3;Ekin;38,76;2;38,76;Yeniden üretildi;Geçti;3efde53d6f74740cef1a933b8b5508a7bf815ac66af3036e5bc8dcc7a768ea3a
+assets/audio/tr/fiz-10-4-2.mp3;Ekin;39,456;2;39,456;Korundu;Geçti;bdecf73cd9aa75095002bb08aa63223544def3375a4a8be1e0d182e0ea30ee37
+assets/audio/tr/fiz-10-4-3.mp3;Ekin;40,536;2;40,536;Yeniden üretildi;Geçti;c08896f607543a983153721e8f0fc6657d5b5ae80b256a022239be199077745d
+assets/audio/tr/fiz-10-4-4-girisim.mp3;Ekin;35,28;2;35,28;Korundu;Geçti;bb51306ff75e0c5555011742e9d0dadc8ca1938fdaedafa8b5fa8b4a987fc90c
+assets/audio/tr/fiz-10-4-4-ortam.mp3;Ekin;39,168;2;39,12;Yeniden üretildi;Geçti;34c63f933c8c2f06455a484952da03b8b000f7b5a82008b46ab577784213228a
+assets/audio/tr/fiz-10-4-4.mp3;Ekin;40,896;2;40,896;Yeniden üretildi;Geçti;39d7a8ef6e760a5b4f8d695818b504c4e37ee4956e79ccb67d79684c72950e72
+assets/audio/tr/fiz-10-4-5.mp3;Ekin;37,176;2;37,176;Korundu;Geçti;c0bb26e110db3a3b0e3b2b7a1779965a0dabe876783c471d80c65bafadaf3e7c
+assets/audio/tr/fiz-10-4-6-doppler.mp3;Ekin;35,688;2;36,888;Yeniden üretildi;Geçti;89d19b1333a4b8120e62f4024fefde595e64280128eb285a62c1dd7e72f1b892
+assets/audio/tr/fiz-10-4-6-ses.mp3;Ekin;38,952;2;38,952;Korundu;Geçti;87782062c9af6f59a3a776618b3902f95e87e9aa853dae57a6cfae407a97847e
+assets/audio/tr/fiz-10-4-6-zengin.mp3;Ekin;39,576;2;40,968;Yeniden üretildi;Geçti;5e0d5f8035459331c797bcdcae5421f22ef77c119048f2f65aee5875d09fc024
+assets/audio/tr/fiz-10-4-6.mp3;Ekin;42,744;2;42,744;Korundu;Geçti;be25893df0c69a853eb61de8d078a9673e980a879f28c27070ff29ebafa3ec80
+assets/audio/tr/fiz-10-4-7.mp3;Ekin;41,088;2;41,136;Yeniden üretildi;Geçti;3346f5ff23e583be5ddbdd096e7fbcf9c76a9b04c762a085249a4c206275d617
+assets/audio/tr/fiz-11-1-1-vakum.mp3;Ekin;36,192;2;36,192;Korundu;Geçti;b9de74929ab0211f33d97477a1e79191a89639aa2dfb592c45c7295bf52bcc2a
+assets/audio/tr/fiz-11-1-1.mp3;Ekin;34,92;2;34,92;Korundu;Geçti;095c895f0e990309c6a01a46e470f0ff1467ff0b1e17e2d2a8ded2427ba579a2
+assets/audio/tr/fiz-11-1-10-kepler.mp3;Ekin;37,08;2;37,08;Korundu;Geçti;16a14440933dfc3aaf7f2c9fa46aa8a380d41647674594189fd5aeb7084483a5
+assets/audio/tr/fiz-11-1-10-zengin.mp3;Ekin;45,576;2;49,056;Yeniden üretildi;Geçti;bd931eab576ede91ca3046870a2968cfc4e43196ca21c91ed890e7341981bc97
+assets/audio/tr/fiz-11-1-10.mp3;Ekin;37,536;2;37,536;Korundu;Geçti;d8c1ab1d842857f9745decf45788176de18544419bcd592637107de575639c3c
+assets/audio/tr/fiz-11-1-11-konik.mp3;Ekin;35,424;2;35,424;Korundu;Geçti;ca5eae41b605f927809649788c965bd7456df155dba9ee4d237fec001d3f8dec
+assets/audio/tr/fiz-11-1-11-silindir.mp3;Ekin;33,84;2;33,84;Korundu;Geçti;056aab39ade3b31e62da44e1566c7e5e79418e4c72c3384498ef6b59639a0ceb
+assets/audio/tr/fiz-11-1-11-yatay.mp3;Ekin;32,784;2;32,784;Korundu;Geçti;be5e2ce1c646b232ef7f4da07e26e8d82ff253a2f5a9dd9b685393435dfed69d
+assets/audio/tr/fiz-11-1-2-destek.mp3;Ekin;47,4;2;47,28;Yeniden üretildi;Geçti;2415a2f0663548fc9930139757ea2e56281477f3eff2a62d343bd43fb22cfe40
+assets/audio/tr/fiz-11-1-2-dusey.mp3;Ekin;34,536;2;34,536;Korundu;Geçti;944291ca7038756d6e295af310da2d7efc078dfffa148550fa3bd728eb7c5b6a
+assets/audio/tr/fiz-11-1-2-zengin.mp3;Ekin;38,328;2;40,512;Yeniden üretildi;Geçti;6b998f163b9fcefad67d2163f3bc4dbea92c82d5ba2672a63e993bfddcc0fa1b
+assets/audio/tr/fiz-11-1-2.mp3;Ekin;36,216;2;36,84;Yeniden üretildi;Geçti;2d8d76fec4b8fd7f11997c2cfc7f950806f0e9a4693854f969bf37a145e87a64
+assets/audio/tr/fiz-11-1-3-destek.mp3;Ekin;34,56;2;34,584;Yeniden üretildi;Geçti;7effc751aeea2e9430eb44457bfbbcc7aa30e22514384feef946c4a9ac123564
+assets/audio/tr/fiz-11-1-3-egik.mp3;Ekin;36,144;2;36,144;Korundu;Geçti;19e875a665fe5f642656e9bd60dcd45f56d0ce41b31a84356c8c3e6961abd6f8
+assets/audio/tr/fiz-11-1-3-zengin.mp3;Ekin;38,904;2;38,904;Korundu;Geçti;ec230fc3f26dad304d34e1ccf835074d4e3a2c4dc972defd461b3666bccba9cd
+assets/audio/tr/fiz-11-1-3.mp3;Ekin;40,032;2;39,888;Yeniden üretildi;Geçti;afc77da7d31f4424574958f0b485531ceb1d93d707d6e00f2bde2c90b873f38b
+assets/audio/tr/fiz-11-1-4-destek.mp3;Ekin;37,608;2;37,8;Yeniden üretildi;Geçti;a213edad4e7c9b9e101ec8db4e4d6d8a372f970a9a3951a7c09737df99f7dcce
+assets/audio/tr/fiz-11-1-4.mp3;Ekin;47,16;2;45,744;Yeniden üretildi;Geçti;1ac4420a1278694f83b13ca60f9e4b5a9efe4926ed15297c29ffdc3d7573a868
+assets/audio/tr/fiz-11-1-5-asansor.mp3;Ekin;33,888;2;33,888;Korundu;Geçti;c087af93b239f404eb5c31c5d7b5151db439e93249a261d1f6ffb1b5f5b18961
+assets/audio/tr/fiz-11-1-5.mp3;Ekin;32,976;2;32,976;Korundu;Geçti;9a34756cf03b1f4ece2cb27e2c7d61b1403122164bd20dc0b820066f41ac8d01
+assets/audio/tr/fiz-11-1-6.mp3;Ekin;37,296;2;37,296;Korundu;Geçti;a2d819f72d728e5497d93b0a9cac67fc78204891d1eb12cac18533d1965ecfbe
+assets/audio/tr/fiz-11-1-7.mp3;Ekin;38,712;2;38,064;Yeniden üretildi;Geçti;ac988072143e1472942fe9904ef8babf837aacfa10d9166986871d58a07a1206
+assets/audio/tr/fiz-11-1-8.mp3;Ekin;33,744;2;33,744;Korundu;Geçti;ace61f6f7cdab355105f50c377d612ef7cceacee7eec01d27126a30023990897
+assets/audio/tr/fiz-11-1-9-zengin.mp3;Ekin;32,352;2;32,28;Yeniden üretildi;Geçti;4dcccb93a2038fa2c24e886a6a2a57c561e63293bd3973df32bae3e8083dec6e
+assets/audio/tr/fiz-11-1-9.mp3;Ekin;33,984;2;33,984;Korundu;Geçti;75171a7e300d740d4d7a7098fbd15028cf3fa2b47b27b08cb819725012a50db8
+assets/audio/tr/fiz-11-2-1-elektroskop.mp3;Ekin;35,904;2;35,904;Korundu;Geçti;1ec4d155fb9f77dd0aa9c67fb3b9a86c96e7cf5a0a83723cb9fd29d07c277057
+assets/audio/tr/fiz-11-2-1.mp3;Ekin;35,952;2;35,616;Yeniden üretildi;Geçti;26b604f232ef6d3266bacbe71044f7312a801c39a3c177399e812c0f73e9a589
+assets/audio/tr/fiz-11-2-10.mp3;Ekin;38,736;2;38,736;Yeniden üretildi;Geçti;65ab6d650a7ff78f94b87ae401d277fc0fbf8a3a0fb3f61e95a7624d1bedd24c
+assets/audio/tr/fiz-11-2-11-ozinduksiyon.mp3;Ekin;61,656;3;64,176;Yeniden üretildi;Geçti;8e6431bed918e23bf78ac993610adf387fce5f7b009681c07414e64a4886d1b3
+assets/audio/tr/fiz-11-2-11-ray.mp3;Ekin;36,384;2;36,384;Korundu;Geçti;7fd2cc90cb747ceee4c44eae3e6d564875d5f3a686dd31b40270a5d40d82f548
+assets/audio/tr/fiz-11-2-11-zengin.mp3;Ekin;42,696;2;42,936;Yeniden üretildi;Geçti;bd8160202d911dc386d31bec6bff0a589d8f5ac9435526bd328edaf98a667921
+assets/audio/tr/fiz-11-2-11.mp3;Ekin;37,248;2;37,8;Yeniden üretildi;Geçti;8b490fd1431286dfd1691927aa6a1539c57f61d6dd2d7fc8fd64021d30a3a5d8
+assets/audio/tr/fiz-11-2-12.mp3;Ekin;33,936;2;33,936;Korundu;Geçti;ee57ad90667ed5194d05130f3d35961a26a5b9124b35442c073da8f08de010d9
+assets/audio/tr/fiz-11-2-13-iletim.mp3;Ekin;36,288;2;36,288;Korundu;Geçti;2ef1dd0ea8fc6b6f6ef4b98c704b8b02b43be44b16460f7634cf0b2af6d99969
+assets/audio/tr/fiz-11-2-13.mp3;Ekin;38,304;2;40,392;Yeniden üretildi;Geçti;0ef9811f4b5d13f9e17e86ef9681c59dbe890d6a9a359148271f46c903729fe7
+assets/audio/tr/fiz-11-2-2-zengin.mp3;Ekin;32,808;2;32,736;Yeniden üretildi;Geçti;524af64d934000bfc205235c56122c8a9cca7f7ee3b04d6ab2cf5aed8d2630d4
+assets/audio/tr/fiz-11-2-2.mp3;Ekin;36,432;2;36,312;Yeniden üretildi;Geçti;76f702a37961734a6ae08add774391f167133e712f4207c9be9e06cb51b8c686
+assets/audio/tr/fiz-11-2-3.mp3;Ekin;43,392;2;43,224;Yeniden üretildi;Geçti;efe6ffeb8252e8e22b9d8658ff6975c8b6d2ef16bbe1cfc8a8461bb93ee1d6e0
+assets/audio/tr/fiz-11-2-4-zengin.mp3;Ekin;40,44;2;44,784;Yeniden üretildi;Geçti;3aaa3855dd20c881f6afb73260e10146dd906c5cd0ee3570e9f85478745621ca
+assets/audio/tr/fiz-11-2-4.mp3;Ekin;35,208;2;35,424;Yeniden üretildi;Geçti;03aa363289e30cb5265e98d427e93c273bdbc6bc1744f0b239d9b9f212006cec
+assets/audio/tr/fiz-11-2-5.mp3;Ekin;34,32;2;34,32;Korundu;Geçti;1587f4c3d6dfebc4bff2801154c6cca7bd31c81fbdc436b87c540f255b89917e
+assets/audio/tr/fiz-11-2-6.mp3;Ekin;35,616;2;35,616;Korundu;Geçti;be0f85266f4687da1bb620c80e2163d3553d2b3505f1610bcff93f57b18d9176
+assets/audio/tr/fiz-11-2-7.mp3;Ekin;39,888;2;39,888;Korundu;Geçti;cf8d3dad4fe69e7df55afa0d5731786eed685aab09cf2e00e594c63c9d538088
+assets/audio/tr/fiz-11-2-8-lorentz.mp3;Ekin;36,912;2;36,72;Yeniden üretildi;Geçti;5051245b66f9389ad2759b0ca0046afc24912e37d524e0a7ce353c8fe4e5d0f3
+assets/audio/tr/fiz-11-2-8-paralel.mp3;Ekin;37,32;2;37,32;Korundu;Geçti;efd47331bf6505bff1ad1985374abc7c330584afb7a67a4b8e0a077f1d73174b
+assets/audio/tr/fiz-11-2-8.mp3;Ekin;38,016;2;38,04;Yeniden üretildi;Geçti;f62639f3e98c04897f5f5544ba9264493a4f442505ac2d7d035b2b688bc67e98
+assets/audio/tr/fiz-11-2-9.mp3;Ekin;40,968;2;40,968;Korundu;Geçti;5a5e6aec36505f044d42139c915d7c9a4bdc1afd952b90eb3fb1b7dabf312958
+assets/audio/tr/fiz-11-3-1-golge.mp3;Ekin;56,688;3;56,928;Yeniden üretildi;Geçti;651aea7fad5bbd212d71ad94673123d4a8b885e4c458d6f362e7da3013c74679
+assets/audio/tr/fiz-11-3-1.mp3;Ekin;37,752;2;37,752;Korundu;Geçti;a4a3da09b1ce8b797be0126371fc5aa150b7b5c2834aeffa016b9f840a8a9d59
+assets/audio/tr/fiz-11-3-10-goz.mp3;Ekin;36,216;2;36,216;Korundu;Geçti;5663a846681edf5f784d2970c525c528349e8e12adcbc3295fb4c4cec20f80f6
+assets/audio/tr/fiz-11-3-10-zengin.mp3;Ekin;43,368;2;47,304;Yeniden üretildi;Geçti;21a893d98449b928d7c1f21ac0d4da09ba1f3c2e4bd71700e395c90d3944dd1a
+assets/audio/tr/fiz-11-3-10.mp3;Ekin;38,184;2;44,952;Yeniden üretildi;Geçti;2b2d2efba663336ba728c475aac0d99d3501797091379541a9a7df0dd416af38
+assets/audio/tr/fiz-11-3-2.mp3;Ekin;42,456;2;42,456;Korundu;Geçti;6d1686691ae28214aebacae87578919c10828acbe566bdc2e3404456d12ffcdc
+assets/audio/tr/fiz-11-3-3.mp3;Ekin;38,304;2;38,304;Yeniden üretildi;Geçti;28505733f80baad2c0ed0365a5baf1c52001dfb7e38465759493f7123f8e94f3
+assets/audio/tr/fiz-11-3-4-destek.mp3;Ekin;34,176;2;34,176;Korundu;Geçti;125b174460084149912615cc5d8e622cd798895035917aa713e01dd22e063c04
+assets/audio/tr/fiz-11-3-4.mp3;Ekin;40,776;2;40,632;Yeniden üretildi;Geçti;7bb2ceaf3594466c1f7c9093b953b055c80da195fb5b40174ff560efa101a164
+assets/audio/tr/fiz-11-3-5-destek.mp3;Ekin;45,432;2;47,88;Yeniden üretildi;Geçti;fd87f7af6c6534e591b2f02829de1a915afbcadd16b9c83645aaca67cebfa1e8
+assets/audio/tr/fiz-11-3-5-zengin.mp3;Ekin;40,704;2;43,968;Yeniden üretildi;Geçti;cec414395561f7fcdc6106e1ba1022d1a83f47ea96f545b3d2a8fdbf872811aa
+assets/audio/tr/fiz-11-3-5.mp3;Ekin;34,584;2;37,128;Yeniden üretildi;Geçti;d999af3fadbaa97fd4f3b0b32762ffda06785fe94b1717d0cf4e65cc33e72a14
+assets/audio/tr/fiz-11-3-6.mp3;Ekin;34,296;2;34,296;Korundu;Geçti;a6c2ad084dbde1aee4f11fc317d4d7101de905c25ee0d37d40dc0649e1c08aa2
+assets/audio/tr/fiz-11-3-7.mp3;Ekin;34,248;2;34,248;Korundu;Geçti;c155e4a21c85a9d6d5e8d018625c02235bee251e9337294bae41c82129c454a0
+assets/audio/tr/fiz-11-3-8.mp3;Ekin;40,032;2;40,032;Korundu;Geçti;2528835821db388aa61a6c8caa395a59ff174d1d635f66e77635b9ae66cec0cb
+assets/audio/tr/fiz-11-3-9.mp3;Ekin;40,992;2;40,992;Yeniden üretildi;Geçti;4b36a124087a970f41271a1f60eb3e9b31c8530c1bcadda39d43e14e4314080f
+assets/audio/tr/fiz-12-1-1-destek.mp3;Ekin;34,128;2;34,128;Korundu;Geçti;19c51d8a9300d9182b867734ccb6fa608e1a2d3ee3cdd8d4dd8f79e76b3e5b2b
+assets/audio/tr/fiz-12-1-1-makineler.mp3;Ekin;44,592;2;44,592;Yeniden üretildi;Geçti;e65182fcf0524c546537a2e80dcb0110f15a9eace601f36d6408ff530898a16e
+assets/audio/tr/fiz-12-1-1.mp3;Ekin;38,904;2;38,568;Yeniden üretildi;Geçti;ff155962cafd0ffec113e04e50aaccad3bca4ae8cd04f734caa7541955659e91
+assets/audio/tr/fiz-12-1-2.mp3;Ekin;38,088;2;37,824;Yeniden üretildi;Geçti;2cb25d89204073948a80d0ce2b3128cff879a901b9e08bf423c5bdbb18555f90
+assets/audio/tr/fiz-12-1-3-zengin.mp3;Ekin;40,656;2;42,984;Yeniden üretildi;Geçti;169c82126fa6a25b2b1f523bbcf3b800d57add6379c3bcc422cc28e5f6381a45
+assets/audio/tr/fiz-12-1-3.mp3;Ekin;44,736;2;45,744;Yeniden üretildi;Geçti;4a8f1724e023feb671fe3d371d6834d8aab4154aa3f28f343a4fad54b734c237
+assets/audio/tr/fiz-12-1-4-zengin.mp3;Ekin;45,744;2;45,912;Yeniden üretildi;Geçti;211ffb986dbaf952c93a564c9badef859f44c861948a33cb8d8a679dda12241a
+assets/audio/tr/fiz-12-1-4.mp3;Ekin;36,0;2;35,712;Yeniden üretildi;Geçti;a313317c78c0cfc063074ce8c9701cdbaa8627144788ebbce5af07555e836f6e
+assets/audio/tr/fiz-12-1-5.mp3;Ekin;40,92;2;40,608;Yeniden üretildi;Geçti;333b3320edbed119dea6675bbab7386ade255a8c731aa0aea26f3e19756cc5ad
+assets/audio/tr/fiz-12-1-6.mp3;Ekin;36,144;2;36,024;Yeniden üretildi;Geçti;0b7e28d2fe0d7d7303ba7e35273a7c2b795ab4683b38c31b9160691e24a2a931
+assets/audio/tr/fiz-12-2-1-destek.mp3;Ekin;34,776;2;34,776;Korundu;Geçti;967a2fe9ee15dc98ebd597c28cf364eddc1ebee6541afc457f7ad33d852d2d88
+assets/audio/tr/fiz-12-2-1.mp3;Ekin;36,552;2;36,912;Yeniden üretildi;Geçti;d1ddf66ce4f9cb381db26c1d745c33809e6db0f201134bbebc9bff75eba8da33
+assets/audio/tr/fiz-12-2-2-bhh.mp3;Ekin;38,448;2;38,736;Yeniden üretildi;Geçti;f4e735eec737c38d19cf6711582d6973768e793fd32a248318800897ae671164
+assets/audio/tr/fiz-12-2-2-zengin.mp3;Ekin;43,128;2;44,904;Yeniden üretildi;Geçti;75f1830fafbf74d3ef24e9e29fae3c918d116bdb7bd5dacc4b619d6e79fa7f8f
+assets/audio/tr/fiz-12-2-2.mp3;Ekin;38,52;2;38,376;Yeniden üretildi;Geçti;5779445dd118226fab793e794d1e65bfd2071f6e644927c070fc5b80ff0329c9
+assets/audio/tr/fiz-12-2-3.mp3;Ekin;37,536;2;37,368;Yeniden üretildi;Geçti;a12ca0069d33874b26cf6babdac8519d0f500b25d7080077b0ff87a4a3d61df4
+assets/audio/tr/fiz-12-2-4.mp3;Ekin;40,68;2;40,68;Korundu;Geçti;639ebe623a27de8daedbc4ec3706b449ed49ebacbf7b53e8390369bb5ebfdd9d
+assets/audio/tr/fiz-12-2-5.mp3;Ekin;40,824;2;40,824;Korundu;Geçti;ee45e658ec4724419482efc5eb18d64dac11f181d5e7235b37ea25a1212e0af3
+assets/audio/tr/fiz-12-2-6-zengin.mp3;Ekin;42,24;2;44,04;Yeniden üretildi;Geçti;d3d7a44204711b6b7169a5c6f7e198da72385795ad16082d1ace8c3c7c58760c
+assets/audio/tr/fiz-12-2-6.mp3;Ekin;39,72;2;39,72;Korundu;Geçti;3260e39cd32ff3301de1c6313b38a94baf6df51536fc70ab1e1f1537ef0c0899
+assets/audio/tr/fiz-12-3-1.mp3;Ekin;39,864;2;40,44;Yeniden üretildi;Geçti;fb36915a413fbc36a8e700f392e75ae65311628f173e9eca56035913f0fd46b6
+assets/audio/tr/fiz-12-3-2.mp3;Ekin;39,048;2;39,0;Yeniden üretildi;Geçti;6cfad343e2fa3038fcbe67fdf679ad7cfb4ae0ef3022ae2306966f497704db7e
+assets/audio/tr/fiz-12-3-3-destek.mp3;Ekin;35,616;2;35,616;Korundu;Geçti;d861c9732cca3f242e0fbbfa547a10befc4b8112eb37acda7f73847c8518c5f1
+assets/audio/tr/fiz-12-3-3.mp3;Ekin;39,0;2;38,784;Yeniden üretildi;Geçti;583ed9d71dacddd755885dfbb706c736a7c0d30131acb17917b8ecdddcdc19e1
+assets/audio/tr/fiz-12-3-4.mp3;Ekin;35,856;2;35,856;Korundu;Geçti;fc634556a1043ad5f92f94063261906899fe146577d6212db6a7ffeddc4661e4
+assets/audio/tr/fiz-12-3-5-zengin.mp3;Ekin;47,976;2;49,464;Yeniden üretildi;Geçti;ef7da52addde8651a207df8a0447161c5e2574d5030c1cf5999560086e9326b6
+assets/audio/tr/fiz-12-3-5.mp3;Ekin;45,096;2;45,024;Yeniden üretildi;Geçti;1dbbc4d1aef1d3094291ec3e3e75e8e57b0af1eaf6473a77213a556e37ead15d
+assets/audio/tr/fiz-12-3-6.mp3;Ekin;40,272;2;40,296;Yeniden üretildi;Geçti;f115391b8e13435ad89e04704b76d53b16442a142736a4fa913d84f7929d524f
+assets/audio/tr/fiz-12-3-7-zengin.mp3;Ekin;42,744;2;43,152;Yeniden üretildi;Geçti;97647620bf5a03ecb6aff17995d4b7686fcabd732342088151aaaaed953da4c8
+assets/audio/tr/fiz-12-3-7.mp3;Ekin;39,384;2;39,336;Yeniden üretildi;Geçti;cd77a643b49fcc19447a64822369aa9f9aaac76132022094bfd205bc07d06a56
+assets/audio/tr/fiz-12-4-1.mp3;Ekin;41,928;2;42,048;Yeniden üretildi;Geçti;086752d01f771df3916309aa93bd6de384d244901e7f8e1a67630b54891d12f4
+assets/audio/tr/fiz-12-4-2-compton.mp3;Ekin;41,352;2;40,56;Yeniden üretildi;Geçti;108ed30f6695304f39d0516adc143358787e7e8081f1baee87c6f683e197a26d
+assets/audio/tr/fiz-12-4-2-destek.mp3;Ekin;38,088;2;38,088;Korundu;Geçti;d218f7f8eba449c22ece10c35adc999d23ab0c353de08483a9cf71cef8194797
+assets/audio/tr/fiz-12-4-2.mp3;Ekin;37,584;2;37,584;Korundu;Geçti;a0fa72934e6dcef61eaa06ed48f657ba34977fe66302515ad55261cd6efe2707
+assets/audio/tr/fiz-12-4-3.mp3;Ekin;44,832;2;45,24;Yeniden üretildi;Geçti;ad56d1bfa99874989607b856b115dfabb4da3c26fcb7e80db74b1916b20d0c88
+assets/audio/tr/fiz-12-4-4-destek.mp3;Ekin;32,496;2;32,448;Yeniden üretildi;Geçti;19c61351d377fbcaabae1b3431989a3a12f82328e83d757046879027bd745869
+assets/audio/tr/fiz-12-4-4-zengin.mp3;Ekin;44,232;2;48,48;Yeniden üretildi;Geçti;b0e9e85e74a338f6feed5933dc041bd52fb87abb4ab0a22fd69f6c067f13d6a5
+assets/audio/tr/fiz-12-4-4.mp3;Ekin;44,64;2;44,832;Yeniden üretildi;Geçti;c6a49ba48f1100fcea345a20e2d4fcdcb97eaf3a959763537943c3b35d9c476f
+assets/audio/tr/fiz-12-4-5.mp3;Ekin;49,368;2;49,392;Yeniden üretildi;Geçti;27078aad039a4d86917a6bb734fb4b5811c58cee32f65a1e1f8f630686538663
+assets/audio/tr/fiz-12-4-6.mp3;Ekin;41,712;2;43,464;Yeniden üretildi;Geçti;23875e0980386a82a0cc696bf1da9d34318710256cf41e48445b05e173a06f24
+assets/audio/tr/fiz-12-4-7-rutherford.mp3;Ekin;66,048;3;73,224;Yeniden üretildi;Geçti;e0f3a2dc95ccbe897a2c720156479ef9329fd09e25f3c77d483febf2f154b440
+assets/audio/tr/fiz-12-4-7.mp3;Ekin;50,256;2;50,544;Yeniden üretildi;Geçti;bb5f6246c2fefa976d25e2dcf6dcec5e7793d0489fd3110814baf10583875e3a
+assets/audio/tr/fiz-12-4-8-radyoaktivite.mp3;Ekin;37,416;2;37,416;Korundu;Geçti;ebc544103876fed2d5593ee444cdac0e4c7ae48c4b0affd325292f41d5e47912
+assets/audio/tr/fiz-12-4-8.mp3;Ekin;40,08;2;40,248;Yeniden üretildi;Geçti;67878bef69f5d22ea7e2e27b0a33017e3baf42d426d66a689a54eb2c097cea40
+assets/audio/tr/fiz-9-1-1-yontem.mp3;Ekin;48,288;2;48,288;Yeniden üretildi;Geçti;6d4cabff0a6a0adf9c0baead08aac079d5f4ff4d7c655388a077a21ed9bc959d
+assets/audio/tr/fiz-9-1-1.mp3;Ekin;46,488;2;46,488;Korundu;Geçti;7c9ab3ca13b334b9ab3e18bdb0e57e2aaef174d774f0a11c7d7edd31d45eb4b5
+assets/audio/tr/fiz-9-1-2.mp3;Ekin;58,824;3;59,208;Yeniden üretildi;Geçti;72978b4ff6b7a3fb6ede39d9b7f309061c76bbe6b1a65112b1e662f0bf752f2f
+assets/audio/tr/fiz-9-1-3.mp3;Ekin;49,104;2;49,176;Yeniden üretildi;Geçti;433e6862a3dff8c0af13e14a3e246c8533c18fba86ab05d6e53966ab1b68b05a
+assets/audio/tr/fiz-9-1-4.mp3;Ekin;50,64;2;50,952;Yeniden üretildi;Geçti;44e01813d63f62ee678bdf9e573f42e49feee1cb8f13722c41cef027af728508
+assets/audio/tr/fiz-9-2-1-kumpas.mp3;Ekin;70,536;3;70,8;Yeniden üretildi;Geçti;0e61d31bcd276982b3fb29b8ce32907e15841b2018b0d3d51182c3f3e96e6e01
+assets/audio/tr/fiz-9-2-1.mp3;Ekin;44,304;2;47,04;Yeniden üretildi;Geçti;5ba1106145d492c95578b59194d7429518cd3e8a8cc8f85eee02bc5105ba23dd
+assets/audio/tr/fiz-9-2-2.mp3;Ekin;41,184;2;41,184;Yeniden üretildi;Geçti;278296e5601d2fd474c66d2c67409b589ba685d25f335c47285650eb287f0965
+assets/audio/tr/fiz-9-2-3.mp3;Ekin;40,776;2;41,328;Yeniden üretildi;Geçti;b6f56b2fb278d939dbd7c31f2dccc5cb7ddd97fd9741f03ba07b70b89ab567b4
+assets/audio/tr/fiz-9-2-4-destek.mp3;Ekin;39,192;2;39,072;Yeniden üretildi;Geçti;19bd5dae2da1d5eb8c26fc1cd15ce79b9e56e41e33602d89286b7a368398929e
+assets/audio/tr/fiz-9-2-4-zengin.mp3;Ekin;33,96;2;33,984;Yeniden üretildi;Geçti;bd743eaf002d0a982e48178928fbd40660e9c3a7c54a7da7e5fec2b6b340f0a1
+assets/audio/tr/fiz-9-2-4.mp3;Ekin;37,824;2;37,704;Yeniden üretildi;Geçti;2fe96693db379e800a0d43f0f0615cf945156ad2965f2548cae7a0eceaea9bdc
+assets/audio/tr/fiz-9-2-5.mp3;Ekin;35,736;2;35,736;Korundu;Geçti;5d2e4059b88c1aeb7e62ce912b3551b6014b13b2681dc3a4ae6f5c566f64a0a1
+assets/audio/tr/fiz-9-2-6-destek.mp3;Ekin;47,112;2;47,112;Korundu;Geçti;4e6bd96c701e7e3155ccc1b8f739a5dd37697163107dc71286536de8a8f746c0
+assets/audio/tr/fiz-9-2-6-zengin.mp3;Ekin;38,04;2;38,088;Yeniden üretildi;Geçti;e0c6e43b84894be38b64bfa994bdb83f13d5aad8f17a1573f512e6d318e60aa7
+assets/audio/tr/fiz-9-2-6.mp3;Ekin;43,752;2;43,656;Yeniden üretildi;Geçti;27a2266987c184dd909b458340afcf2f82fe564f4fb92af8d514e0187f457f2d
+assets/audio/tr/fiz-9-2-7.mp3;Ekin;41,568;2;41,712;Yeniden üretildi;Geçti;f702c18aefde518c6c06611d76a51ddd60e7b02d89225038852e9b3a0c8b415c
+assets/audio/tr/fiz-9-3-1.mp3;Ekin;39,312;2;39,312;Korundu;Geçti;5a084dfb405cac1f8300383bc1e334b31830152433a4576154ec233168bc3bc5
+assets/audio/tr/fiz-9-3-2-uboru.mp3;Ekin;35,784;2;35,904;Yeniden üretildi;Geçti;8112fd20ea5ece46200f7e5d352185b26d6f9c42a39373b7cdab5601364f1e08
+assets/audio/tr/fiz-9-3-2.mp3;Ekin;41,832;2;41,832;Korundu;Geçti;7db8fa0a07ad4990b6b52c3332166892aae3b1b2609316e4b4ca69485a173aea
+assets/audio/tr/fiz-9-3-3.mp3;Ekin;40,128;2;40,128;Korundu;Geçti;8859a23971c166b459d948c8961eec5039fc05a7d6fda3c6d6155a5dc5231139
+assets/audio/tr/fiz-9-3-4-manometre.mp3;Ekin;35,712;2;35,592;Yeniden üretildi;Geçti;d0d10b80eb6256c75cba58d461dd21d903f8febf1025fd68299d69c2cba838fe
+assets/audio/tr/fiz-9-3-4.mp3;Ekin;32,232;2;32,088;Yeniden üretildi;Geçti;dcd15aad31e6b16fb2269382bca2a7b7355888f86868e875f51f12d4a1bc45c5
+assets/audio/tr/fiz-9-3-5-destek.mp3;Ekin;31,128;2;31,128;Korundu;Geçti;0e3bc8efd52abe68b91dabbd30dd20d7d45e5aebffd83009292a84cc66657eb8
+assets/audio/tr/fiz-9-3-5-tasirma.mp3;Ekin;35,64;2;35,64;Korundu;Geçti;f76fb7fadf6542c0388caac364cf21fedd9b7205087ddcb9289828a11e5e9efd
+assets/audio/tr/fiz-9-3-5-zengin.mp3;Ekin;40,2;2;42,048;Yeniden üretildi;Geçti;c2c38b920921b056c49deaeb84423fce9710ae8c796ef20caef5fccb3700d4ab
+assets/audio/tr/fiz-9-3-5.mp3;Ekin;40,272;2;40,272;Korundu;Geçti;8a47ae572f89e19449f5a06c865f6fd15cf5c7d2e3d7227126e69ca15b96094e
+assets/audio/tr/fiz-9-3-6.mp3;Ekin;43,512;2;43,512;Korundu;Geçti;a7e37f99ee53bf2834a68cf977e1a13cc77179c929e9c05d5270a9fa8483a4c4
+assets/audio/tr/fiz-9-3-7-destek.mp3;Ekin;41,328;2;41,208;Yeniden üretildi;Geçti;77155a29b5b9175050d6c19fb83208956d54250b17b6929f58c1897a7f4a7e2d
+assets/audio/tr/fiz-9-3-7-kanat.mp3;Ekin;35,376;2;35,304;Yeniden üretildi;Geçti;2523b671e034cf76a306430512ad1926bd486fd3e2866f7a3c7f4510ad896ef5
+assets/audio/tr/fiz-9-3-7-zengin.mp3;Ekin;39,72;2;40,92;Yeniden üretildi;Geçti;f1807f099beaa2b307d3138654ff43cae1059a8a2a192c8df4db0888348b385f
+assets/audio/tr/fiz-9-3-7.mp3;Ekin;35,688;2;35,616;Yeniden üretildi;Geçti;257a6c83e3f67b02bac1a8d7569fe74d2e498e6849c13528ce6d4b9bd78d79ae
+assets/audio/tr/fiz-9-4-1-genlesme.mp3;Ekin;40,56;2;40,896;Yeniden üretildi;Geçti;1fa370ab2d6cd4fad1ee73ce8bb3e8c919a05019c10ad18d16276c787d43bb4d
+assets/audio/tr/fiz-9-4-1.mp3;Ekin;40,344;2;40,128;Yeniden üretildi;Geçti;34f95f0500e24c25602834a6e7b56dc823b3cfda1e73a1ef5a59d72015504950
+assets/audio/tr/fiz-9-4-2-zengin.mp3;Ekin;43,224;2;43,488;Yeniden üretildi;Geçti;e2cf743880e84cefb8815c75f157efacb71e73d6d833b9d311ebf4169b6a9383
+assets/audio/tr/fiz-9-4-2.mp3;Ekin;41,088;2;41,088;Korundu;Geçti;8d47f045ffd78ec59bd7de863d671030e0c7dbb91f26457d052d6bbf6569688e
+assets/audio/tr/fiz-9-4-3-destek.mp3;Ekin;42,576;2;42,792;Yeniden üretildi;Geçti;dce7ac68c5ca5d607b03c8f7a93d053e9fafae484d6b0bd8f50928495896671a
+assets/audio/tr/fiz-9-4-3.mp3;Ekin;37,128;2;37,128;Korundu;Geçti;4f458c9381fea67ac17e6eda48354bbbc63e949b162da5cc9946a7d6d53b2091
+assets/audio/tr/fiz-9-4-4-buzsu.mp3;Ekin;35,592;2;35,592;Korundu;Geçti;9f4aadf11de241f2801e0453f19e9fb5d1ecc54f7c3a3f4ae867c66463da3d42
+assets/audio/tr/fiz-9-4-4.mp3;Ekin;40,704;2;40,704;Korundu;Geçti;31684d15ce28c6ec4c472da0b456ab25a6eb27a8ff631dd6ae0480db68e764bf
+assets/audio/tr/fiz-9-4-5-zengin.mp3;Ekin;45,552;2;47,616;Yeniden üretildi;Geçti;f75ccc89e8a62bffe366c33176c73c247249a0eec59cf08114a632a8f449fe2a
+assets/audio/tr/fiz-9-4-5.mp3;Ekin;39,552;2;39,552;Korundu;Geçti;7397e52a77d2055db253e832d99c2c52f28b6c95859ac06f36a6e3157ead88b0
+assets/audio/tr/fiz-9-4-6-zengin.mp3;Ekin;40,32;2;41,808;Yeniden üretildi;Geçti;cd77c5d356dd51584d7d309d4fc5899295c4c5bc76e49621577b8d0a3840a938
+assets/audio/tr/fiz-9-4-6.mp3;Ekin;39,864;2;39,864;Korundu;Geçti;97df9beab4d8d2cab21e7c245dcacd49d4b6c00d13988ab4f7e72e69e2f75cba
+assets/audio/tua/ahmet/comms.mp3;Ahmet;25,152;1;25,224;Yeniden üretildi;Geçti;1430967947dd32d3577aff0df99c6d32c8ed340cb266fa3337d734a62c0ae00a
+assets/audio/tua/ahmet/ex_eva.mp3;Ahmet;20,304;1;20,304;Korundu;Geçti;f0e28c4112f70b265e37c30fd94b7b5cc31d980a3636853dbee2943939cea402
+assets/audio/tua/ahmet/ex_orrery.mp3;Ahmet;18,048;1;18,048;Korundu;Geçti;e82a4272352d4d1b80df79deae8fb40421dbc50532fefe4a4169e0bc87a52416
+assets/audio/tua/ahmet/ex_rover.mp3;Ahmet;19,464;1;19,272;Yeniden üretildi;Geçti;365c46590bcf38c5524ffc80143dfd03ca37885df62cbac4c38ccac9d0568f4f
+assets/audio/tua/ahmet/ex_telescope.mp3;Ahmet;19,416;1;19,416;Korundu;Geçti;43b5b2ef2b3a3526afa1a0dab4cc764a3b88b72e109c6e54b8b8bcb98e2efd7e
+assets/audio/tua/ahmet/launch.mp3;Ahmet;21,624;1;21,864;Yeniden üretildi;Geçti;44f86a04d2f8f11a967e29174ff70ba78d699fd7611ab4b18cfa5f673d4b6204
+assets/audio/tua/ahmet/mission_bkzs.mp3;Ahmet;19,704;1;19,704;Korundu;Geçti;84c0b852b279754245f1fc520fa4d68331441e63592cf91d8c86d2b117e9188f
+assets/audio/tua/ahmet/mission_connecta.mp3;Ahmet;21,504;1;21,504;Yeniden üretildi;Geçti;41844ab3697f563c58be6ac0d20afc3bae25ec1c659caf6b04f80967f7c07b92
+assets/audio/tua/ahmet/mission_dag.mp3;Ahmet;20,28;1;20,28;Korundu;Geçti;cbef138024fc7b785e52cdba1584b7f5089e0ecc137fb9747b2c15a01057ece7
+assets/audio/tua/ahmet/mission_fergani.mp3;Ahmet;22,344;1;21,912;Yeniden üretildi;Geçti;f1f97a6d0ecbb7e28c675a77cd7135de94a09ce84f92b0c5f7cf1aa15eba7821
+assets/audio/tua/ahmet/mission_gokturk_y.mp3;Ahmet;21,648;1;21,456;Yeniden üretildi;Geçti;ca0c72f53a38813f805737c722f25e072f790df29dd5331f058d9c51a32797a1
+assets/audio/tua/ahmet/mission_human.mp3;Ahmet;17,808;1;17,808;Korundu;Geçti;1be24d90419f3bfc527f9632d0aec3c3f3c4eb895f358876f62df7d4c885f4e1
+assets/audio/tua/ahmet/mission_imece.mp3;Ahmet;17,448;1;17,448;Yeniden üretildi;Geçti;bb4fdf9ef1ba5f550f965a70c52f0d9b52a4fb102cb2ebe1e1ff3944210b48da
+assets/audio/tua/ahmet/mission_lunar.mp3;Ahmet;20,376;1;20,352;Yeniden üretildi;Geçti;ae517edc3ca41686fac753f321f4fc125a7034b6d73a0152eb78fd679cfc3091
+assets/audio/tua/ahmet/mission_sors.mp3;Ahmet;18,432;1;18,408;Yeniden üretildi;Geçti;29a36eada1db49be134c41ce9ad6621108fb1e335994b360442374bdd636741e
+assets/audio/tua/ahmet/mission_turksat6a.mp3;Ahmet;17,352;1;17,352;Yeniden üretildi;Geçti;189756120b8981b5a152d84e300bfd05e90c9a48d9adbc4156e4869e6eebb1fb
+assets/audio/tua/ahmet/missions.mp3;Ahmet;28,44;1;28,44;Yeniden üretildi;Geçti;6dd92ed741283ac8a031d7224d916cf38dcb6b00cca5215b80251344b393c7a7
+assets/audio/tua/ahmet/orbit.mp3;Ahmet;25,608;1;25,512;Yeniden üretildi;Geçti;32252a40cb177d302f69549a29eed66fbf9010ec0c4a20e64dccfd348d11875b
+assets/audio/tua/ahmet/overview.mp3;Ahmet;24,504;1;24,504;Korundu;Geçti;48bf6e79c1c527f0eff1f5868bee3306924e2a9d018935d5a3ef815a7165309b
+assets/audio/tua/ahmet/power.mp3;Ahmet;23,376;1;24,504;Yeniden üretildi;Geçti;cb51c360536e814ec1fc46d2400777599462a816b5a2eb915512bf409576a569
+assets/audio/tua/emel/comms.mp3;Ekin;24,48;1;24,528;Yeniden üretildi;Geçti;8dc536425e6173667d0aa8b8c602c2f2fc3eb463f92d88916e3042d45583893b
+assets/audio/tua/emel/ex_eva.mp3;Ekin;19,296;1;19,296;Korundu;Geçti;d628ff172cc3fed4f2325c9918621a74fa20aa6a7d45eb0b9fb45530d4a6a60f
+assets/audio/tua/emel/ex_orrery.mp3;Ekin;17,688;1;17,688;Korundu;Geçti;570aa2a796af0cb5b4d5a5db8ec9fa3cf789346a1bd7c7e621f0ef8cc1591912
+assets/audio/tua/emel/ex_rover.mp3;Ekin;18,84;1;18,744;Yeniden üretildi;Geçti;e77a97c5d9a97ffca6fd34268628c462e836d7d241a566c28054e0c7bd9c4154
+assets/audio/tua/emel/ex_telescope.mp3;Ekin;18,6;1;18,6;Korundu;Geçti;1f925d048a8df8054fbd104f11f5e469b607a435ddcdd0f3124e5b81965379be
+assets/audio/tua/emel/launch.mp3;Ekin;21,336;1;21,528;Yeniden üretildi;Geçti;b707d629f7195ae7e79ea6e1876facba8c7d5e471959bb4118017faa09f69389
+assets/audio/tua/emel/mission_bkzs.mp3;Ekin;19,392;1;19,392;Korundu;Geçti;516001fda14a883c76633dcc411c1429d65bd47e4b6b673a025050cf3adb7b07
+assets/audio/tua/emel/mission_connecta.mp3;Ekin;21,024;1;21,12;Yeniden üretildi;Geçti;bbf850a43ac7645d24eea0026cd14258fe88453f0a2ecabcc422430e81e2bd21
+assets/audio/tua/emel/mission_dag.mp3;Ekin;19,584;1;19,584;Korundu;Geçti;345d1f65ec202490cda6b129c97e4d2d4b2810106402295edc0c79017c2671b8
+assets/audio/tua/emel/mission_fergani.mp3;Ekin;21,24;1;21,024;Yeniden üretildi;Geçti;5e2a3fd09415191aff0a0e933a00be97cd6c0e7032fb6911af8b041ae9885847
+assets/audio/tua/emel/mission_gokturk_y.mp3;Ekin;20,544;1;20,52;Yeniden üretildi;Geçti;329eec2d06c9584d628120fb2ede815dd371b56e7a547ff539b321bc35f779ab
+assets/audio/tua/emel/mission_human.mp3;Ekin;16,896;1;16,896;Korundu;Geçti;4a45006bb9569653e2fcb274e46ffe50cf62bb85edb123d3025e0d53581b6d63
+assets/audio/tua/emel/mission_imece.mp3;Ekin;17,112;1;17,112;Yeniden üretildi;Geçti;c4c8bf6fa6a89c51ac0a00c9b7e6c437e56462efd63a6c21c8b8204fd02d02b9
+assets/audio/tua/emel/mission_lunar.mp3;Ekin;20,64;1;20,544;Yeniden üretildi;Geçti;15fd092bce01397b89b5d1aa6837219a24d3686f0fb1000e617563451ca31652
+assets/audio/tua/emel/mission_sors.mp3;Ekin;17,784;1;17,856;Yeniden üretildi;Geçti;b0f1883a7bd7c70c492062a563030ec30e696c5387d35f3e37a9fb7a2c1b7213
+assets/audio/tua/emel/mission_turksat6a.mp3;Ekin;16,848;1;16,848;Yeniden üretildi;Geçti;522121a84461cd57ca736f03ef0931b1aca3629214dfa394d70b70bc9126fe2d
+assets/audio/tua/emel/missions.mp3;Ekin;25,536;1;25,704;Yeniden üretildi;Geçti;dfdf1e5b4a5758b8bfad392ec9b85b8c8cb16b0886afc7f5b110b98a7ede554b
+assets/audio/tua/emel/orbit.mp3;Ekin;24,768;1;24,696;Yeniden üretildi;Geçti;7d2b42a95b099c8b712de02fee9e2be8aaa49cc13340cfba304d8da7b33bdc78
+assets/audio/tua/emel/overview.mp3;Ekin;23,592;1;23,592;Korundu;Geçti;ccdada015f74f5f9604d09039845f87b2293d287eed54eb0d8df63bafce315e4
+assets/audio/tua/emel/power.mp3;Ekin;22,656;1;23,76;Yeniden üretildi;Geçti;5e2704a10c31daa054436f7e0863e7e5311cb88c38288deeed6775ced516f493
+assets/audio/ty100/ahmet/akkuyu.mp3;Ahmet;33,408;2;33,72;Yeniden üretildi;Geçti;13f2984619056d4bea2a30bf27a7ec7411279724383fe08e66264cba3f8a3a62
+assets/audio/ty100/ahmet/anadolu.mp3;Ahmet;36,864;2;36,408;Yeniden üretildi;Geçti;54b9322fd71a7275797ae89db6874bea667ca753e174e1dabb8d50e11474d480
+assets/audio/ty100/ahmet/canakkale.mp3;Ahmet;36,912;2;36,912;Korundu;Geçti;f27ba94b6784bd690da3cd5c9b698532c5d8e92c2287e3fbfe185fa1ec0cbe6d
+assets/audio/ty100/ahmet/gokbey.mp3;Ahmet;26,52;1;26,472;Yeniden üretildi;Geçti;8890ebe6ddf4ba9eacca716f99aaa56067cb70e12b754d023ba02784cae9066b
+assets/audio/ty100/ahmet/hurjet.mp3;Ahmet;30,048;2;30,72;Yeniden üretildi;Geçti;00539e46861b7344587d44c8775277ed580f0f145bdae3572ea73641fe8c3453
+assets/audio/ty100/ahmet/imece.mp3;Ahmet;17,736;1;17,736;Korundu;Geçti;b9d602dbfa9406582d75d2ebce22696f226092ecb63ef49db60e964c1ef0ec41
+assets/audio/ty100/ahmet/kaan.mp3;Ahmet;33,6;2;36,768;Yeniden üretildi;Geçti;eafbf479b859b558f6933b69ae7fb85b4d97b70972ba98c0509bbfc2f61b4f7d
+assets/audio/ty100/ahmet/karapinar.mp3;Ahmet;30,768;2;30,768;Yeniden üretildi;Geçti;06aad6e3de6a0bed9303ec56628e24fea0918e6ccbdc47d2a64b1e0d23eaac40
+assets/audio/ty100/ahmet/kizilelma.mp3;Ahmet;33,12;2;33,12;Korundu;Geçti;1c56ac25c2f76a5c5e141348c188321a5f099db4cc5b9497bcc5b5356482c652
+assets/audio/ty100/ahmet/mikromobilite.mp3;Ahmet;17,232;1;17,232;Korundu;Geçti;24c82fe2370ee2a39dac0e4f4ab72fd906eead745dff58677cf7b21748255ab9
+assets/audio/ty100/ahmet/overview.mp3;Ahmet;29,712;2;34,608;Yeniden üretildi;Geçti;d51df8a83cf9b5f12985f1cd1d205bb1880d1f74c38e7a6d98887ad846494aee
+assets/audio/ty100/ahmet/sifiratik.mp3;Ahmet;20,28;1;20,28;Korundu;Geçti;798facfe6d6f8eecb2d8a80975c7a36da9c0a561facbf1b068cc70f5ac98c9fb
+assets/audio/ty100/ahmet/surdtarim.mp3;Ahmet;16,008;1;16,008;Korundu;Geçti;7d1aa9408cefdd065d341659497a60a4068a57bbd6920c22c52bebefc36a3388
+assets/audio/ty100/ahmet/tcgistanbul.mp3;Ahmet;31,392;2;31,08;Yeniden üretildi;Geçti;6c6e0793b266d0809c6ff498c247fc1a84a61fcae5d991208dffecc4fda39c05
+assets/audio/ty100/ahmet/togg.mp3;Ahmet;38,88;2;38,952;Yeniden üretildi;Geçti;16f908e2e74473516df54123a5d22b7cd5bb5133af26c1601627565899753bfa
+assets/audio/ty100/ahmet/turksat6a.mp3;Ahmet;32,256;2;32,256;Yeniden üretildi;Geçti;5803f45ba6881f6a967fa6b8dd317925e4c12cd44b3576a75974a04a1d97e1f8
+assets/audio/ty100/ahmet/yenisakarya.mp3;Ahmet;22,872;1;22,872;Korundu;Geçti;5f8d915f548b69889dd23aaf9db14aa0c220bbde0abb86bc29ba5917907bcb71
+assets/audio/ty100/ahmet/yusufeli.mp3;Ahmet;23,496;1;23,496;Korundu;Geçti;78bb3ecd6bcc7d53d92e0dfa2b4db5e4c8b2c30d725fef967382a9d559bfc6ca
+assets/audio/ty100/emel/akkuyu.mp3;Ekin;32,616;2;32,952;Yeniden üretildi;Geçti;8430a9963b97faae0e286799dccddce5808d8c691e30dd0f28813b92d1b03c8e
+assets/audio/ty100/emel/anadolu.mp3;Ekin;36,432;2;36,12;Yeniden üretildi;Geçti;13facb61a6ee7d89fb648a648f7009b21f3e9b724668041ee819c825a35b1195
+assets/audio/ty100/emel/canakkale.mp3;Ekin;35,832;2;35,832;Korundu;Geçti;6b7066ace1f1e6625eadcab8df00208e7f4275b9483b3f0631a54cb01d322a55
+assets/audio/ty100/emel/gokbey.mp3;Ekin;25,968;1;25,92;Yeniden üretildi;Geçti;70606d1cec37bd439d782e9c8744004689e9d1b86b4b4d46afead22558f59e4e
+assets/audio/ty100/emel/hurjet.mp3;Ekin;29,832;2;30,504;Yeniden üretildi;Geçti;1f0b482e9f1b5ba43b34aa4537feca198c1baee9109e01b87f07da9b0035a090
+assets/audio/ty100/emel/imece.mp3;Ekin;16,32;1;16,32;Korundu;Geçti;8183ac63dcabcf3b4fb5c43351068bbc566db7c969f8a694ae08156f3b73b867
+assets/audio/ty100/emel/kaan.mp3;Ekin;31,992;2;35,304;Yeniden üretildi;Geçti;dfea4feda6cb93168a3990b1f407ea32d6141d490ba3d88e1b8975acec7c0e06
+assets/audio/ty100/emel/karapinar.mp3;Ekin;31,056;2;31,056;Yeniden üretildi;Geçti;a2518b2aed5c653a74164d8aee6b3a6c3d8fce7d70aa34df07a5ec0815b02034
+assets/audio/ty100/emel/kizilelma.mp3;Ekin;31,824;2;31,824;Korundu;Geçti;68477996f62f93ec9e986589d1de0292dc4521b6b05b64ad36bb646efce1009d
+assets/audio/ty100/emel/mikromobilite.mp3;Ekin;16,704;1;16,704;Korundu;Geçti;593c9a9040031c59ca5f59c2ba251c127c6cc67d4f78145fcd5e5e61daf7064c
+assets/audio/ty100/emel/overview.mp3;Ekin;28,488;1;33,552;Yeniden üretildi;Geçti;ca0f9860bc5c796fffaddbbdf2f90bef3adfd3c88afe5e531d16f715e04a3087
+assets/audio/ty100/emel/sifiratik.mp3;Ekin;19,392;1;19,392;Korundu;Geçti;335361a9a9772c0bf20a9cf0ea13545e93b6c2aaa7f3c45eeeccc41ee2942507
+assets/audio/ty100/emel/surdtarim.mp3;Ekin;15,384;1;15,384;Korundu;Geçti;88cc6038e4f64466b680df7a1dc63b82d18669b0c1c1f8153bf65cd6f925eda5
+assets/audio/ty100/emel/tcgistanbul.mp3;Ekin;30,6;2;30,288;Yeniden üretildi;Geçti;d61cbcfd686b39f74ddee788892abfb075badf836a47f88de3f44ef0166a4229
+assets/audio/ty100/emel/togg.mp3;Ekin;38,736;2;38,808;Yeniden üretildi;Geçti;9bb862df5d8a00c0cf9dd370964d7825b1e2bf277f5de27ff7c8dae968313184
+assets/audio/ty100/emel/turksat6a.mp3;Ekin;31,488;2;31,488;Yeniden üretildi;Geçti;2751dd7325b0530eadc743990fc54216f2737b6dc77d31beffa243c5987b5efb
+assets/audio/ty100/emel/yenisakarya.mp3;Ekin;22,368;1;22,368;Korundu;Geçti;d5b08a2fadfe67e5fc6fee2164da2de8e6f0703168b2f31cef4303356f6e983e
+assets/audio/ty100/emel/yusufeli.mp3;Ekin;22,2;1;22,2;Korundu;Geçti;05de6107cae4ee1d44377ed5701cc2a20a71ac82b49c28b798672e5c58a0cd29

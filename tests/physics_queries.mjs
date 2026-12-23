@@ -148,7 +148,7 @@ function contact(vp, sim, rig, init) {
   }
 }
 
-export async function auditPhysics({start=0,end=184,sizes=[[960,600]],capture=false}={}) {
+export async function auditPhysics({start=0,end=Infinity,sizes=[[960,600]],capture=false}={}) {
   const vp = new LabViewport3D(document.createElement('div'));
   if (!await vp.ensureReady()) throw Error('WebGL unavailable');
   const lab = new LabCanvas2D(document.createElement('canvas'));

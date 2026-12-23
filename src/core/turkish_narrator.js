@@ -5,6 +5,7 @@
  * - TF-7 tasarım diline tam uyumlu kompakt yüzen sesli rehber çubuğu (#tf7NarratorBar).
  */
 
+import { physicsSpeech } from './physics_speech.js';
 import { EKIN_GRADE_TIPS } from './ekin_tips.js';
 import { AUDIO_REVISIONS } from './recorded_lessons.js';
 
@@ -189,39 +190,10 @@ export function toSpokenTurkish(text) {
     return `${grade} sınıf, ${unit} ünite, ${item} kazanım`;
   });
 
-  // Bilimsel gösterim: ×10^ veya x10^
-  out = out.replace(/[×x]\s*10\^/gi, ' çarpı on üzeri ');
-  out = out.replace(/\b10\^/g, 'on üzeri ');
-
-  // Birleşik fizik birimleri (uzundan kısaya)
-  out = out.replace(/\bkg\s*\/\s*m[³3^]\b/gi, 'kilogram bölü metreküp');
-  out = out.replace(/kg\/m³/gi, 'kilogram bölü metreküp');
-  out = out.replace(/kg\/m\^3/gi, 'kilogram bölü metreküp');
-  out = out.replace(/m\/s²/gi, 'metre bölü saniye kare');
-  out = out.replace(/m\/s\^2/gi, 'metre bölü saniye kare');
-  out = out.replace(/\bm\/s\b/gi, 'metre bölü saniye');
-  out = out.replace(/\bkm\/sa\b/gi, 'kilometre bölü saat');
-  out = out.replace(/W\/m²/gi, 'watt bölü metrekare');
-  out = out.replace(/\bN\/m\b/g, 'newton bölü metre');
-  out = out.replace(/°C/g, ' santigrat derece');
-  out = out.replace(/[μµ]T\b/g, ' mikrotesla ');
-  out = out.replace(/[μµ]N\b/g, ' mikronewton ');
-  out = out.replace(/[μµ]A\b/g, ' mikroamper ');
-  out = out.replace(/[μµ]C\b/g, ' mikrokulon ');
-  out = out.replace(/[μµ]F\b/g, ' mikrofarad ');
-  out = out.replace(/[μµ]V\b/g, ' mikrovolt ');
-  out = out.replace(/[μµ]W\b/g, ' mikrowatt ');
-  out = out.replace(/[μµ]m\b/g, ' mikrometre ');
-  out = out.replace(/[μµ]s\b/g, ' mikrosaniye ');
-
-  // Sayılardan sonra gelen birimleri aç, simge olarak kullanılan harfleri koru.
-  const units = { kg: 'kilogram', g: 'gram', cm: 'santimetre', mm: 'milimetre', m: 'metre',
-    nm: 'nanometre', N: 'newton', s: 'saniye', V: 'volt', W: 'vat', A: 'amper',
-    lm: 'lümen', K: 'kelvin', Hz: 'hertz', MHz: 'megahertz' };
-  out = out.replace(/(\d)\s*(kg|g|cm|mm|m|nm|N|s|V|W|A|lm|K|Hz|MHz)(?![\p{L}\d/])/gu,
-    (_, digit, unit) => digit + ' ' + units[unit]);
-  out = out.replace(/(metre|saniye|derece)[’'](den|dan|ye|ya|nin|nın|de|da|yi|yı)\b/gu, '$1$2');
-  out = out.replace(/(\d)\.(?=\d)/g, '$1,').replace(/CO₂/g, 'karbondioksit');
+  out = physicsSpeech(out)
+    .replace(/[×x]\s*10\^/gi, ' çarpı on üzeri ')
+    .replace(/\b10\^/g, 'on üzeri ')
+    .replace(/CO₂/g, 'karbondioksit');
   out = out.replace(/±/g, ' artı eksi ').replace(/−(?=\d)/g, ' eksi ');
   out = out.replace(/([₀-₉])/g, (_, digit) => ' ' + '₀₁₂₃₄₅₆₇₈₉'.indexOf(digit));
   out = out.replace(/→/g, ' ardından ').replace(/\b([A-Za-z])_([A-Za-zçğıöşü]+)/g, '$1 $2');
@@ -706,7 +678,7 @@ export function createTurkishNarratorController({
     });
   }
 
-  async function tryLocalNeuralServer(spokenText, runId) {
+  async function tryLocalNeuralServer(spokenText, runId, caption) {
     const endpoint = liveNeuralEndpoint || await probeLiveNeuralEndpoint();
     if (!endpoint || runId !== speakRunId) return false;
     const voiceId = neuralVoiceMode.slice('neural:'.length);
@@ -716,10 +688,10 @@ export function createTurkishNarratorController({
       if (runId !== speakRunId) return false;
       const query = `?voice=${encodeURIComponent(voiceId)}&text=${encodeURIComponent(parts[index])}`;
       const next = index + 1 < parts.length ? () => playPart(index + 1) : null;
-      const started = await playAudioUrl(endpoint + query, runId, parts[index], label, next);
+      const started = await playAudioUrl(endpoint + query, runId, caption, label, next);
       if (runId !== speakRunId) return false;
       if (!started && index > 0) {
-        return speakText(parts.slice(index).join(' '), 'Tarayıcı Sesi');
+        return speakText(parts.slice(index).join(' '), 'Tarayıcı Sesi', caption);
       }
       return started;
     }
@@ -736,7 +708,7 @@ export function createTurkishNarratorController({
       return;
     }
     const chunk = queue.shift();
-    setCaption(chunk);
+
     const utter = new SpeechSynthesisUtterance(chunk);
     utter.lang = 'tr-TR';
     utter.rate = rate;
@@ -778,7 +750,7 @@ export function createTurkishNarratorController({
     }
   }
 
-  function speakText(rawText, label = 'Okunuyor') {
+  function speakText(rawText, label = 'Okunuyor', caption = rawText) {
     if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
       setStatus('Tarayıcı ses sentezini desteklemiyor');
       announce('Bu tarayıcı sesli okuma özelliğini desteklemiyor.');
@@ -798,7 +770,7 @@ export function createTurkishNarratorController({
     isSpeaking = true;
     isPaused = false;
     setStatus(label);
-    setCaption(chunks[0]);
+    setCaption(caption);
     if (wasBusy) {
       // Chrome/Safari drop synchronous speak() right after cancel(); yield 80ms cleanly.
       speakTimer = setTimeout(() => {
@@ -848,7 +820,7 @@ export function createTurkishNarratorController({
       const played = await playAudioUrl(local, runId, spoken, 'Ekin');
       if (played || runId !== speakRunId) return;
     }
-    const streamed = await tryLocalNeuralServer(spoken, runId);
+    const streamed = await tryLocalNeuralServer(spoken, runId, text);
     if (!streamed && runId === speakRunId) speakText(spoken);
   }
 
@@ -869,14 +841,14 @@ export function createTurkishNarratorController({
       const runId = ++speakRunId;
       isSpeaking = true;
       setStatus('Ses yükleniyor...', 'loading');
-      setCaption(spoken);
+      setCaption(script);
       // 1) Pre-generated offline MP3 (EmelNeural or AhmetNeural)
       const slug = recordingSlug(sim.code);
       const voice = neuralVoiceMode.includes('Ahmet') ? 'tr-ahmet' : 'tr';
       const mp3Url = recordingUrl(voice, slug);
       if (mp3Url) {
         const label = neuralVoiceMode.includes('Ahmet') ? 'Ahmet' : 'Ekin';
-        const played = await playAudioUrl(mp3Url, runId, spoken, label);
+        const played = await playAudioUrl(mp3Url, runId, script, label);
         if (runId !== speakRunId) return false;
         if (played) {
           announce('Deney sesli olarak anlatılıyor.');
@@ -884,7 +856,7 @@ export function createTurkishNarratorController({
         }
       }
       // 2) Live local TTS server (EmelNeural / AhmetNeural)
-      const streamed = await tryLocalNeuralServer(spoken, runId);
+      const streamed = await tryLocalNeuralServer(spoken, runId, script);
       if (runId !== speakRunId) return false;
       if (streamed) {
         announce('Deney sesli olarak anlatılıyor.');
@@ -915,8 +887,8 @@ export function createTurkishNarratorController({
     const runId = ++speakRunId;
     isSpeaking = true;
     setStatus('Ses hazırlanıyor...');
-    setCaption(spoken);
-    const streamed = await tryLocalNeuralServer(spoken, runId);
+    setCaption(script);
+    const streamed = await tryLocalNeuralServer(spoken, runId, script);
     if (runId !== speakRunId) return false;
     if (streamed) {
       announce('Canlı ölçümler okunuyor.');

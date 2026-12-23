@@ -5,6 +5,7 @@
 import { CONST, clamp, deg2rad, rad2deg, fmt } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
 import { addContactAO, pbrMat } from '../../core/rigs3d_helpers.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { drawInstrumentPill } from './g9_visual_kit.js';
 
 const FORCE_CART_LIMIT = 7.2;
@@ -114,9 +115,9 @@ export const GRADE9_VECTORS_MOTION = [
       }
     ],
     presets: [
-      { label: 'Dik (6-8-10)', values: { magA: 6, angA: 0, magB: 8, angB: 90, viewMode: 'all' } },
+      { label: 'Dik', values: { magA: 6, angA: 0, magB: 8, angB: 90, viewMode: 'all' } },
       { label: 'Eşit 120°', values: { magA: 6, angA: 0, magB: 6, angB: 120, viewMode: 'para' } },
-      { label: 'Zıt Yön (180°)', values: { magA: 8, angA: 20, magB: 5, angB: 200, viewMode: 'tip' } },
+      { label: 'Zıt Yön', values: { magA: 8, angA: 20, magB: 5, angB: 200, viewMode: 'tip' } },
       { label: 'Sıfır Bileşke', values: { magA: 6, angA: 0, magB: 6, angB: 180, viewMode: 'para' } },
       { label: 'Bileşen Analizi', values: { magA: 7, angA: 35, magB: 5, angB: 130, viewMode: 'comp' } }
     ],
@@ -640,7 +641,7 @@ export const GRADE9_VECTORS_MOTION = [
     setup3D(vp) {
       const THREE = vp.THREE;
       if (!THREE) return {};
-      vp.setCamera([3.2, 9.6, 8.4], [0, 0.1, 0], 1.12);
+      vp.setCamera([3.4, 10.8, 9.5], [0, -.38, 0], 1.12);
 
       // The fixed 20 N scale includes the largest supported resultant.
       const sc = 0.24;
@@ -942,10 +943,10 @@ export const GRADE9_VECTORS_MOTION = [
       { id: 'theta', label: 'Kuvvetler Açısı', min: 0, max: 180, step: 5, default: 90, unit: '°' }
     ],
     presets: [
-      { label: 'Aynı Yön (0°)', values: { F1: 6, F2: 4, theta: 0 } },
-      { label: 'Dik Kuvvet (90°)', values: { F1: 6, F2: 8, theta: 90 } },
+      { label: 'Aynı Yön', values: { F1: 6, F2: 4, theta: 0 } },
+      { label: 'Dik Kuvvet', values: { F1: 6, F2: 8, theta: 90 } },
       { label: 'Eşit 120°', values: { F1: 7, F2: 7, theta: 120 } },
-      { label: 'Zıt Yön (180°)', values: { F1: 8, F2: 5, theta: 180 } }
+      { label: 'Zıt Yön', values: { F1: 8, F2: 5, theta: 180 } }
     ],
     probe: {
       question: 'Aşağıdaki büyüklük çiftlerinden hangisi sırasıyla SKALER ve VEKTÖREL olarak doğru sınıflandırılmıştır?',
@@ -1396,7 +1397,7 @@ export const GRADE9_VECTORS_MOTION = [
       { id: 'mass', label: 'Araba Kütlesi', min: 1, max: 10, step: 0.5, default: 2, unit: 'kg' },
       {
         id: 'equilibrant',
-        label: 'Dengeleyici (-R)',
+        label: 'Dengeleyici',
         type: 'select',
         default: 'off',
         options: [
@@ -1406,8 +1407,8 @@ export const GRADE9_VECTORS_MOTION = [
       }
     ],
     presets: [
-      { label: 'Ters Yön (k = -1)', values: { F1: 6, k: -1, F2: 6, mass: 2, equilibrant: 'off' } },
-      { label: 'İki Katı (k = 2)', values: { F1: 5, k: 2, F2: -4, mass: 2, equilibrant: 'off' } },
+      { label: 'Ters Yön', values: { F1: 6, k: -1, F2: 6, mass: 2, equilibrant: 'off' } },
+      { label: 'İki Katı', values: { F1: 5, k: 2, F2: -4, mass: 2, equilibrant: 'off' } },
       { label: 'Dengeleyici Açık', values: { F1: 6, k: 1.5, F2: -3, mass: 2, equilibrant: 'on' } }
     ],
     probe: {
@@ -1581,12 +1582,25 @@ export const GRADE9_VECTORS_MOTION = [
           ctx.restore();
         }
       }
-      lab.drawCart(state.x, cartY, 1.9, 0.72, {
-        style: 'road',
-        color: '#2563eb',
-        label: `${fmt(state.mass, 1)} kg`,
-        travel: state.x
+      const pVecCar = lab.toScreen(state.x, cartY);
+      const vecCarDrawn = drawSimSprite(ctx, 'sedan', pVecCar.x, pVecCar.y + 1, clamp(2.15 * lab.scale, 70, 140), {
+        maxH: clamp(0.86 * lab.scale, 28, 56),
+        anchorY: 'bottom',
+        flipX: state.vx < -0.05,
+        shadow: true,
+        shadowBlur: 7,
+        shadowOffsetY: 2
       });
+      if (!vecCarDrawn) {
+        lab.drawCart(state.x, cartY, 1.9, 0.72, {
+          style: 'road',
+          color: '#2563eb',
+          label: `${fmt(state.mass, 1)} kg`,
+          travel: state.x
+        });
+      } else {
+        lab.queueLabel(`${fmt(state.mass, 1)} kg`, state.x, cartY - 0.34, { color: PALETTE.cyan, size: 10 });
+      }
       if (state.equilibrant === 'on' || Math.abs(R) < 0.05) {
         const pCol = lab.toScreen(state.x, cartY + 0.36);
         ctx.save();
@@ -1698,7 +1712,7 @@ export const GRADE9_VECTORS_MOTION = [
     grade: 9,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Hareketin Temel Kavramları (Konum, Yol, Yer Değiştirme, Sürat, Hız)',
+    title: 'Hareketin Temel Kavramları',
     skill: 'FBAB10 • Tümevarımsal Akıl Yürütme',
     outcome: 'Konumu bir referans noktasına göre açıklar, alınan yolu yer değiştirmeden ve sürati hızdan ayırt eder. Hızın yönü değiştiğinde sürat sabit olsa bile ivme bulunduğunu gözlemler.',
     context: 'Dairesel bir atletizm pistinde P₁ noktasından harekete başlayan bir aracın izlediği yay uzunluğu (alınan yol) ile başlangıç-bitiş arasındaki en kısa yönlü doğru (yer değiştirme) karşılaştırması.',
@@ -1718,7 +1732,7 @@ export const GRADE9_VECTORS_MOTION = [
     controls: [
       { id: 'angleDeg', label: 'Taranan Açı', min: 0, max: 360, step: 5, default: 0, unit: '°' },
       { id: 'radius', label: 'Pist Yarıçapı', min: 2, max: 6, step: 0.5, default: 4, unit: 'm' },
-      { id: 'duration', label: 'Süre (otomatik modda tam tur)', min: 1, max: 20, step: 1, default: 10, unit: 's' },
+      { id: 'duration', label: 'Süre', min: 1, max: 20, step: 1, default: 10, unit: 's' },
       {
         id: 'motionMode',
         label: 'Hareket Modu',
@@ -1731,9 +1745,9 @@ export const GRADE9_VECTORS_MOTION = [
       }
     ],
     presets: [
-      { label: 'Çeyrek Tur (90°)', values: { angleDeg: 90, radius: 4, duration: 10, motionMode: 'manual' } },
-      { label: 'Yarım Tur (180°)', values: { angleDeg: 180, radius: 4, duration: 10, motionMode: 'manual' } },
-      { label: 'Tam Tur (360°)', values: { angleDeg: 360, radius: 4, duration: 10, motionMode: 'manual' } }
+      { label: 'Çeyrek Tur', values: { angleDeg: 90, radius: 4, duration: 10, motionMode: 'manual' } },
+      { label: 'Yarım Tur', values: { angleDeg: 180, radius: 4, duration: 10, motionMode: 'manual' } },
+      { label: 'Tam Tur', values: { angleDeg: 360, radius: 4, duration: 10, motionMode: 'manual' } }
     ],
     probe: {
       question: 'Yarıçapı 10 m olan dairesel pistte 10 saniyede tam 1 tur (360°) atan bir koşucunun ortalama hızının büyüklüğü kaç m/s’dir?',
@@ -1783,21 +1797,28 @@ export const GRADE9_VECTORS_MOTION = [
       const phi = deg2rad(state.angleDeg);
       const cp = lab.toScreen(0, 0);
       const rPx = R * lab.scale;
-      const road = clamp(lab.scale * 0.85, 12, 24);
+      const road = clamp(Math.min(rPx * .28, lab.scale * .66), 12, 44);
 
       // Full circular track road with outer/inner curbs & asphalt shading
       ctx.save();
-      // Stadyum çim saha iç alanı ve terracotta atletizm pisti
+      // Clipped strips of cut turf. Preserve the world axes and the angle guides.
       const rInDisc = Math.max(4, rPx - road / 2);
-      const discGrad = ctx.createRadialGradient(cp.x - rInDisc * 0.2, cp.y - rInDisc * 0.2, 4, cp.x, cp.y, rInDisc);
-      discGrad.addColorStop(0, lab.isDark ? 'rgba(22, 101, 52, 0.36)' : 'rgba(187, 247, 208, 0.65)');
-      discGrad.addColorStop(0.75, lab.isDark ? 'rgba(20, 83, 45, 0.30)' : 'rgba(134, 239, 172, 0.55)');
-      discGrad.addColorStop(1, lab.isDark ? 'rgba(15, 23, 42, 0.35)' : 'rgba(74, 222, 128, 0.42)');
-      ctx.fillStyle = discGrad;
+      ctx.save();
       ctx.beginPath();
       ctx.arc(cp.x, cp.y, rInDisc, 0, Math.PI * 2);
+      ctx.clip();
+      const discGrad = ctx.createRadialGradient(cp.x - rInDisc * .22, cp.y - rInDisc * .34, 0, cp.x, cp.y, rInDisc);
+      discGrad.addColorStop(0, lab.isDark ? '#21625894' : '#90c7ac8f');
+      discGrad.addColorStop(.92, lab.isDark ? '#154639a6' : '#64a68daf');
+      discGrad.addColorStop(1, lab.isDark ? '#0b2727ae' : '#417b6bb8');
+      ctx.fillStyle = discGrad;
       ctx.fill();
-      ctx.strokeStyle = lab.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.55)';
+      ctx.translate(cp.x, cp.y);
+      ctx.rotate(-.36);
+      ctx.fillStyle = '#ffffff12';
+      for (let i = -6; i < 6; i += 2) ctx.fillRect(i * rInDisc / 6, -rInDisc, rInDisc / 6, 2 * rInDisc);
+      ctx.restore();
+      ctx.strokeStyle = lab.isDark ? '#effff933' : '#ffffff75';
       ctx.lineWidth = 0.9;
       for (const frac of [0.42, 0.68, 0.86]) {
         if (rInDisc * frac > 14) {
@@ -1897,8 +1918,14 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.arc(cp.x + 2, cp.y + 3, rPx, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Terracotta tartan atletizm pisti gövdesi
-      ctx.strokeStyle = lab.isDark ? '#8c3b2b' : '#c86045';
+      // Asphalt, with raised edges lit from the same direction as the rover.
+      const asphalt = ctx.createRadialGradient(cp.x, cp.y, rInDisc, cp.x, cp.y, rPx + road / 2);
+      asphalt.addColorStop(0, '#182635');
+      asphalt.addColorStop(.14, '#405063');
+      asphalt.addColorStop(.54, '#344254');
+      asphalt.addColorStop(.87, '#48586a');
+      asphalt.addColorStop(1, '#1a2737');
+      ctx.strokeStyle = asphalt;
       ctx.lineWidth = road;
       ctx.beginPath();
       ctx.arc(cp.x, cp.y, rPx, 0, Math.PI * 2);
@@ -1914,20 +1941,19 @@ export const GRADE9_VECTORS_MOTION = [
       ctx.arc(cp.x, cp.y, Math.max(rPx * 0.7, rPx - road / 2), 0, Math.PI * 2);
       ctx.stroke();
 
-      // Tartan kulvar işaret çizgileri
-      ctx.strokeStyle = lab.isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.52)';
-      ctx.lineWidth = 1.1;
-      ctx.setLineDash([8, 10]);
-      ctx.beginPath();
-      ctx.arc(cp.x, cp.y, rPx + road * 0.24, 0, Math.PI * 2);
+      // Alternating kerb paint, separate from the moving distance trace.
+      ctx.save();
+      ctx.lineCap = 'butt';
+      ctx.lineWidth = Math.min(4, road * .12);
+      const kerbR = rPx + road / 2 - ctx.lineWidth / 2;
+      const dash = Math.PI * kerbR / 40;
+      ctx.strokeStyle = '#f4f5ef';
+      ctx.beginPath(); ctx.arc(cp.x, cp.y, kerbR, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([dash, dash]);
+      ctx.strokeStyle = '#e35337';
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cp.x, cp.y, Math.max(rPx * 0.7, rPx - road * 0.24), 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Centerline dashed lane marking
-      ctx.strokeStyle = c.axis;
+      ctx.restore();
+      ctx.strokeStyle = '#ffffffe0';
       ctx.lineWidth = 1.4;
       ctx.setLineDash([7, 7]);
       ctx.beginPath();
@@ -2092,13 +2118,23 @@ export const GRADE9_VECTORS_MOTION = [
 
       // Sleek top-down lab rover vehicle at P2 with soft contact shadow
       const sP2 = lab.toScreen(p2x, p2y);
-      lab.drawCarPx(sP2.x, sP2.y, 34, 18, {
-        view: 'top',
-        color: '#ef4444',
-        angleRad: -phi - Math.PI / 2,
-        headlights: true,
-        beamLen: 22
+      const topW = Math.max(38, road * 1.65);
+      const topDrawn = drawSimSprite(ctx, 'car_topdown', sP2.x, sP2.y, topW, {
+        maxH: Math.max(22, road * 0.95),
+        angle: -phi - Math.PI / 2,
+        shadow: true,
+        shadowBlur: 6,
+        shadowOffsetY: 2
       });
+      if (!topDrawn) {
+        lab.drawCarPx(sP2.x, sP2.y, Math.max(30, road * 1.44), Math.max(16, road * .76), {
+          view: 'top',
+          color: '#ef4444',
+          angleRad: -phi - Math.PI / 2,
+          headlights: true,
+          beamLen: 22
+        });
+      }
 
       // Draggable vehicle handle
       lab.registerHandle('carP2', p2x, p2y, (wx, wy) => {
@@ -2129,7 +2165,7 @@ export const GRADE9_VECTORS_MOTION = [
         headers: ['φ (°)', 'R (m)', 'Süre (s)', 's (m)', '|Δx| (m)', 'Ortalama sürat (m/s)', 'Ortalama hız büyüklüğü (m/s)'],
         row: [fmt(state.angleDeg, 0), fmt(R, 1), fmt(elapsed, 2), fmt(s, 2), fmt(disp, 2), vSpeed, vVel],
         plot: {
-          title: 'Alınan Yol (s) ve Yer Değiştirme (|Δx|) – Açı',
+          title: 'Alınan Yol ve Yer Değiştirme – Açı',
           xLabel: 'Tur Açısı φ (°)',
           yLabel: 'Uzunluk (m)',
           xMin: 0,

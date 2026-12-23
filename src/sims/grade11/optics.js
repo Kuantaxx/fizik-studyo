@@ -4,6 +4,7 @@
  */
 import { clamp, deg2rad, rad2deg, fmt, solveSnell, solveOptics, periscopeRay } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { addContactAO, addInstrumentDisplay, addOpticalLantern, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
 
 function imageDistancePlot(f, dObj, opt, color) {
@@ -281,85 +282,98 @@ function drawOpticalArrow(lab, wx, hWorld, opts = {}) {
   ctx.arc(pTip.x, yFlameMid, haloR, 0, Math.PI * 2);
   ctx.fill();
 
-  // 2. Brass candle holder cup at y = 0
-  const cupW = waxW * 1.45;
-  const cupH = clamp(totalPx * 0.08, 3.5, 7);
-  const cupY = dir < 0 ? pBase.y - cupH : pBase.y;
-  const brassGrad = ctx.createLinearGradient(pBase.x - cupW * 0.5, 0, pBase.x + cupW * 0.5, 0);
-  brassGrad.addColorStop(0, dashed ? '#4c1d95' : '#78350f');
-  brassGrad.addColorStop(0.4, dashed ? '#a78bfa' : '#fde047');
-  brassGrad.addColorStop(1, dashed ? '#2e1065' : '#713f12');
-  ctx.fillStyle = brassGrad;
-  ctx.beginPath();
-  ctx.roundRect(pBase.x - cupW * 0.5, cupY, cupW, cupH, 2);
-  ctx.fill();
+  // Photorealistic lit wax candle sprite (upright for hWorld>=0, inverted for hWorld<0, translucent if virtual)
+  const candleCenterY = (pBase.y + pTip.y) * 0.5;
+  const candleDrawn = drawSimSprite(ctx, 'lit_candle', pBase.x, candleCenterY, 0, {
+    targetH: totalPx,
+    anchorY: 'center',
+    angle: dir > 0 ? Math.PI : 0,
+    alpha: dashed ? 0.58 : 1.0,
+    shadow: !dashed,
+    shadowBlur: 6,
+    shadowOffsetY: 3
+  });
+  if (!candleDrawn) {
+    // 2. Brass candle holder cup at y = 0
+    const cupW = waxW * 1.45;
+    const cupH = clamp(totalPx * 0.08, 3.5, 7);
+    const cupY = dir < 0 ? pBase.y - cupH : pBase.y;
+    const brassGrad = ctx.createLinearGradient(pBase.x - cupW * 0.5, 0, pBase.x + cupW * 0.5, 0);
+    brassGrad.addColorStop(0, dashed ? '#4c1d95' : '#78350f');
+    brassGrad.addColorStop(0.4, dashed ? '#a78bfa' : '#fde047');
+    brassGrad.addColorStop(1, dashed ? '#2e1065' : '#713f12');
+    ctx.fillStyle = brassGrad;
+    ctx.beginPath();
+    ctx.roundRect(pBase.x - cupW * 0.5, cupY, cupW, cupH, 2);
+    ctx.fill();
 
-  // 3. Cylindrical 3D-shaded ivory wax candle body
-  const waxTop = Math.min(pBase.y + dir * cupH * 0.8, yWaxEnd);
-  const waxRectH = Math.max(2, Math.abs(yWaxEnd - (pBase.y + dir * cupH * 0.8)));
-  const waxGrad = ctx.createLinearGradient(pBase.x - waxW * 0.5, 0, pBase.x + waxW * 0.5, 0);
-  if (dashed) {
-    waxGrad.addColorStop(0, 'rgba(139, 92, 246, 0.52)');
-    waxGrad.addColorStop(0.38, 'rgba(221, 214, 254, 0.72)');
-    waxGrad.addColorStop(1, 'rgba(91, 33, 182, 0.55)');
-  } else {
-    waxGrad.addColorStop(0, '#d6c3a5');
-    waxGrad.addColorStop(0.32, '#fffbeb');
-    waxGrad.addColorStop(0.72, '#fef3c7');
-    waxGrad.addColorStop(1, '#a89070');
+    // 3. Cylindrical 3D-shaded ivory wax candle body
+    const waxTop = Math.min(pBase.y + dir * cupH * 0.8, yWaxEnd);
+    const waxRectH = Math.max(2, Math.abs(yWaxEnd - (pBase.y + dir * cupH * 0.8)));
+    const waxGrad = ctx.createLinearGradient(pBase.x - waxW * 0.5, 0, pBase.x + waxW * 0.5, 0);
+    if (dashed) {
+      waxGrad.addColorStop(0, 'rgba(139, 92, 246, 0.52)');
+      waxGrad.addColorStop(0.38, 'rgba(221, 214, 254, 0.72)');
+      waxGrad.addColorStop(1, 'rgba(91, 33, 182, 0.55)');
+    } else {
+      waxGrad.addColorStop(0, '#d6c3a5');
+      waxGrad.addColorStop(0.32, '#fffbeb');
+      waxGrad.addColorStop(0.72, '#fef3c7');
+      waxGrad.addColorStop(1, '#a89070');
+    }
+    ctx.fillStyle = waxGrad;
+    ctx.beginPath();
+    ctx.roundRect(pBase.x - waxW * 0.5, waxTop, waxW, waxRectH, 2.5);
+    ctx.fill();
+
+    ctx.strokeStyle = dashed ? PALETTE.violet : 'rgba(120, 53, 15, 0.45)';
+    ctx.lineWidth = dashed ? 1.4 : 1.0;
+    if (dashed) ctx.setLineDash([4, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 4. Braided wick
+    ctx.strokeStyle = dashed ? '#c4b5fd' : '#1e293b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(pBase.x, yWaxEnd);
+    ctx.lineTo(pBase.x, yFlameBase + dir * 2);
+    ctx.stroke();
+
+    // 5. Realistic teardrop candle flame (exact apex at pTip.y!)
+    const fGrad = ctx.createLinearGradient(pTip.x, yFlameTip, pTip.x, yFlameBase);
+    if (dashed) {
+      fGrad.addColorStop(0, '#f5f3ff');
+      fGrad.addColorStop(0.45, '#c4b5fd');
+      fGrad.addColorStop(1, '#7c3aed');
+    } else {
+      fGrad.addColorStop(0, '#fef08a');
+      fGrad.addColorStop(0.42, '#f59e0b');
+      fGrad.addColorStop(0.85, '#ea580c');
+      fGrad.addColorStop(1, '#2563eb');
+    }
+    ctx.fillStyle = fGrad;
+    ctx.beginPath();
+    ctx.moveTo(pTip.x + flicker * 0.45, yFlameTip);
+    ctx.bezierCurveTo(
+      pTip.x + flameW * 0.95, yFlameMid - dir * flameH * 0.1,
+      pTip.x + flameW * 0.85, yFlameBase,
+      pTip.x, yFlameBase
+    );
+    ctx.bezierCurveTo(
+      pTip.x - flameW * 0.85, yFlameBase,
+      pTip.x - flameW * 0.95, yFlameMid - dir * flameH * 0.1,
+      pTip.x + flicker * 0.45, yFlameTip
+    );
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner bright white-gold flame core
+    ctx.fillStyle = dashed ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 253, 235, 0.94)';
+    ctx.beginPath();
+    ctx.ellipse(pTip.x + flicker * 0.2, yFlameBase + dir * flameH * 0.36, flameW * 0.32, flameH * 0.26, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
-  ctx.fillStyle = waxGrad;
-  ctx.beginPath();
-  ctx.roundRect(pBase.x - waxW * 0.5, waxTop, waxW, waxRectH, 2.5);
-  ctx.fill();
-
-  ctx.strokeStyle = dashed ? PALETTE.violet : 'rgba(120, 53, 15, 0.45)';
-  ctx.lineWidth = dashed ? 1.4 : 1.0;
-  if (dashed) ctx.setLineDash([4, 3]);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // 4. Braided wick
-  ctx.strokeStyle = dashed ? '#c4b5fd' : '#1e293b';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(pBase.x, yWaxEnd);
-  ctx.lineTo(pBase.x, yFlameBase + dir * 2);
-  ctx.stroke();
-
-  // 5. Realistic teardrop candle flame (exact apex at pTip.y!)
-  const fGrad = ctx.createLinearGradient(pTip.x, yFlameTip, pTip.x, yFlameBase);
-  if (dashed) {
-    fGrad.addColorStop(0, '#f5f3ff');
-    fGrad.addColorStop(0.45, '#c4b5fd');
-    fGrad.addColorStop(1, '#7c3aed');
-  } else {
-    fGrad.addColorStop(0, '#fef08a');
-    fGrad.addColorStop(0.42, '#f59e0b');
-    fGrad.addColorStop(0.85, '#ea580c');
-    fGrad.addColorStop(1, '#2563eb');
-  }
-  ctx.fillStyle = fGrad;
-  ctx.beginPath();
-  ctx.moveTo(pTip.x + flicker * 0.45, yFlameTip);
-  ctx.bezierCurveTo(
-    pTip.x + flameW * 0.95, yFlameMid - dir * flameH * 0.1,
-    pTip.x + flameW * 0.85, yFlameBase,
-    pTip.x, yFlameBase
-  );
-  ctx.bezierCurveTo(
-    pTip.x - flameW * 0.85, yFlameBase,
-    pTip.x - flameW * 0.95, yFlameMid - dir * flameH * 0.1,
-    pTip.x + flicker * 0.45, yFlameTip
-  );
-  ctx.closePath();
-  ctx.fill();
-
-  // Inner bright white-gold flame core
-  ctx.fillStyle = dashed ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 253, 235, 0.94)';
-  ctx.beginPath();
-  ctx.ellipse(pTip.x + flicker * 0.2, yFlameBase + dir * flameH * 0.36, flameW * 0.32, flameH * 0.26, 0, 0, Math.PI * 2);
-  ctx.fill();
   ctx.restore();
 
   if (opts.label) {
@@ -638,12 +652,12 @@ export const GRADE11_OPTICS = [
       { screen: 'reflection', label: '45° Yansıma', values: { thetaI: 45 } },
       { screen: 'reflection', label: '15° Dar Açı', values: { thetaI: 15 } },
       { screen: 'reflection', label: '65° Geniş Açı', values: { thetaI: 65 } },
-      { screen: 'image', label: 'Yakın Cisim (1.4 m)', values: { dObj: 1.4, hObj: 1.4 } },
-      { screen: 'image', label: 'Orta Mesafe (2.8 m)', values: { dObj: 2.8, hObj: 1.5 } },
-      { screen: 'image', label: 'Uzak Cisim (4.0 m)', values: { dObj: 4.0, hObj: 1.8 } },
-      { screen: 'periscope', label: 'Hizalı Periskop (45°)', values: { mirrorTilt: 45, tubeHeight: 2.6 } },
-      { screen: 'periscope', label: 'Sapmış Ayna (38°)', values: { mirrorTilt: 38, tubeHeight: 2.6 } },
-      { screen: 'periscope', label: 'Yüksek Periskop (3.4 m)', values: { mirrorTilt: 45, tubeHeight: 3.4 } }
+      { screen: 'image', label: 'Yakın Cisim', values: { dObj: 1.4, hObj: 1.4 } },
+      { screen: 'image', label: 'Orta Mesafe', values: { dObj: 2.8, hObj: 1.5 } },
+      { screen: 'image', label: 'Uzak Cisim', values: { dObj: 4.0, hObj: 1.8 } },
+      { screen: 'periscope', label: 'Hizalı Periskop', values: { mirrorTilt: 45, tubeHeight: 2.6 } },
+      { screen: 'periscope', label: 'Sapmış Ayna', values: { mirrorTilt: 38, tubeHeight: 2.6 } },
+      { screen: 'periscope', label: 'Yüksek Periskop', values: { mirrorTilt: 45, tubeHeight: 3.4 } }
     ],
     probe: {
       question: 'Düzlem aynaya 2,5 m uzaklıkta duran bir kişi aynaya 0,8 m yaklaşırsa, kendisi ile sanal görüntüsü arasındaki uzaklık kaç metre olur?',
@@ -1245,7 +1259,7 @@ export const GRADE11_OPTICS = [
     theme: 'Optik',
     mode: '2d',
     supports3D: true,
-    title: 'Küresel Aynalar: Keşif, Özel Işınlar ve Görüntü',
+    title: 'Küresel Aynalarda Odak ve Görüntü',
     skill: 'FBAB9 • Optik Modelleme',
     outcome: 'Çukur ve tümsek aynaların tepe noktası, odak noktası ve merkezini ışın gözlemleriyle belirler; özel ışınlar ve görüntü oluşumunu analiz eder.',
     context: 'Lazer ışınıyla çukur ve tümsek aynanın temel noktalarını (T, F, M) keşfetme; teleskop, makyaj ve araç yan aynalarında görüntü deneyi.',
@@ -2920,7 +2934,7 @@ export const GRADE11_OPTICS = [
     theme: 'Optik',
     mode: '2d',
     supports3D: true,
-    title: 'Mercekler: Keşif, Özel Işınlar ve Görüntü',
+    title: 'Merceklerde Odak ve Görüntü',
     skill: 'FBAB7 • Işın İzleme ve Deney Tasarımı',
     outcome: 'Yakınsak (ince kenarlı) ve ıraksak (kalın kenarlı) merceklerin optik merkezini ve odak noktasını ışın gözlemleriyle belirler; özel ışınlar ve görüntü oluşumunu deneyle analiz eder.',
     context: 'Lazer ışınıyla merceğin optik merkezi (O) ve odak noktasını (F) keşfetme; fotoğraf makinesi objektifi, büyüteç ve miyop gözlüğü görüntü deneyi.',
@@ -3022,9 +3036,9 @@ export const GRADE11_OPTICS = [
       { screen: 'rays', targetScreen: 'rays', label: 'İnce Kenarlı · Keşif', values: { lensType: 'convex', pointMode: 'discover', rayMode: 'laser', f: 2.0 } },
       { screen: 'rays', targetScreen: 'rays', label: 'Kalın Kenarlı · Keşif', values: { lensType: 'concave', pointMode: 'discover', rayMode: 'laser', f: 2.2 } },
       { screen: 'rays', targetScreen: 'rays', label: 'Paralel Işın', values: { lensType: 'convex', pointMode: 'reveal', rayMode: 'parallel', f: 2.0, rayH: 1.4 } },
-      { screen: 'image', label: 'Objektif (2F Dışı)', values: { lensType: 'convex', f: 2.0, dObj: 5.2, hObj: 1.3, imageRays: 'two' } },
-      { screen: 'image', label: 'Projektör (F–2F)', values: { lensType: 'convex', f: 2.0, dObj: 3.0, hObj: 1.1, imageRays: 'two' } },
-      { screen: 'image', label: 'Büyüteç (Odak İçi)', values: { lensType: 'convex', f: 2.2, dObj: 1.3, hObj: 1.0, imageRays: 'two' } },
+      { screen: 'image', label: 'Objektif', values: { lensType: 'convex', f: 2.0, dObj: 5.2, hObj: 1.3, imageRays: 'two' } },
+      { screen: 'image', label: 'Projektör', values: { lensType: 'convex', f: 2.0, dObj: 3.0, hObj: 1.1, imageRays: 'two' } },
+      { screen: 'image', label: 'Büyüteç', values: { lensType: 'convex', f: 2.2, dObj: 1.3, hObj: 1.0, imageRays: 'two' } },
       { screen: 'image', label: 'Kalın Kenarlı', values: { lensType: 'concave', f: 2.2, dObj: 3.6, hObj: 1.5, imageRays: 'two' } }
     ],
     probe: {

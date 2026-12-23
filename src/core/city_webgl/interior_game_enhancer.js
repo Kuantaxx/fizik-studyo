@@ -23,7 +23,7 @@ export const INTERIOR_COLLECTIBLES = Object.freeze({
   ]),
   museum: Object.freeze([
     { id: 'mus-foucault', title: 'Foucault & Coriolis Etkisi', pos: [0, 2.45, 5.2], color: '#f59e0b', fact: 'Sarkaç düzlemi dönmez; aslında Dünya onun altında kendi ekseni etrafında döner.' },
-    { id: 'mus-heysem', title: 'Karanlık Oda (Camera Obscura)', pos: [-6.8, 2.25, 16.5], color: '#38bdf8', fact: 'İbn-i Heysem ışığın doğrusal yayıldığını ve gözün ışığı yansıma yoluyla algıladığını kanıtladı.' },
+    { id: 'mus-heysem', title: 'Karanlık Oda', pos: [-6.8, 2.25, 16.5], color: '#38bdf8', fact: 'İbn-i Heysem ışığın doğrusal yayıldığını ve gözün ışığı yansıma yoluyla algıladığını kanıtladı.' },
     { id: 'mus-newton', title: 'Evrensel Kütleçekim', pos: [6.8, 2.25, 14.0], color: '#a78bfa', fact: 'Elmayı yere düşüren kuvvet ile Ay’ı yörüngede tutan kütleçekim kuvveti aynıdır.' },
     { id: 'mus-armillary', title: 'Küre-i Mücesseme', pos: [0, 2.55, -24.0], color: '#fbbf24', fact: 'Gök ekvatoru ve ekliptik çemberleriyle yıldızların konum açıları hassas biçimde ölçülür.' },
     { id: 'mus-faraday', title: 'Elektromanyetik İndüksiyon', pos: [6.8, 2.25, -10.5], color: '#10b981', fact: 'Değişen manyetik akı kapalı bir iletkende indüksiyon elektromotor kuvveti doğurur.' },
@@ -35,7 +35,7 @@ export const INTERIOR_COLLECTIBLES = Object.freeze({
     { id: 'ty-anadolu', title: 'Arşimet & Ski-Jump', pos: [-5.0, 2.15, 2.5], color: '#0284c7', fact: '12° eğimli kalkış rampası hava araçlarına kısa güvertede dikey hız bileşeni kazandırır.' },
     { id: 'ty-akkuyu', title: 'Kontrollü Nükleer Fisyon', pos: [5.0, 2.15, -3.5], color: '#10b981', fact: 'U-235 çekirdeğinin bölünmesiyle açığa çıkan kütle enerjisi (E = mc²) buhar türbinlerini döndürür.' },
     { id: 'ty-canakkale', title: 'Asma Köprü Parabolü', pos: [-4.8, 2.2, -10.5], color: '#f97316', fact: 'Düzgün yayılı yük altında ana askı kabloları parabolik eğri formunu alır (H = wL²/8f).' },
-    { id: 'ty-turksat', title: 'Yer Sabit Yörünge (GEO)', pos: [4.8, 2.2, -16.5], color: '#8b5cf6', fact: '35.786 km irtifada uydu Dünya ile eş zamanlı dönerek sabit kapsama alanı sağlar.' }
+    { id: 'ty-turksat', title: 'Yer Sabit Yörünge', pos: [4.8, 2.2, -16.5], color: '#8b5cf6', fact: '35.786 km irtifada uydu Dünya ile eş zamanlı dönerek sabit kapsama alanı sağlar.' }
   ]),
   sandbox: Object.freeze([
     { id: 'lab-pendulum', title: 'İzokronizm İlkesi', pos: [-5.1, 2.05, -2.1], color: '#059669', fact: 'Küçük genliklerde basit sarkacın periyodu kütleye değil, ip uzunluğuna ve g’ye bağlıdır.' },

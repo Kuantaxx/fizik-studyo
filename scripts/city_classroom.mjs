@@ -1,6 +1,6 @@
 // Optional single-school LAN host. Session data stays in this process.
 import { createServer } from 'node:http';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { realpath, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
@@ -23,7 +23,6 @@ const mime = {
   '.woff2': 'font/woff2',
   '.glb': 'model/gltf-binary'
 };
-const rooms = new Map();
 const token = () => randomBytes(16).toString('hex');
 function validResult(station, trial) {
   if (!trial || !station) return false;
@@ -56,13 +55,29 @@ function validResult(station, trial) {
       return false;
   }
   const expected = station.solve(x, trial);
-  return (
-    Math.abs(expected - y) < 1e-5 &&
-    direction === stationComparison(station, x, trial).direction
-  );
+  return Math.abs(expected - y) < 1e-5 && direction === stationComparison(station, x, trial).direction;
 }
-function session(data) {
-  const now = Date.now();
+// Copy only the numeric starting values. Do not relay arbitrary client fields.
+function startingConditions(station, values) {
+  const { x, secondary, gravity, mu, density, temp, weather } = values;
+  if (!['clear', 'wind', 'rain', 'fog'].includes(weather)) return;
+  const stepped = (value, min, max, step) => {
+    const n = (value - min) / step;
+    return Number.isFinite(value) && value >= min && value <= max && Math.abs(n - Math.round(n)) < 1e-6;
+  };
+  if (
+    !stepped(x, station.low, station.high, station.step) ||
+    ![1.62, 3.71, 9.81].includes(gravity) ||
+    !stepped(mu, 0.2, 1, 0.05) ||
+    !stepped(density, 0.1, 2, 0.025) ||
+    !stepped(temp, -20, 45, 1)
+  )
+    return;
+  const ctrl = station.secondary;
+  if (ctrl ? !stepped(secondary, ctrl.min, ctrl.max, ctrl.step) : secondary != null) return;
+  return { x, secondary, gravity, mu, density, temp, weather };
+}
+function session(rooms, data, now) {
   for (const [id, r] of rooms) if (now - r.last > 3600000) rooms.delete(id);
   if (data.action === 'create' && rooms.size < 50) {
     const code = randomBytes(4).toString('hex').toUpperCase();
@@ -100,6 +115,9 @@ function session(data) {
   }
   if (data.action === 'assign') {
     if (!teacher || !Number.isInteger(data.station) || !stations[data.station]) return;
+    const initial = data.initial ? startingConditions(stations[data.station], data.initial) : null;
+    if (data.initial && !initial) return;
+    room.initial = initial;
     room.assignment = data.station;
     room.seq++;
     for (const m of room.members.values()) {
@@ -122,13 +140,14 @@ function session(data) {
     }
     const p = data.pos;
     me.pos =
-      Array.isArray(p) && p.length === 2 && p.every((n) => Number.isFinite(n) && Math.abs(n) < 300)
+      Array.isArray(p) && p.length === 2 && p.every((n) => Number.isFinite(n) && Math.abs(n) <= 310)
         ? p
         : null;
   }
   if (teacher) room.last = now;
   return {
     station: room.assignment,
+    initial: room.initial,
     paused: room.paused,
     seq: room.seq,
     number: me?.number,
@@ -140,7 +159,28 @@ function session(data) {
     }))
   };
 }
-export function classroomServer() {
+// Five creation attempts per minute per direct LAN peer. Never keep raw
+// addresses, trust forwarded addresses, or count joins and lesson updates.
+function creationLimit() {
+  const salt = randomBytes(32);
+  const recent = new Map();
+  return (address, now) => {
+    for (const [id, times] of recent) {
+      while (times.length && times[0] <= now - 60000) times.shift();
+      if (!times.length) recent.delete(id);
+    }
+    const id = createHmac('sha256', salt).update(address).digest('hex');
+    const times = recent.get(id);
+    if (!times && recent.size >= 256) return 60;
+    if (times?.length >= 5) return Math.ceil((times[0] + 60000 - now) / 1000);
+    if (times) times.push(now);
+    else recent.set(id, [now]);
+    return 0;
+  };
+}
+export function classroomServer(now = Date.now) {
+  const rooms = new Map();
+  const limit = creationLimit();
   return createServer(async (req, res) => {
     const fail = (status = 404) => {
       res.writeHead(status);
@@ -163,7 +203,16 @@ export function classroomServer() {
           body += part;
           if (body.length > 2048) return fail(413);
         }
-        const result = session(JSON.parse(body));
+        const data = JSON.parse(body);
+        const time = now();
+        if (data.action === 'create') {
+          const retry = limit(req.socket.remoteAddress || 'unknown', time);
+          if (retry) {
+            res.writeHead(429, { 'Retry-After': retry, 'Cache-Control': 'no-store' });
+            return res.end();
+          }
+        }
+        const result = session(rooms, data, time);
         if (!result) return fail(403);
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify(result));

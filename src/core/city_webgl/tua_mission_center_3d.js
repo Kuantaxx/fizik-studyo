@@ -1,9 +1,12 @@
 /** Interactive Türkiye Uzay Ajansı Görev Kontrol Merkezi. */
+import { mergeStaticSubtree } from './perf_optimizer.js';
 import { createCityPostComposer, loadCityGLB, normalizeGLBToBox } from './postfx_and_glb.js';
 import { detectDevicePerfProfile } from './smartboard_and_touch.js';
 import { getThree } from '../three_loader.js';
+import { pickBestTurkishVoice, toSpokenTurkish } from '../turkish_narrator.js';
 import { createInteriorGameEnhancer, readInteriorGamepad } from './interior_game_enhancer.js';
 import {
+  ORRERY_PLANETS,
   TUA_EXTRA_EXHIBITS,
   createTuaSpaceExhibits,
   makeAerospaceFloorTexture,
@@ -11,10 +14,26 @@ import {
   makeSpaceWindowTexture
 } from './tua_space_exhibits.js';
 
+function resolveTuaAssetUrl(relPath) {
+  try {
+    const base = (typeof document !== 'undefined' && document.baseURI)
+      || (typeof window !== 'undefined' && window.location?.href)
+      || '';
+    if (base) return new URL(relPath, base).href;
+  } catch (_) {}
+  return relPath;
+}
+
+function resolveTuaAudioUrl(voiceKey, itemId) {
+  const folder = voiceKey === 'ahmet' ? 'ahmet' : 'emel';
+  const safeId = String(itemId || 'overview').replace(/[^a-z0-9_-]+/gi, '_');
+  return resolveTuaAssetUrl(`assets/audio/tua/${folder}/${safeId}.mp3`);
+}
+
 const MU_EARTH = 3.986004418e14; // m^3 / s^2
 const R_EARTH_KM = 6371;
 const C_KM_S = 299792.458;
-const G_EARTH = 9.81;
+const G_EARTH = 10;
 const DROP_HEIGHT_M = 10;
 
 export const ORBIT_PRESETS = Object.freeze([
@@ -49,10 +68,41 @@ export const ORBIT_PRESETS = Object.freeze([
 ]);
 
 const COMMS_TARGETS = Object.freeze([
-  { id: 'imece', label: 'İMECE', distKm: 680, note: 'Alçak yörünge · anlık bağlantı' },
-  { id: 'turksat6a', label: 'Türksat 6A', distKm: 35786, note: 'GEO · yer–uydu–yer çift yön ~240 ms' },
-  { id: 'moon', label: 'Ay', distKm: 384400, note: 'Derin uzay · hissedilir ~2,6 s yanıt süresi' },
-  { id: 'mars', label: 'Mars (yakın)', distKm: 54600000, note: 'En yakın konum · canlı kumanda mümkün değil' }
+  { id: 'imece', label: 'İMECE', distKm: 680, yaw: -0.68, elev: 0.42, note: 'Alçak yörünge · anlık bağlantı' },
+  { id: 'turksat6a', label: 'Türksat 6A', distKm: 35786, yaw: -0.25, elev: 0.14, note: 'GEO · yer–uydu–yer çift yön ~240 ms' },
+  { id: 'moon', label: 'Ay', distKm: 384400, yaw: 0.46, elev: 0.28, note: 'Derin uzay · hissedilir ~2,6 s yanıt süresi' },
+  { id: 'mars', label: 'Mars (yakın)', distKm: 54600000, yaw: 0.78, elev: 0.08, note: 'En yakın konum · canlı kumanda mümkün değil' }
+]);
+
+const COMMS_WEATHER = Object.freeze([
+  { id: 'clear', label: 'Açık Gökyüzü' },
+  { id: 'cloudy', label: 'Yoğun Bulut' },
+  { id: 'storm', label: 'Yağmur Fırtınası' }
+]);
+
+const WEATHER_LOSS_DB = Object.freeze({
+  radio: Object.freeze({ clear: 0.0, cloudy: 0.4, storm: 1.8 }),
+  microwave: Object.freeze({ clear: 0.0, cloudy: 2.5, storm: 9.5 }),
+  optical: Object.freeze({ clear: 0.0, cloudy: 18.0, storm: 32.0 })
+});
+
+const LAUNCH_PRESETS = Object.freeze([
+  { id: 'suborbital', label: 'Yörünge Altı', angle: 78, dv: 3.4 },
+  { id: 'leo', label: 'İMECE LEO', angle: 62, dv: 9.2 },
+  { id: 'geo', label: 'GEO Transfer', angle: 58, dv: 10.6 },
+  { id: 'escape', label: 'Ay / Kaçış', angle: 60, dv: 11.5 }
+]);
+
+const TOUR_STEPS = Object.freeze([
+  { target: 'orbit', label: 'Yörünge Masası' },
+  { target: 'launch', label: 'Fırlatma & İtki' },
+  { target: 'comms', label: 'Haberleşme & Tayf' },
+  { target: 'power', label: 'Güç & Kütleçekim' },
+  { target: 'missions', label: 'Türkiye Misyonları' },
+  { target: 'ex:orrery', label: 'Güneş Sistemi' },
+  { target: 'ex:eva', label: 'EVA Uzay Giysisi' },
+  { target: 'ex:rover', label: 'AYAP-1 Ay Aracı' },
+  { target: 'ex:telescope', label: 'Uzay Teleskobu' }
 ]);
 
 const COMMS_BANDS = Object.freeze([
@@ -113,6 +163,73 @@ const TUA_MISSIONS = Object.freeze([
     summary: 'Alçak Dünya yörüngesinden ateşlenecek yerli hibrit itki sistemiyle Ay’a ulaşmayı hedefleyen derin uzay teknoloji programı.',
     physics: 'Roket itkisi çizgisel momentumun korunumuna dayanır; Ay’dan gelen sinyaller ışık hızıyla tek yön ~1,28 s’de ulaşır.',
     simCodes: ['FİZ.12.1.3', 'FİZ.12.3.7']
+  },
+  {
+    id: 'fergani',
+    title: 'Fergani Uzay (FGN-100-d1 & YTA)',
+    badge: 'LEO · ~510 km · Takımyıldız',
+    accent: '#06b6d4',
+    station: 'orbit',
+    orbitPreset: 'iss',
+    summary: 'Türkiye’nin özel uzay ekosistemiyle geliştirdiği 100 kg sınıfı mikro uydu ve Yörünge Transfer Aracı (YTA); yerli küresel konumlama takımyıldızının öncüsü.',
+    physics: 'Yörünge yükseltmede Hohmann transferi (Δv) uygulanır; GNSS üçgenlemesinde özel ve genel görelilik kaynaklı atom saati kaymaları düzeltilir.',
+    simCodes: ['FİZ.11.1.9', 'FİZ.12.1.6']
+  },
+  {
+    id: 'sors',
+    title: 'DeltaV SORS Hibrit Sonda Roketi',
+    badge: 'Sonda · 100+ km Kármán',
+    accent: '#f97316',
+    station: 'launch',
+    orbitPreset: 'imece',
+    summary: 'Katı yakıt ile sıvı oksitleyiciyi birleştiren yerli hibrit motorlu sonda roketi; uzay sınırını aşarak Ay misyonuna giden itki mimarisini doğruladı.',
+    physics: 'Özgül itki (Isp) ve Tsiolkovsky denklemi (Δv = ve·ln(m0/mf)), atmosferik sürüklenmeye karşı ulaşılacak tepe yüksekliğini belirler.',
+    simCodes: ['FİZ.12.1.3', 'FİZ.11.1.3']
+  },
+  {
+    id: 'bkzs',
+    title: 'BKZS (Bölgesel Konumlama ve Zamanlama)',
+    badge: 'MEO/GEO · Atom Saati',
+    accent: '#eab308',
+    station: 'comms',
+    orbitPreset: 'turksat6a',
+    summary: 'Türkiye’nin bağımsız navigasyon, konumlama ve hassas zamanlama altyapısını kurmayı hedefleyen millî uydu takımyıldızı programı.',
+    physics: 'En az dört uydudan gelen elektromanyetik dalgaların varış süresi (d = c·Δt) ve atom saati senkronizasyonuyla üç boyutlu konum çözülür.',
+    simCodes: ['FİZ.12.3.5', 'FİZ.12.3.7']
+  },
+  {
+    id: 'dag',
+    title: 'DAG (Doğu Anadolu Gözlemevi · 4 m)',
+    badge: 'Erzurum · 3.170 m · Optik/IR',
+    accent: '#10b981',
+    station: 'orbit',
+    exhibit: 'telescope',
+    orbitPreset: 'imece',
+    summary: 'Erzurum Karakaya Tepelerinde 3.170 metre rakımda kurulan Türkiye’nin en büyük çaplı (4 m) optik ve kızılötesi astronomi teleskobu.',
+    physics: '4 m çukur ayna ışık toplama alanını büyütür; kırınım limiti (θ ≈ 1,22·λ/D) küçülür ve adaptif optik atmosferik türbülansı düzeltir.',
+    simCodes: ['FİZ.10.4.7', 'FİZ.12.3.6']
+  },
+  {
+    id: 'connecta',
+    title: 'Plan-S Connecta IoT Küpsat Takımyıldızı',
+    badge: 'LEO · ~525 km · CubeSat',
+    accent: '#6366f1',
+    station: 'power',
+    orbitPreset: 'imece',
+    summary: 'Türkiye’nin uydu tabanlı nesnelerin interneti (IoT) haberleşmesi için geliştirdiği yerli CubeSat takımyıldızı; uzak bölgelerden düşük güçlü sensör verisi toplar.',
+    physics: 'Küçük yüzeyli küpsatlarda güneş paneli güç bütçesi (P = η·I·A·cosθ), alçak yörünge geçiş süresi ve RF bağlantı bütçesi birlikte dengelenir.',
+    simCodes: ['FİZ.12.4.3', 'FİZ.12.3.5']
+  },
+  {
+    id: 'gokturk_y',
+    title: 'Göktürk-Y / İMECE-2 (Optik + SAR Radar)',
+    badge: 'LEO · ~680 km · Çoklu Algılayıcı',
+    accent: '#ec4899',
+    station: 'comms',
+    orbitPreset: 'imece',
+    summary: 'Yüksek çözünürlüklü optik gözlemi, gece ve yoğun bulut örtüsünden etkilenmeyen Sentetik Açıklıklı Radar (SAR) ile birleştiren yeni nesil uydu mimarisi.',
+    physics: 'Mikrodalga SAR darbeleri bulutları aşarak yüzeyden yansır; uydunun yörünge hareketiyle oluşan Doppler kayması yüksek çözünürlüklü görüntü üretir.',
+    simCodes: ['FİZ.12.3.5', 'FİZ.12.4.7']
   }
 ]);
 
@@ -124,7 +241,7 @@ const STATIONS = Object.freeze([
     short: 'Yörünge',
     eyebrow: 'Merkez Hologram · Kepler',
     accent: '#38bdf8',
-    camPos: [0, 5.15, 7.6],
+    camPos: [0, 5.55, 8.6],
     camTarget: [0, 2.35, 0],
     simCodes: ['FİZ.11.1.9', 'FİZ.12.1.6']
   },
@@ -135,9 +252,9 @@ const STATIONS = Object.freeze([
     short: 'Fırlatma',
     eyebrow: 'İstasyon A · Momentum & Atış',
     accent: '#fb923c',
-    placement: [-6.65, 2.8, 0.83],
-    camPos: [-3.4, 3.6, 6.1],
-    camTarget: [-6.60, 1.60, 2.8],
+    placement: [-12.4, 0.2, 1.15],
+    camPos: [-7.2, 3.45, 2.0],
+    camTarget: [-12.3, 1.60, 0.2],
     simCodes: ['FİZ.12.1.3', 'FİZ.11.1.3-egik', 'FİZ.11.1.3']
   },
   {
@@ -147,9 +264,9 @@ const STATIONS = Object.freeze([
     short: 'Haberleşme',
     eyebrow: 'İstasyon B · EM Dalga & Doppler',
     accent: '#f59e0b',
-    placement: [6.65, 2.8, -0.83],
-    camPos: [3.4, 3.6, 6.1],
-    camTarget: [6.60, 1.62, 2.8],
+    placement: [12.4, 0.2, -1.15],
+    camPos: [7.2, 3.45, 2.0],
+    camTarget: [12.3, 1.62, 0.2],
     simCodes: ['FİZ.12.3.5', 'FİZ.12.3.7', 'FİZ.12.4.7']
   },
   {
@@ -159,9 +276,9 @@ const STATIONS = Object.freeze([
     short: 'Güç / g',
     eyebrow: 'İstasyon C · Fotoelektrik & Düşüş',
     accent: '#10b981',
-    placement: [7.4, -6.2, -1.09],
-    camPos: [3.6, 3.7, -3.8],
-    camTarget: [7.35, 1.72, -6.2],
+    placement: [13.0, -13.2, -1.18],
+    camPos: [7.8, 3.55, -11.4],
+    camTarget: [12.9, 1.72, -13.2],
     simCodes: ['FİZ.12.4.2', 'FİZ.12.4.3', 'FİZ.11.1.2']
   },
   {
@@ -171,16 +288,121 @@ const STATIONS = Object.freeze([
     short: 'Misyonlar',
     eyebrow: 'Görev Panosu · TUA',
     accent: '#e11d48',
-    placement: [-7.4, -6.2, 1.09],
-    camPos: [-3.6, 3.7, -3.8],
-    camTarget: [-7.35, 1.65, -6.2],
+    placement: [-13.0, -13.2, 1.18],
+    camPos: [-7.8, 3.55, -11.4],
+    camTarget: [-12.9, 1.65, -13.2],
     simCodes: ['FİZ.11.1.9', 'FİZ.12.1.3', 'FİZ.12.3.5']
   }
 ]);
 
 const STATION_BY_ID = new Map(STATIONS.map((s) => [s.id, s]));
-const OVERVIEW_CAM = Object.freeze({ pos: [0, 4.95, 13.45], target: [0, 3.03, -3] });
-const MISSION_ROOM_LIMITS = Object.freeze({ x: 11.25, minY: 1.2, maxY: 7.7, z: 13.83 });
+const OVERVIEW_CAM = Object.freeze({ pos: [0, 5.2, 22.8], target: [0, 3.3, -12.0] });
+const MISSION_ROOM_LIMITS = Object.freeze({ x: 15.2, minY: 1.45, maxY: 8.2, minZ: -23.6, maxZ: 22.8 });
+
+const TUA_NARRATIONS = Object.freeze({
+  overview: {
+    id: 'overview',
+    title: 'TUA Görev Kontrol Merkezi',
+    text: 'Türkiye Uzay Ajansı Görev Kontrol Merkezine hoş geldiniz. Karşıdaki canlı telemetri ekranı uydularımızın yörünge verilerini anlık izlerken, merkezdeki hologram masa Kepler hareketini gösterir. Sol ve sağ galerilerdeki istasyonlardan fırlatma, haberleşme, güç, kütleçekim, on millî uzay projesi ve derin uzay sergilerini inceleyebilirsiniz.'
+  },
+  orbit: {
+    id: 'orbit',
+    title: 'Yörünge Masası · Kepler',
+    text: 'Merkezdeki yörünge masası Kepler yasalarını canlı olarak gösterir. İMECE uydumuz 680 kilometre irtifada saniyede 7,5 kilometrenin üzerinde hızla dolanırken, Türksat 6A 35 bin 786 kilometrede Dünya ile aynı sürede dönerek Türkiye üzerinde sabit kalır. İrtifa, dışmerkezlik ve Hohmann transferini buradan test edebilirsiniz.'
+  },
+  launch: {
+    id: 'launch',
+    title: 'Fırlatma & İtki · Momentum',
+    text: 'Fırlatma konsolunda çizgisel momentumun korunumu ve Tsiolkovsky roket denklemi çalışır. 100 kilometrelik Kármán hattını aşmak uzaya çıkmak için yeterlidir, ancak yörüngeye yerleşmek için roketin yatayda da yüksek hız kazanması gerekir. Açı ve delta v değerlerini değiştirerek yörünge profilini ateşleyebilirsiniz.'
+  },
+  comms: {
+    id: 'comms',
+    title: 'Haberleşme & Tayf · EM Dalga',
+    text: 'Uzay haberleşmesi elektromanyetik dalgalarla ışık hızında yapılır. Radyo S-bandı bulut ve fırtınadan az etkilenirken, Ku ve Ka mikrodalga bantları yüksek veri hızı sunar. Türksat 6A ile çift yönlü gecikme yaklaşık 240 milisaniyedir; Mars mesafesinde ise sinyal dakikalarca sürer. Doppler kaymasını da buradan izleyebilirsiniz.'
+  },
+  power: {
+    id: 'power',
+    title: 'Güç & Kütleçekim · Fotoelektrik',
+    text: 'Uydular enerjisini fotoelektrik etkiyle çalışan güneş panellerinden alır ve üretilen güç geliş açısının kosinüsüyle orantılıdır. Dünya gölgesine girildiğinde sistem bataryaya geçer. Düşüş tüpünde ise aynı yükseklikten bırakılan cisimlerin Dünya, Ay, Mars ve ISS mikro yerçekimi koşullarındaki hareketini karşılaştırabilirsiniz.'
+  },
+  missions: {
+    id: 'missions',
+    title: 'Türkiye Uzay Misyonları',
+    text: 'Bu panoda Türkiye’nin on millî uzay ve astronomi projesi bir arada yer alır: İMECE, Türksat 6A, İlk İnsanlı Uzay Bilim Misyonu, Ay Araştırma Programı, Fergani Uzay, DeltaV SORS Hibrit Sonda Roketi, Bölgesel Konumlama Sistemi BKZS, Doğu Anadolu Gözlemevi DAG, Plan-S Connecta IoT küpsatları ve Göktürk-Y. Her projenin 3 boyutlu hologramını ve sesli anlatımını tek tıkla açabilirsiniz.'
+  },
+  'ex:orrery': {
+    id: 'ex_orrery',
+    title: 'Güneş Sistemi Modeli',
+    text: 'Güneş Sistemi modelinde gezegenlerin Kepler’in üçüncü yasasına uygun hareketi görülür. Güneş’e yakın iç gezegenler daha büyük çekim kuvveti altında yüksek yörünge hızıyla dönerken, dış gezegenlere gidildikçe hız azalır ve bir tam dolanım periyodu belirgin biçimde uzar.'
+  },
+  'ex:eva': {
+    id: 'ex_eva',
+    title: 'EVA Uzay Giysisi',
+    text: 'Uzay yürüyüşü giysisi astronot için minyatür bir uzay aracıdır. Vakumda iç basıncı dengeler, çok katmanlı termal yalıtımla güneş ışığı ve gölge arasındaki aşırı sıcaklık farkından korur. Altın kaplı vizör ise zararlı morötesi ve yoğun güneş ışınımını yansıtarak gözleri korur.'
+  },
+  'ex:rover': {
+    id: 'ex_rover',
+    title: 'AYAP-1 Ay Aracı',
+    text: 'AYAP-1 Ay yüzeyi keşif aracı, Dünya’nın altıda biri kadar olan Ay kütleçekiminde dengeli ilerlemek üzere tasarlanmıştır. Esnek tekerlek süspansiyonu engebeli krater zemininde tutunma sağlarken, güneş panelleri ve termal kontrol sistemi uzun Ay gecelerine karşı enerjiyi yönetir.'
+  },
+  'ex:telescope': {
+    id: 'ex_telescope',
+    title: 'Uzay Teleskobu',
+    text: 'Atmosferin dışına yerleştirilen uzay teleskopları hava türbülansından ve atmosferik soğurmadan kurtularak çok daha keskin görüntüler elde eder. Birincil ve ikincil aynalardan odaklanan ışınlar görünür ve kızılötesi tayfta incelenerek uzak yıldızların sıcaklığı ve bileşimi analiz edilir.'
+  },
+  'mission:imece': {
+    id: 'mission_imece',
+    title: 'İMECE Yer Gözlem Uydusu',
+    text: 'İMECE, Türkiye’nin yerli ve millî yüksek çözünürlüklü yer gözlem uydusudur. 680 kilometre irtifadaki güneş eşzamanlı yörüngede saniyede 7,5 kilometrenin üzerinde hızla dolanır ve her geçişte benzer güneş açısıyla net görüntüler alır.'
+  },
+  'mission:turksat6a': {
+    id: 'mission_turksat6a',
+    title: 'Türksat 6A Haberleşme Uydusu',
+    text: 'Türksat 6A, Türkiye’nin ilk yerli ve millî haberleşme uydusudur. 35 bin 786 kilometre irtifadaki yer eşzamanlı yörüngede Dünya ile aynı açısal hızla döndüğü için Türkiye üzerinde sabit kalır ve geniş bir coğrafyaya yayın ulaştırır.'
+  },
+  'mission:human': {
+    id: 'mission_human',
+    title: 'İlk İnsanlı Uzay Bilim Misyonu',
+    text: 'İlk İnsanlı Uzay Bilim Misyonunda Uluslararası Uzay İstasyonunda biyoloji, malzeme bilimi, tıp ve fizik deneyleri gerçekleştirildi. İstasyonda kütleçekim bitmez; astronotlar istasyonla birlikte sürekli serbest düşüşte olduğu için mikro yerçekimi oluşur.'
+  },
+  'mission:lunar': {
+    id: 'mission_lunar',
+    title: 'Ay Araştırma Programı',
+    text: 'Ay Araştırma Programı, alçak Dünya yörüngesinden ateşlenecek yerli hibrit itki sistemiyle Ay’a ulaşmayı hedefler. Roket itkisi çizgisel momentumun korunumuna dayanır; 384 bin 400 kilometre uzaklıktaki Ay’dan gelen sinyaller ışık hızıyla tek yön 1,28 saniyede Dünya’ya ulaşır.'
+  },
+  'mission:fergani': {
+    id: 'mission_fergani',
+    title: 'Fergani Uzay · FGN-100-d1 ve YTA',
+    text: 'Fergani Uzay’ın geliştirdiği 100 kilogram sınıfı FGN-100-d1 uydusu ve Yörünge Transfer Aracı, Türkiye’nin yerli küresel konumlama takımyıldızının öncüsüdür. Uyduları hedef yörüngeye taşırken Hohmann transferi uygulanır; uydu navigasyonunda ise özel ve genel görelilik kaynaklı saat sapmaları hassas biçimde düzeltilir.'
+  },
+  'mission:sors': {
+    id: 'mission_sors',
+    title: 'DeltaV SORS Hibrit Sonda Roketi',
+    text: 'DeltaV tarafından geliştirilen SORS, katı yakıt ile sıvı oksitleyiciyi birleştiren yerli hibrit motorlu sonda roketidir. 100 kilometrelik uzay sınırını aşan SORS, özgül itki ve Tsiolkovsky roket denkleminin atmosferik sürüklenmeye karşı pratik doğrulanmasını gösterir.'
+  },
+  'mission:bkzs': {
+    id: 'mission_bkzs',
+    title: 'BKZS · Bölgesel Konumlama ve Zamanlama',
+    text: 'Bölgesel Konumlama ve Zamanlama Sistemi, Türkiye’nin bağımsız navigasyon ve hassas zamanlama altyapısını hedefler. En az dört uydudan ışık hızıyla gelen elektromanyetik sinyallerin varış süresi ve atom saati senkronizasyonu kullanılarak üç boyutlu konum santimetre düzeyinde hesaplanır.'
+  },
+  'mission:dag': {
+    id: 'mission_dag',
+    title: 'DAG · Doğu Anadolu Gözlemevi',
+    text: 'Erzurum Karakaya Tepelerinde 3 bin 170 metre rakımda kurulan Doğu Anadolu Gözlemevi, 4 metre çaplı çukur aynasıyla Türkiye’nin en büyük optik ve kızılötesi teleskobudur. Büyük ayna çapı kırınım limitini küçültürken, adaptif optik sistemi atmosferik türbülansı gerçek zamanlı olarak telafi eder.'
+  },
+  'mission:connecta': {
+    id: 'mission_connecta',
+    title: 'Plan-S Connecta IoT Küpsat Takımyıldızı',
+    text: 'Plan-S tarafından geliştirilen Connecta IoT küpsat takımyıldızı, yaklaşık 525 kilometre alçak Dünya yörüngesinden uzak bölgelerdeki sensör verilerini toplar. Kompakt küpsat tasarımında güneş paneli güç bütçesi, kısa yörünge geçiş süresi ve düşük güçlü radyo bağlantı bütçesi birlikte optimize edilir.'
+  },
+  'mission:gokturk_y': {
+    id: 'mission_gokturk_y',
+    title: 'Göktürk-Y ve İMECE-2 · Optik + SAR Radar',
+    text: 'Yeni nesil Göktürk-Y ve İMECE-2 mimarisi, yüksek çözünürlüklü optik gözlemi Sentetik Açıklıklı Radar yani SAR ile birleştirir. Mikrodalga radar darbeleri gece ve yoğun bulut örtüsünü aşarak yüzeyden yansır; uydunun yörünge hareketinden doğan Doppler frekans kayması sayesinde yüksek çözünürlüklü görüntüler üretilir.'
+  }
+});
+
+const AUDIO_RATES = Object.freeze([0.85, 1, 1.15]);
 
 /** Computes circular Keplerian orbit parameters around Earth for an altitude in km. */
 export function computeOrbitMetrics(altKm) {
@@ -198,6 +420,112 @@ export function computeOrbitMetrics(altKm) {
     escapeKmS: escapeMs / 1000,
     periodSec,
     gravity
+  };
+}
+
+/** Computes Keplerian elliptical orbit metrics from perigee altitude (km) and eccentricity e. */
+export function computeEllipticalOrbitMetrics(perigeeAltKm, eccentricity = 0) {
+  const safeP = Math.max(160, Math.min(42000, Number(perigeeAltKm) || 680));
+  const e = Math.max(0, Math.min(0.55, Number(eccentricity) || 0));
+  const rPerigeeKm = R_EARTH_KM + safeP;
+  const semiMajorKm = rPerigeeKm / (1 - e);
+  const rApogeeKm = semiMajorKm * (1 + e);
+  const apogeeAltKm = rApogeeKm - R_EARTH_KM;
+  const aM = semiMajorKm * 1000;
+  const rPM = rPerigeeKm * 1000;
+  const rAM = rApogeeKm * 1000;
+  const periodSec = 2 * Math.PI * Math.sqrt((aM * aM * aM) / MU_EARTH);
+  const vPerigeeKmS = Math.sqrt(MU_EARTH * (2 / rPM - 1 / aM)) / 1000;
+  const vApogeeKmS = Math.sqrt(MU_EARTH * (2 / rAM - 1 / aM)) / 1000;
+  const escapeKmS = Math.sqrt((2 * MU_EARTH) / rPM) / 1000;
+  const gPerigee = MU_EARTH / (rPM * rPM);
+  const gApogee = MU_EARTH / (rAM * rAM);
+  const energyMJkg = -MU_EARTH / (2 * aM) / 1e6;
+  return {
+    perigeeAltKm: safeP,
+    apogeeAltKm,
+    eccentricity: e,
+    rPerigeeKm,
+    rApogeeKm,
+    semiMajorKm,
+    periodSec,
+    vPerigeeKmS,
+    vApogeeKmS,
+    escapeKmS,
+    gPerigee,
+    gApogee,
+    energyMJkg
+  };
+}
+
+/** Computes Tsiolkovsky rocket equation propellant mass fraction for Δv (km/s) and Isp (s). */
+export function computeTsiolkovskyPropellant(deltaVKmS, ispSec = 340) {
+  const dv = Math.max(0, Math.min(20, Number(deltaVKmS) || 0));
+  const isp = Math.max(100, Math.min(5000, Number(ispSec) || 340));
+  const exhaustVelKmS = (isp * 9.80665) / 1000;
+  const massRatio = Math.exp(dv / exhaustVelKmS);
+  const propellantPct = (1 - 1 / massRatio) * 100;
+  const payloadFractionPct = 100 / massRatio;
+  return {
+    deltaVKmS: dv,
+    ispSec: isp,
+    exhaustVelKmS,
+    massRatio,
+    propellantPct,
+    payloadFractionPct
+  };
+}
+
+/** Evaluates space comms link latency, atmospheric loss, quality, and Doppler-shifted H-α line. */
+export function computeCommsLinkMetrics(targetId, bandId, weatherId = 'clear', dopplerVelKmS = 0) {
+  const target = COMMS_TARGETS.find((t) => t.id === targetId) || COMMS_TARGETS[1];
+  const band = COMMS_BANDS.find((b) => b.id === bandId) || COMMS_BANDS[1];
+  const weather = COMMS_WEATHER.some((w) => w.id === weatherId) ? weatherId : 'clear';
+  const oneWaySec = target.distKm / C_KM_S;
+  const roundTripSec = oneWaySec * 2;
+  const weatherLossDb = WEATHER_LOSS_DB[band.id]?.[weather] ?? 0;
+  const distPenalty = target.id === 'mars' ? 18 : (target.id === 'moon' ? 8 : (target.id === 'turksat6a' ? 3 : 0));
+  const signalQualityPct = Math.max(4, Math.min(100, Math.round(100 - weatherLossDb * 2.8 - distPenalty * 0.6)));
+  const linkStatus = signalQualityPct >= 75 ? 'Güçlü' : (signalQualityPct >= 40 ? 'Zayıflamış' : 'Kritik / Kesinti');
+  const clampedV = Math.max(-50, Math.min(50, Number(dopplerVelKmS) || 0)); // thousand km/s
+  const shiftedLambdaNm = 656.3 * (1 + (clampedV * 1000) / C_KM_S);
+  return {
+    target,
+    band,
+    weather,
+    oneWaySec,
+    roundTripSec,
+    weatherLossDb,
+    signalQualityPct,
+    linkStatus,
+    dopplerVelKmS: clampedV,
+    shiftedLambdaNm
+  };
+}
+
+/** Computes comparative free-fall metrics between Earth and another body. */
+export function computeDropMetrics(bodyId, heightM = 10, massKg = 60) {
+  const body = GRAVITY_BODIES.find((b) => b.id === bodyId) || GRAVITY_BODIES[0];
+  const h = Math.max(1, Math.min(200, Number(heightM) || 10));
+  const m = Math.max(1, Math.min(500, Number(massKg) || 60));
+  const weightEarthN = m * G_EARTH;
+  const weightBodyN = m * body.g;
+  const timeEarthSec = Math.sqrt((2 * h) / G_EARTH);
+  const timeBodySec = body.g > 0 ? Math.sqrt((2 * h) / body.g) : null;
+  const impactVelEarthMs = Math.sqrt(2 * G_EARTH * h);
+  const impactVelBodyMs = body.g > 0 ? Math.sqrt(2 * body.g * h) : 0;
+  const impactEnergyBodyJ = body.g > 0 ? m * body.g * h : 0;
+  return {
+    body,
+    heightM: h,
+    massKg: m,
+    weightEarthN,
+    weightBodyN,
+    timeEarthSec,
+    timeBodySec,
+    impactVelEarthMs,
+    impactVelBodyMs,
+    impactEnergyBodyJ
   };
 }
 
@@ -528,12 +856,9 @@ function makeConsoleDeckTexture(THREE, accentHex) {
   return tex;
 }
 
-function makeScreenTexture(THREE, { title, subtitle, accent, kind }) {
-  const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.scale(2, 2);
+function drawConsoleScreenCanvas(canvas, ctx, { title, subtitle, accent, kind }, liveData = null) {
+  ctx.save();
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
   const bg = ctx.createLinearGradient(0, 0, 0, 256);
   bg.addColorStop(0, '#09172a');
   bg.addColorStop(1, '#040b16');
@@ -554,90 +879,110 @@ function makeScreenTexture(THREE, { title, subtitle, accent, kind }) {
   ctx.fillStyle = accent;
   ctx.fillText(subtitle, 22, 58);
 
-  if (kind === 'groundtrack') {
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    for (let x = 24; x <= 488; x += 4) {
-      const t = (x - 24) / 464;
-      const y = 148 + Math.sin(t * Math.PI * 2.4 + 0.5) * 58;
-      if (x === 24) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-    ctx.strokeStyle = '#f59e0b';
-    ctx.setLineDash([6, 5]);
-    ctx.beginPath(); ctx.moveTo(24, 148); ctx.lineTo(488, 148); ctx.stroke();
+  if (kind === 'launch') {
+    const angle = liveData?.launchAngle ?? 64;
+    const dv = liveData?.launchDv ?? 9.2;
+    const res = liveData?.launchResult || evaluateLaunchProfile(angle, dv);
+    const col = res.tone === 'success' ? '#34d399' : (res.tone === 'accent' ? '#38bdf8' : (res.tone === 'warn' ? '#fbbf24' : '#fb7185'));
+    // Kármán line reference
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(24, 152); ctx.lineTo(488, 152); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#f43f5e';
-    ctx.beginPath(); ctx.arc(286, 114, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.font = '600 12px ui-monospace, monospace';
-    ctx.fillStyle = '#e2e8f0';
-    ctx.fillText('ANKARA / TUA', 298, 118);
-    ctx.fillText('v = √(GM/r)   T = 2π√(r³/GM)   vk = √(2GM/r)', 24, 228);
-  } else if (kind === 'launch') {
-    ctx.strokeStyle = '#fb923c';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
+    const tiltFactor = (90 - angle) / 60;
+    const peakY = Math.max(76, 208 - Math.min(130, res.maxVisualY * 56));
+    const endX = res.outcome === 'atmosphere' || res.outcome === 'suborbital' ? 250 + tiltFactor * 180 : 476;
     ctx.moveTo(36, 214);
-    ctx.quadraticCurveTo(180, 74, 472, 108);
+    ctx.quadraticCurveTo(36 + (endX - 36) * 0.42, peakY, endX, res.outcome === 'atmosphere' || res.outcome === 'suborbital' ? 214 : Math.max(82, peakY + 18));
     ctx.stroke();
-    ctx.font = '600 14px ui-monospace, monospace';
+    ctx.font = '600 13px ui-monospace, monospace';
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillText('Δv HEDEFİ: ≥ 8,9 km/s', 32, 98);
-    ctx.fillText('KÁRMÁN HATTI: 100 km', 32, 124);
-    ctx.fillText('KAÇIŞ HIZI: 11,2 km/s', 32, 150);
+    ctx.fillText(`AÇI: ${angle}°   Δv: ${fmtNum(dv, 1)} km/s`, 28, 92);
+    ctx.fillText(`TEPE: ${fmtInt(res.apogeeKm)} km   KÁRMÁN: 100 km`, 28, 114);
+    ctx.fillStyle = col;
+    ctx.fillText(res.label.toUpperCase(), 28, 236);
   } else if (kind === 'comms') {
+    const link = liveData?.commsLink || computeCommsLinkMetrics('turksat6a', 'microwave', 'clear', 0);
     const grad = ctx.createLinearGradient(28, 0, 484, 0);
     grad.addColorStop(0, '#38bdf8');
     grad.addColorStop(0.35, '#f59e0b');
     grad.addColorStop(0.65, '#34d399');
     grad.addColorStop(1, '#a78bfa');
     ctx.fillStyle = grad;
-    ctx.fillRect(28, 92, 456, 22);
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 2.4;
+    ctx.fillRect(28, 78, 456, 18);
+    ctx.strokeStyle = link.band.colorHex;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
+    const dopplerScale = 1 + link.dopplerVelKmS * 0.012;
+    const baseFreq = link.band.id === 'optical' ? 0.14 : (link.band.id === 'microwave' ? 0.09 : 0.05);
+    const phase = (liveData?.simTime || 0) * 3.5;
     for (let x = 28; x <= 484; x += 3) {
-      const f = 0.04 + ((x - 28) / 456) * 0.16;
-      const y = 176 + Math.sin(x * f) * 26;
+      const y = 160 + Math.sin(x * baseFreq * dopplerScale - phase) * (10 + (link.signalQualityPct / 100) * 20);
       if (x === 28) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
     ctx.font = '600 13px ui-monospace, monospace';
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillText('LEO: ~2 ms   GEO: ~240 ms   AY: ~1,28 sn', 28, 228);
+    ctx.fillText(`${link.target.label.toUpperCase()} · PING ${fmtLightTime(link.roundTripSec)}`, 28, 212);
+    ctx.fillStyle = link.signalQualityPct >= 75 ? '#34d399' : (link.signalQualityPct >= 40 ? '#fbbf24' : '#fb7185');
+    ctx.fillText(`KALİTE: %${link.signalQualityPct}  (-${fmtNum(link.weatherLossDb, 1)} dB)  H-α: ${fmtNum(link.shiftedLambdaNm, 1)} nm`, 28, 234);
   } else if (kind === 'power') {
-    for (let i = 0; i < 6; i++) {
-      const h = 42 + Math.round(Math.sin((i + 1) * 0.45) * 76);
-      ctx.fillStyle = i === 3 ? '#10b981' : 'rgba(16, 185, 129, 0.55)';
-      ctx.fillRect(36 + i * 72, 206 - h, 48, h);
-    }
-    ctx.font = '600 13px ui-monospace, monospace';
+    const outW = liveData?.solarOutW ?? 1020;
+    const eclipse = Boolean(liveData?.eclipse);
+    const body = liveData?.dropBody || GRAVITY_BODIES[0];
+    const solarAngle = liveData?.solarAngle ?? 18;
+    const bars = [15, 30, 45, 60, 75, 88];
+    bars.forEach((deg, i) => {
+      const active = !eclipse && Math.abs(deg - solarAngle) < 12;
+      const h = eclipse ? 8 : Math.max(12, Math.round(Math.cos((deg * Math.PI) / 180) * 108));
+      ctx.fillStyle = active ? '#34d399' : (eclipse ? 'rgba(244,63,94,0.45)' : 'rgba(16, 185, 129, 0.45)');
+      ctx.fillRect(34 + i * 44, 198 - h, 30, h);
+    });
+    ctx.fillStyle = 'rgba(15,23,42,0.8)';
+    ctx.fillRect(306, 86, 180, 112);
+    ctx.strokeStyle = 'rgba(16,185,129,0.45)';
+    ctx.strokeRect(306, 86, 180, 112);
+    ctx.font = '700 13px ui-monospace, monospace';
+    ctx.fillStyle = eclipse ? '#fb7185' : '#34d399';
+    ctx.fillText(eclipse ? 'TUTULMA · BATARYA' : `GÜÇ: ${fmtInt(outW)} W`, 320, 116);
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillText('P = Pmax · I · cos(θ)   |   G = m · g', 30, 232);
+    ctx.fillText(`AÇI: ${solarAngle}°`, 320, 144);
+    ctx.fillText(`DÜŞÜŞ: ${body.label}`, 320, 172);
+    ctx.font = '600 13px ui-monospace, monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(`P = Pmax·I·cos(θ)  |  g(${body.label}) = ${fmtNum(body.g, 2)} m/s²`, 28, 232);
   } else {
-    const rows = [
-      ['İMECE', 'LEO 680 km', '#38bdf8'],
-      ['TÜRKSAT 6A', 'GEO 35.786 km', '#f59e0b'],
-      ['İNSANLI MİSYON', 'ISS 420 km', '#22d3ee'],
-      ['AY PROGRAMI', '384.400 km', '#a78bfa']
-    ];
-    rows.forEach(([name, tag, col], i) => {
-      const y = 84 + i * 38;
-      ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
-      ctx.fillRect(24, y, 464, 30);
+    const activeMission = liveData?.activeMissionId || 'imece';
+    const activeIdx = Math.max(0, TUA_MISSIONS.findIndex((m) => m.id === activeMission));
+    const startIdx = Math.max(0, Math.min(TUA_MISSIONS.length - 4, activeIdx - 1));
+    const visible = TUA_MISSIONS.slice(startIdx, startIdx + 4);
+    visible.forEach((m, i) => {
+      const y = 80 + i * 40;
+      const sel = m.id === activeMission;
+      const col = m.accent || '#38bdf8';
+      ctx.fillStyle = sel ? 'rgba(56, 189, 248, 0.22)' : 'rgba(30, 41, 59, 0.85)';
+      ctx.fillRect(24, y, 464, 32);
+      if (sel) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(24, y, 464, 32);
+      }
       ctx.fillStyle = col;
-      ctx.fillRect(24, y, 6, 30);
-      ctx.font = '700 15px system-ui, sans-serif';
+      ctx.fillRect(24, y, sel ? 10 : 6, 32);
+      ctx.font = '700 14px system-ui, sans-serif';
       ctx.fillStyle = '#f8fafc';
-      ctx.fillText(name, 42, y + 20);
-      ctx.font = '600 13px ui-monospace, monospace';
+      const shortTitle = m.title.length > 26 ? `${m.title.slice(0, 25)}…` : m.title;
+      ctx.fillText(shortTitle.toUpperCase(), 42, y + 21);
+      ctx.font = '600 12px ui-monospace, monospace';
       ctx.fillStyle = col;
-      ctx.fillText(tag, 330, y + 20);
+      const shortBadge = m.badge.split('·').slice(0, 2).join('·').trim();
+      ctx.fillText(shortBadge, 326, y + 21);
     });
   }
 
-  // Subtle top-left diagonal monitor glass highlight
   const sheen = ctx.createLinearGradient(0, 0, 260, 180);
   sheen.addColorStop(0, 'rgba(255, 255, 255, 0.07)');
   sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
@@ -647,12 +992,20 @@ function makeScreenTexture(THREE, { title, subtitle, accent, kind }) {
   ctx.strokeStyle = accent;
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, 510, 254);
+  ctx.restore();
+}
 
+function makeScreenTexture(THREE, spec) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  drawConsoleScreenCanvas(c, ctx, spec, null);
   const tex = new THREE.CanvasTexture(c);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   tex.needsUpdate = true;
-  return tex;
+  return { tex, canvas: c, ctx, spec };
 }
 
 function makeOrbitRing(THREE, radius, colorHex, opacity = 0.65, tube = 0.018) {
@@ -731,7 +1084,25 @@ export const TUA_QUESTS = Object.freeze([
     id: 'moon-drop',
     station: 'power',
     title: 'Ay’da Serbest Düşüş',
-    hint: 'Gezegenlerde g sekmesinde Ay’ı seçip 10 m düşüş tüpünü başlat.'
+    hint: 'Gezegenlerde g sekmesinde Ay’ı seçip düşüş tüpünü başlat.'
+  },
+  {
+    id: 'hohmann-transfer',
+    station: 'orbit',
+    title: 'Hohmann Transferi',
+    hint: 'Yörünge Masası’nda LEO → GEO Hohmann transferini başlat.'
+  },
+  {
+    id: 'eva-thermal',
+    exhibit: 'eva',
+    title: 'EVA Termal & Vizör Testi',
+    hint: 'EVA Uzay Giysisi sergisinde vizör veya termal ortam testini çalıştır.'
+  },
+  {
+    id: 'telescope-ir',
+    exhibit: 'telescope',
+    title: 'Kızılötesi Işın Analizi',
+    hint: 'Uzay Teleskobu sergisinde ışın yolunu veya spektrum filtresini değiştir.'
   }
 ]);
 
@@ -782,6 +1153,9 @@ function createTuaSfx() {
       tone(659.25, 659.25, 0.12, 0.045, 'triangle', 0.1);
       tone(783.99, 783.99, 0.22, 0.05, 'triangle', 0.2);
     },
+    suspend() {
+      if (ctx && ctx.state === 'running') ctx.suspend?.().catch?.(() => {});
+    },
     dispose() {
       if (ctx) { ctx.close?.().catch?.(() => {}); ctx = null; }
     }
@@ -813,6 +1187,20 @@ export function createTuaMissionCenter3D({
   let questsOpen = false;
   const completedQuests = new Set(Array.isArray(getCompletedQuests?.()) ? getCompletedQuests() : []);
   const sfx = createTuaSfx();
+  let captionBarEl = null;
+  let audioEl = null;
+  let audioVoice = 'emel';
+  let audioRateIdx = 1;
+  let audioMode = 'mp3';
+  let isSpeaking = false;
+  let speakingItemId = null;
+  let speakSeq = 0;
+  let speechStartMs = 0;
+  let speechEstMs = 0;
+  let speechCharRatio = -1;
+  let guidedTourActive = false;
+  let tourQueue = [];
+  let guidedTourTimer = null;
   let telemetryCanvas = null;
   let telemetryCtx = null;
   let telemetryTex = null;
@@ -836,11 +1224,19 @@ export function createTuaMissionCenter3D({
   let simPaused = false;
   let simSpeed = 1;
   let simTime = 0;
+  let tourBarEl = null;
+  let metStartMs = Date.now();
+  const consoleScreens = new Map();
+  const conduitMats = new Map();
 
   // Interactive station states
   const state = {
     orbitPreset: 'turksat6a',
     altKm: 35786,
+    orbitEcc: 0,
+    orbitInc: 0,
+    showOrbitVectors: true,
+    showEarthShadow: false,
     launchAngle: 64,
     launchDv: 9.2,
     launchActive: false,
@@ -849,6 +1245,7 @@ export function createTuaMissionCenter3D({
     launchResult: null,
     commsTarget: 'turksat6a',
     commsBand: 'microwave',
+    commsWeather: 'clear',
     commsPingActive: false,
     commsPingT: 0,
     dopplerVelKmS: 0,
@@ -858,32 +1255,74 @@ export function createTuaMissionCenter3D({
     eclipse: false,
     gravityBody: 'moon',
     massKg: 60,
+    dropHeightM: DROP_HEIGHT_M,
     dropActive: false,
-    dropElapsed: 0
+    dropElapsed: 0,
+    activeMissionId: 'imece'
   };
 
   // Animated 3D references
   let earthPivot = null;
   let earthClouds = null;
+  let earthShadowCone = null;
+  let ankaraBeaconHalo = null;
+  let ankaraUplinkLine = null;
+  let overheadHoloRing = null;
   let imecePivot = null;
   let turksatPivot = null;
   let downlinkCone = null;
   let moonPivot = null;
+  let customOrbitPlane = null;
   let customRing = null;
   let customPivot = null;
   let customSat = null;
-  let customRingRadius = 0;
+  let customOrbitAngle = 0;
+  let customPeriMarker = null;
+  let customApoMarker = null;
+  let orbitVectorsGroup = null;
+  let velArrowShaft = null;
+  let velArrowHead = null;
+  let gravArrowShaft = null;
+  let gravArrowHead = null;
+  let customTrailLine = null;
+  const customTrailPts = [];
   let launchRocket = null;
   let launchFlame = null;
+  let launchLight = null;
+  let launchTrajectoryMesh = null;
+  let launchKarmanRing = null;
+  let launchMountRef = null;
+  const exhaustPuffs = [];
   let launchPadOriginY = 1.18;
   let commsDishHead = null;
+  let commsTargetYaw = -0.25;
+  let commsTargetElev = 0.14;
+  let commsWaveLine = null;
+  let commsUplinkArc = null;
+  let commsUplinkPulse = null;
   const rfPulses = [];
   let rfPulseMat = null;
   let solarWingPivot = null;
   let solarLampLight = null;
   let solarLampBulb = null;
+  let solarBeamCone = null;
+  let eclipseDisc = null;
+  let batteryBarMesh = null;
   let dropBallEarth = null;
   let dropBallOther = null;
+  let impactRingEarth = null;
+  let impactRingOther = null;
+  let impactFlashEarth = 0;
+  let impactFlashOther = 0;
+  let missionHoloPivot = null;
+  const missionHoloModels = new Map();
+  let hallHemiLight = null;
+  let hallKeyLight = null;
+  let hallRimLight = null;
+  let hallEarthSpot = null;
+  let hallGalleryFillL = null;
+  let hallGalleryFillR = null;
+  const hallOverheadMats = [];
   const DROP_TOP_Y = 2.48;
   const DROP_BOT_Y = 1.16;
 
@@ -974,8 +1413,15 @@ export function createTuaMissionCenter3D({
           ${STATIONS.map((s) => `
             <button type="button" class="tua3d-tab" data-tua-station="${s.id}" role="tab" aria-selected="false" style="--st-accent:${s.accent}" title="${escapeHtml(s.label)} (${s.key})">${escapeHtml(s.short)}</button>
           `).join('')}
+          <span class="tua3d-nav-sep" aria-hidden="true"></span>
+          <button type="button" class="tua3d-tab tua3d-tab-ex" data-tua-exhibit="orrery" style="--st-accent:#f59e0b" title="Güneş Sistemi (6)">Güneş</button>
+          <button type="button" class="tua3d-tab tua3d-tab-ex" data-tua-exhibit="eva" style="--st-accent:#22d3ee" title="EVA Uzay Giysisi (7)">EVA</button>
+          <button type="button" class="tua3d-tab tua3d-tab-ex" data-tua-exhibit="rover" style="--st-accent:#a78bfa" title="AYAP-1 Ay Aracı (8)">AYAP-1</button>
+          <button type="button" class="tua3d-tab tua3d-tab-ex" data-tua-exhibit="telescope" style="--st-accent:#10b981" title="Uzay Teleskobu (9)">Teleskop</button>
         </nav>
         <div class="tua3d-top-actions">
+          <button type="button" class="tua3d-ctrl-btn" id="btnTuaSpeak" aria-pressed="false" title="Bulunulan bölümün doğal sesli anlatımını dinle (N)">Dinle</button>
+          <button type="button" class="tua3d-ctrl-btn" id="btnTuaTour" aria-pressed="false" title="Doğal sesli rehberli turu başlat (T)">Sesli Tur</button>
           <button type="button" class="tua3d-ctrl-btn" id="btnTuaQuests" aria-expanded="false" aria-controls="tuaQuestPopover" title="Komuta odası görevleri">Görev 0/${TUA_QUESTS.length}</button>
           <button type="button" class="tua3d-ctrl-btn" id="btnTuaAudio" aria-pressed="false" title="Hafif roket, ping ve görev ses efektleri">Ses: Kapalı</button>
           <button type="button" class="tua3d-ctrl-btn" id="btnTuaSimToggle" aria-pressed="false" title="Yörünge hareketini duraklat / başlat (Boşluk)">Duraklat</button>
@@ -985,20 +1431,24 @@ export function createTuaMissionCenter3D({
       </header>
 
       <div class="tua3d-quest-pop" id="tuaQuestPopover" role="region" aria-label="TUA Görev Listesi" hidden></div>
+      <div class="tua3d-tour-bar" id="tuaTourBar" role="region" aria-label="Rehberli Tur Kontrolü" hidden></div>
       <div class="tua3d-toast" id="tuaToast" role="status" hidden></div>
+      <div class="tua3d-caption-bar" id="tuaCaptionBar" role="region" aria-label="Sesli Anlatım Altyazısı" hidden></div>
 
       <aside class="tua3d-panel" id="tuaStationPanel" aria-label="İstasyon kontrol paneli"></aside>
 
       <div class="tua3d-status" id="tuaStatusSr" role="status" aria-live="polite"></div>
-      <div class="tua3d-hint">WASD: Salonda Gez · Sürükle: Döndür · 1–5: İstasyonlar · Sergilere &amp; 3B Kartlara Tıkla · R: Salon · Esc: Çık</div>
+      <div class="tua3d-hint">WASD: Gez · 1–5: İstasyonlar · 6–9: Sergiler · N: Dinle · T: Sesli Tur · R: Salon · Esc: Çık</div>
     `;
 
     hostEl.appendChild(overlayEl);
     canvasEl = overlayEl.querySelector('.tua3d-canvas');
     panelEl = overlayEl.querySelector('#tuaStationPanel');
     statusEl = overlayEl.querySelector('#tuaStatusSr');
+    captionBarEl = overlayEl.querySelector('#tuaCaptionBar');
     pinsLayerEl = overlayEl.querySelector('.tua3d-pins');
     questPopEl = overlayEl.querySelector('#tuaQuestPopover');
+    tourBarEl = overlayEl.querySelector('#tuaTourBar');
     toastEl = overlayEl.querySelector('#tuaToast');
 
     stationPins.clear();
@@ -1041,13 +1491,28 @@ export function createTuaMissionCenter3D({
       btn.addEventListener('click', () => {
         const id = btn.dataset.tuaStation;
         sfx.tick();
+        stopAudio(true);
         if (id === 'overview') focusOverview();
         else focusStation(id);
       });
     });
+    overlayEl.querySelectorAll('[data-tua-exhibit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sfx.tick();
+        stopAudio(true);
+        focusExtraExhibit(btn.dataset.tuaExhibit);
+      });
+    });
+    overlayEl.querySelector('#btnTuaSpeak')?.addEventListener('click', () => {
+      toggleSpeakCurrent();
+    });
+    overlayEl.querySelector('#btnTuaTour')?.addEventListener('click', () => {
+      toggleGuidedTour();
+    });
     overlayEl.querySelector('#btnTuaQuests')?.addEventListener('click', () => toggleQuestsPopover());
     overlayEl.querySelector('#btnTuaAudio')?.addEventListener('click', () => {
       sfx.setEnabled(!sfx.isEnabled());
+      gameEnhancer?.foley?.setEnabled?.(sfx.isEnabled());
       syncAudioUI();
       if (sfx.isEnabled()) sfx.tick();
       announce(sfx.isEnabled() ? 'Komuta odası ses efektleri açıldı.' : 'Komuta odası ses efektleri kapatıldı.');
@@ -1063,6 +1528,308 @@ export function createTuaMissionCenter3D({
     toastEl.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { if (toastEl) toastEl.hidden = true; }, 3200);
+  }
+
+  function getCurrentNarrationKey() {
+    if (activeExhibitId) return `ex:${activeExhibitId}`;
+    if (activeStationId && TUA_NARRATIONS[activeStationId]) return activeStationId;
+    return 'overview';
+  }
+
+  function getNarrationEntry(itemId) {
+    return TUA_NARRATIONS[itemId] || TUA_NARRATIONS.overview;
+  }
+
+  function focusTourStop(targetId) {
+    if (targetId === 'overview') focusOverview();
+    else if (String(targetId).startsWith('ex:')) focusExtraExhibit(targetId.slice(3));
+    else focusStation(targetId);
+  }
+
+  function updateAudioUI() {
+    const speakBtn = overlayEl?.querySelector('#btnTuaSpeak');
+    if (speakBtn) {
+      speakBtn.textContent = isSpeaking ? 'Durdur' : 'Dinle';
+      speakBtn.classList.toggle('active', isSpeaking);
+      speakBtn.setAttribute('aria-pressed', String(isSpeaking));
+    }
+    const tourBtn = overlayEl?.querySelector('#btnTuaTour');
+    if (tourBtn) {
+      tourBtn.textContent = guidedTourActive ? 'Turu Durdur' : 'Sesli Tur';
+      tourBtn.classList.toggle('active', guidedTourActive);
+      tourBtn.setAttribute('aria-pressed', String(guidedTourActive));
+    }
+    if (!captionBarEl) return;
+    const entry = speakingItemId ? getNarrationEntry(speakingItemId) : null;
+    captionBarEl.hidden = !isSpeaking || !entry;
+    captionBarEl.classList.toggle('speaking', isSpeaking);
+    if (!isSpeaking || !entry) return;
+    const voiceLabel = audioVoice === 'ahmet' ? 'Ahmet (Doğal)' : 'Ekin (Doğal)';
+    const rateVal = AUDIO_RATES[audioRateIdx] || 1;
+    const rateLbl = `${String(rateVal).replace('.', ',')}×`;
+    const tourIdx = TOUR_STEPS.findIndex((s) => s.target === speakingItemId);
+    const stepTag = guidedTourActive
+      ? (speakingItemId === 'overview' ? `Giriş · ${TOUR_STEPS.length} Durak` : `Durak ${tourIdx + 1}/${TOUR_STEPS.length}`)
+      : (audioMode === 'mp3' ? 'Doğal Ses' : 'Tarayıcı Sesi');
+    captionBarEl.innerHTML = `
+      <div class="tua3d-cap-head">
+        <img class="tua3d-guide-avatar" src="${escapeHtml(resolveTuaAssetUrl('assets/ekin_avatar.webp'))}?v=9.46.159" alt="Sesli rehber" decoding="async" />
+        <div class="tua3d-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="tua3d-cap-meta">
+          <strong class="tua3d-cap-title">${escapeHtml(entry.title)}</strong>
+          <span class="tua3d-cap-tag">${escapeHtml(stepTag)}</span>
+        </div>
+        <div class="tua3d-cap-actions">
+          <button type="button" class="tua3d-cap-btn tua3d-cap-voice" id="btnTuaCapVoice" title="Ses rehberini değiştir (Ekin / Ahmet)">${escapeHtml(voiceLabel)}</button>
+          <button type="button" class="tua3d-cap-btn" id="btnTuaCapRate" title="Anlatım hızını değiştir">${rateLbl}</button>
+          <button type="button" class="tua3d-cap-btn" id="btnTuaCapPrev" title="Önceki Durak" aria-label="Önceki Durak">◀</button>
+          <button type="button" class="tua3d-cap-btn" id="btnTuaCapStop" title="Anlatımı Durdur" aria-label="Anlatımı Durdur">⏸</button>
+          <button type="button" class="tua3d-cap-btn" id="btnTuaCapNext" title="Sonraki Durak" aria-label="Sonraki Durak">▶</button>
+        </div>
+      </div>
+      <p class="tua3d-cap-text">${escapeHtml(entry.text)}</p>
+      <div class="tua3d-cap-track" id="tuaCaptionTrack" title="Anlatım içinde atlamak için tıklayın">
+        <div class="tua3d-cap-fill" id="tuaCaptionFill"></div>
+      </div>
+    `;
+    captionBarEl.querySelector('#btnTuaCapVoice')?.addEventListener('click', () => cycleVoice());
+    captionBarEl.querySelector('#btnTuaCapRate')?.addEventListener('click', () => cycleRate());
+    captionBarEl.querySelector('#btnTuaCapPrev')?.addEventListener('click', () => stepTourStop(-1));
+    captionBarEl.querySelector('#btnTuaCapStop')?.addEventListener('click', () => stopAudio(true));
+    captionBarEl.querySelector('#btnTuaCapNext')?.addEventListener('click', () => stepTourStop(1));
+    captionBarEl.querySelector('#tuaCaptionTrack')?.addEventListener('click', (ev) => {
+      if (audioMode !== 'mp3' || !audioEl || !Number.isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+      const rect = ev.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+      audioEl.currentTime = ratio * audioEl.duration;
+      updateCaptionProgress();
+    });
+  }
+
+  function updateCaptionProgress() {
+    if (!isSpeaking || !captionBarEl) return;
+    let progress = 0;
+    if (audioMode === 'mp3' && audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+      progress = Math.max(0, Math.min(1, audioEl.currentTime / audioEl.duration));
+    } else {
+      const elapsedRatio = speechEstMs > 0 ? (performance.now() - speechStartMs) / speechEstMs : 0;
+      progress = Math.max(speechCharRatio >= 0 ? speechCharRatio : 0, elapsedRatio);
+      progress = Math.max(0, Math.min(0.99, progress));
+    }
+    const fillEl = captionBarEl.querySelector('#tuaCaptionFill');
+    if (fillEl) fillEl.style.width = `${(progress * 100).toFixed(1)}%`;
+  }
+
+  function stopAudio(cancelTour = false) {
+    speakSeq += 1;
+    if (audioEl) {
+      try {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+        audioEl.onended = null;
+        audioEl.onerror = null;
+      } catch (_) {}
+    }
+    try {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) {}
+    isSpeaking = false;
+    speakingItemId = null;
+    speechCharRatio = -1;
+    if (cancelTour) {
+      guidedTourActive = false;
+      tourQueue = [];
+      if (guidedTourTimer) {
+        clearTimeout(guidedTourTimer);
+        guidedTourTimer = null;
+      }
+    }
+    updateAudioUI();
+  }
+
+  function speakItem(itemId, onDone = null) {
+    const key = TUA_NARRATIONS[itemId] ? itemId : 'overview';
+    const entry = getNarrationEntry(key);
+    stopAudio(false);
+    const seq = ++speakSeq;
+    isSpeaking = true;
+    speakingItemId = key;
+    audioMode = 'mp3';
+    updateAudioUI();
+
+    const finish = () => {
+      if (seq !== speakSeq) return;
+      isSpeaking = false;
+      speakingItemId = null;
+      speechCharRatio = -1;
+      updateAudioUI();
+      if (typeof onDone === 'function') onDone();
+    };
+
+    const fallbackWebSpeech = () => {
+      if (seq !== speakSeq) return;
+      if (typeof window === 'undefined' || !window.speechSynthesis) {
+        showToast('Bu tarayıcıda sesli anlatım desteklenmiyor.');
+        finish();
+        return;
+      }
+      try {
+        audioMode = 'speech';
+        const spoken = toSpokenTurkish(entry.text || entry.title);
+        const rate = AUDIO_RATES[audioRateIdx] || 1;
+        const wordCount = Math.max(12, spoken.split(/\s+/).length);
+        speechEstMs = (wordCount / (2.35 * rate)) * 1000;
+        speechStartMs = performance.now();
+        speechCharRatio = 0;
+        const utt = new SpeechSynthesisUtterance(spoken);
+        const best = pickBestTurkishVoice();
+        if (best) utt.voice = best;
+        utt.lang = 'tr-TR';
+        utt.rate = rate;
+        utt.onboundary = (ev) => {
+          if (seq !== speakSeq || !spoken.length) return;
+          if (typeof ev.charIndex === 'number') {
+            speechCharRatio = Math.max(0, Math.min(0.98, ev.charIndex / spoken.length));
+          }
+        };
+        utt.onend = finish;
+        utt.onerror = finish;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utt);
+        updateAudioUI();
+      } catch (_) {
+        finish();
+      }
+    };
+
+    try {
+      if (!audioEl) audioEl = new Audio();
+      audioEl.src = resolveTuaAudioUrl(audioVoice, entry.id || key);
+      audioEl.playbackRate = AUDIO_RATES[audioRateIdx] || 1;
+      audioEl.onended = finish;
+      audioEl.onerror = () => fallbackWebSpeech();
+      const playPromise = audioEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err) => {
+          if (seq !== speakSeq) return;
+          if (err?.name === 'AbortError') return;
+          fallbackWebSpeech();
+        });
+      }
+    } catch (_) {
+      fallbackWebSpeech();
+    }
+  }
+
+  function toggleSpeakCurrent() {
+    const targetId = getCurrentNarrationKey();
+    if (isSpeaking && speakingItemId === targetId) {
+      stopAudio(true);
+      announce('Sesli anlatım durduruldu.');
+    } else {
+      speakItem(targetId);
+    }
+  }
+
+  function cycleVoice() {
+    audioVoice = audioVoice === 'emel' ? 'ahmet' : 'emel';
+    const label = audioVoice === 'emel' ? 'Ekin (Doğal)' : 'Ahmet (Doğal)';
+    showToast(`Ses rehberi: ${label}`);
+    if (isSpeaking && speakingItemId) {
+      const resumeId = speakingItemId;
+      const resumeTour = guidedTourActive;
+      speakItem(resumeId, resumeTour ? () => { if (guidedTourActive) scheduleNextTourStop(); } : null);
+    } else {
+      updateAudioUI();
+    }
+  }
+
+  function cycleRate() {
+    audioRateIdx = (audioRateIdx + 1) % AUDIO_RATES.length;
+    const rate = AUDIO_RATES[audioRateIdx];
+    showToast(`Anlatım hızı: ${String(rate).replace('.', ',')}×`);
+    if (isSpeaking && audioMode === 'mp3' && audioEl) {
+      audioEl.playbackRate = rate;
+      updateAudioUI();
+    } else if (isSpeaking && speakingItemId) {
+      const resumeId = speakingItemId;
+      const resumeTour = guidedTourActive;
+      speakItem(resumeId, resumeTour ? () => { if (guidedTourActive) scheduleNextTourStop(); } : null);
+    } else {
+      updateAudioUI();
+    }
+  }
+
+  function stepTourStop(delta) {
+    const wasSpeaking = isSpeaking;
+    const wasTour = guidedTourActive;
+    const curKey = getCurrentNarrationKey();
+    const total = TOUR_STEPS.length;
+    const curIdx = TOUR_STEPS.findIndex((s) => s.target === curKey);
+    const nextIdx = curIdx < 0 ? (delta > 0 ? 0 : total - 1) : (curIdx + delta + total) % total;
+    const nextTarget = TOUR_STEPS[nextIdx].target;
+    if (guidedTourTimer) { clearTimeout(guidedTourTimer); guidedTourTimer = null; }
+    if (wasTour) {
+      const ordered = [...TOUR_STEPS.slice(nextIdx + 1), ...TOUR_STEPS.slice(0, nextIdx)].map((s) => s.target);
+      tourQueue = ordered;
+    }
+    focusTourStop(nextTarget);
+    if (wasSpeaking || wasTour) {
+      speakItem(nextTarget, wasTour ? () => { if (guidedTourActive) scheduleNextTourStop(); } : null);
+    }
+  }
+
+  function scheduleNextTourStop() {
+    if (!guidedTourActive || !openState) return;
+    if (guidedTourTimer) clearTimeout(guidedTourTimer);
+    guidedTourTimer = setTimeout(() => {
+      if (!guidedTourActive || !openState) return;
+      if (!tourQueue.length) {
+        guidedTourActive = false;
+        updateAudioUI();
+        showToast('Sesli rehberli tur tamamlandı.');
+        return;
+      }
+      const nextId = tourQueue.shift();
+      focusTourStop(nextId);
+      speakItem(nextId, () => {
+        if (guidedTourActive) scheduleNextTourStop();
+      });
+    }, 1050);
+  }
+
+  function toggleGuidedTour() {
+    if (guidedTourActive) {
+      stopAudio(true);
+      showToast('Rehberli tur durduruldu.');
+      return;
+    }
+    const ids = TOUR_STEPS.map((s) => s.target);
+    const curKey = getCurrentNarrationKey();
+    const voiceName = audioVoice === 'emel' ? 'Ekin' : 'Ahmet';
+    if (curKey === 'overview') {
+      tourQueue = [...ids];
+      guidedTourActive = true;
+      updateAudioUI();
+      showToast(`Sesli rehberli tur başladı (${voiceName} Doğal Ses)`);
+      speakItem('overview', () => {
+        if (guidedTourActive) scheduleNextTourStop();
+      });
+      return;
+    }
+    const startIdx = Math.max(0, ids.indexOf(curKey));
+    const ordered = [...ids.slice(startIdx), ...ids.slice(0, startIdx)];
+    const firstId = ordered.shift();
+    tourQueue = ordered;
+    guidedTourActive = true;
+    focusTourStop(firstId);
+    updateAudioUI();
+    showToast(`Sesli rehberli tur başladı (${voiceName} Doğal Ses)`);
+    speakItem(firstId, () => {
+      if (guidedTourActive) scheduleNextTourStop();
+    });
   }
 
   function syncAudioUI() {
@@ -1096,7 +1863,8 @@ export function createTuaMissionCenter3D({
       <div class="tua3d-quest-list">
         ${TUA_QUESTS.map((q) => {
           const ok = completedQuests.has(q.id);
-          return `<button type="button" class="tua3d-quest-item${ok ? ' done' : ''}" data-quest-station="${q.station}">
+          const attr = q.exhibit ? `data-quest-exhibit="${q.exhibit}"` : `data-quest-station="${q.station}"`;
+          return `<button type="button" class="tua3d-quest-item${ok ? ' done' : ''}" ${attr}>
             <span class="tua3d-quest-mark" aria-hidden="true">${ok ? '✓' : '○'}</span>
             <span><strong>${escapeHtml(q.title)}</strong><small>${escapeHtml(q.hint)}</small></span>
           </button>`;
@@ -1107,7 +1875,15 @@ export function createTuaMissionCenter3D({
     questPopEl.querySelectorAll('[data-quest-station]').forEach((el) => {
       el.addEventListener('click', () => {
         toggleQuestsPopover(false);
+        stopAudio(true);
         focusStation(el.dataset.questStation);
+      });
+    });
+    questPopEl.querySelectorAll('[data-quest-exhibit]').forEach((el) => {
+      el.addEventListener('click', () => {
+        toggleQuestsPopover(false);
+        stopAudio(true);
+        focusExtraExhibit(el.dataset.questExhibit);
       });
     });
   }
@@ -1134,6 +1910,38 @@ export function createTuaMissionCenter3D({
     if (state.altKm >= 35000 && state.altKm <= 36500) completeQuest('turksat-geo');
   }
 
+  function updateConsoleScreen(stationId) {
+    const entry = consoleScreens.get(stationId);
+    if (!entry) return;
+    const liveData = {
+      simTime,
+      launchAngle: state.launchAngle,
+      launchDv: state.launchDv,
+      launchResult: state.launchResult,
+      commsLink: computeCommsLinkMetrics(state.commsTarget, state.commsBand, state.commsWeather, state.dopplerVelKmS),
+      solarAngle: state.solarAngle,
+      solarOutW: state.eclipse ? 0 : Math.round(1200 * (state.solarIntensity / 100) * Math.max(0, Math.cos((state.solarAngle * Math.PI) / 180))),
+      eclipse: state.eclipse,
+      dropBody: GRAVITY_BODIES.find((b) => b.id === state.gravityBody) || GRAVITY_BODIES[0],
+      activeMissionId: state.activeMissionId
+    };
+    drawConsoleScreenCanvas(entry.canvas, entry.ctx, entry.spec, liveData);
+    entry.tex.needsUpdate = true;
+  }
+
+  function updateAllConsoleScreens() {
+    for (const id of consoleScreens.keys()) updateConsoleScreen(id);
+  }
+
+  function formatMetClock() {
+    const totalSec = Math.max(0, Math.floor((Date.now() - metStartMs) / 1000));
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return `T+${hrs > 0 ? `${pad(hrs)}:` : ''}${pad(mins)}:${pad(secs)}`;
+  }
+
   function drawLiveTelemetryScreen() {
     if (!telemetryCtx || !telemetryCanvas || !telemetryTex) return;
     const ctx = telemetryCtx;
@@ -1148,16 +1956,19 @@ export function createTuaMissionCenter3D({
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = 'rgba(56,189,248,0.16)';
-    ctx.lineWidth = 1;
-    for (let x = 64; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 66); ctx.lineTo(x, 322); ctx.stroke(); }
-    for (let y = 98; y < 322; y += 44) { ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(W - 28, y); ctx.stroke(); }
-
-    ctx.fillStyle = '#95d9ca';
-    ctx.fillRect(28, 22, 6, 30);
+    // Header bar
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(28, 20, 6, 32);
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 21px system-ui, sans-serif';
-    ctx.fillText('Canlı yörünge telemetrisi', 44, 44);
+    ctx.fillText('TUA · Canlı Yörünge Telemetrisi', 44, 42);
+
+    ctx.font = 'bold 14px ui-monospace, monospace';
+    ctx.fillStyle = '#94a3b8';
+    const stationObj = STATION_BY_ID.get(activeStationId);
+    const exObj = activeExhibitId ? TUA_EXTRA_EXHIBITS[activeExhibitId] : null;
+    const modeLbl = stationObj ? stationObj.label : (exObj ? exObj.title : 'Genel Salon');
+    ctx.fillText(`MET ${formatMetClock()}  ·  ${modeLbl.toUpperCase()}`, 418, 41);
 
     const badge = state.launchActive
       ? { text: 'FIRLATMA AKTİF', bg: '#b45309' }
@@ -1165,75 +1976,220 @@ export function createTuaMissionCenter3D({
         ? { text: 'RF PİNG YAYINDA', bg: '#0369a1' }
         : (state.eclipse
           ? { text: 'TUTULMA · BATARYA', bg: '#9f1239' }
-          : { text: 'TELEMETRİ NOMİNAL', bg: '#065f46' }));
+          : (hohmannActive
+            ? { text: 'HOHMANN TRANSFER', bg: '#047857' }
+            : { text: 'TELEMETRİ NOMİNAL', bg: '#065f46' })));
     ctx.fillStyle = badge.bg;
-    ctx.fillRect(W - 246, 20, 218, 32);
+    ctx.fillRect(W - 236, 18, 208, 34);
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 13px monospace';
-    ctx.fillText(badge.text, W - 230, 41);
+    ctx.fillText(badge.text, W - 220, 40);
 
-    const mapL = 34; const mapW = W - 68; const midY = 194;
+    // Left 68%: Ground-track world map
+    const mapL = 28;
+    const mapT = 68;
+    const mapW = 656;
+    const mapH = 250;
+    const midY = mapT + mapH * 0.5;
+    ctx.fillStyle = 'rgba(7, 22, 42, 0.85)';
+    ctx.fillRect(mapL, mapT, mapW, mapH);
+    ctx.strokeStyle = 'rgba(56,189,248,0.18)';
+    ctx.lineWidth = 1;
+    for (let x = mapL + 65; x < mapL + mapW; x += 65) { ctx.beginPath(); ctx.moveTo(x, mapT); ctx.lineTo(x, mapT + mapH); ctx.stroke(); }
+    for (let y = mapT + 50; y < mapT + mapH; y += 50) { ctx.beginPath(); ctx.moveTo(mapL, y); ctx.lineTo(mapL + mapW, y); ctx.stroke(); }
+
+    // Simplified world continent silhouettes
+    const drawPoly = (pts, col) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      pts.forEach(([lon, lat], idx) => {
+        const px = mapL + ((lon + 180) / 360) * mapW;
+        const py = mapT + ((90 - lat) / 180) * mapH;
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawPoly([[-160, 65], [-60, 58], [-82, 24], [-105, 18], [-125, 48]], 'rgba(51, 102, 88, 0.42)');
+    drawPoly([[-78, 8], [-40, -8], [-64, -52], [-76, -24]], 'rgba(51, 102, 88, 0.42)');
+    drawPoly([[-10, 38], [26, 68], [44, 62], [38, 42], [12, 42]], 'rgba(51, 102, 88, 0.45)');
+    drawPoly([[-16, 16], [12, 34], [48, 12], [24, -34], [8, 4]], 'rgba(72, 108, 82, 0.42)');
+    drawPoly([[26, 41], [105, 70], [160, 60], [120, 22], [75, 12], [38, 34]], 'rgba(51, 102, 88, 0.42)');
+    drawPoly([[116, -20], [150, -24], [140, -38], [118, -34]], 'rgba(84, 108, 72, 0.42)');
+    // Türkiye highlight
+    drawPoly([[26, 42], [44.5, 41.5], [44, 36.8], [27, 36.8]], 'rgba(244, 63, 94, 0.85)');
+
+    // Equator dashed line
     ctx.strokeStyle = 'rgba(226,232,240,0.22)';
+    ctx.setLineDash([4, 4]);
     ctx.beginPath(); ctx.moveTo(mapL, midY); ctx.lineTo(mapL + mapW, midY); ctx.stroke();
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 2.6;
+    ctx.setLineDash([]);
+
+    // Custom inclined ground track
+    const incScale = Math.max(0.08, Math.sin(((state.orbitInc || 22) * Math.PI) / 180));
+    const phaseShift = simTime * 0.35;
+    ctx.strokeStyle = 'rgba(45, 212, 191, 0.58)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    const phaseShift = simTime * 0.42;
+    for (let i = 0; i <= 96; i++) {
+      const u = i / 96;
+      const px = mapL + u * mapW;
+      const py = midY - Math.sin(u * Math.PI * 2 + phaseShift) * (mapH * 0.40 * incScale);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // İMECE LEO ground track
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
     for (let i = 0; i <= 120; i++) {
       const u = i / 120;
       const px = mapL + u * mapW;
-      const py = midY - Math.sin(u * Math.PI * 2 + phaseShift) * 86;
+      const py = midY - Math.sin(u * Math.PI * 2 + phaseShift * 1.15 + 0.8) * 92;
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
     ctx.stroke();
 
     const satU = ((simTime * 0.08) % 1 + 1) % 1;
     const satX = mapL + satU * mapW;
-    const satY = midY - Math.sin(satU * Math.PI * 2 + phaseShift) * 86;
+    const satY = midY - Math.sin(satU * Math.PI * 2 + phaseShift * 1.15 + 0.8) * 92;
     ctx.fillStyle = 'rgba(34,211,238,0.28)';
-    ctx.beginPath(); ctx.arc(satX, satY, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(satX, satY, 12, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#67e8f9';
-    ctx.beginPath(); ctx.arc(satX, satY, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(satX, satY, 5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#cffafe';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText('İMECE (LEO)', Math.min(W - 140, satX + 12), satY - 8);
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('İMECE (LEO)', Math.min(mapL + mapW - 88, satX + 10), Math.max(mapT + 14, satY - 8));
 
-    const ankX = mapL + mapW * 0.597;
-    const ankY = midY - 46;
+    // Ankara ground station + coverage ring + Türksat 6A 42°E GEO lock
+    const ankX = mapL + ((32.8 + 180) / 360) * mapW;
+    const ankY = mapT + ((90 - 39.9) / 180) * mapH;
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(ankX, ankY, 28 + Math.sin(simTime * 3) * 4, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = '#fb7185';
-    ctx.beginPath(); ctx.arc(ankX, ankY, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ankX, ankY, 4.5, 0, Math.PI * 2); ctx.fill();
+    const geoX = mapL + ((42.0 + 180) / 360) * mapW;
     ctx.strokeStyle = '#fbbf24';
     ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(ankX, ankY); ctx.lineTo(ankX, midY); ctx.stroke();
-    ctx.beginPath(); ctx.arc(ankX, midY, 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ankX, ankY); ctx.lineTo(geoX, midY); ctx.stroke();
+    ctx.beginPath(); ctx.arc(geoX, midY, 8, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = '#fde68a';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText('TÜRKSAT 6A · 42°E GEO', ankX + 13, midY + 4);
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('TÜRKSAT 6A · 42°E GEO', geoX + 12, midY + 4);
+    ctx.strokeStyle = 'rgba(56,189,248,0.34)';
+    ctx.strokeRect(mapL + 0.5, mapT + 0.5, mapW - 1, mapH - 1);
 
-    const m = computeOrbitMetrics(state.altKm);
+    // Right 32%: Contextual Sub-Panel
+    const spX = mapL + mapW + 14;
+    const spW = W - spX - 28;
+    ctx.fillStyle = 'rgba(10, 24, 44, 0.90)';
+    ctx.fillRect(spX, mapT, spW, mapH);
+    ctx.strokeStyle = 'rgba(56,189,248,0.32)';
+    ctx.strokeRect(spX + 0.5, mapT + 0.5, spW - 1, mapH - 1);
+
+    const ell = computeEllipticalOrbitMetrics(state.altKm, state.orbitEcc);
+    const link = computeCommsLinkMetrics(state.commsTarget, state.commsBand, state.commsWeather, state.dopplerVelKmS);
+    const tsiol = computeTsiolkovskyPropellant(state.launchDv, 340);
     const solarW = state.eclipse ? 0 : Math.round(1200 * (state.solarIntensity / 100) * Math.max(0, Math.cos((state.solarAngle * Math.PI) / 180)));
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 12px monospace';
+    if (activeStationId === 'launch') {
+      ctx.fillText('FIRLATMA PROFİLİ & TSİOLKOVSKY', spX + 14, mapT + 26);
+      const res = state.launchResult || evaluateLaunchProfile(state.launchAngle, state.launchDv);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText(`Δv ${fmtNum(state.launchDv, 1)} km/s · ${state.launchAngle}°`, spX + 14, mapT + 62);
+      ctx.font = '13px monospace';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(`Tepe İrtifa: ${fmtInt(res.apogeeKm)} km`, spX + 14, mapT + 96);
+      ctx.fillText(`Yakıt Oranı: %${fmtNum(tsiol.propellantPct, 1)}`, spX + 14, mapT + 124);
+      ctx.fillText(`Kütle Oranı: ${fmtNum(tsiol.massRatio, 1)}×`, spX + 14, mapT + 152);
+      ctx.fillStyle = 'rgba(30,41,59,0.9)';
+      ctx.fillRect(spX + 14, mapT + 178, spW - 28, 22);
+      ctx.fillStyle = '#fb923c';
+      ctx.fillRect(spX + 14, mapT + 178, ((spW - 28) * Math.min(100, tsiol.propellantPct)) / 100, 22);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(res.label.toUpperCase(), spX + 14, mapT + 226);
+    } else if (activeStationId === 'comms') {
+      ctx.fillText('BAĞLANTI & TAYF ANALİZİ', spX + 14, mapT + 26);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText(`${link.target.label} · %${link.signalQualityPct}`, spX + 14, mapT + 62);
+      ctx.font = '13px monospace';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(`Ping: ${fmtLightTime(link.roundTripSec)}`, spX + 14, mapT + 96);
+      ctx.fillText(`Kayıp: -${fmtNum(link.weatherLossDb, 1)} dB`, spX + 14, mapT + 124);
+      ctx.fillText(`H-α λ': ${fmtNum(link.shiftedLambdaNm, 1)} nm`, spX + 14, mapT + 152);
+      ctx.fillStyle = 'rgba(30,41,59,0.9)';
+      ctx.fillRect(spX + 14, mapT + 178, spW - 28, 22);
+      ctx.fillStyle = link.signalQualityPct >= 75 ? '#34d399' : (link.signalQualityPct >= 40 ? '#fbbf24' : '#fb7185');
+      ctx.fillRect(spX + 14, mapT + 178, ((spW - 28) * link.signalQualityPct) / 100, 22);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(`DURUM: ${link.linkStatus.toUpperCase()}`, spX + 14, mapT + 226);
+    } else if (activeStationId === 'power') {
+      const netW = solarW - 480;
+      ctx.fillText('GÜÇ & ENERJİ DENGESİ', spX + 14, mapT + 26);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText(`${fmtInt(solarW)} W / 1200 W`, spX + 14, mapT + 62);
+      ctx.font = '13px monospace';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(`Işık Açısı θ: ${state.solarAngle}°`, spX + 14, mapT + 96);
+      ctx.fillText(`Net Denge: ${netW >= 0 ? '+' : ''}${fmtInt(netW)} W`, spX + 14, mapT + 124);
+      ctx.fillText(`Düşüş h: ${state.dropHeightM} m`, spX + 14, mapT + 152);
+      ctx.fillStyle = 'rgba(30,41,59,0.9)';
+      ctx.fillRect(spX + 14, mapT + 178, spW - 28, 22);
+      ctx.fillStyle = state.eclipse ? '#fb7185' : (netW >= 0 ? '#10b981' : '#f59e0b');
+      ctx.fillRect(spX + 14, mapT + 178, ((spW - 28) * Math.min(1, solarW / 1200)), 22);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(state.eclipse ? 'DÜNYA GÖLGESİ AKTİF' : 'GÜNEŞ AYDINLATMASI NOMİNAL', spX + 14, mapT + 226);
+    } else {
+      ctx.fillText('KEPLER ENERJİ & YÖRÜNGE', spX + 14, mapT + 26);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText(`e = ${fmtNum(ell.eccentricity, 2)} · i = ${state.orbitInc}°`, spX + 14, mapT + 62);
+      ctx.font = '13px monospace';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(`Yerberi: ${fmtInt(ell.perigeeAltKm)} km`, spX + 14, mapT + 96);
+      ctx.fillText(`Yeröte:  ${fmtInt(ell.apogeeAltKm)} km`, spX + 14, mapT + 124);
+      ctx.fillText(`Enerji:  ${fmtNum(ell.energyMJkg, 1)} MJ/kg`, spX + 14, mapT + 152);
+      ctx.fillStyle = '#2dd4bf';
+      ctx.fillText(`v(p) ${fmtNum(ell.vPerigeeKmS, 2)}  ·  v(a) ${fmtNum(ell.vApogeeKmS, 2)} km/s`, spX + 14, mapT + 190);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px monospace';
+      ctx.fillText(hohmannActive ? 'Hohmann LEO → GEO Aktif' : 'T² / a³ = 4π² / GM', spX + 14, mapT + 226);
+    }
+
+    // Bottom 6-cell telemetry strip
     const cells = [
-      ['İRTİFA (h)', `${fmtInt(state.altKm)} km`],
-      ['YÖRÜNGE HIZI', `${fmtNum(m.speedKmS, 2)} km/s`],
-      ['PERİYOT (T)', fmtPeriod(m.periodSec)],
-      ['ÇEKİM (g)', `${fmtNum(m.gravity, 2)} m/s²`],
+      ['YERBERİ (h)', `${fmtInt(ell.perigeeAltKm)} km`],
+      ['YERÖTE (h)', `${fmtInt(ell.apogeeAltKm)} km`],
+      ['HIZ (vp)', `${fmtNum(ell.vPerigeeKmS, 2)} km/s`],
+      ['PERİYOT (T)', fmtPeriod(ell.periodSec)],
       ['PANEL GÜCÜ', `${fmtInt(solarW)} W`],
       ['GÖREVLER', `${completedQuests.size} / ${TUA_QUESTS.length}`]
     ];
-    const cw = (mapW - 5 * 10) / 6;
+    const fullW = W - 56;
+    const cw = (fullW - 5 * 10) / 6;
     cells.forEach(([lbl, val], i) => {
-      const cx = mapL + i * (cw + 10);
-      ctx.fillStyle = 'rgba(15,23,42,0.86)';
-      ctx.fillRect(cx, 336, cw, 68);
+      const cx = 28 + i * (cw + 10);
+      ctx.fillStyle = 'rgba(15,23,42,0.88)';
+      ctx.fillRect(cx, 336, cw, 70);
       ctx.strokeStyle = 'rgba(56,189,248,0.34)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(cx + 0.5, 336.5, cw - 1, 67);
+      ctx.strokeRect(cx + 0.5, 336.5, cw - 1, 69);
       ctx.fillStyle = '#94a3b8';
       ctx.font = 'bold 11px monospace';
       ctx.fillText(lbl, cx + 10, 358);
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 19px monospace';
-      ctx.fillText(val, cx + 10, 388);
+      ctx.font = 'bold 18px monospace';
+      ctx.fillText(val, cx + 10, 389);
     });
     telemetryTex.needsUpdate = true;
   }
@@ -1270,14 +2226,21 @@ export function createTuaMissionCenter3D({
     if (!overlayEl) return;
     overlayEl.querySelectorAll('[data-tua-station]').forEach((btn) => {
       const target = btn.dataset.tuaStation;
-      const act = (activeStationId === null && target === 'overview') || target === activeStationId;
+      const act = (activeStationId === null && !activeExhibitId && target === 'overview') || target === activeStationId;
       btn.classList.toggle('active', act);
       btn.setAttribute('aria-selected', String(act));
     });
+    overlayEl.querySelectorAll('[data-tua-exhibit]').forEach((btn) => {
+      const act = btn.dataset.tuaExhibit === activeExhibitId;
+      btn.classList.toggle('active', act);
+    });
+    const anyFocused = Boolean(activeStationId || activeExhibitId);
     for (const [id, pin] of stationPins) {
       const isEx = id.startsWith('ex:');
-      pin.classList.toggle('active', isEx ? id === `ex:${activeExhibitId}` : id === activeStationId);
+      const isActive = isEx ? id === `ex:${activeExhibitId}` : id === activeStationId;
+      pin.classList.toggle('active', isActive);
       pin.classList.toggle('is-hovered', !isEx && id === hoveredStationId);
+      pin.classList.toggle('is-dimmed', anyFocused && !isActive);
     }
   }
 
@@ -1315,17 +2278,127 @@ export function createTuaMissionCenter3D({
     });
   }
 
+  function sampleCustomOrbitPoint(theta) {
+    const e = Math.max(0, Math.min(0.55, state.orbitEcc));
+    const rPeri = altToVisualRadius(state.altKm);
+    const a = rPeri / Math.max(0.25, 1 - e);
+    const b = a * Math.sqrt(Math.max(0.05, 1 - e * e));
+    const c = a * e;
+    const x = Math.cos(theta) * a - c;
+    const z = Math.sin(theta) * b;
+    // Clamp apogee visually inside the mission hall hologram envelope
+    const maxVis = 5.45;
+    const dist = Math.hypot(x, z);
+    const scale = dist > maxVis ? maxVis / dist : 1;
+    return { x: x * scale, z: z * scale, rPeri, a, b, c };
+  }
+
   function updateCustomOrbitGeometry() {
-    if (!THREE || !customPivot) return;
-    const nextR = altToVisualRadius(state.altKm);
-    if (Math.abs(nextR - customRingRadius) < 0.005) return;
-    customRingRadius = nextR;
+    if (!THREE || !customPivot || !customOrbitPlane) return;
+    customOrbitPlane.rotation.z = ((state.orbitInc || 0) * Math.PI) / 180;
+    const pts = [];
+    const segs = 96;
+    for (let i = 0; i <= segs; i++) {
+      const th = (i / segs) * Math.PI * 2;
+      const p = sampleCustomOrbitPoint(th);
+      pts.push(new THREE.Vector3(p.x, 0, p.z));
+    }
     if (customRing) {
       customRing.geometry?.dispose?.();
-      customRing.geometry = new THREE.TorusGeometry(nextR, 0.022, 10, 108);
+      const curve = new THREE.CatmullRomCurve3(pts.slice(0, segs), true);
+      customRing.geometry = new THREE.TubeGeometry(curve, segs, 0.021, 8, true);
     }
-    if (customSat) {
-      customSat.position.set(nextR, 0, 0);
+    const peri = sampleCustomOrbitPoint(0);
+    const apo = sampleCustomOrbitPoint(Math.PI);
+    const showNodes = state.orbitEcc >= 0.04;
+    if (customPeriMarker) {
+      customPeriMarker.visible = showNodes;
+      customPeriMarker.position.set(peri.x, 0, peri.z);
+    }
+    if (customApoMarker) {
+      customApoMarker.visible = showNodes;
+      customApoMarker.position.set(apo.x, 0, apo.z);
+    }
+    if (orbitVectorsGroup) orbitVectorsGroup.visible = state.showOrbitVectors;
+    if (earthShadowCone) earthShadowCone.visible = Boolean(state.showEarthShadow || state.eclipse);
+    customTrailPts.length = 0;
+    updateCustomSatellitePosition();
+  }
+
+  function updateCustomSatellitePosition() {
+    if (!customSat || !THREE) return;
+    const p = sampleCustomOrbitPoint(customOrbitAngle);
+    customSat.position.set(p.x, 0, p.z);
+    if (orbitVectorsGroup) {
+      orbitVectorsGroup.visible = state.showOrbitVectors;
+      orbitVectorsGroup.position.set(p.x, 0, p.z);
+      const rLen = Math.hypot(p.x, p.z) || 1;
+      const eps = 0.03;
+      const pNext = sampleCustomOrbitPoint(customOrbitAngle + eps);
+      const tx = pNext.x - p.x;
+      const tz = pNext.z - p.z;
+      const tLen = Math.hypot(tx, tz) || 1;
+      const ell = computeEllipticalOrbitMetrics(state.altKm, state.orbitEcc);
+      const fracR = Math.max(0.45, Math.min(1.5, ell.rPerigeeKm / (ell.rPerigeeKm + (rLen - p.rPeri) * 2000)));
+      const vLen = 0.55 + Math.min(0.65, fracR * 0.48);
+      const gLen = 0.35 + Math.min(0.55, fracR * fracR * 0.36);
+
+      if (velArrowShaft && velArrowHead) {
+        const vx = tx / tLen;
+        const vz = tz / tLen;
+        velArrowShaft.scale.set(1, vLen, 1);
+        velArrowShaft.position.set(vx * (vLen * 0.5), 0, vz * (vLen * 0.5));
+        velArrowShaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(vx, 0, vz));
+        velArrowHead.position.set(vx * (vLen + 0.08), 0, vz * (vLen + 0.08));
+        velArrowHead.quaternion.copy(velArrowShaft.quaternion);
+      }
+      if (gravArrowShaft && gravArrowHead) {
+        const gx = -p.x / rLen;
+        const gz = -p.z / rLen;
+        gravArrowShaft.scale.set(1, gLen, 1);
+        gravArrowShaft.position.set(gx * (gLen * 0.5), 0, gz * (gLen * 0.5));
+        gravArrowShaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(gx, 0, gz));
+        gravArrowHead.position.set(gx * (gLen + 0.07), 0, gz * (gLen + 0.07));
+        gravArrowHead.quaternion.copy(gravArrowShaft.quaternion);
+      }
+    }
+    if (customTrailLine) {
+      customTrailPts.push(p.x, 0, p.z);
+      const maxFloats = 42 * 3;
+      if (customTrailPts.length > maxFloats) customTrailPts.splice(0, customTrailPts.length - maxFloats);
+      if (customTrailPts.length >= 6) {
+        customTrailLine.geometry?.dispose?.();
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(customTrailPts, 3));
+        customTrailLine.geometry = geo;
+      }
+    }
+  }
+
+  function buildLaunchTrajectoryCurve() {
+    if (!THREE || !launchMountRef) return;
+    const res = evaluateLaunchProfile(state.launchAngle, state.launchDv);
+    const tilt = ((90 - state.launchAngle) * Math.PI) / 180;
+    const returns = res.outcome === 'atmosphere' || res.outcome === 'suborbital';
+    const pts = [];
+    const steps = 28;
+    for (let i = 0; i <= steps; i++) {
+      const p = i / steps;
+      const rise = returns ? Math.sin(p * Math.PI) : 1 - Math.pow(1 - p, 2.2);
+      pts.push(new THREE.Vector3(-Math.sin(tilt) * p * 0.9, launchPadOriginY + rise * res.maxVisualY, 0));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const colorHex = res.tone === 'success' ? 0x34d399 : (res.tone === 'accent' ? 0x38bdf8 : (res.tone === 'warn' ? 0xfbbf24 : 0xfb7185));
+    if (!launchTrajectoryMesh) {
+      launchTrajectoryMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 32, 0.016, 6, false),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.78 })
+      );
+      launchMountRef.add(launchTrajectoryMesh);
+    } else {
+      launchTrajectoryMesh.geometry?.dispose?.();
+      launchTrajectoryMesh.geometry = new THREE.TubeGeometry(curve, 32, 0.016, 6, false);
+      launchTrajectoryMesh.material.color.setHex(colorHex);
     }
   }
 
@@ -1339,11 +2412,62 @@ export function createTuaMissionCenter3D({
     if (solarLampBulb?.material) {
       solarLampBulb.material.emissiveIntensity = state.eclipse ? 0.08 : 0.4 + (state.solarIntensity / 100) * 1.4;
     }
+    if (solarBeamCone?.material) {
+      solarBeamCone.visible = !state.eclipse;
+      solarBeamCone.material.opacity = 0.04 + (state.solarIntensity / 100) * 0.14;
+    }
+    if (batteryBarMesh) {
+      const eff = Math.cos((state.solarAngle * Math.PI) / 180);
+      const outW = state.eclipse ? 0 : Math.round(1200 * (state.solarIntensity / 100) * eff);
+      const frac = Math.max(0.12, Math.min(1, outW / 1200));
+      batteryBarMesh.scale.y = frac;
+      batteryBarMesh.position.y = 1.05 + 0.36 * frac;
+      const col = state.eclipse ? 0xf43f5e : (outW >= 480 ? 0x10b981 : 0xf59e0b);
+      batteryBarMesh.material.color.setHex(col);
+      batteryBarMesh.material.emissive.setHex(col);
+    }
+    if (earthShadowCone) earthShadowCone.visible = Boolean(state.showEarthShadow || state.eclipse);
   }
 
   function syncCommsBandVisuals() {
-    const band = COMMS_BANDS.find((b) => b.id === state.commsBand) || COMMS_BANDS[1];
-    if (rfPulseMat) rfPulseMat.color.setHex(band.color);
+    const link = computeCommsLinkMetrics(state.commsTarget, state.commsBand, state.commsWeather, state.dopplerVelKmS);
+    if (rfPulseMat) rfPulseMat.color.setHex(link.band.color);
+    commsTargetYaw = link.target.yaw;
+    commsTargetElev = link.target.elev;
+    if (commsWaveLine?.material) commsWaveLine.material.color.setHex(link.band.color);
+  }
+
+  function buildSolarChartSvg(angleDeg, intensityPct, eclipse) {
+    const W = 260;
+    const H = 68;
+    const pts = [];
+    for (let d = 0; d <= 90; d += 3) {
+      const x = 14 + (d / 90) * (W - 24);
+      const pFrac = eclipse ? 0 : (intensityPct / 100) * Math.cos((d * Math.PI) / 180);
+      const y = H - 14 - pFrac * (H - 24);
+      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+    const curX = 14 + (angleDeg / 90) * (W - 24);
+    const curFrac = eclipse ? 0 : (intensityPct / 100) * Math.cos((angleDeg * Math.PI) / 180);
+    const curY = H - 14 - curFrac * (H - 24);
+    const loadY = H - 14 - (480 / 1200) * (H - 24);
+    return `
+      <svg class="tua3d-mini-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Güneş paneli güç açısı grafiği">
+        <line x1="14" y1="${loadY.toFixed(1)}" x2="${W - 10}" y2="${loadY.toFixed(1)}" stroke="rgba(251,191,36,0.45)" stroke-dasharray="4 3" stroke-width="1"/>
+        <text x="${W - 58}" y="${(loadY - 3).toFixed(1)}" fill="#fbbf24" font-size="8.5" font-family="ui-monospace,monospace">Yük 480W</text>
+        <polyline fill="none" stroke="${eclipse ? '#fb7185' : '#10b981'}" stroke-width="2" points="${pts.join(' ')}"/>
+        <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="4.2" fill="#f8fafc" stroke="${eclipse ? '#fb7185' : '#10b981'}" stroke-width="2"/>
+        <text x="14" y="${H - 2}" fill="#94a3b8" font-size="8" font-family="ui-monospace,monospace">0°</text>
+        <text x="${(W / 2 - 4).toFixed(0)}" y="${H - 2}" fill="#94a3b8" font-size="8" font-family="ui-monospace,monospace">45°</text>
+        <text x="${W - 24}" y="${H - 2}" fill="#94a3b8" font-size="8" font-family="ui-monospace,monospace">90°</text>
+      </svg>
+    `;
+  }
+
+  function syncMissionHolo() {
+    for (const [id, mesh] of missionHoloModels) {
+      mesh.visible = id === state.activeMissionId;
+    }
   }
 
   function renderPanel() {
@@ -1360,11 +2484,11 @@ export function createTuaMissionCenter3D({
     let bodyHtml = '';
 
     if (st.id === 'orbit') {
-      const m = computeOrbitMetrics(state.altKm);
+      const ell = computeEllipticalOrbitMetrics(state.altKm, state.orbitEcc);
       const presetObj = ORBIT_PRESETS.find((p) => p.id === state.orbitPreset);
       const note = presetObj
         ? presetObj.note
-        : 'İrtifa arttıkça kütleçekim ivmesi ve kararlı yörünge hızı azalır; Kepler’in 3. yasası gereği periyot hızla büyür.';
+        : 'İrtifa arttıkça çekim ivmesi azalır. Eksantriklik (e > 0) eklendiğinde araç yerberide hızlanıp yerötede yavaşlar (Kepler 2. Yasası).';
       const sliderVal = Math.round(Math.min(42000, state.altKm));
       bodyHtml = `
         <div class="tua3d-chips">
@@ -1373,14 +2497,26 @@ export function createTuaMissionCenter3D({
           `).join('')}
         </div>
         <label class="tua3d-field">
-          <span>İrtifa (Dünya yüzeyinden) <strong id="tuaAltVal">${fmtInt(state.altKm)} km</strong></span>
+          <span>Yerberi İrtifası (Dünya’dan) <strong id="tuaAltVal">${fmtInt(state.altKm)} km</strong></span>
           <input type="range" id="tuaAltRange" min="200" max="42000" step="100" value="${sliderVal}" />
         </label>
+        <label class="tua3d-field">
+          <span>Eksantriklik (e) <strong id="tuaEccVal">${fmtNum(state.orbitEcc, 2)}</strong></span>
+          <input type="range" id="tuaEccRange" min="0" max="0.55" step="0.01" value="${state.orbitEcc}" />
+        </label>
+        <label class="tua3d-field">
+          <span>Yörünge Eğimi (i) <strong id="tuaIncVal">${state.orbitInc}°</strong></span>
+          <input type="range" id="tuaIncRange" min="0" max="98" step="2" value="${state.orbitInc}" />
+        </label>
         <div class="tua3d-metrics">
-          <div class="tua3d-metric"><span>Yörünge Hızı</span><strong id="tuaVelVal">${fmtNum(m.speedKmS, 2)} km/s</strong></div>
-          <div class="tua3d-metric"><span>Kaçış Hızı</span><strong id="tuaEscVal">${fmtNum(m.escapeKmS, 2)} km/s</strong></div>
-          <div class="tua3d-metric"><span>Periyot (T)</span><strong id="tuaPerVal">${fmtPeriod(m.periodSec)}</strong></div>
-          <div class="tua3d-metric"><span>Çekim (g)</span><strong id="tuaGravVal">${fmtNum(m.gravity, 2)} m/s²</strong></div>
+          <div class="tua3d-metric"><span>Yerberi Hızı</span><strong id="tuaVelVal">${fmtNum(ell.vPerigeeKmS, 2)} km/s</strong></div>
+          <div class="tua3d-metric"><span>Yeröte Hızı</span><strong id="tuaVapoVal">${fmtNum(ell.vApogeeKmS, 2)} km/s</strong></div>
+          <div class="tua3d-metric"><span>Periyot (T)</span><strong id="tuaPerVal">${fmtPeriod(ell.periodSec)}</strong></div>
+          <div class="tua3d-metric"><span>Yeröte / Kaçış</span><strong id="tuaGravVal">${fmtInt(ell.apogeeAltKm)} km</strong></div>
+        </div>
+        <div class="tua3d-chips">
+          <button type="button" class="tua3d-chip${state.showOrbitVectors ? ' active' : ''}" id="btnTuaVectors">Vektörler (v, Fg)</button>
+          <button type="button" class="tua3d-chip${state.showEarthShadow ? ' active' : ''}" id="btnTuaShadow">Dünya Gölgesi</button>
         </div>
         <div class="tua3d-btn-row">
           <button type="button" class="tua3d-primary-btn" id="btnTuaHohmann">${hohmannActive ? 'Hohmann Transferini Durdur' : 'Hohmann Transferi (LEO → GEO)'}</button>
@@ -1390,10 +2526,17 @@ export function createTuaMissionCenter3D({
       `;
     } else if (st.id === 'launch') {
       const res = state.launchResult || evaluateLaunchProfile(state.launchAngle, state.launchDv);
+      const tsiol = computeTsiolkovskyPropellant(state.launchDv, 340);
       const btnText = state.launchActive
         ? (state.launchCountdown > 0 ? `T-${Math.ceil(state.launchCountdown)}…` : 'Uçuş Sürüyor…')
         : 'Fırlat (T-3)';
       bodyHtml = `
+        <span class="tua3d-sec-label">Hızlı Görev Profilleri</span>
+        <div class="tua3d-chips">
+          ${LAUNCH_PRESETS.map((p) => `
+            <button type="button" class="tua3d-chip${state.launchAngle === p.angle && Math.abs(state.launchDv - p.dv) < 0.05 ? ' active' : ''}" data-launch-preset="${p.id}">${escapeHtml(p.label)}</button>
+          `).join('')}
+        </div>
         <label class="tua3d-field">
           <span>Fırlatma Açısı <strong id="tuaAngleVal">${state.launchAngle}°</strong></span>
           <input type="range" id="tuaAngleRange" min="30" max="90" step="1" value="${state.launchAngle}" />
@@ -1406,6 +2549,16 @@ export function createTuaMissionCenter3D({
           <button type="button" class="tua3d-primary-btn" id="btnTuaLaunch">${btnText}</button>
           <button type="button" class="tua3d-ghost-btn" id="btnTuaLaunchReset">Rampaya Al</button>
         </div>
+        <div class="tua3d-live-strip" id="tuaLaunchLive">
+          <span><strong>İrtifa:</strong> <em id="tuaLiveAlt">0 km</em></span>
+          <span><strong>Hız:</strong> <em id="tuaLiveVel">0,0 km/s</em></span>
+          <span><strong>Evre:</strong> <em id="tuaLivePhase">${state.launchActive ? (state.launchCountdown > 0 ? 'Geri Sayım' : 'Uçuşta') : 'Rampada'}</em></span>
+        </div>
+        <div class="tua3d-card-box">
+          <span class="tua3d-sec-label">Tsiolkovsky Yakıt Oranı (Isp = 340 s)</span>
+          <div class="tua3d-meter-bar"><div class="tua3d-meter-fill" id="tuaFuelFill" style="width:${Math.min(100, tsiol.propellantPct).toFixed(1)}%;background:#fb923c"></div></div>
+          <div class="tua3d-doppler-caption" id="tuaFuelCap">Yakıt: %${fmtNum(tsiol.propellantPct, 1)} · Kütle oranı: ${fmtNum(tsiol.massRatio, 1)}× · Faydalı yük: %${fmtNum(tsiol.payloadFractionPct, 1)}</div>
+        </div>
         <div class="tua3d-callout tone-${res.tone}" id="tuaLaunchOut">
           <strong>${escapeHtml(res.label)}</strong>
           <span>${escapeHtml(res.detail)}</span>
@@ -1413,14 +2566,14 @@ export function createTuaMissionCenter3D({
         ${renderSimLinksHtml(st.simCodes)}
       `;
     } else if (st.id === 'comms') {
-      const target = COMMS_TARGETS.find((t) => t.id === state.commsTarget) || COMMS_TARGETS[1];
-      const band = COMMS_BANDS.find((b) => b.id === state.commsBand) || COMMS_BANDS[1];
-      const oneWay = target.distKm / C_KM_S;
-      const roundTrip = oneWay * 2;
+      const link = computeCommsLinkMetrics(state.commsTarget, state.commsBand, state.commsWeather, state.dopplerVelKmS);
       const shiftLabel = state.dopplerVelKmS === 0
-        ? 'Kayma yok (Δλ = 0)'
-        : (state.dopplerVelKmS < 0 ? 'Maviye kayma (yaklaşıyor · f artar)' : 'Kırmızıya kayma (uzaklaşıyor · λ artar)');
+        ? `Kayma yok · H-α ${fmtNum(link.shiftedLambdaNm, 1)} nm`
+        : (state.dopplerVelKmS < 0
+          ? `Maviye kayma (yaklaşıyor) · H-α ${fmtNum(link.shiftedLambdaNm, 1)} nm`
+          : `Kırmızıya kayma (uzaklaşıyor) · H-α ${fmtNum(link.shiftedLambdaNm, 1)} nm`);
       const dopplerPct = Math.round(50 + (state.dopplerVelKmS / 50) * 44);
+      const qualCol = link.signalQualityPct >= 75 ? '#10b981' : (link.signalQualityPct >= 40 ? '#f59e0b' : '#fb7185');
       bodyHtml = `
         <span class="tua3d-sec-label">Hedef İstasyon</span>
         <div class="tua3d-chips">
@@ -1434,14 +2587,26 @@ export function createTuaMissionCenter3D({
             <button type="button" class="tua3d-chip${state.commsBand === b.id ? ' active' : ''}" data-comms-band="${b.id}">${escapeHtml(b.label)}</button>
           `).join('')}
         </div>
+        <span class="tua3d-sec-label">Atmosfer / Hava Durumu</span>
+        <div class="tua3d-chips">
+          ${COMMS_WEATHER.map((w) => `
+            <button type="button" class="tua3d-chip${state.commsWeather === w.id ? ' active' : ''}" data-comms-weather="${w.id}">${escapeHtml(w.label)}</button>
+          `).join('')}
+        </div>
+        <div class="tua3d-card-box">
+          <span class="tua3d-sec-label">Bağlantı Kalitesi · ${escapeHtml(link.linkStatus)}</span>
+          <div class="tua3d-meter-bar"><div class="tua3d-meter-fill" style="width:${link.signalQualityPct}%;background:${qualCol}"></div></div>
+          <div class="tua3d-doppler-caption">Kalite: %${link.signalQualityPct} · Hava Kaybı: -${fmtNum(link.weatherLossDb, 1)} dB</div>
+        </div>
         <div class="tua3d-metrics">
-          <div class="tua3d-metric"><span>Tek Yön</span><strong>${fmtLightTime(oneWay)}</strong></div>
-          <div class="tua3d-metric"><span>Çift Yön (Ping)</span><strong>${fmtLightTime(roundTrip)}</strong></div>
-          <div class="tua3d-metric"><span>Frekans</span><strong>${escapeHtml(band.freq)}</strong></div>
-          <div class="tua3d-metric"><span>Dalga Boyu</span><strong>${escapeHtml(band.wave)}</strong></div>
+          <div class="tua3d-metric"><span>Tek Yön</span><strong>${fmtLightTime(link.oneWaySec)}</strong></div>
+          <div class="tua3d-metric"><span>Çift Yön (Ping)</span><strong>${fmtLightTime(link.roundTripSec)}</strong></div>
+          <div class="tua3d-metric"><span>Frekans</span><strong>${escapeHtml(link.band.freq)}</strong></div>
+          <div class="tua3d-metric"><span>Dalga Boyu</span><strong>${escapeHtml(link.band.wave)}</strong></div>
         </div>
         <button type="button" class="tua3d-primary-btn" id="btnTuaPing">Sinyal Gönder (Ping)</button>
-        <p class="tua3d-note">${escapeHtml(target.note)}. ${escapeHtml(band.note)}</p>
+        <div class="tua3d-meter-bar" id="tuaPingBarWrap" style="opacity:${state.commsPingActive ? 1 : 0.3}"><div class="tua3d-meter-fill" id="tuaPingFill" style="width:0%;background:#38bdf8"></div></div>
+        <p class="tua3d-note">${escapeHtml(link.target.note)}. ${escapeHtml(link.band.note)}</p>
         <label class="tua3d-field">
           <span>Doppler Bağıl Hız <strong id="tuaDopplerVal">${state.dopplerVelKmS > 0 ? '+' : ''}${state.dopplerVelKmS} bin km/s</strong></span>
           <input type="range" id="tuaDopplerRange" min="-50" max="50" step="2" value="${state.dopplerVelKmS}" />
@@ -1474,6 +2639,7 @@ export function createTuaMissionCenter3D({
             <input type="range" id="tuaSolarIntRange" min="20" max="100" step="5" value="${state.solarIntensity}" />
           </label>
           <button type="button" class="tua3d-ghost-btn${state.eclipse ? ' active' : ''}" id="btnTuaEclipse">${state.eclipse ? 'Dünya Gölgesinde (Tutulma Açık)' : 'Dünya Gölgesini Test Et'}</button>
+          <div id="tuaSolarChartWrap">${buildSolarChartSvg(state.solarAngle, state.solarIntensity, state.eclipse)}</div>
           <div class="tua3d-metrics">
             <div class="tua3d-metric"><span>Üretilen Güç</span><strong id="tuaPowOut">${fmtInt(outW)} W</strong></div>
             <div class="tua3d-metric"><span>cos(θ) Verimi</span><strong id="tuaPowEff">%${Math.round(eff * 100)}</strong></div>
@@ -1484,11 +2650,8 @@ export function createTuaMissionCenter3D({
           ${renderSimLinksHtml(['FİZ.12.4.2', 'FİZ.12.4.3'])}
         `;
       } else {
-        const body = GRAVITY_BODIES.find((b) => b.id === state.gravityBody) || GRAVITY_BODIES[0];
-        const wEarth = state.massKg * G_EARTH;
-        const wBody = state.massKg * body.g;
-        const tEarth = Math.sqrt((2 * DROP_HEIGHT_M) / G_EARTH);
-        const tBody = body.g > 0 ? `${fmtNum(Math.sqrt((2 * DROP_HEIGHT_M) / body.g), 2)} sn` : 'Süzülür';
+        const dm = computeDropMetrics(state.gravityBody, state.dropHeightM, state.massKg);
+        const tBody = dm.timeBodySec !== null ? `${fmtNum(dm.timeBodySec, 2)} sn` : 'Süzülür';
         bodyHtml = `
           ${subTabs}
           <div class="tua3d-chips">
@@ -1500,14 +2663,23 @@ export function createTuaMissionCenter3D({
             <span>Cisim Kütlesi (m) <strong id="tuaMassVal">${state.massKg} kg</strong></span>
             <input type="range" id="tuaMassRange" min="10" max="120" step="5" value="${state.massKg}" />
           </label>
-          <button type="button" class="tua3d-primary-btn" id="btnTuaDrop">3B Tüpte ${DROP_HEIGHT_M} m’den Bırak</button>
-          <div class="tua3d-metrics">
-            <div class="tua3d-metric"><span>Dünya Ağırlığı</span><strong id="tuaWEarth">${fmtInt(wEarth)} N</strong></div>
-            <div class="tua3d-metric"><span>${escapeHtml(body.label)} Ağırlığı</span><strong id="tuaWBody">${fmtInt(wBody)} N</strong></div>
-            <div class="tua3d-metric"><span>Dünya (${DROP_HEIGHT_M} m)</span><strong>${fmtNum(tEarth, 2)} sn</strong></div>
-            <div class="tua3d-metric"><span>${escapeHtml(body.label)} (${DROP_HEIGHT_M} m)</span><strong>${tBody}</strong></div>
+          <label class="tua3d-field">
+            <span>Düşüş Yüksekliği (h) <strong id="tuaDropHVal">${state.dropHeightM} m</strong></span>
+            <input type="range" id="tuaDropHRange" min="5" max="50" step="5" value="${state.dropHeightM}" />
+          </label>
+          <button type="button" class="tua3d-primary-btn" id="btnTuaDrop">3B Tüpte ${state.dropHeightM} m’den Bırak</button>
+          <div class="tua3d-live-strip" id="tuaDropLive">
+            <span><strong>Kronometre:</strong> <em id="tuaDropClock">${fmtNum(state.dropElapsed, 2)} sn</em></span>
+            <span><strong>Çarpma Hızı:</strong> <em id="tuaDropVel">${fmtNum(dm.impactVelBodyMs, 1)} m/s</em></span>
+            <span><strong>Ek:</strong> <em id="tuaDropE">${fmtInt(dm.impactEnergyBodyJ)} J</em></span>
           </div>
-          <p class="tua3d-note">${escapeHtml(body.note)}</p>
+          <div class="tua3d-metrics">
+            <div class="tua3d-metric"><span>Dünya Ağırlığı</span><strong id="tuaWEarth">${fmtInt(dm.weightEarthN)} N</strong></div>
+            <div class="tua3d-metric"><span>${escapeHtml(dm.body.label)} Ağırlığı</span><strong id="tuaWBody">${fmtInt(dm.weightBodyN)} N</strong></div>
+            <div class="tua3d-metric"><span>Dünya (${state.dropHeightM} m)</span><strong id="tuaTEarth">${fmtNum(dm.timeEarthSec, 2)} sn</strong></div>
+            <div class="tua3d-metric"><span>${escapeHtml(dm.body.label)} (${state.dropHeightM} m)</span><strong id="tuaTBody">${tBody}</strong></div>
+          </div>
+          <p class="tua3d-note">${escapeHtml(dm.body.note)}</p>
           ${renderSimLinksHtml(['FİZ.11.1.2'])}
         `;
       }
@@ -1517,8 +2689,9 @@ export function createTuaMissionCenter3D({
         <div class="tua3d-mission-list">
           ${TUA_MISSIONS.map((m) => {
             const firstSim = m.simCodes.map((c) => byCode.get(c)).find(Boolean);
+            const isSel = state.activeMissionId === m.id;
             return `
-              <article class="tua3d-mission-card" style="--m-accent:${m.accent}">
+              <article class="tua3d-mission-card${isSel ? ' active' : ''}" data-mission-card="${m.id}" style="--m-accent:${m.accent}">
                 <div class="tua3d-m-head">
                   <strong>${escapeHtml(m.title)}</strong>
                   <span>${escapeHtml(m.badge)}</span>
@@ -1526,7 +2699,9 @@ export function createTuaMissionCenter3D({
                 <p>${escapeHtml(m.summary)}</p>
                 <div class="tua3d-m-phys"><strong>Fizik bağı:</strong> ${escapeHtml(m.physics)}</div>
                 <div class="tua3d-m-actions">
-                  <button type="button" class="tua3d-ghost-btn" data-mission-focus="${m.station}" data-mission-orbit="${m.orbitPreset}">3B İstasyona Git</button>
+                  <button type="button" class="tua3d-ghost-btn" data-mission-holo="${m.id}">3B Hologram</button>
+                  <button type="button" class="tua3d-ghost-btn" data-mission-speak="${m.id}">Dinle</button>
+                  <button type="button" class="tua3d-ghost-btn" data-mission-focus="${m.station}" data-mission-exhibit="${m.exhibit || ''}" data-mission-orbit="${m.orbitPreset}">${m.exhibit ? 'Sergiye Git' : 'İstasyona Git'}</button>
                   ${firstSim ? `<button type="button" class="tua3d-sim-pill" data-open-sim="${escapeHtml(firstSim.code)}">${escapeHtml(firstSim.code)} →</button>` : ''}
                 </div>
               </article>
@@ -1575,13 +2750,43 @@ export function createTuaMissionCenter3D({
       updateCustomOrbitGeometry();
       telemetryDirty = true;
       checkOrbitQuests();
-      const m = computeOrbitMetrics(state.altKm);
+      const ell = computeEllipticalOrbitMetrics(state.altKm, state.orbitEcc);
       panelEl.querySelector('#tuaAltVal').textContent = `${fmtInt(state.altKm)} km`;
-      panelEl.querySelector('#tuaVelVal').textContent = `${fmtNum(m.speedKmS, 2)} km/s`;
-      panelEl.querySelector('#tuaEscVal').textContent = `${fmtNum(m.escapeKmS, 2)} km/s`;
-      panelEl.querySelector('#tuaPerVal').textContent = fmtPeriod(m.periodSec);
-      panelEl.querySelector('#tuaGravVal').textContent = `${fmtNum(m.gravity, 2)} m/s²`;
+      panelEl.querySelector('#tuaVelVal').textContent = `${fmtNum(ell.vPerigeeKmS, 2)} km/s`;
+      panelEl.querySelector('#tuaVapoVal').textContent = `${fmtNum(ell.vApogeeKmS, 2)} km/s`;
+      panelEl.querySelector('#tuaPerVal').textContent = fmtPeriod(ell.periodSec);
+      panelEl.querySelector('#tuaGravVal').textContent = `${fmtInt(ell.apogeeAltKm)} km`;
       panelEl.querySelectorAll('[data-orbit-preset]').forEach((b) => b.classList.remove('active'));
+    });
+    panelEl.querySelector('#tuaEccRange')?.addEventListener('input', (ev) => {
+      state.orbitPreset = null;
+      state.orbitEcc = Number(ev.target.value);
+      updateCustomOrbitGeometry();
+      telemetryDirty = true;
+      const ell = computeEllipticalOrbitMetrics(state.altKm, state.orbitEcc);
+      panelEl.querySelector('#tuaEccVal').textContent = fmtNum(state.orbitEcc, 2);
+      panelEl.querySelector('#tuaVelVal').textContent = `${fmtNum(ell.vPerigeeKmS, 2)} km/s`;
+      panelEl.querySelector('#tuaVapoVal').textContent = `${fmtNum(ell.vApogeeKmS, 2)} km/s`;
+      panelEl.querySelector('#tuaPerVal').textContent = fmtPeriod(ell.periodSec);
+      panelEl.querySelector('#tuaGravVal').textContent = `${fmtInt(ell.apogeeAltKm)} km`;
+    });
+    panelEl.querySelector('#tuaIncRange')?.addEventListener('input', (ev) => {
+      state.orbitInc = Number(ev.target.value);
+      updateCustomOrbitGeometry();
+      telemetryDirty = true;
+      panelEl.querySelector('#tuaIncVal').textContent = `${state.orbitInc}°`;
+    });
+    panelEl.querySelector('#btnTuaVectors')?.addEventListener('click', () => {
+      state.showOrbitVectors = !state.showOrbitVectors;
+      if (orbitVectorsGroup) orbitVectorsGroup.visible = state.showOrbitVectors;
+      sfx.tick();
+      renderPanel();
+    });
+    panelEl.querySelector('#btnTuaShadow')?.addEventListener('click', () => {
+      state.showEarthShadow = !state.showEarthShadow;
+      if (earthShadowCone) earthShadowCone.visible = Boolean(state.showEarthShadow || state.eclipse);
+      sfx.tick();
+      renderPanel();
     });
 
     panelEl.querySelector('#btnTuaHohmann')?.addEventListener('click', () => {
@@ -1590,10 +2795,44 @@ export function createTuaMissionCenter3D({
       if (hohmannGroup) hohmannGroup.visible = hohmannActive;
       gameEnhancer?.foley?.selectChime?.();
       if (hohmannActive) {
+        completeQuest('hohmann-transfer');
         gameEnhancer?.addTrauma?.(0.16);
         announce('Hohmann LEO → GEO eliptik transfer yörüngesi başlatıldı.');
       }
+      telemetryDirty = true;
       renderPanel();
+    });
+
+    const syncLaunchPreview = () => {
+      buildLaunchTrajectoryCurve();
+      updateConsoleScreen('launch');
+      telemetryDirty = true;
+      const r = evaluateLaunchProfile(state.launchAngle, state.launchDv);
+      const tsiol = computeTsiolkovskyPropellant(state.launchDv, 340);
+      const box = panelEl.querySelector('#tuaLaunchOut');
+      if (box) {
+        box.className = `tua3d-callout tone-${r.tone}`;
+        box.innerHTML = `<strong>${escapeHtml(r.label)}</strong><span>${escapeHtml(r.detail)}</span>`;
+      }
+      const fuelFill = panelEl.querySelector('#tuaFuelFill');
+      if (fuelFill) fuelFill.style.width = `${Math.min(100, tsiol.propellantPct).toFixed(1)}%`;
+      const fuelCap = panelEl.querySelector('#tuaFuelCap');
+      if (fuelCap) fuelCap.textContent = `Yakıt: %${fmtNum(tsiol.propellantPct, 1)} · Kütle oranı: ${fmtNum(tsiol.massRatio, 1)}× · Faydalı yük: %${fmtNum(tsiol.payloadFractionPct, 1)}`;
+    };
+
+    panelEl.querySelectorAll('[data-launch-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = LAUNCH_PRESETS.find((x) => x.id === btn.dataset.launchPreset);
+        if (!p) return;
+        state.launchAngle = p.angle;
+        state.launchDv = p.dv;
+        state.launchResult = null;
+        buildLaunchTrajectoryCurve();
+        updateConsoleScreen('launch');
+        telemetryDirty = true;
+        sfx.tick();
+        renderPanel();
+      });
     });
 
     panelEl.querySelector('#tuaAngleRange')?.addEventListener('input', (ev) => {
@@ -1601,12 +2840,7 @@ export function createTuaMissionCenter3D({
       panelEl.querySelector('#tuaAngleVal').textContent = `${state.launchAngle}°`;
       if (!state.launchActive) {
         state.launchResult = null;
-        const r = evaluateLaunchProfile(state.launchAngle, state.launchDv);
-        const box = panelEl.querySelector('#tuaLaunchOut');
-        if (box) {
-          box.className = `tua3d-callout tone-${r.tone}`;
-          box.innerHTML = `<strong>${escapeHtml(r.label)}</strong><span>${escapeHtml(r.detail)}</span>`;
-        }
+        syncLaunchPreview();
       }
     });
     panelEl.querySelector('#tuaDvRange')?.addEventListener('input', (ev) => {
@@ -1614,12 +2848,7 @@ export function createTuaMissionCenter3D({
       panelEl.querySelector('#tuaDvVal').textContent = `${fmtNum(state.launchDv, 1)} km/s`;
       if (!state.launchActive) {
         state.launchResult = null;
-        const r = evaluateLaunchProfile(state.launchAngle, state.launchDv);
-        const box = panelEl.querySelector('#tuaLaunchOut');
-        if (box) {
-          box.className = `tua3d-callout tone-${r.tone}`;
-          box.innerHTML = `<strong>${escapeHtml(r.label)}</strong><span>${escapeHtml(r.detail)}</span>`;
-        }
+        syncLaunchPreview();
       }
     });
     panelEl.querySelector('#btnTuaLaunch')?.addEventListener('click', () => {
@@ -1647,13 +2876,18 @@ export function createTuaMissionCenter3D({
         launchRocket.rotation.set(0, 0, 0);
       }
       if (launchFlame) launchFlame.visible = false;
+      if (launchLight) launchLight.intensity = 0;
       telemetryDirty = true;
+      updateConsoleScreen('launch');
       renderPanel();
     });
 
     panelEl.querySelectorAll('[data-comms-target]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.commsTarget = btn.dataset.commsTarget;
+        syncCommsBandVisuals();
+        updateConsoleScreen('comms');
+        telemetryDirty = true;
         sfx.tick();
         renderPanel();
       });
@@ -1662,6 +2896,17 @@ export function createTuaMissionCenter3D({
       btn.addEventListener('click', () => {
         state.commsBand = btn.dataset.commsBand;
         syncCommsBandVisuals();
+        updateConsoleScreen('comms');
+        telemetryDirty = true;
+        sfx.tick();
+        renderPanel();
+      });
+    });
+    panelEl.querySelectorAll('[data-comms-weather]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.commsWeather = btn.dataset.commsWeather;
+        updateConsoleScreen('comms');
+        telemetryDirty = true;
         sfx.tick();
         renderPanel();
       });
@@ -1672,18 +2917,22 @@ export function createTuaMissionCenter3D({
       sfx.ping();
       telemetryDirty = true;
       if (state.commsTarget === 'mars') completeQuest('mars-ping');
-      const t = COMMS_TARGETS.find((x) => x.id === state.commsTarget) || COMMS_TARGETS[1];
-      announce(`${t.label} yönüne sinyal gönderildi. Çift yön süre: ${fmtLightTime((t.distKm / C_KM_S) * 2)}.`);
+      const link = computeCommsLinkMetrics(state.commsTarget, state.commsBand, state.commsWeather, state.dopplerVelKmS);
+      announce(`${link.target.label} yönüne sinyal gönderildi. Çift yön süre: ${fmtLightTime(link.roundTripSec)}.`);
     });
     panelEl.querySelector('#tuaDopplerRange')?.addEventListener('input', (ev) => {
       state.dopplerVelKmS = Number(ev.target.value);
+      const link = computeCommsLinkMetrics(state.commsTarget, state.commsBand, state.commsWeather, state.dopplerVelKmS);
       panelEl.querySelector('#tuaDopplerVal').textContent = `${state.dopplerVelKmS > 0 ? '+' : ''}${state.dopplerVelKmS} bin km/s`;
       const cap = state.dopplerVelKmS === 0
-        ? 'Kayma yok (Δλ = 0)'
-        : (state.dopplerVelKmS < 0 ? 'Maviye kayma (yaklaşıyor · f artar)' : 'Kırmızıya kayma (uzaklaşıyor · λ artar)');
+        ? `Kayma yok · H-α ${fmtNum(link.shiftedLambdaNm, 1)} nm`
+        : (state.dopplerVelKmS < 0
+          ? `Maviye kayma (yaklaşıyor) · H-α ${fmtNum(link.shiftedLambdaNm, 1)} nm`
+          : `Kırmızıya kayma (uzaklaşıyor) · H-α ${fmtNum(link.shiftedLambdaNm, 1)} nm`);
       panelEl.querySelector('#tuaDopplerCap').textContent = cap;
       const marker = panelEl.querySelector('.tua3d-doppler-marker');
       if (marker) marker.style.left = `${Math.round(50 + (state.dopplerVelKmS / 50) * 44)}%`;
+      updateConsoleScreen('comms');
     });
 
     panelEl.querySelectorAll('[data-power-tab]').forEach((btn) => {
@@ -1692,30 +2941,36 @@ export function createTuaMissionCenter3D({
         renderPanel();
       });
     });
-    panelEl.querySelector('#tuaSolarAngRange')?.addEventListener('input', (ev) => {
-      state.solarAngle = Number(ev.target.value);
+    const syncSolarPanelReadout = () => {
       syncSolarVisuals();
+      updateConsoleScreen('power');
+      telemetryDirty = true;
       const eff = Math.cos((state.solarAngle * Math.PI) / 180);
       const outW = state.eclipse ? 0 : Math.round(1200 * (state.solarIntensity / 100) * eff);
       const netW = outW - 480;
+      const outEl = panelEl.querySelector('#tuaPowOut');
+      const effEl = panelEl.querySelector('#tuaPowEff');
+      const netEl = panelEl.querySelector('#tuaPowNet');
+      const chartWrap = panelEl.querySelector('#tuaSolarChartWrap');
+      if (outEl) outEl.textContent = `${fmtInt(outW)} W`;
+      if (effEl) effEl.textContent = `%${Math.round(eff * 100)}`;
+      if (netEl) netEl.textContent = `${netW >= 0 ? '+' : ''}${fmtInt(netW)} W`;
+      if (chartWrap) chartWrap.innerHTML = buildSolarChartSvg(state.solarAngle, state.solarIntensity, state.eclipse);
+    };
+    panelEl.querySelector('#tuaSolarAngRange')?.addEventListener('input', (ev) => {
+      state.solarAngle = Number(ev.target.value);
       panelEl.querySelector('#tuaSolarAngVal').textContent = `${state.solarAngle}°`;
-      panelEl.querySelector('#tuaPowOut').textContent = `${fmtInt(outW)} W`;
-      panelEl.querySelector('#tuaPowEff').textContent = `%${Math.round(eff * 100)}`;
-      panelEl.querySelector('#tuaPowNet').textContent = `${netW >= 0 ? '+' : ''}${fmtInt(netW)} W`;
+      syncSolarPanelReadout();
     });
     panelEl.querySelector('#tuaSolarIntRange')?.addEventListener('input', (ev) => {
       state.solarIntensity = Number(ev.target.value);
-      syncSolarVisuals();
-      const eff = Math.cos((state.solarAngle * Math.PI) / 180);
-      const outW = state.eclipse ? 0 : Math.round(1200 * (state.solarIntensity / 100) * eff);
-      const netW = outW - 480;
       panelEl.querySelector('#tuaSolarIntVal').textContent = `%${state.solarIntensity}`;
-      panelEl.querySelector('#tuaPowOut').textContent = `${fmtInt(outW)} W`;
-      panelEl.querySelector('#tuaPowNet').textContent = `${netW >= 0 ? '+' : ''}${fmtInt(netW)} W`;
+      syncSolarPanelReadout();
     });
     panelEl.querySelector('#btnTuaEclipse')?.addEventListener('click', () => {
       state.eclipse = !state.eclipse;
       syncSolarVisuals();
+      updateConsoleScreen('power');
       sfx.tick();
       telemetryDirty = true;
       renderPanel();
@@ -1727,30 +2982,81 @@ export function createTuaMissionCenter3D({
         state.dropElapsed = 0;
         if (dropBallEarth) dropBallEarth.position.y = DROP_TOP_Y;
         if (dropBallOther) dropBallOther.position.y = DROP_TOP_Y;
+        updateConsoleScreen('power');
         sfx.tick();
         renderPanel();
       });
     });
+    const syncDropReadout = () => {
+      const dm = computeDropMetrics(state.gravityBody, state.dropHeightM, state.massKg);
+      const wE = panelEl.querySelector('#tuaWEarth');
+      const wB = panelEl.querySelector('#tuaWBody');
+      const tE = panelEl.querySelector('#tuaTEarth');
+      const tB = panelEl.querySelector('#tuaTBody');
+      const vEl = panelEl.querySelector('#tuaDropVel');
+      const eEl = panelEl.querySelector('#tuaDropE');
+      const btn = panelEl.querySelector('#btnTuaDrop');
+      if (wE) wE.textContent = `${fmtInt(dm.weightEarthN)} N`;
+      if (wB) wB.textContent = `${fmtInt(dm.weightBodyN)} N`;
+      if (tE) tE.textContent = `${fmtNum(dm.timeEarthSec, 2)} sn`;
+      if (tB) tB.textContent = dm.timeBodySec !== null ? `${fmtNum(dm.timeBodySec, 2)} sn` : 'Süzülür';
+      if (vEl) vEl.textContent = `${fmtNum(dm.impactVelBodyMs, 1)} m/s`;
+      if (eEl) eEl.textContent = `${fmtInt(dm.impactEnergyBodyJ)} J`;
+      if (btn) btn.textContent = `3B Tüpte ${state.dropHeightM} m’den Bırak`;
+    };
     panelEl.querySelector('#tuaMassRange')?.addEventListener('input', (ev) => {
       state.massKg = Number(ev.target.value);
-      const body = GRAVITY_BODIES.find((b) => b.id === state.gravityBody) || GRAVITY_BODIES[0];
       panelEl.querySelector('#tuaMassVal').textContent = `${state.massKg} kg`;
-      panelEl.querySelector('#tuaWEarth').textContent = `${fmtInt(state.massKg * G_EARTH)} N`;
-      panelEl.querySelector('#tuaWBody').textContent = `${fmtInt(state.massKg * body.g)} N`;
+      syncDropReadout();
+    });
+    panelEl.querySelector('#tuaDropHRange')?.addEventListener('input', (ev) => {
+      state.dropHeightM = Number(ev.target.value);
+      panelEl.querySelector('#tuaDropHVal').textContent = `${state.dropHeightM} m`;
+      telemetryDirty = true;
+      syncDropReadout();
     });
     panelEl.querySelector('#btnTuaDrop')?.addEventListener('click', () => {
       state.dropActive = true;
       state.dropElapsed = 0;
+      impactFlashEarth = 0;
+      impactFlashOther = 0;
       if (dropBallEarth) dropBallEarth.position.y = DROP_TOP_Y;
       if (dropBallOther) dropBallOther.position.y = DROP_TOP_Y;
       sfx.drop();
       if (state.gravityBody === 'moon') completeQuest('moon-drop');
       const body = GRAVITY_BODIES.find((b) => b.id === state.gravityBody) || GRAVITY_BODIES[0];
-      announce(`Dünya ve ${body.label} çekim ivmeleriyle 10 metre düşüş başlatıldı.`);
+      announce(`Dünya ve ${body.label} çekim ivmeleriyle ${state.dropHeightM} metre düşüş başlatıldı.`);
+    });
+
+    panelEl.querySelectorAll('[data-mission-holo]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeMissionId = btn.dataset.missionHolo;
+        syncMissionHolo();
+        updateConsoleScreen('missions');
+        sfx.tick();
+        renderPanel();
+      });
+    });
+
+    panelEl.querySelectorAll('[data-mission-speak]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mid = btn.dataset.missionSpeak;
+        state.activeMissionId = mid;
+        syncMissionHolo();
+        updateConsoleScreen('missions');
+        sfx.tick();
+        renderPanel();
+        speakItem(`mission:${mid}`);
+      });
     });
 
     panelEl.querySelectorAll('[data-mission-focus]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const exId = btn.dataset.missionExhibit;
+        if (exId) {
+          focusExtraExhibit(exId);
+          return;
+        }
         const orbitId = btn.dataset.missionOrbit;
         const p = ORBIT_PRESETS.find((x) => x.id === orbitId);
         if (p) {
@@ -1766,9 +3072,13 @@ export function createTuaMissionCenter3D({
   function renderExtraExhibitPanel(ex) {
     if (!panelEl || !ex) return;
     panelEl.classList.add('open');
+    panelEl.setAttribute('aria-hidden', 'false');
+    panelEl.style.setProperty('--st-accent', ex.accent);
     let interactiveHtml = '';
     if (ex.id === 'orrery' && tuaExhibits) {
       const spd = tuaExhibits.getOrrerySpeed?.() ?? 1.0;
+      const focusP = tuaExhibits.getOrreryFocusPlanet?.() || null;
+      const pInfo = ORRERY_PLANETS.find((p) => p.kind === focusP);
       interactiveHtml = `
         <div class="tua3d-card-box">
           <span class="tua3d-sec-label">Canlı Yörünge Kontrolü</span>
@@ -1776,20 +3086,56 @@ export function createTuaMissionCenter3D({
             <span>Yörünge Zaman Hızı · <strong id="tuaOrrerySpdVal">${spd.toFixed(1)}×</strong></span>
             <input type="range" id="tuaOrrerySpdRange" min="0.2" max="4.0" step="0.2" value="${spd.toFixed(1)}" />
           </label>
+          <span class="tua3d-sec-label" style="margin-top:6px">Gezegen Odakla (Kepler 3. Yasası)</span>
+          <div class="tua3d-chips">
+            <button type="button" class="tua3d-chip${!focusP ? ' active' : ''}" data-orrery-planet="">Tümü</button>
+            ${ORRERY_PLANETS.map((p) => `
+              <button type="button" class="tua3d-chip${focusP === p.kind ? ' active' : ''}" data-orrery-planet="${p.kind}">${escapeHtml(p.label)}</button>
+            `).join('')}
+          </div>
+          ${pInfo ? `
+            <div class="tua3d-metrics" style="margin-top:6px">
+              <div class="tua3d-metric"><span>Uzaklık (a)</span><strong>${fmtNum(pInfo.au, 2)} AU</strong></div>
+              <div class="tua3d-metric"><span>Periyot (T)</span><strong>${fmtNum(pInfo.periodYr, 2)} yıl</strong></div>
+              <div class="tua3d-metric"><span>Yörünge Hızı</span><strong>${fmtNum(pInfo.speedKmS, 1)} km/s</strong></div>
+              <div class="tua3d-metric"><span>T² / a³</span><strong>${fmtNum((pInfo.periodYr ** 2) / (pInfo.au ** 3), 3)}</strong></div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    } else if (ex.id === 'eva' && tuaExhibits) {
+      const cfg = tuaExhibits.getEvaConfig?.() || { visorDown: true, lampsOn: false, thermalMode: 'sun' };
+      interactiveHtml = `
+        <div class="tua3d-card-box">
+          <span class="tua3d-sec-label">EVA Sistem &amp; Termal Test</span>
+          <div class="tua3d-chips">
+            <button type="button" class="tua3d-chip${cfg.visorDown ? ' active' : ''}" id="btnEvaVisor">${cfg.visorDown ? 'Altın Vizör: Kapalı' : 'Altın Vizör: Açık'}</button>
+            <button type="button" class="tua3d-chip${cfg.lampsOn ? ' active' : ''}" id="btnEvaLamps">${cfg.lampsOn ? 'Kask Farları: Açık' : 'Kask Farları: Kapalı'}</button>
+          </div>
+          <span class="tua3d-sec-label" style="margin-top:6px">Termal Ortam</span>
+          <div class="tua3d-chips">
+            <button type="button" class="tua3d-chip${cfg.thermalMode === 'sun' ? ' active' : ''}" data-eva-thermal="sun">Güneş Tarafı (+120 °C)</button>
+            <button type="button" class="tua3d-chip${cfg.thermalMode === 'shadow' ? ' active' : ''}" data-eva-thermal="shadow">Gölge Tarafı (-150 °C)</button>
+          </div>
         </div>
       `;
     } else if (ex.id === 'rover' && tuaExhibits) {
       const driving = Boolean(tuaExhibits.isRoverDriving?.());
+      const laserOn = Boolean(tuaExhibits.isRoverLaserActive?.());
       interactiveHtml = `
         <div class="tua3d-card-box">
-          <span class="tua3d-sec-label">Canlı Krater Sürüş Testi</span>
-          <button type="button" class="tua3d-primary-btn" id="btnTuaRoverDrive">${driving ? 'Sürüş Testini Durdur' : 'AYAP-1 Sürüş Testini Başlat'}</button>
+          <span class="tua3d-sec-label">Canlı Krater Sürüş &amp; Analiz</span>
+          <div class="tua3d-btn-row">
+            <button type="button" class="tua3d-primary-btn" id="btnTuaRoverDrive">${driving ? 'Sürüşü Durdur' : 'Sürüş Testi'}</button>
+            <button type="button" class="tua3d-ghost-btn${laserOn ? ' active' : ''}" id="btnTuaRoverLaser">${laserOn ? 'Lazer: Açık' : 'Lazer Spektrometre'}</button>
+          </div>
         </div>
       `;
     } else if (ex.id === 'telescope' && tuaExhibits) {
       const curTgt = tuaExhibits.getTelescopeTarget?.() || 'orion';
       const targets = tuaExhibits.TELE_TARGETS || {};
       const activeInfo = targets[curTgt];
+      const tCfg = tuaExhibits.getTelescopeConfig?.() || { showRays: true, spectrum: 'ir' };
       interactiveHtml = `
         <div class="tua3d-card-box">
           <span class="tua3d-sec-label">Hedef Gök Cismine Yönlendir</span>
@@ -1799,6 +3145,12 @@ export function createTuaMissionCenter3D({
             `).join('')}
           </div>
           ${activeInfo ? `<p class="tua3d-note" style="margin-top:6px">Uzaklık: <strong>${escapeHtml(activeInfo.dist)}</strong></p>` : ''}
+          <span class="tua3d-sec-label" style="margin-top:6px">Optik Işın Yolu &amp; Spektrum</span>
+          <div class="tua3d-chips">
+            <button type="button" class="tua3d-chip${tCfg.showRays ? ' active' : ''}" id="btnTeleRays">${tCfg.showRays ? 'Işın Yolu: Açık' : 'Işın Yolu: Kapalı'}</button>
+            <button type="button" class="tua3d-chip${tCfg.spectrum === 'ir' ? ' active' : ''}" data-tele-spec="ir">Kızılötesi (%98)</button>
+            <button type="button" class="tua3d-chip${tCfg.spectrum === 'visible' ? ' active' : ''}" data-tele-spec="visible">Görünür Işık</button>
+          </div>
         </div>
       `;
     }
@@ -1833,6 +3185,34 @@ export function createTuaMissionCenter3D({
       const lbl = panelEl.querySelector('#tuaOrrerySpdVal');
       if (lbl) lbl.textContent = `${val.toFixed(1)}×`;
     });
+    panelEl.querySelectorAll('[data-orrery-planet]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tuaExhibits?.setOrreryFocusPlanet?.(btn.dataset.orreryPlanet || null);
+        sfx.tick();
+        renderExtraExhibitPanel(ex);
+      });
+    });
+    panelEl.querySelector('#btnEvaVisor')?.addEventListener('click', () => {
+      const cur = tuaExhibits?.getEvaConfig?.() || { visorDown: true };
+      tuaExhibits?.setEvaConfig?.({ visorDown: !cur.visorDown });
+      completeQuest('eva-thermal');
+      sfx.tick();
+      renderExtraExhibitPanel(ex);
+    });
+    panelEl.querySelector('#btnEvaLamps')?.addEventListener('click', () => {
+      const cur = tuaExhibits?.getEvaConfig?.() || { lampsOn: false };
+      tuaExhibits?.setEvaConfig?.({ lampsOn: !cur.lampsOn });
+      sfx.tick();
+      renderExtraExhibitPanel(ex);
+    });
+    panelEl.querySelectorAll('[data-eva-thermal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tuaExhibits?.setEvaConfig?.({ thermalMode: btn.dataset.evaThermal });
+        completeQuest('eva-thermal');
+        sfx.tick();
+        renderExtraExhibitPanel(ex);
+      });
+    });
     panelEl.querySelector('#btnTuaRoverDrive')?.addEventListener('click', () => {
       const next = !tuaExhibits?.isRoverDriving?.();
       tuaExhibits?.setRoverDrive?.(next);
@@ -1840,10 +3220,31 @@ export function createTuaMissionCenter3D({
       if (next) gameEnhancer?.addTrauma?.(0.12);
       renderExtraExhibitPanel(ex);
     });
+    panelEl.querySelector('#btnTuaRoverLaser')?.addEventListener('click', () => {
+      const next = !tuaExhibits?.isRoverLaserActive?.();
+      tuaExhibits?.setRoverLaser?.(next);
+      sfx.tick();
+      renderExtraExhibitPanel(ex);
+    });
     panelEl.querySelectorAll('[data-tele-target]').forEach((btn) => {
       btn.addEventListener('click', () => {
         tuaExhibits?.setTelescopeTarget?.(btn.dataset.teleTarget);
         gameEnhancer?.foley?.selectChime?.();
+        renderExtraExhibitPanel(ex);
+      });
+    });
+    panelEl.querySelector('#btnTeleRays')?.addEventListener('click', () => {
+      const cur = tuaExhibits?.getTelescopeConfig?.() || { showRays: true };
+      tuaExhibits?.setTelescopeConfig?.({ showRays: !cur.showRays });
+      completeQuest('telescope-ir');
+      sfx.tick();
+      renderExtraExhibitPanel(ex);
+    });
+    panelEl.querySelectorAll('[data-tele-spec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tuaExhibits?.setTelescopeConfig?.({ spectrum: btn.dataset.teleSpec });
+        completeQuest('telescope-ir');
+        sfx.tick();
         renderExtraExhibitPanel(ex);
       });
     });
@@ -1855,6 +3256,7 @@ export function createTuaMissionCenter3D({
     if (!ex) return;
     activeStationId = null;
     activeExhibitId = ex.id;
+    telemetryDirty = true;
     syncTabs();
     renderExtraExhibitPanel(ex);
     flyTo(ex.camPos, ex.camTarget);
@@ -1868,6 +3270,7 @@ export function createTuaMissionCenter3D({
     if (!st) return;
     activeExhibitId = null;
     activeStationId = st.id;
+    telemetryDirty = true;
     syncTabs();
     renderPanel();
     flyTo(st.camPos, st.camTarget);
@@ -1879,6 +3282,7 @@ export function createTuaMissionCenter3D({
   function focusOverview() {
     activeStationId = null;
     activeExhibitId = null;
+    telemetryDirty = true;
     syncTabs();
     renderPanel();
     flyTo(OVERVIEW_CAM.pos, OVERVIEW_CAM.target);
@@ -1936,26 +3340,29 @@ export function createTuaMissionCenter3D({
     const titaniumMat = new THREE.MeshStandardMaterial({ color: 0x2c3e52, metalness: 0.68, roughness: 0.28 });
     const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xd4a06a, metalness: 0.80, roughness: 0.26 });
 
-    // Stepped dark-aerospace pedestal base & brushed titanium side cheeks
+    // Fallback desk chassis (swapped seamlessly by CAD+Blender tua-console-desk.glb when available)
+    const deskFallback = new THREE.Group();
+    deskFallback.name = 'TUA Konsol Yedek Gövde';
+    group.add(deskFallback);
+
     const footing = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.10, 1.72), carbonMat);
     footing.position.y = 0.05;
-    group.add(footing);
+    deskFallback.add(footing);
     for (const lx of [-1.32, 1.32]) {
       const side = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.86, 1.12), titaniumMat);
       side.position.set(lx, 0.48, 0.04);
-      group.add(side);
+      deskFallback.add(side);
       const sideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.84, 0.04), bronzeMat);
       sideTrim.position.set(lx, 0.48, 0.61);
-      group.add(sideTrim);
+      deskFallback.add(sideTrim);
     }
     const apron = new THREE.Mesh(new THREE.BoxGeometry(2.40, 0.72, 0.92), carbonMat);
     apron.position.set(0, 0.48, -0.04);
-    group.add(apron);
+    deskFallback.add(apron);
 
-    // Sculpted dark metallic worktop with inlaid backlit control deck
     const top = new THREE.Mesh(new THREE.BoxGeometry(3.22, 0.11, 1.40), titaniumMat);
     top.position.set(0, 0.96, 0.08);
-    group.add(top);
+    deskFallback.add(top);
 
     const deckTex = makeConsoleDeckTexture(THREE, screenSpec.accent || '#38bdf8');
     const deckOverlay = new THREE.Mesh(
@@ -1972,9 +3379,10 @@ export function createTuaMissionCenter3D({
     group.add(beacon);
     consoleBeacons.set(stationId, beaconMat);
 
-    // Sleek angled metallic display housing + HD 1024x512 telemetry glass
-    const scrTex = makeScreenTexture(THREE, screenSpec);
-    const scrMat = new THREE.MeshBasicMaterial({ map: scrTex });
+    // Sleek angled metallic display housing + HD 1024x512 live telemetry glass
+    const scrBundle = makeScreenTexture(THREE, screenSpec);
+    consoleScreens.set(stationId, scrBundle);
+    const scrMat = new THREE.MeshBasicMaterial({ map: scrBundle.tex });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 0.96), scrMat);
     screen.position.set(-0.32, 1.56, -0.34);
     screen.rotation.x = -0.14;
@@ -1983,11 +3391,19 @@ export function createTuaMissionCenter3D({
     const frame = new THREE.Mesh(new THREE.BoxGeometry(2.04, 1.08, 0.065), carbonMat);
     frame.position.set(-0.32, 1.56, -0.38);
     frame.rotation.x = -0.14;
-    group.add(frame);
+    frame.castShadow = true;
+    deskFallback.add(frame);
     const frameCap = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.035, 0.08), bronzeMat);
     frameCap.position.set(-0.32, 2.10, -0.45);
     frameCap.rotation.x = -0.14;
-    group.add(frameCap);
+    deskFallback.add(frameCap);
+
+    footing.receiveShadow = true;
+    top.castShadow = true;
+    top.receiveShadow = true;
+    apron.castShadow = true;
+
+    upgradeMissionModel('tua-console-desk', stationId, deskFallback, 1);
 
     const floorPad = new THREE.Mesh(
       new THREE.PlaneGeometry(3.14, 0.045),
@@ -2054,7 +3470,7 @@ export function createTuaMissionCenter3D({
   function buildScene() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0d1b2a);
-    scene.fog = new THREE.Fog(0x0d1b2a, 34, 72);
+    scene.fog = new THREE.Fog(0x0d1b2a, 75, 165);
     buildTuaEnvironment();
 
     const hall = new THREE.Group();
@@ -2075,32 +3491,51 @@ export function createTuaMissionCenter3D({
       emissiveMap: spaceWinTex,
       emissiveIntensity: 0.82
     });
+    hallOverheadMats.length = 0;
     const overhead = new THREE.MeshBasicMaterial({ color: 0xdbeeff });
+    hallOverheadMats.push(overhead);
     const routeLight = new THREE.MeshBasicMaterial({ color: 0x5bc0f8 });
+    const fallbackShell = new THREE.Group();
+    fallbackShell.name = 'TUA Yedek Salon Kabuğu';
+    hall.add(fallbackShell);
     const box = (material, size, position) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
       mesh.position.set(...position);
-      hall.add(mesh);
+      fallbackShell.add(mesh);
       return mesh;
     };
 
-    scene.add(new THREE.HemisphereLight(0xd8ecff, 0x3b4a5c, 1.55));
-    const key = new THREE.DirectionalLight(0xfff4e2, 2.15);
-    key.position.set(5, 9, 10);
-    scene.add(key);
-    const rim = new THREE.DirectionalLight(0x9bd3f5, 1.25);
-    rim.position.set(-8, 6, -9);
-    scene.add(rim);
-    const earthSpot = new THREE.PointLight(0x7dd3fc, 2.6, 12);
-    earthSpot.position.set(0, 5.6, 2.2);
-    scene.add(earthSpot);
-    const galleryFillL = new THREE.PointLight(0xfde6c4, 1.4, 16);
-    galleryFillL.position.set(-7.5, 4.8, 1.5);
-    const galleryFillR = new THREE.PointLight(0xd8f0ff, 1.4, 16);
-    galleryFillR.position.set(7.5, 4.8, 1.5);
-    scene.add(galleryFillL, galleryFillR);
+    hallHemiLight = new THREE.HemisphereLight(0xd8ecff, 0x3b4a5c, 1.55);
+    scene.add(hallHemiLight);
+    hallKeyLight = new THREE.DirectionalLight(0xfff4e2, 2.15);
+    hallKeyLight.position.set(7, 11.5, 14);
+    const isPhoneDev = detectDevicePerfProfile().isPhone;
+    if (!isPhoneDev) {
+      hallKeyLight.castShadow = true;
+      hallKeyLight.shadow.mapSize.set(1024, 1024);
+      hallKeyLight.shadow.camera.left = -24;
+      hallKeyLight.shadow.camera.right = 24;
+      hallKeyLight.shadow.camera.top = 30;
+      hallKeyLight.shadow.camera.bottom = -30;
+      hallKeyLight.shadow.camera.near = 1;
+      hallKeyLight.shadow.camera.far = 68;
+      hallKeyLight.shadow.bias = -0.0005;
+    }
+    scene.add(hallKeyLight);
+    hallRimLight = new THREE.DirectionalLight(0x9bd3f5, 1.25);
+    hallRimLight.position.set(-12, 8, -14);
+    scene.add(hallRimLight);
+    hallEarthSpot = new THREE.PointLight(0x7dd3fc, 2.8, 16);
+    hallEarthSpot.position.set(0, 6.2, 2.4);
+    scene.add(hallEarthSpot);
+    hallGalleryFillL = new THREE.PointLight(0xfde6c4, 1.65, 24);
+    hallGalleryFillL.position.set(-11.5, 5.8, 2.0);
+    hallGalleryFillR = new THREE.PointLight(0xd8f0ff, 1.65, 24);
+    hallGalleryFillR.position.set(11.5, 5.8, 2.0);
+    scene.add(hallGalleryFillL, hallGalleryFillR);
 
-    box(floorMat, [24.4, 0.34, 30], [0, -0.17, 0]);
+    const floorMesh = box(floorMat, [24.4, 0.34, 30], [0, -0.17, 0]);
+    floorMesh.receiveShadow = true;
     box(hullMat, [4.15, 0.02, 29.4], [0, 0.007, 0]);
     for (const x of [-2.02, 2.02]) {
       box(routeLight, [0.035, 0.022, 29.3], [x, 0.019, 0]);
@@ -2152,6 +3587,53 @@ export function createTuaMissionCenter3D({
     missionSeal.position.y = 0.026;
     hall.add(missionSeal);
 
+    // 4 Animated floor data conduits linking central Earth plinth to each station desk
+    conduitMats.clear();
+    for (const st of STATIONS) {
+      if (!st.placement) continue;
+      const [sx, sz] = st.placement;
+      const len = Math.hypot(sx, sz) - 2.65;
+      if (len <= 0.4) continue;
+      const cMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(st.accent),
+        transparent: true,
+        opacity: 0.32
+      });
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.08, len), cMat);
+      strip.rotation.x = -Math.PI / 2;
+      const dirX = sx / Math.hypot(sx, sz);
+      const dirZ = sz / Math.hypot(sx, sz);
+      strip.rotation.z = -Math.atan2(dirX, dirZ);
+      strip.position.set(dirX * (2.55 + len * 0.5), 0.024, dirZ * (2.55 + len * 0.5));
+      hall.add(strip);
+      conduitMats.set(st.id, cMat);
+    }
+
+    // Suspended overhead holographic telemetry ring above Earth centerpiece
+    overheadHoloRing = new THREE.Group();
+    overheadHoloRing.position.set(0, 6.15, 0);
+    const oRingA = new THREE.Mesh(
+      new THREE.TorusGeometry(2.65, 0.026, 8, 72),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.48 })
+    );
+    oRingA.rotation.x = Math.PI / 2;
+    const oRingB = new THREE.Mesh(
+      new THREE.TorusGeometry(2.48, 0.014, 6, 48),
+      new THREE.MeshBasicMaterial({ color: 0xd4a06a, transparent: true, opacity: 0.55 })
+    );
+    oRingB.rotation.x = Math.PI / 2;
+    for (let k = 0; k < 8; k++) {
+      const ang = (k / 8) * Math.PI * 2;
+      const tick = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.14, 0.04),
+        new THREE.MeshBasicMaterial({ color: k % 2 === 0 ? 0x38bdf8 : 0xd4a06a })
+      );
+      tick.position.set(Math.cos(ang) * 2.65, 0, Math.sin(ang) * 2.65);
+      overheadHoloRing.add(tick);
+    }
+    overheadHoloRing.add(oRingA, oRingB);
+    hall.add(overheadHoloRing);
+
     telemetryCanvas = document.createElement('canvas');
     telemetryCanvas.width = 1024;
     telemetryCanvas.height = 432;
@@ -2160,22 +3642,76 @@ export function createTuaMissionCenter3D({
     telemetryTex.colorSpace = THREE.SRGBColorSpace;
     drawLiveTelemetryScreen();
     const wallScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(12.9, 5.44),
-      new THREE.MeshBasicMaterial({ map: telemetryTex })
+      new THREE.PlaneGeometry(17.6, 7.42),
+      new THREE.MeshBasicMaterial({ map: telemetryTex, side: THREE.DoubleSide, toneMapped: false })
     );
     wallScreen.name = 'TUA canlı telemetri duvarı';
-    wallScreen.position.set(0, 4.31, -14.29);
+    wallScreen.position.set(0, 5.25, -27.14);
     hall.add(wallScreen);
+
+    mergeStaticSubtree(THREE, fallbackShell, {
+      dynamicObjects: new Set(),
+      minGroupSize: 2,
+      chunkSize: 16
+    });
+
+    // Load CAD + Blender architectural Mission Control Hall GLB (replaces legacy box shell when present)
+    if (window.location.protocol !== 'file:') {
+      const hallGlbUrl = new URL('assets/models/tua/tua-mission-hall.glb', document.baseURI).href;
+      void loadCityGLB(THREE, hallGlbUrl, { cache: false }).then((cadHall) => {
+        if (!cadHall || !scene || !hall.parent) return;
+        cadHall.name = 'TUA CAD Görev Kontrol Salonu';
+        cadHall.traverse((child) => {
+          if (!child.isMesh) return;
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          mats.forEach((m) => {
+            if (!m) return;
+            const nm = m.name || '';
+            if (nm === 'Mat_CeramicWall') {
+              m.map = wallTex;
+              m.needsUpdate = true;
+            } else if (nm === 'Mat_FloorDeck') {
+              m.map = floorTex;
+              m.needsUpdate = true;
+            } else if (nm === 'Mat_ViewportGlass') {
+              m.map = spaceWinTex;
+              m.emissiveMap = spaceWinTex;
+              m.emissive?.setHex(0x1e4e7c);
+              m.emissiveIntensity = 0.82;
+              m.needsUpdate = true;
+            } else if (nm === 'Mat_OverheadLED') {
+              m.color?.setHex(0xdbeeff);
+              if (m.emissive) {
+                m.emissive.setHex(0xdbeeff);
+                m.emissiveIntensity = 1.55;
+              }
+              hallOverheadMats.push(m);
+            }
+          });
+          const mName = child.material?.name || '';
+          child.receiveShadow = mName !== 'Mat_OverheadLED' && mName !== 'Mat_AccentCyan' && mName !== 'Mat_ViewportGlass';
+          child.castShadow = !isPhoneDev && (mName === 'Mat_TitaniumHull' || mName === 'Mat_TitaniumDark' || mName === 'Mat_BrushedCopper');
+        });
+        hall.add(cadHall);
+        fallbackShell.visible = false;
+      }).catch(() => {});
+    }
 
     // Centerpiece holographic orbit projector plinth
     const tableGroup = new THREE.Group();
     tableGroup.name = 'TUA Dünya ve yörünge masası';
+    const plinthFallback = new THREE.Group();
+    plinthFallback.name = 'TUA Yörünge Kaidesi Yedek';
+    tableGroup.add(plinthFallback);
     const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.37, 2.76, 0.62, 48), hullMat);
     const shell = new THREE.Mesh(new THREE.CylinderGeometry(2.41, 2.53, 0.15, 48, 1, true), ceramic);
     shell.position.y = 0.51;
-    tableGroup.add(shell);
+    plinthFallback.add(shell);
     plinth.position.y = 0.31;
-    tableGroup.add(plinth);
+    plinth.castShadow = true;
+    plinth.receiveShadow = true;
+    plinthFallback.add(plinth);
+    upgradeMissionModel('tua-orbit-plinth', 'orbit', plinthFallback, 1);
     const emitter = new THREE.Mesh(
       new THREE.CylinderGeometry(1.92, 1.92, 0.08, 32),
       new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.28 })
@@ -2318,7 +3854,45 @@ export function createTuaMissionCenter3D({
       new THREE.Vector3(trDirX, 0, trDirZ).normalize()
     );
     turksatPivot.add(downlinkCone);
+
+    // Ankara / TUA Ground Station Beacon on Anatolia (39.9°N, 32.8°E) + Uplink Beam to Türksat 6A
+    const ankLatRad = (39.9 * Math.PI) / 180;
+    const ankLonRad = ((32.8 + 180) / 360) * Math.PI * 2;
+    const ankR = 1.44;
+    const ankX = -Math.cos(ankLatRad) * Math.cos(ankLonRad) * ankR;
+    const ankY = Math.sin(ankLatRad) * ankR;
+    const ankZ = Math.cos(ankLatRad) * Math.sin(ankLonRad) * ankR;
+    const ankPin = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+    );
+    ankPin.position.set(ankX, ankY, ankZ);
+    ankaraBeaconHalo = new THREE.Mesh(
+      new THREE.RingGeometry(0.075, 0.115, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+    );
+    ankaraBeaconHalo.position.set(ankX * 1.02, ankY * 1.02, ankZ * 1.02);
+    ankaraBeaconHalo.lookAt(ankX * 2, ankY * 2, ankZ * 2);
+    const uplinkGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(ankX, ankY, ankZ),
+      new THREE.Vector3(trDirX * geoR, 0, trDirZ * geoR)
+    ]);
+    ankaraUplinkLine = new THREE.Line(
+      uplinkGeo,
+      new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.7 })
+    );
+    earthPivot.add(ankPin, ankaraBeaconHalo, ankaraUplinkLine);
     earthPivot.add(turksatPivot); // locked directly to Earth's rotation!
+
+    // Earth Umbra Shadow Cone (visible when Earth Shadow toggle or Eclipse is active)
+    earthShadowCone = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.42, 0.92, 6.2, 32, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false })
+    );
+    earthShadowCone.rotation.z = Math.PI / 2;
+    earthShadowCone.position.set(-4.1, 0, 0);
+    earthShadowCone.visible = Boolean(state.showEarthShadow || state.eclipse);
+    systemRoot.add(earthShadowCone);
 
     // Moon orbit
     const moonR = altToVisualRadius(378029);
@@ -2335,17 +3909,44 @@ export function createTuaMissionCenter3D({
     moonPlane.add(moonPivot);
     systemRoot.add(moonPlane);
 
-    // Interactive user-selected altitude ring + beacon marker
+    // Interactive user-selected elliptical & inclined orbit plane + Kepler markers + physics vectors + trail
+    customOrbitPlane = new THREE.Group();
     customRing = makeOrbitRing(THREE, geoR, 0x2dd4bf, 0.88, 0.022);
+    // TubeGeometry curve sits in XZ directly, so reset rotation from TorusGeometry
+    customRing.rotation.set(0, 0, 0);
     customPivot = new THREE.Group();
     customSat = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.11, 0),
+      new THREE.OctahedronGeometry(0.115, 0),
       new THREE.MeshBasicMaterial({ color: 0x5eead4 })
     );
-    customSat.position.set(geoR, 0, 0);
-    customPivot.add(customSat);
-    customRingRadius = geoR;
-    systemRoot.add(customRing, customPivot);
+    customPeriMarker = new THREE.Mesh(
+      new THREE.SphereGeometry(0.068, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+    );
+    customApoMarker = new THREE.Mesh(
+      new THREE.SphereGeometry(0.068, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xa78bfa })
+    );
+    customPeriMarker.visible = false;
+    customApoMarker.visible = false;
+
+    orbitVectorsGroup = new THREE.Group();
+    const velMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+    const gravMat = new THREE.MeshBasicMaterial({ color: 0xfb7185 });
+    velArrowShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 8), velMat);
+    velArrowHead = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 10), velMat);
+    gravArrowShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 8), gravMat);
+    gravArrowHead = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 10), gravMat);
+    orbitVectorsGroup.add(velArrowShaft, velArrowHead, gravArrowShaft, gravArrowHead);
+
+    customTrailLine = new THREE.Line(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.65 })
+    );
+
+    customPivot.add(customSat, orbitVectorsGroup);
+    customOrbitPlane.add(customRing, customPeriMarker, customApoMarker, customTrailLine, customPivot);
+    systemRoot.add(customOrbitPlane);
 
     // Interactive Hohmann Transfer Orbit (exact tangent ellipse connecting LEO imeceR -> GEO geoR)
     hohmannA = (imeceR + geoR) * 0.5;
@@ -2419,6 +4020,7 @@ export function createTuaMissionCenter3D({
 
     const rocketMount = new THREE.Group();
     rocketMount.position.set(0.95, 0, 0.08);
+    launchMountRef = rocketMount;
     launchRocket = new THREE.Group();
     launchRocket.position.y = launchPadOriginY;
     const rBody = new THREE.Mesh(
@@ -2443,11 +4045,33 @@ export function createTuaMissionCenter3D({
     launchFlame.rotation.x = Math.PI;
     launchFlame.position.y = -0.15;
     launchFlame.visible = false;
+    launchLight = new THREE.PointLight(0xfb923c, 0, 3.6);
+    launchLight.position.y = -0.12;
     const rocketBody = new THREE.Group();
     rocketBody.add(rBody, rBand, rNose);
-    launchRocket.add(rocketBody, launchFlame);
+    launchRocket.add(rocketBody, launchFlame, launchLight);
     upgradeMissionModel('launch-vehicle', 'launch', rocketBody);
     rocketMount.add(launchRocket);
+
+    // Glowing Kármán 100 km threshold ring above pad + pooled exhaust smoke puffs
+    launchKarmanRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.55, 0.012, 8, 40),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.52 })
+    );
+    launchKarmanRing.rotation.x = Math.PI / 2;
+    launchKarmanRing.position.set(-0.22, launchPadOriginY + 0.95, 0);
+    rocketMount.add(launchKarmanRing);
+
+    exhaustPuffs.length = 0;
+    const puffGeo = new THREE.SphereGeometry(0.075, 10, 8);
+    for (let i = 0; i < 16; i++) {
+      const pMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0 });
+      const puff = new THREE.Mesh(puffGeo, pMat);
+      puff.visible = false;
+      rocketMount.add(puff);
+      exhaustPuffs.push({ mesh: puff, phase: i / 16 });
+    }
+    buildLaunchTrajectoryCurve();
     launchDesk.add(rocketMount);
 
     // Mount NASA Public Domain Saturn V showcase rocket beside the launch pad on the console
@@ -2503,7 +4127,35 @@ export function createTuaMissionCenter3D({
       commsDishHead.add(ring);
       rfPulses.push(ring);
     }
+    // 3D Modulated EM Wave Beam extending forward from dish horn
+    const wavePositions = new Float32Array(48 * 3);
+    const waveGeo = new THREE.BufferGeometry();
+    waveGeo.setAttribute('position', new THREE.BufferAttribute(wavePositions, 3));
+    commsWaveLine = new THREE.Line(
+      waveGeo,
+      new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.85 })
+    );
+    commsDishHead.add(commsWaveLine);
     commsDesk.add(commsDishHead);
+
+    // 3D Uplink Arc connecting comms dish desk toward central Earth hologram
+    const arcPts = [
+      new THREE.Vector3(6.65, 1.85, 2.8),
+      new THREE.Vector3(3.4, 4.95, 1.4),
+      new THREE.Vector3(0, 3.0, 0)
+    ];
+    const arcCurve = new THREE.QuadraticBezierCurve3(...arcPts);
+    commsUplinkArc = new THREE.Mesh(
+      new THREE.TubeGeometry(arcCurve, 40, 0.016, 6, false),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.18 })
+    );
+    commsUplinkPulse = new THREE.Mesh(
+      new THREE.SphereGeometry(0.095, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    commsUplinkPulse.visible = false;
+    commsUplinkArc.userData.curve = arcCurve;
+    scene.add(commsUplinkArc, commsUplinkPulse);
 
     // Mount CC0 PBR vintage spacecraft telemetry instrument on the comms console desk
     if (typeof window !== 'undefined' && window.location?.protocol !== 'file:') {
@@ -2551,6 +4203,40 @@ export function createTuaMissionCenter3D({
     solarLampLight.position.set(0.84, 2.42, 0.16);
     powerDesk.add(solarLampLight);
 
+    // Volumetric sunbeam cone between lamp and solar wing + sliding eclipse disc + battery charge column
+    solarBeamCone = new THREE.Mesh(
+      new THREE.ConeGeometry(0.46, 0.92, 20, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0.16,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    solarBeamCone.position.set(0.84, 2.04, 0.16);
+    powerDesk.add(solarBeamCone);
+
+    eclipseDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.28, 0.03, 24),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.2 })
+    );
+    eclipseDisc.position.set(-0.25, 2.08, 0.16);
+    powerDesk.add(eclipseDisc);
+
+    const battShell = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.78, 0.14),
+      new THREE.MeshBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.32, wireframe: true })
+    );
+    battShell.position.set(1.22, 1.44, 0.44);
+    batteryBarMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.10, 0.72, 0.10),
+      new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.65 })
+    );
+    batteryBarMesh.position.set(1.22, 1.41, 0.44);
+    powerDesk.add(battShell, batteryBarMesh);
+
     // Mount CC0 PBR Edison lightbulb fixture on the power console desk
     if (typeof window !== 'undefined' && window.location?.protocol !== 'file:') {
       const owningScene = scene;
@@ -2577,8 +4263,30 @@ export function createTuaMissionCenter3D({
     const tubeTop = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.08, 20), tubeCapMat);
     tubeTop.position.y = 1.53;
     tube.add(tubeGlass, tubeBot, tubeTop);
+    // Subtle height graduation rings along the glass free-fall tube
+    const gradRingMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.35 });
+    for (let gi = 1; gi <= 4; gi++) {
+      const gr = new THREE.Mesh(new THREE.TorusGeometry(0.242, 0.005, 6, 28), gradRingMat);
+      gr.rotation.x = Math.PI / 2;
+      gr.position.y = (gi / 5) * 1.48 + 0.03;
+      tube.add(gr);
+    }
     powerDesk.add(tube);
     upgradeMissionModel('drop-tube', 'power', tube);
+
+    impactRingEarth = new THREE.Mesh(
+      new THREE.RingGeometry(0.06, 0.12, 20),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, side: THREE.DoubleSide })
+    );
+    impactRingEarth.rotation.x = -Math.PI / 2;
+    impactRingEarth.position.set(1.42, DROP_BOT_Y - 0.03, -0.02);
+    impactRingOther = new THREE.Mesh(
+      new THREE.RingGeometry(0.06, 0.12, 20),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0, side: THREE.DoubleSide })
+    );
+    impactRingOther.rotation.x = -Math.PI / 2;
+    impactRingOther.position.set(1.62, DROP_BOT_Y - 0.03, -0.02);
+    powerDesk.add(impactRingEarth, impactRingOther);
 
     dropBallEarth = new THREE.Mesh(
       new THREE.SphereGeometry(0.075, 16, 14),
@@ -2592,22 +4300,163 @@ export function createTuaMissionCenter3D({
     dropBallOther.position.set(1.62, DROP_TOP_Y, -0.02);
     powerDesk.add(dropBallEarth, dropBallOther);
 
-    // Console D: Türkiye Uzay Misyonları board
-    buildConsoleDesk('missions', 0xe11d48, {
+    // Console D: Türkiye Uzay Misyonları board + Interactive 3D Hologram Showcase Pedestal
+    const missionsDesk = buildConsoleDesk('missions', 0xe11d48, {
       title: 'TÜRKİYE UZAY MİSYONLARI',
       subtitle: 'İMECE · TÜRKSAT 6A · ISS · AY',
       accent: '#e11d48',
       kind: 'missions'
     });
+    const mPad = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.38, 0.44, 0.08, 28),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.72, roughness: 0.28 })
+    );
+    mPad.position.set(0.95, 1.05, 0.08);
+    const mRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.39, 0.015, 8, 36),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.8 })
+    );
+    mRing.rotation.x = Math.PI / 2;
+    mRing.position.set(0.95, 1.09, 0.08);
+    missionHoloPivot = new THREE.Group();
+    missionHoloPivot.position.set(0.95, 1.62, 0.08);
+    missionHoloModels.clear();
+    const hImece = makeMiniSatellite(THREE, { bodyColor: 0x38bdf8, wingSpan: 0.75, scale: 0.95 });
+    const hTurksat = makeMiniSatellite(THREE, { bodyColor: 0xf59e0b, wingSpan: 0.9, scale: 0.95, hasDish: true, dishColor: 0xfde68a });
+    const hHuman = new THREE.Group();
+    const hCore = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.56, 16), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.3 }));
+    hCore.rotation.z = Math.PI / 2;
+    const hCross = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.78), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.45 }));
+    hHuman.add(hCore, hCross);
+    const hLunar = new THREE.Group();
+    const hLander = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.34), new THREE.MeshStandardMaterial({ color: 0xa78bfa, emissive: 0x6d28d9, emissiveIntensity: 0.35, metalness: 0.65, roughness: 0.25 }));
+    hLander.position.y = 0.08;
+    const hWheelGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.05, 14);
+    for (const sx of [-0.18, 0.18]) {
+      for (const sz of [-0.12, 0.12]) {
+        const hw = new THREE.Mesh(hWheelGeo, new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7 }));
+        hw.rotation.z = Math.PI / 2;
+        hw.position.set(sx, 0, sz);
+        hLunar.add(hw);
+      }
+    }
+    hLunar.add(hLander);
+    // Fergani Uzay (FGN-100-d1 + YTA): microsat + thruster bell
+    const hFergani = makeMiniSatellite(THREE, { bodyColor: 0x06b6d4, wingSpan: 0.68, scale: 0.92 });
+    const hFerBell = new THREE.Mesh(
+      new THREE.ConeGeometry(0.065, 0.12, 14),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x0891b2, emissiveIntensity: 0.45, metalness: 0.75, roughness: 0.25 })
+    );
+    hFerBell.position.y = -0.14;
+    hFergani.add(hFerBell);
+
+    // DeltaV SORS Hibrit Sonda Roketi: slender sounding rocket + fins + glowing plume
+    const hSors = new THREE.Group();
+    const hSorsBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.045, 0.048, 0.56, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.45, roughness: 0.28 })
+    );
+    const hSorsNose = new THREE.Mesh(
+      new THREE.ConeGeometry(0.045, 0.14, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.35, metalness: 0.4, roughness: 0.3 })
+    );
+    hSorsNose.position.y = 0.35;
+    const hSorsPlume = new THREE.Mesh(
+      new THREE.ConeGeometry(0.04, 0.14, 12),
+      new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.85 })
+    );
+    hSorsPlume.rotation.x = Math.PI;
+    hSorsPlume.position.y = -0.35;
+    for (let f = 0; f < 4; f++) {
+      const fin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.08, 0.012),
+        new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.5, roughness: 0.35 })
+      );
+      const ang = (f * Math.PI) / 2;
+      fin.position.set(Math.cos(ang) * 0.06, -0.22, Math.sin(ang) * 0.06);
+      fin.rotation.y = -ang;
+      hSors.add(fin);
+    }
+    hSors.add(hSorsBody, hSorsNose, hSorsPlume);
+
+    // BKZS (Bölgesel Konumlama ve Zamanlama): navigation sat with golden L-band antenna array
+    const hBkzs = makeMiniSatellite(THREE, { bodyColor: 0xeab308, wingSpan: 0.82, scale: 0.92, hasDish: true, dishColor: 0xfef08a });
+    const hBkzsRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.16, 0.012, 8, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.75 })
+    );
+    hBkzsRing.rotation.x = Math.PI / 2;
+    hBkzsRing.position.y = -0.1;
+    hBkzs.add(hBkzsRing);
+
+    // DAG (Doğu Anadolu Gözlemevi · 4 m Teleskop): observatory dome + 4m primary mirror
+    const hDag = new THREE.Group();
+    const hDagBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.26, 0.14, 24),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.35, roughness: 0.45 })
+    );
+    hDagBase.position.y = -0.1;
+    const hDagDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.4, roughness: 0.32 })
+    );
+    hDagDome.position.y = -0.03;
+    const hDagMirror = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.09, 0.04, 20),
+      new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.55, metalness: 0.85, roughness: 0.12 })
+    );
+    hDagMirror.rotation.x = Math.PI * 0.32;
+    hDagMirror.position.set(0, 0.13, 0.12);
+    hDag.add(hDagBase, hDagDome, hDagMirror);
+
+    // Plan-S Connecta IoT Küpsat: compact 3U CubeSat + UHF whip antennas
+    const hConnecta = new THREE.Group();
+    const hCube = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.34, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x6366f1, emissive: 0x4338ca, emissiveIntensity: 0.38, metalness: 0.65, roughness: 0.25 })
+    );
+    const hCubePanelL = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.28, 0.015),
+      new THREE.MeshStandardMaterial({ color: 0x1e3a8a, emissive: 0x3b82f6, emissiveIntensity: 0.32, metalness: 0.5 })
+    );
+    hCubePanelL.position.x = -0.18;
+    const hCubePanelR = hCubePanelL.clone();
+    hCubePanelR.position.x = 0.18;
+    const hWhip = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.005, 0.005, 0.26, 8),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8 })
+    );
+    hWhip.position.y = 0.28;
+    hConnecta.add(hCube, hCubePanelL, hCubePanelR, hWhip);
+
+    // Göktürk-Y / İMECE-2 (Optik + SAR Radar): dual-payload bus + angled SAR radar panel
+    const hGokturk = makeMiniSatellite(THREE, { bodyColor: 0xec4899, wingSpan: 0.72, scale: 0.92 });
+    const hSarPanel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.16, 0.022),
+      new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.42, metalness: 0.7, roughness: 0.22 })
+    );
+    hSarPanel.position.set(0, -0.16, 0.08);
+    hSarPanel.rotation.x = 0.48;
+    hGokturk.add(hSarPanel);
+
+    for (const [mid, grp] of [
+      ['imece', hImece], ['turksat6a', hTurksat], ['human', hHuman], ['lunar', hLunar],
+      ['fergani', hFergani], ['sors', hSors], ['bkzs', hBkzs], ['dag', hDag], ['connecta', hConnecta], ['gokturk_y', hGokturk]
+    ]) {
+      missionHoloModels.set(mid, grp);
+      missionHoloPivot.add(grp);
+    }
+    syncMissionHolo();
+    missionsDesk.add(mPad, mRing, missionHoloPivot);
 
     // Enriched 3D Space Exhibits: Solar System Orrery, EVA Suit, AYAP-1 Rover, Space Telescope, Operator Consoles, ISS Truss
     tuaExhibits = createTuaSpaceExhibits(THREE, { scene, hall });
-    consoleAnchors.set('ex:orrery', new THREE.Vector3(-9.3, 3.25, -1.8));
-    consoleAnchors.set('ex:eva', new THREE.Vector3(9.3, 3.65, -1.8));
-    consoleAnchors.set('ex:rover', new THREE.Vector3(-8.6, 2.55, 8.4));
-    consoleAnchors.set('ex:telescope', new THREE.Vector3(8.6, 2.85, 8.4));
+    consoleAnchors.set('ex:orrery', new THREE.Vector3(-12.8, 3.15, -6.4));
+    consoleAnchors.set('ex:eva', new THREE.Vector3(12.8, 3.45, -6.4));
+    consoleAnchors.set('ex:rover', new THREE.Vector3(-11.4, 2.45, 6.2));
+    consoleAnchors.set('ex:telescope', new THREE.Vector3(11.4, 2.75, 6.2));
 
-    // Shared Game-Craft Enhancer: 6 Collectible 3D Space Holocards, Diegetic Ring, Foley SFX, Trauma Shake
+    // Shared Game-Craft Enhancer: Diegetic Focus Ring + Foley + Trauma Shake
     gameEnhancer = createInteriorGameEnhancer(THREE, {
       hallId: 'tua',
       hallLabel: 'TUA Uzay Ajansı',
@@ -2619,7 +4468,7 @@ export function createTuaMissionCenter3D({
       cardScale: 0.15,
       enableCollectibles: false,
       enableHud: false,
-      enableFocusRing: false,
+      enableFocusRing: true,
       enableSound: false,
       prefersReducedMotion
     });
@@ -2627,6 +4476,7 @@ export function createTuaMissionCenter3D({
     syncSolarVisuals();
     syncCommsBandVisuals();
     updateCustomOrbitGeometry();
+    updateAllConsoleScreens();
   }
 
   function onContextLost(e) {
@@ -2660,20 +4510,24 @@ export function createTuaMissionCenter3D({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.maxDpr || 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
+    if (!profile.isPhone && renderer.shadowMap) {
+      renderer.shadowMap.enabled = true;
+      if (THREE.PCFSoftShadowMap) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
       renderer.outputColorSpace = THREE.SRGBColorSpace;
     }
 
-    camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.2, 64);
+    camera = new THREE.PerspectiveCamera(54, 16 / 9, 0.25, 160);
     camera.position.set(...OVERVIEW_CAM.pos);
     if (THREE.OrbitControls) {
       controls = new THREE.OrbitControls(camera, canvasEl);
       controls.enableDamping = true;
       controls.dampingFactor = 0.07;
       controls.minDistance = 3.6;
-      controls.maxDistance = 19;
-      controls.maxPolarAngle = Math.PI * 0.47;
-      controls.minPolarAngle = 0.18;
+      controls.maxDistance = 45;
+      controls.maxPolarAngle = Math.PI * 0.48;
+      controls.minPolarAngle = 0.26;
       controls.target.set(...OVERVIEW_CAM.target);
       updateRoomCamera();
     }
@@ -2799,6 +4653,7 @@ export function createTuaMissionCenter3D({
     if (ev.key === 'Escape') {
       ev.stopPropagation();
       if (questsOpen) toggleQuestsPopover(false);
+      else if (guidedTourActive || isSpeaking) stopAudio(true);
       else if (activeStationId || activeExhibitId) focusOverview();
       else close(true);
       return;
@@ -2806,6 +4661,10 @@ export function createTuaMissionCenter3D({
     const lower = String(ev.key || '').toLowerCase();
     if (lower === 'r' || ev.key === '0') {
       focusOverview();
+    } else if (lower === 'n') {
+      toggleSpeakCurrent();
+    } else if (lower === 't') {
+      toggleGuidedTour();
     } else if (ev.key === ' ') {
       ev.preventDefault();
       toggleSimPaused();
@@ -2824,33 +4683,42 @@ export function createTuaMissionCenter3D({
     if (!camera || !vpW || !vpH) return;
     camera.updateMatrixWorld();
     const v = projVec || (projVec = new THREE.Vector3());
+    const panelOpenDesktop = Boolean((activeStationId || activeExhibitId) && vpW > 900);
     for (const [id, anchor] of consoleAnchors) {
       const pin = stationPins.get(id);
       if (!pin) continue;
       v.copy(anchor).project(camera);
-      const vis = Math.abs(v.z) < 1 && Math.abs(v.x) < 0.91 && Math.abs(v.y) < 0.92;
-      pin.hidden = !vis;
-      if (!vis) continue;
       const sx = (v.x * 0.5 + 0.5) * vpW;
       const sy = (-v.y * 0.5 + 0.5) * vpH;
+      const behindPanel = panelOpenDesktop && sx > vpW - 404;
+      const vis = Math.abs(v.z) < 1 && Math.abs(v.x) < 0.91 && Math.abs(v.y) < 0.92 && !behindPanel;
+      pin.hidden = !vis;
+      if (!vis) continue;
       pin.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
     }
   }
 
   function updateRoomCamera() {
-    controls?.update();
-    const { x, minY, maxY, z } = MISSION_ROOM_LIMITS;
-    const position = camera.position;
-    position.x = Math.max(-x, Math.min(x, position.x));
-    position.y = Math.max(minY, Math.min(maxY, position.y));
-    position.z = Math.max(-z, Math.min(z, position.z));
+    const { x, minY, maxY, minZ, maxZ } = MISSION_ROOM_LIMITS;
+    const clampCameraPos = () => {
+      const position = camera.position;
+      position.x = Math.max(-x, Math.min(x, position.x));
+      position.z = Math.max(minZ, Math.min(maxZ, position.z));
+      // Follow arched ceiling rib envelope so camera can never clip through side coffers or skylight
+      const sideOver = Math.max(0, Math.abs(position.x) - 9.5);
+      const ceilCap = Math.max(6.4, maxY - sideOver * 0.34);
+      position.y = Math.max(minY, Math.min(ceilCap, position.y));
+    };
     if (controls) {
       const target = controls.target;
-      target.x = Math.max(-x + 0.5, Math.min(x - 0.5, target.x));
-      target.y = Math.max(minY, Math.min(maxY - 0.6, target.y));
-      target.z = Math.max(-z + 0.4, Math.min(z - 0.4, target.z));
-      camera.lookAt(target);
+      target.x = Math.max(-x + 0.6, Math.min(x - 0.6, target.x));
+      target.y = Math.max(1.0, Math.min(maxY - 0.6, target.y));
+      target.z = Math.max(minZ - 1.8, Math.min(maxZ - 0.6, target.z));
     }
+    clampCameraPos();
+    controls?.update();
+    clampCameraPos();
+    if (controls) camera.lookAt(controls.target);
   }
 
   function animate() {
@@ -2912,17 +4780,55 @@ export function createTuaMissionCenter3D({
       if (earthClouds) earthClouds.rotation.y = simTime * 0.06;
       if (imecePivot) imecePivot.rotation.y = simTime * 1.48;
       if (moonPivot) moonPivot.rotation.y = simTime * 0.075;
+      if (overheadHoloRing) overheadHoloRing.rotation.y = -simTime * 0.12;
+      if (ankaraBeaconHalo) {
+        const s = 0.9 + Math.sin(simTime * 3.8) * 0.25;
+        ankaraBeaconHalo.scale.setScalar(s);
+      }
+      if (ankaraUplinkLine?.material) {
+        ankaraUplinkLine.material.opacity = 0.48 + Math.sin(simTime * 4.5) * 0.22;
+      }
+      if (missionHoloPivot) {
+        missionHoloPivot.rotation.y = simTime * 0.58;
+        missionHoloPivot.position.y = 1.62 + Math.sin(simTime * 1.8) * 0.04;
+      }
       if (customPivot) {
-        const m = computeOrbitMetrics(state.altKm);
+        // Kepler 2nd Law angular velocity: faster at perigee, slower at apogee
+        const ell = computeEllipticalOrbitMetrics(state.altKm, state.orbitEcc);
         const geoPeriod = computeOrbitMetrics(35786).periodSec;
-        const relOmega = Math.max(0.05, Math.min(2.6, earthOmega * Math.pow(geoPeriod / m.periodSec, 0.42)));
-        customPivot.rotation.y = simTime * relOmega;
+        const baseOmega = Math.max(0.08, Math.min(2.4, earthOmega * Math.pow(geoPeriod / ell.periodSec, 0.42)));
+        const rCur = customSat ? Math.hypot(customSat.position.x, customSat.position.z) : altToVisualRadius(state.altKm);
+        const rPeri = altToVisualRadius(state.altKm);
+        const keplerBoost = Math.max(0.32, Math.min(2.6, (rPeri * rPeri) / Math.max(0.5, rCur * rCur)));
+        customOrbitAngle = (customOrbitAngle + dt * simSpeed * baseOmega * keplerBoost) % (Math.PI * 2);
+        updateCustomSatellitePosition();
       }
       if (downlinkCone?.material) {
         downlinkCone.material.opacity = 0.11 + Math.sin(simTime * 2.8) * 0.04;
       }
       if (commsDishHead) {
-        commsDishHead.rotation.y = Math.sin(simTime * 0.45) * 0.55 - 0.35;
+        // Smooth slew toward selected comms target azimuth & elevation
+        const kSlew = 1 - Math.exp(-3.8 * dt);
+        commsDishHead.rotation.y += (commsTargetYaw - commsDishHead.rotation.y) * kSlew;
+        commsDishHead.rotation.x += (commsTargetElev - commsDishHead.rotation.x) * kSlew;
+      }
+      if (commsWaveLine?.geometry) {
+        const attr = commsWaveLine.geometry.attributes.position;
+        if (attr) {
+          const link = computeCommsLinkMetrics(state.commsTarget, state.commsBand, state.commsWeather, state.dopplerVelKmS);
+          const freqBase = link.band.id === 'optical' ? 22 : (link.band.id === 'microwave' ? 13 : 7);
+          const dopplerMult = 1 + link.dopplerVelKmS * 0.01;
+          const amp = state.commsPingActive ? 0.09 : 0.045;
+          for (let i = 0; i < 48; i++) {
+            const u = i / 47;
+            const z = 0.34 + u * 1.35;
+            const x = Math.sin(u * freqBase * dopplerMult - simTime * 7.5) * amp * (1 - u * 0.35);
+            const y = 0.22 + u * 0.38;
+            attr.setXYZ(i, x, y, z);
+          }
+          attr.needsUpdate = true;
+          commsWaveLine.material.opacity = (link.signalQualityPct / 100) * (state.commsPingActive ? 0.96 : 0.52);
+        }
       }
       if (hohmannActive && hohmannShip) {
         // Kepler 2nd Law visual: faster angular motion near perigee (cos > 0), slower at apogee
@@ -2942,12 +4848,24 @@ export function createTuaMissionCenter3D({
       }
     }
 
-    // Console beacon subtle pulse for hovered / active console
+    // Smoothly slide eclipse shadow disc between lamp and solar wing
+    if (eclipseDisc) {
+      const targetX = state.eclipse ? 0.84 : -0.25;
+      eclipseDisc.position.x += (targetX - eclipseDisc.position.x) * (1 - Math.exp(-5.5 * dt));
+    }
+
+    // Console beacon & floor conduit subtle pulse for hovered / active console
     for (const [id, mat] of consoleBeacons) {
       mat.opacity = id === activeStationId ? 1.0 : (id === hoveredStationId ? 0.92 : 0.48);
     }
+    for (const [id, cMat] of conduitMats) {
+      const targetOp = id === activeStationId
+        ? 0.78 + Math.sin(clock.elapsedTime * 4.2) * 0.16
+        : (id === hoveredStationId ? 0.55 : 0.16);
+      cMat.opacity = targetOp;
+    }
 
-    // Miniature 3D rocket launch animation
+    // Miniature 3D rocket launch animation + pooled exhaust smoke puffs + live panel telemetry
     if (state.launchActive && launchRocket) {
       if (state.launchCountdown > 0) {
         const prevCeil = Math.ceil(state.launchCountdown);
@@ -2957,6 +4875,7 @@ export function createTuaMissionCenter3D({
           launchFlame.visible = true;
           launchFlame.scale.setScalar(0.55 + Math.random() * 0.25);
         }
+        if (launchLight) launchLight.intensity = 2.6 + Math.random() * 1.2;
         if (Math.ceil(state.launchCountdown) !== prevCeil) {
           if (state.launchCountdown > 0) sfx.countdown();
           else {
@@ -2966,6 +4885,8 @@ export function createTuaMissionCenter3D({
           if (activeStationId === 'launch') {
             const btn = panelEl?.querySelector('#btnTuaLaunch');
             if (btn) btn.textContent = state.launchCountdown > 0 ? `T-${Math.ceil(state.launchCountdown)}…` : 'Uçuş Sürüyor…';
+            const phEl = panelEl?.querySelector('#tuaLivePhase');
+            if (phEl) phEl.textContent = state.launchCountdown > 0 ? `T-${Math.ceil(state.launchCountdown)}` : 'Ateşleme!';
           }
         }
       } else {
@@ -2980,31 +4901,63 @@ export function createTuaMissionCenter3D({
         launchRocket.rotation.z = returns
           ? (p < 0.5 ? tilt * p * 2 : tilt + (p - 0.5) * 2.1)
           : tilt * Math.min(1, p * 1.4);
+        const burning = !returns || p < 0.48;
         if (launchFlame) {
-          launchFlame.visible = !returns || p < 0.48;
+          launchFlame.visible = burning;
           launchFlame.scale.set(0.95, 0.9 + Math.random() * 0.5, 0.95);
+        }
+        if (launchLight) launchLight.intensity = burning ? 3.2 + Math.random() * 1.4 : 0;
+        if (activeStationId === 'launch') {
+          const curAlt = Math.max(0, Math.round(rise * res.apogeeKm));
+          const curVel = burning ? state.launchDv * Math.min(1, p * 1.65) : state.launchDv * Math.max(0.1, 1 - p * 0.8);
+          const altEl = panelEl?.querySelector('#tuaLiveAlt');
+          const velEl = panelEl?.querySelector('#tuaLiveVel');
+          const phEl = panelEl?.querySelector('#tuaLivePhase');
+          if (altEl) altEl.textContent = `${fmtInt(curAlt)} km`;
+          if (velEl) velEl.textContent = `${fmtNum(curVel, 1)} km/s`;
+          if (phEl) phEl.textContent = curAlt >= 100 ? 'Uzayda' : (burning ? 'Tırmanış' : 'Dönüş');
         }
         if (p >= 1) {
           state.launchActive = false;
           telemetryDirty = true;
           if (launchFlame) launchFlame.visible = false;
+          if (launchLight) launchLight.intensity = 0;
           if (activeStationId === 'launch') {
             const btn = panelEl?.querySelector('#btnTuaLaunch');
             if (btn) btn.textContent = 'Tekrar Fırlat';
+            const phEl = panelEl?.querySelector('#tuaLivePhase');
+            if (phEl) phEl.textContent = returns ? 'Tamamlandı' : 'Yörüngede!';
           }
         }
       }
+      // Animate pooled exhaust smoke puffs rising from the launch pad
+      for (const puff of exhaustPuffs) {
+        puff.phase = (puff.phase + dt * 1.4) % 1;
+        const life = puff.phase;
+        puff.mesh.visible = state.launchActive;
+        const ang = puff.phase * Math.PI * 6;
+        puff.mesh.position.set(
+          Math.cos(ang) * (0.06 + life * 0.28),
+          launchPadOriginY - 0.04 + life * 0.42,
+          Math.sin(ang) * (0.06 + life * 0.28)
+        );
+        puff.mesh.scale.setScalar(0.55 + life * 1.45);
+        puff.mesh.material.opacity = (1 - life) * 0.45;
+      }
+    } else {
+      if (launchLight) launchLight.intensity = 0;
+      for (const puff of exhaustPuffs) puff.mesh.visible = false;
     }
 
-    // RF ping pulse rings radiating from dish
-    const band = COMMS_BANDS.find((b) => b.id === state.commsBand) || COMMS_BANDS[1];
+    // RF ping pulse rings radiating from dish + uplink arc pulse + progress bar
+    const linkNow = computeCommsLinkMetrics(state.commsTarget, state.commsBand, state.commsWeather, state.dopplerVelKmS);
     if (state.commsPingActive) {
       state.commsPingT += dt * 1.1;
       rfPulses.forEach((ring, i) => {
         const phase = state.commsPingT - i * 0.22;
         if (phase > 0 && phase < 1.15) {
           const k = phase / 1.15;
-          ring.material.color.setHex(band.color);
+          ring.material.color.setHex(linkNow.band.color);
           ring.material.opacity = (1 - k) * 0.9;
           ring.position.set(0, 0.22 + k * 0.55, 0.34 + k * 1.15);
           ring.scale.setScalar(1 + k * 3.8);
@@ -3012,50 +4965,104 @@ export function createTuaMissionCenter3D({
           ring.material.opacity = 0;
         }
       });
-      if (state.commsPingT > 1.7) { state.commsPingActive = false; telemetryDirty = true; }
+      const pingFrac = Math.min(1, state.commsPingT / 1.7);
+      if (commsUplinkPulse && commsUplinkArc?.userData?.curve) {
+        commsUplinkPulse.visible = true;
+        const u = pingFrac < 0.5 ? pingFrac * 2 : 2 - pingFrac * 2;
+        commsUplinkPulse.position.copy(commsUplinkArc.userData.curve.getPointAt(Math.max(0, Math.min(1, u))));
+        commsUplinkPulse.material.color.setHex(linkNow.band.color);
+        commsUplinkArc.material.opacity = 0.58;
+        commsUplinkArc.material.color.setHex(linkNow.band.color);
+      }
+      if (activeStationId === 'comms') {
+        const fill = panelEl?.querySelector('#tuaPingFill');
+        const wrap = panelEl?.querySelector('#tuaPingBarWrap');
+        if (fill) fill.style.width = `${Math.round(pingFrac * 100)}%`;
+        if (wrap) wrap.style.opacity = '1';
+      }
+      if (state.commsPingT > 1.7) {
+        state.commsPingActive = false;
+        telemetryDirty = true;
+        if (commsUplinkPulse) commsUplinkPulse.visible = false;
+        if (commsUplinkArc) commsUplinkArc.material.opacity = 0.16;
+        if (activeStationId === 'comms') {
+          const fill = panelEl?.querySelector('#tuaPingFill');
+          const wrap = panelEl?.querySelector('#tuaPingBarWrap');
+          if (fill) fill.style.width = '100%';
+          if (wrap) wrap.style.opacity = '0.35';
+        }
+      }
     } else {
       rfPulses.forEach((ring) => { ring.material.opacity = 0; });
+      if (commsUplinkPulse) commsUplinkPulse.visible = false;
+      if (commsUplinkArc) commsUplinkArc.material.opacity = 0.14;
     }
 
-    // Dual-sphere 3D gravity drop tube (10 m mapped to DROP_TOP_Y -> DROP_BOT_Y)
+    // Dual-sphere 3D gravity drop tube (user-selected height h mapped to DROP_TOP_Y -> DROP_BOT_Y)
     if (state.dropActive && dropBallEarth && dropBallOther) {
       state.dropElapsed += dt;
       const t = state.dropElapsed;
-      const body = GRAVITY_BODIES.find((b) => b.id === state.gravityBody) || GRAVITY_BODIES[0];
+      const dm = computeDropMetrics(state.gravityBody, state.dropHeightM, state.massKg);
       const span = DROP_TOP_Y - DROP_BOT_Y;
-      const fracE = Math.min(1, (0.5 * G_EARTH * t * t) / DROP_HEIGHT_M);
-      const fracO = body.g > 0 ? Math.min(1, (0.5 * body.g * t * t) / DROP_HEIGHT_M) : 0;
+      const fracE = Math.min(1, (0.5 * G_EARTH * t * t) / dm.heightM);
+      const fracO = dm.body.g > 0 ? Math.min(1, (0.5 * dm.body.g * t * t) / dm.heightM) : 0;
+      const prevE = dropBallEarth.position.y;
+      const prevO = dropBallOther.position.y;
       dropBallEarth.position.y = DROP_TOP_Y - fracE * span;
-      dropBallOther.position.y = body.g > 0
+      dropBallOther.position.y = dm.body.g > 0
         ? DROP_TOP_Y - fracO * span
         : DROP_TOP_Y - 0.18 + Math.sin(t * 2.5) * 0.05;
-      if (fracE >= 1 && (body.g === 0 ? t > 3.2 : fracO >= 1)) {
+      if (fracE >= 1 && prevE > DROP_BOT_Y + 0.01) impactFlashEarth = 1.0;
+      if (dm.body.g > 0 && fracO >= 1 && prevO > DROP_BOT_Y + 0.01) impactFlashOther = 1.0;
+      if (activeStationId === 'power' && state.powerTab === 'gravity') {
+        const clk = panelEl?.querySelector('#tuaDropClock');
+        if (clk) clk.textContent = `${fmtNum(t, 2)} sn`;
+      }
+      if (fracE >= 1 && (dm.body.g === 0 ? t > 3.2 : fracO >= 1)) {
         state.dropActive = false;
       }
     }
+    if (impactRingEarth) {
+      if (impactFlashEarth > 0) {
+        impactFlashEarth = Math.max(0, impactFlashEarth - dt * 1.8);
+        impactRingEarth.material.opacity = impactFlashEarth * 0.9;
+        impactRingEarth.scale.setScalar(1 + (1 - impactFlashEarth) * 2.4);
+      } else impactRingEarth.material.opacity = 0;
+    }
+    if (impactRingOther) {
+      if (impactFlashOther > 0) {
+        impactFlashOther = Math.max(0, impactFlashOther - dt * 1.8);
+        impactRingOther.material.opacity = impactFlashOther * 0.9;
+        impactRingOther.scale.setScalar(1 + (1 - impactFlashOther) * 2.4);
+      } else impactRingOther.material.opacity = 0;
+    }
 
     telemetryTimer += dt;
-    if (telemetryDirty || (!simPaused && telemetryTimer >= 0.2)) {
+    if (telemetryDirty || (!simPaused && telemetryTimer >= 0.25)) {
       drawLiveTelemetryScreen();
+      if (activeStationId === 'comms' || telemetryDirty) updateConsoleScreen('comms');
     }
     if (!contextLost) {
       if (postComposer && postComposer.isEnabled?.()) postComposer.render();
       else renderer.render(scene, camera);
     }
+    updateCaptionProgress();
     updatePins();
   }
 
-  function open(initialStationId = 'orbit') {
+  function open(initialStationId = 'overview') {
     ensureMounted();
     if (!overlayEl) return;
     overlayEl.hidden = false;
     openState = true;
+    metStartMs = Date.now();
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
     initWebGL();
     handleResize();
     syncSimControls();
     syncAudioUI();
+    updateAudioUI();
     syncQuestUI();
     telemetryDirty = true;
     if (initialStationId && STATION_BY_ID.has(initialStationId)) {
@@ -3072,6 +5079,8 @@ export function createTuaMissionCenter3D({
   function close(triggerCallback = true) {
     if (!openState && overlayEl?.hidden) return;
     openState = false;
+    stopAudio(true);
+    sfx.suspend();
     window.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('keyup', onKeyUp, true);
     pressedKeys.clear();
@@ -3084,6 +5093,7 @@ export function createTuaMissionCenter3D({
   }
 
   function dispose() {
+    stopAudio(true);
     close(false);
     window.removeEventListener('resize', handleResize);
     resizeObs?.disconnect();
@@ -3112,6 +5122,13 @@ export function createTuaMissionCenter3D({
     rfPulseMat?.dispose?.();
     rfPulseMat = null;
     rfPulses.length = 0;
+    exhaustPuffs.length = 0;
+    missionHoloModels.clear();
+    for (const bundle of consoleScreens.values()) bundle?.tex?.dispose?.();
+    consoleScreens.clear();
+    conduitMats.clear();
+    hallOverheadMats.length = 0;
+    customTrailPts.length = 0;
     pickMeshes.length = 0;
     consoleBeacons.clear();
     consoleAnchors.clear();
@@ -3140,6 +5157,7 @@ export function createTuaMissionCenter3D({
     pinsLayerEl = null;
     questPopEl = null;
     toastEl = null;
+    tourBarEl = null;
   }
 
   return {

@@ -8,6 +8,7 @@
  */
 import { CONST, clamp, fmt, solveHeatPump, heatPumpState } from '../../core/math.js';
 import { PALETTE, drawRichText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import {
   DEG,
   drawAtmosphere,
@@ -64,6 +65,10 @@ function solveVelocityTrip(speedKmh, headingDeg, tripMin, turnDeg) {
 }
 
 /* ---------- 2. Glider (Bernoulli L/D & glide range) ---------- */
+// Display seconds for the two compressed demonstrations, independent of model time.
+export const ROUTE_SECONDS = 6.4;
+export const GLIDE_SECONDS = 4.6;
+
 export function solveGlider(heightM, aoaDeg, aspectRatio, cd0) {
   const cl = 0.2 + 0.095 * aoaDeg;
   const oswald = 0.82;
@@ -113,8 +118,8 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Sürat Göstergesinden Hız Göstergesine (Pusula + GPS)',
-    formula: 'v_sürat = d/t ,  |v⃗_ort| = |Δr⃗|/t = v·|cos(Δθ/2)|',
+    title: 'Sürat Göstergesinden Hız Göstergesine',
+    formula: 'v_sürat = Alınan Yol / t  |  |v⃗_ort| = |Δx⃗| / t',
     skill: 'FBAB12 • Skaler Sürati Yön Sensörüyle Vektörel Hıza Dönüştürme',
     outcome: 'Araçlardaki sürat göstergesini pusula ve GPS konum modülüyle birleştirerek anlık ve ortalama hız vektörünü belirler.',
     context: 'Otomobil panelindeki ibre yalnızca gidilen yolun zamanla oranını (sürati) gösterir. Yön bilgisi eklendiğinde vektörel hız ölçülür.',
@@ -136,16 +141,16 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       { color: '#f59e0b', label: 'Anlık hız oku (v⃗)' }
     ],
     controls: [
-      { id: 'speed', label: 'Sürat (v)', min: 20, max: 180, step: 5, default: 90, unit: 'km/h' },
-      { id: 'heading', label: 'İlk yön (Pusula θ₁)', min: 0, max: 360, step: 5, default: 35, unit: '°' },
-      { id: 'turnAngle', label: 'Yol ortası dönüş (Δθ)', min: -180, max: 180, step: 15, default: 90, unit: '°' },
-      { id: 'tripMin', label: 'Toplam süre (t)', min: 10, max: 60, step: 5, default: 20, unit: 'dk' }
+      { id: 'speed', label: 'Sürat', min: 20, max: 180, step: 5, default: 90, unit: 'km/h' },
+      { id: 'heading', label: 'İlk yön', min: 0, max: 360, step: 5, default: 35, unit: '°' },
+      { id: 'turnAngle', label: 'Yol ortası dönüş', min: -180, max: 180, step: 15, default: 90, unit: '°' },
+      { id: 'tripMin', label: 'Toplam süre', min: 10, max: 60, step: 5, default: 20, unit: 'dk' }
     ],
     presets: [
-      { label: 'Doğrusal Yol (Δθ=0°)', values: { speed: 90, heading: 90, turnAngle: 0, tripMin: 20 } },
-      { label: 'Dik Dönüş (90°)', values: { speed: 90, heading: 0, turnAngle: 90, tripMin: 20 } },
-      { label: 'U-Dönüşü (180°)', values: { speed: 100, heading: 45, turnAngle: 180, tripMin: 30 } },
-      { label: 'Geniş Viraj (120°)', values: { speed: 120, heading: 30, turnAngle: 120, tripMin: 15 } }
+      { label: 'Doğrusal Yol', values: { speed: 90, heading: 90, turnAngle: 0, tripMin: 20 } },
+      { label: 'Dik Dönüş', values: { speed: 90, heading: 0, turnAngle: 90, tripMin: 20 } },
+      { label: 'U-Dönüşü', values: { speed: 100, heading: 45, turnAngle: 180, tripMin: 30 } },
+      { label: 'Geniş Viraj', values: { speed: 120, heading: 30, turnAngle: 120, tripMin: 15 } }
     ],
     probe: {
       question: 'Sabit 80 km/h süratle 15 dakika kuzeye, ardından 15 dakika güneye giden aracın ortalama sürati ve ortalama hız büyüklüğü nedir?',
@@ -159,11 +164,14 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       st.turnAngle = st.turnAngle ?? 90;
       st.tripMin = st.tripMin ?? 20;
       st.t = 0;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.t = st.t || 0;
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
-    update() {},
+    update(st) {
+      st.finished = st.t >= ROUTE_SECONDS;
+    },
     measure(st) {
       const speed = clamp(st.speed ?? 90, 20, 180);
       const heading = clamp(st.heading ?? 35, 0, 360);
@@ -211,7 +219,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       const turnAngle = clamp(st.turnAngle ?? 90, -180, 180);
       const tripMin = clamp(st.tripMin ?? 20, 10, 60);
       const r = solveVelocityTrip(speed, heading, tripMin, turnAngle);
-      const phase = ((st.t || 0) % 6.4) / 6.4;
+      const phase = clamp((st.t || 0) / ROUTE_SECONDS, 0, 1);
       const onLeg1 = phase < 0.5;
       const leg2Heading = ((heading + turnAngle) % 360 + 360) % 360;
       const curHeading = onLeg1 ? heading : leg2Heading;
@@ -466,13 +474,22 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         label: `|v⃗| = ${fmt(speed, 0)} km/h`,
         width: 2.8
       });
-      lab.drawCarPx(carPx.x, carPx.y, 34, 18, {
-        view: 'top',
-        color: PALETTE.amber,
-        angleRad: -carMathAng,
-        headlights: true,
-        beamLen: 26
+      const compDrawn = drawSimSprite(ctx, 'car_topdown', carPx.x, carPx.y, 42, {
+        maxH: 24,
+        angle: -carMathAng,
+        shadow: true,
+        shadowBlur: 6,
+        shadowOffsetY: 2
       });
+      if (!compDrawn) {
+        lab.drawCarPx(carPx.x, carPx.y, 34, 18, {
+          view: 'top',
+          color: PALETTE.amber,
+          angleRad: -carMathAng,
+          headlights: true,
+          beamLen: 26
+        });
+      }
 
       // Interactive handle on waypoint B direction
       lab.registerHandle('heading_drag', w1.x, w1.y, (nx, ny) => {
@@ -503,8 +520,8 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Akışkanlar',
     mode: '2d',
     supports3D: false,
-    title: 'Motorsuz Model Uçak (Planör) ve Süzülme Menzili',
-    formula: 'C_D = C_D0 + C_L²/(π·e·AR) ,  R = h·(C_L/C_D)',
+    title: 'Planör ve Süzülme Menzili',
+    formula: 'Süzülme Oranı = L / D  |  Menzil = h · (L / D)',
     skill: 'FBAB12 • Bernoulli Kaldırma–Sürükleme Oranını (L/D) Eniyileme',
     outcome: 'Motorsuz model uçakta hücum açısı, kanat açıklık oranı ve sürükleme katsayısının süzülme menziline etkisini inceler.',
     context: 'Kanat üstünden hızlanan hava Bernoulli ilkesine göre daha düşük basınç oluşturur. En uzun menzil, en büyük kaldırmada değil en yüksek L/D oranında yakalanır.',
@@ -526,16 +543,28 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       { color: '#38bdf8', label: 'Süzülme yörüngesi' }
     ],
     controls: [
-      { id: 'height', label: 'Bırakma yüksekliği (h)', min: 2, max: 30, step: 1, default: 12, unit: 'm' },
-      { id: 'aoa', label: 'Hücum açısı (α)', min: 0, max: 14, step: 0.5, default: 6, unit: '°' },
-      { id: 'aspectRatio', label: 'Açıklık oranı (AR)', min: 4, max: 16, step: 1, default: 10, unit: '' },
-      { id: 'cd0', label: 'Parazit sürükleme (C_D0)', min: 0.015, max: 0.06, step: 0.005, default: 0.025, unit: '' }
+      { id: 'height', label: 'Bırakma yüksekliği', min: 2, max: 30, step: 1, default: 12, unit: 'm' },
+      { id: 'aoa', label: 'Hücum açısı', min: 0, max: 14, step: 0.5, default: 6, unit: '°' },
+      { id: 'aspectRatio', label: 'Açıklık oranı', min: 4, max: 16, step: 1, default: 10, unit: '' },
+      { id: 'cd0', label: 'Parazit sürükleme', min: 0.015, max: 0.06, step: 0.005, default: 0.025, unit: '' },
+      {
+        id: 'model',
+        label: 'Hava Aracı',
+        type: 'select',
+        default: 'auto',
+        options: [
+          { value: 'auto', label: 'Otomatik' },
+          { value: 'paper_plane', label: 'Kâğıt Uçak' },
+          { value: 'balsa_glider', label: 'Balsa Planör' },
+          { value: 'glider', label: 'Yarışma Planörü' }
+        ]
+      }
     ],
     presets: [
-      { label: 'Kâğıt Uçak (Düşük AR)', values: { height: 10, aoa: 7, aspectRatio: 4, cd0: 0.045 } },
-      { label: 'Dengeli Balsa Planör', values: { height: 12, aoa: 6, aspectRatio: 10, cd0: 0.025 } },
-      { label: 'Yarışma Planörü', values: { height: 20, aoa: 5, aspectRatio: 16, cd0: 0.015 } },
-      { label: 'Yüksek Açı (Sürüklemeli)', values: { height: 12, aoa: 13.5, aspectRatio: 8, cd0: 0.03 } }
+      { label: 'Kâğıt Uçak', values: { height: 10, aoa: 7, aspectRatio: 4, cd0: 0.045, model: 'paper_plane' } },
+      { label: 'Dengeli Balsa Planör', values: { height: 12, aoa: 6, aspectRatio: 10, cd0: 0.025, model: 'balsa_glider' } },
+      { label: 'Yarışma Planörü', values: { height: 20, aoa: 5, aspectRatio: 16, cd0: 0.015, model: 'glider' } },
+      { label: 'Yüksek Açı', values: { height: 12, aoa: 13.5, aspectRatio: 8, cd0: 0.03, model: 'balsa_glider' } }
     ],
     probe: {
       question: '15 m yüksekten bırakılan bir planörün kaldırma/sürükleme oranı L/D = 12 ise durgun havadaki süzülme menzili kaç metredir?',
@@ -549,11 +578,14 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       st.aspectRatio = st.aspectRatio ?? 10;
       st.cd0 = st.cd0 ?? 0.025;
       st.t = 0;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.t = st.t || 0;
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
-    update() {},
+    update(st) {
+      st.finished = st.t >= GLIDE_SECONDS;
+    },
     measure(st) {
       const h = clamp(st.height ?? 12, 2, 30);
       const aoa = clamp(st.aoa ?? 6, 0, 14);
@@ -710,7 +742,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         st.height = Math.round(clamp((wy / 5.6) * 30, 2, 30));
       }, { color: PALETTE.amber, radius: 11, hint: 'Bırakma yüksekliğini (h) sürükle' });
 
-      lab.queueLabel(`h = ${fmt(h, 0)} m`, towerX - 0.85, towerTopY * 0.5, { color: PALETTE.amber, plain: true, size: 11 });
+      lab.queueLabel(`h = ${fmt(h, 0)} m`, towerX - 0.85, towerTopY * 0.5, { color: PALETTE.amber, size: 11 });
 
       // Landing marker & trajectory
       const maxRangeRef = 520;
@@ -773,40 +805,47 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       });
 
       // Animated glider along trajectory + real steady-glide force vectors
-      const prog = (t % 4.6) / 4.6;
+      const prog = clamp(t / GLIDE_SECONDS, 0, 1);
       const gx = towerX + (landX - towerX) * prog;
       const gy = towerTopY * (1 - prog);
       const pGlider = lab.toScreen(gx, gy);
       const slopeAng = Math.atan2(pLand.y - pTop.y, pLand.x - pTop.x);
-      const wingSpan = clamp(18 + ar * 1.15, 22, 38);
-
-      ctx.save();
-      ctx.translate(pGlider.x, pGlider.y);
-      ctx.rotate(slopeAng);
-      ctx.fillStyle = '#f8fafc';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(26, 0.5);
-      ctx.quadraticCurveTo(12, -4.5, -4, -3.5);
-      ctx.lineTo(-22, -2.5);
-      ctx.lineTo(-26, -12);
-      ctx.lineTo(-20.5, -12);
-      ctx.lineTo(-17.5, -2.5);
-      ctx.lineTo(-19, 2.2);
-      ctx.quadraticCurveTo(8, 4.5, 26, 0.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = PALETTE.cyan;
-      ctx.beginPath();
-      ctx.ellipse(11.5, -1.7, 6.2, 2.0, 0.08, Math.PI, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = PALETTE.amber;
-      ctx.beginPath();
-      ctx.ellipse(1, -2.6, wingSpan * 0.36, 3.0, -aoa * 0.35 * DEG, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      const craftKey = (st.model === 'paper_plane' || st.model === 'balsa_glider' || st.model === 'glider')
+        ? st.model
+        : (ar <= 5 ? 'paper_plane' : ar <= 11 ? 'balsa_glider' : 'glider');
+      const craftW = craftKey === 'glider'
+        ? clamp(72 + ar * 1.4, 82, 108)
+        : craftKey === 'balsa_glider'
+          ? clamp(68 + ar * 1.1, 74, 96)
+          : clamp(64 + ar * 0.9, 68, 86);
+      const craftDrawn = drawSimSprite(ctx, craftKey, pGlider.x, pGlider.y, craftW, {
+        maxH: 54,
+        angle: slopeAng - (aoa - 6) * 0.018,
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
+      });
+      if (!craftDrawn) {
+        const wingSpan = clamp(18 + ar * 1.15, 22, 38);
+        ctx.save();
+        ctx.translate(pGlider.x, pGlider.y);
+        ctx.rotate(slopeAng);
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(26, 0.5);
+        ctx.lineTo(-22, -2.5);
+        ctx.lineTo(-19, 2.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.amber;
+        ctx.beginPath();
+        ctx.ellipse(1, -2.6, wingSpan * 0.36, 3.0, -aoa * 0.35 * DEG, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Vectors on glider (in world coordinates)
       const vScale = 1.3;
@@ -893,8 +932,8 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: false,
-    title: 'Özel Termometre Tasarımı ve Ölçeklendirme (°X – °C – K)',
-    formula: 'C / 100 = (X − X_D) / (X_K − X_D) = (K − 273,15) / 100',
+    title: 'Özel Termometre Tasarımı ve Ölçeklendirme',
+    formula: 'C / 100 = (X − X_D) / (X_K − X_D) = (K − 273) / 100',
     skill: 'FBAB10 • Doğrusal Termometre Ölçeği Kurma ve Birim Dönüştürme',
     outcome: 'Suyun donma ve kaynama noktalarını referans alarak özgün bir °X termometresi ölçeklendirir ve °C / K / °F ile ilişkilendirir.',
     context: 'Termometreler sıvıların genleşmesi gibi doğrusal bir fiziksel özelliğin iki sabit nokta arasına eşit bölünmesiyle oluşturulur.',
@@ -916,16 +955,16 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       { color: '#f59e0b', label: 'Mevcut sıcaklık' }
     ],
     controls: [
-      { id: 'tempC', label: 'Ortam sıcaklığı (T)', min: -40, max: 140, step: 1, default: 37, unit: '°C' },
-      { id: 'xFreeze', label: 'Donma noktası (X_D)', min: -50, max: 50, step: 2, default: 20, unit: '°X' },
-      { id: 'xSpan', label: 'Bölme sayısı (X_K − X_D)', min: 40, max: 200, step: 10, default: 120, unit: 'bölme' },
-      { id: 'tubeArea', label: 'Kılcal boru kesiti (A)', min: 0.5, max: 2.0, step: 0.1, default: 1.0, unit: 'mm²' }
+      { id: 'tempC', label: 'Ortam sıcaklığı', min: -40, max: 140, step: 1, default: 37, unit: '°C' },
+      { id: 'xFreeze', label: 'Donma noktası', min: -50, max: 50, step: 2, default: 20, unit: '°X' },
+      { id: 'xSpan', label: 'Bölme sayısı', min: 40, max: 200, step: 10, default: 120, unit: 'bölme' },
+      { id: 'tubeArea', label: 'Kılcal boru kesiti', min: 0.5, max: 2.0, step: 0.1, default: 1.0, unit: 'mm²' }
     ],
     presets: [
-      { label: 'Fahrenheit Üret (32–212)', values: { tempC: 37, xFreeze: 32, xSpan: 180, tubeArea: 1.0 } },
-      { label: 'Réaumur (0–80)', values: { tempC: 25, xFreeze: 0, xSpan: 80, tubeArea: 1.2 } },
+      { label: 'Fahrenheit Üret', values: { tempC: 37, xFreeze: 32, xSpan: 180, tubeArea: 1.0 } },
+      { label: 'Réaumur', values: { tempC: 25, xFreeze: 0, xSpan: 80, tubeArea: 1.2 } },
       { label: 'Yüksek Duyarlılık', values: { tempC: 37, xFreeze: -20, xSpan: 200, tubeArea: 0.5 } },
-      { label: 'Suyun Donması (0 °C)', values: { tempC: 0, xFreeze: 20, xSpan: 120, tubeArea: 1.0 } }
+      { label: 'Suyun Donması', values: { tempC: 0, xFreeze: 20, xSpan: 120, tubeArea: 1.0 } }
     ],
     probe: {
       question: 'Suyun donma noktasını 20 °X, kaynama noktasını 140 °X gösteren bir termometre 50 °C sıcaklıkta kaç °X okur?',
@@ -973,7 +1012,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         row: [fmt(tempC, 0), fmt(r.tempK, 1), `${fmt(xFreeze, 0)} / ${fmt(r.xBoil, 0)}`, fmt(r.tempX, 1), fmt(r.sensitivity, 2), fmt(r.mmPerC, 2)],
         note: `1 °C değişimde ölçek ${fmt(r.sensitivity, 2)} °X ilerler; +10 °C’lik artışta silikon sıvı boruda Δh = ${fmt(r.mmPerC * 10, 1)} mm yükselir (A = ${fmt(tubeArea, 1)} mm²).`,
         plot: {
-          title: 'Doğrusal Ölçek Karşılaştırması (°X ve °F)',
+          title: 'Doğrusal Ölçek Karşılaştırması',
           xLabel: 'Celsius sıcaklığı (°C)',
           yLabel: 'Okunan değer',
           xMin: -40,
@@ -1209,16 +1248,16 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       { color: '#ef4444', label: 'İçeri verilen ısı (Q_iç)' }
     ],
     controls: [
-      { id: 'roomT', label: 'Oda sıcaklığı (T_oda)', min: 12, max: 30, step: 0.5, default: 18, unit: '°C' },
-      { id: 'setT', label: 'Termostat ayarı (T_H)', min: 18, max: 26, step: 0.5, default: 22, unit: '°C' },
-      { id: 'outT', label: 'Dış sıcaklık (T_C)', min: -15, max: 14, step: 1, default: 5, unit: '°C' },
-      { id: 'qNeed', label: 'Isıtma gücü (Q_iç)', min: 1, max: 8, step: 0.5, default: 4, unit: 'kW' }
+      { id: 'roomT', label: 'Oda sıcaklığı', min: 12, max: 30, step: 0.5, default: 18, unit: '°C' },
+      { id: 'setT', label: 'Termostat ayarı', min: 18, max: 26, step: 0.5, default: 22, unit: '°C' },
+      { id: 'outT', label: 'Dış sıcaklık', min: -15, max: 14, step: 1, default: 5, unit: '°C' },
+      { id: 'qNeed', label: 'Isıtma gücü', min: 1, max: 8, step: 0.5, default: 4, unit: 'kW' }
     ],
     presets: [
-      { label: 'Ilıman Kış (5 °C · Aktif)', values: { roomT: 18, setT: 22, outT: 5, qNeed: 4 } },
-      { label: 'Hedefe Ulaşıldı (Kapalı)', values: { roomT: 24, setT: 22, outT: 5, qNeed: 4 } },
-      { label: 'Sert Ayaz (−12 °C)', values: { roomT: 17, setT: 22, outT: -12, qNeed: 6 } },
-      { label: 'Bahar Akşamı (13 °C)', values: { roomT: 19, setT: 21, outT: 13, qNeed: 3 } }
+      { label: 'Ilıman Kış', values: { roomT: 18, setT: 22, outT: 5, qNeed: 4 } },
+      { label: 'Hedefe Ulaşıldı', values: { roomT: 24, setT: 22, outT: 5, qNeed: 4 } },
+      { label: 'Sert Ayaz', values: { roomT: 17, setT: 22, outT: -12, qNeed: 6 } },
+      { label: 'Bahar Akşamı', values: { roomT: 19, setT: 21, outT: 13, qNeed: 3 } }
     ],
     probe: {
       question: 'COP değeri 4 olan bir ısı pompası odaya 6 kW ısıl güç aktarırken dış ortamdan yaklaşık kaç kW ısı çeker?',

@@ -172,7 +172,13 @@ function buoyancySnapshot(state) {
     eqSubFrac, isAtModelEquilibrium
   };
 }
+function hasOverflowStream(state, overflowL) {
+  if (overflowL <= 0.01) return false;
+  return state._freeDragging ? performance.now() < state.dragPourUntil : state.dripTimer > 0;
+}
+
 function releaseBuoyancyFreeDrag(state) {
+  state.dragPourUntil = 0;
   const volL = Math.max(0.1, Number(state.volL) || 2.0);
   const bSize = buoyancyBlockSize2D(volL);
   const half = bSize * 0.5;
@@ -245,7 +251,7 @@ export const GRADE9_FLUIDS = [
     grade: 9,
     theme: 'Akışkanlar',
     mode: '2d',
-    title: 'Basınç ve Yüzey Alanı (Katı Basıncı)',
+    title: 'Katı Basıncı ve Yüzey Alanı',
     skill: 'FBAB8 • Bilimsel Çıkarım Yapma',
     outcome: 'Basıncı etkileyen değişkenleri belirlemek için kuvvet ve temas alanı ölçümlerini karşılaştırır.',
     context: 'Kar ayakkabısının kara batmaması veya bıçağın keskin yüzeyinin küçük olması gibi günlük olayları sünger zemin üzerindeki çökme miktarını gözlemleyerek incelemek.',
@@ -269,7 +275,7 @@ export const GRADE9_FLUIDS = [
     presets: [
       { label: 'Geniş Taban', values: { mass: 10, area: 0.50, inclineDeg: 0 } },
       { label: 'Dar Taban', values: { mass: 10, area: 0.05, inclineDeg: 0 } },
-      { label: 'Eğik Düzlem (30°)', values: { mass: 12, area: 0.20, inclineDeg: 30 } }
+      { label: 'Eğik Düzlem', values: { mass: 12, area: 0.20, inclineDeg: 30 } }
     ],
     probe: {
       question: 'Yatay sünger zemin üzerindeki bir bloğun kütlesi 2 katına çıkarılıp temas yüzey alanı yarıya indirilirse zemine uyguladığı basınç nasıl değişir?',
@@ -965,17 +971,17 @@ export const GRADE9_FLUIDS = [
         id: 'gravity',
         label: 'Yer Çekimi',
         type: 'select',
-        default: 9.81,
+        default: 10,
         options: [
-          { value: 9.81, label: 'Dünya (9,81 m/s²)' },
+          { value: 10, label: 'Dünya (10 m/s²)' },
           { value: PLANETS.mars.g, label: 'Mars (3,72 m/s²)' },
           { value: 1.62, label: 'Ay (1,62 m/s²)' }
         ]
       }
     ],
     presets: [
-      { label: 'Su (1.0 m)', values: { depth: 1.0, density: 1000, gravity: 9.81 } },
-      { label: 'Cıva (0.76 m)', values: { depth: 0.76, density: 13600, gravity: 9.81 } },
+      { label: 'Su', values: { depth: 1.0, density: 1000, gravity: 10 } },
+      { label: 'Cıva', values: { depth: 0.76, density: 13600, gravity: 10 } },
       { label: 'Ay Yüzeyinde Su', values: { depth: 1.5, density: 1000, gravity: 1.62 } }
     ],
     probe: {
@@ -998,6 +1004,10 @@ export const GRADE9_FLUIDS = [
       state.sloshVel = 0;
     },
     onControlChange(state, key) {
+      if (key === 'depth') {
+        state.depthDyn = clamp(state.depth ?? 1.2, 0.1, 2.0);
+        state.depthVel = 0;
+      }
       if (key === 'density' || key === 'gravity') {
         state.slosh = 0.16;
         state.sloshVel = 0;
@@ -1010,7 +1020,7 @@ export const GRADE9_FLUIDS = [
         state.depthDyn = targetD;
         state.depthVel = 0;
       }
-      const gRatio = clamp((state.gravity || 9.81) / 9.81, 0.15, 1.5);
+      const gRatio = clamp((state.gravity || 10) / 10, 0.15, 1.5);
       const sloshK = 20 * gRatio;
       const h = d / 4;
       for (let i = 0; i < 4; i++) {
@@ -1323,14 +1333,18 @@ export const GRADE9_FLUIDS = [
       ctx.setLineDash([]);
       ctx.restore();
 
-      lab.queueLabel('Eşit Sıvı Seviyesi', -5.8, surfaceY + 0.65, { color: PALETTE.cyan });
+      const isNarrow = lab.width < 700;
+      lab.queueLabel('Eşit Sıvı Seviyesi', isNarrow ? -1.2 : -5.8, isNarrow ? surfaceY - 0.55 : surfaceY + 0.65, { color: PALETTE.cyan });
       for (const [vx, nm] of [[-4.2, 'Geniş'], [-1.2, 'Dar'], [2.45, 'Eğik'], [4.9, 'Huni']]) {
-        lab.queueLabel(nm, vx, 3.24, { color: c.textMuted, plain: true, size: 10 });
+        lab.queueLabel(nm, vx, (isNarrow && nm === 'Huni') ? 2.68 : 3.24, { color: c.textMuted, plain: true, size: 10 });
       }
-      {
-        const pRead = lab.toScreen(-7.2, 4.1);
+      if (!isNarrow) {
+        const pRead = lab.toScreen(-7.2, 4.95);
+        const pGenis = lab.toScreen(-4.2, 3.24);
+        const pillY = Math.min(pRead.y, pGenis.y - 34);
+        const safeY = Math.max(pillY, (lab.insets?.top || 102) + 18);
         const pKPa = (state.depth * state.density * state.gravity) / 1000;
-        drawInstrumentPill(ctx, pRead.x, pRead.y, 'Sıvı Basıncı', `h=${fmt(state.depth, 2)} m · ${fmt(pKPa, 2)} kPa`, {
+        drawInstrumentPill(ctx, pRead.x, safeY, 'Sıvı Basıncı', `h=${fmt(state.depth, 2)} m · ${fmt(pKPa, 2)} kPa`, {
           accent: PALETTE.cyan,
           dark: isDark,
           align: 'left'
@@ -1514,6 +1528,8 @@ export const GRADE9_FLUIDS = [
       lab.registerHandle('depthProbe', probeX, probeY, (wx, wy) => {
         const newDepth = clamp((surfaceY - wy) / mToW, 0.1, 2.0);
         state.depth = Math.round(newDepth * 100) / 100;
+        state.depthDyn = state.depth;
+        state.depthVel = 0;
         const nextY = surfaceY - state.depth * mToW;
         state.probeX = clampProbeX(wx, nextY);
         if (state.syncUI) state.syncUI();
@@ -1588,8 +1604,8 @@ export const GRADE9_FLUIDS = [
     ],
     presets: [
       { label: 'Deniz Seviyesi', values: { altitude: 0, tiltDeg: 0, fluidRho: 13600 } },
-      { label: 'Eğimli Boru (35°)', values: { altitude: 0, tiltDeg: 35, fluidRho: 13600 } },
-      { label: 'Erciyes (4000 m)', values: { altitude: 4000, tiltDeg: 0, fluidRho: 13600 } }
+      { label: 'Eğimli Boru', values: { altitude: 0, tiltDeg: 35, fluidRho: 13600 } },
+      { label: 'Erciyes', values: { altitude: 4000, tiltDeg: 0, fluidRho: 13600 } }
     ],
     probe: {
       question: 'Deniz seviyesinde dikey duran ve sıvı sütunu için yeterince uzun olan Torricelli barometre borusu düşeyle 30° açı yapacak biçimde eğilirse cıva sütununun dikey yüksekliği (h) nasıl değişir?',
@@ -1604,6 +1620,13 @@ export const GRADE9_FLUIDS = [
     },
     init(state) {
       state.t = 0;
+      const b0 = barometerTube(state);
+      state.hDyn = b0.height;
+      state.hVel = 0;
+      state.colDyn = b0.length;
+      state.colVel = 0;
+    },
+    onControlChange(state) {
       const b0 = barometerTube(state);
       state.hDyn = b0.height;
       state.hVel = 0;
@@ -1907,7 +1930,7 @@ export const GRADE9_FLUIDS = [
     theme: 'Akışkanlar',
     mode: '2d',
     supports3D: true,
-    title: 'Kaldırma Kuvvetini Etkileyen Değişkenler (Arşimet İlkesi)',
+    title: 'Kaldırma Kuvvetini Etkileyen Değişkenler',
     skill: 'FBAB7 • Deney Yapma',
     outcome: 'Kaldırma kuvvetinin hangi değişkenlerden etkilendiğini deneyle araştırır.',
     context: 'Bir cismin sıvıda yüzme, askıda kalma ve batma durumlarını özkütle karşılaştırmasıyla incelemek ve dinamometre gerilmesinin daldırma oranıyla nasıl değiştiğini gözlemlemek.',
@@ -1941,12 +1964,12 @@ export const GRADE9_FLUIDS = [
       }
     ],
     presets: [
-      { label: 'Yüzme (Tahta)', values: { volL: 2.0, rhoObj: 600, rhoFluid: 1000, immersion: 100, suspendMode: 'free' } },
+      { label: 'Yüzme', values: { volL: 2.0, rhoObj: 600, rhoFluid: 1000, immersion: 100, suspendMode: 'free' } },
       { label: 'Askıda Kalma', values: { volL: 2.0, rhoObj: 1000, rhoFluid: 1000, immersion: 100, suspendMode: 'free' } },
-      { label: 'Batma (Taş)', values: { volL: 2.0, rhoObj: 2200, rhoFluid: 1000, immersion: 100, suspendMode: 'free' } },
+      { label: 'Batma', values: { volL: 2.0, rhoObj: 2200, rhoFluid: 1000, immersion: 100, suspendMode: 'free' } },
       { label: 'Dinamometre', values: { volL: 2.0, rhoObj: 1800, rhoFluid: 1000, immersion: 75, suspendMode: 'dynamo' } },
       { label: 'Alüminyum Blok', values: { volL: 2.0, rhoObj: 2700, rhoFluid: 1000, immersion: 100, suspendMode: 'dynamo' } },
-      { label: 'Gliserin (1260)', values: { volL: 2.0, rhoObj: 1260, rhoFluid: 1260, immersion: 100, suspendMode: 'free' } }
+      { label: 'Gliserin', values: { volL: 2.0, rhoObj: 1260, rhoFluid: 1260, immersion: 100, suspendMode: 'free' } }
     ],
     probe: {
       question: 'Ağırlığı 20 N olan bir tahta blok su yüzeyinde dengede yüzmektedir. Suyun bloğa uyguladığı kaldırma kuvveti kaç N’dur?',
@@ -1967,6 +1990,7 @@ export const GRADE9_FLUIDS = [
       state.freePos = buoyancyYToPos(BUOY_WATER_Y + bSize * 0.5 + BUOY_AIR_GAP, BUOY_WATER_Y, floorCenterY, bSize);
       state.freeVy = 0;
       state._freeTarget = buoyancyTargetPos(state);
+      state.dragPourUntil = 0;
       state._freeDragging = false;
       state._drag3DX = null;
       state._drag3DY = null;
@@ -2261,7 +2285,7 @@ export const GRADE9_FLUIDS = [
       const T = snap.T;
       const Nfloor = snap.N;
       const overflowH = clamp((snap.overflowL / 4.0) * 2.2, 0, 2.2);
-      const isDripping = snap.overflowL > 0.02 && (state.dripTimer || 0) > 0;
+      const isDripping = hasOverflowStream(state, snap.overflowL);
 
       // Subtle dashed drop-zone target above the main tank mouth while block is on bench or dragged in free mode
       if (!snap.suspended && (snap.onBench || state._freeDragging)) {
@@ -2591,6 +2615,7 @@ export const GRADE9_FLUIDS = [
           else if (tx < 5.1 + half + 0.08) minY = (groundY + 2.6) + half + 0.08;
           const ty = clamp(wy, minY, 4.35);
           state._freeDragging = true;
+          state.dripTimer = 0;
           state._gentleDrop = false;
           state._drag3DX = null;
           state._drag3DY = null;
@@ -2606,9 +2631,9 @@ export const GRADE9_FLUIDS = [
             state.maxSubL = sol.newMaxSubL;
             state._lastDisplaced = sol.newMaxSubL;
             state.freePos = buoyancyYToPos(ty, waterY, floorCenterY, bSize);
-            state.dripTimer = sol.newMaxSubL > prevMax + 1e-4 ? 0.20 : 0;
+            state.dragPourUntil = sol.newMaxSubL > prevMax + 1e-4 ? performance.now() + 200 : 0;
           } else {
-            state.dripTimer = 0;
+            state.dragPourUntil = 0;
           }
         }, {
           radius: 24,
@@ -2795,6 +2820,7 @@ export const GRADE9_FLUIDS = [
             dy2 = lerp(BUOY_GROUND_Y + half2, BUOY_TANK_TOP + half2, clamp(uy, 0, 1.6));
           }
           st._freeDragging = true;
+          st.dripTimer = 0;
           st._gentleDrop = false;
           st._drag3DX = tx3;
           st._drag3DY = ty3;
@@ -2810,9 +2836,9 @@ export const GRADE9_FLUIDS = [
             st.maxSubL = sol.newMaxSubL;
             st._lastDisplaced = sol.newMaxSubL;
             st.freePos = buoyancyYToPos(dy2, BUOY_WATER_Y, floorCenterY, bSize);
-            st.dripTimer = sol.newMaxSubL > prevMax + 1e-4 ? 0.20 : 0;
+            st.dragPourUntil = sol.newMaxSubL > prevMax + 1e-4 ? performance.now() + 200 : 0;
           } else {
-            st.dripTimer = 0;
+            st.dragPourUntil = 0;
           }
         },
         onRelease: () => (dragGate.state ? releaseBuoyancyFreeDrag(dragGate.state) : undefined)
@@ -2919,7 +2945,7 @@ export const GRADE9_FLUIDS = [
       const receivedHeight = snap.overflowL / 4 * 1.16;
       ctx.cup.fluid.position.y = ctx.cupY + 0.07 + receivedHeight * 0.5;
       ctx.cup.fluid.scale.y = Math.max(0.001, receivedHeight);
-      const overflow = (state.dripTimer || 0) > 0 && snap.overflowL > 0.01;
+      const overflow = hasOverflowStream(state, snap.overflowL);
       ctx.drip.visible = overflow;
       if (overflow) orientCylinderSegment(vp.THREE, ctx.drip, ctx.cupX - 0.10, waterTop - 0.20, 0, ctx.cupX - 0.10, ctx.cupY + 0.07 + receivedHeight, 0);
       ctx.block.scale.setScalar(side);
@@ -3021,7 +3047,7 @@ export const GRADE9_FLUIDS = [
     theme: 'Akışkanlar',
     mode: '2d',
     supports3D: true,
-    title: 'Akışkanlarda Sürat–Basınç İlişkisi: Bernoulli İlkesi (Venturi Borusu)',
+    title: 'Akışkanlarda Sürat ve Basınç İlişkisi',
     skill: 'FBAB10 • Tümevarımsal Akıl Yürütme',
     outcome: 'Bir akışkanın sürati ile basıncı arasındaki ilişkiyi farklı kesitlerde araştırır.',
     context: 'Venturi akış ölçerde boru daraldığında çeper basıncının ve suyun süratinin nasıl değişeceğini tahmin edin, sonra ölçüm göstergelerini okuyun.',

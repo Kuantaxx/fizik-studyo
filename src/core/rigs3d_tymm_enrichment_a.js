@@ -1,6 +1,8 @@
+import { monochordBody, brickSection } from './apparatus_detail.js';
+import { airframe } from './transport_models.js';
 import { solveScaledVectors, solveWallThermal } from '../sims/grade9/enrichment_tymm.js';
 import { solveLighting } from '../sims/grade10/enrichment_tymm_extra.js';
-import { solveGlider } from '../sims/grade9/enrichment_tymm_extra.js';
+import { solveGlider, GLIDE_SECONDS, ROUTE_SECONDS } from '../sims/grade9/enrichment_tymm_extra.js';
 import { solveWheatstone, solveTempResistance, solveString } from '../sims/grade10/enrichment_tymm.js';
 /**
  * Bespoke 3D Apparatus Rigs — Enrichment (*-zengin) TYMM Experiments (Grades 9–10, 14 Rigs)
@@ -94,14 +96,14 @@ function makeHud(vp, parent, pos, w = 2.6, h = 0.68) {
         g.textAlign = 'left';
         g.fillStyle = '#94a3b8';
         g.font = '700 20px system-ui, sans-serif';
-        g.fillText(title, 22, 38, g.canvas.width - 44);
+        g.fillText(title, 22, 38, cw - 44);
         g.fillStyle = '#f8fafc';
         g.font = '700 30px system-ui, monospace';
-        g.fillText(line1, 22, line2 ? 78 : 90, g.canvas.width - 44);
+        g.fillText(line1, 22, line2 ? 78 : 90, cw - 44);
         if (line2) {
           g.fillStyle = accent;
           g.font = '600 21px system-ui, monospace';
-          g.fillText(line2, 22, 112, g.canvas.width - 44);
+          g.fillText(line2, 22, 112, cw - 44);
         }
       });
     }
@@ -242,7 +244,7 @@ function decorateEnrichARig3D(vp, root, code) {
       const tTex = makeRigCanvasTex(vp, 128, 512, (g, w, h) => {
         g.fillStyle = '#f8fafc'; g.fillRect(0, 0, w, h);
         g.fillStyle = hex; g.fillRect(0, 0, w, 46);
-        g.fillStyle = '#ffffff'; g.font = '800 30px monospace'; g.textAlign = 'center'; g.fillText(unit, w * 0.5, 33);
+        g.fillStyle = hex === '#f59e0b' ? '#0f172a' : '#ffffff'; g.font = '800 30px monospace'; g.textAlign = 'center'; g.fillText(unit, w * 0.5, 33);
         g.fillStyle = '#1e293b';
         for (let i = 0; i <= 20; i++) {
           const y = h - 42 - (i / 20) * (h - 110);
@@ -393,6 +395,7 @@ function decorateEnrichARig3D(vp, root, code) {
     if (wTex) {
       const bw = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(3.66, 1.78)), customMat(vp, { map: wTex, roughness: 0.72 }));
       bw.position.set(-0.6, 1.06, -0.974);
+      bw.userData.backingPanel = true;
       root.add(bw);
     }
     addRiserA(vp, root, -2.44, 0.12, 1.98, 1.02, 0.036);
@@ -655,7 +658,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const hdg = clamp(st.heading ?? 35, 0, 360);
       const turn = clamp(st.turnAngle ?? 90, -180, 180);
       const min = clamp(st.tripMin ?? 20, 10, 60);
-      c.phase = ((st.t || 0) % 6.4) / 6.4;
+      c.phase = clamp((st.t || 0) / ROUTE_SECONDS, 0, 1);
       const distKm = spd * (min / 60);
       const segU = clamp(0.42 + distKm * 0.0045, 0.42, 0.92);
       const a1 = deg2rad(90 - hdg);
@@ -693,15 +696,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const pathLine = makeSeg(vp, root, 0x38bdf8, 0.018, 0.58);
       root.add(runway, hill, beacon);
       const glider = new THREE.Group();
-      const fuse = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.05, 0.022, 0.92, 14)), customMat(vp, { color: 0xf8fafc, roughness: 0.25 }));
-      fuse.rotation.z = Math.PI / 2;
-      const wing = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.22, 0.025, 1.0)), customMat(vp, { color: 0x38bdf8, roughness: 0.22, metalness: 0.18 }));
-      wing.position.set(0.06, 0.04, 0);
-      const tailH = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.11, 0.018, 0.38)), customMat(vp, { color: 0xf59e0b }));
-      tailH.position.set(-0.42, 0.03, 0);
-      const tailV = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.14, 0.18, 0.02)), customMat(vp, { color: 0xf59e0b }));
-      tailV.position.set(-0.41, 0.12, 0);
-      glider.add(fuse, wing, tailH, tailV);
+      const wing = airframe(vp,glider);
       root.add(glider);
       const liftA = makeArrow(vp, root, 0x10b981, 0.026, 0.068);
       const dragA = makeArrow(vp, root, 0xef4444, 0.026, 0.068);
@@ -713,7 +708,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const aoa = clamp(st.aoa ?? 6, 0, 14);
       const ar = clamp(st.aspectRatio ?? 10, 4, 16);
       const cd0 = clamp(st.cd0 ?? 0.025, 0.015, 0.06);
-      c.phase = ((st.t || 0) % 4.6) / 4.6;
+      c.phase = clamp((st.t || 0) / GLIDE_SECONDS, 0, 1);
       const { cl, cd, ld, rangeM } = solveGlider(h, aoa, ar, cd0);
       const y0 = 0.25 + (h / 30) * 2.15;
       c.hill.scale.y = y0;
@@ -875,6 +870,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       const ins = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1, h, d)), insMat);
       const stucco = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.18, h, d)), customMat(vp, { color: 0xcbd5e1, roughness: 0.78 }));
       for (const m of [plaster, brick, ins, stucco]) { m.position.y = h * 0.5; root.add(m); }
+      brickSection(vp,brick);
       root.add(inGlow, outGlow);
       const arrows = [0.55, 1.05, 1.55].map((y) => {
         const a = makeArrow(vp, root, 0xf97316, 0.04, 0.095);
@@ -882,7 +878,7 @@ export function createTymmEnrichmentRig3DA(sim) {
         return a;
       });
       const hud = makeHud(vp, root, [0, 2.68, 0], 2.7, 0.68);
-      setCam(vp, 0.35, 2.05, 5.25, 0, 1.05, 0);
+      setCam(vp, 1.16, 3.72, 6.15, 0, 1.12, 0);
       return { inGlow, outGlow, plaster, brick, ins, insMat, stucco, arrows, hud };
     }, (vp, c, st) => {
       const { mat: key, insCm, tOut } = st;
@@ -1129,9 +1125,27 @@ export function createTymmEnrichmentRig3DA(sim) {
       floor.position.set(-0.6, 0.06, 0);
       const back = new THREE.Mesh(vp.track(new THREE.BoxGeometry(3.8, 1.95, 0.12)), customMat(vp, { color: 0x1e293b, roughness: 0.8 }));
       back.position.set(-0.6, 1.04, -1.04);
-      const roof = new THREE.Mesh(vp.track(new THREE.BoxGeometry(3.96, 0.12, 2.3)), pbrMat(vp, 'steel'));
-      roof.position.set(-0.6, 2.02, 0);
-      root.add(floor, back, roof);
+      back.userData.backingPanel = true;
+      // Open luminaire rack: leave the room visible from above. The four
+      // narrow supply rails align with the lamp rows and meet the side frames.
+      root.add(floor, back);
+      const railMat = pbrMat(vp, 'steel');
+      const frameMat = pbrMat(vp, 'darkSteel');
+      const sideGeo = vp.track(new THREE.BoxGeometry(0.08, 0.12, 2.30));
+      const rimGeo = vp.track(new THREE.BoxGeometry(3.80, 0.12, 0.08));
+      const rowGeo = vp.track(new THREE.BoxGeometry(3.80, 0.05, 0.045));
+      for (const sign of [-1, 1]) {
+        const side = new THREE.Mesh(sideGeo, frameMat);
+        const rim = new THREE.Mesh(rimGeo, frameMat);
+        side.position.set(-0.6 + sign * 1.94, 2.02, 0);
+        rim.position.set(-0.6, 2.02, sign * 1.11);
+        root.add(side, rim);
+      }
+      for (let row = 0; row < 4; row++) {
+        const rail = new THREE.Mesh(rowGeo, railMat);
+        rail.position.set(-0.6, 2.005, -0.68 + row * 0.45);
+        root.add(rail);
+      }
       const pods = [];
       const pGeo = vp.track(new THREE.SphereGeometry(0.11, 14, 12));
       for (let i = 0; i < 20; i++) {
@@ -1397,7 +1411,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       return { topY, pendPivot, cord, bob, spr, weight, hud, t: 0 };
     }, (vp, c, st, dt) => {
       const L = clamp(st.length ?? 1, 0.2, 2.4);
-      const g = clamp(st.gravity ?? 9.8, 1.6, 15);
+      const g = clamp(st.gravity ?? 10, 1.6, 15);
       const m = clamp(st.mass ?? 1, 0.2, 3);
       const k = clamp(st.springK ?? 40, 10, 100);
       c.t = st.t || 0;
@@ -1441,6 +1455,7 @@ export function createTymmEnrichmentRig3DA(sim) {
       setSeg(THREE, dropCord, 2.60, 0.78, 0, 2.60, 0.16, 0);
       const weight = addCalibratedMass(vp, root, 2.60, 0.0, 0, 0.38, 0.34, 0.34, 0xd6b05c);
       root.add(box, hole, nutL, bridge, pulley);
+      monochordBody(vp,root);
       const segs = [];
       const sGeo = vp.track(new THREE.SphereGeometry(0.036, 10, 8));
       const sMat = customMat(vp, { color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.45 });
@@ -1458,7 +1473,7 @@ export function createTymmEnrichmentRig3DA(sim) {
         nodes.push(nd);
       }
       const hud = makeHud(vp, root, [-0.15, 2.15, -0.35], 2.75, 0.68);
-      setCam(vp, 0.1, 2.05, 5.25, 0, 0.75, 0);
+      setCam(vp, .6, 3.42, 5.7, 0, .91, 0);
       return { bridge, tailCord, weight, segs, sMat, nodes, hud, phase: 0 };
     }, (vp, c, st, dt) => {
       const { length: L, tension: T } = st;

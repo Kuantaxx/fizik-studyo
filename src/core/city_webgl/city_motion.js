@@ -1,3 +1,4 @@
+import { shorelineEdges, trees, benches, solarSite, quayEast } from './district_layout.js';
 import { stations } from './stations.js';
 
 // SI units. The car and cycles are approximated by three discs along their body.
@@ -32,7 +33,7 @@ export const PROFILES = [
     offset: 1.15,
     wheelbase: 2.58,
     drive: 4.6,
-    brake: 9,
+    brake: 12,
     coast: 0.16,
     drag: 0.003,
     max: 28,
@@ -52,20 +53,26 @@ export function cityWalls(destinations) {
   // Campus footprints, east quay, the walkway to the awards room and the railings.
   for (const dest of destinations) if (dest.pos) wall(dest.pos[0], dest.pos[2], 22, 22);
   wall(-206, 0, 2, 500);
-  wall(255, 0, 2, 500);
-  wall(0, -216, 600, 2);
+  wall(quayEast + 1, 0, 2, 500);
+  wall(0, -254, 600, 2);
   wall(0, 176, 600, 2);
-  wall(221, 164, 66, 28);
-  wall(221, -207, 24, 18);
-  wall(198, -190, 23, 20);
-  wall(244, -190, 23, 20);
-  wall(188, -80, 1, 204);
-  wall(188, 100, 1, 132);
+  // North & south forest-connected Avrasya tunnel guardrails.
+  wall(215.35, -210, 0.35, 60);
+  wall(226.65, -206, 0.35, 52);
+  wall(244.5, -247.65, 58, 0.35);
+  wall(250, -236.35, 47, 0.35);
+  wall(200.5, 161.65, 52, 0.35);
+  wall(200.5, 150.35, 30, 0.35);
+  wall(174.35, 117, 0.35, 79);
+  wall(185.65, 114, 0.35, 72);
+  wall(152, 66.35, 67, 0.35);
+  wall(146.5, 77.65, 56, 0.35);
+  for (const { x, z, width, depth } of shorelineEdges) wall(x, z, width || 0.5, depth || 0.5);
   for (const { x, z } of stations) wall(x, z, 21, 24);
   for (let i = 0; i < 21; i++) wall(213.3, i * 16 - 174, 0.32, 0.32);
-  for (let i = 0; i < 20; i++) wall(252, i * 16 - 168, 0.72, 0.72);
-  for (let i = 0; i < 8; i++) wall(194, i * 40 - 135, 3, 0.8);
-  for (const x of [235, 243]) wall(x, -15, 0.25, 0.25);
+  for (const [x, z] of trees) wall(x, z, 0.72, 0.72);
+  for (const [x, z] of benches) wall(x, z, 3, 0.8);
+  for (const side of [-1, 1]) wall(solarSite[0] + 4 * side, solarSite[1], 0.25, 0.25);
   return boxes;
 }
 
@@ -164,6 +171,12 @@ function circleHit(hit, px, pz, dx, dz, radius, obstacle) {
 
 // Relative to the Kordon paving. Round the edges over the contact patch.
 export function roadHeight(x, z) {
+  const onNorthTunnel = Math.abs(x - 221) <= 5.7 && z >= -247.5 && z < -179.5;
+  const onNorthForest = Math.abs(z + 242) <= 5.7 && x >= 215.5 && x <= 273.5;
+  const onSouthBay = Math.abs(z - 156) <= 5.7 && x >= 174.5 && x <= 226.7;
+  const onSouthTunnel = Math.abs(x - 180) <= 5.7 && z >= 66.5 && z <= 161.5;
+  const onSouthForest = Math.abs(z - 72) <= 5.7 && x >= 118.5 && x <= 185.5;
+  if (onNorthTunnel || onNorthForest || onSouthBay || onSouthTunnel || onSouthForest) return 0.06;
   if (z < -179.5 || z > 149.5) return 0;
   const d = Math.abs(x - 221);
   const lane = 0.06 * clamp((5.64 - d) / 0.26, 0, 1);
@@ -302,6 +315,8 @@ function slide(body, dx, dz, p, boxes, circles, previousYaw, elapsed) {
       const rebound = approachSpeed > 2 && !obstacle?.car ? 0.075 : 0;
       const closing = Math.max(0, approachSpeed - (obstacle?.car ? 0.5 * Math.max(0, obstacleN) : 0));
       const impulse = (closing * (1 + rebound)) / (1 + (arm * arm) / inertia);
+      const beforeSpeed = body.speed,
+        beforeSide = body.sideways;
       body.speed += impulse * forwardN;
       body.sideways += impulse * sideN;
       body.spin = clamp(body.spin + ((impulse * arm) / inertia) * clamp(closing / 2, 0, 1), -2.6, 2.6);
@@ -310,6 +325,20 @@ function slide(body, dx, dz, p, boxes, circles, previousYaw, elapsed) {
       const friction = clamp(slip, -0.16 * impulse, 0.16 * impulse);
       body.speed -= friction * sideN;
       body.sideways += friction * forwardN;
+      if (approachSpeed > 2 && impulse > 0) {
+        // Translational change of the player's model, including tangential
+        // contact. This is not the energy dissipated by the whole system.
+        const mass = 1200;
+        const from = Math.hypot(beforeSpeed, beforeSide),
+          to = Math.hypot(body.speed, body.sideways);
+        body.contact = {
+          mass,
+          from,
+          to,
+          deltaP: mass * Math.hypot(body.speed - beforeSpeed, body.sideways - beforeSide),
+          deltaK: (mass * (to * to - from * from)) / 2
+        };
+      }
       if (Math.abs(body.speed) < 1e-8) body.speed = 0;
       dx = (c * body.sideways - s * body.speed) * dt;
       dz = (-s * body.sideways - c * body.speed) * dt;
@@ -345,6 +374,7 @@ export function createMotion(boxes) {
       steer: 0,
       slip: 0,
       impact: 0,
+      contact: null,
       sideways: 0,
       spin: 0,
       braking: false,

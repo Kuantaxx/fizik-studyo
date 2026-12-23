@@ -282,14 +282,14 @@ export function updateSpectrumTube3D(view, device, item) {
  * ========================================================================== */
 
 export const SOLID_MATERIALS = {
-  ybco: { name: 'YBCO (Süper İletken)', kind: 'superconductor', color: '#334155', accent: '#38bdf8', tc: 92, bc0: 1.8, eg: 0, r300: 12 },
-  niobium: { name: 'Niyobyum (Süper İletken)', kind: 'superconductor', color: '#64748b', accent: '#22d3ee', tc: 9.25, bc0: 0.2, eg: 0, r300: 2.5 },
-  silicon: { name: 'Saf Silisyum (i-Si)', kind: 'semiconductor', color: '#475569', accent: '#f59e0b', eg: 1.12, r300: 240 },
-  silicon_n: { name: 'N-Tipi Silisyum (P katkılı)', kind: 'semiconductor', doping: 'n', color: '#1e3a5f', accent: '#38bdf8', eg: 1.12, r300: 18 },
-  silicon_p: { name: 'P-Tipi Silisyum (B katkılı)', kind: 'semiconductor', doping: 'p', color: '#4c1d3d', accent: '#f472b6', eg: 1.12, r300: 24 },
-  germanium: { name: 'Germanyum (Yarı İletken)', kind: 'semiconductor', color: '#52525b', accent: '#fb923c', eg: 0.67, r300: 68 },
-  copper: { name: 'Bakır (Metal)', kind: 'metal', color: '#c87542', accent: '#fb923c', eg: 0, r300: 1.68, alpha: 0.0039 },
-  quartz: { name: 'Kuartz (Yalıtkan)', kind: 'insulator', color: '#94a3b8', accent: '#cbd5e1', eg: 9.0, r300: 1e9 },
+  ybco: { name: 'YBCO Süper İletken', kind: 'superconductor', color: '#334155', accent: '#38bdf8', tc: 92, bc0: 1.8, eg: 0, r300: 12 },
+  niobium: { name: 'Niyobyum Süper İletken', kind: 'superconductor', color: '#64748b', accent: '#22d3ee', tc: 9.25, bc0: 0.2, eg: 0, r300: 2.5 },
+  silicon: { name: 'Saf Silisyum', kind: 'semiconductor', color: '#475569', accent: '#f59e0b', eg: 1.12, r300: 240 },
+  silicon_n: { name: 'N-Tipi Silisyum', kind: 'semiconductor', doping: 'n', color: '#1e3a5f', accent: '#38bdf8', eg: 1.12, r300: 18 },
+  silicon_p: { name: 'P-Tipi Silisyum', kind: 'semiconductor', doping: 'p', color: '#4c1d3d', accent: '#f472b6', eg: 1.12, r300: 24 },
+  germanium: { name: 'Germanyum', kind: 'semiconductor', color: '#52525b', accent: '#fb923c', eg: 0.67, r300: 68 },
+  copper: { name: 'Bakır', kind: 'metal', color: '#c87542', accent: '#fb923c', eg: 0, r300: 1.68, alpha: 0.0039 },
+  quartz: { name: 'Kuartz', kind: 'insulator', color: '#94a3b8', accent: '#cbd5e1', eg: 9.0, r300: 1e9 },
 };
 
 export function createSolidState() {
@@ -583,9 +583,9 @@ export function renderSolidState3D(view, state) {
  * ========================================================================== */
 
 export const NUCLEAR_SOURCES = {
-  alpha: { name: 'Polonyum-210 (α)', symbol: 'α', color: '#f97316', halfLife: 12, activity: 1200 },
-  beta: { name: 'Stronsiyum-90 (β⁻)', symbol: 'β⁻', color: '#38bdf8', halfLife: 16, activity: 1000 },
-  gamma: { name: 'Kobalt-60 (γ)', symbol: 'γ', color: '#c084fc', halfLife: 24, activity: 900 },
+  alpha: { name: 'Polonyum-210', symbol: 'α', color: '#f97316', halfLife: 12, activity: 1200 },
+  beta: { name: 'Stronsiyum-90', symbol: 'β⁻', color: '#38bdf8', halfLife: 16, activity: 1000 },
+  gamma: { name: 'Kobalt-60', symbol: 'γ', color: '#c084fc', halfLife: 24, activity: 900 },
 };
 
 export const NUCLEAR_SHIELDS = {
@@ -863,12 +863,12 @@ export function renderNuclear3D(view, state) {
  * ========================================================================== */
 
 export const PARTICLE_SPECIES = {
-  proton: { name: 'Proton (p⁺)', symbol: 'p⁺', q: +1, massU: 1.0073, color: '#f97316' },
-  deuteron: { name: 'Döteron (²H⁺)', symbol: '²H⁺', q: +1, massU: 2.0141, color: '#facc15' },
-  alpha: { name: 'Alfa (α²⁺)', symbol: 'α²⁺', q: +2, massU: 4.0015, color: '#4ade80' },
-  electron: { name: 'Elektron (e⁻)', symbol: 'e⁻', q: -1, massU: 0.0005486, color: '#38bdf8' },
-  positron: { name: 'Pozitron (e⁺)', symbol: 'e⁺', q: +1, massU: 0.0005486, color: '#f472b6' },
-  neutron: { name: 'Nötron (n⁰)', symbol: 'n⁰', q: 0, massU: 1.0087, color: '#cbd5e1' },
+  proton: { name: 'Proton', symbol: 'p⁺', q: +1, massU: 1.0073, color: '#f97316' },
+  deuteron: { name: 'Döteron', symbol: '²H⁺', q: +1, massU: 2.0141, color: '#facc15' },
+  alpha: { name: 'Alfa', symbol: 'α²⁺', q: +2, massU: 4.0015, color: '#4ade80' },
+  electron: { name: 'Elektron', symbol: 'e⁻', q: -1, massU: 0.0005486, color: '#38bdf8' },
+  positron: { name: 'Pozitron', symbol: 'e⁺', q: +1, massU: 0.0005486, color: '#f472b6' },
+  neutron: { name: 'Nötron', symbol: 'n⁰', q: 0, massU: 1.0087, color: '#cbd5e1' },
 };
 
 export function createPlasmaState() {
@@ -923,35 +923,42 @@ export function evaluatePlasma(state) {
     const q = sp.q * E_CHARGE;
     // Relativistic speed for electrons/positrons, classical for heavy ions
     let speed;
+    let gamma = 1;
     if (sp.q === 0) {
       speed = Math.sqrt((2 * E_CHARGE * V) / m); // nominal neutron beam speed matching proton scale
     } else {
       const restE = m * C_LIGHT * C_LIGHT;
-      const gamma = 1 + (Math.abs(q) * V) / restE;
+      gamma = 1 + (Math.abs(q) * V) / restE;
       speed = C_LIGHT * Math.sqrt(Math.max(0, 1 - 1 / (gamma * gamma)));
     }
-    const radiusM = (sp.q !== 0 && Math.abs(B) > 1e-4) ? (m * speed) / (Math.abs(q) * Math.abs(B)) : Infinity;
-    const cyclotronMHz = (sp.q !== 0) ? (Math.abs(q) * Math.abs(B)) / (2 * Math.PI * m) / 1e6 : 0;
+    const mEff = m * gamma;
+    const radiusM = (sp.q !== 0 && Math.abs(B) > 1e-4) ? (mEff * speed) / (Math.abs(q) * Math.abs(B)) : Infinity;
+    const cyclotronMHz = (sp.q !== 0) ? (Math.abs(q) * Math.abs(B)) / (2 * Math.PI * mEff) / 1e6 : 0;
 
-    // Integrate Lorentz trajectory with RK4 inside chamber
+    // Integrate Lorentz trajectory with adaptive-substepped RK4 inside chamber
     let x = 0, y = 0, vx = speed, vy = 0;
     const pts = [{ x: chamber.x0, y: chamber.cy }];
     const dt = (1.65 / Math.max(1e4, speed)) / 240;
-    const qOverM = q / m;
+    const qOverM = q / mEff;
+    const omega = Math.abs(qOverM * B);
+    const subSteps = Math.max(1, Math.min(32, Math.ceil((omega * dt) / 0.18)));
+    const subDt = dt / subSteps;
     const accel = (vx_, vy_) => ({
       ax: qOverM * (vy_ * B),
       ay: qOverM * (E - vx_ * B),
     });
 
     for (let step = 0; step < 360; step++) {
-      const k1 = accel(vx, vy);
-      const k2 = accel(vx + 0.5 * dt * k1.ax, vy + 0.5 * dt * k1.ay);
-      const k3 = accel(vx + 0.5 * dt * k2.ax, vy + 0.5 * dt * k2.ay);
-      const k4 = accel(vx + dt * k3.ax, vy + dt * k3.ay);
-      vx += (dt / 6) * (k1.ax + 2 * k2.ax + 2 * k3.ax + k4.ax);
-      vy += (dt / 6) * (k1.ay + 2 * k2.ay + 2 * k3.ay + k4.ay);
-      x += vx * dt;
-      y += vy * dt;
+      for (let sub = 0; sub < subSteps; sub++) {
+        const k1 = accel(vx, vy);
+        const k2 = accel(vx + 0.5 * subDt * k1.ax, vy + 0.5 * subDt * k1.ay);
+        const k3 = accel(vx + 0.5 * subDt * k2.ax, vy + 0.5 * subDt * k2.ay);
+        const k4 = accel(vx + subDt * k3.ax, vy + subDt * k3.ay);
+        vx += (subDt / 6) * (k1.ax + 2 * k2.ax + 2 * k3.ax + k4.ax);
+        vy += (subDt / 6) * (k1.ay + 2 * k2.ay + 2 * k3.ay + k4.ay);
+        x += vx * subDt;
+        y += vy * subDt;
+      }
       const px = chamber.x0 + x * pxPerMeter;
       const py = chamber.cy - y * pxPerMeter;
       pts.push({ x: px, y: py });

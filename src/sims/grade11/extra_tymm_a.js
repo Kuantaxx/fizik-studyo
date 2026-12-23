@@ -5,6 +5,7 @@
  */
 import { CONST, clamp, lerp, deg2rad, rad2deg, fmt, sci, rk4Step, solveDryFriction, bankedTurnBalance, inductionCoilState, electromagnetState } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { addFieldBench3D, addFieldRotorStand3D } from '../../core/rigs3d_g11.js';
 import { addBench, addBindingPostPair, addContactAO, addDialGauge, addInstrumentDisplay, addJumperCable, addLabPowerSupply, customMat, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
 
@@ -355,8 +356,22 @@ export const GRADE11_EXTRA_A = [
         lab.drawBlock(craneX, magnetY - 0.18, 0.78, 0.88, { color: steel });
         lab.drawCopperCoil(craneX, magnetY - 0.16, 0.82, 0.56, visibleTurns);
         lab.drawBlock(craneX, magnetBottom + 0.1, 1.72, 0.26, { color: active ? '#0284c7' : '#364655' });
-        const feY = canLift ? magnetBottom - 0.18 : -2.21;
-        lab.drawBlock(craneX, feY, 1.38 + clamp((loadKg - 600) / 3000, -0.25, 0.35), 0.38, { color: '#475569', label: `${loadKg} kg Fe`, angleRad: canLift ? 0 : -0.05 });
+        const feY = canLift ? magnetBottom - 0.02 : -2.47;
+        const pScrap = lab.toScreen(craneX, feY);
+        const scrapW = clamp((2.15 + clamp((loadKg - 600) / 2800, -0.22, 0.42)) * lab.scale, 86, 178);
+        const scrapDrawn = drawSimSprite(ctx, 'scrap_car', pScrap.x, pScrap.y, scrapW, {
+          maxH: clamp(0.92 * lab.scale, 36, 76),
+          anchorY: canLift ? 'top' : 'bottom',
+          angle: canLift ? 0 : -0.05,
+          shadow: true,
+          shadowBlur: 9,
+          shadowOffsetY: 3
+        });
+        if (!scrapDrawn) {
+          lab.drawBlock(craneX, canLift ? magnetBottom - 0.18 : -2.21, 1.38 + clamp((loadKg - 600) / 3000, -0.25, 0.35), 0.38, { color: '#475569', label: `${loadKg} kg Fe`, angleRad: canLift ? 0 : -0.05 });
+        } else {
+          lab.queueLabel(`${loadKg} kg Fe`, craneX + 1.55, canLift ? magnetBottom - 0.45 : -2.02, { color: PALETTE.amber, size: 10.2, bold: true });
+        }
         for (const [x, y, width, angle] of [[-1.58, -2.33, 0.78, 0.14], [1.46, -2.34, 0.72, -0.15], [2.15, -2.34, 0.38, 0.18]]) {
           lab.drawBlock(x, y, width, 0.23, { color: '#64748b', angleRad: angle });
         }
@@ -493,7 +508,7 @@ export const GRADE11_EXTRA_A = [
         headers: ['Düzenek', 'Akım (A)', 'Sarım', 'F_m (kN)', 'Eşik (kN)', 'Sonuç'],
         row: [crane ? 'Vinç' : 'Röle', fmt(I, 1), N, fmt(fMagN / 1000, 2), fmt(threshN / 1000, 2), result],
         plot: {
-          title: 'Manyetik Çekme Kuvveti – Amper-Sarım (N·I)',
+          title: 'Manyetik Çekme Kuvveti – Amper-Sarım',
           xLabel: 'Amper-Sarım (A·sarım)',
           yLabel: 'Kuvvet (kN)',
           xMin: 0,
@@ -557,13 +572,13 @@ export const GRADE11_EXTRA_A = [
       { label: 'Statik Denge', values: { fApp: 20, m: 5, muS: 0.6, muK: 0.35, contactFace: 'wide' } },
       { label: 'Kopma Eşiği', values: { fApp: 29, m: 5, muS: 0.6, muK: 0.35, contactFace: 'wide' } },
       { label: 'Kinetik Kayma', values: { fApp: 35, m: 5, muS: 0.6, muK: 0.35, contactFace: 'wide' } },
-      { label: 'Dar Yüzey (A)', values: { fApp: 35, m: 5, muS: 0.6, muK: 0.35, contactFace: 'narrow' } }
+      { label: 'Dar Yüzey', values: { fApp: 35, m: 5, muS: 0.6, muK: 0.35, contactFace: 'narrow' } }
     ],
     probe: {
       question: 'Yatay düzlemdeki 5 kg\'lık cisme (statik katsayı 0,6, kinetik katsayı 0,4, yer çekimi ivmesi 10 m/s²) yatay 20 N kuvvet uygulanıyor. Cisme etki eden sürtünme kuvveti kaç Newton\'dur?',
       options: ['0 N', '20 N', '30 N', '50 N'],
       correct: 1,
-      explanation: 'Statik sürtünmenin maksimum değeri 30 N\'dur. Uygulanan 20 N kuvvet eşiği aşamadığı için cisim durur ve statik sürtünme kuvveti uygulanan kuvvete eşit (20 N) olur. (Simülasyon sahnesi g = 9,81 m/s² ile fₛ,max = 29,4 N hesaplar.)'
+      explanation: 'Statik sürtünmenin maksimum değeri 30 N\'dur. Uygulanan 20 N kuvvet eşiği aşamadığı için cisim durur ve statik sürtünme kuvveti uygulanan kuvvete eşit (20 N) olur.'
     },
     init(st) {
       st.x = -2.0;
@@ -637,10 +652,10 @@ export const GRADE11_EXTRA_A = [
       }
       ctx.restore();
 
-      // A force threshold scale gives the pull test its own instrument face.
+      // A force threshold scale gives the pull test its own instrument face (centered between analog gauges).
       if (lab.width - lab.insets.left - lab.insets.right > 460) {
-        const meterLeft = lab.toScreen(-5.9, 3.02);
-        const meterRight = lab.toScreen(-1.4, 3.02);
+        const meterLeft = lab.toScreen(-2.35, 2.95);
+        const meterRight = lab.toScreen(2.35, 2.95);
         const w = meterRight.x - meterLeft.x;
         const ratio = clamp(st.fApp / Math.max(1, res.fsMax), 0, 1.5);
         const scaleW = w - 16;
@@ -1016,7 +1031,7 @@ export const GRADE11_EXTRA_A = [
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Düzgün Çembersel Hareket: Eğimli Viraj ve Merkezcil Kuvvet',
+    title: 'Eğimli Viraj ve Merkezcil Kuvvet',
     skill: 'FBAB9 • Kuvvet Diyagramı ve Vektör Analizi',
     outcome: 'Eğimli virajda merkezcil kuvvetin normal kuvvetin yatay bileşeni ve sürtünme kuvveti tarafından nasıl sağlandığını analiz eder.',
     context: 'Eğimli bisiklet velodromu ve otoyol virajlarında sürtünmesiz ideal hız ile güvenli hız aralığı.',
@@ -1040,9 +1055,9 @@ export const GRADE11_EXTRA_A = [
       { id: 'muS', label: 'Sürtünme Katsayısı', min: 0, max: 0.8, step: 0.05, default: 0.25, unit: '' }
     ],
     presets: [
-      { label: 'İdeal Hız (Sürtünmesiz)', values: { theta: 25, r: 40, v: 13.53, muS: 0 } },
+      { label: 'İdeal Hız', values: { theta: 25, r: 40, v: 13.66, muS: 0 } },
       { label: 'Yüksek Hız', values: { theta: 25, r: 40, v: 20, muS: 0.35 } },
-      { label: 'Dik Viraj (38°)', values: { theta: 38, r: 30, v: 15.2, muS: 0.2 } }
+      { label: 'Dik Viraj', values: { theta: 38, r: 30, v: 15.2, muS: 0.2 } }
     ],
     probe: {
       question: 'Sürtünmesiz, θ eğim açılı ve r yarıçaplı bir virajı kaymadan güvenle dönebilmek için gerekli ideal hızda merkezcil kuvveti hangi kuvvet bileşeni sağlar?',
@@ -1057,10 +1072,12 @@ export const GRADE11_EXTRA_A = [
     },
     init(st) {
       st.dashPhase = 0;
+      st.finished = false;
       st.slipOff = 0;
       st.slipVel = 0;
     },
     onControlChange(st) {
+      st.finished = false;
       st.slipOff = 0;
       st.slipVel = 0;
     },
@@ -1077,6 +1094,7 @@ export const GRADE11_EXTRA_A = [
         const dir = st.v > bal.idealSpeed ? 1 : -1;
         st.slipVel = clamp(st.slipVel + dir * 2.4 * d - 1.4 * st.slipVel * d, -1.8, 1.8);
         st.slipOff = clamp(st.slipOff + st.slipVel * d, -1.6, 1.6);
+        st.finished = Math.abs(st.slipOff) >= 1.6;
       }
     },
     render2D(lab, st) {
@@ -1178,11 +1196,20 @@ export const GRADE11_EXTRA_A = [
       const carScale = lab.scale * 0.48 / 23;
       ctx.scale(carScale, carScale);
 
-      // Unified rear-profile fastback touring sedan resting flush on banked slope (y = 23)
-      lab.drawCarPx(0, 23, 78, 49, {
-        view: 'rear',
-        color: '#2563eb'
+      // Photorealistic rear-profile sports sedan resting flush on banked slope (y = 23)
+      const rearBankDrawn = drawSimSprite(ctx, 'car_rear', 0, 24, 92, {
+        maxH: 54,
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
       });
+      if (!rearBankDrawn) {
+        lab.drawCarPx(0, 23, 78, 49, {
+          view: 'rear',
+          color: '#2563eb'
+        });
+      }
       ctx.restore();
 
       // Force analysis (per unit mass m=1 -> scaled to world units)
@@ -1211,7 +1238,7 @@ export const GRADE11_EXTRA_A = [
       ctx.textAlign = 'left';
       ctx.fillText('Düşey bileşen', pNY.x + 6, (pCar.y + pNY.y) * 0.5);
       ctx.textAlign = 'center';
-      ctx.fillText('Yatay bileşen', (pNY.x + pNTip.x) * 0.5, pNY.y - 6);
+      ctx.fillText('Yatay bileşen', (pNY.x + pNTip.x) * 0.5, pNY.y - 12);
       ctx.restore();
       lab.drawVector(cx, cy, nx, ny, { color: PALETTE.emerald, label: 'N' });
       // Horizontal centripetal force F_m pointing left toward curve center
@@ -1311,7 +1338,7 @@ export const GRADE11_EXTRA_A = [
     ],
     presets: [
       { label: 'Aktif Zırhlama', values: { E0: 30, cageIntact: 1, rCage: 1.6 } },
-      { label: 'Yıldırım (50 kV/m)', values: { E0: 50, cageIntact: 1, rCage: 1.8 } },
+      { label: 'Yıldırım', values: { E0: 50, cageIntact: 1, rCage: 1.8 } },
       { label: 'Kafessiz', values: { E0: 30, cageIntact: 0, rCage: 1.6 } }
     ],
     probe: {
@@ -1503,15 +1530,38 @@ export const GRADE11_EXTRA_A = [
         }, { radius: 15, color: PALETTE.emerald, hint: 'Kafes Yarıçapı (R)' });
       }
 
-      // Internal electrostatic field sensor probe at center (0, 0)
+      // Internal electrostatic field sensor / smartphone RF probe at center (0, 0)
+      const probeW = clamp(R * 0.42 * lab.scale, 28, 48);
+      const probeDrawn = drawSimSprite(ctx, 'rf_probe_device', pCenter.x, pCenter.y, probeW, {
+        maxH: clamp(R * 0.88 * lab.scale, 52, 92),
+        shadow: true,
+        shadowBlur: 9,
+        shadowOffsetY: 3
+      });
       ctx.save();
-      ctx.fillStyle = intact ? PALETTE.emerald : PALETTE.red;
-      ctx.beginPath();
-      ctx.arc(pCenter.x, pCenter.y, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      if (probeDrawn) {
+        const indCol = intact ? PALETTE.emerald : PALETTE.red;
+        ctx.fillStyle = indCol;
+        ctx.shadowColor = indCol;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(pCenter.x, pCenter.y - probeDrawn.h * 0.12, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.font = '700 7.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = intact ? '#6ee7b7' : '#fca5a5';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(intact ? '0 kV/m' : `${fmt(st.E0, 0)}`, pCenter.x, pCenter.y + probeDrawn.h * 0.10);
+      } else {
+        ctx.fillStyle = intact ? PALETTE.emerald : PALETTE.red;
+        ctx.beginPath();
+        ctx.arc(pCenter.x, pCenter.y, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
       ctx.restore();
 
       const outerProbe = lab.toScreen(-3.66, 1.72);
@@ -1692,17 +1742,26 @@ export const GRADE11_EXTRA_A = [
       const magLen = 2.0;
       const magH = 0.65;
       const { c1, c2, poles, fieldAt } = this.fieldMap(st);
+      // Framed borosilicate magnetic field inspection plate
       const upper = lab.toScreen(-5.64, 3.24);
       const lower = lab.toScreen(5.64, -2.12);
-      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.38)';
-      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(15, 107, 99, 0.22)';
-      ctx.lineWidth = 1.3;
+      ctx.save();
+      ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.32)' : 'rgba(255, 255, 255, 0.52)';
+      ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(15, 107, 99, 0.28)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.roundRect(upper.x, upper.y, lower.x - upper.x, lower.y - upper.y, 7);
+      ctx.roundRect(upper.x, upper.y, lower.x - upper.x, lower.y - upper.y, 10);
       ctx.fill();
       ctx.stroke();
+      ctx.strokeStyle = lab.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(upper.x + 12, upper.y + 1);
+      ctx.lineTo(lower.x - 12, upper.y + 1);
+      ctx.stroke();
+      ctx.restore();
 
-      // Compass needle grid showing exact B direction
+      // Jewel-bearing miniature laboratory compass array showing exact B direction
       ctx.save();
       for (let gx = -5.2; gx <= 5.2; gx += 0.95) {
         for (let gy = -1.9; gy <= 2.85; gy += 0.95) {
@@ -1714,24 +1773,36 @@ export const GRADE11_EXTRA_A = [
           const sp = lab.toScreen(gx, gy);
           ctx.save();
           ctx.translate(sp.x, sp.y);
-          ctx.rotate(ang);
-          ctx.strokeStyle = lab.isDark ? '#739791' : '#8da9a0';
-          ctx.lineWidth = 0.85;
+          // Subtle glass compass bezel & shadow
+          ctx.fillStyle = lab.isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.72)';
+          ctx.strokeStyle = lab.isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(71, 85, 105, 0.34)';
+          ctx.lineWidth = 1.0;
           ctx.beginPath();
-          ctx.arc(0, 0, 12, 0, Math.PI * 2);
+          ctx.arc(0, 0, 12.2, 0, Math.PI * 2);
+          ctx.fill();
           ctx.stroke();
 
-          ctx.strokeStyle = PALETTE.red;
-          ctx.lineWidth = 2;
+          ctx.rotate(ang);
+          // Tapered diamond N (red) & S (cobalt/slate) compass needle
+          ctx.fillStyle = '#ef4444';
           ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(9, 0);
-          ctx.stroke();
-          ctx.strokeStyle = PALETTE.blue;
+          ctx.moveTo(9.5, 0);
+          ctx.lineTo(0, -2.5);
+          ctx.lineTo(0, 2.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = lab.isDark ? '#60a5fa' : '#2563eb';
           ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(-9, 0);
-          ctx.stroke();
+          ctx.moveTo(-9.5, 0);
+          ctx.lineTo(0, -2.5);
+          ctx.lineTo(0, 2.5);
+          ctx.closePath();
+          ctx.fill();
+          // Brass pivot pin
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(0, 0, 1.5, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
       }
@@ -1815,20 +1886,59 @@ export const GRADE11_EXTRA_A = [
         const pTop = lab.toScreen(mx, -0.32);
         const pBot = lab.toScreen(mx, -2.35);
         ctx.save();
-        ctx.fillStyle = 'rgba(203, 213, 225, 0.35)';
-        ctx.fillRect(pTop.x - 4, pTop.y, 8, pBot.y - pTop.y);
-        ctx.fillStyle = '#475569';
+        const postG = ctx.createLinearGradient(pTop.x - 4.5, 0, pTop.x + 4.5, 0);
+        postG.addColorStop(0, '#475569');
+        postG.addColorStop(0.38, '#e2e8f0');
+        postG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = postG;
+        ctx.fillRect(pTop.x - 4.5, pTop.y, 9, pBot.y - pTop.y - 6);
+        const baseG = ctx.createLinearGradient(0, pBot.y - 9, 0, pBot.y);
+        baseG.addColorStop(0, '#475569');
+        baseG.addColorStop(1, '#0f172a');
+        ctx.fillStyle = baseG;
         ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.roundRect(pBot.x - 16, pBot.y - 8, 32, 8, [3, 3, 0, 0]);
+        ctx.roundRect(pBot.x - 17, pBot.y - 9, 34, 9, [3, 3, 0, 0]);
         ctx.fill();
         ctx.stroke();
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(pBot.x + 10, pBot.y - 4.5, 2.0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       });
 
-      // Draw 3D brushed Alnico bar magnets (angleRad = 0 puts S on left, N on right)
-      lab.drawBarMagnet(c1, 0, magLen, magH, 0);
-      lab.drawBarMagnet(c2, 0, magLen, magH, isAttract ? 0 : Math.PI);
+      // Draw photorealistic brushed Alnico bar magnets (S on left, N on right when flipNS=false)
+      const drawPhotorealMagnet = (cxWorld, flipNS) => {
+        const sp = lab.toScreen(cxWorld, 0);
+        const wPx = magLen * lab.scale;
+        const hPx = magH * lab.scale;
+        const drawn = drawSimSprite(ctx, 'bar_magnet', sp.x, sp.y, wPx, {
+          maxH: hPx * 1.18,
+          anchorY: 'center',
+          flipX: flipNS,
+          shadow: true,
+          shadowBlur: 10,
+          shadowOffsetY: 5
+        });
+        if (!drawn) {
+          lab.drawBarMagnet(cxWorld, 0, magLen, magH, flipNS ? Math.PI : 0);
+        } else {
+          ctx.save();
+          ctx.font = `700 ${clamp(Math.round(hPx * 0.44), 11, 16)}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+          ctx.shadowBlur = 4;
+          ctx.fillText(flipNS ? 'N' : 'S', sp.x - wPx * 0.27, sp.y + 0.5);
+          ctx.fillText(flipNS ? 'S' : 'N', sp.x + wPx * 0.27, sp.y + 0.5);
+          ctx.restore();
+        }
+      };
+      drawPhotorealMagnet(c1, false);
+      drawPhotorealMagnet(c2, !isAttract);
 
       // Interaction force vectors
       const fDir = isAttract ? 1 : -1;
@@ -1925,10 +2035,10 @@ export const GRADE11_EXTRA_A = [
       { id: 'theta', label: 'Tel – Alan Açısı', min: 0, max: 180, step: 5, default: 90, unit: '°' }
     ],
     presets: [
-      { label: 'Alana Dik (90°)', values: { B: 1.0, I: 4.0, L: 0.6, theta: 90 } },
-      { label: 'Ters Akım (−4 A)', values: { B: 1.0, I: -4.0, L: 0.6, theta: 90 } },
-      { label: 'Eğik Tel (30°)', values: { B: 1.2, I: 5.0, L: 0.8, theta: 30 } },
-      { label: 'Paralel (0°)', values: { B: 1.5, I: 6.0, L: 0.8, theta: 0 } }
+      { label: 'Alana Dik', values: { B: 1.0, I: 4.0, L: 0.6, theta: 90 } },
+      { label: 'Ters Akım', values: { B: 1.0, I: -4.0, L: 0.6, theta: 90 } },
+      { label: 'Eğik Tel', values: { B: 1.2, I: 5.0, L: 0.8, theta: 30 } },
+      { label: 'Paralel', values: { B: 1.5, I: 6.0, L: 0.8, theta: 0 } }
     ],
     probe: {
       question: 'Düzgün manyetik alan içinde sabit akım taşıyan düz bir tel, alan çizgilerine dik konumdan paralel konuma getirilirse tele etki eden manyetik kuvvet nasıl değişir?',
@@ -2372,9 +2482,9 @@ export const GRADE11_EXTRA_A = [
       { id: 'L', label: 'Makara Uzunluğu', min: 0.1, max: 0.6, step: 0.05, default: 0.25, unit: 'm' }
     ],
     presets: [
-      { label: 'Temel Bobin (+4 A)', values: { I: 4, N: 400, L: 0.25 } },
-      { label: 'Ters Akım (−4 A)', values: { I: -4, N: 400, L: 0.25 } },
-      { label: 'Sık Sarım (1000)', values: { I: 6, N: 1000, L: 0.2 } }
+      { label: 'Temel Bobin', values: { I: 4, N: 400, L: 0.25 } },
+      { label: 'Ters Akım', values: { I: -4, N: 400, L: 0.25 } },
+      { label: 'Sık Sarım', values: { I: 6, N: 1000, L: 0.2 } }
     ],
     probe: {
       question: 'Uzunluğu L, sarım sayısı N olan bir selenoidden sabit akım geçerken merkezdeki manyetik alan ölçülüyor. Hem sarım sayısı hem makara uzunluğu iki katına çıkarılırsa merkezdeki manyetik alan nasıl değişir?',
@@ -2612,16 +2722,18 @@ export const GRADE11_EXTRA_A = [
       ctx.arc(0, 0, 16, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      const compAng = dir === 0 ? -Math.PI / 2 : (dir > 0 ? 0 : Math.PI);
-      ctx.rotate(compAng);
-      ctx.fillStyle = PALETTE.red;
-      ctx.beginPath();
-      ctx.moveTo(12, 0); ctx.lineTo(0, -3.8); ctx.lineTo(0, 3.8); ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath();
-      ctx.moveTo(-12, 0); ctx.lineTo(0, -3.8); ctx.lineTo(0, 3.8); ctx.closePath();
-      ctx.fill();
+      if (dir !== 0) {
+        const compAng = dir > 0 ? 0 : Math.PI;
+        ctx.rotate(compAng);
+        ctx.fillStyle = PALETTE.red;
+        ctx.beginPath();
+        ctx.moveTo(12, 0); ctx.lineTo(0, -3.8); ctx.lineTo(0, 3.8); ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(-12, 0); ctx.lineTo(0, -3.8); ctx.lineTo(0, 3.8); ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
       ctx.restore();
 
@@ -2882,9 +2994,9 @@ export const GRADE11_EXTRA_A = [
       { id: 'thetaDeg', label: 'Normal – Alan Açısı', min: 0, max: 180, step: 5, default: 30, unit: '°' }
     ],
     presets: [
-      { label: 'En Büyük Akı (0°)', values: { B: 1.0, A: 0.10, thetaDeg: 0 } },
-      { label: 'Eğik Çerçeve (60°)', values: { B: 1.0, A: 0.10, thetaDeg: 60 } },
-      { label: 'Sıfır Akı (90°)', values: { B: 1.0, A: 0.10, thetaDeg: 90 } },
+      { label: 'En Büyük Akı', values: { B: 1.0, A: 0.10, thetaDeg: 0 } },
+      { label: 'Eğik Çerçeve', values: { B: 1.0, A: 0.10, thetaDeg: 60 } },
+      { label: 'Sıfır Akı', values: { B: 1.0, A: 0.10, thetaDeg: 90 } },
       { label: 'Güçlü Alan', values: { B: 1.8, A: 0.18, thetaDeg: 0 } }
     ],
     probe: {
@@ -3319,7 +3431,7 @@ export const GRADE11_EXTRA_A = [
     grade: 11,
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
-    title: 'İndüksiyon Akımı ve İndüksiyon Gerilimi (Faraday–Lenz Yasaları)',
+    title: 'İndüksiyon Akımı ve Gerilimi',
     skill: 'FBAB8 • Değişim Hızı ve İndüksiyon',
     outcome: 'Manyetik akı değişim hızının indüksiyon emk\'sini oluşturduğunu ve Lenz Yasası gereği indüklenen akımın harekete karşı koyduğunu açıklar.',
     context: 'Bobin içine yaklaşıp uzaklaşan mıknatısın galvanometre ibresini saptırması ve manyetik frenleme kuvveti.',
@@ -3328,7 +3440,7 @@ export const GRADE11_EXTRA_A = [
       'Gözle: Mıknatıs hızını, yönünü, alan şiddetini ve sarım sayısını değiştirerek indüksiyon akımının büyüklüğünü ve işaretini kaydet.',
       'Açıkla: İndüksiyon emk’sini alanın kendisinin değil manyetik akıdaki değişim hızının doğurduğunu ve yönün Lenz yasasına uyduğunu açıkla.'
     ],
-    misconception: 'Bobin içinde güçlü bir manyetik alan bulunmasının tek başına indüksiyon akımı üreteceği sanılır. Oysa indüksiyon için alanın varlığı değil, zamana göre akı değişimi (dΦ/dt ≠ 0) şarttır.',
+    misconception: 'Bobin içinde güçlü bir manyetik alan bulunmasının tek başına indüksiyon akımı üreteceği sanılır. Oysa indüksiyon için alanın varlığı değil, zamana göre akı değişimi (ΔΦ/Δt ≠ 0) şarttır.',
     boundary: 'Bobin alanı 0,01 m² ve devre direnci 5 Ω alınır. Özindüksiyon ihmal edilir. Mıknatısın hızını dış kuvvet sabit tutar.',
     legend: [
       { color: PALETTE.emerald, label: 'Mıknatıs Hızı' },
@@ -3341,9 +3453,9 @@ export const GRADE11_EXTRA_A = [
       { id: 'B0', label: 'Mıknatıs Alanı', min: 0.1, max: 1.0, step: 0.05, default: 0.5, unit: 'T' }
     ],
     presets: [
-      { label: 'Sağa Hareket (+2 m/s)', values: { vMag: 2.0, N: 200, B0: 0.5 } },
-      { label: 'Hızlı Geçiş (+4 m/s)', values: { vMag: 4.0, N: 350, B0: 0.7 } },
-      { label: 'Durağan (0 m/s)', values: { vMag: 0, N: 200, B0: 0.5 } }
+      { label: 'Sağa Hareket', values: { vMag: 2.0, N: 200, B0: 0.5 } },
+      { label: 'Hızlı Geçiş', values: { vMag: 4.0, N: 350, B0: 0.7 } },
+      { label: 'Durağan', values: { vMag: 0, N: 200, B0: 0.5 } }
     ],
     probe: {
       question: 'Bir çubuk mıknatısın N kutbu iletken bir bobine doğru yaklaştırılırken Lenz Yasası\'na göre bobinin mıknatısa bakan ucunda hangi manyetik kutup indüklenir?',
@@ -3597,7 +3709,7 @@ export const GRADE11_EXTRA_A = [
     theme: 'Elektrik ve Manyetizma',
     mode: '2d',
     supports3D: true,
-    title: 'Alternatif (Değişken) Akım (Alternatör)',
+    title: 'Alternatif Akım',
     skill: 'FBAB8 • Dalga ve Faz Analizi',
     outcome: 'Düzgün manyetik alanda sabit açısal hızla dönen bobinin sinüzoidal alternatif gerilim ürettiğini modeller.',
     context: 'Santral alternatörlerinde mekanik dönme enerjisinin alternatif akıma dönüşümü.',
@@ -3619,8 +3731,8 @@ export const GRADE11_EXTRA_A = [
       { id: 'N', label: 'Sarım Sayısı', min: 20, max: 200, step: 10, default: 100, unit: 'sarım' }
     ],
     presets: [
-      { label: 'Temel (1.5 Hz)', values: { freq: 1.5, B: 0.5, N: 100 } },
-      { label: 'Yüksek Frekans (4 Hz)', values: { freq: 4.0, B: 0.5, N: 100 } },
+      { label: 'Temel', values: { freq: 1.5, B: 0.5, N: 100 } },
+      { label: 'Yüksek Frekans', values: { freq: 4.0, B: 0.5, N: 100 } },
       { label: 'Güçlü Üreteç', values: { freq: 3.0, B: 1.0, N: 180 } }
     ],
     probe: {

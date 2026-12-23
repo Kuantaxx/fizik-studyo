@@ -82,8 +82,8 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
     theme: 'Madde ve Doğası',
     mode: '2d',
     supports3D: false,
-    title: 'Rutherford Altın Levha Saçılması ve Atom Modelleri',
-    formula: 'tan(θ/2) = d₀ / (2b)  |  d₀ = k·(2Ze²) / E  |  dσ/dΩ ∝ 1 / sin⁴(θ/2)',
+    title: 'Rutherford Saçılması ve Atom Modelleri',
+    formula: 'd₀ = k·(2Ze²) / E  |  Saçılma Yoğunluğu ∝ 1 / sin⁴(θ/2)',
     skill: 'FBAB8 • Deneysel Kanıtla Atom Modeli Karşılaştırma',
     outcome: 'Rutherford altın levha deneyinde alfa (α) taneciklerinin saçılma dağılımını analiz eder; Thomson üzümlü kek modeli ile çekirdekli Rutherford atom modelinin öngörülerini karşılaştırarak çekirdeğin küçük ve yoğun yapısını açıklar.',
     context: 'Kurşun kolimatörden fırlatılan yüksek enerjili α taneciklerinin (²⁺He) ince altın levhadan geçerek çinko sülfür (ZnS) floresan ekranda parıltı (sintilasyon) oluşturmasının incelenmesi.',
@@ -120,7 +120,7 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
       },
       {
         id: 'foilZ',
-        label: 'Hedef Levha (Z)',
+        label: 'Hedef Levha',
         type: 'select',
         default: '79',
         options: [
@@ -129,13 +129,13 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
           { value: '79', label: 'Altın (Au, Z = 79)' }
         ]
       },
-      { id: 'energyMeV', label: 'α Tanecik Enerjisi (E)', min: 2.0, max: 12.0, step: 0.5, default: 5.5, unit: 'MeV' },
+      { id: 'energyMeV', label: 'α Tanecik Enerjisi', min: 2.0, max: 12.0, step: 0.5, default: 5.5, unit: 'MeV' },
       { id: 'beamRate', label: 'Işın Yoğunluğu', min: 1, max: 5, step: 1, default: 3, unit: '×' }
     ],
     presets: [
-      { label: 'Klasik Altın Levha (5.5 MeV)', values: { model: 'rutherford', foilZ: '79', energyMeV: 5.5, beamRate: 3 } },
-      { label: 'Thomson Öngörüsü (Küçük Sapma)', values: { model: 'thomson', foilZ: '79', energyMeV: 5.5, beamRate: 3 } },
-      { label: 'Düşük Enerji (Büyük Sapma)', values: { model: 'rutherford', foilZ: '79', energyMeV: 2.5, beamRate: 4 } },
+      { label: 'Klasik Altın Levha', values: { model: 'rutherford', foilZ: '79', energyMeV: 5.5, beamRate: 3 } },
+      { label: 'Thomson Öngörüsü', values: { model: 'thomson', foilZ: '79', energyMeV: 5.5, beamRate: 3 } },
+      { label: 'Düşük Enerji', values: { model: 'rutherford', foilZ: '79', energyMeV: 2.5, beamRate: 4 } },
       { label: 'Bohr Yörüngeli Görünüm', values: { model: 'bohr', foilZ: '79', energyMeV: 5.5, beamRate: 3 } }
     ],
     probe: {
@@ -164,7 +164,9 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
         st.rng = (st.rng * 1664525 + 1013904223) >>> 0;
         const bFm = BEAM_RADIUS_FM * Math.sqrt(st.rng / 4294967296);
         const ang = Math.abs(scatterAngleRad(st.model ?? 'rutherford', bFm, d0));
-        st.particles.push({ s: s0, small: 1, back: 0, theta: (s0 * 10) % 2 < 1 ? -ang : ang, speed, hit: false });
+        const isSmall = ang < Math.PI / 6 ? 1 : 0;
+        const isBack = ang > Math.PI / 2 ? 1 : 0;
+        st.particles.push({ s: s0, small: isSmall, back: isBack, batchSize: 1, theta: (s0 * 10) % 2 < 1 ? -ang : ang, speed, hit: false });
       }
     },
     onControlChange(st) {
@@ -211,8 +213,9 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
         p.s += p.speed * dt;
         if (!p.hit && p.s >= 1.0) {
           p.hit = true;
+          const batch = p.batchSize ?? PARTICLES_PER_BATCH;
           st.smallCount += p.small;
-          st.midCount += PARTICLES_PER_BATCH - p.small - p.back;
+          st.midCount += Math.max(0, batch - p.small - p.back);
           st.backCount += p.back;
           st.flashes.push({ theta: p.theta, life: 1.0 });
         }
@@ -247,7 +250,7 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
           fmt(backPct, 3)
         ],
         plot: {
-          title: st.model === 'thomson' ? 'Thomson modelinde 20° ve üstünde saçılma yok' : 'Bağıl Saçılma Yoğunluğu (1 / sin⁴(θ/2)) – Açı θ',
+          title: st.model === 'thomson' ? 'Thomson modelinde 20° ve üstünde saçılma yok' : 'Bağıl Saçılma Yoğunluğu – Saçılma Açısı',
           xLabel: 'Saçılma Açısı θ (°)',
           yLabel: 'Bağıl yoğunluk (Rutherford 20° = 1)',
           xMin: 20,
@@ -272,20 +275,65 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
       const detR = 2.55 * lab.scale;
 
       ctx.save();
-      const chG = ctx.createRadialGradient(pFoil.x, pFoil.y, 12, pFoil.x, pFoil.y, detR * 1.12);
-      chG.addColorStop(0, dark ? '#0f172a' : '#1e293b');
-      chG.addColorStop(0.85, dark ? '#020617' : '#0f172a');
-      chG.addColorStop(1, '#334155');
-      ctx.fillStyle = chG;
+      // Vacuum chamber metallic outer flange & soft ambient drop shadow
+      ctx.fillStyle = dark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.16)';
       ctx.beginPath();
-      ctx.arc(pFoil.x, pFoil.y, detR * 1.07, 0, Math.PI * 2);
+      ctx.arc(pFoil.x, pFoil.y + 5, detR * 1.115, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = PALETTE.emerald;
-      ctx.lineWidth = 7;
+      const flangeG = ctx.createLinearGradient(pFoil.x - detR, pFoil.y - detR, pFoil.x + detR, pFoil.y + detR);
+      flangeG.addColorStop(0, '#64748b');
+      flangeG.addColorStop(0.5, '#334155');
+      flangeG.addColorStop(1, '#0f172a');
+      ctx.fillStyle = flangeG;
+      ctx.beginPath();
+      ctx.arc(pFoil.x, pFoil.y, detR * 1.105, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      const chG = ctx.createRadialGradient(pFoil.x, pFoil.y, 12, pFoil.x, pFoil.y, detR * 1.07);
+      chG.addColorStop(0, dark ? '#101d32' : '#1e293b');
+      chG.addColorStop(0.75, dark ? '#060c18' : '#0f172a');
+      chG.addColorStop(1, '#020617');
+      ctx.fillStyle = chG;
+      ctx.beginPath();
+      ctx.arc(pFoil.x, pFoil.y, detR * 1.055, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle concentric chamber polar guide rings
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+      ctx.lineWidth = 0.9;
+      for (const frac of [0.35, 0.68]) {
+        ctx.beginPath();
+        ctx.arc(pFoil.x, pFoil.y, detR * frac, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // ZnS phosphor detector ring with outer emerald bloom
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.26)';
+      ctx.lineWidth = 12;
       ctx.beginPath();
       ctx.arc(pFoil.x, pFoil.y, detR, -Math.PI + 0.16, Math.PI - 0.16);
       ctx.stroke();
+      ctx.strokeStyle = PALETTE.emerald;
+      ctx.lineWidth = 6.2;
+      ctx.beginPath();
+      ctx.arc(pFoil.x, pFoil.y, detR, -Math.PI + 0.16, Math.PI - 0.16);
+      ctx.stroke();
+
+      // Fine angular scale ticks around ZnS screen
+      ctx.strokeStyle = 'rgba(167, 243, 208, 0.42)';
+      ctx.lineWidth = 1;
+      for (let d = -165; d <= 165; d += 15) {
+        const rad = (d * Math.PI) / 180;
+        const maj = d % 30 === 0;
+        ctx.beginPath();
+        ctx.moveTo(pFoil.x + Math.cos(rad) * (detR - 3), pFoil.y - Math.sin(rad) * (detR - 3));
+        ctx.lineTo(pFoil.x + Math.cos(rad) * (detR - (maj ? 9 : 6)), pFoil.y - Math.sin(rad) * (detR - (maj ? 9 : 6)));
+        ctx.stroke();
+      }
 
       ctx.font = '700 9.5px "Outfit", system-ui, sans-serif';
       ctx.fillStyle = '#a7f3d0';
@@ -293,17 +341,22 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
       ctx.textBaseline = 'middle';
       for (const deg of [0, 30, 60, 90, 120, 150, -30, -60, -90, -120, -150]) {
         const rad = deg * (Math.PI / 180);
-        const tx = pFoil.x + Math.cos(rad) * (detR + 18);
-        const ty = pFoil.y - Math.sin(rad) * (detR + 18);
+        const tx = pFoil.x + Math.cos(rad) * (detR - 16);
+        const ty = pFoil.y - Math.sin(rad) * (detR - 16);
         ctx.fillText(`${Math.abs(deg)}°`, tx, ty);
       }
 
       for (const fl of st.flashes) {
         const fx = pFoil.x + Math.cos(fl.theta) * detR;
         const fy = pFoil.y - Math.sin(fl.theta) * detR;
-        ctx.fillStyle = `rgba(110, 231, 183, ${clamp(fl.life, 0, 1)})`;
+        const life = clamp(fl.life, 0, 1);
+        const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, 10 + life * 12);
+        fg.addColorStop(0, `rgba(236, 253, 245, ${life})`);
+        fg.addColorStop(0.35, `rgba(52, 211, 153, ${life * 0.72})`);
+        fg.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = fg;
         ctx.beginPath();
-        ctx.arc(fx, fy, 4 + fl.life * 6, 0, Math.PI * 2);
+        ctx.arc(fx, fy, 10 + life * 12, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -326,41 +379,67 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
       foilG.addColorStop(0, foil.col3);
       foilG.addColorStop(0.5, foil.col1);
       foilG.addColorStop(1, foil.col2);
+      // Top & bottom brass retaining clips holding target metal foil
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(pFoil.x - 6.5, pFoil.y - 54, 13, 8);
+      ctx.fillRect(pFoil.x - 6.5, pFoil.y + 46, 13, 8);
       ctx.fillStyle = foilG;
       ctx.fillRect(pFoil.x - 4, pFoil.y - 48, 8, 96);
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 0.9;
       ctx.strokeRect(pFoil.x - 4, pFoil.y - 48, 8, 96);
       ctx.font = '700 10px "Outfit", system-ui, sans-serif';
       ctx.fillStyle = '#fef08a';
       ctx.fillText(`${foil.sym} Levha`, pFoil.x, pFoil.y + 62);
 
       for (const p of st.particles) {
-        let px, py;
+        let px, py, tx, ty;
         if (p.s < 0.45) {
           const frac = p.s / 0.45;
           px = pSrc.x + 38 + (pFoil.x - (pSrc.x + 38)) * frac;
           py = pSrc.y;
+          tx = Math.max(pSrc.x + 38, px - 14);
+          ty = py;
         } else {
           const frac = Math.min(1, (p.s - 0.45) / 0.55);
+          const prevFrac = Math.max(0, frac - 0.08);
           px = pFoil.x + Math.cos(p.theta) * detR * frac;
           py = pFoil.y - Math.sin(p.theta) * detR * frac;
+          tx = pFoil.x + Math.cos(p.theta) * detR * prevFrac;
+          ty = pFoil.y - Math.sin(p.theta) * detR * prevFrac;
         }
-        ctx.fillStyle = PALETTE.amber;
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)';
+        ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+        ctx.beginPath();
+        ctx.arc(px, py, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.8, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Atomic-Scale Trajectory Comparison Inset
+      // Atomic-Scale Trajectory Comparison Inset with layered studio bezel
       const pZoom = lab.toScreen(3.75, 0.05);
       const zW = 285;
       const zH = 290;
+      drawRoundedRect(ctx, pZoom.x - zW * 0.5, pZoom.y - zH * 0.5 + 5, zW, zH, 14);
+      ctx.fillStyle = dark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.16)';
+      ctx.fill();
       drawRoundedRect(ctx, pZoom.x - zW * 0.5, pZoom.y - zH * 0.5, zW, zH, 14);
-      ctx.fillStyle = dark ? '#0f172a' : '#1e293b';
+      ctx.fillStyle = dark ? '#0b1426' : '#162235';
       ctx.fill();
       ctx.strokeStyle = PALETTE.amber;
-      ctx.lineWidth = 2.0;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      drawRoundedRect(ctx, pZoom.x - zW * 0.5 + 2.5, pZoom.y - zH * 0.5 + 2.5, zW - 5, zH - 5, 11.5);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+      ctx.lineWidth = 0.9;
       ctx.stroke();
 
       ctx.save();
@@ -454,7 +533,7 @@ export const GRADE12_RUTHERFORD_SCATTERING = [
       ctx.fillText(`En yakın yaklaşma d₀ = ${fmt(d0, 1)} fm`, pZoom.x, pZoom.y + zH * 0.5 - 16);
       ctx.restore();
 
-      const pTop = lab.toScreen(-1.95, 3.05);
+      const pTop = lab.toScreen(-1.95, 3.38);
       const badgeMsg = st.model === 'thomson'
         ? 'Thomson Modeli: Sapma ≈ 0° (Geri saçılma yok!)'
         : `Rutherford (${foil.sym}): d₀ = ${fmt(d0, 1)} fm · Geri saçılma >90°`;

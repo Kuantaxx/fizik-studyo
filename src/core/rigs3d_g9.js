@@ -1,3 +1,4 @@
+import { drivingCircuit, cableCabin } from './transport_models.js';
 /**
  * Bespoke, 100% Content-Matched 3D Apparatus Rigs — 9. Sınıf (19 non-native codes)
  */
@@ -900,7 +901,7 @@ export function createGrade9Rig3D(sim) {
             ctx.rampSupportCol.position.set(supX, 0.08 + colH * 0.5, 0);
             ctx.rampSupportCap.position.set(supX, supTopY, 0);
           }
-          const aRamp = (5 / 7) * 9.81 * Math.sin(ang);
+          const aRamp = (5 / 7) * 10 * Math.sin(ang);
           const L = 10.2;
           const tMax = Math.sqrt((2 * L) / Math.max(0.5, aRamp));
           const tLoc = Math.min(tMax, t);
@@ -1335,16 +1336,7 @@ export function createGrade9Rig3D(sim) {
 
         const track = new THREE.Group();
         root.add(track);
-        const lane = new THREE.Mesh(vp.track(new THREE.RingGeometry(0.84, 1.14, 80)), pbrMat(vp, 'darkSteel'));
-        lane.rotation.x = -Math.PI / 2;
-        lane.position.y = 0.11;
-        track.add(lane);
-        for (const radius of [0.86, 1, 1.12]) {
-          const rim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(radius, 0.006, 8, 80)), pbrMat(vp, 'steel'));
-          rim.rotation.x = Math.PI / 2;
-          rim.position.y = 0.12;
-          track.add(rim);
-        }
+        drivingCircuit(vp,track);
         const arc = vp.track(new THREE.BufferGeometry());
         arc.setAttribute('position', new THREE.BufferAttribute(new Float32Array(81 * 2 * 3), 3));
         const indices = [];
@@ -1357,7 +1349,7 @@ export function createGrade9Rig3D(sim) {
         track.add(highlight);
         const start = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.085, 0.085, 0.035, 20)), pbrMat(vp, 'brass'));
         root.add(start);
-        const cart = makeStandardCar3D(vp, 0xef4444, { length: 0.58, forward: '+x', contactAO: true }).group;
+        const {group: cart, wheels, wheelR} = makeStandardCar3D(vp, 0xef4444, { length: 0.58, forward: '+x', contactAO: true });
         root.add(cart);
         vp.registerDragHandle3D?.(cart, {
           controlId: 'angleDeg', label: 'Pistteki konum', unit: '°', axis: 'xz',
@@ -1373,7 +1365,7 @@ export function createGrade9Rig3D(sim) {
         const trackLight = new THREE.PointLight(0x38bdf8, 0.62, 5.4);
         trackLight.position.set(0, 2.65, 1.2);
         root.add(trackLight);
-        return { track, highlight, start, cart, displacement, tangent, display };
+        return { track, highlight, start, cart, wheels, wheelR, displacement, tangent, display };
       },
       update3D(vp, ctx, state) {
         if (!ctx?.track) return;
@@ -1385,6 +1377,7 @@ export function createGrade9Rig3D(sim) {
         ctx.start.position.set(r, 0.14, 0);
         ctx.cart.position.set(x, 0.12, z);
         ctx.cart.rotation.y = angle + Math.PI / 2;
+        for (const wheel of ctx.wheels) wheel.rotation.z = -r * angle / ctx.wheelR;
         const points = ctx.highlight.geometry.attributes.position;
         for (let i = 0; i < points.count; i += 2) {
           const a = angle * i / (points.count - 2);
@@ -1444,33 +1437,12 @@ export function createGrade9Rig3D(sim) {
           pulley.position.set(tx, ty + 0.08, 0);
           gCable.add(foot, mast, cap, pulley);
         });
-        const cableTop = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.022, 0.022, 5.2, 10)), steelMat);
+        const cableTop = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.022, 0.022, 1, 10)), steelMat);
         orientCylinderSegment(THREE, cableTop, -2.55, 2.33, 0, 2.55, 2.83, 0);
-        const cableLow = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.013, 0.013, 5.2, 8)), steelMat);
+        const cableLow = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.013, 0.013, 1, 8)), steelMat);
         orientCylinderSegment(THREE, cableLow, -2.55, 2.21, 0, 2.55, 2.71, 0);
         const cabin = new THREE.Group();
-        const cabBogie = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.32, 0.08, 0.14)), darkMat);
-        cabBogie.position.y = 0.42;
-        const cabArm = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.024, 0.024, 0.32, 10)), steelMat);
-        cabArm.position.y = 0.28;
-        const cabBody = new THREE.Mesh(
-          vp.track(new THREE.BoxGeometry(0.86, 0.48, 0.48)),
-          customMat(vp, { color: 0x0ea5e9, roughness: 0.24, metalness: 0.32 })
-        );
-        cabBody.castShadow = true;
-        const cabWin = new THREE.Mesh(
-          vp.track(new THREE.BoxGeometry(0.74, 0.22, 0.50)),
-          customMat(vp, { color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.45, roughness: 0.12 })
-        );
-        cabWin.position.y = 0.04;
-        const cabRoof = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.90, 0.06, 0.52)), darkMat);
-        cabRoof.position.y = 0.25;
-        const cabDot = new THREE.Mesh(
-          vp.track(new THREE.SphereGeometry(0.07, 14, 12)),
-          customMat(vp, { color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.1 })
-        );
-        cabDot.position.set(0, 0.29, 0.24);
-        cabin.add(cabBogie, cabArm, cabBody, cabWin, cabRoof, cabDot);
+        cableCabin(vp,cabin);
         gCable.add(cableTop, cableLow, cabin);
         root.add(gCable);
 
@@ -1897,7 +1869,7 @@ export function createGrade9Rig3D(sim) {
         const rad = deg2rad(st.inclineDeg || 0);
         ctx.ramp.rotation.z = rad;
         ctx.ramp.position.set(0, 0.08 + Math.sin(rad) * 2.45, 0);
-        const G = (st.mass || 8) * 9.81;
+        const G = (st.mass || 8) * 10;
         const N = G * Math.cos(rad);
         const P = N / Math.max(0.05, st.area || 0.2);
         const pNorm = clamp(P / 4000, 0.02, 1.0);
@@ -2010,7 +1982,7 @@ export function createGrade9Rig3D(sim) {
       update3D(vp, ctx, st) {
         if (!ctx?.probe) return;
         const d = st.density || 1000;
-        const g = Number(st.gravity || 9.81);
+        const g = Number(st.gravity || 10);
         const hex = d >= 10000 ? 0x94a3b8 : d >= 1200 ? 0xf59e0b : d <= 850 ? 0xfacc15 : 0x0ea5e9;
         ctx.manLiquid.material.color.setHex(hex);
         const P = (st.depth ?? 1.2) * d * g;
@@ -2162,10 +2134,10 @@ export function createGrade9Rig3D(sim) {
           g.textAlign = 'center';
           g.fillStyle = '#e9fbff';
           g.font = '600 32px system-ui';
-          g.fillText(reading, 256, 41);
+          g.fillText(reading, 256, 41, 484);
           g.fillStyle = '#acd9e9';
           g.font = '500 27px system-ui';
-          g.fillText(travel, 256, 83);
+          g.fillText(travel, 256, 83, 484);
         });
       },
       render3D(vp, ctx, st) { return this.update3D(vp, ctx, st); }
@@ -2549,7 +2521,7 @@ export function createGrade9Rig3D(sim) {
         hotBlk.position.set(0, 0.5, 0);
         addRetortStand(vp, root, -1.75, 0, 0, 2.2, 1);
         const calGauge = addDialGauge(vp, root, -1.75, 1.98, 0.12, 0.26, 0);
-        const calDisplay = addInstrumentDisplay(vp, root, [1.95, 1.62, 0.1], 1.75, 0.72);
+        const calDisplay = addInstrumentDisplay(vp, root, [1.73, 2.56, -.47], 1.96, .79);
         root.add(calBase, outer, lidRing, hotBlk);
         return { root, b, hotBlk, hotBlkMat, calNeedle: calGauge.needle, calDisplay };
       },
@@ -2714,7 +2686,7 @@ export function createGrade9Rig3D(sim) {
         const burnerLight = new THREE.PointLight(0xf97316, 0.72, 4.2);
         burnerLight.position.set(0, 0.85, 0.85);
         root.add(burnerBase, nozzle, flame, ring, gauze, ice, burnerLight);
-        const phaseDisplay = addInstrumentDisplay(vp, root, [1.85, 1.55, 0.1], 1.75, 0.72);
+        const phaseDisplay = addInstrumentDisplay(vp, root, [1.56, 2.68, -.5], 1.96, .79);
         return { root, b, ice, steamDots, flame, burnerLight, phaseDisplay };
       },
       update3D(vp, ctx, st) {
@@ -2777,6 +2749,30 @@ export function createGrade9Rig3D(sim) {
       const coldBlk = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.86, 1.15, 0.86)), customMat(vp, { color: 0x3b82f6, roughness: 0.28, metalness: 0.25 }));
       coldBlk.position.set(0, 0.68, -0.15);
       coldGroup.add(coldStand, coldBlk);
+      // Insulated enclosures with a recessed heat indicator and removable vented panels.
+      const housing=pbrMat(vp,'darkSteel'), trim=pbrMat(vp,'steel');
+      const panel=vp.track(new THREE.BoxGeometry(.91,.075,.93));
+      const vent=vp.track(new THREE.BoxGeometry(.55,.048,.04));
+      const spine=vp.track(new THREE.BoxGeometry(.075,1.14,.93));
+      const fastener=vp.track(new THREE.CylinderGeometry(.026,.026,.03,12));
+      for(const unit of [hotGroup,coldGroup]){
+        for(const h of [.146,1.235]){
+          const lid=new THREE.Mesh(panel,housing);
+          lid.position.set(0,h,-.15); unit.add(lid);
+        }
+        for(const x of [-.39,.39]){
+          const edge=new THREE.Mesh(spine,trim);
+          edge.position.set(x,.68,-.15); unit.add(edge);
+          for(const y of [.25,1.11]){
+            const pin=new THREE.Mesh(fastener,housing);
+            pin.position.set(x,y,.318); pin.rotation.x=Math.PI/2;unit.add(pin);
+          }
+        }
+        for(let j=0;j<8;j++){
+          const slat=new THREE.Mesh(vent,housing);
+          slat.position.set(0,.31+j*.107,.292);unit.add(slat);
+        }
+      }
       coldGroup.position.x = 2.05;
 
       const rod = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.15, 0.15, 1.0, 20)), pbrMat(vp, 'copper'));

@@ -42,7 +42,7 @@ function snapshot3D(vp) {
   return values.join(',');
 }
 
-export async function audit({ start = 0, end = 184, render = true } = {}) {
+export async function audit({ start = 0, end = Infinity, render = true } = {}) {
   const vp = new LabViewport3D(document.createElement('div'));
   if (!await vp.ensureReady()) throw Error('WebGL unavailable');
   const lab = new LabCanvas2D(document.createElement('canvas'));
@@ -194,6 +194,7 @@ export async function audit({ start = 0, end = 184, render = true } = {}) {
             run(extremes, 0);
             run(extremes, 93);
           }
+          if (sim.code === 'FİZ.9.3.2-uboru') run({ h1: 26, rho1: 1500, rho2: 600 });
           for (const i of [1, 97, 300]) run({}, i);
           lab.insets = { top: 32, right: 8, bottom: 8, left: 8 };
           lab.resize(375, 610);

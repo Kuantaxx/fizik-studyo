@@ -7,6 +7,7 @@
 import { addContactAO, addDialGauge, addInstrumentDisplay, customMat, pbrMat } from '../../core/rigs3d_helpers.js';
 import { CONST, rippleWavelength, clamp, lerp, deg2rad, rad2deg, fmt, sci, wavelengthToColor, screenSinTheta, ledCircuit } from '../../core/math.js';
 import { PALETTE, measureRichText, drawRichText, drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 
 const rippleFields = new WeakMap();
 
@@ -88,17 +89,40 @@ function drawWorkPanel(lab, left, top, right, bottom, title, rows, opts = {}) {
   const rad = Math.max(2, Math.min(9, h / 8));
 
   ctx.save();
+  // Dual-layer soft elevation shadow
+  ctx.fillStyle = lightCard ? 'rgba(15, 23, 42, 0.06)' : 'rgba(2, 6, 23, 0.36)';
+  ctx.beginPath(); ctx.roundRect(a.x, a.y + 3, w, h, rad); ctx.fill();
+  ctx.fillStyle = lightCard ? 'rgba(15, 23, 42, 0.05)' : 'rgba(2, 6, 23, 0.24)';
+  ctx.beginPath(); ctx.roundRect(a.x, a.y + 1.5, w, h, rad); ctx.fill();
+
+  const cardG = ctx.createLinearGradient(0, a.y, 0, b.y);
   if (lightCard) {
-    ctx.fillStyle = 'rgba(15, 31, 35, 0.05)';
-    ctx.beginPath(); ctx.roundRect(a.x, a.y + 2, w, h, rad); ctx.fill();
+    cardG.addColorStop(0, '#ffffff');
+    cardG.addColorStop(1, '#f1f5f9');
+  } else if (opts.matchTheme) {
+    cardG.addColorStop(0, '#162338');
+    cardG.addColorStop(1, '#0b1322');
+  } else {
+    cardG.addColorStop(0, '#163c47');
+    cardG.addColorStop(1, '#0c252d');
   }
-  ctx.fillStyle = lightCard ? '#ffffff' : (opts.matchTheme ? '#0e1726' : '#102f38');
-  ctx.strokeStyle = lightCard ? '#c6d5d2' : (opts.matchTheme ? 'rgba(226, 232, 240, 0.16)' : '#42616a');
-  ctx.lineWidth = 1;
+  ctx.fillStyle = cardG;
+  ctx.strokeStyle = lightCard ? 'rgba(15, 23, 42, 0.14)' : (opts.matchTheme ? 'rgba(226, 232, 240, 0.20)' : '#4c6e78');
+  ctx.lineWidth = 1.1;
   ctx.beginPath();
   ctx.roundRect(a.x, a.y, w, h, rad);
   ctx.fill();
   ctx.stroke();
+
+  // Top hairline specular edge
+  if (w > rad * 2.2) {
+    ctx.strokeStyle = lightCard ? 'rgba(255, 255, 255, 0.94)' : 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(a.x + rad, a.y + 1);
+    ctx.lineTo(b.x - rad, a.y + 1);
+    ctx.stroke();
+  }
 
   ctx.fillStyle = lightCard ? '#0f1f23' : '#dceeea';
   ctx.textBaseline = 'middle';
@@ -108,7 +132,8 @@ function drawWorkPanel(lab, left, top, right, bottom, title, rows, opts = {}) {
   rows.forEach(({ label, value, fraction, color }, i) => {
     const y = a.y + headingH + rowH * i;
     const innerW = w - pad * 2;
-    const trackH = clamp(rowH * 0.21, 2, 7);
+    const trackH = clamp(rowH * 0.21, 2.5, 7.5);
+    const trRad = trackH * 0.5;
     const textY = y + rowH * 0.31;
     const trackY = y + rowH * 0.62;
     ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
@@ -118,10 +143,27 @@ function drawWorkPanel(lab, left, top, right, bottom, title, rows, opts = {}) {
     ctx.fillStyle = lightCard ? '#0f1f23' : '#f0f8f6';
     ctx.textAlign = 'right';
     ctx.fillText(value, b.x - pad, textY, innerW * 0.43);
-    ctx.fillStyle = lightCard ? '#e2ebe9' : '#294954';
-    ctx.fillRect(a.x + pad, trackY, innerW, trackH);
-    ctx.fillStyle = color;
-    ctx.fillRect(a.x + pad, trackY, innerW * clamp(fraction, 0, 1), trackH);
+
+    // Rounded recessed bar track
+    ctx.fillStyle = lightCard ? 'rgba(15, 23, 42, 0.08)' : 'rgba(2, 6, 23, 0.42)';
+    ctx.beginPath();
+    ctx.roundRect(a.x + pad, trackY, innerW, trackH, trRad);
+    ctx.fill();
+
+    const fillW = innerW * clamp(fraction, 0, 1);
+    if (fillW > 0.5) {
+      const barG = ctx.createLinearGradient(a.x + pad, trackY, a.x + pad + fillW, trackY);
+      barG.addColorStop(0, color);
+      barG.addColorStop(1, color);
+      ctx.fillStyle = barG;
+      ctx.beginPath();
+      ctx.roundRect(a.x + pad, trackY, Math.max(trackH, Math.min(innerW, fillW)), trackH, trRad);
+      ctx.fill();
+      if (fillW > 8 && trackH >= 3.5) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.fillRect(a.x + pad + 2, trackY + 0.8, Math.max(0, fillW - 4), 1.1);
+      }
+    }
   });
   ctx.restore();
 }
@@ -144,13 +186,15 @@ function spectrumRay(state, wavelength = state.lambda) {
   const n = dispersionIndex(state.nBase, wavelength);
   const entry = [PRISM_CENTER_X - PRISM_HALF_BASE * (1 - (PRISM_ENTRY_Y - PRISM_BASE_Y) / PRISM_HEIGHT), PRISM_ENTRY_Y];
   const source = [PRISM_SOURCE_X, PRISM_ENTRY_Y - Math.tan(PRISM_INCOMING) * (entry[0] - PRISM_SOURCE_X)];
-  const insideAngle = -PRISM_FACE_NORMAL + Math.asin(Math.sin(PRISM_INCOMING + PRISM_FACE_NORMAL) / n);
+  const entryArg = clamp(Math.sin(PRISM_INCOMING + PRISM_FACE_NORMAL) / n, -1, 1);
+  const insideAngle = -PRISM_FACE_NORMAL + Math.asin(entryArg);
   const faceSlope = PRISM_HEIGHT / PRISM_HALF_BASE;
   const insideSlope = Math.tan(insideAngle);
   const exitX = (PRISM_BASE_Y + faceSlope * (PRISM_CENTER_X + PRISM_HALF_BASE) - entry[1] + insideSlope * entry[0])
     / (faceSlope + insideSlope);
   const exit = [exitX, entry[1] + (exitX - entry[0]) * insideSlope];
-  const exitAngle = PRISM_FACE_NORMAL - Math.asin(n * Math.sin(PRISM_FACE_NORMAL - insideAngle));
+  const exitArg = clamp(n * Math.sin(PRISM_FACE_NORMAL - insideAngle), -1, 1);
+  const exitAngle = PRISM_FACE_NORMAL - Math.asin(exitArg);
   const screen = [PRISM_SCREEN_X, exit[1] + Math.tan(exitAngle) * (PRISM_SCREEN_X - exit[0])];
   return { source, entry, exit, screen, deviation: rad2deg(PRISM_INCOMING - exitAngle) };
 }
@@ -468,7 +512,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Denge, Kütle Merkezi ve Ağırlık Merkezi',
+    title: 'Denge, Kütle ve Ağırlık Merkezi',
     skill: 'FBAB9 • Modelleme',
     outcome: 'İki destekli kiriş üzerinde statik denge şartlarını uygular; destek tepkileri ile bileşik sistemin kütle merkezini analiz eder.',
     context: 'Köprü ayakları, inşaat iskeleleri ve vinç platformlarında hareketli yüklerin konumu değiştikçe her iki desteğe düşen tepki kuvveti yeniden dağılır.',
@@ -478,17 +522,17 @@ export const GRADE12_EXTRA_TYMM = [
       'Açıkla: Toplam kuvvet ve toplam tork sıfır koşullarının destek tepkilerini ve kütle merkezi konumunu nasıl belirlediğini açıkla.'
     ],
     misconception: 'Yükler hangi tarafta olursa olsun iki desteğin ağırlığı her zaman eşit paylaştığı düşünülür; oysa tork dengesi gereği kütle merkezine yakın destek daha büyük tepki uygular.',
-    boundary: 'Kiriş homojen ve rijit kabul edilmiştir (L = 6,0 m); yer çekimi ivmesi g = 9,81 m/s² üniform olduğundan kütle merkezi ile ağırlık merkezi çakışıktır.',
+    boundary: 'Kiriş homojen ve rijit kabul edilmiştir (L = 6,0 m); hesaplama kolaylığı için yer çekimi ivmesi g = 10 m/s² üniform alınmıştır (gerçek Dünya ortalaması ≈ 9,81 m/s²), bu nedenle kütle merkezi ile ağırlık merkezi çakışıktır.',
     legend: [
       { color: PALETTE.emerald, label: 'Destek Tepkileri' },
       { color: PALETTE.orange, label: 'Ağırlık Vektörleri' },
       { color: PALETTE.violet, label: 'Kütle Merkezi' }
     ],
     controls: [
-      { id: 'm1', label: 'Kütle 1 (m₁)', min: 1, max: 20, step: 0.5, default: 6, unit: 'kg' },
-      { id: 'x1', label: 'Konum 1 (x₁)', min: 0.5, max: 5.5, step: 0.1, default: 1.5, unit: 'm' },
-      { id: 'm2', label: 'Kütle 2 (m₂)', min: 1, max: 20, step: 0.5, default: 10, unit: 'kg' },
-      { id: 'x2', label: 'Konum 2 (x₂)', min: 0.5, max: 5.5, step: 0.1, default: 4.5, unit: 'm' },
+      { id: 'm1', label: 'Kütle 1', min: 1, max: 20, step: 0.5, default: 6, unit: 'kg' },
+      { id: 'x1', label: 'Konum 1', min: 0.5, max: 5.5, step: 0.1, default: 1.5, unit: 'm' },
+      { id: 'm2', label: 'Kütle 2', min: 1, max: 20, step: 0.5, default: 10, unit: 'kg' },
+      { id: 'x2', label: 'Konum 2', min: 0.5, max: 5.5, step: 0.1, default: 4.5, unit: 'm' },
       { id: 'mBeam', label: 'Kiriş Kütlesi', min: 2, max: 20, step: 1, default: 8, unit: 'kg' }
     ],
     presets: [
@@ -497,16 +541,22 @@ export const GRADE12_EXTRA_TYMM = [
       { label: 'Sol Desteğe Yük', values: { m1: 16, x1: 0.8, m2: 4, x2: 2.0, mBeam: 6 } }
     ],
     probe: {
-      question: 'Simetrik Denge önayarında kiriş ve yüklerin toplam kütlesi 24 kg. g = 9,81 m/s² iken her bir desteğin tepki kuvveti yaklaşık ne olur?',
-      options: ['117,7 N', '58,9 N', '176,6 N', '235,4 N'],
+      question: 'Simetrik Denge önayarında kiriş ve yüklerin toplam kütlesi 24 kg. g = 10 m/s² iken her bir desteğin tepki kuvveti ne olur?',
+      options: ['120 N', '60 N', '180 N', '240 N'],
       correct: 0,
-      explanation: 'Kütle merkezi iki desteğin tam ortasındadır. Toplam ağırlık 24 × 9,81 = 235,44 N, her desteğin tepkisi bunun yarısı olan 117,72 N olur.'
+      explanation: 'Kütle merkezi iki desteğin tam ortasındadır. Toplam ağırlık 24 × 10 = 240 N, her desteğin tepkisi bunun yarısı olan 120 N olur.'
     },
     init(state) {
       state.beamLen = 6.0;
       state.t = 0;
       state.x1Dyn = state.x1 ?? 1.5;
       state.x2Dyn = state.x2 ?? 4.5;
+      state.x1Vel = 0;
+      state.x2Vel = 0;
+    },
+    onControlChange(state) {
+      state.x1Dyn = clamp(state.x1 ?? 1.5, 0.2, 5.8);
+      state.x2Dyn = clamp(state.x2 ?? 4.5, 0.2, 5.8);
       state.x1Vel = 0;
       state.x2Vel = 0;
     },
@@ -1020,7 +1070,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Momentumun Korunumu (Çarpışma ve Patlama)',
+    title: 'Momentumun Korunumu',
     skill: 'FBAB8 • Veri Analizi',
     outcome: 'İki boyutta esnek/esnek olmayan çarpışmalarda ve durgun cismin iç patlamasında çizgisel momentumun bileşenler bazında korunduğunu doğrular.',
     context: 'Bilardo topları, atom altı parçacık saçılmaları ve roket kademelerinin ayrılması iki boyutta vektörel momentum korunumuna tabidir.',
@@ -1050,10 +1100,10 @@ export const GRADE12_EXTRA_TYMM = [
           { value: 'explosion', label: 'Üç Parçaya Patlama' }
         ]
       },
-      { id: 'm1', label: 'Kütle 1 (m₁)', min: 1, max: 6, step: 0.5, default: 2.0, unit: 'kg' },
-      { id: 'm2', label: 'Kütle 2 (m₂)', min: 1, max: 6, step: 0.5, default: 2.0, unit: 'kg' },
-      { id: 'v0', label: 'İlk Hız (v₀)', min: 2, max: 8, step: 0.5, default: 5.0, unit: 'm/s' },
-      { id: 'impactB', label: 'Sapma Mesafesi (b)', min: -1.2, max: 1.2, step: 0.05, default: 0.35, unit: 'm', visibleWhen: (st) => st.mode === 'elastic' || st.mode === 'inelastic' }
+      { id: 'm1', label: 'Kütle 1', min: 1, max: 6, step: 0.5, default: 2.0, unit: 'kg' },
+      { id: 'm2', label: 'Kütle 2', min: 1, max: 6, step: 0.5, default: 2.0, unit: 'kg' },
+      { id: 'v0', label: 'İlk Hız', min: 2, max: 8, step: 0.5, default: 5.0, unit: 'm/s' },
+      { id: 'impactB', label: 'Sapma Mesafesi', min: -1.2, max: 1.2, step: 0.05, default: 0.35, unit: 'm', visibleWhen: (st) => st.mode === 'elastic' || st.mode === 'inelastic' }
     ],
     presets: [
       { label: 'Merkezi Esnek', values: { mode: 'central_elastic', m1: 2.0, m2: 2.0, v0: 5.0, impactB: 0.0 } },
@@ -1286,7 +1336,37 @@ export const GRADE12_EXTRA_TYMM = [
       }
 
       const vScale = 0.28;
-      const puck = (p, radius, color, label) => lab.drawMechanicsBody(p.x, p.y, radius, { color, label, disk: true });
+      const puck = (p, radius, color, label) => {
+        const sp = lab.toScreen(p.x, p.y);
+        const rPx = Math.max(10, radius * lab.scale);
+        const spriteName = label === '2' ? 'brass_cylinder' : 'chrome_sphere';
+        const drawn = drawSimSprite(ctx, spriteName, sp.x, sp.y, rPx * 2.02, {
+          anchorY: 'center',
+          shadow: true,
+          shadowBlur: 8,
+          shadowOffsetY: 3
+        });
+        if (drawn) {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3.0;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, rPx, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, Math.min(11, rPx * 0.44), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 11px "Outfit", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, sp.x, sp.y + 0.5);
+          ctx.restore();
+        } else {
+          lab.drawMechanicsBody(p.x, p.y, radius, { color, label, disk: true });
+        }
+      };
       puck(state.p1, state.r1, PALETTE.blue, '1');
       if (state.mode !== 'explosion' || state.exploded) puck(state.p2, state.r2, PALETTE.red, '2');
       if (state.p3 && state.exploded) puck(state.p3, state.r3, PALETTE.emerald, '3');
@@ -1412,15 +1492,15 @@ export const GRADE12_EXTRA_TYMM = [
       { color: PALETTE.red, label: 'İnce Halka' }
     ],
     controls: [
-      { id: 'theta', label: 'Eğim Açısı (θ)', min: 10, max: 45, step: 1, default: 25, unit: '°' },
-      { id: 'L', label: 'Düzlem Boyu (L)', min: 3.0, max: 8.0, step: 0.5, default: 5.0, unit: 'm' },
-      { id: 'mass', label: 'Kütle (m)', min: 0.5, max: 10.0, step: 0.5, default: 2.0, unit: 'kg' },
-      { id: 'radius', label: 'Yarıçap (R)', min: 0.10, max: 0.40, step: 0.05, default: 0.25, unit: 'm' }
+      { id: 'theta', label: 'Eğim Açısı', min: 10, max: 45, step: 1, default: 25, unit: '°' },
+      { id: 'L', label: 'Düzlem Boyu', min: 3.0, max: 8.0, step: 0.5, default: 5.0, unit: 'm' },
+      { id: 'mass', label: 'Kütle', min: 0.5, max: 10.0, step: 0.5, default: 2.0, unit: 'kg' },
+      { id: 'radius', label: 'Yarıçap', min: 0.10, max: 0.40, step: 0.05, default: 0.25, unit: 'm' }
     ],
     presets: [
-      { label: 'Standart Yarış (25°)', values: { theta: 25, L: 5.0, mass: 2.0, radius: 0.25 } },
-      { label: 'Dik Eğim (40°)', values: { theta: 40, L: 6.0, mass: 4.0, radius: 0.25 } },
-      { label: 'Yatık Eğim (15°)', values: { theta: 15, L: 5.0, mass: 1.0, radius: 0.30 } }
+      { label: 'Standart Yarış', values: { theta: 25, L: 5.0, mass: 2.0, radius: 0.25 } },
+      { label: 'Dik Eğim', values: { theta: 40, L: 6.0, mass: 4.0, radius: 0.25 } },
+      { label: 'Yatık Eğim', values: { theta: 15, L: 5.0, mass: 1.0, radius: 0.30 } }
     ],
     probe: {
       question: 'Aynı eğik düzlemden aynı anda serbest bırakılıp kaymadan yuvarlanan dolu küre, dolu silindir ve ince halka bitiş çizgisine hangi sırayla ulaşır?',
@@ -1563,7 +1643,47 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.translate(sp.x, sp.y);
         ctx.rotate(spin);
 
-        if (body.id === 'ring') {
+        const rollSpriteName = body.id === 'ring'
+          ? 'brass_hoop'
+          : body.id === 'solid_cyl'
+            ? 'brass_cylinder'
+            : body.id === 'solid_sphere'
+              ? 'chrome_sphere'
+              : 'brass_hoop';
+        const rollDrawn = drawSimSprite(ctx, rollSpriteName, 0, 0, rPx * 2.04, {
+          anchorY: 'center'
+        });
+        if (rollDrawn) {
+          if (body.id === 'hollow_sphere') {
+            const hsGrad = ctx.createRadialGradient(-rPx * 0.3, -rPx * 0.3, 1, 0, 0, rPx * 0.86);
+            hsGrad.addColorStop(0, 'rgba(255,255,255,0.45)');
+            hsGrad.addColorStop(0.65, `${body.color}38`);
+            hsGrad.addColorStop(1, `${body.color}88`);
+            ctx.fillStyle = hsGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, rPx * 0.84, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(2, rPx * 0.56), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else if (body.id === 'solid_sphere' || body.id === 'solid_cyl') {
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, rPx * 0.90, 0, Math.PI * 0.5);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.strokeStyle = body.color;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(0, 0, rPx, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (body.id === 'ring') {
           ctx.strokeStyle = body.color;
           ctx.lineWidth = 6.2;
           ctx.beginPath();
@@ -1583,7 +1703,6 @@ export const GRADE12_EXTRA_TYMM = [
           ctx.beginPath();
           ctx.arc(0, 0, rPx, 0, Math.PI * 2);
           ctx.fill();
-          // Visible inner hollow cavity ring
           ctx.strokeStyle = body.color;
           ctx.lineWidth = 4.4;
           ctx.beginPath();
@@ -1605,7 +1724,6 @@ export const GRADE12_EXTRA_TYMM = [
           ctx.beginPath();
           ctx.arc(0, 0, rPx, 0, Math.PI * 2);
           ctx.fill();
-          // Distinct machined concentric face ring for solid cylinder vs glossy solid sphere
           if (body.id === 'solid_cyl') {
             ctx.strokeStyle = 'rgba(15,23,42,0.42)';
             ctx.lineWidth = 1.6;
@@ -1613,7 +1731,6 @@ export const GRADE12_EXTRA_TYMM = [
             ctx.arc(0, 0, rPx * 0.62, 0, Math.PI * 2);
             ctx.stroke();
           }
-          // Contrasting rotating quarter-sector wedge so angular velocity reads immediately
           ctx.fillStyle = 'rgba(255,255,255,0.28)';
           ctx.beginPath();
           ctx.moveTo(0, 0);
@@ -1914,7 +2031,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Enerji',
     mode: '2d',
-    title: 'Yay Sabiti ve Geri Çağırıcı Kuvvet (Hooke Yasası)',
+    title: 'Yay Sabiti ve Geri Çağırıcı Kuvvet',
     skill: 'FBAB9 • Yay Sabitinin Matematiksel Modellemesi',
     outcome: 'Esnek bir yaya uygulanan kuvvet ile uzama/sıkışma miktarı arasındaki doğrusal ilişkiyi analiz eder ve yay sabitini (k) F-x grafiğinin eğiminden belirler.',
     context: 'Araç süspansiyonları, dinamometreler ve hassas tartılar esneklik sınırları içinde Hooke Yasası’na göre çalışır.',
@@ -1931,12 +2048,12 @@ export const GRADE12_EXTRA_TYMM = [
       { color: PALETTE.emerald, label: 'Uzama ve Sıkışma' }
     ],
     controls: [
-      { id: 'k', label: 'Yay Sabiti (k)', min: 20, max: 200, step: 10, default: 80, unit: 'N/m' },
-      { id: 'x', label: 'Uzanım (x)', min: -0.60, max: 0.60, step: 0.01, default: 0.30, unit: 'm' }
+      { id: 'k', label: 'Yay Sabiti', min: 20, max: 200, step: 10, default: 80, unit: 'N/m' },
+      { id: 'x', label: 'Uzanım', min: -0.60, max: 0.60, step: 0.01, default: 0.30, unit: 'm' }
     ],
     presets: [
-      { label: 'Uzatma (+0,40 m)', values: { k: 80, x: 0.40 } },
-      { label: 'Sıkıştırma (−0,35 m)', values: { k: 120, x: -0.35 } },
+      { label: 'Uzatma', values: { k: 80, x: 0.40 } },
+      { label: 'Sıkıştırma', values: { k: 120, x: -0.35 } },
       { label: 'Denge Konumu', values: { k: 80, x: 0.0 } }
     ],
     probe: {
@@ -1958,9 +2075,17 @@ export const GRADE12_EXTRA_TYMM = [
       const mEff = 0.45;
       const omega = Math.sqrt(Math.max(10, state.k) / mEff);
       const damping = 1.15 * omega;
-      const acc = (state.k / mEff) * (xTarget - xC) - damping * vC;
-      state.vCur = vC + acc * step;
-      state.xCur = clamp(xC + state.vCur * step, -0.68, 0.68);
+      const subSteps = Math.max(1, Math.min(12, Math.ceil((omega * step) / 0.15)));
+      const subDt = step / subSteps;
+      let xNext = xC;
+      let vNext = vC;
+      for (let i = 0; i < subSteps; i++) {
+        const acc = (state.k / mEff) * (xTarget - xNext) - damping * vNext;
+        vNext += acc * subDt;
+        xNext = clamp(xNext + vNext * subDt, -0.68, 0.68);
+      }
+      state.vCur = vNext;
+      state.xCur = xNext;
     },
     render2D(lab, state) {
       lab.setView(0, 0.25, 10.2);
@@ -2226,9 +2351,9 @@ export const GRADE12_EXTRA_TYMM = [
       { color: PALETTE.cyan, label: 'Grafik Altı Alan' }
     ],
     controls: [
-      { id: 'k', label: 'Yay Sabiti (k)', min: 40, max: 300, step: 10, default: 120, unit: 'N/m' },
-      { id: 'x0', label: 'Sıkışma (x₀)', min: 0.10, max: 0.70, step: 0.05, default: 0.40, unit: 'm' },
-      { id: 'm', label: 'Kütle (m)', min: 0.5, max: 6.0, step: 0.1, default: 1.5, unit: 'kg' }
+      { id: 'k', label: 'Yay Sabiti', min: 40, max: 300, step: 10, default: 120, unit: 'N/m' },
+      { id: 'x0', label: 'Sıkışma', min: 0.10, max: 0.70, step: 0.05, default: 0.40, unit: 'm' },
+      { id: 'm', label: 'Kütle', min: 0.5, max: 6.0, step: 0.1, default: 1.5, unit: 'kg' }
     ],
     presets: [
       { label: 'Standart Fırlatma', values: { k: 120, x0: 0.40, m: 1.5 } },
@@ -2582,9 +2707,9 @@ export const GRADE12_EXTRA_TYMM = [
       { color: PALETTE.red, label: 'Isıl Enerji' }
     ],
     controls: [
-      { id: 'v0', label: 'İlk Hız (v₀)', min: 2, max: 14, step: 0.5, default: 8.0, unit: 'm/s' },
-      { id: 'muK', label: 'Sürtünme (μₖ)', min: 0.10, max: 0.80, step: 0.05, default: 0.30, unit: '' },
-      { id: 'm', label: 'Kütle (m)', min: 1, max: 10, step: 0.5, default: 4.0, unit: 'kg' }
+      { id: 'v0', label: 'İlk Hız', min: 2, max: 14, step: 0.5, default: 8.0, unit: 'm/s' },
+      { id: 'muK', label: 'Sürtünme', min: 0.10, max: 0.80, step: 0.05, default: 0.30, unit: '' },
+      { id: 'm', label: 'Kütle', min: 1, max: 10, step: 0.5, default: 4.0, unit: 'kg' }
     ],
     presets: [
       { label: 'Kuru Asfalt', values: { v0: 10.0, muK: 0.60, m: 4.0 } },
@@ -2593,7 +2718,7 @@ export const GRADE12_EXTRA_TYMM = [
     ],
     probe: {
       question: 'Islak zemin ayarında 10 m/s ilk süratle kaymaya başlayan cisim yaklaşık kaç metre sonra durur?',
-      options: ['10,2 m', '20,4 m', '25,5 m', '40,8 m'],
+      options: ['10,0 m', '20,0 m', '25,0 m', '40,0 m'],
       correct: 1,
       explanation: 'Islak zemin ayarını seç. Cisim durduğunda ölçtüğün mesafeyi tahmininle karşılaştır.'
     },
@@ -3215,10 +3340,10 @@ export const GRADE12_EXTRA_TYMM = [
           { value: 'pulley', label: 'Palanga Sistemi' }
         ]
       },
-      { id: 'm', label: 'Yük Kütlesi (m)', min: 2, max: 20, step: 1, default: 10, unit: 'kg' },
-      { id: 'theta', label: 'Eğim Açısı (θ)', min: 15, max: 60, step: 1, default: 30, unit: '°', visibleWhen: (st) => st.system === 'incline' },
-      { id: 'mu', label: 'Sürtünme (μ)', min: 0.0, max: 0.40, step: 0.01, default: 0.15, unit: '' },
-      { id: 'nRopes', label: 'İp Sayısı (n)', min: 2, max: 6, step: 1, default: 4, unit: '', visibleWhen: (st) => st.system === 'pulley' }
+      { id: 'm', label: 'Yük Kütlesi', min: 2, max: 20, step: 1, default: 10, unit: 'kg' },
+      { id: 'theta', label: 'Eğim Açısı', min: 15, max: 60, step: 1, default: 30, unit: '°', visibleWhen: (st) => st.system === 'incline' },
+      { id: 'mu', label: 'Sürtünme', min: 0.0, max: 0.40, step: 0.01, default: 0.15, unit: '' },
+      { id: 'nRopes', label: 'İp Sayısı', min: 2, max: 6, step: 1, default: 4, unit: '', visibleWhen: (st) => st.system === 'pulley' }
     ],
     presets: [
       { label: 'İdeal Eğik Düzlem', values: { system: 'incline', m: 10, theta: 30, mu: 0.0, nRopes: 4 } },
@@ -3537,7 +3662,32 @@ export const GRADE12_EXTRA_TYMM = [
         const by = lerp(y0, y1, u) + Math.cos(rad) * (blkH * 0.5);
         lab.drawCord(bx, by, pulX, pulY, PALETTE.red);
         lab.drawPulley(pulX, pulY, 0.26, -state.phase * 8);
-        lab.drawBlock(bx, by, blkW, blkH, { color: PALETTE.blue, angleRad: rad, label: `${fmt(state.m, 0)}kg` });
+        const pBlk = lab.toScreen(bx, by);
+        const crateDrawn = drawSimSprite(ctx, 'wooden_crate', pBlk.x, pBlk.y, blkW * lab.scale * 1.06, {
+          maxH: blkH * lab.scale * 1.08,
+          anchorY: 'center',
+          angle: -rad,
+          shadow: true,
+          shadowBlur: 8,
+          shadowOffsetY: 4
+        });
+        if (!crateDrawn) {
+          lab.drawBlock(bx, by, blkW, blkH, { color: PALETTE.blue, angleRad: rad, label: `${fmt(state.m, 0)}kg` });
+        } else {
+          ctx.save();
+          ctx.translate(pBlk.x, pBlk.y);
+          ctx.rotate(-rad);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.beginPath();
+          ctx.roundRect(-20, -9, 40, 18, 4);
+          ctx.fill();
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#fef3c7';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${fmt(state.m, 0)} kg`, 0, 0.5);
+          ctx.restore();
+        }
 
         // Force vectors
         lab.drawVector(bx, by, Math.cos(rad) * 1.25, Math.sin(rad) * 1.25, { color: PALETTE.red, label: 'F' });
@@ -3790,7 +3940,29 @@ export const GRADE12_EXTRA_TYMM = [
         const loadW = 0.92 * mScaleP;
         const loadH = 0.66 * mScaleP;
         lab.drawCord(xPulley, botY - 0.42, xPulley, botY - 0.82, '#94a3b8');
-        lab.drawBlock(xPulley, botY - 0.82 - loadH * 0.5, loadW, loadH, { color: PALETTE.blue, label: `${fmt(state.m, 0)}kg` });
+        const pLoad = lab.toScreen(xPulley, botY - 0.82 - loadH * 0.5);
+        const loadCrateDrawn = drawSimSprite(ctx, 'wooden_crate', pLoad.x, pLoad.y, loadW * lab.scale * 1.04, {
+          maxH: loadH * lab.scale * 1.06,
+          anchorY: 'center',
+          shadow: true,
+          shadowBlur: 9,
+          shadowOffsetY: 4
+        });
+        if (!loadCrateDrawn) {
+          lab.drawBlock(xPulley, botY - 0.82 - loadH * 0.5, loadW, loadH, { color: PALETTE.blue, label: `${fmt(state.m, 0)}kg` });
+        } else {
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.beginPath();
+          ctx.roundRect(pLoad.x - 22, pLoad.y - 9, 44, 18, 4);
+          ctx.fill();
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#fef3c7';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${fmt(state.m, 0)} kg`, pLoad.x, pLoad.y + 0.5);
+          ctx.restore();
+        }
 
         lab.drawVector(xPulley, botY - 0.82 - loadH - 0.04, 0, -0.82, { color: PALETTE.amber, label: 'G' });
         lab.drawVector(effX, effY, 0.35, -0.82, { color: PALETTE.red, label: `F=${fmt(Fapp, 0)}N` });
@@ -3941,17 +4113,17 @@ export const GRADE12_EXTRA_TYMM = [
       { color: PALETTE.red, label: 'Ölçüm Noktası P' }
     ],
     controls: [
-      { id: 'd', label: 'Kaynak Aralığı (d)', min: 2.0, max: 6.0, step: 0.2, default: 3.6, unit: 'cm' },
-      { id: 'v', label: 'Dalga Sürati (Derinlik)', min: 1.2, max: 4.0, step: 0.2, default: 2.2, unit: 'cm/s' },
-      { id: 'freq', label: 'Kaynak Frekansı (f)', min: 1.0, max: 4.0, step: 0.2, default: 2.2, unit: 'Hz' },
+      { id: 'd', label: 'Kaynak Aralığı', min: 2.0, max: 6.0, step: 0.2, default: 3.6, unit: 'cm' },
+      { id: 'v', label: 'Dalga Sürati', min: 1.2, max: 4.0, step: 0.2, default: 2.2, unit: 'cm/s' },
+      { id: 'freq', label: 'Kaynak Frekansı', min: 1.0, max: 4.0, step: 0.2, default: 2.2, unit: 'Hz' },
       { id: 'px', label: 'Ölçüm x_P', min: -3.5, max: 3.5, step: 0.01, default: 1.2, unit: 'cm' },
       { id: 'py', label: 'Ölçüm y_P', min: 0.8, max: 3.2, step: 0.01, default: 2.0, unit: 'cm' }
     ],
     presets: [
-      { label: 'Merkezî Katar (K₀)', values: { d: 3.6, v: 2.2, freq: 2.2, px: 0.0, py: 2.2 } },
-      { label: '1. Düğüm Çizgisi (D₁)', values: { d: 3.6, v: 2.2, freq: 2.2, px: 0.50, py: 2.0 } },
-      { label: '1. Dalga Katarı (K₁)', values: { d: 3.6, v: 2.2, freq: 2.2, px: 1.03, py: 2.0 } },
-      { label: 'Sık Girişim (Yüksek f)', values: { d: 4.8, v: 2.2, freq: 3.6, px: 1.50, py: 2.2 } }
+      { label: 'Merkezî Katar', values: { d: 3.6, v: 2.2, freq: 2.2, px: 0.0, py: 2.2 } },
+      { label: '1. Düğüm Çizgisi', values: { d: 3.6, v: 2.2, freq: 2.2, px: 0.50, py: 2.0 } },
+      { label: '1. Dalga Katarı', values: { d: 3.6, v: 2.2, freq: 2.2, px: 1.03, py: 2.0 } },
+      { label: 'Sık Girişim', values: { d: 4.8, v: 2.2, freq: 3.6, px: 1.50, py: 2.2 } }
     ],
     probe: {
       question: 'Aynı fazlı iki özdeş su dalgası kaynağının dalga boyu λ = 4 cm’dir. Kaynaklara uzaklıkları r₁ = 18 cm ve r₂ = 12 cm olan bir P noktası hangi girişim çizgisi üzerindedir?',
@@ -4346,7 +4518,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Dalgalar',
     mode: '2d',
-    title: 'Işıkta Girişim: Çift Yarık Deneyi (Young)',
+    title: 'Işıkta Girişim ve Çift Yarık Deneyi',
     skill: 'FBAB7 • Deney Yapma',
     outcome: 'Tek renkli ışığın çift yarıktan geçerek oluşturduğu aydınlık ve karanlık girişim saçaklarını gözlemler; saçak aralığının dalga boyu, yarık aralığı ve ekran uzaklığıyla ilişkisini deneyle belirler.',
     context: 'Thomas Young’ın çift yarık düzeneğinde aynı kaynaktan gelen ışık iki yarıktan çıkarak ekranda yapıcı ve yıkıcı girişim oluşturur; yarığı ve ekranı doğrudan sürükleyerek saçak aralığını inceleyin.',
@@ -4599,8 +4771,8 @@ export const GRADE12_EXTRA_TYMM = [
           { value: 'rgb', label: 'Ana Renklerin Karışımı' }
         ]
       },
-      { id: 'lambda', label: 'Dalga Boyu (λ)', min: 380, max: 750, step: 5, default: 550, unit: 'nm', visibleWhen: (st) => st.viewMode === 'prism' },
-      { id: 'nBase', label: 'Camın temel indis parametresi (n₀)', min: 1.45, max: 1.75, step: 0.01, default: 1.52, unit: '', visibleWhen: (st) => st.viewMode === 'prism' },
+      { id: 'lambda', label: 'Dalga Boyu', min: 380, max: 750, step: 5, default: 550, unit: 'nm', visibleWhen: (st) => st.viewMode === 'prism' },
+      { id: 'nBase', label: 'Camın temel indis parametresi', min: 1.45, max: 1.75, step: 0.01, default: 1.52, unit: '', visibleWhen: (st) => st.viewMode === 'prism' },
       { id: 'rPct', label: 'Kırmızı Şiddet', min: 0, max: 100, step: 5, default: 100, unit: '%', visibleWhen: (st) => st.viewMode === 'rgb' },
       { id: 'gPct', label: 'Yeşil Şiddet', min: 0, max: 100, step: 5, default: 100, unit: '%', visibleWhen: (st) => st.viewMode === 'rgb' },
       { id: 'bPct', label: 'Mavi Şiddet', min: 0, max: 100, step: 5, default: 100, unit: '%', visibleWhen: (st) => st.viewMode === 'rgb' }
@@ -4608,7 +4780,7 @@ export const GRADE12_EXTRA_TYMM = [
     presets: [
       { label: 'Beyaz Işık Prizması', values: { viewMode: 'prism', lambda: 550, nBase: 1.55, rPct: 100, gPct: 100, bPct: 100 } },
       { label: 'Beyaz Işık Karışımı', values: { viewMode: 'rgb', lambda: 550, nBase: 1.52, rPct: 100, gPct: 100, bPct: 100 } },
-      { label: 'Kırmızı ve Yeşil (Sarı)', values: { viewMode: 'rgb', lambda: 580, nBase: 1.52, rPct: 100, gPct: 100, bPct: 0 } }
+      { label: 'Kırmızı ve Yeşil', values: { viewMode: 'rgb', lambda: 580, nBase: 1.52, rPct: 100, gPct: 100, bPct: 0 } }
     ],
     probe: {
       question: 'Beyaz ışık cam prizmadan geçirildiğinde mor ışığın kırmızı ışığa göre daha fazla sapmasının temel fiziksel nedeni nedir?',
@@ -4911,7 +5083,7 @@ export const GRADE12_EXTRA_TYMM = [
           .map(value => ({ value, label: IMAGING_DEVICES[value].name }))
       },
       { id: 'scanSpeed', label: 'Tarama / Darbe Hızı', min: 0.4, max: 2.5, step: 0.1, default: 1.2, unit: '×' },
-      { id: 'targetDepthCm', visibleWhen: st => ['xray', 'mri', 'pet', 'ultrasound', 'sonar', 'radar', 'metal'].includes(st.device), label: 'Hedef Derinliği (d)', min: 5, max: 150, step: 5, default: 30, unit: 'cm' }
+      { id: 'targetDepthCm', visibleWhen: st => ['xray', 'mri', 'pet', 'ultrasound', 'sonar', 'radar', 'metal'].includes(st.device), label: 'Hedef Derinliği', min: 5, max: 150, step: 5, default: 30, unit: 'cm' }
     ],
     presets: [
       { label: 'Tomografi', values: { device: 'xray', scanSpeed: 1.2, targetDepthCm: 30 } },
@@ -6422,8 +6594,8 @@ export const GRADE12_EXTRA_TYMM = [
         { value: 'circuit', label: 'LED devresi' },
         { value: 'junction', label: 'Eklemin iç yapısı · zenginleştirme' }
       ] },
-      { id: 'voltage', label: 'Gerilim (V)', min: -3.0, max: 3.5, step: 0.1, default: 2.2, unit: 'V' },
-      { id: 'Eg', label: 'Bant Aralığı (E_g)', min: 1.70, max: 3.10, step: 0.05, default: 2.00, unit: 'eV', visibleWhen: st => st.lesson === 'junction' }
+      { id: 'voltage', label: 'Gerilim', min: -3.0, max: 3.5, step: 0.1, default: 2.2, unit: 'V' },
+      { id: 'Eg', label: 'Bant Aralığı', min: 1.70, max: 3.10, step: 0.05, default: 2.00, unit: 'eV', visibleWhen: st => st.lesson === 'junction' }
     ],
     presets: [
       { label: 'Kırmızı Işık Diyodu', values: { voltage: 2.2, Eg: 1.90 } },
@@ -6860,7 +7032,7 @@ export const GRADE12_EXTRA_TYMM = [
     theme: 'Madde ve Doğası',
     mode: '2d',
     supports3D: true,
-    title: 'Süper İletkenlik ve Manyetik Kaldırma (Meissner Etkisi)',
+    title: 'Süper İletkenlik ve Manyetik Kaldırma',
     skill: 'FBAB8 • Bilimsel Çıkarım',
     outcome: 'Süper iletken bir malzemenin kritik sıcaklık altında elektrik direncinin sıfıra düştüğünü ve manyetik alan çizgilerini dışlayarak (Meissner etkisi) mıknatısı havada tuttuğunu analiz eder.',
     context: 'Bazı manyetik trenlerde, MR cihazlarında ve parçacık hızlandırıcılarında süper iletken mıknatıslar kullanılır. Bobinden sürekli akım geçerken ideal modelde elektriksel direnç kaybı yoktur. Soğutma sistemi enerji tüketir.',
@@ -6892,12 +7064,12 @@ export const GRADE12_EXTRA_TYMM = [
           { value: 'hg', label: 'Cıva Hg (Tc = 4,2 K)' }
         ]
       },
-      { id: 'tempK', label: 'Sıcaklık (T)', min: 2, max: 140, step: 1, default: 77, unit: 'K' },
-      { id: 'fieldB', label: 'Manyetik Alan (B)', min: 0.005, max: 0.60, step: 0.005, default: 0.01, unit: 'T' }
+      { id: 'tempK', label: 'Sıcaklık', min: 2, max: 140, step: 1, default: 77, unit: 'K' },
+      { id: 'fieldB', label: 'Manyetik Alan', min: 0.005, max: 0.60, step: 0.005, default: 0.01, unit: 'T' }
     ],
     presets: [
       { label: 'YBCO – Sıvı Azot', values: { material: 'ybco', tempK: 77, fieldB: 0.01 } },
-      { label: 'Normal Hal (120 K)', values: { material: 'ybco', tempK: 120, fieldB: 0.20 } },
+      { label: 'Normal Hal', values: { material: 'ybco', tempK: 120, fieldB: 0.20 } },
       { label: 'YBCO – Karma Hâl', values: { material: 'ybco', tempK: 77, fieldB: 0.20 } },
       { label: 'Cıva – Düşük Alan', values: { material: 'hg', tempK: 3, fieldB: 0.01 } }
     ],
@@ -7005,7 +7177,33 @@ export const GRADE12_EXTRA_TYMM = [
       }
       ctx.restore();
 
-      lab.drawBlock(scX, diskY, 2.75, 0.62, { color: isSC ? mat.color : c.metalDark, label: isSC ? 'Süper İletken (R=0)' : 'Normal İletken' });
+      const pPuck = lab.toScreen(scX, diskY);
+      const puckDrawn = drawSimSprite(ctx, 'superconductor_puck', pPuck.x, pPuck.y + 2, clamp(2.85 * lab.scale, 96, 198), {
+        maxH: clamp(1.18 * lab.scale, 40, 84),
+        shadow: true,
+        shadowBlur: 10,
+        shadowOffsetY: 3
+      });
+      if (!puckDrawn) {
+        lab.drawBlock(scX, diskY, 2.75, 0.62, { color: isSC ? mat.color : c.metalDark, label: isSC ? 'Süper İletken (R=0)' : 'Normal İletken' });
+      } else {
+        ctx.save();
+        const lblText = isSC ? 'Süper İletken (R=0)' : 'Normal İletken';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(lblText).width + 14;
+        ctx.fillStyle = isSC ? 'rgba(6, 78, 59, 0.86)' : 'rgba(15, 23, 42, 0.84)';
+        ctx.strokeStyle = isSC ? mat.color : 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(pPuck.x - tw * 0.5, pPuck.y - 6, tw, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isSC ? '#a7f3d0' : '#e2e8f0';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lblText, pPuck.x, pPuck.y + 3.5);
+        ctx.restore();
+      }
 
       // Magnetic field lines with directional arrowheads (penetrating vs Meissner expelled!)
       ctx.save();
@@ -7389,13 +7587,13 @@ export const GRADE12_EXTRA_TYMM = [
           { value: 'bosons', label: 'Ayar bozonları ve Higgs' }
         ]
       },
-      { id: 'energyGeV', label: 'Toplam Enerji (E)', min: 1, max: 100, step: 1, default: 2, unit: 'GeV', visibleWhen: (st) => st.particle !== 'bosons' }
+      { id: 'energyGeV', label: 'Toplam Enerji', min: 1, max: 100, step: 1, default: 2, unit: 'GeV', visibleWhen: (st) => st.particle !== 'bosons' }
     ],
     presets: [
-      { label: 'Proton (uud)', values: { particle: 'proton', energyGeV: 2 } },
+      { label: 'Proton', values: { particle: 'proton', energyGeV: 2 } },
       { label: 'Yüksek Enerjili Proton', values: { particle: 'proton', energyGeV: 20 } },
-      { label: 'Nötron (udd)', values: { particle: 'neutron', energyGeV: 2 } },
-      { label: 'Elektron (Lepton)', values: { particle: 'electron', energyGeV: 2 } },
+      { label: 'Nötron', values: { particle: 'neutron', energyGeV: 2 } },
+      { label: 'Elektron', values: { particle: 'electron', energyGeV: 2 } },
       { label: 'Ayar Bozonları', values: { particle: 'bosons' } }
     ],
     probe: {
@@ -7642,7 +7840,7 @@ export const GRADE12_EXTRA_TYMM = [
         headers: ['Parçacık', 'Kategori', 'Yük', 'E (GeV)', 'γ', 'v/c'],
         row: [p.name, p.category, p.chargeStr, m === null ? '—' : fmt(eGeV, 0), gamma === null ? '—' : fmt(gamma, 2), ratio],
         plot: hasMass ? {
-          title: `${p.name} — Rölativistik Hız (v/c) – Enerji`,
+          title: `${p.name} — Rölativistik Hız – Enerji`,
           xLabel: 'Toplam Enerji E (GeV)',
           yLabel: 'Hız Oranı (v / c)',
           xMin: 1,
@@ -7681,7 +7879,7 @@ export const GRADE12_EXTRA_TYMM = [
     grade: 12,
     theme: 'Madde ve Doğası',
     mode: '2d',
-    title: 'Nükleer Enerji: Fisyon ve Füzyon',
+    title: 'Fisyon ve Füzyon',
     sources: [{ label: 'ITER · Füzyonun fiziksel koşulları', url: 'https://www.iter.org/fusion-energy/making-fusion-work' }],
     skill: 'FBAB8 • Veri Analizi',
     outcome: 'U-235 çekirdek fisyonunda kontrol çubuklarının nötron çoğalma faktörüne etkisini ve D-T füzyonunda kütle açığından açığa çıkan enerjiyi karşılaştırır.',
@@ -7715,7 +7913,7 @@ export const GRADE12_EXTRA_TYMM = [
     presets: [
       { label: 'Kritik Reaktör', values: { reaction: 'fission', controlRod: 69.4, tempMK: 140 } },
       { label: 'Süperkritik Rejim', values: { reaction: 'fission', controlRod: 25, tempMK: 140 } },
-      { label: 'D-T Füzyon (150 MK)', values: { reaction: 'fusion', controlRod: 68, tempMK: 150 } }
+      { label: 'D-T Füzyon', values: { reaction: 'fusion', controlRod: 68, tempMK: 150 } }
     ],
     probe: {
       question: 'Bir nükleer reaktörde kontrol çubukları reaktör kalbine daha derin daldırıldığında nötron çoğalma faktörü k ve reaksiyon hızı nasıl değişir?',
@@ -7730,9 +7928,14 @@ export const GRADE12_EXTRA_TYMM = [
     },
     init(state) {
       state.tNuc = 0;
+      state.finished = false;
+    },
+    onControlChange(state, id) {
+      if (id !== 'scrub') this.init(state);
     },
     update(state, dt) {
-      state.tNuc = (state.tNuc + dt * 0.9) % 1.0;
+      state.tNuc = Math.min(1, state.tNuc + dt * 0.9);
+      state.finished = state.tNuc >= 1;
     },
     render2D(lab, state) {
       lab.setView(0.45, 0.1, 12.2);
@@ -7879,8 +8082,8 @@ export const GRADE12_EXTRA_TYMM = [
         // U-235 nuclei & animated fission splitting + neutron chains
         const uCoords = [[-3.65, 0.9], [-3.65, -0.9], [-1.3, 0.9], [-1.3, -0.9], [1.05, 0.9], [1.05, -0.9]];
         uCoords.forEach(([ux, uy], i) => {
-          const splitFlash = (i === 2 && state.tNuc > 0.45 && state.tNuc < 0.72);
-          if (splitFlash) {
+          const split = i === 2 && state.tNuc >= 0.45;
+          if (split) {
             const sep = 0.56 + (state.tNuc - 0.45) * 1.4;
             drawNucleusCluster(ux - sep, uy + sep * 0.35, 14, 5, 6, PALETTE.cyan, 'Ba-141');
             drawNucleusCluster(ux + sep, uy - sep * 0.35, 12, 4, 5, PALETTE.violet, 'Kr-92');
@@ -7888,11 +8091,11 @@ export const GRADE12_EXTRA_TYMM = [
             drawNucleusCluster(ux, uy, 19, 6, 7, PALETTE.emerald, 'U-235');
           }
 
-          // Animated neutron trajectories with luminous trails
-          const nCount = kEff > 1.25 ? 3 : (kEff > 0.85 ? 2 : 1);
-          for (let j = 0; j < nCount; j++) {
-            const ang = (i * 1.15 + j * 2.05);
-            const dist = state.tNuc * 2.1;
+          // One incident neutron and three products for the Ba-141 / Kr-92 channel.
+          if (i !== 2) return;
+          for (let j = 0; j < (split ? 3 : 1); j++) {
+            const ang = split ? (j * 2.05 - 0.7) : 0;
+            const dist = split ? (state.tNuc - 0.45) * 3.4 : (state.tNuc - 0.45) * 4;
             const nx = ux + Math.cos(ang) * dist;
             const ny = uy + Math.sin(ang) * dist;
             if (nx < rxL + 0.2 || nx > rxR - 0.2 || ny > 2.1 || ny < -2.0) continue;

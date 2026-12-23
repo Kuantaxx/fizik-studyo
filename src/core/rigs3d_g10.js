@@ -1,3 +1,4 @@
+import { turbineRotor, timingSupports } from './apparatus_detail.js';
 /**
  * Bespoke, 100% Content-Matched 3D Apparatus Rigs — 10. Sınıf (23 non-native codes)
  */
@@ -304,6 +305,7 @@ export function createGrade10Rig3D(sim) {
           : [];
         const frameGeo = vp.track(new THREE.BoxGeometry(isAnalyzer ? 6.86 : 2.72, 0.10, 0.11));
         const frame = new THREE.Mesh(frameGeo, pbrMat(vp, 'darkSteel'));
+        timingSupports(vp,root,isAnalyzer);
         frame.position.set(0, 0.94, -0.89);
         root.add(frame);
         const arrV = vp.makeArrow3D(0x10b981, 0.032);
@@ -562,7 +564,7 @@ export function createGrade10Rig3D(sim) {
           g.fillStyle = '#fbd18a'; g.fillText(second, 28, 180);
         });
         if (code === 'FİZ.11.1.2-dusey') {
-          const g = st.g || 9.81;
+          const g = st.g || 10;
           const t = st.tLocal || 0;
           const y = Math.max(0, st.h0 + st.v0 * t - 0.5 * g * t * t);
           const v = st.v0 - g * t;
@@ -597,7 +599,7 @@ export function createGrade10Rig3D(sim) {
           ctx.feather.position.set(0.28, floor + ballRadius + yF * scY, 0);
           ctx.tubeRelease.position.y = floor + ballRadius * 2 + H * scY;
           ctx.gauge.needle.rotation.z = isVacOn ? 1.2 : -1.2;
-          display(isVacOn ? 'Vakum tüpü' : 'Hava dolu tüp', `Bilye ${fmt(yBall, 1)} m`, `Tüy  ${fmt(yF, 1)} m`);
+          display(isVacOn ? `Vakum (${fmt(g, 2)} m/s²)` : `Hava (${fmt(g, 2)} m/s²)`, `Bilye ${fmt(yBall, 1)} m`, `Tüy  ${fmt(yF, 1)} m`);
         } else {
           display(sampledGates ? 'Yer çekimi ölçümü' : 'İki fotokapı', `${fmt(t, 2)} s   •   g ${fmt(g, 2)} m/s²`, `Yükseklik ${fmt(yBall, 1)} m`);
         }
@@ -707,7 +709,7 @@ export function createGrade10Rig3D(sim) {
       },
       update3D(vp, ctx, st) {
         if (!ctx?.rig) return;
-        const G = (st.m || 60) * 9.81;
+        const G = (st.m || 60) * 10;
         const k = 0.5 * 1.225 * (st.A || 1.2) * (st.Cd || 1.1);
         const vLim = Math.sqrt(G / Math.max(0.01, k));
         const Fd = k * (st.v || 0) * (st.v || 0);
@@ -1058,13 +1060,7 @@ export function createGrade10Rig3D(sim) {
         nose.rotation.x = Math.PI / 2;
         nose.position.z = 0.12;
         hub.add(nose);
-        const bGeo = vp.track(new THREE.BoxGeometry(0.12, 0.85, 0.03));
-        for (let i = 0; i < 3; i++) {
-          const bl = new THREE.Mesh(bGeo, pbrMat(vp, 'steel'));
-          bl.rotation.z = (i * Math.PI * 2) / 3;
-          bl.position.set(-Math.sin(bl.rotation.z) * 0.42, Math.cos(bl.rotation.z) * 0.42, 0.08);
-          hub.add(bl);
-        }
+        turbineRotor(vp,hub);
 
         const solarPost = new THREE.Group();
         const sStanchion = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.055, 0.075, 0.52, 16)), pbrMat(vp, 'steel'));
@@ -1618,7 +1614,7 @@ export function createGrade10Rig3D(sim) {
             const body = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.57, 0.35, 0.49)), enamel);
             body.position.set(x, 0.27, z);
             root.add(body);
-            const display = addInstrumentDisplay(vp, root, [x, 0.605, z], 0.38, 0.29);
+            const display = addInstrumentDisplay(vp, root, [x, 0.605, z], 0.38, 0.29, {attached: true});
             display.paint(label, g => {
               g.fillStyle = '#e9fbff';
               g.font = '700 275px system-ui';
@@ -2478,7 +2474,7 @@ export function createGrade10Rig3D(sim) {
       const depthGuide = makeWavefront(0xffd18a);
       const epicenter = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.078, 0.078, 0.025, 18)), pbrMat(vp, 'brass'));
       epicenter.position.set(sourceX, surfaceY + 0.015, 1.27);
-      const monitor = addInstrumentDisplay(vp, root, [0.82, 2.12, 1.24], 3.40, 0.99);
+      const monitor = addInstrumentDisplay(vp, root, [0.35, 2.87, -.35], 3.55, 1.04);
 
       // Mechanical drum seismograph station
       const station = new THREE.Group();

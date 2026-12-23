@@ -380,18 +380,19 @@ export function addDialGauge(vp, root, x, y, z, radius = 0.38, rotY = 0) {
   const stemNut = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(radius * 0.22, radius * 0.22, radius * 0.22, 6)), brassMat);
   stemNut.position.set(0, -radius * 1.12, -0.01);
   const face = new THREE.Mesh(vp.track(new THREE.CircleGeometry(radius * 0.96, 36)), pbrMat(vp, 'dialFace'));
-  face.position.z = 0.062;
+  // Front cap of the housing is at +0.065. Keep the complete dial stack in front.
+  face.position.z = 0.068;
   const glassCover = new THREE.Mesh(vp.track(new THREE.CircleGeometry(radius * 0.99, 32)), pbrMat(vp, 'glass'));
-  glassCover.position.z = 0.082;
+  glassCover.position.z = 0.109;
   const needle = new THREE.Group();
   const blade = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.018, radius * 0.78, 8)), customMat(vp, { color: 0xdc2626, roughness: 0.22, metalness: 0.2 }));
   blade.position.y = radius * 0.34;
   const tail = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.022, radius * 0.22, 0.014)), pbrMat(vp, 'darkSteel'));
   tail.position.y = -radius * 0.10;
   needle.add(blade, tail);
-  needle.position.z = 0.072;
+  needle.position.z = 0.089;
   const innerFlange = new THREE.Mesh(vp.track(new THREE.TorusGeometry(radius * 0.96, 0.011, 8, 32)), pbrMat(vp, 'darkSteel'));
-  innerFlange.position.z = 0.066;
+  innerFlange.position.z = 0.074;
   const screwGeo = vp.track(new THREE.CylinderGeometry(radius * 0.042, radius * 0.042, 0.018, 8));
   screwGeo.rotateX?.(Math.PI / 2);
   for (let i = 0; i < 4; i++) {
@@ -402,14 +403,14 @@ export function addDialGauge(vp, root, x, y, z, radius = 0.38, rotY = 0) {
   }
   const cap = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(radius * 0.11, radius * 0.11, 0.034, 18)), brassMat);
   cap.rotation.x = Math.PI / 2;
-  cap.position.z = 0.074;
+  cap.position.z = 0.092;
   grp.add(bezel, rearCase, lip, innerFlange, stemNut, face, needle, cap, glassCover);
   grp.position.set(x, y, z);
   grp.rotation.y = rotY;
   root.add(grp);
   const setFraction = (frac) => {
     const f = clamp(Number(frac) || 0, 0, 1);
-    needle.rotation.z = (0.5 - f) * Math.PI * 1.42;
+    needle.rotation.z = (0.5 - f) * Math.PI * 1.5;
   };
   return { group: grp, needle, setFraction };
 }
@@ -708,7 +709,7 @@ export function addOpticalFringePlate(vp, group, width, height) {
 
 
 // Camera-facing readout for instruments that can be examined from any angle.
-export function addInstrumentDisplay(vp, group, position, width, height = width / 2) {
+export function addInstrumentDisplay(vp, group, position, width, height = width / 2, {attached = false} = {}) {
   const THREE = vp?.THREE;
   if (!THREE || !group || !(width > 0) || !(height > 0)) return null;
   const canvas = document.createElement('canvas');
@@ -724,6 +725,7 @@ export function addInstrumentDisplay(vp, group, position, width, height = width 
   sprite.scale.set(width, height, 1);
   sprite.renderOrder = 20;
   sprite.userData.instrumentDisplay = true;
+  sprite.userData.attachedLabel = attached;
   // The readout is an annotation, so structural posts must not erase its text.
   material.depthTest = false;
   group.add(sprite);
@@ -799,6 +801,23 @@ export function addInstrumentDisplay(vp, group, position, width, height = width 
       }
       // Readouts mix centred headings and right-aligned columns. Restore even
       // on a failed paint so the next value starts from the same canvas state.
+      if (!g.__clampedFillText && typeof g.fillText === 'function') {
+        const origFillText = g.fillText.bind(g);
+        g.fillText = function clampedFillText(text, x, y, maxWidth) {
+          if (Number.isFinite(x)) {
+            const align = g.textAlign || 'left';
+            const pad = 14;
+            let avail;
+            if (align === 'center') avail = Math.max(40, Math.min(x - pad, cw - pad - x) * 2);
+            else if (align === 'right' || align === 'end') avail = Math.max(40, x - pad);
+            else avail = Math.max(40, cw - pad - x);
+            const effMax = (Number.isFinite(maxWidth) && maxWidth > 0) ? Math.min(maxWidth, avail) : avail;
+            return origFillText(text, x, y, effMax);
+          }
+          return (Number.isFinite(maxWidth) && maxWidth > 0) ? origFillText(text, x, y, maxWidth) : origFillText(text, x, y);
+        };
+        g.__clampedFillText = true;
+      }
       g.save();
       try {
         draw(g);
@@ -1105,6 +1124,7 @@ export function addFramedBoard3D(vp, parent, w, h, d, tex, x, y, z, rotX = 0, ro
   }
   grp.position.set(x, y, z);
   grp.rotation.set(rotX, rotY, 0);
+  if (w > 1.6 && h > 1.4 && z < 0) grp.userData.backingPanel = true;
   parent.add(grp);
   return { group: grp, face };
 }
@@ -1319,9 +1339,32 @@ export function attachStudioTelemetryIfMissing(sim, vp, ctx, initialState) {
   grp.add(bar, led);
   addContactAO(vp, grp, 0, 0.004, 0, 1.08, 0.48);
 
-  const display = addInstrumentDisplay(vp, grp, [0, 0.72, 0.015], 1.72, 0.64);
-  grp.position.set(2.38, 0.0, -1.08);
-  grp.rotation.y = -0.26;
+  // Place the readout above the instrument bank, including the rear dial.
+  const bench=vp._benchMeta;
+  const high= /9\.4\.|10\.3\.|11\.2\.|12\.2\./.test(sim.code);
+  const mountOptions={
+    '9.2.1': [1,2.08],
+    '9.2.7': [1,.33],
+    '10.4.6': [-1,1.93],
+    '10.4.6-ses': [-1,1.94],
+    '10.4.4-girisim': [1,2.54],
+    '11.1.5': [-1,1.68],
+    '12.2.1': [1,3.96],
+    '12.2.6': [-1,1.88]
+  };
+  const [side,lift]=mountOptions[sim.code.slice(4)]??[1,high?1.48:1.06];
+  for (const px of [-.28,.28]) {
+    const riser = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(.018,.021,lift,12)),steel);
+    riser.position.set(px,.37+lift/2,0);
+    grp.add(riser);
+  }
+  bar.position.y+=lift;
+  led.position.y+=lift;
+  const display = addInstrumentDisplay(vp, grp, [0, .82+lift, .015], 2.05, .86);
+  grp.position.set(bench?Math.min(2.36,bench.width/2-.55):2.38,bench?.yTop??0,bench?-.5*bench.depth+.27:-1.08);
+  grp.position.x *= side;
+  if(sim.code==='FİZ.10.4.4-girisim' && bench) grp.position.z=-bench.depth/2+.045;
+  grp.rotation.y = -.26*side;
   host.add(grp);
 
   const update = (st) => {
@@ -1420,11 +1463,22 @@ function addReferenceBoard(vp, host, code) {
   g.strokeRect(4, 4, 1016, 440);
   const map = vp.track(new T.CanvasTexture(canvas));
   map.colorSpace = T.SRGBColorSpace;
-  const wide = code === '11.3.4' || code === '11.3.9';
-  const board = new T.Mesh(vp.track(new T.PlaneGeometry(wide ? 14 : 8, wide ? 5 : 3.5)),
+  const bench=vp._benchMeta;
+  const thermal=code.startsWith('9.4.');
+  const width=(bench?.width??8)-.54;
+  const height=thermal?2.12:Math.min(3.36,width*.43);
+  const board = new T.Mesh(vp.track(new T.PlaneGeometry(width,height)),
     vp.track(new T.MeshBasicMaterial({map, toneMapped: false})));
   board.name = 'studioReferenceBoard';
-  board.position.set(0, wide ? 2.5 : 1.75, -1.48);
+  board.position.set(0,(bench?.yTop??0)+height/2+.07,-(bench?.depth??3)/2+.13);
+  const trim=pbrMat(vp,'darkSteel');
+  for(const sign of [-1,1]){
+    const post=new T.Mesh(vp.track(new T.BoxGeometry(.056,height+.1,.062)),trim);
+    post.position.set(sign*width/2,-.02,-.024);
+    const edge=new T.Mesh(vp.track(new T.BoxGeometry(width,.055,.062)),trim);
+    edge.position.set(0,sign*height/2,-.024);
+    board.add(post,edge);
+  }
   host.add(board);
 }
 
@@ -1433,7 +1487,7 @@ export function attachStudioEnvironmentIfMissing(sim, vp, ctx) {
   const host = vp?.simRoot || ctx?.root || ctx?.group;
   if (!THREE || !host || !sim) return null;
   addReferenceBoard(vp, host, sim.code?.slice(4));
-  if (ctx?.skipStudioPerimeter) return null;
+  if (ctx?.skipStudioPerimeter || sim.code==='FİZ.12.1.6') return null;
 
   let meshCount = 0;
   let alreadyMounted = false;
@@ -1619,6 +1673,13 @@ export function attachStudioEnvironmentIfMissing(sim, vp, ctx) {
     }).catch(() => {});
   }
 
+  // Corner fittings must land on the tabletop, even on the short optical rails.
+  const bench=vp._benchMeta;
+  if(bench){
+    grp.scale.set(Math.min(1,(bench.width-.32)/5.8),1,Math.min(1,(bench.depth-.36)/3.2));
+    grp.position.y=bench.yTop;
+    frontRuler.visible=false; // the machined bench already has a ruler
+  }
   host.add(grp);
   return grp;
 }

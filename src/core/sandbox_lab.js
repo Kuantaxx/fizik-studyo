@@ -38,7 +38,7 @@ export const RESISTANCE_RANGE = Object.freeze([1, 500, 1]);
 const CIRCUIT_HALF = 28;
 const PIXELS_PER_METER = 40;
 const OPTICS_PIXELS_PER_METER = 100;
-const G_ACCEL = 9.81;
+const G_ACCEL = 10;
 const WORK_WIDTH = 900;
 const WORK_HEIGHT = 520;
 const STORAGE_KEY = 'fizik-studyo-serbest-lab-v1';
@@ -182,18 +182,18 @@ const TOOL_NAMES = {
   convex: 'İnce kenarlı mercek', concave: 'Kalın kenarlı mercek', mirror_flat: 'Düzlem ayna',
   mirror_concave: 'Çukur ayna', mirror_convex: 'Tümsek ayna', aperture: 'Diyafram / Yarık', filter: 'Renk filtresi',
   prism: 'Cam prizma', blocker: 'Opak engel', slab: 'Cam levha',
-  screen: 'Görüntü ekranı', object: 'Cisim oku', block: 'Kütle bloğu', heavy_block: 'Ağır çelik blok', launch_block: 'Atış cismi (v₀)',
+  screen: 'Görüntü ekranı', object: 'Cisim oku', block: 'Kütle bloğu', heavy_block: 'Ağır çelik blok', launch_block: 'Atış cismi',
   ramp: 'Eğik düzlem', spring: 'Yay', force: 'Kuvvet oku',
-  pulley: 'Makara (Atwood)', pendulum: 'Basit sarkaç',
+  pulley: 'Makara', pendulum: 'Basit sarkaç',
   actuator: 'Dalga kaynağı', plane: 'Düzlem dalga üreteci', barrier: 'Bariyer', shallow: 'Sığlık bölgesi', doppler: 'Hareketli kaynak',
   charge_pos: 'Pozitif yük', charge_neg: 'Negatif yük', plate: 'Yüklü levha',
-  magnet: 'Çubuk mıknatıs', coil: 'Bobin (Solenoid)', wire: 'Akım taşıyan tel', source: 'Işık kaynağı',
+  magnet: 'Çubuk mıknatıs', coil: 'Bobin', wire: 'Akım taşıyan tel', source: 'Işık kaynağı',
   tube: 'Fotoelektrik tüp', furnace: 'Siyah cisim fırını', spectrum: 'Gaz boşalma tayf tüpü', thermistor: 'NTC termistör',
   led: 'LED diyot', diode: 'Silisyum diyot', rheostat: 'Reosta', motor: 'DC Motor', buzzer: 'Zil / Buzzer', fuse: 'Sigorta', capacitor: 'Kondansatör',
-  ybco: 'YBCO (Süper İletken)', niobium: 'Niyobyum (Süper İletken)', silicon: 'Saf Silisyum (i-Si)', silicon_n: 'N-Tipi Silisyum', silicon_p: 'P-Tipi Silisyum', germanium: 'Germanyum (Yarı İletken)', quartz: 'Kuartz (Yalıtkan)',
-  alpha: 'Alfa Kaynağı (α)', beta: 'Beta Kaynağı (β⁻)', gamma: 'Gama Kaynağı (γ)',
+  ybco: 'YBCO Süper İletken', niobium: 'Niyobyum Süper İletken', silicon: 'Saf Silisyum', silicon_n: 'N-Tipi Silisyum', silicon_p: 'P-Tipi Silisyum', germanium: 'Germanyum', quartz: 'Kuartz',
+  alpha: 'Alfa Kaynağı', beta: 'Beta Kaynağı', gamma: 'Gama Kaynağı',
   paper: 'Kâğıt Zırh', lead: 'Kurşun Blok', concrete: 'Beton Duvar',
-  proton: 'Proton (p⁺)', deuteron: 'Döteron (²H⁺)', electron: 'Elektron (e⁻)', positron: 'Pozitron (e⁺)', neutron: 'Nötron (n⁰)',
+  proton: 'Proton', deuteron: 'Döteron', electron: 'Elektron', positron: 'Pozitron', neutron: 'Nötron',
 };
 
 const BASE_BENCH_EXPERIMENTS = { ...experimentLibrary, heat: HEAT_EXPERIMENTS };
@@ -1260,8 +1260,8 @@ function traceOpticsRay(ox, oy, dx, dy, elements, w, h, color = '#fb7185', nPris
     } else if (el.type === 'filter') {
       const fMap = { red: '#ef4444', green: '#22c55e', blue: '#3b82f6' };
       const targetCol = fMap[el.filterColor || 'red'] || '#ef4444';
-      const isWhite = color === '#fef3c7' || color === '#ffffff' || color === '#fb7185';
-      if (isWhite && color !== '#fb7185') {
+      const isWhite = color === '#ffecb4' || color === '#fef3c7' || color === '#ffffff';
+      if (isWhite) {
         const sub = traceOpticsRay(closest.x + curDx * 1.1, closest.y + curDy * 1.1, curDx, curDy, elements, w, h, targetCol, nPrism, curInside, depth + 1);
         segments.push(...sub.segments);
         interactions += sub.interactions;
@@ -1546,12 +1546,13 @@ function renderOpticsCanvas(ctx, w, h, opt, pal) {
       const fVal = Math.max(40, Math.abs(lens.f || 110));
       const fSigned = (lens.type === 'concave' || lens.type === 'mirror_convex') ? -fVal : fVal;
       const dx = lens.x - obj.x;
-      const d_o = isMirror ? Math.abs(dx) : dx;
-      if (Math.abs(d_o) <= 4 || Math.abs(d_o - fSigned) <= 2) continue;
+      // opticalImagePlot ile aynı kural: mercek iki yönlü, ayna yalnızca ön yüzden.
+      const d_o = isMirror ? dx : Math.abs(dx);
+      if (d_o <= 4 || Math.abs(d_o - fSigned) <= 2) continue;
       const d_i = 1 / (1 / fSigned - 1 / d_o);
       if (!Number.isFinite(d_i) || Math.abs(d_i) > 900) continue;
       const m = -d_i / d_o;
-      const imgX = isMirror ? lens.x - (Math.sign(dx) || 1) * d_i : lens.x + d_i;
+      const imgX = isMirror ? lens.x - d_i : lens.x + (Math.sign(dx) || 1) * d_i;
       if (imgX < 18 || imgX > w - 18) continue;
       const hObj = Math.max(24, obj.halfLen || 55) * 0.5;
       const hImg = clamp(-hObj * m, -140, 140);
@@ -3197,7 +3198,7 @@ export function fieldDistancePlot(fields) {
 export function heatPreviewPlot(heat) {
   const curveFn = t => readHeat(heat, t).waterTemp;
   return {
-    title:'Su sıcaklığı T(t)', xLabel:'Süre (s)', yLabel:'Sıcaklık (°C)', color:'#fb923c',
+    title:'Su Sıcaklığı', xLabel:'Süre (s)', yLabel:'Sıcaklık (°C)', color:'#fb923c',
     xMin:0, xMax:Math.max(90, heat.t), yMin:0, yMax:105,
     curveFn, point:{x:heat.t, y:curveFn(heat.t)},
   };
@@ -3212,6 +3213,7 @@ export function opticalImagePlot(optics) {
   const f = (lens.type === 'concave' || lens.type === 'mirror_convex' ? -1 : 1) * Math.max(40, Math.abs(lens.f || 110)) / OPTICS_PIXELS_PER_METER;
   const object = selected?.type === 'object' ? selected : optics.elements.find(el => el.type === 'object');
   const dx = object ? (lens.x - object.x) / OPTICS_PIXELS_PER_METER : null;
+  // Kural: mercek iki yönlü (|dx|), ayna yalnızca ön (sol) yüzden yansıtır (işaretli dx).
   const distance = object ? (mirror ? dx : Math.abs(dx)) : null;
   const curveFn = d => Math.abs(d-f) < 1e-9 ? NaN : f*d/(d-f);
   const point = distance > 0 && Number.isFinite(curveFn(distance)) ? {x:distance, y:curveFn(distance)} : null;
@@ -5775,7 +5777,7 @@ export function createSandboxLabController({ showToast } = {}) {
         const ys = vcSeries.map(p => p.y);
         const min = Math.min(0, ...ys), max = Math.max(12, ...ys);
         drawOscilloscope(chart, {
-          title: 'Kondansatör Gerilimi Vc(t)', xLabel: 'Süre (s)', yLabel: 'Vc (V)', color: '#38bdf8',
+          title: 'Kondansatör Gerilimi', xLabel: 'Süre (s)', yLabel: 'Vc (V)', color: '#38bdf8',
           xMin: vcSeries[0].t, xMax: Math.max(vcSeries[0].t + 1, time), yMin: min - 1, yMax: max + 1,
           series: vcSeries, point: { x: time, y: metric.value },
         }, theme);
@@ -5822,7 +5824,7 @@ export function createSandboxLabController({ showToast } = {}) {
       } else if (sp && mechanics.selectedId === sp.id) {
         const maxX = 1.5;
         drawOscilloscope(chart, {
-          title: 'Hooke Yasası (F = k·x)', xLabel: 'Uzama (m)', yLabel: 'Yay kuvveti (N)', color: '#fbbf24',
+          title: 'Hooke Yasası', xLabel: 'Uzama (m)', yLabel: 'Yay kuvveti (N)', color: '#fbbf24',
           xMin: 0, xMax: maxX, yMin: 0, yMax: sp.k * maxX * 1.08,
           curveFn: x => sp.k * x,
         }, theme);
@@ -5831,7 +5833,7 @@ export function createSandboxLabController({ showToast } = {}) {
         const vMax = Math.max(12, vCur * 1.25);
         const ekFn = v => 0.5 * b.mass * v * v;
         drawOscilloscope(chart, {
-          title: 'Kinetik Enerji (E_k = ½mv²)', xLabel: 'Sürat (m/s)', yLabel: 'Enerji (J)', color: '#34d399',
+          title: 'Kinetik Enerji', xLabel: 'Sürat (m/s)', yLabel: 'Enerji (J)', color: '#34d399',
           xMin: 0, xMax: vMax, yMin: 0, yMax: Math.max(10, ekFn(vMax) * 1.08),
           curveFn: ekFn, point: { x: vCur, y: ekFn(vCur) },
         }, theme);
@@ -5955,7 +5957,12 @@ export function createSandboxLabController({ showToast } = {}) {
     try { snapshotUrl = canvas.toDataURL('image/png'); } catch {}
     const readings = records.get(activeTab) || [];
     const noteText = (notes.get(activeTab) || '').trim();
-    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const esc = (s) => String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
     const benchTitle = BENCH_FULL_LABELS[activeTab] || BENCH_LABELS[activeTab] || activeTab;
     const presetMeta = getCurriculumPreset(selectedPreset);
     const presetTitle = presetMeta ? `${presetMeta.code} — ${presetMeta.title}` : (currentExperiment()?.[1] || 'Serbest Düzenek');
@@ -5990,7 +5997,7 @@ export function createSandboxLabController({ showToast } = {}) {
       ${fitHtml}
       <h2>Gözlem ve Sonuç Notları</h2>
       <div class="notes">${esc(noteText || '—')}</div>
-      <footer><span>TYMM Sanal Fizik Laboratuarı · Deneyap Atölyesi</span><span>© 2026 Uzm. Fiz. Öğr. Hasan BOZKURT</span></footer>
+      <footer><span>TYMM Sanal Fizik Laboratuvarı · Deneyap Atölyesi</span><span>© 2026 Uzm. Fiz. Öğr. Hasan BOZKURT</span></footer>
       <script>window.addEventListener('load',()=>setTimeout(()=>window.print(),180));</script>
       </body></html>`;
     const win = window.open('', '_blank', 'width=940,height=780');
@@ -6482,7 +6489,7 @@ export function createSandboxLabController({ showToast } = {}) {
       }
       for (let i = (waves.zones?.length || 0) - 1; i >= 0; i--) {
         const z = waves.zones[i];
-        if (Math.abs(pos.x - z.x) <= z.w * 0.5 && Math.abs(pos.y - z.y) <= z.h * 0.5) {
+        if (pos.x >= z.x && pos.x <= z.x + z.w && pos.y >= z.y && pos.y <= z.y + z.h) {
           waves.selectedId = z.id;
           drag = { tab: 'waves_zone', item: z, ox: dragPos.x - z.x, oy: dragPos.y - z.y };
           renderInspector();
@@ -6682,8 +6689,8 @@ export function createSandboxLabController({ showToast } = {}) {
       item.x = clamp(sx, 24, canvasW - 24);
       item.y = clamp(sy, 24, canvasH - 24);
     } else if (type === 'waves_zone') {
-      item.x = clamp(sx, item.w * 0.5 + 8, canvasW - item.w * 0.5 - 8);
-      item.y = clamp(sy, item.h * 0.5 + 8, canvasH - item.h * 0.5 - 8);
+      item.x = clamp(sx, 8, Math.max(8, canvasW - item.w - 8));
+      item.y = clamp(sy, 8, Math.max(8, canvasH - item.h - 8));
     } else if (type === 'fields_probe') {
       fields.probe.x = clamp(x, 22, canvasW - 22);
       fields.probe.y = clamp(y, 22, canvasH - 22);
@@ -6834,6 +6841,7 @@ export function createSandboxLabController({ showToast } = {}) {
     const pal = getSandbox2DPalette();
     const v=viewTransform();
     let geom;
+    try {
     if (activeTab === 'mechanics') {
       mechanics.running = dt > 0;
       const steps = Math.max(1,Math.ceil(dt/.025));
@@ -7038,6 +7046,9 @@ export function createSandboxLabController({ showToast } = {}) {
       updateMissionsStatus();
       updatePedagogyHint();
       modalEl.querySelector('#sbClock').textContent=`${(clocks.get(activeTab)||0).toFixed(2)} s`;
+    }
+    } catch (err) {
+      console.error('Sandbox frame error:', err);
     }
     rafId=requestAnimationFrame(frame);
   }

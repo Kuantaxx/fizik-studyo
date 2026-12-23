@@ -175,12 +175,12 @@ export function drawMicroscopicOverlay2D(lab, sim, state, topic) {
   ctx.font = '600 10.5px system-ui, -apple-system, sans-serif';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillText(title, x0 + 22, y0 + headerH / 2 + 0.5);
+  ctx.fillText(title, x0 + 22, y0 + headerH / 2 + 0.5, Math.max(52, boxW * 0.52));
 
   ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
   ctx.font = '500 9.5px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(subtitle, x0 + boxW - 10, y0 + headerH / 2 + 0.5);
+  ctx.fillText(subtitle, x0 + boxW - 10, y0 + headerH / 2 + 0.5, Math.max(48, boxW * 0.36));
 
   // İç çizim alanı kırpma
   const pad = 10;

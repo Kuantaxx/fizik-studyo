@@ -18,8 +18,8 @@
   --tf7-ink2: #27272A;
   --tf7-mut: #52525B;
   --tf7-orange: #FF4F00;
-  --tf7-orange-bg: #FF4F00;
-  --tf7-orange-hover: #DC4400;
+  --tf7-orange-bg: #C83D00;
+  --tf7-orange-hover: #A93200;
   --tf7-accent-fg: #FFFFFF;
   --tf7-accent-ring: rgba(255, 79, 0, 0.24);
   --tf7-yellow: #F4E8DC;
@@ -30,7 +30,7 @@
   --tf7-code-fg: #FF7A3D;
   --tf7-tag-bg: rgba(255, 79, 0, 0.12);
   --tf7-tag-fg: #C2410C;
-  --tf7-count-bg: #FF4F00;
+  --tf7-count-bg: #C83D00;
   --tf7-count-fg: #FFFFFF;
   --tf7-record-bg: #ECFDF5;
   --tf7-record-fg: #065F46;
@@ -610,7 +610,7 @@ html[data-theme="monochrome-pure"] {
 
 .app-topbar .sim-menu > summary::after {
   content: "▾";
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.65;
   margin-left: 1px;
 }
@@ -956,10 +956,9 @@ body[data-view-mode="3d"] .stage-tool-rail :is(
   display: block;
   padding: 4px 10px 3px;
   font-family: var(--tf7-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--tf7-mut);
 }
 
@@ -1272,7 +1271,7 @@ body.has-screen-tabs {
   }
 
   .telemetry-hud .metric-lbl {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     line-height: 1.15;
     color: var(--tf7-mut);
@@ -1430,7 +1429,7 @@ body.has-screen-tabs {
 }
 
 .stage-legend .legend-chevron {
-  font-size: 10px;
+  font-size: 11px;
   opacity: 0.65;
   transition: transform 150ms ease;
 }
@@ -2015,7 +2014,6 @@ body.compact-inspector #controlCard .ctrl-row,
   background: var(--tf7-orange-hover) !important;
   border-color: var(--tf7-orange-hover) !important;
 }
-
 
 /* ============================================================================
  * 10. TF-7 UNIFIED POLISH PACK (Ghost HUD, Concept Map, Sliders, Graph Expand, REC, Motion)
@@ -3221,7 +3219,6 @@ html:is([data-theme="midnight"], [data-theme="chalkboard"], [data-theme="bluepri
   font-size: 11px;
   font-weight: 700;
   color: var(--tf7-mut);
-  text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 .rpt-field input {
@@ -4993,7 +4990,6 @@ body.smartboard-mode .graph-frame.is-expanded { top:calc(var(--live-header-heigh
 .catalog-recent-lbl {
   font-size: 11px;
   font-weight: 700;
-  text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--tf7-ink-muted, var(--tf7-ink));
   flex-shrink: 0;
@@ -5021,7 +5017,10 @@ body.smartboard-mode .graph-frame.is-expanded { top:calc(var(--live-header-heigh
 .catalog-recent-chip:focus-visible {
   border-color: var(--tf7-accent, #0F6B63);
   color: var(--tf7-accent, #0F6B63);
-  outline: none;
+}
+.catalog-recent-chip:focus-visible {
+  outline: 2px solid var(--tf7-orange, #FF4F00);
+  outline-offset: 2px;
 }
 
 /* Clean Ink-Friendly A4 Worksheet Print Stylesheet */
@@ -5162,7 +5161,6 @@ body.smartboard-mode.predicting .safety-signs-hud {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--tf7-ink2);
   white-space: nowrap;
   user-select: none;
@@ -5315,10 +5313,9 @@ body.smartboard-mode.predicting .safety-signs-hud {
 .safety-tip-kind {
   display: inline-block;
   align-self: flex-start;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  text-transform: uppercase;
   padding: 2px 7px;
   border-radius: 999px;
   line-height: 1.3;
@@ -5529,7 +5526,7 @@ footer.transport-bar #legendDock.stage-legend .legend-popover {
 
 #controlCard #safetySignsHud .safety-hud-lbl {
   display: inline-block !important;
-  font-size: 10px !important;
+  font-size: 11px !important;
   letter-spacing: 0.06em !important;
 }
 
@@ -5819,7 +5816,7 @@ footer.transport-bar #legendDock.stage-legend .legend-popover {
     height: 22px !important;
     min-height: 22px !important;
     padding: 0 !important;
-    font-size: 10px !important;
+    font-size: 11px !important;
     border-radius: 5px !important;
   }
 
@@ -5961,16 +5958,19 @@ footer.transport-bar #legendDock.stage-legend .legend-popover {
 
   footer.transport-bar #speedControlWrap #splitSpeedSelect.tb-select {
     border: none !important;
-    border-radius: 0 !important;
+    border-radius: 6px !important;
     background: transparent !important;
     box-shadow: none !important;
-    outline: none !important;
     height: 28px !important;
     padding: 0 2px !important;
     margin: 0 !important;
     font-size: 12.5px !important;
     font-weight: 700 !important;
     color: var(--tf7-ink) !important;
+  }
+  footer.transport-bar #speedControlWrap #splitSpeedSelect.tb-select:focus-visible {
+    outline: 2px solid var(--tf7-orange, #FF4F00) !important;
+    outline-offset: 2px;
   }
 
   footer.transport-bar > .sim-menu {
@@ -6408,7 +6408,6 @@ footer.transport-bar #legendDock.stage-legend .legend-popover {
 #controlCard .inspector-label,
 #telemetryHud .telemetry-title {
   font-family: var(--tf7-mono) !important;
-  text-transform: uppercase !important;
   letter-spacing: 0.05em !important;
   font-size: 11.5px !important;
 }
@@ -6429,3 +6428,21 @@ footer.transport-bar #legendDock.stage-legend .legend-popover {
   background: var(--tf7-orange) !important;
   border: 2px solid var(--tf7-ink) !important;
 }
+
+/* Experiment context shared by the field trip and the laboratory. */
+#fieldContext {
+  background:var(--tf7-panel);color:var(--tf7-ink);border-inline-start:3px solid var(--tf7-orange);
+  padding:10px 12px;margin-bottom:10px;font:500 14px/1.4 var(--tf7-sans);
+}
+#fieldContext strong {display:block}
+#fieldContext p {margin:6px 0}
+#fieldContext button {min-height:44px;margin-top:6px}
+#sharedBook {margin-block:0 12px;border:1px solid var(--tf7-seam);padding:0 12px;background:var(--tf7-panel);border-radius:var(--tf7-r);color:var(--tf7-ink)}
+#sharedBook summary {cursor:pointer;font-weight:600;padding:12px 0}
+#sharedBook .book-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#sharedBook .book-actions label {margin-inline-end:auto}
+#sharedBook .t-btn {min-height:44px;min-width:48px}
+#bookStatus {font-size:13px;line-height:1.4}
+#bookEntries {max-height:34vh;overflow:auto;overflow-wrap:anywhere;margin:6px 0;padding-left:24px}
+#bookEntries li {padding:7px;border-top:1px solid var(--tf7-seam);font:13px/1.5 var(--tf7-mono)}
+#sharedBook #bookRetry[hidden], #fieldContext[hidden] {display:none}

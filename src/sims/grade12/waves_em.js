@@ -174,7 +174,7 @@ export const GRADE12_WAVES_EM = [
     ],
     controls: [
       { id: 'w', label: 'Yarık Genişliği', min: 0.4, max: 3.6, step: 0.2, default: 1.2, unit: 'cm' },
-      { id: 'v', label: 'Dalga Sürati (Derinlik)', min: 1.2, max: 5.0, step: 0.1, default: 2.8, unit: 'cm/s' },
+      { id: 'v', label: 'Dalga Sürati', min: 1.2, max: 5.0, step: 0.1, default: 2.8, unit: 'cm/s' },
       { id: 'freq', label: 'Kaynak Frekansı', min: 1.0, max: 4.0, step: 0.2, default: 2.0, unit: 'Hz' }
     ],
     presets: [
@@ -308,27 +308,39 @@ export const GRADE12_WAVES_EM = [
       ctx.stroke();
       ctx.restore();
 
-      // Brushed metallic ripple tank outer bezel
+      // Multi-layer anodized aluminum ripple tank outer bezel with inner glass bevel
       ctx.save();
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.lineWidth = 8.5;
+      ctx.beginPath();
+      ctx.roundRect(pTL.x, pTL.y + 2, tankW, tankH, 9);
+      ctx.stroke();
+      ctx.strokeStyle = lab.isDark ? '#475569' : '#334155';
+      ctx.lineWidth = 5.4;
       ctx.beginPath();
       ctx.roundRect(pTL.x, pTL.y, tankW, tankH, 8);
       ctx.stroke();
+      ctx.strokeStyle = lab.isDark ? 'rgba(226, 232, 240, 0.38)' : 'rgba(226, 232, 240, 0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(pTL.x + 1.5, pTL.y + 1.5, tankW - 3, tankH - 3, 7);
+      ctx.stroke();
 
-      // Anodized barrier jaws with adjustable slit opening
+      // Anodized barrier jaws with beveled brass edge highlights
       const drawJaw = (y1, y2) => {
         const j1 = lab.toScreen(barrierX, y1);
         const j2 = lab.toScreen(barrierX, y2);
         const jawGrad = ctx.createLinearGradient(j1.x - 7, 0, j1.x + 7, 0);
-        jawGrad.addColorStop(0, '#475569');
-        jawGrad.addColorStop(0.5, '#1e293b');
-        jawGrad.addColorStop(1, '#0f172a');
+        jawGrad.addColorStop(0, '#64748b');
+        jawGrad.addColorStop(0.45, '#1e293b');
+        jawGrad.addColorStop(1, '#090d16');
         ctx.fillStyle = jawGrad;
         ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.3;
         ctx.fillRect(j1.x - 7, j1.y, 14, j2.y - j1.y);
         ctx.strokeRect(j1.x - 7, j1.y, 14, j2.y - j1.y);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.fillRect(j1.x - 5.5, j1.y + 1, 2, Math.max(0, j2.y - j1.y - 2));
       };
       drawJaw(tankTop - 0.05, halfW);
       drawJaw(-halfW, tankBot + 0.05);
@@ -603,7 +615,7 @@ export const GRADE12_WAVES_EM = [
     theme: 'Dalgalar',
     mode: '2d',
     supports3D: true,
-    title: 'Işıkta Kırınım (Tek Yarık Deneyi)',
+    title: 'Işıkta Kırınım ve Tek Yarık Deneyi',
     skill: 'FBAB7 • Deney Yapma',
     outcome: 'Tek renkli ışığın dar bir yarıktan geçerken oluşturduğu kırınım desenini ve merkezî aydınlık saçak genişliğinin yarık genişliği, dalga boyu ve ekran uzaklığına bağlılığını deneyle belirler.',
     context: 'Lazer ışığı mikrometrik tek yarıktan geçirildiğinde ekranda keskin bir gölge yerine merkezde en geniş ve en parlak ana saçak ile yanlarda azalan parlaklıkta kırınım saçakları oluşturur.',
@@ -943,7 +955,7 @@ export const GRADE12_WAVES_EM = [
       ctx3D.readout.paint(value,g=>{
         g.fillStyle='#d6f9ef';
         g.font='650 42px system-ui';
-        g.fillText(`Merkezî saçak  ${value} mm`,25,78);
+        g.fillText(`Merkezî saçak  ${value} mm`,25,78,462);
       });
 
       const k = 9.0 / (0.6 + ((state.lambda - 380) / 340) * 0.7);
@@ -1006,7 +1018,7 @@ export const GRADE12_WAVES_EM = [
     theme: 'Dalgalar',
     mode: '3d',
     supports3D: true,
-    title: 'Elektromanyetik Dalga Spektrumu (Tayfı)',
+    title: 'Elektromanyetik Dalga Spektrumu',
     skill: 'FBAB2 • Sınıflandırma',
     outcome: 'Elektromanyetik spektrumdaki (tayftaki) dalgaları dalga boyu, frekans, enerji ve kullanım alanlarına göre sınıflandırır; 3B modelde elektrik ve manyetik alanların yayılma yönüne dikliğini inceler.',
     context: 'Radyo dalgalarından gama ışınlarına kadar tüm elektromanyetik dalgalar boşlukta aynı süratle yayılan dik elektrik ve manyetik alan salınımlarıdır; ancak dalga boyu, frekans ve foton enerjileri bakımından farklı tayf gruplarına ayrılırlar.',
@@ -1094,7 +1106,7 @@ export const GRADE12_WAVES_EM = [
       const part = (sizes, x, y, z, mat) => addSolid(vp.track(new THREE.BoxGeometry(...sizes)), mat, x, y, z);
 
       // Slate backdrop grid panel with outer brass trim, gusseted feet & riser stanchions
-      part([8.98, 3.13, 0.085], 0, 1.60, -1.63, paneMat);
+      part([8.98, 3.13, 0.085], 0, 1.60, -1.63, paneMat).userData.backingPanel = true;
       const boltGeo = vp.track(new THREE.CylinderGeometry(0.032, 0.032, 0.04, 6));
       for (const x of [-4.48, 4.48]) {
         part([0.11, 3.26, 0.16], x, 1.65, -1.63, frameMat);
@@ -1725,7 +1737,7 @@ export const GRADE12_WAVES_EM = [
           ctx.stroke();
         }
         ctx.globalAlpha = 1;
-        const isLightBand = isSel && b.key === 'gorunur';
+        const isLightBand = isSel && (b.key === 'gorunur' || b.order === 4);
         const isNarrowSpec = lab.width < 520;
         ctx.fillStyle = isLightBand ? '#052e16' : (isSel ? '#ffffff' : (lab.isDark ? '#ffffff' : '#0f172a'));
         ctx.font = `${isSel ? '700' : '600'} ${isNarrowSpec ? '8.2' : '10'}px "Outfit", sans-serif`;

@@ -1,3 +1,4 @@
+import { evalIceWaterAtTime, MIX_SECONDS } from '../../core/ice_water.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — 9. Sınıf Ek Etkileşimli Simülasyonlar
  * MEB TYMM 2024:
@@ -8,18 +9,14 @@
  * - FİZ.9.4.4-buzsu: Hâl Değişimli Isıl Denge (Buz–Su Karışımı)
  * - FİZ.9.2.6-parkur: Çoklu Parkurda Yol, Yer Değiştirme ve Hız–Sürat
  */
-import { CONST, overflowBalance, clamp, fmt } from '../../core/math.js';
+import { CONST, uTubeBalance, airfoilFlow, overflowBalance, clamp, fmt } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { drawArrowPx, drawAtmosphere, drawBrassPin, drawContactShadow, drawDigitalMeter, drawDimBracket, drawPill, drawShadedSphere, rgbaFromHex, rrect, toneColor } from '../enrichment_helpers.js';
 import { drawSkyBackdrop, drawInstrumentPill } from './g9_visual_kit.js';
 
-const G = CONST.g || 9.81;
+const G = CONST.g || 10;
 const P_ATM_STD = CONST.P_atm || 101325;
-
-// Exact thermal constants for ice-water calorimeter (kJ, kg, °C)
-const C_WATER = 4.18;   // kJ/(kg·K)
-const C_ICE = 2.10;     // kJ/(kg·K)
-const L_FUSION = 334.0; // kJ/kg
 
 /* ============================================================================
  * Shared Helpers
@@ -103,151 +100,6 @@ function drawDigitalScale(ctx, cx, topY, widthPx, heightPx, readingText, deltaTe
     ctx.fillText(title, cx, bodyY + heightPx + 14);
   }
   ctx.restore();
-}
-
-/**
- * Exact 3-regime ice-water thermodynamic equilibrium solver
- */
-function solveIceWaterEquilibrium(mWater, tWater, mIce, tIce) {
-  const qWaterCool = mWater * C_WATER * Math.max(0, tWater);
-  const qIceWarm = mIce * C_ICE * Math.max(0, -tIce);
-  const qIceMeltAll = mIce * L_FUSION;
-  const qWaterFreezeAll = mWater * L_FUSION;
-  const mTotal = mWater + mIce;
-
-  if (qWaterCool > qIceWarm + qIceMeltAll) {
-    const tEq = (qWaterCool - qIceWarm - qIceMeltAll) / (mTotal * C_WATER);
-    return {
-      regime: 'full-melt',
-      regimeLabel: 'Tam Erime (Sıvı Denge)',
-      tEq,
-      mIceFinal: 0,
-      mWaterFinal: mTotal,
-      mPhaseChange: mIce,
-      phaseDir: 'melt',
-      qExchanged: qIceWarm + qIceMeltAll + mIce * C_WATER * tEq
-    };
-  }
-  if (qIceWarm > qWaterCool + qWaterFreezeAll) {
-    const tEq = -(qIceWarm - qWaterCool - qWaterFreezeAll) / (mTotal * C_ICE);
-    return {
-      regime: 'full-freeze',
-      regimeLabel: 'Tam Donma (Katı Denge)',
-      tEq,
-      mIceFinal: mTotal,
-      mWaterFinal: 0,
-      mPhaseChange: mWater,
-      phaseDir: 'freeze',
-      qExchanged: qWaterCool + qWaterFreezeAll + mWater * C_ICE * (-tEq)
-    };
-  }
-  if (qWaterCool >= qIceWarm) {
-    const mMelted = clamp((qWaterCool - qIceWarm) / L_FUSION, 0, mIce);
-    return {
-      regime: 'plateau-melt',
-      regimeLabel: '0 °C Denge Platosu (Kısmi Erime)',
-      tEq: 0,
-      mIceFinal: mIce - mMelted,
-      mWaterFinal: mWater + mMelted,
-      mPhaseChange: mMelted,
-      phaseDir: 'melt',
-      qExchanged: qWaterCool
-    };
-  }
-  const mFrozen = clamp((qIceWarm - qWaterCool) / L_FUSION, 0, mWater);
-  return {
-    regime: 'plateau-freeze',
-    regimeLabel: '0 °C Denge Platosu (Kısmi Donma)',
-    tEq: 0,
-    mIceFinal: mIce + mFrozen,
-    mWaterFinal: mWater - mFrozen,
-    mPhaseChange: mFrozen,
-    phaseDir: 'freeze',
-    qExchanged: qIceWarm
-  };
-}
-
-/**
- * Smooth, physically consistent time trajectory T_water(t), T_ice(t), mIce(t) over t in [0, 10] s
- */
-function evalIceWaterAtTime(st, tRaw) {
-  const eq = solveIceWaterEquilibrium(st.mWater, st.tWater, st.mIce, st.tIce);
-  const t = clamp(tRaw, 0, 10);
-
-  // Stage times (total 10 s, equilibrium cleanly reached around 8.5 s)
-  const tWarmEnd = st.tIce < 0 ? 1.8 : 0.01;
-  const tPhaseEnd = eq.regime === 'full-melt' || eq.regime === 'full-freeze' ? 6.2 : 8.2;
-  const tFinal = 9.0;
-
-  let curTWater = st.tWater;
-  let curTIce = st.tIce;
-  let curMIce = st.mIce;
-
-  if (eq.regime === 'full-melt') {
-    // Water cools smoothly from tWater toward tEq; ice warms to 0 °C, melts at 0 °C plateau, then warms to tEq
-    const pWater = 1 - Math.exp(-t / 2.6);
-    curTWater = st.tWater + (eq.tEq - st.tWater) * clamp(pWater / (1 - Math.exp(-tFinal / 2.6)), 0, 1);
-    if (t < tWarmEnd) {
-      const f = t / tWarmEnd;
-      curTIce = st.tIce * (1 - f);
-      curMIce = st.mIce;
-    } else if (t < tPhaseEnd) {
-      const f = (t - tWarmEnd) / Math.max(0.1, tPhaseEnd - tWarmEnd);
-      curTIce = 0;
-      curMIce = st.mIce * (1 - f);
-    } else {
-      const f = clamp((t - tPhaseEnd) / Math.max(0.1, tFinal - tPhaseEnd), 0, 1);
-      const smoothF = 1 - Math.pow(1 - f, 2.2);
-      curTIce = eq.tEq * smoothF;
-      curMIce = 0;
-    }
-  } else if (eq.regime === 'full-freeze') {
-    // Ice warms smoothly toward tEq; water cools to 0 °C, freezes at 0 °C plateau, then cools to tEq
-    const tCoolEnd = st.tWater > 0 ? 1.8 : 0.01;
-    const pIce = 1 - Math.exp(-t / 2.6);
-    curTIce = st.tIce + (eq.tEq - st.tIce) * clamp(pIce / (1 - Math.exp(-tFinal / 2.6)), 0, 1);
-    if (t < tCoolEnd) {
-      const f = t / tCoolEnd;
-      curTWater = st.tWater * (1 - f);
-      curMIce = st.mIce;
-    } else if (t < tPhaseEnd) {
-      const f = (t - tCoolEnd) / Math.max(0.1, tPhaseEnd - tCoolEnd);
-      curTWater = 0;
-      curMIce = st.mIce + st.mWater * f;
-    } else {
-      const f = clamp((t - tPhaseEnd) / Math.max(0.1, tFinal - tPhaseEnd), 0, 1);
-      const smoothF = 1 - Math.pow(1 - f, 2.2);
-      curTWater = eq.tEq * smoothF;
-      curMIce = st.mIce + st.mWater;
-    }
-  } else if (eq.regime === 'plateau-melt') {
-    // 0 °C equilibrium plateau (partial melting): ice warms to 0 °C first, then melts at 0 °C
-    const pW = clamp((1 - Math.exp(-t / 2.2)) / (1 - Math.exp(-tPhaseEnd / 2.2)), 0, 1);
-    const pI = clamp((1 - Math.exp(-t / 0.9)) / (1 - Math.exp(-tWarmEnd / 0.9)), 0, 1);
-    curTWater = st.tWater * (1 - pW);
-    curTIce = t < tWarmEnd ? st.tIce * (1 - pI) : 0;
-    const pPhase = clamp((t - tWarmEnd) / Math.max(0.5, tPhaseEnd - tWarmEnd), 0, 1);
-    const smoothPhase = 1 - Math.pow(1 - pPhase, 1.8);
-    curMIce = st.mIce + (eq.mIceFinal - st.mIce) * smoothPhase;
-  } else {
-    // 0 °C equilibrium plateau (partial freezing): water cools to 0 °C first, then freezes at 0 °C
-    const tCoolEnd = st.tWater > 0 ? 1.8 : 0.01;
-    const pW = clamp((1 - Math.exp(-t / 0.9)) / (1 - Math.exp(-tCoolEnd / 0.9)), 0, 1);
-    const pI = clamp((1 - Math.exp(-t / 2.2)) / (1 - Math.exp(-tPhaseEnd / 2.2)), 0, 1);
-    curTWater = t < tCoolEnd ? st.tWater * (1 - pW) : 0;
-    curTIce = st.tIce * (1 - pI);
-    const pPhase = clamp((t - tCoolEnd) / Math.max(0.5, tPhaseEnd - tCoolEnd), 0, 1);
-    const smoothPhase = 1 - Math.pow(1 - pPhase, 1.8);
-    curMIce = st.mIce + (eq.mIceFinal - st.mIce) * smoothPhase;
-  }
-
-  return {
-    eq,
-    tWaterCurr: curTWater,
-    tIceCurr: curTIce,
-    mIceCurr: clamp(curMIce, 0, st.mWater + st.mIce),
-    mWaterCurr: clamp(st.mWater + st.mIce - curMIce, 0, st.mWater + st.mIce)
-  };
 }
 
 /**
@@ -386,7 +238,7 @@ export const GRADE9_EXTRA_SIMS = [
       st.oscPhase = 0;
     },
     onControlChange(st) {
-      const h2 = st.h1 * (st.rho1 / Math.max(1, st.rho2));
+      const h2 = uTubeBalance(st).h2;
       st.refY = clamp(st.refY ?? 0, -20, Math.max(st.h1, h2));
       st.oscAmp = 2.2;
       st.oscPhase = 0;
@@ -397,13 +249,14 @@ export const GRADE9_EXTRA_SIMS = [
     },
     render2D(lab, st) {
       // World units in cm: x in [-47, 47], y in [-40, 74]
-      lab.setView(0, 20, 94, 'cm', 122);
+      const narrowMob = lab.width < 600;
+      lab.setView(0, narrowMob ? 28 : 20, 94, 'cm', narrowMob ? 132 : 122);
       lab.drawStudioBay({ mode: 'fluid' });
       const ctx = lab.ctx;
       const isDark = lab.isDark;
 
       const h1Eq = st.h1;
-      const h2Eq = st.h1 * (st.rho1 / Math.max(1, st.rho2));
+      const h2Eq = uTubeBalance(st).h2;
       const wobble = st.oscAmp * Math.sin(st.oscPhase);
       const h1 = clamp(h1Eq + wobble, 2, 66);
       const h2 = clamp(h2Eq - wobble, 2, 66.5);
@@ -438,17 +291,7 @@ export const GRADE9_EXTRA_SIMS = [
       ctx.fill();
       ctx.stroke();
 
-      // Mounted laboratory enameled graduation board behind the U-tube + üst denge rozeti
-      {
-        const pEq = S(-36, 68);
-        const h1P = st.rho1 * G * (h1Eq / 100);
-        const h2P = st.rho2 * G * (h2Eq / 100);
-        drawInstrumentPill(ctx, pEq.x, pEq.y, 'U-Boru Dengesi', `Sol ${fmt(h1P / 1000, 2)} kPa · Sağ ${fmt(h2P / 1000, 2)} kPa`, {
-          accent: PALETTE.cyan,
-          dark: isDark,
-          align: 'left'
-        });
-      }
+      // Mounted laboratory enameled graduation board behind the U-tube
       const bTL = S(-armX + tubeR + 0.8, topY - 2);
       const bBR = S(armX - tubeR - 0.8, bottomY - 2);
       const bw = Math.max(20, bBR.x - bTL.x);
@@ -705,10 +548,10 @@ export const GRADE9_EXTRA_SIMS = [
         ctx.stroke();
       }
 
-      // Register draggable handle on the reference line
+      // Register draggable handle on the left end of the reference line (keeps center ruler "0" clear)
       lab.registerHandle(
         'refLine',
-        0,
+        -armX - tubeR - 10,
         refY,
         (_wx, wy) => {
           st.refY = clamp(wy, bottomY, Math.max(h1Eq, h2Eq) + 4);
@@ -716,47 +559,45 @@ export const GRADE9_EXTRA_SIMS = [
         { color: PALETTE.emerald, radius: 13, hint: '↕' }
       );
 
-      // Compute exact gauge liquid pressures at refY (in kPa)
-      const yM = refY / 100;
-      const h1M = h1Eq / 100;
-      const h2M = h2Eq / 100;
-      let pLeftGauge = 0;
-      let pRightGauge = 0;
-      if (yM <= 0) {
-        pLeftGauge = st.rho1 * G * (h1M - yM) / 1000;
-        pRightGauge = (st.rho2 * G * h2M + st.rho1 * G * (-yM)) / 1000;
-      } else {
-        pLeftGauge = yM < h1M ? (st.rho1 * G * (h1M - yM)) / 1000 : 0;
-        pRightGauge = yM < h2M ? (st.rho2 * G * (h2M - yM)) / 1000 : 0;
-      }
-      const equalLevel = Math.abs(pLeftGauge - pRightGauge) < 0.015;
+      const { pLeft: pLeftGauge, pRight: pRightGauge } = uTubeBalance(st);
+      const equalLevel = Math.abs(pLeftGauge - pRightGauge) < 1e-10;
 
-      lab.queueLabel(`Sol Sıvı Basıncı: ${fmt(pLeftGauge, 2)} kPa`, -armX - 11, refY + 5, { color: PALETTE.cyan });
-      lab.queueLabel(`Sağ Sıvı Basıncı: ${fmt(pRightGauge, 2)} kPa`, armX + 11, refY + 5, { color: PALETTE.amber });
+      lab.queueLabel(`Sol: ${fmt(pLeftGauge, 2)} kPa`, -armX - tubeR - 14, refY, { color: PALETTE.cyan });
+      lab.queueLabel(`Sağ: ${fmt(pRightGauge, 2)} kPa`, armX + tubeR + 14, refY, { color: PALETTE.amber });
       lab.queueLabel(
         equalLevel
           ? `Referans (${fmt(refY, 1)} cm): Sol ve Sağ Basınç Eşit`
           : `Referans (${fmt(refY, 1)} cm): Sağ Kolda Basınç Daha Yüksek`,
         0,
-        66,
+        benchY - 2.6,
         { color: equalLevel ? PALETTE.emerald : PALETTE.red }
       );
+      // Draw top equilibrium pill AFTER the U-tube so glass walls never cross over text
+      {
+        const pEq = S(-armX - tubeR - 5, 58);
+        const pRimTop = S(0, topY);
+        const h1P = st.rho1 * G * (h1Eq / 100);
+        const h2P = st.rho2 * G * (h2Eq / 100);
+        const useLeftMargin = lab.width >= 1200;
+        const pillX = useLeftMargin ? pEq.x : (lab.insets?.left || 20) + 12;
+        const pillAlign = useLeftMargin ? 'right' : 'left';
+        const pillY = useLeftMargin
+          ? pEq.y
+          : Math.max((lab.insets?.top || 102) + 14, Math.min((lab.insets?.top || 102) + 18, pRimTop.y - 44));
+        const eqTitle = narrowMob ? 'U-Boru' : 'U-Boru Dengesi';
+        const eqValue = narrowMob
+          ? `Sol ${fmt(h1P / 1000, 2)} · Sağ ${fmt(h2P / 1000, 2)} kPa`
+          : `Sol ${fmt(h1P / 1000, 2)} kPa · Sağ ${fmt(h2P / 1000, 2)} kPa`;
+        drawInstrumentPill(ctx, pillX, pillY, eqTitle, eqValue, {
+          accent: PALETTE.cyan,
+          dark: isDark,
+          align: pillAlign
+        });
+      }
       ctx.restore();
     },
     measure(st) {
-      const h1M = st.h1 / 100;
-      const h2 = st.h1 * (st.rho1 / Math.max(1, st.rho2));
-      const h2M = h2 / 100;
-      const yM = (st.refY ?? 0) / 100;
-      let pLeft = 0;
-      let pRight = 0;
-      if (yM <= 0) {
-        pLeft = (st.rho1 * G * (h1M - yM)) / 1000;
-        pRight = (st.rho2 * G * h2M + st.rho1 * G * (-yM)) / 1000;
-      } else {
-        pLeft = yM < h1M ? (st.rho1 * G * (h1M - yM)) / 1000 : 0;
-        pRight = yM < h2M ? (st.rho2 * G * (h2M - yM)) / 1000 : 0;
-      }
+      const { h2, pLeft, pRight } = uTubeBalance(st);
       return {
         metrics: [
           { label: 'Sağ Kol Yüksekliği', value: fmt(h2, 1), unit: 'cm' },
@@ -829,7 +670,7 @@ export const GRADE9_EXTRA_SIMS = [
         ]
       },
       { id: 'pGas', label: 'Gaz Basıncı', min: 40, max: 160, step: 1, default: 120, unit: 'kPa' },
-      { id: 'pAtm', label: 'Dış Basınç (Rakım)', min: 60, max: 105, step: 1, default: 101, unit: 'kPa' }
+      { id: 'pAtm', label: 'Dış Basınç', min: 60, max: 105, step: 1, default: 101, unit: 'kPa' }
     ],
     presets: [
       { label: 'Deniz Seviyesi · Yüksek Gaz', values: { mode: 'open', fluid: 'hg', pGas: 128, pAtm: 101 } },
@@ -1356,9 +1197,9 @@ export const GRADE9_EXTRA_SIMS = [
       { id: 'volL', label: 'Cisim Hacmi', min: 0.5, max: 3.0, step: 0.1, default: 1.5, unit: 'L' }
     ],
     presets: [
-      { label: 'Yüzen Cisim (Ağırlaşma Yok)', values: { mode: 'free', rhoObj: 600, rhoFluid: 1000, volL: 1.5 } },
-      { label: 'Askıda Cisim (Ağırlaşma Yok)', values: { mode: 'free', rhoObj: 1000, rhoFluid: 1000, volL: 1.5 } },
-      { label: 'Batan Cisim (Ağırlaşma Var)', values: { mode: 'free', rhoObj: 1800, rhoFluid: 1000, volL: 1.5 } },
+      { label: 'Yüzen Cisim', values: { mode: 'free', rhoObj: 600, rhoFluid: 1000, volL: 1.5 } },
+      { label: 'Askıda Cisim', values: { mode: 'free', rhoObj: 1000, rhoFluid: 1000, volL: 1.5 } },
+      { label: 'Batan Cisim', values: { mode: 'free', rhoObj: 1800, rhoFluid: 1000, volL: 1.5 } },
       { label: 'İple Bağlı Hafif Cisim', values: { mode: 'tethered', rhoObj: 500, rhoFluid: 1000, volL: 1.5 } }
     ],
     probe: {
@@ -1375,8 +1216,8 @@ export const GRADE9_EXTRA_SIMS = [
     init(st) {
       st.dropProg = 0;
       st.streamPhase = 0;
+      st.dragPourUntil = 0;
       st.maxSubFrac = 0;
-      st._drag3DPour = false;
       st._dragging = false;
       st._dragX = 5.9;
       st._dragY = -3.0;
@@ -1391,6 +1232,7 @@ export const GRADE9_EXTRA_SIMS = [
       st._drag3DY = null;
       st.dropProg = 0;
       st.streamPhase = 0;
+      st.dragPourUntil = 0;
       st.maxSubFrac = 0;
       st.finished = false;
     },
@@ -1610,7 +1452,7 @@ export const GRADE9_EXTRA_SIMS = [
       const spoutStart = S(vCx + vW * 0.5, vSpoutY);
       const spoutTip = S(vCx + vW * 0.5 + 1.45, vSpoutY - 0.42);
       const isPouring = (!st._dragging && prog > carryEnd && prog < 0.99 && curSubFrac > 0.01 && curSubFrac < submergedFrac - 0.004 && curSubFrac >= overflowFrac - 1e-4)
-        || (st._dragging && st._drag3DPour);
+        || (st._dragging && performance.now() < st.dragPourUntil);
       if (isPouring) {
         ctx.save();
         ctx.strokeStyle = `${fluidHex}d9`;
@@ -1881,7 +1723,7 @@ export const GRADE9_EXTRA_SIMS = [
         st._dragX = tx;
         st._dragY = ty;
         const spill = overflowBalance(st).overflowFrac;
-        st._drag3DPour = spill > st.maxSubFrac + 1e-4;
+        st.dragPourUntil = spill > st.maxSubFrac + 1e-4 ? performance.now() + 160 : 0;
         st.maxSubFrac = spill;
         st._drag3DX = null;
         st._drag3DY = null;
@@ -1997,7 +1839,7 @@ export const GRADE9_EXTRA_SIMS = [
     grade: 9,
     theme: 'Akışkanlar',
     mode: '2d',
-    title: 'Bernoulli: Uçak Kanadı ve Fırtınada Çatı',
+    title: 'Kanat ve Çatıda Bernoulli İlkesi',
     relatedCodes: ['FİZ.9.3.7', 'FİZ.9.3.4'],
     skill: 'FBAB9 • Bilimsel Muhakeme ve Modelleme',
     outcome: 'Akışkanın hızlandığı bölgelerde basıncın düştüğünü (Bernoulli ilkesi) uçak kanadında kaldırma kuvveti ve fırtınada çatıların uçması örnekleri üzerinden analiz eder.',
@@ -2060,14 +1902,7 @@ export const GRADE9_EXTRA_SIMS = [
       const S = (wx, wy) => lab.toScreen(wx, wy);
       const sc = lab.scale;
 
-      const isRoof = st.scene === 'roof';
-      const area = isRoof ? 10.0 : 12.0;
-      const vTop = isRoof
-        ? st.vAir * (1 + 0.014 * st.camber)
-        : st.vAir * (1 + 0.022 * st.camber);
-      const vBot = isRoof ? 0 : st.vAir * (1 - 0.008 * st.camber);
-      const deltaP = 0.5 * st.rhoAir * (vTop * vTop - vBot * vBot);
-      const fLift = deltaP * area;
+      const { isRoof, vTop, vBot, deltaP, fLift, liftGap } = airfoilFlow(st);
       const intensity = clamp(deltaP / 1400, 0.12, 1.0);
 
       ctx.save();
@@ -2107,7 +1942,6 @@ export const GRADE9_EXTRA_SIMS = [
 
       // Animated streamlines (in roof mode, guarantee clearance above lifted roof peak!)
       const bumpH = 0.45 + (st.camber / 14) * 0.95;
-      const liftGap = isRoof ? clamp((deltaP - 450) / 1400, 0, 0.35) : 0;
       const roofPeakY = 0.75 + bumpH * 0.75 + liftGap;
       const roofLiftAmp = Math.max(bumpH * 1.15, (roofPeakY - 0.12) / Math.exp(-0.2 * 0.45));
       const streamYs = isRoof
@@ -2271,96 +2105,101 @@ export const GRADE9_EXTRA_SIMS = [
         const pWR = S(2.6, -2.85);
         const hw = pWR.x - pWL.x;
         const hh = pWR.y - pWL.y;
-        const wallGrad = ctx.createLinearGradient(pWL.x, pWL.y, pWL.x, pWR.y);
-        wallGrad.addColorStop(0, isDark ? '#243244' : '#eef2f3');
-        wallGrad.addColorStop(1, isDark ? '#1a2536' : '#dae3e6');
-        ctx.fillStyle = wallGrad;
-        ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.48)' : '#64748b';
-        ctx.lineWidth = 1.4;
-        ctx.fillRect(pWL.x, pWL.y, hw, hh);
-        ctx.strokeRect(pWL.x, pWL.y, hw, hh);
-        // Subtle recessed stone foundation plinth & top cornice band
-        const plinthH = Math.max(6, hh * 0.085);
-        ctx.fillStyle = isDark ? '#0f172a' : '#b8c6cb';
-        ctx.fillRect(pWL.x - 3, pWR.y - plinthH, hw + 6, plinthH);
-        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.28)' : 'rgba(15, 31, 35, 0.07)';
-        ctx.fillRect(pWL.x + 1, pWL.y + 1, hw - 2, 7);
+        const facadeDrawn = drawSimSprite(ctx, 'house_facade', pWL.x + hw * 0.5, pWR.y + 1, {
+          targetW: hw * 1.03,
+          maxH: hh * 1.03,
+          anchorY: 'bottom',
+        });
+        if (!facadeDrawn) {
+          const wallGrad = ctx.createLinearGradient(pWL.x, pWL.y, pWL.x, pWR.y);
+          wallGrad.addColorStop(0, isDark ? '#243244' : '#eef2f3');
+          wallGrad.addColorStop(1, isDark ? '#1a2536' : '#dae3e6');
+          ctx.fillStyle = wallGrad;
+          ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.48)' : '#64748b';
+          ctx.lineWidth = 1.4;
+          ctx.fillRect(pWL.x, pWL.y, hw, hh);
+          ctx.strokeRect(pWL.x, pWL.y, hw, hh);
+          // Subtle recessed stone foundation plinth & top cornice band
+          const plinthH = Math.max(6, hh * 0.085);
+          ctx.fillStyle = isDark ? '#0f172a' : '#b8c6cb';
+          ctx.fillRect(pWL.x - 3, pWR.y - plinthH, hw + 6, plinthH);
+          ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.28)' : 'rgba(15, 31, 35, 0.07)';
+          ctx.fillRect(pWL.x + 1, pWL.y + 1, hw - 2, 7);
 
-        // Restrained indoor static air molecules behind fixtures
-        ctx.fillStyle = isDark ? 'rgba(251, 146, 60, 0.28)' : 'rgba(217, 119, 6, 0.24)';
+          // Architectural slate-glass double windows with diagonal reflection & stone sills
+          for (const wx of [-1.52, 1.52]) {
+            const pw1 = S(wx - 0.50, -0.84);
+            const pw2 = S(wx + 0.50, -1.78);
+            const ww = pw2.x - pw1.x;
+            const wh = pw2.y - pw1.y;
+            const winG = ctx.createLinearGradient(pw1.x, pw1.y, pw2.x, pw2.y);
+            if (isDark) {
+              winG.addColorStop(0, '#334e68');
+              winG.addColorStop(1, '#1f364d');
+            } else {
+              winG.addColorStop(0, '#cbdbe2');
+              winG.addColorStop(1, '#9ab4c0');
+            }
+            ctx.fillStyle = winG;
+            ctx.fillRect(pw1.x, pw1.y, ww, wh);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(pw1.x, pw1.y, ww, wh);
+            ctx.clip();
+            ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(255, 255, 255, 0.34)';
+            ctx.beginPath();
+            ctx.moveTo(pw1.x + ww * 0.14, pw1.y);
+            ctx.lineTo(pw1.x + ww * 0.36, pw1.y);
+            ctx.lineTo(pw1.x + ww * 0.10, pw2.y);
+            ctx.lineTo(pw1.x - ww * 0.10, pw2.y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+            ctx.strokeStyle = isDark ? '#94a3b8' : '#475569';
+            ctx.lineWidth = 1.3;
+            ctx.strokeRect(pw1.x, pw1.y, ww, wh);
+            ctx.lineWidth = 1.05;
+            ctx.beginPath();
+            ctx.moveTo(pw1.x + ww * 0.5, pw1.y); ctx.lineTo(pw1.x + ww * 0.5, pw2.y);
+            ctx.stroke();
+            ctx.fillStyle = isDark ? '#64748b' : '#9aaab0';
+            ctx.fillRect(pw1.x - 3, pw2.y, ww + 6, 3.5);
+          }
+          // Recessed architectural slate-timber front door with inset panel & threshold step
+          const pd1 = S(-0.36, -1.28);
+          const pd2 = S(0.36, -2.85);
+          const dw = pd2.x - pd1.x;
+          const dh = pd2.y - pd1.y;
+          const doorG = ctx.createLinearGradient(pd1.x, pd1.y, pd2.x, pd1.y);
+          doorG.addColorStop(0, isDark ? '#3b4a59' : '#52626d');
+          doorG.addColorStop(1, isDark ? '#2a3642' : '#3e4c56');
+          ctx.fillStyle = doorG;
+          ctx.fillRect(pd1.x, pd1.y, dw, dh);
+          ctx.strokeStyle = isDark ? '#94a3b8' : '#2c3840';
+          ctx.lineWidth = 1.25;
+          ctx.strokeRect(pd1.x, pd1.y, dw, dh);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+          ctx.lineWidth = 0.9;
+          ctx.strokeRect(pd1.x + 4, pd1.y + 5, Math.max(2, dw - 8), Math.max(2, dh * 0.40));
+          ctx.fillStyle = '#d4a359';
+          ctx.beginPath();
+          ctx.arc(pd2.x - 6, pd1.y + dh * 0.54, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = isDark ? '#475569' : '#9aaab0';
+          ctx.fillRect(pd1.x - 4, pd2.y - 3, dw + 8, 3.5);
+        }
+
+        // Restrained indoor static air molecules & upward interior pressure arrows pushing underside of roof
+        ctx.fillStyle = isDark ? 'rgba(251, 146, 60, 0.34)' : 'rgba(217, 119, 6, 0.32)';
         for (let m = 0; m < 10; m++) {
           const mx = pWL.x + 16 + ((m * 47) % Math.max(20, Math.round(hw - 32))) + Math.sin(st.flowT * 2 + m * 1.9) * 2.5;
           const my = pWL.y + 16 + ((m * 29) % Math.max(20, Math.round(hh - 36))) + Math.cos(st.flowT * 2.3 + m) * 2;
           ctx.beginPath(); ctx.arc(mx, my, 1.9, 0, Math.PI * 2); ctx.fill();
         }
-        // Upward static interior pressure arrows pushing underside of roof
         for (const ax of [-1.75, -0.75, 0.75, 1.75]) {
           const pa = S(ax, -0.16);
           drawNormalArrow(pa.x, pa.y, -1, 14 + intensity * 13, isDark ? '#fb923c' : '#c2410c');
         }
-
-        // Architectural slate-glass double windows with diagonal reflection & stone sills
-        for (const wx of [-1.52, 1.52]) {
-          const pw1 = S(wx - 0.50, -0.84);
-          const pw2 = S(wx + 0.50, -1.78);
-          const ww = pw2.x - pw1.x;
-          const wh = pw2.y - pw1.y;
-          const winG = ctx.createLinearGradient(pw1.x, pw1.y, pw2.x, pw2.y);
-          if (isDark) {
-            winG.addColorStop(0, '#334e68');
-            winG.addColorStop(1, '#1f364d');
-          } else {
-            winG.addColorStop(0, '#cbdbe2');
-            winG.addColorStop(1, '#9ab4c0');
-          }
-          ctx.fillStyle = winG;
-          ctx.fillRect(pw1.x, pw1.y, ww, wh);
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(pw1.x, pw1.y, ww, wh);
-          ctx.clip();
-          ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(255, 255, 255, 0.34)';
-          ctx.beginPath();
-          ctx.moveTo(pw1.x + ww * 0.14, pw1.y);
-          ctx.lineTo(pw1.x + ww * 0.36, pw1.y);
-          ctx.lineTo(pw1.x + ww * 0.10, pw2.y);
-          ctx.lineTo(pw1.x - ww * 0.10, pw2.y);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-          ctx.strokeStyle = isDark ? '#94a3b8' : '#475569';
-          ctx.lineWidth = 1.3;
-          ctx.strokeRect(pw1.x, pw1.y, ww, wh);
-          ctx.lineWidth = 1.05;
-          ctx.beginPath();
-          ctx.moveTo(pw1.x + ww * 0.5, pw1.y); ctx.lineTo(pw1.x + ww * 0.5, pw2.y);
-          ctx.stroke();
-          // Recessed stone sill
-          ctx.fillStyle = isDark ? '#64748b' : '#9aaab0';
-          ctx.fillRect(pw1.x - 3, pw2.y, ww + 6, 3.5);
-        }
-        // Recessed architectural slate-timber front door with inset panel & threshold step
-        const pd1 = S(-0.36, -1.28);
-        const pd2 = S(0.36, -2.85);
-        const dw = pd2.x - pd1.x;
-        const dh = pd2.y - pd1.y;
-        const doorG = ctx.createLinearGradient(pd1.x, pd1.y, pd2.x, pd1.y);
-        doorG.addColorStop(0, isDark ? '#3b4a59' : '#52626d');
-        doorG.addColorStop(1, isDark ? '#2a3642' : '#3e4c56');
-        ctx.fillStyle = doorG;
-        ctx.fillRect(pd1.x, pd1.y, dw, dh);
-        ctx.strokeStyle = isDark ? '#94a3b8' : '#2c3840';
-        ctx.lineWidth = 1.25;
-        ctx.strokeRect(pd1.x, pd1.y, dw, dh);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-        ctx.lineWidth = 0.9;
-        ctx.strokeRect(pd1.x + 4, pd1.y + 5, Math.max(2, dw - 8), Math.max(2, dh * 0.40));
-        ctx.fillStyle = '#d4a359';
-        ctx.beginPath();
-        ctx.arc(pd2.x - 6, pd1.y + dh * 0.54, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = isDark ? '#475569' : '#9aaab0';
-        ctx.fillRect(pd1.x - 4, pd2.y - 3, dw + 8, 3.5);
 
         // Muted architectural terracotta-slate gable roof with fascia overhang & ridge trim
         const pRL = S(-3.12, -0.1 + liftGap);
@@ -2446,20 +2285,9 @@ export const GRADE9_EXTRA_SIMS = [
       );
     },
     measure(st) {
-      const isRoof = st.scene === 'roof';
-      const area = isRoof ? 10.0 : 12.0;
-      const vTop = isRoof
-        ? st.vAir * (1 + 0.014 * st.camber)
-        : st.vAir * (1 + 0.022 * st.camber);
-      const vBot = isRoof ? 0 : st.vAir * (1 - 0.008 * st.camber);
-      const deltaP = 0.5 * st.rhoAir * (vTop * vTop - vBot * vBot);
-      const fLiftKN = (deltaP * area) / 1000;
-
-      const liftAtV = (v) => {
-        const vt = isRoof ? v * (1 + 0.014 * st.camber) : v * (1 + 0.022 * st.camber);
-        const vb = isRoof ? 0 : v * (1 - 0.008 * st.camber);
-        return (0.5 * st.rhoAir * (vt * vt - vb * vb) * area) / 1000;
-      };
+      const { isRoof, vTop, vBot, deltaP, fLift } = airfoilFlow(st);
+      const fLiftKN = fLift / 1000;
+      const liftAtV = (v) => airfoilFlow(st, v).fLift / 1000;
 
       return {
         metrics: [
@@ -2494,7 +2322,7 @@ export const GRADE9_EXTRA_SIMS = [
     grade: 9,
     theme: 'Enerji',
     mode: '2d',
-    title: 'Hâl Değişimli Isıl Denge (Buz–Su Karışımı)',
+    title: 'Buz–Su Karışımında Isıl Denge',
     relatedCodes: ['FİZ.9.4.4', 'FİZ.9.4.3'],
     skill: 'FBAB9 • Bilimsel Muhakeme ve Enerji Korunumu',
     outcome: 'Isıca yalıtılmış ortamda karıştırılan buz ve suyun ısıl dengeye ulaşma sürecini inceler; tamamen erime, 0 °C denge platosu ve tamamen donma durumlarını ayırt eder.',
@@ -2505,7 +2333,7 @@ export const GRADE9_EXTRA_SIMS = [
       'Açıkla: Erime gizli ısısının denge sıcaklığını neden beklenen ortalamanın belirgin biçimde altına çektiğini enerji korunumuyla açıkla.'
     ],
     misconception: 'Buz ile sıcak su karıştırıldığında denge sıcaklığının daima iki sıcaklığın basit ortalaması olacağı sanılır. Oysa erime veya donma sırasında gizli ısı alışverişi gerçekleşir; bu nedenle karışım çoğu zaman 0 °C platosunda kalabilir veya beklenen ortalamadan çok daha düşük sıcaklıkta dengelenir.',
-    boundary: 'Kalorimetre kabı ısıca tamamen yalıtılmıştır; kabın ısı sığası ve buharlaşma kayıpları ihmal edilir.',
+    boundary: 'Kalorimetre yalıtılmıştır. Kabın ısı sığası ve buharlaşma ihmal edilir. 10 saniyelik gösterim süresi temsilîdir.',
     legend: [
       { color: PALETTE.orange, label: 'Su Sıcaklığı' },
       { color: PALETTE.cyan, label: 'Buz Sıcaklığı' },
@@ -2518,9 +2346,9 @@ export const GRADE9_EXTRA_SIMS = [
       { id: 'tIce', label: 'İlk Buz Sıcaklığı', min: -40, max: 0, step: 2, default: -10, unit: '°C' }
     ],
     presets: [
-      { label: 'Tam Erime (> 0 °C)', values: { mWater: 1.2, tWater: 60, mIce: 0.3, tIce: -10 } },
+      { label: 'Tam Erime', values: { mWater: 1.2, tWater: 60, mIce: 0.3, tIce: -10 } },
       { label: '0 °C Denge Platosu', values: { mWater: 0.8, tWater: 30, mIce: 0.5, tIce: -10 } },
-      { label: 'Tam Donma (< 0 °C)', values: { mWater: 0.2, tWater: 5, mIce: 1.5, tIce: -40 } }
+      { label: 'Tam Donma', values: { mWater: 0.2, tWater: 5, mIce: 1.5, tIce: -40 } }
     ],
     probe: {
       question: 'Isıca yalıtılmış bir kapta 0 °C sıcaklıktaki suyun içine 0 °C sıcaklıktaki bir parça buz konulursa sistemde ne gerçekleşir?',
@@ -2535,12 +2363,14 @@ export const GRADE9_EXTRA_SIMS = [
     },
     init(st) {
       st.simT = 0;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.simT = 0;
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
     update(st, dt) {
-      st.simT = clamp(st.simT + dt, 0, 10);
+      st.simT = clamp(st.simT + dt, 0, MIX_SECONDS);
+      st.finished = st.simT >= MIX_SECONDS;
     },
     render2D(lab, st) {
       lab.setView(0, 0, 13.6, 'm', 9.8);
@@ -2554,7 +2384,7 @@ export const GRADE9_EXTRA_SIMS = [
       const { eq, tWaterCurr, tIceCurr, mIceCurr, mWaterCurr } = state;
       const mTotal = st.mWater + st.mIce;
       {
-        const pEq = S(5.9, 3.7);
+        const pEq = S(5.9, 4.35);
         drawInstrumentPill(ctx, pEq.x, pEq.y, 'Buz–Su Dengesi', `T_son = ${fmt(eq.tEq, 1)} °C · Buz: ${fmt(mIceCurr, 2)} kg`, {
           accent: mIceCurr > 0.01 ? PALETTE.cyan : PALETTE.emerald,
           dark: isDark,
@@ -2675,9 +2505,8 @@ export const GRADE9_EXTRA_SIMS = [
 
       // Arşimet ilkesi: su içinde serbestçe yüzen buz erirken batan hacmi (m_buz/ρ_su) oluşan suyun hacmine eşittir;
       // dolayısıyla sıvı yüzeyi yüksekliği toplam kütleye (mTotal = mWater + mIce) bağlıdır ve buz erirken DEĞİŞMEZ!
-      const waterFrac = clamp(mWaterCurr / Math.max(0.1, mTotal), 0, 1);
       const totalFillH = clamp(1.6 + (mTotal / 3.5) * 2.8, 1.8, 4.15);
-      const isFullyFrozen = waterFrac < 0.03;
+      const isFullyFrozen = mWaterCurr <= 1e-9;
       const waterH = isFullyFrozen ? 0 : totalFillH;
       const tempNorm = clamp(tWaterCurr / 80, 0, 1);
       const rCol = Math.round(14 + tempNorm * 230);
@@ -2711,8 +2540,7 @@ export const GRADE9_EXTRA_SIMS = [
       }
 
       // Ice visualization (floating cubes ~90% submerged when water exists, ~9% expanded solid ice block if fully frozen)
-      const iceFrac = clamp(mIceCurr / Math.max(0.1, mTotal), 0, 1);
-      if (iceFrac > 0.01) {
+      if (mIceCurr > 1e-9) {
         if (isFullyFrozen) {
           // Tam donmada buz hacmi suya göre yaklaşık %9 genişler (ρ_su / ρ_buz ≈ 1.09)
           const frozenH = Math.min(beakerH * 0.94, totalFillH * 1.09);
@@ -2794,7 +2622,7 @@ export const GRADE9_EXTRA_SIMS = [
       const thX = 4.05;
       const thBot = -2.95;
       const thH = 5.35;
-      const displayTemp = waterFrac > 0.05 ? tWaterCurr : tIceCurr;
+      const displayTemp = tWaterCurr;
 
       // Stand base under thermometer
       const pThStand = S(thX, benchY);
@@ -2836,7 +2664,7 @@ export const GRADE9_EXTRA_SIMS = [
       ctx.stroke();
 
       // Labels cleanly positioned above calorimeter & below bench
-      lab.queueLabel(eq.regimeLabel, -1.1, 3.68, {
+      lab.queueLabel(eq.regimeLabel, -1.4, 3.05, {
         color: eq.regime === 'full-melt' ? PALETTE.orange : eq.regime === 'full-freeze' ? PALETTE.blue : PALETTE.emerald
       });
       lab.queueLabel(`Anlık Su: ${fmt(mWaterCurr, 2)} kg · Buz: ${fmt(mIceCurr, 2)} kg`, -1.1, -4.18, {
@@ -2881,7 +2709,7 @@ export const GRADE9_EXTRA_SIMS = [
           { label: 'Denge Sıcaklığı', value: fmt(eq.tEq, 1), unit: '°C' },
           { label: 'Anlık Buz Kütlesi', value: fmt(mIceCurr, 2), unit: 'kg' },
           { label: 'Anlık Su Kütlesi', value: fmt(mWaterCurr, 2), unit: 'kg' },
-          { label: 'Aktarılan Isı', value: fmt(eq.qExchanged, 1), unit: 'kJ', energyKind: 'eHeat', joules: eq.qExchanged * 1000 }
+          { label: 'Aktarılan Isı', value: fmt(state.heat, 1), unit: 'kJ', energyKind: 'eHeat', joules: state.heat * 1000 }
         ],
         headers: ['Su (kg)', 'T_su (°C)', 'Buz (kg)', 'T_buz (°C)', 'T_denge (°C)', 'Son Buz (kg)', 'Durum'],
         row: [fmt(st.mWater, 1), fmt(st.tWater, 0), fmt(st.mIce, 2), fmt(st.tIce, 0), fmt(eq.tEq, 1), fmt(eq.mIceFinal, 2), eq.regimeLabel],
@@ -2894,8 +2722,8 @@ export const GRADE9_EXTRA_SIMS = [
           yMin,
           yMax,
           color: PALETTE.orange,
-          primaryLabel: 'Su Sıcaklığı',
-          secondaryLabel: 'Buz Sıcaklığı',
+          primaryLabel: 'Başlangıçtaki su',
+          secondaryLabel: 'Başlangıçtaki buz',
           curveFn: (t) => evalIceWaterAtTime(st, t).tWaterCurr,
           secondaryFn: (t) => evalIceWaterAtTime(st, t).tIceCurr,
           point: { x: st.simT, y: tWaterCurr }
@@ -3143,15 +2971,35 @@ export const GRADE9_EXTRA_SIMS = [
         drawPill(ctx, (pStart.x + pCar.x) * 0.5, (pStart.y + pCar.y) * 0.5 - 15, `Δx⃗ = ${fmt(k.dispMag, 1)} m`, PALETTE.red, dark, { fontSize: 9.8, height: 19, padX: 7, mono: true });
       }
 
-      // Unified top-down fastback touring sedan with warm headlight cones
+      // Photorealistic top-down sports coupe with warm headlight cones
       const heading = Math.atan2(-k.vy, k.vx);
-      lab.drawCarPx(pCar.x, pCar.y, 34, 18, {
-        view: 'top',
-        color: PALETTE.amber,
-        angleRad: heading,
-        headlights: true,
-        beamLen: 34
+      ctx.save();
+      ctx.translate(pCar.x, pCar.y);
+      ctx.rotate(heading);
+      const beamG = ctx.createLinearGradient(16, 0, 52, 0);
+      beamG.addColorStop(0, 'rgba(254, 240, 138, 0.36)');
+      beamG.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = beamG;
+      ctx.beginPath();
+      ctx.moveTo(16, -7); ctx.lineTo(52, -16); ctx.lineTo(52, 16); ctx.lineTo(16, 7);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      const topDrawn = drawSimSprite(ctx, 'car_topdown', pCar.x, pCar.y, 44, {
+        maxH: 26,
+        angle: heading,
+        shadow: true,
+        shadowBlur: 7,
+        shadowOffsetY: 2
       });
+      if (!topDrawn) {
+        lab.drawCarPx(pCar.x, pCar.y, 34, 18, {
+          view: 'top',
+          color: PALETTE.amber,
+          angleRad: heading,
+          headlights: true,
+          beamLen: 34
+        });
+      }
 
       // Instantaneous velocity vector
       if (lab.showVectors && !k.finished) {

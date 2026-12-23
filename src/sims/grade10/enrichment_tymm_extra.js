@@ -7,6 +7,7 @@
  */
 import { clamp, fmt, observationTime, solveMultiMotion } from '../../core/math.js';
 import { drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import {
   drawArrowPx,
   drawAtmosphere,
@@ -72,7 +73,7 @@ function solveOscillators(lengthM, gravity, massKg, springK) {
 function gravityHint(g) {
   if (Math.abs(g - 1.6) <= 0.25) return 'Ay (1,6 m/s²)';
   if (Math.abs(g - 3.7) <= 0.35) return 'Mars (3,7 m/s²)';
-  if (Math.abs(g - 9.8) <= 0.35) return 'Dünya (9,8 m/s²)';
+  if (Math.abs(g - 10.0) <= 0.35) return 'Dünya (10 m/s²)';
   if (g >= 14.0) return 'Yüksek çekim';
   return `g = ${fmt(g, 1)} m/s²`;
 }
@@ -116,16 +117,16 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       { color: '#22c55e', label: 'Yetişme / gözlem anı' }
     ],
     controls: [
-      { id: 'xA0', label: 'A başlangıç konumu (x₀)', min: 0, max: 60, step: 1, default: 20, unit: 'm' },
-      { id: 'vA', label: 'A sabit hızı (v_A)', min: 2, max: 20, step: 1, default: 10, unit: 'm/s' },
-      { id: 'vB0', label: 'B ilk hızı (v_0B)', min: 0, max: 16, step: 1, default: 2, unit: 'm/s' },
-      { id: 'aB', label: 'B ivmesi (a_B)', min: 0, max: 4, step: 0.25, default: 2.5, unit: 'm/s²' },
-      { id: 'timeS', label: 'Gözlem anı (t)', min: 0, max: 10, step: 0.5, default: 5, unit: 's' }
+      { id: 'xA0', label: 'A başlangıç konumu', min: 0, max: 60, step: 1, default: 20, unit: 'm' },
+      { id: 'vA', label: 'A sabit hızı', min: 2, max: 20, step: 1, default: 10, unit: 'm/s' },
+      { id: 'vB0', label: 'B ilk hızı', min: 0, max: 16, step: 1, default: 2, unit: 'm/s' },
+      { id: 'aB', label: 'B ivmesi', min: 0, max: 4, step: 0.25, default: 2.5, unit: 'm/s²' },
+      { id: 'timeS', label: 'Gözlem anı', min: 0, max: 10, step: 0.5, default: 5, unit: 's' }
     ],
     presets: [
       { label: 'Klasik Takip', values: { xA0: 20, vA: 10, vB0: 2, aB: 2.5, timeS: 5 } },
-      { label: 'Aynı Hız Anı (t=4 s)', values: { xA0: 20, vA: 10, vB0: 2, aB: 2, timeS: 4 } },
-      { label: 'Yetişme Anı (t=8 s)', values: { xA0: 16, vA: 10, vB0: 4, aB: 2, timeS: 8 } },
+      { label: 'Aynı Hız Anı', values: { xA0: 20, vA: 10, vB0: 2, aB: 2, timeS: 4 } },
+      { label: 'Yetişme Anı', values: { xA0: 16, vA: 10, vB0: 4, aB: 2, timeS: 8 } },
       { label: 'İki Sabit Hızlı', values: { xA0: 24, vA: 8, vB0: 14, aB: 0, timeS: 4 } }
     ],
     probe: {
@@ -142,13 +143,17 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       st.timeS = st.timeS ?? 5;
       st.t = 0;
       st.simT = st.timeS;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.simT = clamp(st.timeS ?? 5, 0, 10);
+    onControlChange(st, id) {
+      if (id === 'scrub') return;
+      st.finished = false;
+      st.simT = id === 'replay' ? 0 : clamp(st.timeS ?? 5, 0, 10);
     },
     update(st, dt) {
       const d = clamp(dt || 0, 0, 0.05);
-      st.simT = ((st.simT || 0) + d) % 10.001;
+      st.simT = Math.min(10, st.simT + d);
+      st.finished = st.simT >= 10;
     },
     measure(st) {
       const xA0 = clamp(st.xA0 ?? 20, 0, 60);
@@ -167,7 +172,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       } else if (r.startsSideBySideBAhead) {
         note = 'İki araç t = 0’da yan yana başlar; B aracı daha hızlı/ivmeli olduğu için önde gider.';
       } else if (r.meetT !== null) {
-        note = `B aracı A’ya t = ${fmt(r.meetT, 2)} s’de x = ${fmt(xA0 + vA * r.meetT, 1)} m konumunda yetişir.`;
+        note = `B aracı A’ya t = ${fmt(r.meetT, 2)} s’de x = ${fmt(xA0 + vA * r.meetT, 1)} m konumunda yetişir.${r.meetT > 10 ? " Bu an 10 saniyelik gösterimin dışındadır." : ""}`;
       } else {
         note = 'Bu parametrelerle B aracı A aracına yetişemiyor; a_B veya v_0B değerini artırın.';
       }
@@ -183,7 +188,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
         row: [fmt(timeS, 1), fmt(r.xA, 1), fmt(r.xB, 1), fmt(vA, 1), fmt(r.vB, 1), fmt(r.gap, 1)],
         note,
         plot: {
-          title: 'Konum–Zaman (x–t) Karşılaştırması',
+          title: 'Konum – Zaman Karşılaştırması',
           xLabel: 'Zaman t (s)',
           yLabel: 'Konum x (m)',
           xMin: 0,
@@ -296,15 +301,28 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
 
       const drawCar = (x, cy, mainCol, _darkCol, tag, vel) => {
         const cx = pxOf(x);
-        const cw = 42;
-        const ch = 18;
-        lab.drawCarPx(cx, cy + ch * 0.44, cw, ch, {
-          color: mainCol,
-          label: tag,
-          facing: Math.abs(vel) > 0.05 ? vel : 1,
-          wheelSpin: x * 0.45,
-          view: 'side'
+        const cw = 54;
+        const ch = 22;
+        const spriteName = tag === 'A' ? 'ev_car' : 'sports_car_red';
+        const drawn = drawSimSprite(ctx, spriteName, cx, cy + ch * 0.44, cw, {
+          maxH: ch + 4,
+          anchorY: 'bottom',
+          flipX: vel < -0.05,
+          shadow: true,
+          shadowBlur: 5,
+          shadowOffsetY: 2
         });
+        if (!drawn) {
+          lab.drawCarPx(cx, cy + ch * 0.44, 42, 18, {
+            color: mainCol,
+            label: tag,
+            facing: Math.abs(vel) > 0.05 ? vel : 1,
+            wheelSpin: x * 0.45,
+            view: 'side'
+          });
+        } else {
+          drawPill(ctx, cx - cw * 0.5 - 10, cy - 1, tag, mainCol, dark, { fontSize: 8.4, height: 14, padX: 5, mono: true });
+        }
         if (vel > 0.2) {
           const vPx = clamp(vel * 1.15, 8, 44);
           drawArrowPx(ctx, cx + cw * 0.5 + 3, cy, cx + cw * 0.5 + 3 + vPx, cy, mainCol, 2.2, 5.8);
@@ -486,7 +504,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Enerji',
     mode: '2d',
     supports3D: false,
-    title: 'Enerji Tasarruflu Aydınlatma ve Akıllı Bina Modeli',
+    title: 'Enerji Tasarruflu Aydınlatma',
     formula: 'P = Φ / η ,  E_yıl = 365 · N · P · t · (1 − s)',
     skill: 'FBAB12 • Aydınlatma Verimliliği ve Yıllık Enerji Tasarrufu Modelleme',
     outcome: 'Aynı ışık akısını sağlayan farklı lamba teknolojilerinin ve sensörlü otomasyonun yıllık elektrik tüketimi ile karbon salımına etkisini hesaplar.',
@@ -509,16 +527,16 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       { color: '#f59e0b', label: 'Işık etkinliği (lm/W)' }
     ],
     controls: [
-      { id: 'efficacy', label: 'Işık etkinliği (η)', min: 12, max: 120, step: 4, default: 96, unit: 'lm/W' },
-      { id: 'lumens', label: 'Lamba ışık akısı (Φ)', min: 400, max: 1600, step: 100, default: 800, unit: 'lm' },
-      { id: 'lampCount', label: 'Armatür sayısı (N)', min: 2, max: 20, step: 1, default: 10, unit: 'adet' },
-      { id: 'hoursDay', label: 'Günlük kullanım (t)', min: 1, max: 14, step: 0.5, default: 6, unit: 'saat' },
-      { id: 'sensorPct', label: 'Sensör tasarrufu (s)', min: 0, max: 50, step: 5, default: 25, unit: '%' }
+      { id: 'efficacy', label: 'Işık etkinliği', min: 12, max: 120, step: 4, default: 96, unit: 'lm/W' },
+      { id: 'lumens', label: 'Lamba ışık akısı', min: 400, max: 1600, step: 100, default: 800, unit: 'lm' },
+      { id: 'lampCount', label: 'Armatür sayısı', min: 2, max: 20, step: 1, default: 10, unit: 'adet' },
+      { id: 'hoursDay', label: 'Günlük kullanım', min: 1, max: 14, step: 0.5, default: 6, unit: 'saat' },
+      { id: 'sensorPct', label: 'Sensör tasarrufu', min: 0, max: 50, step: 5, default: 25, unit: '%' }
     ],
     presets: [
-      { label: 'Eski Akkor (12 lm/W)', values: { efficacy: 12, lumens: 800, lampCount: 10, hoursDay: 6, sensorPct: 0 } },
-      { label: 'Floresan Sınıf (64 lm/W)', values: { efficacy: 64, lumens: 1200, lampCount: 12, hoursDay: 7, sensorPct: 10 } },
-      { label: 'Akıllı LED Ev (96 lm/W)', values: { efficacy: 96, lumens: 800, lampCount: 10, hoursDay: 6, sensorPct: 25 } },
+      { label: 'Eski Akkor', values: { efficacy: 12, lumens: 800, lampCount: 10, hoursDay: 6, sensorPct: 0 } },
+      { label: 'Floresan Sınıf', values: { efficacy: 64, lumens: 1200, lampCount: 12, hoursDay: 7, sensorPct: 10 } },
+      { label: 'Akıllı LED Ev', values: { efficacy: 96, lumens: 800, lampCount: 10, hoursDay: 6, sensorPct: 25 } },
       { label: 'Yüksek Verimli LED Okul', values: { efficacy: 120, lumens: 1400, lampCount: 16, hoursDay: 8, sensorPct: 40 } }
     ],
     probe: {
@@ -536,27 +554,17 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       st.t = 0;
       st.simHour = 0;
       st.cumKwh = 0;
+      st.finished = false;
     },
-    onControlChange(st) {
-      st.simHour = 0;
-      st.cumKwh = 0;
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
     },
     update(st, dt) {
-      const d = clamp(dt || 0, 0, 0.05);
-      const dHour = d * 1.8;
-      const prevH = st.simHour || 0;
-      st.simHour = (prevH + dHour) % 24;
-      if (st.simHour < prevH) st.cumKwh = 0;
-      const efficacy = clamp(st.efficacy ?? 96, 12, 120);
-      const lumens = clamp(st.lumens ?? 800, 400, 1600);
-      const lampCount = clamp(st.lampCount ?? 10, 2, 20);
-      const hoursDay = clamp(st.hoursDay ?? 6, 1, 14);
-      const sensorPct = clamp(st.sensorPct ?? 25, 0, 50);
-      const r = solveLighting(lumens, lampCount, hoursDay, efficacy, sensorPct);
-      const effHours = hoursDay * (1 - sensorPct / 100);
-      if (st.simHour <= effHours) {
-        st.cumKwh = (st.cumKwh || 0) + (r.totalW / 1000) * dHour;
-      }
+      const {totalW} = solveLighting(st.lumens, st.lampCount, st.hoursDay, st.efficacy, st.sensorPct);
+      const effHours = st.hoursDay * (1 - st.sensorPct / 100);
+      st.simHour = Math.min(24, st.simHour + Math.max(0, dt) * 1.8);
+      st.cumKwh = totalW * Math.min(st.simHour, effHours) / 1000;
+      st.finished = st.simHour >= 24;
     },
     measure(st) {
       const efficacy = clamp(st.efficacy ?? 96, 12, 120);
@@ -758,14 +766,25 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = dark ? '#475569' : '#334155';
-        ctx.beginPath();
-        ctx.arc(lx, ly - 1, 10, Math.PI, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = lampColor;
-        ctx.beginPath();
-        ctx.arc(lx, ly + 1, 6, 0, Math.PI * 2);
-        ctx.fill();
+        const isIncandescent = efficacy < 25;
+        const lampDrawn = drawSimSprite(
+          ctx,
+          isIncandescent ? 'edison_bulb' : 'pendant_lamp',
+          lx,
+          isIncandescent ? ly - 6 : ly - 8,
+          isIncandescent ? 18 : 36,
+          { maxH: isIncandescent ? 30 : 22, anchorY: 'top', shadow: true, shadowBlur: 6, shadowOffsetY: 2 }
+        );
+        if (!lampDrawn) {
+          ctx.fillStyle = dark ? '#475569' : '#334155';
+          ctx.beginPath();
+          ctx.arc(lx, ly - 1, 10, Math.PI, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = lampColor;
+          ctx.beginPath();
+          ctx.arc(lx, ly + 1, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         const heatLines = r.heatShare > 0.88 ? 3 : r.heatShare > 0.72 ? 2 : 1;
         const wobble = Math.sin(t * 4.5 + i * 1.1) * 2.5;
@@ -780,16 +799,25 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
         }
       }
 
-      // Classroom desk silhouettes grounded on floor
-      ctx.fillStyle = dark ? '#1e293b' : '#94a3b8';
+      // Classroom desks grounded on floor
       for (let d = 0; d < 3; d++) {
         const dx = bx + bw * 0.18 + d * (bw * 0.24);
         const dw = bw * 0.16;
-        const dy = by + bh - 20;
-        rrect(ctx, dx, dy, dw, 4.5, 1.5);
-        ctx.fill();
-        ctx.fillRect(dx + 3, dy + 4.5, 3, 15.5);
-        ctx.fillRect(dx + dw - 6, dy + 4.5, 3, 15.5);
+        const deskDrawn = drawSimSprite(ctx, 'classroom_desk', dx + dw * 0.5, by + bh - 3, dw * 1.18, {
+          maxH: 38,
+          anchorY: 'bottom',
+          shadow: true,
+          shadowBlur: 5,
+          shadowOffsetY: 2
+        });
+        if (!deskDrawn) {
+          ctx.fillStyle = dark ? '#1e293b' : '#94a3b8';
+          const dy = by + bh - 20;
+          rrect(ctx, dx, dy, dw, 4.5, 1.5);
+          ctx.fill();
+          ctx.fillRect(dx + 3, dy + 4.5, 3, 15.5);
+          ctx.fillRect(dx + dw - 6, dy + 4.5, 3, 15.5);
+        }
       }
 
       ctx.fillStyle = dark ? '#334155' : '#64748b';
@@ -908,16 +936,16 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       { color: '#22c55e', label: 'Seçili uzunluk L' }
     ],
     controls: [
-      { id: 'length', label: 'İp uzunluğu (L)', min: 0.2, max: 2.4, step: 0.1, default: 1.0, unit: 'm' },
-      { id: 'gravity', label: 'Çekim ivmesi (g)', min: 1.6, max: 15.0, step: 0.01, default: 9.8, unit: 'm/s²' },
-      { id: 'mass', label: 'Kütle (m)', min: 0.2, max: 3.0, step: 0.1, default: 1.0, unit: 'kg' },
-      { id: 'springK', label: 'Yay sabiti (k)', min: 10, max: 100, step: 5, default: 40, unit: 'N/m' }
+      { id: 'length', label: 'İp uzunluğu', min: 0.2, max: 2.4, step: 0.1, default: 1.0, unit: 'm' },
+      { id: 'gravity', label: 'Çekim ivmesi', min: 1.6, max: 15.0, step: 0.01, default: 10, unit: 'm/s²' },
+      { id: 'mass', label: 'Kütle', min: 0.2, max: 3.0, step: 0.1, default: 1.0, unit: 'kg' },
+      { id: 'springK', label: 'Yay sabiti', min: 10, max: 100, step: 5, default: 40, unit: 'N/m' }
     ],
     presets: [
-      { label: 'Dünya Standart (g=9,8)', values: { length: 1.0, gravity: 9.8, mass: 1.0, springK: 40 } },
-      { label: 'Ay Yüzeyi (g=1,6)', values: { length: 1.0, gravity: 1.6, mass: 1.0, springK: 40 } },
+      { label: 'Dünya Standart', values: { length: 1.0, gravity: 10, mass: 1.0, springK: 40 } },
+      { label: 'Ay Yüzeyi', values: { length: 1.0, gravity: 1.6, mass: 1.0, springK: 40 } },
       { label: 'İki sistemi karşılaştır', values: { length: 1.0, gravity: 10.0, mass: 2.0, springK: 20 } },
-      { label: 'Ağır Kütle Testi', values: { length: 1.0, gravity: 9.8, mass: 2.8, springK: 40 } }
+      { label: 'Ağır Kütle Testi', values: { length: 1.0, gravity: 10, mass: 2.8, springK: 40 } }
     ],
     probe: {
       question: 'Dünya’da aynı periyotla salınan bir basit sarkaç ve yay–kütle sistemi Ay’a götürülürse periyotları nasıl değişir?',
@@ -927,7 +955,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
     },
     init(st) {
       st.length = st.length ?? 1.0;
-      st.gravity = st.gravity ?? 9.8;
+      st.gravity = st.gravity ?? 10;
       st.mass = st.mass ?? 1.0;
       st.springK = st.springK ?? 40;
       st.t = 0;
@@ -936,7 +964,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
     update() {},
     measure(st) {
       const L = clamp(st.length ?? 1.0, 0.2, 2.4);
-      const g = clamp(st.gravity ?? 9.8, 1.6, 15.0);
+      const g = clamp(st.gravity ?? 10, 1.6, 15.0);
       const m = clamp(st.mass ?? 1.0, 0.2, 3.0);
       const k = clamp(st.springK ?? 40, 10, 100);
       const r = solveOscillators(L, g, m, k);
@@ -957,7 +985,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
           ? 'İki salınıcı eşzamanlı! L/g ve m/k oranları çakıştığı için birlikte salınıyorlar.'
           : `Denge konumundaki uzama ${fmt(r.eqExt, 2)} m. Farklı yer çekimi ayarlarında periyodu ölç.`,
         plot: {
-          title: 'Doğrusallaştırılmış T²–L Grafiği',
+          title: 'Periyot Karesi – İp Boyu Grafiği',
           xLabel: 'İp uzunluğu L (m)',
           yLabel: 'Periyot karesi T² (s²)',
           xMin: 0.2,
@@ -978,7 +1006,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       const ctx = lab.ctx;
       const dark = lab.isDark;
       const L = clamp(st.length ?? 1.0, 0.2, 2.4);
-      const g = clamp(st.gravity ?? 9.8, 1.6, 15.0);
+      const g = clamp(st.gravity ?? 10, 1.6, 15.0);
       const m = clamp(st.mass ?? 1.0, 0.2, 3.0);
       const k = clamp(st.springK ?? 40, 10, 100);
       const r = solveOscillators(L, g, m, k);

@@ -1,31 +1,115 @@
-// Keep earlier text-only notebook entries readable alongside structured trials.
+import { fieldNumber, t, registerFieldStrings } from './field_i18n.js';
+
+registerFieldStrings({
+  'journal.gravity': ['Yer çekimi (m/s²)', 'Gravity (m/s²)'],
+  'journal.friction': ['Sürtünme katsayısı', 'Friction coefficient'],
+  'journal.density': ['Hava yoğunluğu (kg/m³)', 'Air density (kg/m³)'],
+  'journal.temp': ['Sıcaklık (°C)', 'Temperature (°C)'],
+  'journal.park': ['Sürat', 'Speed'],
+  'journal.race': ['Fren mesafesi', 'Braking distance'],
+  'journal.air': ['Kaldırma kuvveti', 'Lift'],
+  'journal.port': ['Taşan hacim', 'Displaced volume'],
+  'journal.bridge': ['Halat gerilmesi', 'Cable tension'],
+  'journal.sport': ['Menzil', 'Range'],
+  'journal.scope': ['Büyütme', 'Magnification'],
+  'journal.grid': ['Güç', 'Power'],
+  'journal.dam': ['Basınç', 'Pressure'],
+  'journal.hospital': ['Derinlik', 'Depth'],
+  'journal.sound': ['Dalga boyu', 'Wavelength'],
+  'journal.quantum': ['Enerji', 'Energy'],
+  'journal.quake': ['Periyot', 'Period'],
+  'journal.rocket': ['Net ivme', 'Net acceleration'],
+  'journal.wind_power': ['Güç', 'Power'],
+  'journal.wave_resonance': ['Dalga boyu', 'Wavelength'],
+  'journal.entry': ['Kayıt', 'Entry'],
+  'journal.station': ['İstasyon', 'Station'],
+  'journal.code': ['Kazanım', 'Learning outcome'],
+  'journal.input': ['Girdi', 'Input'],
+  'journal.unit': ['Birim', 'Unit'],
+  'journal.secondary': ['İkinci değişken', 'Second variable'],
+  'journal.value': ['Değer', 'Value'],
+  'journal.guess': ['Tahmin', 'Prediction'],
+  'journal.result': ['Sonuç', 'Result'],
+  'journal.rho': ['ρ hava (kg/m³)', 'Air density (kg/m³)'],
+  'journal.description': ['Açıklama', 'Description'],
+  'journal.reading': ['Ölçüm', 'Reading'],
+  'journal.empty': ['Henüz ölçüm yok', 'No readings yet'],
+  'journal.missing': ['Model için koşul bilgisi eksik.', 'Model conditions are missing.'],
+  'journal.conditions': [
+    ' Daire aynı koşulları, kare farklı koşulları gösterir.',
+    ' Circles indicate the same conditions and squares indicate different conditions.'
+  ],
+  'journal.cutoff': [
+    ' Üretim 3 m/s hızda başlar, 22 m/s hızda durur.',
+    ' Generation starts at 3 m/s and stops at 22 m/s.'
+  ],
+  'journal.below': ['Ölçümler aşağıdaki tabloda.', 'See the readings in the table below.'],
+  'journal.same': [', aynı koşullar', ', same conditions'],
+  'journal.different': [', farklı koşullar', ', different conditions'],
+  'journal.recent': ['Son {count} ölçüm', 'Recent readings · {count}'],
+  'journal.curve': [
+    'Model eğrisi {count}. ölçümün koşullarına göre çizildi.',
+    'The model curve uses conditions from reading {count}.'
+  ]
+});
+
+// Keep text-only entries and preserve the assumptions of older experiments.
+export function readMeasurements(saved) {
+  if (!Array.isArray(saved)) return [];
+  return saved
+    .filter((r) => r && typeof r === 'object' && !Array.isArray(r))
+    .map((r) => {
+      // Legacy bridge trials supplied a weight in newtons, not a mass.
+      if (r.id === 'bridge' && !r.secondaryUnit)
+        return { ...r, secondary: (r.secondary ?? 1000) / (r.gravity || 10), secondaryUnit: 'kg' };
+      const legacy = { port: 1000, quantum: 1, wave_resonance: 13.5 };
+      if (r.secondary == null && Object.hasOwn(legacy, r.id)) return { ...r, secondary: legacy[r.id] };
+      return r;
+    });
+}
+
+export function journalJSON(records, completed, stations) {
+  const measurements = records.map((r) => {
+    const s = stations.find((st) => st.id === r.id);
+    if (!s) return r;
+    return {
+      ...r,
+      simCode: s.simCode,
+      inputUnit: s.unit,
+      outputUnit: s.output,
+      secondaryUnit: s.secondary?.unit
+    };
+  });
+  return JSON.stringify({ version: 1, completed, measurements }, null, 2);
+}
+
 export function journalCSV(records, stations) {
   const rows = [
     [
-      'Kayıt',
-      'İstasyon',
-      'Kazanım',
-      'Girdi',
-      'Birim',
-      'İkinci değişken',
-      'Değer',
-      'Birim',
-      'Tahmin',
-      'Sonuç',
-      'Birim',
+      t('journal.entry'),
+      t('journal.station'),
+      t('journal.code'),
+      t('journal.input'),
+      t('journal.unit'),
+      t('journal.secondary'),
+      t('journal.value'),
+      t('journal.unit'),
+      t('journal.guess'),
+      t('journal.result'),
+      t('journal.unit'),
       'g (m/s²)',
       'μ',
-      'ρ hava (kg/m³)',
-      'Sıcaklık (°C)',
-      'Açıklama'
+      t('journal.rho'),
+      t('journal.temp'),
+      t('journal.description')
     ]
   ];
   records.forEach((r, index) => {
     const s = stations.find((st) => st.id === r.id);
     rows.push([
       records.length - index,
-      r.title,
-      s?.code,
+      s?.name ?? r.title,
+      s?.code ?? r.simCode,
       r.x,
       s?.unit,
       s?.secondary?.label,
@@ -64,32 +148,7 @@ const environment = {
   density: ['air', 'wind_power'],
   temp: ['sound']
 };
-const labels = {
-  gravity: 'Yer çekimi (m/s²)',
-  friction: 'Sürtünme katsayısı',
-  density: 'Hava yoğunluğu (kg/m³)',
-  temp: 'Sıcaklık (°C)'
-};
-const quantities = {
-  park: 'Sürat',
-  race: 'Fren mesafesi',
-  air: 'Kaldırma kuvveti',
-  port: 'Taşan hacim',
-  bridge: 'Halat gerilmesi',
-  sport: 'Menzil',
-  scope: 'Büyütme',
-  grid: 'Güç',
-  dam: 'Basınç',
-  hospital: 'Derinlik',
-  sound: 'Dalga boyu',
-  quantum: 'Enerji',
-  quake: 'Periyot',
-  rocket: 'Net ivme',
-  wind_power: 'Güç',
-  wave_resonance: 'Dalga boyu'
-};
-const numbers = new Intl.NumberFormat('tr', { maximumFractionDigits: 3 });
-const format = (n) => (Number.isFinite(n) ? numbers.format(n) : '—');
+const format = (n) => (Number.isFinite(n) ? fieldNumber(n) : '—');
 
 // Evaluate the actual model, not a fit through the observations. The two
 // open upper ends at cut-in and cut-out must never connect across a jump.
@@ -115,7 +174,7 @@ export function renderComparison(find, records, s) {
     .slice(0, 5)
     .reverse();
   find('historyTitle').textContent =
-    s.name + ' · ' + (recent.length ? 'Son ' + recent.length + ' ölçüm' : 'Henüz ölçüm yok');
+    s.name + ' · ' + (recent.length ? t('journal.recent', { count: recent.length }) : t('journal.empty'));
   const table = find('historyTable'),
     canvas = find('plot');
   table.replaceChildren();
@@ -128,12 +187,10 @@ export function renderComparison(find, records, s) {
   const mixed = !recent.every(same);
   const complete = fields.every((key) => Number.isFinite(last[key]));
   const segments = complete ? modelSegments(s, last) : [];
-  const output = (quantities[s.id] || 'Sonuç') + ' (' + s.output + ')';
-  const reference = complete
-    ? 'Model eğrisi ' + recent.length + '. ölçümün koşullarına göre çizildi.'
-    : 'Model için koşul bilgisi eksik.';
-  const legend = mixed ? ' Daire aynı koşulları, kare farklı koşulları gösterir.' : '';
-  const thresholds = s.id === 'wind_power' ? ' Üretim 3 m/s hızda başlar, 22 m/s hızda durur.' : '';
+  const output = t('journal.' + s.id) + ' (' + s.output + ')';
+  const reference = complete ? t('journal.curve', { count: recent.length }) : t('journal.missing');
+  const legend = mixed ? t('journal.conditions') : '';
+  const thresholds = s.id === 'wind_power' ? t('journal.cutoff') : '';
   table.createCaption().textContent = reference + legend + thresholds;
   canvas.setAttribute(
     'aria-label',
@@ -142,16 +199,18 @@ export function renderComparison(find, records, s) {
       s.parameter + ' (' + s.unit + ')',
       output,
       reference + legend + thresholds,
-      'Ölçümler aşağıdaki tabloda.'
+      t('journal.below')
     ].join(' · ')
   );
   const header = table.createTHead().insertRow();
   const names = [
-    'Ölçüm',
+    t('journal.reading'),
     s.parameter + ' (' + s.unit + ')',
-    ...fields.map((k) => (k === 'secondary' ? s.secondary.label + ' (' + s.secondary.unit + ')' : labels[k])),
-    'Tahmin (' + s.output + ')',
-    'Sonuç (' + s.output + ')'
+    ...fields.map((k) =>
+      k === 'secondary' ? s.secondary.label + ' (' + s.secondary.unit + ')' : t('journal.' + k)
+    ),
+    t('journal.guess') + ' (' + s.output + ')',
+    t('journal.result') + ' (' + s.output + ')'
   ];
   for (const title of names) {
     const cell = document.createElement('th');
@@ -165,7 +224,10 @@ export function renderComparison(find, records, s) {
     const key = document.createElement('th');
     key.scope = 'row';
     key.textContent = (same(r) ? '● ' : '■ ') + (i + 1);
-    key.setAttribute('aria-label', 'Ölçüm ' + (i + 1) + (same(r) ? ', aynı koşullar' : ', farklı koşullar'));
+    key.setAttribute(
+      'aria-label',
+      t('journal.reading') + ' ' + (i + 1) + (same(r) ? t('journal.same') : t('journal.different'))
+    );
     row.append(key);
     for (const value of [r.x, ...fields.map((k) => r[k]), r.guess, r.y])
       row.insertCell().textContent = format(value);

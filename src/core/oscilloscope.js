@@ -139,6 +139,7 @@ function updateGraphInspector(canvas, spec, recordedPoints, options) {
 export function drawOscilloscope(canvas, spec, theme = 'daylight', recordedPoints = [], opts = {}) {
   if (!canvas || !spec) return;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return;
   const dpr = opts.dpr ?? Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.floor(opts.width || canvas.clientWidth);
   const h = Math.floor(opts.height || canvas.clientHeight);
@@ -172,6 +173,7 @@ export function drawOscilloscope(canvas, spec, theme = 'daylight', recordedPoint
   const inspectedPoint = updateGraphInspector(canvas, spec, recordedPoints, opts);
 
   ctx.save();
+  try {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = cBg;
   ctx.fillRect(0, 0, w, h);
@@ -326,13 +328,17 @@ export function drawOscilloscope(canvas, spec, theme = 'daylight', recordedPoint
     ctx.restore();
   }
 
-  // Axis frame
+  // Axis frame with subtle recessed panel tint & top inner hairline
+  ctx.save();
+  ctx.fillStyle = darkScope ? 'rgba(2, 6, 23, 0.26)' : 'rgba(15, 23, 42, 0.02)';
+  ctx.fillRect(padL, padT, pw, ph);
   ctx.strokeStyle = cAxis;
-  ctx.lineWidth = 1.25;
+  ctx.lineWidth = 1.2;
   ctx.strokeRect(padL, padT, pw, ph);
+  ctx.restore();
 
   ctx.fillStyle = cText;
-  drawFittedLabel(spec.xLabel || 'x', padL + pw * 0.5, h - (presentation ? 12 : 8), axisSize, pw);
+  drawFittedLabel(spec.xLabel || 'x', padL + pw * 0.5, h - (presentation ? 15 : 11), axisSize, pw);
   if (spec.yLabel) {
     ctx.save();
     ctx.translate(presentation ? 13 : 10, padT + ph * 0.5);
@@ -377,12 +383,21 @@ export function drawOscilloscope(canvas, spec, theme = 'daylight', recordedPoint
           connected = false;
         }
       }
-      const sy = clamp(mapY(y), minSy, maxSy);
+    const sy = clamp(mapY(y), minSy, maxSy);
       if (connected) ctx.lineTo(mapX(x), sy);
       else ctx.moveTo(mapX(x), sy);
       connected = true;
       prevY = y;
       prevX = x;
+    }
+    if (!dashed && !projector) {
+      // Subtle phosphor glow under curve in dark mode / crisp anti-aliased weight in light mode
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = darkScope ? 0.28 : 0.14;
+      ctx.lineWidth = (presentation ? 2.8 : 2.1) + 4.0;
+      ctx.stroke();
+      ctx.restore();
     }
     ctx.stroke();
     ctx.restore();
@@ -605,7 +620,9 @@ export function drawOscilloscope(canvas, spec, theme = 'daylight', recordedPoint
     ctx.strokeStyle = cTitle;
     ctx.stroke();
   }
-  ctx.restore();
+  } finally {
+    ctx.restore();
+  }
 }
 
 /**

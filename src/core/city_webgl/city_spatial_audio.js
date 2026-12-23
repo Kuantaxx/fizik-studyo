@@ -213,6 +213,7 @@ export function createCitySpatialAudio() {
     windEff = 1.0,
     weatherMode = 'clear',
     lightingMode = 'day',
+    temp = 20,
     dt = 1 / 60
   } = {}) {
     if (!playing || !ctx || ctx.state !== 'running' || !camPos) return;
@@ -243,7 +244,8 @@ export function createCitySpatialAudio() {
       let doppler = 1.0;
       if (lastTrainDist != null && dt > 0.001) {
         const closingVel = (lastTrainDist - dist) / dt; // positive when approaching
-        doppler = 1 + Math.max(-0.24, Math.min(0.24, closingVel / 140));
+        const cSound = Math.max(280, 331 + 0.6 * (Number(temp) || 20));
+        doppler = Math.max(0.75, Math.min(1.33, cSound / Math.max(120, cSound - closingVel)));
       }
       lastTrainDist = dist;
       const baseFreq = (240 + trainSpeedMs * 11) * doppler;

@@ -1,3 +1,4 @@
+import { brakingDistance } from '../math.js';
 // Start from the last unbraked sample. The live error compares like speeds:
 // Δx_model = (v_start² − v_now²)/(2 μ g), reaching v_start²/(2 μ g) at rest.
 export function createStopMeter() {
@@ -18,7 +19,7 @@ export function createStopMeter() {
         run = {
           start: previous.time,
           speed: previous.speed,
-          theory: previous.speed ** 2 / (2 * friction * gravity),
+          theory: brakingDistance(previous.speed, friction * gravity),
           distance: 0,
           acceleration: 0,
           friction,
@@ -31,7 +32,7 @@ export function createStopMeter() {
         if (dt > 0) run.acceleration = (speed - previous.speed) / dt;
         run.seconds = time - run.start;
         run.difference =
-          run.distance - run.theory + (speed <= 0.05 ? 0 : speed ** 2 / (2 * friction * gravity));
+          run.distance - run.theory + (speed <= 0.05 ? 0 : brakingDistance(speed, friction * gravity));
         if (
           p.impact > 0.01 ||
           step > 4 ||

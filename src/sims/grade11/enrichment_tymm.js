@@ -8,6 +8,7 @@
  */
 import { CONST, clamp, fmt, solveBankedTurn, solveParallelSlab, solveCompoundOptic, solveMagMaterial } from '../../core/math.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { DEG, drawArrowPx, drawAtmosphere, drawBrassPin, drawCard, drawContactShadow, drawDigitalMeter, drawDimBracket, drawGlassSlab, drawMetalRect, drawOpticalRail, drawPill, drawShadedSphere, mixHex, rgbaFromHex, rrect, safeFrac, sampleBounds, toneColor } from '../enrichment_helpers.js';
 
 /* ---------- 2. Magnetic materials (dia / para / ferro + Curie) ---------- */
@@ -27,7 +28,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Sürtünmeli Eğimli Viraj ve ABS Fren Güvenliği',
+    title: 'Sürtünmeli Eğimli Viraj ve Fren Güvenliği',
     formula: 'v_maks = √[gR(sinθ + μₛcosθ)/(cosθ − μₛsinθ)]  |  d_ABS = v² / (2μₛg)',
     skill: 'FBAB12 • Eğimli Viraj Güvenli Hız Aralığı ve Fren Mesafesi Analizi',
     outcome: 'Sürtünmeli eğimli bir virajda aracın içeri kaymadan ve dışarı savrulmadan dönebileceği en küçük ve en büyük hızları hesaplar; ABS fren sisteminin statik sürtünmeyi koruyarak duruş mesafesini kısaltmasını açıklar.',
@@ -51,13 +52,13 @@ export const GRADE11_ENRICHMENT_SIMS = [
       { color: PALETTE.emerald, label: 'ABS Fren Mesafesi' }
     ],
     controls: [
-      { id: 'radius', label: 'Viraj Yarıçapı (R)', min: 40, max: 220, step: 10, default: 100, unit: 'm' },
-      { id: 'angle', label: 'Eğim Açısı (θ)', min: 0, max: 30, step: 1, default: 12, unit: '°' },
-      { id: 'muS', label: 'Statik Sürtünme (μₛ)', min: 0.15, max: 0.90, step: 0.05, default: 0.50, unit: '' },
-      { id: 'speedKmh', label: 'Araç Hızı (v)', min: 30, max: 200, step: 1, default: 100, unit: 'km/h' }
+      { id: 'radius', label: 'Viraj Yarıçapı', min: 40, max: 220, step: 10, default: 100, unit: 'm' },
+      { id: 'angle', label: 'Eğim Açısı', min: 0, max: 30, step: 1, default: 12, unit: '°' },
+      { id: 'muS', label: 'Statik Sürtünme', min: 0.15, max: 0.90, step: 0.05, default: 0.50, unit: '' },
+      { id: 'speedKmh', label: 'Araç Hızı', min: 30, max: 200, step: 1, default: 100, unit: 'km/h' }
     ],
     presets: [
-      { label: 'Kuru Otoyol (Güvenli)', values: { radius: 100, angle: 12, muS: 0.50, speedKmh: 100 } },
+      { label: 'Kuru Otoyol', values: { radius: 100, angle: 12, muS: 0.50, speedKmh: 100 } },
       { label: 'Sürtünmesiz İdeal Hız', values: { radius: 100, angle: 15, muS: 0.50, speedKmh: 58 } },
       { label: 'Buzlu Eğimli Viraj', values: { radius: 90, angle: 18, muS: 0.20, speedKmh: 30 } },
       { label: 'Yüksek Hız Savrulma', values: { radius: 70, angle: 10, muS: 0.40, speedKmh: 135 } }
@@ -75,10 +76,12 @@ export const GRADE11_ENRICHMENT_SIMS = [
     },
     init(st) {
       st.phase = 0;
+      st.finished = false;
       st.slipOff = 0;
       st.slipVel = 0;
     },
     onControlChange(st) {
+      st.finished = false;
       st.slipOff = 0;
       st.slipVel = 0;
     },
@@ -93,14 +96,13 @@ export const GRADE11_ENRICHMENT_SIMS = [
         st.slipVel += acc * d;
         st.slipOff = clamp(st.slipOff + st.slipVel * d, -36, 36);
       } else {
-        // Real radial slip acceleration along bank when |fReq| > fMax
-        const fExcess = Math.max(0, Math.abs(s.fReq) - s.fMax);
+        // The bank is drawn at 22 pixels per metre. Once sliding starts
+        // the force opposing motion is kinetic friction.
         const dir = s.status === 'out' ? 1 : -1;
-        const aSlope = dir * clamp((fExcess / Math.max(500, s.mass)) * 22, 18, 95);
-        st.slipVel = clamp(st.slipVel + (aSlope - 1.8 * st.slipVel) * d, -55, 55);
-        st.slipOff += st.slipVel * d;
-        if (st.slipOff >= 36) { st.slipOff = 36; st.slipVel *= -0.15; }
-        if (st.slipOff <= -36) { st.slipOff = -36; st.slipVel *= -0.15; }
+        const aSlope = dir * (Math.abs(s.fReq) - s.muK * s.nForce) / s.mass * 22;
+        st.slipOff = clamp(st.slipOff + st.slipVel * d + 0.5 * aSlope * d * d, -36, 36);
+        st.slipVel += aSlope * d;
+        st.finished = Math.abs(st.slipOff) >= 36;
       }
     },
     measure(st) {
@@ -125,7 +127,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
           `${fmt(s.dAbs, 1)} / ${fmt(s.dLocked, 1)}`
         ],
         plot: {
-          title: 'Güvenli Hız Sınırları – Eğim Açısı (θ)',
+          title: 'Güvenli Hız Sınırları – Eğim Açısı',
           xLabel: 'Eğim Açısı θ (°)',
           yLabel: 'Hız (km/h)',
           xMin: 0,
@@ -180,7 +182,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       // Banked turn triangular concrete embankment (left inside lower edge -> right elevated outer edge)
       const pivotX = fx + fw * 0.16;
       const pivotY = baseLineY;
-      const slopeLen = Math.min(fw * 0.48, 355);
+      const slopeLen = Math.min(fw * 0.48, fh * 0.88);
       const topX = pivotX + Math.cos(th) * slopeLen;
       const topY = pivotY - Math.sin(th) * slopeLen;
 
@@ -218,10 +220,6 @@ export const GRADE11_ENRICHMENT_SIMS = [
         ctx.beginPath();
         ctx.arc(pivotX, pivotY, arcR, 0, -th, true);
         ctx.stroke();
-        ctx.font = '700 10.5px "JetBrains Mono", monospace';
-        ctx.fillStyle = toneColor(PALETTE.amber, dark);
-        ctx.textAlign = 'left';
-        ctx.fillText(`θ=${fmt(st.angle, 0)}°`, pivotX + arcR + 6, pivotY - Math.max(8, Math.sin(th * 0.5) * 32));
       }
 
       // Outer red-white FIA chevron guardrail post at crest of embankment
@@ -269,17 +267,31 @@ export const GRADE11_ENRICHMENT_SIMS = [
       const slipOff = Number.isFinite(st.slipOff) ? st.slipOff : 0;
       const carX = slopeLen * 0.50 + slipOff;
       const carY = -12;
-      lab.drawCarPx(carX, carY, 80, 50, {
-        view: 'rear',
-        color: s.status === 'safe' ? '#0284c7' : '#dc2626',
-        braking: s.status !== 'safe'
+      const carScale = clamp(slopeLen / 310, 0.8, 1.55);
+      const rearDrawn = drawSimSprite(ctx, 'car_rear', carX, carY + 2, 92 * carScale, {
+        maxH: 54 * carScale,
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
       });
+      if (!rearDrawn) {
+        lab.drawCarPx(carX, carY, 80 * carScale, 50 * carScale, {
+          view: 'rear',
+          color: s.status === 'safe' ? '#0284c7' : '#dc2626',
+          braking: s.status !== 'safe'
+        });
+      }
 
       ctx.restore();
+      if (st.angle > 0.5) {
+        drawPill(ctx, pivotX + 82, pivotY - 12, `θ=${fmt(st.angle, 0)}°`, PALETTE.amber, dark, { fontSize: 9.8, height: 17, padX: 5, mono: true });
+      }
 
       // Free-body force vectors anchored at car center of mass
-      const cmX = pivotX + Math.cos(th) * carX - Math.sin(th) * (-30);
-      const cmY = pivotY - Math.sin(th) * carX - Math.cos(th) * (-30);
+      const cmHeight = -carY + 21 * carScale;
+      const cmX = pivotX + Math.cos(th) * carX - Math.sin(th) * cmHeight;
+      const cmY = pivotY - Math.sin(th) * carX - Math.cos(th) * cmHeight;
       const fPxScale = 52 / Math.max(11000, s.mass * CONST.g);
       if (lab.showVectors !== false) {
         // mg downward
@@ -294,14 +306,14 @@ export const GRADE11_ENRICHMENT_SIMS = [
         drawPill(ctx, cmX + nx * (nL + 14), cmY + ny * (nL + 14), `N=${fmt(s.nForce / 1000, 1)}kN`, PALETTE.cyan, dark, { fontSize: 9.4, height: 17, padX: 5, mono: true });
 
         // Static friction force f_s along slope (inward/down-slope when fReq > 0)
-        if (Math.abs(s.fReq) > 250) {
-          const fShow = Math.min(Math.abs(s.fReq), s.fMax);
+        if (Math.abs(s.fReq) > 1e-6) {
+          const fShow = s.status === 'safe' ? Math.abs(s.fReq) : s.muK * s.nForce;
           const fsL = clamp(fShow * fPxScale * 1.35, 16, 62);
           const sgn = s.fReq > 0 ? -1 : 1; // -1 = down slope toward center
           const tx = Math.cos(th) * sgn, ty = -Math.sin(th) * sgn;
           const fsCol = s.status === 'safe' ? PALETTE.emerald : PALETTE.red;
           drawArrowPx(ctx, cmX, cmY, cmX + tx * fsL, cmY + ty * fsL, fsCol, 2.8, 8, { outline: true });
-          drawPill(ctx, cmX + tx * (fsL + 18), cmY + ty * (fsL + 18) - 8, 'fₛ', fsCol, dark, { fontSize: 9.6, height: 17, padX: 5 });
+          drawPill(ctx, cmX + tx * (fsL + 18), cmY + ty * (fsL + 18) - 8, s.status === 'safe' ? 'fₛ' : 'fₖ', fsCol, dark, { fontSize: 9.6, height: 17, padX: 5 });
         }
       }
       drawShadedSphere(ctx, cmX, cmY, 4.2, '#f8fafc', { glow: 0.4 });
@@ -483,7 +495,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
     mode: '2d',
     supports3D: false,
     title: 'Diyamanyetik, Paramanyetik ve Ferromanyetik Maddeler',
-    formula: 'B_iç = μᵣ·B₀ = (1 + χ)·B₀  |  T ≥ T_C ⇒ Ferromanyetik → Paramanyetik',
+    formula: 'B_iç = μᵣ · B₀  |  T ≥ T_C ⇒ Ferromanyetik → Paramanyetik',
     skill: 'FBAB7 • Maddelerin Manyetik Alan Çizgilerine Tepkisini Sınıflandırma',
     outcome: 'Diyamanyetik, paramanyetik ve ferromanyetik maddelerin dış manyetik alan çizgilerini dışlama veya yoğunlaştırma davranışları ile atomik dipol yönelimlerini ve Curie sıcaklığının etkisini karşılaştırır.',
     context: 'TYMM 11.2 zenginleştirme kapsamında, N ve S kutupları arasına yerleştirilen bizmut, alüminyum, demir ve nikel numunelerinin alan çizgilerine ve sıcaklığa verdiği tepkiler modellenir.',
@@ -518,12 +530,12 @@ export const GRADE11_ENRICHMENT_SIMS = [
           { value: 'nickel', label: 'Nikel (Ferro · Tc = 358 °C)' }
         ]
       },
-      { id: 'bExt', label: 'Dış Manyetik Alan (B₀)', min: 0, max: 100, step: 2, default: 40, unit: 'mT' },
-      { id: 'tempC', label: 'Numune Sıcaklığı (T)', min: 20, max: 900, step: 10, default: 30, unit: '°C' }
+      { id: 'bExt', label: 'Dış Manyetik Alan', min: 0, max: 100, step: 2, default: 40, unit: 'mT' },
+      { id: 'tempC', label: 'Numune Sıcaklığı', min: 20, max: 900, step: 10, default: 30, unit: '°C' }
     ],
     presets: [
       { label: 'Demir · Oda Sıcaklığı', values: { mat: 'ferro', bExt: 40, tempC: 30 } },
-      { label: 'Demir · Curie Üstü (820°C)', values: { mat: 'ferro', bExt: 50, tempC: 820 } },
+      { label: 'Demir · Curie Üstü', values: { mat: 'ferro', bExt: 50, tempC: 820 } },
       { label: 'Bizmut · Alan İtmesi', values: { mat: 'dia', bExt: 70, tempC: 30 } },
       { label: 'Alüminyum · Soğuk', values: { mat: 'para', bExt: 70, tempC: 20 } }
     ],
@@ -556,7 +568,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
         headers: ['Malzeme', 'B₀ (mT)', 'T (°C)', 'μᵣ', 'M/M₀', 'Durum'],
         row: [s.mat.name, fmt(st.bExt, 0), fmt(st.tempC, 0), muTxt, fmt(s.mRel, 3), s.phaseLabel],
         plot: {
-          title: 'Göreli Mıknatıslanma (M/M₀) – Dış Alan (B₀)',
+          title: 'Göreli Mıknatıslanma – Dış Manyetik Alan',
           xLabel: 'Dış Manyetik Alan B₀ (mT)',
           yLabel: 'M / M₀',
           xMin: 0,
@@ -878,7 +890,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
     controls: [
       {
         id: 'medium',
-        label: 'Ortam (Refraktometre Hücresi)',
+        label: 'Ortam',
         type: 'select',
         default: 'glass',
         options: [
@@ -890,13 +902,13 @@ export const GRADE11_ENRICHMENT_SIMS = [
           { value: 'diamond', label: 'Elmas (n = 2,42)' }
         ]
       },
-      { id: 'incDeg', label: 'Gelme Açısı (i)', min: 0, max: 80, step: 1, default: 45, unit: '°' },
-      { id: 'thickCm', label: 'Levha Kalınlığı (t)', min: 2, max: 12, step: 0.5, default: 6, unit: 'cm' }
+      { id: 'incDeg', label: 'Gelme Açısı', min: 0, max: 80, step: 1, default: 45, unit: '°' },
+      { id: 'thickCm', label: 'Levha Kalınlığı', min: 2, max: 12, step: 0.5, default: 6, unit: 'cm' }
     ],
     presets: [
       { label: 'Crown Cam · 45°', values: { medium: 'glass', incDeg: 45, thickCm: 6 } },
-      { label: 'Dik Geliş (d = 0)', values: { medium: 'glass', incDeg: 0, thickCm: 6 } },
-      { label: 'Şeker Çözeltisi (%50)', values: { medium: 'sugar50', incDeg: 60, thickCm: 8 } },
+      { label: 'Dik Geliş', values: { medium: 'glass', incDeg: 0, thickCm: 6 } },
+      { label: 'Şeker Çözeltisi', values: { medium: 'sugar50', incDeg: 60, thickCm: 8 } },
       { label: 'Elmas · Geniş Kayma', values: { medium: 'diamond', incDeg: 65, thickCm: 7 } }
     ],
     probe: {
@@ -922,7 +934,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
         headers: ['Ortam', 'n₂', 'i (°)', 'r (°)', 't (cm)', 'd (cm)'],
         row: [s.med.name, fmt(s.med.n, 2), fmt(st.incDeg, 0), fmt(s.rDeg, 1), fmt(st.thickCm, 1), fmt(s.dCm, 2)],
         plot: {
-          title: 'Yanal Kayma (d) – Gelme Açısı (i)',
+          title: 'Yanal Kayma – Gelme Açısı',
           xLabel: 'Gelme Açısı i (°)',
           yLabel: 'Yanal Kayma d (cm)',
           xMin: 0,
@@ -1049,7 +1061,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
         ctx.arc(pEn.x, pEn.y, 32, Math.PI / 2 - s.rRad, Math.PI / 2);
         ctx.closePath(); ctx.fill();
         ctx.fillStyle = dark ? '#fde68a' : '#b45309';
-        ctx.fillText(`r=${fmt(s.rDeg, 1)}°`, pEn.x + Math.sin(s.rRad * 0.5) * 46 + 14, pEn.y + Math.cos(s.rRad * 0.5) * 44);
+        ctx.fillText(`r=${fmt(s.rDeg, 1)}°`, pEn.x + Math.sin(s.rRad * 0.5) * 46 + 24, pEn.y + Math.cos(s.rRad * 0.5) * 44 + 6);
       }
 
       // Unrefracted dashed straight continuation & exact perpendicular lateral shift (d) bracket
@@ -1211,7 +1223,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
     theme: 'Optik',
     mode: '2d',
     supports3D: false,
-    title: 'Birleşik Optik Sistem: Teleskop (Kepler) ve Mikroskop',
+    title: 'Teleskop ve Mikroskop',
     formula: 'Teleskop: |M| = f_obj / f_ok  |  Mikroskop: |M| ≈ (Δ / f_obj)·(25 / f_ok)',
     skill: 'FBAB8 • İki İnce Kenarlı Mercekle Açısal Büyütme Modelleme',
     outcome: 'Objektif ve göz merceğinden (oküler) oluşan Kepler teleskobu ile bileşik mikroskopta ara gerçek görüntünün ikinci mercek için cisim işlevi görmesini ve toplam büyütmenin odak uzaklıklarına bağlılığını analiz eder.',
@@ -1245,9 +1257,9 @@ export const GRADE11_ENRICHMENT_SIMS = [
           { value: 'microscope', label: 'Bileşik Işık Mikroskobu' }
         ]
       },
-      { id: 'f1', label: 'Objektif Ölçeği (T:cm / M:×0,05)', min: 20, max: 80, step: 5, default: 60, unit: '' },
-      { id: 'f2', label: 'Göz Merceği Odağı (f_ok)', min: 2, max: 10, step: 0.5, default: 5, unit: 'cm' },
-      { id: 'tube', label: 'Mikroskop Tüp Aralığı (Δ)', min: 10, max: 24, step: 1, default: 16, unit: 'cm', visibleWhen: (st) => st.inst === 'microscope' }
+      { id: 'f1', label: 'Objektif Ölçeği', min: 20, max: 80, step: 5, default: 60, unit: '' },
+      { id: 'f2', label: 'Göz Merceği Odağı', min: 2, max: 10, step: 0.5, default: 5, unit: 'cm' },
+      { id: 'tube', label: 'Mikroskop Tüp Aralığı', min: 10, max: 24, step: 1, default: 16, unit: 'cm', visibleWhen: (st) => st.inst === 'microscope' }
     ],
     presets: [
       { label: 'Kepler · 12× Gözlem', values: { inst: 'telescope', f1: 60, f2: 5, tube: 16 } },
@@ -1278,7 +1290,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
         headers: ['Alet', 'f_obj (cm)', 'f_ok (cm)', 'L (cm)', 'Büyütme |M|', 'Yönelim'],
         row: [s.isScope ? 'Kepler Teleskobu' : 'Bileşik Mikroskop', fmt(s.fObjCm, s.isScope ? 0 : 1), fmt(st.f2, 1), fmt(s.totalLenCm, 1), `${fmt(s.magAbs, 1)}×`, 'Ters · Sanal'],
         plot: {
-          title: 'Büyütme |M| – Göz Merceği Odağı (f_ok)',
+          title: 'Büyütme – Göz Merceği Odağı',
           xLabel: 'Göz Merceği Odağı f_ok (cm)',
           yLabel: 'Toplam Büyütme |M| (×)',
           xMin: 2,
@@ -1511,18 +1523,24 @@ export const GRADE11_ENRICHMENT_SIMS = [
           ctx.arc(apX - eyeR + ((i * 37) % (eyeR * 2)), apY - eyeR + ((i * 53) % (eyeR * 2)), 0.7 + (i % 2) * 0.5, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Inverted ringed Saturn
-        ctx.save();
-        ctx.translate(apX, apY);
-        ctx.rotate(Math.PI + 0.32);
-        ctx.strokeStyle = 'rgba(253, 230, 138, 0.78)';
-        ctx.lineWidth = Math.max(2, 4.6 * zoom);
-        ctx.beginPath(); ctx.ellipse(0, 0, 26 * zoom, 7.5 * zoom, 0, Math.PI, Math.PI * 2); ctx.stroke();
-        drawShadedSphere(ctx, 0, 0, Math.max(4, 13 * zoom), '#eab308', { glow: 0.25, specular: 0.45 });
-        ctx.strokeStyle = 'rgba(254, 243, 199, 0.9)';
-        ctx.lineWidth = Math.max(2, 4.6 * zoom);
-        ctx.beginPath(); ctx.ellipse(0, 0, 26 * zoom, 7.5 * zoom, 0, 0, Math.PI); ctx.stroke();
-        ctx.restore();
+        // Inverted ringed Saturn (photorealistic Cassini sprite with procedural fallback)
+        const saturnDrawn = drawSimSprite(ctx, 'saturn_planet', apX, apY, clamp(68 * zoom, 30, eyeR * 2.15), {
+          anchorY: 'center',
+          angle: Math.PI
+        });
+        if (!saturnDrawn) {
+          ctx.save();
+          ctx.translate(apX, apY);
+          ctx.rotate(Math.PI + 0.32);
+          ctx.strokeStyle = 'rgba(253, 230, 138, 0.78)';
+          ctx.lineWidth = Math.max(2, 4.6 * zoom);
+          ctx.beginPath(); ctx.ellipse(0, 0, 26 * zoom, 7.5 * zoom, 0, Math.PI, Math.PI * 2); ctx.stroke();
+          drawShadedSphere(ctx, 0, 0, Math.max(4, 13 * zoom), '#eab308', { glow: 0.25, specular: 0.45 });
+          ctx.strokeStyle = 'rgba(254, 243, 199, 0.9)';
+          ctx.lineWidth = Math.max(2, 4.6 * zoom);
+          ctx.beginPath(); ctx.ellipse(0, 0, 26 * zoom, 7.5 * zoom, 0, 0, Math.PI); ctx.stroke();
+          ctx.restore();
+        }
       } else {
         const cg = ctx.createRadialGradient(apX, apY, 4, apX, apY, eyeR);
         cg.addColorStop(0, '#ecfdf5');
@@ -1530,24 +1548,30 @@ export const GRADE11_ENRICHMENT_SIMS = [
         cg.addColorStop(1, '#065f46');
         ctx.fillStyle = cg;
         ctx.fillRect(apX - eyeR, apY - eyeR, eyeR * 2, eyeR * 2);
-        // Inverted translucent plant cell + nucleus + chloroplasts
-        ctx.save();
-        ctx.translate(apX, apY);
-        ctx.rotate(Math.PI);
-        const cw = 34 * zoom, ch = 22 * zoom;
-        ctx.fillStyle = 'rgba(52, 211, 153, 0.36)';
-        ctx.strokeStyle = '#047857';
-        ctx.lineWidth = 2.4;
-        rrect(ctx, -cw, -ch, cw * 2, ch * 2, 10 * zoom);
-        ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
-        ctx.beginPath(); ctx.ellipse(5 * zoom, 1 * zoom, 15 * zoom, 9 * zoom, 0, 0, Math.PI * 2); ctx.fill();
-        drawShadedSphere(ctx, -14 * zoom, -5 * zoom, Math.max(2.5, 6.2 * zoom), '#7c3aed', { specular: 0.4 });
-        ctx.fillStyle = '#059669';
-        for (const [ox, oy] of [[18, -10], [-6, 12], [20, 11], [-22, 8], [4, -13]]) {
-          ctx.beginPath(); ctx.ellipse(ox * zoom, oy * zoom, 3.8 * zoom, 2.2 * zoom, 0.4, 0, Math.PI * 2); ctx.fill();
+        // Inverted brightfield plant cell (photorealistic microscopy sprite with fallback)
+        const cellDrawn = drawSimSprite(ctx, 'plant_cell_micro', apX, apY, clamp(74 * zoom, 34, eyeR * 2.05), {
+          anchorY: 'center',
+          angle: Math.PI
+        });
+        if (!cellDrawn) {
+          ctx.save();
+          ctx.translate(apX, apY);
+          ctx.rotate(Math.PI);
+          const cw = 34 * zoom, ch = 22 * zoom;
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.36)';
+          ctx.strokeStyle = '#047857';
+          ctx.lineWidth = 2.4;
+          rrect(ctx, -cw, -ch, cw * 2, ch * 2, 10 * zoom);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+          ctx.beginPath(); ctx.ellipse(5 * zoom, 1 * zoom, 15 * zoom, 9 * zoom, 0, 0, Math.PI * 2); ctx.fill();
+          drawShadedSphere(ctx, -14 * zoom, -5 * zoom, Math.max(2.5, 6.2 * zoom), '#7c3aed', { specular: 0.4 });
+          ctx.fillStyle = '#059669';
+          for (const [ox, oy] of [[18, -10], [-6, 12], [20, 11], [-22, 8], [4, -13]]) {
+            ctx.beginPath(); ctx.ellipse(ox * zoom, oy * zoom, 3.8 * zoom, 2.2 * zoom, 0.4, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
         }
-        ctx.restore();
       }
       // Fine crosshair reticle inside eyepiece
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';

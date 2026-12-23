@@ -6,6 +6,7 @@
  */
 import { CONST, clamp, fmt } from '../../core/math.js';
 import { drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import {
   drawArrowPx,
   drawAtmosphere,
@@ -38,7 +39,7 @@ function richText(ctx, text, x, y, font, color, align = 'center', baseline = 'mi
 }
 
 /* ---------- 1. Water rocket 80-step adiabatic expansion + quadratic drag solver ---------- */
-export function solveWaterRocket(pressureBar, waterFrac, nozzleMm, dryMassG) {
+export function solveWaterRocket(pressureBar, waterFrac, nozzleMm, dryMassG, samples) {
   const vBottle = 0.002; // 2 L PET bottle
   const gamma = 1.4;
   const cdNoz = 0.88;
@@ -67,6 +68,7 @@ export function solveWaterRocket(pressureBar, waterFrac, nozzleMm, dryMassG) {
   let peakThrust = 0;
   let vExitPeak = 0;
   const pTrace = [pressureBar];
+  samples?.push({time: 0, height: 0, water: mW});
 
   if (dvStep > 1e-10) {
     for (let i = 0; i < steps; i++) {
@@ -95,6 +97,7 @@ export function solveWaterRocket(pressureBar, waterFrac, nozzleMm, dryMassG) {
       vAir += dvStep;
       mW = Math.max(0, mW - dm);
       tBurn += dt;
+      samples?.push({time: tBurn, height: h, water: mW});
       impulseSum += thrust * dt;
       if (thrust > peakThrust) peakThrust = thrust;
       if (vJet > vExitPeak) vExitPeak = vJet;
@@ -114,6 +117,7 @@ export function solveWaterRocket(pressureBar, waterFrac, nozzleMm, dryMassG) {
   const avgThrustN = tBurn > 1e-5 ? impulseSum / tBurn : 0;
   const pFinalBar = Math.max(0, (p0 * Math.pow(vAir0 / vAir, gamma) - P_ATM) / 1e5);
   return {
+    terminal: Math.sqrt(mEnd * G / kDrag),
     mWater: mWater0,
     mRem: mW,
     mDry,
@@ -127,6 +131,34 @@ export function solveWaterRocket(pressureBar, waterFrac, nozzleMm, dryMassG) {
     pFinalBar,
     pTrace
   };
+}
+
+function rocketTiming({terminal, vBurnout, burnS, hMax}) {
+  const length = terminal ** 2 / G;
+  const peakTime = burnS + terminal / G * Math.atan(vBurnout / terminal);
+  const landing = peakTime + terminal / G * Math.acosh(Math.exp(hMax / length));
+  return {length, peakTime, landing};
+}
+
+// Integrate the jet once per trajectory sample, then model unpowered flight.
+export function waterRocketFrame(bar, fraction, nozzle, mass, time) {
+  const samples = [];
+  const result = solveWaterRocket(bar, fraction, nozzle, mass, samples);
+  const {terminal, burnS, hMax, mRem} = result;
+  const {length, peakTime, landing} = rocketTiming(result);
+  const t = Math.max(0, time);
+  if (t < burnS) {
+    const i = samples.findIndex(point => point.time > t);
+    const a = samples[i - 1], b = samples[i];
+    const u = (t - a.time) / (b.time - a.time);
+    return {result, burning: true, height: a.height + u * (b.height - a.height),
+      water: a.water + u * (b.water - a.water)};
+  }
+  const phase = G * (t - peakTime) / terminal;
+  const height = t >= landing ? 0 : t < peakTime
+    ? hMax + length * Math.log(Math.cos(phase))
+    : hMax - length * Math.log(Math.cosh(phase));
+  return {result, burning: false, height: Math.max(0, height), water: mRem};
 }
 
 /* ---------- 2. Piezoelectric ultrasound transducer model (separate R_I intensity & |R_p| pressure amplitude) ---------- */
@@ -161,8 +193,8 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: false,
-    title: 'Su Roketi Tasarımı (Basınç, Su Oranı ve İrtifa)',
-    formula: 'P·V_hava^1,4 = sabit ,  v_e = √(2ΔP/ρ) ,  F = 2·C_d·A_n·ΔP',
+    title: 'Su Roketi Tasarımı',
+    formula: 'v_çıkış = √(2·ΔP / ρ)  |  F_itki ≈ 2 · A · ΔP',
     skill: 'FBAB12 • Değişken Kütleli İtki Sistemini Momentumla Eniyileme',
     outcome: '2 litrelik bir su roketinde hava basıncı, su doluluk oranı, nozul çapı ve kuru kütlenin itme kuvveti ile maksimum irtifaya etkisini modeller.',
     context: 'Rokette su itki kütlesini, sıkışmış hava ise enerji deposunu oluşturur. Çok az su konursa momentum aktarılacak kütle yetersiz kalır; çok fazla su konursa hava hızla genleşip basıncını kaybeder ve hatta şişede artık su kalabilir.',
@@ -184,16 +216,16 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       { color: '#22c55e', label: 'Roket itkisi (+F)' }
     ],
     controls: [
-      { id: 'waterFrac', label: 'Su doluluk oranı (f_w)', min: 0.1, max: 0.75, step: 0.05, default: 0.35, unit: '' },
-      { id: 'pressureBar', label: 'Gösterge basıncı (ΔP)', min: 1.5, max: 6.0, step: 0.25, default: 3.5, unit: 'bar' },
-      { id: 'nozzleMm', label: 'Nozul çapı (d)', min: 8, max: 22, step: 1, default: 12, unit: 'mm' },
-      { id: 'dryMassG', label: 'Boş kütle (m_d)', min: 60, max: 220, step: 10, default: 110, unit: 'g' }
+      { id: 'waterFrac', label: 'Su doluluk oranı', min: 0.1, max: 0.75, step: 0.05, default: 0.35, unit: '' },
+      { id: 'pressureBar', label: 'Gösterge basıncı', min: 1.5, max: 6.0, step: 0.25, default: 3.5, unit: 'bar' },
+      { id: 'nozzleMm', label: 'Nozul çapı', min: 8, max: 22, step: 1, default: 12, unit: 'mm' },
+      { id: 'dryMassG', label: 'Boş kütle', min: 60, max: 220, step: 10, default: 110, unit: 'g' }
     ],
     presets: [
       { label: 'Optimum 2L Roket', values: { waterFrac: 0.35, pressureBar: 3.5, nozzleMm: 12, dryMassG: 110 } },
       { label: 'Yüksek Basınçlı Hafif', values: { waterFrac: 0.35, pressureBar: 5.5, nozzleMm: 14, dryMassG: 80 } },
-      { label: 'Aşırı Dolu (%70 Su)', values: { waterFrac: 0.7, pressureBar: 2.0, nozzleMm: 12, dryMassG: 110 } },
-      { label: 'Az Su (%15 Su)', values: { waterFrac: 0.15, pressureBar: 3.5, nozzleMm: 12, dryMassG: 110 } }
+      { label: 'Aşırı Dolu', values: { waterFrac: 0.7, pressureBar: 2.0, nozzleMm: 12, dryMassG: 110 } },
+      { label: 'Az Su', values: { waterFrac: 0.15, pressureBar: 3.5, nozzleMm: 12, dryMassG: 110 } }
     ],
     probe: {
       question: 'Aynı gösterge basıncında 2 litrelik bir su roketini %75 yerine yaklaşık %35 suyla doldurmak neden daha yüksek irtifa sağlar?',
@@ -206,10 +238,16 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       st.pressureBar = st.pressureBar ?? 3.5;
       st.nozzleMm = st.nozzleMm ?? 12;
       st.dryMassG = st.dryMassG ?? 110;
+      st.finished = false;
+      st.landingTime = rocketTiming(solveWaterRocket(st.pressureBar, st.waterFrac, st.nozzleMm, st.dryMassG)).landing;
       st.t = 0;
     },
-    onControlChange() {},
-    update() {},
+    onControlChange(st, id) {
+      if (id !== 'scrub') this.init(st);
+    },
+    update(st) {
+      st.finished = st.t >= st.landingTime;
+    },
     measure(st) {
       const wf = clamp(st.waterFrac ?? 0.35, 0.1, 0.75);
       const pBar = clamp(st.pressureBar ?? 3.5, 1.5, 6.0);
@@ -232,7 +270,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         row: [fmt(wf, 2), fmt(r.mWater, 2), fmt(r.mRem * 1000, 0), fmt(pBar, 2), fmt(r.vBurnout, 1), fmt(r.hMax, 1)],
         note: `Hava ${fmt((1 - wf) * 2, 2)} L, su ${fmt(wf * 2, 2)} L; ilk jet hızı ${fmt(r.vExitPeak, 1)} m/s.${remNote}`,
         plot: {
-          title: 'Su Doluluk Oranına Göre Maksimum İrtifa (Adyabatik)',
+          title: 'Su Doluluk Oranına Göre Maksimum İrtifa',
           xLabel: 'Su doluluk oranı f_w',
           yLabel: 'İrtifa H_max (m)',
           xMin: 0.1,
@@ -254,8 +292,8 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       const pBar = clamp(st.pressureBar ?? 3.5, 1.5, 6.0);
       const noz = clamp(st.nozzleMm ?? 12, 8, 22);
       const dry = clamp(st.dryMassG ?? 110, 60, 220);
-      const r = solveWaterRocket(pBar, wf, noz, dry);
       const t = st.t || 0;
+      const {result: r, height: curH, water, burning: isBurning} = waterRocketFrame(pBar, wf, noz, dry, t);
       const compact = lab.height < 300 || lab.width < 540;
 
       // Atmospheric launch-range sky-to-stratosphere clipped canvas & gantry truss backdrop
@@ -361,7 +399,8 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       };
 
       const totalH = bH + neckH;
-      const airH = totalH * (1 - wf);
+      const fill = wf * water / r.mWater;
+      const airH = totalH * (1 - fill);
       const surfY = bTop + airH;
       ctx.save();
       traceBottle();
@@ -383,23 +422,25 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.stroke();
       }
 
-      // Animated wavy water volume
-      const wGrad = ctx.createLinearGradient(bcx - bW * 0.5, 0, bcx + bW * 0.5, 0);
-      wGrad.addColorStop(0, '#0284c7');
-      wGrad.addColorStop(0.45, '#38bdf8');
-      wGrad.addColorStop(1, '#0369a1');
-      ctx.fillStyle = wGrad;
-      ctx.beginPath();
-      ctx.moveTo(bcx - bW * 0.6, surfY);
-      for (let k = 0; k <= 12; k++) {
-        const wx = bcx - bW * 0.6 + (bW * 1.2 * k) / 12;
-        const wy = surfY + Math.sin(k * 1.1 + t * 6) * 1.8;
-        ctx.lineTo(wx, wy);
+      if (fill > 0) {
+        // Animated wavy water volume
+        const wGrad = ctx.createLinearGradient(bcx - bW * 0.5, 0, bcx + bW * 0.5, 0);
+        wGrad.addColorStop(0, '#0284c7');
+        wGrad.addColorStop(0.45, '#38bdf8');
+        wGrad.addColorStop(1, '#0369a1');
+        ctx.fillStyle = wGrad;
+        ctx.beginPath();
+        ctx.moveTo(bcx - bW * 0.6, surfY);
+        for (let k = 0; k <= 12; k++) {
+          const wx = bcx - bW * 0.6 + (bW * 1.2 * k) / 12;
+          const wy = surfY + Math.sin(k * 1.1 + t * 6) * 1.8;
+          ctx.lineTo(wx, wy);
+        }
+        ctx.lineTo(bcx + bW * 0.6, bTop + totalH + 4);
+        ctx.lineTo(bcx - bW * 0.6, bTop + totalH + 4);
+        ctx.closePath();
+        ctx.fill();
       }
-      ctx.lineTo(bcx + bW * 0.6, bTop + totalH + 4);
-      ctx.lineTo(bcx - bW * 0.6, bTop + totalH + 4);
-      ctx.closePath();
-      ctx.fill();
 
       ctx.fillStyle = 'rgba(255,255,255,0.24)';
       rrect(ctx, bcx - bW * 0.37, bTop + 6, Math.max(4, bW * 0.13), bH - 18, 3);
@@ -421,53 +462,56 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       ctx.moveTo(pGauge.x + 28, pGauge.y);
       ctx.lineTo(bcx - bW * 0.5, bTop + 26);
       ctx.stroke();
-      lab.drawAnalogGauge(-5.55, 1.25, 1.08, pBar, 6.0, 'Basınç ΔP', 'bar', '#f59e0b', false);
+      lab.drawAnalogGauge(-5.55, 1.25, 1.08, pBar, 6.0, 'İlk ΔP', 'bar', '#f59e0b', false);
 
       // Interactive handle on water meniscus inside bottle
-      const meniscusW = lab.toWorld(bcx, surfY);
+      const meniscusW = lab.toWorld(bcx, bTop + totalH * (1 - wf));
       const topBottleW = lab.toWorld(bcx, bTop).y;
       const botBottleW = lab.toWorld(bcx, bTop + totalH).y;
       lab.registerHandle('waterFrac', meniscusW.x, meniscusW.y, (_wx, wy) => {
         const frac = (wy - botBottleW) / Math.max(0.4, topBottleW - botBottleW);
         st.waterFrac = clamp(Math.round(frac * 20) / 20, 0.1, 0.75);
+        this.init(st);
       }, { color: '#38bdf8', radius: 8.5, hint: `Su doluluk oranı f_w = %${fmt(wf * 100, 0)}` });
 
-      // Foamy water exhaust jet + spray droplets down toward ground
-      const jetStart = bTop + bH + neckH + 8;
-      const maxJet = Math.max(20, groundY - jetStart - 4);
-      const jetLen = clamp(18 + r.vExitPeak * 1.5, 18, maxJet);
-      const pulse = Math.sin(t * 28) * 3.2;
-      const jGrad = ctx.createLinearGradient(bcx, jetStart, bcx, jetStart + jetLen);
-      jGrad.addColorStop(0, 'rgba(224,242,254,0.95)');
-      jGrad.addColorStop(0.35, 'rgba(56,189,248,0.82)');
-      jGrad.addColorStop(1, 'rgba(14,165,233,0.03)');
-      ctx.fillStyle = jGrad;
-      ctx.beginPath();
-      ctx.moveTo(bcx - nozPx * 0.45, jetStart);
-      ctx.lineTo(bcx - nozPx * 1.05 - pulse * 0.2, jetStart + jetLen + pulse);
-      ctx.lineTo(bcx + nozPx * 1.05 + pulse * 0.2, jetStart + jetLen + pulse);
-      ctx.lineTo(bcx + nozPx * 0.45, jetStart);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = 'rgba(224,242,254,0.75)';
-      for (let d = 0; d < 4; d++) {
-        const dp = (t * 4.5 + d * 0.25) % 1;
-        const spread = (d % 2 === 0 ? -1 : 1) * (nozPx * 0.4 + dp * nozPx * 0.7);
+      if (isBurning) {
+        // Foamy water exhaust jet + spray droplets down toward ground
+        const jetStart = bTop + bH + neckH + 8;
+        const maxJet = Math.max(20, groundY - jetStart - 4);
+        const jetLen = clamp(18 + r.vExitPeak * 1.5, 18, maxJet);
+        const pulse = Math.sin(t * 28) * 3.2;
+        const jGrad = ctx.createLinearGradient(bcx, jetStart, bcx, jetStart + jetLen);
+        jGrad.addColorStop(0, 'rgba(224,242,254,0.95)');
+        jGrad.addColorStop(0.35, 'rgba(56,189,248,0.82)');
+        jGrad.addColorStop(1, 'rgba(14,165,233,0.03)');
+        ctx.fillStyle = jGrad;
         ctx.beginPath();
-        ctx.arc(bcx + spread, jetStart + dp * jetLen, 2.0 * (1 - dp * 0.5), 0, Math.PI * 2);
+        ctx.moveTo(bcx - nozPx * 0.45, jetStart);
+        ctx.lineTo(bcx - nozPx * 1.05 - pulse * 0.2, jetStart + jetLen + pulse);
+        ctx.lineTo(bcx + nozPx * 1.05 + pulse * 0.2, jetStart + jetLen + pulse);
+        ctx.lineTo(bcx + nozPx * 0.45, jetStart);
+        ctx.closePath();
         ctx.fill();
+        ctx.fillStyle = 'rgba(224,242,254,0.75)';
+        for (let d = 0; d < 4; d++) {
+          const dp = (t * 4.5 + d * 0.25) % 1;
+          const spread = (d % 2 === 0 ? -1 : 1) * (nozPx * 0.4 + dp * nozPx * 0.7);
+          ctx.beginPath();
+          ctx.arc(bcx + spread, jetStart + dp * jetLen, 2.0 * (1 - dp * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Action-reaction impulse arrows (+F rocket vs −Δp_su jet)
+        const ax = bcx + bW * 0.88;
+        drawArrowPx(ctx, ax, bTop + bH * 0.38, ax, bTop + bH * 0.38 - 34, '#22c55e', 2.8, 6.5);
+        drawPill(ctx, ax, bTop + bH * 0.38 - 42, '+F', '#22c55e', dark, { fontSize: 8.6, height: 16, padX: 5, mono: true });
+        drawArrowPx(ctx, ax, bTop + bH * 0.78, ax, bTop + bH * 0.78 + 32, '#38bdf8', 2.8, 6.5);
+        drawPill(ctx, ax, bTop + bH * 0.78 + 40, '−Δp_su', '#38bdf8', dark, { fontSize: 8.0, height: 16, padX: 5, mono: true });
       }
 
-      // Action-reaction impulse arrows (+F rocket vs −Δp_su jet)
-      const ax = bcx + bW * 0.88;
-      drawArrowPx(ctx, ax, bTop + bH * 0.38, ax, bTop + bH * 0.38 - 34, '#22c55e', 2.8, 6.5);
-      richText(ctx, '+F', ax, bTop + bH * 0.38 - 42, `700 8.8px ${FONT_MONO}`, toneColor('#22c55e', dark));
-      drawArrowPx(ctx, ax, bTop + bH * 0.78, ax, bTop + bH * 0.78 + 32, '#38bdf8', 2.8, 6.5);
-      richText(ctx, '−Δp_su', ax, bTop + bH * 0.78 + 40, `700 8.0px ${FONT_MONO}`, toneColor('#38bdf8', dark));
-
-      richText(ctx, `Hava %${fmt((1 - wf) * 100, 0)}`, bcx, bTop + clamp(airH * 0.5, 12, bH - 28), `700 8.5px ${FONT_MONO}`, dark ? '#fef3c7' : '#78350f');
+      richText(ctx, `Hava %${fmt((1 - fill) * 100, 0)}`, bcx, bTop + clamp(airH * 0.5, 12, bH - 28), `700 8.5px ${FONT_MONO}`, dark ? '#fef3c7' : '#78350f');
       if (bH - airH > 18) {
-        richText(ctx, `Su %${fmt(wf * 100, 0)}`, bcx, bTop + airH + (totalH - airH) * 0.44, `700 8.5px ${FONT_MONO}`, '#f8fafc');
+        richText(ctx, `Su %${fmt(fill * 100, 0)}`, bcx, bTop + airH + (totalH - airH) * 0.44, `700 8.5px ${FONT_MONO}`, '#f8fafc');
       }
       if (r.mRem > 0.01) {
         drawPill(ctx, bcx, groundY - 14, `Artık su: ${fmt(r.mRem * 1000, 0)} g`, '#ef4444', dark, { fontSize: 8.2, height: 18, mono: true });
@@ -521,11 +565,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       lab.queueLabel(`H_max = ${fmt(r.hMax, 1)} m`, peakW.x, peakW.y, { color: toneColor('#22c55e', dark), size: 10.5, bold: true });
 
       // Animated flying rocket
-      const u = (t % 3.6) / 3.6;
-      const hFrac = 4 * u * (1 - u);
-      const curH = r.hMax * hFrac;
       const ry = yOfH(curH);
-      const isBurning = u < 0.16 && r.vBurnout > 0.5;
       ctx.save();
       ctx.setLineDash([3, 4]);
       ctx.strokeStyle = rgbaFromHex(isBurning ? '#38bdf8' : '#cbd5e1', 0.58);
@@ -536,25 +576,39 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       ctx.stroke();
       ctx.restore();
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.1;
-      rrect(ctx, rcx - 5.5, ry - 19, 11, 19, 3.5);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.moveTo(rcx, ry - 29);
-      ctx.lineTo(rcx - 5.5, ry - 17);
-      ctx.lineTo(rcx + 5.5, ry - 17);
-      ctx.closePath();
-      ctx.fill();
       if (isBurning) {
-        ctx.fillStyle = '#38bdf8';
+        const exGrad = ctx.createLinearGradient(rcx, ry, rcx, ry + 26);
+        exGrad.addColorStop(0, 'rgba(224,242,254,0.96)');
+        exGrad.addColorStop(0.45, 'rgba(56,189,248,0.85)');
+        exGrad.addColorStop(1, 'rgba(14,165,233,0)');
+        ctx.fillStyle = exGrad;
         ctx.beginPath();
-        ctx.moveTo(rcx - 4, ry);
-        ctx.lineTo(rcx, ry + 18);
-        ctx.lineTo(rcx + 4, ry);
+        ctx.moveTo(rcx - 4.5, ry - 2);
+        ctx.lineTo(rcx - 8, ry + 24);
+        ctx.lineTo(rcx + 8, ry + 24);
+        ctx.lineTo(rcx + 4.5, ry - 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+      const rocketDrawn = drawSimSprite(ctx, 'water_rocket', rcx, ry + 3, 28, {
+        maxH: 62,
+        anchorY: 'bottom',
+        shadow: true,
+        shadowBlur: 7,
+        shadowOffsetY: 2
+      });
+      if (!rocketDrawn) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.1;
+        rrect(ctx, rcx - 5.5, ry - 19, 11, 19, 3.5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(rcx, ry - 29);
+        ctx.lineTo(rcx - 5.5, ry - 17);
+        ctx.lineTo(rcx + 5.5, ry - 17);
         ctx.closePath();
         ctx.fill();
       }
@@ -607,7 +661,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
     theme: 'Dalgalar',
     mode: '2d',
     supports3D: false,
-    title: 'Ultrason Transdüseri ve Tıbbi Görüntüleme (Piezoelektrik)',
+    title: 'Ultrason ve Tıbbi Görüntüleme',
     formula: 'λ = c/f ,  d = c·t/2 ,  R_I = ((Z₂−Z₁)/(Z₂+Z₁))² ,  |R_p| = √R_I',
     skill: 'FBAB12 • Piezoelektrik Sinyal–Mekanik Dalga Dönüşümü ve Yankı Analizi',
     outcome: 'Ultrason probundaki piezoelektrik kristalin elektrik darbesini yüksek frekanslı mekanik dalgaya dönüştürmesini, akustik yansımayı ve çözünürlük–derinlik ödünleşimini analiz eder.',
@@ -630,16 +684,16 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       { color: '#a78bfa', label: 'İletilen dalga (T_I%)' }
     ],
     controls: [
-      { id: 'freqMHz', label: 'Ultrason frekansı (f)', min: 2, max: 12, step: 0.5, default: 5, unit: 'MHz' },
-      { id: 'depthCm', label: 'Hedef derinliği (d)', min: 2, max: 18, step: 0.5, default: 8, unit: 'cm' },
-      { id: 'zTissue', label: '1. Doku empedansı (Z₁)', min: 1.3, max: 2.0, step: 0.05, default: 1.6, unit: 'MRayl' },
-      { id: 'zTarget', label: 'Hedef empedansı (Z₂)', min: 1.4, max: 7.8, step: 0.2, default: 3.2, unit: 'MRayl' }
+      { id: 'freqMHz', label: 'Ultrason frekansı', min: 2, max: 12, step: 0.5, default: 5, unit: 'MHz' },
+      { id: 'depthCm', label: 'Hedef derinliği', min: 2, max: 18, step: 0.5, default: 8, unit: 'cm' },
+      { id: 'zTissue', label: '1. Doku empedansı', min: 1.3, max: 2.0, step: 0.05, default: 1.6, unit: 'MRayl' },
+      { id: 'zTarget', label: 'Hedef empedansı', min: 1.4, max: 7.8, step: 0.2, default: 3.2, unit: 'MRayl' }
     ],
     presets: [
-      { label: 'Karın Probu (3 MHz · Derin)', values: { freqMHz: 3, depthCm: 14, zTissue: 1.6, zTarget: 3.0 } },
-      { label: 'Eşit Empedans (Yankı Yok)', values: { freqMHz: 5, depthCm: 8, zTissue: 1.6, zTarget: 1.6 } },
-      { label: 'Kemik Yüzeyi (Güçlü Yankı)', values: { freqMHz: 5, depthCm: 6, zTissue: 1.6, zTarget: 7.8 } },
-      { label: 'Yüzeysel Prob (10 MHz)', values: { freqMHz: 10, depthCm: 3.5, zTissue: 1.6, zTarget: 2.4 } }
+      { label: 'Karın Probu', values: { freqMHz: 3, depthCm: 14, zTissue: 1.6, zTarget: 3.0 } },
+      { label: 'Eşit Empedans', values: { freqMHz: 5, depthCm: 8, zTissue: 1.6, zTarget: 1.6 } },
+      { label: 'Kemik Yüzeyi', values: { freqMHz: 5, depthCm: 6, zTissue: 1.6, zTarget: 7.8 } },
+      { label: 'Yüzeysel Prob', values: { freqMHz: 10, depthCm: 3.5, zTissue: 1.6, zTarget: 2.4 } }
     ],
     probe: {
       question: 'Yumuşak dokuda (c = 1540 m/s) ultrason darbesi gönderildikten 100 µs (1×10⁻⁴ s) sonra yankı geri dönüyorsa yansıtıcı organ kaç cm derindedir?',
@@ -677,7 +731,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
           ? 'İki ortamın empedansını değiştirerek yankıyı karşılaştır.'
           : `Eksenel çözünürlük Δx ≈ ${fmt(r.axialResMm, 2)} mm. Basınç genliği |R_p| = %${fmt(r.rp * 100, 1)}, gidiş–dönüş ${fmt(r.attenDb, 1)} dB kayıpla %${fmt(r.echoAmpPct, 1)} olarak okunur.`,
         plot: {
-          title: 'Frekansa Göre Ultrason Dalga Boyu (Çözünürlük)',
+          title: 'Frekansa Göre Ultrason Dalga Boyu',
           xLabel: 'Frekans f (MHz)',
           yLabel: 'Dalga boyu λ (mm)',
           xMin: 2,
@@ -813,7 +867,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.moveTo(gx, stripY + stripH);
         ctx.lineTo(gx, stripY + stripH + 4);
         ctx.stroke();
-        richText(ctx, `${cm} cm`, gx, stripY + stripH + 12, `600 7.6px ${FONT_MONO}`, dark ? '#cbd5e1' : '#334155');
+        richText(ctx, `${cm} cm`, cm === 20 ? gx - 10 : gx, stripY + stripH + 12, `600 7.6px ${FONT_MONO}`, dark ? '#cbd5e1' : '#334155');
       }
 
       // Bulbous cyan acoustic coupling gel bead
@@ -829,18 +883,26 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
 
       // Contoured transducer housing + backing damping block + glowing PZT wafer
       const vib = Math.sin(t * (18 + fMHz * 2.5)) * 1.9;
-      drawMetalRect(ctx, probeX, stripY + insetP, probeW - 14, Math.max(8, stripH - insetP * 2), { tone: 'dark', radius: 6, rivets: !compact });
-      ctx.strokeStyle = 'rgba(148,163,184,0.28)';
-      ctx.lineWidth = 1;
-      for (let hy = stripY + insetP + 6; hy < stripY + stripH - insetP - 4; hy += 6) {
-        ctx.beginPath();
-        ctx.moveTo(probeX + 8, hy);
-        ctx.lineTo(probeX + probeW - 22, hy);
-        ctx.stroke();
+      const probeDrawn = drawSimSprite(ctx, 'ultrasound_probe', probeX + probeW * 0.5 + vib * 0.45, midY, {
+        targetW: probeW + 4,
+        maxH: Math.max(26, stripH - insetP * 1.1),
+      });
+      if (!probeDrawn) {
+        drawMetalRect(ctx, probeX, stripY + insetP, probeW - 14, Math.max(8, stripH - insetP * 2), { tone: 'dark', radius: 6, rivets: !compact });
+        ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+        ctx.lineWidth = 1;
+        for (let hy = stripY + insetP + 6; hy < stripY + stripH - insetP - 4; hy += 6) {
+          ctx.beginPath();
+          ctx.moveTo(probeX + 8, hy);
+          ctx.lineTo(probeX + probeW - 22, hy);
+          ctx.stroke();
+        }
+        drawMetalRect(ctx, probeX + probeW - 14, stripY + insetC, 13 + vib, Math.max(6, stripH - insetC * 2), { tone: 'brass', radius: 2 });
+        richText(ctx, 'Sönüm.', probeX + (probeW - 14) * 0.5, midY - 6, `700 7.6px ${FONT_UI}`, '#cbd5e1');
+        richText(ctx, '±V PZT', probeX + (probeW - 14) * 0.5, midY + 7, `700 7.8px ${FONT_MONO}`, '#fde68a');
+      } else {
+        richText(ctx, '±V PZT', probeX + probeW * 0.48, stripY + stripH - 5, `700 7.8px ${FONT_MONO}`, dark ? '#fde68a' : '#b45309');
       }
-      drawMetalRect(ctx, probeX + probeW - 14, stripY + insetC, 13 + vib, Math.max(6, stripH - insetC * 2), { tone: 'brass', radius: 2 });
-      richText(ctx, 'Sönüm.', probeX + (probeW - 14) * 0.5, midY - 6, `700 7.6px ${FONT_UI}`, '#cbd5e1');
-      richText(ctx, '±V PZT', probeX + (probeW - 14) * 0.5, midY + 7, `700 7.8px ${FONT_MONO}`, '#fde68a');
 
       const wZ1 = lab.toWorld(clamp((tissueX + ifaceX) * 0.5, tissueX + 52, tissueX + tissueW - 52), stripY + 14);
       const wZ2 = lab.toWorld(clamp((ifaceX + tissueX + tissueW) * 0.5, ifaceX + 26, tissueX + tissueW - 26), stripY + 14);

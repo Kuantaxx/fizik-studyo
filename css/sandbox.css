@@ -599,7 +599,8 @@
   transform: translateY(-1px) scale(1.08);
   background: var(--sb-hover);
   border-color: var(--sb-border-strong);
-  outline: none;
+  outline: 2px solid var(--sb-accent, #38bdf8);
+  outline-offset: 2px;
 }
 
 #sandboxLabModal .sb-safety-signs .safety-sign-tooltip {
@@ -656,7 +657,6 @@
 #sandboxLabModal .sb-safety-signs .safety-tip-kind {
   font: 700 10px/1.2 var(--sb-font);
   letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--sb-accent);
 }
 
@@ -2067,7 +2067,6 @@ html[data-theme="midnight"] #sandboxLabModal .sb-tab[aria-selected="true"] {
   border-bottom: 1px solid var(--sb-border);
   font: 700 10.5px/1.2 var(--sb-font);
   letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--sb-muted);
 }
 #sandboxLabModal .sb-pal-group-label:first-child {
@@ -2191,7 +2190,6 @@ html[data-theme="midnight"] #sandboxLabModal .sb-tab[aria-selected="true"] {
   background: var(--sb-elevated);
   font: 700 10.8px/1.2 var(--sb-font);
   letter-spacing: 0.055em;
-  text-transform: uppercase;
   color: var(--sb-secondary);
 }
 #sandboxLabModal .sb-stage-hud .sb-transport {
@@ -2717,7 +2715,6 @@ html[data-theme="midnight"] #sandboxLabModal .sb-tab[aria-selected="true"] {
   list-style: none;
   font: 700 10.8px/1.2 var(--sb-font);
   letter-spacing: 0.055em;
-  text-transform: uppercase;
   color: var(--sb-secondary);
   user-select: none;
   transition: background-color 120ms ease, color 120ms ease;

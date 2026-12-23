@@ -7,7 +7,7 @@ export function syncOfflineMedia(root, checkOnly) {
   const media = {};
   let audioBytes = 0;
   const recordings = { tr: [], 'tr-ahmet': [] };
-  for (const dir of ['audio', 'models', 'scientists/portraits', 'ty100']) {
+  for (const dir of ['audio', 'doppler', 'models', 'scientists/portraits', 'sim-sprites', 'ty100']) {
     const base = join(root, 'assets', dir);
     for (const file of readdirSync(base, { recursive: true }).sort()) {
       if (!/\.(mp3|glb|ktx2|jpe?g|png|webp)$/i.test(file)) continue;

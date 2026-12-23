@@ -1,3 +1,4 @@
+import { quayEast } from './district_layout.js';
 import { createMotion, cityWalls, sweep, PROFILES } from './city_motion.js';
 /**
  * TYMM FİZİK ŞEHRİ — Cinemachine-Style Camera Rig
@@ -18,7 +19,7 @@ const WALK_EYE_HEIGHT = 5.45;
 
 
 const DRONE_SPEED = 58;
-const CAMPUS_BOUNDS = Object.freeze({ minX: -205, maxX: 254, minZ: -215, maxZ: 175 });
+const CAMPUS_BOUNDS = Object.freeze({ minX: -205, maxX: quayEast, minZ: -215, maxZ: 175 });
 
 export function createCityCameraRig(THREE, {
   camera,
@@ -48,7 +49,7 @@ export function createCityCameraRig(THREE, {
     walkPos.x=x;walkPos.z=z;
   }
   const motion = createMotion(walls);
-  let third = false, vehicle = 0, gravity = 9.81, color = 0xf27438;
+  let third = false, vehicle = 0, gravity = 10, color = 0xf27438;
   let friction = .7, brakeHeld = false, freeLook = 0;
   function leap() {
     if (mode === CAMERA_MODES.WALK && !vehicle) motion.leap();
@@ -634,7 +635,7 @@ export function createCityCameraRig(THREE, {
       pos: walkPos, yaw: walkYaw, phase: walkBobPhase, jump: motion.view.jump, vehicle, color,
       speed: motion.view.speed, steer: motion.view.steer, braking: motion.view.braking,
       suspension: motion.view.suspension, damage: motion.view.damage, damageRevision: motion.view.damageRevision,
-      slip: motion.view.slip, impact: motion.view.impact, radius: PROFILES[vehicle].radius,
+      contact:motion.view.contact, slip: motion.view.slip, impact: motion.view.impact, radius: PROFILES[vehicle].radius,
       distance: vehicle ? wheelDistance : walkMovedDist
     }),
     setTerrain: nav=>{

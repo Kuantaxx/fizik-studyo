@@ -21,8 +21,18 @@ import {
   getStageLayout,
   drawWrappedText,
   drawStageHeader,
-  drawStageFooter
+  drawStageFooter,
+  drawStudioIcon
 } from './g9_visual_kit.js';
+
+const WORLD_ICON_KEYS = {
+  muzik: 'music',
+  biyoloji: 'biology',
+  sanat: 'art',
+  kimya: 'chemistry',
+  astronomi: 'astronomy',
+  matematik: 'math'
+};
 
 const PILLAR_COLORS = {
   madde: '#ea580c',
@@ -259,7 +269,7 @@ export const GRADE9_SIX_WORLDS = [
     controls: [
       {
         id: 'worldIdx',
-        label: 'Disiplin Seç (6 Alan)',
+        label: 'Disiplin Seç',
         type: 'select',
         default: 0,
         visibleWhen: (st) => (st.activeScreen || 'worlds') === 'worlds',
@@ -369,11 +379,11 @@ export const GRADE9_SIX_WORLDS = [
       }
     ],
     presets: [
-      { label: 'Müzik · Kısa Tel (30 cm)', values: { worldIdx: 0, stringLen: 30 } },
+      { label: 'Müzik · Kısa Tel', values: { worldIdx: 0, stringLen: 30 } },
       { label: 'Biyoloji · Net Göz Odağı', values: { worldIdx: 1, objDist: 2.0, lensFocus: 68 } },
       { label: 'Sanat · Mavi Işık + Kırmızı Boya', values: { worldIdx: 2, lampIdx: 3, pigmentIdx: 0 } },
-      { label: 'Kimya · Sıcak Su (85 °C)', values: { worldIdx: 3, tempC: 85 } },
-      { label: 'Astronomi · Andromeda (2.5 My)', values: { worldIdx: 4, targetIdx: 3 } },
+      { label: 'Kimya · Sıcak Su', values: { worldIdx: 3, tempC: 85 } },
+      { label: 'Astronomi · Andromeda', values: { worldIdx: 4, targetIdx: 3 } },
       { label: 'Matematik · İleri Git & Geri Dön', values: { worldIdx: 5, mNode1: 5.5, mNode2: 8.5, mNode3: 3.5 } }
     ],
     probe: {
@@ -492,7 +502,7 @@ export const GRADE9_SIX_WORLDS = [
           headers: ['Disiplin', 'Uzaklık (m)', 'Mercek (%)', 'Netlik (%)'],
           row: ['Biyoloji', fmt(d, 1), fmt(fPower, 0), fmt(sharpness, 0)],
           plot: {
-            title: `Mercek Ayarı – Retina Netliği (${fmt(d, 1)} m)`,
+            title: 'Mercek Ayarı – Retina Netliği',
             xLabel: 'Mercek Ayarı (%)',
             yLabel: 'Netlik (%)',
             xMin: 20,
@@ -581,7 +591,7 @@ export const GRADE9_SIX_WORLDS = [
           headers: ['Disiplin', 'Gök Cismi', 'Uzaklık', 'Işık Süresi'],
           row: ['Astronomi', tgt.name, tgt.distLabel, tgt.timeLabel],
           plot: {
-            title: 'Uzaklık – Işık Süresi (Log Ölçek)',
+            title: 'Uzaklık – Işık Süresi',
             xLabel: 'log₁₀(Uzaklık / km)',
             yLabel: 'log₁₀(Süre / s)',
             xMin: 5,
@@ -656,6 +666,8 @@ export const GRADE9_SIX_WORLDS = [
         drawStageHeader(ctx, header, 'Altı Disiplinin Ortak Paydası ve Fizik Tanımı', {
           accent: isCorrect ? PALETTE.emerald : PALETTE.cyan,
           badge: `${solvedSet.size}/6 Disiplin`,
+          iconKey: 'physics',
+          lab,
           dark
         });
 
@@ -673,9 +685,21 @@ export const GRADE9_SIX_WORLDS = [
           const cy = body.y;
           const done = solvedSet.has(w.id);
           ctx.save();
-          ctx.fillStyle = done
-            ? (dark ? 'rgba(6, 78, 59, 0.85)' : 'rgba(236, 253, 245, 0.96)')
-            : (dark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.94)');
+          // Soft elevation shadow
+          ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.08)';
+          ctx.beginPath();
+          ctx.roundRect(cx, cy + 2, chipW, chipH, 9);
+          ctx.fill();
+
+          const chipG = ctx.createLinearGradient(cx, cy, cx, cy + chipH);
+          if (done) {
+            chipG.addColorStop(0, dark ? 'rgba(6, 95, 70, 0.88)' : 'rgba(236, 253, 245, 0.98)');
+            chipG.addColorStop(1, dark ? 'rgba(6, 78, 59, 0.86)' : 'rgba(209, 250, 229, 0.94)');
+          } else {
+            chipG.addColorStop(0, dark ? 'rgba(30, 41, 59, 0.90)' : 'rgba(255, 255, 255, 0.98)');
+            chipG.addColorStop(1, dark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(241, 245, 249, 0.94)');
+          }
+          ctx.fillStyle = chipG;
           ctx.strokeStyle = done ? w.accent : (dark ? 'rgba(148,163,184,0.28)' : 'rgba(15,23,42,0.14)');
           ctx.lineWidth = done ? 1.8 : 1.1;
           ctx.beginPath();
@@ -683,23 +707,41 @@ export const GRADE9_SIX_WORLDS = [
           ctx.fill();
           ctx.stroke();
 
+          if (chipW > 24) {
+            ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.11)' : 'rgba(255, 255, 255, 0.95)';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(cx + 9, cy + 1.1);
+            ctx.lineTo(cx + chipW - 9, cy + 1.1);
+            ctx.stroke();
+          }
+
           ctx.fillStyle = w.accent;
           ctx.fillRect(cx + 1, cy + 8, 3.5, chipH - 16);
+
+          const hasChipIcon = chipW >= 82 && drawStudioIcon(ctx, WORLD_ICON_KEYS[w.id], cx + 20, cy + chipH * 0.5, Math.min(22, chipH - 16), lab);
+          const textX = hasChipIcon ? cx + 36 : cx + 10;
+          const textW = Math.max(20, chipW - (hasChipIcon ? 42 : 16));
 
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
           ctx.font = '700 10.5px "Outfit", system-ui, sans-serif';
           ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
-          ctx.fillText(done ? `✓ ${w.short}` : w.short, cx + 10, cy + chipH * 0.36, chipW - 16);
+          ctx.fillText(done ? `✓ ${w.short}` : w.short, textX, cy + chipH * 0.36, textW);
           ctx.font = '500 9px "Outfit", system-ui, sans-serif';
           ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
-          ctx.fillText(w.subtitle, cx + 10, cy + chipH * 0.72, chipW - 16);
+          ctx.fillText(w.subtitle, textX, cy + chipH * 0.72, textW);
           ctx.restore();
         });
 
         // Band 2: Central physics definition card
         const defY = body.y + chipH + bandGap;
         ctx.save();
+        ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.42)' : 'rgba(15, 23, 42, 0.09)';
+        ctx.beginPath();
+        ctx.roundRect(body.x, defY + 3, body.w, centerH, 14);
+        ctx.fill();
+
         ctx.fillStyle = isCorrect
           ? (dark ? 'rgba(6, 78, 59, 0.90)' : 'rgba(236, 253, 245, 0.97)')
           : isWrong
@@ -711,6 +753,17 @@ export const GRADE9_SIX_WORLDS = [
         ctx.roundRect(body.x, defY, body.w, centerH, 14);
         ctx.fill();
         ctx.stroke();
+
+        ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.95)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(body.x + 14, defY + 1.2);
+        ctx.lineTo(body.x + body.w - 14, defY + 1.2);
+        ctx.stroke();
+
+        if (body.w >= 460 && centerH >= 96) {
+          drawStudioIcon(ctx, 'physics', body.x + 34, defY + centerH * 0.5, 36, lab);
+        }
 
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -731,8 +784,8 @@ export const GRADE9_SIX_WORLDS = [
         const defLine2 = isCorrect
           ? 'gözlem ve deneyle inceleyen temel doğa bilimidir.'
           : (isWrong ? 'Altı disiplinin tamamında ortak olan dörtlüyü bul.' : 'tamamını birlikte açıklayan ortak temel kavramlar nelerdir?');
-        ctx.fillText(defLine1, body.x + body.w * 0.5, defY + centerH * 0.55, body.w - 36);
-        ctx.fillText(defLine2, body.x + body.w * 0.5, defY + centerH * 0.77, body.w - 36);
+        ctx.fillText(defLine1, body.x + body.w * 0.5, defY + centerH * 0.55, body.w - 92);
+        ctx.fillText(defLine2, body.x + body.w * 0.5, defY + centerH * 0.77, body.w - 92);
         ctx.restore();
 
         // Band 3: 4 Core Pillars (strict 4-column grid, zero overlap)
@@ -748,6 +801,11 @@ export const GRADE9_SIX_WORLDS = [
         pillars.forEach((pItem, idx) => {
           const px = body.x + idx * (pilW + pilGap);
           ctx.save();
+          ctx.fillStyle = dark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.08)';
+          ctx.beginPath();
+          ctx.roundRect(px, pilY + 2.5, pilW, pillarH, 11);
+          ctx.fill();
+
           ctx.fillStyle = isCorrect
             ? (dark ? 'rgba(15, 23, 42, 0.94)' : '#ffffff')
             : (dark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(248, 250, 252, 0.85)');
@@ -762,6 +820,13 @@ export const GRADE9_SIX_WORLDS = [
           ctx.beginPath();
           ctx.roundRect(px + 1, pilY + 1, pilW - 2, 5, [10, 10, 0, 0]);
           ctx.fill();
+
+          ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.80)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(px + 8, pilY + 6.5);
+          ctx.lineTo(px + pilW - 8, pilY + 6.5);
+          ctx.stroke();
 
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -1305,11 +1370,22 @@ export const GRADE9_SIX_WORLDS = [
         ctx.moveTo(xTail, dimY - 5);
         ctx.lineTo(xTail, dimY + 5);
         ctx.stroke();
-        ctx.fillStyle = '#e0f2fe';
+        const dimLabel = `Etkin Tel: ${fmt(lenCm, 0)} cm`;
+        const dimMidX = (xBridge + xTail) * 0.5;
         ctx.font = '700 11px "JetBrains Mono", monospace';
+        const dimW = ctx.measureText(dimLabel).width + 16;
+        const dimH = 20;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(dimMidX - dimW * 0.5, dimY + 3, dimW, dimH, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
         ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(`Etkin Tel: ${fmt(lenCm, 0)} cm`, (xBridge + xTail) * 0.5, dimY + 5);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(dimLabel, dimMidX, dimY + 3 + dimH * 0.5);
         ctx.restore();
 
         const wBridge = lab.toWorld(xBridge, strY);

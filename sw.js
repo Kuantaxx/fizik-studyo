@@ -2,7 +2,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `tymm-fizik:${scope}:`;
 // Change this revision whenever a precached file changes.
-const cacheName = `${cachePrefix}9.46.127`;
+const cacheName = `${cachePrefix}9.46.191`;
 const OFFLINE_FILES = [
   './',
   './index.html',
@@ -17,6 +17,8 @@ const OFFLINE_FILES = [
   './css/home-optik.css',
   './css/home-city-webgl.css',
   './css/workspace-tf7.css',
+  './css/workspace-precision.css',
+  './src/core/workspace_precision.js',
   './css/sandbox.css',
   './css/sandbox_circuit.css',
   './vendor/three-lab-bundle.js',
@@ -36,6 +38,7 @@ const OFFLINE_FILES = [
   // BEGIN generated modules
   './src/core/advanced_features.js',
   './src/core/app.js',
+  './src/core/apparatus_detail.js',
   './src/core/ar_and_classroom.js',
   './src/core/audio_fx.js',
   './src/core/canvas2d.js',
@@ -53,11 +56,16 @@ const OFFLINE_FILES = [
   './src/core/city_webgl/city_store.js',
   './src/core/city_webgl/classroom.js',
   './src/core/city_webgl/coast.js',
+  './src/core/city_webgl/district_layout.js',
   './src/core/city_webgl/ege_campus_scene.js',
+  './src/core/city_webgl/field_i18n.js',
   './src/core/city_webgl/field_journal.js',
   './src/core/city_webgl/field_lab.js',
+  './src/core/city_webgl/field_scenarios.js',
+  './src/core/city_webgl/field_strings.js',
   './src/core/city_webgl/grid.js',
   './src/core/city_webgl/interior_game_enhancer.js',
+  './src/core/city_webgl/lab_transfer.js',
   './src/core/city_webgl/lens.js',
   './src/core/city_webgl/museum_interior_3d.js',
   './src/core/city_webgl/perf_optimizer.js',
@@ -76,6 +84,7 @@ const OFFLINE_FILES = [
   './src/core/city_webgl/street_sim.js',
   './src/core/city_webgl/tua_mission_center_3d.js',
   './src/core/city_webgl/tua_space_exhibits.js',
+  './src/core/city_webgl/ty100_interactive_kit.js',
   './src/core/city_webgl/ty100_new_exhibits.js',
   './src/core/city_webgl/ty100_pavilion_3d.js',
   './src/core/companion_ekin_fiz.js',
@@ -83,6 +92,7 @@ const OFFLINE_FILES = [
   './src/core/dialog_focus.js',
   './src/core/ekin_tips.js',
   './src/core/engine3d.js',
+  './src/core/exhibit_models.js',
   './src/core/exhibit_style.js',
   './src/core/extra_lab_tools.js',
   './src/core/fiz_mascot.js',
@@ -92,12 +102,15 @@ const OFFLINE_FILES = [
   './src/core/home_signature_atlas.js',
   './src/core/home_speech.js',
   './src/core/home_tf7.js',
+  './src/core/ice_water.js',
   './src/core/lab_tools.js',
   './src/core/live_sensors.js',
   './src/core/machine_pbr.js',
   './src/core/math.js',
+  './src/core/measurement_book.js',
   './src/core/micro_view.js',
   './src/core/oscilloscope.js',
+  './src/core/physics_speech.js',
   './src/core/plant_models.js',
   './src/core/qr.js',
   './src/core/recorded_lessons.js',
@@ -127,6 +140,7 @@ const OFFLINE_FILES = [
   './src/core/sandbox_lab.js',
   './src/core/sandbox_modern_benches.js',
   './src/core/sandbox_save.js',
+  './src/core/school_campus.js',
   './src/core/science_fair.js',
   './src/core/screen_visibility.js',
   './src/core/signal_models.js',
@@ -135,15 +149,18 @@ const OFFLINE_FILES = [
   './src/core/stage_ux_tools.js',
   './src/core/studio_apparatus.js',
   './src/core/studio_features.js',
+  './src/core/studio_finish.js',
   './src/core/studio_power_tools.js',
   './src/core/study_sheet.js',
   './src/core/three_loader.js',
+  './src/core/transport_models.js',
   './src/core/turkish_narrator.js',
   './src/core/ui_font_scale.js',
   './src/core/video_tracker.js',
   './src/sims/course_projects.js',
   './src/sims/curriculum_expansion_part1.js',
   './src/sims/curriculum_expansion_part2.js',
+  './src/sims/doppler_visuals.js',
   './src/sims/enrichment_helpers.js',
   './src/sims/grade10/curriculum_additions.js',
   './src/sims/grade10/electricity.js',
@@ -201,6 +218,7 @@ const OFFLINE_FILES = [
   './src/sims/grade9/unit_projects.js',
   './src/sims/grade9/vectors_motion.js',
   './src/sims/index.js',
+  './src/sims/realistic_sprites.js',
   // END generated modules
   './assets/icon_app.svg',
   './assets/icon-192.png',
@@ -431,6 +449,19 @@ self.addEventListener('message', (event) => {
   })().catch(() => port.postMessage({ error: true })));
 });
 
+async function networkFirstAsset(request, key, cache) {
+  try {
+    const response = await fetch(new Request(request, { cache: 'no-cache' }));
+    if (response && response.status === 200) {
+      try { await cache.put(key, response.clone()); } catch (error) {
+        console.warn('[sw] Could not cache campus code asset:', key, error);
+      }
+      return response;
+    }
+  } catch {}
+  return (await cache.match(key)) || Response.error();
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -442,7 +473,10 @@ self.addEventListener('fetch', (event) => {
   const isAudioAsset = key.startsWith(audioPrefix) && url.pathname.endsWith('.mp3');
   const isCampusDisplayAsset = key === new URL('assets/models/ege9_lite.glb', scope).href ||
     key === new URL('assets/models/ege-campus-preview.webp', scope).href;
+  const campusPrefix = new URL('assets/campus/', scope).href;
+  const isCampusCodeAsset = key.startsWith(campusPrefix) && /\.(js|html|css|json)$/i.test(url.pathname);
   const isLazyCityAsset =
+    (key.startsWith(campusPrefix) && !isCampusCodeAsset) ||
     (key.startsWith(lazyPortraitPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||
     (key.startsWith(lazyTy100Prefix) && /\.(glb|jpe?g|png|webp|json)$/i.test(url.pathname)) ||
     (key.startsWith(lazyEkinPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||
@@ -450,12 +484,13 @@ self.addEventListener('fetch', (event) => {
     (key.startsWith(lazyModelsPrefix) && /\.(glb|ktx2)$/i.test(url.pathname)) ||
     (key.startsWith(lazyDecodersPrefix) && /\.(js|wasm)$/i.test(url.pathname)) ||
     (key.startsWith(lazyEsmPrefix) && /-[A-Z0-9]{8}\.js$/.test(url.pathname));
-  if (!offlineURLs.has(key) && !isAudioAsset && !isLazyCityAsset) return;
+  if (!offlineURLs.has(key) && !isAudioAsset && !isCampusCodeAsset && !isLazyCityAsset) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     try {
       if (isAudioAsset) return await audioResponse(request, key, cache);
+      if (isCampusCodeAsset) return await networkFirstAsset(request, key, cache);
       if (isLazyCityAsset) return await cacheFirstAsset(request, key, cache, isCampusDisplayAsset || key.startsWith(lazyPortraitPrefix));
       // Never replace a single live shell resource while another release installs.
       return (await cache.match(key)) || await fetch(request);

@@ -105,7 +105,7 @@ export function apparatus(vp, sim, state, build, camera) {
     return sprite;
   }
   function board(g,width=5.42,height=2.76,z=-0.96) {
-    box(g,ink,0,height/2,z,width,height,0.074);
+    box(g,ink,0,height/2,z,width,height,0.074).userData.backingPanel=true;
     const grid=mat(0x395871);
     for(let i=-6;i<=6;i++)box(g,grid,i*width/14,height/2,z+0.04,0.006,height-0.22,0.005);
     for(let i=1;i<7;i++)box(g,grid,0,i*height/7,z+0.04,width-0.23,0.006,0.005);
@@ -121,6 +121,9 @@ export function apparatus(vp, sim, state, build, camera) {
   const ctx={root,state,skipStudioPerimeter:true};
   addBench(vp,6.6,3.5,0);
   const screen=label(root,0,3.18,-0.45,4.05,0.63);
+  screen.userData.instrumentDisplay=true;
+  screen.material.depthTest=false;
+  screen.renderOrder=20;
   const kit={vp,T,root,sim,board,group,box,ball,cyl,ring,mesh,mat,segment,rail,pedestal,label,button,
     dark,metal,brass,ink,cyan,amber,ivory,glass};
   if(['FİZ.11.3.5-destek','FİZ.12.4.7-rutherford','FİZ.11.1.2-destek'].includes(sim.code)) board(root,sim.grade===11?4.9:5.86);

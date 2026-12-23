@@ -19,7 +19,7 @@ const bounds={
   rot:[-360,360], angle:[-360,360], voltage:[-40,40], resistance:[0,500], current:[-100,100], light:[0,100],
   rating:[0.1,10], capacitance:[1,2000], vc:[-50,50], radius:[8,48], ropeLen:[40,420], n:[1,2.5],
   vx:[-100,100],vy:[-100,100],ax:[-1000,1000],ay:[-1000,1000], initVx:[-30,30],initVy:[-30,30],
-  mass:[0.05,100],size:[5,160],width:[20,500],mu:[0,1],muFloor:[0,1],restitution:[0,1],k:[1,2000],restLen:[10,650],
+  mass:[0.01,100],size:[5,160],width:[20,500],mu:[0,1],muFloor:[0,1],restitution:[0,1],k:[1,2000],restLen:[10,650],
   f:[0,1000],halfLen:[10,230],index:[1,2.5],mag:[0,500],freq:[0.1,20],amp:[0,10],phaseDeg:[-360,360],
   len:[20,620],slits:[0,4],slitGap:[10,220],slitWidth:[5,150],waveSpeed:[20,220],
   q:[-100,100],moment:[0,30],temp:[-50,300],fluidTemp:[-50,300],fluidMass:[0.1,220],probeDepth:[0,1],

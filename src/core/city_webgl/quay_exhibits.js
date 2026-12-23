@@ -1,3 +1,4 @@
+import { fieldNumber } from './field_i18n.js';
 import { quaySurfaces } from './quay_surfaces.js';
 import { stations } from './stations.js';
 
@@ -67,6 +68,8 @@ export function createExhibits(T, scene) {
     steel,
     hedge
   });
+  materials.set(copper, new T.MeshStandardMaterial({ color: copper, roughness: 0.3, metalness: 0.78 }));
+  const medalGold = new T.MeshStandardMaterial({ color: gold, roughness: 0.24, metalness: 0.82 });
   const joint = (parent, color, from, to, width = 0.1) => {
     const a = new T.Vector3(...from),
       b = new T.Vector3(...to);
@@ -131,6 +134,7 @@ export function createExhibits(T, scene) {
       y = 2.2 + 4 * Math.floor(i / 8);
     block(room, mint, x, y - 1, -6, 2.6, 0.4, 3);
     const medal = add(room, drum, gold, x, y, -6, 0.84, 0.15, 0.84);
+    medal.material = medalGold;
     medal.rotation.x = Math.PI / 2;
     medal.userData.independent = true;
     add(room, ring, copper, x, y, -6.15, 0.92, 0.92, 0.92);
@@ -188,29 +192,35 @@ export function createExhibits(T, scene) {
     const texture = new T.CanvasTexture(label);
     texture.colorSpace = T.SRGBColorSpace;
     texture.anisotropy = 4;
-    function readout(result) {
-      ctx.fillStyle = '#103650';
+    function readout(result, input) {
+      const accent = i % 2 ? '#ffa943' : '#1fa992';
+      ctx.fillStyle = Number.isFinite(result) ? '#0c2b42' : '#103650';
       ctx.fillRect(0, 0, 768, 104);
-      ctx.fillStyle = i % 2 ? '#ffa943' : '#1fa992';
+      ctx.fillStyle = accent;
       ctx.fillRect(0, 0, 100, 104);
       ctx.fillRect(0, 98, 768, 6);
+      if (Number.isFinite(result)) ctx.fillRect(100, 0, 668, 4);
       ctx.fillStyle = '#fff6d9';
       ctx.font = 'bold 36px system-ui';
       ctx.textAlign = 'center';
       ctx.fillText(String(i + 1).padStart(2, '0'), 50, 64, 90);
       if (Number.isFinite(result)) {
         ctx.textAlign = 'left';
-        ctx.font = 'bold 38px system-ui';
-        ctx.fillText(s.name, 121, 63, 292);
+        ctx.font = 'bold 36px system-ui';
+        ctx.fillText(s.name, 121, 63, 290);
         ctx.textAlign = 'right';
-        ctx.fillStyle = '#89f5db';
-        ctx.font = 'bold 48px system-ui';
-        ctx.fillText(
-          result.toLocaleString('tr', { maximumFractionDigits: 3 }) + ' ' + s.output,
-          747,
-          66,
-          305
-        );
+        if (Number.isFinite(input)) {
+          ctx.fillStyle = '#d3e6f2';
+          ctx.font = '600 22px system-ui';
+          ctx.fillText(fieldNumber(input) + ' ' + s.unit + ' →', 747, 33, 315);
+          ctx.fillStyle = '#89f5db';
+          ctx.font = 'bold 44px system-ui';
+          ctx.fillText(fieldNumber(result) + ' ' + s.output, 747, 81, 315);
+        } else {
+          ctx.fillStyle = '#89f5db';
+          ctx.font = 'bold 48px system-ui';
+          ctx.fillText(fieldNumber(result) + ' ' + s.output, 747, 66, 305);
+        }
       } else {
         ctx.font = 'bold 44px system-ui';
         ctx.fillText(s.name, 432, 64, 630);
@@ -356,13 +366,42 @@ export function createExhibits(T, scene) {
           }
         }
         tick = (t, x, y) => {
-          const u = Math.min(1, (t * x) / (2 * y));
+          const dur = Math.max(1.2, (2 * y) / Math.max(0.5, x));
+          const lt = run?.s === s || t === 0 ? t : t % (dur + 1.1);
+          const u = Math.min(1, (lt * x) / Math.max(0.5, 2 * y));
           moving.position.x = -7.25 + 14.5 * u * (2 - u);
         };
         break;
       }
       case 'air': {
         shadow(g, 0, 0.652, 0, 16, 6);
+        // Set the terminal behind the wingtip sweep, on the far apron.
+        block(g, asphalt, 2.7, 0.406, -7.1, 13.5, 0.086, 8.4);
+        block(g, concrete, 2.9, 0.622, -9.65, 12.4, 0.38, 2.85);
+        block(g, glass, 2.9, 2.0, -9.65, 12.2, 2.4, 2.73);
+        for (let j = 0; j <= 8; j++) {
+          const x = -3.2 + 1.525 * j;
+          block(g, steel, x, 1.99, -8.29, 0.103, 2.44, 0.18);
+          joint(g, white, [x, 2.48, -8.25], [x, 3.51, -7.83], 0.12);
+          if (j < 8) {
+            block(g, white, x + 0.76, 3.39, -9.37, 1.54, 0.18, 3.74).rotation.x = -0.13;
+            block(g, steel, x + 0.76, 3.69, -7.57, 1.54, 0.13, 0.12);
+            block(g, blue, x + 0.76, 3.59, -9.45, 1.37, 0.065, 1.34).rotation.x = -0.13;
+          }
+        }
+        block(g, white, 2.9, 2.5, -8.235, 12.27, 0.085, 0.12);
+        for (const x of [-0.91, 5.19]) {
+          block(g, steel, x, 1.46, -8.21, 1.27, 1.35, 0.11);
+          for (const side of sides) block(g, glass, x + side * 0.297, 1.45, -8.15, 0.55, 1.24, 0.064);
+          block(g, gold, x, 2.16, -8.08, 1.23, 0.15, 0.17);
+        }
+        block(g, gold, 5.51, 0.466, -5.57, 0.075, 0.022, 4.47);
+        block(g, gold, 6.93, 0.466, -3.35, 2.9, 0.022, 0.075);
+        for (const end of sides) {
+          for (let lane = -3; lane <= 3; lane++)
+            block(g, white, end * 8.9, 0.625, lane * 0.51, 0.85, 0.023, 0.19);
+          for (const z of [-1.5, 1.5]) block(g, white, end * 6.41, 0.625, z, 1.35, 0.024, 0.41);
+        }
         for (let j = 0; j < 12; j++) {
           const a = (j * Math.PI) / 6;
           block(g, steel, -7 + 1.87 * Math.sin(a), 6.55, -7 + 1.87 * Math.cos(a), 0.09, 1.69, 0.09);
@@ -411,12 +450,17 @@ export function createExhibits(T, scene) {
           }
           for (let j = 0; j < 9; j++) sphere(g, gold, j * 2 - 8, 0.66, side * 2.4, 0.09);
         }
-        for (let j = -4; j <= 4; j++) block(g, white, 2 * j, 0.623, 0, 1, 0.032, 0.25);
+        for (let j = -3; j <= 3; j++) block(g, white, 2 * j, 0.623, 0, 1, 0.032, 0.25);
         add(g, frustum, white, -7, 3.14, -7, 1.32, 5.54, 1.32);
         add(g, drum, glass, -7, 6.55, -7, 1.87, 1.7, 1.87);
         add(g, drum, white, -7, 7.45, -7, 2.14, 0.27, 2.14);
         sphere(g, concrete, -7, 8.26, -7, 0.93);
-        tick = (t, x, y) => (moving.position.y = 2.39 + Math.min(t, 1) * Math.min(10, y / 900));
+        tick = (t, x, y) => {
+          const lift = Math.min(10, y / 900);
+          const climb = Math.min(t, 1) * lift;
+          const cruise = t > 0 && lift > 0.2 ? 0.18 * Math.sin(t * 1.8) : 0;
+          moving.position.y = 2.39 + climb + cruise;
+        };
         break;
       }
       case 'port': {
@@ -573,7 +617,10 @@ export function createExhibits(T, scene) {
         block(g, white, 0, 0.62, 0, 0.13, 0.04, 12);
         tick = (t, x, y) => {
           const a = ((run?.s === s ? run.angle : 45) * Math.PI) / 180;
-          const u = Math.min(1, (t * x * Math.cos(a)) / y);
+          const vx = Math.max(0.5, x * Math.cos(a));
+          const cycle = Math.max(1.1, y / vx) + 0.9;
+          const lt = run?.s === s || t === 0 ? t : t % cycle;
+          const u = Math.min(1, (lt * vx) / Math.max(0.5, y));
           // Scale both axes together for the elevated launch.
           const span = Math.min(15, 34 / Math.tan(a));
           moving.position.set(-7.5 + span * u, 1.4 + span * Math.tan(a) * u * (1 - u), 0);
@@ -702,7 +749,32 @@ export function createExhibits(T, scene) {
         };
         break;
       case 'hospital':
+        // Rear diagnostic wing, overhead glazed walkway and its trussed supports.
+        block(g, concrete, 0, 3.65, -9.04, 17.8, 6.56, 3.68);
+        block(g, white, 0, 7, -9.04, 18.24, 0.28, 4.18);
+        for (const y of [2.1, 4.86]) {
+          for (const side of sides) block(g, glass, 0, y, -9.04 + side * 1.86, 17.63, 1.44, 0.12);
+          for (let j = -5; j <= 5; j++) block(g, white, j * 1.57, y, -10.99, 0.14, 1.48, 0.12);
+        }
+        block(g, glass, 0, 4.92, -5.34, 3.4, 1.85, 3.7);
+        for (const y of [3.96, 5.91]) block(g, steel, 0, y, -5.34, 3.69, 0.17, 3.9);
         for (const side of sides) {
+          const x = side * 1.76;
+          for (let j = 0; j < 3; j++)
+            joint(g, white, [x, 4.02, -7.1 + j * 1.2], [x, 5.84, -5.9 + j * 1.2], 0.12);
+          block(g, white, side * 7.88, 7.96, 0, 3.43, 0.19, 7.45);
+          block(g, glass, side * 7.88, 8.28, -1.36, 2.14, 0.08, 2.89).rotation.x = -0.18;
+          for (const h of [1.67, 4.03, 6.39]) {
+            for (let j = 0; j < 4; j++)
+              block(g, white, side * 6.54, h + 0.16 * j, 3.79, 5.14, 0.051, 0.4).rotation.x = 0.42;
+            block(g, glass, side * 6.44, h + 0.17, -3.55, 5.21, 1.47, 0.14);
+          }
+          for (const z of [-1.12, 0.21]) {
+            add(g, drum, asphalt, side * 5.03, 11.29, z, 0.592, 0.1, 0.592);
+            add(g, ring, white, side * 5.03, 11.38, z, 0.555, 0.555, 0.555).rotation.x = Math.PI / 2;
+            for (let j = 0; j < 3; j++)
+              block(g, steel, side * 5.03, 11.365, z, 1.018, 0.053, 0.114).rotation.y = (Math.PI * j) / 3;
+          }
           for (let j = 0; j < 3; j++) {
             for (let k = 0; k < 3; k++) {
               block(g, steel, side * (4.9 + 1.65 * k), 2 + j * 2.35, 3.68, 0.065, 1.67, 0.11);
@@ -882,17 +954,36 @@ export function createExhibits(T, scene) {
         break;
       case 'quake':
         block(g, concrete, 0, 0.529, 0, 13, 0.31, 11);
+        // Fixed reaction frame and displacement gauges stay still while
+        // the specimen pivots. Place the towers beyond maximum lateral travel.
+        for (let j = 0; j < 4; j++) {
+          for (let k = -3; k <= 3; k++) block(moving, glass, 1.33 * k, 2.45 + j * 3, -3.66, 1.21, 2.43, 0.16);
+          block(moving, white, 0, 3.38 + j * 3, 3.84, 9.31, 0.105, 0.34);
+        }
+        for (let n = 0; n < 8; n++)
+          block(g, n % 2 ? gold : asphalt, n * 1.57 - 5.52, 0.716, 5.12, 1.54, 0.08, 0.59);
         for (const side of sides) {
+          const x = side * 7.7;
+          block(g, concrete, x, 0.67, 0, 2.78, 0.61, 10.2);
+          for (const z of [-2, 2]) {
+            block(g, steel, x, 7.39, z, 0.55, 12.85, 0.52);
+            block(g, gold, x, 1.62, z, 0.73, 1.41, 0.7);
+            add(g, drum, steel, x - side * 1.2, 1.37, z, 0.29, 2.02, 0.29).rotation.z = Math.PI / 2;
+            add(g, drum, concrete, x - side * 2.4, 1.37, z, 0.182, 0.82, 0.182).rotation.z = Math.PI / 2;
+          }
+          block(g, steel, x, 13.83, 0, 0.82, 0.24, 4.7);
           for (let f = 0; f < 4; f++) {
-            for (let j = -3; j <= 3; j++)
-              block(moving, glass, 1.33 * j, 2.45 + f * 3, -3.66, 1.21, 2.43, 0.16);
+            const y = 1.63 + 3 * f;
+            joint(g, steel, [x, y, 2], [x, y + 3, -2], 0.17);
+            joint(g, steel, [x, y, -2], [x, y + 3, 2], 0.17);
+            block(g, gold, x, y, 0, 0.72, 0.22, 4.66);
+            block(g, asphalt, x - side * 0.37, y, 0, 0.21, 0.54, 0.63);
+            block(g, red, x - side * 0.48, y, 0, 0.036, 0.293, 0.293);
             block(moving, steel, side * 4.72, 1.66 + 3 * f, 0, 0.13, 0.12, 7.53);
           }
           block(moving, concrete, side * 2.42, 13.82, -1.6, 3.36, 1.23, 2.36);
           for (let n = 0; n < 8; n++)
             block(moving, steel, side * 2.42, 14.49, -2.61 + n * 0.27, 3.19, 0.12, 0.12);
-          for (let n = 0; n < 8; n++)
-            block(g, n % 2 ? gold : asphalt, n * 1.57 - 5.52, 0.716, 5.12, 1.54, 0.08, 0.59);
         }
         for (let j = 0; j < 4; j++) {
           for (const side of sides) {
@@ -909,8 +1000,10 @@ export function createExhibits(T, scene) {
         }
         block(moving, steel, 0, 13, 0, 10, 0.38, 8);
         railings(moving, 0, 13.2, 3.83, 10);
-        tick = (t, x, y) =>
-          (moving.rotation.z = 0.09 * Math.sin((2 * Math.PI * t) / y) * Math.exp(-t * 0.34));
+        tick = (t, x, y) => {
+          const lt = run?.s === s || t === 0 ? t : t % 7;
+          moving.rotation.z = 0.09 * Math.sin((2 * Math.PI * lt) / Math.max(0.1, y)) * Math.exp(-lt * 0.34);
+        };
         break;
       case 'rocket':
         for (const side of sides) {
@@ -1152,27 +1245,40 @@ export function createExhibits(T, scene) {
   const projection = new T.Matrix4(),
     viewFrustum = new T.Frustum();
   const bounds = roots.map((r) => new T.Sphere(r.position.clone().add(new T.Vector3(0, 10, 0)), 21));
-  function prepare(camera, defaults) {
+  function prepare(camera, defaults, economical) {
     if (!pending.length) return;
     const preferred = rider ? 0 : run ? stations.indexOf(run.s) : -1;
-    const priority = (i) => (i === preferred ? -1 : camera.position.distanceToSquared(roots[i].position));
+    // Adjacent islands can sit behind a close-up camera. Prefer exhibits
+    // in front of the visitor before spending time on those behind them.
+    const forward = camera.getWorldDirection(new T.Vector3());
+    const offset = new T.Vector3();
+    const priority = (i) => {
+      if (i === preferred) return -1;
+      offset.subVectors(roots[i].position, camera.position);
+      return offset.lengthSq() + (offset.dot(forward) < 0 ? 1e6 : 0);
+    };
     pending.sort((a, b) => priority(b) - priority(a));
-    for (let count = 0; count < 2 && pending.length; count++) {
+    for (let count = 0; count < (economical ? 1 : 2) && pending.length; count++) {
       const i = pending.pop(),
         s = stations[i];
       const d = (details[i] = build(i));
       d.tick(0, s.initial, s.solve(s.initial, defaults));
       d.far = bakeStation(d.g, i);
-      if (run?.s === s) d.readout(run.y);
+      if (run?.s === s) d.readout(run.y, run.x);
       previews[i].removeFromParent();
       previews[i] = null;
     }
   }
   return {
+    refreshLanguage() {
+      details.forEach((d, i) =>
+        d?.readout(run?.s === stations[i] ? run.y : undefined, run?.s === stations[i] ? run.x : undefined)
+      );
+    },
     start(s, x, y, time, settings) {
       if (run) details[stations.indexOf(run.s)]?.readout();
       run = { s, x, y, time, angle: s.id === 'sport' ? (settings?.secondary ?? 45) : null };
-      details[stations.indexOf(s)]?.readout(y);
+      details[stations.indexOf(s)]?.readout(y, x);
       rider = null;
     },
     room(done) {
@@ -1190,9 +1296,9 @@ export function createExhibits(T, scene) {
         return roots[object.userData.station]?.visible;
       })?.object.userData.station;
     },
-    update(camera, time, settings, reduced) {
+    update(camera, time, settings, reduced, lessonMode = false, economical = false) {
       waterTime(reduced ? 0 : time);
-      room.visible = camera.position.distanceToSquared(room.position) < 1200 ** 2;
+      room.visible = !lessonMode && camera.position.distanceToSquared(room.position) < 1200 ** 2;
       const height = rider?.height ?? (run?.s.id === 'park' ? run.x : 8);
       const duration = Math.hypot(18, height) * Math.sqrt(2 / (settings.gravity * height));
       const age = rider ? time - rider.time : run?.s.id === 'park' ? time - run.time : 0;
@@ -1205,14 +1311,16 @@ export function createExhibits(T, scene) {
         if (age >= duration + 0.3) rider = null;
       }
       const defaults = { ...settings, secondary: undefined };
-      prepare(camera, defaults);
+      prepare(camera, defaults, economical);
       camera.updateMatrixWorld();
       viewFrustum.setFromProjectionMatrix(
         projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       );
       roots.forEach((r, i) => {
         if (!details[i]) return;
-        const near = camera.position.distanceToSquared(r.position) < 78 ** 2;
+        const near =
+          camera.position.distanceToSquared(r.position) <
+          (economical && run?.s !== stations[i] ? 54 : 78) ** 2;
         details[i].g.visible = near;
         details[i].far.visible = !near;
         if (!near || !viewFrustum.intersectsSphere(bounds[i])) return;

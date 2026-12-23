@@ -13,7 +13,6 @@ body.home-open #catalogBackdrop { z-index: 60; }
 body.home-open #catalogDrawer { z-index: 65; }
 #qrShareModal { z-index: 76; }
 
-
 .catalog-drawer { width: min(480px, 100vw); }
 .catalog-drawer .drawer-title {
   font-size: 1.375rem;

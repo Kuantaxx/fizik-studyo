@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { ALL_SIMS } from '../src/sims/index.js';
+
+const screenCount = ALL_SIMS.reduce((sum, sim) => sum + (sim.screens?.length || 1), 0);
 const sceneAudit = process.argv.includes('--scenes');
 const auditVolume = process.argv.includes('--3d');
 const auditCanvas = process.argv.includes('--2d');
@@ -131,7 +134,7 @@ async function waitForTab() {
       fs.writeFileSync(file,JSON.stringify(rows,null,2));
       const failed = rows.filter(r=>r.errors.length || r.noSurface.length || r.flags.length ||
         r.samples?.length!==9 || r.overlaps?.length);
-      if (catalogue.length!==184 || rows.length<198 || catalogue.some(c=>!rows.some(r=>r.code===c)))
+      if (catalogue.length!==ALL_SIMS.length || rows.length!==screenCount || catalogue.some(c=>!rows.some(r=>r.code===c)))
         throw Error('Incomplete 3D coverage');
       if (failed.length) throw Error('3D failures in '+file+' '+failed.map(r=>r.code).join(', '));
       console.log(rows.length+' screens, '+rows.reduce((n,r)=>n+r.rays,0)+' rays. Results in '+file);
@@ -149,7 +152,7 @@ async function waitForTab() {
       fs.writeFileSync(file, JSON.stringify(rows, null, 2));
       const failures = rows.filter(r => r.errors.length || r.frames < 9 ||
         r.issues.some(f => f.clipped.length || f.handles.length || f.collisions.length));
-      if (catalogue.length !== 184 || rows.length < 198 || catalogue.some(code => !rows.some(r => r.code === code))) {
+      if (catalogue.length !== ALL_SIMS.length || rows.length !== screenCount || catalogue.some(code => !rows.some(r => r.code === code))) {
         throw Error('Incomplete 2D coverage');
       }
       console.log(`${catalogue.length} experiments, ${rows.length} screens, ${rows.reduce((sum, r) => sum+r.frames,0)} frames. Results in ${file}`);
@@ -158,7 +161,7 @@ async function waitForTab() {
     }
     if (sceneAudit) {
       const catalogue = await evaluate('window.__ALL_SIMS__.map(s => s.code)');
-      if (new Set(catalogue).size !== 184) throw Error('Expected 184 different simulations');
+      if (new Set(catalogue).size !== ALL_SIMS.length) throw Error('Catalogue size mismatch');
       const rows = [];
       for (let i = 0; i < catalogue.length; i += 12) {
         const batch = await evaluate(`import('./tests/audit_scenes.mjs').then(m => m.audit({start:${i},end:${i + 12}}))`);
@@ -170,18 +173,18 @@ async function waitForTab() {
       const rigs = new Set(rows.filter(r => r.three).map(r => r.code));
       const failures = rows.filter(r => r.errors.length || r.drift.length || r.missing?.length || r.restoration?.length || r.replay?.length || r.overlaps?.length || !r.cases);
       console.log(`${rows.length} screens, ${rigs.size} 3D experiments, ${rows.reduce((n, r) => n + r.cases, 0)} cases. Results in ${file}`);
-      if (rows.length < 198 || rigs.size !== 184 || rows.some(r => !r.three) || catalogue.some(code => !rows.some(r => r.code === code))) {
+      if (rows.length !== screenCount || rigs.size !== ALL_SIMS.length || rows.some(r => !r.three) || catalogue.some(code => !rows.some(r => r.code === code))) {
         throw Error('Incomplete scene coverage');
       }
       if (failures.length) throw Error(JSON.stringify(failures));
       const models = rows.filter(r => r.modelChecks);
-      if (new Set(models.map(r => r.code)).size !== 170 || models.length !== 180 ||
+      if (new Set(models.map(r => r.code)).size !== ALL_SIMS.length - 14 || models.length !== screenCount - 20 ||
           models.some(r => r.modelChecks < r.cases || !r.anchor || !r.replay)) {
         throw Error('Incomplete catalogue parity coverage');
       }
       console.log(models.reduce((n,r)=>n+r.modelChecks,0) + ' catalogue checks across ' + models.length + ' screens.');
       const checked = rows.filter(r => r.parity);
-      if (new Set(checked.map(r => r.code)).size !== 14 || checked.length !== 18 || checked.some(r => r.parity < r.cases)) {
+      if (new Set(checked.map(r => r.code)).size !== 14 || checked.length !== 20 || checked.some(r => r.parity < r.cases)) {
         throw Error('Incomplete 2D/3D studio parity coverage');
       }
       console.log(checked.reduce((n,r) => n + r.parity, 0) + ' studio parity checks on ' + checked.length + ' screens.');
@@ -535,7 +538,7 @@ async function waitForTab() {
           && Math.abs(ramp.context.box.position.x - (5.2 - 0.6 * ramp.state.s)) < 1e-8;
         const elevator = init('FİZ.11.1.5-asansor', { m: 60, a: 2.6 });
         const stretchedSpring = elevator.context.spring.scale.y;
-        elevator.state.a = -9.81;
+        elevator.state.a = -10;
         elevator.sim.update3D(vp, elevator.context, elevator.state, 0);
         const elevatorShowsFreeFall = elevator.sim.measure(elevator.state).row.slice(-2).every(value => Number(value) === 0)
           && elevator.context.spring.scale.y < stretchedSpring && !elevator.context.cable.visible
@@ -1319,14 +1322,25 @@ async function waitForTab() {
       assert(__appState__.simState.simT > 0.85 && __appState__.simState.simT < 1, 'Timeline reset instead of seeking');
       click('#btnToggleTimeline');
       load('FİZ.9.2.4');
-      assert(q('#btnToggleEnergy').disabled, 'Angle counted as heat');
+      // Keep the control focusable so it can explain why no energy data is available.
+      assert(!__appState__.energyAvailable && q('#btnToggleEnergy').getAttribute('aria-disabled') === 'true', 'Angle counted as heat');
+      click('#btnToggleEnergy');
+      assert(q('#energyHud').classList.contains('hidden') && q('#btnToggleEnergy').getAttribute('aria-pressed') === 'false', 'Unavailable energy panel opened');
       load('FİZ.9.4.3');
       if (!__appState__.energyHudOpen) click('#btnToggleEnergy');
       assert(q('#energyHud').innerText.includes('240.00 kJ'), 'Reference heat replaced measured heat');
       click('#btnToggleEnergy');
       load('FİZ.10.3.1');
+      const wait = async (check, description) => {
+        for (let i=0; i<120; ++i) {
+          if (check()) return;
+          await new Promise(resolve => setTimeout(resolve, 250));
+        }
+        throw Error('Timed out waiting for ' + description);
+      };
       click('#btnOpenVideoTracker');
       const key = (el, key, code) => el.dispatchEvent(new KeyboardEvent('keydown', {key, code, bubbles:true, cancelable:true}));
+      await wait(() => q('#btnVtClear'), 'video tracker');
       q('#btnVtClear').focus();
       assert(key(q('#btnVtClear'), ' ', 'Space'), 'Button space key captured');
       assert(q('#btnVtUpload').tabIndex === 0, 'Upload inaccessible');
@@ -1337,21 +1351,15 @@ async function waitForTab() {
       assert(q('#vtCursor').textContent.includes('361') && q('#vtTableBody tr'), 'Keyboard mark missing');
       click('#btnCloseVideoTracker');
       click('#btnOpenClassroomPoll');
+      await wait(() => q('[data-cls-link]')?.value, 'classroom link');
       const url = q('[data-cls-link]').value;
       click('[data-cls-close]');
       const student = window.open(url);
-      const wait = async check => {
-        for (let i=0; i<120; ++i) {
-          if (check()) return;
-          await new Promise(resolve => setTimeout(resolve, 250));
-        }
-        throw Error('No classroom acknowledgement');
-      };
       try {
-        await wait(() => student.document.querySelector('[data-stu-choice]'));
+        await wait(() => student.document.querySelector('[data-stu-choice]'), 'student choices');
         student.document.querySelector('[data-stu-choice]').click();
         student.document.querySelector('[data-stu-submit]').click();
-        await wait(() => student.document.body.innerText.includes('Yanıtınız kaydedildi'));
+        await wait(() => student.document.body.innerText.includes('Yanıtınız kaydedildi'), 'classroom acknowledgement');
       } finally { student.close(); }
       click('#btnExportReport');
       assert(q('.rpt-poll-card')?.textContent.includes('Toplam 1'), 'Report omitted received vote');

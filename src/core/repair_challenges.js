@@ -174,7 +174,7 @@ export const REPAIR_CHALLENGES = [
       if (status) {
         return status.toLocaleLowerCase('tr').includes('güvenli');
       }
-      const g = 9.81;
+      const g = 10;
       const rad = (Number(state.theta) * Math.PI) / 180;
       const mu = Number(state.muS || 0);
       const r = Number(state.r || 30);
@@ -258,7 +258,7 @@ export const REPAIR_CHALLENGES = [
       const netTau = parseNum(getMetricValue(measured, 'Net Tork'));
       if (Number.isFinite(netTau)) return Math.abs(netTau) <= 1.0;
       const tau1 = -Number(state.r1) * Number(state.F) * Math.sin((Number(state.theta) * Math.PI) / 180);
-      const tau2 = Number(state.m2) * 9.81 * Number(state.r2);
+      const tau2 = Number(state.m2) * 10 * Number(state.r2);
       return Math.abs(tau1 + tau2) <= 1.0;
     }
   },
@@ -295,6 +295,58 @@ export const REPAIR_CHALLENGES = [
       const d = Number(state.objDist || 2.0);
       const ideal = Math.max(30, Math.min(90, 82 - (d - 1.0) * 14));
       return Math.abs(Number(state.lensFocus || 30) - ideal) <= 4;
+    }
+  },
+  {
+    id: 'repair-photo-threshold',
+    grade: 12,
+    code: 'FİZ.12.4.2',
+    points: 130,
+    title: 'Akım Vermeyen Fotosel',
+    symptom: 'Çinko katoda kırmızı ışık düşürülüyor; ışık şiddeti tam olsa da hiç fotoakım oluşmuyor.',
+    hint: 'Foton enerjisi (E = hc/λ) eşik enerjisini aşmalı. Dalga boyunu eşik dalga boyunun altına indirin veya iş fonksiyonu düşük bir metal seçin; fotoakım I > 0 olsun.',
+    brokenValues: { metal: 'Zn', lambda: 620, intensity: 100, voltage: 0.0 },
+    verify(state, measured) {
+      if (!state) return false;
+      const cur = parseNum(getMetricValue(measured, 'Fotoakım I'));
+      if (Number.isFinite(cur)) return cur > 0;
+      const W = { Cs: 2.14, Na: 2.28, Zn: 4.30, Pt: 5.65 }[state.metal] ?? 4.30;
+      const eF = 1239.84 / Math.max(1, Number(state.lambda) || 620);
+      return eF > W && Number(state.intensity) > 0;
+    }
+  },
+  {
+    id: 'repair-fringe-spacing',
+    grade: 12,
+    code: 'FİZ.12.3.3',
+    points: 130,
+    title: 'Sıkışmış Girişim Saçakları',
+    symptom: 'Çift yarık ekranındaki aydınlık saçaklar birbirine çok yakın; dedektör ancak 4,0–5,0 mm aralıklı saçakları ayırt edebiliyor.',
+    hint: 'Saçak aralığı Δy = λ·L / d. Dalga boyunu ve ekran uzaklığını artırmayı, yarık aralığını azaltmayı deneyin.',
+    brokenValues: { lambda: 400, d: 0.6, L: 1.0 },
+    verify(state, measured) {
+      if (!state) return false;
+      const dy = parseNum(getMetricValue(measured, 'Saçak Aralığı'));
+      const val = Number.isFinite(dy)
+        ? dy
+        : (Number(state.lambda) * 1e-9 * Number(state.L)) / Math.max(1e-6, Number(state.d) * 1e-3) * 1e3;
+      return val >= 4.0 && val <= 5.0;
+    }
+  },
+  {
+    id: 'repair-reactor-critical',
+    grade: 12,
+    code: 'FİZ.12.4.8',
+    points: 140,
+    title: 'Kontrolden Çıkan Reaktör',
+    symptom: 'Kontrol çubukları fazla çekilmiş; çoğalma faktörü k > 1 olduğu için zincirleme tepkime hızla büyüyor.',
+    hint: 'Kontrol çubuğunu içeri sürerek reaktörü kritik duruma getirin: |k − 1| ≤ 0,01.',
+    brokenValues: { reaction: 'fission', controlRod: 20 },
+    verify(state, measured) {
+      if (!state || state.reaction !== 'fission') return false;
+      const k = parseNum(getMetricValue(measured, 'Çoğalma Faktörü k'));
+      const val = Number.isFinite(k) ? k : 2.0 * (1 - 0.72 * (Number(state.controlRod) / 100));
+      return Math.abs(val - 1) <= 0.01;
     }
   }
 ];
@@ -334,7 +386,7 @@ export const EXTRA_DAILY_CHALLENGES = [
       if (Number(state.m) < 1000 || Number(state.h) < 20) return false;
       const tSec = parseNum(getMetricValue(measured, 'Çıkış Süresi'));
       if (Number.isFinite(tSec)) return tSec > 0 && tSec <= 8.0;
-      const calcT = (Number(state.m) * 9.81 * Number(state.h)) / Math.max(1, Number(state.P));
+      const calcT = (Number(state.m) * 10 * Number(state.h)) / Math.max(1, Number(state.P));
       return calcT <= 8.0;
     }
   },
@@ -866,7 +918,7 @@ function ensureStyles() {
  * ============================================================================ */
 function openPrintableCertificate({ studentName, schoolClass, stats }) {
   const safeName = escapeHTML((studentName || '').trim() || 'TYMM Fizik Araştırmacısı');
-  const safeSchool = escapeHTML((schoolClass || '').trim() || 'TYMM Sanal Fizik Laboratuarı');
+  const safeSchool = escapeHTML((schoolClass || '').trim() || 'TYMM Sanal Fizik Laboratuvarı');
   const dateStr = escapeHTML(formatDateTR(new Date()));
   const verifyCode = `TYMM-${hashString(`${safeName}|${dateStr}|${stats.solvedRepairCount}|${stats.streak.count}`).toString(36).toUpperCase().slice(0, 8)}`;
 
@@ -874,7 +926,7 @@ function openPrintableCertificate({ studentName, schoolClass, stats }) {
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <title>TYMM Sanal Fizik Laboratuarı — Laboratuvar Sertifikası</title>
+  <title>TYMM Sanal Fizik Laboratuvarı — Laboratuvar Sertifikası</title>
   <style>
     @page { size: A4 landscape; margin: 0; }
     * { box-sizing: border-box; }

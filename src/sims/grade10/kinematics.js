@@ -4,6 +4,7 @@
  */
 import { CONST, clamp, fmt, constantAcceleration } from '../../core/math.js';
 import { PALETTE } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { addBench, addContactAO, addInstrumentDisplay, customMat, orientCylinderSegment, pbrMat } from '../../core/rigs3d_helpers.js';
 
 function niceTrackTick(worldSpan, pixelSpan) {
@@ -27,25 +28,51 @@ function drawTimingStraight(lab, left, right, y, depth, stripe) {
   const end = lab.toScreen(right, y - depth);
   const w = end.x - p.x;
   const h = end.y - p.y;
+  if (w <= 0 || h <= 0) return;
   ctx.save();
-  const asphalt = ctx.createLinearGradient(0, p.y, 0, end.y + 3);
-  asphalt.addColorStop(0, '#526164');
-  asphalt.addColorStop(0.13, '#293b3f');
-  asphalt.addColorStop(0.78, '#202d32');
-  asphalt.addColorStop(1, '#101b20');
-  ctx.fillStyle = '#10191c';
-  ctx.fillRect(p.x + 2, p.y + 3, w, h + 3);
+  // Dual soft contact shadow beneath straightaway
+  ctx.fillStyle = lab.isDark ? 'rgba(2, 6, 23, 0.34)' : 'rgba(15, 23, 42, 0.10)';
+  ctx.fillRect(p.x + 2, end.y, w, 5);
+  ctx.fillStyle = lab.isDark ? 'rgba(2, 6, 23, 0.22)' : 'rgba(15, 23, 42, 0.06)';
+  ctx.fillRect(p.x + 4, end.y + 4, w - 4, 4);
+
+  const asphalt = ctx.createLinearGradient(0, p.y, 0, end.y);
+  asphalt.addColorStop(0, '#4d5d63');
+  asphalt.addColorStop(0.14, '#293b3f');
+  asphalt.addColorStop(0.76, '#1c282d');
+  asphalt.addColorStop(1, '#0f191e');
   ctx.fillStyle = asphalt;
   ctx.fillRect(p.x, p.y, w, h);
+
+  // Specular top edge & subtle lower shoulder
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.fillRect(p.x, p.y, w, 1);
   ctx.fillStyle = stripe;
-  ctx.fillRect(p.x, p.y + 0.5, w, 1);
+  ctx.fillRect(p.x, p.y + 1, w, 1.2);
   ctx.globalAlpha = 0.65;
-  ctx.fillRect(p.x, end.y - 1, w, 1);
-  const flag = Math.min(4, h / 4);
+  ctx.fillRect(p.x, end.y - 1.2, w, 1.2);
+  ctx.globalAlpha = 1;
+
+  // Crisp dashed center lane marking
+  if (h >= 10) {
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.28)';
+    ctx.lineWidth = Math.max(1, h * 0.08);
+    ctx.setLineDash([10, 12]);
+    ctx.beginPath();
+    ctx.moveTo(p.x + 26, p.y + h * 0.5);
+    ctx.lineTo(end.x - 26, p.y + h * 0.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Start / finish checkered gates
+  const flag = Math.min(4.2, h / 4);
   for (const x of [p.x + 9, end.x - 9 - 3 * flag]) {
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.28)';
+    ctx.fillRect(x - 1, p.y, 3 * flag + 2, h);
     for (let col = 0; col < 3; col++) {
       for (let row = 0; row < 4; row++) {
-        ctx.fillStyle = (col + row) % 2 ? '#192428' : '#f4f5ec';
+        ctx.fillStyle = (col + row) % 2 ? '#192428' : '#f8fafc';
         ctx.fillRect(x + col * flag, p.y + row * flag, flag, flag);
       }
     }
@@ -61,22 +88,43 @@ function drawDynamicsRail(lab, left, right, deck, depth) {
   const h = end.y - p.y;
   if (w <= 0 || h <= 0) return;
   ctx.save();
+  // Soft studio contact shadow beneath rail extrusion
+  ctx.fillStyle = lab.isDark ? 'rgba(2, 6, 23, 0.36)' : 'rgba(15, 23, 42, 0.11)';
+  ctx.fillRect(p.x + 2, end.y, w - 4, 4.5);
+  ctx.fillStyle = lab.isDark ? 'rgba(2, 6, 23, 0.20)' : 'rgba(15, 23, 42, 0.06)';
+  ctx.fillRect(p.x + 5, end.y + 4, w - 10, 3.5);
+
   const aluminum = ctx.createLinearGradient(0, p.y, 0, end.y);
-  aluminum.addColorStop(0, '#e0e8e8');
-  aluminum.addColorStop(0.16, '#91a5aa');
+  aluminum.addColorStop(0, '#eef3f4');
+  aluminum.addColorStop(0.14, '#9fb1b6');
   aluminum.addColorStop(0.32, '#394e56');
-  aluminum.addColorStop(0.55, '#23353c');
-  aluminum.addColorStop(0.69, '#879aa0');
-  aluminum.addColorStop(1, '#416068');
-  ctx.fillStyle = '#142128';
-  ctx.fillRect(p.x, p.y + 4, w, h + 2);
+  aluminum.addColorStop(0.56, '#1f3037');
+  aluminum.addColorStop(0.70, '#8ea1a7');
+  aluminum.addColorStop(1, '#3d5860');
   ctx.fillStyle = aluminum;
   ctx.fillRect(p.x, p.y, w, h);
-  ctx.fillStyle = '#c9a675';
-  ctx.fillRect(p.x, p.y + h * 0.75, w, 1);
+
+  // Recessed dovetail channel & fine specular top bevel
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+  ctx.fillRect(p.x, p.y, w, 1);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+  ctx.fillRect(p.x + 4, p.y + h * 0.40, w - 8, Math.max(1.5, h * 0.18));
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.18)';
+  ctx.fillRect(p.x + 4, p.y + h * 0.58, w - 8, 0.9);
+
+  // Warm brass witness guide stripe
+  ctx.fillStyle = '#d4af77';
+  ctx.fillRect(p.x, p.y + h * 0.74, w, 1.1);
+
+  // Laser-etched vernier sub-ticks & mounting slots
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.42)';
+  for (let x = p.x + 8; x < end.x - 6; x += 7) {
+    const major = Math.round((x - p.x) / 7) % 5 === 0;
+    ctx.fillRect(x, p.y + h * 0.75, 0.9, major ? Math.max(2, h * 0.20) : Math.max(1, h * 0.11));
+  }
   ctx.fillStyle = '#142128';
   for (let x = p.x + 13; x < end.x - 8; x += 21) {
-    ctx.fillRect(x, p.y + h * 0.26, 3, Math.max(1, h * 0.19));
+    ctx.fillRect(x, p.y + h * 0.25, 3, Math.max(1, h * 0.18));
   }
   ctx.restore();
 }
@@ -160,6 +208,17 @@ export const GRADE10_KINEMATICS = [
       const inset = 11 * u;
       lab.setView((trackMin + trackMax) * 0.5, 4 * u, span + 2 * inset, 'm');
       lab.drawStudioBay({ mode: 'mechanics' });
+      {
+        const pC = lab.toScreen((trackMin + trackMax) * 0.5, 8 * u);
+        const spotR = Math.max(120, lab.width * 0.48);
+        ctx.save();
+        const spot = ctx.createRadialGradient(pC.x, pC.y - 40, 16, pC.x, pC.y, spotR);
+        spot.addColorStop(0, lab.isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(14, 165, 233, 0.08)');
+        spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = spot;
+        ctx.fillRect(0, 0, lab.width, lab.height);
+        ctx.restore();
+      }
       // Each lane has its own timing strip, with the same world origin on both lanes.
       drawTimingStraight(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, 0, 4.8 * u, '#77c9ee');
       drawTimingStraight(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, upper, 4.8 * u, '#f5a781');
@@ -225,7 +284,10 @@ export const GRADE10_KINEMATICS = [
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Flag top
+        // Flag top with soft glow beacon
+        ctx.save();
+        ctx.shadowColor = PALETTE.emerald;
+        ctx.shadowBlur = 10;
         ctx.fillStyle = PALETTE.emerald;
         ctx.beginPath();
         ctx.moveTo(pmTop.x, pmTop.y);
@@ -233,6 +295,7 @@ export const GRADE10_KINEMATICS = [
         ctx.lineTo(pmTop.x, pmTop.y + 11);
         ctx.closePath();
         ctx.fill();
+        ctx.restore();
 
         lab.queueLabel('x_k', xMeet, 32 * u, { color: PALETTE.emerald });
       }
@@ -240,9 +303,35 @@ export const GRADE10_KINEMATICS = [
 
       const size = 15.6 * u;
       const height = 5.8 * u;
-      lab.drawCart(xA, 0, size, height, { style: 'road', color: PALETTE.blue, label: 'A', travel: xA, facing: state.vA });
-      lab.drawCart(xB, upper, size, height, { style: 'road', color: PALETTE.red, label: 'B',
-        travel: xB - state.xB0, facing: state.vB });
+      const drawRoadCar = (wx, wy, sprite, facing, tag, badgeCol, travelVal) => {
+        const p = lab.toScreen(wx, wy);
+        const targetW = clamp(size * lab.scale * 1.28, 62, 132);
+        const drawn = drawSimSprite(ctx, sprite, p.x, p.y + 1, targetW, {
+          maxH: clamp(height * lab.scale * 1.45, 24, 56),
+          anchorY: 'bottom',
+          flipX: facing < 0,
+          shadow: true,
+          shadowBlur: 7,
+          shadowOffsetY: 2
+        });
+        if (!drawn) {
+          lab.drawCart(wx, wy, size, height, { style: 'road', color: badgeCol, label: tag, travel: travelVal, facing });
+        } else if (tag) {
+          ctx.save();
+          ctx.fillStyle = badgeCol;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y - drawn.h - 8, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 9.5px Outfit, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tag, p.x, p.y - drawn.h - 7.5);
+          ctx.restore();
+        }
+      };
+      drawRoadCar(xA, 0, 'ev_car', state.vA, 'A', PALETTE.blue, xA);
+      drawRoadCar(xB, upper, 'sports_car_red', state.vB, 'B', PALETTE.red, xB - state.xB0);
       lab.registerHandle('xB0_drag', xB, upper, (wx) => {
         state.xB0 = clamp(Math.round((wx - state.vB * t) / 2) * 2, 10, 80);
         state.simT = 0;
@@ -319,7 +408,7 @@ export const GRADE10_KINEMATICS = [
     grade: 10,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'İvme ve Hız Değişimi (Bir Boyutta Sabit İvmeli Hareket)',
+    title: 'İvme ve Hız Değişimi',
     skill: 'FBAB8 • Deneysel Veri ve Eğim Analizi',
     outcome: 'Sabit ivmeli doğrusal harekette konum-zaman, hız-zaman ve ivme-zaman denklemlerini ve grafiklerini ilişkilendirir.',
     context: 'Bir elektrikli aracın kalkış ivmelenmesini veya frenleme sırasında yavaşlayıp durmasını eşit zaman aralıklı konum izleriyle incelemek.',
@@ -374,6 +463,17 @@ export const GRADE10_KINEMATICS = [
       lab.setView(center, 1.5 * u, span + 28 * u, 'm');
       lab.drawStudioBay({ mode: 'mechanics' });
       const { ctx, colors: c } = lab;
+      {
+        const pC = lab.toScreen(center, 6 * u);
+        const spotR = Math.max(120, lab.width * 0.46);
+        ctx.save();
+        const spot = ctx.createRadialGradient(pC.x, pC.y - 36, 14, pC.x, pC.y, spotR);
+        spot.addColorStop(0, lab.isDark ? 'rgba(99, 102, 241, 0.13)' : 'rgba(79, 70, 229, 0.08)');
+        spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = spot;
+        ctx.fillRect(0, 0, lab.width, lab.height);
+        ctx.restore();
+      }
       drawDynamicsRail(lab, trackLeft, trackRight, 0, 4.8 * u);
       ctx.save();
 
@@ -511,12 +611,24 @@ export const GRADE10_KINEMATICS = [
       lab.queueLabel(regime, center, 28 * u, { color: regimeColor });
       ctx.restore();
 
-      lab.drawCart(x, 0, 16 * u, 6.1 * u, {
-        style: 'road',
-        color: PALETTE.indigo,
-        travel: x,
-        facing: Math.abs(v) > 0.05 ? v : (state.v0 || 1)
+      const pCar = lab.toScreen(x, 0);
+      const carFace = Math.abs(v) > 0.05 ? v : (state.v0 || 1);
+      const carDrawn = drawSimSprite(ctx, 'sports_car_red', pCar.x, pCar.y + 1, clamp(16 * u * lab.scale * 1.28, 66, 138), {
+        maxH: clamp(6.1 * u * lab.scale * 1.45, 26, 58),
+        anchorY: 'bottom',
+        flipX: carFace < 0,
+        shadow: true,
+        shadowBlur: 7,
+        shadowOffsetY: 2
       });
+      if (!carDrawn) {
+        lab.drawCart(x, 0, 16 * u, 6.1 * u, {
+          style: 'road',
+          color: PALETTE.indigo,
+          travel: x,
+          facing: carFace
+        });
+      }
       lab.queueLabel('x = 0', 0, 14.5 * u, { color: PALETTE.blue });
 
       // Live velocity & acceleration vectors
@@ -605,7 +717,7 @@ export const GRADE10_KINEMATICS = [
     grade: 11,
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
-    title: 'Serbest Düşme (h–t ve v–t Analizi)',
+    title: 'Serbest Düşme',
     skill: 'FBAB7 • Deney Tasarlama ve Zamanlama',
     outcome: 'Hava direncinin ihmal edildiği bir ortamda düşme hareketini ölçümlerle inceler.',
     context: 'Galileo’nun düşme deneyini fotokapı sensörleriyle tekrarla. Farklı kütlelerdeki cisimlerin geçişlerini incele.',
@@ -639,8 +751,8 @@ export const GRADE10_KINEMATICS = [
       }
     ],
     presets: [
-      { label: 'Varsayılan (10 m/s²)', values: { H: 45, h1: 30, h2: 10, g: 10.0 } },
-      { label: 'Dünya Gerçek (9,81)', values: { H: 45, h1: 30, h2: 10, g: 9.81 } },
+      { label: 'Varsayılan', values: { H: 45, h1: 30, h2: 10, g: 10.0 } },
+      { label: 'Dünya Gerçek', values: { H: 45, h1: 30, h2: 10, g: 9.81 } },
       { label: 'Ay Yüzeyi', values: { H: 45, h1: 30, h2: 10, g: 1.62 } }
     ],
     probe: {
@@ -691,11 +803,21 @@ export const GRADE10_KINEMATICS = [
       // Rubberized shock-absorbing landing mat at x = 0
       const pPadL = lab.toScreen(-5.2, 0.75);
       const pPadR = lab.toScreen(5.2, 0);
-      ctx.fillStyle = '#334155';
+      const padG = ctx.createLinearGradient(0, pPadL.y, 0, pPadR.y);
+      padG.addColorStop(0, '#475569');
+      padG.addColorStop(0.5, '#334155');
+      padG.addColorStop(1, '#1e293b');
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = padG;
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 1.4;
-      ctx.fillRect(pPadL.x, pPadL.y, pPadR.x - pPadL.x, pPadR.y - pPadL.y);
-      ctx.strokeRect(pPadL.x, pPadL.y, pPadR.x - pPadL.x, pPadR.y - pPadL.y);
+      ctx.beginPath();
+      ctx.roundRect(pPadL.x, pPadL.y, pPadR.x - pPadL.x, pPadR.y - pPadL.y, [4, 4, 1, 1]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
       // Yellow caution stripe, rubber impact ribs & optical bottom photogate sensor
       ctx.strokeStyle = PALETTE.amber;
       ctx.lineWidth = 1.8;
@@ -711,13 +833,24 @@ export const GRADE10_KINEMATICS = [
       // Alt optik fotokapı alıcı-verici direkleri
       for (const sgn of [-1, 1]) {
         const pxG = lab.toScreen(sgn * 4.4, 0);
-        ctx.fillStyle = '#1e293b';
+        const pgG = ctx.createLinearGradient(pxG.x - 3, 0, pxG.x + 3, 0);
+        pgG.addColorStop(0, '#475569');
+        pgG.addColorStop(0.5, '#1e293b');
+        pgG.addColorStop(1, '#0f172a');
+        ctx.fillStyle = pgG;
         ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 1;
-        ctx.fillRect(pxG.x - 3, pxG.y - 18, 6, 18);
-        ctx.strokeRect(pxG.x - 3, pxG.y - 18, 6, 18);
-        ctx.fillStyle = y <= 1.6 ? '#22c55e' : '#ef4444';
-        ctx.beginPath(); ctx.arc(pxG.x, pxG.y - 14, 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(pxG.x - 3.5, pxG.y - 19, 7, 19, [2.5, 2.5, 0, 0]);
+        ctx.fill();
+        ctx.stroke();
+        const ledColor = y <= 1.6 ? '#22c55e' : '#ef4444';
+        ctx.save();
+        ctx.fillStyle = ledColor;
+        ctx.shadowColor = ledColor;
+        ctx.shadowBlur = 7;
+        ctx.beginPath(); ctx.arc(pxG.x, pxG.y - 14, 2.1, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
 
       // Open timing tower. Separate upright columns keep the release and receiver visible.
@@ -748,11 +881,17 @@ export const GRADE10_KINEMATICS = [
       // Bolted tower base flange on bench + brass anchor bolts
       const pFlangeL = lab.toScreen(-17.8, 1.4);
       const pFlangeR = lab.toScreen(-6.2, 0);
-      ctx.fillStyle = c.metalDark;
-      ctx.fillRect(pFlangeL.x, pFlangeL.y, pFlangeR.x - pFlangeL.x, pFlangeR.y - pFlangeL.y);
+      const flG = ctx.createLinearGradient(0, pFlangeL.y, 0, pFlangeR.y);
+      flG.addColorStop(0, '#64748b');
+      flG.addColorStop(0.5, '#334155');
+      flG.addColorStop(1, '#0f172a');
+      ctx.fillStyle = flG;
       ctx.strokeStyle = c.metalLight;
       ctx.lineWidth = 1.4;
-      ctx.strokeRect(pFlangeL.x, pFlangeL.y, pFlangeR.x - pFlangeL.x, pFlangeR.y - pFlangeL.y);
+      ctx.beginPath();
+      ctx.roundRect(pFlangeL.x, pFlangeL.y, pFlangeR.x - pFlangeL.x, pFlangeR.y - pFlangeL.y, [3, 3, 1, 1]);
+      ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = '#eab308';
       for (const fFrac of [0.14, 0.86]) {
         ctx.beginPath();
@@ -895,17 +1034,27 @@ export const GRADE10_KINEMATICS = [
 
         // Photodiode detector housing on right
         const pDet = lab.toScreen(10.2, gt.h);
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = c.metalLight;
-        ctx.lineWidth = 1.4;
-        ctx.fillRect(pDet.x - 6, pDet.y - 9, 14, 18);
-        ctx.strokeRect(pDet.x - 6, pDet.y - 9, 14, 18);
+        const detDrawn = drawSimSprite(ctx, 'optical_receiver', pDet.x + 2, pDet.y, 26, {
+          maxH: 24,
+          anchorY: 'center',
+          flipX: true,
+          shadow: true,
+          shadowBlur: 6,
+          shadowOffsetY: 3
+        });
+        if (!detDrawn) {
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = c.metalLight;
+          ctx.lineWidth = 1.4;
+          ctx.fillRect(pDet.x - 6, pDet.y - 9, 14, 18);
+          ctx.strokeRect(pDet.x - 6, pDet.y - 9, 14, 18);
+        }
         // Glowing trigger LED on detector housing
         ctx.fillStyle = color;
         ctx.shadowColor = color;
         ctx.shadowBlur = 7;
         ctx.beginPath();
-        ctx.arc(pDet.x + 2, pDet.y, 2.8, 0, Math.PI * 2);
+        ctx.arc(pDet.x + 2, pDet.y - 7, 2.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
 
@@ -924,7 +1073,17 @@ export const GRADE10_KINEMATICS = [
 
         // Crisp core laser beam & anodized laser emitter housing
         lab.drawLightRay(-7.2, gt.h, 9.6, gt.h, { color, chevron: false });
-        lab.drawLaserHousing(-8.0, gt.h, 0, color);
+        const pEmit = lab.toScreen(-8.0, gt.h);
+        const emitDrawn = drawSimSprite(ctx, 'laser_emitter', pEmit.x, pEmit.y, 32, {
+          maxH: 20,
+          anchorY: 'center',
+          shadow: true,
+          shadowBlur: 6,
+          shadowOffsetY: 3
+        });
+        if (!emitDrawn) {
+          lab.drawLaserHousing(-8.0, gt.h, 0, color);
+        }
         lab.registerHandle(idx === 0 ? 'h1_drag' : 'h2_drag', 10.2, gt.h, (_wx, wy) => {
           if (idx === 0) {
             state.h1 = clamp(Math.round(wy), 5, Math.min(55, state.H - 2));
@@ -953,7 +1112,16 @@ export const GRADE10_KINEMATICS = [
       ctx.fill();
       ctx.restore();
 
-      lab.drawMechanicsBody(0, y + radius, radius);
+      const pBall = lab.toScreen(0, y + radius);
+      const ballDrawn = drawSimSprite(ctx, 'chrome_sphere', pBall.x, pBall.y, rPx * 2.12, {
+        anchorY: 'center',
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
+      });
+      if (!ballDrawn) {
+        lab.drawMechanicsBody(0, y + radius, radius);
+      }
       lab.registerHandle('H_drag', 0, H + radius, (_wx, wy) => {
         state.H = clamp(Math.round(wy), 15, 60);
         state.h1 = Math.min(state.h1, state.H - 2);
@@ -1017,7 +1185,7 @@ export const GRADE10_KINEMATICS = [
     theme: 'Kuvvet ve Hareket',
     mode: '2d',
     supports3D: true,
-    title: 'İki Boyutta Sabit İvmeli Hareket (Yatay İlk Hız)',
+    title: 'İki Boyutta Sabit İvmeli Hareket: Yatay İlk Hız',
     skill: 'FBAB8 • İki Boyutta Hareketin Bağımsızlığı',
     outcome: 'Yalnızca yer çekimi etkisindeki hareketi yatayda sabit hızlı ve düşeyde sabit ivmeli hareketin bileşimi olarak modeller.',
     context: 'Aynı yükseklikten biri yatay ilk hızla harekete başlayan (A), diğeri serbest bırakılan (B) iki kürenin düşey konumlarını ve yere ulaşma zamanlarını karşılaştırın.',
@@ -1040,8 +1208,8 @@ export const GRADE10_KINEMATICS = [
       { id: 'g', label: 'Yer Çekimi', min: 1.6, max: 15, step: 0.01, default: 10.0, unit: 'm/s²' }
     ],
     presets: [
-      { label: 'Yatay İlk Hız', values: { v0x: 18, H: 35, g: 9.8 } },
-      { label: 'Uzak Menzil', values: { v0x: 30, H: 35, g: 9.8 } },
+      { label: 'Yatay İlk Hız', values: { v0x: 18, H: 35, g: 10 } },
+      { label: 'Uzak Menzil', values: { v0x: 30, H: 35, g: 10 } },
       { label: 'Alçak Kule', values: { v0x: 20, H: 20, g: 10 } }
     ],
     probe: {
@@ -1073,8 +1241,12 @@ export const GRADE10_KINEMATICS = [
     render2D(lab, state) {
       const tFlight = Math.sqrt((2 * state.H) / state.g);
       const R = state.v0x * tFlight;
-      const worldW = Math.max(95, R + 32);
-      lab.setView((R - 11) / 2, state.H * 0.48, worldW, '', state.H * 1.25 + 8);
+      // Reserve space for the complete velocity triangle at the landing point.
+      const vScale = .42;
+      const worldW = Math.max(95, R + 32 + state.v0x * vScale);
+      const below = state.g * tFlight * vScale + worldW * .055;
+      const above = state.H + worldW * .075;
+      lab.setView((R + state.v0x * vScale - 11) / 2, (above - below) / 2, worldW, '', above + below);
       lab.drawStudioBay({ mode: 'mechanics' });
 
       const ctx = lab.ctx;
@@ -1298,7 +1470,6 @@ export const GRADE10_KINEMATICS = [
       }, { color: PALETTE.red, hint: 'v_0x', getValue: () => state.v0x });
 
       // Velocity vectors on A (v_x, v_y, v) and B (v_y)
-      const vScale = 0.42;
       lab.drawVector(xA, y, vx * vScale, 0, { color: PALETTE.red, label: 'v_x' });
       if (Math.abs(vy) > 0.4) {
         lab.drawVector(xA, y, 0, vy * vScale, { color: PALETTE.blue, label: 'v_y' });

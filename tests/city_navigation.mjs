@@ -29,7 +29,22 @@ for (const s of stations) {
   assert.ok(route.length > 0, s.id);
   assert.ok(route.every(([x, z]) => grid.tile(x, z) === 1));
   assert.deepEqual(route.at(-1), [s.x, s.z + 14]);
+  assert.deepEqual(grid.path(...route[1], s.x, s.z + 14), route.slice(1));
+  assert.deepEqual(grid.path(264, 29, s.x, s.z + 14), []);
 }
+assert.equal(new Set(stations.map((s) => s.district)).size, 8);
+for (const [x, z] of [
+  [265, 12],
+  [244, -39],
+  [270, 137]
+])
+  assert.equal(grid.tile(x, z), 1);
+for (const [x, z] of [
+  [264, 29],
+  [259, -76],
+  [272, 96]
+])
+  assert.equal(grid.tile(x, z), 0);
 const sample = createStopMeter(),
   environment = { gravity: 9.81, friction: 0.7 };
 const state = (speed, z, braking, impact = 0) => ({

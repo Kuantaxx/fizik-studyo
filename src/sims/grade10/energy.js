@@ -4,6 +4,7 @@
  */
 import { CONST, clamp, deg2rad, fmt, rk4Step, workbenchForces } from '../../core/math.js';
 import { PALETTE, drawRichText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 import { addContactAO, addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
 
 export const GRADE10_ENERGY = [
@@ -386,16 +387,17 @@ export const GRADE10_ENERGY = [
       { label: 'Yüksek Sürtünme', values: { h0: 3.6, m: 4, mu: 0.16 } }
     ],
     probe: {
-      question: 'Sürtünmesiz eğrisel bir rayda 3,2 m yükseklikten serbest bırakılan cismin en alt noktadaki (y = 0) sürati kaç m/s olur? (g = 9,81 m/s²)',
-      options: ['3,96 m/s', '6,34 m/s', '7,92 m/s', '15,85 m/s'],
+      question: 'Sürtünmesiz eğrisel bir rayda (g = 10 m/s²) 3,2 m yükseklikten serbest bırakılan cismin en alt noktadaki (y = 0) sürati kaç m/s olur?',
+      options: ['4,0 m/s', '6,4 m/s', '8,0 m/s', '16,0 m/s'],
       correct: 2,
-      explanation: 'Başlangıçtaki yer çekimi potansiyel enerjisi en alt noktada kinetik enerjiye dönüşür. mgh = ½mv² eşitliğinden v = √(2gh) ≈ 7,92 m/s bulunur. Kütle sonucu değiştirmez.'
+      explanation: 'Başlangıçtaki yer çekimi potansiyel enerjisi en alt noktada kinetik enerjiye dönüşür. mgh = ½mv² eşitliğinden v = √(2gh) = √(2×10×3,2) = 8,0 m/s bulunur. Kütle sonucu değiştirmez.'
     },
     onControlChange(state) {
       const alpha = 0.25;
       state.t = 0;
       state.x = -Math.sqrt(state.h0 / alpha);
       state.vx = 0;
+      state.finished = false;
       state.Etot = state.m * CONST.g * state.h0;
       state.trail = [];
     },
@@ -403,6 +405,7 @@ export const GRADE10_ENERGY = [
       state.alpha = 0.25;
       state.x = -Math.sqrt(state.h0 / (state?.alpha ?? 0.25));
       state.vx = 0;
+      state.finished = false;
       state.Etot = state.m * CONST.g * state.h0;
       state.trail = [];
     },
@@ -432,7 +435,9 @@ export const GRADE10_ENERGY = [
       for (let i = 0; i < sub; i++) {
         const next = rk4Step(yVec, 0, h, deriv);
         // Stop cleanly at rest if friction stops motion at bottom
-        if (mu > 0 && Math.abs(next[1]) < 1e-3 && Math.abs(2 * alpha * next[0]) <= mu) {
+        if (mu > 0 && Math.abs(2 * alpha * next[0]) <= mu &&
+            (Math.abs(next[1]) < 1e-3 || yVec[1] * next[1] < 0)) {
+          state.finished = true;
           yVec = [next[0], 0];
           break;
         }
@@ -607,7 +612,8 @@ export const GRADE10_ENERGY = [
         state.h0 = clamp(Math.round(wy * 5) / 5, 0.6, 4.0);
         state.x = -Math.sqrt(state.h0 / alpha);
         state.vx = 0;
-        state.Etot = state.m * CONST.g * state.h0;
+        state.finished = false;
+      state.Etot = state.m * CONST.g * state.h0;
         state.trail = [];
         if (state.syncUI) state.syncUI();
       }, { radius: 15, color: PALETTE.blue, hint: `h₀: ${state.h0}m` });
@@ -826,7 +832,18 @@ export const GRADE10_ENERGY = [
       ctx.fill();
       ctx.restore();
 
-      lab.drawMechanicsBody(bx, by, rBall, { color: PALETTE.emerald });
+      const skateDrawn = drawSimSprite(ctx, 'skateboarder', pContact.x, pContact.y + 1, clamp(rPx * 2.4, 34, 62), {
+        maxH: clamp(rPx * 3.8, 56, 98),
+        anchorY: 'bottom',
+        angle: Math.atan(-yp),
+        flipX: state.vx < -0.15,
+        shadow: true,
+        shadowBlur: 8,
+        shadowOffsetY: 3
+      });
+      if (!skateDrawn) {
+        lab.drawMechanicsBody(bx, by, rBall, { color: PALETTE.emerald });
+      }
 
       // Velocity vector tangent to track
       if (vMag > 0.25) {
@@ -1229,7 +1246,7 @@ export const GRADE10_ENERGY = [
         g.fillText(`Eᵢ ${fmt(Etherm, 1)} J`, 352, 52);
         g.font = '500 26px system-ui';
         g.fillStyle = '#cbd5e1';
-        g.fillText(`Toplam  E = ${fmt(Etot, 1)} J   ·   v = ${fmt(v, 2)} m/s`, 18, 102);
+        g.fillText(`Toplam  E = ${fmt(Etot, 1)} J   ·   v = ${fmt(v, 2)} m/s`, 18, 102, 476);
       });
     },
     render3D(vp, state) {

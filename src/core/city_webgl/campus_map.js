@@ -1,10 +1,15 @@
+import { waterfront, quayEast } from './district_layout.js';
 // Project the static campus once onto a 1 m walking grid. Ground, water and walls
 // share the same coordinates for routing and close-range collision queries.
 export function campusMap(T, root, walls) {
-  const W = 464,
+  const W = quayEast + 210,
     H = 396,
     cells = new Uint8Array(W * H);
-  const index = (x, z) => Math.round(x) + 207 + (Math.round(z) + 217) * W;
+  const index = (x, z) => {
+    const col = Math.round(x) + 207,
+      row = Math.round(z) + 217;
+    return col < 0 || col >= W || row < 0 || row >= H ? -1 : col + row * W;
+  };
   const tile = (x, z) => cells[index(x, z)];
   const a = new T.Vector3(),
     b = a.clone(),
@@ -76,11 +81,20 @@ export function campusMap(T, root, walls) {
     for (let z = Math.ceil(t); z <= b; z++)
       cells.fill(val, index(Math.ceil(l), z), index(Math.floor(r), z) + 1);
   }
-  fill(189, 253, -179, 149, 1);
+  for (const [l, r, t, b] of waterfront) fill(l, r, t, b, 1);
   fill(126, 190, 23, 33, 1);
-  fill(211, 231, -197, -178, 1);
+  fill(216, 226, -215, -178, 1);
+  fill(175, 226, 151, 161, 1);
+  fill(175, 185, 67, 161, 1);
+  fill(122, 185, 67, 77, 1);
   for (const w of walls)
-    fill(Math.max(-205, w.left), Math.min(254, w.right), Math.max(-215, w.top), Math.min(175, w.bottom), 2);
+    fill(
+      Math.max(-205, w.left),
+      Math.min(quayEast, w.right),
+      Math.max(-215, w.top),
+      Math.min(175, w.bottom),
+      2
+    );
   // Static obstacles have a second, coarser spatial index. Keep the exact
   // collider list for the quay. In the campus only scan nearby wall spans.
   const spans = [];
@@ -125,39 +139,43 @@ export function campusMap(T, root, walls) {
         }
     return [221, 100];
   }
-  let lastKey, lastRoute;
+  // One reverse search per destination. Reuse the flood-fill queue and
+  // trace the current walk without reallocating the grid at every step.
+  const next = new Int32Array(cells.length);
+  let destination = -1,
+    lastOrigin = -1,
+    lastRoute = [];
   function path(x, z, tx, tz) {
-    const key = index(x, z) + cells.length * index(tx, tz);
-    if (lastKey === key) return lastRoute;
-    lastKey = key;
-    lastRoute = search(x, z, tx, tz);
-    return lastRoute;
-  }
-  function search(x, z, tx, tz) {
-    const from = index(x, z),
-      to = index(tx, tz),
-      q = new Int32Array(cells.length),
-      prev = new Int32Array(cells.length);
-    let read = 0,
-      end = 1;
-    q[0] = from;
-    prev[from] = -1;
-    while (read < end) {
-      const i = q[read++];
-      if (i === to) {
-        const points = [];
-        for (let j = i; j !== -1; j = prev[j]) points.push([(j % W) - 207, Math.floor(j / W) - 217]);
-        return points.reverse();
-      }
-      for (const delta of moves) {
-        const j = i + delta;
-        if (cells[j] === 1 && !prev[j]) {
-          prev[j] = i;
-          q[end++] = j;
+    const origin = index(x, z),
+      target = index(tx, tz);
+    if (origin < 0 || target < 0 || cells[target] !== 1) return [];
+    if (target !== destination) {
+      next.fill(-1);
+      queue[0] = target;
+      next[target] = target;
+      let size = 1;
+      for (let i = 0; i < size; i++) {
+        const current = queue[i];
+        for (const delta of moves) {
+          const neighbor = current + delta;
+          if (cells[neighbor] !== 1 || next[neighbor] !== -1) continue;
+          next[neighbor] = current;
+          queue[size++] = neighbor;
         }
       }
+      destination = target;
+      lastOrigin = -1;
     }
-    return [];
+    if (lastOrigin === origin) return lastRoute;
+    lastOrigin = origin;
+    lastRoute = [];
+    // Orbit targets can lie inside an exhibit. Only draw reachable paths.
+    if (next[origin] === -1) return lastRoute;
+    for (let i = origin; ; i = next[i]) {
+      lastRoute.push([(i % W) - 207, Math.floor(i / W) - 217]);
+      if (i === target) break;
+    }
+    return lastRoute;
   }
   return { tile, path, nearby, safeStart };
 }

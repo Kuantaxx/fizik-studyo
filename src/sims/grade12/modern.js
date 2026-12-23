@@ -6,6 +6,7 @@ import { ATOM_STRUCTURE_SIM } from './atomic_structure.js';
 import { CONST, clamp, fmt, wavelengthToColor } from '../../core/math.js';
 import { addContactAO, addDialGauge, addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
+import { drawSimSprite } from '../realistic_sprites.js';
 
 const METALS = {
   Cs: { name: 'Sezyum (Cs)', W0: 2.14, color: '#eab308' },
@@ -133,11 +134,11 @@ export const GRADE12_MODERN = [
       }
     ],
     presets: [
-      { label: 'Kızıl Fırın (1800 K)', values: { T: 1800, modelModu: 'karsilastir' } },
-      { label: 'Akkor Filaman (3000 K)', values: { T: 3000, modelModu: 'karsilastir' } },
-      { label: 'Güneş Yüzeyi (5800 K)', values: { T: 5800, modelModu: 'karsilastir' } },
-      { label: 'Mavi Yıldız (8000 K)', values: { T: 8000, modelModu: 'karsilastir' } },
-      { label: 'Fotoelektrik Bağlantısı (Na)', values: { lesson: 'photoelectric', T: 5800, modelModu: 'karsilastir', targetMetal: 'Na' } }
+      { label: 'Kızıl Fırın', values: { T: 1800, modelModu: 'karsilastir' } },
+      { label: 'Akkor Filaman', values: { T: 3000, modelModu: 'karsilastir' } },
+      { label: 'Güneş Yüzeyi', values: { T: 5800, modelModu: 'karsilastir' } },
+      { label: 'Mavi Yıldız', values: { T: 8000, modelModu: 'karsilastir' } },
+      { label: 'Fotoelektrik Bağlantısı', values: { lesson: 'photoelectric', T: 5800, modelModu: 'karsilastir', targetMetal: 'Na' } }
     ],
     probe: {
       question: 'Bir siyah cisim oyuk fırınının sıcaklığı 2500 K’den 6000 K’ye çıkarıldığında ışıma tayfında ne gözlenir?',
@@ -183,12 +184,18 @@ export const GRADE12_MODERN = [
       const furT = furP.y - furH * 0.5;
       const legW = Math.max(6, furW * 0.08);
       const legH = Math.max(8, furH * 0.14);
+      // Grounded soft contact shadow under furnace isolation feet
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(furP.x, furT + furH + legH - 1, furW * 0.44, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       // Steel isolation feet beneath furnace housing
       for (const sgn of [-1, 1]) {
         const lx = furP.x + sgn * furW * 0.31 - legW * 0.5;
         const lg = ctx.createLinearGradient(lx, 0, lx + legW, 0);
         lg.addColorStop(0, '#334155');
-        lg.addColorStop(0.4, '#94a3b8');
+        lg.addColorStop(0.4, '#cbd5e1');
         lg.addColorStop(1, '#0f172a');
         ctx.fillStyle = lg;
         ctx.fillRect(lx, furT + furH - 1, legW, legH);
@@ -198,7 +205,7 @@ export const GRADE12_MODERN = [
 
       // Ceramic insulated outer furnace housing
       const furGrad = ctx.createLinearGradient(furL, furT, furL + furW, furT + furH);
-      furGrad.addColorStop(0, '#475569');
+      furGrad.addColorStop(0, '#526074');
       furGrad.addColorStop(0.45, '#1e293b');
       furGrad.addColorStop(1, '#09090b');
       ctx.fillStyle = furGrad;
@@ -208,8 +215,14 @@ export const GRADE12_MODERN = [
       ctx.roundRect(furL, furT, furW, furH, 12);
       ctx.fill();
       ctx.stroke();
-      // Subtle recessed inner bezel bevel & corner bolts
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      // Subtle recessed inner bezel bevel, top specular gleam & radial-shaded corner bolts
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(furL + 12, furT + 1.5);
+      ctx.lineTo(furL + furW - 12, furT + 1.5);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(furL + 4, furT + 4, Math.max(4, furW - 8), Math.max(4, furH - 8), 9);
@@ -220,10 +233,20 @@ export const GRADE12_MODERN = [
         [furL + 10, furT + furH - 10],
         [furL + furW - 10, furT + furH - 10]
       ]) {
-        ctx.fillStyle = '#94a3b8';
+        const boltG = ctx.createRadialGradient(bx - 0.8, by - 0.8, 0.4, bx, by, 2.8);
+        boltG.addColorStop(0, '#f1f5f9');
+        boltG.addColorStop(0.6, '#64748b');
+        boltG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = boltG;
         ctx.beginPath();
-        ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
+        ctx.arc(bx, by, 2.6, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(bx - 1.5, by - 0.6);
+        ctx.lineTo(bx + 1.5, by + 0.6);
+        ctx.stroke();
       }
 
       // Cutaway refractory ceramic brick ring surrounding spherical Hohlraum cavity
@@ -988,7 +1011,7 @@ export const GRADE12_MODERN = [
     grade: 12,
     theme: 'Madde ve Doğası',
     mode: '2d',
-    title: 'Fotoelektrik Etki ve Foton (Fotoelektrik Olay)',
+    title: 'Fotoelektrik Etki ve Foton',
     skill: 'FBAB7 • Deney Tasarımı',
     outcome: 'Metal yüzeyden elektron sökülmesi için eşik dalga boyu/frekansını, maksimum kinetik enerjiyi ve kesme gerilimini deneysel olarak analiz eder.',
     context: 'Güneş panelleri, fotoselli kapılar ve dijital kamera sensörleri ışığın tanecikli foton doğasına dayanan fotoelektrik olayla çalışır.',
@@ -1017,13 +1040,13 @@ export const GRADE12_MODERN = [
           { value: 'Pt', label: 'Platin (W₀ = 5,65 eV)' }
         ]
       },
-      { id: 'lambda', label: 'Dalga Boyu (λ)', min: 180, max: 680, step: 5, default: 360, unit: 'nm' },
+      { id: 'lambda', label: 'Dalga Boyu', min: 180, max: 680, step: 5, default: 360, unit: 'nm' },
       { id: 'intensity', label: 'Işık Şiddeti', min: 0, max: 100, step: 5, default: 60, unit: '%' },
       { id: 'voltage', label: 'Üreteç Gerilimi', min: -4.0, max: 4.0, step: 0.1, default: 0.0, unit: 'V' }
     ],
     presets: [
       { label: 'Sodyum – Morötesi', values: { metal: 'Na', lambda: 340, intensity: 70, voltage: 0.0 } },
-      { label: 'Eşik Altı (Kırmızı)', values: { metal: 'Na', lambda: 620, intensity: 100, voltage: 0.0 } },
+      { label: 'Eşik Altı', values: { metal: 'Na', lambda: 620, intensity: 100, voltage: 0.0 } },
       { label: 'Kesme Gerilimi', values: { metal: 'Cs', lambda: 320, intensity: 80, voltage: -1.8 } }
     ],
     probe: {
@@ -1432,7 +1455,7 @@ export const GRADE12_MODERN = [
       { label: 'Kapı: Işın Açık', values: { uygulama: 'kapi', isikSiddeti: 85, lambdaNm: 650, engelKonum: 1.8 } },
       { label: 'Kapı: Işın Kesildi', values: { uygulama: 'kapi', isikSiddeti: 85, lambdaNm: 650, engelKonum: 0.0 } },
       { label: 'Güneş Paneli', values: { uygulama: 'gunes', isikSiddeti: 95, lambdaNm: 520, engelKonum: 1.8 } },
-      { label: 'Sokak Lambası (Gece)', values: { uygulama: 'lamba', isikSiddeti: 20, lambdaNm: 560, engelKonum: 1.8 } }
+      { label: 'Sokak Lambası', values: { uygulama: 'lamba', isikSiddeti: 20, lambdaNm: 560, engelKonum: 1.8 } }
     ],
     probe: {
       question: 'Otomatik fotoselli bir sokak aydınlatması gündüz kapalı kalıp hava karardığında kendiliğinden yanmaktadır. Bu sistemde ışık şiddeti eşik değerin altına düştüğünde ne olur?',
@@ -1560,18 +1583,35 @@ export const GRADE12_MODERN = [
         // Optical emitter on left post (-3.4) & photocell receiver on right post (+3.4)
         lab.drawBlock(-3.41, (beamY + benchY) / 2, 0.13, beamY - benchY, { color: '#38535e' });
         lab.drawBlock(3.55, (beamY + benchY) / 2, 0.13, beamY - benchY, { color: '#38535e' });
-        lab.drawLaserHousing(-3.50, beamY, 0, info.rayColor, clamp(lab.scale * 0.024, 0.45, 1));
+        const emitP = lab.toScreen(-3.62, beamY);
+        const emitSprite = drawSimSprite(ctx, 'laser_emitter', emitP.x, emitP.y, 52, {
+          maxH: 22,
+          shadow: true,
+          shadowBlur: 6,
+          shadowOffsetY: 2
+        });
+        if (!emitSprite) {
+          lab.drawLaserHousing(-3.50, beamY, 0, info.rayColor, clamp(lab.scale * 0.024, 0.45, 1));
+        }
 
         const recP = lab.toScreen(3.55, beamY);
-        ctx.save();
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = !info.doorShouldOpen ? PALETTE.emerald : PALETTE.red;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.roundRect(recP.x - 10, recP.y - 16, 20, 32, 4);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
+        const recSprite = drawSimSprite(ctx, 'optical_receiver', recP.x + 6, recP.y, 36, {
+          maxH: 36,
+          shadow: true,
+          shadowBlur: 6,
+          shadowOffsetY: 2
+        });
+        if (!recSprite) {
+          ctx.save();
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = !info.doorShouldOpen ? PALETTE.emerald : PALETTE.red;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(recP.x - 10, recP.y - 16, 20, 32, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
 
         // Laser beam stops at pedestrian barrier if blocked!
         const endX = info.blocked ? state.engelKonum - 0.38 : 3.42;
@@ -1591,14 +1631,25 @@ export const GRADE12_MODERN = [
           ctx.restore();
         }
 
-        // Draggable pedestrian/barrier block
+        // Draggable pedestrian/barrier
         const bx = state.engelKonum;
         const barrierTop = beamY + (0.72 - Math.abs(bx)) * 0.42;
         const by = (barrierTop + benchY) * 0.5;
-        lab.drawBlock(bx, by, 0.76, barrierTop - benchY, {
-          color: info.blocked ? PALETTE.amber : PALETTE.slate,
-          label: 'Engel'
+        const pWalk = lab.toScreen(bx, benchY);
+        const walkH = Math.max(54, (barrierTop - benchY) * lab.scale * 1.18);
+        const walkSprite = drawSimSprite(ctx, 'walker', pWalk.x, pWalk.y + 1, 0, {
+          targetH: walkH,
+          anchorY: 'bottom',
+          shadow: true,
+          shadowBlur: 8,
+          shadowOffsetY: 3
         });
+        if (!walkSprite) {
+          lab.drawBlock(bx, by, 0.76, barrierTop - benchY, {
+            color: info.blocked ? PALETTE.amber : PALETTE.slate,
+            label: 'Engel'
+          });
+        }
         lab.registerHandle('pedestrian_drag', bx, by, (wx) => {
           state.engelKonum = clamp(Math.round(wx * 10) / 10, -2.6, 2.6);
           if (state.syncUI) state.syncUI();
@@ -1669,33 +1720,42 @@ export const GRADE12_MODERN = [
         ctx.lineTo(pBase.x, pBase.y);
         ctx.stroke();
 
-        ctx.translate(pvP.x, pvP.y);
-        ctx.rotate(-0.38);
-        const pvGrad = ctx.createLinearGradient(-halfW, -halfH, halfW, halfH);
-        pvGrad.addColorStop(0, '#1e3a8a');
-        pvGrad.addColorStop(0.5, '#1d4ed8');
-        pvGrad.addColorStop(1, '#0f172a');
-        ctx.fillStyle = pvGrad;
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.roundRect(-halfW, -halfH, halfW * 2, halfH * 2, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        // Silicon wafer cell grid
-        ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
-        ctx.lineWidth = 1;
-        for (let cell = -2; cell <= 2; cell++) {
-          const gx = cell * halfW / 3;
+        const pvSprite = drawSimSprite(ctx, 'solar_panel_array', pvP.x, pBase.y + 2, halfW * 2.18, {
+          maxH: Math.max(72, pBase.y - pvP.y + halfH * 2.2),
+          anchorY: 'bottom',
+          shadow: true,
+          shadowBlur: 10,
+          shadowOffsetY: 4
+        });
+        if (!pvSprite) {
+          ctx.translate(pvP.x, pvP.y);
+          ctx.rotate(-0.38);
+          const pvGrad = ctx.createLinearGradient(-halfW, -halfH, halfW, halfH);
+          pvGrad.addColorStop(0, '#1e3a8a');
+          pvGrad.addColorStop(0.5, '#1d4ed8');
+          pvGrad.addColorStop(1, '#0f172a');
+          ctx.fillStyle = pvGrad;
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
-          ctx.moveTo(gx, -halfH + 2); ctx.lineTo(gx, halfH - 2);
+          ctx.roundRect(-halfW, -halfH, halfW * 2, halfH * 2, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Silicon wafer cell grid
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+          ctx.lineWidth = 1;
+          for (let cell = -2; cell <= 2; cell++) {
+            const gx = cell * halfW / 3;
+            ctx.beginPath();
+            ctx.moveTo(gx, -halfH + 2); ctx.lineTo(gx, halfH - 2);
+            ctx.stroke();
+          }
+          ctx.beginPath();
+          ctx.moveTo(-halfW + 3, 0);
+          ctx.lineTo(halfW - 3, 0);
           ctx.stroke();
         }
-        ctx.beginPath();
-        ctx.moveTo(-halfW + 3, 0);
-        ctx.lineTo(halfW - 3, 0);
-        ctx.stroke();
         ctx.restore();
 
         // Photon rays striking PV array
@@ -1771,14 +1831,24 @@ export const GRADE12_MODERN = [
         const poleTop = lab.toScreen(1.4, 2.15);
         const armTip = lab.toScreen(0.15, 2.15);
         ctx.save();
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 8;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(poleBase.x, poleBase.y);
-        ctx.lineTo(poleTop.x, poleTop.y);
-        ctx.lineTo(armTip.x, armTip.y);
-        ctx.stroke();
+        const poleH = Math.max(96, poleBase.y - poleTop.y + 18);
+        const lampSprite = drawSimSprite(ctx, 'street_lamp', (poleBase.x + armTip.x) * 0.5 + 12, poleBase.y + 2, 0, {
+          targetH: poleH,
+          anchorY: 'bottom',
+          shadow: true,
+          shadowBlur: 10,
+          shadowOffsetY: 3
+        });
+        if (!lampSprite) {
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(poleBase.x, poleBase.y);
+          ctx.lineTo(poleTop.x, poleTop.y);
+          ctx.lineTo(armTip.x, armTip.y);
+          ctx.stroke();
+        }
 
         // Photocell sensor dome on top of lamp housing
         ctx.fillStyle = info.lampOn ? PALETTE.cyan : PALETTE.amber;

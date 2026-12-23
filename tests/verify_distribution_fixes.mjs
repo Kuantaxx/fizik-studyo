@@ -50,22 +50,26 @@ globalThis.Audio = class {
   }
   pause() { this.abort?.(Error('Stopped')); }
 };
-let sim = ALL_SIMS.find(item => item.code === 'FİZ.9.2.6');
+let sim;
 const controller = () => createTurkishNarratorController({ getActiveSim: () => sim });
 const narrator = controller();
-assert.ok(await narrator.narrateExperiment());
-const chunks = [];
-while (calls.length) {
-  const item = calls.shift();
-  if (new URL(item.src, 'http://localhost').pathname.endsWith('.mp3')) continue;
-  chunks.push(new URL(item.src, 'http://localhost').searchParams.get('text'));
-  assert.ok(chunks.length < 20);
-  item.onended();
-  await new Promise(resolve => setImmediate(resolve));
+// Test degree pronunciation separately from a lesson exceeding the 650-character chunk limit.
+for (const code of ['FİZ.9.2.6', 'FİZ.12.4.7-rutherford']) {
+  sim = ALL_SIMS.find(item => item.code === code);
+  assert.ok(await narrator.narrateExperiment());
+  const chunks = [];
+  while (calls.length) {
+    const item = calls.shift();
+    if (new URL(item.src, 'http://localhost').pathname.endsWith('.mp3')) continue;
+    chunks.push(new URL(item.src, 'http://localhost').searchParams.get('text'));
+    assert.ok(chunks.length < 20);
+    item.onended();
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  assert.equal(chunks.join(' '), toSpokenTurkish(buildExperimentScript(sim)));
+  if (code === 'FİZ.9.2.6') assert.ok(chunks.some(chunk => chunk.includes('180 derece')));
+  else assert.ok(chunks.length > 1);
 }
-assert.ok(chunks.some(chunk => chunk.includes('180 derece')));
-assert.equal(chunks.join(' '), toSpokenTurkish(buildExperimentScript(sim)));
-assert.ok(chunks.length > 1);
 
 // D02. Cancel, close, and rapid replacement must not play a stale fallback.
 sim = ALL_SIMS[0];
@@ -216,6 +220,35 @@ with patch('socket.socket') as sock:
 
 // D08. Narrator micro-unit pronunciation, full-step scripts, and launcher security headers.
 assert.match(toSpokenTurkish('Kuvvet: 25 µN, Alan: 12 μT'), /mikronewton.*mikrotesla/);
+for (const [notation, speech] of [
+  ['0 J, 12 lm/W', '0 jul, 12 lümen bölü vat'],
+  ['9,81 m/s²', '9 virgül sekiz bir metre bölü saniye kare'],
+  ['1000 kg/m³', '1000 kilogram bölü metreküp'],
+  ['5 N·m, 20 N/m', '5 nüton metre, 20 nüton bölü metre'],
+  ['1,6 × 10⁻¹⁹ C', '1 virgül altı çarpı on üzeri eksi 19 kulon'],
+  ['3 x 10^8 m/s', '3 çarpı on üzeri 8 metre bölü saniye'],
+  ['2 μF, 3 kWh, 5 W/m²', '2 mikrofarad, 3 kilovat saat, 5 vat bölü metrekare'],
+  ['-10 °C', 'eksi 10 santigrat derece'],
+  ['α, He²⁺, θ₁, μₛ', 'alfa, iki artı yüklü helyum iyonu, teta bir, mü alt se'],
+  ['ΔI/Δt ≈ 0', 'akım değişiminin zaman aralığına oranı yaklaşık sıfır'],
+  ['E=mc²', 'enerji eşittir kütle çarpı ışık hızının karesi'],
+  ['V=I·R', 'gerilim eşittir akım çarpı direnç'],
+  ['F=m·a', 'kuvvet eşittir kütle çarpı ivme'],
+  ['x-t, v-t, a-t', 'konum zaman, hız zaman, ivme zaman'],
+  ['CO₂', 'karbondioksit']
+]) assert.equal(toSpokenTurkish(notation), speech, notation);
+for (const item of manifest) {
+  assert.doesNotMatch(item.text, /[₀-₉⁰¹²³⁴⁺⁻Δαθμ≈<>°=]|\b\d+\s*(?:lm\/W|J|m\/s|kWh)\b/u, item.file);
+}
+const exhibits = file => JSON.parse(execFileSync(process.execPath, ['scripts/exhibit_narration.mjs', file]));
+const museum = exhibits('assets/audio/museum/manifest.json');
+assert.match(museum.find(x => x.id === 'einstein').text, /enerji eşittir kütle çarpı ışık hızının karesi/);
+assert.match(museum.find(x => x.id === 'ohm').text, /gerilim eşittir akım çarpı direnç/);
+const tech = exhibits('assets/audio/ty100/manifest.json');
+assert.equal(new Set(tech.map(x => x.id)).size, 18);
+assert.match(tech.find(x => x.id === 'hurjet').text, /ses hızının 1 virgül dört katına ve yaklaşık on üç bin yedi yüz metre/);
+assert.match(tech.find(x => x.id === 'karapinar').text, /bin üç yüz elli megavat/);
+assert.match(tech.find(x => x.id === 'anadolu').text, /le dört yüz/);
 const sampleWithThreeSteps = ALL_SIMS.find(s => Array.isArray(s.steps) && s.steps.length >= 3 && !s.guide);
 assert.ok(sampleWithThreeSteps && buildExperimentScript(sampleWithThreeSteps).includes(sampleWithThreeSteps.steps[2]));
 const pardusLauncher = read('packaging/pardus/launcher.py');

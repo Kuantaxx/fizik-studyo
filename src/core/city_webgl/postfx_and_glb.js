@@ -207,9 +207,12 @@ export function createCityPostComposer(THREE, renderer, scene, camera) {
         vec3 hdr = (sceneCol + bloom * uBloomStrength) * uExposure;
         vec3 mapped = acesFilm(hdr);
 
-        // Subtle photographic saturation & S-curve contrast grading
+        // Subtle photographic saturation, coastal split-tone & S-curve contrast grading
         float g = luma(mapped);
         mapped = mix(vec3(g), mapped, uSaturation);
+        vec3 shadowTint = vec3(0.97, 0.99, 1.03);
+        vec3 hiTint = vec3(1.02, 1.00, 0.97);
+        mapped *= mix(shadowTint, hiTint, smoothstep(0.18, 0.82, g));
         mapped = clamp((mapped - 0.5) * uContrast + 0.5, 0.0, 1.0);
 
         // Gentle lens vignette
@@ -242,23 +245,23 @@ export function createCityPostComposer(THREE, renderer, scene, camera) {
 
   function setLightingMode(mode) {
     if (mode === 'night') {
-      brightUniforms.uThreshold.value = 0.78;
-      compUniforms.uBloomStrength.value = 0.48;
+      brightUniforms.uThreshold.value = 0.88;
+      compUniforms.uBloomStrength.value = 0.38;
       compUniforms.uExposure.value = 1.12;
       compUniforms.uSaturation.value = 1.12;
-      compUniforms.uVignette.value = 0.26;
-    } else if (mode === 'dusk') {
-      brightUniforms.uThreshold.value = 0.90;
-      compUniforms.uBloomStrength.value = 0.34;
-      compUniforms.uExposure.value = 1.06;
-      compUniforms.uSaturation.value = 1.10;
       compUniforms.uVignette.value = 0.22;
-    } else {
-      brightUniforms.uThreshold.value = 1.12;
-      compUniforms.uBloomStrength.value = 0.18;
+    } else if (mode === 'dusk') {
+      brightUniforms.uThreshold.value = 1.02;
+      compUniforms.uBloomStrength.value = 0.24;
       compUniforms.uExposure.value = 1.04;
-      compUniforms.uSaturation.value = 1.07;
-      compUniforms.uVignette.value = 0.14;
+      compUniforms.uSaturation.value = 1.09;
+      compUniforms.uVignette.value = 0.18;
+    } else {
+      brightUniforms.uThreshold.value = 1.35;
+      compUniforms.uBloomStrength.value = 0.08;
+      compUniforms.uExposure.value = 1.01;
+      compUniforms.uSaturation.value = 1.06;
+      compUniforms.uVignette.value = 0.10;
     }
   }
 
@@ -408,7 +411,11 @@ function parseGLBContainer(input) {
     const chunkData = new Uint8Array(bytes.buffer, bytes.byteOffset + offset + 8, chunkLen);
     if (chunkType === 0x4e4f534a) {
       const jsonText = new TextDecoder('utf-8').decode(chunkData).replace(/\0+$/, '');
-      gltf = JSON.parse(jsonText);
+      try {
+        gltf = JSON.parse(jsonText);
+      } catch (err) {
+        throw new Error(`Invalid JSON chunk in GLB: ${err?.message || err}`);
+      }
     } else if (chunkType === 0x004e4942) {
       binChunk = chunkData;
     }
@@ -518,12 +525,12 @@ export async function ensureLocalMeshoptDecoder() {
           script.remove?.();
           resolve(false);
         }
-      });
+      }, { once: true });
       script.addEventListener('error', () => {
         if (meshoptScriptUrl === src) { meshoptScriptPromise = null; meshoptScriptUrl = null; }
         script.remove?.();
         resolve(false);
-      });
+      }, { once: true });
       (document.head || document.documentElement).appendChild(script);
     });
   }

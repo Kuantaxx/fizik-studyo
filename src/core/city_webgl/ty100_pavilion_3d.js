@@ -3,13 +3,24 @@
  * The gallery combines walkable exhibits, educational GLB models and physics demonstrations.
  */
 import { NEW_TY100_PROJECTS } from './ty100_new_exhibits.js';
+import { createVersionedStorage } from './city_store.js';
+import {
+  TY100_CATEGORIES,
+  TY100_CHALLENGES,
+  TY100_COMPARISONS,
+  evaluateTy100Challenges,
+  buildComparisonHtml,
+  buildProjectChartSvg,
+  createTy100PhysicsOverlays
+} from './ty100_interactive_kit.js';
+import { mergeStaticSubtree } from './perf_optimizer.js';
 import { loadCityGLB } from './postfx_and_glb.js';
 import { createInteriorGameEnhancer, readInteriorGamepad } from './interior_game_enhancer.js';
 import { detectDevicePerfProfile } from './smartboard_and_touch.js';
 import { getThree } from '../three_loader.js';
 import { pickBestTurkishVoice, toSpokenTurkish } from '../turkish_narrator.js';
 
-const G_ACCEL = 9.81;
+const G_ACCEL = 10;
 const AUDIO_RATES = Object.freeze([0.85, 1, 1.15]);
 
 function resolveTy100AssetUrl(relPath) {
@@ -576,7 +587,7 @@ export const TY100_PROJECTS = Object.freeze([
     narration: 'MİLGEM projesinin beşinci gemisi ve ilk millî fırkateynimiz TCG İstanbul, 113,2 metre uzunluğa ve 3.100 ton deplasmana sahiptir. Denizde sürtünme ve dalga direnci hızın karesiyle arttığı için geminin hızını iki katına çıkarmak yaklaşık sekiz kat daha fazla tahrik gücü gerektirir. Entegre direğindeki CENK-S AESA radarı ise elektromanyetik dalgaların Doppler frekans kaymasından yararlanarak hedeflerin hızını ve yönünü anlık hesaplar.',
     storySteps: [
       { label: 'Genel Bakış', caption: 'Ocak 2024’te hizmete giren 3.100 tonluk İ-sınıfı millî fırkateyn TCG İstanbul.' },
-      { label: 'Küp Yasası (P ∝ v³)', caption: 'Hidrodinamik sürüklenme kuvveti v² ile arttığından, gereken motor gücü hızın küpüyle büyür.' },
+      { label: 'Küp Yasası', caption: 'Hidrodinamik sürüklenme kuvveti v² ile arttığından, gereken motor gücü hızın küpüyle büyür.' },
       { label: 'CENK-S AESA Radar', caption: '3 GHz elektromanyetik dalgalar hareketli hedeften yansırken f_d = 2vf₀/c kadar Doppler kaymasına uğrar.' },
       { label: 'Stealth Geometri', caption: 'Eğimli gövde panelleri gelen radar dalgalarını kaynağa geri döndürmeyip farklı açılara saçar.' }
     ],
@@ -1527,7 +1538,7 @@ const NEW_EXPERIMENTS = Object.freeze({
   yusufeli: {
     min: 40, max: 320, step: 20, initial: 160, label: 'Türbinden geçen su debisi', unit: 'm³/s',
     resultLabel: 'Örnek elektrik gücü', resultUnit: 'MW',
-    calculate: (flow) => 1000 * 9.81 * flow * 180 * 0.90 / 1e6,
+    calculate: (flow) => 1000 * 10 * flow * 180 * 0.90 / 1e6,
     note: 'Net düşü 180 m, verim %90 kabul edilir. Sonuç santralin anlık üretim verisi değildir.'
   },
   mikromobilite: {
@@ -1546,7 +1557,7 @@ const NEW_EXPERIMENTS = Object.freeze({
   surdtarim: {
     min: 0.5, max: 5, step: 0.5, initial: 2, label: 'Depo ile çıkış arasındaki yükseklik', unit: 'm',
     resultLabel: 'Örnek basınç farkı', resultUnit: 'kPa',
-    calculate: (height) => 9.81 * height,
+    calculate: (height) => 10 * height,
     note: 'Su yoğunluğu 1.000 kg/m³ kabul edilir. Hesap hidrostatik basınç farkını gösterir.'
   }
 });
@@ -5990,6 +6001,24 @@ export function createTy100Pavilion3D({
   let ataturkPhotoImg = null;
   const projectPins = new Map();
   const visitedProjects = new Set(Array.isArray(getVisitedProjects?.()) ? getVisitedProjects() : []);
+  const challengesStorage = createVersionedStorage('fizik_ty100_challenges_v1', {
+    version: 1,
+    fallback: () => []
+  });
+  const completedChallenges = new Set(challengesStorage.read());
+  const tyCalcs = {
+    computeToggMetrics,
+    computeKaanMetrics,
+    computeKizilelmaMetrics,
+    computeAnadoluMetrics,
+    computeAkkuyuMetrics,
+    computeCanakkaleMetrics,
+    computeTurksatMetrics,
+    computeKarapinarMetrics,
+    computeHurjetMetrics,
+    computeGokbeyMetrics,
+    computeTcgIstanbulMetrics
+  };
 
   let THREE = null;
   let scene = null;
@@ -6010,6 +6039,23 @@ export function createTy100Pavilion3D({
 
   let activeProjectId = null;
   let hoveredProjectId = null;
+  let activeCategory = 'all';
+  let lightingMode = 'day'; // 'day' | 'gala'
+  let inspectSpin = false;
+  let challengesOpen = false;
+  let compareOpen = false;
+  let compareGroup = 'enerji';
+  let challengePopEl = null;
+  let compareModalEl = null;
+  let physicsOverlays = null;
+  let hallHemiLight = null;
+  let hallSkylight = null;
+  let hallCoolBounce = null;
+  let hallDomePool = null;
+  let hallHonorFill = null;
+  const hallNaveLights = [];
+  let hallCeilingLightMat = null;
+  let hallAccentLightMat = null;
   let simPaused = false;
   let simTime = 0;
   const pressedKeys = new Set();
@@ -6040,7 +6086,13 @@ export function createTy100Pavilion3D({
     gokbeyRpm: 100,
     gokbeyPitch: 8,
     tcgSpeed: 20,
-    tcgSea: 3
+    tcgSea: 3,
+    yenisakarya: 80,
+    imece: 12,
+    yusufeli: 160,
+    mikromobilite: 10,
+    sifiratik: 850,
+    surdtarim: 2
   };
 
   let toggRig = null;
@@ -6212,11 +6264,13 @@ export function createTy100Pavilion3D({
       tourBtn.classList.toggle('active', guidedTourActive);
       tourBtn.textContent = guidedTourActive ? '⏹ Turu Durdur' : '▶ Rehberli Tur';
     }
+    const TY_ICO_VOL = '<svg class="ty3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>';
+    const TY_ICO_PAUSE = '<svg class="ty3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
     const topSpeakBtn = overlayEl.querySelector('#btnTyTopSpeak');
     if (topSpeakBtn) {
       topSpeakBtn.classList.toggle('active', isSpeaking);
-      if (isSpeaking) topSpeakBtn.textContent = '⏸ Durdur';
-      else topSpeakBtn.textContent = activeProjectId ? '🔊 Dinle' : '🔊 Salon Tanıtımı';
+      if (isSpeaking) topSpeakBtn.innerHTML = `${TY_ICO_PAUSE}Durdur`;
+      else topSpeakBtn.innerHTML = activeProjectId ? `${TY_ICO_VOL}Dinle` : `${TY_ICO_VOL}Salon Tanıtımı`;
     }
     const counterEl = overlayEl.querySelector('#ty100Counter');
     if (counterEl) {
@@ -6227,7 +6281,7 @@ export function createTy100Pavilion3D({
     const speakBtn = overlayEl.querySelector('#btnTySpeak');
     if (speakBtn) {
       speakBtn.classList.toggle('playing', playingThis);
-      speakBtn.textContent = playingThis ? '⏸ Rehberi Durdur' : '🔊 Rehberi Dinle';
+      speakBtn.innerHTML = playingThis ? `${TY_ICO_PAUSE}Rehberi Durdur` : `${TY_ICO_VOL}Rehberi Dinle`;
     }
     if (storyPhotoEl) {
       storyPhotoEl.classList.toggle('speaking', playingThis);
@@ -6561,6 +6615,8 @@ export function createTy100Pavilion3D({
       const isAct = activeProjectId === p.id;
       const isSpk = isSpeaking && speakingItemId === p.id;
       const isVis = visitedProjects.has(p.id);
+      const inCat = activeCategory === 'all' || p.category === activeCategory;
+      ctx.globalAlpha = inCat || isAct ? 1 : 0.28;
 
       if (isSpk) {
         const pulse = (simTime * 1.4) % 1;
@@ -6587,6 +6643,7 @@ export function createTy100Pavilion3D({
       ctx.textBaseline = 'middle';
       ctx.fillText(p.key, px, py + 0.5);
     }
+    ctx.globalAlpha = 1;
 
     // Live camera position & view cone
     if (camera && controls) {
@@ -6759,23 +6816,48 @@ export function createTy100Pavilion3D({
         <nav class="ty3d-nav" role="tablist" aria-label="Sergi projeleri">
           <button type="button" class="ty3d-tab" data-ty-project="overview" role="tab" aria-selected="false">Giriş</button>
           ${TY100_PROJECTS.map((p) => `
-            <button type="button" class="ty3d-tab" data-ty-project="${p.id}" role="tab" aria-selected="false" style="--st-accent:${p.accent}" title="${escapeHtml(p.title)} (${p.key})">${escapeHtml(p.short)}</button>
+            <button type="button" class="ty3d-tab" data-ty-project="${p.id}" data-ty-cat="${p.category}" role="tab" aria-selected="false" style="--st-accent:${p.accent}" title="${escapeHtml(p.title)} (${p.key})">${escapeHtml(p.short)}</button>
           `).join('')}
         </nav>
+        <div class="ty3d-cat-bar" role="group" aria-label="Proje kategori filtresi">
+          ${TY100_CATEGORIES.map((c) => `
+            <button type="button" class="ty3d-cat-btn${c.id === 'all' ? ' active' : ''}" data-ty-filter="${c.id}">${escapeHtml(c.label)}</button>
+          `).join('')}
+        </div>
         <div class="ty3d-top-actions">
           <button type="button" class="ty3d-ctrl-btn ty3d-tour-btn" id="btnTyTour" title="Otomatik Sesli Rehberli Tur (T)">▶ Rehberli Tur</button>
-          <button type="button" class="ty3d-ctrl-btn" id="btnTyTopSpeak" title="Aktif sergiyi veya salonu sesli dinle (N)">🔊 Dinle</button>
+          <button type="button" class="ty3d-ctrl-btn" id="btnTyTopSpeak" title="Aktif sergiyi veya salonu sesli dinle (N)"><svg class="ty3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>Dinle</button>
+          <button type="button" class="ty3d-ctrl-btn" id="btnTyChallenges" aria-expanded="false" aria-controls="ty100ChallengePop" title="Mühendislik görevleri">Görev ${completedChallenges.size}/${TY100_CHALLENGES.length}</button>
+          <button type="button" class="ty3d-ctrl-btn" id="btnTyCompare" aria-expanded="false" aria-controls="ty100CompareModal" title="Projeleri yan yana kıyasla">Kıyasla</button>
+          <button type="button" class="ty3d-ctrl-btn" id="btnTyLighting" aria-pressed="false" title="Müze gündüz / akşam gala aydınlatması">Gala</button>
           <div class="ty3d-step-mini" aria-label="Sergiler arası geçiş">
-            <button type="button" class="ty3d-icon-btn" id="btnTyPrev" title="Önceki Sergi (←)">◀</button>
+            <button type="button" class="ty3d-icon-btn" id="btnTyPrev" title="Önceki Sergi (←)" aria-label="Önceki Sergi">◀</button>
             <span class="ty3d-counter" id="ty100Counter">1 / ${TY100_PROJECTS.length}</span>
-            <button type="button" class="ty3d-icon-btn" id="btnTyNext" title="Sonraki Sergi (→)">▶</button>
+            <button type="button" class="ty3d-icon-btn" id="btnTyNext" title="Sonraki Sergi (→)" aria-label="Sonraki Sergi">▶</button>
           </div>
           <span class="ty3d-badge" id="ty100VisitedBadge">Keşif 0/${TY100_PROJECTS.length}</span>
-          <button type="button" class="ty3d-ctrl-btn" id="btnTyTuaJump" title="Uzay projeleri için Türkiye Uzay Ajansı 3B merkezine geç">TUA 3B →</button>
+          <button type="button" class="ty3d-ctrl-btn" id="btnTyTuaJump" title="Uzay projeleri için Türkiye Uzay Ajansı 3B merkezine geç">TUA 3B Merkezi</button>
           <button type="button" class="ty3d-ctrl-btn" id="btnTyPause" aria-pressed="false" title="Maket hareketlerini duraklat / başlat (Boşluk)">Duraklat</button>
           <button type="button" class="ty3d-exit-btn" id="btnTyExit" title="3B Fizik Şehrine Dön (Esc)">← Şehre Dön</button>
         </div>
       </header>
+
+      <div class="ty3d-challenge-pop" id="ty100ChallengePop" role="region" aria-label="Mühendislik Görevleri" hidden></div>
+      <div class="ty3d-compare-modal" id="ty100CompareModal" role="dialog" aria-modal="true" aria-label="Fizik Karşılaştırma" hidden>
+        <div class="ty3d-compare-dialog">
+          <div class="ty3d-panel-head">
+            <div>
+              <span class="ty3d-eyebrow">Yan Yana Fizik Kıyaslayıcı</span>
+              <h3>Türkiye Yüzyılı Sistemleri</h3>
+            </div>
+            <button type="button" class="ty3d-panel-close" id="btnTyCompareClose" aria-label="Karşılaştırmayı kapat">✕</button>
+          </div>
+          <div class="ty3d-compare-tabs" role="tablist">
+            ${Object.values(TY100_COMPARISONS).map((g) => `<button type="button" class="ty3d-chip" data-cmp-tab="${g.id}">${escapeHtml(g.label)}</button>`).join('')}
+          </div>
+          <div class="ty3d-compare-body" id="ty100CompareBody"></div>
+        </div>
+      </div>
 
       <div class="ty3d-toast" id="ty100Toast" role="status" aria-live="polite"></div>
 
@@ -6788,9 +6870,9 @@ export function createTy100Pavilion3D({
             <span class="ty3d-caption-tag" id="ty100CaptionStep">1/4 · Genel Bakış</span>
             <span class="ty3d-caption-tag" id="ty100CaptionVoice">Ekin (Doğal)</span>
           </div>
-          <button type="button" class="ty3d-icon-btn" id="btnTyCapPrev" title="Önceki Sergi">◀</button>
-          <button type="button" class="ty3d-icon-btn" id="btnTyCapStop" title="Anlatımı Durdur">⏸</button>
-          <button type="button" class="ty3d-icon-btn" id="btnTyCapNext" title="Sonraki Sergi">▶</button>
+          <button type="button" class="ty3d-icon-btn" id="btnTyCapPrev" title="Önceki Sergi" aria-label="Önceki Sergi">◀</button>
+          <button type="button" class="ty3d-icon-btn" id="btnTyCapStop" title="Anlatımı Durdur" aria-label="Anlatımı Durdur">⏸</button>
+          <button type="button" class="ty3d-icon-btn" id="btnTyCapNext" title="Sonraki Sergi" aria-label="Sonraki Sergi">▶</button>
         </div>
         <p class="ty3d-caption-text" id="ty100CaptionText"></p>
         <div class="ty3d-caption-track" id="ty100CaptionTrack" title="Anlatım içinde atlamak için tıklayın">
@@ -6817,7 +6899,7 @@ export function createTy100Pavilion3D({
         </div>
       </div>
       <div class="ty3d-status" id="ty100StatusSr" role="status" aria-live="polite"></div>
-      <div class="ty3d-hint">WASD / ↑↓: Yürü · Sürükle: Döndür · 1–9, G, I / ←→: Projeler · N: Sesli Rehber · T: Rehberli Tur · R: Salon · Esc: Çık</div>
+      <div class="ty3d-hint">WASD / ↑↓: Yürü · Sürükle: Döndür · V: 360° İncele · 1–9, G, I / ←→: Projeler · N: Sesli Rehber · T: Tur · R: Salon · Esc: Çık</div>
     `;
 
     hostEl.appendChild(overlayEl);
@@ -6833,6 +6915,8 @@ export function createTy100Pavilion3D({
     toastEl = overlayEl.querySelector('#ty100Toast');
     captionEl = overlayEl.querySelector('#ty100CaptionBar');
     minimapCanvas = overlayEl.querySelector('#ty100Minimap');
+    challengePopEl = overlayEl.querySelector('#ty100ChallengePop');
+    compareModalEl = overlayEl.querySelector('#ty100CompareModal');
 
     const avatarImg = overlayEl.querySelector('#ty100GuideAvatar');
     if (avatarImg) {
@@ -6862,8 +6946,30 @@ export function createTy100Pavilion3D({
         else focusProject(id);
       });
     });
+    overlayEl.querySelectorAll('[data-ty-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.tyFilter || 'all';
+        syncCategoryFilterUI();
+        renderMinimap();
+      });
+    });
     overlayEl.querySelector('#btnTyTour')?.addEventListener('click', toggleGuidedTour);
     overlayEl.querySelector('#btnTyTopSpeak')?.addEventListener('click', toggleSpeakCurrent);
+    overlayEl.querySelector('#btnTyChallenges')?.addEventListener('click', () => toggleChallengesPopover());
+    overlayEl.querySelector('#btnTyCompare')?.addEventListener('click', () => toggleCompareModal());
+    overlayEl.querySelector('#btnTyCompareClose')?.addEventListener('click', () => toggleCompareModal(false));
+    compareModalEl?.addEventListener('click', (ev) => {
+      if (ev.target === compareModalEl) toggleCompareModal(false);
+    });
+    compareModalEl?.querySelectorAll('[data-cmp-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        compareGroup = btn.dataset.cmpTab || 'enerji';
+        renderCompareModal();
+      });
+    });
+    overlayEl.querySelector('#btnTyLighting')?.addEventListener('click', () => {
+      setLightingMode(lightingMode === 'gala' ? 'day' : 'gala');
+    });
     overlayEl.querySelector('#btnTyPrev')?.addEventListener('click', () => stepProject(-1));
     overlayEl.querySelector('#btnTyNext')?.addEventListener('click', () => stepProject(1));
     overlayEl.querySelector('#btnTyCapPrev')?.addEventListener('click', () => stepProject(-1));
@@ -6922,6 +7028,158 @@ export function createTy100Pavilion3D({
     announce(simPaused ? 'Sergi animasyonları duraklatıldı.' : 'Sergi animasyonları devam ediyor.');
   }
 
+  function syncCategoryFilterUI() {
+    if (!overlayEl) return;
+    overlayEl.querySelectorAll('[data-ty-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.tyFilter === activeCategory);
+    });
+    overlayEl.querySelectorAll('[data-ty-project]').forEach((btn) => {
+      const cat = btn.dataset.tyCat;
+      if (!cat) return;
+      btn.hidden = activeCategory !== 'all' && cat !== activeCategory;
+    });
+    for (const [id, pin] of projectPins) {
+      const proj = PROJECT_BY_ID.get(id);
+      const outOfCat = activeCategory !== 'all' && proj?.category !== activeCategory && id !== activeProjectId;
+      pin.classList.toggle('is-dimmed', outOfCat || (Boolean(activeProjectId) && id !== activeProjectId));
+    }
+  }
+
+  function setLightingMode(nextMode) {
+    lightingMode = nextMode === 'gala' ? 'gala' : 'day';
+    const isGala = lightingMode === 'gala';
+    if (scene) {
+      const bgHex = isGala ? 0x0b1220 : 0x20272c;
+      const fogHex = isGala ? 0x121c2c : 0x3b464e;
+      scene.background?.setHex?.(bgHex);
+      if (scene.fog) scene.fog.color.setHex(fogHex);
+    }
+    if (renderer) renderer.toneMappingExposure = isGala ? 0.94 : 1.04;
+    if (hallHemiLight) hallHemiLight.intensity = isGala ? 0.34 : 0.82;
+    if (hallSkylight) hallSkylight.intensity = isGala ? 0.52 : 1.14;
+    if (hallCoolBounce) hallCoolBounce.intensity = isGala ? 0.22 : 0.36;
+    if (hallDomePool) hallDomePool.intensity = isGala ? 1.65 : 1.20;
+    if (hallHonorFill) hallHonorFill.intensity = isGala ? 2.15 : 1.75;
+    for (const pl of hallNaveLights) pl.intensity = isGala ? 0.42 : 1.05;
+    if (focusSpot) focusSpot.intensity = isGala ? 4.6 : 2.5;
+    if (hallCeilingLightMat) hallCeilingLightMat.color.setHex(isGala ? 0x5c7288 : 0xf4fbf9);
+    if (hallAccentLightMat) hallAccentLightMat.color.setHex(isGala ? 0x38bdf8 : 0xbcf1f6);
+    const btn = overlayEl?.querySelector('#btnTyLighting');
+    if (btn) {
+      btn.textContent = isGala ? 'Gündüz' : 'Gala';
+      btn.classList.toggle('active', isGala);
+      btn.setAttribute('aria-pressed', String(isGala));
+    }
+    if (renderer?.shadowMap) renderer.shadowMap.needsUpdate = true;
+    announce(isGala ? 'Akşam galası aydınlatması açıldı.' : 'Müze gündüz aydınlatması açıldı.');
+  }
+
+  function syncChallengesUI() {
+    const btn = overlayEl?.querySelector('#btnTyChallenges');
+    const done = completedChallenges.size;
+    const total = TY100_CHALLENGES.length;
+    if (btn) {
+      btn.textContent = `Görev ${done}/${total}`;
+      btn.classList.toggle('active', challengesOpen || done === total);
+      btn.setAttribute('aria-expanded', String(challengesOpen));
+    }
+    if (!challengePopEl) return;
+    challengePopEl.hidden = !challengesOpen;
+    if (!challengesOpen) return;
+    const pct = Math.round((done / Math.max(1, total)) * 100);
+    challengePopEl.innerHTML = `
+      <div class="ty3d-quest-head">
+        <strong>Mühendislik Görevleri (${done}/${total})</strong>
+        <button type="button" class="ty3d-panel-close" id="btnTyChClose" aria-label="Görevleri kapat">✕</button>
+      </div>
+      <div class="ty3d-challenge-bar"><span style="width:${pct}%"></span></div>
+      <div class="ty3d-challenge-list">
+        ${TY100_CHALLENGES.map((ch) => {
+          const ok = completedChallenges.has(ch.id);
+          return `<button type="button" class="ty3d-challenge-item${ok ? ' done' : ''}" data-ch-proj="${ch.projectId}">
+            <span class="ty3d-ch-mark">${ok ? '✓' : '○'}</span>
+            <span><strong>${escapeHtml(ch.title)}</strong><small>${escapeHtml(ch.hint)}</small></span>
+          </button>`;
+        }).join('')}
+      </div>
+    `;
+    challengePopEl.querySelector('#btnTyChClose')?.addEventListener('click', () => toggleChallengesPopover(false));
+    challengePopEl.querySelectorAll('[data-ch-proj]').forEach((el) => {
+      el.addEventListener('click', () => {
+        toggleChallengesPopover(false);
+        focusProject(el.dataset.chProj);
+      });
+    });
+  }
+
+  function toggleChallengesPopover(force) {
+    challengesOpen = typeof force === 'boolean' ? force : !challengesOpen;
+    if (challengesOpen && compareOpen) toggleCompareModal(false);
+    syncChallengesUI();
+  }
+
+  function checkChallenges() {
+    const met = evaluateTy100Challenges(state, tyCalcs);
+    let newly = 0;
+    for (const id of met) {
+      if (completedChallenges.has(id)) continue;
+      completedChallenges.add(id);
+      newly += 1;
+      const ch = TY100_CHALLENGES.find((x) => x.id === id);
+      if (ch) {
+        ty100GameEnhancer?.foley?.milestone?.();
+        showToast(`✓ Görev tamamlandı: ${ch.title} (${completedChallenges.size}/${TY100_CHALLENGES.length})`);
+      }
+    }
+    if (newly > 0) {
+      challengesStorage.write([...completedChallenges]);
+      syncChallengesUI();
+    }
+  }
+
+  function renderCompareModal() {
+    if (!compareModalEl) return;
+    compareModalEl.querySelectorAll('[data-cmp-tab]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.cmpTab === compareGroup);
+    });
+    const body = compareModalEl.querySelector('#ty100CompareBody');
+    if (!body) return;
+    body.innerHTML = buildComparisonHtml(compareGroup, state, tyCalcs, escapeHtml);
+    body.querySelectorAll('[data-compare-jump]').forEach((b) => {
+      b.addEventListener('click', () => {
+        toggleCompareModal(false);
+        focusProject(b.dataset.compareJump);
+      });
+    });
+  }
+
+  function toggleCompareModal(force) {
+    compareOpen = typeof force === 'boolean' ? force : !compareOpen;
+    if (compareOpen && challengesOpen) toggleChallengesPopover(false);
+    const btn = overlayEl?.querySelector('#btnTyCompare');
+    if (btn) {
+      btn.classList.toggle('active', compareOpen);
+      btn.setAttribute('aria-expanded', String(compareOpen));
+    }
+    if (!compareModalEl) return;
+    compareModalEl.hidden = !compareOpen;
+    if (compareOpen) renderCompareModal();
+  }
+
+  function syncInspectBtn() {
+    const btn = panelEl?.querySelector('#btnTyInspect');
+    if (!btn) return;
+    btn.classList.toggle('active', inspectSpin);
+    btn.setAttribute('aria-pressed', String(inspectSpin));
+    btn.textContent = inspectSpin ? '360° Durdur' : '360° İncele';
+  }
+
+  function refreshLiveChart() {
+    const wrap = panelEl?.querySelector('#ty100LiveChart');
+    if (!wrap || !activeProjectId) return;
+    wrap.innerHTML = buildProjectChartSvg(activeProjectId, state, tyCalcs);
+  }
+
   function syncTabs() {
     if (!overlayEl) return;
     overlayEl.querySelectorAll('[data-ty-project]').forEach((btn) => {
@@ -6931,8 +7189,11 @@ export function createTy100Pavilion3D({
       btn.setAttribute('aria-selected', String(act));
     });
     for (const [id, pin] of projectPins) {
+      const proj = PROJECT_BY_ID.get(id);
+      const outOfCat = activeCategory !== 'all' && proj?.category !== activeCategory && id !== activeProjectId;
       pin.classList.toggle('active', id === activeProjectId);
       pin.classList.toggle('is-hovered', id === hoveredProjectId);
+      pin.classList.toggle('is-dimmed', outOfCat || (Boolean(activeProjectId) && id !== activeProjectId));
     }
     syncFocusSpot();
   }
@@ -7041,6 +7302,9 @@ export function createTy100Pavilion3D({
     if (gokbeyRig) {
       gokbeyRig.heli.position.y = 0.42 + (state.gokbeyPitch - 8) * 0.012;
     }
+    physicsOverlays?.sync?.(state, tyCalcs);
+    refreshLiveChart();
+    checkChallenges();
   }
 
   function renderPanel() {
@@ -7333,7 +7597,8 @@ export function createTy100Pavilion3D({
           </div>
         </div>
         <div class="ty3d-audio-bar">
-          <button type="button" id="btnTySpeak" class="ty3d-speak-btn${speakingThis ? ' playing' : ''}">${speakingThis ? '⏸ Rehberi Durdur' : '🔊 Rehberi Dinle'}</button>
+          <button type="button" id="btnTySpeak" class="ty3d-speak-btn${speakingThis ? ' playing' : ''}">${speakingThis ? '<svg class="ty3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>Rehberi Durdur' : '<svg class="ty3d-ui-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>Rehberi Dinle'}</button>
+          <button type="button" id="btnTyInspect" class="ty3d-audio-pill${inspectSpin ? ' active' : ''}" aria-pressed="${inspectSpin}" title="Maketi 360° döndürerek incele (V)">${inspectSpin ? '360° Durdur' : '360° İncele'}</button>
           <button type="button" id="btnTyVoice" class="ty3d-audio-pill" title="Doğal Türkçe Ses Değiştir">${audioVoice === 'emel' ? 'Ekin (Doğal)' : 'Ahmet (Doğal)'}</button>
           <button type="button" id="btnTyRate" class="ty3d-audio-pill" title="Okuma Hızı">${AUDIO_RATES[audioRateIdx]}×</button>
         </div>
@@ -7343,6 +7608,7 @@ export function createTy100Pavilion3D({
         <div class="ty3d-lab-box">
           <span class="ty3d-sec-label">Canlı Fizik Hesaplayıcı</span>
           ${labHtml}
+          <div id="ty100LiveChart">${buildProjectChartSvg(proj.id, state, tyCalcs)}</div>
         </div>
         <p class="ty3d-note"><strong>Fizik bağı:</strong> ${escapeHtml(proj.physics)}</p>
         ${proj.source ? `<p class="ty3d-note"><a href="${escapeHtml(proj.source)}" target="_blank" rel="noopener noreferrer">Resmî proje kaynağı</a></p>` : ''}
@@ -7372,6 +7638,7 @@ export function createTy100Pavilion3D({
         panelEl.querySelector('#tyExtraValue').textContent = `${fmtNum(value, Number.isInteger(value) ? 0 : 1)} ${experiment.unit}`;
         panelEl.querySelector('#tyExtraResult').textContent = formatTy100ExperimentResult(experiment, value);
         renderStoryCanvas();
+        syncExhibitVisuals();
       });
     }
 
@@ -7379,6 +7646,11 @@ export function createTy100Pavilion3D({
     panelEl.querySelector('#btnTySpeak')?.addEventListener('click', () => {
       if (isSpeaking && speakingItemId === proj.id) stopAudio(true);
       else speakItem(proj.id);
+    });
+    panelEl.querySelector('#btnTyInspect')?.addEventListener('click', () => {
+      inspectSpin = !inspectSpin;
+      syncInspectBtn();
+      announce(inspectSpin ? '360 derece maket inceleme açıldı.' : '360 derece maket inceleme durduruldu.');
     });
     panelEl.querySelector('#btnTyVoice')?.addEventListener('click', cycleVoice);
     panelEl.querySelector('#btnTyRate')?.addEventListener('click', cycleRate);
@@ -7598,6 +7870,7 @@ export function createTy100Pavilion3D({
   }
 
   function focusOverview({ fromTour = false, instant = false } = {}) {
+    inspectSpin = false;
     if (!fromTour && (isSpeaking || guidedTourActive) && speakingItemId !== 'overview') {
       stopAudio(true);
     }
@@ -7707,9 +7980,11 @@ export function createTy100Pavilion3D({
     buildEnvironment();
 
     // ── Bright natural-ivory daylight museum hierarchy matching 3B Bilim Müzesi ──
-    scene.add(new THREE.HemisphereLight(0xfbf6ed, 0x685c51, 0.82));
+    hallHemiLight = new THREE.HemisphereLight(0xfbf6ed, 0x685c51, 0.82);
+    scene.add(hallHemiLight);
 
     const skylight = new THREE.DirectionalLight(0xfcf6eb, 1.14);
+    hallSkylight = skylight;
     skylight.position.set(5.0, 25, 16.0);
     skylight.target.position.set(0, 0, 13.0);
     skylight.castShadow = true;
@@ -7721,17 +7996,21 @@ export function createTy100Pavilion3D({
     scene.add(skylight, skylight.target);
 
     const coolBounce = new THREE.DirectionalLight(0xd6e4f4, 0.36);
+    hallCoolBounce = coolBounce;
     coolBounce.position.set(-10, 10.5, -11);
     scene.add(coolBounce);
 
     const domePool = new THREE.PointLight(0xe0f8ff, 1.20, 36, 1.28);
+    hallDomePool = domePool;
     domePool.position.set(0, 6.7, hallZ(0));
     scene.add(domePool);
 
     const naveInten = isCompact ? 1.28 : 1.05;
+    hallNaveLights.length = 0;
     for (const lz of [-5.8, 6.3, 12.6, 18.2, 24.6, 28.1]) {
       const pl = new THREE.PointLight(0xf8eedc, naveInten, 28, 1.30);
       pl.position.set(0, 6.35, hallZ(lz));
+      hallNaveLights.push(pl);
       scene.add(pl);
     }
 
@@ -7953,7 +8232,9 @@ export function createTy100Pavilion3D({
     pathRun.receiveShadow = true;
     scene.add(pathRun);
     const accentLight = new THREE.MeshBasicMaterial({ color: 0xbcf1f6 });
+    hallAccentLightMat = accentLight;
     const ceilingLight = new THREE.MeshBasicMaterial({ color: 0xf4fbf9 });
+    hallCeilingLightMat = ceilingLight;
     const modernPanel = new THREE.MeshStandardMaterial({ color: 0x354449, roughness: 0.78 });
     const powderWhite = new THREE.MeshStandardMaterial({ color: 0xdfe9e7, roughness: 0.71 });
     const aluminum = new THREE.MeshStandardMaterial({ color: 0x273943, roughness: 0.43, metalness: 0.38 });
@@ -8034,6 +8315,7 @@ export function createTy100Pavilion3D({
 
     // Honor wall with a centered portrait and freestanding flag
     const honorFill = new THREE.PointLight(0xfff4e0, 1.75, 16, 1.15);
+    hallHonorFill = honorFill;
     honorFill.position.set(0, 5.55, -6.8);
     scene.add(honorFill);
 
@@ -8127,7 +8409,11 @@ export function createTy100Pavilion3D({
     eyelet.rotation.x = Math.PI / 2;
     eyelet.position.y = clothTop + 0.032;
     flagStand.add(cloth, sleeve, eyelet);
-    scene.add(flagStand);
+    const flagStandRight = flagStand.clone(true);
+    flagStandRight.name = 'Türkiye bayrağı · Kaideli makam bayrağı (sağ)';
+    flagStandRight.position.set(5.16, 0, -8.78);
+    flagStandRight.rotation.y = -0.02;
+    scene.add(flagStand, flagStandRight);
     const flagScene = scene;
     loadOptionalAssetTexture(THREE, 'assets/ty100/photos/makam-bayragi-kumas.png', {
       clamp: true, maxAniso: hwAniso,
@@ -8259,6 +8545,12 @@ export function createTy100Pavilion3D({
       scene.add(urn);
     });
 
+    mergeStaticSubtree(THREE, scene, {
+      dynamicObjects: new Set([flagStand, flagStandRight, portraitMesh, portraitFrame, banner, bannerFrame, doorGlass].filter(Boolean)),
+      minGroupSize: 2,
+      chunkSize: 16
+    });
+
     // Modular exhibition plinths and angled information stands
     const pedBaseGeo = new THREE.BoxGeometry(2.52, 0.17, 2.26);
     const pedDrumGeo = new THREE.BoxGeometry(2.66, 0.76, 2.42);
@@ -8386,10 +8678,13 @@ export function createTy100Pavilion3D({
       tcgistanbul: (rig) => { tcgIstanbulRig = rig; }
     };
     const exhibitScene = scene;
+    physicsOverlays?.dispose?.();
+    physicsOverlays = createTy100PhysicsOverlays(THREE);
     EXHIBIT_SLOTS.forEach((slot) => {
       const { id } = slot;
       const fallback = TY100_MODEL_BUILDERS[id](THREE, brassMat, hwAniso);
       const stage = buildPedestal(slot, fallback.group);
+      physicsOverlays.attach(id, stage);
       setRig[id]?.(fallback);
       if (id === 'togg') toggTurntable = stage;
 
@@ -8540,7 +8835,7 @@ export function createTy100Pavilion3D({
       cardScale: 0.25,
       enableCollectibles: false,
       enableHud: false,
-      enableFocusRing: false,
+      enableFocusRing: true,
       enableSound: false,
       prefersReducedMotion
     });
@@ -8590,6 +8885,7 @@ export function createTy100Pavilion3D({
     ptrMoved = false;
     camTween.active = false;
     manualOrbitDuringSpeech = true;
+    if (inspectSpin) { inspectSpin = false; syncInspectBtn(); }
   }
 
   function onPointerMove(ev) {
@@ -8653,7 +8949,9 @@ export function createTy100Pavilion3D({
     if (ev.key === 'Escape') {
       ev.stopPropagation();
       pressedKeys.clear();
-      if (lightboxEl && !lightboxEl.hidden) closeLightbox();
+      if (compareModalEl && !compareModalEl.hidden) toggleCompareModal(false);
+      else if (challengesOpen) toggleChallengesPopover(false);
+      else if (lightboxEl && !lightboxEl.hidden) closeLightbox();
       else if (activeProjectId) focusOverview();
       else close(true);
       return;
@@ -8680,6 +8978,13 @@ export function createTy100Pavilion3D({
       ev.preventDefault();
       ev.stopPropagation();
       toggleGuidedTour();
+    } else if (lower === 'v') {
+      if (activeProjectId) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        inspectSpin = !inspectSpin;
+        syncInspectBtn();
+      }
     } else if (ev.key === 'ArrowRight') {
       ev.preventDefault();
       ev.stopPropagation();
@@ -8736,8 +9041,9 @@ export function createTy100Pavilion3D({
       }
       const overlaps = visible.some((other) => Math.abs(x - other.x) < (width + other.width) / 2 + 8
         && Math.abs(y - other.y) < 36);
-      pin.hidden = overlaps;
-      if (overlaps) continue;
+      const behindPanel = Boolean(activeProjectId && vpW > 900 && x > vpW - 418 && pin.dataset.projectId !== activeProjectId);
+      pin.hidden = overlaps || behindPanel;
+      if (overlaps || behindPanel) continue;
       pin.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
       visible.push({ x, y, width });
     }
@@ -8870,6 +9176,16 @@ export function createTy100Pavilion3D({
       if (centerRing?.material) {
         centerRing.material.opacity = 0.36 + Math.sin(simTime * 1.8) * 0.12;
       }
+      physicsOverlays?.update?.(dt, simTime, state, tyCalcs);
+      if (inspectSpin && activeProjectId && !camTween.active && camera && controls) {
+        const dx = camera.position.x - controls.target.x;
+        const dz = camera.position.z - controls.target.z;
+        const ang = 0.48 * dt;
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
+        camera.position.x = controls.target.x + dx * ca - dz * sa;
+        camera.position.z = controls.target.z + dx * sa + dz * ca;
+      }
       shadowRefreshAccum += dt;
       if (renderer?.shadowMap && shadowRefreshAccum >= 0.22) {
         shadowRefreshAccum = 0;
@@ -8889,11 +9205,14 @@ export function createTy100Pavilion3D({
         ? 0.42 + Math.sin(simTime * 3.2) * 0.04
         : (id === activeProjectId ? 0.38 : 0.30);
     }
-    for (const [id, mat] of exhibitBeamMats) {
-      if (mat?.uniforms?.uOpacity) {
-        mat.uniforms.uOpacity.value = (isSpeaking && speakingItemId === id)
-          ? 0.056 + Math.sin(simTime * 3.0) * 0.014
-          : (id === activeProjectId ? 0.036 : 0.0);
+    if (exhibitBeamMats) {
+      for (const [id, mat] of exhibitBeamMats) {
+        if (mat?.uniforms?.uOpacity) {
+          const boost = lightingMode === 'gala' ? 1.85 : 1.0;
+          mat.uniforms.uOpacity.value = ((isSpeaking && speakingItemId === id)
+            ? 0.056 + Math.sin(simTime * 3.0) * 0.014
+            : (id === activeProjectId ? 0.036 : 0.0)) * boost;
+        }
       }
     }
 
@@ -8910,11 +9229,11 @@ export function createTy100Pavilion3D({
     updateHallCamera();
     if (ty100GameEnhancer) {
       const focusId = hoveredProjectId || activeProjectId;
-      const focusAnchor = focusId ? projectAnchors.get(focusId) : null;
-      if (focusAnchor) {
-        const focusProj = TY100_BY_ID.get(focusId);
+      const focusSlot = focusId ? slotPosMap.get(focusId) : null;
+      if (focusSlot) {
+        const focusProj = PROJECT_BY_ID.get(focusId);
         const hex = focusProj?.accent ? parseInt(focusProj.accent.replace('#', ''), 16) : 0x38bdf8;
-        ty100GameEnhancer.setFocusRing(focusAnchor, hex);
+        ty100GameEnhancer.setFocusRing([focusSlot.x, 0.045, focusSlot.z], hex);
       } else {
         ty100GameEnhancer.setFocusRing(null);
       }
@@ -8961,6 +9280,8 @@ export function createTy100Pavilion3D({
       initWebGL();
       handleResize();
       syncVisitedCounter();
+      syncChallengesUI();
+      syncCategoryFilterUI();
       if (initialProjectId && PROJECT_BY_ID.has(initialProjectId)) {
         focusProject(initialProjectId, { instant: true });
       } else {
@@ -8999,6 +9320,9 @@ export function createTy100Pavilion3D({
   function close(triggerCallback = true) {
     if (!openState && overlayEl?.hidden) return;
     closeLightbox();
+    if (challengesOpen) toggleChallengesPopover(false);
+    if (compareOpen) toggleCompareModal(false);
+    inspectSpin = false;
     stopAudio(true);
     pressedKeys.clear();
     openState = false;
@@ -9037,6 +9361,18 @@ export function createTy100Pavilion3D({
     }
     ty100GameEnhancer?.dispose?.();
     ty100GameEnhancer = null;
+    physicsOverlays?.dispose?.();
+    physicsOverlays = null;
+    hallHemiLight = null;
+    hallSkylight = null;
+    hallCoolBounce = null;
+    hallDomePool = null;
+    hallHonorFill = null;
+    hallNaveLights.length = 0;
+    hallCeilingLightMat = null;
+    hallAccentLightMat = null;
+    challengePopEl = null;
+    compareModalEl = null;
     postComposer?.dispose?.();
     postComposer = null;
     envRT?.dispose?.();

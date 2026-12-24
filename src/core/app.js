@@ -826,6 +826,7 @@ function openCampusHomepage() {
   if (homeCityCtrl?.isOpen?.()) homeCityCtrl.close();
   homeCityOpenSeq += 1;
   homeShowcaseCtrl?.stop();
+  homeShowcaseCtrl?.stopGuideAudio?.();
   setExperimentWorkspaceInactive(true);
   openSchoolCampus({
     sims: ALL_SIMS,
@@ -835,6 +836,8 @@ function openCampusHomepage() {
     },
     destinations: {
       museum: () => openCityHomepage('museum'),
+      scientists: () => openCityHomepage('museum'),
+      scientist: (scientistId) => openCityHomepage('museum', scientistId),
       tua: () => openCityHomepage('tua'),
       technology: () => openCityHomepage('ty100'),
       workshop: () => openCityHomepage('sandbox'),
@@ -843,7 +846,7 @@ function openCampusHomepage() {
   });
 }
 
-async function openCityHomepage(campusInterior = null) {
+async function openCityHomepage(campusInterior = null, subTarget = null) {
   if (!campusInterior) return openCampusHomepage();
   const seq = ++homeCityOpenSeq;
   ensureHomeCityCss();
@@ -853,14 +856,14 @@ async function openCityHomepage(campusInterior = null) {
     if (seq !== homeCityOpenSeq || !ctrl) return;
     clearCityReloadRetry();
     setExperimentWorkspaceInactive(true);
-    ctrl.openCampusInterior(campusInterior);
+    ctrl.openCampusInterior(campusInterior, subTarget);
   } catch (err) {
     if (seq !== homeCityOpenSeq) return;
-    recoverCityModuleLoadError('3B Fizik Mekânı', err);
+    recoverCityModuleLoadError('Fizik Mekânı', err);
   }
 }
 
-async function openMuseumHomepage() {
+async function openMuseumHomepage(scientistId = null) {
   const seq = ++homeCityOpenSeq;
   ensureHomeCityCss();
   homeShowcaseCtrl?.stop?.();
@@ -870,10 +873,10 @@ async function openMuseumHomepage() {
     if (seq !== homeCityOpenSeq || !ctrl) return;
     clearCityReloadRetry();
     setExperimentWorkspaceInactive(true);
-    ctrl.openMuseum?.();
+    ctrl.openMuseum?.(scientistId);
   } catch (err) {
     if (seq !== homeCityOpenSeq) return;
-    recoverCityModuleLoadError('3B Bilim Müzesi', err);
+    recoverCityModuleLoadError('Bilim Müzesi', err);
   }
 }
 
@@ -889,7 +892,7 @@ async function openTuaHomepage() {
     ctrl.openTua?.('overview');
   } catch (err) {
     if (seq !== homeCityOpenSeq) return;
-    recoverCityModuleLoadError('Uzay Ajansı 3B', err);
+    recoverCityModuleLoadError('Uzay Ajansı', err);
   }
 }
 
@@ -905,7 +908,7 @@ async function openTy100Homepage() {
     ctrl.openTy100?.(null);
   } catch (err) {
     if (seq !== homeCityOpenSeq) return;
-    recoverCityModuleLoadError('Teknoloji Müzesi 3B', err);
+    recoverCityModuleLoadError('Teknoloji Müzesi', err);
   }
 }
 
@@ -951,6 +954,7 @@ function closeHomeView(keepSession = false) {
     document.body.classList.remove('home-open');
     setExperimentWorkspaceInactive(false);
   }
+  syncStageLayout(true);
   requestRender(2);
 }
 
@@ -2061,7 +2065,7 @@ function refreshScreenUI(sim) {
   buildControlsUI(sim);
   renderLegend(sim);
   appState.timeSeries = [];
-  handleResize();
+  syncStageLayout(true);
 }
 
 function syncInitExperimentViewportIfLoaded() {
@@ -2256,7 +2260,7 @@ function loadSimulation(sim, urlOverrides = null, viewMode = null, resetControls
   syncObserverFrameUI(sim, appState.simState, appState.visibleMetrics);
   syncTimelineUI();
   classroomSessionModal?.refreshFromActiveSim?.();
-  handleResize();
+  syncStageLayout(true);
 }
 
 function syncLayerModes(sim) {
@@ -2534,7 +2538,7 @@ function applyViewMode(sim, mode) {
     rigState = appState.simState;
   }
   probe3DCtrl?.refresh?.();
-  handleResize();
+  syncStageLayout(true);
   requestRender(2);
   return pending3DPromise || Promise.resolve(targetMode === requestedMode);
 }
@@ -3065,10 +3069,40 @@ function setInspectorOpen(open) {
   dom.btnReopenControls.setAttribute('aria-expanded', String(open));
 }
 
+let _stageSettleRaf = 0;
+let _stageSettleTimer = 0;
+function syncStageLayout(force = false) {
+  if (force) {
+    geometryKey = '';
+    if (vp3D) vp3D._resizeKey = null;
+  }
+  handleResize();
+  if (_stageSettleRaf) cancelAnimationFrame(_stageSettleRaf);
+  _stageSettleRaf = requestAnimationFrame(() => {
+    _stageSettleRaf = 0;
+    handleResize();
+    requestRender(2);
+  });
+  if (_stageSettleTimer) clearTimeout(_stageSettleTimer);
+  _stageSettleTimer = setTimeout(() => {
+    _stageSettleTimer = 0;
+    handleResize();
+    requestRender(2);
+  }, 180);
+}
+
 function handleResize() {
   const stage = document.getElementById('stageRoot');
-  const w = stage.clientWidth || window.innerWidth;
-  const h = stage.clientHeight || window.innerHeight;
+  const vv = window.visualViewport;
+  const vpW = Math.round(vv?.width || window.innerWidth || 960);
+  const vpH = Math.round(vv?.height || window.innerHeight || 600);
+  const docStyle = document.documentElement.style;
+  const nextAppVh = `${vpH}px`;
+  if (docStyle.getPropertyValue('--app-vh') !== nextAppVh) {
+    docStyle.setProperty('--app-vh', nextAppVh);
+  }
+  const w = Math.max(1, Math.round(stage?.clientWidth || vpW));
+  const h = Math.max(1, Math.round(stage?.clientHeight || vpH));
   const compact = w <= 900;
   const bottomInspector = compact && (h > 520 || w <= 650);
   syncCompactTools(w, h);
@@ -3121,10 +3155,13 @@ function handleResize() {
     shell.setProperty('--live-strip-top', nextStripTop);
   }
 
+  const telemetrySafeBottom = telemetryBox
+    ? Math.min(telemetryBox.bottom, stripTop + (compact ? 64 : 74))
+    : 0;
   const stageTopPx = Math.ceil(Math.max(
     topbar?.bottom || 0,
     tabs?.bottom || 0,
-    telemetryBox?.bottom || 0
+    telemetrySafeBottom
   ));
   const nextStageTop = `${stageTopPx}px`;
   if (shell.getPropertyValue('--live-stage-top') !== nextStageTop) {
@@ -3352,9 +3389,11 @@ function bindEvents() {
     });
   };
   window.addEventListener('resize', scheduleLayout);
+  window.visualViewport?.addEventListener('resize', scheduleLayout);
+  window.addEventListener('orientationchange', () => syncStageLayout(true));
   if (typeof ResizeObserver === 'function') {
     const resizeObserver = new ResizeObserver(scheduleLayout);
-    [document.querySelector('.app-topbar'), dom.telemetryHud, dom.simScreenTabs, dom.legendDock, dom.controlCard,
+    [document.getElementById('stageRoot'), document.querySelector('.app-topbar'), dom.telemetryHud, dom.simScreenTabs, dom.legendDock, dom.controlCard,
       dom.scopeCanvas, ...stageBottomBars].filter(Boolean).forEach((el) => resizeObserver.observe(el));
   }
 
@@ -4225,7 +4264,7 @@ function bindEvents() {
       { label: 'Mikrofon & Sensör Köprüsü', subtitle: 'Canlı mikrofon frekans spektrumu (FFT) ve eğim/ivme sensörü', keywords: 'mikrofon fft ses ivmeölçer sensör', run: () => liveSensorsModal.open() },
       { label: 'Video Hareket Analizi', subtitle: 'Gerçek deney videosu üzerinde kare kare hareket takibi', keywords: 'video tracker analiz takip kamera', run: () => videoTrackerModal.open() },
       { label: 'Canlı Sınıf Oturumu', subtitle: 'Aynı tarayıcıda sınıf tahmin ve dağılım oturumu', keywords: 'sınıf anket oturum öğretmen', run: () => classroomSessionModal.open() },
-      { label: '3B AR Masaya Yerleştir', subtitle: '3B düzeneği kamera görüntüsü üzerinde sergile', keywords: 'ar 3b kamera artırılmış gerçeklik', run: () => document.getElementById('btnToggleARMode')?.click() },
+      { label: 'AR ile Masaya Yerleştir', subtitle: 'Düzeneği kamera görüntüsü üzerinde sergile', keywords: 'ar 3b kamera artırılmış gerçeklik', run: () => document.getElementById('btnToggleARMode')?.click() },
       { label: 'Video Kaydet', subtitle: 'Deney sahnesini doğrudan video olarak kaydet', keywords: 'video kayıt indir', run: triggerRecord },
       { label: 'Birim Çevirici & Boyut Analizi', subtitle: 'SI birimleri arası hızlı dönüşüm', keywords: 'birim çevirici si boyut', run: () => document.getElementById('btnOpenUnitTool')?.click() },
       { label: 'Açık / Koyu Tema Değiştir', subtitle: 'Açık ↔ Koyu renk modu arasında hızlı geçiş', keywords: 'tema koyu açık dark light renk modu', run: () => document.getElementById('btnQuickTheme')?.click() },
@@ -5190,7 +5229,7 @@ let reportCtrl = null;
 
 function initAdvancedStudioFeatures() {
   const homeExpCount = document.getElementById('homeExperimentCount');
-  if (homeExpCount) homeExpCount.textContent = `${ALL_SIMS.length} etkileşimli deney`;
+  if (homeExpCount) homeExpCount.textContent = `${ALL_SIMS.length} deney`;
   probe3DCtrl = create3DProbeController({
     viewportEl: dom.viewport3D,
     hudEl: document.getElementById('probe3DHud'),

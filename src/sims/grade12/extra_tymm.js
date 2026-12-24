@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * 12. Sınıf TYMM Fizik — Ek Resmi MEB Kazanım Simülasyonları (16 Modül)
  * FİZ.12.1.2, FİZ.12.1.4, FİZ.12.1.5, FİZ.12.2.2, FİZ.12.2.3, FİZ.12.2.4, FİZ.12.2.6,
@@ -5826,6 +5827,7 @@ export const GRADE12_EXTRA_TYMM = [
       }
       ctx.globalAlpha = 1;
 
+      if(['mri','xray','pet'].includes(state.device))studioArt.scannerFace(ctx,ctr.x,ctr.y,rRing,dev.color);
       // Contoured patient cradle & shaded anatomical cross-section phantom (omitted for radar scope)
       if (!isRadar) {
         const cradleGrad = ctx.createLinearGradient(0, ctr.y + rRing * 0.28, 0, ctr.y + rRing * 0.44);
@@ -6029,26 +6031,7 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;
 
-        // Contoured shaded handheld transducer probe housing + cable stub + lens strip
-        const prGrad = ctx.createLinearGradient(ctr.x - 19, 0, ctr.x + 19, 0);
-        prGrad.addColorStop(0, '#64748b');
-        prGrad.addColorStop(0.5, '#f1f5f9');
-        prGrad.addColorStop(1, '#475569');
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(ctr.x - 4, probeY - 17, 8, 7);
-        ctx.fillStyle = prGrad;
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.roundRect(ctr.x - 19, probeY - 11, 38, 12, [4, 4, 6, 6]);
-        ctx.fill();
-        ctx.stroke();
-        ctx.save();
-        ctx.shadowColor = PALETTE.cyan;
-        ctx.shadowBlur = 7;
-        ctx.fillStyle = PALETTE.cyan;
-        ctx.fillRect(ctr.x - 14, probeY - 1.5, 28, 3);
-        ctx.restore();
+        studioArt.piezoHead(ctx,ctr.x,probeY,rRing*.337,rRing*.378);
       } else if (state.device === 'mri') {
         // Superconducting side magnet coil housings left & right
         [-1, 1].forEach((sgn) => {
@@ -6118,6 +6101,13 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.fillText('B₀ →', ctr.x, ctr.y - rRing * 0.64);
       } else if (isRadar) {
         const rScope = rBore * 0.92;
+        studioArt.collar(ctx,ctr.x,ctr.y,rScope*1.074,24);
+        ctx.save();ctx.translate(ctr.x,ctr.y);
+        for(let j=0;j<120;j++){
+          ctx.rotate(Math.PI/60);ctx.fillStyle=j%10?'#81999c':'#d5eddf';
+          ctx.fillRect(-.5,-rScope*1.085,j%10?1:1.6,rScope*(j%10?.023:.073));
+        }
+        ctx.restore();
         // 3 concentric polar range rings + 8 radial spokes
         ctx.strokeStyle = 'rgba(16, 185, 129, 0.26)';
         ctx.lineWidth = 1;
@@ -6657,15 +6647,6 @@ export const GRADE12_EXTRA_TYMM = [
           ctx.arc(ledCenter.x, ledCenter.y, haloR, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Subtle epoxy circular LED package ring around diode symbol
-        ctx.strokeStyle = lit ? ledColor : (lab.isDark ? 'rgba(148,163,184,0.35)' : 'rgba(71,85,105,0.32)');
-        ctx.fillStyle = lit ? lab._withAlpha(ledColor, 0.14) : (lab.isDark ? 'rgba(148,163,184,0.06)' : 'rgba(15,23,42,0.04)');
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(ledCenter.x, ledCenter.y, clamp(lab.scale * 0.72, 22, 46), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
         // Animated current flow dots along closed loop when conducting
         if (lit) {
           const segs = [
@@ -6686,24 +6667,15 @@ export const GRADE12_EXTRA_TYMM = [
           }
         }
 
-        const tip = lab.toScreen(0.48, 0.65);
-        const top = lab.toScreen(-0.46, 1.16);
-        const bottom = lab.toScreen(-0.46, 0.14);
-        ctx.fillStyle = lit ? ledColor : c.textMuted;
-        ctx.beginPath();
-        ctx.moveTo(top.x, top.y);
-        ctx.lineTo(tip.x, tip.y);
-        ctx.lineTo(bottom.x, bottom.y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = c.text;
-        ctx.lineWidth = 3.0;
-        const cathodeTop = lab.toScreen(0.48, 1.16);
-        const cathodeBottom = lab.toScreen(0.48, 0.14);
-        ctx.beginPath();
-        ctx.moveTo(cathodeTop.x, cathodeTop.y);
-        ctx.lineTo(cathodeBottom.x, cathodeBottom.y);
-        ctx.stroke();
+        studioArt.ledPackage(ctx,ledCenter.x,ledCenter.y,lab.scale,ledColor,lit);
+        // Keep a small schematic symbol below the physical device.
+        ctx.save();ctx.translate(ledCenter.x,ledCenter.y+lab.scale*.41);
+        ctx.scale(lab.scale,lab.scale);ctx.strokeStyle=c.text;ctx.lineWidth=.03;
+        ctx.beginPath();ctx.moveTo(-.37,0);ctx.lineTo(.37,0);
+        ctx.moveTo(.14,-.148);ctx.lineTo(.14,.148);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(-.14,-.148);ctx.lineTo(.14,0);ctx.lineTo(-.14,.148);ctx.closePath();
+        ctx.fillStyle=lit?ledColor:c.textMuted;ctx.fill();ctx.stroke();
+        ctx.restore();
         ctx.restore();
         lab.drawBlock(2.18, 0.65, 1.06, 0.42, { color: '#b4834b', label: '100 Ω' });
         lab.drawBlock(-2.50, -1.08, 1.32, 0.62, { color: '#334155', label: `${fmt(state.voltage, 1)} V` });
@@ -6827,6 +6799,8 @@ export const GRADE12_EXTRA_TYMM = [
       nGrad.addColorStop(1, 'rgba(59, 130, 246, 0.38)');
       ctx.fillStyle = nGrad;
       ctx.fillRect(pBR.x, pTL.y, nBR.x - pBR.x, hTot);
+      studioArt.crystal(ctx,pTL.x,pTL.y,wTot,hTot);
+      for(const y of [pTL.y-6,pBR.y])studioArt.metal(ctx,pTL.x,y,wTot,6,true);
 
       // Depletion zone with internal electric field barrier shading
       const dL = lab.toScreen(-depHalf, 0.95);
@@ -7631,6 +7605,9 @@ export const GRADE12_EXTRA_TYMM = [
       const rDetIn = 2.02 * lab.scale;
       const rDetMid = 2.18 * lab.scale;
       const rDetOut = 2.34 * lab.scale;
+      studioArt.collar(ctx,ctr.x,ctr.y,rDetOut,24);
+      studioArt.turbineRing(ctx,ctr.x,ctr.y,rDetOut+5,32,11);
+      studioArt.pool(ctx,ctr.x,ctr.y,rDetIn,rDetIn,'#27b3df',.15);
       const segN = 16;
       const gapA = 0.045;
       for (let si = 0; si < segN; si++) {
@@ -8012,6 +7989,7 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.globalAlpha = 1;
 
         // Outer reinforced steel pressure vessel wall with bolted flange dome
+
         const vGrad = ctx.createLinearGradient(tl.x, 0, br.x, 0);
         vGrad.addColorStop(0, '#334155');
         vGrad.addColorStop(0.5, '#64748b');
@@ -8021,6 +7999,11 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.roundRect(tl.x - 10, tl.y - 10, rw + 20, rh + 20, 14);
         ctx.fill();
 
+        studioArt.fasten(ctx,tl.x-9,tl.y-9,rw+18,rh+18);
+        for(const d of [-1,1]){
+          const x=d<0?tl.x:br.x;
+          for(let i=0;i<8;i++)studioArt.collar(ctx,x+d*5,tl.y+rh*(i+.5)/8,4,6);
+        }
         // Inner reactor core with Cherenkov radiation blue glow proportional to kEff
         const cherenkov = clamp(kEff / 1.6, 0.14, 0.92);
         const coreGrad = ctx.createRadialGradient(tl.x + rw * 0.5, tl.y + rh * 0.5, 18, tl.x + rw * 0.5, tl.y + rh * 0.5, rw * 0.62);
@@ -8142,6 +8125,8 @@ export const GRADE12_EXTRA_TYMM = [
         ctx.arc(ctr.x, ctr.y, (rOuter + rInner) * 0.5, 0, Math.PI * 2);
         ctx.stroke();
 
+        studioArt.collar(ctx,ctr.x,ctr.y,rOuter*.962,18,true);
+        studioArt.torusCoils(ctx,ctr.x,ctr.y,rOuter);
         // Glowing plasma core background
         const plasmaGrad = ctx.createRadialGradient(ctr.x, ctr.y, 10, ctr.x, ctr.y, rInner);
         plasmaGrad.addColorStop(0, `rgba(245, 158, 11, ${0.24 + 0.45 * plasmaTint})`);

@@ -23,7 +23,7 @@ export const HUD_VARIANTS = Object.freeze({
   }),
   MuseumHud: Object.freeze({
     mode: HUD_MODES.MUSEUM,
-    label: '3B Bilim Tarihi Müzesi görünümü',
+    label: 'Bilim İnsanları Müzesi görünümü',
     priority: { primary: ['museumCanvas', 'exhibitCard'], secondary: ['minimap'], utility: [] },
     showPins: false,
     compactTools: true

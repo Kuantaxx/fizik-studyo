@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 11. Sınıf Zenginleştirme / Derinleşme Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Zenginleştirme):
@@ -268,7 +269,7 @@ export const GRADE11_ENRICHMENT_SIMS = [
       const carX = slopeLen * 0.50 + slipOff;
       const carY = -12;
       const carScale = clamp(slopeLen / 310, 0.8, 1.55);
-      const rearDrawn = drawSimSprite(ctx, 'car_rear', carX, carY + 2, 92 * carScale, {
+      const rearDrawn = drawSimSprite(ctx, 'car_rear', carX, carY, 92 * carScale, {
         maxH: 54 * carScale,
         anchorY: 'bottom',
         shadow: true,
@@ -1367,6 +1368,10 @@ export const GRADE11_ENRICHMENT_SIMS = [
       ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.restore();
+for(let i=0;i<7;i++){
+  studioArt.metal(ctx,eyePx.x-32+i*4,axisY-eyeH*.51,4,eyeH*1.02,s.isScope);
+  studioArt.metal(ctx,objPx.x+11+i*3,axisY-lensH*.53,3,lensH*1.06,i===1);
+}
 
       if (s.isScope) {
         drawMetalRect(ctx, objPx.x - 40, axisY - 51, 34, 11, { tone: 'anodized', radius: 3, bevel: true });
@@ -1384,6 +1389,9 @@ export const GRADE11_ENRICHMENT_SIMS = [
       ctx.stroke();
       ctx.restore();
 
+      studioArt.scopeBarrel(ctx,objPx.x+9,eyePx.x-10,axisY,Math.min(lensH,eyeH)*.87);
+      studioArt.lensCell(ctx,objPx.x,axisY,lensH);
+      studioArt.lensCell(ctx,eyePx.x,axisY,eyeH);
       // Sliding anodized optical-rail carrier riders with brass thumbscrews
       const drawRider = (px, hLens, lbl) => {
         const stemTop = axisY + hLens * 0.5 + 3;

@@ -917,8 +917,8 @@ function ensureStyles() {
  * A4 YATAY SERTİFİKA YAZDIRMA / PDF PENCERESİ
  * ============================================================================ */
 function openPrintableCertificate({ studentName, schoolClass, stats }) {
-  const safeName = escapeHTML((studentName || '').trim() || 'TYMM Fizik Araştırmacısı');
-  const safeSchool = escapeHTML((schoolClass || '').trim() || 'TYMM Sanal Fizik Laboratuvarı');
+  const safeName = escapeHTML((studentName || '').trim() || 'Fizik Araştırmacısı');
+  const safeSchool = escapeHTML((schoolClass || '').trim() || 'Fizik Laboratuvarı');
   const dateStr = escapeHTML(formatDateTR(new Date()));
   const verifyCode = `TYMM-${hashString(`${safeName}|${dateStr}|${stats.solvedRepairCount}|${stats.streak.count}`).toString(36).toUpperCase().slice(0, 8)}`;
 
@@ -926,7 +926,7 @@ function openPrintableCertificate({ studentName, schoolClass, stats }) {
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <title>TYMM Sanal Fizik Laboratuvarı — Laboratuvar Sertifikası</title>
+  <title>Fizik Laboratuvarı — Sertifika</title>
   <style>
     @page { size: A4 landscape; margin: 0; }
     * { box-sizing: border-box; }
@@ -1203,10 +1203,10 @@ function openPrintableCertificate({ studentName, schoolClass, stats }) {
       </div>
       <div class="meta">
         <div>DOĞRULAMA KODU: <strong>${verifyCode}</strong></div>
-        <div>TYMM Sanal Fizik Laboratuarı · 9–12. Sınıf Etkileşimli Fizik Laboratuvarı</div>
+        <div>Fizik Laboratuvarı · 9–12. Sınıf</div>
       </div>
       <div class="sig">
-        <div class="sig-line">TYMM Sanal Fizik Laboratuarı</div>
+        <div class="sig-line">Fizik Laboratuvarı</div>
         <div class="sig-lbl">Laboratuvar Koordinatörlüğü</div>
       </div>
     </div>
@@ -1598,10 +1598,10 @@ export function createChallengeHubModal({
               LABORATUVAR BAŞARI SERTİFİKASI
             </div>
             <div id="tf7CertPreviewName" style="font-size:22px;font-weight:800;margin:6px 0 2px;border-bottom:2px solid #0F6B63;display:inline-block;padding:0 14px 2px;">
-              ${escapeHTML(nameVal.trim() || 'TYMM Fizik Araştırmacısı')}
+              ${escapeHTML(nameVal.trim() || 'Fizik Araştırmacısı')}
             </div>
             <div id="tf7CertPreviewSchool" style="font-size:12px;color:#32373D;margin-top:4px;">
-              ${escapeHTML(schoolVal.trim() || 'TYMM Sanal Fizik Laboratuarı')}
+              ${escapeHTML(schoolVal.trim() || 'Fizik Laboratuvarı')}
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center;font-family:'JetBrains Mono',monospace;">
@@ -1703,8 +1703,8 @@ export function createChallengeHubModal({
       const studentName = nameInput?.value || '';
       const schoolClass = schoolInput?.value || '';
       safeWriteJSON(STORAGE_CERT, { studentName, schoolClass });
-      if (prevName) prevName.textContent = studentName.trim() || 'TYMM Fizik Araştırmacısı';
-      if (prevSchool) prevSchool.textContent = schoolClass.trim() || 'TYMM Sanal Fizik Laboratuarı';
+      if (prevName) prevName.textContent = studentName.trim() || 'Fizik Araştırmacısı';
+      if (prevSchool) prevSchool.textContent = schoolClass.trim() || 'Fizik Laboratuvarı';
     };
     nameInput?.addEventListener('input', syncCertProfile);
     schoolInput?.addEventListener('input', syncCertProfile);

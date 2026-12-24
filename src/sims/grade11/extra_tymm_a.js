@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — 11. Sınıf Ek Simülasyonlar A (Mekanik + Elektromanyetizma)
  * FİZ.11.1.6, FİZ.11.1.7, FİZ.11.1.10,
@@ -1114,6 +1115,7 @@ export const GRADE11_EXTRA_A = [
       // Banked track cross-section, with the center of curvature to the left.
       const p0 = lab.toScreen(x0, y0);
       const p1 = lab.toScreen(x1, y1);
+      studioArt.landscape(ctx,0,0,lab.width,Math.max(p0.y,p1.y),lab.isDark,.47);
       ctx.save();
       // Two height-adjustable supports hold the open road cross-section.
       for (const local of [0.25, 0.76]) {
@@ -1197,13 +1199,14 @@ export const GRADE11_EXTRA_A = [
       ctx.scale(carScale, carScale);
 
       // Photorealistic rear-profile sports sedan resting flush on banked slope (y = 23)
-      const rearBankDrawn = drawSimSprite(ctx, 'car_rear', 0, 24, 92, {
-        maxH: 54,
+      const rearBankDrawn = drawSimSprite(ctx, 'car_rear', 0, 23, 112, {
+        maxH: 66,
         anchorY: 'bottom',
         shadow: true,
         shadowBlur: 8,
         shadowOffsetY: 3
       });
+      if(rearBankDrawn)studioArt.diffuser(ctx,0,23,rearBankDrawn.w);
       if (!rearBankDrawn) {
         lab.drawCarPx(0, 23, 78, 49, {
           view: 'rear',
@@ -1472,6 +1475,8 @@ export const GRADE11_EXTRA_A = [
       const pCenter = lab.toScreen(0, 0);
       const rPx = R * lab.scale;
       if (intact) {
+        studioArt.collar(ctx,pCenter.x,pCenter.y,rPx,22,true);
+      studioArt.wireShell(ctx,pCenter.x,pCenter.y,rPx);
         ctx.save();
         const cageGrad = ctx.createRadialGradient(pCenter.x, pCenter.y, rPx * 0.15, pCenter.x, pCenter.y, rPx);
         cageGrad.addColorStop(0, 'rgba(16, 185, 129, 0.03)');
@@ -2940,12 +2945,14 @@ export const GRADE11_EXTRA_A = [
         g.font = '650 29px system-ui';
         g.fillText(fmt(st.N / st.L, 0) + ' sarım/m', 488, 135);
       });
-      const dir = st.I > 0.1 ? 1 : st.I < -0.1 ? -1 : 0;
+      const dir = Math.sign(st.I);
       if (ctx.compassNeedle) {
-        ctx.compassNeedle.rotation.y = dir === 0 ? Math.PI / 2 : (dir > 0 ? 0 : Math.PI);
+        // Outside the coil at its midplane, return flux opposes the axial field inside.
+        ctx.compassNeedle.visible = dir !== 0;
+        ctx.compassNeedle.rotation.y = dir > 0 ? Math.PI : 0;
       }
       if (ctx.fieldLight) {
-        ctx.fieldLight.intensity = Math.abs(st.I) > 0.1 ? clamp(Math.abs(st.I) * 0.08, 0.2, 0.85) : 0.08;
+        ctx.fieldLight.intensity = dir ? clamp(Math.abs(st.I) * 0.08, 0.2, 0.85) : 0;
       }
       const yOffsets = [0.3, 0.6, 0.9];
       ctx.bArrows.forEach((arr, idx) => {

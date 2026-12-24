@@ -1,3 +1,4 @@
+import * as studioArt from './studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — Müfredat Genişletme Paketi (Bölüm 2: 12. Sınıf — PRO STÜDYO)
  *  - FİZ.12.1.1-makineler : Basit Makineler Tezgâhı (Kaldıraç, Makara, Eğik Düzlem, Çıkrık)
@@ -1706,7 +1707,7 @@ export const G12_EXPANSION_SIMS = [
     },
     render2D(lab, state) {
       const ctx = lab.ctx;
-      const st = getStageLayout(lab);
+      const st = getStageLayout(lab, { minWidth: 360 });
       const q = this.quantumCalc(state);
       const cyc = state.cycle ?? 0.5;
 
@@ -1725,6 +1726,8 @@ export const G12_EXPANSION_SIMS = [
       const cx = chX + chW * 0.48;
       const cy = chY + chH * 0.52;
 
+      studioArt.surface(ctx,'alloy',chX+6,chY+6,chW-12,chH-12,.15);
+      studioArt.fasten(ctx,chX+8,chY+8,chW-16,chH-16);
       if (state.qMode === 'compton') {
         const thRad = ((Number(state.thetaDeg) || 90) * Math.PI) / 180;
         // The detector moves on a graduated goniometer concentric with the target.
@@ -1749,6 +1752,8 @@ export const G12_EXPANSION_SIMS = [
           ctx.fillRect(detR - 6, -0.65, major ? 12 : 4, 1.3);
         }
         ctx.restore();
+        studioArt.collar(ctx,cx,cy,detR*1.055,24,true);
+      studioArt.turbineRing(ctx,cx,cy,detR*1.055,36,8);
         const drawWavePacket = (x1, y1, x2, y2, col, cycles) => {
           const dx = x2 - x1; const dy = y2 - y1;
           const len = Math.hypot(dx, dy) || 1;
@@ -1831,6 +1836,13 @@ export const G12_EXPANSION_SIMS = [
         const foilX = chX + chW * 0.36;
         const scrX = chX + chW * 0.72;
 
+        const shellH=Math.min(chH*.33,79);
+        const glass=ctx.createLinearGradient(0,cy-shellH,0,cy+shellH);
+        ['#619fc880','#b9f3ff1c','#66aecc0a','#528cc42d','#9be6fb66'].forEach((col,i)=>glass.addColorStop(i/4,col));
+        ctx.fillStyle=glass;
+        ctx.beginPath();ctx.roundRect(gunX+17,cy-shellH,scrX-gunX-17,2*shellH,21);ctx.fill();
+        for(let j=0;j<5;j++)studioArt.metal(ctx,gunX+37+j*6,cy-shellH*.51,4,shellH*1.02,true);
+        for(const y of [cy-shellH,cy+shellH])studioArt.metal(ctx,gunX+45,y,scrX-gunX-45,4);
         // Isıtılmış katot filamanı + hızlandırıcı anot halkaları
         drawMetalRect(ctx, gunX, cy - 18, 34, 36, { radius: 5, base: '#475569' });
         ctx.fillStyle = '#fb923c';
@@ -1856,6 +1868,7 @@ export const G12_EXPANSION_SIMS = [
         ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(scrX, cy, scrR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
+        studioArt.collar(ctx,scrX,cy,scrR*1.06,16);
         // Merkez parlak nokta + 3 kırınım halkası
         const centerG = ctx.createRadialGradient(scrX, cy, 1, scrX, cy, 10);
         centerG.addColorStop(0, '#ecfdf5'); centerG.addColorStop(1, 'rgba(52,211,153,0)');

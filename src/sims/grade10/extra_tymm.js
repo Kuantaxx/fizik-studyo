@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 import { waveProfile } from '../../core/math.js';
 /**
  * TYMM 10. Sınıf Fizik — Ek Resmi MEB TYMM Simülasyonları (13 Modül)
@@ -3104,6 +3105,7 @@ export const GRADE10_EXTRA_TYMM = [
       const vx = (u) => vpX + u * vpW;
       const vy = (v) => vpY + v * vpH;
       const groundY = vy(0.87);
+      studioArt.landscape(ctx,vpX,vpY,vpW,groundY-vpY,dark,.55);
 
       // Soft drifting atmospheric clouds & distant mountain horizon (for open-air scenes)
       if (plant !== 'hydrogen') {
@@ -3162,7 +3164,9 @@ export const GRADE10_EXTRA_TYMM = [
         // Concrete substation pad & finned steel step-up transformer
         ctx.fillStyle = dark ? '#334155' : '#64748b';
         ctx.fillRect(subX - 3, baseY - 4, subW + 6, 5);
-        const trDrawn = drawSimSprite(ctx, 'substation_transformer', subX + subW * 0.5, baseY - 2, subW * 1.48, {
+        studioArt.metal(ctx,subX-6,baseY-2,subW+12,6);
+        for(const x of [subX,subX+subW-7])studioArt.knurl(ctx,x,baseY+4,7,6);
+      const trDrawn = drawSimSprite(ctx, 'substation_transformer', subX + subW * 0.5, baseY - 2, subW * 1.48, {
           maxH: subH + 14,
           anchorY: 'bottom',
         });
@@ -3337,16 +3341,7 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.rotate(ang);
         for (let i = 0; i < 3; i++) {
           ctx.rotate((Math.PI * 2) / 3);
-          const blG = ctx.createLinearGradient(-5, 0, 5, -bladeR);
-          blG.addColorStop(0, '#f8fafc'); blG.addColorStop(0.78, '#e2e8f0'); blG.addColorStop(1, '#ef4444');
-          ctx.fillStyle = blG;
-          ctx.strokeStyle = 'rgba(15,23,42,0.35)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.bezierCurveTo(-7, -bladeR * 0.28, -5.5, -bladeR * 0.72, 0, -bladeR);
-          ctx.bezierCurveTo(3.5, -bladeR * 0.65, 4.5, -bladeR * 0.25, 0, 0);
-          ctx.fill(); ctx.stroke();
+          studioArt.rotorBlade(ctx,bladeR);
         }
         ctx.restore();
 
@@ -3354,6 +3349,8 @@ export const GRADE10_EXTRA_TYMM = [
         noseG.addColorStop(0, '#ffffff'); noseG.addColorStop(1, '#475569');
         ctx.fillStyle = noseG;
         ctx.beginPath(); ctx.arc(hubX, hubY, 8.5, 0, Math.PI * 2); ctx.fill();
+        studioArt.collar(ctx,hubX,hubY,8.1,6);
+        studioArt.dome(ctx,hubX,hubY,6.7,'#d9e5e6');
 
         drawGridSubstation(mastX + 12, groundY - 6, groundY);
 
@@ -3470,6 +3467,11 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.moveTo(damL, vy(0.22)); ctx.lineTo(damL + 22, vy(0.22));
         ctx.lineTo(damR + 14, groundY); ctx.lineTo(damL, groundY);
         ctx.closePath(); ctx.fill();
+        ctx.save();ctx.clip();
+        studioArt.surface(ctx,'plaster',damL,vy(.22),damR-damL+14,groundY-vy(.22),.82);
+        ctx.restore();
+        studioArt.surface(ctx,'water',vpX,resTop,damL-vpX,groundY-resTop,.63);
+        studioArt.metal(ctx,damL-3,vy(.22)-2,28,6);
         // Dam spillway parapet & inspection gallery lines
         ctx.strokeStyle = 'rgba(15,23,42,0.28)'; ctx.lineWidth = 1;
         for (const df of [0.38, 0.62]) {
@@ -3502,18 +3504,9 @@ export const GRADE10_EXTRA_TYMM = [
         const rTurb = Math.min(vpW * 0.082, 23);
         ctx.fillStyle = 'rgba(15,23,42,0.72)'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.arc(turbX, turbY, rTurb + 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.save();
-        ctx.translate(turbX, turbY);
-        ctx.rotate(ang * 1.7);
-        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.arc(0, 0, rTurb * 0.82, 0, Math.PI * 2); ctx.stroke();
-        for (let k = 0; k < 8; k++) {
-          ctx.rotate(Math.PI / 4);
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath(); ctx.roundRect(-2.4, -rTurb, 4.8, rTurb * 0.88, 2); ctx.fill();
-        }
-        ctx.fillStyle = '#f59e0b';
-        ctx.beginPath(); ctx.arc(0, 0, 5.2, 0, Math.PI * 2); ctx.fill();
+        ctx.save();ctx.translate(turbX,turbY);ctx.rotate(ang*1.7);
+        studioArt.turbineRing(ctx,0,0,rTurb,12,(rTurb)*.72);
+        studioArt.dome(ctx,0,0,(rTurb)*.246);
         ctx.restore();
 
         drawGridSubstation(turbX + rTurb + 4, turbY - 6, groundY);
@@ -3560,19 +3553,14 @@ export const GRADE10_EXTRA_TYMM = [
         // Turbine hall & condenser
         const hallX = vx(0.44), hallW = vpW * 0.30, hallH = surfY - vy(0.36);
         ctx.fillStyle = dark ? '#334155' : '#64748b';
-        ctx.beginPath(); ctx.roundRect(hallX, vy(0.36), hallW, hallH, [5, 5, 0, 0]); ctx.fill();
+        studioArt.turbineHall(ctx,hallX,vy(0.36),hallW,hallH);
         ctx.fillStyle = '#0f172a';
         ctx.beginPath(); ctx.roundRect(hallX + 8, vy(0.40), hallW * 0.56, hallH * 0.66, 4); ctx.fill();
 
         const tx = hallX + 8 + hallW * 0.28, ty = vy(0.46);
-        ctx.save();
-        ctx.translate(tx, ty); ctx.rotate(ang * 2.0);
-        for (let k = 0; k < 6; k++) {
-          ctx.rotate(Math.PI / 3);
-          ctx.fillStyle = '#fb923c';
-          ctx.fillRect(-2, -13, 4, 13);
-        }
-        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.save();ctx.translate(tx,ty);ctx.rotate(ang*2);
+        studioArt.turbineRing(ctx,0,0,Math.min(24,hallH*.26),12,(Math.min(24,hallH*.26))*.72);
+        studioArt.dome(ctx,0,0,(Math.min(24,hallH*.26))*.246);
         ctx.restore();
 
         for (const p of pool) {
@@ -3629,20 +3617,16 @@ export const GRADE10_EXTRA_TYMM = [
 
         const bx = vx(0.47), bw = vpW * 0.29, bh = groundY - vy(0.54);
         ctx.fillStyle = dark ? '#334155' : '#64748b';
-        ctx.beginPath(); ctx.roundRect(bx, vy(0.54), bw, bh, [4, 4, 0, 0]); ctx.fill();
+        studioArt.turbineHall(ctx,bx,vy(.54),bw,bh);
         ctx.fillStyle = '#0f172a';
         ctx.beginPath(); ctx.roundRect(bx + 8, vy(0.60), bw * 0.55, bh * 0.62, 4); ctx.fill();
         ctx.fillStyle = '#475569';
         ctx.fillRect(vx(0.69), vy(0.30), 12, vy(0.55) - vy(0.30));
 
         const gx = bx + 8 + bw * 0.275, gy = vy(0.71);
-        ctx.save(); ctx.translate(gx, gy); ctx.rotate(ang * 1.6);
-        for (let k = 0; k < 6; k++) {
-          ctx.rotate(Math.PI / 3);
-          ctx.fillStyle = '#4ade80';
-          ctx.fillRect(-2, -13, 4, 13);
-        }
-        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.save();ctx.translate(gx,gy);ctx.rotate(ang*1.6);
+        studioArt.turbineRing(ctx,0,0,Math.min(26,bh*.24),12,(Math.min(26,bh*.24))*.72);
+        studioArt.dome(ctx,0,0,(Math.min(26,bh*.24))*.246);
         ctx.restore();
 
         for (const p of pool) {
@@ -3762,6 +3746,8 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.fillRect(vpX, leftSeaY, vpW * 0.44, vpY + vpH - leftSeaY);
         ctx.fillRect(vx(0.44), rightSeaY, vpW * 0.36, vpY + vpH - rightSeaY);
 
+        studioArt.surface(ctx,'water',vpX,leftSeaY,vpW*.41,groundY-leftSeaY,.5);
+        studioArt.surface(ctx,'water',vx(.44),rightSeaY,vpW*.35,groundY-rightSeaY,.5);
         // Tidal barrage concrete dam wall with underwater Venturi sluice
         const damX = vx(0.41), damW = 26;
         ctx.fillStyle = '#475569';
@@ -3774,6 +3760,8 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(vpX, groundY, vpW, vpY + vpH - groundY);
 
+        studioArt.turbineHall(ctx,damX-11,vy(.28),damW+22,vy(.56)-vy(.28));
+        studioArt.metal(ctx,damX,vy(.8),damW,groundY-vy(.8));
         const dir = Math.sin(animT * 0.7) >= 0 ? 1 : -1;
         for (const p of pool) {
           const px = vx(p.x), py = vy(p.y);
@@ -3787,16 +3775,9 @@ export const GRADE10_EXTRA_TYMM = [
         }
 
         const turbX = damX + damW * 0.5, turbY = vy(0.69);
-        ctx.save();
-        ctx.translate(turbX, turbY);
-        ctx.rotate(state.tidalAngle);
-        for (let k = 0; k < 4; k++) {
-          ctx.rotate(Math.PI / 2);
-          ctx.fillStyle = '#22d3ee';
-          ctx.beginPath(); ctx.roundRect(-2.5, -20, 5, 19, 2); ctx.fill();
-        }
-        ctx.fillStyle = '#f8fafc';
-        ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.save();ctx.translate(turbX,turbY);ctx.rotate(state.tidalAngle);
+        studioArt.turbineRing(ctx,0,0,Math.min(20,vpH*.103),12,(Math.min(20,vpH*.103))*.72);
+        studioArt.dome(ctx,0,0,(Math.min(20,vpH*.103))*.246);
         ctx.restore();
 
         drawGridSubstation(damX + damW, vy(0.42), vy(0.52));
@@ -3824,11 +3805,12 @@ export const GRADE10_EXTRA_TYMM = [
 
         // PEM Fuel Cell Stack with anodized end-plates & bipolar plates
         const fcX = vx(0.38), fcY = vy(0.44), fcW = vpW * 0.24, fcH = groundY - vy(0.48);
-        drawMetalRect(ctx, fcX, fcY, fcW, fcH, { tone: 'dark', radius: 8, bolts: true });
-        const memX = fcX + fcW * 0.5;
-        ctx.fillStyle = 'rgba(52,211,153,0.48)';
-        ctx.fillRect(memX - 6, fcY + 6, 12, fcH - 12);
-
+        studioArt.fuelStack(ctx,fcX,fcY,fcW,fcH);
+        for(const u of [.19,.78]){
+          studioArt.metal(ctx,fcX+fcW*u-3,fcY+fcH,6,groundY-fcY-fcH);
+          studioArt.metal(ctx,fcX+fcW*u-9,groundY-3,18,3);
+        }
+        studioArt.metal(ctx,tankX+5,vy(.65),fcX-tankX-5,6);
         // External gold electron busbar arch
         ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.6;
         ctx.beginPath();
@@ -3887,7 +3869,7 @@ export const GRADE10_EXTRA_TYMM = [
 
         const bx = vx(0.34), bw = vpW * 0.27, bh = groundY - vy(0.52);
         ctx.fillStyle = dark ? '#334155' : '#475569';
-        ctx.beginPath(); ctx.roundRect(bx, vy(0.52), bw, bh, [4, 4, 0, 0]); ctx.fill();
+        studioArt.turbineHall(ctx,bx,vy(.52),bw,bh);
         ctx.fillStyle = '#0f172a';
         ctx.beginPath(); ctx.roundRect(bx + 8, vy(0.62), bw - 16, bh * 0.56, 4); ctx.fill();
 
@@ -3917,7 +3899,7 @@ export const GRADE10_EXTRA_TYMM = [
 
         const gx = vx(0.14), gw = vpW * 0.42, gh = groundY - vy(0.52);
         ctx.fillStyle = dark ? '#334155' : '#475569';
-        ctx.beginPath(); ctx.roundRect(gx, vy(0.52), gw, gh, 6); ctx.fill();
+        studioArt.turbineHall(ctx,gx,vy(.52),gw,gh);
         ctx.fillStyle = '#0f172a';
         ctx.beginPath(); ctx.roundRect(gx + gw * 0.24, vy(0.58), gw * 0.56, gh * 0.55, 5); ctx.fill();
 
@@ -3980,6 +3962,11 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.lineTo(domeX - domeR, groundY);
         ctx.closePath(); ctx.fill();
 
+        ctx.save();ctx.clip();
+        studioArt.surface(ctx,'plaster',domeX-domeR,vy(.56)-domeR,domeR*2,groundY-vy(.56)+domeR,.61);
+        for(let k=0;k<7;k++)studioArt.metal(ctx,domeX-domeR,vy(.56)+k*(groundY-vy(.56))/7,2*domeR,2);
+        ctx.restore();
+        studioArt.metal(ctx,domeX-domeR-3,vy(.56),2*domeR+6,5);
         const coreW = domeR * 0.92, coreH = (groundY - vy(0.56)) * 0.72;
         const coreX = domeX - coreW * 0.5, coreY = vy(0.62);
         ctx.fillStyle = '#0f172a';
@@ -4067,7 +4054,7 @@ export const GRADE10_EXTRA_TYMM = [
 
         const bhX = vx(0.29), bhW = vpW * 0.26, bhH = groundY - vy(0.52);
         ctx.fillStyle = dark ? '#334155' : '#475569';
-        ctx.beginPath(); ctx.roundRect(bhX, vy(0.52), bhW, bhH, [4, 4, 0, 0]); ctx.fill();
+        studioArt.turbineHall(ctx,bhX,vy(.52),bhW,bhH);
         const flameFlicker = 0.8 + 0.2 * Math.sin(animT * 14);
         const fG = ctx.createRadialGradient(bhX + bhW * 0.5, vy(0.75), 2, bhX + bhW * 0.5, vy(0.75), bhW * 0.42);
         fG.addColorStop(0, `rgba(254,240,138,${0.95 * flameFlicker})`);
@@ -5372,8 +5359,8 @@ export const GRADE10_EXTRA_TYMM = [
           drawCarrierDots(lab, [[app.x, 3.2], [app.x, -2.8]], 0.85 * Math.sin(state.phase), 1.1, app.color, 3.4);
         }
         const pBox = lab.toScreen(app.x, 0.2);
-        const boxHalf = clamp(lab.scale * 1.49, 14, 48);
-        const boxHeight = clamp(lab.scale * 1.75, 20, 37);
+        const boxHalf = clamp(lab.scale * 1.64, 16, 58);
+        const boxHeight = clamp(lab.scale * 1.93, 24, 52);
         const innerW = boxHalf * 1.66;
         ctx.save();
         if (active) {
@@ -5386,10 +5373,11 @@ export const GRADE10_EXTRA_TYMM = [
           ctx.arc(pBox.x, pBox.y - boxHeight * 0.18, glowR, 0, Math.PI * 2);
           ctx.fill();
         }
+        studioArt.applianceStand(ctx,pBox.x,pBox.y,boxHalf,boxHeight);
         const appDrawn = drawSimSprite(ctx, app.sprite, pBox.x, pBox.y - boxHeight * 0.22, {
           targetW: boxHalf * 1.68,
           maxH: boxHeight * 1.32,
-          alpha: active ? 1 : 0.56,
+          alpha: active ? 1 : 0.84,
         });
         if (appDrawn) {
           // Compact power/current telemetry badge under photorealistic appliance
@@ -6186,6 +6174,10 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.shadowBlur = 24 * vNorm;
       }
 
+      studioArt.surface(ctx,'alloy',pM1.x,pM1.y,mw,mh,.36);
+      studioArt.metal(ctx,pM1.x-4,pM2.y+footH-3,mw+8,6);
+      studioArt.metal(ctx,pM1.x-7,pM1.y+mh+footH,mw+14,9);
+      for(const x of [pM1.x+4,pM1.x+mw-16])studioArt.knurl(ctx,x,pM1.y+mh+footH+9,12,5);
       const wmDrawn = drawSimSprite(ctx, 'washing_machine', pM1.x + mw * 0.5, pM1.y + mh * 0.5 + footH * 0.35, mw * 1.03, {
         maxH: mh + footH + 4,
         shadow: voltage <= 1,
@@ -6226,24 +6218,7 @@ export const GRADE10_EXTRA_TYMM = [
         ctx.textBaseline = 'middle';
         ctx.fillText(rcdTripped ? 'KESİLDİ' : (voltage > 1 ? `${fmt(voltage, 0)} V!` : '220 V'), oledX + oledW * 0.5, oledY + oledH * 0.53);
 
-        // Live spinning drum motion indicator inside glass porthole when powered
-        if (isEnergized) {
-          const pDrumS = { x: pM1.x + mw * 0.50, y: pM1.y + mh * 0.48 };
-          const spinR = Math.max(11, Math.min(mw * 0.23, mh * 0.18));
-          ctx.save();
-          ctx.translate(pDrumS.x, pDrumS.y);
-          ctx.rotate(t * 2.2);
-          ctx.strokeStyle = 'rgba(186, 230, 253, 0.30)';
-          ctx.lineWidth = 2.2;
-          ctx.lineCap = 'round';
-          for (let i = 0; i < 3; i++) {
-            const a = (i * Math.PI * 2) / 3;
-            ctx.beginPath();
-            ctx.arc(0, 0, spinR * 0.68, a, a + 0.55);
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
+        studioArt.drum(ctx,pM1.x+mw*.5,pM1.y+mh*.48,Math.min(mw*.272,mh*.221),isEnergized?t*2.2:0);
       } else {
         // Main enameled / stainless cabinet body
         const cabGrad = ctx.createLinearGradient(pM1.x, pM1.y, pM2.x, pM1.y);
@@ -8945,6 +8920,7 @@ export const GRADE10_EXTRA_TYMM = [
       ctx.rect(pCrustTL.x, pCrustTL.y, pCrustBR.x - pCrustTL.x, pCrustBR.y - pCrustTL.y);
       ctx.clip();
 
+      studioArt.surface(ctx,'rock',pCrustTL.x,pCrustTL.y+4,crustW,crustH-4,.78);
       const pHypo = lab.toScreen(hypoX, hypoY);
       const pxPerKm = lab.scale * kmScale;
       const rP = state.vP * t * pxPerKm;
@@ -9163,6 +9139,8 @@ export const GRADE10_EXTRA_TYMM = [
       const stationH = stationW * 0.65;
       const stationX = pSta.x + 3.5 * seismicSignalAt(t, tP, tS);
       const staSpriteW = clamp(lab.scale * 2.25, 36, 62);
+      studioArt.metal(ctx,stationX-stationW*.76,pSta.y,stationW*1.52,6);
+      for(const d of [-1,1])studioArt.knurl(ctx,stationX+d*stationW*.58-3,pSta.y+6,6,10,true);
       const staSpriteDrawn = drawSimSprite(ctx, 'seismic_station', stationX, pSta.y + 1, {
         targetW: staSpriteW,
         anchorY: 'bottom',
@@ -9196,6 +9174,8 @@ export const GRADE10_EXTRA_TYMM = [
 
       // Live P/S arrival beacon LED above station antenna
       const beaconX = staSpriteDrawn ? stationX + staSpriteW * 0.16 : stationX + stationW * 0.25;
+      studioArt.metal(ctx,stationX-stationW*.74,pSta.y-2,stationW*1.48,5);
+      for(const d of [-1,1])studioArt.collar(ctx,stationX+d*stationW*.58,pSta.y+1,3.4,4);
       const beaconY = staSpriteDrawn ? pSta.y - staSpriteW * 0.78 : pSta.y - stationH * 1.88;
       if (!staSpriteDrawn) {
         ctx.strokeStyle = lab.isDark ? '#cbd5e1' : '#334155';

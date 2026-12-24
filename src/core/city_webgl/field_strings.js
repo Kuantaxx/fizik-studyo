@@ -43,7 +43,7 @@ registerFieldStrings({
   'field.target': ['Hedefe ulaş', 'Reach the target'],
   'field.run': ['Deneyi çalıştır', 'Run experiment'],
   'field.reset': ['Sıfırla', 'Reset'],
-  'field.model': ['Modeli ve formülü incele', 'Explore the model and formula'],
+  'field.model': ['Modeli incele', 'Explore the model'],
   'field.choose': ['Yorumunu seç', 'Choose a prediction'],
   'field.more': ['Artar', 'Increases'],
   'field.less': ['Azalır', 'Decreases'],
@@ -110,7 +110,7 @@ registerFieldStrings({
   ],
   'field.miss': ['Hedefe yaklaşmak için değişkeni ayarla.', 'Adjust the input to get closer to the target.'],
   'field.again': [
-    'Formüle tekrar bak. İkinci bir değer deneyip karşılaştırabilirsin.',
+    'Gözlemine tekrar bak. İkinci bir değer deneyip karşılaştırabilirsin.',
     'Check the formula again. Try a second value and compare.'
   ],
   'field.saved': ['Doğru yorum! {value} defterine eklendi.', 'Correct! {value} was saved to your journal.'],

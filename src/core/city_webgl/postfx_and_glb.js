@@ -20,7 +20,7 @@ const FULLSCREEN_VERT = `
 // 2. MULTI-PASS HDR POST-PROCESSING COMPOSER (MSAA + SELECTIVE BLOOM + FXAA + ACES)
 // ---------------------------------------------------------------------------
 
-export function createCityPostComposer(THREE, renderer, scene, camera) {
+export function createCityPostComposer(THREE, renderer, scene, camera, { width: initW, height: initH, dpr: initDpr } = {}) {
   const isWebGL2 = Boolean(renderer.capabilities?.isWebGL2);
   const rtType = isWebGL2 && THREE.HalfFloatType ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const maxSamples = isWebGL2 ? Math.min(4, renderer.capabilities?.maxSamples || 4) : 0;
@@ -28,9 +28,24 @@ export function createCityPostComposer(THREE, renderer, scene, camera) {
   let width = 1280;
   let height = 720;
   let dpr = 1;
+  if (initW > 0 && initH > 0) {
+    width = Math.max(2, Math.floor(initW));
+    height = Math.max(2, Math.floor(initH));
+    dpr = Math.max(0.5, initDpr || 1);
+  } else if (typeof renderer.getSize === 'function' && THREE.Vector2) {
+    const tmp = new THREE.Vector2();
+    renderer.getSize(tmp);
+    if (tmp.x > 1 && tmp.y > 1) {
+      width = Math.max(2, Math.floor(tmp.x));
+      height = Math.max(2, Math.floor(tmp.y));
+      dpr = Math.max(0.5, renderer.getPixelRatio?.() || 1);
+    }
+  }
+  const pw0 = Math.max(2, Math.floor(width * dpr));
+  const ph0 = Math.max(2, Math.floor(height * dpr));
   let enabled = true;
 
-  const makeRT = (w, h, samples = 0) => new THREE.WebGLRenderTarget(
+  const makeRT = (w, h, samples = 0, depthBuffer = false) => new THREE.WebGLRenderTarget(
     Math.max(2, Math.floor(w)),
     Math.max(2, Math.floor(h)),
     {
@@ -38,16 +53,16 @@ export function createCityPostComposer(THREE, renderer, scene, camera) {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       format: THREE.RGBAFormat,
-      depthBuffer: samples > 0 || w === Math.floor(width * dpr),
+      depthBuffer,
       stencilBuffer: false,
       samples
     }
   );
 
-  let sceneRT = makeRT(width, height, maxSamples);
-  let brightRT = makeRT(width * 0.5, height * 0.5, 0);
-  let blurRT1 = makeRT(width * 0.25, height * 0.25, 0);
-  let blurRT2 = makeRT(width * 0.25, height * 0.25, 0);
+  let sceneRT = makeRT(pw0, ph0, maxSamples, true);
+  let brightRT = makeRT(pw0 * 0.5, ph0 * 0.5, 0, false);
+  let blurRT1 = makeRT(pw0 * 0.25, ph0 * 0.25, 0, false);
+  let blurRT2 = makeRT(pw0 * 0.25, ph0 * 0.25, 0, false);
 
   const quadGeo = new THREE.PlaneGeometry(2, 2);
   const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -361,7 +376,7 @@ const DECODER_PROBE_SPECS = Object.freeze({
 const glbTemplateCache = new Map();
 const glbDecoderPaths = {
   dracoPath: null,
-  meshoptPath: null,
+  meshoptPath: DEFAULT_GLB_DECODER_PATHS.meshoptPath,
   ktx2Path: null
 };
 const glbExtensionDecoders = {
@@ -612,7 +627,7 @@ export function clearCityGLBCache({ dispose = false, disposeDecoders = false } =
   if (disposeDecoders) clearGLBExtensionDecoders({ dispose: true });
 }
 
-const MAX_GLB_BUFFER_CACHE = 24;
+const MAX_GLB_BUFFER_CACHE = 64;
 const glbRawBufferCache = new Map();
 
 async function fetchCityGLBBuffer(url, onProgress = null) {
@@ -1001,13 +1016,42 @@ async function parseCityGLB(THREE, url, onProgress = null) {
         }
       }
       const clearcoat = m.extensions?.KHR_materials_clearcoat;
-      mat = clearcoat && THREE.MeshPhysicalMaterial
-        ? new THREE.MeshPhysicalMaterial({
-          ...pbrParams,
-          clearcoat: clearcoat.clearcoatFactor ?? 0,
-          clearcoatRoughness: clearcoat.clearcoatRoughnessFactor ?? 0
-        })
-        : new THREE.MeshStandardMaterial(pbrParams);
+      const transmission = m.extensions?.KHR_materials_transmission;
+      const iorExt = m.extensions?.KHR_materials_ior;
+      const specExt = m.extensions?.KHR_materials_specular;
+      const needsPhysical = Boolean(clearcoat || transmission || iorExt || specExt) && THREE.MeshPhysicalMaterial;
+      if (needsPhysical) {
+        const physParams = { ...pbrParams };
+        if (clearcoat) {
+          physParams.clearcoat = clearcoat.clearcoatFactor ?? 0;
+          physParams.clearcoatRoughness = clearcoat.clearcoatRoughnessFactor ?? 0;
+        }
+        if (transmission) {
+          physParams.transmission = transmission.transmissionFactor ?? 0;
+          if (physParams.transmission > 0.05) {
+            physParams.transparent = true;
+            physParams.depthWrite = false;
+          }
+          const transTex = applyTexSlot(transmission.transmissionTexture, true);
+          if (transTex) physParams.transmissionMap = transTex;
+        }
+        if (iorExt && typeof iorExt.ior === 'number') {
+          physParams.ior = iorExt.ior;
+        }
+        if (specExt) {
+          if (typeof specExt.specularFactor === 'number') physParams.specularIntensity = specExt.specularFactor;
+          if (Array.isArray(specExt.specularColorFactor)) {
+            physParams.specularColor = new THREE.Color(
+              specExt.specularColorFactor[0],
+              specExt.specularColorFactor[1],
+              specExt.specularColorFactor[2]
+            );
+          }
+        }
+        mat = new THREE.MeshPhysicalMaterial(physParams);
+      } else {
+        mat = new THREE.MeshStandardMaterial(pbrParams);
+      }
     }
     mat.name = m.name || '';
     return mat;
@@ -1112,11 +1156,14 @@ async function parseCityGLB(THREE, url, onProgress = null) {
           }
           mat = vcMat;
         }
+        if (def.extras?.depthWrite === false || def.extras?.additive === true) {
+          mat = typeof mat.clone === 'function' ? mat.clone() : mat;
+          if (def.extras?.depthWrite === false) mat.depthWrite = false;
+          if (def.extras?.additive === true) mat.blending = THREE.AdditiveBlending;
+        }
         const m = new THREE.Mesh(geo, mat);
         m.castShadow = def.extras?.castShadow ?? true;
         m.receiveShadow = def.extras?.receiveShadow ?? true;
-        if (def.extras?.depthWrite === false) mat.depthWrite = false;
-        if (def.extras?.additive === true) mat.blending = THREE.AdditiveBlending;
         obj.add(m);
       }
       await maybeYieldParse();

@@ -61,6 +61,7 @@ const MUSEUM_QUALITY_PRESETS = Object.freeze({
 });
 
 // License-free (CC0 1.0 Poly Haven) PBR GLB upgrades for matching museum scientist vitrines
+// Signature custom animated physics miniatures (optics prism, blackhole, tesla, dna, wave) are preserved!
 const MUSEUM_CC0_GLB_MAP = Object.freeze({
   'cabir-bin-hayyan': { file: 'chemistry_set.glb', size: 0.36, rotY: 0.3 },
   'marie-curie':      { file: 'chemistry_set.glb', size: 0.36, rotY: -0.25 },
@@ -68,12 +69,10 @@ const MUSEUM_CC0_GLB_MAP = Object.freeze({
   'rutherford':       { file: 'industrial_microscope.glb', size: 0.38, rotY: -0.35 },
   'lise-meitner':     { file: 'industrial_microscope.glb', size: 0.38, rotY: 0.35 },
   'niels-bohr':       { file: 'industrial_microscope.glb', size: 0.37, rotY: -0.2 },
-  'aziz-sancar':      { file: 'vintage_microscope.glb', size: 0.38, rotY: 0.35 },
   'ibn-rusd':         { file: 'vintage_microscope.glb', size: 0.38, rotY: -0.3 },
   'rontgen':          { file: 'vintage_microscope.glb', size: 0.38, rotY: 0.2 },
   'ibnul-heysem':     { file: 'magnifying_glass.glb', size: 0.35, rotY: 0.4 },
   'el-kindi':         { file: 'magnifying_glass.glb', size: 0.35, rotY: -0.35 },
-  'newton':           { file: 'vintage_camera.glb', size: 0.36, rotY: 0.32 },
   'max-planck':       { file: 'vintage_camera.glb', size: 0.35, rotY: -0.32 },
   'galileo':          { file: 'binoculars.glb', size: 0.35, rotY: 0.35 },
   'kepler':           { file: 'binoculars.glb', size: 0.35, rotY: -0.3 },
@@ -93,10 +92,7 @@ const MUSEUM_CC0_GLB_MAP = Object.freeze({
   'kelvin':           { file: 'bunsen_burner.glb', size: 0.36, rotY: -0.25 },
   'pascal':           { file: 'bunsen_burner.glb', size: 0.35, rotY: 0.35 },
   'ohm':              { file: 'lightbulb.glb', size: 0.34, rotY: 0.0 },
-  'tesla':            { file: 'lightbulb.glb', size: 0.34, rotY: 0.25 },
   'maxwell':          { file: 'spacecraft_instrument.glb', size: 0.35, rotY: 0.35 },
-  'feryal-ozel':      { file: 'spacecraft_instrument.glb', size: 0.35, rotY: -0.35 },
-  'hawking':          { file: 'spacecraft_instrument.glb', size: 0.35, rotY: 0.25 },
   'richard-feynman':  { file: 'spacecraft_instrument.glb', size: 0.35, rotY: -0.25 },
   'feza-gursey':      { file: 'spacecraft_instrument.glb', size: 0.35, rotY: 0.15 }
 });
@@ -2844,6 +2840,9 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
   let raycaster = null;
   let clock = null;
   let shadowRefreshAccum = 0;
+  let wasNearRotunda = true;
+  let minimapDrawAccum = 0;
+  let minimapDirty = true;
   let nearTextEl = null;
   let lastNearShow = null;
   let lastNearText = '';
@@ -2917,7 +2916,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     fallback: () => false,
     migrate: (raw) => (typeof raw === 'boolean' ? raw : false)
   });
-  let ambientEnabled = false;
+  let ambientEnabled = Boolean(ambientStorage.read());
   let ambientNodes = null;
   let ambientSuspendTimer = null;
 
@@ -3149,6 +3148,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
   }
 
   function setActiveWing(wingId) {
+    minimapDirty = true;
     if (!overlayEl) return;
     overlayEl.querySelectorAll('.m3d-wing').forEach((b) => {
       b.classList.toggle('active', Boolean(wingId) && b.dataset.wing === wingId);
@@ -3268,7 +3268,13 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       inspectState.scene?.traverse?.((obj) => {
         obj.geometry?.dispose?.();
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach((m) => m?.dispose?.());
+        mats.forEach((m) => {
+          if (!m) return;
+          for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) {
+            m[k]?.dispose?.();
+          }
+          m.dispose?.();
+        });
       });
       inspectState.renderer?.dispose?.();
       inspectState.renderer?.forceContextLoss?.();
@@ -3290,25 +3296,25 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
 
     let iRenderer = null;
     try {
-      iRenderer = new THREE.WebGLRenderer({ canvas: inspectCanvasEl, antialias: !deviceProfile.isPhone, alpha: true, powerPreference: 'high-performance' });
+      iRenderer = new THREE.WebGLRenderer({ canvas: inspectCanvasEl, antialias: !deviceProfileRef?.isPhone, alpha: true, powerPreference: 'high-performance' });
     } catch (_) {
       closeArtifactInspector();
-      showToast('Bu cihazda yakın 3B inceleme başlatılamadı.');
+      showToast('Bu cihazda yakın inceleme başlatılamadı.');
       return;
     }
     iRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, deviceProfile.maxDpr || 1.5));
     if (THREE.SRGBColorSpace) iRenderer.outputColorSpace = THREE.SRGBColorSpace;
     iRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-    iRenderer.toneMappingExposure = 1.04;
+    iRenderer.toneMappingExposure = 0.84;
 
     const iScene = new THREE.Scene();
     const iCam = new THREE.PerspectiveCamera(38, 16 / 10, 0.08, 24);
-    iScene.add(new THREE.HemisphereLight(0xfcf6ec, 0x3b3530, 1.05));
-    const key = new THREE.DirectionalLight(0xfff7e8, 1.65);
+    iScene.add(new THREE.HemisphereLight(0xfcf6ec, 0x3b3530, 0.72));
+    const key = new THREE.DirectionalLight(0xfff7e8, 1.18);
     key.position.set(2.8, 3.8, 3.4);
-    const rim = new THREE.DirectionalLight(0xcbe0f7, 0.78);
+    const rim = new THREE.DirectionalLight(0xcbe0f7, 0.52);
     rim.position.set(-3.0, 2.2, -2.6);
-    const fill = new THREE.DirectionalLight(0xf5e5c8, 0.55);
+    const fill = new THREE.DirectionalLight(0xf5e5c8, 0.38);
     fill.position.set(-1.8, -0.8, 2.2);
     iScene.add(key, rim, fill);
 
@@ -3423,6 +3429,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
   }
 
   function renderPassportUI() {
+    minimapDirty = true;
     if (!overlayEl) return;
     const badge = overlayEl.querySelector('#btnMuseumPassport');
     const vCount = passport.visited.size;
@@ -3532,6 +3539,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
   // ── Discipline Spotlight Filter ──
   function applyDisciplineFilter(filterId) {
     activeDiscipline = filterId || 'all';
+    minimapDirty = true;
     if (overlayEl) {
       overlayEl.querySelectorAll('.m3d-disc-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.disc === activeDiscipline);
@@ -3831,7 +3839,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       const info = armillarySelectedRing ? ARMILLARY_RINGS[armillarySelectedRing] : null;
       ringDescEl.textContent = info
         ? info.label + ': ' + info.desc
-        : 'Bir halka seçerek 3B anıt üzerinde vurgulayabilir ve astronomik görevini görebilirsin.';
+        : 'Bir halka seçerek anıt üzerinde vurgulayabilir ve astronomik görevini görebilirsin.';
     }
     armillaryCardEl.querySelectorAll('[data-arm-ring]').forEach((b) => {
       const active = b.dataset.armRing === armillarySelectedRing;
@@ -4087,7 +4095,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     if (latValEl) latValEl.textContent = formatLatLabel(foucaultLatDeg);
     if (dirEl) dirEl.textContent = dirText;
     if (formEl) {
-      formEl.textContent = `Ωp = 15,04°/sa · sin(${Math.round(foucaultLatDeg)}°)   |   L = ${foucaultPendLen.toFixed(1).replace('.', ',')} m  →  T = ${swingPeriod.toFixed(1).replace('.', ',')} s`;
+      formEl.textContent = `Kablo Uzunluğu: ${foucaultPendLen.toFixed(1).replace('.', ',')} m  ·  Salınım Süresi: ${swingPeriod.toFixed(1).replace('.', ',')} s`;
     }
     if (needleEl) needleEl.style.transform = `rotate(${azDeg.toFixed(1)}deg)`;
     if (sliderEl && Number(sliderEl.value) !== Math.round(foucaultLatDeg)) {
@@ -4132,11 +4140,11 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     overlayEl.className = 'museum3d-overlay hidden';
     overlayEl.setAttribute('aria-hidden', 'true');
     overlayEl.innerHTML = `
-      <canvas class="museum3d-canvas" aria-label="3 Boyutlu Bilim Tarihi Müzesi İç Mekanı"></canvas>
+      <canvas class="museum3d-canvas" aria-label="3 Boyutlu Bilim İnsanları Müzesi İç Mekanı"></canvas>
 
       <header class="museum3d-topbar">
         <div class="museum3d-top-left">
-          <button type="button" id="btnMuseumExit" class="m3d-btn m3d-exit">← 3B Şehre Dön</button>
+          <button type="button" id="btnMuseumExit" class="m3d-btn m3d-exit">← Kampüse Dön</button>
           <div class="m3d-search-wrap">
             <input type="search" id="museum3DSearch" placeholder="Bilim insanı ara…" autocomplete="off" />
             <div id="museum3DSearchList" class="m3d-search-list" aria-hidden="true"></div>
@@ -4200,7 +4208,8 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         <div id="m3dHighlight" class="m3d-highlight"></div>
         <div id="m3dInfluenceWrap" class="m3d-influence-wrap"></div>
         <button type="button" id="btnMuseumOpenTua" class="m3d-tua-btn" hidden></button>
-        <button type="button" id="btnMuseumInspectArtifact" class="m3d-inspect-btn">${MUSEUM_UI_ICONS.search}3B Eseri Yakından İncele (360°)</button>
+        <button type="button" id="btnMuseumOpenArtifacts" class="m3d-tua-btn" hidden></button>
+        <button type="button" id="btnMuseumInspectArtifact" class="m3d-inspect-btn">${MUSEUM_UI_ICONS.search}Eseri Yakından İncele (360°)</button>
         <div class="m3d-card-actions">
           <button type="button" id="btnMuseumCardPrev" class="m3d-sub-btn">◀ Önceki</button>
           <button type="button" id="btnMuseumOpenSim" class="m3d-sim-btn">İlgili Deneyi Aç</button>
@@ -4257,10 +4266,10 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
           </div>
         </div>
         <div id="m3dFcFormula" class="m3d-foucault-formula"></div>
-        <p class="m3d-foucault-note">Salınım periyodu T = 2π√(L/g) bağıntısıyla gerçek kubbe kablo uzunluğundan hesaplanır; yalpalama hareketi izlenebilir olması için zaman-hızlandırmalıdır.</p>
+        <p class="m3d-foucault-note">Salınım süresi gerçek kubbe kablo uzunluğuna göre belirlenir; yalpalama hareketi izlenebilir olması için zaman-hızlandırmalıdır.</p>
       </aside>
 
-      <aside id="museum3DArmillaryCard" class="m3d-info-card m3d-foucault-card" aria-label="Küre-i Mücesseme Etkileşimli Keşif Kartı" aria-hidden="true">
+      <aside id="museum3DArmillaryCard" class="m3d-info-card m3d-foucault-card" aria-label="Küre-i Mücesseme Keşif Kartı" aria-hidden="true">
         <div class="m3d-card-head">
           <span class="m3d-origin turk-islam">Kuzey Apse Anıtı</span>
           <span class="m3d-era">Zâtü’l-Halak · Gök Küresi</span>
@@ -4290,7 +4299,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
             <button type="button" class="m3d-foucault-chip" data-arm-ring="ecliptic" aria-pressed="false">Ekliptik</button>
             <button type="button" class="m3d-foucault-chip" data-arm-ring="colure" aria-pressed="false">Ekinoks</button>
           </div>
-          <p id="m3dArmRingDesc" class="m3d-arm-ring-desc">Bir halka seçerek 3B anıt üzerinde vurgulayabilir ve astronomik görevini görebilirsin.</p>
+          <p id="m3dArmRingDesc" class="m3d-arm-ring-desc">Bir halka seçerek anıt üzerinde vurgulayabilir ve astronomik görevini görebilirsin.</p>
         </div>
         <div class="m3d-foucault-ctrl">
           <div class="m3d-foucault-row">
@@ -4357,7 +4366,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
             <button type="button" id="btnInspectClose" class="m3d-card-close" aria-label="İnceleyiciyi Kapat">✕</button>
           </div>
           <div class="m3d-inspect-stage">
-            <canvas id="museum3DInspectCanvas" class="m3d-inspect-canvas" aria-label="360 derece etkileşimli 3B eser önizlemesi"></canvas>
+            <canvas id="museum3DInspectCanvas" class="m3d-inspect-canvas" aria-label="360 derece eser önizlemesi"></canvas>
           </div>
           <div class="m3d-inspect-foot">
             <span>Sürükle: 360° Döndür · Tekerlek: Yakınlaştır · Esc: Kapat</span>
@@ -4665,21 +4674,21 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     try {
       pmrem = new THREE.PMREMGenerator(renderer);
       envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0x211e1c);
+      envScene.background = new THREE.Color(0x22201e);
 
-      // Soft diffused architectural gallery bounce shell for satin metallic & honed-marble reflections
+      // Rich low-key gallery bounce shell so brass & marble catch crisp specular highlights without flooding walls
       const shell = new THREE.Mesh(
         new THREE.BoxGeometry(28, 14, 48),
-        new THREE.MeshBasicMaterial({ color: 0x2f2b28, side: THREE.BackSide })
+        new THREE.MeshBasicMaterial({ color: 0x36322d, side: THREE.BackSide })
       );
       const floorBounce = new THREE.Mesh(
         new THREE.PlaneGeometry(26, 46),
-        new THREE.MeshBasicMaterial({ color: 0x6b6055 })
+        new THREE.MeshBasicMaterial({ color: 0x1f1c18 })
       );
       floorBounce.rotation.x = -Math.PI / 2;
       floorBounce.position.y = -6.8;
 
-      const skyStripMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.62, 1.54, 1.42) });
+      const skyStripMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.58, 0.54, 0.48) });
       for (const sz of [-13, 13]) {
         const strip = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 14), skyStripMat);
         strip.rotation.x = Math.PI / 2;
@@ -4688,28 +4697,28 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       }
       const rotundaOculus = new THREE.Mesh(
         new THREE.CircleGeometry(3.8, 24),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(1.22, 1.30, 1.46) })
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.52, 0.58, 0.68) })
       );
       rotundaOculus.rotation.x = Math.PI / 2;
       rotundaOculus.position.set(0, 6.65, 0);
 
-      // Soft champagne-ivory (left) and cool-mist (right) gallery wall-wash ribbons
+      // Subtle warm-ivory (left) and cool-slate (right) wall-wash reflections
       const leftWash = new THREE.Mesh(
         new THREE.PlaneGeometry(38, 2.4),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(1.06, 0.98, 0.86) })
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.44, 0.39, 0.33) })
       );
       leftWash.rotation.y = Math.PI / 2;
       leftWash.position.set(-13.6, 1.6, 0);
 
       const rightWash = new THREE.Mesh(
         new THREE.PlaneGeometry(38, 2.4),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.94, 1.01, 1.12) })
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.36, 0.40, 0.48) })
       );
       rightWash.rotation.y = -Math.PI / 2;
       rightWash.position.set(13.6, 1.6, 0);
 
       envScene.add(shell, floorBounce, rotundaOculus, leftWash, rightWash);
-      const nextEnvRT = pmrem.fromScene(envScene, 0.062);
+      const nextEnvRT = pmrem.fromScene(envScene, 0.055);
       if (envRT?.dispose) envRT.dispose();
       envRT = nextEnvRT;
       scene.environment = envRT.texture;
@@ -4754,13 +4763,13 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     renderer.shadowMap.needsUpdate = true;
     if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.96;
+    renderer.toneMappingExposure = 0.94;
 
     const hwAniso = Math.min(maxAniso, renderer.capabilities?.getMaxAnisotropy?.() || 4);
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x211e1c);
-    scene.fog = new THREE.Fog(0x272421, 56, Math.max(154, hallL + 36));
+    scene.background = new THREE.Color(0x25221f);
+    scene.fog = new THREE.Fog(0x25221f, 56, Math.max(154, hallL + 36));
 
     buildEnvironment();
 
@@ -4771,7 +4780,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     museumGameEnhancer?.dispose?.();
     museumGameEnhancer = createInteriorGameEnhancer(THREE, {
       hallId: 'museum',
-      hallLabel: 'Bilim Tarihi Müzesi',
+      hallLabel: 'Bilim İnsanları Müzesi',
       scene,
       overlayEl,
       ringRadius: 1.55,
@@ -4786,11 +4795,11 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     });
 
     // Soft, balanced natural-cream gallery lighting with gentle contrast
-    const hemi = new THREE.HemisphereLight(0xfaf4ea, 0x5c5249, 0.68);
+    const hemi = new THREE.HemisphereLight(0xfaf4ea, 0x2b2520, 0.38);
     scene.add(hemi);
 
     // High-density shadow caster tightly focused on the Central Rotunda columns & Foucault Pendulum
-    const skylight = new THREE.DirectionalLight(0xfcf6eb, 1.04);
+    const skylight = new THREE.DirectionalLight(0xfcf6eb, 0.92);
     skylight.position.set(4.5, 22, 5.5);
     skylight.castShadow = true;
     const shadowRes = deviceProfile.shadowMapSize || 2048;
@@ -4807,12 +4816,12 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     skylightRef = skylight;
 
     // Gentle cool sky bounce so fluted travertine columns stay softly modeled
-    const coolBounce = new THREE.DirectionalLight(0xd6e3f2, 0.30);
+    const coolBounce = new THREE.DirectionalLight(0xd6e3f2, 0.24);
     coolBounce.position.set(-10, 11, -14);
     scene.add(coolBounce);
 
-    // Soft diffused ivory pool beneath the Rotunda planetarium drum
-    const rotundaLight = new THREE.PointLight(0xfaf2e4, 1.24, 34, 1.32);
+    // Focused warm pool beneath the Rotunda planetarium drum
+    const rotundaLight = new THREE.PointLight(0xfaf2e4, 1.15, 34, 1.32);
     rotundaLight.position.set(0, 9.0, 0);
     scene.add(rotundaLight);
 
@@ -4824,7 +4833,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       if (seenZ.has(key)) continue;
       seenZ.add(key);
       if (isCompact && ch.index % 2 === 1) continue;
-      const pl = new THREE.PointLight(0xf8eedc, isCompact ? 1.18 : 0.90, isCompact ? 42 : 30, 1.38);
+      const pl = new THREE.PointLight(0xf8eedc, isCompact ? 0.88 : 0.68, isCompact ? 42 : 30, 1.38);
       pl.position.set(0, 6.75, ch.zCenter);
       scene.add(pl);
     }
@@ -4833,7 +4842,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     pooledSpots.length = 0;
     const spotPoolCount = deviceProfile.isPhone ? 0 : 3;
     for (let i = 0; i < spotPoolCount; i++) {
-      const sp = new THREE.SpotLight(0xf7ecda, 2.2, 13.0, Math.PI * 0.27, 0.88, 1.38);
+      const sp = new THREE.SpotLight(0xf7ecda, 1.85, 13.0, Math.PI * 0.27, 0.88, 1.38);
       sp.position.set(0, 5.1, 0);
       sp.target.position.set(0, 2.5, 0);
       sp.visible = false;
@@ -4853,6 +4862,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     canvasEl.addEventListener('pointerdown', onPointerDown);
     canvasEl.addEventListener('pointermove', onPointerMove, { passive: true });
     canvasEl.addEventListener('pointerup', onPointerUp, { passive: true });
+    canvasEl.addEventListener('pointercancel', onPointerUp, { passive: true });
     canvasEl.addEventListener('webglcontextlost', onContextLost);
     canvasEl.addEventListener('webglcontextrestored', onContextRestored);
 
@@ -5099,26 +5109,26 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       map: skylightTex,
       emissiveMap: skylightTex,
       emissive: 0xfaf3e6,
-      emissiveIntensity: 0.60,
+      emissiveIntensity: 0.38,
       roughness: 0.58
     });
     const clerestoryMat = new THREE.MeshStandardMaterial({
       map: clerestoryTex,
       emissiveMap: clerestoryTex,
       emissive: 0xf6ecdc,
-      emissiveIntensity: 0.66,
+      emissiveIntensity: 0.40,
       roughness: 0.38
     });
     const coveWarmMat = new THREE.MeshStandardMaterial({
       color: 0xf8f0e2,
       emissive: 0xf1dec2,
-      emissiveIntensity: 0.84,
+      emissiveIntensity: 0.46,
       roughness: 0.35
     });
     const bulbHdrMat = new THREE.MeshStandardMaterial({
       color: 0xfcf8ef,
       emissive: 0xf5e2bf,
-      emissiveIntensity: 1.24,
+      emissiveIntensity: 0.68,
       roughness: 0.24
     });
     const cableMat = new THREE.MeshStandardMaterial({ color: 0x2b2928, roughness: 0.45, metalness: 0.82 });
@@ -5588,7 +5598,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         map: skylightTex,
         emissiveMap: skylightTex,
         emissive: 0xfaf2e4,
-        emissiveIntensity: 1.02,
+        emissiveIntensity: 0.56,
         roughness: 0.34
       })
     );
@@ -5693,6 +5703,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     const armillary = createNorthArmillaryMonument(THREE, { stone: colStoneMat, brass: brassMat, darkBrass: darkBrassMat, bulb: bulbHdrMat });
     armillaryWorldZ = -halfL + 2.05;
     armillary.position.set(0, 0, armillaryWorldZ);
+    columnColliders.push({ x: 0, z: armillaryWorldZ, r: 1.68 });
     northArmillaryRotor = armillary.userData.rotor || null;
     northArmillaryTiltPivot = armillary.userData.tiltPivot || null;
     northArmillaryEcliptic = armillary.userData.eclipticRing || null;
@@ -5810,8 +5821,8 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
 
     const { brassMat, darkBrassMat, steelMat, pedWoodMat, darkMarbleMat, aoUnitPlane, aoCircleMat } = shared;
     const pedVelvetMat = new THREE.MeshStandardMaterial({ color: 0x16171d, roughness: 0.94, metalness: 0.04 });
-    const pedLedRimMat = new THREE.MeshStandardMaterial({ color: 0xfaf4e6, emissive: 0xf3e2c2, emissiveIntensity: 0.92, roughness: 0.25 });
-    const lampBulbMat = new THREE.MeshStandardMaterial({ color: 0xfcf6e8, emissive: 0xf5e3c1, emissiveIntensity: 1.18, roughness: 0.25 });
+    const pedLedRimMat = new THREE.MeshStandardMaterial({ color: 0xfaf4e6, emissive: 0xf3e2c2, emissiveIntensity: 0.58, roughness: 0.25 });
+    const lampBulbMat = new THREE.MeshStandardMaterial({ color: 0xfcf6e8, emissive: 0xf5e3c1, emissiveIntensity: 0.74, roughness: 0.25 });
     const velvetRopeMat = new THREE.MeshStandardMaterial({ color: 0x6d1824, roughness: 0.86, metalness: 0.04 });
     const glassCaseMat = THREE.MeshPhysicalMaterial
       ? new THREE.MeshPhysicalMaterial({ color: 0xeaf4ff, roughness: 0.04, metalness: 0.04, transparent: true, opacity: 0.19, clearcoat: 1.0, clearcoatRoughness: 0.04, depthWrite: false })
@@ -5860,6 +5871,10 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     const wList = SCIENCE_MUSEUM_SCIENTISTS.map((sc, idx) => ({ sc, idx })).filter((x) => x.sc.origin === 'world');
     const sharedSlots = museumLayout.slotZs;
 
+    const bayStaticRoot = new THREE.Group();
+    bayStaticRoot.name = 'MuseumBayStaticProps';
+    scene.add(bayStaticRoot);
+
     const placeWallGallery = (items, sideSign) => {
       const count = items.length;
       const wallX = sideSign * (museumLayout.hallW * 0.5 - 0.05);
@@ -5875,7 +5890,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         const accentMat = new THREE.MeshStandardMaterial({
           color: accentHex,
           emissive: accentHex,
-          emissiveIntensity: 0.45,
+          emissiveIntensity: 0.30,
           roughness: 0.22,
           metalness: 0.62
         });
@@ -5884,12 +5899,16 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         grp.position.set(wallX, 0, z);
         grp.rotation.y = faceRotY;
 
+        const bayStatic = new THREE.Group();
+        bayStatic.position.set(wallX, 0, z);
+        bayStatic.rotation.y = faceRotY;
+
         // Soft IES-style wall light wash scallop on the dark limewash niche backing
         const scallopMat = new THREE.MeshBasicMaterial({
           map: scallopTex,
           color: isTI ? 0xf7ead2 : 0xe4eef9,
           transparent: true,
-          opacity: 0.24,
+          opacity: 0.15,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         });
@@ -5906,7 +5925,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
           map: portraitTex,
           emissive: 0xffffff,
           emissiveMap: portraitTex,
-          emissiveIntensity: 0.24,
+          emissiveIntensity: 0.08,
           roughness: 0.42,
           metalness: 0.02
         });
@@ -5919,13 +5938,13 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         outerFrame.userData.exhibitIndex = idx;
         const innerFillet = new THREE.Mesh(innerFilletGeo, isTI ? darkBrassMat : brassMat);
         innerFillet.position.set(0, artCY, 0.06);
-        innerFillet.userData.exhibitIndex = idx;
+        bayStatic.add(innerFillet);
 
         // Engraved obsidian-and-brass museum nameplate plaque
         const plaqueY = 1.48;
         const plaqueBack = new THREE.Mesh(plaqueBackGeo, frameMat);
         plaqueBack.position.set(0, plaqueY, 0.032);
-        plaqueBack.userData.exhibitIndex = idx;
+        bayStatic.add(plaqueBack);
         const plaqueFace = new THREE.Mesh(
           plaqueFaceGeo,
           new THREE.MeshStandardMaterial({
@@ -5945,7 +5964,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
           mount.position.set(ax, lampY, 0.02);
           const arm = new THREE.Mesh(gooseneckGeo, brassMat);
           arm.position.set(ax, lampY, 0.02);
-          grp.add(mount, arm);
+          bayStatic.add(mount, arm);
         }
         const shade = new THREE.Mesh(lampShadeGeo, brassMat);
         shade.rotation.set(0.38, 0, Math.PI / 2);
@@ -5953,6 +5972,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         const bulb = new THREE.Mesh(lampBulbGeo, lampBulbMat);
         bulb.rotation.z = Math.PI / 2;
         bulb.position.set(0, lampY + 0.005, 0.55);
+        bayStatic.add(shade, bulb);
 
         // Smooth Fresnel volumetric spotlight veil (custom ShaderMaterial)
         const spotBeamMat = createVolumetricBeamMaterial(THREE, isTI ? 0xf8ebd4 : 0xe6effa, 0.056, 0.80);
@@ -5969,16 +5989,17 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
           pAo.rotation.x = -Math.PI / 2;
           pAo.position.set(sx, 0.014, vitZ);
           pAo.scale.set(0.54, 0.54, 1);
-          grp.add(post, pAo);
+          bayStatic.add(post, pAo);
         }
         const ropeL = new THREE.Mesh(ropeLeftGeo, velvetRopeMat);
         ropeL.position.z = vitZ;
         const ropeR = new THREE.Mesh(ropeRightGeo, velvetRopeMat);
         ropeR.position.z = vitZ;
+        bayStatic.add(ropeL, ropeR);
         for (const cx of [-0.38, 0.38]) {
           const eyelet = new THREE.Mesh(claspGeo, brassMat);
           eyelet.position.set(cx, 0.635, vitZ);
-          grp.add(eyelet);
+          bayStatic.add(eyelet);
         }
 
         // Pedestal contact shadow decal + restrained inlaid floor marker ring
@@ -5986,6 +6007,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         pedAo.rotation.x = -Math.PI / 2;
         pedAo.position.set(0, 0.013, vitZ);
         pedAo.scale.set(1.52, 1.52, 1);
+        bayStatic.add(pedAo);
 
         const glowRing = new THREE.Mesh(
           glowRingGeo,
@@ -6012,6 +6034,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         const pedLedRing = new THREE.Mesh(pedLedFrameGeo, pedLedRimMat);
         pedLedRing.rotation.x = -Math.PI / 2;
         pedLedRing.position.set(0, 0.868, vitZ);
+        bayStatic.add(pedBaseStone, pedBaseBrass, pedTopBrass, pedTopStone, pedVelvet, pedLedRing);
 
         const vitrine = new THREE.Mesh(vitrineGeo, glassCaseMat);
         vitrine.position.set(0, 1.145, vitZ);
@@ -6021,14 +6044,14 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
           for (const mz of [-0.33, 0.33]) {
             const mull = new THREE.Mesh(cornerMullionGeo, frameMat);
             mull.position.set(mx, 1.145, vitZ + mz);
-            grp.add(mull);
+            bayStatic.add(mull);
           }
           const tBarZ = new THREE.Mesh(topMullionGeo, frameMat);
           tBarZ.rotation.y = Math.PI / 2;
           tBarZ.position.set(mx, 1.426, vitZ);
           const tBarX = new THREE.Mesh(topMullionGeo, frameMat);
           tBarX.position.set(0, 1.426, vitZ + mx);
-          grp.add(tBarZ, tBarX);
+          bayStatic.add(tBarZ, tBarX);
         }
 
         const artifact = createMiniatureExhibit(THREE, sc, brassMat, accentMat, glassCaseMat, darkBrassMat);
@@ -6036,11 +6059,10 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         const owningScene = scene;
         upgradeMuseumArtifactWithGLB(THREE, artifact, sc, () => !isDisposed && scene === owningScene);
 
+        bayStaticRoot.add(bayStatic);
         grp.add(
-          scallop, frameBack, canvasMesh, outerFrame, innerFillet,
-          plaqueBack, plaqueFace, shade, bulb, spotBeam,
-          ropeL, ropeR, pedAo, glowRing,
-          pedBaseStone, pedBaseBrass, ped, pedTopBrass, pedTopStone, pedVelvet, pedLedRing, vitrine, artifact
+          scallop, frameBack, canvasMesh, outerFrame,
+          plaqueFace, spotBeam, glowRing, ped, vitrine, artifact
         );
         scene.add(grp);
 
@@ -6072,16 +6094,21 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
 
     placeWallGallery(tiList, -1);
     placeWallGallery(wList, 1);
+    mergeStaticSubtree(THREE, bayStaticRoot, {
+      minGroupSize: 2,
+      chunkSize: 24
+    });
 
-    // Mount two architectural CC0 PBR grandfather clocks flanking the grand gallery entrance
+    // Mount two architectural CC0 PBR grandfather clocks flanking the grand south entrance vestibule
     if (typeof window !== 'undefined' && window.location?.protocol !== 'file:') {
       const owningScene = scene;
       const clockUrl = new URL('assets/models/cc0/grandfather_clock.glb', document.baseURI).href;
       void loadCityGLB(THREE, clockUrl, { cache: true }).then((clockRaw) => {
         if (isDisposed || scene !== owningScene) return;
-        for (const [cx, cz, ry] of [[-7.2, 6.2, Math.PI * 0.65], [7.2, 6.2, -Math.PI * 0.65]]) {
+        for (const [cx, cz, ry] of [[-5.6, 56.2, Math.PI * 0.92], [5.6, 56.2, -Math.PI * 0.92]]) {
           const clone = clockRaw.clone(true);
           const fitted = normalizeGLBToBox(THREE, clone, { targetSize: 2.55, fitBy: 'height', anchor: 'bottom', rotY: ry });
+          columnColliders.push({ x: cx, z: cz, r: 0.65 });
           fitted.position.set(cx, 0, cz);
           owningScene.add(fitted);
         }
@@ -6287,6 +6314,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       stopAudio(false);
     }
     activeIndex = index;
+    minimapDirty = true;
     setActiveWing(node.sc.origin);
     const sideShiftZ = node.side < 0 ? -0.94 : 0.94;
     flyToPose(node.viewPos.x, node.viewPos.y, node.viewPos.z + sideShiftZ, node.viewYaw, 0.14);
@@ -6344,7 +6372,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       }).join('');
       const parts = [];
       if (byIds.length || toIds.length) {
-        parts.push(`<div class="m3d-inf-head"><span class="m3d-inf-title">İlham Zinciri</span><button type="button" id="btnMuseumToggleArcs" class="m3d-inf-toggle ${influenceArcsEnabled ? 'active' : ''}" aria-pressed="${influenceArcsEnabled}">${influenceArcsEnabled ? `${MUSEUM_UI_ICONS.arcOn}3B Yaylar Açık` : `${MUSEUM_UI_ICONS.arcOff}3B Yaylar Kapalı`}</button></div>`);
+        parts.push(`<div class="m3d-inf-head"><span class="m3d-inf-title">İlham Zinciri</span><button type="button" id="btnMuseumToggleArcs" class="m3d-inf-toggle ${influenceArcsEnabled ? 'active' : ''}" aria-pressed="${influenceArcsEnabled}">${influenceArcsEnabled ? `${MUSEUM_UI_ICONS.arcOn}Yaylar Açık` : `${MUSEUM_UI_ICONS.arcOff}Yaylar Kapalı`}</button></div>`);
       }
       if (byIds.length) parts.push(`<div class="m3d-inf-row"><span class="m3d-inf-lbl"><i class="m3d-inf-dot by" aria-hidden="true"></i>Etkilendiği:</span>${renderPills(byIds)}</div>`);
       if (toIds.length) parts.push(`<div class="m3d-inf-row"><span class="m3d-inf-lbl"><i class="m3d-inf-dot to" aria-hidden="true"></i>İlham Verdiği:</span>${renderPills(toIds)}</div>`);
@@ -6356,7 +6384,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
           influenceArcsEnabled = !influenceArcsEnabled;
           arcToggle.classList.toggle('active', influenceArcsEnabled);
           arcToggle.setAttribute('aria-pressed', String(influenceArcsEnabled));
-          arcToggle.innerHTML = influenceArcsEnabled ? `${MUSEUM_UI_ICONS.arcOn}3B Yaylar Açık` : `${MUSEUM_UI_ICONS.arcOff}3B Yaylar Kapalı`;
+          arcToggle.innerHTML = influenceArcsEnabled ? `${MUSEUM_UI_ICONS.arcOn}Yaylar Açık` : `${MUSEUM_UI_ICONS.arcOff}Yaylar Kapalı`;
           if (influenceArcsEnabled) rebuildInfluenceArcs(idx);
           else clearInfluenceArcs();
         });
@@ -6383,10 +6411,10 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       simBtn.textContent = `Deneyi Aç: ${sc.simCode} →`;
       simBtn.onclick = () => {
         close(false);
-        onSelectSim?.(targetSim.id);
+        onSelectSim?.(targetSim);
       };
     } else {
-      simBtn.textContent = '3B Şehre Dön';
+      simBtn.textContent = 'Kampüse Dön';
       simBtn.onclick = () => close();
     }
 
@@ -6404,6 +6432,40 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
       } else {
         tuaBtn.hidden = true;
         tuaBtn.onclick = null;
+      }
+    }
+
+    const artBtn = cardEl.querySelector('#btnMuseumOpenArtifacts');
+    const ARTIFACT_LINKED_SCIENTISTS = {
+      'ibnul-heysem': '🏛️ Bilim Eserleri: Karanlık Oda (Camera Obscura) →',
+      'el-cezeri': '🏛️ Bilim Eserleri: Fil Su Saati →',
+      'galileo': '🏛️ Bilim Eserleri: Eğik Düzlem ve Su Saati →',
+      'newton': '🏛️ Bilim Eserleri: Optik Prizma Deneyi →',
+      'faraday': '🏛️ Bilim Eserleri: İndüksiyon Demir Halkası →',
+      'marie-curie': '🏛️ Bilim Eserleri: Radyoaktivite Elektrometresi →'
+    };
+    const artLabel = ARTIFACT_LINKED_SCIENTISTS[sc.id];
+    if (artBtn) {
+      if (artLabel) {
+        artBtn.textContent = artLabel;
+        artBtn.hidden = false;
+        artBtn.onclick = async () => {
+          stopAudio(true);
+          close(false);
+          try {
+            const mod = await import('../campus_exhibitions.js');
+            mod.openCampusExhibition('museum', {
+              initialExhibit: sc.id,
+              onOpenSim: (simCode) => {
+                const hit = (getSims?.() || []).find((s) => s.code === simCode);
+                if (hit) onSelectSim?.(hit);
+              }
+            });
+          } catch (_) {}
+        };
+      } else {
+        artBtn.hidden = true;
+        artBtn.onclick = null;
       }
     }
 
@@ -6725,10 +6787,15 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         lastFoucaultUiAt = elapsed;
         updateFoucaultCardUI();
       }
-      shadowRefreshAccum += dt;
-      if (shadowRefreshAccum >= 0.1 && renderer?.shadowMap) {
-        shadowRefreshAccum = 0;
-        renderer.shadowMap.needsUpdate = true;
+      if (Math.abs(camState.z) < 26) {
+        shadowRefreshAccum += dt;
+        if (renderer?.shadowMap && (!wasNearRotunda || shadowRefreshAccum >= 0.14)) {
+          shadowRefreshAccum = 0;
+          wasNearRotunda = true;
+          renderer.shadowMap.needsUpdate = true;
+        }
+      } else {
+        wasNearRotunda = false;
       }
     }
     updateInfluenceArcs(dt);
@@ -6803,7 +6870,12 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
     } else {
       renderer.render(scene, camera);
     }
-    renderMinimap();
+    minimapDrawAccum += dt;
+    if (minimapDirty || minimapDrawAccum >= 0.08) {
+      minimapDirty = false;
+      minimapDrawAccum = 0;
+      renderMinimap();
+    }
     updateQuestRadarUI();
   }
 
@@ -6812,6 +6884,7 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
   function finishOpen(initialScientistId) {
     initWebGL();
     handleResize();
+    minimapDirty = true;
     renderPassportUI();
 
     if (initialScientistId) {
@@ -6950,7 +7023,6 @@ export function createMuseumInterior3D({ hostEl, getSims, onSelectSim, onExit, o
         }
       }
       scene.clear?.();
-      clearCityGLBCache();
     }
     optionalLoadedTextures.length = 0;
     portraitTexturePool.clear();

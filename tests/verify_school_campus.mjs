@@ -61,9 +61,17 @@ try{
   }
  }
  await checkLabels()
+ assert.equal(await labels.count(),4)
+ assert.equal(await frame.locator('#building-labels .grade:visible').count(),4)
+ const settings=frame.locator('#graphics summary')
+ await settings.click()
+ const extra=frame.locator('#extra-labels-enabled')
+ assert.equal(await extra.isChecked(),false)
+ await extra.check()
+ await settings.click()
+ await checkLabels()
  assert(await labels.count()>=15)
  await shot('overview')
- const settings=frame.locator('#graphics summary')
  const mode=frame.locator('#quality')
  assert.equal(await mode.inputValue(),'auto')
  await settings.click()
@@ -113,12 +121,16 @@ try{
  await frame.locator('[data-city=vadi]').click()
  await ready('vadi')
  await checkLabels()
- assert.equal(await labels.count(),6)
+ // The valley has five exhibits and one station with extra labels enabled.
+ assert.deepEqual(await labels.evaluateAll(nodes=>nodes.map(n=>n.dataset.site).sort()),['vadi-10','vadi-4','vadi-5','vadi-6','vadi-7','vadi-8'])
  await shot('valley-labels')
- await frame.locator('[data-site=vadi-4]').click()
- assert.equal(await frame.locator('#valley-menu').inputValue(),'4')
+ await frame.locator('[data-site=vadi-7]').click()
+ const valley=frame.locator('#valley-menu')
+ assert.equal(await valley.inputValue(),'7')
+ assert.match(await valley.locator('option:checked').innerText(),/Deprem/)
  assert.equal(await panel.isVisible(),false)
- await frame.locator('#valley-menu').selectOption('5')
+ await valley.selectOption('10')
+ assert.match(await valley.locator('option:checked').innerText(),/İstasyon/)
  await shot('valley')
  await frame.locator('[data-city=park]').click()
  await ready('park')
@@ -181,19 +193,29 @@ try{
  await canvas.evaluate(()=>{window.slowFrames=true})
  await p.keyboard.down('w')
  try{
-  await frame.locator('canvas[data-ao-samples="10"]').waitFor({timeout:10000})
+  await frame.locator('canvas[data-ao-samples="5"]').waitFor({timeout:10000})
   assert.equal(await canvas.evaluate(c=>c.width),1366)
  }finally{
   await p.keyboard.up('w')
   await canvas.evaluate(()=>{window.slowFrames=false})
  }
- await frame.locator('canvas[data-ao-samples="18"]').waitFor({timeout:5000})
+ await frame.locator('canvas[data-ao-samples="10"]').waitFor({timeout:5000})
  await frame.locator('#walkExit').click()
  await frame.locator('#walkHUD').waitFor({state:'hidden'})
  console.log('automatic graphics, full resolution and idle recovery passed')
  for(const [view,exit] of [['10','Museum'],['11','Tua'],['12','Ty'],['9','Lab']]){
   await frame.locator('select[data-campus]').selectOption(view)
   await frame.locator('#entrance').click()
+  if(exit==='Museum'){
+   // The campus entrance now opens the artefact exhibition. The portrait
+   // gallery has its own entrance inside that exhibition.
+   const exhibition=p.locator('#campusExpoDialog[open]')
+   await exhibition.waitFor()
+   assert.equal(await exhibition.getAttribute('aria-label'),'Bilim Eserleri Müzesi')
+   assert.equal(await exhibition.locator('.ce-thumb-card').count(),10)
+   await exhibition.locator('#ceRelatedHallBtn').click()
+   await exhibition.waitFor({state:'hidden'})
+  }
   await p.locator('#btn'+exit+'Exit').click()
   await ready('kampus')
   console.log(exit,'returned to campus')

@@ -64,6 +64,7 @@
   --city-z-modal: 40;
   --city-z-museum: 50;
   --city-z-root: 60;
+  --city-z-restore: 90;
 
   /* Adaptive Glass Blur Scale */
   --city-glass-blur-sm: 10px;
@@ -4269,10 +4270,10 @@ input.city-drawer-search:focus-visible {
   justify-content: center;
   width: 38px;
   height: 30px;
-  border-radius: 4px;
-  background: #203b40;
-  border: 1px solid #567f7b;
-  color: #bce1d8;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #0b1c32 0%, #162e4d 100%);
+  border: 1px solid rgba(56, 189, 248, 0.52);
+  color: #7dd3fc;
 }
 
 .tua3d-brand-text {
@@ -4361,14 +4362,14 @@ input.city-drawer-search:focus-visible {
 }
 
 .tua3d-exit-btn {
-  background: #503b35;
-  border-color: #a07261;
-  color: #fff2e9;
+  background: rgba(159, 18, 57, 0.34);
+  border-color: rgba(244, 63, 94, 0.55);
+  color: #ffe4e6;
 }
 
 .tua3d-exit-btn:hover {
-  background: #664438;
-  border-color: #d79475;
+  background: rgba(190, 18, 60, 0.52);
+  border-color: rgba(251, 113, 133, 0.8);
 }
 
 .tua3d-panel {
@@ -11904,54 +11905,69 @@ input.city-drawer-search:focus-visible {
   font-size: 11.5px;
 }
 
-/* TUA Single-Row Compact Glass Topbar: Zero Overlap, All Controls & Tabs on One Row */
+/* TUA 2-Row Glass Topbar: Zero Button Overlap (Row 1: Brand + Controls, Row 2: Station & Exhibit Tabs) */
 .city-shell .tua3d-topbar {
-  display: flex;
-  flex-flow: row nowrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-items: center;
-  justify-content: space-between;
   bottom: auto;
-  height: calc(50px + env(safe-area-inset-top, 0px));
-  min-height: calc(50px + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 12px 0;
-  gap: 8px;
+  height: auto;
+  min-height: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px;
+  row-gap: 6px;
+  column-gap: 12px;
 }
 .city-shell .tua3d-topbar .tua3d-brand {
+  grid-column: 1;
+  grid-row: 1;
   flex: 0 0 auto;
 }
 .city-shell .tua3d-topbar .tua3d-brand-text {
-  display: none;
+  display: flex;
+}
+.city-shell .tua3d-topbar .tua3d-top-actions {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  max-width: 100%;
+  gap: 5px;
+  padding: 0;
+  overflow: visible;
 }
 .city-shell .tua3d-topbar .tua3d-nav {
+  grid-column: 1 / -1;
+  grid-row: 2;
   position: static;
   left: auto;
   bottom: auto;
   transform: none;
-  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   display: flex;
-  flex-flow: row nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  overflow-x: auto;
-  padding: 2px 6px;
-  mask-image: linear-gradient(90deg, transparent 0, #000 8px, #000 calc(100% - 8px), transparent 100%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 8px, #000 calc(100% - 8px), transparent 100%);
-}
-.city-shell .tua3d-topbar .tua3d-top-actions {
-  flex: 0 0 auto;
   gap: 4px;
-  padding: 0;
   overflow: visible;
+  padding: 5px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  mask-image: none;
+  -webkit-mask-image: none;
 }
 .city-shell .tua3d-topbar .tua3d-tab,
 .city-shell .tua3d-topbar .tua3d-ctrl-btn,
 .city-shell .tua3d-topbar .tua3d-exit-btn {
+  flex: 0 0 auto;
   height: 28px;
   min-height: 28px;
   padding: 0 9px;
   font-size: 11.4px;
+  white-space: nowrap;
 }
 
 /* GUARANTEED VERTICAL CLEARANCE: Zero Panel/Card Overlap with Top Bar & Ribbons */
@@ -11969,8 +11985,11 @@ input.city-drawer-search:focus-visible {
 }
 .city-shell .tua3d-panel,
 .city-shell .tua3d-quest-pop {
-  top: calc(env(safe-area-inset-top, 0px) + 60px);
-  max-height: calc(100dvh - 78px);
+  top: calc(env(safe-area-inset-top, 0px) + 96px);
+  max-height: calc(100dvh - 112px);
+}
+.city-shell .tua3d-toast {
+  top: calc(env(safe-area-inset-top, 0px) + 96px);
 }
 .city-shell .tua3d-tour-bar,
 .city-shell .tua3d-toast {
@@ -12180,9 +12199,11 @@ input.city-drawer-search:focus-visible {
   .city-shell :is(.ty3d-top-actions, .tua3d-top-actions, .lab3d-top-actions) {
     order: 0;
     flex: 0 0 auto;
+    flex-wrap: nowrap;
     width: auto;
     max-width: none;
     overflow: visible;
+    border-top: 0;
     mask-image: none;
     -webkit-mask-image: none;
     padding: 0;
@@ -12259,4 +12280,135 @@ input.city-drawer-search:focus-visible {
 .city-shell .cq-prog,
 .city-shell .city-pin-count {
   font-variant-numeric: tabular-nums;
+}
+
+/* ── TUA Mission Control: Smartboard Clean View, Kepler Table & FLIGHT Console Controls ── */
+.tua3d-overlay.tua3d-clean-view .tua3d-topbar,
+.tua3d-overlay.tua3d-clean-view .tua3d-panel,
+.tua3d-overlay.tua3d-clean-view .tua3d-pins,
+.tua3d-overlay.tua3d-clean-view .tua3d-hint,
+.tua3d-overlay.tua3d-clean-view .tua3d-quest-pop,
+.tua3d-overlay.tua3d-clean-view .tua3d-tour-bar {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.tua3d-clean-restore {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: var(--city-z-restore, 90);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(9, 20, 36, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 20px rgba(2, 6, 16, 0.45);
+}
+
+.tua3d-clean-restore:hover {
+  background: rgba(18, 38, 66, 0.96);
+  border-color: rgba(56, 189, 248, 0.8);
+}
+
+/* Kepler 3rd Law Live Table */
+.tua3d-kepler-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+  color: #e2e8f0;
+}
+
+.tua3d-kepler-tbl th,
+.tua3d-kepler-tbl td {
+  padding: 4px 5px;
+  text-align: right;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.tua3d-kepler-tbl th {
+  color: #7dd3fc;
+  font-weight: 600;
+}
+
+.tua3d-kepler-tbl td:first-child,
+.tua3d-kepler-tbl th:first-child {
+  text-align: left;
+}
+
+.tua3d-kepler-tbl td:last-child {
+  color: #34d399;
+  font-weight: 700;
+}
+
+/* FLIGHT Console Go/No-Go Grid & Solar Storm Crisis Box */
+.tua3d-gonogo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.tua3d-gonogo-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(15, 28, 46, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.tua3d-gonogo-btn strong {
+  font-size: 12px;
+  color: #f8fafc;
+  letter-spacing: 0.05em;
+}
+
+.tua3d-gonogo-btn span {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.tua3d-gonogo-btn em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fbbf24;
+  margin-top: 2px;
+}
+
+.tua3d-gonogo-btn.is-go {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.65);
+}
+
+.tua3d-gonogo-btn.is-go em {
+  color: #34d399;
+}
+
+.tua3d-crisis-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(12, 24, 42, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  margin-top: 8px;
+}
+
+.tua3d-crisis-box.is-alert {
+  background: rgba(127, 29, 29, 0.42);
+  border-color: rgba(251, 113, 133, 0.72);
+  box-shadow: 0 0 18px rgba(225, 29, 72, 0.24);
 }

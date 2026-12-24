@@ -1,12 +1,14 @@
 // Use bind-pose coordinates so the collar, tie and badge follow the fabric
 // as the same school uniform is fitted to each of the six poses.
+import {campusEnv} from './materials.js'
 const T=window.THREE
 export function schoolWear(mat,index){
 
  const neck=index%2?1.454:1.521
  mat.onBeforeCompile=s=>{
+  s.uniforms.uNight=campusEnv.night
   s.vertexShader='attribute vec3 tailoring; attribute float worn; varying float straps; varying vec3 cut;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncut=tailoring;straps=worn;')
-  s.fragmentShader='varying float straps; varying vec3 cut;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader='uniform float uNight; varying float straps; varying vec3 cut;\n'+s.fragmentShader.replace('#include <map_fragment>',`
   #include <map_fragment>
   float x=cut.x,y=cut.y,z=cut.z;
   float width=abs(x);
@@ -50,7 +52,7 @@ export function schoolWear(mat,index){
    }
    diffuseColor.rgb=cloth*fold*weave;
   }`)
-   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance=diffuseColor.rgb*.08;')
+   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance=diffuseColor.rgb*.08*(1.-uNight*.85);')
  }
 }
 

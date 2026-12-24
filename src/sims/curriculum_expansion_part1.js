@@ -1,3 +1,4 @@
+import * as studioArt from './studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — Müfredat Genişletme Paketi (Bölüm 1: 9, 10 ve 11. Sınıflar — PRO STÜDYO)
  *  - FİZ.9.4.1-genlesme     : Isıl Genleşme ve Suyun +4 °C Anomalisi
@@ -297,28 +298,13 @@ export const G9_EXPANSION_SIMS = [
 
         // Isıtma manifoldu + çok katmanlı mavi çekirdekli Bunsen alevleri veya kriyo soğutucu
         drawMetalRect(ctx, clampX + 18, benchY - 36, baseW - 36, 12, { radius: 4, base: '#1e293b' });
+        for(const d of [.14,.86])studioArt.metal(ctx,clampX+baseW*d-5,benchY-25,10,25);
         if (T > 28) {
-          const nFl = 5;
+          const nFl = 7;
           for (let i = 0; i < nFl; i++) {
             const fx = clampX + 34 + (i * (baseW - 68)) / (nFl - 1);
             const flH = (12 + clamp((T - 28) / 7, 3, 28)) * (0.88 + 0.14 * Math.sin(t * 15 + i * 1.4));
-            const fg = ctx.createRadialGradient(fx, rodY + 46, 2, fx, rodY + 36, flH);
-            fg.addColorStop(0, '#ffffff');
-            fg.addColorStop(0.28, '#38bdf8');
-            fg.addColorStop(0.62, 'rgba(249,115,22,0.88)');
-            fg.addColorStop(1, 'rgba(239,68,68,0)');
-            ctx.fillStyle = fg;
-            ctx.beginPath();
-            ctx.ellipse(fx, rodY + 44 - flH * 0.35, 9, flH, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          // Yükselen ısıl hava kıvılcım/parçacıkları
-          for (let p = 0; p < 10; p++) {
-            const prog = (t * 0.7 + p * 0.1) % 1;
-            const px = clampX + 20 + ((p * 37) % Math.max(40, baseW - 40)) + Math.sin(t * 5 + p) * 5;
-            const py = rodY - 4 - prog * 48;
-            ctx.fillStyle = `rgba(251, 146, 60, ${(1 - prog) * 0.45})`;
-            ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
+            studioArt.burner(ctx,fx,benchY-36,Math.min(flH,benchY-rodY-68),t+i);
           }
         } else if (T < 15) {
           // Kriyo soğutma buharı
@@ -517,6 +503,7 @@ export const G9_EXPANSION_SIMS = [
         ctx.lineTo(lakeX + lakeW, lakeY + skyH);
         ctx.closePath(); ctx.fill();
 
+        studioArt.landscape(ctx,lakeX,lakeY,lakeW,skyH,true,.86);
         // Kar yağışı (T <= 0)
         if (airT <= 0) {
           ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
@@ -536,6 +523,9 @@ export const G9_EXPANSION_SIMS = [
         wg.addColorStop(1, '#082f49');
         ctx.fillStyle = wg;
         ctx.fillRect(lakeX, waterTop, lakeW, waterH);
+        studioArt.surface(ctx,'water',lakeX,waterTop,lakeW,waterH,.86);
+      studioArt.metal(ctx,lakeX+6,waterTop,7,waterH);
+        for(let j=0;j<32;j++)studioArt.metal(ctx,lakeX+13,waterTop+j*waterH/32,j%4?4:9,1);
 
         // Kristal buz tabakası
         if (iceH > 0) {
@@ -554,13 +544,7 @@ export const G9_EXPANSION_SIMS = [
         for (let f = 0; f < 3; f++) {
           const fx = lakeX + 24 + ((t * (22 + f * 7) + f * 95) % (lakeW - 48));
           const fy = lakeY + lakeH - 22 - f * 14 + Math.sin(t * 3 + f) * 3;
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.78)';
-          ctx.beginPath();
-          ctx.ellipse(fx, fy, 9, 4, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(fx - 8, fy); ctx.lineTo(fx - 14, fy - 4); ctx.lineTo(fx - 14, fy + 4); ctx.closePath();
-          ctx.fill();
+          studioArt.trout(ctx,fx,fy,t+f);
         }
 
         // Katman sıcaklık etiketleri
@@ -804,6 +788,7 @@ export const G10_EXPANSION_SIMS = [
 
       // Ultra gerçekçi otoyol (ambulans) veya yüksek irtifa atmosfer (jet) sahnesi
       drawDopplerEnvironment(ctx, arenaX, arenaY, arenaW, arenaH, cy, vehicleKind, isSupersonic, true, t);
+      if(vehicleKind==='jet')studioArt.landscape(ctx,arenaX,arenaY,arenaW,arenaH,true,.38);
 
       // Yatay akustik eksen
       ctx.strokeStyle = 'rgba(148,163,184,0.22)';
@@ -939,17 +924,7 @@ export const G10_EXPANSION_SIMS = [
         ctx.beginPath();
         ctx.moveTo(mx - 12, baseY); ctx.lineTo(mx, baseY - 8); ctx.lineTo(mx + 12, baseY);
         ctx.stroke();
-        rrect(ctx, mx - 5, cy - 2, 10, 16, 4);
-        ctx.fillStyle = '#334155';
-        ctx.fill();
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        drawShadedSphere(ctx, mx, cy - 5, 8.5, col);
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-        ctx.lineWidth = 0.9;
-        ctx.beginPath(); ctx.moveTo(mx - 7, cy - 5); ctx.lineTo(mx + 7, cy - 5); ctx.stroke();
-
+        studioArt.microphone(ctx,mx,cy,col);
         const bx = side === 'left' ? arenaX + 10 : arenaX + arenaW - 118;
         const by = arenaY + 10;
         rrect(ctx, bx, by, 108, 32, 7);
@@ -970,6 +945,7 @@ export const G10_EXPANSION_SIMS = [
       drawStudioMic(arenaX + arenaW - 34, '#60a5fa', 'Ön Gözlemci', isSupersonic ? 'ŞOK!' : `${fmt(fApp, 0)} Hz`, 'right');
 
       // Ultra gerçekçi 112 Ambulans veya Süpersonik Savaş Uçağı görseli + canlı efektler
+      if(vehicleKind==='ambulans')studioArt.pool(ctx,sx,cy+16,47,4,'#061225',.79);
       drawDopplerVehicle(ctx, sx, cy, vehicleKind, mach, vs, t);
       const noseOff = vehicleKind === 'ambulans' ? 58 : 70;
       if (vs > 0) drawArrowPx(ctx, sx + noseOff, cy, sx + noseOff + clamp(vs * 0.11, 16, 48), cy, '#fbbf24', 2.4);
@@ -1698,9 +1674,17 @@ export const G11_EXPANSION_SIMS = [
 
       const cx = chX + chW * 0.56;
       const cy = chY + chH * 0.50;
-      const plateH = clamp(68 + (Number(state.areaCm2) || 100) * 0.42, 74, Math.min(144, chH - 86));
+      const plateH = clamp(86 + (Number(state.areaCm2) || 100) * 0.54, 88, Math.min(183, chH - 86));
       const gapPx = clamp(28 + (Number(state.gapMm) || 2) * 9.5, 34, 118);
 
+      studioArt.surface(ctx,'alloy',chX+6,chY+6,chW-12,chH-12,.16);
+      for(const side of [-1,1]){
+        const x=cx+side*(gapPx*.5+54);
+        studioArt.metal(ctx,x-4,cy,8,plateH*.67);
+        studioArt.metal(ctx,x-22,cy+plateH*.67,44,9);
+        studioArt.collar(ctx,x,cy,12,6,true);
+        studioArt.tubeFeedthrough(ctx,x,cy+12,1,10);
+      }
       // Kapalı bakır bağlantı telleri
       const leftBus = chX + 34;
       const topWire = chY + 26;
@@ -1726,6 +1710,12 @@ export const G11_EXPANSION_SIMS = [
       ctx.fillRect(leftBus + 68, topWire - 7, 4, 14);
 
       // Dielektrik blok + kutuplanmış dipol okları
+      for(const d of [-1,1]){
+        const rim=cx+d*(gapPx/2+17);
+        studioArt.metal(ctx,rim-5,cy-plateH*.49,10,plateH*.98,true);
+        for(let j=0;j<8;j++)studioArt.metal(ctx,rim+d*(8+j*3)-1,cy-6,3,12);
+        studioArt.metal(ctx,rim+d*37-6,cy-16,12,32,true);
+      }
       drawGlassSlab(ctx, cx - gapPx * 0.45, cy - plateH * 0.46, gapPx * 0.90, plateH * 0.92, { radius: 4 });
       ctx.fillStyle = info.diel.color;
       rrect(ctx, cx - gapPx * 0.45, cy - plateH * 0.46, gapPx * 0.90, plateH * 0.92, 4);
@@ -1740,6 +1730,12 @@ export const G11_EXPANSION_SIMS = [
       drawMetalRect(ctx, cx - gapPx * 0.5 - 12, cy - plateH * 0.5, 12, plateH, { radius: 3, base: '#ef4444' });
       drawMetalRect(ctx, cx + gapPx * 0.5, cy - plateH * 0.5, 12, plateH, { radius: 3, base: '#3b82f6' });
 
+      for(const d of [-1,1]){
+        const edge=cx+d*(gapPx*.5+6);
+        studioArt.surface(ctx,'alloy',edge-5,cy-plateH*.5,10,plateH,.6);
+        for(const y of [cy-plateH*.43,cy+plateH*.43])studioArt.collar(ctx,edge,y,4,4,true);
+        studioArt.knurl(ctx,edge+d*38-7,cy-14,14,28);
+      }
       // Sağ canlı RC Osiloskop + Telemetri
       const scX = st.x + st.w - 216;
       const scY = st.y + 56;
@@ -1894,7 +1890,7 @@ export const G11_EXPANSION_SIMS = [
     },
     render2D(lab, state) {
       const ctx = lab.ctx;
-      const st = getStageLayout(lab);
+      const st = getStageLayout(lab, { minWidth: 360 });
       const t = state.animT || 0;
       const { a, e, T, vPeri, vAph } = this.orbitStats(state);
       const M = state.meanAnom || 0;
@@ -1917,6 +1913,7 @@ export const G11_EXPANSION_SIMS = [
       rrect(ctx, obsX + 3, obsY + 3, obsW - 6, obsH - 6, 8);
       ctx.clip();
 
+      studioArt.surface(ctx,'stars',obsX,obsY,obsW,obsH,.84);
       // Çok katmanlı parıldayan yıldız alanı
       for (let s = 0; s < 36; s++) {
         const sx = obsX + ((s * 67 + 19) % obsW);
@@ -1966,7 +1963,14 @@ export const G11_EXPANSION_SIMS = [
       sunHalo.addColorStop(1, 'rgba(245, 158, 11, 0)');
       ctx.fillStyle = sunHalo;
       ctx.beginPath(); ctx.arc(starX, cy, 42, 0, Math.PI * 2); ctx.fill();
-      if (!drawSimSprite(ctx, 'sun_star', starX, cy, 34, { shadow: false })) {
+      studioArt.pool(ctx,starX,cy,65,65,'#ffa80c',.32);
+      for(let j=0;j<24;j++){
+        const angle=j*Math.PI/12;
+        const r=20+Math.sin(j*5+t)*1.5;
+        studioArt.pool(ctx,starX+Math.cos(angle)*r,cy+Math.sin(angle)*r,6,6,'#ff9622',.32);
+      }
+      studioArt.corona(ctx,starX,cy,21,t);
+      if (!drawSimSprite(ctx, 'sun_star', starX, cy, 46, { shadow: false })) {
         drawShadedSphere(ctx, starX, cy, 13, '#fbbf24');
       }
 
@@ -1997,7 +2001,7 @@ export const G11_EXPANSION_SIMS = [
         vx: dxdE,
         vy: dydE,
         kind: bodyKind,
-        size: bodyKind === 'satellite' ? 30 : 25,
+        size: bodyKind === 'satellite' ? 39 : 32,
         t,
         speedRatio: vNow / Math.max(1, vPeri),
         distRatio: rNow / Math.max(0.4, a)

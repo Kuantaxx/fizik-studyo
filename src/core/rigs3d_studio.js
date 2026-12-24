@@ -1,3 +1,5 @@
+import { fabrication, steel, rubber } from './studio_fabrication.js';
+import {objectTools} from './studio_objects.js';
 import { airframe } from './transport_models.js';
 import { resolveDopplerVehicle } from '../sims/doppler_visuals.js';
 import {
@@ -168,12 +170,15 @@ function mechanics(k) {
     }
     box(root,dark,0,2.76,0,1.95,0.1,0.4);
     box(root,dark,0,0.08,0,1.9,0.16,0.8);
-    repeat(41,i=>box(root,i%5?metal:cyan,-0.75,0.3+i*0.056,0,i%5?0.16:0.28,0.014,0.024));
-    ball(body,brass,0,0,0,0.13);
-    return {body,arrow,update(st) {
+    const plate=cyl(root,dark,0,.188,0,.347,.058);
+    const surface=plate.position.y+plate.geometry.parameters.height/2;
+    repeat(41,i=>box(root,i%5?metal:cyan,-0.75,surface+i*0.056,0,i%5?0.16:0.28,0.014,0.024));
+    const sphere=ball(body,brass,0,0,0,0.13);
+    return {body,arrow,plate,sphere,update(st) {
       const time=st.simT, h=st.gVal*time*time/2, v=st.gVal*time;
       body.scale.setScalar(0.82+st.massKg*0.022);
-      body.position.y=0.3+0.028*(80-h);
+      // Rest the sphere on the upper strike plate at y=.217.
+      body.position.y=surface+sphere.geometry.parameters.radius*body.scale.y+.028*Math.max(0,80-h);
       arrow.set([0.42,body.position.y,0],[0,-Math.min(body.position.y-0.12,v*0.03),0]);
       return ['Serbest düşme · 80 m',fmt(time,2)+' s     Δh '+fmt(h,2)+' m     v '+fmt(v,2)+' m/s'];
     }};
@@ -181,7 +186,7 @@ function mechanics(k) {
   rail(root,0,0.32,0,5,50);
   for(const x of [-2.4,2.4]) box(root,dark,x,0.14,0,0.36,0.28,0.7);
   for(const z of [-.22,.22]){
-    cyl(root,metal,0,.382,z,.028,5.25,'x');
+    cyl(root,metal,0,.382,z,.028,5.76,'x');
     for(const x of [-1.2,0,1.2])box(root,dark,x,.326,z,.103,.075,.22);
   }
   box(body,dark,0,.167,0,.812,.094,.49);
@@ -193,6 +198,7 @@ function mechanics(k) {
   cyl(load,metal,0,.208,0,.075,.07);
   const wheels=[-.256,.256].flatMap(x=>[-.22,.22].map(z=>{
     const wheel=group(body,x,.104,z);
+    wheel.name='rollingWheel';
     cyl(wheel,dark,0,0,0,.104,.117,'z');
     cyl(wheel,metal,0,0,0,.069,.128,'z');
     box(wheel,brass,0,0,0,.026,.12,.14);
@@ -421,7 +427,7 @@ function scattering({root,group,box,cyl,ball,ring,mat,metal,brass,dark,cyan,ambe
 
 
 function dopplerBench({vp,root,group,box,cyl,ring,ball,segment,mat,metal,ink,cyan,amber,dark,ivory}) {
-  box(root,dark,0,.08,0,5.72,.16,.94);
+  box(root,dark,0,.08,0,5.94,.16,.94);
   for(const d of [-1,1]){
     box(root,ivory,0,.163,d*.395,5.68,.009,.03);
     const x=d*2.56;
@@ -432,41 +438,86 @@ function dopplerBench({vp,root,group,box,cyl,ring,ball,segment,mat,metal,ink,cya
     ball(root,d>0?cyan:amber,x,.925,-.65,.083);
   }
   repeat(17,i=>box(root,ivory,(i-8)*.33,.164,0,.17,.008,.02));
-  const src=group(root), jet=group(src,0,.78,0), van=group(src,0,.17,0);
+  const src=group(root), jet=group(src,0,.78,0), van=group(src,0,.16,0);
   airframe(vp,jet,true);
   jet.scale.setScalar(1.35);
   const red=0xe13231;
+  for(const d of [-1,1]){
+    box(van,ink,-.153,.323,d*.214,.006,.324,.008);
+    box(van,metal,-.089,.305,d*.224,.058,.015,.009);
+    box(van,ink,.193,.328,d*.204,.011,.178,.018);
+    box(van,metal,.249,.223,d*.211,.047,.012,.011);
+    box(van,ink,.377,.327,d*.25,.045,.046,.022);
+    segment(van,ink,.008,[.343,.321,d*.168],[.376,.327,d*.247]);
+    box(van,amber,-.489,.179,d*.163,.017,.064,.043);
+  }
+  repeat(4,i=>box(van,metal,.493,.144+i*.017,0,.018,.006,.205));
   box(van,ink,0,.127,0,.95,.093,.39);
-  box(van,ivory,-.151,.31,0,.672,.425,.422);
-  box(van,ivory,.328,.219,0,.32,.16,.394);
-  box(van,0x1d4969,.29,.35,0,.203,.156,.38).rotation.z=.21;
-  box(van,ivory,.267,.44,0,.227,.038,.402);
-  box(van,cyan,0,.56,0,.119,.077,.337);
+  const body=objectTools(fabrication(vp));
+  body.mesh(van,ivory,body.shell([[.106,0,0],[.107,.426,.173],[.144,.476,.204],[.239,.483,.206],[.264,.462,.201],[.283,.387,.197,-.071],[.297,.33,.208,-.151],[.466,.326,.206,-.151],[.506,.319,.197,-.151],[.523,.284,.169,-.151],[.524,0,0,-.151]],.19));
+  body.mesh(van,body.glaze(0x164165,.91),body.shell([[.273,.131,.192,.291],[.33,.115,.19,.276],[.431,.083,.178,.24],[.438,0,0,.24]],.26));
+  body.box(van,ivory,.248,.44,0,.211,.029,.377);
+  for(const d of [-1,1]){
+    body.box(van,ink,-.336,.387,d*.207,.159,.11,.012);
+    body.box(van,steel,-.485,.332,d*.109,.011,.296,.009);
+    body.box(van,rubber,-.479,.139,d*.126,.036,.036,.144);
+    body.pipe(van,ivory,.009,[.312,.438,d*.16],[.356,.363,d*.173],[.396,.277,d*.168]);
+  }
+  body.mesh(van,ink,body.shell([[.517,.116,.162],[.537,.111,.173],[.548,.083,.174],[.548,0,0]],.33));
+  body.mesh(van,body.glaze(0x2b91dc,.6),body.shell([[.544,.078,.177],[.586,.075,.172],[.598,.061,.152],[.599,0,0]],.38));
+  for(const d of [-1,1]){
+    for(let j=0;j<3;j++)body.box(van,cyan,0,.569,d*(.053+j*.039),.146,.029,.03);
+    body.pipe(van,ink,.008,[.175,.086,d*.228],[.216,.165,d*.228],[.31,.211,d*.228],[.399,.165,d*.228],[.424,.086,d*.228]);
+    body.pipe(van,ink,.008,[-.423,.086,d*.228],[-.395,.165,d*.228],[-.305,.211,d*.228],[-.211,.165,d*.228],[-.183,.086,d*.228]);
+    body.box(van,rubber,-.484,.375,d*.094,.013,.179,.154);
+    body.box(van,body.glaze(0x19405a,.93),-.494,.375,d*.094,.009,.161,.139);
+    body.box(van,metal,-.486,.228,d*.047,.018,.021,.064);
+  }
   for(const d of [-1,1]){
     box(van,red,0,.222,d*.21,.952,.051,.015);
     box(van,red,-.176,.387,d*.217,.171,.05,.014);
     box(van,red,-.176,.387,d*.217,.05,.171,.014);
     box(van,amber,.49,.215,d*.145,.024,.065,.07);
     for(const x of [-.305,.31]){
-      cyl(van,ink,x,.103,d*.196,.101,.073,'z');
-      cyl(van,metal,x,.103,d*.237,.055,.013,'z');
+      const wheel=group(van,x,.101,d*.196);
+      wheel.name='rollingWheel';
+      cyl(wheel,ink,0,0,0,.101,.073,'z');
+      cyl(wheel,metal,0,0,d*.041,.055,.013,'z');
+      cyl(wheel,dark,0,0,d*.048,.021,.016,'z');
+      for(let i=0;i<5;i++){
+        const a=i*2*Math.PI/5;
+        cyl(wheel,dark,.036*Math.cos(a),.036*Math.sin(a),d*.049,.007,.006,'z');
+      }
     }
   }
   const waveMat=mat(0x00c5ea,.65,.28);
   const waves=repeat(32,()=>ring(root,waveMat,0,0,0,1,.006,'y'));
+  const frontGeo=vp.track(new vp.THREE.TorusGeometry(1,.005,8,48,Math.PI));
+  const frontMat=mat(0x2a9fc7,.39);
+  const fronts=repeat(8,()=>{
+    const arc=new vp.THREE.Mesh(frontGeo,frontMat);
+    root.add(arc);
+    return arc;
+  });
   const shock=[segment(root,amber,.016),segment(root,amber,.016)];
-  return {update(s){
+  return {src,jet,van,update(s){
     const mach=s.vSource/s.vWave, span=5.1;
     const x=src.position.x=(s.srcX-.5)*span;
     jet.visible=resolveDopplerVehicle(s.arac,s.vSource)==='jet';
     van.visible=!jet.visible;
-    const y=jet.visible?.78:.726;
+    const y=jet.visible?.78:.72;
+    for(const w of van.children)if(w.name==='rollingWheel')w.rotation.z=-x/.101;
     waves.forEach((w,i)=>{
       const wave=s.waves[i];
       w.visible=!!wave && wave.r*span>.115 && wave.r*span<2.36;
       if(!w.visible)return;
       w.position.set((wave.x-.5)*span,y,0);
       w.scale.set(wave.r*span,wave.r*span,1);
+    });
+    fronts.forEach((f,i)=>{
+      const wave=waves[i*4];
+      f.visible=wave.visible;
+      if(f.visible){f.position.copy(wave.position);f.scale.copy(wave.scale);}
     });
     shock.forEach((line,i)=>{
       line.visible=mach>=1;

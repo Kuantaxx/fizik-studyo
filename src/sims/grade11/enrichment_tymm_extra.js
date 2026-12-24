@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 11. Sınıf Ek Zenginleştirme / Derinleşme Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Zenginleştirme):
@@ -175,6 +176,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       ctx.roundRect(pL.x - 10, topY - 15, panelW + 20, groundY - topY + 17, 9);
       ctx.fill();
       ctx.stroke();
+      studioArt.landscape(ctx,pL.x,topY,panelW,groundY-topY,dark,.36);
       lab.drawGround(-2.65, -7.4, 7.4);
 
       const cartEndX = vCart * r.tFlight;
@@ -285,10 +287,11 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
         richText(ctx, `Δx_göreli=${fmt(relDist, 0)}m`, (cartX + bx) * 0.5, by - 10, `700 7.6px ${FONT_MONO}`, toneColor('#38bdf8', dark));
       }
 
-      const wheelY = h0 > 0 ? railY + 7 : groundY - 4.5;
+      const wheelY = h0 > 0 ? railY + 4 : groundY - 5;
+      studioArt.metal(ctx,cartX-34,wheelY-8,68,6);
       const deckY = wheelY - 12;
       drawContactShadow(ctx, cartX, wheelY + 4.5, 22, 2.8, 0.28);
-      const launcherDrawn = drawSimSprite(ctx, 'ballistic_launcher', cartX, deckY + 1, 28, {
+      const launcherDrawn = drawSimSprite(ctx, 'ballistic_launcher', cartX, deckY + 1, 38, {
         anchorY: 'center',
         angle: -angle * DEG,
         shadow: true,
@@ -302,7 +305,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
         drawMetalRect(ctx, -3, -4, 21, 8, { tone: 'steel', radius: 2 });
         ctx.restore();
       }
-      const cartSpriteDrawn = drawSimSprite(ctx, 'lab_cart', cartX, wheelY + 5, 52, {
+      const cartSpriteDrawn = drawSimSprite(ctx, 'lab_cart', cartX, wheelY + 5, 74, {
         anchorY: 'bottom',
         shadow: true,
         shadowBlur: 6,
@@ -333,16 +336,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       if (Math.hypot(vxPx, vyPx) > 6) {
         drawArrowPx(ctx, bx, by, bx + vxPx, by + vyPx, dark ? '#f8fafc' : '#0f172a', 2.1, 5.5);
       }
-      const ballDrawn = drawSimSprite(ctx, 'chrome_sphere', bx, by, 15, {
-        anchorY: 'center',
-        shadow: true,
-        shadowBlur: 5,
-        shadowOffsetY: 2
-      });
-      if (!ballDrawn) {
-        drawShadedSphere(ctx, bx, by, 7.2, '#f59e0b');
-      }
-
+      studioArt.dome(ctx,bx,by,7.5,'#d69036');
       drawBrassPin(ctx, sx(0), groundY, 3.8, 'cyan');
       drawBrassPin(ctx, sx(r.xGround), groundY, 4.6, 'red');
 
@@ -351,6 +345,13 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       const barrelTipY = deckY + 2 - Math.sin(angle * DEG) * 20;
       const tipW = lab.toWorld(barrelTipX, barrelTipY);
       const pivotW = lab.toWorld(cartX, deckY + 2);
+      ctx.save();ctx.translate(cartX,deckY+2);ctx.rotate(-angle*DEG);
+      studioArt.metal(ctx,-6,-4,25,8);
+      for(let j=0;j<4;j++)studioArt.metal(ctx,2+j*2,-5,1.8,10,true);
+      studioArt.metal(ctx,19,-3,6,6);
+      studioArt.knurl(ctx,12,-5,7,10,true);
+      studioArt.collar(ctx,0,0,5,5);
+      ctx.restore();
       lab.registerHandle('angle', tipW.x, tipW.y, (wx, wy) => {
         const deg = Math.atan2(wy - pivotW.y, wx - pivotW.x) / DEG;
         st.angle = clamp(Math.round(deg / 5) * 5, 0, 90);
@@ -897,7 +898,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
         ? st.arac
         : (clA <= 0.4 ? 'sedan' : clA <= 1.85 ? 'gt_racecar' : 'formula_car');
       const carSpriteW = carSpriteKey === 'formula_car' ? 302 * s : carSpriteKey === 'gt_racecar' ? 284 * s : 268 * s;
-      const carSpriteDrawn = drawSimSprite(ctx, carSpriteKey, carCx + 5 * s, roadY + squat * 0.65 + 1.5, carSpriteW, {
+      const carSpriteDrawn = drawSimSprite(ctx, carSpriteKey, carCx + 5 * s, roadY + .5, carSpriteW, {
         maxH: 132 * s,
         anchorY: 'bottom',
         shadow: true,
@@ -1704,6 +1705,8 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
       soilGrad.addColorStop(1, dark ? '#22140a' : '#5c3c20');
       ctx.fillStyle = soilGrad;
       ctx.fillRect(0, soilY, lab.width, soilH);
+      studioArt.surface(ctx,'rock',0,soilY,lab.width,soilH,.84);
+      studioArt.surface(ctx,'grass',0,soilY-4,lab.width,9,.79);
 
       // Clay stratum band
       ctx.fillStyle = dark ? 'rgba(30,17,8,0.34)' : 'rgba(92,60,32,0.18)';
@@ -1831,6 +1834,7 @@ export const GRADE11_ENRICHMENT_EXTRA_SIMS = [
         rrect(ctx, coilX + 3, coilY - 4, 42, 8, 4); ctx.stroke();
       }
       drawBrassPin(ctx, coilX, coilY - 5, 3.4, 'cyan');
+      studioArt.detectorShoe(ctx,coilX,coilY);
 
       // Buried metallic ore nugget
       const oreDrawn = drawSimSprite(ctx, 'ore_nugget', targetX, targetY, {

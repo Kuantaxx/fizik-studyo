@@ -4,10 +4,12 @@ const T=window.THREE
 export async function addSprays(model){
  let seed=743
  const random=()=> (seed=seed*16807%2147483647)/2147483647
- const crown=model.getObjectByName('Canopy').children[0]
+ const crown=model.getObjectByName('Canopy')?.children?.[0]
+ if(!crown)return
  const {position,normal,color}=crown.geometry.attributes
  const campus=!!model.getObjectByName('Flag')
  const mat=new T.MeshLambertMaterial({alphaTest:.32,side:T.DoubleSide})
+ mat.customProgramCacheKey=()=>'campus-foliage-'+campus
  if(!campus){
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=256
@@ -64,23 +66,28 @@ export async function addSprays(model){
  if(!campus){model.add(sprays);return}
  splitSprays(model,sprays,160)
  // Cluster outward-facing branches on the low-detail ridge meshes.
- const ridge=model.getObjectByName('Woodland').children[0].geometry.attributes
- const forest=new T.InstancedMesh(sprays.geometry,mat,ridge.position.count)
- count=0
- for(let i=0;i<ridge.position.count;i++){
-  if(ridge.normal.getY(i)<-.38)continue
-  dummy.position.fromBufferAttribute(ridge.position,i)
-  dummy.rotation.set(random()*3.14,random()*6.28,random()*3.14)
-  dummy.scale.setScalar(3.4+random()*3.3)
-  dummy.updateMatrix()
-  forest.setMatrixAt(count,dummy.matrix)
-  tint.fromBufferAttribute(ridge.color,i).multiplyScalar(1.11+random()*.63)
-  forest.setColorAt(count++,tint)
+ const woodlandMesh=model.getObjectByName('Woodland')?.children?.[0]
+ if(woodlandMesh){
+  const ridge=woodlandMesh.geometry.attributes
+  const ridgeStep=3
+  const forest=new T.InstancedMesh(sprays.geometry,mat,Math.ceil(ridge.position.count/ridgeStep))
+  count=0
+  for(let i=0;i<ridge.position.count;i+=ridgeStep){
+   if(ridge.normal.getY(i)<-.38)continue
+   dummy.position.fromBufferAttribute(ridge.position,i)
+   dummy.rotation.set(random()*3.14,random()*6.28,random()*3.14)
+   dummy.scale.setScalar(4.1+random()*3.6)
+   dummy.updateMatrix()
+   forest.setMatrixAt(count,dummy.matrix)
+   tint.fromBufferAttribute(ridge.color,i).multiplyScalar(1.11+random()*.63)
+   forest.setColorAt(count++,tint)
+  }
+  forest.count=count
+  forest.receiveShadow=true
+  splitSprays(model,forest,260)
+  splitSurface(woodlandMesh,260)
  }
- forest.count=count
- forest.receiveShadow=true
- splitSprays(model,forest,260)
  splitSurface(crown,160)
- splitSurface(model.getObjectByName('Woodland').children[0],260)
- splitSurface(model.getObjectByName('Terrain').children[0],440)
+ const terrainMesh=model.getObjectByName('Terrain')?.children?.[0]
+ if(terrainMesh)splitSurface(terrainMesh,440)
 }

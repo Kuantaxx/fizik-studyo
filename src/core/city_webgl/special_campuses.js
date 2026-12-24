@@ -1,7 +1,7 @@
 /**
  * TYMM FİZİK ŞEHRİ — Special Campuses Module
  * 1. Deneyap Atölyesi (West Island: Open Innovation, Robotics & Sandbox Prototyping Campus)
- * 2. Bilim Tarihi Müzesi Kampüsü (East Island: Domed Museum honoring Turkish-Islamic & World Scientists)
+ * 2. Bilim İnsanları Müzesi Kampüsü (East Island: Domed Museum honoring Turkish-Islamic & World Scientists)
  */
 
 export const SCIENCE_MUSEUM_SCIENTISTS = [
@@ -74,7 +74,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     quote: 'Sabırlı ve kesintisiz gözlem, gök cisimlerinin en ince sapmalarını bile açığa çıkarır.',
     summary: 'Harran’da doğmuş ve 40 yılı aşkın kesintisiz gökyüzü gözlemleriyle güneş yılını 365 gün 5 saat 46 dakika 24 saniye olarak hesaplamıştır. Sinüs ve tanjant fonksiyonlarını astronomiye sistematik olarak kazandırmıştır.',
     highlight: 'Yüksek hassasiyetli güneş yılı hesabı ve astronomik trigonometri',
-    simCode: 'FİZ.12.1.1'
+    simCode: 'FİZ.11.1.10-kepler'
   },
   {
     id: 'farabi',
@@ -88,7 +88,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     quote: 'Ses, havada titreşimle yayılan bir hareket dalgasıdır.',
     summary: 'Sesin fiziksel doğasını ve hava titreşimleriyle yayılmasını "Kitabü’l-Mûsîka’l-Kebîr" eserinde incelemiş, tel boyu ile frekans ilişkisini matematiksel olarak açıklamış ve boşluk (vakum) üzerine özgün fizik incelemeleri yapmıştır.',
     highlight: 'Akustik dalga kuramı, tel titreşimleri ve bilimlerin sınıflandırılması',
-    simCode: 'FİZ.10.4.1'
+    simCode: 'FİZ.10.4.6-ses'
   },
   {
     id: 'ibnul-heysem',
@@ -130,7 +130,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     quote: 'Bilim ve sanat takdir edilmediği yerden göç eder.',
     summary: 'Yalnızca tıpta değil fizikte de öncü görüşler geliştirmiş; bir cisme verilen "kasrî meyl" (hareket eğilimi / momentum) kavramıyla Newton’ın eylemsizlik yasasından yüzyıllar önce boşlukta hareketin süreceğini savunmuştur.',
     highlight: 'Meyl (momentum ve eylemsizlik öncüsü) kuramı ve doğa bilimleri',
-    simCode: 'FİZ.9.2.1'
+    simCode: 'FİZ.11.1.1'
   },
   {
     id: 'omer-hayyam',
@@ -214,7 +214,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     quote: 'Bilim insanlarının bıraktığı miras, krallıkların sınırlarından daha kalıcıdır.',
     summary: 'Semerkant Rasathanesi’ni kurarak 40 metrelik dev mermer sekstant ile gök cisimlerini gözlemlemiştir. Hazırladığı "Zîc-i Sultânî" yıldız kataloğu yüzlerce yıl doğuda ve batıda temel başvuru kaynağı olmuştur.',
     highlight: 'Semerkant Rasathanesi ve Zîc-i Sultânî yıldız kataloğu',
-    simCode: 'FİZ.12.1.1'
+    simCode: 'FİZ.11.1.10-kepler'
   },
   {
     id: 'ali-kuscu',
@@ -228,7 +228,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     quote: 'Gök cisimlerinin hareketi yalnızca gözlem ve matematikle anlaşılabilir.',
     summary: 'Uluğ Bey’in öğrencisi ve Fatih Sultan Mehmet’in davetiyle İstanbul’da ilk modern matematik-astronomi kürsüsünün kurucusudur. Ay’ın ilk haritasını çizmiş, İstanbul’un enlem-boylamını hesaplamış ve Ayasofya’da güneş saatleri tasarlamıştır.',
     highlight: 'Ay’ın ilk haritası ve astronomiyi Aristoteles fiziğinden bağımsızlaştırması',
-    simCode: 'FİZ.12.1.1'
+    simCode: 'FİZ.11.1.10-kepler'
   },
   {
     id: 'piri-reis',
@@ -242,7 +242,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     quote: 'Denizde yönünü bilmek, rüzgârı, akıntıyı ve pusulanın dilini birlikte okumaktır.',
     summary: '1513 tarihli ünlü dünya haritası ve "Kitâb-ı Bahriye" eseriyle denizcilik astronomisi, manyetik pusula sapması, gelgitler ve okyanus akıntılarını büyük bir geometrik titizlikle haritalandırmıştır.',
     highlight: '1513 Dünya Haritası, Kitâb-ı Bahriye ve manyetik pusula navigasyonu',
-    simCode: 'FİZ.10.3.1'
+    simCode: 'FİZ.11.2.4'
   },
   {
     id: 'mimar-sinan',
@@ -256,7 +256,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     quote: 'Taşın dengesini ve sesin yankısını hesaplamadan yükselen kubbe ayakta kalamaz.',
     summary: 'Süleymaniye ve Selimiye başta olmak üzere yüzlerce anıtsal eserde kubbe gerilmelerini payandalara aktaran ileri statik dengeler, sismik temel sönümleyiciler ve kubbe içine gizlenmiş rezonans küpleriyle eşsiz akustik mühendisliği geliştirmiştir.',
     highlight: 'Kubbe statiği, deprem dayanımı ve Süleymaniye akustik rezonans tasarımı',
-    simCode: 'FİZ.10.4.1'
+    simCode: 'FİZ.10.4.6-ses'
   },
   {
     id: 'takiyuddin',
@@ -340,7 +340,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     quote: 'Çoğu insan zekaya inanır, ben inanmıyorum; bizi birbirimizden ayıran emektir.',
     summary: 'Mardin Savur’dan başlayarak hücrelerin morötesi ışıkla hasar gören DNA’yı moleküler düzeyde nasıl onardığını (nükleotid eksizyon onarımı) ve biyolojik saati aydınlatmış, 2015 Nobel Kimya Ödülü’nü kazanmıştır.',
     highlight: 'DNA onarım mekanizması ve 2015 Nobel Ödülü',
-    simCode: 'FİZ.12.3.1'
+    simCode: 'FİZ.12.3.5'
   },
   {
     id: 'feryal-ozel',
@@ -369,8 +369,8 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     palette: ['#0c2d48', '#38bdf8', '#fbbf24'],
     quote: 'Bana bir dayanak noktası verin, Dünya’yı yerinden oynatayım.',
     summary: 'Sıvıların kaldırma kuvveti ilkesini, kaldıraçların denge yasasını ve su burgusunu keşfetmiştir. Matematiksel ispatı fiziksel deneyle birleştiren ilk büyük bilginlerden biridir.',
-    highlight: 'Kaldırma kuvveti (F_k = V·d·g) ve kaldıraç prensibi',
-    simCode: 'FİZ.9.3.4'
+    highlight: 'Sıvıların kaldırma kuvveti ve kaldıraç prensibi',
+    simCode: 'FİZ.9.3.5'
   },
   {
     id: 'galileo',
@@ -398,7 +398,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     quote: 'Gezegenlerin yörüngeleri mükemmel elipsler üzerinde uyumla döner.',
     summary: 'Gezegenlerin Güneş etrafında eliptik yörüngelerde hareket ettiğini açıklayan üç Kepler Yasası’nı keşfetmiş, ayrıca İbnü’l-Heysem’in optik mirasını geliştirerek gözün retina görüntüsünü açıklamıştır.',
     highlight: 'Üç Gezegen Hareket Yasası ve astronomik mercek optiği',
-    simCode: 'FİZ.12.1.1'
+    simCode: 'FİZ.11.1.10-kepler'
   },
   {
     id: 'pascal',
@@ -424,8 +424,8 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     motif: 'gears',
     palette: ['#1e1b4b', '#60a5fa', '#fbbf24'],
     quote: 'Sabit sıcaklıkta gazın basıncı ile hacminin çarpımı daima sabittir.',
-    summary: 'Geliştirdiği vakum pompasıyla sesin boşlukta yayılmadığını ve tüyle taşın havasız ortamda aynı hızda düştüğünü göstermiş; gazların basınç-hacim ters orantısını (Boyle Yasası, P·V = sabit) ortaya koymuştur.',
-    highlight: 'Boyle Yasası (P·V = sabit) ve vakum pompası deneyleri',
+    summary: 'Geliştirdiği vakum pompasıyla sesin boşlukta yayılmadığını ve tüyle taşın havasız ortamda aynı hızda düştüğünü göstermiş; gazlarda basınç ile hacim arasındaki ters orantıyı (Boyle Yasası) ortaya koymuştur.',
+    highlight: 'Boyle Yasası ve vakum pompası deneyleri',
     simCode: 'FİZ.9.3.2'
   },
   {
@@ -438,7 +438,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     motif: 'wave',
     palette: ['#0c2238', '#38bdf8', '#a78bfa'],
     quote: 'Bir dalga cephesindeki her nokta, yeni bir ikincil dalga kaynağı gibi davranır.',
-    summary: 'Işığın dalga kuramını (Huygens İlkesi) formüle etmiş, sarkaçlı saati icat ederek zaman ölçümünde devrim yaratmış, merkezcil ivme formülünü türetmiş ve Satürn’ün halkaları ile Titan uydusunu keşfetmiştir.',
+    summary: 'Işığın dalga kuramını (Huygens İlkesi) ortaya koymuş, sarkaçlı saati icat ederek zaman ölçümünde devrim yaratmış, dairesel hareket ilkelerini açıklamış ve Satürn’ün halkaları ile Titan uydusunu keşfetmiştir.',
     highlight: 'Işığın dalga kuramı, sarkaçlı saat ve merkezcil kuvvet',
     simCode: 'FİZ.12.2.1'
   },
@@ -453,7 +453,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     palette: ['#0f172a', '#38bdf8', '#a855f7'],
     quote: 'Daha uzağı görebildiysem, bunu benden önceki devlerin omuzlarında durmama borçluyum.',
     summary: 'Üç temel hareket yasası ve evrensel kütle çekim yasasıyla gök ve yer mekaniğini tek kuramda birleştirmiştir. Beyaz ışığın cam prizmada tayfa ayrıldığını göstermiş ve kalkülüsü geliştirmiştir.',
-    highlight: 'Hareket yasaları (F = m·a), kütle çekimi ve ışık tayfı',
+    highlight: 'Hareket yasaları, evrensel kütle çekimi ve ışık tayfı',
     simCode: 'FİZ.11.1.1'
   },
   {
@@ -508,8 +508,8 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     motif: 'tesla',
     palette: ['#0f2942', '#38bdf8', '#fbbf24'],
     quote: 'Bir iletkenden geçen akım, uçları arasındaki gerilimle doğru, dirençle ters orantılıdır.',
-    summary: 'İletken tellerde gerilim, akım ve elektriksel direnç arasındaki temel ilişkiyi (V = I·R) deneysel ve matematiksel olarak kanıtlayarak elektrik devre analizinin temel yasasını oluşturmuştur. Direnç birimi Ohm (Ω) onun adını taşır.',
-    highlight: 'Ohm Yasası (V = I·R) ve elektrik direnci birimi (Ω)',
+    summary: 'İletken tellerde gerilim, akım ve elektriksel direnç arasındaki temel ilişkiyi deneysel olarak ortaya koyarak elektrik devre analizinin temel yasasını oluşturmuştur. Direnç birimi Ohm onun adını taşır.',
+    highlight: 'Ohm Yasası ve elektrik direnci birimi',
     simCode: 'FİZ.10.3.1'
   },
   {
@@ -580,7 +580,7 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     quote: 'Keşfettiğim bu ışınlar insanlığın ortak malıdır; patentini almayacağım.',
     summary: '1895’te katot ışını tüpleriyle çalışırken insan vücudundan geçerek kemikleri görüntüleyebilen X-ışınlarını keşfetmiş, buluşunu insanlığın yararına ücretsiz sunmuş ve 1901’de tarihin ilk Nobel Fizik Ödülü’nü kazanmıştır.',
     highlight: 'X-ışınlarının keşfi ve 1901’de ilk Nobel Fizik Ödülü',
-    simCode: 'FİZ.12.3.1'
+    simCode: 'FİZ.12.3.5'
   },
   {
     id: 'tesla',
@@ -607,8 +607,8 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     palette: ['#172554', '#38bdf8', '#a78bfa'],
     quote: 'Enerji kesintisiz değil, h·f büyüklüğünde kesikli paketler halinde yayılır.',
     summary: 'Kara cisim ışımasını açıklamak için enerjinin kesikli paketler (kuanta) halinde taşındığını öne sürerek 20. yüzyıl kuantum fiziği devrimini başlatmış ve 1918 Nobel Fizik Ödülü’nü almıştır.',
-    highlight: 'Planck sabiti (h) ve kuantum enerji hipotezi (E = h·f)',
-    simCode: 'FİZ.12.3.1'
+    highlight: 'Planck sabiti ve kuantum enerji hipotezi',
+    simCode: 'FİZ.12.4.1'
   },
   {
     id: 'marie-curie',
@@ -662,9 +662,9 @@ export const SCIENCE_MUSEUM_SCIENTISTS = [
     motif: 'relativity',
     palette: ['#0f172a', '#60a5fa', '#fbbf24'],
     quote: 'Hayal gücü bilgiden daha önemlidir; çünkü bilgi sınırlıdır.',
-    summary: 'Fotoelektrik etkiyi ışık kuantumlarıyla (foton) açıklayarak Nobel Fizik Ödülü’nü almış; özel ve genel görelilik kuramlarıyla uzay, zaman, kütle ve enerji (E = mc²) anlayışını kökten değiştirmiştir.',
-    highlight: 'Fotoelektrik etki, E = mc² ve Genel Görelilik Kuramı',
-    simCode: 'FİZ.12.3.1'
+    summary: 'Fotoelektrik etkiyi ışık kuantumlarıyla (foton) açıklayarak Nobel Fizik Ödülü’nü almış; özel ve genel görelilik kuramlarıyla uzay, zaman ve kütle-enerji eşdeğerliği anlayışını kökten değiştirmiştir.',
+    highlight: 'Fotoelektrik etki, kütle-enerji eşdeğerliği ve Genel Görelilik Kuramı',
+    simCode: 'FİZ.12.4.2'
   },
   {
     id: 'niels-bohr',

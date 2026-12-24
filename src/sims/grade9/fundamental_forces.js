@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 import { PALETTE, drawRichCtxText } from '../../core/canvas2d.js';
 import { addBench, addContactAO, addInstrumentDisplay, pbrMat } from '../../core/rigs3d_helpers.js';
 import { drawInstrumentPill } from './g9_visual_kit.js';
@@ -99,6 +100,12 @@ export const FUNDAMENTAL_FORCES_SIM = {
     const frame = lab.drawScienceFrame(-3.8, 2.35, 3.8, -2.2, { deep: true, accent: accents[mode], accentBar: true });
     const axis = lab.toScreen(0, 0);
     const bodies = scene(state);
+    for(const [x,y,r] of bodies){
+      const p=lab.toScreen(x,y);
+      studioArt.pool(ctx,p.x,p.y,r*lab.scale*2.4,r*lab.scale*2.4,accents[mode],.24);
+
+
+    }
     const ph = Number(state.phase || 0);
     const tMod = ph % 6;
 
@@ -203,6 +210,7 @@ export const FUNDAMENTAL_FORCES_SIM = {
         });
         const p = lab.toScreen(x, y);
         const rp = Math.max(8, r * lab.scale);
+        studioArt.shellReflection(ctx,p.x,p.y,rp);
         for (let q = 0; q < 3; q++) {
           const qa = ph * 1.6 * (bi % 2 ? 1 : -1) + q * (Math.PI * 2) / 3 + bi;
           const qx = p.x + Math.cos(qa) * rp * 0.44;

@@ -26,7 +26,7 @@ const SIGNATURE_HOME_DESIGN = Object.freeze({
   heroMode: 'signature',
   showBench: false,
   showDiscovery: false,
-  tagline: 'Büyük açık atlas kitap, 4 sınıf şeridi ve 3B Fizik Şehri + Bilim Müzesi + Deneyap kanadı',
+  tagline: 'Büyük açık atlas kitap, 4 sınıf şeridi ve Fizik Şehri + Bilim Müzesi + Deneyap kanadı',
   fontPair: 'Newsreader + Plus Jakarta Sans + JetBrains Mono',
   palette: ['#f5f1e6', '#ffffff', '#1b2738', '#155e75', '#d97706']
 });

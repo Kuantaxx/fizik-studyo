@@ -298,11 +298,11 @@ const CITY_DESTINATIONS = [
     id: 'museum',
     kind: 'museum',
     grade: 0,
-    name: 'Bilim Müzesi',
+    name: 'Bilim İnsanları Müzesi',
     shortLabel: 'MÜZE',
-    fullName: 'Bilim Tarihi Müzesi · Türk-İslam & Dünya Bilim Öncüleri',
-    sub: 'Katlanmış çatı, V-kolonlu cephe ve 3B yürüyüş galerisi',
-    holoMsg: '3B galeriye girip Türk-İslam ve dünya bilim insanlarının keşiflerini incele.',
+    fullName: 'Bilim İnsanları Müzesi · Türk-İslam & Dünya Bilim Öncüleri',
+    sub: 'Katlanmış çatı, V-kolonlu cephe ve yürüyüş galerisi',
+    holoMsg: 'Galeriye girip Türk-İslam ve dünya bilim insanlarının keşiflerini incele.',
     accent: '#D97706',
     accentHex: 0xd97706,
     preset: 'muze',
@@ -355,8 +355,8 @@ const CITY_DESTINATIONS = [
     name: 'Türkiye Yüzyılı',
     shortLabel: 'TY100',
     fullName: 'Türkiye Yüzyılı Teknoloji Merkezi',
-    sub: `Gözlemevi ile Halka arasındaki sergi hangarında ${TY100_DRAWER_PROJECTS.length} millî projenin 3B etkileşimli sergisi`,
-    holoMsg: `Yeni sergi hangarında ${TY100_DRAWER_PROJECTS.length} millî projenin 3B maketlerini ve fizik ilkelerini incele.`,
+    sub: `Gözlemevi ile Halka arasındaki sergi hangarında ${TY100_DRAWER_PROJECTS.length} millî projenin sergisi`,
+    holoMsg: `Yeni sergi hangarında ${TY100_DRAWER_PROJECTS.length} millî projenin maketlerini ve fizik ilkelerini incele.`,
     accent: '#DC2626',
     accentHex: 0xdc2626,
     preset: 'ty100',
@@ -590,8 +590,8 @@ export function createHomeCityWebGL({
     { preset: 'dalga', title: '10. Sınıf · Dalga Havuzu', desc: 'Yüzey dalgaları, optik ve temel elektrik deneyleri.' },
     { preset: 'gozlem', title: '11. Sınıf · Gözlemevi', desc: 'İki boyutta hareket, tork, denge ve elektromanyetizma.' },
     { preset: 'halka', title: '12. Sınıf · Parçacık Halkası', desc: 'Çembersel hareket, Kepler, harmonik salınım ve modern fizik.' },
-    { preset: 'lab', title: 'Deneyap Atölyesi · 3B Fizik Atölyesi', desc: 'Sarkaç, Snell optik masası, eğik düzlem ve Hooke yay düzenekleriyle etkileşimli salon.' },
-    { preset: 'muze', title: 'Bilim Tarihi Müzesi', desc: '50 bilim insanının 3B portre galerisi, Foucault sarkacı ve ilham zinciri.' },
+    { preset: 'lab', title: 'Deneyap Atölyesi', desc: 'Sarkaç, Snell optik masası, eğik düzlem ve Hooke yay düzenekleri.' },
+    { preset: 'muze', title: 'Bilim İnsanları Müzesi', desc: '50 bilim insanının portre galerisi, Foucault sarkacı ve ilham zinciri.' },
     { preset: 'tua', title: 'Türkiye Uzay Ajansı', desc: 'Görev Kontrol Merkezi, İMECE ve Türksat 6A yörüngeleri ve 11 uzay deneyi.' },
     { preset: 'ty100', title: 'Türkiye Yüzyılı Teknoloji Merkezi', desc: `Gözlemevi ile Halka arasındaki sergi hangarında ${TY100_DRAWER_PROJECTS.length} millî teknoloji projesi.` }
   ];
@@ -666,7 +666,7 @@ export function createHomeCityWebGL({
     if (soundBtn) {
       soundBtn.classList.toggle('active', ambientEnabled);
       soundBtn.setAttribute('aria-pressed', String(ambientEnabled));
-      soundBtn.innerHTML = `<span class="ctp-dot"></span>${ambientEnabled ? '3B Ses: Açık' : '3B Ses'}`;
+      soundBtn.innerHTML = `<span class="ctp-dot"></span>${ambientEnabled ? 'Ortam Sesi: Açık' : 'Ortam Sesi'}`;
     }
   }
 
@@ -674,7 +674,7 @@ export function createHomeCityWebGL({
     ambientEnabled = Boolean(next);
     syncAmbientPlayback();
     if (ambientEnabled) ambientEngine?.playSelectChime?.();
-    if (announce) hudShell?.announce?.(ambientEnabled ? '3B mekânsal şehir sesi açıldı.' : '3B şehir sesi kapatıldı.');
+    if (announce) hudShell?.announce?.(ambientEnabled ? 'Mekânsal şehir sesi açıldı.' : 'Şehir sesi kapatıldı.');
     return ambientEnabled;
   }
 
@@ -769,7 +769,7 @@ export function createHomeCityWebGL({
       questTracker.advanceQuest('vector_observer', 1, { absolute: true });
     }
     if (announce) {
-      hudShell?.announce?.(physicsLayerEnabled ? '3B Fizik Vektör Katmanı ve Monoray Hız Tuzağı açıldı.' : '3B Fizik Katmanı kapatıldı.');
+      hudShell?.announce?.(physicsLayerEnabled ? 'Fizik Vektör Katmanı ve Monoray Hız Tuzağı açıldı.' : 'Fizik Katmanı kapatıldı.');
     }
     renderSingleFrameIfPaused();
     return physicsLayerEnabled;
@@ -779,7 +779,7 @@ export function createHomeCityWebGL({
     const collected = new Set(questTracker.getSnapshot().collectedCards);
     const remaining = WORLD_COLLECTIBLES.filter((c) => !collected.has(c.id));
     if (!remaining.length) {
-      showGameToast('TÜM ŞEHİR KARTLARI TAMAMLANDI', '8/8 3B Bilim Kartı Toplandı!', 'İç mekân pasaport kartlarını da keşfedebilirsin.');
+      showGameToast('TÜM ŞEHİR KARTLARI TAMAMLANDI', '8/8 Bilim Kartı Toplandı!', 'İç mekân pasaport kartlarını da keşfedebilirsin.');
       return null;
     }
     const refPos = camera?.position || { x: 0, z: 0 };
@@ -795,7 +795,7 @@ export function createHomeCityWebGL({
     if (cameraRig?.getMode?.() === CAMERA_MODES.ORBIT) {
       flyCameraTo([target.pos[0] + 34, 34, target.pos[2] + 44], [target.pos[0], target.pos[1], target.pos[2]], 0.95, 28);
     }
-    showGameToast('EN YAKIN 3B BİLİM KARTI', target.title, 'Altın işaret sütununa tıkla veya yürüyüş modunda yaklaş.');
+    showGameToast('EN YAKIN BİLİM KARTI', target.title, 'Altın işaret sütununa tıkla veya yürüyüş modunda yaklaş.');
     return target;
   }
 
@@ -829,11 +829,12 @@ export function createHomeCityWebGL({
 
   function setLessonMode(enabled, userAction=false) {
     lessonMode=enabled;
+    if (!shellEl) return;
     shellEl.dataset.activity=enabled?'lesson':'explore';
     const selector=shellEl.querySelector('#cityLearningMode');
-    selector.value=shellEl.dataset.activity;
+    if (selector) selector.value=shellEl.dataset.activity;
     field.setLesson(enabled);
-    if(userAction)cityModeStorage.write(selector.value);
+    if(userAction && selector)cityModeStorage.write(selector.value);
     if(enabled) {
       setQuestsPanelOpen(false);
       if(userAction){
@@ -881,7 +882,8 @@ export function createHomeCityWebGL({
     const labelEl = shellEl.querySelector('#cityModeHudTitle');
     const subEl = shellEl.querySelector('#cityModeHudSub');
     const povBtn = shellEl.querySelector('#btnCityTrainPov');
-    shellEl.querySelector('#walkKit').hidden = mode !== CAMERA_MODES.WALK;
+    const walkKitEl = shellEl.querySelector('#walkKit');
+    if (walkKitEl) walkKitEl.hidden = mode !== CAMERA_MODES.WALK;
     const isSpecial = mode !== CAMERA_MODES.ORBIT;
     if (bar) bar.hidden = !isSpecial;
     if (joyWrap) {
@@ -938,7 +940,8 @@ export function createHomeCityWebGL({
     }
     const {pos,vehicle}=cameraRig.getPlayer();
     if(vehicle){
-      if(localStop || !shellEl.querySelector('#cityNearPrompt').hidden) updateNearbyGatePrompt(null);
+      const nearPrompt = shellEl?.querySelector('#cityNearPrompt');
+      if(localStop || (nearPrompt && !nearPrompt.hidden)) updateNearbyGatePrompt(null);
       localStop=null;
       return;
     }
@@ -1090,11 +1093,11 @@ export function createHomeCityWebGL({
         ctx.fillRect(w - boxW - padX, h - boxH - padY, 4, boxH);
         ctx.fillStyle = '#f8fafc';
         ctx.font = '700 15px system-ui, -apple-system, sans-serif';
-        ctx.fillText('EGE XX · 3B FİZİK ŞEHRİ', w - boxW - padX + 16, h - boxH - padY + 24);
+        ctx.fillText('EGE XX · FİZİK ŞEHRİ', w - boxW - padX + 16, h - boxH - padY + 24);
         ctx.fillStyle = '#94a3b8';
         ctx.font = '500 11.5px ui-monospace, monospace';
         const modeTag = lightingMode === 'night' ? 'GECE' : (lightingMode === 'dusk' ? 'GÜNBATIMI' : 'GÜNDÜZ');
-        ctx.fillText(`TYMM Sanal Fizik Laboratuvarı · ${modeTag}`, w - boxW - padX + 16, h - boxH - padY + 42);
+        ctx.fillText(`Fizik Laboratuvarı · ${modeTag}`, w - boxW - padX + 16, h - boxH - padY + 42);
         ctx.restore();
       }
       if (photoMode && shellEl) {
@@ -1153,6 +1156,7 @@ export function createHomeCityWebGL({
   }
 
   // DOM refs
+  let mountedMode = null;
   let shellEl = null;
   let canvasEl = null;
   let labelsLayerEl = null;
@@ -1263,11 +1267,60 @@ export function createHomeCityWebGL({
     }
   }
 
-  // Only explicit exits from a hall launched by the school return there.
-  // Programmatic closes (e.g. starting a simulation) must not reopen it.
   let returnToSchool = false;
-  function openCampusInterior(kind) {
-    const halls = { museum: openMuseum, tua: openTua, ty100: openTy100, sandbox: openSandbox3D };
+  let interiorLoadOverlayEl = null;
+
+  function showInteriorStatus(message, { error = false } = {}) {
+    if (!shellEl) return;
+    if (!interiorLoadOverlayEl || !shellEl.contains(interiorLoadOverlayEl)) {
+      interiorLoadOverlayEl = document.createElement('div');
+      interiorLoadOverlayEl.id = 'cityInteriorLoader';
+      interiorLoadOverlayEl.style.cssText = 'position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(13,20,26,0.94);color:#f1f5f9;font:600 15px system-ui,sans-serif;text-align:center;padding:24px;';
+      shellEl.appendChild(interiorLoadOverlayEl);
+    }
+    interiorLoadOverlayEl.hidden = false;
+    interiorLoadOverlayEl.replaceChildren();
+    const msg = document.createElement('div');
+    msg.textContent = message;
+    interiorLoadOverlayEl.appendChild(msg);
+    if (error) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = returnToSchool ? '‹ Kampüse dön' : '‹ Geri dön';
+      btn.style.cssText = 'padding:10px 18px;border-radius:10px;border:1px solid rgba(255,235,190,0.4);background:#175950;color:#fff;font:600 14px system-ui;cursor:pointer;';
+      btn.onclick = () => {
+        const goSchool = returnToSchool;
+        close();
+        if (goSchool) onOpenCampus?.();
+        else onBackToClassic?.();
+      };
+      interiorLoadOverlayEl.appendChild(btn);
+    }
+  }
+
+  function hideInteriorStatus() {
+    if (interiorLoadOverlayEl) interiorLoadOverlayEl.hidden = true;
+  }
+
+  function recoverInteriorLoadError(label, err) {
+    console.error(`${label} yüklenemedi:`, err);
+    syncHudMode(false);
+    const goSchool = returnToSchool;
+    if (rootEl?.classList.contains('interior-only')) {
+      showInteriorStatus(`${label} yüklenemedi. Lütfen tekrar deneyin.`, { error: true });
+      return;
+    }
+    close();
+    if (goSchool) onOpenCampus?.();
+  }
+
+  function openCampusInterior(kind, subTarget = null) {
+    const halls = {
+      museum: () => openMuseum(subTarget || null),
+      tua: () => openTua(subTarget || 'overview'),
+      ty100: () => openTy100(subTarget || null),
+      sandbox: () => openSandbox3D(subTarget || 'pendulum')
+    };
     if (!Object.hasOwn(halls, kind)) return onOpenCampus?.();
     returnToSchool = true;
     halls[kind]();
@@ -1310,6 +1363,7 @@ export function createHomeCityWebGL({
     closeOtherInteriors('museum');
     const seq = ++museumOpenSeq;
     preloadScientistPortraits();
+    showInteriorStatus('Bilim İnsanları Müzesi hazırlanıyor…');
     try {
       if (!getThree()) {
         await ensureThree();
@@ -1332,22 +1386,26 @@ export function createHomeCityWebGL({
               syncHudMode(false);
               questTracker.syncInteriorPassportProgress();
               renderQuestsPanel();
+              const stayClosed = returnToSchool || Boolean(rootEl?.classList.contains('interior-only'));
               releaseInteriorOnExit('museum');
-              resumeLoopIfAllowed();
-              syncAmbientPlayback();
+              if (!stayClosed) {
+                resumeLoopIfAllowed();
+                syncAmbientPlayback();
+              }
             }
           });
         }
       }
       if (seq !== museumOpenSeq || !openState) return;
+      hideInteriorStatus();
       stop();
       ambientEngine?.setPlaying?.(false);
       syncHudMode(true);
       museumInteriorCtrl.open(scientistId);
-      hudShell?.announce('3B Bilim Tarihi Müzesi açıldı.');
+      hudShell?.announce('Bilim İnsanları Müzesi açıldı.');
     } catch (err) {
-      console.error('3B Bilim Müzesi yüklenemedi:', err);
-      syncHudMode(false);
+      if (seq !== museumOpenSeq) return;
+      recoverInteriorLoadError('3B Bilim Müzesi', err);
     }
   }
 
@@ -1355,6 +1413,7 @@ export function createHomeCityWebGL({
     if (!shellEl) return;
     closeOtherInteriors('tua');
     const seq = ++tuaOpenSeq;
+    showInteriorStatus('Türkiye Uzay Ajansı Görev Merkezi hazırlanıyor…');
     try {
       if (!getThree()) {
         await ensureThree();
@@ -1383,22 +1442,26 @@ export function createHomeCityWebGL({
               syncHudMode(false);
               questTracker.syncInteriorPassportProgress();
               renderQuestsPanel();
+              const stayClosed = returnToSchool || Boolean(rootEl?.classList.contains('interior-only'));
               releaseInteriorOnExit('tua');
-              resumeLoopIfAllowed();
-              syncAmbientPlayback();
+              if (!stayClosed) {
+                resumeLoopIfAllowed();
+                syncAmbientPlayback();
+              }
             }
           });
         }
       }
       if (seq !== tuaOpenSeq || !openState) return;
+      hideInteriorStatus();
       stop();
       ambientEngine?.setPlaying?.(false);
       syncHudMode(true);
       tuaMissionCtrl.open(stationId);
       hudShell?.announce('Türkiye Uzay Ajansı Görev Kontrol Merkezi açıldı.');
     } catch (err) {
-      console.error('TUA Görev Kontrol Merkezi yüklenemedi:', err);
-      syncHudMode(false);
+      if (seq !== tuaOpenSeq) return;
+      recoverInteriorLoadError('TUA Görev Kontrol Merkezi', err);
     }
   }
 
@@ -1406,6 +1469,7 @@ export function createHomeCityWebGL({
     if (!shellEl) return;
     closeOtherInteriors('sandbox');
     const seq = ++sandboxOpenSeq;
+    showInteriorStatus('Deneyap Fizik Atölyesi hazırlanıyor…');
     try {
       if (!getThree()) {
         await ensureThree();
@@ -1432,22 +1496,26 @@ export function createHomeCityWebGL({
               syncHudMode(false);
               questTracker.syncInteriorPassportProgress();
               renderQuestsPanel();
+              const stayClosed = returnToSchool || Boolean(rootEl?.classList.contains('interior-only'));
               releaseInteriorOnExit('sandbox');
-              resumeLoopIfAllowed();
-              syncAmbientPlayback();
+              if (!stayClosed) {
+                resumeLoopIfAllowed();
+                syncAmbientPlayback();
+              }
             }
           });
         }
       }
       if (seq !== sandboxOpenSeq || !openState) return;
+      hideInteriorStatus();
       stop();
       ambientEngine?.setPlaying?.(false);
       syncHudMode(true);
       sandboxLabCtrl.open(stationId);
-      hudShell?.announce('Deneyap Atölyesi 3B Fizik Atölyesi açıldı.');
+      hudShell?.announce('Deneyap Fizik Atölyesi açıldı.');
     } catch (err) {
-      console.error('Deneyap Atölyesi 3B yüklenemedi:', err);
-      syncHudMode(false);
+      if (seq !== sandboxOpenSeq) return;
+      recoverInteriorLoadError('Deneyap Atölyesi 3B', err);
     }
   }
 
@@ -1455,6 +1523,7 @@ export function createHomeCityWebGL({
     if (!shellEl) return;
     closeOtherInteriors('ty100');
     const seq = ++ty100OpenSeq;
+    showInteriorStatus('Türkiye Yüzyılı Teknoloji Merkezi hazırlanıyor…');
     try {
       if (!getThree()) {
         await ensureThree();
@@ -1486,22 +1555,26 @@ export function createHomeCityWebGL({
               syncHudMode(false);
               questTracker.syncInteriorPassportProgress();
               renderQuestsPanel();
+              const stayClosed = returnToSchool || Boolean(rootEl?.classList.contains('interior-only'));
               releaseInteriorOnExit('ty100');
-              resumeLoopIfAllowed();
-              syncAmbientPlayback();
+              if (!stayClosed) {
+                resumeLoopIfAllowed();
+                syncAmbientPlayback();
+              }
             }
           });
         }
       }
       if (seq !== ty100OpenSeq || !openState) return;
+      hideInteriorStatus();
       stop();
       ambientEngine?.setPlaying?.(false);
       syncHudMode(true);
       ty100PavilionCtrl.open(projectId);
       hudShell?.announce('Türkiye Yüzyılı Teknoloji Merkezi açıldı.');
     } catch (err) {
-      console.error('Türkiye Yüzyılı Teknoloji Merkezi yüklenemedi:', err);
-      syncHudMode(false);
+      if (seq !== ty100OpenSeq) return;
+      recoverInteriorLoadError('Türkiye Yüzyılı Teknoloji Merkezi', err);
     }
   }
 
@@ -1616,13 +1689,24 @@ export function createHomeCityWebGL({
   // DOM MOUNT
   // --------------------------------------------------------------------------
 
-  function ensureMounted() {
-    if (mounted && shellEl && rootEl.contains(shellEl)) return;
+  function ensureMounted({ interiorOnly = false } = {}) {
     if (!rootEl) return;
+    if (mountedMode === 'full' && shellEl && rootEl.contains(shellEl)) return;
+    if (interiorOnly) {
+      if (mountedMode === 'interior' && shellEl && rootEl.contains(shellEl)) return;
+      rootEl.innerHTML = `<div id="cityWebglShell" class="city-shell" data-city-light="${lightingMode}"></div>`;
+      shellEl = rootEl.querySelector('#cityWebglShell');
+      mountedMode = 'interior';
+      mounted = true;
+      return;
+    }
+    const preservedOverlays = (mountedMode === 'interior' && shellEl)
+      ? Array.from(shellEl.children).filter((el) => el.matches?.('.museum3d-overlay, .tua3d-overlay, .lab3d-overlay, .ty3d-overlay, #cityInteriorLoadOverlay'))
+      : [];
 
     rootEl.innerHTML = `
       <div id="cityWebglShell" class="city-shell" data-city-light="${lightingMode}">
-        <canvas class="city-canvas" tabindex="0" aria-label="Fizik Şehri'nin 3B görünümü"></canvas>
+        <canvas class="city-canvas" tabindex="0" aria-label="Fizik Şehri görünümü"></canvas>
         <img class="city-loading-preview" data-src="assets/models/ege-campus-preview.webp?v=${CAMPUS_ASSET_REVISION}" alt="" hidden>
         <div class="city-labels-layer" aria-hidden="false"></div>
 
@@ -1669,7 +1753,7 @@ export function createHomeCityWebGL({
               </div>
             </div>
 
-            <button type="button" id="btnCityBackClassic" class="city-back-pill lg-surface lg-pill lg-interactive" title="2B Deney Listesine Dön" aria-label="2B Görünüm">2B</button>
+            <button type="button" id="btnCityBackClassic" class="city-back-pill lg-surface lg-pill lg-interactive" title="Deney Listesine Dön" aria-label="Ana Sayfa">Ana Sayfa</button>
           </div>
         </header>
 
@@ -1727,11 +1811,11 @@ export function createHomeCityWebGL({
             <span class="csp-sep" aria-hidden="true">·</span>
             <span id="cityStatusPassport">0/32 Kart · 0 XP</span>
           </button>
-          <button type="button" id="btnCityPhysicsLayer" class="city-tool-pill" aria-pressed="false" title="3B Fizik Vektör Katmanı ve Monoray Hız Tuzağı (L)">
+          <button type="button" id="btnCityPhysicsLayer" class="city-tool-pill" aria-pressed="false" title="Fizik Vektör Katmanı ve Monoray Hız Tuzağı (L)">
             <span class="ctp-dot"></span>Vektörler (L)
           </button>
-          <button type="button" id="btnCitySound" class="city-tool-pill" aria-pressed="false" title="3B mekânsal şehir seslerini aç/kapat">
-            <span class="ctp-dot"></span>3B Ses
+          <button type="button" id="btnCitySound" class="city-tool-pill" aria-pressed="false" title="Mekânsal şehir seslerini aç/kapat">
+            <span class="ctp-dot"></span>Ortam Sesi
           </button>
           <button type="button" id="btnCityPhotoMode" class="city-tool-pill" aria-pressed="false" title="Fotoğraf ve kartpostal stüdyosu (P)">
             <span class="ctp-dot"></span>Fotoğraf (P)
@@ -1742,10 +1826,10 @@ export function createHomeCityWebGL({
           <button type="button" id="btnCityBoardMode" class="city-tool-pill" aria-pressed="false" title="Akıllı Tahta Büyük Punto ve Sunum Modu">
             <span class="ctp-dot"></span>Tahta Modu
           </button>
-          <button type="button" id="btnCityDrawOverlay" class="city-tool-pill" aria-pressed="false" title="3B Şehir Üstünde Kalem, Vektör Oku ve Lazer İşaretçi (açıkken arka plan dondurulur)">
+          <button type="button" id="btnCityDrawOverlay" class="city-tool-pill" aria-pressed="false" title="Şehir Üstünde Kalem, Vektör Oku ve Lazer İşaretçi (açıkken arka plan dondurulur)">
             <span class="ctp-dot"></span>Kalem / Lazer
           </button>
-          <button type="button" id="btnCitySnapshot" class="city-tool-pill" title="3B sahne ve çizimleri PNG olarak indir">Görüntü Al</button>
+          <button type="button" id="btnCitySnapshot" class="city-tool-pill" title="Sahne ve çizimleri PNG olarak indir">Görüntü Al</button>
           <button type="button" id="btnCityCleanView" class="city-tool-pill" aria-pressed="false" title="Arayüzü gizle / temiz sunum görünümü (H)">
             <span class="ctp-dot"></span>Gizle
           </button>
@@ -1778,7 +1862,7 @@ export function createHomeCityWebGL({
             </div>
             <button type="button" class="city-tour-btn" id="btnCityQuestsClose" aria-label="Görev panelini kapat">✕</button>
           </div>
-          <div class="cqp-section-title">3B Dünya Kartları (Tıkla &amp; Git)</div>
+          <div class="cqp-section-title">Dünya Kartları (Tıkla &amp; Git)</div>
           <div id="cityPassportGrid" class="cqp-pass-grid"></div>
           <div class="cqp-physics-box">
             <div class="cqp-section-title">Canlı Şehir Fiziği</div>
@@ -1804,7 +1888,7 @@ export function createHomeCityWebGL({
             </div>
             <div class="cqp-actions-row">
               <button type="button" id="btnCityNearestCard" class="cqp-action-btn cqp-action-alt">En Yakın Kartı Göster</button>
-              <button type="button" id="btnCityToggleVectors" class="cqp-action-btn cqp-action-alt">3B Vektör Katmanı (L)</button>
+              <button type="button" id="btnCityToggleVectors" class="cqp-action-btn cqp-action-alt">Vektör Katmanı (L)</button>
             </div>
           </div>
           <div class="cqp-section-title">Saha Görevleri</div>
@@ -1845,7 +1929,7 @@ export function createHomeCityWebGL({
         </div>
 
         <!-- 3B FİZİK VEKTÖR KATMANI LEJANTI -->
-        <div id="cityPhysicsLegend" class="city-physics-legend" role="region" aria-label="3B Fizik vektör renk açıklaması ve hız kontrolü" hidden>
+        <div id="cityPhysicsLegend" class="city-physics-legend" role="region" aria-label="Fizik vektör renk açıklaması ve hız kontrolü" hidden>
           <span class="cpl-item"><i style="background:#22d3ee"></i>v (Hız)</span>
           <span class="cpl-item"><i style="background:#f59e0b"></i>aᶜ (Merkezcil)</span>
           <span class="cpl-item"><i style="background:#10b981"></i>Fᵏ</span>
@@ -1920,11 +2004,11 @@ export function createHomeCityWebGL({
             </div>
             <div class="city-shortcuts-grid">
               <div class="city-shortcut-row"><kbd>1–4</kbd><span>9.–12. sınıf kampüsleri</span></div>
-              <div class="city-shortcut-row"><kbd>5</kbd><span>Bilim Tarihi Müzesi</span></div>
+              <div class="city-shortcut-row"><kbd>5</kbd><span>Bilim İnsanları Müzesi</span></div>
               <div class="city-shortcut-row"><kbd>6</kbd><span>Deneyap Atölyesi</span></div>
               <div class="city-shortcut-row"><kbd>7</kbd><span>Türkiye Uzay Ajansı</span></div>
               <div class="city-shortcut-row"><kbd>8</kbd><span>Türkiye Yüzyılı Teknoloji Merkezi</span></div>
-              <div class="city-shortcut-row"><kbd>L</kbd><span>3B Fizik Vektör Katmanı &amp; Hız Tuzağı</span></div>
+              <div class="city-shortcut-row"><kbd>L</kbd><span>Fizik Vektör Katmanı &amp; Hız Tuzağı</span></div>
               <div class="city-shortcut-row"><kbd>P</kbd><span>Fotoğraf / Kartpostal modu</span></div>
               <div class="city-shortcut-row"><kbd>V</kbd><span>Kampüs yürüyüş modu</span></div>
               <div class="city-shortcut-row"><kbd>M</kbd><span>Monoray yolculuğu kamerası</span></div>
@@ -1945,7 +2029,7 @@ export function createHomeCityWebGL({
         </div>
 
         <!-- INTERACTIVE TACTICAL MINIMAP & COMPASS (Bottom-Right) -->
-        <div id="cityMinimapWrap" class="city-minimap-wrap" aria-label="Etkileşimli Kampüs Mini Haritası">
+        <div id="cityMinimapWrap" class="city-minimap-wrap" aria-label="Kampüs Mini Haritası">
           <div class="city-minimap-head">
             <span id="cityMinimapMode" class="city-minimap-mode">KUŞ BAKIŞI</span>
             <span class="city-minimap-compass" title="Kuzey">K ▲</span>
@@ -1958,7 +2042,7 @@ export function createHomeCityWebGL({
             <span class="cws-label">Nereden başlamak istersin?</span>
             <div class="cws-actions">
               <button type="button" class="cws-btn" data-welcome-action="classes">Sınıf Deneyleri</button>
-              <button type="button" class="cws-btn" data-welcome-action="tour">3B Tur Başlat</button>
+              <button type="button" class="cws-btn" data-welcome-action="tour">Turu Başlat</button>
               <button type="button" class="cws-btn" data-welcome-action="field">Kordon’da Ölçüm</button>
             </div>
             <button type="button" id="btnCityWelcomeClose" class="cws-close" aria-label="Hızlı başlangıç şeridini kapat">✕</button>
@@ -2033,7 +2117,7 @@ export function createHomeCityWebGL({
             </button>
           </div>
 
-          <nav id="cityPortalStrip" class="city-portal-strip lg-surface lg-pill" aria-label="3B iç mekânlara hızlı geçiş">
+          <nav id="cityPortalStrip" class="city-portal-strip lg-surface lg-pill" aria-label="İç mekânlara hızlı geçiş">
             <span id="cityDockLens" class="city-dock-lens" aria-hidden="true"></span>
             <button type="button" class="city-portal-btn active" data-portal-tab="city">Şehir</button>
             <button type="button" class="city-portal-btn" data-portal-open="museum" data-portal-tab="museum">Müze</button>
@@ -2056,7 +2140,7 @@ export function createHomeCityWebGL({
             <button type="button" class="cbr-btn cbr-primary" data-board-action="radial" aria-expanded="false" aria-controls="cityBoardRadial" title="9–12. Sınıf Radyal Ders Çapası">
               <strong>9–12</strong>
             </button>
-            <button type="button" class="cbr-btn" data-board-action="interiors" aria-expanded="false" aria-controls="cityBoardSalons" title="3B Salonlar (Müze, TUA, TY100, Atölye)">
+            <button type="button" class="cbr-btn" data-board-action="interiors" aria-expanded="false" aria-controls="cityBoardSalons" title="Salonlar (Müze, TUA, TY100, Atölye)">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 4l9 6H3Z"/><path d="M5 10v8m5-8v8m4-8v8m5-8v8M3 20h18"/></svg>
               <span>Salon</span>
             </button>
@@ -2078,8 +2162,8 @@ export function createHomeCityWebGL({
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
               <span>Çık</span>
             </button>
-            <button type="button" class="cbr-btn cbr-2d" data-board-action="2d" title="2B Deney Listesine Dön">
-              <strong>2B</strong>
+            <button type="button" class="cbr-btn cbr-2d" data-board-action="2d" title="Deney Listesine Dön">
+              <strong>Liste</strong>
             </button>
           </div>
         </aside>
@@ -2092,7 +2176,7 @@ export function createHomeCityWebGL({
           <button type="button" class="cbrad-slice cbrad-w" data-radial-grade="grade12" style="--slice-col:#7C3AED">12. Sınıf</button>
         </div>
 
-        <div id="cityBoardSalons" class="city-board-salons" role="dialog" aria-label="3B Salonlar Hızlı Seçim" hidden>
+        <div id="cityBoardSalons" class="city-board-salons" role="dialog" aria-label="Salonlar Hızlı Seçim" hidden>
           <button type="button" class="cbs-tile" data-board-salon="museum" style="--tile-col:#D97706">
             <strong>Bilim Müzesi</strong><span>50 Portre &amp; Sarkaç</span>
           </button>
@@ -2103,19 +2187,19 @@ export function createHomeCityWebGL({
             <strong>TY100 Merkezi</strong><span>17 Millî Teknoloji Projesi</span>
           </button>
           <button type="button" class="cbs-tile" data-board-salon="sandbox" style="--tile-col:#10B981">
-            <strong>Deneyap Atölyesi</strong><span>3B Fizik Laboratuvarı</span>
+            <strong>Deneyap Atölyesi</strong><span>Fizik Laboratuvarı</span>
           </button>
         </div>
 
         <!-- SİNEMATİK İLK AÇILIŞ PERDESİ (Tek seferlik; tıkla & eriyerek kaybolsun) -->
         <div id="cityCinemaIntro" class="city-cinema-intro" role="dialog" aria-modal="true" aria-labelledby="cityCinemaTitle"${cinemaIntroSeen ? ' hidden' : ''}>
           <div class="cci-top-meta">
-            <span>TYMM · 3B SANAL FİZİK KAMPÜSÜ</span>
+            <span>FİZİK KAMPÜSÜ</span>
             <span id="cityCinemaClock">12:30 · Gündüz</span>
           </div>
           <div class="cci-card">
             <h1 id="cityCinemaTitle" class="cci-title">Ege XX</h1>
-            <p id="cityCinemaSub" class="cci-sub">193 simülasyon, 4 etkileşimli 3B salon ve Kordon saha laboratuvarı.</p>
+            <p id="cityCinemaSub" class="cci-sub">193 simülasyon, 4 tematik salon ve Kordon saha laboratuvarı.</p>
             <div class="cci-actions">
               <button type="button" class="cci-btn cci-btn-primary" data-cinema-action="explore">Keşfe Başla</button>
               <button type="button" class="cci-btn cci-btn-glass lg-surface" data-cinema-action="classes">Sınıf Deneyleri</button>
@@ -2151,6 +2235,7 @@ export function createHomeCityWebGL({
     `;
 
     shellEl = rootEl.querySelector('#cityWebglShell');
+    for (const ov of preservedOverlays) shellEl?.appendChild(ov);
     hudShell?.dispose?.();
     hudShell = attachCityHudShell(shellEl, cityStore);
     canvasEl = shellEl.querySelector('.city-canvas');
@@ -2192,6 +2277,7 @@ export function createHomeCityWebGL({
       }
     });
     bindHudEvents();
+    mountedMode = 'full';
     mounted = true;
   }
 
@@ -2580,11 +2666,11 @@ export function createHomeCityWebGL({
         <div class="city-sandbox-panel">
           <button type="button" class="city-lab-enter-cta" id="btnCityEnterSandbox3D">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/></svg>
-            <span>3B Fizik Atölyesinin İçine Gir</span>
+            <span>Fizik Atölyesinin İçine Gir</span>
           </button>
           <button type="button" class="city-sandbox-cta" id="btnCityLaunchSandbox">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            <span>2B Deneyap Stüdyosunu Aç</span>
+            <span>Deneyap Stüdyosunu Aç</span>
           </button>
           <p class="city-sandbox-desc">
             Kendi düzeneklerini sıfırdan tasarla, kuvvetleri, ışınları ve elektrik devrelerini serbestçe birleştirerek anlık ölçümler al.
@@ -2666,7 +2752,7 @@ export function createHomeCityWebGL({
       enterBtn.type = 'button';
       enterBtn.id = 'btnCityEnterMuseum3D';
       enterBtn.className = 'city-museum-enter-cta';
-      enterBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V10"/><path d="M9 21V10"/><path d="M15 21V10"/><path d="M19 21V10"/><path d="M2 10l10-6 10 6z"/></svg><span>3B Bilim Müzesinin İçine Gir</span>`;
+      enterBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V10"/><path d="M9 21V10"/><path d="M15 21V10"/><path d="M19 21V10"/><path d="M2 10l10-6 10 6z"/></svg><span>Bilim Müzesinin İçine Gir</span>`;
       const warmMuseum = () => {
         preloadMuseumInteriorModule().catch(() => {});
         preloadScientistPortraits();
@@ -2705,9 +2791,9 @@ export function createHomeCityWebGL({
             <p class="city-sci-summary">${escapeHtml(sc.summary)}</p>
             <div class="city-sci-highlight"><strong>Öne Çıkan Katkı:</strong> ${escapeHtml(sc.highlight)}</div>
             <div class="city-sci-actions">
-              <button type="button" class="city-sci-gallery-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M6 21V10"/><path d="M12 21V10"/><path d="M18 21V10"/><path d="M2 10l10-6 10 6z"/></svg><span>3B Galeride Gör</span></button>
+              <button type="button" class="city-sci-gallery-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M6 21V10"/><path d="M12 21V10"/><path d="M18 21V10"/><path d="M2 10l10-6 10 6z"/></svg><span>Galeride Gör</span></button>
               ${linkedSim ? `<button type="button" class="city-sci-sim-btn">Deneyi Aç: ${escapeHtml(linkedSim.code)}</button>` : ''}
-              ${tuaLink ? `<button type="button" class="city-sci-tua-btn" title="${escapeHtml(tuaLink.label)}">TUA 3B Merkezi</button>` : ''}
+              ${tuaLink ? `<button type="button" class="city-sci-tua-btn" title="${escapeHtml(tuaLink.label)}">Uzay Ajansı</button>` : ''}
             </div>
           `;
           card.querySelector('.city-sci-gallery-btn')?.addEventListener('click', () => {
@@ -2773,7 +2859,7 @@ export function createHomeCityWebGL({
       enterTyBtn.type = 'button';
       enterTyBtn.id = 'btnCityEnterTy1003D';
       enterTyBtn.className = 'city-ty100-enter-cta';
-      enterTyBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/></svg><span>3B Teknoloji Merkezinin İçine Gir</span>`;
+      enterTyBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/></svg><span>Teknoloji Merkezinin İçine Gir</span>`;
       const warmTy100 = () => { preloadTy100PavilionModule().catch(() => {}); };
       enterTyBtn.addEventListener('pointerenter', warmTy100, { once: true, passive: true });
       enterTyBtn.addEventListener('focus', warmTy100, { once: true, passive: true });
@@ -2811,7 +2897,7 @@ export function createHomeCityWebGL({
               <p class="city-ty100-summary">${escapeHtml(proj.summary)}</p>
               <div class="city-ty100-physics"><strong>Fizik Bağı:</strong> ${escapeHtml(proj.physics)}</div>
               <div class="city-ty100-actions">
-                <button type="button" class="city-ty100-3d-btn">3B Maketi İncele</button>
+                <button type="button" class="city-ty100-3d-btn">Maketi İncele</button>
                 ${primarySim ? `<button type="button" class="city-ty100-sim-btn">Deneyi Aç: ${escapeHtml(simLabel)}</button>` : ''}
               </div>
             </div>
@@ -2836,7 +2922,7 @@ export function createHomeCityWebGL({
       const tuaBridge = document.createElement('button');
       tuaBridge.type = 'button';
       tuaBridge.className = 'city-ty100-tua-bridge';
-      tuaBridge.innerHTML = '<span>Türksat 6A & İMECE uzay görevleri için</span><strong>TUA 3B →</strong>';
+      tuaBridge.innerHTML = '<span>Türksat 6A & İMECE uzay görevleri için</span><strong>Uzay Ajansı →</strong>';
       tuaBridge.addEventListener('click', () => openTuaMissionCenter('missions'));
       listEl.appendChild(tuaBridge);
 
@@ -2894,7 +2980,7 @@ export function createHomeCityWebGL({
       enterTuaBtn.type = 'button';
       enterTuaBtn.id = 'btnCityEnterTua3D';
       enterTuaBtn.className = 'city-tua-enter-cta';
-      enterTuaBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="11" ry="4.2" transform="rotate(-22 12 12)"/><circle cx="19.2" cy="8.2" r="1.3" fill="currentColor" stroke="none"/></svg><span>3B Görev Kontrol Merkezine Gir</span>`;
+      enterTuaBtn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="11" ry="4.2" transform="rotate(-22 12 12)"/><circle cx="19.2" cy="8.2" r="1.3" fill="currentColor" stroke="none"/></svg><span>Görev Kontrol Merkezine Gir</span>`;
       const warmTua = () => {
         preloadTuaMissionModule().catch(() => {});
       };
@@ -4148,6 +4234,19 @@ export function createHomeCityWebGL({
         activeCityId = null;
         refreshCounts();
         renderDrawer();
+      } else if (rootEl?.classList.contains('interior-only')) {
+        const anyOpen = Boolean(
+          museumInteriorCtrl?.isOpen?.() ||
+          tuaMissionCtrl?.isOpen?.() ||
+          sandboxLabCtrl?.isOpen?.() ||
+          ty100PavilionCtrl?.isOpen?.()
+        );
+        if (!anyOpen) {
+          const goSchool = returnToSchool;
+          close();
+          if (goSchool) onOpenCampus?.();
+          else onBackToClassic?.();
+        }
       }
       return;
     }
@@ -4294,7 +4393,7 @@ export function createHomeCityWebGL({
           questTracker.recordCardCollected(card);
           ambientEngine?.playCollectCard?.();
           cameraRig?.addTrauma?.(0.20);
-          showGameToast(`3B BİLİM KARTI (${count}/${total}) · +45 XP`, card.title, card.fact);
+          showGameToast(`BİLİM KARTI (${count}/${total}) · +45 XP`, card.title, card.fact);
         }
       });
       livingWorld.setWeather(weatherMode);
@@ -4438,14 +4537,14 @@ export function createHomeCityWebGL({
     const h3 = document.createElement('h3');
     const p = document.createElement('p');
     if (state === 'loading') {
-      h3.textContent = '3B Kampüs Yükleniyor…';
+      h3.textContent = 'Kampüs Yükleniyor…';
       p.textContent = 'Ege XX kampüs modeli indiriliyor…';
       const track = document.createElement('div');
       track.className = 'city-load-progress is-indeterminate';
       track.setAttribute('role', 'progressbar');
       track.setAttribute('aria-valuemin', '0');
       track.setAttribute('aria-valuemax', '100');
-      track.setAttribute('aria-label', '3B kampüs yükleme durumu');
+      track.setAttribute('aria-label', 'Kampüs yükleme durumu');
       const fill = document.createElement('div');
       fill.className = 'city-load-bar-fill';
       track.appendChild(fill);
@@ -4454,10 +4553,10 @@ export function createHomeCityWebGL({
       meta.textContent = 'Bağlantı kuruluyor…';
       el.append(h3, p, track, meta);
     } else {
-      h3.textContent = state === 'file' ? 'Yerel Sunucu Gerekli' : '3B Kampüs Yüklenemedi';
+      h3.textContent = state === 'file' ? 'Yerel Sunucu Gerekli' : 'Kampüs Yüklenemedi';
       p.textContent = state === 'file'
-        ? 'Tarayıcı güvenliği doğrudan dosya açılışında (file://) 3B kampüs modelini engeller. Klasördeki Fizik-Stüdyo.command dosyasına çift tıklayarak açın.'
-        : `Model dosyası yüklenirken sorun oluştu (${detail}). Sayfayı yenileyebilir veya 2B görünüme dönebilirsiniz.`;
+        ? 'Tarayıcı güvenliği doğrudan dosya açılışında (file://) kampüs modelini engeller. Klasördeki Fizik-Stüdyo.command dosyasına çift tıklayarak açın.'
+        : `Model dosyası yüklenirken sorun oluştu (${detail}). Sayfayı yenileyebilir veya deney listesine dönebilirsiniz.`;
       el.appendChild(h3);
       el.appendChild(p);
       if (onRetry && state === 'error') {
@@ -4471,7 +4570,7 @@ export function createHomeCityWebGL({
       if (typeof onBackToClassic === 'function') {
         const backBtn = document.createElement('button');
         backBtn.type = 'button';
-        backBtn.textContent = '2B Görünüm';
+        backBtn.textContent = 'Deney Listesi';
         backBtn.addEventListener('click', () => onBackToClassic());
         el.appendChild(backBtn);
       }
@@ -4489,7 +4588,7 @@ export function createHomeCityWebGL({
     const meta = el.querySelector('.city-load-meta');
     const fmtMb = (b) => (b / 1048576).toFixed(1).replace('.', ',');
     if (info.phase === 'parse') {
-      if (p) p.textContent = '3B sahne ve dokular hazırlanıyor…';
+      if (p) p.textContent = 'Sahne ve dokular hazırlanıyor…';
       track?.classList.remove('is-indeterminate');
       track?.setAttribute('aria-valuenow', '100');
       if (fill) fill.style.width = '100%';
@@ -4514,8 +4613,8 @@ export function createHomeCityWebGL({
     const fb = document.createElement('div');
     fb.className = 'city-fallback';
     fb.innerHTML = `
-      <h3>3B Görünüm Başlatılamadı</h3>
-      <p>Yukarıdaki sınıf çubuğundan tüm ${getSims?.()?.length || 193} deneye erişebilir veya 2B deney listesine dönebilirsiniz.</p>
+      <h3>Görünüm Başlatılamadı</h3>
+      <p>Yukarıdaki sınıf çubuğundan tüm ${getSims?.()?.length || 193} deneye erişebilir veya deney listesine dönebilirsiniz.</p>
     `;
     shellEl.appendChild(fb);
   }
@@ -5138,13 +5237,14 @@ export function createHomeCityWebGL({
 
   function open(opts = {}) {
     const seq = ++cityThreeSeq;
-    ensureMounted();
+    const isInteriorOnly = Boolean(opts?.interiorOnly);
+    ensureMounted({ interiorOnly: isInteriorOnly });
     if (!rootEl) return;
-    rootEl.classList.toggle('interior-only', Boolean(opts?.interiorOnly));
+    rootEl.classList.toggle('interior-only', isInteriorOnly);
     rootEl.classList.remove('hidden');
     rootEl.setAttribute('aria-hidden', 'false');
     openState = true;
-    if (opts?.interiorOnly) {
+    if (isInteriorOnly) {
       cityStore.actions.setOpen(true);
       return;
     }
@@ -5217,6 +5317,7 @@ export function createHomeCityWebGL({
       rootEl.classList.add('hidden');
       rootEl.setAttribute('aria-hidden', 'true');
     }
+    hideInteriorStatus();
   }
 
   function syncFullscreenBtn() {
@@ -5307,6 +5408,11 @@ export function createHomeCityWebGL({
     viewportW = 0;
     viewportH = 0;
     webglReady = false;
+    mountedMode = null;
+    mounted = false;
+    shellEl = null;
+    interiorLoadOverlayEl = null;
+    if (rootEl) rootEl.innerHTML = '';
   }
 
   function openMuseum(scientistId = null) {
@@ -5314,7 +5420,7 @@ export function createHomeCityWebGL({
     openMuseumInterior(scientistId);
   }
 
-  function openTua(stationId = 'orbit') {
+  function openTua(stationId = 'overview') {
     open({ interiorOnly: true });
     openTuaMissionCenter(stationId);
   }
@@ -5324,7 +5430,7 @@ export function createHomeCityWebGL({
     openSandboxLab(stationId);
   }
 
-  function openTy100(projectId = 'togg') {
+  function openTy100(projectId = null) {
     open({ interiorOnly: true });
     openTy100Pavilion(projectId);
   }

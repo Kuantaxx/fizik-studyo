@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * 9. Sınıf Fizik — Kuvvet ve Hareket (Vektörler ve Hareket Temelleri)
  * TYMM: FİZ.9.2.4, FİZ.9.2.2, FİZ.9.2.3, FİZ.9.2.6
@@ -1813,6 +1814,7 @@ export const GRADE9_VECTORS_MOTION = [
       discGrad.addColorStop(1, lab.isDark ? '#0b2727ae' : '#417b6bb8');
       ctx.fillStyle = discGrad;
       ctx.fill();
+      studioArt.surface(ctx,'grass',cp.x-rInDisc,cp.y-rInDisc,2*rInDisc,2*rInDisc,.48);
       ctx.translate(cp.x, cp.y);
       ctx.rotate(-.36);
       ctx.fillStyle = '#ffffff12';
@@ -2118,23 +2120,9 @@ export const GRADE9_VECTORS_MOTION = [
 
       // Sleek top-down lab rover vehicle at P2 with soft contact shadow
       const sP2 = lab.toScreen(p2x, p2y);
-      const topW = Math.max(38, road * 1.65);
-      const topDrawn = drawSimSprite(ctx, 'car_topdown', sP2.x, sP2.y, topW, {
-        maxH: Math.max(22, road * 0.95),
-        angle: -phi - Math.PI / 2,
-        shadow: true,
-        shadowBlur: 6,
-        shadowOffsetY: 2
-      });
-      if (!topDrawn) {
-        lab.drawCarPx(sP2.x, sP2.y, Math.max(30, road * 1.44), Math.max(16, road * .76), {
-          view: 'top',
-          color: '#ef4444',
-          angleRad: -phi - Math.PI / 2,
-          headlights: true,
-          beamLen: 22
-        });
-      }
+      const topW = Math.max(54, road * 1.92);
+      studioArt.overheadCar(ctx,sP2.x,sP2.y,topW*.82,-phi-Math.PI/2,'#ee6131');
+
 
       // Draggable vehicle handle
       lab.registerHandle('carP2', p2x, p2y, (wx, wy) => {

@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 10. Sınıf Ek Zenginleştirme / Derinleşme Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Zenginleştirme):
@@ -686,6 +687,17 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       ctx.fill();
       ctx.clip();
 
+      studioArt.surface(ctx,'plaster',bx,by,bw,bh,.42);
+      const cove=by+bh*.769;
+      const dado=ctx.createLinearGradient(bx,cove,bx,by+bh);
+      dado.addColorStop(0,'#182435');dado.addColorStop(.72,'#475468');dado.addColorStop(1,'#1a2334');
+      ctx.fillStyle=dado;ctx.fillRect(bx,cove,bw,by+bh-cove);
+      for(let j=0;j<18;j++){
+        ctx.fillStyle=j%2?'#dab6841f':'#ba895b26';
+        ctx.fillRect(bx+j*bw/18,cove,bw/18-1,bh*.231);
+      }
+      studioArt.metal(ctx,bx,cove-3,bw,4);
+      studioArt.metal(ctx,bx,by+1,bw,6);
       // Whiteboard on back classroom wall
       const wbW = bw * 0.44;
       const wbH = bh * 0.28;
@@ -696,6 +708,29 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       ctx.fill();
       ctx.stroke();
 
+      const boardLeft=bx+bw*.34,boardTop=by+bh*.36;
+      studioArt.facadePane(ctx,bx+bw*.082,by+bh*.184,bw*.177,bh*.492);
+      for(const edge of [boardTop,boardTop+wbH])studioArt.metal(ctx,boardLeft-3,edge,wbW+6,3);
+      for(const edge of [boardLeft-3,boardLeft+wbW])studioArt.metal(ctx,edge,boardTop,3,wbH);
+      ctx.fillStyle='#142a2c';ctx.fillRect(boardLeft,boardTop+3,wbW,wbH-3);
+      ctx.save();
+      ctx.translate(boardLeft+wbW/2,boardTop+wbH*.44);
+      const chalk=Math.min(wbW*.21,wbH*.28);
+      ctx.scale(chalk,chalk);
+      ctx.strokeStyle='#c1dbd5';ctx.lineWidth=.066;
+      ctx.beginPath();
+      ctx.arc(0,0,.69,Math.PI*.29,Math.PI*.71,true);
+      ctx.lineTo(-.32,.92);ctx.lineTo(.32,.92);ctx.lineTo(.422,.545);
+      for(let j=0;j<3;j++){
+        ctx.moveTo(-.32,1+j*.112);ctx.lineTo(.32,.985+j*.112);
+      }
+      for(let j=0;j<7;j++){
+        const a=(j-3)*.62;
+        ctx.moveTo(.89*Math.sin(a),-.89*Math.cos(a));
+        ctx.lineTo(1.14*Math.sin(a),-1.14*Math.cos(a));
+      }
+      ctx.stroke();ctx.restore();
+      studioArt.metal(ctx,boardLeft+wbW*.61,boardTop+wbH-2,wbW*.31,3);
       // Slanted volumetric daylight rays from left window scaled with sensorPct
       const winTop = by + bh * 0.18;
       const winH = bh * 0.48;
@@ -746,6 +781,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
       for (let i = 0; i < shown; i++) {
         const lx = bx + bw * 0.16 + ((bw * 0.68) * (i + 0.5)) / shown;
         const ly = by + 15;
+        studioArt.pool(ctx,lx,by+bh-12,bw/shown,bh*.138,lampColor,glowAlpha);
         ctx.strokeStyle = dark ? '#64748b' : '#475569';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
@@ -767,23 +803,14 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
         ctx.fill();
 
         const isIncandescent = efficacy < 25;
-        const lampDrawn = drawSimSprite(
-          ctx,
-          isIncandescent ? 'edison_bulb' : 'pendant_lamp',
-          lx,
-          isIncandescent ? ly - 6 : ly - 8,
-          isIncandescent ? 18 : 36,
-          { maxH: isIncandescent ? 30 : 22, anchorY: 'top', shadow: true, shadowBlur: 6, shadowOffsetY: 2 }
-        );
-        if (!lampDrawn) {
-          ctx.fillStyle = dark ? '#475569' : '#334155';
-          ctx.beginPath();
-          ctx.arc(lx, ly - 1, 10, Math.PI, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = lampColor;
-          ctx.beginPath();
-          ctx.arc(lx, ly + 1, 6, 0, Math.PI * 2);
-          ctx.fill();
+        studioArt.knurl(ctx,lx-8,ly-8,16,6);
+        if(isIncandescent){
+          studioArt.dome(ctx,lx,ly+6,8,lampColor);
+          studioArt.pool(ctx,lx,ly+5,19,21,lampColor,glowAlpha);
+        }else{
+          studioArt.metal(ctx,lx-21,ly-4,42,7);
+          ctx.fillStyle=lampColor;ctx.beginPath();ctx.ellipse(lx,ly+3,18,3.8,0,0,Math.PI*2);ctx.fill();
+          studioArt.pool(ctx,lx,ly+4,27,12,lampColor,glowAlpha);
         }
 
         const heatLines = r.heatShare > 0.88 ? 3 : r.heatShare > 0.72 ? 2 : 1;
@@ -804,7 +831,7 @@ export const GRADE10_ENRICHMENT_EXTRA_SIMS = [
         const dx = bx + bw * 0.18 + d * (bw * 0.24);
         const dw = bw * 0.16;
         const deskDrawn = drawSimSprite(ctx, 'classroom_desk', dx + dw * 0.5, by + bh - 3, dw * 1.18, {
-          maxH: 38,
+          maxH: clamp(bh*.28,38,86),
           anchorY: 'bottom',
           shadow: true,
           shadowBlur: 5,

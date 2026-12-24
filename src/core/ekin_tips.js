@@ -1,7 +1,12 @@
 const welcome = [
   { speaker: 'Ekin', text: 'Merhaba! Ben Ekin, bu da deney robotumuz FİZ.' },
   { speaker: 'FİZ', text: 'Merhaba! Deneye hazırım!' },
-  { speaker: 'Ekin', text: 'Sağ sayfaya da bir göz at! Fizik Şehri’ni gez, Uzay Ajansı’nda bir göreve katıl. Bilim Tarihi Müzesi ve Teknoloji Müzesi de seni bekliyor.' },
+  {
+    speaker: 'Ekin',
+    // Keep the offline recording and its timed mouth cues on the exact transcript.
+    text: 'Sağ sayfaya da bir göz at! Fizik Şehri’ni gez, Uzay Ajansı’nda bir göreve katıl. Bilim Tarihi Müzesi ve Teknoloji Müzesi de seni bekliyor.',
+    displayText: 'Sağ sayfaya da bir göz at! Fizik Şehri’ni gez, Uzay Ajansı’nda bir göreve katıl. Bilim İnsanları Müzesi, Bilim Eserleri Müzesi ve Teknoloji Müzesi de seni bekliyor.'
+  },
   { speaker: 'Ekin', text: 'Peki, sen hangi sınıftasın? Sınıfını seç, ilk deneyini birlikte bulalım.' }
 ];
 

@@ -760,16 +760,23 @@ export function drawLabPhoto(ctx, img, x, y, w, h, opts = {}) {
  */
 export function getStageLayout(lab, opts = {}) {
   const ins = lab.insets || { top: 76, right: 276, bottom: 40, left: 4 };
-  const pad = opts.pad ?? 6;
-  const x = ins.left + pad;
-  const y = ins.top + pad;
-  const w = Math.max(280, lab.width - ins.left - ins.right - pad * 2);
-  const h = Math.max(220, lab.height - ins.top - ins.bottom - pad * 2);
-  const headerH = opts.headerH ?? 30;
-  const footerH = opts.footerH ?? 34;
-  const gap = opts.gap ?? 6;
+  const padX = opts.padX ?? opts.pad ?? (lab.width < 700 ? 4 : 6);
+  const padY = opts.padY ?? opts.pad ?? (lab.height < 520 ? 4 : 6);
+  const x = ins.left + padX;
+  const y = ins.top + padY;
+  // Two-column instruments reserve a fixed readout even while a split
+  // pane is collapsing and the previous viewport's insets still apply.
+  const w = Math.max(opts.minWidth ?? 120, lab.width - ins.left - ins.right - padX * 2);
+  const h = Math.max(120, lab.height - ins.top - ins.bottom - padY * 2);
+  const vScale = h < 360 ? Math.max(0.65, h / 360) : 1;
+  const rawHeaderH = opts.headerH ?? 30;
+  const rawFooterH = opts.footerH ?? 34;
+  const rawGap = opts.gap ?? 6;
+  const headerH = rawHeaderH > 0 ? Math.round(rawHeaderH * vScale) : 0;
+  const footerH = rawFooterH > 0 ? Math.round(rawFooterH * vScale) : 0;
+  const gap = Math.round(rawGap * vScale);
   const bodyY = y + (headerH > 0 ? headerH + gap : 0);
-  const bodyH = Math.max(140, h - (headerH > 0 ? headerH + gap : 0) - (footerH > 0 ? footerH + gap : 0));
+  const bodyH = Math.max(80, h - (headerH > 0 ? headerH + gap : 0) - (footerH > 0 ? footerH + gap : 0));
   return {
     x, y, w, h, gap,
     header: { x, y, w, h: headerH },

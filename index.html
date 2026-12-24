@@ -8,13 +8,13 @@
   <meta name="description" content="9, 10, 11 ve 12. sınıf MEB TYMM fizik deneyleri, etkileşimli ölçümler, Deneyap Atölyesi, akıllı tahta ve çevrimdışı kullanım." />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="tr_TR" />
-  <meta property="og:title" content="TYMM Sanal Fizik Laboratuarı — 9–12. Sınıf Etkileşimli Deneyler" />
+  <meta property="og:title" content="Fizik Laboratuvarı — 9–12. Sınıf Fizik Deneyleri" />
   <meta property="og:description" content="MEB TYMM 9–12. sınıf fizik simülasyonları, Deneyap Atölyesi ve Türkçe sesli deney rehberi." />
   <meta property="og:image" content="assets/og-preview.png" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="TYMM Sanal Fizik Laboratuarı" />
+  <meta name="twitter:title" content="Fizik Laboratuvarı" />
   <meta name="twitter:description" content="9–12. sınıf MEB fizik kazanımları için deneyler." />
-  <title>TYMM Sanal Fizik Laboratuarı — 9–12. Sınıf Etkileşimli Deneyler</title>
+  <title>Fizik Laboratuvarı — 9–12. Sınıf Fizik Deneyleri</title>
   <script>
     try {
       var st = localStorage.getItem('tymm_theme');
@@ -36,15 +36,15 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="assets/icon_app.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-  <link rel="stylesheet" href="css/studio.css?v=9.46.191" />
-  <link rel="stylesheet" href="css/catalog.css?v=9.46.191" />
-  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.191" />
-  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.191" />
-  <link rel="stylesheet" href="css/home-optik.css?v=9.46.191" />
-  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.191" />
-  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.191" />
-  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.191" />
-  <link rel="stylesheet" href="css/workspace-precision.css?v=9.46.191" />
+  <link rel="stylesheet" href="css/studio.css?v=9.46.201" />
+  <link rel="stylesheet" href="css/catalog.css?v=9.46.201" />
+  <link rel="stylesheet" href="css/studio-responsive.css?v=9.46.201" />
+  <link rel="stylesheet" href="css/home-tf7.css?v=9.46.201" />
+  <link rel="stylesheet" href="css/home-optik.css?v=9.46.201" />
+  <link rel="stylesheet" href="css/studio-presentation.css?v=9.46.201" />
+  <link rel="stylesheet" href="css/studio-experiment.css?v=9.46.201" />
+  <link rel="stylesheet" href="css/workspace-tf7.css?v=9.46.201" />
+  <link rel="stylesheet" href="css/workspace-precision.css?v=9.46.201" />
   <script>
     // Compatibility shims for older classroom browsers (Safari 14/iPadOS 14).
     if (!Object.hasOwn) {
@@ -107,11 +107,11 @@
   <a href="#stageRoot" class="skip-link">Deney Sahnesine Atla</a>
 
   <!-- Full-Viewport Interactive Physics Canvas Stage -->
-  <main id="stageRoot" class="stage-root" aria-label="Etkileşimli fizik deney sahnesi" tabindex="-1">
+  <main id="stageRoot" class="stage-root" aria-label="Fizik deney sahnesi" tabindex="-1">
 
     <canvas id="canvas2D" class="stage-canvas active" role="img" aria-label="2B Fizik Laboratuvarı" aria-describedby="simCanvasDesc"></canvas>
     <div id="viewport3D" class="stage-canvas3d" role="img" aria-label="3B Fizik Laboratuvarı" aria-describedby="simCanvasDesc"></div>
-    <p id="simCanvasDesc" class="sr-only">Etkileşimli fizik deney sahnesi. Ölçüm değerleri ekran okuyucuya canlı olarak bildirilir.</p>
+    <p id="simCanvasDesc" class="sr-only">Fizik deney sahnesi. Ölçüm değerleri ekran okuyucuya canlı olarak bildirilir.</p>
     <span class="split-pane-label split-pane-label-2d" aria-hidden="true">2B · Şema</span>
     <span class="split-pane-label split-pane-label-3d" aria-hidden="true">3B · Düzenek</span>
     <canvas id="drawCanvas" class="stage-draw" aria-label="Akıllı Tahta Çizim Katmanı"></canvas>
@@ -124,7 +124,7 @@
   </section>
 
   <!-- 3B FİZİK ŞEHRİ ANASAYFA -->
-  <section id="homeCityRoot" class="city-webgl-root hidden" aria-label="3B Fizik Şehri Anasayfa" aria-hidden="true"></section>
+  <section id="homeCityRoot" class="city-webgl-root hidden" aria-label="Fizik Şehri Anasayfa" aria-hidden="true"></section>
 
   <!-- TOP APPLICATION BAR (Zero-Gap Symmetric 3-Zone Header with Centered Experiment List) -->
   <header class="app-topbar">
@@ -260,7 +260,7 @@
             </svg>
             <span>Ders Sunumu</span>
           </button>
-          <button type="button" id="btnClassroomFocusMode" class="tb-icon-btn" aria-pressed="false" title="Sadece 9–12. sınıf müfredat deneylerine odaklan (3B Şehir/Müze modüllerini gizle)" aria-label="Odaklanmış Sınıf Modu">
+          <button type="button" id="btnClassroomFocusMode" class="tb-icon-btn" aria-pressed="false" title="Sadece 9–12. sınıf müfredat deneylerine odaklan (Kampüs ve Müze modüllerini gizle)" aria-label="Odaklanmış Sınıf Modu">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
             </svg>
@@ -290,11 +290,11 @@
             </svg>
             <span>Sahneye sabit not ekle</span>
           </button>
-          <button type="button" id="btnToggleARMode" class="tb-icon-btn" aria-pressed="false" title="3B Düzeneği Kamera Üzerinde Masaya Yerleştir (AR)">
+          <button type="button" id="btnToggleARMode" class="tb-icon-btn" aria-pressed="false" title="Düzeneği Kamera Üzerinde Masaya Yerleştir (AR)">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
             </svg>
-            <span>3B AR masaya yerleştir</span>
+            <span>AR ile masaya yerleştir</span>
           </button>
           <label class="sim-menu-field" hidden>Renk modu
             <select id="themeSelect" class="tb-select" aria-label="Renk Modu">
@@ -366,7 +366,7 @@
             <span id="socraticBadgeCount" class="tb-badge-dot hidden" aria-hidden="true">0</span>
             <span>Görevler ve testler</span>
           </button>
-          <button type="button" id="btnOpenConceptMap" class="tb-icon-btn" title="9→12 TYMM Etkileşimli Kavram Haritası" aria-label="9-12 Kavram Haritasını Aç">
+          <button type="button" id="btnOpenConceptMap" class="tb-icon-btn" title="9→12 Kavram Haritası" aria-label="9-12 Kavram Haritasını Aç">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="5" cy="6" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><line x1="7.5" y1="7.5" x2="10.5" y2="15.5"/><line x1="16.5" y1="7.5" x2="13.5" y2="15.5"/>
             </svg>
@@ -470,18 +470,18 @@
       </svg>
     </button>
     <span class="rail-sep" aria-hidden="true"></span>
-    <button type="button" id="btnToggleRuler" class="rail-btn" aria-pressed="false" title="Metrik Cetvel [M]" aria-label="Sanal Metrik Cetveli Aç veya Kapat">
+    <button type="button" id="btnToggleRuler" class="rail-btn" aria-pressed="false" title="Metrik Cetvel [M]" aria-label="Metrik Cetveli Aç veya Kapat">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21.3 8.7l-6-6a1 1 0 0 0-1.4 0l-11.2 11.2a1 1 0 0 0 0 1.4l6 6a1 1 0 0 0 1.4 0l11.2-11.2a1 1 0 0 0 0-1.4z"/>
         <line x1="14.5" y1="5.5" x2="16.5" y2="7.5"/><line x1="11.5" y1="8.5" x2="13.5" y2="10.5"/><line x1="8.5" y1="11.5" x2="10.5" y2="13.5"/>
       </svg>
     </button>
-    <button type="button" id="btnToggleProtractor" class="rail-btn" aria-pressed="false" title="360° Açıölçer [P]" aria-label="Sanal Açıölçeri Aç veya Kapat">
+    <button type="button" id="btnToggleProtractor" class="rail-btn" aria-pressed="false" title="360° Açıölçer [P]" aria-label="Açıölçeri Aç veya Kapat">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/><path d="M12 12l5-5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>
       </svg>
     </button>
-    <button type="button" id="btnToggleStopwatch" class="rail-btn" aria-pressed="false" title="Kronometre [W]" aria-label="Etkileşimli Kronometreyi Aç veya Kapat">
+    <button type="button" id="btnToggleStopwatch" class="rail-btn" aria-pressed="false" title="Kronometre [W]" aria-label="Kronometreyi Aç veya Kapat">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/><line x1="9" y1="2" x2="15" y2="2"/><line x1="12" y1="2" x2="12" y2="5"/>
       </svg>
@@ -558,7 +558,7 @@
   </section>
 
   <!-- FLOATING STOPWATCH HUD (Synced to Simulation Time) -->
-  <div id="stopwatchHud" class="floating-tool-hud hidden" aria-label="Etkileşimli Kronometre">
+  <div id="stopwatchHud" class="floating-tool-hud hidden" aria-label="Kronometre">
     <div class="sw-readout">
       <span class="sw-kicker">Kronometre</span>
       <strong id="stopwatchDisplay" class="sw-time">00,00 s</strong>
@@ -1135,7 +1135,7 @@
 
     if (location.protocol === 'file:') {
       const s = document.createElement('script');
-      s.src = 'vendor/app-bundle.js?v=9.46.191';
+      s.src = 'vendor/app-bundle.js?v=9.46.201';
       s.onerror = () => {
         showStartupNotice(
           'Uygulama paketi yüklenemedi. Finder’da Fizik-Stüdyo.command dosyasını çift tıklayarak yerel sunucuyla açabilirsiniz.',
@@ -1144,14 +1144,14 @@
       };
       document.body.appendChild(s);
     } else {
-      import('./vendor/esm/app.js?v=9.46.191')
-        .catch(() => import('./src/core/app.js?v=9.46.191'))
+      import('./vendor/esm/app.js?v=9.46.201')
+        .catch(() => import('./src/core/app.js?v=9.46.201'))
         .catch((error) => {
-          console.error('TYMM Sanal Fizik Laboratuarı başlatılamadı', error);
+          console.error('Fizik Laboratuvarı başlatılamadı', error);
           showStartupNotice('Uygulama dosyaları yüklenemedi. Sayfayı yeniden yükleyin.', 'Yeniden yükle', location.href);
         });
     }
   </script>
-  <script src="src/core/workspace_precision.js?v=9.46.191" defer></script>
+  <script src="src/core/workspace_precision.js?v=9.46.201" defer></script>
 </body>
 </html>

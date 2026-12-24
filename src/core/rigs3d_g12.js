@@ -1,3 +1,4 @@
+import {scanner,transducer,radarDish} from './medical_models.js';
 import { inclinedRail, photoGate } from './apparatus_detail.js';
 /**
  * Bespoke, 100% Content-Matched 3D Apparatus Rigs — 12. Sınıf (18 non-native codes)
@@ -1338,23 +1339,10 @@ export function createGrade12Rig3D(sim) {
             group.add(part);
             return part;
           };
-          const basePlinth = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.6, 0.18, 1.1)), pbrMat(vp, 'castIron'));
-          basePlinth.position.set(0, 0.09, 0);
-          addContactAO(vp, ringRig, 0, 0.004, 0, 2.0, 2.8);
-          const gantryMat = customMat(vp, { color: 0xdcecf2, roughness: 0.44 });
-          const gantry = new THREE.Mesh(vp.track(new THREE.TorusGeometry(1.05, 0.24, 18, 36)), gantryMat);
-          gantry.position.set(0, 1.25, 0);
-          const brassTrim = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.84, 0.035, 10, 36)), pbrMat(vp, 'brass'));
-          brassTrim.position.set(0, 1.25, 0.20);
-          const detectorGeo = vp.track(new THREE.BoxGeometry(0.10, 0.085, 0.19));
-          const detectorMat = pbrMat(vp, 'glow', 0x38bdf8);
-          for (let i = 0; i < 28; i++) {
-            const angle = i * Math.PI / 14;
-            const detector = new THREE.Mesh(detectorGeo, detectorMat);
-            detector.position.set(0.87 * Math.cos(angle), 1.25 + 0.87 * Math.sin(angle), 0.05);
-            detector.rotation.z = angle + Math.PI / 2;
-            ringRig.add(detector);
-          }
+          addContactAO(vp,ringRig,0,.004,.2,2.3,3.2);
+          const gantryMat=customMat(vp,{color:0xdcecf2,roughness:.29});
+          const detectorMat=customMat(vp,{color:0x377d93,emissive:0x38bdf8,emissiveIntensity:.67});
+          const extension=scanner(vp,ringRig,gantryMat,detectorMat);
           const scanPlane = new THREE.Group();
           const scanMat = vp.track(new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 }));
           const scanGeometry = vp.track(new THREE.CylinderGeometry(0.016, 0.016, 1, 8));
@@ -1363,20 +1351,13 @@ export function createGrade12Rig3D(sim) {
             scanPlane.add(ray);
             return ray;
           });
-          const bed = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.75, 0.14, 2.6)), pbrMat(vp, 'darkSteel'));
-          bed.position.set(0, 0.65, 0);
-          const bedStand = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.45, 0.58, 0.9)), pbrMat(vp, 'castIron'));
-          bedStand.position.set(0, 0.29, 0.65);
-          const sample = customMat(vp, { color: 0x93c6cc, roughness: 0.48 });
-          box(ringRig, [0.56, 0.40, 1.40], 0, 0.91, 0.08, sample);
-          ringRig.add(basePlinth, gantry, brassTrim, scanPlane, bed, bedStand);
-
+          ringRig.add(scanPlane);
           box(ultrasound, [2.16, 0.14, 1.25], 0, 0.09, 0.12, iron);
           box(ultrasound, [1.58, 0.64, 0.92], 0, 0.48, 0.12, customMat(vp, {
             color: 0x88cedc, transparent: true, opacity: 0.36, depthWrite: false, roughness: 0.48
           }));
-          box(ultrasound, [0.32, 0.48, 0.36], 0, 1.11, 0.12, iron);
-          addJumperCable(vp, ultrasound, [0,1.33,0], [-1.84,0.24,0.49], 0.50, 0x536c77);
+          transducer(vp,ultrasound,0,.8,.12,.73);
+          addJumperCable(vp,ultrasound,[0,1.41,.12],[-1.84,.24,.49],.50,0x536c77);
           const pulses = Array.from({length:4}, () => {
             const material = vp.track(new THREE.MeshBasicMaterial({color:0x40dbff,transparent:true,opacity:0.65,depthWrite:false}));
             const ring = new THREE.Mesh(vp.track(new THREE.TorusGeometry(1,0.024,8,28)), material);
@@ -1388,11 +1369,7 @@ export function createGrade12Rig3D(sim) {
           addOpticalPost(vp, radar, -0.77, 0, 0.32, 0.73);
           const dish = new THREE.Group();
           dish.position.set(-0.77, 0.84, 0.32);
-          const surface = vp.track(new THREE.SphereGeometry(0.52, 30, 14, 0, Math.PI * 2, 0, Math.PI / 3.2));
-          surface.rotateZ(Math.PI / 2);
-          dish.add(new THREE.Mesh(surface, customMat(vp, {color:0x6e8b97,roughness:0.4,side:THREE.DoubleSide})));
-          box(dish,[0.40,0.075,0.075],0.20,0,0,brass);
-          box(dish,[0.13,0.11,0.11],0.42,0,0,iron);
+          radarDish(vp,dish);
           radar.add(dish);
           const radarTarget = box(radar,[0.15,0.65,0.68],1.16,0.59,0.32,brass);
           radarTarget.rotation.y = -0.17;
@@ -1421,7 +1398,7 @@ export function createGrade12Rig3D(sim) {
             customMat(vp, { color: 0xf59e0b, emissive: 0xd97706, depthTest: false }));
           target.renderOrder = 12;
           root.add(target);
-          return {root,target,ringRig,ultrasound,radar,thermal,scanPlane,scanMat,ringRays,gantryMat,detectorMat,dish,radarBeam,radarTarget,radarBase,radarStand,irBeam,pulses,meter,instruments,scanLight};
+          return {root,target,extension,ringRig,ultrasound,radar,thermal,scanPlane,scanMat,ringRays,gantryMat,detectorMat,dish,radarBeam,radarTarget,radarBase,radarStand,irBeam,pulses,meter,instruments,scanLight};
         }
 
         const rotaryTable = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(1.03, 1.08, 0.12, 34)), pbrMat(vp, 'castIron'));
@@ -1515,6 +1492,7 @@ export function createGrade12Rig3D(sim) {
           const device = sim.deviceInfo(st);
           const ringMode = ['xray','mri','pet'].includes(st.device);
           ctx.ringRig.visible = ringMode;
+          ctx.extension.visible=st.device==='mri';
           const depth = clamp(((st.targetDepthCm ?? 30) - 5) / 145, 0, 1);
           ctx.target.visible = ringMode || st.device === 'ultrasound' || st.device === 'radar';
           if (ringMode) ctx.target.position.set(0, 1.25 + 0.21 - depth * 0.42, 0.22);
@@ -1557,8 +1535,8 @@ export function createGrade12Rig3D(sim) {
           } else if (st.device === 'radar') {
             const yaw=0.42*Math.sin(phase*2);
             ctx.dish.rotation.y=yaw;
-            orientCylinderSegment(vp.THREE,ctx.radarBeam,-0.36,0.84,0.32,
-              ctx.target.position.x,0.72,0.32-(ctx.target.position.x+.36)*Math.sin(yaw));
+            orientCylinderSegment(vp.THREE,ctx.radarBeam,-.77+.41*Math.cos(yaw),.84,.32-.41*Math.sin(yaw),
+              ctx.target.position.x,0.72,0.32-(ctx.target.position.x+.77)*Math.tan(yaw));
             ctx.radarBeam.material.opacity=0.45+0.45*(1-Math.abs(Math.sin(phase*2)));
           } else if (st.device === 'thermal') {
             ctx.irBeam.material.opacity=0.38+0.3*Math.abs(Math.sin(phase*1.2));

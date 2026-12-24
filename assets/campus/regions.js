@@ -47,6 +47,8 @@ export function splitSprays(model,mesh,width){
   regions.get(key).push(i)
  }
  const matrix=new T.Matrix4(),color=new T.Color()
+ let group=model.getObjectByName('FoliageSprays')
+ if(!group){group=new T.Group();group.name='FoliageSprays';model.add(group)}
  for(const ids of regions.values()){
   const part=new T.InstancedMesh(mesh.geometry,mesh.material,ids.length)
   ids.forEach((i,j)=>{
@@ -54,6 +56,8 @@ export function splitSprays(model,mesh,width){
    mesh.getColorAt(i,color);part.setColorAt(j,color)
   })
   part.receiveShadow=true
-  model.add(part)
+  part.layers.set(1)
+  part.computeBoundingSphere?.()
+  group.add(part)
  }
 }

@@ -646,6 +646,16 @@ async function waitForTab() {
         coil.sim.update3D(vp, coil.context, coil.state, 0);
         const coilDensityAffectsProbe = coil.context.led.material.emissiveIntensity < initialProbeLight
           && Number(coil.sim.measure(coil.state).row[4]) === 4.02;
+        for (const current of [4, 0, -4, 4]) {
+          coil.state.I = current;
+          coil.sim.update3D(vp, coil.context, coil.state, 0);
+          const needle = coil.context.compassNeedle;
+          if (needle.visible !== (current !== 0)
+            || (current && Math.cos(needle.rotation.y) !== -Math.sign(current))
+            || (!current && coil.context.fieldLight.intensity !== 0)) {
+            throw new Error('Incorrect solenoid return field at ' + current + ' A');
+          }
+        }
         const relay = init('FİZ.11.2.7', { device: 'relay', powered: 1 });
         vp.simRoot.updateMatrixWorld(true);
         const movingCenter = relay.context.movingContact.getWorldPosition(new THREE.Vector3());

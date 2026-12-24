@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * FİZ.9.2.7 — Hareket Türleri Stüdyosu (Öteleme, Dönme ve Titreşim)
  * TYMM: FBAB2 • Sınıflandırma (matematiksel modellerden kaçınılır)
@@ -134,6 +135,8 @@ function drawStudioStageFrame(ctx, rect, accent, dark, spotXFrac = 0.5, spotYFra
   }
   ctx.fillStyle = spot;
   ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+
+  studioArt.landscape(ctx,rect.x,rect.y,rect.w,rect.h,dark,.72);
 
   // Subtle studio precision grid
   ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.055)' : 'rgba(15, 23, 42, 0.045)';
@@ -383,64 +386,17 @@ function renderHeroCableCar(ctx, rect, t, trailMode, dark) {
   ctx.lineTo(cx, cabTop + 2);
   ctx.stroke();
 
-  // Sleek panoramic cabin body
-  const bodyG = ctx.createLinearGradient(cx - cabW * 0.5, cabTop, cx + cabW * 0.5, cabTop + cabH);
-  bodyG.addColorStop(0, '#38bdf8');
-  bodyG.addColorStop(0.42, '#0284c7');
-  bodyG.addColorStop(1, '#0c4a6e');
-  ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.36)';
-  ctx.shadowBlur = 16;
-  ctx.shadowOffsetY = 6;
-  ctx.fillStyle = bodyG;
-  ctx.strokeStyle = dark ? '#e0f2fe' : '#082f49';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(cx - cabW * 0.5, cabTop, cabW, cabH, 14);
-  ctx.fill();
-  ctx.restore();
-  ctx.stroke();
-
-  // Roof cap & lower brushed-aluminum bumper
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath();
-  ctx.roundRect(cx - cabW * 0.42, cabTop - 4, cabW * 0.84, 7, 3);
-  ctx.fill();
-  ctx.fillStyle = '#e2e8f0';
-  ctx.fillRect(cx - cabW * 0.47, cabTop + cabH - 17, cabW * 0.94, 4);
-
-  // 3 Panoramic glass windows with diagonal sheen
-  const winPad = 10;
-  const winGap = 7;
-  const winW = (cabW - winPad * 2 - winGap * 2) / 3;
-  const winH = cabH * 0.46;
-  const winY = cabTop + 13;
-  for (let i = 0; i < 3; i++) {
-    const wx = cx - cabW * 0.5 + winPad + i * (winW + winGap);
-    const wg = ctx.createLinearGradient(wx, winY, wx, winY + winH);
-    if (dark) {
-      wg.addColorStop(0, '#fef9c3');
-      wg.addColorStop(0.55, '#fde68a');
-      wg.addColorStop(1, '#f59e0b');
-    } else {
-      wg.addColorStop(0, '#f0f9ff');
-      wg.addColorStop(0.6, '#bae6fd');
-      wg.addColorStop(1, '#7dd3fc');
-    }
-    ctx.fillStyle = wg;
-    ctx.beginPath();
-    ctx.roundRect(wx, winY, winW, winH, 5);
-    ctx.fill();
-    // Glass glare
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.46)';
-    ctx.beginPath();
-    ctx.moveTo(wx + 4, winY);
-    ctx.lineTo(wx + 13, winY);
-    ctx.lineTo(wx + 5, winY + winH);
-    ctx.lineTo(wx, winY + winH);
-    ctx.closePath();
-    ctx.fill();
+  for(const rx of [-14,14])studioArt.roller(ctx,cx+rx,cy+6,6,(cx-xL)/6);
+  studioArt.knurl(ctx,cx-12,cabTop-9,24,9);
+  for(const d of [-1,1]){
+    ctx.save();ctx.translate(cx+d*14,cy+3);
+    const rise=cabTop-cy-8;
+    ctx.rotate(Math.atan2(d*10,rise));
+    studioArt.metal(ctx,-1.8,0,3.6,Math.hypot(rise,10));
+    ctx.restore();
   }
+  studioArt.cabin(ctx,cx,cabTop,cabW,cabH);
+  for(const d of [-1,1])studioArt.collar(ctx,cx+d*14,cy,6.5,5,true);
 
   // Reference point beacons A (top) & B (bottom)
   drawBeacon(ctx, cx, cabTop, 5.5, '#38bdf8', 18);

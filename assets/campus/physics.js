@@ -30,8 +30,8 @@ export function cradle(t,n){
 }
 export const spectrum=[[656.3,1.51432,0xff3032],[589.3,1.51673,0xffbd19],[546.1,1.51872,0x42ff59],[486.1,1.52238,0x00cfff],[435.8,1.52668,0x6855ff],[404.7,1.53024,0xbe5bff]]
 export function prism(inc,n){
- const r=Math.asin(Math.sin(inc*rad)/n),r2=Math.PI/3-r
- const exit=Math.asin(n*Math.sin(r2))
+ const r=Math.asin(Math.max(-1,Math.min(1,Math.sin(inc*rad)/n))),r2=Math.PI/3-r
+ const exit=Math.asin(Math.max(-1,Math.min(1,n*Math.sin(r2))))
  const inside=r-Math.PI/6,out=Math.PI/6-exit
  const x=(Math.sqrt(3)-Math.tan(inside))/(Math.sqrt(3)+Math.tan(inside))
  const y=(x+1)*Math.tan(inside)

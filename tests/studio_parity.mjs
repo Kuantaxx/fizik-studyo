@@ -126,9 +126,16 @@ export function checkStudioModel(row, rig, s, m) {
       near((model.end.position.x+2.5)*2, s.distM);
       near(s.massKg*s.simV**2/2, s.simX*s.forceN);
       break;
-    case '11.1.2-destek':
-      near((model.body.position.y-0.3)/0.028, 80-s.gVal*s.simT**2/2);
+    case '11.1.2-destek': {
+      // Measure clearance from the meshes, independent of the chosen mass.
+      const {sphere,plate,body}=model;
+      sphere.geometry.computeBoundingBox();
+      plate.geometry.computeBoundingBox();
+      const bottom=body.position.y+(sphere.position.y+sphere.geometry.boundingBox.min.y*sphere.scale.y)*body.scale.y;
+      const surface=plate.position.y+plate.geometry.boundingBox.max.y*plate.scale.y;
+      near((bottom-surface)/0.028, 80-s.gVal*s.simT**2/2);
       break;
+    }
     case '10.3.2-destek':
     case '11.2.11-ozinduksiyon': {
       let fraction;

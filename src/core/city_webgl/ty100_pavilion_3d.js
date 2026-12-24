@@ -117,7 +117,7 @@ const TY100_PHOTO_META = Object.freeze({
     posX: 0.50,
     posY: 0.50,
     cssPos: '50% 50%',
-    credit: 'TYMM Sanal Fizik Laboratuarı',
+    credit: 'Fizik Laboratuvarı',
     license: 'Özgün Görsel',
     source: '',
     caption: 'Karapınar GES — Konya güneş enerjisi santrali hava görünümü'
@@ -293,13 +293,13 @@ export const TY100_PROJECTS = Object.freeze([
     quote: 'Doğuştan elektrikli mimari, enerjiyi hareketten yeniden depolamaya taşıyan iki yönlü bir fizik döngüsüdür.',
     highlight: 'Taban şasiye bütünleşik batarya paketi ile düşük ağırlık merkezi ve Faraday–Lenz tabanlı rejeneratif frenleme.',
     summary: 'Türkiye’nin doğuştan elektrikli yerli otomobili. Tabana yayılı lityum-iyon batarya paketi ağırlık merkezini aşağı çekerek yol tutuşunu artırır; yavaşlamada elektrik motoru jeneratöre dönerek enerjiyi bataryaya aktarır.',
-    physics: 'Kinetik enerji süratin karesiyle büyür (Ek = ½mv²); rejeneratif frenlemede Faraday–Lenz indüksiyonuyla mekanik enerji yeniden elektrik enerjisine dönüşür.',
+    physics: 'Hareket enerjisi sürat arttıkça çok hızlı büyür; rejeneratif frenlemede mekanik enerji yeniden elektrik enerjisine dönüşür.',
     narration: 'Togg T10X, Bursa Gemlik tesislerinde üretilen ve 2023 yılında yollara çıkan, Türkiye’nin doğuştan elektrikli yerli otomobilidir. 160 kilovat, yani 218 beygir güç üreten elektrik motoru ve tabana yayılan 52,4 ile 88,5 kilovatsaat batarya seçenekleri sayesinde ağırlık merkezi aşağı iner, viraj dengesi güçlenir. Yavaşlama sırasında motor jeneratör gibi çalışarak Faraday-Lenz indüksiyonuyla kinetik enerjiyi yeniden bataryaya aktarır. Kinetik enerji süratin karesiyle büyüdüğü için hız kontrolü menzili doğrudan belirler.',
     storySteps: [
       { label: 'Genel Bakış', caption: 'Bursa Gemlik’te üretilen ve 2023’te yollara çıkan 160 kW (218 BG) elektrikli yerli SUV.' },
       { label: 'Düşük Denge', caption: 'Tabana yayılı 52,4 / 88,5 kWh batarya paketi ağırlık merkezini aşağı çekip yol tutuşunu artırır.' },
       { label: 'Rejeneratif', caption: 'Yavaşlamada elektrik motoru jeneratöre dönerek kinetik enerjinin bir bölümünü bataryaya geri kazandırır.' },
-      { label: 'Fizik Özeti', caption: 'Kinetik enerji Ek = ½mv² bağıntısıyla süratin karesiyle arttığından sürat kontrolü menzili belirler.' }
+      { label: 'Fizik Özeti', caption: 'Hareket enerjisi sürat arttıkça hızla büyüdüğünden sürat kontrolü menzili doğrudan belirler.' }
     ],
     simCodes: ['FİZ.11.2.9', 'FİZ.11.2.11', 'FİZ.10.2.5']
   },
@@ -322,13 +322,13 @@ export const TY100_PROJECTS = Object.freeze([
     quote: 'Ses hızının ötesinde geometri yalnızca rüzgârı değil, radar ve basınç dalgalarını da yönlendirir.',
     highlight: 'Düşük radar kesit alanlı kırımlı gövde, gövde içi silah yuvaları ve çift art yakıcılı süpersonik platform.',
     summary: 'TUSAŞ tarafından geliştirilen ve ilk uçuşunu 21 Şubat 2024’te gerçekleştiren çift motorlu millî muharip uçak. Eğimli ikiz kuyruk ve köşeli gövde hatları radar kesit alanını küçültürken yüksek manevra kabiliyeti hedefler.',
-    physics: 'İrtifa yükseldikçe hava yoğunluğu ve ses hızı düşer; Mach > 1 rejiminde basınç dalgaları sin(α) = 1/M açılı şok konisinde birleşir.',
+    physics: 'İrtifa yükseldikçe hava yoğunluğu ve ses hızı düşer; ses hızı aşıldığında basınç dalgaları uçağın arkasında daralan bir şok konisinde birleşir.',
     narration: 'Millî Muharip Uçak KAAN, TUSAŞ tarafından geliştirilen ve ilk uçuşunu 21 Şubat 2024 tarihinde gerçekleştiren çift motorlu beşinci nesil savaş uçağıdır. Dışa eğimli ikiz kuyrukları, gövde içine gizlenen silah yuvaları ve kırımlı köşeli hatları radar kesit alanını küçültür. Uçak yükseldikçe hava yoğunluğu ve ses hızı azalır. Ses hızı aşıldığında, yani Mach sayısı biri geçtiğinde basınç dalgaları, sinüs alfa eşittir bir bölü Mach açılı konik bir şok cephesinde birleşir.',
     storySteps: [
       { label: 'Genel Bakış', caption: 'TUSAŞ tarafından geliştirilen ve 21 Şubat 2024’te ilk uçuşunu yapan çift motorlu 5. nesil uçak.' },
       { label: 'Düşük RKA', caption: 'Eğimli ikiz kuyruk ve kırımlı gövde yüzeyleri gelen radar dalgalarını farklı yönlere saptırır.' },
       { label: 'Şok Konisi', caption: 'İrtifa arttıkça ses hızı düşer; Mach > 1 olduğunda basınç dalgaları konik şok cephesinde birleşir.' },
-      { label: 'Fizik Özeti', caption: 'Mach sayısı büyüdükçe sin(α) = 1 / M bağıntısına göre şok konisi açısı daralır.' }
+      { label: 'Fizik Özeti', caption: 'Uçuş hızı ses hızının üzerine çıktıkça şok konisinin açısı belirgin biçimde daralır.' }
     ],
     simCodes: ['FİZ.9.3.7-kanat', 'FİZ.12.1.3', 'FİZ.10.4.6-ses']
   },
@@ -351,7 +351,7 @@ export const TY100_PROJECTS = Object.freeze([
     quote: 'Kanat üzerindeki ince bir açı değişimi, kısa bir güverteden gökyüzüne açılan kaldırma dengesini belirler.',
     highlight: 'Kanard-delta kontrol geometrisi sayesinde yüksek manevra çevikliği ve kısa pistli gemi görev uyumu.',
     summary: 'İlk uçuşunu 14 Aralık 2022’de yapan jet motorlu insansız muharip hava aracı. Ön kanard yüzeyleri ve delta kanat geometrisi kısa pistli gemilerden kalkış ve çevik yatış-yunuslama kontrolü için tasarlanmıştır.',
-    physics: 'Hücum açısı ve hava sürati arttıkça kanat alt-üst basınç farkından doğan taşıma kuvveti (FK = ½ρv²·A·CL) büyür.',
+    physics: 'Hücum açısı ve hava sürati arttıkça kanat alt-üst basınç farkından doğan taşıma kuvveti büyür.',
     narration: 'Bayraktar Kızılelma, Baykar tarafından geliştirilen ve ilk uçuşunu 14 Aralık 2022 tarihinde yapan jet motorlu insansız muharip hava aracıdır. Ön kanard yüzeyleri ile kırpık delta kanat geometrisi, uçağa yüksek çeviklik ve kısa pistli gemilerden kalkış kabiliyeti kazandırır. Uçuşta hava sürati ve hücum açısı arttıkça kanat alt ve üst yüzeyi arasındaki basınç farkından doğan taşıma kuvveti büyür; ancak hücum açısı kritik sınırı aşarsa akım ayrılarak tutunma kaybı riski doğar.',
     storySteps: [
       { label: 'Genel Bakış', caption: 'Baykar tarafından geliştirilen ve 14 Aralık 2022’de ilk uçuşunu yapan jet insansız savaş uçağı.' },
@@ -380,7 +380,7 @@ export const TY100_PROJECTS = Object.freeze([
     quote: 'Yirmi yedi bin tonluk çeliği yüzeyde tutan sır, gövdenin ittiği deniz suyunun sessiz ağırlığıdır.',
     highlight: '231 m çok maksatlı uçuş güvertesi, 12° eğimli ski-jump rampası ve farklı deniz yoğunluklarına göre draft dengesi.',
     summary: '2023’te hizmete giren 231 metre uzunluğundaki çok maksatlı amfibi hücum gemisi. Baş kısmındaki 12° eğimli ski-jump rampası hava araçlarının kısa güvertede tırmanma açısı kazanmasına yardımcı olur.',
-    physics: 'Arşimet ilkesine göre geminin batma derinliği, yer değiştiren deniz suyunun ağırlığı gemi ağırlığına eşitlenene dek (G = ρ·Vb·g) artar.',
+    physics: 'Arşimet ilkesine göre geminin batma derinliği, yer değiştiren deniz suyunun ağırlığı geminin ağırlığına eşitlenene dek artar.',
     narration: 'TCG Anadolu, 2023 yılında hizmete giren, L-400 borda numaralı, 231 metre uzunluğunda ve yaklaşık 27 bin 436 ton deplasmanlı çok maksatlı amfibi hücum gemisidir. Baş bölümündeki 12 derece eğimli ski-jump rampası, hava araçlarının kısa uçuş güvertesinde hızla tırmanma açısı kazanmasına yardımcı olur. Geminin suda dengeye gelmesini Arşimet ilkesi belirler: yer değiştiren deniz suyunun ağırlığı gemi ağırlığına eşitlenene dek gövde batar; bu yüzden daha tuzlu ve yoğun olan Akdeniz’de gemi biraz daha az batar.',
     storySteps: [
       { label: 'Genel Bakış', caption: '2023’te hizmete giren L-400 borda numaralı, 231 m uzunluk ve ~27.436 ton deplasmanlı amfibi gemi.' },
@@ -438,12 +438,12 @@ export const TY100_PROJECTS = Object.freeze([
     quote: 'İki kıta arasına gerilen parabolik çelik kablolar, tarihi simgeleyen ölçülerle statik dengeyi buluşturur.',
     highlight: '2.023 m orta açıklıkla dünyanın en uzun asma köprüsü, 318 m kırmızı kuleler ve rüzgâra dayanıklı ikiz kutu tabliye.',
     summary: '18 Mart 2022’de açılan ve 2.023 metrelik orta açıklığıyla dünyanın en uzun asma köprüsü. 318 metrelik kırmızı çelik kuleleri ve ikiz kutu aerodinamik tabliyesi Boğaz’ın güçlü rüzgârlarına göre tasarlanmıştır.',
-    physics: 'Düzgün yayılı tabliye yükü parabolik ana kablolarda yatay çekme kuvveti oluşturur (H = wL² / 8f); kuleler düşey bileşeni temele aktarır.',
+    physics: 'Düzgün yayılı tabliye yükü parabolik ana kablolarda yatay çekme kuvveti oluşturur; kuleler ise düşey yükü temele aktarır.',
     narration: 'Lapseki ile Gelibolu’yu birleştiren 1915 Çanakkale Köprüsü, 18 Mart 2022 tarihinde açılmıştır. Cumhuriyetin yüzüncü yılını simgeleyen 2 bin 23 metrelik orta açıklığıyla dünyanın en uzun asma köprüsüdür; kırmızı çelik kuleleri ise 18 Mart’a atıfla 318 metre yüksekliğe ulaşır. Düzgün yayılı tabliye yükü parabolik ana kablolarda yatay çekme kuvveti doğurur, kuleler ise düşey yükü temele aktarır. İkiz kutu aerodinamik tabliye kesiti, Çanakkale Boğazı’nın sert rüzgârlarında kararlılık sağlar.',
     storySteps: [
       { label: 'Genel Bakış', caption: 'Lapseki ile Gelibolu’yu birleştiren köprü 18 Mart 2022 tarihinde hizmete açıldı.' },
       { label: 'Simgeler', caption: '2.023 m orta açıklık Cumhuriyetin 100. yılını, 318 m kırmızı kuleler ise 18 Mart’ı simgeler.' },
-      { label: 'Kablo Dengesi', caption: 'Parabolik ana kablolar yatay gerilmeyi (H = wL² / 8f), kuleler ise düşey yükü temele taşır.' },
+      { label: 'Kablo Dengesi', caption: 'Parabolik ana kablolar yatay gerilmeyi, kuleler ise düşey yükü güvenle temele taşır.' },
       { label: 'Rüzgâr Kesiti', caption: 'İkiz kutu aerodinamik tabliye kesiti hava geçişine izin vererek güçlü rüzgâr salınımını azaltır.' }
     ],
     simCodes: ['FİZ.12.1.2', 'FİZ.10.4.6', 'FİZ.12.1.1']
@@ -467,12 +467,12 @@ export const TY100_PROJECTS = Object.freeze([
     quote: 'Yer sabit yörüngede uydu, Dünya ile aynı açısal hızla dönerek gökyüzünde aynı noktada sabit görünür.',
     highlight: 'Türkiye’nin ilk yerli ve millî haberleşme uydusu; Kepler yasaları ve güneş kanadı enerji dönüşümüyle 42° Doğu boylamında görev yapar.',
     summary: 'TÜBİTAK UZAY, TUSAŞ, ASELSAN ve CTech iş birliğiyle geliştirilen Türkiye’nin ilk yerli haberleşme uydusu. 35.786 km irtifadaki yer sabit yörüngede Dünya’nın dönüşüyle eş zamanlı dolanır.',
-    physics: 'Dairesel yörünge sürati v = √(GM/r) ile belirlenir; 35.786 km irtifada periyot 23 saat 56 dakikaya eşitlenerek uydu yerden sabit görünür.',
+    physics: 'Yörünge sürati irtifaya göre belirlenir; 35.786 km yükseklikte dolanım süresi 23 saat 56 dakikaya eşitlenerek uydu yerden sabit görünür.',
     narration: 'Türksat 6A, Türkiye’nin yerli ve millî imkânlarla geliştirilen ilk haberleşme uydusudur ve Temmuz 2024’te uzaya fırlatılmıştır. 35 bin 786 kilometre irtifadaki yer sabit yörüngede Dünya ile aynı açısal hızla döndüğü için yer istasyonlarından gökyüzünde hep aynı noktada görünür. Yörünge sürati kütleçekimi ile merkezcil ivmenin dengesinden hesaplanır; açılır güneş panelleri ise güneş ışınımını elektrik enerjisine dönüştürerek uydu sistemlerini besler.',
     storySteps: [
       { label: 'Genel Bakış', caption: 'Temmuz 2024’te fırlatılan Türkiye’nin ilk yerli ve millî haberleşme uydusu.' },
       { label: 'Yer Sabit Yörünge', caption: '35.786 km yükseklikte dolanma periyodu Dünya’nın kendi ekseni dönüşüyle (23 sa 56 dk) eşleşir.' },
-      { label: 'Kepler Dengesi', caption: 'Yörünge yarıçapı büyüdükçe v = √(GM/r) sürati azalır, periyot T² ∝ r³ ile uzar.' },
+      { label: 'Kepler Dengesi', caption: 'Yörünge yarıçapı büyüdükçe uydunun sürati azalır ve bir tam tur süresi uzar.' },
       { label: 'Güneş Kanatları', caption: 'Uzay boşluğunda açılan kanatlar panel eğim açısına bağlı olarak cos(θ) yasasıyla güç üretir.' }
     ],
     simCodes: ['FİZ.11.1.9', 'FİZ.12.1.6', 'FİZ.12.1.1']
@@ -525,13 +525,13 @@ export const TY100_PROJECTS = Object.freeze([
     quote: 'Ses duvarını aşan her uçuş, akışkanın sıkıştırılabilirliğiyle kurulan hassas bir dinamik basınç dengesidir.',
     highlight: 'Türkiye’nin ilk jet motorlu süpersonik eğitim ve hafif taarruz uçağı; yüksek manevra kabiliyetiyle 5. nesil pilot eğitimine köprü kurar.',
     summary: 'TUSAŞ tarafından geliştirilen, ilk uçuşunu 25 Nisan 2023’te gerçekleştiren süpersonik jet eğitim uçağı. 1,4 Mach hıza ve 45.000 ft irtifaya çıkabilir.',
-    physics: 'Ses hızı irtifa ve sıcaklıkla azaldığından Mach sayısı (M = v / c_s) sabit kalsa bile gerçek hava sürati ve dinamik basınç (½ρv²) değişir.',
+    physics: 'Ses hızı irtifa ve sıcaklıkla azaldığından uçuş rejimi aynı kalsa bile gerçek hava sürati ve hava direnci değişir.',
     narration: 'TUSAŞ tarafından geliştirilen HÜRJET, Türkiye’nin ilk yerli ve millî jet motorlu süpersonik eğitim uçağıdır. 25 Nisan 2023’te ilk uçuşunu başarıyla tamamlayan HÜRJET, 1,4 Mach hıza ve yaklaşık 13.700 metre servis tavanına ulaşabilir. Yükseldikçe hava sıcaklığı ve yoğunluğu düştüğünden ses hızı da azalır; bu nedenle yüksek irtifada ses duvarını aşmak için gereken gerçek sürat deniz seviyesine göre daha düşüktür.',
     storySteps: [
       { label: 'Genel Bakış', caption: 'TUSAŞ tasarımı 1,4 Mach süpersonik jet eğitim ve hafif taarruz uçağı.' },
-      { label: 'Ses Hızı ve İrtifa', caption: 'İrtifa arttıkça hava sıcaklığı düşer ve ses hızı c_s = √(γRT) formülüyle azalır.' },
-      { label: 'Mach Konisi', caption: 'M > 1 olduğunda basınç dalgaları uçak arkasında sin(α) = 1/M açılı şok konisi oluşturur.' },
-      { label: 'Dinamik Basınç', caption: 'Kontrol yüzeylerindeki aerodinamik kuvvet ½ρv² dinamik basıncıyla orantılıdır.' }
+      { label: 'Ses Hızı ve İrtifa', caption: 'İrtifa arttıkça hava sıcaklığı düşer ve buna bağlı olarak ses hızı da azalır.' },
+      { label: 'Mach Konisi', caption: 'Ses hızı aşıldığında basınç dalgaları uçağın arkasında geriye doğru daralan bir şok konisi oluşturur.' },
+      { label: 'Dinamik Basınç', caption: 'Kontrol yüzeylerindeki aerodinamik kuvvet hava yoğunluğu ve uçuş süratiyle birlikte artar.' }
     ],
     simCodes: ['FİZ.9.3.7-kanat', 'FİZ.10.4.6-ses', 'FİZ.12.1.3']
   },
@@ -554,13 +554,13 @@ export const TY100_PROJECTS = Object.freeze([
     quote: 'Dönen her ana rotor gövdeye zıt yönde tork uygular; gökyüzünde askıda kalmak kuyruk rotoruyla kurulan mükemmel bir tork dengesidir.',
     highlight: 'Yerli TS1400 turboşaft motorlarıyla uçan genel maksat helikopteri; zorlu iklim ve yüksek irtifa koşullarında açısal momentum dengesini sergiler.',
     summary: 'TUSAŞ tarafından geliştirilen ve TEI-TS1400 motorlarıyla güçlendirilen T625 GÖKBEY, 12 yolcu kapasiteli çok amaçlı millî helikopterdir.',
-    physics: 'Ana rotor palalarının açısal momentumu gövdeyi ters yöne döndürmek ister; kuyruk rotorunun ürettiği yatay itki momentleri sıfırlar (Στ = 0).',
+    physics: 'Ana rotor palalarının dönüşü gövdeyi ters yöne döndürmek ister; kuyruk rotorunun ürettiği yatay itki bu dönme etkisini dengeler.',
     narration: 'T625 GÖKBEY, Türkiye’nin zorlu coğrafya ve yüksek irtifa görevleri için geliştirdiği çift motorlu genel maksat helikopteridir. 5 palalı ana rotor havayı aşağı iterek kaldırma kuvveti üretirken, açısal momentumun korunumu gereği gövdeyi ters yönde döndürmeye çalışır. Kuyruk rotoru bu tepki torkunu tam olarak dengeleyerek helikopterin havada sabit yönelimde askıda kalmasını sağlar.',
     storySteps: [
       { label: 'Genel Bakış', caption: '6.050 kg kalkış ağırlığına sahip çift motorlu T625 GÖKBEY genel maksat helikopteri.' },
-      { label: 'Rotor Kaldırması', caption: 'Palaların hücum açısı ve dönüş sürati (ω) arttıkça aşağı itilen hava debisi ve taşıma artar.' },
-      { label: 'Tork Dengesi', caption: 'Ana rotorun tepki torku, kuyruk rotorunun uzun kolu (r = 7,8 m) üzerinden ürettiği kuvvetle sıfırlanır.' },
-      { label: 'Açısal Momentum', caption: 'Motor devri ve pala açısı değiştiğinde sistem Στ = ΔL/Δt yasasına göre yeni dengeye oturur.' }
+      { label: 'Rotor Kaldırması', caption: 'Palaların hücum açısı ve dönüş hızı arttıkça aşağı itilen hava akışı ve kaldırma kuvveti artar.' },
+      { label: 'Tork Dengesi', caption: 'Ana rotorun tepki torku, kuyruk rotorunun uzun kuyruk kolu üzerinden ürettiği kuvvetle dengelenir.' },
+      { label: 'Açısal Momentum', caption: 'Motor devri ve pala açısı değiştiğinde gövde ve kuyruk rotoru yeni bir dengeye oturur.' }
     ],
     simCodes: ['FİZ.12.1.1', 'FİZ.12.1.6', 'FİZ.9.3.7']
   },
@@ -583,12 +583,12 @@ export const TY100_PROJECTS = Object.freeze([
     quote: 'Düşük radar kesitli eğimli gövde ve üç boyutlu AESA radar, dalga fiziğini açık denizlerde stratejik üstünlüğe dönüştürür.',
     highlight: 'MİLGEM projesinin ilk millî fırkateyni; hidrodinamik güç-hız küp yasası ve S-bant AESA radar Doppler kaymasıyla deniz fiziğini birleştirir.',
     summary: 'Ocak 2024’te envantere giren 113,2 metrelik İ-sınıfı millî fırkateyn. MİDLAS dikey atım sistemi ve CENK-S üç boyutlu radarıyla donatılmıştır.',
-    physics: 'Su direnci hızın karesiyle arttığından gereken tahrik gücü hızın küpüyle (P ∝ v³) büyür; S-bant radar ise Doppler kaymasıyla hedef süratini ölçer.',
-    narration: 'MİLGEM projesinin beşinci gemisi ve ilk millî fırkateynimiz TCG İstanbul, 113,2 metre uzunluğa ve 3.100 ton deplasmana sahiptir. Denizde sürtünme ve dalga direnci hızın karesiyle arttığı için geminin hızını iki katına çıkarmak yaklaşık sekiz kat daha fazla tahrik gücü gerektirir. Entegre direğindeki CENK-S AESA radarı ise elektromanyetik dalgaların Doppler frekans kaymasından yararlanarak hedeflerin hızını ve yönünü anlık hesaplar.',
+    physics: 'Su direnci hız arttıkça çok hızlı yükseldiğinden gereken tahrik gücü de katlanarak büyür; S-bant radar ise Doppler kaymasıyla hedef süratini ölçer.',
+    narration: 'MİLGEM projesinin beşinci gemisi ve ilk millî fırkateynimiz TCG İstanbul, 113,2 metre uzunluğa ve 3.100 ton deplasmana sahiptir. Denizde sürtünme ve dalga direnci hız arttıkça hızla yükseldiği için geminin hızını iki katına çıkarmak yaklaşık sekiz kat daha fazla tahrik gücü gerektirir. Entegre direğindeki CENK-S AESA radarı ise elektromanyetik dalgaların Doppler frekans kaymasından yararlanarak hedeflerin hızını ve yönünü anlık hesaplar.',
     storySteps: [
       { label: 'Genel Bakış', caption: 'Ocak 2024’te hizmete giren 3.100 tonluk İ-sınıfı millî fırkateyn TCG İstanbul.' },
-      { label: 'Küp Yasası', caption: 'Hidrodinamik sürüklenme kuvveti v² ile arttığından, gereken motor gücü hızın küpüyle büyür.' },
-      { label: 'CENK-S AESA Radar', caption: '3 GHz elektromanyetik dalgalar hareketli hedeften yansırken f_d = 2vf₀/c kadar Doppler kaymasına uğrar.' },
+      { label: 'Su Direnci ve Güç', caption: 'Hidrodinamik sürüklenme hızla arttığından, hızı iki katına çıkarmak çok daha yüksek motor gücü gerektirir.' },
+      { label: 'CENK-S AESA Radar', caption: '3 GHz elektromanyetik dalgalar hareketli hedeften yansırken Doppler frekans kaymasına uğrar.' },
       { label: 'Stealth Geometri', caption: 'Eğimli gövde panelleri gelen radar dalgalarını kaynağa geri döndürmeyip farklı açılara saçar.' }
     ],
     simCodes: ['FİZ.12.3.5', 'FİZ.10.4.6', 'FİZ.9.3.5']
@@ -2493,8 +2493,9 @@ function drawProjectArtwork(ctx, W, H, project, opts = {}) {
   ctx.restore();
 
   if (showHud) {
-    ctx.font = '700 11px ui-monospace, monospace';
-    const badgeW = Math.max(118, Math.ceil(ctx.measureText(project.formula).width) + 24);
+    ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+    const badgeText = project.badge || project.title;
+    const badgeW = Math.max(118, Math.min(260, Math.ceil(ctx.measureText(badgeText).width) + 24));
     ctx.fillStyle = 'rgba(10, 16, 29, 0.72)';
     ctx.strokeStyle = 'rgba(232, 201, 135, 0.44)';
     ctx.lineWidth = 1.2;
@@ -2506,7 +2507,7 @@ function drawProjectArtwork(ctx, W, H, project, opts = {}) {
     ctx.fillStyle = '#f7e5b7';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(project.formula, 26, 24.5);
+    ctx.fillText(badgeText, 26, 24.5, badgeW - 20);
 
     if (opts.isSpeaking) {
       ctx.fillStyle = 'rgba(2, 132, 199, 0.88)';
@@ -2593,8 +2594,9 @@ function buildGalleryWallPlaqueTexture(THREE, project, maxAniso = 8) {
   ctx.fillText(project.title, W * 0.5, 90, W - 80);
 
   ctx.fillStyle = '#ebd08f';
-  ctx.font = '600 28px ui-monospace, monospace';
-  ctx.fillText(`${project.year}  ·  ${project.location}  ·  ${project.formula}`, W * 0.5, 148, W - 80);
+  ctx.font = '600 28px system-ui, -apple-system, sans-serif';
+  const metaLine = [project.year, project.location].filter(Boolean).join('  ·  ');
+  ctx.fillText(metaLine, W * 0.5, 148, W - 80);
 
   ctx.fillStyle = '#cbd5e1';
   ctx.font = '500 22px system-ui, -apple-system, sans-serif';
@@ -2970,8 +2972,9 @@ function renderPlaqueCanvas(ctx, W, H, project, photoImg = null) {
   ctx.fillText(project.title, 42, 134, maxTextW);
 
   ctx.fillStyle = '#cbd5e1';
-  ctx.font = '600 23px ui-monospace, monospace';
-  ctx.fillText(`${project.badge}  ·  ${project.formula}`, 42, 192, maxTextW);
+  ctx.font = '600 23px system-ui, -apple-system, sans-serif';
+  const badgeLine = [project.badge, project.year].filter(Boolean).join('  ·  ');
+  ctx.fillText(badgeLine, 42, 192, maxTextW);
   ctx.restore();
 }
 
@@ -6203,6 +6206,7 @@ export function createTy100Pavilion3D({
   let ptrDownX = 0;
   let ptrDownY = 0;
   let ptrMoved = false;
+  let lastHoverAt = 0;
 
   function getNarrationItem(id) {
     if (id === 'overview') return TY100_OVERVIEW_STORY;
@@ -6799,10 +6803,10 @@ export function createTy100Pavilion3D({
     overlayEl.hidden = true;
     overlayEl.setAttribute('role', 'dialog');
     overlayEl.setAttribute('aria-modal', 'true');
-    overlayEl.setAttribute('aria-label', 'Türkiye Yüzyılı 3B Teknoloji Merkezi');
+    overlayEl.setAttribute('aria-label', 'Türkiye Yüzyılı Teknoloji Merkezi');
 
     overlayEl.innerHTML = `
-      <canvas class="ty3d-canvas" aria-label="Türkiye Yüzyılı 3B Teknoloji Merkezi sahnesi"></canvas>
+      <canvas class="ty3d-canvas" aria-label="Türkiye Yüzyılı Teknoloji Merkezi sahnesi"></canvas>
       <div class="ty3d-pins" aria-hidden="false"></div>
 
       <header class="ty3d-topbar">
@@ -6836,9 +6840,9 @@ export function createTy100Pavilion3D({
             <button type="button" class="ty3d-icon-btn" id="btnTyNext" title="Sonraki Sergi (→)" aria-label="Sonraki Sergi">▶</button>
           </div>
           <span class="ty3d-badge" id="ty100VisitedBadge">Keşif 0/${TY100_PROJECTS.length}</span>
-          <button type="button" class="ty3d-ctrl-btn" id="btnTyTuaJump" title="Uzay projeleri için Türkiye Uzay Ajansı 3B merkezine geç">TUA 3B Merkezi</button>
+          <button type="button" class="ty3d-ctrl-btn" id="btnTyTuaJump" title="Uzay projeleri için Türkiye Uzay Ajansı merkezine geç">Uzay Ajansı</button>
           <button type="button" class="ty3d-ctrl-btn" id="btnTyPause" aria-pressed="false" title="Maket hareketlerini duraklat / başlat (Boşluk)">Duraklat</button>
-          <button type="button" class="ty3d-exit-btn" id="btnTyExit" title="3B Fizik Şehrine Dön (Esc)">← Şehre Dön</button>
+          <button type="button" class="ty3d-exit-btn" id="btnTyExit" title="Lise Kampüsüne Dön (Esc)">← Kampüse Dön</button>
         </div>
       </header>
 
@@ -7049,19 +7053,19 @@ export function createTy100Pavilion3D({
     lightingMode = nextMode === 'gala' ? 'gala' : 'day';
     const isGala = lightingMode === 'gala';
     if (scene) {
-      const bgHex = isGala ? 0x0b1220 : 0x20272c;
-      const fogHex = isGala ? 0x121c2c : 0x3b464e;
+      const bgHex = isGala ? 0x0b1220 : 0xeef2f6;
+      const fogHex = isGala ? 0x121c2c : 0xe4eaf0;
       scene.background?.setHex?.(bgHex);
       if (scene.fog) scene.fog.color.setHex(fogHex);
     }
-    if (renderer) renderer.toneMappingExposure = isGala ? 0.94 : 1.04;
-    if (hallHemiLight) hallHemiLight.intensity = isGala ? 0.34 : 0.82;
-    if (hallSkylight) hallSkylight.intensity = isGala ? 0.52 : 1.14;
-    if (hallCoolBounce) hallCoolBounce.intensity = isGala ? 0.22 : 0.36;
-    if (hallDomePool) hallDomePool.intensity = isGala ? 1.65 : 1.20;
-    if (hallHonorFill) hallHonorFill.intensity = isGala ? 2.15 : 1.75;
-    for (const pl of hallNaveLights) pl.intensity = isGala ? 0.42 : 1.05;
-    if (focusSpot) focusSpot.intensity = isGala ? 4.6 : 2.5;
+    if (renderer) renderer.toneMappingExposure = isGala ? 0.80 : 0.84;
+    if (hallHemiLight) hallHemiLight.intensity = isGala ? 0.28 : 0.54;
+    if (hallSkylight) hallSkylight.intensity = isGala ? 0.42 : 0.74;
+    if (hallCoolBounce) hallCoolBounce.intensity = isGala ? 0.16 : 0.22;
+    if (hallDomePool) hallDomePool.intensity = isGala ? 1.15 : 0.78;
+    if (hallHonorFill) hallHonorFill.intensity = isGala ? 1.45 : 1.15;
+    for (const pl of hallNaveLights) pl.intensity = isGala ? 0.30 : 0.68;
+    if (focusSpot) focusSpot.intensity = isGala ? 4.6 : 1.55;
     if (hallCeilingLightMat) hallCeilingLightMat.color.setHex(isGala ? 0x5c7288 : 0xf4fbf9);
     if (hallAccentLightMat) hallAccentLightMat.color.setHex(isGala ? 0x38bdf8 : 0xbcf1f6);
     const btn = overlayEl?.querySelector('#btnTyLighting');
@@ -7584,7 +7588,9 @@ export function createTy100Pavilion3D({
                 </div>
                 <button type="button" id="btnTyExpandPhoto" class="ty3d-expand-btn${showPhoto ? '' : ' ty3d-media-hidden'}" title="Fotoğrafı tam ekran aç" aria-label="Fotoğrafı tam ekran aç">⤢</button>
               </div>
-              ${photoCreditText ? `<a id="ty100PhotoCredit" class="ty3d-photo-credit${showPhoto ? '' : ' ty3d-media-hidden'}" href="${escapeHtml(photoMeta.source)}" target="_blank" rel="noopener noreferrer">${escapeHtml(photoCreditText)}</a>` : ''}
+              ${photoCreditText ? (photoMeta?.source
+                ? `<a id="ty100PhotoCredit" class="ty3d-photo-credit${showPhoto ? '' : ' ty3d-media-hidden'}" href="${escapeHtml(photoMeta.source)}" target="_blank" rel="noopener noreferrer">${escapeHtml(photoCreditText)}</a>`
+                : `<span id="ty100PhotoCredit" class="ty3d-photo-credit${showPhoto ? '' : ' ty3d-media-hidden'}">${escapeHtml(photoCreditText)}</span>`) : ''}
             ` : ''}
           </div>
           <div class="ty3d-story-overlay">
@@ -7916,7 +7922,7 @@ export function createTy100Pavilion3D({
       floorBounce.rotation.x = -Math.PI / 2;
       floorBounce.position.y = -7.2;
 
-      const skyStripMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.68, 1.59, 1.46) });
+      const skyStripMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.72, 0.68, 0.62) });
       for (const sz of [-8.5, 8.5]) {
         const strip = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 10.5), skyStripMat);
         strip.rotation.x = Math.PI / 2;
@@ -7925,21 +7931,21 @@ export function createTy100Pavilion3D({
       }
       const oculus = new THREE.Mesh(
         new THREE.CircleGeometry(4.2, 24),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(1.28, 1.36, 1.52) })
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.58, 0.62, 0.70) })
       );
       oculus.rotation.x = Math.PI / 2;
       oculus.position.set(0, 7.05, 0);
 
       const leftWash = new THREE.Mesh(
         new THREE.PlaneGeometry(34, 2.8),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(1.10, 1.02, 0.90) })
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.50, 0.46, 0.40) })
       );
       leftWash.rotation.y = Math.PI / 2;
       leftWash.position.set(-13.6, 1.8, 0);
 
       const rightWash = new THREE.Mesh(
         new THREE.PlaneGeometry(34, 2.8),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.98, 1.05, 1.16) })
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.44, 0.48, 0.54) })
       );
       rightWash.rotation.y = -Math.PI / 2;
       rightWash.position.set(13.6, 1.8, 0);
@@ -7975,15 +7981,15 @@ export function createTy100Pavilion3D({
 
   function buildScene(hwAniso, isCompact, shadowRes) {
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x20272c);
-    scene.fog = new THREE.Fog(0x3b464e, 56, 98);
+    scene.background = new THREE.Color(0xeef2f6);
+    scene.fog = new THREE.Fog(0xe4eaf0, 56, 98);
     buildEnvironment();
 
     // ── Bright natural-ivory daylight museum hierarchy matching 3B Bilim Müzesi ──
-    hallHemiLight = new THREE.HemisphereLight(0xfbf6ed, 0x685c51, 0.82);
+    hallHemiLight = new THREE.HemisphereLight(0xfbf6ed, 0x685c51, 0.54);
     scene.add(hallHemiLight);
 
-    const skylight = new THREE.DirectionalLight(0xfcf6eb, 1.14);
+    const skylight = new THREE.DirectionalLight(0xfcf6eb, 0.74);
     hallSkylight = skylight;
     skylight.position.set(5.0, 25, 16.0);
     skylight.target.position.set(0, 0, 13.0);
@@ -7995,17 +8001,17 @@ export function createTy100Pavilion3D({
     skylight.shadow.normalBias = 0.022;
     scene.add(skylight, skylight.target);
 
-    const coolBounce = new THREE.DirectionalLight(0xd6e4f4, 0.36);
+    const coolBounce = new THREE.DirectionalLight(0xd6e4f4, 0.22);
     hallCoolBounce = coolBounce;
     coolBounce.position.set(-10, 10.5, -11);
     scene.add(coolBounce);
 
-    const domePool = new THREE.PointLight(0xe0f8ff, 1.20, 36, 1.28);
+    const domePool = new THREE.PointLight(0xe0f8ff, 0.78, 36, 1.28);
     hallDomePool = domePool;
     domePool.position.set(0, 6.7, hallZ(0));
     scene.add(domePool);
 
-    const naveInten = isCompact ? 1.28 : 1.05;
+    const naveInten = isCompact ? 0.84 : 0.68;
     hallNaveLights.length = 0;
     for (const lz of [-5.8, 6.3, 12.6, 18.2, 24.6, 28.1]) {
       const pl = new THREE.PointLight(0xf8eedc, naveInten, 28, 1.30);
@@ -8016,7 +8022,7 @@ export function createTy100Pavilion3D({
 
     focusSpot = null;
     if (!isCompact && THREE.SpotLight) {
-      focusSpot = new THREE.SpotLight(0xfff5e4, 2.5, 15, Math.PI * 0.26, 0.80, 1.32);
+      focusSpot = new THREE.SpotLight(0xfff5e4, 1.55, 15, Math.PI * 0.26, 0.80, 1.32);
       focusSpot.position.set(0, 6.2, 1.2);
       scene.add(focusSpot, focusSpot.target);
     }
@@ -8033,9 +8039,12 @@ export function createTy100Pavilion3D({
     trav.bumpMap.repeat.set(5.4, 2.2);
 
     const smoothStone = buildSmoothLimestoneTextures(THREE, hwAniso);
-    const colMap = cloneTextureRepeat(smoothStone.map, 1.2, 2.8);
-    const colRough = cloneTextureRepeat(smoothStone.roughnessMap, 1.2, 2.8);
-    const colBump = cloneTextureRepeat(smoothStone.bumpMap, 1.2, 2.8);
+    const colMap = smoothStone.map;
+    colMap.repeat.set(1.2, 2.8);
+    const colRough = smoothStone.roughnessMap;
+    colRough.repeat.set(1.2, 2.8);
+    const colBump = smoothStone.bumpMap;
+    colBump.repeat.set(1.2, 2.8);
 
     const walnut = buildWalnutWoodTextures(THREE, hwAniso);
 
@@ -8177,6 +8186,7 @@ export function createTy100Pavilion3D({
     loadOptionalAssetTexture(THREE, 'assets/ty100/pbr/walnut_diff.jpg', {
       srgb: true, repeatX: 1.8, repeatY: 1.0, maxAniso: hwAniso, registry: optionalLoadedTextures, isDisposed: pbrCheckDisposed,
       onLoaded: (tex) => {
+        if (walnutMat.map && walnutMat.map !== tex) walnutMat.map.dispose?.();
         walnutMat.map = tex;
         walnutMat.color.setHex(0xc8ab90);
         walnutMat.envMapIntensity = 0.38;
@@ -8186,12 +8196,16 @@ export function createTy100Pavilion3D({
     loadOptionalAssetTexture(THREE, 'assets/ty100/pbr/walnut_nor.jpg', {
       srgb: false, repeatX: 1.8, repeatY: 1.0, maxAniso: hwAniso, registry: optionalLoadedTextures, isDisposed: pbrCheckDisposed,
       onLoaded: (tex) => {
+        if (walnutMat.bumpMap && walnutMat.bumpMap !== tex) {
+          walnutMat.bumpMap.dispose?.();
+        }
         applyNormal(walnutMat, tex, 0.34);
       }
     });
     loadOptionalAssetTexture(THREE, 'assets/ty100/pbr/walnut_rough.jpg', {
       srgb: false, repeatX: 1.8, repeatY: 1.0, maxAniso: hwAniso, registry: optionalLoadedTextures, isDisposed: pbrCheckDisposed,
       onLoaded: (tex) => {
+        if (walnutMat.roughnessMap && walnutMat.roughnessMap !== tex) walnutMat.roughnessMap.dispose?.();
         walnutMat.roughnessMap = tex;
         walnutMat.roughness = 0.78;
         walnutMat.needsUpdate = true;
@@ -8200,6 +8214,8 @@ export function createTy100Pavilion3D({
     loadOptionalAssetTexture(THREE, 'assets/brushed_steel.jpg', {
       srgb: false, repeatX: 2.2, repeatY: 2.2, maxAniso: Math.min(6, hwAniso), registry: optionalLoadedTextures, isDisposed: pbrCheckDisposed,
       onLoaded: (tex) => {
+        if (brassMat.roughnessMap && brassMat.roughnessMap !== tex) brassMat.roughnessMap.dispose?.();
+        if (brassMat.bumpMap && brassMat.bumpMap !== tex) brassMat.bumpMap.dispose?.();
         brassMat.roughnessMap = tex;
         brassMat.bumpMap = tex;
         brassMat.bumpScale = 0.004;
@@ -8616,10 +8632,18 @@ export function createTy100Pavilion3D({
       const capAoSize = isAirborne ? 1.88 : 2.18;
       const capAo = new THREE.Mesh(
         new THREE.PlaneGeometry(capAoSize, capAoSize),
-        new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: isAirborne ? 0.34 : 0.56, depthWrite: false })
+        new THREE.MeshBasicMaterial({
+          map: aoTex,
+          transparent: true,
+          opacity: isAirborne ? 0.34 : 0.56,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        })
       );
       capAo.rotation.x = -Math.PI / 2;
-      capAo.position.y = 1.043;
+      capAo.position.y = 1.0415;
       g.add(capAo);
 
       // Subtle overhead spotlight down-wash volumetric cone (unique material for speech highlight)
@@ -8720,6 +8744,7 @@ export function createTy100Pavilion3D({
 
     syncExhibitVisuals();
     syncFocusSpot();
+    exhibitBeamMat.dispose?.();
 
     // Progressively decode real high-resolution project photography for 3B murals, rear showcase & plaques
     if (typeof Image !== 'undefined') {
@@ -8793,7 +8818,7 @@ export function createTy100Pavilion3D({
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = 0.84;
     if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
       renderer.outputColorSpace = THREE.SRGBColorSpace;
     }
@@ -8894,6 +8919,9 @@ export function createTy100Pavilion3D({
       if (canvasEl) canvasEl.style.cursor = 'grabbing';
       return;
     }
+    const now = performance.now();
+    if (now - lastHoverAt < 60) return;
+    lastHoverAt = now;
     const next = pickProject(ev);
     if (next !== hoveredProjectId) {
       hoveredProjectId = next;
@@ -8954,6 +8982,9 @@ export function createTy100Pavilion3D({
       else if (lightboxEl && !lightboxEl.hidden) closeLightbox();
       else if (activeProjectId) focusOverview();
       else close(true);
+      return;
+    }
+    if ((compareModalEl && !compareModalEl.hidden) || challengesOpen || (lightboxEl && !lightboxEl.hidden)) {
       return;
     }
     if (WALK_KEY_CODES.has(ev.code)) {
@@ -9099,8 +9130,22 @@ export function createTy100Pavilion3D({
       const dx = (walkFwdVec.x * fwd + walkRightVec.x * strafe) * step;
       const dz = (walkFwdVec.z * fwd + walkRightVec.z * strafe) * step;
       const walkLimitX = HALL.halfWidth - 1.8;
-      const nextX = Math.max(-walkLimitX, Math.min(walkLimitX, camera.position.x + dx));
-      const nextZ = Math.max(HALL.minZ + 2, Math.min(ENTRY_CAM.pos[2], camera.position.z + dz));
+      let nextX = Math.max(-walkLimitX, Math.min(walkLimitX, camera.position.x + dx));
+      let nextZ = Math.max(HALL.minZ + 2, Math.min(ENTRY_CAM.pos[2], camera.position.z + dz));
+      for (const slot of EXHIBIT_SLOTS) {
+        const rx = 1.78;
+        const rz = 1.68;
+        const ox = nextX - slot.x;
+        const oz = nextZ - slot.z;
+        if (Math.abs(ox) < rx && Math.abs(oz) < rz) {
+          const px = rx - Math.abs(ox);
+          const pz = rz - Math.abs(oz);
+          if (px < pz) nextX = slot.x + (ox >= 0 ? rx : -rx);
+          else nextZ = slot.z + (oz >= 0 ? rz : -rz);
+        }
+      }
+      nextX = Math.max(-walkLimitX, Math.min(walkLimitX, nextX));
+      nextZ = Math.max(HALL.minZ + 2, Math.min(ENTRY_CAM.pos[2], nextZ));
       const adx = nextX - camera.position.x;
       const adz = nextZ - camera.position.z;
       camera.position.x = nextX;
@@ -9172,6 +9217,7 @@ export function createTy100Pavilion3D({
         tcgIstanbulRig.ship.position.y = 0.12 + Math.sin(simTime * 1.9) * waveAmp;
         tcgIstanbulRig.ship.rotation.x = Math.sin(simTime * 1.5) * (0.008 + state.tcgSea * 0.004);
         tcgIstanbulRig.radar.rotation.y = simTime * 2.8;
+        if (tcgIstanbulRig.waterMat?.map) tcgIstanbulRig.waterMat.map.offset.x = (simTime * 0.036) % 1;
       }
       if (centerRing?.material) {
         centerRing.material.opacity = 0.36 + Math.sin(simTime * 1.8) * 0.12;
@@ -9187,9 +9233,12 @@ export function createTy100Pavilion3D({
         camera.position.z = controls.target.z + dx * sa + dz * ca;
       }
       shadowRefreshAccum += dt;
-      if (renderer?.shadowMap && shadowRefreshAccum >= 0.22) {
+      if (renderer?.shadowMap && shadowRefreshAccum >= 1.25) {
         shadowRefreshAccum = 0;
-        renderer.shadowMap.needsUpdate = true;
+        if (activeProjectId === 'togg' || activeProjectId === 'kaan' || activeProjectId === 'kizilelma'
+          || activeProjectId === 'anadolu' || activeProjectId === 'gokbey' || activeProjectId === 'turksat6a') {
+          renderer.shadowMap.needsUpdate = true;
+        }
       }
     }
 
@@ -9241,7 +9290,7 @@ export function createTy100Pavilion3D({
     }
     if (isSpeaking) updateCaptionProgress();
     storyDrawAccum += dt;
-    if ((panelMediaMode === 'diagram' || activeProjectId === 'yusufeli') && storyCanvasEl && activeProjectId && storyDrawAccum >= 0.05) {
+    if ((panelMediaMode === 'diagram' || !getTy100PhotoMeta(activeProjectId)) && storyCanvasEl && activeProjectId && storyDrawAccum >= 0.05) {
       storyDrawAccum = 0;
       renderStoryCanvas();
     }
@@ -9304,10 +9353,10 @@ export function createTy100Pavilion3D({
             <span class="ty3d-cat">Sahne Hatası</span>
             <button type="button" class="ty3d-panel-close" aria-label="Kapat">✕</button>
           </div>
-          <h2 class="ty3d-title">3B Sahne Başlatılamadı</h2>
+          <h2 class="ty3d-title">Sahne Başlatılamadı</h2>
           <p class="ty3d-summary">${escapeHtml(err?.message || String(err))}</p>
           <div class="ty3d-panel-actions">
-            <button type="button" class="ty3d-exit-btn" id="btnTyErrBack">← Şehre Dön</button>
+            <button type="button" class="ty3d-exit-btn" id="btnTyErrBack">← Kampüse Dön</button>
           </div>
         `;
         panelEl.querySelector('.ty3d-panel-close')?.addEventListener('click', () => close(true));

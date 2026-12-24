@@ -2,6 +2,7 @@ import {sculpt,closeHead} from './faces.js'
 import {arrange,rig,skin,animator} from './students.js'
 import {schoolWear,bags} from "./uniform.js"
 import {plantPark} from "./park-garden.js"
+import {campusEnv} from "./materials.js"
 // The pose meshes use Blender Z up. Apply the basis change once per instance.
 const T=window.THREE,loader=new T.TextureLoader()
 const files=async n=>(await fetch('./detail/'+n+'.bin')).arrayBuffer()
@@ -45,7 +46,6 @@ async function person(model,actors,id,index,ground){
   const key=id+['_body','_head','_opacity'][k]
   const [map,normalMap]=await Promise.all([texture(key+(near||k===2?'_color.webp':'_color.jpg'),true),k===2?null:texture(key+(near?'_normal.webp':'_normal.jpg'))])
   const mat=new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(.58,-.58),roughness:k===1?.61:.82,alphaTest:k===2?.4:0,side:k===2?T.DoubleSide:T.FrontSide})
-  mat.emissiveMap=map
   mat.emissive.setScalar(k===1?.152:.073)
   if(k===0){
    geo.setAttribute('worn',new T.InstancedBufferAttribute(Float32Array.from(rows,p=>p.seat?0:1),1))
@@ -73,19 +73,23 @@ function contactShadows(model,layout){
   fragmentShader:`varying vec2 coord;
    void main(){gl_FragColor=vec4(.023,.015,.012,.46*exp(-20.*dot(coord,coord)));}`
  })
+ const actors=model.userData.actors||[]
  const ground=new T.InstancedMesh(new T.PlaneGeometry(1,1),mat,layout.people.length+layout.trees.length)
  const obj=new T.Object3D()
  let i=0
- for(const [x,y,z,id,yaw]of layout.people){
+ for(const [x,y,z,,yaw]of layout.people){
+  const isWalker=Boolean(actors[i]?.route)
   obj.position.set(x,z+.006,-y)
   obj.rotation.set(-Math.PI/2,yaw,0,'YXZ')
-  obj.scale.set(1.06,id>=4?1.9:.97,1)
+  obj.scale.set(1.06,isWalker?1.9:.97,1)
   obj.updateMatrix()
   ground.setMatrixAt(i++,obj.matrix)
  }
- for(const [x,y,z,h]of layout.trees){
-  obj.position.set(x,.072,-y)
-  obj.scale.set(2.85*h,2.85*h,1)
+ obj.rotation.set(-Math.PI/2,0,0,'YXZ')
+ for(const [x,y,z,h,,,slim]of layout.trees){
+  obj.position.set(x,z+.01,-y)
+  const rad=slim?1.15*h:2.85*h
+  obj.scale.set(rad,rad,1)
   obj.updateMatrix()
   ground.setMatrixAt(i++,obj.matrix)
  }
@@ -96,7 +100,7 @@ function leaves(points,level,seed){
  const geo=new T.BufferGeometry(),v=[],uv=[],colors=[],norm=[],idx=[]
  const rand=()=> (seed=seed*16807%2147483647)/2147483647
  const axes=new T.Euler(),pt=new T.Vector3()
- const count=[3980,740,158][level]
+ const count=[1600,480,120][level]
  for(let i=0;i<count;i++){
   const center=new T.Vector3().fromArray(points,i*3)
   axes.set(rand()*Math.PI,rand()*6.28,rand()*6.28)
@@ -146,33 +150,41 @@ async function plantation(model,layout,species,maps){
  }))
  const last=new T.Vector3(Infinity,Infinity,Infinity)
  return eye=>{
-  if(last.equals(eye))return false
+  if(last.distanceToSquared(eye)<.0625)return false
   last.copy(eye)
   const counts=[0,0,0]
   let changed=false
   for(const obj of rows){
-   const dist=eye.distanceTo(obj.position)
-   const level=dist<23?0:dist<82?1:2
+   const d2=eye.distanceToSquared(obj.position)
+   const level=d2<529?0:d2<6724?1:2
    if(obj.userData.level!==level){obj.userData.level=level;changed=true}
-   const i=counts[level]++
+   counts[level]++
+  }
+  if(!changed)return false
+  const slot=[0,0,0]
+  for(const obj of rows){
+   const level=obj.userData.level
+   const i=slot[level]++
    for(const m of batches[level])m.setMatrixAt(i,obj.matrix)
   }
-  if(changed)batches.forEach((pair,i)=>pair.forEach(m=>{m.count=counts[i];m.instanceMatrix.needsUpdate=true}))
-  return changed
+  batches.forEach((pair,i)=>pair.forEach(m=>{m.count=counts[i];m.instanceMatrix.needsUpdate=true}))
+  return true
  }
 }
 export async function addDetail(model){
  const layout=await (await fetch('./detail/layout.json')).json()
+ // Remove trees intersecting relocated Tıbbi Fizik and students inside Vadi-6 prism plinth
+ layout.trees=layout.trees.filter(([x,y])=>!(x>=-158&&x<=-110&&(-y)>=-125&&(-y)<=-77))
+ layout.people=layout.people.filter(([x,y])=>Math.hypot(x-464.1,(-y)+79.5)>=4.9)
  plantPark(layout)
  model.userData.layout=layout
  const actors=arrange(layout)
  model.userData.actors=actors
  const ground=contactShadows(model,layout)
  const sharedBark=model.userData.scans?.barkScan?.value
- const bark=sharedBark?sharedBark.clone():await loader.loadAsync('./scans/bark_willow.jpg')
+ const bark=sharedBark||await loader.loadAsync('./scans/bark_willow.jpg')
  bark.wrapS=bark.wrapT=T.RepeatWrapping
- bark.colorSpace=T.SRGBColorSpace
- bark.needsUpdate=true
+ if(!sharedBark){bark.colorSpace=T.SRGBColorSpace;bark.needsUpdate=true}
  const maps=await Promise.all([texture('leaves_diff.jpg'),texture('leaves_alpha.jpg'),bark])
  const [a,b,...students]=await Promise.all([plantation(model,layout,0,maps),plantation(model,layout,1,maps),
  ...['m024','f008','m017','f005','m011','f001'].map((id,i)=>person(model,actors,id,i,ground))])

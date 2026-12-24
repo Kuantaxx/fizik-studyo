@@ -29,11 +29,11 @@ export const TUA_EXTRA_EXHIBITS = Object.freeze({
     camPos: [-7.8, 3.2, -6.4],
     camTarget: [-12.8, 1.88, -6.4],
     summary: 'Merkür’den Satürn’e kadar gezegenlerin Güneş etrafındaki bağıl yörünge hızlarını ve eksen eğikliklerini canlı olarak gösterir.',
-    physics: 'Kepler’in 3. Yasası (T² / r³ = sabit): Güneş’e yakın gezegenler çok daha yüksek çizgisel süratle döner (Merkür ~47,4 km/s, Satürn ~9,7 km/s).',
+    physics: 'Güneş’e yakın gezegenler güçlü kütleçekimi altında çok daha yüksek süratle döner; dış gezegenlere gidildikçe hız azalır ve dolanım süresi belirgin biçimde uzar.',
     facts: [
       'Güneş, tüm Güneş Sistemi kütlesinin %99,86’sını oluşturur.',
       'Satürn’ün halkaları buz ve kaya parçacıklarından oluşan ince bir yörünge diskidir.',
-      'Gezegenlerin hızları uzaklığın kareköküyle ters orantılıdır: v = √(GM / r).'
+      'Güneş’ten uzaklaştıkça gezegenlerin yörünge hızı düzenli olarak düşer.'
     ],
     simCodes: ['FİZ.11.1.9', 'FİZ.12.1.6']
   }),
@@ -61,7 +61,7 @@ export const TUA_EXTRA_EXHIBITS = Object.freeze({
     camPos: [-6.6, 3.0, 9.4],
     camTarget: [-11.4, 1.32, 6.2],
     summary: 'Kraterli Ay regoliti üzerinde ilerlemek üzere tasarlanmış 6 tekerlekli rocker-bogie süspansiyonlu keşif aracı, güneş paneli ve yüksek kazançlı anten maketi.',
-    physics: 'Ay yüzeyinde çekim ivmesi g ≈ 1,62 m/s²’dir; sürtünme kuvveti (fs = μ·N) Dünya’nın altıda birine düştüğünden derin dişli tekerlekler ve düşük ağırlık merkezi kritiktir.',
+    physics: 'Ay yüzeyindeki çekim kuvveti Dünya’nın altıda biri kadar olduğundan tutunma kuvveti azalır; bu yüzden derin dişli tekerlekler ve düşük ağırlık merkezi kritiktir.',
     facts: [
       'Rocker-bogie süspansiyon 6 tekerleğin tamamını engebeli krater zemininde temas hâlinde tutar.',
       'Ay gecesi ~14 Dünya günü sürer ve sıcaklık -170 °C’nin altına iner; altın çok katmanlı folyo ısıyı korur.',
@@ -83,7 +83,23 @@ export const TUA_EXTRA_EXHIBITS = Object.freeze({
       'Altıgen ayna petek yapısı roket kaportasına katlanıp yörüngede açılacak biçimde tasarlanır.',
       'Dünya atmosferi dışından gözlem, ışık kirliliğini ve atmosferik kırılmayı tamamen ortadan kaldırır.'
     ],
-    simCodes: ['FİZ.10.4.6', 'FİZ.12.4.3']
+    simCodes: ['FİZ.11.3.10-zengin', 'FİZ.12.4.3']
+  }),
+  flight: Object.freeze({
+    id: 'flight',
+    title: 'Uçuş Komuta Merkezi',
+    eyebrow: 'Merkez Komuta · Hazırlık & Kriz Yönetimi',
+    accent: '#e2b878',
+    camPos: [0.0, 2.75, -14.8],
+    camTarget: [0.0, 1.38, -19.2],
+    summary: 'Görev Kontrol Merkezi’nin kalbindeki üç ekranlı Uçuş Komuta konsolu. Tüm alt sistemlerden hazırlık onayı alır, T-10 fırlatma geri sayımını yönetir ve uzay havası krizlerine müdahale eder.',
+    physics: 'Güneş patlamaları (CME) yüksek enerjili yüklü parçacık akısıyla iyonosferi bozar; yüksek frekanslı Ku/Ka ve optik bağlar zayıflarken daha uzun dalga boylu S-Band güvenli iletişim sağlar.',
+    facts: [
+      'Gerçek fırlatmalarda yörünge, güç/termal, telemetri ve haberleşme birimlerinin tamamı onay vermeden geri sayım T-10’a geçmez.',
+      'Jeomanyetik fırtınalarda uydular güvenli moda alınır ve S-Band yedek anten hattına geçirilir.',
+      'Görev saati (MET) fırlatma anında T-00:00:00 olarak sıfırlanır ve tüm telemetri kayıtları buna göre damgalanır.'
+    ],
+    simCodes: ['FİZ.12.3.5', 'FİZ.11.1.9']
   })
 });
 
@@ -100,35 +116,38 @@ export function makeAerospaceFloorTexture(THREE) {
   c.width = 1024;
   c.height = 1024;
   const ctx = c.getContext('2d');
-  // Polished architectural dark slate-terrazzo base
+  // Deep architectural slate-terrazzo aerospace deck base
   const baseGrad = ctx.createLinearGradient(0, 0, 1024, 1024);
-  baseGrad.addColorStop(0, '#222e3b');
-  baseGrad.addColorStop(0.5, '#283645');
-  baseGrad.addColorStop(1, '#1e2936');
+  baseGrad.addColorStop(0, '#1b2635');
+  baseGrad.addColorStop(0.5, '#223042');
+  baseGrad.addColorStop(1, '#182230');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, 1024, 1024);
 
   // Subtle terrazzo mineral flecks
   const rand = createPrng(4421);
-  for (let i = 0; i < 2400; i++) {
+  for (let i = 0; i < 2800; i++) {
     const x = rand() * 1024;
     const y = rand() * 1024;
-    const r = 0.6 + rand() * 1.9;
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(186,214,238,0.045)' : 'rgba(9,15,24,0.08)';
+    const r = 0.6 + rand() * 1.8;
+    const pick = rand();
+    ctx.fillStyle = pick > 0.82
+      ? 'rgba(212, 160, 106, 0.06)'
+      : (pick > 0.45 ? 'rgba(186, 214, 238, 0.055)' : 'rgba(7, 12, 20, 0.10)');
     ctx.fillRect(x, y, r, r);
   }
 
-  // Architectural large-format deck slabs (256px) with subtle bevel & seam
+  // Architectural large-format deck slabs (256px) with subtle titanium bevel & recessed seam
   for (let p = 0; p < 1024; p += 256) {
-    ctx.fillStyle = 'rgba(255,255,255,0.032)';
+    ctx.fillStyle = 'rgba(196, 222, 246, 0.045)';
     ctx.fillRect(p + 2, 0, 2, 1024);
     ctx.fillRect(0, p + 2, 1024, 2);
-    ctx.fillStyle = 'rgba(4,10,18,0.42)';
+    ctx.fillStyle = 'rgba(4, 10, 18, 0.48)';
     ctx.fillRect(p, 0, 2, 1024);
     ctx.fillRect(0, p, 1024, 2);
   }
   // Fine brushed sub-grid
-  ctx.strokeStyle = 'rgba(148, 184, 214, 0.08)';
+  ctx.strokeStyle = 'rgba(148, 184, 214, 0.075)';
   ctx.lineWidth = 1;
   for (let p = 128; p < 1024; p += 256) {
     ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 1024); ctx.stroke();
@@ -137,7 +156,7 @@ export function makeAerospaceFloorTexture(THREE) {
   // Recessed bronze/titanium corner registration studs
   for (let x = 0; x < 1024; x += 256) {
     for (let y = 0; y < 1024; y += 256) {
-      ctx.fillStyle = 'rgba(217, 162, 114, 0.28)';
+      ctx.fillStyle = 'rgba(212, 160, 106, 0.34)';
       ctx.beginPath(); ctx.arc(x + 14, y + 14, 3, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.arc(x + 242, y + 242, 3, 0, Math.PI * 2); ctx.fill();
     }
@@ -151,35 +170,72 @@ export function makeAerospaceFloorTexture(THREE) {
   return tex;
 }
 
+export function makeAerospaceFloorRoughness(THREE) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  // Calibrated satin-polished architectural terrazzo roughness (~0.42 -> rgb 108, used with material.roughness = 1.0)
+  ctx.fillStyle = '#6c6c6c';
+  ctx.fillRect(0, 0, 512, 512);
+  const rand = createPrng(8821);
+  // Subtle micro-polish variation & mineral matte flecks (0.36..0.52)
+  for (let i = 0; i < 1800; i++) {
+    const v = Math.round(92 + rand() * 40);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(rand() * 512, rand() * 512, 2 + rand() * 5, 2 + rand() * 5);
+  }
+  // Matte recessed panel seams (high roughness -> rgb 218)
+  ctx.fillStyle = '#dadada';
+  for (let p = 0; p < 512; p += 128) {
+    ctx.fillRect(p, 0, 3, 512);
+    ctx.fillRect(0, p, 512, 3);
+  }
+  // Brushed metallic corner studs (low roughness -> rgb 68)
+  ctx.fillStyle = '#444444';
+  for (let x = 0; x < 512; x += 128) {
+    for (let y = 0; y < 512; y += 128) {
+      ctx.beginPath(); ctx.arc(x + 7, y + 7, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 121, y + 121, 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(5, 6);
+  tex.anisotropy = 8;
+  return tex;
+}
+
 export function makeAerospaceWallTexture(THREE) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#2a3a4c');
-  g.addColorStop(0.5, '#324459');
-  g.addColorStop(1, '#253445');
+  g.addColorStop(0, '#243447');
+  g.addColorStop(0.5, '#2c3f54');
+  g.addColorStop(1, '#1f2e3f');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
   // Fine vertical acoustic micro-fluting
   for (let x = 0; x < 512; x += 8) {
-    ctx.fillStyle = 'rgba(255,255,255,0.025)';
+    ctx.fillStyle = 'rgba(210, 232, 252, 0.032)';
     ctx.fillRect(x, 0, 2, 512);
-    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    ctx.fillStyle = 'rgba(6, 12, 22, 0.08)';
     ctx.fillRect(x + 4, 0, 2, 512);
   }
   // Horizontal titanium panel reveals
   for (let y = 0; y < 512; y += 128) {
-    ctx.fillStyle = 'rgba(4, 10, 18, 0.45)';
+    ctx.fillStyle = 'rgba(5, 11, 20, 0.48)';
     ctx.fillRect(0, y, 512, 3);
-    ctx.fillStyle = 'rgba(186, 220, 250, 0.08)';
+    ctx.fillStyle = 'rgba(186, 220, 250, 0.085)';
     ctx.fillRect(0, y + 3, 512, 2);
   }
   // Vertical module joints
   for (let x = 0; x < 512; x += 256) {
-    ctx.fillStyle = 'rgba(4, 10, 18, 0.42)';
+    ctx.fillStyle = 'rgba(5, 11, 20, 0.42)';
     ctx.fillRect(x, 0, 3, 512);
   }
   const tex = new THREE.CanvasTexture(c);
@@ -242,6 +298,15 @@ export function makeSpaceWindowTexture(THREE) {
     }
   }
 
+  // Orbital sunrise golden flare on eastern horizon
+  const sunFlare = ctx.createRadialGradient(785, 386, 6, 785, 386, 260);
+  sunFlare.addColorStop(0, 'rgba(255, 248, 220, 0.95)');
+  sunFlare.addColorStop(0.12, 'rgba(251, 191, 36, 0.52)');
+  sunFlare.addColorStop(0.38, 'rgba(234, 88, 12, 0.18)');
+  sunFlare.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = sunFlare;
+  ctx.fillRect(480, 120, 544, 392);
+
   // Curved Earth atmospheric limb + glowing sun-kissed horizon & cloud wisps
   ctx.save();
   ctx.beginPath();
@@ -250,36 +315,43 @@ export function makeSpaceWindowTexture(THREE) {
   ctx.lineTo(0, 512);
   ctx.closePath();
   const limb = ctx.createLinearGradient(0, 368, 0, 512);
-  limb.addColorStop(0, '#7dd3fc');
-  limb.addColorStop(0.14, '#0284c7');
-  limb.addColorStop(0.55, '#0b3666');
-  limb.addColorStop(1, '#041226');
+  limb.addColorStop(0, '#93c5fd');
+  limb.addColorStop(0.14, '#0369a1');
+  limb.addColorStop(0.55, '#09264a');
+  limb.addColorStop(1, '#030b18');
   ctx.fillStyle = limb;
   ctx.fill();
 
-  // Soft outer Rayleigh glow halo along the curve
-  ctx.strokeStyle = 'rgba(186, 230, 253, 0.85)';
+  // Soft outer Rayleigh + golden sunrise terminator glow along the limb
+  const limbGlow = ctx.createLinearGradient(0, 375, 1024, 375);
+  limbGlow.addColorStop(0, 'rgba(125, 211, 252, 0.72)');
+  limbGlow.addColorStop(0.55, 'rgba(186, 230, 253, 0.88)');
+  limbGlow.addColorStop(0.76, 'rgba(253, 224, 71, 0.96)');
+  limbGlow.addColorStop(0.92, 'rgba(251, 146, 60, 0.82)');
+  limbGlow.addColorStop(1, 'rgba(125, 211, 252, 0.55)');
+  ctx.strokeStyle = limbGlow;
   ctx.lineWidth = 5;
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-  ctx.lineWidth = 14;
+  ctx.strokeStyle = 'rgba(226, 184, 120, 0.28)';
+  ctx.lineWidth = 16;
   ctx.stroke();
 
-  // Golden nightside city clusters & cloud bands on Earth limb
+  // Golden nightside city clusters & sunlit cloud bands on Earth limb
   ctx.clip();
-  for (let i = 0; i < 42; i++) {
-    const cx = 60 + rand() * 900;
-    const cy = 415 + rand() * 88;
-    ctx.fillStyle = 'rgba(226, 244, 255, 0.16)';
+  for (let i = 0; i < 52; i++) {
+    const cx = 40 + rand() * 940;
+    const cy = 408 + rand() * 92;
+    const warm = cx > 620;
+    ctx.fillStyle = warm ? 'rgba(254, 235, 186, 0.24)' : 'rgba(226, 244, 255, 0.16)';
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 22 + rand() * 44, 4 + rand() * 7, -0.08 + rand() * 0.16, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, 24 + rand() * 48, 4 + rand() * 7, -0.08 + rand() * 0.16, 0, Math.PI * 2);
     ctx.fill();
   }
-  for (let i = 0; i < 65; i++) {
-    const gx = 120 + rand() * 780;
-    const gy = 435 + rand() * 68;
-    ctx.fillStyle = `rgba(253, 224, 71, ${0.25 + rand() * 0.45})`;
-    ctx.fillRect(gx, gy, 1.8, 1.8);
+  for (let i = 0; i < 85; i++) {
+    const gx = 80 + rand() * 580;
+    const gy = 428 + rand() * 74;
+    ctx.fillStyle = `rgba(253, 224, 71, ${0.30 + rand() * 0.52})`;
+    ctx.fillRect(gx, gy, 1.9, 1.9);
   }
   ctx.restore();
 
@@ -757,6 +829,7 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
     trackMat(new THREE.MeshBasicMaterial({ map: trackTex(makePlaqueTexture(THREE, 'Güneş Sistemi', 'Kepler Yörünge Modeli', '#f59e0b')) }))
   );
   orreryPlaque.position.set(1.50, 0.56, 0);
+  orreryPlaque.rotation.order = 'YXZ';
   orreryPlaque.rotation.y = Math.PI / 2;
   orreryPlaque.rotation.x = -0.24;
   orreryGroup.add(orreryPlinthBot, orreryBase, orreryRim, orreryTopDeck, orreryCenterStem, orreryPlaque);
@@ -1056,6 +1129,7 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
     trackMat(new THREE.MeshBasicMaterial({ map: trackTex(makePlaqueTexture(THREE, 'EVA Uzay Giysisi', 'İlk İnsanlı Uzay Misyonu', '#22d3ee')) }))
   );
   evaPlaque.position.set(-1.32, 0.54, 0);
+  evaPlaque.rotation.order = 'YXZ';
   evaPlaque.rotation.y = -Math.PI / 2;
   evaPlaque.rotation.x = -0.24;
   evaGroup.add(evaPlinthBot, evaBase, evaBrassTrim, evaTopCap, evaTopTrim, evaRing, evaGlass, evaLight, suitPivot, evaPlaque);
@@ -1241,8 +1315,9 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
     trackGeo(new THREE.PlaneGeometry(1.26, 0.38)),
     trackMat(new THREE.MeshBasicMaterial({ map: trackTex(makePlaqueTexture(THREE, 'AYAP-1 Ay Aracı', '6 Tekerlekli Keşif', '#a78bfa')) }))
   );
-  roverPlaque.position.set(1.48, 0.56, -1.28);
-  roverPlaque.rotation.y = Math.PI * 0.72;
+  roverPlaque.position.set(1.48, 0.56, 1.28);
+  roverPlaque.rotation.order = 'YXZ';
+  roverPlaque.rotation.y = Math.PI * 0.28;
   roverPlaque.rotation.x = -0.24;
   const roverSpot = new THREE.PointLight(0xfff4e0, 2.8, 7.0);
   roverSpot.position.set(0.75, 3.25, -0.85);
@@ -1367,8 +1442,9 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
     trackGeo(new THREE.PlaneGeometry(1.26, 0.38)),
     trackMat(new THREE.MeshBasicMaterial({ map: trackTex(makePlaqueTexture(THREE, 'Uzay Teleskobu', '18 Parçalı Altın Ayna', '#10b981')) }))
   );
-  telePlaque.position.set(-1.38, 0.56, -1.24);
-  telePlaque.rotation.y = -Math.PI * 0.72;
+  telePlaque.position.set(-1.38, 0.56, 1.24);
+  telePlaque.rotation.order = 'YXZ';
+  telePlaque.rotation.y = -Math.PI * 0.28;
   telePlaque.rotation.x = -0.24;
   const teleSpot = new THREE.PointLight(0xfff3d4, 3.2, 7.5);
   teleSpot.position.set(-0.95, 3.35, -0.95);
@@ -1377,41 +1453,47 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
   tagExhibit(teleGroup, 'telescope');
 
   // ---------------------------------------------------------------------------
-  // 6. SLEEK FLIGHT DIRECTOR OPERATOR CONSOLES (x = ±5.2, z = -19.8)
+  // 6. CURVED MISSION CONTROL AMPHITHEATER CONSOLES + OVERHEAD DIGITAL CLOCK
   // ---------------------------------------------------------------------------
   const opSpecs = [
-    { x: -5.2, z: -19.8, rotY: 0.16, title: 'YÖRÜNGE DİNAMİĞİ · FIDO', accent: '#38bdf8', seed: 1 },
-    { x:  5.2, z: -19.8, rotY: -0.16, title: 'UÇUŞ YÖNETİMİ · EECOM', accent: '#10b981', seed: 2 }
+    { x: -5.8, z: -20.2, rotY:  0.20, title: 'YÖRÜNGE DİNAMİĞİ', accent: '#e2b878', seed: 1, triple: false },
+    { x:  0.0, z: -19.2, rotY:  0.00, title: 'UÇUŞ KOMUTA MERKEZİ', accent: '#f0c47a', seed: 5, triple: true, pickable: true },
+    { x:  5.8, z: -20.2, rotY: -0.20, title: 'GÜÇ VE TERMAL YÖNETİM',  accent: '#34d399', seed: 2, triple: false },
+    { x: -6.2, z: -15.4, rotY:  0.16, title: 'TELEMETRİ VE VERİ', accent: '#f59e0b', seed: 3, triple: false },
+    { x:  6.2, z: -15.4, rotY: -0.16, title: 'HABERLEŞME HATTI',    accent: '#fb7185', seed: 4, triple: false }
   ];
   const opAccentMats = [];
   for (const op of opSpecs) {
     const desk = new THREE.Group();
     desk.position.set(op.x, 0, op.z);
     desk.rotation.y = op.rotY;
-    addContactShadow(desk, 1.85);
-    const body = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.85, 0.84, 0.90)), carbonSlate);
+    const deskW = op.triple ? 3.85 : 2.85;
+    const topW = op.triple ? 4.04 : 3.04;
+    addContactShadow(desk, op.triple ? 2.25 : 1.85);
+    const body = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(deskW, 0.84, 0.90)), carbonSlate);
     body.position.y = 0.42;
     body.castShadow = true;
     body.receiveShadow = true;
-    const top = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.04, 0.075, 1.06)), darkTitanium);
+    const top = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(topW, 0.075, 1.06)), darkTitanium);
     top.position.y = 0.88;
     top.castShadow = true;
     const edgeAccentMat = trackMat(new THREE.MeshBasicMaterial({ color: op.accent, transparent: true, opacity: 0.92 }));
-    opAccentMats.push(edgeAccentMat);
+    opAccentMats.push({ mat: edgeAccentMat, baseColor: new THREE.Color(op.accent) });
     const edgeAccent = new THREE.Mesh(
-      trackGeo(new THREE.BoxGeometry(2.96, 0.024, 0.024)),
+      trackGeo(new THREE.BoxGeometry(topW - 0.08, 0.026, 0.026)),
       edgeAccentMat
     );
     edgeAccent.position.set(0, 0.88, 0.53);
     const monTex = trackTex(makeOperatorMonitorTexture(THREE, op.title, op.accent, op.seed));
-    const monMat = trackMat(new THREE.MeshBasicMaterial({ map: monTex }));
-    for (const side of [-1, 1]) {
+    const monMat = trackMat(new THREE.MeshBasicMaterial({ map: monTex, toneMapped: false }));
+    const monSlots = op.triple ? [-1.22, 0, 1.22] : [-0.68, 0.68];
+    for (const mx of monSlots) {
       const stand = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.03, 0.04, 0.30, 10)), brushedAlum);
-      stand.position.set(side * 0.68, 1.06, -0.24);
-      const housing = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.26, 0.66, 0.045)), carbonSlate);
-      housing.position.set(side * 0.68, 1.34, -0.22);
-      housing.rotation.y = -side * 0.14;
-      const scr = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(1.18, 0.58)), monMat);
+      stand.position.set(mx, 1.06, -0.24);
+      const housing = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.18, 0.64, 0.045)), carbonSlate);
+      housing.position.set(mx, 1.34, -0.22);
+      housing.rotation.y = mx === 0 ? 0 : (mx < 0 ? 0.16 : -0.16);
+      const scr = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(1.10, 0.56)), monMat);
       scr.position.set(0, 0, 0.026);
       housing.add(scr);
       desk.add(stand, housing);
@@ -1427,7 +1509,202 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
     chairBack.position.set(0, 0.82, 1.12);
     chairBack.rotation.x = 0.08;
     desk.add(body, top, edgeAccent, chairBase, chairStem, chairSeat, chairBack);
+    if (op.pickable) tagExhibit(desk, 'flight');
     root.add(desk);
+  }
+
+  // Overhead Mission Control Live Digital Clock & Status Marquee above Telemetry Wall
+  const clockCanvas = document.createElement('canvas');
+  clockCanvas.width = 1024;
+  clockCanvas.height = 112;
+  const clockCtx = clockCanvas.getContext('2d');
+  const clockTex = trackTex(new THREE.CanvasTexture(clockCanvas));
+  clockTex.colorSpace = THREE.SRGBColorSpace;
+  const clockBootMs = Date.now();
+  let clockTickAccum = 1.0;
+  let hallMood = 'nominal';
+  const drawMissionClockMarquee = () => {
+    const ctx = clockCtx;
+    const isAlert = hallMood === 'alert';
+    ctx.fillStyle = isAlert ? '#1c0910' : '#0a0e16';
+    ctx.fillRect(0, 0, 1024, 112);
+    ctx.strokeStyle = isAlert ? 'rgba(251, 113, 133, 0.65)' : 'rgba(226, 184, 120, 0.46)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(3, 3, 1018, 106);
+    // Left TUA crimson/gold emblem bar
+    ctx.fillStyle = isAlert ? '#fb7185' : '#e2b878';
+    ctx.fillRect(16, 18, 6, 76);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 21px system-ui, sans-serif';
+    ctx.fillText('TÜRKİYE UZAY AJANSI', 34, 48);
+    ctx.fillStyle = isAlert ? '#fda4af' : '#e2b878';
+    ctx.font = '600 13px ui-monospace, monospace';
+    ctx.fillText(isAlert ? 'ALARM · GÜNEŞ FIRTINASI PROTOKOLÜ' : 'GÖREV KONTROL MERKEZİ · ANKARA', 34, 76);
+
+    // Center live clocks: TSİ (UTC+3), UTC, MET
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const utcStr = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`;
+    const trDate = new Date(now.getTime() + 3 * 3600 * 1000);
+    const trStr = `${pad(trDate.getUTCHours())}:${pad(trDate.getUTCMinutes())}:${pad(trDate.getUTCSeconds())}`;
+    const metSec = Math.max(0, Math.floor((Date.now() - clockBootMs) / 1000));
+    const metStr = `${pad(Math.floor(metSec / 3600))}:${pad(Math.floor((metSec % 3600) / 60))}:${pad(metSec % 60)}`;
+
+    const cols = [
+      { x: 405, lbl: 'TSİ (UTC+3)', val: trStr, col: '#f0c47a' },
+      { x: 560, lbl: 'UTC EVRENSEL', val: utcStr, col: '#e2e8f0' },
+      { x: 715, lbl: 'GÖREV SÜRESİ (MET)', val: metStr, col: isAlert ? '#fb7185' : '#34d399' }
+    ];
+    for (const c of cols) {
+      ctx.fillStyle = '#8b95a5';
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.fillText(c.lbl, c.x, 34);
+      ctx.fillStyle = c.col;
+      ctx.font = 'bold 30px ui-monospace, monospace';
+      ctx.fillText(c.val, c.x, 76);
+    }
+
+    // Right live satellite status badges
+    ctx.fillStyle = isAlert ? 'rgba(251, 113, 133, 0.20)' : 'rgba(52, 211, 153, 0.16)';
+    ctx.fillRect(872, 20, 132, 30);
+    ctx.fillStyle = isAlert ? '#fb7185' : '#34d399';
+    ctx.font = 'bold 12px ui-monospace, monospace';
+    ctx.fillText(isAlert ? '▲ TÜRKSAT 6A' : '● TÜRKSAT 6A', 884, 40);
+    ctx.fillStyle = 'rgba(226, 184, 120, 0.16)';
+    ctx.fillRect(872, 60, 132, 30);
+    ctx.fillStyle = '#f0c47a';
+    ctx.fillText('● İMECE · LEO', 884, 80);
+    clockTex.needsUpdate = true;
+  };
+  drawMissionClockMarquee();
+  const clockHousing = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(15.2, 1.56, 0.24)), carbonSlate);
+  clockHousing.position.set(0, 9.82, -27.02);
+  const clockTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(15.32, 0.08, 0.28)), champagneBronze);
+  clockTrim.position.set(0, 9.02, -26.98);
+  const clockScreen = new THREE.Mesh(
+    trackGeo(new THREE.PlaneGeometry(14.8, 1.38)),
+    trackMat(new THREE.MeshBasicMaterial({ map: clockTex, toneMapped: false }))
+  );
+  clockScreen.position.set(0, 9.82, -26.88);
+  root.add(clockHousing, clockTrim, clockScreen);
+
+  // 6B. SOUTH WALL: TÜRKİYE UZAY TARİHİ ZAMAN ÇİZELGESİ DUVARI (2 backlit museum panels)
+  const makeTimelineTexture = (header, subtitle, items) => {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 420;
+    const ctx = c.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, 1024, 420);
+    bg.addColorStop(0, '#0a0f18');
+    bg.addColorStop(1, '#121824');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1024, 420);
+    ctx.strokeStyle = 'rgba(226, 184, 120, 0.45)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, 1008, 404);
+    ctx.fillStyle = '#e2b878';
+    ctx.fillRect(28, 28, 8, 52);
+    ctx.font = 'bold 28px system-ui, sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(header, 52, 54);
+    ctx.font = '600 15px ui-monospace, monospace';
+    ctx.fillStyle = '#e2b878';
+    ctx.fillText(subtitle, 52, 78);
+
+    // Horizontal timeline spine
+    ctx.strokeStyle = 'rgba(226, 184, 120, 0.52)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(64, 214);
+    ctx.lineTo(960, 214);
+    ctx.stroke();
+
+    const step = (960 - 64) / Math.max(1, items.length - 1);
+    items.forEach((it, idx) => {
+      const x = 64 + idx * step;
+      const above = idx % 2 === 0;
+      // Glowing node
+      ctx.fillStyle = it.col || '#e2b878';
+      ctx.beginPath(); ctx.arc(x, 214, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0a0f18';
+      ctx.beginPath(); ctx.arc(x, 214, 4, 0, Math.PI * 2); ctx.fill();
+      // Vertical stem
+      ctx.strokeStyle = 'rgba(226, 184, 120, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, above ? 202 : 226);
+      ctx.lineTo(x, above ? 168 : 260);
+      ctx.stroke();
+      // Text card
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 21px ui-monospace, monospace';
+      ctx.fillStyle = it.col || '#f0c47a';
+      ctx.fillText(it.year, x, above ? 124 : 292);
+      ctx.font = 'bold 18px system-ui, sans-serif';
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(it.title, x, above ? 148 : 318);
+      ctx.font = '500 13px system-ui, sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(it.desc, x, above ? 166 : 340);
+      ctx.textAlign = 'left';
+    });
+    const tex = trackTex(new THREE.CanvasTexture(c));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
+  const timelineSpecs = [
+    {
+      x: -9.4,
+      header: 'TÜRKİYE UZAY TARİHİ · I',
+      subtitle: '1994 – 2016 · HABERLEŞME & YER GÖZLEM MİRASI',
+      items: [
+        { year: '1994', title: 'TÜRKSAT 1B', desc: 'İlk haberleşme uydusu', col: '#f0c47a' },
+        { year: '2003', title: 'BİLSAT', desc: 'İlk yer gözlem uydusu', col: '#34d399' },
+        { year: '2011', title: 'RASAT', desc: 'İlk millî yer gözlem', col: '#38bdf8' },
+        { year: '2012', title: 'GÖKTÜRK-2', desc: 'Yüksek çözünürlük LEO', col: '#a78bfa' },
+        { year: '2016', title: 'GÖKTÜRK-1', desc: 'Alt-metre gözlem', col: '#fb7185' }
+      ]
+    },
+    {
+      x: 9.4,
+      header: 'TÜRKİYE UZAY TARİHİ · II',
+      subtitle: '2018 – 2028+ · MİLLÎ UZAY PROGRAMI & AY HEDEFİ',
+      items: [
+        { year: '2018', title: 'TUA KURULUŞU', desc: 'Millî Uzay Programı', col: '#f0c47a' },
+        { year: '2023', title: 'İMECE', desc: 'Yerli alt-metre kamera', col: '#38bdf8' },
+        { year: '2024', title: 'İLK ASTRONOT', desc: 'ISS 13 bilim deneyi', col: '#34d399' },
+        { year: '2024', title: 'TÜRKSAT 6A', desc: 'İlk yerli GEO uydu', col: '#f59e0b' },
+        { year: '2028+', title: 'AYAP-1', desc: 'Yerli hibrit Ay görevi', col: '#fb7185' }
+      ]
+    }
+  ];
+  for (const tl of timelineSpecs) {
+    const frame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.6, 3.62, 0.16)), carbonSlate);
+    frame.position.set(tl.x, 4.35, 27.18);
+    const goldRim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(8.72, 0.08, 0.20)), champagneBronze);
+    goldRim.position.set(tl.x, 2.52, 27.14);
+    const panel = new THREE.Mesh(
+      trackGeo(new THREE.PlaneGeometry(8.36, 3.42)),
+      trackMat(new THREE.MeshBasicMaterial({ map: makeTimelineTexture(tl.header, tl.subtitle, tl.items), toneMapped: false }))
+    );
+    panel.position.set(tl.x, 4.35, 27.08);
+    panel.rotation.y = Math.PI;
+    root.add(frame, goldRim, panel);
+  }
+
+  // Subtle illuminated aerospace entrance guidance chevrons (z = +15.5 -> +7.5)
+  const chevronMats = [];
+  for (let i = 0; i < 4; i++) {
+    const cMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xe2b878, transparent: true, opacity: 0.28 }));
+    chevronMats.push(cMat);
+    const cz = 15.2 - i * 2.4;
+    for (const side of [-1, 1]) {
+      const bar = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.82, 0.075)), cMat);
+      bar.rotation.x = -Math.PI / 2;
+      bar.rotation.z = side * 0.44;
+      bar.position.set(side * 0.34, 0.024, cz);
+      root.add(bar);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1960,6 +2237,19 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
       return { ...teleState };
     },
     getTelescopeConfig: () => ({ ...teleState }),
+    setMood(mode = 'nominal') {
+      const next = (mode === 'launch' || mode === 'eclipse' || mode === 'alert') ? mode : 'nominal';
+      if (hallMood === next) return;
+      hallMood = next;
+      const chevHex = next === 'alert' ? 0xfb7185 : (next === 'launch' ? 0xf59e0b : (next === 'eclipse' ? 0xa78bfa : 0xe2b878));
+      for (let i = 0; i < chevronMats.length; i++) chevronMats[i].color.setHex(chevHex);
+      for (let i = 0; i < opAccentMats.length; i++) {
+        if (next === 'alert') opAccentMats[i].mat.color.setHex(0xfb7185);
+        else if (next === 'launch') opAccentMats[i].mat.color.setHex(0xf59e0b);
+        else opAccentMats[i].mat.color.copy(opAccentMats[i].baseColor);
+      }
+      drawMissionClockMarquee();
+    },
     update(dt, elapsed, { reduced = false } = {}) {
       if (reduced) return;
       moteUniforms.uTime.value = elapsed;
@@ -1989,7 +2279,7 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
         const rz = Math.sin(roverDrivePhase) * 0.34;
         roverBodyGroup.position.x = rx;
         roverBodyGroup.position.z = rz;
-        roverBodyGroup.position.y = 0.48 + Math.sin(roverDrivePhase * 3.0) * 0.025;
+        roverBodyGroup.position.y = sampleRegHeight(rx, rz) + 0.04;
         roverBodyGroup.rotation.y = -roverDrivePhase;
         roverBodyGroup.rotation.z = Math.sin(roverDrivePhase * 4.0) * 0.03;
         roverBodyGroup.rotation.x = Math.cos(roverDrivePhase * 3.0) * 0.025;
@@ -2012,8 +2302,17 @@ export function createTuaSpaceExhibits(THREE, { scene, hall }) {
       for (let i = 0; i < stationWings.length; i++) {
         stationWings[i].rotation.x = Math.sin(elapsed * 0.4 + i * 0.5) * 0.34;
       }
+      const pulseSpeed = hallMood === 'alert' ? 6.5 : 2.1;
       for (let i = 0; i < opAccentMats.length; i++) {
-        opAccentMats[i].opacity = 0.72 + Math.sin(elapsed * 2.1 + i * 1.4) * 0.22;
+        opAccentMats[i].mat.opacity = 0.68 + Math.sin(elapsed * pulseSpeed + i * 1.4) * 0.26;
+      }
+      for (let i = 0; i < chevronMats.length; i++) {
+        chevronMats[i].opacity = 0.16 + 0.28 * Math.max(0, Math.sin(elapsed * 2.4 - i * 0.9));
+      }
+      clockTickAccum += dt;
+      if (clockTickAccum >= 1.0) {
+        clockTickAccum = 0;
+        drawMissionClockMarquee();
       }
     },
     dispose() {

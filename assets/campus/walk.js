@@ -24,7 +24,10 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
  explore.onclick=visit
  const keys=new Set(),direction=new T.Vector3()
  let moving=[]
- const clear=(x,z)=>ground(x,z)>=0&&!moving.some(p=>(p.x-x)**2+(p.z-z)**2<.32)
+ const clear=(x,z,cx=camera.position.x,cz=camera.position.z)=>ground(x,z)>=0&&!moving.some(p=>{
+  if((p.x-cx)**2+(p.z-cz)**2<.32)return false
+  return (p.x-x)**2+(p.z-z)**2<.32
+ })
  let active=false,ground,raf=0,prev=0,travel=0,yaw=0,pitch=0,alt=0,pan,stickID,dx=0,dy=0,zone
  let mx=NaN,mz=NaN,lastHeading
  const keysUsed=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyQ','KeyE']
@@ -35,7 +38,7 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
  }
  function stop(){
   if(!active)return
-  active=false;resetInput();cancelAnimationFrame(raf);raf=0
+  active=false;resume=null;resetInput();cancelAnimationFrame(raf);raf=0
   if(document.pointerLockElement===canvas)document.exitPointerLock()
   document.body.classList.remove('walking')
   hud.hidden=true;orbit.enabled=true
@@ -45,7 +48,7 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
   camera.getWorldDirection(direction)
   orbit.target.copy(camera.position).addScaledVector(direction,5)
   const {x,z}=camera.position
-  const next=x<192?'kampus':x<237&&z>-12&&!(x>223&&z<1)?'park':'vadi'
+  const next=x<165?'kampus':x<268&&z>-12&&!(x>223&&z<1)?'park':'vadi'
   const previous=building
   building=next==='park'?null:nearbySite(x,z,direction)
   if(next==='park'){
@@ -110,7 +113,7 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
   position()
  }
  function start(model,id){
-  moving=model.userData.actors.filter(p=>p.route)
+  moving=(model.userData.actors||[]).filter(p=>p.route)
   ground??=walkingGround(model)
   orbit.enabled=false;active=true
   document.body.classList.add('walking')
@@ -146,7 +149,8 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
     travel+=Math.hypot(p.x-x,p.z-z)
    }
   }
-  const target=1.61+ground(camera.position.x,camera.position.z)
+  const gh=ground(camera.position.x,camera.position.z)
+  const target=gh>=0?1.61+gh:alt
   alt+=(target-alt)*(1-Math.exp(-dt*15))
   const height=alt+(reduced.matches?0:.017*amount*Math.sin(travel*8.4))
   camera.position.y+=(height-camera.position.y)*Math.min(1,dt*24)
@@ -163,7 +167,7 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
  window.addEventListener('keydown',e=>{
   if(!active||e.ctrlKey||e.metaKey||e.altKey)return
   if(e.code==='KeyF'&&!e.repeat){visit();return}
-  if(e.code==='Escape'){e.preventDefault();exit();return}
+  if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();exit();return}
   if(keysUsed.includes(e.code)){e.preventDefault();keys.add(e.code);request()}
  })
  window.addEventListener('keyup',e=>{keys.delete(e.code);if(active)request()})
@@ -178,6 +182,8 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
   look(e.clientX-pan.x,e.clientY-pan.y,e.pointerType==='touch'?.005:.0035)
   pan.x=e.clientX;pan.y=e.clientY
  })
+ canvas.addEventListener('pointerup',e=>{if(pan?.id===e.pointerId)pan=null})
+ canvas.addEventListener('pointercancel',e=>{if(pan?.id===e.pointerId)pan=null})
  canvas.addEventListener('lostpointercapture',()=>{pan=null})
  canvas.addEventListener('dblclick',async()=>{
   if(active&&canvas.requestPointerLock)try{await canvas.requestPointerLock()}catch{/* drag remains available */}
@@ -188,12 +194,20 @@ export function walking({camera,canvas,orbit,renderer,scene,sun,draw,exit}){
  function stickMove(e){
   if(e.pointerId!==stickID)return
   const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2
-  const d=Math.max(37,Math.hypot(x,y))
+  const r=Math.hypot(x,y)
+  if(r<5){dx=0;dy=0;pad.style.transform='';request();return}
+  const d=Math.max(37,r)
   dx=x/d;dy=y/d;pad.style.transform='translate('+dx*37+'px,'+dy*37+'px)'
   request()
  }
- stick.onpointerdown=e=>{stickID=e.pointerId;stick.setPointerCapture(stickID);stickMove(e)}
+ function stickEnd(e){
+  if(e.pointerId!==stickID)return
+  stickID=null;dx=dy=0;pad.style.transform='';request()
+ }
+ stick.onpointerdown=e=>{if(stickID!=null)return;stickID=e.pointerId;stick.setPointerCapture(stickID);stickMove(e)}
  stick.onpointermove=stickMove
+ stick.onpointerup=stickEnd
+ stick.onpointercancel=stickEnd
  stick.onlostpointercapture=()=>{stickID=null;dx=dy=0;pad.style.transform='';request()}
  hud.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>jump(b.dataset.place))
  hud.querySelector('#walkExit').onclick=exit

@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 import { pulsePair } from './wave_media.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — 10. Sınıf Ek Simülasyonlar
@@ -358,6 +359,7 @@ export const GRADE10_EXTRA_SIMS = [
         ctx.lineTo(lab.width,roadY); ctx.closePath(); ctx.fill();
       });
       // Subtle guardrail posts & horizontal corrugated rail
+      studioArt.landscape(ctx,0,skyTop,lab.width,skyH,dark);
       ctx.globalAlpha = 0.28;
       ctx.fillStyle = dark ? '#94a3b8' : '#64748b';
       const postStep = Math.max(28, hillSpan / 22);
@@ -628,6 +630,7 @@ export const GRADE10_EXTRA_SIMS = [
         shadowBlur: 8,
         shadowOffsetY: 3
       });
+      if(brakeCarDrawn)studioArt.alloys(ctx,st.collided?'sports_car_red':'sedan',pBrakeCar.x,pBrakeCar.y+1,brakeCarDrawn.w,pBrakeCar.x-pLeft.x);
       if (!brakeCarDrawn) {
         lab.drawCart(carCenterX, 0, carWorldW, carWorldH, {
           style: 'road',

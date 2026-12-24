@@ -55,31 +55,31 @@ export const UI_ICONS = Object.freeze({
 export const SIGNATURE_STAGES = Object.freeze([
   Object.freeze({
     action: 'city',
-    title: '3B Lise Kampüsü',
+    title: 'Lise Kampüsü',
     caption: 'Bilim Lisesi, Teknoloji Vadisi ve Fizik Parkı',
     image: 'assets/home/turkiye-relief-stage.jpg',
-    alt: '3B Lise Kampüsü görünümü',
+    alt: 'Lise Kampüsü görünümü',
   }),
   Object.freeze({
     action: 'museum',
-    title: 'Bilim Tarihi Müzesi',
-    caption: 'Tarihsel düzenekler ve bilim insanı galerisi',
+    title: 'Bilim İnsanları Müzesi',
+    caption: '50 bilim insanının hayatı ve portre galerisi',
     image: 'assets/home/cezeri-book-stage.jpg',
-    alt: 'Bilim Tarihi Müzesi görünümü',
+    alt: 'Bilim İnsanları Müzesi görünümü',
   }),
   Object.freeze({
     action: 'tua',
-    title: 'Uzay Ajansı 3B',
+    title: 'Uzay Ajansı',
     caption: 'Görev merkezi, uydu yörüngeleri ve uzay fiziği',
     image: 'assets/home/tua-space-stage.jpg',
-    alt: 'Uzay Ajansı 3B görünümü',
+    alt: 'Uzay Ajansı görünümü',
   }),
   Object.freeze({
     action: 'ty100',
-    title: 'Teknoloji Müzesi 3B',
+    title: 'Teknoloji Müzesi',
     caption: 'Mühendislik, havacılık ve modern teknoloji galerisi',
     image: 'assets/home/tech-museum-stage.jpg',
-    alt: 'Teknoloji Müzesi 3B görünümü',
+    alt: 'Teknoloji Müzesi görünümü',
   }),
 ]);
 

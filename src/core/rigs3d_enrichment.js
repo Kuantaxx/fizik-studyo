@@ -1,3 +1,4 @@
+import {surveyHull,surveyFish} from './studio_objects.js';
 import { ballisticFrame } from '../sims/grade12/enrichment_tymm.js';
 import { evalBallastAt } from '../sims/grade9/enrichment_tymm.js';
 /**
@@ -192,15 +193,7 @@ export function createEnrichmentRig3D(sim) {
         // Detailed research submarine assembly
         const subGroup = new THREE.Group();
         const hullMat = customMat(vp, { color: 0xeab308, roughness: 0.26, metalness: 0.44 });
-        const hull = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.32, 0.32, 1.15, 24)), hullMat);
-        hull.rotation.z = Math.PI / 2;
-        const nose = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.32, 20, 16)), hullMat);
-        nose.position.x = 0.575;
-        const tail = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.32, 0.46, 20)), pbrMat(vp, 'steel'));
-        tail.rotation.z = Math.PI / 2;
-        tail.position.x = -0.805;
-        const tower = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.38, 0.34, 0.20)), hullMat);
-        tower.position.set(0.12, 0.38, 0);
+        surveyHull(vp,subGroup,hullMat);
         const hatch = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.10, 0.11, 0.05, 14)), pbrMat(vp, 'brass'));
         hatch.position.set(0.06, 0.57, 0);
         const periscope = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 10)), pbrMat(vp, 'steel'));
@@ -209,8 +202,8 @@ export function createEnrichmentRig3D(sim) {
         periHead.position.set(0.21, 0.74, 0);
         const fin = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.24, 0.04, 0.78)), pbrMat(vp, 'steel'));
         fin.position.set(0.12, 0.04, 0);
-        const rudder = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.24, 0.52, 0.036)), pbrMat(vp, 'darkSteel'));
-        rudder.position.set(-0.90, 0, 0);
+        const rudder = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.185, 0.52, 0.036)), pbrMat(vp, 'darkSteel'));
+        rudder.position.set(-0.864, 0, 0);
         const nozzle = new THREE.Mesh(vp.track(new THREE.TorusGeometry(0.24, 0.028, 10, 24)), pbrMat(vp, 'darkSteel'));
         nozzle.rotation.y = Math.PI / 2;
         nozzle.position.x = -1.03;
@@ -235,32 +228,16 @@ export function createEnrichmentRig3D(sim) {
         ballastFill.position.set(-0.02, -0.02, 0.32);
         const propeller = new THREE.Group();
         propeller.position.set(-1.05, 0, 0);
-        const bladeGeo = vp.track(new THREE.BoxGeometry(0.03, 0.42, 0.09));
-        const bladeMat = pbrMat(vp, 'brass');
-        const b1 = new THREE.Mesh(bladeGeo, bladeMat);
-        const b2 = new THREE.Mesh(bladeGeo, bladeMat);
-        b2.rotation.x = Math.PI / 2;
-        const propHub = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.065, 12, 10)), bladeMat);
-        propeller.add(b1, b2, propHub);
-        subGroup.add(hull, nose, tail, tower, hatch, periscope, periHead, fin, rudder, nozzle, bowLamp, winFrame, ballastFill, propeller);
+        // The swept blades share the live propeller's shaft.
+        subGroup.add(hatch, periscope, periHead, fin, rudder, nozzle, bowLamp, winFrame, ballastFill, propeller);
         carrier.add(subGroup);
 
         // Translucent fish with Boyle-compressible swim bladder
         const fishGroup = new THREE.Group();
-        const fishBody = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.42, 22, 16)), customMat(vp, { color: 0x2dd4bf, transparent: true, opacity: 0.46, roughness: 0.22, depthWrite: false }));
-        fishBody.scale.set(1.95, 0.85, 0.62);
-        const fishTail = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.32, 0.52, 12)), customMat(vp, { color: 0x0d9488, transparent: true, opacity: 0.72 }));
-        fishTail.rotation.z = -Math.PI / 2;
-        fishTail.scale.set(1, 1, 0.35);
-        fishTail.position.x = -0.88;
-        const dorsalFin = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.22, 0.36, 10)), customMat(vp, { color: 0x14b8a6, transparent: true, opacity: 0.72 }));
-        dorsalFin.scale.set(1.4, 1, 0.22);
-        dorsalFin.position.set(-0.08, 0.42, 0);
+        surveyFish(vp,fishGroup);
         const bladder = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.24, 18, 14)), customMat(vp, { color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.55, roughness: 0.14 }));
         bladder.scale.set(1.55, 0.72, 0.62);
-        const eye = new THREE.Mesh(vp.track(new THREE.SphereGeometry(0.055, 12, 10)), customMat(vp, { color: 0x0f172a }));
-        eye.position.set(0.56, 0.08, 0.17);
-        fishGroup.add(fishBody, fishTail, dorsalFin, bladder, eye);
+        fishGroup.add(bladder);
         fishGroup.visible = false;
         carrier.add(fishGroup);
 
@@ -439,7 +416,7 @@ export function createEnrichmentRig3D(sim) {
 
         // Flagship car properly unwrapped from makeStandardCar3D().group
         const carHolder = new THREE.Group();
-        carHolder.position.set(1.9, 0.11, 0);
+        carHolder.position.set(1.9, 0.09, 0);
         const carObj = makeStandardCar3D(vp, 0xea580c, { length: 1.55, forward: '+z', contactAO: true });
         carHolder.add(carObj.group || carObj);
 

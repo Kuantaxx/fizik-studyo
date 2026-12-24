@@ -1,3 +1,5 @@
+import {elevation} from '../../core/architecture.js';
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM 10. Sınıf Fizik — 4. Tema: Dalgalar
  * Simülasyonlar: FİZ.10.4.1, FİZ.10.4.2, FİZ.10.4.6
@@ -1655,72 +1657,25 @@ export const GRADE10_WAVES = [
         ctx.fill();
         ctx.restore();
 
-        // Clipped architectural cross-bracing, glass-sheen windows & floor slabs
+        const facade=typeof document!=="undefined" && elevation(b.floors);
         ctx.save();
         traceBuilding();
         ctx.clip();
-        const winCols = 3;
-        for (let fl = 0; fl < b.floors; fl++) {
-          const u0 = fl / b.floors;
-          const u1 = (fl + 1) / b.floors;
-          const uMid = (u0 + u1) * 0.5;
-          const cx0 = getXAt(u0);
-          const cx1 = getXAt(u1);
-          const cxM = getXAt(uMid);
-          const y0 = baseOffsetY + u0 * b.h;
-          const y1 = baseOffsetY + u1 * b.h;
-
-          const bBL = lab.toScreen(cx0 - b.w * 0.48, y0);
-          const bBR = lab.toScreen(cx0 + b.w * 0.48, y0);
-          const bTL = lab.toScreen(cx1 - b.w * 0.48, y1);
-          const bTR = lab.toScreen(cx1 + b.w * 0.48, y1);
-          ctx.strokeStyle = inResonance ? 'rgba(248, 113, 113, 0.38)' : 'rgba(148, 163, 184, 0.32)';
-          ctx.lineWidth = 1.05;
-          ctx.beginPath();
-          ctx.moveTo(bBL.x, bBL.y); ctx.lineTo(bTR.x, bTR.y);
-          ctx.moveTo(bBR.x, bBR.y); ctx.lineTo(bTL.x, bTL.y);
-          ctx.stroke();
-
-          // Illuminated rounded architectural curtain-wall windows with subtle specular diagonal glint
-          const floorHWorld = b.h / b.floors;
-          const winW = b.w * 0.21;
-          const winH = floorHWorld * 0.50;
-          for (let wc = 0; wc < winCols; wc++) {
-            const wxOff = (wc - 1) * (b.w * 0.29);
-            const pWTL = lab.toScreen(cxM + wxOff - winW * 0.5, y0 + floorHWorld * 0.75);
-            const pWBR = lab.toScreen(cxM + wxOff + winW * 0.5, y0 + floorHWorld * 0.75 - winH);
-            const ww = Math.max(2, pWBR.x - pWTL.x);
-            const wh = Math.max(2, pWBR.y - pWTL.y);
-            ctx.fillStyle = inResonance
-              ? (isDark ? 'rgba(254, 202, 202, 0.72)' : 'rgba(254, 226, 226, 0.88)')
-              : isolated
-                ? (isDark ? 'rgba(167, 243, 208, 0.64)' : 'rgba(236, 253, 245, 0.90)')
-                : (isDark ? 'rgba(186, 230, 253, 0.64)' : 'rgba(240, 249, 255, 0.90)');
-            ctx.beginPath();
-            ctx.roundRect(pWTL.x, pWTL.y, ww, wh, Math.min(2.2, ww * 0.25, wh * 0.25));
-            ctx.fill();
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-            ctx.fillRect(pWTL.x + 1, pWTL.y + 1, Math.max(1, ww - 2), Math.max(1, wh * 0.26));
-            ctx.strokeStyle = strokeCol;
-            ctx.lineWidth = 0.75;
-            ctx.stroke();
-          }
-
-          // Floor concrete/steel slab beam
-          const pL = lab.toScreen(cx1 - b.w * 0.5, y1);
-          const pR = lab.toScreen(cx1 + b.w * 0.5, y1);
-          ctx.strokeStyle = strokeCol;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(pL.x, pL.y);
-          ctx.lineTo(pR.x, pR.y);
-          ctx.stroke();
+        for(let i=0;i<b.floors;i++){
+          const u=i/b.floors,v=(i+1)/b.floors;
+          const a=lab.toScreen(getXAt(v)-b.w/2,baseOffsetY+v*b.h);
+          const c=lab.toScreen(getXAt(u)-b.w/2,baseOffsetY+u*b.h);
+          const height=c.y-a.y;
+          ctx.save();
+          ctx.transform(1,0,(c.x-a.x)/height,1,a.x,a.y);
+          if(facade)ctx.drawImage(facade,0,(b.floors-i-1)*160,512,160,0,0,b.w*lab.scale,height+.6);
+          ctx.restore();
         }
         ctx.restore();
 
         // Outer structural steel column silhouette outline + rooftop cornice coping
         ctx.strokeStyle = strokeCol;
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = inResonance?2:1;
         traceBuilding();
         ctx.stroke();
         const pRoofL = lab.toScreen(getXAt(1) - b.w * 0.54, baseOffsetY + b.h);
@@ -1733,6 +1688,11 @@ export const GRADE10_WAVES = [
         ctx.lineTo(pRoofR.x, pRoofR.y);
         ctx.stroke();
 
+        const span=pRoofR.x-pRoofL.x;
+        studioArt.metal(ctx,pRoofL.x+.14*span,pRoofL.y-.115*span,span*.27,.115*span);
+        studioArt.metal(ctx,pRoofL.x+.65*span,pRoofL.y-.085*span,span*.21,.085*span);
+        ctx.fillStyle='#243445';
+        for(let j=0;j<5;j++)ctx.fillRect(pRoofL.x+(.67+j*.037)*span,pRoofL.y-.069*span,.017*span,.049*span);
         // Rooftop steel mast + glowing radial seismic accelerometer beacon (with alarm ring in resonance)
         const pMastBase = lab.toScreen(getXAt(1), baseOffsetY + b.h);
         const pRoof = lab.toScreen(getXAt(1), baseOffsetY + b.h + 0.18);

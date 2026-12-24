@@ -1,4 +1,5 @@
-import { turbineRotor, timingSupports } from './apparatus_detail.js';
+import { rotor as windRotor, photovoltaic, hydroPlant, stackPlant } from './generators.js';
+import { timingSupports } from './apparatus_detail.js';
 /**
  * Bespoke, 100% Content-Matched 3D Apparatus Rigs — 10. Sınıf (23 non-native codes)
  */
@@ -83,6 +84,10 @@ function makeLabCart(vp, bodyHex = 0x3b82f6, len = 0.84, h = 0.24, d = 0.46, whe
   [-wx, wx].forEach((x) => {
     [-wz, wz].forEach((z) => {
       const w = makeWheel3D(vp, wheelR, 0.06, 0xd4a44c);
+      // makeWheel3D specifies the torus centreline. Fit its outer tread.
+      const radialScale = wheelR / (wheelR + .06 * .42);
+      w.scale.set(radialScale, radialScale, 1);
+      w.name = 'rollingWheel';
       w.position.set(x, wheelR, z);
       grp.add(w);
       wheels.push(w);
@@ -352,7 +357,7 @@ export function createGrade10Rig3D(sim) {
           const px = (x - center) * scale;
           if (ctx.originGate) ctx.originGate.position.x = -center * scale;
           const dir = Math.abs(v) > 0.05 ? (v < 0 ? -1 : 1) : ((st.v0 ?? 1) < 0 ? -1 : 1);
-          ctx.carA.position.set(px, 0.09, 0);
+          ctx.carA.position.set(px, isAnalyzer ? 0.085 : 0.08, 0);
           ctx.carA.rotation.y = dir < 0 ? Math.PI : 0;
           if (ctx.wheelsA) ctx.wheelsA.forEach((w) => { w.rotation.z = -(x * scale * dir) / wR; });
           ctx.arrV.set([px, 0.55, 0], [clamp(v * 0.05, -1.8, 1.8), 0, 0]);
@@ -1036,59 +1041,30 @@ export function createGrade10Rig3D(sim) {
         const ped = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.28, 0.34, 0.12, 22)), pbrMat(vp, 'castIron'));
         ped.position.set(-1.6, 0.06, 0);
         addContactAO(vp, root, -1.6, 0.004, 0, 0.9, 0.9);
-        const mast = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.065, 0.10, 1.65, 16)), pbrMat(vp, 'steel'));
-        mast.position.set(-1.6, 0.88, 0);
+        const mast = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(.046,.086,1.61,48)),customMat(vp,{color:0xecece3,roughness:.38}));
+        mast.position.set(-1.6, .902, -.036);
         mast.castShadow = true;
 
         // Turbine nacelle housing, cooling fins & brass collar (hidden in solar mode)
         const nacelle = new THREE.Group();
         nacelle.position.set(-1.6, 1.72, -0.18);
-        const nacBody = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.32, 0.30, 0.44)), pbrMat(vp, 'castIron'));
-        const nacCollar = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.11, 0.11, 0.10, 16)), pbrMat(vp, 'brass'));
-        nacCollar.rotation.x = Math.PI / 2;
-        nacCollar.position.z = 0.22;
-        nacelle.add(nacBody, nacCollar);
-        [-0.08, 0.08].forEach((fz) => {
-          const fin = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.35, 0.32, 0.025)), pbrMat(vp, 'steel'));
-          fin.position.z = fz;
-          nacelle.add(fin);
-        });
-
-        const hub = new THREE.Group();
-        hub.position.set(-1.6, 1.72, 0);
-        const nose = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.11, 0.22, 16)), pbrMat(vp, 'brass'));
-        nose.rotation.x = Math.PI / 2;
-        nose.position.z = 0.12;
-        hub.add(nose);
-        turbineRotor(vp,hub);
+        const hub=new THREE.Group();
+        hub.position.set(-1.6,1.72,0);
+        windRotor(vp,hub,nacelle);
 
         const solarPost = new THREE.Group();
         const sStanchion = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.055, 0.075, 0.52, 16)), pbrMat(vp, 'steel'));
-        sStanchion.position.set(-1.6, 0.38, 0);
+        sStanchion.position.set(-1.6,.304,-.058);
         sStanchion.castShadow = true;
         const sKnuckle = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.085, 0.085, 0.14, 16)), pbrMat(vp, 'brass'));
-        sKnuckle.rotation.x = Math.PI / 2;
-        sKnuckle.position.set(-1.6, 0.63, 0);
+        sKnuckle.rotation.z = Math.PI / 2;
+        sKnuckle.position.set(-1.6,.536,-.058);
         solarPost.add(sStanchion, sKnuckle);
 
         const solar = new THREE.Group();
         solar.position.set(-1.6, 0.65, 0);
-        solar.rotation.z = 0.42;
-        const sFrame = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.74, 0.08, 1.24)), pbrMat(vp, 'darkSteel'));
-        const sCell = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.64, 0.04, 1.14)), customMat(vp, { color: 0x1d4ed8, emissive: 0x1e40af, emissiveIntensity: 0.4 }));
-        sCell.position.y = 0.025;
-        solar.add(sFrame, sCell);
-        [-0.42, 0, 0.42].forEach((gx) => {
-          const gridBar = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.025, 0.015, 1.14)), pbrMat(vp, 'steel'));
-          gridBar.position.set(gx, 0.05, 0);
-          solar.add(gridBar);
-        });
-        const clampGeo = vp.track(new THREE.BoxGeometry(0.09, 0.09, 0.09));
-        [[-0.84, -0.58], [0.84, -0.58], [-0.84, 0.58], [0.84, 0.58]].forEach(([cx, cz]) => {
-          const cl = new THREE.Mesh(clampGeo, pbrMat(vp, 'brass'));
-          cl.position.set(cx, 0.02, cz);
-          solar.add(cl);
-        });
+        solar.rotation.x = .555;
+        photovoltaic(vp,solar);
 
         addLabPowerSupply(vp, root, 0, 0, 0, 0);
         const effLeds = [0x10b981, 0x38bdf8, 0xf59e0b].map((col, idx) => {
@@ -1131,35 +1107,9 @@ export function createGrade10Rig3D(sim) {
         const rotor = new THREE.Group();
         rotor.position.set(-1.62, 0.81, 0.29);
         hydro.add(rotor);
-        const part = (group, geometry, material, x, y, z) => {
-          const obj = new THREE.Mesh(vp.track(geometry), material);
-          obj.position.set(x,y,z);
-          obj.castShadow = true;
-          group.add(obj);
-          return obj;
-        };
-        const iron = pbrMat(vp,'darkSteel'), brass = pbrMat(vp,'brass');
-        const slab = (g, mat, x,y,z,w,h,d) => part(g,new THREE.BoxGeometry(w,h,d),mat,x,y,z);
-        const cylinder = (g, mat, x,y,z,r,h) => part(g,new THREE.CylinderGeometry(r,r,h,32),mat,x,y,z);
-        slab(hydro,iron,-1.62,0.8,-0.24,1.7,1.6,0.42);
-        const water = customMat(vp,{color:0x138dbf,transparent:true,opacity:0.78,roughness:0.2});
-        slab(hydro,water,-2.27,1.09,0.22,0.19,1.66,0.37);
-        slab(hydro,water,-1.61,0.10,0.16,1.89,0.2,0.81);
-        part(rotor,new THREE.TorusGeometry(0.57,0.045,10,48),brass,0,0,0.21);
-        cylinder(rotor,brass,0,0,0,0.14,0.55).rotation.x = Math.PI/2;
-        for (let i=0; i<12; i++) {
-          const a=i*Math.PI/6;
-          slab(rotor,iron,0.39*Math.cos(a),0.39*Math.sin(a),0,0.58,0.063,0.37).rotation.z=a+0.14;
-        }
-        const fire = customMat(vp,{color:0xf77f22,emissive:0xff6513});
-        slab(thermal,iron,-1.61,0.19,0,1.86,0.38,1.03);
-        for (const x of [-2.01,-1.29]) {
-          cylinder(thermal,pbrMat(vp,'steel'),x,0.85,0,0.32,1.04);
-          cylinder(thermal,brass,x,1.35,0,0.33,0.09);
-          cylinder(thermal,iron,x,1.76,0,0.11,0.79);
-          cylinder(thermal,fire,x,1.99,0,0.116,0.12);
-          slab(thermal,fire,x,0.23,0.52,0.45,0.11,0.02);
-        }
+        hydroPlant(vp,hydro,rotor);
+        const fire=customMat(vp,{color:0xf77f22,emissive:0xff6513});
+        stackPlant(vp,thermal,fire);
         const heater = makeHelixSpring(vp,8,0.28,0.034,0xf46431);
         heater.position.set(1.65,0.81,0);
         heater.scale.y=0.79;
@@ -1308,7 +1258,7 @@ export function createGrade10Rig3D(sim) {
           chromeRing.position.set(1.05, 0.62, 0.59);
           const glassDoor = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.35, 0.35, 0.03, 28)), pbrMat(vp, 'glass'));
           glassDoor.rotation.x = Math.PI / 2;
-          glassDoor.position.set(1.05, 0.62, 0.59);
+          glassDoor.position.set(1.05, 0.62, 0.663);
           drumRotor = new THREE.Group();
           drumRotor.position.set(1.05, 0.62, 0.56);
           const drumBack = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 24)), pbrMat(vp, 'darkSteel'));
@@ -2335,11 +2285,8 @@ export function createGrade10Rig3D(sim) {
           { x: -1.65, h: 0.95, col: 0x38bdf8, f0: 3.2 },
           { x: 0, h: 1.75, col: 0x10b981, f0: 1.8 },
           { x: 1.65, h: 2.55, col: 0xf59e0b, f0: 0.95 }
-        ].map((b) => {
-          const bGrp = addResonanceBuilding(vp, shakeTable, b.x, 0.22, 0, b.h, 0.78, 0.78, b.col);
-          const roofFinial = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.025, 0.045, 0.22, 10)), pbrMat(vp, 'brass'));
-          roofFinial.position.set(0, b.h + 0.11, 0);
-          bGrp.add(roofFinial);
+        ].map((b,i) => {
+          const bGrp = addResonanceBuilding(vp,shakeTable,b.x,.22,0,b.h,.78,.78,b.col,[2,5,9][i]);
           const springMounts = [-0.24, 0.24].flatMap(x => [-0.23, 0.23].map(z => {
             const spring = makeHelixSpring(vp, 4, 0.095, 0.018, 0x218c73);
             spring.position.set(b.x + x, 0.29, z);
@@ -2369,14 +2316,14 @@ export function createGrade10Rig3D(sim) {
         orientCylinderSegment(vp.THREE, ctx.pushRod, pinX, pinY, 0.61, ctx.fork.position.x, 0.13, 0.61);
         ctx.buildings.forEach(building => {
           const lag = isolated ? -groundOffset * 0.45 : 0;
-          building.bGrp.position.set(building.x + lag, isolated ? 0.40 : 0.21, 0);
+          building.bGrp.position.set(building.x + lag, isolated ? 0.40 : 0.20, 0);
           for (const {spring, x, z} of building.springMounts) {
             spring.visible = isolated;
             if (isolated) orientCylinderSegment(vp.THREE, spring, building.x + x, 0.20, z, building.x + x + lag, 0.40, z);
           }
           const response = baseExcitationResponse(st.A0, st.fGround, building.f0, isolated);
           const topDisplacement = Math.min(0.775, response.amplitude) * Math.sin(phase - response.phase);
-          building.bGrp.rotation.z = -Math.asin(clamp(topDisplacement / building.height, -0.85, 0.85));
+          building.bGrp.userData.sway(topDisplacement);
         });
       },
       render3D(vp, ctx, st) { return this.update3D(vp, ctx, st); }
@@ -2527,7 +2474,7 @@ export function createGrade10Rig3D(sim) {
         { x: 0.85, h: 0.62, w: 0.26, col: 0x818cf8 },
         { x: 1.25, h: 0.46, w: 0.30, col: 0x34d399 }
       ];
-      bSpecs.forEach((b) => addResonanceBuilding(vp, cityGroup, b.x, surfaceY, -0.58, b.h, b.w, b.w, b.col));
+      bSpecs.forEach((b) => addResonanceBuilding(vp, cityGroup, b.x, surfaceY, -0.58, b.h, b.w, b.w, b.col, Math.round(3*b.h/b.w)));
 
       root.add(bedrock, crust, hypo, hypoHalo, hypoLight, epicenter, depthGuide, depthBar, waveP, waveS, station, cityGroup);
       return { root, hypo, hypoHalo, hypoLight, depthGuide, waveP, waveS, station, drum, stylus, monitor, cityGroup };

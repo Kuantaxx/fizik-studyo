@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — 11. Sınıf Düzgün Çembersel Hareket (Ek Uygulamalar)
  * MEB TYMM: FİZ.11.1.9 / FİZ.11.1.10 Ek Deneyler (Yatay Viraj, Konik Sarkaç, Döner Silindir)
@@ -128,6 +129,8 @@ export const GRADE11_CIRCULAR_EXTRA = [
       const isSafe = st.v <= vMax && !st.skidding;
 
       ctx.save();
+      ctx.save();ctx.beginPath();ctx.arc(c.x,c.y,rPx*1.38,0,Math.PI*2);ctx.clip();
+      studioArt.surface(ctx,'grass',c.x-1.4*rPx,c.y-1.4*rPx,rPx*2.8,rPx*2.8,.66);ctx.restore();
       const apron = rPx * 1.54;
       const apronGrad = ctx.createRadialGradient(c.x, c.y, rPx * 0.25, c.x, c.y, apron * 1.25);
       if (isSafe) {
@@ -225,25 +228,10 @@ export const GRADE11_CIRCULAR_EXTRA = [
       const mNorm = clamp((st.m - 800) / 1600, 0, 1);
       const mScale = 0.78 + mNorm * 0.48;
       const heading = -(st.angle + Math.PI / 2);
-      const cw = clamp(roadW * (0.76 + mNorm * 0.34), 21, 44);
+      const cw = clamp(roadW * (0.76 + mNorm * 0.34), 28, 56);
       const carAng = heading + (st.skidding ? 0.28 : 0);
-      const topDrawn = drawSimSprite(ctx, 'car_topdown', pCar.x, pCar.y, cw * 1.24, {
-        maxH: cw * 0.72,
-        angle: carAng,
-        shadow: true,
-        shadowBlur: 7,
-        shadowOffsetY: 2
-      });
-      if (!topDrawn) {
-        lab.drawCarPx(pCar.x, pCar.y, cw, cw * 0.54, {
-          view: 'top',
-          color: isSafe ? '#ea580c' : '#dc2626',
-          angleRad: carAng,
-          headlights: true,
-          beamLen: 24,
-          braking: !isSafe
-        });
-      }
+      studioArt.overheadCar(ctx,pCar.x,pCar.y,cw*1.26,carAng,isSafe?'#ee5b22':'#c82128');
+
 
       // Force & velocity vectors (force vector scales with m while v_max stays independent)
       if (lab.showVectors) {

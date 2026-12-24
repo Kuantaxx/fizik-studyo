@@ -1387,7 +1387,15 @@ check('game-craft city modules (camera rig, living world, spatial audio, quests)
   assert.equal(INTERIOR_COLLECTIBLES.museum.length, 6);
   assert.equal(INTERIOR_COLLECTIBLES.ty100.length, 6);
   assert.equal(INTERIOR_COLLECTIBLES.sandbox.length, 6);
-  assert.deepEqual(Object.keys(TUA_EXTRA_EXHIBITS).sort(), ['eva', 'orrery', 'rover', 'telescope']);
+  assert.deepEqual(Object.keys(TUA_EXTRA_EXHIBITS).sort(), ['eva', 'flight', 'orrery', 'rover', 'telescope']);
+  for (const [key, exhibit] of Object.entries(TUA_EXTRA_EXHIBITS)) {
+    assert.equal(exhibit.id, key);
+    for (const vector of [exhibit.camPos, exhibit.camTarget]) {
+      assert.equal(vector.length, 3);
+      assert.ok(vector.every(Number.isFinite));
+    }
+    assert.notDeepEqual(exhibit.camPos, exhibit.camTarget);
+  }
   const enhSrc = readFileSync(resolve(root, 'src/core/city_webgl/interior_game_enhancer.js'), 'utf8');
   assert.doesNotMatch(enhSrc, /\blocalStorage\b/, 'interior_game_enhancer.js must not call raw localStorage');
   for (const f of ['tua_mission_center_3d.js', 'museum_interior_3d.js', 'ty100_pavilion_3d.js', 'sandbox_lab_3d.js']) {

@@ -1,3 +1,5 @@
+import { fabrication } from './studio_fabrication.js';
+import {objectTools} from './studio_objects.js';
 // Tabletop teaching instruments. All geometry belongs to the viewport's resource pool.
 import { clamp, fmt } from './math.js';
 import { makeHelixSpring, addDialGauge } from './rigs3d_helpers.js';
@@ -92,9 +94,24 @@ export function capacitorRig(k){
     box(g,ink,0,.42,0,.29,.16,1.25);
     cyl(g,ivory,0,.84,0,.07,.72);
     const plate=group(g,0,1.52,0);
+    // Machined carrier, dielectric spacers and four corner stays.
     box(plate,metal,0,0,0,.074,1.42,1.42);
+    for(const edge of [-1,1]){
+      box(plate,brass,side*.065,.677*edge,0,.031,.029,1.38);
+      box(plate,brass,side*.065,0,.677*edge,.031,1.38,.029);
+      for(const z of [-.59,.59]){
+        cyl(plate,ivory,side*.087,edge*.59,z,.064,.078,'x');
+        cyl(plate,ink,side*.129,edge*.59,z,.028,.021,'x');
+      }
+    }
+    repeat(5,i=>cyl(g,ivory,side*(.077+.031*i),1.52,0,.146-i*.012,.021,'x'));
     box(plate,side<0?amber:cyan,side*.045,0,0,.02,1.36,1.36);
     cyl(g,brass,side*.1,1.52,0,.066,.2,'x');
+    cyl(g,metal,side*.347,.427,0,.049,.593,'x');
+    repeat(9,i=>cyl(g,brass,side*(.197+i*.042),.427,0,.065,.017,'x'));
+    cyl(g,ink,side*.628,.427,0,.158,.145,'x');
+    for(const y of [-.59,.59])for(const z of [-.59,.59])
+      cyl(plate,brass,side*.064,y,z,.031,.023,'x');
     const lead=segment(root,side<0?0xc33829:0x246fa5,.029);
     return {side,g,plate,lead};
   });
@@ -111,7 +128,7 @@ export function capacitorRig(k){
   const arm=group(supply,-.27,1.19,0);
   for(const x of [-.27,.27])cyl(supply,brass,x,1.15,0,.075,.14);
   box(arm,brass,.27,0,0,.6,.055,.095);
-  return {update(s){
+  return {plates,supply,update(s){
     const info=sim.capInfo(s);
     const size=Math.sqrt(s.areaCm2/100);
     const gap=.11+.093*s.gapMm;
@@ -186,6 +203,13 @@ export function thermalExpansion(k){
     cyl(bar,brass,x,.54,0,.092,.14);
     return cyl(bar,cyan,x,.77,0,.08,.33,'y',.005);
   });
+  // A common manifold feeds the individual burner heads.
+  cyl(bar,dark,-.34,.48,0,.062,2.59,'x');
+  for(let i=0;i<7;i++){
+    const x=-1.42+i*.36;
+    ring(bar,metal,x,.612,0,.087,.016,'y');
+    for(let j=0;j<4;j++)cyl(bar,ink,x,.54,-.081+.051*j,.012,.175,'x');
+  }
   const gauge=addDialGauge(vp,bar,1.74,1.08,.08,.54);
   cyl(bar,metal,1.74,.46,0,.072,.56);
   cyl(bar,dark,1.74,.27,0,.31,.15);
@@ -198,15 +222,27 @@ export function thermalExpansion(k){
   ring(sphere,brass,.32,1.26,0,.62,.066,'y');
   const sample=ball(sphere,brass,.32,1.9,0,.55);
   const cord=segment(sphere,dark,.016);
+  for(const d of [-1,1]){
+    box(lake,ink,0,.228,d*.916,4.44,.083,.105);
+    for(const x of [-2.15,2.15])for(const h of [.246,2.278])
+      cyl(lake,brass,x,h,d*.918,.081,.104);
+  }
   const water=box(lake,k.mat(0x1688ce,.60),0,1,0,4.2,1.55,1.72);
   const ice=box(lake,k.mat(0xc1f4ff,.85),0,1.83,0,4.18,.16,1.7);
   box(lake,glass,0,1.25,0,4.28,2.1,1.8);
   for(const x of [-2.15,2.15])for(const z of [-.91,.91])cyl(lake,metal,x,1.25,z,.045,2.1);
   for(const z of [-.91,.91])box(lake,ink,0,2.32,z,4.4,.1,.09);
   repeat(15,i=>box(lake,ivory,-1.94,.38+i*.12,.92,i%5?.13:.28,.019,.016));
+  const frost=k.mat(0xeeffff,.56);
+  repeat(29,i=>{
+    const x=1.98*Math.sin(i*7),z=.716*Math.cos(i*2.85);
+    box(ice,frost,x,.078,z,.133+.16*Math.abs(z),.041,.172).rotation.y=i*.87;
+  });
+  for(const z of [-.84,.84])box(water,k.mat(0xa1efff,.68),0,.772,z,4.161,.036,.019);
+  repeat(8,i=>ring(clampPost,metal,0,1.08,-.176+i*.05,.143,.012,'z'));
   const thermometer=cyl(lake,amber,1.66,.9,.94,.045,1);
   ball(lake,amber,1.66,.46,.94,.114);
-  return {update(s,m){
+  return {bar,lake,sphere,clampPost,sample,update(s,m){
     const T=s.curT??s.targetT;
     bar.visible=s.mode==='cubuk'; sphere.visible=s.mode==='gravesande'; lake.visible=s.mode==='su';
     if(bar.visible){
@@ -240,22 +276,79 @@ export function thermalExpansion(k){
 }
 
 export function keplerOrrery(k){
-  const {root,cyl,ring,ball,segment,metal,ink,brass,sim}=k;
-  deck(k,5.5,3.24);
-  const base=cyl(root,ink,0,.26,0,1.5,.13);
-  base.scale.x=1.72;
-  const rim=ring(root,brass,0,.334,0,1.48,.018,'y');
-  rim.scale.x=1.72;
+  const {root,ring,ball,metal,brass,sim}=k;
+  // No support arm or rotating disc in the orbital reference frame.
   const sun=ball(root,k.mat(0xffad26,1,.9),0,.71,0,.194);
-  const post=cyl(root,brass,0,.50,0,.061,.36);
-  const orbit=ring(root,metal,0,.71,0,1,.012,'y');
+  const orbit=ring(root,k.mat(0x9bcde9,.53,.46),0,.71,0,1,.0035,'y');
+  const flare=document.createElement('canvas');
+  flare.width=flare.height=256;
+  const c=flare.getContext('2d'),g=c.createRadialGradient(128,128,0,128,128,128);
+  for(const [t,v] of [[0,'#fffbdc'],[.21,'#fff1ae'],[.26,'#ffa32c96'],[.46,'#ff7a132b'],[1,'#c6460000']])g.addColorStop(t,v);
+  c.fillStyle=g;c.fillRect(0,0,256,256);
+  const corona=new k.T.Sprite(k.vp.track(new k.T.SpriteMaterial({
+    map:k.vp.track(new k.T.CanvasTexture(flare)),transparent:true,depthWrite:false,blending:k.T.AdditiveBlending
+  })));
+  corona.scale.setScalar(1.66);
+  sun.add(corona);
   const globe=k.group(root);
-  ball(globe,k.mat(0x138acc),0,0,0,.109);
-  ring(globe,k.ivory,0,0,0,.11,.008,'y');
-  const arm=segment(root,brass,.017);
-  const pin=cyl(root,metal,0,.64,0,.02,.14);
-  const halo=ring(root,k.amber,0,.35,0,.26,.012,'y');
-  return {update(s){
+  const earth=ball(globe,k.mat(0x138acc),0,0,0,.146);
+  const starLight=new k.T.PointLight(0xffdea6,2.5,6,1.5);
+  sun.add(starLight);
+  // Sample a seamless spherical relief field. A separate cloud shell keeps
+  // the specular response of ocean and dry land independent of the mist.
+  const map=new Uint8Array(256*128*4),terrain=new Uint8Array(map.length);
+  const cloud=new Uint8Array(map.length);
+  for(let j=0;j<128;j++)for(let i=0;i<256;i++){
+    const a=tau*i/256,b=Math.PI*((j+.5)/128-.5);
+    const x=Math.cos(b)*Math.cos(a),y=Math.sin(b),z=Math.cos(b)*Math.sin(a);
+    let relief=0,haze=0;
+    for(let n=1;n<=32;n*=2){
+      relief+=Math.sin(4*n*x+Math.sin(n*z))*Math.cos(n*(6*y+3*z))/n;
+      haze+=Math.sin(n*(15*y+3*x+Math.sin(8*z)))*Math.cos(n*(8*x+z))/Math.sqrt(n);
+    }
+    const offset=(j*256+i)*4;
+    const ice=Math.abs(y)+.042*relief>.93;
+    const rgb=ice?[226,241,249]:relief>.55?[161,136,87]:relief>.08?[64,119,72]:relief>.02?[46,152,165]:[14,68,125];
+    map.set([...rgb,255],offset);
+    const ground=Math.min(254,Math.max(0,relief*153));
+    terrain.set([ground,ice?187:relief>.02?232:68,ground,255],offset);
+    cloud.set([255,255,255,Math.max(0,Math.min(210,110*(haze-.16)))],offset);
+  }
+  function surface(bytes){
+    const tex=k.vp.track(new k.T.DataTexture(bytes,256,128));
+    tex.colorSpace=k.T.SRGBColorSpace;tex.wrapS=k.T.RepeatWrapping;
+    tex.magFilter=k.T.LinearFilter;tex.minFilter=k.T.LinearMipmapLinearFilter;
+    tex.generateMipmaps=true;tex.needsUpdate=true;
+    return tex;
+  }
+  const terrainMap=surface(terrain);terrainMap.colorSpace=k.T.NoColorSpace;
+  earth.material=k.vp.track(new k.T.MeshStandardMaterial({map:surface(map),roughnessMap:terrainMap,roughness:.93,bumpMap:terrainMap,bumpScale:.0015}));
+  const clouds=ball(globe,k.ivory,0,0,0,.15);
+  clouds.material=k.vp.track(new k.T.MeshStandardMaterial({map:surface(cloud),transparent:true,depthWrite:false}));
+  const comet=k.group(root);
+  const nucleusGeometry=k.vp.track(new k.T.IcosahedronGeometry(.065,5));
+  const vertices=nucleusGeometry.getAttribute('position');
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
+    const scale=1+.071*Math.sin(133*x+55*z)*Math.cos(85*y)+.046*Math.sin(349*y-146*z);
+    vertices.setXYZ(i,1.54*x*scale,y*scale*(.69+.21*Math.cos(127*x)),z*scale);
+  }
+  nucleusGeometry.computeVertexNormals();
+  const kit=objectTools(fabrication(k.vp));
+  kit.mesh(comet,0x76695a,nucleusGeometry);
+  for(const x of [-.044,.054])kit.ellipsoid(comet,0x998c75,x,.014,.028,.031,.028,.027);
+  for(let j=0;j<12;j++){
+    const mist=ball(comet,k.mat(0x94ddfe,.35-j*.025),.057+j*.037,0,0,.065+j*.005);
+    mist.scale.y=.75;
+  }
+  const satellite=k.group(root);
+  const panel=k.mat(0x174585);
+  k.box(satellite,brass,0,0,0,.124,.11,.105);
+  for(const side of [-1,1]){
+    k.box(satellite,metal,0,0,.127*side,.024,.024,.145);
+    for(let j=0;j<5;j++)k.box(satellite,panel,0,0,side*(.099+j*.026),.106,.012,.023);
+  }
+  return {globe,earth,sun,satellite,comet,update(s){
     const {a,e,T}=sim.orbitStats(s);
     const u=.79+.45*a, v=u*Math.sqrt(1-e*e);
     const M=s.meanAnom||0;
@@ -263,12 +356,20 @@ export function keplerOrrery(k){
     for(let i=0;i<6;i++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
     const x=u*Math.cos(E),z=v*Math.sin(E);
     orbit.scale.set(u,v,1);
-    sun.position.x=post.position.x=halo.position.x=u*e;
+    sun.position.x=u*e;
     sun.scale.setScalar(Math.min(1,u*(1-e)*.51/.194));
     globe.position.set(x,.71,z);
     globe.rotation.z=.39;
-    pin.position.set(x,.64,z);
-    arm.setEnds([u*e,.57,0],[x,.57,z]);
+    const kind=['satellite','planet','comet'].includes(s.gokcismi)?s.gokcismi:e>=.58?'comet':'planet';
+    globe.visible=kind==='planet';
+    comet.visible=kind==='comet';
+    satellite.visible=kind==='satellite';
+    satellite.position.copy(globe.position);
+    comet.position.copy(globe.position);
+    comet.rotation.y=-Math.atan2(z,x-u*e);
+    clouds.rotation.y=M;
+    earth.rotation.y=M*.83;
+
     return ['Kepler yörünge modeli',fmt(a,2)+' AB   ·   '+fmt(T,2)+' yıl   ·   e = '+fmt(e,2)];
   }};
 }
@@ -321,7 +422,24 @@ export function comptonRig(k){
   cyl(scatter,metal,0,.57,0,.062,.53);
   ball(scatter,brass,0,h,0,.108);
   function barrel(parent,x,y,length){
-    cyl(parent,ink,x,y,0,.159,length,'x');
+    const barrelKit=objectTools(fabrication(k.vp));
+    const b=length*.5;
+    barrelKit.spun(parent,metal,x+b,y,0,[[.018,.052],[.089,.049],[.094,.063],[.087,.09],[.057,.113],[.048,.157],[.028,.166],[.018,.159],[.018,.052]],'x');
+    barrelKit.hoop(parent,ink,x+b+.114,y,0,.056,.006,'x');
+    for(const d of [-1,1]){
+      barrelKit.pipe(parent,metal,.009,[x-b*.76,y+.082,d*.146],[x-b*.61,y+.127,d*.166],[x+b*.61,y+.127,d*.166],[x+b*.76,y+.082,d*.146]);
+      barrelKit.cyl(parent,brass,x,y-.17,d*.07,.019,.052);
+    }
+    barrelKit.spun(parent,ink,x,y,0,[[0,-b],[.139,-b],[.161,-b+.032],[.165,-b+.07],[.157,-b+.102],[.157,b-.102],[.172,b-.079],[.165,b-.029],[.138,b],[0,b]],'x');
+    for(const d of [-1,1])barrelKit.rim(parent,x+d*(b+.034),y,0,.131,'x');
+    barrelKit.pipe(parent,0x314354,.012,[x,y-.142,0],[x+.091,y-.212,.04],[x+.07,.413,.046],[x,.348,0]);
+
+    for(const d of [-1,1]){
+      cyl(parent,metal,x+d*(length*.5+.012),y,0,.132,.033,'x');
+      cyl(parent,ink,x+d*(length*.5+.034),y,0,.092,.022,'x');
+      cyl(parent,brass,x+d*(length*.5+.049),y,0,.038,.017,'x');
+      cyl(parent,k.dark,x+d*(length*.5+.06),y,0,.02,.007,'x');
+    }
     for(const side of [-1,1])cyl(parent,brass,x+side*(length/2-.04),y,0,.18,.062,'x');
     repeat(5,i=>cyl(parent,metal,x+(i-2)*.055,y,0,.18,.021,'x'));
   }
@@ -331,6 +449,16 @@ export function comptonRig(k){
   box(arm,metal,.63,.37,0,1.36,.083,.097);
   cyl(arm,ink,1.28,.57,0,.065,.43);
   barrel(arm,1.28,h,.47);
+  repeat(36,i=>{
+    const a=i*Math.PI/18;
+    box(scatter,i%3?metal:brass,1.16*Math.cos(a),.37,1.16*Math.sin(a),i%3?.087:.183,.023,.019).rotation.y=-a;
+  });
+  cyl(arm,metal,1.56,h,0,.115,.19,'x');
+  repeat(7,i=>ring(tube,metal,-1.69+i*.104,1.23,0,.25,.018,'x'));
+  repeat(12,i=>{
+    const a=i*Math.PI/6;
+    cyl(tube,ink,1.87,1.23+.919*Math.cos(a),.919*Math.sin(a),.042,.118,'x');
+  });
   cyl(scatter,cyan,-.90,h,0,.018,1.78,'x');
   cyl(arm,amber,.52,h,0,.018,1.05,'x');
   const photon=ball(scatter,cyan,0,h,0,.068);

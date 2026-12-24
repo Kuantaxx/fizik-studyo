@@ -1541,7 +1541,7 @@ export function createCommandPalette({ sims = [], actions = [], onSelectSim } = 
           <input
             type="text"
             class="tf7-cmd-input"
-            placeholder="Deney kodu (FİZ.11.3.4), konu, formül veya deney aracı ara..."
+            placeholder="Deney kodu (FİZ.11.3.4), konu veya deney aracı ara..."
             autocomplete="off"
             spellcheck="false"
             aria-label="Deney veya deney aracı ara"

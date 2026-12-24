@@ -11,13 +11,19 @@ let mirrorTarget
 export function captureMetals(renderer,scene,sky){
  if(mirrorTarget)return
  // Use a local radiance map for the polished fittings, capturing once before playback.
- mirrorTarget=new T.WebGLCubeRenderTarget(512,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ mirrorTarget=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const probe=new T.CubeCamera(.32,2000,mirrorTarget)
+ const prevShadows=renderer.shadowMap.enabled
+ const prevSkyPos=sky.position.clone()
+ renderer.shadowMap.enabled=false
  probe.position.set(220.1,2.3,19.5)
  sky.position.copy(probe.position)
  probe.update(renderer,scene)
+ sky.position.copy(prevSkyPos)
+ renderer.shadowMap.enabled=prevShadows
  for(const c of [gold,chrome,steel,brushed]){
   const m=cache.get(c)
+  if(!m)continue
   m.envMap=mirrorTarget.texture
   m.envMapIntensity=1.33
   m.needsUpdate=true
@@ -74,19 +80,27 @@ function carriage(car){
  const profiles=[[0,1,.83],[1.31,1,.83],[1.53,.99,.818],[1.72,.94,.79],[1.96,.8,.72],[2.18,.63,.65],[2.34,.49,.49],[2.43,.38,.29],[2.46,.29,.05]]
  const rows=profiles.slice(1).reverse().map(([x,h,w])=>[-x,h,w]).concat(profiles)
  const shape=[[0,.06],[.79,.06],[.93,.12],[.99,.22],[1,.36],[1,.45],[.99,.5],[.94,.81],[.86,.91],[.71,.975],[.47,1],[0,1]]
+ const carMats=[ink,cream,red,glass].map(c=>{
+  const m=material(c).clone()
+  m.bumpMap=null
+  m.side=T.DoubleSide
+  return m
+ })
  for(const s of [-1,1]){
   for(let i=0;i<shape.length-1;i++){
    const pos=[],idx=[]
    rows.forEach(([x,h,w],j)=>{
     for(const [a,b]of shape.slice(i,i+2))pos.push(x,.08+h*b,s*a*w)
     const k=2*j
-    if(j)idx.push(k-2,k,k-1,k-1,k,k+1)
+    if(j){
+     if(s>0)idx.push(k-2,k,k-1,k-1,k,k+1)
+     else idx.push(k-2,k-1,k,k-1,k+1,k)
+    }
    })
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals()
-   const mat=material(i===6||i===7?glass:i===4?red:i<3?ink:cream).clone()
-   mat.bumpMap=null
-   mat.side=T.DoubleSide;mesh(car,g,mat,0,0,0)
+   const mat=i===6||i===7?carMats[3]:i===4?carMats[2]:i<3?carMats[0]:carMats[1]
+   mesh(car,g,mat,0,0,0)
   }
   for(let j=-3;j<=3;j++)rod(car,ink,V(j*.418,.56,s*.83),V(j*.418,.994,s*.728),.023)
   for(const x of [-1.37,1.37]){
@@ -134,11 +148,13 @@ function hoop(p,c,x,y,z,r,t,horizontal=false){
 }
 function glow(color){return new T.MeshBasicMaterial({color})}
 function label(p,text,x,y,z,w,h,fill='#123940',fg='#fff5da'){
- const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=Math.round(1024*h/w)
- const ctx=canvas.getContext('2d');ctx.fillStyle=fill;ctx.fillRect(0,0,1024,canvas.height)
+ const cw=w<2.5?512:1024
+ const ch=Math.max(32,Math.round(cw*h/w))
+ const canvas=document.createElement('canvas');canvas.width=cw;canvas.height=ch
+ const ctx=canvas.getContext('2d');ctx.fillStyle=fill;ctx.fillRect(0,0,cw,ch)
  ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle'
- ctx.font='bold '+Math.round(canvas.height*.57)+'px system-ui';ctx.fillText(text,512,canvas.height*.48,950)
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+ ctx.font='bold '+Math.round(ch*.57)+'px system-ui';ctx.fillText(text,cw/2,ch*.48,cw*.93)
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=6
  const panel=mesh(p,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}),x,y,z)
  panel.castShadow=false;return panel
 }
@@ -229,7 +245,7 @@ function newton(p){
  return(t,n)=>{
   const q=cradle(t,n)
   arms.forEach((a,i)=>a.rotation.z=q.angles[i])
-  return 'Kinetik '+fmt(q.kinetic)+' J · Potansiyel '+fmt(q.potential)+' J · Hız '+fmt(q.v)+' m/s'
+  return 'Kinetik '+fmt(q.kinetic)+' J · Potansiyel '+fmt(q.potential)+' J · Momentum '+fmt(Math.abs(q.momentum))+' kg·m/s'
  }
 }
 const fmt=(n,d=2)=>n.toLocaleString('tr-TR',{maximumFractionDigits:d,minimumFractionDigits:d})
@@ -289,9 +305,11 @@ function optics(p){
 }
 function sound(p){
  const y=2.9
+ const curve=Array.from({length:41},(_,i)=>new T.Vector2(i*.055,sag(i*.055)))
+ const dishGeo=new T.LatheGeometry(curve,72)
+ const dishMat=new T.MeshStandardMaterial({color:0xe1ede8,side:T.DoubleSide,metalness:.53,roughness:.34,envMap:skyMap,bumpMap:textures[1],bumpScale:.001})
  for(const s of [-1,1]){
-  const curve=Array.from({length:41},(_,i)=>new T.Vector2(i*.055,sag(i*.055)))
-  const dish=mesh(p,new T.LatheGeometry(curve,72),new T.MeshStandardMaterial({color:0xe1ede8,side:T.DoubleSide,metalness:.53,roughness:.34,envMap:skyMap,bumpMap:textures[1],bumpScale:.001}),6*s,y,0)
+  const dish=mesh(p,dishGeo,dishMat,6*s,y,0)
   dish.rotation.z=s*Math.PI/2
   hoop(p,teal,s*(6-sag(2.2)),y,0,2.2,.098).rotation.y=Math.PI/2
   footing(p,6*s,0,.49)
@@ -340,7 +358,7 @@ function maglev(p){
  return(t,I)=>{
   const q=train(t,I)
   car.position.set(q.x,1.345+q.gap,0)
-  return 'Aralık '+fmt(q.gap*1000,1)+' mm · Kaldırma '+fmt(q.lift/1000,2)+' kN · İtki '+fmt(q.drive/1000,2)+' kN'
+  return 'Aralık '+fmt(q.gap*1000,1)+' mm · Hız '+fmt(q.v,2)+' m/s · Kaldırma '+fmt(q.lift/1000,2)+' kN · İtki '+fmt(q.drive/1000,2)+' kN'
  }
 }
 function generator(p){
@@ -376,6 +394,7 @@ function generator(p){
  hoop(pedal,gold,0,0,0,.19,.026)
  for(let j=0;j<5;j++)rod(pedal,steel,V(),V(.19*Math.cos(j*tau/5),.19*Math.sin(j*tau/5),0),.014)
  for(let j=0;j<30;j++)box(pedal,brushed,.21*Math.cos(j*tau/30),.21*Math.sin(j*tau/30),0,.019,.023,.022).rotation.z=j*tau/30
+ rod(pedal,steel,V(0,0,-.28),V(0,0,0),.028)
  for(const s of [-1,1]){
   rod(pedal,steel,V(0,0,s*.14-.14),V(0,s*.245,s*.14-.14),.029)
   rod(pedal,ink,V(0,s*.245,s*.14-.14),V(0,s*.245,s*.35-.14),.05)
@@ -401,9 +420,9 @@ function solar(p){
  post(p,ink,0,.12,z0,.55,1.09)
  ball(p,new T.MeshBasicMaterial({map:textures[2],color:0xffd79c}),0,1.7,z0,.62)
  label(p,'GÜNEŞ',0,.85,z0+.56,1.14,.34)
- box(p,gold,0,.17,0,.075,.04,102)
+ box(p,gold,0,.17,-1,.075,.04,104)
  for(let j=1;j<=30;j++)box(p,ink,0,.168,z0-j*scale,4.4,.011,.035)
- for(const x of [-1.86,1.86])box(p,gold,x,.17,0,.055,.014,102)
+ for(const x of [-1.86,1.86])box(p,gold,x,.17,-1,.055,.014,104)
  label(p,'07   /   GÜNEŞ SİSTEMİ',0,.17,52.7,3.9,.55).rotation.x=-Math.PI/2
  const targets=planets.map(([name,d,col],i)=>{
   const z=z0-d*scale,r=[.16,.24,.25,.19,.58,.49,.39,.38][i]

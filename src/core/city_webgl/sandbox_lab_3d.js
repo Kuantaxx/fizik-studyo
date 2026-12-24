@@ -241,22 +241,22 @@ function makeFloorTexture(THREE) {
 function makeChalkboardTexture(THREE) {
   const c = document.createElement('canvas');
   c.width = 1024;
-  c.height = 420;
+  c.height = 520;
   const ctx = c.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 1024, 420);
+  const grad = ctx.createLinearGradient(0, 0, 1024, 520);
   grad.addColorStop(0, '#0f2924');
   grad.addColorStop(0.5, '#13332d');
   grad.addColorStop(1, '#0d2420');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 1024, 420);
+  ctx.fillRect(0, 0, 1024, 520);
 
   // Subtle grid
   ctx.strokeStyle = 'rgba(226,232,240,0.06)';
   ctx.lineWidth = 1;
   for (let x = 32; x < 1024; x += 32) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 420); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 520); ctx.stroke();
   }
-  for (let y = 32; y < 420; y += 32) {
+  for (let y = 32; y < 520; y += 32) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke();
   }
 
@@ -500,12 +500,14 @@ export function createSandboxLab3D({
   let faradayRingMats = [];
   let faradayNeedle = null;
   const faradayScopeHistory = new Array(96).fill(0);
+  let faradayScopeAccum = 0;
 
   let camTween = null;
   let projVec = null;
   let ptrDownX = 0;
   let ptrDownY = 0;
   let ptrMoved = false;
+  let lastHoverAt = 0;
 
   function getSimByCodeMap() {
     const map = new Map();
@@ -545,7 +547,7 @@ export function createSandboxLab3D({
     overlayEl.hidden = true;
     overlayEl.setAttribute('role', 'dialog');
     overlayEl.setAttribute('aria-modal', 'true');
-    overlayEl.setAttribute('aria-label', 'Deneyap Atölyesi 3B Fizik Atölyesi');
+    overlayEl.setAttribute('aria-label', 'Deneyap Atölyesi');
 
     overlayEl.innerHTML = `
       <canvas class="lab3d-canvas" aria-label="Deneyap Atölyesi 3B fizik atölyesi sahnesi"></canvas>
@@ -555,8 +557,8 @@ export function createSandboxLab3D({
         <div class="lab3d-brand">
           <span class="lab3d-crest" aria-hidden="true">LAB</span>
           <div class="lab3d-brand-text">
-            <strong>3B Fizik Atölyesi</strong>
-            <span>Deneyap Atölyesi · Etkileşimli Deney Masaları</span>
+            <strong>Fizik Atölyesi</strong>
+            <span>Deneyap Atölyesi · Deney Masaları</span>
           </div>
         </div>
         <nav class="lab3d-nav" role="tablist" aria-label="Atölye tezgâhları">
@@ -568,8 +570,8 @@ export function createSandboxLab3D({
         <div class="lab3d-top-actions">
           <button type="button" class="lab3d-ctrl-btn" id="btnLabToggle" aria-pressed="false" title="Hareketi duraklat / başlat (Boşluk)">Duraklat</button>
           <button type="button" class="lab3d-ctrl-btn" id="btnLabSpeed" title="Zaman ölçeğini değiştir">1×</button>
-          <button type="button" class="lab3d-studio-btn" id="btnLabOpen2D" title="2B Serbest Tasarım Stüdyosunu Aç">2B Stüdyo ↗</button>
-          <button type="button" class="lab3d-exit-btn" id="btnLabExit" title="3B Fizik Şehrine Dön (Esc)">← Şehre Dön</button>
+          <button type="button" class="lab3d-studio-btn" id="btnLabOpen2D" title="Serbest Tasarım Stüdyosunu Aç">Tasarım Stüdyosu ↗</button>
+          <button type="button" class="lab3d-exit-btn" id="btnLabExit" title="Lise Kampüsüne Dön (Esc)">← Kampüse Dön</button>
         </div>
       </header>
 
@@ -663,15 +665,17 @@ export function createSandboxLab3D({
     const a1 = (res.theta1Deg * Math.PI) / 180;
     const y = 1.15;
     const len = 1.02;
+    const inSign = state.optFromDense ? -1 : 1;
+    const outSign = -inSign;
     const sx = -Math.sin(a1) * len;
-    const sz = Math.cos(a1) * len;
+    const sz = inSign * Math.cos(a1) * len;
     orientRayXZ(rayIn, sx, sz, 0, 0, y);
     if (laserHead) {
       laserHead.position.set(sx, y, sz);
       laserHead.lookAt(3.9, y, -2.1);
     }
     const rx = Math.sin(a1) * len;
-    const rz = Math.cos(a1) * len;
+    const rz = inSign * Math.cos(a1) * len;
     orientRayXZ(rayRefl, 0, 0, rx, rz, y);
     if (res.totalInternalReflection) {
       rayRefr.visible = false;
@@ -681,7 +685,7 @@ export function createSandboxLab3D({
       rayRefl.material.opacity = 0.55;
       const a2 = (res.theta2Deg * Math.PI) / 180;
       const tx = Math.sin(a2) * len;
-      const tz = -Math.cos(a2) * len;
+      const tz = outSign * Math.cos(a2) * len;
       orientRayXZ(rayRefr, 0, 0, tx, tz, y);
       const spread = Math.max(0, (med.n - 1) * 0.09);
       rayDisp.forEach((r, idx) => {
@@ -690,7 +694,7 @@ export function createSandboxLab3D({
           return;
         }
         const offset = (idx - 1) * spread;
-        orientRayXZ(r, 0, 0, Math.sin(a2 + offset) * (len * 0.96), -Math.cos(a2 + offset) * (len * 0.96), y + 0.008);
+        orientRayXZ(r, 0, 0, Math.sin(a2 + offset) * (len * 0.96), outSign * Math.cos(a2 + offset) * (len * 0.96), y + 0.008);
       });
     }
   }
@@ -700,7 +704,7 @@ export function createSandboxLab3D({
     const dyn = computeRampDynamics(state.rampAngle, state.rampMass, state.rampMu);
     const rad = (dyn.angleDeg * Math.PI) / 180;
     rampHinge.rotation.z = rad;
-    const bx = 0.95 - state.rampPos * 1.62;
+    const bx = 2.02 - state.rampPos * 1.82;
     rampBlock.position.set(bx, 0.14, 0);
     const scaleF = 0.015;
     setArrowLength(rampArrowPar, dyn.parallelN * scaleF);
@@ -1095,7 +1099,7 @@ export function createSandboxLab3D({
     renderPanel();
     flyTo(OVERVIEW_CAM.pos, OVERVIEW_CAM.target, 0.72);
     labGameEnhancer?.setFocusRing?.(null);
-    announce('3B Fizik Atölyesi genel görünümü.');
+    announce('Fizik Atölyesi genel görünümü.');
   }
 
   function tagPickable(obj, stationId) {
@@ -1144,12 +1148,12 @@ export function createSandboxLab3D({
     scene.background = new THREE.Color(0xcfdce8);
     scene.fog = new THREE.Fog(0xcfdce8, 18, 38);
 
-    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 1.05);
+    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 0.74);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfffbeb, 1.15);
+    const sun = new THREE.DirectionalLight(0xfffbeb, 0.85);
     sun.position.set(6, 11, 7);
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xbae6fd, 0.5);
+    const fill = new THREE.DirectionalLight(0xbae6fd, 0.36);
     fill.position.set(-7, 6, -4);
     scene.add(fill);
 
@@ -1204,16 +1208,16 @@ export function createSandboxLab3D({
 
     // Center formula chalkboard on rear wall
     const boardFrame = new THREE.Mesh(
-      new THREE.BoxGeometry(7.9, 3.35, 0.12),
+      new THREE.BoxGeometry(7.9, 4.12, 0.12),
       new THREE.MeshStandardMaterial({ color: 0x92623a, roughness: 0.62 })
     );
-    boardFrame.position.set(0, 3.05, -6.12);
+    boardFrame.position.set(0, 3.22, -6.12);
     scene.add(boardFrame);
     const board = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.55, 3.02),
+      new THREE.PlaneGeometry(7.55, 3.84),
       new THREE.MeshBasicMaterial({ map: makeChalkboardTexture(THREE) })
     );
-    board.position.set(0, 3.05, -6.05);
+    board.position.set(0, 3.22, -6.05);
     scene.add(board);
 
     mergeStaticSubtree(THREE, scene, {
@@ -1546,82 +1550,95 @@ export function createSandboxLab3D({
 
   function initWebGL() {
     if (webglReady || !canvasEl) return;
-    THREE = getThree();
-    if (!THREE) return;
-    const profile = detectDevicePerfProfile();
-    renderer = new THREE.WebGLRenderer({
-      canvas: canvasEl,
-      antialias: !profile.isPhone,
-      powerPreference: 'high-performance'
-    });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.maxDpr || 1.5));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
-    if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-    }
+    try {
+      THREE = getThree();
+      if (!THREE) return;
+      const profile = detectDevicePerfProfile();
+      renderer = new THREE.WebGLRenderer({
+        canvas: canvasEl,
+        antialias: !profile.isPhone,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.maxDpr || 1.5));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.86;
+      if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+      }
 
-    camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.2, 80);
-    camera.position.set(...OVERVIEW_CAM.pos);
-    if (THREE.OrbitControls) {
-      controls = new THREE.OrbitControls(camera, canvasEl);
-      controls.enableDamping = true;
-      controls.dampingFactor = 0.07;
-      controls.minDistance = 2.6;
-      controls.maxDistance = 14.5;
-      controls.maxPolarAngle = Math.PI * 0.47;
-      controls.minPolarAngle = 0.18;
-      controls.target.set(...OVERVIEW_CAM.target);
-      controls.update();
-    }
-    raycaster = new THREE.Raycaster();
-    clock = new THREE.Clock();
-    buildScene();
+      camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.2, 80);
+      camera.position.set(...OVERVIEW_CAM.pos);
+      if (THREE.OrbitControls) {
+        controls = new THREE.OrbitControls(camera, canvasEl);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+        controls.minDistance = 2.6;
+        controls.maxDistance = 14.5;
+        controls.maxPolarAngle = Math.PI * 0.47;
+        controls.minPolarAngle = 0.18;
+        controls.target.set(...OVERVIEW_CAM.target);
+        controls.update();
+      }
+      raycaster = new THREE.Raycaster();
+      clock = new THREE.Clock();
+      buildScene();
 
-    // Sunlit workshop dust motes drifting under the sawtooth skylights
-    const dustCount = 96;
-    const dPos = new Float32Array(dustCount * 3);
-    for (let i = 0; i < dustCount; i++) {
-      dPos[i * 3] = (Math.random() - 0.5) * 14;
-      dPos[i * 3 + 1] = 1.2 + Math.random() * 4.5;
-      dPos[i * 3 + 2] = (Math.random() - 0.5) * 11;
-    }
-    const dGeo = new THREE.BufferGeometry();
-    dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
-    const dMat = new THREE.PointsMaterial({ color: 0xfef3c7, size: 0.065, transparent: true, opacity: 0.45, depthWrite: false });
-    labDustPoints = new THREE.Points(dGeo, dMat);
-    scene.add(labDustPoints);
+      // Sunlit workshop dust motes drifting under the sawtooth skylights
+      const dustCount = 96;
+      const dPos = new Float32Array(dustCount * 3);
+      for (let i = 0; i < dustCount; i++) {
+        dPos[i * 3] = (Math.random() - 0.5) * 14;
+        dPos[i * 3 + 1] = 1.2 + Math.random() * 4.5;
+        dPos[i * 3 + 2] = (Math.random() - 0.5) * 11;
+      }
+      const dGeo = new THREE.BufferGeometry();
+      dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+      const dMat = new THREE.PointsMaterial({ color: 0xfef3c7, size: 0.065, transparent: true, opacity: 0.45, depthWrite: false });
+      labDustPoints = new THREE.Points(dGeo, dMat);
+      scene.add(labDustPoints);
 
-    // Shared Game-Craft Enhancer: 6 Collectible 3D Lab Holocards, Diegetic Ring, Foley SFX, Trauma Shake
-    labGameEnhancer?.dispose?.();
-    labGameEnhancer = createInteriorGameEnhancer(THREE, {
-      hallId: 'sandbox',
-      hallLabel: 'Deneyap Atölyesi',
-      scene,
-      overlayEl,
-      ringRadius: 1.65,
-      ringY: 0.035,
-      proximityRadius: 2.9,
-      cardScale: 0.22,
-      enableCollectibles: false,
-      enableHud: false,
-      enableFocusRing: false,
-      enableSound: false,
-      prefersReducedMotion
-    });
+      // Shared Game-Craft Enhancer: 6 Collectible 3D Lab Holocards, Diegetic Ring, Foley SFX, Trauma Shake
+      labGameEnhancer?.dispose?.();
+      labGameEnhancer = createInteriorGameEnhancer(THREE, {
+        hallId: 'sandbox',
+        hallLabel: 'Deneyap Atölyesi',
+        scene,
+        overlayEl,
+        ringRadius: 1.65,
+        ringY: 0.035,
+        proximityRadius: 2.9,
+        cardScale: 0.22,
+        enableCollectibles: false,
+        enableHud: false,
+        enableFocusRing: false,
+        enableSound: false,
+        prefersReducedMotion
+      });
 
-    canvasEl.addEventListener('pointerdown', onPointerDown);
-    canvasEl.addEventListener('pointermove', onPointerMove);
-    canvasEl.addEventListener('pointerup', onPointerUp);
-    canvasEl.addEventListener('pointerleave', onPointerLeave);
-    canvasEl.addEventListener('webglcontextlost', onContextLost);
-    canvasEl.addEventListener('webglcontextrestored', onContextRestored);
-    window.addEventListener('resize', handleResize);
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObs = new ResizeObserver(handleResize);
-      resizeObs.observe(overlayEl);
+      canvasEl.addEventListener('pointerdown', onPointerDown);
+      canvasEl.addEventListener('pointermove', onPointerMove);
+      canvasEl.addEventListener('pointerup', onPointerUp);
+      canvasEl.addEventListener('pointerleave', onPointerLeave);
+      canvasEl.addEventListener('webglcontextlost', onContextLost);
+      canvasEl.addEventListener('webglcontextrestored', onContextRestored);
+      window.addEventListener('resize', handleResize);
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObs = new ResizeObserver(handleResize);
+        resizeObs.observe(overlayEl);
+      }
+      webglReady = true;
+    } catch (err) {
+      console.warn('Deneyap 3B WebGL başlatılamadı:', err);
+      webglReady = false;
+      if (overlayEl && !overlayEl.querySelector('.lab3d-webgl-fallback')) {
+        const msg = document.createElement('div');
+        msg.className = 'lab3d-webgl-fallback';
+        msg.setAttribute('role', 'alert');
+        msg.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0f172a;color:#e2e8f0;font:600 15px/1.5 system-ui,sans-serif;z-index:40;';
+        msg.textContent = '3B atölye görünümü bu cihazda başlatılamadı (WebGL desteği kullanılamıyor). Sayfayı yenileyebilir veya 2B deneyleri açabilirsiniz.';
+        overlayEl.appendChild(msg);
+      }
     }
-    webglReady = true;
   }
 
   function handleResize() {
@@ -1653,6 +1670,9 @@ export function createSandboxLab3D({
   function onPointerMove(ev) {
     if (Math.hypot(ev.clientX - ptrDownX, ev.clientY - ptrDownY) > 6) ptrMoved = true;
     if (ev.buttons > 0) return;
+    const now = performance.now();
+    if (now - lastHoverAt < 60) return;
+    lastHoverAt = now;
     const hit = pickStation(ev);
     if (hit !== hoveredStationId) {
       hoveredStationId = hit;
@@ -1686,6 +1706,10 @@ export function createSandboxLab3D({
 
   function onKeyUp(ev) {
     pressedKeys.delete(ev.code);
+  }
+
+  function onWindowBlur() {
+    pressedKeys.clear();
   }
 
   function onKeyDown(ev) {
@@ -1765,8 +1789,27 @@ export function createSandboxLab3D({
       const mag = Math.max(1, Math.hypot(fwdIn, sideIn));
       const dx = ((walkFwdVec.x * fwdIn + walkRightVec.x * sideIn) / mag) * speed * rawDt;
       const dz = ((walkFwdVec.z * fwdIn + walkRightVec.z * sideIn) / mag) * speed * rawDt;
-      const nx = Math.max(-7.6, Math.min(7.6, camera.position.x + dx));
-      const nz = Math.max(-6.4, Math.min(10.8, camera.position.z + dz));
+      let nx = Math.max(-7.6, Math.min(7.6, camera.position.x + dx));
+      let nz = Math.max(-5.3, Math.min(6.8, camera.position.z + dz));
+      const benchPads = [
+        [-3.9, -2.1, 1.35 + 0.45, 0.75 + 0.45],
+        [3.9, -2.1, 1.40 + 0.45, 1.05 + 0.45],
+        [-3.75, 1.9, 1.45 + 0.45, 0.75 + 0.45],
+        [3.8, 1.9, 1.25 + 0.45, 0.75 + 0.45],
+        [0, -0.35, 1.175 + 0.45, 0.675 + 0.45]
+      ];
+      for (const [bx, bz, hx, hz] of benchPads) {
+        const ox = nx - bx;
+        const oz = nz - bz;
+        if (Math.abs(ox) < hx && Math.abs(oz) < hz) {
+          const px = hx - Math.abs(ox);
+          const pz = hz - Math.abs(oz);
+          if (px < pz) nx = bx + (ox >= 0 ? hx : -hx);
+          else nz = bz + (oz >= 0 ? hz : -hz);
+        }
+      }
+      nx = Math.max(-7.6, Math.min(7.6, nx));
+      nz = Math.max(-5.3, Math.min(6.8, nz));
       const adx = nx - camera.position.x;
       const adz = nz - camera.position.z;
       camera.position.x = nx;
@@ -1863,7 +1906,11 @@ export function createSandboxLab3D({
       faradayMagnet.position.x = -0.08 + magOffsetX;
 
       const fm = computeFaradayEmf(state.faradayTurns, state.faradayFreq, state.faradayField, state.faradayPhase);
-      const instEmfV = state.faradayAuto ? fm.emfInstV : fm.emfPeakV * instNorm;
+      const fmRef = state.faradayAuto
+        ? fm
+        : computeFaradayEmf(state.faradayTurns, 1.5, state.faradayField, 0);
+      const peakRefV = Math.max(2.5, fmRef.emfPeakV);
+      const instEmfV = state.faradayAuto ? fm.emfInstV : fmRef.emfPeakV * instNorm;
       const instCurrA = instEmfV / fm.loadOhm;
       const instPowW = Math.abs(instEmfV * instCurrA);
       const glow = Math.min(1, Math.abs(instEmfV) / 4.2);
@@ -1875,13 +1922,17 @@ export function createSandboxLab3D({
         faradayRingMats[i].color.setHex(instEmfV >= 0 ? 0x10b981 : 0xf43f5e);
       }
       if (faradayNeedle) {
-        const targetAngle = Math.max(-0.98, Math.min(0.98, -(instEmfV / Math.max(2.5, fm.emfPeakV)) * 0.92));
+        const targetAngle = Math.max(-0.98, Math.min(0.98, -(instEmfV / peakRefV) * 0.92));
         faradayNeedle.rotation.z += (targetAngle - faradayNeedle.rotation.z) * Math.min(1, rawDt * 14);
       }
 
       if (dt > 0) {
-        faradayScopeHistory.shift();
-        faradayScopeHistory.push(Math.max(-1.2, Math.min(1.2, instEmfV / Math.max(2.5, fm.emfPeakV))));
+        faradayScopeAccum += dt;
+        while (faradayScopeAccum >= 0.02) {
+          faradayScopeAccum -= 0.02;
+          faradayScopeHistory.shift();
+          faradayScopeHistory.push(Math.max(-1.2, Math.min(1.2, instEmfV / peakRefV)));
+        }
       }
       if (activeStationId === 'faraday' && panelEl) {
         const eEl = panelEl.querySelector('#labFarEmf');
@@ -1892,6 +1943,15 @@ export function createSandboxLab3D({
         if (pEl) pEl.textContent = `${fmt(instPowW, 2)} W`;
         const scope = panelEl.querySelector('#labFaradayScope');
         if (scope) {
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const cssW = Math.max(120, Math.round(scope.clientWidth || scope.width || 280));
+          const cssH = Math.max(60, Math.round(scope.clientHeight || scope.height || 84));
+          const targetW = Math.round(cssW * dpr);
+          const targetH = Math.round(cssH * dpr);
+          if (scope.width !== targetW || scope.height !== targetH) {
+            scope.width = targetW;
+            scope.height = targetH;
+          }
           const ctx = scope.getContext('2d');
           if (ctx) {
             const w = scope.width;
@@ -1899,7 +1959,7 @@ export function createSandboxLab3D({
             ctx.fillStyle = '#09111f';
             ctx.fillRect(0, 0, w, h);
             ctx.strokeStyle = 'rgba(56,189,248,0.18)';
-            ctx.lineWidth = 1;
+            ctx.lineWidth = Math.max(1, dpr);
             ctx.beginPath();
             ctx.moveTo(0, h * 0.5);
             ctx.lineTo(w, h * 0.5);
@@ -1912,7 +1972,7 @@ export function createSandboxLab3D({
               else ctx.lineTo(x, y);
             }
             ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 2.2;
+            ctx.lineWidth = 2.2 * dpr;
             ctx.stroke();
           }
         }
@@ -1930,6 +1990,7 @@ export function createSandboxLab3D({
     openState = true;
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', onWindowBlur);
     initWebGL();
     handleResize();
     syncControlsUI();
@@ -1949,6 +2010,7 @@ export function createSandboxLab3D({
     openState = false;
     window.removeEventListener('keydown', onKeyDown, true);
     window.removeEventListener('keyup', onKeyUp, true);
+    window.removeEventListener('blur', onWindowBlur);
     pressedKeys.clear();
     if (animId) {
       cancelAnimationFrame(animId);

@@ -34,5 +34,5 @@ export function catalogueViewLabel(sim) {
 }
 
 export function catalogueMetadata(sim) {
-  return [`${sim.grade}. sınıf`, sim.theme, catalogueViewLabel(sim)].filter(Boolean).join(' · ');
+  return [`${sim.grade}. sınıf`, sim.theme].filter(Boolean).join(' · ');
 }

@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 9. Sınıf Ek Zenginleştirme / Derinleşme Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Zenginleştirme):
@@ -680,6 +681,7 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
       };
       drawRidge([[0,0.16],[0.15,0.34],[0.29,0.22],[0.46,0.40],[0.63,0.25],[0.79,0.36],[0.92,0.24],[1,0.30]], dark ? 'rgba(15, 36, 62, 0.72)' : 'rgba(100, 152, 198, 0.42)');
       drawRidge([[0,0.09],[0.12,0.19],[0.26,0.12],[0.41,0.24],[0.58,0.13],[0.74,0.22],[0.88,0.11],[1,0.17]], dark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(71, 126, 112, 0.40)');
+      studioArt.landscape(ctx,skyTL.x,skyTL.y,skyW,skyH,dark);
       // Subtle altitude grid reference ticks across left sky
       ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.10)' : 'rgba(15, 23, 42, 0.08)';
       ctx.lineWidth = 0.8;
@@ -818,13 +820,15 @@ export const GRADE9_ENRICHMENT_EXTRA_SIMS = [
         : craftKey === 'balsa_glider'
           ? clamp(68 + ar * 1.1, 74, 96)
           : clamp(64 + ar * 0.9, 68, 86);
-      const craftDrawn = drawSimSprite(ctx, craftKey, pGlider.x, pGlider.y, craftW, {
-        maxH: 54,
+      studioArt.pool(ctx,pGlider.x,skyBR.y-1,craftW*.49,5,'#172d38',.18);
+      const craftDrawn = craftKey==='glider' || drawSimSprite(ctx, craftKey, pGlider.x, pGlider.y, Math.min(craftW*1.65,skyW*.31), {
+        maxH: 88,
         angle: slopeAng - (aoa - 6) * 0.018,
         shadow: true,
         shadowBlur: 8,
         shadowOffsetY: 3
       });
+      if(craftKey==='glider')studioArt.glider(ctx,pGlider.x,pGlider.y,Math.min(craftW*1.65,skyW*.31),slopeAng-(aoa-6)*.018);
       if (!craftDrawn) {
         const wingSpan = clamp(18 + ar * 1.15, 22, 38);
         ctx.save();

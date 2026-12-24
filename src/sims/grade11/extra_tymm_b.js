@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — 11. Sınıf Ek Simülasyonlar B (Optik)
  * FİZ.11.3.1, FİZ.11.3.3, FİZ.11.3.6, FİZ.11.3.7, FİZ.11.3.8, FİZ.11.3.10
@@ -2000,6 +2001,14 @@ export const GRADE11_EXTRA_B = [
       ctx.lineWidth = 2.2;
       ctx.strokeRect(pCoreTL.x, pCoreTL.y, coreW, corePxH);
 
+      for(const d of [-1,1]){
+        for(let j=0;j<7;j++)studioArt.metal(ctx,(d<0?pCladTL.x:pCladBR.x)+d*(j*3-18),pCladTL.y-4,3,cladPxH+8,j===2);
+      }
+      for(const x of [pCladTL.x,pCladBR.x-15]){
+        studioArt.knurl(ctx,x,pCladTL.y-7,15,cladPxH*.18+7,true);
+        for(const y of [pCladTL.y+4,pCladBR.y-4])studioArt.collar(ctx,x+7,y,4,5);
+        studioArt.knurl(ctx,x,pCladBR.y-cladPxH*.18,15,cladPxH*.18+7,true);
+      }
       // Etched witness marks let the viewer compare contact points along the cable.
       ctx.strokeStyle = '#719491';
       ctx.lineWidth = 1.3;

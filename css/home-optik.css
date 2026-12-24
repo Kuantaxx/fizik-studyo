@@ -2592,10 +2592,32 @@
   overflow: hidden;
 }
 
+#tf7Home.campus-hybrid-home .unit-screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  background: var(--well);
+}
+
+#tf7Home.campus-hybrid-home .unit-canvas-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#tf7Home.campus-hybrid-home .unit-canvas-slot canvas.unit-canvas,
 #tf7Home.campus-hybrid-home .home-card-thumb canvas.unit-canvas {
   width: 100%;
   height: 100%;
+  object-fit: cover;
   display: block;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#tf7Home.campus-hybrid-home .home-card:hover .unit-canvas-slot canvas.unit-canvas {
+  transform: scale(1.035);
 }
 
 #tf7Home.campus-hybrid-home .home-card-body {

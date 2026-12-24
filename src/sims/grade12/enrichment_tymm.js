@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 12. Sınıf Zenginleştirme / Derinleşme Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Zenginleştirme):
@@ -1084,15 +1085,20 @@ export const GRADE12_ENRICHMENT_SIMS = [
       const iceY = evY + laneH + 12;
 
       const drawCarBadge = (bx, by, isEv) => {
-        const drawn = drawSimSprite(ctx, isEv ? 'ev_car' : 'sedan', bx + 38, by + 30, 74, {
-          maxH: 34,
+        // Both wheel contact lines sit on the examination bed. Leave
+        // space below it for the energy chart and above it for the roof.
+        const roadY=by+29;
+        const drawn = drawSimSprite(ctx, isEv ? 'ev_car' : 'sedan', bx + 48, roadY, 96, {
+          maxH: 42,
           anchorY: 'bottom',
           shadow: true,
           shadowBlur: 5,
           shadowOffsetY: 2
         });
+        studioArt.metal(ctx,bx-1,roadY,98,5);
+        if(drawn)studioArt.alloys(ctx,isEv?'ev_car':'sedan',bx+48,roadY,drawn.w,lanePhase(isEv)*34);
         if (!drawn) {
-          lab.drawCarPx(bx + 36, by + 26, 68, 30, {
+          lab.drawCarPx(bx + 48, roadY, 68, 30, {
             view: 'side',
             color: isEv ? '#0284c7' : '#d97706',
             powertrain: isEv ? 'ev' : 'ice',
@@ -1105,11 +1111,12 @@ export const GRADE12_ENRICHMENT_SIMS = [
 
       const drawSankeyLane = (y, isEv, title, accent, segments, netPct, usefulKwh, rangeKm, regenGain) => {
         drawCard(ctx, laneX, y, laneW, laneH, dark, { radius: 11, accent });
+        studioArt.pool(ctx,laneX+61,y+32,53,23,accent,.24);
         drawCarBadge(laneX + 14, y + 10, isEv);
         ctx.font = '700 12.2px "Outfit", sans-serif';
         ctx.fillStyle = dark ? '#f8fafc' : '#0f172a';
         ctx.textAlign = 'left';
-        ctx.fillText(title, laneX + 92, y + 25);
+        ctx.fillText(title, laneX + 118, y + 25);
 
         const meterW = clamp(laneW * 0.22, 132, 168);
         const barX = laneX + 16;

@@ -1,6 +1,7 @@
+import {echoBench} from './medical_models.js';
 import { rocketShell } from './apparatus_detail.js';
 import { solveVehicleEff } from '../sims/grade12/enrichment_tymm.js';
-import { waterRocketFrame } from '../sims/grade12/enrichment_tymm_extra.js';
+import { waterRocketFrame, solveUltrasound } from '../sims/grade12/enrichment_tymm_extra.js';
 /**
  * Bespoke 3D Apparatus Rigs — Enrichment (*-zengin) TYMM Experiments (Grades 11–12, 11 Rigs)
  */
@@ -12,6 +13,9 @@ import {
   makeRigCanvasTex, addFramedBoard3D, addMetricRail3D, addCoolingFinStack3D,
   addCollarMount3D, addTrussTower3D, addGlowingRing3D
 } from './rigs3d_helpers.js';
+
+// 20 cm spans the liquid column. The reflecting surface is the top of the insert.
+const interfaceY=depthCm=>2.154-.1*depthCm;
 
 function getRoot(vp) {
   return vp.simRoot || vp.scene;
@@ -299,7 +303,11 @@ function decorateEnrichBRig3D(vp, root, code) {
       g.strokeStyle = 'rgba(244,114,182,0.18)';
       for (let y = 18; y < h; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
       g.fillStyle = '#bae6fd'; g.font = 'bold 16px monospace';
-      for (let d = 4; d <= 16; d += 4) g.fillText(`${d} cm`, 10, (d / 18) * h);
+      for(let d=2;d<=18;d+=2){
+        const sy=(2.11-interfaceY(d))*h/2.06;
+        g.fillRect(0,sy,11,1.6);
+        g.fillText(`${d} cm`,15,sy+5);
+      }
     });
     if (tTex) {
       const bk = new THREE.Mesh(vp.track(new THREE.PlaneGeometry(2.26, 2.06)), customMat(vp, { map: tTex, roughness: 0.78 }));
@@ -311,10 +319,6 @@ function decorateEnrichBRig3D(vp, root, code) {
       p.position.set(sx, 1.09, sz);
       root.add(p);
     }
-    const cable = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.036, 0.042, 0.42, 12)), pbrMat(vp, 'knurledSteel'));
-    cable.position.set(-0.45, 2.94, 0);
-    root.add(cable);
-    addGlowingRing3D(vp, root, 0.34, 0.018, 0x14b8a6, 0.65, -0.45, 2.14, 0);
     const scTex = makeRigCanvasTex(vp, 256, 384, (g, w, h) => {
       g.fillStyle = '#03140c'; g.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(34,197,94,0.28)'; g.lineWidth = 1.5;
@@ -400,8 +404,8 @@ export function createTymmEnrichmentRig3DB(sim) {
       const datum = part([6.15, 0.017, 0.17], [0, 0.108, 0.65], pbrMat(vp, 'ruler'));
       datum.receiveShadow = true;
       const launcher = new THREE.Group();
-      const cart = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.68, 0.22, 0.52)), customMat(vp, { color: 0x0ea5e9, roughness: 0.35 }));
-      cart.position.y = 0.11;
+      const cart = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.68, 0.15, 0.46)), customMat(vp, { color: 0x0ea5e9, roughness: 0.35 }));
+      cart.position.y = 0.145;
       const barrel = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.065, 0.08, 0.62, 16)), pbrMat(vp, 'brass'));
       barrel.rotation.z = -Math.PI / 2;
       const pivot = new THREE.Group();
@@ -446,10 +450,10 @@ export function createTymmEnrichmentRig3DB(sim) {
       const baseY = 0.142;
       const time = Math.min(st.t || 0, tFlight);
       const height = t => baseY + ySc * Math.max(0, h0 + vy0 * t - 0.5 * CONST.g * t * t);
-      const left = xPos(Math.min(-8, cartEnd - 8));
-      const right = xPos(Math.max(8, cartEnd + 8));
+      const left = Math.min(xPos(Math.min(-8, cartEnd - 8)),xPos(Math.min(0,cartEnd))-.36);
+      const right = Math.max(xPos(Math.max(8, cartEnd + 8)),xPos(Math.max(0,cartEnd))+.36);
       c.rail.scale.x = right - left;
-      c.rail.position.set((left + right) / 2, baseY + h0 * ySc - 0.021, 0.26);
+      c.rail.position.set((left + right) / 2, baseY + h0 * ySc - 0.0225, 0.26);
       for (const {fraction, post} of c.stands) {
         post.visible = h0 > 0.2;
         post.scale.y = Math.max(0.02, h0 * ySc);
@@ -1089,6 +1093,22 @@ export function createTymmEnrichmentRig3DB(sim) {
       soil.position.set(-0.4, 0.69, 0);
       const topGrass = new THREE.Mesh(vp.track(new THREE.BoxGeometry(4.46, 0.06, 1.5)), customMat(vp, { color: 0x15803d, roughness: 0.85 }));
       topGrass.position.set(-0.4, 1.40, 0);
+      // Cross-section of the deposit beneath the search coil.
+      const strata = new Uint8Array(256*128*4);
+      let seed=39;
+      for(let y=0;y<128;y++)for(let x=0;x<256;x++){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const s=y+4*Math.sin(x*.072+y*.062)+1.6*Math.cos(x*.16);
+        const grain=seed/4294967296;
+        const q=.69+.23*grain+.08*Math.sin(s*.57);
+        strata.set([q*255,q*228,q*199,255],(y*256+x)*4);
+      }
+      const layer=vp.track(new THREE.DataTexture(strata,256,128));
+      layer.needsUpdate=true;
+      soil.material.map=layer;
+      topGrass.material.map=layer;
+      topGrass.material.bumpMap=layer;
+      topGrass.material.bumpScale=.016;
       const targetMat = customMat(vp, { color: 0xeab308, metalness: 0.88, roughness: 0.22 });
       const target = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.32, 0.32, 0.11, 24)), targetMat);
       target.position.set(-0.4, 0.72, 0);
@@ -1599,13 +1619,9 @@ export function createTymmEnrichmentRig3DB(sim) {
       const phantom = new THREE.Mesh(vp.track(new THREE.BoxGeometry(2.35, 2.15, 1.48)), phMat);
       phantom.position.set(-0.45, 1.08, 0);
       const targetMat = customMat(vp, { color: 0xf472b6, roughness: 0.32, metalness: 0.12 });
-      const target = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.86, 0.86, 0.12, 28)), targetMat);
-      target.position.set(-0.45, 1.05, 0);
-      const probe = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.18, 0.32, 0.62, 20)), customMat(vp, { color: 0xf8fafc, roughness: 0.25 }));
-      probe.position.set(-0.45, 2.45, 0);
-      const crystal = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 20)), customMat(vp, { color: 0x14b8a6, emissive: 0x14b8a6, emissiveIntensity: 0.6 }));
-      crystal.position.set(-0.45, 2.16, 0);
-      root.add(phantom, target, probe, crystal);
+      const target = echoBench(vp,root,targetMat);
+      target.position.set(-.45,1.05,0);
+      root.add(phantom,target);
       const rings = [];
       for (let i = 0; i < 3; i++) {
         const rm = customMat(vp, { color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.9, transparent: true, opacity: 0.8 });
@@ -1634,33 +1650,34 @@ export function createTymmEnrichmentRig3DB(sim) {
       const dCm = clamp(st.depthCm ?? 8, 2, 18);
       const z1 = clamp(st.zTissue ?? 1.6, 1.3, 2.0);
       const z2 = clamp(st.zTarget ?? 3.2, 1.4, 7.8);
-      const R = ((z2 - z1) / (z2 + z1)) ** 2;
-      const tUs = (2 * (dCm / 100) / 1540) * 1e6;
-      c.phase = ((st.t || 0) * (0.45 + fMHz * 0.04)) % 1;
-      c.phMat.opacity = 0.16 + ((z1 - 1.3) / 0.7) * 0.18;
-      const ty = 1.98 - ((dCm - 2) / 16) * 1.62;
-      c.target.position.y = ty;
+      const {rp,reflPct,tofUs,echoAmpPct}=solveUltrasound(fMHz,dCm,z1,z2);
+      c.phase=((st.t||0)*.85)%1;
+      c.phMat.opacity=.16+((z1-1.3)/.7)*.18;
+      const ty=interfaceY(dCm);
+      c.target.position.y=ty-.06;
       const zf = (z2 - 1.4) / 6.4;
       c.targetMat.color.setRGB(lerp(0.95, 0.96, zf), lerp(0.45, 0.94, zf), lerp(0.68, 0.86, zf));
       const spacing = 0.055 + (1 - (fMHz - 2) / 10) * 0.10;
       const downPhase = c.phase < 0.5 ? c.phase * 2 : 1;
       for (let i = 0; i < 3; i++) {
-        const y = lerp(2.12, ty + 0.08, downPhase) + (i - 1) * spacing;
+        const y = lerp(2.12, ty, downPhase) + (i - 1) * spacing;
         c.rings[i].visible = c.phase < 0.5 && y <= 2.12 && y >= ty;
         c.rings[i].position.set(-0.45, y, 0);
         c.rings[i].scale.setScalar(0.8 + downPhase * 0.75);
       }
-      c.echoRing.visible = c.phase >= 0.5;
+      c.echoRing.visible = rp>=1e-4 && c.phase>=.5;
       if (c.echoRing.visible) {
         const up = (c.phase - 0.5) * 2;
-        c.echoRing.position.set(-0.45, lerp(ty + 0.08, 2.12, up), 0);
+        c.echoRing.position.set(-0.45, lerp(ty,2.12,up), 0);
         c.echoRing.scale.setScalar(1.3 - up * 0.45);
-        c.echoMat.opacity = clamp(0.18 + R * 0.82, 0.18, 0.96);
+        c.echoMat.opacity = .16+.84*rp;
       }
-      const spW = clamp(0.12 + R * 1.05, 0.12, 1.16);
+      // A-mode indicates the returning pressure after two-way attenuation.
+      const spW=1.12*echoAmpPct/100;
+      c.echoSpike.visible=rp>=1e-4;
       c.echoSpike.scale.x = spW;
-      c.echoSpike.position.set(1.32 + spW * 0.5, ty, 0.08);
-      c.hud.show(`ULTRASON · f = ${fmt(fMHz, 1)} MHz`, `Yankı R = %${fmt(R * 100, 1)} · t = ${fmt(tUs, 1)} µs`, `Derinlik = ${fmt(dCm, 1)} cm · Z₂ = ${fmt(z2, 1)} MRayl`, '#14b8a6');
+      c.echoSpike.position.set(1.32+spW*.5,1.98-.1*dCm,.08);
+      c.hud.show(`ULTRASON · f = ${fmt(fMHz, 1)} MHz`, `Yankı R = %${fmt(reflPct, 1)} · t = ${fmt(tofUs, 1)} µs`, `Derinlik = ${fmt(dCm, 1)} cm · Z₂ = ${fmt(z2, 1)} MRayl`, '#14b8a6');
     });
   }
 

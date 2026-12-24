@@ -39,17 +39,6 @@ export function windTunnelWing(vp,wing) {
   for(const x of [-.44,.08,.55])rim('darkSteel',x,.012,1.12,.032,.012);
 }
 
-export function turbineRotor(vp,hub) {
-  const {profile,mount,T}=workshop(vp,hub);
-  const blade=[[-.029,.055],[-.066,.22],[-.036,.45],[.038,.87],[.078,.87],[.067,.33],[.026,.055]];
-  for(let i=0;i<3;i++){
-    const angle=i*2*Math.PI/3;
-    profile(0x367ba0,blade,.039,.09).rotation.z=angle;
-    profile(0xef5624,[[.029,.82],[.038,.87],[.078,.87],[.077,.82]],.041,.089).rotation.z=angle;
-  }
-  mount(new T.CylinderGeometry(.115,.115,.075,32),'steel',0,0,.116).rotation.x=Math.PI/2;
-}
-
 export function rocketShell(vp,rocket){
   const {rim,profile,box}=workshop(vp,rocket);
   for(let i=0;i<3;i++){
@@ -94,6 +83,29 @@ export function trackKerbs(vp,track){
 export function gridBuildings(vp,root,lit){
   const {box,T,mount}=workshop(vp,root);
   for(const x of [2.74,3.02])box('darkSteel',x,.25,.565,.028,.50,.026);
+  const roof=0x694537, plaster=0xccbdac;
+  box(plaster,3.15,.459,0,1.15,.918,1.05);
+  for(let i=0;i<10;i++){
+    const half=.649-i*.054;
+    const tile=new T.CylinderGeometry((half-.062)*Math.SQRT2,half*Math.SQRT2,.054,4);
+    mount(tile,i%3===0?0x89523e:roof,3.15,.966+i*.049,0).rotation.y=Math.PI/4;
+  }
+  box(roof,3.15,1.439,0,.251,.045,.251);
+  for(const d of [-1,1]){
+    box('darkSteel',3.15,.907,d*.61,1.298,.054,.059);
+    box('steel',3.15+d*.551,.447,.557,.028,.893,.032);
+    for(let j=0;j<3;j++)box('darkSteel',3.75,.422+j*.145,d*.251,.054,.009,.293);
+    for(const z of [-.28,.28]){
+      mount(new T.CylinderGeometry(.146,.15,.066,32),0xb34f38,-3.26,1.451,z);
+      mount(new T.CylinderGeometry(.118,.118,.008,32),0x172029,-3.26,1.569,z);
+    }
+    for(let j=0;j<9;j++)box('darkSteel',d*2.05+(j-4)*.057,.424,.347,.018,.536,.065);
+  }
+  for(let j=0;j<9;j++)box(0xb9aa9c,3.15,.083+j*.092,0,1.163,.009,1.062);
+  for(let j=0;j<13;j++)box(0x7d4e39,3.419,1.16+j*.024,-.22,.19,.022,.19);
+  box('darkSteel',3.419,1.481,-.22,.223,.045,.223);
+  box('darkSteel',3.419,1.513,-.22,.147,.029,.147);
+  for(let j=0;j<16;j++)box('steel',-3.603+j*.067,.227,.557,.018,.348,.018);
   box('darkSteel',2.88,.5,.57,.36,.042,.18);
   box('steel',2.88,.028,.634,.43,.055,.214);
   box('darkSteel',3.32,.54,.567,.026,.36,.024);

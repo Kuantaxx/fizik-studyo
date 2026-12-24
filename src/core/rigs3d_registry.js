@@ -2,6 +2,7 @@
  * Attach the grade-specific 3D rig when an experiment does not provide its own,
  * and mount a uniform compact benchtop telemetry console whenever a rig omits one.
  */
+import { buildStudioScene } from './studio_scenes.js';
 import { createStudioRig } from './rigs3d_studio.js';
 import { createSupplementaryRig3D } from './rigs3d_supplementary.js';
 import { createEnrichmentRig3D } from './rigs3d_enrichment.js';
@@ -20,6 +21,7 @@ const sharedKinematicsRigs = new Set([
 ]);
 
 const WRAPPED_3D = Symbol('studioTelemetryWrapped3D');
+const animationByRig = new WeakMap();
 const telemetryByViewport = new WeakMap();
 
 function wrapWithStudioTelemetry(sim, setupFn, updateFn, renderFn) {
@@ -28,6 +30,8 @@ function wrapWithStudioTelemetry(sim, setupFn, updateFn, renderFn) {
   const wrappedSetup = function wrappedSetup3D(vp, state) {
     const ctx = setupFn.call(this, vp, state);
     if (vp && typeof vp === 'object') {
+      const animate = buildStudioScene(sim,vp,ctx);
+      if (animate) { animationByRig.set(ctx,animate); animate(state); }
       const consoleObj = attachStudioTelemetryIfMissing(sim, vp, ctx, state);
       attachStudioEnvironmentIfMissing(sim, vp, ctx);
       if (consoleObj) telemetryByViewport.set(vp, consoleObj);
@@ -41,6 +45,7 @@ function wrapWithStudioTelemetry(sim, setupFn, updateFn, renderFn) {
   if (typeof updateFn === 'function') {
     sim.update3D = function wrappedUpdate3D(vp, ctx, state, dt) {
       const res = updateFn.call(this, vp, ctx, state, dt);
+      animationByRig.get(ctx)?.(state);
       telemetryByViewport.get(vp)?.update(state);
       return res;
     };
@@ -48,6 +53,7 @@ function wrapWithStudioTelemetry(sim, setupFn, updateFn, renderFn) {
   if (typeof renderFn === 'function') {
     sim.render3D = function wrappedRender3D(vp, ctx, state, dt) {
       const res = renderFn.call(this, vp, ctx, state, dt);
+      animationByRig.get(ctx)?.(state);
       telemetryByViewport.get(vp)?.update(state);
       return res;
     };

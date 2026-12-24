@@ -14,8 +14,8 @@ import { createVersionedStorage } from './city_store.js';
 
 export const INTERIOR_COLLECTIBLES = Object.freeze({
   tua: Object.freeze([
-    { id: 'tua-kepler', title: 'Kepler 3. Yasası', pos: [-2.6, 1.55, 3.8], color: '#38bdf8', fact: 'Yörünge periyodunun karesi, yarı büyük eksenin küpüyle orantılıdır (T² ∝ r³).' },
-    { id: 'tua-tsiolkovsky', title: 'Tsiolkovsky Roket Denklemi', pos: [-4.4, 1.55, 5.2], color: '#fb923c', fact: 'Δv = ve · ln(m0 / mf): Roket hızı egzoz hızı ve kütle oranına bağlıdır.' },
+    { id: 'tua-kepler', title: 'Kepler 3. Yasası', pos: [-2.6, 1.55, 3.8], color: '#38bdf8', fact: 'Güneş’ten uzaklaştıkça gezegenlerin yörünge dolanım süresi belirgin biçimde uzar.' },
+    { id: 'tua-tsiolkovsky', title: 'Roket İtkisi ve Kütle Oranı', pos: [-4.4, 1.55, 5.2], color: '#fb923c', fact: 'Roketin ulaşabileceği hız, egzoz gazının çıkış hızına ve yakıt kütlesinin oranına bağlıdır.' },
     { id: 'tua-eva', title: 'Uzay Yürüyüşü & Basınç', pos: [7.6, 1.55, -0.4], color: '#22d3ee', fact: 'Vakum ortamında EVA giysisi ~0,3 atm saf oksijen basıncıyla astronotu korur.' },
     { id: 'tua-orrery', title: 'Güneş Sistemi Rezonansı', pos: [-7.4, 1.55, -0.4], color: '#f59e0b', fact: 'İç gezegenler Güneş’e yakın oldukları için dış gezegenlerden çok daha hızlı dolanır.' },
     { id: 'tua-rover', title: 'Ay Regoliti & Çekim', pos: [-6.4, 1.55, 8.0], color: '#a78bfa', fact: 'Ay yüzeyinde g ≈ 1,62 m/s² olduğundan keşif araçları düşük ağırlıkla yüksek tork üretir.' },
@@ -30,18 +30,18 @@ export const INTERIOR_COLLECTIBLES = Object.freeze({
     { id: 'mus-biruni', title: 'El-Biruni Yerküre Ölçümü', pos: [-6.8, 2.25, -12.0], color: '#22d3ee', fact: 'Bir dağ zirvesinden ufuk açısını ölçerek Dünya’nın yarıçapını %1’den az hatayla hesapladı.' }
   ]),
   ty100: Object.freeze([
-    { id: 'ty-togg', title: 'Rejeneratif Frenleme', pos: [-4.6, 2.1, 14.5], color: '#0ea5e9', fact: 'Yavaşlama anında elektrik motoru jeneratöre dönüşerek kinetik enerjiyi bataryaya geri aktarır.' },
-    { id: 'ty-kaan', title: 'Süpersonik Mach Konisi', pos: [4.8, 2.25, 10.5], color: '#ef4444', fact: 'Ses hızının üstünde (M > 1) şok dalgası sin(α) = 1/M açılı bir Mach konisi oluşturur.' },
-    { id: 'ty-anadolu', title: 'Arşimet & Ski-Jump', pos: [-5.0, 2.15, 2.5], color: '#0284c7', fact: '12° eğimli kalkış rampası hava araçlarına kısa güvertede dikey hız bileşeni kazandırır.' },
-    { id: 'ty-akkuyu', title: 'Kontrollü Nükleer Fisyon', pos: [5.0, 2.15, -3.5], color: '#10b981', fact: 'U-235 çekirdeğinin bölünmesiyle açığa çıkan kütle enerjisi (E = mc²) buhar türbinlerini döndürür.' },
-    { id: 'ty-canakkale', title: 'Asma Köprü Parabolü', pos: [-4.8, 2.2, -10.5], color: '#f97316', fact: 'Düzgün yayılı yük altında ana askı kabloları parabolik eğri formunu alır (H = wL²/8f).' },
-    { id: 'ty-turksat', title: 'Yer Sabit Yörünge', pos: [4.8, 2.2, -16.5], color: '#8b5cf6', fact: '35.786 km irtifada uydu Dünya ile eş zamanlı dönerek sabit kapsama alanı sağlar.' }
+    { id: 'ty-togg', title: 'Rejeneratif Frenleme', pos: [-4.6, 2.1, 10.5], color: '#0ea5e9', fact: 'Yavaşlama anında elektrik motoru jeneratöre dönüşerek kinetik enerjiyi bataryaya geri aktarır.' },
+    { id: 'ty-kaan', title: 'Süpersonik Mach Konisi', pos: [4.8, 2.25, 7.2], color: '#ef4444', fact: 'Ses hızının üstünde uçan bir uçak, arkasında koni biçiminde bir şok dalgası oluşturur.' },
+    { id: 'ty-anadolu', title: 'Arşimet & Ski-Jump', pos: [-5.0, 2.15, 2.2], color: '#0284c7', fact: '12° eğimli kalkış rampası hava araçlarına kısa güvertede dikey hız bileşeni kazandırır.' },
+    { id: 'ty-akkuyu', title: 'Kontrollü Nükleer Fisyon', pos: [5.0, 2.15, -2.0], color: '#10b981', fact: 'Uranyum çekirdeklerinin bölünmesiyle açığa çıkan yüksek ısı enerjisi buhar türbinlerini döndürür.' },
+    { id: 'ty-canakkale', title: 'Asma Köprü Eğrisi', pos: [-4.8, 2.2, -5.6], color: '#f97316', fact: 'Tabliye yükünü dengeli taşıyan ana askı kabloları iki kule arasında zarif bir eğri oluşturur.' },
+    { id: 'ty-turksat', title: 'Yer Sabit Yörünge', pos: [4.8, 2.2, -7.8], color: '#8b5cf6', fact: '35.786 km irtifada uydu Dünya ile eş zamanlı dönerek sabit kapsama alanı sağlar.' }
   ]),
   sandbox: Object.freeze([
     { id: 'lab-pendulum', title: 'İzokronizm İlkesi', pos: [-5.1, 2.05, -2.1], color: '#059669', fact: 'Küçük genliklerde basit sarkacın periyodu kütleye değil, ip uzunluğuna ve g’ye bağlıdır.' },
     { id: 'lab-snell', title: 'Snell & Tam Yansıma', pos: [5.1, 2.05, -2.1], color: '#0284c7', fact: 'Çok yoğun ortamdan az yoğun ortama sınır açısından büyük açıyla gelen ışık tam yansıma yapar.' },
-    { id: 'lab-ramp', title: 'Eğik Düzlem Bileşenleri', pos: [-5.0, 2.0, 2.1], color: '#d97706', fact: 'Ağırlığın eğik düzleme paralel bileşeni m·g·sin(θ), dik normal bileşeni m·g·cos(θ)’dır.' },
-    { id: 'lab-hooke', title: 'Hooke Yasası & Enerji', pos: [5.0, 2.05, 2.1], color: '#7c3aed', fact: 'Bir yayı x kadar sıkıştırmak veya germek için depolanan esneklik enerjisi Ep = ½kx²’dir.' },
+    { id: 'lab-ramp', title: 'Eğik Düzlem Bileşenleri', pos: [-5.0, 2.0, 2.1], color: '#d97706', fact: 'Eğim arttıkça ağırlığın yüzeye paralel çekme etkisi büyür, yüzeye dik bastırma etkisi azalır.' },
+    { id: 'lab-hooke', title: 'Hooke Yasası & Esneklik', pos: [5.0, 2.05, 2.1], color: '#7c3aed', fact: 'Bir yay ne kadar fazla gerilir veya sıkıştırılırsa içinde depolanan esneklik enerjisi o kadar artar.' },
     { id: 'lab-board', title: 'Deneysel Doğruluk', pos: [0, 2.35, -5.2], color: '#0ea5e9', fact: 'Tekrarlı ölçümler rastgele hataları azaltır; bağımsız değişken tek tek değiştirilir.' },
     { id: 'lab-energy', title: 'Mekanik Enerji Korunumu', pos: [0, 1.95, 4.4], color: '#10b981', fact: 'Sürtünmesiz kapalı sistemlerde kinetik ve potansiyel enerjinin toplamı daima sabit kalır.' }
   ])
@@ -188,71 +188,79 @@ export function createInteriorGameEnhancer(THREE, {
   const trackGeo = (g) => { disposables.push(g); return g; };
   const trackMat = (m) => { disposables.push(m); return m; };
 
-  // 1. Floating 3D Knowledge Holocards
-  const cardCoreGeo = trackGeo(new THREE.OctahedronGeometry(cardScale, 0));
-  const cardHaloGeo = trackGeo(new THREE.TorusGeometry(cardScale * 1.55, cardScale * 0.09, 8, 24));
+  // 1. Floating 3D Knowledge Holocards (skip allocations when disabled)
   const cardEntries = [];
-
-  for (const item of items) {
-    const holder = new THREE.Group();
-    holder.position.set(item.pos[0], item.pos[1], item.pos[2]);
-    const coreMat = trackMat(new THREE.MeshStandardMaterial({
-      color: item.color,
-      emissive: item.color,
-      emissiveIntensity: 0.9,
-      roughness: 0.2,
-      metalness: 0.45
-    }));
-    const haloMat = trackMat(new THREE.MeshBasicMaterial({
-      color: item.color,
-      transparent: true,
-      opacity: 0.72,
-      blending: THREE.AdditiveBlending
-    }));
-    const core = new THREE.Mesh(cardCoreGeo, coreMat);
-    core.userData.interiorCardId = item.id;
-    const halo = new THREE.Mesh(cardHaloGeo, haloMat);
-    halo.rotation.x = Math.PI * 0.35;
-    holder.add(core, halo);
-    holder.visible = !collectedIds.has(item.id);
-    root.add(holder);
-    cardEntries.push({ item, holder, core, halo, baseY: item.pos[1] });
+  if (items.length > 0) {
+    const cardCoreGeo = trackGeo(new THREE.OctahedronGeometry(cardScale, 0));
+    const cardHaloGeo = trackGeo(new THREE.TorusGeometry(cardScale * 1.55, cardScale * 0.09, 8, 24));
+    for (const item of items) {
+      const holder = new THREE.Group();
+      holder.position.set(item.pos[0], item.pos[1], item.pos[2]);
+      const coreMat = trackMat(new THREE.MeshStandardMaterial({
+        color: item.color,
+        emissive: item.color,
+        emissiveIntensity: 0.9,
+        roughness: 0.2,
+        metalness: 0.45
+      }));
+      const haloMat = trackMat(new THREE.MeshBasicMaterial({
+        color: item.color,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending
+      }));
+      const core = new THREE.Mesh(cardCoreGeo, coreMat);
+      core.userData.interiorCardId = item.id;
+      const halo = new THREE.Mesh(cardHaloGeo, haloMat);
+      halo.rotation.x = Math.PI * 0.35;
+      holder.add(core, halo);
+      holder.visible = !collectedIds.has(item.id);
+      root.add(holder);
+      cardEntries.push({ item, holder, core, halo, baseY: item.pos[1] });
+    }
   }
 
-  // 2. Diegetic 3D Ground Focus Ring
-  const ringGroup = new THREE.Group();
-  const innerRingGeo = trackGeo(new THREE.RingGeometry(ringRadius * 0.86, ringRadius, 40));
-  innerRingGeo.rotateX(-Math.PI / 2);
-  const outerRingGeo = trackGeo(new THREE.RingGeometry(ringRadius * 1.12, ringRadius * 1.18, 40));
-  outerRingGeo.rotateX(-Math.PI / 2);
-  const innerRingMat = trackMat(new THREE.MeshBasicMaterial({
-    color: 0x38bdf8,
-    transparent: true,
-    opacity: 0,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
-  }));
-  const outerRingMat = trackMat(new THREE.MeshBasicMaterial({
-    color: 0x7dd3fc,
-    transparent: true,
-    opacity: 0,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending
-  }));
-  ringGroup.add(new THREE.Mesh(innerRingGeo, innerRingMat), new THREE.Mesh(outerRingGeo, outerRingMat));
-  ringGroup.position.set(0, ringY, 0);
-  ringGroup.visible = false;
-  root.add(ringGroup);
+  // 2. Diegetic 3D Ground Focus Ring (skip allocations when disabled)
+  let ringGroup = null;
+  let innerRingMat = null;
+  let outerRingMat = null;
+  if (enableFocusRing) {
+    ringGroup = new THREE.Group();
+    const innerRingGeo = trackGeo(new THREE.RingGeometry(ringRadius * 0.86, ringRadius, 40));
+    innerRingGeo.rotateX(-Math.PI / 2);
+    const outerRingGeo = trackGeo(new THREE.RingGeometry(ringRadius * 1.12, ringRadius * 1.18, 40));
+    outerRingGeo.rotateX(-Math.PI / 2);
+    innerRingMat = trackMat(new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    }));
+    outerRingMat = trackMat(new THREE.MeshBasicMaterial({
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    }));
+    ringGroup.add(new THREE.Mesh(innerRingGeo, innerRingMat), new THREE.Mesh(outerRingGeo, outerRingMat));
+    ringGroup.position.set(0, ringY, 0);
+    ringGroup.visible = false;
+    root.add(ringGroup);
+  }
 
   const ringTarget = new THREE.Vector3(0, ringY, 0);
   let ringActive = false;
   let ringOpacity = 0;
 
-  // 3. Trauma micro-shake state
+  // 3. Trauma micro-shake state (subtract previous offset to avoid permanent drift)
   let trauma = 0;
   let shakeTime = 0;
+  let lastShakeX = 0;
+  let lastShakeY = 0;
 
   // 4. Clean Floating HUD Badge & Toast mounted inside interior overlay
   let hudPillEl = null;
@@ -380,6 +388,7 @@ export function createInteriorGameEnhancer(THREE, {
     const x = Array.isArray(pos) ? pos[0] : pos.x;
     const z = Array.isArray(pos) ? pos[2] : pos.z;
     ringTarget.set(x || 0, ringY, z || 0);
+    if (!ringGroup) return;
     innerRingMat.color.setHex(accentHex || 0x38bdf8);
     outerRingMat.color.setHex(accentHex || 0x38bdf8);
     ringGroup.visible = true;
@@ -410,26 +419,36 @@ export function createInteriorGameEnhancer(THREE, {
     }
 
     // Animate diegetic ground focus ring
-    const targetOp = ringActive ? 1 : 0;
-    ringOpacity += (targetOp - ringOpacity) * Math.min(1, dt * 9);
-    if (ringOpacity > 0.01) {
-      ringGroup.visible = true;
-      ringGroup.position.lerp(ringTarget, Math.min(1, dt * 11));
-      const pulse = 1 + (reduced ? 0 : Math.sin(elapsed * 4.0) * 0.035);
-      ringGroup.scale.setScalar(pulse);
-      innerRingMat.opacity = ringOpacity * 0.52;
-      outerRingMat.opacity = ringOpacity * 0.28;
-    } else {
-      ringGroup.visible = false;
+    if (ringGroup) {
+      const targetOp = ringActive ? 1 : 0;
+      ringOpacity += (targetOp - ringOpacity) * Math.min(1, dt * 9);
+      if (ringOpacity > 0.01) {
+        ringGroup.visible = true;
+        ringGroup.position.lerp(ringTarget, Math.min(1, dt * 11));
+        const pulse = 1 + (reduced ? 0 : Math.sin(elapsed * 4.0) * 0.035);
+        ringGroup.scale.setScalar(pulse);
+        innerRingMat.opacity = ringOpacity * 0.52;
+        outerRingMat.opacity = ringOpacity * 0.28;
+      } else {
+        ringGroup.visible = false;
+      }
     }
 
-    // Apply decaying trauma micro-shake on top of camera pose
+    // Apply decaying trauma micro-shake without permanent camera drift
+    if (camera?.position && (lastShakeX !== 0 || lastShakeY !== 0)) {
+      camera.position.x -= lastShakeX;
+      camera.position.y -= lastShakeY;
+      lastShakeX = 0;
+      lastShakeY = 0;
+    }
     if (trauma > 0.001 && !reduced && camera?.position) {
       trauma = Math.max(0, trauma - 1.45 * dt);
       shakeTime += dt * 36;
       const amp = trauma * trauma * 0.095;
-      camera.position.x += Math.sin(shakeTime * 1.7) * amp;
-      camera.position.y += Math.cos(shakeTime * 2.3) * amp * 0.75;
+      lastShakeX = Math.sin(shakeTime * 1.7) * amp;
+      lastShakeY = Math.cos(shakeTime * 2.3) * amp * 0.75;
+      camera.position.x += lastShakeX;
+      camera.position.y += lastShakeY;
     } else if (reduced) {
       trauma = 0;
     }

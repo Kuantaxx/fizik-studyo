@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 9. Sınıf Destekleme (Rehberli Pekiştirme) Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Destekleme):
@@ -1307,33 +1308,48 @@ export const GRADE9_SUPPORT_SIMS = [
       const padB = compact ? 28 : 34;
       const plotW = Math.max(80, boardW - padL - padR);
       const plotH = Math.max(60, boardH - padT - padB);
-      const pxPerM = Math.min(plotW / 86, plotH / 66);
-      const ox = boardX + padL + (plotW - 86 * pxPerM) * 0.35;
-      const oy = boardY + boardH - padB - (plotH - 66 * pxPerM) * 0.25;
+      // Keep the projection fixed while dragging the endpoint.
+      const fieldX=80, fieldY=60;
+      const pxPerM = Math.min(plotW / (fieldX+6), plotH / (fieldY+6));
+      const ox = boardX + padL + (plotW - (fieldX+6) * pxPerM) * 0.5;
+      const oy = boardY + boardH - padB - (plotH - (fieldY+6) * pxPerM) * 0.5;
       const toPt = (mx, my) => ({ x: ox + mx * pxPerM, y: oy - my * pxPerM });
+      studioArt.surface(ctx,'grass',ox,oy-fieldY*pxPerM,fieldX*pxPerM,fieldY*pxPerM,.38);
+      ctx.save();
+      ctx.strokeStyle=dark?'#b8f5d8ad':'#315d4e73';
+      ctx.lineWidth=1.3;
+      ctx.strokeRect(ox,oy-fieldY*pxPerM,fieldX*pxPerM,fieldY*pxPerM);
+      for(const sign of [-1,1]){
+        for(let i=0;i<=fieldX;i+=2){
+          const edge=sign<0?oy:oy-fieldY*pxPerM;
+          ctx.fillStyle=dark?'#fff7da':'#345647';
+          ctx.fillRect(ox+i*pxPerM,edge,1,sign*(i%10===0?6:2));
+        }
+      }
+      ctx.restore();
 
       // Crisp calibrated grid lines & axes inside board
       ctx.save();
       ctx.strokeStyle = dark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.10)';
       ctx.lineWidth = 1;
-      for (let gx = 0; gx <= 80; gx += 20) {
+      for (let gx = 0; gx <= fieldX; gx += compact ? 20 : 10) {
         const p0 = toPt(gx, 0);
-        const p1 = toPt(gx, 60);
+        const p1 = toPt(gx, fieldY);
         ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
         ctx.fillStyle = c.textMuted;
         drawRichText(ctx, `${gx}`, p0.x, p0.y + 13, compact ? 8 : 9, '600', 'center');
       }
-      for (let gy = 0; gy <= 60; gy += 20) {
+      for (let gy = 0; gy <= fieldY; gy += compact ? 20 : 10) {
         const p0 = toPt(0, gy);
-        const p1 = toPt(80, gy);
+        const p1 = toPt(fieldX, gy);
         ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
         if (gy > 0) {
           ctx.fillStyle = c.textMuted;
           drawRichText(ctx, `${gy}`, p0.x - 14, p0.y, compact ? 8 : 9, '600', 'right');
         }
       }
-      const pXEnd = toPt(84, 0);
-      const pYEnd = toPt(0, 64);
+      const pXEnd = toPt(fieldX+4, 0);
+      const pYEnd = toPt(0, fieldY+4);
       drawArrowPx(ctx, ox, oy, pXEnd.x, pXEnd.y, dark ? '#64748b' : '#475569', 1.6, 5.5);
       drawArrowPx(ctx, ox, oy, pYEnd.x, pYEnd.y, dark ? '#64748b' : '#475569', 1.6, 5.5);
       ctx.fillStyle = c.textMuted;
@@ -1481,17 +1497,7 @@ export const GRADE9_SUPPORT_SIMS = [
         drawContactShadow(ctx, 0, 3, 14 * uScale, 9 * uScale, 0.42);
         const rw = 24 * uScale;
         const rh = 15 * uScale;
-        // 4 rubber tires
-        ctx.fillStyle = '#0f172a';
-        for (const tx of [-rw * 0.32, rw * 0.32]) {
-          for (const ty of [-rh * 0.56, rh * 0.56]) {
-            ctx.beginPath(); ctx.roundRect(tx - 4 * uScale, ty - 2 * uScale, 8 * uScale, 4 * uScale, 1.5); ctx.fill();
-          }
-        }
-        // Bolted rover chassis
-        drawMetalRect(ctx, -rw * 0.5, -rh * 0.5, rw, rh, { tone: 'steel', dir: 'v', radius: 4 });
-        ctx.fillStyle = PALETTE.amber;
-        ctx.beginPath(); ctx.roundRect(-rw * 0.34, -rh * 0.32, rw * 0.68, rh * 0.64, 2.5); ctx.fill();
+        studioArt.rover(ctx,rw,rh);
         // Forward headlight cone
         const headG = ctx.createLinearGradient(rw * 0.5, 0, rw * 0.5 + 16 * uScale, 0);
         headG.addColorStop(0, 'rgba(254,240,138,0.65)');

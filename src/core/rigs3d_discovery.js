@@ -1,3 +1,5 @@
+import {objectTools,carTrim} from './studio_objects.js';
+import { fabrication, coachwork } from './studio_fabrication.js';
 import { clamp } from './math.js';
 import { WORLDS, ASTRO_TARGETS, LAMP_RGB, PIGMENT_RGB } from '../sims/grade9/physics_six_worlds.js';
 import { DEVICES_912, CAREER_CARDS_914, CLASSIFY_CASES_912, SCIENTISTS_ALT,
@@ -247,15 +249,57 @@ function devices(k){
     const light=mat(0x3ac9ff,1,0.6);
     let positions,animate=()=>{};
     if(id===0){
+      const phone=objectTools(fabrication(k.vp));
+      const shell=phone.mesh(root,metal,phone.shell([[-.221,0,0],[-.22,.686,1.222],[-.192,.754,1.278],[-.135,.771,1.302],[-.028,.771,1.302],[.022,.75,1.28],[.024,0,0]],.14),0,1.33,0);
+      shell.rotation.x=Math.PI/2;
+      for(const d of [-1,1]){
+        phone.box(root,metal,d*.765,1.81,0,.037,.295,.057);
+        phone.box(root,ink,d*.702,1.33,.108,.028,2.46,.032);
+        for(let i=0;i<9;i++)phone.cyl(root,ink,d*(.192+i*.044),.029,-.106,.013,.031);
+      }
+      for(let i=0;i<6;i++){
+        const x=-.59+i*.026;
+        phone.pipe(root,0xc78944,.004,[x,2.06,.18],[x,1.923,.18],[x+.193,1.805,.18]);
+      }
+      for(const x of [-.35,0,.35]){
+        phone.spun(root,metal,x,2.23,.314,[[.089,-.074],[.137,-.079],[.147,-.033],[.146,.01],[.138,.032],[.104,.048],[.091,.044],[.089,-.074]],'z');
+        phone.hoop(root,dark,x,2.23,.359,.103,.007);
+        phone.cyl(root,ink,x,2.23,.334,.096,.022,'z');
+        for(const a of [0,1,2,3,4,5,6,7]){
+          const vane=phone.group(root,x,2.23,.35);vane.rotation.z=a*Math.PI/4;
+          phone.box(vane,0x2a3948,.059,.012,0,.038,.051,.003).rotation.z=.34;
+        }
+      }
+      phone.box(root,brass,.314,1.61,.227,.263,.338,.042);
+      for(let i=0;i<9;i++)phone.box(root,dark,.314,1.47+i*.034,.252,.215,.016,.018);
+
+      repeat(11,i=>box(root,brass,.61,.48+i*.144,.184,.072,.034,.035));
       box(root,ink,0,1.33,0,1.47,2.55,0.22);
       box(root,0x116458,0,1.33,0.14,1.31,2.37,0.063);
       for(const x of [-0.35,0,0.35]){
         cyl(root,brass,x,2.23,0.205,0.15,0.13,'z');
         cyl(root,dark,x,2.23,0.295,0.12,0.1,'z');
       }
+      for(const x of [-.35,0,.35]){
+        ring(root,metal,x,2.23,.345,.107,.009);
+        ball(root,mat(0x176289,.68),x,2.23,.344,.091).scale.z=.25;
+        ball(root,ivory,x-.032,2.267,.367,.012);
+      }
+      for(let j=0;j<12;j++){
+        box(root,brass,-.524+j*.093,1.284,.182,.029,.065,.015);
+        box(root,ink,-.524+j*.093,.193,.178,.065,.082,.017);
+      }
       box(root,dark,-0.23,1.63,0.27,0.53,0.52,0.12);
       repeat(11,i=>box(root,brass,-0.46+i*0.046,1.63,0.25,0.015,0.67,0.045));
-      box(root,light,0,0.77,0.26,1.12,0.9,0.16);
+      const pack=phone.group(root,0,.77,.267);pack.rotation.x=Math.PI/2;
+      phone.mesh(pack,metal,phone.shell([[-.072,0,0],[-.07,.561,.451],[.036,.565,.456],[.066,.537,.423],[.068,0,0]],.16));
+      phone.box(root,0x163348,0,.77,.339,1.058,.819,.011);
+      phone.box(root,light,0,.77,.347,.919,.076,.01);
+      for(let i=0;i<9;i++){
+        phone.box(root,0x445966,-.41+i*.102,.549,.35,.072,.15,.008);
+        phone.box(root,0x587285,-.186,1.116-.02*i,.35,.539,.007,.004);
+      }
+      for(const x of [-.466,.466])phone.box(root,brass,x,1.236,.232,.088,.113,.047);
       repeat(4,i=>ring(root,brass,0.37,1.63,0.245,0.08+i*0.036,0.014));
       positions=[[-0.36,2.21,0.41],[-0.26,1.61,0.42],[0,0.72,0.4],[0.39,1.61,0.39]];
     }else if(id===1){
@@ -299,20 +343,12 @@ function devices(k){
       positions=id===3?[[0,1.32,0.39],[1.06,2,-0.63],[-0.9,2,-0.62],[-1.1,0.65,0.8]]:
         [[0,0.59,1.12],[0,1.3,0.48],[-1.45,1.35,0.23],[1.43,1.35,0.23]];
     }else if(id===4){
-      box(root,metal,0,0.67,0,4.64,0.37,1.48);
-      box(root,glass,0,1.18,0,3.58,0.72,1.38);
-      box(root,light,0,0.65,0.79,2.05,0.24,0.16);
-      box(root,ink,-0.48,1.04,0.25,0.82,0.29,0.71);
-      cyl(root,brass,1.37,1.07,0.3,0.27,0.74,'z');
-      box(root,glass,0,1.72,0,1.98,0.42,1.23);
-      box(root,metal,0,1.98,0,2.03,0.074,1.22);
-      for(const side of [-1,1]) {
-        for(const z of [-0.61,0.61])segment(root,dark,0.037,[side*1.1,1.96,z],[side*1.71,1.41,z]);
-        box(root,ivory,side*2.25,0.93,0,0.15,0.14,1.26);
-      }
-      for(const x of [-1.6,1.6])for(const z of [-0.79,0.79]){
-        cyl(root,dark,x,0.47,z,0.47,0.28,'z');
-        cyl(root,brass,x,0.47,z,0.26,0.3,'z');
+      const shop=fabrication(k.vp);
+      carTrim(shop,coachwork(shop,root,5.25,0x2d8499,true),0x2d8499,true);
+      for (const d of [-1,1]) {
+        const hub=group(root,d*1.39,.49,1.06);
+        ring(hub,metal,0,0,0,.28,.032);
+        for(let i=0;i<6;i++)ring(hub,brass,0,.24+.051*i,-.25,.095,.014,'y');
       }
       positions=[[-1.6,0.51,1],[0,0.62,0.92],[1.38,1.13,0.88],[-0.49,1.28,0.64]];
     }else{
@@ -484,14 +520,175 @@ function scientists(k){
   });
 }
 
+function makePbrCanvasTex(T, vp, w, h, drawFn, srgb = true) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  drawFn(c.getContext('2d'), w, h);
+  const tex = vp.track(new T.CanvasTexture(c));
+  if (srgb && T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makePbrEarth(kit, x, y, z, r) {
+  const { root, group, T, vp } = kit;
+  const g = group(root, x, y, z);
+  const landPolys = [
+    [[-165, 65], [-130, 70], [-82, 63], [-60, 46], [-80, 26], [-98, 18], [-112, 28], [-126, 48], [-148, 60]],
+    [[-80, 10], [-60, 8], [-36, -8], [-46, -28], [-66, -53], [-74, -40], [-81, -6]],
+    [[-52, 61], [-42, 81], [-18, 76], [-32, 62]],
+    [[-9, 37], [2, 51], [14, 58], [28, 70], [44, 65], [40, 48], [26, 42], [14, 44], [2, 42]],
+    [[-16, 16], [-6, 35], [12, 34], [33, 31], [44, 12], [50, 10], [38, -16], [22, -34], [14, -22], [8, 4], [-8, 6]],
+    [[26, 41], [44, 65], [105, 73], [168, 66], [142, 48], [122, 38], [120, 22], [102, 10], [92, 22], [78, 8], [67, 25], [52, 26], [36, 36]],
+    [[114, -22], [136, -12], [153, -26], [146, -38], [120, -34]]
+  ];
+  const drawPoly = (ctx, pts, W, H) => {
+    ctx.beginPath();
+    pts.forEach(([lon, lat], i) => {
+      const px = ((lon + 180) / 360) * W, py = ((90 - lat) / 180) * H;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+  };
+  const albedo = makePbrCanvasTex(T, vp, 512, 256, (ctx, W, H) => {
+    const sea = ctx.createLinearGradient(0, 0, 0, H);
+    sea.addColorStop(0, '#092042'); sea.addColorStop(0.25, '#0b3563'); sea.addColorStop(0.5, '#0a4a78'); sea.addColorStop(0.75, '#0b3563'); sea.addColorStop(1, '#092042');
+    ctx.fillStyle = sea; ctx.fillRect(0, 0, W, H);
+    const ice = ctx.createLinearGradient(0, 0, 0, 20);
+    ice.addColorStop(0, '#eef6ff'); ice.addColorStop(1, 'rgba(238,246,255,0)');
+    ctx.fillStyle = ice; ctx.fillRect(0, 0, W, 20);
+    ctx.fillStyle = '#dcebf7'; ctx.fillRect(0, H - 14, W, 14);
+    const fills = ['#2d6f4e', '#286446', '#dce8f2', '#357d58', '#5c7f4f', '#387554', '#867e4f'];
+    landPolys.forEach((pts, idx) => {
+      drawPoly(ctx, pts, W, H);
+      ctx.strokeStyle = 'rgba(42,175,196,0.38)'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.fillStyle = fills[idx]; ctx.fill();
+    });
+    drawPoly(ctx, [[-10, 28], [28, 30], [32, 16], [-10, 18]], W, H);
+    ctx.fillStyle = 'rgba(198,162,102,0.58)'; ctx.fill();
+    drawPoly(ctx, [[26, 41.8], [44.5, 41.3], [44.2, 37.1], [35.8, 36.2], [27.2, 36.8]], W, H);
+    ctx.fillStyle = '#e11d48'; ctx.fill();
+    ctx.strokeStyle = '#f0c47a'; ctx.lineWidth = 1.4; ctx.stroke();
+  }, true);
+  const rough = makePbrCanvasTex(T, vp, 256, 128, (ctx, W, H) => {
+    ctx.fillStyle = '#383838'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#d4d4d4';
+    landPolys.forEach(pts => { drawPoly(ctx, pts, W, H); ctx.fill(); });
+  }, false);
+  const night = makePbrCanvasTex(T, vp, 256, 128, (ctx, W, H) => {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    [[29, 41], [32.8, 39.9], [2.3, 48.8], [13.4, 52.5], [-0.1, 51.5], [31.2, 30], [77.2, 28.6], [116.4, 39.9], [139.7, 35.7], [-74, 40.7], [-118, 34]].forEach(([lon, lat]) => {
+      const px = ((lon + 180) / 360) * W, py = ((90 - lat) / 180) * H;
+      const gr = ctx.createRadialGradient(px, py, 0.5, px, py, 5.5);
+      gr.addColorStop(0, 'rgba(255,214,138,0.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(px, py, 5.5, 0, tau); ctx.fill();
+    });
+  }, true);
+  const clouds = makePbrCanvasTex(T, vp, 512, 256, (ctx, W, H) => {
+    ctx.clearRect(0, 0, W, H);
+    let sd = 42;
+    const rn = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 0; i < 85; i++) {
+      const cx = rn() * W, cy = 20 + rn() * (H - 40), rx = 16 + rn() * 44, ry = 5 + rn() * 12;
+      const gr = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
+      gr.addColorStop(0, 'rgba(248,252,255,0.48)'); gr.addColorStop(1, 'rgba(248,252,255,0)');
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx);
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, rx, 0, tau); ctx.fill(); ctx.restore();
+    }
+  }, true);
+  const surfMat = vp.track(new T.MeshStandardMaterial({
+    map: albedo, roughnessMap: rough, emissive: 0xffd28a, emissiveMap: night, emissiveIntensity: 0.62, roughness: 0.85, metalness: 0.14
+  }));
+  const cloudMat = vp.track(new T.MeshStandardMaterial({ map: clouds, transparent: true, opacity: 0.56, depthWrite: false, roughness: 0.92 }));
+  const atmoMat = vp.track(new T.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.18, side: T.BackSide, depthWrite: false }));
+  const sphere = kit.mesh(g, vp.track(new T.SphereGeometry(r, 42, 28)), surfMat, 0, 0, 0);
+  const cloudMesh = kit.mesh(g, vp.track(new T.SphereGeometry(r * 1.024, 36, 24)), cloudMat, 0, 0, 0);
+  kit.mesh(g, vp.track(new T.SphereGeometry(r * 1.085, 32, 20)), atmoMat, 0, 0, 0);
+  g.userData.spin = (ph) => { sphere.rotation.y = ph * 0.18; cloudMesh.rotation.y = ph * 0.24; };
+  return g;
+}
+
+function makePbrMars(kit, x, y, z, r) {
+  const { root, group, T, vp } = kit;
+  const g = group(root, x, y, z);
+  const albedo = makePbrCanvasTex(T, vp, 512, 256, (ctx, W, H) => {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#e8dfd5'); bg.addColorStop(0.08, '#c26036'); bg.addColorStop(0.5, '#b84c27'); bg.addColorStop(0.92, '#a84422'); bg.addColorStop(1, '#e8dfd5');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    let sd = 313;
+    const rn = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 0; i < 40; i++) {
+      const mx = rn() * W, my = 24 + rn() * (H - 48), mr = 14 + rn() * 44;
+      const gr = ctx.createRadialGradient(mx, my, 2, mx, my, mr);
+      gr.addColorStop(0, i % 3 === 0 ? 'rgba(84,32,18,0.42)' : 'rgba(222,126,74,0.28)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(mx, my, mr, 0, tau); ctx.fill();
+    }
+    // Valles Marineris canyon scar
+    ctx.strokeStyle = 'rgba(66,24,12,0.65)'; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(W * 0.24, H * 0.54); ctx.quadraticCurveTo(W * 0.36, H * 0.58, W * 0.48, H * 0.52); ctx.stroke();
+    for (let i = 0; i < 55; i++) {
+      const cx = rn() * W, cy = 22 + rn() * (H - 44), cr = 1.8 + rn() * 6.5;
+      ctx.fillStyle = 'rgba(64,22,10,0.34)'; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, tau); ctx.fill();
+      ctx.strokeStyle = 'rgba(244,174,132,0.32)'; ctx.lineWidth = 0.9; ctx.stroke();
+    }
+  }, true);
+  const bump = makePbrCanvasTex(T, vp, 256, 128, (ctx, W, H) => {
+    ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, W, H);
+    let sd = 313;
+    const rn = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 0; i < 55; i++) {
+      const cx = rn() * W, cy = 12 + rn() * (H - 24), cr = 1.5 + rn() * 5;
+      ctx.fillStyle = '#404040'; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, tau); ctx.fill();
+      ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 1; ctx.stroke();
+    }
+  }, false);
+  const mMat = vp.track(new T.MeshStandardMaterial({ map: albedo, bumpMap: bump, bumpScale: 0.015, roughness: 0.88, metalness: 0.06 }));
+  const halo = vp.track(new T.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.16, side: T.BackSide, depthWrite: false }));
+  const sphere = kit.mesh(g, vp.track(new T.SphereGeometry(r, 36, 24)), mMat, 0, 0, 0);
+  kit.mesh(g, vp.track(new T.SphereGeometry(r * 1.075, 28, 18)), halo, 0, 0, 0);
+  g.userData.spin = (ph) => { sphere.rotation.y = ph * 0.14; };
+  return g;
+}
+
+function makeDetailedSatellite(kit, scale = 1) {
+  const { root, group, box, cyl, T, vp, metal, cyan } = kit;
+  const g = group(root, 0, 0, 0);
+  g.scale.setScalar(scale);
+  const goldFoil = vp.track(new T.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.90, roughness: 0.26 }));
+  const solarTex = makePbrCanvasTex(T, vp, 256, 128, (ctx, W, H) => {
+    ctx.fillStyle = '#0c234a'; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(186,230,253,0.48)'; ctx.lineWidth = 1.5;
+    for (let x = 0; x <= W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y <= H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(240,196,122,0.55)'; ctx.lineWidth = 2;
+    ctx.strokeRect(2, 2, W - 4, H - 4);
+  }, true);
+  const solarMat = vp.track(new T.MeshStandardMaterial({ map: solarTex, metalness: 0.42, roughness: 0.22 }));
+  box(g, goldFoil, 0, 0, 0, 0.88, 0.88, 0.80);
+  cyl(g, metal, 0, 0, 0, 0.055, 3.25, 'x');
+  for (const side of [-1, 1]) {
+    box(g, solarMat, side * 1.48, 0, 0, 1.62, 0.84, 0.055);
+  }
+  // High-gain parabolic dish + feed horn + optical star tracker
+  kit.mesh(g, vp.track(new T.CylinderGeometry(0.42, 0.08, 0.14, 24)), metal, 0, 0.62, 0);
+  cyl(g, goldFoil, 0, 0.72, 0, 0.04, 0.18);
+  cyl(g, metal, 0, 0, 0.48, 0.22, 0.22, 'z');
+  cyl(g, cyan, 0, 0, 0.60, 0.14, 0.04, 'z');
+  return g;
+}
+
 function missions(k){
   return stations(k,s=>s.activeScreen==='career'?'career':Number(s.missionIdx),(kit,id)=>{
-    const {root,box,ring,ball,cyl,segment,pedestal,label,mat,cyan,amber,brass,ink,dark,metal,ivory,glass}=kit;
+    const {root,group,box,ring,ball,cyl,segment,pedestal,label,mat,cyan,amber,brass,ink,dark,metal,ivory,glass,T,vp}=kit;
     if(id==='career'){
       const prompt=label(root,0,2.2,0,5.6,0.96,3);
       const keys=repeat(4,i=>{
         const x=i%2?1.43:-1.43,y=i<2?1.27:0.42;
         const obj=box(root,ink,x,y,0,2.77,0.8,0.26);
+        box(root,brass,x,y+0.41,0,2.79,0.03,0.28);
         const text=label(root,x,y,0.15,2.69,0.7,3,true);
         kit.button(obj,'Yanıt '+('ABCD'[i]),s=>chooseCareer(s,i));
         return {obj,text};
@@ -509,77 +706,165 @@ function missions(k){
     let update;
     kit.board(root,5.84,2.72,-1.26);
     if(id===0){
-      pedestal(root,-2.12,0,1.26);
-      const dish=cyl(root,metal,-2.12,1.29,0,0.28,0.4,'x',0.71);
-      const echo=ball(root,amber,0,1.35,0,0.085);
-      const axis=segment(root,cyan,0.013);
+      // ASELSAN: Ultra-realistic AESA Phased-Array Radar Tower + 3 Airborne Jet/UAV Targets
+      const gunmetal=vp.track(new T.MeshStandardMaterial({color:0x2b3646,metalness:0.74,roughness:0.28}));
+      const titanium=vp.track(new T.MeshStandardMaterial({color:0x8fa0b5,metalness:0.68,roughness:0.26}));
+      const aesaTex=makePbrCanvasTex(T,vp,256,256,(ctx,W,H)=>{
+        ctx.fillStyle='#1c2532';ctx.fillRect(0,0,W,H);
+        for(let gx=16;gx<W;gx+=16)for(let gy=16;gy<H;gy+=16){
+          ctx.fillStyle=(gx+gy)%32===0?'#d4a359':'#64748b';
+          ctx.beginPath();ctx.arc(gx,gy,4.2,0,tau);ctx.fill();
+        }
+        ctx.strokeStyle='#e2b878';ctx.lineWidth=6;ctx.strokeRect(4,4,W-8,H-8);
+      },true);
+      const aesaFace=vp.track(new T.MeshStandardMaterial({map:aesaTex,metalness:0.78,roughness:0.24}));
+      pedestal(root,-2.12,0,1.02);
+      cyl(root,gunmetal,-2.12,1.08,0,0.34,0.22);
+      const turret=group(root,-2.12,1.42,0);
+      box(turret,gunmetal,0,0,0,0.24,0.68,0.72);
+      box(turret,aesaFace,0.13,0.02,0,0.04,0.62,0.66);
+      for(let f=-2;f<=2;f++)box(turret,titanium,-0.15,f*0.12,0,0.06,0.04,0.58);
+      const mount=objectTools(fabrication(vp));
+      mount.spun(turret,titanium,0,-.371,0,[[.096,-.104],[.279,-.103],[.292,-.052],[.28,-.029],[.187,-.016],[.148,.038],[.094,.058]]);
+      for(const d of [-1,1]){
+        mount.box(turret,gunmetal,0,0,d*.372,.28,.66,.033);
+        mount.cyl(turret,titanium,0,0,d*.397,.116,.047,'z');
+        mount.cyl(turret,gunmetal,0,0,d*.426,.086,.021,'z',.071,8);
+        mount.pipe(turret,gunmetal,.024,[0,-.372,d*.157],[-.117,-.356,d*.401],[0,-.033,d*.409]);
+        for(let j=0;j<5;j++)mount.box(turret,titanium,.162,.316*d,-.28+j*.14,.019,.035,.118);
+      }
+      const beacon=ball(turret,cyan,0,0.42,0,0.055);
+      // Volumetric radar scan cone + pulse rings
+      const coneMat=vp.track(new T.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:0.13,side:T.DoubleSide,depthWrite:false}));
+      const scanCone=kit.mesh(root,vp.track(new T.ConeGeometry(0.68,1,28,1,true)),coneMat,-1.81,1.42,0);
+      scanCone.rotation.z=Math.PI/2;
+      const echo=ball(root,amber,0,1.42,0,0.08);
+      const axis=segment(root,cyan,0.014);
       axis.name='axis';
-      const targets=[110,185,260].map(d=>{
-        const x=-1.81+d*0.014;
-        const post=box(root,dark,x,1.28,0,0.08,0.67,0.53);
-        pedestal(root,x,0,0.97);
-        return {post,d};
+      const targets=[110,185,260].map((d,ti)=>{
+        const x=-1.81+d*0.014, y=1.32+ti*0.14;
+        const craft=group(root,x,y,0);
+        const bodyMat=vp.track(new T.MeshStandardMaterial({color:0x475569,metalness:0.66,roughness:0.30}));
+        cyl(craft,bodyMat,0,0,0,0.048,0.44,'x');
+        kit.mesh(craft,vp.track(new T.ConeGeometry(0.048,0.14,14)),bodyMat,-0.29,0,0).rotation.z=Math.PI/2;
+        box(craft,bodyMat,0.02,0,0,0.16,0.016,0.54);
+        box(craft,bodyMat,0.18,0.07,0,0.10,0.13,0.018);
+        const halo=ring(craft,amber,0,0,0,0.26,0.015,'y');
+        return {craft,bodyMat,halo,d,y,ti};
       });
       update=s=>{
-        dish.rotation.x=s.phase*1.7;
+        turret.rotation.y=Math.sin(s.phase*1.1)*0.24;
+        beacon.scale.setScalar(0.9+0.25*Math.sin(s.phase*5));
         const range=s.radarKm*0.014;
-        axis.setEnds([-1.81,1.35,0],[-1.81+range,1.35,0]);
+        axis.setEnds([-1.81,1.42,0],[-1.81+range,1.42,0]);
+        scanCone.scale.set(1,range,1);
+        scanCone.position.x=-1.81+range*0.5;
         echo.position.x=-1.81+range*(1-Math.abs((s.phase*300/s.radarKm)%2-1));
-        targets.forEach(({post,d})=>post.material=d<=s.radarKm?amber:dark);
+        targets.forEach(({craft,bodyMat,halo,d,y,ti})=>{
+          const locked=d<=s.radarKm;
+          craft.position.y=y+Math.sin(s.phase*1.8+ti)*0.045;
+          bodyMat.color.setHex(locked?0xf59e0b:0x475569);
+          bodyMat.emissive.setHex(locked?0x78350f:0x000000);
+          halo.visible=locked;
+          halo.rotation.z=s.phase*1.6;
+        });
       };
     }else if(id===1){
-      for(const x of [-1.88,1.88]){
-        pedestal(root,x,0,1.39);
-        cyl(root,ink,x,1.39,0,0.39,0.83,'x');
-        ring(root,brass,x,1.39,0,0.395,0.04,'x');
+      // TÜBİTAK UME: Ultra-realistic Optical Breadboard Table + UHV Atomic Clock Chamber + Laser Lattice
+      const steelTex=makePbrCanvasTex(T,vp,512,256,(ctx,W,H)=>{
+        ctx.fillStyle='#cbd5e1';ctx.fillRect(0,0,W,H);
+        ctx.fillStyle='#475569';
+        for(let gx=16;gx<W;gx+=24)for(let gy=16;gy<H;gy+=24){ctx.beginPath();ctx.arc(gx,gy,3,0,tau);ctx.fill();}
+      },true);
+      const tableMat=vp.track(new T.MeshStandardMaterial({map:steelTex,metalness:0.72,roughness:0.28}));
+      const copperMat=vp.track(new T.MeshStandardMaterial({color:0xd98a4a,metalness:0.86,roughness:0.22}));
+      const quartzMat=vp.track(new T.MeshStandardMaterial({color:0xdbeafe,transparent:true,opacity:0.28,roughness:0.08,metalness:0.12}));
+      box(root,tableMat,0,0.78,0,4.6,0.14,1.55);
+      for(const lx of [-1.95,1.95])for(const lz of [-0.55,0.55])cyl(root,dark,lx,0.38,lz,0.075,0.76);
+      for(const x of [-1.72,1.72]){
+        cyl(root,ink,x,1.42,0,0.32,0.72,'x');
+        ring(root,brass,x,1.42,0,0.36,0.036,'x');
+        cyl(root,metal,x,1.08,0,0.09,0.52);
       }
-      cyl(root,glass,0,1.39,0,0.56,2.16,'x');
-      const light=mat(0xfd454c,1,0.6);
-      const beam=segment(root,light,0.032,[-1.58,1.39,0],[1.58,1.39,0]);
+      cyl(root,quartzMat,0,1.42,0,0.52,2.10,'x');
+      for(const cx of [-0.62,-0.22,0.22,0.62])ring(root,copperMat,cx,1.42,0,0.58,0.042,'x');
+      const laserMat=vp.track(new T.MeshStandardMaterial({color:0xff3b5c,emissive:0xff2a4b,emissiveIntensity:1.1,roughness:0.2}));
+      const beam=segment(root,laserMat,0.028,[-1.48,1.42,0],[1.48,1.42,0]);
       beam.name='beam';
-      const atoms=repeat(23,()=>ball(root,cyan,0,0,0,0.047));
+      const beamGlow=segment(root,vp.track(new T.MeshBasicMaterial({color:0xff7b93,transparent:true,opacity:0.28})),0.085,[-1.48,1.42,0],[1.48,1.42,0]);
+      const atoms=repeat(28,()=>ball(root,cyan,0,0,0,0.042));
       update=s=>{
-        beam.material.emissiveIntensity=s.laserPower/60;
+        const pwr=s.laserPower/60;
+        // The beam encodes the selected power. Ambient spill belongs to the halo.
+        beam.material.emissiveIntensity=pwr;
+        beamGlow.material.opacity=0.14+pwr*0.18;
+        const spread=Math.max(0.06,0.44*(1-s.laserPower/125));
         atoms.forEach((p,i)=>{
-          const a=i*2.4+s.phase*(110-s.laserPower)*0.034;
-          p.position.set((i-11)*0.079,1.39+0.43*Math.sin(a),0.31*Math.cos(a));
+          const a=i*2.4+s.phase*(115-s.laserPower)*0.032;
+          p.position.set((i-13.5)*0.068,1.42+spread*Math.sin(a),spread*0.72*Math.cos(a));
         });
       };
     }else if(id===2){
-      const plate=box(root,metal,0,1.27,0,1,2.49,1.42);
+      // TENMAK: Ultra-realistic Radiation Shielding Vault Bench + Layered Lead/Boron Block + Detector
+      const leadMat=vp.track(new T.MeshStandardMaterial({color:0x4b5563,metalness:0.82,roughness:0.32}));
+      const boronTrim=vp.track(new T.MeshStandardMaterial({color:0xe2b878,metalness:0.78,roughness:0.24}));
+      const warnTex=makePbrCanvasTex(T,vp,256,256,(ctx,W,H)=>{
+        ctx.fillStyle='#1e293b';ctx.fillRect(0,0,W,H);
+        ctx.fillStyle='#f59e0b';ctx.fillRect(0,0,W,28);ctx.fillRect(0,H-28,W,28);
+        ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(128,128,62,0,tau);ctx.fill();
+        ctx.fillStyle='#0f172a';ctx.beginPath();ctx.arc(128,128,16,0,tau);ctx.fill();
+        for(let i=0;i<3;i++){
+          ctx.beginPath();ctx.moveTo(128,128);ctx.arc(128,128,54,i*tau/3+0.18,i*tau/3+1.15);ctx.closePath();ctx.fill();
+        }
+      },true);
+      const warnMat=vp.track(new T.MeshStandardMaterial({map:warnTex,roughness:0.42,metalness:0.35}));
+      box(root,dark,0,0.62,0,4.8,0.14,1.45);
+      for(const rz of [-0.52,0.52])box(root,metal,0,0.72,rz,4.5,0.045,0.05);
+      const plate=box(root,leadMat,0,1.42,0,1,1.62,1.22);
       plate.name='plate';
-      for(const x of [-2.22,2.22]){
-        pedestal(root,x,0,1.25);
-        cyl(root,ink,x,1.25,0,0.57,0.46,'x');
-      }
-      const rays=repeat(9,i=>segment(root,amber,0.011,[-2,0.89+0.09*i,0],[0,0.89+0.09*i,0]));
-      const passed=repeat(9,i=>segment(root,mat(0x5defd6,0.6,0.6),0.014,[0,0.89+0.09*i,0],[2,0.89+0.09*i,0]));
+      const plateFrame=box(root,boronTrim,0,0.78,0,1.08,0.14,1.30);
+      // Left isotope collimator + right scintillation detector
+      box(root,warnMat,-2.12,1.38,0,0.56,0.88,0.88);
+      cyl(root,metal,-1.78,1.38,0,0.18,0.18,'x');
+      cyl(root,ink,2.08,1.38,0,0.36,0.58,'x');
+      const detRing=ring(root,cyan,1.76,1.38,0,0.34,0.036,'x');
+      const rays=repeat(9,i=>segment(root,amber,0.013,[-1.72,1.02+0.09*i,0],[0,1.02+0.09*i,0]));
+      const passed=repeat(9,i=>segment(root,vp.track(new T.MeshBasicMaterial({color:0x34d399,transparent:true,opacity:0.7})),0.015,[0,1.02+0.09*i,0],[1.78,1.02+0.09*i,0]));
       update=(s,m)=>{
         plate.visible=s.shieldMm>0;
-        plate.scale.x=s.shieldMm*0.019;
+        plateFrame.visible=s.shieldMm>0;
+        // Keep the same 0.019 scene units per mm all the way down to zero.
+        // At zero thickness the incident and transmitted rays meet.
+        plate.scale.x=s.shieldMm*.019;
+        plateFrame.scale.x=plate.scale.x+0.08;
+        const ratio=m.plot.point.y/100;
+        detRing.material=ratio<0.35?cyan:amber;
         passed.forEach((p,i)=>{
-          const y=0.89+0.09*i;
-          p.material.opacity=m.plot.point.y/100;
-          p.setEnds([plate.scale.x/2,y,0],[2,y,0]);
-          rays[i].setEnds([-2,y,0],[-plate.scale.x/2,y,0]);
+          const y=1.02+0.09*i;
+          p.material.opacity=ratio;
+          p.setEnds([plate.scale.x*0.5,y,0],[1.78,y,0]);
+          rays[i].setEnds([-1.72,y,0],[-plate.scale.x*0.5,y,0]);
         });
       };
     }else if(id===3||id===5){
-      globe(kit,0,1.36,0,0.67,0x174b99);
+      // TUA & ESA: Ultra-realistic PBR Earth + High-Detail Gold-Foil Satellites + Glowing Orbit Rings
+      const earth=makePbrEarth(kit,0,1.36,0,0.68);
       const navigation=id===5;
+      const orbitMat=vp.track(new T.MeshBasicMaterial({color:navigation?0x60a5fa:0xe2b878,transparent:true,opacity:0.55}));
       const planes=repeat(navigation?3:1,i=>{
-        const orbit=ring(root,metal,0,1.36,0,1,0.009);
+        const orbit=ring(root,orbitMat,0,1.36,0,1,0.011);
         orbit.name='orbit';
         if(navigation) orbit.rotation.set(Math.acos(0.54),0,(1-i)*0.52,'ZXY');
-        const sat=satellite(kit,0,0,0,0.157);
+        const sat=makeDetailedSatellite(kit,0.175);
         sat.name='satellite';
-        const link=segment(root,cyan,0.009);
+        const link=segment(root,cyan,0.010);
         return {orbit,sat,link};
       });
       update=s=>{
+        earth.userData.spin?.(s.phase);
         planes.forEach(({orbit,sat,link},i)=>{
           const {radius,angle}=missionOrbit(navigation?s.galileoKm:s.orbitKm,s.phase,navigation,i);
-          const r=0.67*radius;
+          const r=0.68*radius;
           orbit.scale.setScalar(r);
           sat.position.set(r*Math.cos(angle),-r*Math.sin(angle),0).applyQuaternion(orbit.quaternion).add(orbit.position);
           sat.quaternion.copy(orbit.quaternion);
@@ -588,31 +873,86 @@ function missions(k){
         });
       };
     }else if(id===4){
-      globe(kit,-2,1.3,0,0.62,0x1857ae);
-      const mars=globe(kit,2,1.3,0,0.35,0xbb4721);
+      // NASA: Mirror-Polished 24K Gold JWST + Ultra-Realistic PBR Earth & Mars + Deep-Space Optical Link
+      const gold24k=vp.track(new T.MeshStandardMaterial({color:0xf4c44e,metalness:0.96,roughness:0.12}));
+      const kaptonMat=vp.track(new T.MeshStandardMaterial({color:0xd8dee9,metalness:0.86,roughness:0.18}));
+      const scope=group(root,-1.18,2.14,.26);
+      scope.rotation.y=.32;
+      cyl(scope,ink,0,0,-.065,.41,.065,'z');
+      cyl(scope,metal,0,-.36,-.205,.104,.45);
+      for(const d of [-1,1]){
+        segment(scope,metal,.012,[0,-.27,-.21],[d*.553,-.482,.081]);
+        segment(scope,ink,.012,[0,-.27,-.21],[0,-.482,d*.542]);
+      }
+      for(let q=-2;q<=2;q++)for(let j=-2;j<=2;j++){
+        if(Math.abs(q+j)>2||(!j&&!q))continue;
+        const mirror=kit.mesh(scope,vp.track(new T.CylinderGeometry(.109,.109,.036,6)),gold24k,.189*(q+j*.5),.164*j,0);
+        mirror.rotation.x=Math.PI/2;
+        cyl(scope,ink,mirror.position.x,mirror.position.y,-.041,.065,.068,'z');
+      }
+      // Tensioned foil on the five-layer sunshield. Keep an air gap between sheets.
+      const skin=objectTools(fabrication(vp));
+      for(let j=0;j<5;j++){
+        const sheet=skin.shell([[-.654,.013,.006],[-.398,.473,.006],[.012,.709,.006],[.32,.492,.006],[.688,.031,.006]],.13);
+        const pos=sheet.getAttribute('position');
+        for(let i=0;i<pos.count;i++){
+          const x=pos.getX(i),z=pos.getY(i);
+          pos.setZ(i,pos.getZ(i)-.083*x*x-.038*z*z-.005*Math.cos(x*35));
+        }
+        pos.needsUpdate=true;sheet.computeVertexNormals();
+        skin.mesh(scope,j%2?kaptonMat:ivory,sheet,0,-.506-j*.031,.08).rotation.x=Math.PI/2;
+      }
+      for(const a of [0,2.094,-2.094])segment(scope,ink,.012,[.43*Math.sin(a),.43*Math.cos(a),0],[0,0,.44]);
+      const optics=objectTools(fabrication(vp));
+      optics.spun(scope,gold24k,0,0,.44,[[0,-.043],[.036,-.039],[.064,-.024],[.073,.021],[.059,.039],[0,.041]],'z');
+      optics.rim(scope,0,0,.472,.067);
+      for(const d of [-1,1]){
+        optics.pipe(scope,metal,.01,[d*.316,-.28,-.078],[d*.229,-.388,-.112],[d*.304,-.489,.033]);
+        optics.cyl(scope,ink,d*.337,-.546,.124,.022,.205);
+      }
+      const earth=makePbrEarth(kit,-2.02,1.26,0,0.62);
+      const mars=makePbrMars(kit,2.0,1.26,0,0.36);
       mars.name='mars';
-      const beam=segment(root,metal,0.012);
+      const beam=segment(root,vp.track(new T.MeshBasicMaterial({color:0x60a5fa,transparent:true,opacity:0.42})),0.013);
       beam.name='beam';
-      const signals=repeat(3,()=>ball(root,amber,0,1.3,0,0.057));
+      const signals=repeat(4,()=>ball(root,amber,0,1.26,0,0.056));
       update=s=>{
+        earth.userData.spin?.(s.phase);
+        mars.userData.spin?.(s.phase);
+        scope.rotation.z=Math.sin(s.phase*0.4)*0.05;
         mars.position.x=-0.85+s.marsDistMkm*0.008;
-        beam.setEnds([-1.38,1.3,0],[mars.position.x-0.35,1.3,0]);
-        signals.forEach((p,i)=>p.position.x=-1.38+(mars.position.x+1.03)*((s.phase*0.42+i/3)%1));
+        beam.setEnds([-1.40,1.26,0],[mars.position.x-0.36,1.26,0]);
+        signals.forEach((p,i)=>p.position.x=-1.40+(mars.position.x+1.04)*((s.phase*0.42+i/4)%1));
       };
     }else{
-      for(const r of [0.42,0.83,1.21])ring(root,r===1.21?brass:metal,0,1.4,0,r,0.043);
-      for(const x of [-1.97,1.97]){
-        cyl(root,dark,x,1.4,-0.11,0.21,1.38,'x');
-        pedestal(root,x,0,1.4);
+      // CERN: Cutaway CMS/ATLAS Detector Barrel + Superconducting Dipole Pipes + Helical Particle Tracks
+      const cryoBlue=vp.track(new T.MeshStandardMaterial({color:0x1d4ed8,metalness:0.62,roughness:0.28}));
+      const ecalGold=vp.track(new T.MeshStandardMaterial({color:0xe2b878,metalness:0.86,roughness:0.20}));
+      const hcalSteel=vp.track(new T.MeshStandardMaterial({color:0x64748b,metalness:0.76,roughness:0.28}));
+      ring(root,ecalGold,0,1.4,0,0.44,0.048);
+      ring(root,hcalSteel,0,1.4,0,0.84,0.068);
+      ring(root,brass,0,1.4,0,1.24,0.055);
+      for(let r=0;r<12;r++){
+        const ang=r*tau/12;
+        const rib=box(root,hcalSteel,Math.cos(ang)*1.04,1.4+Math.sin(ang)*1.04,0,0.38,0.048,0.22);
+        rib.rotation.z=ang;
       }
-      const tracks=repeat(52,i=>segment(root,[amber,cyan,ivory][i%3],0.01));
+      for(const x of [-1.97,1.97]){
+        cyl(root,cryoBlue,x,1.4,-0.08,0.22,1.44,'x');
+        ring(root,metal,x*0.66,1.4,-0.08,0.27,0.036,'x');
+        pedestal(root,x,0,1.38);
+      }
+      const vertexCore=ball(root,vp.track(new T.MeshBasicMaterial({color:0xfef08a})),0,1.4,0,0.085);
+      const tracks=repeat(52,i=>segment(root,[amber,cyan,ivory][i%3],0.011));
       tracks.forEach(p=>p.name="track");
       update=(s,m)=>{
         const n=Number(m.row[2]);
+        vertexCore.scale.setScalar(0.85+0.35*Math.abs(Math.sin(s.phase*4.5)));
         tracks.forEach((p,i)=>{
           p.visible=i<n;if(!p.visible)return;
-          const a=i*tau/n+s.phase*0.28,r=0.4+0.71*Math.abs(Math.sin(i*1.39));
-          p.setEnds([0,1.4,0],[r*Math.cos(a),1.4+r*Math.sin(a),0.3*Math.sin(i)]);
+          const a=i*tau/n+s.phase*0.28,r=0.42+0.74*Math.abs(Math.sin(i*1.39));
+          const curveZ=0.34*Math.sin(i*1.7+s.phase*0.9);
+          p.setEnds([0,1.4,0],[r*Math.cos(a),1.4+r*Math.sin(a),curveZ]);
         });
       };
     }

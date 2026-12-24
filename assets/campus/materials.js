@@ -1,12 +1,15 @@
 import {addSprays} from './foliage.js'
 import {addAtaturkMonument} from './monument.js'
-export const campusEnv={night:{value:0},time:{value:0},monumentGlow:null,monumentLamps:null,monumentLight:null,monumentMaterials:null}
+export const campusEnv={night:{value:0},time:{value:0},reflectionsEnabled:true,monumentGlow:null,monumentLamps:null,monumentLight:null,monumentMaterials:null,exhibitionMaterials:null,exhibitionBollards:null}
 const T=window.THREE
 const loader=new T.TextureLoader()
+const cubeTargets=[]
+const loadedTextures=[]
 async function tile(name){
  const t=await loader.loadAsync('./'+name+'.webp')
  t.wrapS=t.wrapT=T.RepeatWrapping
  t.anisotropy=4
+ loadedTextures.push(t)
  return t
 }
 async function scans(){
@@ -15,6 +18,7 @@ async function scans(){
   const t=await loader.loadAsync('./scans/'+name+'.jpg')
   t.wrapS=t.wrapT=T.RepeatWrapping
   t.anisotropy=6
+  loadedTextures.push(t)
   return [key,{value:t}]
  })))
 }
@@ -23,25 +27,34 @@ const plazaProbe={value:null},entryProbe={value:null},valleyProbe={value:null}
 export function captureCampus(renderer,scene,sky){
  if(plazaProbe.value)return
  const probes=[]
+ const prevShadows=renderer.shadowMap.enabled
+ const prevSkyPos=sky.position.clone()
+ renderer.shadowMap.enabled=false
  for(const coords of [[0,8,33],[130,7,101],[368,9,28]]){
-  const cube=new T.WebGLCubeRenderTarget(512,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+  const cube=new T.WebGLCubeRenderTarget(128,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
   const probe=new T.CubeCamera(.4,2100,cube)
   probe.position.set(...coords)
   sky.position.copy(probe.position)
   probe.update(renderer,scene)
+  cubeTargets.push(cube)
   probes.push(cube.texture)
  }
+ sky.position.copy(prevSkyPos)
+ renderer.shadowMap.enabled=prevShadows
  plazaProbe.value=probes[0]
  entryProbe.value=probes[1]
  valleyProbe.value=probes[2]
  if(campusEnv.monumentMaterials){
   for(const m of campusEnv.monumentMaterials){m.envMap=probes[0];m.needsUpdate=true}
  }
+ if(campusEnv.exhibitionMaterials){
+  for(const m of campusEnv.exhibitionMaterials){m.envMap=probes[0];m.needsUpdate=true}
+ }
 }
-const facadeMirror=new T.WebGLRenderTarget(1024,640)
+const facadeMirror=new T.WebGLRenderTarget(512,320)
 const facadeMatrix=new T.Matrix4()
 const frontPlane=new T.Plane(new T.Vector3(0,0,1),-93.02)
-const mirror=new T.WebGLRenderTarget(1024,640)
+const mirror=new T.WebGLRenderTarget(512,320)
 const eye=new T.PerspectiveCamera(),reflectionMatrix=new T.Matrix4()
 const waterline=new T.Plane(new T.Vector3(0,1,0),0)
 const common=`
@@ -68,10 +81,17 @@ vec3 bump(vec3 point,vec3 n,float height){
 }
 `
 const land=`
- vec3 axis=abs(normalize(cross(dFdx(posW),dFdy(posW))));
+ vec3 rawN=cross(dFdx(posW),dFdy(posW));
+ vec3 axis=abs(rawN/max(1e-6,length(rawN)));
  vec3 weight=pow(axis,vec3(5.));
- weight/=dot(weight,vec3(1.));
+ weight/=max(1e-6,dot(weight,vec3(1.)));
  vec3 p=posW;
+ #if defined(Woodland)
+ if(salt(floor(p.xz*7.+p.y*4.))>.89)discard;
+ #elif defined(Canopy) && defined(CampusCrown)
+ float coverage=smoothstep(135.,440.,distance(p,cameraPosition))*.85;
+ if(salt(floor(p.xz*16.+p.y*8.))>coverage) discard;
+ #endif
  vec3 t=texture2D(strata,p.yz/12.).rgb*weight.x+texture2D(strata,p.zx/12.).rgb*weight.y+texture2D(strata,p.xy/12.).rgb*weight.z;
  vec2 uv=p.xz+p.y*vec2(.54,.91);
  vec3 micro=texture2D(strata,uv*.39).rgb;
@@ -84,7 +104,6 @@ const land=`
  relief=.63*rock.r+.21*t.b;
  #elif defined(Woodland)
  float needle=texture2D(strata,uv*.49).r;
- if(salt(floor(p.xz*7.+p.y*4.))>.89)discard;
  diffuseColor.rgb*=clamp(4.*needle+2.4*t.b-2.01,.17,2.1);
  relief=.36*needle;
  #elif defined(Campus) && defined(Bark)
@@ -99,10 +118,6 @@ const land=`
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.068,.075,.023),smoothstep(.69,.87,t.b)*weight.y*wet*.8);
  relief=.61*t.g+.13*micro.r+.19*layers;
  #elif defined(Canopy)
- #ifdef CampusCrown
- float coverage=smoothstep(135.,440.,distance(p,cameraPosition))*.85;
- if(salt(floor(p.xz*16.+p.y*8.))>coverage) discard;
- #endif
  float tufts=texture2D(strata,uv*.83).r;
  diffuseColor.rgb*=clamp(3.3*micro.r+2.8*tufts-2.12,.14,1.8);
  diffuseColor.rgb*=vec3(.86,1.07,.86);
@@ -229,7 +244,9 @@ const land=`
  diffuseColor.rgb=mix(vec3(.019,.218,.244),vec3(.69,.94,.96),foam*(1.-axis.y*.79));
  relief=.013*spray.b;
  #elif defined(Windows)
- vec3 ray=reflect(normalize(p-cameraPosition),normalize(cross(dFdx(p),dFdy(p))));
+ vec3 winN=cross(dFdx(p),dFdy(p));
+ vec3 winNorm=winN/max(1e-6,length(winN));
+ vec3 ray=reflect(normalize(p-cameraPosition),winNorm);
  float glow=smoothstep(-.96,.12,ray.y+.12*(t.b-.5));
  diffuseColor.rgb=mix(vec3(.013,.025,.031),vec3(.16,.32,.43),glow)*(.84+.28*t.r);
  float blind=salt(floor(vec2(p.x+p.z,p.y/4.3)));
@@ -238,7 +255,7 @@ const land=`
  #ifdef Campus
  vec3 dir=normalize(ray+.009*(micro-.5));
  vec3 reflected=p.x>200. ? textureCube(valley,dir,1.).rgb : p.x>104.&&p.z>57. ? textureCube(entry,dir,1.).rgb : textureCube(plaza,dir,1.).rgb;
- float fres=pow(1.-abs(dot(normalize(p-cameraPosition),normalize(cross(dFdx(p),dFdy(p))))),3.);
+ float fres=pow(1.-abs(dot(normalize(p-cameraPosition),winNorm)),3.);
  float shade=salt(floor(vec2((p.x+p.z)/2.,p.y/4.3)));
  float slat=step(.5,fract(p.y*6.))*(1.-smoothstep(.25,.79,fwidth(p.y)*6.));
  float screen=step(.67,shade)*step(3.74-shade*1.8,mod(p.y,4.3));
@@ -313,15 +330,28 @@ export async function finish(model,depth){
     if(moved){pos.needsUpdate=true;o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere()}
    })
   }
-  const bytes=await (await fetch('./campus-ao.bin')).arrayBuffer()
-  ambient=new T.DataTexture(new Uint8Array(bytes),2688,1536,T.RedFormat)
+  try{
+   const res=await fetch('./campus-ao.bin')
+   if(!res.ok)throw new Error('AO HTTP '+res.status)
+   const bytes=await res.arrayBuffer()
+   if(bytes.byteLength<2688*1536)throw new Error('AO size mismatch')
+   ambient=new T.DataTexture(new Uint8Array(bytes),2688,1536,T.RedFormat)
+  }catch(err){
+   console.warn('campus-ao.bin unavailable, using neutral AO:',err)
+   ambient=new T.DataTexture(new Uint8Array([255]),1,1,T.RedFormat)
+  }
   ambient.minFilter=ambient.magFilter=T.LinearFilter
   ambient.needsUpdate=true
+  loadedTextures.push(ambient)
  }
- const seaMesh=new T.Mesh(new T.PlaneGeometry(3100,3100))
- seaMesh.rotation.x=-Math.PI/2
- seaMesh.name='Sea'
- if(depth)model.add(seaMesh)
+ let seaMesh=null
+ if(depth){
+  seaMesh=new T.Mesh(new T.PlaneGeometry(3100,3100))
+  seaMesh.rotation.x=-Math.PI/2
+  seaMesh.name='Sea'
+  model.add(seaMesh)
+ }
+ const twoSidedKinds=new Set(['Flag','Cascade','Canopy','Woodland','Sea'])
  model.traverse(o=>{
   if(!o.isMesh)return
   const wet=o===seaMesh,kind=wet?'Sea':(o.name==='Flag'||o.parent?.name==='Flag'?'Flag':o.parent.name)
@@ -346,10 +376,16 @@ export async function finish(model,depth){
    }
    o.geometry.setAttribute('aFlagPin',new T.BufferAttribute(pin,1))
    o.geometry.setAttribute('aFlagPhase',new T.BufferAttribute(phase,1))
+   const flagDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
+   flagDepth.onBeforeCompile=sd=>{
+    sd.uniforms.uTime=campusEnv.time
+    sd.vertexShader='uniform float uTime;\nattribute float aFlagPin,aFlagPhase;\n'+sd.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat fpin=aFlagPin;\nfloat w1=sin(fpin*5.8-uTime*4.2+aFlagPhase);\nfloat w2=sin(fpin*9.5-uTime*6.4+position.y*.9+aFlagPhase*1.7);\ntransformed.z+=(w1*.42+w2*.14)*pow(fpin,1.15);\ntransformed.y+=cos(fpin*5.2-uTime*3.8+aFlagPhase)*.09*fpin;')
+   }
+   o.customDepthMaterial=flagDepth
   }
   const mat=new T.MeshStandardMaterial({
    vertexColors:!wet,flatShading:!['Canopy','Woodland','Terrain','Coast','Flag'].includes(kind),
-   side:T.DoubleSide,roughness:({CurtainWall:.19,Enamel:.38,Sea:.19,Cascade:.24,Copper:.42,Windows:.14,Steel:.31})[kind]??.88
+   side:twoSidedKinds.has(kind)?T.DoubleSide:T.FrontSide,roughness:({CurtainWall:.19,Enamel:.38,Sea:.19,Cascade:.24,Copper:.42,Windows:.14,Steel:.31})[kind]??.88
   })
   o.material=mat
   o.castShadow=!wet;o.receiveShadow=true
@@ -382,7 +418,7 @@ export function visibleView(camera){
 }
 // Shade just the portion of the mirror that the surface can sample. Keep
 // the original projection and texel density, including a margin for ripples.
-const clip=new T.Vector4(),lastEye=new T.Vector3(),lastRotation=new T.Quaternion()
+const clip=new T.Vector4(),lastEye=new T.Vector3(),lastRotation=new T.Quaternion(),prevClearColor=new T.Color()
 function crop(target,matrix,boxes){
  let l=1,r=0,b=1,t=0
  target.scissorTest=false
@@ -390,7 +426,7 @@ function crop(target,matrix,boxes){
   if(!view.intersectsBox(box))continue
   for(let i=0;i<8;i++){
    clip.set((i&1?box.max:box.min).x,(i&2?box.max:box.min).y,(i&4?box.max:box.min).z,1).applyMatrix4(matrix)
-   if(clip.w<.01)return
+   if(clip.w<.01)return true
    const x=.5+.5*clip.x/clip.w,y=.5+.5*clip.y/clip.w
    l=Math.min(l,x);r=Math.max(r,x);b=Math.min(b,y);t=Math.max(t,y)
   }
@@ -399,25 +435,28 @@ function crop(target,matrix,boxes){
  const y=Math.max(0,Math.floor((b-.025)*target.height))
  const right=Math.min(target.width,Math.ceil((r+.025)*target.width))
  const top=Math.min(target.height,Math.ceil((t+.025)*target.height))
- if(right<=x||top<=y)return
+ if(right<=x||top<=y)return false
  target.scissor.set(x,y,right-x,top-y)
  target.scissorTest=true
+ return true
 }
 let previousGlass=false,previousWater=false
 export function reflect(renderer,scene,camera,model,target,force,interval){
+ if(!campusEnv.reflectionsEnabled)return
  const now=performance.now()
  const seeGlass=camera.position.z>93&&view.intersectsBox(glazing)
  const seeWater=poolBounds.some(box=>view.intersectsBox(box))
  if(!seeGlass&&!seeWater)return
  if(!force&&previousGlass===seeGlass&&previousWater===seeWater){
+  if(previousVP.equals(vp))return
   const age=now-mirrorTime
-  if(previousVP.equals(vp)&&age<180)return
   if(age<interval&&lastEye.distanceToSquared(camera.position)<.36&&
      Math.abs(lastRotation.dot(camera.quaternion))>.9998)return
  }
  previousGlass=seeGlass;previousWater=seeWater
  lastEye.copy(camera.position);lastRotation.copy(camera.quaternion)
  previousVP.copy(vp);mirrorTime=now
+ eye.layers.set(0)
  const facade=model.getObjectByName('CurtainWall')
  if(facade&&seeGlass){
   facade.visible=false
@@ -428,15 +467,17 @@ export function reflect(renderer,scene,camera,model,target,force,interval){
   eye.updateMatrixWorld()
   facadeMatrix.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse)
   renderer.clippingPlanes=[frontPlane]
-  crop(facadeMirror,facadeMatrix,[glazing])
-  renderer.setRenderTarget(facadeMirror)
-  renderer.render(scene,eye)
-  renderer.setRenderTarget(null)
+  if(crop(facadeMirror,facadeMatrix,[glazing])){
+   renderer.setRenderTarget(facadeMirror)
+   renderer.render(scene,eye)
+   renderer.setRenderTarget(null)
+  }
   renderer.clippingPlanes=[]
   facade.visible=true
  }
  if(!seeWater)return
  const water=model.getObjectByName('Basin')
+ if(!water)return
  const level=water.name==='Basin' ? .91 : 0
  waterline.constant=-level
  water.visible=false
@@ -447,14 +488,27 @@ export function reflect(renderer,scene,camera,model,target,force,interval){
  eye.updateMatrixWorld()
  reflectionMatrix.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse)
  const bg=scene.background
+ const prevAlpha=renderer.getClearAlpha?.()??1
+ renderer.getClearColor?.(prevClearColor)
  scene.background=null
  renderer.setClearColor(0,0)
  renderer.clippingPlanes=[waterline]
- crop(mirror,reflectionMatrix,poolBounds)
- renderer.setRenderTarget(mirror)
- renderer.render(scene,eye)
- renderer.setRenderTarget(null)
+ if(crop(mirror,reflectionMatrix,poolBounds)){
+  renderer.setRenderTarget(mirror)
+  renderer.render(scene,eye)
+  renderer.setRenderTarget(null)
+ }
  renderer.clippingPlanes=[]
+ renderer.setClearColor(prevClearColor,prevAlpha)
  scene.background=bg
  water.visible=true
+}
+export function disposeMaterials(){
+ facadeMirror.dispose?.()
+ mirror.dispose?.()
+ for(const c of cubeTargets)c.dispose?.()
+ cubeTargets.length=0
+ for(const t of loadedTextures)t.dispose?.()
+ loadedTextures.length=0
+ plazaProbe.value=entryProbe.value=valleyProbe.value=null
 }

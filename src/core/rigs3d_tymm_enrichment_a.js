@@ -1,3 +1,4 @@
+import {fabrication} from './studio_fabrication.js';
 import { monochordBody, brickSection } from './apparatus_detail.js';
 import { airframe } from './transport_models.js';
 import { solveScaledVectors, solveWallThermal } from '../sims/grade9/enrichment_tymm.js';
@@ -400,13 +401,25 @@ function decorateEnrichARig3D(vp, root, code) {
     }
     addRiserA(vp, root, -2.44, 0.12, 1.98, 1.02, 0.036);
     addRiserA(vp, root, 1.24, 0.12, 1.98, 1.02, 0.036);
-    const deskMat = pbrMat(vp, 'walnut');
-    for (const dx of [-1.42, 0.22]) for (const dz of [-0.28, 0.42]) {
-      const top = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.86, 0.05, 0.42)), deskMat);
-      top.position.set(dx, 0.48, dz);
-      const leg = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.76, 0.34, 0.05)), darkSteel);
-      leg.position.set(dx, 0.29, dz);
-      root.add(top, leg);
+    const {box,pipe,cyl}=fabrication(vp);
+    const oak=pbrMat(vp,'walnut'), graphite=0x334852;
+    for(const x of [-1.42,.22])for(const z of [-.28,.42]){
+      box(root,oak,x,.48,z,.86,.05,.42);
+      box(root,graphite,x,.441,z,.756,.032,.374);
+      box(root,graphite,x,.37,z-.161,.713,.147,.027);
+      for(const d of [-1,1]){
+        const dx=x+d*.348;
+        pipe(root,graphite,.018,[dx,.444,z-.147],[dx,.187,z-.158],[dx,.149,z-.112],[dx,.149,z+.108],[dx,.187,z+.149],[dx,.444,z+.151]);
+        for(const s of [-1,1])cyl(root,0x1d2425,dx,.135,z+s*.081,.026,.031);
+        const seat=x+d*.202;
+        box(root,0x316571,seat,.311,z+.264,.309,.028,.214);
+        box(root,0x356d77,seat,.479,z+.369,.321,.14,.028).rotation.x=.126;
+        for(const s of [-1,1]){
+          const leg=seat+.126*s;
+          pipe(root,darkSteel,.013,[leg,.12,z+.159],[leg,.281,z+.19],[leg,.292,z+.337],[leg,.12,z+.369]);
+          pipe(root,darkSteel,.013,[leg,.287,z+.331],[leg,.405,z+.35],[leg,.52,z+.366]);
+        }
+      }
     }
     addCollarMount3D(vp, root, 0.50, 0.045, 2.15, 0, 0, castIron, 6);
     return;
@@ -643,8 +656,8 @@ export function createTymmEnrichmentRig3DA(sim) {
       north.rotation.x = -Math.PI / 2;
       north.position.set(-0.2, 0.18, -1.78);
       root.add(map, ring, north);
-      const leg1 = makeSeg(vp, root, 0x38bdf8, 0.036, 0.92);
-      const leg2 = makeSeg(vp, root, 0x10b981, 0.036, 0.92);
+      const leg1 = makeSeg(vp, root, 0x38bdf8, 0.009, 0.92);
+      const leg2 = makeSeg(vp, root, 0x10b981, 0.009, 0.92);
       const dispArr = makeArrow(vp, root, 0xf59e0b, 0.042, 0.10);
       const car = makeStandardCar3D(vp, 0xef4444, { length: 0.56, forward: '+x', contactAO: false });
       root.add(car.group);
@@ -666,12 +679,12 @@ export function createTymmEnrichmentRig3DA(sim) {
       const mx = Math.cos(a1) * segU, mz = -Math.sin(a1) * segU;
       const ex = mx + Math.cos(a2) * segU, ez = mz - Math.sin(a2) * segU;
       const ox = -0.2 - mx * 0.5, oz = 0.1 - mz * 0.5;
-      setSeg(vp.THREE, c.leg1, ox, 0.16, oz, ox + mx, 0.16, oz + mz);
-      setSeg(vp.THREE, c.leg2, ox + mx, 0.16, oz + mz, ox + ex, 0.16, oz + ez);
+      setSeg(vp.THREE, c.leg1, ox, 0.121, oz, ox + mx, 0.121, oz + mz);
+      setSeg(vp.THREE, c.leg2, ox + mx, 0.121, oz + mz, ox + ex, 0.121, oz + ez);
       setArrow(vp.THREE, c.dispArr, ox, 0.28, oz, ox + ex, 0.28, oz + ez);
       const firstHalf = c.phase < 0.5;
       const u = firstHalf ? c.phase * 2 : (c.phase - 0.5) * 2;
-      c.car.group.position.set(firstHalf ? lerp(ox, ox + mx, u) : lerp(ox + mx, ox + ex, u), 0.15, firstHalf ? lerp(oz, oz + mz, u) : lerp(oz + mz, oz + ez, u));
+      c.car.group.position.set(firstHalf ? lerp(ox, ox + mx, u) : lerp(ox + mx, ox + ex, u), 0.12, firstHalf ? lerp(oz, oz + mz, u) : lerp(oz + mz, oz + ez, u));
       c.car.group.rotation.y = firstHalf ? a1 : a2;
       setNeedle(c.speedo, (spd - 20) / 160);
       setNeedle(c.compass, ((firstHalf ? hdg : hdg + turn + 360) % 360) / 360);
@@ -941,11 +954,12 @@ export function createTymmEnrichmentRig3DA(sim) {
       const rig = new THREE.Group();
       box([0.90, 0.17, 0.76], iron, [0, 0.29, 0], rig);
       box([0.94, 0.06, 0.80], pbrMat(vp, 'copper'), [0, 0.397, 0], rig);
-      const wheelGeo = vp.track(new THREE.CylinderGeometry(0.15, 0.15, 0.10, 18));
+      const wheelGeo = vp.track(new THREE.CylinderGeometry(0.15, 0.15, 0.10, 64));
       for (const x of [-0.28, 0.28]) for (const z of [-0.31, 0.31]) {
         const wheel = new THREE.Mesh(wheelGeo, steel);
         wheel.rotation.x = Math.PI / 2;
-        wheel.position.set(x, 0.22, z);
+        wheel.position.set(x, 0.29, z);
+        wheel.name='rollingWheel';
         rig.add(wheel);
       }
       const mast = box([0.075, 1, 0.084], steel, [0, 0.92, -0.24], rig);

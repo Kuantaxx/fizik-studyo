@@ -156,8 +156,8 @@ export function drawDopplerVehicle(ctx, sx, cy, vehicleKind, mach, vs, t = 0) {
   if (vehicleKind === 'ambulans') {
     const drawW = 108;
     const drawH = 50;
-    const topY = -drawH * 0.56;
-    const wheelY = topY + drawH - 2;
+    const wheelY = 16;
+    const topY = wheelY - drawH * 222 / 223;
 
     // Ground contact shadow under tires
     const sh = ctx.createRadialGradient(0, wheelY + 2, 6, 0, wheelY + 2, drawW * 0.54);
@@ -192,6 +192,10 @@ export function drawDopplerVehicle(ctx, sx, cy, vehicleKind, mach, vs, t = 0) {
       ctx.fillRect(-32, -14, 64, 26);
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(-32, -2, 64, 5);
+      ctx.fillStyle='#111820';
+      for(const x of [-21,21]){
+        ctx.beginPath();ctx.arc(x,wheelY-6,6,0,Math.PI*2);ctx.fill();
+      }
     }
 
     // Live alternating red & blue rooftop emergency LED flares + subtle asphalt reflection

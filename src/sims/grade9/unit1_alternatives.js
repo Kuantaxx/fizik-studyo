@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * 9. Sınıf Fizik — 1. Ünite Alternatif Simülasyon Paketi
  * MEB TYMM: FİZ.9.1.2, FİZ.9.1.3, FİZ.9.1.4
@@ -779,7 +780,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       lab.setView(0, 0.1, 16, '', 8.4);
 
       const dark = lab.isDark;
-      const L = getStageLayout(lab, { pad: 8, headerH: scr === 'classify' ? 32 : 0, footerH: scr === 'classify' ? 36 : 0, gap: 8 });
+      const L = getStageLayout(lab, { minWidth: 360, pad: 8, headerH: scr === 'classify' ? 32 : 0, footerH: scr === 'classify' ? 36 : 0, gap: 8 });
       const { header, body, footer } = L;
 
       /* ---------- EKRAN 2: 8 ALT DAL EŞLEŞTİR (TAM HİZALI 4×2 IZGARA, SIFIR ÇAKIŞMA) ---------- */
@@ -1146,20 +1147,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         [[0.29, 0.29], [0.29, 0.72], [0.71, 0.50]].forEach(([fx, fy]) => {
           const lx = camX + camW * fx;
           const ly = camY + camH * fy;
-          ctx.fillStyle = '#020617';
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(lx, ly, lR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          const lg = ctx.createRadialGradient(lx - lR * 0.3, ly - lR * 0.3, 1, lx, ly, lR * 0.78);
-          lg.addColorStop(0, '#93c5fd');
-          lg.addColorStop(0.35, '#1d4ed8');
-          lg.addColorStop(0.75, '#1e1b4b');
-          lg.addColorStop(1, '#020617');
-          ctx.fillStyle = lg;
-          ctx.beginPath(); ctx.arc(lx, ly, lR * 0.72, 0, Math.PI * 2); ctx.fill();
-          // Tiny white optical specular catchlight
-          ctx.fillStyle = 'rgba(255,255,255,0.75)';
-          ctx.beginPath(); ctx.arc(lx - lR * 0.28, ly - lR * 0.28, lR * 0.16, 0, Math.PI * 2); ctx.fill();
+          studioArt.objective(ctx,lx,ly,lR);
         });
         // LED TrueTone flash & LiDAR scanner dot
         ctx.fillStyle = '#fef3c7';
@@ -1461,8 +1449,8 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         // === DEVICE 4: STUDIO-LIT ELECTRIC VEHICLE (EV) CAD X-RAY CUTAWAY ===
         const cx = heroRect.x + heroRect.w * 0.50;
         const cy = heroRect.y + heroRect.h * 0.54;
-        const carW = Math.min(heroRect.w * 0.88, 540);
-        const carH = Math.min(heroRect.h * 0.52, 215);
+        const carW = Math.min(heroRect.w * 0.94, 652);
+        const carH = Math.min(heroRect.h * 0.58, 260);
         const xL = cx - carW * 0.5;
         const yB = cy + carH * 0.36;
         const wR = carH * 0.235;
@@ -1470,7 +1458,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         const wRL = xL + carW * 0.79;
 
         // Showroom floor ambient reflection + contact shadow under chassis
-        const floorY = yB + wR + 3;
+        const floorY = yB + wR;
         const floorG = ctx.createLinearGradient(heroRect.x, floorY, heroRect.x, heroRect.y + heroRect.h);
         floorG.addColorStop(0, 'rgba(30, 41, 59, 0.55)');
         floorG.addColorStop(1, 'rgba(6, 11, 22, 0.92)');
@@ -1482,6 +1470,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         shG.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = shG;
         ctx.beginPath(); ctx.ellipse(cx, floorY + 2, carW * 0.50, 14, 0, 0, Math.PI * 2); ctx.fill();
+        studioArt.pool(ctx,cx,floorY-3,carW*.58,carH*.23,'#6cd1ff',.28);
 
         // Matrix LED Headlight beam cone (left) + Red Taillight ambient glow (right)
         const hlG = ctx.createLinearGradient(xL + carW * 0.04, yB - carH * 0.34, xL - 48, yB - carH * 0.24);
@@ -1669,7 +1658,12 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
           ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(wx, yB, 5.5, 0, Math.PI * 2); ctx.fill();
         });
 
-        // Crisp CAD callout labels
+        for(const x of [wFL,wRL])studioArt.collar(ctx,x,yB,wR*.73,8);
+        for(const x of [wFL,wRL]){
+          studioArt.dome(ctx,x,yB,wR*.174,'#a5b7c8');
+          studioArt.pool(ctx,x,floorY,wR*.75,3,'#060809',.85);
+        }
+      // Crisp CAD callout labels
         ctx.font = '700 9.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         ctx.fillStyle = '#bae6fd';
@@ -4077,7 +4071,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       lab.setView(0, 0.1, 16, '', 8.4);
 
       const dark = lab.isDark;
-      const L = getStageLayout(lab, { pad: 8, headerH: scr === 'career' ? 32 : 0, footerH: scr === 'career' ? 36 : 0, gap: 8 });
+      const L = getStageLayout(lab, { minWidth: 360, pad: 8, headerH: scr === 'career' ? 32 : 0, footerH: scr === 'career' ? 36 : 0, gap: 8 });
       const { header, body, footer } = L;
 
       /* ---------- EKRAN 2: KARİYER & KAYNAK DOĞRULAMA (TAM HİZALI 2×2 IZGARA, SIFIR ÇAKIŞMA) ---------- */
@@ -4184,193 +4178,153 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
       const px0 = panelRect.x + 14;
       const innerW = panelRect.w - 28;
 
+      const MISSION_PHOTOS_914 = [
+        'assets/unit1/missions/aselsan.webp',
+        'assets/unit1/missions/tubitak.webp',
+        'assets/unit1/missions/tenmak.webp',
+        'assets/unit1/missions/tua.webp',
+        'assets/unit1/missions/nasa.webp',
+        'assets/unit1/missions/esa.webp',
+        'assets/unit1/missions/cern.webp'
+      ];
+      const missionPhoto = getLabPhoto(MISSION_PHOTOS_914[mIdx], lab);
+
+      const drawHeroBackdrop = (accent, scrim = 0.08, fit = 'cover') => {
+        ctx.save();
+        const fallbackG = ctx.createLinearGradient(heroRect.x, heroRect.y, heroRect.x, heroRect.y + heroRect.h);
+        fallbackG.addColorStop(0, '#07101f');
+        fallbackG.addColorStop(1, '#040812');
+        ctx.fillStyle = fallbackG;
+        ctx.beginPath();
+        ctx.roundRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h, 14);
+        ctx.fill();
+        if (missionPhoto) {
+          drawLabPhoto(ctx, missionPhoto, heroRect.x, heroRect.y, heroRect.w, heroRect.h, {
+            fit,
+            radius: 14,
+            scrim,
+            borderColor: accent,
+            borderWidth: 1.8,
+            shadow: false
+          });
+        } else {
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h, 14);
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      const drawHudPill = (x, y, text, accent, align = 'left') => {
+        ctx.save();
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(text).width;
+        const pw = tw + 18;
+        const ph = 22;
+        const rx = align === 'center' ? x - pw * 0.5 : (align === 'right' ? x - pw : x);
+        ctx.fillStyle = 'rgba(6, 13, 28, 0.78)';
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(rx, y, pw, ph, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, rx + 9, y + ph * 0.5 + 0.5);
+        ctx.restore();
+      };
+
       if (mIdx === 0) {
         const rKm = clamp(Number(st.radarKm) || 180, 50, 300);
         const echoMs = (2 * rKm) / 300;
 
-        // === ASELSAN: UZUN MENZİLLİ AESA FAZ DİZİLİ RADAR & HAVA SAVUNMA MERKEZİ ===
+        // === ASELSAN: ULTRA GERÇEKÇİ AESA FAZ DİZİLİ RADAR & CANLI HAVA SAVUNMA TELEMETRİSİ ===
+        drawHeroBackdrop(PALETTE.cyan, 0.08, 'cover');
         ctx.save();
-        // Rich layered twilight tactical sky
-        const skyG = ctx.createLinearGradient(heroRect.x, heroRect.y, heroRect.x, heroRect.y + heroRect.h * 0.78);
-        skyG.addColorStop(0, '#040914');
-        skyG.addColorStop(0.45, '#0b1830');
-        skyG.addColorStop(0.82, '#162d4c');
-        skyG.addColorStop(1, '#1e3a5f');
-        ctx.fillStyle = skyG;
-        ctx.strokeStyle = PALETTE.cyan;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.roundRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h, 14); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13); ctx.clip();
-
-        // Subtle tactical altitude grid & twilight stars
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
-        for (let i = 0; i < 24; i++) {
-          const sx = heroRect.x + ((i * 89 + 17) % 97) * 0.01 * heroRect.w;
-          const sy = heroRect.y + ((i * 47 + 9) % 45) * 0.01 * heroRect.h;
-          ctx.beginPath(); ctx.arc(sx, sy, i % 4 === 0 ? 1.3 : 0.8, 0, Math.PI * 2); ctx.fill();
-        }
-
-        const groundY = heroRect.y + heroRect.h * 0.78;
-
-        // Multi-layer Anatolian mountain ridges on horizon
-        ctx.fillStyle = '#0f2036';
         ctx.beginPath();
-        ctx.moveTo(heroRect.x, groundY);
-        ctx.lineTo(heroRect.x + heroRect.w * 0.14, groundY - 46);
-        ctx.lineTo(heroRect.x + heroRect.w * 0.30, groundY - 22);
-        ctx.lineTo(heroRect.x + heroRect.w * 0.48, groundY - 62);
-        ctx.lineTo(heroRect.x + heroRect.w * 0.68, groundY - 30);
-        ctx.lineTo(heroRect.x + heroRect.w * 0.86, groundY - 54);
-        ctx.lineTo(heroRect.x + heroRect.w, groundY - 20);
-        ctx.lineTo(heroRect.x + heroRect.w, groundY);
-        ctx.closePath(); ctx.fill();
+        ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13);
+        ctx.clip();
 
-        ctx.fillStyle = '#091322';
-        ctx.beginPath();
-        ctx.moveTo(heroRect.x, groundY);
-        ctx.lineTo(heroRect.x + heroRect.w * 0.22, groundY - 26);
-        ctx.lineTo(heroRect.x + heroRect.w * 0.44, groundY - 12);
-        ctx.lineTo(heroRect.x + heroRect.w * 0.72, groundY - 32);
-        ctx.lineTo(heroRect.x + heroRect.w, groundY - 10);
-        ctx.lineTo(heroRect.x + heroRect.w, groundY);
-        ctx.closePath(); ctx.fill();
+        const dishX = heroRect.x + heroRect.w * 0.41;
+        const dishY = heroRect.y + heroRect.h * 0.36;
+        const maxStageR = heroRect.w * 0.56;
+        const curR = lerp(maxStageR * 0.32, maxStageR, (rKm - 50) / 250);
 
-        // Tactical terrain ground & concrete radar pad
-        const gndG = ctx.createLinearGradient(heroRect.x, groundY, heroRect.x, heroRect.y + heroRect.h);
-        gndG.addColorStop(0, '#111c2d');
-        gndG.addColorStop(1, '#070c15');
-        ctx.fillStyle = gndG;
-        ctx.fillRect(heroRect.x, groundY, heroRect.w, heroRect.y + heroRect.h - groundY);
-
-        const padX = heroRect.x + heroRect.w * 0.06;
-        const padW = heroRect.w * 0.26;
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(padX, groundY - 3, padW, 7);
-
-        // Communications mast with blinking aviation beacon on far left
-        const mastX = padX + 16;
-        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(mastX, groundY - 3); ctx.lineTo(mastX, groundY - 66);
-        ctx.moveTo(mastX - 8, groundY - 3); ctx.lineTo(mastX, groundY - 66); ctx.lineTo(mastX + 8, groundY - 3);
-        ctx.stroke();
-        const blink = Math.sin(t * 5) > 0;
-        ctx.fillStyle = blink ? '#ef4444' : '#7f1d1d';
-        ctx.beginPath(); ctx.arc(mastX, groundY - 68, 3.2, 0, Math.PI * 2); ctx.fill();
-
-        // Detailed 8x8 ASELSAN Mobile Phased-Array Radar Vehicle
-        const vehX = padX + padW * 0.56;
-        const vehY = groundY - 3;
-        // Stabilizer jacks
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(vehX - 44, vehY - 10, 6, 10);
-        ctx.fillRect(vehX + 38, vehY - 10, 6, 10);
-        // Armored chassis & rear generator bay
-        const cabG = ctx.createLinearGradient(vehX - 46, vehY - 38, vehX + 46, vehY - 12);
-        cabG.addColorStop(0, '#475569'); cabG.addColorStop(1, '#1e293b');
-        ctx.fillStyle = cabG; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.roundRect(vehX - 46, vehY - 34, 62, 22, 4); ctx.fill(); ctx.stroke();
-        // Front armored cab with glowing glass windshield
-        ctx.beginPath(); ctx.roundRect(vehX + 16, vehY - 38, 28, 26, [4, 7, 3, 3]); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.roundRect(vehX + 27, vehY - 34, 14, 10, 2); ctx.fill();
-        // 4 heavy off-road wheels
-        [-34, -14, 8, 30].forEach((dx) => {
-          ctx.fillStyle = '#020617'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.arc(vehX + dx, vehY - 8, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#94a3b8';
-          ctx.beginPath(); ctx.arc(vehX + dx, vehY - 8, 3, 0, Math.PI * 2); ctx.fill();
-        });
-
-        // Hydraulic pedestal & tilted AESA phased-array antenna panel (visible T/R module grid!)
-        const dishX = vehX - 16;
-        const dishY = vehY - 64;
-        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(dishX, vehY - 34); ctx.lineTo(dishX, dishY + 14); ctx.stroke();
-        ctx.save();
-        ctx.translate(dishX, dishY);
-        ctx.rotate(-0.34);
-        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.roundRect(-11, -30, 22, 60, 4); ctx.fill(); ctx.stroke();
-        // Gold/cyan T/R phased-array cells
-        for (let r = 0; r < 6; r++) {
-          for (let c = 0; c < 2; c++) {
-            ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(34, 211, 238, 0.72)' : 'rgba(251, 191, 36, 0.65)';
-            ctx.fillRect(-7 + c * 8, -24 + r * 8.5, 6, 5.5);
-          }
-        }
-        ctx.restore();
-
-        // Volumetric radar coverage cone + range rings (100 / 200 / 300 km)
-        const maxStageR = heroRect.w * 0.76;
-        const curR = lerp(maxStageR * 0.25, maxStageR, (rKm - 50) / 250);
-        const beamG = ctx.createRadialGradient(dishX + 8, dishY, 10, dishX + 8, dishY, curR);
-        beamG.addColorStop(0, 'rgba(34, 211, 238, 0.26)');
-        beamG.addColorStop(0.7, 'rgba(6, 182, 212, 0.09)');
+        studioArt.collar(ctx,dishX,dishY,7,6);
+        studioArt.dome(ctx,dishX,dishY,4,'#216b81');
+        // Volumetric radar coverage cone radiating from the real AESA panel
+        const beamG = ctx.createRadialGradient(dishX, dishY, 8, dishX, dishY, curR);
+        beamG.addColorStop(0, 'rgba(34, 211, 238, 0.34)');
+        beamG.addColorStop(0.65, 'rgba(6, 182, 212, 0.12)');
         beamG.addColorStop(1, 'rgba(6, 182, 212, 0)');
         ctx.fillStyle = beamG;
         ctx.beginPath();
-        ctx.moveTo(dishX + 8, dishY);
-        ctx.arc(dishX + 8, dishY, curR, -Math.PI * 0.44, 0.05);
-        ctx.closePath(); ctx.fill();
+        ctx.moveTo(dishX, dishY);
+        ctx.arc(dishX, dishY, curR, -0.58, 0.24);
+        ctx.closePath();
+        ctx.fill();
 
-        // Distance scale rings
+        // Range arcs (100 / 200 / 300 km)
         [100, 200, 300].forEach((km) => {
-          const rr = lerp(maxStageR * 0.25, maxStageR, (km - 50) / 250);
-          ctx.strokeStyle = km <= rKm ? 'rgba(34, 211, 238, 0.26)' : 'rgba(148, 163, 184, 0.14)';
-          ctx.lineWidth = 1;
+          const rr = lerp(maxStageR * 0.32, maxStageR, (km - 50) / 250);
+          ctx.strokeStyle = km <= rKm ? 'rgba(103, 232, 249, 0.42)' : 'rgba(226, 232, 240, 0.18)';
+          ctx.lineWidth = 1.2;
           ctx.setLineDash([5, 5]);
-          ctx.beginPath(); ctx.arc(dishX + 8, dishY, rr, -Math.PI * 0.44, 0.04); ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(dishX, dishY, rr, -0.56, 0.22);
+          ctx.stroke();
           ctx.setLineDash([]);
-          ctx.font = '600 9.5px "JetBrains Mono", monospace';
-          ctx.fillStyle = km <= rKm ? '#67e8f9' : '#64748b';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = km <= rKm ? '#a5f3fc' : '#cbd5e1';
           ctx.textAlign = 'center';
-          ctx.fillText(`${km} km`, dishX + 8 + rr * 0.96, groundY + 14);
+          ctx.fillText(`${km} km`, dishX + Math.cos(0.20) * rr, dishY + Math.sin(0.20) * rr + 14);
         });
 
         // Animated outgoing RF pulse wavefronts
         for (let k = 0; k < 4; k++) {
-          const rad = ((t * 95 + k * (curR / 4)) % curR) + 16;
-          ctx.strokeStyle = PALETTE.cyan;
-          ctx.globalAlpha = clamp(1 - rad / curR, 0.08, 0.82);
+          const rad = ((t * 95 + k * (curR / 4)) % curR) + 14;
+          ctx.strokeStyle = '#67e8f9';
+          ctx.globalAlpha = clamp(1 - rad / curR, 0.10, 0.85);
           ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.arc(dishX + 8, dishY, rad, -Math.PI * 0.42, 0.04); ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(dishX, dishY, rad, -0.55, 0.20);
+          ctx.stroke();
         }
         ctx.globalAlpha = 1;
 
-        // Detailed airborne targets (jet + UAV + high-altitude aircraft) with contrails & lock brackets
+        // Live airborne targets with lock-on brackets in the twilight sky
         const targets = [
-          { dist: 110, ang: -0.58, tag: 'İHA-1 · 110 km' },
-          { dist: 185, ang: -0.34, tag: 'JET-2 · 185 km' },
-          { dist: 260, ang: -0.18, tag: 'HEDEF-3 · 260 km' }
+          { dist: 110, ang: -0.44, tag: 'İHA-1 · 110 km' },
+          { dist: 185, ang: -0.22, tag: 'JET-2 · 185 km' },
+          { dist: 260, ang: -0.02, tag: 'HEDEF-3 · 260 km' }
         ];
         targets.forEach((tg) => {
-          const rr = lerp(maxStageR * 0.25, maxStageR, (tg.dist - 50) / 250);
-          const tx = dishX + 8 + Math.cos(tg.ang) * rr;
+          const rr = lerp(maxStageR * 0.32, maxStageR, (tg.dist - 50) / 250);
+          const tx = dishX + Math.cos(tg.ang) * rr;
           const ty = dishY + Math.sin(tg.ang) * rr;
           const detected = rKm >= tg.dist;
-          // Subtle jet contrail
-          ctx.strokeStyle = detected ? 'rgba(226, 232, 240, 0.35)' : 'rgba(148, 163, 184, 0.14)';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(tx + 12, ty); ctx.lineTo(tx + 46, ty); ctx.stroke();
-          // Swept-wing jet silhouette facing left
-          ctx.fillStyle = detected ? '#f8fafc' : 'rgba(148, 163, 184, 0.45)';
+          ctx.fillStyle = detected ? '#f8fafc' : 'rgba(226, 232, 240, 0.45)';
           ctx.beginPath();
-          ctx.moveTo(tx - 14, ty);
-          ctx.lineTo(tx + 8, ty - 2); ctx.lineTo(tx + 12, ty - 7); ctx.lineTo(tx + 14, ty - 2);
-          ctx.lineTo(tx + 14, ty + 2); ctx.lineTo(tx + 2, ty + 2); ctx.lineTo(tx + 6, ty + 8);
+          ctx.moveTo(tx - 12, ty);
+          ctx.lineTo(tx + 7, ty - 2); ctx.lineTo(tx + 11, ty - 6); ctx.lineTo(tx + 12, ty - 2);
+          ctx.lineTo(tx + 12, ty + 2); ctx.lineTo(tx + 2, ty + 2); ctx.lineTo(tx + 5, ty + 7);
           ctx.lineTo(tx - 2, ty + 2);
-          ctx.closePath(); ctx.fill();
+          ctx.closePath();
+          ctx.fill();
 
           if (detected) {
-            // Returning radar echo ring + green target lock brackets
-            const echoR = ((t * 42) % 24) + 10;
-            ctx.strokeStyle = `rgba(74, 222, 128, ${clamp(1 - echoR / 34, 0.1, 0.7).toFixed(2)})`;
+            const echoR = ((t * 40) % 22) + 9;
+            ctx.strokeStyle = `rgba(74, 222, 128, ${clamp(1 - echoR / 31, 0.12, 0.78).toFixed(2)})`;
             ctx.lineWidth = 1.6;
             ctx.beginPath(); ctx.arc(tx, ty, echoR, 0, Math.PI * 2); ctx.stroke();
 
-            ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.8;
-            const b = 15;
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = 1.9;
+            const b = 14;
             ctx.beginPath();
             ctx.moveTo(tx - b, ty - b + 5); ctx.lineTo(tx - b, ty - b); ctx.lineTo(tx - b + 5, ty - b);
             ctx.moveTo(tx + b - 5, ty - b); ctx.lineTo(tx + b, ty - b); ctx.lineTo(tx + b, ty - b + 5);
@@ -4378,15 +4332,13 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
             ctx.moveTo(tx + b - 5, ty + b); ctx.lineTo(tx + b, ty + b); ctx.lineTo(tx + b, ty + b - 5);
             ctx.stroke();
 
-            ctx.font = '700 9.5px "JetBrains Mono", monospace';
-            ctx.fillStyle = '#86efac';
-            ctx.textAlign = 'center';
-            ctx.fillText(tg.tag, tx, ty - 20);
+            drawHudPill(tx, ty - 38, tg.tag, '#4ade80', 'center');
           }
         });
+        drawHudPill(heroRect.x + 12, heroRect.y + 12, `ASELSAN AESA · MENZİL ${fmt(rKm, 0)} km · YANKI ${fmt(echoMs, 2)} ms`, PALETTE.cyan);
         ctx.restore();
 
-        // Live Phosphor PPI Radar Scope neatly centered inside right telemetry panel
+        // Live Phosphor PPI Radar Scope inside right telemetry panel
         const scR = Math.min(innerW * 0.44, panelRect.h * 0.25);
         const scX = panelRect.x + panelRect.w * 0.5;
         const scY = panelRect.y + 32 + scR;
@@ -4395,7 +4347,6 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         ctx.strokeStyle = '#06b6d4';
         ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.arc(scX, scY, scR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Crosshairs & range circles
         ctx.strokeStyle = 'rgba(34, 211, 238, 0.22)'; ctx.lineWidth = 1;
         for (const frac of [0.33, 0.66, 1]) {
           ctx.beginPath(); ctx.arc(scX, scY, scR * frac, 0, Math.PI * 2); ctx.stroke();
@@ -4404,7 +4355,6 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         ctx.moveTo(scX - scR, scY); ctx.lineTo(scX + scR, scY);
         ctx.moveTo(scX, scY - scR); ctx.lineTo(scX, scY + scR);
         ctx.stroke();
-        // Fading phosphor sweep sector
         const sw = t * 1.7;
         for (let s = 0; s < 10; s++) {
           ctx.fillStyle = `rgba(34, 211, 238, ${(0.22 * (1 - s / 10)).toFixed(3)})`;
@@ -4433,84 +4383,74 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         const pwr = clamp(Number(st.laserPower) || 75, 20, 100);
         const driftNs = 12 / (0.2 + (pwr / 100) * 1.8);
 
-        // === TÜBİTAK: UME ATOM SAATİ, LAZER İNTERFEROMETRİ & YARI İLETKEN TEMİZ ODA ===
+        // === TÜBİTAK UME: ULTRA GERÇEKÇİ ATOM SAATİ, OPTİK KAFES LAZERİ & YARI İLETKEN TEMİZ ODA ===
+        drawHeroBackdrop(PALETTE.indigo, 0.05, 'cover');
         ctx.save();
-        const bg = ctx.createLinearGradient(heroRect.x, heroRect.y, heroRect.x, heroRect.y + heroRect.h);
-        bg.addColorStop(0, '#0a1228'); bg.addColorStop(1, '#060a16');
-        ctx.fillStyle = bg;
-        ctx.strokeStyle = PALETTE.indigo; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.roundRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h, 14); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13); ctx.clip();
-
-        const cy = heroRect.y + heroRect.h * 0.44;
-        const tableY = heroRect.y + heroRect.h * 0.66;
-        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(heroRect.x + 16, tableY, heroRect.w - 32, 22, 5); ctx.fill(); ctx.stroke();
-        for (let hx = heroRect.x + 28; hx < heroRect.x + heroRect.w - 24; hx += 18) {
-          ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(hx, tableY + 11, 2.2, 0, Math.PI * 2); ctx.fill();
-        }
-
-        const srcX = heroRect.x + heroRect.w * 0.16;
-        const mirX = heroRect.x + heroRect.w * 0.54;
-        const wafX = heroRect.x + heroRect.w * 0.80;
-        ctx.fillStyle = '#1e1b4b'; ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(srcX - 42, cy - 36, 84, 72, 10); ctx.fill(); ctx.stroke();
-        const cloudG = ctx.createRadialGradient(srcX, cy, 2, srcX, cy, 24);
-        cloudG.addColorStop(0, '#c7d2fe'); cloudG.addColorStop(0.5, 'rgba(99,102,241,0.55)'); cloudG.addColorStop(1, 'rgba(99,102,241,0)');
-        ctx.fillStyle = cloudG; ctx.beginPath(); ctx.arc(srcX, cy, 24, 0, Math.PI * 2); ctx.fill();
-        ctx.font = '700 9px "JetBrains Mono", monospace'; ctx.fillStyle = '#e0e7ff'; ctx.textAlign = 'center';
-        ctx.fillText('Cs-133 ATOM SAATİ', srcX, cy - 42);
-
-        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 12;
-        ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 2.4 + (pwr / 100) * 1.4;
-        ctx.beginPath(); ctx.moveTo(srcX + 42, cy); ctx.lineTo(mirX, cy); ctx.stroke();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = 'rgba(165, 180, 252, 0.85)'; ctx.lineWidth = 1.6;
         ctx.beginPath();
-        for (let i = 0; i <= 60; i++) {
-          const u = i / 60;
-          const lx = lerp(srcX + 42, mirX, u);
-          const ly = cy + Math.sin(u * Math.PI * 10 - t * 9) * (6 + (100 - pwr) * 0.08);
-          if (i === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
-        }
+        ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13);
+        ctx.clip();
+
+        const p0x = heroRect.x + heroRect.w * 0.29;
+        const p0y = heroRect.y + heroRect.h * 0.46;
+        const p1x = heroRect.x + heroRect.w * 0.54;
+        const p1y = heroRect.y + heroRect.h * 0.53;
+        const p2x = heroRect.x + heroRect.w * 0.80;
+        const p2y = heroRect.y + heroRect.h * 0.55;
+
+        // Glowing optical lattice laser beam passing from vacuum chamber through mirrors to silicon wafer
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.55 + (pwr / 100) * 0.42).toFixed(2)})`;
+        ctx.lineWidth = 2.6 + (pwr / 100) * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(p0x, p0y);
+        ctx.lineTo(p1x, p1y);
+        ctx.lineTo(p2x, p2y);
         ctx.stroke();
 
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.roundRect(mirX - 8, cy - 30, 16, 60, 4); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = 'rgba(129, 140, 248, 0.85)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(mirX + 8, cy); ctx.lineTo(wafX - 42, cy); ctx.stroke();
+        // Crisp white-cyan core
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.92)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p0x, p0y);
+        ctx.lineTo(p1x, p1y);
+        ctx.lineTo(p2x, p2y);
+        ctx.stroke();
 
-        const wR = Math.min(heroRect.h * 0.21, 56);
-        const wG = ctx.createRadialGradient(wafX - 10, cy - 10, 4, wafX, cy, wR);
-        wG.addColorStop(0, '#38bdf8'); wG.addColorStop(0.55, '#312e81'); wG.addColorStop(1, '#0f172a');
-        ctx.fillStyle = wG; ctx.strokeStyle = '#a5b4fc'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(wafX, cy, wR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = 'rgba(224, 231, 255, 0.25)'; ctx.lineWidth = 1;
-        for (let g = -2; g <= 2; g++) {
-          ctx.beginPath(); ctx.moveTo(wafX - wR * 0.72, cy + g * 14); ctx.lineTo(wafX + wR * 0.72, cy + g * 14); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(wafX + g * 14, cy - wR * 0.72); ctx.lineTo(wafX + g * 14, cy + wR * 0.72); ctx.stroke();
-        }
-        ctx.font = '700 9px "JetBrains Mono", monospace'; ctx.fillStyle = '#c7d2fe'; ctx.textAlign = 'center';
-        ctx.fillText('YARI İLETKEN YONGA', wafX, cy - wR - 10);
+        // Cooled Cs-133 atom glow inside the real vacuum chamber viewport
+        const atomG = ctx.createRadialGradient(p0x, p0y, 2, p0x, p0y, 22);
+        atomG.addColorStop(0, '#ffffff');
+        atomG.addColorStop(0.4, 'rgba(56, 189, 248, 0.72)');
+        atomG.addColorStop(1, 'rgba(99, 102, 241, 0)');
+        ctx.fillStyle = atomG;
+        ctx.beginPath(); ctx.arc(p0x, p0y, 22, 0, Math.PI * 2); ctx.fill();
 
-        const oscY = tableY + 34;
-        const oscH = heroRect.y + heroRect.h - oscY - 10;
-        if (oscH > 26) {
-          ctx.fillStyle = 'rgba(6, 13, 28, 0.9)'; ctx.strokeStyle = 'rgba(129, 140, 248, 0.35)'; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.roundRect(heroRect.x + 16, oscY, heroRect.w - 32, oscH, 8); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          for (let i = 0; i <= 90; i++) {
-            const u = i / 90;
-            const sx = heroRect.x + 26 + u * (heroRect.w - 52);
-            const jitter = (100 - pwr) * 0.05 * Math.sin(u * 70 + t * 8);
-            const sy = oscY + oscH * 0.56 + Math.sin(u * Math.PI * 12 - t * 6) * (oscH * 0.24) + jitter;
-            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
-          }
-          ctx.stroke();
-          ctx.font = '700 9px "JetBrains Mono", monospace'; ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left';
-          ctx.fillText(`TÜBİTAK UME · ZAMAN SAPMASI: ${fmt(driftNs, 1)} ns/gün`, heroRect.x + 26, oscY + 12);
+        // Frosted-glass live frequency stability oscilloscope bar at bottom
+        const oscH = 44;
+        const oscY = heroRect.y + heroRect.h - oscH - 10;
+        ctx.fillStyle = 'rgba(6, 13, 28, 0.80)';
+        ctx.strokeStyle = 'rgba(129, 140, 248, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(heroRect.x + 12, oscY, heroRect.w - 24, oscH, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i <= 90; i++) {
+          const u = i / 90;
+          const sx = heroRect.x + 22 + u * (heroRect.w - 44);
+          const jitter = (100 - pwr) * 0.045 * Math.sin(u * 70 + t * 8);
+          const sy = oscY + oscH * 0.62 + Math.sin(u * Math.PI * 12 - t * 6) * 9 + jitter;
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
         }
+        ctx.stroke();
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#e0e7ff';
+        ctx.textAlign = 'left';
+        ctx.fillText(`TÜBİTAK UME · Cs-133 LAZER KİLİDİ %${fmt(pwr, 0)} · SAPMA ${fmt(driftNs, 1)} ns/gün`, heroRect.x + 22, oscY + 13);
         ctx.restore();
 
         ctx.save();
@@ -4529,65 +4469,59 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         const dose = 100 * Math.exp(-0.068 * mm);
         const blockPct = 100 - dose;
 
-        // === TENMAK: PROTON HIZLANDIRICI, RADYASYON ZIRHLAMA & BOR/TEMİZ ENERJİ TESİSİ ===
+        // === TENMAK: ULTRA GERÇEKÇİ PROTON HIZLANDIRICI & RADYASYON ZIRHLAMA TESİSİ ===
+        drawHeroBackdrop(PALETTE.orange, 0.06, 'cover');
         ctx.save();
-        const bg = ctx.createLinearGradient(heroRect.x, heroRect.y, heroRect.x, heroRect.y + heroRect.h);
-        bg.addColorStop(0, '#14121f'); bg.addColorStop(1, '#090b14');
-        ctx.fillStyle = bg;
-        ctx.strokeStyle = PALETTE.orange; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.roundRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h, 14); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13); ctx.clip();
+        ctx.beginPath();
+        ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13);
+        ctx.clip();
 
-        const cy = heroRect.y + heroRect.h * 0.48;
-        const srcX = heroRect.x + heroRect.w * 0.16;
-        const wallX = heroRect.x + heroRect.w * 0.50;
-        const detX = heroRect.x + heroRect.w * 0.83;
-        const wallW = 10 + (mm / 60) * 58;
-        const wallH = heroRect.h * 0.62;
+        const cy = heroRect.y + heroRect.h * 0.46;
+        const srcX = heroRect.x + heroRect.w * 0.35;
+        const wallX = heroRect.x + heroRect.w * 0.55;
+        const detX = heroRect.x + heroRect.w * 0.74;
+        const wallW = 8 + (mm / 60) * 46;
+        const wallH = heroRect.h * 0.42;
 
-        ctx.fillStyle = '#271a14'; ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.roundRect(srcX - 46, cy - 42, 92, 84, 12); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fb923c'; ctx.shadowColor = '#f97316'; ctx.shadowBlur = 14;
-        ctx.beginPath(); ctx.arc(srcX, cy, 16, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.font = '700 9.5px "JetBrains Mono", monospace'; ctx.fillStyle = '#fed7aa'; ctx.textAlign = 'center';
-        ctx.fillText('PROTON / GAMA', srcX, cy - 50);
-
+        // Incident proton/gamma beam from the stainless-steel collimator
         for (let r = -2; r <= 2; r++) {
-          const ry = cy + r * 14;
-          ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)'; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.moveTo(srcX + 46, ry); ctx.lineTo(wallX - wallW * 0.5, ry); ctx.stroke();
-          const px = lerp(srcX + 46, wallX - wallW * 0.5, ((t * 1.4 + (r + 2) * 0.17) % 1));
-          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(px, ry, 3.2, 0, Math.PI * 2); ctx.fill();
+          const ry = cy + r * 11;
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.90)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(srcX, ry); ctx.lineTo(wallX - wallW * 0.5, ry); ctx.stroke();
+          const px = lerp(srcX, wallX - wallW * 0.5, ((t * 1.4 + (r + 2) * 0.17) % 1));
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(px, ry, 3.2, 0, Math.PI * 2); ctx.fill();
         }
 
+        // Machined lead+boron shield block positioned dynamically on the central steel rail cart
         const shG = ctx.createLinearGradient(wallX - wallW * 0.5, cy - wallH * 0.5, wallX + wallW * 0.5, cy + wallH * 0.5);
-        shG.addColorStop(0, '#64748b'); shG.addColorStop(0.5, '#334155'); shG.addColorStop(1, '#1e293b');
-        ctx.fillStyle = shG; ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.roundRect(wallX - wallW * 0.5, cy - wallH * 0.5, wallW, wallH, 6); ctx.fill(); ctx.stroke();
-        ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.fillStyle = '#fde68a'; ctx.textAlign = 'center';
-        ctx.fillText(`KURŞUN + BOR ZIRH · ${fmt(mm, 0)} mm`, wallX, cy - wallH * 0.5 - 12);
+        shG.addColorStop(0, '#94a3b8'); shG.addColorStop(0.5, '#475569'); shG.addColorStop(1, '#1e293b');
+        ctx.fillStyle = shG;
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(wallX - wallW * 0.5, cy - wallH * 0.5, wallW, wallH, 5);
+        ctx.fill();
+        ctx.stroke();
 
+        // Attenuated transmitted rays entering the real scintillation detector
         const passAlpha = clamp(dose / 100, 0.08, 0.95);
         const passRays = Math.max(1, Math.round((dose / 100) * 5));
         for (let r = 0; r < passRays; r++) {
-          const ry = cy + (r - (passRays - 1) * 0.5) * 14;
-          ctx.strokeStyle = `rgba(56, 189, 248, ${passAlpha.toFixed(2)})`; ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.moveTo(wallX + wallW * 0.5, ry); ctx.lineTo(detX - 38, ry); ctx.stroke();
-          const px = lerp(wallX + wallW * 0.5, detX - 38, ((t * 1.1 + r * 0.21) % 1));
+          const ry = cy + (r - (passRays - 1) * 0.5) * 11;
+          ctx.strokeStyle = `rgba(56, 189, 248, ${passAlpha.toFixed(2)})`;
+          ctx.lineWidth = 1.9;
+          ctx.beginPath(); ctx.moveTo(wallX + wallW * 0.5, ry); ctx.lineTo(detX, ry); ctx.stroke();
+          const px = lerp(wallX + wallW * 0.5, detX, ((t * 1.1 + r * 0.21) % 1));
           ctx.fillStyle = `rgba(125, 211, 252, ${passAlpha.toFixed(2)})`;
           ctx.beginPath(); ctx.arc(px, ry, 2.8, 0, Math.PI * 2); ctx.fill();
         }
 
         const safeCol = dose < 20 ? '#10b981' : (dose < 55 ? '#f59e0b' : '#ef4444');
-        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = safeCol; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.roundRect(detX - 38, cy - 48, 76, 96, 12); ctx.fill(); ctx.stroke();
-        ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.fillStyle = safeCol; ctx.textAlign = 'center';
-        ctx.fillText(`${fmt(dose, 1)}`, detX, cy - 6);
-        ctx.font = '700 9px "Outfit", system-ui, sans-serif'; ctx.fillStyle = '#cbd5e1';
-        ctx.fillText('µSv/h', detX, cy + 12);
-        ctx.fillText(dose < 20 ? 'GÜVENLİ' : (dose < 55 ? 'KONTROLLÜ' : 'YÜKSEK'), detX, cy + 32);
-        ctx.fillText('GEİGER DEDEKTÖR', detX, cy - 56);
+        const statusTxt = dose < 20 ? 'GÜVENLİ' : (dose < 55 ? 'KONTROLLÜ' : 'YÜKSEK');
+        drawHudPill(heroRect.x + 12, heroRect.y + 12, `TENMAK · KURŞUN+BOR ZIRH ${fmt(mm, 0)} mm`, PALETTE.orange);
+        drawHudPill(heroRect.x + heroRect.w - 12, heroRect.y + 12, `DOZ: ${fmt(dose, 1)} µSv/h · ${statusTxt}`, safeCol, 'right');
         ctx.restore();
 
         ctx.save();
@@ -4606,7 +4540,7 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         const vKmS = Math.sqrt(398600.44 / (6371 + hKm));
         const periodMin = (2 * Math.PI * (6371 + hKm)) / (vKmS * 60);
 
-        // === TUA · ESA · NASA: GÖLGELİ DÜNYA KÜRESİ, ATMOSFER HALESİ & TÜRKSAT 6A YÖRÜNGESİ ===
+        // === TUA: ULTRA GERÇEKÇİ DÜNYA YÖRÜNGESİ & TÜRKSAT 6A UYDU GÖREVİ ===
         ctx.save();
         drawSkyBackdrop(ctx, heroRect.x, heroRect.y, heroRect.w, heroRect.h, { mode: 'space', t, dark: true, horizonFrac: 1, radius: 14 });
         ctx.strokeStyle = PALETTE.emerald;
@@ -4614,76 +4548,46 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         ctx.beginPath(); ctx.roundRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h, 14); ctx.stroke();
         ctx.beginPath(); ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13); ctx.clip();
 
-        // Subtle Milky Way nebula glow across space
-        const mwG = ctx.createLinearGradient(heroRect.x, heroRect.y, heroRect.x + heroRect.w, heroRect.y + heroRect.h);
-        mwG.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
-        mwG.addColorStop(0.5, 'rgba(139, 92, 246, 0.07)');
-        mwG.addColorStop(1, 'rgba(16, 185, 129, 0.05)');
-        ctx.fillStyle = mwG;
-        ctx.fillRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h);
-
         const cx = heroRect.x + heroRect.w * 0.50;
         const cy = heroRect.y + heroRect.h * 0.52;
-        const earthR = Math.min(heroRect.w, heroRect.h) * 0.22;
+        const earthR = Math.min(heroRect.w, heroRect.h) * 0.24;
         const orbit = missionOrbit(hKm, t);
         const orbitR = earthR * orbit.radius;
 
-        // Outer atmospheric Rayleigh blue halo
-        const atmG = ctx.createRadialGradient(cx, cy, earthR * 0.90, cx, cy, earthR * 1.32);
-        atmG.addColorStop(0, 'rgba(56, 189, 248, 0.48)');
-        atmG.addColorStop(0.5, 'rgba(14, 165, 233, 0.16)');
-        atmG.addColorStop(1, 'rgba(14, 165, 233, 0)');
-        ctx.fillStyle = atmG;
-        ctx.beginPath(); ctx.arc(cx, cy, earthR * 1.32, 0, Math.PI * 2); ctx.fill();
+        if (missionPhoto) {
+          // Draw photorealistic Earth globe cleanly cropped inside the exact orbital center
+          const imgW = missionPhoto.naturalWidth || 1280;
+          const imgH = missionPhoto.naturalHeight || 720;
+          const cropS = imgH * 0.90;
+          const sx0 = (imgW - cropS) * 0.5;
+          const sy0 = (imgH - cropS) * 0.5;
+          const atmG = ctx.createRadialGradient(cx, cy, earthR * 0.92, cx, cy, earthR * 1.32);
+          atmG.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+          atmG.addColorStop(0.55, 'rgba(14, 165, 233, 0.14)');
+          atmG.addColorStop(1, 'rgba(14, 165, 233, 0)');
+          ctx.fillStyle = atmG;
+          ctx.beginPath(); ctx.arc(cx, cy, earthR * 1.32, 0, Math.PI * 2); ctx.fill();
 
-        // Shaded Earth globe with day/night sunlight from top-left
-        ctx.save();
-        ctx.beginPath(); ctx.arc(cx, cy, earthR, 0, Math.PI * 2); ctx.clip();
-        const eG = ctx.createRadialGradient(cx - earthR * 0.38, cy - earthR * 0.35, earthR * 0.08, cx, cy, earthR * 1.15);
-        eG.addColorStop(0, '#38bdf8');
-        eG.addColorStop(0.45, '#0284c7');
-        eG.addColorStop(0.80, '#0c2340');
-        eG.addColorStop(1, '#040a14');
-        ctx.fillStyle = eG;
-        ctx.fillRect(cx - earthR, cy - earthR, earthR * 2, earthR * 2);
+          ctx.save();
+          ctx.beginPath(); ctx.arc(cx, cy, earthR, 0, Math.PI * 2); ctx.clip();
+          ctx.drawImage(missionPhoto, sx0, sy0, cropS, cropS, cx - earthR, cy - earthR, earthR * 2, earthR * 2);
+          ctx.restore();
+        }
 
-        // Stylized Anatolia / Mediterranean / Europe & Africa landmasses
-        ctx.fillStyle = 'rgba(34, 197, 94, 0.42)';
-        ctx.beginPath(); ctx.ellipse(cx - earthR * 0.15, cy - earthR * 0.26, earthR * 0.36, earthR * 0.18, -0.22, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(cx + earthR * 0.18, cy - earthR * 0.10, earthR * 0.28, earthR * 0.12, 0.08, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(cx - earthR * 0.18, cy + earthR * 0.25, earthR * 0.26, earthR * 0.28, 0.15, 0, Math.PI * 2); ctx.fill();
-        // Translucent drifting cloud arcs
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(cx, cy, earthR * 0.72, -1.8, -0.7); ctx.stroke();
-        ctx.beginPath(); ctx.arc(cx, cy, earthR * 0.56, 0.3, 1.4); ctx.stroke();
-        // Night-side shadow crescent on bottom-right
-        const nightG = ctx.createRadialGradient(cx - earthR * 0.45, cy - earthR * 0.40, earthR * 0.6, cx, cy, earthR * 1.08);
-        nightG.addColorStop(0, 'rgba(0,0,0,0)');
-        nightG.addColorStop(0.75, 'rgba(2, 6, 23, 0.22)');
-        nightG.addColorStop(1, 'rgba(2, 6, 23, 0.78)');
-        ctx.fillStyle = nightG;
-        ctx.fillRect(cx - earthR, cy - earthR, earthR * 2, earthR * 2);
-        ctx.restore();
-
-        // Crisp Earth rim
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)'; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.arc(cx, cy, earthR, 0, Math.PI * 2); ctx.stroke();
-
-        // Reference low-orbit & current altitude orbital tracks
-        ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+        // Orbital track
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.62)';
         ctx.lineWidth = 1.8;
         ctx.setLineDash([6, 5]);
         ctx.beginPath(); ctx.arc(cx, cy, orbitR, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
 
-        // Low Earth orbit, shown at 780× real time.
         const ang = orbit.angle;
         const sx = cx + Math.cos(ang) * orbitR;
         const sy = cy + Math.sin(ang) * orbitR;
 
-        // Downlink telemetry cone pointing to Earth
+        // Downlink RF telemetry cone
         const coneG = ctx.createLinearGradient(sx, sy, cx + Math.cos(ang) * earthR, cy + Math.sin(ang) * earthR);
-        coneG.addColorStop(0, 'rgba(56, 189, 248, 0.36)');
+        coneG.addColorStop(0, 'rgba(56, 189, 248, 0.42)');
         coneG.addColorStop(1, 'rgba(56, 189, 248, 0.04)');
         ctx.fillStyle = coneG;
         ctx.beginPath();
@@ -4692,34 +4596,28 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         ctx.lineTo(cx + Math.cos(ang - 0.24) * earthR, cy + Math.sin(ang - 0.24) * earthR);
         ctx.closePath(); ctx.fill();
 
-        // Tangent orbital velocity vector arrow
+        // Tangent orbital velocity vector
         const txDir = -Math.sin(ang), tyDir = Math.cos(ang);
         const vLen = 30 + (vKmS - 6) * 8;
         ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - txDir * vLen, sy - tyDir * vLen); ctx.stroke();
 
-        // Detailed Türksat 6A satellite (gold Kapton bus + dual silicon solar wings + parabolic dish)
+        // Gold-foil Türksat 6A satellite
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(ang + Math.PI * 0.5);
-        // Twin blue photovoltaic solar arrays with grid lines
         ctx.fillStyle = '#1d4ed8'; ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 1.2;
         ctx.fillRect(-34, -5, 24, 10); ctx.strokeRect(-34, -5, 24, 10);
         ctx.fillRect(10, -5, 24, 10); ctx.strokeRect(10, -5, 24, 10);
-        // Gold Kapton spacecraft bus
         const busG = ctx.createLinearGradient(-9, -8, 9, 8);
         busG.addColorStop(0, '#fde68a'); busG.addColorStop(1, '#b45309');
         ctx.fillStyle = busG; ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.roundRect(-9, -8, 18, 16, 3); ctx.fill(); ctx.stroke();
-        // Parabolic dish pointing toward Earth
         ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(0, 11, 6, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
         ctx.restore();
 
-        // Clean orbital readout badge inside bottom-left of space view
-        ctx.font = '700 10.5px "JetBrains Mono", monospace';
-        ctx.fillStyle = '#6ee7b7'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-        ctx.fillText(`h: ${fmt(hKm, 0)} km · v: ${fmt(vKmS, 2)} km/s · T: ${fmt(periodMin, 0)} dk`, heroRect.x + 14, heroRect.y + heroRect.h - 10);
+        drawHudPill(heroRect.x + 12, heroRect.y + heroRect.h - 34, `TUA YÖRÜNGE · h: ${fmt(hKm, 0)} km · v: ${fmt(vKmS, 2)} km/s · T: ${fmt(periodMin, 0)} dk`, PALETTE.emerald);
         ctx.restore();
 
         ctx.save();
@@ -4738,86 +4636,39 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         const dMkm = clamp(Number(st.marsDistMkm) || 225, 55, 400);
         const lightMin = (dMkm * 1e6) / (299792.458 * 60);
 
-        // === NASA: JAMES WEBB UZAY TELESKOBU (18 ALTIN ALTIGEN AYNA) & MARS İLETİŞİMİ ===
+        // === NASA: ULTRA GERÇEKÇİ JAMES WEBB TELESKOBU & MARS DERİN UZAY İLETİŞİMİ ===
+        drawHeroBackdrop(PALETTE.amber, 0.04, 'cover');
         ctx.save();
-        drawSkyBackdrop(ctx, heroRect.x, heroRect.y, heroRect.w, heroRect.h, { mode: 'space', t, dark: true, horizonFrac: 1, radius: 14 });
-        ctx.strokeStyle = PALETTE.amber; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.roundRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h, 14); ctx.stroke();
-        ctx.beginPath(); ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13); ctx.clip();
-
-        const jx = heroRect.x + heroRect.w * 0.34;
-        const jy = heroRect.y + heroRect.h * 0.50;
-        const hexR = Math.min(heroRect.w * 0.036, heroRect.h * 0.055);
-
-        // 5-Layer Silver/Violet Kapton Diamond Sunshield beneath JWST
-        for (let s = 4; s >= 0; s--) {
-          const sc = 1 + s * 0.05;
-          ctx.fillStyle = s === 0 ? 'rgba(226, 232, 240, 0.28)' : 'rgba(167, 139, 250, 0.14)';
-          ctx.strokeStyle = s === 0 ? '#e2e8f0' : 'rgba(196, 181, 253, 0.45)';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(jx - hexR * 5.2 * sc, jy + hexR * 2.5 + s * 4);
-          ctx.lineTo(jx, jy + hexR * 1.1 + s * 4);
-          ctx.lineTo(jx + hexR * 5.2 * sc, jy + hexR * 2.5 + s * 4);
-          ctx.lineTo(jx, jy + hexR * 3.8 + s * 4);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-        }
-
-        // 18-Segment Gold-Coated Beryllium Hexagonal Primary Mirror
-        const drawHex = (hx, hy, r, fill, stroke) => {
-          ctx.beginPath();
-          for (let i = 0; i < 6; i++) {
-            const a = (Math.PI / 3) * i - Math.PI / 6;
-            const vx = hx + Math.cos(a) * r, vy = hy + Math.sin(a) * r;
-            if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
-          }
-          ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1.3; ctx.stroke();
-        };
-        const dx = hexR * 1.82, dy = hexR * 1.58;
-        const hexOffsets = [
-          [-1, -2], [0, -2], [1, -2],
-          [-1.5, -1], [-0.5, -1], [0.5, -1], [1.5, -1],
-          [-2, 0], [-1, 0], [1, 0], [2, 0],
-          [-1.5, 1], [-0.5, 1], [0.5, 1], [1.5, 1],
-          [-1, 2], [0, 2], [1, 2]
-        ];
-        hexOffsets.forEach(([ox, oy], idx) => {
-          const hx = jx + ox * dx;
-          const hy = jy - hexR * 0.5 + oy * dy;
-          const shimmer = 0.78 + 0.22 * Math.sin(t * 2 + idx * 0.7);
-          drawHex(hx, hy, hexR * 0.96, `rgba(245, 158, 11, ${shimmer.toFixed(2)})`, '#fef3c7');
-        });
-        // Center black optical baffle + secondary mirror tripod struts
-        drawHex(jx, jy - hexR * 0.5, hexR * 0.92, '#0f172a', '#94a3b8');
-        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(jx, jy - hexR * 3.8); ctx.lineTo(jx + hexR * 2.2, jy - hexR * 0.5);
-        ctx.moveTo(jx - hexR * 2.2, jy + hexR * 1.6); ctx.lineTo(jx + hexR * 2.2, jy - hexR * 0.5);
-        ctx.moveTo(jx + hexR * 2.2, jy + hexR * 1.6); ctx.lineTo(jx + hexR * 2.2, jy - hexR * 0.5);
-        ctx.stroke();
-        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(jx + hexR * 2.2, jy - hexR * 0.5, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13);
+        ctx.clip();
 
-        // Right: Red Planet Mars + Traveling Deep-Space Radio / Light-Speed Pulses
-        const mx = heroRect.x + heroRect.w * (0.68 + ((dMkm - 55) / 345) * 0.18);
-        const my = heroRect.y + heroRect.h * 0.44;
-        const mR = Math.min(heroRect.h * 0.14, 38);
-        const mG = ctx.createRadialGradient(mx - mR * 0.3, my - mR * 0.3, 4, mx, my, mR);
-        mG.addColorStop(0, '#fb923c'); mG.addColorStop(0.55, '#c2410c'); mG.addColorStop(1, '#431407');
-        ctx.fillStyle = mG; ctx.beginPath(); ctx.arc(mx, my, mR, 0, Math.PI * 2); ctx.fill();
-        ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.fillStyle = '#fed7aa'; ctx.textAlign = 'center';
-        ctx.fillText(`MARS · ${fmt(dMkm, 0)} M km`, mx, my + mR + 16);
-        ctx.fillText('JAMES WEBB (JWST)', jx, jy - hexR * 4.4);
+        const sx = heroRect.x + heroRect.w * 0.43;
+        const sy = heroRect.y + heroRect.h * 0.42;
+        const mx = heroRect.x + heroRect.w * 0.64;
+        const my = heroRect.y + heroRect.h * 0.48;
 
-        // Animated light-speed communication packets between JWST/Earth & Mars
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.38)'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]);
-        ctx.beginPath(); ctx.moveTo(jx + hexR * 2.6, jy - hexR * 0.5); ctx.lineTo(mx - mR - 4, my); ctx.stroke();
+        // Transmitter aperture aligned with the start of the optical link.
+        studioArt.objective(ctx,sx,sy,Math.min(9,heroRect.w*.018));
+        // Animated deep-space optical communication carrier & light-speed packets
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.52)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(mx, my); ctx.stroke();
         ctx.setLineDash([]);
-        for (let k = 0; k < 3; k++) {
-          const u = ((t * 0.42 + k / 3) % 1);
-          ctx.fillStyle = '#fef08a'; ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 8;
-          ctx.beginPath(); ctx.arc(lerp(jx + hexR * 2.6, mx - mR - 4, u), lerp(jy - hexR * 0.5, my, u), 3.6, 0, Math.PI * 2); ctx.fill();
+        const speedScale = clamp(180 / dMkm, 0.25, 1.4);
+        for (let k = 0; k < 4; k++) {
+          const u = ((t * 0.36 * speedScale + k / 4) % 1);
+          const px = lerp(sx, mx, u);
+          const py = lerp(sy, my, u);
+          ctx.fillStyle = '#fef08a';
+          ctx.shadowColor = '#f59e0b';
+          ctx.shadowBlur = 10;
+          ctx.beginPath(); ctx.arc(px, py, 3.8, 0, Math.PI * 2); ctx.fill();
           ctx.shadowBlur = 0;
         }
+
+        drawHudPill(heroRect.x + 12, heroRect.y + 12, `NASA JWST ↔ MARS · ${fmt(dMkm, 0)} M km · IŞIK GECİKMESİ ${fmt(lightMin, 1)} dk`, PALETTE.amber);
         ctx.restore();
 
         ctx.save();
@@ -4836,55 +4687,49 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         const sigMs = gKm / 299.792;
         const accCm = 15 + (gKm / 24000) * 35;
 
-        // === ESA: GALİLEO UYDU NAVİGASYON TAKIMYILDIZI & ATOM SAATİ ÜÇGENLEMESİ ===
+        // === ESA: ULTRA GERÇEKÇİ GALİLEO GNSS TAKIMYILDIZI & ATOM SAATİ ÜÇGENLEMESİ ===
+        drawHeroBackdrop(PALETTE.blue, 0.04, 'cover');
         ctx.save();
-        drawSkyBackdrop(ctx, heroRect.x, heroRect.y, heroRect.w, heroRect.h, { mode: 'space', t, dark: true, horizonFrac: 1, radius: 14 });
-        ctx.strokeStyle = PALETTE.blue; ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.roundRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h, 14); ctx.stroke();
-        ctx.beginPath(); ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13); ctx.clip();
+        ctx.beginPath();
+        ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13);
+        ctx.clip();
 
         const cx = heroRect.x + heroRect.w * 0.50;
-        const cy = heroRect.y + heroRect.h * 0.52;
-        const eR = Math.min(heroRect.w, heroRect.h) * 0.21;
+        const cy = heroRect.y + heroRect.h * 0.50;
+        const eR = Math.min(heroRect.w, heroRect.h) * 0.22;
         const oR = eR * missionOrbit(gKm, t, true).radius;
 
-        // Shaded Earth Globe
-        const eG = ctx.createRadialGradient(cx - eR * 0.35, cy - eR * 0.3, 4, cx, cy, eR);
-        eG.addColorStop(0, '#38bdf8'); eG.addColorStop(0.55, '#1d4ed8'); eG.addColorStop(1, '#0f172a');
-        ctx.fillStyle = eG; ctx.beginPath(); ctx.arc(cx, cy, eR, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cx, cy, eR + 3, 0, Math.PI * 2); ctx.stroke();
-        // Ground receiver station crosshair on Europe/Anatolia
-        const rx = cx + eR * 0.24, ry = cy - eR * 0.28;
-        ctx.fillStyle = '#34d399'; ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, Math.PI * 2); ctx.fill();
+        // Ground receiver station crosshair on Anatolia/Europe
+        const rx = cx + eR * 0.16, ry = cy - eR * 0.10;
+        ctx.fillStyle = '#34d399';
+        ctx.shadowColor = '#34d399'; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(rx, ry, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
 
         // 3 Inclined Galileo Orbital Planes + 3 Active Satellites Triangulating Ground Station
         const tilts = [-0.52, 0.0, 0.52];
         tilts.forEach((tilt, idx) => {
           ctx.save();
           ctx.translate(cx, cy); ctx.rotate(tilt);
-          ctx.strokeStyle = 'rgba(96, 165, 250, 0.30)'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
-          ctx.beginPath(); ctx.ellipse(0, 0, oR, oR * 0.54, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(96, 165, 250, 0.42)'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.ellipse(0, 0, oR, oR * 0.56, 0, 0, Math.PI * 2); ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
 
           const a = missionOrbit(gKm, t, true, idx).angle;
-          const lx = Math.cos(a) * oR, ly = Math.sin(a) * oR * 0.54;
+          const lx = Math.cos(a) * oR, ly = Math.sin(a) * oR * 0.56;
           const sx = cx + lx * Math.cos(tilt) - ly * Math.sin(tilt);
           const sy = cy + lx * Math.sin(tilt) + ly * Math.cos(tilt);
-          // Synchronized atomic-clock triangulation beam to ground receiver
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)'; ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)'; ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(rx, ry); ctx.stroke();
           const pU = ((t * 1.1 + idx * 0.33) % 1);
           ctx.fillStyle = '#67e8f9';
-          ctx.beginPath(); ctx.arc(lerp(sx, rx, pU), lerp(sy, ry, pU), 3, 0, Math.PI * 2); ctx.fill();
-          // Galileo satellite body + blue solar wings
+          ctx.beginPath(); ctx.arc(lerp(sx, rx, pU), lerp(sy, ry, pU), 3.2, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#1d4ed8'; ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 1;
           ctx.fillRect(sx - 18, sy - 3, 12, 6); ctx.fillRect(sx + 6, sy - 3, 12, 6);
-          ctx.fillStyle = '#f8fafc'; ctx.fillRect(sx - 5, sy - 5, 10, 10);
+          ctx.fillStyle = '#fde68a'; ctx.fillRect(sx - 5, sy - 5, 10, 10);
         });
-        ctx.font = '700 10px "JetBrains Mono", monospace'; ctx.fillStyle = '#bfdbfe'; ctx.textAlign = 'left';
-        ctx.fillText(`ESA GALİLEO GNSS · 3 UYDU ÜÇGENLEME · ${fmt(sigMs, 1)} ms`, heroRect.x + 14, heroRect.y + 20);
+        drawHudPill(heroRect.x + 12, heroRect.y + 12, `ESA GALİLEO GNSS · 3 UYDU ÜÇGENLEME · ${fmt(sigMs, 1)} ms`, PALETTE.blue);
         ctx.restore();
 
         ctx.save();
@@ -4903,72 +4748,41 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         const tev = clamp(Number(st.beamTeV) || 9.0, 2, 14);
         const tracks = Math.round(12 + tev * 2.8);
 
-        // === CERN · LHC: 12-SEKTÖRLÜ CMS/ATLAS DEDEKTÖR KESİTİ & KALORİMETRE ENERJİ KULELERİ ===
+        // === CERN · LHC: ULTRA GERÇEKÇİ CMS DEDEKTÖRÜ & CANLI ÇARPIŞMA İZLERİ ===
+        drawHeroBackdrop(PALETTE.violet, 0.14, 'cover');
         ctx.save();
-        const cBg = ctx.createRadialGradient(heroRect.x + heroRect.w * 0.5, heroRect.y + heroRect.h * 0.5, 16, heroRect.x + heroRect.w * 0.5, heroRect.y + heroRect.h * 0.5, heroRect.w * 0.6);
-        cBg.addColorStop(0, '#0f172a'); cBg.addColorStop(1, '#040710');
-        ctx.fillStyle = cBg;
-        ctx.strokeStyle = PALETTE.violet;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.roundRect(heroRect.x, heroRect.y, heroRect.w, heroRect.h, 14); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(heroRect.x + 1, heroRect.y + 1, heroRect.w - 2, heroRect.h - 2, 13);
+        ctx.clip();
 
-        const cx = heroRect.x + heroRect.w * 0.52;
+        const cx = heroRect.x + heroRect.w * 0.50;
         const cy = heroRect.y + heroRect.h * 0.50;
-        const maxR = Math.min(heroRect.w * 0.42, heroRect.h * 0.44);
+        const maxR = Math.min(heroRect.w * 0.44, heroRect.h * 0.46);
 
-        // 12-sided octagonal CMS/ATLAS red-iron muon return yoke segments
-        for (let s = 0; s < 12; s++) {
-          const a0 = (s / 12) * Math.PI * 2;
-          const a1 = ((s + 1) / 12) * Math.PI * 2;
-          ctx.fillStyle = s % 2 === 0 ? '#4c1d24' : '#3b151c';
-          ctx.strokeStyle = '#9f1239'; ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.arc(cx, cy, maxR, a0, a1);
-          ctx.arc(cx, cy, maxR * 0.78, a1, a0, true);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-        }
-
-        // Superconducting solenoid coil (metallic ring) + Hadronic & EM Calorimeters + Silicon Tracker
-        [
-          { r: 0.76, fill: '#1e293b', stroke: '#94a3b8', lw: 3.5 },
-          { r: 0.68, fill: '#312e81', stroke: '#818cf8', lw: 1.8 },
-          { r: 0.50, fill: '#0c2340', stroke: '#38bdf8', lw: 1.6 },
-          { r: 0.30, fill: '#060c18', stroke: '#f59e0b', lw: 1.5 }
-        ].forEach((rg) => {
-          ctx.fillStyle = rg.fill; ctx.strokeStyle = rg.stroke; ctx.lineWidth = rg.lw;
-          ctx.beginPath(); ctx.arc(cx, cy, maxR * rg.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        });
-
-        // Radial calorimeter sector lines + live glowing energy-deposit towers
+        // Glowing calorimeter energy-deposit bars around the real CMS detector ring
         const nSectors = 24;
         for (let s = 0; s < nSectors; s++) {
-          const a = (s / nSectors) * Math.PI * 2;
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)'; ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(a) * maxR * 0.30, cy + Math.sin(a) * maxR * 0.30);
-          ctx.lineTo(cx + Math.cos(a) * maxR * 0.76, cy + Math.sin(a) * maxR * 0.76);
-          ctx.stroke();
-          // Energy deposit glow on active hit cells
           if ((s * 7 + Math.floor(t * 2)) % 5 === 0) {
-            const towerH = (0.08 + (tev / 14) * 0.14) * maxR;
+            const a = (s / nSectors) * Math.PI * 2;
+            const towerH = (0.09 + (tev / 14) * 0.16) * maxR;
             ctx.strokeStyle = s % 2 === 0 ? '#fbbf24' : '#38bdf8';
-            ctx.lineWidth = 5;
+            ctx.lineWidth = 4.5;
             ctx.beginPath();
-            ctx.moveTo(cx + Math.cos(a) * maxR * 0.51, cy + Math.sin(a) * maxR * 0.51);
-            ctx.lineTo(cx + Math.cos(a) * (maxR * 0.51 + towerH), cy + Math.sin(a) * (maxR * 0.51 + towerH));
+            ctx.moveTo(cx + Math.cos(a) * maxR * 0.48, cy + Math.sin(a) * maxR * 0.48);
+            ctx.lineTo(cx + Math.cos(a) * (maxR * 0.48 + towerH), cy + Math.sin(a) * (maxR * 0.48 + towerH));
             ctx.stroke();
           }
         }
 
-        // Magnetic-field curved particle tracks radiating from beam-pipe collision vertex
+        // Magnetic-field curved particle tracks radiating from the real beam-pipe vertex
         const nDraw = Math.min(tracks, 38);
         for (let k = 0; k < nDraw; k++) {
           const a = (k / nDraw) * Math.PI * 2 + t * 0.28;
           const isMuon = k % 5 === 0;
-          const rMax = (isMuon ? 0.96 : (0.46 + ((k * 29) % 10) * 0.032)) * maxR;
+          const rMax = (isMuon ? 0.94 : (0.44 + ((k * 29) % 10) * 0.032)) * maxR;
           const bend = (k % 2 === 0 ? 1 : -1) * (isMuon ? 0.16 : 0.38);
           ctx.strokeStyle = isMuon ? '#f43f5e' : (k % 3 === 0 ? '#fbbf24' : (k % 3 === 1 ? '#38bdf8' : '#c084fc'));
-          ctx.lineWidth = isMuon ? 2.4 : 1.7;
+          ctx.lineWidth = isMuon ? 2.6 : 1.9;
           ctx.beginPath();
           ctx.moveTo(cx, cy);
           ctx.quadraticCurveTo(
@@ -4981,14 +4795,21 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
         }
 
         // Central proton-proton collision flash
-        const fg = ctx.createRadialGradient(cx, cy, 1, cx, cy, 16);
+        const fg = ctx.createRadialGradient(cx, cy, 1, cx, cy, 18);
         fg.addColorStop(0, '#ffffff');
         fg.addColorStop(0.45, '#fde047');
         fg.addColorStop(1, 'rgba(251, 191, 36, 0)');
         ctx.fillStyle = fg;
-        ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fill();
 
-        // Compact detector layer legend on left margin
+        // Frosted-glass detector legend box
+        ctx.fillStyle = 'rgba(6, 13, 28, 0.78)';
+        ctx.strokeStyle = 'rgba(167, 139, 250, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(heroRect.x + 10, heroRect.y + 10, 142, 78, 9);
+        ctx.fill();
+        ctx.stroke();
         ctx.font = '700 9.5px "Outfit", system-ui, sans-serif';
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         [
@@ -4997,11 +4818,11 @@ export const GRADE9_UNIT1_ALTERNATIVES = [
           { col: '#38bdf8', lbl: 'EM Kalorimetre' },
           { col: '#fbbf24', lbl: 'Silisyum İzleyici' }
         ].forEach((it, idx) => {
-          const ly = heroRect.y + 18 + idx * 17;
+          const ly = heroRect.y + 23 + idx * 17;
           ctx.fillStyle = it.col;
-          ctx.beginPath(); ctx.arc(heroRect.x + 14, ly, 3.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#cbd5e1';
-          ctx.fillText(it.lbl, heroRect.x + 23, ly);
+          ctx.beginPath(); ctx.arc(heroRect.x + 22, ly, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(it.lbl, heroRect.x + 31, ly);
         });
         ctx.restore();
 

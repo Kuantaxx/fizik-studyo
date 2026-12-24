@@ -1982,7 +1982,8 @@ export function createSupplementaryRig3D(sim) {
         const track = new THREE.Group();
         const apron = new THREE.Mesh(vp.track(new THREE.BoxGeometry(3.22, 0.10, 3.22)),
           customMat(vp, { color: 0x43564a, roughness: 0.91 }));
-        apron.position.y = -0.054;
+        apron.position.y = -0.0455;
+        apron.name='infield';
         apron.receiveShadow = true;
         const asphalt = new THREE.Mesh(vp.track(new THREE.RingGeometry(0.88, 1.12, 96)),
           customMat(vp, { color: 0x29343c, roughness: 0.87, side: THREE.DoubleSide }));
@@ -2049,7 +2050,7 @@ export function createSupplementaryRig3D(sim) {
         ctx.asphalt.material.color.setHex(st.mu <= 0.25 ? 0x597792 : st.mu <= 0.45 ? 0x465d69 : 0x29343c);
         const x = scale * st.carX;
         const z = -scale * st.carY;
-        ctx.car.group.position.set(x, 0, z);
+        ctx.car.group.position.set(x, 0.005, z);
         ctx.car.group.rotation.y = st.angle + Math.PI / 2 - (st.skidding ? 0.28 : 0);
         ctx.car.wheels.forEach(wheel => { wheel.rotation.z = -st.travel * scale / ctx.car.wheelR; });
         if (ctx.car.taillightMat) ctx.car.taillightMat.emissiveIntensity = st.skidding ? 2.8 : 1.55;
@@ -2903,14 +2904,6 @@ export function createSupplementaryRig3D(sim) {
         }
 
         addContactAO(vp, root, 3.15, 0.004, 0, 1.5, 1.4);
-        const house = new THREE.Mesh(vp.track(new THREE.BoxGeometry(1.15, 0.92, 1.05)), pbrMat(vp, 'ceramic', 0xe2e8f0));
-        house.position.set(3.15, 0.46, 0);
-        house.castShadow = true;
-        const roof = new THREE.Mesh(vp.track(new THREE.ConeGeometry(0.92, 0.55, 4)), customMat(vp, { color: 0xb91c1c, roughness: 0.55 }));
-        roof.rotation.y = Math.PI / 4;
-        roof.position.set(3.15, 1.19, 0);
-        const chimney = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.18, 0.36, 0.18)), customMat(vp, { color: 0x991b1b, roughness: 0.65 }));
-        chimney.position.set(3.42, 1.24, -0.22);
         const door = new THREE.Mesh(vp.track(new THREE.BoxGeometry(0.24, 0.46, 0.04)), pbrMat(vp, 'walnut'));
         door.position.set(2.88, 0.23, 0.54);
         const winMat = customMat(vp, { color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.8 });
@@ -2925,7 +2918,7 @@ export function createSupplementaryRig3D(sim) {
         lossLight.position.set(0, 1.85, 0.45);
 
         gridBuildings(vp,root,winMat);
-        root.add(plant, trafo1, trafo2, house, roof, chimney, door, win, winSide, houseLight, lossLight);
+        root.add(plant, trafo1, trafo2, door, win, winSide, houseLight, lossLight);
         return { root, readout, lineMat, pulses, winMat, houseLight, lossLight, skipStudioPerimeter: true };
       },
       update3D(vp, ctx, state) {
@@ -3170,7 +3163,8 @@ export function createSupplementaryRig3D(sim) {
         if (ctx.nerveCollar) ctx.nerveCollar.position.x = 0.94 * eyeScaleX + 0.02;
         const retinaX = 1.25 + 0.92 * eyeScaleX;
         ctx.retina.scale.x = eyeScaleX;
-        if (ctx.choroidRim) ctx.choroidRim.position.x = 0.92 * eyeScaleX;
+        // The rim meets the retinal cup at its latitude, behind the focal plane.
+        if (ctx.choroidRim) ctx.choroidRim.position.x = Math.sqrt(0.925**2 - 0.55**2) * eyeScaleX;
 
         const opt = calcEyeOptics(eyeType, objDist, diopter);
         const lensX = 0.49;

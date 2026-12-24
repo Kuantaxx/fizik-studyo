@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM 10. Sınıf Fizik — 1. Tema: Kuvvet ve Hareket (Kinematik)
  * Simülasyonlar: FİZ.10.1.1, FİZ.10.1.2, FİZ.11.1.1, FİZ.11.1.3
@@ -220,6 +221,8 @@ export const GRADE10_KINEMATICS = [
         ctx.restore();
       }
       // Each lane has its own timing strip, with the same world origin on both lanes.
+      const horizon=lab.toScreen(0,upper).y;
+      studioArt.landscape(ctx,0,0,lab.width,horizon,lab.isDark,.49);
       drawTimingStraight(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, 0, 4.8 * u, '#77c9ee');
       drawTimingStraight(lab, trackMin - inset * 0.52, trackMax + inset * 0.52, upper, 4.8 * u, '#f5a781');
 
@@ -305,16 +308,17 @@ export const GRADE10_KINEMATICS = [
       const height = 5.8 * u;
       const drawRoadCar = (wx, wy, sprite, facing, tag, badgeCol, travelVal) => {
         const p = lab.toScreen(wx, wy);
-        const targetW = clamp(size * lab.scale * 1.28, 62, 132);
+        const targetW = clamp(size * lab.scale * 1.58, 79, 165);
         const drawn = drawSimSprite(ctx, sprite, p.x, p.y + 1, targetW, {
-          maxH: clamp(height * lab.scale * 1.45, 24, 56),
+          maxH: clamp(height * lab.scale * 1.75, 31, 70),
           anchorY: 'bottom',
           flipX: facing < 0,
           shadow: true,
           shadowBlur: 7,
           shadowOffsetY: 2
         });
-        if (!drawn) {
+        if(drawn)studioArt.alloys(ctx,sprite,p.x,p.y+1,drawn.w,travelVal*lab.scale,facing<0);
+      if (!drawn) {
           lab.drawCart(wx, wy, size, height, { style: 'road', color: badgeCol, label: tag, travel: travelVal, facing });
         } else if (tag) {
           ctx.save();
@@ -474,6 +478,8 @@ export const GRADE10_KINEMATICS = [
         ctx.fillRect(0, 0, lab.width, lab.height);
         ctx.restore();
       }
+      const horizon=lab.toScreen(0,0).y;
+      studioArt.landscape(ctx,0,0,lab.width,horizon,lab.isDark,.62);
       drawDynamicsRail(lab, trackLeft, trackRight, 0, 4.8 * u);
       ctx.save();
 
@@ -613,14 +619,15 @@ export const GRADE10_KINEMATICS = [
 
       const pCar = lab.toScreen(x, 0);
       const carFace = Math.abs(v) > 0.05 ? v : (state.v0 || 1);
-      const carDrawn = drawSimSprite(ctx, 'sports_car_red', pCar.x, pCar.y + 1, clamp(16 * u * lab.scale * 1.28, 66, 138), {
-        maxH: clamp(6.1 * u * lab.scale * 1.45, 26, 58),
+      const carDrawn = drawSimSprite(ctx, 'sports_car_red', pCar.x, pCar.y + 1, clamp(16 * u * lab.scale * 1.66, 86, 181), {
+        maxH: clamp(6.1 * u * lab.scale * 1.88, 36, 75),
         anchorY: 'bottom',
         flipX: carFace < 0,
         shadow: true,
         shadowBlur: 7,
         shadowOffsetY: 2
       });
+      if(carDrawn)studioArt.alloys(ctx,'sports_car_red',pCar.x,pCar.y+1,carDrawn.w,x*lab.scale,carFace<0);
       if (!carDrawn) {
         lab.drawCart(x, 0, 16 * u, 6.1 * u, {
           style: 'road',

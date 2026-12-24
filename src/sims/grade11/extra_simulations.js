@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — 11. Sınıf Ek Fizik Simülasyonları
  * MEB TYMM 2024:
@@ -266,6 +267,11 @@ export const GRADE11_EXTRA_SIMS = [
       const cabX = cabCenterX - cabW * 0.5;
       const cabY = fy + fh * 0.56 - cabH * 0.5;
 
+      studioArt.surface(ctx,'alloy',shaftX,fy,shaftW,fh,.42);
+      for(const x of [shaftX+12,shaftX+shaftW-18]){
+        studioArt.metal(ctx,x,fy,6,fh);
+        for(const y of [cabY+9,cabY+cabH-9])studioArt.collar(ctx,x+3,y,8,6);
+      }
       drawMetalRect(ctx, shaftX - 8, fy, shaftW + 16, 16, { tone: 'anodized', radius: 2, rivets: true });
       // Braided steel suspension cables (slack wavy cue in free fall!)
       ctx.strokeStyle = isFreeFall ? '#fb7185' : '#cbd5e1';
@@ -298,6 +304,11 @@ export const GRADE11_EXTRA_SIMS = [
       ctx.lineTo(dividerX, cabY + cabH - 17);
       ctx.stroke();
 
+      studioArt.metal(ctx,cabX+4,cabY+10,5,cabH-16);
+      studioArt.metal(ctx,cabX+cabW-9,cabY+10,5,cabH-16);
+      studioArt.knurl(ctx,cabX+cabW*.3,cabY+10,cabW*.4,8);
+      studioArt.facadePane(ctx,cabX+10,cabY+20,cabW-20,cabH-28);
+      studioArt.liftInterior(ctx,cabX+10,cabY+20,cabW-20,cabH-28);
       // Top external direction indicator display above shaft door
       drawMetalRect(ctx, cabCenterX - 44, cabY - 32, 88, 20, { tone: 'dark', radius: 5, stroke: stColor });
       ctx.font = '700 10.2px "JetBrains Mono", monospace';
@@ -1321,6 +1332,7 @@ export const GRADE11_EXTRA_SIMS = [
         drawAtmosphere(ctx, fx, fy, fw, gndY - fy + 6, '#38bdf8', '#bae6fd', '#f0f9ff', 0.56);
       }
 
+      studioArt.landscape(ctx,fx,fy,fw,gndY-fy,dark,.82);
       // Rolling distant horizon hills
       ctx.fillStyle = dark ? 'rgba(15, 45, 42, 0.72)' : 'rgba(34, 197, 94, 0.28)';
       ctx.beginPath();
@@ -1392,6 +1404,10 @@ export const GRADE11_EXTRA_SIMS = [
       lab.drawCopperCoil(tDnXW - 0.56, -1.22, 0.26, 0.72, clamp(Math.round(4 + st.ratio * 0.2), 5, 11));
       lab.drawCopperCoil(tDnXW + 0.56, -1.22, 0.26, 0.72, 4);
       const pTDn = lab.toScreen(tDnXW, -1.85);
+      for(const p of [pTUp,pTDn]){
+        studioArt.metal(ctx,p.x-.79*lab.scale,p.y,lab.scale*1.58,6);
+        for(const d of [-1,1])studioArt.collar(ctx,p.x+d*.63*lab.scale,p.y+3,4,5,true);
+      }
       ctx.fillText(narrowGrid ? '→230V' : 'Alçaltıcı → 230 V', pTDn.x, gndY + 15);
 
       // 3) Twin tapered steel lattice high-voltage transmission pylons
@@ -1419,9 +1435,12 @@ export const GRADE11_EXTRA_SIMS = [
           ctx.stroke();
         }
         // Ceramic insulator drops
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(px - 28, pyTopY + 16, 4, 8);
-        ctx.fillRect(px + 24, pyTopY + 16, 4, 8);
+        for(const d of [-1,1]){
+          const x=px+d*26;
+          studioArt.metal(ctx,x-1.5,pyTopY+15,3,10,true);
+          for(let j=0;j<3;j++)studioArt.metal(ctx,x-4,pyTopY+16+2.5*j,8,2);
+          studioArt.metal(ctx,px+d*22-6,gndY-3,12,5);
+        }
       };
       drawPylon(py1X);
       drawPylon(py2X);
@@ -2146,6 +2165,11 @@ export const GRADE11_EXTRA_SIMS = [
       ctx.stroke();
       ctx.strokeStyle = 'rgba(220, 38, 38, 0.42)';
       ctx.lineWidth = 1.0;
+      studioArt.retina(ctx,pEyeC,vitRX,vitRY);
+      ctx.save();
+      ctx.beginPath();ctx.ellipse(pEyeC.x,pEyeC.y,vitRX,vitRY,0,0,Math.PI*2);ctx.clip();
+      studioArt.surface(ctx,'tissue',pEyeC.x-vitRX,pEyeC.y-vitRY,vitRX*2,vitRY*2,.12);
+      ctx.restore();
       for (const sgn of [-1, 1]) {
         ctx.beginPath();
         ctx.moveTo(pNerve.x - 9, pNerve.y);

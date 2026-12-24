@@ -1,3 +1,5 @@
+import { showLocation } from './locations.js';
+import { studioSet } from './studio_sets.js';
 import { milledBox, benchInsert, finishStock } from './studio_finish.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — Museum-Grade Architectural 3D WebGL Spatial Engine
@@ -996,10 +998,31 @@ export class LabViewport3D {
     this._applyExhibitFinish();
   }
 
+  setGalleryLighting(code) {
+    if (this._galleryLighting === code) return;
+    this._galleryLighting = code;
+    this._applyExhibitFinish();
+  }
+
+  _setStudioFloor(art, light) {
+    if (!this.stageFloor) return;
+    const mat = this.stageFloor.material;
+    if (this._studioFloorMap?.image !== art?.floor) {
+      this._studioFloorMap?.dispose();
+      this._studioFloorMap = art
+        ? this._applyColorSpace(new this.THREE.CanvasTexture(art.floor)) : null;
+    }
+    const map = this._studioFloorMap || this._getStageFloorTexture(light);
+    if (mat.map !== map) {
+      mat.map = map;
+      mat.needsUpdate = true;
+    }
+  }
+
   _exhibitBackdrop(theme) {
     if (typeof document === 'undefined') return null;
     const style = this.exhibitStyle;
-    const key = [theme.canvas, theme.light, style.id].join('|');
+    const key = [theme.canvas, theme.light, style.id, this._galleryLighting].join('|');
     if (this._exhibitBackdropKey === key) return this._exhibitBackdropTexture;
     const canvas = document.createElement('canvas');
     canvas.width = 256;
@@ -1018,7 +1041,7 @@ export class LabViewport3D {
     ctx.fillStyle = wash;
     ctx.fillRect(0, 0, 256, 192);
     this._exhibitBackdropTexture?.dispose();
-    this._exhibitBackdropTexture = this._applyColorSpace(new this.THREE.CanvasTexture(canvas));
+    this._exhibitBackdropTexture = this._applyColorSpace(new this.THREE.CanvasTexture(studioSet(this._galleryLighting, theme.light)?.plate || canvas));
     this._exhibitBackdropKey = key;
     return this._exhibitBackdropTexture;
   }
@@ -1031,6 +1054,8 @@ export class LabViewport3D {
     const metal = new this.THREE.Color(theme.light ? this.exhibitStyle.darkMetal : this.exhibitStyle.lightMetal);
     const wall = new this.THREE.Color(theme.light ? this.exhibitStyle.lightWall : this.exhibitStyle.darkWall);
     if (this._exhibitInlay) this._exhibitInlay.visible = !contrast;
+    if (this._roomFloor) this._roomFloor.visible = contrast || !this._galleryLighting;
+    this._setStudioFloor(contrast ? null : studioSet(this._galleryLighting, theme.light), theme.light);
     if (contrast) {
       this.scene.background = new this.THREE.Color(theme.canvas);
       this.scene.fog?.color.set(theme.canvas);
@@ -1046,6 +1071,10 @@ export class LabViewport3D {
     this.scene.fog?.color.copy(room);
     this._roomFloor?.material.color.copy(room);
     this.stageFloor?.material.color.setHex(cfg.floorTint).lerp(wall, .16).multiplyScalar(theme.light ? .69 : 1);
+    if (this._galleryLighting) {
+      this.stageFloor?.material.color.setScalar(theme.light ? .72 : .44);
+      this._roomFloor?.material.color.setHex(theme.light ? 0x485761 : 0x162433);
+    }
     this.stageRim?.material.color.setHex(cfg.rimTint).lerp(metal, theme.light ? 0.23 : 0.50);
     this._exhibitInlay?.material.color.copy(metal);
     if (this._exhibitSeams) {
@@ -1464,7 +1493,7 @@ export class LabViewport3D {
     }
 
     this.simRoot.add(grp);
-    this._benchMeta = { width, depth, yTop };
+    this._benchMeta = { width, depth, yTop, group:grp };
     grp.traverse((child) => {
       if (child && child.isMesh) {
         child.userData.isBench = true;
@@ -1521,6 +1550,18 @@ export class LabViewport3D {
   }
 
   clear() {
+    this._resizeKey = null;
+    this._lastDistFactor = 1;
+    this.setDetailView(null);
+    if(this.locationSet){
+      if(this.locationSet.userData.reflection===this.scene.environment){
+        this.scene.environment=this._envRT?.texture||this._envRT;
+      }
+      this.scene.remove(this.locationSet);
+      this.locationSet=null;
+      this.locationReady=null;
+    }
+    this.setGalleryLighting(false);
     if (!this.simRoot) return;
     this._resetInspectModes(true);
     const sharedTex = new Set(Object.values(this._sharedTextures || {}).filter(Boolean));
@@ -1587,6 +1628,8 @@ export class LabViewport3D {
     }
     this.clear();
     this._exhibitBackdropTexture?.dispose();
+    this._studioFloorMap?.dispose();
+    this._studioFloorMap = null;
     this._exhibitBackdropTexture = null;
     this._exhibitBackdropKey = null;
     if (this._envRT) { this._envRT.dispose?.(); this._envRT = null; }
@@ -1673,7 +1716,7 @@ export class LabViewport3D {
       _preHoverScale: null
     };
     mesh.userData.isDragHandle3D = true;
-    mesh.userData.partLabel = entry.clickOnly ? entry.label : `${entry.label} (3B Sürükle)`;
+    mesh.userData.partLabel = entry.clickOnly ? entry.label : `${entry.label} (Sürükle)`;
     this._dragHandles.push(entry);
     return entry;
   }
@@ -1696,7 +1739,7 @@ export class LabViewport3D {
     const slotW = Math.min(1.45, Math.max(0.95, (bm.width - 1.1) / Math.max(1, sliders.length) - 0.25));
     const totalSpan = sliders.length * slotW + (sliders.length - 1) * 0.24;
     const zPos = bm.depth * 0.5 + 0.045;
-    const yPos = bm.yTop - 0.042;
+    const yPos = bm.yTop + (this.locationSet ? .047 : -.042);
     const colors = [0x10b981, 0xf59e0b, 0x38bdf8];
 
     const grp = new THREE.Group();
@@ -1710,6 +1753,15 @@ export class LabViewport3D {
 
       const plate = new THREE.Mesh(this.track(new THREE.BoxGeometry(slotW, 0.072, 0.075)), housingMat);
       plate.position.set(cx, yPos, zPos);
+      if(this.locationSet){
+        // Control pods hold the sliders when there is no desk fascia.
+        const shell=new THREE.Mesh(this.track(milledBox(THREE,slotW+.023,.091,.198,.019)),housingMat);
+        shell.position.z=-.037;
+        plate.add(shell);
+        const scale=new THREE.Mesh(this.track(new THREE.BoxGeometry(trackLen,.007,.052)),railMat);
+        scale.position.set(0,.046,-.057);
+        plate.add(scale);
+      }
       const rail = new THREE.Mesh(this.track(new THREE.BoxGeometry(trackLen, 0.016, 0.024)), railMat);
       rail.position.set(cx, yPos, zPos + 0.036);
 
@@ -2201,6 +2253,8 @@ export class LabViewport3D {
 
   setCamera(pos, target = [0, 0.6, 0], portraitZoom = 1) {
     if (!this.camera) return;
+    this._followingDetail = false;
+    this._syncInspectButtons();
     this._cameraHome = [[...pos], [...target], portraitZoom];
     this._frameInstruments = true;
     this._resizeKey = null;
@@ -2240,7 +2294,7 @@ export class LabViewport3D {
     bar.id = 'lab3DInspectBar';
     bar.className = 'lab3d-inspect-bar';
     bar.setAttribute('role', 'toolbar');
-    bar.setAttribute('aria-label', '3B Kamera Açıları');
+    bar.setAttribute('aria-label', 'Kamera Açıları');
     bar.dataset.theme = getStudioTheme(this.theme).light ? 'light' : 'dark';
     bar.innerHTML = `
       <button type="button" class="l3d-btn l3d-cam" id="btn3DIso" data-cam="iso" title="İzometrik Açı">İzo</button>
@@ -2268,6 +2322,47 @@ export class LabViewport3D {
 
   _syncInspectButtons() {
     if (!this._inspectBarEl) return;
+    const button=this._inspectBarEl.querySelector('[data-cam="detail"]');
+    if (!button) return;
+    button.classList.toggle('active',Boolean(this._followingDetail));
+    button.setAttribute('aria-pressed',String(Boolean(this._followingDetail)));
+  }
+
+  setDetailView(resolve) {
+    this._followingDetail=false;
+    this._detailView=resolve;
+    const bar=this._inspectBarEl;
+    if(!bar)return;
+    bar.querySelector('[data-cam="detail"]')?.remove();
+    if(!resolve)return;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='l3d-btn l3d-cam';
+    button.dataset.cam='detail';
+    button.title='Düzeneği yakından izle';
+    button.textContent='Yakın';
+    bar.appendChild(button);
+    this._syncInspectButtons();
+  }
+
+  _trackDetail(initial=false) {
+    const [object,x,y,z,distance,azimuth,elevation]=this._detailView();
+    const target=this._detailTarget??=new this.THREE.Vector3();
+    const delta=this._detailDelta??=new this.THREE.Vector3();
+    if(object)object.getWorldPosition(target);
+    else target.set(0,0,0);
+    target.add(delta.set(x,y,z));
+    if(initial){
+      const distanceScale=this._lastDistFactor||1;
+      delta.setFromSphericalCoords(distance*distanceScale,(90-elevation)*Math.PI/180,azimuth*Math.PI/180);
+      this.camera.position.copy(target).add(delta);
+    }else{
+      // Translate the eye by the same amount as the target. Keep the user's
+      // orbit and zoom, including when a vehicle reverses direction.
+      this.camera.position.add(delta.subVectors(target,this.controls.target));
+    }
+    this.controls.target.copy(target);
+    this._frameInstruments=false;
   }
 
   _resetInspectModes(silent = false) {
@@ -2520,6 +2615,16 @@ export class LabViewport3D {
 
   setCameraPreset(preset = 'iso') {
     if (!this.camera || !this.THREE) return;
+    const detail=preset==='detail'&&this._detailView&&this.controls;
+    if(detail&&this._followingDetail)preset='iso';
+    this._followingDetail=Boolean(detail&&preset==='detail');
+    this._syncInspectButtons();
+    if(this._followingDetail){
+      this._trackDetail(true);
+      this.controls.update();
+      this.onControlsChange?.();
+      return;
+    }
     if (preset === 'iso') {
       this.resetCamera();
       if (typeof this.onControlsChange === 'function') this.onControlsChange();
@@ -2936,7 +3041,7 @@ export class LabViewport3D {
     if (!this.simRoot || !camera.isPerspectiveCamera || !this._cameraHome) return draw();
     const [eye, target] = this._cameraHome;
     const home = new T.Vector3(...target).sub(new T.Vector3(...eye)).normalize();
-    if (home.dot(camera.getWorldDirection(new T.Vector3())) > Math.cos(Math.PI / 12)) return draw();
+    if (!this._followingDetail && home.dot(camera.getWorldDirection(new T.Vector3())) > Math.cos(Math.PI / 12)) return draw();
 
     // A teaching board is a backdrop. From the back retain its frame and
     // graduations, but remove the opaque backing during this draw only.
@@ -2980,6 +3085,7 @@ export class LabViewport3D {
   }
 
   render() {
+    if (this._followingDetail&&!this._contextLost) this._trackDetail();
     if (this._frameInstruments && !this._contextLost) {
       this._frameMeterFaces();
       this._frameInstruments = false;
@@ -3007,6 +3113,7 @@ export class LabViewport3D {
       this.controls.update();
     }
     if (this.renderer && this.scene && this.camera) {
+      showLocation(this);
       this._renderOrbitView();
     }
   }

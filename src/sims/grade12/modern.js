@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 import { ATOM_STRUCTURE_SIM } from './atomic_structure.js';
 /**
  * 12. Sınıf TYMM Fizik — Atom Fiziğine Giriş ve Modern Fizik
@@ -1575,6 +1576,8 @@ export const GRADE12_MODERN = [
           ctx.lineWidth = 2;
           ctx.fillRect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y);
           ctx.strokeRect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y);
+          for(const x of [p1.x,p2.x])studioArt.metal(ctx,x-2,p1.y,4,p2.y-p1.y);
+          for(const y of [p1.y,p2.y-5])studioArt.metal(ctx,p1.x,y,p2.x-p1.x,5);
         };
         drawLeaf(-2.35 - openShift, -0.02 - openShift);
         drawLeaf(0.02 + openShift, 2.35 + openShift);
@@ -1830,27 +1833,14 @@ export const GRADE12_MODERN = [
         const poleBase = lab.toScreen(1.4, -2.65);
         const poleTop = lab.toScreen(1.4, 2.15);
         const armTip = lab.toScreen(0.15, 2.15);
+        studioArt.landscape(ctx,0,poleTop.y,lab.width,poleBase.y-poleTop.y,Number(state.isikSiddeti)<40,.32);
+        studioArt.surface(ctx,'asphalt',0,poleBase.y,lab.width,18,.45);
         ctx.save();
-        const poleH = Math.max(96, poleBase.y - poleTop.y + 18);
-        const lampSprite = drawSimSprite(ctx, 'street_lamp', (poleBase.x + armTip.x) * 0.5 + 12, poleBase.y + 2, 0, {
-          targetH: poleH,
-          anchorY: 'bottom',
-          shadow: true,
-          shadowBlur: 10,
-          shadowOffsetY: 3
-        });
-        if (!lampSprite) {
-          ctx.strokeStyle = '#64748b';
-          ctx.lineWidth = 8;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(poleBase.x, poleBase.y);
-          ctx.lineTo(poleTop.x, poleTop.y);
-          ctx.lineTo(armTip.x, armTip.y);
-          ctx.stroke();
-        }
-
-        // Photocell sensor dome on top of lamp housing
+        studioArt.luminaire(ctx,poleBase,poleTop,armTip,info.lampOn);
+        studioArt.knurl(ctx,poleBase.x-11,poleBase.y-5,22,7);
+        studioArt.metal(ctx,poleBase.x-15,poleBase.y,30,5);
+        for(const d of [-1,1])studioArt.collar(ctx,poleBase.x+d*10,poleBase.y+2,2.8,4);
+      // Photocell sensor dome on top of lamp housing
         ctx.fillStyle = info.lampOn ? PALETTE.cyan : PALETTE.amber;
         ctx.beginPath();
         ctx.arc(armTip.x + 12, armTip.y - 8, 6, Math.PI, 0);
@@ -1875,7 +1865,7 @@ export const GRADE12_MODERN = [
         }
         ctx.restore();
 
-        lab.drawIncandescentBulb(0.15, 1.98, 0.42, info.lampOn ? 1.0 : 0.05, { label: '' });
+        if(info.lampOn)studioArt.pool(ctx,armTip.x,armTip.y+6,39,19,'#ffe9ab',.78);
         lab.drawAnalogGauge(4.2, 0.65, 0.78, info.currentMA, 16, 'Fotosel', 'mA', PALETTE.cyan, false);
         lab.queueLabel(info.status, 0, 2.68, { color: info.lampOn ? PALETTE.amber : PALETTE.emerald });
       }

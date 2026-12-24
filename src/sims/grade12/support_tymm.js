@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 12. Sınıf Destekleme (Rehberli Pekiştirme) Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Destekleme):
@@ -1436,17 +1437,8 @@ export const GRADE12_SUPPORT_SIMS = [
       const coinCx = winX + winW - (compact ? 22 : 28);
       const stackBaseY = winY + winH - (compact ? 24 : 28);
       const stackN = clamp(Math.round(coins / 85), 1, 7);
-      for (let c = 0; c < stackN; c++) {
-        const cy = stackBaseY - c * 4.2;
-        ctx.fillStyle = '#7c2d12';
-        ctx.beginPath(); ctx.ellipse(coinCx, cy + 1.8, 11.5, 4.2, 0, 0, Math.PI * 2); ctx.fill();
-        const cg = ctx.createLinearGradient(coinCx - 11, cy, coinCx + 11, cy);
-        cg.addColorStop(0, '#c2410c');
-        cg.addColorStop(0.4, '#fdba74');
-        cg.addColorStop(1, '#9a3412');
-        ctx.fillStyle = cg;
-        ctx.beginPath(); ctx.ellipse(coinCx, cy, 11.5, 4.2, 0, 0, Math.PI * 2); ctx.fill();
-      }
+      for(let j=0;j<stackN;j++)studioArt.coin(ctx,coinCx,stackBaseY-j*4.2,11.5);
+      studioArt.metal(ctx,coinCx-16,stackBaseY+3,32,4,true);
       richText(ctx, '1 kr ↔ h', coinCx, stackBaseY + 13, `700 ${compact ? 7.2 : 8.2}px ${FONT_MONO}`, '#fb923c');
 
       // 3 Calibrated Energy Bars inside Kiosk OLED Window
@@ -1472,6 +1464,7 @@ export const GRADE12_SUPPORT_SIMS = [
         bg.addColorStop(1, rgbaFromHex(color, 0.45));
         ctx.fillStyle = bg;
         if (bhBar > 0) { rrect(ctx, x, byBar, barW, bhBar, 4); ctx.fill(); }
+        if(bhBar>3)studioArt.metal(ctx,x,byBar,barW,3);
         richText(ctx, `${fmt(val, 0)}`, x + barW * 0.5, byBar - 8, `700 ${compact ? 7.8 : 8.8}px ${FONT_MONO}`, '#f8fafc');
         richText(ctx, stackMeter ? ({'Eşik E₀':'E₀', 'Ödeme':'E', 'Artan E_k':'Eₖ'})[label] : label, x + barW * 0.5, barTop + barMaxH + 12, `600 ${compact ? 7.2 : 8.2}px ${FONT_UI}`, '#cbd5e1');
       };
@@ -1524,6 +1517,15 @@ export const GRADE12_SUPPORT_SIMS = [
       richText(ctx, 'Katot (−)', plateX + plateW * 0.5, plateY - 9, `700 ${compact ? 7.2 : 8.4}px ${FONT_UI}`, dark ? '#e2e8f0' : '#1e293b');
       richText(ctx, 'Anot (+)', anodeX + 4, plateY - 9, `700 ${compact ? 7.2 : 8.4}px ${FONT_UI}`, toneColor('#f97316', dark));
 
+      for(const x of [plateX+plateW/2,anodeX+4.5]){
+        studioArt.knurl(ctx,x-10,plateY+plateH-4,20,9,true);
+        studioArt.tubeFeedthrough(ctx,x,plateY,1,11);
+        studioArt.tubeFeedthrough(ctx,x,plateY+plateH,-1,11);
+        studioArt.metal(ctx,x-6,plateY+plateH+5,12,11);
+      }
+      for(const y of [tubeY+3,tubeY+tubeH-4]){
+        studioArt.metal(ctx,tubeX+17,y,tubeW-34,3);
+      }
       // Oscillating photon wave packets & ejected photoelectrons
       const uPh = (t * 1.15) % 1;
       const cycles = 2.0 + ((coins - 50) / 550) * 3.6;

@@ -592,7 +592,7 @@ export function createGrade9Rig3D(sim) {
           ctx.bridgeDeck.position.y = 0.42 + sway;
           const uCar = (t * 0.25) % 1;
           const cx = -2.0 + uCar * 4.0;
-          ctx.bridgeCart.group.position.set(cx, 0.56 + sway * 0.85, 0);
+          ctx.bridgeCart.group.position.set(cx, ctx.bridgeDeck.position.y + ctx.bridgeDeck.geometry.parameters.height / 2, 0);
           ctx.bridgeCart.wheels.forEach((w) => { w.rotation.z = -cx / (ctx.bridgeCart.wheelR || 0.10); });
         } else if (b === 1) {
           ctx.thermosCoreMat.emissiveIntensity = 0.22 + p * 0.95;
@@ -1101,7 +1101,7 @@ export function createGrade9Rig3D(sim) {
           const u = t > 0 ? ((t * clamp(1.2 / tVal, 0.4, 2.6)) % 1) : clamp(0.25 + (2.5 - tVal * 0.4) * 0.18, 0.15, 0.85);
           const prog = dIdx === 0 ? u * u : u;
           const cx = -1.25 + prog * span;
-          ctx.cartObj.group.position.set(cx, 0.11, 0);
+          ctx.cartObj.group.position.set(cx, 0.08, 0);
           ctx.cartObj.wheels.forEach((w) => { w.rotation.z = -cx / (ctx.cartObj.wheelR || 0.10); });
           const arrLen = clamp(dIdx === 0 ? val * 0.045 : val * 0.18, 0.35, 1.35);
           ctx.fArrow.set([0.35 + cx + 0.42, 0.36, 0], [arrLen, 0, 0]);
@@ -1301,7 +1301,7 @@ export function createGrade9Rig3D(sim) {
         if (!ctx?.cart) return;
         // Exact mapping: 2D bumper limit ±7.2 m maps to 3D bumper contact ±2.64
         const x3 = clamp((st.x || 0) * (2.64 / 7.2), -2.64, 2.64);
-        ctx.cart.position.set(x3, 0.11, 0);
+        ctx.cart.position.set(x3, 0.08, 0);
         if (ctx.cartWheels) {
           ctx.cartWheels.forEach((w) => { w.rotation.z = -x3 / (ctx.wheelR || 0.14); });
         }
@@ -1375,9 +1375,12 @@ export function createGrade9Rig3D(sim) {
         const z = -r * Math.sin(angle);
         ctx.track.scale.set(r, 1, r);
         ctx.start.position.set(r, 0.14, 0);
-        ctx.cart.position.set(x, 0.12, z);
+        // Keep both axles within the inner and outer kerbs on small circuits.
+        const size = Math.min(1, r / 1.39);
+        ctx.cart.scale.setScalar(size);
+        ctx.cart.position.set(x, 0.115, z);
         ctx.cart.rotation.y = angle + Math.PI / 2;
-        for (const wheel of ctx.wheels) wheel.rotation.z = -r * angle / ctx.wheelR;
+        for (const wheel of ctx.wheels) wheel.rotation.z = -r * angle / (ctx.wheelR * size);
         const points = ctx.highlight.geometry.attributes.position;
         for (let i = 0; i < points.count; i += 2) {
           const a = angle * i / (points.count - 2);

@@ -3,8 +3,8 @@ import {names,slugs,parkViews} from './park.js'
 import {planets,lightSeconds,solarSpeed,echo} from './physics.js'
 const configs=[
  ['Enlem (°)',-90,90,1,39,30,'8 m askı, küçük açı yaklaşımı. Salınım gerçek hızda. Saat ayarı, salınımın başlangıç fazını koruyarak Dünya’nın dönüşünden kaynaklanan yön değişimini gösterir. Kuzeyde saat yönü pozitif.'],
- ['Bırakılan top',1,2,1,1,20,'Her top 1 kg. Eşit kütleler, 32° başlangıç açısı, kayıpsız salınım ve anlık esnek çarpışma. Bir veya iki topu serbest bırak.'],
- ['Geliş açısı (°)',42,60,1,50,2,'60° N-BK7 prizma. Normale göre geliş açısını değiştir. Snell yasasıyla altı dalga boyu izleniyor. Işın çizimi temsili hızda, renkler 405–656 nm örnekleri.'],
+ ['Bırakılan top',1,4,1,1,20,'Her top 1 kg. Eşit kütleler, 32° başlangıç açısı, kayıpsız salınım ve anlık esnek çarpışma. Bir ile dört arasında topu serbest bırak.'],
+ ['Geliş açısı (°)',42,60,1,44,2,'60° N-BK7 prizma. Normale göre geliş açısını değiştir. Snell yasasıyla altı dalga boyu izleniyor. Işın çizimi temsili hızda, renkler 405–656 nm örnekleri.'],
  ['Hava sıcaklığı (°C)',-10,40,1,20,5,'Odak uzaklığı 1,2 m. Kuru havada geometrik akustik yaklaşımı. Yalnızca iki kez yansıyan ışınlar gösteriliyor. Görsel 100 kat yavaşlatıldı. İki kısa ses, gönderim ve varış anlarını gerçek zaman aralığıyla işaretler.'],
  ['Bobin akımı (A)',2,12,.5,6,20,'1.200 kg araç, 0,8 m² etkin alan. İdeal itme modelinde B = 0,0008 I / aralık (SI), manyetik basınç B²/(2μ₀). Düşey denge ve yanal kılavuzlama varsayılır. Yatay hareketi ayrı doğrusal motor sağlar.'],
  ['Pedal devri (dev/dk)',0,120,5,65,30,'Sabit tork 14 N·m, verim %80. Güç = tork × açısal hız. Gösterge elektrik gücünü gösterir. Enerji, seçilen sabit devirde geçen süreye göre hesaplanır.'],
@@ -29,6 +29,8 @@ export function controlsForPark(canvas,camera,render,focus){
  try{done=new Set(JSON.parse(localStorage.getItem(doneKey)||'[]'))}catch{}
  let audio,activeTones=[]
  const fold=get('#fold'),listen=get('#listen')
+ const measureEl=get('#measure'),unitEl=get('#unit'),hourLabelEl=get('#hourLabel'),secondsEl=get('#seconds')
+ let lastGoalKey=''
  function collapse(value){
   panel.classList.toggle('folded',value)
   fold.setAttribute('aria-expanded',String(!value))
@@ -59,19 +61,21 @@ export function controlsForPark(canvas,camera,render,focus){
  const ray=new window.THREE.Raycaster()
  names.forEach((n,i)=>menu.add(new Option((i+1)+' · '+n,slugs[i])))
  menu.onchange=()=>{navigate('park'+(menu.value?'/'+menu.value:''))}
- let id=-1,active=false,data,raf=0,now=0,elapsed=0,down
+ let id=-1,active=false,data,raf=0,now=0,elapsed=0,down,lastShadowTick=0
+ let stationRoots=[]
  function pause(){
   cancelAnimationFrame(raf);raf=0;play.textContent='Başlat'
  }
  function update(draw=true){
+  if(!data||id<0)return
   const v=+input.value
   time.max=id===6?planets[v][1]*lightSeconds/solarSpeed(planets[v][1]):configs[id][5]
   elapsed=Math.min(+time.max,elapsed)
   time.value=elapsed
-  get('#measure').textContent=data.stations[id](elapsed,v,+hours.value)
-  get('#unit').textContent=id===6?planets[v][0]:String(v).replace('.',',')
-  get('#hourLabel').textContent=hours.value+' sa'
-  get('#seconds').textContent=elapsed.toLocaleString('tr-TR',{maximumFractionDigits:2})+' s'
+  measureEl.textContent=data.stations[id](elapsed,v,+hours.value)
+  unitEl.textContent=id===6?planets[v][0]:String(v).replace('.',',')
+  hourLabelEl.textContent=hours.value+' sa'
+  secondsEl.textContent=elapsed.toLocaleString('tr-TR',{maximumFractionDigits:2})+' s'
   if(goalBox&&challenges[id]){
    const [text,check]=challenges[id]
    if(check(v,elapsed,+hours.value)&&!done.has(id)){
@@ -79,14 +83,26 @@ export function controlsForPark(canvas,camera,render,focus){
     try{localStorage.setItem(doneKey,JSON.stringify([...done]))}catch{}
    }
    const ok=done.has(id)
-   goalBox.classList.toggle('done',ok)
-   goalBox.innerHTML='<b>'+(ok?'✓ Hedef tamamlandı':'Mini hedef')+'</b><span>'+text+'</span>'
+   const gk=id+':'+(ok?1:0)
+   if(gk!==lastGoalKey){
+    lastGoalKey=gk
+    goalBox.classList.toggle('done',ok)
+    goalBox.replaceChildren()
+    const b=document.createElement('b');b.textContent=ok?'✓ Hedef tamamlandı':'Mini hedef'
+    const sp=document.createElement('span');sp.textContent=text
+    goalBox.append(b,sp)
+   }
   }
   if(draw)render()
  }
  function tick(){
-  elapsed=(performance.now()-now)/1000
-  update()
+  const tNow=performance.now()
+  elapsed=(tNow-now)/1000
+  const skipShadow=id===2||id===3||id===6
+  const doShadow=!skipShadow&&tNow-lastShadowTick>=65
+  update(false)
+  if(doShadow){lastShadowTick=tNow;render(false)}
+  else render(true)
   if(elapsed>=+time.max)pause()
   else raf=requestAnimationFrame(tick)
  }
@@ -112,17 +128,21 @@ export function controlsForPark(canvas,camera,render,focus){
  hours.oninput=input.oninput=()=>{pause();update()}
  canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]})
  canvas.addEventListener('click',e=>{
-  if(!active||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return
+  if(!active||!data||!stationRoots.length||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return
   const b=canvas.getBoundingClientRect()
   ray.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},camera)
-  let obj=ray.intersectObject(data.park,true)[0]?.object
+  let obj=ray.intersectObjects(stationRoots,true)[0]?.object
   while(obj&&obj.userData.station===undefined)obj=obj.parent
   if(obj)navigate('park/'+slugs[obj.userData.station])
  })
- return (model,on,i)=>{
-  pause();active=on;menu.hidden=!on;panel.hidden=!on||i===0
+ const apply=(model,on,i)=>{
+  pause();menu.hidden=!on;panel.hidden=!on||i===0
   data=model.userData.experiments
-  if(!data)return
+  if(!data){active=false;return}
+  if(!stationRoots.length&&data.park){
+   stationRoots=data.park.children.filter(c=>c.userData?.station!==undefined)
+  }
+  active=on
   data.stations.forEach((fn,k)=>fn([0,0,2,2,2.5,.25,0][k],configs[k][4],0))
   if(!on)return
   id=i-1;menu.value=slugs[id]||''
@@ -136,6 +156,15 @@ export function controlsForPark(canvas,camera,render,focus){
   get('#focus').textContent=id===6?'Gezegene git':id===4?'Aralığı gör':id===2?'Tayf':'Odakla'
   hours.parentElement.hidden=id!==0;hours.value=0
   elapsed=[0,0,2,2,2.5,.25,0][id]
+  lastGoalKey=''
   update(false)
  }
+ apply.dispose=()=>{
+  pause()
+  for(const old of activeTones)try{old.stop()}catch{}
+  activeTones=[]
+  audio?.close?.().catch?.(()=>{})
+  audio=null
+ }
+ return apply
 }

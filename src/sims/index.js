@@ -1,3 +1,4 @@
+import { drawStudioSet } from '../core/studio_sets.js';
 import { visibleOnScreen } from '../core/screen_visibility.js';
 import { withCourseProject, buildCourseProjects } from './course_projects.js';
 /**
@@ -195,9 +196,10 @@ const TYMM_CLEAN_TITLES = {
 
 // Minimum logical width of workbenches with fixed-size readouts or scales.
 const PANEL_WIDTHS = new Map([
-  ['9.1.4', 540], ['9.2.4-zengin', 660], ['9.3.5-zengin', 590],
+  ['9.1.2', 560], ['9.1.4', 540], ['9.2.4-zengin', 660], ['9.3.5-zengin', 590],
   ['9.4.4', 510], ['9.4.6-zengin', 560], ['10.2.5', 620], ['10.3.4-zengin', 660],
   ['10.3.5-zengin', 640], ['10.3.7', 650], ['10.4.2-destek', 510],
+  ['11.1.10-kepler', 550], ['12.4.2-compton', 550],
   ['11.1.2-zengin', 595], ['11.1.10-zengin', 660], ['11.2.4-zengin', 630],
   ['11.2.11-ray', 550], ['11.2.11-zengin', 535], ['11.2.13-iletim', 575],
   ['11.3.5-zengin', 610], ['11.3.10-zengin', 660], ['12.1.3-zengin', 625],
@@ -637,6 +639,7 @@ function normalizeTymmMeta(sim) {
   const origDraw = sim.render2D;
   if (typeof origDraw === 'function') {
     sim.render2D = function(lab, state) {
+      drawStudioSet(lab,sim.code.slice(4));
       const res = (width && lab?.drawFittedPanel)
         ? lab.drawFittedPanel(width, (panel) => origDraw.call(this, panel, state))
         : origDraw.call(this, lab, state);

@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 import { evalIceWaterAtTime, MIX_SECONDS } from '../../core/ice_water.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — 9. Sınıf Ek Etkileşimli Simülasyonlar
@@ -2067,6 +2068,15 @@ export const GRADE9_EXTRA_SIMS = [
         ctx.lineWidth = 2.2;
         ctx.stroke();
 
+        ctx.save();ctx.clip();
+        const span=pTrail.x-pLead.x;
+        studioArt.surface(ctx,'alloy',pLead.x,topCtrl1.y,span,botCtrl1.y-topCtrl1.y,.5);
+        for(const u of [.16,.35,.56,.74]){
+          const x=pLead.x+span*u;
+          studioArt.metal(ctx,x-2,topCtrl1.y,4,botCtrl1.y-topCtrl1.y);
+          studioArt.collar(ctx,x,pLead.y-4,4.5,6,true);
+        }
+        ctx.restore();
         // Dashed aerodynamic chord line, subtle wing spar rivets & leading-edge stagnation point
         ctx.save();
         ctx.strokeStyle = isDark ? 'rgba(15, 23, 42, 0.42)' : 'rgba(15, 23, 42, 0.32)';
@@ -2105,6 +2115,7 @@ export const GRADE9_EXTRA_SIMS = [
         const pWR = S(2.6, -2.85);
         const hw = pWR.x - pWL.x;
         const hh = pWR.y - pWL.y;
+        studioArt.landscape(ctx,0,0,lab.width,pWR.y,lab.isDark,.38);
         const facadeDrawn = drawSimSprite(ctx, 'house_facade', pWL.x + hw * 0.5, pWR.y + 1, {
           targetW: hw * 1.03,
           maxH: hh * 1.03,
@@ -2205,6 +2216,8 @@ export const GRADE9_EXTRA_SIMS = [
         const pRL = S(-3.12, -0.1 + liftGap);
         const pRR = S(3.12, -0.1 + liftGap);
         const pPeak = S(0, roofPeakY);
+        studioArt.metal(ctx,pRL.x,pRL.y-3,pRR.x-pRL.x,6);
+      for(const x of [pRL.x+8,pRR.x-8])studioArt.collar(ctx,x,pRL.y,6,6,true);
         const roofGrad = ctx.createLinearGradient(0, pPeak.y, 0, pRL.y);
         roofGrad.addColorStop(0, isDark ? '#b44643' : '#9f3a38');
         roofGrad.addColorStop(1, isDark ? '#732826' : '#6e2625');
@@ -2218,6 +2231,7 @@ export const GRADE9_EXTRA_SIMS = [
         ctx.fill();
         ctx.save();
         ctx.clip();
+        studioArt.roofTiles(ctx,pRL,pRR,pPeak);
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
         ctx.lineWidth = 1;
         for (let r = 1; r <= 5; r++) {

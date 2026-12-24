@@ -81,8 +81,8 @@ export function addAtaturkMonument(model, env){
  // ── 1. Circular ceremonial plaza + red & white floral parterre ring ──
  add(new T.CylinderGeometry(6.9,7.15,.20,40),graniteCurb,0,.10,0)
  add(new T.CylinderGeometry(6.25,6.4,.12,40),foliage,0,.26,0)
- add(new T.RingGeometry(4.88,5.95,40),flowerRed,0,.355,0,-Math.PI/2)
- add(new T.RingGeometry(3.85,4.84,40),flowerWhite,0,.355,0,-Math.PI/2)
+ add(new T.RingGeometry(4.88,5.95,40),flowerRed,0,.325,0,-Math.PI/2)
+ add(new T.RingGeometry(3.85,4.84,40),flowerWhite,0,.325,0,-Math.PI/2)
  // 6 slender perimeter ceremonial lamp posts (illuminated at night)
  for(let i=0;i<6;i++){
   const a=(i/6)*Math.PI*2+Math.PI/6
@@ -205,7 +205,7 @@ export function addAtaturkMonument(model, env){
   'TARİHİNDE SAMSUN’A ÇIKTI.'
  ])
  add(new T.BoxGeometry(1.94,1.34,.08),bronzeDark,0,2.18,2.04)
- add(new T.PlaneGeometry(1.82,1.22),frontPlaque,0,2.18,2.09)
+ add(new T.PlaneGeometry(1.82,1.22),frontPlaque,0,2.18,2.082).castShadow=false
 
  const backPlaque=makePlaque([
   'BU HEYKEL SAMSUN VİLÂYETİ',
@@ -214,7 +214,7 @@ export function addAtaturkMonument(model, env){
   'TARİHİNDE DİKİLDİ.'
  ])
  add(new T.BoxGeometry(1.94,1.34,.08),bronzeDark,0,2.18,-2.04)
- add(new T.PlaneGeometry(1.82,1.22),backPlaque,0,2.18,-2.09,0,Math.PI,0)
+ add(new T.PlaneGeometry(1.82,1.22),backPlaque,0,2.18,-2.082,0,Math.PI,0).castShadow=false
 
  // ── 3. Iconic 4.75 m Bronze Equestrian Statue (Rearing Horse + Atatürk) ──
  // Local origin at top of bronze plinth (y = 4.36); +Z is forward (horse rearing toward +Z)
@@ -303,6 +303,7 @@ export function addAtaturkMonument(model, env){
  group.add(ring)
  const uplight=new T.PointLight(0xffd28a,0,26,1.5)
  uplight.position.set(0,5.8,2.6)
+ uplight.visible=false
  group.add(uplight)
 
  model.add(group)

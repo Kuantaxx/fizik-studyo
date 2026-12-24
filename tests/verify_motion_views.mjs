@@ -31,7 +31,7 @@ try {
     if(!await vp.ensureReady())throw Error('WebGL unavailable');
     const T=vp.THREE;
     const {visibleOnScreen}=await import('/src/core/screen_visibility.js');
-    window.runMotionSample=(index,screen,capture,interactive,variant,trial)=>{
+    window.runMotionSample=async(index,screen,capture,interactive,variant,trial)=>{
       const sim=window.__ALL_SIMS__[index];
       const st={t:0,activeScreen:screen||undefined,syncUI(){},...Object.fromEntries(sim.controls.map(c=>[c.id,c.default]))};
       sim.init?.(st);
@@ -99,6 +99,7 @@ try {
       vp.clear();
       vp.setExhibitStyle(exhibitStyle(sim));
       const rig=sim.setup3D(vp,st);
+      if(vp.locationReady && !await vp.locationReady)throw Error('Location failed: '+sim.code);
       vp.mountBenchControls3D(sim,st);
       vp.resize(640,400);
       const target=vp.controls?.target.clone()||new T.Vector3(...vp._cameraHome[1]);
@@ -169,8 +170,21 @@ try {
           }
         }
         if(sim.code==='FİZ.9.2.6'){
+          // Small tracks also scale the car. Compare in the track parent's
+          // frame, using the outer radius of the rendered tyre profile.
           const arc=st.radius*.43*st.angleDeg*Math.PI/180;
-          if(!rig.wheels.every(w=>Math.abs(w.rotation.z*rig.wheelR+arc)<1e-6))throw Error('Wheel arc mismatch');
+          const unit=rig.track.parent.getWorldScale(new T.Vector3()).x;
+          if(rig.wheels.length!==4)throw Error('Expected four track wheels');
+          for(const wheel of rig.wheels){
+            const tire=wheel.children[0];
+            const params=tire.geometry.parameters;
+            const localRadius=params.points?Math.max(...params.points.map(p=>p.x)):params.radiusBottom;
+            const radius=localRadius*tire.getWorldScale(new T.Vector3()).x/unit;
+            const distance=-wheel.rotation.z*radius;
+            if(!(radius>0&&Math.abs(distance-arc)<1e-6)){
+              throw Error('Wheel arc mismatch at '+st.radius+' m, '+st.angleDeg+'°: '+distance+' vs '+arc);
+            }
+          }
         }
         if(sim.code==='FİZ.12.1.4-zengin'){
           if(rig.plume.visible&&rig.rocket.position.y+rig.plume.position.y-.36*rig.plume.scale.y<.13999)

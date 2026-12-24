@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * 9. Sınıf Fizik — Fizik Bilimi ve Isı-Sıcaklık
  * TYMM: FİZ.9.1.1, FİZ.9.4.1, FİZ.9.4.6
@@ -832,7 +833,7 @@ export const GRADE9_HEAT_SCIENCE = [
       const P = (state.kMat * state.area * dT) / dx;
 
       // Wall slab visual width scales with thickness (1.4 to 5.4 world units)
-      const wallW = lerp(1.4, 5.4, (state.thickCm - 2) / 38);
+      const wallW = lerp(2.05, 5.9, (state.thickCm - 2) / 38);
       const wallH = lerp(3.0, 5.2, (state.area - 0.5) / 5.5);
       const halfW = wallW * 0.5;
       const halfH = wallH * 0.5;
@@ -966,6 +967,11 @@ export const GRADE9_HEAT_SCIENCE = [
       ctx.beginPath();
       ctx.rect(wTL.x, wTL.y, slabW, slabH);
       ctx.clip();
+      studioArt.surface(ctx,state.kMat>=20?'alloy':'rock',wTL.x,wTL.y,slabW,slabH,.62);
+      for(const x of [wTL.x,wTL.x+slabW-4]){
+        studioArt.metal(ctx,x,wTL.y,4,slabH,true);
+        for(const y of [wTL.y+6,wTL.y+slabH-6])studioArt.collar(ctx,x+2,y,4,6);
+      }
       if (state.kMat >= 20) {
         // Brushed metallic steel sheen
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.20)';
@@ -1020,6 +1026,10 @@ export const GRADE9_HEAT_SCIENCE = [
       ctx.strokeStyle = c.metalDark;
       ctx.lineWidth = 3;
       ctx.strokeRect(wTL.x, wTL.y, slabW, slabH);
+      for(const y of [wTL.y,wTL.y+slabH-4]){
+        studioArt.metal(ctx,wTL.x,y,slabW,4);
+        for(const d of [.11,.89])studioArt.collar(ctx,wTL.x+slabW*d,y+2,3,4);
+      }
 
       // 3 Live wax/temperature probes mounted along the top edge of the conducting slab
       const probeFracs = compact && slabW < 75 ? [0.5] : [0.2, 0.5, 0.8];
@@ -1029,6 +1039,7 @@ export const GRADE9_HEAT_SCIENCE = [
         const pTop = lab.toScreen(pxW, halfH);
         const melted = localT >= 45;
 
+        studioArt.tubeFeedthrough(ctx,pTop.x,pTop.y,-1,7);
         // Brass probe stem inserted into top of conducting slab
         ctx.strokeStyle = '#d97706';
         ctx.lineWidth = 2.6;

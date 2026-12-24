@@ -127,8 +127,9 @@ export function animator(rig,rows,meshes,bags,palette,ground,loadNear,onNearRead
  // Pose rows stay stable across camera changes, even with playback paused.
  // Only submit visible instances. Every face uses one level, never both.
  const shown=new Uint8Array(rows.length)
+ const nextLevels=new Uint8Array(rows.length)
  function detail(eye,view){
-  let count=0,close=0,distant=0,changed=false
+  let changed=false
   for(let i=0;i<rows.length;i++){
    const p=rows[i]
    let level=!visible(view,p)?0:(p.x-eye.x)**2+(p.z-eye.z)**2+(p.floor+1.55-eye.y)**2<36?2:1
@@ -143,8 +144,16 @@ export function animator(rig,rows,meshes,bags,palette,ground,loadNear,onNearRead
     }
     level=1
    }
-   if(shown[i]!==level){changed=true;shown[i]=level}
+   nextLevels[i]=level
+   if(shown[i]!==level)changed=true
+  }
+  if(!changed)return false
+  let count=0,close=0,distant=0
+  for(let i=0;i<rows.length;i++){
+   const level=nextLevels[i]
+   shown[i]=level
    if(!level)continue
+   const p=rows[i]
    worn.setX(count,p.seat?0:1)
    body.setMatrixAt(count,transforms[i])
    hair.setMatrixAt(count,transforms[i])
@@ -156,27 +165,23 @@ export function animator(rig,rows,meshes,bags,palette,ground,loadNear,onNearRead
    for(let k=0;k<bags.length;k++){
     const bag=bags[k],colors=dyes[k]
     bag.setMatrixAt(count,packs[i])
-    if(colors&&changed)bag.instanceColor.setXYZ(count,colors[3*i],colors[3*i+1],colors[3*i+2])
+    if(colors)bag.instanceColor.setXYZ(count,colors[3*i],colors[3*i+1],colors[3*i+2])
    }
    count++
   }
   for(const mesh of meshes){
    mesh.count=mesh===near?close:mesh===far?distant:count
    mesh.visible=mesh.count>0
-   if(changed){
-    mesh.instanceMatrix.needsUpdate=true
-    mesh.geometry.attributes.poseRow.needsUpdate=true
-   }
+   mesh.instanceMatrix.needsUpdate=true
+   mesh.geometry.attributes.poseRow.needsUpdate=true
   }
-  if(changed)worn.needsUpdate=true
+  worn.needsUpdate=true
   for(const bag of bags){
    bag.visible=count>0;bag.count=count
-   if(changed){
-    bag.instanceMatrix.needsUpdate=true
-    if(bag.instanceColor)bag.instanceColor.needsUpdate=true
-   }
+   bag.instanceMatrix.needsUpdate=true
+   if(bag.instanceColor)bag.instanceColor.needsUpdate=true
   }
-  return changed
+  return true
  }
  rows.forEach((p,i)=>{
   const offset=i*rig.size

@@ -1,3 +1,4 @@
+import { materialDetail,polishedSphere } from './locations.js';
 /**
  * TYMM Fizik Laboratuvarı v2 — Ultra-Crisp HiDPI/Retina 2D Physics Canvas Engine
  *
@@ -921,9 +922,10 @@ export class LabCanvas2D {
   // area. Keep the camera, tool overlays, labels and pointer targets in CSS
   // pixels. Only the scene's own drawing commands use the denser layout.
   drawFittedPanel(minWidth, draw) {
-    const areaW = this.width - this.insets.left - this.insets.right;
-    const areaH = this.height - this.insets.top - this.insets.bottom;
-    const ratio = clamp(Math.min(areaW, areaH * 1.8) * this.zoom / minWidth, 0.4, 1);
+    const areaW = Math.max(120, this.width - this.insets.left - this.insets.right);
+    const areaH = Math.max(120, this.height - this.insets.top - this.insets.bottom);
+    const effW = areaH >= 320 ? areaW : Math.min(areaW, areaH * 2.1);
+    const ratio = clamp((effW * this.zoom) / minWidth, 0.45, 1);
     if (ratio === 1) return draw(this);
     const panel = Object.create(this);
     panel.width = this.width / ratio;
@@ -967,7 +969,7 @@ export class LabCanvas2D {
     const effCX = centerWorldX + (this.frameOffsetWorld?.x || 0);
     const effCY = centerWorldY + (this.frameOffsetWorld?.y || 0);
     const ins = this.insets || { top: 96, right: 318, bottom: 72, left: 16 };
-    const pad = this.width < 700 || this.height < 520 ? 4 : 6;
+    const pad = this.width < 700 || this.height < 520 ? 2 : 4;
     const usableW = Math.max(24, this.width - ins.left - ins.right - pad * 2);
     const usableH = Math.max(24, this.height - ins.top - ins.bottom - pad * 2);
     const scaleX = usableW / worldWidth;
@@ -2233,6 +2235,12 @@ export class LabCanvas2D {
     ctx.stroke();
     const rOuter = Math.max(0, Math.min(12, w / 12, h / 12));
     if (w > 18 && h > 18) {
+      if(!this.exhibitHighContrast){
+        ctx.save();
+        ctx.clip();
+        materialDetail(ctx,'alloy',x0,y0,w,h,.145);
+        ctx.restore();
+      }
       // Precision recessed breadboard dot matrix inside circuit plate
       if (w >= 110 && h >= 70 && !this.exhibitHighContrast) {
         const dotStep = Math.max(18, Math.min(28, Math.round(this.scale * 0.38)));
@@ -5791,6 +5799,7 @@ export class LabCanvas2D {
       ctx.fill();
     }
 
+    polishedSphere(ctx,p.x,p.y,r,color);
     if (opts.label && r >= 7) {
       const fontSize = opts.fontSize ?? clamp(r * 0.84, 9, 15);
       const lum = this._getColorLuminance(color);

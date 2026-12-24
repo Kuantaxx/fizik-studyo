@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 11. Sınıf Destekleme (Rehberli Pekiştirme) Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Destekleme):
@@ -606,14 +607,18 @@ export const GRADE11_SUPPORT_SIMS = [
       // Wooden crate at x = -1.2 world
       const pCrate = lab.toScreen(-1.2, -0.85);
       const cx = pCrate.x;
-      const side = clamp((compact ? 48 : 60) + m * (compact ? 2.6 : 3.6), 52, 96);
+      const side = clamp((compact ? 54 : 72) + m * (compact ? 2.6 : 3.6), 52, 96);
       const bh = side * 0.78;
       const bx = cx - side * 0.5;
       const by = groundY - bh;
       const midY = by + bh * 0.5;
 
       drawContactShadow(ctx, cx, groundY + 1.5, side * 0.52, 3.8, 0.32);
-      drawWoodBox(ctx, bx, by, side, bh, { tone: 'spruce', radius: 6, grains: 7, cleats: true, shadow: 0 });
+      studioArt.crate(ctx,bx,by,side,bh);
+      for(const d of [.067,.933]){
+        studioArt.metal(ctx,bx+d*side-2,by,4,bh);
+        for(const e of [.12,.88])studioArt.collar(ctx,bx+d*side,by+bh*e,2.6,4,true);
+      }
       const plW = Math.min(side - 14, 52);
       rrect(ctx, cx - plW * 0.5, midY - 10, plW, 20, 4);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
@@ -1205,11 +1210,26 @@ export const GRADE11_SUPPORT_SIMS = [
       const xTower = -26;
       const pTop = lab.toScreen(xTower, hMax);
       const pBot = lab.toScreen(xTower, 0);
+      studioArt.metal(ctx,pTop.x-4,pTop.y-14,lab.toScreen(-6,0).x-pTop.x+25,9);
       const pBallX = lab.toScreen(-6, 0).x;
-      drawContactShadow(ctx, pTop.x + 24, pBot.y + 8, 62, 7, 0.36);
-      drawMetalRect(ctx, pTop.x - 24, pBot.y, 108, 12, { tone: 'dark', radius: 4 });
-      drawMetalRect(ctx, pTop.x - 8, pTop.y - 6, 16, pBot.y - pTop.y + 8, { tone: 'steel', radius: 4 });
+      const ballR = clamp(9 + m * 0.55, 10, 15);
+      const baseTop = pBot.y + ballR + 5;
+      drawContactShadow(ctx, pTop.x + 24, baseTop + 8, 62, 7, 0.36);
+      drawMetalRect(ctx, pTop.x - 24, baseTop, pBallX-pTop.x+62, 12, { tone: 'dark', radius: 4 });
+      drawMetalRect(ctx, pTop.x - 8, pTop.y - 6, 16, baseTop - pTop.y + 8, { tone: 'steel', radius: 4 });
       drawMetalRect(ctx, pTop.x + 4, pTop.y - 6, pBallX - pTop.x + 6, 10, { tone: 'brass', radius: 3 });
+      for(let i=0;i<5;i++)studioArt.metal(ctx,pBallX-13,pTop.y-18+i*3,26,3,true);
+      studioArt.metal(ctx,pBallX-26,baseTop-5,52,5);
+      studioArt.knurl(ctx,pBallX-11,pTop.y-5,22,6);
+      for(const d of [-1,1]){
+        studioArt.metal(ctx,pBallX+d*14-2,pTop.y-18,4,16);
+        studioArt.collar(ctx,pBallX+d*14,pTop.y-12,4,5);
+      }
+      studioArt.metal(ctx,pBallX-32,baseTop,64,5,true);
+      for(const d of [-1,1])studioArt.collar(ctx,pBallX+d*19,baseTop-2,3.7,6,true);
+      for(const d of [-1,1])studioArt.knurl(ctx,pBallX+d*22-5,baseTop,10,9);
+      for(let y=pTop.y+18;y<pBot.y-12;y+=32)studioArt.collar(ctx,pTop.x,y,4,4);
+      studioArt.collar(ctx,pTop.x,pTop.y,11,6);
       drawStatusLED(ctx, pBallX, pTop.y - 1, 3.2, curT < 0.08 ? '#ef4444' : '#22c55e', true, dark);
 
       // Graduated ruler ticks on the tower every 10 m
@@ -1247,8 +1267,7 @@ export const GRADE11_SUPPORT_SIMS = [
       // Active falling sphere (radius scaled mildly with mass) & velocity arrow
       const curY = Math.max(0, hMax - h);
       const pCur = lab.toScreen(-6, curY);
-      const ballR = clamp(9 + m * 0.55, 10, 15);
-      drawShadedSphere(ctx, pCur.x, pCur.y, ballR, '#f59e0b', { glow: 0.5 });
+      studioArt.dome(ctx,pCur.x,pCur.y,ballR,'#f6b340');
       if (v > 0.3) {
         drawArrowPx(ctx, pCur.x, pCur.y + ballR, pCur.x, pCur.y + ballR + Math.min(58, v * 1.4), '#10b981', 3.2, 8.5, { outline: true });
       }

@@ -90,7 +90,7 @@ export function create3DProbeController({
       PlaneGeometry: 'Dalga / Yüzey Alanı',
       TubeGeometry: 'Yay / Akım İletkeni'
     };
-    const lastPartLabel = validHit.object.userData?.partLabel || partNames[geomType] || '3B Deney Bileşeni';
+    const lastPartLabel = validHit.object.userData?.partLabel || partNames[geomType] || 'Deney Bileşeni';
 
     const state = getState();
     hitState = state;
@@ -105,7 +105,7 @@ export function create3DProbeController({
     hudEl.classList.remove('hidden');
     hudEl.innerHTML = `
       <div class="probe3d-head">
-        <span class="probe3d-badge">3B Sensör</span>
+        <span class="probe3d-badge">Sensör</span>
         <span class="probe3d-part">${formatMathHTML(lastPartLabel)}</span>
       </div>
       <div class="probe3d-coords">Sahne Konumu: (${lastHitWorld.x.toFixed(2)}, ${lastHitWorld.y.toFixed(2)}, ${lastHitWorld.z.toFixed(2)})</div>
@@ -238,9 +238,9 @@ export function createExperimentReportController({
           <div class="rpt-head-brand">
             <img src="assets/icon_app.svg" alt="" class="rpt-brand-icon" width="44" height="44" />
             <div>
-              <div class="rpt-kicker">MEB TYMM Sanal Fizik Laboratuarı · Öğrenci Öğrenme Karnesi</div>
+              <div class="rpt-kicker">Fizik Laboratuvarı · Öğrenci Öğrenme Karnesi</div>
               <h3 class="rpt-title">9–12. Sınıf Fizik Deney ve Keşif İlerleme Raporu</h3>
-              <p class="rpt-outcome">Tamamlanan simülasyonlar, Sokratik görev rozetleri, arıza laboratuvarı ve 3B kampüs keşif özeti.</p>
+              <p class="rpt-outcome">Tamamlanan simülasyonlar, Sokratik görev rozetleri, arıza laboratuvarı ve kampüs keşif özeti.</p>
             </div>
           </div>
           <div class="rpt-date">${new Date().toLocaleDateString('tr-TR')}</div>
@@ -256,7 +256,7 @@ export function createExperimentReportController({
           <div class="rpt-metric"><span>Genel TYMM İlerlemesi</span><strong>${totalDone} / ${totalSims} <span class="rpt-unit">(%${overallPct})</span></strong></div>
           <div class="rpt-metric"><span>Sokratik Görev Rozetleri</span><strong>${badgeCount} <span class="rpt-unit">rozet</span></strong></div>
           <div class="rpt-metric"><span>Hata Avcısı Görevleri</span><strong>${repairCount} <span class="rpt-unit">çözüldü</span></strong></div>
-          <div class="rpt-metric"><span>3B Bilim Müzesi</span><strong>${museumVisitedCount} / 50 <span class="rpt-unit">(${museumQuestCount} görev)</span></strong></div>
+          <div class="rpt-metric"><span>Bilim Müzesi</span><strong>${museumVisitedCount} / 50 <span class="rpt-unit">(${museumQuestCount} görev)</span></strong></div>
           <div class="rpt-metric"><span>TUA &amp; TY100 Kampüs</span><strong>${tuaCount} TUA · ${ty100Count} TY100</strong></div>
         </div>
 
@@ -336,7 +336,7 @@ export function createExperimentReportController({
             <div class="rpt-head-brand">
               <img src="assets/icon_app.svg" alt="" class="rpt-brand-icon" width="44" height="44" />
               <div>
-                <div class="rpt-kicker">MEB TYMM Sanal Fizik Laboratuarı · Öğrenci Deney Föyü</div>
+                <div class="rpt-kicker">Fizik Laboratuvarı · Öğrenci Deney Föyü</div>
                 <h3 class="rpt-title">${escapeHTML(sim.code)} — ${formatReportMath(sim.title)}</h3>
                 <p class="rpt-outcome">${formatReportMath(sim.outcome || '')}</p>
                 <p class="rpt-context">${[modeLabel, screenLabel, `Deney süresi ${timeLabel} s`].filter(Boolean).map(escapeHTML).join(' · ')}</p>

@@ -291,7 +291,7 @@ export function initOfflinePwaSupport(showToast) {
           deferredInstallPrompt.prompt();
           const choice = await deferredInstallPrompt.userChoice;
           if (choice?.outcome === 'accepted') {
-            showToast?.('TYMM Sanal Fizik Laboratuarı cihaza kuruluyor');
+            showToast?.('Fizik Laboratuvarı cihaza kuruluyor');
             btnInstall.classList.add('hidden');
           } else {
             showToast?.('Uygulama kurulumu iptal edildi');
@@ -309,7 +309,7 @@ export function initOfflinePwaSupport(showToast) {
       if (btnInstall) {
         btnInstall.classList.add('hidden');
       }
-      showToast?.('TYMM Sanal Fizik Laboratuarı kuruldu.');
+      showToast?.('Fizik Laboratuvarı kuruldu.');
     });
 
     if ('serviceWorker' in navigator && window.isSecureContext && window.location?.protocol?.startsWith('http')) {
@@ -407,8 +407,8 @@ export function initOfflinePwaSupport(showToast) {
 
 export function exportLessonPackageJSON(codes, activeSimCode, simState) {
   const payload = {
-    app: 'TYMM Sanal Fizik Laboratuarı',
-    version: '9.46.191',
+    app: 'Fizik Laboratuvarı',
+    version: '9.46.201',
     exportedAt: new Date().toISOString(),
     bookmarks: codes || [],
     activeSimCode: activeSimCode || null,

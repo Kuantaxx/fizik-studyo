@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 9. Sınıf Zenginleştirme / Derinleşme Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Zenginleştirme):
@@ -1009,6 +1010,11 @@ export const GRADE9_ENRICHMENT_SIMS = [
       }
       ctx.fillStyle = wg;
       ctx.fillRect(tankX, waterY - 2, tankW, waterH + 4);
+      studioArt.surface(ctx,'water',tankX,waterY,tankW,waterH,.88);
+      for(const x of [tankX+2,tankX+tankW-8]){
+        studioArt.metal(ctx,x,tankY,6,tankH);
+        for(const y of [tankY+7,tankY+tankH-7])studioArt.collar(ctx,x+3,y,5,6);
+      }
 
       // Animated angled caustic light shafts descending from the surface
       for (let i = 0; i < 6; i++) {
@@ -1477,6 +1483,7 @@ export const GRADE9_ENRICHMENT_SIMS = [
         ctx.restore();
 
         // Tank bezel + top vent / bottom flood valve nozzles + pulse LED
+        studioArt.tankFrame(ctx,bx,by,bw,bh);
         ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 2;
         rrect(ctx, bx, by, bw, bh, 7);

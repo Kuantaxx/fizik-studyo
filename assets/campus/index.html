@@ -8,33 +8,51 @@ nav,footer{display:flex;align-items:center;gap:5px;position:fixed;left:50%;trans
 body:not([data-ready]) nav,body:not([data-ready]) footer{opacity:0;pointer-events:none}
 button{cursor:pointer;border:none;font:600 13px system-ui;background:none;color:#F5F0E6;border-radius:22px;padding:9px 15px;transition:background-color .15s,color .15s}
 button:hover{background:rgba(255,235,190,.16)}button[aria-pressed=true]{background:#FFEBBE;color:#182026}
-#loader{--ld-bg:radial-gradient(ellipse 84% 58% at 50% 18%,rgba(255,252,244,.56) 0%,transparent 72%),linear-gradient(180deg,#E2DAC6 0%,#EAE3D1 64%,#EFE9DB 100%);--ld-paper:#FBF8F1;--ld-well:#F2EBDD;--ld-edge:#E9DFCC;--ld-ink:#182026;--ld-ink2:#4A5258;--ld-ink3:#606970;--ld-border:#D4CBB8;--ld-border2:#B6A991;--ld-accent:#82242A;--ld-gilt:#B08B42;--ld-teal:#175950;--ld-cover:#5A2427;position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:var(--ld-bg);color:var(--ld-ink);transition:opacity .35s ease,visibility .35s ease}
-:root[data-surface=dark] #loader{--ld-bg:radial-gradient(ellipse 82% 54% at 50% 16%,rgba(92,196,180,.06) 0%,transparent 68%),linear-gradient(180deg,#0E1114 0%,#12161A 65%,#14181C 100%);--ld-paper:#191F24;--ld-well:#13181D;--ld-edge:#242B32;--ld-ink:#F2ECE0;--ld-ink2:#B9B1A2;--ld-ink3:#878074;--ld-border:#2B333A;--ld-border2:#3E4852;--ld-accent:#D6646B;--ld-gilt:#C9A65B;--ld-teal:#5CC4B4;--ld-cover:#2C1D20}
+button:focus-visible,summary:focus-visible,#minimap:focus-visible{outline:2px solid #ffdf99;outline-offset:2px}
+#loader{--ld-bg:#070D14;--ld-surface:rgba(13,21,31,.92);--ld-surface2:rgba(18,29,43,.86);--ld-well:rgba(8,14,22,.82);--ld-ink:#F2F6FA;--ld-ink2:#A4B5C7;--ld-ink3:#72879E;--ld-border:rgba(148,163,184,.18);--ld-border2:rgba(148,163,184,.30);--ld-accent:#2DD4BF;--ld-gold:#F59E0B;--ld-shadow:0 32px 84px rgba(0,0,0,.62);position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:clamp(16px,3vw,40px);background:var(--ld-bg);color:var(--ld-ink);overflow-y:auto;transition:opacity .38s ease,visibility .38s ease}
+:root:not([data-surface=dark]) #loader{--ld-bg:#EBF0F6;--ld-surface:rgba(255,255,255,.94);--ld-surface2:rgba(244,247,251,.92);--ld-well:#EEF2F7;--ld-ink:#0F172A;--ld-ink2:#475569;--ld-ink3:#64748B;--ld-border:rgba(15,23,42,.10);--ld-border2:rgba(15,23,42,.18);--ld-accent:#0B6B64;--ld-gold:#B45309;--ld-shadow:0 28px 72px rgba(15,23,42,.16)}
+#loader::before{content:"";position:fixed;inset:0;background:url("../home/turkiye-relief-stage.jpg") center/cover no-repeat;filter:blur(22px) saturate(118%);transform:scale(1.08);opacity:.26;pointer-events:none}
+:root:not([data-surface=dark]) #loader::before{opacity:.14}
+#loader::after{content:"";position:fixed;inset:0;background:radial-gradient(ellipse 80% 70% at 20% 15%,color-mix(in srgb,var(--ld-accent) 14%,transparent) 0%,transparent 60%),radial-gradient(ellipse 70% 60% at 85% 85%,color-mix(in srgb,var(--ld-gold) 10%,transparent) 0%,transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--ld-bg) 55%,transparent) 0%,color-mix(in srgb,var(--ld-bg) 92%,transparent) 100%);pointer-events:none}
 #loader.done{opacity:0;visibility:hidden;pointer-events:none}
-.loader-codex{position:relative;width:min(420px,100%);padding:30px 28px 22px;border-radius:10px;background:var(--ld-paper);border:3px solid var(--ld-cover);box-shadow:inset 0 0 0 4px var(--ld-paper),inset 0 0 0 5px var(--ld-border),0 5px 0 -1px var(--ld-edge),0 8px 0 -1px var(--ld-cover),0 24px 52px rgba(28,22,14,.22);overflow:hidden}
-:root[data-surface=dark] .loader-codex{box-shadow:inset 0 0 0 4px var(--ld-paper),inset 0 0 0 5px var(--ld-border),0 5px 0 -1px var(--ld-edge),0 8px 0 -1px var(--ld-cover),0 24px 56px rgba(0,0,0,.52)}
-.loader-ribbon{position:absolute;top:0;right:26px;width:18px;height:36px;background:var(--ld-accent);box-shadow:inset 2px 0 0 rgba(212,175,95,.55),inset -2px 0 0 rgba(212,175,95,.55),0 3px 8px rgba(0,0,0,.2);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
-.loader-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.loader-eyebrow{font:700 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ld-teal);background:color-mix(in srgb,var(--ld-teal) 9%,transparent);border:1px solid color-mix(in srgb,var(--ld-teal) 32%,transparent);padding:4px 8px;border-radius:4px}
-.loader-grades{display:inline-flex;gap:4px;margin-left:auto;margin-right:26px}
-.loader-grades i{width:6px;height:11px;display:block;clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%)}
-.loader-codex h1{position:relative;margin:0;padding-bottom:10px;font:700 28px/1.1 'Iowan Old Style','Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;letter-spacing:-.025em;color:var(--ld-ink)}
-.loader-codex h1::after{content:"";position:absolute;left:0;bottom:0;width:64px;height:2.5px;border-radius:2px;background:linear-gradient(90deg,var(--ld-accent),var(--ld-gilt))}
-.loader-sub{margin:10px 0 20px;font-size:13px;line-height:1.5;color:var(--ld-ink2)}
-.loader-meter{margin-bottom:18px}
-.loader-meter-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:7px}
-#loader output{font-size:12.5px;font-weight:600;color:var(--ld-ink);min-height:18px}
-#loader-pct{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ld-teal);font-variant-numeric:tabular-nums}
-.loader-track{height:6px;border-radius:999px;background:var(--ld-well);border:1px solid var(--ld-border);overflow:hidden}
-#loader-bar{height:100%;width:14%;border-radius:inherit;background:linear-gradient(90deg,var(--ld-accent),var(--ld-gilt));transition:width .38s cubic-bezier(.22,1,.36,1)}
-.loader-keys{display:flex;flex-wrap:wrap;gap:6px 12px;padding-top:12px;border-top:1px solid var(--ld-border);font-size:11.5px;color:var(--ld-ink3)}
-.loader-keys span{display:inline-flex;align-items:center;gap:5px}
-.loader-keys kbd{font:700 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 5px;border-radius:4px;background:var(--ld-well);border:1px solid var(--ld-border2);color:var(--ld-ink)}
-#loader.error #loader-bar{background:#c24136}
-#loader.error output{color:#b42b23}
-:root[data-surface=dark] #loader.error output{color:#ff9e96}
-#loader #retry{position:static;transform:none;display:block;width:100%;margin-top:14px;padding:10px 18px;border-radius:6px;background:var(--ld-accent);color:#FFFDF9;font-weight:700}
+.loader-stage{position:relative;z-index:1;width:min(1120px,100%);display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1.18fr);gap:clamp(20px,2.6vw,34px);padding:clamp(22px,2.8vw,36px);border-radius:22px;background:var(--ld-surface);backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);border:1px solid var(--ld-border2);box-shadow:var(--ld-shadow)}
+.loader-main{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-width:0}
+.loader-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.loader-eyebrow{display:inline-flex;align-items:center;gap:8px;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--ld-accent);background:color-mix(in srgb,var(--ld-accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--ld-accent) 34%,transparent);padding:6px 11px;border-radius:999px}
+.loader-eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ld-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ld-accent) 26%,transparent)}
+.loader-grades{display:inline-flex;align-items:center;gap:6px}
+.loader-grades span{font:700 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;border-radius:6px;color:#fff;letter-spacing:.02em}
+.loader-stage h1{margin:0;font:700 clamp(28px,3.2vw,42px)/1.06 'Outfit',system-ui,-apple-system,sans-serif;letter-spacing:-.03em;color:var(--ld-ink)}
+.loader-sub{margin:10px 0 0;font-size:14.5px;line-height:1.58;color:var(--ld-ink2);max-width:48ch}
+.loader-meter{padding:16px 18px;border-radius:14px;background:var(--ld-well);border:1px solid var(--ld-border)}
+.loader-meter-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:9px}
+#loader output{font-size:13.5px;font-weight:600;color:var(--ld-ink);min-height:19px}
+#loader-pct{font:700 14px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ld-accent);font-variant-numeric:tabular-nums}
+.loader-track{height:8px;border-radius:999px;background:color-mix(in srgb,var(--ld-border2) 45%,transparent);overflow:hidden}
+#loader-bar{height:100%;width:14%;border-radius:inherit;background:linear-gradient(90deg,var(--ld-accent),var(--ld-gold));box-shadow:0 0 16px color-mix(in srgb,var(--ld-accent) 45%,transparent);transition:width .36s cubic-bezier(.22,1,.36,1)}
+.loader-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.loader-steps span{font:600 10.5px/1.25 system-ui;color:var(--ld-ink3);padding:5px 7px;border-radius:7px;background:color-mix(in srgb,var(--ld-border) 38%,transparent);text-align:center;transition:background-color .22s,color .22s}
+.loader-steps span.is-active{background:color-mix(in srgb,var(--ld-accent) 18%,transparent);color:var(--ld-accent)}
+.loader-steps span.is-done{background:color-mix(in srgb,var(--ld-accent) 12%,transparent);color:var(--ld-ink)}
+.loader-keys{display:flex;flex-wrap:wrap;gap:8px 12px;padding-top:14px;border-top:1px solid var(--ld-border);font-size:12px;color:var(--ld-ink2)}
+.loader-keys span{display:inline-flex;align-items:center;gap:6px}
+.loader-keys kbd{font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;border-radius:6px;background:var(--ld-well);border:1px solid var(--ld-border2);color:var(--ld-ink)}
+.loader-visual{display:flex;flex-direction:column;gap:14px;min-width:0}
+.loader-hero-frame{position:relative;flex:1 1 auto;min-height:248px;border-radius:16px;overflow:hidden;border:1px solid var(--ld-border2);background:#09121A;box-shadow:0 16px 38px rgba(0,0,0,.32)}
+.loader-hero-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.loader-hero-frame::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,13,20,.08) 0%,rgba(7,13,20,.04) 55%,rgba(7,13,20,.46) 100%);pointer-events:none}
+.loader-zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.loader-zone{padding:11px 12px;border-radius:12px;background:var(--ld-surface2);border:1px solid var(--ld-border)}
+.loader-zone strong{display:block;font-size:12.5px;font-weight:700;color:var(--ld-ink);margin-bottom:3px}
+.loader-zone span{display:block;font-size:11.5px;line-height:1.38;color:var(--ld-ink2)}
+#loader.error #loader-bar{background:#dc2626}
+#loader.error output{color:#f87171}
+:root:not([data-surface=dark]) #loader.error output{color:#b91c1c}
+#loader #retry{position:static;transform:none;display:block;width:100%;margin-top:4px;padding:11px 18px;border-radius:10px;background:var(--ld-accent);color:#041A1C;font-weight:700}
+:root:not([data-surface=dark]) #loader #retry{color:#FFFFFF}
 #loader #retry[hidden]{display:none}
+@media(max-width:900px){.loader-stage{grid-template-columns:1fr;width:min(680px,100%)}.loader-hero-frame{min-height:210px}}
+@media(max-width:580px){.loader-zones{grid-template-columns:1fr}.loader-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){nav{flex-wrap:wrap;justify-content:center;width:96%}button{padding:8px 7px;font-size:12px}}
 aside{position:fixed;left:16px;bottom:86px;background:rgba(20,26,31,.92);backdrop-filter:blur(12px);border:1px solid rgba(201,166,91,.36);color:#F5F0E6;width:min(320px,86vw);line-height:1.5;padding:14px 18px;border-radius:14px;pointer-events:none;box-shadow:0 12px 30px rgba(10,14,18,.34)}
 aside strong{font:700 16px 'Iowan Old Style','Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;color:#FFEBBE}
@@ -80,8 +98,8 @@ footer #park-menu{max-width:min(265px,66vw)}
   #experiment{bottom:115px}
   aside{bottom:130px}
 }
-#graphics .labels-setting{border-top:1px solid #ffffff28;padding-top:10px;cursor:pointer}
-#labels-enabled{width:18px;height:18px;accent-color:#ffdf99;cursor:pointer}
+#graphics .labels-setting{border-top:1px solid #ffffff28;padding-top:10px;margin-top:8px;cursor:pointer}
+#labels-enabled,#extra-labels-enabled{width:18px;height:18px;accent-color:#ffdf99;cursor:pointer}
 #building-labels{position:fixed;inset:0;overflow:hidden;pointer-events:none;user-select:none}
 #building-labels button{position:absolute;top:0;left:0;visibility:hidden;pointer-events:auto;white-space:nowrap;background:rgba(20,26,31,.92);color:#F5F0E6;border:1px solid rgba(201,166,91,.45);box-shadow:0 3px 10px rgba(8,12,16,.4);padding:4px 9px;font:600 12px/16px system-ui;border-radius:8px}
 #building-labels button::before,#building-labels button::after{content:"";position:absolute;left:50%;background:#FFEBBE;box-shadow:0 1px 3px rgba(8,12,16,.7);pointer-events:none}
@@ -150,7 +168,33 @@ body:not([data-ready]) #minimap{opacity:0;pointer-events:none}
 #quest-steps li button{padding:3px 7px;font-size:11px;border-radius:8px;background:rgba(201,166,91,.18);color:#FFEBBE;flex-shrink:0}
 .quest-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);font-size:11.5px;color:#C9A65B}
 .quest-foot button{padding:4px 9px;font-size:11px}
-body.board-mode nav,body.board-mode footer,body.board-mode #minimap,body.board-mode #site-preview,body.board-mode #campus-hint,body.board-mode #search-box,body.board-mode #quest-box{opacity:0;pointer-events:none}
+body.board-mode nav,body.board-mode footer,body.board-mode #minimap,body.board-mode #site-preview,body.board-mode #campus-hint,body.board-mode #search-box,body.board-mode #quest-box,body.board-mode #expo-passport-pill,body.board-mode #passport-modal,body.board-mode #tour-bar,body.board-mode #experiment,body.board-mode #building-labels{opacity:0;pointer-events:none}
+#expo-passport-pill{position:fixed;right:16px;top:16px;z-index:14;padding:8px 14px;border-radius:999px;background:rgba(20,26,31,.9);backdrop-filter:blur(12px);border:1px solid rgba(201,166,91,.48);color:#FFEBBE;font:700 12px/1 system-ui;box-shadow:0 8px 24px rgba(8,12,16,.34);cursor:pointer;transition:opacity .25s ease,transform .15s ease,border-color .15s ease}
+body:not([data-ready]) #expo-passport-pill{opacity:0;pointer-events:none}
+#expo-passport-pill:hover{border-color:#FDE68A;transform:translateY(-1px)}
+#expo-passport-pill.is-complete{background:linear-gradient(135deg,rgba(180,83,9,.94),rgba(140,38,46,.94));border-color:#FDE68A;color:#FFFBEB}
+#expo-passport-pill[hidden]{display:none}
+#passport-modal{position:fixed;left:auto;bottom:auto;right:16px;top:58px;z-index:22;width:min(360px,calc(100vw - 28px));max-height:min(70vh,520px);display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;background:rgba(15,21,28,.95);backdrop-filter:blur(18px);border:1px solid rgba(201,166,91,.42);color:#F1F5F9;box-shadow:0 20px 50px rgba(0,0,0,.48);pointer-events:auto}
+#passport-modal[hidden]{display:none}
+#passport-modal header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#passport-modal header strong{font-size:14px;color:#FFEBBE}
+#passport-modal header button{background:none;border:0;color:#94A3B8;font-size:16px;cursor:pointer;padding:2px 6px}
+#passport-modal .pm-meta{font-size:12px;color:#CBD5E1;display:flex;justify-content:space-between;gap:8px}
+#passport-modal .pm-badge{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(251,191,36,.35);background:linear-gradient(135deg,rgba(217,119,6,.18),rgba(15,23,42,.65));font-size:12px;color:#FEF3C7}
+#passport-modal .pm-badge small{color:#CBD5E1;font-weight:500}
+#passport-modal .pm-list{overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+#passport-modal .pm-row{display:flex;flex-direction:column;gap:4px;text-align:left;width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(148,163,184,.18);background:rgba(30,41,59,.55);color:#E2E8F0;cursor:pointer;font:600 12px/1.25 system-ui}
+#passport-modal .pm-row:hover{border-color:rgba(253,230,138,.55);background:rgba(45,58,76,.75)}
+#passport-modal .pm-row-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#passport-modal .pm-row-top small{color:#FCD34D;font-weight:700}
+#passport-modal .pm-bar{height:4px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden}
+#passport-modal .pm-bar i{display:block;height:100%;background:linear-gradient(90deg,#2DD4BF,#F59E0B)}
+@media(max-width:700px){#expo-passport-pill{top:auto;bottom:118px;right:10px;font-size:11px;padding:6px 10px}#passport-modal{left:auto;right:10px;top:auto;bottom:156px}}
+.sun-presets{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.sun-presets button{flex:1;padding:4px 6px;font-size:11px;border-radius:8px;background:rgba(255,255,255,.08);color:#F5F0E6}
+.sun-presets button:hover{background:rgba(255,235,190,.2)}
+#tour-del,#tour-clear{background:rgba(140,38,46,.55);color:#FFF8EB}
+#tour-del[hidden],#tour-clear[hidden]{display:none}
 #board-exit{position:fixed;right:14px;bottom:14px;z-index:25;padding:7px 12px;border-radius:18px;background:rgba(20,26,31,.82);border:1px solid rgba(201,166,91,.45);color:#FFEBBE;font-size:12px;backdrop-filter:blur(8px)}
 #board-exit[hidden]{display:none}
 #campus-toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);padding:7px 14px;border-radius:18px;background:rgba(23,89,80,.95);border:1px solid rgba(92,196,180,.55);color:#FFF;font:600 12px system-ui;box-shadow:0 8px 24px rgba(8,12,16,.36);z-index:26;pointer-events:none;transition:top .18s ease}
@@ -180,13 +224,13 @@ body:has(#tour-bar:not([hidden])) #campus-toast{top:118px}
  <option value="3" data-campus>Giriş</option>
 </select>
 <button id="reset-view" class="icon" aria-label="Genel görünüme dön" title="Genel görünüme dön (R)"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a6 6 0 1 1 1.7 4.2"/><path d="M4 15v-5h5"/></svg></button>
-<select aria-label="Kampüs yapıları" data-campus hidden><option value="">Kampüs yapıları</option><option value="4">9. Sınıf</option><option value="20">10. Sınıf</option><option value="18">11. Sınıf</option><option value="19">12. Sınıf</option><option value="14">Dalga Havuzu</option><option value="15">Gözlemevi</option><option value="16">Halka Araştırma Merkezi</option><option value="9">Deneyap Atölyesi</option><option value="10">Bilim Tarihi Müzesi</option><option value="11">Türkiye Uzay Ajansı</option><option value="12">Türkiye Yüzyılı Teknoloji Merkezi</option><option value="8">Fizik Laboratuvarı</option><option value="6">Kütüphane</option><option value="7">Yemekhane</option><option value="17">Tren İstasyonu</option></select><select aria-label="Vadi yapıları" id="valley-menu" hidden>
+<select aria-label="Kampüs yapıları" data-campus hidden><option value="">Kampüs yapıları</option><option value="4">9. Sınıf</option><option value="20">10. Sınıf</option><option value="18">11. Sınıf</option><option value="19">12. Sınıf</option><option value="10">Bilim Eserleri Müzesi</option><option value="6">Bilim İnsanları Müzesi</option><option value="7">Tıbbi Fizik ve Görüntüleme Sergisi</option><option value="11">Türkiye Uzay Ajansı</option><option value="12">Türkiye Yüzyılı Teknoloji Merkezi</option><option value="9">Deneyap Atölyesi</option><option value="8">Ölçüm ve Metroloji Sergisi</option><option value="14">Dalga Havuzu ve Kıyı Fiziği Sergisi</option><option value="15">Gözlemevi ve Teleskop Sergisi</option><option value="16">Parçacık Fiziği ve Kuantum Sergisi</option><option value="17">Tren İstasyonu</option></select><select aria-label="Vadi yapıları" id="valley-menu" hidden>
 <option value="">Vadi yapıları</option>
-<option value="4">TEKNOFEST Yarışma Merkezi</option>
-<option value="5">TÜBİTAK Araştırma Merkezi</option>
-<option value="6">Havacılık ve Aerodinamik</option>
-<option value="7">Deprem ve Afet Laboratuvarı</option>
-<option value="8">Enerji Bilimleri Merkezi</option>
+<option value="4">TEKNOFEST Yarışma ve İnovasyon Merkezi</option>
+<option value="5">İleri Malzeme ve Nanoteknoloji Sergisi</option>
+<option value="6">Fotonik ve Fiber Optik Sergisi</option>
+<option value="7">Deprem Mühendisliği Sergisi</option>
+<option value="8">Füzyon ve Plazma Fiziği Sergisi</option>
 <option value="10">Vadi İstasyonu</option>
 <option value="9">Kampüs ve vadi</option>
 </select><select id="park-menu" aria-label="Fizik deneyleri" hidden><option value="">Parkın tamamı</option></select><button hidden id="entrance"></button>
@@ -199,13 +243,16 @@ body:has(#tour-bar:not([hidden])) #campus-toast{top:118px}
  <summary class="icon" aria-label="Grafik ayarları" title="Grafik ayarları"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 5h4m5 0h7M2 15h7m5 0h4"/><circle cx="8.5" cy="5" r="2.5"/><circle cx="11.5" cy="15" r="2.5"/></svg></summary>
  <section><label>Grafik kalitesi<select id="quality"><option value="auto">Otomatik</option><option value="max">En yüksek</option></select></label>
  <p id="quality-info"></p>
- <label class="labels-setting">Bina etiketleri<input id="labels-enabled" type="checkbox" checked></label>
- <div class="sun-setting"><div class="sun-top">Günün saati <span id="sun-label">14:30</span></div><input id="sun-hour" type="range" min="6" max="21" step="0.25" value="14.5" aria-label="Günün saati"></div></section>
+ <label class="labels-setting">Sınıf etiketleri<input id="labels-enabled" type="checkbox" checked></label>
+ <label class="labels-setting">Ek bina etiketleri<input id="extra-labels-enabled" type="checkbox"></label>
+ <label class="labels-setting">Düzlemsel yansımalar<input id="reflections-enabled" type="checkbox" checked></label>
+ <div class="sun-setting"><div class="sun-top">Günün saati <span id="sun-label">14:30</span></div><input id="sun-hour" type="range" min="6" max="21" step="0.25" value="14.5" aria-label="Günün saati"><div class="sun-presets"><button type="button" data-sun="8">Sabah</button><button type="button" data-sun="13">Öğle</button><button type="button" data-sun="18">Akşam</button><button type="button" data-sun="21">Gece</button></div></div></section>
 </details>
 </footer>
-<canvas id="minimap" width="308" height="148" aria-label="Kampüs mini haritası" title="Bölgeye geçmek için haritada tıkla"></canvas>
-<div id="tour-bar" hidden><select id="tour-preset" aria-label="Ders rotası seç"><option value="temel">Temel Fizik Turu</option><option value="dalga">Dalga ve Optik</option><option value="uzay">Uzay ve Teknoloji</option><option value="ozel">Özel Ders Rotam</option></select><span id="tour-step"></span><button type="button" id="tour-prev" aria-label="Önceki durak">←</button><button type="button" id="tour-next">Sonraki durak →</button><button type="button" id="tour-add" title="Mevcut binayı özel rotaya ekle">+ Durak</button><button type="button" id="tour-close" aria-label="Sunum modunu kapat">✕</button></div>
+<canvas id="minimap" width="308" height="148" tabindex="0" role="button" aria-label="Kampüs mini haritası" title="Bölgeye geçmek için haritada tıkla"></canvas>
+<div id="tour-bar" hidden><select id="tour-preset" aria-label="Ders rotası seç"><option value="temel">Temel Fizik Turu</option><option value="dalga">Dalga ve Optik</option><option value="uzay">Uzay ve Teknoloji</option><option value="ozel">Özel Ders Rotam</option></select><span id="tour-step"></span><button type="button" id="tour-prev" aria-label="Önceki durak">←</button><button type="button" id="tour-next">Sonraki durak →</button><button type="button" id="tour-add" title="Mevcut binayı özel rotaya ekle">+ Durak</button><button type="button" id="tour-del" hidden title="Seçili durağı sil">Sil</button><button type="button" id="tour-clear" hidden title="Özel rotayı temizle">Temizle</button><button type="button" id="tour-close" aria-label="Sunum modunu kapat">✕</button></div>
 <aside id="quest-box" hidden><div class="quest-head"><strong>Fizik Keşif Görevleri</strong><button type="button" id="quest-close" aria-label="Görevleri kapat">✕</button></div><select id="quest-select" aria-label="Görev seç"><option value="temel">Görev 1 · Temel Fizik Keşfi</option><option value="vadi">Görev 2 · Teknoloji Vadisi Turu</option><option value="park">Görev 3 · Açık Hava Fizik Parkı</option></select><ul id="quest-steps"></ul><div class="quest-foot"><span id="quest-prog"></span><button type="button" id="quest-reset">Sıfırla</button></div></aside>
+<button type="button" id="expo-passport-pill" hidden aria-expanded="false" aria-controls="passport-modal" aria-live="polite" title="Sergi Pasaportu özetini aç"></button><aside id="passport-modal" role="dialog" aria-modal="true" hidden aria-label="Sergi Pasaportu Özeti"><header><strong>🎫 Sergi Pasaportu</strong><button type="button" id="passport-close" aria-label="Kapat">✕</button></header><div class="pm-meta" id="passport-meta"></div><div class="pm-list" id="passport-list"></div></aside>
 <div id="site-preview" hidden><button type="button" id="site-fav" aria-label="Favori">☆</button><strong></strong><span></span><div class="unit-chips" hidden></div></div>
 <button type="button" id="board-exit" hidden>Tahta Modu · Çık (H)</button>
 <div id="campus-toast" hidden role="status"></div>
@@ -219,5 +266,5 @@ body:has(#tour-bar:not([hidden])) #campus-toast{top:118px}
 <div id="challenge"></div><div id="measure"></div><button id="play">Başlat</button><button id="reset">Sıfırla</button><button id="focus">Odakla</button>
 <button id="listen" hidden>Gönderim ve varışı dinle</button><details><summary>Model ve varsayımlar</summary><p></p></details>
 </section>
-<div id="loader"><div class="loader-codex"><span class="loader-ribbon" aria-hidden="true"></span><div class="loader-head"><span class="loader-eyebrow">TYMM · 9–12. SINIF</span><span class="loader-grades" aria-hidden="true"><i style="background:#1F518A"></i><i style="background:#155E54"></i><i style="background:#965B12"></i><i style="background:#5D3C94"></i></span></div><h1>Fizik Stüdyo</h1><p class="loader-sub">Sınıflar, laboratuvarlar ve açık hava düzenekleri açılıyor.</p><div class="loader-meter"><div class="loader-meter-top"><output role="status">Yerleşke hazırlanıyor…</output><span id="loader-pct">%14</span></div><div class="loader-track"><div id="loader-bar"></div></div></div><div class="loader-keys" aria-hidden="true"><span><kbd>WASD / Oklar</kbd> Gez</span><span><kbd>1–4</kbd> Sınıflar</span><span><kbd>/</kbd> Arama</span><span><kbd>R</kbd> Genel</span></div><button hidden id="retry">Yeniden dene</button></div></div>
-<script src="../../vendor/three-lab-bundle.js"></script><script type="module" src="viewer.js"></script></html>
+<div id="loader"><div class="loader-stage"><div class="loader-main"><div class="loader-head"><span class="loader-eyebrow">MEB TYMM · 3B YERLEŞKE</span><span class="loader-grades" aria-label="9 ile 12. sınıf"><span style="background:#2563EB">9.S</span><span style="background:#0B6B64">10.S</span><span style="background:#B45309">11.S</span><span style="background:#7C3AED">12.S</span></span></div><div><h1>3B Lise Kampüsü</h1><p class="loader-sub">Sınıf binalarına tıklayarak deneylere geçebilir, sergi salonlarını gezebilir veya Yürüyüş moduyla yerleşkede dolaşabilirsin.</p></div><div class="loader-meter"><div class="loader-meter-top"><output role="status">Yerleşke hazırlanıyor…</output><span id="loader-pct">%14</span></div><div class="loader-track"><div id="loader-bar"></div></div><div class="loader-steps" id="loader-steps" aria-hidden="true"><span data-step="0" class="is-active">3B Model</span><span data-step="1">Işık &amp; Gökyüzü</span><span data-step="2">Yerleşke</span><span data-step="3">Hazır</span></div></div><div class="loader-keys" aria-hidden="true"><span><kbd>WASD / Oklar</kbd> Gez</span><span><kbd>Sürükle</kbd> Çevir</span><span><kbd>1–4</kbd> Sınıflar</span><span><kbd>/</kbd> Arama</span><span><kbd>R</kbd> Genel</span><span><kbd>H</kbd> Tahta Modu</span></div><button hidden id="retry">Yeniden dene</button></div><div class="loader-visual"><div class="loader-hero-frame"><img src="../home/turkiye-relief-stage.jpg" alt="3B Lise Kampüsü genel görünümü" decoding="sync" fetchpriority="high"></div><div class="loader-zones"><div class="loader-zone"><strong>Bilim Lisesi</strong><span>9–12. sınıf binaları, Gözlemevi, Dalga Havuzu ve Deneyap</span></div><div class="loader-zone"><strong>Teknoloji Vadisi</strong><span>TEKNOFEST, İleri Malzeme, Fotonik, Deprem ve Füzyon Sergileri</span></div><div class="loader-zone"><strong>Fizik Parkı</strong><span>Foucault sarkacı, Newton beşiği, prizma ve açık hava düzenekleri</span></div></div></div></div></div>
+<script src="../../vendor/three-lab-bundle.js"></script><script src="../../vendor/decoders/meshopt/meshopt_decoder.js"></script><script type="module" src="viewer.js"></script></html>

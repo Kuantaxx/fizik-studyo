@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 12. Sınıf Ek Zenginleştirme / Derinleşme Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Zenginleştirme):
@@ -162,7 +163,7 @@ export function waterRocketFrame(bar, fraction, nozzle, mass, time) {
 }
 
 /* ---------- 2. Piezoelectric ultrasound transducer model (separate R_I intensity & |R_p| pressure amplitude) ---------- */
-function solveUltrasound(freqMHz, depthCm, zTissue, zTarget) {
+export function solveUltrasound(freqMHz, depthCm, zTissue, zTarget) {
   const c = 1540; // m/s in soft tissue
   const lambdaMm = (c / (freqMHz * 1e6)) * 1000;
   const axialResMm = 1.5 * lambdaMm;
@@ -321,6 +322,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.ellipse(cx + 18, cy + 2, 24, 6.5, 0, 0, Math.PI * 2);
         ctx.fill();
       }
+      studioArt.landscape(ctx,0,skyTop,lab.width,groundY-skyTop,dark,.39);
       const gtX = lab.toScreen(-4.15, 0).x;
       ctx.strokeStyle = dark ? 'rgba(148, 163, 184, 0.36)' : 'rgba(30, 41, 59, 0.34)';
       ctx.lineWidth = 2;
@@ -445,6 +447,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
       ctx.fillStyle = 'rgba(255,255,255,0.24)';
       rrect(ctx, bcx - bW * 0.37, bTop + 6, Math.max(4, bW * 0.13), bH - 18, 3);
       ctx.fill();
+      studioArt.bottleWall(ctx,bcx,bTop,bW,totalH);
       ctx.restore();
 
       traceBottle();
@@ -566,6 +569,7 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
 
       // Animated flying rocket
       const ry = yOfH(curH);
+      if(isBurning)studioArt.pool(ctx,rcx,ry+12,14,25,'#bbecff',.59);
       ctx.save();
       ctx.setLineDash([3, 4]);
       ctx.strokeStyle = rgbaFromHex(isBurning ? '#38bdf8' : '#cbd5e1', 0.58);
@@ -590,8 +594,9 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
         ctx.closePath();
         ctx.fill();
       }
-      const rocketDrawn = drawSimSprite(ctx, 'water_rocket', rcx, ry + 3, 28, {
-        maxH: 62,
+      studioArt.knurl(ctx,rcx-5,ry-4,10,5,true);
+      const rocketDrawn = drawSimSprite(ctx, 'water_rocket', rcx, ry + 3, 37, {
+        maxH: 81,
         anchorY: 'bottom',
         shadow: true,
         shadowBlur: 7,
@@ -810,6 +815,13 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
           ? (dark ? '#94a3b8' : '#e2e8f0')
           : (dark ? '#2b2450' : '#ddd6fe');
       ctx.fillRect(ifaceX, stripY, tissueX + tissueW - ifaceX, stripH);
+      studioArt.surface(ctx,'tissue',tissueX,stripY,tissueW,stripH,.48);
+      studioArt.knurl(ctx,tissueX-9,stripY+stripH*.23,10,stripH*.54);
+      studioArt.metal(ctx,tissueX-3,stripY+stripH*.23,4,stripH*.54,true);
+      for(let i=0;i<12;i++){
+        ctx.fillStyle=i%2?'#56687d':'#e8faff';
+        ctx.fillRect(tissueX-5,stripY+stripH*(.23+i*.045),3,stripH*.04);
+      }
 
       // Acoustic interface boundary line
       ctx.strokeStyle = isMatched ? rgbaFromHex('#f59e0b', 0.28) : '#f59e0b';
@@ -872,7 +884,6 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
 
       // Bulbous cyan acoustic coupling gel bead
       const insetP = Math.min(12, stripH * 0.16);
-      const insetC = Math.min(16, stripH * 0.22);
       const gelG = ctx.createLinearGradient(probeX + probeW, 0, tissueX, 0);
       gelG.addColorStop(0, '#0ea5e9');
       gelG.addColorStop(0.5, '#7dd3fc');
@@ -883,26 +894,10 @@ export const GRADE12_ENRICHMENT_EXTRA_SIMS = [
 
       // Contoured transducer housing + backing damping block + glowing PZT wafer
       const vib = Math.sin(t * (18 + fMHz * 2.5)) * 1.9;
-      const probeDrawn = drawSimSprite(ctx, 'ultrasound_probe', probeX + probeW * 0.5 + vib * 0.45, midY, {
-        targetW: probeW + 4,
-        maxH: Math.max(26, stripH - insetP * 1.1),
-      });
-      if (!probeDrawn) {
-        drawMetalRect(ctx, probeX, stripY + insetP, probeW - 14, Math.max(8, stripH - insetP * 2), { tone: 'dark', radius: 6, rivets: !compact });
-        ctx.strokeStyle = 'rgba(148,163,184,0.28)';
-        ctx.lineWidth = 1;
-        for (let hy = stripY + insetP + 6; hy < stripY + stripH - insetP - 4; hy += 6) {
-          ctx.beginPath();
-          ctx.moveTo(probeX + 8, hy);
-          ctx.lineTo(probeX + probeW - 22, hy);
-          ctx.stroke();
-        }
-        drawMetalRect(ctx, probeX + probeW - 14, stripY + insetC, 13 + vib, Math.max(6, stripH - insetC * 2), { tone: 'brass', radius: 2 });
-        richText(ctx, 'Sönüm.', probeX + (probeW - 14) * 0.5, midY - 6, `700 7.6px ${FONT_UI}`, '#cbd5e1');
-        richText(ctx, '±V PZT', probeX + (probeW - 14) * 0.5, midY + 7, `700 7.8px ${FONT_MONO}`, '#fde68a');
-      } else {
-        richText(ctx, '±V PZT', probeX + probeW * 0.48, stripY + stripH - 5, `700 7.8px ${FONT_MONO}`, dark ? '#fde68a' : '#b45309');
-      }
+      ctx.save();ctx.translate(probeX+probeW+vib*.19,midY);ctx.rotate(-Math.PI/2);
+      studioArt.piezoHead(ctx,0,0,probeW,Math.min(stripH*.68,probeW*.93));
+      ctx.restore();
+      richText(ctx, '±V PZT', probeX + probeW * 0.48, stripY + stripH - 5, `700 7.8px ${FONT_MONO}`, dark ? '#fde68a' : '#b45309');
 
       const wZ1 = lab.toWorld(clamp((tissueX + ifaceX) * 0.5, tissueX + 52, tissueX + tissueW - 52), stripY + 14);
       const wZ2 = lab.toWorld(clamp((ifaceX + tissueX + tissueW) * 0.5, ifaceX + 26, tissueX + tissueW - 26), stripY + 14);

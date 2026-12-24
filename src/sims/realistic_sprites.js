@@ -30,6 +30,15 @@ export function getSimSprite(name) {
   return entry.ready && entry.img && entry.img.naturalWidth > 0 ? entry.img : null;
 }
 
+// Opaque bounds in native pixels, ending at the tire contact line.
+// Keep the full canvas for centered illustrations and top-down views.
+const vehicleBounds = {
+  ev_car: [2,95,439,235], sports_car_red: [44,91,448,213],
+  gt_racecar: [23,99,451,212], formula_car: [1,99,466,204],
+  car_rear: [70,22,300,187], sedan: [1,1,459,149],
+  lab_cart: [1,1,511,152], red_lab_cart: [1,1,511,131], heavy_truck: [1,1,479,181]
+};
+
 /**
  * Draws a cached transparent PNG sprite with aspect-ratio preservation.
  * Supports both (ctx, name, cx, cy, targetW, opts) and (ctx, name, cx, cy, opts).
@@ -42,7 +51,9 @@ export function drawSimSprite(ctx, name, cx, cy, targetW, opts = {}) {
   }
   const img = getSimSprite(name);
   if (!img) return null;
-  const aspect = img.naturalHeight / Math.max(1, img.naturalWidth);
+  const bounds = opts.anchorY === 'bottom' && vehicleBounds[name];
+  const [left,top,right,bottom] = bounds || [0,0,img.naturalWidth,img.naturalHeight];
+  const aspect = (bottom-top) / Math.max(1,right-left);
   let w = Number(targetW) || 0;
   let h = w * aspect;
   if (opts.targetH && !w) {
@@ -73,7 +84,7 @@ export function drawSimSprite(ctx, name, cx, cy, targetW, opts = {}) {
 
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, -w * 0.5, dy, w, h);
+  ctx.drawImage(img, left, top, right-left, bottom-top, -w * 0.5, dy, w, h);
   ctx.restore();
   return { w, h };
 }
@@ -259,13 +270,20 @@ export function drawKeplerOrbiter(ctx, {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.clip();
-  const lx = x + Math.cos(toStarAng) * r * 0.65;
-  const ly = y + Math.sin(toStarAng) * r * 0.65;
-  const shade = ctx.createRadialGradient(lx, ly, r * 0.22, x, y, r * 1.22);
-  shade.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
-  shade.addColorStop(0.62, 'rgba(2, 6, 23, 0.06)');
-  shade.addColorStop(1, 'rgba(2, 6, 23, 0.58)');
-  ctx.fillStyle = shade;
-  ctx.fillRect(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4);
+  ctx.translate(x,y);
+  ctx.rotate(toStarAng);
+  const shade=ctx.createLinearGradient(-r,0,r,0);
+  shade.addColorStop(0,'#020816c7');
+  shade.addColorStop(.39,'#021020a1');
+  shade.addColorStop(.62,'#0e325211');
+  shade.addColorStop(1,'#fff1cc28');
+  ctx.fillStyle=shade;
+  ctx.fillRect(-r,-r,2*r,2*r);
+  const rim=ctx.createRadialGradient(0,0,.79*r,0,0,r);
+  rim.addColorStop(0,'#65b6ff00');
+  rim.addColorStop(.8,'#408ede4d');
+  rim.addColorStop(1,'#b6f0ffd1');
+  ctx.fillStyle=rim;
+  ctx.fillRect(-r,-r,2*r,2*r);
   ctx.restore();
 }

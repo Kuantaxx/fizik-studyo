@@ -2,7 +2,7 @@
 const scope = self.registration.scope;
 const cachePrefix = `tymm-fizik:${scope}:`;
 // Change this revision whenever a precached file changes.
-const cacheName = `${cachePrefix}9.46.191`;
+const cacheName = `${cachePrefix}9.46.201`;
 const OFFLINE_FILES = [
   './',
   './index.html',
@@ -40,7 +40,9 @@ const OFFLINE_FILES = [
   './src/core/app.js',
   './src/core/apparatus_detail.js',
   './src/core/ar_and_classroom.js',
+  './src/core/architecture.js',
   './src/core/audio_fx.js',
+  './src/core/campus_exhibitions.js',
   './src/core/canvas2d.js',
   './src/core/catalogue.js',
   './src/core/city_webgl/campus_icons.js',
@@ -97,6 +99,7 @@ const OFFLINE_FILES = [
   './src/core/extra_lab_tools.js',
   './src/core/fiz_mascot.js',
   './src/core/formula_and_sweep.js',
+  './src/core/generators.js',
   './src/core/home_city_webgl.js',
   './src/core/home_designs_catalog.js',
   './src/core/home_signature_atlas.js',
@@ -105,9 +108,11 @@ const OFFLINE_FILES = [
   './src/core/ice_water.js',
   './src/core/lab_tools.js',
   './src/core/live_sensors.js',
+  './src/core/locations.js',
   './src/core/machine_pbr.js',
   './src/core/math.js',
   './src/core/measurement_book.js',
+  './src/core/medical_models.js',
   './src/core/micro_view.js',
   './src/core/oscilloscope.js',
   './src/core/physics_speech.js',
@@ -115,6 +120,7 @@ const OFFLINE_FILES = [
   './src/core/qr.js',
   './src/core/recorded_lessons.js',
   './src/core/repair_challenges.js',
+  './src/core/resistor_bands.js',
   './src/core/rigs3d_discovery.js',
   './src/core/rigs3d_enrichment.js',
   './src/core/rigs3d_g10.js',
@@ -148,9 +154,15 @@ const OFFLINE_FILES = [
   './src/core/socratic_missions.js',
   './src/core/stage_ux_tools.js',
   './src/core/studio_apparatus.js',
+  './src/core/studio_fabrication.js',
   './src/core/studio_features.js',
   './src/core/studio_finish.js',
+  './src/core/studio_machining.js',
+  './src/core/studio_models.js',
+  './src/core/studio_objects.js',
   './src/core/studio_power_tools.js',
+  './src/core/studio_scenes.js',
+  './src/core/studio_sets.js',
   './src/core/study_sheet.js',
   './src/core/three_loader.js',
   './src/core/transport_models.js',
@@ -219,6 +231,7 @@ const OFFLINE_FILES = [
   './src/sims/grade9/vectors_motion.js',
   './src/sims/index.js',
   './src/sims/realistic_sprites.js',
+  './src/sims/studio_illustration.js',
   // END generated modules
   './assets/icon_app.svg',
   './assets/icon-192.png',
@@ -235,6 +248,33 @@ const OFFLINE_FILES = [
   './assets/fiz-question.webp',
   './assets/rcd_human.png',
   './assets/rcd_human_shock.png',
+  './assets/lab/locations/aerodynamics_workshop.webp',
+  './assets/lab/locations/alps_field.webp',
+  './assets/lab/locations/autoshop_01.webp',
+  './assets/lab/locations/autumn_meadow.webp',
+  './assets/lab/locations/blue_photo_studio.webp',
+  './assets/lab/locations/clean_asphalt_diff.webp',
+  './assets/lab/locations/clean_asphalt_nor_gl.webp',
+  './assets/lab/locations/evening_road_01.webp',
+  './assets/lab/locations/grass_ground_diff.webp',
+  './assets/lab/locations/grass_ground_nor_gl.webp',
+  './assets/lab/locations/hospital_room.webp',
+  './assets/lab/locations/industrial_pipe_and_valve_01.webp',
+  './assets/lab/locations/machine_shop_01.webp',
+  './assets/lab/locations/metal_plate_02_diff.webp',
+  './assets/lab/locations/metal_plate_02_nor_gl.webp',
+  './assets/lab/locations/rooftop_day.webp',
+  './assets/lab/locations/rooftop_night.webp',
+  './assets/lab/locations/rubber_tiles_diff.webp',
+  './assets/lab/locations/rubber_tiles_nor_gl.webp',
+  './assets/lab/locations/rural_asphalt_road.webp',
+  './assets/lab/locations/small_hangar_01.webp',
+  './assets/lab/locations/smooth_concrete_floor_diff.webp',
+  './assets/lab/locations/smooth_concrete_floor_nor_gl.webp',
+  './assets/lab/locations/university_workshop.webp',
+  './assets/lab/locations/vintage_measuring_lab.webp',
+  './assets/lab/locations/wood_table_diff.webp',
+  './assets/lab/locations/wood_table_nor_gl.webp',
   './assets/lab/graphite.webp',
   './assets/lab/mode-simulation.webp',
   './assets/lab/mode-task.webp',
@@ -365,6 +405,7 @@ async function audioResponse(request, key, cache) {
 
 const lazyPortraitPrefix = new URL('assets/scientists/portraits/', scope).href;
 const lazyTy100Prefix = new URL('assets/ty100/', scope).href;
+const lazyExhibitsPrefix = new URL('assets/exhibits/', scope).href;
 const lazyEkinPrefix = new URL('assets/ekin_', scope).href;
 const lazyModelsPrefix = new URL('assets/models/', scope).href;
 const lazyDecodersPrefix = new URL('vendor/decoders/', scope).href;
@@ -427,7 +468,13 @@ self.addEventListener('message', (event) => {
     const cache = await caches.open(cacheName);
     const paths = Object.keys(await mediaManifest(cache));
     const packs = {
-      campus: paths.filter(path => path.startsWith('assets/models/') || path.startsWith('assets/ty100/') || path.startsWith('assets/scientists/')),
+      campus: paths.filter(path =>
+        path.startsWith('assets/campus/') ||
+        path.startsWith('assets/exhibits/') ||
+        path.startsWith('assets/models/') ||
+        path.startsWith('assets/ty100/') ||
+        path.startsWith('assets/scientists/')
+      ),
       audio: paths.filter(path => path.endsWith('.mp3'))
     };
     const present = new Set((await cache.keys()).map(request => request.url));
@@ -450,15 +497,22 @@ self.addEventListener('message', (event) => {
 });
 
 async function networkFirstAsset(request, key, cache) {
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 3500) : null;
   try {
-    const response = await fetch(new Request(request, { cache: 'no-cache' }));
+    const response = await fetch(new Request(request, {
+      cache: 'no-cache',
+      ...(controller ? { signal: controller.signal } : {})
+    }));
     if (response && response.status === 200) {
       try { await cache.put(key, response.clone()); } catch (error) {
         console.warn('[sw] Could not cache campus code asset:', key, error);
       }
       return response;
     }
-  } catch {}
+  } catch {} finally {
+    if (timer) clearTimeout(timer);
+  }
   return (await cache.match(key)) || Response.error();
 }
 
@@ -477,6 +531,7 @@ self.addEventListener('fetch', (event) => {
   const isCampusCodeAsset = key.startsWith(campusPrefix) && /\.(js|html|css|json)$/i.test(url.pathname);
   const isLazyCityAsset =
     (key.startsWith(campusPrefix) && !isCampusCodeAsset) ||
+    (key.startsWith(lazyExhibitsPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||
     (key.startsWith(lazyPortraitPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||
     (key.startsWith(lazyTy100Prefix) && /\.(glb|jpe?g|png|webp|json)$/i.test(url.pathname)) ||
     (key.startsWith(lazyEkinPrefix) && /\.(jpe?g|png|webp)$/i.test(url.pathname)) ||

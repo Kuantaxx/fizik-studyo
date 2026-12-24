@@ -315,26 +315,7 @@ export function addInsulatedPedestal(vp, root, x, yBot, z, topY) {
 }
 
 /** Architectural glazed curtain-wall building model for resonance & earthquake rigs */
-export function addResonanceBuilding(vp, root, x, yBot, z, height = 2.0, w = 0.72, d = 0.72, accentHex = 0x38bdf8) {
-  const THREE = vp.THREE;
-  const grp = new THREE.Group();
-  const rubber = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w * 1.12, 0.06, d * 1.12)), pbrMat(vp, 'darkSteel', 0x1e293b));
-  rubber.position.y = 0.03;
-  const facadeMat = pbrMat(vp, 'facade');
-  facadeMat.map = vp._getBuildingFacadeTexture ? vp._getBuildingFacadeTexture() : facadeMat.map;
-  const tower = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w, height, d)), facadeMat);
-  tower.position.y = 0.06 + height * 0.5;
-  tower.castShadow = true;
-  tower.receiveShadow = true;
-  const parapet = new THREE.Mesh(vp.track(new THREE.BoxGeometry(w * 1.06, 0.07, d * 1.06)), customMat(vp, { color: accentHex, roughness: 0.35, metalness: 0.45 }));
-  parapet.position.y = 0.06 + height + 0.035;
-  const damper = new THREE.Mesh(vp.track(new THREE.CylinderGeometry(w * 0.22, w * 0.25, 0.14, 18)), pbrMat(vp, 'brass'));
-  damper.position.y = 0.06 + height + 0.12;
-  grp.add(rubber, tower, parapet, damper);
-  grp.position.set(x, yBot, z);
-  root.add(grp);
-  return grp;
-}
+export {building as addResonanceBuilding} from './architecture.js';
 
 /** Packed 3D nucleon cluster (crimson protons + slate neutrons) */
 export function addNucleonCluster(vp, root, count = 18, clusterR = 0.36, x = 0, y = 0, z = 0, protonCount) {
@@ -850,6 +831,7 @@ export function makeStandardCar3D(vp, bodyHex = 0x2563eb, opts = {}) {
   const s = (opts.length ?? 1.18) / 1.58;
   const root = new THREE.Group();
   const bodyRoot = new THREE.Group();
+  bodyRoot.name = 'touringShell';
   bodyRoot.scale.setScalar(s);
   if (!forwardZ) bodyRoot.rotation.y = Math.PI / 2;
   root.add(bodyRoot);
@@ -1011,9 +993,9 @@ export function makeStandardCar3D(vp, bodyHex = 0x2563eb, opts = {}) {
   // 4 rotating 6-spoke alloy wheels mounted directly in root so roll axis matches caller convention
   const wheelR = 0.145 * s;
   const tireW = 0.11 * s;
-  const tireGeo = track(new THREE.CylinderGeometry(wheelR, wheelR, tireW, 18));
-  const rimGeo = track(new THREE.CylinderGeometry(wheelR * 0.66, wheelR * 0.66, tireW * 1.06, 14));
-  const hubGeo = track(new THREE.CylinderGeometry(wheelR * 0.22, wheelR * 0.22, tireW * 1.14, 10));
+  const tireGeo = track(new THREE.CylinderGeometry(wheelR, wheelR, tireW, 96));
+  const rimGeo = track(new THREE.CylinderGeometry(wheelR * 0.66, wheelR * 0.66, tireW * 1.06, 48));
+  const hubGeo = track(new THREE.CylinderGeometry(wheelR * 0.22, wheelR * 0.22, tireW * 1.14, 32));
   const spokeGeo = track(forwardZ
     ? new THREE.BoxGeometry(tireW * 1.09, wheelR * 1.18, wheelR * 0.15)
     : new THREE.BoxGeometry(wheelR * 0.15, wheelR * 1.18, tireW * 1.09));
@@ -1030,7 +1012,7 @@ export function makeStandardCar3D(vp, bodyHex = 0x2563eb, opts = {}) {
   const wheels = [];
   for (const ax of [0.46 * s, -0.45 * s]) {
     for (const lat of [-0.335 * s, 0.335 * s]) {
-      const wSpin = new THREE.Group();
+      const wSpin = new THREE.Group(); wSpin.name = 'rollingWheel';
       wSpin.position.set(forwardZ ? lat : ax, wheelR, forwardZ ? ax : lat);
       const tire = new THREE.Mesh(tireGeo, tireMat);
       tire.castShadow = true;
@@ -1046,6 +1028,10 @@ export function makeStandardCar3D(vp, bodyHex = 0x2563eb, opts = {}) {
     }
   }
 
+  for (const {position} of wheels) {
+    addContactAO(vp, root, position.x, 0.001 * s, position.z,
+      (forwardZ ? 0.23 : 0.33) * s, (forwardZ ? 0.33 : 0.23) * s);
+  }
   if (opts.contactAO) {
     addContactAO(vp, root, 0, 0.005, 0, forwardZ ? 0.92 * s : 1.78 * s, forwardZ ? 1.78 * s : 0.92 * s);
   }
@@ -1487,7 +1473,7 @@ export function attachStudioEnvironmentIfMissing(sim, vp, ctx) {
   const host = vp?.simRoot || ctx?.root || ctx?.group;
   if (!THREE || !host || !sim) return null;
   addReferenceBoard(vp, host, sim.code?.slice(4));
-  if (ctx?.skipStudioPerimeter || sim.code==='FİZ.12.1.6') return null;
+  if (vp.locationSet || ctx?.skipStudioPerimeter || sim.code==='FİZ.12.1.6') return null;
 
   let meshCount = 0;
   let alreadyMounted = false;

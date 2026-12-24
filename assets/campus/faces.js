@@ -1,5 +1,6 @@
 // Both levels use exactly the same landmarks and blend weights. Coordinates are
 // metres in the original Z-up bind frame, before the captured poses are applied.
+import {campusEnv} from './materials.js'
 const T=window.THREE
 export function sculpt(head,id){
  const a=head.attributes.position.data.array
@@ -44,7 +45,7 @@ function split({vertices,triangles}){
    if(w)weights.set(joint,(weights.get(joint)||0)+w)
   }
   const best=[...weights].sort((a,b)=>b[1]-a[1]).slice(0,4)
-  const sum=best.reduce((s,p)=>s+p[1],0)
+  const sum=best.reduce((s,p)=>s+p[1],0)||1
   best.forEach(([joint,w],k)=>{verts[p+11+k]=joint;verts[p+15+k]=w/sum})
   return index
  }
@@ -56,7 +57,7 @@ function split({vertices,triangles}){
  return {vertices:verts.slice(0,n*19),triangles:indices}
 }
 export function closeHead(head){
- const {vertices,triangles}=split(split({vertices:head.attributes.position.data.array,triangles:head.index.array}))
+ const {vertices,triangles}=split({vertices:head.attributes.position.data.array,triangles:head.index.array})
  const geo=new T.BufferGeometry(),data=new T.InterleavedBuffer(vertices,19)
  for(const [name,a] of Object.entries(head.attributes))geo.setAttribute(name,new T.InterleavedBufferAttribute(data,a.itemSize,a.offset))
  geo.setIndex(new T.BufferAttribute(triangles,1))
@@ -66,6 +67,7 @@ export function closeHead(head){
 // stable when the camera or the character moves.
 export function complexion(s,id){
  const female=id%2
+ s.uniforms.uNight=campusEnv.night
  s.vertexShader='varying vec3 facePoint; varying vec2 corneaView; varying float variation;\n'+s.vertexShader.replace('#include <begin_vertex>',`
   #include <begin_vertex>
   facePoint=position-vec3(0.,${female?'-.0454,1.6127':'-.1127,1.6862'});
@@ -89,6 +91,7 @@ export function complexion(s,id){
              mix(grain(a+vec2(0,1)),grain(a+1.),b.x),b.y);
  }
  float falloff(vec2 p){return exp(-dot(p,p));}
+ uniform float uNight;
  `+s.fragmentShader.replace('#include <map_fragment>',`
   #include <map_fragment>
   vec3 albedo=diffuseColor.rgb;
@@ -134,14 +137,15 @@ export function complexion(s,id){
   #include <roughnessmap_fragment>
   roughnessFactor=eyeSurface?.22:mix(.7,.556-.085*lip+.08*pores,skinArea);
  `).replace('#include <emissivemap_fragment>',`
-  totalEmissiveRadiance=diffuseColor.rgb*(eyeSurface?.14:.127);
-  if(vMapUv.x<.197&&vMapUv.y<.291)totalEmissiveRadiance+=diffuseColor.rgb*.21;
+  float nightDim=1.-uNight*.85;
+  totalEmissiveRadiance=diffuseColor.rgb*(eyeSurface?.14:.127)*nightDim;
+  if(vMapUv.x<.197&&vMapUv.y<.291)totalEmissiveRadiance+=diffuseColor.rgb*.21*nightDim;
   if(eyeSurface){
    vec2 sky=iris+vec2(.31,-.38)-corneaView*.55;
-   totalEmissiveRadiance+=vec3(.83,.91,1.)*(.95*falloff(sky/.109)+.11*falloff(sky/vec2(.44,.15)));
+   totalEmissiveRadiance+=vec3(.83,.91,1.)*(.95*falloff(sky/.109)+.11*falloff(sky/vec2(.44,.15)))*nightDim;
   }else{
    float rim=1.-max(0.,dot(normal,normalize(vViewPosition)));
-   totalEmissiveRadiance+=skinArea*vec3(.039,.012,.008)*(.34+rim*rim);
+   totalEmissiveRadiance+=skinArea*vec3(.039,.012,.008)*(.34+rim*rim)*nightDim;
   }
  `)
 }

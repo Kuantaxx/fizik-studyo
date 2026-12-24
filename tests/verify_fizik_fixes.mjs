@@ -1,3 +1,4 @@
+import { bridgeBands } from '../src/core/resistor_bands.js';
 import assert from 'node:assert/strict';
 import { ALL_SIMS, resolveEnvPresetMatches } from '../src/sims/index.js';
 import { buildPhysicsSolution } from '../src/core/formula_and_sweep.js';
@@ -180,3 +181,13 @@ for (const overrides of [{ theta: 46 }, { theta: 44 }, { h0: 0.5 }, { v0: 19 }])
 }
 
 console.log('F01–F10 passed across ' + ALL_SIMS.length + ' simulations and their screens.');
+
+{
+  const colors=['#171619','#763619','#d22222','#f47813','#f8cb2d','#146f40','#2255c7','#813a99','#888888','#ffffff'];
+  for(let ohms=2;ohms<=60;ohms++){
+    const [tens,units,multiplier]=bridgeBands(ohms);
+    assert.ok(['#bf9233',colors[0]].includes(multiplier));
+    assert.equal((10*colors.indexOf(tens)+colors.indexOf(units))/(multiplier==='#bf9233'?10:1),ohms);
+  }
+  for(const v of [0,-1,NaN,100])assert.deepEqual(bridgeBands(v),[]);
+}

@@ -33,7 +33,7 @@ export const THEME_I18N = {
 
 export const UI_STRINGS = {
   tr: {
-    'app.title': 'TYMM Sanal Fizik Laboratuvarı',
+    'app.title': 'Fizik Laboratuvarı',
     'nav.catalog': 'Deney Kataloğu',
     'nav.home': 'Ana Sayfa',
     'nav.guide': 'Deney Yönergesi',
@@ -52,7 +52,7 @@ export const UI_STRINGS = {
     'model.assumptions': 'Model Varsayımları ve Sınırlar'
   },
   en: {
-    'app.title': 'TYMM Virtual Physics Laboratory',
+    'app.title': 'Physics Laboratory',
     'nav.catalog': 'Experiment Catalog',
     'nav.home': 'Home',
     'nav.guide': 'Experiment Guide',

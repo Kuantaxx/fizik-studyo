@@ -375,15 +375,15 @@ export function createTy100PhysicsOverlays(THREE) {
       const ribbons = [];
       for (let i = 0; i < 4; i++) {
         const rb = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.045, 0.52, 0.018)), ribbonMat);
-        rb.position.set(-0.21 + i * 0.14, 0.44, -0.02);
-        rb.rotation.x = -0.35;
+        rb.position.set(-0.21 + i * 0.14, 0.44, 0.02);
+        rb.rotation.x = 0.35;
         root.add(rb);
         ribbons.push(rb);
       }
       const haloMat = trackMat(new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.55 }));
       const halo = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.18, 0.018, 8, 28)), haloMat);
       halo.rotation.x = Math.PI / 2;
-      halo.position.set(0, 0.19, -0.22);
+      halo.position.set(0, 0.19, -0.08);
       root.add(halo);
       refs.yusufeli = { ribbons, ribbonMat, halo, haloMat };
     } else if (id === 'mikromobilite') {
@@ -401,9 +401,9 @@ export function createTy100PhysicsOverlays(THREE) {
       const probe = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.082, 0.068, 0.082)), probeMat);
       probe.position.set(0.48, 0.21, 0.48);
       const fkArrow = makeArrow(0x22d3ee, 0.24, true);
-      fkArrow.grp.position.set(0.36, 0.15, 0.48);
+      fkArrow.grp.position.set(0.32, 0.16, 0.48);
       const gArrow = makeArrow(0xfb7185, 0.24, false);
-      gArrow.grp.position.set(0.60, 0.36, 0.48);
+      gArrow.grp.position.set(0.64, 0.34, 0.48);
       root.add(probe, fkArrow.grp, gArrow.grp);
       refs.sifiratik = { probe, probeMat, fkArrow, gArrow, baseY: 0.21 };
     } else if (id === 'surdtarim') {
@@ -513,13 +513,15 @@ export function createTy100PhysicsOverlays(THREE) {
     }
     if (refs.sifiratik) {
       const d = Number(state.sifiratik) || 850;
-      const frac = (d - 600) / 800; // 0 = light (floats), 0.5 = neutral, 1 = heavy (sinks)
-      refs.sifiratik.baseY = 0.268 - Math.max(0, Math.min(1, frac)) * 0.118;
+      const frac = Math.max(0, Math.min(1, (d - 600) / 800)); // 0 = light (floats), 0.5 = neutral, 1 = heavy (sinks)
+      refs.sifiratik.baseY = 0.268 - frac * 0.118;
       refs.sifiratik.probe.position.y = refs.sifiratik.baseY;
       const col = d < 1000 ? 0x38bdf8 : (d > 1000 ? 0xfb7185 : 0x4ade80);
       refs.sifiratik.probeMat.color.setHex(col);
       refs.sifiratik.probeMat.emissive.setHex(col);
-      refs.sifiratik.gArrow.grp.scale.y = 0.65 + frac * 0.8;
+      refs.sifiratik.fkArrow.grp.position.y = Math.max(0.11, refs.sifiratik.baseY - 0.05);
+      refs.sifiratik.gArrow.grp.position.y = Math.max(0.24, refs.sifiratik.baseY + 0.12);
+      refs.sifiratik.gArrow.grp.scale.y = Math.max(0.45, Math.min(1.05, 0.55 + frac * 0.50));
     }
     if (refs.surdtarim) {
       const h = Number(state.surdtarim) || 2;

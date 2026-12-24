@@ -210,6 +210,7 @@ function mergeBufferGeometries(THREE, geos) {
   const allIndexed = geos.every((g) => Boolean(g.index));
   let hasNormal = true;
   let hasUv = true;
+  let hasUv1 = true;
   let hasColor = true;
   let colorSize = 0;
 
@@ -220,6 +221,7 @@ function mergeBufferGeometries(THREE, geos) {
     if (allIndexed) totalIndices += g.index.count;
     if (!g.attributes.normal) hasNormal = false;
     if (!g.attributes.uv) hasUv = false;
+    if (!g.attributes.uv1) hasUv1 = false;
     if (!g.attributes.color) {
       hasColor = false;
     } else if (colorSize === 0) {
@@ -232,6 +234,7 @@ function mergeBufferGeometries(THREE, geos) {
   const posArr = new Float32Array(totalVerts * 3);
   const normArr = hasNormal ? new Float32Array(totalVerts * 3) : null;
   const uvArr = hasUv ? new Float32Array(totalVerts * 2) : null;
+  const uv1Arr = hasUv1 ? new Float32Array(totalVerts * 2) : null;
   const colArr = hasColor ? new Float32Array(totalVerts * colorSize) : null;
   const indexArr = allIndexed
     ? (totalVerts > 65535 ? new Uint32Array(totalIndices) : new Uint16Array(totalIndices))
@@ -244,6 +247,7 @@ function mergeBufferGeometries(THREE, geos) {
     posArr.set(g.attributes.position.array.subarray(0, count * 3), vOff * 3);
     if (normArr) normArr.set(g.attributes.normal.array.subarray(0, count * 3), vOff * 3);
     if (uvArr) uvArr.set(g.attributes.uv.array.subarray(0, count * 2), vOff * 2);
+    if (uv1Arr) uv1Arr.set(g.attributes.uv1.array.subarray(0, count * 2), vOff * 2);
     if (colArr) colArr.set(g.attributes.color.array.subarray(0, count * colorSize), vOff * colorSize);
     if (indexArr) {
       const srcIdx = g.index.array;
@@ -260,6 +264,7 @@ function mergeBufferGeometries(THREE, geos) {
   out.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
   if (normArr) out.setAttribute('normal', new THREE.BufferAttribute(normArr, 3));
   if (uvArr) out.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+  if (uv1Arr) out.setAttribute('uv1', new THREE.BufferAttribute(uv1Arr, 2));
   if (colArr) out.setAttribute('color', new THREE.BufferAttribute(colArr, colorSize));
   if (indexArr) out.setIndex(new THREE.BufferAttribute(indexArr, 1));
   if (!normArr) out.computeVertexNormals();
@@ -308,9 +313,10 @@ export function mergeStaticSubtree(THREE, rootGroup, {
   const tmpSize = new THREE.Vector3();
   const tmpCenter = new THREE.Vector3();
 
-  // Group eligible static meshes by material + attribute/index signature + shadow flags + spatial cell
+  // Group eligible static meshes by deduplicated material key + attribute/index signature + shadow flags + spatial cell
   const buckets = new Map();
   const usedCells = new Set();
+  const canonicalMatByKey = new Map();
 
   rootGroup.traverse((obj) => {
     if (skipSet.has(obj)) return;
@@ -350,11 +356,14 @@ export function mergeStaticSubtree(THREE, rootGroup, {
 
     const isIndexed = Boolean(geo.index) ? 1 : 0;
     const hasUv = Boolean(geo.attributes.uv) ? 1 : 0;
+    const hasUv1 = Boolean(geo.attributes.uv1) ? 1 : 0;
     const colorSize = geo.attributes.color ? geo.attributes.color.itemSize : 0;
-    const key = `${obj.material.uuid}|${isIndexed}|${hasUv}|${colorSize}|${obj.castShadow ? 1 : 0}|${obj.receiveShadow ? 1 : 0}|${cellTag}`;
+    const matSig = getMaterialKey(obj.material) || obj.material.uuid;
+    if (!canonicalMatByKey.has(matSig)) canonicalMatByKey.set(matSig, obj.material);
+    const key = `${matSig}|${isIndexed}|${hasUv}|${hasUv1}|${colorSize}|${obj.castShadow ? 1 : 0}|${obj.receiveShadow ? 1 : 0}|${cellTag}`;
     if (!buckets.has(key)) {
       buckets.set(key, {
-        material: obj.material,
+        material: canonicalMatByKey.get(matSig),
         castShadow: obj.castShadow,
         receiveShadow: obj.receiveShadow,
         cellTag,

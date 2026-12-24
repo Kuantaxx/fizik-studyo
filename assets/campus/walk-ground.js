@@ -46,8 +46,16 @@ export function walkingGround(model){
   }
  }
  model.updateMatrixWorld(true)
- for(const layer of ['Architecture','Brickwork','Steel','Bark','Windows','CurtainWall','Basin','Cascade','Copper','Enamel']){
-  model.getObjectByName(layer)?.traverse(o=>{if(o.isMesh)raster(o)})
+ for(const layer of ['Architecture','Brickwork','Steel','Bark','Windows','CurtainWall','Basin','Cascade','Copper','Enamel','ScientistsMuseumBuilding','ExhibitionPlazaProps']){
+  model.getObjectByName(layer)?.traverse(o=>{
+   if(!o.isMesh||!o.geometry?.attributes?.position)return
+   if(layer==='ExhibitionPlazaProps'){
+    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
+    const bb=o.geometry.boundingBox
+    if(bb&&bb.max.y<0.25)return
+   }
+   raster(o)
+  })
  }
  const {trees,people}=model.userData.layout
  trees.forEach(([x,y,,s])=>disc(x,-y,.21*s))

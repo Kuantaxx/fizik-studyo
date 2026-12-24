@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 10. Sınıf Zenginleştirme / Derinleşme Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik 10. Sınıf Zenginleştirme Alanları & Öğretmen Kılavuz Kitabı:
@@ -370,9 +371,13 @@ export const GRADE10_ENRICHMENT_SIMS = [
       }
       drawMetalRect(ctx, fx, gndY - 7, fw, 6, { tone: 'steel', radius: 0, bevel: true });
 
+      studioArt.surface(ctx,'rock',fx,gndY,fw,fy+fh-gndY,.72);
       // Horizontal range mapping for Earth-observer view (left of inset camera)
       const dropHWorld = st.h * 0.168;
-      const deckYWorld = -1.96;
+      const bodyWidth = clamp(2.52 * lab.scale, 74, 152);
+      const roofHeight = Math.min(bodyWidth * 140 / 437, clamp(0.97 * lab.scale, 31, 60));
+      const railTop = gndY - 7;
+      const deckYWorld = (lab.toScreen(0,0).y - railTop + roofHeight + 8.5) / lab.scale;
       const startXW = -5.65;
       const xScale = 0.126;
       const xSpanW = s.range * xScale;
@@ -430,8 +435,10 @@ export const GRADE10_ENRICHMENT_SIMS = [
       // Rolling lab cart with contact shadow + anodized vertical truss gantry mast
       drawContactShadow(ctx, cartPx.x, gndY - 5, 48, 5.5, 0.36);
       // Gantry mast mounted on rear of cart with cantilever release arm
-      const mastX = cartPx.x - 32;
-      drawMetalRect(ctx, mastX - 3.5, topMastPx.y, 7, cartPx.y - topMastPx.y - 10, { tone: 'anodized', dir: 'h', radius: 2 });
+      const mastX = cartPx.x - Math.min(32,bodyWidth*.29);
+      const mastBase = railTop - roofHeight * .59;
+      drawMetalRect(ctx, mastX-7, mastBase-8, 14, 11, {tone:'steel',radius:2});
+      drawMetalRect(ctx, mastX - 3.5, topMastPx.y, 7, mastBase - topMastPx.y, { tone: 'anodized', dir: 'h', radius: 2 });
       // Diagonal gusset brace
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 3;
@@ -440,7 +447,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.lineTo(cartPx.x - 10, topMastPx.y + 4);
       ctx.stroke();
       // Overhead cantilever arm & release electromagnet coil
-      drawMetalRect(ctx, mastX - 4, topMastPx.y - 3, 46, 7.5, { tone: 'steel', radius: 2.5, bevel: true });
+      drawMetalRect(ctx, mastX - 4, topMastPx.y - 3, cartPx.x - mastX + 17, 7.5, { tone: 'steel', radius: 2.5, bevel: true });
       drawMetalRect(ctx, cartPx.x - 10, topMastPx.y + 4, 20, 8, { tone: 'copper', radius: 2 });
       drawStatusLED(ctx, cartPx.x + 15, topMastPx.y + 0.8, 3.2, frac < 0.04 ? PALETTE.emerald : PALETTE.amber, true, true);
       drawBrassPin(ctx, mastX, topMastPx.y + 0.8, 3.2, 'brass');
@@ -452,20 +459,20 @@ export const GRADE10_ENRICHMENT_SIMS = [
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(cartPx.x, topMastPx.y + 12);
-      ctx.lineTo(cartPx.x, cartPx.y - 12);
+      ctx.lineTo(cartPx.x, cartPx.y);
       ctx.stroke();
       ctx.restore();
 
-      const pDropCar = lab.toScreen(cartXW, deckYWorld - 0.14);
-      const dropCarDrawn = drawSimSprite(ctx, 'ev_car', pDropCar.x, pDropCar.y + 1, clamp(2.1 * lab.scale, 68, 128), {
-        maxH: clamp(0.76 * lab.scale, 26, 48),
+      const dropCarDrawn = drawSimSprite(ctx, 'ev_car', cartPx.x, railTop, bodyWidth, {
+        maxH: clamp(0.97 * lab.scale, 31, 60),
         anchorY: 'bottom',
         shadow: true,
         shadowBlur: 7,
         shadowOffsetY: 2
       });
+      if(dropCarDrawn)studioArt.alloys(ctx,'ev_car',cartPx.x,railTop,dropCarDrawn.w,cartPx.x-startPx.x);
       if (!dropCarDrawn) {
-        lab.drawCart(cartXW, deckYWorld - 0.14, 1.9, 0.54, {
+        lab.drawCart(cartXW, (lab.toScreen(0,0).y - railTop) / lab.scale, 1.9, 0.54, {
           style: 'road',
           label: st.vCart > 0 ? `${fmt(st.vCart, 0)} m/s` : 'Durgun',
           color: PALETTE.cyan,
@@ -474,7 +481,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
       }
 
       // Target bullseye pad on cart roof + dynamic expanding shadow under falling ball
-      const padY = cartPx.y - 13;
+      const padY = railTop - roofHeight;
       ctx.fillStyle = 'rgba(239, 68, 68, 0.78)';
       ctx.beginPath();
       ctx.ellipse(cartPx.x, padY, 13, 3.4, 0, 0, Math.PI * 2);
@@ -492,7 +499,7 @@ export const GRADE10_ENRICHMENT_SIMS = [
         const vLenY = clamp(vyNow * 1.9, 6, 48);
         drawArrowPx(ctx, ballPx.x, ballPx.y, ballPx.x + vLenX, ballPx.y + vLenY, PALETTE.emerald, 2.3, 7, { outline: true });
       }
-      drawShadedSphere(ctx, ballPx.x, Math.min(padY - 7, ballPx.y), 8.5, '#f59e0b', { glow: 0.42, specular: 0.85 });
+      studioArt.dome(ctx,ballPx.x,Math.min(padY-8.5,ballPx.y),8.5,'#f2aa39');
 
       // Height dimension bracket on start line
       drawDimBracket(ctx, startPx.x - 42, startPx.y, startPx.x - 42, padY, `h = ${fmt(st.h, 0)} m`, '#fde68a', true, 0);
@@ -1113,7 +1120,14 @@ export const GRADE10_ENRICHMENT_SIMS = [
       drawResistorSymbol(lab, nTop[0], nTop[1], nB[0], nB[1], `R₂ = ${fmt(st.r2, 0)} Ω`, { color: PALETTE.violet, labelSide: 1 });
       drawResistorSymbol(lab, nA[0], nA[1], nBot[0], nBot[1], `R₃ = ${fmt(st.r3, 0)} Ω`, { color: PALETTE.amber, labelSide: 1 });
       drawResistorSymbol(lab, nB[0], nB[1], nBot[0], nBot[1], `Rₓ = ${fmt(st.rx, 0)} Ω`, { color: PALETTE.emerald, labelSide: -1 });
+      for(const [a,b,v] of [[nTop,nA,st.r1],[nTop,nB,st.r2],[nA,nBot,st.r3],[nB,nBot,st.rx]]){
+        studioArt.bridge(ctx,lab.toScreen(...a),lab.toScreen(...b),v);
+      }
 
+      for(const pt of [pT,pBo,pA,pB]){
+        studioArt.collar(ctx,pt.x,pt.y,7,8,true);
+        studioArt.dome(ctx,pt.x,pt.y,4,'#b9a063');
+      }
       // Center precision bipolar analog galvanometer
       const maxMa = Math.max(40, Math.ceil((Math.abs(s.iG) * 1000) / 20) * 25);
       lab.drawAnalogGauge(-1.45, 0.15, 0.90, s.iG * 1000, maxMa, 'G', 'mA', s.balanced ? PALETTE.emerald : PALETTE.orange, true);

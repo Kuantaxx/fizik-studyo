@@ -5,10 +5,14 @@ import {walking} from './walk.js'
 import {buildPark,parkViews,slugs,names,captureMetals} from './park.js'
 import {controlsForPark} from './controls.js'
 import {addDetail} from './detail.js'
-import {finish,reflect,captureCampus,visibleView,campusEnv} from './materials.js'
+import {addExhibitionProps} from './exhibition-props.js'
+import {finish,reflect,captureCampus,visibleView,campusEnv,disposeMaterials} from './materials.js'
 import {createPass} from "./ao.js"
 import {loadCityGLB} from '../../src/core/city_webgl/postfx_and_glb.js'
 const T=window.THREE, scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,1,2300)
+camera.layers.enable(1)
+const retry=document.querySelector('#retry')
+let contextLost=false,campusPaused=false,rafId=0,disposed=false
 // The campus pass already resolves 4x MSAA. Only a full-screen quad reaches the canvas.
 let renderer
 try{
@@ -29,9 +33,19 @@ renderer.shadowMap.autoUpdate=false
 document.body.append(renderer.domElement)
 renderer.domElement.addEventListener('webglcontextlost',e=>{
  e.preventDefault()
+ contextLost=true
  setLoad('Grafik bağlantısı kesildi.',100,true)
 })
+renderer.domElement.addEventListener('webglcontextrestored',()=>{
+ contextLost=false
+ setLoad('',100)
+ refresh=true
+ renderer.shadowMap.needsUpdate=true
+ dirty=true
+})
 const controls=new T.OrbitControls(camera,renderer.domElement)
+controls.enableDamping=true
+controls.dampingFactor=.08
 controls.maxPolarAngle=1.402
 controls.maxDistance=720
 controls.minDistance=33
@@ -40,7 +54,7 @@ const sun=new T.DirectionalLight(0xffe2b7,2.95)
 sun.position.set(-175,183,87)
 sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-267,right:267,top:267,bottom:-267,near:1,far:650})
-const shadowRes=matchMedia('(pointer: coarse)').matches||(navigator.deviceMemory&&navigator.deviceMemory<=4)?2048:4096
+const shadowRes=2048
 sun.shadow.mapSize.set(shadowRes,shadowRes)
 sun.shadow.normalBias=.13
 sun.shadow.bias=-.00009
@@ -76,7 +90,7 @@ async function loadSky(){
 }
 const views={
  kampus:[[-48,355,310,8,1,-24],[-236,301,-352,0,7,-24],[34,74,131,0,7,-12],[3,19,155,0,7,0],[-33,18,91,-61,7,45],[23,24,29,0,3,0],
- [-104,34,22,-134,7,-35],[-102,32,-111,-134,4,-165],[-25,31,-40,-61,10,-99],[96,30,-112,61,5,-166],
+ [-104,34,22,-134,7,-35],[-104,34,-44,-134,7,-101],[-25,31,-40,-61,10,-99],[96,30,-112,61,5,-166],
  [-98,32,84,-134,7,25],[-28,33,-104,-61,10,-166],[126,20,152,130,8,78],
  [29,26,-122,0,14,-166],[83,29,114,61,1,84],[37,40,-37,0,13,-98],
  [97,42,-54,61,5,-99],[-139,23,87,-173,7,50],
@@ -99,14 +113,18 @@ views.vadi.push([367.97,1.659,73.65,368.49,1.62,73.15],[368.03,1.704,73.30,367.3
 let current,city,request=0
 const isCampus=()=>current==='kampus'||current==='vadi'||current==='park'
 scene.add(sun.target)
-const loaderBox=document.querySelector('#loader'),loaderBar=document.querySelector('#loader-bar'),loaderPct=document.querySelector('#loader-pct'),status=document.querySelector('output')
+const loaderBox=document.querySelector('#loader'),loaderBar=document.querySelector('#loader-bar'),loaderPct=document.querySelector('#loader-pct'),loaderSteps=[...document.querySelectorAll('#loader-steps span')],status=document.querySelector('output')
 try{
  const host=window.parent?.document?.getElementById('tf7Home')
  if(host?.dataset.surface==='dark')document.documentElement.dataset.surface='dark'
 }catch{}
 function setLoad(msg,pct,failed=false){
  status.textContent=msg
- if(pct!=null){loaderBar.style.width=pct+'%';loaderPct.textContent='%'+pct}
+ if(pct!=null){
+  loaderBar.style.width=pct+'%';loaderPct.textContent='%'+pct
+  const step=pct>=86?3:pct>=64?2:pct>=45?1:0
+  loaderSteps.forEach((el,i)=>{el.classList.toggle('is-done',i<step||pct>=100);el.classList.toggle('is-active',i===step&&pct<100)})
+ }
  loaderBox.classList.toggle('error',failed)
  loaderBox.classList.toggle('done',!msg&&!failed)
  retry.hidden=!failed
@@ -136,6 +154,7 @@ applyMode()
 mode.onchange=()=>{
  try{localStorage.setItem(pref,mode.value)}catch{}
  applyMode()
+ resize()
 }
 document.addEventListener('pointerdown',e=>{
  for(const popup of [graphics,help])if(popup.open&&!popup.contains(e.target))popup.open=false
@@ -149,8 +168,10 @@ window.addEventListener('keydown',e=>{
 },true)
 function requestDraw(){dirty=moving=true}
 function draw(level=0){
+ if(contextLost||disposed)return
  const isMoving=moving
  dirty=moving=false
+ city?.userData.updateExhibitionProps?.(campusEnv.time.value)
  const view=visibleView(camera)
  const changed=city?.userData.detail?.(camera.position,view)
  const now=performance.now()
@@ -186,14 +207,14 @@ function moveCam(x,y,z,a,b,c,animate=false){
  }
  hasCam=true
 }
-const experiment=controlsForPark(renderer.domElement,camera,()=>{
+const experiment=controlsForPark(renderer.domElement,camera,(skipShadow=false)=>{
  dirty=true
- renderer.shadowMap.needsUpdate=true
+ if(!skipShadow)renderer.shadowMap.needsUpdate=true
 },(x,y,z,a,b,c)=>moveCam(x,y,z,a,b,c,true))
 const facilities=document.querySelector('select[data-campus]')
 const valleyMenu=document.querySelector('#valley-menu')
-valleyMenu.onchange=()=>{if(valleyMenu.value)angle(+valleyMenu.value)}
-facilities.onchange=()=>{if(facilities.value)angle(+facilities.value)}
+valleyMenu.onchange=()=>{if(valleyMenu.value){dismissHint();angle(+valleyMenu.value)}}
+facilities.onchange=()=>{if(facilities.value){dismissHint();angle(+facilities.value)}}
 function angle(i,smooth=true){
  refresh=true
  showEntrance(current,i)
@@ -234,7 +255,8 @@ function resize(){
  camera.aspect=innerWidth/innerHeight
  camera.fov=walker.active?(innerWidth>innerHeight?66:78):2*Math.atan(Math.tan(Math.PI/10)*Math.max(1,1.5/camera.aspect))*180/Math.PI
  camera.updateProjectionMatrix()
- renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+ const maxDpr=mode.value==='max'?2:1.35
+ renderer.setPixelRatio(Math.min(devicePixelRatio,maxDpr))
  renderer.setSize(innerWidth,innerHeight)
  draw()
 }
@@ -245,11 +267,12 @@ bindBuildings(renderer.domElement,camera,()=>walker.active||current==='park'?nul
 function selectBuilding(area,view){
  // Only the separate entrance button opens a hall or catalogue.
  dismissHint()
+ walker.stop()
  if(location.hash!=='#'+area)history.replaceState(null,'','#'+area)
  if(area===current)angle(view)
  else show(area,view)
 }
-let campusModel,parkPromise,parkWarmup=0
+let campusModel,parkPromise
 async function ensurePark(model){
  if(model.userData.experiments)return model.userData.experiments
  const exp=await (parkPromise??=buildPark(model,sky.material.uniforms.panorama.value))
@@ -259,21 +282,228 @@ async function ensurePark(model){
  dirty=true;renderer.shadowMap.needsUpdate=true
  return exp
 }
+function pruneBuildingFootprint(model,minX,maxX,minZ,maxZ){
+ const layers=['Architecture','Brickwork','Steel','Windows','CurtainWall','Copper','Enamel']
+ for(const name of layers){
+  const root=model.getObjectByName(name)
+  if(!root)continue
+  root.traverse(o=>{
+   if(!o.isMesh||!o.geometry)return
+   const pos=o.geometry.getAttribute('position')
+   const idx=o.geometry.index
+   if(!pos||!idx)return
+   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
+   const bb=o.geometry.boundingBox
+   if(bb&&(bb.max.x<minX||bb.min.x>maxX||bb.max.z<minZ||bb.min.z>maxZ))return
+   const arr=idx.array,n=arr.length
+   const out=new Uint32Array(n)
+   let w=0
+   for(let i=0;i<n;i+=3){
+    const a=arr[i],b=arr[i+1],c=arr[i+2]
+    const cx=(pos.getX(a)+pos.getX(b)+pos.getX(c))/3
+    const cy=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3
+    const cz=(pos.getZ(a)+pos.getZ(b)+pos.getZ(c))/3
+    if(cx>=minX&&cx<=maxX&&cz>=minZ&&cz<=maxZ&&cy>0.05)continue
+    out[w++]=a;out[w++]=b;out[w++]=c
+   }
+   if(w!==n){
+    o.geometry.setIndex(new T.BufferAttribute(out.subarray(0,w),1))
+    o.geometry.computeBoundingBox()
+    o.geometry.computeBoundingSphere()
+   }
+  })
+ }
+}
+function rearrangeWestCampus(model){
+ const DZ=-66
+ const layers=['Architecture','Copper','Windows']
+ function extractSubGeometry(srcGeo,triIndices,dz){
+  const srcPos=srcGeo.getAttribute('position')
+  const count=triIndices.length
+  const outPos=new Float32Array(count*3)
+  for(let i=0;i<count;i++){
+   const v=triIndices[i]
+   outPos[i*3]=srcPos.getX(v)
+   outPos[i*3+1]=srcPos.getY(v)
+   outPos[i*3+2]=srcPos.getZ(v)+dz
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(outPos,3))
+  // Copy all other vertex attributes (especially COLOR_0!) so PBR vertex-colored layers never turn black
+  for(const [attrName,attr] of Object.entries(srcGeo.attributes)){
+   if(attrName==='position')continue
+   const itemSize=attr.itemSize
+   const Ctor=attr.array.constructor
+   const out=new Ctor(count*itemSize)
+   for(let i=0;i<count;i++){
+    const v=triIndices[i]
+    for(let k=0;k<itemSize;k++)out[i*itemSize+k]=attr.array[v*itemSize+k]
+   }
+   g.setAttribute(attrName,new T.BufferAttribute(out,itemSize,attr.normalized))
+  }
+  if(!g.getAttribute('normal'))g.computeVertexNormals()
+  g.computeBoundingBox();g.computeBoundingSphere()
+  return g
+ }
+ for(const name of layers){
+  const root=model.getObjectByName(name)
+  if(!root)continue
+  const additions=[]
+  root.traverse(o=>{
+   if(!o.isMesh||!o.geometry)return
+   const pos=o.geometry.getAttribute('position'),idx=o.geometry.index
+   if(!pos||!idx)return
+   const arr=idx.array,n=arr.length
+   const keep=new Uint32Array(n)
+   let kw=0
+   const tibbiTris=[],seatTris=[]
+   for(let i=0;i<n;i+=3){
+    const a=arr[i],b=arr[i+1],c=arr[i+2]
+    const ax=pos.getX(a),ay=pos.getY(a),az=pos.getZ(a)
+    const bx=pos.getX(b),by=pos.getY(b),bz=pos.getZ(b)
+    const cx=(ax+bx+pos.getX(c))/3,cy=(ay+by+pos.getY(c))/3,cz=(az+bz+pos.getZ(c))/3
+    // Eski KÜTÜPHANE 3B harflerini taşımadan önce temizle
+    if(name==='Architecture'&&cx>=-139.0&&cx<=-129.0&&cy>=4.80&&cy<=6.40&&cz>=-13.05&&cz<=-12.82){
+     const e1=Math.hypot(bx-ax,by-ay,bz-az)
+     const e2=Math.hypot(pos.getX(c)-bx,pos.getY(c)-by,pos.getZ(c)-bz)
+     const e3=Math.hypot(ax-pos.getX(c),ay-pos.getY(c),az-pos.getZ(c))
+     if(Math.max(e1,e2,e3)<3.0)continue
+    }
+    const isWest=cx>=-158&&cx<=-110&&cy>0.05
+    if(isWest&&cz>=-59&&cz<=-11){
+     // Tıbbi Fizik binasını oturma alanının eski yerine TAŞI (eski yer özel mimarili Bilim İnsanları Müzesi için açılır)
+     tibbiTris.push(a,b,c)
+    }else if(isWest&&cz>=-115&&cz<=-78){
+     // Arkadaki oturma alanını en arkaya (eski yemekhane yerine) TAŞI
+     seatTris.push(a,b,c)
+    }else{
+     keep[kw++]=a;keep[kw++]=b;keep[kw++]=c
+    }
+   }
+   if(kw!==n){
+    o.geometry.setIndex(new T.BufferAttribute(keep.subarray(0,kw),1))
+    o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere()
+   }
+   if(tibbiTris.length){
+    const m=new T.Mesh(extractSubGeometry(o.geometry,tibbiTris,DZ),o.material)
+    m.name=name+'_TibbiFizikRelocated'
+    m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow
+    additions.push({parent:o.parent,mesh:m})
+   }
+   if(seatTris.length){
+    const m=new T.Mesh(extractSubGeometry(o.geometry,seatTris,DZ),o.material)
+    m.name=name+'_SeatingBack'
+    m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow
+    additions.push({parent:o.parent,mesh:m})
+   }
+  })
+  for(const item of additions)item.parent.add(item.mesh)
+ }
+}
+function replaceBuildingSigns(model){
+ const specs=[
+  {box:[-139.0,-129.0,4.80,6.40,-79.05,-78.82],text:'TIBBİ FİZİK SERGİSİ',cx:-134.0,cy:5.58,z:-78.88,w:18.6,h:1.50},
+  {box:[-69.2,-52.8,4.85,6.55,-87.28,-87.04],text:'METROLOJİ SERGİSİ',cx:-61.0,cy:5.68,z:-87.10,w:16.8,h:1.52},
+  {box:[50.2,71.8,4.75,6.75,-79.50,-79.25],text:'PARÇACIK VE KUANTUM',cx:61.0,cy:5.73,z:-79.32,w:21.2,h:1.72},
+  {box:[266.8,281.2,11.40,14.70,57.96,58.22],text:'İLERİ MALZEME',cx:274.0,cy:13.15,z:58.14,w:18.2,h:2.35},
+  {box:[262.4,285.6,5.75,7.75,58.16,58.40],text:'NANOTEKNOLOJİ SERGİSİ',cx:274.0,cy:6.73,z:58.32,w:22.4,h:1.72},
+  {box:[453.0,475.2,8.60,10.30,-89.28,-89.04],text:'FOTONİK VE FİBER OPTİK',cx:464.1,cy:9.44,z:-89.11,w:21.8,h:1.50},
+  {box:[262.0,286.0,8.20,9.50,-90.05,-89.80],text:'DEPREM MÜHENDİSLİĞİ SERGİSİ',cx:274.0,cy:8.84,z:-89.88,w:23.4,h:1.22},
+  {box:[460.0,480.2,5.70,7.75,56.45,56.70],text:'FÜZYON VE PLAZMA FİZİĞİ',cx:470.0,cy:6.71,z:56.63,w:20.6,h:1.72},
+  {box:[-145.5,-122.5,6.30,8.75,38.63,38.76],text:'BİLİM ESERLERİ MÜZESİ',cx:-134.0,cy:7.51,z:38.68,w:22.4,h:1.95}
+ ]
+ // Eski 3B harf üçgenlerini tek geçişte temizle (yalnızca ince tabela düzlemindeki küçük harf üçgenleri)
+ const arch=model.getObjectByName('Architecture')
+ if(arch){
+  arch.traverse(o=>{
+   if(!o.isMesh||!o.geometry)return
+   const pos=o.geometry.getAttribute('position'),idx=o.geometry.index
+   if(!pos||!idx)return
+   const arr=idx.array,n=arr.length
+   const out=new Uint32Array(n)
+   let w=0
+   for(let i=0;i<n;i+=3){
+    const a=arr[i],b=arr[i+1],c=arr[i+2]
+    const ax=pos.getX(a),ay=pos.getY(a),az=pos.getZ(a)
+    const bx=pos.getX(b),by=pos.getY(b),bz=pos.getZ(b)
+    const cx=(ax+bx+pos.getX(c))/3,cy=(ay+by+pos.getY(c))/3,cz=(az+bz+pos.getZ(c))/3
+    let drop=false
+    for(let s=0;s<specs.length;s++){
+     const B=specs[s].box
+     if(cx>=B[0]&&cx<=B[1]&&cy>=B[2]&&cy<=B[3]&&cz>=B[4]&&cz<=B[5]){
+      const e1=Math.hypot(bx-ax,by-ay,bz-az)
+      const e2=Math.hypot(pos.getX(c)-bx,pos.getY(c)-by,pos.getZ(c)-bz)
+      const e3=Math.hypot(ax-pos.getX(c),ay-pos.getY(c),az-pos.getZ(c))
+      if(Math.max(e1,e2,e3)<3.0){drop=true;break}
+     }
+    }
+    if(drop)continue
+    out[w++]=a;out[w++]=b;out[w++]=c
+   }
+   if(w!==n){
+    o.geometry.setIndex(new T.BufferAttribute(out.subarray(0,w),1))
+    o.geometry.computeBoundingBox()
+    o.geometry.computeBoundingSphere()
+   }
+  })
+ }
+ // Yeni mimari cephe tabelalarını tam eski koordinatlara yerleştir (finish() sonrası, materyal ezilmeden)
+ const signGroup=new T.Group()
+ signGroup.name='ReplacedBuildingSigns'
+ for(const sp of specs){
+  const cv=document.createElement('canvas')
+  cv.width=1024;cv.height=128
+  const ctx=cv.getContext('2d')
+  ctx.clearRect(0,0,cv.width,cv.height)
+  let fontSize=74
+  ctx.textAlign='center';ctx.textBaseline='middle'
+  while(fontSize>32){
+   ctx.font=`700 ${fontSize}px "Outfit","Helvetica Neue",Arial,sans-serif`
+   if(ctx.measureText(sp.text).width<=cv.width*0.92)break
+   fontSize-=3
+  }
+  ctx.fillStyle='rgba(18,22,26,0.52)'
+  ctx.fillText(sp.text,cv.width/2+3,cv.height/2+4)
+  ctx.fillStyle='#F5F1E3'
+  ctx.fillText(sp.text,cv.width/2,cv.height/2)
+  const tex=new T.CanvasTexture(cv)
+  tex.colorSpace=T.SRGBColorSpace
+  tex.anisotropy=Math.min(8,renderer.capabilities?.getMaxAnisotropy?.()||8)
+  const mat=new T.MeshStandardMaterial({
+   map:tex,alphaTest:0.08,roughness:0.42,metalness:0.08,
+   polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2
+  })
+  const mesh=new T.Mesh(new T.PlaneGeometry(sp.w,sp.h),mat)
+  mesh.position.set(sp.cx,sp.cy,sp.z+0.03)
+  mesh.receiveShadow=true
+  signGroup.add(mesh)
+ }
+ model.add(signGroup)
+}
 async function load(){
  setLoad('Bilim yerleşkesi indiriliyor…',14)
  const [model]=await Promise.all([loadCityGLB(T,'./kampus.glb',{cache:false,onProgress:({phase,percent})=>{
   if(phase==='download'&&percent!=null)setLoad('Bilim yerleşkesi indiriliyor…',14+Math.round(percent*.42))
   else if(phase==='parse')setLoad('Deney alanları hazırlanıyor…',58)
  }}),loadSky()])
- setLoad('Laboratuvarlar ve çevre kuruluyor…',66)
+ // Eski yemekhaneyi kaldır; oturma alanını en arkaya, Tıbbi Fiziği onun önüne taşı ve eski yerine Bilim İnsanları Müzesi koy
+ pruneBuildingFootprint(model,-160,-108,-188,-142)
+ rearrangeWestCampus(model)
+ // Vadi-6 (Fotonik) önündeki eski Havacılık jetini ve Vadi-8 (Füzyon) önündeki 2 rüzgar türbinini kaldır
+ pruneBuildingFootprint(model,454.5,473.5,-88.6,-72.2)
+ pruneBuildingFootprint(model,426.0,458.5,14.5,22.0)
+ pruneBuildingFootprint(model,488.0,520.5,9.5,17.0)
+ setLoad('Laboratuvarlar ve çevre kuruluyor…',68)
  await finish(model,null)
- setLoad('Yerleşke detayları tamamlanıyor…',86)
+ // Eski bina cephe yazılarını kaldırıp güncel sergi isimleriyle değiştir + tematik meydan düzenekleri ekle
+ replaceBuildingSigns(model)
+ model.userData.updateExhibitionProps=addExhibitionProps(T,model,campusEnv)
+ setLoad('Yerleşke detayları hazırlanıyor…',84)
  model.userData.onDetailReady=()=>{dirty=true}
  await addDetail(model)
  return model
 }
-const retry=document.querySelector('#retry')
-retry.onclick=()=>location.reload()
+if(retry)retry.onclick=()=>location.reload()
 async function show(id,start=0,onFoot=false){
  const seq=++request
  if(!campusModel)setLoad('Yerleşke hazırlanıyor…',10)
@@ -310,15 +540,23 @@ async function show(id,start=0,onFoot=false){
  if(onFoot&&isCampus()){
   experiment(city,false,0)
   walker.start(city,id)
+  if(sunHour!==14.5)applySunTime(sunHour,false)
  }else angle(start,sameArea)
+ // Gölgelendiricileri ve ilk kareyi yükleme ekranı kapanmadan önce ısıt
+ if(!model.userData.compiled){
+  setLoad('Sahne hazırlanıyor…',96)
+  renderer.compile(scene,camera)
+  draw(0)
+  model.userData.compiled=true
+ }
  setLoad('',100)
  document.body.dataset.ready=id
- if(!model.userData.experiments&&!parkWarmup){
-  parkWarmup=setTimeout(()=>ensurePark(model).catch(()=>{}),1200)
- }
  }catch(e){console.error(e);setLoad('Model yüklenemedi.',100,true);campusModel=null}
 }
 const sunSlider=document.querySelector('#sun-hour'),sunLabel=document.querySelector('#sun-label')
+const reflToggle=document.querySelector('#reflections-enabled')
+if(reflToggle)reflToggle.onchange=()=>{campusEnv.reflectionsEnabled=reflToggle.checked;refresh=true;dirty=true}
+const bgBaseCol=new T.Color(0xc6dae0),bgWarmCol=new T.Color(0xe6b58a),bgNightCol=new T.Color(0x162235),bgScratch=new T.Color()
 function applySunTime(h,redraw=true){
  sunHour=h
  const hh=String(Math.floor(h)).padStart(2,'0'),mm=String(Math.round((h%1)*60)).padStart(2,'0')
@@ -326,7 +564,8 @@ function applySunTime(h,redraw=true){
  const t=(h-6)/14
  const az=(t-.5)*Math.PI*1.05
  const el=Math.max(.08,Math.sin(Math.min(1,Math.max(0,t))*Math.PI)*1.12)
- const dist=295
+ const isWideVadi=current==='vadi'&&sun.shadow.camera.right>400
+ const dist=isWideVadi?590:295
  const tx=sun.target.position.x,tz=sun.target.position.z
  sun.position.set(tx+Math.sin(az)*Math.cos(el)*dist,Math.sin(el)*dist,tz+Math.cos(az)*Math.cos(el)*dist)
  const night=Math.max(0,Math.min(1,(h-19)/2))
@@ -334,18 +573,38 @@ function applySunTime(h,redraw=true){
  sun.intensity=night>0?3.49*(1-night*.78)+.35*night:1.6+Math.sin(Math.min(1,Math.max(0,t))*Math.PI)*2.0
  sun.color.setHex(night>.5?0x8eaad6:warm>.35?0xffc482:0xffedda)
  hemi.intensity=.99*(1-night*.68)
- const bg=new T.Color(0xc6dae0).lerp(new T.Color(0xe6b58a),warm*.45).lerp(new T.Color(0x162235),night)
- scene.background.copy(bg)
- scene.fog.color.copy(bg)
+ bgScratch.copy(bgBaseCol).lerp(bgWarmCol,warm*.45).lerp(bgNightCol,night)
+ scene.background.copy(bgScratch)
+ scene.fog.color.copy(bgScratch)
  sky.material.uniforms.tint.value.setRGB(1-night*.74+warm*.06,1-night*.76-warm*.06,1-night*.66-warm*.14)
  campusEnv.night.value=night
  if(campusEnv.monumentGlow)campusEnv.monumentGlow.opacity=night*.36
  if(campusEnv.monumentLamps)campusEnv.monumentLamps.emissiveIntensity=night*2.2
- if(campusEnv.monumentLight)campusEnv.monumentLight.intensity=night*18
+ if(campusEnv.monumentLight){
+  campusEnv.monumentLight.intensity=night*18
+  campusEnv.monumentLight.visible=night>.01
+ }
+ if(campusEnv.monumentMaterials){
+  for(const m of campusEnv.monumentMaterials)m.envMapIntensity=Math.max(.22,1.25*(1-night*.78))
+ }
+ if(campusEnv.exhibitionMaterials){
+  for(const m of campusEnv.exhibitionMaterials)m.envMapIntensity=Math.max(.22,1.15*(1-night*.78))
+ }
+ if(campusEnv.exhibitionBollards){
+  campusEnv.exhibitionBollards.emissiveIntensity=.25+night*2.1
+ }
+ refresh=true
  renderer.shadowMap.needsUpdate=true
  if(redraw)dirty=true
 }
 if(sunSlider)sunSlider.oninput=()=>applySunTime(+sunSlider.value)
+document.querySelectorAll('[data-sun]').forEach(btn=>{
+ btn.onclick=()=>{
+  const h=+btn.dataset.sun
+  if(sunSlider)sunSlider.value=String(h)
+  applySunTime(h)
+ }
+})
 document.querySelector('#reset-view').onclick=()=>{if(current)angle(0)}
 const searchToggle=document.querySelector('#search-toggle'),searchBox=document.querySelector('#search-box'),searchInput=document.querySelector('#campus-search'),searchResults=document.querySelector('#search-results')
 const hintBox=document.querySelector('#campus-hint'),hintClose=document.querySelector('#hint-close')
@@ -411,7 +670,9 @@ function toggleSearch(force){
  if(open){
   dismissHint()
   const pv=document.querySelector('#site-preview');if(pv)pv.hidden=true
-  if(questBox)questBox.hidden=true
+  if(questBox){questBox.hidden=true;questToggle?.setAttribute('aria-pressed','false')}
+  const pm=document.querySelector('#passport-modal');if(pm)pm.hidden=true
+  document.querySelector('#expo-passport-pill')?.setAttribute('aria-expanded','false')
   searchInput.value='';renderSearch();searchInput.focus()
  }
 }
@@ -477,28 +738,35 @@ function drawMinimap(){
  mmCtx.strokeStyle='#FFF';mmCtx.lineWidth=1.4;mmCtx.stroke()
  mmCtx.fillStyle='#FFEBBE';mmCtx.font='700 10px system-ui';mmCtx.fillText('K ↑',284,14)
 }
-if(minimap)minimap.onclick=e=>{
- const r=minimap.getBoundingClientRect()
- const wx=((e.clientX-r.left)/r.width)*760-210
- const target=wx<165?'kampus':wx<268?'park':'vadi'
- dismissHint();navigate(target)
- if(current===target)angle(0)
+if(minimap){
+ const openMinimap=e=>{
+  const r=minimap.getBoundingClientRect()
+  const wx=e.type==='keydown'?0:((e.clientX-r.left)/r.width)*760-210
+  const target=e.type==='keydown'?(current==='kampus'?'park':current==='park'?'vadi':'kampus'):(wx<165?'kampus':wx<268?'park':'vadi')
+  dismissHint();navigate(target)
+  if(current===target)angle(0)
+ }
+ minimap.onclick=openMinimap
+ minimap.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMinimap(e)}}
 }
 // Teacher Tour / Presentation Mode
 const tourToggle=document.querySelector('#tour-toggle'),tourBar=document.querySelector('#tour-bar')
 const tourPreset=document.querySelector('#tour-preset'),tourStepEl=document.querySelector('#tour-step')
-const tourPrev=document.querySelector('#tour-prev'),tourNext=document.querySelector('#tour-next'),tourAdd=document.querySelector('#tour-add'),tourClose=document.querySelector('#tour-close')
+const tourPrev=document.querySelector('#tour-prev'),tourNext=document.querySelector('#tour-next'),tourAdd=document.querySelector('#tour-add'),tourDel=document.querySelector('#tour-del'),tourClear=document.querySelector('#tour-clear'),tourClose=document.querySelector('#tour-close')
 const tourPresets={
- temel:[{area:'kampus',view:4,name:'9. Sınıf'},{area:'kampus',view:8,name:'Fizik Laboratuvarı'},{area:'kampus',view:14,name:'Dalga Havuzu'},{area:'kampus',view:20,name:'10. Sınıf'}],
- dalga:[{area:'kampus',view:14,name:'Dalga Havuzu'},{area:'kampus',view:15,name:'Gözlemevi'},{area:'park',view:1,name:'Fizik Parkı'}],
- uzay:[{area:'kampus',view:11,name:'Türkiye Uzay Ajansı'},{area:'kampus',view:15,name:'Gözlemevi'},{area:'vadi',view:6,name:'Havacılık ve Aerodinamik'},{area:'vadi',view:4,name:'TEKNOFEST'}]
+ temel:[{area:'kampus',view:4,name:'9. Sınıf'},{area:'kampus',view:8,name:'Ölçüm ve Metroloji Sergisi'},{area:'kampus',view:7,name:'Tıbbi Fizik Sergisi'},{area:'kampus',view:20,name:'10. Sınıf'}],
+ dalga:[{area:'kampus',view:14,name:'Dalga Havuzu'},{area:'vadi',view:6,name:'Fotonik ve Fiber Optik'},{area:'vadi',view:7,name:'Deprem Sergisi'},{area:'park',view:1,name:'Fizik Parkı'}],
+ uzay:[{area:'kampus',view:11,name:'Türkiye Uzay Ajansı'},{area:'kampus',view:15,name:'Gözlemevi'},{area:'vadi',view:4,name:'TEKNOFEST'},{area:'vadi',view:8,name:'Füzyon ve Plazma Sergisi'}]
 }
 let customTour=[]
 try{customTour=JSON.parse(localStorage.getItem('campus.tour.custom')||'[]')}catch{}
 let tourIdx=0
 function activeRoute(){return tourPreset?.value==='ozel'?customTour:(tourPresets[tourPreset?.value]||tourPresets.temel)}
 function renderTour(jump=false){
+ const isCustom=tourPreset?.value==='ozel'
  const route=activeRoute()
+ if(tourDel)tourDel.hidden=!isCustom||!route.length
+ if(tourClear)tourClear.hidden=!isCustom||!route.length
  if(!route.length){tourStepEl.textContent='Durak yok · Binaya tıkla ve + Durak de';return}
  tourIdx=((tourIdx%route.length)+route.length)%route.length
  const stop=route[tourIdx]
@@ -519,14 +787,33 @@ if(tourPrev)tourPrev.onclick=()=>{tourIdx--;renderTour(true)}
 if(tourNext)tourNext.onclick=()=>{tourIdx++;renderTour(true)}
 if(tourClose)tourClose.onclick=()=>{tourBar.hidden=true;tourToggle?.setAttribute('aria-pressed','false')}
 if(tourAdd)tourAdd.onclick=()=>{
- const sel=current==='vadi'?valleyMenu:facilities
- const v=Number(sel?.value||0)
- const opt=v?sel.querySelector('option[value="'+v+'"]'):null
- const name=opt?opt.textContent:(current==='park'?'Fizik Parkı':'Genel görünüm')
- customTour.push({area:current||'kampus',view:v||1,name:name||'Durak'})
+ const parkMenuEl=document.querySelector('#park-menu')
+ const sel=current==='park'?parkMenuEl:current==='vadi'?valleyMenu:facilities
+ let v=0,name='Genel görünüm'
+ if(current==='park'){
+  const si=slugs.indexOf(parkMenuEl?.value||'')
+  v=si>=0?si+1:0
+  name=si>=0?names[si]:'Fizik Parkı'
+ }else{
+  v=Number(sel?.value||0)
+  const opt=v?sel?.querySelector('option[value="'+v+'"]'):null
+  name=opt?opt.textContent:'Genel görünüm'
+ }
+ customTour.push({area:current||'kampus',view:v,name:name||'Durak'})
  try{localStorage.setItem('campus.tour.custom',JSON.stringify(customTour))}catch{}
  if(tourPreset)tourPreset.value='ozel'
  tourIdx=customTour.length-1
+ renderTour(false)
+}
+if(tourDel)tourDel.onclick=()=>{
+ if(tourPreset?.value!=='ozel'||!customTour.length)return
+ customTour.splice(tourIdx,1)
+ try{localStorage.setItem('campus.tour.custom',JSON.stringify(customTour))}catch{}
+ renderTour(false)
+}
+if(tourClear)tourClear.onclick=()=>{
+ customTour=[]
+ try{localStorage.setItem('campus.tour.custom','[]')}catch{}
  renderTour(false)
 }
 const navKeys=new Set(),navFwd=new T.Vector3(),navRight=new T.Vector3(),navDelta=new T.Vector3()
@@ -558,7 +845,9 @@ if(boardExit)boardExit.onclick=()=>toggleBoardMode(false)
 // Clean PNG Screenshot / Postcard
 const shotBtn=document.querySelector('#shot-btn')
 if(shotBtn)shotBtn.onclick=()=>{
- if(!isCampus())return
+ if(!isCampus()||contextLost)return
+ const prevRing=focusRing.visible
+ focusRing.visible=false
  draw(0)
  try{
   const url=renderer.domElement.toDataURL('image/png')
@@ -568,6 +857,10 @@ if(shotBtn)shotBtn.onclick=()=>{
   document.body.append(a);a.click();a.remove()
   showToast('Kampüs görüntüsü indirildi')
  }catch{showToast('Görüntü alınamadı')}
+ finally{
+  focusRing.visible=prevRing
+  if(prevRing)dirty=true
+ }
 }
 // Campus Discovery Quests (Hazine Avı)
 const questToggle=document.querySelector('#quest-toggle'),questBox=document.querySelector('#quest-box')
@@ -577,15 +870,16 @@ const QUEST_KEY='campus.quests.v1'
 const questDefs={
  temel:[
   {id:'t1',label:'9. Sınıf binasını incele',area:'kampus',view:4},
-  {id:'t2',label:'Fizik Laboratuvarına uğra',area:'kampus',view:8},
+  {id:'t2',label:'Bilim İnsanları Müzesine uğra',area:'kampus',view:6},
+  {id:'t5',label:'Tıbbi Fizik Sergisini gez',area:'kampus',view:7},
   {id:'t3',label:'Dalga Havuzunu keşfet',area:'kampus',view:14},
   {id:'t4',label:'Gözlemevine çık',area:'kampus',view:15}
  ],
  vadi:[
-  {id:'v1',label:'TEKNOFEST Merkezine git',area:'vadi',view:4},
-  {id:'v2',label:'Havacılık ve Aerodinamik binası',area:'vadi',view:6},
-  {id:'v3',label:'Deprem ve Afet Laboratuvarı',area:'vadi',view:7},
-  {id:'v4',label:'Enerji Bilimleri Merkezi',area:'vadi',view:8}
+  {id:'v1',label:'TEKNOFEST Yarışma ve İnovasyon Merkezi',area:'vadi',view:4},
+  {id:'v2',label:'İleri Malzeme ve Nanoteknoloji',area:'vadi',view:5},
+  {id:'v3',label:'Fotonik ve Fiber Optik Sergisi',area:'vadi',view:6},
+  {id:'v4',label:'Füzyon ve Plazma Fiziği Sergisi',area:'vadi',view:8}
  ],
  park:[
   {id:'p1',label:(names[0]||'Foucault sarkacı')+' düzeneğini aç',area:'park',view:1},
@@ -639,7 +933,11 @@ if(questToggle)questToggle.onclick=()=>{
  const opening=questBox.hidden
  questBox.hidden=!opening
  questToggle.setAttribute('aria-pressed',String(opening))
- if(opening){dismissHint();renderQuests()}
+ if(opening){
+  dismissHint();renderQuests()
+  const pm=document.querySelector('#passport-modal');if(pm)pm.hidden=true
+  document.querySelector('#expo-passport-pill')?.setAttribute('aria-expanded','false')
+ }
 }
 if(questClose)questClose.onclick=()=>{questBox.hidden=true;questToggle?.setAttribute('aria-pressed','false')}
 if(questSelect)questSelect.onchange=renderQuests
@@ -653,6 +951,8 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
   navKeys.clear()
   if(document.body.classList.contains('board-mode')){e.preventDefault();toggleBoardMode(false);return}
+  const pm=document.querySelector('#passport-modal')
+  if(pm&&!pm.hidden){e.preventDefault();pm.hidden=true;const pill=document.querySelector('#expo-passport-pill');pill?.setAttribute('aria-expanded','false');pill?.focus();return}
   if(questBox&&!questBox.hidden){e.preventDefault();questBox.hidden=true;questToggle?.setAttribute('aria-pressed','false');return}
   if(searchBox&&!searchBox.hidden){e.preventDefault();searchBox.hidden=true;return}
   if(tourBar&&!tourBar.hidden){e.preventDefault();tourBar.hidden=true;tourToggle?.setAttribute('aria-pressed','false');return}
@@ -674,10 +974,37 @@ window.addEventListener('keydown',e=>{
  else if(e.key==='3')selectBuilding('kampus',18)
  else if(e.key==='4')selectBuilding('kampus',19)
 })
+window.addEventListener('campus-pause',e=>{
+ campusPaused=Boolean(e.detail)
+ if(!campusPaused){lastTick=0;dirty=true}
+})
+function disposeCampus(){
+ if(disposed)return
+ disposed=true
+ cancelAnimationFrame(rafId)
+ walker.stop()
+ experiment.dispose?.()
+ shaded.dispose?.()
+ disposeMaterials()
+ scene.traverse(o=>{
+  if(o.isMesh||o.isInstancedMesh){
+   o.geometry?.dispose?.()
+   const ms=Array.isArray(o.material)?o.material:[o.material]
+   for(const m of ms){m?.map?.dispose?.();m?.dispose?.()}
+  }
+ })
+ sky.material.uniforms.panorama.value?.dispose?.()
+ controls.dispose?.()
+ renderer.dispose?.()
+ renderer.forceContextLoss?.()
+}
+window.addEventListener('campus-dispose',disposeCampus)
+window.addEventListener('pagehide',disposeCampus)
 let lastAmbient=0,lastTick=0
 function tick(now){
- requestAnimationFrame(tick)
- if(!isCampus()||document.hidden){lastTick=0;return}
+ if(disposed)return
+ rafId=requestAnimationFrame(tick)
+ if(!isCampus()||document.hidden||contextLost||campusPaused){lastTick=0;return}
  const dt=lastTick?Math.min(.08,(now-lastTick)/1000):.016
  lastTick=now
  campusEnv.time.value=now*.001
@@ -702,6 +1029,12 @@ function tick(now){
    controls.target.x=nx;controls.target.z=nz
    camera.position.x+=dx;camera.position.z+=dz
    controls.update()
+   if(Math.hypot(nx-sun.target.position.x,nz-sun.target.position.z)>60){
+    const ox=sun.position.x-sun.target.position.x,oy=sun.position.y-sun.target.position.y,oz=sun.position.z-sun.target.position.z
+    sun.target.position.set(nx,0,nz)
+    sun.position.set(nx+ox,oy,nz+oz)
+    renderer.shadowMap.needsUpdate=true
+   }
    if(focusRing.visible&&Math.hypot(nx-focusRing.position.x,nz-focusRing.position.z)>36){
     focusRing.visible=false
     const pv=document.querySelector('#site-preview');if(pv)pv.hidden=true
@@ -709,6 +1042,7 @@ function tick(now){
    dirty=moving=true
   }
  }
+ if(!walker.active&&!glide&&controls.enableDamping)controls.update()
  if(glide){
   const u=Math.min(1,(now-glide.t0)/glide.dur)
   const e=1-(1-u)**3
@@ -727,10 +1061,10 @@ function tick(now){
    settleAt=0;refresh=dirty=renderer.shadowMap.needsUpdate=true
   }
  }
- if(!dirty&&!walker.active&&current!=='park'&&!reducedMotion.matches&&now-lastAmbient>=90){
+ if(!dirty&&!walker.active&&current!=='park'&&!reducedMotion.matches&&now-lastAmbient>=250){
   lastAmbient=now;dirty=true
  }
  if(dirty)draw(level)
 }
-requestAnimationFrame(tick)
+rafId=requestAnimationFrame(tick)
 resize();openHash()

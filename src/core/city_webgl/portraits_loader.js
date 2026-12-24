@@ -46,10 +46,11 @@ const PORTRAIT_PACK_SCRIPTS = [
 
 export async function ensureScientistPortraitsForCanvas() {
   if (!isFileProtocol()) return null;
-  if (globalThis.__SCIENTIST_PORTRAITS__ && Object.keys(globalThis.__SCIENTIST_PORTRAITS__).length >= 50) {
+  if (globalThis.__SCIENTIST_PORTRAITS__ && globalThis.__SCIENTIST_PORTRAITS_LOADED__) {
     return globalThis.__SCIENTIST_PORTRAITS__;
   }
   await Promise.all(PORTRAIT_PACK_SCRIPTS.map((rel) => loadClassicScriptOnce(rel)));
+  if (globalThis.__SCIENTIST_PORTRAITS__) globalThis.__SCIENTIST_PORTRAITS_LOADED__ = true;
   return globalThis.__SCIENTIST_PORTRAITS__ || null;
 }
 

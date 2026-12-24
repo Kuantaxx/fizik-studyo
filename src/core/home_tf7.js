@@ -256,6 +256,15 @@ export function createHomeTF7({
     }
   }
 
+  let thumbRefreshTimer = null;
+  function scheduleThumbRefresh() {
+    if (thumbRefreshTimer) return;
+    thumbRefreshTimer = window.setTimeout(() => {
+      thumbRefreshTimer = null;
+      refreshVisibleThumbs();
+    }, 60);
+  }
+
   function refreshVisibleThumbs() {
     if (!homeEl) return;
     const grid = homeEl.querySelector('#homeGrid');
@@ -266,7 +275,7 @@ export function createHomeTF7({
       const rect = card.getBoundingClientRect();
       if (rect.bottom < -160 || rect.top > vh + 240) return;
       const slot = card.querySelector('.unit-canvas-slot');
-      const meta = cardMetaMap.get(card);
+      const meta = cardMetaMap.get(slot);
       if (!slot || !meta) return;
       const canvas = ensureThumbCanvas(slot);
       if (canvas) renderRealSimThumb(canvas, meta);
@@ -298,6 +307,7 @@ export function createHomeTF7({
   const cardMetaMap = new WeakMap();
   const thumbCache = new Map();
   let thumbLab = null;
+  let activeThumbRenderKey = '';
 
   function getResolvedSurface() {
     const nativeSurface = activeDesign.defaultSurface === 'light' ? 'light' : 'dark';
@@ -320,8 +330,8 @@ export function createHomeTF7({
     if (thumbLab) return thumbLab;
     if (typeof document === 'undefined') return null;
     const dpr = getThumbDpr();
-    const logW = 720;
-    const logH = 405;
+    const logW = 768;
+    const logH = 432;
     const off = document.createElement('canvas');
     off.width = Math.round(logW * dpr);
     off.height = Math.round(logH * dpr);
@@ -335,6 +345,11 @@ export function createHomeTF7({
     lab.showVectors = true;
     lab.showLabels = true;
     lab.reducedMotion = true;
+    lab.onMaterialReady = () => {
+      if (activeThumbRenderKey) thumbCache.delete(activeThumbRenderKey);
+      else thumbCache.clear();
+      if (typeof window !== 'undefined') scheduleThumbRefresh();
+    };
     thumbLab = lab;
     return thumbLab;
   }
@@ -403,17 +418,16 @@ export function createHomeTF7({
             }
           }
           const dpr = getThumbDpr();
-          const aspect = targetCanvas.width / Math.max(1, targetCanvas.height);
-          const logW = 720;
-          const logH = Math.max(250, Math.min(440, Math.round(logW / Math.max(1.45, Math.min(3.1, aspect)))));
+          const logW = 768;
+          const logH = 432;
           lab.dpr = dpr;
           lab.width = logW;
           lab.height = logH;
           lab.theme = labTheme;
           lab.canvas.width = Math.round(logW * dpr);
           lab.canvas.height = Math.round(logH * dpr);
-          lab.insets = { top: 8, right: 8, bottom: 8, left: 8 };
-          lab.zoom = 1.06;
+          lab.insets = { top: 10, right: 10, bottom: 10, left: 10 };
+          lab.zoom = 1.0;
           lab.panX = 0;
           lab.panY = 0;
           lab.frameOffsetWorld = { x: 0, y: 0 };
@@ -422,9 +436,11 @@ export function createHomeTF7({
           lab.showRayDecomp = false;
           lab.showRuler = false;
           lab.showProtractor = false;
+          activeThumbRenderKey = cacheKey;
           lab.beginFrame();
           sim.render2D(lab, st);
           lab.endFrame();
+          activeThumbRenderKey = '';
 
           const snap = document.createElement('canvas');
           snap.width = targetCanvas.width;
@@ -433,7 +449,19 @@ export function createHomeTF7({
           if (sctx) {
             sctx.imageSmoothingEnabled = true;
             sctx.imageSmoothingQuality = 'high';
-            sctx.drawImage(lab.canvas, 0, 0, snap.width, snap.height);
+            const srcW = lab.canvas.width;
+            const srcH = lab.canvas.height;
+            const srcAspect = srcW / Math.max(1, srcH);
+            const dstAspect = snap.width / Math.max(1, snap.height);
+            let sx = 0, sy = 0, sw = srcW, sh = srcH;
+            if (srcAspect > dstAspect) {
+              sw = srcH * dstAspect;
+              sx = (srcW - sw) * 0.5;
+            } else {
+              sh = srcW / dstAspect;
+              sy = (srcH - sh) * 0.5;
+            }
+            sctx.drawImage(lab.canvas, sx, sy, sw, sh, 0, 0, snap.width, snap.height);
             if (cacheKey) {
               thumbCache.set(cacheKey, snap);
               if (thumbCache.size > 96) thumbCache.delete(thumbCache.keys().next().value);
@@ -496,6 +524,14 @@ export function createHomeTF7({
   let stopMotion;
   function updateGuideAudio(state, audio) {
     stopMotion?.();
+    if(guideSource==='efHero'){
+      const speaking=state==='playing'||state==='paused';
+      EKIN_GRADE_TIPS[guideKey]?.dialogue?.forEach((line,i)=>{
+        if(!line.displayText)return;
+        const phrase=homeEl.querySelector(`#efHeroMessage [data-turn="${i}"] [data-phrase]`);
+        if(phrase)phrase.textContent=speaking?line.text:line.displayText;
+      });
+    }
     stopMotion = state === 'playing' && guideSource === 'efHero'
       ? followGuide(homeEl, audio, guideKey) : undefined;
     guideState = state;
@@ -538,7 +574,7 @@ export function createHomeTF7({
     return tip.dialogue.map((line, i) => {
       const label = line.speaker === tip.dialogue[i - 1]?.speaker ? ' '
         : `${i ? '<br>' : ''}<strong>${escapeHtml(line.speaker)}</strong> · `;
-      return `<span data-turn="${i}">${label}${escapeHtml(line.text)}</span>`;
+      return `<span data-turn="${i}">${label}<span data-phrase>${escapeHtml(line.displayText??line.text)}</span></span>`;
     }).join('');
   }
 
@@ -816,17 +852,17 @@ export function createHomeTF7({
           <div class="campus-window-inner">
             <!-- TOP COMMAND HUD WITH 10-THEME MENU -->
             <header id="tf7Nav" class="campus-hud glass-panel">
-              <a href="#tf7Hero" class="hud-brand" aria-label="TYMM Sanal Fizik Laboratuarı 9–12. Sınıf Fizik · Başa dön">
+              <a href="#tf7Hero" class="hud-brand" aria-label="Fizik Laboratuvarı · Başa dön">
                 ${BRAND_ASTROLABE_SVG}
                 <span class="hud-brand-text">
-                  <strong>TYMM Sanal Fizik Laboratuarı</strong>
+                  <strong>Fizik Laboratuvarı</strong>
                   <span>9–12. Sınıf Fizik</span>
                 </span>
               </a>
 
               <nav class="hud-nav" aria-label="Kampüs bölümleri">
                 <a href="#tf7Rack" class="hud-nav-btn active" data-nav-experiments="true">Deney Dolabı</a>
-                <button type="button" id="btnHomeOpenMuseum" class="hud-nav-btn">Bilim Tarihi Müzesi</button>
+                <button type="button" id="btnHomeOpenMuseum" class="hud-nav-btn">Bilim İnsanları Müzesi</button>
                 <button type="button" id="btnHeroSandbox" class="hud-nav-btn">Deneyap Atölyesi</button>
                 <button type="button" id="btnHomeMissions" class="hud-nav-btn">Görevler</button>
                 <button type="button" id="btnHomeResumeSim" class="hud-nav-btn hud-nav-resume" hidden>Son Deney</button>
@@ -851,7 +887,7 @@ export function createHomeTF7({
 
                 <button type="button" id="btnHomeOpenCity" class="hud-city-cta">
                   ${getCampusIconEmblem('observatory', 'currentColor', 'sm')}
-                  <span>3B Lise Kampüsü</span>
+                  <span>Lise Kampüsü</span>
                 </button>
               </div>
             </header>
@@ -900,7 +936,7 @@ export function createHomeTF7({
               <div class="campus-centerpiece">
                 <div class="campus-masthead">
                 <span class="campus-eyebrow">MEB TYMM · 9–12. SINIF</span>
-                <h1 id="homeTitle" class="campus-title">TYMM Sanal Fizik Laboratuarı</h1>
+                <h1 id="homeTitle" class="campus-title">Fizik Laboratuvarı</h1>
                 <p class="campus-lead">
                   Kavramları gözlemleyerek, deneyerek ve ölçerek öğren.
                 </p>
@@ -961,10 +997,10 @@ export function createHomeTF7({
                 </div>
               </div>
 
-              <!-- RIGHT WING: 3B FİZİK ŞEHRİ + BİLİM TARİHİ MÜZESİ VİTRİNİ -->
-              <aside class="campus-worlds-pod glass-panel" aria-label="3B Fizik Şehri ve Bilim Tarihi Müzesi vitrini">
+              <!-- RIGHT WING: FİZİK ŞEHRİ + BİLİM TARİHİ MÜZESİ VİTRİNİ -->
+              <aside class="campus-worlds-pod glass-panel" aria-label="Kampüs ve Bilim İnsanları Müzesi vitrini">
                 <div class="worlds-pod-head">
-                  <span class="worlds-pod-kicker">3B MEKÂNLAR</span>
+                  <span class="worlds-pod-kicker">KEŞİF MEKÂNLARI</span>
                   <button type="button" class="worlds-pod-link" data-portal-action="missions">
                     <span>Görevler</span>
                     ${UI_ICONS.arrowUpRight}
@@ -994,7 +1030,7 @@ export function createHomeTF7({
 
                   <button type="button" class="bento-tile campus-trio-card is-city" data-portal-action="city">
                     <span class="bento-tile-copy">
-                      <span class="bento-tile-kicker">3B Lise Kampüsü</span>
+                      <span class="bento-tile-kicker">Lise Kampüsü</span>
                       <strong class="bento-tile-title">Kampüs, Vadi ve Park</strong>
                     </span>
                     <span class="bento-tile-art" aria-hidden="true">${BENTO_CITY_ART_SVG}</span>
@@ -1073,7 +1109,7 @@ export function createHomeTF7({
 
                   <div class="dossier-block">
                     <span class="dossier-lbl">Günlük Hayat Bağlamı</span>
-                    <p id="dossierContext" class="dossier-text">${escapeHtml(initialPreviewSim?.context || initialPreviewSim?.probe?.question || 'Deneyi açtığında canlı ölçüm tabloları, adım adım rehber ve 2B/3B görünüm hazır gelir.')}</p>
+                    <p id="dossierContext" class="dossier-text">${escapeHtml(initialPreviewSim?.context || initialPreviewSim?.probe?.question || 'Deneyi açtığında canlı ölçüm tabloları, adım adım rehber ve etkileşimli görünüm hazır gelir.')}</p>
                   </div>
 
                   <div class="dossier-actions">
@@ -1180,7 +1216,7 @@ export function createHomeTF7({
               <div class="ws-footer-bar">
                 <div class="ws-footer-left">
                   ${BRAND_ASTROLABE_SVG}
-                  <span>TYMM Sanal Fizik Laboratuarı · MEB 9–12. Sınıf</span>
+                  <span>Fizik Laboratuvarı · MEB 9–12. Sınıf</span>
                 </div>
                 <div class="ws-footer-copyright">© 2026 Uzm. Fiz. Öğr. Hasan BOZKURT</div>
                 <div class="ws-footer-right">
@@ -1226,7 +1262,7 @@ export function createHomeTF7({
     if (titleEl) titleEl.innerHTML = formatMathHTML(sim.title);
     if (themeEl) themeEl.textContent = sim.theme || 'Genel Fizik';
     if (outEl) outEl.innerHTML = formatMathHTML(sim.outcome || sim.description || '');
-    if (ctxEl) ctxEl.innerHTML = formatMathHTML(sim.context || sim.probe?.question || 'Deneyi başlattığında canlı grafik, ölçüm defteri ve 2B/3B görünüm hazır açılır.');
+    if (ctxEl) ctxEl.innerHTML = formatMathHTML(sim.context || sim.probe?.question || 'Deneyi başlattığında canlı grafik, ölçüm defteri ve etkileşimli görünüm hazır açılır.');
     if (launchEl) launchEl.dataset.dossierCode = sim.code;
     if (planEl) {
       const st = getAppState?.() || {};

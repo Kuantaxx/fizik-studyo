@@ -1,3 +1,4 @@
+import * as studioArt from '../studio_illustration.js';
 /**
  * TYMM Fizik Laboratuvarı — 10. Sınıf Destekleme (Rehberli Pekiştirme) Simülasyonları
  * MEB Türkiye Yüzyılı Maarif Modeli Fizik Dersi Öğretim Programı Farklılaştırma (Destekleme):
@@ -1586,13 +1587,17 @@ export const GRADE10_SUPPORT_SIMS = [
       });
 
       const floorY = lab.toScreen(0, 0).y;
+      for(const x of [bTL.x+38,bBR.x-38]){
+        studioArt.metal(ctx,x-19,floorY+15,38,21);
+        studioArt.collar(ctx,x,floorY+26,8,6,true);
+      }
       drawOpticalRail(ctx, bTL.x + 18, bBR.x - 18, floorY, 16, dark, 22);
 
       const p0 = lab.toScreen(0, 0);
       const pTarget = lab.toScreen(dx, 0);
       const pX = lab.toScreen(curX, 0);
-      const boxW = clamp(46 + m * 2.4, 48, 70);
-      const boxH = clamp(42 + m * 1.8, 44, 60);
+      const boxW = clamp(58 + m * 2.6, 62, 82);
+      const boxH = clamp(48 + m * 2.1, 50, 70);
 
       if (dx > 0) {
         ctx.save();
@@ -1621,7 +1626,7 @@ export const GRADE10_SUPPORT_SIMS = [
       }
 
       drawContactShadow(ctx, pX.x, floorY + 1, boxW * 0.58, 5, 0.38);
-      drawWoodBox(ctx, pX.x - boxW * 0.5, floorY - boxH, boxW, boxH, { label: `${m} kg` });
+      studioArt.weightCart(ctx,pX.x,floorY,boxW,boxH,m,pX.x-p0.x);
       const hookX = pX.x + boxW * 0.5;
       const hookY = floorY - boxH * 0.5;
       drawBrassPin(ctx, hookX, hookY, 4.5, 'brass');

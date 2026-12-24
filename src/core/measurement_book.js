@@ -97,7 +97,7 @@ export function renderBookList(list, code) {
       const item = document.createElement('li');
       const s = stations.find((s) => s.id === r.id);
       const head = document.createElement('strong');
-      head.textContent = (r.source === 'lab' ? 'TYMM' : '3B') + ' · ' + (s?.name ?? r.title);
+      head.textContent = s?.name ?? r.title;
       item.append(head, document.createElement('br'), document.createTextNode(r.value ?? ''));
       return item;
     })
